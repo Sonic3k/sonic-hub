@@ -15,6 +15,9 @@ const CEIL = { calls: 460, tris: 1.2e6, cabinCalls: 60, mb: 160, held: 49 };
 const browser = await launch();
 const results = []; const ok = (name, cond, extra = '') => { results.push(cond); console.log(cond ? 'PASS' : 'FAIL', '·', name, extra ? '— ' + extra : ''); };
 const open = (vp, mobile, more = {}) => openPage(browser, { ...vp, mobile, place: PLACE, ...more });
+// ROUTES=att-anza-1a,att-anza-2c node places/south-bay/checks.mjs drives only those routes (while one is being worked on:
+// the whole set takes the better part of an hour); the checks that are not about one route run all the same
+const ONLY = (process.env.ROUTES || '').split(',').filter(Boolean), wanted = id => !ONLY.length || ONLY.includes(id);
 
 /* ── a wide screen: the routes, driven ── */
 {
@@ -24,6 +27,7 @@ const open = (vp, mobile, more = {}) => openPage(browser, { ...vp, mobile, place
   ok('the routes: to AT&T and back to the hotel; home to Anza by Inglewood Ave or Hawthorne Blvd, to three places to park', routes.length === 8 && hotel.length === 2 && hotel.every(r => r.length > 1500 && r.length < 2200) && home.length === 6 && home.every(r => r.length > 12000 && r.length < 15000),
     routes.map(r => `${r.id} ${Math.round(r.length)} m, ${r.ctl.length} signals and signs, ${r.turns.length} turns`).join(' · '));
   for (const r of routes) {
+    if (!wanted(r.id)) continue;
     const run = await page.evaluate(async id => {
       const W = window.__world, D = W.drive(); W.route(id); W.setView('cabin');
       const R = D.route, st = D.state, at = (arr, s) => { let i = 0; while (i < R.n - 2 && R.s[i + 1] <= s) i++; return arr[i]; };
@@ -136,7 +140,7 @@ const open = (vp, mobile, more = {}) => openPage(browser, { ...vp, mobile, place
   }
 
   /* the wheels never climb a kerb: looking straight down under the car's middle and both sides, along the first route */
-  for (const id of routes.map(r => r.id)) {
+  for (const id of routes.map(r => r.id).filter(wanted)) {
   const kerb = await page.evaluate(async id => {
     const far = /^att-anza-/.test(id), every = far ? 6 : 3, settle = far ? 240 : 120;   // (a route of 13 km looked at every 6 m)
     const W = window.__world, D = W.drive(); W.route(id);
@@ -423,5 +427,5 @@ for (const [name, vp] of [['upright', { width: 390, height: 743 }], ['on its sid
 
 await browser.close();
 const bad = results.filter(r => !r).length;
-console.log(bad ? `${bad} of ${results.length} checks FAILED` : `all ${results.length} checks passed`);
+console.log((bad ? `${bad} of ${results.length} checks FAILED` : `all ${results.length} checks passed`) + (ONLY.length ? ` (only the routes ${ONLY.join(', ')} were driven)` : ''));
 process.exit(bad ? 1 : 0);
