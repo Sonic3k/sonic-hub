@@ -18,6 +18,7 @@ import music from './music.js';
 import { buildGarage } from './garage.js';
 import { buildAnza } from './anza.js';
 import G from './garage.json';
+import AZ from './anza.json';
 
 export default {
   meta,
@@ -37,7 +38,9 @@ export default {
     /* round home: the wall, the buildings' backs and the trees show from a kilometre off; the gates, the bins, the poles'
        wires, the cars in the carports and the lamps only from within 500 m */
     { id: 'anza-2019', at: [3250, 8820], reach: 1100, build: o => buildAnza(o),
-      near: { at: [3250, 8820], reach: 500, far: /^anza (ground|walls|trees)/ } },
+      near: { at: [3250, 8820], reach: 500, far: /^anza (ground|walls|trees)/ },
+      /* on foot: the alley by the way in, the slab and the carport behind it, the passage to the court, the court (anza.json: house.walk) */
+      walk: AZ.house.walk },
   ],
   /* the tiles' streets wear the hotel place's own asphalt and sidewalk, so that a street runs on without a seam */
   paving: () => ({ road: X.asphalt('#363636', 9), walk: new THREE.MeshStandardMaterial({ map: concTex('#c6c2b8', 4, true), roughness: 0.9 }) }),

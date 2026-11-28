@@ -1525,24 +1525,27 @@ ROUTES = [
 # Ave -> W 190 -> Anza Ave -> Spencer -> đường phía sau dãy nhà" and "Atwood Way -> 105 -> 405 -> Hawthorn Blvd ->
 # Spencer -> đường phía sau dãy nhà", and parked at one of three places: behind the building, on the alley (A); at the
 # kerb of Spencer St by Earl St (B: his photograph of 14/12/2022); at the kerb of Emerald St by the church's grounds
-# (C: his photographs of the same night). Where each of those is (world metres) is from those photographs' places;
-# behind the building the car stands in a stall of the carport under it (anza.json: home), and which stall is GUESSED
-# (no picture shows his space: the one by the gate with the bins, where the way in is).
+# (C: his photographs of the same night). Where each of those is (world metres) is from those photographs' places.
+# Behind the building (29/11/2026, his words): "chỗ đỗ nhà anza của tôi là phải vào trong cổng thùng rác cơ nhưng tới cổng
+# đó là chuyển cảnh được rồi chứ lối vào đó khó lắm" — the drive ends on the alley at the way in with the bins
+# (anza.json: home.gate); the car then stands in a stall of the carport under the building's south wing, on the slab
+# behind that way in (house.carports.s). WHICH stall is GUESSED (home.stall, counted from the alley).
 HOME = (3049.9, 8839.3)
-_HF = ANZA['faces'][ANZA['home']['face']]; _HZ = round(_HF['z0'] + (ANZA['home']['stall'] + 0.5) * (_HF['z1'] - _HF['z0']) / _HF['stalls'], 2)   # (his stall's middle)
-ENDS = {'a': ((3113.7, _HZ), [('way', '365566065')], '20606 Anza Ave · sau nhà', 'Xe đỗ trong nhà xe dưới dãy nhà, cạnh cổng có thùng rác.'),
+_HH = ANZA['house']; _HC = _HH['carports'][ANZA['home']['carport']]; _E0, _E1 = _HH['outline'][_HC['edge']], _HH['outline'][(_HC['edge'] + 1) % len(_HH['outline'])]
+_EL = math.hypot(_E1[0] - _E0[0], _E1[1] - _E0[1]); _EU = ((_E1[0] - _E0[0]) / _EL, (_E1[1] - _E0[1]) / _EL); _EN = (_EU[1], -_EU[0])   # (the outline runs clockwise seen from above: out of the building is to the left of travel)
+_HS = (ANZA['home']['stall'] + 0.5) * _EL / _HC['stalls']; _HP = (_E0[0] + _EU[0] * _HS - _EN[0] * 2.9, _E0[1] + _EU[1] * _HS - _EN[1] * 2.9)   # (his stall's middle, 2.9 m in from its opening)
+ENDS = {'a': (tuple(ANZA['home']['gate']), [('way', '365566065')], '20606 Anza Ave · sau nhà', 'Xe đỗ trong nhà xe dưới dãy nhà phía nam, sau lối vào có thùng rác.'),
         'b': ((3379.6, 8623.3), [], '20606 Anza Ave · đỗ ở Spencer St', 'Xe đỗ sát lề Spencer St, cạnh Earl St.'),
         'c': ((3292.7, 9010.3), [('name', 'Earl Street'), ('name', 'Emerald Street')], '20606 Anza Ave · đỗ ở Emerald St',
               'Xe đỗ sát lề Emerald St, chỗ công viên lối vào Nova Community Church.')}
 # Where the car stands once there (the page fades and shows it so: no parking is driven), and where he stands looking
 # at it: (the way it stands by, the side of that way, the way its nose points: +1 along the way, −1 against, 0 square
 # to it, nose away from the way). At the kerb (B, C) as his photographs of 14/12/2022 show it: by the right-hand kerb.
-# Behind the building (A): nose in, in the carport under the floor above (Street View: a row of stalls square to the
-# alley), its middle 3 m inside the building's face; he stands in the alley. (A fifth number: how far the car's middle
-# is from the way's line.)
+# Behind the building (A): nose in, in its stall under the south wing (the place knows the stall: see below); he stands
+# on the slab before it. (A fifth number, for a stall square to an alley: how far the car's middle is from the way's line.)
 # A place that knows the very stall (a lot, a court behind a gate) gives it as it is instead: park=dict(x=, z=, a= the way
 # the nose points (radians, atan2(dz, dx)), eye=(x, z) where he stands, y= the ground's height there if not the street's).
-PARK = {'a': ('365566065', 'west', 0, 'road', round(3113.7 - (_HF['x'] - 3.0), 2)), 'b': ('Spencer Street', 'south', 'east', 'walk'), 'c': ('Emerald Street', 'north', 'west', 'walk')}
+PARK = {'a': dict(x=_HP[0], z=_HP[1], a=math.atan2(-_EN[1], -_EN[0]), eye=(_HP[0] - _EU[0] * 1.0 + _EN[0] * 6.5, _HP[1] - _EU[1] * 1.0 + _EN[1] * 6.5), y=-0.015), 'b': ('Spencer Street', 'south', 'east', 'walk'), 'c': ('Emerald Street', 'north', 'west', 'walk')}
 WALK_AREAS = [(HOME[0] - 480, HOME[0] + 1650, HOME[1] - 660, HOME[1] + 650), (3810.0, 4140.0, 7950.0, 8250.0)]   # where he may walk round home (his two boxes on the map): x0, x1, z0, z1
 _TRUNK = [('name', 'North Nash Street'), ('name', 'Atwood Way'), ('ref', 'I 105'), ('ref', 'I 405')]
 _WAYS = {'1': ('Inglewood Ave', _TRUNK + [('name', 'Inglewood Avenue', 'South Inglewood Avenue'), ('name', 'West 190th Street'), ('name', 'Anza Avenue'), ('name', 'Spencer Street')]),

@@ -1,22 +1,27 @@
 /* Home in Torrance, 2019–2022, as a site of the South Bay world: what stands round 20606 Anza Ave that the map's
    tiles do not have, built by hand from anza.json (where each thing comes from, and what is guessed).
 
-     · the alley behind the building, from Spencer to Emerald: the block wall along its east side with the trees of the
-       next lots over it, its asphalt from that wall to the buildings with the concrete gutter down it and the aprons
-       before the carports, the wooden poles and their wires; on its west the buildings' backs as Street View shows them
-       — a carport under the floor above (teal posts, red-and-white bollards), closed garage doors, a plain wall — the
-       iron gates between them, the bins by the way in; the car stands in one stall of his building's carport;
+     · his own building whole (anza-home.js: the ring of four wings round its court, the front on Anza, the carports
+       under the east and south wings, the slab behind the way in with the bins, where his car stands);
+     · the alley behind it, from Spencer to Emerald: the block wall along its east side with the trees of the next
+       lots over it, its asphalt from that wall to the buildings with the concrete gutter down it and the aprons
+       before the carports, the wooden poles and their wires; on its west the other buildings' backs as Street View
+       shows them — a carport under the floor above, closed garage doors, a plain wall — the iron gates between them,
+       the bins by the way in;
      · the grounds of the church on Emerald, where he parked by the kerb: the lawn, the row of light, open trees along
        the walk, the playground, the lot, the fence and hedge on the east, the planter at the corner, the poles;
      · the business park's front on Spencer by Earl, where he parked too: its clipped figs, its cabinet and low sign.
 
    Streets, walks, kerbs and the cars at the kerbs are the world's own (the tiles); so are the other buildings: the
-   tiles build each carport building without the strip on the alley that is built here (data/world.py: CARPORTS). */
+   tiles build each carport building without the strip on the alley that is built here (data/world.py: CARPORTS), and
+   leave his own building out (SITE_WAYS). What a walker cannot pass goes into shared.solids (the engine lets him walk
+   round a site inside its `walk.area`: anza.json house.walk). */
 import * as THREE from 'three';
 import { canvasTex, rng } from '../../engine/tex.js';
 import { X, concTex, stuccoTex } from '../esa-el-segundo-2015/mat.js';
 import { carGeo, CAR_COLOURS } from '../../engine/world/tiles.js';
 import { plantMaterial, treeAt, shrubAt, hedgeBox, mergePlants } from '../../engine/plants.js';
+import { buildHome, brickTex, sidingTex, shingleTex } from './anza-home.js';
 import A from './anza.json';
 
 const C = c => new THREE.Color(c), dk = (c, f) => C(c).multiplyScalar(f);
@@ -125,7 +130,8 @@ const glassTex = () => canvasTex(128, 128, (g, w, h) => {
   g.fillStyle = 'rgba(255,255,255,0.12)'; g.beginPath(); g.moveTo(0, h * 0.1); g.lineTo(w * 0.45, 0); g.lineTo(w * 0.75, 0); g.lineTo(0, h * 0.5); g.fill();
 }, { repeat: false });
 
-export function buildAnza({ scene }) {
+export function buildAnza({ scene, shared, ctx }) {
+  const solids = (shared && shared.solids) || [];
   const al = A.alley, P = A.park, S = A.spencer, R = rng(7);
   const stucco = new THREE.MeshStandardMaterial({ map: stuccoTex('#f2efe8', 6), vertexColors: true, roughness: 0.95 });
   const concM = new THREE.MeshStandardMaterial({ map: concTex('#d6d1c6', 4, false), vertexColors: true, roughness: 0.92, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
@@ -141,8 +147,11 @@ export function buildAnza({ scene }) {
   const linkT = linkTex(); linkT.repeat.set(1, 1);
   const linkM = new THREE.MeshStandardMaterial({ map: linkT, transparent: false, alphaTest: 0.4, side: THREE.DoubleSide, roughness: 0.5, metalness: 0.5 });
   const lampM = new THREE.MeshStandardMaterial({ color: '#f3ead2', emissive: '#ffe3a6', emissiveIntensity: 0, roughness: 0.4 });
+  const brickM = new THREE.MeshStandardMaterial({ map: brickTex(), vertexColors: true, roughness: 0.93 });
+  const sidingM = new THREE.MeshStandardMaterial({ map: sidingTex(), vertexColors: true, roughness: 0.88 });
+  const shingleM = new THREE.MeshStandardMaterial({ map: shingleTex(), vertexColors: true, roughness: 0.95 });
 
-  const ground = Acc(3), walls = Acc(3.2), block = Acc(1), metal = Acc(1), wood = Acc(1), glass = Acc(1), conc = Acc(2), walk = Acc(1.524), lawn = Acc(3), chips = Acc(1.5), gravel = Acc(1.5), link = Acc(0.6), lamps = Acc(1);
+  const ground = Acc(3), walls = Acc(3.2), block = Acc(1), metal = Acc(1), wood = Acc(1), glass = Acc(1), conc = Acc(2), walk = Acc(1.524), lawn = Acc(3), chips = Acc(1.5), gravel = Acc(1.5), link = Acc(0.6), lamps = Acc(1), brick = Acc(1.6), siding = Acc(1.2), roofs = Acc(2);
   const plants = [], cars = [];
   const at = (line, z) => {                                                          // x of a line of (x, z) points at z (it runs north–south)
     for (let i = 0; i + 1 < line.length; i++) { const [ax, az] = line[i], [bx, bz] = line[i + 1]; if ((z - az) * (z - bz) <= 0 && az !== bz) return ax + (bx - ax) * (z - az) / (bz - az); }
@@ -163,6 +172,7 @@ export function buildAnza({ scene }) {
   for (let i = 0; i + 1 < al.wall.length; i++) {
     const [ax, az] = al.wall[i], [bx, bz] = al.wall[i + 1], L = Math.hypot(bx - ax, bz - az);
     block.slab(ax, az, bx, bz, -0.05, al.wallH, 0.2, dk('#ffffff', 1), 1.6, 0.8, run);
+    solids.push({ x0: Math.min(ax, bx) - 0.12, x1: Math.max(ax, bx) + 0.12, y0: 0, y1: al.wallH, z0: Math.min(az, bz) - 0.12, z1: Math.max(az, bz) + 0.12 });
     block.slab(ax, az, bx, bz, al.wallH, al.wallH + 0.07, 0.27, dk('#ffffff', 1.04), 1.6, 0.8, run);
     run += L;
   }
@@ -173,7 +183,6 @@ export function buildAnza({ scene }) {
   al.trees.forEach(([kind, x, z, h, r], i) => plants.push(treeAt(kind, { h, r, seed: 30 + i, at: [x, 0, z], tint: kind === 'gum' ? '#3f5f33' : undefined })));
 
   /* ── the buildings' backs on the alley ── */
-  const homeFace = A.faces[A.home.face];
   const windowAt = (x, y0, y1, z0, z1, frameK = FRAME) => {                            // a window in a wall facing +x at x: frame proud of it, glass set in
     metal.box(x, y0 - 0.05, z0 - 0.05, x + 0.07, y0 + 0.02, z1 + 0.05, frameK); metal.box(x, y1 - 0.02, z0 - 0.05, x + 0.07, y1 + 0.05, z1 + 0.05, frameK);
     metal.box(x, y0, z0 - 0.05, x + 0.07, y1, z0 + 0.02, frameK); metal.box(x, y0, z1 - 0.02, x + 0.07, y1, z1 + 0.05, frameK); metal.box(x, y0, (z0 + z1) / 2 - 0.02, x + 0.06, y1, (z0 + z1) / 2 + 0.02, frameK);
@@ -182,6 +191,7 @@ export function buildAnza({ scene }) {
   const windowsRow = (x, y0, y1, z0, z1, every, w) => { const n = Math.max(1, Math.floor((z1 - z0) / every)), step = (z1 - z0) / n; for (let k = 0; k < n; k++) { const zc = z0 + step * (k + 0.5); windowAt(x, y0, y1, zc - w / 2, zc + w / 2); } };
   const bollard = (x, z) => { metal.post(x, z, 0.09, 0.09, 0, 0.62, RED, 10); metal.post(x, z, 0.091, 0.091, 0.62, 0.74, WHITE, 10, false); metal.post(x, z, 0.09, 0.09, 0.74, 0.92, RED, 10); };
   for (const f of A.faces) {
+    if (f.house) continue;                                                            // (his own building is built whole, further down)
     const x = f.x, z0 = f.z0, z1 = f.z1, h = f.h, L = z1 - z0, wallK = C(f.wall), trimK = C(f.trim), top = h;
     if (f.kind === 'carport') {
       const xb = x - f.depth, xs = xb - 0.4, yc = 2.45, n = f.stalls, sw = L / n, ROOF = C('#8a8880');   // (xs: where the tiles' building stops: data/world.py CARPORTS)
@@ -199,8 +209,7 @@ export function buildAnza({ scene }) {
       for (let k = 0; k < n; k += 2) { const z = z0 + (k + 0.5) * sw; wood.box(xb + 0.02, 0, z - 0.45, xb + 0.06, 2.0, z + 0.45, dk('#8a6d52', 1)); }   // a storeroom's door at the back of every other stall
       for (let k = 1; k < n; k += 2) { const z = z0 + k * sw; lamps.box(x + 0.05, yc + 0.08, z - 0.09, x + 0.2, yc + 0.32, z + 0.09, WHITE); }
       windowsRow(x + 0.05, yc + 1.0, yc + 2.15, z0 + 0.6, z1 - 0.6, 3.1, 1.7);
-      for (let k = 0; k < n; k++) {                                                    // cars nose in, in most of the stalls — not in his (it is his car that stands there)
-        if (f === homeFace && k === A.home.stall) continue;
+      for (let k = 0; k < n; k++) {                                                    // cars nose in, in most of the stalls
         if (R() < 0.35) continue;
         cars.push([x - 2.9, z0 + (k + 0.5) * sw, Math.PI / 2, (R() * CAR_COLOURS.length) | 0]);
       }
@@ -245,30 +254,8 @@ export function buildAnza({ scene }) {
       }
     }
   }
-  /* his building's front on Anza (a skin on the tiles' wall, facing west): siding over a brick base, the windows with
-     their red shutters, the grey roof's lower slope, the way in under its canopy; the lawn and hedges before it */
-  { const F = A.front, H = F.h, fl = (H - 0.6) / F.storeys, SID = C(F.siding), BR = C(F.brick), SH = C(F.shutter), RF = C(F.roof);
-    for (const [fx0, za, zb] of F.segs) {
-      const fx = fx0 - 0.04, W = (y0, y1, z0, z1, k) => walls.quad([fx, y0, za + z0], [fx, y0, za + z1], [fx, y1, za + z1], [fx, y1, za + z0], k);   // (facing west: z runs to the left)
-      W(0, 1.0, 0, zb - za, BR); W(1.0, H - 0.2, 0, zb - za, SID);
-      wood.quad([fx - 0.5, H - 0.25, za], [fx - 0.5, H - 0.25, zb], [fx + 1.1, H + 0.9, zb - 1.1], [fx + 1.1, H + 0.9, za + 1.1], RF);   // the roof's lower slope over the eave
-      for (let s = 0; s < F.storeys; s++) for (let z = za + 2.2; z < zb - 1.6; z += 3.6) {
-        if (Math.abs(z - F.entry) < 2.4) continue;
-        const y0 = s * fl + 0.95, y1 = s * fl + 2.05, z0 = z - 0.65, z1 = z + 0.65;
-        glass.quad([fx - 0.02, y0, z0], [fx - 0.02, y0, z1], [fx - 0.02, y1, z1], [fx - 0.02, y1, z0], WHITE, [1, 0, 0, 0, 0, 1, 1, 1]);
-        metal.box(fx - 0.07, y0 - 0.05, z0 - 0.05, fx, y1 + 0.05, z0 + 0.03, FRAME); metal.box(fx - 0.07, y0 - 0.05, z1 - 0.03, fx, y1 + 0.05, z1 + 0.05, FRAME);
-        metal.box(fx - 0.07, y0 - 0.05, z0, fx, y0 + 0.02, z1, FRAME); metal.box(fx - 0.07, y1 - 0.02, z0, fx, y1 + 0.05, z1, FRAME);
-        for (const zs of [z0 - 0.5, z1 + 0.1]) metal.box(fx - 0.06, y0, zs, fx, y1, zs + 0.4, SH);
-      }
-    }
-    const ez = F.entry, ex = F.segs[1][0] - 0.04;                                       // the way in: brick piers, a gabled canopy, steps
-    for (const dz of [-1.3, 1.3]) walls.box(ex - 2.2, 0, ez + dz - 0.22, ex - 1.76, 2.6, ez + dz + 0.22, BR);
-    wood.quad([ex - 2.5, 2.6, ez + 1.7], [ex, 2.6, ez + 1.7], [ex, 3.4, ez], [ex - 2.5, 3.4, ez], dk('#4a3426', 1)); wood.quad([ex, 2.6, ez - 1.7], [ex - 2.5, 2.6, ez - 1.7], [ex - 2.5, 3.4, ez], [ex, 3.4, ez], dk('#4a3426', 1));
-    for (let k = 0; k < 3; k++) conc.box(ex - 2.4 + k * 0.32, 0, ez - 1.0, ex - 1.76, 0.17 * (k + 1), ez + 1.0, dk('#ffffff', 0.92));
-    lawn.poly(F.yard, 0.08, WHITE);
-    plants.push(hedgeBox({ x0: F.segs[0][0] - 1.2, y0: 0.08, z0: F.segs[0][1] + 0.6, x1: F.segs[0][0] - 0.3, y1: 0.95, z1: F.entry - 2.3, seed: 61 }));
-    plants.push(hedgeBox({ x0: F.segs[1][0] - 1.2, y0: 0.08, z0: F.entry + 2.3, x1: F.segs[1][0] - 0.3, y1: 0.95, z1: F.segs[1][2] - 0.6, seed: 62 }));
-  }
+  /* his own building, whole */
+  const home = buildHome(A.house, A.home, { walls, brick, siding, roof: roofs, metal, wood, glass, conc, ground, lamps, lawn, plants, cars, solids, al, R });
 
   /* between the buildings: iron gates, the bins by the way in, a bollard or two */
   for (const g of A.gaps) {
@@ -276,10 +263,12 @@ export function buildAnza({ scene }) {
     metal.box(x - 0.04, 0, za, x + 0.04, H + 0.15, za + 0.08, K); metal.box(x - 0.04, 0, zb - 0.08, x + 0.04, H + 0.15, zb, K);
     for (const y of [0.12, H - 0.1]) metal.box(x - 0.025, y, za, x + 0.025, y + 0.05, zb, K);
     for (let z = za + 0.12; z < zb - 0.08; z += g.fence === 'iron' ? 0.12 : 0.1) metal.box(x - 0.012, 0.05, z - 0.012, x + 0.012, H + (g.fence === 'iron' ? 0.08 : 0), z + 0.012, K);
+    solids.push({ x0: x - 0.06, x1: x + 0.06, y0: 0, y1: H, z0: za, z1: zb });
     if (g.gate) { const zm = (za + zb) / 2; metal.box(x - 0.035, 0, zm - 0.04, x + 0.035, H + 0.1, zm + 0.04, K); metal.box(x - 0.03, H * 0.5, za + 0.1, x + 0.03, H * 0.5 + 0.04, zb - 0.1, K); }
     for (let k = 0; k < g.bollards; k++) bollard(x + 0.9, za + (zb - za) * (k + 1) / (g.bollards + 1));
-    for (const [c, bx, bz] of g.bins) { metal.box(bx - 0.3, 0.06, bz - 0.36, bx + 0.3, 1.0, bz + 0.36, BIN[c]); metal.box(bx - 0.34, 1.0, bz - 0.38, bx + 0.32, 1.06, bz + 0.38, dk(BIN[c].getStyle(), 0.8)); metal.post(bx + 0.27, bz - 0.3, 0.06, 0.06, 0, 0.12, IRON, 8); metal.post(bx + 0.27, bz + 0.3, 0.06, 0.06, 0, 0.12, IRON, 8); }
+    for (const [c, bx, bz] of g.bins) { solids.push({ x0: bx - 0.34, x1: bx + 0.32, y0: 0, y1: 1.06, z0: bz - 0.38, z1: bz + 0.38 }); metal.box(bx - 0.3, 0.06, bz - 0.36, bx + 0.3, 1.0, bz + 0.36, BIN[c]); metal.box(bx - 0.34, 1.0, bz - 0.38, bx + 0.32, 1.06, bz + 0.38, dk(BIN[c].getStyle(), 0.8)); metal.post(bx + 0.27, bz - 0.3, 0.06, 0.06, 0, 0.12, IRON, 8); metal.post(bx + 0.27, bz + 0.3, 0.06, 0.06, 0, 0.12, IRON, 8); }
     for (const [dx, dz] of g.dumpsters || []) {                                     // a steel bin a truck lifts: tapered, a lid in two halves
+      solids.push({ x0: dx - 0.66, x1: dx + 0.68, y0: 0, y1: 1.27, z0: dz - 0.98, z1: dz + 0.98 });
       metal.box(dx - 0.6, 0.15, dz - 0.95, dx + 0.6, 1.2, dz + 0.95, DUMP); metal.box(dx - 0.66, 1.2, dz - 0.98, dx + 0.62, 1.27, dz + 0.98, LID);
       metal.box(dx + 0.6, 0.75, dz - 0.7, dx + 0.68, 0.85, dz + 0.7, DUMP); for (const zz of [dz - 0.7, dz + 0.7]) for (const xx of [dx - 0.45, dx + 0.45]) metal.post(xx, zz, 0.07, 0.07, 0, 0.15, IRON, 6);
     }
@@ -287,7 +276,7 @@ export function buildAnza({ scene }) {
   /* the poles down the west side of the alley, and their wires */
   const poleX = z => at(al.west, z) + 0.55, tops = [];
   for (const z of al.poles) {
-    const x = poleX(z); wood.post(x, z, 0.15, 0.11, 0, 11.2, WOOD, 10);
+    const x = poleX(z); wood.post(x, z, 0.15, 0.11, 0, 11.2, WOOD, 10); solids.push({ x0: x - 0.16, x1: x + 0.16, y0: 0, y1: 11, z0: z - 0.16, z1: z + 0.16 });
     metal.post(x, z, 0.155, 0.155, 0.35, 0.5, YELLOW, 10, false); metal.post(x, z, 0.152, 0.152, 1.0, 1.15, YELLOW, 10, false);
     wood.box(x - 1.25, 10.35, z - 0.06, x + 1.25, 10.5, z + 0.06, WOOD); wood.box(x - 0.6, 8.6, z - 0.05, x + 0.6, 8.72, z + 0.05, WOOD);
     for (const dx of [-1.1, 0, 1.1]) metal.post(x + dx, z, 0.035, 0.035, 10.5, 10.68, GALV, 6);
@@ -373,7 +362,7 @@ export function buildAnza({ scene }) {
 
   /* ── what is built, in meshes ── */
   const out = [ground.mesh(asph, 'anza ground', false), conc.mesh(concM, 'anza ground concrete', false), walk.mesh(walkM, 'anza ground walks', false), lawn.mesh(lawnM, 'anza ground lawn', false),
-    chips.mesh(chipsM, 'anza ground chips', false), gravel.mesh(gravelM, 'anza ground gravel', false), block.mesh(blockM, 'anza walls block'), walls.mesh(stucco, 'anza walls'), wood.mesh(woodM, 'anza walls wood'),
+    chips.mesh(chipsM, 'anza ground chips', false), gravel.mesh(gravelM, 'anza ground gravel', false), block.mesh(blockM, 'anza walls block'), walls.mesh(stucco, 'anza walls'), wood.mesh(woodM, 'anza walls wood'), brick.mesh(brickM, 'anza walls brick'), siding.mesh(sidingM, 'anza walls siding'), roofs.mesh(shingleM, 'anza walls roofs'),
     metal.mesh(plainM, 'anza fine metal'), glass.mesh(glassM, 'anza fine glass', false), link.mesh(linkM, 'anza fine fence', false), lamps.mesh(lampM, 'anza fine lamps', false)];
   const pm = new THREE.Mesh(mergePlants(plants), plantMaterial()); pm.name = 'anza trees'; pm.castShadow = true; pm.receiveShadow = false; pm.matrixAutoUpdate = false; out.push(pm);
   if (cars.length) {
@@ -384,8 +373,7 @@ export function buildAnza({ scene }) {
   for (const m of out) scene.add(m);
   return {
     setHour(id) { lampM.emissiveIntensity = id === 'toi' ? 1.6 : 0; },
-    /** for the checks: his stall's middle, and the buildings' faces on the alley */
-    stall: () => { const f = homeFace, sw = (f.z1 - f.z0) / f.stalls; return [f.x - 3.0, f.z0 + (A.home.stall + 0.5) * sw]; },
-    faces: A.faces,
+    /** for the checks: his stall's middle, the way its nose points and how wide a stall is; the buildings' faces on the alley */
+    stall: () => home.stall, home, faces: A.faces,
   };
 }
