@@ -141,7 +141,10 @@ load, and what a frame may cost is checked.
   structure at 940 N Nash St where the drive to work ends (`places/south-bay/garage.js` from the plan in
   `garage.json`, which says what each number rests on and what is guessed: how its floors climb); round home in
   Torrance (`places/south-bay/anza.js` from `anza.json`: the walled alley behind the building with the buildings'
-  backs on it, the church's grounds on Emerald, the kerb on Spencer). The map's own block for a site built by hand is
+  backs on it, the church's grounds on Emerald, the kerb on Spencer; and his own building whole, `anza-home.js` from
+  the plan's `house` — walls laid stretch by stretch along the map's outline, each as Street View shows it, the
+  carports under two of its wings, the front on Anza with its canopy, steps and planters, the court and its pool
+  — where the drive home ends at the way in with the bins and the car stands in a stall behind it). The map's own block for a site built by hand is
   left out of the tiles (`SITE_WAYS`); a building whose strip on an alley a site builds (a carport under the floor
   above) is built by the tiles without that strip (`CARPORTS`). Its fine parts show only from near
   (`near`). The streets round a site are the world's own, there as everywhere:
