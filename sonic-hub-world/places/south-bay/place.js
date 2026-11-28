@@ -17,6 +17,8 @@ import { API } from '../../engine/hub.js';
 import music from './music.js';
 import { buildGarage } from './garage.js';
 import { buildAnza } from './anza.js';
+import { buildAmie } from './amie.js';
+import AM from './amie.json';
 import G from './garage.json';
 
 export default {
@@ -38,6 +40,11 @@ export default {
        wires, the cars in the carports and the lamps only from within 500 m */
     { id: 'anza-2019', at: [3250, 8820], reach: 1100, build: o => buildAnza(o),
       near: { at: [3250, 8820], reach: 500, far: /^anza (ground|walls|trees)/ } },
+    /* 20710 Amie Ave ("Emerald Victoria"), where he stayed for a time in 2019: the house and its roofs, the lot and the palms
+       from afar; windows, rails, the pool, the cars under the carports and the lamps only from within 450 m. He can
+       walk there: from the stall through the house to the court and its pool, and along the two streets */
+    { id: 'amie-20710', name: 'Emerald Victoria · 20710 Amie Ave', at: [4270, 8960], reach: 1100, build: o => buildAmie(o), walk: AM.walk,
+      near: { at: [4270, 8960], reach: 450, far: /^amie (ground|walls|trees)/ } },
   ],
   /* the tiles' streets wear the hotel place's own asphalt and sidewalk, so that a street runs on without a seam */
   paving: () => ({ road: X.asphalt('#363636', 9), walk: new THREE.MeshStandardMaterial({ map: concTex('#c6c2b8', 4, true), roughness: 0.9 }) }),

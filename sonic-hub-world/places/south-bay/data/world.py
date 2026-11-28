@@ -1554,6 +1554,21 @@ for _k, (_by, _via) in _WAYS.items():
                            a=_NASH, b=_at, via=_via + _more, head=[(x, z) for x, z, _ in _DOWN], head_y=[y for _, _, y in _DOWN], head_v=4.5, head_name='Nhà để xe 940 N Nash',
                            gates=_GATES(GARAGE['lanesOut'][0]), home=_e, park=PARK[_e]))
 
+# ── amie: 20710 Amie Ave, Torrance ("Emerald Victoria": the map's relation 6590081), where he stayed for a time in 2019 ──
+# The plan of what the site builds there by hand is ../amie.json (amie.js); the map's own blocks for those go out of the
+# tiles. The route there from the parking structure: as the routes home begin, I-105, I-405, the exit to Hawthorne Blvd as
+# on his second way home, then LEFT into Emerald St at its signal and east past Amie Ave to the complex's drive, where the
+# page fades at the gate; the car then stands in a stall of the east carport, he beside it. GUESSED (he did not say, and
+# had no car yet when he lived here): the way from Hawthorne (Spencer St has a signal too: left there, then right down
+# Amie Ave), which of the two ways in (the other: the gated drive from Amie Ave, way 894502997), and the stall.
+AMIE = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'amie.json')))
+SITE_WAYS |= set(AMIE['ways'])
+ROUTES.append(dict(id='att-amie', name='Nhà để xe 940 N Nash → 20710 Amie Ave (qua 105, 405, Hawthorne Blvd, Emerald St)', **{'from': 'AT&T (DirecTV) · nhà để xe 940 N Nash St, tầng 3', 'to': '20710 Amie Ave · Emerald Victoria'},
+                   by='qua 105, 405, Hawthorne Blvd, Emerald St', note='Xe đỗ trong nhà xe phía đông của khu nhà, sau cổng trên Emerald St.',
+                   a=_NASH, b=tuple(AMIE['arrive']['gate']), via=_TRUNK + [('name', 'Hawthorne Boulevard'), ('name', 'Emerald Street'), ('way', AMIE['arrive']['way'])],
+                   head=[(x, z) for x, z, _ in _DOWN], head_y=[y for _, _, y in _DOWN], head_v=4.5, head_name='Nhà để xe 940 N Nash', gates=_GATES(GARAGE['lanesOut'][0]),
+                   home='amie', park=dict(AMIE['arrive']['park'])))
+
 # The cars of the hotel place's own page: from where to where each lane of them runs (Sepulveda south and north,
 # Mariposa east and west: the ends of those roadways just beyond that place's ground), and the speed they keep (m/s).
 ESA_TRAFFIC = [((-125.6, -279.9), (-116.5, 281.2), 15.0), ((-100.7, 267.9), (-108.5, -335.6), 15.0), ((-309.0, -79.5), (781.4, -80.3), 12.0), ((781.4, -80.3), (-309.0, -79.5), 12.0)]
