@@ -814,6 +814,10 @@ def staged(g, W, roads, service, snap, a, b, via):
 def parked(roads, service, spec):
     """the car standing at the end of a route home, and him beside it looking at it: {x, z, a (radians: the way the nose
     points, as atan2(dz, dx)), eye: [x, z], at: [x, z]}"""
+    if isinstance(spec['park'], dict):                                             # a place that knows the stall itself (a lot, a court behind a gate): x, z, a, eye — and y where the ground is not the street's
+        P = spec['park']; out = dict(x=round(P['x'], 2), z=round(P['z'], 2), a=round(P['a'], 4), eye=[round(P['eye'][0], 2), round(P['eye'][1], 2)], at=[round(P['x'], 2), round(P['z'], 2)])
+        if 'y' in P: out['y'] = round(P['y'], 3)
+        return out
     key, side, nose, stand = spec['park'][:4]; b = spec['b']
     cands = [r for r in roads if r['name'] == key] + [s for s in service if s['id'] == key]
     best = None
@@ -1536,6 +1540,8 @@ ENDS = {'a': ((3113.7, _HZ), [('way', '365566065')], '20606 Anza Ave · sau nhà
 # Behind the building (A): nose in, in the carport under the floor above (Street View: a row of stalls square to the
 # alley), its middle 3 m inside the building's face; he stands in the alley. (A fifth number: how far the car's middle
 # is from the way's line.)
+# A place that knows the very stall (a lot, a court behind a gate) gives it as it is instead: park=dict(x=, z=, a= the way
+# the nose points (radians, atan2(dz, dx)), eye=(x, z) where he stands, y= the ground's height there if not the street's).
 PARK = {'a': ('365566065', 'west', 0, 'road', round(3113.7 - (_HF['x'] - 3.0), 2)), 'b': ('Spencer Street', 'south', 'east', 'walk'), 'c': ('Emerald Street', 'north', 'west', 'walk')}
 WALK_AREAS = [(HOME[0] - 480, HOME[0] + 1650, HOME[1] - 660, HOME[1] + 650), (3810.0, 4140.0, 7950.0, 8250.0)]   # where he may walk round home (his two boxes on the map): x0, x1, z0, z1
 _TRUNK = [('name', 'North Nash Street'), ('name', 'Atwood Way'), ('ref', 'I 105'), ('ref', 'I 405')]
