@@ -305,6 +305,8 @@ def build(W, bounds):
     for r in roads:                                                                # (a freeway's and a ramp's deck as drawn — lanes and shoulders, as deck() below has it — for heights.py to see where a ramp's deck touches its freeway's)
         if r['cls'] in FWY_SH or r['cls'] == 'trunk': tw = r['lanes'] * FWY_LANE; shl, shr = FWY_SH.get(r['cls'], (1.2, 2.4)); r['deck'] = (tw / 2 + shl, tw / 2 + shr)
     hprof, haudit = HT.solve(roads, rails); HAUDIT.update({'heights: ' + k: v for k, v in haudit.items()})
+    for rid in RAMP_FEET:                                                          # (a ramp that meets a street at grade lies on the street's level across its pavement: see RAMP_FEET)
+        if rid in hprof: hprof[rid] = ramp_foot(roads, rid, hprof[rid]); HAUDIT['heights: ramps held level across the street they meet'] += 1
     pieces = split_by_height(W, roads, hprof)
     # (the streets whose width changes along them are cut only now: they lie on the ground, and the heights above are
     # worked out over the whole network in an order that the cut ways would change — 10 km off, a ramp would rise)
@@ -1481,6 +1483,34 @@ MEDIAN_W = {'North Pacific Coast Highway': [((None, None, None, -80.0), 2.4)], '
 GARAGE = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'garage.json')))
 SITE_WAYS = {GARAGE['way']} | set(ANZA['ways'])
 SITE_AISLES = set()                       # the aisles of a lot a site lays out itself (its stalls, its cars): the tiles park no cars along them
+# Ramps that meet a street at grade, by way id: heights.py pins such a ramp to the ground only at its node in the
+# street's middle and has it climb from there, so its deck and parapets stood up to 0.9 m high across the street's far
+# lanes (a car driving along the street went through them). These lie on the street's level across its pavement and a
+# metre beyond, and climb from there: what that takes off is let out over the next 60 m of the ramp, smoothly. A list,
+# not a rule, so that no other ramp of the world moves.
+RAMP_FEET = set()
+def ramp_foot(roads, rid, prof, beyond=1.0, over=60.0):
+    r = next(q for q in roads if q['id'] == rid); p, cl = r['p'], r['cl']
+    first = HT.height(prof, 0.0) <= HT.height(prof, cl[-1]); node = r['nd'][0] if first else r['nd'][-1]   # (the end at the street: the lower one)
+    streets = [q for q in roads if q is not r and node in q['nd'] and q['cls'] not in FWY_SH and q['cls'] != 'trunk' and not q['bridge']]
+    if not streets: return prof
+    def off(s):                                                                    # how far the ramp's line at s (from the street's end) is from the streets' lines, less their half widths
+        (x, z), _ = at(p, cl, s if first else cl[-1] - s); best = 1e9
+        for q in streets:
+            for (ax, az), (bx, bz) in zip(q['p'], q['p'][1:]):
+                L2 = (bx - ax) ** 2 + (bz - az) ** 2 or 1e-9; t = max(0.0, min(1.0, ((x - ax) * (bx - ax) + (z - az) * (bz - az)) / L2))
+                best = min(best, math.hypot(ax + (bx - ax) * t - x, az + (bz - az) * t - z) - q['w'] / 2)
+        return best
+    foot = 0.0
+    while foot < cl[-1] / 2 and off(foot) < beyond: foot += 0.5
+    if foot <= 0.0: return prof
+    h0 = HT.height(prof, foot if first else cl[-1] - foot)
+    def held(d):
+        s = d if first else cl[-1] - d
+        if s <= foot: return 0.0
+        t = max(0.0, 1.0 - (s - foot) / over); return max(0.0, HT.height(prof, d) - h0 * t * t * (3 - 2 * t))
+    ds = sorted({d for d, _ in prof} | {cl[-1] - foot if not first else foot} | {(foot + k) if first else cl[-1] - foot - k for k in range(0, int(over) + 1, 5) if 0 < foot + k < cl[-1]})
+    return [(d, held(d)) for d in ds]
 def garage_ways(G=GARAGE):
     """the way from Nash in at the south portal, up the sloping bay to the stall on level 3 — and the way down and out
     again: each [(x, z, y)], keeping to the right of every aisle, its bends arcs a car can take"""
@@ -1575,6 +1605,7 @@ for _k, (_by, _via) in _WAYS.items():
 # Inglewood Ave the other way round (it begins on the alley at the gate with the bins).
 HUEOI = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'hueoi.json')))
 SITE_WAYS |= set(HUEOI['ways']); SITE_AISLES |= set(HUEOI['aisles'])
+RAMP_FEET |= {'398204301', '159864304', '159864291'}             # (I-405's ramps that meet Inglewood Ave at grade south of the centre: both routes drive past their mouths)
 _HUEOI = dict(to='Phở Huế Ơi · 4051 Inglewood Ave', b=tuple(HUEOI['arrive']['b']), home='hueoi', note='Xe đỗ trước quán, trong bãi của khu Vons.',
               park=dict(x=HUEOI['park']['x'], z=HUEOI['park']['z'], a=HUEOI['park']['a'], eye=tuple(HUEOI['park']['eye'])))
 _INGLEWOOD = [('name', 'Inglewood Avenue', 'South Inglewood Avenue'), ('way', HUEOI['arrive']['by'])]
