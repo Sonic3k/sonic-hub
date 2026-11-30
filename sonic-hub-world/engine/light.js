@@ -135,5 +135,7 @@ export function setupLight(renderer, scene, cfg) {
   }
   /** the clouds drift (a few metres a minute, seen from below) */
   function tick(dt) { skyU.uWind.value.x += dt * 0.004; skyU.uWind.value.y += dt * 0.0015; }
-  return { setHour, follow, tick, lamps, sun, sky, get hour() { return state.hour; }, lit: id => !!(cfg.hours[id] && cfg.hours[id].lit) };
+  /** a scene that is let go (engine/cells): its pictures of the sky and the room it painted for reflections go too */
+  function dispose() { for (const t of Object.values(envs)) t.dispose(); sky.geometry.dispose(); sky.material.dispose(); sun.shadow.dispose(); }
+  return { setHour, follow, tick, lamps, sun, sky, dispose, get hour() { return state.hour; }, lit: id => !!(cfg.hours[id] && cfg.hours[id].lit) };
 }

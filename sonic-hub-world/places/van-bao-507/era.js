@@ -28,7 +28,8 @@ export const WALL = {
 };
 /** the moment a card's links to the hub open on: 15 June of the year, at the hour being shown */
 export const PIANO_FROM = 2009;      // the first year the piano stands in the big room
-export const atOf = (year, hour) => `${year}-06-15T${hour === 'toi' ? '21:00' : '18:05'}`;
+export const clockOf = hour => (hour === 'toi' ? '21:00' : hour === 'sang' ? '06:45' : '18:05');
+export const atOf = (year, hour) => `${year}-06-15T${clockOf(hour)}`;
 
 /* ── screens, drawn ──────────────────────────────────────────────────── */
 function icons(g, x, y, n, R, size = 22, gap = 46) {

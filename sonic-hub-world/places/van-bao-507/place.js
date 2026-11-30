@@ -12,18 +12,28 @@ import { buildEra, PIANO_FROM } from './era.js';
 import { buildOutside } from './outside.js';
 import { buildLife } from './life.js';
 import { card, notes, sayYear } from './cards.js';
+import { sunIn, MOMENTS } from './frame.js';
 
-/* Two moments of a day: "chieu" — a June afternoon about half an hour before sunset, the sun low in the west and
-   coming in through the balcony door, as on the 2013 video — and "toi", nine in the evening, the lamps and screens on. */
+/* Three moments of a June day (frame.js works out where the sun stood): "sang", a quarter to seven, the sun low over the
+   far end of the block; "chieu", about half an hour before sunset, the sun low in the WNW and coming straight in at the
+   end wall — the loggia and the big room's window — as at 3:06 of the 2013 video; "toi", nine in the evening, the
+   lamps and screens on. (Until 29/11/2026 the evening sun came from the drawing's west, through the gallery side: the
+   block's bearing on the map says that side faces NNE, where the evening sun never is.) */
 const E = P.EAST;        // the big room stands this much further east than its first numbers (see plan.js)
 /* Everything in this file is in REAL metres. Where a position is still known by its place on the drawing's grid (the
    rooms south of the living room, and heights above 1.5 m), D(x, y, z) puts it through the survey of plan.js. */
 const D = (x, y, z) => [x, P.sy(y), P.sz(z)];
 const light = {
-  sun: [1, -0.135, -0.05],                                   // from the west, 8° above the horizon, drifting a little north
+  sun: sunIn(MOMENTS.chieu),                                 // from the WNW, 6.5° above the horizon (azimuth 292.5°)
   shadow: { center: [5.4, 1.45, -1.3], left: -11.8, right: 11.8, top: 3.6, bottom: -3.4, near: 6, far: 64 },   // the flat and the near half of the gallery
   lamps: { living: [3.4, 2.28, 1.4, 9], kitchen: [...D(2.75, 2.55, 5.8), 7.5], bath: [...D(0.62, 2.5, 6.6), 4.5], nook: [...D(4.7 + E, 2.45, 5.9), 6.5], big: [...D(8.5 + E, 2.5, 5.7), 8.5], parents: [8.1, 2.28, 1.4, 8], gallery: [...D(0.9, 2.55, -3.2), 9], screen: [...D(4.25 + E, 1.05, 4.3), 2.6] },
   hours: {
+    sang: {
+      sky: { top: '#6f98cf', mid: '#c6d3df', horizon: '#f2dcc0', ground: '#6a6058', sun: '#fff6e2', glow: '#ffd7a0', stars: 0 },
+      sun: ['#ffe6c4', 4.4], hemi: ['#cfdcf0', '#b8ad9e', 0.75], room: ['#f2f0ea', '#e2dccf', '#b9aa98', '#fff0d8'], env: 0.55, exposure: 1.0, dir: sunIn(MOMENTS.sang),
+      lamps: { living: ['#f0f2ff', 2.6], kitchen: ['#eef2ff', 2.2], bath: ['#f4f4ff', 0.9], nook: ['#e9eefc', 1.6], big: ['#e6ecff', 3.4], parents: ['#e8edff', 3.0], gallery: ['#fff8ea', 1.6], screen: ['#bcd2ff', 0.2] },
+      lit: false,
+    },
     chieu: {
       sky: { top: '#5d86c4', mid: '#c9b9c0', horizon: '#ffc98f', ground: '#6a6058', sun: '#fff1c8', glow: '#ff9a4a', stars: 0 },
       sun: ['#ffb066', 5.2], hemi: ['#c3cee4', '#b9a998', 0.7], room: ['#f4efe6', '#e6d9c8', '#bba894', '#ffd9a8'], env: 0.5, exposure: 1.0,
@@ -109,21 +119,22 @@ export default {
 
   /** Builds the flat into the scene. `w` is what the engine lends: { scene, shared (the solids), ctx (what rooms hand
    *  back: bright dots, spots for the machines, lamp shades), renderer }. Returns what the engine may ask of it later. */
-  build({ scene, shared, ctx }) {
+  build({ scene, shared, ctx, outside: withOutside = true }) {
     const b = new Builder(shared, P.SURVEY);            // what is laid down on the drawing's grid lands where it was measured (plan.js)
     b.shell = true; buildShell(b, scene, shared); b.shell = false;
     buildLiving(b, ctx); buildKitchen(b, ctx); buildOutsideRooms(b, ctx);
     buildBigRoom(b, ctx); buildParents(b, ctx);
     b.build(scene);
     buildDoors(scene, shared);
-    const era = buildEra(scene, shared, ctx), outside = buildOutside(scene, ctx), life = buildLife(scene, ctx);
+    // the view from the windows: its own picture of the quarter, or none where a world draws the real streets round it
+    const era = buildEra(scene, shared, ctx), outside = withOutside ? buildOutside(scene, ctx) : { setHour() {} }, life = buildLife(scene, ctx);
     return {
       setYear: y => era.setYear(y),
       setHour(hour) {
         const night = hour === 'toi';
         era.setHour(hour); outside.setHour(hour);
         if (ctx.water) ctx.water.emissiveIntensity = night ? 1.5 : 0.5;
-        life.setClocks(night ? 21 : 18, night ? 0 : 5);
+        life.setClocks(night ? 21 : hour === 'sang' ? 6 : 18, night ? 0 : hour === 'sang' ? 45 : 5);
         if (night !== era.state.tv) era.setTv(night);      // the television is on in the evening
       },
       /** a bright dot was touched; what comes back goes to the card as `extra` */
