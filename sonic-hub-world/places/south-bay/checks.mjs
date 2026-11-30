@@ -703,7 +703,7 @@ for (const [name, vp] of [['upright', { width: 390, height: 743 }], ['on its sid
   }
   ok('amie: where the site builds the house and its carports the tiles build none of the map\'s blocks', seen > 50 && left === 0, `${seen} buildings in the two squares, ${left} of them inside the complex`);
   const R = JSON.parse(fs.readFileSync(new URL('routes/att-amie.json', dir))), P = R.park, pk = AM.arrive.park;
-  ok('amie: the way there ends at the gate on the drive from Emerald St, and the car is put in the plan\'s stall', Math.hypot(R.pts[R.pts.length - 2] / 1000 - AM.arrive.gate[0], R.pts[R.pts.length - 1] / 1000 - AM.arrive.gate[1]) < 6 && Math.abs(P.x - pk.x) < 0.02 && Math.abs(P.z - pk.z) < 0.02 && R.length > 13000 && R.length < 15500,
+  ok('amie: the way there ends at the mouth of the drive from Emerald St, and the car is put in the plan\'s stall', Math.hypot(R.pts[R.pts.length - 2] / 1000 - AM.arrive.gate[0], R.pts[R.pts.length - 1] / 1000 - AM.arrive.gate[1]) < 6 && Math.abs(P.x - pk.x) < 0.02 && Math.abs(P.z - pk.z) < 0.02 && R.length > 13000 && R.length < 15500,
     `${Math.round(R.length)} m; it ends ${Math.hypot(R.pts[R.pts.length - 2] / 1000 - AM.arrive.gate[0], R.pts[R.pts.length - 1] / 1000 - AM.arrive.gate[1]).toFixed(1)} m from the gate; the car at ${P.x}, ${P.z}`);
   // the pool lies where the satellite picture has it, in the court, on its deck, clear of the small house; the spa beside it
   { const o = AM.pool.outline, xs = o.map(p => p[0]), zs = o.map(p => p[1]), [dx0, dz0, dx1, dz1] = AM.pool.deck, hb = AM.hut.box, cw = AM.pool.coping, [sx, sz] = AM.pool.spa.at, so = AM.pool.spa.r + AM.pool.spa.rim;

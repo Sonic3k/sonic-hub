@@ -110,7 +110,8 @@ load, and what a frame may cost is checked.
   gutter and a walk AT the kerb (no planted strip between: so it is at every spot looked at here, in his photographs
   of 2015 and in Street View), 6 ft wide from the kerb's face as El Segundo builds a walk that adjoins the curb
   (ESMC 15-31-4 B 1), wider on the big roads (3 m on a primary, 2.4 m on a secondary), scored across its own line in
-  flags of 5 ft (not square to the map), dropped to an apron at every driveway; a strip for parked cars along each kerb of
+  flags of 5 ft (not square to the map), dropped to an apron at every driveway (and no kerb where a ramp runs into a road at a slant, where its edge lies on
+  that road's pavement); a strip for parked cars along each kerb of
   a two-lane street where there is room (a quiet street is then 36 ft from kerb to kerb, with no line on it), and
   cars standing in it; between the two roadways of a divided road a raised median — one thing, laid from one of
   the two, open only where something crosses both, its ends round; between crossings, where a street goes on as a
@@ -163,10 +164,13 @@ load, and what a frame may cost is checked.
   roof with deep eaves on dark brown outriggers; on Amie Ave the front as Street View has it (balconies of solid cream
   panels edged in dark brown on the two upper floors, panels of dark brown upright boards between them, banks of ivy,
   a tan board fence before the ground floor's patios, the north wing's blank end); its floor a metre over the street,
-  with six steps up from Amie to an iron gate under a timber pergola and a dark canopy over the slot to the court; the
+  with six steps up from Amie to an iron gate under a timber pergola and a dark canopy over the slot to the court; on
+  Emerald a deep planted bank, a dark brown board fence and two big trees; the
   court with its free-form pool and round spa on a deck of red brick paving, loungers, big trees, the small house with
   its hip roof of brown-red shingles and the garden beyond it; the lot east of the house with cars nose in along the
-  east wing and carports along its far side, the carports along the north drive, the two drives and their gates. The
+  east wing and carports along its far side, one row of carports open onto the drive from Amie Ave, the drive from
+  Emerald St open at its mouth. Amie Ave (12.3 m) and Emerald St (12.9 m) are as wide as the satellite picture has them
+  (`WIDTHS`), and the site's edges follow the tiles' walks. The
   map's own blocks for all of it are left out of the tiles (`SITE_WAYS`; a building the map has as a relation goes by
   `r<relation id>`). He can walk there (`walk` in the plan, and `amieFloor()` for how high he stands: the house's floor,
   the steps, the public walks at the tiles' height, the lot at the street's; what is solid goes into `shared.solids`).
