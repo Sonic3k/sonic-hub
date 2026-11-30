@@ -52,7 +52,7 @@ export default {
   ],
   /* the doors that lead into a place and back (engine/world/foot.js) */
   // PROVISIONAL: his own flat's door on the court (which door is GUESSED), the stand-in behind it — replaced when places/anza-20606 is merged
-  interiors: [{ id: 'van-bao-507', place: STAND_IN, door: [3056.05, 1.6, 8835.62], out: [3056.05, 8834.55, 0], name: 'Nhà Vạn Bảo (đứng tạm sau cửa căn hộ)' }],
+  interiors: [{ id: 'van-bao-507', place: STAND_IN, door: [3056.05, 1.6, 8835.62], out: [3056.05, 8834.35, 180], name: 'Nhà Vạn Bảo (đứng tạm sau cửa căn hộ)' }],
   /* the tiles' streets wear the hotel place's own asphalt and sidewalk, so that a street runs on without a seam */
   paving: () => ({ road: X.asphalt('#363636', 9), walk: new THREE.MeshStandardMaterial({ map: concTex('#c6c2b8', 4, true), roughness: 0.9 }) }),
   /* his lists for the road, the one he kept longest first */
