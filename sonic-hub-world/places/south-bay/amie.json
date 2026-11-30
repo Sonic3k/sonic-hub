@@ -1,0 +1,101 @@
+{
+  "note": "20710 Amie Ave, Torrance (the map's \"Emerald Victoria\": relation 6590081, 84 units, three floors, 1970), at the corner of Amie Ave and Emerald St, where he stayed for a time in 2019: what the South Bay world builds by hand there (amie.js), in the world's metres (x east, z south). Sources: the map's outlines (house, court, small house, carports, drives, gates); what the conductor saw on 30/11/2026 (BOARD, 'conductor · 04:00'): the satellite picture of 29/11/2026 at 58 m and 115 m (±0.5 m) — the court, the pool and spa, the deck, the small house's roof, the lot east of the house, the carports, the way in on foot — and Street View on Amie Ave (7/2022) — three storeys, the front's materials, the entry, the ivy, the fence. Every item says which; what neither shows is marked GUESSED.",
+  "name": "Emerald Victoria",
+  "ways": ["r6590081", "442763946", "442763879", "442763945", "442763940"],
+  "G": 1.0,
+  "Gsrc": "the conductor (Street View 7/2022, Amie Ave): five or six concrete steps up from the public walk to the gate; the ground floor stands about a metre above the walk. Taken as 1.0 m over the street, six risers of 0.147 m from the walk's 0.12. That the court and every ground-floor flat stand at that level, and that the lot east of the house is at the street's, GUESSED",
+  "building": {
+    "src": "outlines: OpenStreetMap, ways 442763812 (outer) and 442763813 (the court), relation 6590081 (three floors, 84 units, flat roof, 1970); the satellite picture (conductor, 29/11/2026) agrees with them to about half a metre (north wing z 8921.4…8937.6, west wing x 4228…4251, east wing x 4275.4…4291.7, south wing z 8976.4…9000.7: its roof's edges, eaves included). Three storeys, tan-cream stucco, a flat roof with deep eaves on dark brown outriggers: Street View 7/2022 (conductor). The storey's height (2.9 m), the eaves' depth, the colours' exact shades GUESSED",
+    "outer": [[4291.7, 8923.3], [4291.5, 8969.1], [4288.1, 8969.1], [4288.1, 8974.0], [4290.2, 8974.0], [4290.2, 8979.1], [4297.4, 8979.1], [4297.3, 9001.2], [4256.9, 9001.2], [4256.9, 8990.7], [4250.8, 8990.7], [4250.8, 9001.2], [4228.9, 9001.2],
+              [4228.9, 8989.5], [4228.4, 8989.5], [4228.4, 8960.2], [4228.9, 8960.2], [4228.9, 8945.4], [4231.9, 8945.4], [4231.9, 8938.5], [4238.6, 8938.5], [4238.6, 8937.3], [4228.4, 8937.3], [4228.4, 8923.2]],
+    "court": [[4284.6, 8969.4], [4276.8, 8969.4], [4276.8, 8964.2], [4275.4, 8964.2], [4275.4, 8956.9], [4277.1, 8956.9], [4277.1, 8951.7], [4275.4, 8951.7], [4275.4, 8938.0], [4280.0, 8938.0], [4280.0, 8934.1], [4274.4, 8934.1], [4274.4, 8937.4],
+              [4269.1, 8937.4], [4269.1, 8939.4], [4262.0, 8939.4], [4262.0, 8937.2], [4254.6, 8937.2], [4254.6, 8939.5], [4247.3, 8939.5], [4247.3, 8937.3], [4240.7, 8937.3], [4240.7, 8938.5], [4244.5, 8938.5], [4244.5, 8941.6], [4240.9, 8941.6],
+              [4240.9, 8945.3], [4251.3, 8945.3], [4251.3, 8975.5], [4250.6, 8975.5], [4250.6, 8987.5], [4258.2, 8987.5], [4258.2, 8978.0], [4284.6, 8978.0]],
+    "floors": 3, "fl": 2.9, "eave": 0.9, "fascia": 0.32,
+    "wall": "#e6d7bb", "trim": "#4a3426", "board": "#5a4030", "panel": "#ece0c8", "frame": "#3a2e26", "roof": "#a9a7a2", "soffit": "#d9ccb2",
+    "faces": [
+      {"box": [4228.0, 8923.0, 4228.8, 8937.4], "kind": "blank", "src": "Street View 7/2022 (conductor): the north wing's west end is a blank stucco wall, three storeys"},
+      {"box": [4227.9, 8944.0, 4229.4, 9001.3], "kind": "front", "src": "Street View 7/2022 (conductor): balconies of solid cream panels edged in dark brown on the two upper floors, panels of dark brown upright boards between them, windows in dark frames; the ground floor's patios behind the fence. The bays' rhythm (4.4 m) GUESSED"},
+      {"box": [4228.5, 9000.8, 4297.5, 9001.6], "kind": "front", "src": "the south front on Emerald St: GUESSED the same as the front on Amie Ave until Street View on Emerald is looked at"}
+    ],
+    "front": {"bay": 4.4, "pattern": ["b", "w"], "window": [1.6, 1.25, 0.95], "glass door": [1.8, 2.05], "balcony": [3.0, 1.2, 1.05]},
+    "plain": {"bay": 3.6, "window": [1.4, 1.2, 0.95], "src": "the north face on the drive, the east faces on the lot and the court's faces: windows in dark frames, a balcony to every other bay on the court — GUESSED (neither picture shows them)"},
+    "passages": [
+      {"id": "west", "box": [4238.6, 8937.4, 4240.7, 8938.4], "along": "x", "h": 2.5, "src": "the map: the slot in the west face reaches x 4238.6 and the court's north-west arm begins at 4240.7; the conductor (satellite and Street View): the way in on foot from Amie Ave is here, a dark canopy over its door at x 4236…4244"},
+      {"id": "south", "box": [4251.0, 8987.5, 4256.7, 8990.7], "along": "z", "h": 2.6, "src": "the map: the recess in the south face (x 4250.8…4256.9) ends 3.2 m short of the court's south arm — taken to be the way in from Emerald St (GUESSED until Street View on Emerald)"},
+      {"id": "east", "box": [4284.6, 8969.6, 4288.1, 8973.8], "along": "x", "h": 2.5, "src": "the map: the step in the east face comes within 3.5 m of the court's east arm — taken to be the way in from the cars (GUESSED)"}
+    ],
+    "canopy": {"box": [4236.0, 8936.6, 4244.0, 8938.6], "y": 2.75, "src": "the satellite picture (conductor): a dark canopy over the door, x 4236…4244; its height GUESSED"}
+  },
+  "entry": {
+    "src": "Street View 7/2022 and the satellite picture (conductor): a tan walk with steps up from the public walk at about (4222, 8943) to the notch between the north wing's blank end and the west wing; a bronze iron fence with a gate under a dark brown timber pergola; five or six concrete steps with a rail; a globe lamp on a post. The steps' exact run, the gate's place across the notch and the pergola's beams GUESSED",
+    "landing": [4224.3, 8940.4, 4225.7, 8944.8],
+    "steps": {"box": [4225.7, 8940.4, 4228.4, 8944.8], "rise": "+x", "n": 6},
+    "notch": [4228.4, 8937.3, 4231.9, 8945.4],
+    "gate": {"x": 4228.55, "z": [8937.3, 8945.4], "leaf": [8940.5, 8944.7], "h": 1.6},
+    "pergola": {"box": [4227.6, 8937.3, 4232.2, 8945.4], "y": 3.6},
+    "lamp": [4224.9, 8945.3],
+    "rail": [[4225.7, 8944.75], [4228.4, 8944.75]]
+  },
+  "steps": [
+    {"id": "amie", "box": [4225.7, 8940.4, 4228.4, 8944.8], "rise": "+x", "n": 6, "from": 0.12},
+    {"id": "east", "box": [4288.3, 8969.3, 4291.6, 8973.9], "rise": "-x", "n": 6, "from": 0.12, "src": "GUESSED: steps down from the house's floor to the walk along the east wing"},
+    {"id": "emerald", "box": [4251.0, 9001.2, 4256.7, 9004.4], "rise": "-z", "n": 6, "from": 0.12, "src": "GUESSED until Street View on Emerald: steps down from the south notch to a walk out to the public walk"}
+  ],
+  "fronts": {
+    "src": "Street View 7/2022 (conductor), Amie Ave: banks of ivy either side of the entry sloping up from the public walk; right of the entry a solid tan board fence about 1.8 m high hides the west wing's ground-floor patios. Along Emerald St the same is GUESSED until Street View there",
+    "banks": [[4224.3, 8923.3, 4228.4, 8940.4, "x", 0.12, 0.95], [4224.3, 8944.8, 4226.1, 9009.0, "x", 0.12, 0.55], [4226.1, 9003.2, 4251.0, 9009.0, "-z", 0.12, 0.55], [4256.7, 9003.2, 4297.3, 9009.0, "-z", 0.12, 0.55]],
+    "fences": [[[4226.2, 8945.4], [4226.2, 9003.1]], [[4226.2, 9003.1], [4250.8, 9003.1]], [[4256.9, 9003.1], [4297.3, 9003.1]]],
+    "fenceTop": 2.25, "fenceColour": "#b49a76",
+    "walks": [[4224.3, 8940.4, 4225.7, 8944.8], [4251.0, 9004.4, 4256.7, 9009.0]]
+  },
+  "hut": {"way": "442763946", "box": [4256.0, 8964.1, 4272.7, 8971.6], "h": 2.9, "rise": 1.6, "wall": "#e6d7bb", "roof": "#7f4b3a",
+          "src": "the satellite picture (conductor): a small hip-roofed house with brown-red shingles south of the deck, x 4256…4272.7, z 8964.1…8971.6 (the map's way 442763946 is 4254.7…4272.8, 8964.4…8974.8). What it holds (laundry, a common room), its doors and windows GUESSED"},
+  "pool": {"outline": [[4264.6, 8945.6], [4270.6, 8945.6], [4271.9, 8946.4], [4272.1, 8948.1], [4271.5, 8949.7], [4272.9, 8951.6], [4272.6, 8953.7], [4271.2, 8955.6], [4269.4, 8956.8], [4267.2, 8957.0], [4265.6, 8956.3], [4264.7, 8954.4], [4264.0, 8951.8], [4263.5, 8948.9], [4263.6, 8946.5]],
+           "coping": 0.3, "spa": {"at": [4266.8, 8959.4], "r": 1.05, "rim": 0.3, "up": 0.3},
+           "deck": [4260.0, 8942.0, 4273.6, 8961.0], "deckColour": "#a8573f",
+           "loungers": [[4274.3, 8945.6], [4274.3, 8947.7], [4274.3, 8949.8], [4274.3, 8954.6], [4274.3, 8956.8], [4261.8, 8948.0], [4261.8, 8950.4]],
+           "table": [4271.9, 8959.8],
+           "src": "the satellite picture (conductor): a free-form pool, long axis north–south, x 4263.5…4272.9, z 8945.6…8957.0 — broad at its north end, bulging east in the middle, narrowing to steps at its south end (its outline here drawn to those words and extents); a round spa about 2.1 m across at (4266.8, 8959.4); a deck of red brick paving x 4260…4273.6, z 8942…8961; five or six dark loungers along the pool's east side, two on its west, a table and chairs at its south-east. The spa's raised rim GUESSED"},
+  "court": {"walkW": 1.3, "src": "a concrete walk along the court's walls, lawn between: GUESSED (the satellite picture shows the deck and the trees; under the trees and eaves it cannot say)",
+            "garden": [[4251.3, 8971.6, 4256.0, 8978.0], [4272.7, 8971.6, 4284.6, 8978.0]], "path": [[4252.4, 8979.0], [4254.8, 8975.2], [4259.0, 8973.0], [4264.4, 8972.6], [4270.0, 8973.2], [4274.2, 8975.4], [4279.4, 8975.0], [4284.6, 8971.7]],
+            "gsrc": "the satellite picture (conductor): beyond the small house a small garden with a curving path and palms (x 4251…4258 and 4273…4283, z 8972…8980); the path's line GUESSED"},
+  "carports": [
+    {"way": "442763879", "name": "north, its south row", "box": [4230.0, 8911.4, 4297.0, 8918.6], "open": "south", "stalls": 25, "h": 2.5, "src": "the satellite picture (conductor): a row of carports x 4230…4297, z 8911.4…8918.6, open onto the drive from Amie Ave; stalls and height GUESSED"},
+    {"way": "442763879", "name": "north, its north row (west part)", "box": [4228.0, 8905.3, 4265.7, 8911.4], "open": "north", "stalls": 14, "h": 2.5, "src": "the map only (its way 442763879 reaches z 8905.2): GUESSED a second row back to back, open onto the drive north of it (way 635099107)"},
+    {"way": "442763879", "name": "north, its north row (east part)", "box": [4268.5, 8905.8, 4299.3, 8911.4], "open": "north", "stalls": 11, "h": 2.5, "src": "the map only; GUESSED as above"},
+    {"way": "442763945", "name": "east, north part", "box": [4311.0, 8912.5, 4317.4, 8950.3], "open": "west", "stalls": 14, "h": 2.5, "src": "the map and the satellite picture (conductor: carports along the lot's east edge, x 4311…4317.5, roofs in runs); stalls and height GUESSED"},
+    {"way": "442763940", "name": "east, south part", "box": [4311.0, 8953.3, 4317.4, 8985.8], "open": "west", "stalls": 12, "h": 2.5, "src": "as above"}
+  ],
+  "open": [{"name": "nose in along the east wing", "box": [4298.0, 8923.6, 4303.0, 9003.6], "nose": "west", "w": 2.65, "skip": [[8968.0, 8975.0]],
+            "src": "the satellite picture (conductor): cars standing nose-in along the aisle's west side, against the east wing, x 4298…4303; the stalls' width and the gap for the walk from the east steps GUESSED"}],
+  "eastStrip": {"box": [4291.7, 8923.3, 4297.6, 8979.1], "walk": 1.5, "src": "between the east wing and the stalls: a walk along the wall and a planted strip, GUESSED"},
+  "paving": {
+    "asphalt": [[[4222.5, 8919.2], [4311.0, 8919.2], [4311.0, 8923.2], [4222.5, 8923.2]], [[4297.5, 8911.0], [4311.0, 8911.0], [4311.0, 9010.7], [4304.6, 9010.7], [4304.6, 9006.6], [4297.5, 9006.6]], [[4297.4, 8979.1], [4297.5, 8979.1], [4297.5, 9001.2], [4297.4, 9001.2]],
+                [[4228.0, 8898.6], [4299.3, 8898.6], [4299.3, 8905.3], [4228.0, 8905.3]]],
+    "src": "the drives are the map's (ways 894502997, 635099110, 635099109, 635099107); the lot east of the house x 4297.5…4311 from the satellite picture (conductor); the drives' widths GUESSED"
+  },
+  "gates": [
+    {"id": "amie", "line": [[4229.3, 8919.3], [4229.3, 8923.1]], "leaf": [0.0, 1.0], "src": "the map: a gate on the drive from Amie Ave (node 8314156110)"},
+    {"id": "emerald", "line": [[4297.4, 9006.6], [4317.4, 9006.6]], "leaf": [0.36, 0.7], "src": "the map: a gate on the drive from Emerald St (node 5991899429, access=private); the fence either side of it GUESSED"}
+  ],
+  "fences": [
+    {"line": [[4297.4, 9001.2], [4297.4, 9006.6]], "h": 1.8, "kind": "iron", "src": "GUESSED"},
+    {"line": [[4317.5, 8912.5], [4317.5, 9006.6]], "h": 1.8, "kind": "block", "src": "GUESSED: a wall behind the east carports, on the lot's line"}
+  ],
+  "trees": [["fig", 4272.4, 8939.9, 9, 4.2], ["round", 4255.6, 8953.0, 10, 3.4], ["round", 4247.0, 8943.4, 6, 1.8], ["palm", 4253.4, 8976.4, 9], ["palm", 4279.6, 8973.6, 10], ["palm", 4276.0, 8976.8, 8],
+            ["palm", 4240.0, 9006.2, 12], ["palm", 4268.0, 9006.2, 11], ["palm", 4288.0, 9006.2, 12]],
+  "tsrc": "the satellite picture (conductor): big trees at the court's north-east and west, a bare one at the north-west (drawn as a small round-headed tree: these plants have no bare one), palms in the garden beyond the small house. The palms along Emerald GUESSED; the street trees of Amie (tall pines and others) are the tiles'",
+  "shrubs": [[4294.0, 8930.0], [4294.0, 8940.0], [4294.0, 8950.0], [4294.0, 8960.0], [4294.0, 8976.0], [4257.0, 8975.6], [4271.6, 8975.8], [4281.6, 8976.6], [4252.6, 8960.6], [4274.6, 8962.6]],
+  "hedges": [],
+  "lamps": [[4252.6, 8946.4], [4274.4, 8941.0], [4252.6, 8962.6], [4274.6, 8960.4], [4264.0, 8977.0], [4304.0, 8935.0], [4304.0, 8962.0], [4304.0, 8990.0], [4250.0, 8921.2], [4280.0, 8921.2]],
+  "sign": {"at": [4225.0, 8936.6], "along": "z", "facing": -1, "words": "EMERALD VICTORIA", "number": "20710", "src": "GUESSED where it stands: a plain board with the name (the map's and Google's) and the number, by the steps on Amie Ave"},
+  "arrive": {"way": "635099109", "gate": [4308.1, 9006.6], "stall": [4, 9], "park": {"x": 4314.45, "z": 8979.03, "a": 0.0, "eye": [4308.7, 8980.6]},
+             "src": "GUESSED: which way in he took and where he stood the car (he had no car yet when he lived here in 2019). The gate on the drive from Emerald St and the drive itself are the map's; the stall is the third from the south of the east carport's south part"},
+  "walk": {"area": [[4297.6, 8919.4, 4317.2, 9006.3], [4229.6, 8919.4, 4311.0, 8923.0], [4291.9, 8923.4, 4297.6, 8979.0], [4288.0, 8969.75, 4291.9, 8973.65], [4284.4, 8969.75, 4288.3, 8973.65],
+                    [4251.5, 8939.7, 4275.2, 8964.1], [4251.5, 8964.1, 4256.0, 8977.8], [4272.7, 8964.1, 4276.6, 8977.8], [4256.0, 8971.6, 4284.4, 8977.8], [4276.6, 8964.4, 4284.4, 8977.8],
+                    [4241.1, 8941.8, 4251.5, 8945.1], [4244.7, 8937.5, 4247.1, 8941.8], [4231.7, 8937.55, 4244.7, 8938.25], [4228.7, 8937.5, 4231.9, 8945.2], [4225.6, 8940.6, 4228.7, 8944.6], [4222.6, 8940.4, 4225.7, 8944.8],
+                    [4250.8, 8975.7, 4258.0, 8987.5], [4251.2, 8987.5, 4256.5, 9001.2], [4251.2, 9001.2, 4256.5, 9004.4], [4252.6, 9004.4, 4255.1, 9009.1],
+                    [4222.0, 8919.4, 4224.2, 9011.0], [4222.0, 9009.1, 4304.5, 9011.0]],
+           "src": "where he may go on foot: the lot, the drive along the north, the walk along the east wing, the three ways in, the court round the pool and the small house, the public walks of Amie Ave and Emerald St along the house (their lines: the tiles', 36 ft kerb to kerb with a walk of 6 ft — to be measured)"}
+}

@@ -156,6 +156,22 @@ load, and what a frame may cost is checked.
   walked along there is the street driven along in the world. The few cars of that page keep lanes written the same
   way (routes along Sepulveda and Mariposa: `LANES`), stop at a red light, decide once at a yellow one, and wait
   behind the car in front.
+- **20710 Amie Ave.** The apartment house at the corner of Amie Ave and Emerald St where he stayed for a time in 2019
+  (the map's "Emerald Victoria": 84 flats on three floors round a court, 1970) is a site built whole
+  (`places/south-bay/amie.js` from the plan in `amie.json`, which says for every number where it comes from — the map's
+  outlines, the satellite picture, Street View — and what is guessed): its walls along the map's two outlines, a flat
+  roof with deep eaves on dark brown outriggers; on Amie Ave the front as Street View has it (balconies of solid cream
+  panels edged in dark brown on the two upper floors, panels of dark brown upright boards between them, banks of ivy,
+  a tan board fence before the ground floor's patios, the north wing's blank end); its floor a metre over the street,
+  with six steps up from Amie to an iron gate under a timber pergola and a dark canopy over the slot to the court; the
+  court with its free-form pool and round spa on a deck of red brick paving, loungers, big trees, the small house with
+  its hip roof of brown-red shingles and the garden beyond it; the lot east of the house with cars nose in along the
+  east wing and carports along its far side, the carports along the north drive, the two drives and their gates. The
+  map's own blocks for all of it are left out of the tiles (`SITE_WAYS`; a building the map has as a relation goes by
+  `r<relation id>`). He can walk there (`walk` in the plan, and `amieFloor()` for how high he stands: the house's floor,
+  the steps, the public walks at the tiles' height, the lot at the street's; what is solid goes into `shared.solids`).
+  The route `att-amie` ends at the gate on the drive from Emerald St and stands the car in a stall of the east carport
+  (`park` as the very pose). The mesh helper the hand-built sites share is `engine/world/sitekit.js` (`Acc`).
 - **Routes and the car.** A route in `routes.json` is a path a car can drive, not a line on a map: the data script
   eases the map's roads into curves, plans the lane (least moving sideways), then drives a car along the lane's
   line (a wheelbase, a look ahead, hands that turn the wheel no faster than a turn a second) and stores what its

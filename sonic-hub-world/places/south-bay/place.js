@@ -17,6 +17,8 @@ import { API } from '../../engine/hub.js';
 import music from './music.js';
 import { buildGarage } from './garage.js';
 import { buildAnza } from './anza.js';
+import { buildAmie, amieFloor } from './amie.js';
+import AM from './amie.json';
 import G from './garage.json';
 import AZ from './anza.json';
 import anza20606 from '../anza-20606/place.js';
@@ -42,6 +44,12 @@ export default {
       near: { at: [3250, 8820], reach: 500, far: /^anza (ground|walls|trees)/ },
       /* on foot: the alley by the way in, the slab and the carport behind it, the passage to the court, the court (anza.json: house.walk) */
       name: 'Sau nhà 20606 Anza', walk: AZ.house.walk },
+    /* 20710 Amie Ave ("Emerald Victoria"), where he stayed for a time in 2019: the house and its roofs, the lot and the palms
+       from afar; windows, rails, the pool, the cars under the carports and the lamps only from within 450 m. He can
+       walk there: from the stall through the house to the court and its pool, and along the two streets; its floor stands
+       a metre over the street (amieFloor: the steps between) */
+    { id: 'amie-20710', name: 'Emerald Victoria · 20710 Amie Ave', at: [4270, 8960], reach: 1100, build: o => buildAmie(o), walk: { area: AM.walk.area, floor: amieFloor },
+      near: { at: [4270, 8960], reach: 450, far: /^amie (ground|walls|trees)/ } },
   ],
   /* the doors that lead into a place and back (engine/world/foot.js) */
   /* doors that lead into a place of its own (engine/world/foot.js): the bright dot on the door outside, and where he stands
