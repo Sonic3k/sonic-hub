@@ -18,6 +18,9 @@ height here is GUESSED, by rule, and the pages say so:
     averaged over 240 m; a ramp's over half that), no higher than the junctions it comes down to allow; where a ramp
     runs beside its freeway into a merge (or out of a diverge) the two lie at one height; what is crossed is cleared
     again with the profiles as they then are
+  · where two ramps run side by side into one way (or out of one), one keeps its profile — the one that turns less into
+    that way, or with turns alike the longer — and the other takes its height where their decks touch and lie within
+    0.6 m of each other, letting the difference out away from the node within its own steepest grade
   · then each profile is rounded (a triangular kernel: a box's mean steps whenever its edge passes a sample): along
     the chains over 180 m (a ramp's 120 m, through the splits and merges between them, a ramp taking its freeway's
     height where they meet), a street's bridge over 40 m — never taking more than 0.3 m off within 40 m of what it
@@ -34,6 +37,7 @@ def smooth_len(r): return 160.0 if r['cls'] in ('motorway', 'trunk') else 60.0 i
 STEP = 10.0
 EXAMPLES = []
 DEBUG, DEBUG_IDS = {}, set()
+PAIRS = {}                                                                        # (leader id, follower id) → (turns, touching samples, the far end's move): set by solve, for a look
 TIES = []                                                                         # (ramp's sample, freeway's road, where along it): set by vertical_curves, for the rounding after it
 
 def _cross(a, b, c, d):
@@ -270,6 +274,70 @@ def solve(roads, rails=()):
                 dn, df = (fix[0] if d < fd[0] else fix[-1]); t = max(0.0, 1.0 - abs(dn - d) / 80.0); w = t * t * (3 - 2 * t)
             if w > 0: rounded[s] += df * w; moved = max(moved, abs(df * w))
     audit['ramp heights put back on their freeway\'s after rounding, most m'] = round(moved, 2)
+    # Two ramps that merge into one way at a node (or split from one) run side by side into it, their decks touching for
+    # the last metres; each chain was rounded on its own, and where they touch they lay up to 0.6 m apart — a step
+    # across the car's way (the two ramps from Atwood Way into the I-105 connector). One of the two keeps its profile
+    # (the leader: the one whose line runs on straighter into the way it becomes, the smaller turn at the node; with
+    # turns within 3° of each other, the longer); the other (the follower) takes the leader's height where their decks
+    # as drawn touch (their lines within 40° of each other) and lie within 0.6 m of each other, and lets the difference out away from the node over the shortest stretch that keeps it within its
+    # own steepest grade (STEEP), or over all it has of its own way if none does (counted).
+    def ang(u, v): return math.degrees(math.acos(max(-1.0, min(1.0, u[0] * v[0] + u[1] * v[1]))))
+    def unit_(a, b): L = math.hypot(b[0] - a[0], b[1] - a[1]) or 1e-9; return ((b[0] - a[0]) / L, (b[1] - a[1]) / L)
+    def xy(ri, d):
+        r = roads[ri]; k = max(0, min(len(r['cl']) - 2, bisect.bisect_right(r['cl'], d) - 1)); a, b = r['p'][k], r['p'][k + 1]
+        L = (r['cl'][k + 1] - r['cl'][k]) or 1e-9; t = (d - r['cl'][k]) / L
+        return (a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t), ((b[0] - a[0]) / L, (b[1] - a[1]) / L)
+    ends = collections.defaultdict(list)                                     # a node → (ramp, 1 if it ends there, 0 if it begins)
+    for ri, r in enumerate(roads):
+        if r['cls'] == 'motorway_link': ends[r['nd'][-1]].append((ri, 1)); ends[r['nd'][0]].append((ri, 0))
+    pairs = moved2 = short = 0; rows_ = {}
+    def at_line(ri, x, z):
+        r = roads[ri]; best = None
+        for k in range(len(r['p']) - 1):
+            (ax, az), (bx, bz) = r['p'][k], r['p'][k + 1]; L2 = (bx - ax) ** 2 + (bz - az) ** 2 or 1e-9; t = max(0.0, min(1.0, ((x - ax) * (bx - ax) + (z - az) * (bz - az)) / L2))
+            dd = math.hypot(ax + (bx - ax) * t - x, az + (bz - az) * t - z)
+            if best is None or dd < best[0]: best = (dd, r['cl'][k] + (r['cl'][k + 1] - r['cl'][k]) * t, (bx - ax, bz - az))
+        return best
+    for n, lst in ends.items():
+        for e in (1, 0):
+            two = [ri for ri, ee in lst if ee == e]
+            if len(two) != 2: continue
+            A, B = two; s_n = at_node.get(n)
+            on = [q for q, r in enumerate(roads) if q not in two and n in r['nd'] and r['cls'] in ('motorway', 'motorway_link')]
+            def dir_at(ri):                                                   # the ramp's way at the node, in the direction of travel through it
+                p = roads[ri]['p']; return unit_(p[-2], p[-1]) if e == 1 else unit_(p[0], p[1])
+            if on:
+                q = roads[on[0]]; k = q['nd'].index(n); p = q['p']
+                cdir = unit_(p[k], p[k + 1]) if e == 1 and k + 1 < len(p) else unit_(p[k - 1], p[k]) if k > 0 else unit_(p[k], p[k + 1])
+                tA, tB = ang(dir_at(A), cdir), ang(dir_at(B), cdir)
+            else: tA = tB = 0.0
+            lead, fol = (A, B) if (tA < tB - 3.0 or (abs(tA - tB) <= 3.0 and roads[A]['cl'][-1] >= roads[B]['cl'][-1])) else (B, A)
+            Fr, Lr = roads[fol], roads[lead]; reach = (max(Fr['deck']) + max(Lr['deck']) - 0.3) if Fr.get('deck') and Lr.get('deck') else (Fr['w'] + Lr['w']) / 2 + 1.5
+            row = rs[fol]; dn = Fr['cl'][-1] if e == 1 else 0.0
+            touch = []                                                        # (d, sample, the leader's height there) where the decks touch, from the node outwards
+            for d, s in sorted(row, key=lambda q: abs(q[0] - dn)):
+                if s == s_n or abs(d - dn) > 120.0: continue
+                (x, z), (tx, tz) = xy(fol, d); b_ = at_line(lead, x, z)
+                if b_ is None or b_[0] > reach or ang((tx, tz), unit_((0, 0), b_[2])) > 40.0 or s not in rounded: break
+                hl = rounded_at(lead, b_[1])
+                if abs(hl - rounded[s]) > 0.6: break                              # (further apart than that they are two structures side by side, not one pavement: as for a ramp beside its freeway)
+                touch.append((d, s, hl))
+            if not touch or not all(s in rounded for _, s, _ in touch): continue
+            pairs += 1; orig = {s: rounded[s] for _, s in row if s in rounded}
+            for d, s, hl in touch: moved2 = max(moved2, abs(hl - orig[s])); rounded[s] = hl
+            dfar, sfar, hfar = touch[-1]; dv = hfar - orig[sfar]                 # (what the far end of the touching stretch was moved by)
+            far = sorted((d, s) for d, s in row if s in rounded and (d < dfar if e == 1 else d > dfar))
+            if not far or abs(dv) < 0.01: continue
+            lim = steep(Fr); span = abs(dfar - (far[0][0] if e == 1 else far[-1][0])); trial = None
+            for Lout in sorted({min(span, 10.0 * k) for k in range(2, 60)}):
+                trial = {s: orig[s] + dv * (lambda t: t * t * (3 - 2 * t))(max(0.0, 1.0 - abs(d - dfar) / Lout)) for d, s in far}
+                seq = sorted([(d, trial[s]) for d, s in far] + [(d, rounded[s]) for d, s, _ in touch])
+                if all(abs(seq[i + 1][1] - seq[i][1]) <= lim * (seq[i + 1][0] - seq[i][0]) + 0.01 for i in range(len(seq) - 1)): break
+            else: short += 1
+            for d, s in far: rounded[s] = trial[s]
+            rows_[(roads[lead]['id'], roads[fol]['id'])] = ((round(tA, 1), round(tB, 1)) if lead == A else (round(tB, 1), round(tA, 1)), len(touch), round(dv, 2), trial is not None and Lout)
+    PAIRS.clear(); PAIRS.update(rows_)
+    audit['ramp pairs where one takes the other\'s height (merges and splits)'] = pairs; audit['ramp pairs: most m taken'] = round(moved2, 2); audit['ramp pairs let out over all the follower has (not within its steepest grade)'] = short
     prof = {}
     for ri, r in enumerate(roads):
         row = rs[ri]; ds = [d for d, _ in row]; hs = [max(0.0, h[s]) for _, s in row]
