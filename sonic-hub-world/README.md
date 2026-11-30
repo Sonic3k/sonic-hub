@@ -213,7 +213,8 @@ load, and what a frame may cost is checked.
   pictures, its lights' shadow map and surroundings — all but what the world still wears itself), the renderer is
   the world's again, the hour is the one it became inside, the car and the drive are as they were. While he is
   inside, the world is neither stepped nor drawn: a frame costs the place alone (the world's squares stay in memory,
-  so that the door opens back at once). A site's own bright dots (`ctx.hot`) open what its live object's
+  so that the door opens back at once; only the plants' clock, `plantTime`, is the place's to run if it has trees of
+  its own outside its glass — the world sets it again on the way out). A site's own bright dots (`ctx.hot`) open what its live object's
   `card(id)` gives. `window.__world` has what the tools need for all this (`foot`, `footTo`, `walks`, `doors`,
   `enter`, `leave`, `inside`, `walker`).
 - **Checks.** `places/<id>/checks.mjs`: each route driven end to end with the rules kept, and driven like a car — on
