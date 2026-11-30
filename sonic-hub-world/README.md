@@ -164,7 +164,10 @@ load, and what a frame may cost is checked.
   slip road's own point on a roadway does not open it (its roadway cuts the median into islands). Where the median opens the middle is paved only as far
   under its noses as they run; a way in from a lot in the middle opens it for the way's own width and is not paved across;
   the point where nothing but a slip road (a lane to turn left from, down a wide middle) leaves a roadway is no part of a
-  crossing. A median is not cut by
+  crossing. A corner may begin behind an arm's own point, is fitted again to a kerb that bends a
+  little, and where its arc still misses the kerbs' real ends it is the smooth curve from the one to the other; crossings a
+  street's width apart (6 m) are one; a crossing reaches on into the next way of the same name whatever the map's class
+  for it; two roadways up to 6 m apart with nothing but kerbs between them for 15 m and more have one separator. A median is not cut by
   its own two roadways (the lanes are laid beside it). Planted or paved by its width along the whole way (2.4 m on the
   mean); a median drawn as an outline keeps its kerb and, wherever it is 1.2 m or more between its kerbs' faces, its bed
   (grass or mulch) — concrete only where it is narrower. Two roadways less than 3 m apart have one raised island between
