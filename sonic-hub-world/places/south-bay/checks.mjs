@@ -556,6 +556,12 @@ for (const [name, vp] of [['upright', { width: 390, height: 743 }], ['on its sid
   ok('the streets keep their own rules: no limit line inside a crosswalk, no crosswalk where nobody stops, every signal with crosswalks, STOP on the road at every stop sign, no corner that crosses itself',
     A['limit lines inside a crosswalk'] === 0 && A['crosswalks at a crossing nobody stops at'] === 0 && A['signals without a crosswalk'] === 0 && A['STOP on the road'] >= A.stops && A.stops > 100 && A['corners whose outline crosses itself'] === 0,
     `${A.crossings} crossings (${A.signals} with signals), ${A['crosswalks the map has']} crosswalks from the map and ${A['crosswalks by the rule']} by the rule, ${A['limit lines']} limit lines, ${A.corners} round corners, ${Math.round(A['kerb m'] / 1000)} km of kerb`);
+  // the roadway comes first (streets.py, roadway_first): nothing that is not roadway lies on a roadway of its own layer — no
+  // walk, kerb, apron, median or island (what lay there was cut from it), no parked car on a crossing or on another street's
+  // roadway; a crossing is paved as what is road there, never as the hull of its points
+  ok('the roadway comes first: no walk, kerb, median or island on a roadway, no parked car on a crossing or another street\'s roadway, no crossing paved by the hull of its points',
+    A['m2 of walk, kerb, median on a roadway'] === 0 && A["parked cars on a crossing or another street's roadway"] === 0 && A['crossings paved out to their outermost points'] === 0 && A['m2 of walk, kerb, median on a roadway, found'] > 0,
+    `${A['m2 of walk, kerb, median on a roadway']} m² on a roadway (of ${A['m2 of walk, kerb, median on a roadway, found']} m² the rules laid there, cut: ${A['strips cut where they lay on a roadway']} stretches of walk, ${A['medians cut where they lay on a roadway']} medians, ${A['corners cut where they lay on a roadway']} corners); ${A["parked cars on a crossing or another street's roadway"]} parked cars on a roadway not theirs (${A["parked cars kept off a crossing or another street's roadway"]} kept off); ${A['crossings paved out to their outermost points']} crossings paved by their hull, ${A['crossings paved as the union of their roadways']} as the union of their roadways; ${A["streets joined across a divided road's middle"]} streets joined across a divided road's middle`);
   const { makeBuilder } = await import('../../engine/world/tilework.js'), build = makeBuilder();
   // (where a walk's width is known: Continental's flag of 5 ft in his photographs of 2015, Sepulveda's 3 m and Mariposa's 6 ft in Street View, Nash's west walk under the Green Line in IMG_1787)
   const WALKS = [{ name: 'Continental', at: [331, 89], r: 40, want: 1.5 }, { name: 'Sepulveda by the shops', at: [-100, 20], r: 40, want: 3.0 }, { name: 'Mariposa by the hotel', at: [40, -79], r: 40, want: 1.8 },
@@ -564,7 +570,7 @@ for (const [name, vp] of [['upright', { width: 390, height: 743 }], ['on its sid
   const WIDE = [{ name: 'Emerald by the church\'s lawn', at: [3288, 9017], ew: true, want: 15.1 }, { name: 'Emerald from the lawn to Earl', at: [3365, 9017], ew: true, want: 16.5 },
     { name: 'Spencer by the business park at Earl', at: [3380, 8615.7], ew: true, want: 15.1 }, { name: 'Spencer by the alley', at: [3140, 8616], ew: true, want: 16.2 },
     { name: 'Anza by number 20606', at: [3013, 8839], ew: false, want: 24.4 }].map(q => ({ ...q, k: [] }));
-  const mulch = [], figs = [], aslant = { n: 0, across: 0 }, decks = [], growing = [], walls = [];
+  const mulch = [], beds = [], figs = [], aslant = { n: 0, across: 0 }, decks = [], growing = [], walls = [];
   let faces = 0, wrong = 0; const ends = new Map(), corners = [], parked = new Map(), key = (x, z) => Math.round(x * 20) + ':' + Math.round(z * 20);
   for (const f of fs.readdirSync(new URL('tiles/', dir))) {
     const [ti, tj] = f.replace('.json', '').split('_').map(Number), t = JSON.parse(fs.readFileSync(new URL('tiles/' + f, dir))), o = build.build(t).tile;
@@ -585,10 +591,13 @@ for (const [name, vp] of [['upright', { width: 390, height: 743 }], ['on its sid
       pa = [X, Z]; } }
     // where each walk's kerb ends; where each round corner's kerb begins and ends
     for (const k of t.k || []) if (k[0] === 3 || k[0] === 5) { let x = 0, z = 0; const n = (k.length - 1) >> 2; for (let i = 0; i < n; i++) { x += k[1 + 4 * i]; z += k[2 + 4 * i]; if (i === 0 || i === n - 1) ends.set(key(x / 100 + ti * 500, z / 100 + tj * 500), 1); } }
+    // (… and the points of what of a walk was cut where it lay on a roadway: an outline, whose kerb a corner may meet)
+    for (const w of t.w || []) if (w[0] === 3 || w[0] === 5) { const at0 = 2 + 2 * w[1]; let x = 0, z = 0; for (let i = at0; i + 1 < w.length; i += 2) { x += w[i]; z += w[i + 1]; ends.set(key(x / 100 + ti * 500, z / 100 + tj * 500), 1); } }
     // the walks: how wide each is where a place is known; the mulch median's middle line and the figs in it; how a walk is scored
     for (const k of t.k || []) if (k[0] === 3 || k[0] === 8) { let x = 0, z = 0, last = null; const n = (k.length - 1) >> 2; for (let i = 0; i < n; i++) { x += k[1 + 4 * i]; z += k[2 + 4 * i]; const X = x / 100 + ti * 500, Z = z / 100 + tj * 500, w = Math.hypot(k[3 + 4 * i], k[4 + 4 * i]) / 100;
       if (k[0] === 8) { const m = [X + k[3 + 4 * i] / 100, Z + k[4 + 4 * i] / 100]; if (i) mulch.push([...last, ...m]); last = m; } else if (w >= 1.2) for (const q of WALKS) if (Math.hypot(X - q.at[0], Z - q.at[1]) < q.r && (!q.side || q.side(X, Z))) q.w.push(w); } }
     for (const q of t.p || []) if (q[0] === 0 && (q[3] | 0) === 0) figs.push([q[1] / 10 + ti * 500, q[2] / 10 + tj * 500]);
+    for (const w of t.w || []) if (w[0] === 18) { const P = []; let x = 0, z = 0; for (let i = 2; i + 1 < w.length; i += 2) { x += w[i]; z += w[i + 1]; P.push([x / 100 + ti * 500, z / 100 + tj * 500]); } beds.push(P); }   // (a mulched median cut where it lay on a roadway: its bed as an outline)
     for (let i = 0; i < o.conc.n; i += 3) {
       const g = o.conc, V = k => [g.pos[3 * (i + k)] + ti * 500, g.pos[3 * (i + k) + 1], g.pos[3 * (i + k) + 2] + tj * 500, g.uv[2 * (i + k)]], T = [V(0), V(1), V(2)];
       if (Math.abs(T[0][1] - 0.12) > 1e-3 || !T.some(v => Math.hypot(v[0] - 331, v[2] - 89) < 60)) continue;
@@ -613,11 +622,12 @@ for (const [name, vp] of [['upright', { width: 390, height: 743 }], ['on its sid
     `${A['ways joined between crossings']} joints between crossings, the lines led across at ${A["centre lines led across to the next way's"]} ends, ${A['centre lines that step between two ways']} steps left`);
   ok('no face of the streets is inside out', faces > 100000 && wrong === 0, `${faces} faces, ${wrong} wrong`);
   const near = ([x, z]) => { for (const dx of [-0.05, 0, 0.05]) for (const dz of [-0.05, 0, 0.05]) if (ends.has(key(x + dx, z + dz))) return true; return false; }, met = corners.filter(near).length;
-  { const med = q => q.w.slice().sort((a, b) => a - b)[q.w.length >> 1], seg = (x, z, [a, b, c, d]) => { const l = (c - a) ** 2 + (d - b) ** 2 || 1, u = Math.max(0, Math.min(1, ((x - a) * (c - a) + (z - b) * (d - b)) / l)); return Math.hypot(x - a - (c - a) * u, z - b - (d - b) * u); }, inMedian = figs.filter(([x, z]) => mulch.some(s => seg(x, z, s) < 1.0)).length;
+  { const med = q => q.w.slice().sort((a, b) => a - b)[q.w.length >> 1], seg = (x, z, [a, b, c, d]) => { const l = (c - a) ** 2 + (d - b) ** 2 || 1, u = Math.max(0, Math.min(1, ((x - a) * (c - a) + (z - b) * (d - b)) / l)); return Math.hypot(x - a - (c - a) * u, z - b - (d - b) * u); }, inBed = ([x, z]) => beds.some(P => { let c = false; for (let i = 0, j = P.length - 1; i < P.length; j = i++) { const [xi, zi] = P[i], [xj, zj] = P[j]; if ((zi > z) !== (zj > z) && x < (xj - xi) * (z - zi) / (zj - zi) + xi) c = !c; } return c; }),
+      inMedian = figs.filter(([x, z]) => mulch.some(s => seg(x, z, s) < 1.0) || inBed([x, z])).length;
     ok('a walk is as wide as its street has it: 6 ft at the kerb by the city\'s rule, the big roads\' wider, and what the photographs show where they show it',
       WALKS.every(q => q.w.length >= 2 && Math.abs(med(q) - q.want) < 0.12), WALKS.map(q => `${q.name} ${q.w.length ? med(q).toFixed(2) : '—'} m (${q.want}; ${q.w.length} points)`).join(' · '));
     ok('a walk is scored across its own line, also on a street that runs aslant on the map', aslant.n >= 12 && aslant.across >= 0.95 * aslant.n, `${aslant.across} of ${aslant.n} faces of Continental's walks have a joint running straight across`);
-    ok('Continental\'s figs stand in its median, in a bed of mulch (his photographs of 2015)', mulch.length > 20 && inMedian >= 15, `${inMedian} figs down the median's ${mulch.length} points`); }
+    ok('Continental\'s figs stand in its median, in a bed of mulch (his photographs of 2015)', (mulch.length > 20 || beds.length > 0) && inMedian >= 15, `${inMedian} figs down the median's ${mulch.length} points and in ${beds.length} beds of it cut where it met a roadway`); }
   { const width = q => { const a = q.k.filter(v => v < 0), b = q.k.filter(v => v > 0); return a.length && b.length ? b.reduce((s, v) => s + v, 0) / b.length - a.reduce((s, v) => s + v, 0) / a.length : NaN; };
     ok('round home the streets are as wide as the satellite picture has them, kerb to kerb (Emerald wider by the church\'s lawn and wider still towards Earl)', WIDE.every(q => Math.abs(width(q) - q.want) < 0.35),
       WIDE.map(q => `${q.name} ${width(q).toFixed(2)} m (${q.want})`).join(' · ')); }

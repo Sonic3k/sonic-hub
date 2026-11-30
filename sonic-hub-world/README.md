@@ -151,6 +151,27 @@ load, and what a frame may cost is checked.
   `MEDIAN_W` (by stretch), `MEDIANS` (a median's bed and what stands in it: Continental's bark mulch and figs),
   `WALKS` (a walk's width where a photograph shows it, by stretch and side). The script counts what must never be — a limit line inside a crosswalk, a corner whose outline crosses
   itself, a centre line that steps between two ways — and the checks hold the tiles to it.
+  **The roadway comes first** (`roadway_first` at the end of streets.py; the bake needs shapely: `pip install shapely`):
+  nothing that is not roadway lies on a roadway of its own layer — no walk, kerb, apron, median or island, no corner of a
+  walk, no yellow pad, no painted figure of another street, no parked car (a lot's or a kerb's) on a crossing or on
+  another street's roadway. The roadway is every street's paving (less the strip a median stands in from a roadway's
+  left edge), the paving where streets meet and where a median is open. A strip that lay on it is cut there, a metre at
+  a time: what is left of that stretch goes to the tiles as an outline (`w`: its edges on the roadway are kerbs, with
+  their gutters) and the rest stays a strip; a median is cut whole, both halves as one outline, its corners rounded. A
+  median opens, too, wherever another roadway or a crossing's paving lies across both its kerbs, and ends in its nose
+  before it. Two roadways less than 3 m apart have one raised island between them, kerbed on both sides. Where streets
+  meet: the two roadways of a divided road are one arm also where a slip road comes in between them, and one crossing
+  however wide the room between them (to 80 m) — also where the map has nothing across that room, a street ending on
+  the one roadway and another going on from the other; the V the map draws where a divided road's roadways meet is
+  assumed only where they do meet (where they run apart into a crossing, the kerbs and the paving end at the corners);
+  where a divided road merely becomes one road, its outer kerb runs straight on into the other's. A crossing reaches
+  past the end of an arm's own way into the way the street goes on as (its edges, the cut of its kerbs and lines, the
+  walk's width at the corner); a street keeps its own width up to a crossing, and a short way that carries a crossing
+  keeps its width while its neighbours take up the change, so that no taper bends a kerb where a corner meets it. A
+  corner's walk, where both walks are one width, is the kerb's own offset: it follows the kerb round with no ears. A
+  crossing whose outline crosses itself is paved as the union of what is road there (its arms' roadways, what lies
+  behind each round corner, the room between a divided road's roadways), not as the hull of its points. index.json
+  `streets` counts it all; the checks hold the square metres on a roadway, the cars on one and the hulls to 0.
 - **Plants.** `engine/plants.js` builds every tree, palm, shrub and hedge of every place the way real-time worlds
   do: a crown is cards all the way in — sprays of leaves cut out by alpha (alpha test; alpha to coverage where the
   screen is multisampled) on its skin, fewer, bigger and darker ones in its shade, and nothing solid inside (the
@@ -271,10 +292,8 @@ load, and what a frame may cost is checked.
 Not there yet: walking in the open world beyond a site's own area (a walker stopped by the tiles' buildings and
 kerbs) and the scooter, other cars on the road (the hotel's
 own page has a few, see Sites), more routes and sites, scenes far away (Point Vicente, Orange County), the layers of
-years. Of the streets: six crossings where the two roadways of divided roads come in at an angle (El Segundo
-Boulevard at Nash and at Isis, Pacific Coast Highway at Grand, none on a route yet) are paved out to their outermost
-points and five corners there are left pointed (the script counts them): the corner between two such arms has to be
-fitted on the pair's own axis. Of the parking structure: how its floors climb is guessed, its fourth to eleventh
+years. Of the streets: corners are still left pointed where an arm curves away (the script counts them), and an acute
+corner between walks of two widths keeps a straight back edge. Of the parking structure: how its floors climb is guessed, its fourth to eleventh
 floors are a shell. Of the plants: one street, one kind by lot where no picture says which; no date palms, pines or
 jacarandas yet; the lawns are flat colour.
 
