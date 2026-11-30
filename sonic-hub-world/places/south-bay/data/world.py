@@ -1624,11 +1624,11 @@ DRIVES.append(('Emerald Street', (4307.8, 9009.5), 6.4))
 # before the restaurant — which way in he took and where he parked are GUESSED): from the parking structure as the
 # routes home begin, leaving I-405 for Inglewood Ave and turning NORTH; and from behind his home, his way home by
 # Inglewood Ave the other way round (it begins on the alley at the gate with the bins). The map has no way for the way
-# in at W 152nd St: the last metres are drawn by hand (the plan's arrive.tail), and the walk drops for it (DRIVES).
+# in (its mouth z 3258.8…3271.3, one signal with W 152nd St, whose node lies north of it): the last metres are drawn by hand (the plan's arrive.tail), and the walk drops for it (DRIVES).
 HUEOI = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'hueoi.json')))
 SITE_WAYS |= set(HUEOI['ways']); SITE_AISLES |= set(HUEOI['aisles'])
 RAMP_FEET |= {'398204301', '159864304', '159864291'}             # (I-405's ramps that meet Inglewood Ave at grade south of the centre: both routes drive past their mouths)
-_z0, _z1, _zj = HUEOI['wayIn']['z0'], HUEOI['wayIn']['z1'], 3238.2                 # (the way in straddles the crossing's middle, where Inglewood's way north of it meets the one south: a drop on each)
+_z0, _z1, _zj = HUEOI['wayIn']['z0'], HUEOI['wayIn']['z1'], 3265.5                 # (the way in's mouth straddles the node where Inglewood's way north of it meets the one south: a drop on each)
 DRIVES += [('Inglewood Avenue', (3098.0, (_z0 + _zj) / 2), _zj - _z0 + 0.6), ('Inglewood Avenue', (3098.0, (_zj + _z1) / 2 + 0.3), _z1 - _zj + 0.6)]
 _HUEOI = dict(to='Phở Huế Ơi · 4051 Inglewood Ave', b=tuple(HUEOI['arrive']['b']), home='hueoi', note='Xe đỗ trước quán, trong bãi của khu Vons.',
               tail=[tuple(p) for p in HUEOI['arrive']['tail']], tail_v=3.4, tail_name='Lối vào khu Vons',
@@ -1636,10 +1636,10 @@ _HUEOI = dict(to='Phở Huế Ơi · 4051 Inglewood Ave', b=tuple(HUEOI['arrive'
 _INGLEWOOD = [('name', 'Inglewood Avenue', 'South Inglewood Avenue')]
 ROUTES.append(dict(id='att-hueoi', name='Nhà để xe 940 N Nash → Phở Huế Ơi (qua 105, 405, Inglewood Ave)', **{'from': 'AT&T (DirecTV) · nhà để xe 940 N Nash St, tầng 3'},
                    by='qua 105, 405, Inglewood Ave', a=_NASH, via=_TRUNK + _INGLEWOOD, head=[(x, z) for x, z, _ in _DOWN], head_y=[y for _, _, y in _DOWN], head_v=4.5,
-                   head_name='Nhà để xe 940 N Nash', gates=_GATES(GARAGE['lanesOut'][0]), signals=[tuple(HUEOI['arrive']['ramp'])], **_HUEOI))
+                   head_name='Nhà để xe 940 N Nash', gates=_GATES(GARAGE['lanesOut'][0]), signals=[tuple(HUEOI['arrive']['ramp']), tuple(HUEOI['arrive']['signal'])], **_HUEOI))
 ROUTES.append(dict(id='anza-hueoi', name='20606 Anza Ave → Phở Huế Ơi (qua Anza Ave, W 190th St, Inglewood Ave)', **{'from': '20606 Anza Ave · sau nhà'},
                    by='qua Anza Ave, W 190th St, Inglewood Ave', a=(3113.9, 8917.8), begin=(3113.7, 8845.3),
-                   via=[('way', '365566065'), ('name', 'Spencer Street'), ('name', 'Anza Avenue'), ('name', 'West 190th Street')] + _INGLEWOOD, **_HUEOI))
+                   via=[('way', '365566065'), ('name', 'Spencer Street'), ('name', 'Anza Avenue'), ('name', 'West 190th Street')] + _INGLEWOOD, signals=[tuple(HUEOI['arrive']['signal'])], **_HUEOI))
 
 # The cars of the hotel place's own page: from where to where each lane of them runs (Sepulveda south and north,
 # Mariposa east and west: the ends of those roadways just beyond that place's ground), and the speed they keep (m/s).
