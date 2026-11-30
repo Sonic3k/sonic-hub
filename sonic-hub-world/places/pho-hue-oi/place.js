@@ -21,13 +21,13 @@ const EX = P.PENDANTS.east[0][0];
 
 const light = {
   sun: SUN.chieu,
-  shadow: { center: [W / 2, 1.5, D + 4], left: -24, right: 24, top: 22, bottom: -22, near: 1, far: 140, back: 60, bias: -0.0005, normalBias: 0.03 },
+  shadow: { center: [W / 2, 1.5, D + 3], left: -24, right: 24, top: 22, bottom: -22, near: 1, far: 140, back: 60, bias: -0.0005, normalBias: 0.03 },
   lamps: {
     /* daylight thrown in by the glass (two, just inside it), the lamps over the east row and the middle of the room,
        the counter, the kitchen behind the pass, the passage to the toilets, the lot's lamps */
-    glass1: [2.6, 1.7, D - 1.3, 11], glass2: [6.6, 1.7, D - 1.3, 11],
-    east1: [EX + 0.2, 2.0, 3.9, 6.5], east2: [EX + 0.2, 2.0, 7.3, 6.5], mid1: [3.2, 2.7, 3.8, 9], mid2: [3.2, 2.7, 7.4, 9],
-    counter: [2.2, 1.95, COUNTER.z0 + 0.2, 5.5], kitchen: [(PASS.x0 + PASS.x1) / 2, 1.9, -1.2, 4.5], lot: [8, 7.4, D + OUT.walk + 9, 42],
+    glass1: [2.6, 1.7, D - 1.2, 10], glass2: [6.6, 1.7, D - 1.2, 10],
+    east1: [EX + 0.2, 2.0, 3.0, 6.5], east2: [EX + 0.2, 2.0, 6.2, 6.5], mid1: [3.4, 2.7, 2.9, 8], mid2: [3.4, 2.7, 6.0, 8],
+    counter: [2.2, 1.95, COUNTER.z0 + 0.2, 5.5], kitchen: [(PASS.x0 + PASS.x1) / 2, 1.9, -1.2, 4.5], arcade: [4.5, 2.8, OUT.arcade - 1.2, 9], lot: [18, 7.2, (OUT.islands[1][1] + OUT.islands[1][3]) / 2, 40],
   },
   hours: {
     sang: {
@@ -45,7 +45,7 @@ const light = {
     toi: {
       sky: { top: '#0a1124', mid: '#1b2238', horizon: '#4f3f3d', ground: '#0c0b0d', sun: '#000000', glow: '#000000', stars: 0.5, clouds: [0.2, '#38333e', '#15141b'] },
       dir: dir(200, 55), sun: ['#9fb4ff', 0.06], hemi: ['#2c3550', '#161210', 0.16], room: ['#201f1e', '#3a322a', '#2a2622', '#ffc98a'], env: 0.12, exposure: 1.12,
-      lamps: { glass1: ['#ffdcae', 5], glass2: ['#ffdcae', 5], east1: ['#ffcf92', 19], east2: ['#ffcf92', 19], mid1: ['#ffdcae', 24], mid2: ['#ffdcae', 24], counter: ['#ffcf92', 10], kitchen: ['#f2f6ff', 4.5], lot: ['#ffc070', 150] },
+      lamps: { glass1: ['#ffdcae', 5], glass2: ['#ffdcae', 5], east1: ['#ffcf92', 19], east2: ['#ffcf92', 19], mid1: ['#ffdcae', 24], mid2: ['#ffdcae', 24], counter: ['#ffcf92', 10], kitchen: ['#f2f6ff', 4.5], arcade: ['#ffe0b0', 6], lot: ['#ffc070', 90] },
       lit: true,
     },
   },

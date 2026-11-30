@@ -78,7 +78,12 @@ export function buildTables(b, ctx) {
     blob(b, x0 - 0.25, z0, x0 + w + (t.bench ? 0 : 0.25), z0 + l, 0.32);
     /* chairs: on the west side always (they face east); on the east side too where no bench is */
     const off = CHAIR.d / 2 - tuck;
-    for (const k of [0.27, 0.73]) { seat(x0 - off, z0 + l * k, 270); if (!t.bench) seat(x0 + w + off, z0 + l * k, 90); }
+    for (const k of [0.27, 0.73]) {
+      const cz = z0 + l * k;
+      if (t.his && Math.abs(cz - P.HIS_SEAT.z) < 0.3) seat(P.HIS_SEAT.x - 0.5, cz + 0.2, 255);              // his own chair, pushed back as he got up: the views `ban` and `cua-kinh` are his seat
+      else seat(x0 - off, cz, 270);
+      if (!t.bench) seat(x0 + w + off, cz, 90);
+    }
     if (t.his) continue;                                                                          // his party's two are laid below, as the pictures have them
     /* what stands on every table: the tray and the basket, at the end by the wall or the bench */
     const far = t.bench ? x0 + w - 0.17 : x0 + w / 2;

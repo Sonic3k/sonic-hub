@@ -37,27 +37,43 @@ export function buildRoom(b, ctx) {
   /* the name, in plain letters stood a finger off the planks (no trade mark is drawn) */
   b.quad(X.letters(SIGN.text), '-x', W - 0.028, SIGN.y0 + SIGN.letter / 2, SIGN.z, SIGN.width, SIGN.letter / LETTERS.cap, { cast: false });
 
-  /* ── the south front: a pier at the west corner, a low kerb, five bays of glass, the door in the middle one ── */
-  const zf = D, zo = D + 0.15, zg = D + 0.06;
-  b.box(paint, FRONT.pier[0] - 0.2, 0, zf, FRONT.pier[1], H, zo, { uv: [1, H], uvw: true });
-  b.box(paint, FRONT.pier[1], FRONT.head, zf, W + 0.1, H, zo, { uv: [1, H], uvw: true });                       // the bulkhead over the glass
-  for (const [i, [x0, x1]] of FRONT.bays.entries()) {
-    const door = i === FRONT.door;
-    if (!door) { b.box(bronze, x0, 0, zf + 0.02, x1, FRONT.sill, zo - 0.02); windowFrame(b, 'x', x0, x1, FRONT.sill, FRONT.head, zg, { mat: bronze, t: FRONT.mull, d: FRONT.deep, mull: 0, trans: FRONT.transom }); b.box(bronze, x0, FRONT.rail - 0.05, zg - FRONT.deep / 2, x1, FRONT.rail + 0.05, zg + FRONT.deep / 2); continue; }
-    // the door's bay: a frame, a light over the transom, two leaves of glass with long steel pulls
-    const t = FRONT.mull, mid = (x0 + x1) / 2;
-    for (const x of [x0, x1 - t]) b.box(bronze, x, 0, zg - FRONT.deep / 2, x + t, FRONT.head, zg + FRONT.deep / 2);
-    b.box(bronze, x0, FRONT.head - t, zg - FRONT.deep / 2, x1, FRONT.head, zg + FRONT.deep / 2); b.box(bronze, x0, FRONT.transom - t / 2, zg - FRONT.deep / 2, x1, FRONT.transom + t / 2, zg + FRONT.deep / 2);
-    b.box(M.glass(), x0 + t, FRONT.transom + t / 2, zg - 0.004, x1 - t, FRONT.head - t, zg + 0.004, { cast: false });
-    for (const [a, c, s] of [[x0 + t, mid - 0.004, 1], [mid + 0.004, x1 - t, -1]]) {
-      const st = 0.085;                                                                                       // a leaf: stiles, rails, glass
-      b.box(bronze, a, 0.012, zg - 0.022, a + st, FRONT.transom - t / 2, zg + 0.022); b.box(bronze, c - st, 0.012, zg - 0.022, c, FRONT.transom - t / 2, zg + 0.022);
-      b.box(bronze, a, 0.012, zg - 0.022, c, 0.26, zg + 0.022); b.box(bronze, a, FRONT.transom - t / 2 - st, zg - 0.022, c, FRONT.transom - t / 2, zg + 0.022);
-      b.box(M.glass(), a + st, 0.26, zg - 0.004, c - st, FRONT.transom - t / 2 - st, zg + 0.004, { cast: false });
-      const hx = s > 0 ? c - st / 2 : a + st / 2;                                                             // the pulls, either side of the glass
-      for (const dz of [-0.06, 0.06]) { b.bar(steel, hx, 0.85, zg + dz, hx, 1.35, zg + dz, 0.022, { round: true }); for (const y of [0.9, 1.3]) b.bar(steel, hx, y, zg, hx, y, zg + dz, 0.012, { round: true }); }
-    }
-    b.box(M.plain('#2b2a28', 0.95), x0 + 0.1, 0, zf - 1.25, x1 - 0.1, 0.012, zf - 0.05, { cast: false });       // the mat inside the door
+  /* ── the south front [sv]: a stretch of wall behind the corner pier, five fixed lights and one glass door ── */
+  const zf = D, zo = D + 0.15, zg = D + 0.06, t = FRONT.mull, dd = FRONT.deep;
+  b.box(paint, -0.2, 0, zf, FRONT.x0, H, zo, { uv: [1, H], uvw: true });
+  b.box(paint, FRONT.x0, FRONT.head, zf, W + 0.1, H, zo, { uv: [1, H], uvw: true });                           // the bulkhead over the glass
+  for (const [x0, x1] of FRONT.lights) {
+    const a = x0 - t, c = x1 + t;
+    b.box(bronze, a, 0, zf + 0.02, c, FRONT.sill, zo - 0.02);                                                    // the low kerb the frame stands on
+    windowFrame(b, 'x', a, c, FRONT.sill, FRONT.head, zg, { mat: bronze, t, d: dd, mull: 0, trans: FRONT.transom });
+    b.box(bronze, a, FRONT.rail - 0.05, zg - dd / 2, c, FRONT.rail + 0.05, zg + dd / 2);
+  }
+  /* the menus taped inside the light west of the door [sv]: sheets of paper, their backs to the room */
+  {
+    const [x0, x1] = FRONT.lights[FRONT.menus], m = (x0 + x1) / 2, paper = M.plain('#f1ede2', 0.8);
+    for (const [dx, y, w, h] of [[-0.3, 1.32, 0.22, 0.28], [0.0, 1.36, 0.22, 0.28], [0.3, 1.3, 0.22, 0.28], [-0.14, 1.7, 0.22, 0.28]]) b.box(paper, m + dx - w / 2, y - h / 2, zg - 0.009, m + dx + w / 2, y + h / 2, zg - 0.005, { cast: false });
+  }
+  /* the door: one leaf of glass in a bronze frame, hung on its west jamb; a light over the transom with OPEN in red
+     neon and the suite's number [sv]; a pull on the leaf's east stile, inside and out */
+  {
+    const x0 = DOOR.x0, x1 = DOOR.x1, st = 0.085, zt = FRONT.transom;
+    for (const x of [x0 - t, x1]) b.box(bronze, x, 0, zg - dd / 2, x + t, FRONT.head, zg + dd / 2);
+    b.box(bronze, x0, zt - t / 2, zg - dd / 2, x1, zt + t / 2, zg + dd / 2); b.box(bronze, x0, FRONT.head - t, zg - dd / 2, x1, FRONT.head, zg + dd / 2);
+    b.box(M.glass(), x0, zt + t / 2, zg - 0.004, x1, FRONT.head - t, zg + 0.004, { cast: false });
+    b.quad(X.neon('OPEN'), '+z', (x0 + x1) / 2 + 0.08, (zt + FRONT.head) / 2, zg - 0.03, 0.44, 0.165, { cast: false });            // it reads from the lot: from inside, backwards
+    b.quad(X.word('101', '#f2efe8', null, 128, 64, 44), '+z', x0 + 0.13, (zt + FRONT.head) / 2, zg + 0.006, 0.14, 0.07, { cast: false });
+    const a = x0 + 0.004, c = x1 - 0.004, y1 = zt - t / 2 - 0.004;
+    b.box(bronze, a, 0.012, zg - 0.022, a + st, y1, zg + 0.022); b.box(bronze, c - st, 0.012, zg - 0.022, c, y1, zg + 0.022);
+    b.box(bronze, a, 0.012, zg - 0.022, c, 0.26, zg + 0.022); b.box(bronze, a, y1 - st, zg - 0.022, c, y1, zg + 0.022);
+    b.box(M.glass(), a + st, 0.26, zg - 0.004, c - st, y1 - st, zg + 0.004, { cast: false });
+    const hx = c - st / 2;
+    for (const dz of [-0.06, 0.06]) { b.bar(steel, hx, 0.85, zg + dz, hx, 1.35, zg + dz, 0.022, { round: true }); for (const y of [0.9, 1.3]) b.bar(steel, hx, y, zg, hx, y, zg + dz, 0.012, { round: true }); }
+    b.box(bronze, a + 0.02, y1 - 0.06, zg - 0.08, a + 0.32, y1 - 0.02, zg - 0.022, { cast: false });               // the closer at its head
+    b.box(M.plain('#2b2a28', 0.95), x0 - 0.15, 0, zf - 1.25, x1 + 0.15, 0.012, zf - 0.05, { cast: false });         // the mat inside the door
+    /* the stand inside the door: a black post and a board with plain words on it [sv] */
+    const sx = x1 + 0.55, sz = zf - 0.75;
+    b.box(black, sx - 0.17, 0, sz - 0.12, sx + 0.17, 0.02, sz + 0.12); b.bar(black, sx, 0.02, sz, sx, 1.12, sz, 0.018, { round: true, seg: 8 });
+    b.box(black, sx - 0.17, 1.12, sz - 0.01, sx + 0.17, 1.58, sz + 0.01); b.quad(X.word('PLEASE WAIT|TO BE|SEATED', '#f2efe8', '#151516', 256, 340, 40), '+z', sx, 1.35, sz + 0.0105, 0.31, 0.42, { cast: false });
+    b.solid(sx - 0.17, 0, sz - 0.12, sx + 0.17, 1.4, sz + 0.12);
   }
   b.solid(-0.2, 0, zf, W + 0.1, H, zo);                                                                         // the glass holds the walker in (the door is the way out)
 
@@ -151,11 +167,11 @@ export function buildRoom(b, ctx) {
   for (const x of [1.4, 3.8, 6.2]) for (const z of [3.0, 5.2, 7.4, 9.6]) b.geo(spot, new THREE.CircleGeometry(0.075, 14).rotateX(Math.PI / 2).translate(x, H - 0.004, z), { cast: false });
 
   /* ── the bright dots ── */
-  ctx.hot.push({ id: 'ra-ngoai', pos: [DOOR.x, 1.2, D - 0.1], r: 0.5 });
+  ctx.hot.push({ id: 'ra-ngoai', pos: [DOOR.x, 1.2, D - 0.08], r: 0.5 });
   ctx.hot.push({ id: 'tuong-go', pos: [W - 0.08, SIGN.y0 - 0.22, SIGN.z], r: 0.3 });
   ctx.hot.push({ id: 'bang-ghe', pos: [W - BENCH.depth + 0.2, BENCH.seat + 0.12, D - 2.02], r: 0.22 });
-  ctx.hot.push({ id: 'cua-kinh', pos: [W - 2.2, 1.35, D - 0.08], r: 0.28 });
+  ctx.hot.push({ id: 'cua-kinh', pos: [(FRONT.lights[3][0] + FRONT.lights[3][1]) / 2, 1.35, D - 0.02], r: 0.28 });
   ctx.hot.push({ id: 'quay', pos: [2.2, COUNTER.h + 0.16, COUNTER.z1 - 0.1], r: 0.25 });
-  ctx.hot.push({ id: 'thuc-don', pos: [2.2, BOARDS.y0 - 0.12, 0.1], r: 0.3 });
+  ctx.hot.push({ id: 'thuc-don', pos: [2.2, (BOARDS.y0 + BOARDS.y1) / 2, 0.1], r: 0.3 });
   ctx.hot.push({ id: 'bep', pos: [(PASS.x0 + PASS.x1) / 2, PASS.y0 + 0.24, 0.18], r: 0.25 });
 }

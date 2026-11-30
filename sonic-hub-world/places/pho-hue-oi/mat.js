@@ -78,17 +78,16 @@ const driftTex = () => once('drift', () => canvasTex(512, 512, (g, w, h) => {
   for (let i = 0; i < 1500; i++) { g.fillStyle = `rgba(0,0,0,${(R() * 0.06).toFixed(3)})`; g.fillRect(R() * w, R() * h, 1 + R() * 3, 1); }
 }));
 
-/* ── the piers of the arcade: tan ledge stone laid dry (7779, 7780) · 1.7 m ── */
-const ledgeTex = () => once('ledge', () => canvasTex(512, 512, (g, w, h) => {
-  const R = rng(7779), C = ['#b79f7e', '#a48d6f', '#c7b295', '#8f7a60', '#d3c2a6', '#9c8566', '#bfa888'];
-  g.fillStyle = '#4e4336'; g.fillRect(0, 0, w, h);
-  let y = 0;
-  while (y < h) {
-    const rh = Math.min(h - y, 14 + R() * 24); let x = -R() * 50;
-    while (x < w) { const rw = 36 + R() * 100, c = shade(C[(R() * C.length) | 0], (R() - 0.5) * 0.2); for (const dx of [0, -w]) { g.fillStyle = c; g.fillRect(x + dx + 1, y + 1, rw - 2, rh - 2); g.fillStyle = 'rgba(255,245,225,0.16)'; g.fillRect(x + dx + 1, y + 1, rw - 2, 2); g.fillStyle = 'rgba(0,0,0,0.22)'; g.fillRect(x + dx + 1, y + rh - 4, rw - 2, 3); } x += rw; }
-    y += rh;
+/* ── the arcade's piers: split-face block, tan, in courses of 20 cm, half-bond [sv]; "stone-faced" in 7779 · 1.6 m ── */
+const blockTex = () => once('block', () => canvasTex(512, 512, (g, w, h) => {
+  const R = rng(3203), C = ['#c2a983', '#b59c76', '#cdb58f', '#a88f6a', '#bba27c'], rows = 8, cols = 4, rh = h / rows, cw = w / cols;
+  g.fillStyle = '#8d7a5e'; g.fillRect(0, 0, w, h);
+  for (let r = 0; r < rows; r++) for (let c = -1; c < cols; c++) {
+    const x = c * cw + (r % 2 ? cw / 2 : 0), y = r * rh, col = shade(C[(R() * C.length) | 0], (R() - 0.5) * 0.12);
+    g.fillStyle = col; g.fillRect(x + 2, y + 2, cw - 4, rh - 4);
+    for (let i = 0; i < 260; i++) { g.fillStyle = `rgba(${R() < 0.55 ? '40,30,18' : '255,246,226'},${(R() * 0.16).toFixed(3)})`; g.fillRect(x + 2 + R() * (cw - 6), y + 2 + R() * (rh - 6), 1 + R() * 4, 1 + R() * 3); }
+    const gr = g.createLinearGradient(0, y, 0, y + rh); gr.addColorStop(0, 'rgba(255,245,225,0.14)'); gr.addColorStop(1, 'rgba(0,0,0,0.16)'); g.fillStyle = gr; g.fillRect(x + 2, y + 2, cw - 4, rh - 4);
   }
-  for (let i = 0; i < 5000; i++) { g.fillStyle = `rgba(${R() < 0.6 ? '0,0,0' : '255,245,225'},${(R() * 0.1).toFixed(3)})`; g.fillRect(R() * w, R() * h, 1 + R() * 2, 1 + R() * 2); }
 }));
 
 /* ── words: plain letters, no trade mark ── */
@@ -111,7 +110,17 @@ const boardTex = (i, head, lines) => once('board' + i, () => plateTex(512, 340, 
   g.fillStyle = '#efe9dc'; g.font = `24px ${FACE}`; let y = 76; for (const l of lines) { if (l === '') { y += 10; continue; } if (l.startsWith('#')) { g.fillStyle = '#e8402f'; g.font = `bold 28px ${FACE}`; g.fillText(l.slice(1), 26, y + 2); g.fillStyle = '#efe9dc'; g.font = `24px ${FACE}`; y += 36; continue; } g.fillText(l, 26, y); y += 29; }
 }));
 /** a small plate with a word on it (the toilets' door, the shop across the lot) */
-const wordTex = (text, fg, bg, w = 256, h = 64, px = 40) => once(`word${text}${fg}${bg}`, () => plateTex(w, h, (g, ww, hh) => { g.fillStyle = bg; g.fillRect(0, 0, ww, hh); g.fillStyle = fg; g.font = `bold ${px}px ${FACE}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(text, ww / 2, hh / 2 + 2); }));
+const wordTex = (text, fg, bg, w = 256, h = 64, px = 40) => once(`word${text}${fg}${bg}${w}x${h}`, () => plateTex(w, h, (g, ww, hh) => {
+  g.clearRect(0, 0, ww, hh); if (bg) { g.fillStyle = bg; g.fillRect(0, 0, ww, hh); }
+  g.fillStyle = fg; g.font = `bold ${px}px ${FACE}`; g.textAlign = 'center'; g.textBaseline = 'middle';
+  const lines = text.split('|'), lh = px * 1.25; lines.forEach((l, i) => { const sx = Math.min(1, (ww * 0.9) / g.measureText(l).width); g.save(); g.translate(ww / 2, hh / 2 + 2 + (i - (lines.length - 1) / 2) * lh); g.scale(sx, 1); g.fillText(l, 0, 0); g.restore(); });
+}));
+/** a word bent in neon tube: the glow round it, the tube's bright core */
+const neonTex = text => once('neon' + text, () => plateTex(256, 96, (g, w, h) => {
+  g.clearRect(0, 0, w, h); g.font = `bold 62px ${FACE}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round';
+  g.shadowColor = 'rgba(255,40,30,0.9)'; g.shadowBlur = 14; g.strokeStyle = '#ff3a2a'; g.lineWidth = 7; g.strokeText(text, w / 2, h / 2 + 3);
+  g.shadowBlur = 0; g.strokeStyle = '#ffd2c8'; g.lineWidth = 2.5; g.strokeText(text, w / 2, h / 2 + 3);
+}));
 /** a bowl of phở seen from above: broth, the noodles under it, slices of beef, onion, scallion, coriander */
 const phoTex = seed => once('pho' + seed, () => plateTex(256, 256, (g, w, h) => {
   const R = rng(seed * 31 + 5), c = w / 2; g.clearRect(0, 0, w, h);
@@ -131,12 +140,14 @@ export const X = {
   drift: () => once('m-drift', () => std({ map: driftTex(), roughness: 0.5 })),
   /** the floor: sealed grey concrete (a guess: no picture shows the floor well) */
   floor: () => once('m-floor', () => std({ map: concreteTex('#8d8a84', 14, 0.6), roughness: 0.4 })),
-  ledge: () => once('m-ledge', () => std({ map: ledgeTex(), roughness: 0.95 })),
+  block: () => once('m-block', () => std({ map: blockTex(), roughness: 0.95 })),
   red: () => M.plain('#a81c24', 0.42), redDark: () => M.plain('#8f1820', 0.5), black: () => M.plain('#151516', 0.5), blackMatt: () => M.plain('#1b1b1c', 0.9),
   bronze: () => M.plain('#2b2622', 0.5, 0.4), steel: () => M.plain('#c3c6c8', 0.3, 0.9), steelDull: () => M.plain('#9da1a3', 0.45, 0.6),
   wall: () => M.paint('#d9d4c8'), wallDark: () => M.paint('#3a3836'), ceiling: () => M.plain('#1e1e20', 0.95),
   letters: (text, colour = '#b3190f') => once('m-letters' + text, () => { const m = std({ map: lettersTex(text, colour, text), alphaTest: 0.5, roughness: 0.6, side: THREE.DoubleSide }); m.userData.noCast = true; return m; }),
   board: (i, head, lines) => once('m-board' + i, () => std({ map: boardTex(i, head, lines), roughness: 0.8 })),
-  word: (text, fg = '#f2efe8', bg = '#2a2a2c', w, h, px) => once(`m-word${text}${fg}${bg}`, () => std({ map: wordTex(text, fg, bg, w, h, px), roughness: 0.7 })),
+  word: (text, fg = '#f2efe8', bg = '#2a2a2c', w, h, px) => once(`m-word${text}${fg}${bg}${w}x${h}`, () => { const m = std({ map: wordTex(text, fg, bg, w, h, px), roughness: 0.7, alphaTest: bg ? 0 : 0.5 }); if (!bg) m.userData.noCast = true; return m; }),
+  /** the red neon OPEN in the transom: drawn unlit, it burns at every hour the shop is open */
+  neon: text => once('m-neon' + text, () => { const m = new THREE.MeshBasicMaterial({ map: neonTex(text), transparent: true, depthWrite: false, side: THREE.DoubleSide, color: new THREE.Color('#ffffff').multiplyScalar(1.6) }); m.userData.noCast = true; return m; }),
   pho: seed => once('m-pho' + seed, () => { const m = std({ map: phoTex(seed), roughness: 0.18, transparent: false, alphaTest: 0.5 }); m.userData.noCast = true; return m; }),
 };

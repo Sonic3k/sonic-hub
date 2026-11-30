@@ -8,37 +8,56 @@
               them, the south glass and what is seen through it;
      [map]    OpenStreetMap (© its contributors, ODbL): the building's outline (way 307097966) and the five units
               named along its south face (101 is the west end one);
+     [sv]     Street View of March 2022 from the lot, looked at (not kept) by the conductor: the arcade, the glass,
+              the door (BOARD, 29/11 03:50);
+     [sat]    satellite pictures of 29/11/2026, looked at: the walk, the stalls, the islands of the lot;
+     [flyer]  the centre's leasing flyer (text only): unit 4051-1, Pho Hue Oi, 1,314 sq ft;
      [guess]  nothing shows it yet. EVIDENCE.md keeps the list, and cards.js tells the visitor. */
 
-/* ── the unit in the world [map] ──
-   The building: x 3053.6…3093.0, z 3184.4…3203.5 (south face), 39.4 × 19.1 m, one storey. The south face steps out
-   0.9 m between x 3068.7 and 3078.1: the middle unit's front (103). The two units either side of it share what is
-   left evenly; the map's point for 101 (3058.3) is the very middle of x 3053.6…3063.0. So: unit 101 = that stretch,
-   9.4 m wide, the full depth of the building. Walls: 0.2 m outside, the party wall's half 0.1 m. */
-export const UNIT = { x0: 3053.6, x1: 3063.0, z0: 3184.4, z1: 3203.5 };
+/* ── the unit in the world ──
+   [map] The building: x 3053.6…3093.0, z 3184.4…3203.5, one storey; five units along its south face, 101 the west end
+   one. [sv] Street View of 3/2022 from the lot (the conductor's survey, BOARD 29/11 03:50): the row's front is an
+   ARCADE — its piers stand on the line z ≈ 3203.3 and the shops' glass is set back about 2.4 m under it, on z ≈ 3200.9;
+   the unit's glass runs from x ≈ 3055.1 to the party wall at x ≈ 3062.9. [flyer] The centre's leasing flyer gives the
+   unit as 1,314 sq ft (122 m²): 9.35 m wide to the party wall's middle, that is some 13 m from the glass back, so the
+   unit's back wall stands near z 3187.9 and not at the building's north face. */
+export const UNIT = { x0: 3053.6, x1: 3063.0, z0: 3187.85, z1: 3200.9 };
+export const GLASS_Z = 3200.90;                // [sv] the storefront's glass, world z
 export const ROOM = {
-  w: 9.10,            // [map] west wall's inside face to the planks of the east wall
-  d: 10.80,           // [guess] from the kitchen's partition to the glass: about 1,050 sq ft of dining room, the kitchen and back rooms in the 8 m behind
+  w: 9.10,            // [map][sv] the end wall's inside face (x 3053.80) to the planks on the party wall (x 3062.90)
+  d: 8.30,            // [sv] the glass's inside face (z 3200.85) back to [guess] the partition of the kitchen at z 3192.55: the kitchen, the
+                      //   toilets and the store behind it take the 4.7 m left of the unit's 13 m [flyer]
   h: 3.30,            // [guess] the planks run past 2.6 m in every picture; no picture shows the ceiling
 };
-/** where the room's origin stands in the world (the South Bay world's metres) */
-export const WORLD = { x: UNIT.x0 + 0.20, z: UNIT.z1 - 0.15 - ROOM.d };
+/** where the room's origin (its inside north-west corner) stands in the world (the South Bay world's metres) */
+export const WORLD = { x: 3053.80, z: GLASS_Z - 0.05 - ROOM.d };
 const W = ROOM.w, D = ROOM.d;
+/** local → world, for what others build against (the door, the room) */
+export const toWorld = (x, z) => [+(WORLD.x + x).toFixed(2), +(WORLD.z + z).toFixed(2)];
 
-/* ── the south front: aluminium storefront, dark bronze ── */
+/* ── the south front: aluminium storefront, dark bronze [sv][photo] ──
+   From the west [sv]: a stretch of wall behind the corner pier (to x 3055.1), a narrow light 0.4 m, a light 1.4 m
+   (menus taped inside), THE DOOR — one glass leaf about 0.9 m, its middle at x ≈ 3057.3 — then lights of 1.4, 1.3 and
+   1.6 m to the planks. Each measure ±0.3 m: the door's middle is kept as measured (x 3057.35) and the lights either
+   side of it scaled to fill what is left. [photo] 7779, 7780: the glass comes down to a low kerb, a bar crosses the
+   panes just below a seated eye, a transom bar at door-head height; the two eastmost lights are fixed glass. */
+const MULL = 0.055, DOOR_MID = 3057.35 - 3053.80, LEAF = 0.90, GLASS_X0 = 3055.10 - 3053.80;
+const fill = (a, b, ws) => { const n = ws.length, k = (b - a - (n + 1) * MULL) / ws.reduce((s, w) => s + w, 0), out = []; let x = a + MULL; for (const w of ws) { out.push([+x.toFixed(3), +(x + w * k).toFixed(3)]); x += w * k + MULL; } return out; };
+const D0 = DOOR_MID - LEAF / 2 - MULL, D1 = DOOR_MID + LEAF / 2 + MULL;      // the door's frame, jambs included
 export const FRONT = {
-  sill: 0.10,         // [photo] the glass comes down to a low kerb: the sunlit walk shows under the rail (7779, 7780)
-  rail: 0.92,         // [photo] a bar across the panes just below a seated eye, a hand thick (7779: it lies 2–4° under the far shop's sign)
-  transom: 2.13,      // [guess] a second bar at door-head height
-  head: 2.75,         // [guess]
-  bay: 1.70,          // [photo] 7779: mullions straight ahead of his chair and about 1.7 m west of that
-  mull: 0.055, deep: 0.11,
-  /* the bays, from the east wall westwards; [photo] the first two are fixed glass, [guess] the rest and which holds the door */
-  bays: [[W - 1.70, W], [W - 3.40, W - 1.70], [W - 5.10, W - 3.40], [W - 6.80, W - 5.10], [W - 8.50, W - 6.80]],
-  door: 2,            // [guess] the pair of leaves stands in the middle bay
-  pier: [0, W - 8.50],                         // [guess] plain wall at the west corner
+  sill: 0.10,         // [photo] the sunlit walk shows under the lowest bar (7779, 7780)
+  rail: 0.92,         // [photo] 7779: the bar lies 2–4° under the far shop's sign as he sits
+  transom: 2.13,      // [sv] a bar at door-head height
+  head: 2.72,         // [sv] glass from the floor to about 2.7 m
+  mull: MULL, deep: 0.11,
+  x0: GLASS_X0,       // [sv] west of it: the wall behind the corner pier
+  /* the fixed lights, west to east [sv] */
+  lights: [...fill(GLASS_X0, D0 + MULL, [0.4, 1.4]), ...fill(D1 - MULL, W, [1.4, 1.3, 1.6])],
+  menus: 1,           // [sv] which light has the menus taped inside (the 1.4 m one west of the door)
 };
-export const DOOR = { x0: FRONT.bays[FRONT.door][0], x1: FRONT.bays[FRONT.door][1], get x() { return (this.x0 + this.x1) / 2; }, head: FRONT.transom };
+export const DOOR = { x0: D0 + MULL, x1: D1 - MULL, x: DOOR_MID, head: FRONT.transom, hinge: 'w' };   // [sv] one leaf; [guess] hung on its west side, pull on the east
+/** the door in the world, for the site outside (`hueoi`) and the world's list of doors */
+export const DOOR_WORLD = { x: WORLD.x + DOOR_MID, z: GLASS_Z, out: [WORLD.x + DOOR_MID, 3202.2, 180] };
 
 /* ── the east wall: old barn planks from the bench's cap to the ceiling, the whole length [photo] ── */
 export const PLANKS = { row: 0.13 };           // [photo] six rows and a bit between the cap and the letters' feet (7756, a head's height as the measure)
@@ -68,11 +87,12 @@ export const HIS = { z0: D - 4.71, z1: D - 2.27 };   // his party's two tables, 
 export const TABLES = [
   ...row(EX, [D - 1.77], { bench: true, id: 'cua-so' }),
   ...row(EX, [D - 3.49, D - 4.71], { bench: true, his: true }),
-  ...row(EX, [BENCH.z0 - GAP - TABLE.l, BENCH.z0 - 2 * GAP - 2 * TABLE.l], { both: true }),
-  /* [guess] the floor: two more rows running the same way, and tables for two against the west wall */
-  ...row(5.05, [2.75, 4.22, 5.69, 7.16], { both: true }),                 // (the fifth, in front of the door, is left out)
-  ...row(2.55, [2.75, 4.22, 5.69, 7.16, 8.63], { both: true }),
-  ...row(0.06, [3.30, 5.00, 6.70, 8.40], { two: true }),                  // (turned: 0.76 out from the wall, a chair at either end)
+  ...row(EX, [BENCH.z0 - GAP - TABLE.l], { both: true }),
+  /* [guess] the floor: two more rows running the same way, and tables for two against the west wall. The way from the
+     door (x 3.1…4.0) to the counter is kept clear, and a walk along the glass. */
+  ...row(5.05, [2.45, 3.92, 5.39], { both: true }),
+  ...row(2.35, [2.45, 3.92, 5.39], { both: true }),
+  ...row(0.06, [2.60, 4.20, 5.80], { two: true }),                          // (turned: 0.76 out from the wall, a chair at either end)
 ];
 export const TWO = { w: 0.76, l: 0.61 };
 
@@ -84,33 +104,49 @@ export const TOILETS = { x0: 7.80, x1: 8.95, h: 2.20, deep: 3.2 };
 export const BOARDS = { x0: 0.55, x1: 3.85, y0: 2.02, y1: 2.72 };          // the menu over the back counter
 
 /* ── light ── [guess] a dark ceiling with small lamps hung over the tables of the east row and over the counter */
-export const PENDANTS = { y: 2.15, east: [3.47, 4.94, 6.70, 7.92, 9.64].map(z => [EX + TABLE.w / 2, z]), counter: [1.2, 2.2, 3.2].map(x => [x, 1.30]) };
+export const PENDANTS = { y: 2.15, east: [2.44, 4.20, 5.42, 7.14].map(z => [EX + TABLE.w / 2, z]), counter: [1.2, 2.2, 3.2].map(x => [x, 1.30]) };
 
-/* ── outside, as the glass shows it ── */
+/* ── outside, as the glass shows it (local metres; world = local + WORLD) ── */
+const L = z => +(z - WORLD.z).toFixed(2), LX = x => +(x - WORLD.x).toFixed(2);
 export const OUT = {
-  walk: 2.75,                                  // [map] the lot's edge lies 2.6 m south of the building's face
-  roof: 3.35,                                  // [guess] the arcade's soffit
-  piers: [W - 0.45, -0.35].map(x => [x, D + 2.40]),   // [photo] one, stone-faced: 15° right of where the planks meet the glass, seen from his chair (7779), so about 0.45 m west of the party wall's line; [guess] how far out it stands, and its fellow at the west corner
-  pier: 0.75,
-  umbrellas: [[W - 0.50, D + 0.70], [W + 0.25, D + 1.30]],     // [photo] two red umbrellas, shut, nearer than the pier and overlapping its east half (7779, 7780): just outside the east pane
-  shop: { z: D + 72.5, x0: -2, x1: 22, h: 6.5, word: 'PETCO' },   // [photo] the pet shop across the lot (its name read in 7779); [map] the building 72 m south
+  arcade: L(3203.3),                           // [sv] the piers' line and the arcade's edge
+  lot: L(3204.7),                              // [sat] the walk ends and the stalls begin (nose-in to the building)
+  soffit: 3.0,                                 // [sv] the band of teal glass tile on the arcade's face runs y 3.0…3.6: the soffit is under it
+  band: [3.0, 3.6],
+  /* [sv] the piers on the arcade's line: the corner one (split-face block 1.5 m high, a pale panel above), the one
+     between this unit and the next (block). [photo] 7779: "a stone-faced pier" straight before the east lights */
+  piers: [{ x0: LX(3053.3), x1: LX(3054.9), corner: true }, { x0: LX(3060.1), x1: LX(3061.9) }, { x0: LX(3068.0), x1: LX(3069.4) }],
+  pierDeep: 0.6,
+  /* [photo] two red umbrellas, shut, nearer than the pier and over its west half (7779, 7780); [sv] 3/2022: they leaned
+     at the pier east of the unit */
+  umbrellas: [[LX(3060.45), L(3202.6)], [LX(3061.05), L(3202.75)]],
+  /* [sat] the lot: a row of stalls nose-in to the walk, an aisle, islands with trees, more stalls */
+  stalls: { z0: L(3204.7), z1: L(3210.1), x0: LX(3054.0), w: 2.73, n: 14 },
+  aisle: [L(3210.1), L(3217.5)],
+  islands: [[LX(3053), L(3212), LX(3058), L(3220.5), 'tree'], [LX(3068), L(3218), LX(3076), L(3220), 'lamp']],
+  rows2: [{ x0: LX(3065), x1: LX(3077), z0: L(3220), z1: L(3228) }, { x0: LX(3051.5), x1: LX(3056), z0: L(3220), z1: L(3234), along: 'z' }],
+  /* [photo] the pet shop across the lot (its name read in 7779); [map][sat] its front at z ≈ 3272, x 3055…3077, the
+     supermarket's long front west of it */
+  shop: { z: L(3272), x0: LX(3055), x1: LX(3077), h: 6.5, word: 'PETCO' },
+  /* [sv] west of the unit: a walk along its end wall under a red awning, a planted island with a hedge and a tree */
+  west: { walk: [LX(3051.7), LX(3053.6)], awning: [L(3191.4), L(3197.9)], island: [LX(3046), LX(3051.2), L(3196), L(3206)] },
 };
 
-/* ── where to stand ── poses are [x, y, z, heading (degrees clockwise from north), pitch] */
+/* ── where to stand ── poses are [x, y, z, heading (degrees clockwise from north), pitch]. `sit`: a seated view, taken
+   from a chair (he stands beside it when he walks off) */
 const EYE = 1.52, SIT = 1.18;
+export const HIS_SEAT = { x: EX - 0.40, z: D - 3.30 };   // [photo] his chair: west of the two tables pushed together, the sign straight ahead
 export const VIEWS = {
-  'cua': { name: 'Cửa vào', pose: [DOOR.x, EYE, D - 1.15, 22, -4] },
-  'ban': { name: 'Bàn anh ngồi', pose: [EX - 0.34, SIT, D - 3.30, 90, 2] },
-  'cua-kinh': { name: 'Nhìn ra bãi xe', pose: [EX - 0.34, SIT, D - 3.30, 172, 0] },
-  'tuong-go': { name: 'Tường gỗ', pose: [5.4, EYE, D - 3.6, 90, 3] },
-  'quay': { name: 'Quầy', pose: [1.72, EYE, 3.45, 6, 1] },
-  'ca-phong': { name: 'Cả phòng', pose: [0.95, EYE, 2.2, 132, -8] },
+  'cua': { name: 'Cửa vào', pose: [DOOR.x, EYE, D - 0.95, 24, -4] },
+  'ban': { name: 'Bàn anh ngồi', pose: [HIS_SEAT.x, 1.30, HIS_SEAT.z, 90, -5], sit: true },               // [photo] 7751 (taken with the ultra-wide lens, 14 mm: FOV=81 to stand a render beside it), the phone held up a little
+  'cua-kinh': { name: 'Nhìn ra bãi xe', pose: [HIS_SEAT.x, SIT, HIS_SEAT.z, 176, 0], sit: true },
+  'tuong-go': { name: 'Tường gỗ', pose: [6.45, EYE, D - 3.3, 90, 3] },
+  'quay': { name: 'Quầy', pose: [1.42, EYE, 3.7, 10, 1] },
+  'ca-phong': { name: 'Cả phòng', pose: [1.05, EYE, 1.95, 136, -8] },
 };
-/** his chair: on the west side of the two tables pushed together, the sign straight ahead [photo] */
-export const HIS_SEAT = { x: EX - 0.34, z: D - 3.30 };
 
 /** the rooms as rectangles on the ground, for the card on the list of places */
 export const PLAN = [
   { x0: 0, z0: 0, x1: W, z1: D },
-  { x0: 0, z0: -(UNIT.z1 - 0.15 - D - UNIT.z0), x1: W, z1: 0 },
+  { x0: 0, z0: -(WORLD.z - UNIT.z0), x1: W, z1: 0 },
 ];
