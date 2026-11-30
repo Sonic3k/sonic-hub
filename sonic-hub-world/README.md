@@ -19,6 +19,7 @@ sonic-hub-world/
   places/
     van-bao-507/         flat 507, Vạn Bảo, 2005–2012 (the first place)
     esa-el-segundo-2015/ his studio at Extended Stay America, El Segundo, onsite 8–9/2015, and the streets around it
+    anza-20606/          his flat, number 19 at 20606 Anza Ave, Torrance, 2019–2022 (also entered from the South Bay world)
   site/                  the list of places (index.html), serve.json, favicon
   tools/                 photographs and checks, through headless Chrome
   build.mjs
@@ -300,3 +301,22 @@ side was set right by the owner);
 the 2012–2013 arrangement used for all of 2005–2012 (before 2009 the archive has only the reportage of April 2008, in the big room); the old XP tower on the parents' desk in 2006–2008; the year the flat
 TV replaced the tube set (2010); which room and which side was whose; the compass direction (set from the evening sun
 on the TV wall); the neighbours' houses.
+
+## anza-20606: what it rests on
+
+- His photographs taken inside the flat, nothing measured: above all the series taken from low down all over it on
+  5/2/2022 (`usa/2022.02.05-anh-ben-chup`, IMG_0305–0328, and its continuation IMG_0332–0370, which the library files
+  under `2019.08.31-san-francisco-2019` with a date of 1/9/2019 although it shows the Tết branches of 2022); the Tết
+  and birthday pictures of 1–2/2022 (the dining room, the kitchen, the fish tank); his room in 4–7/2021 and the piano's
+  arrival on 23/5/2021; the rooms emptied on the night of 30–31/3/2022 and the door from outside the next day. Sizes are
+  carried from things of known size (a 36 × 80 in door, risers of 7⅝ in, an 8 ft ceiling, the 1.33 m piano) and from
+  the building's outline on OpenStreetMap (way 442655781): four units in the south-west block, 5.95 m each.
+- Its frame is the world's own (x east, z south); `plan.js` gives its origin in the South Bay world (`WORLD`). The
+  door looks north across the pool court and the sliding door south — from the light in the pictures, sure; which of
+  the block's four units is his is a guess (the second from the west). It keeps the contract of a place entered from
+  the world: the world's three hours with its sun, `views.cua` just inside the door, the dot `ra-ngoai` on the door,
+  nothing made when the module is read, and a second `build` after the scene was disposed draws the same picture
+  (`checks.mjs` disposes it the way `engine/world/foot.js` does and compares).
+- `places/anza-20606/EVIDENCE.md` gives the picture behind each wall, window, door and piece of furniture and lists
+  what is guessed: the shut little room under the landing, the kitchen's south run and sink, the front bedroom (not
+  his: shut, not built), the toilet's place, his room as in 2021 for every year, what shows through the glass.

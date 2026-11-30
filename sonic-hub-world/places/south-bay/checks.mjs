@@ -431,7 +431,7 @@ const footHelpers = () => {
     const pre = await page.evaluate(async ([d, hours]) => {
       const W = window.__world, T = window.__t, ex = {};
       if (!W.mode()) { const any = W.routes().find(r => r.park); W.route(any.id); W.go(); document.getElementById('b-skip').click(); await new Promise(f => setTimeout(f, 1300)); }
-      const at = d.out || [d.door[0], d.door[2] + 3, 0]; W.footTo(at[0], at[1], at[2], 0); await T.settle();
+      const at = d.out || [d.door[0], d.door[2] + 3, 0]; W.footTo(at[0], at[1], Math.atan2(d.door[0] - at[0], at[1] - d.door[2]) * 180 / Math.PI, 0); await T.settle();   // (he comes out with his back to the door: turned round to it here)
       for (const h of hours) { W.setHour(h); ex[h] = W.info().exposure; }             // what the world's own light sets, hour by hour
       W.setHour(hours[hours.length - 1]); document.getElementById('arrive').classList.remove('on');
       for (let k = 0; k < 20; k++) W.step(1 / 60); W.draw();
@@ -439,7 +439,7 @@ const footHelpers = () => {
       window.__t.black = { on: 0, off: 0 }; new MutationObserver(() => { const on = document.getElementById('fade').classList.contains('on'); if (on && !window.__t.black.on) window.__t.black.on = performance.now(); if (!on && window.__t.black.on && !window.__t.black.off) window.__t.black.off = performance.now(); }).observe(document.getElementById('fade'), { attributes: true });
       return { f, hot, p, w: innerWidth, h: innerHeight, mem: W.info(), ex, hour: hours[hours.length - 1], car: [car.position.x, car.position.y, car.position.z, car.visible], drive: [c.s, c.phase, c.x, c.z], dist: Math.hypot(d.door[0] - f.x, d.door[2] - f.z), wind: W.plantTime() };
     }, [d, W0.hours]);
-    ok(`door · ${d.id}: from where he comes out its bright dot is in the picture`, !!pre.hot && pre.hot.shown && pre.p[0] > 8 && pre.p[0] < pre.w - 8 && pre.p[1] > 8 && pre.p[1] < pre.h - 8 && pre.p[2] < 1,
+    ok(`door · ${d.id}: from where he comes out, turned round to it, its bright dot is in the picture`, !!pre.hot && pre.hot.shown && pre.p[0] > 8 && pre.p[0] < pre.w - 8 && pre.p[1] > 8 && pre.p[1] < pre.h - 8 && pre.p[2] < 1,
       `${pre.dist.toFixed(1)} m off, at ${Math.round(pre.p[0])}, ${Math.round(pre.p[1])} of ${pre.w} × ${pre.h}`);
     await page.mouse.click(pre.p[0], pre.p[1]);
     await page.waitForFunction(() => window.__world.mode() === 'inside' && window.__t.black.off, null, { timeout: 60000 }).catch(() => {});
