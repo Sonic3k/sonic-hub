@@ -302,10 +302,14 @@ def layout(W, roads, service, drives=(), median_w=None, islands=None, crosswalks
         while parent[a] != a: parent[a] = parent[parent[a]]; a = parent[a]
         return a
     oneway_at = {n: any(roads[ri]['oneway'] for ri, k in use[n]) for n in jnode}
+    # (where nothing but a slip road leaves or joins a roadway — the lane to turn left from, that runs down a wide middle
+    # to the next crossing — that point is not part of a crossing: it made Hawthorne's crossings 30 m long, paved across)
+    slip_end = {n for n in jnode if all(roads[ri]['cls'].endswith('_link') or roads[ri]['pair'] for ri, k in use[n])
+                and sum(1 for ri, k in use[n] if roads[ri]['pair']) and any(roads[ri]['cls'].endswith('_link') for ri, k in use[n])}
     for r in roads:                                                                # the points where a divided road is crossed are one crossing
         last = None
         for k, n in enumerate(r['nd']):
-            if n not in jnode: continue
+            if n not in jnode or n in slip_end: continue
             if last is not None and r['cl'][k] - r['cl'][last[0]] <= 40 and oneway_at[n] and oneway_at[last[1]]: parent[find(n)] = find(last[1])
             last = (k, n)
     # … and so are the points where a street crosses both roadways of a divided road, however wide the room between them
@@ -925,8 +929,11 @@ def layout(W, roads, service, drives=(), median_w=None, islands=None, crosswalks
                 if not both(k) or not crossed_at(k): continue
                 d0 = r['cl'][k]; lm, lp = legat.get((ri, k, -1)), legat.get((ri, k, 1))
                 op.append((d0 - max(A(lm, 'lineA'), A(lm, 'lineD')) - 0.3, d0 + max(A(lp, 'lineA'), A(lp, 'lineD')) + 0.3))
-            op += [(d - XW / 2 - 1.2, d + XW / 2 + 1.2) for d, mk in r['mid'] if mk] + [(a - 3.0, b + 3.0) for a, b in aprons.get((ri, -1), ())]
-            r['open'] = op
+            op += [(d - XW / 2 - 1.2, d + XW / 2 + 1.2) for d, mk in r['mid'] if mk]
+            # a way in from the middle (a lot between the roadways) opens the median for its own width; what is there is
+            # the way's own paving, not the street's: the room between the roadways is not paved across for it
+            r['drive_open'] = [(a, b) for a, b in aprons.get((ri, -1), ())]
+            r['open'] = op + r['drive_open']
         taper = [(0.0, r['tap'][0])] * (abs(r['hwe'][0] - r['hw']) > 0.2) + [(L - r['tap'][1], L)] * (abs(r['hwe'][1] - r['hw']) > 0.2)
         quiet = r['cls'] in QUIET and sum(1 for d, _ in P if d not in 'pq') <= 2 and not any(t for _, t in P)
         # between an island's end and a crossing the middle lane is a pocket for the traffic that comes to the crossing
@@ -1103,8 +1110,11 @@ def layout(W, roads, service, drives=(), median_w=None, islands=None, crosswalks
         def mid(d): return -hwf(r, d) - gt(d) / 2
         # where the median is open the room between the two roadways is road: paved across, from under the one round
         # end to under the other
+        # (on under the median's round end: as far as its nose runs, NOSE — not half the room, which paved a wide
+        # middle a whole lane's length past its nose)
         for a, b in r.get('open', ()):
-            a, b = max(0.0, a - max(gt(max(0.0, a)), mw) / 2 - 0.5), min(L, b + max(gt(min(L, b)), mw) / 2 + 0.5); run = []; d = a
+            if (a, b) in r.get('drive_open', ()): continue
+            a, b = max(0.0, a - min(NOSE, max(gt(max(0.0, a)), mw) / 2) - 0.5), min(L, b + min(NOSE, max(gt(min(L, b)), mw) / 2) + 0.5); run = []; d = a
             while d <= b + 1.0:
                 c = min(d, b); q = beside(r, c)
                 if q is not None and q[0] - hwf(r, c) - hwf(q[1], q[2]) > 0.05 and leads(r, c): run.append(c)
