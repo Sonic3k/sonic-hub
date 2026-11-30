@@ -940,6 +940,16 @@ for (const [name, vp] of [['upright', { width: 390, height: 743 }], ['on its sid
     if (hit || low) on.push(`(${x.toFixed(0)}, ${z.toFixed(0)}) ${hit ? 'on a ' + hit[1] : 'through a deck below'}`);
     if (low) nDeck++;
   }
+  // a deck on fill (a quarter metre to 4 m up) has no walk or apron under it: the walk stops WALK_CLEAR short of its
+  // wall (world.py: cut_walks_under_fill); from 4 m up the deck is a bridge and a walk passes under it
+  { const under = []; let nw = 0;
+    for (const items of cells.values()) for (const [P, what] of items) { if (what !== 'walk' && what !== 'apron') continue; nw++;
+      const pts = P.flatMap((p, i) => { const q = P[(i + 1) % P.length]; return [p, [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2]]; });
+      for (const [x, z] of pts) { const d = (decks.get(Math.floor(x / 20) + ':' + Math.floor(z / 20)) || []).find(([Q, u]) => u < -50 && u + 99 > 0.25 && u + 99 < 4 && inside(Q, x, z));
+        if (d) { under.push(`(${x.toFixed(0)}, ${z.toFixed(0)}) a ${what} under a deck ${(d[1] + 99).toFixed(2)} m up`); break; } } }
+    ok('bridges: no deck on fill hangs over a walk or an apron — the walk stops half a metre short of the deck\'s wall, which stands on the ground (from 4 m up the deck is a bridge, and a walk passes under it)',
+      under.length === 0 && (C['bridges: deck edge on fill over a walk or apron, no wall'] ?? 1) === 0 && (index.over_walk || []).length === 0,
+      `${nw} pieces of walk and apron looked at${under.length ? '; ' + [...new Set(under)].slice(0, 5).join(' · ') : ''}; the bake: ${C['bridges: deck edge on fill over a walk or apron, no wall'] ?? '—'} points of deck edge over a walk without a wall, ${C['bridges: walks and aprons cut short of a deck on fill'] || 0} walks and aprons cut short (${C['bridges: walk and apron taken back from under a deck on fill, m2'] || 0} m²), ${C["bridges: points put where a wall's foot leaves paving"] || 0} points put where a wall's foot leaves paving`); }
   const L = index.long_spans || [], spanKey = Object.keys(C).find(k => /^piers: spans longer than/.test(k));
   ok('bridges: no pier stands on a street, a walk, an apron, where streets meet, or through a deck below it — each column with its footing on free ground', cols.length > 800 && on.length === 0,
     `${cols.length} columns of ${C.piers} piers (${C['piers: bents with their columns moved across to free ground'] || 0} bents moved across or straddling)${on.length ? '; ' + on.length + ': ' + on.slice(0, 6).join(' · ') : ''}`);

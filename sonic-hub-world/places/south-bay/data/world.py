@@ -468,6 +468,98 @@ def build(W, bounds):
             hx = SPolygon(part.interiors[0]).centroid.x; x0, z0, x1, z1 = part.bounds
             for half in (part.intersection(sbox(x0 - 1, z0 - 1, hx, z1 + 1)), part.intersection(sbox(hx, z0 - 1, x1 + 1, z1 + 1))): todo.extend(getattr(half, 'geoms', None) or [half])
     S['polys'] = polys_
+    # … and so do the walks and the aprons, under a deck that stands on fill: from a quarter metre up to PIER_UP a deck
+    # is fill held by walls (nothing passes under it), and a walk under it would be inside the fill — the wall's foot
+    # then stood on the walk, so no wall stood, and the deck hung over the walk on nothing (the on-ramp from Inglewood
+    # Ave at (3087, 3596)). The walk stops WALK_CLEAR short of the deck's edge, where the wall stands; what of it is
+    # left beside the deck is an outline with its kerb, as where a walk lay on a roadway (streets.py: roadway_first).
+    # From PIER_UP up the deck is a bridge, its underside 2.4 m or more over the ground: a walk under it stays
+    # (Inglewood Ave's under I-405)
+    def cut_walks_under_fill():                                                  # (its names its own)
+        fillg = []
+        for r in roads:
+            if not r.get('struct') or not r.get('hp') or r['layer'] < 0: continue
+            if r['cls'] in FWY_SH or r['cls'] == 'trunk': tw = r['lanes'] * FWY_LANE; shl, shr = FWY_SH.get(r['cls'], (1.2, 2.4))
+            else: tw = r['w']; shl = shr = 2.1
+            wl, wr = tw / 2 + shl, tw / 2 + shr
+            pp = resample(r['p'], 6.0); cl = lens(pp); ys = [HT.height(r['hp'], d) for d in cl]; n = len(pp)   # (the deck as the tiles draw it: its points every 6 m, each edge point square to the line through its neighbours)
+            def edge(i, o):
+                a, b = pp[max(0, i - 1)], pp[min(n - 1, i + 1)]; ux, uz = unit(b[0] - a[0], b[1] - a[1]); return (pp[i][0] - uz * o, pp[i][1] + ux * o)
+            for k in range(n - 1):
+                if max(ys[k], ys[k + 1]) <= 0.25 or min(ys[k], ys[k + 1]) >= PIER_UP: continue
+                q = SPolygon([edge(k, -wl), edge(k + 1, -wl), edge(k + 1, wr), edge(k, wr)])
+                fillg.append((q if q.is_valid else q.buffer(0)).buffer(WALK_CLEAR, quad_segs=2))
+        ftree = STRtree(fillg)
+        def fill_near(g):
+            hit = ftree.query(g, predicate='intersects'); return shapely_union([fillg[k] for k in hit]) if len(hit) else None
+        def outlines(kind, g, F, kerbline):
+            """what of g lies off the fill F, as walks' outlines; its kerb where its edge runs along kerbline"""
+            rest = g.difference(F); n0 = 0
+            for p in ST.polys_of(rest):
+                for q in ST.no_holes(p):
+                    q = ST.orient(q.simplify(0.01), 1.0)
+                    if q.area < 0.05 or q.area / max(q.length, 1e-6) < 0.04: continue
+                    rw = list(q.exterior.coords)[:-1]; n = len(rw)
+                    if n < 3: continue
+                    kerb = [kerbline is not None and kerbline.distance(SPoint((rw[i][0] + rw[(i + 1) % n][0]) / 2, (rw[i][1] + rw[(i + 1) % n][1]) / 2)) < 0.08 for i in range(n)]
+                    runs = []
+                    if all(kerb): runs = [(0, n)]
+                    elif any(kerb):
+                        s0 = next(i for i in range(n) if kerb[i] and not kerb[i - 1]); i = s0
+                        while True:
+                            if kerb[i] and not kerb[i - 1]:
+                                c = 0
+                                while kerb[(i + c) % n] and c < n: c += 1
+                                runs.append((i, c))
+                            i = (i + 1) % n
+                            if i == s0: break
+                    S['walks'].append((kind, rw, runs)); n0 += 1
+            HAUDIT['bridges: walk and apron taken back from under a deck on fill, m2'] += g.area - rest.area
+            return n0
+        quad_ = lambda a, b: ST.valid([(a[2], a[3]), (b[2], b[3]), (b[4], b[5]), (a[4], a[5])])
+        bands_ = []
+        for kind_, pts in S['bands']:
+            if kind_ not in (ST.WALK, ST.APRON): bands_.append((kind_, pts)); continue
+            hits = []
+            for a, b in zip(pts, pts[1:]):
+                qs = quad_(a, b); hits.append(any(len(ftree.query(q, predicate='intersects')) for q in qs))
+            if not any(hits): bands_.append((kind_, pts)); continue
+            sl = []                                                                    # a metre at a time where it comes near a deck on fill
+            for (a, b), h in zip(zip(pts, pts[1:]), hits):
+                if not h: sl.append((a, b, False)); continue
+                m = max(1, math.ceil(max(math.hypot(b[2] - a[2], b[3] - a[3]), math.hypot(b[4] - a[4], b[5] - a[5])) / ST.SLICE))
+                mid = [tuple(a[k] + (b[k] - a[k]) * t / m for k in range(6)) for t in range(m + 1)]
+                for c, d in zip(mid, mid[1:]): sl.append((c, d, any(len(ftree.query(q, predicate='intersects')) for q in quad_(c, d))))
+            runs_ = []
+            for a, b, h in sl:
+                if runs_ and runs_[-1][1] == h: runs_[-1][0].append(b)
+                else: runs_.append([[a, b], h])
+            for k, (ps, h) in enumerate(runs_):                                        # (a stretch clear of it too short to be a strip goes with the outline)
+                if not h and math.hypot(ps[-1][2] - ps[0][2], ps[-1][3] - ps[0][3]) < 0.5 and len(runs_) > 1: runs_[k][1] = True
+            merged = []
+            for ps, h in runs_:
+                if merged and merged[-1][1] == h: merged[-1][0].extend(ps[1:])
+                else: merged.append([list(ps), h])
+            for ps, h in merged:
+                if not h: bands_.append((kind_, ps)); continue
+                g = shapely_union([q for a, b in zip(ps, ps[1:]) for q in quad_(a, b)]); F = fill_near(g)
+                if F is None or g.intersection(F).area < 0.01: bands_.append((kind_, ps)); continue
+                outlines(kind_, g, F, SLine([(q[2], q[3]) for q in ps])); HAUDIT['bridges: walks and aprons cut short of a deck on fill'] += 1
+        S['bands'] = bands_
+        corners_ = []
+        for kerb, back in S['corners']:
+            gs = ST.valid(list(kerb) + list(back)); g = shapely_union(gs) if gs else None; F = fill_near(g) if g is not None else None
+            if F is None or g.intersection(F).area < 0.01: corners_.append((kerb, back)); continue
+            outlines(ST.WALK, g, F, SLine(kerb) if len(kerb) >= 2 else None); HAUDIT['bridges: walks and aprons cut short of a deck on fill'] += 1
+        S['corners'] = corners_
+        walks_, old = [], S['walks']; S['walks'] = walks_
+        for kind_, rw, runs in old:
+            gs = ST.valid(rw) if kind_ in (ST.WALK, ST.APRON) else []; g = shapely_union(gs) if gs else None; F = fill_near(g) if g is not None else None
+            if F is None or g.intersection(F).area < 0.01: walks_.append((kind_, rw, runs)); continue
+            n = len(rw); kl = [SLine([rw[(a + c) % n] for c in range(m + 1)]) for a, m in runs]
+            outlines(kind_, g, F, shapely_union(kl) if kl else None); HAUDIT['bridges: walks and aprons cut short of a deck on fill'] += 1
+        HAUDIT['bridges: walk and apron taken back from under a deck on fill, m2'] = int(HAUDIT['bridges: walk and apron taken back from under a deck on fill, m2'])
+    cut_walks_under_fill()
     if os.environ.get('STREETS_WHERE'):                                          # where the streets' rules gave up, and every crossing — for whoever looks at them from above
         json.dump(dict(where=ST.WHERE, crossings=[[round(j['p'][0], 1), round(j['p'][1], 1), len(j['legs']), int(j['signal'])] for j in S['junctions']]), open(os.environ['STREETS_WHERE'], 'w'))
 
@@ -570,6 +662,13 @@ def build(W, bounds):
         if kind_ in (ST.WALK, ST.APRON) and len(ring_) >= 3: taken.append(SPolygon(ring_).buffer(0))
     taken += [sbox(x0, z0, x1, z1) for x0, z0, x1, z1 in SITE_GROUND]
     taken = [g for g in taken if not g.is_empty]; ttree = STRtree(taken)
+    WALKISH = []                                                                  # (the walks and aprons alone: where a deck's edge hangs over one)
+    for kind_, pts in S['bands']:
+        if kind_ in (ST.WALK, ST.APRON): WALKISH += [q for a, b in zip(pts, pts[1:]) for q in ST.valid([a[2:4], b[2:4], b[4:6], a[4:6]])]
+    for kerb, back in S['corners']: WALKISH += ST.valid(list(kerb) + list(back))
+    for kind_, ring_, _ in S['walks']:
+        if kind_ in (ST.WALK, ST.APRON): WALKISH += ST.valid(ring_)
+    wtree = STRtree(WALKISH); counts['bridges: deck edge on fill over a walk or apron, no wall'] += 0
     def ground_free(x, z):
         """a column's footing (PIER_FOOT across) at (x, z) on ground nothing else uses"""
         g = SPoint(x, z).buffer(PIER_FOOT / 2, quad_segs=2)
@@ -695,6 +794,30 @@ def build(W, bounds):
             cl = lens(pp); ys = [HT.height(r['hp'], d) if r['hp'] else 0.0 for d in cl]; fl = [3] * len(pp)
             for k, d in enumerate(cl):
                 if ys[k] <= HT_UP and paved(pp[k][0], pp[k][1], 0.05): fl[k] = 8
+        # a wall of fill stands to within a metre of where its foot meets paving, not a whole piece (6 m) short of it: where
+        # the foot of a side goes from paving to free ground within a piece, a point is put there (the on-ramp from
+        # Inglewood Ave at (3100, 3586) had 5.6 m of its side left without a wall, its deck hanging over the verge, because
+        # the piece's far end touched the street's kerb)
+        def foot_on(x, z): return len(ttree.query(SPoint(x, z).buffer(0.3, quad_segs=2), predicate='intersects')) > 0 or paved(x, z, 0.3)
+        put = []
+        for k in range(len(pp) - 1):
+            L = cl[k + 1] - cl[k]
+            if L < 2.5 or max(ys[k], ys[k + 1]) <= 0.25 or min(ys[k], ys[k + 1]) >= PIER_UP: continue   # (a bridge's side has no wall to stand)
+            ux, uz = unit(pp[k + 1][0] - pp[k][0], pp[k + 1][1] - pp[k][1]); m = int(math.ceil(L / 0.5))
+            for o in (-wl, wr):
+                st = [foot_on(pp[k][0] + ux * L * t / m - uz * o, pp[k][1] + uz * L * t / m + ux * o) for t in range(m + 1)]
+                for t in range(m):
+                    if st[t] != st[t + 1]: put.append(cl[k] + L * min(0.9, max(0.1, ((t + 2) if st[t] else (t - 1)) / m)))   # (half a metre on into the free side: the wall's foot clear of the paving)
+        if put:
+            old_cl, old_fl = cl, fl; pts_ = list(zip(old_cl, pp, old_fl))
+            for d in sorted(set(round(d, 2) for d in put)):
+                k = max(0, bisect.bisect_right(old_cl, d) - 1)
+                if old_cl[min(k + 1, len(old_cl) - 1)] - old_cl[k] < 2.5: continue
+                d = min(max(d, old_cl[k] + 1.0), old_cl[k + 1] - 1.0)                   # (no piece shorter than a metre: its two cross-sections, square to lines a little apart, would cross within the deck)
+                if min(abs(d - c) for c, _, _ in pts_) < 1.0: continue
+                k = max(0, bisect.bisect_right(old_cl, d) - 1); pts_.append((d, at(pp, old_cl, d)[0], old_fl[k] & ~8 if not (old_fl[k] & 8 and old_fl[min(k + 1, len(old_fl) - 1)] & 8) else old_fl[k]))
+            pts_.sort(key=lambda q: q[0]); pp = [q[1] for q in pts_]; fl = [q[2] for q in pts_]; cl = lens(pp); ys = [HT.height(r['hp'], d) if r['hp'] else 0.0 for d in cl]
+            counts['bridges: points put where a wall\'s foot leaves paving'] += len(pp) - len(old_cl)
         # where another structure leaves or joins at a node of this one and runs beside it, the side facing it is open
         near_ = {id(q): q for n in r['nd'] for q in snode[n] if q is not r and (n in (q['nd'][0], q['nd'][-1]) or n in (r['nd'][0], r['nd'][-1]))}
         for q in near_.values():
@@ -756,6 +879,9 @@ def build(W, bounds):
             for bit, o in ((64, -wl), (128, wr)):
                 A, B = foot(k, o), foot(k + 1, o)
                 if len(ttree.query(SLine([A, B]).buffer(0.3, quad_segs=2), predicate='intersects')) or any(paved(x, z, 0.3) for x, z in (A, B, ((A[0] + B[0]) / 2, (A[1] + B[1]) / 2))): fl[k] |= bit; fl[k + 1] |= bit
+                else: continue
+                if min(ys[k], ys[k + 1]) < PIER_UP and not (fl[k] & 32 and fl[k + 1] & 32) and len(wtree.query(SLine([A, B]).buffer(0.3, quad_segs=2), predicate='intersects')) and SHEET[1] is None:   # (a deck on fill whose edge hangs over a walk: the audit — none, WALK_CLEAR)
+                    counts['bridges: deck edge on fill over a walk or apron, no wall'] += 1; OVER_WALK.append([round((A[0] + B[0]) / 2, 1), round((A[1] + B[1]) / 2, 1)])
         counts['bridges: points where a wall would stand on paving (none stands)'] += sum(1 for k in range(len(pp)) if fl[k] & 192)
         for e, n in ((0, r['nd'][0]), (-1, r['nd'][-1])):                        # a deck that meets a way on the ground meets it at the ground's level: no step
             if ys[e] > 0.05 and SHEET[1] is None and any(n in q['nd'] and not q.get('struct') for q in GROUND_AT.get(n, ())):
@@ -2003,8 +2129,10 @@ ROUTES.append(dict(id='anza-hueoi', name='20606 Anza Ave → Phở Huế Ơi (qu
 # and counted. A column's footing within PIER_FOOT across; no two bents nearer than PIER_MIN.
 PIER_UP, PIER_EVERY, PIER_SPAN, PIER_MIN, PIER_FOOT = 4.0, 34.0, 60.0, 12.0, 2.4   # (a column is 1.6 m square: its corners lie within 1.13 m of its middle)
 PIER_CLEAR, PIER_STRADDLE = 5.1, 14.0      # a straddle bent's cap clears the 5.1 m a street must have over it (16 ft 9 in, Caltrans HDM 309.2); its columns stand at most this far beyond the deck's edges
+WALK_CLEAR = 0.5                          # m: a walk stops this short of the edge of a deck on fill, where its wall stands (the wall's foot is looked for 0.3 m round)
 GROUND_FADE = 15.0                        # m: where a way leaves the ground (HT_UP) its piece off the ground comes down to meet the piece on it, no step
 MOUTHS, HELD, FLAT = [], set(), set()                  # (set by the bake: the ramps held level across a street by rule, and where each crosses its walk)
+OVER_WALK = []                            # [x, z]: a deck on fill whose edge hangs over a walk or an apron, no wall under it (index.json; none)
 ABUT_OUT = []                             # [x, z, m]: where a bridge's end lies over paving, no abutment (written to index.json)
 STEPS = []                                # [x, z, m]: where a deck meets a way on the ground with a step (written to index.json)
 LONG_SPANS = []                           # [x, z, m]: the middle of each span left longer (written to index.json)
@@ -2091,7 +2219,7 @@ def main():
     with open(os.path.join(out, 'routes.json'), 'w') as f:
         json.dump([dict(id=r['id'], name=r['name'], frm=r['frm'], to=r['to'], length=r['length'], home=r.get('home'), by=r.get('by')) for r in routes], f, separators=(',', ':'), ensure_ascii=False)
     with open(os.path.join(out, 'index.json'), 'w') as f:
-        json.dump(dict(v=1, tile=T, origin=[LAT0, LON0], bounds=bounds, tiles=index, signals=S['audit']['signals'], counts={k: round(v) for k, v in counts.items()}, long_spans=LONG_SPANS, steps=STEPS, abutments_out=ABUT_OUT, streets={k: round(v) for k, v in sorted(S['audit'].items())}), f, separators=(',', ':'))
+        json.dump(dict(v=1, tile=T, origin=[LAT0, LON0], bounds=bounds, tiles=index, signals=S['audit']['signals'], counts={k: round(v) for k, v in counts.items()}, long_spans=LONG_SPANS, steps=STEPS, abutments_out=ABUT_OUT, over_walk=OVER_WALK, streets={k: round(v) for k, v in sorted(S['audit'].items())}), f, separators=(',', ':'))
     print(len(index), 'tiles,', total // 1024, 'kB;', dict(counts))
     print(' the hotel place\'s own streets: %d squares, %d kB; its cars\' lanes:' % (len(place), len(body) // 1024), ['%d m at %.1f m/s, stops %s' % (len(l['p']) - 2, l['v'], l['stops']) for l in lanes])
     print(' roads eased into curves: %d (of their points %d moved, %.2f m at most; %d added)' % W.eased)
