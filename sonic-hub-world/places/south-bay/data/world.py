@@ -500,6 +500,14 @@ def build(W, bounds):
                     if y > 4.0 and not paved(x, z, 1.4):
                         point('q', x, z, [int(round(math.degrees(math.atan2(pp[i + 1][1] - pp[i][1], pp[i + 1][0] - pp[i][0])))), int(round(y * 10)), 2, int(round((wl + wr) * 10)), int(round((wr - wl) / 2 * 10))]); counts['piers'] += 1; break
                 d += 34.0
+    PLACED = []                                                                    # the parked cars of the world's own sheet: (x, z, heading, their street)
+    def clear(x, z, deg, own, lay):
+        """may a parked car stand here: not on a crossing nor on another street's roadway (streets.py: the roadway comes first)"""
+        ok = S['car_clear'](x, z, deg, own, lay)
+        if SHEET[1] is None:
+            if ok: PLACED.append((x, z, deg, own, lay))
+            else: S['audit']['parked cars kept off a crossing or another street\'s roadway'] += 1
+        return ok
     def lay_streets():
         """what the streets are made of and what stands along them, into the sheet being laid"""
         for ri, r in enumerate(roads):
@@ -528,8 +536,8 @@ def build(W, bounds):
                         line = offset(seg, side * (r['hw'] - 1.2)); ll = lens(line); d = 7.5 + h32('kerb', r['id'], side, round(a)) % 50 / 10.0
                         while d < ll[-1] - 7.5:
                             (x, z), i = at(line, ll, d); hh = h32('kerb car', round(x * 2), round(z * 2))
-                            if hh % 100 < 34 and not own(x, z):
-                                f = unit(line[i + 1][0] - line[i][0], line[i + 1][1] - line[i][1])
+                            f = unit(line[i + 1][0] - line[i][0], line[i + 1][1] - line[i][1])
+                            if hh % 100 < 34 and not own(x, z) and clear(x, z, math.degrees(math.atan2(f[1], f[0])), ri, r['layer']):
                                 point('p', x, z, [int(round(math.degrees(math.atan2(side * f[1], side * f[0])))), (hh >> 12) % 10], [5]); counts['cars at the kerb'] += 1
                             d += 6.4
                     if r['cls'] in ('trunk', 'primary', 'secondary', 'tertiary'):
@@ -550,6 +558,12 @@ def build(W, bounds):
             c = [(int(round((x - i * T) * 100)), int(round((z - j * T) * 100))) for x, z in kerb + back]; out = [len(kerb), c[0][0], c[0][1]]
             for a, b in zip(c, c[1:]): out += [b[0] - a[0], b[1] - a[1]]
             SHEET[0][(i, j)]['c'].append(out)
+        for kind, ring, runs in S['walks']:                                             # what of a walk, a kerb, a median lay on a roadway and was cut from it: outlines, their kerbs
+            mx = sum(q[0] for q in ring) / len(ring); mz = sum(q[1] for q in ring) / len(ring); i, j = int(math.floor(mx / T)), int(math.floor(mz / T))
+            if not inb(mx, mz): continue
+            c = [(int(round((x - i * T) * 100)), int(round((z - j * T) * 100))) for x, z in ring]; out = [kind, len(runs)] + [v for a, n in runs for v in (a, n)] + [c[0][0], c[0][1]]
+            for a, b in zip(c, c[1:]): out += [b[0] - a[0], b[1] - a[1]]
+            SHEET[0][(i, j)]['w'].append(out)
         for ty, wcm, pts in S['marks']: lines('m', [ty, wcm], pts, 100)
         for kind, x, z, a in S['figures']:
             i, j = int(math.floor(x / T)), int(math.floor(z / T))
@@ -563,7 +577,7 @@ def build(W, bounds):
     keep = counts.copy(); place = collections.defaultdict(lambda: collections.defaultdict(list)); SHEET[:] = [place, ESA_GROUND]
     lay_streets()
     SHEET[:] = [tiles, None]; counts.clear(); counts.update(keep)
-    place = {ij: {k: v for k, v in t.items() if k in 'kocmyps'} for ij, t in place.items()}
+    place = {ij: {k: v for k, v in t.items() if k in 'kocmypsw'} for ij, t in place.items()}
     counts['corners'] = S['audit']['corners']
     for sv in service:
         if sv['esa']: continue
@@ -577,10 +591,11 @@ def build(W, bounds):
                 (x, z), i = at(p, cl, d); f = unit(p[i + 1][0] - p[i][0], p[i + 1][1] - p[i][1]); rt = right(f); off = sv['hw'] + 2.55
                 cx, cz = x + rt[0] * side * off, z + rt[1] * side * off; fx, fz = x + rt[0] * side * (off + 2.2), z + rt[1] * side * (off + 2.2)
                 hh = h32('car', round(cx * 2), round(cz * 2))
-                if hh % 100 < 58 and not paved(cx, cz, 2.2, sv['id']) and not paved(fx, fz, 0.4, sv['id']) and not built(cx, cz) and not built(fx, fz):
-                    k = side if (hh >> 8) % 4 else -side                                    # mostly nose in to the kerb, away from the aisle
+                k = side if (hh >> 8) % 4 else -side                                        # mostly nose in to the kerb, away from the aisle
+                if hh % 100 < 58 and not paved(cx, cz, 2.2, sv['id']) and not paved(fx, fz, 0.4, sv['id']) and not built(cx, cz) and not built(fx, fz) and clear(cx, cz, math.degrees(math.atan2(rt[1], rt[0])), None, 0):
                     point('p', cx, cz, [int(round(math.degrees(math.atan2(rt[1] * k, rt[0] * k)))), (hh >> 12) % 10], [5]); counts['parked cars'] += 1
                 d += 2.75
+    S['audit']['parked cars on a crossing or another street\'s roadway'] = sum(1 for x, z, deg, own, lay in PLACED if not S['car_clear'](x, z, deg, own, lay))
 
     # ── buildings, lots, greens, the railway ──
     def bkind(tg, h, area):

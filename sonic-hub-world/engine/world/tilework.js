@@ -86,7 +86,17 @@ export function makeBuilder() {
         for (const i of [0, 3, 2, 0, 2, 1]) A.v(P[i][0], yb, P[i][1], 0, 1, 0, c, 0, 0);
         for (const i of [0, 1, 2, 0, 2, 3]) A.v(P[i][0], ya, P[i][1], 0, -1, 0, c, 0, 0);
       },
-      done() { const o = { pos: pos.slice(0, n * 3), nor: nor.slice(0, n * 3), col: col.slice(0, n * 3), n }; if (uv) o.uv = uv.slice(0, n * 2); return o; },
+      done() {
+        // a flat face that lies on the ground faces up: where an edge folded back over a sliver (a strip's edge inside a
+        // tight bend, a gutter where its kerb turns in), its points came out turning the other way — they are turned round
+        for (let t = 0; t + 2 < n; t += 3) {
+          const i = 3 * t;
+          if (nor[i + 1] !== 127 || nor[i + 4] !== 127 || nor[i + 7] !== 127) continue;
+          const ux = pos[i + 3] - pos[i], uz = pos[i + 5] - pos[i + 2], vx = pos[i + 6] - pos[i], vz = pos[i + 8] - pos[i + 2];
+          if (uz * vx - ux * vz >= 0) continue;                                          // (y of u × v: up)
+          for (const [A_, k] of [[pos, 3], [col, 3], [nor, 3]].concat(uv ? [[uv, 2]] : [])) for (let c = 0; c < k; c++) { const a = (t + 1) * k + c, b = (t + 2) * k + c, s = A_[a]; A_[a] = A_[b]; A_[b] = s; }
+        }
+        const o = { pos: pos.slice(0, n * 3), nor: nor.slice(0, n * 3), col: col.slice(0, n * 3), n }; if (uv) o.uv = uv.slice(0, n * 2); return o; },
     };
     return A;
   }
@@ -264,6 +274,33 @@ export function makeBuilder() {
       }
       for (let i = nk; i + 1 < n; i++) { const a = P[i], b = P[i + 1]; if (left) conc.wall(b[0], b[1], a[0], a[1], Y.kerbFoot, Y.walk, CONC.walk, 0, 1, 0, 0.1); else conc.wall(a[0], a[1], b[0], b[1], Y.kerbFoot, Y.walk, CONC.walk, 0, 1, 0, 0.1); }      // the back of the walk, facing away from the road
     }
+    /* what of a walk, a kerb, an apron or a median lay on a roadway and was cut from it (streets.py: the roadway comes
+       first): [kind, how many runs of kerb, (first edge, how many edges) for each, then the outline in centimetres — its
+       first point and the steps to the others — turning the positive way]. Kinds as the strips': 3 a walk, 5 an apron,
+       6 a paved median, 7 a planted one's kerb (its bed: 17), 8 a mulched one's (its bed: 18). Edge i runs from point i
+       to the next; a run of kerb has the gutter before it, in the road. A walk and a median stand on walls all round. */
+    for (const w of t.w || []) {
+      const kind = w[0], nr = w[1], at0 = 2 + 2 * nr, n = (w.length - at0) >> 1; if (n < 3) continue;
+      const P = [], fl = [0];
+      for (let i = 0, x = 0, z = 0; i < n; i++) { x += w[at0 + 2 * i]; z += w[at0 + 2 * i + 1]; P.push([x / 100, z / 100]); fl.push(x / 10, z / 10); }
+      if (kind === 17 || kind === 18) { poly(flat, Y.median + 0.004, kind === 18 ? MULCH : LAWN, fl, 1, ox, oz, 1); continue; }
+      const y = kind === 3 ? Y.walk : kind === 5 ? Y.apron : Y.median;
+      poly(conc, y, kind === 5 ? CONC.apron : CONC.walk, fl, 1, ox, oz, 1.5);
+      if (kind !== 5) for (let i = 0; i < n; i++) { const a = P[i], b = P[(i + 1) % n]; conc.wall(b[0], b[1], a[0], a[1], Y.kerbFoot, y, CONC.walk, 0, 1, 0, 0.1); }   // (facing out: the outline turns the positive way)
+      if (kind !== 3 && kind !== 5) continue;
+      const unit = (x, z) => { const l = Math.hypot(x, z); return l > 1e-6 ? [x / l, z / l] : null; };
+      const out = (a, b) => { const d = unit(b[0] - a[0], b[1] - a[1]) || [1, 0]; return [d[1], -d[0]]; };                       // across an edge, outwards
+      for (let r = 0; r < nr; r++) {
+        const s0 = w[2 + 2 * r], m = w[3 + 2 * r], K = []; for (let k = 0; k <= m; k++) K.push(P[(s0 + k) % n]);
+        const N = K.map((p, k) => { const u = k > 0 ? out(K[k - 1], p) : null, v = k < m ? out(p, K[k + 1]) : null; if (!u) return v; if (!v) return u; const h = unit(u[0] + v[0], u[1] + v[1]) || v, q = 1 / Math.max(0.6, h[0] * v[0] + h[1] * v[1]); return [h[0] * q, h[1] * q]; });
+        const G = K.map((p, k) => [p[0] + N[k][0] * GUT, p[1] + N[k][1] * GUT]), U = K.map((p, k) => [p[0] - N[k][0] * LAP, p[1] - N[k][1] * LAP]);
+        for (const E of [G, U]) for (let pass = 0, moved = true; moved && pass < 6; pass++) {                          // (where the kerb turns in, the gutter's edge would fold back: its points are brought together)
+          moved = false;
+          for (let i = 0; i < m; i++) if ((E[i + 1][0] - E[i][0]) * (K[i + 1][0] - K[i][0]) + (E[i + 1][1] - E[i][1]) * (K[i + 1][1] - K[i][1]) < -1e-9) { const q = [(E[i][0] + E[i + 1][0]) / 2, (E[i][1] + E[i + 1][1]) / 2]; E[i] = q; E[i + 1] = q; moved = true; }
+        }
+        for (let i = 0; i < m; i++) { const g = G[i], h = G[i + 1], u = U[i], v = U[i + 1]; conc.up(Y.gutter, CONC.gutter, [g[0], g[1], h[0], h[1], v[0], v[1], u[0], u[1]], ox, oz, 1.5); }
+      }
+    }
     /* painted lines (centimetres) */
     for (const m of t.m || []) {
       const n = (m.length - 2) >> 1, p = new Float32Array(2 * n), w = m[1] / 100, c = MARK[m[0]]; for (let i = 0; i < 2 * n; i++) p[i] = m[2 + i] / 100;
@@ -379,7 +416,7 @@ export function makeBuilder() {
           const Q = [0, 1, 2, 3].map(i => [P[2 * ((i + a) % 4)], P[2 * ((i + a) % 4) + 1]]);   // Q0→Q1 a long side
           const dx = (Q[1][0] - Q[0][0]) / lg, dz = (Q[1][1] - Q[0][1]) / lg, mx = (Q[0][0] + Q[1][0] + Q[2][0] + Q[3][0]) / 4, mz = (Q[0][1] + Q[1][1] + Q[2][1] + Q[3][1]) / 4, half = Math.max(0, (lg - sh) / 2);
           const r0 = [mx - dx * half, mz - dz * half], r1 = [mx + dx * half, mz + dz * half];
-          const face = (pts) => { const [p0, p1, p2] = pts; let ux = p1[0] - p0[0], uy = p1[1] - p0[1], uz = p1[2] - p0[2], vx = p2[0] - p0[0], vy = p2[1] - p0[1], vz = p2[2] - p0[2]; let nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx; const l = Math.hypot(nx, ny, nz) || 1; nx /= l; ny /= l; nz /= l; const fl = ny < 0; if (fl) { nx = -nx; ny = -ny; nz = -nz; } const ord = pts.length === 3 ? [0, 1, 2] : [0, 1, 2, 0, 2, 3]; const o2 = fl ? ord.slice().reverse() : ord; for (const i of o2) roofs.v(pts[i][0], pts[i][1], pts[i][2], nx, ny, nz, rc); };
+          const face = (pts) => { const [p0, p1, p2] = pts; let ux = p1[0] - p0[0], uy = p1[1] - p0[1], uz = p1[2] - p0[2], vx = p2[0] - p0[0], vy = p2[1] - p0[1], vz = p2[2] - p0[2]; let nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx; const l = Math.hypot(nx, ny, nz) || 1; nx /= l; ny /= l; nz /= l; const fl = ny < 0; if (fl) { nx = -nx; ny = -ny; nz = -nz; } const ord = pts.length === 3 ? [0, 1, 2] : [0, 1, 2, 0, 2, 3]; const o2 = fl ? ord.slice().reverse() : ord; const same = (p, q) => Math.abs(p[0] - q[0]) + Math.abs(p[1] - q[1]) + Math.abs(p[2] - q[2]) < 1e-3; for (let t = 0; t < o2.length; t += 3) { const [p, q, r] = [pts[o2[t]], pts[o2[t + 1]], pts[o2[t + 2]]]; if (same(p, q) || same(q, r) || same(p, r)) continue; for (const P of [p, q, r]) roofs.v(P[0], P[1], P[2], nx, ny, nz, rc); } };   // (a square house's ridge has no length: the triangle it leaves is none)
           face([[Q[0][0], h, Q[0][1]], [Q[1][0], h, Q[1][1]], [r1[0], top, r1[1]], [r0[0], top, r0[1]]]);
           face([[Q[2][0], h, Q[2][1]], [Q[3][0], h, Q[3][1]], [r0[0], top, r0[1]], [r1[0], top, r1[1]]]);
           face([[Q[1][0], h, Q[1][1]], [Q[2][0], h, Q[2][1]], [r1[0], top, r1[1]]]);
