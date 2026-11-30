@@ -87,11 +87,11 @@
     "src": "Street View 2025 from Emerald: the self storage's long block wall, a red band along its top, a bed of gravel with a few plants before it (no sign drawn)"
   },
   "spencer": {
-    "lawn": [[3345.0, 8625.1], [3412.0, 8625.1], [3412.0, 8633.5], [3345.0, 8633.5]],
+    "lawn": [[3345.0, 8625.1], [3404.1, 8625.1], [3405.0, 8626.3], [3405.5, 8627.9], [3405.5, 8633.5], [3345.0, 8633.5]],
     "trees": [[3359.4, 8626.4], [3363.8, 8626.4], [3375.2, 8626.4], [3379.5, 8626.4], [3385.3, 8626.4], [3392.5, 8626.4], [3399.0, 8626.4]],
     "cabinet": [3383.0, 8626.2],
     "sign": [3370.5, 8627.6],
-    "hedge": [[3345.0, 8632.6], [3412.0, 8632.6]],
-    "src": "Street View 2025 at the kerb where he parked (14/12/2022): the business park's clipped round-headed figs, a grey cabinet, a low stone sign (no words drawn); the satellite picture for where they stand"
+    "hedge": [[3345.0, 8632.6], [3404.8, 8632.6]],
+    "src": "Street View 2025 at the kerb where he parked (14/12/2022): the business park's clipped round-headed figs, a grey cabinet, a low stone sign (no words drawn); the satellite picture for where they stand. The lawn and the hedge end at Earl St's walk (the tiles' walk, inner edge x 3405.0, the corner's arc about (3401.9, 8627.9)): until 30/11 they ran on to x 3412, seven metres into the street"
   }
 }
