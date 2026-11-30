@@ -18,7 +18,7 @@ export const WORLD = { x: 3050.85, z: 8835.85, unit: 'the second of four from th
    Storey: a full flight of 14 risers (the treads counted on his pictures from the top of the stairs: 13) of 7⅝ in →
    2.70 m floor to floor; ceilings 2.44 m (8 ft: what such a house of 1963 has; not measurable from the pictures to
    better than 10 cm). */
-export const W = 5.75, D = 9.80, H = 2.44, UP = 2.70, TOP = UP + H, WALL = 0.14, PART = 0.10;
+export const W = 5.75, D = 9.80, H = 2.44, UP = 2.70, TOP = UP + H, WALL = 0.14, PART = 0.10, PARTY = 0.20;   // PARTY: the wall between two units
 
 /* ── ground floor ── */
 export const FRONT = {                      // the north wall, as seen in IMG_0363, IMG_0365, IMG_0369 (5/2/2022) and from outside in IMG_9895 (31/3/2022)

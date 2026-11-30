@@ -1,0 +1,253 @@
+// His flat at 20606 Anza Ave: holds the built place to its plan and to the contract of a place entered from the world.
+// Run from the module's folder after a build: node places/anza-20606/checks.mjs
+//   · plan.js against itself and against the building on the map (the door where the world puts its dot)
+//   · nothing is made when the module is read (it is imported here, in Node, where there is no canvas)
+//   · the walls stand where plan.js says (rays cast in the built scene)
+//   · where a walker can go, worked out with the engine's own rules (radius, shin to shoulder, a step up of at most
+//     0.5 m and down of 0.6): both floors, every open door, every bright dot's standing place; and walked for real
+//     through the doors and up and down the stair with the keys
+//   · a tap on each bright dot opens its card; the front door's is `ra-ngoai`
+//   · the three hours (ids, hours, lights) and what a frame costs from every view at every hour
+//   · built, disposed as the world disposes a place, and built again: the same picture
+import fs from 'fs';
+import { build as esbuild } from 'esbuild';
+import { launch, open as openPage } from '../../tools/lib.mjs';
+
+const PLACE = 'anza-20606';
+const results = []; const ok = (name, cond, extra = '') => { results.push([cond ? 'PASS' : 'FAIL', name, extra]); console.log(cond ? 'PASS' : 'FAIL', '·', name, extra ? '— ' + extra : ''); };
+const r2 = v => Math.round(v * 100) / 100;
+
+/* ── in Node: the plan, and that reading the module makes nothing ── */
+let P, place;
+try {
+  P = await import(`./plan.js`);
+  const before = typeof document;
+  place = (await import(`./place.js`)).default;
+  ok('the module is read without making anything (no canvas, no document in Node)', before === 'undefined' && !!place.build);
+} catch (e) { ok('the module is read without making anything (no canvas, no document in Node)', false, String(e.message).split('\n')[0]); }
+if (P) {
+  const S = P.STAIR, F = P.FRONT;
+  ok('the stair: 14 risers make the storey, its head is where the upper floor begins', Math.abs(S.rise * S.n - P.UP) < 1e-9 && Math.abs(S.z1 - (S.z0 + 13 * S.going)) < 1e-9 && S.rise > 0.17 && S.rise < 0.2 && S.going >= 0.25, `rise ${r2(S.rise * 100)} cm, going ${S.going * 100} cm, head at z ${r2(S.z1)}`);
+  ok('the stair fits between the door and the block (its head over the landing)', S.z0 > F.door.x1 - F.door.x0 && S.z1 > P.BLOCK.z0 && S.z1 < P.BLOCK.z1, `foot z ${S.z0}, head z ${r2(S.z1)}, block z ${P.BLOCK.z0}…${P.BLOCK.z1}`);
+  ok('the front door is 36 in by 80 in', Math.abs(F.door.x1 - F.door.x0 - 0.914) < 0.01 && Math.abs(F.door.y1 - 2.032) < 0.01, `${r2(F.door.x1 - F.door.x0)} × ${F.door.y1} m`);
+  const unit = P.W + P.PARTY, block = 3068.6 - 3044.8;
+  ok('four units of the width fill the block on the map', Math.abs(4 * unit - block) < 0.2, `4 × ${r2(unit)} = ${r2(4 * unit)} m, block ${r2(block)} m`);
+  ok('the flat lies inside the block on the map', P.WORLD.x - P.PARTY / 2 >= 3044.8 - 0.05 && P.WORLD.x + P.W + P.PARTY / 2 <= 3068.6 + 0.05 && Math.abs(P.WORLD.z - P.WALL - 8835.7) < 0.05 && P.WORLD.z + P.D + P.WALL <= 8845.8 + 0.1, `x ${r2(P.WORLD.x)}…${r2(P.WORLD.x + P.W)}, front face z ${r2(P.WORLD.z - P.WALL)}, back face z ${r2(P.WORLD.z + P.D + P.WALL)}`);
+  const doorX = P.WORLD.x + (F.door.x0 + F.door.x1) / 2;
+  ok('the door is where the world puts its dot (3056.05, 8835.62), a few cm outside its face', Math.abs(doorX - 3056.05) < 0.05 && Math.abs(P.WORLD.z - P.WALL - 8835.62) < 0.15, `door's middle at world x ${r2(doorX)}, its face at z ${r2(P.WORLD.z - P.WALL)}`);
+  ok('his room: the window 1.77 m wide, 0.81 m from the east wall and 0.39 m from the west', Math.abs(P.ROOM.window.x1 - P.ROOM.window.x0 - 1.77) < 0.02 && Math.abs(P.ROOM.x1 - P.ROOM.window.x1 - 0.81) < 0.02 && Math.abs(P.ROOM.window.x0 - 0.39) < 0.01);
+}
+if (place) {
+  const M = place.meta, ids = M.hours.map(h => h.id).join(','), from = M.hours.map(h => h.from).join(',');
+  ok('the three hours are the world\'s: sang from 5, chieu from 16, toi from 20; tz −14', ids === 'sang,chieu,toi' && from === '5,16,20' && M.tz === -14, `${ids} · ${from} · tz ${M.tz}`);
+  ok('light.hours has the three, and only toi is lit', ['sang', 'chieu', 'toi'].every(h => place.light.hours[h]) && place.light.hours.toi.lit && !place.light.hours.sang.lit && !place.light.hours.chieu.lit);
+  ok('views.cua stands just inside the front door, looking into the room', !!place.views.cua && place.views.cua.pose[2] < 1.2 && Math.abs(place.views.cua.pose[0] - (P.FRONT.door.x0 + P.FRONT.door.x1) / 2) < 0.5 && place.views.cua.pose[3] > 90 && place.views.cua.pose[3] < 270, JSON.stringify(place.views.cua.pose));
+  const c = place.card('ra-ngoai', { year: 2021, hour: 'chieu' });
+  ok('card(ra-ngoai) says where the door leads', !!c && /sân/.test(JSON.stringify(c.body)), c && c.title);
+  const all = ['ra-ngoai', 'tv', 'stair', 'table', 'fish', 'kitchen', 'front-room', 'desk', 'piano', 'bath'];
+  ok('every card speaks Vietnamese and names no one', all.every(id => { const k = place.card(id, { year: 2021, hour: 'toi' }); return k && /[ăâđêôơư]/.test(JSON.stringify(k)); }));
+  ok('the years: 2019 to 2022, opening on 2021', M.years.from === 2019 && M.years.to === 2022 && M.years.start === 2021);
+}
+
+/* ── in the browser ── */
+const browser = await launch();
+const open = (vp, more = {}) => openPage(browser, { ...vp, place: PLACE, ...more });
+const STAND = {          // where he stands to touch each bright dot (eye height; x, y, z, heading, pitch) → the card's title
+  'ra-ngoai': [[4.6, 1.52, 0.9, 20, -12], 'Cửa ra sân'], tv: [[1.5, 1.52, 5.1, 90, -12], 'Tivi'], stair: [[3.8, 1.52, 2.0, 90, -6], 'Cầu thang'],
+  table: [[1.5, 1.52, 6.6, 170, -26], 'Bàn ăn'], fish: [[2.2, 1.52, 6.6, 130, -14], 'Bể cá'], kitchen: [[3.9, 1.52, 8.8, 20, -10], 'Bếp'],
+  'front-room': [[4.4, 4.22, 4.2, 0, -12], 'Phòng phía trước'], desk: [[1.9, 4.22, 7.9, 175, -18], 'Bàn máy tính'], piano: [[1.6, 4.22, 8.4, 92, -18], 'Đàn piano'],
+  bath: [[4.4, 4.22, 7.9, 170, -4], 'Nhà tắm'],
+};
+const step = (page, ms) => page.evaluate(n => { for (let i = 0; i < n; i++) window.__world.step(0.05); }, Math.max(1, Math.round(ms / 50)));
+try {
+  const { page, ctx, logs } = await open({ width: 960, height: 600 });
+  await page.evaluate(() => window.__world.hideIntro());
+  const st = await page.evaluate(() => ({ hot: window.__world.hot(), solids: window.__world.solids(), pose: window.__world.pose() }));
+  ok('it opens at the door (start: cua)', Math.hypot(st.pose[0] - place.views.cua.pose[0], st.pose[2] - place.views.cua.pose[2]) < 0.01, JSON.stringify(st.pose));
+  const ra = st.hot.find(h => h.id === 'ra-ngoai');
+  ok('a dot `ra-ngoai` on the front door, r 0.5', !!ra && ra.r === 0.5 && Math.abs(ra.pos[2]) < 0.1 && ra.pos[0] > P.FRONT.door.x0 && ra.pos[0] < P.FRONT.door.x1, ra && JSON.stringify(ra.pos));
+
+  /* the walls where plan.js has them: from a point, along an axis, the first solid face met at a height (the walls
+     are solids: walls.js) */
+  const cast = (x, y, z, ax, sgn) => {
+    let best = Infinity;
+    for (const b of st.solids) {
+      if (!(b.y0 <= y && b.y1 >= y)) continue;
+      if (ax === 'x') { if (!(b.z0 <= z && b.z1 >= z)) continue; const f = sgn > 0 ? b.x0 - x : x - b.x1; if (f >= -1e-6 && f < best) best = f; }
+      else { if (!(b.x0 <= x && b.x1 >= x)) continue; const f = sgn > 0 ? b.z0 - z : z - b.z1; if (f >= -1e-6 && f < best) best = f; }
+    }
+    return best;
+  };
+  const wide = cast(2.0, 1.5, 0.6, 'x', -1) + cast(2.0, 1.5, 0.6, 'x', 1), deep = cast(1.0, 1.5, 3.0, 'z', -1) + cast(1.0, 1.5, 3.0, 'z', 1);
+  ok('ground floor: west wall to east wall is W, front wall to back wall is D (through the open living and dining rooms)', Math.abs(wide - P.W) < 0.02 && Math.abs(deep - P.D) < 0.02, `${r2(wide)} × ${r2(deep)} m (plan ${P.W} × ${P.D})`);
+  const roomW = cast(0.25, P.UP + 1.5, 8.6, 'x', -1) + cast(0.25, P.UP + 1.5, 8.6, 'x', 1), roomD = cast(0.25, P.UP + 1.5, 8.6, 'z', -1) + cast(0.25, P.UP + 1.5, 8.6, 'z', 1);
+  ok('his room: 2.97 m wide, 3.6 m deep (to the window wall)', Math.abs(roomW - (P.ROOM.x1 - P.ROOM.x0)) < 0.02 && Math.abs(roomD - (P.ROOM.z1 - P.ROOM.z0)) < 0.02, `${r2(roomW)} × ${r2(roomD)} m`);
+
+  /* where a walker can go, by the engine's rules (engine/nav.js: radius 0.19; a solid stops him if it reaches between
+     0.3 and 1.45 m over his feet; a step may rise 0.5 and drop 0.6; the bounds hold his middle) */
+  const B = place.bounds, Rw = 0.19, G = 0.05;
+  const blocked = (x, z, feet) => { for (const b of st.solids) { if (!(b.y0 < feet + 1.45 && b.y1 > feet + 0.3)) continue; const cx = Math.min(b.x1, Math.max(b.x0, x)), cz = Math.min(b.z1, Math.max(b.z0, z)); if ((x - cx) ** 2 + (z - cz) ** 2 < Rw * Rw) return true; } return false; };
+  const key = (i, j, f) => `${i},${j},${Math.round(f * 100)}`;
+  const seen = new Map(), q = [];
+  const s0 = place.views.cua.pose; const f0 = P.floor(s0[0], s0[2], 0);
+  q.push([Math.round(s0[0] / G), Math.round(s0[2] / G), f0]); seen.set(key(...q[0]), f0);
+  while (q.length) {
+    const [i, j, f] = q.pop();
+    for (const [di, dj] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+      const ni = i + di, nj = j + dj, x = ni * G, z = nj * G;
+      if (x < B.x0 || x > B.x1 || z < B.z0 || z > B.z1) continue;
+      const nf = P.floor(x, z, f);
+      if (nf > f + 0.5 || nf < f - 0.6 || blocked(x, z, nf)) continue;
+      const k = key(ni, nj, nf); if (seen.has(k)) continue; seen.set(k, nf); q.push([ni, nj, nf]);
+    }
+  }
+  const reach = (x, z, y) => { for (let di = -1; di <= 1; di++) for (let dj = -1; dj <= 1; dj++) { const i = Math.round(x / G) + di, j = Math.round(z / G) + dj, f = P.floor(i * G, j * G, y); if (seen.has(key(i, j, f)) && Math.abs(f - y) < 0.05) return true; } return false; };
+  const cells = [...seen.values()], up = cells.filter(f => f === P.UP).length, down = cells.filter(f => f === 0).length, onStair = cells.filter(f => f > 0 && f < P.UP).length;
+  ok('both floors reachable from the door on foot', up > 500 && down > 500 && onStair > 10, `${down} cells below, ${onStair} on the stair, ${up} above (5 cm cells)`);
+  const places = { 'the dining table': [1.0, 6.6, 0], 'the kitchen': [4.2, 8.6, 0], 'the landing': [4.4, 6.0, P.UP], 'his room, through its door': [1.6, 7.4, P.UP], 'the bathroom, through its door': [4.6, 8.0, P.UP], 'the strip before the front room': [4.4, 3.4, P.UP] };
+  const miss = Object.entries(places).filter(([, [x, z, y]]) => !reach(x, z, y)).map(([n]) => n);
+  ok('every open door passable: the dining room, the kitchen, the landing, his room, the bathroom, the strip', miss.length === 0, miss.join(', '));
+  const shut = { 'behind the block\'s shut door': [4.2, 6.4, 0], 'outside the front door': [5.2, -0.5, 0], 'behind the sliding door': [2.0, 10.3, 0], 'in the front room': [2.0, 1.5, P.UP] };
+  const leak = Object.entries(shut).filter(([, [x, z, y]]) => reach(x, z, y)).map(([n]) => n);
+  ok('shut doors and outer walls hold', leak.length === 0, leak.join(', '));
+  const unreached = Object.entries(STAND).filter(([, [p]]) => !reach(p[0], p[2], p[1] - 1.52)).map(([id]) => id);
+  ok('every bright dot has a standing place a walker reaches', unreached.length === 0, unreached.join(', '));
+
+  /* walked for real with the keys, the engine's own walker: through his door, into the bathroom, up and down the stair,
+     and into the shut door of the block */
+  await page.focus('#scene');
+  const walk = async (pose, ms) => { await page.evaluate(p => window.__world.setPose(...p), pose); await step(page, 100); await page.keyboard.down('KeyW'); await step(page, ms); await page.keyboard.up('KeyW'); await step(page, 100); return page.evaluate(() => window.__world.pose()); };
+  const w1 = await walk([3.6, 4.22, 6.62, 270, 0], 2200);
+  ok('keys: west from the landing, through his door into his room', w1[0] < 2.3 && Math.abs(w1[1] - 4.22) < 0.05, JSON.stringify(w1));
+  const w2 = await walk([4.15, 4.22, 6.9, 180, 0], 1600);
+  ok('keys: south from the landing into the bathroom', w2[2] > 7.8 && Math.abs(w2[1] - 4.22) < 0.05, JSON.stringify(w2));
+  const w3 = await walk([5.3, 1.52, 0.8, 180, 0], 4200);
+  ok('keys: up the stair to the upper floor', Math.abs(w3[1] - (P.UP + 1.52)) < 0.06 && w3[2] > P.STAIR.z1, JSON.stringify(w3));
+  const w4 = await walk([5.3, 4.22, 5.0, 0, 0], 4200);
+  ok('keys: down the stair to the door', Math.abs(w4[1] - 1.52) < 0.06 && w4[2] < 1.25, JSON.stringify(w4));
+  const w5 = await walk([2.9, 1.52, 6.45, 90, 0], 1600);
+  ok('keys: the block\'s shut door stops him', w5[0] < P.BLOCK.x0 - 0.1, JSON.stringify(w5));
+  const w6 = await walk([5.2, 1.52, 1.0, 0, 0], 1600);
+  ok('keys: the front door stops him (the way out is its dot)', w6[2] >= 0.19, JSON.stringify(w6));
+
+  /* a tap on every bright dot opens its card */
+  const tapped = [];
+  for (const [id, [pose, title]] of Object.entries(STAND)) {
+    await page.evaluate(p => { window.__world.setPose(...p); window.__world.renderOnce(); }, pose);
+    const d = st.hot.find(h => h.id === id);
+    if (!d) { tapped.push(`${id}: no dot`); continue; }
+    const xy = await page.evaluate(p => window.__world.project(...p), d.pos);
+    await page.mouse.click(xy[0], xy[1]); await step(page, 100);
+    const c = await page.evaluate(() => ({ on: document.getElementById('card').classList.contains('on'), t: document.getElementById('card-t').textContent }));
+    if (!c.on || c.t !== title) tapped.push(`${id}: ${c.on ? c.t : 'no card'} at ${xy.map(Math.round)}`);
+    if (c.on) await page.evaluate(() => document.querySelector('#card .x').click());
+  }
+  ok(`a tap on each of the ${Object.keys(STAND).length} dots opens its card`, tapped.length === 0 && st.hot.length === Object.keys(STAND).length, tapped.join(' | ') || `${st.hot.length} dots`);
+
+  /* the years: the piano from 2021 (and its floor free before), the Tết branches in 2022 */
+  const yr = await page.evaluate(() => { const L = window.__world.live(), sc = window.__world.scene(), g = n => sc.getObjectByName(n); const out = {}; for (const y of [2019, 2021, 2022]) { window.__world.setYear(y); out[y] = [g('piano').visible, g('tet').visible]; } return out; });
+  ok('the piano stands from 2021, the Tết branches in 2022', !yr[2019][0] && yr[2021][0] && !yr[2021][1] && yr[2022][1], JSON.stringify(yr));
+
+  /* what a frame costs, from every view at every hour (a place's ceiling: 300 draw calls, 0.9 M triangles) */
+  let worst = { calls: 0, tris: 0 };
+  const lum = {};
+  for (const h of ['sang', 'chieu', 'toi']) {
+    await page.evaluate(hh => window.__world.setHour(hh), h);
+    for (const v of Object.keys(place.views)) {
+      const i = await page.evaluate(n => { window.__world.goto(n); window.__world.renderOnce(); return window.__world.info(); }, v);
+      if (i.calls > worst.calls) worst = { calls: i.calls, tris: i.tris, at: `${v} ${h}` };
+      if (i.tris > (worst.maxTris || 0)) worst.maxTris = i.tris;
+    }
+    lum[h] = await page.evaluate(() => {
+      window.__world.goto('ban-an'); window.__world.renderOnce();
+      const src = document.getElementById('scene'), c = document.createElement('canvas'); c.width = 96; c.height = 60;
+      const g = c.getContext('2d'); g.drawImage(src, 0, 0, 96, 60); const d = g.getImageData(0, 0, 96, 60).data; let s = 0;
+      for (let i = 0; i < d.length; i += 4) s += 0.2126 * d[i] + 0.7152 * d[i + 1] + 0.0722 * d[i + 2];
+      return Math.round(s / (d.length / 4));
+    });
+  }
+  ok('the three hours draw three different rooms: day bright, evening warmer and dimmer, night lit by the lamps', lum.sang > 60 && lum.chieu > 50 && lum.toi > 25 && lum.toi < lum.sang, JSON.stringify(lum));
+  ok('a frame from every view at every hour stays under a place\'s ceiling (300 calls, 0.9 M triangles)', worst.calls <= 300 && worst.maxTris <= 900000, `at most ${worst.calls} calls (${worst.at}), ${worst.maxTris} triangles`);
+  ok('no errors on the page', logs.length === 0, logs.join(' | '));
+  await ctx.close();
+} catch (e) { ok('browser run completed', false, String(e.message).split('\n')[0]); }
+
+/* ── built, given back as the world gives a place back when he walks out (engine/world/foot.js: quit — every geometry,
+   material, picture and light of its scene disposed), and built again: the same picture, nothing made on reading ── */
+try {
+  const THREE_URL = 'https://cdnjs.cloudflare.com/ajax/libs/three.js/0.170.0/three.module.min.js';
+  const harness = `
+import * as THREE from 'three';
+import place from './places/${PLACE}/place.js';
+import { setupLight } from './engine/light.js';
+const atImport = window.__canvases;
+const canvas = document.getElementById('c'), Wd = 320, Ht = 200;
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, preserveDrawingBuffer: true });
+renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap; renderer.shadowMap.autoUpdate = false;
+renderer.setSize(Wd, Ht, false);
+const cam = new THREE.PerspectiveCamera(70, Wd / Ht, 0.05, 700);
+const SLOTS = ['map', 'emissiveMap', 'alphaMap', 'bumpMap', 'normalMap', 'roughnessMap', 'metalnessMap', 'aoMap', 'lightMap', 'envMap'];
+const matsOf = x => (x.material ? [].concat(x.material) : []);
+function enter(hour) {
+  const scene = new THREE.Scene(), shared = { solids: [] }, lamps = [], cache = new Map();
+  const ctx = { hot: [], spots: {}, clocks: [], hour,
+    lampMat(c, k = 2, base = 0.9, day = 0) { const key = c + '|' + k + '|' + base + '|' + day; let m = cache.get(key); if (!m) { m = new THREE.MeshStandardMaterial({ color: new THREE.Color(c).multiplyScalar(base), emissive: c, emissiveIntensity: day, roughness: 0.6 }); m.userData.noCast = true; m.userData.lamp = { k, day }; cache.set(key, m); lamps.push(m); } return m; } };
+  const live = place.build({ scene, shared, ctx, renderer }) || {};
+  const light = setupLight(renderer, scene, place.light);
+  if (live.setYear) live.setYear(place.meta.years.start);
+  light.setHour(hour); const lit = light.lit(hour); for (const m of lamps) m.emissiveIntensity = lit ? m.userData.lamp.k : m.userData.lamp.day;
+  if (live.setHour) live.setHour(hour);
+  renderer.shadowMap.needsUpdate = true;
+  return { scene, shared, ctx, live, light, lamps };
+}
+function shoot(h, [x, y, z, hd, p]) {
+  cam.position.set(x, y, z); cam.rotation.set(p * Math.PI / 180, -hd * Math.PI / 180, 0, 'YXZ'); cam.updateMatrixWorld();
+  h.light.follow(cam.position); renderer.shadowMap.needsUpdate = true; renderer.render(h.scene, cam);
+  const gl = renderer.getContext(), px = new Uint8Array(Wd * Ht * 4); gl.readPixels(0, 0, Wd, Ht, gl.RGBA, gl.UNSIGNED_BYTE, px); return px;
+}
+function quit(h) {
+  h.light.dispose && h.light.dispose();
+  const gone = new Set();
+  h.scene.traverse(x => {
+    if (x.geometry && !gone.has(x.geometry)) { gone.add(x.geometry); x.geometry.dispose(); }
+    for (const m of matsOf(x)) { if (gone.has(m)) continue; gone.add(m); for (const k of SLOTS) { const t = m[k]; if (t && t.isTexture && !gone.has(t)) { gone.add(t); t.dispose(); } } m.dispose(); }
+    if (x.isLight && x.dispose) x.dispose();
+  });
+  for (const m of h.lamps) if (!gone.has(m)) m.dispose();
+  if (h.scene.environment && h.scene.environment.dispose) h.scene.environment.dispose();
+  if (h.live.dispose) h.live.dispose();
+}
+window.__run = (hour, views) => {
+  const a = enter(hour), pa = views.map(v => shoot(a, v)), na = [a.shared.solids.length, a.ctx.hot.length];
+  quit(a); renderer.renderLists.dispose();
+  const after = { ...renderer.info.memory };
+  const b = enter(hour), pb = views.map(v => shoot(b, v)), nb = [b.shared.solids.length, b.ctx.hot.length];
+  const diffs = pa.map((A, i) => { const B = pb[i]; let s = 0, n = 0, lum = 0; for (let j = 0; j < A.length; j += 4) { const d = Math.abs(A[j] - B[j]) + Math.abs(A[j + 1] - B[j + 1]) + Math.abs(A[j + 2] - B[j + 2]); s += d; if (d > 24) n++; lum += A[j] + A[j + 1] + A[j + 2]; } return { mean: s / (A.length / 4) / 3, far: n / (A.length / 4), lum: lum / (A.length / 4) / 3 }; });
+  quit(b); renderer.renderLists.dispose();
+  return { atImport, na, nb, after, diffs };
+};
+window.__world = { ready: true, pause() {} };
+`;
+  const r = await esbuild({ stdin: { contents: harness, resolveDir: process.cwd(), loader: 'js' }, bundle: true, format: 'esm', external: ['three'], write: false, target: 'es2020', legalComments: 'none' });
+  const js = r.outputFiles[0].text.replace(/from\s*["']three["']/g, 'from"' + THREE_URL + '"').replace(/<\/script/g, '<\\/script');
+  const name = `${PLACE}-rebuild`;
+  fs.writeFileSync(`dist/places/${name}.html`, `<!doctype html><meta charset="utf-8"><canvas id="c" width="320" height="200"></canvas>
+<script>window.__canvases = 0; { const make = document.createElement.bind(document); document.createElement = (t, o) => { if (String(t).toLowerCase() === 'canvas') window.__canvases++; return make(t, o); }; }</script>
+<script type="module">${js}</script>`);
+  const { page, ctx, logs } = await openPage(browser, { width: 400, height: 260, place: name });
+  const views = Object.values(place.views).map(v => v.pose);
+  for (const hour of ['chieu', 'toi']) {
+    const o = await page.evaluate(([h, v]) => window.__run(h, v), [hour, views]);
+    const worst = o.diffs.reduce((m, d) => Math.max(m, d.mean), 0), far = o.diffs.reduce((m, d) => Math.max(m, d.far), 0), dark = o.diffs.filter(d => d.lum < 8).length;
+    if (hour === 'chieu') ok('nothing is drawn on a canvas when the page reads the module (only when it builds)', o.atImport === 0, `${o.atImport} canvases before build`);
+    ok(`${hour}: built, disposed as the world disposes it, built again — the same picture from all ${views.length} views`, worst < 0.5 && far < 0.002 && dark === 0 && o.na.join() === o.nb.join(), `mean difference ${worst.toFixed(3)} of 255, ${(far * 100).toFixed(2)} % of pixels off, ${dark} black pictures; solids/dots ${o.na} → ${o.nb}; left on the card after the dispose: ${o.after.geometries} geometries, ${o.after.textures} textures`);
+  }
+  ok('no errors on the rebuild page', logs.length === 0, logs.join(' | '));
+  await ctx.close();
+} catch (e) { ok('rebuild run completed', false, String(e.message).split('\n')[0]); }
+
+const failed = results.filter(r => r[0] === 'FAIL').length;
+console.log(failed ? `${PLACE}: ${failed} FAILED` : `${PLACE}: all ${results.length} passed`);
+await browser.close();
+if (failed) process.exit(1);

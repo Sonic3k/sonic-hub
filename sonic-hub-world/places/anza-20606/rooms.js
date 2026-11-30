@@ -57,7 +57,7 @@ export function buildLiving(b, ctx) {
   hot(ctx, 'tv', tvx - 0.03, 1.15, tvz, 0.4);
   dome(b, ctx, 4.3, H, 1.1);
   hot(ctx, 'ra-ngoai', (F.door.x0 + F.door.x1) / 2, 1.15, 0.03, 0.5);
-  hot(ctx, 'stair', S.x0 - 0.05, 1.1, 1.6, 0.3);
+  hot(ctx, 'stair', 5.3, 1.35, 2.0, 0.3);                                                                                          // over the third tread, between two balusters
 }
 
 /* ── the dining area and the kitchen ─────────────────────────────────────────────────────────────────────────────── */
@@ -135,7 +135,7 @@ export function buildUpstairs(b, ctx, scene, shared) {
   const m = mats(), R = P.ROOM, BA = P.BATH, S = P.STAIR;
   b.push(0, UP, 0, 0, true);
   dome(b, ctx, 4.9, H, 5.5);                                                                                                         // over the stair's head (IMG_0361)
-  hot(ctx, 'front-room', (P.FRONT_ROOM_DOOR.x0 + P.FRONT_ROOM_DOOR.x1) / 2, 1.2, P.LANDING.strip.z0 + 0.04, 0.3);
+  hot(ctx, 'front-room', (P.FRONT_ROOM_DOOR.x0 + P.FRONT_ROOM_DOOR.x1) / 2, UP + 1.2, P.LANDING.strip.z0 + 0.04, 0.3);
 
   /* his room */
   // the mattress on the floor along the west wall, a green sheet on it (IMG_6682, IMG_6681)
@@ -151,7 +151,7 @@ export function buildUpstairs(b, ctx, scene, shared) {
   b.box(M.plain('#2a2c30', 0.4), 1.42, 0.745, D - 0.5, 1.76, 0.762, D - 0.27, { cast: false }); b.rbox(M.plain('#2a2c30', 0.4), 1.59, 0.87, D - 0.2, 0.34, 0.23, 0.012, 0, { rx: -18, cast: false });
   for (const x of [1.82, 2.34]) b.box(k, x, 0.745, D - 0.22, x + 0.07, 0.95, D - 0.14, { cast: false });
   b.box(M.plain('#c8202a', 0.8), 2.12, 0.745, D - 0.52, 2.36, 0.749, D - 0.32, { cast: false }); b.sphere(M.plain('#2b4f9a', 0.5), 2.24, 0.762, D - 0.42, 0.035, { sy: 0.6, seg: 10, cast: false });
-  hot(ctx, 'desk', mx, 1.0, mz - 0.1, 0.35);
+  hot(ctx, 'desk', mx, UP + 1.0, mz - 0.1, 0.35);
   // the dark wooden chair at the piano, the dark stool at the desk (IMG_6960)
   put(b, 'E', 2.02, 8.28, 0.44, 0.44); chair(b, { mat: wood('#5a2f1c', 0.5), w: 0.44, d: 0.44, slats: 4, back: 0.95 }); b.pop();
   const st = wood('#4a2819', 0.5); b.box(st, 1.62, 0.4, 8.75, 2.02, 0.44, 9.1, U); for (const [x, z] of [[1.63, 8.76], [1.97, 8.76], [1.63, 9.05], [1.97, 9.05]]) b.box(st, x, 0, z, x + 0.04, 0.4, z + 0.04, G); b.solid(1.62, 0, 8.75, 2.02, 0.44, 9.1);
@@ -187,7 +187,7 @@ export function buildUpstairs(b, ctx, scene, shared) {
   const wc = M.plain('#f4f3ef', 0.2); b.box(wc, W - 0.2, 0.36, 7.62, W - 0.02, 0.78, 8.06, {}); b.cyl(wc, W - 0.47, 0, 7.84, 0.17, 0.38, { seg: 16 }); b.cyl(wc, W - 0.47, 0.38, 7.84, 0.2, 0.04, { seg: 16, cast: false }); b.solid(W - 0.68, 0, 7.6, W, 0.78, 8.08);   // the toilet — its place is GUESSED
   b.box(M.plain('#e9e4d8', 0.98), BA.x0 + 0.62, 0.002, D - 1.25, BA.x0 + 1.2, 0.012, D - 0.75, { cast: false });
   b.box(ctx.lampMat('#fff4e2', 2.0, 0.95, 0.3), BA.x0 + 0.01, 1.84, vz0 + 0.56, BA.x0 + 0.07, 1.92, vz0 + 1.04, { cast: false });   // a strip light over the mirror — GUESSED
-  hot(ctx, 'bath', 4.83, 1.6, D - 0.05, 0.3);
+  hot(ctx, 'bath', 4.83, UP + 1.6, D - 0.05, 0.3);
   b.pop();
 
   /* the piano: a slim black digital piano on a folding stand along his east wall, from 23 May 2021 (IMG_6960–6962) */
