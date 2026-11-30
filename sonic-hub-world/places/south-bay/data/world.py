@@ -819,6 +819,26 @@ def build(W, bounds):
             pts_.sort(key=lambda q: q[0]); pp = [q[1] for q in pts_]; fl = [q[2] for q in pts_]; cl = lens(pp); ys = [HT.height(r['hp'], d) if r['hp'] else 0.0 for d in cl]
             counts['bridges: points put where a wall\'s foot leaves paving'] += len(pp) - len(old_cl)
         # where another structure leaves or joins at a node of this one and runs beside it, the side facing it is open
+        # where the deck runs on, end to end, into one of another width (the map's way ends where the lane count changes),
+        # the wider is drawn narrowed at that end to the other's edges and widens out at DECK_TAPER metres along per metre
+        # of width (bits 8–15, 16–23 of a point's flags: how much its left, right edge is drawn in, decimetres): no step in
+        # its edges and parapets, no seam across its lanes (the exits to Inglewood Ave at (2969.5, 3487) and to Hawthorne
+        # Blvd at (3793, 4193), and the tops of their loops)
+        TL, TR = [0.0] * len(pp), [0.0] * len(pp)
+        for e, n in ((0, r['nd'][0]), (-1, r['nd'][-1])):
+            others = [q for q in snode[n] if q is not r]
+            if len(others) != 1: continue                                          # (a merge or a parting: the decks' own bits)
+            q = others[0]
+            if not ((e == 0 and q['nd'][-1] == n) or (e == -1 and q['nd'][0] == n)): continue
+            qk, _, qwl, qwr = deck(q); qy = HT.height(q['hp'], q['cl'][-1] if e == 0 else 0.0) if q.get('hp') else 0.0
+            if abs(qy - ys[e]) > 0.15: continue
+            dl, dr = max(0, round(wl * 10) - round(qwl * 10)) / 10, max(0, round(wr * 10) - round(qwr * 10)) / 10   # (in the tiles' decimetres, as both edges are written)
+            if dl < 0.05 and dr < 0.05: continue
+            Lt = min(DECK_TAPER * max(dl, dr), 0.8 * cl[-1])
+            for k in range(len(pp)):
+                s = cl[k] if e == 0 else cl[-1] - cl[k]
+                if s < Lt: f_ = 1 - s / Lt; TL[k] = max(TL[k], dl * f_); TR[k] = max(TR[k], dr * f_)
+            counts['bridges: decks narrowed where they run on into a narrower one'] += 1
         near_ = {id(q): q for n in r['nd'] for q in snode[n] if q is not r and (n in (q['nd'][0], q['nd'][-1]) or n in (r['nd'][0], r['nd'][-1]))}
         for q in near_.values():
             qk, qtw, qwl, qwr = deck(q); qp = q['p']
@@ -877,7 +897,7 @@ def build(W, bounds):
         for k in range(len(pp) - 1):
             if max(ys[k], ys[k + 1]) <= 0.25: continue
             for bit, o in ((64, -wl), (128, wr)):
-                A, B = foot(k, o), foot(k + 1, o)
+                A, B = foot(k, o + (TL[k] if o < 0 else -TR[k])), foot(k + 1, o + (TL[k + 1] if o < 0 else -TR[k + 1]))
                 if len(ttree.query(SLine([A, B]).buffer(0.3, quad_segs=2), predicate='intersects')) or any(paved(x, z, 0.3) for x, z in (A, B, ((A[0] + B[0]) / 2, (A[1] + B[1]) / 2))): fl[k] |= bit; fl[k + 1] |= bit
                 else: continue
                 if min(ys[k], ys[k + 1]) < PIER_UP and not (fl[k] & 32 and fl[k + 1] & 32) and len(wtree.query(SLine([A, B]).buffer(0.3, quad_segs=2), predicate='intersects')) and SHEET[1] is None:   # (a deck on fill whose edge hangs over a walk: the audit — none, WALK_CLEAR)
@@ -891,7 +911,7 @@ def build(W, bounds):
         def flush():
             if cur and len(run) > 1:
                 i, j = cur
-                if square(i, j) is not None: SHEET[0][(i, j)]['f'].append([kind, 1 if bridge else 0, int(round(wl * 10)), int(round(wr * 10)), r['lanes'], int(round(run0[0] * 10))] + [v for k in run for v in (int(round((pp[k][0] - i * T) * 10)), int(round((pp[k][1] - j * T) * 10)), int(round(ys[k] * 100)), fl[k])])
+                if square(i, j) is not None: SHEET[0][(i, j)]['f'].append([kind, 1 if bridge else 0, int(round(wl * 10)), int(round(wr * 10)), r['lanes'], int(round(run0[0] * 10))] + [v for k in run for v in (int(round((pp[k][0] - i * T) * 10)), int(round((pp[k][1] - j * T) * 10)), int(round(ys[k] * 100)), fl[k] | min(255, int(round(TL[k] * 10))) << 8 | min(255, int(round(TR[k] * 10))) << 16)])
         run0 = [0.0]
         for k in range(len(pp) - 1):
             mx, mz = (pp[k][0] + pp[k + 1][0]) / 2, (pp[k][1] + pp[k + 1][1]) / 2; t = (int(math.floor(mx / T)), int(math.floor(mz / T)))
@@ -2129,6 +2149,7 @@ ROUTES.append(dict(id='anza-hueoi', name='20606 Anza Ave → Phở Huế Ơi (qu
 # and counted. A column's footing within PIER_FOOT across; no two bents nearer than PIER_MIN.
 PIER_UP, PIER_EVERY, PIER_SPAN, PIER_MIN, PIER_FOOT = 4.0, 34.0, 60.0, 12.0, 2.4   # (a column is 1.6 m square: its corners lie within 1.13 m of its middle)
 PIER_CLEAR, PIER_STRADDLE = 5.1, 14.0      # a straddle bent's cap clears the 5.1 m a street must have over it (16 ft 9 in, Caltrans HDM 309.2); its columns stand at most this far beyond the deck's edges
+DECK_TAPER = 20.0                         # m along per metre a deck widens where it runs on from a narrower one (a lane added: about 1 in 20 each side)
 WALK_CLEAR = 0.5                          # m: a walk stops this short of the edge of a deck on fill, where its wall stands (the wall's foot is looked for 0.3 m round)
 GROUND_FADE = 15.0                        # m: where a way leaves the ground (HT_UP) its piece off the ground comes down to meet the piece on it, no step
 MOUTHS, HELD, FLAT = [], set(), set()                  # (set by the bake: the ramps held level across a street by rule, and where each crosses its walk)

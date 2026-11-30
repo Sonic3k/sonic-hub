@@ -950,6 +950,18 @@ for (const [name, vp] of [['upright', { width: 390, height: 743 }], ['on its sid
     ok('bridges: no deck on fill hangs over a walk or an apron — the walk stops half a metre short of the deck\'s wall, which stands on the ground (from 4 m up the deck is a bridge, and a walk passes under it)',
       under.length === 0 && (C['bridges: deck edge on fill over a walk or apron, no wall'] ?? 1) === 0 && (index.over_walk || []).length === 0,
       `${nw} pieces of walk and apron looked at${under.length ? '; ' + [...new Set(under)].slice(0, 5).join(' · ') : ''}; the bake: ${C['bridges: deck edge on fill over a walk or apron, no wall'] ?? '—'} points of deck edge over a walk without a wall, ${C['bridges: walks and aprons cut short of a deck on fill'] || 0} walks and aprons cut short (${C['bridges: walk and apron taken back from under a deck on fill, m2'] || 0} m²), ${C["bridges: points put where a wall's foot leaves paving"] || 0} points put where a wall's foot leaves paving`); }
+  // where a deck runs on, end to end, into one of another width, its edges go on without a step: the wider is drawn in
+  // to the other's edges there (a point's flag bits 8–15, 16–23; world.py DECK_TAPER) — read from the tiles
+  { const ends = new Map(), key = (x, z) => `${Math.round(x * 10)}:${Math.round(z * 10)}`, joints = [], steps = [];
+    for (const f of fs.readdirSync(new URL('tiles/', dir))) { const [ti, tj] = f.replace('.json', '').split('_').map(Number), t = JSON.parse(fs.readFileSync(new URL('tiles/' + f, dir)));
+      for (const e of t.f || []) { const n = (e.length - 6) >> 2; if (n < 2) continue;
+        const pt = i => ({ x: e[6 + 4 * i] / 10 + ti * 500, z: e[7 + 4 * i] / 10 + tj * 500, y: e[8 + 4 * i] / 100, l: e[2] / 10 - ((e[9 + 4 * i] >> 8) & 255) / 10, r: e[3] / 10 - ((e[9 + 4 * i] >> 16) & 255) / 10, w: e[2] + ':' + e[3] });
+        for (const [i, end] of [[0, 'start'], [n - 1, 'end']]) { const p = pt(i), k = key(p.x, p.z); (ends.get(k) || ends.set(k, []).get(k)).push({ ...p, end }); } } }
+    for (const list of ends.values()) { if (list.length !== 2) continue; const a = list.find(p => p.end === 'end'), b = list.find(p => p.end === 'start');
+      if (!a || !b || a.w === b.w || Math.abs(a.y - b.y) > 0.15) continue; joints.push(a);
+      const d = Math.max(Math.abs(a.l - b.l), Math.abs(a.r - b.r)); if (d > 0.1) steps.push(`(${a.x.toFixed(0)}, ${a.z.toFixed(0)}) ${d.toFixed(2)} m`); }
+    ok('bridges: where a deck runs on into one of another width (the lanes change) its edges and parapets go on without a step: the wider is drawn in to the other\'s edges there and widens out along it', joints.length > 50 && steps.length === 0,
+      `${joints.length} such joints in the tiles${steps.length ? '; ' + steps.length + ' with a step: ' + steps.slice(0, 6).join(' · ') : ''}; the bake narrowed ${C['bridges: decks narrowed where they run on into a narrower one'] || 0} ends`); }
   const L = index.long_spans || [], spanKey = Object.keys(C).find(k => /^piers: spans longer than/.test(k));
   ok('bridges: no pier stands on a street, a walk, an apron, where streets meet, or through a deck below it — each column with its footing on free ground', cols.length > 800 && on.length === 0,
     `${cols.length} columns of ${C.piers} piers (${C['piers: bents with their columns moved across to free ground'] || 0} bents moved across or straddling)${on.length ? '; ' + on.length + ': ' + on.slice(0, 6).join(' · ') : ''}`);
