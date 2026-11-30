@@ -161,7 +161,10 @@ load, and what a frame may cost is checked.
   median opens, too, wherever another roadway or a crossing's paving lies across both its kerbs, and ends in its nose
   before it — across the middle of a divided road a crossing is paved only out to the crosswalk's far line and half a
   metre, where the median's nose stands (blunt, at most 1.5 m from its tip to its full width, its corners round); a
-  slip road's own point on a roadway does not open it (its roadway cuts the median into islands). A median is not cut by
+  slip road's own point on a roadway does not open it (its roadway cuts the median into islands). Where the median opens the middle is paved only as far
+  under its noses as they run; a way in from a lot in the middle opens it for the way's own width and is not paved across;
+  the point where nothing but a slip road (a lane to turn left from, down a wide middle) leaves a roadway is no part of a
+  crossing. A median is not cut by
   its own two roadways (the lanes are laid beside it). Planted or paved by its width along the whole way (2.4 m on the
   mean); a median drawn as an outline keeps its kerb and, wherever it is 1.2 m or more between its kerbs' faces, its bed
   (grass or mulch) — concrete only where it is narrower. Two roadways less than 3 m apart have one raised island between
