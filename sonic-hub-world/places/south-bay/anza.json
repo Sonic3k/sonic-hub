@@ -1,6 +1,6 @@
 {
-  "note": "Home in Torrance, 2019–2022: round 20606 Anza Ave (Anza Townhomes), what the South Bay world builds by hand (anza.js), in the world's metres (x east, z south). From Street View (the alley 2023–2025, Anza, Spencer and Emerald 2025), the satellite picture at its closest (28/11/2026) and OpenStreetMap (the buildings' outlines). GUESSED, and said so to him: which stall of the carport is his (no picture shows it: the one by the gate with the bins); how far apart the poles stand where no picture shows one; where the creeper covers the wall; the course of the path from the corner of Ladeene and Emerald; the trees along the church's east fence and behind the alley's wall (kinds and sizes from the pictures, places from the satellite picture to a few metres). No people, no plates, no names on signs.",
-  "ways": ["442655810"],
+  "note": "Home in Torrance, 2019–2022: round 20606 Anza Ave (Anza Townhomes), what the South Bay world builds by hand (anza.js), in the world's metres (x east, z south). From Street View (the alley 2023–2025, Anza, Spencer and Emerald 2025), the satellite picture at its closest (28/11/2026) and OpenStreetMap (the buildings' outlines). His own building is built whole here (`house`: from the map's outline, the satellite picture of 29/11/2026 and Street View of May 2025). GUESSED, and said so to him: which stall is his (he says it is inside the way in with the bins: taken to be under the south wing, the fourth from the alley); everything on the court of his building; how far apart the poles stand where no picture shows one; where the creeper covers the wall; the course of the path from the corner of Ladeene and Emerald; the trees along the church's east fence and behind the alley's wall (kinds and sizes from the pictures, places from the satellite picture to a few metres). No people, no plates, no names on signs.",
+  "ways": ["442655810", "442655781"],
   "alley": {
     "way": "365566065",
     "west": [[3109.5, 8626.6], [3109.5, 8784.0], [3108.0, 8786.0], [3108.0, 9007.6]],
@@ -20,23 +20,42 @@
   "faces": [
     {"name": "Saltaire", "way": "442655698", "kind": "plain", "x": 3109.5, "z0": 8630.3, "z1": 8783.8, "h": 6.9, "storeys": 2, "wall": "#b8bcbe", "trim": "#f2f2ee", "src": "Street View 2025 from the alley: grey stucco, white-framed windows, vents at the foot"},
     {"name": "Barcelona Apartments", "kind": "garages", "new": true, "x": 3107.4, "z0": 8785.0, "z1": 8812.8, "west": 3032.9, "court": [3060.0, 3092.0, 8792.5, 8805.5], "h": 9.6, "storeys": 3, "wall": "#f3f1ea", "trim": "#2f7d77", "doors": "#3d8d86", "roof": "#b4553a", "bays": 8, "src": "Street View 2023 from the alley (white, three floors, teal garage doors) and from Anza (red tile roof); the map has no outline: the satellite picture's"},
-    {"name": "Anza Townhomes", "way": "442655781", "kind": "carport", "x": 3108.05, "z0": 8817.2, "z1": 8842.75, "depth": 6.0, "h": 6.2, "storeys": 2, "stalls": 9, "wall": "#e6b493", "trim": "#2d7c75", "post": "#3f8c85", "src": "Street View 2023: peach stucco, a carport under the floor above, teal posts with red-and-white bollards, teal fascia"},
+    {"name": "Anza Townhomes", "house": true, "kind": "carport", "x": 3108.05, "z0": 8817.2, "z1": 8842.75, "depth": 6.0, "h": 6.2, "storeys": 2, "stalls": 9, "wall": "#e6b493", "trim": "#2d7c75", "post": "#3f8c85", "src": "Street View 2023: peach stucco, a carport under the floor above, teal posts with red-and-white bollards, teal fascia"},
     {"name": "The Anza North", "way": "442655604", "kind": "carport", "x": 3107.7, "z0": 8847.9, "z1": 8885.0, "depth": 6.0, "h": 6.8, "storeys": 2, "stalls": 13, "wall": "#d8c29e", "trim": "#7a6550", "post": "#ece6d8", "src": "Street View 2023: beige stucco, carport"},
     {"name": "20700 Anza", "way": "442655751", "kind": "garages", "x": 3108.0, "z0": 8887.4, "z1": 8912.5, "h": 7.0, "storeys": 2, "bays": 8, "wall": "#efefea", "trim": "#2f6f6a", "doors": "#f4f4f0", "src": "Street View 2023: white, closed garage doors under the floor above"},
     {"name": "Hacienda Square", "way": "442655721", "kind": "carport", "x": 3108.0, "z0": 8920.4, "z1": 8945.6, "depth": 6.0, "h": 7.5, "storeys": 2, "stalls": 9, "wall": "#f1f0ea", "trim": "#3a8880", "post": "#f1f0ea", "src": "Street View 2023: white with a teal band, carport, bins at its corner"}
   ],
-  "home": {"face": 2, "stall": 7},
-  "front": {
-    "name": "Anza Townhomes, its front on Anza", "segs": [[3033.3, 8816.9, 8837.7], [3032.5, 8837.7, 8846.0]], "h": 6.2, "storeys": 2,
-    "siding": "#ccb38d", "brick": "#93543f", "shutter": "#a3402c", "roof": "#6c6d6b", "entry": 8837.7,
-    "yard": [[3026.6, 8816.9], [3032.4, 8816.9], [3032.4, 8846.0], [3026.6, 8846.0]],
-    "src": "Street View 2025 from Anza: tan board siding over a brick base, red shutters by white-framed windows, a grey shingle hip roof, the way in under a gabled canopy on brick piers, a lawn and clipped hedges before it"
+  "home": {"carport": "s", "stall": 3, "gate": [3113.7, 8845.3],
+           "src": "his words of 29/11/2026: his space is inside the way in with the bins, and reaching that way in ends the drive (the way in is hard). WHICH stall is GUESSED: under the south wing, the fourth from the alley"},
+  "house": {
+    "name": "Anza Townhomes, 20606 Anza Ave: the whole building (the tiles leave the map's block out: way 442655781 is in `ways`)",
+    "src": "outline: the map's (way 442655781, 26 units, 1963). Roofs, the court and the pool: the satellite picture of 29/11/2026. The front on Anza, the alley's face, the south wing's carport, the slab before it, the kerb with its fence, the neighbour's drive and its gate: Street View of May 2025 (three panoramas on the alley, one on Anza). GUESSED: everything on the court (doors, windows, the deck round the pool, the planting), the passage from the slab to the court, the north face, how many stalls the south carport has, the eave's height. The lot rises some 0.6 m from Anza to the alley and the neighbour's drive is sunk below both; the world's ground is flat, so the front's raised walk and its four steps are built as seen, the building stands a little low on that side, and the drive behind the gate is level",
+    "outline": [[3101.1, 8816.8], [3101.1, 8817.2], [3108.0, 8817.2], [3108.0, 8842.75], [3100.2, 8842.75], [3100.2, 8841.25], [3068.6, 8841.25], [3068.6, 8845.8], [3044.75, 8845.8], [3044.75, 8835.7], [3060.2, 8835.7], [3060.2, 8832.0],
+                [3064.9, 8832.0], [3064.9, 8830.0], [3099.6, 8830.0], [3099.6, 8827.1], [3043.7, 8827.1], [3043.7, 8844.5], [3038.8, 8844.5], [3038.8, 8845.6], [3032.5, 8845.6], [3032.5, 8837.7], [3033.3, 8837.7], [3033.3, 8816.8]],
+    "eave": 5.25, "pitch": 0.27, "over": 0.45, "yc": 2.6,
+    "stucco": "#e6b493", "trim": "#2d7c75", "post": "#3f8c85", "beam": "#c2583c", "siding": "#ccb38d", "brick": "#ffffff", "shutter": "#a3402c", "roof": "#8a8a8c", "door": "#2d7c75",
+    "roofs": [[3033.3, 8816.8, 3108.0, 8827.1, "x"], [3033.3, 8816.8, 3043.7, 8844.5, "z"], [3099.6, 8817.2, 3108.0, 8842.75, "z"], [3064.9, 8830.0, 3100.2, 8841.25, "x"], [3044.75, 8835.7, 3068.6, 8845.8, "x"],
+              [3060.2, 8832.0, 3066.0, 8837.0, "z"], [3032.5, 8837.7, 3040.0, 8845.6, "z"]],
+    "carports": {"e": {"edge": 2, "depth": 6.0, "stalls": 9, "bollards": true, "src": "Street View 2023–2025: teal posts, red-and-white bollards, a storeroom door at the back of every other stall"},
+                 "s": {"edge": 5, "depth": 5.5, "stalls": 11, "braces": true, "passage": 10, "src": "Street View 5/2025 from the gate: teal posts with braces, a red-orange beam over the openings, cars nose in; 11 stalls and the passage in the westmost bay GUESSED"}},
+    "slab": [[3068.6, 8841.25], [3100.2, 8841.25], [3100.2, 8842.75], [3108.0, 8842.75], [3108.0, 8845.5], [3068.6, 8845.5]],
+    "kerb": {"z": 8845.62, "x0": 3068.6, "x1": 3106.2, "h": 0.28, "fence": 0.95, "colour": "#b9563c", "src": "Street View 5/2025: a low concrete wall with a red fence on it between the slab and the neighbour's drive"},
+    "drive": {"x0": 3034.0, "x1": 3106.2, "z0": 8845.75, "z1": 8851.6, "sign": [8846.3, 8847.0], "src": "Street View 5/2025: The Anza North's drive, sunk in life, with parking under that building; an iron gate at its alley end with a green-framed notice on it"},
+    "court": {"deck": [[3043.7, 8827.1, 3064.9, 8829.3], [3043.7, 8833.5, 3060.2, 8835.7], [3043.7, 8829.3, 3047.1, 8833.5], [3056.8, 8829.3, 3060.2, 8833.5], [3060.2, 8829.3, 3064.9, 8832.0], [3043.7, 8835.7, 3044.75, 8844.5]],
+              "strip": [3064.9, 8827.1, 3099.6, 8830.0], "pool": [3047.1, 8829.3, 3056.8, 8833.5], "passage": [3068.9, 3070.5],
+              "src": "satellite 29/11/2026: a pool some 9.7 × 4.2 m under a cover, a pale deck round it, a planted strip between the north and south wings. The rest GUESSED"},
+    "front": {"terrace": [3030.5, 8838.0, 3032.45, 8847.0, 0.62], "steps": [3029.26, 8841.3, 8843.1, 4], "canopy": {"z0": 8838.3, "z1": 8846.0, "out": 1.95, "y0": 2.72, "y1": 3.25, "posts": [8838.5, 8841.1, 8843.6, 8845.9]},
+              "numerals": [8838.1, 8839.7, 1.75, 2.15], "bays": [8819.5, 8824.7, 8829.9, 8835.1], "hedges": [[8818.2, 8822.8], [8824.0, 8829.6], [8830.6, 8837.2]],
+              "planter": [3029.6, 8837.9, 3030.5, 8841.3, 0.95], "corner": [[3027.7, 8842.9, 3030.5, 8847.6, 0.45], [3028.9, 8844.0, 3030.5, 8847.6, 0.9]], "sign": [3029.3, 8826.6], "pole": [3026.9, 8847.5],
+              "lawn": [[3026.7, 8816.9], [3031.7, 8816.9], [3031.7, 8837.8], [3029.6, 8837.8], [3029.6, 8841.3], [3026.7, 8841.3]], "fence": {"z": 8847.1, "x0": 3030.6, "x1": 3068.6, "h": 1.5},
+              "src": "Street View from Anza of 3/2019, 1/2021 and 7/2022 (his years) and 5/2025: tan board-and-batten siding over a low brick base, four bays of white-framed windows with red braced shutters on both floors, three clipped hedges, a lawn that banks up from the public walk with a letting sign in it (1/2021: FOR RENT · 2 BEDROOM TOWNHOMES); the south part brick on both floors with the numerals 20606 and a shingled lean-to canopy on red-orange posts; concrete steps between stepped brick cheeks up to the walk under it (the iron rails and the flowers of 2025 came after his time: left out); a brick planter of strap-leaved plants, a two-tier brick planter at the corner, a red board fence behind"},
+    "walk": {"area": [[3108.0, 8836.0, 3116.1, 8852.0], [3068.7, 8835.9, 3108.0, 8845.45], [3068.9, 8830.0, 3070.5, 8835.9], [3064.9, 8827.25, 3099.45, 8829.9], [3043.85, 8827.25, 3064.9, 8835.55], [3060.35, 8829.9, 3064.9, 8832.0]]}
   },
   "gaps": [
     {"z0": 8812.8, "z1": 8817.2, "x": 3108.3, "fence": "iron", "gate": true, "bollards": 2, "bins": [["blue", 3109.0, 8815.9]], "src": "Street View 2023: an iron gate, red bollards, a blue bin"},
-    {"z0": 8842.75, "z1": 8847.9, "x": 3106.8, "fence": "iron", "gate": true, "bollards": 0,
-     "bins": [["blue", 3107.6, 8844.0], ["blue", 3107.6, 8844.8], ["blue", 3107.6, 8845.6], ["green", 3107.6, 8846.5]],
-     "dumpsters": [[3109.4, 8844.4], [3109.4, 8846.6]], "src": "Street View 2023: the way in between the two buildings, an iron gate, two grey bins of the size a truck lifts and blue carts in front of it, a pole beside them"},
+    {"z0": 8845.75, "z1": 8849.2, "x": 3106.2, "fence": "iron", "gate": true, "bollards": 0,
+     "bins": [["blue", 3107.3, 8845.3], ["blue", 3106.6, 8848.9], ["blue", 3106.6, 8849.7], ["blue", 3106.6, 8850.5]],
+     "dumpsters": [[3107.35, 8846.75], [3108.4, 8848.75]], "src": "Street View 5/2025 (two panoramas on the alley, bearings crossed): the iron gate across The Anza North's drive; two grey bins of the size a truck lifts before it by the pole, blue carts beside them and at the corner of the next carport"},
     {"z0": 8885.0, "z1": 8887.4, "x": 3108.0, "fence": "picket", "gate": false, "bollards": 0, "bins": [], "src": "GUESSED: a grey picket fence"}
   ],
   "park": {
@@ -68,11 +87,11 @@
     "src": "Street View 2025 from Emerald: the self storage's long block wall, a red band along its top, a bed of gravel with a few plants before it (no sign drawn)"
   },
   "spencer": {
-    "lawn": [[3345.0, 8625.1], [3412.0, 8625.1], [3412.0, 8633.5], [3345.0, 8633.5]],
+    "lawn": [[3345.0, 8625.1], [3404.1, 8625.1], [3405.0, 8626.3], [3405.5, 8627.9], [3405.5, 8633.5], [3345.0, 8633.5]],
     "trees": [[3359.4, 8626.4], [3363.8, 8626.4], [3375.2, 8626.4], [3379.5, 8626.4], [3385.3, 8626.4], [3392.5, 8626.4], [3399.0, 8626.4]],
     "cabinet": [3383.0, 8626.2],
     "sign": [3370.5, 8627.6],
-    "hedge": [[3345.0, 8632.6], [3412.0, 8632.6]],
-    "src": "Street View 2025 at the kerb where he parked (14/12/2022): the business park's clipped round-headed figs, a grey cabinet, a low stone sign (no words drawn); the satellite picture for where they stand"
+    "hedge": [[3345.0, 8632.6], [3404.8, 8632.6]],
+    "src": "Street View 2025 at the kerb where he parked (14/12/2022): the business park's clipped round-headed figs, a grey cabinet, a low stone sign (no words drawn); the satellite picture for where they stand. The lawn and the hedge end at Earl St's walk (the tiles' walk, inner edge x 3405.0, the corner's arc about (3401.9, 8627.9)): until 30/11 they ran on to x 3412, seven metres into the street"
   }
 }

@@ -19,6 +19,7 @@ sonic-hub-world/
   places/
     van-bao-507/         flat 507, Vạn Bảo, 2005–2012 (the first place)
     esa-el-segundo-2015/ his studio at Extended Stay America, El Segundo, onsite 8–9/2015, and the streets around it
+    anza-20606/          his flat, number 19 at 20606 Anza Ave, Torrance, 2019–2022 (also entered from the South Bay world)
   site/                  the list of places (index.html), serve.json, favicon
   tools/                 photographs and checks, through headless Chrome
   build.mjs
@@ -135,7 +136,8 @@ load, and what a frame may cost is checked.
   gutter and a walk AT the kerb (no planted strip between: so it is at every spot looked at here, in his photographs
   of 2015 and in Street View), 6 ft wide from the kerb's face as El Segundo builds a walk that adjoins the curb
   (ESMC 15-31-4 B 1), wider on the big roads (3 m on a primary, 2.4 m on a secondary), scored across its own line in
-  flags of 5 ft (not square to the map), dropped to an apron at every driveway; a strip for parked cars along each kerb of
+  flags of 5 ft (not square to the map), dropped to an apron at every driveway (and no kerb where a ramp runs into a road at a slant, where its edge lies on
+  that road's pavement); a strip for parked cars along each kerb of
   a two-lane street where there is room (a quiet street is then 36 ft from kerb to kerb, with no line on it), and
   cars standing in it; between the two roadways of a divided road a raised median — one thing, laid from one of
   the two, open only where something crosses both, its ends round; between crossings, where a street goes on as a
@@ -167,7 +169,10 @@ load, and what a frame may cost is checked.
   structure at 940 N Nash St where the drive to work ends (`places/south-bay/garage.js` from the plan in
   `garage.json`, which says what each number rests on and what is guessed: how its floors climb); round home in
   Torrance (`places/south-bay/anza.js` from `anza.json`: the walled alley behind the building with the buildings'
-  backs on it, the church's grounds on Emerald, the kerb on Spencer). The map's own block for a site built by hand is
+  backs on it, the church's grounds on Emerald, the kerb on Spencer; and his own building whole, `anza-home.js` from
+  the plan's `house` — walls laid stretch by stretch along the map's outline, each as Street View shows it, the
+  carports under two of its wings, the front on Anza with its canopy, steps and planters, the court and its pool
+  — where the drive home ends at the way in with the bins and the car stands in a stall behind it). The map's own block for a site built by hand is
   left out of the tiles (`SITE_WAYS`); a building whose strip on an alley a site builds (a carport under the floor
   above) is built by the tiles without that strip (`CARPORTS`). Its fine parts show only from near
   (`near`). The streets round a site are the world's own, there as everywhere:
@@ -178,6 +183,40 @@ load, and what a frame may cost is checked.
   walked along there is the street driven along in the world. The few cars of that page keep lanes written the same
   way (routes along Sepulveda and Mariposa: `LANES`), stop at a red light, decide once at a yellow one, and wait
   behind the car in front.
+- **20710 Amie Ave.** The apartment house at the corner of Amie Ave and Emerald St where he stayed for a time in 2019
+  (the map's "Emerald Victoria": 84 flats on three floors round a court, 1970) is a site built whole
+  (`places/south-bay/amie.js` from the plan in `amie.json`, which says for every number where it comes from — the map's
+  outlines, the satellite picture, Street View — and what is guessed): its walls along the map's two outlines, a flat
+  roof with deep eaves on dark brown outriggers; on Amie Ave the front as Street View has it (balconies of solid cream
+  panels edged in dark brown on the two upper floors, panels of dark brown upright boards between them, banks of ivy,
+  a tan board fence before the ground floor's patios, the north wing's blank end); its floor a metre over the street,
+  with six steps up from Amie to an iron gate under a timber pergola and a dark canopy over the slot to the court; on
+  Emerald a deep planted bank, a dark brown board fence and two big trees; the
+  court with its free-form pool and round spa on a deck of red brick paving, loungers, big trees, the small house with
+  its hip roof of brown-red shingles and the garden beyond it; the lot east of the house with cars nose in along the
+  east wing and carports along its far side, one row of carports open onto the drive from Amie Ave, the drive from
+  Emerald St open at its mouth. Amie Ave (12.3 m) and Emerald St (12.9 m) are as wide as the satellite picture has them
+  (`WIDTHS`), and the site's edges follow the tiles' walks. The
+  map's own blocks for all of it are left out of the tiles (`SITE_WAYS`; a building the map has as a relation goes by
+  `r<relation id>`). He can walk there (`walk` in the plan, and `amieFloor()` for how high he stands: the house's floor,
+  the steps, the public walks at the tiles' height, the lot at the street's; what is solid goes into `shared.solids`).
+  The route `att-amie` ends at the gate on the drive from Emerald St and stands the car in a stall of the east carport
+  (`park` as the very pose). The mesh helper the hand-built sites share is `engine/world/sitekit.js` (`Acc`).
+  The centre of shops on Inglewood Ave south of Marine Ave in Redondo Beach, where he bought groceries at Vons and
+  ate at Phở Huế Ơi, is `places/south-bay/hueoi.js`, built from `hueoi.json`. That plan is written by `places/south-bay/data/hueoi_plan.py` (run it from that folder)
+  from the map, the centre's leasing flyer and the survey on the conductor's board, with every item's source. It has its lot with its
+  stalls painted and cars in them, beds, islands with clipped hedges, lamps, and each building with its covered walk,
+  glass, doors and names on plain boards. The row at 4051 is built as the satellite picture and Street View show it:
+  an arcade, block piers, a band of teal glass tile, a pink band and a clay mansard. The restaurant's front is built
+  light by light, with its one glass leaf (the door into `places/pho-hue-oi`), the OPEN in its transom, its name in
+  letters on the wall, the tables and folded umbrellas under the arcade, and the red awning on its west side. The
+  map's aisles get no cars from the tiles (`SITE_AISLES`). The restaurant's front is drawn from the same numbers as the
+  room behind it: the plan's script reads them from `places/pho-hue-oi/plan.js`. The way in is a concrete apron at the
+  signal it shares with W 152nd St, its mouth just south of that street's. It is not in the map: the two routes that
+  end there (`att-hueoi`, `anza-hueoi`) wait at the limit line in the left-turn pocket, then draw their last metres by
+  hand (`tail`). The walk drops for it (`DRIVES`), and I-405's three ramps that meet Inglewood Ave at grade south of it lie level
+  across the street's pavement (`RAMP_FEET`; heights.py had them climbing from the street's middle line, their
+  parapets standing in its far lanes).
 - **Routes and the car.** A route in `routes.json` is a path a car can drive, not a line on a map: the data script
   eases the map's roads into curves, plans the lane (least moving sideways), then drives a car along the lane's
   line (a wheelbase, a look ahead, hands that turn the wheel no faster than a turn a second) and stores what its
@@ -190,6 +229,26 @@ load, and what a frame may cost is checked.
   that path; never from differences between points (that made the car twitch on a straight street). `camry.js` is
   the cabin of his black 2014 Camry, drawn in a pass of its own over the world; `headunit.js` the screen in the
   middle, which plays his own lists from Sonic Hub's music library.
+- **On foot, and through doors.** Where a drive ends at a stall the page fades and he stands by the car; from there
+  `engine/world/foot.js` lets him walk and go in. There is ONE walker for the page — `engine/nav.js`, the hands of a
+  place (the left thumb's stick, a drag to look, a tap on the ground, the keys), told what it walks in. A site says
+  where he may go round it: `walk: { area: [[x0, z0, x1, z1], …], floor?, speed?, tapRange? }` on its entry in `sites`
+  (world metres; the union of the rectangles holds the walker's middle), and puts what stands in his way into
+  `shared.solids` while it builds (boxes `{ x0, x1, y0, y1, z0, z1 }`); his own car is in his way too. Where no site
+  has an area (a kerb) he stands and looks. A door is an entry of the world's
+  `interiors: [{ id, place, door: [x, y, z], out: [x, z, heading°], name? }]` — `place` an ordinary place, as under
+  "What a place is", which also keeps its own page. The door's bright dot shows from across a lot; a tap on it (with
+  nothing solid of the site between) and the page fades, the place is built in the dark — its own scene, light,
+  walker, dots and cards (a slip of this page) — and he stands at its `views.cua`; its hours are the world's three
+  (`sang`, `chieu`, `toi`; a place that lacks one shows its nearest earlier). A touch on its dot `ra-ngoai`, or the
+  button under the name, and he is out again at `out`: the place is given back to the card (geometries, materials,
+  pictures, its lights' shadow map and surroundings — all but what the world still wears itself), the renderer is
+  the world's again, the hour is the one it became inside, the car and the drive are as they were. While he is
+  inside, the world is neither stepped nor drawn: a frame costs the place alone (the world's squares stay in memory,
+  so that the door opens back at once; only the plants' clock, `plantTime`, is the place's to run if it has trees of
+  its own outside its glass — the world sets it again on the way out). A site's own bright dots (`ctx.hot`) open what its live object's
+  `card(id)` gives. `window.__world` has what the tools need for all this (`foot`, `footTo`, `walks`, `doors`,
+  `enter`, `leave`, `inside`, `walker`).
 - **Checks.** `places/<id>/checks.mjs`: each route driven end to end with the rules kept, and driven like a car — on
   a straight street the wheel, the nose and the body hold still; the wheel changes direction fewer than 12 times a
   minute (2° and more: the steering reversal rate); the foot does not hunt between the pedals — the wheels off the
@@ -198,14 +257,19 @@ load, and what a frame may cost is checked.
   beginning where a walk's kerb ends, no centre line stepping between two ways, the car on the right of the line
   at the hotel's way in; the parking structure (a full stop at the gate and the arm's answer, the slope coming and
   going gently, a deck within 9 cm under every wheel, clear of the cars in the stalls); the plants (drawn leaf by
-  leaf near the car, each once; the leaf pictures keeping their cover level by level). A picture cannot show
-  a twitch: what moves is checked as a series in time.
+  leaf near the car, each once; the leaf pictures keeping their cover level by level); on foot (whatever sites say
+  where he may walk and whatever doors are listed: a place's pace, the eye still at 1.52 m, never out of the area
+  nor nearer a solid than his radius, a tap on the ground walked to, a frame under the ceiling; in by a door and
+  out again with the hour, the car and the drive as they were, the card holding what it held, nothing of the world
+  drawn or stepped meanwhile; on a telephone the thumb's ring, a card and the buttons clear of one another). A
+  picture cannot show a twitch: what moves is checked as a series in time.
   `tools/worldfeel.mjs` prints those figures for one drive; `tools/worldshot.mjs` photographs a world along a route;
   `tools/worldtop.mjs` photographs it from straight above (a plan of any spot, cut at any height: the way to see
   what the streets are); `tools/worldfree.mjs` from any point towards any other; `places/<id>/data/plot.py` draws
   the data as a map.
 
-Not there yet: walking and the scooter in a world, the car seen from outside, other cars on the road (the hotel's
+Not there yet: walking in the open world beyond a site's own area (a walker stopped by the tiles' buildings and
+kerbs) and the scooter, other cars on the road (the hotel's
 own page has a few, see Sites), more routes and sites, scenes far away (Point Vicente, Orange County), the layers of
 years. Of the streets: six crossings where the two roadways of divided roads come in at an angle (El Segundo
 Boulevard at Nash and at Isis, Pacific Coast Highway at Grand, none on a route yet) are paved out to their outermost
@@ -299,3 +363,36 @@ side was set right by the owner);
 the 2012–2013 arrangement used for all of 2005–2012 (before 2009 the archive has only the reportage of April 2008, in the big room); the old XP tower on the parents' desk in 2006–2008; the year the flat
 TV replaced the tube set (2010); which room and which side was whose; the compass direction (set from the evening sun
 on the TV wall); the neighbours' houses.
+
+## anza-20606: what it rests on
+
+- His photographs taken inside the flat, nothing measured: above all the series taken from low down all over it on
+  5/2/2022 (`usa/2022.02.05-anh-ben-chup`, IMG_0305–0328, and its continuation IMG_0332–0370, which the library files
+  under `2019.08.31-san-francisco-2019` with a date of 1/9/2019 although it shows the Tết branches of 2022); the Tết
+  and birthday pictures of 1–2/2022 (the dining room, the kitchen, the fish tank); his room in 4–7/2021 and the piano's
+  arrival on 23/5/2021; the rooms emptied on the night of 30–31/3/2022 and the door from outside the next day. Sizes are
+  carried from things of known size (a 36 × 80 in door, risers of 7⅝ in, an 8 ft ceiling, the 1.33 m piano) and from
+  the building's outline on OpenStreetMap (way 442655781): four units in the south-west block, 5.95 m each.
+- Its frame is the world's own (x east, z south); `plan.js` gives its origin in the South Bay world (`WORLD`). The
+  door looks north across the pool court and the sliding door south — from the light in the pictures, sure; which of
+  the block's four units is his is a guess (the second from the west). It keeps the contract of a place entered from
+  the world: the world's three hours with its sun, `views.cua` just inside the door, the dot `ra-ngoai` on the door,
+  nothing made when the module is read, and a second `build` after the scene was disposed draws the same picture
+  (`checks.mjs` disposes it the way `engine/world/foot.js` does and compares).
+- `places/anza-20606/EVIDENCE.md` gives the picture behind each wall, window, door and piece of furniture and lists
+  what is guessed: the shut little room under the landing, the kitchen's south run and sink, the front bedroom (not
+  his: shut, not built), the toilet's place, his room as in 2021 for every year, what shows through the glass.
+## pho-hue-oi: what it rests on
+
+The dining room of Phở Huế Ơi, 4051 Inglewood Ave #101, Redondo Beach, as he sat in it on 14/8/2021: a place entered
+from the South Bay world by the shop's one glass door (world x 3057.35 on the glass line z 3200.9; `plan.js` exports
+it as `DOOR_WORLD`), built in the world's own axes so that the glass looks south over the lot. It rests on his 27
+pictures from one table (14:36–14:40: the wall of old planks with the name, the red bench, the tables and what stands
+on them, the glass and what is seen through it), on Street View of March 2022 for the front (an arcade whose glass is
+set back 2.4 m, the lights and the door), on satellite pictures for the lot, on OpenStreetMap for the unit and on the
+centre's leasing flyer for its size. `places/pho-hue-oi/EVIDENCE.md` goes through it part by part; the guesses — the
+room's depth (8.3 m) and ceiling, the whole north end (counter, boards, pass, kitchen door, toilets), the lamps, the
+floor's other tables, a west wall without a door — are listed on the page under "Chỗ nào là thật, chỗ nào là đoán".
+Its checks hold it to the contract of a place entered from a world: the world's three hours, `cua` just inside the
+door, `ra-ngoai` on it, nothing made at import, and the same picture when it is built again after its scene was
+disposed of (`checks.mjs` builds, disposes and builds it again in a page of its own, as `engine/world/foot.js` does).

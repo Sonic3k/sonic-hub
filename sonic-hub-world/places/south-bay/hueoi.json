@@ -1,0 +1,2054 @@
+{
+ "note": "The centre of shops on the west side of Inglewood Ave south of Marine Ave, Redondo Beach (\"Redondo Beach Plaza\") — Vons at 4001, the row at 4051 with Phở Huế Ơi, the row at 3901, the row at 2700 Marine Ave, the filling station on the corner, the burger restaurant at 3801 — in the world's metres (x east, z south), as the South Bay world builds it by hand (hueoi.js). Written by a script (places/south-bay/data/hueoi_plan.py) from OpenStreetMap (every outline, the aisles, which shop is which), the centre's leasing flyer (LoopNet: the suites and their sizes), one picture of his (IMG_7779, 14/8/2021: the view out of Phở Huế Ơi's glass), the conductor's survey on the board (30/11/2026: satellite of 29/11/2026 and Street View of 3/2022 — the row at 4051 and its arcade, the restaurant's front, the stalls and islands before it, the way in at W 152nd St) and rules. Heights other than the row's, colours other than the row's, the other buildings' fronts, the rows of stalls away from the row at 4051, most trees and lamps, the signs by the street, where he parked are GUESSED, item by item (src). Names of shops are plain words in a plain face: no logo, no trade dress.",
+ "ways": [
+  "307097966",
+  "132911359",
+  "132911360",
+  "443437886",
+  "307097968",
+  "443437643",
+  "238276903",
+  "307097967"
+ ],
+ "aisles": [
+  "1319120224",
+  "307097970",
+  "307097971",
+  "307097972",
+  "307097973",
+  "307097975",
+  "307097978",
+  "307097981"
+ ],
+ "box": [
+  2950.0,
+  3136.0,
+  3100.0,
+  3446.0
+ ],
+ "lot": {
+  "outline": [
+   [
+    2954.6,
+    3143.3
+   ],
+   [
+    3095.6,
+    3143.3
+   ],
+   [
+    3095.6,
+    3184.6
+   ],
+   [
+    3092.5,
+    3184.6
+   ],
+   [
+    3092.4,
+    3371.0
+   ],
+   [
+    3092.0,
+    3434.8
+   ],
+   [
+    3086.6,
+    3442.7
+   ],
+   [
+    3053.4,
+    3417.7
+   ],
+   [
+    2954.2,
+    3342.7
+   ]
+  ],
+  "src": "OpenStreetMap: the landuse and parking outlines (ways 238276904, 1319120229, 1319120228) and the corner lot of the filling station, as one paved ground"
+ },
+ "blocks": [
+  {
+   "id": "row4051",
+   "name": "4051 Inglewood Ave",
+   "way": "307097966",
+   "rect": [
+    3053.3,
+    3184.4,
+    3093.0,
+    3203.3
+   ],
+   "eave": 3.45,
+   "top": 6.3,
+   "wall": "#d9c6a2",
+   "trim": "#d99a86",
+   "roof": "#c9a27e",
+   "tile": "#cfa47c",
+   "bay": {
+    "x0": 3068.4,
+    "x1": 3078.1,
+    "out": 0.9,
+    "top": 8.0
+   },
+   "fronts": [
+    {
+     "side": "s",
+     "a": 3053.3,
+     "b": 3093.0,
+     "line": 3203.3,
+     "depth": 2.4,
+     "walkOut": 1.4,
+     "band": 5.3,
+     "pink": [
+      5.05,
+      5.3
+     ],
+     "teal": [
+      3.0,
+      3.6
+     ],
+     "mansard": 1.0,
+     "block": 1.5,
+     "pierAt": [
+      [
+       3053.3,
+       3054.9
+      ],
+      [
+       3061.9,
+       3063.7,
+       "full"
+      ],
+      [
+       3067.5,
+       3069.3
+      ],
+      [
+       3078.1,
+       3079.5
+      ],
+      [
+       3085.6,
+       3087.0
+      ],
+      [
+       3091.6,
+       3093.0
+      ]
+     ],
+     "units": [
+      {
+       "a": 3053.3,
+       "b": 3062.9,
+       "glass": [
+        3055.1,
+        3062.872
+       ],
+       "edges": [
+        3055.1275,
+        3055.5455,
+        3056.8725,
+        3057.8275,
+        3059.4715,
+        3061.0015,
+        3062.8725
+       ],
+       "leaf": 0.9,
+       "sill": 0.1,
+       "door": 3057.35,
+       "name": "Phở Huế Ơi",
+       "sign": "PHỞ HUẾ ƠI",
+       "sub": "VIETNAMESE KITCHEN",
+       "letters": true,
+       "open": true,
+       "suite": "101",
+       "id": "pho-hue-oi",
+       "transom": 2.13,
+       "head": 2.72,
+       "src": "the worker pho's plan (places/pho-hue-oi/plan.js, read by this script): the lights, the door and its leaf, the sill, transom and head heights, as that place draws them"
+      },
+      {
+       "a": 3062.9,
+       "b": 3068.4,
+       "name": "Tiệm cắt tóc",
+       "sign": "HAIR SALON",
+       "door": 3065.6,
+       "red": true
+      },
+      {
+       "a": 3068.4,
+       "b": 3078.1,
+       "name": "Açaí Republic",
+       "sign": "AÇAÍ REPUBLIC",
+       "door": 3073.2
+      },
+      {
+       "a": 3078.1,
+       "b": 3082.6,
+       "name": "Baskin-Robbins",
+       "sign": "BASKIN-ROBBINS",
+       "door": 3080.3
+      },
+      {
+       "a": 3082.6,
+       "b": 3093.0,
+       "name": "The Flame Broiler",
+       "sign": "THE FLAME BROILER",
+       "door": 3086.4
+      }
+     ]
+    }
+   ],
+   "src": "OpenStreetMap: outline (way 307097966), five shop nodes along its south side (101 Pho Hue Oi at x 3058.3, the west end; 102 a disused hairdresser; 103 Açaí Republic; 104 Baskin-Robbins; 105 The Flame Broiler). the centre's leasing flyer (\"Redondo Beach Plaza\", LoopNet; text only): suites 4051-1 Pho Hue Oi 1,314 sq ft, -2 1,248, -3 Acai Republic 836, -4 Baskin Robbins 827, -5 Flame Broiler 2,100. The conductor's survey (BOARD, 30/11: satellite of 29/11/2026, Street View 3/2022 from a panorama in the lot at (3051.6, 3211.8), ±0.3 m): an arcade — piers and the wall above them on z 3203.3, the glass set back to z 3200.9 under a tan soffit at about 3.0 m; unit 101 is the WEST END unit, its glass from x 3055.1 to the party wall at 3062.9 in dark bronze frames, from the west a light of 0.4 m, one of 1.4 m, the door (one glass leaf of about 0.9 m, its middle at x 3057.3, a red neon OPEN and the suite number 101 in the transom), lights of 1.4, 1.3 and 1.6 m (their frames as the worker pho fits them, BOARD 30/11 10:25); the SW corner a pier forward to the arcade's line, x 3053.3…3054.9, a paler cream panel up to the parapet on a base of split-face tan block about 1.5 m high, a diamond of teal glass tile at about 3.6 m; a pier of the same block at x 3060.1…3061.9 (block to its full height: the stone-faced pier of his IMG_7779, pho); over the arcade a band of teal glass tile y 3.0…3.6, then the tan wall with the name in grey letters about 0.6 m high over a grey bar with VIETNAMESE KITCHEN in red, some 4.3 m long, centred on the unit at about y 4.6, a salmon-pink band under the eave, a mansard of pale clay barrel tile, the parapet at about 6.3 m; the other units, west to east, a hairdresser's (red sign), the arched taller bay (Açaí Republic, x 3068…3078, hip-roofed), an ice-cream shop, a grill, with the same stucco, band, mansard and block piers. GUESSED: the widths of units 102–105 (from the flyer's areas at the row's depth and the map's nodes), the piers east of 3062 (spaced as the two seen), the teal band east of unit 101, the hairdresser's name (none known: \"HAIR SALON\"), the bay's height, every height not given above The pier between units 101 and 102 stands on their party line, x 3061.9…3063.7 (the worker pho's plan (places/pho-hue-oi/plan.js, read by this script): OUT.piers; BOARD 11:40); the third (x 3067.5…3069.3) is GUESSED by the same reasoning, on the party line of 102 and 103 (x 3068.4), and read from that plan too.",
+   "outline": [
+    [
+     3053.3,
+     3184.4
+    ],
+    [
+     3093.0,
+     3184.4
+    ],
+    [
+     3093.0,
+     3203.3
+    ],
+    [
+     3053.3,
+     3203.3
+    ]
+   ]
+  },
+  {
+   "id": "vons",
+   "name": "Vons · 4001 Inglewood Ave",
+   "way": "132911359",
+   "outline": [
+    [
+     2972.1,
+     3277.5
+    ],
+    [
+     3043.7,
+     3277.8
+    ],
+    [
+     3043.7,
+     3283.5
+    ],
+    [
+     3053.8,
+     3283.5
+    ],
+    [
+     3054.5,
+     3350.3
+    ],
+    [
+     3029.9,
+     3350.6
+    ],
+    [
+     3029.9,
+     3361.3
+    ],
+    [
+     3000.3,
+     3361.2
+    ],
+    [
+     3000.3,
+     3367.8
+    ],
+    [
+     2993.3,
+     3367.8
+    ],
+    [
+     2985.1,
+     3363.1
+    ],
+    [
+     2985.0,
+     3357.3
+    ],
+    [
+     2980.1,
+     3357.3
+    ],
+    [
+     2963.3,
+     3345.0
+    ],
+    [
+     2963.4,
+     3339.0
+    ],
+    [
+     2957.5,
+     3339.0
+    ],
+    [
+     2957.8,
+     3285.1
+    ],
+    [
+     2960.6,
+     3285.1
+    ],
+    [
+     2960.6,
+     3278.8
+    ],
+    [
+     2972.1,
+     3278.8
+    ]
+   ],
+   "eave": 4.2,
+   "top": 8.2,
+   "wall": "#e2d5bb",
+   "trim": "#7d4a36",
+   "roof": "#a4563c",
+   "tower": {
+    "x0": 3002.0,
+    "x1": 3026.0,
+    "z0": 3277.6,
+    "z1": 3286.0,
+    "top": 11.0
+   },
+   "fronts": [
+    {
+     "side": "n",
+     "a": 2972.1,
+     "b": 3043.7,
+     "depth": 5.0,
+     "piers": 5.97,
+     "stone": false,
+     "mansard": 1.6,
+     "units": [
+      {
+       "a": 2972.1,
+       "b": 2984.0,
+       "name": "The Salvation Army",
+       "sign": "THE SALVATION ARMY",
+       "door": 2976.5,
+       "wide": true
+      },
+      {
+       "a": 2984.0,
+       "b": 2989.0,
+       "name": "Joe's Postal Center",
+       "sign": "POSTAL CENTER",
+       "door": 2986.6
+      },
+      {
+       "a": 2989.0,
+       "b": 3032.0,
+       "name": "Vons",
+       "sign": "VONS",
+       "door": 3012.0,
+       "wide": true
+      },
+      {
+       "a": 3032.0,
+       "b": 3043.7,
+       "name": "369 Ramen & Poke",
+       "sign": "369 RAMEN & POKE",
+       "door": 3037.9
+      }
+     ]
+    }
+   ],
+   "src": "OpenStreetMap: outline (way 132911359, supermarket), the shops' nodes along its north side. the centre's leasing flyer (\"Redondo Beach Plaza\", LoopNet; text only): Vons 62,109 sq ft, Salvation Army 19,251 (the west part), Joe's Postal Center 951, 369 Ramen 1,398 (the east end). His two pictures of 1/10/2022 were taken inside it (the fruit). GUESSED: heights, colours, the entrance, the covered walk's depth, where one shop's front ends and the next begins"
+  },
+  {
+   "id": "row3901",
+   "name": "3901 Inglewood Ave",
+   "way": "132911360",
+   "rect": [
+    3053.8,
+    3276.2,
+    3075.7,
+    3354.5
+   ],
+   "eave": 3.6,
+   "top": 6.2,
+   "wall": "#dccdb0",
+   "trim": "#7d4a36",
+   "roof": "#a4563c",
+   "fronts": [
+    {
+     "side": "e",
+     "a": 3280.0,
+     "b": 3354.5,
+     "depth": 4.0,
+     "piers": 5.32,
+     "stone": false,
+     "mansard": 1.5,
+     "units": [
+      {
+       "a": 3280.0,
+       "b": 3334.0,
+       "name": "Petco",
+       "sign": "PETCO",
+       "door": 3306.3,
+       "wide": true
+      },
+      {
+       "a": 3334.0,
+       "b": 3345.5,
+       "name": "Mashawi Grill",
+       "sign": "MASHAWI GRILL",
+       "door": 3339.9
+      },
+      {
+       "a": 3345.5,
+       "b": 3354.5,
+       "name": "(cửa hàng)",
+       "sign": "",
+       "door": 3350.0
+      }
+     ]
+    }
+   ],
+   "boards": [
+    {
+     "side": "n",
+     "at": 3062.0,
+     "y": 4.6,
+     "w": 6.0,
+     "words": "PETCO"
+    },
+    {
+     "side": "n",
+     "at": 3071.85,
+     "y": 6.6,
+     "w": 3.6,
+     "h": 0.45,
+     "words": "3901"
+    }
+   ],
+   "tower": {
+    "x0": 3068.0,
+    "x1": 3075.7,
+    "z0": 3276.2,
+    "z1": 3283.0,
+    "top": 10.0,
+    "diamond": [
+     3071.85,
+     5.3
+    ]
+   },
+   "tileTint": "#9eab98",
+   "nendSrc": "the conductor's survey (2) (BOARD 30/11 11:55, Street View 2025): the row's north end stands at the way in's south side, a taller tan tower with the number 3901 and a teal diamond, a grey-green tile mansard. GUESSED: the tower's size and height; NOT BUILT: the cream pier with its diamond on a block base, the white wall with a red stripe and the teal band under it",
+   "src": "OpenStreetMap: outline (way 132911360), two shop nodes. the centre's leasing flyer (\"Redondo Beach Plaza\", LoopNet; text only): Petco 12,676 sq ft (most of the row), Mashawi Grill 1,007. His IMG_7779: the pet shop's sign on the north end, seen across the lot. GUESSED: everything else",
+   "outline": [
+    [
+     3053.8,
+     3276.2
+    ],
+    [
+     3075.7,
+     3276.2
+    ],
+    [
+     3075.7,
+     3354.5
+    ],
+    [
+     3053.8,
+     3354.5
+    ]
+   ]
+  },
+  {
+   "id": "marine2700",
+   "name": "2700 Marine Ave",
+   "way": "443437886",
+   "rect": [
+    2955.6,
+    3145.3,
+    2973.3,
+    3183.9
+   ],
+   "eave": 3.5,
+   "top": 5.6,
+   "wall": "#dccdb0",
+   "trim": "#7d4a36",
+   "roof": "#a4563c",
+   "fronts": [
+    {
+     "side": "e",
+     "a": 3145.3,
+     "b": 3183.9,
+     "depth": 2.0,
+     "piers": 4.82,
+     "stone": false,
+     "mansard": 1.5,
+     "units": [
+      {
+       "a": 3145.3,
+       "b": 3157.6,
+       "name": "(trống)",
+       "sign": "",
+       "door": 3151.0
+      },
+      {
+       "a": 3157.6,
+       "b": 3169.9,
+       "name": "The Dental Spot",
+       "sign": "THE DENTAL SPOT",
+       "door": 3164.4
+      },
+      {
+       "a": 3169.9,
+       "b": 3175.6,
+       "name": "Maui Teriyaki",
+       "sign": "MAUI TERIYAKI",
+       "door": 3171.6
+      },
+      {
+       "a": 3175.6,
+       "b": 3183.9,
+       "name": "Best Nails",
+       "sign": "BEST NAILS",
+       "door": 3180.3
+      }
+     ]
+    }
+   ],
+   "src": "OpenStreetMap: outline (way 443437886, retail, 4 units), four shop nodes along its east side. the centre's leasing flyer (\"Redondo Beach Plaza\", LoopNet; text only): 2700-9 2,043 sq ft (to let), -5 Dental Spot 2,051, -3 Maui Teriyaki 934, -1 Best Nails 1,264: at those sizes the covered walk is about 2 m deep. GUESSED: everything else",
+   "outline": [
+    [
+     2955.6,
+     3145.3
+    ],
+    [
+     2973.3,
+     3145.3
+    ],
+    [
+     2973.3,
+     3183.9
+    ],
+    [
+     2955.6,
+     3183.9
+    ]
+   ]
+  },
+  {
+   "id": "fuel",
+   "name": "Trạm xăng",
+   "way": "307097968",
+   "rect": [
+    3065.6,
+    3148.7,
+    3075.7,
+    3170.1
+   ],
+   "eave": 3.4,
+   "top": 4.3,
+   "wall": "#ecebe6",
+   "trim": "#5c6168",
+   "roof": "#8a8880",
+   "flat": true,
+   "fronts": [
+    {
+     "side": "e",
+     "a": 3151.0,
+     "b": 3168.0,
+     "depth": 0.0,
+     "piers": 0,
+     "stone": false,
+     "mansard": 0,
+     "units": [
+      {
+       "a": 3151.0,
+       "b": 3168.0,
+       "name": "Trạm xăng",
+       "sign": "ARCO",
+       "door": 3159.5
+      }
+     ]
+    }
+   ],
+   "src": "OpenStreetMap: outline (way 307097968) and the fuel node. GUESSED: everything else",
+   "outline": [
+    [
+     3065.6,
+     3148.7
+    ],
+    [
+     3075.7,
+     3148.7
+    ],
+    [
+     3075.7,
+     3170.1
+    ],
+    [
+     3065.6,
+     3170.1
+    ]
+   ]
+  },
+  {
+   "id": "recycling",
+   "name": "Recycling",
+   "way": "443437643",
+   "outline": [
+    [
+     3034.0,
+     3393.0
+    ],
+    [
+     3030.9,
+     3396.8
+    ],
+    [
+     3025.1,
+     3392.2
+    ],
+    [
+     3028.2,
+     3388.4
+    ]
+   ],
+   "eave": 3.0,
+   "top": 3.2,
+   "wall": "#c9cdd0",
+   "trim": "#5c6168",
+   "roof": "#8a8880",
+   "flat": true,
+   "fronts": [],
+   "src": "OpenStreetMap: outline (way 443437643, a recycling centre). GUESSED: everything else"
+  },
+  {
+   "id": "burger",
+   "name": "In-N-Out Burger · 3801 Inglewood Ave",
+   "way": "238276903",
+   "rect": [
+    3060.1,
+    3393.8,
+    3075.3,
+    3417.2
+   ],
+   "eave": 3.6,
+   "top": 5.0,
+   "wall": "#f1eee6",
+   "trim": "#8a8880",
+   "roof": "#a4563c",
+   "fronts": [
+    {
+     "side": "e",
+     "a": 3396.0,
+     "b": 3415.0,
+     "depth": 0.0,
+     "piers": 0,
+     "stone": false,
+     "mansard": 1.2,
+     "units": [
+      {
+       "a": 3396.0,
+       "b": 3415.0,
+       "name": "In-N-Out Burger",
+       "sign": "IN-N-OUT BURGER",
+       "door": 3404.0
+      }
+     ]
+    }
+   ],
+   "src": "OpenStreetMap: outline (way 238276903, simplified to its box), the drive-through lane round it (not driven). GUESSED: everything else; none of the chain's own look",
+   "outline": [
+    [
+     3060.1,
+     3393.8
+    ],
+    [
+     3075.3,
+     3393.8
+    ],
+    [
+     3075.3,
+     3417.2
+    ],
+    [
+     3060.1,
+     3417.2
+    ]
+   ]
+  }
+ ],
+ "canopy": {
+  "rect": [
+   3085.3,
+   3150.7,
+   3094.2,
+   3167.2
+  ],
+  "under": 4.6,
+  "top": 5.5,
+  "posts": [
+   [
+    3087.0,
+    3153.2
+   ],
+   [
+    3092.5,
+    3153.2
+   ],
+   [
+    3087.0,
+    3164.7
+   ],
+   [
+    3092.5,
+    3164.7
+   ]
+  ],
+  "pumps": [
+   [
+    3089.75,
+    3154.8
+   ],
+   [
+    3089.75,
+    3159.0
+   ],
+   [
+    3089.75,
+    3163.2
+   ]
+  ],
+  "src": "OpenStreetMap: outline (way 307097967, a roof). GUESSED: its posts and pumps"
+ },
+ "aisleLines": {
+  "307097975": [
+   [
+    2985.2,
+    3154.5
+   ],
+   [
+    3001.5,
+    3154.7
+   ],
+   [
+    3022.2,
+    3155.1
+   ],
+   [
+    3046.0,
+    3155.4
+   ]
+  ],
+  "307097970": [
+   [
+    3022.2,
+    3155.1
+   ],
+   [
+    3023.2,
+    3266.9
+   ]
+  ],
+  "307097973": [
+   [
+    3002.6,
+    3267.3
+   ],
+   [
+    3001.5,
+    3154.7
+   ]
+  ],
+  "307097978": [
+   [
+    2985.0,
+    3190.1
+   ],
+   [
+    2964.8,
+    3190.2
+   ],
+   [
+    2964.5,
+    3268.0
+   ],
+   [
+    2984.4,
+    3267.7
+   ]
+  ],
+  "307097971": [
+   [
+    3062.0,
+    3214.7
+   ],
+   [
+    3062.1,
+    3266.1
+   ]
+  ],
+  "307097981": [
+   [
+    3045.9,
+    3214.8
+   ],
+   [
+    3062.0,
+    3214.7
+   ],
+   [
+    3082.5,
+    3214.6
+   ],
+   [
+    3082.8,
+    3265.8
+   ],
+   [
+    3083.3,
+    3360.5
+   ],
+   [
+    3083.4,
+    3370.9
+   ]
+  ],
+  "1319120224": [
+   [
+    3083.4,
+    3370.9
+   ],
+   [
+    3083.6,
+    3383.3
+   ],
+   [
+    3083.8,
+    3393.4
+   ],
+   [
+    3084.3,
+    3427.1
+   ],
+   [
+    3082.0,
+    3435.6
+   ]
+  ],
+  "307097972": [
+   [
+    3064.3,
+    3383.4
+   ],
+   [
+    3074.1,
+    3383.3
+   ],
+   [
+    3083.6,
+    3383.3
+   ]
+  ]
+ },
+ "drives": {
+  "307097969": [
+   [
+    2985.5,
+    3126.4
+   ],
+   [
+    2985.2,
+    3154.5
+   ],
+   [
+    2985.0,
+    3190.1
+   ],
+   [
+    2984.4,
+    3267.7
+   ],
+   [
+    3002.6,
+    3267.3
+   ],
+   [
+    3023.2,
+    3266.9
+   ],
+   [
+    3045.9,
+    3266.5
+   ],
+   [
+    3062.1,
+    3266.1
+   ],
+   [
+    3082.8,
+    3265.8
+   ],
+   [
+    3089.4,
+    3265.6
+   ],
+   [
+    3093.8,
+    3265.5
+   ],
+   [
+    3111.1,
+    3265.2
+   ]
+  ],
+  "307097977": [
+   [
+    3046.2,
+    3127.1
+   ],
+   [
+    3046.0,
+    3155.4
+   ],
+   [
+    3045.9,
+    3214.8
+   ],
+   [
+    3045.9,
+    3266.5
+   ]
+  ],
+  "307097974": [
+   [
+    3111.6,
+    3360.2
+   ],
+   [
+    3096.7,
+    3360.5
+   ],
+   [
+    3083.3,
+    3360.5
+   ],
+   [
+    3050.6,
+    3360.7
+   ],
+   [
+    3048.9,
+    3361.1
+   ],
+   [
+    3047.6,
+    3362.1
+   ],
+   [
+    3040.1,
+    3368.5
+   ],
+   [
+    3016.8,
+    3368.9
+   ]
+  ]
+ },
+ "wayIn": {
+  "x0": 3046.0,
+  "x1": 3092.5,
+  "z0": 3258.8,
+  "z1": 3271.3,
+  "throat": [
+   3260.5,
+   3270.0
+  ],
+  "aisle": [
+   3261.0,
+   3270.0
+  ],
+  "lanein": 3262.5,
+  "arrows": [
+   [
+    3088.0,
+    3265.5,
+    "left"
+   ],
+   [
+    3088.0,
+    3269.2,
+    "right"
+   ]
+  ],
+  "stops": [
+   [
+    3061.7,
+    3258.0
+   ],
+   [
+    3080.7,
+    3258.0
+   ]
+  ],
+  "src": "the conductor's survey (2) (BOARD 30/11 11:55: satellite of 30/11/2026, Street View 2025): the way in is a concrete apron whose mouth at the kerb line is z 3258.8…3271.3 (throat z 3260.5…3270), into the cross aisle z 3261…3270 that runs west across the lot between the columns' south heads and the stalls before Vons; arrows for cars leaving at x 3088, z 3265.5 (left) and 3269.2 (right): the north half one lane in, the south half two out; STOP painted on each aisle between the columns at z 3258, for cars coming south. GUESSED: where the STOPs stand across their aisles"
+ },
+ "access": {
+  "hatch": [
+   3079.1,
+   3080.6
+  ],
+  "stall": [
+   3080.6,
+   3083.3
+  ],
+  "z": [
+   3204.7,
+   3210.1
+  ],
+  "src": "the conductor's survey (2) (BOARD 30/11 11:55: satellite of 30/11/2026, Street View 2025): a hatched strip x 3079.1…3080.6, then ONE accessible stall x 3080.6…3083.3"
+ },
+ "rows": [
+  {
+   "aisle": "307097981",
+   "at": [
+    3055.49,
+    3207.4
+   ],
+   "step": [
+    2.78,
+    0.0
+   ],
+   "n": 9,
+   "nose": -1.5708,
+   "depth": 5.4,
+   "width": 2.78,
+   "src": "the conductor's survey (2) (BOARD 30/11 11:55: satellite of 30/11/2026, Street View 2025): from the west NINE stalls x 3054.1…3079.1 (lines every 2.78 m), nose in to the building's walk, z 3204.7…3210.1"
+  },
+  {
+   "aisle": "307097981",
+   "at": [
+    3086.75,
+    3213.38
+   ],
+   "step": [
+    0.0,
+    2.75
+   ],
+   "n": 15,
+   "nose": 0.0,
+   "depth": 4.3,
+   "width": 2.75,
+   "src": "the conductor's survey (2) (BOARD 30/11 11:55: satellite of 30/11/2026, Street View 2025): one row nose EAST against the lot's east kerb, x 3084.6…3088.9, from z 3212 to 3256, stall lines every 2.75 m"
+  },
+  {
+   "aisle": "307097969",
+   "at": [
+    2976.0,
+    3273.1
+   ],
+   "step": [
+    2.75,
+    0.0
+   ],
+   "n": 27,
+   "nose": 1.5708,
+   "depth": 5.0,
+   "width": 2.75,
+   "src": "the conductor's survey (2) (BOARD 30/11 11:55: satellite of 30/11/2026, Street View 2025): head-in stalls before Vons, z 3270.6…3275.6, south of the cross aisle. GUESSED: from where to where along the front (x 2974.6…3049)"
+  },
+  {
+   "aisle": "307097975",
+   "at": [
+    2990.52,
+    3161.07
+   ],
+   "step": [
+    2.75,
+    0.034
+   ],
+   "n": 3,
+   "nose": 1.5831,
+   "depth": 5.5,
+   "width": 2.75
+  },
+  {
+   "aisle": "307097975",
+   "at": [
+    2990.68,
+    3148.07
+   ],
+   "step": [
+    2.75,
+    0.034
+   ],
+   "n": 4,
+   "nose": -1.5585,
+   "depth": 5.5,
+   "width": 2.75
+  },
+  {
+   "aisle": "307097975",
+   "at": [
+    3007.6,
+    3161.32
+   ],
+   "step": [
+    2.749,
+    0.053
+   ],
+   "n": 5,
+   "nose": 1.5901,
+   "depth": 5.5,
+   "width": 2.75
+  },
+  {
+   "aisle": "307097975",
+   "at": [
+    3005.1,
+    3148.27
+   ],
+   "step": [
+    2.749,
+    0.053
+   ],
+   "n": 6,
+   "nose": -1.5515,
+   "depth": 5.5,
+   "width": 2.75
+  },
+  {
+   "aisle": "307097975",
+   "at": [
+    3025.77,
+    3161.65
+   ],
+   "step": [
+    2.75,
+    0.035
+   ],
+   "n": 7,
+   "nose": 1.5834,
+   "depth": 5.5,
+   "width": 2.75
+  },
+  {
+   "aisle": "307097975",
+   "at": [
+    3025.93,
+    3148.65
+   ],
+   "step": [
+    2.75,
+    0.035
+   ],
+   "n": 7,
+   "nose": -1.5582,
+   "depth": 5.5,
+   "width": 2.75
+  },
+  {
+   "aisle": "307097970",
+   "at": [
+    3015.73,
+    3158.81
+   ],
+   "step": [
+    0.025,
+    2.75
+   ],
+   "n": 39,
+   "nose": 3.1326,
+   "depth": 5.5,
+   "width": 2.75
+  },
+  {
+   "aisle": "307097970",
+   "at": [
+    3028.73,
+    3158.69
+   ],
+   "step": [
+    0.025,
+    2.75
+   ],
+   "n": 39,
+   "nose": -0.0089,
+   "depth": 5.5,
+   "width": 2.75
+  },
+  {
+   "aisle": "307097973",
+   "at": [
+    3009.05,
+    3261.81
+   ],
+   "step": [
+    -0.027,
+    -2.75
+   ],
+   "n": 38,
+   "nose": -0.0098,
+   "depth": 5.5,
+   "width": 2.75
+  },
+  {
+   "aisle": "307097973",
+   "at": [
+    2996.05,
+    3261.94
+   ],
+   "step": [
+    -0.027,
+    -2.75
+   ],
+   "n": 38,
+   "nose": 3.1318,
+   "depth": 5.5,
+   "width": 2.75
+  },
+  {
+   "aisle": "307097978",
+   "at": [
+    2978.99,
+    3183.63
+   ],
+   "step": [
+    -2.75,
+    0.014
+   ],
+   "n": 2,
+   "nose": -1.5757,
+   "depth": 5.5,
+   "width": 2.75
+  },
+  {
+   "aisle": "307097978",
+   "at": [
+    2979.06,
+    3196.63
+   ],
+   "step": [
+    -2.75,
+    0.014
+   ],
+   "n": 4,
+   "nose": 1.5658,
+   "depth": 5.5,
+   "width": 2.75
+  },
+  {
+   "aisle": "307097978",
+   "at": [
+    2958.29,
+    3193.33
+   ],
+   "step": [
+    -0.011,
+    2.75
+   ],
+   "n": 27,
+   "nose": -3.1377,
+   "depth": 5.5,
+   "width": 2.75
+  },
+  {
+   "aisle": "307097978",
+   "at": [
+    2971.28,
+    3196.13
+   ],
+   "step": [
+    -0.011,
+    2.75
+   ],
+   "n": 25,
+   "nose": 0.0039,
+   "depth": 5.5,
+   "width": 2.75
+  },
+  {
+   "aisle": "307097978",
+   "at": [
+    2970.23,
+    3261.41
+   ],
+   "step": [
+    2.75,
+    -0.041
+   ],
+   "n": 4,
+   "nose": -1.5859,
+   "depth": 5.5,
+   "width": 2.75
+  },
+  {
+   "aisle": "307097971",
+   "at": [
+    3055.51,
+    3218.41
+   ],
+   "step": [
+    0.005,
+    2.75
+   ],
+   "n": 14,
+   "nose": 3.1396,
+   "depth": 5.5,
+   "width": 2.75,
+   "src": "the conductor's survey (2) (BOARD 30/11 11:55: satellite of 30/11/2026, Street View 2025): the column runs unbroken to z 3257.6"
+  },
+  {
+   "aisle": "307097971",
+   "at": [
+    3068.52,
+    3223.89
+   ],
+   "step": [
+    0.005,
+    2.75
+   ],
+   "n": 12,
+   "nose": -0.0019,
+   "depth": 5.5,
+   "width": 2.75,
+   "src": "the conductor's survey (2) (BOARD 30/11 11:55: satellite of 30/11/2026, Street View 2025): the column runs unbroken to z 3257.6"
+  },
+  {
+   "aisle": "307097981",
+   "at": [
+    3076.06,
+    3223.74
+   ],
+   "step": [
+    0.016,
+    2.75
+   ],
+   "n": 12,
+   "nose": 3.1357,
+   "depth": 5.5,
+   "width": 2.75,
+   "src": "the conductor's survey (2) (BOARD 30/11 11:55: satellite of 30/11/2026, Street View 2025): the column runs unbroken to z 3257.6"
+  },
+  {
+   "aisle": "307097981",
+   "at": [
+    3089.35,
+    3274.62
+   ],
+   "step": [
+    0.015,
+    2.75
+   ],
+   "n": 31,
+   "nose": -0.0053,
+   "depth": 5.5,
+   "width": 2.75
+  },
+  {
+   "aisle": "307097981",
+   "at": [
+    3076.85,
+    3365.76
+   ],
+   "step": [
+    0.026,
+    2.75
+   ],
+   "n": 2,
+   "nose": 3.132,
+   "depth": 5.5,
+   "width": 2.75
+  },
+  {
+   "aisle": "307097981",
+   "at": [
+    3089.85,
+    3365.64
+   ],
+   "step": [
+    0.026,
+    2.75
+   ],
+   "n": 2,
+   "nose": -0.0096,
+   "depth": 5.5,
+   "width": 2.75
+  },
+  {
+   "aisle": "1319120224",
+   "at": [
+    3076.96,
+    3374.46
+   ],
+   "step": [
+    0.044,
+    2.75
+   ],
+   "n": 2,
+   "nose": 3.1255,
+   "depth": 5.5,
+   "width": 2.75
+  },
+  {
+   "aisle": "1319120224",
+   "at": [
+    3077.17,
+    3387.1
+   ],
+   "step": [
+    0.054,
+    2.749
+   ],
+   "n": 2,
+   "nose": 3.1218,
+   "depth": 5.5,
+   "width": 2.75
+  },
+  {
+   "aisle": "1319120224",
+   "at": [
+    3077.67,
+    3418.6
+   ],
+   "step": [
+    0.041,
+    2.75
+   ],
+   "n": 3,
+   "nose": 3.1268,
+   "depth": 5.5,
+   "width": 2.75
+  },
+  {
+   "aisle": "1319120224",
+   "at": [
+    3077.23,
+    3428.32
+   ],
+   "step": [
+    -0.718,
+    2.655
+   ],
+   "n": 2,
+   "nose": -2.8773,
+   "depth": 5.5,
+   "width": 2.75
+  }
+ ],
+ "rowsSrc": "GUESSED: stalls 2.75 m by 5.5 m square to both sides of every aisle the map has (24 ft aisles), where no building, drive or other aisle is in the way; the row before the building at 4051 and where the columns stop for the way in: the conductor's survey (BOARD 30/11 03:50: satellite of 29/11/2026, Street View 3/2022)",
+ "beds": [
+  {
+   "rect": [
+    3088.9,
+    3211.6,
+    3096.0,
+    3256.2
+   ],
+   "kind": "mulch",
+   "hedge": true,
+   "shrubs": false,
+   "red": false,
+   "src": "the conductor's survey (2) (BOARD 30/11 11:55: satellite of 30/11/2026, Street View 2025): a planted strip between the lot's east kerb (x 3088.9) and the public walk: a low clipped hedge on mulch, small many-stemmed trees. It reaches here to the tiles' walk (x 3096): the real walk lies at x 3092.5…3095.5, with a right-turn lane of the street where the tiles have their walk (not built)"
+  },
+  {
+   "rect": [
+    3092.6,
+    3187.0,
+    3096.0,
+    3203.5
+   ],
+   "kind": "mulch",
+   "hedge": true,
+   "shrubs": false,
+   "red": false,
+   "src": "GUESSED: the strip on north of the bed by the row at 4051"
+  },
+  {
+   "rect": [
+    3092.6,
+    3271.3,
+    3096.0,
+    3356.0
+   ],
+   "kind": "lawn",
+   "src": "GUESSED: a planted strip south of the way in",
+   "red": false
+  },
+  {
+   "rect": [
+    3083.3,
+    3203.5,
+    3092.6,
+    3211.6
+   ],
+   "kind": "mulch",
+   "red": true,
+   "src": "the conductor's survey (2) (BOARD 30/11 11:55: satellite of 30/11/2026, Street View 2025): the planted bed from x 3083.3 to the public walk, z 3203.5…3211.6 (mulch, shrubs)"
+  },
+  {
+   "rect": [
+    3083.9,
+    3256.2,
+    3090.0,
+    3259.0
+   ],
+   "kind": "mulch",
+   "red": true,
+   "oval": true,
+   "src": "the conductor's survey (2) (BOARD 30/11 11:55: satellite of 30/11/2026, Street View 2025): an oval planted island at the east column's south head, shrubs, red kerb"
+  },
+  {
+   "rect": [
+    3063.7,
+    3217.7,
+    3076.3,
+    3220.2
+   ],
+   "kind": "mulch",
+   "red": true,
+   "oval": true,
+   "shrubs": false,
+   "src": "the conductor's survey (2) (BOARD 30/11 11:55: satellite of 30/11/2026, Street View 2025): an oval island at the middle column's north head (a tree at its west end, mulch, red kerb)"
+  },
+  {
+   "rect": [
+    3044.0,
+    3217.7,
+    3050.5,
+    3223.0
+   ],
+   "kind": "mulch",
+   "red": true,
+   "shrubs": false,
+   "src": "the conductor's survey (2) (BOARD 30/11 11:55: satellite of 30/11/2026, Street View 2025): an island at the west column's north head, something small and grey on it (not read: a box)"
+  },
+  {
+   "rect": [
+    3071.4,
+    3229.8,
+    3073.2,
+    3231.6
+   ],
+   "kind": "mulch",
+   "red": true,
+   "oval": true,
+   "shrubs": false,
+   "src": "the conductor's survey (2) (BOARD 30/11 11:55: satellite of 30/11/2026, Street View 2025): a small round island on the middle column's line at z 3230.7"
+  },
+  {
+   "rect": [
+    3048.8,
+    3186.0,
+    3051.0,
+    3203.0
+   ],
+   "kind": "mulch",
+   "hedge": true,
+   "src": "the conductor's survey (BOARD 30/11 03:50: satellite of 29/11/2026, Street View 3/2022): west of the walk along the restaurant's west side a planted island with a clipped hedge, a pale-trunked tree and a green transformer box. GUESSED: its size (not seen from the street, BOARD 11:55)",
+   "red": false
+  },
+  {
+   "rect": [
+    3044.4,
+    3199.6,
+    3049.4,
+    3205.2
+   ],
+   "kind": "mulch",
+   "red": true,
+   "shrubs": false,
+   "src": "the conductor's survey (2) (BOARD 30/11 11:55: satellite of 30/11/2026, Street View 2025): the corner island west of the front row, a big tree at about (3046.8, 3203.7). GUESSED: its outline"
+  },
+  {
+   "rect": [
+    3076.0,
+    3271.6,
+    3081.0,
+    3275.2
+   ],
+   "kind": "mulch",
+   "hedge": true,
+   "red": false,
+   "block": true,
+   "src": "the conductor's survey (2) (BOARD 30/11 11:55: satellite of 30/11/2026, Street View 2025): at the corner of the row at 3901 by the way in a block planter with a low clipped hedge. GUESSED: where exactly"
+  },
+  {
+   "rect": [
+    2990.5,
+    3138.6,
+    3041.5,
+    3143.3
+   ],
+   "kind": "lawn",
+   "src": "GUESSED: a planted strip between the lot and Marine's walk",
+   "red": false
+  },
+  {
+   "rect": [
+    3051.0,
+    3138.6,
+    3060.0,
+    3143.3
+   ],
+   "kind": "lawn",
+   "src": "GUESSED",
+   "red": false
+  }
+ ],
+ "trees": [
+  [
+   "round",
+   3065.2,
+   3219.0,
+   7.0,
+   3.0,
+   "bed"
+  ],
+  [
+   "round",
+   3072.3,
+   3244.0,
+   6.6,
+   2.8,
+   "bed"
+  ],
+  [
+   "round",
+   3072.3,
+   3248.0,
+   6.2,
+   2.6,
+   "bed"
+  ],
+  [
+   "fig",
+   3046.8,
+   3203.7,
+   9.0,
+   4.2,
+   "bed"
+  ],
+  [
+   "gum",
+   3049.9,
+   3192.0,
+   9.0,
+   2.6,
+   "bed"
+  ],
+  [
+   "round",
+   3092.7,
+   3215.6,
+   3.6,
+   1.5,
+   "strip"
+  ],
+  [
+   "round",
+   3092.7,
+   3224.6,
+   3.9,
+   1.7,
+   "strip"
+  ],
+  [
+   "round",
+   3092.7,
+   3233.6,
+   4.7,
+   2.0,
+   "strip"
+  ],
+  [
+   "round",
+   3092.7,
+   3242.6,
+   3.6,
+   1.6,
+   "strip"
+  ],
+  [
+   "round",
+   3092.7,
+   3251.6,
+   4.7,
+   1.7,
+   "strip"
+  ],
+  [
+   "round",
+   2973.0,
+   3273.1,
+   6.3,
+   3.0,
+   "island"
+  ],
+  [
+   "round",
+   3050.5,
+   3273.1,
+   6.9,
+   3.1,
+   "island"
+  ],
+  [
+   "round",
+   3002.0,
+   3148.2,
+   7.2,
+   3.1,
+   "island"
+  ],
+  [
+   "round",
+   3021.9,
+   3148.6,
+   6.6,
+   3.2,
+   "island"
+  ],
+  [
+   "round",
+   2958.3,
+   3190.3,
+   6.2,
+   3.0,
+   "island"
+  ],
+  [
+   "round",
+   2958.0,
+   3267.9,
+   7.2,
+   2.6,
+   "island"
+  ],
+  [
+   "round",
+   3076.9,
+   3371.5,
+   5.6,
+   3.1,
+   "island"
+  ],
+  [
+   "round",
+   3089.9,
+   3371.4,
+   6.4,
+   2.5,
+   "island"
+  ],
+  [
+   "round",
+   3077.3,
+   3392.9,
+   6.9,
+   2.5,
+   "island"
+  ],
+  [
+   "round",
+   3077.6,
+   3415.6,
+   6.9,
+   2.3,
+   "island"
+  ],
+  [
+   "round",
+   3077.8,
+   3427.1,
+   5.8,
+   2.3,
+   "island"
+  ],
+  [
+   "round",
+   3075.7,
+   3433.9,
+   6.6,
+   2.7,
+   "island"
+  ]
+ ],
+ "treesSrc": "GUESSED: one at either end of a row of stalls, a row down the strip along Inglewood Ave; the island's by the row at 4051 and the pale one west of the restaurant: the conductor's survey (BOARD 30/11 03:50: satellite of 29/11/2026, Street View 3/2022)",
+ "lamps": [
+  [
+   3032.7,
+   3177.5
+  ],
+  [
+   3033.0,
+   3211.0
+  ],
+  [
+   3033.3,
+   3244.5
+  ],
+  [
+   3012.7,
+   3244.8
+  ],
+  [
+   3012.4,
+   3211.0
+  ],
+  [
+   3012.0,
+   3177.2
+  ],
+  [
+   3070.0,
+   3212.0
+  ],
+  [
+   3072.3,
+   3238.0
+  ],
+  [
+   3089.5,
+   3300.0
+  ],
+  [
+   3089.5,
+   3340.0
+  ],
+  [
+   2975.0,
+   3230.0
+  ],
+  [
+   3070.0,
+   3375.0
+  ],
+  [
+   3079.0,
+   3276.0
+  ]
+ ],
+ "lampsSrc": "GUESSED; the one in the narrow island: the conductor's survey (BOARD 30/11 03:50: satellite of 29/11/2026, Street View 3/2022)",
+ "patio": {
+  "tables": [
+   [
+    3055.7,
+    3201.95
+   ],
+   [
+    3058.6,
+    3201.95
+   ]
+  ],
+  "umbrellas": [
+   [
+    3062.25,
+    3202.3
+   ],
+   [
+    3062.9,
+    3202.45
+   ]
+  ],
+  "src": "the conductor's survey (BOARD 30/11 03:50: satellite of 29/11/2026, Street View 3/2022): tables and stacked chairs under the arcade before the glass (pho, BOARD 10:25: two black tables at x ≈ 3055.7 and 3058.4, z ≈ 3201.9, SV 3/2022). The two shut red umbrellas: the worker pho's plan (places/pho-hue-oi/plan.js, read by this script): OUT.umbrellas, before the pier on the party line (his IMG_7779/7780, 14/8/2021). GUESSED: the chairs, the second table 0.2 m east of pho's"
+ },
+ "west": {
+  "walk": [
+   3051.0,
+   3184.4,
+   3053.3,
+   3204.7
+  ],
+  "awning": [
+   3051.7,
+   3191.4,
+   3052.9,
+   3197.9
+  ],
+  "door": 3194.6,
+  "enclosure": [
+   3051.3,
+   3199.6,
+   3052.6,
+   3201.6
+  ],
+  "bin": [
+   3052.3,
+   3203.9
+  ],
+  "transformer": [
+   3049.9,
+   3200.0
+  ],
+  "src": "the conductor's survey (BOARD 30/11 03:50: satellite of 29/11/2026, Street View 3/2022): along the unit's west side a walk, a red fabric awning over a side door or patio (x 3051.7…3052.9, z 3191.4…3197.9), a low grey enclosure by the corner, a round concrete litter bin on the walk at the corner, a green transformer box in the island. GUESSED: the side door, the enclosure's and the box's size"
+ },
+ "signs": [
+  {
+   "kind": "pylon",
+   "at": [
+    3094.5,
+    3257.0
+   ],
+   "h": 6.0,
+   "w": 2.4,
+   "face": "ew",
+   "words": [
+    "VONS|red"
+   ],
+   "src": "the conductor's survey (2) (BOARD 30/11 11:55: satellite of 30/11/2026, Street View 2025): a pylon on the north side of the way in's mouth, about (3094.5, 3257) ±4 m, a white board with VONS in plain red capitals at its top and smaller panels under it (not read: left blank). GUESSED: its height and width"
+  },
+  {
+   "kind": "price",
+   "at": [
+    3095.0,
+    3146.5
+   ],
+   "h": 6.0,
+   "w": 2.4,
+   "face": "ew",
+   "words": [
+    "ARCO",
+    "XĂNG"
+   ],
+   "src": "GUESSED: the filling station's board at the corner"
+  }
+ ],
+ "doors": [
+  {
+   "id": "pho-hue-oi",
+   "door": [
+    3057.35,
+    1.5,
+    3201.05
+   ],
+   "out": [
+    3057.35,
+    3202.2,
+    180
+   ],
+   "src": "the worker pho's plan (places/pho-hue-oi/plan.js, read by this script): DOOR_WORLD (the leaf's middle in the glass at z 3200.9; the dot 0.15 m outside it; where he stands coming out)"
+  }
+ ],
+ "walk": {
+  "area": [
+   [
+    3046.5,
+    3204.7,
+    3088.9,
+    3270.0
+   ],
+   [
+    3053.5,
+    3201.1,
+    3093.0,
+    3204.7
+   ],
+   [
+    3051.2,
+    3184.6,
+    3053.3,
+    3204.7
+   ],
+   [
+    2986.0,
+    3268.5,
+    3092.4,
+    3277.4
+   ],
+   [
+    3076.0,
+    3270.0,
+    3092.4,
+    3356.0
+   ]
+  ],
+  "src": "the lot between the row at 4051 and the cross aisle before Vons (to the east kerb, x 3088.9), the arcade before that row (to 0.2 m off its glass), the walk along the restaurant's west side, the walks before Vons and the row at 3901"
+ },
+ "arrive": {
+  "b": [
+   3111.0,
+   3265.5
+  ],
+  "tail": [
+   [
+    3112.9,
+    3290.0
+   ],
+   [
+    3112.9,
+    3282.0
+   ],
+   [
+    3112.9,
+    3274.4
+   ],
+   [
+    3112.72,
+    3272.33
+   ],
+   [
+    3112.18,
+    3270.33
+   ],
+   [
+    3111.31,
+    3268.45
+   ],
+   [
+    3110.12,
+    3266.75
+   ],
+   [
+    3108.65,
+    3265.28
+   ],
+   [
+    3106.95,
+    3264.09
+   ],
+   [
+    3105.07,
+    3263.22
+   ],
+   [
+    3103.07,
+    3262.68
+   ],
+   [
+    3101.0,
+    3262.5
+   ],
+   [
+    3093.0,
+    3262.5
+   ],
+   [
+    3086.0,
+    3262.5
+   ]
+  ],
+  "signal": [
+   3112.9,
+   3274.0
+  ],
+  "ramp": [
+   3093.6,
+   3597.0
+  ],
+  "src": "the conductor's survey (2) (BOARD 30/11 11:55: satellite of 30/11/2026, Street View 2025): northbound Inglewood Ave has two through lanes and a left-turn pocket into the centre with a protected left (a left-turn head on the mast arm from the east side), one signal with W 152nd St, whose mouth is offset north (z 3228…3246); the northbound limit line is a thick white line at z ≈ 3274. The car waits there on red (a signal point: the map's crossing is at W 152nd St's node, 36 m north, and its own limit line lies there), turns left into the north half of the throat and the page fades at the mouth. The map has no way there: the last metres are drawn (tail). GUESSED that he took this way in"
+ },
+ "park": {
+  "x": 3058.27,
+  "z": 3207.4,
+  "a": -1.5708,
+  "eye": [
+   3060.47,
+   3212.5
+  ],
+  "src": "GUESSED: the stall nearest the restaurant's door in the row before the building's walk, nose to the building; no picture of his shows where he parked. He stands behind it in the aisle, a little to its right"
+ }
+}

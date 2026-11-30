@@ -703,6 +703,19 @@ def layout(W, roads, service, drives=(), median_w=None, islands=None, crosswalks
         pts = []
         for d in sorted(ds): (px, pz), n = frame(r, d); x = led(r, d, off); pts.append((px + n[0] * x, pz + n[1] * x))
         marks.append((ty, wcm, rdp(pts, 0.03)))
+    PCELL = 30.0; pgrid = collections.defaultdict(list)                           # every road's pieces on the ground, by 30 m square
+    for ri, r in enumerate(roads):
+        if r['bridge']: continue
+        for a_, b_ in zip(r['p'], r['p'][1:]):
+            for gx in range(int(min(a_[0], b_[0]) // PCELL), int(max(a_[0], b_[0]) // PCELL) + 1):
+                for gz in range(int(min(a_[1], b_[1]) // PCELL), int(max(a_[1], b_[1]) // PCELL) + 1): pgrid[(gx, gz)].append((ri, a_, b_))
+    def paved_by_other(ri, q):
+        """does q lie on the pavement of a road other than ri (a quarter metre inside its edge)"""
+        gx, gz = int(q[0] // PCELL), int(q[1] // PCELL)
+        for cell in [(gx + i, gz + j) for i in (-1, 0, 1) for j in (-1, 0, 1)]:
+            for rj, a_, b_ in pgrid.get(cell, ()):
+                if rj != ri and roads[rj]['layer'] == roads[ri]['layer'] and seg_dist(q, a_, b_)[0] < roads[rj]['hw'] - 0.25: return True
+        return False
     for ri, r in enumerate(roads):
         L = r['cl'][-1]; P, e = r['prof'], lane_edges(r); N = len(P); fast = r['v'] > 20.5
         if r['bridge']: continue
@@ -812,6 +825,15 @@ def layout(W, roads, service, drives=(), median_w=None, islands=None, crosswalks
                         if room < back + 6 or (P[i][0] == 'c' and l.get('pocket') and back > l['pocket'] - 8.0): continue
                         (q, _) = on_way(r, r['cl'][k] + sgn * (l['lineA'] + back), (e[i] + e[i + 1]) / 2)
                         figures.append((kind, q[0], q[1], math.degrees(math.atan2(u[1], u[0])))); audit['arrows'] += 1
+        # a ramp or link that runs into a road at a slant (Hawthorne Blvd where the ramp from I-405 joins it) has no kerb
+        # where its edge lies on that road's pavement: there the two are one roadway, and the kerb ran across its lanes
+        if r['cls'].endswith('_link'):
+            for s in (1, -1):
+                d = 0.5
+                while d < L - 0.5:
+                    (x, z), n = frame(r, d); o_ = s * (hwf(r, d) + 0.15)
+                    if paved_by_other(ri, (x + n[0] * o_, z + n[1] * o_)): cutS[s].append((d - 0.75, d + 0.75))
+                    d += 1.0
         # kerb, gutter, walk
         for s in (1, -1):
             kerb, w = side_of(r, s)

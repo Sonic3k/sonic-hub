@@ -1,0 +1,316 @@
+/* On foot in a world, and through its doors.
+
+   A world is driven through; where a drive ends at a stall the page fades and he stands by the car (app.js). From
+   there, with the hands of a place (engine/nav.js — ONE walker for the whole page, told what it walks in):
+
+     · round a site that says where he may go — `walk: { area: [[x0, z0, x1, z1], …], floor?, speed?, tapRange? }` on its
+       entry in the world's `sites` (world metres; the union of the rectangles) — he walks: held inside the area, stopped
+       by what the site put into `shared.solids` while it was built and by his own car. Where no site has an area (a
+       kerb) he stands and looks, as before;
+     · a tap on the car: back at the wheel;
+     · a tap on a door's bright dot — the world's `interiors: [{ id, place, door: [x, y, z], out: [x, z, heading°], name? }]`,
+       `place` an ordinary place (README: "What a place is") — and the page fades and he stands inside that place, at its
+       `views.cua`: the place's own scene, light, bounds, solids, floor, pace, dots and cards. A touch on its dot
+       `ra-ngoai` and the page fades and he stands outside again at `out`;
+     · a site may have bright dots of its own (`ctx.hot`; not the ones named `door:…`, which are the interiors'): a touch
+       opens what its live object's `card(id)` returns.
+
+   While he is inside, the world is neither stepped nor drawn (app.js): a frame costs the place alone. The place is
+   built inside the fade and given back to the card when he leaves — geometries, materials, pictures, its lights'
+   shadow map and surroundings — except what the world itself still wears (the drawn pictures of engine/tex.js are
+   shared). The hour goes with him both ways; a place that lacks one of the world's hours takes the nearest of its own. */
+import * as THREE from 'three';
+import { setupNav, EYE, R as BODY } from '../nav.js';
+import { setupLight } from '../light.js';
+import { canvasTex } from '../tex.js';
+
+const rad = d => d * Math.PI / 180, deg = r => r * 180 / Math.PI;
+const inRects = (area, x, z) => area.some(a => x >= a[0] && x <= a[2] && z >= a[1] && z <= a[3]);
+/** the point of an area nearest (x, z), and how far that is */
+function nearestIn(area, x, z) {
+  let best = null;
+  for (const a of area) { const px = Math.min(a[2], Math.max(a[0], x)), pz = Math.min(a[3], Math.max(a[1], z)), d = Math.hypot(px - x, pz - z); if (!best || d < best.d) best = { x: px, z: pz, d }; }
+  return best;
+}
+/** does the stretch from a to b pass through a box? (slabs; y too) */
+function crosses(a, b, s) {
+  let t0 = 0, t1 = 1;
+  for (const [p, q, lo, hi] of [[a.x, b.x, s.x0, s.x1], [a.y, b.y, s.y0, s.y1], [a.z, b.z, s.z0, s.z1]]) {
+    const d = q - p;
+    if (Math.abs(d) < 1e-9) { if (p < lo || p > hi) return false; continue; }
+    let u0 = (lo - p) / d, u1 = (hi - p) / d; if (u0 > u1) [u0, u1] = [u1, u0];
+    t0 = Math.max(t0, u0); t1 = Math.min(t1, u1); if (t0 > t1) return false;
+  }
+  return true;
+}
+const SLOTS = ['map', 'emissiveMap', 'alphaMap', 'bumpMap', 'normalMap', 'roughnessMap', 'metalnessMap', 'aoMap', 'lightMap', 'envMap', 'clearcoatMap', 'clearcoatNormalMap', 'transmissionMap', 'specularMap'];
+const matsOf = o => (o.material ? [].concat(o.material) : []);
+
+const DOOR_SEEN = 80, DOOR_REACH = 60;   // metres: from how far a door's dot shows, and from how far a tap on it takes him in
+
+/** o: { renderer, canvas, scene, sites, interiors, car, hour(), fade(fn), getIn(), onMode(mode), worldHour(), el(id) } */
+export function setupFoot(o) {
+  const { renderer, canvas, scene, sites, car } = o, $ = o.el;
+  const interiors = (o.interiors || []).filter(i => i && i.place && i.door);
+  const cam = new THREE.PerspectiveCamera(62, 1, 0.1, 1400);
+  let mode = null;               // null (at the wheel) | 'foot' | 'inside'
+  let out = null;                // on foot: { site, walk: true | false }
+  let here = null;               // inside: { it, place, sceneI, live, light, lamps, dots, ctx, shared, hour, year, builtMs, clock }
+  let swapping = false, aspect = 1, lastMove = 0;
+
+  /* ── the bright dots: on a door, on what a site lets him touch, on what a place does ── */
+  const dotTex = canvasTex(64, 64, (g, w) => { g.clearRect(0, 0, w, w); const r = g.createRadialGradient(32, 32, 2, 32, 32, 30); r.addColorStop(0, 'rgba(255,255,255,1)'); r.addColorStop(0.3, 'rgba(255,255,255,0.95)'); r.addColorStop(0.36, 'rgba(255,255,255,0.28)'); r.addColorStop(0.7, 'rgba(255,255,255,0.22)'); r.addColorStop(0.78, 'rgba(255,255,255,0.9)'); r.addColorStop(0.86, 'rgba(255,255,255,0)'); g.fillStyle = r; g.fillRect(0, 0, w, w); }, { repeat: false });
+  /* a door's dot is seen out of doors, against sunlit walls and from far: a white disc and ring, each with a dark edge */
+  const doorTex = canvasTex(128, 128, (g, w) => {
+    g.clearRect(0, 0, w, w); const c = w / 2, ring = (r, lw, col) => { g.beginPath(); g.arc(c, c, r, 0, Math.PI * 2); g.lineWidth = lw; g.strokeStyle = col; g.stroke(); }, disc = (r, col) => { g.beginPath(); g.arc(c, c, r, 0, Math.PI * 2); g.fillStyle = col; g.fill(); };
+    ring(54, 12, 'rgba(6,10,14,0.5)'); ring(54, 6, 'rgba(255,255,255,0.96)'); disc(27, 'rgba(6,10,14,0.5)'); disc(22, 'rgba(255,255,255,1)');
+  }, { repeat: false });
+  const dot = (h, more = {}) => {
+    const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: more.door ? doorTex : dotTex, transparent: true, depthWrite: false, toneMapped: false, opacity: 0.9, fog: false }));
+    s.position.set(h.pos[0], h.pos[1], h.pos[2]); s.scale.setScalar(0.085); s.renderOrder = 20;
+    return { id: h.id, pos: h.pos, r: h.r ?? 0.3, s, v: new THREE.Vector3(h.pos[0], h.pos[1], h.pos[2]), ...more };
+  };
+  const outDots = new THREE.Group(); outDots.name = 'foot dots'; outDots.visible = false; scene.add(outDots);
+  const doorDots = interiors.map(it => dot({ id: 'door:' + it.id, pos: it.door, r: 0.5 }, { door: it }));
+  const siteDots = [];
+  for (const s of sites) if (s.live && typeof s.live.card === 'function') for (const h of (s.ctx && s.ctx.hot) || []) if (!/^door:/.test(h.id)) siteDots.push(dot(h, { site: s }));   // (a site whose dots open nothing here shows none)
+  for (const d of [...doorDots, ...siteDots]) outDots.add(d.s);
+  const mark = new THREE.Mesh(new THREE.RingGeometry(0.1, 0.13, 28).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: 0, depthWrite: false, fog: false }));
+  mark.renderOrder = 19; mark.name = 'foot mark'; mark.visible = false; scene.add(mark);   // (the ring where a tap fell; drawn only while it fades)
+
+  /* ── the slips: the stick's ring, a card ── */
+  const stickEl = $('stick'), knob = stickEl && stickEl.firstElementChild, cardEl = $('card');
+  const mk = (tag, text, cls) => { const e = document.createElement(tag); if (text != null) e.textContent = text; if (cls) e.className = cls; return e; };
+  let cardId = null;
+  function closeCard() { if (cardEl) cardEl.classList.remove('on'); cardId = null; }
+  function showCard(id, data) {
+    if (!cardEl || !data) return false;
+    $('card-t').textContent = data.title; const b = $('card-b'); b.innerHTML = '';
+    for (const [tag, text, more] of data.body || []) {
+      if (tag === 'ul') { const u = mk('ul'); for (const t of text) u.append(mk('li', t)); b.append(u); }
+      else if (tag === 'a') { const a = mk('a'); a.href = more; a.target = '_blank'; a.rel = 'noopener'; a.append(text, mk('small', more.replace(/^https:\/\//, ''))); b.append(a); }
+      else b.append(mk('p', text, more));
+    }
+    cardEl.classList.add('on'); cardEl.scrollTop = 0; cardId = id; return true;
+  }
+  if ($('card-x')) $('card-x').addEventListener('click', closeCard);
+
+  /* ── the walker: one for the page ── */
+  const ray2 = new THREE.Raycaster();
+  const nav = setupNav(cam, canvas, [], {
+    onTap(ray) { return mode === 'inside' ? tapInside(ray) : tapOutside(ray); },
+    onWalk(p) { mark.position.set(p.x, nav.feet + (mode === 'foot' && !(out.site && out.site.walk.floor) ? 0.14 : 0.012), p.z); mark.material.opacity = 0.85; mark.visible = true; },   // (out of doors with no floor given: clear of a walk's 12 cm)
+    onStick(s, on) { if (on && cardId) closeCard();   /* (a card is read standing: the thumb on the stick puts it away) */ if (!stickEl) return; stickEl.style.display = on ? 'block' : 'none'; if (on) { stickEl.style.left = s.ox + 'px'; stickEl.style.top = s.oy + 'px'; knob.style.transform = `translate(${s.x * 46}px, ${s.y * 46}px)`; } },
+    onTouch() { if (mode === 'foot' && out && out.walk) $('arrive').classList.remove('on'); },   // the slip about the arrival lies where the left thumb walks
+  }, { active: () => mode !== null && !swapping });
+
+  /** his car as the walker meets it: a row of boxes along it (a car seldom stands square to the map) */
+  function carSolids() {
+    if (!car.visible) return [];
+    const a = -car.rotation.y, c = Math.cos(a), s = Math.sin(a), hw = 0.93, list = [];
+    for (const t of [-1.5, -0.75, 0, 0.75, 1.5]) { const x = car.position.x + c * t, z = car.position.z + s * t; list.push({ x0: x - hw, x1: x + hw, z0: z - hw, z1: z + hw, y0: car.position.y, y1: car.position.y + 1.45, car: true }); }
+    return list;
+  }
+  /** the site he may walk round at (x, z) — also when he stands just beside its area — and the point to stand at */
+  function walkAt(x, z) {
+    let best = null;
+    for (const s of sites) { if (!s.walk || !s.walk.area || !s.walk.area.length) continue; const n = nearestIn(s.walk.area, x, z); if (n.d < 4 && (!best || n.d < best.n.d)) best = { site: s, n }; }
+    return best ? { site: best.site, x: best.n.x, z: best.n.z } : null;
+  }
+  function lens() {
+    cam.aspect = aspect;
+    if (mode === 'inside') { cam.near = 0.05; cam.far = here.place.far || 700; cam.fov = Math.min(92, Math.max(52, 2 * Math.atan(Math.tan(rad(40)) / aspect) * 180 / Math.PI)); }
+    else { cam.near = 0.1; cam.far = 1400; cam.fov = Math.min(92, Math.max(62, 2 * Math.atan(Math.tan(rad(37)) / aspect) * 180 / Math.PI)); }   // (upright, wider: the whole car in the picture)
+    cam.updateProjectionMatrix();
+  }
+
+  /** he stands at (x, z), looking that way (a heading: degrees clockwise from north): walking, if a site has an area there */
+  function standAt(x, z, heading = 0, pitch = -4) {
+    const w = walkAt(x, z), s = w && w.site;
+    if (w) { x = w.x; z = w.z; }
+    nav.setWorld(s ? { solids: s.shared ? s.shared.solids : [], area: s.walk.area, floor: s.walk.floor, speed: s.walk.speed, tapRange: s.walk.tapRange || 30, extra: carSolids() }
+      : { solids: [], area: [[x, z, x, z]], extra: [], tapRange: 0.01 });                    // (no area: he stands where he is put, and a tap on the ground is no walk)
+    out = { site: s || null, walk: !!s };
+    mode = 'foot'; lens();
+    nav.setPose(x, (s && s.walk.floor ? s.walk.floor(x, z, 0) : 0) + EYE, z, heading, pitch);
+    scene.add(mark); mark.material.opacity = 0; mark.visible = false; outDots.visible = true; closeCard(); cam.updateMatrixWorld();
+    o.onMode('foot');
+  }
+  /** beside the car a drive ended at (a route's park: { x, z, a, eye, at }) */
+  function stand(P) { standAt(P.eye[0], P.eye[1], deg(Math.atan2(P.at[1] - P.eye[1], P.at[0] - P.eye[0])) + 90, -9); }
+  /** back at the wheel (or wherever the page takes him): the walker's hands are let go */
+  function off() {
+    if (mode === 'inside') quit();
+    mode = null; out = null; nav.letGo(); outDots.visible = false; mark.material.opacity = 0; mark.visible = false; closeCard(); if (stickEl) stickEl.style.display = 'none';
+  }
+
+  /* ── taps ── */
+  function pick(ray, list, far) {
+    let best = null, bd = 1e9;
+    for (const d of list) {
+      if (!d.s.visible) continue;
+      const t = d.v.clone().sub(ray.ray.origin).dot(ray.ray.direction); if (t < 0.2 || t > (d.door ? DOOR_REACH : far)) continue;
+      const miss = ray.ray.distanceToPoint(d.v); if (miss < Math.max(Math.min(d.r, 0.16 + t * 0.07), d.door ? t * 0.03 : 0) && t < bd) { bd = t; best = d; }
+    }
+    return best && { d: best, t: bd };
+  }
+  /** nothing solid of the site (or the car) between the eye and a dot: a door behind a wall is not opened by a tap meant for the ground */
+  function clear(d) {
+    const a = cam.position, v = d.v.clone().sub(a), L = v.length(); if (L < 0.6) return true;
+    const b = a.clone().addScaledVector(v, (L - 0.5) / L);
+    for (const s of [...((out && out.site && out.site.shared && out.site.shared.solids) || []), ...carSolids()]) if (crosses(a, b, s)) return false;
+    return true;
+  }
+  function tapOutside(ray) {
+    const hit = pick(ray, [...doorDots, ...siteDots], 12), carHit = car.visible ? ray.intersectObjects(car.userData.pick, false)[0] : null;
+    if (carHit && (!hit || carHit.distance < hit.t)) { o.getIn(); return true; }
+    if (!hit || !clear(hit.d)) return false;
+    if (hit.d.door) { enter(hit.d.door.id); return true; }
+    const live = hit.d.site.live, data = live && live.card ? live.card(hit.d.id, { hour: o.hour() }) : null;
+    return showCard(hit.d.id, data);
+  }
+  function tapInside(ray) {
+    const hit = pick(ray, here.dots, 6.5); if (!hit) return false;
+    touch(hit.d.id); return true;
+  }
+  /** a bright dot of the place he is in was touched: the door takes him out; anything else may act, then its card opens */
+  function touch(id) {
+    if (!here) return;
+    if (id === 'ra-ngoai') { leave(); return; }
+    const extra = here.live.touch ? here.live.touch(id) : undefined;
+    showCard(id, here.place.card ? here.place.card(id, { year: here.year, hour: here.hour, extra }) : null);
+  }
+
+  /* ── through a door ── */
+  /** the place's own hour for one of the world's: the same id, else the latest of its hours that has begun by then */
+  function hourIn(place, id) {
+    if (place.light.hours[id]) return id;
+    const from = h => (h && h.from != null ? h.from : 0), want = from((o.hours || []).find(h => h.id === id));
+    const hs = [...place.meta.hours].filter(h => place.light.hours[h.id]).sort((a, b) => from(a) - from(b)); let got = hs[0];
+    for (const h of hs) if (from(h) <= want) got = h;
+    return got ? got.id : Object.keys(place.light.hours)[0];
+  }
+  function applyHour(id) {
+    const h = here; h.hour = hourIn(h.place, id); h.ctx.hour = h.hour; h.light.setHour(h.hour);
+    const lit = h.light.lit(h.hour);
+    for (const m of h.lamps) m.emissiveIntensity = lit ? m.userData.lamp.k : m.userData.lamp.day;
+    if (h.live.setHour) h.live.setHour(h.hour);
+    renderer.shadowMap.needsUpdate = true;
+    if (cardId && cardId !== 'ra-ngoai' && here.place.card) showCard(cardId, here.place.card(cardId, { year: h.year, hour: h.hour }));
+  }
+  function build(it) {
+    const t0 = performance.now(), place = it.place, sceneI = new THREE.Scene(); sceneI.name = 'place ' + it.id;
+    const shared = { solids: [] }, lamps = [], lampCache = new Map();
+    const ctx = {
+      hot: [], spots: {}, clocks: [], hour: hourIn(place, o.hour()),
+      lampMat(c, k = 2, base = 0.9, day = 0) { const key = `${c}|${k}|${base}|${day}`; let m = lampCache.get(key); if (!m) { m = new THREE.MeshStandardMaterial({ color: new THREE.Color(c).multiplyScalar(base), emissive: c, emissiveIntensity: day, roughness: 0.6 }); m.userData.noCast = true; m.userData.lamp = { k, day }; lampCache.set(key, m); lamps.push(m); } return m; },
+    };
+    const live = place.build({ scene: sceneI, shared, ctx, renderer }) || {};
+    const light = setupLight(renderer, sceneI, place.light);
+    const dots = ctx.hot.map(h => { const d = dot(h); sceneI.add(d.s); return d; });
+    const Y = place.meta.years || null;
+    here = { it, place, sceneI, live, light, lamps, dots, ctx, shared, hour: ctx.hour, year: Y ? Y.start : null, clock: 0, builtMs: 0, from: mode === 'foot' ? nav.getPose() : null };
+    if (Y && live.setYear) live.setYear(here.year);
+    mode = 'inside'; applyHour(o.hour());
+    nav.setWorld({ solids: shared.solids, bounds: place.bounds, floor: place.floor, speed: place.speed, tapRange: place.tapRange });
+    const v = place.views.cua || place.views[place.start] || Object.values(place.views)[0];
+    lens(); nav.setPose(...v.pose);
+    sceneI.add(mark); mark.material.opacity = 0; mark.visible = false; outDots.visible = false; closeCard(); if (stickEl) stickEl.style.display = 'none';
+    o.onMode('inside');
+    update(0); draw();                                                           // the first picture is made in the dark: its programs are built before the page comes up
+    here.builtMs = Math.round(performance.now() - t0);
+  }
+  /** gives the place back to the card: everything of its scene that the world does not wear itself */
+  function quit() {
+    if (!here) return;
+    const h = here, keep = new Set([dotTex, doorTex, mark.geometry, mark.material]);
+    scene.traverse(x => { if (x.geometry) keep.add(x.geometry); for (const m of matsOf(x)) { keep.add(m); for (const k of SLOTS) if (m[k]) keep.add(m[k]); } });
+    scene.add(mark); h.light.dispose();
+    const gone = new Set();
+    h.sceneI.traverse(x => {
+      if (x.geometry && !keep.has(x.geometry) && !gone.has(x.geometry)) { gone.add(x.geometry); x.geometry.dispose(); }
+      for (const m of matsOf(x)) { if (keep.has(m) || gone.has(m)) continue; gone.add(m); for (const k of SLOTS) { const t = m[k]; if (t && t.isTexture && !keep.has(t) && !gone.has(t)) { gone.add(t); t.dispose(); } } m.dispose(); }
+      if (x.isInstancedMesh || x.isSkinnedMesh) x.dispose && x.dispose();
+      if (x.isLight && x.dispose) x.dispose();
+    });
+    for (const m of h.lamps) if (!gone.has(m)) m.dispose();
+    if (h.live.dispose) h.live.dispose();
+    here = null; closeCard();
+  }
+  /** in by a door: the page fades, the place is built in the dark, he stands at its `cua`. now: without the fade (the tools) */
+  function enter(id, now) {
+    const it = interiors.find(i => i.id === id);
+    if (!it || swapping || mode === 'inside') return Promise.resolve(false);
+    if (now) { build(it); return Promise.resolve(true); }
+    swapping = true; nav.letGo();
+    return new Promise(done => o.fade(() => { swapping = false; build(it); done(true); }));
+  }
+  /** out again: the page fades, the place is given back, he stands at the door's `out` and the world is as he left it */
+  function leave(now) {
+    if (mode !== 'inside' || swapping) return Promise.resolve(false);
+    const go = () => {
+      const it = here.it, from = here.from; quit(); o.worldHour();
+      const at = it.out || (from ? [from[0], from[2], from[3]] : [it.door[0], it.door[2], 0]);
+      standAt(at[0], at[1], at[2] || 0, -4);
+    };
+    if (now) { go(); return Promise.resolve(true); }
+    swapping = true; nav.letGo();
+    return new Promise(done => o.fade(() => { swapping = false; go(); done(true); }));
+  }
+
+  /* ── every frame ── */
+  const tmp = new THREE.Vector3();
+  function pulseDots(list, clock, seen) {
+    const pulse = 0.085 + Math.sin(clock * 2.4) * 0.008;
+    for (const d of list) {
+      const dist = d.v.distanceTo(cam.position), far = d.door ? DOOR_SEEN : seen;
+      d.s.visible = dist < far;
+      // a dot is as big as a place's; a door's is twice that, and from across a lot it keeps the size it has on the screen at five paces
+      d.s.scale.setScalar(pulse * (d.door ? 2.2 * Math.max(1, Math.min(9, dist / 4.75)) : Math.min(1.5, 0.55 + dist * 0.2)));
+    }
+  }
+  function update(dt, clock = 0) {
+    if (!mode) return;
+    const bx = nav.pos.x, bz = nav.pos.z;
+    nav.update(dt); cam.updateMatrixWorld();
+    if (Math.hypot(nav.pos.x - bx, nav.pos.z - bz) > 1e-4) { lastMove = performance.now(); if (cardId) closeCard(); }   // a card is read standing: it closes when he walks on
+    if (mark.material.opacity > 0) { mark.material.opacity = Math.max(0, mark.material.opacity - dt * 1.3); mark.visible = mark.material.opacity > 0; }
+    if (mode === 'inside') {
+      const h = here; h.clock += dt;
+      if (h.live.animate) h.live.animate(dt, h.clock, cam);
+      h.light.tick(dt); h.light.follow(cam.position);
+      pulseDots(h.dots, h.clock, 7.5);
+    } else pulseDots([...doorDots, ...siteDots], clock, 14);
+  }
+  function draw() {
+    if (!mode) return false;
+    renderer.clear(); renderer.render(mode === 'inside' ? here.sceneI : scene, cam); return true;
+  }
+
+  const state = () => (mode === 'foot' ? { x: nav.pos.x, y: nav.pos.y, z: nav.pos.z, yaw: rad(nav.heading - 90), pitch: rad(nav.pitch), heading: nav.heading, feet: nav.feet, car: car.visible, site: out.site ? out.site.id : null, walk: out.walk } : null);
+  return {
+    get mode() { return mode; }, get busy() { return !!mode && (nav.busy || swapping || performance.now() - lastMove < 300); }, get swapping() { return swapping; },
+    cam, nav, stand, standAt, off, enter, leave, touch, update, draw, walkAt, closeCard,
+    resize(a) { aspect = a; lens(); },
+    /** the hour changed while he is inside: the place takes it (the world takes it when he is back out) */
+    setHour(id) { if (here) applyHour(id); },
+    /** where he is, for the line under the name: [the place, what his hands can do] */
+    line() {
+      if (mode === 'inside') return [here.it.name || here.place.meta.title, 'Chấm sáng ở cửa là lối ra'];
+      if (mode === 'foot') return [out.site && out.site.name ? out.site.name : null, out.walk ? 'Đi bộ · chạm xuống đất để đi tới' : 'Đứng cạnh xe · kéo để nhìn quanh'];
+      return [null, ''];
+    },
+    doorsNear(x, z, r = DOOR_REACH) { return interiors.filter(it => Math.hypot(it.door[0] - x, it.door[2] - z) < r); },
+    /* for the tools */
+    state,
+    walks: () => sites.filter(s => s.walk && s.walk.area).map(s => ({ id: s.id, name: s.name || null, area: s.walk.area, solids: s.shared ? s.shared.solids.length : 0, floor: !!s.walk.floor })),
+    doors: () => interiors.map(it => ({ id: it.id, name: it.name || it.place.meta.title, door: it.door, out: it.out || null, hours: Object.keys(it.place.light.hours), cua: (it.place.views.cua || it.place.views[it.place.start] || Object.values(it.place.views)[0]).pose, exit: !!(it.place.views.cua) })),
+    inside: () => (here ? { id: here.it.id, title: here.place.meta.title, hour: here.hour, year: here.year, builtMs: here.builtMs, pose: nav.getPose(), dots: here.dots.map(d => ({ id: d.id, pos: d.pos, r: d.r })), solids: here.shared.solids.length, bounds: here.place.bounds || null, floor: !!here.place.floor, speed: here.place.speed || null, views: Object.entries(here.place.views).map(([k, v]) => [k, v.pose]),
+      meshes: (() => { let n = 0; here.sceneI.traverse(x => { if (x.isMesh) n++; }); return n; })() } : null),
+    solids: () => (mode === 'inside' ? here.shared.solids : [...((out && out.site && out.site.shared && out.site.shared.solids) || []), ...carSolids()]),
+    hot: () => (mode === 'inside' ? here.dots : [...doorDots, ...siteDots]).map(d => ({ id: d.id, pos: d.pos, r: d.r, shown: d.s.visible })),
+    card: () => (cardId ? { id: cardId, title: $('card-t').textContent } : null),
+    project(x, y, z) { cam.updateMatrixWorld(); const v = tmp.set(x, y, z).project(cam), r = canvas.getBoundingClientRect(); return [r.left + (v.x + 1) / 2 * r.width, r.top + (1 - v.y) / 2 * r.height, v.z]; },
+    scene: () => (here ? here.sceneI : null), BODY, EYE,
+  };
+}

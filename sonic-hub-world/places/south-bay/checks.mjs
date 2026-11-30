@@ -15,15 +15,19 @@ const CEIL = { calls: 460, tris: 1.2e6, cabinCalls: 60, mb: 160, held: 49 };
 const browser = await launch();
 const results = []; const ok = (name, cond, extra = '') => { results.push(cond); console.log(cond ? 'PASS' : 'FAIL', '·', name, extra ? '— ' + extra : ''); };
 const open = (vp, mobile, more = {}) => openPage(browser, { ...vp, mobile, place: PLACE, ...more });
+// ROUTES=att-anza-1a,att-anza-2c node places/south-bay/checks.mjs drives only those routes (while one is being worked on:
+// the whole set takes the better part of an hour); the checks that are not about one route run all the same
+const ONLY = (process.env.ROUTES || '').split(',').filter(Boolean), wanted = id => !ONLY.length || ONLY.includes(id);
 
 /* ── a wide screen: the routes, driven ── */
 {
   const { page, logs } = await open({ width: 1280, height: 720 }, false);
   const routes = await page.evaluate(async () => { await window.__world.loadAll(); return window.__world.routes(); });
-  const hotel = routes.filter(r => !/^att-anza-/.test(r.id)), home = routes.filter(r => /^att-anza-[12][abc]$/.test(r.id));
-  ok('the routes: to AT&T and back to the hotel; home to Anza by Inglewood Ave or Hawthorne Blvd, to three places to park', routes.length === 8 && hotel.length === 2 && hotel.every(r => r.length > 1500 && r.length < 2200) && home.length === 6 && home.every(r => r.length > 12000 && r.length < 15000),
+  const home = routes.filter(r => /^att-anza-[12][abc]$/.test(r.id)), out = routes.filter(r => /^(att-amie|att-hueoi|anza-hueoi)$/.test(r.id)), hotel = routes.filter(r => !home.includes(r) && !out.includes(r));
+  ok('the routes: to AT&T and back to the hotel; home to Anza by Inglewood Ave or Hawthorne Blvd, to three places to park; to Amie Ave; to Phở Huế Ơi from AT&T and from home', routes.length === 11 && hotel.length === 2 && hotel.every(r => r.length > 1500 && r.length < 2200) && home.length === 6 && home.every(r => r.length > 12000 && r.length < 15000) && out.length === 3 && out.every(r => r.length > 5000 && r.length < 15000),
     routes.map(r => `${r.id} ${Math.round(r.length)} m, ${r.ctl.length} signals and signs, ${r.turns.length} turns`).join(' · '));
   for (const r of routes) {
+    if (!wanted(r.id)) continue;
     const run = await page.evaluate(async id => {
       const W = window.__world, D = W.drive(); W.route(id); W.setView('cabin');
       const R = D.route, st = D.state, at = (arr, s) => { let i = 0; while (i < R.n - 2 && R.s[i + 1] <= s) i++; return arr[i]; };
@@ -136,9 +140,9 @@ const open = (vp, mobile, more = {}) => openPage(browser, { ...vp, mobile, place
   }
 
   /* the wheels never climb a kerb: looking straight down under the car's middle and both sides, along the first route */
-  for (const id of routes.map(r => r.id)) {
+  for (const id of routes.map(r => r.id).filter(wanted)) {
   const kerb = await page.evaluate(async id => {
-    const far = /^att-anza-/.test(id), every = far ? 6 : 3, settle = far ? 240 : 120;   // (a route of 13 km looked at every 6 m)
+    const far = ((window.__world.routes().find(r => r.id === id) || {}).length || 0) > 5000, every = far ? 6 : 3, settle = far ? 240 : 120;   // (a route of more than 5 km is looked at every 6 m)
     const W = window.__world, D = W.drive(); W.route(id);
     const T = await import(document.querySelector('script[type=module]') ? 'https://cdnjs.cloudflare.com/ajax/libs/three.js/0.170.0/three.module.min.js' : '');
     const ray = new T.Raycaster(), down = new T.Vector3(0, -1, 0), bad = [], air = [], st = D.state, R = D.route; let n = 0, decks = 0;
@@ -157,13 +161,17 @@ const open = (vp, mobile, more = {}) => openPage(browser, { ...vp, mobile, place
     return { n, bad, air, decks };
   }, id);
   ok(`${id}: the wheels keep off the kerbs and the islands`, kerb.bad.length === 0, kerb.bad.length ? kerb.bad.slice(0, 6).join(' · ') + (kerb.bad.length > 6 ? ` … ${kerb.bad.length} in all` : '') : `${kerb.n} points looked at`);
-  ok(`${id}: ${/^att-anza-/.test(id) ? 'in the parking structure and on the freeways\' bridges' : 'in the parking structure'} the wheels are on its decks`, kerb.decks > 900 && kerb.air.length === 0, kerb.air.length ? kerb.air.slice(0, 6).join(' · ') + (kerb.air.length > 6 ? ` … ${kerb.air.length} in all` : '') : `${kerb.decks} points above the ground, a deck within 9 cm under each`);
+  // (asked of a route that leaves the ground — through the parking structure, over the freeways — as its baked path says
+  // by carrying heights; one that keeps to the streets, as from home to the centre on Inglewood Ave, has no deck to be on)
+  const leaves = !!JSON.parse((await import('fs')).readFileSync(new URL(`./world/routes/${id}.json`, import.meta.url))).y;
+  if (leaves) ok(`${id}: ${/^att-anza-/.test(id) ? 'in the parking structure and on the freeways\' bridges' : 'in the parking structure'} the wheels are on its decks`, kerb.decks > 900 && kerb.air.length === 0, kerb.air.length ? kerb.air.slice(0, 6).join(' · ') + (kerb.air.length > 6 ? ` … ${kerb.air.length} in all` : '') : `${kerb.decks} points above the ground, a deck within 9 cm under each`);
+  else ok(`${id}: the route keeps to the ground, and so does the car`, kerb.decks === 0, `${kerb.decks} points above the ground`);
   }
 
   /* home: at the end of a route home the page fades, the car stands parked (none is driven: he asked for that,
      27/11/2026), he stands by it looking at it; a tap on it and he is back at the wheel. Behind the building, at
      Spencer St by Earl St, at Emerald St by the park — the same three for either way home. */
-  for (const id of ['att-anza-1a', 'att-anza-1b', 'att-anza-1c']) {
+  for (const id of ['att-anza-1a', 'att-anza-1b', 'att-anza-1c', 'att-hueoi', 'anza-hueoi'].filter(id => routes.some(r => r.id === id))) {
     const a = await page.evaluate(async id => {
       const W = window.__world, T = await import('https://cdnjs.cloudflare.com/ajax/libs/three.js/0.170.0/three.module.min.js');
       W.route(id); W.go(); document.getElementById('b-skip').click(); await new Promise(f => setTimeout(f, 1300));
@@ -175,13 +183,13 @@ const open = (vp, mobile, more = {}) => openPage(browser, { ...vp, mobile, place
         ray.set(new T.Vector3(c.position.x + lx * Math.cos(a) - lz * Math.sin(a), 1.6, c.position.z + lx * Math.sin(a) + lz * Math.cos(a)), down); ray.far = 2.2;
         const hit = ray.intersectObjects(solid, true).find(h => shown(h.object) && !h.object.isInstancedMesh && !h.object.isSprite); under.push(hit ? +hit.point.y.toFixed(3) : null);
       }
-      const eye = new T.Vector3(f.x, 1.62, f.z), mid = new T.Vector3(c.position.x, 0.75, c.position.z), d = mid.clone().sub(eye), dist = d.length();
+      const eye = new T.Vector3(f.x, f.y, f.z), mid = new T.Vector3(c.position.x, 0.75, c.position.z), d = mid.clone().sub(eye), dist = d.length();   // (the eye: a walker's, engine/nav.js)
       ray.set(eye, d.normalize()); ray.far = dist + 3;
       const first = ray.intersectObjects([...c.userData.pick, ...solid], true).find(h => shown(h.object) && !h.object.isSprite);
       ray.set(eye, down); ray.far = 2.5; const feet = ray.intersectObjects(solid, true).find(h => shown(h.object) && !h.object.isInstancedMesh && !h.object.isSprite);
       let look = Math.atan2(c.position.z - f.z, c.position.x - f.x) - f.yaw; look = Math.atan2(Math.sin(look), Math.cos(look));
       // where the car's middle is on the screen (the eye looks at it, tilted down by its pitch), then a tap on the sky and one on the car
-      const fov = 62 * Math.PI / 180, sx = Math.tan(look) / (Math.tan(fov / 2) * innerWidth / innerHeight), sy = Math.tan(Math.atan2(0.75 - 1.62, Math.hypot(c.position.x - f.x, c.position.z - f.z)) - f.pitch) / Math.tan(fov / 2);
+      const fov = 62 * Math.PI / 180, sx = Math.tan(look) / (Math.tan(fov / 2) * innerWidth / innerHeight), sy = Math.tan(Math.atan2(0.75 - f.y, Math.hypot(c.position.x - f.x, c.position.z - f.z)) - f.pitch) / Math.tan(fov / 2);
       return { foot: !!f, view: document.documentElement.dataset.view, shown: c.visible, under, dist: +dist.toFixed(2), look: +(look * 180 / Math.PI).toFixed(1), seesCar: !!first && c.userData.pick.includes(first.object), feet: feet ? +feet.point.y.toFixed(3) : null,
         at: [Math.round((1 + sx) / 2 * innerWidth), Math.round((1 - sy) / 2 * innerHeight)], to: R.to, said: document.getElementById('arrive-b').textContent };
     }, id);
@@ -261,7 +269,7 @@ const open = (vp, mobile, more = {}) => openPage(browser, { ...vp, mobile, place
   ok('the hours switch', ui.night === 'true');
   ok('the screen opens on his list', ui.open && ui.rows > 100 && /driving/i.test(ui.list || ''), `${ui.list}: ${ui.rows} songs${ui.online ? '' : ' (from the copy in the page: the hub is out of reach here)'}`);
   ok('a song chosen shows on the screen', ui.title.length > 0 && (ui.online || /không phát được tiếng/.test(ui.said)), ui.title);
-  ok('the places to drive to', ui.places === 8 && ui.shut, `${ui.places} on the screen`);
+  ok('the places to drive to', ui.places === 11 && ui.shut, `${ui.places} on the screen`);
   ok('no errors on the page', logs.length === 0, logs.slice(0, 3).join(' | '));
   await page.context().close();
 }
@@ -281,6 +289,262 @@ for (const [name, vp] of [['upright', { width: 390, height: 743 }], ['on its sid
   ok(`telephone ${name}: it drives`, r.s > 20, `${Math.round(r.s)} m in 10 s; ${r.c.world.calls} + ${r.c.cabin.calls} calls`);
   ok(`telephone ${name}: the car's screen is in the picture, clear of the buttons`, inside && !under(r.bar, r.screen) && !under(r.road, r.screen) && !under(r.top, r.screen), `at ${Math.round(r.screen[0])}, ${Math.round(r.screen[1])} of ${r.w} × ${r.h}`);
   ok(`telephone ${name}: no errors`, logs.length === 0, logs.slice(0, 3).join(' | '));
+  await page.context().close();
+}
+
+/* ── on foot round a site, and through a door into a place and back (engine/world/foot.js; engine/nav.js is the one
+   walker). Nothing is named here: whatever sites say where he may walk (`walk`) and whatever doors the world lists
+   (`interiors`) are gone through. What is new moves, so it is held to numbers taken step by step: a place's pace
+   (1.75 m/s, 2.6 times that hurrying), the eye 1.52 m over the floor and still on level ground, never nearer a solid
+   than the walker's own radius, never out of the area, a tap on the ground walked to within 15 cm; a frame under the
+   world's ceiling on foot and under a place's inside; in by a door and out again with the hour, the car and the drive
+   as they were, the place given back to the card, nothing of the world drawn or stepped meanwhile. ── */
+const FOOT = { pace: 1.75, hurry: 2.6, eye: 1.52, place: { calls: 300, tris: 0.9e6 } };
+const footHelpers = () => {
+  const W = window.__world, T = {};
+  T.key = (code, down) => dispatchEvent(new KeyboardEvent(down ? 'keydown' : 'keyup', { code, key: code.replace(/^Key/, '').toLowerCase(), bubbles: true }));
+  T.at = () => { const a = W.walker().at(); return [a[0], a[1], a[2]]; };
+  /** holds the keys for n steps and gives back where he was after each */
+  T.run = (codes, n, dt = 1 / 60) => { const tr = []; for (const c of codes) T.key(c, true); for (let k = 0; k < n; k++) { W.step(dt); tr.push(T.at()); } for (const c of codes) T.key(c, false); W.step(dt); return tr; };
+  T.blocks = (s, feet = 0) => s.y1 - s.y0 >= 0.02 && s.y0 < feet + 1.45 && s.y1 > feet + 0.3;
+  T.gap = (x, z, s) => Math.hypot(Math.max(s.x0 - x, 0, x - s.x1), Math.max(s.z0 - z, 0, z - s.z1));             // from a point to a box, on the ground
+  T.segGap = (p, q, s) => { let m = 1e9; const n = Math.max(1, Math.ceil(Math.hypot(q[0] - p[0], q[1] - p[1]) / 0.1)); for (let k = 0; k <= n; k++) m = Math.min(m, T.gap(p[0] + (q[0] - p[0]) * k / n, p[1] + (q[1] - p[1]) * k / n, s)); return m; };
+  T.inArea = (area, x, z, e = 1e-6) => area.some(a => x >= a[0] - e && x <= a[2] + e && z >= a[1] - e && z <= a[3] + e);
+  /** a straight stretch of `len` metres inside the area with nothing solid within 45 cm of it: { p0, p1, heading } */
+  T.freeRun = (area, solids, len) => {
+    const hard = solids.filter(s => T.blocks(s));
+    for (const a of [...area].sort((p, q) => (q[2] - q[0]) * (q[3] - q[1]) - (p[2] - p[0]) * (p[3] - p[1]))) {
+      const wx = a[2] - a[0], wz = a[3] - a[1], alongZ = wz >= wx, L = alongZ ? wz : wx; if (L < len + 1) continue;
+      for (const f of [0.5, 0.3, 0.7, 0.15, 0.85]) for (let t = 0.5; t + len <= L - 0.5; t += 1) {
+        const p0 = alongZ ? [a[0] + wx * f, a[1] + t] : [a[0] + t, a[1] + wz * f], p1 = alongZ ? [p0[0], p0[1] + len] : [p0[0] + len, p0[1]];
+        if (hard.every(s => T.segGap(p0, p1, s) > 0.45)) return { p0, p1, heading: alongZ ? 180 : 90 };
+      }
+    }
+    return null;
+  };
+  /** a solid he can walk straight at from 1.5 m off, inside the area all the way: { from, heading, solid } */
+  T.wallRun = (area, solids, R) => {
+    const hard = solids.filter(s => T.blocks(s));
+    for (const s of hard) { if (s.car) continue;
+      for (const [nx, nz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) for (const f of [0.5, 0.3, 0.7, 0.1, 0.9]) {
+        const fx = nx ? (nx > 0 ? s.x1 : s.x0) : s.x0 + (s.x1 - s.x0) * f, fz = nz ? (nz > 0 ? s.z1 : s.z0) : s.z0 + (s.z1 - s.z0) * f;   // a point of that face
+        const from = [fx + nx * 1.5, fz + nz * 1.5], touch = [fx + nx * (R + 0.02), fz + nz * (R + 0.02)];
+        if (!T.inArea(area, from[0], from[1], 0) || !T.inArea(area, touch[0], touch[1], 0)) continue;
+        if (!hard.every(o => o === s || T.segGap(from, touch, o) > R + 0.1)) continue;
+        return { from, heading: nx > 0 ? 270 : nx < 0 ? 90 : nz > 0 ? 0 : 180, solid: s };
+      }
+    }
+    return null;
+  };
+  /** where his middle can get to from a point, on a grid of 20 cm: the area, less whatever a solid keeps him out of */
+  T.reach = (area, solids, R, from) => {
+    const hard = solids.filter(s => T.blocks(s)), C = 0.2, x0 = Math.min(...area.map(a => a[0])), z0 = Math.min(...area.map(a => a[1])), nx = Math.ceil((Math.max(...area.map(a => a[2])) - x0) / C) + 1, nz = Math.ceil((Math.max(...area.map(a => a[3])) - z0) / C) + 1;
+    const free = new Uint8Array(nx * nz);
+    for (const a of area) for (let i = Math.max(0, Math.ceil((a[0] - x0) / C)); i <= Math.min(nx - 1, Math.floor((a[2] - x0) / C)); i++) for (let j = Math.max(0, Math.ceil((a[1] - z0) / C)); j <= Math.min(nz - 1, Math.floor((a[3] - z0) / C)); j++) free[j * nx + i] = 1;
+    for (const s of hard) for (let i = Math.max(0, Math.floor((s.x0 - R - x0) / C)); i <= Math.min(nx - 1, Math.ceil((s.x1 + R - x0) / C)); i++) for (let j = Math.max(0, Math.floor((s.z0 - R - z0) / C)); j <= Math.min(nz - 1, Math.ceil((s.z1 + R - z0) / C)); j++) if (T.gap(x0 + i * C, z0 + j * C, s) < R) free[j * nx + i] = 0;
+    const cell = (x, z) => { let best = -1, bd = 1e9; const ci = Math.round((x - x0) / C), cj = Math.round((z - z0) / C); for (let i = ci - 3; i <= ci + 3; i++) for (let j = cj - 3; j <= cj + 3; j++) if (i >= 0 && j >= 0 && i < nx && j < nz && free[j * nx + i]) { const d = Math.hypot(x0 + i * C - x, z0 + j * C - z); if (d < bd) { bd = d; best = j * nx + i; } } return best; };
+    const seen = new Uint8Array(nx * nz), q = [cell(from[0], from[1])]; if (q[0] < 0) return { got: () => false, share: () => 0 }; seen[q[0]] = 1;
+    while (q.length) { const k = q.pop(), i = k % nx, j = (k - i) / nx; for (const [di, dj] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const a = i + di, b = j + dj; if (a < 0 || b < 0 || a >= nx || b >= nz) continue; const m = b * nx + a; if (free[m] && !seen[m]) { seen[m] = 1; q.push(m); } } }
+    return { got: (x, z) => { const k = cell(x, z); return k >= 0 && !!seen[k]; },
+      share: a => { let f = 0, g = 0; for (let i = Math.max(0, Math.ceil((a[0] - x0) / C)); i <= Math.min(nx - 1, Math.floor((a[2] - x0) / C)); i++) for (let j = Math.max(0, Math.ceil((a[1] - z0) / C)); j <= Math.min(nz - 1, Math.floor((a[3] - z0) / C)); j++) { if (free[j * nx + i]) f++; if (seen[j * nx + i]) g++; } return f ? g / f : 0; } };
+  };
+  T.box = id => { const e = document.getElementById(id); if (!e) return null; const st = getComputedStyle(e); if (st.display === 'none' || st.visibility === 'hidden' || e.hidden) return null; const b = e.getBoundingClientRect(); return b.width && b.height ? [b.left, b.top, b.right, b.bottom] : null; };
+  T.touch = (type, id, x, y) => document.getElementById('scene').dispatchEvent(new PointerEvent(type, { pointerId: id, pointerType: 'touch', isPrimary: true, clientX: x, clientY: y, bubbles: true, cancelable: true, button: 0 }));
+  /** the ground streams in as the world is stepped (a square a step at most): step until the squares round him are all there */
+  T.settle = async (reach = 2) => { for (let w = 0; w < 500; w++) { W.step(1 / 60); if (w > 4 && W.settled(reach)) break; await new Promise(f => setTimeout(f, 20)); } W.step(1 / 60); W.draw(); };
+  /** stand somewhere of a walk area: at the end of a drive that ends there, else in the middle of its biggest rectangle */
+  T.arrive = async w => {
+    await W.loadAll();
+    const r = W.routes().find(r => r.park && T.inArea(w.area, r.park.eye[0], r.park.eye[1], 4));
+    if (r) { W.route(r.id); W.go(); document.getElementById('b-skip').click(); await new Promise(f => setTimeout(f, 1300)); }
+    else { const a = [...w.area].sort((p, q) => (q[2] - q[0]) * (q[3] - q[1]) - (p[2] - p[0]) * (p[3] - p[1]))[0]; if (!W.mode()) { const any = W.routes().find(r => r.park); W.route(any.id); W.go(); document.getElementById('b-skip').click(); await new Promise(f => setTimeout(f, 1300)); } W.footTo((a[0] + a[2]) / 2, (a[1] + a[3]) / 2, 0, -4); }
+    await T.settle(); return r ? r.id : null;
+  };
+  window.__t = T;
+};
+{
+  const { page, logs } = await open({ width: 1280, height: 720 }, false);
+  await page.evaluate(footHelpers);
+  const W0 = await page.evaluate(async () => { const W = window.__world; await W.loadAll(); W.go(); W.setHour('sang'); return { walks: W.walks(), doors: W.doors(), hours: [...document.querySelectorAll('#hours button')].map(b => b.id.slice(2)) }; });
+  ok('on foot: the world says where he may walk and which doors lead into a place', W0.walks.length > 0 && W0.walks.every(w => w.area.length && w.area.every(a => a[2] >= a[0] && a[3] >= a[1])) && W0.doors.every(d => d.door.length === 3 && d.cua.length === 5),
+    `${W0.walks.map(w => `${w.id}: ${w.area.length} rectangle(s), ${w.solids} solid(s)`).join(' · ')}; doors: ${W0.doors.map(d => d.id).join(', ') || 'none'}`);
+  for (const w of W0.walks) {
+    const a = await page.evaluate(async ([w, F]) => {
+      const W = window.__world, T = window.__t, by = await T.arrive(w), f0 = W.foot(), R = W.walker().radius, out = { by, site: f0 && f0.site, walk: f0 && f0.walk, eye0: f0 && f0.y - f0.feet, said: document.getElementById('arrive-b').textContent, line: [document.getElementById('street').textContent, document.getElementById('say').textContent], view: document.documentElement.dataset.view };
+      // what a frame costs there, looking every way
+      out.cost = { calls: 0, tris: 0 }; for (let h = 0; h < 360; h += 45) { W.footTo(f0.x, f0.z, h, -4); W.step(1 / 60); W.draw(); const i = W.info(); out.cost.calls = Math.max(out.cost.calls, i.calls); out.cost.tris = Math.max(out.cost.tris, i.tris); }
+      const solids = W.walker().solids(), hard = solids.filter(s => T.blocks(s));
+      out.solids = solids.length; out.carBoxes = solids.filter(s => s.car).length;
+      // the area is one piece: from where he stands his feet can take him into every rectangle of it, and to every door that lets out into it
+      const reach = T.reach(w.area, solids.filter(s => !s.car), R, [f0.x, f0.z]);
+      out.piece = { cut: w.area.map((r, i) => [i, reach.share(r)]).filter(([, sh]) => sh < 0.5), doors: W.doors().filter(d => d.out && T.inArea(w.area, d.out[0], d.out[1], 0)).map(d => [d.id, reach.got(d.out[0], d.out[1])]) };
+      // the pace, walking and hurrying, and the eye's height on the way
+      const run = T.freeRun(w.area, solids, 8) || T.freeRun(w.area, solids, 4);
+      if (run) {
+        const len = Math.hypot(run.p1[0] - run.p0[0], run.p1[1] - run.p0[1]);
+        W.footTo(run.p0[0], run.p0[1], run.heading, -4); const p = T.at(), n1 = Math.floor((len - 0.6) / F.pace * 60), tr = T.run(['KeyW'], n1);
+        out.pace = Math.hypot(tr[n1 - 1][0] - p[0], tr[n1 - 1][2] - p[2]) / (n1 / 60);
+        W.footTo(run.p0[0], run.p0[1], run.heading, -4); const n2 = Math.floor((len - 0.6) / (F.pace * F.hurry) * 60), tr2 = T.run(['KeyW', 'ShiftLeft'], n2);
+        out.hurry = Math.hypot(tr2[n2 - 1][0] - p[0], tr2[n2 - 1][2] - p[2]) / (n2 / 60);
+        const ys = [p, ...tr, ...tr2].map(q => q[1]); out.eye = [Math.min(...ys), Math.max(...ys)]; out.bob = Math.max(...tr.map((q, i) => (i ? Math.abs(q[1] - tr[i - 1][1]) : 0)));
+        const d = Math.min(5, len - 1); out.run = run; out.tapTo = [run.p0[0] + (run.p1[0] - run.p0[0]) * d / len, run.p0[1] + (run.p1[1] - run.p0[1]) * d / len];
+      }
+      // hurrying every way from the middle of each rectangle: held in the area, and off every solid by the walker's radius
+      let worstOut = 0, worstIn = 9, steps = 0;
+      for (const r of w.area.slice(0, 6)) {
+        const cx = (r[0] + r[2]) / 2, cz = (r[1] + r[3]) / 2; if (hard.some(s => T.gap(cx, cz, s) < R + 0.05)) continue;
+        for (let h = 0; h < 360; h += 45) {
+          W.footTo(cx, cz, h, -4);
+          for (const q of T.run(['KeyW', 'ShiftLeft'], 300)) { steps++; if (!T.inArea(w.area, q[0], q[2])) worstOut = Math.max(worstOut, 1); for (const s of hard) worstIn = Math.min(worstIn, T.gap(q[0], q[2], s)); }
+        }
+      }
+      out.held = { steps, worstOut, nearest: worstIn, R };
+      // straight at a solid for five seconds: stopped at it, outside it
+      const wall = T.wallRun(w.area, solids, R);
+      if (wall) { W.footTo(wall.from[0], wall.from[1], wall.heading, -4); const tr = T.run(['KeyW'], 300), q = tr[tr.length - 1]; out.wall = { gap: T.gap(q[0], q[2], wall.solid), min: Math.min(...tr.map(q => T.gap(q[0], q[2], wall.solid))), from: wall.from }; }
+      // and at his own car, if it stands in reach
+      const car = W.myCar();
+      if (car.visible && solids.some(s => s.car)) {
+        const boxes = solids.filter(s => s.car); let best = null;
+        for (let h = 0; h < 360; h += 30) { const fx = car.position.x + Math.sin(h * Math.PI / 180) * 4.2, fz = car.position.z - Math.cos(h * Math.PI / 180) * 4.2; if (T.inArea(w.area, fx, fz, 0) && hard.every(s => T.gap(fx, fz, s) > R + 0.05)) { best = [fx, fz, (h + 180) % 360]; break; } }
+        if (best) { W.footTo(best[0], best[1], best[2], -4); const tr = T.run(['KeyW'], 300); out.car = { min: Math.min(...tr.map(q => Math.min(...boxes.map(s => T.gap(q[0], q[2], s))))), moved: Math.hypot(tr[299][0] - best[0], tr[299][2] - best[1]) }; }
+      }
+      return out;
+    }, [w, FOOT]);
+    ok(`on foot · ${w.id}: he stands there and may walk; the slip and the line under the name say so`, a.view === 'foot' && a.site === w.id && a.walk && Math.abs(a.eye0 - FOOT.eye) < 1e-6 && (!a.by || /đi bộ được/.test(a.said)) && /Đi bộ/.test(a.line[1]),
+      `${a.by ? 'at the end of ' + a.by : 'put there (no drive ends in this area)'}; "${a.line[0]}" · "${a.line[1]}"${a.by ? ' · "' + a.said + '"' : ''}`);
+    ok(`on foot · ${w.id}: its area is one piece: his feet can take him from where he stands into every part of it, and to every door that lets him out into it`, a.piece.cut.length === 0 && a.piece.doors.every(([, got]) => got),
+      a.piece.cut.length ? `NOT reached: ${a.piece.cut.map(([i, sh]) => `rectangle ${i} [${w.area[i].join(', ')}] (${Math.round(sh * 100)}% of it)`).join('; ')}` : `${w.area.length} rectangle(s) reached; doors: ${a.piece.doors.map(([id, got]) => id + (got ? ' reached' : ' NOT reached')).join(', ') || 'none lets out here'}`);
+    ok(`on foot · ${w.id}: a place's pace, the eye ${FOOT.eye} m over the ground and still`, a.pace > FOOT.pace * 0.97 && a.pace < FOOT.pace * 1.03 && a.hurry > FOOT.pace * FOOT.hurry * 0.95 && a.hurry < FOOT.pace * FOOT.hurry * 1.03 && a.eye && a.eye[1] - a.eye[0] < 0.01 && a.bob < 0.01,
+      a.pace ? `${a.pace.toFixed(2)} m/s walking, ${a.hurry.toFixed(2)} m/s hurrying; the eye between ${a.eye[0].toFixed(3)} and ${a.eye[1].toFixed(3)} m, ${(a.bob * 1000).toFixed(1)} mm from one frame to the next at most` : 'no free stretch of 4 m found in its area');
+    if (a.run) {                                                                   // a tap on the ground some metres ahead: walked to
+      const at = await page.evaluate(([run, to]) => { const W = window.__world; document.getElementById('arrive').classList.remove('on'); W.footTo(run.p0[0], run.p0[1], run.heading, -4); W.step(1 / 60); W.draw(); return W.walker().project(to[0], W.foot().feet, to[1]); }, [a.run, a.tapTo]);
+      await page.mouse.click(at[0], at[1]);
+      const t = await page.evaluate(async to => { const W = window.__world, T = window.__t; let n = 0; W.step(1 / 60); while (W.walker().busy && n++ < 900) W.step(1 / 60); const q = T.at(); return { d: Math.hypot(q[0] - to[0], q[2] - to[1]), s: n / 60 }; }, a.tapTo);
+      ok(`on foot · ${w.id}: a tap on the ground and he walks there`, t.d < 0.15, `${t.d.toFixed(2)} m from where the tap fell, after ${t.s.toFixed(1)} s`);
+    }
+    ok(`on foot · ${w.id}: held inside the area, and never nearer a solid than his own radius`, a.held.steps > 1000 && a.held.worstOut === 0 && a.held.nearest > a.held.R - 0.002,
+      `${a.held.steps} steps hurrying eight ways from the middle of each rectangle: ${a.held.worstOut ? 'OUT of the area' : 'always inside'}; nearest to a solid ${a.held.nearest > 8 ? '(none near)' : a.held.nearest.toFixed(3) + ' m'} (radius ${a.held.R} m)`);
+    ok(`on foot · ${w.id}: straight at a wall for five seconds he stands at it, outside it`, !!a.wall && a.wall.min > a.held.R - 0.002 && a.wall.gap < a.held.R + 0.03,
+      a.wall ? `${a.wall.gap.toFixed(3)} m from it at the end, never nearer than ${a.wall.min.toFixed(3)} m` : `no solid to walk at inside the area (${a.solids} solids)`);
+    if (a.car) ok(`on foot · ${w.id}: his own car stands in his way`, a.carBoxes > 0 && a.car.min > a.held.R - 0.002 && a.car.moved > 1, `straight at it from 4.2 m: stopped ${a.car.min.toFixed(3)} m from it after ${a.car.moved.toFixed(2)} m`);
+    ok(`on foot · ${w.id}: a frame stays under the world's ceiling`, a.cost.calls <= CEIL.calls && a.cost.tris <= CEIL.tris, `${a.cost.calls} calls, ${Math.round(a.cost.tris / 1000)}k triangles`);
+  }
+  /* the doors */
+  for (const d of W0.doors) {
+    const pre = await page.evaluate(async ([d, hours]) => {
+      const W = window.__world, T = window.__t, ex = {};
+      if (!W.mode()) { const any = W.routes().find(r => r.park); W.route(any.id); W.go(); document.getElementById('b-skip').click(); await new Promise(f => setTimeout(f, 1300)); }
+      const at = d.out || [d.door[0], d.door[2] + 3, 0]; W.footTo(at[0], at[1], Math.atan2(d.door[0] - at[0], at[1] - d.door[2]) * 180 / Math.PI, 0); await T.settle();   // (he comes out with his back to the door: turned round to it here)
+      for (const h of hours) { W.setHour(h); ex[h] = W.info().exposure; }             // what the world's own light sets, hour by hour
+      W.setHour(hours[hours.length - 1]); document.getElementById('arrive').classList.remove('on');
+      for (let k = 0; k < 20; k++) W.step(1 / 60); W.draw();
+      const f = W.foot(), hot = W.walker().hot().find(h => h.id === 'door:' + d.id), p = W.walker().project(...d.door), car = W.myCar(), c = W.car();
+      window.__t.black = { on: 0, off: 0 }; new MutationObserver(() => { const on = document.getElementById('fade').classList.contains('on'); if (on && !window.__t.black.on) window.__t.black.on = performance.now(); if (!on && window.__t.black.on && !window.__t.black.off) window.__t.black.off = performance.now(); }).observe(document.getElementById('fade'), { attributes: true });
+      return { f, hot, p, w: innerWidth, h: innerHeight, mem: W.info(), ex, hour: hours[hours.length - 1], car: [car.position.x, car.position.y, car.position.z, car.visible], drive: [c.s, c.phase, c.x, c.z], dist: Math.hypot(d.door[0] - f.x, d.door[2] - f.z), wind: W.plantTime() };
+    }, [d, W0.hours]);
+    ok(`door · ${d.id}: from where he comes out, turned round to it, its bright dot is in the picture`, !!pre.hot && pre.hot.shown && pre.p[0] > 8 && pre.p[0] < pre.w - 8 && pre.p[1] > 8 && pre.p[1] < pre.h - 8 && pre.p[2] < 1,
+      `${pre.dist.toFixed(1)} m off, at ${Math.round(pre.p[0])}, ${Math.round(pre.p[1])} of ${pre.w} × ${pre.h}`);
+    await page.mouse.click(pre.p[0], pre.p[1]);
+    await page.waitForFunction(() => window.__world.mode() === 'inside' && window.__t.black.off, null, { timeout: 60000 }).catch(() => {});
+    const inn = await page.evaluate(async ([d, P]) => {
+      const W = window.__world, T = window.__t, I = W.inside(); if (!I) return null;
+      const out = { I, view: document.documentElement.dataset.view, line: [document.getElementById('street').textContent, document.getElementById('say').textContent], black: T.black.off - T.black.on, at0: W.walker().at() };
+      // nothing of the world is drawn or stepped while he is inside
+      let drawn = 0; const sc = W.scene(), was = sc.onBeforeRender, c0 = JSON.stringify([W.car().s, W.car().phase]), wind0 = W.plantTime(); sc.onBeforeRender = () => { drawn++; };
+      for (let k = 0; k < 30; k++) { W.step(1 / 60); if (k % 10 === 0) W.draw(); } sc.onBeforeRender = was;
+      out.world = { drawn, same: c0 === JSON.stringify([W.car().s, W.car().phase]), wind: W.plantTime() - wind0 };
+      // what a frame costs from each of the place's views
+      let calls = 0, tris = 0, worst = '';
+      for (const [k, pose] of I.views) { W.walker().setPose(...pose); W.step(1 / 60); W.draw(); const i = W.info(); if (i.calls > calls) { calls = i.calls; worst = k; } tris = Math.max(tris, i.tris); }
+      out.cost = { calls, tris, worst, views: I.views.length };
+      // the walker inside: the place's own pace, held by its walls and bounds
+      const B = I.bounds, R = W.walker().radius; W.walker().setPose(...d.cua); const p = T.at(); let outB = 0, near = 9; const solids = W.walker().solids().filter(s => T.blocks(s, W.walker().feet));
+      for (let h = 0; h < 360; h += 45) { W.walker().setPose(d.cua[0], d.cua[1], d.cua[2], h, 0); for (const q of T.run(['KeyW', 'ShiftLeft'], 240)) { if (B && (q[0] < B.x0 - 1e-6 || q[0] > B.x1 + 1e-6 || q[2] < B.z0 - 1e-6 || q[2] > B.z1 + 1e-6)) outB = 1; if (!I.floor) for (const s of solids) near = Math.min(near, T.gap(q[0], q[2], s)); } }
+      W.walker().setPose(...d.cua); const tr = T.run(['KeyW'], 30); out.walk = { outB, near, R, moved: Math.hypot(tr[29][0] - p[0], tr[29][2] - p[2]), floor: I.floor };
+      // its bright dots: one opens a card, which closes when he walks on; the hours are the place's to show
+      const dot = I.dots.find(x => x.id !== 'ra-ngoai'); W.walker().setPose(...d.cua);
+      if (dot) { W.walker().touch(dot.id); out.card = W.walker().card(); out.cardBox = T.box('card'); T.run(['KeyW'], 12); T.run(['KeyS'], 12); out.cardAfter = W.walker().card(); }
+      out.hours = {}; for (const b of document.querySelectorAll('#hours button')) { b.click(); W.step(1 / 60); W.draw(); out.hours[b.id.slice(2)] = [W.inside().hour, W.info().exposure]; }
+      out.exit = I.dots.find(x => x.id === 'ra-ngoai') || null;
+      // turned to the door from where he came in: where its dot is on the screen
+      if (out.exit) { const e = out.exit.pos, dx = e[0] - d.cua[0], dz = e[2] - d.cua[2], hd = Math.atan2(dx, -dz) * 180 / Math.PI, pt = Math.atan2(e[1] - d.cua[1], Math.hypot(dx, dz)) * 180 / Math.PI; W.walker().setPose(d.cua[0], d.cua[1], d.cua[2], hd, pt); W.step(1 / 60); W.draw(); out.exitAt = W.walker().project(...e); out.exitDist = Math.hypot(dx, dz); }
+      T.black = { on: 0, off: 0 }; new MutationObserver(() => { const on = document.getElementById('fade').classList.contains('on'); if (on && !T.black.on) T.black.on = performance.now(); if (!on && T.black.on && !T.black.off) T.black.off = performance.now(); }).observe(document.getElementById('fade'), { attributes: true });
+      return out;
+    }, [d, pre]);
+    ok(`door · ${d.id}: a tap on its dot and he stands inside, at the place's door`, !!inn && inn.view === 'inside' && inn.I.id === d.id && [0, 1, 2].every(k => Math.abs(inn.at0[k] - d.cua[k]) < 0.02) && d.exit && !!inn.exit,
+      inn ? `"${inn.line[0]}" · "${inn.line[1]}"; ${inn.I.meshes} meshes, ${inn.I.solids} solids, ${inn.I.dots.length} bright dots${d.exit ? '' : '; the place has NO view named cua'}${inn.exit ? '' : '; NO dot named ra-ngoai'}` : 'NOT inside after the tap');
+    if (!inn) continue;
+    ok(`door · ${d.id}: the place is built in the dark`, inn.I.builtMs < 6000 && inn.black > 900 && inn.black < 9000, `built and first drawn in ${inn.I.builtMs} ms; the page black for ${Math.round(inn.black)} ms from the first darkening to the picture back (software drawing here: a telephone's own time is to be measured on it)`);
+    ok(`door · ${d.id}: inside, nothing of the world is drawn or stepped`, inn.world.drawn === 0 && inn.world.same, `${inn.world.drawn} frames of the world in 30 steps; the drive ${inn.world.same ? 'as it was' : 'MOVED'}; the plants' clock ${inn.world.wind === 0 ? 'stood' : 'ran with the place (it has trees of its own outside its glass)'}`);
+    ok(`door · ${d.id}: a frame inside stays under a place's ceiling`, inn.cost.calls <= FOOT.place.calls && inn.cost.tris <= FOOT.place.tris, `${inn.cost.calls} calls (from "${inn.cost.worst}"), ${Math.round(inn.cost.tris / 1000)}k triangles at most, over its ${inn.cost.views} views`);
+    ok(`door · ${d.id}: he walks in it as in a place: held by its bounds${inn.walk.floor ? '' : ' and off its solids by his own radius (to a centimetre)'}`, inn.walk.outB === 0 && inn.walk.moved > 0.02 && (inn.walk.floor || inn.walk.near > inn.walk.R - 0.01),
+      `eight ways from the door, hurrying: ${inn.walk.outB ? 'OUT of its bounds' : 'inside its bounds'}; ${inn.walk.floor ? 'a place of more than one floor: its solids are not measured here' : 'nearest to a solid ' + (inn.walk.near > 8 ? '(none near)' : inn.walk.near.toFixed(3) + ' m')}; ${inn.walk.moved.toFixed(2)} m in half a second from the door`);
+    if (inn.card !== undefined) ok(`door · ${d.id}: a bright dot inside opens its card; the card closes when he walks on`, !!inn.card && !!inn.cardBox && inn.cardAfter === null, inn.card ? `"${inn.card.title}"` : 'no card opened');
+    const hrs = Object.entries(inn.hours);
+    ok(`door · ${d.id}: the hour comes in with him and the buttons turn the place's own`, inn.I.hour === (d.hours.includes(pre.hour) ? pre.hour : inn.I.hour) && hrs.every(([h, [got]]) => !d.hours.includes(h) || got === h) && new Set(hrs.map(([, [got]]) => got)).size >= Math.min(2, d.hours.length),
+      `came in at "${pre.hour}": the place at "${inn.I.hour}"; ${hrs.map(([h, [got, e]]) => `${h} → ${got} (exposure ${e})`).join(', ')}${d.hours.length < W0.hours.length ? ` — the place has only ${d.hours.join(', ')}` : ''}`);
+    // out by the door's own dot
+    if (inn.exitAt && inn.exitDist < 6.5 && inn.exitAt[2] < 1) await page.mouse.click(inn.exitAt[0], inn.exitAt[1]); else await page.evaluate(() => document.getElementById('f-out').click());
+    await page.waitForFunction(() => window.__world.mode() === 'foot' && window.__t.black.off, null, { timeout: 60000 }).catch(() => {});
+    const back = await page.evaluate(async ([d, P, hours]) => {
+      const W = window.__world, T = window.__t; await T.settle(); const f = W.foot(), car = W.myCar(), c = W.car(), now = hours[hours.length - 1];
+      const out = { f, view: document.documentElement.dataset.view, car: [car.position.x, car.position.y, car.position.z, car.visible], drive: [c.s, c.phase, c.x, c.z], exposure: W.info().exposure, pressed: (document.querySelector('#hours button[aria-pressed="true"]') || {}).id, now, black: T.black.off - T.black.on };
+      // three more rounds, without the fade: what the card holds comes back to what it held
+      W.step(1 / 60); W.draw(); const m0 = W.info(); const rounds = [];
+      for (let k = 0; k < 3; k++) { await W.enter(d.id, true); for (let j = 0; j < 4; j++) W.step(1 / 60); W.draw(); const mi = W.info(); await W.leave(true); await T.settle(); W.step(1 / 60); W.draw(); const mo = W.info(); rounds.push([mi.geoms, mi.tex, mo.geoms, mo.tex]); }
+      out.mem = { before: [m0.geoms, m0.tex], rounds };
+      // the two buttons: out of a place, and back into the car
+      await W.enter(d.id, true); W.step(1 / 60); out.btnOut = !!T.box('f-out') && !T.box('f-car'); await W.leave(true); await T.settle(); out.btnCar = !!T.box('f-car') && !T.box('f-out');
+      return out;
+    }, [d, pre, W0.hours]);
+    const want = d.out || null;
+    ok(`door · ${d.id}: a touch on the door inside and he is out again where the door lets him out, the car and the drive as they were`, back.view === 'foot' && !!back.f && (!want || (Math.hypot(back.f.x - want[0], back.f.z - want[1]) < 0.3 && Math.abs(((back.f.heading - want[2] + 540) % 360) - 180) < 1)) && JSON.stringify(back.car) === JSON.stringify(pre.car) && JSON.stringify(back.drive) === JSON.stringify(pre.drive),
+      `${inn.exitAt && inn.exitDist < 6.5 && inn.exitAt[2] < 1 ? 'by a tap on its dot' : 'by the button (its dot was not in reach of a tap from the door)'}; at ${back.f ? back.f.x.toFixed(1) + ', ' + back.f.z.toFixed(1) + ' facing ' + Math.round(back.f.heading) + '°' : '—'}${want ? ` (the door lets out at ${want.join(', ')})` : ''}; black for ${Math.round(back.black)} ms`);
+    ok(`door · ${d.id}: out again the hour is the one it became inside, and the light is the world's own`, back.pressed === 'h-' + back.now && Math.abs(back.exposure - pre.ex[back.now]) < 1e-9, `"${back.now}": exposure ${back.exposure} (the world's ${pre.ex[back.now]})`);
+    const last = back.mem.rounds[2];
+    ok(`door · ${d.id}: in and out three times more, and the card holds what it held`, Math.abs(last[2] - back.mem.before[0]) <= 4 && Math.abs(last[3] - back.mem.before[1]) <= 4 && back.btnOut && back.btnCar,
+      `geometries ${back.mem.before[0]} → ${back.mem.rounds.map(r => r[0] + ' inside, ' + r[2] + ' out').join(' → ')}; pictures ${back.mem.before[1]} → ${back.mem.rounds.map(r => r[1] + ' inside, ' + r[3] + ' out').join(' → ')}`);
+  }
+  if (W0.walks.length) {
+    // the button under the name: back at the wheel
+    const b = await page.evaluate(async () => { const W = window.__world; document.getElementById('f-car').click(); await new Promise(f => setTimeout(f, 1300)); W.step(1 / 60); return { mode: W.mode(), view: document.documentElement.dataset.view, car: W.myCar().visible, unit: document.getElementById('unit').classList.contains('open') }; });
+    ok('on foot: the button under the name puts him back at the wheel', b.mode === null && b.view === 'cabin' && !b.car && b.unit);
+  }
+  ok('on foot and through doors: no errors on the page', logs.length === 0, logs.slice(0, 3).join(' | '));
+  await page.context().close();
+}
+/* a telephone, upright and on its side: the left thumb's ring, a card and the buttons keep clear of one another */
+for (const [name, vp] of [['upright', { width: 390, height: 743 }], ['on its side', { width: 844, height: 390 }]]) {
+  const { page, logs } = await open(vp, true);
+  await page.evaluate(footHelpers);
+  const r = await page.evaluate(async () => {
+    const W = window.__world, T = window.__t; await W.loadAll(); W.go(); const w = W.walks()[0], d = W.doors()[0]; if (!w) return null;
+    await T.arrive(w); const out = { slip: !!T.box('arrive') && document.getElementById('arrive').classList.contains('on'), w: innerWidth, h: innerHeight };
+    T.touch('pointerdown', 5, innerWidth * 0.7, innerHeight * 0.3); T.touch('pointerup', 5, innerWidth * 0.7, innerHeight * 0.3); W.step(1 / 60);   // a touch on the picture puts the slip about the arrival away
+    out.slipAfter = document.getElementById('arrive').classList.contains('on');
+    const run = T.freeRun(w.area, W.walker().solids(), 4); if (run) W.footTo(run.p0[0], run.p0[1], run.heading, -4);
+    const p0 = T.at(), sx = innerWidth * 0.2, sy = innerHeight * 0.75;
+    T.touch('pointerdown', 7, sx, sy); T.touch('pointermove', 7, sx, sy - 60); for (let k = 0; k < 60; k++) W.step(1 / 60); W.draw();
+    out.ring = T.box('stick'); out.moved = Math.hypot(T.at()[0] - p0[0], T.at()[2] - p0[2]); out.boxes = { name: T.box('name'), hours: T.box('hours'), say: T.box('say'), car: T.box('f-car') }; out.cost = W.info();
+    T.touch('pointerup', 7, sx, sy - 60); W.step(1 / 60); out.ringAfter = T.box('stick');
+    if (d) {
+      await W.enter(d.id, true); W.step(1 / 60); W.draw(); const I = W.inside(), dot = I.dots.find(x => x.id !== 'ra-ngoai');
+      if (dot) { W.walker().touch(dot.id); W.step(1 / 60); out.card = T.box('card'); out.in = { name: T.box('name'), hours: T.box('hours'), say: T.box('say'), out: T.box('f-out') };
+        T.touch('pointerdown', 9, sx, Math.max(innerHeight * 0.4, Math.min(sy, (out.card ? out.card[1] : innerHeight) - 8))); out.cardWithRing = T.box('card'); out.ring2 = T.box('stick'); T.touch('pointerup', 9, sx, sy); }
+      out.inside = W.info(); await W.leave(true);
+    }
+    return out;
+  });
+  const hit = (a, b) => a && b && a[0] < b[2] && a[2] > b[0] && a[1] < b[3] && a[3] > b[1];
+  if (r) {
+    ok(`telephone ${name}, on foot: the slip about the arrival goes at a touch, the left thumb's ring walks him`, r.slip && !r.slipAfter && !!r.ring && r.moved > 1 && !r.ringAfter, `${r.moved.toFixed(2)} m in a second with the thumb pushed up`);
+    ok(`telephone ${name}, on foot: the ring, the name, the hours and the line under the name keep clear of one another`, !!r.ring && Object.values(r.boxes).every(b => !hit(r.ring, b)) && !hit(r.boxes.say, r.boxes.name) && !hit(r.boxes.say, r.boxes.hours) && !hit(r.boxes.car, r.boxes.name) && !hit(r.boxes.car, r.boxes.hours) && !!r.boxes.car,
+      `ring ${r.ring ? r.ring.map(Math.round).join(',') : '—'}; "Lên xe" ${r.boxes.car ? r.boxes.car.map(Math.round).join(',') : '—'}; ${r.cost.calls} calls`);
+    if (r.card !== undefined) ok(`telephone ${name}, inside: a card keeps clear of the name, the hours and the line under the name, and goes when the thumb takes the stick`, !!r.card && Object.values(r.in).every(b => !hit(r.card, b)) && !!r.in.out && r.cardWithRing === null && !!r.ring2,
+      `card ${r.card ? r.card.map(Math.round).join(',') : '—'} of ${r.w} × ${r.h}; "Ra ngoài" ${r.in.out ? r.in.out.map(Math.round).join(',') : '—'}`);
+  }
+  ok(`telephone ${name}, on foot: no errors`, logs.length === 0, logs.slice(0, 3).join(' | '));
   await page.context().close();
 }
 
@@ -363,9 +627,14 @@ for (const [name, vp] of [['upright', { width: 390, height: 743 }], ['on its sid
     for (let i = 0; i < ra.pts.length; i += 2) { const x = ra.pts[i] / 1000, z = ra.pts[i + 1] / 1000; if (x > 3105 && x < 3120 && z > 8632 && z < 8836) { east.push(xAt(al.wall, z) - x); west.push(x - xAt(al.west, z)); } }
     ok('home: the alley is walled on its east and the buildings\' backs close it on its west — under 9 m between them — and the car passes with a metre clear of either', east.length > 50 && east.every((d, i) => d > 1.91 && west[i] > 1.91 && d + west[i] < 9.0),
       `${east.length} points of the way in: the wall ${Math.min(...east).toFixed(1)}–${Math.max(...east).toFixed(1)} m to the east of the car's middle, the buildings ${Math.min(...west).toFixed(1)}–${Math.max(...west).toFixed(1)} m to the west, ${Math.min(...east.map((d, i) => d + west[i])).toFixed(1)}–${Math.max(...east.map((d, i) => d + west[i])).toFixed(1)} m between them`);
-    const F = AZ.faces[AZ.home.face], sw = (F.z1 - F.z0) / F.stalls, sz = F.z0 + (AZ.home.stall + 0.5) * sw, P = ra.park;
-    ok('home: behind the building the car stands nose in, in a stall of the carport under the floor above, clear of the posts either side', Math.abs(P.z - sz) < 0.05 && Math.abs(P.x - (F.x - 3.0)) < 0.1 && Math.cos(P.a) < -0.99 && sw / 2 - 0.08 - 0.91 > 0.3,
-      `its middle ${(F.x - P.x).toFixed(2)} m inside the building's face, ${Math.abs(P.z - sz).toFixed(2)} m off the stall's middle, the posts ${(sw / 2 - 0.08 - 0.91).toFixed(2)} m from its sides`);
+    // his space is inside the way in with the bins (his words, 29/11/2026): the drive ends on the alley at that way in, and the
+    // car stands under the south wing behind it — its stall, the slab he stands on and the way in are the plan's (anza.json: house, home)
+    const HS = AZ.house, cp = HS.carports[AZ.home.carport], e0 = HS.outline[cp.edge], e1 = HS.outline[(cp.edge + 1) % HS.outline.length], EL = Math.hypot(e1[0] - e0[0], e1[1] - e0[1]), eu = [(e1[0] - e0[0]) / EL, (e1[1] - e0[1]) / EL], en = [eu[1], -eu[0]];
+    const sw = EL / cp.stalls, s0 = (AZ.home.stall + 0.5) * sw, mid = [e0[0] + eu[0] * s0 - en[0] * 2.9, e0[1] + eu[1] * s0 - en[1] * 2.9], P = ra.park, end = [ra.pts[ra.pts.length - 2] / 1000, ra.pts[ra.pts.length - 1] / 1000];
+    const inside = (poly, [x, z]) => { let c = false; for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) { const [xi, zi] = poly[i], [xj, zj] = poly[j]; if ((zi > z) !== (zj > z) && x < (xj - xi) * (z - zi) / (zj - zi) + xi) c = !c; } return c; };
+    ok('home: the drive ends on the alley at the way in with the bins; the car stands nose in under the south wing behind it, in a stall, clear of the posts either side, and he on the slab before it',
+      Math.hypot(end[0] - AZ.home.gate[0], end[1] - AZ.home.gate[1]) < 3.0 && Math.hypot(P.x - mid[0], P.z - mid[1]) < 0.05 && Math.abs(Math.cos(P.a) + en[0]) < 0.01 && Math.abs(Math.sin(P.a) + en[1]) < 0.01 && sw / 2 - 0.08 - 0.91 > 0.3 && inside(HS.slab, P.eye),
+      `the drive's end ${Math.hypot(end[0] - AZ.home.gate[0], end[1] - AZ.home.gate[1]).toFixed(2)} m from the way in; the car ${Math.hypot(P.x - mid[0], P.z - mid[1]).toFixed(2)} m off its stall's middle (stall ${AZ.home.stall + 1} of ${cp.stalls} from the alley: GUESSED), the posts ${(sw / 2 - 0.08 - 0.91).toFixed(2)} m from its sides; he ${inside(HS.slab, P.eye) ? 'on' : 'OFF'} the slab`);
     const rc = routes.find(r => r.id === 'att-anza-1c'), near = [...AZ.park.row, ...AZ.park.trees.map(t => t.slice(1))].filter(([x, z]) => Math.hypot(x - rc.park.x, z - rc.park.z) < 15).length;
     ok('home: at Emerald the car stands under the trees along the church\'s lawn', near >= 4, `${near} trees within 15 m of it`); }
   ok('the kerbs close up: a round corner begins where a walk\'s kerb ends', corners.length > 800 && met >= 0.97 * corners.length, `${met} of ${corners.length} corner ends meet a kerb's end (the others: a side with no kerb of its own)`);
@@ -421,7 +690,213 @@ for (const [name, vp] of [['upright', { width: 390, height: 743 }], ['on its sid
     `line at x ${LOT.driveLine}; out at x ${Math.min(...out).toFixed(1)}…${Math.max(...out).toFixed(1)}, in at x ${Math.min(...back).toFixed(1)}…${Math.max(...back).toFixed(1)}`);
 }
 
+/* ── amie: 20710 Amie Ave, "Emerald Victoria" (amie.json, amie.js) — the site held to its plan and to the tiles, the car in its
+   stall, the pool in the court, the way on foot from the car to the pool and out to the two streets, what a frame costs ── */
+{
+  const fs = await import('fs'), dir = new URL('./world/', import.meta.url), AM = JSON.parse(fs.readFileSync(new URL('./amie.json', import.meta.url))), B = AM.building;
+  const inside = (pts, x, z) => { let c = false; for (let i = 0, j = pts.length - 1; i < pts.length; j = i++) { const [xi, zi] = pts[i], [xj, zj] = pts[j]; if ((zi > z) !== (zj > z) && x < (xj - xi) * (z - zi) / (zj - zi) + xi) c = !c; } return c; };
+  // the map's own blocks for the house, the small building in its court and the carports are out of the tiles
+  const boxes = [[Math.min(...B.outer.map(p => p[0])), Math.min(...B.outer.map(p => p[1])), Math.max(...B.outer.map(p => p[0])), Math.max(...B.outer.map(p => p[1]))], ...AM.carports.map(c => c.box)]; let left = 0, seen = 0;
+  for (const [ti, tj] of [[8, 17], [8, 18]]) {
+    const f = new URL(`tiles/${ti}_${tj}.json`, dir); if (!fs.existsSync(f)) continue;
+    for (const b of JSON.parse(fs.readFileSync(f)).b || []) { let cx = 0, cz = 0, n = 0; for (let i = 2; i + 1 < b.length; i += 2) { cx += b[i] / 10 + ti * 500; cz += b[i + 1] / 10 + tj * 500; n++; } cx /= n; cz /= n; seen++; if (boxes.some(([x0, z0, x1, z1]) => cx > x0 && cx < x1 && cz > z0 && cz < z1)) left++; }
+  }
+  ok('amie: where the site builds the house and its carports the tiles build none of the map\'s blocks', seen > 50 && left === 0, `${seen} buildings in the two squares, ${left} of them inside the complex`);
+  const R = JSON.parse(fs.readFileSync(new URL('routes/att-amie.json', dir))), P = R.park, pk = AM.arrive.park;
+  ok('amie: the way there ends at the mouth of the drive from Emerald St, and the car is put in the plan\'s stall', Math.hypot(R.pts[R.pts.length - 2] / 1000 - AM.arrive.gate[0], R.pts[R.pts.length - 1] / 1000 - AM.arrive.gate[1]) < 6 && Math.abs(P.x - pk.x) < 0.02 && Math.abs(P.z - pk.z) < 0.02 && R.length > 13000 && R.length < 15500,
+    `${Math.round(R.length)} m; it ends ${Math.hypot(R.pts[R.pts.length - 2] / 1000 - AM.arrive.gate[0], R.pts[R.pts.length - 1] / 1000 - AM.arrive.gate[1]).toFixed(1)} m from the gate; the car at ${P.x}, ${P.z}`);
+  // the pool lies where the satellite picture has it, in the court, on its deck, clear of the small house; the spa beside it
+  { const o = AM.pool.outline, xs = o.map(p => p[0]), zs = o.map(p => p[1]), [dx0, dz0, dx1, dz1] = AM.pool.deck, hb = AM.hut.box, cw = AM.pool.coping, [sx, sz] = AM.pool.spa.at, so = AM.pool.spa.r + AM.pool.spa.rim;
+    const ext = [Math.min(...xs), Math.min(...zs), Math.max(...xs), Math.max(...zs)], seen = [4263.5, 8945.6, 4272.9, 8957.0], off = Math.max(...ext.map((v, i) => Math.abs(v - seen[i])));
+    ok('amie: the pool lies where the satellite picture has it — in the court, on its brick deck, clear of the small house, the spa beside it', off < 0.25 && o.every(([x, z]) => inside(B.court, x, z) && x - cw > dx0 && x + cw < dx1 && z - cw > dz0 && z + cw < dz1) && ext[3] + cw < hb[1] - 1.5 && Math.hypot(sx - 4266.8, sz - 8959.4) < 0.1 && sz + so < dz1 && sz - so > ext[3] + cw,
+      `water x ${ext[0]}…${ext[2]}, z ${ext[1]}…${ext[3]} (seen: ${seen.join(', ')}; ${off.toFixed(2)} m off at most); the deck x ${dx0}…${dx1}, z ${dz0}…${dz1}; ${(hb[1] - ext[3] - cw).toFixed(1)} m between the coping and the small house; the spa at ${sx}, ${sz}, ${(sz - so - ext[3] - cw).toFixed(2)} m clear of the pool`); }
+
+  const { page, logs } = await open({ width: 1280, height: 720 }, false);
+  const site = await page.evaluate(async AM => {
+    const W = window.__world, T = await import('https://cdnjs.cloudflare.com/ajax/libs/three.js/0.170.0/three.module.min.js'), live = W.site('amie-20710');
+    W.go(); W.pause(true); W.setView('road'); W.setHour('sang');
+    const settle = async () => { for (let k = 0; k < 400 && !W.settled(1); k++) { W.step(1 / 30); if (k % 10 === 0) await new Promise(f => setTimeout(f, 30)); } for (let k = 0; k < 20; k++) W.step(1 / 30); W.draw(); };
+    const look = async (eye, at, fov = 62) => { W.from(eye, at, fov); await settle(); W.draw(); const i = W.info(); return { calls: i.calls, tris: i.tris }; };
+    const out = { live: !!live };
+    if (!live) return out;
+    // what a frame costs at the heaviest spots, by day and by night
+    const views = { 'from the aisle by the stall': [[4308.7, 1.52, 8980.6], [4270, 4, 8950]], 'across the court from its south end': [[4263.0, 2.52, 8977.0], [4263.5, 3.5, 8940.0]], 'up the steps from Amie Ave': [[4222.6, 1.64, 8942.6], [4240.0, 2.5, 8938.0]], 'from the corner of Amie and Emerald': [[4219.0, 1.52, 9013.0], [4262.0, 5.0, 8962.0]], 'from above': [[4320.0, 60.0, 9030.0], [4262.0, 0.0, 8960.0]] };
+    out.cost = {};
+    for (const hour of ['sang', 'toi']) { W.setHour(hour); for (const [name, [eye, at]] of Object.entries(views)) out.cost[`${name}, ${hour === 'sang' ? 'by day' : 'at night'}`] = await look(eye, at); }
+    W.setHour('sang');
+    // the house's walls stand where the plan has them: looked at from the streets, from the cars and from the court
+    const grp = W.scene().children.find(o => o.name === 'site amie-20710'), wallsM = grp.children.filter(o => o.name === 'amie walls'), ray = new T.Raycaster();
+    const hit = (from, dir, meshes = wallsM) => { ray.set(new T.Vector3(...from), new T.Vector3(...dir).normalize()); ray.far = 80; const h = ray.intersectObjects(meshes, false)[0]; return h ? +h.distance.toFixed(3) : null; };
+    const o = AM.building.outer, xs = o.map(p => p[0]), zs = o.map(p => p[1]), west = Math.min(...xs), south = Math.max(...zs), east = Math.max(...xs), north = Math.min(...zs);
+    const yw = AM.G + 0.5; out.walls = { west: [hit([west - 10, yw, 8975.0], [1, 0, 0]), 4228.4 - (west - 10)], south: [hit([4275.0, yw, south + 10], [0, 0, -1]), south + 10 - 9001.2], east: [hit([east + 10, yw, 8990.0], [-1, 0, 0]), east + 10 - 4297.35], north: [hit([4260.0, yw, north - 10], [0, 0, 1]), 8923.25 - (north - 10)],
+      'court, west side': [hit([4263.0, yw, 8955.0], [-1, 0, 0]), 4263.0 - 4251.3], 'court, east side': [hit([4263.0, yw, 8945.0], [1, 0, 0]), 4275.4 - 4263.0] };
+    // the pool's water under its coping, the deck round it
+    const fine = grp.children; const prev = fine.map(c => c.visible); fine.forEach(c => { c.visible = true; });
+    const down = (x, z, name) => { ray.set(new T.Vector3(x, 4, z), new T.Vector3(0, -1, 0)); ray.far = 6; const h = ray.intersectObjects(grp.children.filter(c => c.name === name), false)[0]; return h ? +h.point.y.toFixed(3) : null; };
+    const pl = live.pool, pc = [pl.reduce((s, p) => s + p[0], 0) / pl.length, pl.reduce((s, p) => s + p[1], 0) / pl.length], e0 = pl.reduce((a, p) => (p[0] < a[0] ? p : a), pl[0]), [px0, pz0, px1, pz1] = [Math.min(...pl.map(p => p[0])), Math.min(...pl.map(p => p[1])), Math.max(...pl.map(p => p[0])), Math.max(...pl.map(p => p[1]))];
+    out.pool = { water: down(pc[0], pc[1], 'amie fine water'), deck: down(4261.0, 8956.0, 'amie ground deck'), coping: down(e0[0] - AM.pool.coping / 2, e0[1], 'amie ground concrete'), spa: down(AM.pool.spa.at[0], AM.pool.spa.at[1], 'amie fine water'), at: pc };
+    // the plan held to the tiles: where amieFloor() puts him on a public walk the tiles have their walk, and the street beside it
+    const tiles = W.scene().children.filter(o => o.name === 'tiles'), shown = q => { for (; q; q = q.parent) if (!q.visible) return false; return true; };
+    const ground = (x, z) => { ray.set(new T.Vector3(x, 3, z), new T.Vector3(0, -1, 0)); ray.far = 4; const h = ray.intersectObjects(tiles, true).find(h => shown(h.object) && !h.object.isInstancedMesh && !h.object.isSprite && h.point.y < 0.4); return h ? +h.point.y.toFixed(3) : null; };
+    out.held = [[4224.1, 8960.0], [4224.1, 8995.0], [4240.0, 9009.0], [4290.0, 9009.0], [4221.5, 8960.0], [4240.0, 9012.6]].map(([x, z]) => [x, z, ground(x, z), live.floor(x, z)]);
+    // the streets kerb to kerb, from the tiles: across Amie Ave by the house, across Emerald St by it and east of Hawthorne
+    const across = (c, d) => { let w = 0; for (const sg of [1, -1]) { let t = 0; while (t < 20) { const y = ground(c[0] + d[0] * sg * t, c[1] + d[1] * sg * t); if (y === null || y > 0.05) break; t += 0.05; } w += t; } return +w.toFixed(2); };   // (from the middle out to each kerb)
+    out.widths = { 'Amie Ave by the house (z 8960)': across([4216.8, 8960.0], [1, 0]), 'Emerald St by the house (x 4270)': across([4270.0, 9016.3], [0, 1]), 'Emerald St east of Hawthorne (x 4100)': across([4100.0, 9016.3], [0, 1]) };
+    fine.forEach((c, i) => { c.visible = prev[i]; });
+    // the stall: its middle, the cars the site stands near it, the posts either side
+    const [ci, k] = AM.arrive.stall, st = live.stalls[ci + ':' + k], cp = AM.carports[ci], sw = (cp.box[3] - cp.box[1]) / cp.stalls;
+    out.stall = { at: st, nearest: Math.min(...live.cars.map(([x, z]) => Math.hypot(x - st[0], z - st[1]))), side: sw / 2 - 0.06 - 0.915, cars: live.cars.length, stalls: Object.keys(live.stalls).length };
+    // on foot: from where he stands by the car to the pool and out to both streets, through the plan's walk area and round what is solid
+    { const area = AM.walk.area, F = live.floor, sol = live.solids.filter(s => s.y1 - s.y0 >= 0.02), r = 0.19, g = 0.25;
+      const free = (x, z) => { if (!area.some(([x0, z0, x1, z1]) => x >= x0 && x <= x1 && z >= z0 && z <= z1)) return false; const f = F(x, z); return !sol.some(s => s.y0 < f + 1.45 && s.y1 > f + 0.3 && x > s.x0 - r && x < s.x1 + r && z > s.z0 - r && z < s.z1 + r); };
+      const key = (i, j) => i * 100000 + j, start = AM.arrive.park.eye, q = [[Math.round(start[0] / g), Math.round(start[1] / g)]], seen = new Set([key(...q[0])]);
+      while (q.length) { const [i, j] = q.pop(), f0 = F(i * g, j * g); for (const [di, dj] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const a = i + di, b = j + dj, kk = key(a, b); if (seen.has(kk) || !free(a * g, b * g)) continue; const f1 = F(a * g, b * g); if (f1 > f0 + 0.5 || f1 < f0 - 0.6) continue; seen.add(kk); q.push([a, b]); } }
+      const reach = (x, z) => { for (let di = -2; di <= 2; di++) for (let dj = -2; dj <= 2; dj++) if (seen.has(key(Math.round(x / g) + di, Math.round(z / g) + dj))) return true; return false; };
+      out.foot = { start: free(start[0], start[1]), cells: seen.size, pool: reach(4262.6, 8953.6), court: reach(4262.0, 8962.4), garden: reach(4264.0, 8976.5), gate: reach(4230.2, 8942.0), amie: reach(4224.1, 8970), emerald: reach(4275, 9009.0), aisle: reach(4306, 8950), solids: sol.length };
+      // the floor under him: the steps up from Amie, tread by tread
+      out.treads = []; for (let x = 4224.0; x <= 4229.5; x += 0.1) out.treads.push(+F(x, 8942.6).toFixed(3));
+    }
+    W.from();
+    return out;
+  }, AM);
+  ok('amie: the site stands in the world', site.live === true);
+  if (site.live) {
+    const w = Object.entries(site.walls), offW = w.map(([, [got, want]]) => (got === null ? 99 : Math.abs(got - want)));
+    ok('amie: the house\'s walls stand where the plan has them, on the streets, on the cars\' side and on the court', offW.every(d => d < 0.08), w.map(([n, [got, want]]) => `${n} ${got === null ? 'nothing hit' : got.toFixed(2)} m (${want.toFixed(2)})`).join(' · '));
+    ok('amie: the pool\'s water lies a hand under its coping, the brick deck round it at the house\'s floor, the spa\'s water over the deck', site.pool.water !== null && site.pool.water < AM.G - 0.03 && site.pool.water > AM.G - 0.4 && site.pool.deck !== null && Math.abs(site.pool.deck - AM.G) < 0.08 && site.pool.coping > site.pool.deck && site.pool.spa > site.pool.deck,
+      `water at ${site.pool.water} m, the deck at ${site.pool.deck} m, the coping at ${site.pool.coping} m, the spa's water at ${site.pool.spa} m (the floor at ${AM.G} m)`);
+    const held = site.held, walkOk = held.slice(0, 4).every(([, , y, f]) => y !== null && Math.abs(y - 0.12) < 0.04 && Math.abs(f - 0.12) < 0.01), streetOk = held.slice(4).every(([, , y, f]) => y !== null && Math.abs(y + 0.02) < 0.04 && Math.abs(f + 0.02) < 0.01);
+    ok('amie: the plan is held to the tiles — where it puts him on a public walk the tiles have their walk, beside it their street', walkOk && streetOk, held.map(([x, z, y, f]) => `(${x}, ${z}) tiles ${y === null ? '—' : y.toFixed(2)}, plan ${f.toFixed(2)}`).join(' · '));
+    const tr = site.treads, rises = tr.slice(1).map((v, i) => +(v - tr[i]).toFixed(3)).filter(d => Math.abs(d) > 0.001);
+    ok('amie: up from Amie Ave six even steps to the house\'s floor', rises.length >= 6 && rises.length <= 7 && rises.every(d => d > 0 && d < 0.19) && Math.abs(tr[tr.length - 1] - AM.G) < 0.01 && Math.abs(tr[0] - 0.12) < 0.01, `${rises.length} rises (${[...new Set(rises)].join(', ')} m) from ${tr[0]} to ${tr[tr.length - 1]} m`);
+    const want = { 'Amie Ave by the house (z 8960)': 12.3, 'Emerald St by the house (x 4270)': 12.9, 'Emerald St east of Hawthorne (x 4100)': 12.9 };   // (the satellite picture, 30/11/2026: the conductor; west of Amie GUESSED the same)
+    ok('amie: Amie Ave and Emerald St round the house kerb to kerb as measured', Object.entries(site.widths).every(([n, w]) => w !== null && (want[n] === null || Math.abs(w - want[n]) < 0.3)), Object.entries(site.widths).map(([n, w]) => `${n} ${w} m${want[n] ? ` (measured ${want[n]})` : ''}`).join(' · '));
+    ok('amie: his stall under the east carport is free — no car of the site\'s in it, the posts clear of his car\'s sides', Math.hypot(site.stall.at[0] - pk.x, site.stall.at[1] - pk.z) < 0.05 && site.stall.nearest > 2.5 && site.stall.side > 0.3,
+      `the nearest car ${site.stall.nearest.toFixed(2)} m from the stall's middle, the posts ${site.stall.side.toFixed(2)} m from his car's sides; ${site.stall.cars} cars in ${site.stall.stalls} stalls`);
+    ok('amie: on foot from the car he can reach the pool, the court, the garden, the gate on Amie, the aisle and both streets — inside the walk area, round what is solid, up and down the steps', ['start', 'pool', 'court', 'garden', 'gate', 'amie', 'emerald', 'aisle'].every(k => site.foot[k]),
+      `${Math.round(site.foot.cells * 0.0625)} m² within reach of where he stands; ` + ['pool', 'court', 'garden', 'gate', 'amie', 'emerald', 'aisle'].map(k => `${k} ${site.foot[k] ? 'yes' : 'NO'}`).join(', ') + `; ${site.foot.solids} solids`);
+    const worst = Object.entries(site.cost).sort((a, b) => b[1].calls - a[1].calls)[0], most = Object.entries(site.cost).sort((a, b) => b[1].tris - a[1].tris)[0];
+    ok('amie: a frame there stays under the ceiling, by day and at night', Object.values(site.cost).every(c => c.calls <= CEIL.calls && c.tris <= CEIL.tris),
+      `at most ${worst[1].calls} calls (${worst[0]}) and ${Math.round(most[1].tris / 1000)}k triangles (${most[0]}); ` + Object.entries(site.cost).map(([n, c]) => `${n}: ${c.calls} / ${Math.round(c.tris / 1000)}k`).join(' · '));
+  }
+  // arrived by the way from AT&T: the page fades, the car stands in its stall, he stands in the aisle looking at it; a tap on it and he is at the wheel
+  const a = await page.evaluate(async () => {
+    const W = window.__world, T = await import('https://cdnjs.cloudflare.com/ajax/libs/three.js/0.170.0/three.module.min.js');
+    await W.route('att-amie'); W.go(); document.getElementById('b-skip').click(); await new Promise(f => setTimeout(f, 1300));
+    for (let w = 0; w < 120 && !W.settled(1); w++) await new Promise(f => setTimeout(f, 50)); W.step(1 / 60); W.draw();
+    const f = W.foot(), c = W.myCar(), R = W.drive().route, P = R.park; if (!f) return { foot: false };
+    const solid = W.scene().children.filter(o => o.name === 'tiles' || o.name.startsWith('site')), shown = o => { for (let q = o; q; q = q.parent) if (!q.visible) return false; return true; };
+    const ray = new T.Raycaster(), down = new T.Vector3(0, -1, 0), al = P.a, under = [];
+    for (const [lx, lz] of [[2.2, 0.8], [2.2, -0.8], [-2.2, 0.8], [-2.2, -0.8], [0, 0]]) { ray.set(new T.Vector3(c.position.x + lx * Math.cos(al) - lz * Math.sin(al), 1.2, c.position.z + lx * Math.sin(al) + lz * Math.cos(al)), down); ray.far = 1.8; const h = ray.intersectObjects(solid, true).find(h => shown(h.object) && !h.object.isInstancedMesh && !h.object.isSprite); under.push(h ? +h.point.y.toFixed(3) : null); }
+    const ey = f.y || 1.62, eye = new T.Vector3(f.x, ey, f.z), mid = new T.Vector3(c.position.x, 0.75, c.position.z), d = mid.clone().sub(eye), dist = d.length();
+    ray.set(eye, d.normalize()); ray.far = dist + 3; const first = ray.intersectObjects([...c.userData.pick, ...solid], true).find(h => shown(h.object) && !h.object.isSprite);
+    ray.set(eye, down); ray.far = 2.5; const feet = ray.intersectObjects(solid, true).find(h => shown(h.object) && !h.object.isInstancedMesh && !h.object.isSprite);
+    let look = Math.atan2(c.position.z - f.z, c.position.x - f.x) - f.yaw; look = Math.atan2(Math.sin(look), Math.cos(look));
+    return { foot: true, view: document.documentElement.dataset.view, shown: c.visible, under, dist: +dist.toFixed(2), look: +(look * 180 / Math.PI).toFixed(1), seesCar: !!first && c.userData.pick.includes(first.object), feet: feet ? +feet.point.y.toFixed(3) : null, to: R.to, said: document.getElementById('arrive-b').textContent, car: [c.position.x, c.position.z] };
+  });
+  ok('amie: arrived, the car stands in its stall and he stands in the aisle, looking at it', a.foot && a.view === 'foot' && a.shown && a.dist > 2.5 && a.dist < 7 && Math.abs(a.look) < 2 && a.seesCar && Math.hypot(a.car[0] - pk.x, a.car[1] - pk.z) < 0.05,
+    a.foot ? `${a.to}: the car ${a.dist} m off, ${a.look}° from straight ahead, ${a.seesCar ? 'nothing between' : 'something in between'}; "${a.said}"` : 'he is not on foot');
+  if (a.foot) ok('amie: the car stands on the stall\'s floor, and he on the lot', a.under.every(y => y !== null && y < 0.09 && y > -0.2) && a.feet !== null && a.feet < 0.3, `under its corners and middle at ${a.under.map(y => (y === null ? '—' : y.toFixed(2))).join(', ')} m; under his feet ${a.feet === null ? 'nothing' : a.feet.toFixed(2) + ' m'}`);
+  ok('amie: no errors on the page', logs.length === 0, logs.slice(0, 3).join(' | '));
+  await page.context().close();
+}
+
+/* ── the centre of shops on Inglewood Ave (Vons, Phở Huế Ơi; hueoi.json): the plan held to the tiles and to what the site builds ── */
+{
+  const fs = await import('fs'), dir = new URL('./world/', import.meta.url), HP = JSON.parse(fs.readFileSync(new URL('./hueoi.json', import.meta.url)));
+  const T = 500, inPoly = (o, x, z) => { let ins = false; for (let a = 0; a < o.length; a++) { const [x0, z0] = o[a], [x1, z1] = o[(a + 1) % o.length]; if ((z0 > z) !== (z1 > z) && x < x0 + (z - z0) / (z1 - z0) * (x1 - x0)) ins = !ins; } return ins; };
+  const inRect = ([x0, z0, x1, z1], x, z) => x > x0 && x < x1 && z > z0 && z < z1;
+  let inside = 0, lotCars = 0, seen = 0;
+  for (const [i, j] of [[5, 6], [6, 6]]) {
+    const t = JSON.parse(fs.readFileSync(new URL(`tiles/${i}_${j}.json`, dir)));
+    for (const b of t.b || []) { let sx = 0, sz = 0, n = 0; for (let k = 2; k < b.length; k += 2) { sx += b[k] / 10 + i * T; sz += b[k + 1] / 10 + j * T; n++; } seen++; if (HP.blocks.some(B => inPoly(B.outline, sx / n, sz / n)) || inRect(HP.canopy.rect, sx / n, sz / n)) inside++; }
+    for (const q of t.p || []) if (q[0] === 5 && inPoly(HP.lot.outline, q[1] / 10 + i * T, q[2] / 10 + j * T)) lotCars++;
+  }
+  ok('the centre on Inglewood Ave: the map\'s own blocks for its buildings are out of the tiles, and the tiles park no car in its lot (the site lays out its own stalls)', seen > 300 && inside === 0 && lotCars === 0,
+    `${inside} of the two squares' ${seen} buildings inside the plan's blocks; ${lotCars} of the tiles' cars in the lot`);
+  const routes = ['att-hueoi', 'anza-hueoi'].map(id => JSON.parse(fs.readFileSync(new URL(`routes/${id}.json`, dir))));
+  { const [a, b] = routes, end = r => [r.pts[r.pts.length - 2] / 1000, r.pts[r.pts.length - 1] / 1000], ea = end(a), eb = end(b), sig = r => r.ctl.filter(c => c[1] === 0).map(c => c[0]), last = HP.arrive.tail[HP.arrive.tail.length - 1];
+    ok('the centre: both routes end in its way in from Inglewood Ave at W 152nd St, each stopping on red at the crossing\'s limit line before turning in, and show the car in the same stall',
+      Math.hypot(ea[0] - last[0], ea[1] - last[1]) < 2 && Math.hypot(eb[0] - ea[0], eb[1] - ea[1]) < 0.5 && JSON.stringify(a.park) === JSON.stringify(b.park) && Math.abs(a.park.x - HP.park.x) < 0.01 && Math.abs(a.park.z - HP.park.z) < 0.01
+      && [a, b].every(r => { const s = sig(r).pop(); return r.length - s > 30 && r.length - s < 60; }) && a.ctl.some(c => c[1] === 0 && Math.abs(a.length - c[0] - 380) < 25),
+      `ends at ${ea.map(v => v.toFixed(1)).join(', ')} and ${eb.map(v => v.toFixed(1)).join(', ')}; the last signal ${(a.length - sig(a).pop()).toFixed(0)} m and ${(b.length - sig(b).pop()).toFixed(0)} m before the end; from the freeway also at the ramp's end, ${(a.length - (a.ctl.find(c => c[1] === 0 && Math.abs(a.length - c[0] - 380) < 25) || [NaN])[0]).toFixed(0)} m before the end`); }
+  { // the way in drawn by hand (the map has none): where the car's path is in the lot, half a car's width and more clear of every stall and bed of the plan
+    const boxes = [];
+    for (const r of HP.rows) { const nx = Math.cos(r.nose), nz = Math.sin(r.nose), sl = Math.hypot(...r.step), ux = r.step[0] / sl, uz = r.step[1] / sl;
+      for (let k = 0; k < r.n; k++) boxes.push({ c: [r.at[0] + r.step[0] * k, r.at[1] + r.step[1] * k], u: [ux, uz], n: [nx, nz], hu: r.width / 2, hn: r.depth / 2 }); }
+    for (const q of HP.beds) boxes.push({ c: [(q.rect[0] + q.rect[2]) / 2, (q.rect[1] + q.rect[3]) / 2], u: [1, 0], n: [0, 1], hu: (q.rect[2] - q.rect[0]) / 2, hn: (q.rect[3] - q.rect[1]) / 2 });
+    const off = ([x, z], b) => { const dx = x - b.c[0], dz = z - b.c[1], a = Math.abs(dx * b.u[0] + dz * b.u[1]) - b.hu, c = Math.abs(dx * b.n[0] + dz * b.n[1]) - b.hn; return a > 0 || c > 0 ? Math.hypot(Math.max(a, 0), Math.max(c, 0)) : Math.max(a, c); };
+    let least = 99, n = 0;
+    for (const r of routes) for (let i = 0; i < r.pts.length; i += 2) { const pt = [r.pts[i] / 1000, r.pts[i + 1] / 1000]; if (pt[0] > HP.wayIn.x1 || pt[0] < HP.wayIn.x0 - 50 || pt[1] < HP.wayIn.z0 - 20 || pt[1] > HP.wayIn.z1 + 20) continue; n++; for (const b of boxes) least = Math.min(least, off(pt, b)); }
+    ok('the centre: the way in, drawn by hand where the map has no way, crosses no stall and no bed of the lot', n > 10 && least > 1.0, `${n} points of the two paths in the lot; the nearest stall or bed ${least.toFixed(2)} m from the path's line`); }
+  const { page, logs } = await open({ width: 1280, height: 720 }, false);
+  const S = await page.evaluate(async HP => {
+    const W = window.__world, T3 = await import('https://cdnjs.cloudflare.com/ajax/libs/three.js/0.170.0/three.module.min.js'), L = W.site('hueoi-2021');
+    W.go(); W.pause(true); W.setView('road'); W.setHour('sang');
+    const settle = async () => { for (let k = 0; k < 400; k++) { W.step(1 / 60); if (k % 8 === 0) await new Promise(r => setTimeout(r, 30)); if (k > 40 && W.settled(1)) break; } W.draw(); };
+    const site = W.scene().children.find(o => o.name === 'site hueoi-2021'), ray = new T3.Raycaster(), meshes = site.children.filter(o => /^hueoi walls/.test(o.name));
+    // each front: from 12 m before its middle, at the height of the band that carries the shops' names, the first wall met is the site's, on the plan's line
+    const fronts = [];
+    for (const b of HP.blocks) for (const f of b.fronts || []) {
+      const xs = b.outline.map(p => p[0]), zs = b.outline.map(p => p[1]), line = f.line ?? (f.side === 's' ? Math.max(...zs) : f.side === 'n' ? Math.min(...zs) : f.side === 'e' ? Math.max(...xs) : Math.min(...xs));
+      const n = { s: [0, 1], n: [0, -1], e: [1, 0], w: [-1, 0] }[f.side], mid = (b.bay ? (f.units[0].a + f.units[0].b) / 2 : (f.a + f.b) / 2) + 1.3, at = f.side === 's' || f.side === 'n' ? [mid, line] : [line, mid], y = f.depth > 0 ? b.eave + 0.2 : 1.6;
+      ray.set(new T3.Vector3(at[0] + n[0] * 12, y, at[1] + n[1] * 12), new T3.Vector3(-n[0], 0, -n[1])); ray.far = 30;
+      const hit = ray.intersectObjects(meshes, false)[0]; fronts.push([b.id + ' ' + f.side, hit ? +(hit.distance - 12).toFixed(2) : null]);
+    }
+    // the stall his car is shown in: no car of the lot's in it; where he stands and where he comes out of the restaurant: on the ground he may walk, in nothing solid
+    const P = HP.park, ca = Math.cos(P.a), sa = Math.sin(P.a), near = L.cars().filter(([x, z]) => Math.abs((x - P.x) * ca + (z - P.z) * sa) < 3.4 && Math.abs((z - P.z) * ca - (x - P.x) * sa) < 1.9).length;
+    const inArea = (x, z) => HP.walk.area.some(([x0, z0, x1, z1]) => x >= x0 && x <= x1 && z >= z0 && z <= z1), inSolid = (x, z) => L.solids().some(s => x > s.x0 - 0.19 && x < s.x1 + 0.19 && z > s.z0 - 0.19 && z < s.z1 + 0.19 && s.y1 > 0.3);
+    const D = HP.doors[0], dot = L.hot().find(h => h.id === 'door:' + D.id);
+    const stand = { eye: [inArea(...P.eye), inSolid(...P.eye)], out: [inArea(D.out[0], D.out[1]), inSolid(D.out[0], D.out[1])], door: inSolid(D.door[0], D.door[2]) };
+    // … and from where he comes out, straight at the door's dot: the first thing met is the door's glass
+    const dv = new T3.Vector3(D.door[0] - D.out[0], 0, D.door[2] - D.out[1]), dl = dv.length(); ray.set(new T3.Vector3(D.out[0], 1.25, D.out[1]), dv.normalize()); ray.far = 6;
+    const dh = ray.intersectObjects(site.children.filter(o => o.isMesh && !o.isInstancedMesh), false)[0];
+    // what a frame costs where the lot is fullest in view, by day and by night; the lamps, the names and the glass lit at night only
+    const cost = {}, lit = {}, neon = {};
+    for (const hour of ['sang', 'toi']) {
+      W.setHour(hour); cost[hour] = [];
+      for (const [eye, look] of [[[P.eye[0], 1.6, P.eye[1]], [P.x, 1.2, P.z - 6]], [[3090, 1.6, 3262], [3030, 1.5, 3215]], [[3046, 1.6, 3262], [3000, 2, 3200]], [[3112, 1.3, 3300], [3085, 2, 3240]]]) {
+        W.from(eye, look, 62); await settle(); const i = W.info(); cost[hour].push([i.calls, i.tris]);
+      }
+      const m = n => site.children.find(o => o.name === n).material.emissiveIntensity; lit[hour] = [m('hueoi fine lamps'), m('hueoi walls signs'), m('hueoi walls glass'), m('hueoi walls letters')]; neon[hour] = m('hueoi fine neon');
+    }
+    // the restaurant's front, met from straight before it
+    const meet = (x, y, z0, len = 6) => { ray.set(new T3.Vector3(x, y, z0), new T3.Vector3(0, 0, -1)); ray.far = len; const h = ray.intersectObjects(site.children.filter(o => o.isMesh && !o.isInstancedMesh), false)[0]; return h ? [+h.point.z.toFixed(2), h.object.name] : [null, null]; };
+    const U = HP.blocks[0].fronts[0].units[0], [glassW] = meet(U.glass[0] + 0.9, 1.4, 3202.5), [glassE] = meet(U.glass[1] - 0.7, 1.4, 3202.5), [leaf, leafName] = meet(U.door, 1.0, 3202.5);
+    const [corner, cornerName] = meet(3054.1, 0.8, 3208), [, tealName] = meet(3057.0, 3.3, 3208), [, nameName] = meet((U.a + U.b) / 2, 4.6, 3208);
+    const front = { glassW, glassE, leaf, leafName, corner, cornerName, tealName, nameName };
+    // on foot: from beside his car to the door's dot, over the walk area, round every solid (as a walker's middle: 0.19 m off them) — a search over 0.25 m cells
+    const g = 0.25, sol = L.solids().filter(q => q.y0 < 1.45 && q.y1 > 0.3), free = (x, z) => HP.walk.area.some(([x0, z0, x1, z1]) => x >= x0 && x <= x1 && z >= z0 && z <= z1) && !sol.some(q => x > q.x0 - 0.19 && x < q.x1 + 0.19 && z > q.z0 - 0.19 && z < q.z1 + 0.19);
+    const key = (i, j) => i + ',' + j, s0 = [Math.round(P.eye[0] / g), Math.round(P.eye[1] / g)], goal = [Math.round(D.out[0] / g), Math.round(D.out[1] / g)], dist = new Map([[key(...s0), 0]]), q = [s0];
+    let path = 0;
+    for (let h = 0; h < q.length && q.length < 200000; h++) { const [i, j] = q[h], dd = dist.get(key(i, j)); if (i === goal[0] && j === goal[1]) { path = dd * g; break; }
+      for (const [di, dj] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const k = key(i + di, j + dj); if (!dist.has(k) && Math.abs(i + di - s0[0]) < 200 && Math.abs(j + dj - s0[1]) < 200 && free((i + di) * g, (j + dj) * g)) { dist.set(k, dd + 1); q.push([i + di, j + dj]); } } }
+    W.from(); W.setHour('sang');
+    return { front, path, fronts, near, stand, dot: dot ? dot.pos : null, door: D.door, doorHit: dh ? [dh.object.name, +dh.distance.toFixed(2), +dl.toFixed(2)] : null, cost, lit, neon, cars: L.cars().length, stalls: L.stalls };
+  }, HP);
+  ok('the centre: every front of its buildings stands on the plan\'s line (the band that carries the shops\' names, met from 12 m before it)', S.fronts.length >= 6 && S.fronts.every(([, d]) => d !== null && Math.abs(d) < 0.3),
+    S.fronts.map(([n, d]) => `${n} ${d === null ? '—' : d.toFixed(2)} m`).join(' · '));
+  ok('the centre: the stall his car is shown in is free of the lot\'s own cars; where he stands by it and where he comes out of the restaurant is ground he may walk on, in nothing solid',
+    S.near === 0 && S.stand.eye[0] && !S.stand.eye[1] && S.stand.out[0] && !S.stand.out[1] && S.cars > 100 && S.cars < 0.75 * S.stalls,
+    `${S.near} cars in his stall; ${S.cars} cars in ${S.stalls} stalls; standing by the car ${S.stand.eye[0] ? 'on' : 'OFF'} the ground to walk on${S.stand.eye[1] ? ', IN something solid' : ''}; out of the door ${S.stand.out[0] ? 'on' : 'OFF'} it${S.stand.out[1] ? ', IN something solid' : ''}`);
+  ok('the centre: Phở Huế Ơi\'s door has its bright dot where the plan says, and from where he comes out the first thing before him is the door\'s glass',
+    S.dot && Math.hypot(S.dot[0] - S.door[0], S.dot[2] - S.door[2]) < 0.4 && Math.abs(S.dot[1] - S.door[1]) < 0.3 && S.doorHit && /glass/.test(S.doorHit[0]) && Math.abs(S.doorHit[1] - S.doorHit[2]) < 0.4,
+    S.dot ? `the dot at ${S.dot.map(v => v.toFixed(1)).join(', ')} (plan ${S.door.join(', ')}); ${S.doorHit ? `${S.doorHit[0]} ${S.doorHit[1]} m ahead (the dot ${S.doorHit[2]} m)` : 'nothing ahead'}` : 'no dot');
+  { const all = [...S.cost.sang, ...S.cost.toi], worst = all.reduce((a, b) => (b[0] > a[0] ? b : a)), most = all.reduce((a, b) => (b[1] > a[1] ? b : a));
+    ok('the centre: a frame over its lot stays under the ceiling by day and by night; its lamps, the shops\' names and their glass are lit at night only',
+      all.every(([c, t]) => c <= CEIL.calls && t <= CEIL.tris) && S.lit.sang.every(v => v === 0) && S.lit.toi.every(v => v > 0.5) && S.neon.sang > 0.5 && S.neon.toi > S.neon.sang,
+      `at most ${worst[0]} calls and ${Math.round(most[1] / 1000)}k triangles over four views by day and by night; lit ${S.lit.sang.join('/')} by day, ${S.lit.toi.join('/')} at night (lamps/boards/glass/the restaurant's letters); its OPEN ${S.neon.sang} by day, ${S.neon.toi} at night`); }
+  { const F = S.front, near = (v, w, e) => v !== null && Math.abs(v - w) <= e;
+    ok('the centre: Phở Huế Ơi\'s front as surveyed — its glass on z 3200.9 either side of the door, the leaf at the door\'s middle, the corner pier of block on the arcade\'s line, the teal band over the arcade, its name in letters on the wall above (BOARD 30/11)',
+      near(F.glassW, 3200.9, 0.06) && near(F.glassE, 3200.9, 0.06) && near(F.leaf, 3200.93, 0.06) && /glass/.test(F.leafName || '') && near(F.corner, 3203.36, 0.08) && /block/.test(F.cornerName || '') && /teal/.test(F.tealName || '') && /letters/.test(F.nameName || ''),
+      `glass at z ${F.glassW} and ${F.glassE}; the leaf at ${F.leaf} (${F.leafName}); the corner pier at ${F.corner} (${F.cornerName}); at 3.3 m ${F.tealName}; at 4.6 m ${F.nameName}`); }
+  ok('the centre on foot: from where he stands by his car to the restaurant\'s door he can walk, round the cars, the beds and the tables', S.path > 0 && S.path < 40,
+    S.path > 0 ? `${S.path.toFixed(1)} m on foot from beside the car to the door (as a walker's middle goes, 0.25 m cells)` : 'no way through');
+  ok('the centre: no errors on the page', logs.length === 0, logs.slice(0, 3).join(' | '));
+  await page.close();
+}
+
 await browser.close();
 const bad = results.filter(r => !r).length;
-console.log(bad ? `${bad} of ${results.length} checks FAILED` : `all ${results.length} checks passed`);
+console.log((bad ? `${bad} of ${results.length} checks FAILED` : `all ${results.length} checks passed`) + (ONLY.length ? ` (only the routes ${ONLY.join(', ')} were driven)` : ''));
 process.exit(bad ? 1 : 0);

@@ -5,21 +5,31 @@
    A place of more than one floor (a walkway upstairs, stairs, a street) hands in `floor(x, z, y)`: the height of what
    the walker stands on at (x, z), given that its feet are at y now. A step of up to half a metre is taken, a drop of
    more than 0.6 m is a wall (nobody falls off a walkway), and the eye rides 1.52 m over the floor. Without it the floor
-   is y = 0 everywhere, as it always was. */
+   is y = 0 everywhere, as it always was.
+
+   A page that is not a place's own (a world: the same hands walk round a site and through whatever place a door leads
+   into) keeps ONE walker and tells it what it walks in: `active()` says whether the hands are the walker's just now
+   (off, it hears nothing); `area` holds it inside a union of rectangles; `setWorld()` hands it another set of solids,
+   bounds, area, floor and pace; `setExtra()` the few solids that come and go (a parked car). A place's page uses none
+   of these and walks as it always did. */
 import * as THREE from 'three';
 
-const R = 0.19, EYE = 1.52, SPEED = 1.75, CELL = 4;
+export const R = 0.19, EYE = 1.52, SPEED = 1.75;
+const CELL = 4;
 const rad = d => d * Math.PI / 180;
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 const smooth = t => t * t * (3 - 2 * t);
 
-/** opts: { start: [x, y, z, heading, pitch], bounds: { x0, x1, z0, z1 }, floor(x, z, y), speed, tapRange } */
+/** opts: { start: [x, y, z, heading, pitch], bounds: { x0, x1, z0, z1 }, floor(x, z, y), speed, tapRange,
+ *          area: [[x0, z0, x1, z1], …], extra: [solid, …], active() } */
 export function setupNav(camera, dom, solids, hooks = {}, opts = {}) {
   const st = opts.start || [0, EYE, 0, 0, 0];
   const pos = new THREE.Vector3(st[0], st[1], st[2]);
   let heading = st[3], pitch = st[4];
-  let bounds = opts.bounds || { x0: -1e6, x1: 1e6, z0: -1e6, z1: 1e6 };
+  const WIDE = { x0: -1e6, x1: 1e6, z0: -1e6, z1: 1e6 };
+  let bounds = opts.bounds || WIDE, area = opts.area || null, extra = opts.extra || [];
   let floorAt = opts.floor || null, walk = opts.speed || SPEED, tapRange = opts.tapRange || 9;
+  const on = opts.active || (() => true);
   let feet = floorAt ? floorAt(pos.x, pos.z, pos.y - EYE) : 0;
 
   /* the solids, filed in cells of 4 m: a street of a thousand things costs what a room of fifty did */
@@ -40,8 +50,11 @@ export function setupNav(camera, dom, solids, hooks = {}, opts = {}) {
     for (let i = Math.floor((x - R) / CELL); i <= Math.floor((x + R) / CELL); i++) for (let j = Math.floor((z - R) / CELL); j <= Math.floor((z + R) / CELL); j++) {
       const a = grid.get(cellKey(i, j)); if (a) for (const s of a) near.add(s);
     }
+    for (const s of extra) near.add(s);
     return near;
   }
+  /* an area of rectangles: the walker's middle stays in one of them (none given: anywhere inside the bounds) */
+  const inArea = (x, z) => { if (!area) return true; for (const a of area) if (x >= a[0] && x <= a[2] && z >= a[1] && z <= a[3]) return true; return false; };
   function resolve(p) {
     for (let it = 0; it < 3; it++) {
       for (const s of around(p.x, p.z)) {
@@ -58,6 +71,7 @@ export function setupNav(camera, dom, solids, hooks = {}, opts = {}) {
   function stepTo(x, z) {
     const ox = pos.x, oz = pos.z;
     pos.x = x; pos.z = z; resolve(pos);
+    if (!inArea(pos.x, pos.z)) { pos.x = ox; pos.z = oz; return false; }
     if (!floorAt) return true;
     const f = floorAt(pos.x, pos.z, feet);
     if (f > feet + 0.5 || f < feet - 0.6) { pos.x = ox; pos.z = oz; return false; }
@@ -83,10 +97,11 @@ export function setupNav(camera, dom, solids, hooks = {}, opts = {}) {
   let target = null, stall = 0, tour = null, fly = null;
   const cancelAuto = () => { if (tour) { tour = null; settle(); hooks.onTour && hooks.onTour(false); } target = null; };
   /** after a jump (a tour, a room picked from the list): which floor the walker now stands on */
-  const settle = () => { if (floorAt) feet = floorAt(pos.x, pos.z, pos.y - EYE); };
+  const settle = () => { feet = floorAt ? floorAt(pos.x, pos.z, pos.y - EYE) : 0; };
 
   const isStickZone = e => e.pointerType === 'touch' && e.clientX < dom.clientWidth * 0.42 && e.clientY > dom.clientHeight * 0.38;
   dom.addEventListener('pointerdown', e => {
+    if (!on()) return;
     if (e.pointerType === 'mouse' && e.button !== 0) return;
     cancelAuto(); hooks.onTouch && hooks.onTouch();
     try { dom.setPointerCapture(e.pointerId); } catch { /* not capturable */ }
@@ -96,6 +111,7 @@ export function setupNav(camera, dom, solids, hooks = {}, opts = {}) {
     e.preventDefault();
   });
   dom.addEventListener('pointermove', e => {
+    if (!on()) return;
     if (e.pointerId === stick.id) {
       const m = 46, dx = e.clientX - stick.ox, dy = e.clientY - stick.oy, d = Math.hypot(dx, dy) || 1, k = Math.min(d, m) / d;
       stick.x = dx * k / m; stick.y = dy * k / m; stick.moved = Math.max(stick.moved, d); hooks.onStick && hooks.onStick(stick, true);
@@ -106,6 +122,7 @@ export function setupNav(camera, dom, solids, hooks = {}, opts = {}) {
     }
   });
   const up = e => {
+    if (!on()) return;
     if (e.pointerId === stick.id) {
       stick.id = null; stick.x = stick.y = 0; stick.hold = 0; hooks.onStick && hooks.onStick(stick, false);
       // a quick touch that never pushed is a tap like any other: walk there, or open what was touched
@@ -117,10 +134,10 @@ export function setupNav(camera, dom, solids, hooks = {}, opts = {}) {
     }
   };
   dom.addEventListener('pointerup', up); dom.addEventListener('pointercancel', up);
-  dom.addEventListener('wheel', e => { cancelAuto(); const h = rad(heading), s = -Math.sign(e.deltaY) * 0.35; move(Math.sin(h) * s, -Math.cos(h) * s); e.preventDefault(); }, { passive: false });
-  dom.addEventListener('contextmenu', e => e.preventDefault());
+  dom.addEventListener('wheel', e => { if (!on()) return; cancelAuto(); const h = rad(heading), s = -Math.sign(e.deltaY) * 0.35; move(Math.sin(h) * s, -Math.cos(h) * s); e.preventDefault(); }, { passive: false });
+  dom.addEventListener('contextmenu', e => { if (on()) e.preventDefault(); });
   addEventListener('keydown', e => {
-    if (e.ctrlKey || e.metaKey || e.altKey) return;
+    if (!on() || e.ctrlKey || e.metaKey || e.altKey) return;
     // while the year slider has the focus the arrows are its own; the letters still walk
     const t = e.target; if (t && t.tagName === 'INPUT' && e.code.startsWith('Arrow')) return;
     if (/^(Key[WASDQE]|Arrow|Shift)/.test(e.code)) { keys.add(e.code); if (!e.code.startsWith('Shift')) cancelAuto(); if (e.code.startsWith('Arrow')) e.preventDefault(); }
@@ -202,6 +219,18 @@ export function setupNav(camera, dom, solids, hooks = {}, opts = {}) {
     get busy() { return !!(tour || fly || target || stick.id !== null || look.id !== null || keys.size); },
     get touring() { return !!tour; },
     setPose(x, y, z, h, p) { cancelAuto(); fly = null; pos.set(x, y, z); heading = h; pitch = p; settle(); apply(); },
+    /** another place to walk in (a world's one walker): its solids, and whichever of bounds, area, floor, speed, tapRange it has */
+    setWorld(o = {}) {
+      cancelAuto(); fly = null; file(o.solids || []); extra = o.extra || [];
+      bounds = o.bounds || WIDE; area = o.area || null; floorAt = o.floor || null; walk = o.speed || SPEED; tapRange = o.tapRange || 9;
+      settle();
+    },
+    /** the solids that come and go (his own car, standing where this drive ended) */
+    setExtra(list) { extra = list || []; },
+    /** hands off: whatever was held, pushed or walked towards is let go (the page took the walker's turn away) */
+    letGo() { cancelAuto(); keys.clear(); if (stick.id !== null) { stick.id = null; stick.x = stick.y = 0; stick.hold = 0; hooks.onStick && hooks.onStick(stick, false); } look.id = null; },
+    /** what stands in the walker's way round a point (for a page's checks) */
+    solidsNear(x, z) { return [...around(x, z)]; },
     getPose() { return [+pos.x.toFixed(2), +pos.y.toFixed(2), +pos.z.toFixed(2), Math.round(((heading % 360) + 360) % 360), Math.round(pitch)]; },
     startTour, stopTour: cancelAuto,
     /** a place of many scenes (engine/cells): the walker is put into the next one, with its own solids, bounds and floor */
