@@ -114,12 +114,15 @@ export const OUT = {
   soffit: 3.0,                                 // [sv] the band of teal glass tile on the arcade's face runs y 3.0…3.6: the soffit is under it
   band: [3.0, 3.6],
   /* [sv] the piers on the arcade's line: the corner one (split-face block 1.5 m high, a pale panel above), the one
-     between this unit and the next (block). [photo] 7779: "a stone-faced pier" straight before the east lights */
-  piers: [{ x0: LX(3053.3), x1: LX(3054.9), corner: true }, { x0: LX(3060.1), x1: LX(3061.9) }, { x0: LX(3068.0), x1: LX(3069.4) }],
+     between this unit and the next (block), 1.8 m wide. [photo] 7779 (26 mm lens): with the mullion at x 3061.0 and
+     the party wall's frame as the measure (they stand 29.8° apart from his seat, as the plan has them), the pier's
+     west edge stands 8.8° east of south from his seat, at x ≈ 3061.9: the survey's 3060.1…3061.9 has the pier on the
+     wrong side of that edge, so it stands on the party line, 3061.9…3063.7 */
+  piers: [{ x0: LX(3053.3), x1: LX(3054.9), corner: true }, { x0: LX(3061.9), x1: LX(3063.7) }, { x0: LX(3069.0), x1: LX(3070.4) }],
   pierDeep: 0.6,
-  /* [photo] two red umbrellas, shut, nearer than the pier and over its west half (7779, 7780); [sv] 3/2022: they leaned
-     at the pier east of the unit */
-  umbrellas: [[LX(3060.45), L(3202.6)], [LX(3061.05), L(3202.75)]],
+  /* [photo] two red umbrellas, shut, nearer than the pier and before its east part: 12–25° east of south from his
+     seat (7779, 7780); [sv] 3/2022: they leaned at the pier east of the unit */
+  umbrellas: [[LX(3062.25), L(3202.3)], [LX(3062.9), L(3202.45)]],
   /* [sat] the lot: a row of stalls nose-in to the walk, an aisle, islands with trees, more stalls */
   stalls: { z0: L(3204.7), z1: L(3210.1), x0: LX(3054.0), w: 2.73, n: 14 },
   aisle: [L(3210.1), L(3217.5)],
@@ -139,7 +142,7 @@ export const HIS_SEAT = { x: EX - 0.40, z: D - 3.30 };   // [photo] his chair: w
 export const VIEWS = {
   'cua': { name: 'Cửa vào', pose: [DOOR.x, EYE, D - 0.95, 24, -4] },
   'ban': { name: 'Bàn anh ngồi', pose: [HIS_SEAT.x, 1.30, HIS_SEAT.z, 90, -5], sit: true },               // [photo] 7751 (taken with the ultra-wide lens, 14 mm: FOV=81 to stand a render beside it), the phone held up a little
-  'cua-kinh': { name: 'Nhìn ra bãi xe', pose: [HIS_SEAT.x, SIT, HIS_SEAT.z, 176, 0], sit: true },
+  'cua-kinh': { name: 'Nhìn ra bãi xe', pose: [HIS_SEAT.x, SIT, HIS_SEAT.z, 184, 0], sit: true },               // [photo] 7779 (26 mm: FOV=49.5): the mullion at x 3061.0 lies 3.3° left of the middle
   'tuong-go': { name: 'Tường gỗ', pose: [6.45, EYE, D - 3.3, 90, 3] },
   'quay': { name: 'Quầy', pose: [1.42, EYE, 3.7, 10, 1] },
   'ca-phong': { name: 'Cả phòng', pose: [1.05, EYE, 1.95, 136, -8] },
