@@ -330,8 +330,8 @@ export function makeBuilder() {
     for (const f of t.f || []) {
       const kind = f[0], bridge = f[1] === 1, wl = f[2] / 10, wr = f[3] / 10, lanes = f[4], n = (f.length - 6) >> 2;
       if (n < 2) continue;
-      const X = new Float32Array(n), Z = new Float32Array(n), H = new Float32Array(n), F = new Uint8Array(n), S = new Float32Array(n), RX = new Float32Array(n), RZ = new Float32Array(n);
-      for (let i = 0; i < n; i++) { X[i] = f[6 + 4 * i] / 10; Z[i] = f[7 + 4 * i] / 10; H[i] = f[8 + 4 * i] / 100 + Y.street + 0.012 + (f[9 + 4 * i] & 4 ? 0.03 : 0); F[i] = f[9 + 4 * i]; S[i] = i ? S[i - 1] + Math.hypot(X[i] - X[i - 1], Z[i] - Z[i - 1]) : f[5] / 10; }
+      const X = new Float32Array(n), Z = new Float32Array(n), H = new Float32Array(n), F = new Uint8Array(n), S = new Float32Array(n), RX = new Float32Array(n), RZ = new Float32Array(n), WL = new Float32Array(n), WR = new Float32Array(n);
+      for (let i = 0; i < n; i++) { X[i] = f[6 + 4 * i] / 10; Z[i] = f[7 + 4 * i] / 10; H[i] = f[8 + 4 * i] / 100 + Y.street + 0.012 + (f[9 + 4 * i] & 4 ? 0.03 : 0); F[i] = f[9 + 4 * i] & 255; WL[i] = wl - ((f[9 + 4 * i] >> 8) & 255) / 10; WR[i] = wr - ((f[9 + 4 * i] >> 16) & 255) / 10; S[i] = i ? S[i - 1] + Math.hypot(X[i] - X[i - 1], Z[i] - Z[i - 1]) : f[5] / 10; }
       for (let i = 0; i < n; i++) { const a = Math.max(0, i - 1), b = Math.min(n - 1, i + 1), l = Math.hypot(X[b] - X[a], Z[b] - Z[a]) || 1; RX[i] = -(Z[b] - Z[a]) / l; RZ[i] = (X[b] - X[a]) / l; }
       const tw = kind < 2 ? lanes * 3.66 : wl + wr - 4.2, at = (i, o) => [X[i] + RX[i] * o, Z[i] + RZ[i] * o];   // o: metres to the right of the line
       const quad = (A, p0, p1, p2, p3, nx, ny, nz, c, uv) => {                    // (uv: u, v of p0 … p3)
@@ -351,33 +351,34 @@ export function makeBuilder() {
       const ph = i => { const v = 0.86 * Math.max(0, Math.min(1, (H[i] - Y.street - 0.25) / 0.75)); return v < 0.05 ? 0 : v; };
       const bseg = i => (F[i] & 32) && (F[i + 1] & 32);
       for (let i = 0; i < n; i++) if (F[i] & 16) {
-        const [lx, lz] = at(i, -wl), [rx, rz] = at(i, wr), tx = RZ[i], tz = -RX[i];
+        const [lx, lz] = at(i, -WL[i]), [rx, rz] = at(i, WR[i]), tx = RZ[i], tz = -RX[i];
         quad(conc, [lx, Y.base, lz], [rx, Y.base, rz], [rx, H[i] - 1.6, rz], [lx, H[i] - 1.6, lz], tx, 0, tz, CONC.wall);
         quad(conc, [rx, Y.base, rz], [lx, Y.base, lz], [lx, H[i] - 1.6, lz], [rx, H[i] - 1.6, rz], -tx, 0, -tz, CONC.wall);
       }
       for (let i = 0; i < n - 1; i++) {
         const j = i + 1, hide = (F[i] & 8) && (F[j] & 8), br = bseg(i);
-        const [lx0, lz0] = at(i, -wl), [lx1, lz1] = at(j, -wl), [rx0, rz0] = at(i, wr), [rx1, rz1] = at(j, wr);
+        const [lx0, lz0] = at(i, -WL[i]), [lx1, lz1] = at(j, -WL[j]), [rx0, rz0] = at(i, WR[i]), [rx1, rz1] = at(j, WR[j]);
+        const di = wl - WL[i], dj = wl - WL[j], ei = wr - WR[i], ej = wr - WR[j];             // (bits 8–23: its edges drawn in where it runs on from a narrower deck, world.py DECK_TAPER)
         if (!hide) {                                                                 // the deck: u along (a joint every 15 ft), v across (a joint between lanes)
           const v0 = (tw / 2 - wl) / 3.66, v1 = (tw / 2 + wr) / 3.66, u0 = S[i] / 4.57, u1 = S[j] / 4.57;
-          quad(conc, [lx0, H[i], lz0], [lx1, H[j], lz1], [rx1, H[j], rz1], [rx0, H[i], rz0], 0, 1, 0, CONC.fwy, [u0, v0, u1, v0, u1, v1, u0, v1]);
+          quad(conc, [lx0, H[i], lz0], [lx1, H[j], lz1], [rx1, H[j], rz1], [rx0, H[i], rz0], 0, 1, 0, CONC.fwy, [u0, v0 + di / 3.66, u1, v0 + dj / 3.66, u1, v1 - ej / 3.66, u0, v1 - ei / 3.66]);
           // its lines: the left edge yellow, the right edge white, white 12 ft in every 48 between the lanes (a street's bridge: white edges only)
-          const line = (o, w, c, s0, s1) => { const A = at(i, o - w / 2), B = at(j, o - w / 2), C = at(j, o + w / 2), D = at(i, o + w / 2), d = (S[j] - S[i]) || 1, ta = (s0 - S[i]) / d, tb = (s1 - S[i]) / d;
+          const line = (o, w, c, s0, s1, oj = o) => { const A = at(i, o - w / 2), B = at(j, oj - w / 2), C = at(j, oj + w / 2), D = at(i, o + w / 2), d = (S[j] - S[i]) || 1, ta = (s0 - S[i]) / d, tb = (s1 - S[i]) / d;
             const L = (P, Q, t) => [P[0] + (Q[0] - P[0]) * t, H[i] + (H[j] - H[i]) * t + 0.02, P[1] + (Q[1] - P[1]) * t];
             quad(marks, L(A, B, ta), L(A, B, tb), L(D, C, tb), L(D, C, ta), 0, 1, 0, c); };
           // (a ramp's edge line only on a side that is not open to another deck: where two ramps run together and merge,
           // one's edge line crossed the other's lane)
-          if (kind !== 1 || ((F[i] & 1) && (F[j] & 1))) line(-tw / 2, 0.15, kind < 2 ? PAINT.yellow : PAINT.white, S[i], S[j]);
-          if (kind !== 1 || ((F[i] & 2) && (F[j] & 2))) line(tw / 2, 0.15, PAINT.white, S[i], S[j]);
+          if (kind !== 1 || ((F[i] & 1) && (F[j] & 1))) line(-tw / 2 + di, 0.15, kind < 2 ? PAINT.yellow : PAINT.white, S[i], S[j], -tw / 2 + dj);
+          if (kind !== 1 || ((F[i] & 2) && (F[j] & 2))) line(tw / 2 - ei, 0.15, PAINT.white, S[i], S[j], tw / 2 - ej);
           for (let k = 1; k < lanes; k++) {
-            const o = -tw / 2 + k * tw / lanes;
-            for (let c = Math.floor(S[i] / 14.63) * 14.63; c < S[j]; c += 14.63) { const a = Math.max(c, S[i]), b = Math.min(c + 3.66, S[j]); if (b > a + 0.05) line(o, 0.12, PAINT.white, a, b); }
+            const o = -tw / 2 + di + k * (tw - di - ei) / lanes, oj = -tw / 2 + dj + k * (tw - dj - ej) / lanes;
+            for (let c = Math.floor(S[i] / 14.63) * 14.63; c < S[j]; c += 14.63) { const a = Math.max(c, S[i]), b = Math.min(c + 3.66, S[j]); if (b > a + 0.05) line(o, 0.12, PAINT.white, a, b, oj); }
           }
         }
         const nowall = b => (F[i] & b) && (F[j] & b);                               // (bits 6, 7: no wall on that side — its foot would stand on paving)
-        for (const [bit, o, s] of [[1, -wl, -1], [2, wr, 1]]) {
+        for (const [bit, o, oj, s] of [[1, -WL[i], -WL[j], -1], [2, WR[i], WR[j], 1]]) {
           const free = !nowall(bit === 1 ? 64 : 128);
-          const on = (F[i] & bit) && (F[j] & bit), [ax, az] = at(i, o), [bx, bz] = at(j, o), [cx, cz] = at(i, o - s * 0.45), [dx, dz] = at(j, o - s * 0.45), [ex, ez] = at(i, o - s * 0.22), [gx, gz] = at(j, o - s * 0.22);
+          const on = (F[i] & bit) && (F[j] & bit), [ax, az] = at(i, o), [bx, bz] = at(j, oj), [cx, cz] = at(i, o - s * 0.45), [dx, dz] = at(j, oj - s * 0.45), [ex, ez] = at(i, o - s * 0.22), [gx, gz] = at(j, oj - s * 0.22);
           const nx = RX[i] * s, nz = RZ[i] * s;
           const pa = ph(i), pb = ph(j);
           if (on && (pa > 0 || pb > 0)) {                                             // the parapet: a Caltrans concrete rail, 0.86 m
