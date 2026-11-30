@@ -440,10 +440,11 @@ for (const [name, vp] of [['upright', { width: 390, height: 743 }], ['on its sid
   const R = JSON.parse(fs.readFileSync(new URL('routes/att-amie.json', dir))), P = R.park, pk = AM.arrive.park;
   ok('amie: the way there ends at the gate on the drive from Emerald St, and the car is put in the plan\'s stall', Math.hypot(R.pts[R.pts.length - 2] / 1000 - AM.arrive.gate[0], R.pts[R.pts.length - 1] / 1000 - AM.arrive.gate[1]) < 6 && Math.abs(P.x - pk.x) < 0.02 && Math.abs(P.z - pk.z) < 0.02 && R.length > 13000 && R.length < 15500,
     `${Math.round(R.length)} m; it ends ${Math.hypot(R.pts[R.pts.length - 2] / 1000 - AM.arrive.gate[0], R.pts[R.pts.length - 1] / 1000 - AM.arrive.gate[1]).toFixed(1)} m from the gate; the car at ${P.x}, ${P.z}`);
-  // the pool lies in the open court, clear of the house's walls and of the small building
-  { const [x0, z0, x1, z1] = AM.pool.box, cw = AM.pool.coping, hb = AM.hut.box, corners = [[x0 - cw, z0 - cw], [x1 + cw, z0 - cw], [x1 + cw, z1 + cw], [x0 - cw, z1 + cw]];
-    ok('amie: the pool lies in the court, its coping clear of the walls and of the small building', corners.every(([x, z]) => inside(B.court, x, z)) && (z1 + cw < hb[1] - 1.5 || z0 - cw > hb[3] + 1.5 || x1 + cw < hb[0] - 1.5 || x0 - cw > hb[2] + 1.5) && inside(B.court, (hb[0] + hb[2]) / 2, (hb[1] + hb[3]) / 2),
-      `${(x1 - x0).toFixed(1)} × ${(z1 - z0).toFixed(1)} m of water at x ${x0}…${x1}, z ${z0}…${z1}; ${(hb[1] - z1 - cw).toFixed(1)} m of deck between it and the small building`); }
+  // the pool lies where the satellite picture has it, in the court, on its deck, clear of the small house; the spa beside it
+  { const o = AM.pool.outline, xs = o.map(p => p[0]), zs = o.map(p => p[1]), [dx0, dz0, dx1, dz1] = AM.pool.deck, hb = AM.hut.box, cw = AM.pool.coping, [sx, sz] = AM.pool.spa.at, so = AM.pool.spa.r + AM.pool.spa.rim;
+    const ext = [Math.min(...xs), Math.min(...zs), Math.max(...xs), Math.max(...zs)], seen = [4263.5, 8945.6, 4272.9, 8957.0], off = Math.max(...ext.map((v, i) => Math.abs(v - seen[i])));
+    ok('amie: the pool lies where the satellite picture has it — in the court, on its brick deck, clear of the small house, the spa beside it', off < 0.25 && o.every(([x, z]) => inside(B.court, x, z) && x - cw > dx0 && x + cw < dx1 && z - cw > dz0 && z + cw < dz1) && ext[3] + cw < hb[1] - 1.5 && Math.hypot(sx - 4266.8, sz - 8959.4) < 0.1 && sz + so < dz1 && sz - so > ext[3] + cw,
+      `water x ${ext[0]}…${ext[2]}, z ${ext[1]}…${ext[3]} (seen: ${seen.join(', ')}; ${off.toFixed(2)} m off at most); the deck x ${dx0}…${dx1}, z ${dz0}…${dz1}; ${(hb[1] - ext[3] - cw).toFixed(1)} m between the coping and the small house; the spa at ${sx}, ${sz}, ${(sz - so - ext[3] - cw).toFixed(2)} m clear of the pool`); }
 
   const { page, logs } = await open({ width: 1280, height: 720 }, false);
   const site = await page.evaluate(async AM => {
@@ -454,31 +455,41 @@ for (const [name, vp] of [['upright', { width: 390, height: 743 }], ['on its sid
     const out = { live: !!live };
     if (!live) return out;
     // what a frame costs at the heaviest spots, by day and by night
-    const views = { 'from the aisle by the stall': [[4308.7, 1.52, 8980.6], [4270, 4, 8950]], 'across the court from its south end': [[4263.0, 1.52, 8977.0], [4263.5, 2.5, 8940.0]], 'from the corner of Amie and Emerald': [[4219.0, 1.52, 9013.0], [4262.0, 5.0, 8962.0]], 'from above': [[4320.0, 60.0, 9030.0], [4262.0, 0.0, 8960.0]] };
+    const views = { 'from the aisle by the stall': [[4308.7, 1.52, 8980.6], [4270, 4, 8950]], 'across the court from its south end': [[4263.0, 2.52, 8977.0], [4263.5, 3.5, 8940.0]], 'up the steps from Amie Ave': [[4222.6, 1.64, 8942.6], [4240.0, 2.5, 8938.0]], 'from the corner of Amie and Emerald': [[4219.0, 1.52, 9013.0], [4262.0, 5.0, 8962.0]], 'from above': [[4320.0, 60.0, 9030.0], [4262.0, 0.0, 8960.0]] };
     out.cost = {};
     for (const hour of ['sang', 'toi']) { W.setHour(hour); for (const [name, [eye, at]] of Object.entries(views)) out.cost[`${name}, ${hour === 'sang' ? 'by day' : 'at night'}`] = await look(eye, at); }
     W.setHour('sang');
     // the house's walls stand where the plan has them: looked at from the streets, from the cars and from the court
-    const grp = W.scene().children.find(o => o.name === 'site amie-20710'), wallsM = grp.children.filter(o => /^amie walls/.test(o.name)), ray = new T.Raycaster();
+    const grp = W.scene().children.find(o => o.name === 'site amie-20710'), wallsM = grp.children.filter(o => o.name === 'amie walls'), ray = new T.Raycaster();
     const hit = (from, dir, meshes = wallsM) => { ray.set(new T.Vector3(...from), new T.Vector3(...dir).normalize()); ray.far = 80; const h = ray.intersectObjects(meshes, false)[0]; return h ? +h.distance.toFixed(3) : null; };
     const o = AM.building.outer, xs = o.map(p => p[0]), zs = o.map(p => p[1]), west = Math.min(...xs), south = Math.max(...zs), east = Math.max(...xs), north = Math.min(...zs);
-    out.walls = { west: [hit([west - 10, 4.2, 8975.0], [1, 0, 0]), 4228.4 - (west - 10)], south: [hit([4275.0, 4.2, south + 10], [0, 0, -1]), south + 10 - 9001.2], east: [hit([east + 10, 4.2, 8990.0], [-1, 0, 0]), east + 10 - 4297.35], north: [hit([4260.0, 4.2, north - 10], [0, 0, 1]), 8923.25 - (north - 10)],
-      'court, west side': [hit([4263.0, 4.2, 8955.0], [-1, 0, 0]), 4263.0 - 4251.3], 'court, east side': [hit([4263.0, 4.2, 8945.0], [1, 0, 0]), 4275.4 - 4263.0] };
+    const yw = AM.G + 0.5; out.walls = { west: [hit([west - 10, yw, 8975.0], [1, 0, 0]), 4228.4 - (west - 10)], south: [hit([4275.0, yw, south + 10], [0, 0, -1]), south + 10 - 9001.2], east: [hit([east + 10, yw, 8990.0], [-1, 0, 0]), east + 10 - 4297.35], north: [hit([4260.0, yw, north - 10], [0, 0, 1]), 8923.25 - (north - 10)],
+      'court, west side': [hit([4263.0, yw, 8955.0], [-1, 0, 0]), 4263.0 - 4251.3], 'court, east side': [hit([4263.0, yw, 8945.0], [1, 0, 0]), 4275.4 - 4263.0] };
     // the pool's water under its coping, the deck round it
     const fine = grp.children; const prev = fine.map(c => c.visible); fine.forEach(c => { c.visible = true; });
-    const [px0, pz0, px1, pz1] = AM.pool.box, down = (x, z, name) => { ray.set(new T.Vector3(x, 3, z), new T.Vector3(0, -1, 0)); ray.far = 6; const h = ray.intersectObjects(grp.children.filter(c => c.name === name), false)[0]; return h ? +h.point.y.toFixed(3) : null; };
-    out.pool = { water: down((px0 + px1) / 2, (pz0 + pz1) / 2, 'amie fine water'), deck: down(px0 - 1.5, (pz0 + pz1) / 2, 'amie ground concrete'), coping: down(px0 - AM.pool.coping / 2, (pz0 + pz1) / 2, 'amie ground concrete') };
+    const down = (x, z, name) => { ray.set(new T.Vector3(x, 4, z), new T.Vector3(0, -1, 0)); ray.far = 6; const h = ray.intersectObjects(grp.children.filter(c => c.name === name), false)[0]; return h ? +h.point.y.toFixed(3) : null; };
+    const pl = live.pool, pc = [pl.reduce((s, p) => s + p[0], 0) / pl.length, pl.reduce((s, p) => s + p[1], 0) / pl.length], e0 = pl.reduce((a, p) => (p[0] < a[0] ? p : a), pl[0]), [px0, pz0, px1, pz1] = [Math.min(...pl.map(p => p[0])), Math.min(...pl.map(p => p[1])), Math.max(...pl.map(p => p[0])), Math.max(...pl.map(p => p[1]))];
+    out.pool = { water: down(pc[0], pc[1], 'amie fine water'), deck: down(4261.0, 8956.0, 'amie ground deck'), coping: down(e0[0] - AM.pool.coping / 2, e0[1], 'amie ground concrete'), spa: down(AM.pool.spa.at[0], AM.pool.spa.at[1], 'amie fine water'), at: pc };
+    // the plan held to the tiles: where amieFloor() puts him on a public walk the tiles have their walk, and the street beside it
+    const tiles = W.scene().children.filter(o => o.name === 'tiles'), shown = q => { for (; q; q = q.parent) if (!q.visible) return false; return true; };
+    const ground = (x, z) => { ray.set(new T.Vector3(x, 3, z), new T.Vector3(0, -1, 0)); ray.far = 4; const h = ray.intersectObjects(tiles, true).find(h => shown(h.object) && !h.object.isInstancedMesh && !h.object.isSprite && h.point.y < 0.4); return h ? +h.point.y.toFixed(3) : null; };
+    out.held = [[4223.0, 8960.0], [4223.0, 8995.0], [4240.0, 9010.1], [4290.0, 9010.1], [4220.5, 8960.0], [4240.0, 9012.6]].map(([x, z]) => [x, z, ground(x, z), live.floor(x, z)]);
+    // the streets kerb to kerb, from the tiles: across Amie Ave by the house, across Emerald St by it and east of Hawthorne
+    const across = (c, d) => { let w = 0; for (const sg of [1, -1]) { let t = 0; while (t < 20) { const y = ground(c[0] + d[0] * sg * t, c[1] + d[1] * sg * t); if (y === null || y > 0.05) break; t += 0.05; } w += t; } return +w.toFixed(2); };   // (from the middle out to each kerb)
+    out.widths = { 'Amie Ave by the house (z 8960)': across([4216.8, 8960.0], [1, 0]), 'Emerald St by the house (x 4270)': across([4270.0, 9016.3], [0, 1]), 'Emerald St east of Hawthorne (x 3900)': across([3900.0, 9016.3], [0, 1]) };
     fine.forEach((c, i) => { c.visible = prev[i]; });
     // the stall: its middle, the cars the site stands near it, the posts either side
     const [ci, k] = AM.arrive.stall, st = live.stalls[ci + ':' + k], cp = AM.carports[ci], sw = (cp.box[3] - cp.box[1]) / cp.stalls;
     out.stall = { at: st, nearest: Math.min(...live.cars.map(([x, z]) => Math.hypot(x - st[0], z - st[1]))), side: sw / 2 - 0.06 - 0.915, cars: live.cars.length, stalls: Object.keys(live.stalls).length };
     // on foot: from where he stands by the car to the pool and out to both streets, through the plan's walk area and round what is solid
-    { const area = AM.walk.area, sol = live.solids.filter(s => s.y1 - s.y0 >= 0.02 && s.y0 < 1.45 && s.y1 > 0.3), r = 0.19, g = 0.25;
-      const free = (x, z) => area.some(([x0, z0, x1, z1]) => x >= x0 && x <= x1 && z >= z0 && z <= z1) && !sol.some(s => x > s.x0 - r && x < s.x1 + r && z > s.z0 - r && z < s.z1 + r);
+    { const area = AM.walk.area, F = live.floor, sol = live.solids.filter(s => s.y1 - s.y0 >= 0.02), r = 0.19, g = 0.25;
+      const free = (x, z) => { if (!area.some(([x0, z0, x1, z1]) => x >= x0 && x <= x1 && z >= z0 && z <= z1)) return false; const f = F(x, z); return !sol.some(s => s.y0 < f + 1.45 && s.y1 > f + 0.3 && x > s.x0 - r && x < s.x1 + r && z > s.z0 - r && z < s.z1 + r); };
       const key = (i, j) => i * 100000 + j, start = AM.arrive.park.eye, q = [[Math.round(start[0] / g), Math.round(start[1] / g)]], seen = new Set([key(...q[0])]);
-      while (q.length) { const [i, j] = q.pop(); for (const [di, dj] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const a = i + di, b = j + dj, kk = key(a, b); if (!seen.has(kk) && free(a * g, b * g)) { seen.add(kk); q.push([a, b]); } } }
-      const reach = (x, z) => { for (let di = -3; di <= 3; di++) for (let dj = -3; dj <= 3; dj++) if (seen.has(key(Math.round(x / g) + di, Math.round(z / g) + dj))) return true; return false; };
-      out.foot = { start: free(start[0], start[1]), cells: seen.size, pool: reach(px0 - 1.2, (pz0 + pz1) / 2), court: reach(4263, 8958), amie: reach(4223.4, 8970), emerald: reach(4275, 9009.8), aisle: reach(4304, 8950), solids: sol.length };
+      while (q.length) { const [i, j] = q.pop(), f0 = F(i * g, j * g); for (const [di, dj] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const a = i + di, b = j + dj, kk = key(a, b); if (seen.has(kk) || !free(a * g, b * g)) continue; const f1 = F(a * g, b * g); if (f1 > f0 + 0.5 || f1 < f0 - 0.6) continue; seen.add(kk); q.push([a, b]); } }
+      const reach = (x, z) => { for (let di = -2; di <= 2; di++) for (let dj = -2; dj <= 2; dj++) if (seen.has(key(Math.round(x / g) + di, Math.round(z / g) + dj))) return true; return false; };
+      out.foot = { start: free(start[0], start[1]), cells: seen.size, pool: reach(4262.6, 8953.6), court: reach(4262.0, 8962.4), garden: reach(4264.0, 8976.5), gate: reach(4230.2, 8942.0), amie: reach(4223.0, 8970), emerald: reach(4275, 9010.2), aisle: reach(4306, 8950), solids: sol.length };
+      // the floor under him: the steps up from Amie, tread by tread
+      out.treads = []; for (let x = 4224.0; x <= 4229.5; x += 0.1) out.treads.push(+F(x, 8942.6).toFixed(3));
     }
     W.from();
     return out;
@@ -487,12 +498,18 @@ for (const [name, vp] of [['upright', { width: 390, height: 743 }], ['on its sid
   if (site.live) {
     const w = Object.entries(site.walls), offW = w.map(([, [got, want]]) => (got === null ? 99 : Math.abs(got - want)));
     ok('amie: the house\'s walls stand where the plan has them, on the streets, on the cars\' side and on the court', offW.every(d => d < 0.08), w.map(([n, [got, want]]) => `${n} ${got === null ? 'nothing hit' : got.toFixed(2)} m (${want.toFixed(2)})`).join(' · '));
-    ok('amie: the pool\'s water lies under its coping, the deck round it', site.pool.water !== null && site.pool.water < -0.03 && site.pool.water > -0.4 && site.pool.deck !== null && site.pool.deck > -0.02 && site.pool.deck < 0.12 && site.pool.coping > site.pool.deck,
-      `water at ${site.pool.water} m, the deck at ${site.pool.deck} m, the coping at ${site.pool.coping} m`);
+    ok('amie: the pool\'s water lies a hand under its coping, the brick deck round it at the house\'s floor, the spa\'s water over the deck', site.pool.water !== null && site.pool.water < AM.G - 0.03 && site.pool.water > AM.G - 0.4 && site.pool.deck !== null && Math.abs(site.pool.deck - AM.G) < 0.08 && site.pool.coping > site.pool.deck && site.pool.spa > site.pool.deck,
+      `water at ${site.pool.water} m, the deck at ${site.pool.deck} m, the coping at ${site.pool.coping} m, the spa's water at ${site.pool.spa} m (the floor at ${AM.G} m)`);
+    const held = site.held, walkOk = held.slice(0, 4).every(([, , y, f]) => y !== null && Math.abs(y - 0.12) < 0.04 && Math.abs(f - 0.12) < 0.01), streetOk = held.slice(4).every(([, , y, f]) => y !== null && Math.abs(y + 0.02) < 0.04 && Math.abs(f + 0.02) < 0.01);
+    ok('amie: the plan is held to the tiles — where it puts him on a public walk the tiles have their walk, beside it their street', walkOk && streetOk, held.map(([x, z, y, f]) => `(${x}, ${z}) tiles ${y === null ? '—' : y.toFixed(2)}, plan ${f.toFixed(2)}`).join(' · '));
+    const tr = site.treads, rises = tr.slice(1).map((v, i) => +(v - tr[i]).toFixed(3)).filter(d => Math.abs(d) > 0.001);
+    ok('amie: up from Amie Ave six even steps to the house\'s floor', rises.length >= 6 && rises.length <= 7 && rises.every(d => d > 0 && d < 0.19) && Math.abs(tr[tr.length - 1] - AM.G) < 0.01 && Math.abs(tr[0] - 0.12) < 0.01, `${rises.length} rises (${[...new Set(rises)].join(', ')} m) from ${tr[0]} to ${tr[tr.length - 1]} m`);
+    const want = { 'Amie Ave by the house (z 8960)': AM.streets ? AM.streets.amie : null, 'Emerald St by the house (x 4270)': AM.streets ? AM.streets.emerald : null, 'Emerald St east of Hawthorne (x 3900)': AM.streets ? AM.streets.emeraldWest : null };
+    ok('amie: Amie Ave and Emerald St round the house kerb to kerb as measured', Object.entries(site.widths).every(([n, w]) => w !== null && (want[n] === null || Math.abs(w - want[n]) < 0.3)), Object.entries(site.widths).map(([n, w]) => `${n} ${w} m${want[n] ? ` (measured ${want[n]})` : ''}`).join(' · '));
     ok('amie: his stall under the east carport is free — no car of the site\'s in it, the posts clear of his car\'s sides', Math.hypot(site.stall.at[0] - pk.x, site.stall.at[1] - pk.z) < 0.05 && site.stall.nearest > 2.5 && site.stall.side > 0.3,
       `the nearest car ${site.stall.nearest.toFixed(2)} m from the stall's middle, the posts ${site.stall.side.toFixed(2)} m from his car's sides; ${site.stall.cars} cars in ${site.stall.stalls} stalls`);
-    ok('amie: on foot from the car he can reach the pool, the court, the aisle and both streets, inside the walk area and round what is solid', site.foot.start && site.foot.pool && site.foot.court && site.foot.amie && site.foot.emerald && site.foot.aisle,
-      `${Math.round(site.foot.cells * 0.0625)} m² within reach of where he stands; the pool ${site.foot.pool ? 'yes' : 'NO'}, the court ${site.foot.court ? 'yes' : 'NO'}, Amie Ave ${site.foot.amie ? 'yes' : 'NO'}, Emerald St ${site.foot.emerald ? 'yes' : 'NO'}; ${site.foot.solids} solids`);
+    ok('amie: on foot from the car he can reach the pool, the court, the garden, the gate on Amie, the aisle and both streets — inside the walk area, round what is solid, up and down the steps', ['start', 'pool', 'court', 'garden', 'gate', 'amie', 'emerald', 'aisle'].every(k => site.foot[k]),
+      `${Math.round(site.foot.cells * 0.0625)} m² within reach of where he stands; ` + ['pool', 'court', 'garden', 'gate', 'amie', 'emerald', 'aisle'].map(k => `${k} ${site.foot[k] ? 'yes' : 'NO'}`).join(', ') + `; ${site.foot.solids} solids`);
     const worst = Object.entries(site.cost).sort((a, b) => b[1].calls - a[1].calls)[0], most = Object.entries(site.cost).sort((a, b) => b[1].tris - a[1].tris)[0];
     ok('amie: a frame there stays under the ceiling, by day and at night', Object.values(site.cost).every(c => c.calls <= CEIL.calls && c.tris <= CEIL.tris),
       `at most ${worst[1].calls} calls (${worst[0]}) and ${Math.round(most[1].tris / 1000)}k triangles (${most[0]}); ` + Object.entries(site.cost).map(([n, c]) => `${n}: ${c.calls} / ${Math.round(c.tris / 1000)}k`).join(' · '));

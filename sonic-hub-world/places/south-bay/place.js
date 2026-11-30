@@ -17,7 +17,7 @@ import { API } from '../../engine/hub.js';
 import music from './music.js';
 import { buildGarage } from './garage.js';
 import { buildAnza } from './anza.js';
-import { buildAmie } from './amie.js';
+import { buildAmie, amieFloor } from './amie.js';
 import AM from './amie.json';
 import G from './garage.json';
 
@@ -42,8 +42,9 @@ export default {
       near: { at: [3250, 8820], reach: 500, far: /^anza (ground|walls|trees)/ } },
     /* 20710 Amie Ave ("Emerald Victoria"), where he stayed for a time in 2019: the house and its roofs, the lot and the palms
        from afar; windows, rails, the pool, the cars under the carports and the lamps only from within 450 m. He can
-       walk there: from the stall through the house to the court and its pool, and along the two streets */
-    { id: 'amie-20710', name: 'Emerald Victoria · 20710 Amie Ave', at: [4270, 8960], reach: 1100, build: o => buildAmie(o), walk: AM.walk,
+       walk there: from the stall through the house to the court and its pool, and along the two streets; its floor stands
+       a metre over the street (amieFloor: the steps between) */
+    { id: 'amie-20710', name: 'Emerald Victoria · 20710 Amie Ave', at: [4270, 8960], reach: 1100, build: o => buildAmie(o), walk: { area: AM.walk.area, floor: amieFloor },
       near: { at: [4270, 8960], reach: 450, far: /^amie (ground|walls|trees)/ } },
   ],
   /* the tiles' streets wear the hotel place's own asphalt and sidewalk, so that a street runs on without a seam */
