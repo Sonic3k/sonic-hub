@@ -19,6 +19,14 @@ import { buildGarage } from './garage.js';
 import { buildAnza } from './anza.js';
 import G from './garage.json';
 import AZ from './anza.json';
+// PROVISIONAL (until the inside of his flat is merged: places/anza-20606): the flat of Vạn Bảo stands in behind his door
+import vanBao from '../van-bao-507/place.js';
+const STAND_IN = {
+  ...vanBao,
+  views: { ...vanBao.views, cua: { name: 'Cửa', pose: [0.96, 1.52, 0.75, 150, -3] } },
+  build(o) { const live = vanBao.build(o); o.ctx.hot.push({ id: 'ra-ngoai', pos: [0.96, 1.25, 0.12], r: 0.5 }); return live; },
+  card: (id, s) => (id === 'ra-ngoai' ? { title: 'Cửa ra', body: [['p', 'Ra lại sân trong.']] } : vanBao.card(id, s)),
+};
 
 export default {
   meta,
@@ -40,8 +48,11 @@ export default {
     { id: 'anza-2019', at: [3250, 8820], reach: 1100, build: o => buildAnza(o),
       near: { at: [3250, 8820], reach: 500, far: /^anza (ground|walls|trees)/ },
       /* on foot: the alley by the way in, the slab and the carport behind it, the passage to the court, the court (anza.json: house.walk) */
-      walk: AZ.house.walk },
+      name: 'Sau nhà 20606 Anza', walk: AZ.house.walk },
   ],
+  /* the doors that lead into a place and back (engine/world/foot.js) */
+  // PROVISIONAL: his own flat's door on the court (which door is GUESSED), the stand-in behind it — replaced when places/anza-20606 is merged
+  interiors: [{ id: 'van-bao-507', place: STAND_IN, door: [3056.05, 1.6, 8835.62], out: [3056.05, 8834.55, 0], name: 'Nhà Vạn Bảo (đứng tạm sau cửa căn hộ)' }],
   /* the tiles' streets wear the hotel place's own asphalt and sidewalk, so that a street runs on without a seam */
   paving: () => ({ road: X.asphalt('#363636', 9), walk: new THREE.MeshStandardMaterial({ map: concTex('#c6c2b8', 4, true), roughness: 0.9 }) }),
   /* his lists for the road, the one he kept longest first */

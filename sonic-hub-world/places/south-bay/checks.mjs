@@ -179,13 +179,13 @@ const ONLY = (process.env.ROUTES || '').split(',').filter(Boolean), wanted = id 
         ray.set(new T.Vector3(c.position.x + lx * Math.cos(a) - lz * Math.sin(a), 1.6, c.position.z + lx * Math.sin(a) + lz * Math.cos(a)), down); ray.far = 2.2;
         const hit = ray.intersectObjects(solid, true).find(h => shown(h.object) && !h.object.isInstancedMesh && !h.object.isSprite); under.push(hit ? +hit.point.y.toFixed(3) : null);
       }
-      const eye = new T.Vector3(f.x, 1.62, f.z), mid = new T.Vector3(c.position.x, 0.75, c.position.z), d = mid.clone().sub(eye), dist = d.length();
+      const eye = new T.Vector3(f.x, f.y, f.z), mid = new T.Vector3(c.position.x, 0.75, c.position.z), d = mid.clone().sub(eye), dist = d.length();   // (the eye: a walker's, engine/nav.js)
       ray.set(eye, d.normalize()); ray.far = dist + 3;
       const first = ray.intersectObjects([...c.userData.pick, ...solid], true).find(h => shown(h.object) && !h.object.isSprite);
       ray.set(eye, down); ray.far = 2.5; const feet = ray.intersectObjects(solid, true).find(h => shown(h.object) && !h.object.isInstancedMesh && !h.object.isSprite);
       let look = Math.atan2(c.position.z - f.z, c.position.x - f.x) - f.yaw; look = Math.atan2(Math.sin(look), Math.cos(look));
       // where the car's middle is on the screen (the eye looks at it, tilted down by its pitch), then a tap on the sky and one on the car
-      const fov = 62 * Math.PI / 180, sx = Math.tan(look) / (Math.tan(fov / 2) * innerWidth / innerHeight), sy = Math.tan(Math.atan2(0.75 - 1.62, Math.hypot(c.position.x - f.x, c.position.z - f.z)) - f.pitch) / Math.tan(fov / 2);
+      const fov = 62 * Math.PI / 180, sx = Math.tan(look) / (Math.tan(fov / 2) * innerWidth / innerHeight), sy = Math.tan(Math.atan2(0.75 - f.y, Math.hypot(c.position.x - f.x, c.position.z - f.z)) - f.pitch) / Math.tan(fov / 2);
       return { foot: !!f, view: document.documentElement.dataset.view, shown: c.visible, under, dist: +dist.toFixed(2), look: +(look * 180 / Math.PI).toFixed(1), seesCar: !!first && c.userData.pick.includes(first.object), feet: feet ? +feet.point.y.toFixed(3) : null,
         at: [Math.round((1 + sx) / 2 * innerWidth), Math.round((1 - sy) / 2 * innerHeight)], to: R.to, said: document.getElementById('arrive-b').textContent };
     }, id);
@@ -285,6 +285,262 @@ for (const [name, vp] of [['upright', { width: 390, height: 743 }], ['on its sid
   ok(`telephone ${name}: it drives`, r.s > 20, `${Math.round(r.s)} m in 10 s; ${r.c.world.calls} + ${r.c.cabin.calls} calls`);
   ok(`telephone ${name}: the car's screen is in the picture, clear of the buttons`, inside && !under(r.bar, r.screen) && !under(r.road, r.screen) && !under(r.top, r.screen), `at ${Math.round(r.screen[0])}, ${Math.round(r.screen[1])} of ${r.w} × ${r.h}`);
   ok(`telephone ${name}: no errors`, logs.length === 0, logs.slice(0, 3).join(' | '));
+  await page.context().close();
+}
+
+/* ── on foot round a site, and through a door into a place and back (engine/world/foot.js; engine/nav.js is the one
+   walker). Nothing is named here: whatever sites say where he may walk (`walk`) and whatever doors the world lists
+   (`interiors`) are gone through. What is new moves, so it is held to numbers taken step by step: a place's pace
+   (1.75 m/s, 2.6 times that hurrying), the eye 1.52 m over the floor and still on level ground, never nearer a solid
+   than the walker's own radius, never out of the area, a tap on the ground walked to within 15 cm; a frame under the
+   world's ceiling on foot and under a place's inside; in by a door and out again with the hour, the car and the drive
+   as they were, the place given back to the card, nothing of the world drawn or stepped meanwhile. ── */
+const FOOT = { pace: 1.75, hurry: 2.6, eye: 1.52, place: { calls: 300, tris: 0.9e6 } };
+const footHelpers = () => {
+  const W = window.__world, T = {};
+  T.key = (code, down) => dispatchEvent(new KeyboardEvent(down ? 'keydown' : 'keyup', { code, key: code.replace(/^Key/, '').toLowerCase(), bubbles: true }));
+  T.at = () => { const a = W.walker().at(); return [a[0], a[1], a[2]]; };
+  /** holds the keys for n steps and gives back where he was after each */
+  T.run = (codes, n, dt = 1 / 60) => { const tr = []; for (const c of codes) T.key(c, true); for (let k = 0; k < n; k++) { W.step(dt); tr.push(T.at()); } for (const c of codes) T.key(c, false); W.step(dt); return tr; };
+  T.blocks = (s, feet = 0) => s.y1 - s.y0 >= 0.02 && s.y0 < feet + 1.45 && s.y1 > feet + 0.3;
+  T.gap = (x, z, s) => Math.hypot(Math.max(s.x0 - x, 0, x - s.x1), Math.max(s.z0 - z, 0, z - s.z1));             // from a point to a box, on the ground
+  T.segGap = (p, q, s) => { let m = 1e9; const n = Math.max(1, Math.ceil(Math.hypot(q[0] - p[0], q[1] - p[1]) / 0.1)); for (let k = 0; k <= n; k++) m = Math.min(m, T.gap(p[0] + (q[0] - p[0]) * k / n, p[1] + (q[1] - p[1]) * k / n, s)); return m; };
+  T.inArea = (area, x, z, e = 1e-6) => area.some(a => x >= a[0] - e && x <= a[2] + e && z >= a[1] - e && z <= a[3] + e);
+  /** a straight stretch of `len` metres inside the area with nothing solid within 45 cm of it: { p0, p1, heading } */
+  T.freeRun = (area, solids, len) => {
+    const hard = solids.filter(s => T.blocks(s));
+    for (const a of [...area].sort((p, q) => (q[2] - q[0]) * (q[3] - q[1]) - (p[2] - p[0]) * (p[3] - p[1]))) {
+      const wx = a[2] - a[0], wz = a[3] - a[1], alongZ = wz >= wx, L = alongZ ? wz : wx; if (L < len + 1) continue;
+      for (const f of [0.5, 0.3, 0.7, 0.15, 0.85]) for (let t = 0.5; t + len <= L - 0.5; t += 1) {
+        const p0 = alongZ ? [a[0] + wx * f, a[1] + t] : [a[0] + t, a[1] + wz * f], p1 = alongZ ? [p0[0], p0[1] + len] : [p0[0] + len, p0[1]];
+        if (hard.every(s => T.segGap(p0, p1, s) > 0.45)) return { p0, p1, heading: alongZ ? 180 : 90 };
+      }
+    }
+    return null;
+  };
+  /** a solid he can walk straight at from 1.5 m off, inside the area all the way: { from, heading, solid } */
+  T.wallRun = (area, solids, R) => {
+    const hard = solids.filter(s => T.blocks(s));
+    for (const s of hard) { if (s.car) continue;
+      for (const [nx, nz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) for (const f of [0.5, 0.3, 0.7, 0.1, 0.9]) {
+        const fx = nx ? (nx > 0 ? s.x1 : s.x0) : s.x0 + (s.x1 - s.x0) * f, fz = nz ? (nz > 0 ? s.z1 : s.z0) : s.z0 + (s.z1 - s.z0) * f;   // a point of that face
+        const from = [fx + nx * 1.5, fz + nz * 1.5], touch = [fx + nx * (R + 0.02), fz + nz * (R + 0.02)];
+        if (!T.inArea(area, from[0], from[1], 0) || !T.inArea(area, touch[0], touch[1], 0)) continue;
+        if (!hard.every(o => o === s || T.segGap(from, touch, o) > R + 0.1)) continue;
+        return { from, heading: nx > 0 ? 270 : nx < 0 ? 90 : nz > 0 ? 0 : 180, solid: s };
+      }
+    }
+    return null;
+  };
+  /** where his middle can get to from a point, on a grid of 20 cm: the area, less whatever a solid keeps him out of */
+  T.reach = (area, solids, R, from) => {
+    const hard = solids.filter(s => T.blocks(s)), C = 0.2, x0 = Math.min(...area.map(a => a[0])), z0 = Math.min(...area.map(a => a[1])), nx = Math.ceil((Math.max(...area.map(a => a[2])) - x0) / C) + 1, nz = Math.ceil((Math.max(...area.map(a => a[3])) - z0) / C) + 1;
+    const free = new Uint8Array(nx * nz);
+    for (const a of area) for (let i = Math.max(0, Math.ceil((a[0] - x0) / C)); i <= Math.min(nx - 1, Math.floor((a[2] - x0) / C)); i++) for (let j = Math.max(0, Math.ceil((a[1] - z0) / C)); j <= Math.min(nz - 1, Math.floor((a[3] - z0) / C)); j++) free[j * nx + i] = 1;
+    for (const s of hard) for (let i = Math.max(0, Math.floor((s.x0 - R - x0) / C)); i <= Math.min(nx - 1, Math.ceil((s.x1 + R - x0) / C)); i++) for (let j = Math.max(0, Math.floor((s.z0 - R - z0) / C)); j <= Math.min(nz - 1, Math.ceil((s.z1 + R - z0) / C)); j++) if (T.gap(x0 + i * C, z0 + j * C, s) < R) free[j * nx + i] = 0;
+    const cell = (x, z) => { let best = -1, bd = 1e9; const ci = Math.round((x - x0) / C), cj = Math.round((z - z0) / C); for (let i = ci - 3; i <= ci + 3; i++) for (let j = cj - 3; j <= cj + 3; j++) if (i >= 0 && j >= 0 && i < nx && j < nz && free[j * nx + i]) { const d = Math.hypot(x0 + i * C - x, z0 + j * C - z); if (d < bd) { bd = d; best = j * nx + i; } } return best; };
+    const seen = new Uint8Array(nx * nz), q = [cell(from[0], from[1])]; if (q[0] < 0) return { got: () => false, share: () => 0 }; seen[q[0]] = 1;
+    while (q.length) { const k = q.pop(), i = k % nx, j = (k - i) / nx; for (const [di, dj] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const a = i + di, b = j + dj; if (a < 0 || b < 0 || a >= nx || b >= nz) continue; const m = b * nx + a; if (free[m] && !seen[m]) { seen[m] = 1; q.push(m); } } }
+    return { got: (x, z) => { const k = cell(x, z); return k >= 0 && !!seen[k]; },
+      share: a => { let f = 0, g = 0; for (let i = Math.max(0, Math.ceil((a[0] - x0) / C)); i <= Math.min(nx - 1, Math.floor((a[2] - x0) / C)); i++) for (let j = Math.max(0, Math.ceil((a[1] - z0) / C)); j <= Math.min(nz - 1, Math.floor((a[3] - z0) / C)); j++) { if (free[j * nx + i]) f++; if (seen[j * nx + i]) g++; } return f ? g / f : 0; } };
+  };
+  T.box = id => { const e = document.getElementById(id); if (!e) return null; const st = getComputedStyle(e); if (st.display === 'none' || st.visibility === 'hidden' || e.hidden) return null; const b = e.getBoundingClientRect(); return b.width && b.height ? [b.left, b.top, b.right, b.bottom] : null; };
+  T.touch = (type, id, x, y) => document.getElementById('scene').dispatchEvent(new PointerEvent(type, { pointerId: id, pointerType: 'touch', isPrimary: true, clientX: x, clientY: y, bubbles: true, cancelable: true, button: 0 }));
+  /** the ground streams in as the world is stepped (a square a step at most): step until the squares round him are all there */
+  T.settle = async (reach = 2) => { for (let w = 0; w < 500; w++) { W.step(1 / 60); if (w > 4 && W.settled(reach)) break; await new Promise(f => setTimeout(f, 20)); } W.step(1 / 60); W.draw(); };
+  /** stand somewhere of a walk area: at the end of a drive that ends there, else in the middle of its biggest rectangle */
+  T.arrive = async w => {
+    await W.loadAll();
+    const r = W.routes().find(r => r.park && T.inArea(w.area, r.park.eye[0], r.park.eye[1], 4));
+    if (r) { W.route(r.id); W.go(); document.getElementById('b-skip').click(); await new Promise(f => setTimeout(f, 1300)); }
+    else { const a = [...w.area].sort((p, q) => (q[2] - q[0]) * (q[3] - q[1]) - (p[2] - p[0]) * (p[3] - p[1]))[0]; if (!W.mode()) { const any = W.routes().find(r => r.park); W.route(any.id); W.go(); document.getElementById('b-skip').click(); await new Promise(f => setTimeout(f, 1300)); } W.footTo((a[0] + a[2]) / 2, (a[1] + a[3]) / 2, 0, -4); }
+    await T.settle(); return r ? r.id : null;
+  };
+  window.__t = T;
+};
+{
+  const { page, logs } = await open({ width: 1280, height: 720 }, false);
+  await page.evaluate(footHelpers);
+  const W0 = await page.evaluate(async () => { const W = window.__world; await W.loadAll(); W.go(); W.setHour('sang'); return { walks: W.walks(), doors: W.doors(), hours: [...document.querySelectorAll('#hours button')].map(b => b.id.slice(2)) }; });
+  ok('on foot: the world says where he may walk and which doors lead into a place', W0.walks.length > 0 && W0.walks.every(w => w.area.length && w.area.every(a => a[2] >= a[0] && a[3] >= a[1])) && W0.doors.every(d => d.door.length === 3 && d.cua.length === 5),
+    `${W0.walks.map(w => `${w.id}: ${w.area.length} rectangle(s), ${w.solids} solid(s)`).join(' · ')}; doors: ${W0.doors.map(d => d.id).join(', ') || 'none'}`);
+  for (const w of W0.walks) {
+    const a = await page.evaluate(async ([w, F]) => {
+      const W = window.__world, T = window.__t, by = await T.arrive(w), f0 = W.foot(), R = W.walker().radius, out = { by, site: f0 && f0.site, walk: f0 && f0.walk, eye0: f0 && f0.y - f0.feet, said: document.getElementById('arrive-b').textContent, line: [document.getElementById('street').textContent, document.getElementById('say').textContent], view: document.documentElement.dataset.view };
+      // what a frame costs there, looking every way
+      out.cost = { calls: 0, tris: 0 }; for (let h = 0; h < 360; h += 45) { W.footTo(f0.x, f0.z, h, -4); W.step(1 / 60); W.draw(); const i = W.info(); out.cost.calls = Math.max(out.cost.calls, i.calls); out.cost.tris = Math.max(out.cost.tris, i.tris); }
+      const solids = W.walker().solids(), hard = solids.filter(s => T.blocks(s));
+      out.solids = solids.length; out.carBoxes = solids.filter(s => s.car).length;
+      // the area is one piece: from where he stands his feet can take him into every rectangle of it, and to every door that lets out into it
+      const reach = T.reach(w.area, solids.filter(s => !s.car), R, [f0.x, f0.z]);
+      out.piece = { cut: w.area.map((r, i) => [i, reach.share(r)]).filter(([, sh]) => sh < 0.5), doors: W.doors().filter(d => d.out && T.inArea(w.area, d.out[0], d.out[1], 0)).map(d => [d.id, reach.got(d.out[0], d.out[1])]) };
+      // the pace, walking and hurrying, and the eye's height on the way
+      const run = T.freeRun(w.area, solids, 8) || T.freeRun(w.area, solids, 4);
+      if (run) {
+        const len = Math.hypot(run.p1[0] - run.p0[0], run.p1[1] - run.p0[1]);
+        W.footTo(run.p0[0], run.p0[1], run.heading, -4); const p = T.at(), n1 = Math.floor((len - 0.6) / F.pace * 60), tr = T.run(['KeyW'], n1);
+        out.pace = Math.hypot(tr[n1 - 1][0] - p[0], tr[n1 - 1][2] - p[2]) / (n1 / 60);
+        W.footTo(run.p0[0], run.p0[1], run.heading, -4); const n2 = Math.floor((len - 0.6) / (F.pace * F.hurry) * 60), tr2 = T.run(['KeyW', 'ShiftLeft'], n2);
+        out.hurry = Math.hypot(tr2[n2 - 1][0] - p[0], tr2[n2 - 1][2] - p[2]) / (n2 / 60);
+        const ys = [p, ...tr, ...tr2].map(q => q[1]); out.eye = [Math.min(...ys), Math.max(...ys)]; out.bob = Math.max(...tr.map((q, i) => (i ? Math.abs(q[1] - tr[i - 1][1]) : 0)));
+        const d = Math.min(5, len - 1); out.run = run; out.tapTo = [run.p0[0] + (run.p1[0] - run.p0[0]) * d / len, run.p0[1] + (run.p1[1] - run.p0[1]) * d / len];
+      }
+      // hurrying every way from the middle of each rectangle: held in the area, and off every solid by the walker's radius
+      let worstOut = 0, worstIn = 9, steps = 0;
+      for (const r of w.area.slice(0, 6)) {
+        const cx = (r[0] + r[2]) / 2, cz = (r[1] + r[3]) / 2; if (hard.some(s => T.gap(cx, cz, s) < R + 0.05)) continue;
+        for (let h = 0; h < 360; h += 45) {
+          W.footTo(cx, cz, h, -4);
+          for (const q of T.run(['KeyW', 'ShiftLeft'], 300)) { steps++; if (!T.inArea(w.area, q[0], q[2])) worstOut = Math.max(worstOut, 1); for (const s of hard) worstIn = Math.min(worstIn, T.gap(q[0], q[2], s)); }
+        }
+      }
+      out.held = { steps, worstOut, nearest: worstIn, R };
+      // straight at a solid for five seconds: stopped at it, outside it
+      const wall = T.wallRun(w.area, solids, R);
+      if (wall) { W.footTo(wall.from[0], wall.from[1], wall.heading, -4); const tr = T.run(['KeyW'], 300), q = tr[tr.length - 1]; out.wall = { gap: T.gap(q[0], q[2], wall.solid), min: Math.min(...tr.map(q => T.gap(q[0], q[2], wall.solid))), from: wall.from }; }
+      // and at his own car, if it stands in reach
+      const car = W.myCar();
+      if (car.visible && solids.some(s => s.car)) {
+        const boxes = solids.filter(s => s.car); let best = null;
+        for (let h = 0; h < 360; h += 30) { const fx = car.position.x + Math.sin(h * Math.PI / 180) * 4.2, fz = car.position.z - Math.cos(h * Math.PI / 180) * 4.2; if (T.inArea(w.area, fx, fz, 0) && hard.every(s => T.gap(fx, fz, s) > R + 0.05)) { best = [fx, fz, (h + 180) % 360]; break; } }
+        if (best) { W.footTo(best[0], best[1], best[2], -4); const tr = T.run(['KeyW'], 300); out.car = { min: Math.min(...tr.map(q => Math.min(...boxes.map(s => T.gap(q[0], q[2], s))))), moved: Math.hypot(tr[299][0] - best[0], tr[299][2] - best[1]) }; }
+      }
+      return out;
+    }, [w, FOOT]);
+    ok(`on foot · ${w.id}: he stands there and may walk; the slip and the line under the name say so`, a.view === 'foot' && a.site === w.id && a.walk && Math.abs(a.eye0 - FOOT.eye) < 1e-6 && (!a.by || /đi bộ được/.test(a.said)) && /Đi bộ/.test(a.line[1]),
+      `${a.by ? 'at the end of ' + a.by : 'put there (no drive ends in this area)'}; "${a.line[0]}" · "${a.line[1]}"${a.by ? ' · "' + a.said + '"' : ''}`);
+    ok(`on foot · ${w.id}: its area is one piece: his feet can take him from where he stands into every part of it, and to every door that lets him out into it`, a.piece.cut.length === 0 && a.piece.doors.every(([, got]) => got),
+      a.piece.cut.length ? `NOT reached: ${a.piece.cut.map(([i, sh]) => `rectangle ${i} [${w.area[i].join(', ')}] (${Math.round(sh * 100)}% of it)`).join('; ')}` : `${w.area.length} rectangle(s) reached; doors: ${a.piece.doors.map(([id, got]) => id + (got ? ' reached' : ' NOT reached')).join(', ') || 'none lets out here'}`);
+    ok(`on foot · ${w.id}: a place's pace, the eye ${FOOT.eye} m over the ground and still`, a.pace > FOOT.pace * 0.97 && a.pace < FOOT.pace * 1.03 && a.hurry > FOOT.pace * FOOT.hurry * 0.95 && a.hurry < FOOT.pace * FOOT.hurry * 1.03 && a.eye && a.eye[1] - a.eye[0] < 0.01 && a.bob < 0.01,
+      a.pace ? `${a.pace.toFixed(2)} m/s walking, ${a.hurry.toFixed(2)} m/s hurrying; the eye between ${a.eye[0].toFixed(3)} and ${a.eye[1].toFixed(3)} m, ${(a.bob * 1000).toFixed(1)} mm from one frame to the next at most` : 'no free stretch of 4 m found in its area');
+    if (a.run) {                                                                   // a tap on the ground some metres ahead: walked to
+      const at = await page.evaluate(([run, to]) => { const W = window.__world; document.getElementById('arrive').classList.remove('on'); W.footTo(run.p0[0], run.p0[1], run.heading, -4); W.step(1 / 60); W.draw(); return W.walker().project(to[0], W.foot().feet, to[1]); }, [a.run, a.tapTo]);
+      await page.mouse.click(at[0], at[1]);
+      const t = await page.evaluate(async to => { const W = window.__world, T = window.__t; let n = 0; W.step(1 / 60); while (W.walker().busy && n++ < 900) W.step(1 / 60); const q = T.at(); return { d: Math.hypot(q[0] - to[0], q[2] - to[1]), s: n / 60 }; }, a.tapTo);
+      ok(`on foot · ${w.id}: a tap on the ground and he walks there`, t.d < 0.15, `${t.d.toFixed(2)} m from where the tap fell, after ${t.s.toFixed(1)} s`);
+    }
+    ok(`on foot · ${w.id}: held inside the area, and never nearer a solid than his own radius`, a.held.steps > 1000 && a.held.worstOut === 0 && a.held.nearest > a.held.R - 0.002,
+      `${a.held.steps} steps hurrying eight ways from the middle of each rectangle: ${a.held.worstOut ? 'OUT of the area' : 'always inside'}; nearest to a solid ${a.held.nearest > 8 ? '(none near)' : a.held.nearest.toFixed(3) + ' m'} (radius ${a.held.R} m)`);
+    ok(`on foot · ${w.id}: straight at a wall for five seconds he stands at it, outside it`, !!a.wall && a.wall.min > a.held.R - 0.002 && a.wall.gap < a.held.R + 0.03,
+      a.wall ? `${a.wall.gap.toFixed(3)} m from it at the end, never nearer than ${a.wall.min.toFixed(3)} m` : `no solid to walk at inside the area (${a.solids} solids)`);
+    if (a.car) ok(`on foot · ${w.id}: his own car stands in his way`, a.carBoxes > 0 && a.car.min > a.held.R - 0.002 && a.car.moved > 1, `straight at it from 4.2 m: stopped ${a.car.min.toFixed(3)} m from it after ${a.car.moved.toFixed(2)} m`);
+    ok(`on foot · ${w.id}: a frame stays under the world's ceiling`, a.cost.calls <= CEIL.calls && a.cost.tris <= CEIL.tris, `${a.cost.calls} calls, ${Math.round(a.cost.tris / 1000)}k triangles`);
+  }
+  /* the doors */
+  for (const d of W0.doors) {
+    const pre = await page.evaluate(async ([d, hours]) => {
+      const W = window.__world, T = window.__t, ex = {};
+      if (!W.mode()) { const any = W.routes().find(r => r.park); W.route(any.id); W.go(); document.getElementById('b-skip').click(); await new Promise(f => setTimeout(f, 1300)); }
+      const at = d.out || [d.door[0], d.door[2] + 3, 0]; W.footTo(at[0], at[1], at[2], 0); await T.settle();
+      for (const h of hours) { W.setHour(h); ex[h] = W.info().exposure; }             // what the world's own light sets, hour by hour
+      W.setHour(hours[hours.length - 1]); document.getElementById('arrive').classList.remove('on');
+      for (let k = 0; k < 20; k++) W.step(1 / 60); W.draw();
+      const f = W.foot(), hot = W.walker().hot().find(h => h.id === 'door:' + d.id), p = W.walker().project(...d.door), car = W.myCar(), c = W.car();
+      window.__t.black = { on: 0, off: 0 }; new MutationObserver(() => { const on = document.getElementById('fade').classList.contains('on'); if (on && !window.__t.black.on) window.__t.black.on = performance.now(); if (!on && window.__t.black.on && !window.__t.black.off) window.__t.black.off = performance.now(); }).observe(document.getElementById('fade'), { attributes: true });
+      return { f, hot, p, w: innerWidth, h: innerHeight, mem: W.info(), ex, hour: hours[hours.length - 1], car: [car.position.x, car.position.y, car.position.z, car.visible], drive: [c.s, c.phase, c.x, c.z], dist: Math.hypot(d.door[0] - f.x, d.door[2] - f.z), wind: W.plantTime() };
+    }, [d, W0.hours]);
+    ok(`door · ${d.id}: from where he comes out its bright dot is in the picture`, !!pre.hot && pre.hot.shown && pre.p[0] > 8 && pre.p[0] < pre.w - 8 && pre.p[1] > 8 && pre.p[1] < pre.h - 8 && pre.p[2] < 1,
+      `${pre.dist.toFixed(1)} m off, at ${Math.round(pre.p[0])}, ${Math.round(pre.p[1])} of ${pre.w} × ${pre.h}`);
+    await page.mouse.click(pre.p[0], pre.p[1]);
+    await page.waitForFunction(() => window.__world.mode() === 'inside' && window.__t.black.off, null, { timeout: 60000 }).catch(() => {});
+    const inn = await page.evaluate(async ([d, P]) => {
+      const W = window.__world, T = window.__t, I = W.inside(); if (!I) return null;
+      const out = { I, view: document.documentElement.dataset.view, line: [document.getElementById('street').textContent, document.getElementById('say').textContent], black: T.black.off - T.black.on, at0: W.walker().at() };
+      // nothing of the world is drawn or stepped while he is inside
+      let drawn = 0; const sc = W.scene(), was = sc.onBeforeRender, c0 = JSON.stringify([W.car().s, W.car().phase]), wind0 = W.plantTime(); sc.onBeforeRender = () => { drawn++; };
+      for (let k = 0; k < 30; k++) { W.step(1 / 60); if (k % 10 === 0) W.draw(); } sc.onBeforeRender = was;
+      out.world = { drawn, same: c0 === JSON.stringify([W.car().s, W.car().phase]), wind: W.plantTime() - wind0 };
+      // what a frame costs from each of the place's views
+      let calls = 0, tris = 0, worst = '';
+      for (const [k, pose] of I.views) { W.walker().setPose(...pose); W.step(1 / 60); W.draw(); const i = W.info(); if (i.calls > calls) { calls = i.calls; worst = k; } tris = Math.max(tris, i.tris); }
+      out.cost = { calls, tris, worst, views: I.views.length };
+      // the walker inside: the place's own pace, held by its walls and bounds
+      const B = I.bounds, R = W.walker().radius; W.walker().setPose(...d.cua); const p = T.at(); let outB = 0, near = 9; const solids = W.walker().solids().filter(s => T.blocks(s, W.walker().feet));
+      for (let h = 0; h < 360; h += 45) { W.walker().setPose(d.cua[0], d.cua[1], d.cua[2], h, 0); for (const q of T.run(['KeyW', 'ShiftLeft'], 240)) { if (B && (q[0] < B.x0 - 1e-6 || q[0] > B.x1 + 1e-6 || q[2] < B.z0 - 1e-6 || q[2] > B.z1 + 1e-6)) outB = 1; if (!I.floor) for (const s of solids) near = Math.min(near, T.gap(q[0], q[2], s)); } }
+      W.walker().setPose(...d.cua); const tr = T.run(['KeyW'], 30); out.walk = { outB, near, R, moved: Math.hypot(tr[29][0] - p[0], tr[29][2] - p[2]), floor: I.floor };
+      // its bright dots: one opens a card, which closes when he walks on; the hours are the place's to show
+      const dot = I.dots.find(x => x.id !== 'ra-ngoai'); W.walker().setPose(...d.cua);
+      if (dot) { W.walker().touch(dot.id); out.card = W.walker().card(); out.cardBox = T.box('card'); T.run(['KeyW'], 12); T.run(['KeyS'], 12); out.cardAfter = W.walker().card(); }
+      out.hours = {}; for (const b of document.querySelectorAll('#hours button')) { b.click(); W.step(1 / 60); W.draw(); out.hours[b.id.slice(2)] = [W.inside().hour, W.info().exposure]; }
+      out.exit = I.dots.find(x => x.id === 'ra-ngoai') || null;
+      // turned to the door from where he came in: where its dot is on the screen
+      if (out.exit) { const e = out.exit.pos, dx = e[0] - d.cua[0], dz = e[2] - d.cua[2], hd = Math.atan2(dx, -dz) * 180 / Math.PI, pt = Math.atan2(e[1] - d.cua[1], Math.hypot(dx, dz)) * 180 / Math.PI; W.walker().setPose(d.cua[0], d.cua[1], d.cua[2], hd, pt); W.step(1 / 60); W.draw(); out.exitAt = W.walker().project(...e); out.exitDist = Math.hypot(dx, dz); }
+      T.black = { on: 0, off: 0 }; new MutationObserver(() => { const on = document.getElementById('fade').classList.contains('on'); if (on && !T.black.on) T.black.on = performance.now(); if (!on && T.black.on && !T.black.off) T.black.off = performance.now(); }).observe(document.getElementById('fade'), { attributes: true });
+      return out;
+    }, [d, pre]);
+    ok(`door · ${d.id}: a tap on its dot and he stands inside, at the place's door`, !!inn && inn.view === 'inside' && inn.I.id === d.id && [0, 1, 2].every(k => Math.abs(inn.at0[k] - d.cua[k]) < 0.02) && d.exit && !!inn.exit,
+      inn ? `"${inn.line[0]}" · "${inn.line[1]}"; ${inn.I.meshes} meshes, ${inn.I.solids} solids, ${inn.I.dots.length} bright dots${d.exit ? '' : '; the place has NO view named cua'}${inn.exit ? '' : '; NO dot named ra-ngoai'}` : 'NOT inside after the tap');
+    if (!inn) continue;
+    ok(`door · ${d.id}: the place is built in the dark`, inn.I.builtMs < 6000 && inn.black > 900 && inn.black < 9000, `built and first drawn in ${inn.I.builtMs} ms; the page black for ${Math.round(inn.black)} ms from the first darkening to the picture back (software drawing here: a telephone's own time is to be measured on it)`);
+    ok(`door · ${d.id}: inside, nothing of the world is drawn or stepped`, inn.world.drawn === 0 && inn.world.same && inn.world.wind === 0, `${inn.world.drawn} frames of the world in 30 steps; the drive ${inn.world.same ? 'as it was' : 'MOVED'}; the wind's clock ${inn.world.wind === 0 ? 'stood' : 'ran on'}`);
+    ok(`door · ${d.id}: a frame inside stays under a place's ceiling`, inn.cost.calls <= FOOT.place.calls && inn.cost.tris <= FOOT.place.tris, `${inn.cost.calls} calls (from "${inn.cost.worst}"), ${Math.round(inn.cost.tris / 1000)}k triangles at most, over its ${inn.cost.views} views`);
+    ok(`door · ${d.id}: he walks in it as in a place: held by its bounds${inn.walk.floor ? '' : ' and off its solids by his own radius'}`, inn.walk.outB === 0 && inn.walk.moved > 0.02 && (inn.walk.floor || inn.walk.near > inn.walk.R - 0.002),
+      `eight ways from the door, hurrying: ${inn.walk.outB ? 'OUT of its bounds' : 'inside its bounds'}; ${inn.walk.floor ? 'a place of more than one floor: its solids are not measured here' : 'nearest to a solid ' + (inn.walk.near > 8 ? '(none near)' : inn.walk.near.toFixed(3) + ' m')}; ${inn.walk.moved.toFixed(2)} m in half a second from the door`);
+    if (inn.card !== undefined) ok(`door · ${d.id}: a bright dot inside opens its card; the card closes when he walks on`, !!inn.card && !!inn.cardBox && inn.cardAfter === null, inn.card ? `"${inn.card.title}"` : 'no card opened');
+    const hrs = Object.entries(inn.hours);
+    ok(`door · ${d.id}: the hour comes in with him and the buttons turn the place's own`, inn.I.hour === (d.hours.includes(pre.hour) ? pre.hour : inn.I.hour) && hrs.every(([h, [got]]) => !d.hours.includes(h) || got === h) && new Set(hrs.map(([, [got]]) => got)).size >= Math.min(2, d.hours.length),
+      `came in at "${pre.hour}": the place at "${inn.I.hour}"; ${hrs.map(([h, [got, e]]) => `${h} → ${got} (exposure ${e})`).join(', ')}${d.hours.length < W0.hours.length ? ` — the place has only ${d.hours.join(', ')}` : ''}`);
+    // out by the door's own dot
+    if (inn.exitAt && inn.exitDist < 6.5 && inn.exitAt[2] < 1) await page.mouse.click(inn.exitAt[0], inn.exitAt[1]); else await page.evaluate(() => document.getElementById('f-out').click());
+    await page.waitForFunction(() => window.__world.mode() === 'foot' && window.__t.black.off, null, { timeout: 60000 }).catch(() => {});
+    const back = await page.evaluate(async ([d, P, hours]) => {
+      const W = window.__world, T = window.__t; await T.settle(); const f = W.foot(), car = W.myCar(), c = W.car(), now = hours[hours.length - 1];
+      const out = { f, view: document.documentElement.dataset.view, car: [car.position.x, car.position.y, car.position.z, car.visible], drive: [c.s, c.phase, c.x, c.z], exposure: W.info().exposure, pressed: (document.querySelector('#hours button[aria-pressed="true"]') || {}).id, now, black: T.black.off - T.black.on };
+      // three more rounds, without the fade: what the card holds comes back to what it held
+      W.step(1 / 60); W.draw(); const m0 = W.info(); const rounds = [];
+      for (let k = 0; k < 3; k++) { await W.enter(d.id, true); for (let j = 0; j < 4; j++) W.step(1 / 60); W.draw(); const mi = W.info(); await W.leave(true); await T.settle(); W.step(1 / 60); W.draw(); const mo = W.info(); rounds.push([mi.geoms, mi.tex, mo.geoms, mo.tex]); }
+      out.mem = { before: [m0.geoms, m0.tex], rounds };
+      // the two buttons: out of a place, and back into the car
+      await W.enter(d.id, true); W.step(1 / 60); out.btnOut = !!T.box('f-out') && !T.box('f-car'); await W.leave(true); await T.settle(); out.btnCar = !!T.box('f-car') && !T.box('f-out');
+      return out;
+    }, [d, pre, W0.hours]);
+    const want = d.out || null;
+    ok(`door · ${d.id}: a touch on the door inside and he is out again where the door lets him out, the car and the drive as they were`, back.view === 'foot' && !!back.f && (!want || (Math.hypot(back.f.x - want[0], back.f.z - want[1]) < 0.3 && Math.abs(((back.f.heading - want[2] + 540) % 360) - 180) < 1)) && JSON.stringify(back.car) === JSON.stringify(pre.car) && JSON.stringify(back.drive) === JSON.stringify(pre.drive),
+      `${inn.exitAt && inn.exitDist < 6.5 && inn.exitAt[2] < 1 ? 'by a tap on its dot' : 'by the button (its dot was not in reach of a tap from the door)'}; at ${back.f ? back.f.x.toFixed(1) + ', ' + back.f.z.toFixed(1) + ' facing ' + Math.round(back.f.heading) + '°' : '—'}${want ? ` (the door lets out at ${want.join(', ')})` : ''}; black for ${Math.round(back.black)} ms`);
+    ok(`door · ${d.id}: out again the hour is the one it became inside, and the light is the world's own`, back.pressed === 'h-' + back.now && Math.abs(back.exposure - pre.ex[back.now]) < 1e-9, `"${back.now}": exposure ${back.exposure} (the world's ${pre.ex[back.now]})`);
+    const last = back.mem.rounds[2];
+    ok(`door · ${d.id}: in and out three times more, and the card holds what it held`, Math.abs(last[2] - back.mem.before[0]) <= 4 && Math.abs(last[3] - back.mem.before[1]) <= 4 && back.btnOut && back.btnCar,
+      `geometries ${back.mem.before[0]} → ${back.mem.rounds.map(r => r[0] + ' inside, ' + r[2] + ' out').join(' → ')}; pictures ${back.mem.before[1]} → ${back.mem.rounds.map(r => r[1] + ' inside, ' + r[3] + ' out').join(' → ')}`);
+  }
+  if (W0.walks.length) {
+    // the button under the name: back at the wheel
+    const b = await page.evaluate(async () => { const W = window.__world; document.getElementById('f-car').click(); await new Promise(f => setTimeout(f, 1300)); W.step(1 / 60); return { mode: W.mode(), view: document.documentElement.dataset.view, car: W.myCar().visible, unit: document.getElementById('unit').classList.contains('open') }; });
+    ok('on foot: the button under the name puts him back at the wheel', b.mode === null && b.view === 'cabin' && !b.car && b.unit);
+  }
+  ok('on foot and through doors: no errors on the page', logs.length === 0, logs.slice(0, 3).join(' | '));
+  await page.context().close();
+}
+/* a telephone, upright and on its side: the left thumb's ring, a card and the buttons keep clear of one another */
+for (const [name, vp] of [['upright', { width: 390, height: 743 }], ['on its side', { width: 844, height: 390 }]]) {
+  const { page, logs } = await open(vp, true);
+  await page.evaluate(footHelpers);
+  const r = await page.evaluate(async () => {
+    const W = window.__world, T = window.__t; await W.loadAll(); W.go(); const w = W.walks()[0], d = W.doors()[0]; if (!w) return null;
+    await T.arrive(w); const out = { slip: !!T.box('arrive') && document.getElementById('arrive').classList.contains('on'), w: innerWidth, h: innerHeight };
+    T.touch('pointerdown', 5, innerWidth * 0.7, innerHeight * 0.3); T.touch('pointerup', 5, innerWidth * 0.7, innerHeight * 0.3); W.step(1 / 60);   // a touch on the picture puts the slip about the arrival away
+    out.slipAfter = document.getElementById('arrive').classList.contains('on');
+    const run = T.freeRun(w.area, W.walker().solids(), 4); if (run) W.footTo(run.p0[0], run.p0[1], run.heading, -4);
+    const p0 = T.at(), sx = innerWidth * 0.2, sy = innerHeight * 0.75;
+    T.touch('pointerdown', 7, sx, sy); T.touch('pointermove', 7, sx, sy - 60); for (let k = 0; k < 60; k++) W.step(1 / 60); W.draw();
+    out.ring = T.box('stick'); out.moved = Math.hypot(T.at()[0] - p0[0], T.at()[2] - p0[2]); out.boxes = { name: T.box('name'), hours: T.box('hours'), say: T.box('say'), car: T.box('f-car') }; out.cost = W.info();
+    T.touch('pointerup', 7, sx, sy - 60); W.step(1 / 60); out.ringAfter = T.box('stick');
+    if (d) {
+      await W.enter(d.id, true); W.step(1 / 60); W.draw(); const I = W.inside(), dot = I.dots.find(x => x.id !== 'ra-ngoai');
+      if (dot) { W.walker().touch(dot.id); W.step(1 / 60); out.card = T.box('card'); out.in = { name: T.box('name'), hours: T.box('hours'), say: T.box('say'), out: T.box('f-out') };
+        T.touch('pointerdown', 9, sx, Math.max(innerHeight * 0.4, Math.min(sy, (out.card ? out.card[1] : innerHeight) - 8))); out.cardWithRing = T.box('card'); out.ring2 = T.box('stick'); T.touch('pointerup', 9, sx, sy); }
+      out.inside = W.info(); await W.leave(true);
+    }
+    return out;
+  });
+  const hit = (a, b) => a && b && a[0] < b[2] && a[2] > b[0] && a[1] < b[3] && a[3] > b[1];
+  if (r) {
+    ok(`telephone ${name}, on foot: the slip about the arrival goes at a touch, the left thumb's ring walks him`, r.slip && !r.slipAfter && !!r.ring && r.moved > 1 && !r.ringAfter, `${r.moved.toFixed(2)} m in a second with the thumb pushed up`);
+    ok(`telephone ${name}, on foot: the ring, the name, the hours and the line under the name keep clear of one another`, !!r.ring && Object.values(r.boxes).every(b => !hit(r.ring, b)) && !hit(r.boxes.say, r.boxes.name) && !hit(r.boxes.say, r.boxes.hours) && !hit(r.boxes.car, r.boxes.name) && !hit(r.boxes.car, r.boxes.hours) && !!r.boxes.car,
+      `ring ${r.ring ? r.ring.map(Math.round).join(',') : '—'}; "Lên xe" ${r.boxes.car ? r.boxes.car.map(Math.round).join(',') : '—'}; ${r.cost.calls} calls`);
+    if (r.card !== undefined) ok(`telephone ${name}, inside: a card keeps clear of the name, the hours and the line under the name, and goes when the thumb takes the stick`, !!r.card && Object.values(r.in).every(b => !hit(r.card, b)) && !!r.in.out && r.cardWithRing === null && !!r.ring2,
+      `card ${r.card ? r.card.map(Math.round).join(',') : '—'} of ${r.w} × ${r.h}; "Ra ngoài" ${r.in.out ? r.in.out.map(Math.round).join(',') : '—'}`);
+  }
+  ok(`telephone ${name}, on foot: no errors`, logs.length === 0, logs.slice(0, 3).join(' | '));
   await page.context().close();
 }
 

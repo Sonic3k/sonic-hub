@@ -9,7 +9,9 @@
      light     as a place's (engine/light.js)
      data      the folder its data/world.py wrote, relative to the page: index.json, routes.json, tiles/
      sites     [{ id, at: [x, z], reach: metres beyond which it is not drawn, build({ scene, shared, ctx, renderer }) → live,
-                  near?: { at: [x, z], reach, far: /names of the parts seen from afar/ } — the rest only shows within that reach }]
+                  near?: { at: [x, z], reach, far: /names of the parts seen from afar/ } — the rest only shows within that reach,
+                  name?, walk?: { area: [[x0, z0, x1, z1], …], floor? } — where he may go on foot round it (foot.js) }]
+     interiors [{ id, place, door: [x, y, z], out: [x, z, heading°], name? }] — the doors that lead into a place and back (foot.js)
      paving()  → { road, walk }: the materials the tiles' streets and sidewalks wear
      music     { api, prefer, fallback } for the head unit
      start     { route, hour } */
@@ -22,6 +24,7 @@ import { setupDrive, readRoute } from './drive.js';
 import { buildCarBody } from './carbody.js';
 import { setupCabin } from './camry.js';
 import { setupHeadUnit } from './headunit.js';
+import { setupFoot } from './foot.js';
 
 export function run(world) { requestAnimationFrame(() => setTimeout(() => start(world).catch(e => { fail(e); throw e; }), 20)); }
 const $ = id => document.getElementById(id);
@@ -64,7 +67,7 @@ async function start(world) {
     };
     const live = s.build({ scene: group, shared, ctx, renderer }) || {};
     const fine = s.near ? group.children.filter(c => !s.near.far.test(c.name || '')) : [];   // what only shows from close by
-    return { ...s, group, live, fine };
+    return { ...s, group, live, fine, shared, ctx };
   });
   const light = setupLight(renderer, scene, world.light);
   const tiles = setupTiles(scene, { base: base + 'tiles/', index, ...world.paving(), onError: (k, e) => console.warn('tile', k, e) });
@@ -82,8 +85,8 @@ async function start(world) {
     if (!routes.has(id)) return Promise.resolve();
     if (!ready.has(id)) return load(id).then(r => { ready.set(id, r); return takeRoute(id, go); });
     const r = ready.get(id);
-    if (foot) { foot = null; myCar.visible = false; setView('cabin'); }          // a route is taken at the wheel
-    drive.setRoute(r); unit.routes([...routes.values()], id); $('arrive').classList.remove('on'); arrivedAt = 0; pose(0); setAuto(true);
+    if (walker.mode) { const was = walker.mode; walker.off(); if (was === 'inside') worldHour(); myCar.visible = false; setView('cabin'); }   // a route is taken at the wheel
+    drive.setRoute(r); unit.routes([...routes.values()], id); $('arrive').classList.remove('on'); arrivedAt = 0; told = false; pose(0); setAuto(true);
     if (go) { running = true; drive.go(); }
     hud(true); return Promise.resolve();
   }
@@ -91,26 +94,36 @@ async function start(world) {
   /* ── standing beside the car, once a route home is driven: the page fades, the car stands parked (no parking is
      driven: he asked for that, 27/11/2026), he stands by it looking at it; a tap on it and he is back at the wheel ── */
   const myCar = buildCarBody(); myCar.visible = false; scene.add(myCar);
-  const footCam = new THREE.PerspectiveCamera(62, 1, 0.1, 1400), ray = new THREE.Raycaster();
-  let foot = null;                                                               // { x, z, yaw, pitch }: where he stands, which way he looks
   function fadeThen(fn) { const f = $('fade'); f.classList.add('on'); setTimeout(() => { fn(); renderer.shadowMap.needsUpdate = true; setTimeout(() => f.classList.remove('on'), 420); }, 600); }
+  /* on foot round a site that lets him walk, and through its doors into a place and back (foot.js): one walker for the page */
+  const walker = setupFoot({
+    renderer, canvas, scene, sites, interiors: world.interiors || [], car: myCar, el: $, hours: meta.hours,
+    hour: () => hourId.v, fade: fadeThen, getIn: () => getIn(), worldHour: () => worldHour(),
+    onMode(m) { if (m === 'inside') $('arrive').classList.remove('on'); setView(m); woke = performance.now(); },
+  });
   function toFoot(P) {
-    myCar.position.set(P.x, -0.02, P.z); myCar.rotation.set(0, -P.a, 0); myCar.visible = true;
-    foot = { x: P.eye[0], z: P.eye[1], yaw: Math.atan2(P.at[1] - P.eye[1], P.at[0] - P.eye[0]), pitch: -0.16 }; setView('foot');
+    myCar.position.set(P.x, P.y ?? -0.02, P.z); myCar.rotation.set(0, -P.a, 0); myCar.visible = true;   // (y: the ground where it stands, when that is not the street's)
+    walker.stand(P);
   }
-  function getIn() { fadeThen(() => { foot = null; myCar.visible = false; $('arrive').classList.remove('on'); setView('cabin'); unit.open(true, 'go'); }); }
+  function getIn() { if (walker.mode !== 'foot' || walker.swapping) return; fadeThen(() => { walker.off(); myCar.visible = false; $('arrive').classList.remove('on'); setView('cabin'); unit.open(true, 'go'); }); }
   function skip() {                                                              // straight there: the page fades and the car is at the end of its route
     const R = drive.route; if (!R || st.phase === 'arrived') return;
     fadeThen(() => { if (drive.route !== R) return; running = true; st.s = R.length; st.v = 0; drive.update(1e-6, clock, input); pose(0); if (R.park) { arrivedAt = clock; toFoot(R.park); arrived(true); } });   // (unless another route was taken meanwhile)
   }
-  function setView(v) { view = v; if (v !== 'foot') $('b-view').querySelector('b').textContent = v === 'cabin' ? 'Trong xe' : 'Mặt đường'; document.documentElement.dataset.view = v; resize(); }
+  function setView(v) { view = v; if (v === 'cabin' || v === 'road') $('b-view').querySelector('b').textContent = v === 'cabin' ? 'Trong xe' : 'Mặt đường'; document.documentElement.dataset.view = v; $('f-car').hidden = v !== 'foot'; $('f-out').hidden = v !== 'inside'; resize(); hud(true); }
   function setHour(id) {
     if (!world.light.hours[id]) return;
-    hourId.v = id; light.setHour(id); const lit = light.lit(id);
+    hourId.v = id;
+    for (const h of meta.hours) { const b = $('h-' + h.id); if (b) b.setAttribute('aria-pressed', h.id === id); }
+    if (walker.mode === 'inside') { walker.setHour(id); woke = performance.now(); return; }   // inside a place the hour is the place's to show; the world takes it when he is back out
+    worldHour();
+  }
+  /** the world's own lights, lamps and windows at the hour it is (also: the renderer made the world's again after a place had it) */
+  function worldHour() {
+    const id = hourId.v; light.setHour(id); const lit = light.lit(id);
     for (const m of lampMats) m.emissiveIntensity = lit ? m.userData.lamp.k : m.userData.lamp.day;
     for (const s of sites) if (s.live.setHour) s.live.setHour(id);
     tiles.setNight(lit); beams.intensity = lit ? 260 : 0; cabin.setEnv(scene.environment, scene.environmentIntensity);
-    for (const h of meta.hours) { const b = $('h-' + h.id); if (b) b.setAttribute('aria-pressed', h.id === id); }
     renderer.shadowMap.needsUpdate = true;
   }
 
@@ -121,7 +134,7 @@ async function start(world) {
     else { camera.position.set(0, 1.18, -1.9); camera.rotation.set(-0.07, 0, 0); }
     rig.updateMatrixWorld(true); camera.getWorldPosition(eyeWorld); camera.getWorldDirection(dirWorld);
     if (over) eyeWorld.set(over.x, 1.2, over.z);                                   // the ground is streamed round the place looked at
-    if (foot) { eyeWorld.set(foot.x, 1.62, foot.z); dirWorld.set(Math.cos(foot.yaw) * Math.cos(foot.pitch), Math.sin(foot.pitch), Math.sin(foot.yaw) * Math.cos(foot.pitch)); }
+    if (walker.mode === 'foot') { eyeWorld.copy(walker.cam.position); walker.cam.getWorldDirection(dirWorld); }
     if (free) { eyeWorld.set(...free.eye); dirWorld.set(free.at[0] - free.eye[0], free.at[1] - free.eye[1], free.at[2] - free.eye[2]).normalize(); }
   }
   /* for the tools: the world drawn as a plan — from straight above a place, north up, so many metres across; with `cut`,
@@ -135,17 +148,20 @@ async function start(world) {
     renderer.setPixelRatio(dpr); renderer.setSize(w, h, false);
     camera.aspect = w / h; cabin.resize(camera.aspect);
     camera.fov = view === 'cabin' ? cabin.rig.fov : Math.min(92, Math.max(46, 2 * Math.atan(Math.tan(40 * Math.PI / 180) / camera.aspect) * 180 / Math.PI));
-    camera.updateProjectionMatrix(); proxy.aspect = camera.aspect; proxy.fov = camera.fov;
+    camera.updateProjectionMatrix(); proxy.aspect = camera.aspect; proxy.fov = camera.fov; walker.resize(camera.aspect);
     document.documentElement.classList.toggle('upright', h > w * 1.15);
   }
   addEventListener('resize', resize);
 
   /* ── what the driver is told ── */
   const km = m => (m >= 950 ? (m / 1000).toFixed(1).replace('.', ',') + ' km' : Math.max(10, Math.round(m / 10) * 10) + ' m');
-  let hudT = 0, arrivedAt = 0;
+  let hudT = 0, arrivedAt = 0, told = false;                                       // (told: this arrival has been said — the slip may be put away again, on foot)
   function hud(force) {
     if (!force && clock - hudT < 0.2) return; hudT = clock;
     const R = drive.route; if (!R) return;
+    if (walker.mode) {                                                             // on foot, or inside a place: where he is and what his hands can do
+      const [where, say] = walker.line(); $('street').textContent = where || R.to.split(' · ')[0]; $('say').textContent = say; $('why').hidden = true; return;
+    }
     $('street').textContent = st.street || (st.phase === 'arrived' ? R.to : R.from);
     const left = R.length - st.s, mph = Math.round(st.v * 2.23694);
     let say = st.phase === 'arrived' ? 'Đã tới nơi' : st.phase === 'parked' ? 'Xe đang đỗ' : `${st.auto ? 'Tự lái' : 'Cầm lái'} · còn ${km(left)}`;
@@ -155,10 +171,12 @@ async function start(world) {
     $('mph').textContent = mph; $('kmh').textContent = Math.round(st.v * 3.6) + ' km/h';
   }
   function arrived(already) {
-    const R = drive.route, back = [...routes.values()].find(r => r.from === R.to && r.to === R.from);
+    const R = drive.route, back = [...routes.values()].find(r => r.from === R.to && r.to === R.from); told = true;
     if (R.park) {                                                                // a route home: beside the car, a tap on it to get back in
       if (!already) fadeThen(() => { if (drive.route === R && st.phase === 'arrived') toFoot(R.park); });   // (unless another route was taken meanwhile)
-      $('arrive-t').textContent = 'Về tới ' + R.to.split(' · ')[0]; $('arrive-b').textContent = (R.note ? R.note + ' ' : '') + 'Chạm vào xe để lên lại. Đi bộ về nhà và vào nhà: bước sau.';
+      const w = walker.walkAt(R.park.eye[0], R.park.eye[1]), doors = w ? walker.doorsNear(R.park.eye[0], R.park.eye[1], 120) : [];
+      $('arrive-t').textContent = (R.home ? 'Về tới ' : 'Đã tới ') + R.to.split(' · ')[0];
+      $('arrive-b').textContent = (R.note ? R.note + ' ' : '') + (w ? 'Ở đây đi bộ được: kéo để nhìn quanh, chạm xuống đất để đi tới' + (doors.length ? '; chấm sáng trên cửa là lối vào. ' : '. ') : '') + 'Chạm vào xe để lên lại.';
       $('go-back').hidden = true; $('go-walk').hidden = true; $('arrive').classList.add('on'); return;
     }
     $('arrive-t').textContent = 'Đã tới ' + R.to;
@@ -181,17 +199,15 @@ async function start(world) {
   $('go-back').addEventListener('click', e => takeRoute(e.currentTarget.dataset.route, true));
   $('go-again').addEventListener('click', () => takeRoute(drive.route.id, true));
   $('b-skip').addEventListener('click', skip);
-  addEventListener('keydown', e => { if (e.target.closest && e.target.closest('input, select')) return; keys.add(e.key.toLowerCase()); if (e.key === 'v') setView(view === 'cabin' ? 'road' : 'cabin'); if (e.key === 't') setAuto(!st.auto); if (e.key === 'm') unit.open(!unit.state.open, 'music'); woke = performance.now(); });
+  $('f-car').addEventListener('click', getIn); $('f-out').addEventListener('click', () => walker.leave());
+  $('arrive').querySelector('.slip').addEventListener('pointerdown', e => { if (walker.mode === 'foot' && walker.state().walk && !e.target.closest('button, a')) $('arrive').classList.remove('on'); });   // (on foot the slip lies where the left thumb walks: a touch puts it away)
+  addEventListener('keydown', e => { if (e.target.closest && e.target.closest('input, select')) return; if (walker.mode) { woke = performance.now(); return; }   /* (on foot the keys are the walker's) */ keys.add(e.key.toLowerCase()); if (e.key === 'v') setView(view === 'cabin' ? 'road' : 'cabin'); if (e.key === 't') setAuto(!st.auto); if (e.key === 'm') unit.open(!unit.state.open, 'music'); woke = performance.now(); });
   addEventListener('keyup', e => keys.delete(e.key.toLowerCase()));
   let drag = null, held = false;
-  canvas.addEventListener('pointerdown', e => { drag = { x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY, t: performance.now() }; held = true; try { canvas.setPointerCapture(e.pointerId); } catch { /* a mouse */ } woke = performance.now(); });
+  canvas.addEventListener('pointerdown', e => { woke = performance.now(); if (walker.mode) return;   /* (on foot the hands are the walker's: nav.js) */ drag = { x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY, t: performance.now() }; held = true; try { canvas.setPointerCapture(e.pointerId); } catch { /* a mouse */ } woke = performance.now(); });
   canvas.addEventListener('pointermove', e => { if (!drag) return; const k = (camera.fov * Math.PI / 180) / (canvas.clientHeight || 1);
-    if (foot) { foot.yaw -= (e.clientX - drag.x) * k * 1.1; foot.pitch = Math.max(-0.9, Math.min(0.6, foot.pitch + (e.clientY - drag.y) * k * 1.1)); drag.x = e.clientX; drag.y = e.clientY; woke = performance.now(); return; } if (view === 'cabin') cabin.look((e.clientX - drag.x) * k * -1.1, (e.clientY - drag.y) * k * 1.1); drag.x = e.clientX; drag.y = e.clientY; woke = performance.now(); });
+    if (view === 'cabin') cabin.look((e.clientX - drag.x) * k * -1.1, (e.clientY - drag.y) * k * 1.1); drag.x = e.clientX; drag.y = e.clientY; woke = performance.now(); });
   const lift = e => {
-    if (drag && foot && Math.hypot(e.clientX - drag.x0, e.clientY - drag.y0) < 8 && performance.now() - drag.t < 450) {
-      const r = canvas.getBoundingClientRect(); ray.setFromCamera({ x: (e.clientX - r.left) / r.width * 2 - 1, y: -((e.clientY - r.top) / r.height) * 2 + 1 }, footCam);
-      if (ray.intersectObjects(myCar.userData.pick, false).length) getIn();
-    }
     if (drag && Math.hypot(e.clientX - drag.x0, e.clientY - drag.y0) < 8 && performance.now() - drag.t < 450 && view === 'cabin') {
       const r = canvas.getBoundingClientRect(); if (cabin.pick((e.clientX - r.left) / r.width * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1)) unit.open(true, 'music');
     }
@@ -205,11 +221,13 @@ async function start(world) {
   const hours = world.light.hours;
   function step(dt) {
     clock += dt;
+    if (walker.mode === 'inside') { walker.update(dt, clock); hud(false); unit.tick(); return; }   // inside a place the world stands still: nothing of it is stepped (or drawn)
     if (!st.auto) { input.steer = keys.has('arrowleft') || keys.has('a') ? -1 : keys.has('arrowright') || keys.has('d') ? 1 : (keys.size ? 0 : input.steer); if (keys.has('arrowup') || keys.has('w')) input.gas = 1; else if (keys.size) input.gas = 0; if (keys.has('arrowdown') || keys.has('s') || keys.has(' ')) input.brake = 1; else if (keys.size) input.brake = 0; }
     if (running) drive.update(dt, clock, input);
     const hr = hours[hourId.v], sd = hr.dir || world.light.sun, c = Math.cos(Math.PI / 2 + st.heading), s = Math.sin(Math.PI / 2 + st.heading);
     sunCar.set(sd[0] * c + sd[2] * s, sd[1], -sd[0] * s + sd[2] * c);                    // the sunlight's travel, seen from the car
     cabin.update(st, dt, sunCar, hr, held);
+    if (walker.mode === 'foot') walker.update(dt, clock);
     pose(dt);
     tiles.update(eyeWorld.x, eyeWorld.z, clock);
     for (const sI of sites) {
@@ -219,17 +237,18 @@ async function start(world) {
     }
     light.tick(dt); light.follow(eyeWorld);
     if (st.phase === 'arrived' && !arrivedAt) arrivedAt = clock;
-    if (arrivedAt && clock - arrivedAt > 1.4 && !$('arrive').classList.contains('on')) arrived();
+    if (arrivedAt && clock - arrivedAt > 1.4 && !told) arrived();
     hud(false); unit.tick();
   }
   function draw() {
+    if (walker.mode === 'inside') { walker.draw(); return; }
     if (over) {
       const half = over.span / 2, fog = scene.fog; topCam.left = -half; topCam.right = half; topCam.top = half / camera.aspect; topCam.bottom = -half / camera.aspect; topCam.updateProjectionMatrix();
       topCam.up.set(0, 0, -1); topCam.position.set(over.x, 900, over.z); topCam.lookAt(over.x, 0, over.z);
       scene.fog = null; cutPlane.constant = over.cut || 0; renderer.clippingPlanes = over.cut ? [cutPlane] : [];
       renderer.clear(); renderer.render(scene, topCam); scene.fog = fog; renderer.clippingPlanes = []; return;
     }
-    if (foot && !free) { footCam.aspect = camera.aspect; footCam.fov = Math.min(92, Math.max(62, 2 * Math.atan(Math.tan(37 * Math.PI / 180) / camera.aspect) * 180 / Math.PI)); footCam.updateProjectionMatrix();   /* (upright, wider: the whole car in the picture) */ footCam.position.copy(eyeWorld); footCam.lookAt(eyeWorld.x + dirWorld.x, eyeWorld.y + dirWorld.y, eyeWorld.z + dirWorld.z); renderer.clear(); renderer.render(scene, footCam); return; }
+    if (walker.mode === 'foot' && !free) { walker.draw(); return; }
     if (free) { freeCam.aspect = camera.aspect; freeCam.fov = free.fov || 55; freeCam.updateProjectionMatrix(); freeCam.position.set(...free.eye); freeCam.lookAt(...free.at); renderer.clear(); renderer.render(scene, freeCam); return; }
     renderer.clear(); renderer.render(scene, camera);
     if (view === 'cabin') { renderer.clearDepth(); renderer.render(cabin.scene, cabin.camera); }
@@ -238,7 +257,7 @@ async function start(world) {
     requestAnimationFrame(frame);
     if (document.hidden || paused) { last = now; return; }
     const moving = running && st.phase === 'driving';
-    if (moving || drag || unit.state.open) woke = now;
+    if (moving || drag || unit.state.open || walker.busy) woke = now;
     const idle = now - woke > 900; if (idle && now - last < 38) return;
     const raw = Math.max(0, (now - last) / 1000), dt = Math.min(0.05, raw); last = now;   // (a frame's own clock may read earlier than the moment the building ended)
     step(dt); draw();
@@ -252,18 +271,26 @@ async function start(world) {
   window.__world = {
     ready: false, place: meta.id, kind: 'world',
     pause: v => { paused = v; }, step: dt => step(dt), renderOnce: () => draw(),
-    go: () => { document.documentElement.classList.remove('intro'); running = true; drive.go(); }, skip, foot: () => foot && { ...foot, car: myCar.visible }, getIn, myCar: () => myCar, draw: () => draw(), route: id => takeRoute(id, true), routes: () => [...routes.values()].map(r => ({ id: r.id, length: r.length, ...(ready.has(r.id) ? { ctl: ready.get(r.id).ctl, turns: ready.get(r.id).turns } : {}) })), loadAll: () => Promise.all([...routes.keys()].map(id => load(id).then(r => ready.set(id, r)))),
+    go: () => { document.documentElement.classList.remove('intro'); running = true; drive.go(); }, skip, foot: () => walker.state(), getIn, myCar: () => myCar, draw: () => draw(), route: id => takeRoute(id, true), routes: () => [...routes.values()].map(r => ({ id: r.id, length: r.length, home: r.home || null, ...(ready.has(r.id) ? { ctl: ready.get(r.id).ctl, turns: ready.get(r.id).turns, park: ready.get(r.id).park || null } : {}) })), loadAll: () => Promise.all([...routes.keys()].map(id => load(id).then(r => ready.set(id, r)))),
     setView, setHour, setAuto, input, look: (a, b) => cabin.look(a, b), unit,
     /** put the car this far along its route, standing still */
     at: s => { st.s = Math.max(0, Math.min(drive.route.length, s)); st.v = 0; drive.update(1e-6, clock, input); pose(0); },
     car: () => ({ ...st }), eye: () => [eyeWorld.x, eyeWorld.y, eyeWorld.z], clock: () => clock,
     settled: (reach = 1) => tiles.settled(eyeWorld.x, eyeWorld.z, reach), tiles: () => tiles.stats(),
-    info: () => ({ calls: renderer.info.render.calls, tris: renderer.info.render.triangles, dpr, geoms: renderer.info.memory.geometries, tex: renderer.info.memory.textures, programs: renderer.info.programs.length }),
+    info: () => ({ calls: renderer.info.render.calls, tris: renderer.info.render.triangles, dpr, geoms: renderer.info.memory.geometries, tex: renderer.info.memory.textures, programs: renderer.info.programs.length, exposure: renderer.toneMappingExposure }),
     /** one frame's cost, the two passes told apart */
     cost: () => { renderer.info.autoReset = false; renderer.info.reset(); renderer.clear(); renderer.render(scene, camera); const w = { calls: renderer.info.render.calls, tris: renderer.info.render.triangles }; renderer.info.reset(); if (view === 'cabin') { renderer.clearDepth(); renderer.render(cabin.scene, cabin.camera); } const c = { calls: renderer.info.render.calls, tris: renderer.info.render.triangles }; renderer.info.autoReset = true; return { world: w, cabin: c }; },
     scene: () => scene, camera: () => camera, cabin: () => cabin, drive: () => drive, signal: signalState, view: () => view,
     /** the plants: how many trees and palms are drawn leaf by leaf round the eye just now; the wind's clock; the leaf pictures' cover level by level */
     near: () => tiles.near(), plantTime: () => plantTime.value, plantCover,
+    /** on foot and through doors (foot.js). foot(): where he stands — { x, y, z, yaw, pitch, heading, feet, car, site, walk } — or null;
+        footTo(x, z, heading°, pitch°): put him there (walking, if a site has an area there); walks(): the sites he may walk round
+        [{ id, area, solids }]; doors(): the doors into places [{ id, door, out }]; enter(id, now) / leave(now) → a promise (now: without
+        the fade); inside(): the place he is in { id, hour, pose, dots, builtMs… } or null; mode(): null | 'foot' | 'inside';
+        walker(): { pose(), at() (not rounded), setPose(x, y, z, h, p), busy, feet, solids(), hot(), touch(id), card(), project(x, y, z), scene() } */
+    footTo: (x, z, h, p) => { walker.standAt(x, z, h, p); pose(0); }, walks: () => walker.walks(), doors: () => walker.doors(), mode: () => walker.mode,
+    enter: (id, now) => walker.enter(id, now), leave: now => walker.leave(now), inside: () => walker.inside(),
+    walker: () => ({ pose: () => walker.nav.getPose(), at: () => [walker.nav.pos.x, walker.nav.pos.y, walker.nav.pos.z, walker.nav.heading, walker.nav.pitch], setPose: (...a) => walker.nav.setPose(...a), get busy() { return walker.nav.busy; }, get feet() { return walker.nav.feet; }, solids: () => walker.solids(), hot: () => walker.hot(), touch: id => walker.touch(id), card: () => walker.card(), project: (x, y, z) => walker.project(x, y, z), scene: () => walker.scene(), cam: walker.cam, radius: walker.BODY, eye: walker.EYE }),
     /** what a site built by hand gave back (its live object) */
     site: id => (sites.find(s => s.id === id) || {}).live,
     /** the plan round (x, z), `span` metres across, cut at `cut` metres above the ground (0: nothing cut); over() goes back to the car */

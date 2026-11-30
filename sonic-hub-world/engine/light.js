@@ -76,7 +76,7 @@ export function setupLight(renderer, scene, cfg) {
 
   /* what the shiny things reflect: a small painted room of ceiling, wall and floor, a bright window on the sun's side —
      or, out of doors, the sky of the hour over a grey ground */
-  const pm = new THREE.PMREMGenerator(renderer);
+  const pm = new THREE.PMREMGenerator(renderer), held = [];                       // (held: what the hours' surroundings are kept in, to give back in dispose)
   const from = new THREE.Vector3(-SUN_DIR.x, 0, -SUN_DIR.z).normalize();
   const dome = (stops, extra, seg = [24, 12]) => {
     const s = new THREE.Scene();
@@ -85,7 +85,9 @@ export function setupLight(renderer, scene, cfg) {
     g.setAttribute('color', new THREE.BufferAttribute(col, 3));
     s.add(new THREE.Mesh(g, new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.BackSide })));
     if (extra) extra(s);
-    const rt = pm.fromScene(s, 0.035); g.dispose(); return rt.texture;
+    const rt = pm.fromScene(s, 0.035); held.push(rt);
+    s.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.material) o.material.dispose(); });   // the painted room itself is done with
+    return rt.texture;
   };
   const envOf = ([top, wallc, floorc, win]) => dome((y, t) => { const a = new THREE.Color(top), b = new THREE.Color(wallc), f = new THREE.Color(floorc); if (y > 0) t.copy(b).lerp(a, Math.min(1, y * 1.6)); else t.copy(b).lerp(f, Math.min(1, -y * 2.2)); }, s => {
     const wm = new THREE.MeshBasicMaterial({ color: new THREE.Color(win).multiplyScalar(4.5), side: THREE.DoubleSide });
@@ -135,5 +137,13 @@ export function setupLight(renderer, scene, cfg) {
   }
   /** the clouds drift (a few metres a minute, seen from below) */
   function tick(dt) { skyU.uWind.value.x += dt * 0.004; skyU.uWind.value.y += dt * 0.0015; }
-  return { setHour, follow, tick, lamps, sun, sky, get hour() { return state.hour; }, lit: id => !!(cfg.hours[id] && cfg.hours[id].lit) };
+  /** gives back what these lights hold on the card (a place a world's door led into, left again): the sky, the hours'
+      surroundings, the shadow map. The lights themselves go with their scene. */
+  function dispose() {
+    scene.remove(sky, sun, sun.target, hemi, ...Object.values(lamps));
+    sky.geometry.dispose(); sky.material.dispose(); for (const rt of held) rt.dispose(); held.length = 0;
+    sun.dispose(); hemi.dispose(); for (const l of Object.values(lamps)) l.dispose();
+    scene.environment = null;
+  }
+  return { setHour, follow, tick, lamps, sun, sky, dispose, get hour() { return state.hour; }, lit: id => !!(cfg.hours[id] && cfg.hours[id].lit) };
 }
