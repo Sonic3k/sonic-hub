@@ -339,6 +339,8 @@ def build(W, bounds):
         return False
     # ── the streets: lanes and their lines, where roads meet, kerbs and walks (streets.py) ──
     S = ST.layout(W, roads, service, DRIVES, MEDIAN_W, ISLANDS, CROSSWALKS, WALKS, MEDIANS)
+    if os.environ.get('STREETS_WHERE'):                                          # where the streets' rules gave up, and every crossing — for whoever looks at them from above
+        json.dump(dict(where=ST.WHERE, crossings=[[round(j['p'][0], 1), round(j['p'][1], 1), len(j['legs']), int(j['signal'])] for j in S['junctions']]), open(os.environ['STREETS_WHERE'], 'w'))
 
     # ── tiles ── (two sheets of them are laid: the world's, and — the streets only, within that place's ground — the
     # hotel place's, for its own page: SHEET is the one being laid, and the rectangle it keeps to)

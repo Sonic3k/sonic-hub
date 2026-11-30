@@ -144,6 +144,8 @@ def hull(P):
         return h
     lo, up = half(P), half(P[::-1]); return lo[:-1] + up[:-1]
 
+WHERE = []
+
 def layout(W, roads, service, drives=(), median_w=None, islands=None, crosswalks=(), walks=None, medians_known=None):
     """→ what the streets are made of, and what the routes need to know of them:
       bands    [(kind, [(x, z, lx, lz, rx, rz)])]   strips: the road's own line under each point (to cut the strip into
@@ -186,6 +188,7 @@ def layout(W, roads, service, drives=(), median_w=None, islands=None, crosswalks
                 if side is None or side == faces: r.setdefault('walk', {}).setdefault(s, w)
 
     audit = collections.Counter()
+    def gave_up(key, q): WHERE.append((key, round(q[0], 1), round(q[1], 1)))     # (where a rule gave up, for whoever looks at the list: STREETS_WHERE=<file> python3 world.py …)
 
     # ── the two roadways of a divided road: how far each one's left edge is from the other's ──
     CELL = 60.0; grid = collections.defaultdict(list)
@@ -380,7 +383,7 @@ def layout(W, roads, service, drives=(), median_w=None, islands=None, crosswalks
             paired = lambda l: l['pairL'] is not None or l['pairR'] is not None
             qa = bedge(A, 1, max(mA, VEE if paired(A) else 0.0), hA - hwf(A['r'], A['r']['cl'][A['k']] + A['sgn'] * max(mA, VEE if paired(A) else 0.0)))
             qb = bedge(B, -1, max(mB, VEE if paired(B) else 0.0), hB - hwf(B['r'], B['r']['cl'][B['k']] + B['sgn'] * max(mB, VEE if paired(B) else 0.0)))
-            if abs(cross2((qa[0] - A0[0], qa[1] - A0[1]), dA)) > 2.5 or abs(cross2((qb[0] - B0[0], qb[1] - B0[1]), dB)) > 2.5: audit['corners left pointed (an arm curves away)'] += 1; continue
+            if abs(cross2((qa[0] - A0[0], qa[1] - A0[1]), dA)) > 2.5 or abs(cross2((qb[0] - B0[0], qb[1] - B0[1]), dB)) > 2.5: audit['corners left pointed (an arm curves away)'] += 1; gave_up('pointed', A0); continue
             Cx = (A0[0] + dA[0] * sA, A0[1] + dA[1] * sA); bis = unit(dA[0] + dB[0], dA[1] + dB[1]); kk = R / math.sin(phi / 2)
             A['mouthR'], B['mouthL'] = mA, mB
             A['next'] = ('corner', dict(O=(Cx[0] + bis[0] * kk, Cx[1] + bis[1] * kk), R=R, TA=(Cx[0] + dA[0] * t, Cx[1] + dA[1] * t), TB=(Cx[0] + dB[0] * t, Cx[1] + dB[1] * t),
@@ -505,8 +508,8 @@ def layout(W, roads, service, drives=(), median_w=None, islands=None, crosswalks
                 if math.hypot(Q[0] - O[0], Q[1] - O[1]) > R + 12: Q = ((ba[0] + bb[0]) / 2, (ba[1] + bb[1]) / 2)
                 mid = [(c['TB'][0] - c['rnB'][0] * wB, c['TB'][1] - c['rnB'][1] * wB), Q, (c['TA'][0] + c['rnA'][0] * wA, c['TA'][1] + c['rnA'][1] * wA)]
             back = between(bb, mid, ba)
-            if not simple(kerb + back): back = [bb, ba]; audit['corners cut straight behind'] += 1
-            if not simple(kerb + back): audit['corners whose outline crosses itself'] += 1
+            if not simple(kerb + back): back = [bb, ba]; audit['corners cut straight behind'] += 1; gave_up('cut straight', O)
+            if not simple(kerb + back): audit['corners whose outline crosses itself'] += 1; gave_up('crosses itself', O)
             corners.append((kerb, back)); audit['corners'] += 1
             if wA >= 1.2 and wB >= 1.2 and R >= 3.0:                                # where the kerb is cut down for wheels: a yellow pad
                 am = a0 + da / 2; figures.append((PAD, O[0] + (R - 0.62) * math.cos(am), O[1] + (R - 0.62) * math.sin(am), math.degrees(am))); audit['pads'] += 1
@@ -518,7 +521,7 @@ def layout(W, roads, service, drives=(), median_w=None, islands=None, crosswalks
         if len(clean) < 3: continue
         j['raw'] = list(clean)
         twice = any(math.hypot(a[0] - b[0], a[1] - b[1]) <= 0.15 for i, a in enumerate(clean) for b in clean[i + 1:])       # (an outline that goes out along a line and back)
-        if twice or not simple(clean): clean = hull(clean); audit['crossings paved out to their outermost points'] += 1      # (a tangle of ramps and roadways: what lies between its arms' mouths is road)
+        if twice or not simple(clean): clean = hull(clean); audit['crossings paved out to their outermost points'] += 1; gave_up('paved out', clean[0])      # (a tangle of ramps and roadways: what lies between its arms' mouths is road)
         box = all(l['r']['esa'] for l in L); polys.append((STREET_BOX if box else STREET, clean)); j['outline'] = clean
 
     # ── signal masts and stop signs, the limit lines, the word STOP ──
