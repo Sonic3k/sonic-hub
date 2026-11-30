@@ -108,6 +108,7 @@ import streets as ST
 import heights as HT
 from shapely.geometry import Polygon as SPolygon, Point as SPoint, LineString as SLine, box as sbox   # (pip install shapely: where a pier may stand)
 from shapely.strtree import STRtree
+from shapely.ops import unary_union as shapely_union
 
 # ── reading ────────────────────────────────────────────────────────────────────────────────────────────────────────
 class World:
@@ -440,6 +441,33 @@ def build(W, bounds):
             (ax, az), i = at(r['p'], r['cl'], a); (bx, bz), _ = at(r['p'], r['cl'], b); ux, uz = unit(bx - ax, bz - az); wl, wr = tw / 2 + shl, tw / 2 + shr
             GROUND_DECKS.append(([(ax + uz * wl, az - ux * wl), (bx + uz * wl, bz - ux * wl), (bx - uz * wr, bz + ux * wr), (ax - uz * wr, az + ux * wr)], 0))
     S = ST.layout(W, roads, service, DRIVES + [m[:3] for m in MOUTHS], MEDIAN_W, ISLANDS, CROSSWALKS, WALKS, MEDIANS, decks=GROUND_DECKS)
+    # where streets meet, the paving stops at a raised deck's edge: a crossing paved out between a divided road's two
+    # roadways reached under the two ramps up from Atwood Way (to their merge 33 m off), and their edges had no wall to
+    # stand on — the dark block at the left of every route's first metres up. Under a deck more than 0.25 m up the ground
+    # is the deck's own: fill, or the ground under a bridge, and 2.5 m beside it
+    raised = []
+    for r in roads:
+        if not r.get('struct') or not r.get('hp') or r['layer'] < 0: continue
+        if r['cls'] in FWY_SH or r['cls'] == 'trunk': tw = r['lanes'] * FWY_LANE; shl, shr = FWY_SH.get(r['cls'], (1.2, 2.4))
+        else: tw = r['w']; shl = shr = 2.1
+        L = r['cl'][-1]; ds = [min(L, 2.0 * k) for k in range(int(L / 2) + 2)]
+        for a, b in zip(ds, ds[1:]):
+            if b <= a or min(HT.height(r['hp'], a), HT.height(r['hp'], b)) <= 0.25: continue
+            (ax, az), _ = at(r['p'], r['cl'], a); (bx, bz), _ = at(r['p'], r['cl'], b); ux, uz = unit(bx - ax, bz - az); wl, wr = tw / 2 + shl, tw / 2 + shr
+            raised.append(SPolygon([(ax + uz * wl, az - ux * wl), (bx + uz * wl, bz - ux * wl), (bx - uz * wr, bz + ux * wr), (ax - uz * wr, az + ux * wr)]).buffer(2.5))   # (and 2.5 m beyond its edge, the foot of its wall: a gore between two ramps is ground)
+    rtree = STRtree(raised); polys_ = []
+    for kind_, pts in S['polys']:
+        g = SPolygon(pts).buffer(0); hit = rtree.query(g, predicate='intersects') if not g.is_empty else []
+        if not len(hit): polys_.append((kind_, pts)); continue
+        rest = g.difference(shapely_union([raised[k] for k in hit])); HAUDIT['bridges: paving where streets meet taken back from under a raised deck, m2'] += int(g.area - rest.area)
+        todo = list(getattr(rest, 'geoms', None) or [rest])
+        while todo:                                                                # (an outline has no holes: one with a hole is cut in two through it)
+            part = todo.pop()
+            if part.geom_type != 'Polygon' or part.area <= 0.5: continue
+            if not part.interiors: polys_.append((kind_, list(part.exterior.coords)[:-1])); continue
+            hx = SPolygon(part.interiors[0]).centroid.x; x0, z0, x1, z1 = part.bounds
+            for half in (part.intersection(sbox(x0 - 1, z0 - 1, hx, z1 + 1)), part.intersection(sbox(hx, z0 - 1, x1 + 1, z1 + 1))): todo.extend(getattr(half, 'geoms', None) or [half])
+    S['polys'] = polys_
     if os.environ.get('STREETS_WHERE'):                                          # where the streets' rules gave up, and every crossing — for whoever looks at them from above
         json.dump(dict(where=ST.WHERE, crossings=[[round(j['p'][0], 1), round(j['p'][1], 1), len(j['legs']), int(j['signal'])] for j in S['junctions']]), open(os.environ['STREETS_WHERE'], 'w'))
 

@@ -365,7 +365,10 @@ export function makeBuilder() {
           const line = (o, w, c, s0, s1) => { const A = at(i, o - w / 2), B = at(j, o - w / 2), C = at(j, o + w / 2), D = at(i, o + w / 2), d = (S[j] - S[i]) || 1, ta = (s0 - S[i]) / d, tb = (s1 - S[i]) / d;
             const L = (P, Q, t) => [P[0] + (Q[0] - P[0]) * t, H[i] + (H[j] - H[i]) * t + 0.02, P[1] + (Q[1] - P[1]) * t];
             quad(marks, L(A, B, ta), L(A, B, tb), L(D, C, tb), L(D, C, ta), 0, 1, 0, c); };
-          line(-tw / 2, 0.15, kind < 2 ? PAINT.yellow : PAINT.white, S[i], S[j]); line(tw / 2, 0.15, PAINT.white, S[i], S[j]);
+          // (a ramp's edge line only on a side that is not open to another deck: where two ramps run together and merge,
+          // one's edge line crossed the other's lane)
+          if (kind !== 1 || ((F[i] & 1) && (F[j] & 1))) line(-tw / 2, 0.15, kind < 2 ? PAINT.yellow : PAINT.white, S[i], S[j]);
+          if (kind !== 1 || ((F[i] & 2) && (F[j] & 2))) line(tw / 2, 0.15, PAINT.white, S[i], S[j]);
           for (let k = 1; k < lanes; k++) {
             const o = -tw / 2 + k * tw / lanes;
             for (let c = Math.floor(S[i] / 14.63) * 14.63; c < S[j]; c += 14.63) { const a = Math.max(c, S[i]), b = Math.min(c + 3.66, S[j]); if (b > a + 0.05) line(o, 0.12, PAINT.white, a, b); }
