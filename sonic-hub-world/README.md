@@ -180,9 +180,11 @@ load, and what a frame may cost is checked.
   an arcade, block piers, a band of teal glass tile, a pink band and a clay mansard. The restaurant's front is built
   light by light, with its one glass leaf (the door into `places/pho-hue-oi`), the OPEN in its transom, its name in
   letters on the wall, the tables and folded umbrellas under the arcade, and the red awning on its west side. The
-  map's aisles get no cars from the tiles (`SITE_AISLES`). The main way in, at the signal opposite W 152nd St, is
-  not in the map: the two routes that end there (`att-hueoi`, `anza-hueoi`) draw its last metres by hand (`tail`),
-  the walk drops for it (`DRIVES`), and I-405's three ramps that meet Inglewood Ave at grade south of it lie level
+  map's aisles get no cars from the tiles (`SITE_AISLES`). The restaurant's front is drawn from the same numbers as the
+  room behind it: the plan's script reads them from `places/pho-hue-oi/plan.js`. The way in is a concrete apron at the
+  signal it shares with W 152nd St, its mouth just south of that street's. It is not in the map: the two routes that
+  end there (`att-hueoi`, `anza-hueoi`) wait at the limit line in the left-turn pocket, then draw their last metres by
+  hand (`tail`). The walk drops for it (`DRIVES`), and I-405's three ramps that meet Inglewood Ave at grade south of it lie level
   across the street's pavement (`RAMP_FEET`; heights.py had them climbing from the street's middle line, their
   parapets standing in its far lanes).
 - **Routes and the car.** A route in `routes.json` is a path a car can drive, not a line on a map: the data script

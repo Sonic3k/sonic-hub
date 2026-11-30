@@ -264,7 +264,7 @@ export function buildHueOi({ scene, shared, ctx }) {
     }
     for (const s of b.boards || []) {                                                // a name on a wall that is no shop's front (the pet shop's on the row's north end)
       const xs = o.map(p => p[0]), zs = o.map(p => p[1]), line = s.side === 's' ? Math.max(...zs) : s.side === 'n' ? Math.min(...zs) : s.side === 'e' ? Math.max(...xs) : Math.min(...xs);
-      const F = frame(s.side, s.at - s.w / 2, s.at + s.w / 2, line); board(F, 0, s.w, 0.08, s.y - 0.55, s.y + 0.55, s.words);
+      const F = frame(s.side, s.at - s.w / 2, s.at + s.w / 2, line), hh = (s.h ?? 1.1) / 2; board(F, 0, s.w, 0.08, s.y - hh, s.y + hh, s.words);
     }
     if (b.bay) {                                                                     // the row's middle bay: it stands out and up, under a tiled roof of its own
       const { x0, x1, out, top: bt } = b.bay, z1 = b.rect[3], z0 = z1 - 3.6, zf = z1 + out, e = b.eave - 0.45;
