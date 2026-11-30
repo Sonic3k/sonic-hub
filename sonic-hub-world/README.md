@@ -82,11 +82,37 @@ heights are squeezed. `b.real = true` switches it off for code already written i
 
 Nothing else changes: the list, `places.json` and the door on the hub's Portal pick it up from the build.
 
-### Not built yet
+### Places of scenes (`engine: 'cells'`)
 
-Places stand alone: each is one page. Streets that join them (walking out of the gallery of 507 and down the lane)
-will need places to share one ground and the engine to load a neighbour while you walk — `outside.js` of
-`van-bao-507` is the first sketch of that neighbourhood, seen only from the windows.
+A place can be several scenes joined by doors: `ba-dinh` is flat 507 (the `van-bao-507` place, as it is), the stairs
+of its block, and the streets out to his two schools. `engine/cells/app.js` runs it on the ordinary page
+(`engine/page.html`); the contract is at the head of that file. What it does (the standard names: interior cells and
+portals, streaming, async loading):
+
+- **A scene is built when it is wanted.** Each has its own group, light and walking rules; walking into a door (the
+  stair head, the foot of the stairs) darkens the screen for a moment, builds the next scene if it is not built, puts
+  the walker in it, waits for the city's squares round the arrival, and lights it again. Scenes that are not next door
+  to the new one are let go: their meshes, materials and pictures freed (`texDrop`, the light's `dispose`), unless
+  another scene still uses them. The list ("Đi tới") does the same for a jump: to a school, only the street scene and
+  the squares round the gate are built — not the flat, not the stairs.
+- **One city for every scene** (`engine/cells/city.js`, `citywork.js` in a Worker): squares of 160 m from
+  `places/<id>/world/` (written by `data/city.py`), three draws a square (all ground and plain walls under one
+  material that picks one of sixteen repeating pictures per vertex; the fronts; the paint), trees from
+  `engine/plants.js` (leaves within 90 m; Hanoi's kinds — xà cừ, bằng lăng in flower, sấu, bàng, phượng — each as
+  wide as its crown in the 2013 aerial picture), poles and their wires, roof tanks, a far skyline of everything 24 m
+  or more. `data/city.py` puts the streets back as they were where the map of 2026 has them otherwise (`PAST_*`:
+  read off the 2002 and 2013 pictures) and takes the houses from the map and Microsoft's traced roofs.
+  The flat and the stairs see the same squares, turned into their frame; nothing is drawn twice for them.
+- **Walking**: each scene hands in `floor(x, z, y)`; the street's reads a mask of half-metre cells each square
+  carries (houses closed, walks 15 cm up, medians 20 cm) and what the hand-built sites say (the block, the school
+  walls). On foot
+  about 6 km/h, by bicycle about 15 km/h in the street.
+- Checks: `places/ba-dinh/checks.mjs` (the squares' winding, the stairs' floor from the fifth floor to the lane, each
+  door walked through, every point of the list under the frame budget, the streets' old cross-sections read back off
+  the ground, the pace as a time series, the years — Lotte by its dates — and the night).
+
+`van-bao-507` opened on its own still looks out on `outside.js`, its own picture of the quarter; opened as a scene of
+`ba-dinh` it looks out on the city's squares instead (`build({ outside: false })`).
 
 ## Worlds
 
