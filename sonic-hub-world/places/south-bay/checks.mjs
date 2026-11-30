@@ -738,7 +738,7 @@ for (const [name, vp] of [['upright', { width: 390, height: 743 }], ['on its sid
     // the plan held to the tiles: where amieFloor() puts him on a public walk the tiles have their walk, and the street beside it
     const tiles = W.scene().children.filter(o => o.name === 'tiles'), shown = q => { for (; q; q = q.parent) if (!q.visible) return false; return true; };
     const ground = (x, z) => { ray.set(new T.Vector3(x, 3, z), new T.Vector3(0, -1, 0)); ray.far = 4; const h = ray.intersectObjects(tiles, true).find(h => shown(h.object) && !h.object.isInstancedMesh && !h.object.isSprite && h.point.y < 0.4); return h ? +h.point.y.toFixed(3) : null; };
-    out.held = [[4223.0, 8960.0], [4223.0, 8995.0], [4240.0, 9010.1], [4290.0, 9010.1], [4220.5, 8960.0], [4240.0, 9012.6]].map(([x, z]) => [x, z, ground(x, z), live.floor(x, z)]);
+    out.held = [[4224.1, 8960.0], [4224.1, 8995.0], [4240.0, 9009.0], [4290.0, 9009.0], [4221.5, 8960.0], [4240.0, 9012.6]].map(([x, z]) => [x, z, ground(x, z), live.floor(x, z)]);
     // the streets kerb to kerb, from the tiles: across Amie Ave by the house, across Emerald St by it and east of Hawthorne
     const across = (c, d) => { let w = 0; for (const sg of [1, -1]) { let t = 0; while (t < 20) { const y = ground(c[0] + d[0] * sg * t, c[1] + d[1] * sg * t); if (y === null || y > 0.05) break; t += 0.05; } w += t; } return +w.toFixed(2); };   // (from the middle out to each kerb)
     out.widths = { 'Amie Ave by the house (z 8960)': across([4216.8, 8960.0], [1, 0]), 'Emerald St by the house (x 4270)': across([4270.0, 9016.3], [0, 1]), 'Emerald St east of Hawthorne (x 4100)': across([4100.0, 9016.3], [0, 1]) };
@@ -752,7 +752,7 @@ for (const [name, vp] of [['upright', { width: 390, height: 743 }], ['on its sid
       const key = (i, j) => i * 100000 + j, start = AM.arrive.park.eye, q = [[Math.round(start[0] / g), Math.round(start[1] / g)]], seen = new Set([key(...q[0])]);
       while (q.length) { const [i, j] = q.pop(), f0 = F(i * g, j * g); for (const [di, dj] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const a = i + di, b = j + dj, kk = key(a, b); if (seen.has(kk) || !free(a * g, b * g)) continue; const f1 = F(a * g, b * g); if (f1 > f0 + 0.5 || f1 < f0 - 0.6) continue; seen.add(kk); q.push([a, b]); } }
       const reach = (x, z) => { for (let di = -2; di <= 2; di++) for (let dj = -2; dj <= 2; dj++) if (seen.has(key(Math.round(x / g) + di, Math.round(z / g) + dj))) return true; return false; };
-      out.foot = { start: free(start[0], start[1]), cells: seen.size, pool: reach(4262.6, 8953.6), court: reach(4262.0, 8962.4), garden: reach(4264.0, 8976.5), gate: reach(4230.2, 8942.0), amie: reach(4223.0, 8970), emerald: reach(4275, 9010.2), aisle: reach(4306, 8950), solids: sol.length };
+      out.foot = { start: free(start[0], start[1]), cells: seen.size, pool: reach(4262.6, 8953.6), court: reach(4262.0, 8962.4), garden: reach(4264.0, 8976.5), gate: reach(4230.2, 8942.0), amie: reach(4224.1, 8970), emerald: reach(4275, 9009.0), aisle: reach(4306, 8950), solids: sol.length };
       // the floor under him: the steps up from Amie, tread by tread
       out.treads = []; for (let x = 4224.0; x <= 4229.5; x += 0.1) out.treads.push(+F(x, 8942.6).toFixed(3));
     }
@@ -769,7 +769,7 @@ for (const [name, vp] of [['upright', { width: 390, height: 743 }], ['on its sid
     ok('amie: the plan is held to the tiles — where it puts him on a public walk the tiles have their walk, beside it their street', walkOk && streetOk, held.map(([x, z, y, f]) => `(${x}, ${z}) tiles ${y === null ? '—' : y.toFixed(2)}, plan ${f.toFixed(2)}`).join(' · '));
     const tr = site.treads, rises = tr.slice(1).map((v, i) => +(v - tr[i]).toFixed(3)).filter(d => Math.abs(d) > 0.001);
     ok('amie: up from Amie Ave six even steps to the house\'s floor', rises.length >= 6 && rises.length <= 7 && rises.every(d => d > 0 && d < 0.19) && Math.abs(tr[tr.length - 1] - AM.G) < 0.01 && Math.abs(tr[0] - 0.12) < 0.01, `${rises.length} rises (${[...new Set(rises)].join(', ')} m) from ${tr[0]} to ${tr[tr.length - 1]} m`);
-    const want = { 'Amie Ave by the house (z 8960)': AM.streets ? AM.streets.amie : null, 'Emerald St by the house (x 4270)': AM.streets ? AM.streets.emerald : null, 'Emerald St east of Hawthorne (x 4100)': AM.streets ? AM.streets.emeraldWest : null };
+    const want = { 'Amie Ave by the house (z 8960)': 12.3, 'Emerald St by the house (x 4270)': 12.9, 'Emerald St east of Hawthorne (x 4100)': 12.9 };   // (the satellite picture, 30/11/2026: the conductor; west of Amie GUESSED the same)
     ok('amie: Amie Ave and Emerald St round the house kerb to kerb as measured', Object.entries(site.widths).every(([n, w]) => w !== null && (want[n] === null || Math.abs(w - want[n]) < 0.3)), Object.entries(site.widths).map(([n, w]) => `${n} ${w} m${want[n] ? ` (measured ${want[n]})` : ''}`).join(' · '));
     ok('amie: his stall under the east carport is free — no car of the site\'s in it, the posts clear of his car\'s sides', Math.hypot(site.stall.at[0] - pk.x, site.stall.at[1] - pk.z) < 0.05 && site.stall.nearest > 2.5 && site.stall.side > 0.3,
       `the nearest car ${site.stall.nearest.toFixed(2)} m from the stall's middle, the posts ${site.stall.side.toFixed(2)} m from his car's sides; ${site.stall.cars} cars in ${site.stall.stalls} stalls`);

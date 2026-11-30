@@ -21,7 +21,7 @@ import * as THREE from 'three';
 import { canvasTex, rng } from '../../engine/tex.js';
 import { X, concTex, stuccoTex } from '../esa-el-segundo-2015/mat.js';
 import { carGeo, CAR_COLOURS } from '../../engine/world/tiles.js';
-import { plantMaterial, treeAt, palmAt, shrubAt, mergePlants } from '../../engine/plants.js';
+import { plantMaterial, treeAt, palmAt, shrubAt, hedgeBox, mergePlants } from '../../engine/plants.js';
 import { Acc } from '../../engine/world/sitekit.js';
 import A from './amie.json';
 
@@ -37,7 +37,7 @@ const inPoly = (pts, x, z) => { let c = false; for (let i = 0, j = pts.length - 
    at the tiles' 0.12 m, the lot and the drives at the street's −0.02 ── */
 const G = A.G, B = A.building;
 const G_BOXES = [A.entry.notch, [4231.9, 8937.3, 4238.6, 8938.5], ...B.passages.map(p => p.box), [4250.8, 8990.7, 4256.9, 9001.2], [4288.1, 8969.1, 4291.7, 8974.0], [4226.2, 8945.4, 4228.9, 9003.1], [4226.2, 9001.2, 4297.3, 9003.1]];
-const WALK_BOXES = [[4221.7, 8890.0, 4224.3, 9011.3], [4221.7, 9009.0, 4330.0, 9011.3], A.entry.landing, ...A.fronts.walks, A.eastStrip.box];
+const WALK_BOXES = [[4222.95, 8890.0, 4225.0, 9009.95], [4222.95, 9008.1, 4330.0, 9009.95], A.entry.landing, ...A.fronts.walks, A.eastStrip.box];
 /** the height of a step's tread at (x, z), or null off it */
 function stepAt(s, x, z) {
   if (!inBox(s.box, x, z)) return null;
@@ -215,7 +215,7 @@ export function buildAmie({ scene, shared }) {
   const outer = ring(B.outer), court = ring(B.court, true), fr = B.front, pl = B.plain;
   outer.forEach((F, i) => {
     const hs = wall(F), kind = kindOf(F); if (F.L < 3.2 || kind === 'blank') return;
-    const S = kind === 'front' ? fr : pl, bays = Math.max(1, Math.round(F.L / S.bay)), step = F.L / bays, [ww, wh, sill] = S.window;
+    const S = kind === 'front' ? fr : kind === 'small' ? B.small : pl, bays = Math.max(1, Math.round(F.L / S.bay)), step = F.L / bays, [ww, wh, sill] = S.window;
     for (let k = 0; k < bays; k++) {
       const u = (k + 0.5) * step, b = kind === 'front' && fr.pattern[(k + i) % fr.pattern.length] === 'b' && step > fr.balcony[0] + 0.3;
       if (kind === 'front' && !b) F.face(boards, u - Math.min(1.3, step / 2 - 0.15), u + Math.min(1.3, step / 2 - 0.15), G + B.fl - 0.2, G + 3 * B.fl - 0.1, BOARD, 0.03, [0, 0, 2.6, 0, 2.6, 5.9, 0, 5.9]);   // the board panel between the balconies
@@ -254,7 +254,7 @@ export function buildAmie({ scene, shared }) {
   /* ── the floor a metre up: the notches and the patios behind the fence; steps between it and the walks ── */
   const notchA = A.entry.notch, slot = [4231.9, 8937.3, 4238.6, 8938.5], notchS = [4250.8, 8990.7, 4256.9, 9001.2], notchE = [4288.1, 8969.1, 4291.7, 8974.0];
   for (const [x0, z0, x1, z1] of [notchA, slot, notchS]) conc.poly([[x0, z0], [x1, z0], [x1, z1], [x0, z1]], G + 0.01, dk('#ffffff', 0.95));
-  for (const [x0, z0, x1, z1] of [[4226.32, 8945.4, 4228.9, 9001.2], [4226.32, 9001.2, 4250.8, 9002.98], [4256.9, 9001.2, 4297.3, 9002.98]]) conc.poly([[x0, z0], [x1, z0], [x1, z1], [x0, z1]], G - 0.02, dk('#ffffff', 0.85));
+  for (const [x0, z0, x1, z1] of [[4226.32, 8945.4, 4228.9, 9001.2], [4226.32, 9001.2, 4250.8, 9002.98], [4256.9, 9001.2, 4297.3, 9002.98]]) roofs.poly([[x0, z0], [x1, z0], [x1, z1], [x0, z1]], G - 0.02, dk('#ffffff', 0.85));
   // the drop at the notches' open edges where no step is: from Amie's ivy to the floor; under the fence
   oq(walls, [notchA[0], 0, notchA[1]], [notchA[0], 0, 8940.4], [notchA[0], G, 8940.4], [notchA[0], G, notchA[1]], dk(B.wall, 0.88), [-1, 0, 0]);
   for (const s of A.steps) {
@@ -290,11 +290,10 @@ export function buildAmie({ scene, shared }) {
     // (its ends, where it meets a walk or a step: a low face of the same green)
     for (const [ax, az, bx, bz, w] of [[x0, z0, x1, z0, [0, 0, -1]], [x0, z1, x1, z1, [0, 0, 1]], [x0, z0, x0, z1, [-1, 0, 0]], [x1, z0, x1, z1, [1, 0, 0]]]) if (h(ax, az) > 0.14 || h(bx, bz) > 0.14) oq(lawn, [ax, 0.1, az], [bx, 0.1, bz], [bx, h(bx, bz), bz], [ax, h(ax, az), az], dk('#5b7a45', 0.8), w);
   }
-  const FC = C(A.fronts.fenceColour), FT = A.fronts.fenceTop;
-  for (const [a, b] of A.fronts.fences) {
-    const y0 = 0.45;
+  for (const { line: [a, b], top: FT, colour } of A.fronts.fences) {
+    const y0 = 0.45, FC = C(colour);
     boards.slab(a[0], a[1], b[0], b[1], y0, FT, 0.05, FC, 1, 1);
-    wood.slab(a[0], a[1], b[0], b[1], FT, FT + 0.06, 0.1, dk(A.fronts.fenceColour, 0.8));
+    wood.slab(a[0], a[1], b[0], b[1], FT, FT + 0.06, 0.1, dk(colour, 0.8));
     solids.push({ x0: Math.min(a[0], b[0]) - 0.06, x1: Math.max(a[0], b[0]) + 0.06, y0: 0, y1: FT, z0: Math.min(a[1], b[1]) - 0.06, z1: Math.max(a[1], b[1]) + 0.06 });
   }
   for (const [x0, z0, x1, z1] of [A.entry.landing, ...A.fronts.walks]) conc.poly([[x0, z0], [x1, z0], [x1, z1], [x0, z1]], 0.125, dk('#e8d6b4', 1));   // (tan, as Street View has the walk up to the steps)
@@ -337,7 +336,8 @@ export function buildAmie({ scene, shared }) {
   [...A.carports.map(c => ({ ...c, roof: true })), ...A.open.map(o => ({ ...o, open: { west: 'east', east: 'west', north: 'south', south: 'north' }[o.nose], stalls: Math.round((o.box[3] - o.box[1]) / o.w), h: 0, roof: false }))].forEach((cp, ci) => {
     const [x0, z0, x1, z1] = cp.box, h = cp.h, ns = cp.open === 'west' || cp.open === 'east', L = ns ? z1 - z0 : x1 - x0, sw = L / cp.stalls;
     const out = { west: [-1, 0], east: [1, 0], north: [0, -1], south: [0, 1] }[cp.open], rot = Math.atan2(out[0], out[1]);   // (a car's nose points −z: turned so that it points away from the open side)
-    if (cp.roof) { roofs.box(x0 - 0.15, h, z0 - 0.15, x1 + 0.15, h + 0.16, z1 + 0.15, dk('#d9d5cb', 1)); wood.box(x0 - 0.16, h - 0.14, z0 - 0.16, x1 + 0.16, h, z1 + 0.16, TRIM, 'yY'); ground.quad([x0, -0.014, z1], [x1, -0.014, z1], [x1, -0.014, z0], [x0, -0.014, z0], dk('#ffffff', 1.08)); }
+    if (cp.roof) { roofs.box(x0 - 0.15, h, z0 - 0.15, x1 + 0.15, h + 0.16, z1 + 0.15, dk('#d9d5cb', 1)); wood.box(x0 - 0.16, h - 0.22, z0 - 0.16, x1 + 0.16, h + 0.02, z1 + 0.16, cp.fascia ? C(cp.fascia) : TRIM, 'yY'); if (cp.cap) wood.box(x0 - 0.17, h + 0.02, z0 - 0.17, x1 + 0.17, h + 0.12, z1 + 0.17, C(cp.cap), 'y');
+      if (cp.end) { const ex = cp.end.x; walls.box(ex - 0.2, 0, z0 - 0.15, ex, h + 0.02, z1 + 0.15, WALL, 'X'); walls.box(ex - 0.24, 0, z0 - 0.17, ex - 0.2, 0.5, z1 + 0.17, C(cp.end.base), ''); wood.box(ex - 0.26, h + 0.02, z0 - 0.19, ex + 0.02, h + 0.14, z1 + 0.19, C(cp.cap)); if (cp.end.plate) metal.box(ex - 0.23, 1.3, (z0 + z1) / 2 - 0.2, ex - 0.2, 1.6, (z0 + z1) / 2 + 0.2, C('#f1efe8')); solids.push({ x0: ex - 0.25, x1: ex, y0: 0, y1: h, z0: z0 - 0.15, z1: z1 + 0.15 }); } ground.quad([x0, -0.014, z1], [x1, -0.014, z1], [x1, -0.014, z0], [x0, -0.014, z0], dk('#ffffff', 1.08)); }
     for (let k = 0; k <= cp.stalls; k++) {
       const t = k * sw, front = ns ? [out[0] < 0 ? x0 + 0.12 : x1 - 0.12, z0 + t] : [x0 + t, out[1] < 0 ? z0 + 0.12 : z1 - 0.12], back = ns ? [out[0] < 0 ? x1 - 0.12 : x0 + 0.12, z0 + t] : [x0 + t, out[1] < 0 ? z1 - 0.12 : z0 + 0.12];
       if (cp.roof && (k % 2 === 0 || k === cp.stalls)) for (const [px, pz] of [front, back]) { metal.post(px, pz, 0.05, 0.05, 0, h, dk('#c9c5ba', 1), 6, false); solids.push({ x0: px - 0.06, x1: px + 0.06, y0: 0, y1: h, z0: pz - 0.06, z1: pz + 0.06 }); }
@@ -346,7 +346,7 @@ export function buildAmie({ scene, shared }) {
       if (k === cp.stalls) break;
       const c = ns ? [(x0 + x1) / 2 - out[0] * 0.25, z0 + t + sw / 2] : [x0 + t + sw / 2, (z0 + z1) / 2 - out[1] * 0.25]; stallAt[ci + ':' + k] = c;
       if ((cp.skip || []).some(([a, b]) => c[1] >= a && c[1] <= b)) continue;
-      if ((A.arrive.stall[0] === ci && A.arrive.stall[1] === k) || R() < 0.32) continue;                // (his stall is left for his car: the page stands it there)
+      if ((A.arrive.stall[0] === ci && Math.abs(A.arrive.stall[1] - k) <= 1) || R() < 0.32) continue;     // (his stall is left for his car — the page stands it there — and the two beside it, so that he walks up to it from either side)
       cars.push([c[0], c[1], rot, (R() * CAR_COLOURS.length) | 0]); const hx = ns ? 2.45 : 0.95, hz = ns ? 0.95 : 2.45; solids.push({ x0: c[0] - hx, x1: c[0] + hx, y0: 0, y1: 1.45, z0: c[1] - hz, z1: c[1] + hz });
     }
   });
@@ -371,16 +371,22 @@ export function buildAmie({ scene, shared }) {
   /* ── what grows: the court's big trees and the garden's palms, shrubs, palms along Emerald ── */
   A.trees.forEach(([kind, x, z, h, r], i) => { const y = amieFloor(x, z) + 0.02; plants.push(kind === 'palm' ? palmAt({ h, seed: 500 + i, at: [x, y, z] }) : treeAt(kind, { h, r, seed: 500 + i, at: [x, y, z] })); });
   A.shrubs.forEach(([x, z], i) => plants.push(shrubAt({ r: 0.55 + (i % 3) * 0.12, seed: 540 + i, at: [x, amieFloor(x, z) + 0.02, z] })));
+  for (const [x, z, r] of A.fronts.boulders) metal.post(x, z, r, r * 0.55, amieFloor(x, z) + 0.2, amieFloor(x, z) + 0.2 + r * 0.8, C('#8f8a80'), 7, true);   // (boulders half sunk in the bank: their foot is under its surface)
+  A.fronts.plants.forEach(([x, z], i) => plants.push(shrubAt({ r: 0.35 + (i % 4) * 0.12, seed: 600 + i, at: [x, 0.4, z] })));
+  { const [x0, z0, x1, z1] = A.corner.box; lawn.poly([[x0, z0], [x1, z0], [x1, z1], [x0, z1]], 0.14, C('#6f5a44')); plants.push(hedgeBox({ x0, y0: 0.14, z0, x1: x0 + 0.7, y1: 1.1, z1, seed: 620 })); for (let k = 0; k < 4; k++) plants.push(shrubAt({ r: 0.32, seed: 630 + k, at: [x0 + 1.6 + k * 1.5, 0.14, (z0 + z1) / 2 + (k % 2 ? 0.6 : -0.6)] })); }
+  { const [x0, z0, x1, z1] = A.northHedge.box; plants.push(hedgeBox({ x0, y0: 0.0, z0, x1, y1: 1.0, z1, seed: 640 })); solids.push({ x0, x1, y0: 0, y1: 1, z0, z1 }); }
+  { const [x0, z0, x1, z1] = A.northStrip.box; lawn.poly([[x0, z0], [x1, z0], [x1, z1], [x0, z1]], 0.06, WHITE); }
   for (const [x, z] of A.lamps) { const y = amieFloor(x, z); metal.post(x, z, 0.05, 0.04, y, y + 3.2, C('#2c2f31'), 8); lamps.box(x - 0.14, y + 3.2, z - 0.14, x + 0.14, y + 3.5, z + 0.14, WHITE); metal.box(x - 0.18, y + 3.5, z - 0.18, x + 0.18, y + 3.56, z + 0.18, C('#2c2f31')); solids.push({ x0: x - 0.06, x1: x + 0.06, y0: 0, y1: y + 3, z0: z - 0.06, z1: z + 0.06 }); }
 
   /* ── the sign by the steps on Amie: a plain board on two posts, the name and the number ── */
   const signMesh = [];
-  if (A.sign) { const [x, z] = A.sign.at, w = 1.2, y0 = amieFloor(x + 0.4, z), s = A.sign.facing, signA = Acc(1);
-    for (const dz of [-w + 0.1, w - 0.1]) wood.box(x - 0.05, y0, z + dz - 0.05, x + 0.05, y0 + 1.25, z + dz + 0.05, TRIM);
-    wood.box(x - 0.04, y0 + 0.45, z - w, x + 0.04, y0 + 1.2, z + w, TRIM);
-    const xf = x + s * 0.045, zl = z + s * w * 0.95, zr = z - s * w * 0.95;                 // (seen from the walk: its left end, its right)
-    oq(signA, [xf, y0 + 0.5, zl], [xf, y0 + 0.5, zr], [xf, y0 + 1.15, zr], [xf, y0 + 1.15, zl], WHITE, [s, 0, 0], [0, 0, 1, 0, 1, 1, 0, 1]);
-    signMesh.push(signA.mesh(new THREE.MeshStandardMaterial({ map: signTex(A.sign.words, A.sign.number), roughness: 0.7 }), 'amie fine sign', false)); solids.push({ x0: x - 0.1, x1: x + 0.1, y0: 0, y1: y0 + 1.25, z0: z - w, z1: z + w });
+  if (A.sign) { const [x, z] = A.sign.at, w = 0.75, s = A.sign.facing, ax = A.sign.along === 'x', y0 = amieFloor(x, z - (ax ? 0.3 * s : 0)), signA = Acc(1);
+    // (a frame of the sign's own: u along the board, n out of its face)
+    const P = (u, y, n) => (ax ? [x + u, y, z + n * s] : [x + n * s, y, z + u]), uL = ax ? -s : s;   // (seen from before it: its left end at u = −w·uL… its right at +w·uL)
+    wood.box(...(ax ? [x - 0.05, y0, z - 0.05, x + 0.05, y0 + 1.3, z + 0.05] : [x - 0.05, y0, z - 0.05, x + 0.05, y0 + 1.3, z + 0.05]), TRIM);
+    wood.box(...(ax ? [x - w - 0.03, y0 + 0.62, z - 0.035, x + w + 0.03, y0 + 1.22, z + 0.035] : [x - 0.035, y0 + 0.62, z - w - 0.03, x + 0.035, y0 + 1.22, z + w + 0.03]), TRIM);
+    oq(signA, P(-w * uL, y0 + 0.66, 0.04), P(w * uL, y0 + 0.66, 0.04), P(w * uL, y0 + 1.18, 0.04), P(-w * uL, y0 + 1.18, 0.04), WHITE, ax ? [0, 0, s] : [s, 0, 0], [0, 0, 1, 0, 1, 1, 0, 1]);
+    signMesh.push(signA.mesh(new THREE.MeshStandardMaterial({ map: signTex(A.sign.words, A.sign.number), roughness: 0.7 }), 'amie fine sign', false)); solids.push({ x0: x - 0.08, x1: x + 0.08, y0: 0, y1: y0 + 1.3, z0: z - 0.08, z1: z + 0.08 });
   }
 
   /* ── what is built, in meshes ── */
