@@ -1609,13 +1609,20 @@ for _k, (_by, _via) in _WAYS.items():
 AMIE = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'amie.json')))
 SITE_WAYS |= set(AMIE['ways'])
 ROUTES.append(dict(id='att-amie', name='Nhà để xe 940 N Nash → 20710 Amie Ave (qua 105, 405, Hawthorne Blvd, Emerald St)', **{'from': 'AT&T (DirecTV) · nhà để xe 940 N Nash St, tầng 3', 'to': '20710 Amie Ave · Emerald Victoria'},
-                   by='qua 105, 405, Hawthorne Blvd, Emerald St', note='Xe đỗ trong nhà xe phía đông của khu nhà, sau cổng trên Emerald St.',
+                   by='qua 105, 405, Hawthorne Blvd, Emerald St', note='Xe đỗ trong nhà xe phía đông của khu nhà, vào từ lối xe trên Emerald St.',
                    a=_NASH, b=tuple(AMIE['arrive']['gate']), via=_TRUNK + [('name', 'Hawthorne Boulevard'), ('name', 'Emerald Street'), ('way', AMIE['arrive']['way'])],
                    head=[(x, z) for x, z, _ in _DOWN], head_y=[y for _, _, y in _DOWN], head_v=4.5, head_name='Nhà để xe 940 N Nash', gates=_GATES(GARAGE['lanesOut'][0]),
                    home='amie', park=dict(AMIE['arrive']['park'])))
 # The drive from Emerald St into the lot (the map's 635099109) does not meet the street at a node of it: the walk drops
 # for it and the kerb opens here (its asphalt in amie.json: x 4304.6…4311.0).
 DRIVES.append(('Emerald Street', (4307.8, 9009.5), 6.4))
+# Kerb to kerb (the satellite picture of 30/11/2026 at 13.9 px/m, ±0.3 m; the conductor, BOARD 'SEEN for amie (2)'):
+# Amie Ave 12.3 m (x 4210.7…4223.0) and Emerald St 12.9 m (z 9010.2…9023.2), cars parked along both kerbs. Emerald from
+# Hawthorne to Amie was not measured: taken as the same (GUESSED). The grass strip both have between kerb and walk is not
+# drawn (these rules put the walk at the kerb), nor Emerald's yellow middle line (a quiet street of two lanes has none here).
+WIDTHS['Amie Avenue'] = [((4150.0, 4290.0, 8600.0, 9450.0), 12.3, 'qbfp')]   # (only the way by the house: other ways of that name lie kilometres north)
+WIDTHS['Emerald Street'] = WIDTHS['Emerald Street'] + [((3810.0, 4330.0, 8990.0, 9040.0), 12.9, 'qbfp')]
+CUTS['Emerald Street'] = CUTS['Emerald Street'] + [(4330.0, 9016.3)]   # (east of the lot's drive and the house next door it is not measured: the tiles' own width, as before)
 
 # ── hueoi: the centre of shops on Inglewood Ave south of Marine Ave, Redondo Beach (Vons, Phở Huế Ơi) ──────────────────
 # hueoi.json is its plan and says what each number rests on. The world's place builds it (hueoi.js): its buildings are
