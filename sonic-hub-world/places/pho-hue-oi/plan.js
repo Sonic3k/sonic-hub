@@ -117,8 +117,9 @@ export const OUT = {
      between this unit and the next (block), 1.8 m wide. [photo] 7779 (26 mm lens): with the mullion at x 3061.0 and
      the party wall's frame as the measure (they stand 29.8° apart from his seat, as the plan has them), the pier's
      west edge stands 8.8° east of south from his seat, at x ≈ 3061.9: the survey's 3060.1…3061.9 has the pier on the
-     wrong side of that edge, so it stands on the party line, 3061.9…3063.7 */
-  piers: [{ x0: LX(3053.3), x1: LX(3054.9), corner: true }, { x0: LX(3061.9), x1: LX(3063.7) }, { x0: LX(3069.0), x1: LX(3070.4) }],
+     wrong side of that edge, so it stands on the party line, 3061.9…3063.7. [guess] The third stands by the same
+     reasoning on the next party line, of units 102 and 103 (x 3068.4, the site's): 3067.5…3069.3 */
+  piers: [{ x0: LX(3053.3), x1: LX(3054.9), corner: true }, { x0: LX(3061.9), x1: LX(3063.7) }, { x0: LX(3067.5), x1: LX(3069.3) }],
   pierDeep: 0.6,
   /* [photo] two red umbrellas, shut, nearer than the pier and before its east part: 12–25° east of south from his
      seat (7779, 7780); [sv] 3/2022: they leaned at the pier east of the unit */
