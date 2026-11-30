@@ -342,7 +342,7 @@ export function verticalBlinds(b, a0, a1, y0, y1, o = {}) {
 /* ── a café, a canteen, a noodle shop (first made for Phở Huế Ơi) ─────── */
 /** the stock metal chair of American diners and noodle shops: a ladder back, a padded seat. Faces +z, its back on z = 0. */
 export function ladderChair(b, o = {}) {
-  const m = o.mat ?? M.plain('#1c1c1f', 0.45, 0.5), pad = o.pad ?? M.plain('#141416', 0.6), w = o.w ?? 0.42, d = o.d ?? 0.44, sh = o.seat ?? 0.46, bh = o.back ?? 0.87, t = 0.024, z0 = 0.03;
+  const m = o.mat ?? M.plain('#1c1c1f', 0.6, 0.3), pad = o.pad ?? M.plain('#141416', 0.6), w = o.w ?? 0.42, d = o.d ?? 0.44, sh = o.seat ?? 0.46, bh = o.back ?? 0.87, t = 0.024, z0 = 0.03;
   for (const x of [0, w - t]) {
     b.box(m, x, 0, z0, x + t, sh - 0.03, z0 + t);                                      // a rear leg
     b.bar(m, x + t / 2, sh - 0.03, z0 + t / 2, x + t / 2, bh, t / 2, t);               // and its post above the seat, leaning back

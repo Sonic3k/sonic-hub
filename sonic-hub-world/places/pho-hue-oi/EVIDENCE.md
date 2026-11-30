@@ -77,9 +77,11 @@ picture of his shows any of it.
 
 Seen only (nobody walks there here; in the world `hueoi` builds the same front as a site): the walk, the soffit and
 the teal tile band over the arcade's edge [sv]; the piers — the corner one (split-face block to 1.5 m, a pale panel
-above) [sv], the one between this unit and the next (block all the way up: "the stone-faced pier" straight before
-the east lights in 7779) [sv][photo], one more further east [guess]; the two red umbrellas, shut, before the pier's
-west half [photo][sv]; two black patio tables before the glass [sv, 3/2022]; the stalls nose-in to the walk, the aisle,
+above) [sv], the one between this unit and the next, block all the way up: "the stone-faced pier" of 7779. The survey put it at
+x 3060.1…3061.9; measured in 7779 against two mullions of the plan (the one at x 3061.0 and the frame at the party
+wall, 29.8° apart from his seat as the plan has them), its west edge is 8.8° east of south, at x ≈ 3061.9, so it
+stands on the party line, x 3061.9…3063.7 [photo][sv]; one more further east [guess]; the two red umbrellas, shut, before the pier
+[photo][sv]; two black patio tables before the glass [sv, 3/2022]; the stalls nose-in to the walk, the aisle,
 the islands with their red kerbs, a tree and a lamp post, more stalls [sat]; the big lot west of the row [sat]; the
 pet shop across the lot with its name in plain letters (read in 7779) and the supermarket's long front [photo][map].
 Which cars stand where, the trees beyond the first island and the shapes of the far buildings are placed, not seen.

@@ -54,7 +54,7 @@ const light = {
 export default {
   meta,
   views: P.VIEWS,
-  start: 'cua',
+  start: 'ca-phong',
   far: 400,
   /* how far the walker may go: the dining room, short of the counter's back and the passage to the toilets */
   bounds: { x0: 0.22, x1: W - 0.22, z0: 0.24, z1: D - 0.22 },

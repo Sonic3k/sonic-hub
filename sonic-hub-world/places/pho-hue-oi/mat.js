@@ -137,11 +137,11 @@ const phoTex = seed => once('pho' + seed, () => plateTex(256, 256, (g, w, h) => 
 
 export const X = {
   barn: () => once('m-barn', () => std({ map: barnTex(), roughness: 0.92 })),
-  drift: () => once('m-drift', () => std({ map: driftTex(), roughness: 0.5 })),
+  drift: () => once('m-drift', () => std({ map: driftTex(), roughness: 0.7 })),
   /** the floor: sealed grey concrete (a guess: no picture shows the floor well) */
-  floor: () => once('m-floor', () => std({ map: concreteTex('#8d8a84', 14, 0.6), roughness: 0.4 })),
+  floor: () => once('m-floor', () => std({ map: concreteTex('#a29e97', 14, 0.6), roughness: 0.8 })),
   block: () => once('m-block', () => std({ map: blockTex(), roughness: 0.95 })),
-  red: () => M.plain('#a81c24', 0.42), redDark: () => M.plain('#8f1820', 0.5), black: () => M.plain('#151516', 0.5), blackMatt: () => M.plain('#1b1b1c', 0.9),
+  red: () => M.plain('#a81c24', 0.55), redDark: () => M.plain('#8f1820', 0.5), black: () => M.plain('#151516', 0.62), blackMatt: () => M.plain('#1b1b1c', 0.9),
   bronze: () => M.plain('#2b2622', 0.5, 0.4), steel: () => M.plain('#c3c6c8', 0.3, 0.9), steelDull: () => M.plain('#9da1a3', 0.45, 0.6),
   wall: () => M.paint('#d9d4c8'), wallDark: () => M.paint('#3a3836'), ceiling: () => M.plain('#1e1e20', 0.95),
   letters: (text, colour = '#b3190f') => once('m-letters' + text, () => { const m = std({ map: lettersTex(text, colour, text), alphaTest: 0.5, roughness: 0.6, side: THREE.DoubleSide }); m.userData.noCast = true; return m; }),
