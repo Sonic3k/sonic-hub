@@ -199,10 +199,7 @@ export function buildHome(H, home, K) {
     const rise = ty / ns, tread = (tx0 - sx0) / ns;
     for (let k = 0; k < ns; k++) conc.box(sx0 + k * tread, 0, sz0, tx0, rise * (k + 1), sz1, dk('#ffffff', 0.93), 'y');
     conc.quad([sx0 - 2.6, 0.125, sz1], [sx0, 0.125, sz1], [sx0, 0.125, sz0], [sx0 - 2.6, 0.125, sz0], WHITE);                    // from the public walk to the foot of the steps
-    for (const z of [sz0 + 0.04, sz1 - 0.04]) {                                        // black iron rails: a hand rail down the flight, balusters, a newel at its foot
-      metal.bar([sx0 - 0.1, 0.95, z], [tx0 + 0.3, ty + 0.95, z], 0.045, IRON); metal.bar([sx0 - 0.1, 0.12, z], [sx0 - 0.1, 0.97, z], 0.045, IRON); metal.bar([tx0 + 0.3, ty, z], [tx0 + 0.3, ty + 0.97, z], 0.045, IRON);
-      for (let k = 0; k <= 5; k++) { const t = (k + 0.5) / 6.5, x = sx0 - 0.1 + (tx0 + 0.4 - sx0) * t; metal.bar([x, Math.max(0.12, ty * t), z], [x, 0.93 + ty * t, z], 0.022, IRON); }
-    }
+    for (const [za, zb] of [[sz0 - 0.3, sz0], [sz1, sz1 + 0.3]]) for (let k = 0; k < ns; k++) brick.box(sx0 + k * tread, 0, za, sx0 + (k + 1) * tread + (k === ns - 1 ? 0.3 : 0), rise * (k + 1) + 0.18, zb, BR, 'y');   // brick cheeks stepping down either side of the flight (no rails in his years: those came by 2025)
     /* the lean-to canopy along the brick: shingles, a teal gutter at its edge, red-orange posts with a brace each */
     const cx0 = wx - cn.out; oq(roof, [wx, cn.y1, cn.z0], [wx, cn.y1, cn.z1], [cx0, cn.y0, cn.z1], [cx0, cn.y0, cn.z0], dk(H.roof, 0.78), UP);
     oq(wood, [wx, cn.y1 - 0.06, cn.z0], [wx, cn.y1 - 0.06, cn.z1], [cx0, cn.y0 - 0.06, cn.z1], [cx0, cn.y0 - 0.06, cn.z0], dk('#8a6a50', 1), DOWN);
@@ -212,12 +209,13 @@ export function buildHome(H, home, K) {
     { const [nz0, nz1, y0, y1] = fr.numerals, FN = frame(O[20], O[21]), u0 = O[20][1] - nz1, w = (nz1 - nz0) / 5; '20606'.split('').forEach((ch, k) => numeral(FN, metal, ch, u0 + (4 - k) * w + w * 0.2, w * 0.6, y0, y1)); }
     /* planters: the long one of strap-leaved plants before the walk, the two-tier one at the corner */
     { const [x0, z0, x1, z1, h] = fr.planter; brick.box(x0, 0, z0, x1, h, z1, BR, 'y'); lawn.quad([x0 + 0.12, h - 0.02, z1 - 0.12], [x1 - 0.12, h - 0.02, z1 - 0.12], [x1 - 0.12, h - 0.02, z0 + 0.12], [x0 + 0.12, h - 0.02, z0 + 0.12], dk('#6b5a44', 1));
-      for (let z = z0 + 0.5; z < z1 - 0.2; z += 0.75) plants.push(shrubAt({ r: 0.4, seed: 400 + (z * 3 | 0), at: [(x0 + x1) / 2, h - 0.05, z], tint: '#7f9a4a' })); solids.push({ x0, x1, y0: 0, y1: h, z0, z1 }); }
+      for (let z = z0 + 0.45; z < z1 - 0.2; z += 0.6) plants.push(shrubAt({ r: 0.46, seed: 400 + (z * 3 | 0), at: [(x0 + x1) / 2, h - 0.05, z], tint: '#6f9146' })); solids.push({ x0, x1, y0: 0, y1: h, z0, z1 }); }
     fr.corner.forEach(([x0, z0, x1, z1, h], t) => { brick.box(x0, 0, z0, x1, h, z1, BR, 'y');
-      for (let z = z0 + 0.5; z < z1 - 0.2; z += 0.85) for (let x = x0 + 0.45; x < x1 - 0.2; x += 0.9) plants.push(shrubAt({ r: 0.36 + ((x + z) % 1) * 0.12, seed: 430 + t * 40 + (x * 7 + z * 3 | 0) % 37, at: [x, h - 0.05, z], tint: ['#86a04d', '#9aa84f', '#c47a3a', '#7d6bb0'][(x * 2 + z | 0) % 4] })); });
-    for (const z of [8845.3, 8846.4]) { wood.post(3030.2, z, 0.04, 0.03, 0.9, 2.1, dk('#5a4636', 1), 6); plants.push(shrubAt({ r: 0.5, seed: 470 + (z | 0), at: [3030.2, 2.0, z], tint: '#a2343c' })); }   // the two red cordylines behind it
-    for (const [za, zb] of fr.hedges) plants.push(hedgeBox({ x0: O[22][0] - 1.55, y0: 0.06, z0: za, x1: O[22][0] - 0.25, y1: 1.25, z1: zb, seed: 60 + (za | 0) % 9 }));
-    lawn.poly(fr.lawn, 0.08, WHITE);
+      for (let z = z0 + 0.5; z < z1 - 0.2; z += 0.85) for (let x = x0 + 0.45; x < x1 - 0.2; x += 0.9) plants.push(shrubAt({ r: 0.36 + ((x + z) % 1) * 0.12, seed: 430 + t * 40 + (x * 7 + z * 3 | 0) % 37, at: [x, h - 0.05, z], tint: ['#6f9146', '#7f9a4a', '#86a04d'][(x * 2 + z | 0) % 3] })); });   // (strap-leaved green in his years: the flowers of 2025 came later)
+    for (const [za, zb] of fr.hedges) plants.push(hedgeBox({ x0: O[22][0] - 1.55, y0: g0 - 0.12, z0: za, x1: O[22][0] - 0.25, y1: g0 + 0.95, z1: zb, seed: 60 + (za | 0) % 9 }));
+    { const [[lx0, lz0], [lx1], , [lx2, lz2], [, lz3]] = fr.lawn, top = g0 - 0.1;      // the lawn is a bank: from the public walk up to the hedges (Street View 2019–2022)
+      lawn.quad([lx0, 0.08, lz2], [lx1, top, lz2], [lx1, top, lz0], [lx0, 0.08, lz0], WHITE); lawn.quad([lx0, 0.08, lz3], [lx2, top * 0.6, lz3], [lx2, top * 0.6, lz2], [lx0, 0.08, lz2], WHITE);
+      brick.box(lx1, 0, lz0, lx1 + 0.02, top, lz2, BR, 'y'); }
     { const [x, z] = fr.sign; for (const dz of [-0.28, 0.28]) wood.box(x - 0.04, 0.08, z + dz - 0.04, x + 0.04, 1.75, z + dz + 0.04, dk('#6b5a48', 1)); wood.box(x - 0.03, 0.75, z - 0.3, x + 0.03, 1.75, z + 0.3, C('#d9c7a0')); wood.box(x - 0.035, 1.55, z - 0.3, x - 0.03, 1.72, z + 0.3, dk('#a3402c', 1)); }   // the letting sign: a board, a red band, no words
     { const [x, z] = fr.pole; wood.post(x, z, 0.15, 0.11, 0, 11.0, dk('#5d4636', 1), 10); metal.post(x, z, 0.155, 0.155, 0.9, 1.05, C('#e2b624'), 10, false); metal.post(x, z, 0.155, 0.155, 1.5, 1.65, C('#e2b624'), 10, false); }
     { const f = fr.fence, FK = C(H.kerb.colour); wood.box(f.x0, 0, f.z - 0.02, f.x1, f.h, f.z + 0.02, FK, 'y'); wood.box(tx0, ty, tz1 - 0.04, tx1, ty + 1.75, tz1, C('#cdb48c'), 'y');   // the red board fence along the south side; the tan gate across the walk's end
