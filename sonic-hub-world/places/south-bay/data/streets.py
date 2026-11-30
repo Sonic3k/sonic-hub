@@ -322,11 +322,11 @@ def layout(W, roads, service, drives=(), median_w=None, islands=None, crosswalks
     # to the next crossing — that point is not part of a crossing: it made Hawthorne's crossings 30 m long, paved across)
     slip_end = {n for n in jnode if all(roads[ri]['cls'].endswith('_link') or roads[ri]['pair'] for ri, k in use[n])
                 and sum(1 for ri, k in use[n] if roads[ri]['pair']) and any(roads[ri]['cls'].endswith('_link') for ri, k in use[n])}
-    for r in roads:                                                                # the points where a divided road is crossed are one crossing
+    for r in roads:                                                                # the points where a divided road is crossed are one crossing (and any two a street's width apart)
         last = None
         for k, n in enumerate(r['nd']):
             if n not in jnode or n in slip_end: continue
-            if last is not None and r['cl'][k] - r['cl'][last[0]] <= 40 and oneway_at[n] and oneway_at[last[1]]: parent[find(n)] = find(last[1])
+            if last is not None and r['cl'][k] - r['cl'][last[0]] <= 40 and ((oneway_at[n] and oneway_at[last[1]]) or r['cl'][k] - r['cl'][last[0]] <= 6.0): parent[find(n)] = find(last[1])
             last = (k, n)
     # … and so are the points where a street crosses both roadways of a divided road, however wide the room between them
     # (up to PAIRW): the street's piece across that room is inside the crossing. Where the map has nothing across the
@@ -527,12 +527,17 @@ def layout(W, roads, service, drives=(), median_w=None, islands=None, crosswalks
             paired = lambda l: l['pairL'] is not None or l['pairR'] is not None
             qa = bedge(A, 1, max(mA, A.get('vee', 0.0)), hA - hw_at(A, max(mA, A.get('vee', 0.0))))
             qb = bedge(B, -1, max(mB, B.get('vee', 0.0)), hB - hw_at(B, max(mB, B.get('vee', 0.0))))
-            if abs(cross2((qa[0] - A0[0], qa[1] - A0[1]), dA)) > 2.5 or abs(cross2((qb[0] - B0[0], qb[1] - B0[1]), dB)) > 2.5: audit['corners left pointed (an arm curves away)'] += 1; gave_up('pointed', A0); continue
+            bent = abs(cross2((qa[0] - A0[0], qa[1] - A0[1]), dA)) > 2.5 or abs(cross2((qb[0] - B0[0], qb[1] - B0[1]), dB)) > 2.5
+            # (… there the two kerbs run on to the point where it is a gore — two one-way roadways parting or joining, a
+            # road parting into two of its own name; between two streets the corner is the smooth curve from the one kerb,
+            # where the corner would begin, to the other's, each left along its own kerb)
+            gore = (A['r']['oneway'] and B['r']['oneway']) or (A['r']['name'] and A['r']['name'] == B['r']['name'])
+            if bent: audit['corners left pointed (an arm curves away)'] += 1; gave_up('pointed', A0); continue
             if (mA < 0.3 and abs(cross2((qa[0] - A0[0], qa[1] - A0[1]), dA)) > 0.5) or (mB < 0.3 and abs(cross2((qb[0] - B0[0], qb[1] - B0[1]), dB)) > 0.5): continue   # (behind its point the arm's street must run on along its line)
             Cx = (A0[0] + dA[0] * sA, A0[1] + dA[1] * sA); bis = unit(dA[0] + dB[0], dA[1] + dB[1]); kk = R / math.sin(phi / 2)
             A['mouthR'], B['mouthL'] = max(mA, 0.0), max(mB, 0.0)
             A['next'] = ('corner', dict(O=(Cx[0] + bis[0] * kk, Cx[1] + bis[1] * kk), R=R, TA=(Cx[0] + dA[0] * t, Cx[1] + dA[1] * t), TB=(Cx[0] + dB[0] * t, Cx[1] + dB[1] * t),
-                                    A0=A0, B0=B0, rnA=rnA, rnB=rnB, cr=cr))
+                                    A0=A0, B0=B0, rnA=rnA, rnB=rnB, cr=cr, bent=bent))
         legs = legs_all; n = len(legs)
         for l in legs: l['cut'] = max(l['mouthL'], l['mouthR'])
         for l in legs:
@@ -698,7 +703,13 @@ def layout(W, roads, service, drives=(), median_w=None, islands=None, crosswalks
                 if math.hypot(Q[0] - O[0], Q[1] - O[1]) > R + 12: Q = ((ba[0] + bb[0]) / 2, (ba[1] + bb[1]) / 2)
                 mid = [(c['TB'][0] - c['rnB'][0] * wB, c['TB'][1] - c['rnB'][1] * wB), Q, (c['TA'][0] + c['rnA'][0] * wA, c['TA'][1] + c['rnA'][1] * wA)]
             back = between(bb, mid, ba)
-            if abs(wA - wB) < 0.05 and len(kerb) >= 2:
+            def bez(p0, t0, p3, t3, n=12):
+                k = 0.4 * math.hypot(p3[0] - p0[0], p3[1] - p0[1]); p1 = (p0[0] - t0[0] * k, p0[1] - t0[1] * k); p2 = (p3[0] - t3[0] * k, p3[1] - t3[1] * k)
+                return [tuple(((1 - u) ** 3) * p0[i] + 3 * ((1 - u) ** 2) * u * p1[i] + 3 * (1 - u) * u * u * p2[i] + (u ** 3) * p3[i] for i in (0, 1)) for u in (q / n for q in range(n + 1))]
+            if c.get('bent'):
+                tA, tB = along(A, A['kendR'])[1], along(B, B['kendL'])[1]
+                kerb, back = bez(pa, tA, pb, tB), list(reversed(bez(ba, tA, bb, tB))); audit['corners joined to the kerbs where they really end'] += 1
+            elif abs(wA - wB) < 0.05 and len(kerb) >= 2:
                 # where both walks are one width, the walk's back edge is the kerb's own offset at that width: it follows the
                 # kerb round the corner, the straight bits at its ends too, with no ears — and on an acute corner the
                 # offset's loop falls away, so the walk's back is round there and not a spike
@@ -711,10 +722,18 @@ def layout(W, roads, service, drives=(), median_w=None, islands=None, crosswalks
                     if math.hypot(pts_[0][0] - kerb[0][0], pts_[0][1] - kerb[0][1]) > math.hypot(pts_[-1][0] - kerb[0][0], pts_[-1][1] - kerb[0][1]): pts_ = pts_[::-1]
                     cand = [tuple(p) for p in reversed(pts_)]
                     if simple(kerb + cand): back = cand; audit['corners whose walk follows the kerb at its width'] += 1
+            if not simple(kerb + back):
+                # (the arc fitted to the lines the arms suppose does not meet the kerbs where they really end — a street that
+                # bends, or narrows, by its crossing: then the corner is the smooth curve from the one kerb's end to the
+                # other's, leaving each along its kerb, and the walk's back likewise from the one back edge to the other)
+                tA, tB = along(A, A['kendR'])[1], along(B, B['kendL'])[1]
+                k2 = bez(pa, tA, pb, tB); b2 = list(reversed(bez(ba, tA, bb, tB)))
+                if simple(k2 + b2):
+                    kerb, back = k2, b2; audit['corners joined to the kerbs where they really end'] += 1
             if not simple(kerb + back): back = [bb, ba]; audit['corners cut straight behind'] += 1; gave_up('cut straight', O)
             if not simple(kerb + back): audit['corners whose outline crosses itself'] += 1; gave_up('crosses itself', O)
             corners.append((kerb, back)); csrc.append((A['ri'], j['ctl'])); audit['corners'] += 1
-            if wA >= 1.2 and wB >= 1.2 and R >= 3.0:                                # where the kerb is cut down for wheels: a yellow pad
+            if wA >= 1.2 and wB >= 1.2 and R >= 3.0 and not c.get('bent'):                                # where the kerb is cut down for wheels: a yellow pad
                 am = a0 + da / 2; figures.append((PAD, O[0] + (R - 0.62) * math.cos(am), O[1] + (R - 0.62) * math.sin(am), math.degrees(am))); fsrc.append(A['ri']); audit['pads'] += 1
         if not any(l['next'][0] in ('corner', 'merge') for l in L): continue        # nothing to fill: the roads' own strips cover it
         clean = []                                                                 # (to the decimetre, as the tiles keep it: no point twice)
@@ -1205,8 +1224,11 @@ def layout(W, roads, service, drives=(), median_w=None, islands=None, crosswalks
     # what must hold of any street laid out by these rules
     audit['limit lines inside a crosswalk'] = sum(1 for j in junctions for l in j['legs'] if l['stopd'] is not None and any(mk and d + XW / 2 + 0.9 > l['stopd'] for d, mk in l['xw']))
     audit['crosswalks at a crossing nobody stops at'] = sum(1 for j in junctions if not j['signal'] and not j['mapped'] and any(l.get('synth') for l in j['legs']))
-    audit['signals without a crosswalk'] = sum(1 for j in junctions if j['signal'] and not any(l.get('synth') or any(mk for _, mk in l['xw']) for l in j['legs']))
-    audit['corners whose outline crosses itself'] += 0; audit['corners left pointed (an arm curves away)'] += 0; audit['crossings paved out to their outermost points'] += 0; audit['crossings paved as the union of their roadways'] += 0
+    # (a signal where the map has its crosswalks and says they are not marked — Hawthorne Blvd at 160th and 167th St, across
+    # the side street only, crossing:markings=no — is as the map has it: counted apart, not as a rule that gave up)
+    bare = [j for j in junctions if j['signal'] and not any(l.get('synth') or any(mk for _, mk in l['xw']) for l in j['legs'])]
+    audit['signals without a crosswalk'] = sum(1 for j in bare if not j['mapped']); audit['signals whose crosswalks the map has unmarked'] = sum(1 for j in bare if j['mapped'])
+    audit['corners whose outline crosses itself'] += 0; audit['corners joined to the kerbs where they really end'] += 0; audit['corners left pointed (an arm curves away)'] += 0; audit['crossings paved out to their outermost points'] += 0; audit['crossings paved as the union of their roadways'] += 0
     audit['islands'] += 0; audit['streets with cars at the kerb m'] = round(sum(r['cl'][-1] for r in roads if any(d in 'pq' for d, _ in r['prof']) and not r['bridge']))
     RW = roadway_first(roads, bands, bsrc, polys, psrc, corners, csrc, figures, fsrc, audit, halves, decks)   # (decks: a ramp's deck where it lies on the ground — world.py, bridges — is roadway too, not drawn here)
     return dict(bands=RW['bands'], polys=polys, corners=RW['corners'], walks=RW['walks'], marks=marks, figures=RW['figures'], poles=poles, signs=signs, medians=medians, junctions=junctions, jat=jat, legat=legat, sides=sides, audit=audit, use=use, hwf=hwf, steps=steps, car_clear=RW['car_clear'])
