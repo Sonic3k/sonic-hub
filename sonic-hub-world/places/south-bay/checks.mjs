@@ -332,6 +332,18 @@ const footHelpers = () => {
     }
     return null;
   };
+  /** where his middle can get to from a point, on a grid of 20 cm: the area, less whatever a solid keeps him out of */
+  T.reach = (area, solids, R, from) => {
+    const hard = solids.filter(s => T.blocks(s)), C = 0.2, x0 = Math.min(...area.map(a => a[0])), z0 = Math.min(...area.map(a => a[1])), nx = Math.ceil((Math.max(...area.map(a => a[2])) - x0) / C) + 1, nz = Math.ceil((Math.max(...area.map(a => a[3])) - z0) / C) + 1;
+    const free = new Uint8Array(nx * nz);
+    for (const a of area) for (let i = Math.max(0, Math.ceil((a[0] - x0) / C)); i <= Math.min(nx - 1, Math.floor((a[2] - x0) / C)); i++) for (let j = Math.max(0, Math.ceil((a[1] - z0) / C)); j <= Math.min(nz - 1, Math.floor((a[3] - z0) / C)); j++) free[j * nx + i] = 1;
+    for (const s of hard) for (let i = Math.max(0, Math.floor((s.x0 - R - x0) / C)); i <= Math.min(nx - 1, Math.ceil((s.x1 + R - x0) / C)); i++) for (let j = Math.max(0, Math.floor((s.z0 - R - z0) / C)); j <= Math.min(nz - 1, Math.ceil((s.z1 + R - z0) / C)); j++) if (T.gap(x0 + i * C, z0 + j * C, s) < R) free[j * nx + i] = 0;
+    const cell = (x, z) => { let best = -1, bd = 1e9; const ci = Math.round((x - x0) / C), cj = Math.round((z - z0) / C); for (let i = ci - 3; i <= ci + 3; i++) for (let j = cj - 3; j <= cj + 3; j++) if (i >= 0 && j >= 0 && i < nx && j < nz && free[j * nx + i]) { const d = Math.hypot(x0 + i * C - x, z0 + j * C - z); if (d < bd) { bd = d; best = j * nx + i; } } return best; };
+    const seen = new Uint8Array(nx * nz), q = [cell(from[0], from[1])]; if (q[0] < 0) return { got: () => false, share: () => 0 }; seen[q[0]] = 1;
+    while (q.length) { const k = q.pop(), i = k % nx, j = (k - i) / nx; for (const [di, dj] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const a = i + di, b = j + dj; if (a < 0 || b < 0 || a >= nx || b >= nz) continue; const m = b * nx + a; if (free[m] && !seen[m]) { seen[m] = 1; q.push(m); } } }
+    return { got: (x, z) => { const k = cell(x, z); return k >= 0 && !!seen[k]; },
+      share: a => { let f = 0, g = 0; for (let i = Math.max(0, Math.ceil((a[0] - x0) / C)); i <= Math.min(nx - 1, Math.floor((a[2] - x0) / C)); i++) for (let j = Math.max(0, Math.ceil((a[1] - z0) / C)); j <= Math.min(nz - 1, Math.floor((a[3] - z0) / C)); j++) { if (free[j * nx + i]) f++; if (seen[j * nx + i]) g++; } return f ? g / f : 0; } };
+  };
   T.box = id => { const e = document.getElementById(id); if (!e) return null; const st = getComputedStyle(e); if (st.display === 'none' || st.visibility === 'hidden' || e.hidden) return null; const b = e.getBoundingClientRect(); return b.width && b.height ? [b.left, b.top, b.right, b.bottom] : null; };
   T.touch = (type, id, x, y) => document.getElementById('scene').dispatchEvent(new PointerEvent(type, { pointerId: id, pointerType: 'touch', isPrimary: true, clientX: x, clientY: y, bubbles: true, cancelable: true, button: 0 }));
   /** the ground streams in as the world is stepped (a square a step at most): step until the squares round him are all there */
@@ -359,6 +371,9 @@ const footHelpers = () => {
       out.cost = { calls: 0, tris: 0 }; for (let h = 0; h < 360; h += 45) { W.footTo(f0.x, f0.z, h, -4); W.step(1 / 60); W.draw(); const i = W.info(); out.cost.calls = Math.max(out.cost.calls, i.calls); out.cost.tris = Math.max(out.cost.tris, i.tris); }
       const solids = W.walker().solids(), hard = solids.filter(s => T.blocks(s));
       out.solids = solids.length; out.carBoxes = solids.filter(s => s.car).length;
+      // the area is one piece: from where he stands his feet can take him into every rectangle of it, and to every door that lets out into it
+      const reach = T.reach(w.area, solids.filter(s => !s.car), R, [f0.x, f0.z]);
+      out.piece = { cut: w.area.map((r, i) => [i, reach.share(r)]).filter(([, sh]) => sh < 0.5), doors: W.doors().filter(d => d.out && T.inArea(w.area, d.out[0], d.out[1], 0)).map(d => [d.id, reach.got(d.out[0], d.out[1])]) };
       // the pace, walking and hurrying, and the eye's height on the way
       const run = T.freeRun(w.area, solids, 8) || T.freeRun(w.area, solids, 4);
       if (run) {
@@ -394,6 +409,8 @@ const footHelpers = () => {
     }, [w, FOOT]);
     ok(`on foot · ${w.id}: he stands there and may walk; the slip and the line under the name say so`, a.view === 'foot' && a.site === w.id && a.walk && Math.abs(a.eye0 - FOOT.eye) < 1e-6 && (!a.by || /đi bộ được/.test(a.said)) && /Đi bộ/.test(a.line[1]),
       `${a.by ? 'at the end of ' + a.by : 'put there (no drive ends in this area)'}; "${a.line[0]}" · "${a.line[1]}"${a.by ? ' · "' + a.said + '"' : ''}`);
+    ok(`on foot · ${w.id}: its area is one piece: his feet can take him from where he stands into every part of it, and to every door that lets him out into it`, a.piece.cut.length === 0 && a.piece.doors.every(([, got]) => got),
+      a.piece.cut.length ? `NOT reached: ${a.piece.cut.map(([i, sh]) => `rectangle ${i} [${w.area[i].join(', ')}] (${Math.round(sh * 100)}% of it)`).join('; ')}` : `${w.area.length} rectangle(s) reached; doors: ${a.piece.doors.map(([id, got]) => id + (got ? ' reached' : ' NOT reached')).join(', ') || 'none lets out here'}`);
     ok(`on foot · ${w.id}: a place's pace, the eye ${FOOT.eye} m over the ground and still`, a.pace > FOOT.pace * 0.97 && a.pace < FOOT.pace * 1.03 && a.hurry > FOOT.pace * FOOT.hurry * 0.95 && a.hurry < FOOT.pace * FOOT.hurry * 1.03 && a.eye && a.eye[1] - a.eye[0] < 0.01 && a.bob < 0.01,
       a.pace ? `${a.pace.toFixed(2)} m/s walking, ${a.hurry.toFixed(2)} m/s hurrying; the eye between ${a.eye[0].toFixed(3)} and ${a.eye[1].toFixed(3)} m, ${(a.bob * 1000).toFixed(1)} mm from one frame to the next at most` : 'no free stretch of 4 m found in its area');
     if (a.run) {                                                                   // a tap on the ground some metres ahead: walked to

@@ -164,6 +164,25 @@ load, and what a frame may cost is checked.
   that path; never from differences between points (that made the car twitch on a straight street). `camry.js` is
   the cabin of his black 2014 Camry, drawn in a pass of its own over the world; `headunit.js` the screen in the
   middle, which plays his own lists from Sonic Hub's music library.
+- **On foot, and through doors.** Where a drive ends at a stall the page fades and he stands by the car; from there
+  `engine/world/foot.js` lets him walk and go in. There is ONE walker for the page — `engine/nav.js`, the hands of a
+  place (the left thumb's stick, a drag to look, a tap on the ground, the keys), told what it walks in. A site says
+  where he may go round it: `walk: { area: [[x0, z0, x1, z1], …], floor?, speed?, tapRange? }` on its entry in `sites`
+  (world metres; the union of the rectangles holds the walker's middle), and puts what stands in his way into
+  `shared.solids` while it builds (boxes `{ x0, x1, y0, y1, z0, z1 }`); his own car is in his way too. Where no site
+  has an area (a kerb) he stands and looks. A door is an entry of the world's
+  `interiors: [{ id, place, door: [x, y, z], out: [x, z, heading°], name? }]` — `place` an ordinary place, as under
+  "What a place is", which also keeps its own page. The door's bright dot shows from across a lot; a tap on it (with
+  nothing solid of the site between) and the page fades, the place is built in the dark — its own scene, light,
+  walker, dots and cards (a slip of this page) — and he stands at its `views.cua`; its hours are the world's three
+  (`sang`, `chieu`, `toi`; a place that lacks one shows its nearest earlier). A touch on its dot `ra-ngoai`, or the
+  button under the name, and he is out again at `out`: the place is given back to the card (geometries, materials,
+  pictures, its lights' shadow map and surroundings — all but what the world still wears itself), the renderer is
+  the world's again, the hour is the one it became inside, the car and the drive are as they were. While he is
+  inside, the world is neither stepped nor drawn: a frame costs the place alone (the world's squares stay in memory,
+  so that the door opens back at once). A site's own bright dots (`ctx.hot`) open what its live object's
+  `card(id)` gives. `window.__world` has what the tools need for all this (`foot`, `footTo`, `walks`, `doors`,
+  `enter`, `leave`, `inside`, `walker`).
 - **Checks.** `places/<id>/checks.mjs`: each route driven end to end with the rules kept, and driven like a car — on
   a straight street the wheel, the nose and the body hold still; the wheel changes direction fewer than 12 times a
   minute (2° and more: the steering reversal rate); the foot does not hunt between the pedals — the wheels off the
@@ -172,14 +191,19 @@ load, and what a frame may cost is checked.
   beginning where a walk's kerb ends, no centre line stepping between two ways, the car on the right of the line
   at the hotel's way in; the parking structure (a full stop at the gate and the arm's answer, the slope coming and
   going gently, a deck within 9 cm under every wheel, clear of the cars in the stalls); the plants (drawn leaf by
-  leaf near the car, each once; the leaf pictures keeping their cover level by level). A picture cannot show
-  a twitch: what moves is checked as a series in time.
+  leaf near the car, each once; the leaf pictures keeping their cover level by level); on foot (whatever sites say
+  where he may walk and whatever doors are listed: a place's pace, the eye still at 1.52 m, never out of the area
+  nor nearer a solid than his radius, a tap on the ground walked to, a frame under the ceiling; in by a door and
+  out again with the hour, the car and the drive as they were, the card holding what it held, nothing of the world
+  drawn or stepped meanwhile; on a telephone the thumb's ring, a card and the buttons clear of one another). A
+  picture cannot show a twitch: what moves is checked as a series in time.
   `tools/worldfeel.mjs` prints those figures for one drive; `tools/worldshot.mjs` photographs a world along a route;
   `tools/worldtop.mjs` photographs it from straight above (a plan of any spot, cut at any height: the way to see
   what the streets are); `tools/worldfree.mjs` from any point towards any other; `places/<id>/data/plot.py` draws
   the data as a map.
 
-Not there yet: walking and the scooter in a world, the car seen from outside, other cars on the road (the hotel's
+Not there yet: walking in the open world beyond a site's own area (a walker stopped by the tiles' buildings and
+kerbs) and the scooter, other cars on the road (the hotel's
 own page has a few, see Sites), more routes and sites, scenes far away (Point Vicente, Orange County), the layers of
 years. Of the streets: six crossings where the two roadways of divided roads come in at an angle (El Segundo
 Boulevard at Nash and at Isis, Pacific Coast Highway at Grand, none on a route yet) are paved out to their outermost

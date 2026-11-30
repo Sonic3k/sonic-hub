@@ -60,8 +60,13 @@ export function setupFoot(o) {
 
   /* ── the bright dots: on a door, on what a site lets him touch, on what a place does ── */
   const dotTex = canvasTex(64, 64, (g, w) => { g.clearRect(0, 0, w, w); const r = g.createRadialGradient(32, 32, 2, 32, 32, 30); r.addColorStop(0, 'rgba(255,255,255,1)'); r.addColorStop(0.3, 'rgba(255,255,255,0.95)'); r.addColorStop(0.36, 'rgba(255,255,255,0.28)'); r.addColorStop(0.7, 'rgba(255,255,255,0.22)'); r.addColorStop(0.78, 'rgba(255,255,255,0.9)'); r.addColorStop(0.86, 'rgba(255,255,255,0)'); g.fillStyle = r; g.fillRect(0, 0, w, w); }, { repeat: false });
+  /* a door's dot is seen out of doors, against sunlit walls and from far: a white disc and ring, each with a dark edge */
+  const doorTex = canvasTex(128, 128, (g, w) => {
+    g.clearRect(0, 0, w, w); const c = w / 2, ring = (r, lw, col) => { g.beginPath(); g.arc(c, c, r, 0, Math.PI * 2); g.lineWidth = lw; g.strokeStyle = col; g.stroke(); }, disc = (r, col) => { g.beginPath(); g.arc(c, c, r, 0, Math.PI * 2); g.fillStyle = col; g.fill(); };
+    ring(54, 12, 'rgba(6,10,14,0.5)'); ring(54, 6, 'rgba(255,255,255,0.96)'); disc(27, 'rgba(6,10,14,0.5)'); disc(22, 'rgba(255,255,255,1)');
+  }, { repeat: false });
   const dot = (h, more = {}) => {
-    const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: dotTex, transparent: true, depthWrite: false, toneMapped: false, opacity: 0.9, fog: false }));
+    const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: more.door ? doorTex : dotTex, transparent: true, depthWrite: false, toneMapped: false, opacity: 0.9, fog: false }));
     s.position.set(h.pos[0], h.pos[1], h.pos[2]); s.scale.setScalar(0.085); s.renderOrder = 20;
     return { id: h.id, pos: h.pos, r: h.r ?? 0.3, s, v: new THREE.Vector3(h.pos[0], h.pos[1], h.pos[2]), ...more };
   };
@@ -71,7 +76,7 @@ export function setupFoot(o) {
   for (const s of sites) if (s.live && typeof s.live.card === 'function') for (const h of (s.ctx && s.ctx.hot) || []) if (!/^door:/.test(h.id)) siteDots.push(dot(h, { site: s }));   // (a site whose dots open nothing here shows none)
   for (const d of [...doorDots, ...siteDots]) outDots.add(d.s);
   const mark = new THREE.Mesh(new THREE.RingGeometry(0.1, 0.13, 28).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: 0, depthWrite: false, fog: false }));
-  mark.renderOrder = 19; mark.name = 'foot mark'; scene.add(mark);
+  mark.renderOrder = 19; mark.name = 'foot mark'; mark.visible = false; scene.add(mark);   // (the ring where a tap fell; drawn only while it fades)
 
   /* ── the slips: the stick's ring, a card ── */
   const stickEl = $('stick'), knob = stickEl && stickEl.firstElementChild, cardEl = $('card');
@@ -94,7 +99,7 @@ export function setupFoot(o) {
   const ray2 = new THREE.Raycaster();
   const nav = setupNav(cam, canvas, [], {
     onTap(ray) { return mode === 'inside' ? tapInside(ray) : tapOutside(ray); },
-    onWalk(p) { mark.position.set(p.x, nav.feet + (mode === 'foot' && !(out.site && out.site.walk.floor) ? 0.14 : 0.012), p.z); mark.material.opacity = 0.85; },   // (out of doors with no floor given: clear of a walk's 12 cm)
+    onWalk(p) { mark.position.set(p.x, nav.feet + (mode === 'foot' && !(out.site && out.site.walk.floor) ? 0.14 : 0.012), p.z); mark.material.opacity = 0.85; mark.visible = true; },   // (out of doors with no floor given: clear of a walk's 12 cm)
     onStick(s, on) { if (on && cardId) closeCard();   /* (a card is read standing: the thumb on the stick puts it away) */ if (!stickEl) return; stickEl.style.display = on ? 'block' : 'none'; if (on) { stickEl.style.left = s.ox + 'px'; stickEl.style.top = s.oy + 'px'; knob.style.transform = `translate(${s.x * 46}px, ${s.y * 46}px)`; } },
     onTouch() { if (mode === 'foot' && out && out.walk) $('arrive').classList.remove('on'); },   // the slip about the arrival lies where the left thumb walks
   }, { active: () => mode !== null && !swapping });
@@ -124,11 +129,11 @@ export function setupFoot(o) {
     const w = walkAt(x, z), s = w && w.site;
     if (w) { x = w.x; z = w.z; }
     nav.setWorld(s ? { solids: s.shared ? s.shared.solids : [], area: s.walk.area, floor: s.walk.floor, speed: s.walk.speed, tapRange: s.walk.tapRange || 30, extra: carSolids() }
-      : { solids: [], area: [[x, z, x, z]], extra: [] });
+      : { solids: [], area: [[x, z, x, z]], extra: [], tapRange: 0.01 });                    // (no area: he stands where he is put, and a tap on the ground is no walk)
     out = { site: s || null, walk: !!s };
     mode = 'foot'; lens();
     nav.setPose(x, (s && s.walk.floor ? s.walk.floor(x, z, 0) : 0) + EYE, z, heading, pitch);
-    scene.add(mark); mark.material.opacity = 0; outDots.visible = true; closeCard(); cam.updateMatrixWorld();
+    scene.add(mark); mark.material.opacity = 0; mark.visible = false; outDots.visible = true; closeCard(); cam.updateMatrixWorld();
     o.onMode('foot');
   }
   /** beside the car a drive ended at (a route's park: { x, z, a, eye, at }) */
@@ -136,7 +141,7 @@ export function setupFoot(o) {
   /** back at the wheel (or wherever the page takes him): the walker's hands are let go */
   function off() {
     if (mode === 'inside') quit();
-    mode = null; out = null; nav.letGo(); outDots.visible = false; mark.material.opacity = 0; closeCard(); if (stickEl) stickEl.style.display = 'none';
+    mode = null; out = null; nav.letGo(); outDots.visible = false; mark.material.opacity = 0; mark.visible = false; closeCard(); if (stickEl) stickEl.style.display = 'none';
   }
 
   /* ── taps ── */
@@ -210,7 +215,7 @@ export function setupFoot(o) {
     nav.setWorld({ solids: shared.solids, bounds: place.bounds, floor: place.floor, speed: place.speed, tapRange: place.tapRange });
     const v = place.views.cua || place.views[place.start] || Object.values(place.views)[0];
     lens(); nav.setPose(...v.pose);
-    sceneI.add(mark); mark.material.opacity = 0; outDots.visible = false; closeCard(); if (stickEl) stickEl.style.display = 'none';
+    sceneI.add(mark); mark.material.opacity = 0; mark.visible = false; outDots.visible = false; closeCard(); if (stickEl) stickEl.style.display = 'none';
     o.onMode('inside');
     update(0); draw();                                                           // the first picture is made in the dark: its programs are built before the page comes up
     here.builtMs = Math.round(performance.now() - t0);
@@ -218,7 +223,7 @@ export function setupFoot(o) {
   /** gives the place back to the card: everything of its scene that the world does not wear itself */
   function quit() {
     if (!here) return;
-    const h = here, keep = new Set([dotTex, mark.geometry, mark.material]);
+    const h = here, keep = new Set([dotTex, doorTex, mark.geometry, mark.material]);
     scene.traverse(x => { if (x.geometry) keep.add(x.geometry); for (const m of matsOf(x)) { keep.add(m); for (const k of SLOTS) if (m[k]) keep.add(m[k]); } });
     scene.add(mark); h.light.dispose();
     const gone = new Set();
@@ -269,7 +274,7 @@ export function setupFoot(o) {
     const bx = nav.pos.x, bz = nav.pos.z;
     nav.update(dt); cam.updateMatrixWorld();
     if (Math.hypot(nav.pos.x - bx, nav.pos.z - bz) > 1e-4) { lastMove = performance.now(); if (cardId) closeCard(); }   // a card is read standing: it closes when he walks on
-    if (mark.material.opacity > 0) mark.material.opacity = Math.max(0, mark.material.opacity - dt * 1.3);
+    if (mark.material.opacity > 0) { mark.material.opacity = Math.max(0, mark.material.opacity - dt * 1.3); mark.visible = mark.material.opacity > 0; }
     if (mode === 'inside') {
       const h = here; h.clock += dt;
       if (h.live.animate) h.live.animate(dt, h.clock, cam);
