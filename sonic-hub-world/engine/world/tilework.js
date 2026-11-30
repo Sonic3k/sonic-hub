@@ -338,9 +338,22 @@ export function makeBuilder() {
     for (const q of t.q || []) {
       const x = q[0] / 10, z = q[1] / 10, ang = q[2] * Math.PI / 180, h = q[3] / 10, depth = q[4] === 0 ? 1.7 : 1.3;
       if (q[4] === 2) {                                                             // under a freeway's deck: round columns (squared here), a cap across them
-        const w = q[5] / 10, c = q[6] / 10, m = w <= 11 ? 1 : w <= 24 ? 2 : 3, sx = Math.sin(ang), cz = Math.cos(ang), top = h - 1.6;
+        const w = q[5] / 10, c = q[6] / 10, sx = Math.sin(ang), cz = Math.cos(ang), top = h - 1.6;
+        if (q.length > 7) {                                                         // (columns moved across to free ground: world.py's bent; the cap spans them and the deck's middle 60 %)
+          const O = q.slice(7).map(v => v / 10), a = Math.min(c - w * 0.3, Math.min(...O) - 0.6), b = Math.max(c + w * 0.3, Math.max(...O) + 0.6);
+          for (const o of O) conc.box(x - sx * o, z + cz * o, ang, 0.8, 0.8, Y.base, top - 1.3, CONC.pier);
+          conc.box(x - sx * (a + b) / 2, z + cz * (a + b) / 2, ang, 0.9, b - a, top - 1.3, top, CONC.pier);
+          continue;
+        }
+        const m = w <= 11 ? 1 : w <= 24 ? 2 : 3;
         for (let k = 0; k < m; k++) { const o = c + (m === 1 ? 0 : (k / (m - 1) - 0.5) * w * 0.62); conc.box(x - sx * o, z + cz * o, ang, 0.8, 0.8, Y.base, top - (m > 1 ? 1.3 : 1.0), CONC.pier); }
         conc.box(x - sx * c, z + cz * c, ang, 0.9, m > 1 ? w * 0.4 : 1.5, top - (m > 1 ? 1.3 : 1.0), top, CONC.pier);
+        continue;
+      }
+      if (q[4] === 0 && q.length > 5) {                                            // (a rail's bent with its column moved, or a straddle bent: world.py's bent_at)
+        const O = q.slice(5).map(v => v / 10), sx = Math.sin(ang), cz = Math.cos(ang), a = Math.min(-1.1, Math.min(...O) - 0.5), b = Math.max(1.1, Math.max(...O) + 0.5), top = h - depth;
+        for (const o of O) conc.box(x - sx * o, z + cz * o, ang, 0.85, 0.7, Y.base, top - 1.0, CONC.pier);
+        conc.box(x - sx * (a + b) / 2, z + cz * (a + b) / 2, ang, 0.9, b - a, top - 1.0, top, CONC.pier);
         continue;
       }
       if (q[4] !== 1) { conc.box(x, z, ang, 0.85, 0.7, 0, h - depth - 0.9, CONC.pier); conc.box(x, z, ang, 0.9, 2.2, h - depth - 0.9, h - depth, CONC.pier); }

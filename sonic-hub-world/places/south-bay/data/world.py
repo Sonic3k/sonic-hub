@@ -106,6 +106,8 @@ def h32(*a): return int(hashlib.md5('|'.join(map(str, a)).encode()).hexdigest()[
 from geom import lens, at, sub, keep, unit, right, normals, offset, rdp, ring, clip, clipn, resample
 import streets as ST
 import heights as HT
+from shapely.geometry import Polygon as SPolygon, Point as SPoint, box as sbox   # (pip install shapely: where a pier may stand)
+from shapely.strtree import STRtree
 
 # ── reading ────────────────────────────────────────────────────────────────────────────────────────────────────────
 class World:
@@ -386,8 +388,14 @@ def build(W, bounds):
         for ax, az, bx, bz, hw, br in sgrid.get((int(math.floor(x / CELL)), int(math.floor(z / CELL))), ()):
             if (not fill_only or not br) and ST.seg_dist((x, z), (ax, az), (bx, bz))[0] < hw + m: return True
         return False
+    COLS = collections.defaultdict(list)                                         # a 10 m square → the piers' columns standing in it
+    def column(x, z):
+        COLS[(int(x // 10), int(z // 10))].append((x, z)); counts['piers: columns on a street, walk, apron, service way or site'] += 0 if ground_free(x, z) else 1
+    def by_column(x, z, m):
+        return any(math.hypot(x - a, z - b) < m for gx in (-1, 0, 1) for gz in (-1, 0, 1) for a, b in COLS.get((int(x // 10) + gx, int(z // 10) + gz), ()))
     def point(key, x, z, rest, head=()):
         if key == 'p' and head and (overdeck(x, z, 2.5) if head[0] in (0, 1, 2) else overdeck(x, z, 0.5, True)): return   # (head[0]: what it is — 0 a tree, 1 a palm, 2 a light, 4 a stop sign, 5 a parked car)
+        if key == 'p' and head and head[0] == 5 and by_column(x, z, 3.0): return    # (no car parked round a pier's column)
         i, j = int(math.floor(x / T)), int(math.floor(z / T))
         if inb(x, z): SHEET[0][(i, j)][key].append(list(head) + [int(round((x - i * T) * 10)), int(round((z - j * T) * 10))] + rest)
     def area(key, head, p):
@@ -417,14 +425,86 @@ def build(W, bounds):
                 if q and len(q) >= 3: SHEET[0][(i, j)][key].append(head + loc(q, i, j))
 
     counts = collections.Counter(); counts.update(HAUDIT)
-    def piers(p, h, kind, every, seed):
-        cl = lens(p); d = 6.0 + seed % 10
-        while d < cl[-1] - 3:
-            for shift in (0.0, 5.0, -5.0, 9.0, -9.0, 13.0, -13.0):                 # a pier that would stand in a road moves along the deck; a long span has none
-                (x, z), i = at(p, cl, d + shift)
-                if not paved(x, z, 1.3) and 0 < d + shift < cl[-1]:
-                    point('q', x, z, [int(round(math.degrees(math.atan2(p[i + 1][1] - p[i][1], p[i + 1][0] - p[i][0])))), int(round(h * 10)), kind]); counts['piers'] += 1; break
-            d += every
+    # ── where a pier may stand (PIER_*): on ground that nothing else uses. Not on a street's pavement, its gutter, a
+    # walk, a driveway's apron or the paving where streets meet (the streets' own outlines, as the tiles draw them), not
+    # on a service way, not on a hand-built site's ground, and no column through a deck lying lower than its cap. ──
+    taken = []
+    for kind_, pts in S['bands']:
+        if kind_ not in (ST.STREET, ST.STREET_BOX, ST.GUTTER, ST.WALK, ST.APRON): continue
+        for a, b in zip(pts, pts[1:]):
+            g = SPolygon([a[2:4], b[2:4], b[4:6], a[4:6]])
+            if not g.is_valid: g = g.buffer(0)
+            if not g.is_empty and g.area > 1e-4: taken.append(g)
+    for kind_, pts in S['polys']:
+        if kind_ in (ST.STREET, ST.STREET_BOX) and len(pts) >= 3: taken.append(SPolygon(pts).buffer(0))
+    for kerb, back in S['corners']:
+        if len(kerb) + len(back) >= 3: taken.append(SPolygon(list(kerb) + list(back)).buffer(0))
+    taken += [sbox(x0, z0, x1, z1) for x0, z0, x1, z1 in SITE_GROUND]
+    taken = [g for g in taken if not g.is_empty]; ttree = STRtree(taken)
+    def ground_free(x, z):
+        """a column's footing (PIER_FOOT across) at (x, z) on ground nothing else uses"""
+        g = SPoint(x, z).buffer(PIER_FOOT / 2, quad_segs=2)
+        return len(ttree.query(g, predicate='intersects')) == 0 and not paved(x, z, PIER_FOOT / 2)
+    def under_deck(x, z, top, me):
+        """the height of the lowest other deck at (x, z) under `top` (a column there would stand in it), or None"""
+        for q, k in stgrid.get((int(x // 50), int(z // 50)), ()):
+            if q is me: continue
+            (ax, az), (bx, bz) = q['p'][k], q['p'][k + 1]; d, t = ST.seg_dist((x, z), (ax, az), (bx, bz))
+            _, _, qwl, qwr = deck(q)
+            if d < max(qwl, qwr) + PIER_FOOT / 2:
+                y = HT.height(q['hp'], q['cl'][k] + (q['cl'][k + 1] - q['cl'][k]) * t) if q.get('hp') else 0.0
+                if y - (1.6 if q['tg'].get('bridge') not in (None, 'no') else 99.0) < top + 0.3: return y   # (its slab, or the fill under it, reaches down past the column's top)
+        return None
+    def place_piers(free, lo, hi, s0, s1, target, where):
+        """where along [lo, hi] the piers stand: among the free places (every metre), spans as near `target` as they can
+        be and none longer than PIER_SPAN where the ground allows (s0, s1: the supports before and after — an abutment,
+        or half a span out where the deck goes on as another bridge); a span longer is left long, and counted"""
+        C = [d for d in range(int(math.ceil(lo)), int(math.floor(hi)) + 1) if d - s0 >= PIER_MIN and s1 - d >= PIER_MIN and free(d)]
+        P = [s0] + C + [s1]; best = [0.0] + [None] * (len(P) - 1); prev = [None] * len(P)
+        for i in range(1, len(P)):
+            for j in range(i - 1, -1, -1):
+                L = P[i] - P[j]
+                if L > PIER_SPAN and best[i] is not None: break                    # (a span over the limit only where no free place lies within it)
+                if best[j] is None or L < PIER_MIN: continue
+                c = best[j] + (L - target) ** 2 + (1e6 + L * L if L > PIER_SPAN else 0)
+                if best[i] is None or c < best[i]: best[i], prev[i] = c, j
+        out, i = [], prev[len(P) - 1]
+        while i: out.append(P[i]); i = prev[i]
+        out.reverse(); spans = [b - a for a, b in zip([s0] + out, out + [s1])]
+        for a, b in zip([s0] + out, out + [s1]):
+            if b - a > PIER_SPAN and SHEET[1] is None: (x, z) = where((max(a, lo) + min(b, hi)) / 2); LONG_SPANS.append([round(x, 1), round(z, 1), round(b - a, 1)])
+        counts['piers: spans longer than %d m (no free ground within)' % PIER_SPAN] += sum(1 for L in spans if L > PIER_SPAN)
+        counts['piers: longest span m'] = max(counts['piers: longest span m'], max(spans) if out else 0)
+        return out
+    def bent_at(x, z, ux, uz, w, c, m0, top, me):
+        """the columns of a bent under a deck w wide (its middle c to the right of the line), as offsets to the right of
+        the line, and whether it is the usual one — or None. The usual bent (tilework.js: one column, two or three across)
+        where all its feet are free; else two columns at the free places furthest apart (at least a third of the deck
+        apart), else one under a hammerhead at the free place nearest the deck's middle, each within the deck's middle
+        84 %; else, where the cap clears PIER_CLEAR, a straddle bent: a column each side on the nearest free ground
+        within PIER_STRADDLE beyond the deck's edges, the cap across what lies between"""
+        ok = lambda o: ground_free(x - uz * o, z + ux * o) and under_deck(x - uz * o, z + ux * o, top, me) is None
+        std = [c + (0 if m0 == 1 else (k / (m0 - 1) - 0.5) * w * 0.62) for k in range(m0)]
+        if all(ok(o) for o in std): return std, True
+        F = [o for o in (c + k * 0.5 for k in range(-int(w * 0.84), int(w * 0.84) + 1)) if abs(o - c) <= w * 0.42 and ok(o)]
+        if m0 > 1 and F and F[-1] - F[0] >= w / 3: return [F[0], F[-1]], False
+        if F: return [min(F, key=lambda o: abs(o - c))], False
+        if top < PIER_CLEAR: return None
+        reach = int((w / 2 + PIER_STRADDLE) * 2)
+        lft = next((c - k * 0.5 for k in range(int(w * 0.84), reach + 1) if ok(c - k * 0.5)), None)
+        rgt = next((c + k * 0.5 for k in range(int(w * 0.84), reach + 1) if ok(c + k * 0.5)), None)
+        return ([lft, rgt], False) if lft is not None and rgt is not None else None
+    def piers(p, h, kind, every, seed):                                           # (a rail's deck: one column under its line)
+        cl = lens(p)
+        B = {}
+        def bent(d):
+            if d not in B: (x, z), i = at(p, cl, d); B[d] = bent_at(x, z, *unit(p[i + 1][0] - p[i][0], p[i + 1][1] - p[i][1]), 4.0, 0.0, 1, h - 1.7 - 1.0, None)
+            return B[d]
+        for d in place_piers(lambda d: bent(d) is not None, 0.0, cl[-1], -every / 2, cl[-1] + every / 2, every, lambda d: at(p, cl, d)[0]):
+            (x, z), i = at(p, cl, d); offs, usual = bent(d); ux, uz = unit(p[i + 1][0] - p[i][0], p[i + 1][1] - p[i][1])
+            for o in offs: column(x - uz * o, z + ux * o)
+            point('q', x, z, [int(round(math.degrees(math.atan2(p[i + 1][1] - p[i][1], p[i + 1][0] - p[i][0])))), int(round(h * 10)), kind] + ([] if usual else [int(round(o * 10)) for o in offs]))
+            counts['piers'] += 1; counts['piers: bents with their columns moved across to free ground'] += 0 if usual else 1
     snode = collections.defaultdict(list)                                         # a node → the structures through it
     stgrid = collections.defaultdict(list)                                        # a 50 m square → (structure, segment) passing within 30 m of it
     for r in roads:
@@ -492,14 +572,33 @@ def build(W, bounds):
                 flush(); cur, run, run0 = t, [k], [cl[k]]
             run.append(k + 1)
         flush(); counts['structures'] += 1; counts['structure m'] += cl[-1]
-        if bridge:                                                                # its piers: every 34 m or so, never in a street beneath
-            d = 12.0 + h32('pier', r['id']) % 14
-            while d < cl[-1] - 8:
-                for shift in (0.0, 5.0, -5.0, 9.0, -9.0):
-                    (x, z), i = at(pp, cl, d + shift); y = HT.height(r['hp'], d + shift) if r['hp'] else 0
-                    if y > 4.0 and not paved(x, z, 1.4):
-                        point('q', x, z, [int(round(math.degrees(math.atan2(pp[i + 1][1] - pp[i][1], pp[i + 1][0] - pp[i][0])))), int(round(y * 10)), 2, int(round((wl + wr) * 10)), int(round((wr - wl) / 2 * 10))]); counts['piers'] += 1; break
-                d += 34.0
+        if bridge:                                                                # its piers: about every PIER_EVERY, each column on free ground (PIER_*)
+            Y = lambda d: HT.height(r['hp'], d) if r['hp'] else 0.0
+            w, c = wl + wr, (wr - wl) / 2; m0 = 1 if w <= 11 else 2 if w <= 24 else 3
+            BENT = {}
+            def bent(d):
+                if d not in BENT:
+                    (x, z), i = at(pp, cl, d); BENT[d] = bent_at(x, z, *unit(pp[i + 1][0] - pp[i][0], pp[i + 1][1] - pp[i][1]), w, c, m0, Y(d) - 1.6 - 1.3, r)
+                return BENT[d]
+            free = lambda d: bent(d) is not None
+            def goes_on(n):                                                       # another bridge's deck goes on from this node, at this height
+                return any(q is not r and q['tg'].get('bridge') not in (None, 'no') for q in snode[n])
+            steps = [d for d in range(0, int(cl[-1]) + 1)]; up_ = [Y(d) > PIER_UP for d in steps]
+            k = 0
+            while k < len(steps):
+                if not up_[k]: k += 1; continue
+                e = k
+                while e + 1 < len(steps) and up_[e + 1]: e += 1
+                lo, hi = float(steps[k]), float(steps[e])
+                s0 = -PIER_SPAN / 2 if k == 0 and goes_on(r['nd'][0]) else lo
+                s1 = cl[-1] + PIER_SPAN / 2 if e == len(steps) - 1 and goes_on(r['nd'][-1]) else hi
+                for d in place_piers(free, lo, min(hi, cl[-1] - 0.5), s0, s1, PIER_EVERY, lambda d: at(pp, cl, d)[0]):
+                    (x, z), i = at(pp, cl, d)
+                    offs, usual = bent(d); ux, uz = unit(pp[i + 1][0] - pp[i][0], pp[i + 1][1] - pp[i][1])
+                    for o in offs: column(x - uz * o, z + ux * o)
+                    point('q', x, z, [int(round(math.degrees(math.atan2(pp[i + 1][1] - pp[i][1], pp[i + 1][0] - pp[i][0])))), int(round(Y(d) * 10)), 2, int(round((wl + wr) * 10)), int(round((wr - wl) / 2 * 10))] + ([] if usual else [int(round(o * 10)) for o in offs]))
+                    counts['piers'] += 1; counts['piers: bents with their columns moved across to free ground'] += 0 if usual else 1
+                k = e + 1
     def lay_streets():
         """what the streets are made of and what stands along them, into the sheet being laid"""
         for ri, r in enumerate(roads):
@@ -1650,6 +1749,20 @@ ROUTES.append(dict(id='anza-hueoi', name='20606 Anza Ave → Phở Huế Ơi (qu
                    by='qua Anza Ave, W 190th St, Inglewood Ave', a=(3113.9, 8917.8), begin=(3113.7, 8845.3),
                    via=[('way', '365566065'), ('name', 'Spencer Street'), ('name', 'Anza Avenue'), ('name', 'West 190th Street')] + _INGLEWOOD, signals=[tuple(HUEOI['arrive']['signal'])], **_HUEOI))
 
+# ── bridges: how a bridge meets what is under it ──
+# A bridge's piers (bents: one column under a ramp, two or three across a freeway's deck, a cap over them) stand on
+# ground nothing else uses (world.py: ground_free, under_deck) — never on a street's pavement, a walk, an apron, the
+# paving where streets meet, a service way, a site built by hand, or through a lower deck. Where the deck is more than
+# PIER_UP high they stand about every PIER_EVERY metres, moved along the deck to where the ground is free; no span is
+# longer than PIER_SPAN where there is free ground within it: 60 m, about the most a Caltrans cast-in-place box girder
+# spans, and enough to carry a freeway across a six-lane street and its walks at the skews here (I-405 over Inglewood
+# Ave: 36 m of pavement and walk at 50° is 47 m along the deck). A span with no free ground within it is left longer
+# and counted. A footing PIER_FOOT across; no two bents nearer than PIER_MIN.
+PIER_UP, PIER_EVERY, PIER_SPAN, PIER_MIN, PIER_FOOT = 4.0, 34.0, 60.0, 12.0, 1.6
+PIER_CLEAR, PIER_STRADDLE = 5.1, 14.0      # a straddle bent's cap clears the 5.1 m a street must have over it (16 ft 9 in, Caltrans HDM 309.2); its columns stand at most this far beyond the deck's edges
+LONG_SPANS = []                           # [x, z, m]: the middle of each span left longer (written to index.json)
+SITE_GROUND = [tuple(a) for a in HUEOI['walk']['area'] + AMIE['walk']['area']] + [(GARAGE['x0'], GARAGE['z0'], GARAGE['x1'], GARAGE['z1'])]   # x0, z0, x1, z1
+
 # The cars of the hotel place's own page: from where to where each lane of them runs (Sepulveda south and north,
 # Mariposa east and west: the ends of those roadways just beyond that place's ground), and the speed they keep (m/s).
 ESA_TRAFFIC = [((-125.6, -279.9), (-116.5, 281.2), 15.0), ((-100.7, 267.9), (-108.5, -335.6), 15.0), ((-309.0, -79.5), (781.4, -80.3), 12.0), ((781.4, -80.3), (-309.0, -79.5), 12.0)]
@@ -1731,7 +1844,7 @@ def main():
     with open(os.path.join(out, 'routes.json'), 'w') as f:
         json.dump([dict(id=r['id'], name=r['name'], frm=r['frm'], to=r['to'], length=r['length'], home=r.get('home'), by=r.get('by')) for r in routes], f, separators=(',', ':'), ensure_ascii=False)
     with open(os.path.join(out, 'index.json'), 'w') as f:
-        json.dump(dict(v=1, tile=T, origin=[LAT0, LON0], bounds=bounds, tiles=index, signals=S['audit']['signals'], counts={k: round(v) for k, v in counts.items()}, streets={k: round(v) for k, v in sorted(S['audit'].items())}), f, separators=(',', ':'))
+        json.dump(dict(v=1, tile=T, origin=[LAT0, LON0], bounds=bounds, tiles=index, signals=S['audit']['signals'], counts={k: round(v) for k, v in counts.items()}, long_spans=LONG_SPANS, streets={k: round(v) for k, v in sorted(S['audit'].items())}), f, separators=(',', ':'))
     print(len(index), 'tiles,', total // 1024, 'kB;', dict(counts))
     print(' the hotel place\'s own streets: %d squares, %d kB; its cars\' lanes:' % (len(place), len(body) // 1024), ['%d m at %.1f m/s, stops %s' % (len(l['p']) - 2, l['v'], l['stops']) for l in lanes])
     print(' roads eased into curves: %d (of their points %d moved, %.2f m at most; %d added)' % W.eased)
