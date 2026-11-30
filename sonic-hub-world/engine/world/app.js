@@ -279,7 +279,16 @@ async function start(world) {
     settled: (reach = 1) => tiles.settled(eyeWorld.x, eyeWorld.z, reach), tiles: () => tiles.stats(),
     info: () => ({ calls: renderer.info.render.calls, tris: renderer.info.render.triangles, dpr, geoms: renderer.info.memory.geometries, tex: renderer.info.memory.textures, programs: renderer.info.programs.length, exposure: renderer.toneMappingExposure }),
     /** one frame's cost, the two passes told apart */
-    cost: () => { renderer.info.autoReset = false; renderer.info.reset(); renderer.clear(); renderer.render(scene, camera); const w = { calls: renderer.info.render.calls, tris: renderer.info.render.triangles }; renderer.info.reset(); if (view === 'cabin') { renderer.clearDepth(); renderer.render(cabin.scene, cabin.camera); } const c = { calls: renderer.info.render.calls, tris: renderer.info.render.triangles }; renderer.info.autoReset = true; return { world: w, cabin: c }; },
+    /* What a frame costs here: the world's own pass, the cabin's, and — counted apart — the sun's shadow when it is due
+       (the light follows the eye in steps: once a step the world is drawn into the shadow map as well, and a measure
+       that happened to fall on such a frame used to read double). */
+    cost: () => {
+      const read = () => ({ calls: renderer.info.render.calls, tris: renderer.info.render.triangles }), once = () => { renderer.info.reset(); renderer.clear(); renderer.render(scene, camera); return read(); };
+      renderer.info.autoReset = false;
+      const due = renderer.shadowMap.needsUpdate, first = once(), w = due ? once() : first, shadow = due ? { calls: first.calls - w.calls, tris: first.tris - w.tris } : null;
+      renderer.info.reset(); if (view === 'cabin') { renderer.clearDepth(); renderer.render(cabin.scene, cabin.camera); } const c = read();
+      renderer.info.autoReset = true; return { world: w, cabin: c, shadow };
+    },
     scene: () => scene, camera: () => camera, cabin: () => cabin, drive: () => drive, signal: signalState, view: () => view,
     /** the plants: how many trees and palms are drawn leaf by leaf round the eye just now; the wind's clock; the leaf pictures' cover level by level */
     near: () => tiles.near(), plantTime: () => plantTime.value, plantCover,

@@ -97,6 +97,7 @@ const ONLY = (process.env.ROUTES || '').split(',').filter(Boolean), wanted = id 
           W.step(1e-6); const c = W.cost();
           if (c.world.calls > out.calls || c.world.tris > out.tris) out.worst = `${Math.round(st.s)} m: ${c.world.calls} calls, ${Math.round(c.world.tris / 1000)}k triangles`;
           out.calls = Math.max(out.calls, c.world.calls); out.tris = Math.max(out.tris, c.world.tris); out.cabinCalls = Math.max(out.cabinCalls, c.cabin.calls);
+          if (c.shadow) { out.shadowN = (out.shadowN || 0) + 1; out.shadowCalls = Math.max(out.shadowCalls || 0, c.shadow.calls); out.shadowTris = Math.max(out.shadowTris || 0, c.shadow.tris); }   // (the sun's shadow, when a measure falls on a frame that draws it again)
         }
         prev = st.s; out.arrived = st.phase === 'arrived';
       }
@@ -120,7 +121,7 @@ const ONLY = (process.env.ROUTES || '').split(',').filter(Boolean), wanted = id 
     ok(`${r.id}: a full stop at every stop sign`, stops.every(([, v]) => v < 0.3), stops.map(([at, v]) => `at ${Math.round(at)} m down to ${v.toFixed(2)} m/s`).join(', ') || 'no stop sign on this route');
     ok(`${r.id}: never over a line on red`, run.redRun.length === 0, run.redRun.join(', '));
     ok(`${r.id}: it keeps to its lane`, run.off < 0.05);
-    ok(`${r.id}: a frame stays under the ceiling`, run.calls <= CEIL.calls && run.tris <= CEIL.tris && run.cabinCalls <= CEIL.cabinCalls, `world ${run.calls} calls / ${Math.round(run.tris / 1000)}k triangles at most (${run.worst}); cabin ${run.cabinCalls} calls`);
+    ok(`${r.id}: a frame stays under the ceiling`, run.calls <= CEIL.calls && run.tris <= CEIL.tris && run.cabinCalls <= CEIL.cabinCalls, `world ${run.calls} calls / ${Math.round(run.tris / 1000)}k triangles at most (${run.worst}); cabin ${run.cabinCalls} calls${run.shadowN ? `; the sun's shadow, drawn again on ${run.shadowN} of the frames measured: ${run.shadowCalls} calls / ${Math.round(run.shadowTris / 1000)}k triangles more at most` : ''}`);
     if (run.gar && run.gar.gate) {
       const g = run.gar, deg = 180 / Math.PI, up = r.id === 'esa-att';
       ok(`${r.id}: a full stop at the parking structure's gate, and the arm answers`, g.gates === 1 && g.gateMin < 0.05 && g.armStop >= 0 && g.armStop < 0.35 && g.armPass > 0.9 && g.armsUp === 1 && g.armEnd < 0.02,
