@@ -3,18 +3,20 @@
 import * as THREE from 'three';
 import { M, canvasTex, planksTex, rng } from '../../engine/tex.js';
 import { makeWall, casing, windowFrame } from '../../engine/walls.js';
-import { switchPlate } from '../../engine/furn.js';
+import { switchPlate, verticalBlinds } from '../../engine/furn.js';
 import * as P from './plan.js';
 
 const { W, D, H, UP, TOP, WALL: T } = P;
 
 /* ── what the place is made of (made when it is first built, not when this file is read) ── */
 let MAT = null;
+/** forget the materials of the last build (the world disposes a place when he walks out; the next visit draws them anew) */
+export const freshMats = () => { MAT = null; };
 export function mats() {
   if (MAT) return MAT;
   const popcorn = canvasTex(256, 256, (g, w, h) => {                    // the sprayed ceiling of every room (IMG_9884, IMG_0310)
-    g.fillStyle = '#e7e3d9'; g.fillRect(0, 0, w, h); const R = rng(41);
-    for (let i = 0; i < 5200; i++) { const x = R() * w, y = R() * h, r = 0.6 + R() * 1.7, v = R(); g.fillStyle = v < 0.5 ? 'rgba(255,255,250,0.55)' : 'rgba(150,142,128,0.32)'; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); }
+    g.fillStyle = '#f3f1eb'; g.fillRect(0, 0, w, h); const R = rng(41);
+    for (let i = 0; i < 5200; i++) { const x = R() * w, y = R() * h, r = 0.6 + R() * 1.7, v = R(); g.fillStyle = v < 0.5 ? 'rgba(255,255,252,0.6)' : 'rgba(160,154,142,0.22)'; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); }
   });
   const std = o => new THREE.MeshStandardMaterial(o);
   MAT = {
@@ -35,9 +37,10 @@ export function mats() {
 /** vertical blinds over an opening a0…a1 of a wall running east–west at z (the room is on the side `s`: +1 south of it):
     slats 9 cm wide, turned a little; `open` of the width left bare at the far end from `to` (+1: they hang from the west end on) */
 export function blinds(b, a0, a1, y0, y1, z, s, open = 0, to = 1, turn = 28) {
-  const m = mats(), zc = z + s * 0.07, cover = (a1 - a0) * (1 - open), n = Math.max(2, Math.round(cover / 0.08)), from = to > 0 ? a0 : a1 - cover;
-  b.box(m.white, a0 - 0.03, y1, zc - 0.022, a1 + 0.03, y1 + 0.045, zc + 0.022, { cast: false });                    // the head rail
-  for (let i = 0; i < n; i++) b.rbox(m.blind, from + (i + 0.5) * cover / n, (y0 + y1) / 2, zc, 0.089, y1 - y0 - 0.01, 0.004, turn * (i % 2 ? 1 : 0.86), { cast: i % 3 === 0 });
+  const m = mats(), o = { rail: m.white, slat: m.blind, open, turn };
+  if (s > 0) { b.push(0, 0, z, 0); verticalBlinds(b, a0, a1, y0, y1, { ...o, from: to }); }
+  else { b.push(0, 0, z, 180); verticalBlinds(b, -a1, -a0, y0, y1, { ...o, from: -to }); }
+  b.pop();
 }
 
 export function buildShell(b) {
@@ -66,14 +69,14 @@ export function buildShell(b) {
   wall(b, 'z', S.x0 - bw, S.x0 + bw, B.z0 + bw, S.z1, [], paint);                                                                    // beside the flight's last treads
   wall(b, 'x', B.z1 - bw, B.z1 + bw, B.x0 - bw, W, [], paint);                                                                        // its south face: the kitchen's wall
   // the block's door: shut (what is behind it is not known)
-  b.box(m.white, B.x0 - 0.02, 0.01, B.door.z0 + 0.03, B.x0 + 0.02, B.door.y1 - 0.01, B.door.z1 - 0.03, {});
+  b.box(m.white, B.x0 - 0.02, 0.01, B.door.z0 + 0.03, B.x0 + 0.02, B.door.y1 - 0.01, B.door.z1 - 0.03, { solid: true });
   casing(b, 'z', B.door.z0, B.door.z1, B.door.y1, B.x0 - bw, B.x0 + bw, m.trim, 0.03, 0.014, 0.075);
   b.sphere(m.steel, B.x0 - 0.075, 0.98, B.door.z1 - 0.11, 0.028, { seg: 10, cast: false });
   switchPlate(b, B.x0 - bw - 0.008, 1.2, B.door.z1 + 0.2, '+x');
 
   /* ── the front door (shut: it is the way out) and what hangs by it ── */
   const d = F.door;
-  b.box(m.white, d.x0 + 0.02, 0.012, -T * 0.72, d.x1 - 0.02, d.y1 - 0.01, -T * 0.72 + 0.04, {});                                     // white inside …
+  b.box(m.white, d.x0 + 0.02, 0.012, -T * 0.72, d.x1 - 0.02, d.y1 - 0.01, -T * 0.72 + 0.04, { solid: true });                                     // white inside …
   b.box(m.red, d.x0 + 0.02, 0.012, -T * 0.72 - 0.006, d.x1 - 0.02, d.y1 - 0.01, -T * 0.72, { cast: false });                          // … terracotta outside (IMG_9894)
   casing(b, 'x', d.x0, d.x1, d.y1, -T, 0, m.trim, 0.03, 0.012, 0.07);
   b.sphere(m.brass, d.x0 + 0.1, 0.96, -T * 0.72 + 0.075, 0.03, { seg: 10, cast: false }); b.cyl(m.brass, d.x0 + 0.1, 1.2, -T * 0.72 + 0.04, 0.027, 0.03, { rx: 90, seg: 10, cast: false });   // knob, deadbolt (IMG_0317)
@@ -137,7 +140,7 @@ export function buildShell(b) {
   wall(b, 'x', BA.z0 - P.PART, BA.z0, R.x1 + P.PART, W, [{ a: BA.door.x0, b: BA.door.x1, y1: BA.door.y1 }], paint, m.wall);            // the bathroom's wall and door
   wall(b, 'z', BA.x0 - P.PART, BA.x0, BA.z0, D, [], paint);
   // doors: the front room's shut; his and the bathroom's standing open
-  b.box(m.white, fd.x0 + 0.02, 0.01, L.z0 - 0.07, fd.x1 - 0.02, 2.02, L.z0 - 0.03, {}); casing(b, 'x', fd.x0, fd.x1, 2.03, L.z0 - P.PART, L.z0, m.trim, 0.03, 0.014, 0.07);
+  b.box(m.white, fd.x0 + 0.02, 0.01, L.z0 - 0.07, fd.x1 - 0.02, 2.02, L.z0 - 0.03, { solid: true }); casing(b, 'x', fd.x0, fd.x1, 2.03, L.z0 - P.PART, L.z0, m.trim, 0.03, 0.014, 0.07);
   b.sphere(m.steel, fd.x0 + 0.09, 0.98, L.z0 + 0.03, 0.028, { seg: 10, cast: false });
   casing(b, 'z', R.door.z0, R.door.z1, R.door.y1, R.x1, R.x1 + P.PART, m.trim, 0.03, 0.014, 0.07);
   b.box(m.white, R.x1 - 0.74, 0.01, R.door.z0 + 0.03, R.x1 - 0.01, 2.02, R.door.z0 + 0.07, { solid: true });                        // his door, swung in against the north wall

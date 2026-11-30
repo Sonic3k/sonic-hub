@@ -295,3 +295,47 @@ export function blob(b, x0, z0, x1, z1, a = 0.5, y = 0.004) {
   b.quad(m, '+y', (x0 + x1) / 2, y, (z0 + z1) / 2, x1 - x0 + px * 2, z1 - z0 + pz * 2, { cast: false, recv: false });
 }
 blob.mats = new Map();
+
+/* ── anza19: pieces of an American rented flat of the 2020s (first made for places/anza-20606) ─────────────────────
+   Each in its own frame: origin on the floor (or the ceiling) under its middle, unless it says otherwise. A piece that
+   glows takes its shade's material from the place (ctx.lampMat), so that it lights with the hour. */
+
+/** a floor lamp of the kind sold everywhere: a bowl looking up on a thin black pole, a small reading shade on an arm
+    reaching out towards −z; `shade` the glowing material of the two shades */
+export function torchiere(b, shade, o = {}) {
+  const k = o.mat ?? M.plain('#1c1b1c', 0.4, 0.5), h = o.h ?? 1.74;
+  b.cyl(k, 0, 0, 0, 0.13, 0.035, { seg: 16 }); b.cyl(k, 0, 0.03, 0, 0.012, h - 0.02, { seg: 8 });
+  b.cyl(shade, 0, h, 0, 0.07, 0.13, { r2: 0.17, seg: 16, cast: false, open: true }); b.cyl(shade, 0, h, 0, 0.07, 0.012, { seg: 12, cast: false });
+  b.bar(k, 0, h * 0.69, 0, -0.2, h * 0.76, -0.12, 0.012, { round: true }); b.cyl(shade, -0.23, h * 0.7, -0.14, 0.03, 0.1, { r2: 0.06, seg: 12, cast: false, rx: 150 });
+}
+/** a ceiling fan with a light under it, hung from a ceiling at y = 0 of the frame (push the frame to the ceiling):
+    `n` blades of `span` metres tip to tip; `glow` the bowl's material */
+export function ceilingFan(b, glow, o = {}) {
+  const m = o.mat ?? M.plain('#f2f0ea', 0.55), n = o.n ?? 5, r = (o.span ?? 1.3) / 2, bm = o.blade ?? m;
+  b.cyl(m, 0, -0.14, 0, 0.025, 0.14, { seg: 8 }); b.cyl(m, 0, -0.3, 0, 0.1, 0.16, { seg: 16 });
+  for (let i = 0; i < n; i++) { const a = i * 2 * Math.PI / n; b.rbox(bm, Math.sin(a) * r * 0.55, -0.22, Math.cos(a) * r * 0.55, 0.13, 0.008, r * 0.86, -i * 360 / n, { cast: false }); }
+  b.sphere(glow, 0, -0.36, 0, 0.11, { sy: 0.75, seg: 14, cast: false });
+}
+/** a flush ceiling light: a frosted bowl under a metal ring, on a ceiling at y = 0 of the frame */
+export function domeLight(b, glow, o = {}) {
+  const r = o.r ?? 0.15;
+  b.cyl(o.mat ?? M.plain('#b9b3a6', 0.35, 0.8), 0, -0.03, 0, r, 0.03, { seg: 18, cast: false });
+  b.sphere(glow, 0, -0.035, 0, r - 0.01, { sy: 0.5, seg: 16, cast: false });
+}
+/** a bar stool: a moulded shell with a dark pad on a pedestal, the back towards −z; seat at `h` */
+export function barStool(b, o = {}) {
+  const w = o.mat ?? M.plain('#f2f0ea', 0.55), pad = o.pad ?? M.plain('#2b2b2e', 0.5), h = o.h ?? 0.66;
+  b.cyl(w, 0, 0, 0, 0.21, 0.025, { seg: 20 }); b.cyl(w, 0, 0.02, 0, 0.03, h - 0.04, { seg: 10 }); b.cyl(w, 0, h * 0.45, 0, 0.16, 0.012, { seg: 16, open: true, cast: false });
+  b.box(w, -0.2, h - 0.02, -0.19, 0.2, h + 0.02, 0.2, {}); b.box(pad, -0.18, h + 0.02, -0.17, 0.18, h + 0.05, 0.18, { cast: false });
+  b.box(w, -0.2, h + 0.02, -0.2, 0.2, h + 0.32, -0.17, {}); b.box(pad, -0.17, h + 0.06, -0.172, 0.17, h + 0.29, -0.155, { cast: false });
+  b.solid(-0.2, 0, -0.2, 0.2, h + 0.04, 0.2);
+}
+/** vertical blinds over an opening a0…a1 along x at z = 0 of the frame (the room on +z): slats 9 cm wide, turned
+    `turn` degrees; `open` the share of the width left bare, gathered at the −x end (from: 1) or the +x end (from: −1) */
+export function verticalBlinds(b, a0, a1, y0, y1, o = {}) {
+  const rail = o.rail ?? M.plain('#f2f0ea', 0.55), slat = o.slat ?? M.plain('#efede6', 0.75), open = o.open ?? 0, turn = o.turn ?? 28, z = o.off ?? 0.07;
+  const cover = (a1 - a0) * (1 - open), n = Math.max(2, Math.round(cover / 0.08)), from = (o.from ?? 1) > 0 ? a0 : a1 - cover;
+  b.box(rail, a0 - 0.03, y1, z - 0.022, a1 + 0.03, y1 + 0.045, z + 0.022, { cast: false });
+  for (let i = 0; i < n; i++) b.rbox(slat, from + (i + 0.5) * cover / n, (y0 + y1) / 2, z, 0.089, y1 - y0 - 0.01, 0.004, turn * (i % 2 ? 1 : 0.86), { cast: i % 3 === 0 });
+}
+/* ── end of anza19's block ── */

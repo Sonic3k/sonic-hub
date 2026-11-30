@@ -52,8 +52,8 @@ export const FAN = [1.75, 8.10];
 
 /* ── upper floor ── */
 /* The landing at the stair's head, and the strip of floor beside the stair's upper half (IMG_0316, IMG_0317): a door
-   at the strip's north end leads to the front bedroom — in February 2022 the room of the family staying, with their
-   children's things; its door is shut here and its inside not built. */
+   at the strip's north end leads to the front bedroom, which was not his: its door is shut here and its inside not
+   built. */
 export const LANDING = { x0: 3.07, x1: W, z0: STAIR.z1, z1: 7.30, strip: { x0: 3.95, x1: STAIR.x0, z0: 2.90 } };
 export const FRONT_ROOM_DOOR = { x0: 4.02, x1: 4.78, z: 2.90 };
 /* His room, at the back (the pictures of 25/4/2021, 23/5/2021, 12/7/2021 with his things; the emptied room on the last
@@ -92,12 +92,12 @@ export const ROOMS = [
 /* ── the views (a key is also the page's #address) and the dots ── */
 const E = 1.52;
 export const VIEWS = {
-  'cua': { name: 'Cửa vào', pose: [4.95, E, 0.75, 222, -3] },
+  'cua': { name: 'Cửa vào', pose: [4.95, E, 0.75, 212, -6] },
   'phong-khach': { name: 'Phòng khách', pose: [1.1, E, 4.6, 40, -4] },
   'ban-an': { name: 'Bàn ăn', pose: [1.0, E, 6.4, 165, -8] },
   'bep': { name: 'Bếp', pose: [3.6, E, 8.7, 55, -8] },
   'cau-thang': { name: 'Cầu thang', pose: [5.3, UP + E, 4.9, 358, -24] },
-  'phong-toi': { name: 'Phòng của tôi', pose: [0.75, UP + E, 6.75, 132, -8] },
+  'phong-toi': { name: 'Phòng của tôi', pose: [1.05, UP + E, 6.8, 140, -8] },
   'dan-piano': { name: 'Đàn piano', pose: [1.55, UP + E, 8.55, 86, -14] },
   'nha-tam': { name: 'Nhà tắm', pose: [4.3, UP + E, 7.75, 176, -10] },
 };

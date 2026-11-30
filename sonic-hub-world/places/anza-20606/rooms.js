@@ -4,7 +4,7 @@
 import * as THREE from 'three';
 import { M, canvasTex, plateTex } from '../../engine/tex.js';
 import { part } from '../../engine/kit.js';
-import { chair, table, clockFace, wood, switchPlate } from '../../engine/furn.js';
+import { chair, table, clockFace, wood, torchiere, ceilingFan, domeLight, barStool } from '../../engine/furn.js';
 import { mats } from './shell.js';
 import * as P from './plan.js';
 
@@ -14,16 +14,10 @@ const put = (b, face, x0, z0, w, d, y = 0) => (face === 'S' ? b.push(x0, y, z0, 
 const hot = (ctx, id, x, y, z, r = 0.3) => ctx.hot.push({ id, pos: [x, y, z], r });
 const U = { uv: [1, 1] }, G = { uv: [1, 1], grain: 'y' };
 
-/** a round ceiling fitting: a glass bowl under a metal plate (IMG_0363, IMG_0365, IMG_0361) */
-function dome(b, ctx, x, y, z) { b.cyl(M.plain('#b9b3a6', 0.35, 0.8), x, y - 0.03, z, 0.15, 0.03, { seg: 18, cast: false }); b.sphere(ctx.lampMat('#fff1d6', 2.6, 0.92, 0.25), x, y - 0.035, z, 0.14, { sy: 0.5, seg: 16, cast: false }); }
-
-/** the floor lamp that went with him from room to room: a bowl looking up and a small shade on an arm (IMG_6960, IMG_9884) */
-function torchiere(b, ctx, x, z) {
-  const k = M.plain('#1c1b1c', 0.4, 0.5), sh = ctx.lampMat('#ffe6bf', 2.4, 0.95, 0.2);
-  b.cyl(k, x, 0, z, 0.13, 0.035, { seg: 16 }); b.cyl(k, x, 0.03, z, 0.012, 1.72, { seg: 8 });
-  b.cyl(sh, x, 1.74, z, 0.07, 0.13, { r2: 0.17, seg: 16, cast: false, open: true }); b.cyl(sh, x, 1.74, z, 0.07, 0.012, { seg: 12, cast: false });
-  b.bar(k, x, 1.2, z, x - 0.2, 1.32, z - 0.12, 0.012, { round: true }); b.cyl(sh, x - 0.23, 1.22, z - 0.14, 0.03, 0.1, { r2: 0.06, seg: 12, cast: false, rx: 150 });
-}
+/** a round ceiling fitting (IMG_0363, IMG_0365, IMG_0361) */
+const dome = (b, ctx, x, y, z) => { b.push(x, y, z); domeLight(b, ctx.lampMat('#fff1d6', 2.6, 0.92, 0.25)); b.pop(); };
+/** the floor lamp that went with him from room to room (IMG_6960, IMG_9884) */
+const lamp = (b, ctx, x, z) => { b.push(x, 0, z); torchiere(b, ctx.lampMat('#ffe6bf', 2.4, 0.95, 0.2)); b.pop(); };
 
 /* ── the living room ─────────────────────────────────────────────────────────────────────────────────────────────── */
 export function buildLiving(b, ctx) {
@@ -44,11 +38,7 @@ export function buildLiving(b, ctx) {
   b.box(white, wx0, 0, wz0, wx0 + 0.42, 1.22, wz0 + 0.42, { solid: true });
   for (let i = 0; i < 6; i++) { b.box(M.plain('#fbfaf6', 0.45), wx0 - 0.012, 0.05 + i * 0.195, wz0 + 0.015, wx0, 0.225 + i * 0.195, wz0 + 0.405, { cast: false }); b.box(m.steel, wx0 - 0.022, 0.13 + i * 0.195, wz0 + 0.16, wx0 - 0.012, 0.145 + i * 0.195, wz0 + 0.26, { cast: false }); }
   // two bar stools, white shells with dark pads on white pedestals (IMG_0365, IMG_9887)
-  for (const [x, z, ry] of [[4.1, 2.45, 20], [4.25, 3.2, -30]]) {
-    b.push(x, 0, z, ry); b.cyl(white, 0, 0, 0, 0.21, 0.025, { seg: 20 }); b.cyl(white, 0, 0.02, 0, 0.03, 0.62, { seg: 10 }); b.cyl(white, 0, 0.3, 0, 0.16, 0.012, { seg: 16, open: true, cast: false });
-    b.box(white, -0.2, 0.64, -0.19, 0.2, 0.68, 0.2, {}); b.box(m.dark, -0.18, 0.68, -0.17, 0.18, 0.71, 0.18, { cast: false }); b.box(white, -0.2, 0.68, 0.17, 0.2, 0.98, 0.2, {}); b.box(m.dark, -0.17, 0.72, 0.155, 0.17, 0.95, 0.172, { cast: false });
-    b.solid(-0.2, 0, -0.2, 0.2, 0.7, 0.2); b.pop();
-  }
+  for (const [x, z, ry] of [[4.1, 2.45, 200], [4.25, 3.2, 150]]) { b.push(x, 0, z, ry); barStool(b, { mat: white, pad: m.dark }); b.pop(); }
   // under the flight: a chest of drawers and clothes on a rail (IMG_0335)
   const oak = wood('#a8703c', 0.4);
   b.box(oak, S.x0 + 0.12, 0, 3.02, W - 0.04, 0.95, 3.52, { ...G, solid: true });
@@ -63,7 +53,7 @@ export function buildLiving(b, ctx) {
   const tvz = (tz0 + tz1) / 2, tvx = tx - 0.2;
   b.box(m.dark, tvx - 0.02, 0.8, tvz - 0.56, tvx + 0.02, 1.47, tvz + 0.56, {}); b.box(M.plain('#0a0b0d', 0.12), tvx - 0.024, 0.82, tvz - 0.545, tvx - 0.019, 1.455, tvz + 0.545, { cast: false });
   for (const z of [tvz - 0.4, tvz + 0.4]) b.box(m.dark, tvx - 0.1, 0.734, z - 0.02, tvx + 0.1, 0.8, z + 0.02, { cast: false });
-  b.box(M.plain('#f7f6f1', 0.6), tx - 0.012, 1.62, tvz + 0.3, tx - 0.008, 1.65, tvz + 0.42, { cast: false });                       // the slip of paper over it: the word for the thing, for a child learning it (IMG_7488)
+  b.box(M.plain('#f7f6f1', 0.6), tx - 0.012, 1.62, tvz + 0.3, tx - 0.008, 1.65, tvz + 0.42, { cast: false });                       // a slip of paper with the word on it, taped to the wall over it (IMG_7488)
   hot(ctx, 'tv', tvx - 0.03, 1.15, tvz, 0.4);
   dome(b, ctx, 4.3, H, 1.1);
   hot(ctx, 'ra-ngoai', (F.door.x0 + F.door.x1) / 2, 1.15, 0.03, 0.5);
@@ -91,9 +81,7 @@ export function buildDining(b, ctx) {
   b.cyl(m.dark, 0.0, 2.0, 8.75, 0.175, 0.03, { rz: -90, seg: 28, cast: false });
   // the ceiling fan with its light (IMG_8986, IMG_8989): white, five blades
   const [fx, fz] = P.FAN;
-  b.cyl(m.white, fx, H - 0.14, fz, 0.025, 0.14, { seg: 8 }); b.cyl(m.white, fx, H - 0.3, fz, 0.1, 0.16, { seg: 16 });
-  for (let i = 0; i < 5; i++) b.rbox(m.white, fx + Math.sin(i * 1.2566) * 0.36, H - 0.22, fz + Math.cos(i * 1.2566) * 0.36, 0.13, 0.008, 0.56, -i * 72, { cast: false });
-  b.sphere(ctx.lampMat('#fff3da', 2.8, 0.95, 0.3), fx, H - 0.36, fz, 0.11, { sy: 0.75, seg: 14, cast: false });
+  b.push(fx, H, fz); ceilingFan(b, ctx.lampMat('#fff3da', 2.8, 0.95, 0.3), { mat: m.white, span: 1.28 }); b.pop();
   // the fish tank on its cupboard at the kitchen's corner (IMG_8986, IMG_9210, IMG_9279)
   const ax0 = K.x0 - 0.43, az0 = 6.95, az1 = 7.75, lw = wood('#d9c79a', 0.25);
   b.box(lw, ax0, 0, az0, ax0 + 0.4, 0.75, az1, { ...G, solid: true });
@@ -167,7 +155,7 @@ export function buildUpstairs(b, ctx, scene, shared) {
   // the dark wooden chair at the piano, the dark stool at the desk (IMG_6960)
   put(b, 'E', 2.02, 8.28, 0.44, 0.44); chair(b, { mat: wood('#5a2f1c', 0.5), w: 0.44, d: 0.44, slats: 4, back: 0.95 }); b.pop();
   const st = wood('#4a2819', 0.5); b.box(st, 1.62, 0.4, 8.75, 2.02, 0.44, 9.1, U); for (const [x, z] of [[1.63, 8.76], [1.97, 8.76], [1.63, 9.05], [1.97, 9.05]]) b.box(st, x, 0, z, x + 0.04, 0.4, z + 0.04, G); b.solid(1.62, 0, 8.75, 2.02, 0.44, 9.1);
-  torchiere(b, ctx, 2.72, D - 0.22);
+  lamp(b, ctx, 2.72, D - 0.22);
   // the low red lacquered table along the west wall, a small screen and a desk lamp on it, plastic drawers in the corner (IMG_6681, IMG_7353, IMG_3462)
   const lac = M.plain('#6f1d17', 0.25);
   b.box(lac, 0.06, 0.26, 6.55, 0.78, 0.31, 7.65, {}); b.box(M.plain('#b8862f', 0.5), 0.07, 0.2, 6.56, 0.77, 0.26, 7.64, { cast: false }); for (const [x, z] of [[0.08, 6.57], [0.7, 6.57], [0.08, 7.57], [0.7, 7.57]]) b.box(lac, x, 0, z, x + 0.06, 0.2, z + 0.06, {});
@@ -203,26 +191,26 @@ export function buildUpstairs(b, ctx, scene, shared) {
   b.pop();
 
   /* the piano: a slim black digital piano on a folding stand along his east wall, from 23 May 2021 (IMG_6960–6962) */
+  let pianoSolid = null;
   const piano = part(scene, shared, pb => {
     pb.push(0, UP, 0, 0, true);
     const pk = M.plain('#141416', 0.4), px = R.x1 - 0.34, pz0 = D - 0.55 - 1.326, pz1 = D - 0.55;
     pb.box(pk, px, 0.72, pz0, px + 0.295, 0.875, pz1, {}); pb.box(pk, px + 0.16, 0.875, pz0 + 0.34, px + 0.21, 1.1, pz0 + 0.98, { cast: false }); pb.box(M.plain('#f7f7f2', 0.3), px + 0.15, 0.93, pz0 + 0.52, px + 0.156, 1.14, pz0 + 0.68, { cast: false });
-    const keys = plateTex(1024, 64, (g, w, h) => { g.fillStyle = '#f4f3ee'; g.fillRect(0, 0, w, h); const ww = w / 52; g.fillStyle = '#b9b7b0'; for (let i = 1; i < 52; i++) g.fillRect(i * ww - 0.6, 0, 1.2, h); g.fillStyle = '#0c0c0e'; for (let i = 0; i < 51; i++) { const n = (i + 5) % 7; if (n === 1 || n === 4) continue; g.fillRect((i + 1) * ww - ww * 0.3, 0, ww * 0.6, h * 0.62); } });
-    const kq = new THREE.Mesh(new THREE.PlaneGeometry(1.225, 0.14).rotateX(-Math.PI / 2).rotateY(-Math.PI / 2), new THREE.MeshStandardMaterial({ map: keys, roughness: 0.35 })); kq.position.set(px + 0.09, UP + 0.878, (pz0 + pz1) / 2); pb.extra = kq;
     for (const z of [pz0 + 0.22, pz1 - 0.22]) { pb.bar(pk, px - 0.12, 0, z, px + 0.3, 0.02, z, 0.035, {}); pb.bar(pk, px + 0.02, 0.02, z, px + 0.25, 0.7, z, 0.035, {}); pb.bar(pk, px + 0.25, 0.7, z, px + 0.02, 0.72, z, 0.03, {}); }
     pb.bar(pk, px + 0.14, 0.36, pz0 + 0.22, px + 0.14, 0.36, pz1 - 0.22, 0.025, {});
-    pb.solid(px - 0.05, 0, pz0, R.x1, 0.9, pz1);
+    pb.solid(px - 0.05, 0, pz0, R.x1, 0.9, pz1); pianoSolid = shared.solids[shared.solids.length - 1];
     pb.pop();
   }, 'piano');
-  if (piano.children.length) { /* the keys' own picture */ }
-  return { piano };
+  pianoKeys(piano);
+  { const R = P.ROOM, px = R.x1 - 0.34, pz0 = D - 0.55 - 1.326, pz1 = D - 0.55; hot(ctx, 'piano', px + 0.12, UP + 1.0, (pz0 + pz1) / 2, 0.35); }
+  return { piano, pianoSolid };
 }
 
-/** the keys of the piano, laid on after the merge (a picture of 88 keys on a strip) */
+/** the keys of the piano, a mesh of their own over the merged body (a picture of 88 keys on a strip) */
 export function pianoKeys(group) {
   const R = P.ROOM, px = R.x1 - 0.34, pz0 = D - 0.55 - 1.326, pz1 = D - 0.55;
   const keys = plateTex(1024, 64, (g, w, h) => { g.fillStyle = '#f4f3ee'; g.fillRect(0, 0, w, h); const ww = w / 52; g.fillStyle = '#b9b7b0'; for (let i = 1; i < 52; i++) g.fillRect(i * ww - 0.6, 0, 1.2, h); g.fillStyle = '#0c0c0e'; for (let i = 0; i < 51; i++) { const n = (i + 5) % 7; if (n === 1 || n === 4) continue; g.fillRect((i + 1) * ww - ww * 0.3, 0, ww * 0.6, h * 0.62); } });
-  const kq = new THREE.Mesh(new THREE.PlaneGeometry(1.225, 0.14).rotateX(-Math.PI / 2).rotateY(Math.PI / 2), new THREE.MeshStandardMaterial({ map: keys, roughness: 0.35 }));
+  const kq = new THREE.Mesh(new THREE.PlaneGeometry(1.225, 0.14).rotateX(-Math.PI / 2).rotateY(-Math.PI / 2), new THREE.MeshStandardMaterial({ map: keys, roughness: 0.35 }));
   kq.position.set(px + 0.085, UP + 0.878, (pz0 + pz1) / 2); kq.receiveShadow = true; group.add(kq);
 }
 
