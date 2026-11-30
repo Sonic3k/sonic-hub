@@ -93,6 +93,8 @@ const neonTex = suite => canvasTex(512, 128, (g, w, h) => {
   g.shadowColor = '#ff3b2f'; g.shadowBlur = 18; g.strokeStyle = '#ff5a4a'; g.lineWidth = 7; g.strokeText('OPEN', 128, 66); g.shadowBlur = 0; g.strokeStyle = '#ffd7cf'; g.lineWidth = 2; g.strokeText('OPEN', 128, 66);
   g.fillStyle = '#f4f2ee'; g.font = '700 70px Arial, Helvetica, sans-serif'; g.fillText(suite, 384, 66);
 }, { repeat: false });
+/** the word STOP painted on an aisle, white, the letters standing upright on the picture (read from its foot) */
+const stopTex = () => canvasTex(512, 256, (g, w, h) => { g.clearRect(0, 0, w, h); g.fillStyle = '#ecebe4'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = '700 120px Arial, Helvetica, sans-serif'; g.save(); g.translate(w / 2, h / 2); g.scale(1, 1.6); g.fillText('STOP', 0, 4); g.restore(); }, { repeat: false });
 /** every name there is to read, each on its plain board: one picture for all of them (two columns of cells 512 × 64) */
 function signAtlas(words) {
   const cell = new Map(), list = [...new Set(words.filter(Boolean))];
@@ -114,7 +116,7 @@ export function buildHueOi({ scene, shared, ctx }) {
   const R = rng(19), solids = shared ? shared.solids : [];
   const off = (m, f) => { m.polygonOffset = true; m.polygonOffsetFactor = f; m.polygonOffsetUnits = f; return m; };
   const asph = off(X.asphalt('#414140', 9).clone(), -1);
-  const paintM = off(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.85 }), -4);
+  const paintM = off(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.85, side: THREE.DoubleSide }), -4);
   const concM = off(new THREE.MeshStandardMaterial({ map: concTex('#d6d1c6', 4, false), vertexColors: true, roughness: 0.92 }), -2);
   const walkM = off(new THREE.MeshStandardMaterial({ map: concTex('#cfc9bd', 4, true), vertexColors: true, roughness: 0.92 }), -3);
   const lawnM = off(X.lawn().clone(), -3), mulchM = off(X.mulch().clone(), -3);
@@ -132,7 +134,7 @@ export function buildHueOi({ scene, shared, ctx }) {
   const signM = new THREE.MeshStandardMaterial({ map: atlas.tex, emissiveMap: atlas.tex, emissive: '#ffffff', emissiveIntensity: 0, roughness: 0.7 });
 
   const ground = Acc(3), paint = Acc(1), conc = Acc(2), walk = Acc(1.524), lawn = Acc(3), mulch = Acc(1.5), walls = Acc(3.2), stone = Acc(1.4), tiles = Acc(1.2), flat = Acc(4), metal = Acc(1), glass = Acc(1), signs = Acc(1), lamps = Acc(1);
-  const block = Acc(1.2), teal = Acc(0.6), letters = Acc(1), neon = Acc(1), fabric = Acc(1);
+  const block = Acc(1.2), teal = Acc(0.6), letters = Acc(1), neon = Acc(1), fabric = Acc(1), marks = Acc(1), stopUV = [0, 0, 1, 0, 1, 1, 0, 1];
   const lit = [];                                                                    // (materials made here that light up at night: [material, by day, at night])
   const plants = [], cars = [];
   const solid = (x0, z0, x1, z1, y0 = 0, y1 = 3) => solids.push({ x0: Math.min(x0, x1), x1: Math.max(x0, x1), y0, y1, z0: Math.min(z0, z1), z1: Math.max(z0, z1) });
@@ -146,8 +148,8 @@ export function buildHueOi({ scene, shared, ctx }) {
     (kind === 'lawn' ? lawn : mulch).quad([x0 + 0.15, h + 0.01, z1 - 0.15], [x1 - 0.15, h + 0.01, z1 - 0.15], [x1 - 0.15, h + 0.01, z0 + 0.15], [x0 + 0.15, h + 0.01, z0 + 0.15], WHITE);
   };
   for (const b of P.beds) {
-    bed(...b.rect, b.kind, 0.16, b.red); const [x0, z0, x1, z1] = b.rect; solid(x0, z0, x1, z1, 0, b.hedge ? 1.0 : 0.35);   // (a kerb a walker steps over is no solid: only a hedge's bed is; see below)
-    if (b.hedge) plants.push(hedgeBox({ x0: x0 + 0.3, y0: 0.16, z0: z0 + 0.3, x1: x1 - 0.3, y1: 0.9, z1: z1 - 0.3, seed: Math.round(x0 * 7 + z0) }));
+    bed(...b.rect, b.kind, b.block ? 0.55 : 0.16, b.red); const [x0, z0, x1, z1] = b.rect; solid(x0, z0, x1, z1, 0, b.hedge ? 1.0 : 0.35);   // (a kerb a walker steps over is no solid: only a hedge's bed is; see below)
+    if (b.hedge) plants.push(hedgeBox({ x0: x0 + 0.3, y0: b.block ? 0.55 : 0.16, z0: z0 + 0.3, x1: x1 - 0.3, y1: b.block ? 1.15 : 0.9, z1: z1 - 0.3, seed: Math.round(x0 * 7 + z0) }));
   }
   /* the way in from Inglewood Ave at W 152nd St: paved across, between the lot's edge and the street's walk */
   { const Wi = P.wayIn; ground.quad([Wi.x1 - 0.2, LOT_Y, Wi.z1], [3096.3, LOT_Y, Wi.z1], [3096.3, LOT_Y, Wi.z0], [Wi.x1 - 0.2, LOT_Y, Wi.z0], WHITE); }
@@ -156,7 +158,7 @@ export function buildHueOi({ scene, shared, ctx }) {
   const signed = o => o.reduce((s, [x, z], i) => s + x * o[(i + 1) % o.length][1] - o[(i + 1) % o.length][0] * z, 0);
   for (const b of P.blocks) {
     let o = b.outline.map(p => [...p]); if (signed(o) > 0) o.reverse();              // (so that each edge's right is outside)
-    const wallK = C(b.wall), trimK = C(b.trim), tileK = b.tile ? WHITE : TILE_RED, top = b.top, fronts = (b.fronts || []).map(f => {
+    const wallK = C(b.wall), trimK = C(b.trim), tileK = b.tileTint ? C(b.tileTint) : b.tile ? WHITE : TILE_RED, top = b.top, fronts = (b.fronts || []).map(f => {
       const xs = o.map(p => p[0]), zs = o.map(p => p[1]);
       const line = f.line ?? (f.side === 's' ? Math.max(...zs) : f.side === 'n' ? Math.min(...zs) : f.side === 'e' ? Math.max(...xs) : Math.min(...xs));
       return { ...f, line, F: frame(f.side, f.a, f.b, line) };
@@ -220,7 +222,7 @@ export function buildHueOi({ scene, shared, ctx }) {
         if (u.glass) {
           /* a front measured light by light (Phở Huế Ơi's): glass from a low sill to 2.7 m in dark bronze frames, a transom
              bar at the door's head, one glass leaf; the lights' widths as seen, stretched to the glass's ends */
-          const BRONZE = C('#3a2f26'), ga = F.s(u.glass[0]), gb = F.s(u.glass[1]), leaf = u.leaf ?? 0.9, sill = wy + (u.sill ?? 0.12), gt = 2.7, th = 2.15;
+          const BRONZE = C('#3a2f26'), ga = F.s(u.glass[0]), gb = F.s(u.glass[1]), leaf = u.leaf ?? 0.9, sill = wy + (u.sill ?? 0.12), gt = u.head ?? 2.7, th = u.transom ?? 2.15;
           const fit = (ws, x0, x1) => { const t = ws.reduce((a, v) => a + v, 0), k = (x1 - x0) / t, e = [x0]; for (const v of ws) e.push(e[e.length - 1] + v * k); return e; };
           const edges = u.edges ? u.edges.map(F.s).sort((a, b) => a - b) : [...fit(u.lights || [1], ga, sd - leaf / 2 - 0.05), ...fit(u.lightsE || [1], sd + leaf / 2 + 0.05, gb)];   // (the frames' middles, west to east, the door's two jambs among them)
           const jw = edges.findIndex(e => e > sd) - 1, da = edges[jw], db = edges[jw + 1];
@@ -262,7 +264,7 @@ export function buildHueOi({ scene, shared, ctx }) {
     }
     for (const s of b.boards || []) {                                                // a name on a wall that is no shop's front (the pet shop's on the row's north end)
       const xs = o.map(p => p[0]), zs = o.map(p => p[1]), line = s.side === 's' ? Math.max(...zs) : s.side === 'n' ? Math.min(...zs) : s.side === 'e' ? Math.max(...xs) : Math.min(...xs);
-      const F = frame(s.side, s.at - s.w / 2, s.at + s.w / 2, line); board(F, 0, s.w, 0.08, s.y - 0.55, s.y + 0.55, s.words);
+      const F = frame(s.side, s.at - s.w / 2, s.at + s.w / 2, line), hh = (s.h ?? 1.1) / 2; board(F, 0, s.w, 0.08, s.y - hh, s.y + hh, s.words);
     }
     if (b.bay) {                                                                     // the row's middle bay: it stands out and up, under a tiled roof of its own
       const { x0, x1, out, top: bt } = b.bay, z1 = b.rect[3], z0 = z1 - 3.6, zf = z1 + out, e = b.eave - 0.45;
@@ -275,6 +277,7 @@ export function buildHueOi({ scene, shared, ctx }) {
     if (b.tower) {                                                                   // the supermarket's way in: a tall bay with a tiled roof of four slopes
       const { x0, x1, z0, z1, top: tt } = b.tower, e = b.eave + 0.75, mx = (x0 + x1) / 2, mz = (z0 + z1) / 2, o2 = 0.5;
       walls.box(x0, e, z0, x1, tt - 2.2, z1, wallK, 'yY');
+      if (b.tower.diamond) { const [dx, dy] = b.tower.diamond, r2 = 0.45; teal.quad([dx + r2, dy, z0 - 0.02], [dx, dy - r2, z0 - 0.02], [dx - r2, dy, z0 - 0.02], [dx, dy + r2, z0 - 0.02], WHITE, [0, 0.5, 0.5, 0, 1, 0.5, 0.5, 1]); }   // (a diamond of teal tile on its north face)
       tiles.quad([x0 - o2, tt - 2.2, z1 + o2], [x1 + o2, tt - 2.2, z1 + o2], [mx + 3, tt, mz], [mx - 3, tt, mz], tileK); tiles.quad([x1 + o2, tt - 2.2, z0 - o2], [x0 - o2, tt - 2.2, z0 - o2], [mx - 3, tt, mz], [mx + 3, tt, mz], tileK);
       tiles.quad([x0 - o2, tt - 2.2, z0 - o2], [x0 - o2, tt - 2.2, z1 + o2], [mx - 3, tt, mz], [mx - 3, tt, mz], tileK); tiles.quad([x1 + o2, tt - 2.2, z1 + o2], [x1 + o2, tt - 2.2, z0 - o2], [mx + 3, tt, mz], [mx + 3, tt, mz], tileK);
     }
@@ -312,6 +315,20 @@ export function buildHueOi({ scene, shared, ctx }) {
       const ax = Math.abs(nx) > 0.7; solid(x - (ax ? 2.3 : 0.92), z - (ax ? 0.92 : 2.3), x + (ax ? 2.3 : 0.92), z + (ax ? 0.92 : 2.3), 0, 1.45);
     }
   }
+  /* ── the hatched strip and the one accessible stall at the east end of the front row; the arrows for cars leaving by the
+     way in, STOP on the aisles before the cross aisle ── */
+  if (P.access) { const A = P.access, [z0, z1] = A.z, y = LOT_Y + 0.005;
+    for (const x of [A.hatch[0], A.hatch[1], A.stall[1]]) paint.quad([x - 0.05, y, z1], [x + 0.05, y, z1], [x + 0.05, y, z0], [x - 0.05, y, z0], LINE);
+    for (let t = z0 + 0.3; t < z1 - 0.3; t += 0.6) paint.quad([A.hatch[0], y, t + 0.6], [A.hatch[0], y, t + 0.45], [A.hatch[1], y, t], [A.hatch[1], y, t + 0.15], BLUE);
+    const mx = (A.stall[0] + A.stall[1]) / 2; paint.quad([mx - 0.6, y, z1 - 0.6], [mx + 0.6, y, z1 - 0.6], [mx + 0.6, y, z1 - 1.8], [mx - 0.6, y, z1 - 1.8], BLUE); }
+  if (P.wayIn) { const y = LOT_Y + 0.006, Wi = P.wayIn;
+    for (const [x, z, way] of Wi.arrows || []) {                                      // a white arrow pointing east, its head bent north (left) or south (right)
+      paint.quad([x - 2.2, y, z + 0.09], [x + 0.3, y, z + 0.09], [x + 0.3, y, z - 0.09], [x - 2.2, y, z - 0.09], LINE);
+      const s2 = way === 'left' ? -1 : 1; paint.quad([x + 0.2, y, z + 0.09], [x + 0.32, y, z - 0.09], [x + 0.9, y, z + s2 * 0.9 - 0.09], [x + 0.78, y, z + s2 * 0.9 + 0.09], LINE);
+      paint.tri([x + 0.6, y, z + s2 * 1.35], [x + 1.25, y, z + s2 * 0.6], [x + 0.35, y, z + s2 * 0.62], LINE); }
+    for (const [x, z] of Wi.stops || []) { const uv = stopUV; marks.quad([x + 1.2, y, z - 0.9], [x - 1.2, y, z - 0.9], [x - 1.2, y, z + 0.9], [x + 1.2, y, z + 0.9], WHITE, [0, 0, 1, 0, 1, 1, 0, 1]); void uv; }   // (read by cars coming south: the letters' tops to the south)
+  }
+
   /* ── trees (those at a row's end in a small bed of their own), lamp posts ── */
   P.trees.forEach(([kind, x, z, h, r, where], i) => {
     if (where === 'island') { conc.box(x - 1.2, LOT_Y, z - 1.2, x + 1.2, 0.15, z + 1.2, KERB, 'yY'); mulch.quad([x - 1.05, 0.155, z + 1.05], [x + 1.05, 0.155, z + 1.05], [x + 1.05, 0.155, z - 1.05], [x - 1.05, 0.155, z - 1.05], WHITE); conc.quad([x - 1.2, 0.15, z + 1.2], [x + 1.2, 0.15, z + 1.2], [x + 1.2, 0.15, z - 1.2], [x - 1.2, 0.15, z - 1.2], KERB); }
@@ -376,6 +393,7 @@ export function buildHueOi({ scene, shared, ctx }) {
   const out = [ground.mesh(asph, 'hueoi ground', false), conc.mesh(concM, 'hueoi ground concrete', false), walk.mesh(walkM, 'hueoi ground walks', false), lawn.mesh(lawnM, 'hueoi ground lawn', false), mulch.mesh(mulchM, 'hueoi ground mulch', false),
     walls.mesh(stucco, 'hueoi walls'), stone.mesh(stoneM, 'hueoi walls stone'), tiles.mesh(tileM, 'hueoi walls tiles'), flat.mesh(flatM, 'hueoi walls roofs', false), glass.mesh(glassM, 'hueoi walls glass', false), signs.mesh(signM, 'hueoi walls signs', false),
     paint.mesh(paintM, 'hueoi fine paint', false), metal.mesh(plainM, 'hueoi fine metal'), lamps.mesh(lampM, 'hueoi fine lamps', false)];
+  if (P.wayIn && (P.wayIn.stops || []).length) { const t = stopTex(); out.push(marks.mesh(off(new THREE.MeshStandardMaterial({ map: t, alphaTest: 0.5, roughness: 0.85 }), -4), 'hueoi fine marks', false)); }
   out.push(block.mesh(blockM, 'hueoi walls block'), teal.mesh(tealM, 'hueoi walls teal', false), fabric.mesh(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.85, side: THREE.DoubleSide }), 'hueoi fine fabric'));
   const named = P.blocks.flatMap(b => (b.fronts || []).flatMap(f => f.units)).find(u => u.letters), opened = P.blocks.flatMap(b => (b.fronts || []).flatMap(f => f.units)).find(u => u.open || u.suite);
   let lettersM = null, neonM = null;
