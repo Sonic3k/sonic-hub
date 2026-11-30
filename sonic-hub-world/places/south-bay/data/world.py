@@ -1628,7 +1628,8 @@ DRIVES.append(('Emerald Street', (4307.8, 9009.5), 6.4))
 HUEOI = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'hueoi.json')))
 SITE_WAYS |= set(HUEOI['ways']); SITE_AISLES |= set(HUEOI['aisles'])
 RAMP_FEET |= {'398204301', '159864304', '159864291'}             # (I-405's ramps that meet Inglewood Ave at grade south of the centre: both routes drive past their mouths)
-DRIVES.append(('Inglewood Avenue', (3098.0, HUEOI['wayIn']['z0'] / 2 + HUEOI['wayIn']['z1'] / 2), 12.0))
+_z0, _z1, _zj = HUEOI['wayIn']['z0'], HUEOI['wayIn']['z1'], 3238.2                 # (the way in straddles the crossing's middle, where Inglewood's way north of it meets the one south: a drop on each)
+DRIVES += [('Inglewood Avenue', (3098.0, (_z0 + _zj) / 2), _zj - _z0 + 0.6), ('Inglewood Avenue', (3098.0, (_zj + _z1) / 2 + 0.3), _z1 - _zj + 0.6)]
 _HUEOI = dict(to='Phở Huế Ơi · 4051 Inglewood Ave', b=tuple(HUEOI['arrive']['b']), home='hueoi', note='Xe đỗ trước quán, trong bãi của khu Vons.',
               tail=[tuple(p) for p in HUEOI['arrive']['tail']], tail_v=3.4, tail_name='Lối vào khu Vons',
               park=dict(x=HUEOI['park']['x'], z=HUEOI['park']['z'], a=HUEOI['park']['a'], eye=tuple(HUEOI['park']['eye'])))
