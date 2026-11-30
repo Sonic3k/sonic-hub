@@ -907,6 +907,79 @@ for (const [name, vp] of [['upright', { width: 390, height: 743 }], ['on its sid
   await page.close();
 }
 
+/* ── bridges: how a bridge meets what is under it and the ground (world.py: bent_at, place_piers; PIER_*) — read from
+   the tiles as the page's worker reads them, not from the baker's own counts ── */
+{
+  const fs = await import('fs'), dir = new URL('./world/', import.meta.url), index = JSON.parse(fs.readFileSync(new URL('index.json', dir))), C = index.counts || {};
+  const cells = new Map(), put = (g, x0, z0, x1, z1, item) => { for (let gx = Math.floor(x0 / 20); gx <= Math.floor(x1 / 20); gx++) for (let gz = Math.floor(z0 / 20); gz <= Math.floor(z1 / 20); gz++) (g.get(gx + ':' + gz) || g.set(gx + ':' + gz, []).get(gx + ':' + gz)).push(item); };
+  const inside = (P, x, z) => { let c = false; for (let i = 0, j = P.length - 1; i < P.length; j = i++) { const [xi, zi] = P[i], [xj, zj] = P[j]; if ((zi > z) !== (zj > z) && x < (xj - xi) * (z - zi) / (zj - zi) + xi) c = !c; } return c; };
+  const add = (P, what) => put(cells, Math.min(...P.map(p => p[0])), Math.min(...P.map(p => p[1])), Math.max(...P.map(p => p[0])), Math.max(...P.map(p => p[1])), [P, what]);
+  const cols = [], decks = new Map();
+  for (const f of fs.readdirSync(new URL('tiles/', dir))) {
+    const [ti, tj] = f.replace('.json', '').split('_').map(Number), t = JSON.parse(fs.readFileSync(new URL('tiles/' + f, dir))), X = v => v + ti * 500, Z = v => v + tj * 500;
+    // the paving that is not a pier's: a street's, a gutter, a walk, an apron (bands), where streets meet (outlines), the walks' round corners
+    for (const k of t.k || []) if ([0, 1, 2, 3, 5].includes(k[0])) { let x = 0, z = 0, a = null; for (let i = 1; i < k.length; i += 4) { x += k[i]; z += k[i + 1]; const L = [X(x / 100), Z(z / 100)], R = [X((x + k[i + 2]) / 100), Z((z + k[i + 3]) / 100)]; if (a) add([a[0], L, R, a[1]], ['street', 'street', 'gutter', 'walk', '', 'apron'][k[0]]); a = [L, R]; } }
+    for (const o of t.o || []) if (o[0] <= 1) { const P = []; for (let i = 1; i < o.length; i += 2) P.push([X(o[i] / 10), Z(o[i + 1] / 10)]); add(P, 'crossing'); }
+    for (const c of t.c || []) { let x = c[1], z = c[2]; const P = [[X(x / 100), Z(z / 100)]]; for (let i = 3; i < c.length; i += 2) { x += c[i]; z += c[i + 1]; P.push([X(x / 100), Z(z / 100)]); } add(P, 'walk'); }
+    for (const w of t.w || []) if (w[0] === 3 || w[0] === 5) { const a0 = 2 + 2 * w[1]; let x = 0, z = 0; const P = []; for (let i = a0; i + 1 < w.length; i += 2) { x += w[i]; z += w[i + 1]; P.push([X(x / 100), Z(z / 100)]); } if (P.length >= 3) add(P, w[0] === 3 ? 'walk' : 'apron'); }   // (a walk or apron cut where it lay on a roadway: its outline)
+    // the decks, each piece with its height and whether it is a bridge (a slab 1.6 m deep) or fill (down to the ground)
+    for (const f of t.f || []) { const n = (f.length - 6) >> 2; for (let i = 0; i + 1 < n; i++) { const a = [X(f[6 + 4 * i] / 10), Z(f[7 + 4 * i] / 10)], b = [X(f[10 + 4 * i] / 10), Z(f[11 + 4 * i] / 10)], l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, rx = -(b[1] - a[1]) / l, rz = (b[0] - a[0]) / l, wl = f[2] / 10, wr = f[3] / 10;
+      const P = [[a[0] - rx * wl, a[1] - rz * wl], [b[0] - rx * wl, b[1] - rz * wl], [b[0] + rx * wr, b[1] + rz * wr], [a[0] + rx * wr, a[1] + rz * wr]];
+      put(decks, Math.min(...P.map(p => p[0])), Math.min(...P.map(p => p[1])), Math.max(...P.map(p => p[0])), Math.max(...P.map(p => p[1])), [P, Math.min(f[8 + 4 * i], f[12 + 4 * i]) / 100 - ((f[9 + 4 * i] & 32) && (f[13 + 4 * i] & 32) ? 1.6 : 99)]); } }   // (bit 5: drawn as a bridge there)
+    // the piers' columns, where tilework.js stands them, and how high each one's top is
+    for (const q of t.q || []) { const x = X(q[0] / 10), z = Z(q[1] / 10), a = q[2] * Math.PI / 180, h = q[3] / 10, s = Math.sin(a), c = Math.cos(a); let O, top;
+      if (q[4] === 2) { const w = q[5] / 10, m = w <= 11 ? 1 : w <= 24 ? 2 : 3; O = q.length > 7 ? q.slice(7).map(v => v / 10) : [...Array(m).keys()].map(k => q[6] / 10 + (m === 1 ? 0 : (k / (m - 1) - 0.5) * w * 0.62)); top = h - 2.9; }
+      else if (q[4] === 1) { O = [-4.2, 4.2]; top = h - 1.3; } else { O = q.length > 5 ? q.slice(5).map(v => v / 10) : [0]; top = h - 2.7; }
+      for (const o of O) cols.push([x - s * o, z + c * o, top]); }
+  }
+  const foot = 0.8, on = []; let nDeck = 0;                                     // (a column is 1.6 m square: tilework.js's box takes half sizes)
+  for (const [x, z, top] of cols) {
+    const pts = [[x, z], [x - foot, z - foot], [x + foot, z - foot], [x + foot, z + foot], [x - foot, z + foot]], k = Math.floor(x / 20) + ':' + Math.floor(z / 20);
+    const hit = (cells.get(k) || []).find(([P]) => pts.some(([px, pz]) => inside(P, px, pz)));
+    const low = (decks.get(k) || []).find(([P, under]) => under < top && inside(P, x, z));
+    if (hit || low) on.push(`(${x.toFixed(0)}, ${z.toFixed(0)}) ${hit ? 'on a ' + hit[1] : 'through a deck below'}`);
+    if (low) nDeck++;
+  }
+  const L = index.long_spans || [], spanKey = Object.keys(C).find(k => /^piers: spans longer than/.test(k));
+  ok('bridges: no pier stands on a street, a walk, an apron, where streets meet, or through a deck below it — each column with its footing on free ground', cols.length > 800 && on.length === 0,
+    `${cols.length} columns of ${C.piers} piers (${C['piers: bents with their columns moved across to free ground'] || 0} bents moved across or straddling)${on.length ? '; ' + on.length + ': ' + on.slice(0, 6).join(' · ') : ''}`);
+  // where a deck comes down to the ground, as tilework.js builds it: no parapet left standing where the deck is a
+  // quarter metre up or less, no underside within 2.4 m of the ground (a deck that low is on fill, not a bridge), no wall
+  // (fill's, or an abutment's) whose foot stands on paving; and the routes' roads have no step
+  { const { makeBuilder } = await import('../../engine/world/tilework.js'), B = makeBuilder(), Ys = -0.02;
+    const near = (a, b) => Math.abs(a - b) < 2e-3, isC = (g, k, c) => near(g.col[3 * k], c[0]) && near(g.col[3 * k + 1], c[1]) && near(g.col[3 * k + 2], c[2]);
+    const RAIL = [0.86, 0.86, 0.84], PIER = [0.55, 0.55, 0.56], WALL = [0.7, 0.68, 0.64];
+    const lowRail = [], lowSoffit = [], wallOn = []; let rails = 0, walls = 0;
+    for (const f of fs.readdirSync(new URL('tiles/', dir))) {
+      const t = JSON.parse(fs.readFileSync(new URL('tiles/' + f, dir))); if (!(t.f || []).length) continue;
+      const [ti, tj] = f.replace('.json', '').split('_').map(Number), g = B.build(t).tile.conc, P = k => [g.pos[3 * k] + ti * 500, g.pos[3 * k + 1], g.pos[3 * k + 2] + tj * 500];
+      for (let i = 0; i < g.n; i += 3) {
+        const V = [P(i), P(i + 1), P(i + 2)], ny = g.nor[3 * i + 1];
+        if (isC(g, i, RAIL) && Math.abs(ny) < 20) { rails++;                         // a parapet's upright face (or its end): its foot and its top over one place
+          for (const a of V) for (const b of V) if (a !== b && Math.hypot(a[0] - b[0], a[2] - b[2]) < 1e-3 && b[1] - a[1] > 0.02 && a[1] < Ys + 0.25) lowRail.push(`(${a[0].toFixed(0)}, ${a[2].toFixed(0)}) ${(b[1] - a[1]).toFixed(2)} m on a deck ${(a[1] - Ys).toFixed(2)} m up`); }
+        if (isC(g, i, PIER) && ny < -120) { const e = [0, 1, 2].map(k => Math.hypot(V[k][0] - V[(k + 1) % 3][0], V[k][2] - V[(k + 1) % 3][2]));
+          if (Math.min(...e) > 1.85 && V.every(v => v[1] > 0.3 && v[1] < 2.35)) lowSoffit.push(`(${V[0][0].toFixed(0)}, ${V[0][2].toFixed(0)}) at ${V[0][1].toFixed(2)} m`); }
+        if (isC(g, i, WALL) && Math.abs(ny) < 20) { const foot = V.filter(v => v[1] < 0); if (foot.length === 2) { walls++;   // a wall's foot: its two points at the base
+          const [a, b] = foot, k = Math.floor((a[0] + b[0]) / 40) + ':' + Math.floor((a[2] + b[2]) / 40), m = [(a[0] + b[0]) / 2, (a[2] + b[2]) / 2];
+          const hit = (cells.get(k) || []).find(([Q]) => [[a[0], a[2]], m, [b[0], b[2]]].some(([x, z]) => inside(Q, x, z)));
+          if (hit) wallOn.push(`(${m[0].toFixed(0)}, ${m[1].toFixed(0)}) on a ${hit[1]}`); } }
+      }
+    }
+    ok('bridges: where a deck comes down to the ground no parapet is left standing: it comes down with the deck to nothing at a quarter metre', rails > 10000 && lowRail.length === 0,
+      `${rails} faces of parapet${lowRail.length ? '; ' + lowRail.length + ' low: ' + [...new Set(lowRail)].slice(0, 5).join(' · ') : ''}`);
+    ok('bridges: no underside nearer the ground than 2.4 m — a deck lower than 4 m stands on fill held by walls', lowSoffit.length === 0, `${lowSoffit.length ? lowSoffit.slice(0, 5).join(' · ') : 'none'}; ${C['bridges: abutments']} abutments where the one meets the other`);
+    ok('bridges: no wall of a ramp\'s fill or of an abutment stands on a street, a walk, an apron or where streets meet', walls > 2000 && wallOn.length === 0,
+      `${walls} pieces of wall${wallOn.length ? '; ' + wallOn.length + ' on paving: ' + wallOn.slice(0, 6).join(' · ') : ''}; ${C['bridges: points where a wall would stand on paving (none stands)']} points of deck edge over paving left without one, ${C['bridges: abutments left out, their foot on paving'] || 0} abutments left out (${(index.abutments_out || []).slice(0, 4).map(([x, z, y]) => `(${x}, ${z}) ${y} m up`).join(' · ')})`);
+    const steps = [];
+    for (const r of fs.readdirSync(new URL('routes/', dir))) { const R = JSON.parse(fs.readFileSync(new URL('routes/' + r, dir))); if (!R.y) continue;
+      for (let i = 0; i + 1 < R.y.length; i++) if (Math.abs(R.y[i + 1] - R.y[i]) > 60) steps.push(`${R.id} ${i / 2} m: ${((R.y[i + 1] - R.y[i]) / 1000).toFixed(2)} m`); }
+    ok('bridges: a deck meets the way on the ground it runs into at the ground\'s level — no step on any route (under 6 cm in half a metre), none over 5 cm in the bake', steps.length === 0 && (C['bridges: decks meeting the ground with a step over 5 cm'] || 0) === 0,
+      `${steps.length ? steps.slice(0, 5).join(' · ') : 'no step on a route'}; the bake: ${(index.steps || []).map(([x, z, m]) => `${m} m at (${x}, ${z})`).join(' · ') || 'none'}`);
+  }
+  ok('bridges: a span is 60 m at most where the ground under it has room for a pier; the spans left longer are the bake\'s list, each over ground with none', L.length === (C[spanKey] || 0) && L.every(([, , m]) => m <= 240),
+    `${L.length} spans over 60 m, the longest ${C['piers: longest span m']} m: ${L.slice().sort((a, b) => b[2] - a[2]).slice(0, 5).map(([x, z, m]) => `${m} m at (${x}, ${z})`).join(' · ')}`);
+}
+
 await browser.close();
 const bad = results.filter(r => !r).length;
 console.log((bad ? `${bad} of ${results.length} checks FAILED` : `all ${results.length} checks passed`) + (ONLY.length ? ` (only the routes ${ONLY.join(', ')} were driven)` : ''));

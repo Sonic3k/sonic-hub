@@ -150,7 +150,7 @@ def hull(P):
 
 WHERE = []
 
-def layout(W, roads, service, drives=(), median_w=None, islands=None, crosswalks=(), walks=None, medians_known=None):
+def layout(W, roads, service, drives=(), median_w=None, islands=None, crosswalks=(), walks=None, medians_known=None, decks=()):
     """→ what the streets are made of, and what the routes need to know of them:
       bands    [(kind, [(x, z, lx, lz, rx, rz)])]   strips: the road's own line under each point (to cut the strip into
                                             tiles by), then the strip's left and right edge there, looking along the
@@ -1139,7 +1139,7 @@ def layout(W, roads, service, drives=(), median_w=None, islands=None, crosswalks
     audit['signals without a crosswalk'] = sum(1 for j in junctions if j['signal'] and not any(l.get('synth') or any(mk for _, mk in l['xw']) for l in j['legs']))
     audit['corners whose outline crosses itself'] += 0; audit['corners left pointed (an arm curves away)'] += 0; audit['crossings paved out to their outermost points'] += 0; audit['crossings paved as the union of their roadways'] += 0
     audit['islands'] += 0; audit['streets with cars at the kerb m'] = round(sum(r['cl'][-1] for r in roads if any(d in 'pq' for d, _ in r['prof']) and not r['bridge']))
-    RW = roadway_first(roads, bands, bsrc, polys, psrc, corners, csrc, figures, fsrc, audit, halves)
+    RW = roadway_first(roads, bands, bsrc, polys, psrc, corners, csrc, figures, fsrc, audit, halves, decks)   # (decks: a ramp's deck where it lies on the ground — world.py, bridges — is roadway too, not drawn here)
     return dict(bands=RW['bands'], polys=polys, corners=RW['corners'], walks=RW['walks'], marks=marks, figures=RW['figures'], poles=poles, signs=signs, medians=medians, junctions=junctions, jat=jat, legat=legat, sides=sides, audit=audit, use=use, hwf=hwf, steps=steps, car_clear=RW['car_clear'])
 
 
@@ -1172,7 +1172,7 @@ def no_holes(p):
     halves = [shapely.box(x0 - 1, z0 - 1, c.x, z1 + 1), shapely.box(c.x, z0 - 1, x1 + 1, z1 + 1)]
     return [q for h in halves for part in polys_of(p.intersection(h)) for q in no_holes(part) if q.area > 1e-4]
 
-def roadway_first(roads, bands, bsrc, polys, psrc, corners, csrc, figures, fsrc, audit, halves):
+def roadway_first(roads, bands, bsrc, polys, psrc, corners, csrc, figures, fsrc, audit, halves, decks=()):
     pieces, owner, layer = [], [], []
     for (kind, pts), ri in zip(bands, bsrc):
         if kind not in (STREET, STREET_BOX): continue
@@ -1185,6 +1185,8 @@ def roadway_first(roads, bands, bsrc, polys, psrc, corners, csrc, figures, fsrc,
             for q in valid([lft(a), lft(b), (b[4], b[5]), (a[4], a[5])]): pieces.append(q); owner.append(('r', ri)); layer.append(r['layer'])
     for (kind, ring), src in zip(polys, psrc):
         for q in valid(ring): pieces.append(q); owner.append(src[:2]); layer.append(src[2])
+    for k, (ring, lay) in enumerate(decks):
+        for q in valid(ring): pieces.append(q); owner.append(('d', k)); layer.append(lay)
     full = shapely.STRtree(pieces)
     shrunk = [q.buffer(-TOL) for q in pieces]; si = [i for i, q in enumerate(shrunk) if not q.is_empty]
     tight = shapely.STRtree([shrunk[i] for i in si])

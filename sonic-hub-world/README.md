@@ -124,7 +124,7 @@ load, and what a frame may cost is checked.
 - **Tiles.** The ground comes 500 m at a time: `places/<id>/data/world.py` turns OpenStreetMap extracts into
   `places/<id>/world/` (`index.json`, `routes.json`, `tiles/<i>_<j>.json`; the build copies it to `dist/world/<id>/`).
   Everything that needs the whole network is worked out there — the streets (below), signal poles, street trees,
-  the cars in the lots, the piers of a viaduct (none in a road). `engine/world/tiles.js` holds the 5 × 5 squares
+  the cars in the lots, the piers of a viaduct (on free ground only: see Bridges). `engine/world/tiles.js` holds the 5 × 5 squares
   round the eye; each is built in a Worker (`tilework.js`, a function with no outer names) into five meshes and a
   few instanced ones, and dropped 1.5 km on.
 - **Streets.** One set of rules lays out every street of a world, the way California lays its streets out
@@ -172,6 +172,29 @@ load, and what a frame may cost is checked.
   crossing whose outline crosses itself is paved as the union of what is road there (its arms' roadways, what lies
   behind each round corner, the room between a divided road's roadways), not as the hull of its points. index.json
   `streets` counts it all; the checks hold the square metres on a roadway, the cars on one and the hulls to 0.
+- **Bridges.** The freeways, their ramps and the streets that bridge them are drawn from their lines and heights
+  (`data/heights.py`: every height a guess by rule). How a bridge meets what is under it, by rule in `world.py`
+  (`PIER_*`, `bent_at`, `place_piers`): a pier's columns stand only on ground nothing else uses — never on a street's
+  pavement, a gutter, a walk, an apron, the paving where streets meet (the streets' own outlines, as the tiles draw
+  them), a service way, a site built by hand, nor through a deck lying lower. Where the deck is over 4 m up the bents
+  stand about every 34 m, moved along the deck to free ground, no span longer than 60 m where there is free ground
+  within it (about what a Caltrans cast-in-place box girder spans; I-405 over Inglewood Ave needs 47 m at its skew); a
+  bent whose usual columns would stand on paving has them moved across within the deck (two, or one under a
+  hammerhead, as I-105's over Imperial Highway's median), or straddles what is below — a column each side within
+  14 m of the deck's edges, its cap 5.1 m clear — and a span with no free ground at all is left longer, listed in
+  `index.json` (`long_spans`). No car is parked round a column. The bake uses `shapely` for the paving
+  (`pip install shapely`); the page gets nothing new.
+  How a deck meets the ground, by rule: a deck is drawn as a bridge (fascia, soffit 1.6 m under it, piers) only
+  where it is over 4 m up and is a bridge, or lies over paving, where no fill can stand; lower it stands on fill held
+  by walls, and where the two meet, or a bridge ends, an abutment closes the space under the soffit (left out where
+  its foot would stand on paving: `abutments_out`). A wall of fill never stands on paving: there the deck's edge is a
+  fascia and its underside is closed. The parapet is 0.86 m where the deck is a metre up and comes down with it to
+  nothing at 0.25 m; where it begins or ends at height its end is closed. Every ramp that meets a street at grade
+  lies on the street's level across its pavement (the hand list `RAMP_FEET` is now a rule; such a ramp is not cut,
+  so the routes keep their lines), its deck stops at the kerb, the street's walk drops to an apron across its mouth,
+  and what that takes off is let out over 60 m, along the way it goes on into where it is shorter; a link from a
+  street to a street that passes over nothing lies on the ground; and a deck that ends at a way on the ground comes
+  down to it over 15 m, with no step (where a way leaves the ground it was cut 0.15 m up).
 - **Plants.** `engine/plants.js` builds every tree, palm, shrub and hedge of every place the way real-time worlds
   do: a crown is cards all the way in — sprays of leaves cut out by alpha (alpha test; alpha to coverage where the
   screen is multisampled) on its skin, fewer, bigger and darker ones in its shade, and nothing solid inside (the

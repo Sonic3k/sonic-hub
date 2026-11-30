@@ -337,12 +337,26 @@ export function makeBuilder() {
       const quad = (A, p0, p1, p2, p3, nx, ny, nz, c, uv) => {                    // (uv: u, v of p0 … p3)
         // its two triangles wound to face the way its normal says, whichever side of a deck it stands on (a parapet's
         // faces on the left were wound the right side's way: inside out, so not drawn from the side they face)
-        const ux = p2[0] - p0[0], uy = p2[1] - p0[1], uz = p2[2] - p0[2], vx = p1[0] - p0[0], vy = p1[1] - p0[1], vz = p1[2] - p0[2];
-        const facing = (uy * vz - uz * vy) * nx + (uz * vx - ux * vz) * ny + (ux * vy - uy * vx) * nz >= 0;
+        // (from the triangle 0 1 2, or 0 2 3 where 0 1 2 has no area: a parapet that comes down to nothing at one end)
+        const side = (a, b, c) => { const ux = c[0] - a[0], uy = c[1] - a[1], uz = c[2] - a[2], vx = b[0] - a[0], vy = b[1] - a[1], vz = b[2] - a[2], X = uy * vz - uz * vy, Yy = uz * vx - ux * vz, Z = ux * vy - uy * vx; return [X * nx + Yy * ny + Z * nz, Math.hypot(X, Yy, Z)]; };
+        const s012 = side(p0, p1, p2), facing = (s012[1] > 1e-6 ? s012[0] : side(p0, p2, p3)[0]) >= 0;
         for (const k of facing ? [0, 2, 1, 0, 3, 2] : [0, 1, 2, 0, 2, 3]) { const q = [p0, p1, p2, p3][k]; A.v(q[0], q[1], q[2], nx, ny, nz, c, uv ? uv[2 * k] : 0, uv ? uv[2 * k + 1] : 0); } };
       const up = h => h > 0.25;
+      // (bridge: the map's tag; the bake decides what is drawn as one, bit 5)
+      // the parapet stands 0.86 m where the deck is a metre up or more; below that it comes down with the deck to nothing
+      // at 0.25 m (its end where a ramp comes down to the ground: no block left standing on the ground). Where it begins
+      // or ends at height (another deck joins), its end is closed. A bridge is drawn as one (fascia, soffit) where the
+      // bake says (bit 5: more than 4 m up); lower it stands on fill held by walls; where the two meet, and where a
+      // bridge's deck ends, an abutment wall closes the space under the soffit (bit 4)
+      const ph = i => { const v = 0.86 * Math.max(0, Math.min(1, (H[i] - Y.street - 0.25) / 0.75)); return v < 0.05 ? 0 : v; };
+      const bseg = i => (F[i] & 32) && (F[i + 1] & 32);
+      for (let i = 0; i < n; i++) if (F[i] & 16) {
+        const [lx, lz] = at(i, -wl), [rx, rz] = at(i, wr), tx = RZ[i], tz = -RX[i];
+        quad(conc, [lx, Y.base, lz], [rx, Y.base, rz], [rx, H[i] - 1.6, rz], [lx, H[i] - 1.6, lz], tx, 0, tz, CONC.wall);
+        quad(conc, [rx, Y.base, rz], [lx, Y.base, lz], [lx, H[i] - 1.6, lz], [rx, H[i] - 1.6, rz], -tx, 0, -tz, CONC.wall);
+      }
       for (let i = 0; i < n - 1; i++) {
-        const j = i + 1, hide = (F[i] & 8) && (F[j] & 8);
+        const j = i + 1, hide = (F[i] & 8) && (F[j] & 8), br = bseg(i);
         const [lx0, lz0] = at(i, -wl), [lx1, lz1] = at(j, -wl), [rx0, rz0] = at(i, wr), [rx1, rz1] = at(j, wr);
         if (!hide) {                                                                 // the deck: u along (a joint every 15 ft), v across (a joint between lanes)
           const v0 = (tw / 2 - wl) / 3.66, v1 = (tw / 2 + wr) / 3.66, u0 = S[i] / 4.57, u1 = S[j] / 4.57;
@@ -357,27 +371,46 @@ export function makeBuilder() {
             for (let c = Math.floor(S[i] / 14.63) * 14.63; c < S[j]; c += 14.63) { const a = Math.max(c, S[i]), b = Math.min(c + 3.66, S[j]); if (b > a + 0.05) line(o, 0.12, PAINT.white, a, b); }
           }
         }
+        const nowall = b => (F[i] & b) && (F[j] & b);                               // (bits 6, 7: no wall on that side — its foot would stand on paving)
         for (const [bit, o, s] of [[1, -wl, -1], [2, wr, 1]]) {
+          const free = !nowall(bit === 1 ? 64 : 128);
           const on = (F[i] & bit) && (F[j] & bit), [ax, az] = at(i, o), [bx, bz] = at(j, o), [cx, cz] = at(i, o - s * 0.45), [dx, dz] = at(j, o - s * 0.45), [ex, ez] = at(i, o - s * 0.22), [gx, gz] = at(j, o - s * 0.22);
           const nx = RX[i] * s, nz = RZ[i] * s;
-          if (on && (up(H[i]) || up(H[j]))) {                                         // the parapet: a Caltrans concrete rail, 0.86 m
-            quad(conc, [cx, H[i], cz], [dx, H[j], dz], [gx, H[j] + 0.86, gz], [ex, H[i] + 0.86, ez], -nx * 0.9, 0.42, -nz * 0.9, CONC.rail);
-            quad(conc, [ex, H[i] + 0.86, ez], [gx, H[j] + 0.86, gz], [bx, H[j] + 0.86, bz], [ax, H[i] + 0.86, az], 0, 1, 0, CONC.rail);
-            quad(conc, [ax, H[i] + 0.86, az], [bx, H[j] + 0.86, bz], [bx, H[j], bz], [ax, H[i], az], nx, 0, nz, CONC.rail);
+          const pa = ph(i), pb = ph(j);
+          if (on && (pa > 0 || pb > 0)) {                                             // the parapet: a Caltrans concrete rail, 0.86 m
+            quad(conc, [cx, H[i], cz], [dx, H[j], dz], [gx, H[j] + pb, gz], [ex, H[i] + pa, ez], -nx * 0.9, 0.42, -nz * 0.9, CONC.rail);
+            quad(conc, [ex, H[i] + pa, ez], [gx, H[j] + pb, gz], [bx, H[j] + pb, bz], [ax, H[i] + pa, az], 0, 1, 0, CONC.rail);
+            quad(conc, [ax, H[i] + pa, az], [bx, H[j] + pb, bz], [bx, H[j], bz], [ax, H[i], az], nx, 0, nz, CONC.rail);
+            // its ends, closed where the run of it begins or ends at height (the side before or after it open)
+            if (pa > 0.02 && (i === 0 ? false : !((F[i - 1] & bit) && (F[i] & bit)))) quad(conc, [cx, H[i], cz], [ex, H[i] + pa, ez], [ax, H[i] + pa, az], [ax, H[i], az], -RZ[i], 0, RX[i], CONC.rail);
+            if (pb > 0.02 && (j === n - 1 ? false : !((F[j] & bit) && (F[j + 1] & bit)))) quad(conc, [dx, H[j], dz], [gx, H[j] + pb, gz], [bx, H[j] + pb, bz], [bx, H[j], bz], RZ[j], 0, -RX[j], CONC.rail);
           }
-          if (on && bridge && (up(H[i]) || up(H[j]))) quad(conc, [ax, H[i], az], [bx, H[j], bz], [bx, H[j] - 1.6, bz], [ax, H[i] - 1.6, az], nx, 0, nz, CONC.deck);   // its fascia
-          if (on && !bridge && (up(H[i]) || up(H[j]))) quad(conc, [ax, H[i], az], [bx, H[j], bz], [bx, Y.base, bz], [ax, Y.base, az], nx, 0, nz, CONC.wall, [S[i] / 3, H[i] / 3, S[j] / 3, H[j] / 3, S[j] / 3, 0, S[i] / 3, 0]);   // fill held by walls
+          if (on && (br || !free) && (up(H[i]) || up(H[j]))) quad(conc, [ax, H[i], az], [bx, H[j], bz], [bx, H[j] - 1.6, bz], [ax, H[i] - 1.6, az], nx, 0, nz, CONC.deck);   // its fascia
+          if (on && !br && free && (up(H[i]) || up(H[j]))) quad(conc, [ax, H[i], az], [bx, H[j], bz], [bx, Y.base, bz], [ax, Y.base, az], nx, 0, nz, CONC.wall, [S[i] / 3, H[i] / 3, S[j] / 3, H[j] / 3, S[j] / 3, 0, S[i] / 3, 0]);   // fill held by walls
         }
-        if (bridge && !hide && (up(H[i]) || up(H[j]))) quad(conc, [lx0, H[i] - 1.6, lz0], [rx0, H[i] - 1.6, rz0], [rx1, H[j] - 1.6, rz1], [lx1, H[j] - 1.6, lz1], 0, -1, 0, CONC.pier);   // the soffit
+        if ((br || nowall(64) || nowall(128)) && !hide && (up(H[i]) || up(H[j]))) quad(conc, [lx0, H[i] - 1.6, lz0], [rx0, H[i] - 1.6, rz0], [rx1, H[j] - 1.6, rz1], [lx1, H[j] - 1.6, lz1], 0, -1, 0, br ? CONC.pier : CONC.wall);   // the soffit (under fill with a side left open: the fill's underside)
       }
     }
     /* their piers: one column with a hammerhead under a track or a narrow deck, two under a wide one */
     for (const q of t.q || []) {
       const x = q[0] / 10, z = q[1] / 10, ang = q[2] * Math.PI / 180, h = q[3] / 10, depth = q[4] === 0 ? 1.7 : 1.3;
       if (q[4] === 2) {                                                             // under a freeway's deck: round columns (squared here), a cap across them
-        const w = q[5] / 10, c = q[6] / 10, m = w <= 11 ? 1 : w <= 24 ? 2 : 3, sx = Math.sin(ang), cz = Math.cos(ang), top = h - 1.6;
+        const w = q[5] / 10, c = q[6] / 10, sx = Math.sin(ang), cz = Math.cos(ang), top = h - 1.6;
+        if (q.length > 7) {                                                         // (columns moved across to free ground: world.py's bent; the cap spans them and the deck's middle 60 %)
+          const O = q.slice(7).map(v => v / 10), a = Math.min(c - w * 0.4, Math.min(...O) - 0.8), b = Math.max(c + w * 0.4, Math.max(...O) + 0.8);   // (box sizes are halves)
+          for (const o of O) conc.box(x - sx * o, z + cz * o, ang, 0.8, 0.8, Y.base, top - 1.3, CONC.pier);
+          conc.box(x - sx * (a + b) / 2, z + cz * (a + b) / 2, ang, 0.9, (b - a) / 2, top - 1.3, top, CONC.pier);
+          continue;
+        }
+        const m = w <= 11 ? 1 : w <= 24 ? 2 : 3;
         for (let k = 0; k < m; k++) { const o = c + (m === 1 ? 0 : (k / (m - 1) - 0.5) * w * 0.62); conc.box(x - sx * o, z + cz * o, ang, 0.8, 0.8, Y.base, top - (m > 1 ? 1.3 : 1.0), CONC.pier); }
         conc.box(x - sx * c, z + cz * c, ang, 0.9, m > 1 ? w * 0.4 : 1.5, top - (m > 1 ? 1.3 : 1.0), top, CONC.pier);
+        continue;
+      }
+      if (q[4] === 0 && q.length > 5) {                                            // (a rail's bent with its column moved, or a straddle bent: world.py's bent_at)
+        const O = q.slice(5).map(v => v / 10), sx = Math.sin(ang), cz = Math.cos(ang), a = Math.min(-2.2, Math.min(...O) - 0.85), b = Math.max(2.2, Math.max(...O) + 0.85), top = h - depth;
+        for (const o of O) conc.box(x - sx * o, z + cz * o, ang, 0.85, 0.7, Y.base, top - 1.0, CONC.pier);
+        conc.box(x - sx * (a + b) / 2, z + cz * (a + b) / 2, ang, 0.9, (b - a) / 2, top - 1.0, top, CONC.pier);
         continue;
       }
       if (q[4] !== 1) { conc.box(x, z, ang, 0.85, 0.7, 0, h - depth - 0.9, CONC.pier); conc.box(x, z, ang, 0.9, 2.2, h - depth - 0.9, h - depth, CONC.pier); }
