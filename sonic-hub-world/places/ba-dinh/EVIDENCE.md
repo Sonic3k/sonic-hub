@@ -71,9 +71,25 @@ come from the drawing's west — the gallery side, NNE — where the evening sun
   aerial pictures (Global ML Building Footprints, 2026-02, © Microsoft, ODbL; `ms/footprints.json`): about 11,000,
   a row of tube houses traced as one cut into houses 3.4–5.6 m wide. A roof that hangs over a lane is cut back to the
   lane's edge on the side where most of it stands (about 4,500 cut, 200 small ones left out); in front of a school
-  gate the ground is kept clear. Their floors (two to five), fronts and signs are made up, and flagged so; blocks of
-  flats, towers and schools have windows all round, tube houses a front and party walls. The made-up rows (`FILL`)
-  are off since the footprints came in.
+  gate the ground is kept clear. Their floors, fronts and signs are made up, and flagged so: three to seven floors as
+  his clips of 2013 and photographs of 2014 show the lanes round K4 and ngõ 294 (3: 12 %, 4: 30 %, 5: 32 %, 6: 18 %,
+  7: 8 %; under 20 m² two or three). Blocks of flats, towers and schools have windows all round, tube houses a front
+  and party walls. The made-up rows (`FILL`) are off since the footprints came in.
+- **How a house is built** (`engine/cells/citywork.js`), the ways of building those clips and photographs show: each
+  tube house its own paint; every storey over the shop a balcony with a balustrade of turned balusters, or iron rails,
+  or windows over a ledge, or a cage of bars; air conditioners hung beside the windows; side walls of raw concrete
+  where they stand over the next house; on the roof a terrace, the stair's hut under a pyramid of red, green or blue
+  tiles, a pavilion on posts, the steel tanks, or the bars of a floor begun and left. Estate blocks: grey or blue-grey
+  render with its panels' joints, small hoods over the windows, cages and rooms built out over the street.
+- **The houses his photographs show** (`KNOWN`): each frame's pose found, the model looked at from the same pose, and
+  each house in the frame built as the frame shows it — floors, paint, every storey, the roof, which way its front
+  looks; where the frame puts a front elsewhere than the traced footprint, the frame's outline replaces it. So far
+  three frames of MVI_3109 (9 June 2013, 18:05): from the parents' balcony at 216° (the terrace house with its green
+  and red pavilions, the yellow house of seven floors, the box of six with its hut and rebar, the cream house with the
+  red pyramid on steel), down on ngõ 3 Vạn Phúc at 283° (five fronts), and from the stair at the fifth floor at 321°
+  (the two estate blocks where the tower of 2016 stands, and the lower one in front). Where the same frames show no
+  tree over the roofs, the trees the 2013 picture gives there are left out (`CLEAR`: 37). Open: from the balcony at
+  216° the model puts Lotte Center (topped out July 2013) right of the box, where the frame shows sky.
 - **Trees**: every crown in the picture of 13/6/2013 (`data/trees.py` → `trees/crowns.json`: about 11,000, mean
   radius 4 m), where it stood and as wide as it was; a trunk under a crown that hangs over a roadway stands at the
   roadway's edge. Kinds where they are written down: Kim Mã old xà cừ along the median and bằng lăng beside (Tiền
@@ -89,7 +105,8 @@ come from the drawing's west — the gallery side, NNE — where the evening sun
   houses whose height the map does not give, made up or not, are kept below that line, roof huts included
   (`SUN_LINE`; 9 houses). The page's checks cast rays from the loggia towards the sun and find nothing in the way.
 - Built after 2012 and left out: Dolce, Golden Armor, Lancaster, Metropolis, Capital Place and others in `LATER`;
-  the office block by ngõ 19 Liễu Giai (OSM 698273211), not in the picture of 13/6/2013.
+  the office block by ngõ 19 Liễu Giai (OSM 698273211), not in the picture of 13/6/2013, and the footprint traced
+  over it; in its place the estate blocks the stair's frame shows (`KNOWN`).
 - Lotte Center, by its dates (no picture of each year): work began in October 2009; 2010 and 2011 a fenced pit with
   its cranes, nothing above the fence; its 19th storey in the first week of June 2012 (VIR, 13/6/2012) — the page
   shows mid-June, so nineteen floors over the podium; the 30th by September 2012; topped out July 2013; opened

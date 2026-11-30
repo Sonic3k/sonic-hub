@@ -13,11 +13,12 @@ WNW (the evening sun comes straight in at 3:06 of MVI_3109), the gallery runs al
 
 WHAT A PLACE KNOWS THAT THE MAP DOES NOT goes in the short lists below: SITES (what is built by hand and left out of
 the squares), LATER (what was built after 2012 and is not in the years shown), WIDTH (the few streets whose width a
-photograph or the satellite pictures give), ERA_GREEN (what stood where the later towers are).
+photograph or the satellite pictures give), KNOWN (the houses his photographs show, as they show them), CLEAR (where
+his photographs show no tree).
 
 THE MAP IS OF 2026. The squares show 1996–2012. Rules: a building OSM says was started after 2012 is left out, and so
-is every building in LATER; where they stood, ERA_GREEN says what was there (the satellite pictures of 20/8/2002 and
-13/6/2013, Esri Wayback). Everything else is drawn as the map has it now — a guess for the years before, flagged so.
+is every building in LATER; where they stood, KNOWN has what his photographs show there. Everything else is drawn
+as the map has it now — a guess for the years before, flagged so.
 
 Where the map has no house along a street, houses are made up (FILL): Hanoi's street fronts are unbroken rows of
 tube houses, three to six floors, three to six metres wide; the map has drawn perhaps one in three. They carry a
@@ -27,7 +28,9 @@ TILE (lengths in decimetres, local to the square's north-west corner):
   b  [[h, kind, seed, era, x,z,…]]   buildings, outline counter-clockwise seen from above. h: height of the walls (dm);
                                      kind: 0 tube house 1 estate block 2 tower 3 office/hotel 4 villa (hip roof)
                                      5 school 6 temple (tiled roof) 7 shed 8 low; era: 0 always, 1 made up (FILL),
-                                     2 shown only from 2010 (Lotte rising), 3 open roof
+                                     2 shown only from 2010 (Lotte rising), 3 open roof, 4 traced by machine,
+                                     5 read off his photographs (KNOWN)
+  bs [spec or null, …]               beside b, one each: what his photographs show of the house (KNOWN)
   r  [[hw, kind, x,z,…]]             roadways along a centre line: hw half width (dm); kind 0 asphalt road 1 concrete
                                      lane 2 paved path 3 steps
   w  [[hw, x,z,…]]                   walks (raised 15 cm, a kerb on both edges), along their own centre line
@@ -78,6 +81,77 @@ STYLES = [([(8.5, -36.5), (68.0, -26.0), (60.5, 6.5), (12.5, -4.0), (7.5, -9.5)]
 
 # buildings the map does not say enough about: (kind, floors)
 KIND = {1286509451: (5, 2)}            # Nguyễn Bá Ngọc's school building, by the đình (2 floors: a guess)
+
+# ── HOUSES READ OFF HIS PHOTOGRAPHS. Each: where it stands — `at`, a point inside a house the map has, or `poly`, its
+#    outline read off the photograph (what the map has there is taken away) — and what the photograph shows: f floors;
+#    c paint (a name of citywork.js's PAINTS, or r,g,b); fd the compass bearing its front looks to; st its storeys above
+#    the ground floor, one letter each (B balcony with balusters, I balcony with iron rails, W windows with a ledge,
+#    C windows in a cage, L louvred doors on a balcony); s its side walls ('raw' concrete or 'paint'); t a terrace with a
+#    balustrade along the front; ac the storeys with an air conditioner (up to); ri what stands on the roof (citywork.js:
+#    huts, pavilions on posts, canopies, rebar, tanks, placed in fractions of the roof across its front and in from it);
+#    k its kind (1 an estate block, 4 under a hip roof). The poses: the photogrammetry of EVIDENCE.md ("the frames").
+def front_box(c, brg, w, d):
+    """a house whose front's middle is c, looking to the compass bearing brg, w wide and d deep"""
+    fx, fz = math.sin(math.radians(brg)), -math.cos(math.radians(brg))
+    rx, rz = -fz, fx
+    a = (c[0] - rx * w / 2, c[1] - rz * w / 2); b = (c[0] + rx * w / 2, c[1] + rz * w / 2)
+    return [a, b, (b[0] - fx * d, b[1] - fz * d), (a[0] - fx * d, a[1] - fz * d)]
+def grid_box(c, L, W):
+    """a block on K4's grid (its long side 13.73° south of east), its middle c, L long and W wide"""
+    ux, uz, vx, vz = 0.9714, 0.2373, -0.2373, 0.9714
+    return [(c[0] + sx * ux * L / 2 + sy * vx * W / 2, c[1] + sx * uz * L / 2 + sy * vz * W / 2) for sx, sy in ((-1, -1), (1, -1), (1, 1), (-1, 1))]
+CLEAR = [
+    dict(at=(-4.18, 11.07), b=(198, 246), r=(5, 90)),     # from the parents' balcony, 216° (MVI_3109 4:06–4:10)
+    dict(at=(-4.18, 11.07), b=(255, 318), r=(3, 19)),     # from the parents' balcony down on ngõ 3 Vạn Phúc (4:22): shrubs only
+    dict(at=(9.0, 1.2), b=(292, 352), r=(3, 32)),         # from the stair at the fifth floor, 321° (MVI_3109 0:06)
+]
+KNOWN = [
+    # from the parents' balcony (MVI_3109, the frames at 4:06–4:10, looking 216°, the evening of 15 June 2013):
+    # the house across the yard with the terrace: three floors, a white balustrade of turned balusters along its front,
+    # on it a pavilion on two white columns under a green gable (its cream pediment to us) and, beside it, a lower one
+    # under a red hip roof. Its front stands square to that look, 14 m off (the balustrade's height and the rails'
+    # spacing): not as the traced footprint lies.
+    dict(poly=front_box((-11.7, 21.55), 36, 6.9, 8.0), f=3, c='cream', fd=36, st='BW', t=1, ac=0, s='paint',
+         ri=[['pav', 0.03, 0.5, 0.12, 0.62, 'gable', 'green', 'col', 2.8, 1.3, 'cream'], ['pav', 0.5, 0.97, 0.06, 0.7, 'hip', 'red', 'steel', 2.2, 1.0]]),
+    # left of it, 20 m off: the cream-yellow house of seven floors, big four-pane windows in white frames, a balcony
+    # with a white rail on the sixth, air conditioners on every floor (three on the top one's ledge)
+    dict(at=(-9.5, 34.5), f=7, c=(0.96, 0.87, 0.62), fd=10, st='WWWWBW', ac=6, s='paint', ri=[['tank', 0.5, 0.4]]),
+    # right of it, 30–36 m off: the narrow box of six floors and its parapet (its top 21–23 m up by the frame), no
+    # window on the two sides we see (the east one in shadow, grey; the north one lit, beige), the stair's hut on its
+    # north-east corner and the bars of the next floor sticking up; the rest of the plot west of it, low
+    dict(poly=[(-28.1, 28.3), (-35.6, 28.6), (-35.6, 34.1), (-28.1, 34.1)], f=6, c=(0.86, 0.8, 0.68), fd=180, st='WWWWWW', s='paint',
+         ri=[['hut', 0.62, 0.97, 0.72, 0.99, 'flat', None, 'none'], ['rebar', [[0.03, 0.97], [0.3, 0.97], [0.03, 0.4], [0.97, 0.3], [0.97, 0.03], [0.5, 0.03]]]]),
+    dict(poly=[(-35.6, 28.6), (-42.1, 28.9), (-41.8, 36.5), (-35.6, 36.3)], f=3, c='grey', fd=180, s='raw'),
+    # in front of the box, on ngõ 3 Vạn Phúc: two houses of three floors under one red hip roof, yellow, a balcony
+    dict(at=(-35.0, 26.8), k=4, f=3, c='yellow', fd=85, st='BW'),
+    dict(at=(-35.0, 22.9), k=4, f=3, c='yellow', fd=85, st='BB'),
+    # behind the terrace, 45 m off: the cream house of five floors, one window and an air conditioner on the face we
+    # see, on its roof an open frame of steel under a red pyramid with the tanks under it
+    dict(poly=front_box((-31.3, 45.6), 38, 4.4, 9.0), f=5, c='cream', fd=38, st='WWWW', ac=3, s='paint',
+         ri=[['pav', 0.06, 0.94, 0.12, 0.88, 'pyr', 'red', 'steel', 2.6, 1.7], ['tank', 0.4, 0.5], ['tank', 0.65, 0.55]]),
+    # from the parents' balcony looking down on ngõ 3 Vạn Phúc (MVI_3109 4:22, looking 285°, 22° down): the row of
+    # fronts across the lane, 21–23 m off, from the left: yellow, five floors; cream, five floors, big windows in white
+    # frames; three floors, a balustrade on the first, a terrace under a red awning; white, three floors, a balcony of
+    # plants on the second, a terrace of turned balusters; three floors under a blue awning. Each front's width read
+    # off where it meets the next along the lane (x −23.3); the plots as deep as the map's (20 m)
+    dict(poly=front_box((-23.3, 14.75), 90, 6.1, 20.0), f=5, c='yellow', fd=90, st='WWWW', ac=3, s='raw', aw=0),
+    dict(poly=front_box((-23.3, 9.75), 90, 3.9, 20.0), f=5, c='cream', fd=90, st='WWWW', ac=2, s='raw', aw=0),
+    dict(poly=front_box((-23.3, 5.25), 90, 5.1, 20.0), f=3, c=(0.9, 0.85, 0.76), fd=90, st='BW', t=1, s='raw', aw=0,
+         ri=[['canopy', 0.04, 0.96, 0.02, 0.4, (0.72, 0.2, 0.17), 2.3]]),
+    dict(poly=front_box((-23.3, -0.45), 90, 6.3, 20.0), f=3, c='white', fd=90, st='WB', t=1, ac=1, s='raw', aw=0, ri=[['tank', 0.5, 0.6]]),
+    dict(poly=front_box((-23.3, -5.7), 90, 4.2, 20.0), f=3, c=(0.93, 0.9, 0.82), fd=90, st='BW', s='raw', aw=1, awc=(0.25, 0.5, 0.8)),
+    # from the stair at the fifth floor (MVI_3109 0:06, looking 321°): where the tower of 2016 stands, the two estate
+    # blocks of five floors of before — the west one grey, its panels' joints showing, small hoods over the windows; the
+    # east one blue-grey, a cage on most windows and a room of blue panels built out on top
+    # (where the frame sees them, not where the 2013 picture seemed to have them: the west one's face 26 m off by its
+    # storeys, from past the frame's left edge to behind the opening's left jamb; the east one's west end 6° right of
+    # the middle, 32 m off by its cages)
+    dict(poly=[(-40.0, -24.0), (-10.0, -24.0), (-10.0, -15.0), (-40.0, -15.0)], k=1, f=5, fh=2.9, c='ktgrey', cg=0.06, ex=0.03),
+    dict(poly=[(-7.5, -34.0), (8.5, -34.0), (8.5, -24.0), (-7.5, -24.0)], k=1, f=5, fh=3.2, c='bluegrey', cg=0.55, ex=0.15),
+    # and in front of the east one, lower down to the right of the stair's opening: three floors, light blue, rails
+    # and cages on the floors over the ground one
+    dict(poly=[(-2.5, -24.0), (1.0, -24.0), (1.0, -16.0), (-2.5, -16.0)], k=1, f=3, fh=3.0, c=(0.74, 0.84, 0.92), cg=0.6, ex=0.0),
+]
 
 # the line along which the evening sun came into 507's loggia (see "the evening sun reached the loggia" below): the
 # loggia (world frame), the sun's bearing and height at 18:05 on 15 June 2013, the sill's height
@@ -243,6 +317,12 @@ def bbox(pts, pad=0.0):
 
 
 # ── the streets ──
+def floors(R):
+    """the floors of a tube house the map does not give: as his photographs and clips of 2010–2014 show the lanes round K4
+    and ngõ 294 (3: 12%, 4: 30%, 5: 32%, 6: 18%, 7: 8%)"""
+    r = R.random()
+    return 3 if r < 0.12 else 4 if r < 0.42 else 5 if r < 0.74 else 6 if r < 0.92 else 7
+
 def classify(t):
     hw = t.get('highway'); name = t.get('name') or ''
     if hw == 'construction' and (name.startswith('Phố') or name.startswith('Đường')):   # torn up for the metro since: a street then
@@ -431,9 +511,8 @@ def main():
             elif kind == 5: lv = 3
             elif kind == 1: lv = 5
             elif kind == 3: lv = R.choice([4, 5, 6, 7])
-            elif A < 90: lv = R.choice([3, 4, 4, 5, 5, 6])
-            elif A < 220: lv = R.choice([3, 4, 5, 5])
-            elif A < 600: lv = R.choice([3, 4, 5])
+            elif A < 20: lv = R.choice([2, 3, 3])
+            elif A < 600: lv = floors(R)
             else: lv = R.choice([4, 5, 6])
         if wid in KIND: kind, lv = KIND[wid]
         if lv >= 11 and kind in (0, 1, 3): kind = 2
@@ -581,7 +660,7 @@ def main():
     # ── FOOTPRINTS: the houses the map has not drawn, from Microsoft's footprints traced by machine from aerial pictures
     #    (Global ML Building Footprints, 2026-02 release, ODbL; ms/footprints.json, this world's part). Where the map has a
     #    house, the map's is kept. A footprint that is a row of tube houses run together (long, at most 26 m deep) is cut
-    #    into houses 3.4–5.6 m wide across its length, as the fronts stand. Heights are not traced: two to five floors,
+    #    into houses 3.4–5.6 m wide across its length, as the fronts stand. Heights are not traced: three to seven floors,
     #    flagged as a guess. What stands where a building of after 2012 now stands (LATER) is left out with it. ──
     ms = json.load(open(os.path.join(HERE, 'ms', 'footprints.json')))
     def clip(poly, nx, nz, c):
@@ -642,7 +721,7 @@ def main():
         if not inb((cx, cz)): continue
         bx = bbox(poly)
         if any(inside((cx, cz), b['pts']) or inside((sum(p[0] for p in b['pts']) / len(b['pts']), sum(p[1] for p in b['pts']) / len(b['pts'])), poly) for b in bgrid.near(*bx)): msskip += 1; continue
-        if any(inside((cx, cz), lp) for lp in later_polys): msskip += 1; continue
+        if any(inside((cx, cz), lp) or inside((sum(p[0] for p in lp) / len(lp), sum(p[1] for p in lp) / len(lp)), poly) for lp in later_polys): msskip += 1; continue
         site = next((k for k, st in SITES.items() if any(inside((cx, cz), q) for q in st['boxes'])), None)
         if site and SITES[site].get('draw') != 'city': continue
         mb = minbox(poly)
@@ -670,7 +749,7 @@ def main():
             if site: kind, lv = 5, 3
             elif A2 > 900: kind, lv = 3, Rp.choice([4, 5, 6])
             else:
-                kind = 0; lv = Rp.choice(sty['levels']) if sty else Rp.choice([2, 3, 3, 4, 4, 4, 5, 5])
+                kind = 0; lv = Rp.choice(sty['levels']) if sty else Rp.choice([2, 3, 3]) if A2 < 20 else floors(Rp)
                 if lv <= 3 and len(pc) == 4 and 60 < A2 < 420 and Rp.random() < (sty['villa'] if sty else 0.12): kind = 4
             b = dict(id=-2, pts=ccw(pc), h=lv * 3.3 + 0.8, kind=kind, seed=Rp.randrange(9973), era=4, name='', guess=True)
             blds.append(b); bgrid.add(bbox(b['pts']), b); msn += 1
@@ -716,7 +795,7 @@ def main():
                 poly = [p0, p1, (p1[0] + nx * dpt, p1[1] + nz * dpt), (p0[0] + nx * dpt, p0[1] + nz * dpt)]
                 if free(poly, road=r):
                     sty = next((st for bx, st in STYLES if all(inside(p, bx) for p in poly)), None)
-                    lv = R.choice(sty['levels']) if sty else R.choice([2, 3, 3, 4, 4, 4, 5, 5, 6]) if not r['major'] else R.choice([3, 4, 4, 5, 5, 6, 7])
+                    lv = R.choice(sty['levels']) if sty else floors(R) if not r['major'] else R.choice([3, 4, 4, 5, 5, 6, 7])
                     kind = 4 if (lv <= 3 and R.random() < (sty['villa'] if sty else 0.18)) else 0
                     b = dict(id=-1, pts=ccw(poly), h=lv * 3.3 + 0.8, kind=kind, seed=R.randrange(9973), era=1, name='', guess=True)
                     blds.append(b); bgrid.add(bbox(b['pts']), b); made += 1
@@ -807,10 +886,45 @@ def main():
             trees.append((tx, tz, rr, kind))
         print('trees from the 2013 picture:', len(trees), '(', moved, 'trunks moved to a roadway\'s edge,', dropped, 'dropped in houses )')
 
+    # ── CLEAR: where his photographs look across the roofs and no tree stands over them, the trees the 2013 picture
+    #    gives there go (a crown read where there was none, or one gone by then): from a point, between two bearings
+    #    and two distances ──
+    ncl = 0
+    for cl in CLEAR:
+        (ax, az), (b0, b1), (r0, r1) = cl['at'], cl['b'], cl['r']
+        keep = []
+        for tr in trees:
+            dx, dz = tr[0] - ax, tr[1] - az; d = math.hypot(dx, dz); brg = (math.degrees(math.atan2(dx, -dz)) + 360) % 360
+            if r0 <= d <= r1 and b0 <= brg <= b1: ncl += 1; continue
+            keep.append(tr)
+        trees[:] = keep
+    print('clear:', ncl, 'trees left out where his photographs show none')
+
+    # ── KNOWN: the houses read off his photographs ──
+    nk = 0
+    for kn in KNOWN:
+        spec = {k: v for k, v in kn.items() if k not in ('at', 'poly', 'k')}
+        if 'poly' in kn:
+            poly = ccw([tuple(p) for p in kn['poly']]); c = (sum(p[0] for p in poly) / len(poly), sum(p[1] for p in poly) / len(poly))
+            gone = [b for b in blds if inside((sum(p[0] for p in b['pts']) / len(b['pts']), sum(p[1] for p in b['pts']) / len(b['pts'])), poly) or inside(c, b['pts'])]
+            for b in gone: blds.remove(b)
+            kind = kn.get('k', 0)
+            b = dict(id=-5, pts=poly, h=kn.get('f', 4) * kn.get('fh', 3.3) + 0.6, kind=kind, seed=int(abs(c[0] * 131 + c[1] * 71)) % 9973, era=5, name='', guess=False, spec=spec)
+            blds.append(b); bgrid.add(bbox(poly), b); nk += 1
+        else:
+            hit = [b for b in blds if inside(kn['at'], b['pts'])]
+            for b in hit:
+                b['spec'] = spec; b['guess'] = False
+                if 'k' in kn: b['kind'] = kn['k']
+                if 'f' in kn: b['h'] = kn['f'] * kn.get('fh', 3.3) + 0.6
+            nk += len(hit)
+            if not hit: print('KNOWN: no house at', kn['at'])
+    print('known:', nk, 'houses as his photographs show them')
+
     # ── into squares ──
     def tile_of(x, z): return (int(math.floor(x / TILE)), int(math.floor(z / TILE)))
     tiles = {}
-    def T(k): return tiles.setdefault(k, {'b': [], 'r': [], 'w': [], 'd': [], 'a': [], 'm': [], 't': [], 'p': []})
+    def T(k): return tiles.setdefault(k, {'b': [], 'bs': [], 'r': [], 'w': [], 'd': [], 'a': [], 'm': [], 't': [], 'p': []})
     dm = lambda v: int(round(v * 10))
     def loc(k, pts):
         ox, oz = k[0] * TILE, k[1] * TILE
@@ -821,7 +935,7 @@ def main():
     for b in blds:
         cx = sum(p[0] for p in b['pts']) / len(b['pts']); cz = sum(p[1] for p in b['pts']) / len(b['pts'])
         if not inworld((cx, cz)): continue
-        k = tile_of(cx, cz); T(k)['b'].append([dm(b['h']), b['kind'], b['seed'], b['era']] + loc(k, b['pts']))
+        k = tile_of(cx, cz); T(k)['b'].append([dm(b['h']), b['kind'], b['seed'], b['era']] + loc(k, b['pts'])); T(k)['bs'].append(b.get('spec'))
     def split(pts):
         """a line cut where it crosses from one square to the next (each piece keeps the point it crosses at)"""
         out = []; cur = [pts[0]]; ck = tile_of(*pts[0])
@@ -880,7 +994,7 @@ def main():
     for f in glob.glob(os.path.join(OUT, 'tiles', '*.json')): os.remove(f)
     total = 0
     for k, v in tiles.items():
-        v = {a: b for a, b in v.items() if b}
+        v = {a: b for a, b in v.items() if b and (a != 'bs' or any(x is not None for x in b))}
         s = json.dumps(v, separators=(',', ':'))
         total += len(s)
         open(os.path.join(OUT, 'tiles', '%d_%d.json' % k), 'w').write(s)

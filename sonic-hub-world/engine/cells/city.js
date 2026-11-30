@@ -20,7 +20,7 @@ const T = 160, MC = 0.5, MN = T / MC;
 /* ── the ground sheet: 4 × 4 repeating pictures, each 256 px with a margin of 16 px that carries on the picture (so the
       smaller copies of the sheet do not mix a picture with its neighbour) ── */
 const CELLPX = 256, PAD = 16, INNER = CELLPX - 2 * PAD;
-export const GROUND_CELLS = ['asphalt', 'concrete', 'walk tiles', 'brick path', 'render', 'roof concrete', 'roof tiles', 'tin', 'grass', 'yard', 'water', 'spare', 'earth', 'plain', 'spare', 'spare'];
+export const GROUND_CELLS = ['asphalt', 'concrete', 'walk tiles', 'brick path', 'render', 'roof concrete', 'roof tiles', 'tin', 'grass', 'yard', 'water', 'raw concrete', 'earth', 'plain', 'balusters', 'bars'];
 function groundSheet() {
   const c = document.createElement('canvas'); c.width = c.height = CELLPX * 4;
   const g = c.getContext('2d');
@@ -53,22 +53,48 @@ function groundSheet() {
     () => { // a flat concrete roof: grey, black with damp and moss along the cracks
       t.fillStyle = '#9d9a92'; t.fillRect(0, 0, S, S); blot(16, 'rgba(40,42,36,0.3)', 15, 60); blot(8, 'rgba(70,90,50,0.22)', 10, 35); noise(4000, 0.25, 0.6, 2);
       wrap(q => { q.strokeStyle = 'rgba(30,30,30,0.4)'; q.lineWidth = 2; q.beginPath(); q.moveTo(0, 100); q.lineTo(S, 112); q.stroke(); }); },
-    () => { // red clay tiles in rows, each row's lower edge darker
-      t.fillStyle = '#8e3b28'; t.fillRect(0, 0, S, S);
+    () => { // clay tiles in rows, each row's lower edge darker — drawn pale: a roof's colour (terracotta, the green or blue
+      // glazed tiles of the pavilions on the roofs) is its tint
+      t.fillStyle = '#d8d2c8'; t.fillRect(0, 0, S, S);
       const rh = S / 8, tw = S / 8;
-      for (let r = 0; r < 8; r++) for (let k = -1; k < 9; k++) { const x = k * tw + (r % 2 ? tw / 2 : 0), v = 0.78 + R() * 0.34; const gr = t.createLinearGradient(0, r * rh, 0, r * rh + rh); gr.addColorStop(0, `rgb(${(178 * v) | 0},${(76 * v) | 0},${(50 * v) | 0})`); gr.addColorStop(0.8, `rgb(${(150 * v) | 0},${(60 * v) | 0},${(40 * v) | 0})`); gr.addColorStop(1, 'rgb(70,28,20)'); t.fillStyle = gr; t.fillRect(x + 1, r * rh, tw - 2, rh); }
-      blot(10, 'rgba(40,40,30,0.3)', 10, 40); noise(2000, 0.2, 0.6, 2); },
+      for (let r = 0; r < 8; r++) for (let k = -1; k < 9; k++) { const x = k * tw + (r % 2 ? tw / 2 : 0), v = 0.8 + R() * 0.3; const gr = t.createLinearGradient(0, r * rh, 0, r * rh + rh); gr.addColorStop(0, `rgb(${(250 * v) | 0},${(246 * v) | 0},${(238 * v) | 0})`); gr.addColorStop(0.78, `rgb(${(214 * v) | 0},${(208 * v) | 0},${(198 * v) | 0})`); gr.addColorStop(1, `rgb(${(120 * v) | 0},${(112 * v) | 0},${(104 * v) | 0})`); t.fillStyle = gr; t.fillRect(x + 1, r * rh, tw - 2, rh); }
+      blot(10, 'rgba(40,40,30,0.25)', 10, 40); noise(2000, 0.18, 0.6, 2); },
     () => { // a sheet of tin: ridges, rust
       for (let x = 0; x < S; x++) { const v = 0.62 + 0.38 * Math.sin(x / S * Math.PI * 2 * 14) ** 2; t.fillStyle = `rgb(${(128 * v) | 0},${(132 * v) | 0},${(130 * v) | 0})`; t.fillRect(x, 0, 1, S); }
       blot(14, 'rgba(140,70,30,0.45)', 10, 50); noise(2500, 0.2, 0.6, 2); },
     () => { t.fillStyle = '#5d7a3c'; t.fillRect(0, 0, S, S); blot(20, 'rgba(40,60,20,0.35)', 10, 40); blot(12, 'rgba(140,150,70,0.25)', 10, 30); for (let i = 0; i < 4000; i++) { t.fillStyle = `rgba(${R() < 0.5 ? '30,50,15' : '150,170,90'},${(R() * 0.4).toFixed(2)})`; t.fillRect(R() * S, R() * S, 1, 2 + R() * 3); } },
     () => { t.fillStyle = '#a49d8b'; t.fillRect(0, 0, S, S); blot(14, 'rgba(110,95,70,0.3)', 15, 60); blot(8, 'rgba(70,66,60,0.25)', 10, 40); noise(4500, 0.25, 0.6, 2); },
     () => { t.fillStyle = '#3f4a3a'; t.fillRect(0, 0, S, S); blot(12, 'rgba(90,110,90,0.3)', 20, 70); noise(1500, 0.15, 0.5, 2); },
-    () => { t.fillStyle = '#8d8a80'; t.fillRect(0, 0, S, S); noise(2000, 0.2, 0.6, 2); },
+    () => { // raw concrete: the bare side wall of a tube house standing over its neighbour — grey, the board marks of the
+      // formwork every 80 cm, streaked black by the rain from the top, rust from the bars left sticking out
+      t.fillStyle = '#9b9890'; t.fillRect(0, 0, S, S); blot(14, 'rgba(60,60,56,0.25)', 15, 60); noise(5000, 0.22, 0.55, 2);
+      wrap(q => { q.strokeStyle = 'rgba(55,55,50,0.35)'; q.lineWidth = 1.5; for (let k = 0; k < 4; k++) { q.beginPath(); q.moveTo(0, k * S / 4 + 0.5); q.lineTo(S, k * S / 4 + 0.5); q.stroke(); } });
+      for (let i = 0; i < 26; i++) { const x = R() * S, w = 2 + R() * 9, l = 30 + R() * 200; wrap(q => { const gr = q.createLinearGradient(0, 0, 0, l); gr.addColorStop(0, `rgba(30,30,28,${0.1 + R() * 0.2})`); gr.addColorStop(1, 'rgba(30,30,28,0)'); q.fillStyle = gr; q.fillRect(x, 0, w, l); }); }
+      blot(5, 'rgba(120,70,40,0.18)', 6, 20); },
     () => { t.fillStyle = '#7f7362'; t.fillRect(0, 0, S, S); blot(16, 'rgba(60,50,40,0.35)', 15, 55); blot(8, 'rgba(120,130,80,0.25)', 10, 35); noise(5000, 0.3, 0.6, 2); },
     () => { t.fillStyle = '#ffffff'; t.fillRect(0, 0, S, S); noise(800, 0.05, 0.7, 2); },
-    () => { t.fillStyle = '#8d8a80'; t.fillRect(0, 0, S, S); },
-    () => { t.fillStyle = '#8d8a80'; t.fillRect(0, 0, S, S); },
+    () => { // a balustrade of turned balusters (con tiện), a metre high: a rail on top, a plinth below, four balusters to
+      // the metre, the dark of the balcony behind them; drawn white, a house's balustrade takes its own tint
+      const top = S * 0.14, foot = S * 0.16;   // open between the balusters (cut by the material): the balcony behind shows
+      t.fillStyle = '#f4f2ec'; t.fillRect(0, 0, S, top); t.fillRect(0, S - foot, S, foot);
+      t.fillStyle = 'rgba(0,0,0,0.25)'; t.fillRect(0, top, S, 4); t.fillRect(0, S - foot, S, 2);
+      for (let k = 0; k < 4; k++) {
+        const cx = (k + 0.5) * S / 4, y0 = top, y1 = S - foot, hgt = y1 - y0;
+        t.beginPath();
+        const prof = [[0, 0.26], [0.1, 0.22], [0.22, 0.34], [0.42, 0.62], [0.58, 0.7], [0.7, 0.5], [0.8, 0.3], [0.9, 0.26], [1, 0.32]];
+        prof.forEach(([v, w], i) => { const x = cx - w * S / 16, y = y0 + v * hgt; i ? t.lineTo(x, y) : t.moveTo(x, y); });
+        prof.slice().reverse().forEach(([v, w]) => t.lineTo(cx + w * S / 16, y0 + v * hgt));
+        t.closePath();
+        const gr = t.createLinearGradient(cx - S / 16, 0, cx + S / 16, 0); gr.addColorStop(0, '#c9c6bf'); gr.addColorStop(0.4, '#fbfaf6'); gr.addColorStop(1, '#a9a69f');
+        t.fillStyle = gr; t.fill();
+      }
+      t.globalCompositeOperation = 'source-atop'; noise(1500, 0.12, 0.6, 2); blot(4, 'rgba(60,60,50,0.18)', 10, 30); t.globalCompositeOperation = 'source-over'; },
+    () => { // iron bars: the cage over a window or a whole balcony (chuồng cọp), a rail. Open between the bars (the sheet's
+      // material cuts what is clear): what is behind — the wall, the window, the things kept in the cage — shows through.
+      // Drawn light, each cage or rail takes its own paint
+      for (let x = 0; x < S; x += S / 10) { t.fillStyle = '#d6d6d0'; t.fillRect(x, 0, 4, S); t.fillStyle = 'rgba(90,90,85,0.9)'; t.fillRect(x + 3, 0, 1, S); }
+      for (const y of [0, S / 2 - 2, S - 6]) { t.fillStyle = '#d6d6d0'; t.fillRect(0, y, S, 6); t.fillStyle = 'rgba(90,90,85,0.9)'; t.fillRect(0, y + 5, S, 1); }
+      t.globalCompositeOperation = 'source-atop'; blot(8, 'rgba(130,70,35,0.45)', 6, 22); t.globalCompositeOperation = 'source-over'; },
   ];
   cells.forEach((draw, k) => {
     t.clearRect(0, 0, S, S); draw();
@@ -83,7 +109,7 @@ function groundSheet() {
 }
 /** the material of the ground sheet: the uv repeats (metres over a picture's size), the `cell` attribute picks the picture */
 function groundMaterial(map) {
-  const m = new THREE.MeshStandardMaterial({ map, vertexColors: true, roughness: 0.93 });
+  const m = new THREE.MeshStandardMaterial({ map, vertexColors: true, roughness: 0.93, alphaTest: 0.5 });   // the balusters' and bars' cells are open between
   const k = (CELLPX - 2 * PAD) / CELLPX / 4, p = PAD / CELLPX / 4;
   m.onBeforeCompile = s => {
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec2 cell;\nvarying vec2 vCell;')
@@ -120,20 +146,34 @@ function facadeSheet(lit) {
     const x = col * C, y = row * C;
     if (lit) { g.fillStyle = '#000'; g.fillRect(x, y, C, C); } else { g.fillStyle = WALLS[(col + row * 3) % 8]; g.fillRect(x, y, C, C); }
     if (row <= 3) {
-      // a storey of a tube house, its front 3–5 m across: a balcony with doors, or a window behind a cage of iron
-      const wall = WALLS[(col * 5 + row) % 8]; fill(x, y, C, C, wall);
-      const kind = (col + row) % 4;
-      if (kind === 0 || kind === 2) {
-        // doors onto a balcony, the balcony's slab and rail
-        pane(x + 26, y + 22, 76, 80, 0.5); if (!lit) { g.fillStyle = kind ? '#5c7b4c' : '#7a4a2c'; g.fillRect(x + 26, y + 22, 18, 80); g.fillRect(x + 84, y + 22, 18, 80); g.fillStyle = '#e8e3d8'; g.fillRect(x + 22, y + 18, 84, 4); }
-        fill(x + 4, y + 102, C - 8, 6, '#bdb6a6'); bars(x + 6, y + 80, C - 12, 22, 16, '#2e2e2a');
-        if (!lit && R() < 0.6) for (let i = 0; i < 5; i++) { g.fillStyle = ['#c44', '#36a', '#eee', '#da3', '#383'][(R() * 5) | 0]; g.fillRect(x + 20 + i * 18, y + 30 + R() * 8, 9, 22 + R() * 10); }   // washing
-        if (!lit && R() < 0.5) { g.fillStyle = '#3f6b33'; for (let i = 0; i < 4; i++) g.beginPath(), g.arc(x + 14 + R() * 100, y + 98, 5 + R() * 5, 0, Math.PI * 2), g.fill(); }
+      // a storey of a tube house, its front 3–5 m across. The wall is drawn near white: a house's paint is its tint. Four
+      // kinds by (col + row) % 4 — 0 glass doors onto a balcony (aluminium frames), 1 a wide window of three panes,
+      // 2 louvred wooden doors onto a balcony, the older way, 3 a window behind its iron cage. Balconies and their
+      // balustrades are built (engine/cells/citywork.js), not drawn.
+      const kind = (col + row) % 4; fill(x, y, C, C, '#f3f1ec');
+      if (!lit) { g.fillStyle = 'rgba(0,0,0,0.05)'; g.fillRect(x, y + C - 10, C, 10); }
+      if (kind === 0) {
+        pane(x + 14, y + 26, 100, 88, 0.5);
+        if (!lit) {
+          g.fillStyle = '#e9ebec'; for (const fx of [14, 38, 63, 89, 112]) g.fillRect(x + fx, y + 26, 3, 88);   // the frames
+          g.fillRect(x + 14, y + 26, 100, 3); g.fillRect(x + 14, y + 52, 100, 3);
+          g.fillStyle = 'rgba(220,230,240,0.25)'; g.fillRect(x + 17, y + 29, 94, 22);                           // the transom's sky
+          if (R() < 0.55) { g.fillStyle = ['#c9b18a', '#d9d3c7', '#9fb6c9', '#c98f86'][(R() * 4) | 0]; g.globalAlpha = 0.85; g.fillRect(x + 17, y + 56, 20, 56); g.fillRect(x + 91, y + 56, 20, 56); g.globalAlpha = 1; }   // curtains
+        }
+      } else if (kind === 1) {
+        pane(x + 18, y + 30, 92, 60, 0.45);
+        if (!lit) { g.fillStyle = '#eceeef'; for (const fx of [18, 48, 79, 107]) g.fillRect(x + fx, y + 30, 3, 60); g.fillRect(x + 18, y + 30, 92, 3); g.fillRect(x + 18, y + 87, 92, 3); g.fillStyle = 'rgba(0,0,0,0.18)'; g.fillRect(x + 14, y + 90, 100, 5); }
+      } else if (kind === 2) {
+        pane(x + 24, y + 24, 80, 92, 0.45);
+        if (!lit) {
+          const lc = R() < 0.6 ? '#4f7a55' : '#7a4f30'; shutters(x + 24, y + 24, 20, 92, lc); shutters(x + 84, y + 24, 20, 92, lc);
+          g.fillStyle = '#e6e2d8'; g.fillRect(x + 20, y + 20, 88, 4); g.fillRect(x + 20, y + 20, 4, 96); g.fillRect(x + 104, y + 20, 4, 96);
+          g.fillStyle = 'rgba(0,0,0,0.12)'; g.fillRect(x + 44, y + 24, 40, 20);
+        }
       } else {
-        pane(x + 30, y + 28, 68, 56, 0.45); if (!lit) { g.fillStyle = '#e6e2d8'; g.fillRect(x + 63, y + 28, 2, 56); }
-        bars(x + 24, y + 22, 80, 70, 10, kind === 1 ? '#2f2f2c' : '#55504a');            // the cage
-        if (!lit) { g.fillStyle = 'rgba(0,0,0,0.25)'; g.fillRect(x + 24, y + 92, 80, 4); }
-        if (!lit && R() < 0.5) { g.fillStyle = '#e8e8e4'; g.fillRect(x + 92, y + 96, 24, 14); g.fillStyle = '#999'; g.fillRect(x + 94, y + 99, 20, 2); }   // the air conditioner
+        pane(x + 32, y + 30, 64, 56, 0.45); if (!lit) { g.fillStyle = '#e6e2d8'; g.fillRect(x + 63, y + 30, 2, 56); }
+        bars(x + 26, y + 24, 76, 66, 10, '#3a3a37');
+        if (!lit) { g.fillStyle = 'rgba(0,0,0,0.22)'; g.fillRect(x + 26, y + 90, 76, 4); if (R() < 0.6) for (let i = 0; i < 4; i++) { g.fillStyle = ['#c44', '#36a', '#eee', '#da3', '#383'][(R() * 5) | 0]; g.fillRect(x + 32 + i * 16, y + 40 + R() * 8, 8, 20 + R() * 10); } }
       }
       dirt(x, y, C, C);
     } else if (row === 4) {
@@ -157,11 +197,13 @@ function facadeSheet(lit) {
       else if (open) { g.fillStyle = '#ffffff'; g.globalAlpha = 0.35; g.fillRect(x + 4, y + 6, C - 8, 28); g.globalAlpha = 1; }
     } else if (row === 5) {
       // a bay of an estate block of the 1970s–80s: grey render, a window behind its cage, the laundry, the stains
-      fill(x, y, C, C, ['#c9c4b4', '#d8cfae', '#bfbcb2', '#d6c9a2'][col % 4]);
+      fill(x, y, C, C, ['#d4d2cc', '#dcdad3', '#cbc9c3', '#d8d4ca'][col % 4]);   // neutral: the block's paint tints it
+      if (!lit) { g.fillStyle = 'rgba(60,60,56,0.35)'; g.fillRect(x, y, 2, C); g.fillRect(x, y, C, 2); g.fillRect(x, y + 104, C, 2); }   // the joints of its panels
       pane(x + 36, y + 30, 56, 50, 0.5);
       if (col % 2 === 0) { bars(x + 26, y + 22, 76, 72, 9, '#3b3a36'); if (!lit) { g.fillStyle = '#8b6b4a'; g.fillRect(x + 26, y + 94, 76, 4); } }
-      else { shutters(x + 36, y + 30, 14, 50, '#6a7d5a'); shutters(x + 78, y + 30, 14, 50, '#6a7d5a'); }
-      if (!lit && R() < 0.7) for (let i = 0; i < 4; i++) { g.fillStyle = ['#c55', '#46a', '#eee', '#cb4'][(R() * 4) | 0]; g.fillRect(x + 30 + i * 18, y + 38, 8, 20 + R() * 12); }
+      else { shutters(x + 36, y + 30, 14, 50, col % 4 === 1 ? '#7a5a3a' : '#6a7d5a'); shutters(x + 78, y + 30, 14, 50, col % 4 === 1 ? '#7a5a3a' : '#6a7d5a'); }
+      if (!lit) { g.fillStyle = '#b9b4a7'; g.fillRect(x + 28, y + 20, 72, 6); g.fillStyle = 'rgba(30,30,28,0.35)'; g.fillRect(x + 30, y + 26, 68, 4); }   // the little hood over the window
+      if (!lit && R() < 0.25) for (let i = 0; i < 3; i++) { g.fillStyle = ['#a8786a', '#76869c', '#d9d6cc', '#a89a72'][(R() * 4) | 0]; g.fillRect(x + 34 + i * 20, y + 40, 8, 16 + R() * 10); }
       dirt(x, y, C, C); if (!lit) { g.fillStyle = 'rgba(40,40,36,0.25)'; g.fillRect(x + 50, y + 80, 6, 48); }
     } else if (row === 6) {
       // a school (yellow, white trim, green shutters, a corridor's rail) or an office (tiles and blue glass)
