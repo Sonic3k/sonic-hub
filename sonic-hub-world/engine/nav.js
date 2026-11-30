@@ -18,18 +18,22 @@ export function setupNav(camera, dom, solids, hooks = {}, opts = {}) {
   const st = opts.start || [0, EYE, 0, 0, 0];
   const pos = new THREE.Vector3(st[0], st[1], st[2]);
   let heading = st[3], pitch = st[4];
-  const bounds = opts.bounds || { x0: -1e6, x1: 1e6, z0: -1e6, z1: 1e6 };
-  const floorAt = opts.floor || null, walk = opts.speed || SPEED, tapRange = opts.tapRange || 9;
+  let bounds = opts.bounds || { x0: -1e6, x1: 1e6, z0: -1e6, z1: 1e6 };
+  let floorAt = opts.floor || null, walk = opts.speed || SPEED, tapRange = opts.tapRange || 9;
   let feet = floorAt ? floorAt(pos.x, pos.z, pos.y - EYE) : 0;
 
   /* the solids, filed in cells of 4 m: a street of a thousand things costs what a room of fifty did */
   const grid = new Map(), cellKey = (i, j) => (i + 8192) * 16384 + (j + 8192);
-  for (const s of solids) {
-    if (s.y1 - s.y0 < 0.02) continue;
-    for (let i = Math.floor(s.x0 / CELL); i <= Math.floor(s.x1 / CELL); i++) for (let j = Math.floor(s.z0 / CELL); j <= Math.floor(s.z1 / CELL); j++) {
-      const k = cellKey(i, j); let a = grid.get(k); if (!a) grid.set(k, a = []); a.push(s);
+  function file(list) {
+    grid.clear();
+    for (const s of list) {
+      if (s.y1 - s.y0 < 0.02) continue;
+      for (let i = Math.floor(s.x0 / CELL); i <= Math.floor(s.x1 / CELL); i++) for (let j = Math.floor(s.z0 / CELL); j <= Math.floor(s.z1 / CELL); j++) {
+        const k = cellKey(i, j); let a = grid.get(k); if (!a) grid.set(k, a = []); a.push(s);
+      }
     }
   }
+  file(solids);
   const near = new Set();
   function around(x, z) {
     near.clear();
@@ -200,5 +204,17 @@ export function setupNav(camera, dom, solids, hooks = {}, opts = {}) {
     setPose(x, y, z, h, p) { cancelAuto(); fly = null; pos.set(x, y, z); heading = h; pitch = p; settle(); apply(); },
     getPose() { return [+pos.x.toFixed(2), +pos.y.toFixed(2), +pos.z.toFixed(2), Math.round(((heading % 360) + 360) % 360), Math.round(pitch)]; },
     startTour, stopTour: cancelAuto,
+    /** a place of many scenes (engine/cells): the walker is put into the next one, with its own solids, bounds and floor */
+    reset(o) {
+      cancelAuto(); fly = null; target = null;
+      file(o.solids || []); bounds = o.bounds || { x0: -1e6, x1: 1e6, z0: -1e6, z1: 1e6 }; floorAt = o.floor || null;
+      if (o.speed) walk = o.speed; if (o.tapRange) tapRange = o.tapRange;
+      if (o.pose) { pos.set(o.pose[0], o.pose[1], o.pose[2]); heading = o.pose[3]; pitch = o.pose[4]; }
+      feet = floorAt ? floorAt(pos.x, pos.z, pos.y - EYE) : 0; if (floorAt) pos.y = feet + EYE;
+      apply();
+    },
+    /** the pace of a walk (m/s): on foot, or on a bicycle */
+    setSpeed(v) { walk = v; },
+    get speed() { return walk; },
   };
 }

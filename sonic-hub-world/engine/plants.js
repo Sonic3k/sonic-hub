@@ -207,8 +207,14 @@ function Acc() {
 }
 
 /* ── the kinds ── */
-const TINT = { fig: lin('#4f7433'), round: lin('#6d9247'), gum: lin('#8b9f7a'), frond: lin('#74953f'), dead: lin('#a08c64'), shrub: lin('#5d853b'), hedge: lin('#4c7334') };
-const BARK = { fig: lin('#98959b'), round: lin('#7f6f64'), gum: lin('#c4bdb4'), palm: lin('#84735d') };
+const TINT = { fig: lin('#4f7433'), round: lin('#6d9247'), gum: lin('#8b9f7a'), frond: lin('#74953f'), dead: lin('#a08c64'), shrub: lin('#5d853b'), hedge: lin('#4c7334'),
+  // Hanoi's street trees: xà cừ (Khaya senegalensis) dark and fine-leaved high on its tall trunk; bằng lăng (Lagerstroemia
+  // speciosa) in mid-June in flower, its green half hidden under purple; sấu (Dracontomelon) a dense dark dome; bàng
+  // (Terminalia catappa) bright green in flat tiers
+  xacu: lin('#3e6630'), banglang: lin('#4f7c3a'), sau: lin('#3f6a2f'), bang: lin('#5f9640'), phuong: lin('#5c8a36') };
+// in flower: bằng lăng's big purple panicles at the tips of the branches, over its green (mid-June is the height of it)
+const BLOOM = { banglang: [lin('#8b62b8'), 0.42], phuong: [lin('#d9472b'), 0.55] };   // phượng: the school yards' flame trees, red in June
+const BARK = { fig: lin('#98959b'), round: lin('#7f6f64'), gum: lin('#c4bdb4'), palm: lin('#84735d'), xacu: lin('#6c6256'), banglang: lin('#9a8f80'), sau: lin('#655a50'), bang: lin('#6f655a'), phuong: lin('#7d7466') };
 
 /** a tree with one crown: a trunk, limbs into the leaves, and leaves all the way in — sprays on the crown's skin, sprays
     in its shade behind them (fewer, bigger, darker), under a fig a ceiling of them. Nothing solid stands inside: a lump
@@ -245,8 +251,10 @@ function broadleaf(A, o) {
     let ex, ey;
     if (i % 3 !== 2) { const n = unit(add(dir, mul(rnd, 0.75))); ex = unit(cross(Math.abs(n[1]) > 0.9 ? [1, 0, 0] : [0, 1, 0], n)); ey = cross(n, ex); }   // lying on the crown, more or less
     else { ey = unit(add(dir, mul(rnd, 0.3))); ex = unit(cross(ey, rnd)); }                                                                                  // standing out of it: the outline's leaves
-    const size = o.half * (0.85 + R() * 0.4), light = 0.88 + R() * 0.22, warm = (R() - 0.5) * 0.12, tint = [o.tint[0] * (light + warm), o.tint[1] * light, o.tint[2] * (light - warm)];
-    A.card(c, ex, ey, size, size, o.cell, R() < 0.5, p => mul(tint, shade(p)), normal, swayOf);
+    const size = o.half * (0.85 + R() * 0.4), light = 0.88 + R() * 0.22, warm = (R() - 0.5) * 0.12;
+    const flower = o.bloom && dir[1] > -0.25 && R() < o.bloom[1] * (0.6 + 0.8 * Math.max(0, dir[1])), base = flower ? o.bloom[0] : o.tint;
+    const tint = [base[0] * (light + warm), base[1] * light, base[2] * (light - warm)];
+    A.card(c, ex, ey, size, size, o.cell, R() < 0.5, p => mul(tint, flower ? 0.55 + 0.45 * shade(p) : shade(p)), normal, swayOf);
   }
   if (o.flat) for (let i = 0; i < Math.round(o.cards / 5); i++) {                   // a fig's rim: leaves hanging round the edge of its ceiling
     const a = i * 2.39996 + R(), d = o.r * (0.78 + R() * 0.16), c = [Math.cos(a) * d, under + o.rv * (0.12 + R() * 0.2), Math.sin(a) * d], size = o.half * (0.8 + R() * 0.3), light = 0.8 + R() * 0.2;
@@ -317,18 +325,32 @@ const UNIT = {
   fig: (A, seed) => broadleaf(A, { h: 2.14, r: 1, rv: 0.72, flat: true, cards: 84, half: 0.33, limbs: 5, trunk: 0.1, tint: TINT.fig, bark: BARK.fig, cell: 'fig', seed, sway: 1 }),
   round: (A, seed) => broadleaf(A, { h: 2.9, r: 0.86, rv: 0.98, cards: 66, half: 0.31, limbs: 3, trunk: 0.062, tint: TINT.round, bark: BARK.round, cell: 'round', seed, sway: 1 }),
   gum: (A, seed) => gum(A, { h: 5.1, r: 0.8, tint: TINT.gum, bark: BARK.gum, seed, sway: 1 }),
+  // a crown radius of 6 m makes a xà cừ 23 m tall, its trunk bare for 13 m (the old rows of Kim Mã and Đội Cấn)
+  xacu: (A, seed) => broadleaf(A, { h: 3.8, r: 1, rv: 0.62, cards: 96, half: 0.27, limbs: 5, trunk: 0.062, tint: TINT.xacu, bark: BARK.xacu, cell: 'round', seed, sway: 1 }),
+  banglang: (A, seed) => broadleaf(A, { h: 2.5, r: 0.95, rv: 0.85, cards: 80, half: 0.32, limbs: 4, trunk: 0.05, tint: TINT.banglang, bloom: BLOOM.banglang, bark: BARK.banglang, cell: 'round', seed, sway: 1 }),
+  sau: (A, seed) => broadleaf(A, { h: 2.75, r: 1, rv: 0.9, cards: 84, half: 0.31, limbs: 4, trunk: 0.06, tint: TINT.sau, bark: BARK.sau, cell: 'round', seed, sway: 1 }),
+  bang: (A, seed) => broadleaf(A, { h: 2.2, r: 1, rv: 0.55, flat: true, cards: 78, half: 0.32, limbs: 5, trunk: 0.06, tint: TINT.bang, bark: BARK.bang, cell: 'fig', seed, sway: 1 }),
+  phuong: (A, seed) => broadleaf(A, { h: 1.75, r: 1, rv: 0.42, flat: true, cards: 84, half: 0.3, limbs: 6, trunk: 0.06, tint: TINT.phuong, bloom: BLOOM.phuong, bark: BARK.phuong, cell: 'round', seed, sway: 1 }),
 };
+/** the kinds of the Hanoi streets (engine/cells/city.js), how the far blob is stretched for each, and its tint against the blob's */
+export const HANOI_TREES = ['xacu', 'banglang', 'sau', 'bang', 'phuong'];
+export const HANOI_BLOB = { xacu: [1, 1.75, 1], banglang: [0.95, 1.15, 0.95], sau: [1, 1.3, 1], bang: [1, 1.0, 1], phuong: [1, 0.8, 1] };
+/* The far blob of the Hanoi kinds is built on a pale neutral (HANOI_FAR_BASE) and tinted per tree towards its kind,
+   flowers mixed in: tinting the fig's dark green blob instead would multiply its bark by up to ten in blue (a bằng
+   lăng's trunk came out a violet pillar). Its bark is dark, so that the tint leaves it a dark trunk. */
+export const HANOI_FAR_BASE = lin('#a3ad97'), HANOI_FAR_BARK = lin('#4a4239');
+export const hanoiFar = k => TINT[k].map((v, i) => (BLOOM[k] ? v * (1 - BLOOM[k][1] * 0.8) + BLOOM[k][0][i] * BLOOM[k][1] * 0.8 : v) / HANOI_FAR_BASE[i]);
 /** a street tree from far, one unit being its crown's radius: a fig's dome of a few big sprays on a short trunk — the
     same leaves as from near, so that a tree does not turn from a ball into a tree as one drives up to it. Stretched
     (TREE_BLOB) and tinted (TREE_FAR) it stands for the other kinds. `cards`: 26 for the nearer far, 14 beyond. */
-export function treeFarUnit(cards = 26, seed = 5) {
+export function treeFarUnit(cards = 26, seed = 5, leaf = TINT.fig, bark = mul(BARK.fig, 0.7)) {
   const A = Acc(), R = rng(seed), C = [0, 1.42, 0], rv = 0.72, half = cards > 20 ? 0.5 : 0.64, shade = p => 0.5 + 0.5 * clamp(0.3 + 0.7 * (p[1] - 0.8) / 1.3);
   const normal = p => unit([p[0], (p[1] - C[1]) / rv + 0.45, p[2]]);
-  A.tube([0, 0, 0], [0, 1.05, 0], 0.105, 0.075, 4, 'bark', mul(BARK.fig, 0.7), mul(BARK.fig, 0.7), 0, 0);
+  A.tube([0, 0, 0], [0, 1.05, 0], 0.105, 0.075, 4, 'bark', bark, bark, 0, 0);
   for (let i = 0; i < cards; i++) {
     const y = 1 - (i + 0.5) / cards * 1.3, rr = Math.sqrt(Math.max(0, 1 - y * y)), ph = i * 2.39996 + R() * 0.4, dir = [Math.cos(ph) * rr, y, Math.sin(ph) * rr], deep = 0.62 + R() * 0.2;
     const c = [dir[0] * deep, C[1] + dir[1] * rv * deep, dir[2] * deep], n = unit(add(dir, mul([R() - 0.5, R() - 0.5, R() - 0.5], 0.7))), ex = unit(cross(Math.abs(n[1]) > 0.9 ? [1, 0, 0] : [0, 1, 0], n));
-    const light = 0.8 + R() * 0.2; A.card(c, ex, cross(n, ex), half, half, 'fig', R() < 0.5, p => mul(TINT.fig, light * shade(p)), normal, () => 0);
+    const light = 0.8 + R() * 0.2; A.card(c, ex, cross(n, ex), half, half, 'fig', R() < 0.5, p => mul(leaf, light * shade(p)), normal, () => 0);
   }
   return A.geometry();
 }
