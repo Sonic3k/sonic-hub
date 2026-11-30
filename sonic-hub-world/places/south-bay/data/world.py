@@ -106,7 +106,7 @@ def h32(*a): return int(hashlib.md5('|'.join(map(str, a)).encode()).hexdigest()[
 from geom import lens, at, sub, keep, unit, right, normals, offset, rdp, ring, clip, clipn, resample
 import streets as ST
 import heights as HT
-from shapely.geometry import Polygon as SPolygon, Point as SPoint, box as sbox   # (pip install shapely: where a pier may stand)
+from shapely.geometry import Polygon as SPolygon, Point as SPoint, LineString as SLine, box as sbox   # (pip install shapely: where a pier may stand)
 from shapely.strtree import STRtree
 
 # ── reading ────────────────────────────────────────────────────────────────────────────────────────────────────────
@@ -310,6 +310,77 @@ def build(W, bounds):
     for rid in RAMP_FEET:                                                          # (a ramp that meets a street at grade lies on the street's level across its pavement: see RAMP_FEET)
         if rid in hprof: hprof[rid] = ramp_foot(roads, rid, hprof[rid]); HAUDIT['heights: ramps held level across the street they meet'] += 1
     pieces = split_by_height(W, roads, hprof)
+    # … and so does every other ramp that meets a street at grade (by rule, bridges 30/11). It is held after the cuts,
+    # not cut: a ramp cut where it leaves the ground would be a new way to the routes, and their lines would move. Its
+    # deck is not drawn on the street's pavement (structure: bit 8), and the street's walk drops to an apron across its
+    # mouth (MOUTHS, laid as DRIVES are).
+    split_ids = {o for o, _, _ in pieces.values()}; MOUTHS[:] = []; HELD.clear(); FLAT.clear(); ORIG = {}
+    for r in roads:
+        if r['id'] in hprof and r['cls'].endswith('_link') and r['id'] not in RAMP_FEET:
+            at_street = lambda n: any(q is not r and n in q['nd'] and q['cls'] not in FWY_SH and q['cls'] != 'trunk' and not q['bridge'] for q in roads)
+            if at_street(r['nd'][0]) and at_street(r['nd'][-1]) and max(h for _, h in hprof[r['id']]) < HT.CLEAR:   # (a link from a street to a street that passes over nothing lies on the ground: the rounding of the ramps beside it had lifted it up to 0.8 m, and its walls stood across Hawthorne Blvd's lanes; its pieces stay as they were cut)
+                hprof[r['id']] = [(d, 0.0) for d, _ in hprof[r['id']]]; FLAT.add(r['id']); HAUDIT['heights: links from a street to a street laid on the ground'] += 1; continue
+            if r['id'] in split_ids: continue
+            held = ramp_foot(roads, r['id'], hprof[r['id']], info=True)
+            if held is hprof[r['id']]: continue
+            ORIG[r['id']] = hprof[r['id']]; hprof[r['id']] = held; HELD.add(r['id']); HAUDIT['heights: ramps held level across the street they meet'] += 1
+
+    # what a held ramp takes off is let out over 60 m: where the ramp is shorter, the rest is let out along the one way
+    # it goes on into (each ramp that comes into that node from the street taking off as much there as the one that takes
+    # off most, so that they meet level); where it goes on into more than one, or into a freeway, within itself
+    paired = {i for k in HT.PAIRS for i in k}                                    # (two ramps that run side by side into one node share one deck there — heights.py: held, they parted by 0.1 m and a wheel struck the step. Not held, for now)
+    by_far = collections.defaultdict(list)
+    for rid in HELD: by_far[FOOT_INFO[rid][5]].append(rid)
+    for rid in list(HELD):
+        if rid in paired or len(by_far[FOOT_INFO[rid][5]]) > 1:
+            hprof[rid] = ORIG[rid]; HELD.discard(rid); HAUDIT['heights: ramps held level across the street they meet'] -= 1; HAUDIT['heights: ramps not held: they share a deck with another ramp'] += 1
+    for r in roads:                                                                # (every ramp that meets a street at grade, held or not, and the links laid on the ground: the walk drops across their mouths)
+        if r['id'] in hprof and r['cls'].endswith('_link') and r['id'] not in split_ids: MOUTHS.extend(ramp_mouths(roads, r, hprof[r['id']]))
+    far = collections.defaultdict(list)
+    for rid in HELD:
+        first, foot, h0, over, L, n = FOOT_INFO[rid]; t = max(0.0, 1.0 - (L - foot) / over); far[n].append((rid, h0 * t * t * (3 - 2 * t)))
+    rmap = {q['id']: q for q in roads}
+    for n, feeders in far.items():
+        R = max(v for _, v in feeders)
+        if R < 0.005: continue
+        mine = {rid for rid, _ in feeders}; there = [q for q in roads if n in q['nd'] and q['id'] in hprof and q['id'] not in mine]
+        succ = [q for q in there if q['cls'].endswith('_link') and n in (q['nd'][0], q['nd'][-1]) and q['id'] not in split_ids and q['id'] not in HELD]
+        if len(succ) != 1 or len(there) != 1:
+            for rid, _ in feeders: hprof[rid] = ramp_foot(roads, rid, ORIG[rid], within=True)
+            HAUDIT['heights: held ramps let out within themselves'] += len(feeders); continue
+        for rid, v in feeders:                                                     # (the feeders meet level at the node)
+            first, foot, h0, over, L, _ = FOOT_INFO[rid]
+            if R - v > 1e-4: hprof[rid] = [(d, max(0.0, h - (R - v) * max(0.0, ((d if first else L - d) - foot) / max(1.0, L - foot)))) for d, h in hprof[rid]]
+        q = succ[0]; Lq = q['cl'][-1]; F = min(60.0, Lq); at0 = q['nd'][0] == n
+        ds = sorted({d for d, _ in hprof[q['id']]} | {(k if at0 else Lq - k) for k in range(0, int(F) + 1, 2)})
+        def let(d, base=hprof[q['id']]):
+            x = min(1.0, (d if at0 else Lq - d) / F); return max(0.0, HT.height(base, d) - R * (1 - x * x * (3 - 2 * x)))
+        hprof[q['id']] = [(d, let(d)) for d in ds]; HAUDIT['heights: ways a held ramp is let out along'] += 1
+    # two ramps that run side by side into one way (heights.py: the follower takes the leader's height where their decks
+    # touch): where either was held, the follower takes the leader's height again where they touch, the difference let
+    # out over 30 m beyond (the two from Atwood Way stood 0.1–0.3 m apart where they touch, and a wheel struck the step)
+    rmap = {q['id']: q for q in roads}
+    pairs_ = list(HT.PAIRS) + [(max(fs_, key=lambda e: e[1])[0], rid) for fs_ in far.values() for rid, _ in fs_ if rid != max(fs_, key=lambda e: e[1])[0]]   # (and two held ramps that come into one node: the one that takes off most leads)
+    for (lid, fid) in pairs_:
+        if (lid in HELD or fid in HELD) and lid in hprof and fid in hprof and fid not in split_ids:
+            lr, fr = rmap.get(lid), rmap.get(fid)
+            if not lr or not fr: continue
+            reach = (max(lr['deck']) + max(fr['deck']) - 0.3) if lr.get('deck') and fr.get('deck') else (lr['w'] + fr['w']) / 2 + 1.5
+            ds = sorted({d for d, _ in hprof[fid]} | {float(k) for k in range(int(fr['cl'][-1]) + 1)}); delta = []
+            for d in ds:
+                (x, z), _ = at(fr['p'], fr['cl'], d); best = None
+                for k in range(len(lr['p']) - 1):
+                    dd, t = ST.seg_dist((x, z), lr['p'][k], lr['p'][k + 1])
+                    if best is None or dd < best[0]: best = (dd, lr['cl'][k] + (lr['cl'][k + 1] - lr['cl'][k]) * t)
+                delta.append(HT.height(hprof[lid], best[1]) - HT.height(hprof[fid], d) if best and best[0] < reach else None)
+            if all(v is None for v in delta): continue
+            on = [i for i, v in enumerate(delta) if v is not None]; out = []
+            for i, d in enumerate(ds):
+                if delta[i] is not None: v = delta[i]
+                else:
+                    j = min(on, key=lambda j: abs(ds[j] - d)); v = delta[j] * max(0.0, 1 - abs(ds[j] - d) / 30.0)
+                out.append((d, max(0.0, HT.height(hprof[fid], d) + v)))
+            hprof[fid] = out; HAUDIT['heights: held ramp pairs made level again where they touch'] += 1
     # (the streets whose width changes along them are cut only now: they lie on the ground, and the heights above are
     # worked out over the whole network in an order that the cut ways would change — 10 km off, a ramp would rise)
     cuts = HAUDIT['streets: ways cut where a known width begins'] = cut_ways(W, CUTS)
@@ -319,9 +390,22 @@ def build(W, bounds):
         if r['id'] in pieces:
             o, d0, d1 = pieces[r['id']]; full = hprof.get(o) or []
             hp = [(0.0, HT.height(full, d0))] + [(d - d0, h) for d, h in full if d0 < d < d1] + [(d1 - d0, HT.height(full, d1))]
+            if max(h for _, h in hp) > HT_UP:                                    # (a piece off the ground begins where its way leaves the ground, HT_UP up: it comes down to the ground there over GROUND_FADE, no step to the piece on the ground)
+                L = d1 - d0; h0 = hp[0][1] if d0 > 0 else 0.0; h1 = hp[-1][1] if d1 < (full[-1][0] if full else L) - 1e-6 else 0.0
+                ds = sorted({d for d, _ in hp} | {k * 1.0 for k in range(int(L) + 1) if k < GROUND_FADE or k > L - GROUND_FADE})
+                hp = [(d, max(0.0, HT.height(hp, d) - h0 * max(0.0, 1 - d / GROUND_FADE) - h1 * max(0.0, 1 - (L - d) / GROUND_FADE))) for d in ds]
         up = bool(hp) and max(h for _, h in hp) > HT_UP
-        r['struct'] = r['cls'] == 'motorway' or up; r['hp'] = hp if up else None
+        flat = (pieces[r['id']][0] if r['id'] in pieces else r['id']) in FLAT       # (a link laid on the ground between two streets stays a structure: the streets' layout leaves it alone as before, and its deck is not drawn on their pavement)
+        if flat: HELD.add(r['id']); hp = hp or [(0.0, 0.0), (r['cl'][-1], 0.0)]
+        r['struct'] = r['cls'] == 'motorway' or up or flat; r['hp'] = hp if up or flat else None
         r['bridge'] = r['struct']                                                # (the streets' layout passes over structures as it passed over bridges)
+    on_ground = {n for r in roads if not r['struct'] for n in r['nd']}            # a deck that ends at a way on the ground comes down to it there, over GROUND_FADE: no step
+    for r in roads:
+        if not r.get('hp') or r['cls'] == 'motorway': continue
+        L = r['cl'][-1]; h0 = HT.height(r['hp'], 0.0) if r['nd'][0] in on_ground else 0.0; h1 = HT.height(r['hp'], L) if r['nd'][-1] in on_ground else 0.0
+        if h0 > 0.02 or h1 > 0.02:
+            ds = sorted({d for d, _ in r['hp']} | {float(k) for k in range(int(L) + 1) if k < GROUND_FADE or k > L - GROUND_FADE} | {L})
+            r['hp'] = [(d, max(0.0, HT.height(r['hp'], d) - h0 * max(0.0, 1 - d / GROUND_FADE) - h1 * max(0.0, 1 - (L - d) / GROUND_FADE))) for d in ds]; HAUDIT['heights: decks brought down to the way on the ground they end at'] += 1
     for ri, r in enumerate(roads): r['hw'] = r['w'] / 2; r['ri'] = ri
 
     # ── where the paving is, to keep other things off it: segments by 30 m square ──
@@ -333,6 +417,13 @@ def build(W, bounds):
     for r in roads:
         if not r['bridge']: lay(r['p'], r['hw'], r['id'])
     for sv in service: lay(sv['p'], sv['hw'], sv['id'])
+    SERVICE_IDS = {sv['id'] for sv in service}
+    def paved_service(x, z, margin):                                              # (a service way: the streets' own paving is in their outlines, medians and islands apart)
+        for ax, az, bx, bz, hw, tag in seggrid.get((int(math.floor(x / CELL)), int(math.floor(z / CELL))), ()):
+            if tag not in SERVICE_IDS: continue
+            L2 = (bx - ax) ** 2 + (bz - az) ** 2 or 1e-9; t = max(0.0, min(1.0, ((x - ax) * (bx - ax) + (z - az) * (bz - az)) / L2))
+            if math.hypot(ax + (bx - ax) * t - x, az + (bz - az) * t - z) < hw + margin: return True
+        return False
     def paved(x, z, margin, skip=None):
         for ax, az, bx, bz, hw, tag in seggrid.get((int(math.floor(x / CELL)), int(math.floor(z / CELL))), ()):
             if tag == skip: continue
@@ -340,7 +431,15 @@ def build(W, bounds):
             if math.hypot(ax + (bx - ax) * t - x, az + (bz - az) * t - z) < hw + margin: return True
         return False
     # ── the streets: lanes and their lines, where roads meet, kerbs and walks (streets.py) ──
-    S = ST.layout(W, roads, service, DRIVES, MEDIAN_W, ISLANDS, CROSSWALKS, WALKS, MEDIANS)
+    GROUND_DECKS = []                                                              # (a ramp's deck where it lies on the ground, 0.25 m up or less: roadway to the streets' rule, so no walk, kerb or corner lies across its mouth)
+    for r in roads:
+        if not r.get('struct') or not r.get('hp') or not r['cls'].endswith('_link'): continue
+        tw = r['lanes'] * FWY_LANE; shl, shr = FWY_SH.get(r['cls'], (1.2, 2.4)); L = r['cl'][-1]; ds = [min(L, 2.0 * k) for k in range(int(L / 2) + 2)]
+        for a, b in zip(ds, ds[1:]):
+            if b <= a or HT.height(r['hp'], a) > 0.25 or HT.height(r['hp'], b) > 0.25: continue
+            (ax, az), i = at(r['p'], r['cl'], a); (bx, bz), _ = at(r['p'], r['cl'], b); ux, uz = unit(bx - ax, bz - az); wl, wr = tw / 2 + shl, tw / 2 + shr
+            GROUND_DECKS.append(([(ax + uz * wl, az - ux * wl), (bx + uz * wl, bz - ux * wl), (bx - uz * wr, bz + ux * wr), (ax - uz * wr, az + ux * wr)], 0))
+    S = ST.layout(W, roads, service, DRIVES + [m[:3] for m in MOUTHS], MEDIAN_W, ISLANDS, CROSSWALKS, WALKS, MEDIANS, decks=GROUND_DECKS)
     if os.environ.get('STREETS_WHERE'):                                          # where the streets' rules gave up, and every crossing — for whoever looks at them from above
         json.dump(dict(where=ST.WHERE, crossings=[[round(j['p'][0], 1), round(j['p'][1], 1), len(j['legs']), int(j['signal'])] for j in S['junctions']]), open(os.environ['STREETS_WHERE'], 'w'))
 
@@ -439,12 +538,14 @@ def build(W, bounds):
         if kind_ in (ST.STREET, ST.STREET_BOX) and len(pts) >= 3: taken.append(SPolygon(pts).buffer(0))
     for kerb, back in S['corners']:
         if len(kerb) + len(back) >= 3: taken.append(SPolygon(list(kerb) + list(back)).buffer(0))
+    for kind_, ring_, _ in S.get('walks', ()):                                    # (a walk or an apron cut where it lay on a roadway: its outline; a median's or an island's is ground a pier may stand on)
+        if kind_ in (ST.WALK, ST.APRON) and len(ring_) >= 3: taken.append(SPolygon(ring_).buffer(0))
     taken += [sbox(x0, z0, x1, z1) for x0, z0, x1, z1 in SITE_GROUND]
     taken = [g for g in taken if not g.is_empty]; ttree = STRtree(taken)
     def ground_free(x, z):
         """a column's footing (PIER_FOOT across) at (x, z) on ground nothing else uses"""
         g = SPoint(x, z).buffer(PIER_FOOT / 2, quad_segs=2)
-        return len(ttree.query(g, predicate='intersects')) == 0 and not paved(x, z, PIER_FOOT / 2)
+        return len(ttree.query(g, predicate='intersects')) == 0 and not paved_service(x, z, PIER_FOOT / 2)
     def under_deck(x, z, top, me):
         """the height of the lowest other deck at (x, z) under `top` (a column there would stand in it), or None"""
         for q, k in stgrid.get((int(x // 50), int(z // 50)), ()):
@@ -505,6 +606,10 @@ def build(W, bounds):
             for o in offs: column(x - uz * o, z + ux * o)
             point('q', x, z, [int(round(math.degrees(math.atan2(p[i + 1][1] - p[i][1], p[i + 1][0] - p[i][0])))), int(round(h * 10)), kind] + ([] if usual else [int(round(o * 10)) for o in offs]))
             counts['piers'] += 1; counts['piers: bents with their columns moved across to free ground'] += 0 if usual else 1
+    GROUND_AT = collections.defaultdict(list)                                     # a node → the roads on the ground through it
+    for r in roads:
+        if not r.get('struct'):
+            for n in r['nd']: GROUND_AT[n].append(r)
     snode = collections.defaultdict(list)                                         # a node → the structures through it
     stgrid = collections.defaultdict(list)                                        # a 50 m square → (structure, segment) passing within 30 m of it
     for r in roads:
@@ -520,12 +625,48 @@ def build(W, bounds):
         kind = 0 if r['cls'] == 'motorway' else 1 if r['cls'].endswith('_link') or r['cls'] == 'trunk' else 2
         tw = r['lanes'] * FWY_LANE if kind < 2 else r['w']; shl, shr = FWY_SH.get(r['cls'], (1.2, 2.4)) if kind < 2 else (2.1, 2.1)   # (a street's bridge: a walk of 1.8 m each side, and the parapet's foot)
         return kind, tw, tw / 2 + shl, tw / 2 + shr
+    def over_paving(x, z, ux, uz, wl, wr):
+        """does the deck's cross-section at (x, z) lie over paving (a street's, a walk, an apron, where streets meet, a service way)"""
+        A, B = (x + uz * wl, z - ux * wl), (x - uz * wr, z + ux * wr)
+        if len(ttree.query(SLine([A, B]), predicate='intersects')): return True
+        n = max(2, int((wl + wr) / 2)); return any(paved(A[0] + (B[0] - A[0]) * k / n, A[1] + (B[1] - A[1]) * k / n, 0.3) for k in range(n + 1))
+    DRAWN = {}
+    def drawn_as_bridge(q, d):
+        """a deck is drawn as a bridge (fascia, soffit, piers) where it is PIER_UP high or more and it is a bridge, or
+        it lies over paving: no fill can stand on a street"""
+        y = HT.height(q['hp'], d) if q.get('hp') else 0.0
+        if y < PIER_UP: return False
+        if q['tg'].get('bridge') not in (None, 'no'): return True
+        key = (q['id'], round(d, 1))
+        if key not in DRAWN:
+            (x, z), i = at(q['p'], q['cl'], d); _, _, qwl, qwr = deck(q); DRAWN[key] = over_paving(x, z, *unit(q['p'][i + 1][0] - q['p'][i][0], q['p'][i + 1][1] - q['p'][i][1]), qwl, qwr)
+        return DRAWN[key]
+    def goes_on_as_bridge(r, n, y):
+        """another deck goes on from node n, at this height, drawn as a bridge there"""
+        for q in snode[n]:
+            if q is r or not q.get('hp'): continue
+            for d in ((0.0,) if q['nd'][0] == n else ()) + ((q['cl'][-1],) if q['nd'][-1] == n else ()):
+                if abs(HT.height(q['hp'], d) - y) < 0.5 and drawn_as_bridge(q, d): return True
+        return False
     def structure(r):
         """a road off the ground, or a freeway, for the tiles' own builder (f): its line every 6 m with its height and,
         for each point, which parapets stand (bit 0 left, 1 right), whether its deck is raised 3 cm over another's
         (bit 2) or not drawn at all, lying wholly in a wider one's (bit 3) — where a ramp leaves or joins; and its piers"""
         kind, tw, wl, wr = deck(r); bridge = r['tg'].get('bridge') not in (None, 'no')
         pp = resample(r['p'], 6.0); cl = lens(pp); ys = [HT.height(r['hp'], d) if r['hp'] else 0.0 for d in cl]; fl = [3] * len(pp)
+        if r['id'] in HELD:                                                       # (a ramp held level across a street: its deck stops at the street's kerb, a point put there)
+            on = lambda d: paved(*at(r['p'], r['cl'], d)[0], 0.0)
+            for k in range(len(cl) - 1):
+                if on(cl[k]) != on(cl[k + 1]):
+                    a, b = cl[k], cl[k + 1]
+                    for _ in range(20):
+                        m = (a + b) / 2
+                        if on(m) == on(cl[k]): a = m
+                        else: b = m
+                    cut = (a + b) / 2; pp = pp[:k + 1] + [at(r['p'], r['cl'], cut)[0]] + pp[k + 1:]; break
+            cl = lens(pp); ys = [HT.height(r['hp'], d) if r['hp'] else 0.0 for d in cl]; fl = [3] * len(pp)
+            for k, d in enumerate(cl):
+                if ys[k] <= HT_UP and paved(pp[k][0], pp[k][1], 0.05): fl[k] = 8
         # where another structure leaves or joins at a node of this one and runs beside it, the side facing it is open
         near_ = {id(q): q for n in r['nd'] for q in snode[n] if q is not r and (n in (q['nd'][0], q['nd'][-1]) or n in (r['nd'][0], r['nd'][-1]))}
         for q in near_.values():
@@ -536,7 +677,7 @@ def build(W, bounds):
                     d, t = ST.seg_dist((x, z), (ax, az), (bx, bz))
                     if best is None or d < best[0]: best = (d, ax + (bx - ax) * t, az + (bz - az) * t, q['cl'][k] + (q['cl'][k + 1] - q['cl'][k]) * t, (k == 0 and t <= 1e-6) or (k == len(qp) - 2 and t >= 1 - 1e-6))
                 d, qx, qz, qd, past = best
-                if d > 40: continue
+                if d > 40 or past: continue                                        # (… not where its nearest point is its own end: the way that goes on from this one's end, end to end, opens no side — each joint of a freeway's ways had 6 m of parapet missing)
                 if abs(ys[i] - (HT.height(q['hp'], qd) if q.get('hp') else 0.0)) > 0.15: continue   # (decks at two heights beside each other: each keeps its parapets, and both are drawn)
                 a = pp[max(0, i - 1)]; b = pp[min(len(pp) - 1, i + 1)]; ux, uz = unit(b[0] - a[0], b[1] - a[1]); side = (qx - x) * -uz + (qz - z) * ux   # > 0: q lies to the right
                 mine, theirs = (wr if side > 0 else wl), max(qwl, qwr)
@@ -559,6 +700,38 @@ def build(W, bounds):
                 if d + far < theirs - 0.2: fl[i] &= ~(1 if side > 0 else 2)
                 if wl + wr < qwl + qwr and d < mine + theirs: fl[i] |= 4
                 if wl + wr < qwl + qwr and not past and d + (wl if side > 0 else wr) < theirs - 0.2: fl[i] |= 8   # (alongside it: a point past the other's end is not in it)
+        # a deck is drawn as a bridge (its fascia, its soffit 1.6 m under the deck, piers under it: bit 5) where it is more
+        # than PIER_UP high and is a bridge — or lies over paving, where no fill can stand (drawn_as_bridge). Lower,
+        # nothing passes under it, and it stands on fill held by walls as a ramp does. Where the one meets the other — and
+        # where a bridge's deck begins or ends at a deck not drawn as one, or at none — a wall closes the space under the
+        # soffit (bit 4: the abutment)
+        for k in range(len(pp)):
+            if ys[k] >= PIER_UP:
+                a = pp[max(0, k - 1)]; b = pp[min(len(pp) - 1, k + 1)]
+                if bridge or over_paving(pp[k][0], pp[k][1], *unit(b[0] - a[0], b[1] - a[1]), wl, wr): fl[k] |= 32
+        seg = [bool(fl[k] & 32 and fl[k + 1] & 32) for k in range(len(pp) - 1)]
+        for k in range(len(pp)):
+            a = seg[k - 1] if k > 0 else (goes_on_as_bridge(r, r['nd'][0], ys[0]) if seg and seg[0] else False)
+            b = seg[k] if k < len(seg) else (goes_on_as_bridge(r, r['nd'][-1], ys[-1]) if seg and seg[-1] else False)
+            if a != b:
+                u = unit(pp[min(len(pp) - 1, k + 1)][0] - pp[max(0, k - 1)][0], pp[min(len(pp) - 1, k + 1)][1] - pp[max(0, k - 1)][1])
+                if over_paving(pp[k][0], pp[k][1], *u, wl, wr): counts['bridges: abutments left out, their foot on paving'] += 1; ABUT_OUT.append([round(pp[k][0], 1), round(pp[k][1], 1), round(ys[k], 1)]) if SHEET[1] is None else None; continue
+                fl[k] |= 16; counts['bridges: abutments'] += 1
+        counts['bridges: points of a deck not tagged a bridge drawn as one (over paving)'] += 0 if bridge else sum(1 for k in range(len(pp)) if fl[k] & 32)
+        # a wall that holds fill stands only on free ground: where its foot would stand on a street, a walk, an apron,
+        # the paving where streets meet or a service way, there is none (bits 6, 7: left, right) — the deck's edge is a
+        # fascia over it, its underside closed
+        def foot(k, o):
+            a = pp[max(0, k - 1)]; b = pp[min(len(pp) - 1, k + 1)]; ux, uz = unit(b[0] - a[0], b[1] - a[1]); return pp[k][0] - uz * o, pp[k][1] + ux * o
+        for k in range(len(pp) - 1):
+            if max(ys[k], ys[k + 1]) <= 0.25: continue
+            for bit, o in ((64, -wl), (128, wr)):
+                A, B = foot(k, o), foot(k + 1, o)
+                if len(ttree.query(SLine([A, B]).buffer(0.3, quad_segs=2), predicate='intersects')) or any(paved(x, z, 0.3) for x, z in (A, B, ((A[0] + B[0]) / 2, (A[1] + B[1]) / 2))): fl[k] |= bit; fl[k + 1] |= bit
+        counts['bridges: points where a wall would stand on paving (none stands)'] += sum(1 for k in range(len(pp)) if fl[k] & 192)
+        for e, n in ((0, r['nd'][0]), (-1, r['nd'][-1])):                        # a deck that meets a way on the ground meets it at the ground's level: no step
+            if ys[e] > 0.05 and SHEET[1] is None and any(n in q['nd'] and not q.get('struct') for q in GROUND_AT.get(n, ())):
+                counts['bridges: decks meeting the ground with a step over 5 cm'] += 1; STEPS.append([round(pp[e][0], 1), round(pp[e][1], 1), round(ys[e], 2)])
         # each segment goes to the tile its middle lies in; a tile's run of them is one entry
         cur, run, s0 = None, [], 0.0
         def flush():
@@ -572,7 +745,7 @@ def build(W, bounds):
                 flush(); cur, run, run0 = t, [k], [cl[k]]
             run.append(k + 1)
         flush(); counts['structures'] += 1; counts['structure m'] += cl[-1]
-        if bridge:                                                                # its piers: about every PIER_EVERY, each column on free ground (PIER_*)
+        if any(f_ & 32 for f_ in fl):                                             # its piers, where it is drawn as a bridge: about every PIER_EVERY, each column on free ground (PIER_*)
             Y = lambda d: HT.height(r['hp'], d) if r['hp'] else 0.0
             w, c = wl + wr, (wr - wl) / 2; m0 = 1 if w <= 11 else 2 if w <= 24 else 3
             BENT = {}
@@ -581,9 +754,10 @@ def build(W, bounds):
                     (x, z), i = at(pp, cl, d); BENT[d] = bent_at(x, z, *unit(pp[i + 1][0] - pp[i][0], pp[i + 1][1] - pp[i][1]), w, c, m0, Y(d) - 1.6 - 1.3, r)
                 return BENT[d]
             free = lambda d: bent(d) is not None
-            def goes_on(n):                                                       # another bridge's deck goes on from this node, at this height
-                return any(q is not r and q['tg'].get('bridge') not in (None, 'no') for q in snode[n])
-            steps = [d for d in range(0, int(cl[-1]) + 1)]; up_ = [Y(d) > PIER_UP for d in steps]
+            goes_on = lambda n: goes_on_as_bridge(r, n, Y(0.0) if n == r['nd'][0] else Y(cl[-1]))
+            def up_at(d):                                                         # (drawn as a bridge at d: between two points that are)
+                k = min(len(pp) - 2, max(0, bisect.bisect_right(cl, d) - 1)); return bool(fl[k] & 32 and fl[k + 1] & 32) or (bool(fl[k] & 32) and abs(cl[k] - d) < 1e-6)
+            steps = [d for d in range(0, int(cl[-1]) + 1)]; up_ = [Y(d) > PIER_UP and up_at(d) for d in steps]
             k = 0
             while k < len(steps):
                 if not up_[k]: k += 1; continue
@@ -599,6 +773,14 @@ def build(W, bounds):
                     point('q', x, z, [int(round(math.degrees(math.atan2(pp[i + 1][1] - pp[i][1], pp[i + 1][0] - pp[i][0])))), int(round(Y(d) * 10)), 2, int(round((wl + wr) * 10)), int(round((wr - wl) / 2 * 10))] + ([] if usual else [int(round(o * 10)) for o in offs]))
                     counts['piers'] += 1; counts['piers: bents with their columns moved across to free ground'] += 0 if usual else 1
                 k = e + 1
+    PLACED = []                                                                    # the parked cars of the world's own sheet: (x, z, heading, their street)
+    def clear(x, z, deg, own, lay):
+        """may a parked car stand here: not on a crossing nor on another street's roadway (streets.py: the roadway comes first)"""
+        ok = S['car_clear'](x, z, deg, own, lay)
+        if SHEET[1] is None:
+            if ok: PLACED.append((x, z, deg, own, lay))
+            else: S['audit']['parked cars kept off a crossing or another street\'s roadway'] += 1
+        return ok
     def lay_streets():
         """what the streets are made of and what stands along them, into the sheet being laid"""
         for ri, r in enumerate(roads):
@@ -627,8 +809,8 @@ def build(W, bounds):
                         line = offset(seg, side * (r['hw'] - 1.2)); ll = lens(line); d = 7.5 + h32('kerb', r['id'], side, round(a)) % 50 / 10.0
                         while d < ll[-1] - 7.5:
                             (x, z), i = at(line, ll, d); hh = h32('kerb car', round(x * 2), round(z * 2))
-                            if hh % 100 < 34 and not own(x, z):
-                                f = unit(line[i + 1][0] - line[i][0], line[i + 1][1] - line[i][1])
+                            f = unit(line[i + 1][0] - line[i][0], line[i + 1][1] - line[i][1])
+                            if hh % 100 < 34 and not own(x, z) and clear(x, z, math.degrees(math.atan2(f[1], f[0])), ri, r['layer']):
                                 point('p', x, z, [int(round(math.degrees(math.atan2(side * f[1], side * f[0])))), (hh >> 12) % 10], [5]); counts['cars at the kerb'] += 1
                             d += 6.4
                     if r['cls'] in ('trunk', 'primary', 'secondary', 'tertiary'):
@@ -649,6 +831,12 @@ def build(W, bounds):
             c = [(int(round((x - i * T) * 100)), int(round((z - j * T) * 100))) for x, z in kerb + back]; out = [len(kerb), c[0][0], c[0][1]]
             for a, b in zip(c, c[1:]): out += [b[0] - a[0], b[1] - a[1]]
             SHEET[0][(i, j)]['c'].append(out)
+        for kind, ring, runs in S['walks']:                                             # what of a walk, a kerb, a median lay on a roadway and was cut from it: outlines, their kerbs
+            mx = sum(q[0] for q in ring) / len(ring); mz = sum(q[1] for q in ring) / len(ring); i, j = int(math.floor(mx / T)), int(math.floor(mz / T))
+            if not inb(mx, mz): continue
+            c = [(int(round((x - i * T) * 100)), int(round((z - j * T) * 100))) for x, z in ring]; out = [kind, len(runs)] + [v for a, n in runs for v in (a, n)] + [c[0][0], c[0][1]]
+            for a, b in zip(c, c[1:]): out += [b[0] - a[0], b[1] - a[1]]
+            SHEET[0][(i, j)]['w'].append(out)
         for ty, wcm, pts in S['marks']: lines('m', [ty, wcm], pts, 100)
         for kind, x, z, a in S['figures']:
             i, j = int(math.floor(x / T)), int(math.floor(z / T))
@@ -662,7 +850,7 @@ def build(W, bounds):
     keep = counts.copy(); place = collections.defaultdict(lambda: collections.defaultdict(list)); SHEET[:] = [place, ESA_GROUND]
     lay_streets()
     SHEET[:] = [tiles, None]; counts.clear(); counts.update(keep)
-    place = {ij: {k: v for k, v in t.items() if k in 'kocmyps'} for ij, t in place.items()}
+    place = {ij: {k: v for k, v in t.items() if k in 'kocmypsw'} for ij, t in place.items()}
     counts['corners'] = S['audit']['corners']
     for sv in service:
         if sv['esa']: continue
@@ -676,10 +864,11 @@ def build(W, bounds):
                 (x, z), i = at(p, cl, d); f = unit(p[i + 1][0] - p[i][0], p[i + 1][1] - p[i][1]); rt = right(f); off = sv['hw'] + 2.55
                 cx, cz = x + rt[0] * side * off, z + rt[1] * side * off; fx, fz = x + rt[0] * side * (off + 2.2), z + rt[1] * side * (off + 2.2)
                 hh = h32('car', round(cx * 2), round(cz * 2))
-                if hh % 100 < 58 and not paved(cx, cz, 2.2, sv['id']) and not paved(fx, fz, 0.4, sv['id']) and not built(cx, cz) and not built(fx, fz):
-                    k = side if (hh >> 8) % 4 else -side                                    # mostly nose in to the kerb, away from the aisle
+                k = side if (hh >> 8) % 4 else -side                                        # mostly nose in to the kerb, away from the aisle
+                if hh % 100 < 58 and not paved(cx, cz, 2.2, sv['id']) and not paved(fx, fz, 0.4, sv['id']) and not built(cx, cz) and not built(fx, fz) and clear(cx, cz, math.degrees(math.atan2(rt[1], rt[0])), None, 0):
                     point('p', cx, cz, [int(round(math.degrees(math.atan2(rt[1] * k, rt[0] * k)))), (hh >> 12) % 10], [5]); counts['parked cars'] += 1
                 d += 2.75
+    S['audit']['parked cars on a crossing or another street\'s roadway'] = sum(1 for x, z, deg, own, lay in PLACED if not S['car_clear'](x, z, deg, own, lay))
 
     # ── buildings, lots, greens, the railway ──
     def bkind(tg, h, area):
@@ -1589,8 +1778,9 @@ SITE_AISLES = set()                       # the aisles of a lot a site lays out 
 # lanes (a car driving along the street went through them). These lie on the street's level across its pavement and a
 # metre beyond, and climb from there: what that takes off is let out over the next 60 m of the ramp, smoothly. A list,
 # not a rule, so that no other ramp of the world moves.
-RAMP_FEET = set()
-def ramp_foot(roads, rid, prof, beyond=1.0, over=60.0):
+RAMP_FEET = set()                         # (bridges, 30/11: every ramp that meets a street at grade is held so now, by rule; the list stays for any other way)
+FOOT_INFO = {}                                                                     # rid → (street end first?, foot, h0, over, length, far node): set by ramp_foot(info=True)
+def ramp_foot(roads, rid, prof, beyond=1.0, over=60.0, within=False, info=False):
     r = next(q for q in roads if q['id'] == rid); p, cl = r['p'], r['cl']
     first = HT.height(prof, 0.0) <= HT.height(prof, cl[-1]); node = r['nd'][0] if first else r['nd'][-1]   # (the end at the street: the lower one)
     streets = [q for q in roads if q is not r and node in q['nd'] and q['cls'] not in FWY_SH and q['cls'] != 'trunk' and not q['bridge']]
@@ -1606,12 +1796,37 @@ def ramp_foot(roads, rid, prof, beyond=1.0, over=60.0):
     while foot < cl[-1] / 2 and off(foot) < beyond: foot += 0.5
     if foot <= 0.0: return prof
     h0 = HT.height(prof, foot if first else cl[-1] - foot)
+    if within: over = max(1.0, min(over, cl[-1] - foot))                          # (let out within the way: a short ramp let out over 60 m stood 0.3 m under the way it goes on into)
+    if info: FOOT_INFO[rid] = (first, foot, h0, over, cl[-1], r['nd'][-1] if first else r['nd'][0])
     def held(d):
         s = d if first else cl[-1] - d
         if s <= foot: return 0.0
         t = max(0.0, 1.0 - (s - foot) / over); return max(0.0, HT.height(prof, d) - h0 * t * t * (3 - 2 * t))
     ds = sorted({d for d, _ in prof} | {cl[-1] - foot if not first else foot} | {(foot + k) if first else cl[-1] - foot - k for k in range(0, int(over) + 1, 5) if 0 < foot + k < cl[-1]})
     return [(d, held(d)) for d in ds]
+def ramp_mouths(roads, r, prof):
+    """where a ramp that meets a street at grade crosses that street's walk, at each end it meets one low: (the street's
+    name, a point on the ramp's line a walk's middle beyond the kerb, how much of the walk its deck takes) — the walk
+    drops to an apron there"""
+    p, cl = r['p'], r['cl']; out = []
+    for first, node in ((True, r['nd'][0]), (False, r['nd'][-1])):
+        if HT.height(prof, 0.0 if first else cl[-1]) > 0.3: continue
+        streets = [q for q in roads if q is not r and q['cls'] not in FWY_SH and q['cls'] != 'trunk' and not q['bridge'] and node in q['nd']]
+        if not streets: continue
+        q = streets[0]
+        def off(s):
+            (x, z), _ = at(p, cl, s if first else cl[-1] - s); best = (1e9, None)
+            for a_, b_ in zip(q['p'], q['p'][1:]):
+                d, t = ST.seg_dist((x, z), a_, b_)
+                if d - q['w'] / 2 < best[0]: best = (d - q['w'] / 2, unit(b_[0] - a_[0], b_[1] - a_[1]))
+            return best
+        s_ = 0.0
+        while s_ < cl[-1] / 2 and off(s_)[0] < 1.5: s_ += 0.25
+        (x, z), i = at(p, cl, s_ if first else cl[-1] - s_); f = unit(p[i + 1][0] - p[i][0], p[i + 1][1] - p[i][1]); g = off(s_)[1]
+        sin = abs(f[0] * g[1] - f[1] * g[0]) or 1e-3
+        tw = r['lanes'] * FWY_LANE; shl, shr = FWY_SH.get(r['cls'], (1.2, 2.4))
+        out.append((q['name'], (x, z), min(40.0, (tw + shl + shr) / max(sin, 0.35) + 1.0), r['id']))
+    return out
 def garage_ways(G=GARAGE):
     """the way from Nash in at the south portal, up the sloping bay to the stall on level 3 — and the way down and out
     again: each [(x, z, y)], keeping to the right of every aisle, its bends arcs a car can take"""
@@ -1757,9 +1972,13 @@ ROUTES.append(dict(id='anza-hueoi', name='20606 Anza Ave → Phở Huế Ơi (qu
 # longer than PIER_SPAN where there is free ground within it: 60 m, about the most a Caltrans cast-in-place box girder
 # spans, and enough to carry a freeway across a six-lane street and its walks at the skews here (I-405 over Inglewood
 # Ave: 36 m of pavement and walk at 50° is 47 m along the deck). A span with no free ground within it is left longer
-# and counted. A footing PIER_FOOT across; no two bents nearer than PIER_MIN.
-PIER_UP, PIER_EVERY, PIER_SPAN, PIER_MIN, PIER_FOOT = 4.0, 34.0, 60.0, 12.0, 1.6
+# and counted. A column's footing within PIER_FOOT across; no two bents nearer than PIER_MIN.
+PIER_UP, PIER_EVERY, PIER_SPAN, PIER_MIN, PIER_FOOT = 4.0, 34.0, 60.0, 12.0, 2.4   # (a column is 1.6 m square: its corners lie within 1.13 m of its middle)
 PIER_CLEAR, PIER_STRADDLE = 5.1, 14.0      # a straddle bent's cap clears the 5.1 m a street must have over it (16 ft 9 in, Caltrans HDM 309.2); its columns stand at most this far beyond the deck's edges
+GROUND_FADE = 15.0                        # m: where a way leaves the ground (HT_UP) its piece off the ground comes down to meet the piece on it, no step
+MOUTHS, HELD, FLAT = [], set(), set()                  # (set by the bake: the ramps held level across a street by rule, and where each crosses its walk)
+ABUT_OUT = []                             # [x, z, m]: where a bridge's end lies over paving, no abutment (written to index.json)
+STEPS = []                                # [x, z, m]: where a deck meets a way on the ground with a step (written to index.json)
 LONG_SPANS = []                           # [x, z, m]: the middle of each span left longer (written to index.json)
 SITE_GROUND = [tuple(a) for a in HUEOI['walk']['area'] + AMIE['walk']['area']] + [(GARAGE['x0'], GARAGE['z0'], GARAGE['x1'], GARAGE['z1'])]   # x0, z0, x1, z1
 
@@ -1844,7 +2063,7 @@ def main():
     with open(os.path.join(out, 'routes.json'), 'w') as f:
         json.dump([dict(id=r['id'], name=r['name'], frm=r['frm'], to=r['to'], length=r['length'], home=r.get('home'), by=r.get('by')) for r in routes], f, separators=(',', ':'), ensure_ascii=False)
     with open(os.path.join(out, 'index.json'), 'w') as f:
-        json.dump(dict(v=1, tile=T, origin=[LAT0, LON0], bounds=bounds, tiles=index, signals=S['audit']['signals'], counts={k: round(v) for k, v in counts.items()}, long_spans=LONG_SPANS, streets={k: round(v) for k, v in sorted(S['audit'].items())}), f, separators=(',', ':'))
+        json.dump(dict(v=1, tile=T, origin=[LAT0, LON0], bounds=bounds, tiles=index, signals=S['audit']['signals'], counts={k: round(v) for k, v in counts.items()}, long_spans=LONG_SPANS, steps=STEPS, abutments_out=ABUT_OUT, streets={k: round(v) for k, v in sorted(S['audit'].items())}), f, separators=(',', ':'))
     print(len(index), 'tiles,', total // 1024, 'kB;', dict(counts))
     print(' the hotel place\'s own streets: %d squares, %d kB; its cars\' lanes:' % (len(place), len(body) // 1024), ['%d m at %.1f m/s, stops %s' % (len(l['p']) - 2, l['v'], l['stops']) for l in lanes])
     print(' roads eased into curves: %d (of their points %d moved, %.2f m at most; %d added)' % W.eased)

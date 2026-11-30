@@ -151,6 +151,27 @@ load, and what a frame may cost is checked.
   `MEDIAN_W` (by stretch), `MEDIANS` (a median's bed and what stands in it: Continental's bark mulch and figs),
   `WALKS` (a walk's width where a photograph shows it, by stretch and side). The script counts what must never be — a limit line inside a crosswalk, a corner whose outline crosses
   itself, a centre line that steps between two ways — and the checks hold the tiles to it.
+  **The roadway comes first** (`roadway_first` at the end of streets.py; the bake needs shapely: `pip install shapely`):
+  nothing that is not roadway lies on a roadway of its own layer — no walk, kerb, apron, median or island, no corner of a
+  walk, no yellow pad, no painted figure of another street, no parked car (a lot's or a kerb's) on a crossing or on
+  another street's roadway. The roadway is every street's paving (less the strip a median stands in from a roadway's
+  left edge), the paving where streets meet and where a median is open. A strip that lay on it is cut there, a metre at
+  a time: what is left of that stretch goes to the tiles as an outline (`w`: its edges on the roadway are kerbs, with
+  their gutters) and the rest stays a strip; a median is cut whole, both halves as one outline, its corners rounded. A
+  median opens, too, wherever another roadway or a crossing's paving lies across both its kerbs, and ends in its nose
+  before it. Two roadways less than 3 m apart have one raised island between them, kerbed on both sides. Where streets
+  meet: the two roadways of a divided road are one arm also where a slip road comes in between them, and one crossing
+  however wide the room between them (to 80 m) — also where the map has nothing across that room, a street ending on
+  the one roadway and another going on from the other; the V the map draws where a divided road's roadways meet is
+  assumed only where they do meet (where they run apart into a crossing, the kerbs and the paving end at the corners);
+  where a divided road merely becomes one road, its outer kerb runs straight on into the other's. A crossing reaches
+  past the end of an arm's own way into the way the street goes on as (its edges, the cut of its kerbs and lines, the
+  walk's width at the corner); a street keeps its own width up to a crossing, and a short way that carries a crossing
+  keeps its width while its neighbours take up the change, so that no taper bends a kerb where a corner meets it. A
+  corner's walk, where both walks are one width, is the kerb's own offset: it follows the kerb round with no ears. A
+  crossing whose outline crosses itself is paved as the union of what is road there (its arms' roadways, what lies
+  behind each round corner, the room between a divided road's roadways), not as the hull of its points. index.json
+  `streets` counts it all; the checks hold the square metres on a roadway, the cars on one and the hulls to 0.
 - **Bridges.** The freeways, their ramps and the streets that bridge them are drawn from their lines and heights
   (`data/heights.py`: every height a guess by rule). How a bridge meets what is under it, by rule in `world.py`
   (`PIER_*`, `bent_at`, `place_piers`): a pier's columns stand only on ground nothing else uses — never on a street's
@@ -163,6 +184,17 @@ load, and what a frame may cost is checked.
   14 m of the deck's edges, its cap 5.1 m clear — and a span with no free ground at all is left longer, listed in
   `index.json` (`long_spans`). No car is parked round a column. The bake uses `shapely` for the paving
   (`pip install shapely`); the page gets nothing new.
+  How a deck meets the ground, by rule: a deck is drawn as a bridge (fascia, soffit 1.6 m under it, piers) only
+  where it is over 4 m up and is a bridge, or lies over paving, where no fill can stand; lower it stands on fill held
+  by walls, and where the two meet, or a bridge ends, an abutment closes the space under the soffit (left out where
+  its foot would stand on paving: `abutments_out`). A wall of fill never stands on paving: there the deck's edge is a
+  fascia and its underside is closed. The parapet is 0.86 m where the deck is a metre up and comes down with it to
+  nothing at 0.25 m; where it begins or ends at height its end is closed. Every ramp that meets a street at grade
+  lies on the street's level across its pavement (the hand list `RAMP_FEET` is now a rule; such a ramp is not cut,
+  so the routes keep their lines), its deck stops at the kerb, the street's walk drops to an apron across its mouth,
+  and what that takes off is let out over 60 m, along the way it goes on into where it is shorter; a link from a
+  street to a street that passes over nothing lies on the ground; and a deck that ends at a way on the ground comes
+  down to it over 15 m, with no step (where a way leaves the ground it was cut 0.15 m up).
 - **Plants.** `engine/plants.js` builds every tree, palm, shrub and hedge of every place the way real-time worlds
   do: a crown is cards all the way in — sprays of leaves cut out by alpha (alpha test; alpha to coverage where the
   screen is multisampled) on its skin, fewer, bigger and darker ones in its shade, and nothing solid inside (the
@@ -283,10 +315,8 @@ load, and what a frame may cost is checked.
 Not there yet: walking in the open world beyond a site's own area (a walker stopped by the tiles' buildings and
 kerbs) and the scooter, other cars on the road (the hotel's
 own page has a few, see Sites), more routes and sites, scenes far away (Point Vicente, Orange County), the layers of
-years. Of the streets: six crossings where the two roadways of divided roads come in at an angle (El Segundo
-Boulevard at Nash and at Isis, Pacific Coast Highway at Grand, none on a route yet) are paved out to their outermost
-points and five corners there are left pointed (the script counts them): the corner between two such arms has to be
-fitted on the pair's own axis. Of the parking structure: how its floors climb is guessed, its fourth to eleventh
+years. Of the streets: corners are still left pointed where an arm curves away (the script counts them), and an acute
+corner between walks of two widths keeps a straight back edge. Of the parking structure: how its floors climb is guessed, its fourth to eleventh
 floors are a shell. Of the plants: one street, one kind by lot where no picture says which; no date palms, pines or
 jacarandas yet; the lawns are flat colour.
 

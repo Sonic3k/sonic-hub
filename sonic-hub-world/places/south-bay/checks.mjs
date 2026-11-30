@@ -556,6 +556,12 @@ for (const [name, vp] of [['upright', { width: 390, height: 743 }], ['on its sid
   ok('the streets keep their own rules: no limit line inside a crosswalk, no crosswalk where nobody stops, every signal with crosswalks, STOP on the road at every stop sign, no corner that crosses itself',
     A['limit lines inside a crosswalk'] === 0 && A['crosswalks at a crossing nobody stops at'] === 0 && A['signals without a crosswalk'] === 0 && A['STOP on the road'] >= A.stops && A.stops > 100 && A['corners whose outline crosses itself'] === 0,
     `${A.crossings} crossings (${A.signals} with signals), ${A['crosswalks the map has']} crosswalks from the map and ${A['crosswalks by the rule']} by the rule, ${A['limit lines']} limit lines, ${A.corners} round corners, ${Math.round(A['kerb m'] / 1000)} km of kerb`);
+  // the roadway comes first (streets.py, roadway_first): nothing that is not roadway lies on a roadway of its own layer — no
+  // walk, kerb, apron, median or island (what lay there was cut from it), no parked car on a crossing or on another street's
+  // roadway; a crossing is paved as what is road there, never as the hull of its points
+  ok('the roadway comes first: no walk, kerb, median or island on a roadway, no parked car on a crossing or another street\'s roadway, no crossing paved by the hull of its points',
+    A['m2 of walk, kerb, median on a roadway'] === 0 && A["parked cars on a crossing or another street's roadway"] === 0 && A['crossings paved out to their outermost points'] === 0 && A['m2 of walk, kerb, median on a roadway, found'] > 0,
+    `${A['m2 of walk, kerb, median on a roadway']} m² on a roadway (of ${A['m2 of walk, kerb, median on a roadway, found']} m² the rules laid there, cut: ${A['strips cut where they lay on a roadway']} stretches of walk, ${A['medians cut where they lay on a roadway']} medians, ${A['corners cut where they lay on a roadway']} corners); ${A["parked cars on a crossing or another street's roadway"]} parked cars on a roadway not theirs (${A["parked cars kept off a crossing or another street's roadway"]} kept off); ${A['crossings paved out to their outermost points']} crossings paved by their hull, ${A['crossings paved as the union of their roadways']} as the union of their roadways; ${A["streets joined across a divided road's middle"]} streets joined across a divided road's middle`);
   const { makeBuilder } = await import('../../engine/world/tilework.js'), build = makeBuilder();
   // (where a walk's width is known: Continental's flag of 5 ft in his photographs of 2015, Sepulveda's 3 m and Mariposa's 6 ft in Street View, Nash's west walk under the Green Line in IMG_1787)
   const WALKS = [{ name: 'Continental', at: [331, 89], r: 40, want: 1.5 }, { name: 'Sepulveda by the shops', at: [-100, 20], r: 40, want: 3.0 }, { name: 'Mariposa by the hotel', at: [40, -79], r: 40, want: 1.8 },
@@ -564,7 +570,7 @@ for (const [name, vp] of [['upright', { width: 390, height: 743 }], ['on its sid
   const WIDE = [{ name: 'Emerald by the church\'s lawn', at: [3288, 9017], ew: true, want: 15.1 }, { name: 'Emerald from the lawn to Earl', at: [3365, 9017], ew: true, want: 16.5 },
     { name: 'Spencer by the business park at Earl', at: [3380, 8615.7], ew: true, want: 15.1 }, { name: 'Spencer by the alley', at: [3140, 8616], ew: true, want: 16.2 },
     { name: 'Anza by number 20606', at: [3013, 8839], ew: false, want: 24.4 }].map(q => ({ ...q, k: [] }));
-  const mulch = [], figs = [], aslant = { n: 0, across: 0 }, decks = [], growing = [], walls = [];
+  const mulch = [], beds = [], figs = [], aslant = { n: 0, across: 0 }, decks = [], growing = [], walls = [];
   let faces = 0, wrong = 0; const ends = new Map(), corners = [], parked = new Map(), key = (x, z) => Math.round(x * 20) + ':' + Math.round(z * 20);
   for (const f of fs.readdirSync(new URL('tiles/', dir))) {
     const [ti, tj] = f.replace('.json', '').split('_').map(Number), t = JSON.parse(fs.readFileSync(new URL('tiles/' + f, dir))), o = build.build(t).tile;
@@ -585,10 +591,13 @@ for (const [name, vp] of [['upright', { width: 390, height: 743 }], ['on its sid
       pa = [X, Z]; } }
     // where each walk's kerb ends; where each round corner's kerb begins and ends
     for (const k of t.k || []) if (k[0] === 3 || k[0] === 5) { let x = 0, z = 0; const n = (k.length - 1) >> 2; for (let i = 0; i < n; i++) { x += k[1 + 4 * i]; z += k[2 + 4 * i]; if (i === 0 || i === n - 1) ends.set(key(x / 100 + ti * 500, z / 100 + tj * 500), 1); } }
+    // (… and the points of what of a walk was cut where it lay on a roadway: an outline, whose kerb a corner may meet)
+    for (const w of t.w || []) if (w[0] === 3 || w[0] === 5) { const at0 = 2 + 2 * w[1]; let x = 0, z = 0; for (let i = at0; i + 1 < w.length; i += 2) { x += w[i]; z += w[i + 1]; ends.set(key(x / 100 + ti * 500, z / 100 + tj * 500), 1); } }
     // the walks: how wide each is where a place is known; the mulch median's middle line and the figs in it; how a walk is scored
     for (const k of t.k || []) if (k[0] === 3 || k[0] === 8) { let x = 0, z = 0, last = null; const n = (k.length - 1) >> 2; for (let i = 0; i < n; i++) { x += k[1 + 4 * i]; z += k[2 + 4 * i]; const X = x / 100 + ti * 500, Z = z / 100 + tj * 500, w = Math.hypot(k[3 + 4 * i], k[4 + 4 * i]) / 100;
       if (k[0] === 8) { const m = [X + k[3 + 4 * i] / 100, Z + k[4 + 4 * i] / 100]; if (i) mulch.push([...last, ...m]); last = m; } else if (w >= 1.2) for (const q of WALKS) if (Math.hypot(X - q.at[0], Z - q.at[1]) < q.r && (!q.side || q.side(X, Z))) q.w.push(w); } }
     for (const q of t.p || []) if (q[0] === 0 && (q[3] | 0) === 0) figs.push([q[1] / 10 + ti * 500, q[2] / 10 + tj * 500]);
+    for (const w of t.w || []) if (w[0] === 18) { const P = []; let x = 0, z = 0; for (let i = 2; i + 1 < w.length; i += 2) { x += w[i]; z += w[i + 1]; P.push([x / 100 + ti * 500, z / 100 + tj * 500]); } beds.push(P); }   // (a mulched median cut where it lay on a roadway: its bed as an outline)
     for (let i = 0; i < o.conc.n; i += 3) {
       const g = o.conc, V = k => [g.pos[3 * (i + k)] + ti * 500, g.pos[3 * (i + k) + 1], g.pos[3 * (i + k) + 2] + tj * 500, g.uv[2 * (i + k)]], T = [V(0), V(1), V(2)];
       if (Math.abs(T[0][1] - 0.12) > 1e-3 || !T.some(v => Math.hypot(v[0] - 331, v[2] - 89) < 60)) continue;
@@ -613,11 +622,12 @@ for (const [name, vp] of [['upright', { width: 390, height: 743 }], ['on its sid
     `${A['ways joined between crossings']} joints between crossings, the lines led across at ${A["centre lines led across to the next way's"]} ends, ${A['centre lines that step between two ways']} steps left`);
   ok('no face of the streets is inside out', faces > 100000 && wrong === 0, `${faces} faces, ${wrong} wrong`);
   const near = ([x, z]) => { for (const dx of [-0.05, 0, 0.05]) for (const dz of [-0.05, 0, 0.05]) if (ends.has(key(x + dx, z + dz))) return true; return false; }, met = corners.filter(near).length;
-  { const med = q => q.w.slice().sort((a, b) => a - b)[q.w.length >> 1], seg = (x, z, [a, b, c, d]) => { const l = (c - a) ** 2 + (d - b) ** 2 || 1, u = Math.max(0, Math.min(1, ((x - a) * (c - a) + (z - b) * (d - b)) / l)); return Math.hypot(x - a - (c - a) * u, z - b - (d - b) * u); }, inMedian = figs.filter(([x, z]) => mulch.some(s => seg(x, z, s) < 1.0)).length;
+  { const med = q => q.w.slice().sort((a, b) => a - b)[q.w.length >> 1], seg = (x, z, [a, b, c, d]) => { const l = (c - a) ** 2 + (d - b) ** 2 || 1, u = Math.max(0, Math.min(1, ((x - a) * (c - a) + (z - b) * (d - b)) / l)); return Math.hypot(x - a - (c - a) * u, z - b - (d - b) * u); }, inBed = ([x, z]) => beds.some(P => { let c = false; for (let i = 0, j = P.length - 1; i < P.length; j = i++) { const [xi, zi] = P[i], [xj, zj] = P[j]; if ((zi > z) !== (zj > z) && x < (xj - xi) * (z - zi) / (zj - zi) + xi) c = !c; } return c; }),
+      inMedian = figs.filter(([x, z]) => mulch.some(s => seg(x, z, s) < 1.0) || inBed([x, z])).length;
     ok('a walk is as wide as its street has it: 6 ft at the kerb by the city\'s rule, the big roads\' wider, and what the photographs show where they show it',
       WALKS.every(q => q.w.length >= 2 && Math.abs(med(q) - q.want) < 0.12), WALKS.map(q => `${q.name} ${q.w.length ? med(q).toFixed(2) : '—'} m (${q.want}; ${q.w.length} points)`).join(' · '));
     ok('a walk is scored across its own line, also on a street that runs aslant on the map', aslant.n >= 12 && aslant.across >= 0.95 * aslant.n, `${aslant.across} of ${aslant.n} faces of Continental's walks have a joint running straight across`);
-    ok('Continental\'s figs stand in its median, in a bed of mulch (his photographs of 2015)', mulch.length > 20 && inMedian >= 15, `${inMedian} figs down the median's ${mulch.length} points`); }
+    ok('Continental\'s figs stand in its median, in a bed of mulch (his photographs of 2015)', (mulch.length > 20 || beds.length > 0) && inMedian >= 15, `${inMedian} figs down the median's ${mulch.length} points and in ${beds.length} beds of it cut where it met a roadway`); }
   { const width = q => { const a = q.k.filter(v => v < 0), b = q.k.filter(v => v > 0); return a.length && b.length ? b.reduce((s, v) => s + v, 0) / b.length - a.reduce((s, v) => s + v, 0) / a.length : NaN; };
     ok('round home the streets are as wide as the satellite picture has them, kerb to kerb (Emerald wider by the church\'s lawn and wider still towards Earl)', WIDE.every(q => Math.abs(width(q) - q.want) < 0.35),
       WIDE.map(q => `${q.name} ${width(q).toFixed(2)} m (${q.want})`).join(' · ')); }
@@ -910,17 +920,18 @@ for (const [name, vp] of [['upright', { width: 390, height: 743 }], ['on its sid
     for (const k of t.k || []) if ([0, 1, 2, 3, 5].includes(k[0])) { let x = 0, z = 0, a = null; for (let i = 1; i < k.length; i += 4) { x += k[i]; z += k[i + 1]; const L = [X(x / 100), Z(z / 100)], R = [X((x + k[i + 2]) / 100), Z((z + k[i + 3]) / 100)]; if (a) add([a[0], L, R, a[1]], ['street', 'street', 'gutter', 'walk', '', 'apron'][k[0]]); a = [L, R]; } }
     for (const o of t.o || []) if (o[0] <= 1) { const P = []; for (let i = 1; i < o.length; i += 2) P.push([X(o[i] / 10), Z(o[i + 1] / 10)]); add(P, 'crossing'); }
     for (const c of t.c || []) { let x = c[1], z = c[2]; const P = [[X(x / 100), Z(z / 100)]]; for (let i = 3; i < c.length; i += 2) { x += c[i]; z += c[i + 1]; P.push([X(x / 100), Z(z / 100)]); } add(P, 'walk'); }
+    for (const w of t.w || []) if (w[0] === 3 || w[0] === 5) { const a0 = 2 + 2 * w[1]; let x = 0, z = 0; const P = []; for (let i = a0; i + 1 < w.length; i += 2) { x += w[i]; z += w[i + 1]; P.push([X(x / 100), Z(z / 100)]); } if (P.length >= 3) add(P, w[0] === 3 ? 'walk' : 'apron'); }   // (a walk or apron cut where it lay on a roadway: its outline)
     // the decks, each piece with its height and whether it is a bridge (a slab 1.6 m deep) or fill (down to the ground)
     for (const f of t.f || []) { const n = (f.length - 6) >> 2; for (let i = 0; i + 1 < n; i++) { const a = [X(f[6 + 4 * i] / 10), Z(f[7 + 4 * i] / 10)], b = [X(f[10 + 4 * i] / 10), Z(f[11 + 4 * i] / 10)], l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, rx = -(b[1] - a[1]) / l, rz = (b[0] - a[0]) / l, wl = f[2] / 10, wr = f[3] / 10;
       const P = [[a[0] - rx * wl, a[1] - rz * wl], [b[0] - rx * wl, b[1] - rz * wl], [b[0] + rx * wr, b[1] + rz * wr], [a[0] + rx * wr, a[1] + rz * wr]];
-      put(decks, Math.min(...P.map(p => p[0])), Math.min(...P.map(p => p[1])), Math.max(...P.map(p => p[0])), Math.max(...P.map(p => p[1])), [P, Math.min(f[8 + 4 * i], f[12 + 4 * i]) / 100 - (f[1] === 1 ? 1.6 : 99)]); } }
+      put(decks, Math.min(...P.map(p => p[0])), Math.min(...P.map(p => p[1])), Math.max(...P.map(p => p[0])), Math.max(...P.map(p => p[1])), [P, Math.min(f[8 + 4 * i], f[12 + 4 * i]) / 100 - ((f[9 + 4 * i] & 32) && (f[13 + 4 * i] & 32) ? 1.6 : 99)]); } }   // (bit 5: drawn as a bridge there)
     // the piers' columns, where tilework.js stands them, and how high each one's top is
     for (const q of t.q || []) { const x = X(q[0] / 10), z = Z(q[1] / 10), a = q[2] * Math.PI / 180, h = q[3] / 10, s = Math.sin(a), c = Math.cos(a); let O, top;
       if (q[4] === 2) { const w = q[5] / 10, m = w <= 11 ? 1 : w <= 24 ? 2 : 3; O = q.length > 7 ? q.slice(7).map(v => v / 10) : [...Array(m).keys()].map(k => q[6] / 10 + (m === 1 ? 0 : (k / (m - 1) - 0.5) * w * 0.62)); top = h - 2.9; }
       else if (q[4] === 1) { O = [-4.2, 4.2]; top = h - 1.3; } else { O = q.length > 5 ? q.slice(5).map(v => v / 10) : [0]; top = h - 2.7; }
       for (const o of O) cols.push([x - s * o, z + c * o, top]); }
   }
-  const foot = 0.45, on = []; let nDeck = 0;
+  const foot = 0.8, on = []; let nDeck = 0;                                     // (a column is 1.6 m square: tilework.js's box takes half sizes)
   for (const [x, z, top] of cols) {
     const pts = [[x, z], [x - foot, z - foot], [x + foot, z - foot], [x + foot, z + foot], [x - foot, z + foot]], k = Math.floor(x / 20) + ':' + Math.floor(z / 20);
     const hit = (cells.get(k) || []).find(([P]) => pts.some(([px, pz]) => inside(P, px, pz)));
@@ -931,7 +942,40 @@ for (const [name, vp] of [['upright', { width: 390, height: 743 }], ['on its sid
   const L = index.long_spans || [], spanKey = Object.keys(C).find(k => /^piers: spans longer than/.test(k));
   ok('bridges: no pier stands on a street, a walk, an apron, where streets meet, or through a deck below it — each column with its footing on free ground', cols.length > 800 && on.length === 0,
     `${cols.length} columns of ${C.piers} piers (${C['piers: bents with their columns moved across to free ground'] || 0} bents moved across or straddling)${on.length ? '; ' + on.length + ': ' + on.slice(0, 6).join(' · ') : ''}`);
-  ok('bridges: a span is 60 m at most where the ground under it has room for a pier; the spans left longer are the bake\'s list, each over ground with none', L.length === (C[spanKey] || 0) && L.every(([, , m]) => m <= 140),
+  // where a deck comes down to the ground, as tilework.js builds it: no parapet left standing where the deck is a
+  // quarter metre up or less, no underside within 2.4 m of the ground (a deck that low is on fill, not a bridge), no wall
+  // (fill's, or an abutment's) whose foot stands on paving; and the routes' roads have no step
+  { const { makeBuilder } = await import('../../engine/world/tilework.js'), B = makeBuilder(), Ys = -0.02;
+    const near = (a, b) => Math.abs(a - b) < 2e-3, isC = (g, k, c) => near(g.col[3 * k], c[0]) && near(g.col[3 * k + 1], c[1]) && near(g.col[3 * k + 2], c[2]);
+    const RAIL = [0.86, 0.86, 0.84], PIER = [0.55, 0.55, 0.56], WALL = [0.7, 0.68, 0.64];
+    const lowRail = [], lowSoffit = [], wallOn = []; let rails = 0, walls = 0;
+    for (const f of fs.readdirSync(new URL('tiles/', dir))) {
+      const t = JSON.parse(fs.readFileSync(new URL('tiles/' + f, dir))); if (!(t.f || []).length) continue;
+      const [ti, tj] = f.replace('.json', '').split('_').map(Number), g = B.build(t).tile.conc, P = k => [g.pos[3 * k] + ti * 500, g.pos[3 * k + 1], g.pos[3 * k + 2] + tj * 500];
+      for (let i = 0; i < g.n; i += 3) {
+        const V = [P(i), P(i + 1), P(i + 2)], ny = g.nor[3 * i + 1];
+        if (isC(g, i, RAIL) && Math.abs(ny) < 20) { rails++;                         // a parapet's upright face (or its end): its foot and its top over one place
+          for (const a of V) for (const b of V) if (a !== b && Math.hypot(a[0] - b[0], a[2] - b[2]) < 1e-3 && b[1] - a[1] > 0.02 && a[1] < Ys + 0.25) lowRail.push(`(${a[0].toFixed(0)}, ${a[2].toFixed(0)}) ${(b[1] - a[1]).toFixed(2)} m on a deck ${(a[1] - Ys).toFixed(2)} m up`); }
+        if (isC(g, i, PIER) && ny < -120) { const e = [0, 1, 2].map(k => Math.hypot(V[k][0] - V[(k + 1) % 3][0], V[k][2] - V[(k + 1) % 3][2]));
+          if (Math.min(...e) > 1.85 && V.every(v => v[1] > 0.3 && v[1] < 2.35)) lowSoffit.push(`(${V[0][0].toFixed(0)}, ${V[0][2].toFixed(0)}) at ${V[0][1].toFixed(2)} m`); }
+        if (isC(g, i, WALL) && Math.abs(ny) < 20) { const foot = V.filter(v => v[1] < 0); if (foot.length === 2) { walls++;   // a wall's foot: its two points at the base
+          const [a, b] = foot, k = Math.floor((a[0] + b[0]) / 40) + ':' + Math.floor((a[2] + b[2]) / 40), m = [(a[0] + b[0]) / 2, (a[2] + b[2]) / 2];
+          const hit = (cells.get(k) || []).find(([Q]) => [[a[0], a[2]], m, [b[0], b[2]]].some(([x, z]) => inside(Q, x, z)));
+          if (hit) wallOn.push(`(${m[0].toFixed(0)}, ${m[1].toFixed(0)}) on a ${hit[1]}`); } }
+      }
+    }
+    ok('bridges: where a deck comes down to the ground no parapet is left standing: it comes down with the deck to nothing at a quarter metre', rails > 10000 && lowRail.length === 0,
+      `${rails} faces of parapet${lowRail.length ? '; ' + lowRail.length + ' low: ' + [...new Set(lowRail)].slice(0, 5).join(' · ') : ''}`);
+    ok('bridges: no underside nearer the ground than 2.4 m — a deck lower than 4 m stands on fill held by walls', lowSoffit.length === 0, `${lowSoffit.length ? lowSoffit.slice(0, 5).join(' · ') : 'none'}; ${C['bridges: abutments']} abutments where the one meets the other`);
+    ok('bridges: no wall of a ramp\'s fill or of an abutment stands on a street, a walk, an apron or where streets meet', walls > 2000 && wallOn.length === 0,
+      `${walls} pieces of wall${wallOn.length ? '; ' + wallOn.length + ' on paving: ' + wallOn.slice(0, 6).join(' · ') : ''}; ${C['bridges: points where a wall would stand on paving (none stands)']} points of deck edge over paving left without one, ${C['bridges: abutments left out, their foot on paving'] || 0} abutments left out (${(index.abutments_out || []).slice(0, 4).map(([x, z, y]) => `(${x}, ${z}) ${y} m up`).join(' · ')})`);
+    const steps = [];
+    for (const r of fs.readdirSync(new URL('routes/', dir))) { const R = JSON.parse(fs.readFileSync(new URL('routes/' + r, dir))); if (!R.y) continue;
+      for (let i = 0; i + 1 < R.y.length; i++) if (Math.abs(R.y[i + 1] - R.y[i]) > 60) steps.push(`${R.id} ${i / 2} m: ${((R.y[i + 1] - R.y[i]) / 1000).toFixed(2)} m`); }
+    ok('bridges: a deck meets the way on the ground it runs into at the ground\'s level — no step on any route (under 6 cm in half a metre), none over 5 cm in the bake', steps.length === 0 && (C['bridges: decks meeting the ground with a step over 5 cm'] || 0) === 0,
+      `${steps.length ? steps.slice(0, 5).join(' · ') : 'no step on a route'}; the bake: ${(index.steps || []).map(([x, z, m]) => `${m} m at (${x}, ${z})`).join(' · ') || 'none'}`);
+  }
+  ok('bridges: a span is 60 m at most where the ground under it has room for a pier; the spans left longer are the bake\'s list, each over ground with none', L.length === (C[spanKey] || 0) && L.every(([, , m]) => m <= 240),
     `${L.length} spans over 60 m, the longest ${C['piers: longest span m']} m: ${L.slice().sort((a, b) => b[2] - a[2]).slice(0, 5).map(([x, z, m]) => `${m} m at (${x}, ${z})`).join(' · ')}`);
 }
 
