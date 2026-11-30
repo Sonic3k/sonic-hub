@@ -172,6 +172,19 @@ load, and what a frame may cost is checked.
   the steps, the public walks at the tiles' height, the lot at the street's; what is solid goes into `shared.solids`).
   The route `att-amie` ends at the gate on the drive from Emerald St and stands the car in a stall of the east carport
   (`park` as the very pose). The mesh helper the hand-built sites share is `engine/world/sitekit.js` (`Acc`).
+  The centre of shops on Inglewood Ave south of Marine Ave in Redondo Beach, where he bought groceries at Vons and
+  ate at Phở Huế Ơi, is `places/south-bay/hueoi.js`, built from `hueoi.json` (written by a script from the map, the
+  centre's leasing flyer and the survey on the conductor's board, every item with its source). It has its lot with its
+  stalls painted and cars in them, beds, islands with clipped hedges, lamps, and each building with its covered walk,
+  glass, doors and names on plain boards. The row at 4051 is built as the satellite picture and Street View show it:
+  an arcade, block piers, a band of teal glass tile, a pink band and a clay mansard. The restaurant's front is built
+  light by light, with its one glass leaf (the door into `places/pho-hue-oi`), the OPEN in its transom, its name in
+  letters on the wall, the tables and folded umbrellas under the arcade, and the red awning on its west side. The
+  map's aisles get no cars from the tiles (`SITE_AISLES`). The main way in, at the signal opposite W 152nd St, is
+  not in the map: the two routes that end there (`att-hueoi`, `anza-hueoi`) draw its last metres by hand (`tail`),
+  the walk drops for it (`DRIVES`), and I-405's three ramps that meet Inglewood Ave at grade south of it lie level
+  across the street's pavement (`RAMP_FEET`; heights.py had them climbing from the street's middle line, their
+  parapets standing in its far lanes).
 - **Routes and the car.** A route in `routes.json` is a path a car can drive, not a line on a map: the data script
   eases the map's roads into curves, plans the lane (least moving sideways), then drives a car along the lane's
   line (a wheelbase, a look ahead, hands that turn the wheel no faster than a turn a second) and stores what its

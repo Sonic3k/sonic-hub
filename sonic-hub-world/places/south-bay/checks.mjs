@@ -23,8 +23,8 @@ const ONLY = (process.env.ROUTES || '').split(',').filter(Boolean), wanted = id 
 {
   const { page, logs } = await open({ width: 1280, height: 720 }, false);
   const routes = await page.evaluate(async () => { await window.__world.loadAll(); return window.__world.routes(); });
-  const hotel = routes.filter(r => !/^att-anza-/.test(r.id)), home = routes.filter(r => /^att-anza-[12][abc]$/.test(r.id));
-  ok('the routes: to AT&T and back to the hotel; home to Anza by Inglewood Ave or Hawthorne Blvd, to three places to park', routes.length === 8 && hotel.length === 2 && hotel.every(r => r.length > 1500 && r.length < 2200) && home.length === 6 && home.every(r => r.length > 12000 && r.length < 15000),
+  const home = routes.filter(r => /^att-anza-[12][abc]$/.test(r.id)), out = routes.filter(r => /^(att-amie|att-hueoi|anza-hueoi)$/.test(r.id)), hotel = routes.filter(r => !home.includes(r) && !out.includes(r));
+  ok('the routes: to AT&T and back to the hotel; home to Anza by Inglewood Ave or Hawthorne Blvd, to three places to park; to Amie Ave; to Phở Huế Ơi from AT&T and from home', routes.length === 11 && hotel.length === 2 && hotel.every(r => r.length > 1500 && r.length < 2200) && home.length === 6 && home.every(r => r.length > 12000 && r.length < 15000) && out.length === 3 && out.every(r => r.length > 5000 && r.length < 15000),
     routes.map(r => `${r.id} ${Math.round(r.length)} m, ${r.ctl.length} signals and signs, ${r.turns.length} turns`).join(' · '));
   for (const r of routes) {
     if (!wanted(r.id)) continue;
@@ -161,13 +161,17 @@ const ONLY = (process.env.ROUTES || '').split(',').filter(Boolean), wanted = id 
     return { n, bad, air, decks };
   }, id);
   ok(`${id}: the wheels keep off the kerbs and the islands`, kerb.bad.length === 0, kerb.bad.length ? kerb.bad.slice(0, 6).join(' · ') + (kerb.bad.length > 6 ? ` … ${kerb.bad.length} in all` : '') : `${kerb.n} points looked at`);
-  ok(`${id}: ${/^att-anza-/.test(id) ? 'in the parking structure and on the freeways\' bridges' : 'in the parking structure'} the wheels are on its decks`, kerb.decks > 900 && kerb.air.length === 0, kerb.air.length ? kerb.air.slice(0, 6).join(' · ') + (kerb.air.length > 6 ? ` … ${kerb.air.length} in all` : '') : `${kerb.decks} points above the ground, a deck within 9 cm under each`);
+  // (asked of a route that leaves the ground — through the parking structure, over the freeways — as its baked path says
+  // by carrying heights; one that keeps to the streets, as from home to the centre on Inglewood Ave, has no deck to be on)
+  const leaves = !!JSON.parse((await import('fs')).readFileSync(new URL(`./world/routes/${id}.json`, import.meta.url))).y;
+  if (leaves) ok(`${id}: ${/^att-anza-/.test(id) ? 'in the parking structure and on the freeways\' bridges' : 'in the parking structure'} the wheels are on its decks`, kerb.decks > 900 && kerb.air.length === 0, kerb.air.length ? kerb.air.slice(0, 6).join(' · ') + (kerb.air.length > 6 ? ` … ${kerb.air.length} in all` : '') : `${kerb.decks} points above the ground, a deck within 9 cm under each`);
+  else ok(`${id}: the route keeps to the ground, and so does the car`, kerb.decks === 0, `${kerb.decks} points above the ground`);
   }
 
   /* home: at the end of a route home the page fades, the car stands parked (none is driven: he asked for that,
      27/11/2026), he stands by it looking at it; a tap on it and he is back at the wheel. Behind the building, at
      Spencer St by Earl St, at Emerald St by the park — the same three for either way home. */
-  for (const id of ['att-anza-1a', 'att-anza-1b', 'att-anza-1c']) {
+  for (const id of ['att-anza-1a', 'att-anza-1b', 'att-anza-1c', 'att-hueoi', 'anza-hueoi'].filter(id => routes.some(r => r.id === id))) {
     const a = await page.evaluate(async id => {
       const W = window.__world, T = await import('https://cdnjs.cloudflare.com/ajax/libs/three.js/0.170.0/three.module.min.js');
       W.route(id); W.go(); document.getElementById('b-skip').click(); await new Promise(f => setTimeout(f, 1300));
@@ -265,7 +269,7 @@ const ONLY = (process.env.ROUTES || '').split(',').filter(Boolean), wanted = id 
   ok('the hours switch', ui.night === 'true');
   ok('the screen opens on his list', ui.open && ui.rows > 100 && /driving/i.test(ui.list || ''), `${ui.list}: ${ui.rows} songs${ui.online ? '' : ' (from the copy in the page: the hub is out of reach here)'}`);
   ok('a song chosen shows on the screen', ui.title.length > 0 && (ui.online || /không phát được tiếng/.test(ui.said)), ui.title);
-  ok('the places to drive to', ui.places === 8 && ui.shut, `${ui.places} on the screen`);
+  ok('the places to drive to', ui.places === 11 && ui.shut, `${ui.places} on the screen`);
   ok('no errors on the page', logs.length === 0, logs.slice(0, 3).join(' | '));
   await page.context().close();
 }
@@ -795,6 +799,101 @@ for (const [name, vp] of [['upright', { width: 390, height: 743 }], ['on its sid
   if (a.foot) ok('amie: the car stands on the stall\'s floor, and he on the lot', a.under.every(y => y !== null && y < 0.09 && y > -0.2) && a.feet !== null && a.feet < 0.3, `under its corners and middle at ${a.under.map(y => (y === null ? '—' : y.toFixed(2))).join(', ')} m; under his feet ${a.feet === null ? 'nothing' : a.feet.toFixed(2) + ' m'}`);
   ok('amie: no errors on the page', logs.length === 0, logs.slice(0, 3).join(' | '));
   await page.context().close();
+}
+
+/* ── the centre of shops on Inglewood Ave (Vons, Phở Huế Ơi; hueoi.json): the plan held to the tiles and to what the site builds ── */
+{
+  const fs = await import('fs'), dir = new URL('./world/', import.meta.url), HP = JSON.parse(fs.readFileSync(new URL('./hueoi.json', import.meta.url)));
+  const T = 500, inPoly = (o, x, z) => { let ins = false; for (let a = 0; a < o.length; a++) { const [x0, z0] = o[a], [x1, z1] = o[(a + 1) % o.length]; if ((z0 > z) !== (z1 > z) && x < x0 + (z - z0) / (z1 - z0) * (x1 - x0)) ins = !ins; } return ins; };
+  const inRect = ([x0, z0, x1, z1], x, z) => x > x0 && x < x1 && z > z0 && z < z1;
+  let inside = 0, lotCars = 0, seen = 0;
+  for (const [i, j] of [[5, 6], [6, 6]]) {
+    const t = JSON.parse(fs.readFileSync(new URL(`tiles/${i}_${j}.json`, dir)));
+    for (const b of t.b || []) { let sx = 0, sz = 0, n = 0; for (let k = 2; k < b.length; k += 2) { sx += b[k] / 10 + i * T; sz += b[k + 1] / 10 + j * T; n++; } seen++; if (HP.blocks.some(B => inPoly(B.outline, sx / n, sz / n)) || inRect(HP.canopy.rect, sx / n, sz / n)) inside++; }
+    for (const q of t.p || []) if (q[0] === 5 && inPoly(HP.lot.outline, q[1] / 10 + i * T, q[2] / 10 + j * T)) lotCars++;
+  }
+  ok('the centre on Inglewood Ave: the map\'s own blocks for its buildings are out of the tiles, and the tiles park no car in its lot (the site lays out its own stalls)', seen > 300 && inside === 0 && lotCars === 0,
+    `${inside} of the two squares' ${seen} buildings inside the plan's blocks; ${lotCars} of the tiles' cars in the lot`);
+  const routes = ['att-hueoi', 'anza-hueoi'].map(id => JSON.parse(fs.readFileSync(new URL(`routes/${id}.json`, dir))));
+  { const [a, b] = routes, end = r => [r.pts[r.pts.length - 2] / 1000, r.pts[r.pts.length - 1] / 1000], ea = end(a), eb = end(b), sig = r => r.ctl.filter(c => c[1] === 0).map(c => c[0]), last = HP.arrive.tail[HP.arrive.tail.length - 1];
+    ok('the centre: both routes end in its way in from Inglewood Ave at W 152nd St, each stopping on red at the crossing\'s limit line before turning in, and show the car in the same stall',
+      Math.hypot(ea[0] - last[0], ea[1] - last[1]) < 2 && Math.hypot(eb[0] - ea[0], eb[1] - ea[1]) < 0.5 && JSON.stringify(a.park) === JSON.stringify(b.park) && Math.abs(a.park.x - HP.park.x) < 0.01 && Math.abs(a.park.z - HP.park.z) < 0.01
+      && [a, b].every(r => { const s = sig(r).pop(); return r.length - s > 30 && r.length - s < 60; }) && a.ctl.some(c => c[1] === 0 && Math.abs(a.length - c[0] - 380) < 25),
+      `ends at ${ea.map(v => v.toFixed(1)).join(', ')} and ${eb.map(v => v.toFixed(1)).join(', ')}; the last signal ${(a.length - sig(a).pop()).toFixed(0)} m and ${(b.length - sig(b).pop()).toFixed(0)} m before the end; from the freeway also at the ramp's end, ${(a.length - (a.ctl.find(c => c[1] === 0 && Math.abs(a.length - c[0] - 380) < 25) || [NaN])[0]).toFixed(0)} m before the end`); }
+  { // the way in drawn by hand (the map has none): where the car's path is in the lot, half a car's width and more clear of every stall and bed of the plan
+    const boxes = [];
+    for (const r of HP.rows) { const nx = Math.cos(r.nose), nz = Math.sin(r.nose), sl = Math.hypot(...r.step), ux = r.step[0] / sl, uz = r.step[1] / sl;
+      for (let k = 0; k < r.n; k++) boxes.push({ c: [r.at[0] + r.step[0] * k, r.at[1] + r.step[1] * k], u: [ux, uz], n: [nx, nz], hu: r.width / 2, hn: r.depth / 2 }); }
+    for (const q of HP.beds) boxes.push({ c: [(q.rect[0] + q.rect[2]) / 2, (q.rect[1] + q.rect[3]) / 2], u: [1, 0], n: [0, 1], hu: (q.rect[2] - q.rect[0]) / 2, hn: (q.rect[3] - q.rect[1]) / 2 });
+    const off = ([x, z], b) => { const dx = x - b.c[0], dz = z - b.c[1], a = Math.abs(dx * b.u[0] + dz * b.u[1]) - b.hu, c = Math.abs(dx * b.n[0] + dz * b.n[1]) - b.hn; return a > 0 || c > 0 ? Math.hypot(Math.max(a, 0), Math.max(c, 0)) : Math.max(a, c); };
+    let least = 99, n = 0;
+    for (const r of routes) for (let i = 0; i < r.pts.length; i += 2) { const pt = [r.pts[i] / 1000, r.pts[i + 1] / 1000]; if (pt[0] > HP.wayIn.x1 || pt[0] < HP.wayIn.x0 - 50 || pt[1] < HP.wayIn.z0 - 20 || pt[1] > HP.wayIn.z1 + 20) continue; n++; for (const b of boxes) least = Math.min(least, off(pt, b)); }
+    ok('the centre: the way in, drawn by hand where the map has no way, crosses no stall and no bed of the lot', n > 10 && least > 1.0, `${n} points of the two paths in the lot; the nearest stall or bed ${least.toFixed(2)} m from the path's line`); }
+  const { page, logs } = await open({ width: 1280, height: 720 }, false);
+  const S = await page.evaluate(async HP => {
+    const W = window.__world, T3 = await import('https://cdnjs.cloudflare.com/ajax/libs/three.js/0.170.0/three.module.min.js'), L = W.site('hueoi-2021');
+    W.go(); W.pause(true); W.setView('road'); W.setHour('sang');
+    const settle = async () => { for (let k = 0; k < 400; k++) { W.step(1 / 60); if (k % 8 === 0) await new Promise(r => setTimeout(r, 30)); if (k > 40 && W.settled(1)) break; } W.draw(); };
+    const site = W.scene().children.find(o => o.name === 'site hueoi-2021'), ray = new T3.Raycaster(), meshes = site.children.filter(o => /^hueoi walls/.test(o.name));
+    // each front: from 12 m before its middle, at the height of the band that carries the shops' names, the first wall met is the site's, on the plan's line
+    const fronts = [];
+    for (const b of HP.blocks) for (const f of b.fronts || []) {
+      const xs = b.outline.map(p => p[0]), zs = b.outline.map(p => p[1]), line = f.line ?? (f.side === 's' ? Math.max(...zs) : f.side === 'n' ? Math.min(...zs) : f.side === 'e' ? Math.max(...xs) : Math.min(...xs));
+      const n = { s: [0, 1], n: [0, -1], e: [1, 0], w: [-1, 0] }[f.side], mid = (b.bay ? (f.units[0].a + f.units[0].b) / 2 : (f.a + f.b) / 2) + 1.3, at = f.side === 's' || f.side === 'n' ? [mid, line] : [line, mid], y = f.depth > 0 ? b.eave + 0.2 : 1.6;
+      ray.set(new T3.Vector3(at[0] + n[0] * 12, y, at[1] + n[1] * 12), new T3.Vector3(-n[0], 0, -n[1])); ray.far = 30;
+      const hit = ray.intersectObjects(meshes, false)[0]; fronts.push([b.id + ' ' + f.side, hit ? +(hit.distance - 12).toFixed(2) : null]);
+    }
+    // the stall his car is shown in: no car of the lot's in it; where he stands and where he comes out of the restaurant: on the ground he may walk, in nothing solid
+    const P = HP.park, ca = Math.cos(P.a), sa = Math.sin(P.a), near = L.cars().filter(([x, z]) => Math.abs((x - P.x) * ca + (z - P.z) * sa) < 3.4 && Math.abs((z - P.z) * ca - (x - P.x) * sa) < 1.9).length;
+    const inArea = (x, z) => HP.walk.area.some(([x0, z0, x1, z1]) => x >= x0 && x <= x1 && z >= z0 && z <= z1), inSolid = (x, z) => L.solids().some(s => x > s.x0 - 0.19 && x < s.x1 + 0.19 && z > s.z0 - 0.19 && z < s.z1 + 0.19 && s.y1 > 0.3);
+    const D = HP.doors[0], dot = L.hot().find(h => h.id === 'door:' + D.id);
+    const stand = { eye: [inArea(...P.eye), inSolid(...P.eye)], out: [inArea(D.out[0], D.out[1]), inSolid(D.out[0], D.out[1])], door: inSolid(D.door[0], D.door[2]) };
+    // … and from where he comes out, straight at the door's dot: the first thing met is the door's glass
+    const dv = new T3.Vector3(D.door[0] - D.out[0], 0, D.door[2] - D.out[1]), dl = dv.length(); ray.set(new T3.Vector3(D.out[0], 1.25, D.out[1]), dv.normalize()); ray.far = 6;
+    const dh = ray.intersectObjects(site.children.filter(o => o.isMesh && !o.isInstancedMesh), false)[0];
+    // what a frame costs where the lot is fullest in view, by day and by night; the lamps, the names and the glass lit at night only
+    const cost = {}, lit = {}, neon = {};
+    for (const hour of ['sang', 'toi']) {
+      W.setHour(hour); cost[hour] = [];
+      for (const [eye, look] of [[[P.eye[0], 1.6, P.eye[1]], [P.x, 1.2, P.z - 6]], [[3090, 1.6, 3262], [3030, 1.5, 3215]], [[3046, 1.6, 3262], [3000, 2, 3200]], [[3112, 1.3, 3300], [3085, 2, 3240]]]) {
+        W.from(eye, look, 62); await settle(); const i = W.info(); cost[hour].push([i.calls, i.tris]);
+      }
+      const m = n => site.children.find(o => o.name === n).material.emissiveIntensity; lit[hour] = [m('hueoi fine lamps'), m('hueoi walls signs'), m('hueoi walls glass'), m('hueoi walls letters')]; neon[hour] = m('hueoi fine neon');
+    }
+    // the restaurant's front, met from straight before it
+    const meet = (x, y, z0, len = 6) => { ray.set(new T3.Vector3(x, y, z0), new T3.Vector3(0, 0, -1)); ray.far = len; const h = ray.intersectObjects(site.children.filter(o => o.isMesh && !o.isInstancedMesh), false)[0]; return h ? [+h.point.z.toFixed(2), h.object.name] : [null, null]; };
+    const U = HP.blocks[0].fronts[0].units[0], [glassW] = meet(U.glass[0] + 0.9, 1.4, 3202.5), [glassE] = meet(U.glass[1] - 0.7, 1.4, 3202.5), [leaf, leafName] = meet(U.door, 1.0, 3202.5);
+    const [corner, cornerName] = meet(3054.1, 0.8, 3208), [, tealName] = meet(3057.0, 3.3, 3208), [, nameName] = meet((U.a + U.b) / 2, 4.6, 3208);
+    const front = { glassW, glassE, leaf, leafName, corner, cornerName, tealName, nameName };
+    // on foot: from beside his car to the door's dot, over the walk area, round every solid (as a walker's middle: 0.19 m off them) — a search over 0.25 m cells
+    const g = 0.25, sol = L.solids().filter(q => q.y0 < 1.45 && q.y1 > 0.3), free = (x, z) => HP.walk.area.some(([x0, z0, x1, z1]) => x >= x0 && x <= x1 && z >= z0 && z <= z1) && !sol.some(q => x > q.x0 - 0.19 && x < q.x1 + 0.19 && z > q.z0 - 0.19 && z < q.z1 + 0.19);
+    const key = (i, j) => i + ',' + j, s0 = [Math.round(P.eye[0] / g), Math.round(P.eye[1] / g)], goal = [Math.round(D.out[0] / g), Math.round(D.out[1] / g)], dist = new Map([[key(...s0), 0]]), q = [s0];
+    let path = 0;
+    for (let h = 0; h < q.length && q.length < 200000; h++) { const [i, j] = q[h], dd = dist.get(key(i, j)); if (i === goal[0] && j === goal[1]) { path = dd * g; break; }
+      for (const [di, dj] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const k = key(i + di, j + dj); if (!dist.has(k) && Math.abs(i + di - s0[0]) < 200 && Math.abs(j + dj - s0[1]) < 200 && free((i + di) * g, (j + dj) * g)) { dist.set(k, dd + 1); q.push([i + di, j + dj]); } } }
+    W.from(); W.setHour('sang');
+    return { front, path, fronts, near, stand, dot: dot ? dot.pos : null, door: D.door, doorHit: dh ? [dh.object.name, +dh.distance.toFixed(2), +dl.toFixed(2)] : null, cost, lit, neon, cars: L.cars().length, stalls: L.stalls };
+  }, HP);
+  ok('the centre: every front of its buildings stands on the plan\'s line (the band that carries the shops\' names, met from 12 m before it)', S.fronts.length >= 6 && S.fronts.every(([, d]) => d !== null && Math.abs(d) < 0.3),
+    S.fronts.map(([n, d]) => `${n} ${d === null ? '—' : d.toFixed(2)} m`).join(' · '));
+  ok('the centre: the stall his car is shown in is free of the lot\'s own cars; where he stands by it and where he comes out of the restaurant is ground he may walk on, in nothing solid',
+    S.near === 0 && S.stand.eye[0] && !S.stand.eye[1] && S.stand.out[0] && !S.stand.out[1] && S.cars > 100 && S.cars < 0.75 * S.stalls,
+    `${S.near} cars in his stall; ${S.cars} cars in ${S.stalls} stalls; standing by the car ${S.stand.eye[0] ? 'on' : 'OFF'} the ground to walk on${S.stand.eye[1] ? ', IN something solid' : ''}; out of the door ${S.stand.out[0] ? 'on' : 'OFF'} it${S.stand.out[1] ? ', IN something solid' : ''}`);
+  ok('the centre: Phở Huế Ơi\'s door has its bright dot where the plan says, and from where he comes out the first thing before him is the door\'s glass',
+    S.dot && Math.hypot(S.dot[0] - S.door[0], S.dot[2] - S.door[2]) < 0.4 && Math.abs(S.dot[1] - S.door[1]) < 0.3 && S.doorHit && /glass/.test(S.doorHit[0]) && Math.abs(S.doorHit[1] - S.doorHit[2]) < 0.4,
+    S.dot ? `the dot at ${S.dot.map(v => v.toFixed(1)).join(', ')} (plan ${S.door.join(', ')}); ${S.doorHit ? `${S.doorHit[0]} ${S.doorHit[1]} m ahead (the dot ${S.doorHit[2]} m)` : 'nothing ahead'}` : 'no dot');
+  { const all = [...S.cost.sang, ...S.cost.toi], worst = all.reduce((a, b) => (b[0] > a[0] ? b : a)), most = all.reduce((a, b) => (b[1] > a[1] ? b : a));
+    ok('the centre: a frame over its lot stays under the ceiling by day and by night; its lamps, the shops\' names and their glass are lit at night only',
+      all.every(([c, t]) => c <= CEIL.calls && t <= CEIL.tris) && S.lit.sang.every(v => v === 0) && S.lit.toi.every(v => v > 0.5) && S.neon.sang > 0.5 && S.neon.toi > S.neon.sang,
+      `at most ${worst[0]} calls and ${Math.round(most[1] / 1000)}k triangles over four views by day and by night; lit ${S.lit.sang.join('/')} by day, ${S.lit.toi.join('/')} at night (lamps/boards/glass/the restaurant's letters); its OPEN ${S.neon.sang} by day, ${S.neon.toi} at night`); }
+  { const F = S.front, near = (v, w, e) => v !== null && Math.abs(v - w) <= e;
+    ok('the centre: Phở Huế Ơi\'s front as surveyed — its glass on z 3200.9 either side of the door, the leaf at the door\'s middle, the corner pier of block on the arcade\'s line, the teal band over the arcade, its name in letters on the wall above (BOARD 30/11)',
+      near(F.glassW, 3200.9, 0.06) && near(F.glassE, 3200.9, 0.06) && near(F.leaf, 3200.93, 0.06) && /glass/.test(F.leafName || '') && near(F.corner, 3203.36, 0.08) && /block/.test(F.cornerName || '') && /teal/.test(F.tealName || '') && /letters/.test(F.nameName || ''),
+      `glass at z ${F.glassW} and ${F.glassE}; the leaf at ${F.leaf} (${F.leafName}); the corner pier at ${F.corner} (${F.cornerName}); at 3.3 m ${F.tealName}; at 4.6 m ${F.nameName}`); }
+  ok('the centre on foot: from where he stands by his car to the restaurant\'s door he can walk, round the cars, the beds and the tables', S.path > 0 && S.path < 40,
+    S.path > 0 ? `${S.path.toFixed(1)} m on foot from beside the car to the door (as a walker's middle goes, 0.25 m cells)` : 'no way through');
+  ok('the centre: no errors on the page', logs.length === 0, logs.slice(0, 3).join(' | '));
+  await page.close();
 }
 
 await browser.close();

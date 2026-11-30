@@ -305,6 +305,8 @@ def build(W, bounds):
     for r in roads:                                                                # (a freeway's and a ramp's deck as drawn — lanes and shoulders, as deck() below has it — for heights.py to see where a ramp's deck touches its freeway's)
         if r['cls'] in FWY_SH or r['cls'] == 'trunk': tw = r['lanes'] * FWY_LANE; shl, shr = FWY_SH.get(r['cls'], (1.2, 2.4)); r['deck'] = (tw / 2 + shl, tw / 2 + shr)
     hprof, haudit = HT.solve(roads, rails); HAUDIT.update({'heights: ' + k: v for k, v in haudit.items()})
+    for rid in RAMP_FEET:                                                          # (a ramp that meets a street at grade lies on the street's level across its pavement: see RAMP_FEET)
+        if rid in hprof: hprof[rid] = ramp_foot(roads, rid, hprof[rid]); HAUDIT['heights: ramps held level across the street they meet'] += 1
     pieces = split_by_height(W, roads, hprof)
     # (the streets whose width changes along them are cut only now: they lie on the ground, and the heights above are
     # worked out over the whole network in an order that the cut ways would change — 10 km off, a ramp would rise)
@@ -564,7 +566,7 @@ def build(W, bounds):
     for sv in service:
         if sv['esa']: continue
         lines('r', [int(round(sv['hw'] * 10)), 1], rdp(sv['p'], 0.3)); counts['service'] += 1
-        if sv['kind'] != 'parking_aisle': continue
+        if sv['kind'] != 'parking_aisle' or sv['id'] in SITE_AISLES: continue
         # stalls on both sides of a lot's aisle, nose in; a little over half of them taken (a working morning)
         p = sv['p']; cl = lens(p)
         for side in (-1, 1):
@@ -1028,6 +1030,7 @@ def route(W, roads, service, S, spec):
             if d < best[0]: best = (d, cl[k] + math.sqrt(L2) * t)
         s0['p'] = sub(p, cl, 0, best[1])
     if head and merged: trim_start(merged[0], head[-1])
+    elif spec.get('begin') and merged: trim_start(merged[0], spec['begin'])            # (a route that begins part way along a way — at a gate on an alley — begins where it is told, not at the map's node)
     if tail and merged: trim_end(merged[-1], tail[0])
     elif spec.get('via') and merged: trim_end(merged[-1], spec['b'])               # (a route through stages ends where it is told, not at the map's node)
     # the turn each leg ends with (+1 right, −1 left, 0 straight on)
@@ -1373,6 +1376,16 @@ def route(W, roads, service, S, spec):
         c = next((i for i in range(1, len(p)) if abs(p[i][1] - gz) < 2.0 and (p[i - 1][0] - gx) * (p[i][0] - gx) <= 0 and yy[i] < 0.5), None)
         assert c is not None, ('the path does not pass a gate', spec['id'], gx, gz)
         ctl.append([round(cl[c] - 4.25, 1), 2, 0, 0])
+    # a signal that governs this path where the map's crossing gives it no limit line (a centre's way in that a crossing's
+    # signal governs too, some metres before the crossing's own point; a ramp's end at a street — streets.py stops
+    # nobody on a ramp): the bumper stops half a metre short of each point given, for the nearest crossing's signal
+    for sx, sz in spec.get('signals', ()):
+        ahead = lambda i: (p[i][0] - sx) * math.cos(th[i]) + (p[i][1] - sz) * math.sin(th[i])
+        c = next((i for i in range(1, len(p)) if math.hypot(p[i][0] - sx, p[i][1] - sz) < 9.0 and ahead(i - 1) <= 0 < ahead(i)), None)
+        assert c is not None, ('the path does not pass a signal it was given', spec['id'], sx, sz)
+        j = min((q for q in S['junctions'] if q['signal']), key=lambda q: math.hypot(q['p'][0] - sx, q['p'][1] - sz))
+        assert math.hypot(j['p'][0] - sx, j['p'][1] - sz) < 60.0, ('no signal near a point said to be governed by one', spec['id'], sx, sz)
+        ctl.append([round(cl[c] - 4.25, 1), 0, j['ctl'], 0 if abs(math.sin(th[c])) >= abs(math.cos(th[c])) else 1])
     # the turns, for the indicators: where the heading swings more than 35°
     hd, W12 = th, 12 * PM                                                          # 12 m of line
     tl, i = [], 0
@@ -1469,6 +1482,35 @@ MEDIAN_W = {'North Pacific Coast Highway': [((None, None, None, -80.0), 2.4)], '
 # again is drawn here from the same plan.
 GARAGE = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'garage.json')))
 SITE_WAYS = {GARAGE['way']} | set(ANZA['ways'])
+SITE_AISLES = set()                       # the aisles of a lot a site lays out itself (its stalls, its cars): the tiles park no cars along them
+# Ramps that meet a street at grade, by way id: heights.py pins such a ramp to the ground only at its node in the
+# street's middle and has it climb from there, so its deck and parapets stood up to 0.9 m high across the street's far
+# lanes (a car driving along the street went through them). These lie on the street's level across its pavement and a
+# metre beyond, and climb from there: what that takes off is let out over the next 60 m of the ramp, smoothly. A list,
+# not a rule, so that no other ramp of the world moves.
+RAMP_FEET = set()
+def ramp_foot(roads, rid, prof, beyond=1.0, over=60.0):
+    r = next(q for q in roads if q['id'] == rid); p, cl = r['p'], r['cl']
+    first = HT.height(prof, 0.0) <= HT.height(prof, cl[-1]); node = r['nd'][0] if first else r['nd'][-1]   # (the end at the street: the lower one)
+    streets = [q for q in roads if q is not r and node in q['nd'] and q['cls'] not in FWY_SH and q['cls'] != 'trunk' and not q['bridge']]
+    if not streets: return prof
+    def off(s):                                                                    # how far the ramp's line at s (from the street's end) is from the streets' lines, less their half widths
+        (x, z), _ = at(p, cl, s if first else cl[-1] - s); best = 1e9
+        for q in streets:
+            for (ax, az), (bx, bz) in zip(q['p'], q['p'][1:]):
+                L2 = (bx - ax) ** 2 + (bz - az) ** 2 or 1e-9; t = max(0.0, min(1.0, ((x - ax) * (bx - ax) + (z - az) * (bz - az)) / L2))
+                best = min(best, math.hypot(ax + (bx - ax) * t - x, az + (bz - az) * t - z) - q['w'] / 2)
+        return best
+    foot = 0.0
+    while foot < cl[-1] / 2 and off(foot) < beyond: foot += 0.5
+    if foot <= 0.0: return prof
+    h0 = HT.height(prof, foot if first else cl[-1] - foot)
+    def held(d):
+        s = d if first else cl[-1] - d
+        if s <= foot: return 0.0
+        t = max(0.0, 1.0 - (s - foot) / over); return max(0.0, HT.height(prof, d) - h0 * t * t * (3 - 2 * t))
+    ds = sorted({d for d, _ in prof} | {cl[-1] - foot if not first else foot} | {(foot + k) if first else cl[-1] - foot - k for k in range(0, int(over) + 1, 5) if 0 < foot + k < cl[-1]})
+    return [(d, held(d)) for d in ds]
 def garage_ways(G=GARAGE):
     """the way from Nash in at the south portal, up the sloping bay to the stall on level 3 — and the way down and out
     again: each [(x, z, y)], keeping to the right of every aisle, its bends arcs a car can take"""
@@ -1571,6 +1613,29 @@ ROUTES.append(dict(id='att-amie', name='Nhà để xe 940 N Nash → 20710 Amie 
                    a=_NASH, b=tuple(AMIE['arrive']['gate']), via=_TRUNK + [('name', 'Hawthorne Boulevard'), ('name', 'Emerald Street'), ('way', AMIE['arrive']['way'])],
                    head=[(x, z) for x, z, _ in _DOWN], head_y=[y for _, _, y in _DOWN], head_v=4.5, head_name='Nhà để xe 940 N Nash', gates=_GATES(GARAGE['lanesOut'][0]),
                    home='amie', park=dict(AMIE['arrive']['park'])))
+
+# ── hueoi: the centre of shops on Inglewood Ave south of Marine Ave, Redondo Beach (Vons, Phở Huế Ơi) ──────────────────
+# hueoi.json is its plan and says what each number rests on. The world's place builds it (hueoi.js): its buildings are
+# left out of the tiles, and the tiles park no cars along its aisles (the site lays out its own stalls). Two routes end
+# there, at the centre's way in at the signal opposite W 152nd St (the page fades there; the car is shown in a stall
+# before the restaurant — which way in he took and where he parked are GUESSED): from the parking structure as the
+# routes home begin, leaving I-405 for Inglewood Ave and turning NORTH; and from behind his home, his way home by
+# Inglewood Ave the other way round (it begins on the alley at the gate with the bins). The map has no way for the way
+# in at W 152nd St: the last metres are drawn by hand (the plan's arrive.tail), and the walk drops for it (DRIVES).
+HUEOI = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'hueoi.json')))
+SITE_WAYS |= set(HUEOI['ways']); SITE_AISLES |= set(HUEOI['aisles'])
+RAMP_FEET |= {'398204301', '159864304', '159864291'}             # (I-405's ramps that meet Inglewood Ave at grade south of the centre: both routes drive past their mouths)
+DRIVES.append(('Inglewood Avenue', (3098.0, HUEOI['wayIn']['z0'] / 2 + HUEOI['wayIn']['z1'] / 2), 12.0))
+_HUEOI = dict(to='Phở Huế Ơi · 4051 Inglewood Ave', b=tuple(HUEOI['arrive']['b']), home='hueoi', note='Xe đỗ trước quán, trong bãi của khu Vons.',
+              tail=[tuple(p) for p in HUEOI['arrive']['tail']], tail_v=3.4, tail_name='Lối vào khu Vons',
+              park=dict(x=HUEOI['park']['x'], z=HUEOI['park']['z'], a=HUEOI['park']['a'], eye=tuple(HUEOI['park']['eye'])))
+_INGLEWOOD = [('name', 'Inglewood Avenue', 'South Inglewood Avenue')]
+ROUTES.append(dict(id='att-hueoi', name='Nhà để xe 940 N Nash → Phở Huế Ơi (qua 105, 405, Inglewood Ave)', **{'from': 'AT&T (DirecTV) · nhà để xe 940 N Nash St, tầng 3'},
+                   by='qua 105, 405, Inglewood Ave', a=_NASH, via=_TRUNK + _INGLEWOOD, head=[(x, z) for x, z, _ in _DOWN], head_y=[y for _, _, y in _DOWN], head_v=4.5,
+                   head_name='Nhà để xe 940 N Nash', gates=_GATES(GARAGE['lanesOut'][0]), signals=[tuple(HUEOI['arrive']['ramp'])], **_HUEOI))
+ROUTES.append(dict(id='anza-hueoi', name='20606 Anza Ave → Phở Huế Ơi (qua Anza Ave, W 190th St, Inglewood Ave)', **{'from': '20606 Anza Ave · sau nhà'},
+                   by='qua Anza Ave, W 190th St, Inglewood Ave', a=(3113.9, 8917.8), begin=(3113.7, 8845.3),
+                   via=[('way', '365566065'), ('name', 'Spencer Street'), ('name', 'Anza Avenue'), ('name', 'West 190th Street')] + _INGLEWOOD, **_HUEOI))
 
 # The cars of the hotel place's own page: from where to where each lane of them runs (Sepulveda south and north,
 # Mariposa east and west: the ends of those roadways just beyond that place's ground), and the speed they keep (m/s).
