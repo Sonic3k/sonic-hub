@@ -564,7 +564,7 @@ def build(W, bounds):
     for sv in service:
         if sv['esa']: continue
         lines('r', [int(round(sv['hw'] * 10)), 1], rdp(sv['p'], 0.3)); counts['service'] += 1
-        if sv['kind'] != 'parking_aisle': continue
+        if sv['kind'] != 'parking_aisle' or sv['id'] in SITE_AISLES: continue
         # stalls on both sides of a lot's aisle, nose in; a little over half of them taken (a working morning)
         p = sv['p']; cl = lens(p)
         for side in (-1, 1):
@@ -1028,6 +1028,7 @@ def route(W, roads, service, S, spec):
             if d < best[0]: best = (d, cl[k] + math.sqrt(L2) * t)
         s0['p'] = sub(p, cl, 0, best[1])
     if head and merged: trim_start(merged[0], head[-1])
+    elif spec.get('begin') and merged: trim_start(merged[0], spec['begin'])            # (a route that begins part way along a way — at a gate on an alley — begins where it is told, not at the map's node)
     if tail and merged: trim_end(merged[-1], tail[0])
     elif spec.get('via') and merged: trim_end(merged[-1], spec['b'])               # (a route through stages ends where it is told, not at the map's node)
     # the turn each leg ends with (+1 right, −1 left, 0 straight on)
@@ -1373,6 +1374,16 @@ def route(W, roads, service, S, spec):
         c = next((i for i in range(1, len(p)) if abs(p[i][1] - gz) < 2.0 and (p[i - 1][0] - gx) * (p[i][0] - gx) <= 0 and yy[i] < 0.5), None)
         assert c is not None, ('the path does not pass a gate', spec['id'], gx, gz)
         ctl.append([round(cl[c] - 4.25, 1), 2, 0, 0])
+    # a signal that governs this path where the map's crossing gives it no limit line (a centre's way in that a crossing's
+    # signal governs too, some metres before the crossing's own point; a ramp's end at a street — streets.py stops
+    # nobody on a ramp): the bumper stops half a metre short of each point given, for the nearest crossing's signal
+    for sx, sz in spec.get('signals', ()):
+        ahead = lambda i: (p[i][0] - sx) * math.cos(th[i]) + (p[i][1] - sz) * math.sin(th[i])
+        c = next((i for i in range(1, len(p)) if math.hypot(p[i][0] - sx, p[i][1] - sz) < 9.0 and ahead(i - 1) <= 0 < ahead(i)), None)
+        assert c is not None, ('the path does not pass a signal it was given', spec['id'], sx, sz)
+        j = min((q for q in S['junctions'] if q['signal']), key=lambda q: math.hypot(q['p'][0] - sx, q['p'][1] - sz))
+        assert math.hypot(j['p'][0] - sx, j['p'][1] - sz) < 60.0, ('no signal near a point said to be governed by one', spec['id'], sx, sz)
+        ctl.append([round(cl[c] - 4.25, 1), 0, j['ctl'], 0 if abs(math.sin(th[c])) >= abs(math.cos(th[c])) else 1])
     # the turns, for the indicators: where the heading swings more than 35°
     hd, W12 = th, 12 * PM                                                          # 12 m of line
     tl, i = [], 0
@@ -1469,6 +1480,7 @@ MEDIAN_W = {'North Pacific Coast Highway': [((None, None, None, -80.0), 2.4)], '
 # again is drawn here from the same plan.
 GARAGE = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'garage.json')))
 SITE_WAYS = {GARAGE['way']} | set(ANZA['ways'])
+SITE_AISLES = set()                       # the aisles of a lot a site lays out itself (its stalls, its cars): the tiles park no cars along them
 def garage_ways(G=GARAGE):
     """the way from Nash in at the south portal, up the sloping bay to the stall on level 3 — and the way down and out
     again: each [(x, z, y)], keeping to the right of every aisle, its bends arcs a car can take"""
@@ -1553,6 +1565,26 @@ for _k, (_by, _via) in _WAYS.items():
                            by='qua 105, 405, ' + _by, note=_note,
                            a=_NASH, b=_at, via=_via + _more, head=[(x, z) for x, z, _ in _DOWN], head_y=[y for _, _, y in _DOWN], head_v=4.5, head_name='Nhà để xe 940 N Nash',
                            gates=_GATES(GARAGE['lanesOut'][0]), home=_e, park=PARK[_e]))
+
+# ── hueoi: the centre of shops on Inglewood Ave south of Marine Ave, Redondo Beach (Vons, Phở Huế Ơi) ──────────────────
+# hueoi.json is its plan and says what each number rests on. The world's place builds it (hueoi.js): its buildings are
+# left out of the tiles, and the tiles park no cars along its aisles (the site lays out its own stalls). Two routes end
+# there, at the centre's way in at the signal opposite W 152nd St (the page fades there; the car is shown in a stall
+# before the restaurant — which way in he took and where he parked are GUESSED): from the parking structure as the
+# routes home begin, leaving I-405 for Inglewood Ave and turning NORTH; and from behind his home, his way home by
+# Inglewood Ave the other way round (it begins on the alley at the gate with the bins).
+HUEOI = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'hueoi.json')))
+SITE_WAYS |= set(HUEOI['ways']); SITE_AISLES |= set(HUEOI['aisles'])
+_HUEOI = dict(to='Phở Huế Ơi · 4051 Inglewood Ave', b=tuple(HUEOI['arrive']['b']), home='hueoi', note='Xe đỗ trước quán, trong bãi của khu Vons.',
+              park=dict(x=HUEOI['park']['x'], z=HUEOI['park']['z'], a=HUEOI['park']['a'], eye=tuple(HUEOI['park']['eye'])))
+_INGLEWOOD = [('name', 'Inglewood Avenue', 'South Inglewood Avenue'), ('way', HUEOI['arrive']['by'])]
+_HUEOI_IN = tuple(HUEOI['arrive']['signal'])                     # (northbound on Inglewood Ave, before the crosswalk south of the way in: the signal of W 152nd St governs the way in too)
+ROUTES.append(dict(id='att-hueoi', name='Nhà để xe 940 N Nash → Phở Huế Ơi (qua 105, 405, Inglewood Ave)', **{'from': 'AT&T (DirecTV) · nhà để xe 940 N Nash St, tầng 3'},
+                   by='qua 105, 405, Inglewood Ave', a=_NASH, via=_TRUNK + _INGLEWOOD, head=[(x, z) for x, z, _ in _DOWN], head_y=[y for _, _, y in _DOWN], head_v=4.5,
+                   head_name='Nhà để xe 940 N Nash', gates=_GATES(GARAGE['lanesOut'][0]), signals=[tuple(HUEOI['arrive']['ramp']), _HUEOI_IN], **_HUEOI))
+ROUTES.append(dict(id='anza-hueoi', name='20606 Anza Ave → Phở Huế Ơi (qua Anza Ave, W 190th St, Inglewood Ave)', **{'from': '20606 Anza Ave · sau nhà'},
+                   by='qua Anza Ave, W 190th St, Inglewood Ave', a=(3113.9, 8917.8), begin=(3113.7, 8845.3),
+                   via=[('way', '365566065'), ('name', 'Spencer Street'), ('name', 'Anza Avenue'), ('name', 'West 190th Street')] + _INGLEWOOD, signals=[_HUEOI_IN], **_HUEOI))
 
 # The cars of the hotel place's own page: from where to where each lane of them runs (Sepulveda south and north,
 # Mariposa east and west: the ends of those roadways just beyond that place's ground), and the speed they keep (m/s).

@@ -17,6 +17,8 @@ import { API } from '../../engine/hub.js';
 import music from './music.js';
 import { buildGarage } from './garage.js';
 import { buildAnza } from './anza.js';
+import { buildHueOi } from './hueoi.js';
+import HUEOI from './hueoi.json';
 import G from './garage.json';
 
 export default {
@@ -38,6 +40,10 @@ export default {
        wires, the cars in the carports and the lamps only from within 500 m */
     { id: 'anza-2019', at: [3250, 8820], reach: 1100, build: o => buildAnza(o),
       near: { at: [3250, 8820], reach: 500, far: /^anza (ground|walls|trees)/ } },
+    /* the centre of shops on Inglewood Ave (Vons, Phở Huế Ơi): its ground, its buildings and its trees show from a kilometre
+       off; the painted stalls, the cars in them, the lamps, the tables and the frames of the glass only from within 320 m */
+    { id: 'hueoi-2021', at: [3025, 3290], reach: 1100, build: o => buildHueOi(o), walk: HUEOI.walk,
+      near: { at: [3040, 3270], reach: 320, far: /^hueoi (ground|walls|trees)/ } },
   ],
   /* the tiles' streets wear the hotel place's own asphalt and sidewalk, so that a street runs on without a seam */
   paving: () => ({ road: X.asphalt('#363636', 9), walk: new THREE.MeshStandardMaterial({ map: concTex('#c6c2b8', 4, true), roughness: 0.9 }) }),

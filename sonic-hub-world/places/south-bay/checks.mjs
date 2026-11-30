@@ -167,7 +167,7 @@ const ONLY = (process.env.ROUTES || '').split(',').filter(Boolean), wanted = id 
   /* home: at the end of a route home the page fades, the car stands parked (none is driven: he asked for that,
      27/11/2026), he stands by it looking at it; a tap on it and he is back at the wheel. Behind the building, at
      Spencer St by Earl St, at Emerald St by the park — the same three for either way home. */
-  for (const id of ['att-anza-1a', 'att-anza-1b', 'att-anza-1c']) {
+  for (const id of ['att-anza-1a', 'att-anza-1b', 'att-anza-1c', 'att-hueoi', 'anza-hueoi'].filter(id => routes.some(r => r.id === id))) {
     const a = await page.evaluate(async id => {
       const W = window.__world, T = await import('https://cdnjs.cloudflare.com/ajax/libs/three.js/0.170.0/three.module.min.js');
       W.route(id); W.go(); document.getElementById('b-skip').click(); await new Promise(f => setTimeout(f, 1300));
@@ -423,6 +423,75 @@ for (const [name, vp] of [['upright', { width: 390, height: 743 }], ['on its sid
   const out = inDrive(routes.find(r => r.id === 'esa-att')), back = inDrive(routes.find(r => r.id === 'att-esa'));
   ok('at the hotel\'s way in the car keeps to the right of the line: out by the east lane, in by the west', out.length > 5 && back.length > 5 && Math.min(...out) - half > LOT.driveLine && Math.max(...out) + half < LOT.drive[1] && Math.max(...back) + half < LOT.driveLine && Math.min(...back) - half > LOT.drive[0],
     `line at x ${LOT.driveLine}; out at x ${Math.min(...out).toFixed(1)}…${Math.max(...out).toFixed(1)}, in at x ${Math.min(...back).toFixed(1)}…${Math.max(...back).toFixed(1)}`);
+}
+
+/* ── the centre of shops on Inglewood Ave (Vons, Phở Huế Ơi; hueoi.json): the plan held to the tiles and to what the site builds ── */
+{
+  const fs = await import('fs'), dir = new URL('./world/', import.meta.url), HP = JSON.parse(fs.readFileSync(new URL('./hueoi.json', import.meta.url)));
+  const T = 500, inPoly = (o, x, z) => { let ins = false; for (let a = 0; a < o.length; a++) { const [x0, z0] = o[a], [x1, z1] = o[(a + 1) % o.length]; if ((z0 > z) !== (z1 > z) && x < x0 + (z - z0) / (z1 - z0) * (x1 - x0)) ins = !ins; } return ins; };
+  const inRect = ([x0, z0, x1, z1], x, z) => x > x0 && x < x1 && z > z0 && z < z1;
+  let inside = 0, lotCars = 0, seen = 0;
+  for (const [i, j] of [[5, 6], [6, 6]]) {
+    const t = JSON.parse(fs.readFileSync(new URL(`tiles/${i}_${j}.json`, dir)));
+    for (const b of t.b || []) { let sx = 0, sz = 0, n = 0; for (let k = 2; k < b.length; k += 2) { sx += b[k] / 10 + i * T; sz += b[k + 1] / 10 + j * T; n++; } seen++; if (HP.blocks.some(B => inPoly(B.outline, sx / n, sz / n)) || inRect(HP.canopy.rect, sx / n, sz / n)) inside++; }
+    for (const q of t.p || []) if (q[0] === 5 && inPoly(HP.lot.outline, q[1] / 10 + i * T, q[2] / 10 + j * T)) lotCars++;
+  }
+  ok('the centre on Inglewood Ave: the map\'s own blocks for its buildings are out of the tiles, and the tiles park no car in its lot (the site lays out its own stalls)', seen > 300 && inside === 0 && lotCars === 0,
+    `${inside} of the two squares' ${seen} buildings inside the plan's blocks; ${lotCars} of the tiles' cars in the lot`);
+  const routes = ['att-hueoi', 'anza-hueoi'].map(id => JSON.parse(fs.readFileSync(new URL(`routes/${id}.json`, dir))));
+  { const [a, b] = routes, end = r => [r.pts[r.pts.length - 2] / 1000, r.pts[r.pts.length - 1] / 1000], ea = end(a), eb = end(b), sig = r => r.ctl.filter(c => c[1] === 0).map(c => c[0]);
+    ok('the centre: both routes end at its way in from Inglewood Ave, each stopping for the signal before the crosswalk south of it, and show the car in the same stall',
+      Math.hypot(ea[0] - HP.arrive.b[0], ea[1] - HP.arrive.b[1]) < 4 && Math.hypot(eb[0] - ea[0], eb[1] - ea[1]) < 0.5 && JSON.stringify(a.park) === JSON.stringify(b.park) && Math.abs(a.park.x - HP.park.x) < 0.01 && Math.abs(a.park.z - HP.park.z) < 0.01
+      && [a, b].every(r => { const s = sig(r).pop(); return r.length - s > 30 && r.length - s < 60; }) && a.ctl.some(c => c[1] === 0 && Math.abs(a.length - c[0] - 380) < 25),
+      `ends at ${ea.map(v => v.toFixed(1)).join(', ')} and ${eb.map(v => v.toFixed(1)).join(', ')}; the last signal ${(a.length - sig(a).pop()).toFixed(0)} m and ${(b.length - sig(b).pop()).toFixed(0)} m before the end; from the freeway also at the ramp's end, ${(a.length - (a.ctl.find(c => c[1] === 0 && Math.abs(a.length - c[0] - 380) < 25) || [NaN])[0]).toFixed(0)} m before the end`); }
+  const { page, logs } = await open({ width: 1280, height: 720 }, false);
+  const S = await page.evaluate(async HP => {
+    const W = window.__world, T3 = await import('https://cdnjs.cloudflare.com/ajax/libs/three.js/0.170.0/three.module.min.js'), L = W.site('hueoi-2021');
+    W.go(); W.pause(true); W.setView('road'); W.setHour('sang');
+    const settle = async () => { for (let k = 0; k < 400; k++) { W.step(1 / 60); if (k % 8 === 0) await new Promise(r => setTimeout(r, 30)); if (k > 40 && W.settled(1)) break; } W.draw(); };
+    const site = W.scene().children.find(o => o.name === 'site hueoi-2021'), ray = new T3.Raycaster(), meshes = site.children.filter(o => /^hueoi walls/.test(o.name));
+    // each front: from 12 m before its middle, at the height of the band that carries the shops' names, the first wall met is the site's, on the plan's line
+    const fronts = [];
+    for (const b of HP.blocks) for (const f of b.fronts || []) {
+      const xs = b.outline.map(p => p[0]), zs = b.outline.map(p => p[1]), line = f.side === 's' ? Math.max(...zs) : f.side === 'n' ? Math.min(...zs) : f.side === 'e' ? Math.max(...xs) : Math.min(...xs);
+      const n = { s: [0, 1], n: [0, -1], e: [1, 0], w: [-1, 0] }[f.side], mid = (f.a + f.b) / 2 + 1.3, at = f.side === 's' || f.side === 'n' ? [mid, line] : [line, mid], y = f.depth > 0 ? b.eave + 0.2 : 1.6;
+      ray.set(new T3.Vector3(at[0] + n[0] * 12, y, at[1] + n[1] * 12), new T3.Vector3(-n[0], 0, -n[1])); ray.far = 30;
+      const hit = ray.intersectObjects(meshes, false)[0]; fronts.push([b.id + ' ' + f.side, hit ? +(hit.distance - 12).toFixed(2) : null]);
+    }
+    // the stall his car is shown in: no car of the lot's in it; where he stands and where he comes out of the restaurant: on the ground he may walk, in nothing solid
+    const P = HP.park, ca = Math.cos(P.a), sa = Math.sin(P.a), near = L.cars().filter(([x, z]) => Math.abs((x - P.x) * ca + (z - P.z) * sa) < 3.4 && Math.abs((z - P.z) * ca - (x - P.x) * sa) < 1.9).length;
+    const inArea = (x, z) => HP.walk.area.some(([x0, z0, x1, z1]) => x >= x0 && x <= x1 && z >= z0 && z <= z1), inSolid = (x, z) => L.solids().some(s => x > s.x0 - 0.19 && x < s.x1 + 0.19 && z > s.z0 - 0.19 && z < s.z1 + 0.19 && s.y1 > 0.3);
+    const D = HP.doors[0], dot = L.hot().find(h => h.id === 'door:' + D.id);
+    const stand = { eye: [inArea(...P.eye), inSolid(...P.eye)], out: [inArea(D.out[0], D.out[1]), inSolid(D.out[0], D.out[1])], door: inSolid(D.door[0], D.door[2]) };
+    // … and from where he comes out, straight at the door's dot: the first thing met is the door's glass
+    const dv = new T3.Vector3(D.door[0] - D.out[0], 0, D.door[2] - D.out[1]), dl = dv.length(); ray.set(new T3.Vector3(D.out[0], 1.25, D.out[1]), dv.normalize()); ray.far = 6;
+    const dh = ray.intersectObjects(site.children.filter(o => o.isMesh && !o.isInstancedMesh), false)[0];
+    // what a frame costs where the lot is fullest in view, by day and by night; the lamps, the names and the glass lit at night only
+    const cost = {}, lit = {};
+    for (const hour of ['sang', 'toi']) {
+      W.setHour(hour); cost[hour] = [];
+      for (const [eye, look] of [[[P.eye[0], 1.6, P.eye[1]], [P.x, 1.2, P.z - 6]], [[3090, 1.6, 3262], [3030, 1.5, 3215]], [[3046, 1.6, 3262], [3000, 2, 3200]], [[3112, 1.3, 3300], [3085, 2, 3240]]]) {
+        W.from(eye, look, 62); await settle(); const i = W.info(); cost[hour].push([i.calls, i.tris]);
+      }
+      const m = n => site.children.find(o => o.name === n).material.emissiveIntensity; lit[hour] = [m('hueoi fine lamps'), m('hueoi walls signs'), m('hueoi walls glass')];
+    }
+    W.from(); W.setHour('sang');
+    return { fronts, near, stand, dot: dot ? dot.pos : null, door: D.door, doorHit: dh ? [dh.object.name, +dh.distance.toFixed(2), +dl.toFixed(2)] : null, cost, lit, cars: L.cars().length, stalls: L.stalls };
+  }, HP);
+  ok('the centre: every front of its buildings stands on the plan\'s line (the band that carries the shops\' names, met from 12 m before it)', S.fronts.length >= 6 && S.fronts.every(([, d]) => d !== null && Math.abs(d) < 0.3),
+    S.fronts.map(([n, d]) => `${n} ${d === null ? '—' : d.toFixed(2)} m`).join(' · '));
+  ok('the centre: the stall his car is shown in is free of the lot\'s own cars; where he stands by it and where he comes out of the restaurant is ground he may walk on, in nothing solid',
+    S.near === 0 && S.stand.eye[0] && !S.stand.eye[1] && S.stand.out[0] && !S.stand.out[1] && S.cars > 100 && S.cars < 0.75 * S.stalls,
+    `${S.near} cars in his stall; ${S.cars} cars in ${S.stalls} stalls; standing by the car ${S.stand.eye[0] ? 'on' : 'OFF'} the ground to walk on${S.stand.eye[1] ? ', IN something solid' : ''}; out of the door ${S.stand.out[0] ? 'on' : 'OFF'} it${S.stand.out[1] ? ', IN something solid' : ''}`);
+  ok('the centre: Phở Huế Ơi\'s door has its bright dot where the plan says, and from where he comes out the first thing before him is the door\'s glass',
+    S.dot && Math.hypot(S.dot[0] - S.door[0], S.dot[2] - S.door[2]) < 0.4 && Math.abs(S.dot[1] - S.door[1]) < 0.3 && S.doorHit && /glass/.test(S.doorHit[0]) && Math.abs(S.doorHit[1] - S.doorHit[2]) < 0.4,
+    S.dot ? `the dot at ${S.dot.map(v => v.toFixed(1)).join(', ')} (plan ${S.door.join(', ')}); ${S.doorHit ? `${S.doorHit[0]} ${S.doorHit[1]} m ahead (the dot ${S.doorHit[2]} m)` : 'nothing ahead'}` : 'no dot');
+  { const all = [...S.cost.sang, ...S.cost.toi], worst = all.reduce((a, b) => (b[0] > a[0] ? b : a)), most = all.reduce((a, b) => (b[1] > a[1] ? b : a));
+    ok('the centre: a frame over its lot stays under the ceiling by day and by night; its lamps, the shops\' names and their glass are lit at night only',
+      all.every(([c, t]) => c <= CEIL.calls && t <= CEIL.tris) && S.lit.sang.every(v => v === 0) && S.lit.toi.every(v => v > 0.5),
+      `at most ${worst[0]} calls and ${Math.round(most[1] / 1000)}k triangles over four views by day and by night; lit ${S.lit.sang.join('/')} by day, ${S.lit.toi.join('/')} at night`); }
+  ok('the centre: no errors on the page', logs.length === 0, logs.slice(0, 3).join(' | '));
+  await page.close();
 }
 
 await browser.close();
