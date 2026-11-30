@@ -1568,6 +1568,9 @@ ROUTES.append(dict(id='att-amie', name='Nhà để xe 940 N Nash → 20710 Amie 
                    a=_NASH, b=tuple(AMIE['arrive']['gate']), via=_TRUNK + [('name', 'Hawthorne Boulevard'), ('name', 'Emerald Street'), ('way', AMIE['arrive']['way'])],
                    head=[(x, z) for x, z, _ in _DOWN], head_y=[y for _, _, y in _DOWN], head_v=4.5, head_name='Nhà để xe 940 N Nash', gates=_GATES(GARAGE['lanesOut'][0]),
                    home='amie', park=dict(AMIE['arrive']['park'])))
+# The drive from Emerald St into the lot (the map's 635099109) does not meet the street at a node of it: the walk drops
+# for it and the kerb opens here (its asphalt in amie.json: x 4304.6…4311.0).
+DRIVES.append(('Emerald Street', (4307.8, 9009.5), 6.4))
 
 # The cars of the hotel place's own page: from where to where each lane of them runs (Sepulveda south and north,
 # Mariposa east and west: the ends of those roadways just beyond that place's ground), and the speed they keep (m/s).
