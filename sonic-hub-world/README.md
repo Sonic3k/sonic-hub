@@ -320,3 +320,17 @@ on the TV wall); the neighbours' houses.
 - `places/anza-20606/EVIDENCE.md` gives the picture behind each wall, window, door and piece of furniture and lists
   what is guessed: the shut little room under the landing, the kitchen's south run and sink, the front bedroom (not
   his: shut, not built), the toilet's place, his room as in 2021 for every year, what shows through the glass.
+## pho-hue-oi: what it rests on
+
+The dining room of Phở Huế Ơi, 4051 Inglewood Ave #101, Redondo Beach, as he sat in it on 14/8/2021: a place entered
+from the South Bay world by the shop's one glass door (world x 3057.35 on the glass line z 3200.9; `plan.js` exports
+it as `DOOR_WORLD`), built in the world's own axes so that the glass looks south over the lot. It rests on his 27
+pictures from one table (14:36–14:40: the wall of old planks with the name, the red bench, the tables and what stands
+on them, the glass and what is seen through it), on Street View of March 2022 for the front (an arcade whose glass is
+set back 2.4 m, the lights and the door), on satellite pictures for the lot, on OpenStreetMap for the unit and on the
+centre's leasing flyer for its size. `places/pho-hue-oi/EVIDENCE.md` goes through it part by part; the guesses — the
+room's depth (8.3 m) and ceiling, the whole north end (counter, boards, pass, kitchen door, toilets), the lamps, the
+floor's other tables, a west wall without a door — are listed on the page under "Chỗ nào là thật, chỗ nào là đoán".
+Its checks hold it to the contract of a place entered from a world: the world's three hours, `cua` just inside the
+door, `ra-ngoai` on it, nothing made at import, and the same picture when it is built again after its scene was
+disposed of (`checks.mjs` builds, disposes and builds it again in a page of its own, as `engine/world/foot.js` does).

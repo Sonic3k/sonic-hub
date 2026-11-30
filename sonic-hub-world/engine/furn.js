@@ -339,3 +339,52 @@ export function verticalBlinds(b, a0, a1, y0, y1, o = {}) {
   for (let i = 0; i < n; i++) b.rbox(slat, from + (i + 0.5) * cover / n, (y0 + y1) / 2, z, 0.089, y1 - y0 - 0.01, 0.004, turn * (i % 2 ? 1 : 0.86), { cast: i % 3 === 0 });
 }
 /* ── end of anza19's block ── */
+/* ── a café, a canteen, a noodle shop (first made for Phở Huế Ơi) ─────── */
+/** the stock metal chair of American diners and noodle shops: a ladder back, a padded seat. Faces +z, its back on z = 0. */
+export function ladderChair(b, o = {}) {
+  const m = o.mat ?? M.plain('#1c1c1f', 0.45, 0.5), pad = o.pad ?? M.plain('#141416', 0.6), w = o.w ?? 0.42, d = o.d ?? 0.44, sh = o.seat ?? 0.46, bh = o.back ?? 0.87, t = 0.024, z0 = 0.03;
+  for (const x of [0, w - t]) {
+    b.box(m, x, 0, z0, x + t, sh - 0.03, z0 + t);                                      // a rear leg
+    b.bar(m, x + t / 2, sh - 0.03, z0 + t / 2, x + t / 2, bh, t / 2, t);               // and its post above the seat, leaning back
+    b.box(m, x, 0, d - t, x + t, sh - 0.03, d);                                        // a front leg
+    b.box(m, x + 0.004, 0.16, z0 + t, x + t - 0.004, 0.18, d - t);                     // the stretcher between them
+    b.box(m, x + 0.004, sh - 0.055, z0 + t, x + t - 0.004, sh - 0.03, d - t);
+  }
+  b.box(m, t, sh - 0.055, d - t + 0.002, w - t, sh - 0.03, d - 0.002); b.box(m, t, sh - 0.055, z0 + 0.002, w - t, sh - 0.03, z0 + t - 0.002);
+  b.box(m, t, 0.21, d - t + 0.004, w - t, 0.23, d - 0.004);
+  const n = o.slats ?? 3;
+  for (let i = 0; i < n; i++) { const y = sh + 0.14 + (bh - sh - 0.2) * i / Math.max(1, n - 1), z = z0 + t / 2 - (z0) * (y + 0.025 - sh) / (bh - sh); b.box(m, t, y, z - 0.007, w - t, y + 0.05, z + 0.007); }
+  b.box(pad, 0.01, sh - 0.03, z0 + 0.004, w - 0.01, sh + 0.014, d - 0.004);            // the pad
+  if (o.solid !== false) b.solid(0, 0, 0, w, sh, d);
+}
+/** a restaurant table: a laminate top on cast-iron pedestals with crossed feet (two under a long top). o.topMat, o.grain ('x'|'z') */
+export function pedestalTable(b, w, h, d, o = {}) {
+  const top = o.topMat ?? wood(C.light, 0.4), iron = o.base ?? M.plain('#19191b', 0.5, 0.5), t = o.top ?? 0.032, long = w >= d;
+  const n = o.bases ?? (Math.max(w, d) > 1.0 ? 2 : 1), foot = o.foot ?? Math.min(w, d) * 0.74;
+  b.box(top, 0, h - t, 0, w, h, d, { uv: o.uv ?? [1, 1], grain: o.grain, uvw: o.uvw });
+  for (let i = 0; i < n; i++) {
+    const f = n === 1 ? 0.5 : 0.24 + 0.52 * i, cx = long ? w * f : w / 2, cz = long ? d / 2 : d * f;
+    b.cyl(iron, cx, 0.03, cz, 0.038, h - t - 0.03, { seg: 10 });
+    b.box(iron, cx - 0.11, h - t - 0.012, cz - 0.11, cx + 0.11, h - t, cz + 0.11);
+    b.box(iron, cx - foot / 2, 0, cz - 0.03, cx + foot / 2, 0.035, cz + 0.03); b.box(iron, cx - 0.03, 0, cz - foot / 2, cx + 0.03, 0.035, cz + foot / 2);
+  }
+  if (o.solid !== false) b.solid(0, 0, 0, w, h, d);
+}
+const lathe = (b, mat, pts, x, y, z, seg, o) => b.geo(mat, new THREE.LatheGeometry(pts.map(([r, h]) => new THREE.Vector2(r, h)), seg).translate(x, y, z), o);
+/** a bowl standing at (x, y, z): r its rim's radius, h its height. o.fill: { mat, level 0…1 } what is in it */
+export function bowl(b, mat, x, y, z, r = 0.09, h = 0.06, o = {}) {
+  lathe(b, mat, [[0.42 * r, 0], [0.46 * r, 0.04 * h], [0.8 * r, 0.46 * h], [0.97 * r, 0.9 * h], [r, h], [0.95 * r, h], [0.77 * r, 0.5 * h], [0.42 * r, 0.16 * h], [0, 0.12 * h]], x, y, z, o.seg ?? 16, { cast: o.cast });
+  if (o.fill) { const k = o.fill.level ?? 0.8, rr = r * (0.42 + 0.53 * Math.min(1, (k - 0.16) / 0.74)); b.geo(o.fill.mat, new THREE.CircleGeometry(rr, o.seg ?? 16).rotateX(-Math.PI / 2).translate(x, y + h * k, z), { cast: false }); }
+}
+/** a plate lying at (x, y, z) */
+export function plate(b, mat, x, y, z, r = 0.115, o = {}) {
+  lathe(b, mat, [[0.5 * r, 0], [0.62 * r, 0.004], [r, 0.02], [r, 0.024], [0.66 * r, 0.009], [0, 0.008]], x, y, z, o.seg ?? 18, { cast: o.cast });
+}
+/** a plastic tumbler of iced water (the pebbled kind every diner has): o.tint its colour, o.water what shows at its top, o.straw */
+export function tumbler(b, x, y, z, o = {}) {
+  const r = o.r ?? 0.042, h = o.h ?? 0.15;
+  b.cyl(M.glass(o.tint ?? '#3f6fd0', o.op ?? 0.62), x, y, z, r * 0.74, h, { r2: r, seg: 14, open: true, cast: false });
+  b.geo(M.plain(o.water ?? '#b9cdee', 0.25), new THREE.CircleGeometry(r * 0.93, 14).rotateX(-Math.PI / 2).translate(x, y + h * 0.9, z), { cast: false });
+  b.cyl(M.plain(o.water ?? '#b9cdee', 0.25), x, y + 0.004, z, r * 0.7, h * 0.9 - 0.004, { r2: r * 0.92, seg: 12, cast: false });
+  if (o.straw) b.bar(M.plain(o.straw === true ? '#f2f2ee' : o.straw, 0.5), x + r * 0.2, y + 0.01, z, x + r * 0.75, y + h + 0.07, z + r * 0.2, 0.007, { round: true, seg: 6, cast: false });
+}
