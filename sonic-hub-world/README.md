@@ -159,7 +159,13 @@ load, and what a frame may cost is checked.
   a time: what is left of that stretch goes to the tiles as an outline (`w`: its edges on the roadway are kerbs, with
   their gutters) and the rest stays a strip; a median is cut whole, both halves as one outline, its corners rounded. A
   median opens, too, wherever another roadway or a crossing's paving lies across both its kerbs, and ends in its nose
-  before it. Two roadways less than 3 m apart have one raised island between them, kerbed on both sides. Where streets
+  before it — across the middle of a divided road a crossing is paved only out to the crosswalk's far line and half a
+  metre, where the median's nose stands (blunt, at most 1.5 m from its tip to its full width, its corners round); a
+  slip road's own point on a roadway does not open it (its roadway cuts the median into islands). A median is not cut by
+  its own two roadways (the lanes are laid beside it). Planted or paved by its width along the whole way (2.4 m on the
+  mean); a median drawn as an outline keeps its kerb and, wherever it is 1.2 m or more between its kerbs' faces, its bed
+  (grass or mulch) — concrete only where it is narrower. Two roadways less than 3 m apart have one raised island between
+  them, kerbed on both sides, planted where it is 2.4 m wide or more. Where streets
   meet: the two roadways of a divided road are one arm also where a slip road comes in between them, and one crossing
   however wide the room between them (to 80 m) — also where the map has nothing across that room, a street ending on
   the one roadway and another going on from the other; the V the map draws where a divided road's roadways meet is
