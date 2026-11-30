@@ -132,7 +132,10 @@ load, and what a frame may cost is checked.
   `turn:lanes`; a double yellow line between opposite ways, the two-way left-turn lane's solid-and-broken pair,
   broken white lines between lanes going the same way (solid before a signal); where roads meet — several points on
   a divided road are one crossing — round corners, the crosswalks the map has (and one on each arm of a signal it
-  has none for), a limit line before each, arrows in the lanes to turn from, the word STOP at a stop sign; kerb,
+  has none for), a limit line before each, arrows in the lanes to turn from, the word STOP at a stop sign (a signal
+  or a sign the map says faces one way is the crossing's ahead of it, on into the next way if its own ends first —
+  never the nearest one's: a signal's point stands at its limit line, and the side street or frontage road just
+  behind it is not a signal); kerb,
   gutter and a walk AT the kerb (no planted strip between: so it is at every spot looked at here, in his photographs
   of 2015 and in Street View), 6 ft wide from the kerb's face as El Segundo builds a walk that adjoins the curb
   (ESMC 15-31-4 B 1), wider on the big roads (3 m on a primary, 2.4 m on a secondary), scored across its own line in

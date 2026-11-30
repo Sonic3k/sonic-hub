@@ -6,6 +6,7 @@ What the map gives, and what is made of it:
   nodes that roads share                                  → where roads meet; several such points close together on a
                                                             divided road are one crossing
   highway=traffic_signals, highway=stop                   → who must stop there, and where
+    (one that says which way it faces — traffic_signals:direction, direction — is the next crossing's ahead of it, not the nearest's)
   footway=crossing ways (crossing, crossing:markings)     → the crosswalks, where they really are and how they are painted
   service ways that end on a road                         → driveways: the walk drops for them, the kerb opens
 
@@ -374,22 +375,45 @@ def layout(W, roads, service, drives=(), median_w=None, islands=None, crosswalks
                 d = abs(r['cl'][kk] - r['cl'][k])
                 if d <= reach and (best is None or d < best[0]): best = (d, n, kk)
         return best
+    def ahead(ri, k, reach, side):
+        # the crossing a signal or a sign faces: the next one along its way the way it faces (traffic_signals:direction, direction) —
+        # on into the way the street goes on as — and never the one behind it, however near. (Hawthorne Blvd's signals stand at
+        # their limit lines, 15–40 m before their crossings: by the nearest crossing, the stop-controlled 160th and 167th St
+        # just behind two of them had become signals, and signals with no crosswalk.)
+        left = reach
+        for _ in range(4):
+            r = roads[ri]; nd = r['nd']; kk = k + side
+            while 0 <= kk < len(nd):
+                d = abs(r['cl'][kk] - r['cl'][k])
+                if d > left: return None
+                if nd[kk] in jnode: return None if any(roads[r2]['cls'] == 'motorway' for r2, _ in use[nd[kk]]) else (reach - left + d, nd[kk], kk, ri, side)   # (a freeway has no crossings: what faces it is a ramp's meter)
+                kk += side
+            end = len(nd) - 1 if side > 0 else 0; left -= abs(r['cl'][end] - r['cl'][k])
+            on = [(r2, k2) for r2, k2 in use[nd[end]] if r2 != ri]
+            if len(on) != 1 or on[0][1] not in (0, len(roads[on[0][0]]['nd']) - 1): return None
+            ri, k = on[0]; side = 1 if k == 0 else -1
+        return None
+    def faces(tg, key):
+        d = tg.get(key) or tg.get('direction'); return 1 if d == 'forward' else -1 if d == 'backward' else 0
     signal, stops = set(), {}
     for n, tg in W.ntag.items():
         if n not in use: continue
         hw = tg.get('highway')
-        if hw == 'traffic_signals':
+        if hw == 'traffic_signals' and tg.get('traffic_signals') != 'ramp_meter':
             if n in jnode: signal.add(n)
             else:
+                side = faces(tg, 'traffic_signals:direction')
                 for ri, k in use[n]:
-                    b = near_junction(ri, k, 55)
+                    b = ahead(ri, k, 55, side) if side else near_junction(ri, k, 55)
                     if b: signal.add(b[1])
         elif hw == 'stop':
             if n in jnode: stops[('all', n)] = 0.0
             else:
+                side = faces(tg, 'direction')
                 for ri, k in use[n]:
-                    b = near_junction(ri, k, 45)
-                    if b: stops[(ri, b[2], -1 if b[2] > k else 1)] = b[0]             # the arm, seen from the crossing, that the sign stands on
+                    b = ahead(ri, k, 45, side) if side else near_junction(ri, k, 45)
+                    if b and side: stops[(b[3], b[2], -b[4])] = b[0]
+                    elif b: stops[(ri, b[2], -1 if b[2] > k else 1)] = b[0]           # the arm, seen from the crossing, that the sign stands on
     sig = sorted(signal)
     for a in sig:                                                                  # signals that stand within 40 m of each other run as one
         for b in sig:
@@ -979,15 +1003,17 @@ def layout(W, roads, service, drives=(), median_w=None, islands=None, crosswalks
         # way round), at a crosswalk in mid-block, where a way in crosses it. A side street on this roadway's kerb side
         # alone does not open the median.
         if r['pair']:
-            def crossed_at(k):                                                    # (a street that crosses comes in at this point — not only a slip road into the middle)
-                return any(l['node'] == r['nd'][k] and not l.get('inside') and l['r']['name'] != r['name'] for l in junctions[jat[r['nd'][k]]]['legs'])
+            def crossed_at(k, way=False):                                         # (a street that crosses comes in at this point — not only a slip road into the middle)
+                n = r['nd'][k]                                                    # (way: as an arm of the crossing — or as the way across the middle, where the street's own arm begins at another point of the crossing: Center Way at Hawthorne Blvd)
+                return any(l['node'] == n and not l.get('inside') and l['r']['name'] != r['name'] for l in junctions[jat[n]]['legs']) \
+                    or (way and any(rj != ri and not roads[rj]['oneway'] and roads[rj]['name'] != r['name'] and not roads[rj]['cls'].endswith('_link') for rj, _ in use[n]))
             def both(k):
                 o = {l['r']['ri'] for l in junctions[jat[r['nd'][k]]]['legs'] if l['r'] is not r and l['r']['oneway'] and l['r']['name'] == r['name']}
                 return bool(o & {m[2] for m in r['med'] if m[2] is not None})
             A = lambda l, key: l[key] if l else 0.0
             op = [(r['cl'][a] - 1.0, r['cl'][b] + 1.0) for a, b in zip(ks, ks[1:]) if jat[r['nd'][a]] == jat[r['nd'][b]] and (r['cl'][b] - r['cl'][a] <= 45 or frozenset((r['nd'][a], r['nd'][b])) in ACROSS) and crossed_at(a) and crossed_at(b)]
             for k in ks:
-                if not both(k) or not crossed_at(k): continue
+                if not both(k) or not crossed_at(k, True): continue
                 d0 = r['cl'][k]; lm, lp = legat.get((ri, k, -1)), legat.get((ri, k, 1))
                 op.append((d0 - max(A(lm, 'lineA'), A(lm, 'lineD')) - 0.3, d0 + max(A(lp, 'lineA'), A(lp, 'lineD')) + 0.3))
             op += [(d - XW / 2 - 1.2, d + XW / 2 + 1.2) for d, mk in r['mid'] if mk]
@@ -1224,10 +1250,7 @@ def layout(W, roads, service, drives=(), median_w=None, islands=None, crosswalks
     # what must hold of any street laid out by these rules
     audit['limit lines inside a crosswalk'] = sum(1 for j in junctions for l in j['legs'] if l['stopd'] is not None and any(mk and d + XW / 2 + 0.9 > l['stopd'] for d, mk in l['xw']))
     audit['crosswalks at a crossing nobody stops at'] = sum(1 for j in junctions if not j['signal'] and not j['mapped'] and any(l.get('synth') for l in j['legs']))
-    # (a signal where the map has its crosswalks and says they are not marked — Hawthorne Blvd at 160th and 167th St, across
-    # the side street only, crossing:markings=no — is as the map has it: counted apart, not as a rule that gave up)
-    bare = [j for j in junctions if j['signal'] and not any(l.get('synth') or any(mk for _, mk in l['xw']) for l in j['legs'])]
-    audit['signals without a crosswalk'] = sum(1 for j in bare if not j['mapped']); audit['signals whose crosswalks the map has unmarked'] = sum(1 for j in bare if j['mapped'])
+    audit['signals without a crosswalk'] = sum(1 for j in junctions if j['signal'] and not any(l.get('synth') or any(mk for _, mk in l['xw']) for l in j['legs']))
     audit['corners whose outline crosses itself'] += 0; audit['corners joined to the kerbs where they really end'] += 0; audit['corners left pointed (an arm curves away)'] += 0; audit['crossings paved out to their outermost points'] += 0; audit['crossings paved as the union of their roadways'] += 0
     audit['islands'] += 0; audit['streets with cars at the kerb m'] = round(sum(r['cl'][-1] for r in roads if any(d in 'pq' for d, _ in r['prof']) and not r['bridge']))
     RW = roadway_first(roads, bands, bsrc, polys, psrc, corners, csrc, figures, fsrc, audit, halves, decks)   # (decks: a ramp's deck where it lies on the ground — world.py, bridges — is roadway too, not drawn here)
