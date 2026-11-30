@@ -142,7 +142,7 @@ const ONLY = (process.env.ROUTES || '').split(',').filter(Boolean), wanted = id 
   /* the wheels never climb a kerb: looking straight down under the car's middle and both sides, along the first route */
   for (const id of routes.map(r => r.id).filter(wanted)) {
   const kerb = await page.evaluate(async id => {
-    const far = /^att-anza-/.test(id), every = far ? 6 : 3, settle = far ? 240 : 120;   // (a route of 13 km looked at every 6 m)
+    const far = ((window.__world.routes().find(r => r.id === id) || {}).length || 0) > 5000, every = far ? 6 : 3, settle = far ? 240 : 120;   // (a route of more than 5 km is looked at every 6 m)
     const W = window.__world, D = W.drive(); W.route(id);
     const T = await import(document.querySelector('script[type=module]') ? 'https://cdnjs.cloudflare.com/ajax/libs/three.js/0.170.0/three.module.min.js' : '');
     const ray = new T.Raycaster(), down = new T.Vector3(0, -1, 0), bad = [], air = [], st = D.state, R = D.route; let n = 0, decks = 0;
