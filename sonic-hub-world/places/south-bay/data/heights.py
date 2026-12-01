@@ -231,13 +231,13 @@ def solve(roads, rails=()):
         # what is left of a crest's corner (over a crossing, where little may come off) is rounded from above: under
         # no point is the profile sharper than a parabola that pushes a car 1 m/s² at its road's speed (29 m/s; a
         # ramp's 20 — above the 65 km/h a connector is driven at, as a design speed is: at 18 the car felt 1.5 m/s²
-        # over the 105–405 connector's crest) — a dilation by that parabola, raising nothing more than 0.35 m; the dips it leaves between
+        # over the 105–405 connector's crest) — a dilation by that parabola, raising nothing more than 0.35 m (0.8 m over a crossing); the dips it leaves between
         # two such caps eased upward again
         kap = 1.0 / (29.0 ** 2 if cls == 'motorway' else 20.0 ** 2); R = 0.08 / kap; r3 = []
         for i in range(n):
             if U[chain[i][1]] == 0.0: r3.append(r2[i]); continue
             a, b = bisect.bisect_left(ds, ds[i] - R), bisect.bisect_right(ds, ds[i] + R)
-            r3.append(min(r2[i] + 0.35, max(r2[k] - kap / 2 * (ds[k] - ds[i]) ** 2 for k in range(a, b))))
+            r3.append(min(r2[i] + (0.8 if chain[i][1] in held else 0.35), max(r2[k] - kap / 2 * (ds[k] - ds[i]) ** 2 for k in range(a, b))))   # (over what is crossed, where the rounding may take only 0.3 m off, the cap may rise as far as 0.8 m: held to 0.35 the crest of the 405N→105 connector over the ramp beneath it (2395, 386) pushed the car 1.7 m/s² at 65 km/h)
         r2 = [max(a, m) for a, m in zip(r3, _tri(ds, r3, 15.0, reach(15.0)))]
         for i, (d, s) in enumerate(chain):
             if not own0 <= i < own1: continue
