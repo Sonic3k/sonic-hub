@@ -1,6 +1,7 @@
 /* The slips of paper over the scene: the year, the hour, the list of rooms, the note that opens when a bright dot is
    touched. The words are the place's (its meta, its cards, its notes); how they are shown is the same everywhere. */
 import { eraOf } from './eras.js';
+import { ATLAS, region as regionOf, dateOf } from './atlas.js';
 
 const $ = id => document.getElementById(id);
 const el = (tag, text, cls) => { const e = document.createElement(tag); if (text != null) e.textContent = text; if (cls) e.className = cls; return e; };
@@ -17,8 +18,8 @@ export function setupUI(place, api) {
   function speak(html, ms = 2600) { say.innerHTML = ''; say.append(...html); say.classList.add('on'); clearTimeout(sayT); if (ms) sayT = setTimeout(() => say.classList.remove('on'), ms); }
   const label = name => speak([el('b', name)], 2400);
 
-  function close(which) { for (const k of (which ? [which] : ['rooms', 'card'])) $(k).classList.remove('on'); $('b-rooms').setAttribute('aria-expanded', 'false'); state.open = null; state.cardId = null; }
-  function open(which) { close(); $(which).classList.add('on'); state.open = which; if (which === 'rooms') $('b-rooms').setAttribute('aria-expanded', 'true'); }
+  function close(which) { for (const k of (which ? [which] : ['rooms', 'card', 'go-sheet'])) { const e = $(k); if (e) e.classList.remove('on'); } $('b-rooms').setAttribute('aria-expanded', 'false'); if ($('b-go')) $('b-go').setAttribute('aria-expanded', 'false'); state.open = null; state.cardId = null; }
+  function open(which) { close(); $(which).classList.add('on'); state.open = which; if (which === 'rooms') $('b-rooms').setAttribute('aria-expanded', 'true'); if (which === 'go-sheet') { $('b-go').setAttribute('aria-expanded', 'true'); goSheet(); } }
   function fill(data) {
     $('card-t').textContent = data.title; const b = $('card-b'); b.innerHTML = '';
     for (const [tag, text, more] of data.body) {
@@ -37,6 +38,29 @@ export function setupUI(place, api) {
   $('b-rooms').addEventListener('click', () => (state.open === 'rooms' ? close() : open('rooms')));
   // on the site (not as a lone file) there is a way back to the list of places
   if (/^https?:$/.test(location.protocol) && /\/places\//.test(location.pathname)) document.querySelectorAll('.back').forEach(a => { a.hidden = false; });
+
+  /* Đi đâu: the same way on as in a world (engine/world/panel.js), as far as a place's own page reaches — its own years,
+     "Ra vùng" (its region's page at this place and this moment; not for a place whose region has no outdoors yet) and
+     "Nơi chốn" (the list). The atlas says which place this scene is the inside of. */
+  const owner = ATLAS.places.find(p => (p.inside || []).some(i => i.scene === meta.id)) || null, REG = owner && regionOf(owner.region);
+  const linked = /^https?:$/.test(location.protocol) && /\/places\//.test(location.pathname);
+  /** the moment as Sonic Hub writes it: this year, the place's first day in it, the hour's own clock (Vietnam's) */
+  function momentAt(y) {
+    const t = owner && (owner.times || []).find(x => dateOf(x.from).y <= y && dateOf(x.to).y >= y), f = t && dateOf(t.from);
+    const m = f && f.y === y && f.m ? f.m : 6, d = f && f.y === y && f.d ? f.d : 15, h = hours.find(x => x.id === state.hour), local = /(\d{1,2}):(\d\d)/.exec((h && h.label) || '') ;
+    const t0 = new Date(Date.UTC(y, m - 1, d, (local ? +local[1] : (h && h.from) || 12) - (meta.tz || 0), local ? +local[2] : 0)), two = v => String(v).padStart(2, '0');
+    return `${t0.getUTCFullYear()}-${two(t0.getUTCMonth() + 1)}-${two(t0.getUTCDate())}T${two(t0.getUTCHours())}:${two(t0.getUTCMinutes())}`;
+  }
+  function goSheet() {
+    const ys = $('go-years'); ys.innerHTML = '';
+    if (Y) for (let y = Y.from; y <= Y.to; y++) { const b = el('button', String(y)); b.type = 'button'; b.setAttribute('aria-pressed', String(y === state.year)); b.addEventListener('click', () => { setYear(y); goSheet(); }); ys.append(b); }
+    else ys.append(el('p', String(meta.years ? meta.years.from : ''), 'dim'));
+    const L = $('go-links'); L.innerHTML = '';
+    const link = (text, href, main, note) => { const a = el('a'); a.append(el('span', text)); if (note) a.lastChild.append(el('small', note)); if (href && linked) a.href = href; else { a.setAttribute('aria-disabled', 'true'); a.style.opacity = '.6'; a.lastChild.append(el('small', 'chỉ có trên trang chính')); } if (main) a.className = 'main'; L.append(a); };
+    if (REG && REG.page) link('Ra vùng', `/places/${REG.page}?at=${encodeURIComponent(momentAt(state.year || REG.start))}&to=${owner.id}`, true, `${REG.short} · ${owner.short}`);
+    link('Nơi chốn', '/', !(REG && REG.page), 'danh sách các nơi');
+  }
+  if ($('b-go')) $('b-go').addEventListener('click', () => (state.open === 'go-sheet' ? close() : open('go-sheet')));
 
   // year
   const yr = $('year'), out = $('year-out');   // none for a place of one year: it keeps that year's paper and ink

@@ -11,7 +11,7 @@ const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '
 
 /**
  * @param o { api: 'https://…/api', prefer: [list keys, best first], fallback: { key, title, tracks: [[key, title, artist, album, seconds]] },
- *            el: the sheet's element, routes: [{ id, name, to, length }], onRoute(id), onOpen(open) }
+ *            el: the sheet's element, onGo() (its tab "Điểm đến" opens the page's panel Đi đâu), onOpen(open) }
  */
 export function setupHeadUnit(o) {
   const canvas = document.createElement('canvas'); canvas.width = 480; canvas.height = 288;
@@ -87,7 +87,7 @@ export function setupHeadUnit(o) {
 
   /* ── the sheet ── */
   const el = o.el; let lastSec = -1;
-  el.innerHTML = `<div class="unit-head"><div class="unit-tabs" role="tablist"><button type="button" role="tab" data-tab="music">Nhạc</button><button type="button" role="tab" data-tab="go">Điểm đến</button></div><button type="button" class="unit-x" aria-label="Đóng">Đóng</button></div>
+  el.innerHTML = `<div class="unit-head"><div class="unit-tabs" role="tablist"><button type="button" role="tab" data-tab="music">Nhạc</button><button type="button" role="tab" data-go>Điểm đến</button></div><button type="button" class="unit-x" aria-label="Đóng">Đóng</button></div>
   <div class="unit-body" data-pane="music">
     <div class="unit-now"><b class="unit-title"></b><span class="unit-sub"></span></div>
     <div class="unit-bar"><span class="unit-t0">0:00</span><input type="range" class="unit-seek" min="0" max="1000" value="0" aria-label="Vị trí trong bài"><span class="unit-t1">0:00</span></div>
@@ -95,8 +95,7 @@ export function setupHeadUnit(o) {
     <p class="unit-say" hidden></p>
     <label class="unit-pick"><span>Danh sách</span><select class="unit-lists"></select></label>
     <ol class="unit-tracks"></ol>
-  </div>
-  <div class="unit-body" data-pane="go" hidden><ul class="unit-routes"></ul><p class="unit-more">Về nhà 20606 Anza có hai đường (Inglewood Ave hoặc Hawthorne Blvd) và ba chỗ đỗ; chiều từ nhà đi làm chưa có. Các điểm khác (Gardena, chợ, Point Vicente, Orange County) sẽ thêm vào đây khi dựng xong.</p></div>`;
+  </div>`;
   const $ = s => el.querySelector(s);
   const say = text => { const p = $('.unit-say'); p.textContent = text; p.hidden = !text; };
   function render() {
@@ -112,15 +111,12 @@ export function setupHeadUnit(o) {
     for (const b of el.querySelectorAll('[data-tab]')) b.setAttribute('aria-selected', b.dataset.tab === S.tab);
     for (const p of el.querySelectorAll('[data-pane]')) p.hidden = p.dataset.pane !== S.tab;
   }
-  function routes(list, current) {
-    $('.unit-routes').innerHTML = list.map(r => `<li><button type="button" data-route="${esc(r.id)}"${r.id === current ? ' aria-current="true"' : ''}><b>${esc(r.to)}</b><span>từ ${esc(r.from.split(' · ')[0])}${r.by ? ' · ' + esc(r.by) : ''} · ${(r.length / 1000).toFixed(1).replace('.', ',')} km</span></button></li>`).join('');
-  }
   el.addEventListener('click', e => {
     const b = e.target.closest('button'); if (!b) return;
     if (b.classList.contains('unit-x')) return api.open(false);
+    if (b.dataset.go != null) { api.open(false); return o.onGo && o.onGo(); }   // where to go is the page's one panel, not a list of its own
     if (b.dataset.tab) { S.tab = b.dataset.tab; return render(); }
     if (b.dataset.i != null) return play(+b.dataset.i);
-    if (b.dataset.route) { api.open(false); return o.onRoute && o.onRoute(b.dataset.route); }
     const d = b.dataset.do;
     if (d === 'toggle') toggle(); else if (d === 'next') step(1); else if (d === 'prev') step(-1);
     else if (d === 'repeat') { S.repeat = !S.repeat; render(); draw(); } else if (d === 'random') { S.random = !S.random; reorder(); render(); draw(); }
@@ -130,8 +126,7 @@ export function setupHeadUnit(o) {
 
   const api = {
     texture, state: S,
-    open(v, tab) { S.open = v; if (tab) S.tab = tab; el.classList.toggle('open', v); el.setAttribute('aria-hidden', !v); render(); if (o.onOpen) o.onOpen(v); },
-    routes,
+    open(v, tab) { S.open = v; if (tab === 'music') S.tab = tab; el.classList.toggle('open', v); el.setAttribute('aria-hidden', !v); render(); if (o.onOpen) o.onOpen(v); },
     /** once a second is enough for the clock on the screen */
     tick() {
       const sec = Math.floor(audio.currentTime || 0); if (sec === lastSec) return; lastSec = sec; draw();

@@ -31,7 +31,15 @@ a { color: inherit; }
 h1 { margin: 0; font-family: var(--display); font-size: clamp(60px, 15vw, 138px); font-weight: 800; line-height: .86; letter-spacing: -.01em; text-transform: uppercase; }
 .lede { max-width: 54ch; margin: 18px 0 0; font-size: 17px; color: var(--ink2); }
 .places { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 430px), 1fr)); gap: 24px; margin: clamp(28px, 5vw, 48px) 0 0; padding: 0; list-style: none; }
+.region { margin-top: clamp(32px, 6vw, 56px); }
+.region h2 { margin: 0; font-family: var(--display); font-size: clamp(28px, 6vw, 40px); font-weight: 800; text-transform: uppercase; line-height: 1; }
+.rsub { margin: 6px 0 0; color: var(--ink3); font-size: 14px; font-weight: 600; }
+.region .places { margin-top: 18px; }
 .place { display: flex; flex-direction: column; height: 100%; background: var(--paper); box-shadow: inset 0 0 0 1px var(--line); text-decoration: none; }
+.place.unbuilt .face { opacity: .55; }
+.level { font-size: 12.5px; font-weight: 600; color: var(--ink3); }
+.acts { display: flex; flex-wrap: wrap; gap: 8px; margin-top: auto; padding-top: 10px; }
+.go.alt { background: transparent; color: var(--c); box-shadow: inset 0 0 0 2px var(--c); }
 .face { position: relative; display: flex; align-items: flex-end; min-height: 250px; padding: 0 22px 18px; overflow: hidden; background: var(--c); color: var(--p); }
 .face svg { position: absolute; top: 22px; right: 22px; width: 58%; height: 150px; fill: none; stroke: currentColor; stroke-width: 1.5; opacity: .6; }
 .face .yrs { position: absolute; top: 20px; left: 22px; font-family: var(--display); font-size: 16px; font-weight: 700; letter-spacing: .04em; font-variant-numeric: tabular-nums; }
@@ -40,8 +48,8 @@ h1 { margin: 0; font-family: var(--display); font-size: clamp(60px, 15vw, 138px)
 .where { font-size: 12.5px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: var(--ink3); }
 .sub { font-size: 15px; font-weight: 600; }
 .blurb { font-size: 15.5px; line-height: 1.55; color: var(--ink2); }
-.go { display: inline-flex; align-items: center; align-self: flex-start; min-height: 44px; margin-top: 14px; padding: 6px 18px; background: var(--c); color: var(--p); font-size: 15px; font-weight: 700; }
-a.place:hover .go { filter: brightness(1.12); }
+.go { display: inline-flex; align-items: center; min-height: 44px; padding: 6px 18px; background: var(--c); color: var(--p); font-size: 15px; font-weight: 700; text-decoration: none; }
+.go:hover { filter: brightness(1.12); }
 .next { max-width: 60ch; margin: 40px 0 0; padding-top: 18px; border-top: 1px solid var(--line); font-size: 15px; color: var(--ink2); }
 .next b { font-weight: 600; color: var(--ink); }
 @media (max-width: 520px) { .face { min-height: 200px; padding: 0 16px 14px; } .face svg { top: 16px; right: 16px; height: 110px; } .face .yrs { top: 14px; left: 16px; } .body { padding: 16px 16px 18px; } }
@@ -56,10 +64,7 @@ a.place:hover .go { filter: brightness(1.12); }
 <main class="wrap">
   <h1>Nơi chốn</h1>
   <p class="lede">Những nơi đã sống, đã học, đã đi qua, dựng lại bằng 3D để bước vào đi lại. Mỗi nơi mở đúng những năm của nó; chỗ nào dựng theo ảnh và video, chỗ nào là đoán, đều ghi ngay trong đó.</p>
-  <ul class="places">
-    {{cards}}
-  </ul>
-  <p class="next"><b>Chưa dựng:</b> trường học, đường quanh nhà, homestay.</p>
+  {{regions}}
 </main>
 <!-- {{count}} place(s); the same list as data: /places.json -->
 </body>

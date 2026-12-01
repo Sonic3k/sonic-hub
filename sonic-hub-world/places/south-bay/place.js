@@ -13,6 +13,7 @@ import * as THREE from 'three';
 import meta from './meta.js';
 import esa from '../esa-el-segundo-2015/place.js';
 import { X, concTex } from '../esa-el-segundo-2015/mat.js';
+import * as HP from '../esa-el-segundo-2015/plan.js';
 import { API } from '../../engine/hub.js';
 import music from './music.js';
 import { buildGarage } from './garage.js';
@@ -25,6 +26,51 @@ import G from './garage.json';
 import AZ from './anza.json';
 import anza20606 from '../anza-20606/place.js';
 import phoHueOi from '../pho-hue-oi/place.js';
+import { placesOf } from '../../engine/atlas.js';
+
+/* the scenes an inside of this region may be: an ordinary place each (README: "What a place is") */
+const SCENES = { 'anza-20606': anza20606, 'pho-hue-oi': phoHueOi, 'esa-el-segundo-2015': esa };
+
+/* rectangles less holes: each rectangle a hole touches is cut into what lies round it (pieces thinner than 30 cm go) */
+function cut(rects, holes) {
+  let out = rects;
+  for (const h of holes) out = out.flatMap(r => {
+    if (h[0] >= r[2] || h[2] <= r[0] || h[1] >= r[3] || h[3] <= r[1]) return [r];
+    const x0 = Math.max(r[0], h[0]), x1 = Math.min(r[2], h[2]);
+    return [[r[0], r[1], h[0], r[3]], [h[2], r[1], r[2], r[3]], [x0, r[1], x1, h[1]], [x0, h[3], x1, r[3]]].filter(q => q[2] - q[0] >= 0.3 && q[3] - q[1] >= 0.3);
+  });
+  return out.map(q => q.map(v => +v.toFixed(2)));
+}
+/* where he may walk at the hotel, from its plan (plan.js: LOT, WINGS, TOWER): its lot and the ground walkways round the
+   three wings, up to their front walls; the stair towers are left out, so that the floor above is reached by the bright
+   dot at the foot of the stair nearest his room of 2015 (the atlas: the room is an inside, there that year only) */
+function hotelWalk() {
+  const L = HP.LOT, N = HP.WINGS.north, M = HP.WINGS.main, F = HP.FRONT - 0.02;
+  const area = [
+    [L.fenceKerb, L.southKerb, N.x0 + F, HP.WINGS.south.z1],                      // west of the two long wings: the stalls, the drive, the walkway
+    [N.x1 - F, L.southKerb, L.eastEdge, HP.WINGS.south.z1],                        // east of them, to the boundary's trees
+    [N.x0, N.z1, N.x1, HP.WINGS.south.z0],                                         // between them
+    [L.westDrive[0], M.z1 - F, L.eastEdge, L.southTail],                           // south of the main wing
+    [L.westDrive[0], L.northEdge, L.eastEdge, M.z0 + F],                           // north of it
+    [L.westDrive[0], L.northEdge, M.x0, L.southTail],                              // round its west end
+    [M.x1 - 0.2, L.northEdge, L.eastEdge, L.southTail],                            // the forecourt and the drive east of the lobby
+    [L.drive[0], L.walk, L.drive[1], L.northEdge],                                 // the way in, to Mariposa's walk
+  ];
+  const T = HP.TOWER, holes = [];
+  for (const w of Object.values(HP.WINGS)) for (const t of w.towers) {
+    const m = (t.a0 + t.a1) / 2, a = [m - T.w / 2, m + T.w / 2], k = HP.KERB + 0.05;
+    if (w.axis === 'z') holes.push(t.side === 'A' ? [w.x0 - T.out, a[0], w.x0 + k, a[1]] : [w.x1 - k, a[0], w.x1 + T.out, a[1]]);
+    else holes.push(t.side === 'A' ? [a[0], w.z0 - T.out, a[1], w.z0 + k] : [a[0], w.z1 - k, a[1], w.z1 + T.out]);
+  }
+  return { area: cut(area, holes), floor: (x, z, y) => HP.floorAt(x, z, y), holes };
+}
+/* the parking structure's third floor round his stall (garage.json: park), flat at its own height: the stall's row and
+   the aisle, and the row across it, from the north face to the columns down the middle */
+const GY = (G.park.level - 1) * G.floor, GX = G.x0 + G.grid * G.park.bay + 0.4 + G.stallW * (G.park.stall + 0.5);
+const garageWalk = { area: [[+(GX - 13).toFixed(2), +(G.z0 + 0.45 + 0.3).toFixed(2), +(GX + 13).toFixed(2), +(G.zc - 0.45 - 0.3).toFixed(2)]], floor: () => GY };   // (a walker's width clear of the columns on the face and down the middle)
+/* a piece of a street's walk where a spot stands on it (the walk 0.12 m over the street, as the tiles lay it): no site
+   builds anything there; the entry only says where he may go on foot (no draw call) */
+const walkOnly = (id, name, area) => ({ id, name, at: [(area[0][0] + area[0][2]) / 2, (area[0][1] + area[0][3]) / 2], reach: 0, build: () => ({}), walk: { area, floor: () => 0.12 } });
 
 export default {
   meta,
@@ -35,11 +81,11 @@ export default {
   sites: [
     /* the hotel place whole: its streets and the buildings along them show from a kilometre off; the hotel itself, its
        lot, the cars in it and the room only from within 700 m */
-    { id: 'esa-el-segundo-2015', at: [250, -10], reach: 1250, build: o => esa.build(o),
+    { id: 'esa-el-segundo-2015', name: 'Extended Stay America', at: [250, -10], reach: 1250, build: o => esa.build(o), walk: hotelWalk(),
       near: { at: [10, 20], reach: 700, far: /^(ground|greenery|buildings|shops|metro|street )/ } },
     /* the parking structure: its shell and decks are a landmark of the campus from afar; what is inside (beams, lines,
        lamps, the cars in the stalls, the gates and their signs) only from within 300 m */
-    { id: 'garage-940-nash', at: [(G.x0 + G.x1) / 2, (G.z0 + G.z1) / 2], reach: 950, build: o => buildGarage(o),
+    { id: 'garage-940-nash', name: 'Nhà để xe 940 N Nash · tầng 3', at: [(G.x0 + G.x1) / 2, (G.z0 + G.z1) / 2], reach: 950, build: o => buildGarage(o), walk: garageWalk,
       near: { at: [(G.x0 + G.x1) / 2, (G.z0 + G.z1) / 2], reach: 300, far: /^garage shell/ } },
     /* round home: the wall, the buildings' backs and the trees show from a kilometre off; the gates, the bins, the poles'
        wires, the cars in the carports and the lamps only from within 500 m */
@@ -57,21 +103,20 @@ export default {
        off; the painted stalls, the cars in them, the lamps, the tables and the frames of the glass only from within 320 m */
     { id: 'hueoi-2021', name: 'Khu Vons · Phở Huế Ơi', at: [3025, 3290], reach: 1100, build: o => buildHueOi(o), walk: HUEOI.walk,
       near: { at: [3040, 3270], reach: 320, far: /^hueoi (ground|walls|trees)/ } },
+    /* pieces of the streets' walks where a spot of the atlas stands (the walk's band as the tiles lay it, measured there):
+       by the parking structure on Nash St (on foot in 2015), and at the two kerbs by home where he parked */
+    walkOnly('walk-nash', 'N Nash St', [[701.6, -800.0, 702.7, -780.0]]),
+    walkOnly('walk-spencer', 'Spencer St', [[3364.0, 8623.1, 3388.0, 8624.4]]),
+    walkOnly('walk-emerald', 'Emerald St', [[3281.0, 9007.85, 3305.0, 9009.15]]),
   ],
-  /* the doors that lead into a place and back (engine/world/foot.js) */
-  /* doors that lead into a place of its own (engine/world/foot.js): the bright dot on the door outside, and where he stands
-     when he comes back out. His flat's door looks north over the pool court (his photographs); WHICH of the block's four
-     units is his is GUESSED (the second from the west). */
-  interiors: [
-    { id: 'anza-20606', place: anza20606, door: [3056.05, 1.6, 8835.62], out: [3056.05, 8834.35, 0], name: 'Căn 19, 20606 Anza Ave' },
-    /* the restaurant's one glass leaf under the arcade of the row at 4051 (hueoi.json: doors — the site and the place agree on it there) */
-    { id: 'pho-hue-oi', place: phoHueOi, door: HUEOI.doors[0].door, out: HUEOI.doors[0].out, name: 'Phở Huế Ơi' },
-  ],
+  /* doors that lead into a place of its own (engine/world/foot.js): the bright dot on the door outside, where he stands
+     when he comes back out, its name and the years it is there — all from the atlas (atlas/atlas.json: a place's `inside`).
+     Here only which module builds each scene. */
+  interiors: placesOf('south-bay').flatMap(p => (p.inside || []).filter(i => i.door && SCENES[i.scene]).map(i => ({
+    id: i.scene, place: SCENES[i.scene], door: i.door, out: i.out, name: i.name, from: i.from, to: i.to, of: p.id }))),
   /* the tiles' streets wear the hotel place's own asphalt and sidewalk, so that a street runs on without a seam */
   paving: () => ({ road: X.asphalt('#363636', 9), walk: new THREE.MeshStandardMaterial({ map: concTex('#c6c2b8', 4, true), roughness: 0.9 }) }),
   /* his lists for the road, the one he kept longest first */
   music: { api: API, prefer: ['spotify-sonic3k-driving-1', 'spotify-sonic3k-driving-2', 'spotify-sonic3k-driving-vpop'], fallback: music },
   start: { route: 'esa-att', hour: 'sang' },
-  /* on foot from the hotel's lot: the hotel place's own page */
-  walk: 'esa-el-segundo-2015',
 };

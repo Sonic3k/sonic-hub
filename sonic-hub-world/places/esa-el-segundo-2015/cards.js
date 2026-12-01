@@ -45,6 +45,7 @@ export function card(id, { hour, extra }) {
   const M = MOMENT[hour] || MOMENT.sang;
   const openShut = (o, s) => extra === 'open' ? o : s;
   switch (id) {
+    case 'ra-ngoai': return { title: 'Ra ngoài', body: [['p', 'Cửa phòng 271 mở ra hành lang tầng 2; cầu thang ngay cạnh xuống bãi xe của khách sạn.']] };
     case 'laptop': return { title: 'Laptop Asus N56', body: [
       ['p', 'Mở sát mép bàn phía tây, màn hình quay về chiếc ghế có áo khoác — đúng chỗ tối 21/9. Windows 8.1, đang ở màn hình khoá: 7:15, Monday, September 21 — giờ California, lúc anh chụp mấy tấm ảnh phòng.'],
       ['p', 'Máy và hệ điều hành theo mục Máy tính của Sonic Hub; hình trên màn hình chỉ vẽ phỏng theo.', 'dim'],
