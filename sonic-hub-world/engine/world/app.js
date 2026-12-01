@@ -214,7 +214,9 @@ async function start(world) {
     return `${t0.getUTCFullYear()}-${two(t0.getUTCMonth() + 1)}-${two(t0.getUTCDate())}T${two(t0.getUTCHours())}:${two(t0.getUTCMinutes())}`;
   }
   /** the page's own title says the year he is in ("South Bay · 2021") */
-  function title() { const h = document.querySelector('#name h1'), t = `${REG.short || meta.title} · ${year}`; if (h) h.textContent = t; document.title = t; const sub = document.querySelector('#name p'); if (sub) sub.textContent = meta.where || ''; }
+  function title() { const h = document.querySelector('#name h1'), t = `${REG.short || meta.title} · ${year}`; if (h) h.textContent = t; document.title = t; subLine(); }
+  /** under the title: the address of the place he is at, else the region's name */
+  function subLine() { const sub = document.querySelector('#name p'), p = placeOf(here), t = p ? p.address : REG.name; if (sub && sub.textContent !== t) sub.textContent = t; }
   /** the address keeps the moment, and the place he stands at (a deep link: README "Addresses") */
   function writeAt() {
     try {
@@ -312,7 +314,7 @@ async function start(world) {
   let hudT = 0, arrivedAt = 0, told = false;                                       // (told: this arrival has been said — the slip may be put away again, on foot)
   function hud(force) {
     if (!force && clock - hudT < 0.2) return; hudT = clock;
-    minis(); const R = drive.route, hp = placeOf(here);
+    minis(); subLine(); const R = drive.route, hp = placeOf(here);
     if (walker.mode) {                                                             // on foot, or inside a place: where he is and what his hands can do
       const [where, say] = walker.line(); $('street').textContent = where || (hp ? hp.short : R ? R.to.split(' · ')[0] : ''); $('say').textContent = say; $('why').hidden = true; return;
     }

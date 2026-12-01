@@ -308,7 +308,7 @@ const footHelpers = () => {
   T.at = () => { const a = W.walker().at(); return [a[0], a[1], a[2]]; };
   /** holds the keys for n steps and gives back where he was after each */
   T.run = (codes, n, dt = 1 / 60) => { const tr = []; for (const c of codes) T.key(c, true); for (let k = 0; k < n; k++) { W.step(dt); tr.push(T.at()); } for (const c of codes) T.key(c, false); W.step(dt); return tr; };
-  T.blocks = (s, feet = 0) => s.y1 - s.y0 >= 0.02 && s.y0 < feet + 1.45 && s.y1 > feet + 0.3;
+  T.blocks = (s, feet = T.feet || 0) =>   /* (round 5: T.feet — a site on a deck, the garage's third floor, stands above 0) */ s.y1 - s.y0 >= 0.02 && s.y0 < feet + 1.45 && s.y1 > feet + 0.3;
   T.gap = (x, z, s) => Math.hypot(Math.max(s.x0 - x, 0, x - s.x1), Math.max(s.z0 - z, 0, z - s.z1));             // from a point to a box, on the ground
   T.segGap = (p, q, s) => { let m = 1e9; const n = Math.max(1, Math.ceil(Math.hypot(q[0] - p[0], q[1] - p[1]) / 0.1)); for (let k = 0; k <= n; k++) m = Math.min(m, T.gap(p[0] + (q[0] - p[0]) * k / n, p[1] + (q[1] - p[1]) * k / n, s)); return m; };
   T.inArea = (area, x, z, e = 1e-6) => area.some(a => x >= a[0] - e && x <= a[2] + e && z >= a[1] - e && z <= a[3] + e);
@@ -372,7 +372,7 @@ const footHelpers = () => {
     `${W0.walks.map(w => `${w.id}: ${w.area.length} rectangle(s), ${w.solids} solid(s)`).join(' · ')}; doors: ${W0.doors.map(d => d.id).join(', ') || 'none'}`);
   for (const w of W0.walks) {
     const a = await page.evaluate(async ([w, F]) => {
-      const W = window.__world, T = window.__t, by = await T.arrive(w), f0 = W.foot(), R = W.walker().radius, out = { by, site: f0 && f0.site, walk: f0 && f0.walk, eye0: f0 && f0.y - f0.feet, said: document.getElementById('arrive-b').textContent, line: [document.getElementById('street').textContent, document.getElementById('say').textContent], view: document.documentElement.dataset.view };
+      const W = window.__world, T = window.__t, by = await T.arrive(w), f0 = W.foot(), R = W.walker().radius, _f = (T.feet = f0 ? f0.feet : 0), out = { by, site: f0 && f0.site, walk: f0 && f0.walk, eye0: f0 && f0.y - f0.feet, said: document.getElementById('arrive-b').textContent, line: [document.getElementById('street').textContent, document.getElementById('say').textContent], view: document.documentElement.dataset.view };
       // what a frame costs there, looking every way
       out.cost = { calls: 0, tris: 0 }; for (let h = 0; h < 360; h += 45) { W.footTo(f0.x, f0.z, h, -4); W.step(1 / 60); W.draw(); const i = W.info(); out.cost.calls = Math.max(out.cost.calls, i.calls); out.cost.tris = Math.max(out.cost.tris, i.tris); }
       const solids = W.walker().solids(), hard = solids.filter(s => T.blocks(s));
@@ -436,7 +436,7 @@ const footHelpers = () => {
   /* the doors */
   for (const d of W0.doors) {
     const pre = await page.evaluate(async ([d, hours]) => {
-      const W = window.__world, T = window.__t, ex = {};
+      const W = window.__world, T = window.__t, ex = {}; T.feet = 0;
       if (!W.mode()) { const any = W.routes().find(r => r.park); W.route(any.id); W.go(); document.getElementById('b-skip').click(); await new Promise(f => setTimeout(f, 1300)); }
       if (d.from && !W.doors().find(x => x.id === d.id).open) W.setYear(+String(d.from).slice(0, 4));   // (round 5: a door is there in its own years only — the atlas)
       const at = d.out || [d.door[0], d.door[2] + 3, 0]; W.footTo(at[0], at[1], Math.atan2(d.door[0] - at[0], at[1] - d.door[2]) * 180 / Math.PI, 0); await T.settle();   // (he comes out with his back to the door: turned round to it here)
@@ -499,7 +499,7 @@ const footHelpers = () => {
       for (let k = 0; k < 3; k++) { await W.enter(d.id, true); for (let j = 0; j < 4; j++) W.step(1 / 60); W.draw(); const mi = W.info(); await W.leave(true); await T.settle(); W.step(1 / 60); W.draw(); const mo = W.info(); rounds.push([mi.geoms, mi.tex, mo.geoms, mo.tex]); }
       out.mem = { before: [m0.geoms, m0.tex], rounds };
       // the two buttons: out of a place, and back into the car
-      await W.enter(d.id, true); W.step(1 / 60); out.btnOut = !!T.box('f-out') && !T.box('f-car'); await W.leave(true); await T.settle(); out.btnCar = !!T.box('f-car') && !T.box('f-out');
+      await W.enter(d.id, true); W.step(1 / 60); out.btnOut = !!T.box('f-out') && !T.box('f-car'); await W.leave(true); await T.settle(); out.btnCar = (W.myCar().visible ? !!T.box('f-car') : !T.box('f-car')) && !T.box('f-out');   // (round 5: "Lên xe" only where his car stands — none in 2015)
       return out;
     }, [d, pre, W0.hours]);
     const want = d.out || null;
@@ -512,7 +512,7 @@ const footHelpers = () => {
   }
   if (W0.walks.length) {
     // the button under the name: back at the wheel
-    const b = await page.evaluate(async () => { const W = window.__world; document.getElementById('f-car').click(); await new Promise(f => setTimeout(f, 1300)); W.step(1 / 60); return { mode: W.mode(), view: document.documentElement.dataset.view, car: W.myCar().visible, unit: document.getElementById('unit').classList.contains('open') }; });
+    const b = await page.evaluate(async () => { const W = window.__world; document.getElementById('f-car').click(); await new Promise(f => setTimeout(f, 1300)); W.step(1 / 60); return { mode: W.mode(), view: document.documentElement.dataset.view, car: W.myCar().visible, unit: document.getElementById('panel').classList.contains('open') }; });   // (round 5: at the wheel the panel Đi đâu opens, where the car screen's list did)
     ok('on foot: the button under the name puts him back at the wheel', b.mode === null && b.view === 'cabin' && !b.car && b.unit);
   }
   ok('on foot and through doors: no errors on the page', logs.length === 0, logs.slice(0, 3).join(' | '));
@@ -523,7 +523,7 @@ for (const [name, vp] of [['upright', { width: 390, height: 743 }], ['on its sid
   const { page, logs } = await open(vp, true);
   await page.evaluate(footHelpers);
   const r = await page.evaluate(async () => {
-    const W = window.__world, T = window.__t; await W.loadAll(); W.go(); const w = W.walks()[0], d = W.doors()[0]; if (!w) return null;
+    const W = window.__world, T = window.__t; await W.loadAll(); W.go(); const w = W.walks()[0], d = W.doors().find(x => x.open); if (!w) return null;   // (round 5: a door there in this year)
     await T.arrive(w); const out = { slip: !!T.box('arrive') && document.getElementById('arrive').classList.contains('on'), w: innerWidth, h: innerHeight };
     T.touch('pointerdown', 5, innerWidth * 0.7, innerHeight * 0.3); T.touch('pointerup', 5, innerWidth * 0.7, innerHeight * 0.3); W.step(1 / 60);   // a touch on the picture puts the slip about the arrival away
     out.slipAfter = document.getElementById('arrive').classList.contains('on');

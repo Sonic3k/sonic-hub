@@ -67,7 +67,7 @@ function hotelWalk() {
 /* the parking structure's third floor round his stall (garage.json: park), flat at its own height: the stall's row and
    the aisle, and the row across it, from the north face to the columns down the middle */
 const GY = (G.park.level - 1) * G.floor, GX = G.x0 + G.grid * G.park.bay + 0.4 + G.stallW * (G.park.stall + 0.5);
-const garageWalk = { area: [[+(GX - 13).toFixed(2), +(G.z0 + 0.5).toFixed(2), +(GX + 13).toFixed(2), +(G.zc - 0.5).toFixed(2)]], floor: () => GY };
+const garageWalk = { area: [[+(GX - 13).toFixed(2), +(G.z0 + 0.45 + 0.3).toFixed(2), +(GX + 13).toFixed(2), +(G.zc - 0.45 - 0.3).toFixed(2)]], floor: () => GY };   // (a walker's width clear of the columns on the face and down the middle)
 /* a piece of a street's walk where a spot stands on it (the walk 0.12 m over the street, as the tiles lay it): no site
    builds anything there; the entry only says where he may go on foot (no draw call) */
 const walkOnly = (id, name, area) => ({ id, name, at: [(area[0][0] + area[0][2]) / 2, (area[0][1] + area[0][3]) / 2], reach: 0, build: () => ({}), walk: { area, floor: () => 0.12 } });
