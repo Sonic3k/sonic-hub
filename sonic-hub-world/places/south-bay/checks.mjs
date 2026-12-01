@@ -290,6 +290,16 @@ const ONLY = (process.env.ROUTES || '').split(',').filter(Boolean), wanted = id 
   await page.context().close();
 }
 
+// PART=routes with ROUTES=…: the routes driven and nothing after them — the whole set in pieces, each piece a run of
+// its own (thirty routes are hours in one run, and a run that is cut short is lost whole); everything that is not
+// about one route is then run once, by a run without PART that drives one route.
+if (process.env.PART === 'routes') {
+  await browser.close();
+  const bad = results.filter(r => !r).length;
+  console.log((bad ? `${bad} of ${results.length} checks FAILED` : `all ${results.length} checks passed`) + ` (PART=routes: only the routes ${ONLY.join(', ') || '— all'} driven, the checks after them left out)`);
+  process.exit(bad ? 1 : 0);
+}
+
 /* ── a telephone, upright and on its side ── */
 for (const [name, vp] of [['upright', { width: 390, height: 743 }], ['on its side', { width: 844, height: 390 }]]) {
   const { page, logs } = await open(vp, true);
