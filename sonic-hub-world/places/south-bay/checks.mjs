@@ -190,7 +190,9 @@ const ONLY = (process.env.ROUTES || '').split(',').filter(Boolean), wanted = id 
     const a = await page.evaluate(async id => {
       const W = window.__world, T = await import('https://cdnjs.cloudflare.com/ajax/libs/three.js/0.170.0/three.module.min.js');
       W.route(id); W.go(); document.getElementById('b-skip').click(); await new Promise(f => setTimeout(f, 1300));
-      for (let w = 0; w < 80 && !W.settled(1); w++) await new Promise(f => setTimeout(f, 50)); W.step(1 / 60); W.draw();
+      // (the page's frames are stopped here and the ground streams only as they run: the wait steps, as the page's own
+      //  loop would — waiting still, the ground under an arrival was whatever an earlier check had left in memory)
+      for (let w = 0; w < 160 && !W.settled(1); w++) { W.step(1 / 60); await new Promise(f => setTimeout(f, 50)); } W.step(1 / 60); W.draw();
       const f = W.foot(), c = W.myCar(), R = W.drive().route, P = R.park, other = R.id.replace('-1', '-2');
       const solid = W.scene().children.filter(o => o.name === 'tiles' || o.name.startsWith('site')), shown = o => { for (let q = o; q; q = q.parent) if (!q.visible) return false; return true; };
       const ray = new T.Raycaster(), down = new T.Vector3(0, -1, 0), a = P.a, under = [];
