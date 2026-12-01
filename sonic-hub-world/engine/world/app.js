@@ -205,6 +205,7 @@ async function start(world) {
   /** the moment as Sonic Hub writes it (Vietnam's wall-clock): the day asked for when it is of that year, else the first
       day the place he is at has in it; the hour of the world's hour */
   function moment(y) {
+    if (askedAt && askedAt.year === y && hourOf(askedAt.hour) === hourId.v && /^\d{4}-\d\d-\d\dT\d\d:\d\d/.test(atRaw)) return atRaw.slice(0, 16);   // (the moment asked for, as long as its year and hour hold)
     const p = placeOf(here), t = p && (p.times || []).find(x => dateOf(x.from).y <= y && dateOf(x.to).y >= y);
     let m = 6, d = 15;
     if (askedAt && askedAt.year === y && /^\d{4}-(\d\d)-(\d\d)/.test(atRaw)) { m = +atRaw.slice(5, 7); d = +atRaw.slice(8, 10); }

@@ -1005,7 +1005,6 @@ for (const [name, vp] of [['upright', { width: 390, height: 743 }], ['on its sid
     `${L.length} spans over 60 m, the longest ${C['piers: longest span m']} m: ${L.slice().sort((a, b) => b[2] - a[2]).slice(0, 5).map(([x, z, m]) => `${m} m at (${x}, ${z})`).join(' · ')}`);
 }
 
-await browser.close();
 /* ── atlas (worker atlas, round 5): the panel Đi đâu, the moment's year, straight there, the room of 2015, the address,
    fast-forward. One organisation for the whole world (README: Atlas): from every screen there is a way on; one row a
    place; the words are fixed. The jump is motion, so it is held to numbers stated here BEFORE measuring: for 5 s after
@@ -1139,6 +1138,7 @@ await browser.close();
   }
 }
 
+await browser.close();
 const bad = results.filter(r => !r).length;
 console.log((bad ? `${bad} of ${results.length} checks FAILED` : `all ${results.length} checks passed`) + (ONLY.length ? ` (only the routes ${ONLY.join(', ')} were driven)` : ''));
 process.exit(bad ? 1 : 0);
