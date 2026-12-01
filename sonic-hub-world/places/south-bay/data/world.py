@@ -1567,6 +1567,12 @@ def route(W, roads, service, S, spec):
             o = a['segs'][-1]['p']; c0 = lens(o); P = at(o, c0, max(0.0, c0[-1] - 60.0))[0]; R = b['segs'][0]['p'][0]; U = B
         side = (P[0] - R[0]) * -U[1] + (P[1] - R[1]) * U[0]
         turns[k] = 1 if side > 0 else -1; fjoin[k] = True
+        # … but a ramp that runs on into a wider one which another ramp joins at the same node, side by side, is no join
+        # from a side: its lanes run on as that way's lanes on its own side, and the car keeps its lane (turn 0) — the
+        # next turn says which lane it wants. (Steered to the side the next way's line bends to, the car crossed into the
+        # lane beside the other ramp's deck where the two from I-405 north join towards I-105, and its parapet stood there.)
+        ra_, rb_ = a['segs'][-1]['rec'], b['segs'][0]['rec']
+        if ra_['cls'] == rb_['cls'] == 'motorway_link' and rb_['lanes'] > ra_['lanes'] and any(q_ is not ra_ and q_['cls'] == 'motorway_link' and q_['nd'][-1] == ra_['nd'][-1] for q_ in at_end[ra_['nd'][-1]]): turns[k] = 0
     # each leg's lane line
     lines_, meta = [], []
     for k, q in enumerate(seq):
