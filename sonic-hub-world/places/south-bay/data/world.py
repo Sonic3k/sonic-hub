@@ -2327,10 +2327,44 @@ SITE_GROUND = [tuple(a) for a in HUEOI['walk']['area'] + AMIE['walk']['area']] +
 ESA_TRAFFIC = [((-125.6, -279.9), (-116.5, 281.2), 15.0), ((-100.7, 267.9), (-108.5, -335.6), 15.0), ((-309.0, -79.5), (781.4, -80.3), 12.0), ((781.4, -80.3), (-309.0, -79.5), 12.0)]
 ESA_DIR = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'esa-el-segundo-2015'))
 ROUTE_AUDIT, HELD_ROUTES = {}, []
-def audit(r):
+def parapets(tiles):
+    """the decks' parapets as the tiles stand them (tilework.js; rebuilt so by places/south-bay/checks.mjs, streets
+    block): along a deck's piece, on a side whose bit is set at both its ends, where the deck is up more than 0.25 m at
+    either → {25 m square: [(x0, z0, x1, z1, h0, h1)]}"""
+    grid = collections.defaultdict(list)
+    for (ti, tj), t in tiles.items():
+        for f in t.get('f', ()):
+            n = (len(f) - 6) >> 2
+            X = lambda i: f[6 + 4 * i] / 10 + ti * T; Z = lambda i: f[7 + 4 * i] / 10 + tj * T; H = lambda i: f[8 + 4 * i] / 100; F = lambda i: f[9 + 4 * i]
+            def R(i):
+                a, b = max(0, i - 1), min(n - 1, i + 1); l = math.hypot(X(b) - X(a), Z(b) - Z(a)) or 1; return (-(Z(b) - Z(a)) / l, (X(b) - X(a)) / l)
+            for i in range(n - 1):
+                for bit, o in ((1, -f[2] / 10), (2, f[3] / 10)):
+                    if not ((F(i) & bit) and (F(i + 1) & bit)) or not (H(i) > 0.25 or H(i + 1) > 0.25): continue
+                    (ra, rb), (sa, sb) = R(i), R(i + 1); w = (X(i) + ra * o, Z(i) + rb * o, X(i + 1) + sa * o, Z(i + 1) + sb * o, H(i), H(i + 1))
+                    for gx in range(int(math.floor(min(w[0], w[2]) / 25)), int(math.floor(max(w[0], w[2]) / 25)) + 1):
+                        for gz in range(int(math.floor(min(w[1], w[3]) / 25)), int(math.floor(max(w[1], w[3]) / 25)) + 1): grid[(gx, gz)].append(w)
+    return grid
+def through_parapet(r, walls):
+    """where the route's path crosses a parapet standing at its own height (within 1.2 m), as the checks find it → [(m along, x, z)]"""
+    P = r['pts']; Y = (lambda i: r['y'][i] / 1000) if r.get('y') else (lambda i: 0.0); out = []
+    for i in range(0, len(P) - 2, 2):
+        ax, az, bx, bz = P[i] / 1000, P[i + 1] / 1000, P[i + 2] / 1000, P[i + 3] / 1000
+        for w in walls.get((math.floor(ax / 25), math.floor(az / 25)), ()):
+            dx, dz, ex, ez = bx - ax, bz - az, w[2] - w[0], w[3] - w[1]; den = dx * ez - dz * ex
+            if abs(den) < 1e-9: continue
+            t = ((w[0] - ax) * ez - (w[1] - az) * ex) / den; u = ((w[0] - ax) * dz - (w[1] - az) * dx) / den
+            if t < 0 or t > 1 or u < 0 or u > 1: continue
+            y = Y(i >> 1) + (Y((i >> 1) + 1) - Y(i >> 1)) * t; h = w[4] + (w[5] - w[4]) * u
+            if abs(y - h) < 1.2: out.append(((i >> 1) * 0.5, ax, az))
+    return out
+def audit(r, walls=None):
     """what is wrong with a route's line, as the checks measure it → [why, …] (empty: nothing)"""
     why = []
     if r['outside'][0] > 1.0: why.append('the line leaves the pavement by %.2f m (at %.0f m)' % tuple(r['outside']))
+    if walls is not None:
+        hit = through_parapet(r, walls)
+        if hit: why.append('the path crosses a parapet %d time(s) (at %s)' % (len(hit), ', '.join('%.0f m (%.0f, %.0f)' % q for q in hit[:4])))
     if r.get('y'):                                                                # (the push a change of slope gives at the most the street allows: v² · how fast the slope turns, the slope over 3 m as the page takes it)
         y = [v / 1000.0 for v in r['y']]; n = len(y); lim = r['lim']; li = 0; worst = (0.0, 0.0); vv = []
         for i in range(n):                                                         # (the speed the drive may have: the street's, what the bend takes, braking 1.7 and pulling away 1.45 m/s², as drive.js)
@@ -2424,12 +2458,13 @@ def main():
     # The routes' audit: what the checks would find wrong with a route's line, measured here on every route built, so that
     # no route brings it back unseen. A route that fails is HELD: built, but not offered (left out of routes.json and of
     # routes/, listed in index.json `held` with why): the page then says there is no drive from there yet.
-    held = []
+    held = []; walls = parapets(tiles)
     for r in routes:
-        why = audit(r)
+        why = audit(r, walls)
         if why: held.append(dict(id=r['id'], why=why))
     ROUTE_AUDIT.update({'routes whose line leaves the pavement by > 1.0 m': sum(1 for h in held if any(w.startswith('the line leaves') for w in h['why'])),
-                  'routes whose slope pushes > 1.8 m/s² (at the most the drive may go)': sum(1 for h in held if any(w.startswith('a change of slope') for w in h['why']))})
+                  'routes whose slope pushes > 1.8 m/s² (at the most the drive may go)': sum(1 for h in held if any(w.startswith('a change of slope') for w in h['why'])),
+                  'routes whose path crosses a parapet': sum(1 for h in held if any(w.startswith('the path crosses a parapet') for w in h['why']))})
     HELD_ROUTES[:] = held
     routes = [r for r in routes if r['id'] not in {h['id'] for h in held}]
     os.makedirs(os.path.join(out, 'routes'), exist_ok=True)
