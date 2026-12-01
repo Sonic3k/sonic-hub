@@ -1043,6 +1043,7 @@ def build(W, bounds):
                     point('p', cx, cz, [int(round(math.degrees(math.atan2(rt[1] * k, rt[0] * k)))), (hh >> 12) % 10], [5]); counts['parked cars'] += 1
                 d += 2.75
     S['audit']['parked cars on a crossing or another street\'s roadway'] = sum(1 for x, z, deg, own, lay in PLACED if not S['car_clear'](x, z, deg, own, lay))
+    S['audit']['parked cars standing on a planted bed'] = sum(1 for x, z, deg, own, lay in PLACED if lay == 0 and S['on_bed'](x, z, deg) > 0.3)   # (median: a lot in the middle is that lot)
 
     # ── buildings, lots, greens, the railway ──
     def bkind(tg, h, area):
