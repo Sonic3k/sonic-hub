@@ -181,7 +181,6 @@ const open = (vp, mobile, more = {}) => openPage(browser, { ...vp, mobile, place
   await page.close();
 }
 
-await browser.close();
 /* ── round 5 (worker atlas): the button "Đi đâu" — its years, the way out into its region, the list of places (engine/ui.js) ── */
 {
   const { goSheet } = await import('../../tools/gosheet.mjs');
@@ -193,6 +192,7 @@ await browser.close();
   await page.context().close();
 }
 
+await browser.close();
 const bad = results.filter(r => !r).length;
 console.log(bad ? `${bad} of ${results.length} checks FAILED` : `all ${results.length} checks passed`);
 process.exit(bad ? 1 : 0);
