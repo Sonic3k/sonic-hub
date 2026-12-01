@@ -127,19 +127,19 @@ export function setupFoot(o) {
   }
 
   /** he stands at (x, z), looking that way (a heading: degrees clockwise from north): walking, if a site has an area there */
-  function standAt(x, z, heading = 0, pitch = -4) {
+  function standAt(x, z, heading = 0, pitch = -4, ground = 0) {
     const w = walkAt(x, z), s = w && w.site;
     if (w) { x = w.x; z = w.z; }
     nav.setWorld(s ? { solids: s.shared ? s.shared.solids : [], area: s.walk.area, floor: s.walk.floor, speed: s.walk.speed, tapRange: s.walk.tapRange || 30, extra: carSolids() }
       : { solids: [], area: [[x, z, x, z]], extra: [], tapRange: 0.01 });                    // (no area: he stands where he is put, and a tap on the ground is no walk)
     out = { site: s || null, walk: !!s };
     mode = 'foot'; lens();
-    nav.setPose(x, (s && s.walk.floor ? s.walk.floor(x, z, 0) : 0) + EYE, z, heading, pitch);
+    nav.setPose(x, (s && s.walk.floor ? s.walk.floor(x, z, ground) : ground) + EYE, z, heading, pitch);   // (ground: where no site's floor covers the point, the car's own — a deck — or the street's)
     scene.add(mark); mark.material.opacity = 0; mark.visible = false; outDots.visible = true; closeCard(); cam.updateMatrixWorld();
     o.onMode('foot');
   }
   /** beside the car a drive ended at (a route's park: { x, z, a, eye, at }) */
-  function stand(P) { standAt(P.eye[0], P.eye[1], deg(Math.atan2(P.at[1] - P.eye[1], P.at[0] - P.eye[0])) + 90, -9); }
+  function stand(P) { standAt(P.eye[0], P.eye[1], deg(Math.atan2(P.at[1] - P.eye[1], P.at[0] - P.eye[0])) + 90, -9, Math.abs(P.y || 0) < 0.1 ? 0 : P.y); }
   /** back at the wheel (or wherever the page takes him): the walker's hands are let go */
   function off() {
     if (mode === 'inside') quit();

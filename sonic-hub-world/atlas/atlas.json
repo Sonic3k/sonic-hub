@@ -16,8 +16,8 @@
         { "from": "2019-03", "to": "2019-06", "what": "ở khách sạn — đợt onsite 2019", "guess": "tháng rời khách sạn năm 2019 là đoán" }
       ],
       "spots": [
-        { "id": "bai-xe", "name": "bãi xe", "foot": [41.9, 8.6, 330.6], "car": [39.3, 3.98, 180, 0],
-          "src": "car: where the drive att-esa ends (its last point, the car's middle 1.39 m ahead of the back axle), nose south in the east aisle; foot: beside it, 5.3 m off, looking at it" }
+        { "id": "bai-xe", "name": "bãi xe", "foot": [39.3, -2.01, 180], "car": [39.3, 3.98, 180, 0],
+          "src": "car: where the drive att-esa ends (its last point, the car's middle 1.39 m ahead of the back axle), nose south in the east aisle; foot: on the way the car came, 6 m behind it, looking at it (as routes.json's park.eye, worker routes 1/12)" }
       ],
       "inside": [
         { "scene": "esa-el-segundo-2015", "name": "Phòng 271", "from": "2015-08-17", "to": "2015-09-26", "door": [12.9, 1.45, 38.2], "out": [13.6, 38.2, 270],
@@ -33,8 +33,8 @@
         { "from": "2019-03", "to": "2022-12", "what": "chỗ làm, đỗ xe ở tầng 3 nhà để xe" }
       ],
       "spots": [
-        { "id": "nha-de-xe", "name": "nhà để xe, tầng 3", "foot": [837.5, -775.8, 345.3], "car": [836.06, -781.27, 358.9, 7.6],
-          "src": "car: where the drive esa-att ends and the drives from here begin (his stall, garage.json park: level 3, bay 14, stall 1); foot: in the aisle behind it" },
+        { "id": "nha-de-xe", "name": "nhà để xe, tầng 3", "foot": [836.91, -775.39, 351.8], "car": [836.06, -781.27, 358.9, 7.6],
+          "src": "car: where the drive esa-att ends and the drives from here begin (his stall, garage.json park: level 3, bay 14, stall 1); foot: in the aisle behind it, 6 m off (as routes.json's park.eye)" },
         { "id": "cua-toa-nha", "name": "trước toà nhà (đi bộ)", "foot": [702.15, -790.0, 90], "car": null,
           "guess": "chỗ anh đứng trước toà nhà DirecTV năm 2015 là đoán: lề đường Nash, cạnh nhà để xe",
           "src": "on Nash St's east walk (x 701.5…702.75 at z −790, measured on the tiles), south of the structure's portals, facing it" }

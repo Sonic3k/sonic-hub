@@ -19,7 +19,7 @@ export const TABS = [['near', 'Quanh đây'], ['time', 'Lúc khác'], ['regions'
  *      year(), setYear(y), here() → place id | null, car() → bool, where() → [x, z],
  *      driving() → { place: id, to: name, left: metres } | null, skip() (Tới nơi), marks() (the route's checkpoints),
  *      routesTo(placeId) → [{ id, spot, via, length }] — the baked routes from where he is to that place (none: no "Lái tới"),
- *      goNow(placeId, spotId?), drive(routeId), moment(y) → '2015-08-17T23:47', pagesOK, onOpen(open) }
+ *      goNow(placeId, spotId?), drive(routeId), inside() → { of: place id } | null, enter(scene), leave(), spot() → the spot id he stands at, moment(y) → '2015-08-17T23:47', pagesOK, onOpen(open) }
  */
 export function setupPanel(o) {
   const el = o.el, REG = regionOf(o.regionId);
@@ -45,10 +45,16 @@ export function setupPanel(o) {
     const short = what && what.length <= 34 ? what : '';                      // (what it was then, only if it fits a line: the rest is on "Lúc khác")
     let acts = '';
     if (going) acts = `<button type="button" class="go-btn main" data-do="skip">Tới nơi</button><button type="button" class="go-btn" data-do="marks">Mốc</button>`;
+    else if (here) {                                                           // he is there: what the place itself has — its door, its other spots
+      const inn = o.inside(), door = (p.inside || []).find(i => i.door && inYear(i, y));
+      if (inn && inn.of === p.id) acts = `<button type="button" class="go-btn main" data-do="out">Ra ngoài</button>`;
+      else if (door) acts = `<button type="button" class="go-btn main" data-do="in" data-scene="${door.scene}">Vào ${esc(door.name)}</button>`;
+      const at = o.spot(); for (const sp of p.spots) if (sp.id !== at && !(inn && inn.of === p.id)) acts += `<button type="button" class="go-btn small" data-do="spot-go" data-place="${p.id}" data-spot="${sp.id}">Sang ${esc(sp.name)}</button>`;
+    }
     else if (kind === 'other') { const ny = nearestYear(p, y); acts = `<button type="button" class="go-btn" data-do="year-go" data-place="${p.id}" data-year="${ny}">Sang năm ${ny} ở đó</button>`; }
     else {
       if (routes.length) acts += `<button type="button" class="go-btn main" data-do="drive" data-place="${p.id}">Lái tới</button>`;
-      if (standable(p) && !here) acts += `<button type="button" class="go-btn${routes.length ? '' : ' main'}" data-do="now" data-place="${p.id}">Tới ngay</button>`;
+      if (standable(p)) acts += `<button type="button" class="go-btn${routes.length ? '' : ' main'}" data-do="now" data-place="${p.id}">Tới ngay</button>`;
     }
     // (the small text belongs only to a row seen while he stands at a place from which no baked route leaves for it)
     const note = kind === 'now' && standing && o.here() && o.car() && !routes.length && standable(p) ? '<small class="go-note">chưa có tuyến lái từ đây</small>' : '';
@@ -62,7 +68,8 @@ export function setupPanel(o) {
         ${r ? `<button type="button" class="go-btn main go-go" data-do="go" data-route="${r.id}">Đi · ${km(r.length)}</button>` : ''}</div>`;
     }
     const badge = here ? '<span class="go-badge">đang ở đây</span>' : going ? '<span class="go-badge">đang lái tới</span>' : '';
-    return `<li class="go-row${kind === 'other' ? ' dim' : ''}" data-place="${p.id}">
+    const nb = (acts.match(/<button/g) || []).length;                        // (more than two buttons: they go on their own line under the text)
+    return `<li class="go-row${kind === 'other' ? ' dim' : ''}${nb > 2 ? ' stack' : ''}" data-place="${p.id}">
       <div class="go-line"><div class="go-text"><div class="go-name"><b>${esc(p.short || p.name)}</b>${badge}</div>
         <div class="go-meta">${esc(meta)}</div>${short ? `<div class="go-what">${esc(short)}</div>` : ''}${note}</div>
         ${acts ? `<div class="go-acts">${acts}</div>` : ''}</div>${step}</li>`;
@@ -97,7 +104,7 @@ export function setupPanel(o) {
       return `<p class="go-sub">${esc(r.name)}</p><ul class="go-list">${ps.map(p => {
         const href = linkTo(r, p, y);
         return `<li class="go-row${ok && href ? '' : ' dim'}" data-place="${p.id}"><div class="go-line"><div class="go-text"><div class="go-name"><b>${esc(p.short || p.name)}</b></div><div class="go-meta">${esc([p.kind, (p.times || []).map(sayTime).join(', ')].filter(Boolean).join(' · '))}</div>
-          ${ok && href ? '' : `<small class="go-note">${href ? 'chỉ có trên trang chính' : 'chưa dựng'}</small>`}</div>${ok && href ? `<div class="go-acts"><a class="go-btn main" href="${href}">Tới ngay</a></div>` : ''}</div></li>`;
+          ${ok && href ? '' : `<small class="go-note">${href ? 'chỉ có trên trang chính' : 'chưa dựng'}</small>`}</div>${ok && href ? `<div class="go-acts"><a class="go-btn main" href="${href}">Tới đó</a></div>` : ''}</div></li>`;
       }).join('')}</ul>`;
     }).join('') || '<p class="go-note">Chưa có vùng nào khác.</p>';
   }
@@ -156,6 +163,9 @@ export function setupPanel(o) {
     if (d === 'year') { o.setYear(+b.dataset.year); return render(); }
     if (d === 'year-go') { api.open(false); return o.goNow(pid, null, +b.dataset.year); }
     if (d === 'unbuilt') { S.unbuilt = !S.unbuilt; return render(); }
+    if (d === 'in') { api.open(false); return o.enter(b.dataset.scene); }
+    if (d === 'out') { api.open(false); return o.leave(); }
+    if (d === 'spot-go') { api.open(false); return o.goNow(pid, b.dataset.spot); }
     if (d === 'skip') { api.open(false); return o.skip(); }
     if (d === 'marks') { api.open(false); return o.marks(); }
     if (d === 'random') return random();

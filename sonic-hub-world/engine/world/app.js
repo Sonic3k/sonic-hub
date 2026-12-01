@@ -62,11 +62,11 @@ async function start(world) {
   const REG = ATLAS.regions.find(r => r.page === meta.id) || { id: meta.id, name: meta.title, short: meta.title, years: [], start: meta.years ? meta.years.start : 2019 };
   const Q = new URLSearchParams(location.search), askedAt = readMoment(Q.get('at'), meta.tz || 0), atRaw = Q.get('at') || '';
   const nearestOf = (ys, y) => (ys.length ? ys.reduce((a, b) => (Math.abs(b - y) < Math.abs(a - y) ? b : a)) : y);
-  let year = askedAt ? nearestOf(REG.years, askedAt.year) : REG.start, here = null;
+  let year = askedAt ? nearestOf(REG.years, askedAt.year) : REG.start, here = null, hereSpot = null;
   const carNow = () => !!carIn(REG.id, year);
   // which places a route joins, and by what: routes.json says so once the baker writes it from the atlas; until then the atlas's own map
   const routes = new Map((await fetch(base + 'routes.json').then(r => r.json())).map(r => { const a = (ATLAS.routes || {})[r.id] || {};
-    return [r.id, { id: r.id, name: r.name, from: r.frm, to: r.to, length: r.length, home: r.home, by: r.by, fromPlace: r.fromPlace || a.from || null, toPlace: r.toPlace || a.to || null, toSpot: r.toSpot || a.spot || null, via: r.via || a.via || '' }]; }));
+    return [r.id, { id: r.id, name: r.name, from: r.frm, to: r.to, length: r.length, home: r.home, by: r.by, fromPlace: r.fromPlace || a.from || null, toPlace: r.toPlace || a.to || null, toSpot: r.toSpot || a.spot || null, fromSpot: r.fromSpot || null, via: r.via || a.via || '' }]; }));
   /** a spot of a place → the stall and where he stands, as a route's park ({ x, z, a, eye, at, y }) */
   const parkOf = (p, sp) => { if (!sp || !sp.car) return null; const [x, z, h, y] = sp.car; return { x, z, a: headingToA(h), y: y ?? -0.02, eye: [sp.foot[0], sp.foot[1]], at: [x, z] }; };
   const spotOf = (p, id) => (p && p.spots.find(s => s.id === id)) || null;
@@ -109,7 +109,7 @@ async function start(world) {
     const r = ready.get(id);
     if (walker.mode) { const was = walker.mode; walker.off(); if (was === 'inside') worldHour(); myCar.visible = false; setView('cabin'); }   // a route is taken at the wheel
     drive.setRoute(r); $('arrive').classList.remove('on'); arrivedAt = 0; told = false; pose(0); setAuto(true);
-    here = routes.get(id).fromPlace;
+    here = routes.get(id).fromPlace; hereSpot = routes.get(id).fromSpot || null;
     if (go) { running = true; drive.go(); here = null; }
     hud(true); panel.refresh(); return Promise.resolve();
   }
@@ -164,7 +164,7 @@ async function start(world) {
     const cs = carNow() && by !== 'foot' ? (sp.car ? sp : p.spots.find(s => s.car)) : null;
     if (cs) { const P = parkOf(p, cs); carAt(P.x, P.z, P.a, P.y); drive.park(P.x, P.z, P.a, P.y); }
     else { myCar.visible = false; drive.park(sp.foot[0], sp.foot[1], headingToA(sp.foot[2]), 0); }
-    here = p.id; walker.standAt(sp.foot[0], sp.foot[1], sp.foot[2], -6);
+    here = p.id; hereSpot = sp.id; walker.standAt(sp.foot[0], sp.foot[1], sp.foot[2], -6);
     pose(0); hud(true); panel.refresh(); writeAt();
   }
   /** goTo(placeId, { spot, by: 'now' | 'drive', via, year }) — now: the page fades and he stands there; drive: the route from
@@ -232,6 +232,8 @@ async function start(world) {
     skip: () => skip(), marks: () => openMarks(),
     driving: () => (drive.route && running && st.phase === 'driving' ? { place: routes.get(drive.route.id).toPlace, to: (placeOf(routes.get(drive.route.id).toPlace) || {}).short || drive.route.to.split(' · ')[0], left: drive.route.length - st.s } : null),
     routesTo, goNow: (id, spot, y) => goTo(id, { spot, year: y }), drive: id => driveRoute(id), moment,
+    inside: () => (walker.mode === 'inside' && walker.it ? { of: walker.it.of } : null), leave: () => walker.leave(), spot: () => hereSpot,
+    enter: id => { if (walker.mode === 'foot') return walker.enter(id); const p = placeOf(here); return p ? new Promise(done => fadeThen(() => { standAt(p, hereSpot); done(); })).then(() => walker.enter(id, true)) : null; },
     onOpen: v => { woke = performance.now(); $('b-where').setAttribute('aria-expanded', v); if (v) closeMarks(); },
   });
   function skip() {                                                              // straight there: the page fades and the car is at the end of its route
@@ -250,6 +252,7 @@ async function start(world) {
   function openMarks() {
     const el = $('marks'), cs = checkpoints().filter(c => c.s > st.s + 5);
     el.innerHTML = cs.map(c => `<li><button type="button" data-s="${c.s}">${esc(c.name)} · ${km(c.s - st.s)}</button></li>`).join('') || '<li><small>Không còn mốc nào phía trước</small></li>';
+    el.style.top = Math.round($('road').getBoundingClientRect().bottom + 6) + 'px';   // (under the line, however many rows it takes)
     el.hidden = false; $('b-marks').setAttribute('aria-expanded', 'true');
   }
   function closeMarks() { $('marks').hidden = true; $('b-marks').setAttribute('aria-expanded', 'false'); }
@@ -325,7 +328,7 @@ async function start(world) {
   /** every drive ends the same way: the page fades, he stands beside the parked car (the route's stall, or its spot's in
       the atlas), and a slip says where he is — "Đi lại tuyến này", "Đi đâu tiếp" */
   function arrived(already) {
-    const R = drive.route, info = routes.get(R.id) || {}, p = placeOf(info.toPlace); told = true; here = info.toPlace || null; closeMarks();
+    const R = drive.route, info = routes.get(R.id) || {}, p = placeOf(info.toPlace); told = true; here = info.toPlace || null; hereSpot = info.toSpot || null; closeMarks();
     if (R.park && !already) fadeThen(() => { if (drive.route === R && st.phase === 'arrived') { toFoot(R.park); writeAt(); } });   // (unless another route was taken meanwhile)
     const w = R.park && walker.walkAt(R.park.eye[0], R.park.eye[1]), doors = w ? walker.doorsNear(R.park.eye[0], R.park.eye[1], 120) : [];
     $('arrive-t').textContent = (R.home && info.toPlace === 'anza-20606' ? 'Về tới ' : 'Đã tới ') + (p ? p.short : R.to.split(' · ')[0]);

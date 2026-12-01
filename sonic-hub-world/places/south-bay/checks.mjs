@@ -1022,7 +1022,7 @@ await browser.close();
     const pho = AT.places.find(x => x.id === 'pho-hue-oi').inside[0], same = JSON.stringify(pho.door) === JSON.stringify(H.doors[0].door) && JSON.stringify(pho.out) === JSON.stringify(H.doors[0].out);
     ok('atlas · its spots are where the baked routes end, and the restaurant\'s door is the centre plan\'s', off.length === 0 && same && Object.keys(AT.routes).length === 11, off.join(', ') || `${Object.keys(AT.routes).length} routes, each ending at its spot's stall`);
   }
-  const JUMP = { acc: 3.0, sideJerk: 3.0, secs: 5 }, WORDS = /^(Lái tới|Tới ngay|Tới nơi|Mốc|Sang năm \d{4} ở đó)$/;
+  const JUMP = { acc: 3.0, sideJerk: 3.0, secs: 5 }, WORDS = /^(Lái tới|Tới ngay|Tới nơi|Mốc|Sang năm \d{4} ở đó|Vào .+|Ra ngoài|Sang .+)$/;
   const { page, logs } = await open({ width: 390, height: 844 }, true);
   await page.evaluate(footHelpers);
   const A = await page.evaluate(async () => {
@@ -1110,7 +1110,7 @@ await browser.close();
     for (let k = 0; k < 24 && st.s < R.length - 600; k++) { const from = st.s; await W.jump(500, true); jumps.push(watch(from)); }
     await W.route('att-anza-1a'); W.go(); for (let k = 0; k < 20; k++) W.step(0.05);
     const cps = W.checkpoints(), at = [];
-    for (const c of cps) { await W.jumpTo(c.s, true); const landed = st.s; at.push({ name: c.name, s: Math.round(c.s), landed: +(landed - c.s).toFixed(2), ...watch(landed) }); if (st.phase === 'arrived') break; }
+    for (const c of cps) { await W.jumpTo(c.s, true); const landed = st.s; at.push({ name: c.name, end: !!c.end, s: Math.round(c.s), landed: +(landed - c.s).toFixed(2), ...watch(landed) }); if (st.phase === 'arrived') break; }
     // the buttons: shown while driving, and "Tua 500 m" moves the car on
     await W.route('esa-att'); W.go(); for (let k = 0; k < 40; k++) W.step(0.05); W.step(1 / 60);
     const shown = !document.getElementById('b-ff').hidden && !document.getElementById('b-marks').hidden, s0 = st.s; document.getElementById('b-ff').click(); await new Promise(f => setTimeout(f, 700));
