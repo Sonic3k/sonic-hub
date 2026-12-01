@@ -121,6 +121,17 @@ try {
   ok('no errors on the page (phone)', logs.length === 0, logs.join(' | '));
   await ctx.close();
 } catch (e) { ok('phone run completed', false, String(e.message).split('\n')[0]); }
+/* ── round 5 (worker atlas): the button "Đi đâu" — its years, the way out into its region, the list of places (engine/ui.js) ── */
+{
+  const { goSheet } = await import('../../tools/gosheet.mjs');
+  const { page, logs } = await open({ width: 390, height: 844 }, true);
+  const g = await goSheet(page);
+  ok('Đi đâu: the button opens a sheet with its years and Nơi chốn; a year picked there is the page\'s year; it closes', !!g && g.button && g.on && g.fits && g.years.length >= 1 && JSON.stringify(g.links.map(l => l.text)) === JSON.stringify(['Nơi chốn']) && (!g.picked || g.picked[0] === g.picked[1]) && g.shut,
+    g ? `years ${g.years.join(', ')}; ${g.links.map(l => l.text + (l.href ? ' → ' + l.href : ' (' + l.note + ')')).join(' · ')}` : 'no button');
+  ok('Đi đâu: no errors', logs.length === 0, logs.slice(0, 3).join(' | '));
+  await page.context().close();
+}
+
 const failed = results.filter(r => r[0] === 'FAIL').length;
 console.log(failed ? `${PLACE}: ${failed} FAILED` : `${PLACE}: all ${results.length} passed`);
 await browser.close();
