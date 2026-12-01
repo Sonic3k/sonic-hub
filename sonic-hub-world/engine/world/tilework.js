@@ -86,7 +86,17 @@ export function makeBuilder() {
         for (const i of [0, 3, 2, 0, 2, 1]) A.v(P[i][0], yb, P[i][1], 0, 1, 0, c, 0, 0);
         for (const i of [0, 1, 2, 0, 2, 3]) A.v(P[i][0], ya, P[i][1], 0, -1, 0, c, 0, 0);
       },
-      done() { const o = { pos: pos.slice(0, n * 3), nor: nor.slice(0, n * 3), col: col.slice(0, n * 3), n }; if (uv) o.uv = uv.slice(0, n * 2); return o; },
+      done() {
+        // a flat face that lies on the ground faces up: where an edge folded back over a sliver (a strip's edge inside a
+        // tight bend, a gutter where its kerb turns in), its points came out turning the other way — they are turned round
+        for (let t = 0; t + 2 < n; t += 3) {
+          const i = 3 * t;
+          if (nor[i + 1] !== 127 || nor[i + 4] !== 127 || nor[i + 7] !== 127) continue;
+          const ux = pos[i + 3] - pos[i], uz = pos[i + 5] - pos[i + 2], vx = pos[i + 6] - pos[i], vz = pos[i + 8] - pos[i + 2];
+          if (uz * vx - ux * vz >= 0) continue;                                          // (y of u × v: up)
+          for (const [A_, k] of [[pos, 3], [col, 3], [nor, 3]].concat(uv ? [[uv, 2]] : [])) for (let c = 0; c < k; c++) { const a = (t + 1) * k + c, b = (t + 2) * k + c, s = A_[a]; A_[a] = A_[b]; A_[b] = s; }
+        }
+        const o = { pos: pos.slice(0, n * 3), nor: nor.slice(0, n * 3), col: col.slice(0, n * 3), n }; if (uv) o.uv = uv.slice(0, n * 2); return o; },
     };
     return A;
   }
@@ -264,6 +274,33 @@ export function makeBuilder() {
       }
       for (let i = nk; i + 1 < n; i++) { const a = P[i], b = P[i + 1]; if (left) conc.wall(b[0], b[1], a[0], a[1], Y.kerbFoot, Y.walk, CONC.walk, 0, 1, 0, 0.1); else conc.wall(a[0], a[1], b[0], b[1], Y.kerbFoot, Y.walk, CONC.walk, 0, 1, 0, 0.1); }      // the back of the walk, facing away from the road
     }
+    /* what of a walk, a kerb, an apron or a median lay on a roadway and was cut from it (streets.py: the roadway comes
+       first): [kind, how many runs of kerb, (first edge, how many edges) for each, then the outline in centimetres — its
+       first point and the steps to the others — turning the positive way]. Kinds as the strips': 3 a walk, 5 an apron,
+       6 a paved median, 7 a planted one's kerb (its bed: 17), 8 a mulched one's (its bed: 18). Edge i runs from point i
+       to the next; a run of kerb has the gutter before it, in the road. A walk and a median stand on walls all round. */
+    for (const w of t.w || []) {
+      const kind = w[0], nr = w[1], at0 = 2 + 2 * nr, n = (w.length - at0) >> 1; if (n < 3) continue;
+      const P = [], fl = [0];
+      for (let i = 0, x = 0, z = 0; i < n; i++) { x += w[at0 + 2 * i]; z += w[at0 + 2 * i + 1]; P.push([x / 100, z / 100]); fl.push(x / 10, z / 10); }
+      if (kind === 17 || kind === 18) { poly(flat, Y.median + 0.004, kind === 18 ? MULCH : LAWN, fl, 1, ox, oz, 1); continue; }
+      const y = kind === 3 ? Y.walk : kind === 5 ? Y.apron : Y.median;
+      poly(conc, y, kind === 5 ? CONC.apron : CONC.walk, fl, 1, ox, oz, 1.5);
+      if (kind !== 5) for (let i = 0; i < n; i++) { const a = P[i], b = P[(i + 1) % n]; conc.wall(b[0], b[1], a[0], a[1], Y.kerbFoot, y, CONC.walk, 0, 1, 0, 0.1); }   // (facing out: the outline turns the positive way)
+      if (kind !== 3 && kind !== 5) continue;
+      const unit = (x, z) => { const l = Math.hypot(x, z); return l > 1e-6 ? [x / l, z / l] : null; };
+      const out = (a, b) => { const d = unit(b[0] - a[0], b[1] - a[1]) || [1, 0]; return [d[1], -d[0]]; };                       // across an edge, outwards
+      for (let r = 0; r < nr; r++) {
+        const s0 = w[2 + 2 * r], m = w[3 + 2 * r], K = []; for (let k = 0; k <= m; k++) K.push(P[(s0 + k) % n]);
+        const N = K.map((p, k) => { const u = k > 0 ? out(K[k - 1], p) : null, v = k < m ? out(p, K[k + 1]) : null; if (!u) return v; if (!v) return u; const h = unit(u[0] + v[0], u[1] + v[1]) || v, q = 1 / Math.max(0.6, h[0] * v[0] + h[1] * v[1]); return [h[0] * q, h[1] * q]; });
+        const G = K.map((p, k) => [p[0] + N[k][0] * GUT, p[1] + N[k][1] * GUT]), U = K.map((p, k) => [p[0] - N[k][0] * LAP, p[1] - N[k][1] * LAP]);
+        for (const E of [G, U]) for (let pass = 0, moved = true; moved && pass < 6; pass++) {                          // (where the kerb turns in, the gutter's edge would fold back: its points are brought together)
+          moved = false;
+          for (let i = 0; i < m; i++) if ((E[i + 1][0] - E[i][0]) * (K[i + 1][0] - K[i][0]) + (E[i + 1][1] - E[i][1]) * (K[i + 1][1] - K[i][1]) < -1e-9) { const q = [(E[i][0] + E[i + 1][0]) / 2, (E[i][1] + E[i + 1][1]) / 2]; E[i] = q; E[i + 1] = q; moved = true; }
+        }
+        for (let i = 0; i < m; i++) { const g = G[i], h = G[i + 1], u = U[i], v = U[i + 1]; conc.up(Y.gutter, CONC.gutter, [g[0], g[1], h[0], h[1], v[0], v[1], u[0], u[1]], ox, oz, 1.5); }
+      }
+    }
     /* painted lines (centimetres) */
     for (const m of t.m || []) {
       const n = (m.length - 2) >> 1, p = new Float32Array(2 * n), w = m[1] / 100, c = MARK[m[0]]; for (let i = 0; i < 2 * n; i++) p[i] = m[2 + i] / 100;
@@ -293,54 +330,91 @@ export function makeBuilder() {
     for (const f of t.f || []) {
       const kind = f[0], bridge = f[1] === 1, wl = f[2] / 10, wr = f[3] / 10, lanes = f[4], n = (f.length - 6) >> 2;
       if (n < 2) continue;
-      const X = new Float32Array(n), Z = new Float32Array(n), H = new Float32Array(n), F = new Uint8Array(n), S = new Float32Array(n), RX = new Float32Array(n), RZ = new Float32Array(n);
-      for (let i = 0; i < n; i++) { X[i] = f[6 + 4 * i] / 10; Z[i] = f[7 + 4 * i] / 10; H[i] = f[8 + 4 * i] / 100 + Y.street + 0.012 + (f[9 + 4 * i] & 4 ? 0.03 : 0); F[i] = f[9 + 4 * i]; S[i] = i ? S[i - 1] + Math.hypot(X[i] - X[i - 1], Z[i] - Z[i - 1]) : f[5] / 10; }
+      const X = new Float32Array(n), Z = new Float32Array(n), H = new Float32Array(n), F = new Uint8Array(n), S = new Float32Array(n), RX = new Float32Array(n), RZ = new Float32Array(n), WL = new Float32Array(n), WR = new Float32Array(n);
+      for (let i = 0; i < n; i++) { X[i] = f[6 + 4 * i] / 10; Z[i] = f[7 + 4 * i] / 10; H[i] = f[8 + 4 * i] / 100 + Y.street + 0.012 + (f[9 + 4 * i] & 4 ? 0.03 : 0); F[i] = f[9 + 4 * i] & 255; WL[i] = wl - ((f[9 + 4 * i] >> 8) & 255) / 10; WR[i] = wr - ((f[9 + 4 * i] >> 16) & 255) / 10; S[i] = i ? S[i - 1] + Math.hypot(X[i] - X[i - 1], Z[i] - Z[i - 1]) : f[5] / 10; }
       for (let i = 0; i < n; i++) { const a = Math.max(0, i - 1), b = Math.min(n - 1, i + 1), l = Math.hypot(X[b] - X[a], Z[b] - Z[a]) || 1; RX[i] = -(Z[b] - Z[a]) / l; RZ[i] = (X[b] - X[a]) / l; }
       const tw = kind < 2 ? lanes * 3.66 : wl + wr - 4.2, at = (i, o) => [X[i] + RX[i] * o, Z[i] + RZ[i] * o];   // o: metres to the right of the line
       const quad = (A, p0, p1, p2, p3, nx, ny, nz, c, uv) => {                    // (uv: u, v of p0 … p3)
         // its two triangles wound to face the way its normal says, whichever side of a deck it stands on (a parapet's
         // faces on the left were wound the right side's way: inside out, so not drawn from the side they face)
-        const ux = p2[0] - p0[0], uy = p2[1] - p0[1], uz = p2[2] - p0[2], vx = p1[0] - p0[0], vy = p1[1] - p0[1], vz = p1[2] - p0[2];
-        const facing = (uy * vz - uz * vy) * nx + (uz * vx - ux * vz) * ny + (ux * vy - uy * vx) * nz >= 0;
+        // (from the triangle 0 1 2, or 0 2 3 where 0 1 2 has no area: a parapet that comes down to nothing at one end)
+        const side = (a, b, c) => { const ux = c[0] - a[0], uy = c[1] - a[1], uz = c[2] - a[2], vx = b[0] - a[0], vy = b[1] - a[1], vz = b[2] - a[2], X = uy * vz - uz * vy, Yy = uz * vx - ux * vz, Z = ux * vy - uy * vx; return [X * nx + Yy * ny + Z * nz, Math.hypot(X, Yy, Z)]; };
+        const s012 = side(p0, p1, p2), facing = (s012[1] > 1e-6 ? s012[0] : side(p0, p2, p3)[0]) >= 0;
         for (const k of facing ? [0, 2, 1, 0, 3, 2] : [0, 1, 2, 0, 2, 3]) { const q = [p0, p1, p2, p3][k]; A.v(q[0], q[1], q[2], nx, ny, nz, c, uv ? uv[2 * k] : 0, uv ? uv[2 * k + 1] : 0); } };
       const up = h => h > 0.25;
+      // (bridge: the map's tag; the bake decides what is drawn as one, bit 5)
+      // the parapet stands 0.86 m where the deck is a metre up or more; below that it comes down with the deck to nothing
+      // at 0.25 m (its end where a ramp comes down to the ground: no block left standing on the ground). Where it begins
+      // or ends at height (another deck joins), its end is closed. A bridge is drawn as one (fascia, soffit) where the
+      // bake says (bit 5: more than 4 m up); lower it stands on fill held by walls; where the two meet, and where a
+      // bridge's deck ends, an abutment wall closes the space under the soffit (bit 4)
+      const ph = i => { const v = 0.86 * Math.max(0, Math.min(1, (H[i] - Y.street - 0.25) / 0.75)); return v < 0.05 ? 0 : v; };
+      const bseg = i => (F[i] & 32) && (F[i + 1] & 32);
+      for (let i = 0; i < n; i++) if (F[i] & 16) {
+        const [lx, lz] = at(i, -WL[i]), [rx, rz] = at(i, WR[i]), tx = RZ[i], tz = -RX[i];
+        quad(conc, [lx, Y.base, lz], [rx, Y.base, rz], [rx, H[i] - 1.6, rz], [lx, H[i] - 1.6, lz], tx, 0, tz, CONC.wall);
+        quad(conc, [rx, Y.base, rz], [lx, Y.base, lz], [lx, H[i] - 1.6, lz], [rx, H[i] - 1.6, rz], -tx, 0, -tz, CONC.wall);
+      }
       for (let i = 0; i < n - 1; i++) {
-        const j = i + 1, hide = (F[i] & 8) && (F[j] & 8);
-        const [lx0, lz0] = at(i, -wl), [lx1, lz1] = at(j, -wl), [rx0, rz0] = at(i, wr), [rx1, rz1] = at(j, wr);
+        const j = i + 1, hide = (F[i] & 8) && (F[j] & 8), br = bseg(i);
+        const [lx0, lz0] = at(i, -WL[i]), [lx1, lz1] = at(j, -WL[j]), [rx0, rz0] = at(i, WR[i]), [rx1, rz1] = at(j, WR[j]);
+        const di = wl - WL[i], dj = wl - WL[j], ei = wr - WR[i], ej = wr - WR[j];             // (bits 8–23: its edges drawn in where it runs on from a narrower deck, world.py DECK_TAPER)
         if (!hide) {                                                                 // the deck: u along (a joint every 15 ft), v across (a joint between lanes)
           const v0 = (tw / 2 - wl) / 3.66, v1 = (tw / 2 + wr) / 3.66, u0 = S[i] / 4.57, u1 = S[j] / 4.57;
-          quad(conc, [lx0, H[i], lz0], [lx1, H[j], lz1], [rx1, H[j], rz1], [rx0, H[i], rz0], 0, 1, 0, CONC.fwy, [u0, v0, u1, v0, u1, v1, u0, v1]);
+          quad(conc, [lx0, H[i], lz0], [lx1, H[j], lz1], [rx1, H[j], rz1], [rx0, H[i], rz0], 0, 1, 0, CONC.fwy, [u0, v0 + di / 3.66, u1, v0 + dj / 3.66, u1, v1 - ej / 3.66, u0, v1 - ei / 3.66]);
           // its lines: the left edge yellow, the right edge white, white 12 ft in every 48 between the lanes (a street's bridge: white edges only)
-          const line = (o, w, c, s0, s1) => { const A = at(i, o - w / 2), B = at(j, o - w / 2), C = at(j, o + w / 2), D = at(i, o + w / 2), d = (S[j] - S[i]) || 1, ta = (s0 - S[i]) / d, tb = (s1 - S[i]) / d;
+          const line = (o, w, c, s0, s1, oj = o) => { const A = at(i, o - w / 2), B = at(j, oj - w / 2), C = at(j, oj + w / 2), D = at(i, o + w / 2), d = (S[j] - S[i]) || 1, ta = (s0 - S[i]) / d, tb = (s1 - S[i]) / d;
             const L = (P, Q, t) => [P[0] + (Q[0] - P[0]) * t, H[i] + (H[j] - H[i]) * t + 0.02, P[1] + (Q[1] - P[1]) * t];
             quad(marks, L(A, B, ta), L(A, B, tb), L(D, C, tb), L(D, C, ta), 0, 1, 0, c); };
-          line(-tw / 2, 0.15, kind < 2 ? PAINT.yellow : PAINT.white, S[i], S[j]); line(tw / 2, 0.15, PAINT.white, S[i], S[j]);
+          // (a ramp's edge line only on a side that is not open to another deck: where two ramps run together and merge,
+          // one's edge line crossed the other's lane)
+          if (kind !== 1 || ((F[i] & 1) && (F[j] & 1))) line(-tw / 2 + di, 0.15, kind < 2 ? PAINT.yellow : PAINT.white, S[i], S[j], -tw / 2 + dj);
+          if (kind !== 1 || ((F[i] & 2) && (F[j] & 2))) line(tw / 2 - ei, 0.15, PAINT.white, S[i], S[j], tw / 2 - ej);
           for (let k = 1; k < lanes; k++) {
-            const o = -tw / 2 + k * tw / lanes;
-            for (let c = Math.floor(S[i] / 14.63) * 14.63; c < S[j]; c += 14.63) { const a = Math.max(c, S[i]), b = Math.min(c + 3.66, S[j]); if (b > a + 0.05) line(o, 0.12, PAINT.white, a, b); }
+            const o = -tw / 2 + di + k * (tw - di - ei) / lanes, oj = -tw / 2 + dj + k * (tw - dj - ej) / lanes;
+            for (let c = Math.floor(S[i] / 14.63) * 14.63; c < S[j]; c += 14.63) { const a = Math.max(c, S[i]), b = Math.min(c + 3.66, S[j]); if (b > a + 0.05) line(o, 0.12, PAINT.white, a, b, oj); }
           }
         }
-        for (const [bit, o, s] of [[1, -wl, -1], [2, wr, 1]]) {
-          const on = (F[i] & bit) && (F[j] & bit), [ax, az] = at(i, o), [bx, bz] = at(j, o), [cx, cz] = at(i, o - s * 0.45), [dx, dz] = at(j, o - s * 0.45), [ex, ez] = at(i, o - s * 0.22), [gx, gz] = at(j, o - s * 0.22);
+        const nowall = b => (F[i] & b) && (F[j] & b);                               // (bits 6, 7: no wall on that side — its foot would stand on paving)
+        for (const [bit, o, oj, s] of [[1, -WL[i], -WL[j], -1], [2, WR[i], WR[j], 1]]) {
+          const free = !nowall(bit === 1 ? 64 : 128);
+          const on = (F[i] & bit) && (F[j] & bit), [ax, az] = at(i, o), [bx, bz] = at(j, oj), [cx, cz] = at(i, o - s * 0.45), [dx, dz] = at(j, oj - s * 0.45), [ex, ez] = at(i, o - s * 0.22), [gx, gz] = at(j, oj - s * 0.22);
           const nx = RX[i] * s, nz = RZ[i] * s;
-          if (on && (up(H[i]) || up(H[j]))) {                                         // the parapet: a Caltrans concrete rail, 0.86 m
-            quad(conc, [cx, H[i], cz], [dx, H[j], dz], [gx, H[j] + 0.86, gz], [ex, H[i] + 0.86, ez], -nx * 0.9, 0.42, -nz * 0.9, CONC.rail);
-            quad(conc, [ex, H[i] + 0.86, ez], [gx, H[j] + 0.86, gz], [bx, H[j] + 0.86, bz], [ax, H[i] + 0.86, az], 0, 1, 0, CONC.rail);
-            quad(conc, [ax, H[i] + 0.86, az], [bx, H[j] + 0.86, bz], [bx, H[j], bz], [ax, H[i], az], nx, 0, nz, CONC.rail);
+          const pa = ph(i), pb = ph(j);
+          if (on && (pa > 0 || pb > 0)) {                                             // the parapet: a Caltrans concrete rail, 0.86 m
+            quad(conc, [cx, H[i], cz], [dx, H[j], dz], [gx, H[j] + pb, gz], [ex, H[i] + pa, ez], -nx * 0.9, 0.42, -nz * 0.9, CONC.rail);
+            quad(conc, [ex, H[i] + pa, ez], [gx, H[j] + pb, gz], [bx, H[j] + pb, bz], [ax, H[i] + pa, az], 0, 1, 0, CONC.rail);
+            quad(conc, [ax, H[i] + pa, az], [bx, H[j] + pb, bz], [bx, H[j], bz], [ax, H[i], az], nx, 0, nz, CONC.rail);
+            // its ends, closed where the run of it begins or ends at height (the side before or after it open)
+            if (pa > 0.02 && (i === 0 ? false : !((F[i - 1] & bit) && (F[i] & bit)))) quad(conc, [cx, H[i], cz], [ex, H[i] + pa, ez], [ax, H[i] + pa, az], [ax, H[i], az], -RZ[i], 0, RX[i], CONC.rail);
+            if (pb > 0.02 && (j === n - 1 ? false : !((F[j] & bit) && (F[j + 1] & bit)))) quad(conc, [dx, H[j], dz], [gx, H[j] + pb, gz], [bx, H[j] + pb, bz], [bx, H[j], bz], RZ[j], 0, -RX[j], CONC.rail);
           }
-          if (on && bridge && (up(H[i]) || up(H[j]))) quad(conc, [ax, H[i], az], [bx, H[j], bz], [bx, H[j] - 1.6, bz], [ax, H[i] - 1.6, az], nx, 0, nz, CONC.deck);   // its fascia
-          if (on && !bridge && (up(H[i]) || up(H[j]))) quad(conc, [ax, H[i], az], [bx, H[j], bz], [bx, Y.base, bz], [ax, Y.base, az], nx, 0, nz, CONC.wall, [S[i] / 3, H[i] / 3, S[j] / 3, H[j] / 3, S[j] / 3, 0, S[i] / 3, 0]);   // fill held by walls
+          if (on && (br || !free) && (up(H[i]) || up(H[j]))) quad(conc, [ax, H[i], az], [bx, H[j], bz], [bx, H[j] - 1.6, bz], [ax, H[i] - 1.6, az], nx, 0, nz, CONC.deck);   // its fascia
+          if (on && !br && free && (up(H[i]) || up(H[j]))) quad(conc, [ax, H[i], az], [bx, H[j], bz], [bx, Y.base, bz], [ax, Y.base, az], nx, 0, nz, CONC.wall, [S[i] / 3, H[i] / 3, S[j] / 3, H[j] / 3, S[j] / 3, 0, S[i] / 3, 0]);   // fill held by walls
         }
-        if (bridge && !hide && (up(H[i]) || up(H[j]))) quad(conc, [lx0, H[i] - 1.6, lz0], [rx0, H[i] - 1.6, rz0], [rx1, H[j] - 1.6, rz1], [lx1, H[j] - 1.6, lz1], 0, -1, 0, CONC.pier);   // the soffit
+        if ((br || nowall(64) || nowall(128)) && !hide && (up(H[i]) || up(H[j]))) quad(conc, [lx0, H[i] - 1.6, lz0], [rx0, H[i] - 1.6, rz0], [rx1, H[j] - 1.6, rz1], [lx1, H[j] - 1.6, lz1], 0, -1, 0, br ? CONC.pier : CONC.wall);   // the soffit (under fill with a side left open: the fill's underside)
       }
     }
     /* their piers: one column with a hammerhead under a track or a narrow deck, two under a wide one */
     for (const q of t.q || []) {
       const x = q[0] / 10, z = q[1] / 10, ang = q[2] * Math.PI / 180, h = q[3] / 10, depth = q[4] === 0 ? 1.7 : 1.3;
       if (q[4] === 2) {                                                             // under a freeway's deck: round columns (squared here), a cap across them
-        const w = q[5] / 10, c = q[6] / 10, m = w <= 11 ? 1 : w <= 24 ? 2 : 3, sx = Math.sin(ang), cz = Math.cos(ang), top = h - 1.6;
+        const w = q[5] / 10, c = q[6] / 10, sx = Math.sin(ang), cz = Math.cos(ang), top = h - 1.6;
+        if (q.length > 7) {                                                         // (columns moved across to free ground: world.py's bent; the cap spans them and the deck's middle 60 %)
+          const O = q.slice(7).map(v => v / 10), a = Math.min(c - w * 0.4, Math.min(...O) - 0.8), b = Math.max(c + w * 0.4, Math.max(...O) + 0.8);   // (box sizes are halves)
+          for (const o of O) conc.box(x - sx * o, z + cz * o, ang, 0.8, 0.8, Y.base, top - 1.3, CONC.pier);
+          conc.box(x - sx * (a + b) / 2, z + cz * (a + b) / 2, ang, 0.9, (b - a) / 2, top - 1.3, top, CONC.pier);
+          continue;
+        }
+        const m = w <= 11 ? 1 : w <= 24 ? 2 : 3;
         for (let k = 0; k < m; k++) { const o = c + (m === 1 ? 0 : (k / (m - 1) - 0.5) * w * 0.62); conc.box(x - sx * o, z + cz * o, ang, 0.8, 0.8, Y.base, top - (m > 1 ? 1.3 : 1.0), CONC.pier); }
         conc.box(x - sx * c, z + cz * c, ang, 0.9, m > 1 ? w * 0.4 : 1.5, top - (m > 1 ? 1.3 : 1.0), top, CONC.pier);
+        continue;
+      }
+      if (q[4] === 0 && q.length > 5) {                                            // (a rail's bent with its column moved, or a straddle bent: world.py's bent_at)
+        const O = q.slice(5).map(v => v / 10), sx = Math.sin(ang), cz = Math.cos(ang), a = Math.min(-2.2, Math.min(...O) - 0.85), b = Math.max(2.2, Math.max(...O) + 0.85), top = h - depth;
+        for (const o of O) conc.box(x - sx * o, z + cz * o, ang, 0.85, 0.7, Y.base, top - 1.0, CONC.pier);
+        conc.box(x - sx * (a + b) / 2, z + cz * (a + b) / 2, ang, 0.9, (b - a) / 2, top - 1.0, top, CONC.pier);
         continue;
       }
       if (q[4] !== 1) { conc.box(x, z, ang, 0.85, 0.7, 0, h - depth - 0.9, CONC.pier); conc.box(x, z, ang, 0.9, 2.2, h - depth - 0.9, h - depth, CONC.pier); }
@@ -379,7 +453,7 @@ export function makeBuilder() {
           const Q = [0, 1, 2, 3].map(i => [P[2 * ((i + a) % 4)], P[2 * ((i + a) % 4) + 1]]);   // Q0→Q1 a long side
           const dx = (Q[1][0] - Q[0][0]) / lg, dz = (Q[1][1] - Q[0][1]) / lg, mx = (Q[0][0] + Q[1][0] + Q[2][0] + Q[3][0]) / 4, mz = (Q[0][1] + Q[1][1] + Q[2][1] + Q[3][1]) / 4, half = Math.max(0, (lg - sh) / 2);
           const r0 = [mx - dx * half, mz - dz * half], r1 = [mx + dx * half, mz + dz * half];
-          const face = (pts) => { const [p0, p1, p2] = pts; let ux = p1[0] - p0[0], uy = p1[1] - p0[1], uz = p1[2] - p0[2], vx = p2[0] - p0[0], vy = p2[1] - p0[1], vz = p2[2] - p0[2]; let nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx; const l = Math.hypot(nx, ny, nz) || 1; nx /= l; ny /= l; nz /= l; const fl = ny < 0; if (fl) { nx = -nx; ny = -ny; nz = -nz; } const ord = pts.length === 3 ? [0, 1, 2] : [0, 1, 2, 0, 2, 3]; const o2 = fl ? ord.slice().reverse() : ord; for (const i of o2) roofs.v(pts[i][0], pts[i][1], pts[i][2], nx, ny, nz, rc); };
+          const face = (pts) => { const [p0, p1, p2] = pts; let ux = p1[0] - p0[0], uy = p1[1] - p0[1], uz = p1[2] - p0[2], vx = p2[0] - p0[0], vy = p2[1] - p0[1], vz = p2[2] - p0[2]; let nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx; const l = Math.hypot(nx, ny, nz) || 1; nx /= l; ny /= l; nz /= l; const fl = ny < 0; if (fl) { nx = -nx; ny = -ny; nz = -nz; } const ord = pts.length === 3 ? [0, 1, 2] : [0, 1, 2, 0, 2, 3]; const o2 = fl ? ord.slice().reverse() : ord; const same = (p, q) => Math.abs(p[0] - q[0]) + Math.abs(p[1] - q[1]) + Math.abs(p[2] - q[2]) < 1e-3; for (let t = 0; t < o2.length; t += 3) { const [p, q, r] = [pts[o2[t]], pts[o2[t + 1]], pts[o2[t + 2]]]; if (same(p, q) || same(q, r) || same(p, r)) continue; for (const P of [p, q, r]) roofs.v(P[0], P[1], P[2], nx, ny, nz, rc); } };   // (a square house's ridge has no length: the triangle it leaves is none)
           face([[Q[0][0], h, Q[0][1]], [Q[1][0], h, Q[1][1]], [r1[0], top, r1[1]], [r0[0], top, r0[1]]]);
           face([[Q[2][0], h, Q[2][1]], [Q[3][0], h, Q[3][1]], [r0[0], top, r0[1]], [r1[0], top, r1[1]]]);
           face([[Q[1][0], h, Q[1][1]], [Q[2][0], h, Q[2][1]], [r1[0], top, r1[1]]]);
