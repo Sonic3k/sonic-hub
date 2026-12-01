@@ -1,8 +1,7 @@
 // Builds the site into dist/:
 //   places/<id>.html   one self-contained page per place (its script inline; three.js comes from the CDN)
-//   world/<id>/…       the data a world loads as the eye moves (places/<id>/world/, written by its data/*.py);
-//                      a world is a place whose meta says engine: 'world' (engine/world/app.js runs it), a place of
-//                      many scenes one whose meta says engine: 'cells' (engine/cells/app.js)
+//   world/<id>/…       the data a world loads as the eye moves (places/<id>/world/, written by its data/world.py);
+//                      a world is a place whose meta says engine: 'world' (engine/world/app.js runs it)
 //   index.html         the list of places
 //   places.json        the same list as data, for Sonic Hub's Portal (served with CORS, see site/serve.json)
 // usage: node build.mjs [--min]
@@ -47,11 +46,10 @@ const planSvg = p => (p ? `<svg viewBox="-4 -4 ${p.box[0] + 8} ${p.box[1] + 8}" 
 async function buildPlace(id, tpls) {
   const meta = (await import(pathToFileURL(at('places', id, 'meta.js')).href)).default;
   if (meta.id !== id) throw new Error(`places/${id}/meta.js says its id is "${meta.id}"`);
-  // a world (engine/world) or a place of many scenes (engine/cells) brings the data it loads as the walker goes
-  const world = meta.engine === 'world', cells = meta.engine === 'cells', tpl = world ? tpls.world : tpls.place;
-  if ((world || cells) && fs.existsSync(at('places', id, 'world'))) fs.cpSync(at('places', id, 'world'), at('dist', 'world', id), { recursive: true });
+  const world = meta.engine === 'world', tpl = world ? tpls.world : tpls.place;
+  if (world && fs.existsSync(at('places', id, 'world'))) fs.cpSync(at('places', id, 'world'), at('dist', 'world', id), { recursive: true });
   const r = await build({
-    stdin: { contents: `import place from './places/${id}/place.js';\nimport { run } from './engine/${world ? 'world/' : cells ? 'cells/' : ''}app.js';\nrun(place);\n`, resolveDir: root, loader: 'js' },
+    stdin: { contents: `import place from './places/${id}/place.js';\nimport { run } from './engine/${world ? 'world/' : ''}app.js';\nrun(place);\n`, resolveDir: root, loader: 'js' },
     bundle: true, format: 'esm', external: ['three'], minify: min, write: false, target: 'es2020', legalComments: 'none',
   });
   const src = r.outputFiles[0].text;

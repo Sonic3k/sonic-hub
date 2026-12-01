@@ -49,16 +49,8 @@ function grainLines(g, x, y, w, h, R, n, a) {
 const cache = new Map();
 const once = (key, fn) => { let v = cache.get(key); if (!v) cache.set(key, v = fn()); return v; };
 export const texKeys = () => [...cache].map(([k, t]) => `${t.image.width}x${t.image.height} ${k}`);
-/* A place made of scenes (engine/cells) builds one scene at a time and lets go of those it has left: what a scene alone
-   drew can be dropped from the caches here (and freed from the screen's memory), to be drawn again if it is ever wanted.
-   texDrop(set) takes the textures and materials a scene used that no other scene still uses. */
-export function texDrop(objs) {
-  let n = 0;
-  for (const [k, t] of [...cache]) if (objs.has(t)) { cache.delete(k); n++; }
-  for (const [k, m] of [...mats]) { const x = m.isPlain ? m.mat : m; if (objs.has(x)) mats.delete(k); }
-  return n;
-}
 
+/** plain wood, grain along U · 1 m */
 export const woodTex = (base, seed = 1) => once('wood' + base + seed, () => canvasTex(512, 512, (g, w, h) => {
   const R = rng(seed * 977 + 13);
   g.fillStyle = base; g.fillRect(0, 0, w, h);

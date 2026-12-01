@@ -1,6 +1,6 @@
 /* What this place says: the cards behind the bright dots, the word that goes with a year, and the list of what is
    real and what is guessed. Everything said here is either read off the archive (and says where), or marked as a guess. */
-import { YEARS, WALL, atOf, clockOf, PIANO_FROM } from './era.js';
+import { YEARS, WALL, atOf, PIANO_FROM } from './era.js';
 import { pcAt, phoneAt } from '../../engine/hub.js';
 
 export const notes = {
@@ -37,7 +37,7 @@ export const sayYear = year => { const Y = YEARS[year]; return `${Y.pc.name}, ${
 
 /** what opens when a bright dot is touched: { title, body } — body is a list of ['p', text, class?], ['ul', [items]], ['a', text, address] */
 export function card(id, { year, hour, extra }) {
-  const Y = YEARS[year], at = atOf(year, hour), when = `${clockOf(hour)} ngày 15/6/${year}`;
+  const Y = YEARS[year], at = atOf(year, hour), when = `${hour === 'toi' ? '21:00' : '18:05'} ngày 15/6/${year}`;
   switch (id) {
     case 'pc': {
       const b = [['p', `${Y.pc.name} — ${Y.pc.model}.`], ['p', `${Y.pc.os} · ${Y.pc.web} · ${Y.pc.ym}`], ['p', `Dùng: ${Y.pc.used}.`, 'dim'],

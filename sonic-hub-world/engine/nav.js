@@ -233,17 +233,5 @@ export function setupNav(camera, dom, solids, hooks = {}, opts = {}) {
     solidsNear(x, z) { return [...around(x, z)]; },
     getPose() { return [+pos.x.toFixed(2), +pos.y.toFixed(2), +pos.z.toFixed(2), Math.round(((heading % 360) + 360) % 360), Math.round(pitch)]; },
     startTour, stopTour: cancelAuto,
-    /** a place of many scenes (engine/cells): the walker is put into the next one, with its own solids, bounds and floor */
-    reset(o) {
-      cancelAuto(); fly = null; target = null;
-      file(o.solids || []); bounds = o.bounds || { x0: -1e6, x1: 1e6, z0: -1e6, z1: 1e6 }; floorAt = o.floor || null;
-      if (o.speed) walk = o.speed; if (o.tapRange) tapRange = o.tapRange;
-      if (o.pose) { pos.set(o.pose[0], o.pose[1], o.pose[2]); heading = o.pose[3]; pitch = o.pose[4]; }
-      feet = floorAt ? floorAt(pos.x, pos.z, pos.y - EYE) : 0; if (floorAt) pos.y = feet + EYE;
-      apply();
-    },
-    /** the pace of a walk (m/s): on foot, or on a bicycle */
-    setSpeed(v) { walk = v; },
-    get speed() { return walk; },
   };
 }

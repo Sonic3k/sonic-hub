@@ -137,11 +137,10 @@ export function setupLight(renderer, scene, cfg) {
   }
   /** the clouds drift (a few metres a minute, seen from below) */
   function tick(dt) { skyU.uWind.value.x += dt * 0.004; skyU.uWind.value.y += dt * 0.0015; }
-  /** gives back what these lights hold on the card — when a place a world's door led into is left again, or a scene of
-      a place of many scenes is let go (engine/cells): the sky, the hours' surroundings and the room painted for
-      reflections, the shadow map. The lights themselves go with their scene. */
+  /** gives back what these lights hold on the card, when a place a world's door led into is left again: the sky, the
+      hours' surroundings and the room painted for reflections, the shadow map. The lights themselves go with their scene. */
   function dispose() {
-    for (const o of [sky, sun, sun.target, hemi, ...Object.values(lamps)]) o.removeFromParent();   // (not scene.remove: engine/cells hands these lights a stand-in for its scene, which can only add)
+    for (const o of [sky, sun, sun.target, hemi, ...Object.values(lamps)]) o.removeFromParent();
     sky.geometry.dispose(); sky.material.dispose(); for (const rt of held) rt.dispose(); held.length = 0;
     for (const t of Object.values(envs)) t.dispose();
     sun.dispose(); hemi.dispose(); for (const l of Object.values(lamps)) l.dispose();
