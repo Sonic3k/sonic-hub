@@ -1026,6 +1026,11 @@ def build(W, bounds):
     SHEET[:] = [tiles, None]; counts.clear(); counts.update(keep)
     place = {ij: {k: v for k, v in t.items() if k in 'kocmypsw'} for ij, t in place.items()}
     counts['corners'] = S['audit']['corners']
+    def bed(x, z, deg):
+        """does a lot's car stand on a planted bed (a median's, an island's): then the stall is not there"""
+        on = S['on_bed'](x, z, deg) > 0.3
+        if on: S['audit']['lot cars kept off a planted bed'] += 1
+        return on
     for sv in service:
         if sv['esa']: continue
         lines('r', [int(round(sv['hw'] * 10)), 1], rdp(sv['p'], 0.3)); counts['service'] += 1
@@ -1039,11 +1044,15 @@ def build(W, bounds):
                 cx, cz = x + rt[0] * side * off, z + rt[1] * side * off; fx, fz = x + rt[0] * side * (off + 2.2), z + rt[1] * side * (off + 2.2)
                 hh = h32('car', round(cx * 2), round(cz * 2))
                 k = side if (hh >> 8) % 4 else -side                                        # mostly nose in to the kerb, away from the aisle
-                if hh % 100 < 58 and not paved(cx, cz, 2.2, sv['id']) and not paved(fx, fz, 0.4, sv['id']) and not built(cx, cz) and not built(fx, fz) and clear(cx, cz, math.degrees(math.atan2(rt[1], rt[0])), None, 0):
+                if hh % 100 < 58 and not paved(cx, cz, 2.2, sv['id']) and not paved(fx, fz, 0.4, sv['id']) and not built(cx, cz) and not built(fx, fz) and not bed(cx, cz, math.degrees(math.atan2(rt[1], rt[0]))) \
+                        and clear(cx, cz, math.degrees(math.atan2(rt[1], rt[0])), None, 0):
                     point('p', cx, cz, [int(round(math.degrees(math.atan2(rt[1] * k, rt[0] * k)))), (hh >> 12) % 10], [5]); counts['parked cars'] += 1
                 d += 2.75
     S['audit']['parked cars on a crossing or another street\'s roadway'] = sum(1 for x, z, deg, own, lay in PLACED if not S['car_clear'](x, z, deg, own, lay))
-    S['audit']['parked cars standing on a planted bed'] = sum(1 for x, z, deg, own, lay in PLACED if lay == 0 and S['on_bed'](x, z, deg) > 0.3)   # (median: a lot in the middle is that lot)
+    bed_cars = [(round(x, 1), round(z, 1)) for x, z, deg, own, lay in PLACED if lay == 0 and S['on_bed'](x, z, deg) > 0.3]   # (median: a lot in the middle is that lot)
+    S['audit']['parked cars standing on a planted bed'] = len(bed_cars)
+    if os.environ.get('STREETS_WHERE') and bed_cars:                               # (… and where, for whoever looks: <file>.cars.json)
+        json.dump(bed_cars, open(os.environ['STREETS_WHERE'] + '.cars.json', 'w'))
 
     # ── buildings, lots, greens, the railway ──
     def bkind(tg, h, area):

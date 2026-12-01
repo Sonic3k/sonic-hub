@@ -567,6 +567,12 @@ for (const [name, vp] of [['upright', { width: 390, height: 743 }], ['on its sid
   ok('a divided road\'s middle is opened at a crossing only where a way runs across it (two streets facing each other keep the median between them)',
     A['crossings whose middle is opened with no way across'] === 0,
     `${A['crossings whose middle is opened with no way across']} crossings opened with no way across; ${A['crossings of streets facing across a middle, paved each on its own'] || 0} crossings of streets facing across a middle, each paved on its own`);
+  ok('a lot between a divided road\'s roadways is that lot: no planted bed inside a mapped lot, no parked car on a planted bed',
+    A['m2 of planted bed inside a mapped lot'] === 0 && A['parked cars standing on a planted bed'] === 0,
+    `${A['m2 of planted bed inside a mapped lot']} m² of bed in a lot, ${A['parked cars standing on a planted bed']} parked cars on a bed (${A['lot cars kept off a planted bed'] || 0} lot cars kept off one); ${A['medians cut where a lot is in the middle'] || 0} medians cut round a lot`);
+  ok('no bed or kerb across a marked crosswalk: a median or island it crosses is open for it, as in mid-block',
+    A['marked crosswalks with a bed or a kerb across them'] === 0,
+    `${A['marked crosswalks with a bed or a kerb across them']} crosswalks blocked; ${A['medians opened for a crosswalk across them'] || 0} medians opened, ${A['medians and islands cut for a crosswalk across them'] || 0} outlines cut for one`);
   const { makeBuilder } = await import('../../engine/world/tilework.js'), build = makeBuilder();
   // (where a walk's width is known: Continental's flag of 5 ft in his photographs of 2015, Sepulveda's 3 m and Mariposa's 6 ft in Street View, Nash's west walk under the Green Line in IMG_1787)
   const WALKS = [{ name: 'Continental', at: [331, 89], r: 40, want: 1.5 }, { name: 'Sepulveda by the shops', at: [-100, 20], r: 40, want: 3.0 }, { name: 'Mariposa by the hotel', at: [40, -79], r: 40, want: 1.8 },
