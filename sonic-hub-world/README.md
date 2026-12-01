@@ -262,6 +262,16 @@ load, and what a frame may cost is checked.
   that path; never from differences between points (that made the car twitch on a straight street). `camry.js` is
   the cabin of his black 2014 Camry, drawn in a pass of its own over the world; `headunit.js` the screen in the
   middle, which plays his own lists from Sonic Hub's music library.
+  **From place to place.** The routes are made for every ordered pair of the region's places where his car stands (the
+  atlas's ids: the hotel's lot, the garage's stall, Amie's lot, the three spots at 20606 Anza, the centre on Inglewood
+  Ave), by the ways he named — Inglewood Ave and Hawthorne Blvd between the AT&T campus and Torrance, both — and the
+  quickest streets where he named none (`('any',)`). A route is how the car leaves its spot (`DEPART`), the streets
+  between, and how it arrives (the ends of the routes home; the garage's way up; the hotel's aisle); its id is
+  `<from>-<to>[-<via>][-<spot>]`, and it says what it joins: `fromPlace`, `fromSpot`, `toPlace`, `toSpot`, `via` (the
+  words he reads), `park` (the stall at its end, for every destination) and `start` (the car's pose at the spot it
+  leaves). Where the map draws a ramp across a street's or a freeway's lanes — an exit begun at the freeway's middle
+  line, a ramp joining it there, a ramp's mouth drawn from a street's middle line — that stretch is no lane: the
+  car's line takes the ramp from where it has left the lanes and turned onto its own course.
 - **On foot, and through doors.** Where a drive ends at a stall the page fades and he stands by the car; from there
   `engine/world/foot.js` lets him walk and go in. There is ONE walker for the page — `engine/nav.js`, the hands of a
   place (the left thumb's stick, a drag to look, a tap on the ground, the keys), told what it walks in. A site says
