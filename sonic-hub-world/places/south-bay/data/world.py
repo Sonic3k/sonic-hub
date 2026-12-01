@@ -2316,6 +2316,24 @@ SITE_GROUND = [tuple(a) for a in HUEOI['walk']['area'] + AMIE['walk']['area']] +
 # Mariposa east and west: the ends of those roadways just beyond that place's ground), and the speed they keep (m/s).
 ESA_TRAFFIC = [((-125.6, -279.9), (-116.5, 281.2), 15.0), ((-100.7, 267.9), (-108.5, -335.6), 15.0), ((-309.0, -79.5), (781.4, -80.3), 12.0), ((781.4, -80.3), (-309.0, -79.5), 12.0)]
 ESA_DIR = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'esa-el-segundo-2015'))
+ROUTE_AUDIT, HELD_ROUTES = {}, []
+def audit(r):
+    """what is wrong with a route's line, as the checks measure it → [why, …] (empty: nothing)"""
+    why = []
+    if r['outside'][0] > 1.0: why.append('the line leaves the pavement by %.2f m (at %.0f m)' % tuple(r['outside']))
+    if r.get('y'):                                                                # (the push a change of slope gives at the most the street allows: v² · how fast the slope turns, the slope over 3 m as the page takes it)
+        y = [v / 1000.0 for v in r['y']]; n = len(y); lim = r['lim']; li = 0; worst = (0.0, 0.0); vv = []
+        for i in range(n):                                                         # (the speed the drive may have: the street's, what the bend takes, braking 1.7 and pulling away 1.45 m/s², as drive.js)
+            while li + 1 < len(lim) and lim[li + 1][0] <= i * 0.5: li += 1
+            vv.append(min(lim[li][1], math.sqrt(1.9 / max(1e-4, abs(r['k'][i] / 1e6)))))
+        for i in range(n - 2, -1, -1): vv[i] = min(vv[i], math.sqrt(vv[i + 1] ** 2 + 2 * 1.7 * 0.5))
+        for i in range(1, n): vv[i] = min(vv[i], math.sqrt(vv[i - 1] ** 2 + 2 * 1.45 * 0.5))
+        g = [(y[min(n - 1, i + 3)] - y[max(0, i - 3)]) / max(0.5, 0.5 * (min(n - 1, i + 3) - max(0, i - 3))) for i in range(n)]
+        for i in range(1, n):
+            p = vv[i] ** 2 * abs(g[i] - g[i - 1]) / 0.5
+            if p > worst[0]: worst = (p, i * 0.5)
+        if worst[0] > 1.8: why.append('a change of slope pushes %.1f m/s² (at %.0f m)' % worst)   # (at the MOST the drive may go there: an upper bound — the checks measured 1.30 on the routes home where this says 1.52 — so the gate is 1.8; the checks' 1.5 stays theirs)
+    return why
 def main():
     out = sys.argv[1]; W = World(sys.argv[2:])
     # The tiles this run makes: El Segundo's square as before (x −1000…2000, z −2000…1000), and every tile within 1 km of
@@ -2393,6 +2411,17 @@ def main():
         if r.get('park') and 'toPlace' in r: stands.setdefault((r['toPlace'], r['toSpot']), r['park'])
     for r in routes:
         if 'fromPlace' in r: r['start'] = stands.get((r['fromPlace'], r['fromSpot']))
+    # The routes' audit: what the checks would find wrong with a route's line, measured here on every route built, so that
+    # no route brings it back unseen. A route that fails is HELD: built, but not offered (left out of routes.json and of
+    # routes/, listed in index.json `held` with why): the page then says there is no drive from there yet.
+    held = []
+    for r in routes:
+        why = audit(r)
+        if why: held.append(dict(id=r['id'], why=why))
+    ROUTE_AUDIT.update({'routes whose line leaves the pavement by > 1.0 m': sum(1 for h in held if any(w.startswith('the line leaves') for w in h['why'])),
+                  'routes whose slope pushes > 1.8 m/s² (at the most the drive may go)': sum(1 for h in held if any(w.startswith('a change of slope') for w in h['why']))})
+    HELD_ROUTES[:] = held
+    routes = [r for r in routes if r['id'] not in {h['id'] for h in held}]
     os.makedirs(os.path.join(out, 'routes'), exist_ok=True)
     for f in os.listdir(os.path.join(out, 'routes')): os.remove(os.path.join(out, 'routes', f))
     for r in routes:
@@ -2401,11 +2430,12 @@ def main():
         json.dump([dict(id=r['id'], name=r['name'], frm=r['frm'], to=r['to'], length=r['length'], home=r.get('home'), by=r.get('by'),
                         **{k: r[k] for k in ('fromPlace', 'fromSpot', 'toPlace', 'toSpot', 'via', 'park', 'start') if k in r}) for r in routes], f, separators=(',', ':'), ensure_ascii=False)
     with open(os.path.join(out, 'index.json'), 'w') as f:
-        json.dump(dict(v=1, tile=T, origin=[LAT0, LON0], bounds=bounds, tiles=index, signals=S['audit']['signals'], counts={k: round(v) for k, v in counts.items()}, long_spans=LONG_SPANS, steps=STEPS, abutments_out=ABUT_OUT, over_walk=OVER_WALK, streets={k: round(v) for k, v in sorted(S['audit'].items())}), f, separators=(',', ':'))
+        json.dump(dict(v=1, tile=T, origin=[LAT0, LON0], bounds=bounds, tiles=index, held=HELD_ROUTES, signals=S['audit']['signals'], counts={k: round(v) for k, v in counts.items()}, long_spans=LONG_SPANS, steps=STEPS, abutments_out=ABUT_OUT, over_walk=OVER_WALK, streets={k: round(v) for k, v in sorted(S['audit'].items())}), f, separators=(',', ':'))
     print(len(index), 'tiles,', total // 1024, 'kB;', dict(counts))
     print(' the hotel place\'s own streets: %d squares, %d kB; its cars\' lanes:' % (len(place), len(body) // 1024), ['%d m at %.1f m/s, stops %s' % (len(l['p']) - 2, l['v'], l['stops']) for l in lanes])
     print(' roads eased into curves: %d (of their points %d moved, %.2f m at most; %d added)' % W.eased)
     print(' streets:', dict(sorted(S['audit'].items())))
+    print(' routes\' audit:', ROUTE_AUDIT, '· held:', len(HELD_ROUTES), [(h['id'], h['why']) for h in HELD_ROUTES])
     for r in routes: print(' route', r['id'], r['length'], 'm · strays', r['stray'], 'm from the lane\'s line at most · the line', r['outside'][0], 'm outside the streets\' pavement at most (at', r['outside'][1], 'm) ·', round(sum(b - a for a, b in r['straight'])), 'm straight ·', len(r['ctl']), 'controls', r['ctl'], '· turns', r['turns'])
 
 if __name__ == '__main__': main()

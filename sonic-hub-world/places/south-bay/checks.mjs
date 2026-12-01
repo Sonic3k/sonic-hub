@@ -32,6 +32,11 @@ const ONLY = (process.env.ROUTES || '').split(',').filter(Boolean), wanted = id 
   const listed = JSON.parse((await import('fs')).readFileSync(new URL('./world/routes.json', import.meta.url))), PLACES = ['extended-stay', 'att', 'amie-20710', 'anza-20606', 'pho-hue-oi'];
   const labelled = r => PLACES.includes(r.fromPlace) && PLACES.includes(r.toPlace) && r.fromPlace !== r.toPlace && r.fromSpot && r.toSpot && r.via && r.park && Number.isFinite(r.park.x) && Number.isFinite(r.park.a) && r.park.eye && r.start && Number.isFinite(r.start.x);
   const named = r => [...hotel, ...home, ...out].some(q => q.id === r.id) || /^(esa|att|amie|anza|hueoi)-(esa|att|amie|anza|hueoi)(-(inglewood|hawthorne))?(-(sau-nha|spencer-earl|emerald))?$/.test(r.id);
+  // held (data/world.py audit): built but not offered — none of them in routes.json or routes/, each with why
+  const held = JSON.parse((await import('fs')).readFileSync(new URL('./world/index.json', import.meta.url))).held || [];
+  console.log(`held: ${held.length} — ${held.map(h => `${h.id} (${h.why.join('; ')})`).join(' · ') || 'none'}`);
+  const fsx = await import('fs');
+  ok('no held route is offered', held.every(h => !routes.some(r => r.id === h.id) && !(listed.some(r => r.id === h.id)) && !fsx.existsSync(new URL(`./world/routes/${h.id}.json`, import.meta.url))), `${held.length} held, none offered`);
   ok('every route says what it joins: places and spots, the way, the stall at its end, where it starts', listed.length === routes.length && listed.every(labelled) && listed.every(named),
     `${listed.length} routes; ${listed.filter(r => !labelled(r) || !named(r)).map(r => r.id).join(', ') || 'all labelled and named by rule'}`);
   for (const r of routes) {
