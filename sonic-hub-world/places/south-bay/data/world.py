@@ -1205,7 +1205,9 @@ def split_by_height(W, roads, prof):
     return pieces
 
 def via_test(t, rec):
-    """does a way belong to a stage of a route: ('name', names…), ('ref', ref) (a motorway), ('way', id)"""
+    """does a way belong to a stage of a route: ('name', names…), ('ref', ref) (a motorway), ('way', id), ('any',) (any
+    road, not a service way: a stretch he never named, taken the quickest way)"""
+    if t[0] == 'any': return 'cls' in rec
     if t[0] == 'name': return rec.get('name') in t[1:]
     if t[0] == 'ref': return rec.get('cls') == 'motorway' and rec.get('tg', {}).get('ref') == t[1]
     return rec['id'] == t[1]
@@ -1876,8 +1878,15 @@ def route(W, roads, service, S, spec):
     for i, k in enumerate(legi):
         nm = meta[k].get('name', '')
         if not names or names[-1][1] != nm: names.append([round(cl[i], 1), nm])
-    park = parked(roads, service, spec) if spec.get('park') else None
-    return dict(id=spec['id'], name=spec['name'], frm=spec['from'], to=spec['to'], home=spec.get('home'), park=park, by=spec.get('by'), note=spec.get('note'), length=round(cl[-1], 1), stray=round(stray, 2), outside=[round(outside[0], 2), round(outside[1], 1)],
+    if spec.get('park') == 'end':                                                  # a drive that ends in its stall by itself (a part drawn by hand: the hotel's aisle, the garage's level 3): the car as it stands there — its middle 1.39 m ahead of the back axle — and he on the way it came, 4.6 m back along the path (6 m behind its middle), looking at it
+        hx, hz = math.cos(th[-1]), math.sin(th[-1]); ex = at(p, cl, max(0.0, cl[-1] - 4.6))[0]
+        park = dict(x=round(p[-1][0] + hx * WHEELBASE / 2, 2), z=round(p[-1][1] + hz * WHEELBASE / 2, 2), a=round(math.atan2(hz, hx), 4), eye=[round(ex[0], 2), round(ex[1], 2)])
+        park['at'] = [park['x'], park['z']]
+        if abs(yy[-1]) > 0.01: park['y'] = round(yy[-1], 3)
+    else: park = parked(roads, service, spec) if spec.get('park') else None
+    places = {k: spec[k] for k in ('fromPlace', 'fromSpot', 'toPlace', 'toSpot') if k in spec}
+    if 'way' in spec: places['via'] = spec['way']                                  # (the words he reads for the way it goes: `via` in the spec is its stages)
+    return dict(id=spec['id'], name=spec['name'], frm=spec['from'], to=spec['to'], **places, home=spec.get('home'), park=park, by=spec.get('by'), note=spec.get('note'), length=round(cl[-1], 1), stray=round(stray, 2), outside=[round(outside[0], 2), round(outside[1], 1)],
                 pts=[int(round(v * 1000)) for pt in p for v in pt], hd=[int(round(a * 1e5)) for a in th], k=[int(round(c * 1e6)) for c in kap],
                 lim=lim, band=band, ctl=sorted(ctl), turns=tl, names=[[s, (names[k - 1][1] if n == 'Nhánh nối' and k and names[k - 1][1].startswith(('Nhánh', 'Lối ra')) else n)] for k, (s, n) in enumerate(names)], straight=straight, **(dict(y=[int(round(v * 1000)) for v in yy]) if any(yy) else {}))
 
@@ -2147,6 +2156,74 @@ ROUTES.append(dict(id='anza-hueoi', name='20606 Anza Ave → Phở Huế Ơi (qu
                    by='qua Anza Ave, W 190th St, Inglewood Ave', a=(3113.9, 8917.8), begin=(3113.7, 8845.3),
                    via=[('way', '365566065'), ('name', 'Spencer Street'), ('name', 'Anza Avenue'), ('name', 'West 190th Street')] + _INGLEWOOD, signals=[tuple(HUEOI['arrive']['signal'])], **_HUEOI))
 
+# ── routes: from every place of this region where his car stands to every other (atlas/atlas.json: the places' and spots' ids) ──
+# He asked (1/12/2026) to drive "from anywhere to anywhere"; the routes he named are examples. A route is made of three
+# parts: how the car leaves its place (DEPART: the garage's way down from his stall on level 3, the hotel's aisle and its
+# way out onto Mariposa, the alley north from the gate with the bins, Amie's drive down to Emerald St, the centre's way
+# out onto Inglewood Ave), the streets between (the ways he named: Inglewood Ave or Hawthorne Blvd between the AT&T campus
+# and Torrance, both; a stretch he never named — the hotel to I-105 and back — taken the quickest way, `('any',)`), and
+# how it arrives at a spot (ARRIVE: the ends the routes home have always had; the garage's portal and way up, the
+# hotel's way in and aisle). Each route says what it joins: fromPlace, fromSpot, toPlace, toSpot, via (the words he
+# reads), and the car's stall at the end (park) — for the hotel's lot and the garage's stall the very pose the drive
+# ends in. Its id: <from>-<to>[-<via>][-<spot>], `via` only where two ways are known, the spot only where the place has
+# more than one. The eleven routes made before keep their ids and lines and are only labelled here.
+_AT = {'att': ('att', 'nha-de-xe'), 'esa': ('extended-stay', 'bai-xe'), 'amie': ('amie-20710', 'bai-xe'), 'hueoi': ('pho-hue-oi', 'truoc-quan'), 'anza': ('anza-20606', 'sau-nha')}
+_SPOT = {'a': 'sau-nha', 'b': 'spencer-earl', 'c': 'emerald'}
+_LABEL = {'esa-att': ('esa', 'att', None, 'Mariposa, Nash St'), 'att-esa': ('att', 'esa', None, 'Nash St, Mariposa'), 'att-amie': ('att', 'amie', None, 'Hawthorne Blvd'),
+          'att-hueoi': ('att', 'hueoi', None, 'Inglewood Ave'), 'anza-hueoi': ('anza', 'hueoi', None, 'Inglewood Ave')}
+_LABEL.update({'att-anza-%s%s' % (k, e): ('att', 'anza', _SPOT[e], by) for k, (by, _) in _WAYS.items() for e in 'abc'})
+for _r in ROUTES:
+    _f, _t, _s, _w = _LABEL[_r['id']]
+    _r.update(fromPlace=_AT[_f][0], fromSpot=_AT[_f][1], toPlace=_AT[_t][0], toSpot=_s or _AT[_t][1], way=_w)
+    if not _r.get('park'): _r['park'] = 'end'                                      # (the hotel's lot, the garage's stall: where the drive itself ends)
+_ANY, _I105, _I405, _NASHS = ('any',), ('ref', 'I 105'), ('ref', 'I 405'), ('name', 'North Nash Street')
+_ALLEY, _AW = ('way', '365566065'), ('way', AMIE['arrive']['way'])
+_N = lambda *n: ('name',) + n
+_SP, _AV, _W190, _HAW, _EM, _AMIE_AVE = _N('Spencer Street'), _N('Anza Avenue'), _N('West 190th Street'), _N('Hawthorne Boulevard'), _N('Emerald Street'), _N('Amie Avenue')
+_ESA_HEAD = ROUTES[0]['head']; _ESA_TAIL = ROUTES[1]['tail']
+# GUESSED: where a car leaving the centre waits for the signal it shares with W 152nd St (no limit line seen on its way
+# out): at the mouth, the kerb line's way in; it leaves by the south half of the throat (two lanes out: the survey's arrows).
+_HUEOI_OUT = [(3084.0, 3268.6), (3091.0, 3268.6), (3095.5, 3268.6)]
+DEPART = {'att': dict(a=_NASH, head=[(x, z) for x, z, _ in _DOWN], head_y=[y for _, _, y in _DOWN], head_v=4.5, head_name='Nhà để xe 940 N Nash', gates=_GATES(GARAGE['lanesOut'][0])),
+          'esa': dict(a=(34.6, -74.0), head=_ESA_HEAD, head_v=3.4, head_name='Bãi xe Extended Stay'),
+          'anza': dict(a=(3113.9, 8917.8), begin=(3113.7, 8845.3)),
+          'amie': dict(a=tuple(AMIE['arrive']['gate']), begin=tuple(AMIE['arrive']['gate'])),
+          'hueoi': dict(a=(3111.0, 3268.6), head=_HUEOI_OUT, head_v=3.4, head_name='Lối ra khu Vons', signals=[(3093.0, 3268.6)])}
+_FROM = {'att': 'AT&T (DirecTV) · nhà để xe 940 N Nash St, tầng 3', 'esa': 'Extended Stay America, El Segundo', 'anza': '20606 Anza Ave · sau nhà',
+         'amie': '20710 Amie Ave · Emerald Victoria', 'hueoi': 'Phở Huế Ơi · 4051 Inglewood Ave'}
+def _arrive(to, spot):
+    if to == 'att': return dict(b=_UP[0][:2], tail=[(x, z) for x, z, _ in _UP], tail_y=[y for _, _, y in _UP], tail_v=4.5, tail_name='Nhà để xe 940 N Nash', gates=_GATES(GARAGE['laneIn']), park='end', to=_FROM['att'])
+    if to == 'esa': return dict(b=(31.0, -74.0), tail=_ESA_TAIL, tail_v=3.4, tail_name='Bãi xe Extended Stay', park='end', to=_FROM['esa'])
+    if to == 'anza': e = {v: k for k, v in _SPOT.items()}[spot]; return dict(b=ENDS[e][0], park=PARK[e], home=e, note=ENDS[e][3], to=ENDS[e][2])
+    if to == 'amie': return dict(b=tuple(AMIE['arrive']['gate']), park=dict(AMIE['arrive']['park']), home='amie', note='Xe đỗ trong nhà xe phía đông của khu nhà, vào từ lối xe trên Emerald St.', to=_FROM['amie'])
+    return dict(_HUEOI)
+_MORE = {'sau-nha': [_ALLEY], 'spencer-earl': [], 'emerald': [_N('Earl Street'), _EM]}     # (as the routes home end: ENDS)
+_TO_TOR = {'Inglewood Ave': [_INGLEWOOD[0], _W190, _AV], 'Hawthorne Blvd': [_HAW]}     # off I-405 into Torrance, before the street of the end
+_OUT_OF = {'anza': {'Inglewood Ave': [_ALLEY, _SP, _AV, _W190, _INGLEWOOD[0], _I405], 'Hawthorne Blvd': [_ALLEY, _SP, _HAW, _I405]},
+           'amie': {'Inglewood Ave': [_AW, _EM, _AV, _W190, _INGLEWOOD[0], _I405], 'Hawthorne Blvd': [_AW, _EM, _HAW, _I405]}}
+def _into(to, spot, by):                                                           # from I-405 to a spot in Torrance
+    return _TO_TOR[by] + ([_SP] + _MORE[spot] if to == 'anza' else [_EM, _AW])
+def _pair(frm, to, spot, by, via, signals=()):
+    """one route of the region: frm → to (its spot), the stages between"""
+    rid = '-'.join([frm, to] + ([by.split()[0].lower()] if by and (frm in ('att', 'esa')) != (to in ('att', 'esa')) and {frm, to} & {'anza', 'amie'} else []) + ([spot] if to == 'anza' else []))
+    D, A = dict(DEPART[frm]), _arrive(to, spot)
+    spec = dict(D, **{k: v for k, v in A.items() if k not in ('signals', 'gates')}, id=rid, way=by,
+                fromPlace=_AT[frm][0], fromSpot=_AT[frm][1], toPlace=_AT[to][0], toSpot=spot or _AT[to][1], via=via,
+                gates=D.get('gates', []) + A.get('gates', []), signals=D.get('signals', []) + list(signals) + A.get('signals', []))
+    spec['from'] = _FROM[frm]; spec['name'] = '%s → %s (qua %s)' % (_FROM[frm].split(' · ')[0] if frm != 'att' else 'Nhà để xe 940 N Nash', spec['to'], by); spec['by'] = 'qua ' + by
+    return spec
+_RAMP = [tuple(HUEOI['arrive']['ramp'])]                                         # (the signal at the foot of I-405's exit onto Inglewood Ave northbound)
+_NEW = []
+# (2) the ways back: from home to work (his ways home the other way round), from the restaurant home and to work, from Amie to work
+for _by in ('Inglewood Ave', 'Hawthorne Blvd'):
+    _NEW.append(_pair('anza', 'att', None, _by, _OUT_OF['anza'][_by] + [_I105, _NASHS]))
+for _s in ('sau-nha', 'spencer-earl', 'emerald'):
+    _NEW.append(_pair('hueoi', 'anza', _s, 'Inglewood Ave', [_INGLEWOOD[0], _W190, _AV, _SP] + _MORE[_s]))
+_NEW.append(_pair('hueoi', 'att', None, 'Inglewood Ave', [_INGLEWOOD[0], _I405, _I105, _NASHS]))
+for _by in ('Inglewood Ave', 'Hawthorne Blvd'):
+    _NEW.append(_pair('amie', 'att', None, _by, _OUT_OF['amie'][_by] + [_I105, _NASHS]))
+ROUTES_NEW = _NEW
+
 # ── bridges: how a bridge meets what is under it ──
 # A bridge's piers (bents: one column under a ramp, two or three across a freeway's deck, a cap over them) stand on
 # ground nothing else uses (world.py: ground_free, under_deck) — never on a street's pavement, a walk, an apron, the
@@ -2242,12 +2319,18 @@ def main():
                 'export const TILES = ' + body + ';\n'
                 'export const LANES = ' + json.dumps(lanes, separators=(',', ':')) + ';\n')
     # each route in a file of its own (a page loads the one it drives); routes.json lists them
+    # where the car stands at the place a route leaves from: the stall a route to that spot ends in (a drive from a stall
+    # under a house, or from the garage's third floor, begins there as surely as one arriving ends there)
+    stands = {(r['toPlace'], r['toSpot']): r['park'] for r in routes if r.get('park') and 'toPlace' in r}
+    for r in routes:
+        if 'fromPlace' in r: r['start'] = stands.get((r['fromPlace'], r['fromSpot']))
     os.makedirs(os.path.join(out, 'routes'), exist_ok=True)
     for f in os.listdir(os.path.join(out, 'routes')): os.remove(os.path.join(out, 'routes', f))
     for r in routes:
         with open(os.path.join(out, 'routes', r['id'] + '.json'), 'w') as f: json.dump(r, f, separators=(',', ':'))
     with open(os.path.join(out, 'routes.json'), 'w') as f:
-        json.dump([dict(id=r['id'], name=r['name'], frm=r['frm'], to=r['to'], length=r['length'], home=r.get('home'), by=r.get('by')) for r in routes], f, separators=(',', ':'), ensure_ascii=False)
+        json.dump([dict(id=r['id'], name=r['name'], frm=r['frm'], to=r['to'], length=r['length'], home=r.get('home'), by=r.get('by'),
+                        **{k: r[k] for k in ('fromPlace', 'fromSpot', 'toPlace', 'toSpot', 'via', 'park', 'start') if k in r}) for r in routes], f, separators=(',', ':'), ensure_ascii=False)
     with open(os.path.join(out, 'index.json'), 'w') as f:
         json.dump(dict(v=1, tile=T, origin=[LAT0, LON0], bounds=bounds, tiles=index, signals=S['audit']['signals'], counts={k: round(v) for k, v in counts.items()}, long_spans=LONG_SPANS, steps=STEPS, abutments_out=ABUT_OUT, over_walk=OVER_WALK, streets={k: round(v) for k, v in sorted(S['audit'].items())}), f, separators=(',', ':'))
     print(len(index), 'tiles,', total // 1024, 'kB;', dict(counts))
