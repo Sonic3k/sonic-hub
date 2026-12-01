@@ -25,6 +25,10 @@ import G from './garage.json';
 import AZ from './anza.json';
 import anza20606 from '../anza-20606/place.js';
 import phoHueOi from '../pho-hue-oi/place.js';
+import { placesOf } from '../../engine/atlas.js';
+
+/* the scenes an inside of this region may be: an ordinary place each (README: "What a place is") */
+const SCENES = { 'anza-20606': anza20606, 'pho-hue-oi': phoHueOi };
 
 export default {
   meta,
@@ -58,15 +62,11 @@ export default {
     { id: 'hueoi-2021', name: 'Khu Vons · Phở Huế Ơi', at: [3025, 3290], reach: 1100, build: o => buildHueOi(o), walk: HUEOI.walk,
       near: { at: [3040, 3270], reach: 320, far: /^hueoi (ground|walls|trees)/ } },
   ],
-  /* the doors that lead into a place and back (engine/world/foot.js) */
-  /* doors that lead into a place of its own (engine/world/foot.js): the bright dot on the door outside, and where he stands
-     when he comes back out. His flat's door looks north over the pool court (his photographs); WHICH of the block's four
-     units is his is GUESSED (the second from the west). */
-  interiors: [
-    { id: 'anza-20606', place: anza20606, door: [3056.05, 1.6, 8835.62], out: [3056.05, 8834.35, 0], name: 'Căn 19, 20606 Anza Ave' },
-    /* the restaurant's one glass leaf under the arcade of the row at 4051 (hueoi.json: doors — the site and the place agree on it there) */
-    { id: 'pho-hue-oi', place: phoHueOi, door: HUEOI.doors[0].door, out: HUEOI.doors[0].out, name: 'Phở Huế Ơi' },
-  ],
+  /* doors that lead into a place of its own (engine/world/foot.js): the bright dot on the door outside, where he stands
+     when he comes back out, its name and the years it is there — all from the atlas (atlas/atlas.json: a place's `inside`).
+     Here only which module builds each scene. */
+  interiors: placesOf('south-bay').flatMap(p => (p.inside || []).filter(i => i.door && SCENES[i.scene]).map(i => ({
+    id: i.scene, place: SCENES[i.scene], door: i.door, out: i.out, name: i.name, from: i.from, to: i.to, of: p.id }))),
   /* the tiles' streets wear the hotel place's own asphalt and sidewalk, so that a street runs on without a seam */
   paving: () => ({ road: X.asphalt('#363636', 9), walk: new THREE.MeshStandardMaterial({ map: concTex('#c6c2b8', 4, true), roughness: 0.9 }) }),
   /* his lists for the road, the one he kept longest first */

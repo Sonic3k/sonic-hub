@@ -31,7 +31,59 @@ sonic-hub-world/
 |---|---|
 | `/` | the list of places |
 | `/places/<id>` | a place. `?at=2007-06-15T18:05` opens it on that year and hour (the hub's own way of naming a moment, as on `/pc?at=`); `#<room>` opens it in that room; `?look=hoat-hinh` opens it drawn that way (see Looks) |
+| `/places/<region>?at=<moment>&to=<place>[&spot=<spot>][&by=foot\|car]` | a region (a world) at that moment, standing at that place of the atlas (beside the car when the moment has one and `by` is not `foot`). `?at=` alone, or nothing, is the region's start |
 | `/places.json` | the list as data (served with CORS): `sonic-hub-web`'s Portal reads it to show what is inside |
+
+## Atlas
+
+The 3D world is for rebuilding memories, and a memory is a point on two axes: **a place and a moment**. Not every
+memory needs a scene: the organisation has to take anything that comes, by adding data, never a page or a piece of code
+of its own. `atlas/atlas.json` is that data — one file, read by the build (the list page, `places.json`), by a world's
+page (the panel *Đi đâu*), by a place's own page (its way back into its region) and, later, by the baker. A name, a
+time or a door is written there once and nowhere else (a site's plan that must know a door too is held equal to it by
+the checks).
+
+- **Region** (`vùng`): one stretch of outdoors streamed tile by tile — a world (South Bay). Its page is `/places/<page>`;
+  a region without outdoors yet has `page: null` (Hà Nội), its places are reached through their insides' own pages.
+- **Place** (`nơi`): a named point in a region — a home, an office, a restaurant, a hotel. One entry.
+- **Inside** (`sau cửa`): a place's interior, a scene of its own (an ordinary place, README "What a place is"), built
+  only when he steps through its door, and given back when he steps out.
+- **Moment** (`lúc`): one for the whole session, written as Sonic Hub writes it (`?at=2015-09-12T18:05`, Vietnam's
+  wall-clock, `engine/hub.js`). Everything in the atlas says from when to when it is there; the year of the moment
+  decides which places are "of this year", whether there is a car, which doors are there, and the page's paper and ink.
+- **Ways of moving**, the same everywhere: on foot (round whatever a site lets him walk), by car when the moment has
+  one (a baked route from where he is), and straight there (*Tới ngay*: the page fades and he stands at the place).
+- **One panel, the same on every screen** (*Đi đâu*, `engine/world/panel.js`): another time here · places near by ·
+  another region · the memories of this year.
+
+The fields (add one where the work needs it, and say so here):
+
+| field | what |
+|---|---|
+| `regions[]` | `id`, `name`, `short`, `page` (the world's place id, or `null`), `years` (the years the region has, its chips), `start` (the year it opens on without `?at=`) |
+| `vehicles[]` | his car: `id`, `name`, `say` (how a sentence names it), `from`, `to` (`"2019-10"`), `regions`. A year none touches has no car: on foot everywhere, no cabin, no *Lái tới* |
+| `places[]` | `id`, `region`, `name`, `short` (the panel's bold line and its header), `address`, `kind` (`nhà`, `chỗ làm`, `quán ăn`…), `level` (0 not built · 1 rough, tiles from the map only · 2 its outside built by hand · 3 with an inside), `site` (the world's site that builds it, or `null`) |
+| `places[].times[]` | `from`, `to` (`"2015-08-17"`, `"2019-03"` or `"2019"`), `what` (what it was then, a few words), `guess` (what of it is guessed, in Vietnamese; shown small) |
+| `places[].spots[]` | where one arrives: `id`, `name`, `foot: [x, z, heading]` (where he stands), `car: [x, z, heading, y]` (where the car stands, or `null`: then the place's first spot with a car is used), `guess`, `src` |
+| `places[].inside[]` | `scene` (a place's id under `places/`), `name`, `from`, `to`, `door: [x, y, z]` (its bright dot), `out: [x, z, heading]` (where he stands coming out); `null` for a scene with no outdoors yet |
+| `routes{}` | per baked route: `from`, `to` (places), `spot` (which spot it ends at), `via` (the words he reads: `Inglewood Ave`) — kept here until the baker writes the same into `routes.json` from the atlas |
+
+Coordinates are the region's world metres (x east, z south, y up); a heading is degrees clockwise from north (a
+route's `park.a` is `(heading − 90)` in radians). `engine/atlas.js` reads it all (which places are of a year, the car of
+a year, how a time and a level are said).
+
+- **Adding a place**: one entry in `places` with its times and a spot (the spot's numbers from what is built — a route's
+  end, a site's plan — never by eye). Level 0 is allowed with no spot: it is listed under *Chưa dựng*.
+- **Adding a time**: one entry in its `times`. The panel's *Lúc khác* marks the year, the list page shows it.
+- **Adding an inside**: build the scene as an ordinary place that keeps the contract of a place entered from a world
+  (`views.cua`, a dot `ra-ngoai`, the world's three hours), list it in the region's `SCENES` (its `place.js`: which
+  module builds which scene) and give it an entry in its place's `inside` with its door, its way out and its years.
+- **Adding a region**: an entry in `regions` (with `page: null` until a world is built for it), then its places.
+
+The standards this follows, by name: **world partition / level streaming** (regions streamed tile by tile, insides
+loaded only when entered); **worldspace and interior cells** (a region is a worldspace, an inside an interior cell
+reached by a door); **map markers and fast travel** (the panel's places, *Tới ngay*); **data layers (phasing) for time**
+(every place, inside and car says when it is there); **spawn points with addresses (deep links)** (`?at=&to=&spot=`).
 
 ## What a place is
 

@@ -1,0 +1,115 @@
+{
+  "note": "The atlas: every region, place, inside, car and route of the 3D world, with from when to when each is there. One source for a name, a time, a door: the build (the list page, places.json), the world page (the panel Đi đâu) and the places' own pages read it. Coordinates are world metres of the region (x east, z south); a heading is degrees clockwise from north. Field by field: README, section Atlas. Whatever is guessed says so in `guess`, in Vietnamese.",
+  "regions": [
+    { "id": "south-bay", "name": "South Bay, California", "short": "South Bay", "page": "south-bay", "years": [2015, 2019, 2020, 2021, 2022], "start": 2019 },
+    { "id": "ha-noi", "name": "Hà Nội", "short": "Hà Nội", "page": null, "years": [2005, 2006, 2007, 2008, 2009, 2010, 2011, 2012], "start": 2007 }
+  ],
+  "vehicles": [
+    { "id": "camry-2014", "name": "Camry 2014 đen", "say": "Camry đen", "from": "2019-10", "to": "2022-12", "regions": ["south-bay"] }
+  ],
+  "places": [
+    {
+      "id": "extended-stay", "region": "south-bay", "name": "Extended Stay America", "short": "Extended Stay", "address": "1910 E Mariposa Ave, El Segundo",
+      "kind": "khách sạn", "level": 3, "site": "esa-el-segundo-2015",
+      "times": [
+        { "from": "2015-08-17", "to": "2015-09-26", "what": "ở, phòng tầng 2 — đợt onsite" },
+        { "from": "2019-03", "to": "2019-06", "what": "ở khách sạn — đợt onsite 2019", "guess": "tháng rời khách sạn năm 2019 là đoán" }
+      ],
+      "spots": [
+        { "id": "bai-xe", "name": "bãi xe", "foot": [41.9, 8.6, 330.6], "car": [39.3, 3.98, 180, 0],
+          "src": "car: where the drive att-esa ends (its last point, the car's middle 1.39 m ahead of the back axle), nose south in the east aisle; foot: beside it, 5.3 m off, looking at it" }
+      ],
+      "inside": [
+        { "scene": "esa-el-segundo-2015", "name": "Phòng 271", "from": "2015-08-17", "to": "2015-09-26", "door": [12.9, 1.45, 38.2], "out": [13.6, 38.2, 270],
+          "guess": "cửa vào đặt ở chân cầu thang gần phòng nhất là đoán",
+          "src": "the stair tower nearest room 271 (plan.js: WINGS.north.towers[1], z 36.6…41.4), at the foot of the flight from the ground walkway (the tour's step at z STAIR.z − 0.8)" }
+      ]
+    },
+    {
+      "id": "att", "region": "south-bay", "name": "Khu AT&T · nhà để xe 940 N Nash St", "short": "Khu AT&T", "address": "940 N Nash St, El Segundo",
+      "kind": "chỗ làm", "level": 2, "site": "garage-940-nash",
+      "times": [
+        { "from": "2015-08", "to": "2015-09", "what": "chỗ làm, năm 2015 còn là DirecTV — đi bộ từ khách sạn" },
+        { "from": "2019-03", "to": "2022-12", "what": "chỗ làm, đỗ xe ở tầng 3 nhà để xe" }
+      ],
+      "spots": [
+        { "id": "nha-de-xe", "name": "nhà để xe, tầng 3", "foot": [837.5, -775.8, 345.3], "car": [836.06, -781.27, 358.9, 7.6],
+          "src": "car: where the drive esa-att ends and the drives from here begin (his stall, garage.json park: level 3, bay 14, stall 1); foot: in the aisle behind it" },
+        { "id": "cua-toa-nha", "name": "trước toà nhà (đi bộ)", "foot": [703.0, -790.0, 90], "car": null,
+          "guess": "chỗ anh đứng trước toà nhà DirecTV năm 2015 là đoán: lề đường Nash, cạnh nhà để xe",
+          "src": "on Nash St's east walk at street level beside the parking structure" }
+      ]
+    },
+    {
+      "id": "amie-20710", "region": "south-bay", "name": "20710 Amie Ave · Emerald Victoria", "short": "20710 Amie Ave", "address": "20710 Amie Ave, Torrance",
+      "kind": "chỗ ở tạm", "level": 2, "site": "amie-20710",
+      "times": [
+        { "from": "2019-03", "to": "2019-09", "what": "ở tạm", "guess": "tháng đến và tháng đi đều là đoán" }
+      ],
+      "spots": [
+        { "id": "bai-xe", "name": "bãi xe", "foot": [4308.7, 8980.6, 74.7], "car": [4314.45, 8979.03, 90, 0],
+          "src": "amie.json arrive.park (the stall is guessed there)" }
+      ]
+    },
+    {
+      "id": "anza-20606", "region": "south-bay", "name": "20606 Anza Ave", "short": "20606 Anza Ave", "address": "Torrance",
+      "kind": "nhà", "level": 3, "site": "anza-2019",
+      "times": [
+        { "from": "2019-09", "to": "2022-03-30", "what": "nhà, căn 19", "guess": "tháng dọn tới là suy từ sổ chi tiêu" }
+      ],
+      "spots": [
+        { "id": "sau-nha", "name": "sau nhà", "foot": [3091.15, 8844.85, 351.3], "car": [3090.15, 8838.35, 0, -0.015],
+          "src": "route att-anza-1a park (data/world.py PARK['a']: the stall under the south wing, which stall is guessed there)" },
+        { "id": "spencer-earl", "name": "Spencer St", "foot": [3375.8, 8624.5, 54.0], "car": [3379.6, 8621.74, 89.9, -0.02],
+          "src": "route att-anza-1b park (his photograph of 14/12/2022: by the kerb of Spencer St at Earl St)" },
+        { "id": "emerald", "name": "Emerald St", "foot": [3296.5, 9007.8, 234.2], "car": [3292.7, 9010.54, 270.1, -0.02],
+          "src": "route att-anza-1c park (his photographs of 14/12/2022: by the kerb of Emerald St at the church's grounds)" }
+      ],
+      "inside": [
+        { "scene": "anza-20606", "name": "Căn 19", "from": "2019-09", "to": "2022-03-30", "door": [3056.05, 1.6, 8835.62], "out": [3056.05, 8834.35, 0],
+          "guess": "căn nào trong bốn căn của dãy là của anh là đoán (căn thứ hai từ phía tây)" }
+      ]
+    },
+    {
+      "id": "pho-hue-oi", "region": "south-bay", "name": "Phở Huế Ơi · khu Vons", "short": "Phở Huế Ơi", "address": "4051 Inglewood Ave, Redondo Beach",
+      "kind": "quán ăn", "level": 3, "site": "hueoi-2021",
+      "times": [
+        { "from": "2019", "to": "2022", "what": "quán phở hay ghé, đi chợ ở Vons", "guess": "chỉ chắc ngày 14/8/2021 (ảnh); các năm khác là đoán" }
+      ],
+      "spots": [
+        { "id": "truoc-quan", "name": "trước quán", "foot": [3060.47, 3212.5, 336.7], "car": [3058.27, 3207.4, 0, 0],
+          "src": "hueoi.json park (the stall nearest the door is guessed there)" }
+      ],
+      "inside": [
+        { "scene": "pho-hue-oi", "name": "Phở Huế Ơi", "from": "2019", "to": "2022", "door": [3057.35, 1.5, 3201.05], "out": [3057.35, 3202.2, 180],
+          "src": "hueoi.json doors[0], written from places/pho-hue-oi/plan.js DOOR_WORLD (the checks hold the two equal)" }
+      ]
+    },
+    {
+      "id": "gardena-2112", "region": "south-bay", "name": "2112 W 157th St, Gardena", "short": "2112 W 157th St", "address": "Gardena",
+      "kind": "nhà", "level": 0, "site": null,
+      "times": [ { "from": "2022-03-30", "to": "2022-12-29", "what": "nhà" } ],
+      "spots": []
+    },
+    {
+      "id": "van-bao-507", "region": "ha-noi", "name": "Nhà Vạn Bảo · căn 507", "short": "Nhà Vạn Bảo", "address": "Khu tập thể Vạn Bảo, Hà Nội",
+      "kind": "nhà", "level": 3, "site": null,
+      "times": [ { "from": "2005", "to": "2012", "what": "nhà, căn 507 tầng 5" } ],
+      "spots": [],
+      "inside": [ { "scene": "van-bao-507", "name": "Căn 507", "from": "2005", "to": "2012", "door": null, "out": null } ]
+    }
+  ],
+  "routes": {
+    "esa-att":     { "from": "extended-stay", "to": "att", "spot": "nha-de-xe", "via": "Mariposa, Nash St" },
+    "att-esa":     { "from": "att", "to": "extended-stay", "spot": "bai-xe", "via": "Nash St, Mariposa" },
+    "att-anza-1a": { "from": "att", "to": "anza-20606", "spot": "sau-nha", "via": "Inglewood Ave" },
+    "att-anza-1b": { "from": "att", "to": "anza-20606", "spot": "spencer-earl", "via": "Inglewood Ave" },
+    "att-anza-1c": { "from": "att", "to": "anza-20606", "spot": "emerald", "via": "Inglewood Ave" },
+    "att-anza-2a": { "from": "att", "to": "anza-20606", "spot": "sau-nha", "via": "Hawthorne Blvd" },
+    "att-anza-2b": { "from": "att", "to": "anza-20606", "spot": "spencer-earl", "via": "Hawthorne Blvd" },
+    "att-anza-2c": { "from": "att", "to": "anza-20606", "spot": "emerald", "via": "Hawthorne Blvd" },
+    "att-amie":    { "from": "att", "to": "amie-20710", "spot": "bai-xe", "via": "Hawthorne Blvd" },
+    "att-hueoi":   { "from": "att", "to": "pho-hue-oi", "spot": "truoc-quan", "via": "Inglewood Ave" },
+    "anza-hueoi":  { "from": "anza-20606", "to": "pho-hue-oi", "spot": "truoc-quan", "via": "Inglewood Ave" }
+  }
+}
