@@ -1389,7 +1389,13 @@ def straight_cuts(A, la, B, lb, Da, Db, least=5.0, force=False, least_b=None):
         while d + 2.0 <= min(most, 0.45 * ll[-1]) and ok(heading(L, ll, ll[-1] - d - 2.0 if at_end else d + 2.0), t): d += 2.0
         while d + 2.0 <= min(lst, most, 0.45 * ll[-1]) and ok(heading(L, ll, ll[-1] - d - 2.0 if at_end else d + 2.0), t, 25): d += 2.0   # (up to `least` where it bends a little more, not where it turns)
         return d
-    if force: return max(reach(A, la, True, ta, Da, least), min(least, Da, 0.45 * la[-1])), max(reach(B, lb, False, tb, Db, lb_), min(lb_, Db, 0.45 * lb[-1]))   # (`force`: to `least` whatever the bend — joining a piece too short for an S of its own)
+    def turned(L, ll, at_end, t, d):                                               # how far back (or on) the line first heads more than 60° off the joint's heading — a turn into the piece, not its own bend
+        e = 2.0
+        while e <= d and ok(heading(L, ll, ll[-1] - e if at_end else e), t, TURNED): e += 2.0
+        return e if e <= d else d
+    if force:                                                                       # (`force`: to `least` whatever the bend — joining a piece too short for an S of its own; but not back round the turn that led into it: an S laid from a link of 22 m back into the 135° left from Inglewood Ave onto I-405 north looped the car round)
+        fa, fb = min(least, Da, 0.45 * la[-1]), min(lb_, Db, 0.45 * lb[-1])
+        return max(reach(A, la, True, ta, Da, least), turned(A, la, True, ta, fa)), max(reach(B, lb, False, tb, Db, lb_), turned(B, lb, False, tb, fb))
     return reach(A, la, True, ta, Da, least), reach(B, lb, False, tb, Db, lb_)
 
 def fillet(A, B, r):
@@ -1416,6 +1422,7 @@ def fillet(A, B, r):
     f0 = math.atan2(t1[1] - oz, t1[0] - ox); n = max(3, int(r * th / 0.8)); arc = [(ox + r * math.cos(f0 + sg * th * k / n), oz + r * math.sin(f0 + sg * th * k / n)) for k in range(1, n)]
     return A2 + arc + B2
 
+TURNED = 60                                                                        # degrees: a forced S is not laid back past a bend of more than this (see straight_cuts)
 WHEELBASE = 2.775                                                                 # a 2014 Camry
 def drive_line(raw, rl, vref):
     """A car's path along a line: its back axle is steered at a point of the line a little way ahead (the faster, the
@@ -1433,7 +1440,7 @@ def drive_line(raw, rl, vref):
     el = lens(ext); L = rl[-1]                                                     # along ext, the axle is at sp and the car's middle at sp + A: on the line itself, at sp
     x, z = ext[0]; th = math.atan2(b[1], b[0]); delta, sp, ds, out, on, stray, step = 0.0, 0.0, 0.25, [], [], 0.0, 0
     STRAY_AT[:] = [None]
-    while step < 60000:
+    while step < 240000:                                                            # (60 km: a cap of 15 km cut the drives from Torrance to the hotel short)
         best = None; d = sp
         while d <= min(el[-1], sp + 1.5):                                           # where on the line the axle now is (it never goes back)
             (qx, qz), _ = at(ext, el, d); e2 = (qx - x) ** 2 + (qz - z) ** 2
@@ -1495,6 +1502,28 @@ def route(W, roads, service, S, spec):
             t = max(0.0, min(1.0, ((pt[0] - ax) * (bx - ax) + (pt[1] - az) * (bz - az)) / L2)); d = math.hypot(ax + (bx - ax) * t - pt[0], az + (bz - az) * t - pt[1])
             if d < best[0]: best = (d, cl[k] + math.sqrt(L2) * t)
         s0['p'] = sub(p, cl, 0, best[1])
+    # A ramp's mouth the map draws from a street's middle line, across that street's lanes (onto I-405 north from Inglewood
+    # Ave: 22 m of link at 45° over the southbound lanes, less than 13 m of it off the pavement, then the ramp heading west),
+    # is no leg: the turn is made from the street onto the ramp beyond it. (Laid along it, the turn's arc became a hairpin
+    # of 5 m and an S back onto the ramp, and the car left its line by 7 m.) A piece is such a mouth where less than 15 m of
+    # it lies off the pavement of the street it leaves (that street's piece at the mouth: its half width) — or, where a
+    # ramp ends in one, of the street it joins. A longer ramp is left as it is.
+    def off_pavement(q, street, at_start):                                         # how much of q's line lies off the street's pavement, from the street's end
+        S_ = street['segs'][-1 if at_start else 0]['rec']; P, hw_ = S_['p'], S_['hw']
+        L = [pt for s_ in q['segs'] for pt in s_['p']]
+        if not at_start: L = L[::-1]
+        ll = lens(L); on = lambda pt: min(ST.seg_dist(pt, P[i], P[i + 1])[0] for i in range(len(P) - 1)) <= hw_
+        if not on(L[0]): return ll[-1]
+        d = 0.0
+        while d + 0.5 <= ll[-1] and on(at(L, ll, d + 0.5)[0]): d += 0.5
+        return ll[-1] - d
+    is_link = lambda q: q['kind'] == 'r' and q['rec']['cls'].endswith('_link')
+    is_street = lambda q: q['kind'] == 'r' and not q['rec']['cls'].startswith(('motorway', 'trunk')) and not q['rec']['cls'].endswith('_link')
+    k_ = 1
+    while k_ < len(merged) - 1:
+        q, pv, nx = merged[k_], merged[k_ - 1], merged[k_ + 1]
+        if is_link(q) and ((is_street(pv) and is_link(nx) and off_pavement(q, pv, True) < 15.0) or (is_link(pv) and is_street(nx) and off_pavement(q, nx, False) < 15.0)): del merged[k_]; continue
+        k_ += 1
     if head and merged: trim_start(merged[0], head[-1])
     elif spec.get('begin') and merged: trim_start(merged[0], spec['begin'])            # (a route that begins part way along a way — at a gate on an alley — begins where it is told, not at the map's node)
     if tail and merged: trim_end(merged[-1], tail[0])
@@ -1590,7 +1619,9 @@ def route(W, roads, service, S, spec):
     # join them with arcs
     line = lines_[0]; marks = [0]                                                  # marks: index in `line` where each leg begins
     for k in range(1, len(lines_)):
-        if fjoin[k - 1] and lens(line)[-1] > 30 and lens(lines_[k])[-1] > 30:
+        def step_(A, B):                                                            # how far B begins to the side of A's end
+            ta_ = unit(A[-1][0] - A[-2][0], A[-1][1] - A[-2][1]); return abs(ta_[0] * (B[0][1] - A[-1][1]) - ta_[1] * (B[0][0] - A[-1][0]))
+        if fjoin[k - 1] and lens(line)[-1] > 30 and (lens(lines_[k])[-1] > 30 or (lens(lines_[k])[-1] > 12 and step_(line, lines_[k]) > 0.4)):   # (a ramp piece of 12–30 m that begins beside the last is joined by an S too, in its short way: met by a corner, the lanes of two pieces 2.3 m apart where a ramp of three lanes narrows to two, onto I-405 north from Hawthorne Blvd, stepped the car sideways)
             # An exit ramp the map begins at its freeway's middle line: its line first crosses the freeway's lanes to the
             # side it leaves by. That stretch is no lane: the ramp's line is taken from where it has crossed the car's
             # lane (its line run on), within its first 120 m — followed from the middle line, the car swung in across a
@@ -1614,6 +1645,23 @@ def route(W, roads, service, S, spec):
                         return -sd * ((hb(i2) - hb(i) + math.pi) % (2 * math.pi) - math.pi) if i2 is not None else 0.0
                     while j < len(Bk) - 2 and lbk[j] < 120.0 and lbk[-1] - lbk[j] > 40.0 and back(j) > math.radians(0.5): j += 1
                     if j < len(Bk) - 1 and lbk[j] < 120.0 and lbk[-1] - lbk[j] > 30.0: lines_[k] = Bk[j:]
+            if ra and rb and ra['cls'] != 'motorway' and rb['cls'] == 'motorway':
+                # The same where a ramp joins: the map ends it at the freeway's middle line, its last stretch across the
+                # lanes. Its line ends where it reaches the car's lane (the side it joins from: turns), and before the bend
+                # that leads it across (turning away from its side by more than half a degree in 10 m). Where the ramp from
+                # I-405 north joins I-105 west, that bend and then the joint's arc back made 3.8 m/s³ at 40 km/h.
+                Bk = lines_[k]; lbk = lens(Bk); q1 = at(Bk, lbk, min(10.0, lbk[-1]))[0]; tb_ = unit(q1[0] - Bk[0][0], q1[1] - Bk[0][1]); sd = 1 if turns[k - 1] >= 0 else -1
+                off = lambda pt: sd * ((pt[0] - Bk[0][0]) * -tb_[1] + (pt[1] - Bk[0][1]) * tb_[0])   # (> 0: on the ramp's own side of the car's lane)
+                la_ = lens(line); m0 = min(marks[-1], len(line) - 1)
+                ha = lambda i: math.atan2(line[i + 1][1] - line[i][1], line[i + 1][0] - line[i][0])
+                def away(i, d=10.0):                                               # how far the line turns away from its side in the d metres before i (radians)
+                    i0 = next((m for m in range(i, m0 - 1, -1) if la_[m] <= la_[i] - d), None)
+                    return -sd * ((ha(min(i, len(line) - 2)) - ha(i0) + math.pi) % (2 * math.pi) - math.pi) if i0 is not None else 0.0
+                if off(line[-1]) < -1.0 and away(len(line) - 1, 30.0) > math.radians(2.0):   # (only a line that bends across: where the car merely keeps a lane further over, nothing is cut)
+                    j = len(line) - 1
+                    while j > m0 and la_[-1] - la_[j] < 120.0 and off(line[j]) < 0.0: j -= 1
+                    while j > m0 and la_[j] - la_[m0] > 40.0 and away(j) > math.radians(0.5): j -= 1
+                    if j > m0 and la_[j] - la_[m0] > 30.0: line = line[:j + 1]
             la, lb = lens(line), lens(lines_[k]); short = lb[-1] < 40.0 or la[-1] - la[min(marks[-1], len(la) - 1)] < 40.0   # (a piece too short for an S of its own on either side)
             vj = max(meta[k - 1].get('v', 10.0), meta[k].get('v', 10.0) if k < len(meta) else 10.0)   # (at speed a longer S: some 2.5 s of driving on either side)
             Da, Db = straight_cuts(line, la, lines_[k], lb, max(70.0, 2.5 * vj), max(70.0, 2.5 * vj), max(30.0, 2.5 * vj), short)
@@ -2222,7 +2270,26 @@ for _s in ('sau-nha', 'spencer-earl', 'emerald'):
 _NEW.append(_pair('hueoi', 'att', None, 'Inglewood Ave', [_INGLEWOOD[0], _I405, _I105, _NASHS]))
 for _by in ('Inglewood Ave', 'Hawthorne Blvd'):
     _NEW.append(_pair('amie', 'att', None, _by, _OUT_OF['amie'][_by] + [_I105, _NASHS]))
-ROUTES_NEW = _NEW
+# (3) the rest: to Amie from work by Inglewood Ave too; the hotel to and from Torrance and the centre (from the hotel
+# to Nash St the quickest way, he never said; to it off I-105 at Nash St, then Nash St and Mariposa as from work); between the two homes (Spencer St and Amie Ave there; Emerald St back); between
+# Amie and the centre (Emerald St, Anza Ave, W 190th St, Inglewood Ave: the way from home to the centre, from further east)
+_ESA_OUT = [_ANY] + _TRUNK
+_NEW.append(_pair('att', 'amie', None, 'Inglewood Ave', _TRUNK + _into('amie', None, 'Inglewood Ave')))
+for _by in ('Inglewood Ave', 'Hawthorne Blvd'):
+    for _s in ('sau-nha', 'spencer-earl', 'emerald'):
+        _NEW.append(_pair('esa', 'anza', _s, _by, _ESA_OUT + _into('anza', _s, _by)))
+    _NEW.append(_pair('esa', 'amie', None, _by, _ESA_OUT + _into('amie', None, _by)))
+    for _f in ('anza', 'amie'):
+        _NEW.append(_pair(_f, 'esa', None, _by, _OUT_OF[_f][_by] + [_I105, _NASHS, _ANY]))
+_NEW.append(_pair('esa', 'hueoi', None, 'Inglewood Ave', _ESA_OUT + _INGLEWOOD, _RAMP))
+_NEW.append(_pair('hueoi', 'esa', None, 'Inglewood Ave', [_INGLEWOOD[0], _I405, _I105, _NASHS, _ANY]))
+_NEW.append(_pair('anza', 'amie', None, 'Spencer St, Amie Ave', [_ALLEY, _SP, _AMIE_AVE, _EM, _AW]))
+_NEW.append(_pair('amie', 'anza', 'sau-nha', 'Emerald St, Amie Ave, Spencer St', [_AW, _EM, _AMIE_AVE, _SP, _ALLEY]))
+_NEW.append(_pair('amie', 'anza', 'spencer-earl', 'Emerald St, Anza Ave, Spencer St', [_AW, _EM, _AV, _SP]))
+_NEW.append(_pair('amie', 'anza', 'emerald', 'Emerald St', [_AW, _EM]))
+_NEW.append(_pair('amie', 'hueoi', None, 'Inglewood Ave', [_AW, _EM, _AV, _W190, _INGLEWOOD[0]]))
+_NEW.append(_pair('hueoi', 'amie', None, 'Inglewood Ave', [_INGLEWOOD[0], _W190, _AV, _EM, _AW]))
+ROUTES += _NEW
 
 # ── bridges: how a bridge meets what is under it ──
 # A bridge's piers (bents: one column under a ramp, two or three across a freeway's deck, a cap over them) stand on
@@ -2321,7 +2388,9 @@ def main():
     # each route in a file of its own (a page loads the one it drives); routes.json lists them
     # where the car stands at the place a route leaves from: the stall a route to that spot ends in (a drive from a stall
     # under a house, or from the garage's third floor, begins there as surely as one arriving ends there)
-    stands = {(r['toPlace'], r['toSpot']): r['park'] for r in routes if r.get('park') and 'toPlace' in r}
+    stands = {}                                                                    # (one pose a spot: the first route that ends there — the drives into a stall by themselves end a centimetre or two apart)
+    for r in routes:
+        if r.get('park') and 'toPlace' in r: stands.setdefault((r['toPlace'], r['toSpot']), r['park'])
     for r in routes:
         if 'fromPlace' in r: r['start'] = stands.get((r['fromPlace'], r['fromSpot']))
     os.makedirs(os.path.join(out, 'routes'), exist_ok=True)
