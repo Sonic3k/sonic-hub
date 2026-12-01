@@ -1602,6 +1602,15 @@ def route(W, roads, service, S, spec):
                 if off(Bk[0]) < -1.0:
                     j = 1
                     while j < len(Bk) - 1 and lbk[j] < 120.0 and off(Bk[j]) < 0.0: j += 1
+                    # … and from where it has also turned onto its own course: the bend that ends its crossing (turning back,
+                    # by more than half a degree in the next 10 m) is no lane either. Begun before it, the joint's arc
+                    # turned the car out to the crossing's slant (16° where I-405 lets off for Hawthorne Blvd) and the
+                    # ramp's bend then threw it back the other way: 3.7 m/s³ sideways at 64 km/h.
+                    hb = lambda i: math.atan2(Bk[i + 1][1] - Bk[i][1], Bk[i + 1][0] - Bk[i][0])
+                    def back(i):                                                   # how far B turns back towards the car's lane in the 10 m from i (radians)
+                        i2 = next((m for m in range(i, len(Bk) - 1) if lbk[m] >= lbk[i] + 10.0), None)
+                        return -sd * ((hb(i2) - hb(i) + math.pi) % (2 * math.pi) - math.pi) if i2 is not None else 0.0
+                    while j < len(Bk) - 2 and lbk[j] < 120.0 and lbk[-1] - lbk[j] > 40.0 and back(j) > math.radians(0.5): j += 1
                     if j < len(Bk) - 1 and lbk[j] < 120.0 and lbk[-1] - lbk[j] > 30.0: lines_[k] = Bk[j:]
             la, lb = lens(line), lens(lines_[k]); short = lb[-1] < 40.0 or la[-1] - la[min(marks[-1], len(la) - 1)] < 40.0   # (a piece too short for an S of its own on either side)
             vj = max(meta[k - 1].get('v', 10.0), meta[k].get('v', 10.0) if k < len(meta) else 10.0)   # (at speed a longer S: some 2.5 s of driving on either side)
