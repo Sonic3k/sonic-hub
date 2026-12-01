@@ -1383,8 +1383,9 @@ def blend(A, B, D, Db=None, r=0.0):
         t = i / n; w = t * t * t * (t * (6 * t - 15) + 10); pt, _ = at(ref, lr, c0 + (c1 - c0) * t)   # (smoother than smoothstep: no step in the bend at either end, so no kick to the wheel)
         _, x, k0 = proj(pt, k0); qb = at(Be, le, x)[0]
         mid.append((pt[0] + (qb[0] - pt[0]) * w, pt[1] + (qb[1] - pt[1]) * w))
-    A2, B2 = sub(A, la, 0, c0), sub(B, lb, max(0.0, x - E), lb[-1])
+    A2, B2 = sub(A, la, 0, c0), sub(B, lb, max(0.0, x - E), lb[-1]); BLEND_S[:] = [len(A2), len(A2) + len(mid) - 1]   # (where the S is: for a look at it)
     return A2 + mid[:-1] + B2, len(A2) + len(mid) - 1
+BLEND_S = [0, 0]
 
 def straight_cuts(A, la, B, lb, Da, Db, least=5.0, force=False, least_b=None):
     """how far back along A and on along B an S joining them may reach (at most Da, Db): as far as each runs on
@@ -1573,6 +1574,19 @@ def route(W, roads, service, S, spec):
         # lane beside the other ramp's deck where the two from I-405 north join towards I-105, and its parapet stood there.)
         ra_, rb_ = a['segs'][-1]['rec'], b['segs'][0]['rec']
         if ra_['cls'] == rb_['cls'] == 'motorway_link' and rb_['lanes'] > ra_['lanes'] and any(q_ is not ra_ and q_['cls'] == 'motorway_link' and q_['nd'][-1] == ra_['nd'][-1] for q_ in at_end[ra_['nd'][-1]]): turns[k] = 0
+    def pav_off(pts, k):                                                          # how far pts run off the union of the pavements of legs k−2 … k+1 and of the ways that meet theirs at their ends (most, m)
+        recs = {}
+        for q in seq[max(0, k - 2):k + 2]:
+            for s_ in q.get('segs', []):
+                if s_['kind'] != 'r': continue
+                recs[id(s_['rec'])] = s_['rec']
+                for nd_ in (s_['rec']['nd'][0], s_['rec']['nd'][-1]):
+                    for q_ in at_end[nd_]: recs[id(q_)] = q_
+        worst = 0.0
+        for pt in pts[::2]:
+            best = min((ST.seg_dist(pt, P_[i], P_[i + 1])[0] - r_.get('hw', 3.0) for r_ in recs.values() for P_ in (r_['p'],) for i in range(len(P_) - 1)), default=0.0)
+            worst = max(worst, best)
+        return worst
     # each leg's lane line
     lines_, meta = [], []
     for k, q in enumerate(seq):
@@ -1681,7 +1695,22 @@ def route(W, roads, service, S, spec):
             la, lb = lens(line), lens(lines_[k]); short = lb[-1] < 40.0 or la[-1] - la[min(marks[-1], len(la) - 1)] < 40.0   # (a piece too short for an S of its own on either side)
             vj = max(meta[k - 1].get('v', 10.0), meta[k].get('v', 10.0) if k < len(meta) else 10.0)   # (at speed a longer S: some 2.5 s of driving on either side)
             Da, Db = straight_cuts(line, la, lines_[k], lb, max(70.0, 2.5 * vj), max(70.0, 2.5 * vj), max(30.0, 2.5 * vj), short)
-            line, at_b = blend(line, lines_[k], Da, Db, vj * vj / 1.5); marks.append(at_b); continue
+            # The S lies where the two pieces' pavements are one: where it runs more than 0.8 m off the union of the
+            # pavements of the pieces it joins (theirs, the legs before and after, and the ways that meet them at their
+            # ends), it is moved on — cut back less along A, laid further along B — to the first that keeps within 0.5 m
+            # of them (or, if none does, the one that keeps nearest). Laid back from the merge onto I-405 north over the
+            # ramps' own last pieces, the S of 70 m crossed the gore by 1.1–2 m and the loop's parapet from Hawthorne Blvd.
+            cand = blend(line, lines_[k], Da, Db, vj * vj / 1.5); worst = pav_off(cand[0][BLEND_S[0]:BLEND_S[1] + 1], k)
+            if os.environ.get('SDBG'): print('  S at leg', k, 'Da %.0f Db %.0f worst %.2f' % (Da, Db, worst), 'A end', tuple(round(v) for v in line[-1]))
+            if worst > 0.8:
+                best_ = (worst, cand)
+                for fa, fb in [(fa, fb) for fa in (0.85, 0.7, 0.55, 0.4, 0.3, 0.2) for fb in (1.0, 1.3, 1.6, 2.0)]:
+                    c2 = blend(line, lines_[k], max(5.0, Da * fa), Db * fb, vj * vj / 1.5); w2 = pav_off(c2[0][BLEND_S[0]:BLEND_S[1] + 1], k)
+                    if w2 < best_[0]: best_ = (w2, c2)
+                    if w2 <= 0.5: break
+                cand = best_[1]
+                if os.environ.get('SDBG'): print('   → %.2f' % best_[0])
+            line, at_b = cand; marks.append(at_b); continue
         # straight on along the same street, from one piece of it to the next, where their lanes do not meet (one
         # piece has more lanes, or is a carriageway of its own): the car drifts across in an S over some 25–60 m,
         # instead of stepping sideways (or back) at the seam
