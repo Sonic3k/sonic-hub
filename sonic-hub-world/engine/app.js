@@ -119,7 +119,7 @@ function start(place) {
   const want = readMoment(new URLSearchParams(location.search).get('at'), meta.tz || 0);
   if (Y) ui.setYear(want ? Math.min(Y.to, Math.max(Y.from, want.year)) : ui.year0, true);
   const hourOf = h => { const hs = [...meta.hours].sort((a, b) => (a.from ?? 0) - (b.from ?? 0)); let pick = hs[hs.length - 1]; for (const x of hs) if (h >= (x.from ?? 0)) pick = x; return pick.id; };
-  ui.setHour(want && meta.hours.length > 1 ? hourOf(want.hour) : meta.hour || meta.hours[0].id, true);
+  ui.setHour(want && meta.hours.length > 1 ? hourOf(want.hour) : meta.hours[0].id, true);
   { const k = viewOfHash(); if (k) nav.setPose(...place.views[k].pose); }
   /* the look to open in: ?look=hoat-hinh, or the one the page itself was made to open in (<html data-look>); this
      also has the card build the programs of whichever way the place is drawn first */
