@@ -191,7 +191,15 @@ load, and what a frame may cost is checked.
   median opens, too, wherever another roadway or a crossing's paving lies across both its kerbs, and ends in its nose
   before it — across the middle of a divided road a crossing is paved only out to the crosswalk's far line and half a
   metre, where the median's nose stands (blunt, at most 1.5 m from its tip to its full width, its corners round); a
-  slip road's own point on a roadway does not open it (its roadway cuts the median into islands). Where the median opens the middle is paved only as far
+  slip road's own point on a roadway does not open it (its roadway cuts the median into islands). At a crossing the
+  middle is opened only where a way runs across it — a street's way from the one roadway to the other, through a lot's
+  aisle or other ways' points in the room between: two streets that end on the two roadways opposite each other are one
+  crossing (its signal, its corners), but the median runs on between them and each street's piece is paved on its own
+  (Hawthorne Blvd at 167th St). A marked crosswalk that crosses a median opens it for its own width, as one in mid-block
+  does, and a stub of median shorter than 8 m between that gap and the next opening goes too. Where the map has a
+  surface lot between the two roadways, the middle there is that lot — paved, its aisles and stalls as any lot's, no
+  median tree in it — and the median stands only round it, kerbed where it meets the lot (Hawthorne Blvd through
+  Lawndale). Where the median opens the middle is paved only as far
   under its noses as they run; a way in from a lot in the middle opens it for the way's own width and is not paved across;
   the point where nothing but a slip road (a lane to turn left from, down a wide middle) leaves a roadway is no part of a
   crossing. A corner may begin behind an arm's own point, is fitted again to a kerb that bends a
