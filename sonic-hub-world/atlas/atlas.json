@@ -35,9 +35,9 @@
       "spots": [
         { "id": "nha-de-xe", "name": "nhà để xe, tầng 3", "foot": [837.5, -775.8, 345.3], "car": [836.06, -781.27, 358.9, 7.6],
           "src": "car: where the drive esa-att ends and the drives from here begin (his stall, garage.json park: level 3, bay 14, stall 1); foot: in the aisle behind it" },
-        { "id": "cua-toa-nha", "name": "trước toà nhà (đi bộ)", "foot": [703.0, -790.0, 90], "car": null,
+        { "id": "cua-toa-nha", "name": "trước toà nhà (đi bộ)", "foot": [702.15, -790.0, 90], "car": null,
           "guess": "chỗ anh đứng trước toà nhà DirecTV năm 2015 là đoán: lề đường Nash, cạnh nhà để xe",
-          "src": "on Nash St's east walk at street level beside the parking structure" }
+          "src": "on Nash St's east walk (x 701.5…702.75 at z −790, measured on the tiles), south of the structure's portals, facing it" }
       ]
     },
     {
@@ -60,10 +60,10 @@
       "spots": [
         { "id": "sau-nha", "name": "sau nhà", "foot": [3091.15, 8844.85, 351.3], "car": [3090.15, 8838.35, 0, -0.015],
           "src": "route att-anza-1a park (data/world.py PARK['a']: the stall under the south wing, which stall is guessed there)" },
-        { "id": "spencer-earl", "name": "Spencer St", "foot": [3375.8, 8624.5, 54.0], "car": [3379.6, 8621.74, 89.9, -0.02],
-          "src": "route att-anza-1b park (his photograph of 14/12/2022: by the kerb of Spencer St at Earl St)" },
-        { "id": "emerald", "name": "Emerald St", "foot": [3296.5, 9007.8, 234.2], "car": [3292.7, 9010.54, 270.1, -0.02],
-          "src": "route att-anza-1c park (his photographs of 14/12/2022: by the kerb of Emerald St at the church's grounds)" }
+        { "id": "spencer-earl", "name": "Spencer St", "foot": [3375.8, 8623.9, 60.4], "car": [3379.6, 8621.74, 89.9, -0.02],
+          "src": "car: route att-anza-1b park (his photograph of 14/12/2022: by the kerb of Spencer St at Earl St); foot: on the walk beside it (z 8623.0…8624.5 on the tiles)" },
+        { "id": "emerald", "name": "Emerald St", "foot": [3296.5, 9008.5, 241.8], "car": [3292.7, 9010.54, 270.1, -0.02],
+          "src": "car: route att-anza-1c park (his photographs of 14/12/2022: by the kerb of Emerald St at the church's grounds); foot: on the walk beside it (z 9007.75…9009.25 on the tiles)" }
       ],
       "inside": [
         { "scene": "anza-20606", "name": "Căn 19", "from": "2019-09", "to": "2022-03-30", "door": [3056.05, 1.6, 8835.62], "out": [3056.05, 8834.35, 0],

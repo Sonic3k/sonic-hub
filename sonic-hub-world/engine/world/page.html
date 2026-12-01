@@ -18,6 +18,8 @@
   --body: 'Be Vietnam Pro', 'Helvetica Neue', Arial, sans-serif;
 }
 {{era_css}}
+/* the eras before 2018 have light paper: dark words on it */
+:root:not([data-era="2018"]):not([data-era="2023"]) { color-scheme: light; --text: #16282E; --text2: #47626B; --on: #fff; --wash: rgba(0,0,0,.06); }
 * { box-sizing: border-box; }
 html, body { height: 100%; margin: 0; background: var(--night); color: var(--text); font-family: var(--body); font-size: 15px; line-height: 1.45; overflow: hidden; -webkit-tap-highlight-color: transparent; -webkit-user-select: none; user-select: none; }
 button, input, select { font: inherit; color: inherit; }
@@ -41,7 +43,7 @@ button { cursor: pointer; }
 #road { position: fixed; left: 50%; top: 66px; transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; gap: 4px; pointer-events: none; width: min(92vw, 520px); }
 #street { font-family: var(--display); font-weight: 700; font-size: 17px; letter-spacing: .02em; text-transform: uppercase; color: #fff; text-shadow: 0 1px 6px rgba(0,0,0,.75), 0 0 2px rgba(0,0,0,.9); text-align: center; }
 #say-row { display: flex; gap: 6px; align-items: center; }
-#say { padding: 4px 10px; font-size: 13px; font-weight: 500; color: var(--text); background: rgba(10,18,26,.78); border: 1px solid var(--rule); }
+#say { padding: 4px 10px; font-size: 13px; font-weight: 500; color: #EEF3F5; background: rgba(10,18,26,.78); border: 1px solid var(--rule); }
 #say-row .mini { pointer-events: auto; min-height: 30px; padding: 3px 10px; font-size: 13px; font-weight: 600; background: var(--ink); border: 1px solid var(--ink); color: var(--on); white-space: nowrap; }
 #why { padding: 4px 9px; font-size: 13px; font-weight: 600; background: #b3261e; color: #fff; border: 1px solid #e0685f; }
 #speed { position: fixed; right: 12px; bottom: 76px; padding: 6px 12px 5px; text-align: right; pointer-events: none; }
@@ -64,7 +66,7 @@ button { cursor: pointer; }
 .manual .pads { display: flex; }
 .manual #speed { bottom: 216px; }
 #pads-l { left: 12px; } #pads-r { right: 12px; }
-.pads button { width: 74px; height: 66px; border: 1px solid var(--rule); background: rgba(14,30,43,.86); font-size: 13px; font-weight: 600; color: var(--text); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; touch-action: none; }
+.pads button { width: 74px; height: 66px; border: 1px solid var(--rule); background: rgba(14,30,43,.86); font-size: 13px; font-weight: 600; color: #EEF3F5; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; touch-action: none; }
 .pads button i { font-style: normal; font-size: 22px; line-height: 1; color: var(--ink); }
 .pads button:active { background: var(--ink); color: var(--on); }
 .pads button:active i { color: var(--on); }
@@ -75,6 +77,7 @@ button { cursor: pointer; }
 #fade.on { opacity: 1; pointer-events: auto; }
 /* on foot round a site, and inside a place a door led into: the driver's things are put away; the left thumb walks */
 [data-view="foot"] #bar, [data-view="inside"] #bar { visibility: hidden; }
+[data-view="foot"] #b-where, [data-view="inside"] #b-where { visibility: visible; }   /* Đi đâu stays where it is, on every screen */
 [data-view="foot"] #speed, [data-view="inside"] #speed, [data-view="foot"] .pads, [data-view="inside"] .pads, [data-view="inside"] #arrive { display: none !important; }
 #stick { position: fixed; width: 104px; height: 104px; margin: -52px 0 0 -52px; border: 2px solid rgba(255,255,255,.55); border-radius: 50%; display: none; pointer-events: none; z-index: 4; }
 #stick i { position: absolute; left: 50%; top: 50%; width: 42px; height: 42px; margin: -21px 0 0 -21px; border-radius: 50%; background: rgba(255,255,255,.7); }
@@ -106,7 +109,67 @@ button { cursor: pointer; }
 #turn { display: none; margin: 10px 0 0; font-size: 13px; color: var(--text2); }
 .upright #turn { display: block; }
 
-/* the sheet behind the car's screen: his music, and where to drive */
+/* the panel Đi đâu (panel.js): a sheet from the bottom, its list scrolling inside it; a tap above it closes it */
+#scrim { position: fixed; inset: 0; display: none; z-index: 8; background: rgba(6,10,14,.28); }
+#scrim.on { display: block; }
+#panel { position: fixed; left: 0; right: 0; bottom: 0; max-height: min(80vh, 680px); display: none; flex-direction: column; z-index: 9; background: var(--paper); color: var(--text); border-top: 1px solid var(--rule); box-shadow: 0 -10px 30px rgba(0,0,0,.45); }
+#panel.open { display: flex; }
+@media (min-width: 760px) { #panel { left: auto; right: 14px; bottom: 14px; width: 420px; border: 1px solid var(--rule); } }
+.go-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 0 0 0 14px; border-bottom: 1px solid var(--rule); flex: none; min-height: 46px; }
+.go-where { margin: 0; font-size: 14px; color: var(--text2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+.go-where b { color: var(--ink); font-weight: 700; }
+.go-x { border: 0; border-left: 1px solid var(--rule); background: transparent; align-self: stretch; padding: 0 16px; font-size: 13px; font-weight: 600; color: var(--text2); min-width: 64px; }
+.go-tabs { display: flex; border-bottom: 1px solid var(--rule); flex: none; }
+.go-tabs button { flex: 1 1 0; min-width: 0; border: 0; border-right: 1px solid var(--rule); background: transparent; padding: 10px 2px; min-height: 46px; font-weight: 600; font-size: 14px; color: var(--text2); white-space: nowrap; }
+.go-tabs button:last-child { border-right: 0; }
+.go-tabs button[aria-selected="true"] { color: var(--ink); box-shadow: inset 0 -3px 0 var(--ink); }
+.go-body { padding: 4px 14px 16px; overflow-y: auto; overflow-x: hidden; overscroll-behavior: contain; min-height: 0; -webkit-overflow-scrolling: touch; }
+.go-list { list-style: none; margin: 0; padding: 0; }
+.go-row { padding: 7px 0; border-bottom: 1px solid var(--rule); }
+.go-line { display: flex; align-items: center; gap: 8px; min-height: 44px; }
+.go-text { flex: 1 1 auto; min-width: 0; }
+.go-row.dim .go-text { opacity: .62; }
+.go-name { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.go-name b { font-size: 16px; font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+.go-badge { flex: none; font-size: 11px; font-weight: 700; padding: 2px 7px; background: var(--ink); color: var(--on); }
+.go-meta { font-size: 13px; color: var(--text2); }
+.go-meta, .go-what { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.go-what { font-size: 12px; color: var(--text); }
+.go-acts { flex: none; display: flex; gap: 6px; }
+.go-btn { border: 1px solid var(--rule); background: transparent; color: var(--text); padding: 0 12px; min-height: 44px; font-weight: 600; font-size: 14px; text-decoration: none; display: inline-flex; align-items: center; white-space: nowrap; }
+.go-btn.main { background: var(--ink); border-color: var(--ink); color: var(--on); }
+.go-note { display: block; font-size: 12px; color: var(--text2); }
+.go-step { margin-top: 8px; padding: 10px; background: var(--wash); display: flex; flex-direction: column; gap: 8px; }
+.go-choice { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.go-choice span { font-size: 13px; color: var(--text2); min-width: 44px; }
+.go-choice button { border: 1px solid var(--rule); background: var(--paper); color: var(--text); min-height: 40px; padding: 0 12px; font-size: 13px; font-weight: 600; }
+.go-choice button[aria-pressed="true"] { border-color: var(--ink); color: var(--ink); box-shadow: inset 0 -3px 0 var(--ink); }
+.go-go { align-self: flex-start; }
+.go-div { margin: 14px 0 0; font-size: 13px; font-weight: 700; color: var(--text2); }
+.go-fold { margin-top: 14px; width: 100%; text-align: left; border: 0; border-top: 1px solid var(--rule); background: transparent; padding: 12px 0; min-height: 44px; font-size: 13px; font-weight: 600; color: var(--text2); }
+.go-fold::after { content: ' ▸'; } .go-fold[aria-expanded="true"]::after { content: ' ▾'; }
+.go-years { display: flex; flex-wrap: wrap; gap: 6px; margin: 12px 0 4px; }
+.go-year { position: relative; border: 1px solid var(--rule); background: transparent; color: var(--text); min-height: 44px; min-width: 62px; padding: 0 12px; font-weight: 600; font-size: 15px; font-variant-numeric: tabular-nums; }
+.go-year[aria-pressed="true"] { background: var(--ink); border-color: var(--ink); color: var(--on); }
+.go-dot { position: absolute; top: 5px; right: 5px; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+.go-sub { margin: 14px 0 4px; font-weight: 700; color: var(--ink); }
+.go-times { list-style: none; margin: 0; padding: 0; font-size: 14px; }
+.go-times li { padding: 6px 0; border-bottom: 1px solid var(--rule); color: var(--text2); }
+.go-times li.on { color: var(--text); font-weight: 600; }
+.go-times small, .go-what small { display: block; font-size: 12px; font-weight: 400; color: var(--text2); }
+.go-car { margin: 12px 0 0; padding: 8px 10px; font-size: 14px; background: var(--wash); border-left: 3px solid var(--ink); }
+.go-lead { margin: 12px 0 8px; font-size: 13px; color: var(--text2); }
+.go-rand { margin-bottom: 8px; }
+.go-mem { display: flex; flex-direction: column; text-decoration: none; color: var(--text); min-height: 44px; justify-content: center; }
+.go-mem span { font-size: 12px; color: var(--text2); }
+/* the checkpoints of the route being driven (Mốc): a short list under the line */
+#marks { position: fixed; left: 50%; top: 122px; transform: translateX(-50%); width: min(92vw, 380px); max-height: 52vh; overflow-y: auto; margin: 0; padding: 0; list-style: none; z-index: 7; }
+#marks li + li { border-top: 1px solid var(--rule); }
+#marks button { width: 100%; text-align: left; border: 0; background: transparent; padding: 0 14px; min-height: 46px; font-size: 14px; font-weight: 600; }
+#marks small { display: block; padding: 12px 14px; color: var(--text2); }
+.deep #intro { display: none !important; }
+
+/* the sheet behind the car's screen: his music */
 #unit { position: fixed; left: 0; right: 0; bottom: 0; max-height: min(78vh, 640px); display: none; flex-direction: column; background: var(--paper); border-top: 1px solid var(--rule); box-shadow: 0 -10px 30px rgba(0,0,0,.45); -webkit-user-select: none; }
 #unit.open { display: flex; }
 @media (min-width: 760px) { #unit { left: auto; right: 14px; bottom: 14px; width: 400px; border: 1px solid var(--rule); } }
@@ -155,7 +218,7 @@ button { cursor: pointer; }
   #intro .slip, #arrive .slip { padding: 12px; } #intro h2, #arrive h2 { font-size: 22px; } #intro p, #arrive p { font-size: 13px; margin-bottom: 6px; }
   .pads { bottom: 8px; } #pads-l { left: 108px; } #pads-r { right: 8px; } .pads button { width: 62px; height: 54px; font-size: 11px; } #p-gas { height: 66px; margin-top: -12px; }
   #speed { bottom: 8px; right: 8px; } .manual #speed { bottom: 84px; }
-  #unit { max-height: 92vh; }
+  #unit { max-height: 92vh; } #panel { max-height: 94vh; } #marks { top: 70px; max-height: 70vh; }
   #card { left: auto; right: 8px; bottom: 8px; width: min(46vw, 420px); max-height: calc(100vh - 64px); } #say-row .mini { min-height: 26px; padding: 2px 8px; font-size: 12px; }
 }
 </style>
@@ -170,7 +233,7 @@ button { cursor: pointer; }
 
 <div id="road" aria-live="polite">
   <div id="street"></div>
-  <div id="say-row"><span id="say"></span><span id="why" hidden></span><button type="button" class="mini" id="f-car" hidden>Lên xe</button><button type="button" class="mini" id="f-out" hidden>Ra ngoài</button></div>
+  <div id="say-row"><span id="say"></span><span id="why" hidden></span><button type="button" class="mini" id="f-car" hidden>Lên xe</button><button type="button" class="mini" id="f-down" hidden>Xuống xe</button><button type="button" class="mini" id="f-out" hidden>Ra ngoài</button><button type="button" class="mini" id="b-ff" hidden>Tua 500 m</button><button type="button" class="mini" id="b-marks" aria-expanded="false" hidden>Mốc</button></div>
 </div>
 <div id="speed" class="slip" aria-hidden="true"><b id="mph">0</b><span id="kmh">0 km/h</span></div>
 
@@ -181,11 +244,12 @@ button { cursor: pointer; }
   <button type="button" id="b-auto" aria-pressed="true"><small>Lái</small><b>Tự lái</b></button>
   <button type="button" id="b-view"><small>Góc nhìn</small><b>Trong xe</b></button>
   <button type="button" id="b-music"><small>Màn hình</small><b>Nhạc</b></button>
-  <button type="button" id="b-where"><small>Tuyến</small><b>Điểm đến</b></button>
   <button type="button" id="b-skip"><small>Tới nơi</small><b>Bỏ qua đường</b></button>
+  <button type="button" id="b-where" aria-expanded="false"><small>Nơi · năm</small><b>Đi đâu</b></button>
 </nav>
 <aside id="card" class="slip" aria-live="polite"><button type="button" id="card-x" aria-label="Đóng">✕</button><h2 id="card-t"></h2><div id="card-b"></div></aside>
 <div id="stick" aria-hidden="true"><i></i></div>
+<ul id="marks" class="slip" aria-label="Mốc trên tuyến" hidden></ul>
 <div id="fade" aria-hidden="true"></div>
 
 <div id="intro">
@@ -202,11 +266,13 @@ button { cursor: pointer; }
   <div class="slip">
     <h2 id="arrive-t">Đã tới nơi</h2>
     <p id="arrive-b"></p>
-    <div class="go"><button type="button" class="act main" id="go-back"></button><button type="button" class="act" id="go-again">Đi lại tuyến này</button><a class="act" id="go-walk" hidden>Xuống xe, vào khách sạn</a></div>
+    <div class="go"><button type="button" class="act main" id="go-next">Đi đâu tiếp</button><button type="button" class="act" id="go-again">Đi lại tuyến này</button></div>
   </div>
 </div>
 
 <section id="unit" aria-label="Màn hình giữa của xe" aria-hidden="true"></section>
+<div id="scrim"></div>
+<section id="panel" aria-label="Đi đâu" aria-hidden="true"></section>
 
 <div id="fail"><p>Trình duyệt này không vẽ được 3D (WebGL), hoặc không tải được dữ liệu của trang. Thử mở lại.</p><small></small></div>
 <script>setTimeout(function(){ if (!(window.__world && window.__world.ready)) document.getElementById("fail").style.display = "flex"; }, 45000);</script>

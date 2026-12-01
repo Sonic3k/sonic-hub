@@ -1,7 +1,7 @@
 /* Reading the atlas (atlas/atlas.json): which places a region has, from when to when each of them, its insides and his
    car are there, and how that is said on the screen. Data only — no three.js, nothing drawn — so that the build (in
    Node), the world's page and a place's own page all read it the same way. README: "Atlas". */
-import ATLAS from '../atlas/atlas.json';
+import ATLAS from '../atlas/atlas.json' with { type: 'json' };
 
 export { ATLAS };
 
@@ -51,3 +51,17 @@ export function sayCar(regionId, y) {
 export const km = m => (m >= 950 ? (m / 1000).toFixed(1).replace('.', ',') + ' km' : Math.max(10, Math.round(m / 10) * 10) + ' m');
 /** a heading (degrees clockwise from north) → the angle a route's `park.a` uses (radians, atan2(dz, dx) of the nose) */
 export const headingToA = h => (h - 90) * Math.PI / 180;
+/** the year a place is usually shown at: its inside's first year when it has one, else the start of its longest time */
+export function usualYear(p) {
+  const i = (p.inside || [])[0]; if (i) return dateOf(i.from).y;
+  const len = t => { const a = dateOf(t.from), b = dateOf(t.to); return (b.y * 12 + (b.m || 12)) - (a.y * 12 + (a.m || 1)); };
+  const t = [...(p.times || [])].sort((a, b) => len(b) - len(a))[0]; return t ? dateOf(t.from).y : null;
+}
+/** a moment as Sonic Hub writes it (Vietnam's wall-clock, "2015-08-17T23:47") for a year at a place: the first day the
+    place has in that year (else 15 June), at a local hour, from a place tz hours off Vietnam */
+export function momentFor(p, y, localHour = 9, localMin = 0, tz = 0) {
+  const t = p && (p.times || []).find(x => inYear(x, y)), f = t && dateOf(t.from);
+  const m = f && f.y === y && f.m ? f.m : 6, d = f && f.y === y && f.d ? f.d : 15;
+  const t0 = new Date(Date.UTC(y, m - 1, d, localHour - tz, localMin)), two = v => String(v).padStart(2, '0');
+  return `${t0.getUTCFullYear()}-${two(t0.getUTCMonth() + 1)}-${two(t0.getUTCDate())}T${two(t0.getUTCHours())}:${two(t0.getUTCMinutes())}`;
+}

@@ -79,8 +79,18 @@ button { cursor: pointer; }
 #say b { font-family: var(--display); font-weight: 700; text-transform: uppercase; letter-spacing: .03em; color: var(--ink); }
 
 /* --bar is how far the bottom bar reaches up the screen; the page measures it (it differs by screen and by pointer) */
-#rooms, #card { position: fixed; left: 10px; right: 10px; bottom: var(--bar, 84px); max-width: 420px; padding: 12px 14px 14px; display: none; max-height: min(64vh, 520px, calc(100vh - var(--bar, 84px) - 72px)); overflow: auto; }
-#rooms.on, #card.on { display: block; }
+#rooms, #card, #go-sheet { position: fixed; left: 10px; right: 10px; bottom: var(--bar, 84px); max-width: 420px; padding: 12px 14px 14px; display: none; max-height: min(64vh, 520px, calc(100vh - var(--bar, 84px) - 72px)); overflow: auto; }
+#rooms.on, #card.on, #go-sheet.on { display: block; }
+/* Đi đâu on a place's own page: its years, the way out into its region, the list of places (engine/ui.js) */
+#go-sheet h2 { margin: 0 34px 8px 0; font-family: var(--display); font-weight: 800; font-size: 17px; color: var(--ink); }
+#go-sheet h3 { margin: 12px 0 6px; font-size: 13px; font-weight: 600; color: var(--text2); }
+#go-years { display: flex; flex-wrap: wrap; gap: 6px; }
+#go-years button { min-height: 44px; min-width: 60px; padding: 0 10px; border: 1px solid var(--rule); background: var(--wash); font-weight: 600; font-variant-numeric: tabular-nums; }
+#go-years button[aria-pressed="true"] { background: var(--ink); border-color: var(--ink); color: var(--on); }
+#go-links { display: flex; flex-direction: column; gap: 6px; margin-top: 12px; }
+#go-links a { display: flex; align-items: center; min-height: 44px; padding: 0 12px; border: 1px solid var(--rule); background: var(--wash); color: var(--text); font-weight: 600; text-decoration: none; }
+#go-links a.main { background: var(--ink); border-color: var(--ink); color: var(--on); }
+#go-links small { display: block; font-size: 12px; color: var(--text2); }
 /* a scrolling slip that is fully opaque makes some browsers skip drawing part of the 3D picture behind the page; a hair of transparency avoids it */
 #rooms, #card { opacity: .999; }
 #rooms h2, #card h2 { margin: 0 34px 6px 0; font-family: var(--display); font-weight: 800; font-size: 17px; text-transform: uppercase; color: var(--ink); line-height: 1.15; text-wrap: balance; }
@@ -150,6 +160,13 @@ button { cursor: pointer; }
   <a class="back" href="/" hidden>← Các nơi khác</a>
 </section>
 
+<section id="go-sheet" class="slip" aria-label="Đi đâu">
+  <button type="button" class="x" data-close="go-sheet" aria-label="Đóng">×</button>
+  <h2 id="go-title">Đi đâu</h2>
+  <h3>Lúc khác</h3><div id="go-years"></div>
+  <div id="go-links"></div>
+</section>
+
 <section id="card" class="slip" aria-live="polite">
   <button type="button" class="x" data-close="card" aria-label="Đóng">×</button>
   <h2 id="card-t"></h2>
@@ -160,6 +177,7 @@ button { cursor: pointer; }
   <button type="button" class="act" id="b-rooms" aria-expanded="false">Phòng</button>
   {{years}}
   <button type="button" class="act" id="b-tour" aria-pressed="false">Tham quan</button>
+  <button type="button" class="act" id="b-go" aria-expanded="false">Đi đâu</button>
 </footer>
 
 <div id="stick"><i></i></div>

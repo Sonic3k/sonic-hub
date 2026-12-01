@@ -98,7 +98,7 @@ function lit(m) {
 }
 const hash = (a, b, c) => { let h = (Math.imul(a | 0, 374761393) + Math.imul(b | 0, 668265263) + Math.imul(c | 0, 1274126177)) | 0; h = Math.imul(h ^ (h >>> 13), 1274126177); return (h ^ (h >>> 16)) >>> 0; };
 
-export function buildGarage({ scene }) {
+export function buildGarage({ scene, shared }) {
   const tex = concTex('#c6c2b8', 4, true);
   const shellMat = new THREE.MeshStandardMaterial({ map: tex, vertexColors: true, roughness: 0.9 });                      // what the weather sees
   const TUBES = '#fff1dc', insideMat = lit(new THREE.MeshStandardMaterial({ map: tex, vertexColors: true, roughness: 0.92, emissive: TUBES }));   // what its own tubes light
@@ -227,6 +227,12 @@ export function buildGarage({ scene }) {
   cars.computeBoundingSphere();
 
   const lampMat = new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false });
+  /* what a walker meets on its decks (he walks round his stall on the third floor): the cars standing in the stalls, the
+     columns on the faces and down the middle */
+  if (shared) {
+    for (const [x, y, z] of parked) shared.solids.push({ x0: x - 0.95, x1: x + 0.95, z0: z - 2.42, z1: z + 2.42, y0: y, y1: y + 1.5 });
+    for (const x of cols) for (const [za, zb] of [[z0 - 0.12, z0 + 0.45], [zc - 0.45, zc + 0.45], [z1 - 0.45, z1 + 0.12]]) shared.solids.push({ x0: x - 0.3, x1: x + 0.3, z0: za, z1: zb, y0: 0, y1: top });
+  }
   const parts = [shell.mesh(shellMat, 'garage shell'), inside.mesh(insideMat, 'garage shell decks'), flat.mesh(flatMat, 'garage shell glass', false),
     fine.mesh(insideMat, 'garage inside'), marks.mesh(lineMat, 'garage inside lines', false), lamps.mesh(lampMat, 'garage inside lamps', false), signMesh, arms, cars, plants];
   for (const m of parts) scene.add(m);

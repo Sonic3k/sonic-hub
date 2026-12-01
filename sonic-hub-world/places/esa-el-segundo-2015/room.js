@@ -640,6 +640,8 @@ export function buildRoom(scene, shared, ctx) {
   ctx.hot.push({ id: 'kitchen', pos: P(D() - 0.4, 1.28, 1.35), r: 0.22 });
   ctx.hot.push({ id: 'print', pos: P(IN.bath.u0 - 0.06, IN.print.y1 + 0.12, (IN.print.v0 + IN.print.v1) / 2), r: 0.18 });
   ctx.hot.push({ id: 'door', pos: P(0.25, 1.75, IN.door[0] + 0.5), r: 0.2 });
+  // the way out, when the room is entered from a world by its door (engine/world/foot.js builds it with ctx.entered): beside the door's own dot
+  if (ctx.entered) ctx.hot.push({ id: 'ra-ngoai', pos: P(0.3, 1.25, (IN.door[0] + IN.door[1]) / 2 + 0.12), r: 0.5 });
   ctx.hot.push({ id: 'closet', pos: P(0.9, 1.5, 0.5), r: 0.18 });
   ctx.hot.push({ id: 'bathdoor', pos: P(IN.bathDoor[0] + 0.3, 1.8, IN.bath.v0 - 0.12), r: 0.18 });
   ctx.hot.push({ id: 'bathdoor', pos: P(IN.bathDoor[0] + 0.3, 1.8, IN.bath.v0 + 0.17), r: 0.16 });                 // and on its inside: shut, the other cannot be seen from within
