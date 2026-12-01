@@ -117,7 +117,26 @@ async function start(world) {
   /* ── standing beside the car, once a route is driven: the page fades, the car stands parked (no parking is
      driven: he asked for that, 27/11/2026), he stands by it looking at it; a tap on it and he is back at the wheel ── */
   const myCar = buildCarBody(); myCar.visible = false; scene.add(myCar);
-  function fadeThen(fn) { const f = $('fade'); f.classList.add('on'); setTimeout(() => { fn(); renderer.shadowMap.needsUpdate = true; setTimeout(() => f.classList.remove('on'), 420); }, 600); }
+  /* the black between two places: it comes down, the scene is set behind it, and it lifts when every square within
+     LIFT_NEAR metres of him is built — never on ground that is still coming (a jump may be kilometres: streaming blocked
+     behind a fade, as a level load is; the squares further off come a frame apiece after it, as they do when he drives).
+     0.42 s at the least, as before; LIFT_MAX at the most, so a square that fails to come never keeps him in the dark; a
+     black that lasts says it is on its way (page.html: #fade.on span). Where nothing of the world streams it lifts by the
+     clock: with the page's frames stopped (the tools), inside a place, on foot with the panel open. */
+  const LIFT_MIN = 420, LIFT_MAX = 6000, LIFT_NEAR = 150;
+  let lifting = null;                                                            // { t: when the scene was set behind the black, min, then } while it waits to lift
+  function liftFade(inFrame) {                                                    // (inFrame: called by a frame that has just stepped — only then is the eye where he now is)
+    if (!lifting) return;
+    const t = performance.now() - lifting.t;
+    if (t < lifting.min) return;
+    const still = paused || document.hidden || walker.mode === 'inside' || (panel.state.open && walker.mode);
+    if (still || t >= LIFT_MAX || (inFrame === true && tiles.settledWithin(eyeWorld.x, eyeWorld.z, LIFT_NEAR))) { const then = lifting.then; lifting = null; $('fade').classList.remove('on'); if (then) then(); }
+  }
+  /** fadeThen(fn, { down, min, then }): the black comes down (down ms), fn sets the scene, the black lifts (min ms at the least) and then() runs */
+  function fadeThen(fn, { down = 600, min = LIFT_MIN, then } = {}) {
+    const f = $('fade'); f.classList.add('on');
+    setTimeout(() => { fn(); renderer.shadowMap.needsUpdate = true; lifting = { t: performance.now(), min, then }; for (const ms of [min, LIFT_MAX]) setTimeout(liftFade, ms + 4); }, down);   // (by the clock too: its end does not wait for a frame)
+  }
   /* on foot round a site that lets him walk, and through its doors into a place and back (foot.js): one walker for the page */
   const walker = setupFoot({
     renderer, canvas, scene, sites, interiors: world.interiors || [], car: myCar, el: $, hours: meta.hours,
@@ -249,7 +268,8 @@ async function start(world) {
     const R = drive.route; if (!R || st.phase === 'arrived') return Promise.resolve(false);
     const go = () => { if (drive.route !== R) return; setAuto(true); drive.jump(s); running = true; pose(0); hud(true); };
     if (now) { go(); return Promise.resolve(true); }
-    return new Promise(done => { const f = $('fade'); f.classList.add('on'); setTimeout(() => { go(); renderer.shadowMap.needsUpdate = true; setTimeout(() => { f.classList.remove('on'); done(true); }, 180); }, 260); });
+    // (a checkpoint may be kilometres on: the car is set there behind the black and waits; it drives on when the black lifts, on ground that is built)
+    return new Promise(done => fadeThen(() => { go(); running = false; }, { down: 260, min: 180, then: () => { if (drive.route === R && st.phase !== 'arrived') running = true; done(true); } }));
   }
   const checkpoints = () => { const R = drive.route; if (!R) return []; const end = placeOf((routes.get(R.id) || {}).toPlace); return drive.checkpoints().map(c => (c.end && end ? { ...c, name: end.short } : c)); };
   function openMarks() {
@@ -428,6 +448,7 @@ async function start(world) {
     const idle = now - woke > 900; if (idle && now - last < 38) return;
     const raw = Math.max(0, (now - last) / 1000), dt = Math.min(0.05, raw); last = now;   // (a frame's own clock may read earlier than the moment the building ended)
     step(dt); draw();
+    if (lifting) liftFade(true);
     if (!readyAt && tiles.settled(eyeWorld.x, eyeWorld.z, 1)) { readyAt = now; const b = $('go'); b.disabled = false; b.textContent = walker.mode ? 'Bắt đầu' : 'Lên xe'; $('load').hidden = true; if (document.documentElement.classList.contains('deep')) document.documentElement.classList.remove('intro'); hud(true); window.__world.ready = true; }
     if (!idle) { frames++; if (raw > 0.034) slow++; }
     if (frames >= 90) { if (slow > 55 && dpr > 1) { dpr = Math.max(1, dpr - 0.25); resize(); } frames = slow = 0; }
@@ -451,7 +472,7 @@ async function start(world) {
     /** put the car this far along its route, standing still */
     at: s => { st.s = Math.max(0, Math.min(drive.route.length, s)); st.v = 0; drive.update(1e-6, clock, input); pose(0); },
     car: () => ({ ...st }), eye: () => [eyeWorld.x, eyeWorld.y, eyeWorld.z], clock: () => clock,
-    settled: (reach = 1) => tiles.settled(eyeWorld.x, eyeWorld.z, reach), tiles: () => tiles.stats(),
+    settled: (reach = 1) => tiles.settled(eyeWorld.x, eyeWorld.z, reach), settledWithin: (r = LIFT_NEAR) => tiles.settledWithin(eyeWorld.x, eyeWorld.z, r), tiles: () => tiles.stats(),
     info: () => ({ calls: renderer.info.render.calls, tris: renderer.info.render.triangles, dpr, geoms: renderer.info.memory.geometries, tex: renderer.info.memory.textures, programs: renderer.info.programs.length, exposure: renderer.toneMappingExposure }),
     /** one frame's cost, the two passes told apart */
     /* What a frame costs here: the world's own pass, the cabin's, and — counted apart — the sun's shadow when it is due

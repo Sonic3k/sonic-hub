@@ -18,6 +18,8 @@ const open = (vp, mobile, more = {}) => openPage(browser, { ...vp, mobile, place
 // ROUTES=att-anza-1a,att-anza-2c node places/south-bay/checks.mjs drives only those routes (while one is being worked on:
 // the whole set takes the better part of an hour); the checks that are not about one route run all the same
 const ONLY = (process.env.ROUTES || '').split(',').filter(Boolean), wanted = id => !ONLY.length || ONLY.includes(id);
+// PART=arrivals with ROUTES=…: of those routes only where each ends — the car parked, he beside it, the ground under both — without driving them
+const ARRIVALS = process.env.PART === 'arrivals';
 
 /* ── a wide screen: the routes, driven ── */
 {
@@ -40,7 +42,7 @@ const ONLY = (process.env.ROUTES || '').split(',').filter(Boolean), wanted = id 
   ok('every route says what it joins: places and spots, the way, the stall at its end, where it starts', listed.length === routes.length && listed.every(labelled) && listed.every(named),
     `${listed.length} routes; ${listed.filter(r => !labelled(r) || !named(r)).map(r => r.id).join(', ') || 'all labelled and named by rule'}`);
   for (const r of routes) {
-    if (!wanted(r.id)) continue;
+    if (!wanted(r.id) || ARRIVALS) continue;
     const run = await page.evaluate(async id => {
       const W = window.__world, D = W.drive(); W.route(id); W.setView('cabin');
       const R = D.route, st = D.state, at = (arr, s) => { let i = 0; while (i < R.n - 2 && R.s[i + 1] <= s) i++; return arr[i]; };
@@ -155,7 +157,7 @@ const ONLY = (process.env.ROUTES || '').split(',').filter(Boolean), wanted = id 
   }
 
   /* the wheels never climb a kerb: looking straight down under the car's middle and both sides, along the first route */
-  for (const id of routes.map(r => r.id).filter(wanted)) {
+  for (const id of routes.map(r => r.id).filter(id => wanted(id) && !ARRIVALS)) {
   const kerb = await page.evaluate(async id => {
     const far = ((window.__world.routes().find(r => r.id === id) || {}).length || 0) > 5000, every = far ? 6 : 3, settle = far ? 240 : 120;   // (a route of more than 5 km is looked at every 6 m)
     const W = window.__world, D = W.drive(); W.route(id);
@@ -295,10 +297,10 @@ const ONLY = (process.env.ROUTES || '').split(',').filter(Boolean), wanted = id 
 // PART=routes with ROUTES=…: the routes driven and nothing after them — the whole set in pieces, each piece a run of
 // its own (thirty routes are hours in one run, and a run that is cut short is lost whole); everything that is not
 // about one route is then run once, by a run without PART that drives one route.
-if (process.env.PART === 'routes') {
+if (process.env.PART === 'routes' || ARRIVALS) {
   await browser.close();
   const bad = results.filter(r => !r).length;
-  console.log((bad ? `${bad} of ${results.length} checks FAILED` : `all ${results.length} checks passed`) + ` (PART=routes: only the routes ${ONLY.join(', ') || '— all'} driven, the checks after them left out)`);
+  console.log((bad ? `${bad} of ${results.length} checks FAILED` : `all ${results.length} checks passed`) + ` (PART=${process.env.PART}: only the routes ${ONLY.join(', ') || '— all'} ${ARRIVALS ? 'arrived at' : 'driven'}, the checks after them left out)`);
   process.exit(bad ? 1 : 0);
 }
 
@@ -1172,6 +1174,55 @@ for (const [name, vp] of [['upright', { width: 390, height: 743 }], ['on its sid
     ok(`atlas · the address ${q}: no errors`, lg.length === 0, lg.slice(0, 3).join(' | '));
     await pg.context().close();
   }
+}
+
+/* ── the black between two places (engine/world/app.js: fadeThen, liftFade), with the page's own frames running, as he
+   has it. A jump may be kilometres — straight to a place, to a checkpoint, to the end of a drive. Stated before
+   measuring: when the black lifts, every square within 150 m of him is built and there is ground under him (or the wait
+   ran its 6 s); it lifts within 3 frames of that being so, not later; and a black that lasts carries its words, by the
+   style's own clock (2 s after it began). (Frames, not seconds, where the machine's speed would decide.) ── */
+{
+  const { page, logs } = await open({ width: 390, height: 743 }, true, { dpr: 2, pause: false });
+  await page.evaluate(() => document.getElementById('go').click()); await page.waitForTimeout(1500);
+  const watch = what => page.evaluate(async what => {
+    const W = window.__world, T = await import('https://cdnjs.cloudflare.com/ajax/libs/three.js/0.170.0/three.module.min.js');
+    const fade = document.getElementById('fade'), ray = new T.Raycaster(), down = new T.Vector3(0, -1, 0), st = W.drive().state;
+    const shown = o => { for (let q = o; q; q = q.parent) if (!q.visible) return false; return true; };
+    const where = () => (W.mode() === 'foot' ? W.foot() : st);
+    const ground = () => { const f = W.mode() === 'foot' ? W.foot() : null, x = f ? f.x : st.x, y = f ? f.y : st.y + 1.5, z = f ? f.z : st.z;
+      ray.set(new T.Vector3(x, y + 0.3, z), down); ray.far = 3.2;
+      return !!ray.intersectObjects(W.scene().children.filter(o => o.name === 'tiles' || o.name.startsWith('site')), true).find(h => shown(h.object) && !h.object.isInstancedMesh && !h.object.isSprite); };
+    while (fade.classList.contains('on')) await new Promise(f => setTimeout(f, 30));          // (an earlier black is over)
+    const from = where(), fx = from.x, fz = from.z, t0 = performance.now();
+    let frame = 0, on = -1, off = -1, nearAt = -1, nearFrame = -1, offFrame = -1, said = false, at = null, far = 0, done = false;
+    const each = () => {                                                                        // once a frame, after the page's own frame
+      frame++; const t = performance.now() - t0, isOn = fade.classList.contains('on');
+      if (isOn && on < 0) on = t;
+      if (isOn && !said) { const cs = getComputedStyle(fade.querySelector('span')); said = cs.animationName === 'fade-say' && cs.animationDelay === '2s' ? fade.querySelector('span').textContent : false; }
+      const now = where(), moved = Math.hypot(now.x - fx, now.z - fz) > 100;
+      if (on >= 0 && moved && nearFrame < 0 && W.settledWithin(150) && ground()) { nearAt = t; nearFrame = frame; }
+      if (on >= 0 && !isOn && off < 0) { off = t; offFrame = frame; far = Math.hypot(now.x - fx, now.z - fz); at = { near: W.settledWithin(150), ground: ground(), mode: W.mode() || 'wheel' }; done = true; }
+      if (!done && t < 20000) requestAnimationFrame(each); else done = true;
+    };
+    if (what === 'anza') W.goTo('anza-20606'); else if (what === 'att') W.goTo('att'); else if (what === 'skip') W.skip(); else if (what === 'mark') W.jumpTo(st.s + 6000);
+    requestAnimationFrame(each);
+    while (!done) await new Promise(f => setTimeout(f, 50));
+    return { what, on, off, nearAt, said, at, far, black: (off - on) / 1000, frames: offFrame, after: nearFrame < 0 ? null : offFrame - nearFrame, fps: frame / ((performance.now() - t0) / 1000) };
+  }, what);
+  const seen = [];
+  seen.push(await watch('anza')); await page.waitForTimeout(1200);
+  seen.push(await watch('att')); await page.waitForTimeout(1200);
+  await page.evaluate(() => window.__world.goTo('anza-20606', { by: 'drive' })); await page.waitForTimeout(2600);
+  seen.push(await watch('mark')); await page.waitForTimeout(1500);
+  seen.push(await watch('skip'));
+  const words = { anza: 'Tới ngay, the hotel → 20606 Anza Ave', att: 'Tới ngay, Anza → Khu AT&T', mark: 'a checkpoint 6 km on', skip: 'Tới nơi, to the end of the drive' };
+  const capped = j => j.black >= 6.4, fine = j => j.off > 0 && j.far > 500 && ((j.at.near && j.at.ground) || capped(j)), tight = j => capped(j) || (j.after !== null && j.after <= 3), told = j => j.said === 'Đang tới…';
+  ok('the black between two places lifts on ground that is built — every square within 150 m of him, and what is under him — after every far jump', seen.length === 4 && seen.every(fine),
+    seen.map(j => `${words[j.what]} (${(j.far / 1000).toFixed(1)} km): black ${j.black.toFixed(2)} s in ${j.frames} frames (${j.fps.toFixed(0)} a second here), ${j.at ? `${j.at.near ? 'built round him' : 'NOT built round him'}, ${j.at.ground ? 'ground under him' : 'NO ground'}, ${j.at.mode}` : 'never lifted'}`).join(' · '));
+  ok('… it lifts within 3 frames of that being so, and a black that lasts 2 s carries its words', seen.every(tight) && seen.every(told),
+    seen.map(j => `${j.what}: ${capped(j) ? 'the wait ran out' : j.after === null ? 'never built before the lift' : j.after + ' frames after'}; its words ${j.said ? '"' + j.said + '" after 2 s' : 'MISSING'}`).join(' · '));
+  ok('the black between two places: no errors', logs.length === 0, logs.slice(0, 3).join(' | '));
+  await page.context().close();
 }
 
 await browser.close();

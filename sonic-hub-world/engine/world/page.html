@@ -75,6 +75,9 @@ button { cursor: pointer; }
 /* before setting off, and on arriving */
 #fade { position: fixed; inset: 0; background: #07080a; opacity: 0; pointer-events: none; transition: opacity .55s ease; z-index: 30; }
 #fade.on { opacity: 1; pointer-events: auto; }
+#fade span { position: absolute; left: 0; right: 0; top: 50%; text-align: center; color: #9aa3ad; font-size: 14px; letter-spacing: .04em; opacity: 0; }
+#fade.on span { animation: fade-say .35s ease 2s forwards; }   /* a black that lasts says it is on its way: the ground where he is going is still being built (app.js liftFade). By the style's own clock, which runs while the page is busy building */
+@keyframes fade-say { to { opacity: 1; } }
 /* on foot round a site, and inside a place a door led into: the driver's things are put away; the left thumb walks */
 [data-view="foot"] #bar, [data-view="inside"] #bar { visibility: hidden; }
 [data-view="foot"] #b-where, [data-view="inside"] #b-where { visibility: visible; }   /* Đi đâu stays where it is, on every screen */
@@ -255,7 +258,7 @@ button { cursor: pointer; }
 <aside id="card" class="slip" aria-live="polite"><button type="button" id="card-x" aria-label="Đóng">✕</button><h2 id="card-t"></h2><div id="card-b"></div></aside>
 <div id="stick" aria-hidden="true"><i></i></div>
 <ul id="marks" class="slip" aria-label="Mốc trên tuyến" hidden></ul>
-<div id="fade" aria-hidden="true"></div>
+<div id="fade" aria-hidden="true"><span>Đang tới…</span></div>
 
 <div id="intro">
   <div class="slip">

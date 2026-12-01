@@ -320,6 +320,16 @@ export function setupTiles(scene, o) {
       for (let di = -reach; di <= reach; di++) for (let dj = -reach; dj <= reach; dj++) { const key = (ci + di) + '_' + (cj + dj); if (have.has(key) && (!tiles.has(key) || (tiles.get(key).state !== 'live' && tiles.get(key).state !== 'failed'))) return false; }
       return true;
     },
+    /** is every square that comes within r metres of this point in place (what is round him when a black lifts) */
+    settledWithin(x, z, r) {
+      const i0 = Math.floor((x - r) / T), i1 = Math.floor((x + r) / T), j0 = Math.floor((z - r) / T), j1 = Math.floor((z + r) / T);
+      for (let i = i0; i <= i1; i++) for (let j = j0; j <= j1; j++) {
+        const key = i + '_' + j; if (!have.has(key)) continue;
+        if (Math.hypot(Math.max(i * T - x, 0, x - (i + 1) * T), Math.max(j * T - z, 0, z - (j + 1) * T)) > r) continue;
+        const t = tiles.get(key); if (!t || (t.state !== 'live' && t.state !== 'failed')) return false;
+      }
+      return true;
+    },
     setNight(v) { night = v; M.walls.emissiveIntensity = v ? 0.5 : 0; for (const t of tiles.values()) if (t.glow) t.glow.visible = v; },
     near: () => ({ trees: nearAt.trees, palms: nearAt.palms }),
     stats: () => ({ ...st, msAvg: st.built ? +(st.msSum / st.built).toFixed(1) : 0, waiting: ready.length, held: tiles.size, mb: +(st.bytes / 1048576).toFixed(1), worker: !!worker }),
