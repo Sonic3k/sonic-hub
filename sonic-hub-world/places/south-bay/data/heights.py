@@ -202,7 +202,7 @@ def solve(roads, rails=()):
     EXAMPLES[:] = [(round(roads[pos[s][0]]['p'][0][0]), round(roads[pos[s][0]]['p'][0][1]), round(Ls[s], 1), sorted(names.get(node_of.get(s), ()))[:4]) for s in range(N) if Ls[s] > U[s] + 0.05][:400]
     # ── each profile rounded: along the chains (across the cuts between their ways), a street's bridge on its own; the
     #    rounding never takes more than 0.3 m off (not off a crossing's clearance) ──
-    rounded = {}
+    rounded = {}; own_at = {}
     held = set()                                                             # what stands over a crossing (40 m either way of it): rounding takes no more than 0.3 m off there
     for ur, ud, lo, c in cross:
         if ur is None: continue
@@ -231,16 +231,17 @@ def solve(roads, rails=()):
         # what is left of a crest's corner (over a crossing, where little may come off) is rounded from above: under
         # no point is the profile sharper than a parabola that pushes a car 1 m/s² at its road's speed (29 m/s; a
         # ramp's 20 — above the 65 km/h a connector is driven at, as a design speed is: at 18 the car felt 1.5 m/s²
-        # over the 105–405 connector's crest) — a dilation by that parabola, raising nothing more than 0.35 m; the dips it leaves between
+        # over the 105–405 connector's crest) — a dilation by that parabola, raising nothing more than 0.35 m (0.8 m over a crossing); the dips it leaves between
         # two such caps eased upward again
         kap = 1.0 / (29.0 ** 2 if cls == 'motorway' else 20.0 ** 2); R = 0.08 / kap; r3 = []
         for i in range(n):
             if U[chain[i][1]] == 0.0: r3.append(r2[i]); continue
             a, b = bisect.bisect_left(ds, ds[i] - R), bisect.bisect_right(ds, ds[i] + R)
-            r3.append(min(r2[i] + 0.35, max(r2[k] - kap / 2 * (ds[k] - ds[i]) ** 2 for k in range(a, b))))
+            r3.append(min(r2[i] + (0.8 if chain[i][1] in held else 0.35), max(r2[k] - kap / 2 * (ds[k] - ds[i]) ** 2 for k in range(a, b))))   # (over what is crossed, where the rounding may take only 0.3 m off, the cap may rise as far as 0.8 m: held to 0.35 the crest of the 405N→105 connector over the ramp beneath it (2395, 386) pushed the car 1.7 m/s² at 65 km/h)
         r2 = [max(a, m) for a, m in zip(r3, _tri(ds, r3, 15.0, reach(15.0)))]
         for i, (d, s) in enumerate(chain):
-            if not own0 <= i < own1 or (s in rounded and cls != 'motorway'): continue   # (where a ramp meets its freeway, the freeway's height holds)
+            if not own0 <= i < own1: continue
+            if s in rounded and cls != 'motorway': own_at[(ci, s)] = min(r2[i], max(U[s], v[i])); continue   # (where a ramp meets its freeway, the freeway's height holds; what the ramp's own rounding made of that node is kept, below)
             rounded[s] = min(r2[i], max(U[s], v[i]))                         # (and no higher than a junction it comes down to allows: no steeper than STEEP there)
     # The rounding takes each chain on its own, so a ramp beside its freeway (tied to its height, vertical_curves) came
     # out of it up to 0.3 m off the freeway's rounded height — where their decks touch, a step with a parapet on it,
@@ -256,23 +257,37 @@ def solve(roads, rails=()):
         if k >= len(row): return rounded.get(row[-1][1], h[row[-1][1]])
         (d0, s0), (d1, s1) = row[k - 1], row[k]; t = (d - d0) / max(1e-9, d1 - d0)
         return rounded.get(s0, h[s0]) + (rounded.get(s1, h[s1]) - rounded.get(s0, h[s0])) * t
+    # A node the ramp shares with its freeway (where it leaves it or merges into it) is the freeway's: it holds the
+    # freeway's rounded height and is never moved here; for the ramp it is one more tied point, moved by what the
+    # freeway's rounding there differs from the ramp's own rounding of it (each chain rounds on its own). A junction of
+    # streets on the chain (it stays on the ground) is a tied point moved by 0: what the ramp is moved by comes back to
+    # nothing there, not across it.
+    # (Asked of the sample itself, by every road through it: a node is registered under the first road that reaches it,
+    # and where that was the ramp, the let-out beyond its last tie lifted the freeway's node 0.25 m above both its
+    # neighbours, 7 m away — at (2278, 2333), where the one-lane ramp from Inglewood Ave meets I-405 north.)
+    on_fwy = {s for ri, r in enumerate(roads) if r['cls'] == 'motorway' for _, s in rs[ri]}
     moved = 0.0
-    for chain, cls in zip(chains, ccls):
+    for ci, (chain, cls) in enumerate(zip(chains, ccls)):
         if cls == 'motorway' or not any(s in tie for _, s in chain): continue
         ds = [d for d, _ in chain]; fix = [(ds[i], rounded_at(*tie[s]) - rounded[s]) for i, (_, s) in enumerate(chain) if s in tie and s in rounded]
         if not fix or max(abs(q[1]) for q in fix) > 0.5: continue
-        if not fix: continue
         fix.sort(); fd = [q[0] for q in fix]
         # (what the tied points are moved by, itself eased along them over 20 m either way: moved by 0.1 m at one point and
         # by 0.5 m 30 m on, the ramp's crest beside the 405 came out sharp enough to push the car 1.5 m/s²)
         fix = [(d, sum(f * max(0.0, 1.0 - abs(d2 - d) / 20.0) for d2, f in fix) / sum(max(0.0, 1.0 - abs(d2 - d) / 20.0) for d2, _ in fix)) for d, _ in fix]
+        pts = sorted([(d, f, 1) for d, f in fix] + [(ds[i], rounded[s] - own_at[(ci, s)] if s in on_fwy else 0.0, 0) for i, (_, s) in enumerate(chain)
+                      if s not in tie and ((ci, s) in own_at and s in on_fwy or s in rounded and U[s] == 0.0)])   # (d, moved by, 1 for a tie | 0 for the freeway's node or a street's junction)
+        pd_ = [q[0] for q in pts]; S_ = lambda t: (lambda t: t * t * (3 - 2 * t))(max(0.0, min(1.0, t)))
         for i, (d, s) in enumerate(chain):
-            if s not in rounded or U[s] == 0.0 or roads[pos[s][0]]['cls'] == 'motorway': continue   # (a street's junction stays where it is, and so does the freeway)
-            if fd[0] <= d <= fd[-1]:                                       # (between tied points: what they are moved by, drawn straight between them)
-                k2 = min(len(fd) - 1, max(1, bisect.bisect_left(fd, d))); (d0, f0), (d1, f1) = fix[k2 - 1], fix[k2]; df = f0 + (f1 - f0) * ((d - d0) / max(1e-9, d1 - d0)) if d1 > d0 else f1; w = 1.0
-            else:                                                          # (beyond them: let out smoothly over 80 m)
-                dn, df = (fix[0] if d < fd[0] else fix[-1]); t = max(0.0, 1.0 - abs(dn - d) / 80.0); w = t * t * (3 - 2 * t)
-            if w > 0: rounded[s] += df * w; moved = max(moved, abs(df * w))
+            if s not in rounded or U[s] == 0.0 or s in on_fwy: continue      # (a street's junction stays where it is, and so does the freeway)
+            k2 = bisect.bisect_right(pd_, d); P_ = pts[k2 - 1] if k2 > 0 else None; N_ = pts[k2] if k2 < len(pts) else None
+            if P_ and N_ and P_[2] and N_[2]:                              # (between two ties: what they are moved by, drawn straight between them)
+                df = P_[1] + (N_[1] - P_[1]) * ((d - P_[0]) / max(1e-9, N_[0] - P_[0]))
+            else:                                                          # (elsewhere each point's move let out smoothly away from it, over 80 m or up to the next point, whichever is nearer)
+                L_ = min(80.0, N_[0] - P_[0]) if P_ and N_ else 80.0; df = 0.0
+                if P_: df += P_[1] * S_(1.0 - (d - P_[0]) / max(1e-9, L_))
+                if N_: df += N_[1] * S_(1.0 - (N_[0] - d) / max(1e-9, L_))
+            if abs(df) > 0: rounded[s] += df; moved = max(moved, abs(df))
     audit['ramp heights put back on their freeway\'s after rounding, most m'] = round(moved, 2)
     # Two ramps that merge into one way at a node (or split from one) run side by side into it, their decks touching for
     # the last metres; each chain was rounded on its own, and where they touch they lay up to 0.6 m apart — a step

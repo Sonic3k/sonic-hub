@@ -339,7 +339,7 @@ def build(W, bounds):
         if r['id'] in hprof and r['cls'].endswith('_link') and r['id'] not in split_ids: MOUTHS.extend(ramp_mouths(roads, r, hprof[r['id']]))
     far = collections.defaultdict(list)
     for rid in HELD:
-        first, foot, h0, over, L, n = FOOT_INFO[rid]; t = max(0.0, 1.0 - (L - foot) / over); far[n].append((rid, h0 * t * t * (3 - 2 * t)))
+        first, foot, h0, over, L, n, g0 = FOOT_INFO[rid]; u = min(1.0, (L - foot) / over); far[n].append((rid, h0 * (2 * u ** 3 - 3 * u ** 2 + 1) + over * g0 * (u ** 3 - 2 * u ** 2 + u)))   # (what is still taken off at its far end: held(), above)
     rmap = {q['id']: q for q in roads}
     for n, feeders in far.items():
         R = max(v for _, v in feeders)
@@ -350,12 +350,14 @@ def build(W, bounds):
             for rid, _ in feeders: hprof[rid] = ramp_foot(roads, rid, ORIG[rid], within=True)
             HAUDIT['heights: held ramps let out within themselves'] += len(feeders); continue
         for rid, v in feeders:                                                     # (the feeders meet level at the node)
-            first, foot, h0, over, L, _ = FOOT_INFO[rid]
+            first, foot, h0, over, L, _, _ = FOOT_INFO[rid]
             if R - v > 1e-4: hprof[rid] = [(d, max(0.0, h - (R - v) * max(0.0, ((d if first else L - d) - foot) / max(1.0, L - foot)))) for d, h in hprof[rid]]
         q = succ[0]; Lq = q['cl'][-1]; F = min(60.0, Lq); at0 = q['nd'][0] == n
-        ds = sorted({d for d, _ in hprof[q['id']]} | {(k if at0 else Lq - k) for k in range(0, int(F) + 1, 2)})
-        def let(d, base=hprof[q['id']]):
-            x = min(1.0, (d if at0 else Lq - d) / F); return max(0.0, HT.height(base, d) - R * (1 - x * x * (3 - 2 * x)))
+        ds = sorted({d for d, _ in hprof[q['id']]} | {(k if at0 else Lq - k) for k in range(0, int(min(Lq, 120.0)) + 1, 2)})
+        lead_ = FOOT_INFO[max(feeders, key=lambda e: e[1])[0]]                     # (the feeder that takes off most: its cubic runs on along the way beyond, as steep at the node as it was there — let out as a smoothstep of its own from the node, its slope broke there, and coming off I-105 at Nash St the car was pushed 1.5 m/s² at that node)
+        def let(d, base=hprof[q['id']], lead_=lead_):
+            _, foot_, h0_, over_, L_, _, g0_ = lead_; u = min(1.0, (L_ - foot_ + (d if at0 else Lq - d)) / over_)
+            return max(0.0, HT.height(base, d) - (h0_ * (2 * u ** 3 - 3 * u ** 2 + 1) + over_ * g0_ * (u ** 3 - 2 * u ** 2 + u)))
         hprof[q['id']] = [(d, let(d)) for d in ds]; HAUDIT['heights: ways a held ramp is let out along'] += 1
     # two ramps that run side by side into one way (heights.py: the follower takes the leader's height where their decks
     # touch): where either was held, the follower takes the leader's height again where they touch, the difference let
@@ -1383,8 +1385,9 @@ def blend(A, B, D, Db=None, r=0.0):
         t = i / n; w = t * t * t * (t * (6 * t - 15) + 10); pt, _ = at(ref, lr, c0 + (c1 - c0) * t)   # (smoother than smoothstep: no step in the bend at either end, so no kick to the wheel)
         _, x, k0 = proj(pt, k0); qb = at(Be, le, x)[0]
         mid.append((pt[0] + (qb[0] - pt[0]) * w, pt[1] + (qb[1] - pt[1]) * w))
-    A2, B2 = sub(A, la, 0, c0), sub(B, lb, max(0.0, x - E), lb[-1])
+    A2, B2 = sub(A, la, 0, c0), sub(B, lb, max(0.0, x - E), lb[-1]); BLEND_S[:] = [len(A2), len(A2) + len(mid) - 1]   # (where the S is: for a look at it)
     return A2 + mid[:-1] + B2, len(A2) + len(mid) - 1
+BLEND_S = [0, 0]
 
 def straight_cuts(A, la, B, lb, Da, Db, least=5.0, force=False, least_b=None):
     """how far back along A and on along B an S joining them may reach (at most Da, Db): as far as each runs on
@@ -1567,6 +1570,36 @@ def route(W, roads, service, S, spec):
             o = a['segs'][-1]['p']; c0 = lens(o); P = at(o, c0, max(0.0, c0[-1] - 60.0))[0]; R = b['segs'][0]['p'][0]; U = B
         side = (P[0] - R[0]) * -U[1] + (P[1] - R[1]) * U[0]
         turns[k] = 1 if side > 0 else -1; fjoin[k] = True
+        # … but where a ramp runs on into a wider one which another ramp joins at the same node, side by side, its lanes
+        # run on as that way's lanes on ITS side — away from the other ramp: the car comes in on that side (the other
+        # ramp's lanes are the other's). (Steered to the side the next way's line bends to, or to the lane its next turn
+        # wants, the car crossed into the other ramp's lanes before the two had met, and through its parapet: towards I-105
+        # from I-405 north, and from Atwood Way onto the I-105 connector.)
+        ra_, rb_ = a['segs'][-1]['rec'], b['segs'][0]['rec']
+        if ra_['cls'] == rb_['cls'] == 'motorway_link' and rb_['lanes'] > ra_['lanes']:
+            other = [q_ for q_ in at_end[ra_['nd'][-1]] if q_ is not ra_ and q_['cls'] == 'motorway_link' and q_['nd'][-1] == ra_['nd'][-1]]
+            if other:
+                o_ = other[0]['p']; c0_ = lens(o_); P_ = at(o_, c0_, max(0.0, c0_[-1] - 30.0))[0]; R_ = ra_['p'][-1]
+                turns[k] = -1 if (P_[0] - R_[0]) * -A[1] + (P_[1] - R_[1]) * A[0] > 0 else 1
+    def s_jerk(L, at_, v):                                                         # how fast the sideways push changes along an S and 30 m either side of it, at speed v (m/s³; the line's, before a car smooths it: more than it will feel)
+        a_, b_ = max(3, at_[0] - 15), min(len(L) - 4, at_[1] + 15); ks = []
+        for i in range(a_, b_ + 1):
+            h0 = math.atan2(L[i][1] - L[i - 3][1], L[i][0] - L[i - 3][0]); h1 = math.atan2(L[i + 3][1] - L[i][1], L[i + 3][0] - L[i][0])
+            ks.append((((h1 - h0 + math.pi) % (2 * math.pi) - math.pi) / max(1e-6, math.hypot(L[i + 3][0] - L[i - 3][0], L[i + 3][1] - L[i - 3][1]) / 2), math.hypot(L[i][0] - L[i - 1][0], L[i][1] - L[i - 1][1])))
+        return max((abs(ks[j + 3][0] - ks[j][0]) / max(1e-6, sum(q[1] for q in ks[j + 1:j + 4])) * v ** 3 for j in range(len(ks) - 3)), default=0.0)
+    def pav_off(pts, k):                                                          # how far pts run off the union of the pavements of legs k−2 … k+1 and of the ways that meet theirs at their ends (most, m)
+        recs = {}
+        for q in seq[max(0, k - 2):k + 2]:
+            for s_ in q.get('segs', []):
+                if s_['kind'] != 'r': continue
+                recs[id(s_['rec'])] = s_['rec']
+                for nd_ in (s_['rec']['nd'][0], s_['rec']['nd'][-1]):
+                    for q_ in at_end[nd_]: recs[id(q_)] = q_
+        worst = 0.0
+        for pt in pts[::2]:
+            best = min((ST.seg_dist(pt, P_[i], P_[i + 1])[0] - r_.get('hw', 3.0) for r_ in recs.values() for P_ in (r_['p'],) for i in range(len(P_) - 1)), default=0.0)
+            worst = max(worst, best)
+        return worst
     # each leg's lane line
     lines_, meta = [], []
     for k, q in enumerate(seq):
@@ -1622,6 +1655,23 @@ def route(W, roads, service, S, spec):
                 sm = [((P[min(len(sm), i + 5)][0] - P[max(0, i - 4)][0]) / (min(len(sm), i + 5) - max(0, i - 4)), (P[min(len(sm), i + 5)][1] - P[max(0, i - 4)][1]) / (min(len(sm), i + 5) - max(0, i - 4))) for i in range(len(sm))]
             m = len(line_k); w = [min(1.0, max(0.0, (min(i, m - 1 - i) - 12) / 8.0)) for i in range(m)]
             line_k = [(a[0] + (s[0] - a[0]) * t, a[1] + (s[1] - a[1]) * t) for a, s, t in zip(line_k, sm, w)]
+        # … and on a freeway, where the line is straight (it turns less than 1° within the stretch eased), a kink the
+        # map leaves is eased over some 2 s of driving either way: at 105 km/h a kink of 0.4° eased over 18 m pushed the
+        # car sideways 0.13 m/s² on I-405 north at (3384, 3750), where a straight road gives nothing to feel (0.12)
+        if vleg >= 25.0 and len(line_k) > 40:
+            hb = max(5, int(round(vleg / 2.0)))                                    # (half a box of 2 m points: 3 boxes of ~2 s of driving)
+            sm = list(line_k)
+            for _ in range(3):
+                P = [(0.0, 0.0)]
+                for x, z in sm: P.append((P[-1][0] + x, P[-1][1] + z))
+                sm = [((P[min(len(sm), i + hb + 1)][0] - P[max(0, i - hb)][0]) / (min(len(sm), i + hb + 1) - max(0, i - hb)), (P[min(len(sm), i + hb + 1)][1] - P[max(0, i - hb)][1]) / (min(len(sm), i + hb + 1) - max(0, i - hb))) for i in range(len(sm))]
+            m = len(line_k); hd_ = [math.atan2(line_k[min(i + 1, m - 1)][1] - line_k[max(i - 1, 0)][1], line_k[min(i + 1, m - 1)][0] - line_k[max(i - 1, 0)][0]) for i in range(m)]
+            tv_ = [0.0]
+            for i in range(1, m): tv_.append(tv_[-1] + abs((hd_[i] - hd_[i - 1] + math.pi) % (2 * math.pi) - math.pi))
+            W3 = 3 * hb
+            def mask(i): turn = math.degrees(tv_[min(m - 1, i + W3)] - tv_[max(0, i - W3)]); return min(1.0, max(0.0, (1.5 - turn) / 0.5))
+            w = [min(1.0, max(0.0, (min(i, m - 1 - i) - 3 * hb) / (2.0 * hb))) * mask(i) for i in range(m)]
+            line_k = [(a[0] + (s[0] - a[0]) * t, a[1] + (s[1] - a[1]) * t) for a, s, t in zip(line_k, sm, w)]
         lines_.append(line_k)
         rec = q['segs'][0]['rec']
         if q['kind'] == 's': meta.append(dict(v=4.2, lo=-1.1, hi=1.1, name=''))
@@ -1675,7 +1725,24 @@ def route(W, roads, service, S, spec):
             la, lb = lens(line), lens(lines_[k]); short = lb[-1] < 40.0 or la[-1] - la[min(marks[-1], len(la) - 1)] < 40.0   # (a piece too short for an S of its own on either side)
             vj = max(meta[k - 1].get('v', 10.0), meta[k].get('v', 10.0) if k < len(meta) else 10.0)   # (at speed a longer S: some 2.5 s of driving on either side)
             Da, Db = straight_cuts(line, la, lines_[k], lb, max(70.0, 2.5 * vj), max(70.0, 2.5 * vj), max(30.0, 2.5 * vj), short)
-            line, at_b = blend(line, lines_[k], Da, Db, vj * vj / 1.5); marks.append(at_b); continue
+            # The S lies where the two pieces' pavements are one: where it runs more than 0.8 m off the union of the
+            # pavements of the pieces it joins (theirs, the legs before and after, and the ways that meet them at their
+            # ends), it is moved on — cut back less along A, laid further along B — to the first that keeps within 0.5 m
+            # of them (or, if none does, the one that keeps nearest). Laid back from the merge onto I-405 north over the
+            # ramps' own last pieces, the S of 70 m crossed the gore by 1.1–2 m and the loop's parapet from Hawthorne Blvd.
+            cand = blend(line, lines_[k], Da, Db, vj * vj / 1.5); worst = pav_off(cand[0][BLEND_S[0]:BLEND_S[1] + 1], k)
+            if os.environ.get('SDBG'): print('  S at leg', k, 'Da %.0f Db %.0f worst %.2f jerk~ %.1f' % (Da, Db, worst, s_jerk(cand[0], BLEND_S, vj)), 'A end', tuple(round(v) for v in line[-1]))
+            if worst > 0.8:
+                # (… and of those that keep within 0.5 m, the one whose sideways push changes most gently — the S moved up
+                # against the loop's own bend swung the car from its right into a left at 7 m/s³)
+                fits, best_ = [], (worst, cand)
+                for fa, fb in [(fa, fb) for fa in (1.0, 0.85, 0.7, 0.55, 0.4, 0.3, 0.2) for fb in (1.0, 1.3, 1.6, 2.0, 2.5)]:
+                    c2 = blend(line, lines_[k], max(5.0, Da * fa), Db * fb, vj * vj / 1.5); w2 = pav_off(c2[0][BLEND_S[0]:BLEND_S[1] + 1], k)
+                    if w2 <= 0.5: fits.append((s_jerk(c2[0], BLEND_S, vj), w2, fa, fb, c2))
+                    if w2 < best_[0]: best_ = (w2, c2)
+                cand = min(fits, key=lambda q: q[0])[4] if fits else best_[1]
+                if os.environ.get('SDBG'): print('   → %s' % (('jerk~ %.1f worst %.2f fa %.2f fb %.1f' % min(fits, key=lambda q: q[0])[:4]) if fits else 'none fits: %.2f' % best_[0]))
+            line, at_b = cand; marks.append(at_b); continue
         # straight on along the same street, from one piece of it to the next, where their lanes do not meet (one
         # piece has more lanes, or is a carriageway of its own): the car drifts across in an S over some 25–60 m,
         # instead of stepping sideways (or back) at the seam
@@ -2047,11 +2114,17 @@ def ramp_foot(roads, rid, prof, beyond=1.0, over=60.0, within=False, info=False)
     if foot <= 0.0: return prof
     h0 = HT.height(prof, foot if first else cl[-1] - foot)
     if within: over = max(1.0, min(over, cl[-1] - foot))                          # (let out within the way: a short ramp let out over 60 m stood 0.3 m under the way it goes on into)
-    if info: FOOT_INFO[rid] = (first, foot, h0, over, cl[-1], r['nd'][-1] if first else r['nd'][0])
+    # what is taken off is let out so that the ramp leaves the street's level LEVEL and curves up into its own grade (a
+    # cubic: h0 off at the foot, as steep there as the ramp itself, nothing off and no slope `over` on) — taken off as a
+    # smoothstep, the ramp's own grade (8 % down to the junction) met the level at the foot in a corner, and coming off
+    # I-105 at Nash St the car was pushed 2.5 m/s² there at 56 km/h
+    g0 = (HT.height(prof, (foot + 1.0) if first else cl[-1] - foot - 1.0) - h0) / 1.0
+    if info: FOOT_INFO[rid] = (first, foot, h0, over, cl[-1], r['nd'][-1] if first else r['nd'][0], g0)
     def held(d):
         s = d if first else cl[-1] - d
         if s <= foot: return 0.0
-        t = max(0.0, 1.0 - (s - foot) / over); return max(0.0, HT.height(prof, d) - h0 * t * t * (3 - 2 * t))
+        u = min(1.0, (s - foot) / over); D = h0 * (2 * u ** 3 - 3 * u ** 2 + 1) + over * g0 * (u ** 3 - 2 * u ** 2 + u) if u < 1.0 else 0.0
+        return max(0.0, HT.height(prof, d) - D)
     ds = sorted({d for d, _ in prof} | {cl[-1] - foot if not first else foot} | {(foot + k) if first else cl[-1] - foot - k for k in range(0, int(over) + 1, 5) if 0 < foot + k < cl[-1]})
     return [(d, held(d)) for d in ds]
 def ramp_mouths(roads, r, prof):
@@ -2327,10 +2400,44 @@ SITE_GROUND = [tuple(a) for a in HUEOI['walk']['area'] + AMIE['walk']['area']] +
 ESA_TRAFFIC = [((-125.6, -279.9), (-116.5, 281.2), 15.0), ((-100.7, 267.9), (-108.5, -335.6), 15.0), ((-309.0, -79.5), (781.4, -80.3), 12.0), ((781.4, -80.3), (-309.0, -79.5), 12.0)]
 ESA_DIR = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'esa-el-segundo-2015'))
 ROUTE_AUDIT, HELD_ROUTES = {}, []
-def audit(r):
+def parapets(tiles):
+    """the decks' parapets as the tiles stand them (tilework.js; rebuilt so by places/south-bay/checks.mjs, streets
+    block): along a deck's piece, on a side whose bit is set at both its ends, where the deck is up more than 0.25 m at
+    either → {25 m square: [(x0, z0, x1, z1, h0, h1)]}"""
+    grid = collections.defaultdict(list)
+    for (ti, tj), t in tiles.items():
+        for f in t.get('f', ()):
+            n = (len(f) - 6) >> 2
+            X = lambda i: f[6 + 4 * i] / 10 + ti * T; Z = lambda i: f[7 + 4 * i] / 10 + tj * T; H = lambda i: f[8 + 4 * i] / 100; F = lambda i: f[9 + 4 * i]
+            def R(i):
+                a, b = max(0, i - 1), min(n - 1, i + 1); l = math.hypot(X(b) - X(a), Z(b) - Z(a)) or 1; return (-(Z(b) - Z(a)) / l, (X(b) - X(a)) / l)
+            for i in range(n - 1):
+                for bit, o in ((1, -f[2] / 10), (2, f[3] / 10)):
+                    if not ((F(i) & bit) and (F(i + 1) & bit)) or not (H(i) > 0.25 or H(i + 1) > 0.25): continue
+                    (ra, rb), (sa, sb) = R(i), R(i + 1); w = (X(i) + ra * o, Z(i) + rb * o, X(i + 1) + sa * o, Z(i + 1) + sb * o, H(i), H(i + 1))
+                    for gx in range(int(math.floor(min(w[0], w[2]) / 25)), int(math.floor(max(w[0], w[2]) / 25)) + 1):
+                        for gz in range(int(math.floor(min(w[1], w[3]) / 25)), int(math.floor(max(w[1], w[3]) / 25)) + 1): grid[(gx, gz)].append(w)
+    return grid
+def through_parapet(r, walls):
+    """where the route's path crosses a parapet standing at its own height (within 1.2 m), as the checks find it → [(m along, x, z)]"""
+    P = r['pts']; Y = (lambda i: r['y'][i] / 1000) if r.get('y') else (lambda i: 0.0); out = []
+    for i in range(0, len(P) - 2, 2):
+        ax, az, bx, bz = P[i] / 1000, P[i + 1] / 1000, P[i + 2] / 1000, P[i + 3] / 1000
+        for w in walls.get((math.floor(ax / 25), math.floor(az / 25)), ()):
+            dx, dz, ex, ez = bx - ax, bz - az, w[2] - w[0], w[3] - w[1]; den = dx * ez - dz * ex
+            if abs(den) < 1e-9: continue
+            t = ((w[0] - ax) * ez - (w[1] - az) * ex) / den; u = ((w[0] - ax) * dz - (w[1] - az) * dx) / den
+            if t < 0 or t > 1 or u < 0 or u > 1: continue
+            y = Y(i >> 1) + (Y((i >> 1) + 1) - Y(i >> 1)) * t; h = w[4] + (w[5] - w[4]) * u
+            if abs(y - h) < 1.2: out.append(((i >> 1) * 0.5, ax, az))
+    return out
+def audit(r, walls=None):
     """what is wrong with a route's line, as the checks measure it → [why, …] (empty: nothing)"""
     why = []
     if r['outside'][0] > 1.0: why.append('the line leaves the pavement by %.2f m (at %.0f m)' % tuple(r['outside']))
+    if walls is not None:
+        hit = through_parapet(r, walls)
+        if hit: why.append('the path crosses a parapet %d time(s) (at %s)' % (len(hit), ', '.join('%.0f m (%.0f, %.0f)' % q for q in hit[:4])))
     if r.get('y'):                                                                # (the push a change of slope gives at the most the street allows: v² · how fast the slope turns, the slope over 3 m as the page takes it)
         y = [v / 1000.0 for v in r['y']]; n = len(y); lim = r['lim']; li = 0; worst = (0.0, 0.0); vv = []
         for i in range(n):                                                         # (the speed the drive may have: the street's, what the bend takes, braking 1.7 and pulling away 1.45 m/s², as drive.js)
@@ -2424,12 +2531,13 @@ def main():
     # The routes' audit: what the checks would find wrong with a route's line, measured here on every route built, so that
     # no route brings it back unseen. A route that fails is HELD: built, but not offered (left out of routes.json and of
     # routes/, listed in index.json `held` with why): the page then says there is no drive from there yet.
-    held = []
+    held = []; walls = parapets(tiles)
     for r in routes:
-        why = audit(r)
+        why = audit(r, walls)
         if why: held.append(dict(id=r['id'], why=why))
     ROUTE_AUDIT.update({'routes whose line leaves the pavement by > 1.0 m': sum(1 for h in held if any(w.startswith('the line leaves') for w in h['why'])),
-                  'routes whose slope pushes > 1.8 m/s² (at the most the drive may go)': sum(1 for h in held if any(w.startswith('a change of slope') for w in h['why']))})
+                  'routes whose slope pushes > 1.8 m/s² (at the most the drive may go)': sum(1 for h in held if any(w.startswith('a change of slope') for w in h['why'])),
+                  'routes whose path crosses a parapet': sum(1 for h in held if any(w.startswith('the path crosses a parapet') for w in h['why']))})
     HELD_ROUTES[:] = held
     routes = [r for r in routes if r['id'] not in {h['id'] for h in held}]
     os.makedirs(os.path.join(out, 'routes'), exist_ok=True)

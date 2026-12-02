@@ -340,7 +340,12 @@ load, and what a frame may cost is checked.
   words he reads), `park` (the stall at its end, for every destination) and `start` (the car's pose at the spot it
   leaves). Where the map draws a ramp across a street's or a freeway's lanes — an exit begun at the freeway's middle
   line, a ramp joining it there, a ramp's mouth drawn from a street's middle line — that stretch is no lane: the
-  car's line takes the ramp from where it has left the lanes and turned onto its own course.
+  car's line takes the ramp from where it has left the lanes and turned onto its own course. The S that joins a ramp
+  to its freeway lies where their pavements are one: laid further on along the merge until it keeps within 0.5 m of
+  them (of those, the gentlest). Where a ramp runs on into a wider one that another ramp joins side by side, the car
+  keeps to its own ramp's side. The bake audits every route as the checks measure it — off the pavement by more than
+  1 m, a change of slope that pushes more than 1.8 m/s² at the most the drive may go, the path through a parapet
+  (rebuilt from the tiles' decks) — and a route that fails is held: built, not offered (`index.json` `held`, with why).
 - **On foot, and through doors.** Where a drive ends at a stall the page fades and he stands by the car — and *Tới
   ngay* (the panel) puts him at any spot of any built place, on foot, the car parked at the spot's stall when the moment
   has a car (none in 2015: he walked); *Xuống xe* gets him out where the car stands; from there
