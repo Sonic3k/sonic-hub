@@ -309,3 +309,24 @@ way's crossings and its end nodes' ways; `near.py x z R cls a b`. old.pkl/oldw.p
   feel5): the ten north 1.31–1.35 → 1.13–1.30; the rest ±0.08; most 1.30.
 - P5: pics/ramps-top10.png, pics/inglewood14.png, pics/r-*.png, side views pics/side2-system (today's in
   pics/side2-today when its sheet run ends) — looked at: no deck through a deck, no knee, no wave seen.
+
+### 2f. STOP STATE (21:30) — today's solver still the one in use; the system beside it behind HEIGHTS=system
+- Last bake of the tree's code: bake7 (wd7, net7.pkl, where7.json). Decks: gaps 2 · folds 0 · joined 10 (≤ 9 cm but
+  Hawthorne's raised-street ramp 0.17/0.23 m) · ends off 1 ((−481, −930) 0.07 m, I-105's west end at Imperial Hwy) ·
+  clearances deck/deck 52 (tunnels 159557622/159557645 drawn at the ground ~11, Hawthorne Blvd's bridge and ramps ~8,
+  the I-405 knot under the Green Line ~10 — rail deck 9.0 m guessed —, the rest side-by-side decks at two layers) /
+  over the ground 4 · climb-level-climb 0 · over 8 % 2. Routes: 0 of 40 held; feel7 (push-table.txt) push ≤ 1.30,
+  side jerk ≤ 2.61, straight ≤ 0.115.
+- P6 on bake5 (p6checks.log, scratch tree p6, ROUTES=anza-att-inglewood, whole file): 244/246. FAIL 1: streets —
+  2 corners cross themselves at La Cienega Blvd (2199, 354), (2210, 329), where ramps 539414055/159601730 now lie on
+  the ground differently (streets' corner rule meets a new layout; where7.json). FAIL 2: bridges — 1 point of deck
+  edge on fill over a walk at (3098, 3457) Inglewood Ave: ramp 398204301 no longer cut there (today's heights cut it).
+  Both remain in bake7.
+- LINES: 30 routes identical to the mm; 10 (the att-/esa- routes past Inglewood Ave) move 1.11 m at (2972, 3523),
+  because today's world cut the Inglewood ramps by their heights and the system's heights do not leave them there.
+- NEXT, most important first: (1) the two P6 fails (the Inglewood exit's foot over the walk: hold the walk short of
+  the held ramp as for today's held ramps, or cut it as today; the La Cienega corners: streets'); (2) clearances where
+  decks at two layers lie side by side (layer 1 bridge beside layer 0) — tell side by side from stacked; (3) the rail
+  deck height 9.0 is a guess that makes the I-405 knot impossible (the Green Line flies far higher there); (4) the
+  route lines' dependence on cuts (routes' part); (5) then switch: HEIGHTS default system, bake the tree, remove
+  heights.py's old solve and world.py's non-SYSTEM foot rules (ramp_foot's cubic, FLAT, pairs made level again).
