@@ -1126,11 +1126,6 @@ def build(W, bounds):
                         if PAIRED.get(ea) != eb: continue
                         fa, fb = F[a][-1], F[b][9]                                  # (the joint's one point: a parapet, hiding, the 3 cm raise where both have it; an abutment, a bridge drawn, no wall where either has; each edge drawn in as the more of the two — the point twice, with its two pieces' normals, was a bow-tie whose half faced down: a hole)
                         fl_ = (fa & fb & 15) | ((fa | fb) & 240) | max((fa >> 8) & 255, (fb >> 8) & 255) << 8 | max((fa >> 16) & 255, (fb >> 16) & 255) << 16
-                        if fl_ & 16 and len(F[a]) >= 14 and len(F[b]) >= 14:            # (an abutment at the joint now stands across the cross-section the page draws there — square to the points either side of it, not to its own way's first or last segment as structure() tested it: turned so, its foot stood on the walk of El Segundo Blvd at (2306, 736). Tested again; over paving it is left out, as there)
-                            ox, oz = ij[0] * T, ij[1] * T; px, pz = F[a][-8] / 10 + ox, F[a][-7] / 10 + oz; nx_, nz_ = F[b][10] / 10 + ox, F[b][11] / 10 + oz
-                            ux, uz = unit(nx_ - px, nz_ - pz)
-                            if over_paving(F[b][6] / 10 + ox, F[b][7] / 10 + oz, ux, uz, F[a][2] / 10 - ((fl_ >> 8) & 255) / 10, F[a][3] / 10 - ((fl_ >> 16) & 255) / 10):
-                                fl_ &= ~16; counts['bridges: abutments left out at a joint of merged pieces, their foot on paving'] += 1
                         F[a] = F[a][:-1] + [fl_] + F[b][10:]
                         ends[a] = ends.get(b, (rb, 1)); F[b] = None; del alive[b]; merged += 1; done = True; break
                     if done: break
@@ -1142,6 +1137,42 @@ def build(W, bounds):
         DECK_PIECES[:] = [q for q in DECK_PIECES if q[1] is not None]
         counts['bridges: ways of one deck going on one from another written as one piece'] = merged
     merge_pieces()
+    # The walls are tested where the page draws them. structure() tests a wall's foot (bits 6, 7) and an abutment (bit
+    # 4) on its own way's points every 6 m; the piece the page gets has more — a point 2 m from each joint (squaring an
+    # end to the joint) and, merged, the joint itself inside a piece — and the page squares each cross-section to the
+    # points either side of it in the piece. So a foot can move off what was tested: the fill wall of I-405 by El Segundo
+    # Blvd, on the segment to its joint with its bridge, came to stand 0.3 m into the walk at (2306, 736). Once the pieces
+    # are final, every wall and abutment is tested again on the cross-section tilework.js draws (its normal from the
+    # neighbours either side, its edges drawn in): over paving, there is none, as in structure()
+    def walls_as_drawn():
+        n_side = n_abut = 0
+        for ij, t in tiles.items():
+            ox, oz = ij[0] * T, ij[1] * T
+            for F in t.get('f', ()):
+                n = (len(F) - 6) // 4
+                if n < 2: continue
+                X = [F[6 + 4 * i] / 10 + ox for i in range(n)]; Z = [F[7 + 4 * i] / 10 + oz for i in range(n)]; H = [F[8 + 4 * i] / 100 for i in range(n)]
+                fl = [F[9 + 4 * i] for i in range(n)]
+                U = [unit(X[min(n - 1, i + 1)] - X[max(0, i - 1)], Z[min(n - 1, i + 1)] - Z[max(0, i - 1)]) for i in range(n)]
+                WL = [F[2] / 10 - ((f >> 8) & 255) / 10 for f in fl]; WR = [F[3] / 10 - ((f >> 16) & 255) / 10 for f in fl]
+                def ft(i, o): return X[i] - U[i][1] * o, Z[i] + U[i][0] * o
+                new = fl[:]
+                for i in range(n - 1):
+                    j = i + 1
+                    if max(H[i], H[j]) <= 0.25 or ((fl[i] & 32) and (fl[j] & 32)): continue     # (on the ground, or a bridge's span: no wall)
+                    for bit, side in ((64, 1), (128, 2)):
+                        if not ((fl[i] & side) and (fl[j] & side)) or ((fl[i] & bit) and (fl[j] & bit)): continue   # (no edge there, or no wall already)
+                        A = ft(i, -WL[i] if bit == 64 else WR[i]); B = ft(j, -WL[j] if bit == 64 else WR[j])
+                        if len(ttree.query(SLine([A, B]).buffer(0.3, quad_segs=2), predicate='intersects')) or any(paved(x, z, 0.3) for x, z in (A, B, ((A[0] + B[0]) / 2, (A[1] + B[1]) / 2))):
+                            new[i] |= bit; new[j] |= bit; n_side += 1
+                            if min(H[i], H[j]) < PIER_UP and len(wtree.query(SLine([A, B]).buffer(0.3, quad_segs=2), predicate='intersects')):   # (the audit, as in structure(): a deck on fill whose edge hangs over a walk)
+                                counts['bridges: deck edge on fill over a walk or apron, no wall'] += 1; OVER_WALK.append([round((A[0] + B[0]) / 2, 1), round((A[1] + B[1]) / 2, 1)])
+                for i in range(n):
+                    if fl[i] & 16 and over_paving(X[i], Z[i], U[i][0], U[i][1], WL[i], WR[i]): new[i] &= ~16; n_abut += 1
+                for i in range(n): F[9 + 4 * i] = new[i]
+        counts['bridges: walls tested again where the page draws them: segments of wall left out, their foot on paving'] = n_side
+        counts['bridges: walls tested again where the page draws them: abutments left out, their foot on paving'] = n_abut
+    walls_as_drawn()
     # … and once more for the hotel place's own page: the same streets, cut to that place's ground (ESA_GROUND), with
     # nothing but streets in them. So its page draws its streets from these tiles too, and the one set of rules holds
     # whether the place is seen from a car in the world or on foot from its own page.
