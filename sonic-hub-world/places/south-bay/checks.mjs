@@ -469,7 +469,7 @@ const footHelpers = () => {
     const pre = await page.evaluate(async ([d, hours]) => {
       const W = window.__world, T = window.__t, ex = {}; T.feet = 0;
       if (!W.mode()) { const any = W.routes().find(r => r.park); W.route(any.id); W.go(); document.getElementById('b-skip').click(); await new Promise(f => setTimeout(f, 1300)); }
-      if (d.from && !W.doors().find(x => x.id === d.id).open) W.setYear(+String(d.from).slice(0, 4));   // (round 5: a door is there in its own years only — the atlas)
+      if (d.from && !W.doors().find(x => x.id === d.id).open) W.setWhen(String(d.from));   // (a door is there in its own times only — the atlas; round 6: asked of a date, so its first day)
       const at = d.out || [d.door[0], d.door[2] + 3, 0]; W.footTo(at[0], at[1], Math.atan2(d.door[0] - at[0], at[1] - d.door[2]) * 180 / Math.PI, 0); await T.settle();   // (he comes out with his back to the door: turned round to it here)
       for (const h of hours) { W.setHour(h); ex[h] = W.info().exposure; }             // what the world's own light sets, hour by hour
       W.setHour(hours[hours.length - 1]); document.getElementById('arrive').classList.remove('on');
@@ -1078,7 +1078,7 @@ for (const [name, vp] of [['upright', { width: 390, height: 743 }], ['on its sid
       'inside anza-20606': async () => { W.setYear(2021); await W.goTo('anza-20606'); await W.enter('anza-20606', true); },
       'inside pho-hue-oi': async () => { await W.leave(true); await W.goTo('pho-hue-oi'); await W.enter('pho-hue-oi', true); },
       'the year 2015, on foot': async () => { await W.leave(true); W.setYear(2015); await new Promise(f => setTimeout(f, 1300)); await W.goTo('att'); },
-      'inside esa-el-segundo-2015 (2015)': async () => { await W.goTo('extended-stay'); await W.enter('esa-el-segundo-2015', true); },
+      'inside esa-el-segundo-2015 (2015)': async () => { await W.goTo('extended-stay', { when: '2015-09-12' }); await W.enter('esa-el-segundo-2015', true); },   // (round 6: the room's door is there 17/8–26/9/2015)
     };
     out.ways = [];
     for (const [name, put] of Object.entries(states)) {
@@ -1104,14 +1104,20 @@ for (const [name, vp] of [['upright', { width: 390, height: 743 }], ['on its sid
       }
     }
     // the room of 2015: its door at the hotel is there in 2015, in and out again at the same spot; in 2019 it is not there
-    await W.goTo('extended-stay'); const d15 = W.doors().find(d => d.id === 'esa-el-segundo-2015');
+    await W.goTo('extended-stay', { when: '2015-09-12' }); const d15 = W.doors().find(d => d.id === 'esa-el-segundo-2015');
     const inn = await W.enter('esa-el-segundo-2015', true), I = W.inside(); await W.leave(true); const back = W.foot();
     W.setYear(2019); await new Promise(f => setTimeout(f, 1300)); const d19 = W.doors().find(d => d.id === 'esa-el-segundo-2015'), in19 = await W.enter('esa-el-segundo-2015', true);
     out.door = { open15: d15.open, inn, id: I && I.id, year: I && I.year, out: d15.out, back: back && [back.x, back.z, back.heading], open19: d19.open, in19 };
     // the panel is read standing: on foot nothing of the world steps while it is open
-    await W.goTo('anza-20606'); W.pause(false); W.panel(true, 'near'); const c0 = W.clock(); await new Promise(f => setTimeout(f, 600)); const c1 = W.clock();
-    W.panel(false); await new Promise(f => setTimeout(f, 600)); const c2 = W.clock(); W.pause(true);
-    out.still = { open: +(c1 - c0).toFixed(3), shut: +(c2 - c1).toFixed(3) };
+    // (counted in the page's frames as well as seconds — frames, not seconds, where the machine's speed would decide: with the
+    // panel shut a frame on foot at Anza takes ~0.45 s in this headless browser (round 6, main the same), so 0.6 s held one
+    // or two steps whatever the panel did. Open: 0.6 s and at least 10 frames; shut: 6 frames. Measured on built ground.)
+    await W.goTo('anza-20606'); W.pause(false);
+    for (let k = 0; k < 200 && (document.getElementById('fade').classList.contains('on') || !W.settledWithin(150)); k++) await new Promise(f => setTimeout(f, 100));
+    const frames = async (n, ms) => { let k = 0; const t = performance.now(); await new Promise(done => { const each = () => { k++; if (k >= n && performance.now() - t >= ms) done(); else requestAnimationFrame(each); }; requestAnimationFrame(each); }); return k; };
+    W.panel(true, 'near'); const c0 = W.clock(), nOpen = await frames(10, 600), c1 = W.clock();
+    W.panel(false); const nShut = await frames(6, 0), c2 = W.clock(); W.pause(true);
+    out.still = { open: +(c1 - c0).toFixed(3), shut: +(c2 - c1).toFixed(3), nOpen, nShut };
     return out;
   });
   const ids = A.rows.map(r => r.id), words = A.rows.flatMap(r => r.buttons);
@@ -1124,7 +1130,7 @@ for (const [name, vp] of [['upright', { width: 390, height: 743 }], ['on its sid
     (nowBad.length ? 'NOT: ' + nowBad.map(n => `${n.y} ${n.place}/${n.spot} (${n.mode}, walk ${n.walk}, in area ${n.inArea}, ground ${n.ground}, car ${n.car} ${n.carDist ?? ''})`).join('; ') + ' · ' : '') + `${A.now.length} arrivals; car ${A.now.filter(n => n.y === 2019 && n.spotCar).map(n => n.carDist + ' m').join(', ')} off`);
   ok('atlas · the room of 2015: its door at the hotel is there in 2015 — in, and out again where it lets out; in 2019 it is not there', A.door.open15 && A.door.inn && A.door.id === 'esa-el-segundo-2015' && A.door.year === 2015 && Math.hypot(A.door.back[0] - A.door.out[0], A.door.back[1] - A.door.out[1]) < 0.3 && !A.door.open19 && !A.door.in19,
     `in: ${A.door.id} (${A.door.year}); out at ${A.door.back.map(v => v.toFixed(2)).join(', ')} for ${A.door.out.join(', ')}; 2019: ${A.door.open19 ? 'OPEN' : 'no door'}`);
-  ok('atlas · while the panel is open on foot nothing of the world steps', A.still.open === 0 && A.still.shut > 0.1, `${A.still.open} s of the world's clock in 0.6 s with it open, ${A.still.shut} s with it shut`);
+  ok('atlas · while the panel is open on foot nothing of the world steps', A.still.open === 0 && A.still.shut > 0.1, `${A.still.open} s of the world's clock in ${A.still.nOpen} frames (0.6 s at least) with it open, ${A.still.shut} s in ${A.still.nShut} frames with it shut`);
 
   /* fast-forward: 500 m at a time down the long way home, then every checkpoint of the route */
   const J = await page.evaluate(async JUMP => {
@@ -1177,6 +1183,73 @@ for (const [name, vp] of [['upright', { width: 390, height: 743 }], ['on its sid
     ok(`atlas · the address ${q}: no errors`, lg.length === 0, lg.slice(0, 3).join(' | '));
     await pg.context().close();
   }
+}
+
+/* ── moment (worker moment, round 6): the session's moment is a DATE, and how he goes is the atlas's `ways`. Expected,
+   stated before measuring: at ?at=2019-04-10T08:00 (his day 9/4/2019) the hotel is of now and 20606 Anza is under
+   "Lúc khác"; at ?at=2019-10-20T08:00 (19/10/2019) the other way round; the Camry is his at both — the first by the
+   guessed time, said "(đoán)" — and in 2015 none; "Tới lúc đó" lands on that time's first day and the address says so;
+   setYear goes to the first day in that year of the place he is at, else of any place of the region; a route is
+   offered only when a way of its kind is his then. And the helpers' own test on a made-up atlas (tools/atlas-test.mjs). ── */
+{
+  const { runAtlasTest } = await import('../../tools/atlas-test.mjs'), AH = await import('../../engine/atlas.js');
+  const T = runAtlasTest();
+  ok(`moment · the atlas's helpers on a made-up atlas (tools/atlas-test.mjs): ${T.total} cases`, T.failed.length === 0 && T.total >= 20, T.failed.length ? 'NOT: ' + T.failed.map(f => f.name).join(' · ') : `${T.pass}/${T.total}`);
+  const look = () => {
+    const W = window.__world, A = W.atlas(); W.panel(true, 'time');
+    const times = [...document.querySelectorAll('#panel .go-time')].map(li => ({ when: li.dataset.when, on: li.classList.contains('on'), badge: (li.querySelector('.go-badge') || {}).textContent || '', btn: [...li.querySelectorAll('.go-btn')].map(b => b.textContent), small: (li.querySelector('.go-what small') || {}).textContent || '' }));
+    const ways = [...document.querySelectorAll('#panel .go-car')].map(p => p.textContent), chips = document.querySelectorAll('#panel .go-year').length;
+    W.panel(true, 'near'); const rows = W.panelState().rows, div = [...document.querySelectorAll('#panel .go-div')].map(p => p.textContent); W.panel(false);
+    return { when: W.when(), year: W.year(), here: A.here, car: A.car, ways: A.ways, mode: W.mode(), carShown: W.myCar().visible, active: Object.fromEntries(A.places.map(p => [p.id, p.active])),
+      routes: Object.fromEntries(A.places.map(p => [p.id, p.routes.map(r => r.kind + ':' + r.id)])), times, waysSaid: ways, chips, rows, div, title: document.querySelector('#name h1').textContent, at: new URLSearchParams(location.search).get('at') };
+  };
+  const row = (L, id) => L.rows.find(r => r.id === id) || {};
+  // 4/2019, at the hotel, in the car at the start of the region's start route (read before he sets off: then he is at the hotel)
+  const { page, logs } = await open({ width: 390, height: 844 }, true, { query: '?at=2019-04-10T08:00' });
+  const apr = await page.evaluate(look);
+  await page.evaluate(() => document.getElementById('go').click());
+  ok('moment · 4/2019: the hotel is of now, 20606 Anza is under "Lúc khác" with "Sang 9/2019 ở đó"; the title says the month',
+    apr.when === '2019-04-09' && apr.here === 'extended-stay' && apr.active['extended-stay'] && !apr.active['anza-20606'] && row(apr, 'anza-20606').dim && JSON.stringify(row(apr, 'anza-20606').buttons) === '["Sang 9/2019 ở đó"]' && apr.div.includes('Lúc khác') && apr.title === 'South Bay · 4/2019',
+    `${apr.when}, ${apr.title}: ${apr.rows.map(r => `${r.name}${r.dim ? ' (lúc khác)' : ''} [${r.buttons.join(', ')}]`).join(' · ')}`);
+  ok('moment · 4/2019: the Camry is his by the guessed time, said "(đoán)"; Lúc khác has the hotel\'s two times, the one of now marked, the other "Tới lúc đó"',
+    apr.car && apr.ways.some(w => w.kind === 'car' && w.guess) && apr.waysSaid.join() === 'Camry đen · 3–9/2019 (đoán)' && apr.times.length === 2 && apr.times.filter(t => t.on).length === 1 && apr.times.find(t => t.on).badge === 'đang ở lúc này' && JSON.stringify(apr.times.find(t => !t.on).btn) === '["Tới lúc đó"]' && apr.times.find(t => t.on).small !== '' && apr.chips >= 2,
+    `${apr.waysSaid.join(' / ')}; times: ${apr.times.map(t => `${t.when}${t.on ? ' [' + t.badge + ']' : ' [' + t.btn.join() + ']'}${t.small ? ' (' + t.small + ')' : ''}`).join(' · ')}`);
+  ok('moment · 4/2019: routes are offered by the car that is his (the hotel → AT&T, a car\'s)', (apr.routes.att || []).includes('car:esa-att') && row(apr, 'att').buttons.includes('Lái tới'), JSON.stringify(apr.routes));
+  // "Tới lúc đó" on the 2015 time: that time's first day, on foot (no car is his then), the address says so
+  const jumped = await page.evaluate(async () => {
+    const W = window.__world; W.panel(true, 'time'); const b = [...document.querySelectorAll('#panel .go-time')].find(li => !li.classList.contains('on')).querySelector('[data-do="when"]'); b.click();
+    for (let k = 0; k < 80 && (document.getElementById('fade').classList.contains('on') || W.mode() !== 'foot'); k++) await new Promise(f => setTimeout(f, 100));
+    W.panel(false); return true;
+  });
+  const y15 = await page.evaluate(look), back15 = AH.whenOf(y15.at, -14);
+  ok('moment · "Tới lúc đó": on 17/8/2015, the address says so, he stands on foot at the hotel (no car is his then), no route offered, "Lúc này chưa có xe: đi bộ"',
+    jumped && y15.when === '2015-08-17' && back15 && back15.when === '2015-08-17' && y15.mode === 'foot' && !y15.carShown && !y15.car && y15.here === 'extended-stay' && Object.values(y15.routes).every(r => !r.length) && y15.waysSaid.join() === 'Lúc này chưa có xe: đi bộ' && y15.ways.map(w => w.kind).join() === 'foot' && y15.title === 'South Bay · 8/2015',
+    `${y15.when}; address ${y15.at} (his day ${back15 && back15.when}); ${y15.mode}, car ${y15.carShown ? 'SHOWN' : 'none'}; ${y15.waysSaid.join(' / ')}`);
+  // setYear's rule
+  const sy = await page.evaluate(async () => {
+    const W = window.__world, out = {};
+    W.setYear(2019); out.hotel19 = W.when();                                         // the hotel's first day in 2019
+    await W.goTo('anza-20606', { when: '2019-10-19' }); W.setYear(2015); out.anza15 = W.when();   // Anza has none in 2015: the region's first (AT&T, 8/2015)
+    W.setYear(2020); out.anza20 = W.when(); return out;
+  });
+  ok('moment · setYear: the first day in that year of the place he is at; else of any place of the region', sy.hotel19 === '2019-03-01' && sy.anza15 === '2015-08-01' && sy.anza20 === '2020-01-01', JSON.stringify(sy));
+  ok('moment · 4/2019 page: no errors', logs.length === 0, logs.slice(0, 3).join(' | '));
+  await page.context().close();
+  // 10/2019, at the garage (the start route's hotel is not of then: on foot at the first place of then)
+  const { page: p2, logs: l2 } = await open({ width: 390, height: 844 }, true, { query: '?at=2019-10-20T08:00' });
+  await p2.evaluate(() => document.getElementById('go').click());
+  const oct = await p2.evaluate(look);
+  ok('moment · 10/2019: 20606 Anza is of now and the hotel under "Lúc khác" ("Sang 3/2019 ở đó"); the Camry his, not a guess; a drive home offered',
+    oct.when === '2019-10-19' && oct.active['anza-20606'] && !oct.active['extended-stay'] && row(oct, 'extended-stay').dim && JSON.stringify(row(oct, 'extended-stay').buttons) === '["Sang 3/2019 ở đó"]' && !row(oct, 'anza-20606').dim &&
+    oct.car && oct.ways.some(w => w.kind === 'car' && !w.guess) && oct.waysSaid.join() === 'Camry đen · 10/2019–12/2022' && (oct.routes['anza-20606'] || []).some(r => r.startsWith('car:')) && row(oct, 'anza-20606').buttons.includes('Lái tới') && oct.title === 'South Bay · 10/2019',
+    `${oct.when} at ${oct.here} (${oct.mode}): ${oct.rows.map(r => `${r.name}${r.dim ? ' (lúc khác)' : ''} [${r.buttons.join(', ')}]`).join(' · ')}; ${oct.waysSaid.join(' / ')}`);
+  // "Sang 3/2019 ở đó": straight to the hotel on that day
+  const went = await p2.evaluate(async () => { const W = window.__world; W.panel(true, 'near'); document.querySelector('#panel [data-do="when-go"][data-place="extended-stay"]').click();
+    for (let k = 0; k < 80 && (document.getElementById('fade').classList.contains('on') || W.atlas().here !== 'extended-stay'); k++) await new Promise(f => setTimeout(f, 100));
+    return { when: W.when(), here: W.atlas().here, car: W.myCar().visible, at: new URLSearchParams(location.search).get('at') }; });
+  ok('moment · "Sang 3/2019 ở đó": at the hotel on 1/3/2019, the car beside him (his by the guess), the address says so', went.when === '2019-03-01' && went.here === 'extended-stay' && went.car && AH.whenOf(went.at, -14).when === '2019-03-01', JSON.stringify(went));
+  ok('moment · 10/2019 page: no errors', l2.length === 0, l2.slice(0, 3).join(' | '));
+  await p2.context().close();
 }
 
 /* ── the black between two places (engine/world/app.js: fadeThen, liftFade), with the page's own frames running, as he

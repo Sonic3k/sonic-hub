@@ -14,12 +14,15 @@
      interiors [{ id, place, door: [x, y, z], out: [x, z, heading°], name? }] — the doors that lead into a place and back (foot.js)
      paving()  → { road, walk }: the materials the tiles' streets and sidewalks wear
      music     { api, prefer, fallback } for the head unit
-     start     { route, hour } — the region's start: in the car at that route's beginning, when the moment's year has a car
-               and the route's first place is of that year; else on foot at the first place of the year (README: Atlas)
+     start     { route, hour } — the region's start: in the car at that route's beginning, when a car is his on the
+               moment's date and the route's first place is of it; else on foot at the first place of it (README: Atlas)
 
    A world is a region of the atlas (atlas/atlas.json: the region whose `page` is the world's id). Its places, their
    spots, their times, the insides behind their doors and his car come from there; one moment holds for the session
-   (?at=, the year of it), and the panel Đi đâu (panel.js) is the one way on, the same from every screen. */
+   (?at=: its DATE — whether a place, a door, a way of going is there is asked of that day; its year only draws the
+   scenes and the page's paper), and the panel Đi đâu (panel.js) is the one way on, the same from every screen.
+   How he goes is the atlas's `ways`: the engine has a driver per KIND (the walker for `foot`, drive.js with a model's
+   body for `car`); a way of a kind with none is still his in the data and the panel says so (README: Atlas). */
 import * as THREE from 'three';
 import { plantTime, plantCover } from '../plants.js';
 import { setAniso } from '../tex.js';
@@ -31,8 +34,7 @@ import { setupCabin } from './camry.js';
 import { setupHeadUnit } from './headunit.js';
 import { setupFoot } from './foot.js';
 import { setupPanel } from './panel.js';
-import { ATLAS, region as regionOf, place as placeOf, placesOf, activeIn, carIn, insideOpen, standable, headingToA, km, dateOf } from '../atlas.js';
-import { readMoment } from '../hub.js';
+import { ATLAS, place as placeOf, placesOf, activeAt, waysAt, wayOfKind, insideOpen, standable, headingToA, km, yearOf, yearsOf, firstDay, whenOf, atOf, dayForYear, startOf, sayWhen } from '../atlas.js';
 import { eraOf } from '../eras.js';
 
 export function run(world) { requestAnimationFrame(() => setTimeout(() => start(world).catch(e => { fail(e); throw e; }), 20)); }
@@ -58,15 +60,25 @@ async function start(world) {
   }
   if (!index) throw new Error('index.json: not found');
   // routes.json lists the routes; each is in a file of its own (routes/<id>.json), read when it is first taken
-  /* the region of the atlas this world is, and the moment: its year holds for the session (?at= as Sonic Hub writes it) */
-  const REG = ATLAS.regions.find(r => r.page === meta.id) || { id: meta.id, name: meta.title, short: meta.title, years: [], start: meta.years ? meta.years.start : 2019 };
-  const Q = new URLSearchParams(location.search), askedAt = readMoment(Q.get('at'), meta.tz || 0), atRaw = Q.get('at') || '';
+  /* the region of the atlas this world is, and the moment: one DATE for the session (?at= as Sonic Hub writes it, read
+     in full: the region's own day), the year derived from it */
+  const REG = ATLAS.regions.find(r => r.page === meta.id) || { id: meta.id, name: meta.title, short: meta.title, start: String(meta.years ? meta.years.start : 2019) };
+  const YEARS = yearsOf(REG), Q = new URLSearchParams(location.search), askedAt = whenOf(Q.get('at'), meta.tz || 0);
   const nearestOf = (ys, y) => (ys.length ? ys.reduce((a, b) => (Math.abs(b - y) < Math.abs(a - y) ? b : a)) : y);
-  let year = askedAt ? nearestOf(REG.years, askedAt.year) : REG.start, here = null, hereSpot = null;
-  const carNow = () => !!carIn(REG.id, year);
-  // which places a route joins, and by what: routes.json says so once the baker writes it from the atlas; until then the atlas's own map
+  // (a date in a year the region has nothing of: the nearest year it has, entered by setYear's rule)
+  let when = askedAt ? (YEARS.length && !YEARS.includes(yearOf(askedAt.when)) ? dayForYear(nearestOf(YEARS, yearOf(askedAt.when)), null, REG.id) : askedAt.when) : (startOf(REG) || `${YEARS[0] || 2019}-07-01`);
+  let here = null, hereSpot = null;
+  const year = () => yearOf(when);
+  /* the ways that are his on that date (the atlas's `ways`, foot always); a car: a way of kind `car` among them, its
+     `model` the body from BODIES. A route is taken only by a way of its kind with a driver here (ROUTE_DRIVERS) */
+  const waysNow = () => waysAt(REG.id, when), carWay = () => wayOfKind(REG.id, when, 'car');
+  const carNow = () => !!carWay();
+  const BODIES = { camry: buildCarBody };                                       // a car's model → its body (carbody.js); the cabin is camry.js's
+  const ROUTE_DRIVERS = { car: true };                                         // the kinds of baked route the engine can drive (drive.js)
+  // which places a route joins, and by what: routes.json says so once the baker writes it from the atlas; until then the atlas's own map.
+  // Its kind (which way of going drives it): the baked file's `kind`, else a car's (the builder writes it later)
   const routes = new Map((await fetch(base + 'routes.json').then(r => r.json())).map(r => { const a = (ATLAS.routes || {})[r.id] || {};
-    return [r.id, { id: r.id, name: r.name, from: r.frm, to: r.to, length: r.length, home: r.home, by: r.by, fromPlace: r.fromPlace || a.from || null, toPlace: r.toPlace || a.to || null, toSpot: r.toSpot || a.spot || null, fromSpot: r.fromSpot || null, via: r.via || a.via || '' }]; }));
+    return [r.id, { id: r.id, name: r.name, from: r.frm, to: r.to, length: r.length, home: r.home, by: r.by, kind: r.kind || a.kind || 'car', fromPlace: r.fromPlace || a.from || null, toPlace: r.toPlace || a.to || null, toSpot: r.toSpot || a.spot || null, fromSpot: r.fromSpot || null, via: r.via || a.via || '' }]; }));
   /** a spot of a place → the stall and where he stands, as a route's park ({ x, z, a, eye, at, y }) */
   const parkOf = (p, sp) => { if (!sp || !sp.car) return null; const [x, z, h, y] = sp.car; return { x, z, a: headingToA(h), y: y ?? -0.02, eye: [sp.foot[0], sp.foot[1]], at: [x, z] }; };
   const spotOf = (p, id) => (p && p.spots.find(s => s.id === id)) || null;
@@ -116,7 +128,8 @@ async function start(world) {
   function setAuto(v) { drive.setAuto(v); document.documentElement.classList.toggle('manual', !v); $('b-auto').setAttribute('aria-pressed', v); $('b-auto').querySelector('b').textContent = v ? 'Tự lái' : 'Cầm lái'; input.gas = input.brake = input.steer = 0; }
   /* ── standing beside the car, once a route is driven: the page fades, the car stands parked (no parking is
      driven: he asked for that, 27/11/2026), he stands by it looking at it; a tap on it and he is back at the wheel ── */
-  const myCar = buildCarBody(); myCar.visible = false; scene.add(myCar);
+  const carModel = ((ATLAS.ways || []).find(w => w.kind === 'car' && (w.times || []).some(t => !t.regions || t.regions.includes(REG.id))) || {}).model;
+  const myCar = (BODIES[carModel] || buildCarBody)(); myCar.visible = false; scene.add(myCar);   // (one car body a page: a second model would swap it here)
   /* the black between two places: it comes down, the scene is set behind it, and it lifts when every square within
      LIFT_NEAR metres of him is built — never on ground that is still coming (a jump may be kilometres: streaming blocked
      behind a fade, as a level load is; the squares further off come a frame apiece after it, as they do when he drives).
@@ -140,7 +153,7 @@ async function start(world) {
   /* on foot round a site that lets him walk, and through its doors into a place and back (foot.js): one walker for the page */
   const walker = setupFoot({
     renderer, canvas, scene, sites, interiors: world.interiors || [], car: myCar, el: $, hours: meta.hours,
-    hour: () => hourId.v, year: () => year, doorOpen: it => !it.from || insideOpen(it, year), fade: fadeThen, getIn: () => getIn(), worldHour: () => worldHour(),
+    hour: () => hourId.v, year: () => year(), doorOpen: it => insideOpen(it, when), fade: fadeThen, getIn: () => getIn(), worldHour: () => worldHour(),
     onMode(m) { if (m === 'inside') { $('arrive').classList.remove('on'); here = (walker.it && walker.it.of) || here; } setView(m); woke = performance.now(); panel.refresh(); },
   });
   function carAt(x, z, a, y = -0.02) { myCar.position.set(x, y, z); myCar.rotation.set(0, -a, 0); myCar.visible = true; }
@@ -173,7 +186,7 @@ async function start(world) {
   }
 
   /* ── going somewhere (the panel, the address, the tools): straight there, or by a baked route from where he is ── */
-  /** the spot to stand at: the one asked for, else in a year without a car the first one he walked to, else the first */
+  /** the spot to stand at: the one asked for, else on a date without a car the first one he walked to, else the first */
   const pickSpot = (p, id) => spotOf(p, id) || (!carNow() && p.spots.find(s => !s.car)) || p.spots[0];
   /** he stands at a place's spot at once (inside a fade, or at the start): on foot, the car beside him when the moment has one */
   function standAt(p, spotId, by) {
@@ -186,61 +199,66 @@ async function start(world) {
     here = p.id; hereSpot = sp.id; walker.standAt(sp.foot[0], sp.foot[1], sp.foot[2], -6);
     pose(0); hud(true); panel.refresh(); writeAt();
   }
-  /** goTo(placeId, { spot, by: 'now' | 'drive', via, year }) — now: the page fades and he stands there; drive: the route from
-      where he is (resolves when it has begun). With a year, the moment turns to it first. */
+  /** goTo(placeId, { spot, by: 'now' | 'drive', via, kind, when, year }) — now: the page fades and he stands there; drive:
+      the route from where he is (resolves when it has begun). With a date (or a year), the moment turns to it first. */
   function goTo(id, o = {}) {
     const p = placeOf(id); if (!p || p.region !== REG.id || !standable(p)) return Promise.resolve(false);
     if (o.by === 'drive') {
-      const r = routesTo(id).find(x => (!o.spot || x.spot === o.spot) && (!o.via || x.via === o.via)); if (!r) return Promise.resolve(false);
+      const r = routesTo(id).find(x => (!o.spot || x.spot === o.spot) && (!o.via || x.via === o.via) && (!o.kind || x.kind === o.kind)); if (!r) return Promise.resolve(false);
       return driveRoute(r.id).then(() => true);
     }
-    return new Promise(done => fadeThen(() => { if (o.year != null && o.year !== year) setYear(o.year, true); standAt(p, o.spot, o.foot ? 'foot' : null); done(true); }));
+    return new Promise(done => fadeThen(() => { here = p.id; if (o.when) setWhen(o.when, true); else if (o.year != null && o.year !== year()) setYear(o.year, true); standAt(p, o.spot, o.foot ? 'foot' : null); done(true); }));
   }
-  /** the baked routes from where he is to a place: [{ id, spot, via, length }] (none: no car this year, or no route from here) */
+  /** the baked routes from where he is to a place: [{ id, kind, spot, via, length }] — a route only when a way of its kind
+      is his on the date and the engine drives that kind (none: no such way then, or no route from here) */
   function routesTo(id) {
-    if (!carNow() || !here) return [];
-    return [...routes.values()].filter(r => r.fromPlace === here && r.toPlace === id).map(r => ({ id: r.id, spot: r.toSpot, via: r.via, length: r.length }));
+    if (!here) return [];
+    const kinds = new Set(waysNow().map(w => w.kind));
+    return [...routes.values()].filter(r => r.fromPlace === here && r.toPlace === id && kinds.has(r.kind) && ROUTE_DRIVERS[r.kind]).map(r => ({ id: r.id, kind: r.kind, spot: r.toSpot, via: r.via, length: r.length }));
   }
   function driveRoute(id) { return new Promise(done => fadeThen(() => { takeRoute(id, true).then(done); })); }
 
-  /* ── the moment's year: which places are of it, whether there is a car, which doors are there, the page's paper ── */
-  function setYear(y, quiet) {
-    y = nearestOf(REG.years, +y); if (y === year && !quiet) { panel.refresh(); return; }
-    year = y; document.documentElement.dataset.era = eraOf(y).key; title();
-    if (walker.mode === 'inside') {                                              // an inside whose door is not there this year lets him out
-      const it = walker.it; if (it && it.from && !insideOpen(it, y)) walker.leave(); else walker.setYear(y);
-    } else if (!carNow()) {                                                       // no car this year: on foot everywhere
+  /* ── the moment: which places are of it, which ways are his, which doors are there; its year, the page's paper ── */
+  /** setWhen(date): the moment moves to that day. Inside, a door not there then lets him out; a car not his then leaves
+      him on foot where he is; a car his then (and none before) stands at the spot of the place he is at */
+  function setWhen(d, quiet) {
+    d = firstDay(d); if (d === when && !quiet) { panel.refresh(); return; }
+    const hadCar = myCar.visible; when = d; document.documentElement.dataset.era = eraOf(year()).key; title();
+    if (walker.mode === 'inside') {                                              // an inside whose door is not there then lets him out
+      const it = walker.it; if (it && !insideOpen(it, when)) walker.leave(); else walker.setYear(year());
+    } else if (!carNow()) {                                                       // no car his then: on foot where he is
       if (!walker.mode) {
         if (quiet) myCar.visible = false;
         else { const p = placeOf(here) || nearestPlace(); fadeThen(() => standAt(p, null, 'foot')); }
-      } else if (myCar.visible) { const f = walker.state(); myCar.visible = false; walker.standAt(f.x, f.z, f.heading, -6); }
-    } else if (walker.mode === 'foot' && !myCar.visible) {                        // a car this year: it stands at the spot of the place he is at
+      } else if (hadCar) { const f = walker.state(); myCar.visible = false; walker.standAt(f.x, f.z, f.heading, -6); }
+    } else if (walker.mode === 'foot' && !myCar.visible) {                        // a car his then: it stands at the spot of the place he is at
       const p = placeOf(here), sp = p && p.spots.find(s => s.car);
       if (sp) { const P = parkOf(p, sp), f = walker.state(); carAt(P.x, P.z, P.a, P.y); drive.park(P.x, P.z, P.a, P.y); walker.standAt(f.x, f.z, f.heading, -6); }
     }
     renderer.shadowMap.needsUpdate = true; hud(true); panel.refresh(); writeAt();
   }
-  function nearestPlace() { const e = [eyeWorld.x, eyeWorld.z]; let best = null, bd = 1e18; for (const p of placesOf(REG.id)) if (standable(p)) { const d = Math.hypot(p.spots[0].foot[0] - e[0], p.spots[0].foot[1] - e[1]); if (d < bd) { bd = d; best = p; } } return best; }
-  /** the moment as Sonic Hub writes it (Vietnam's wall-clock): the day asked for when it is of that year, else the first
-      day the place he is at has in it; the hour of the world's hour */
-  function moment(y) {
-    if (askedAt && askedAt.year === y && hourOf(askedAt.hour) === hourId.v && /^\d{4}-\d\d-\d\dT\d\d:\d\d/.test(atRaw)) return atRaw.slice(0, 16);   // (the moment asked for, as long as its year and hour hold)
-    const p = placeOf(here), t = p && (p.times || []).find(x => dateOf(x.from).y <= y && dateOf(x.to).y >= y);
-    let m = 6, d = 15;
-    if (askedAt && askedAt.year === y && /^\d{4}-(\d\d)-(\d\d)/.test(atRaw)) { m = +atRaw.slice(5, 7); d = +atRaw.slice(8, 10); }
-    else if (t) { const f = dateOf(t.from); if (f.y === y) { m = f.m || 6; d = f.d || 15; } }
-    const local = { sang: 9, chieu: 18, toi: 21 }[hourId.v] ?? 12, t0 = new Date(Date.UTC(y, m - 1, d, local - (meta.tz || 0), 0));
-    const two = v => String(v).padStart(2, '0');
-    return `${t0.getUTCFullYear()}-${two(t0.getUTCMonth() + 1)}-${two(t0.getUTCDate())}T${two(t0.getUTCHours())}:${two(t0.getUTCMinutes())}`;
+  /** setYear(y): the coarse way — to a date in that year (the region's years only, the nearest): the first day in it on
+      which the place he is at has a time; else the first day in it on which any place of the region has one; else 1 July */
+  function setYear(y, quiet) {
+    y = nearestOf(YEARS, +y); if (y === year() && !quiet) { panel.refresh(); return; }
+    setWhen(dayForYear(y, here, REG.id), quiet);
   }
-  /** the page's own title says the year he is in ("South Bay · 2021") */
-  function title() { const h = document.querySelector('#name h1'), t = `${REG.short || meta.title} · ${year}`; if (h) h.textContent = t; document.title = t; subLine(); }
+  function nearestPlace() { const e = [eyeWorld.x, eyeWorld.z]; let best = null, bd = 1e18; for (const p of placesOf(REG.id)) if (standable(p)) { const d = Math.hypot(p.spots[0].foot[0] - e[0], p.spots[0].foot[1] - e[1]); if (d < bd) { bd = d; best = p; } } return best; }
+  /** the moment as Sonic Hub writes it (Vietnam's wall-clock): the date of the session (or the one given), at the
+      clock asked for while its hour holds, else at the world's hour (sáng 9:00, chiều 18:00, tối 21:00 there) */
+  function moment(d = when) {
+    d = firstDay(d);
+    if (askedAt && hourOf(askedAt.hour) === hourId.v) return atOf(d, askedAt.hour, askedAt.min, meta.tz || 0);
+    return atOf(d, { sang: 9, chieu: 18, toi: 21 }[hourId.v] ?? 12, 0, meta.tz || 0);
+  }
+  /** the page's own title says the moment he is in, to the month ("South Bay · 4/2019") */
+  function title() { const h = document.querySelector('#name h1'), t = `${REG.short || meta.title} · ${sayWhen(when.slice(0, 7))}`; if (h) h.textContent = t; document.title = t; subLine(); }
   /** under the title: the address of the place he is at, else the region's name */
   function subLine() { const sub = document.querySelector('#name p'), p = placeOf(here), t = p ? p.address : REG.name; if (sub && sub.textContent !== t) sub.textContent = t; }
   /** the address keeps the moment, and the place he stands at (a deep link: README "Addresses") */
   function writeAt() {
     try {
-      const u = new URL(location.href); u.searchParams.set('at', moment(year));
+      const u = new URL(location.href); u.searchParams.set('at', moment());
       if (here && walker.mode === 'foot') u.searchParams.set('to', here); else u.searchParams.delete('to');
       u.searchParams.delete('spot'); u.searchParams.delete('by'); history.replaceState(null, '', u);
     } catch { /* the address stays as it was */ }
@@ -250,10 +268,10 @@ async function start(world) {
   const pagesOK = /^https?:$/.test(location.protocol) && /\/places\//.test(location.pathname);   // (a preview shut in a frame reaches no other page)
   const panel = setupPanel({
     el: $('panel'), scrim: $('scrim'), regionId: REG.id, pagesOK,
-    year: () => year, setYear: y => setYear(y), here: () => here, car: carNow, where: () => [eyeWorld.x, eyeWorld.z],
+    when: () => when, setWhen: d => setWhen(d), year, setYear: y => setYear(y), here: () => here, car: carNow, ways: waysNow, where: () => [eyeWorld.x, eyeWorld.z],
     skip: () => skip(), marks: () => openMarks(),
     driving: () => (drive.route && running && st.phase === 'driving' ? { place: routes.get(drive.route.id).toPlace, to: (placeOf(routes.get(drive.route.id).toPlace) || {}).short || drive.route.to.split(' · ')[0], left: drive.route.length - st.s } : null),
-    routesTo, goNow: (id, spot, y) => goTo(id, { spot, year: y }), drive: id => driveRoute(id), moment,
+    routesTo, goNow: (id, spot, d) => goTo(id, { spot, when: d }), drive: id => driveRoute(id), moment,
     inside: () => (walker.mode === 'inside' && walker.it ? { of: walker.it.of } : null), leave: () => walker.leave(), spot: () => hereSpot,
     enter: id => { if (walker.mode === 'foot') return walker.enter(id); const p = placeOf(here); return p ? new Promise(done => fadeThen(() => { standAt(p, hereSpot); done(); })).then(() => walker.enter(id, true)) : null; },
     onOpen: v => { woke = performance.now(); $('b-where').setAttribute('aria-expanded', v); if (v) closeMarks(); },
@@ -393,13 +411,13 @@ async function start(world) {
   canvas.addEventListener('pointerup', lift); canvas.addEventListener('pointercancel', () => { drag = null; held = false; });
 
   /* ── the first picture: the place the address names (?to=), else the region's start for the moment's year ── */
-  document.documentElement.dataset.era = eraOf(year).key; title();
+  document.documentElement.dataset.era = eraOf(year()).key; title();
   resize(); setHour(hourId.v); setView('cabin'); await takeRoute(world.start.route, false);
   {
     const to = placeOf(Q.get('to')), startFrom = placeOf(routes.get(world.start.route).fromPlace), deep = to && to.region === REG.id && standable(to);
     if (deep) { standAt(to, Q.get('spot'), Q.get('by') === 'foot' ? 'foot' : null); document.documentElement.classList.add('deep'); }
-    else if (!(carNow() && startFrom && activeIn(startFrom, year))) {              // no car this year, or the start's place is not of it: on foot at the year's first place
-      const p = placesOf(REG.id).find(x => standable(x) && activeIn(x, year)) || placesOf(REG.id).find(standable); if (p) standAt(p, null, null);
+    else if (!(carNow() && startFrom && activeAt(startFrom, when))) {             // no car his then, or the start's place is not of then: on foot at the first place of then
+      const p = placesOf(REG.id).find(x => standable(x) && activeAt(x, when)) || placesOf(REG.id).find(standable); if (p) standAt(p, null, null);
     }
     if (askedAt) writeAt();
   }
@@ -461,10 +479,11 @@ async function start(world) {
     pause: v => { paused = v; }, step: dt => step(dt), renderOnce: () => draw(),
     go: () => { document.documentElement.classList.remove('intro'); running = true; drive.go(); }, skip, foot: () => walker.state(), getIn, myCar: () => myCar, draw: () => draw(), route: id => takeRoute(id, true), routes: () => [...routes.values()].map(r => ({ id: r.id, length: r.length, home: r.home || null, ...(ready.has(r.id) ? { ctl: ready.get(r.id).ctl, turns: ready.get(r.id).turns, park: ready.get(r.id).park || null } : {}) })), loadAll: () => Promise.all([...routes.keys()].map(id => load(id).then(r => ready.set(id, r)))),
     setView, setHour, setAuto, input, look: (a, b) => cabin.look(a, b), unit,
-    /** the atlas as this page sees it now: { region, year, here, car, places: [{ id, name, kind, level, active, here, dist, spots, routes: [{ id, via, spot }] }] } */
-    atlas: () => ({ region: REG.id, year, here, car: carNow(), mode: walker.mode, places: placesOf(REG.id).map(p => ({ id: p.id, name: p.short, kind: p.kind, level: p.level, active: activeIn(p, year), here: p.id === here,
-      dist: p.spots[0] ? Math.hypot(p.spots[0].foot[0] - eyeWorld.x, p.spots[0].foot[1] - eyeWorld.z) : null, spots: p.spots.map(x => ({ id: x.id, foot: x.foot, car: x.car })), routes: routesTo(p.id).map(r => ({ id: r.id, via: r.via, spot: r.spot })) })) }),
-    goTo, year: () => year, setYear: y => setYear(y), moment: () => moment(year),
+    /** the atlas as this page sees it now: { region, when, year, here, car, ways: [{ id, kind, guess }], places: [{ id, name, kind, level, active, here, dist, spots, routes: [{ id, kind, via, spot }] }] } */
+    atlas: () => ({ region: REG.id, when, year: year(), here, car: carNow(), ways: waysNow().map(w => ({ id: w.id, kind: w.kind, guess: !!(w.time && w.time.guess) })), mode: walker.mode, places: placesOf(REG.id).map(p => ({ id: p.id, name: p.short, kind: p.kind, level: p.level, active: activeAt(p, when), here: p.id === here,
+      dist: p.spots[0] ? Math.hypot(p.spots[0].foot[0] - eyeWorld.x, p.spots[0].foot[1] - eyeWorld.z) : null, spots: p.spots.map(x => ({ id: x.id, foot: x.foot, car: x.car })), routes: routesTo(p.id).map(r => ({ id: r.id, kind: r.kind, via: r.via, spot: r.spot })) })) }),
+    /** the moment: when() → "2019-04-10" (the region's day); setWhen(date); year() derived; setYear(y) by its rule; moment() as Sonic Hub writes it */
+    goTo, when: () => when, setWhen: d => setWhen(d), year, setYear: y => setYear(y), moment: () => moment(),
     /** while driving: so many metres on (fast-forward), or to a point of the route; now: without the fade (the tools) */
     jump: (m, now) => jumpTo(st.s + m, now), jumpTo: (s, now) => jumpTo(s, now), checkpoints,
     /** the panel Đi đâu: open (true/false) on a tab (near, time, regions, memories); rows() what its list says */
