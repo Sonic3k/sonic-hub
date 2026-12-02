@@ -216,7 +216,11 @@ load, and what a frame may cost is checked.
   under its noses as they run; a way in from a lot in the middle opens it for the way's own width and is not paved across;
   the point where nothing but a slip road (a lane to turn left from, down a wide middle) leaves a roadway is no part of a
   crossing. A corner may begin behind an arm's own point, is fitted again to a kerb that bends a
-  little, and where its arc still misses the kerbs' real ends it is the smooth curve from the one to the other; crossings a
+  little, and where its arc still misses the kerbs' real ends it is the smooth curve from the one to the other; where an
+  arm bends within the corner's reach, the corner is the circle of the corner's own radius touching both kerbs as they
+  really run (`kerb_fillet`), however far out that is — left pointed only at a gore, a fork (the two kerbs within 30° of
+  each other where the circle would touch them: two streets running side by side) or where no such circle touches both
+  kerbs within 60 m (the bake counts each); crossings a
   street's width apart (6 m) are one; a crossing reaches on into the next way of the same name whatever the map's class
   for it; two roadways up to 6 m apart with nothing but kerbs between them for 15 m and more have one separator. A median is not cut by
   its own two roadways (the lanes are laid beside it). Planted or paved by its width along the whole way (2.4 m on the
@@ -403,7 +407,7 @@ load, and what a frame may cost is checked.
 Not there yet: walking in the open world beyond a site's own area (a walker stopped by the tiles' buildings and
 kerbs) and the scooter, other cars on the road (the hotel's
 own page has a few, see Sites), more routes and sites, scenes far away (Point Vicente, Orange County), the layers of
-years. Of the streets: corners are still left pointed where an arm curves away (the script counts them), and an acute
+years. Of the streets: corners are left pointed at forks and gores (the script counts them), a one-way roadway widened for turn pockets is laid symmetric about the map's line and can reach into the other roadway (63 such stretches), and an acute
 corner between walks of two widths keeps a straight back edge. Of the parking structure: how its floors climb is guessed, its fourth to eleventh
 floors are a shell. Of the plants: one street, one kind by lot where no picture says which; no date palms, pines or
 jacarandas yet; the lawns are flat colour.
