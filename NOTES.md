@@ -125,3 +125,20 @@ T4 the eight pointed corners · T5 Prairie/Amie yellow edges.
   starts at the node, and the part of it on the far side of the ramp's band (between N arm's kerb line and the ramp's
   edge: where a car turns from Inglewood onto the ramp) is left as walk. Nothing laid the turning room as roadway,
   so "the roadway comes first" (which measures raised things on the roadway AS LAID) could not see it.
+- Rule (3ff7d75): a ramp at ground level meets a street with a corner like any other (radius() already gave a link
+  10 m); only a freeway's own carriageway (cls motorway) and a deck have none. The rest of the corner rules apply
+  unchanged: two one-way arms (a link and a divided road's roadway) are a gore → pointed (WHERE 'pointed' 7 → 95);
+  an arm turned away → pointed (8 → 14).
+- Audit `ramp_foot` (the kind over the whole map): every turn onto or off a ramp at ground level (B arrives, A leaves,
+  same layer, at ground) = the two kerb lanes (middle 1.5 m in from the kerb, as the routes drive), each 6 m past where
+  the corner would end, meeting, rounded at 7.3 m (AASHTO passenger car's smallest centreline turning radius), a car's
+  width (±0.9 m). Raised things (walk outlines, corners, bands other than street/gutter) under it > 0.1 m² = fault.
+  First tries (a fan between the arms; a cubic from points 6 m out) were wrong — the fan counted medians and gore
+  walks, the cubic swung into the corner; pictures t1-old-rooms.png, t1-new-left.png.
+  Layout: 32 turns looked at; old rule 14 (55.3 m², T1 among them: 0.6 m²) → new 2 (2.0 m²): (3976.8, 10472.7)
+  Hawthorne Blvd's one-way roadway → its primary_link slip (hw 2.1, curving within 6 m) 1.7 m²; (3415.1, 8219.9) Del
+  Amo's one-way roadway → secondary_link 1630 curving away, 0.3 m² of a median nose. Both: the audit's lane line is
+  the arm's straight line at 6 m out, and both links curve within that — likely the audit's geometry, NOT SEEN closer.
+- Check: "the roadway comes first" now also needs that count at 0 (and > 0 looked at). With 2 left it will FAIL
+  until those two are settled — not weakened.
+- Bake T2 started 15:26 (bake-t2.sh → bake-t2.log, build-t2.log, where-t2.txt).
