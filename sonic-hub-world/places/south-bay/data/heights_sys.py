@@ -31,6 +31,7 @@ W_H, W_STREET, W_V, W_G, W_STEEP, W_K, W_X, W_TIE = 1.0, 10.0, H.FILL, 200.0, 1e
 W_LINK = 0.01                                                                      # a ramp's height counts for little: between its foot and its freeway it climbs at one grade (the fewest changes of grade), not hugging the ground and then climbing at its gentle grade
 W_C = 2000.0                                                                       # each change of grade (a crest or a sag, summed): a ramp's 1.3 m drop from a crossing to a bridge's floor is spread over 150 m, not taken at its gentle grade and levelled off (the area it costs, ~80 m², is less than 2000 × the 9 % of grade change it saves)
 FEET = {}                                                                           # road id → (its foot at its start, at its end), m: for world.py (a ramp held across its foot, not cut)
+OVERS = []                                                                          # (sample, [(sample, weight)], +1: the sample's deck over the other's / −1: under it) — decks at two levels overlapping
 NOROOM = []                                                                         # (kind, road id, d, x, z, by how much): every constraint the heights do not keep — the places with no room
 TIE_ANG, TIE_MARGIN = 45.0, 0.3                                                    # ° and m: lines this near parallel, decks overlapping by this much: one surface
 
@@ -172,6 +173,7 @@ def solve(roads, rails=(), report=None):
     for ur, ud, lo, c in cross:
         if ur is not None and lo[0] == 'r': u(sample(ur, ud), sample(lo[1], lo[2]))
     for s, row in ties: [u(s, q) for q, _ in row]
+    for s, row, sg in OVERS: [u(s, q) for q, _ in row]
     raised = set()
     for ur, ud, lo, c in cross:
         if ur is not None: raised.add(f(sample(ur, ud)))
@@ -212,9 +214,12 @@ def solve(roads, rails=(), report=None):
     for s, w in ties:
         dv = h[s] - sum(cw * h[q] for q, cw in w)
         if abs(dv) > 0.03: A['one surface at two heights (> 3 cm)'] += 1; nr('one surface', s, dv)
+    for s, w, sg in OVERS:
+        dv = sg * (h[s] - sum(cw * h[q] for q, cw in w))
+        if dv < H.CLEAR - tol: A['clearance short where decks overlap'] += 1; nr('clearance (overlap)', s, H.CLEAR - dv)
     for s in range(N):
         if h[s] < lo_b[s] - tol: A["under a bridge's floor"] += 1
-    for k in ('on the ground, not there', 'grade over the steepest of its class', 'grade over 15 %', 'vertical curve sharper than 1 m/s²', 'clearance short', 'one surface at two heights (> 3 cm)', "under a bridge's floor"):
+    for k in ('on the ground, not there', 'grade over the steepest of its class', 'grade over 15 %', 'vertical curve sharper than 1 m/s²', 'clearance short', 'one surface at two heights (> 3 cm)', 'clearance short where decks overlap', "under a bridge's floor"):
         audit['audit: ' + k] = A[k]
     if report is not None: report.update({'broken': dict(broken), 'pos': pos, 'rs': rs, 'h': h, 'fixed': fixed, 'ties': ties, 'cross': cross, 'trip': trip, 'edges': edges, 'lo': lo_b})
     prof = {}
@@ -272,7 +277,7 @@ def _ties(roads, rs, cross):
             a, b = r['p'][k], r['p'][k + 1]
             for gx in range(int(math.floor(min(a[0], b[0]) / CELL)), int(math.floor(max(a[0], b[0]) / CELL)) + 1):
                 for gz in range(int(math.floor(min(a[1], b[1]) / CELL)), int(math.floor(max(a[1], b[1]) / CELL)) + 1): G[(gx, gz)].append((fi, k))
-    out = []; ca = math.cos(math.radians(TIE_ANG))
+    out = []; over = []; ca = math.cos(math.radians(TIE_ANG))
     for ri, r in enumerate(roads):
         if not r.get('deck') or r['cls'] not in ('motorway', 'trunk', 'motorway_link', 'trunk_link'): continue
         for d, s in rs[ri]:
@@ -283,8 +288,13 @@ def _ties(roads, rs, cross):
             near_ = {q for gx in range(int(math.floor((x - 30) / CELL)), int(math.floor((x + 30) / CELL)) + 1) for gz in range(int(math.floor((z - 30) / CELL)), int(math.floor((z + 30) / CELL)) + 1) for q in G.get((gx, gz), ())}   # (every segment within 30 m: decks reach 14 + 6 m)
             for fi, j in sorted(near_):
                 F = roads[fi]
-                if fi == ri or (ri, fi) in crossing or lay(F) != lay(r): continue
-                if F['cls'].endswith('_link') and not set(F['nd']) & set(r['nd']): continue   # (over another ramp only where the two split or merge — share a node —, as heights.py's pairs: two ramps that only pass side by side, an entry beside an exit, each keeps its own)     # (the map puts them at two levels: one over the other, not one surface)
+                if fi == ri: continue
+                two = F['layer'] != r['layer']                                          # (the map's layers differ: one over the other — the upper clears the lower where their decks overlap)
+                if not two and lay(F) != lay(r): continue                             # (one layer, one a bridge and the other not: side by side at one level where the bridge begins — neither one surface nor one over the other)
+                if two and (F['tg'].get('tunnel') not in (None, 'no') or r['tg'].get('tunnel') not in (None, 'no')): continue
+                if two and (set(F['nd']) & set(r['nd']) or (F['cls'] == r['cls'] == 'motorway' and F['tg'].get('ref') == r['tg'].get('ref'))): continue   # (ways that join, or two carriageways of one freeway: side by side where one's bridge begins — never one over the other)
+                if not two and (ri, fi) in crossing: continue
+                if not two and F['cls'].endswith('_link') and not set(F['nd']) & set(r['nd']): continue   # (over another ramp only where the two split or merge — share a node —, as heights.py's pairs: two ramps that only pass side by side, an entry beside an exit, each keeps its own)     # (the map puts them at two levels: one over the other, not one surface)
                 p, q = F['p'][j], F['p'][j + 1]; M = math.hypot(q[0] - p[0], q[1] - p[1]) or 1e-9; vx, vz = (q[0] - p[0]) / M, (q[1] - p[1]) / M
                 cos = ux * vx + uz * vz
                 if abs(cos) < ca: continue
@@ -294,6 +304,7 @@ def _ties(roads, rs, cross):
                 fw = F['deck'][0] if lat > 0 else F['deck'][1]
                 rw = (r['deck'][1] if lat > 0 else r['deck'][0]) if cos > 0 else (r['deck'][0] if lat > 0 else r['deck'][1])
                 if abs(lat) > fw + rw - TIE_MARGIN: continue
+                if two: over.append((s, fi, F['cl'][j] + M * tt, 1 if r['layer'] > F['layer'] else -1)); continue
                 if best is None or abs(lat) < best[0]: best = (abs(lat), fi, F['cl'][j] + M * tt)
             if best is None: continue
             _, fi, fd = best; row = rs[fi]; ds = [q[0] for q in row]; k = bisect.bisect_left(ds, fd)
@@ -303,6 +314,14 @@ def _ties(roads, rs, cross):
                 (d0, s0), (d1, s1) = row[k - 1], row[k]; tt = (fd - d0) / max(1e-9, d1 - d0); w = [(s0, 1 - tt), (s1, tt)]
             w = [(q, c) for q, c in w if q != s and c > 1e-9]
             if w: out.append((s, w))
+    def interp(fi, fd):
+        row = rs[fi]; ds = [q[0] for q in row]; k = bisect.bisect_left(ds, fd)
+        if k <= 0: return [(row[0][1], 1.0)]
+        if k >= len(row): return [(row[-1][1], 1.0)]
+        (d0, s0), (d1, s1) = row[k - 1], row[k]; tt = (fd - d0) / max(1e-9, d1 - d0); return [(s0, 1 - tt), (s1, tt)]
+    overs = {}
+    for s, fi, fd, sg in over: overs[(s, fi)] = (interp(fi, fd), sg)                 # (one per sample and way)
+    OVERS[:] = [(s, w, sg) for (s, fi), (w, sg) in sorted(overs.items())]
     return out
 
 def _solve_part(V, over_rail, h, fixed, lo_b, hi_b, edges, trip, cross, ties, sample, wlen, stats, broken, pos, roads):
@@ -344,6 +363,10 @@ def _solve_part(V, over_rail, h, fixed, lo_b, hi_b, edges, trip, cross, ties, sa
     for su, need in over_rail:                                                     # (over a track: the track's deck is given)
         if su not in Vs: continue
         x = var(W_X); row([(su, -1), (('v', x), -1)], -need); tags.append((x, 'clearance short', su, 1.0))
+    for s, w, sg in OVERS:                                                         # (decks at two levels overlapping: the upper clears the lower)
+        if s not in Vs: continue
+        x = var(W_X); co = [(s, -1.0)] + [(q, cw) for q, cw in w]
+        row([(t_, sg * v) for t_, v in co] + [(('v', x), -1)], -H.CLEAR); tags.append((x, 'clearance short (decks overlapping)', s, 1.0))
     for s, w in ties:
         if s not in Vs: continue
         p = var(W_TIE); co = [(s, 1.0)] + [(q, -cw) for q, cw in w]
