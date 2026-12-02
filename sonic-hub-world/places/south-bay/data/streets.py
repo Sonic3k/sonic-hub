@@ -486,6 +486,24 @@ def layout(W, roads, service, drives=(), median_w=None, islands=None, crosswalks
     def hw_at(l, d):
         """leg l's street's half-width d metres out — past its way's end, the width of the way it goes on as"""
         r2, s2, _ = road_at(l['r'], l['r']['cl'][l['k']] + l['sgn'] * d, 1); return hwf(r2, s2)
+    def kerb_fillet(A, B, R_):
+        """the circle of radius R_ touching A's right kerb and B's left kerb as they run (each followed out to 60 m): its
+        centre and how far out along each arm it touches — None where there is none"""
+        ds = [k * 0.5 for k in range(121)]
+        oa = [bedge(A, 1, d, R_) for d in ds]; ob = [bedge(B, -1, d, R_) for d in ds]
+        X = LineString(oa).intersection(LineString(ob))
+        pts = [X] if X.geom_type == 'Point' else [g for g in getattr(X, 'geoms', []) if g.geom_type == 'Point']
+        if not pts: return None
+        def d_on(line, p):                                                         # (how far out along the arm the offset kerb passes p)
+            best = min(range(len(line) - 1), key=lambda i: seg_dist((p.x, p.y), line[i], line[i + 1])[0])
+            a, b = line[best], line[best + 1]; L2 = (b[0] - a[0]) ** 2 + (b[1] - a[1]) ** 2
+            u = 0.0 if L2 < 1e-12 else max(0.0, min(1.0, ((p.x - a[0]) * (b[0] - a[0]) + (p.y - a[1]) * (b[1] - a[1])) / L2))
+            return ds[best] + u * (ds[best + 1] - ds[best])
+        best = min(pts, key=lambda p: d_on(oa, p) + d_on(ob, p))
+        ka = [bedge(A, 1, d) for d in ds]; kb = [bedge(B, -1, d) for d in ds]     # (where it touches each kerb: the kerb's point nearest its centre)
+        mA_, mB_ = d_on(ka, best), d_on(kb, best)
+        if not (0.3 < mA_ < 59.5 and 0.3 < mB_ < 59.5): return None
+        return (best.x, best.y), mA_, mB_
     def bedge(l, side, d, more=0.0):
         """a point of leg l's edge: side +1 its right looking out, −1 its left; d metres out; `more` metres beyond the kerb"""
         r = l['r']; return edge_at(r, r['cl'][l['k']] + l['sgn'] * d, l['sgn'] * side, more)
@@ -567,19 +585,21 @@ def layout(W, roads, service, drives=(), median_w=None, islands=None, crosswalks
             if any(l['r']['cls'].endswith('_link') for l in (A, B)) and A['r']['layer'] == B['r']['layer'] and B['arrives'] and A['leaves']:
                 # (the way a car turns round this corner, for the audit below: from the kerb lane of the arm it comes in by,
                 # its middle 1.5 m in from the kerb as the routes drive it, to the kerb lane of the arm it leaves by — each
-                # taken 6 m past where the corner would end, on the arm's own line there)
-                eB, eA = max(mB, 0.0) + 6.0, max(mA, 0.0) + 6.0
+                # from 6 m past where the corner would end in to where it ends, along the arm's own curve)
+                cB_, cA_ = max(mB, 0.0), max(mA, 0.0); eB, eA = cB_ + 6.0, cA_ + 6.0
                 if eB < 60 and eA < 60:
-                    (xb, zb), fb = along(B, eB); (xa, za), fa = along(A, eA); hb_, ha_ = hw_at(B, eB), hw_at(A, eA)
-                    p0 = (xb - right(fb)[0] * (hb_ - 1.5), zb - right(fb)[1] * (hb_ - 1.5)); p3 = (xa + right(fa)[0] * (ha_ - 1.5), za + right(fa)[1] * (ha_ - 1.5))
-                    ui = (-fb[0], -fb[1]); cr_ = cross2(ui, fa)                      # (the two lane lines, meeting; the corner between them rounded at a car's turning radius,
-                    if abs(cr_) > 0.05:                                                   #  7.3 m at its middle — AASHTO's passenger car, the smallest it turns)
+                    def lane(l, d, sd):                                                   # (the kerb lane's middle d out along arm l, on its side sd, and the arm's way out there)
+                        (x, z), f = along(l, d); h = hw_at(l, d) - 1.5; return (x + sd * right(f)[0] * h, z + sd * right(f)[1] * h), f
+                    inB = [lane(B, eB - k * (eB - cB_) / 6, -1)[0] for k in range(7)]; (p0, fb) = lane(B, cB_, -1)
+                    outA = [lane(A, cA_ + k * (eA - cA_) / 6, 1)[0] for k in range(7)]; (p3, fa) = lane(A, cA_, 1)
+                    ui = (-fb[0], -fb[1]); cr_ = cross2(ui, fa)                      # (the two lane lines, each along its arm's own curve to where the corner would end, then meeting;
+                    if abs(cr_) > 0.05:                                                   #  the corner between them rounded at a car's turning radius, 7.3 m at its middle — AASHTO's passenger car)
                         e_ = (p3[0] - p0[0], p3[1] - p0[1]); s_ = cross2(e_, fa) / cr_; Cq = (p0[0] + ui[0] * s_, p0[1] + ui[1] * s_)
                         l0, l1 = math.hypot(Cq[0] - p0[0], Cq[1] - p0[1]), math.hypot(p3[0] - Cq[0], p3[1] - Cq[1])
                         th = math.acos(max(-1.0, min(1.0, ui[0] * fa[0] + ui[1] * fa[1]))); t2 = min(7.3 * math.tan(th / 2), l0, l1)
-                        if s_ > 0 and (Cq[0] - p3[0]) * fa[0] + (Cq[1] - p3[1]) * fa[1] < 0:
+                        if s_ > 0 and (Cq[0] - p3[0]) * fa[0] + (Cq[1] - p3[1]) * fa[1] < 0 and l0 < 40 and l1 < 40:
                             T1q, T2q = (Cq[0] - ui[0] * t2, Cq[1] - ui[1] * t2), (Cq[0] + fa[0] * t2, Cq[1] + fa[1] * t2)
-                            path = [p0] + [tuple((1 - u) ** 2 * T1q[i] + 2 * (1 - u) * u * Cq[i] + u * u * T2q[i] for i in (0, 1)) for u in (q / 12 for q in range(13))] + [p3]
+                            path = inB + [tuple((1 - u) ** 2 * T1q[i] + 2 * (1 - u) * u * Cq[i] + u * u * T2q[i] for i in (0, 1)) for u in (q / 12 for q in range(13))] + outA
                             turns.append(dict(P=(cx, cz), path=path, lay=A['r']['layer'], ri=(B['ri'], A['ri'])))
             # (where an arm's kerb does not lie on the line the corner supposed — the street bends a little before the
             # crossing — the corner is fitted again to the kerb where it really is at the corner's ends, so that its arc
@@ -608,8 +628,27 @@ def layout(W, roads, service, drives=(), median_w=None, islands=None, crosswalks
             # road parting into two of its own name; between two streets the corner is the smooth curve from the one kerb,
             # where the corner would begin, to the other's, each left along its own kerb)
             gore = (A['r']['oneway'] and B['r']['oneway']) or (A['r']['name'] and A['r']['name'] == B['r']['name'])
-            if bent and (gore or max(mA, mB) > 20.0): audit['corners left pointed (an arm curves away)'] += 1; gave_up('pointed' if gore else 'pointed: the arm has turned away', A0); continue
-            if bent: audit['corners where an arm bends, the smooth curve from kerb to kerb'] += 1
+            if bent and gore: audit['corners left pointed (an arm curves away)'] += 1; gave_up('pointed', A0); continue
+            if bent:
+                # Between two streets where an arm bends within the corner's reach, the corner is the circle of the corner's own
+                # radius (radius(): 4.5–7.5 m, a link's 10) that touches both kerbs as they really run: each kerb offset by
+                # that radius into the land, the centre where the two meet, the kerb's ends where the circle touches them —
+                # however far out along a street that bends and meets the other at a sharp angle that is (Lomax Ln into Ripley
+                # Ave at 43°). Only where the two meet at less than 30° (a fork, not a corner: AASHTO and Caltrans HDM 403.3
+                # ask 60–75° of a corner), or no such circle touches both kerbs within 60 m, do the kerbs run on to the point.
+                # (… and the angle the two kerbs make where the circle touches them is what tells a corner from a fork: where
+                # they run within 30° of one another there — Lomax Ln beside Ripley Ave, a slip road along its boulevard —
+                # the circle would pave the long wedge between two streets that run side by side: a fork, pointed)
+                Rk = radius(A['r'], B['r']); fk = kerb_fillet(A, B, Rk) if math.degrees(phi) >= 30.0 else None; why = 'a fork'
+                if fk is None and math.degrees(phi) >= 30.0: why = 'no circle touches both kerbs within 60 m'
+                if fk is not None:
+                    O_, mA_, mB_ = fk; TA_, TB_ = bedge(A, 1, mA_), bedge(B, -1, mB_)
+                    sweep = abs((math.atan2(TB_[1] - O_[1], TB_[0] - O_[0]) - math.atan2(TA_[1] - O_[1], TA_[0] - O_[0]) + math.pi) % (2 * math.pi) - math.pi)
+                    if sweep > math.radians(150.0): fk = None
+                if fk is None: audit['corners left pointed: ' + why] += 1; gave_up('pointed: ' + why, A0); continue
+                mA, mB = mA_, mB_; audit['corners where an arm bends, the circle on both kerbs as they run'] += 1
+                A['mouthR'], B['mouthL'] = mA, mB
+                A['next'] = ('corner', dict(O=O_, R=Rk, TA=TA_, TB=TB_, A0=A0, B0=B0, rnA=rnA, rnB=rnB, cr=cr, bent=False)); continue
             if (mA < 0.3 and abs(cross2((qa[0] - A0[0], qa[1] - A0[1]), dA)) > 0.5) or (mB < 0.3 and abs(cross2((qb[0] - B0[0], qb[1] - B0[1]), dB)) > 0.5): continue   # (behind its point the arm's street must run on along its line)
             Cx = (A0[0] + dA[0] * sA, A0[1] + dA[1] * sA); bis = unit(dA[0] + dB[0], dA[1] + dB[1]); kk = R / math.sin(phi / 2)
             A['mouthR'], B['mouthL'] = max(mA, 0.0), max(mB, 0.0)
