@@ -142,3 +142,38 @@ T4 the eight pointed corners · T5 Prairie/Amie yellow edges.
 - Check: "the roadway comes first" now also needs that count at 0 (and > 0 looked at). With 2 left it will FAIL
   until those two are settled — not weakened.
 - Bake T2 started 15:26 (bake-t2.sh → bake-t2.log, build-t2.log, where-t2.txt).
+- Bake 1 (3ff7d75: S1+S2+T1) done 15:34, NOT committed (superseded by bake 2). Its checks: routes: no route's line
+  moved; `ctl` moved for 8 routes — the signal at the I-405 off-ramp × Inglewood (3110, 3484): SB stop 12.5 m earlier
+  (z 3478.8 → 3466.3: hueoi-amie, hueoi-anza-*), NB 3.3 m (amie-hueoi, anza-hueoi, att-hueoi, esa-hueoi; also z 3605 →
+  3610) — the off-ramp's corner (link radius 10 m) now sets that arm's mouth and so its limit line. sites.py (20b82cb
+  vs 3ff7d75): 0.00 m at all four. held: the same 10 as on main (decks' I-405 north — not streets).
+- Audit lanes follow each arm's own curve (in 2d5ea2e): the 2 left → 0 (both gores, untouched by T1/T4: they were
+  the audit's straight lines).
+
+### T4 — the eight corners "the arm has turned away" (2d5ea2e)
+- Cause (probe work/t4-probe output t4-probe.txt: phi, R, t, sA, mA, offsets for each): reach m = s + t, t =
+  R/tan(phi/2); at 43–62° with R 4.5–7.5, t = 10–15 m and the kerb lines meet 9–15 m out (s), so m = 21–29 m; with
+  that reach any curving residential arm bends > 2.5 m off its line → 'bent' → S2's 20 m cut → pointed. Two of
+  the eight (Johnston/Dow 115°, Ripley/High 58°) have s 25–44 m: a crossing of several map nodes (the ways make a small
+  triangle), the arms' points far from where the kerbs meet. So 20 m measured nothing of the standard: the angle does.
+- Rule: a bent corner between streets is the circle of the corner's OWN standard radius tangent to both kerbs as
+  they really run (kerb_fillet: each kerb offset by R into the land, centre where they cross, touch points = the kerb's
+  nearest points to it) — no reach limit. Pointed only: phi < 30°, or the kerbs within 30° of each other where the
+  circle touches (sweep > 150°: two streets side by side — a fork), or no circle within 60 m. Gores unchanged.
+  (First try took touch points on the offset curve: up to 0.56 m off the circle → spikes; fixed.)
+- Layout: 'turned away' 14 (8 + 6 the T1 rule added at links) → circle 12, pointed 6 (forks: Lomax/Ripley,
+  Mansel/Kingsdale link, Grant link 20°, Kingsdale link 12.7°; no circle: Johnston/Dow, Ripley/High). The S2 smooth
+  4 now take the circle too. Pictures: t4-after-2.png (12 corners, layout), t4-before-3ff.png (same with bake-1 code),
+  t4-left.png (the pointed ones). Seen: Ingl/137th, Manor ×2, MB/Vail now round; Maricopa, Lucia round; Prospect a
+  small kink (S2's curve was smoother); Mackay/Ripley SE spike and the Prairie-link sliver (4735, 4985) were there in
+  bake 1 too — not settled.
+
+### T5 — Prairie Ave (4595, 8190): both yellow edges on one side of the median
+- Map: SB way 2638 lanes=6 turn:lanes=left|left|none|none|none|right for the 69 m before Del Amo (lanes=3 before),
+  its line where the 3 lanes run; the layout lays 6 lanes (hw 10.6) symmetric about that line → 2.3 m into NB 3726
+  (hw 5.5, 13.7 m away); the median and both left edges end inside it.
+- Kind counted (work/t5count.py → t5-count.txt): opposite roadways of one divided road laid into each other, lines
+  ≥ 3 m apart, ≥ 15 m: 63; 60 of them with turn pockets in one roadway's turn:lanes. Rule wanted: a roadway widened
+  for pockets widens toward the pockets' side (left pockets into the median, right into the kerb) — moves lane lines
+  and so routes: NOT done. Amie Ave (4125/4126, 4276, 9692) is the other kind: the V where they meet (d 0) — not
+  looked at further.
