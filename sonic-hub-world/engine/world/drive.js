@@ -11,6 +11,7 @@ import { signalState, untilRed } from './tiles.js';
 const WHEELBASE = 2.775, RATIO = 14.6;            // a 2014 Camry: metres between the axles; turns of the wheel per turn of the road wheels
 const AXLE = WHEELBASE / 2;                       // the car's middle is this far ahead of the axle the path belongs to
 const A_GO = 1.45, A_EASE = 1.7, A_HARD = 3.6, A_SIDE = 1.9;   // m/s²: pulling away, braking gently, braking hard, sideways in a bend
+const OPEN = 120;                                 // m: a rise in the speed the foot can reach that is narrower than this is not taken (gas, then brake again)
 
 /** route: what routes.json holds for one route → the same, ready for use */
 export function readRoute(r) {
@@ -43,6 +44,8 @@ export function readRoute(r) {
       for (let i = 0; i < n; i++) out[i] = pick > 0 ? Math.max(fwd[i], back[i]) : Math.min(fwd[i], back[i]);
       return out; };
     const opened = run(run(reach, -1), 1); for (let i = 0; i < n; i++) cap[i] = Math.min(cap[i], opened[i]); }
+  // (that opening is worked out from the route's start, the car at the profile's speed; where the car is let go below it —
+  // after a stop, or held down by a light — the same rule is applied again from where it is: setupDrive's holdFrom)
   // how high the path is, where it climbs (the floors of a parking structure), and how steeply: metres up for a metre on
   const y = new Float32Array(n), grade = new Float32Array(n);
   if (r.y) { for (let i = 0; i < n; i++) y[i] = r.y[i] / 1000; for (let i = 0; i < n; i++) { const a = Math.max(0, i - 3), b = Math.min(n - 1, i + 3); grade[i] = (y[b] - y[a]) / Math.max(1e-6, s[b] - s[a]); } }
@@ -50,7 +53,7 @@ export function readRoute(r) {
 }
 
 export function setupDrive() {
-  let R = null, i0 = 0;
+  let R = null, i0 = 0, hold = null, held = false;   // hold: { v, until } — the most the car aims at until it is past `until` (see holdFrom)
   const st = {
     phase: 'parked',        // parked · driving · arrived
     auto: true, s: 0, v: 0, lat: 0, dev: 0, acc: 0,
@@ -71,8 +74,28 @@ export function setupDrive() {
     const g = at(R.grade, f); st.y = at(R.y, f) + g * AXLE; st.grade = Math.atan(g);
     return f;
   }
+  /** Let go below the profile (pulling away from a stop, or a light that held the speed down turning green), the car
+      takes the same profile it follows when nothing stopped it: the speed the foot can reach from here (A_GO, within the
+      road's cap), and no rise in it narrower than OPEN metres. Without this it pulled away towards the street's speed
+      inside or just before a turn and braked a few metres on to the turn's own (hueoi-esa at 7497 m, round 6). The
+      rise ends where the reachable speed falls again; if it falls back to a low (the turn) within OPEN metres of where
+      it first passed that low, the car aims no higher than the low (or the speed it has, if more) until past it. */
+  function holdFrom(s0, v0) {
+    let j = Math.max(0, Math.floor(index(s0))), r = v0, peak = v0, falling = false, low = Infinity, lowS = s0, upS = null;
+    const rise = [];                                                                  // [s, r] while rising: where it first passed a speed
+    for (j = j + 1; j < R.n && R.s[j] - s0 < 260; j++) {
+      const nr = Math.min(R.cap[j], Math.sqrt(r * r + 2 * A_GO * (R.s[j] - R.s[j - 1])));
+      if (!falling) { if (nr < r - 1e-4 && nr < peak) falling = true; else { peak = Math.max(peak, nr); rise.push([R.s[j], nr]); } }
+      if (falling) { if (nr < low) { low = nr; lowS = R.s[j]; } else if (nr > low + 0.05) break; }
+      r = nr;
+    }
+    if (!falling) return null;
+    upS = s0; for (const [ss, rr] of rise) if (rr >= low) { upS = ss; break; }
+    if (v0 >= low) upS = s0;
+    return lowS - upS < OPEN ? { v: low, until: lowS } : null;
+  }
   function setRoute(route, o = {}) {
-    R = route; i0 = 0; passed.clear();
+    R = route; i0 = 0; passed.clear(); hold = null; held = false;
     Object.assign(st, { phase: 'parked', s: o.s ?? 0, v: 0, lat: 0, dev: 0, acc: 0, wheel: 0, blink: 0, waiting: '', gear: 'P', held: 0, stops: 0, gates: 0, pitch: 0, roll: 0 });
     place(); st.street = streetAt(st.s); st.progress = 0;
   }
@@ -101,8 +124,14 @@ export function setupDrive() {
           if (sig === 1) { const vl = Math.min(st.v, at(R.cap, index(Math.min(R.length, Math.max(0, c.at))))); halt = (d + 0.6) / Math.max(0.5, (st.v + vl) / 2) > untilRed(c.junction, c.group, time) - 0.2; }
           if (halt) { if (d > -0.5 && c.at < stopAt) { stopAt = c.at; why = 'red'; } }
         }
-        const room = stopAt - st.s;
+        const room = stopAt - st.s, free = want;
         if (room < 160) want = Math.min(want, Math.sqrt(Math.max(0, 2 * A_EASE * 0.92 * Math.max(0, room - 0.35))));
+        // let go below the profile (it stood, or the line ahead held it down and now does not): the profile from here
+        const holding = want < free - 0.3 || st.v < 0.05;
+        if (held && !holding && st.v < free - 0.5) hold = holdFrom(st.s, st.v);
+        held = holding;
+        if (hold && st.s >= hold.until) hold = null;
+        if (hold) want = Math.min(want, Math.max(hold.v, st.v));
         if (room < 0.6 && st.v < 0.25) {                                            // standing at the line
           st.v = 0; want = 0;
           if (why === 'end') { st.phase = 'arrived'; st.gear = 'P'; }
@@ -158,7 +187,7 @@ export function setupDrive() {
   /** the car standing where it was left, with no route (he went somewhere straight, and got in): x, z its middle, a the
       way its nose points (radians, atan2(dz, dx)), y the ground under it */
   function park(x, z, a, y = -0.02) {
-    R = null; i0 = 0; passed.clear();
+    R = null; i0 = 0; passed.clear(); hold = null; held = false;
     Object.assign(st, { phase: 'parked', s: 0, v: 0, lat: 0, dev: 0, acc: 0, wheel: 0, blink: 0, waiting: '', gear: 'P', held: 0, pitch: 0, roll: 0, x, z, heading: a, y, grade: 0, street: '', next: null, progress: 0 });
   }
   /** the speed the drive's own profile has at s: what the street and the bend allow there, and no more than lets the car
@@ -176,7 +205,7 @@ export function setupDrive() {
     if (!R) return st;
     s = Math.max(0, Math.min(R.length - 30, s)); i0 = 0;
     for (const c of R.ctl) if ((c.kind === 1 || c.kind === 2) && c.at <= s + 0.5) passed.add(c.at);
-    const v = speedAt(s);
+    const v = speedAt(s); hold = null; held = false;
     Object.assign(st, { s, v, acc: 0, lat: 0, dev: 0, held: 0, waiting: '', phase: 'driving', gear: 'D' });
     const f = place(), kappa = at(R.k, f);
     st.wheel = Math.atan(WHEELBASE * kappa) * RATIO; st.roll = -v * v * kappa * 0.006; st.pitch = 0;
