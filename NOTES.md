@@ -193,3 +193,12 @@ T4 the eight pointed corners · T5 Prairie/Amie yellow edges.
   Mackay and Spreckels: Ripley's centre line and a STOP out of frame). Ripley/High unchanged (floating walk hook,
   'no circle'). T1: no walk under the turn; but between Inglewood's north arm and the ramp lawn meets asphalt with no
   kerb (that corner gets no kerb) — not settled.
+- Checks on aed3d00 (bake 2): ROUTES=att-anza-2b,att-hueoi,anza-hueoi PART=routes 78/78 (chk3-routes.log);
+  ROUTES=esa-att whole file 231/231 (chk3-esa-att.log) — "the roadway comes first" PASS with 0 of 32 ramp turns;
+  the atlas panel check passed this run too.
+- STOPPED 17:17. Left, most important first: (1) T5's kind (63 stretches, turn-pocket widening laid symmetric about
+  the map's line) — rule written above, not done; (2) the acute-corner cost of T4 (crossing reaching 14–33 m along
+  the through street at Spreckels, Mackay, Manor: lines and STOP pushed out) — the conductor to judge, maybe a fork
+  threshold higher than 30°; (3) no kerb between Inglewood's north arm and the I-405 on-ramp (lawn meets asphalt);
+  (4) Mackay/Ripley SE spike, Prairie-link sliver (4735, 4985), Ripley/High hook, Johnston/Dow fragments (all
+  there before); (5) Lucia, Lomax, Prospect never seen from the tiles (outside the streamed squares).
