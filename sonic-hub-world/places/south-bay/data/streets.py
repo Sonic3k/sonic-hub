@@ -988,8 +988,10 @@ def layout(W, roads, service, drives=(), median_w=None, islands=None, crosswalks
                 audit['ways joined between crossings'] += 1
                 if min(abs(a - b) for a in ya for b in yb) > 0.15: audit['centre lines that step between two ways'] += 1; steps.append((r['p'][0 if e == 0 else -1], r['name'], ya, yb, ''.join(d for d, _ in r['prof']), ''.join(d for d, _ in o['prof']), r['cl'][-1], o['cl'][-1], r['ease'], o['ease']))
     audit['centre lines that step between two ways'] += 0
-    def paint(ty, wcm, r, d0, d1, off):
+    msrc = {}                                                                      # a painted line's road and what line it is: {index in marks: (ri, role)}
+    def paint(ty, wcm, r, d0, d1, off, role=''):
         if d1 - d0 < 0.6: return
+        msrc[len(marks)] = (r['ri'], role)
         zs = [z for z in r['ease'] if z[0] < d1 and z[1] > d0]
         if not zs:
             seg = sub(r['p'], r['cl'], d0, d1)
@@ -1016,6 +1018,16 @@ def layout(W, roads, service, drives=(), median_w=None, islands=None, crosswalks
             for rj, a_, b_ in pgrid.get(cell, ()):
                 if rj != ri and roads[rj]['layer'] == roads[ri]['layer'] and seg_dist(q, a_, b_)[0] < roads[rj]['hw'] - 0.25: return True
         return False
+    # A way that runs across a divided road's middle from the one roadway to the other (a crossover: a lane to turn
+    # through the median) lies in the median's opening, which is the crossing's own paving: no centre line on it
+    # (California MUTCD 3B.01: a centre line is not carried through an intersection).
+    pairs_of = lambda r: {m[2] for m in r['med'] if m[2] is not None}
+    def crossover(r):
+        if r['oneway'] or r['bridge'] or len(r['nd']) < 2: return False
+        A = [roads[rj] for rj, _ in use[r['nd'][0]] if roads[rj]['pair'] and roads[rj] is not r]
+        B = [roads[rj] for rj, _ in use[r['nd'][-1]] if roads[rj]['pair'] and roads[rj] is not r]
+        return any(a['name'] == b['name'] and a['name'] != r['name'] and a is not b and (b['ri'] in pairs_of(a) or a['ri'] in pairs_of(b)) for a in A for b in B)
+    edged = []                                                                     # the divided roads' roadways, whose left edges are painted after their medians' openings
     for ri, r in enumerate(roads):
         L = r['cl'][-1]; P, e = r['prof'], lane_edges(r); N = len(P); fast = r['v'] > 20.5
         if r['bridge']: continue
@@ -1034,6 +1046,7 @@ def layout(W, roads, service, drives=(), median_w=None, islands=None, crosswalks
             cutS[1].append((d0 - A(lm, 'kendL'), d0 + A(lp, 'kendR'))); cutS[-1].append((d0 - A(lm, 'kendR'), d0 + A(lp, 'kendL')))
             if sg and lm and lm['stopd'] is not None: solidF.append((d0 - lm['lineA'] - 30.0, d0 - lm['lineA']))
             if sg and lp and lp['stopd'] is not None: solidB.append((d0 + lp['lineA'], d0 + lp['lineA'] + 30.0))
+        if crossover(r): r['xover'] = True; cutM.append((0.0, L)); audit['ways across a divided road\'s middle, no centre line'] += 1
         for d, mk in r['mid']:
             if mk:
                 for c in (cutF, cutB, cutM): c.append((d - XW / 2 - 0.2, d + XW / 2 + 0.2))
@@ -1097,18 +1110,18 @@ def layout(W, roads, service, drives=(), median_w=None, islands=None, crosswalks
                 turner = lambda l: bool(l[1]) and 'through' not in l[1]
                 if da == 'b' and db == 'f':                                        # opposite ways: the double yellow
                     for c0, c1 in keep(L, cutM, 2.0):
-                        paint(YEL, 11, r, c0, c1, x - 0.12); paint(YEL, 11, r, c0, c1, x + 0.12)
+                        paint(YEL, 11, r, c0, c1, x - 0.12, 'centre'); paint(YEL, 11, r, c0, c1, x + 0.12, 'centre')
                 elif 'c' in (da, db):                                              # beside the middle lane: solid outside, broken inside; before a signal the lane is the arriving side's to turn left from
                     sgn = 1 if db == 'c' else -1                                   # the middle lane lies to this side of the line
                     mine, theirs = (pockF, pockB) if db == 'f' else (pockB, pockF)   # (the traffic whose lane this line bounds; the traffic on the lane's far side)
                     for c0, c1 in keep(L, cutM, 2.0):
                         for i0, i1, island in pieces(c0, c1, r['isl']):
-                            if island: paint(YEL, 11, r, i0, i1, x - sgn * 0.1); continue      # past an island: the solid line alone
+                            if island: paint(YEL, 11, r, i0, i1, x - sgn * 0.1, 'island'); continue      # past an island: the solid line alone
                             for p0, p1, own in pieces(i0, i1, mine):
                                 for q0, q1, other in pieces(p0, p1, theirs):
                                     if own: paint(WHT, 15, r, q0, q1, x)            # this side's own pocket: a white line beside it
-                                    elif other: paint(YEL, 11, r, q0, q1, x - 0.12); paint(YEL, 11, r, q0, q1, x + 0.12)
-                                    else: paint(YEL, 11, r, q0, q1, x - sgn * 0.1); paint(YEL_DASH, 11, r, q0, q1, x + sgn * 0.12)
+                                    elif other: paint(YEL, 11, r, q0, q1, x - 0.12, 'twltl'); paint(YEL, 11, r, q0, q1, x + 0.12, 'twltl')
+                                    else: paint(YEL, 11, r, q0, q1, x - sgn * 0.1, 'twltl'); paint(YEL_DASH, 11, r, q0, q1, x + sgn * 0.12, 'twltl')
                 else:                                                              # the same way: broken white, solid before a signal and beside a lane to turn from
                     cuts, solid = (cutF, solidF) if da in ('f', 'x') else (cutB, solidB)
                     hard = turner(a) != turner(b) or (turner(a) and a[1] != b[1])
@@ -1116,8 +1129,9 @@ def layout(W, roads, service, drives=(), median_w=None, islands=None, crosswalks
                         for p0, p1, s in pieces(c0, c1, solid):
                             if hard or s: paint(WHT, 15, r, p0, p1, x)
                             else: paint(WHT_LONG if fast else WHT_DASH, 12, r, p0, p1, x)
-        if r['oneway'] and (r['pair'] or r['cls'] == 'motorway') and not quiet:    # a divided road's left edge: yellow
-            for c0, c1 in keep(L, r['open'] if r['pair'] else cutM, 2.0): paint(YEL, 11, r, c0, c1, -r['hw'] + r.get('inset', 0.0) + 0.35)   # (along a median the line runs as far as the median does)
+        if r['oneway'] and r['cls'] == 'motorway' and not r['pair'] and not quiet:  # a freeway's left edge: yellow
+            for c0, c1 in keep(L, cutM, 2.0): paint(YEL, 11, r, c0, c1, -r['hw'] + r.get('inset', 0.0) + 0.35, 'edge')
+        if r['oneway'] and r['pair'] and not quiet: edged.append(ri); r['cutM'] = list(cutM)   # (a divided road's: once its median's openings are all known, below)
         if r['cls'] == 'motorway':
             for c0, c1 in keep(L, cutM, 2.0): paint(WHT, 12, r, c0, c1, r['hw'] - 0.35)
         # arrows in the lanes to turn from, where their traffic comes to a crossing
@@ -1255,6 +1269,19 @@ def layout(W, roads, service, drives=(), median_w=None, islands=None, crosswalks
                 qa, qb = beside(r, a), beside(r, b)                                 # (… on the other roadway too: whichever lays the median there paves the gap)
                 if qa is not None and qb is not None and qa[1] is q[1] and qb[1] is q[1]: q[1]['open'] = q[1].get('open', []) + [tuple(sorted((qa[2], qb[2])))]
         if add: r['open'] = r.get('open', []) + add
+    # A divided road's left edge line (yellow, California MUTCD 3B.06) runs along its median and ends at its nose: it is
+    # open exactly where the median is — where either roadway has it open: a crossing, a way or another roadway across
+    # it, a crosswalk — asked once all those openings are known; and at a crossing where the median is not there (the two
+    # roadways come together into it, or part out of it) it stops for the crossing as the centre lines do.
+    for ri in edged:
+        r = roads[ri]; L = r['cl'][-1]; zs = list(r.get('open', ())); d, o0 = 0.0, None
+        zs += [(a, b) for a, b in r['cutM'] if not all(shut(r, max(0.0, min(L, a + (b - a) * t / 4))) for t in range(5))]
+        while d <= L + 0.25:
+            q = beside(r, min(d, L)); o = d <= L and q is not None and any(a <= q[2] <= b for a, b in q[1].get('open', ()))
+            if o and o0 is None: o0 = d
+            if not o and o0 is not None: zs.append((o0 - 0.25, d - 0.25)); o0 = None
+            d += 0.5
+        for c0, c1 in keep(L, zs, 2.0): paint(YEL, 11, r, c0, c1, -r['hw'] + r.get('inset', 0.0) + 0.35, 'edge')
     for ri, r in enumerate(roads):
         if not r['pair'] or r['bridge'] or len(r['med']) < 2: continue
         L = r['cl'][-1]; mw = r.get('medw', MEDW); ds = [m[0] for m in r['med']]; there = [shut(r, d) for d in ds]; ok = [t and leads(r, d) for t, d in zip(there, ds)]; i = 0
@@ -1357,6 +1384,9 @@ def layout(W, roads, service, drives=(), median_w=None, islands=None, crosswalks
         for sd in (1, -1):                                                         # (… and a row of stalls along it where that row lies mostly in the lot: world.py parks them hw + 2.55 out)
             zone = ln_.buffer(sd * (sv['hw'] + 5.1), single_sided=True, cap_style='flat')
             if zone.area > 0 and zone.intersection(near_).area > 0.3 * zone.area: lotg.append(zone)
+    edges_meet(marks, msrc, roads, audit)
+    for kind, n, where in yellow_crossings(marks, msrc, roads, jat):
+        audit['yellow lines that cross: ' + kind] += n; WHERE.extend(('yellow lines cross: ' + kind, round(q[0], 1), round(q[1], 1)) for q in where)
     RW = roadway_first(roads, bands, bsrc, polys, psrc, corners, csrc, figures, fsrc, audit, halves, decks, lotg, [line for line, style in xings])   # (decks: a ramp's deck where it lies on the ground — world.py, bridges — is roadway too, not drawn here)
     if lotg:                                                                       # (no tree down the middle where the middle is a lot)
         LG = shapely.union_all(lotg).buffer(1.0); n0 = len(medians)
@@ -1384,7 +1414,7 @@ def layout(W, roads, service, drives=(), median_w=None, islands=None, crosswalks
         if len(ids) and g.intersection(shapely.union_all([raised[i] for i in ids])).area > 0.3: blocked.append(line)
     audit['marked crosswalks with a bed or a kerb across them'] = len(blocked)
     WHERE.extend(('crosswalk blocked by a median', round((l[0][0] + l[-1][0]) / 2, 1), round((l[0][1] + l[-1][1]) / 2, 1)) for l in blocked)
-    return dict(bands=RW['bands'], polys=polys, corners=RW['corners'], walks=RW['walks'], marks=marks, figures=RW['figures'], poles=poles, signs=signs, medians=medians, junctions=junctions, jat=jat, legat=legat, sides=sides, audit=audit, use=use, hwf=hwf, steps=steps, car_clear=RW['car_clear'], on_bed=on_bed)
+    return dict(bands=RW['bands'], polys=polys, corners=RW['corners'], walks=RW['walks'], marks=marks, figures=RW['figures'], poles=poles, signs=signs, medians=medians, junctions=junctions, jat=jat, legat=legat, sides=sides, msrc=msrc, audit=audit, use=use, hwf=hwf, steps=steps, car_clear=RW['car_clear'], on_bed=on_bed)
 
 
 # ── the roadway comes first ──
@@ -1421,6 +1451,94 @@ def no_holes(p):
         parts = [part for h in halves for part in polys_of(p.intersection(h))]
         if any(part.area > p.area - 1e-6 for part in parts): return [Polygon(p.exterior)]
     return [q for part in parts for q in no_holes(part) if q.area > 1e-4]
+
+YELLOW = (YEL, YEL_DASH, YEL_LONG)
+DOUBLE = 0.24                                          # the two lines of a double yellow line, middle to middle
+
+def edges_meet(marks, msrc, roads, audit):
+    """Where the two roadways of a divided road come together, or run on touching, with no median between them (a V the
+    map draws where its median has ended, two roadways laid over each other), their left edge lines — yellow, each on
+    its own roadway's left — would pass each other. They never cross: where they come closer than a double line they
+    run as one double yellow line down the middle between them (California MUTCD 3B.01: opposite traffic is parted by
+    a double yellow line), and past the point where they would cross they end — each would lie on the other's lanes.
+    An edge line that meets the centre line of the street it runs into (a roadway joining a two-way road) ends where it
+    meets it. Each line is judged against the others as they were painted; the other roadway lies to its left."""
+    idx = [i for i in sorted(msrc) if msrc[i][1] == 'edge' and marks[i][0] in YELLOW and len(marks[i][2]) >= 2]
+    yel = [i for i in sorted(msrc) if marks[i][0] in YELLOW and len(marks[i][2]) >= 2]
+    G = {i: LineString(marks[i][2]) for i in yel}; order = list(G); tree = shapely.STRtree([G[i] for i in order])
+    new = {}
+    for i in idx:
+        r = roads[msrc[i][0]]; g = G[i]
+        near = [order[k] for k in tree.query(g, predicate='dwithin', distance=DOUBLE + 0.06)]
+        near = [j for j in near if j != i and roads[msrc[j][0]]['name'] == r['name'] and msrc[j][0] != msrc[i][0] and msrc[j][1] in ('edge', 'centre', 'twltl', 'island')]
+        if not near: continue
+        n = max(2, int(math.ceil(g.length / 0.5))); pts = [g.interpolate(g.length * k / n) for k in range(n + 1)]
+        out, runs, changed = [], [], False
+        for k, p in enumerate(pts):
+            a, b = pts[max(0, k - 1)], pts[min(n, k + 1)]; t = unit(b.x - a.x, b.y - a.y); lf = (t[1], -t[0])      # (its left: right() turned round)
+            q, drop = (p.x, p.y), False
+            for j in near:
+                h = G[j]; tj = h.project(p); c = h.interpolate(tj); dist = c.distance(p)
+                if dist > 3.0 or tj < 1e-6 or tj > h.length - 1e-6: continue                                    # (not beside it here: past its end, or where one goes on from the other)
+                sd = math.copysign(dist, (c.x - p.x) * lf[0] + (c.y - p.y) * lf[1])                            # how far the other line lies to its left
+                if msrc[j][1] == 'edge':
+                    hw = roads[msrc[j][0]]['hw']
+                    if -2 * hw < sd < -DOUBLE: drop = True                                                       # (past it: on the other roadway's lanes)
+                    elif sd < DOUBLE and sd >= -DOUBLE: m = ((p.x + c.x) / 2, (p.y + c.y) / 2); q = (m[0] - lf[0] * DOUBLE / 2, m[1] - lf[1] * DOUBLE / 2)
+                elif sd < DOUBLE / 2 and sd > -2 * roads[msrc[j][0]]['hw']: drop = True                          # (into the centre line of the way it joins)
+            changed = changed or drop or q != (p.x, p.y)
+            if drop:
+                if len(out) >= 2: runs.append(out)
+                out = []
+            else: out.append(q)
+        if len(out) >= 2: runs.append(out)
+        runs = [rdp(u, 0.03) for u in runs if sum(math.dist(u[m], u[m + 1]) for m in range(len(u) - 1)) >= 0.6]
+        if not changed: continue                                                   # (untouched: kept as painted)
+        new[i] = runs; audit['yellow edge lines led into a double line or ended where they meet'] += 1
+    for i, runs in new.items():
+        ty, wcm, _ = marks[i]
+        if runs: marks[i] = (ty, wcm, runs[0])
+        else: marks[i] = (ty, wcm, [])
+        for u in runs[1:]: msrc[len(marks)] = msrc[i]; marks.append((ty, wcm, u))
+    kept = [k for k in range(len(marks)) if len(marks[k][2]) >= 2]                    # (a line with nothing left of it goes)
+    src = {n: msrc[k] for n, k in enumerate(kept) if k in msrc}; marks[:] = [marks[k] for k in kept]; msrc.clear(); msrc.update(src)
+
+def yellow_crossings(marks, msrc, roads, jat):
+    """every place where two yellow lines touch other than one going on from the other — they cross (X), one ends on the
+    other (T), or two meet end to end at an angle — by kind: [(kind, how many, where)]. The kinds that are faults are
+    named for what they are; a street that turns a corner where nothing crosses it (two ways meeting at a point that is
+    no crossing) has its centre line turn with it: that is right, and counted apart."""
+    yel = [i for i in sorted(msrc) if marks[i][0] in YELLOW and len(marks[i][2]) >= 2]
+    G = [LineString(marks[i][2]) for i in yel]; tree = shapely.STRtree(G)
+    def outdir(g, t):
+        a = g.interpolate(t); b = g.interpolate(min(g.length, t + 1.5)) if t < g.length / 2 else g.interpolate(max(0.0, t - 1.5))
+        return math.atan2(b.y - a.y, b.x - a.x)
+    got = collections.defaultdict(list)
+    for a, g in enumerate(G):
+        for b in tree.query(g, predicate='dwithin', distance=0.05):
+            if b <= a: continue
+            x = g.intersection(G[b]) if g.intersects(G[b]) else shapely.shortest_line(g, G[b]).centroid
+            p = x if x.geom_type == 'Point' else x.centroid
+            (ra, sa), (rb, sb) = msrc[yel[a]], msrc[yel[b]]; ta, tb = g.project(p), G[b].project(p)
+            ea, eb = min(ta, g.length - ta) < 0.3, min(tb, G[b].length - tb) < 0.3
+            if ra == rb and sa == sb and ea and eb: continue                                                    # (a line's own pieces)
+            if ea and eb:
+                ang = abs((outdir(g, ta) - outdir(G[b], tb) + math.pi) % (2 * math.pi) - math.pi)
+                if ang > math.radians(150): continue                                                            # (one line going on from the other)
+            A, B = roads[ra], roads[rb]; roles = {sa, sb}
+            if roles == {'edge'} and A['name'] == B['name']: kind = "a divided road's two left edges"
+            elif 'edge' in roles and (A.get('xover') or B.get('xover')): kind = "a crossover's centre line across a median's edge"
+            elif 'edge' in roles and A['name'] == B['name']: kind = 'a left edge across the centre line of the way it joins'
+            elif ea and eb and not roles & {'edge'} and set(A['nd'][::len(A['nd']) - 1]) & set(B['nd'][::len(B['nd']) - 1]) - set(jat): kind = 'right: a street turning a corner where nothing crosses it'
+            else: kind = 'other'
+            got[kind].append((p.x, p.y))
+    out = []
+    for kind, ps in got.items():
+        places = []
+        for q in ps:
+            if not any(math.dist(q, w) < 3.0 for w in places): places.append(q)
+        out.append((kind, len(places), places))
+    return out
 
 def roadway_first(roads, bands, bsrc, polys, psrc, corners, csrc, figures, fsrc, audit, halves, decks=(), lots=(), xwalks=()):
     pieces, owner, layer = [], [], []
