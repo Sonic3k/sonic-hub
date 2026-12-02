@@ -384,3 +384,19 @@ edit, heights_new.py; srun.py/why_order.py/why2.py/chain.py/air.py offline on de
 - Browser (item 3), started 22:24: driver A /home/claude/esa/heights2/longA.sh (whole file ROUTES=anza-att-inglewood →
   arrivals of REST → the hotel scene), driver B long2.sh with cover.py's 6 pieces; logs /tmp/h2-r/*.log. Both restart-
   proof (a finished log is skipped): rerun the same commands (driverA.log / driverB.log have them).
+
+### 2d. 23:30 — 094a9c4: what yields where there is no room (bake7 in the tree)
+- The FAILs on a92a50f's world (whole file: the route step 6 cm/0.5 m at att-amie-inglewood 1055 m; piece 2: "slope
+  comes and goes gently" 12.5 % on att-hueoi, esa-amie-inglewood) = Atwood Way's entry to I-105 (906, −700): 12.7 %
+  grade. Fixed by the yield order (commit message). Routes changed: only the 18 over that entry (y only, ends equal),
+  so the arrivals run (61/61 on a92a50f) and the scene (unchanged streets.js) stand.
+- Browser runs on a92a50f (bake5) that stand: piece 1 (amie-esa-inglewood, hueoi-att, amie-anza-spencer-earl) 78/78 —
+  its routes are bit-identical in bake7; arrivals 61/61; scene passed. Whole file on bake5: 246/247 (the Atwood step)
+  → /tmp/h2-r/old-whole-bake5.log.
+- On bake7 (started 23:25): driver A /home/claude/esa/heights2/longA2.sh (whole file, then pieces 6 and 5), driver B
+  long2.sh pieces 2, 3, 4 (driverB2.log). Logs /tmp/h2-r/.
+- Item 4c, written down (not done): the route builder (world.py, the routes' part: "consecutive pieces of one street
+  read as one leg") merges pieces of a cut way only when they carry a NAME; links have none, so a ramp cut by height
+  ('#0', '#1') is two legs and the line blends between them at the cut — the 10 routes' 1.11 m at Inglewood Ave. To
+  make the plan of the map's ways as they are before any cut: merge consecutive pieces of one original way (id before
+  '#') as one leg too. Small in code, but it moves every route over a cut link: needs a bake and all pieces re-driven.
