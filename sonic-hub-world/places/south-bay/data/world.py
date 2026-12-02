@@ -2665,11 +2665,12 @@ def main():
     routes = [r for r in routes if r['id'] not in {h['id'] for h in held}]
     os.makedirs(os.path.join(out, 'routes'), exist_ok=True)
     for f in os.listdir(os.path.join(out, 'routes')): os.remove(os.path.join(out, 'routes', f))
+    for r in routes: r['kind'] = 'car'                                             # (which way of going a route is for: atlas.ways' kind — round 6)
     for r in routes:
         with open(os.path.join(out, 'routes', r['id'] + '.json'), 'w') as f: json.dump(r, f, separators=(',', ':'))
     with open(os.path.join(out, 'routes.json'), 'w') as f:
         json.dump([dict(id=r['id'], name=r['name'], frm=r['frm'], to=r['to'], length=r['length'], home=r.get('home'), by=r.get('by'),
-                        **{k: r[k] for k in ('fromPlace', 'fromSpot', 'toPlace', 'toSpot', 'via', 'park', 'start') if k in r}) for r in routes], f, separators=(',', ':'), ensure_ascii=False)
+                        **{k: r[k] for k in ('kind', 'fromPlace', 'fromSpot', 'toPlace', 'toSpot', 'via', 'park', 'start') if k in r}) for r in routes], f, separators=(',', ':'), ensure_ascii=False)
     with open(os.path.join(out, 'index.json'), 'w') as f:
         json.dump(dict(v=1, tile=T, origin=[LAT0, LON0], bounds=bounds, tiles=index, held=HELD_ROUTES, signals=S['audit']['signals'], counts={k: round(v) for k, v in counts.items()}, long_spans=LONG_SPANS, steps=STEPS, decks={k: dict(n=len(DK._places(v)), at=[list(q[0]) + [q[1]] for q in DK._places(v)]) for k, v in DECK_AUDIT.items()}, abutments_out=ABUT_OUT, over_walk=OVER_WALK, streets={k: round(v) for k, v in sorted(S['audit'].items())}), f, separators=(',', ':'))
     print(len(index), 'tiles,', total // 1024, 'kB;', dict(counts))
