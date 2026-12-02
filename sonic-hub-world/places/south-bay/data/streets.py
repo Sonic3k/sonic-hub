@@ -644,7 +644,7 @@ def layout(W, roads, service, drives=(), median_w=None, islands=None, crosswalks
                 if fk is not None:
                     O_, mA_, mB_ = fk; TA_, TB_ = bedge(A, 1, mA_), bedge(B, -1, mB_)
                     sweep = abs((math.atan2(TB_[1] - O_[1], TB_[0] - O_[0]) - math.atan2(TA_[1] - O_[1], TA_[0] - O_[0]) + math.pi) % (2 * math.pi) - math.pi)
-                    if sweep > math.radians(150.0): fk = None
+                    if sweep > math.radians(150.0): fk = None; why = 'a fork'
                 if fk is None: audit['corners left pointed: ' + why] += 1; gave_up('pointed: ' + why, A0); continue
                 mA, mB = mA_, mB_; audit['corners where an arm bends, the circle on both kerbs as they run'] += 1
                 A['mouthR'], B['mouthL'] = mA, mB
