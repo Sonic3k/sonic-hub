@@ -66,10 +66,50 @@ def surfaces(tiles, raw=False):
     return out
 
 
+Y_RAISED = {3: 0.12, 5: 0.04}                     # (tilework.js t.w: a walk, an apron; any other kind a median or an island, 0.15; 17, 18 planted beds at 0.154)
+
+
+def _tris(poly):
+    """a simple polygon → triangles (ear clipping; the outlines are small)"""
+    P = list(poly)
+    if len(P) > 2 and sum((P[i][0] * P[(i + 1) % len(P)][1] - P[(i + 1) % len(P)][0] * P[i][1]) for i in range(len(P))) < 0: P = P[::-1]
+    out, guard = [], 0
+    while len(P) > 3 and guard < 4000:
+        guard += 1; n = len(P)
+        for i in range(n):
+            a, b, c = P[i - 1], P[i], P[(i + 1) % n]
+            if (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]) <= 1e-12: continue
+            if any(_in_tri(q, a, b, c) for q in P if q not in (a, b, c)): continue
+            out.append((a, b, c)); del P[i]; break
+        else: break
+    if len(P) == 3: out.append(tuple(P))
+    return out
+
+
+def _in_tri(q, a, b, c):
+    d1 = (q[0] - b[0]) * (a[1] - b[1]) - (a[0] - b[0]) * (q[1] - b[1]); d2 = (q[0] - c[0]) * (b[1] - c[1]) - (b[0] - c[0]) * (q[1] - c[1]); d3 = (q[0] - a[0]) * (c[1] - a[1]) - (c[0] - a[0]) * (q[1] - a[1])
+    return not ((d1 < 0 or d2 < 0 or d3 < 0) and (d1 > 0 or d2 > 0 or d3 > 0))
+
+
+def raised(tiles):
+    """the ground's raised outlines as the page lays them (tilework.js t.w): walks, aprons, medians and islands →
+    [(tag, a, b, c)] flat triangles at their heights, for the kerbs a wheel may meet off the decks"""
+    out = []
+    for (ti, tj), t in tiles.items():
+        for wi, w in enumerate(t.get('w', ())):
+            kind, nr = w[0], w[1]; at0 = 2 + 2 * nr; n = (len(w) - at0) >> 1
+            if n < 3: continue
+            x = z = 0; P = []
+            for i in range(n): x += w[at0 + 2 * i]; z += w[at0 + 2 * i + 1]; P.append((x / 100 + ti * T, z / 100 + tj * T))
+            y = 0.154 if kind in (17, 18) else Y_RAISED.get(kind, 0.15)
+            for a, b, c in _tris(P): out.append((('walk' if kind == 3 else 'apron' if kind == 5 else 'median', kind, 0, ti, tj, wi, 0), (a[0], y, a[1]), (b[0], y, b[1]), (c[0], y, c[1])))
+    return out
+
+
 class Down:
     """rays straight down at the decks' up-facing faces"""
-    def __init__(self, tiles, raw=False):
-        self.tris = surfaces(tiles, raw); self.grid = collections.defaultdict(list)
+    def __init__(self, tiles, raw=False, ground=False):
+        self.tris = surfaces(tiles, raw) + (raised(tiles) if ground else []); self.grid = collections.defaultdict(list)
         for k, (tag, a, b, c) in enumerate(self.tris):
             x0, x1 = min(a[0], b[0], c[0]), max(a[0], b[0], c[0]); z0, z1 = min(a[2], b[2], c[2]), max(a[2], b[2], c[2])
             for gx in range(int(math.floor(x0 / CELL)), int(math.floor(x1 / CELL)) + 1):

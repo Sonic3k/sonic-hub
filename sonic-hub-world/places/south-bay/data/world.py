@@ -509,6 +509,8 @@ def build(W, bounds):
                     if q.area < 0.05 or q.area / max(q.length, 1e-6) < 0.04: continue
                     rw = list(q.exterior.coords)[:-1]; n = len(rw)
                     if n < 3: continue
+                    if kind == ST.WALK and q.area / max(q.length, 1e-6) < 0.5:          # (what is left of a walk narrower than a metre — area over outline under 0.5 — is no walk: it drops to an apron, as across a ramp's mouth. Where a ramp's deck ends slanted at the street, a triangle of walk was left across its mouth and the car turning in or out ran over its kerb: (3101, 3454) the entry to I-405 north from Inglewood Ave, (693, −913) the exit from I-105 to Nash St)
+                        S['walks'].append((ST.APRON, rw, [])); n0 += 1; HAUDIT['bridges: walks left narrower than a metre beside a deck on fill, made aprons'] += 1; continue
                     kerb = [kerbline is not None and kerbline.distance(SPoint((rw[i][0] + rw[(i + 1) % n][0]) / 2, (rw[i][1] + rw[(i + 1) % n][1]) / 2)) < 0.08 for i in range(n)]
                     runs = []
                     if all(kerb): runs = [(0, n)]
@@ -2548,7 +2550,7 @@ def audit(r, walls=None, down=None):
     if down is not None:                                                          # a deck under every wheel, and no kerb or parapet: the checks' rays down at the six wheel points, every 0.5 m (decks.py)
         _, kerbs, holes, _ = DK.wheels(r, down, skip=on_site)
         if holes: why.append('a wheel has no deck under it %d time(s) (at %s)' % (len(holes), ', '.join('%.1f m (%.1f, %.1f)' % (q[0], q[3], q[4]) for q in holes[:3])))
-        if kerbs: why.append('a wheel meets a %s %d time(s) (at %s)' % ('parapet' if any(q[6][0] == 'parapet' for q in kerbs) else 'deck\'s edge', len(kerbs), ', '.join('%.1f m (%.1f, %.1f) %.2f m up' % (q[0], q[3], q[4], q[5]) for q in kerbs[:3])))
+        if kerbs: why.append('a wheel meets a %s %d time(s) (at %s)' % ('parapet' if any(q[6][0] == 'parapet' for q in kerbs) else 'deck\'s edge' if any(q[6][0] == 'deck' for q in kerbs) else kerbs[0][6][0], len(kerbs), ', '.join('%.1f m (%.1f, %.1f) %.2f m up' % (q[0], q[3], q[4], q[5]) for q in kerbs[:3])))
     if r['outside'][0] > 1.0: why.append('the line leaves the pavement by %.2f m (at %.0f m)' % tuple(r['outside']))
     if walls is not None:
         hit = through_parapet(r, walls)
@@ -2652,7 +2654,7 @@ def main():
     # The routes' audit: what the checks would find wrong with a route's line, measured here on every route built, so that
     # no route brings it back unseen. A route that fails is HELD: built, but not offered (left out of routes.json and of
     # routes/, listed in index.json `held` with why): the page then says there is no drive from there yet.
-    held = []; walls = parapets(tiles); down = DK.Down(tiles)
+    held = []; walls = parapets(tiles); down = DK.Down(tiles, ground=True)              # (the decks and the ground's walks, aprons, medians: what the checks' rays meet)
     for r in routes:
         why = audit(r, walls, down)
         if why: held.append(dict(id=r['id'], why=why))
