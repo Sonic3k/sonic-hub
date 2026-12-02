@@ -36,6 +36,7 @@ def grade(r): return 0.03 if r['cls'] in ('motorway', 'trunk') else 0.055 if r['
 def steep(r): return 0.05 if r['cls'] in ('motorway', 'trunk') else 0.08 if r['cls'].endswith('_link') else 0.075   # (a ramp's 8 %: where the path turns off it into the street it cuts the corner, and climbs a little steeper still)
 def smooth_len(r): return 160.0 if r['cls'] in ('motorway', 'trunk') else 60.0 if r['cls'].endswith('_link') else 40.0
 STEP = 10.0
+TAUT = False                                                                      # a ramp pulled taut from its street (vertical_curves, end): OFF — see NOTES "## decks2" E1: with it world.py's ramp feet (held level across the street, or cut where they leave the ground) were left in corners and on the street's lanes (bakes 1–4 held 10–32 routes); the rule stands written for the next step
 EXAMPLES = []
 DEBUG, DEBUG_IDS = {}, set()
 PAIRS = {}                                                                        # (leader id, follower id) → (turns, touching samples, the far end's move): set by solve, for a look
@@ -234,7 +235,7 @@ def solve(roads, rails=()):
         # (where the chain ends at a junction of streets with nothing of its own going on, it runs on level there, on the
         # street, so that the rounding gives the ramp's foot its curve: pulled taut from the street, a ramp climbed from
         # the junction at its full grade in a corner — 3.9 m/s² at the foot of the Inglewood Ave exit from I-405 south)
-        n_lv = int(60.0 // STEP)
+        n_lv = int(60.0 // STEP) if TAUT else 0
         if own0 == 0 and U[chain[0][1]] == 0.0:
             chain = [(chain[0][0] - STEP * j, chain[0][1]) for j in range(n_lv, 0, -1)] + chain; own0, own1 = own0 + n_lv, own1 + n_lv
         if own1 == len(chain) and U[chain[-1][1]] == 0.0:
@@ -242,7 +243,7 @@ def solve(roads, rails=()):
         ds = [d for d, _ in chain]; v = [max(0.0, h[s]) for _, s in chain]; half = (180.0 if cls == 'motorway' else 120.0) / 2; n = len(ds)
         gr_ = ground_run(chain, h); on_street = [i in gr_ for i in range(n)]         # (a ramp on the ground from a junction of streets, as the rule has it: not rounded up off it)
         gd_ = [ds[i] for i in gr_]
-        edge = [min((abs(d - g) for g in gd_), default=1e9) for d in ds]           # (how far from where it leaves the ground: fixed there, as a chain's end is — its curve is laid by vertical_curves, on the ramp's side)
+        edge = [min((abs(d - g) for g in gd_), default=1e9) if TAUT else 1e9 for d in ds]           # (how far from where it leaves the ground: fixed there, as a chain's end is — its curve is laid by vertical_curves, on the ramp's side)
         reach = lambda r: (lambda i: 0.0 if U[chain[i][1]] == 0.0 or on_street[i] else min(r, ds[i] - ds[0], ds[-1] - ds[i], edge[i]))   # (as far on either side; a chain's ends and a junction of streets on it stay as they are)
         low = [v[i] - (0.3 if s in held else 1.5) for i, (_, s) in enumerate(chain)]   # (no more off than that: 0.3 m over what is crossed, 1.5 m where nothing is under it)
         r1 = [max(m, q) for m, q in zip(_tri(ds, v, half, reach(half)), low)]
@@ -539,7 +540,7 @@ def vertical_curves(roads, rails, rs, pos, at_node, chains, ccls, cross, sample,
         if ur is not None and lo[0] == 'r': q = sample(lo[1], lo[2]); over[q] = min(over[q], env[sample(ur, ud)] - c)
     raised = 0.0; crossing = {sample(ur, ud) for ur, ud, lo, c in cross if ur is not None}
     for chain, cls in zip(chains, ccls):
-        if cls != 'motorway_link': continue
+        if cls != 'motorway_link' or not TAUT: continue
         gr_ = ground_run(chain, env); street = lambda i: i in gr_
         fx = [i for i, (d, q) in enumerate(chain) if i in (0, len(chain) - 1) or U[q] == 0.0 or q in pinned or q in crossing or i in gr_]
         for i0, i1 in zip(fx, fx[1:]):
