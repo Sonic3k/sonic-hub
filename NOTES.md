@@ -400,3 +400,17 @@ edit, heights_new.py; srun.py/why_order.py/why2.py/chain.py/air.py offline on de
   ('#0', '#1') is two legs and the line blends between them at the cut — the 10 routes' 1.11 m at Inglewood Ave. To
   make the plan of the map's ways as they are before any cut: merge consecutive pieces of one original way (id before
   '#') as one leg too. Small in code, but it moves every route over a cut link: needs a bake and all pieces re-driven.
+
+### 2e. STOP STATE (00:35) — tree = 094a9c4 code + its bake7 (the world in git); browser on bake7:
+- Whole file (ROUTES=anza-att-inglewood): 246/247. The one FAIL: streets, "no corner that crosses itself" = 1, at
+  (3942.8, −1223.3) (where8.json, a scratch bake of the same code): Hawthorne Blvd's raised street by I-105, where
+  094a9c4's yield order moved 539399990 (2.4 m) and its ramps. Cause not yet found — NEXT, first.
+  The bridges checks (no step on a route; the ORDER: 0 wrong, 8 clearance short, 6 + 2 set apart) pass.
+- Pieces (PART=routes): all 6 of cover.py pass — 1 (78/78, on bake5; its routes bit-identical in bake7), 2 (78/78),
+  3 (65/65), 4 (65/65), 5 (74/74), 6 (76/76) on bake7. Arrivals of the other 24 (61/61) on bake5 — route ends equal in
+  bake7. Scene esa-el-segundo-2015: passed on bake5 (its streets.js unchanged since). Logs: /home/claude/esa/heights2/logs.
+- feel7: push ≤ 1.32, side jerk ≤ 2.32, straight ≤ 0.115 (0 over a limit).
+- Left, most important first: (1) the corner at (3942.8, −1223.3); (2) item 4c (cut ways and the lane plan) as above;
+  (3) the LOOK on the BOARD (159601735 over 159604027); (4) Gardena (item 5) not started.
+- A scratch bake (wd8, STREETS_WHERE) may still be running at the stop, writing only to /home/claude/esa/heights2/wd8
+  (and the same esa-el-segundo-2015/streets.js the tree has); it is not needed.
