@@ -371,3 +371,16 @@ edit, heights_new.py; srun.py/why_order.py/why2.py/chain.py/air.py offline on de
   lies over 159604027's deck (layer 0, at 6.6) at 5 samples — stacked by the map's layers — and FILL keeps the chain up
   to the next stack. Right by the map; LOOK asked on the BOARD.
 - Offline P1 (hin vs hin_wide): 6 roads differ, all x > 4880 (the narrow input's edge); P2: 4 parts, all optimal.
+
+### 2c. 22:26 — a92a50f: the switch + tunnels/track/order audit, the tree's world baked from it (bake5)
+- Session stopped 22:18 (server), resumed; bake5 (PID 8568) finished: 40 offered, 0 held. Before it, bake4 (same but
+  tunnels still at layer −1 for the streets) held 18 routes: a median of La Cienega over the I-405 tunnel ramp
+  159557630 (2304, −593) — rule: world.py lays a tunnel on the ground at the ground's layer for the streets (what of
+  theirs would lie on its roadway is cut as from any roadway).
+- Numbers in the commit message. Order audit 0; set apart 6 streets on the ground over a tunnel + 2 ramp feet.
+  climb-level-climb 1 = 759217280→13268340→119963308: 15.1 m over the Green Line (track 6.7–6.9 + 8.2), down, then
+  119963308 tied (one surface) to 13266310 at the split, both at the bridge floor 5.2, down to the tunnel portals.
+- feel5.keep (feel.mjs on the tree's world): 0 over a limit (push ≤ 1.32, side jerk ≤ 2.32, straight ≤ 0.115).
+- Browser (item 3), started 22:24: driver A /home/claude/esa/heights2/longA.sh (whole file ROUTES=anza-att-inglewood →
+  arrivals of REST → the hotel scene), driver B long2.sh with cover.py's 6 pieces; logs /tmp/h2-r/*.log. Both restart-
+  proof (a finished log is skipped): rerun the same commands (driverA.log / driverB.log have them).
