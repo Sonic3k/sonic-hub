@@ -109,3 +109,19 @@ work/edgecmp.py (edge metres beside a median or not), work/sites.py, work/routed
   it (the drive is world.py DRIVES). Not fixed: no time. Likely cause to test: the ramp is NOKERB and not a STREET band,
   so roadway_first's roadway does not include the ramp's at-grade pavement (only `decks`), and the drive's apron
   does not reach it; the check measures only that roadway, so it cannot see it.
+
+## streets2 (round 6, 2/12/2026 from 15:05; takes over from `streets`; same branch ai/w6-streets, from 20b82cb)
+
+Scratch /home/claude/esa/streets/ (same tools). Items T1 walk on a ramp's foot · T2 bake + checks · T3 pictures ·
+T4 the eight pointed corners · T5 Prairie/Amie yellow edges.
+
+### T1 — the walk on the I-405 on-ramp's foot at Inglewood (3100, 3443)
+- TESTED (work/t1test.py): the worker before guessed the ramp's at-grade pavement is not roadway. FALSE: ramp ri 4023
+  (motorway_link, not a bridge, layer 0) has its STREET band, and roadway_first has it; the tip (3.35 m², kind WALK,
+  one kerb run along the ramp's NW edge) lies 0.000 m² on the roadway — it was CUT by the ramp's band.
+- Cause: streets.py corner loop `if any(... NOKERB or _link or bridge ...): continue  # a ramp leaves or joins: no
+  corner`. At Inglewood × the ramp the legs are N 1873 (corner to 153rd), E 155, S 2898 (next 'straight', kendL 12 /
+  kendR 0), ramp 4023 ('straight', kends 0). With no corner between S arm and the ramp (38°) the S arm's west walk
+  starts at the node, and the part of it on the far side of the ramp's band (between N arm's kerb line and the ramp's
+  edge: where a car turns from Inglewood onto the ramp) is left as walk. Nothing laid the turning room as roadway,
+  so "the roadway comes first" (which measures raised things on the roadway AS LAID) could not see it.
