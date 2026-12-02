@@ -586,7 +586,8 @@ def layout(W, roads, service, drives=(), median_w=None, islands=None, crosswalks
             # road parting into two of its own name; between two streets the corner is the smooth curve from the one kerb,
             # where the corner would begin, to the other's, each left along its own kerb)
             gore = (A['r']['oneway'] and B['r']['oneway']) or (A['r']['name'] and A['r']['name'] == B['r']['name'])
-            if bent: audit['corners left pointed (an arm curves away)'] += 1; gave_up('pointed', A0); continue
+            if bent and (gore or max(mA, mB) > 20.0): audit['corners left pointed (an arm curves away)'] += 1; gave_up('pointed' if gore else 'pointed: the arm has turned away', A0); continue
+            if bent: audit['corners where an arm bends, the smooth curve from kerb to kerb'] += 1
             if (mA < 0.3 and abs(cross2((qa[0] - A0[0], qa[1] - A0[1]), dA)) > 0.5) or (mB < 0.3 and abs(cross2((qb[0] - B0[0], qb[1] - B0[1]), dB)) > 0.5): continue   # (behind its point the arm's street must run on along its line)
             Cx = (A0[0] + dA[0] * sA, A0[1] + dA[1] * sA); bis = unit(dA[0] + dB[0], dA[1] + dB[1]); kk = R / math.sin(phi / 2)
             A['mouthR'], B['mouthL'] = max(mA, 0.0), max(mB, 0.0)
@@ -741,8 +742,12 @@ def layout(W, roads, service, drives=(), median_w=None, islands=None, crosswalks
                 return [p0] + mid[(1 if near(p0, mid[0]) else 0):(len(mid) - 1 if near(p1, mid[-1]) else len(mid))] + [p1]
             # the kerb: from where the one street's kerb ends, round the arc, to where the next one's begins
             pa, pb = bedge(A, 1, A['kendR']), bedge(B, -1, B['kendL'])
+            def bez(p0, t0, p3, t3, n=12):
+                k = 0.4 * math.hypot(p3[0] - p0[0], p3[1] - p0[1]); p1 = (p0[0] - t0[0] * k, p0[1] - t0[1] * k); p2 = (p3[0] - t3[0] * k, p3[1] - t3[1] * k)
+                return [tuple(((1 - u) ** 3) * p0[i] + 3 * ((1 - u) ** 2) * u * p1[i] + 3 * (1 - u) * u * u * p2[i] + (u ** 3) * p3[i] for i in (0, 1)) for u in (q / n for q in range(n + 1))]
             kerb = between(pa, [(O[0] + R * math.cos(a0 + da * k / steps), O[1] + R * math.sin(a0 + da * k / steps)) for k in range(steps + 1)], pb)
-            out.extend(kerb); fills.append(kerb + [bedge(B, -1, 0.0), bedge(A, 1, 0.0)])   # (… and what lies behind each round corner's kerb, back to the two arms' edges)
+            if c.get('bent'): kerb = bez(pa, along(A, A['kendR'])[1], pb, along(B, B['kendL'])[1])   # (an arm that bends: the arc fitted to its line would miss its kerb — the corner, and the crossing's outline and paving with it, is the smooth curve from kerb to kerb)
+            k_at = len(out); k_n = len(kerb); out.extend(kerb); fills.append(kerb + [bedge(B, -1, 0.0), bedge(A, 1, 0.0)]); f_at = len(fills) - 1   # (… and what lies behind each round corner's kerb, back to the two arms' edges)
             ra, _, sa = road_at(A['r'], A['r']['cl'][A['k']] + A['sgn'] * A['kendR'], A['sgn']); rb, _, sb = road_at(B['r'], B['r']['cl'][B['k']] + B['sgn'] * B['kendL'], -B['sgn'])
             kA, wA = side_of(ra, sa); kB, wB = side_of(rb, sb)                      # (the walk of the way where the corner meets the kerb)
             if not (kA or kB): continue
@@ -760,12 +765,21 @@ def layout(W, roads, service, drives=(), median_w=None, islands=None, crosswalks
                 if math.hypot(Q[0] - O[0], Q[1] - O[1]) > R + 12: Q = ((ba[0] + bb[0]) / 2, (ba[1] + bb[1]) / 2)
                 mid = [(c['TB'][0] - c['rnB'][0] * wB, c['TB'][1] - c['rnB'][1] * wB), Q, (c['TA'][0] + c['rnA'][0] * wA, c['TA'][1] + c['rnA'][1] * wA)]
             back = between(bb, mid, ba)
-            def bez(p0, t0, p3, t3, n=12):
-                k = 0.4 * math.hypot(p3[0] - p0[0], p3[1] - p0[1]); p1 = (p0[0] - t0[0] * k, p0[1] - t0[1] * k); p2 = (p3[0] - t3[0] * k, p3[1] - t3[1] * k)
-                return [tuple(((1 - u) ** 3) * p0[i] + 3 * ((1 - u) ** 2) * u * p1[i] + 3 * (1 - u) * u * u * p2[i] + (u ** 3) * p3[i] for i in (0, 1)) for u in (q / n for q in range(n + 1))]
             if c.get('bent'):
                 tA, tB = along(A, A['kendR'])[1], along(B, B['kendL'])[1]
                 kerb, back = bez(pa, tA, pb, tB), list(reversed(bez(ba, tA, bb, tB))); audit['corners joined to the kerbs where they really end'] += 1
+                if not simple(kerb + back):
+                    # (two arms so near one way that the smooth curve between their kerbs turns back on itself — Lomax Ln
+                    # into Ripley Ave at 20°: the two kerbs run on to the point where they meet, as at a gore)
+                    def meet(p, t, q, u):
+                        cr_ = cross2(t, u)
+                        if abs(cr_) < 1e-6: return None
+                        k_ = cross2((q[0] - p[0], q[1] - p[1]), u) / cr_
+                        return (p[0] + t[0] * k_, p[1] + t[1] * k_) if k_ < 0 and abs(k_) < 40 else None   # (ahead of each kerb's end: tA, tB point back along the arms)
+                    X, Xb = meet(pa, tA, pb, tB), meet(ba, tA, bb, tB)
+                    if X and Xb and simple([pa, X, pb] + [bb, Xb, ba]):
+                        kerb, back = [pa, X, pb], [bb, Xb, ba]; out[k_at:k_at + k_n] = kerb; fills[f_at] = kerb + [bedge(B, -1, 0.0), bedge(A, 1, 0.0)]
+                        audit['corners left pointed (the smooth curve would turn back on itself)'] += 1; gave_up('pointed: no room for a curve', O)
             elif abs(wA - wB) < 0.05 and len(kerb) >= 2:
                 # where both walks are one width, the walk's back edge is the kerb's own offset at that width: it follows the
                 # kerb round the corner, the straight bits at its ends too, with no ears — and on an acute corner the
