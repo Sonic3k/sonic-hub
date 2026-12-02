@@ -1,0 +1,204 @@
+# NOTES — worker median (round 5, started 1/12/2026 19:40)
+
+(keep current: what stands, what is in progress, what you learned)
+
+## Setup
+- Scratch: /home/claude/esa/median/ (work/ = copies of round-4 tools with my paths; layout_in.pkl captured from this branch).
+- Items: M1 median opens only where a way crosses the middle; M2 lot in the middle; M3 no bed on a crosswalk; M4 look at five former signals; M5 pointed corners.
+
+## Progress
+- (19:50) read brief; capturing layout inputs.
+- M1 (done in tree, baking/checking): `WAYX` in layout() = pairs of points joined by a way across a divided road's middle
+  (path search ≤ PAIRW over any ground way not of that road: streets, links/ramps at grade, the other divided road's
+  roadways; also the V point where both roadways meet with a street through it). `j['across']`. Openings (a)/(b) only
+  at way-across ends; a crossing without one ("blind") is paved as the union of its own fills (no median fill); the
+  "extra" openings count a blind crossing's piece only if it covers both median kerbs. Audit 'crossings whose middle
+  is opened with no way across' 12 → 0 (base had 94 by the crude count before the way-across search was right).
+  Side effects (all checked: ways join from the OUTER side): El Segundo (2016,728), Diamond (1536,7862), Marine
+  (2418,3122), Hawthorne (3908,302), Rosecrans (2354,2339), Hawthorne (3936,4196) openings shrink to the way across.
+  no_holes(): splitting through the centroid can miss the hole → recursion; now falls back to a point inside the hole.
+  Routes unchanged (routediff). Before pictures /home/claude/esa/median/m1-before, list sheet-m1.json.
+  Conductor (BOARD 19:55): no satellite tonight; keep the rule; Inglewood (3110,4806) (3111,5013) (3112,5220)
+  (3113,5426) and Artesia (3030,5533) are NOT SEEN — list them in the report.
+- Audits added for M2/M3 (before numbers from the M1 bake): parked cars on a planted bed 541; m2 of planted bed
+  inside a mapped lot 21713.6; marked crosswalks with a bed or kerb across them 16.
+- WIP for M2+M3: /home/claude/esa/median/streets-m3wip.py (M1 + audits + M3 rule + M2 cut by lots). Restore it over
+  streets.py after M1 is committed.
+- M1 COMMITTED 2f48934, pushed. Checks ROUTES=att-anza-2b: 161/162, the only failure the known jerk at 7941 m.
+  sites.py: 0.00 m moved at all four sites. Routes: no key differs. After pictures m1-after/, mosaics m1b*/m1a*.png.
+- M2+M3 in tree (not committed yet): M3 = layout rule (marked crosswalk across a median as laid opens it
+  XW/2+1.2 each side, both roadways, stub < STUB 8 m joined) + roadway_first cut of crosswalk gaps (XW/2+1.2) from
+  every median/island outline it makes (gap paved as STREET poly src 'xw', stubs < 8 m dropped). Audit 16 → 0.
+  M2 = lots (map amenity=parking surface areas) + their aisles (hw) + stall rows (hw+5.1 one side, where ≥30% in the
+  lot) cut medians in roadway_first (kerbed, rounded); median trees in a lot dropped; lot cars never on a bed
+  (world.py bed()). Audits: bed in lot 21713.6 → 0; cars on bed 541 → 181 (before the stall rows) → ? (baking).
+- M4 before pictures m234-before/ (lists sheet-m4.json): Edgemere×Henrietta all-way stop OK; Harkness×Ripley outside
+  the tiles; Artesia×Phelan stop lines at 13.5 m (out of frame, wider view queued); El Segundo east slip end (2478,720)
+  yellow lines cross in an X past the median's nose (look closer); west (662,734): limit line is for the signal ahead at x≈690 (map: signal faces forward).
+- M2+M3+M4 COMMITTED 4945b36, pushed. Audits all 0; STOP 2228→2232 (Phelan: limit line/STOP past a short way's end
+  now via road_at). Lot cars kept off a bed: 85. sites.py 0.00 m. Routes unchanged.
+- M4 left: El Segundo east slip end (2478,720) yellow X (each roadway's left-edge yellow follows the map's V and
+  they cross). A rule "two yellow lines never cross" found 292 such crossings world-wide (list:
+  /home/claude/esa/median/yellow-crossings.json) of many kinds — taken out, too broad to cut blind; next round.
+- M5 not started.
+- Checks running: ROUTES=att-anza-2b,att-hueoi,att-anza-2a,anza-hueoi → /tmp/median-chk2.log.
+- Checks on 4945b36 (ROUTES=att-anza-2b,att-hueoi,att-anza-2a,anza-hueoi): 208/210; the 2 failures are the known
+  jerk at 7941 m (att-anza-2a, -2b). All my checks and the streets' own pass. STOPPED here (M5 not started).
+
+## streets (round 6, 2/12/2026 from 11:22; branch ai/w6-streets from de89d57)
+
+Scratch /home/claude/esa/streets/ (work/ = layout runner on pickled inputs captured from THIS tree today:
+work/layout_in.pkl; `SD=<dir> python3 work/run.py` runs another streets.py — base/ is main's streets.py with the
+line tagging only). Tools: work/yxf.py (every yellow contact with the map's facts), work/plot.py (top-down plot of the
+layout: `python3 plot.py out.png "label,x,z[,r]" …`), work/tilex.mjs (the check's tile X count on a tiles dir),
+work/edgecmp.py (edge metres beside a median or not), work/sites.py, work/routediff.py.
+
+### S1 yellow lines that cross — DONE in streets.py (commits 03ef0b6, 362c7a0, +check/README)
+- The 292 of median's list: its test counted any two yellow pieces touching. 223 of them are one line going on from
+  the next way's (end to end, in line: 114 centre lines, 91 edges, 18 middle-lane lines) — not crossings. 69 crossed.
+- Today's test (touch other than in line: X, T, or end to end at an angle): 85 contacts on main's streets.py:
+  edge×edge of one road (the two roadways of a divided road) 53 (50 X, 3 T) · a crossover's centre line × the median's
+  edges 29 (15 X, 14 T; 7 places: Grand ×4, El Segundo (1274,720), La Cienega (2304,-1427), Madrona (4641,8773)) ·
+  the left edge × the centre line of the way it joins 2 (1 place: Imperial (1679,-881)) · two centre lines meeting
+  at a corner with no crossing 1 (Vincent St → El Redondo (908,8724): right).
+- Causes: (1) the left edge was painted from the roadway's own r['open'] BEFORE the median's other openings were
+  known (another roadway across it, a crosswalk, the OTHER roadway's openings) and ignored a crossing where the
+  median does not run through (cutM) — so it ran through openings and into the V where the median had ended;
+  (2) where the two roadways meet/overlap (inset fixed per road while the room narrows) the two edges (each 0.35 in
+  from its roadway's left) pass each other; (3) a crossover way of its own got a centre line.
+- Rules: edges painted after all openings ("open where the median is"); edges_meet() (opposite roadways' edges closer
+  than 0.24 → one double line down the middle; past the meeting they end; an edge into its street's centre line ends);
+  crossover() → no centre line. Audit 'yellow lines that cross: <kind>' (faults 0), WHERE entries.
+- Layout result: 85 → 1 (the corner). Audit diff vs main: only the new keys. Edge m beside a median 79837 → 79423,
+  elsewhere 14263 → 8156. Sites 0.00 m. 34 edge lines changed by edges_meet.
+- Tiles X test (work/tilex.mjs) on main's tiles: 60 X.
+- Bake + pictures: driver /home/claude/esa/streets/drive-s1.sh (log drive-s1.log, bake-s1.log), sheets s1-before/ s1-after/.
+- (13:00) S1 BAKED and committed 2af2165: index.json streets: the three fault kinds and 'other' 0, the corner 1;
+  tiles X test 0 (60 on main); routes: no key differs (30 files); sites 0.00 m. Pictures: /home/claude/esa/streets/
+  s1-before, s1-after; mosaics s1b-V1/s1a-V1 (the V kind: El Segundo slip X (2472,720), Douglas, Inglewood,
+  Rosecrans, Prairie, Amie) and s1b-XCR1/s1a-XCR1 (crossovers ×4, Imperial merge, Vincent corner — outside the
+  streamed squares, brown). Top-down plots of the layout: k-*.png, cmp-new.png, after-1.png.
+- Checks on 2af2165 started 13:45: /home/claude/esa/streets/checks-s1.sh → chk-routes.log, chk-esa-att.log,
+  checks-s1.done.
+- BOARD 13:15: LOOK request for the Hawthorne Blvd middle lots (S3). Map: 12 lots (7 street_side), 47 parking_aisle,
+  no parking_space, no orientation.
+
+### S2 pointed corners — IN PROGRESS (WIP: /home/claude/esa/streets/streets-s2wip.py, not committed)
+- 19 'corners left pointed (an arm curves away)' on main = 7 gores + 12 between two streets.
+- Cause: at line ~589 `if bent: … continue` left every bent corner pointed; `gore` was computed and never used, and
+  the bezier branch for `c['bent']` in the corner builder was dead. Round 5 (816bd70) took the smooth curve out because
+  the crossing's OUTLINE still took the arc (fitted to the arm's straight line) → spikes.
+- Rule (WIP): bent and gore → pointed (counted); bent between streets → the corner is the smooth curve from kerb to
+  kerb, and the outline/fill take that curve (kerb = bez(...) before out.extend). Layout: pointed 19 → 7 (the gores:
+  Hawthorne frontage ×3, 33rd St, Imperial (1692,-891), Havemeyer ×2 = a road parting into two of its own name);
+  BUT 'corners whose outline crosses itself' 0 → 1 and 'cut straight behind' 0 → 3: to fix before it stands.
+- (14:55) Checks on 2af2165 (S1 bake): ROUTES=att-anza-2b,att-hueoi,anza-hueoi PART=routes 78/78
+  (chk-routes.log); ROUTES=esa-att whole file 230/231 (chk-esa-att.log): my new check PASS, the streets' rules and
+  "the roadway comes first" PASS; the one FAIL is the atlas panel on foot (0.067 s of the world's clock with it shut —
+  moment's area, not streets).
+- S2 COMMITTED (layout only, not baked): `bent and (gore or max(mA, mB) > 20)` → pointed; otherwise the smooth curve,
+  whose kerb is also what the crossing's outline and fill take; where even that folds (Lomax Ln into Ripley at 20°)
+  the kerbs run to their meeting point. Result: pointed 19 → 15 = 7 gores (Hawthorne frontage ×3, 33rd St, Imperial
+  (1692,-891), Havemeyer ×2) + 8 "the arm has turned away" (Lomax/Ripley, Spreckels/Ripley, Johnston/Dow,
+  Ripley/High, Inglewood/137th Pl, Manor/120th ×2, Manhattan Beach/Vail); smooth 4. Plots s2-fix2.png (after),
+  pointed-1.png (before); sheet s2-before/ from the S1 tiles. The 8 are NOT at 0: the smooth curve there ran > 20 m
+  along a bending arm and left walks cut straight (s2-fix1.png) — a better rule is left.
+- Conductor 14:40 item: the walk triangle at (3098.7–3101.1, 3441.6–3444.4), 3.4 m², is in my layout too: a WALK
+  outline (roadway_first cut piece, runs [(1,3)]) — the end of Inglewood Ave's west walk band (ends z 3441.7) beside
+  the at-grade start of the I-405 on-ramp (motorway_link ri 4023 from (3110.7,3436.1)); no map service way reaches
+  it (the drive is world.py DRIVES). Not fixed: no time. Likely cause to test: the ramp is NOKERB and not a STREET band,
+  so roadway_first's roadway does not include the ramp's at-grade pavement (only `decks`), and the drive's apron
+  does not reach it; the check measures only that roadway, so it cannot see it.
+
+## streets2 (round 6, 2/12/2026 from 15:05; takes over from `streets`; same branch ai/w6-streets, from 20b82cb)
+
+Scratch /home/claude/esa/streets/ (same tools). Items T1 walk on a ramp's foot · T2 bake + checks · T3 pictures ·
+T4 the eight pointed corners · T5 Prairie/Amie yellow edges.
+
+### T1 — the walk on the I-405 on-ramp's foot at Inglewood (3100, 3443)
+- TESTED (work/t1test.py): the worker before guessed the ramp's at-grade pavement is not roadway. FALSE: ramp ri 4023
+  (motorway_link, not a bridge, layer 0) has its STREET band, and roadway_first has it; the tip (3.35 m², kind WALK,
+  one kerb run along the ramp's NW edge) lies 0.000 m² on the roadway — it was CUT by the ramp's band.
+- Cause: streets.py corner loop `if any(... NOKERB or _link or bridge ...): continue  # a ramp leaves or joins: no
+  corner`. At Inglewood × the ramp the legs are N 1873 (corner to 153rd), E 155, S 2898 (next 'straight', kendL 12 /
+  kendR 0), ramp 4023 ('straight', kends 0). With no corner between S arm and the ramp (38°) the S arm's west walk
+  starts at the node, and the part of it on the far side of the ramp's band (between N arm's kerb line and the ramp's
+  edge: where a car turns from Inglewood onto the ramp) is left as walk. Nothing laid the turning room as roadway,
+  so "the roadway comes first" (which measures raised things on the roadway AS LAID) could not see it.
+- Rule (3ff7d75): a ramp at ground level meets a street with a corner like any other (radius() already gave a link
+  10 m); only a freeway's own carriageway (cls motorway) and a deck have none. The rest of the corner rules apply
+  unchanged: two one-way arms (a link and a divided road's roadway) are a gore → pointed (WHERE 'pointed' 7 → 95);
+  an arm turned away → pointed (8 → 14).
+- Audit `ramp_foot` (the kind over the whole map): every turn onto or off a ramp at ground level (B arrives, A leaves,
+  same layer, at ground) = the two kerb lanes (middle 1.5 m in from the kerb, as the routes drive), each 6 m past where
+  the corner would end, meeting, rounded at 7.3 m (AASHTO passenger car's smallest centreline turning radius), a car's
+  width (±0.9 m). Raised things (walk outlines, corners, bands other than street/gutter) under it > 0.1 m² = fault.
+  First tries (a fan between the arms; a cubic from points 6 m out) were wrong — the fan counted medians and gore
+  walks, the cubic swung into the corner; pictures t1-old-rooms.png, t1-new-left.png.
+  Layout: 32 turns looked at; old rule 14 (55.3 m², T1 among them: 0.6 m²) → new 2 (2.0 m²): (3976.8, 10472.7)
+  Hawthorne Blvd's one-way roadway → its primary_link slip (hw 2.1, curving within 6 m) 1.7 m²; (3415.1, 8219.9) Del
+  Amo's one-way roadway → secondary_link 1630 curving away, 0.3 m² of a median nose. Both: the audit's lane line is
+  the arm's straight line at 6 m out, and both links curve within that — likely the audit's geometry, NOT SEEN closer.
+- Check: "the roadway comes first" now also needs that count at 0 (and > 0 looked at). With 2 left it will FAIL
+  until those two are settled — not weakened.
+- Bake T2 started 15:26 (bake-t2.sh → bake-t2.log, build-t2.log, where-t2.txt).
+- Bake 1 (3ff7d75: S1+S2+T1) done 15:34, NOT committed (superseded by bake 2). Its checks: routes: no route's line
+  moved; `ctl` moved for 8 routes — the signal at the I-405 off-ramp × Inglewood (3110, 3484): SB stop 12.5 m earlier
+  (z 3478.8 → 3466.3: hueoi-amie, hueoi-anza-*), NB 3.3 m (amie-hueoi, anza-hueoi, att-hueoi, esa-hueoi; also z 3605 →
+  3610) — the off-ramp's corner (link radius 10 m) now sets that arm's mouth and so its limit line. sites.py (20b82cb
+  vs 3ff7d75): 0.00 m at all four. held: the same 10 as on main (decks' I-405 north — not streets).
+- Audit lanes follow each arm's own curve (in 2d5ea2e): the 2 left → 0 (both gores, untouched by T1/T4: they were
+  the audit's straight lines).
+
+### T4 — the eight corners "the arm has turned away" (2d5ea2e)
+- Cause (probe work/t4-probe output t4-probe.txt: phi, R, t, sA, mA, offsets for each): reach m = s + t, t =
+  R/tan(phi/2); at 43–62° with R 4.5–7.5, t = 10–15 m and the kerb lines meet 9–15 m out (s), so m = 21–29 m; with
+  that reach any curving residential arm bends > 2.5 m off its line → 'bent' → S2's 20 m cut → pointed. Two of
+  the eight (Johnston/Dow 115°, Ripley/High 58°) have s 25–44 m: a crossing of several map nodes (the ways make a small
+  triangle), the arms' points far from where the kerbs meet. So 20 m measured nothing of the standard: the angle does.
+- Rule: a bent corner between streets is the circle of the corner's OWN standard radius tangent to both kerbs as
+  they really run (kerb_fillet: each kerb offset by R into the land, centre where they cross, touch points = the kerb's
+  nearest points to it) — no reach limit. Pointed only: phi < 30°, or the kerbs within 30° of each other where the
+  circle touches (sweep > 150°: two streets side by side — a fork), or no circle within 60 m. Gores unchanged.
+  (First try took touch points on the offset curve: up to 0.56 m off the circle → spikes; fixed.)
+- Layout: 'turned away' 14 (8 + 6 the T1 rule added at links) → circle 12, pointed 6 (forks: Lomax/Ripley,
+  Mansel/Kingsdale link, Grant link 20°, Kingsdale link 12.7°; no circle: Johnston/Dow, Ripley/High). The S2 smooth
+  4 now take the circle too. Pictures: t4-after-2.png (12 corners, layout), t4-before-3ff.png (same with bake-1 code),
+  t4-left.png (the pointed ones). Seen: Ingl/137th, Manor ×2, MB/Vail now round; Maricopa, Lucia round; Prospect a
+  small kink (S2's curve was smoother); Mackay/Ripley SE spike and the Prairie-link sliver (4735, 4985) were there in
+  bake 1 too — not settled.
+
+### T5 — Prairie Ave (4595, 8190): both yellow edges on one side of the median
+- Map: SB way 2638 lanes=6 turn:lanes=left|left|none|none|none|right for the 69 m before Del Amo (lanes=3 before),
+  its line where the 3 lanes run; the layout lays 6 lanes (hw 10.6) symmetric about that line → 2.3 m into NB 3726
+  (hw 5.5, 13.7 m away); the median and both left edges end inside it.
+- Kind counted (work/t5count.py → t5-count.txt): opposite roadways of one divided road laid into each other, lines
+  ≥ 3 m apart, ≥ 15 m: 63; 60 of them with turn pockets in one roadway's turn:lanes. Rule wanted: a roadway widened
+  for pockets widens toward the pockets' side (left pockets into the median, right into the kerb) — moves lane lines
+  and so routes: NOT done. Amie Ave (4125/4126, 4276, 9692) is the other kind: the V where they meet (d 0) — not
+  looked at further.
+
+### T2 / T3 — bake 2 (aed3d00: S1 + S2 + T1 + T4), pictures
+- Bake 2 16:07–16:17 (bake-t3.sh → bake-t3.log, where-t3.txt, build-t3.log). index.json streets: ramp foot 0 of 32;
+  circle 12; pointed: fork 3, 'no circle' 3 (2 of these are sweep-forks: label fixed in streets.py after the bake);
+  gores 95; outline crosses itself 0; yellow faults 0; on a roadway 0 m². held: the same 10 as main (decks').
+- routediff (routediff-t3.txt): no line moved; ctl as bake 1 (the off-ramp signal on Inglewood). sites.py
+  3ff7d75 vs 2d5ea2e: 0.00 m at all four (and 20b82cb vs 3ff7d75: 0.00).
+- Sheets: t3-after/ (sheet-t3.json, from bake 2), before = s2-before/ (S1 tiles); mosaics t3a-11/21 (after),
+  t3b-11/21 (before). Lucia/Spencer, Lomax/Ripley, Prospect: brown (outside the streamed squares) in both — seen
+  only on the layout plots (t4-after-2.png, t4-before-3ff.png). T1: t1-plan-decks.png (before, decks' w10 tiles),
+  t1-plan-after.png (after, my tiles: no walk under the turn), t3-after/t1-walk.png, t1-wide.png.
+- LOOKED: round now where pointed: Maricopa/Earl SE, Inglewood/137th SW, Manor/120th ×2. Cost at the acute ones:
+  the crossing reaches 14–33 m along the through street (Manor: 120th's lines and Manor's STOP begin ~18 m out;
+  Mackay and Spreckels: Ripley's centre line and a STOP out of frame). Ripley/High unchanged (floating walk hook,
+  'no circle'). T1: no walk under the turn; but between Inglewood's north arm and the ramp lawn meets asphalt with no
+  kerb (that corner gets no kerb) — not settled.
+- Checks on aed3d00 (bake 2): ROUTES=att-anza-2b,att-hueoi,anza-hueoi PART=routes 78/78 (chk3-routes.log);
+  ROUTES=esa-att whole file 231/231 (chk3-esa-att.log) — "the roadway comes first" PASS with 0 of 32 ramp turns;
+  the atlas panel check passed this run too.
+- STOPPED 17:17. Left, most important first: (1) T5's kind (63 stretches, turn-pocket widening laid symmetric about
+  the map's line) — rule written above, not done; (2) the acute-corner cost of T4 (crossing reaching 14–33 m along
+  the through street at Spreckels, Mackay, Manor: lines and STOP pushed out) — the conductor to judge, maybe a fork
+  threshold higher than 30°; (3) no kerb between Inglewood's north arm and the I-405 on-ramp (lawn meets asphalt);
+  (4) Mackay/Ripley SE spike, Prairie-link sliver (4735, 4985), Ripley/High hook, Johnston/Dow fragments (all
+  there before); (5) Lucia, Lomax, Prospect never seen from the tiles (outside the streamed squares).

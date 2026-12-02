@@ -39,7 +39,7 @@ import { eraOf } from '../eras.js';
 
 export function run(world) { requestAnimationFrame(() => setTimeout(() => start(world).catch(e => { fail(e); throw e; }), 20)); }
 const $ = id => document.getElementById(id);
-function fail(e) { const f = $('fail'); if (f) { f.style.display = 'flex'; const p = f.querySelector('small'); if (p) p.textContent = String(e && e.message || e); } }
+function fail(e) { const f = $('fail'); if (f) { f.classList.add('err'); f.style.display = 'flex'; const p = f.querySelector('small'); if (p) p.textContent = String(e && e.message || e); } }   // (.err: a failure, which stays; without it the notice is only the page being late, and goes when the page is ready — page.html)
 
 async function start(world) {
   const meta = world.meta, canvas = $('scene');
@@ -471,7 +471,7 @@ async function start(world) {
     const raw = Math.max(0, (now - last) / 1000), dt = Math.min(0.05, raw); last = now;   // (a frame's own clock may read earlier than the moment the building ended)
     step(dt); draw();
     if (lifting) liftFade(true);
-    if (!readyAt && tiles.settled(eyeWorld.x, eyeWorld.z, 1)) { readyAt = now; const b = $('go'); b.disabled = false; b.textContent = walker.mode ? 'Bắt đầu' : 'Lên xe'; $('load').hidden = true; if (document.documentElement.classList.contains('deep')) document.documentElement.classList.remove('intro'); hud(true); window.__world.ready = true; }
+    if (!readyAt && tiles.settled(eyeWorld.x, eyeWorld.z, 1)) { readyAt = now; const b = $('go'); b.disabled = false; b.textContent = walker.mode ? 'Bắt đầu' : 'Lên xe'; $('load').hidden = true; if (document.documentElement.classList.contains('deep')) document.documentElement.classList.remove('intro'); hud(true); window.__world.ready = true; document.documentElement.classList.add('ready'); }
     if (!idle) { frames++; if (raw > 0.034) slow++; }
     if (frames >= 90) { if (slow > 55 && dpr > 1) { dpr = Math.max(1, dpr - 0.25); resize(); } frames = slow = 0; }
   }

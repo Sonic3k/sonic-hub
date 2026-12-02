@@ -212,7 +212,15 @@ load, and what a frame may cost is checked.
   cars standing in it; between the two roadways of a divided road a raised median — one thing, laid from one of
   the two, open only where something crosses both, its ends round; between crossings, where a street goes on as a
   way with a lane more on one side, its yellow lines are led across to the next way's over some 24 m either side
-  (a turn lane beginning), never broken off and begun again a lane's width away. What a place knows that the map
+  (a turn lane beginning), never broken off and begun again a lane's width away. A divided road's yellow left edge
+  line runs along its median and ends at its nose: it is open wherever the median is (either roadway's openings,
+  another roadway or a crosswalk across it) and at a crossing the median does not run through; where the two roadways
+  come together or run on touching with nothing between them, their edges meet as one double yellow line down the
+  middle and end past the meeting, and an edge that meets the centre line of the way it joins ends there; a crossover
+  (a way through the median from the one roadway to the other) has no centre line. Two yellow lines never cross: the
+  bake counts every place where two touch other than one going on from the other, by kind (`yellow lines that cross:
+  …` in index.json `streets`; the one kind that is right is a street turning a corner where nothing crosses it, its
+  centre line turning with it), and the checks hold the faults and the tiles' X's to 0. What a place knows that the map
   does not goes in
   as a short list in `world.py`: `STRIPES` (a street's lanes, by stretch), `WIDTHS` (kerb to kerb, with its parking
   strips — the whole street or stretch by stretch, a way of it cut where a stretch begins: `CUTS`, done after the heights
@@ -225,7 +233,12 @@ load, and what a frame may cost is checked.
   nothing that is not roadway lies on a roadway of its own layer — no walk, kerb, apron, median or island, no corner of a
   walk, no yellow pad, no painted figure of another street, no parked car (a lot's or a kerb's) on a crossing or on
   another street's roadway. The roadway is every street's paving (less the strip a median stands in from a roadway's
-  left edge), the paving where streets meet and where a median is open. A strip that lay on it is cut there, a metre at
+  left edge), the paving where streets meet and where a median is open — and a ramp's foot: a ramp (a link) that meets a
+  street at ground level meets it with a corner like any other street (only a freeway's own carriageway and a deck have
+  none), and the bake counts, over the whole map, every turn onto or off such a ramp that runs over a walk, kerb or
+  island (the turn: from the kerb lane of the one, its middle 1.5 m in from the kerb, to the kerb lane of the other,
+  rounded at 7.3 m, AASHTO's passenger car; a car's width) — `ramp_foot`, audit `turns onto or off a ramp at ground
+  level…`, held at 0 by the check "the roadway comes first". A strip that lay on it is cut there, a metre at
   a time: what is left of that stretch goes to the tiles as an outline (`w`: its edges on the roadway are kerbs, with
   their gutters) and the rest stays a strip; a median is cut whole, both halves as one outline, its corners rounded. A
   median opens, too, wherever another roadway or a crossing's paving lies across both its kerbs, and ends in its nose
@@ -243,7 +256,11 @@ load, and what a frame may cost is checked.
   under its noses as they run; a way in from a lot in the middle opens it for the way's own width and is not paved across;
   the point where nothing but a slip road (a lane to turn left from, down a wide middle) leaves a roadway is no part of a
   crossing. A corner may begin behind an arm's own point, is fitted again to a kerb that bends a
-  little, and where its arc still misses the kerbs' real ends it is the smooth curve from the one to the other; crossings a
+  little, and where its arc still misses the kerbs' real ends it is the smooth curve from the one to the other; where an
+  arm bends within the corner's reach, the corner is the circle of the corner's own radius touching both kerbs as they
+  really run (`kerb_fillet`), however far out that is — left pointed only at a gore, a fork (the two kerbs within 30° of
+  each other where the circle would touch them: two streets running side by side) or where no such circle touches both
+  kerbs within 60 m (the bake counts each); crossings a
   street's width apart (6 m) are one; a crossing reaches on into the next way of the same name whatever the map's class
   for it; two roadways up to 6 m apart with nothing but kerbs between them for 15 m and more have one separator. A median is not cut by
   its own two roadways (the lanes are laid beside it). Planted or paved by its width along the whole way (2.4 m on the
@@ -460,7 +477,7 @@ load, and what a frame may cost is checked.
 Not there yet: walking in the open world beyond a site's own area (a walker stopped by the tiles' buildings and
 kerbs) and the scooter, other cars on the road (the hotel's
 own page has a few, see Sites), more routes and sites, scenes far away (Point Vicente, Orange County), the layers of
-years. Of the streets: corners are still left pointed where an arm curves away (the script counts them), and an acute
+years. Of the streets: corners are left pointed at forks and gores (the script counts them), a one-way roadway widened for turn pockets is laid symmetric about the map's line and can reach into the other roadway (63 such stretches), and an acute
 corner between walks of two widths keeps a straight back edge. Of the parking structure: how its floors climb is guessed, its fourth to eleventh
 floors are a shell. Of the plants: one street, one kind by lot where no picture says which; no date palms, pines or
 jacarandas yet; the lawns are flat colour.
