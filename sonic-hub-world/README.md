@@ -193,7 +193,12 @@ load, and what a frame may cost is checked.
   nothing that is not roadway lies on a roadway of its own layer — no walk, kerb, apron, median or island, no corner of a
   walk, no yellow pad, no painted figure of another street, no parked car (a lot's or a kerb's) on a crossing or on
   another street's roadway. The roadway is every street's paving (less the strip a median stands in from a roadway's
-  left edge), the paving where streets meet and where a median is open. A strip that lay on it is cut there, a metre at
+  left edge), the paving where streets meet and where a median is open — and a ramp's foot: a ramp (a link) that meets a
+  street at ground level meets it with a corner like any other street (only a freeway's own carriageway and a deck have
+  none), and the bake counts, over the whole map, every turn onto or off such a ramp that runs over a walk, kerb or
+  island (the turn: from the kerb lane of the one, its middle 1.5 m in from the kerb, to the kerb lane of the other,
+  rounded at 7.3 m, AASHTO's passenger car; a car's width) — `ramp_foot`, audit `turns onto or off a ramp at ground
+  level…`, held at 0 by the check "the roadway comes first". A strip that lay on it is cut there, a metre at
   a time: what is left of that stretch goes to the tiles as an outline (`w`: its edges on the roadway are kerbs, with
   their gutters) and the rest stays a strip; a median is cut whole, both halves as one outline, its corners rounded. A
   median opens, too, wherever another roadway or a crossing's paving lies across both its kerbs, and ends in its nose
