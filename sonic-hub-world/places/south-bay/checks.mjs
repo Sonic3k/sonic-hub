@@ -1109,7 +1109,11 @@ for (const [name, vp] of [['upright', { width: 390, height: 743 }], ['on its sid
     W.setYear(2019); await new Promise(f => setTimeout(f, 1300)); const d19 = W.doors().find(d => d.id === 'esa-el-segundo-2015'), in19 = await W.enter('esa-el-segundo-2015', true);
     out.door = { open15: d15.open, inn, id: I && I.id, year: I && I.year, out: d15.out, back: back && [back.x, back.z, back.heading], open19: d19.open, in19 };
     // the panel is read standing: on foot nothing of the world steps while it is open
-    await W.goTo('anza-20606'); W.pause(false); W.panel(true, 'near'); const c0 = W.clock(); await new Promise(f => setTimeout(f, 600)); const c1 = W.clock();
+    // (measured once the black has lifted on built ground: just after a 13 km jump the squares are still being built and a frame
+    // takes 0.3–1 s on this machine — main the same, round 6 — so 0.6 s held one or two frames whatever the panel did)
+    await W.goTo('anza-20606'); W.pause(false);
+    for (let k = 0; k < 200 && (document.getElementById('fade').classList.contains('on') || !W.settledWithin(150)); k++) await new Promise(f => setTimeout(f, 100));
+    W.panel(true, 'near'); const c0 = W.clock(); await new Promise(f => setTimeout(f, 600)); const c1 = W.clock();
     W.panel(false); await new Promise(f => setTimeout(f, 600)); const c2 = W.clock(); W.pause(true);
     out.still = { open: +(c1 - c0).toFixed(3), shut: +(c2 - c1).toFixed(3) };
     return out;
