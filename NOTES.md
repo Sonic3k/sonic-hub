@@ -414,3 +414,42 @@ edit, heights_new.py; srun.py/why_order.py/why2.py/chain.py/air.py offline on de
   (3) the LOOK on the BOARD (159601735 over 159604027); (4) Gardena (item 5) not started.
 - A scratch bake (wd8, STREETS_WHERE) may still be running at the stop, writing only to /home/claude/esa/heights2/wd8
   (and the same esa-el-segundo-2015/streets.js the tree has); it is not needed.
+
+## corner (round 6, worker `corner`, 3/12 01:25 VN; branch ai/w6-heights from 1ba74bb)
+Scratch /home/claude/esa/corner/ (dump.py: the bake up to the streets' layout, the crossing near (3942.8, −1223.3) →
+old/new/fixed.json, old = a92a50f's heights_sys.py on the path; dump2.py <tag> <GROUND_PIECE_MIN>: what lies near
+169th St × Hawthorne → off.pkl / on.pkl; bake9.log, bake10.log, where9/10.json; browser.sh = the browser chain).
+
+### 1. The corner crossing itself at (3942.8, −1223.3) — DONE 8bd0122
+- Cause: 094a9c4's yield order lowered Hawthorne Blvd's way 398780930 (14.4 m, from the raised street by I-105 down to
+  the crossing at node 1922406204, (3927.0, −1239.5)) so its height fell under HT_UP 2.0 m before its end;
+  split_by_height cut it there and the 2.0 m piece ON THE GROUND became a street arm of that crossing (kerb end 16.5 m
+  along a 2 m way), whose corner with the I-105 ramp 398776088 crossed itself. In a92a50f the way was a structure whole,
+  its arm 'straight'. A way's being street or structure flipped with a height.
+- Rule (world.py split_by_height, every way but a ramp, which already has the stricter rule): no piece on the ground
+  shorter than GROUND_PIECE_MIN = 20 m is cut off; it stays with the piece up (which comes down over GROUND_FADE).
+  Count 'heights: pieces on the ground too short to cut off, left with the piece up' = 1 (offline on bake7's roads
+  the only street piece on the ground under 20 m). The crossing's arms and outline are again a92a50f's (dump: same).
+- Bake10 (in the tree): 40 offered, 0 held; corners crossing themselves 1 → 0, cut straight behind 1 → 0 (La Cienega
+  both 0; STREETS_WHERE lists neither); decks' audits and heights' audit as 094a9c4 (+ the new count). Route files and
+  esa-el-segundo-2015/streets.js unchanged. Tiles changed: 7_9, 7_10 only — now byte-identical to a92a50f's.
+
+### 2. Why tiles 7_9 / 7_10 (169th St × Hawthorne, 6 km off) changed — explained, NOT fixed (next fault of its kind)
+- What moved: three paved medians (kind 6 in the tiles' 'w'): (3914.6, 4982.9) 19 points and (3915.4, 4990.8) 28 points:
+  the same vertex set, the ring started at another vertex (rotated by 18 and 27), the kerb runs renumbered with it,
+  Hausdorff 0.000 m; (3921.0, 5398.1): 0.04 m, area 1.55 → 1.58 m² (its simplify(0.01) from another start). 094a9c4 had
+  changed the same three the other way (so did that commit's 7_8/7_9/7_10 changes, probably: not checked for 7_8).
+- Traced (dump2, the streets' layout with the rule off = 094a9c4 and on): near 169th St the bands, crossings'
+  outlines, crossings and roads' geometry are IDENTICAL; the roads list differs only by 398780930#0/#1 → 398780930, so
+  every later road's index ri shifts by one (994831984: 4302 → 4301; 1317292991's med refers to it). The outputs are the
+  same rings rotated.
+- Cause (one sentence): streets.py roadway_first unions the roadway pieces a median overlaps in the order an STRtree
+  built over the WHOLE map's pieces returns them (road_near: `full.query(g)`; likewise lot_near, the crosswalk gaps), so
+  one piece fewer anywhere repacks the tree, the union's ring starts at another vertex, and simplify() may keep another
+  point — an ORDER dependence: shape unchanged (≤ 4 cm), bytes changed. The step from "query order" to "ring start" is
+  inferred from the code and the outputs (rings rotated, inputs equal), not instrumented. GUESSED in that part.
+- Fix, written down not made (it would rotate rings all over the map, every tile's bytes, a full re-drive): union the
+  pieces in index order (`sorted(...)` round the three query results in roadway_first) — then a change elsewhere
+  shifts indices but not their relative order near a median. Prove by two bakes differing far away: tiles equal.
+
+### 3. Browser on bake10 — see the results paragraph below.
