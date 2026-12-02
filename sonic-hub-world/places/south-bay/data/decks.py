@@ -209,6 +209,9 @@ def audits(tiles, PIECES, roads, height, CLEAR=6.6, HT_UP=0.25):
         for a in ids: nb[a] |= ids
     def joined(a, b):                                                              # (sharing a node, or through one or two ways between: a ramp the map cuts into three ways)
         return b in nb[a] or any(b in nb[c] or any(b in nb[e] for e in nb[c]) for c in nb[a])
+    def one_road(a, b):                                                            # (two freeway ways of one ref: one road's carriageways — where the map draws them overlapping they are one pavement)
+        ra, rb = rmap.get(a), rmap.get(b)
+        return bool(ra and rb and ra['cls'] == rb['cls'] == 'motorway' and ra['tg'].get('ref') and ra['tg'].get('ref') == rb['tg'].get('ref'))
     def covered(x, z, y, tol=0.10):
         return any(t[0] == 'deck' and abs(h - y) <= tol for h, t in D.hits(x, z))
     res = collections.OrderedDict()
@@ -278,9 +281,11 @@ def audits(tiles, PIECES, roads, height, CLEAR=6.6, HT_UP=0.25):
     res['decks that fold over themselves'] = folds
     # 2. / 4. decks lying over one another: along every drawn piece, every metre, at its middle and 0.6 m in from each
     #    edge, every other deck under or over that point. Of ways that join (sharing a node, or through one or two ways between)
-    #    and lie within a deck's depth of each other — one pavement at two heights: more than 3 cm apart (2). Any other:
-    #    closer than the clearance a way over another keeps (4: CLEAR between the surfaces, heights.py — measured after
-    #    every rule that moves a height)
+    #    — or a freeway's carriageways of one ref, drawn overlapping — are one pavement: more than 3 cm apart, at any
+    #    height, they are one pavement at two heights (2). Any other (ways that cross): closer than the clearance a way
+    #    over another keeps (4: CLEAR between the surfaces, heights.py — measured after every rule that moves a height).
+    #    (Until 2/12 a joined pair more than a deck's depth apart was counted under 4, as if one crossed the other: ramps
+    #    merging into the deck they join, and the two carriageways of I-405 at x ≈ 2455, were "clearances short".)
     over, clear = [], []
     for p in P:
         n = p['n']
@@ -301,7 +306,7 @@ def audits(tiles, PIECES, roads, height, CLEAR=6.6, HT_UP=0.25):
                         qid = PIECE_RID.get(tag[3:6])
                         if qid is None or qid == p['rid']: continue
                         d = y - h
-                        if joined(p['rid'], qid) and d < DEPTH:
+                        if joined(p['rid'], qid) or one_road(p['rid'], qid):
                             if d > 0.03: over.append((round(x, 1), round(z, 1), round(d, 2), p['rid'], qid))
                         elif 0.03 < d < CLEAR - 0.05: clear.append((round(x, 1), round(z, 1), round(d, 2), p['rid'], qid))
     res['decks of ways that join lying over one another, > 3 cm apart'] = over

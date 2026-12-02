@@ -39,6 +39,7 @@ STEP = 10.0
 EXAMPLES = []
 DEBUG, DEBUG_IDS = {}, set()
 PAIRS = {}                                                                        # (leader id, follower id) → (turns, touching samples, the far end's move): set by solve, for a look
+KERB = {}
 TIES = []                                                                         # (ramp's sample, freeway's road, where along it): set by vertical_curves, for the rounding after it
 
 def _cross(a, b, c, d):
@@ -148,6 +149,12 @@ def solve(roads, rails=()):
                 w = v - (G2 if steepest else g) * d if up else v + (g if gentle else G2) * d
                 if (w > val[j] + 1e-9) if up else (w < val[j] - 1e-9): val[j] = w; heapq.heappush(pq, (-w if up else w, j))
         return val
+    KERB.clear()                                                          # a junction of streets → how far from it a ramp is still on the street: its half width and a walk (3 m)
+    for ri, r in enumerate(roads):
+        if r['cls'] in FWY or r['bridge']: continue
+        for n in r['nd']:
+            q = at_node.get(n)
+            if q is not None and U0[q] == 0.0: KERB[q] = max(KERB.get(q, 0.0), r['w'] / 2 + 3.0)
     U = spread(U0, False); Ug = spread(U0, False, gentle=True)            # (Ug: as high as a road may be coming down to a junction at its own gentle grade)
     U2 = list(U0)                                                         # … and the steepest a ramp is ever made, where there is no other way to clear what it passes over: 15 %
     for _ in range(1):
@@ -224,8 +231,19 @@ def solve(roads, rails=()):
             other = chains[cj]
             if cj == ci or j == len(other) - 1: continue
             d1 = chain0[-1][0]; chain = chain + [(d1 + (other[k][0] - other[j][0]), other[k][1]) for k in range(j + 1, len(other)) if other[k][0] - other[j][0] < 120.0]; break
+        # (where the chain ends at a junction of streets with nothing of its own going on, it runs on level there, on the
+        # street, so that the rounding gives the ramp's foot its curve: pulled taut from the street, a ramp climbed from
+        # the junction at its full grade in a corner — 3.9 m/s² at the foot of the Inglewood Ave exit from I-405 south)
+        n_lv = int(60.0 // STEP)
+        if own0 == 0 and U[chain[0][1]] == 0.0:
+            chain = [(chain[0][0] - STEP * j, chain[0][1]) for j in range(n_lv, 0, -1)] + chain; own0, own1 = own0 + n_lv, own1 + n_lv
+        if own1 == len(chain) and U[chain[-1][1]] == 0.0:
+            chain = chain + [(chain[-1][0] + STEP * j, chain[-1][1]) for j in range(1, n_lv + 1)]
         ds = [d for d, _ in chain]; v = [max(0.0, h[s]) for _, s in chain]; half = (180.0 if cls == 'motorway' else 120.0) / 2; n = len(ds)
-        reach = lambda r: (lambda i: 0.0 if U[chain[i][1]] == 0.0 else min(r, ds[i] - ds[0], ds[-1] - ds[i]))   # (as far on either side; a chain's ends and a junction of streets on it stay as they are)
+        jd = [(d, KERB.get(q, 0.0)) for d, q in chain if U[q] == 0.0]
+        on_street = [any(abs(d - dj) <= wj for dj, wj in jd) for d in ds]          # (a ramp on the street's pavement and walk lies on the ground: not rounded up off it)
+        edge = [min((abs(d - dj) - wj for dj, wj in jd), default=1e9) for d in ds]  # (how far beyond the street's edge: the ramp's foot there is fixed, as a chain's end is — its curve is laid by vertical_curves, on the ramp's side)
+        reach = lambda r: (lambda i: 0.0 if U[chain[i][1]] == 0.0 or on_street[i] else min(r, ds[i] - ds[0], ds[-1] - ds[i], edge[i]))   # (as far on either side; a chain's ends and a junction of streets on it stay as they are)
         low = [v[i] - (0.3 if s in held else 1.5) for i, (_, s) in enumerate(chain)]   # (no more off than that: 0.3 m over what is crossed, 1.5 m where nothing is under it)
         r1 = [max(m, q) for m, q in zip(_tri(ds, v, half, reach(half)), low)]
         r2 = [max(m, q) for m, q in zip(_tri(ds, r1, half / 3, reach(half / 3)), low)]   # (the corner the limit leaves, rounded in turn)
@@ -236,9 +254,10 @@ def solve(roads, rails=()):
         # two such caps eased upward again
         kap = 1.0 / (29.0 ** 2 if cls == 'motorway' else 20.0 ** 2); R = 0.08 / kap; r3 = []
         for i in range(n):
-            if U[chain[i][1]] == 0.0: r3.append(r2[i]); continue
+            if U[chain[i][1]] == 0.0 or on_street[i]: r3.append(r2[i]); continue
             a, b = bisect.bisect_left(ds, ds[i] - R), bisect.bisect_right(ds, ds[i] + R)
-            r3.append(min(r2[i] + (0.8 if chain[i][1] in held else 0.35), max(r2[k] - kap / 2 * (ds[k] - ds[i]) ** 2 for k in range(a, b))))   # (over what is crossed, where the rounding may take only 0.3 m off, the cap may rise as far as 0.8 m: held to 0.35 the crest of the 405N→105 connector over the ramp beneath it (2395, 386) pushed the car 1.7 m/s² at 65 km/h)
+            taper = min(1.0, edge[i] / 40.0)   # (and lifting nothing at a street's edge, more over 40 m beyond: a dilation lifts a steady climb by g²/2κ, and where the ramp leaves the street on the ground that stood as a step, 0.37 m)
+            r3.append(min(r2[i] + (0.8 if chain[i][1] in held else 0.35) * max(0.0, taper), max(r2[k] - kap / 2 * (ds[k] - ds[i]) ** 2 for k in range(a, b))))   # (over what is crossed, where the rounding may take only 0.3 m off, the cap may rise as far as 0.8 m: held to 0.35 the crest of the 405N→105 connector over the ramp beneath it (2395, 386) pushed the car 1.7 m/s² at 65 km/h)
         r2 = [max(a, m) for a, m in zip(r3, _tri(ds, r3, 15.0, reach(15.0)))]
         for i, (d, s) in enumerate(chain):
             if not own0 <= i < own1: continue
@@ -459,21 +478,16 @@ def vertical_curves(roads, rails, rs, pos, at_node, chains, ccls, cross, sample,
     # it no steeper than its road's grade, as the rule's own do); along each chain the dips narrower than 400 m (a
     # ramp's 300 m) filled — a morphological closing, which leaves a steady climb or fall as it is — and capped by
     # what the junctions allow; then the ramps beside their freeway set to its height, and every crossing checked again.
-    # The closing looks half its width beyond each end of a chain: there the chain is run on along what goes on from
-    # that end — another chain through the end's node (the freeway a ramp leaves or joins, the ramp a connector splits
-    # from), its own samples as far as half — or, where the end is a junction of streets (held to the ground) or
-    # nothing goes on, level at the end's own height. (Cut short at an end, "the lowest of the highest" saw nothing low
-    # beyond it, and every point within half of the end was lifted to the height half on: the entry from Inglewood Ave
-    # to I-405 north, which climbs from the street all the way, was lifted round after round into a step — up 3.7 m in
-    # its first 50 m, a plateau, up again. Run on level everywhere, the connectors of the 105–405 interchange whose
-    # chains end mid-air at a split fell to the ground between them.)
-    through = collections.defaultdict(list)
-    for ci, c in enumerate(chains):
-        for i, (_, s) in enumerate(c): through[s].append((ci, i))
+    # The closing looks half its width beyond each end of a chain. Where the end is a junction of streets (held to the
+    # ground) the chain runs on there LEVEL, at the end's height: cut short, "the lowest of the highest" saw nothing low
+    # beyond it, and every point within half of the end was lifted to the height half on, more each round — the entry
+    # from Inglewood Ave to I-405 north, which climbs from the street all the way, became a step: up 3.7 m in its first
+    # 50 m, a plateau, up again. (Elsewhere it is still cut short: run on along the chain that goes on from a mid-air end,
+    # the connectors of the 105–405 interchange whose chains end at a split fell up to 7.8 m — not tried further.)
     def run_on(chain, end, vals, half):
         i0 = 0 if end == 0 else len(chain) - 1; d0, s0 = chain[i0]; k_ = int(half // STEP) + 1
-        level = [(d0 - STEP * j, vals[s0]) for j in range(k_, 0, -1)] if end == 0 else [(d0 + STEP * j, vals[s0]) for j in range(1, k_ + 1)]
-        return level if U[s0] == 0.0 else []
+        if U[s0] != 0.0: return []
+        return [(d0 - STEP * j, vals[s0]) for j in range(k_, 0, -1)] if end == 0 else [(d0 + STEP * j, vals[s0]) for j in range(1, k_ + 1)]
     pinned = {s for s, _, _ in ties} | {s for ri, r in enumerate(roads) if r['cls'] == 'motorway' for _, s in rs[ri]}
     base, extra = list(h), [0.0] * N
     for it in range(8):
@@ -482,10 +496,6 @@ def vertical_curves(roads, rails, rs, pos, at_node, chains, ccls, cross, sample,
         for chain, cls in list(zip(chains, ccls)) * 2:                       # (twice: a chain sees what its neighbours' closings filled)
             half = (400.0 if cls == 'motorway' else 300.0) / 2
             ds = [d for d, _ in chain]; v = [env[s] for _, s in chain]
-            # (the chain is run on beyond each end, level at its end's height, for the closing's half: cut short at an
-            # end, "the lowest of the highest" saw nothing low beyond it, and every point within half of the end was
-            # lifted to the height half on — the entry from Inglewood Ave to I-405 north, which climbs from the street
-            # all the way, was lifted round after round into a step: up 3.7 m in its first 50 m, a plateau, up again)
             pre, post = run_on(chain, 0, env, half), run_on(chain, 1, env, half)
             ds_, v_ = [d for d, _ in pre] + ds + [d for d, _ in post], [q for _, q in pre] + v + [q for _, q in post]
             e = [-q for q in _along(ds_, [-q for q in _along(ds_, v_, half, 'max')], half, 'max')][len(pre):len(pre) + len(ds)]   # (the highest within half, then the lowest of that within half)
@@ -514,7 +524,11 @@ def vertical_curves(roads, rails, rs, pos, at_node, chains, ccls, cross, sample,
     # far as they allow: the string
     # pulled taut between them over what holds it up (the heights above: the rule's, what it crosses, what a closing
     # raised) and under what the junctions allow and what crosses over it (its clearance beneath). Fixed: the chain's
-    # ends, a junction of streets on it, a node it shares with a freeway, a point tied to the freeway beside it. (The
+    # ends, a junction of streets on it and the street's pavement and walk either side of it (the ramp lies on the ground
+    # across them: pulled taut from the street's middle, the entry from Inglewood Ave to I-405 south rose 0.4 m on the
+    # street's own lanes), a node it shares with a freeway, a point tied to the freeway beside it, where it
+    # passes over a way (its clearance: a connector's chain from a street 1.3 km up to a split over I-105 was otherwise
+    # pulled straight over all it crosses, 3.8 m up at Atwood Way's ramps, their pair left in a corner). (The
     # rule leaves a ramp on the ground as long as it can and then climbs at its grade, or as a closing and the ties
     # lifted it, in steps: the entry from Inglewood Ave to I-405 north climbed 3.7 m, levelled off for 60 m and climbed
     # again.) Once, after the rounds above: fed back into them as a lower bound, a climbing line was spread downhill
@@ -523,15 +537,29 @@ def vertical_curves(roads, rails, rs, pos, at_node, chains, ccls, cross, sample,
     over = collections.defaultdict(lambda: math.inf)                              # a sample → the most it may be (what crosses over it, less the clearance)
     for ur, ud, lo, c in cross:
         if ur is not None and lo[0] == 'r': q = sample(lo[1], lo[2]); over[q] = min(over[q], env[sample(ur, ud)] - c)
-    raised = 0.0
+    raised = 0.0; crossing = {sample(ur, ud) for ur, ud, lo, c in cross if ur is not None}
+    kerb = KERB
     for chain, cls in zip(chains, ccls):
         if cls != 'motorway_link': continue
-        fx = [i for i, (_, q) in enumerate(chain) if i in (0, len(chain) - 1) or U[q] == 0.0 or q in pinned]
+        jd = [(d, kerb.get(q, 0.0)) for d, q in chain if U[q] == 0.0]
+        street = lambda d: any(abs(d - dj) <= wj for dj, wj in jd)
+        fx = [i for i, (d, q) in enumerate(chain) if i in (0, len(chain) - 1) or U[q] == 0.0 or q in pinned or q in crossing or street(d)]
         for i0, i1 in zip(fx, fx[1:]):
-            if i1 - i0 < 2 or not (U[chain[i0][1]] == 0.0 or U[chain[i1][1]] == 0.0): continue   # (the stretch from a street to the next fixed point: between two points up on the freeways a connector's crests over what it crosses are left as the rounds made them)
+            if i1 - i0 < 2 or not (street(chain[i0][0]) or street(chain[i1][0])): continue   # (the stretch from a street to the next fixed point: between two points up on the freeways a connector's crests over what it crosses are left as the rounds made them)
             seg = chain[i0:i1 + 1]; xs = [d for d, _ in seg]; lo = [env[q] for _, q in seg]
             hi = [lo[i] if i in (0, len(seg) - 1) else max(lo[i], min(over[q], max(U[q], base[q]))) for i, (_, q) in enumerate(seg)]
-            for (_, q), t in zip(seg, taut(xs, lo, hi)):
+            ys = taut(xs, lo, hi)
+            for e_ in ((0,) if street(xs[0]) else ()) + ((1,) if street(xs[-1]) else ()):   # (at the street's edge the ramp leaves LEVEL: a vertical curve of 1 m/s² at a ramp's 20 m/s, all on the ramp's side, into the line to the string's first bend)
+                X_ = xs if e_ == 0 else [xs[-1] - x for x in xs[::-1]]; Y_ = ys if e_ == 0 else ys[::-1]
+                k_ = 1.0 / 400.0; x0, y0 = X_[0], Y_[0]
+                j = next((m for m in range(2, len(X_)) if abs((Y_[m] - y0) * (X_[m - 1] - x0) - (Y_[m - 1] - y0) * (X_[m] - x0)) > 1e-3 * (X_[m] - x0)), len(X_) - 1)
+                Xb, Yb = X_[j - 1] - x0, abs(Y_[j - 1] - y0); sg = 1.0 if Y_[j - 1] >= y0 else -1.0
+                if Xb <= 0 or Xb * Xb < 2 * Yb / k_: continue
+                t_ = Xb - math.sqrt(Xb * Xb - 2 * Yb / k_)
+                Z_ = [y0 + sg * (k_ * (x - x0) ** 2 / 2 if x - x0 <= t_ else k_ * t_ * t_ / 2 + k_ * t_ * (x - x0 - t_)) if x - x0 <= Xb else Y_[m] for m, x in enumerate(X_)]
+                Z_ = [max(z, l) for z, l in zip(Z_, lo if e_ == 0 else lo[::-1])]
+                ys = Z_ if e_ == 0 else Z_[::-1]
+            for (_, q), t in zip(seg, ys):
                 if t > env[q] + 1e-6: raised = max(raised, t - env[q]); env[q] = t
     audit['ramps pulled taut between their fixed points, most m raised'] = round(raised, 2)
     return env
