@@ -73,3 +73,22 @@ work/edgecmp.py (edge metres beside a median or not), work/sites.py, work/routed
   elsewhere 14263 → 8156. Sites 0.00 m. 34 edge lines changed by edges_meet.
 - Tiles X test (work/tilex.mjs) on main's tiles: 60 X.
 - Bake + pictures: driver /home/claude/esa/streets/drive-s1.sh (log drive-s1.log, bake-s1.log), sheets s1-before/ s1-after/.
+- (13:00) S1 BAKED and committed 2af2165: index.json streets: the three fault kinds and 'other' 0, the corner 1;
+  tiles X test 0 (60 on main); routes: no key differs (30 files); sites 0.00 m. Pictures: /home/claude/esa/streets/
+  s1-before, s1-after; mosaics s1b-V1/s1a-V1 (the V kind: El Segundo slip X (2472,720), Douglas, Inglewood,
+  Rosecrans, Prairie, Amie) and s1b-XCR1/s1a-XCR1 (crossovers ×4, Imperial merge, Vincent corner — outside the
+  streamed squares, brown). Top-down plots of the layout: k-*.png, cmp-new.png, after-1.png.
+- Checks on 2af2165 started 13:45: /home/claude/esa/streets/checks-s1.sh → chk-routes.log, chk-esa-att.log,
+  checks-s1.done.
+- BOARD 13:15: LOOK request for the Hawthorne Blvd middle lots (S3). Map: 12 lots (7 street_side), 47 parking_aisle,
+  no parking_space, no orientation.
+
+### S2 pointed corners — IN PROGRESS (WIP: /home/claude/esa/streets/streets-s2wip.py, not committed)
+- 19 'corners left pointed (an arm curves away)' on main = 7 gores + 12 between two streets.
+- Cause: at line ~589 `if bent: … continue` left every bent corner pointed; `gore` was computed and never used, and
+  the bezier branch for `c['bent']` in the corner builder was dead. Round 5 (816bd70) took the smooth curve out because
+  the crossing's OUTLINE still took the arc (fitted to the arm's straight line) → spikes.
+- Rule (WIP): bent and gore → pointed (counted); bent between streets → the corner is the smooth curve from kerb to
+  kerb, and the outline/fill take that curve (kerb = bez(...) before out.extend). Layout: pointed 19 → 7 (the gores:
+  Hawthorne frontage ×3, 33rd St, Imperial (1692,-891), Havemeyer ×2 = a road parting into two of its own name);
+  BUT 'corners whose outline crosses itself' 0 → 1 and 'cut straight behind' 0 → 3: to fix before it stands.
