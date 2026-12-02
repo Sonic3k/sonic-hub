@@ -27,7 +27,9 @@ def kappa(r):                                                                   
 # 2 × 650 m stays up, as heights.py's FILL rule); a metre dropped beyond the gentle grade 200 (gentle wherever the
 # height saved is less than 200 m² for each metre: a ramp comes down steeper only where the room is short); the
 # limits broken (steepest grade, curve, clearance, one surface) cost more than anything else in the sum
-W_H, W_STREET, W_V, W_G, W_STEEP, W_K, W_X, W_TIE = 1.0, 10.0, H.FILL, 200.0, 1e5, 1e6, 1e5, 1e4
+W_H, W_STREET, W_V, W_G, W_STEEP, W_K, W_X, W_TIE = 1.0, 10.0, H.FILL, 200.0, 1e5, 1e6, 1e5, 1e6
+W_C = 2000.0                                                                       # each change of grade (a crest or a sag, summed): a ramp's 1.3 m drop from a crossing to a bridge's floor is spread over 150 m, not taken at its gentle grade and levelled off (the area it costs, ~80 m², is less than 2000 × the 9 % of grade change it saves)
+NOROOM = []                                                                         # (kind, road id, d, x, z, by how much): every constraint the heights do not keep — the places with no room
 TIE_ANG, TIE_MARGIN = 45.0, 0.3                                                    # ° and m: lines this near parallel, decks overlapping by this much: one surface
 
 def _crossings(roads, rails, audit):
@@ -55,6 +57,7 @@ def _crossings(roads, rails, audit):
                 (wa, da, la, ba), (wb, db, lb, bb) = ends
                 if la == lb and ba == bb: audit['crossings with no level between them'] += 1; continue
                 up, lo = ((wa, da), (wb, db)) if (la, ba) > (lb, bb) else ((wb, db), (wa, da))
+                if lo[0][0] == 'r' and roads[lo[0][1]]['tg'].get('tunnel') not in (None, 'no'): audit['crossings over a tunnel (under the ground: no height needed)'] += 1; continue
                 if up[0][0] == 't': cross.append((None, None, ('r', lo[0][1], lo[1]), rails[up[0][1]][3] - 1.7 - 5.0)); continue
                 cross.append((up[0][1], up[1], (lo[0][0], lo[0][1], lo[1]), H.CLEAR_RAIL if lo[0][0] == 't' else H.CLEAR))
     return cross
@@ -77,8 +80,8 @@ def solve(roads, rails=(), report=None):
     for ri, r in enumerate(roads):
         if not r['cls'].endswith('_link') or r['bridge']: continue
         for e, n in ((0, r['nd'][0]), (1, r['nd'][-1])):
-            ws = [roads[q]['w'] for q in at[n] if q != ri and street(roads[q])]
-            if n in ground and ws: foot[(ri, e)] = min(max(ws) / 2, r['cl'][-1] / 3)
+            sts = [roads[q] for q in at[n] if q != ri and street(roads[q])]
+            if n in ground and sts: foot[(ri, e)] = _foot(r, e, sts)
     # ── samples: every node (one per node), every crossing, every STEP between, a foot's edge ──
     extra = collections.defaultdict(set)
     for ur, ud, lo, c in cross:
@@ -146,7 +149,8 @@ def solve(roads, rails=(), report=None):
     # ── one surface: a ramp (or a carriageway) drawn over another's deck, lines within TIE_ANG ──
     ties = _ties(roads, rs, cross)
     # ── the lower bounds: a crossing's clearance, a freeway's bridge (not where a junction's gentle grade leaves no room) ──
-    Ug = _spread_up(N, fixed, edges)
+    seeds = dict(fixed); seeds.update({s: v for s, v in enumerate(hi_b) if math.isfinite(v) and s not in fixed})   # (the ground, and what a track over a road leaves under it)
+    Ug = _spread_up(N, seeds, edges)
     for ri, r in enumerate(roads):
         if r['bridge'] and r['cls'] in FWY:
             for d, s in rs[ri]: lo_b[s] = max(lo_b[s], min(H.BRIDGE_MIN, Ug[s]))
@@ -183,6 +187,31 @@ def solve(roads, rails=(), report=None):
     audit['parts solved'] = len(comps); audit['ground: nodes where streets meet'] = len(ground); audit['ground: ramp feet on the street'] = len(foot)
     audit['one surface: samples tied'] = len(ties)
     for k, v in broken.items(): audit['broken: ' + k] = len(v)
+    # ── the audit, from the heights alone (not from the programme's slacks): each kind of constraint, how many broken ──
+    tol = 0.002; A = collections.Counter(); NOROOM.clear()
+    def nr(kind, s, v):
+        ri, d, _ = pos[s]; r = roads[ri]; k = min(len(r['p']) - 2, max(0, bisect.bisect_right(r['cl'], d) - 1)); NOROOM.append((kind, r['id'], round(d, 1), round(r['p'][k][0]), round(r['p'][k][1]), round(v, 3)))
+    for s, v in fixed.items():
+        if abs(h[s] - v) > tol: A['on the ground, not there'] += 1; nr('ground', s, h[s] - v)
+    for (a, b_), (d, g, G) in edges.items():
+        gr = abs(h[b_] - h[a]) / max(d, 1e-6)
+        if gr * d > G * d + tol: A['grade over the steepest of its class'] += 1; nr('grade %.3f > %.3f' % (gr, G), a, gr)
+        if gr * d > 0.15 * d + tol: A['grade over 15 %'] += 1
+    for (a, m, z), (d1, d2, k_) in trip.items():
+        if d1 < 1e-3 or d2 < 1e-3: continue
+        c_ = abs((h[z] - h[m]) / d2 - (h[m] - h[a]) / d1)
+        if c_ > k_ * (d1 + d2) / 2 + 1e-4: A['vertical curve sharper than 1 m/s²'] += 1; nr('curve %.4f > %.4f' % (c_, k_ * (d1 + d2) / 2), m, c_)
+    for ur, ud, lo, c in cross:
+        if ur is None: s = sample(lo[1], lo[2]); bad = h[s] > c + tol
+        else: s = sample(ur, ud); below = h[sample(lo[1], lo[2])] if lo[0] == 'r' else rails[lo[1]][3]; bad = h[s] < below + c - tol
+        if bad: A['clearance short'] += 1; nr('clearance', s, (below + c - h[s]) if ur is not None else h[s] - c)
+    for s, w in ties:
+        dv = h[s] - sum(cw * h[q] for q, cw in w)
+        if abs(dv) > 0.03: A['one surface at two heights (> 3 cm)'] += 1; nr('one surface', s, dv)
+    for s in range(N):
+        if h[s] < lo_b[s] - tol: A["under a bridge's floor"] += 1
+    for k in ('on the ground, not there', 'grade over the steepest of its class', 'grade over 15 %', 'vertical curve sharper than 1 m/s²', 'clearance short', 'one surface at two heights (> 3 cm)', "under a bridge's floor"):
+        audit['audit: ' + k] = A[k]
     if report is not None: report.update({'broken': dict(broken), 'pos': pos, 'rs': rs, 'h': h, 'fixed': fixed, 'ties': ties, 'cross': cross, 'trip': trip, 'edges': edges, 'lo': lo_b})
     prof = {}
     for ri, r in enumerate(roads):
@@ -191,6 +220,22 @@ def solve(roads, rails=(), report=None):
         prof[r['id']] = [(d, max(0.0, h[s])) for d, s in row]
     audit['roads off the ground'] = len(prof); audit['highest m'] = round(max((v for p in prof.values() for _, v in p), default=0), 1)
     return prof, audit
+
+def _foot(r, e, streets, beyond=1.0):
+    """how far from its end at the street a ramp's line lies on the streets' pavement (within `beyond` of a street's
+    edge: world.py's ramp_foot measures it so), stepping 0.5 m, at most half the ramp"""
+    p, cl = r['p'], r['cl']
+    def off(s):
+        d = s if e == 0 else cl[-1] - s; k = min(len(p) - 2, max(0, bisect.bisect_right(cl, d) - 1)); t = (d - cl[k]) / max(1e-9, cl[k + 1] - cl[k])
+        x, z = p[k][0] + (p[k + 1][0] - p[k][0]) * t, p[k][1] + (p[k + 1][1] - p[k][1]) * t; best = 1e9
+        for q in streets:
+            for (ax, az), (bx, bz) in zip(q['p'], q['p'][1:]):
+                L2 = (bx - ax) ** 2 + (bz - az) ** 2 or 1e-9; u = max(0.0, min(1.0, ((x - ax) * (bx - ax) + (z - az) * (bz - az)) / L2))
+                best = min(best, math.hypot(ax + (bx - ax) * u - x, az + (bz - az) * u - z) - q['w'] / 2)
+        return best
+    f = 0.0
+    while f < cl[-1] / 2 and off(f) < beyond: f += 0.5
+    return f
 
 def _spread_up(N, fixed, edges):
     """as high as a sample may be coming down to the ground at its gentle grade (Dijkstra: no order)"""
@@ -281,6 +326,7 @@ def _solve_part(V, over_rail, h, fixed, lo_b, hi_b, edges, trip, cross, ties, sa
         q = var(W_K); lim = k_ * (d1 + d2) / 2
         co = [(z, 1 / d2), (m, -1 / d2 - 1 / d1), (a, 1 / d1)]
         row(co + [(('v', q), -1)], lim); row([(s, -v) for s, v in co] + [(('v', q), -1)], lim)
+        gc = var(W_C); row(co + [(('v', gc), -1)], 0.0); row([(s, -v) for s, v in co] + [(('v', gc), -1)], 0.0)
         tags.append((q, 'vertical curve sharper than 1 m/s²', m, 1.0))
     for ur, ud, lo, cl in cross:
         if ur is None or lo[0] != 'r': continue
