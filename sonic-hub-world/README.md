@@ -280,7 +280,11 @@ load, and what a frame may cost is checked.
   behind each round corner, the room between a divided road's roadways), not as the hull of its points. index.json
   `streets` counts it all; the checks hold the square metres on a roadway, the cars on one and the hulls to 0.
 - **Bridges.** The freeways, their ramps and the streets that bridge them are drawn from their lines and heights
-  (`data/heights.py`: every height a guess by rule). How a bridge meets what is under it, by rule in `world.py`
+  (`data/heights.py`: every height a guess by rule). Beside it, not yet in use, `data/heights_sys.py` (bake with
+  `HEIGHTS=system`): the same heights as ONE linear programme — one height per node of the map, every crossing's
+  clearance, every way's grade, every vertical curve (1 m/s² at the way's speed), ramps over their freeway's deck at
+  its height, all at once and solved to its optimum (scipy's HiGHS), so a height depends on no order and the places
+  with no room are listed (NOTES.md "## heights"). How a bridge meets what is under it, by rule in `world.py`
   (`PIER_*`, `bent_at`, `place_piers`): a pier's columns stand only on ground nothing else uses — never on a street's
   pavement, a gutter, a walk, an apron, the paving where streets meet (the streets' own outlines, as the tiles draw
   them), a service way, a site built by hand, nor through a deck lying lower. Where the deck is over 4 m up the bents
