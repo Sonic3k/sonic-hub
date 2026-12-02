@@ -35,6 +35,7 @@ import { setupHeadUnit } from './headunit.js';
 import { setupFoot } from './foot.js';
 import { setupPanel } from './panel.js';
 import { ATLAS, withBaked, walkRects, place as placeOf, placesOf, activeAt, waysAt, wayOfKind, insideOpen, standable, headingToA, km, yearOf, yearsOf, firstDay, whenOf, atOf, dayForYear, startOf, sayWhen } from '../atlas.js';
+import { TAP_MS, heldMs } from '../nav.js';
 import { eraOf } from '../eras.js';
 
 export function run(world) { requestAnimationFrame(() => setTimeout(() => start(world).catch(e => { fail(e); throw e; }), 20)); }
@@ -403,11 +404,11 @@ async function start(world) {
   addEventListener('keydown', e => { if (e.target.closest && e.target.closest('input, select')) return; if (walker.mode) { woke = performance.now(); return; }   /* (on foot the keys are the walker's) */ keys.add(e.key.toLowerCase()); if (e.key === 'v') setView(view === 'cabin' ? 'road' : 'cabin'); if (e.key === 't') setAuto(!st.auto); if (e.key === 'm') unit.open(!unit.state.open, 'music'); woke = performance.now(); });
   addEventListener('keyup', e => keys.delete(e.key.toLowerCase()));
   let drag = null, held = false;
-  canvas.addEventListener('pointerdown', e => { woke = performance.now(); if (walker.mode) return;   /* (on foot the hands are the walker's: nav.js) */ drag = { x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY, t: performance.now() }; held = true; try { canvas.setPointerCapture(e.pointerId); } catch { /* a mouse */ } woke = performance.now(); });
+  canvas.addEventListener('pointerdown', e => { woke = performance.now(); if (walker.mode) return;   /* (on foot the hands are the walker's: nav.js) */ drag = { x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY, t: performance.now(), et: e.timeStamp }; held = true; try { canvas.setPointerCapture(e.pointerId); } catch { /* a mouse */ } woke = performance.now(); });
   canvas.addEventListener('pointermove', e => { if (!drag) return; const k = (camera.fov * Math.PI / 180) / (canvas.clientHeight || 1);
     if (view === 'cabin') cabin.look((e.clientX - drag.x) * k * -1.1, (e.clientY - drag.y) * k * 1.1); drag.x = e.clientX; drag.y = e.clientY; woke = performance.now(); });
   const lift = e => {
-    if (drag && Math.hypot(e.clientX - drag.x0, e.clientY - drag.y0) < 8 && performance.now() - drag.t < 450 && view === 'cabin') {
+    if (drag && Math.hypot(e.clientX - drag.x0, e.clientY - drag.y0) < 8 && heldMs(drag, e) < TAP_MS && view === 'cabin') {
       const r = canvas.getBoundingClientRect(); if (cabin.pick((e.clientX - r.left) / r.width * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1)) unit.open(true, 'music');
     }
     drag = null; held = false;

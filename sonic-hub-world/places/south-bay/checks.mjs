@@ -661,6 +661,11 @@ for (const [name, vp] of [['upright', { width: 390, height: 743 }], ['on its sid
   await page.context().close();
 }
 
+if (process.env.PART === 'foot') {     // (PART=foot with ROUTES=none: the telephone's block and this one alone — the doors' times are wall-clock here, and are read again on a quiet machine)
+  await browser.close(); const bad = results.filter(r => !r).length;
+  console.log((bad ? `${bad} of ${results.length} checks FAILED` : `all ${results.length} checks passed`) + ' (PART=foot)'); process.exit(bad ? 1 : 0);
+}
+
 /* ── the streets themselves: what the tiles hold, read here as the page's worker reads it ── */
 {
   const fs = await import('fs'), dir = new URL('./world/', import.meta.url);
