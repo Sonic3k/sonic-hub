@@ -172,7 +172,15 @@ load, and what a frame may cost is checked.
   cars standing in it; between the two roadways of a divided road a raised median — one thing, laid from one of
   the two, open only where something crosses both, its ends round; between crossings, where a street goes on as a
   way with a lane more on one side, its yellow lines are led across to the next way's over some 24 m either side
-  (a turn lane beginning), never broken off and begun again a lane's width away. What a place knows that the map
+  (a turn lane beginning), never broken off and begun again a lane's width away. A divided road's yellow left edge
+  line runs along its median and ends at its nose: it is open wherever the median is (either roadway's openings,
+  another roadway or a crosswalk across it) and at a crossing the median does not run through; where the two roadways
+  come together or run on touching with nothing between them, their edges meet as one double yellow line down the
+  middle and end past the meeting, and an edge that meets the centre line of the way it joins ends there; a crossover
+  (a way through the median from the one roadway to the other) has no centre line. Two yellow lines never cross: the
+  bake counts every place where two touch other than one going on from the other, by kind (`yellow lines that cross:
+  …` in index.json `streets`; the one kind that is right is a street turning a corner where nothing crosses it, its
+  centre line turning with it), and the checks hold the faults and the tiles' X's to 0. What a place knows that the map
   does not goes in
   as a short list in `world.py`: `STRIPES` (a street's lanes, by stretch), `WIDTHS` (kerb to kerb, with its parking
   strips — the whole street or stretch by stretch, a way of it cut where a stretch begins: `CUTS`, done after the heights

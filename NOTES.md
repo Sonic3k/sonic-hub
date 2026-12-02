@@ -1,0 +1,75 @@
+# NOTES — worker median (round 5, started 1/12/2026 19:40)
+
+(keep current: what stands, what is in progress, what you learned)
+
+## Setup
+- Scratch: /home/claude/esa/median/ (work/ = copies of round-4 tools with my paths; layout_in.pkl captured from this branch).
+- Items: M1 median opens only where a way crosses the middle; M2 lot in the middle; M3 no bed on a crosswalk; M4 look at five former signals; M5 pointed corners.
+
+## Progress
+- (19:50) read brief; capturing layout inputs.
+- M1 (done in tree, baking/checking): `WAYX` in layout() = pairs of points joined by a way across a divided road's middle
+  (path search ≤ PAIRW over any ground way not of that road: streets, links/ramps at grade, the other divided road's
+  roadways; also the V point where both roadways meet with a street through it). `j['across']`. Openings (a)/(b) only
+  at way-across ends; a crossing without one ("blind") is paved as the union of its own fills (no median fill); the
+  "extra" openings count a blind crossing's piece only if it covers both median kerbs. Audit 'crossings whose middle
+  is opened with no way across' 12 → 0 (base had 94 by the crude count before the way-across search was right).
+  Side effects (all checked: ways join from the OUTER side): El Segundo (2016,728), Diamond (1536,7862), Marine
+  (2418,3122), Hawthorne (3908,302), Rosecrans (2354,2339), Hawthorne (3936,4196) openings shrink to the way across.
+  no_holes(): splitting through the centroid can miss the hole → recursion; now falls back to a point inside the hole.
+  Routes unchanged (routediff). Before pictures /home/claude/esa/median/m1-before, list sheet-m1.json.
+  Conductor (BOARD 19:55): no satellite tonight; keep the rule; Inglewood (3110,4806) (3111,5013) (3112,5220)
+  (3113,5426) and Artesia (3030,5533) are NOT SEEN — list them in the report.
+- Audits added for M2/M3 (before numbers from the M1 bake): parked cars on a planted bed 541; m2 of planted bed
+  inside a mapped lot 21713.6; marked crosswalks with a bed or kerb across them 16.
+- WIP for M2+M3: /home/claude/esa/median/streets-m3wip.py (M1 + audits + M3 rule + M2 cut by lots). Restore it over
+  streets.py after M1 is committed.
+- M1 COMMITTED 2f48934, pushed. Checks ROUTES=att-anza-2b: 161/162, the only failure the known jerk at 7941 m.
+  sites.py: 0.00 m moved at all four sites. Routes: no key differs. After pictures m1-after/, mosaics m1b*/m1a*.png.
+- M2+M3 in tree (not committed yet): M3 = layout rule (marked crosswalk across a median as laid opens it
+  XW/2+1.2 each side, both roadways, stub < STUB 8 m joined) + roadway_first cut of crosswalk gaps (XW/2+1.2) from
+  every median/island outline it makes (gap paved as STREET poly src 'xw', stubs < 8 m dropped). Audit 16 → 0.
+  M2 = lots (map amenity=parking surface areas) + their aisles (hw) + stall rows (hw+5.1 one side, where ≥30% in the
+  lot) cut medians in roadway_first (kerbed, rounded); median trees in a lot dropped; lot cars never on a bed
+  (world.py bed()). Audits: bed in lot 21713.6 → 0; cars on bed 541 → 181 (before the stall rows) → ? (baking).
+- M4 before pictures m234-before/ (lists sheet-m4.json): Edgemere×Henrietta all-way stop OK; Harkness×Ripley outside
+  the tiles; Artesia×Phelan stop lines at 13.5 m (out of frame, wider view queued); El Segundo east slip end (2478,720)
+  yellow lines cross in an X past the median's nose (look closer); west (662,734): limit line is for the signal ahead at x≈690 (map: signal faces forward).
+- M2+M3+M4 COMMITTED 4945b36, pushed. Audits all 0; STOP 2228→2232 (Phelan: limit line/STOP past a short way's end
+  now via road_at). Lot cars kept off a bed: 85. sites.py 0.00 m. Routes unchanged.
+- M4 left: El Segundo east slip end (2478,720) yellow X (each roadway's left-edge yellow follows the map's V and
+  they cross). A rule "two yellow lines never cross" found 292 such crossings world-wide (list:
+  /home/claude/esa/median/yellow-crossings.json) of many kinds — taken out, too broad to cut blind; next round.
+- M5 not started.
+- Checks running: ROUTES=att-anza-2b,att-hueoi,att-anza-2a,anza-hueoi → /tmp/median-chk2.log.
+- Checks on 4945b36 (ROUTES=att-anza-2b,att-hueoi,att-anza-2a,anza-hueoi): 208/210; the 2 failures are the known
+  jerk at 7941 m (att-anza-2a, -2b). All my checks and the streets' own pass. STOPPED here (M5 not started).
+
+## streets (round 6, 2/12/2026 from 11:22; branch ai/w6-streets from de89d57)
+
+Scratch /home/claude/esa/streets/ (work/ = layout runner on pickled inputs captured from THIS tree today:
+work/layout_in.pkl; `SD=<dir> python3 work/run.py` runs another streets.py — base/ is main's streets.py with the
+line tagging only). Tools: work/yxf.py (every yellow contact with the map's facts), work/plot.py (top-down plot of the
+layout: `python3 plot.py out.png "label,x,z[,r]" …`), work/tilex.mjs (the check's tile X count on a tiles dir),
+work/edgecmp.py (edge metres beside a median or not), work/sites.py, work/routediff.py.
+
+### S1 yellow lines that cross — DONE in streets.py (commits 03ef0b6, 362c7a0, +check/README)
+- The 292 of median's list: its test counted any two yellow pieces touching. 223 of them are one line going on from
+  the next way's (end to end, in line: 114 centre lines, 91 edges, 18 middle-lane lines) — not crossings. 69 crossed.
+- Today's test (touch other than in line: X, T, or end to end at an angle): 85 contacts on main's streets.py:
+  edge×edge of one road (the two roadways of a divided road) 53 (50 X, 3 T) · a crossover's centre line × the median's
+  edges 29 (15 X, 14 T; 7 places: Grand ×4, El Segundo (1274,720), La Cienega (2304,-1427), Madrona (4641,8773)) ·
+  the left edge × the centre line of the way it joins 2 (1 place: Imperial (1679,-881)) · two centre lines meeting
+  at a corner with no crossing 1 (Vincent St → El Redondo (908,8724): right).
+- Causes: (1) the left edge was painted from the roadway's own r['open'] BEFORE the median's other openings were
+  known (another roadway across it, a crosswalk, the OTHER roadway's openings) and ignored a crossing where the
+  median does not run through (cutM) — so it ran through openings and into the V where the median had ended;
+  (2) where the two roadways meet/overlap (inset fixed per road while the room narrows) the two edges (each 0.35 in
+  from its roadway's left) pass each other; (3) a crossover way of its own got a centre line.
+- Rules: edges painted after all openings ("open where the median is"); edges_meet() (opposite roadways' edges closer
+  than 0.24 → one double line down the middle; past the meeting they end; an edge into its street's centre line ends);
+  crossover() → no centre line. Audit 'yellow lines that cross: <kind>' (faults 0), WHERE entries.
+- Layout result: 85 → 1 (the corner). Audit diff vs main: only the new keys. Edge m beside a median 79837 → 79423,
+  elsewhere 14263 → 8156. Sites 0.00 m. 34 edge lines changed by edges_meet.
+- Tiles X test (work/tilex.mjs) on main's tiles: 60 X.
+- Bake + pictures: driver /home/claude/esa/streets/drive-s1.sh (log drive-s1.log, bake-s1.log), sheets s1-before/ s1-after/.
