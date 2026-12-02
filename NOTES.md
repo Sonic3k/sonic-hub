@@ -92,3 +92,20 @@ work/edgecmp.py (edge metres beside a median or not), work/sites.py, work/routed
   kerb, and the outline/fill take that curve (kerb = bez(...) before out.extend). Layout: pointed 19 → 7 (the gores:
   Hawthorne frontage ×3, 33rd St, Imperial (1692,-891), Havemeyer ×2 = a road parting into two of its own name);
   BUT 'corners whose outline crosses itself' 0 → 1 and 'cut straight behind' 0 → 3: to fix before it stands.
+- (14:55) Checks on 2af2165 (S1 bake): ROUTES=att-anza-2b,att-hueoi,anza-hueoi PART=routes 78/78
+  (chk-routes.log); ROUTES=esa-att whole file 230/231 (chk-esa-att.log): my new check PASS, the streets' rules and
+  "the roadway comes first" PASS; the one FAIL is the atlas panel on foot (0.067 s of the world's clock with it shut —
+  moment's area, not streets).
+- S2 COMMITTED (layout only, not baked): `bent and (gore or max(mA, mB) > 20)` → pointed; otherwise the smooth curve,
+  whose kerb is also what the crossing's outline and fill take; where even that folds (Lomax Ln into Ripley at 20°)
+  the kerbs run to their meeting point. Result: pointed 19 → 15 = 7 gores (Hawthorne frontage ×3, 33rd St, Imperial
+  (1692,-891), Havemeyer ×2) + 8 "the arm has turned away" (Lomax/Ripley, Spreckels/Ripley, Johnston/Dow,
+  Ripley/High, Inglewood/137th Pl, Manor/120th ×2, Manhattan Beach/Vail); smooth 4. Plots s2-fix2.png (after),
+  pointed-1.png (before); sheet s2-before/ from the S1 tiles. The 8 are NOT at 0: the smooth curve there ran > 20 m
+  along a bending arm and left walks cut straight (s2-fix1.png) — a better rule is left.
+- Conductor 14:40 item: the walk triangle at (3098.7–3101.1, 3441.6–3444.4), 3.4 m², is in my layout too: a WALK
+  outline (roadway_first cut piece, runs [(1,3)]) — the end of Inglewood Ave's west walk band (ends z 3441.7) beside
+  the at-grade start of the I-405 on-ramp (motorway_link ri 4023 from (3110.7,3436.1)); no map service way reaches
+  it (the drive is world.py DRIVES). Not fixed: no time. Likely cause to test: the ramp is NOKERB and not a STREET band,
+  so roadway_first's roadway does not include the ramp's at-grade pavement (only `decks`), and the drive's apron
+  does not reach it; the check measures only that roadway, so it cannot see it.
