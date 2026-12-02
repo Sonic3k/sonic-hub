@@ -452,4 +452,17 @@ old/new/fixed.json, old = a92a50f's heights_sys.py on the path; dump2.py <tag> <
   pieces in index order (`sorted(...)` round the three query results in roadway_first) — then a change elsewhere
   shifts indices but not their relative order near a median. Prove by two bakes differing far away: tiles equal.
 
-### 3. Browser on bake10 — see the results paragraph below.
+### 3. Browser on bake10 (node build.mjs; logs /tmp/corner-*.log)
+- Whole file (ROUTES=anza-att-inglewood): 246/247. The streets' check passes ("no corner that crosses itself", 1959
+  crossings). The one FAIL: "door · esa-el-segundo-2015: the place is built in the dark: page black for 12380 ms"
+  (limit < 9000), a wall-clock time read while my two layout dumps (dump2.py) ran on both cores. Re-read on a quiet
+  machine (ROUTES=none PART=foot): PASS, black 6191 ms; 112 PASS / 0 FAIL counted when the run was left at 02:43 (it
+  was still running; see /tmp/corner-foot.log).
+- Routes over the changed tiles 7_9/7_10: 12 (the …-hawthorne ones, att-amie, att-anza-2a/2b/2c). Of tonight's six
+  pieces, three carry them. Piece amie-att-hawthorne+att-anza-2c: 65/65. Pieces anza-att-hawthorne+att-anza-2a and
+  esa-amie-hawthorne+hueoi-anza-emerald+anza-hueoi were NOT re-driven (each takes about 20 min here, past the 02:50 stop).
+  They stand on 094a9c4's runs (65/65, 74/74) because the change is three paved medians whose shape is the same within
+  4 cm and route files are byte-identical. Re-drive them first if that argument is not enough.
+- Arrivals and the scene stand: route ends equal, esa-el-segundo-2015/streets.js unchanged.
+- Left: (1) the 2 pieces above; (2) the order dependence in roadway_first (item 2): sorted() and a full re-drive;
+  (3) heights2's list (item 4c, the LOOK, Gardena) and the conductor's GROUND BELOW 0.
