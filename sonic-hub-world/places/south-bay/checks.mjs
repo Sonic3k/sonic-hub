@@ -333,6 +333,11 @@ for (const [name, vp] of [['upright', { width: 390, height: 743 }], ['on its sid
   ok(`telephone ${name}: it drives`, r.s > 20, `${Math.round(r.s)} m in 10 s; ${r.c.world.calls} + ${r.c.cabin.calls} calls`);
   ok(`telephone ${name}: the car's screen is in the picture, clear of the buttons`, inside && !under(r.bar, r.screen) && !under(r.road, r.screen) && !under(r.top, r.screen), `at ${Math.round(r.screen[0])}, ${Math.round(r.screen[1])} of ${r.w} × ${r.h}`);
   ok(`telephone ${name}: every word of the bar is whole, in the cabin and from the road`, r.cut.length === 0, r.cut.length ? r.cut.join(' · ') : r.words.join(' · '));
+  // the notice "this browser cannot draw 3D, or the data did not come" is put up when a page is not ready after 45 s
+  // (page.html). A page that was only late must not stay under it: it covered a world that had come, and took every
+  // tap (seen 2/12 on this machine under load: "a tap on the car" did nothing). Only a failure keeps it.
+  const notice = await page.evaluate(() => { const f = document.getElementById('fail'); f.style.display = 'flex'; const late = getComputedStyle(f).display; f.classList.add('err'); const err = getComputedStyle(f).display; f.classList.remove('err'); f.style.display = ''; return { late, err, ready: document.documentElement.classList.contains('ready') }; });
+  ok(`telephone ${name}: a page that was late and then came is not left under its notice; a failure keeps it`, notice.ready && notice.late === 'none' && notice.err === 'flex', `late: ${notice.late}; failed: ${notice.err}`);
   ok(`telephone ${name}: no errors`, logs.length === 0, logs.slice(0, 3).join(' | '));
   await page.context().close();
 }
