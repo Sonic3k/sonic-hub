@@ -1,7 +1,7 @@
 /* The slips of paper over the scene: the year, the hour, the list of rooms, the note that opens when a bright dot is
    touched. The words are the place's (its meta, its cards, its notes); how they are shown is the same everywhere. */
 import { eraOf } from './eras.js';
-import { ATLAS, region as regionOf, dateOf } from './atlas.js';
+import { ATLAS, region as regionOf, momentFor, yearOf } from './atlas.js';
 
 const $ = id => document.getElementById(id);
 const el = (tag, text, cls) => { const e = document.createElement(tag); if (text != null) e.textContent = text; if (cls) e.className = cls; return e; };
@@ -44,12 +44,11 @@ export function setupUI(place, api) {
      "Nơi chốn" (the list). The atlas says which place this scene is the inside of. */
   const owner = ATLAS.places.find(p => (p.inside || []).some(i => i.scene === meta.id)) || null, REG = owner && regionOf(owner.region);
   const linked = /^https?:$/.test(location.protocol) && /\/places\//.test(location.pathname);
-  /** the moment as Sonic Hub writes it: this year, the place's first day in it, the hour's own clock (Vietnam's) */
+  /** the moment as Sonic Hub writes it (engine/atlas.js: momentFor): this year at the place's first day in it (else
+      setYear's rule in its region), the hour's own clock (Vietnam's) */
   function momentAt(y) {
-    const t = owner && (owner.times || []).find(x => dateOf(x.from).y <= y && dateOf(x.to).y >= y), f = t && dateOf(t.from);
-    const m = f && f.y === y && f.m ? f.m : 6, d = f && f.y === y && f.d ? f.d : 15, h = hours.find(x => x.id === state.hour), local = /(\d{1,2}):(\d\d)/.exec((h && h.label) || '') ;
-    const t0 = new Date(Date.UTC(y, m - 1, d, (local ? +local[1] : (h && h.from) || 12) - (meta.tz || 0), local ? +local[2] : 0)), two = v => String(v).padStart(2, '0');
-    return `${t0.getUTCFullYear()}-${two(t0.getUTCMonth() + 1)}-${two(t0.getUTCDate())}T${two(t0.getUTCHours())}:${two(t0.getUTCMinutes())}`;
+    const h = hours.find(x => x.id === state.hour), local = /(\d{1,2}):(\d\d)/.exec((h && h.label) || '');
+    return momentFor(owner, y, local ? +local[1] : (h && h.from) || 12, local ? +local[2] : 0, meta.tz || 0);
   }
   function goSheet() {
     const ys = $('go-years'); ys.innerHTML = '';
@@ -57,7 +56,7 @@ export function setupUI(place, api) {
     else ys.append(el('p', String(meta.years ? meta.years.from : ''), 'dim'));
     const L = $('go-links'); L.innerHTML = '';
     const link = (text, href, main, note) => { const a = el('a'); a.append(el('span', text)); if (note) a.lastChild.append(el('small', note)); if (href && linked) a.href = href; else { a.setAttribute('aria-disabled', 'true'); a.style.opacity = '.6'; a.lastChild.append(el('small', 'chỉ có trên trang chính')); } if (main) a.className = 'main'; L.append(a); };
-    if (REG && REG.page) link('Ra vùng', `/places/${REG.page}?at=${encodeURIComponent(momentAt(state.year || REG.start))}&to=${owner.id}`, true, `${REG.short} · ${owner.short}`);
+    if (REG && REG.page) link('Ra vùng', `/places/${REG.page}?at=${encodeURIComponent(momentAt(state.year || yearOf(REG.start)))}&to=${owner.id}`, true, `${REG.short} · ${owner.short}`);
     link('Nơi chốn', '/', !(REG && REG.page), 'danh sách các nơi');
   }
   if ($('b-go')) $('b-go').addEventListener('click', () => (state.open === 'go-sheet' ? close() : open('go-sheet')));

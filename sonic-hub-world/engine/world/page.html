@@ -161,11 +161,11 @@ button { cursor: pointer; }
 .go-year[aria-pressed="true"] { background: var(--ink); border-color: var(--ink); color: var(--on); }
 .go-dot { position: absolute; top: 5px; right: 5px; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
 .go-sub { margin: 14px 0 4px; font-weight: 700; color: var(--ink); }
-.go-times { list-style: none; margin: 0; padding: 0; font-size: 14px; }
-.go-times li { padding: 6px 0; border-bottom: 1px solid var(--rule); color: var(--text2); }
-.go-times li.on { color: var(--text); font-weight: 600; }
-.go-times small, .go-what small { display: block; font-size: 12px; font-weight: 400; color: var(--text2); }
+.go-time .go-what { font-size: 13px; color: var(--text2); }   /* Lúc khác: a time of the place a row; the one that holds now in full ink */
+.go-time.on .go-what { color: var(--text); font-weight: 600; }
+.go-what small { display: block; font-size: 12px; font-weight: 400; color: var(--text2); }
 .go-car { margin: 12px 0 0; padding: 8px 10px; font-size: 14px; background: var(--wash); border-left: 3px solid var(--ink); }
+.go-car + .go-car { margin-top: 4px; }
 .go-lead { margin: 12px 0 8px; font-size: 13px; color: var(--text2); }
 .go-rand { margin-bottom: 8px; }
 .go-mem { display: flex; flex-direction: column; text-decoration: none; color: var(--text); min-height: 44px; justify-content: center; }
