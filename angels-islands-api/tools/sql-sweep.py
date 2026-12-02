@@ -9,7 +9,7 @@ time and the size. Exits 1 when a read sent more statements than --max (50): a l
 whatever its length, so a higher count means something is fetched row by row.
 
 Placeholders in a path are filled from the API itself: {self} {person} {album} {forum} {game} {memory} {note} {event}
-{dream} {media} {fb} {musicArtist} {musicAlbum} {musicTrack} {musicList} {spotifySong} (of his music: the artist, the
+{dream} {quest} {media} {fb} {musicArtist} {musicAlbum} {musicTrack} {musicList} {spotifySong} (of his music: the artist, the
 album and the list with the most songs, so a count that grows with the rows shows).
 A path whose placeholder cannot be filled (nothing of that kind yet) is skipped. Python 3, no packages needed.
 """
@@ -60,6 +60,8 @@ ids['forum'] = first('/api/forums', lambda f: f.get('key'))
 ids['game'] = first('/api/games', lambda g: g.get('key'))
 ids['note'] = first('/api/journal/notes?size=1', lambda n: n['id'])
 ids['media'] = first('/api/media-files/library?size=1', lambda m: m['id'])
+# the open quest with the most steps under it, so a count that grows with the steps shows
+ids['quest'] = most('/api/quests', lambda q: len(json.dumps(q.get('steps') or [])), lambda q: q['id'])
 ids['musicArtist'] = most('/api/music/artists', lambda a: a.get('tracks', 0), lambda a: a.get('key'))
 ids['musicAlbum'] = most('/api/music/albums', lambda a: a.get('tracks', 0), lambda a: a.get('key'))
 ids['musicList'] = most('/api/music/playlists', lambda p: p.get('tracks', 0), lambda p: p.get('key'))

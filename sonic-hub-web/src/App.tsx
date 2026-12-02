@@ -14,6 +14,7 @@ import RankingsPage from './pages/Rankings';
 import { ForumIndex, ForumPage, ForumThreadPage } from './pages/Forum';
 import SeriesPage from './pages/Series';
 import Money from './pages/Money';
+import Quests from './pages/Quests';
 import Portal from './pages/Portal';
 import { MemoriesIndex, MemoryPage } from './pages/Memories';
 import { DreamPage, DreamsIndex } from './pages/Dreams';
@@ -53,6 +54,7 @@ export function AppRoutes() {
         <Route path="forum/t/:id" element={<ForumThreadPage />} />
         <Route path="forum/:key" element={<ForumPage />} />
         <Route path="money" element={<Money />} />
+        <Route path="quests" element={<Quests />} />
         <Route path="portal" element={<Portal />} />
         <Route path="games" element={<GamesIndex />} />
         <Route path="games/series/:key" element={<GameSeriesPage />} />

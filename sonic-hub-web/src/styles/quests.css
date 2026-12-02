@@ -1,0 +1,168 @@
+/* Nhiệm vụ — a quest log on the paper of the 2.4 set. Gold (--quest) marks what belongs to a quest: the diamond, the
+   next step, the pips, the tracked star, a ticked box. Hairlines and square controls like the rest of the site; the
+   notes in the hand of the margin (Itim, the ink of --hand). */
+:root { --quest-soft: #F4ECD6; --quest-ink: #5E4806; --late: #B3261E; }
+
+.wrap.qs { max-width: 860px; }
+.qs :focus-visible, .qs-toast :focus-visible { outline: 2px solid var(--quest); outline-offset: 2px; }
+.qs-head { display: flex; align-items: center; gap: 14px; margin-bottom: 18px; }
+.qs-head h1 { margin: 0; font-size: 30px; font-weight: 700; line-height: 1.15; letter-spacing: -.01em; }
+
+/* one line to jot a quest down */
+.qs-add { display: flex; align-items: center; height: 48px; margin: 0 0 36px; border: 1px solid var(--field); background: var(--paper); }
+.qs-add:focus-within { border-color: var(--ink); }
+.qs-add span { flex: none; width: 44px; text-align: center; font-family: var(--display); font-size: 26px; font-weight: 700; line-height: 1; color: var(--quest); }
+.qs-add input { flex: 1; min-width: 0; height: 100%; padding: 0 14px 0 0; border: 0; background: none; font: inherit; font-size: 15.5px; color: var(--ink); outline: none; }
+.qs-add input::placeholder { color: var(--ink3); }
+
+/* the heads of the blocks: the tracked, a group, a month */
+.qs-h { display: flex; align-items: center; gap: 8px; margin: 0 0 4px; padding-bottom: 9px; border-bottom: 1px solid var(--ink); font-size: 15px; font-weight: 700; }
+.qs-h a { display: inline-flex; align-items: center; gap: 9px; }
+.qs-h a:hover { text-decoration: underline; text-underline-offset: 3px; }
+.qs-tracked { margin-bottom: 40px; }
+.qs-tracked .qs-h { border-bottom: 2px solid var(--quest); color: var(--quest-ink); }
+.qs-group + .qs-group { margin-top: 40px; }
+.qs-gdot { display: inline-block; flex: none; width: 9px; height: 9px; background: var(--c, var(--ink3)); }
+.side a .qs-gdot { width: 8px; height: 8px; }
+.side a.on .qs-gdot { background: var(--paper); }
+.qs-empty { margin: 8px 0 0; font-size: 15px; color: var(--ink3); }
+
+/* a quest as a line: its mark, its name and next step, what it carries at the right */
+.qs-line { position: relative; display: grid; grid-template-columns: 44px minmax(0, 1fr) auto; align-items: center; min-height: 66px; border-bottom: 1px solid var(--line); }
+.qs-line-b { display: flex; flex-direction: column; align-items: flex-start; gap: 3px; min-width: 0; padding: 12px 12px 12px 0; text-align: left; }
+.qs-line-b b { font-size: 16.5px; font-weight: 600; line-height: 1.35; }
+.qs-line-b:hover b { text-decoration: underline; text-decoration-color: var(--field); text-underline-offset: 3px; }
+.qs-next { display: flex; align-items: center; gap: 7px; min-width: 0; font-size: 14px; line-height: 1.4; color: var(--ink2); }
+.qs-next i { font-style: normal; color: var(--quest); }
+.qs-line-a { display: flex; align-items: center; gap: 14px; padding-left: 8px; }
+.qs-line.closed .qs-line-b b { color: var(--ink2); }
+.qs-line.closed.dropped .qs-line-b b { text-decoration: line-through; text-decoration-color: var(--field); }
+.qs-when { font-size: 13px; color: var(--ink3); font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+/* a box to tick (a quest or a step with no steps of its own) */
+.qs-check { display: grid; place-items: center; width: 44px; height: 44px; margin-left: -12px; }
+.qs-check svg { width: 20px; height: 20px; padding: 1px; border: 1.5px solid var(--ink); background: var(--paper); fill: none; stroke: transparent; stroke-width: 2.4; stroke-linecap: square; transition: background-color .15s, border-color .15s; }
+.qs-check:hover svg { border-color: var(--quest); }
+.qs-check.on svg { border-color: var(--quest); background: var(--quest); stroke: var(--paper); }
+.qs-check.dropped svg { border-color: var(--ink3); background: var(--ink3); }
+.qs-check:disabled { cursor: default; }
+.qs-check:disabled:hover svg { border-color: var(--ink); }
+.qs-check.on:disabled:hover svg { border-color: var(--quest); }
+/* a quest with steps: the marker of a quest, filled when it is done */
+.qs-dia { display: block; width: 14px; height: 14px; margin-left: 3px; border: 1.5px solid var(--quest); rotate: 45deg; }
+.qs-dia.done { background: var(--quest); }
+.qs-dia.dropped { border-color: var(--ink3); background: var(--ink3); }
+.qs-dia.sm { width: 10px; height: 10px; margin-left: 4px; }
+
+.qs-pips { display: flex; gap: 3px; }
+.qs-pips i { width: 8px; height: 8px; border: 1.5px solid var(--quest); }
+.qs-pips i.done { background: var(--quest); }
+.qs-pips i.dropped { border-color: var(--field); background: var(--field); }
+.qs-bar { width: 56px; height: 6px; background: var(--soft); }
+.qs-bar b { display: block; height: 100%; background: var(--quest); }
+.qs-due { font-size: 13px; font-weight: 600; color: var(--ink2); white-space: nowrap; }
+.qs-due.soon { color: var(--quest-ink); }
+.qs-due.late { color: var(--late); }
+.qs-star { font-size: 17px; line-height: 1; color: var(--ink3); }
+.qs-star.on { color: var(--quest); }
+button.qs-star { display: grid; place-items: center; width: 40px; height: 40px; }
+button.qs-star:hover { color: var(--quest); }
+
+/* a quest opened: every step and note */
+.qs-card { position: relative; margin: 0 0 12px; padding: 14px 16px 12px; background: var(--card); border: 1px solid var(--line); }
+.qs-card.pinned { border-left: 3px solid var(--quest); padding-left: 14px; }
+.qs-lines .qs-card { margin: 8px -14px; padding: 10px 14px 10px; background: var(--paper); }
+.qs-card-top { display: grid; grid-template-columns: 44px minmax(0, 1fr) auto auto; align-items: center; min-height: 44px; }
+.qs-card-t { min-width: 0; text-align: left; }
+.qs-card-t h3, h3.qs-card-t { margin: 0; font-size: 19px; font-weight: 700; line-height: 1.3; letter-spacing: -.005em; }
+button.qs-card-t { padding: 6px 0; }
+button.qs-card-t:hover h3 { text-decoration: underline; text-decoration-color: var(--field); text-underline-offset: 4px; }
+.qs-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 16px; margin: 0 0 2px 44px; font-size: 13px; color: var(--ink3); }
+.qs-meta span { display: inline-flex; align-items: center; gap: 7px; }
+
+.qs-note { margin: 10px 0 6px 44px; font-family: var(--cap); font-size: 17px; line-height: 1.55; color: var(--hand); white-space: pre-line; overflow-wrap: anywhere; }
+.qs-note.sm { margin: 0 0 8px 30px; font-size: 16px; }
+.qs-note a { text-decoration: underline; text-decoration-color: color-mix(in srgb, var(--hand) 40%, transparent); text-underline-offset: 3px; }
+.qs-note a:hover { text-decoration-color: var(--hand); }
+
+.qs-steps { margin: 6px 0 0 44px; padding: 0; list-style: none; }
+.qs-steps .qs-steps { margin: 0 0 4px 12px; padding-left: 16px; border-left: 1px solid var(--line); }
+.qs-step-row { display: grid; grid-template-columns: 30px minmax(0, 1fr) auto; align-items: center; min-height: 40px; }
+.qs-step-row .qs-check { width: 40px; height: 40px; margin-left: -11px; }
+.qs-step-row .qs-check svg { width: 18px; height: 18px; }
+.qs-step-t { padding: 8px 0; font-size: 15px; line-height: 1.45; color: var(--ink); }
+.qs-step-t i { margin-right: 7px; font-style: normal; color: var(--quest); }
+.qs-step.here > .qs-step-row .qs-step-t { font-weight: 600; }
+.qs-step.done > .qs-step-row .qs-step-t, .qs-step.dropped > .qs-step-row .qs-step-t { color: var(--ink3); text-decoration: line-through; text-decoration-color: color-mix(in srgb, var(--ink3) 55%, transparent); }
+.qs-step-t em { display: inline-block; margin-left: 8px; font-size: 12px; font-style: normal; font-weight: 600; color: var(--ink3); }
+
+.qs-addstep { height: 36px; margin: 4px 0 0 44px; font-size: 14px; font-weight: 600; color: var(--ink3); }
+.qs-addstep:hover { color: var(--quest-ink); }
+.qs-addstep-f { margin: 6px 0 4px 44px; }
+.qs-addstep-f.sub { margin: 2px 0 6px 30px; }
+.qs-addstep-f input, .qs-panel input, .qs-panel textarea { width: 100%; height: 38px; padding: 0 10px; border: 1px solid var(--field); border-radius: 0; background: var(--paper); font: inherit; font-size: 15px; color: var(--ink); outline: none; }
+.qs-addstep-f input:focus, .qs-panel input:focus, .qs-panel textarea:focus { border-color: var(--ink); }
+
+/* ⋯ and what is behind it */
+.qs-menu { position: relative; }
+.qs-more { display: grid; place-items: center; width: 40px; height: 40px; color: var(--ink3); }
+.qs-more svg { width: 18px; height: 18px; fill: currentColor; }
+.qs-more:hover, .qs-more[aria-expanded="true"] { color: var(--ink); }
+.qs-menu-back { position: fixed; inset: 0; z-index: 30; }
+.qs-menu-list { position: absolute; right: 0; top: 100%; z-index: 31; display: flex; flex-direction: column; min-width: 196px; padding: 4px 0; background: var(--paper); border: 1px solid var(--ink); box-shadow: 4px 4px 0 rgba(31, 38, 48, .08); }
+.qs-menu-list button { height: 40px; padding: 0 16px; text-align: left; font-size: 14px; font-weight: 500; white-space: nowrap; }
+.qs-menu-list button:hover { background: var(--soft); }
+.qs-menu-list button.bad { color: var(--late); }
+
+/* the small forms a menu opens, in the quest's own place */
+.qs-panel { display: flex; flex-direction: column; gap: 8px; margin: 8px 0 8px 44px; padding: 12px; background: var(--bg); border: 1px solid var(--line); }
+.qs-step .qs-panel { margin-left: 30px; }
+.qs-panel textarea { height: auto; min-height: 64px; padding: 8px 10px; resize: vertical; font-family: var(--cap); font-size: 16.5px; line-height: 1.55; color: var(--hand); }
+.qs-panel.row { flex-direction: row; flex-wrap: wrap; align-items: center; justify-content: space-between; }
+.qs-panel label { display: inline-flex; align-items: center; gap: 10px; font-size: 14px; font-weight: 600; }
+.qs-panel label input { width: auto; }
+.qs-panel.wait { font-size: 14px; color: var(--ink3); }
+.qs-panel-b { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.qs-panel-b input { flex: 1 1 160px; width: auto; }
+.qs-panel-b button, .qs-chips button { height: 36px; padding: 0 14px; border: 1px solid var(--ink); font-size: 13.5px; font-weight: 600; }
+.qs-panel-b button:hover, .qs-chips button:hover { background: var(--soft); }
+.qs-panel-b button.go { background: var(--ink); color: var(--paper); }
+.qs-panel-b button:disabled { opacity: .45; cursor: default; }
+.qs-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.qs-chips button { display: inline-flex; align-items: center; gap: 8px; border-color: var(--field); }
+.qs-chips button.on { border-color: var(--ink); background: var(--ink); color: var(--paper); }
+.qs-chips button.on .qs-gdot { box-shadow: 0 0 0 1px var(--paper); }
+
+/* done: stamped, then gone */
+.qs-stamp { position: absolute; right: 6px; top: 50%; translate: 0 -50%; rotate: -4deg; padding: 4px 10px 3px; border: 2px solid var(--quest); background: var(--paper); font-family: var(--display); font-size: 15px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; color: var(--quest); pointer-events: none; animation: qs-stamp .32s cubic-bezier(.2, 1.4, .4, 1) both; }
+.qs-card .qs-stamp { top: 14px; right: 92px; translate: 0 0; }
+.leaving.dropped .qs-stamp { border-color: var(--ink3); color: var(--ink3); }
+@keyframes qs-stamp { from { opacity: 0; scale: 1.6; } }
+.qs-line.leaving, .qs-card.leaving { animation: qs-leave 1.7s ease both; }
+@keyframes qs-leave { 0% { background-color: var(--quest-soft); } 75% { opacity: 1; } 100% { opacity: 0; } }
+.leaving .qs-line-b b, .leaving .qs-card-t h3, .leaving h3.qs-card-t { text-decoration: line-through; text-decoration-color: var(--quest); }
+
+.qs-toast { position: fixed; left: 50%; bottom: 28px; z-index: 70; display: flex; align-items: center; gap: 14px; max-width: calc(100vw - 32px); min-height: 46px; padding: 0 6px 0 16px; translate: -50% 0; background: var(--ink); color: var(--paper); font-size: 14px; animation: qs-toast .2s ease both; }
+.qs-toast span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.qs-toast button { flex: none; height: 36px; padding: 0 12px; font-weight: 700; color: #F2D27A; }
+@keyframes qs-toast { from { opacity: 0; translate: -50% 8px; } }
+
+@media (max-width: 860px) {
+  .qs-head h1 { font-size: 26px; }
+  .qs-add { margin-bottom: 28px; }
+  .qs-line { grid-template-columns: 40px minmax(0, 1fr); }
+  .qs-line-a { grid-column: 2; margin-top: -8px; padding: 0 0 12px; }
+  .qs-line-a:empty { display: none; }
+  .qs-line .qs-stamp { top: 22px; }
+  .qs-lines .qs-card { margin: 8px -10px; padding: 8px 10px; }
+  .qs-card { padding: 10px 10px 8px; }
+  .qs-card.pinned { padding-left: 9px; }
+  .qs-card-top { grid-template-columns: 40px minmax(0, 1fr) auto auto; }
+  .qs-card .qs-stamp { right: 84px; }
+  .qs-meta, .qs-note, .qs-steps, .qs-addstep, .qs-addstep-f, .qs-panel { margin-left: 40px; }
+  .qs-steps .qs-steps { margin-left: 8px; padding-left: 12px; }
+  .qs-step .qs-panel, .qs-note.sm, .qs-addstep-f.sub { margin-left: 30px; }
+  .qs-note { font-size: 16px; line-height: 1.5; } .qs-note.sm { font-size: 15px; }
+  .qs-panel { padding: 10px; }
+  .qs-toast { bottom: calc(64px + env(safe-area-inset-bottom)); }
+}

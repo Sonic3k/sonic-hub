@@ -9,5 +9,6 @@ import './styles/sections.css';
 import './styles/games.css';
 import './styles/angels.css';
 import './styles/forum.css';
+import './styles/quests.css';
 
 ReactDOM.createRoot(document.getElementById('root')!).render(<React.StrictMode><App /></React.StrictMode>);

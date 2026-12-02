@@ -123,3 +123,10 @@
 /api/finance/counterparties
 /api/finance/trend
 /api/finance/report
+# quests (Nhiệm vụ)
+/api/quests
+/api/quests?inclNote=true
+/api/quests?state=closed
+/api/quests?state=all&inclNote=true
+/api/quests/groups
+/api/quests/{quest}

@@ -15,6 +15,7 @@ import { MemoriesSide } from '../pages/Memories';
 import { DreamsSide } from '../pages/Dreams';
 import { GamesSide } from '../pages/Games';
 import { MusicSide } from '../pages/Music';
+import { QuestsSide } from '../pages/Quests';
 import { isOwner } from './money/data';
 import { counts, fmt, noteDate, useAlbums, useLibraryCounts, useNotes, usePersons, useRegions, useTimeline } from '../lib/queries';
 import { HOME_PATHS, MomentProvider, momentHref, useMoment } from '../lib/moment';
@@ -29,7 +30,8 @@ const GROUPS: Tab[][] = [
   [{ n: 'Game', to: '/games', c: '--games' }, { n: 'Music', to: '/music', c: '--music' }],
   [{ n: 'Portal', to: '/portal', c: '--portal' }],
 ];
-/* Only on the owner's own browser (set by opening /money once): visitors of the portal never see the money tab. */
+/* Only on the owner's own browser (set by opening /money or /quests once): visitors of the portal never see these tabs. */
+const QUESTS: Tab = { n: 'Nhiệm vụ', to: '/quests', c: '--quest' };
 const MONEY: Tab = { n: 'Money', to: '/money', c: '--money' };
 /* the phone's bottom bar */
 const BAR = ['/', '/photos', '/memories', '/journal'];
@@ -46,11 +48,12 @@ function Frame() {
   /* pages with no sidebar: one thing being read (a note, a memory, a game, a list, a person and what hangs under them, a thread), and the Portal's doors */
   const reading = /^\/(journal|memories|dreams)\/(?!events\/?$).+/.test(path) || /^\/games\/(?!series\/|play\/)[^/]+$/.test(path) || /^\/music\/lists\/[^/]+$/.test(path)
     || /^\/angels\/.+/.test(path) || /^\/forum\/t\//.test(path) || inPortal, inMemories = path.startsWith('/memories'), inJournal = path.startsWith('/journal'), inPhotos = /^\/(photos|tags)/.test(path), inAngels = path.startsWith('/angels'), inForum = path.startsWith('/forum');
-  const inMoney = path.startsWith('/money'), inGames = path.startsWith('/games'), inMusic = path.startsWith('/music'), inDreams = path.startsWith('/dreams');
+  const inMoney = path.startsWith('/money'), inQuests = path.startsWith('/quests'), inGames = path.startsWith('/games'), inMusic = path.startsWith('/music'), inDreams = path.startsWith('/dreams');
   const onHome = HOME_PATHS.includes(path);
   /* on a phone the sidebar is a sheet behind a button: on the pages that list things, not where one thing is read, played or chatted */
   const sheet = !onHome && !reading && path !== '/forum' && !/^\/games\/play\//.test(path);
-  const groups = inMoney || isOwner() ? [...GROUPS.slice(0, -1), [...GROUPS[GROUPS.length - 1], MONEY]] : GROUPS, tabs = groups.flat();
+  const own = inMoney || inQuests || isOwner();
+  const groups = own ? [...GROUPS.slice(0, -1), [...GROUPS[GROUPS.length - 1], QUESTS, MONEY]] : GROUPS, tabs = groups.flat();
   const current = tabs.find(t => inTab(path, t)) ?? (inPhotos ? tabs.find(t => t.to === '/photos') : undefined);
   /* the phone's bar: Dòng thời gian is the other way of looking at Hôm nay (the switch is on the page), so it lights Hôm nay */
   const beyond = current && !BAR.includes(current.to) && current.to !== '/timeline' ? current : null;
@@ -75,7 +78,7 @@ function Frame() {
         <Search />
         <MachineButtons />
       </header>
-      <div className="hd2">
+      <div className={`hd2 ${own ? 'own' : ''}`}>
         <nav className="nav" aria-label="Các mục của Sonic Hub">{groups.map((g, i) => <div key={i} className="nav-g">{g.map(link)}</div>)}</nav>
         <div className="hd2-tools">
           <MomentPicker onRandom={random} />
@@ -84,7 +87,7 @@ function Frame() {
       </div>
       <div className={`frame ${reading ? 'reading' : ''} ${onHome ? 'home' : ''}`} style={{ ['--sec' as string]: `var(${current?.c ?? '--ink'})` }}>
         {!onHome && <aside className={`side ${filters ? 'open' : ''}`} onClick={e => { if ((e.target as HTMLElement).closest('a')) setFilters(false); }}>
-          {inJournal ? <JournalSide /> : inMemories ? <MemoriesSide /> : inDreams ? <DreamsSide /> : inPhotos ? <PhotosSide /> : inAngels ? <AngelsSide /> : inForum ? <ForumSide /> : inMoney ? <MoneySide /> : inGames ? <GamesSide /> : inMusic ? <MusicSide /> : null}
+          {inJournal ? <JournalSide /> : inMemories ? <MemoriesSide /> : inDreams ? <DreamsSide /> : inPhotos ? <PhotosSide /> : inAngels ? <AngelsSide /> : inForum ? <ForumSide /> : inMoney ? <MoneySide /> : inQuests ? <QuestsSide /> : inGames ? <GamesSide /> : inMusic ? <MusicSide /> : null}
           <button type="button" className="side-x" onClick={() => setFilters(false)}>{inMoney ? 'Close' : 'Đóng'}</button>
         </aside>}
         <main><Outlet /></main>
@@ -96,7 +99,7 @@ function Frame() {
         <button type="button" className={`bar-more ${beyond || more ? 'on' : ''}`} style={{ ['--c' as string]: `var(${beyond?.c ?? '--ink'})` }} aria-expanded={more} onClick={() => setMore(v => !v)}>{beyond ? beyond.n : 'Thêm'}</button>
       </nav>
       {sheet && <button type="button" className="side-btn" aria-expanded={filters} onClick={() => setFilters(true)}>
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M7 12h10M10 17h4" /></svg>{inMoney ? 'Filter' : inAngels ? 'Năm' : 'Lọc'}</button>}
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M7 12h10M10 17h4" /></svg>{inMoney ? 'Filter' : inAngels ? 'Năm' : inQuests ? 'Nhóm' : 'Lọc'}</button>}
       {filters && <div className="side-back" onClick={() => setFilters(false)} />}
       {more && <div className="more-back" onClick={() => setMore(false)}>
         <div className="more-sheet" role="dialog" aria-label="Tất cả các mục" onClick={e => e.stopPropagation()}>
