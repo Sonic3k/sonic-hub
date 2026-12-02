@@ -26,8 +26,9 @@ def kappa(r):                                                                   
 # unless a bridge needs them up); a metre of rise or fall FILL (650: a stretch between two raised parts shorter than
 # 2 × 650 m stays up, as heights.py's FILL rule); a metre dropped beyond the gentle grade 200 (gentle wherever the
 # height saved is less than 200 m² for each metre: a ramp comes down steeper only where the room is short); the
-# limits broken (steepest grade, curve, clearance, one surface) cost more than anything else in the sum
-W_H, W_STREET, W_V, W_G, W_STEEP, W_K, W_X, W_TIE = 1.0, 10.0, H.FILL, 200.0, 1e5, 1e8, 1e5, 1e6
+# limits broken (steepest grade, curve, clearance, one surface) cost more than anything else in the sum — one surface
+# (1e7 a metre) over a clearance (1e5): two decks drawn over one another at two heights are a fault whatever is under them
+W_H, W_STREET, W_V, W_G, W_STEEP, W_K, W_X, W_TIE = 1.0, 10.0, H.FILL, 200.0, 1e5, 1e8, 1e5, 1e7
 W_LINK = 0.01                                                                      # a ramp's height counts for little: between its foot and its freeway it climbs at one grade (the fewest changes of grade), not hugging the ground and then climbing at its gentle grade
 W_C = 2000.0                                                                       # each change of grade (a crest or a sag, summed): a ramp's 1.3 m drop from a crossing to a bridge's floor is spread over 150 m, not taken at its gentle grade and levelled off (the area it costs, ~80 m², is less than 2000 × the 9 % of grade change it saves)
 FEET = {}                                                                           # road id → (its foot at its start, at its end), m: for world.py (a ramp held across its foot, not cut)
