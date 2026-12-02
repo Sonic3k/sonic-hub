@@ -2461,13 +2461,13 @@ ROUTES = make_routes(region_places())
 # cut where a crossing's corner or a driveway's apron is — and the parked cars' car_clear): on the street the place is
 # on (its `street`, the map's name; else the nearest street on the ground), on the place's side of it, the car's middle
 # where the stretch nearest the place's point lets it stand with its ends KERB_CLEAR m and more from any crossing's kerb
-# and inside the stretch; then the kerb manoeuvre (kerb_park: parked()). He stands on the walk beside the car's middle,
-# looking at the place; the car's side KERB_GAP from the kerb's face; `walk` is the piece of walk there (KERB_WALK m either way along the kerb). The tiles know no
+# and inside the stretch; then the kerb manoeuvre (kerb_park: parked()). He stands on the walk 6 m behind the car,
+# looking at it (as at the hand-built spots), clear of a tree, a lamp or a pole by 2 m; the car's side KERB_GAP from the kerb's face; `walk` is the piece of walk there (KERB_WALK m either way along the kerb). The tiles know no
 # hydrants or red kerbs: none is avoided.
-KERB_CLEAR, KERB_WALK, CAR_HALF, KERB_REACH, CAR_SIDE, KERB_GAP = 6.0, 12.0, 2.4, 80.0, 0.915, 0.45   # (CAR_SIDE: a Camry's half width; KERB_GAP: its side from the kerb's face)
+KERB_CLEAR, KERB_WALK, CAR_HALF, KERB_REACH, CAR_SIDE, KERB_GAP, FOOT_BACK, FOOT_CLEAR = 6.0, 12.0, 2.4, 80.0, 0.915, 0.45, 6.0, 2.0   # (CAR_SIDE: a Camry's half width; KERB_GAP: its side from the kerb's face)
 COMPASS = {'north': (0, -1), 'south': (0, 1), 'east': (1, 0), 'west': (-1, 0)}
 def xz_of(ll): return ((ll[1] - LON0) * KX, -(ll[0] - LAT0) * KZ)
-def kerb_spot(place, roads, S):
+def kerb_spot(place, roads, S, tiles):
     P = xz_of(place['at']); name = place.get('street')
     ground = lambda r: not r['bridge'] and r.get('cls') not in ('motorway', 'motorway_link', 'trunk_link', 'primary_link', 'secondary_link', 'tertiary_link') and r.get('name')
     best = None
@@ -2493,13 +2493,25 @@ def kerb_spot(place, roads, S):
     kf = S['hwf'](r, d)                                                            # (the kerb's face, from the way's line: the streets' own)
     kerb = dict(b=[round(bxz[0], 2), round(bxz[1], 2)], street=r['name'], side=side, words=shown(r), inset=round(r['hw'] - (kf - CAR_SIDE - KERB_GAP), 3))
     pk = parked(roads, [], dict(park=kerb_park(kerb)['park'], b=tuple(kerb['b'])))
-    _, w = ST.side_of(r, sg); hw = kf; fx, fz = bxz[0] + rt[0] * sg * (hw + w / 2), bxz[1] + rt[1] * sg * (hw + w / 2)
+    _, w = ST.side_of(r, sg); hw = kf
     hd = lambda dx, dz: round((math.degrees(math.atan2(dz, dx)) + 90) % 360, 1)
-    walk = [at(r['p'], r['cl'], max(0, min(r['cl'][-1], d + e)))[0] for e in range(-int(KERB_WALK), int(KERB_WALK) + 1, 2)]
+    # he stands on the walk FOOT_BACK m behind the car (on the way it came), looking at it, clear of a tree, a palm, a lamp,
+    # a sign or a signal's pole by FOOT_CLEAR m (the tiles' own points); else the nearest such place further back or nearer
+    nose = COMPASS[NOSE[side]]; fs = 1 if u[0] * nose[0] + u[1] * nose[1] > 0 else -1
+    stuff = []
+    for (ti, tj), t in tiles.items():
+        if abs(ti * T + 250 - bxz[0]) > 300 or abs(tj * T + 250 - bxz[1]) > 300: continue
+        stuff += [(q[1] / 10 + ti * T, q[2] / 10 + tj * T) for q in t.get('p', []) if q[0] in (0, 1, 2, 4)] + [(q[0] / 10 + ti * T, q[1] / 10 + tj * T) for q in t.get('s', [])]
+    def stand(e):
+        (q, _) = at(r['p'], r['cl'], max(0, min(r['cl'][-1], d - fs * e))); return (q[0] + rt[0] * sg * (hw + w / 2), q[1] + rt[1] * sg * (hw + w / 2))
+    clear = lambda p: all(math.hypot(p[0] - x, p[1] - z) >= FOOT_CLEAR for x, z in stuff)
+    e = next((e for e in [FOOT_BACK + k * 0.5 for k in range(13)] + [FOOT_BACK - k * 0.5 for k in range(1, 7)] if 0 <= d - fs * e <= r['cl'][-1] and clear(stand(e))), FOOT_BACK)
+    fx, fz = stand(e); cx, cz = pk['x'], pk['z']
+    walk = [at(r['p'], r['cl'], max(0, min(r['cl'][-1], v)))[0] for v in [min(d, d - fs * e) - KERB_WALK + k * 2 for k in range(int((abs(e) + 2 * KERB_WALK) / 2) + 1)]]
     band = lambda o: [(round(x + rt[0] * sg * o, 2), round(z + rt[1] * sg * o, 2)) for x, z in walk]
     lo = [p for p in band(hw + 0.05)]; hi = [p for p in band(hw + w - 0.05)][::-1]
-    return dict(id='le-duong', name='lề đường', car=[pk['x'], pk['z'], hd(math.cos(pk['a']), math.sin(pk['a'])), 0.0], foot=[round(fx, 2), round(fz, 2), hd(P[0] - fx, P[1] - fz)],
-                street=r['name'], walk=[list(p) for p in lo + hi], kerb=kerb,
+    return dict(id='le-duong', name='lề đường', car=[pk['x'], pk['z'], hd(math.cos(pk['a']), math.sin(pk['a'])), 0.0], foot=[round(fx, 2), round(fz, 2), hd(cx - fx, cz - fz)],
+                street=r['name'], walk=[list(p) for p in lo + hi], kerb=kerb, clear=round(min([math.hypot(fx - x, fz - z) for x, z in stuff] or [99]), 2),
                 src='the bake (world.py kerb_spot): the kerb of %s on the place\'s side, nearest its point, clear of crossings by %.0f m' % (r['name'], KERB_CLEAR)), None
           # (the places the atlas gives spots; main() adds those the bake finds a kerb for)
 # ── bridges: how a bridge meets what is under it ──
@@ -2589,12 +2601,15 @@ def main():
     out = sys.argv[1]; W = World(sys.argv[2:])
     # The tiles this run makes: El Segundo's square as before (x −1000…2000, z −2000…1000), and every tile within 1 km of
     # a route or in the ground round home where he may walk. (Its data: fetch.py, blocks.txt.)
-    # The box it builds, and beyond it each 1 km block fetched for it (blocks.txt b<I>_<J> outside the box: a place further
-    # off is given its map by fetching its blocks — fetch.py --add — and nothing else; only what lies in those blocks comes in).
+    # The box it builds, and beyond it each 1 km block fetched for a place of the atlas (blocks.txt: b<I>_<J> … `# for <place
+    # id>`) while that place is at level 1 or more: a place further off is given its map by fetching its blocks — fetch.py
+    # --add, then the comment — and its level; only what lies in those blocks comes in. A block beyond the box fetched for
+    # no place, or for a place at level 0, is not built.
     bounds = (-1000.0, 5000.0, -2000.0, 10500.0); t0 = time.time()
+    lv = {p['id']: p.get('level', 0) for p in ATLAS['places']}
     for l in open(os.path.join(HERE, 'blocks.txt')):
-        m = re.match(r'b(-?\d+)_(-?\d+)\s', l)
-        if m:
+        m = re.match(r'b(-?\d+)_(-?\d+)\s', l); f = re.search(r'#\s*for\s+(\S+)', l)
+        if m and f and lv.get(f.group(1), 0) >= 1:
             I, J = int(m.group(1)), int(m.group(2)); b = (1000.0 * I, 1000.0 * (I + 1), 1000.0 * J, 1000.0 * (J + 1))
             if b[0] >= bounds[1] or b[1] <= bounds[0] or b[2] >= bounds[3] or b[3] <= bounds[2]: MORE_BOXES.append(b)   # (a block the box cuts stays cut)
     tiles, roads, service, counts, S, place = build(W, bounds); print('built in %.0f s' % (time.time() - t0), flush=True)
@@ -2608,7 +2623,7 @@ def main():
     found, unplaced = {}, []
     for p in ATLAS['places']:
         if p['region'] != REGION or p.get('level', 0) < 1 or p.get('spots') or not p.get('at'): continue
-        sp, why = kerb_spot(p, roads, S)
+        sp, why = kerb_spot(p, roads, S, tiles)
         if sp: found[p['id']] = [sp]; print(' place %s: its kerb spot on %s, car %s, he %s' % (p['id'], sp['street'], sp['car'], sp['foot']), flush=True)
         else: unplaced.append(dict(id=p['id'], why=why)); print(' place %s: NO kerb spot:' % p['id'], why, flush=True)
     specs = make_routes(region_places(found)) if found else ROUTES
