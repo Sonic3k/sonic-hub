@@ -146,6 +146,15 @@
       "shots": ["title", "play"], "play": "https://sonic-escape-room-production.up.railway.app/"
     },
     {
+      "key": "marigold-line", "title": "Marigold Line", "alt": ["Marigold", "Bus", "Bus driving", "City bus", "Bus game", "Sunlit Bay", "Lái xe buýt", "Lai xe buyt", "Xe buýt", "Xe bus"],
+      "lang": "en", "group": "simulation", "sub": "vehicle", "machine": "web", "year": 2026, "tags": ["originals"],
+      "players": 1, "inputs": ["keyboard", "touch", "mouse"], "maker": "Sonic Hub", "added": "2026-12-03",
+      "kind": "3D bus driving, 1 player",
+      "blurb": "Drive a city bus through Sunlit Bay, a seaside town drawn in 3D. Pull in at the stops, open the doors, signal before you move off, mind the lights and the traffic around you, and keep the ride smooth: every run is scored. Or ride along while the bus drives itself, or roam the streets with no stops and no clock. Keys on a computer, wheel and pedals on a phone.",
+      "shots": ["title", "play"],
+      "play": "https://marigold-line-production.up.railway.app/"
+    },
+    {
       "key": "saltline", "title": "Saltline",
       "lang": "en", "group": "shooter", "sub": "first-person", "machine": "web", "tags": ["reference"],
       "players": 1, "inputs": ["keyboard", "mouse", "gamepad", "touch"], "maker": "Unknown (found on the web)", "added": "2026-11-13",
