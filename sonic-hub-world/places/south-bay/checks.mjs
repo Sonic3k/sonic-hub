@@ -612,8 +612,10 @@ for (const [name, vp] of [['upright', { width: 390, height: 743 }], ['on its sid
   // walk, kerb, apron, median or island (what lay there was cut from it), no parked car on a crossing or on another street's
   // roadway; a crossing is paved as what is road there, never as the hull of its points
   ok('the roadway comes first: no walk, kerb, median or island on a roadway, no parked car on a crossing or another street\'s roadway, no crossing paved by the hull of its points',
-    A['m2 of walk, kerb, median on a roadway'] === 0 && A["parked cars on a crossing or another street's roadway"] === 0 && A['crossings paved out to their outermost points'] === 0 && A['m2 of walk, kerb, median on a roadway, found'] > 0,
-    `${A['m2 of walk, kerb, median on a roadway']} m² on a roadway (of ${A['m2 of walk, kerb, median on a roadway, found']} m² the rules laid there, cut: ${A['strips cut where they lay on a roadway']} stretches of walk, ${A['medians cut where they lay on a roadway']} medians, ${A['corners cut where they lay on a roadway']} corners); ${A["parked cars on a crossing or another street's roadway"]} parked cars on a roadway not theirs (${A["parked cars kept off a crossing or another street's roadway"]} kept off); ${A['crossings paved out to their outermost points']} crossings paved by their hull, ${A['crossings paved as the union of their roadways']} as the union of their roadways; ${A["streets joined across a divided road's middle"]} streets joined across a divided road's middle`);
+    A['m2 of walk, kerb, median on a roadway'] === 0 && A["parked cars on a crossing or another street's roadway"] === 0 && A['crossings paved out to their outermost points'] === 0 && A['m2 of walk, kerb, median on a roadway, found'] > 0
+      // (streets2, round 6: the roadway is also the way a car turns onto or off a ramp at ground level — streets.py ramp_foot)
+      && A['turns onto or off a ramp at ground level that run over a walk, kerb or island'] === 0 && A['turns onto or off a ramp at ground level looked at'] > 0,
+    `${A['turns onto or off a ramp at ground level that run over a walk, kerb or island']} of ${A['turns onto or off a ramp at ground level looked at']} turns onto or off a ramp run over a walk, kerb or island (${A['m2 of walk, kerb or island under a turn onto or off a ramp at ground level']} m²); ${A['m2 of walk, kerb, median on a roadway']} m² on a roadway (of ${A['m2 of walk, kerb, median on a roadway, found']} m² the rules laid there, cut: ${A['strips cut where they lay on a roadway']} stretches of walk, ${A['medians cut where they lay on a roadway']} medians, ${A['corners cut where they lay on a roadway']} corners); ${A["parked cars on a crossing or another street's roadway"]} parked cars on a roadway not theirs (${A["parked cars kept off a crossing or another street's roadway"]} kept off); ${A['crossings paved out to their outermost points']} crossings paved by their hull, ${A['crossings paved as the union of their roadways']} as the union of their roadways; ${A["streets joined across a divided road's middle"]} streets joined across a divided road's middle`);
   // ── worker median (round 5): the middle of a divided road — opened at a crossing only where a way runs across it ──
   ok('a divided road\'s middle is opened at a crossing only where a way runs across it (two streets facing each other keep the median between them)',
     A['crossings whose middle is opened with no way across'] === 0,
@@ -624,6 +626,33 @@ for (const [name, vp] of [['upright', { width: 390, height: 743 }], ['on its sid
   ok('no bed or kerb across a marked crosswalk: a median or island it crosses is open for it, as in mid-block',
     A['marked crosswalks with a bed or a kerb across them'] === 0,
     `${A['marked crosswalks with a bed or a kerb across them']} crosswalks blocked; ${A['medians opened for a crosswalk across them'] || 0} medians opened, ${A['medians and islands cut for a crosswalk across them'] || 0} outlines cut for one`);
+  // ── worker streets (round 6): two yellow lines never cross (streets.py: the left edge open where the median is,
+  // edges_meet, a crossover's centre line; the bake's audit counts each kind over the whole map, the faults at 0). And,
+  // read from the tiles themselves: no two yellow lines cross each other (an X, each going on past the other) anywhere ──
+  {
+    const Y = Object.keys(A).filter(k => k.startsWith('yellow lines that cross: ')), bad = Y.filter(k => !k.startsWith('yellow lines that cross: right: ') && A[k] !== 0);
+    const segs = [], grid = new Map(), C = 20, put = (k, v) => { if (!grid.has(k)) grid.set(k, []); grid.get(k).push(v); };
+    for (const f of fs.readdirSync(new URL('tiles/', dir))) {
+      const [ti, tj] = f.replace('.json', '').split('_').map(Number), t = JSON.parse(fs.readFileSync(new URL('tiles/' + f, dir)));
+      for (const m of t.m || []) if (m[0] === 0 || m[0] === 4 || m[0] === 6) {                       // (YEL, YEL_LONG, YEL_DASH: a line's points in centimetres in its square)
+        const P = []; for (let i = 2; i + 1 < m.length; i += 2) P.push([m[i] / 100 + ti * 500, m[i + 1] / 100 + tj * 500]);
+        const L = [0]; for (let i = 1; i < P.length; i++) L.push(L[i - 1] + Math.hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1]));
+        for (let i = 0; i + 1 < P.length; i++) { const s = { a: P[i], b: P[i + 1], l0: L[i], l1: L[i + 1], len: L[L.length - 1], line: segs.length ? segs[segs.length - 1].line + (i === 0 ? 1 : 0) : 0 }; segs.push(s);
+          for (let gx = Math.floor(Math.min(s.a[0], s.b[0]) / C); gx <= Math.floor(Math.max(s.a[0], s.b[0]) / C); gx++) for (let gz = Math.floor(Math.min(s.a[1], s.b[1]) / C); gz <= Math.floor(Math.max(s.a[1], s.b[1]) / C); gz++) put(gx + ':' + gz, segs.length - 1); }
+      }
+    }
+    const crossed = new Set();
+    for (const ids of grid.values()) for (let p = 0; p < ids.length; p++) for (let q = p + 1; q < ids.length; q++) {
+      const s = segs[ids[p]], t = segs[ids[q]]; if (s.line === t.line) continue;
+      const d = [s.b[0] - s.a[0], s.b[1] - s.a[1]], e = [t.b[0] - t.a[0], t.b[1] - t.a[1]], den = d[0] * e[1] - d[1] * e[0]; if (Math.abs(den) < 1e-9) continue;
+      const w = [t.a[0] - s.a[0], t.a[1] - s.a[1]], u = (w[0] * e[1] - w[1] * e[0]) / den, v = (w[0] * d[1] - w[1] * d[0]) / den; if (u < 0 || u > 1 || v < 0 || v > 1) continue;
+      const at = (g, k) => g.l0 + (g.l1 - g.l0) * k, ls = at(s, u), lt = at(t, v);                     // (an X: each line goes on at least 0.3 m past the other on both sides)
+      if (ls > 0.3 && ls < s.len - 0.3 && lt > 0.3 && lt < t.len - 0.3) crossed.add(Math.round(s.a[0] + d[0] * u) + ',' + Math.round(s.a[1] + d[1] * u));
+    }
+    ok('two yellow lines never cross: a divided road\'s left edge is open where its median is and meets the other roadway\'s only as one double line, a crossover has no centre line — each kind 0 over the whole map (what is right listed with its reason), and no X of two yellow lines in the tiles',
+      Y.length >= 4 && bad.length === 0 && crossed.size === 0,
+      `${Y.map(k => `${k.slice(25)}: ${A[k]}`).join(' · ')}; in the tiles ${crossed.size} X of two yellow lines${crossed.size ? ' at ' + [...crossed].slice(0, 8).join(' ') : ''} (of ${segs.length} pieces of yellow line)`);
+  }
   const { makeBuilder } = await import('../../engine/world/tilework.js'), build = makeBuilder();
   // (where a walk's width is known: Continental's flag of 5 ft in his photographs of 2015, Sepulveda's 3 m and Mariposa's 6 ft in Street View, Nash's west walk under the Green Line in IMG_1787)
   const WALKS = [{ name: 'Continental', at: [331, 89], r: 40, want: 1.5 }, { name: 'Sepulveda by the shops', at: [-100, 20], r: 40, want: 3.0 }, { name: 'Mariposa by the hotel', at: [40, -79], r: 40, want: 1.8 },
