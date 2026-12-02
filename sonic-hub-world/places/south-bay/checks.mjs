@@ -312,12 +312,15 @@ for (const [name, vp] of [['upright', { width: 390, height: 743 }], ['on its sid
     for (let w = 0; w < 60 && !W.settled(1); w++) await new Promise(f => setTimeout(f, 50));
     W.step(1e-6); const c = W.cost(), box = id => { const b = document.getElementById(id).getBoundingClientRect(); return [b.left, b.top, b.right, b.bottom]; };
     const cab = W.cabin(), v = new (cab.camera.position.constructor)(), seen = name => { const o = cab.scene.getObjectByName(name); o.getWorldPosition(v); v.project(cab.camera); return [(v.x + 1) / 2 * innerWidth, (1 - v.y) / 2 * innerHeight, v.z]; };
-    return { c, s: W.car().s, bar: box('bar'), road: box('road'), top: box('top'), screen: seen('screen'), w: innerWidth, h: innerHeight, fov: cab.camera.fov };
+    // the bar's words, in the cabin and from the road: none cut (five buttons since "Đi đâu")
+    const cut = []; for (const view of ['cabin', 'road']) { W.setView(view); W.step(1e-6); for (const b of document.querySelectorAll('#bar b, #bar small')) if (getComputedStyle(b).display !== 'none' && b.scrollWidth > b.clientWidth + 0.5) cut.push(`${view}: "${b.textContent}" ${b.scrollWidth} in ${b.clientWidth}`); } W.setView('cabin');
+    return { c, s: W.car().s, bar: box('bar'), road: box('road'), top: box('top'), screen: seen('screen'), w: innerWidth, h: innerHeight, fov: cab.camera.fov, cut, words: [...document.querySelectorAll('#bar b')].map(b => b.textContent) };
   });
   const inside = r.screen[0] > 4 && r.screen[0] < r.w - 4 && r.screen[1] > 4 && r.screen[1] < r.h - 4 && r.screen[2] < 1;
   const under = (b, p) => p[0] > b[0] && p[0] < b[2] && p[1] > b[1] && p[1] < b[3];
   ok(`telephone ${name}: it drives`, r.s > 20, `${Math.round(r.s)} m in 10 s; ${r.c.world.calls} + ${r.c.cabin.calls} calls`);
   ok(`telephone ${name}: the car's screen is in the picture, clear of the buttons`, inside && !under(r.bar, r.screen) && !under(r.road, r.screen) && !under(r.top, r.screen), `at ${Math.round(r.screen[0])}, ${Math.round(r.screen[1])} of ${r.w} × ${r.h}`);
+  ok(`telephone ${name}: every word of the bar is whole, in the cabin and from the road`, r.cut.length === 0, r.cut.length ? r.cut.join(' · ') : r.words.join(' · '));
   ok(`telephone ${name}: no errors`, logs.length === 0, logs.slice(0, 3).join(' | '));
   await page.context().close();
 }
