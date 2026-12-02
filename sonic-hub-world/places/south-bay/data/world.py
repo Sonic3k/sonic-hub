@@ -93,6 +93,7 @@ FWY_LANE, FWY_SH = 3.66, {'motorway': (2.4, 3.0), 'motorway_link': (1.2, 2.4), '
 MORE_BOXES = []                           # 1 km blocks built beyond the world's box (main: blocks.txt)
 FEET = {}                                                                         # road id → (its foot at its start, at its end), m: set from heights.py's solve
 HT_UP = 0.15                              # a road higher than this anywhere is a structure
+GROUND_PIECE_MIN = 20.0                   # m: a way cut where it leaves the ground leaves no piece on the ground shorter than this (split_by_height) — as no ramp is cut into a piece shorter than 20 m
 HAUDIT = collections.Counter()
 ESA_BOX = (-280, 780, -270, 250)          # X0, X1, Z0, Z1 of places/esa-el-segundo-2015/data/osm2js.py
 ROAD = {  # class: (lanes when the map does not say: two-way, one-way · metres a second)
@@ -1320,7 +1321,18 @@ def split_by_height(W, roads, prof):
         for (d0, h0), (d1, h1) in zip(hp, hp[1:]):
             if (h0 > HT_UP) != (h1 > HT_UP): cuts.append(d0 + (d1 - d0) * (HT_UP - h0) / (h1 - h0))
         cuts = [d for d in cuts if 2.0 < d < r['cl'][-1] - 2.0]
-        if r['cls'].endswith('_link'):                                  # (where a ramp leaves the ground within its foot and the rise of a curve to HT_UP — 15 m — it is held, as every ramp that meets a street at grade is, not cut; and no cut leaves a piece shorter than 20 m — a 3 m piece up at the Nash St exit's start, drawn in to the narrower ramp before it, left a wheel with no deck (bake3). A ramp that runs on the ground beyond its foot is cut as before: its piece on the ground is a street's to lay out)
+        # (no piece ON THE GROUND shorter than GROUND_PIECE_MIN is cut off a way that leaves it: it stays with the piece up,
+        # which comes down to the ground over its own length (GROUND_FADE). A stub cut off on the ground is a street's to
+        # lay out, an arm of the crossing it ends at, too short for a kerb's end and a corner — and where a height cut
+        # falls moves with every change of heights: 094a9c4 lowered Hawthorne Blvd's way down from its raised street by
+        # I-105 and its cut fell 2 m from its end, a 2 m arm whose corner with the ramp beside it crossed itself). A ramp
+        # has its own rule below, the stricter one (no piece shorter than 20 m, up or down: then it is not cut at all)
+        if not r['cls'].endswith('_link'):
+            ends_ = [0.0] + cuts + [r['cl'][-1]]; drop = set()
+            for i, (a, b) in enumerate(zip(ends_, ends_[1:])):
+                if b - a < GROUND_PIECE_MIN and HT.height(hp, (a + b) / 2) <= HT_UP: drop |= {i - 1, i}
+            if drop: cuts = [d for i, d in enumerate(cuts) if i not in drop]; HAUDIT['heights: pieces on the ground too short to cut off, left with the piece up'] += 1
+        if r['cls'].endswith('_link'):                                # (where a ramp leaves the ground within its foot and the rise of a curve to HT_UP — 15 m — it is held, as every ramp that meets a street at grade is, not cut; and no cut leaves a piece shorter than 20 m — a 3 m piece up at the Nash St exit's start, drawn in to the narrower ramp before it, left a wheel with no deck (bake3). A ramp that runs on the ground beyond its foot is cut as before: its piece on the ground is a street's to lay out)
             f0, f1 = FEET.get(r['id'], (0.0, 0.0))
             cuts = [d for d in cuts if not (f0 > 0 and d <= f0 + 15.0) and not (f1 > 0 and d >= r['cl'][-1] - f1 - 15.0)]
             ends_ = [0.0] + cuts + [r['cl'][-1]]
