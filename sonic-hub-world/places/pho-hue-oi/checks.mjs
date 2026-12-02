@@ -192,6 +192,14 @@ const open = (vp, mobile, more = {}) => openPage(browser, { ...vp, mobile, place
   await page.context().close();
 }
 
+
+/* ── round 6 (worker moment): the atlas's helpers on a made-up atlas (tools/atlas-test.mjs) — a place's page reads the
+   same helpers (engine/ui.js: "Ra vùng" carries a full moment, momentFor) ── */
+{
+  const { runAtlasTest } = await import('../../tools/atlas-test.mjs'), T = runAtlasTest();
+  ok(`atlas helpers on a made-up atlas: ${T.total} cases`, T.failed.length === 0 && T.total >= 20, T.failed.length ? 'NOT: ' + T.failed.map(f => f.name).join(' · ') : `${T.pass}/${T.total}`);
+}
+
 await browser.close();
 const bad = results.filter(r => !r).length;
 console.log(bad ? `${bad} of ${results.length} checks FAILED` : `all ${results.length} checks passed`);
