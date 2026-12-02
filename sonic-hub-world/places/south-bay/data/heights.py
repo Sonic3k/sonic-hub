@@ -406,7 +406,8 @@ def vertical_curves(roads, rails, rs, pos, at_node, chains, ccls, cross, sample,
         r = roads[ri]; k = max(0, min(len(r['cl']) - 2, bisect.bisect_right(r['cl'], d) - 1)); a, b = r['p'][k], r['p'][k + 1]
         L = (r['cl'][k + 1] - r['cl'][k]) or 1e-9; t = (d - r['cl'][k]) / L
         return (a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t), ((b[0] - a[0]) / L, (b[1] - a[1]) / L)
-    # where a ramp runs beside its freeway (touching it) within 350 m of where it joins or leaves it, and does not cross it
+    # where a ramp runs beside its freeway (touching it) within 350 m of where it joins or leaves it (along its chain of
+    # ways), and does not cross it
     mnodes = collections.defaultdict(set)
     for ri, r in enumerate(roads):
         if r['cls'] == 'motorway':
@@ -419,13 +420,22 @@ def vertical_curves(roads, rails, rs, pos, at_node, chains, ccls, cross, sample,
             (ax, az), (bx, bz) = r['p'][k], r['p'][k + 1]
             for gx in range(int(math.floor(min(ax, bx) / CELL)) - 1, int(math.floor(max(ax, bx) / CELL)) + 2):
                 for gz in range(int(math.floor(min(az, bz) / CELL)) - 1, int(math.floor(max(az, bz) / CELL)) + 2): grid[(gx, gz)].append((ri, k))
+    # (how far along its chain of ways each ramp sample lies from an end of that chain at a freeway's node: the map cuts a
+    # ramp into ways — the entry from Inglewood Ave to I-405 north is three, the one by the freeway 6 m long — and a
+    # sample is tied to its freeway within 350 m of where the RAMP joins or leaves it, not of where its own way ends)
+    node_of_s = {v: k for k, v in at_node.items()}; to_fwy = {}
+    for chain, cls in zip(chains, ccls):
+        if cls != 'motorway_link': continue
+        ends_ = [dd for dd, q in (chain[0], chain[-1]) if mnodes.get(node_of_s.get(q))]
+        for dd, q in chain:
+            for de in ends_: to_fwy[q] = min(to_fwy.get(q, 1e9), abs(dd - de))
     ties = []
     for ri, r in enumerate(roads):
         if r['cls'] != 'motorway_link': continue
         ends = [(0.0, r['nd'][0]), (r['cl'][-1], r['nd'][-1])]
         for d, s in rs[ri]:
             if s in (at_node.get(r['nd'][0]), at_node.get(r['nd'][-1])): continue
-            near_end = [(de, n) for de, n in ends if abs(d - de) < 350.0 and mnodes.get(n)]
+            near_end = [(de, n) for de, n in ends if abs(d - de) < 350.0 and mnodes.get(n)] or to_fwy.get(s, 1e9) < 350.0
             if not near_end: continue
             (x, z), (tx, tz) = xy(ri, d); best = None
             for rm, k in grid.get((int(math.floor(x / CELL)), int(math.floor(z / CELL))), ()):

@@ -106,6 +106,7 @@ def h32(*a): return int(hashlib.md5('|'.join(map(str, a)).encode()).hexdigest()[
 from geom import lens, at, sub, keep, unit, right, normals, offset, rdp, ring, clip, clipn, resample
 import streets as ST
 import heights as HT
+import decks as DK
 from shapely.geometry import Polygon as SPolygon, Point as SPoint, LineString as SLine, box as sbox   # (pip install shapely: where a pier may stand)
 from shapely.strtree import STRtree
 from shapely.ops import unary_union as shapely_union
@@ -777,6 +778,42 @@ def build(W, bounds):
             for d in ((0.0,) if q['nd'][0] == n else ()) + ((q['cl'][-1],) if q['nd'][-1] == n else ()):
                 if abs(HT.height(q['hp'], d) - y) < 0.5 and drawn_as_bridge(q, d): return True
         return False
+    JOINT = {}
+    def ends_of(q):
+        """a structure's line as structure() resamples it, and the unit vectors out of it at its start and its end"""
+        qp = resample(q['p'], 6.0); return qp, unit(qp[0][0] - qp[1][0], qp[0][1] - qp[1][1]), unit(qp[-1][0] - qp[-2][0], qp[-1][1] - qp[-2][1])
+    def joint_w(r, pp, cl, k, e):
+        """the joint a piece's end (e: 0 its first point, −1 its last; k: that point in pp) shares with the deck it goes
+        on into → w, the vector out of this piece its end is squared to (decimetres, about 1 m long) — or None. Within a
+        way: a tile's edge, w along the way (from the point before to the point after). At the way's end: the one other
+        structure that ends there going on from it (within 45°, its height there within 0.15 m), each the other's best —
+        the same class, then the same ref, then the nearest in direction; both get the same w, of opposite signs (the bisector of their two directions)"""
+        n_ = len(pp) - 1
+        if 0 < k < n_:
+            a, b = pp[k - 1], pp[k + 1]; u = unit(b[0] - a[0], b[1] - a[1]); u = u if e else (-u[0], -u[1])
+            return (int(round(u[0] * 10)), int(round(u[1] * 10)))
+        key = (r['id'], 0 if k == 0 else 1)
+        if key in JOINT: return JOINT[key]
+        def best(q, qe):
+            n = q['nd'][0 if qe == 0 else -1]; _, o0, o1 = ends_of(q); out = o0 if qe == 0 else o1
+            hq = HT.height(q['hp'], 0.0 if qe == 0 else q['cl'][-1]) if q.get('hp') else 0.0; found = None
+            for o in snode[n]:
+                if o is q: continue
+                for oe in ((0,) if o['nd'][0] == n else ()) + ((1,) if o['nd'][-1] == n else ()):
+                    _, p0, p1 = ends_of(o); oo = p0 if oe == 0 else p1; c = -(out[0] * oo[0] + out[1] * oo[1])   # (cos of the turn from q on into o)
+                    ho = HT.height(o['hp'], 0.0 if oe == 0 else o['cl'][-1]) if o.get('hp') else 0.0
+                    rank = (o['cls'] == q['cls'], o['tg'].get('ref') == q['tg'].get('ref'), c)   # (the same road where there is a choice, as heights.py's chains: at a split the freeway goes on into the freeway, not into the link that leaves it straighter)
+                    if c > math.cos(math.radians(45)) and abs(ho - hq) <= 0.15 and (found is None or rank > found[0]): found = (rank, o, oe, out, oo)
+            return found
+        qe = 0 if k == 0 else 1; f1 = best(r, qe); JOINT[key] = None
+        if f1 is None: return None
+        _, o, oe, out, oo = f1; f2 = best(o, oe)
+        if f2 is None or f2[1] is not r or f2[2] != qe: return None
+        A, B = sorted([(r['id'], qe, out), (o['id'], oe, oo)])                    # (the same w for both, whichever is built first)
+        u = unit(A[2][0] - B[2][0], A[2][1] - B[2][1])
+        wa = (int(round(u[0] * 10)), int(round(u[1] * 10))); JOINT[(A[0], A[1])] = wa; JOINT[(B[0], B[1])] = (-wa[0], -wa[1])
+        return JOINT[key]
+    rmap_s = {q['id']: q for q in roads if q.get('struct')}
     def structure(r):
         """a road off the ground, or a freeway, for the tiles' own builder (f): its line every 6 m with its height and,
         for each point, which parapets stand (bit 0 left, 1 right), whether its deck is raised 3 cm over another's
@@ -913,7 +950,33 @@ def build(W, bounds):
         def flush():
             if cur and len(run) > 1:
                 i, j = cur
-                if square(i, j) is not None: SHEET[0][(i, j)]['f'].append([kind, 1 if bridge else 0, int(round(wl * 10)), int(round(wr * 10)), r['lanes'], int(round(run0[0] * 10))] + [v for k in run for v in (int(round((pp[k][0] - i * T) * 10)), int(round((pp[k][1] - j * T) * 10)), int(round(ys[k] * 100)), fl[k] | min(255, int(round(TL[k] * 10))) << 8 | min(255, int(round(TR[k] * 10))) << 16)])
+                if square(i, j) is not None:
+                    if SHEET[1] is None: DECK_PIECES.append(((i, j), len(SHEET[0][(i, j)]['f']), r['id']))   # (which way each piece is: decks.py's audits)
+                    row = [[int(round((pp[k][0] - i * T) * 10)), int(round((pp[k][1] - j * T) * 10)), int(round(ys[k] * 100)), fl[k] | min(255, int(round(TL[k] * 10))) << 8 | min(255, int(round(TR[k] * 10))) << 16] for k in run]
+                    # where this piece goes on into another — the same way cut by a tile's edge, or the way the map
+                    # joins end to end — its end is written with a point more, at the joint less w (decimetres), and the
+                    # other's with the joint plus w: the page squares a piece's end to its last segment, so both ends
+                    # are then one cross-section (each squared to its own segment, two ends 0.6° apart left a slit 7 cm
+                    # wide 7 m out across I-405's lanes where the exit to Inglewood Ave leaves it)
+                    both = len(row) == 2 and all(joint_w(r, pp, cl, k, e) is not None and ys[k] > HT_UP for e, k in ((0, run[0]), (-1, run[-1])))
+                    row0 = [q[:] for q in row]
+                    for e, k in ((0, run[0]), (-1, run[-1])):
+                        if ys[k] <= HT_UP: continue                                      # (on the ground the street's own surface is under it)
+                        w1 = joint_w(r, pp, cl, k, e)
+                        if w1 is None: continue
+                        nb_ = row0[-2] if e else row0[1]; seg = math.hypot(row0[e][0] - nb_[0], row0[e][1] - nb_[1])
+                        room = (0.35 if both else 0.8) * seg                             # (never past the point before it; a piece of one segment with a joint at each end gives each a third of it)
+                        sx, sz = (row[e][0] - nb_[0]) / max(1e-9, seg), (row[e][1] - nb_[1]) / max(1e-9, seg); L1 = math.hypot(*w1)
+                        turn = math.acos(max(-1.0, min(1.0, abs(sx * w1[0] + sz * w1[1]) / L1)))
+                        need = (max(wl, wr) * math.tan(turn) + 0.2) * 10                 # (the cross-section put there must not cross the one before it within the deck: a fold)
+                        w = next(((m * w1[0], m * w1[1]) for m in (2, 1) if need <= m * L1 <= room), None)   # (2 m where there is room, else 1 m: the same direction either way, which is all the page squares to)
+                        if w is None: counts['bridges: deck ends not squared: no room for it in the piece'] += 1; continue
+                        d = cl[k] - math.hypot(*w) / 10 if e else cl[k] + math.hypot(*w) / 10
+                        q = [row[e][0] - w[0], row[e][1] - w[1], int(round((HT.height(r['hp'], d) if r['hp'] else 0.0) * 100)), row[e][3]]
+                        if e: row.insert(len(row) - 1, q)
+                        else: row.insert(1, q)
+                        counts['bridges: deck ends squared to the joint they share'] += 1
+                    SHEET[0][(i, j)]['f'].append([kind, 1 if bridge else 0, int(round(wl * 10)), int(round(wr * 10)), r['lanes'], int(round(run0[0] * 10))] + [v for q in row for v in q])
         run0 = [0.0]
         for k in range(len(pp) - 1):
             mx, mz = (pp[k][0] + pp[k + 1][0]) / 2, (pp[k][1] + pp[k + 1][1]) / 2; t = (int(math.floor(mx / T)), int(math.floor(mz / T)))
@@ -2393,13 +2456,14 @@ OVER_WALK = []                            # [x, z]: a deck on fill whose edge ha
 ABUT_OUT = []                             # [x, z, m]: where a bridge's end lies over paving, no abutment (written to index.json)
 STEPS = []                                # [x, z, m]: where a deck meets a way on the ground with a step (written to index.json)
 LONG_SPANS = []                           # [x, z, m]: the middle of each span left longer (written to index.json)
+DECK_PIECES = []                          # [((i, j), index in the tile's f, road id)]: each deck piece's way, for decks.py's audits
 SITE_GROUND = [tuple(a) for a in HUEOI['walk']['area'] + AMIE['walk']['area']] + [(GARAGE['x0'], GARAGE['z0'], GARAGE['x1'], GARAGE['z1'])]   # x0, z0, x1, z1
 
 # The cars of the hotel place's own page: from where to where each lane of them runs (Sepulveda south and north,
 # Mariposa east and west: the ends of those roadways just beyond that place's ground), and the speed they keep (m/s).
 ESA_TRAFFIC = [((-125.6, -279.9), (-116.5, 281.2), 15.0), ((-100.7, 267.9), (-108.5, -335.6), 15.0), ((-309.0, -79.5), (781.4, -80.3), 12.0), ((781.4, -80.3), (-309.0, -79.5), 12.0)]
 ESA_DIR = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'esa-el-segundo-2015'))
-ROUTE_AUDIT, HELD_ROUTES = {}, []
+ROUTE_AUDIT, HELD_ROUTES, DECK_AUDIT = {}, [], {}
 def parapets(tiles):
     """the decks' parapets as the tiles stand them (tilework.js; rebuilt so by places/south-bay/checks.mjs, streets
     block): along a deck's piece, on a side whose bit is set at both its ends, where the deck is up more than 0.25 m at
@@ -2431,9 +2495,14 @@ def through_parapet(r, walls):
             y = Y(i >> 1) + (Y((i >> 1) + 1) - Y(i >> 1)) * t; h = w[4] + (w[5] - w[4]) * u
             if abs(y - h) < 1.2: out.append(((i >> 1) * 0.5, ax, az))
     return out
-def audit(r, walls=None):
+def on_site(x, z): return any(a <= x <= c and b <= z <= d for a, b, c, d in SITE_GROUND)
+def audit(r, walls=None, down=None):
     """what is wrong with a route's line, as the checks measure it → [why, …] (empty: nothing)"""
     why = []
+    if down is not None:                                                          # a deck under every wheel, and no kerb or parapet: the checks' rays down at the six wheel points, every 0.5 m (decks.py)
+        _, kerbs, holes, _ = DK.wheels(r, down, skip=on_site)
+        if holes: why.append('a wheel has no deck under it %d time(s) (at %s)' % (len(holes), ', '.join('%.1f m (%.1f, %.1f)' % (q[0], q[3], q[4]) for q in holes[:3])))
+        if kerbs: why.append('a wheel meets a %s %d time(s) (at %s)' % ('parapet' if any(q[6][0] == 'parapet' for q in kerbs) else 'deck\'s edge', len(kerbs), ', '.join('%.1f m (%.1f, %.1f) %.2f m up' % (q[0], q[3], q[4], q[5]) for q in kerbs[:3])))
     if r['outside'][0] > 1.0: why.append('the line leaves the pavement by %.2f m (at %.0f m)' % tuple(r['outside']))
     if walls is not None:
         hit = through_parapet(r, walls)
@@ -2457,6 +2526,12 @@ def main():
     # a route or in the ground round home where he may walk. (Its data: fetch.py, blocks.txt.)
     bounds = (-1000.0, 5000.0, -2000.0, 10500.0); t0 = time.time()
     tiles, roads, service, counts, S, place = build(W, bounds); print('built in %.0f s' % (time.time() - t0), flush=True)
+    # the decks' audits, over every deck of the map (decks.py: the decks as the page draws them, from the tiles): each a
+    # list of places, written to index.json `decks` with where each is
+    if os.environ.get('DECKS_DUMP'):
+        import pickle; pickle.dump(dict(tiles={k: dict(v) for k, v in tiles.items()}, pieces=DECK_PIECES, roads=[{k: r.get(k) for k in ('id', 'nd', 'p', 'cl', 'cls', 'hp', 'struct', 'lanes', 'w', 'tg')} for r in roads]), open(os.environ['DECKS_DUMP'], 'wb'))
+    t1 = time.time(); DECK_AUDIT.update(DK.audits(tiles, DECK_PIECES, roads, HT.height, CLEAR=HT.CLEAR, HT_UP=HT_UP))
+    print(' decks\' audits (%.0f s):' % (time.time() - t1), {k: len(DK._places(v)) for k, v in DECK_AUDIT.items()}, flush=True)
     routes = []
     for spec in [s for s in ROUTES if not os.environ.get('ONLY') or s['id'] in os.environ['ONLY'].split(',')]:   # (ONLY=id,…: a quick bake of some routes, while working on them)
         spec = dict(spec)
@@ -2531,13 +2606,15 @@ def main():
     # The routes' audit: what the checks would find wrong with a route's line, measured here on every route built, so that
     # no route brings it back unseen. A route that fails is HELD: built, but not offered (left out of routes.json and of
     # routes/, listed in index.json `held` with why): the page then says there is no drive from there yet.
-    held = []; walls = parapets(tiles)
+    held = []; walls = parapets(tiles); down = DK.Down(tiles)
     for r in routes:
-        why = audit(r, walls)
+        why = audit(r, walls, down)
         if why: held.append(dict(id=r['id'], why=why))
     ROUTE_AUDIT.update({'routes whose line leaves the pavement by > 1.0 m': sum(1 for h in held if any(w.startswith('the line leaves') for w in h['why'])),
                   'routes whose slope pushes > 1.8 m/s² (at the most the drive may go)': sum(1 for h in held if any(w.startswith('a change of slope') for w in h['why'])),
-                  'routes whose path crosses a parapet': sum(1 for h in held if any(w.startswith('the path crosses a parapet') for w in h['why']))})
+                  'routes whose path crosses a parapet': sum(1 for h in held if any(w.startswith('the path crosses a parapet') for w in h['why'])),
+                  'routes with a wheel where no deck is under it': sum(1 for h in held if any(w.startswith('a wheel has no deck') for w in h['why'])),
+                  'routes with a wheel on a kerb or a parapet of a deck': sum(1 for h in held if any(w.startswith('a wheel meets') for w in h['why']))})
     HELD_ROUTES[:] = held
     routes = [r for r in routes if r['id'] not in {h['id'] for h in held}]
     os.makedirs(os.path.join(out, 'routes'), exist_ok=True)
@@ -2548,7 +2625,7 @@ def main():
         json.dump([dict(id=r['id'], name=r['name'], frm=r['frm'], to=r['to'], length=r['length'], home=r.get('home'), by=r.get('by'),
                         **{k: r[k] for k in ('fromPlace', 'fromSpot', 'toPlace', 'toSpot', 'via', 'park', 'start') if k in r}) for r in routes], f, separators=(',', ':'), ensure_ascii=False)
     with open(os.path.join(out, 'index.json'), 'w') as f:
-        json.dump(dict(v=1, tile=T, origin=[LAT0, LON0], bounds=bounds, tiles=index, held=HELD_ROUTES, signals=S['audit']['signals'], counts={k: round(v) for k, v in counts.items()}, long_spans=LONG_SPANS, steps=STEPS, abutments_out=ABUT_OUT, over_walk=OVER_WALK, streets={k: round(v) for k, v in sorted(S['audit'].items())}), f, separators=(',', ':'))
+        json.dump(dict(v=1, tile=T, origin=[LAT0, LON0], bounds=bounds, tiles=index, held=HELD_ROUTES, signals=S['audit']['signals'], counts={k: round(v) for k, v in counts.items()}, long_spans=LONG_SPANS, steps=STEPS, decks={k: dict(n=len(DK._places(v)), at=[list(q[0]) + [q[1]] for q in DK._places(v)]) for k, v in DECK_AUDIT.items()}, abutments_out=ABUT_OUT, over_walk=OVER_WALK, streets={k: round(v) for k, v in sorted(S['audit'].items())}), f, separators=(',', ':'))
     print(len(index), 'tiles,', total // 1024, 'kB;', dict(counts))
     print(' the hotel place\'s own streets: %d squares, %d kB; its cars\' lanes:' % (len(place), len(body) // 1024), ['%d m at %.1f m/s, stops %s' % (len(l['p']) - 2, l['v'], l['stops']) for l in lanes])
     print(' roads eased into curves: %d (of their points %d moved, %.2f m at most; %d added)' % W.eased)

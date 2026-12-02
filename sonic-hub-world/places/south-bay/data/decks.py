@@ -9,6 +9,7 @@ Kept in step with tilework.js by hand: if the page changes how it draws a deck, 
 import math, collections
 
 T = 500.0
+DEPTH = 1.6               # m: a deck's depth (tilework.js: the soffit 1.6 m under it) — two decks nearer than this are one pavement at two heights
 Y_STREET = -0.02
 CELL = 10.0
 
@@ -30,8 +31,9 @@ def _quad(out, tag, p0, p1, p2, p3, nx, ny, nz):
         if ny_ > 1e-9: out.append((tag, a, b, c))      # facing up: a ray straight down can hit it
 
 
-def surfaces(tiles):
-    """{(ti, tj): t} → [(tag, a, b, c)] of the faces of the decks a ray down can hit; tag (what, kind, wl+wr, i)"""
+def surfaces(tiles, raw=False):
+    """{(ti, tj): t} → [(tag, a, b, c)] of the faces of the decks a ray down can hit; tag (what, kind, wl+wr, ti, tj,
+    f index, point); raw: at the bake's heights (no −0.008, no 3 cm raise), for comparing decks with each other"""
     out = []
     for (ti, tj), t in tiles.items():
         ox, oz = ti * T, tj * T
@@ -40,7 +42,7 @@ def surfaces(tiles):
             if n < 2: continue
             X = [f[6 + 4 * i] / 10 + ox for i in range(n)]; Z = [f[7 + 4 * i] / 10 + oz for i in range(n)]
             FL = [f[9 + 4 * i] for i in range(n)]
-            H = [f[8 + 4 * i] / 100 + Y_STREET + 0.012 + (0.03 if FL[i] & 4 else 0) for i in range(n)]
+            H = [f[8 + 4 * i] / 100 + (0 if raw else Y_STREET + 0.012 + (0.03 if FL[i] & 4 else 0)) for i in range(n)]
             F = [v & 255 for v in FL]; WL = [wl - ((v >> 8) & 255) / 10 for v in FL]; WR = [wr - ((v >> 16) & 255) / 10 for v in FL]
             RX, RZ = [0.0] * n, [0.0] * n
             for i in range(n):
@@ -66,8 +68,8 @@ def surfaces(tiles):
 
 class Down:
     """rays straight down at the decks' up-facing faces"""
-    def __init__(self, tiles):
-        self.tris = surfaces(tiles); self.grid = collections.defaultdict(list)
+    def __init__(self, tiles, raw=False):
+        self.tris = surfaces(tiles, raw); self.grid = collections.defaultdict(list)
         for k, (tag, a, b, c) in enumerate(self.tris):
             x0, x1 = min(a[0], b[0], c[0]), max(a[0], b[0], c[0]); z0, z1 = min(a[2], b[2], c[2]), max(a[2], b[2], c[2])
             for gx in range(int(math.floor(x0 / CELL)), int(math.floor(x1 / CELL)) + 1):
@@ -93,7 +95,7 @@ class Down:
         return best
 
 
-def wheels(r, D, step=0.5, s_from=2.0):
+def wheels(r, D, step=0.5, s_from=2.0, skip=None):
     """the checks' kerb loop on a route, at its six wheel points every `step` m (the checks look every 3 or 6 m) →
     (n, kerbs [(s, which, off, x, z, rise, tag)], holes [(s, which, off, x, z, gap or None)], decks)
     which: 0 back, 1 front; a kerb: a face 9 cm or more over the wheel's floor; a hole: off the ground (floor > 0.3 m)
@@ -110,6 +112,7 @@ def wheels(r, D, step=0.5, s_from=2.0):
             floor = y[k] + g[k] * along
             for off in (-0.8, 0.0, 0.8):
                 px, pz = x + fx * along + nx * off, z + fz * along + nz * off
+                if skip and skip(px, pz): continue                                  # (a site built by hand: its own floors, not the tiles')
                 hit = D.first(px, pz, floor + 1.5, 1.7); N += 1
                 if hit and hit[0] - floor > 0.09: kerbs.append((k * 0.5, which, off, round(px, 2), round(pz, 2), round(hit[0] - floor, 3), hit[1]))
                 if floor > 0.3:
@@ -117,3 +120,193 @@ def wheels(r, D, step=0.5, s_from=2.0):
                     if not hit or hit[0] - floor < -0.09: holes.append((k * 0.5, which, off, round(px, 2), round(pz, 2), None if not hit else round(hit[0] - floor, 3)))
         k += dk
     return N, kerbs, holes, decks
+
+
+# ── the bake's audits of the decks over the whole map (data/world.py main: index.json `decks`) ─────────────────────────
+def _pieces(tiles, PIECES):
+    """the deck pieces as the tiles hold them: [{rid, X, Z, H (the bake's), F, WL, WR, RX, RZ, n}] (PIECES: (tile, f index, road id))"""
+    out = []
+    for (ti, tj), fi, rid in PIECES:
+        t = tiles.get((ti, tj))
+        if t is None or fi >= len(t.get('f', ())): continue
+        f = t['f'][fi]; n = (len(f) - 6) >> 2
+        if n < 2: continue
+        X = [f[6 + 4 * i] / 10 + ti * T for i in range(n)]; Z = [f[7 + 4 * i] / 10 + tj * T for i in range(n)]; FL = [f[9 + 4 * i] for i in range(n)]
+        RX, RZ = [0.0] * n, [0.0] * n
+        for i in range(n):
+            a, b = max(0, i - 1), min(n - 1, i + 1); l = math.hypot(X[b] - X[a], Z[b] - Z[a]) or 1; RX[i] = -(Z[b] - Z[a]) / l; RZ[i] = (X[b] - X[a]) / l
+        out.append(dict(rid=rid, key=(ti, tj, fi), X=X, Z=Z, H=[f[8 + 4 * i] / 100 for i in range(n)], F=[v & 255 for v in FL], n=n, RX=RX, RZ=RZ,
+                        WL=[f[2] / 10 - ((v >> 8) & 255) / 10 for v in FL], WR=[f[3] / 10 - ((v >> 16) & 255) / 10 for v in FL]))
+    return out
+
+
+def _unit(x, z):
+    l = math.hypot(x, z) or 1e-9; return x / l, z / l
+
+
+def _places(found, R=20.0):
+    """[(x, z, …)] → one per place: the first of each cluster within R m, with how many it stands for"""
+    out = []
+    for q in found:
+        for o in out:
+            if math.hypot(o[0][0] - q[0], o[0][1] - q[1]) < R: o[1] += 1; break
+        else: out.append([q, 1])
+    return out
+
+
+def audits(tiles, PIECES, roads, height, CLEAR=6.6, HT_UP=0.25):
+    """the decks' audits → {name: [[x, z, …], …]} (each a place; see the names). roads: the world's road records with their
+    final profiles (`hp`); height(hp, d)"""
+    P = _pieces(tiles, PIECES); D = Down(tiles, raw=True)
+    PIECE_RID.clear(); PIECE_RID.update({(ti, tj, fi): rid for (ti, tj), fi, rid in PIECES})
+    rmap = {r['id']: r for r in roads}
+    snode = collections.defaultdict(set)
+    for r in roads:
+        if r.get('struct'):
+            for nd in r['nd']: snode[nd].add(r['id'])
+    nb = collections.defaultdict(set)
+    for ids in snode.values():
+        for a in ids: nb[a] |= ids
+    def joined(a, b):                                                              # (sharing a node, or through one or two ways between: a ramp the map cuts into three ways)
+        return b in nb[a] or any(b in nb[c] or any(b in nb[e] for e in nb[c]) for c in nb[a])
+    def covered(x, z, y, tol=0.10):
+        return any(t[0] == 'deck' and abs(h - y) <= tol for h, t in D.hits(x, z))
+    res = collections.OrderedDict()
+    # 1. decks that meet with a gap: at every joint where two pieces meet end to end (a way cut by a tile's edge, or ways
+    #    the map joins at a node, going on one from the other), points across both (0.5 m in from their edges) just
+    #    either side of the joint's middle cross-section; where a piece leaves another at a node within it, points just
+    #    behind its start; where a stretch of a deck is not drawn (bit 3: inside a wider one), points across it — each
+    #    must have a deck under it at its height (within 0.10 m). And a piece whose cross-sections cross (folds over itself)
+    grid = collections.defaultdict(list)
+    for pi, p in enumerate(P):
+        for i in range(p['n']): grid[(round(p['X'][i] * 5), round(p['Z'][i] * 5))].append((pi, i))
+    def near_pts(x, z):
+        k = (round(x * 5), round(z * 5))
+        for dx in (-1, 0, 1):
+            for dz in (-1, 0, 1):
+                for pi, i in grid.get((k[0] + dx, k[1] + dz), ()):
+                    if math.hypot(P[pi]['X'][i] - x, P[pi]['Z'][i] - z) <= 0.15: yield pi, i
+    gaps, folds, seen = [], [], set()
+    def sweep(x0, z0, u, L, R, y, ts):
+        nx, nz = -u[1], u[0]; bad = []
+        if y <= HT_UP: return bad                                                    # (on the ground: what is under a wheel there is the street's own surface)
+        o = -L + 0.5
+        while o <= R - 0.5 + 1e-9:
+            for t in ts:
+                x, z = x0 + u[0] * t + nx * o, z0 + u[1] * t + nz * o
+                if not covered(x, z, y): bad.append((round(x, 2), round(z, 2)))
+            o += 0.2
+        return bad
+    for pi, p in enumerate(P):
+        n = p['n']
+        for e in (0, n - 1):
+            x, z, y = p['X'][e], p['Z'][e], p['H'][e]
+            o_ = _unit(p['X'][e] - p['X'][e - 1], p['Z'][e] - p['Z'][e - 1]) if e else _unit(p['X'][0] - p['X'][1], p['Z'][0] - p['Z'][1])   # (out of the piece)
+            Lo, Ro = (p['WL'][e], p['WR'][e]) if e else (p['WR'][e], p['WL'][e])   # (left, right looking out)
+            for qi, k in near_pts(x, z):
+                if qi == pi: continue
+                q = P[qi]
+                if abs(q['H'][k] - y) > 0.15: continue
+                if k in (0, q['n'] - 1):
+                    key = tuple(sorted([(pi, e), (qi, k)]))
+                    if key in seen: continue
+                    seen.add(key)
+                    i_ = _unit(q['X'][1] - q['X'][0], q['Z'][1] - q['Z'][0]) if k == 0 else _unit(q['X'][k - 1] - q['X'][k], q['Z'][k - 1] - q['Z'][k])   # (into the other)
+                    if o_[0] * i_[0] + o_[1] * i_[1] < math.cos(math.radians(45)): continue      # (not one going on from the other)
+                    Li, Ri = (q['WL'][k], q['WR'][k]) if k == 0 else (q['WR'][k], q['WL'][k])
+                    u = _unit(o_[0] + i_[0], o_[1] + i_[1])
+                    bad = sweep(x, z, u, min(Lo, Li), min(Ro, Ri), y, (-0.05, -0.015, 0.015, 0.05))
+                    if bad: gaps.append((bad[0][0], bad[0][1], 'joint', p['rid'], q['rid'], len(bad)))
+                elif e == 0 or e == n - 1:
+                    key = (pi, e, 'in')
+                    if key in seen: continue
+                    seen.add(key)
+                    bad = sweep(x, z, (-o_[0], -o_[1]), Ro, Lo, y, (-0.05, -0.015, 0.015))     # (u into the piece: its left is Ro looking out)
+                    if bad: gaps.append((bad[0][0], bad[0][1], 'leaves', p['rid'], q['rid'], len(bad)))
+        for i in range(n - 1):
+            j = i + 1; tx, tz = p['X'][j] - p['X'][i], p['Z'][j] - p['Z'][i]
+            hide = (p['F'][i] & 8) and (p['F'][j] & 8)
+            if not hide:
+                for o in ((-p['WL'][i], -p['WL'][j]), (p['WR'][i], p['WR'][j])):
+                    ax, az = p['X'][i] + p['RX'][i] * o[0], p['Z'][i] + p['RZ'][i] * o[0]; bx, bz = p['X'][j] + p['RX'][j] * o[1], p['Z'][j] + p['RZ'][j] * o[1]
+                    if (bx - ax) * tx + (bz - az) * tz <= 0: folds.append((round((ax + bx) / 2, 2), round((az + bz) / 2, 2), 'fold', p['rid'])); break
+            else:
+                u = _unit(tx, tz); mx, mz = (p['X'][i] + p['X'][j]) / 2, (p['Z'][i] + p['Z'][j]) / 2
+                bad = sweep(mx, mz, u, min(p['WL'][i], p['WL'][j]), min(p['WR'][i], p['WR'][j]), (p['H'][i] + p['H'][j]) / 2, (0.0,))
+                if bad: gaps.append((bad[0][0], bad[0][1], 'hidden', p['rid'], '', len(bad)))
+    res['decks that meet with a gap'] = gaps
+    res['decks that fold over themselves'] = folds
+    # 2. / 4. decks lying over one another: along every drawn piece, every metre, at its middle and 0.6 m in from each
+    #    edge, every other deck under or over that point. Of ways that join (sharing a node, or through one or two ways between)
+    #    and lie within a deck's depth of each other — one pavement at two heights: more than 3 cm apart (2). Any other:
+    #    closer than the clearance a way over another keeps (4: CLEAR between the surfaces, heights.py — measured after
+    #    every rule that moves a height)
+    over, clear = [], []
+    for p in P:
+        n = p['n']
+        for i in range(n - 1):
+            j = i + 1
+            if (p['F'][i] & 8) and (p['F'][j] & 8): continue
+            L = math.hypot(p['X'][j] - p['X'][i], p['Z'][j] - p['Z'][i]); m = max(1, int(L))
+            for s in range(m):
+                t = (s + 0.5) / m
+                for o in (-0.6, 0.0, 0.6):
+                    wl = p['WL'][i] + (p['WL'][j] - p['WL'][i]) * t; wr = p['WR'][i] + (p['WR'][j] - p['WR'][i]) * t
+                    off = -wl - o if o < 0 else wr - o if o > 0 else 0.0
+                    rx = p['RX'][i] + (p['RX'][j] - p['RX'][i]) * t; rz = p['RZ'][i] + (p['RZ'][j] - p['RZ'][i]) * t
+                    x = p['X'][i] + (p['X'][j] - p['X'][i]) * t + rx * off; z = p['Z'][i] + (p['Z'][j] - p['Z'][i]) * t + rz * off
+                    y = p['H'][i] + (p['H'][j] - p['H'][i]) * t
+                    for h, tag in D.hits(x, z):
+                        if tag[0] != 'deck' or h >= y: continue                             # (each pair once: from the upper)
+                        qid = PIECE_RID.get(tag[3:6])
+                        if qid is None or qid == p['rid']: continue
+                        d = y - h
+                        if joined(p['rid'], qid) and d < DEPTH:
+                            if d > 0.03: over.append((round(x, 1), round(z, 1), round(d, 2), p['rid'], qid))
+                        elif 0.03 < d < CLEAR - 0.05: clear.append((round(x, 1), round(z, 1), round(d, 2), p['rid'], qid))
+    res['decks of ways that join lying over one another, > 3 cm apart'] = over
+    # 3. ramp ends off the height of what they join: at a node where a structure ends, every other structure through it
+    off_ = []
+    for nd, ids in snode.items():
+        if len(ids) < 2: continue
+        hs = {}
+        for rid in ids:
+            r = rmap[rid]; k = r['nd'].index(nd); hs[rid] = (height(r['hp'], r['cl'][k]) if r.get('hp') else 0.0, k in (0, len(r['nd']) - 1), r)
+        for a in ids:
+            if not hs[a][1]: continue
+            for b in ids:
+                if b == a or (hs[b][1] and b < a): continue
+                d = abs(hs[a][0] - hs[b][0])
+                if d > 0.03:
+                    r = hs[a][2]; k = r['nd'].index(nd); off_.append((round(r['p'][k][0], 1), round(r['p'][k][1], 1), round(d, 2), a, b))
+    res['ramp ends off the height of what they join, > 3 cm'] = off_
+    res['clearances short, deck over deck'] = clear
+    # 4. (and where a deck crosses over a way on the ground without a node: the deck's height there over the street)
+    G = collections.defaultdict(list)
+    for r in roads:
+        if r.get('struct'): continue
+        for k in range(len(r['p']) - 1):
+            a, b = r['p'][k], r['p'][k + 1]
+            for gx in range(int(math.floor(min(a[0], b[0]) / 50)), int(math.floor(max(a[0], b[0]) / 50)) + 1):
+                for gz in range(int(math.floor(min(a[1], b[1]) / 50)), int(math.floor(max(a[1], b[1]) / 50)) + 1): G[(gx, gz)].append((r, k))
+    low = []
+    for r in roads:
+        if not r.get('struct') or not r.get('hp'): continue
+        for k in range(len(r['p']) - 1):
+            a, b = r['p'][k], r['p'][k + 1]; done = set()
+            for gx in range(int(math.floor(min(a[0], b[0]) / 50)), int(math.floor(max(a[0], b[0]) / 50)) + 1):
+                for gz in range(int(math.floor(min(a[1], b[1]) / 50)), int(math.floor(max(a[1], b[1]) / 50)) + 1):
+                    for q, m in G.get((gx, gz), ()):
+                        if (id(q), m) in done or set(q['nd']) & set(r['nd']): continue
+                        done.add((id(q), m)); c, d = q['p'][m], q['p'][m + 1]
+                        rx, rz, sx, sz = b[0] - a[0], b[1] - a[1], d[0] - c[0], d[1] - c[1]; den = rx * sz - rz * sx
+                        if abs(den) < 1e-9: continue
+                        t = ((c[0] - a[0]) * sz - (c[1] - a[1]) * sx) / den; u = ((c[0] - a[0]) * rz - (c[1] - a[1]) * rx) / den
+                        if not (0 < t < 1 and 0 < u < 1): continue
+                        y = height(r['hp'], r['cl'][k] + (r['cl'][k + 1] - r['cl'][k]) * t)
+                        if HT_UP < y < CLEAR - 0.05: low.append((round(a[0] + rx * t, 1), round(a[1] + rz * t, 1), round(y, 2), r['id'], q['id']))
+    res['clearances short, deck over a way on the ground'] = low
+    return res
+
+
+PIECE_RID = {}
