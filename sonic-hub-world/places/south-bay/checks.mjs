@@ -1153,6 +1153,12 @@ if (process.env.PART === 'foot') {     // (PART=foot with ROUTES=none: the telep
       for (let i = 0; i + 1 < R.y.length; i++) if (Math.abs(R.y[i + 1] - R.y[i]) > 60) steps.push(`${R.id} ${i / 2} m: ${((R.y[i + 1] - R.y[i]) / 1000).toFixed(2)} m`); }
     ok('bridges: a deck meets the way on the ground it runs into at the ground\'s level — no step on any route (under 6 cm in half a metre), none over 5 cm in the bake', steps.length === 0 && (C['bridges: decks meeting the ground with a step over 5 cm'] || 0) === 0,
       `${steps.length ? steps.slice(0, 5).join(' · ') : 'no step on a route'}; the bake: ${(index.steps || []).map(([x, z, m]) => `${m} m at (${x}, ${z})`).join(' · ') || 'none'}`);
+    // (heights2: the ORDER at every crossing of two ways the map puts at two layers — the upper's deck over the lower's
+    // surface, never through it — counted by the bake over the whole map. A street on the ground over a tunnel, and a
+    // ramp's foot over one, are set apart: this world has nothing below 0, so a tunnel lies on the ground)
+    const ORD = 'heights: audit: order wrong at a crossing (the upper not over the lower)';
+    ok('bridges: at every crossing of two layers the upper lies over the lower — none the wrong way round over the whole map (the bake); those whose clearance alone is short are listed apart',
+      C[ORD] === 0, `the bake: ${C[ORD] ?? '—'} the wrong way round; ${C['heights: audit: clearance short'] ?? '—'} with the clearance short (no room); set apart: ${C['heights: audit: over a tunnel by a street on the ground (no room below 0, set apart)'] ?? '—'} crossings of a street on the ground over a tunnel, ${C["heights: audit: over a tunnel on the ground at grade (a ramp's foot: no room below 0, set apart)"] ?? '—'} of a ramp's foot over one`);
   }
   ok('bridges: a span is 60 m at most where the ground under it has room for a pier; the spans left longer are the bake\'s list, each over ground with none', L.length === (C[spanKey] || 0) && L.every(([, , m]) => m <= 240),
     `${L.length} spans over 60 m, the longest ${C['piers: longest span m']} m: ${L.slice().sort((a, b) => b[2] - a[2]).slice(0, 5).map(([x, z, m]) => `${m} m at (${x}, ${z})`).join(' · ')}`);

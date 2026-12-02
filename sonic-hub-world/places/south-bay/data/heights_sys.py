@@ -1,5 +1,5 @@
-"""The heights of the roads that leave the ground as ONE system (heights.py's solve, behind HEIGHTS=system until the
-proofs hold; see NOTES.md "## heights").
+"""The heights of the roads that leave the ground as ONE system (heights.py's solve; NOTES.md "## heights",
+"## heights2").
 
 One unknown per sample of the map's graph (every node — one height whatever ways share it —, every crossing, every
 ≤ 10 m between), all the constraints at once, and among the profiles that keep them the one a road engineer draws:
@@ -20,7 +20,7 @@ import heights as H
 
 FWY = H.FWY
 def kappa(r):                                                                     # 1/m: the sharpest crest or sag, a / v²
-    v = 29.0 if r['cls'] in ('motorway', 'trunk') else 20.0 if r['cls'].endswith('_link') else 15.0
+    v = 29.0 if r['cls'] in ('motorway', 'trunk') else 25.0 if r['cls'] == RAIL else 20.0 if r['cls'].endswith('_link') else 15.0   # (a track's 25 m/s: GUESSED, the Green Line's 55 mph)
     return 1.0 / (v * v)
 # the objective's weights (per metre of way): height 1 (×10 on a street not tagged a bridge: streets lie on the ground
 # unless a bridge needs them up); a metre of rise or fall FILL (650: a stretch between two raised parts shorter than
@@ -33,6 +33,10 @@ W_LINK = 0.01                                                                   
 W_C = 2000.0                                                                       # each change of grade (a crest or a sag, summed): a ramp's 1.3 m drop from a crossing to a bridge's floor is spread over 150 m, not taken at its gentle grade and levelled off (the area it costs, ~80 m², is less than 2000 × the 9 % of grade change it saves)
 FEET = {}                                                                           # road id → (its foot at its start, at its end), m: for world.py (a ramp held across its foot, not cut)
 OVERS = []                                                                          # (sample, [(sample, weight)], +1: the sample's deck over the other's / −1: under it) — decks at two levels overlapping
+RAIL = 'light_rail'                                                                 # a track: a way of the system like any other (its heights unknowns, its own grade and curve), not drawn as a road
+SIDE = set()                                                                        # (road id, road id): decks at two layers side by side, their edges overlapping in plan — not one over the other
+UNDER_STREET = []                                                                   # (street's road index, d, tunnel's road index, d): a street on the ground crossing over a tunnel
+RAILS = {}                                                                          # track id → [(d, h), …]: set by solve, for world.py to draw the track at
 NOROOM = []                                                                         # (kind, road id, d, x, z, by how much): every constraint the heights do not keep — the places with no room
 TIE_ANG, TIE_MARGIN = 45.0, 0.3                                                    # ° and m: lines this near parallel, decks overlapping by this much: one surface
 
@@ -61,13 +65,29 @@ def _crossings(roads, rails, audit):
                 (wa, da, la, ba), (wb, db, lb, bb) = ends
                 if la == lb and ba == bb: audit['crossings with no level between them'] += 1; continue
                 up, lo = ((wa, da), (wb, db)) if (la, ba) > (lb, bb) else ((wb, db), (wa, da))
-                if lo[0][0] == 'r' and roads[lo[0][1]]['tg'].get('tunnel') not in (None, 'no'): audit['crossings over a tunnel (under the ground: no height needed)'] += 1; continue
+                if lo[0][0] == 'r' and roads[lo[0][1]]['tg'].get('tunnel') not in (None, 'no'):
+                    U = roads[up[0][1]] if up[0][0] == 'r' else None
+                    if U is not None and U['cls'] not in FWY and U['cls'] != RAIL and not U['bridge']:   # (a street on the ground over a tunnel: the map's tunnel runs under the ground, and this world has nothing below 0 — no room, and none is sought by lifting the street: listed apart)
+                        audit['crossings over a tunnel by a street on the ground (no room below 0: set apart)'] += 1; UNDER_STREET.append((up[0][1], up[1], lo[0][1], lo[1])); continue
+                    audit['crossings over a tunnel (on the ground: the way over it clears it)'] += 1
                 if up[0][0] == 't': cross.append((None, None, ('r', lo[0][1], lo[1]), rails[up[0][1]][3] - 1.7 - 5.0)); continue
-                cross.append((up[0][1], up[1], (lo[0][0], lo[0][1], lo[1]), H.CLEAR_RAIL if lo[0][0] == 't' else H.CLEAR))
+                c = H.CLEAR_RAIL if lo[0][0] == 't' or roads[lo[0][1]]['cls'] == RAIL else TRACK_OVER if roads[up[0][1]]['cls'] == RAIL else H.CLEAR
+                cross.append((up[0][1], up[1], (lo[0][0], lo[0][1], lo[1]), c))
     return cross
+
+TRACK_OVER = 6.7                                                                    # m: a track's deck over a road's surface (its structure 1.7, then 5.0 clear: as the track's deck was drawn)
+def _track(t):
+    """a track (id, points, layer, …) as a way of the system: its nodes where its points are (tracks join end to end)"""
+    wid, p, layer = t[0], [tuple(q) for q in t[1]], t[2]; cl = [0.0]
+    for a, b in zip(p, p[1:]): cl.append(cl[-1] + math.hypot(b[0] - a[0], b[1] - a[1]))
+    return dict(id='track:%s' % wid, nd=['track@%.2f,%.2f' % q for q in p], p=p, cl=cl, name='', cls=RAIL, lanes=1, oneway=False, w=4.0,
+                bridge=True, layer=layer, esa=False, v=25.0, rev=False, tg={'railway': RAIL, 'bridge': 'yes', 'layer': str(layer)}, prof=[])
 
 def solve(roads, rails=(), report=None):
     audit = collections.Counter()
+    # (the tracks are unknowns of the system like the roads, ordered against what they cross by the map's layer: no
+    # fixed deck height — at the I-405/I-105 knot a guessed 9.0 m left I-405 no room between the Green Line and Imperial Hwy)
+    UNDER_STREET.clear(); SIDE.clear(); nroads = len(roads); roads = list(roads) + [_track(t) for t in rails if len(t[1]) > 1]; rails = ()
     cross = _crossings(roads, rails, audit); audit['crossings'] = len(cross)
     street = lambda r: r['cls'] not in FWY and not r['bridge']
     # ── the ground: where streets meet (heights.py's rule), and a ramp's foot across the street it meets ──
@@ -118,6 +138,12 @@ def solve(roads, rails=(), report=None):
     for (ri, e), f in foot.items():
         for d, s in rs[ri]:
             if (d <= f + 1e-6) if e == 0 else (d >= roads[ri]['cl'][-1] - f - 1e-6): fixed[s] = 0.0
+    tun = 0                                                                        # a tunnel is ON THE GROUND (this world has nothing below 0): every sample of it at 0, as a street's, and what crosses it clears it
+    for ri, r in enumerate(roads):
+        if r['tg'].get('tunnel') not in (None, 'no'):
+            tun += 1
+            for d, s in rs[ri]: fixed[s] = 0.0
+    audit['ground: tunnels, on the ground'] = tun
     lo_b = [0.0] * N; hi_b = [math.inf] * N
     for ur, ud, lo, c in cross:
         if ur is None: s = sample(lo[1], lo[2]); hi_b[s] = min(hi_b[s], max(0.0, c))
@@ -158,7 +184,7 @@ def solve(roads, rails=(), report=None):
     seeds = dict(fixed); seeds.update({s: v for s, v in enumerate(hi_b) if math.isfinite(v) and s not in fixed})   # (the ground, and what a track over a road leaves under it)
     Ug = _spread_up(N, seeds, edges)
     for ri, r in enumerate(roads):
-        if r['bridge'] and r['cls'] in FWY:
+        if r['bridge'] and (r['cls'] in FWY or r['cls'] == RAIL):
             for d, s in rs[ri]: lo_b[s] = max(lo_b[s], min(H.BRIDGE_MIN, Ug[s]))
     over_rail = [(sample(ur, ud), rails[lo[1]][3] + c) for ur, ud, lo, c in cross if ur is not None and lo[0] == 't']
     # ── parts that touch nothing of each other ──
@@ -192,7 +218,7 @@ def solve(roads, rails=(), report=None):
         _solve_part(V, over_rail, h, fixed, lo_b, hi_b, edges, trip, cross, ties, sample, wlen, stats, broken, pos, roads)
     audit.update(stats)
     audit['parts solved'] = len(comps); audit['ground: nodes where streets meet'] = len(ground); audit['ground: ramp feet on the street'] = len(foot)
-    audit['one surface: samples tied'] = len(ties)
+    audit['one surface: samples tied'] = len(ties); audit['decks at two layers side by side (edges overlapping in plan, not stacked): pairs'] = len(SIDE)
     for k, v in broken.items(): audit['broken: ' + k] = len(v)
     # ── the audit, from the heights alone (not from the programme's slacks): each kind of constraint, how many broken ──
     tol = 0.002; A = collections.Counter(); NOROOM.clear()
@@ -208,9 +234,12 @@ def solve(roads, rails=(), report=None):
         if d1 < 1e-3 or d2 < 1e-3: continue
         c_ = abs((h[z] - h[m]) / d2 - (h[m] - h[a]) / d1)
         if c_ > k_ * (d1 + d2) / 2 + 1e-4: A['vertical curve sharper than 1 m/s²'] += 1; nr('curve %.4f > %.4f' % (c_, k_ * (d1 + d2) / 2), m, c_)
-    for ur, ud, lo, c in cross:
+    for ur, ud, lo, c in cross:                                                    # (the ORDER at a crossing of two layers: the upper's deck — its underside a deck's depth under it — over the lower's surface; else a deck through a deck. Where the order holds and only the clearance is short: listed apart)
         if ur is None: s = sample(lo[1], lo[2]); bad = h[s] > c + tol
         else: s = sample(ur, ud); below = h[sample(lo[1], lo[2])] if lo[0] == 'r' else rails[lo[1]][3]; bad = h[s] < below + c - tol
+        if ur is not None and h[s] - below < H.DEPTH - tol:
+            if s in fixed and lo[0] == 'r' and roads[lo[1]]['tg'].get('tunnel') not in (None, 'no'): A['over a tunnel on the ground at grade (a ramp\'s foot: no room below 0, set apart)'] += 1; nr('tunnel at grade', s, below + H.DEPTH - h[s]); continue
+            A['order wrong at a crossing (the upper not over the lower)'] += 1; nr('order', s, below + H.DEPTH - h[s]); continue
         if bad: A['clearance short'] += 1; nr('clearance', s, (below + c - h[s]) if ur is not None else h[s] - c)
     for s, w in ties:
         dv = h[s] - sum(cw * h[q] for q, cw in w)
@@ -220,12 +249,14 @@ def solve(roads, rails=(), report=None):
         if dv < H.CLEAR - tol: A['clearance short where decks overlap'] += 1; nr('clearance (overlap)', s, H.CLEAR - dv)
     for s in range(N):
         if h[s] < lo_b[s] - tol: A["under a bridge's floor"] += 1
-    for k in ('on the ground, not there', 'grade over the steepest of its class', 'grade over 15 %', 'vertical curve sharper than 1 m/s²', 'clearance short', 'one surface at two heights (> 3 cm)', 'clearance short where decks overlap', "under a bridge's floor"):
+    A['over a tunnel by a street on the ground (no room below 0, set apart)'] = len(UNDER_STREET)
+    for k in ('order wrong at a crossing (the upper not over the lower)', 'over a tunnel by a street on the ground (no room below 0, set apart)', 'over a tunnel on the ground at grade (a ramp\'s foot: no room below 0, set apart)', 'on the ground, not there', 'grade over the steepest of its class', 'grade over 15 %', 'vertical curve sharper than 1 m/s²', 'clearance short', 'one surface at two heights (> 3 cm)', 'clearance short where decks overlap', "under a bridge's floor"):
         audit['audit: ' + k] = A[k]
     if report is not None: report.update({'broken': dict(broken), 'pos': pos, 'rs': rs, 'h': h, 'fixed': fixed, 'ties': ties, 'cross': cross, 'trip': trip, 'edges': edges, 'lo': lo_b})
-    prof = {}
+    prof = {}; RAILS.clear()
     for ri, r in enumerate(roads):
         row = rs[ri]
+        if ri >= nroads: RAILS[r['id'][6:]] = [(d, max(0.0, h[s])) for d, s in row]; continue
         if max(h[s] for _, s in row) < 0.05: continue
         prof[r['id']] = [(d, max(0.0, h[s])) for d, s in row]
     audit['roads off the ground'] = len(prof); audit['highest m'] = round(max((v for p in prof.values() for _, v in p), default=0), 1)
@@ -233,7 +264,7 @@ def solve(roads, rails=(), report=None):
 
 def _foot(r, e, streets, beyond=1.0):
     """how far from its end at the street a ramp's line lies on the streets' pavement (within `beyond` of a street's
-    edge: world.py's ramp_foot measures it so), stepping 0.5 m, at most half the ramp"""
+    edge: world.py's held_far measures it so), stepping 0.5 m, at most half the ramp"""
     p, cl = r['p'], r['cl']
     def off(s):
         d = s if e == 0 else cl[-1] - s; k = min(len(p) - 2, max(0, bisect.bisect_right(cl, d) - 1)); t = (d - cl[k]) / max(1e-9, cl[k + 1] - cl[k])
@@ -305,7 +336,10 @@ def _ties(roads, rs, cross):
                 fw = F['deck'][0] if lat > 0 else F['deck'][1]
                 rw = (r['deck'][1] if lat > 0 else r['deck'][0]) if cos > 0 else (r['deck'][0] if lat > 0 else r['deck'][1])
                 if abs(lat) > fw + rw - TIE_MARGIN: continue
-                if two: over.append((s, fi, F['cl'][j] + M * tt, 1 if r['layer'] > F['layer'] else -1)); continue
+                if two:                                                                  # (two layers: one over the other only where they are STACKED — the one's line over the other's deck. Side by side, only their edges overlapping in plan, they keep their own heights: a ramp beside a bridge of the next layer, 159601735 by 159604027 north of I-105, was lifted a whole clearance over it, and the chain from (2443, 199) with it, to 13.2 m — a third level no crossing of its own asks for)
+                    if abs(lat) < fw - TIE_MARGIN or abs(lat) < rw - TIE_MARGIN: over.append((s, fi, F['cl'][j] + M * tt, 1 if r['layer'] > F['layer'] else -1))
+                    else: SIDE.add((min(r['id'], F['id']), max(r['id'], F['id'])))
+                    continue
                 if best is None or abs(lat) < best[0]: best = (abs(lat), fi, F['cl'][j] + M * tt)
             if best is None: continue
             _, fi, fd = best; row = rs[fi]; ds = [q[0] for q in row]; k = bisect.bisect_left(ds, fd)

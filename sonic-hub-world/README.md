@@ -280,11 +280,16 @@ load, and what a frame may cost is checked.
   behind each round corner, the room between a divided road's roadways), not as the hull of its points. index.json
   `streets` counts it all; the checks hold the square metres on a roadway, the cars on one and the hulls to 0.
 - **Bridges.** The freeways, their ramps and the streets that bridge them are drawn from their lines and heights
-  (`data/heights.py`: every height a guess by rule). Beside it, not yet in use, `data/heights_sys.py` (bake with
-  `HEIGHTS=system`): the same heights as ONE linear programme — one height per node of the map, every crossing's
-  clearance, every way's grade, every vertical curve (1 m/s² at the way's speed), ramps over their freeway's deck at
-  its height, all at once and solved to its optimum (scipy's HiGHS), so a height depends on no order and the places
-  with no room are listed (NOTES.md "## heights"). How a bridge meets what is under it, by rule in `world.py`
+  (`data/heights.py`: every height a guess by rule, its numbers from Caltrans' Highway Design Manual). The heights are
+  ONE linear programme (`data/heights_sys.py`) — one height per node of the map, every crossing's clearance, every
+  way's grade, every vertical curve (1 m/s² at the way's speed), a ramp's foot on the street it meets, ramps over
+  their freeway's deck at its height, all at once and solved to its optimum (scipy's HiGHS), so a height depends on no
+  order, a wider map leaves the old ground as it was, and the places with no room are listed (NOTES.md "## heights",
+  "## heights2"). A tunnel lies on the ground (this world has nothing below 0) and what crosses it clears it; the light
+  rail's tracks are ways of the same system (their own grade and curve, ordered by `layer`), drawn at their heights;
+  the bake counts every crossing of two layers whose order is wrong (`heights: audit: order wrong …`, 0). A ramp that meets a street at grade lies on it across its pavement and is held there, not cut; its
+  walk drops to an apron across its mouth, and a walk stops half a metre short of a deck on fill as the tiles draw
+  it, its ends squared to the joints it shares. How a bridge meets what is under it, by rule in `world.py`
   (`PIER_*`, `bent_at`, `place_piers`): a pier's columns stand only on ground nothing else uses — never on a street's
   pavement, a gutter, a walk, an apron, the paving where streets meet (the streets' own outlines, as the tiles draw
   them), a service way, a site built by hand, nor through a deck lying lower. Where the deck is over 4 m up the bents
@@ -301,18 +306,17 @@ load, and what a frame may cost is checked.
   its foot would stand on paving: `abutments_out`). A wall of fill never stands on paving: there the deck's edge is a
   fascia and its underside is closed. The parapet is 0.86 m where the deck is a metre up and comes down with it to
   nothing at 0.25 m; where it begins or ends at height its end is closed. Every ramp that meets a street at grade
-  lies on the street's level across its pavement (the hand list `RAMP_FEET` is now a rule; such a ramp is not cut,
-  so the routes keep their lines), its deck stops at the kerb, the street's walk drops to an apron across its mouth,
-  and what that takes off is let out over 60 m, along the way it goes on into where it is shorter; a link from a
-  street to a street that passes over nothing lies on the ground; and a deck that ends at a way on the ground comes
-  down to it over 15 m, with no step (where a way leaves the ground it was cut 0.15 m up). What a held ramp takes off
-  runs on along the way beyond only where it has run out before that way's far end, or nothing else meets it there.
+  lies on the street's level across its pavement (its foot, in the heights' own system; such a ramp is not cut, so
+  the routes keep their lines), its deck stops at the kerb and the street's walk drops to an apron across its mouth;
+  a link from a street to a street that passes over nothing lies on the ground, a way of the streets (one across a
+  divided road's middle joins the crossings at its two ends into one); and a deck that ends at a way on the ground
+  comes down to it over 15 m, with no step (where a way leaves the ground it was cut 0.15 m up).
   How decks meet each other, by rule: the page squares a piece's end to its own last segment, so where a deck goes on
   into another — a way cut at a tile's edge, or the way the map joins on end to end (the same class, then the same
   `ref`, then the least turn) — both ends are written squared to the joint they share (one more point each, along the
-  same vector), and two ways of one deck in one tile are written as one piece; a ramp ties to its freeway within
-  350 m along its chain of ways (the map cuts a ramp into ways); of two ramps into one node, the follower is lifted to
-  its leader where their decks touch within a deck's depth (1.6 m; lowered only within 0.6 m); and no parapet stands
+  same vector), and two ways of one deck in one tile are written as one piece; a ramp's deck where it overlaps its
+  freeway's, and two ramps that share a node where their decks overlap, are one surface (equal heights in the
+  heights' system); and no parapet stands
   inside another deck that stands over it by less than a deck's depth. `data/decks.py` rebuilds the decks as the page
   draws them, and the bake audits every deck of the map with it (`index.json` `decks`, each with where it is): decks
   that meet with a gap, decks that fold over themselves, decks of ways that join lying over one another more than 3 cm
@@ -382,8 +386,7 @@ load, and what a frame may cost is checked.
   signal it shares with W 152nd St, its mouth just south of that street's. It is not in the map: the two routes that
   end there (`att-hueoi`, `anza-hueoi`) wait at the limit line in the left-turn pocket, then draw their last metres by
   hand (`tail`). The walk drops for it (`DRIVES`), and I-405's three ramps that meet Inglewood Ave at grade south of it lie level
-  across the street's pavement (`RAMP_FEET`; heights.py had them climbing from the street's middle line, their
-  parapets standing in its far lanes).
+  across the street's pavement, as every ramp that meets a street at grade does.
 - **Routes and the car.** A route in `routes.json` is a path a car can drive, not a line on a map: the data script
   eases the map's roads into curves, plans the lane (least moving sideways), then drives a car along the lane's
   line (a wheelbase, a look ahead, hands that turn the wheel no faster than a turn a second) and stores what its
