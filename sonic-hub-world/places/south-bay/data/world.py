@@ -90,6 +90,7 @@ KX = math.cos(math.radians(LAT0)) * 111320.0; KZ = 110574.0
 T = 500.0
 LANE = 3.4
 FWY_LANE, FWY_SH = 3.66, {'motorway': (2.4, 3.0), 'motorway_link': (1.2, 2.4), 'trunk_link': (1.2, 2.4)}   # a freeway's lane (12 ft); its shoulders, inside and outside (Caltrans HDM 307: 10 ft outside; 4–10 ft inside)
+MORE_BOXES = []                           # 1 km blocks built beyond the world's box (main: blocks.txt)
 HT_UP = 0.15                              # a road higher than this anywhere is a structure
 HAUDIT = collections.Counter()
 ESA_BOX = (-280, 780, -270, 250)          # X0, X1, Z0, Z1 of places/esa-el-segundo-2015/data/osm2js.py
@@ -213,7 +214,8 @@ class World:
 def build(W, bounds):
     """→ (tiles, roads, junctions, service): everything the tiles hold, and the network for the routes"""
     BX0, BX1, BZ0, BZ1 = bounds
-    def near(p): return any(BX0 - 80 < x < BX1 + 80 and BZ0 - 80 < z < BZ1 + 80 for x, z in p)
+    def within(x, z, m=0.0): return (BX0 - m < x < BX1 + m and BZ0 - m < z < BZ1 + m) or any(a - m < x < b + m and c - m < z < d + m for a, b, c, d in MORE_BOXES)
+    def near(p): return any(within(x, z, 80) for x, z in p)
 
     # ── where the buildings stand (a street is not laid wider than the room between them; nothing is planted in one) ──
     CELL = 30.0
@@ -582,10 +584,10 @@ def build(W, bounds):
     tiles = collections.defaultdict(lambda: collections.defaultdict(list))
     SHEET = [tiles, None]
     def loc(p, i, j): return [v for x, z in p for v in (int(round((x - i * T) * 10)), int(round((z - j * T) * 10)))]
-    def inb(x, z): return BX0 <= x < BX1 and BZ0 <= z < BZ1 and (SHEET[1] is None or (SHEET[1][0] <= x < SHEET[1][2] and SHEET[1][1] <= z < SHEET[1][3]))
+    def inb(x, z): return within(x, z) and (SHEET[1] is None or (SHEET[1][0] <= x < SHEET[1][2] and SHEET[1][1] <= z < SHEET[1][3]))
     def square(i, j):
         """the square (i, j), cut to the sheet's rectangle: x0, z0, x1, z1 — or None where the sheet has none of it"""
-        if not (BX0 <= i * T + 1 < BX1 and BZ0 <= j * T + 1 < BZ1): return None
+        if not within(i * T + 1, j * T + 1): return None
         q = (i * T, j * T, (i + 1) * T, (j + 1) * T); R = SHEET[1]
         if R is not None: q = (max(q[0], R[0]), max(q[1], R[1]), min(q[2], R[2]), min(q[3], R[3]))
         return q if q[2] > q[0] and q[3] > q[1] else None
@@ -1427,7 +1429,8 @@ def parked(roads, service, spec):
         hw = r.get('hw', 2.5); o = spec['park'][4] if len(spec['park']) > 4 else hw + 2.9; x, z = px + rt[0] * sg * o, pz + rt[1] * sg * o; a = math.atan2(rt[1] * sg, rt[0] * sg)
         eye = (x - rt[0] * sg * 5.5 + u[0] * 2.0, z - rt[1] * sg * 5.5 + u[1] * 2.0)       # before the stall, a little to one side of it
     else:                                                                          # along the kerb, 1.1 m off it, on the walk beside it to look at it from
-        hw = r['hw']; o = hw - 1.15; x, z = px + rt[0] * sg * o, pz + rt[1] * sg * o; dirn = {'north': (0, -1), 'south': (0, 1), 'east': (1, 0), 'west': (-1, 0)}[nose]
+        # (park[4]: how far in from the kerb's line its middle stands; 1.15 m as the two kerbs by home were built)
+        hw = r['hw']; o = hw - (spec['park'][4] if len(spec['park']) > 4 else 1.15); x, z = px + rt[0] * sg * o, pz + rt[1] * sg * o; dirn = {'north': (0, -1), 'south': (0, 1), 'east': (1, 0), 'west': (-1, 0)}[nose]
         f = 1 if u[0] * dirn[0] + u[1] * dirn[1] > 0 else -1; a = math.atan2(u[1] * f, u[0] * f)
         e = hw + 1.6 if stand == 'walk' else -1.4                                  # on the walk beside it, or out in the way
         eye = (px + rt[0] * sg * e - u[0] * f * 3.8, pz + rt[1] * sg * e - u[1] * f * 3.8)
@@ -2374,7 +2377,7 @@ def stages_of(names):
 NOSE = {'south': 'east', 'north': 'west', 'east': 'north', 'west': 'south'}       # (traffic keeps right: the kerb on a way's south side is passed going east)
 def kerb_park(k):
     """the generic kerb: the route ends on the street at b; the car stands by that side's kerb, nose the way that side's traffic goes, he on the walk beside it"""
-    return dict(b=tuple(k['b']), park=(k['street'], k['side'], NOSE[k['side']], 'walk'))
+    return dict(b=tuple(k['b']), park=(k['street'], k['side'], NOSE[k['side']], 'walk') + ((k['inset'],) if 'inset' in k else ()))
 def ends(part, key):
     """a place's leave (or a spot's arrive) as a route's spec takes it"""
     part = resolve(dict(part)); out = {}
@@ -2459,9 +2462,9 @@ ROUTES = make_routes(region_places())
 # on (its `street`, the map's name; else the nearest street on the ground), on the place's side of it, the car's middle
 # where the stretch nearest the place's point lets it stand with its ends KERB_CLEAR m and more from any crossing's kerb
 # and inside the stretch; then the kerb manoeuvre (kerb_park: parked()). He stands on the walk beside the car's middle,
-# looking at the place; `walk` is the piece of walk there (KERB_WALK m either way along the kerb). The tiles know no
+# looking at the place; the car's side KERB_GAP from the kerb's face; `walk` is the piece of walk there (KERB_WALK m either way along the kerb). The tiles know no
 # hydrants or red kerbs: none is avoided.
-KERB_CLEAR, KERB_WALK, CAR_HALF = 6.0, 12.0, 2.4
+KERB_CLEAR, KERB_WALK, CAR_HALF, KERB_REACH, CAR_SIDE, KERB_GAP = 6.0, 12.0, 2.4, 80.0, 0.915, 0.45   # (CAR_SIDE: a Camry's half width; KERB_GAP: its side from the kerb's face)
 COMPASS = {'north': (0, -1), 'south': (0, 1), 'east': (1, 0), 'west': (-1, 0)}
 def xz_of(ll): return ((ll[1] - LON0) * KX, -(ll[0] - LAT0) * KZ)
 def kerb_spot(place, roads, S):
@@ -2474,6 +2477,7 @@ def kerb_spot(place, roads, S):
             d, t = ST.seg_dist(P, r['p'][k], r['p'][k + 1])
             if best is None or d < best[0]: best = (d, ri, k, t)
     if best is None: return None, 'no street%s near its point' % (' named ' + name if name else '')
+    if best[0] > KERB_REACH: return None, 'the map has no%s street within %.0f m of its point (the nearest is %.0f m off): its blocks are not fetched' % (' ' + name if name else '', KERB_REACH, best[0])
     _, ri, k, t = best; r = roads[ri]; (ax, az), (bx, bz) = r['p'][k], r['p'][k + 1]; u = unit(bx - ax, bz - az); rt = (-u[1], u[0])
     d0 = r['cl'][k] + t * (r['cl'][k + 1] - r['cl'][k]); sg = 1 if (P[0] - ax) * rt[0] + (P[1] - az) * rt[1] > 0 else -1
     nodes = set(r['nd']); cross = []                                                # where other streets meet it: their kerb from its node
@@ -2486,9 +2490,10 @@ def kerb_spot(place, roads, S):
     if d is None: return None, 'no stretch of kerb on its side of %s clear of its crossings within 200 m' % r['name']
     (bxz, i) = at(r['p'], r['cl'], d); u = unit(r['p'][i + 1][0] - r['p'][i][0], r['p'][i + 1][1] - r['p'][i][1]); rt = (-u[1], u[0])
     side = max(COMPASS, key=lambda c: COMPASS[c][0] * rt[0] * sg + COMPASS[c][1] * rt[1] * sg)
-    kerb = dict(b=[round(bxz[0], 2), round(bxz[1], 2)], street=r['name'], side=side, words=shown(r))
+    kf = S['hwf'](r, d)                                                            # (the kerb's face, from the way's line: the streets' own)
+    kerb = dict(b=[round(bxz[0], 2), round(bxz[1], 2)], street=r['name'], side=side, words=shown(r), inset=round(r['hw'] - (kf - CAR_SIDE - KERB_GAP), 3))
     pk = parked(roads, [], dict(park=kerb_park(kerb)['park'], b=tuple(kerb['b'])))
-    _, w = ST.side_of(r, sg); hw = r['hw']; fx, fz = bxz[0] + rt[0] * sg * (hw + w / 2), bxz[1] + rt[1] * sg * (hw + w / 2)
+    _, w = ST.side_of(r, sg); hw = kf; fx, fz = bxz[0] + rt[0] * sg * (hw + w / 2), bxz[1] + rt[1] * sg * (hw + w / 2)
     hd = lambda dx, dz: round((math.degrees(math.atan2(dz, dx)) + 90) % 360, 1)
     walk = [at(r['p'], r['cl'], max(0, min(r['cl'][-1], d + e)))[0] for e in range(-int(KERB_WALK), int(KERB_WALK) + 1, 2)]
     band = lambda o: [(round(x + rt[0] * sg * o, 2), round(z + rt[1] * sg * o, 2)) for x, z in walk]
@@ -2584,10 +2589,14 @@ def main():
     out = sys.argv[1]; W = World(sys.argv[2:])
     # The tiles this run makes: El Segundo's square as before (x −1000…2000, z −2000…1000), and every tile within 1 km of
     # a route or in the ground round home where he may walk. (Its data: fetch.py, blocks.txt.)
-    # The box it builds reaches east as far as the 1 km blocks fetched for it (blocks.txt b<I>_<J>: a place further east is
-    # given its map by fetching its blocks — fetch.py --add — and nothing else).
-    east = max([5000.0] + [1000.0 * (int(l.split()[0][1:].split('_')[0]) + 1) for l in open(os.path.join(HERE, 'blocks.txt')) if re.match(r'b-?\d+_-?\d+\s', l)])
-    bounds = (-1000.0, east, -2000.0, 10500.0); t0 = time.time()
+    # The box it builds, and beyond it each 1 km block fetched for it (blocks.txt b<I>_<J> outside the box: a place further
+    # off is given its map by fetching its blocks — fetch.py --add — and nothing else; only what lies in those blocks comes in).
+    bounds = (-1000.0, 5000.0, -2000.0, 10500.0); t0 = time.time()
+    for l in open(os.path.join(HERE, 'blocks.txt')):
+        m = re.match(r'b(-?\d+)_(-?\d+)\s', l)
+        if m:
+            I, J = int(m.group(1)), int(m.group(2)); b = (1000.0 * I, 1000.0 * (I + 1), 1000.0 * J, 1000.0 * (J + 1))
+            if b[0] >= bounds[1] or b[1] <= bounds[0] or b[2] >= bounds[3] or b[3] <= bounds[2]: MORE_BOXES.append(b)   # (a block the box cuts stays cut)
     tiles, roads, service, counts, S, place = build(W, bounds); print('built in %.0f s' % (time.time() - t0), flush=True)
     # the decks' audits, over every deck of the map (decks.py: the decks as the page draws them, from the tiles): each a
     # list of places, written to index.json `decks` with where each is

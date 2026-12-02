@@ -345,7 +345,8 @@ if (process.env.PART === 'routes' || ARRIVALS) {
     const { page, logs } = await open({ width: 390, height: 844 }, true);
     const r = await page.evaluate(async ({ id, when }) => {
       const W = window.__world; await W.goTo(id, { when });
-      for (let k = 0; k < 200 && (document.getElementById('fade').classList.contains('on') || !W.settledWithin(60)); k++) await new Promise(f => setTimeout(f, 100));
+      for (let k = 0; k < 600 && (document.getElementById('fade').classList.contains('on') || !W.settled(1)); k++) { W.step(1 / 30); await new Promise(f => setTimeout(f, 20)); }   // (the ground streams as the world steps)
+      for (let k = 0; k < 4; k++) W.step(1 / 30);
       const Th = await import('https://cdnjs.cloudflare.com/ajax/libs/three.js/0.170.0/three.module.min.js'), ray = new Th.Raycaster(); ray.far = 6;
       const solid = W.scene().children.filter(o => o.name === 'tiles'), down = (x, z) => { ray.set(new Th.Vector3(x, 3, z), new Th.Vector3(0, -1, 0)); const h = ray.intersectObjects(solid, true).find(h => !h.object.isSprite && !h.object.isInstancedMesh); return h ? h.point.y : null; };
       const f = W.foot(), car = W.myCar(), w = W.walks().find(x => x.id === (f && f.site));
