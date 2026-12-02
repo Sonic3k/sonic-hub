@@ -83,7 +83,7 @@ index.json also holds `streets`: what streets.py counted of what it laid out (cr
 by the rule, limit lines, corners, kerb…) and of what must never be (a limit line inside a crosswalk, a corner whose
 outline crosses itself…) — places/south-bay/checks.mjs holds the tiles to it.
 """
-import sys, os, math, time, json, heapq, bisect, hashlib, collections, xml.etree.ElementTree as ET
+import sys, os, re, math, time, json, heapq, bisect, hashlib, collections, xml.etree.ElementTree as ET
 
 LAT0, LON0 = 33.92290, -118.39500
 KX = math.cos(math.radians(LAT0)) * 111320.0; KZ = 110574.0
@@ -2451,7 +2451,52 @@ def make_routes(places):
                 sp['rule'] = 'quickest'; out.append(sp)
     return out
 
-ROUTES = make_routes(region_places())          # (the places the atlas gives spots; main() adds those the bake finds a kerb for)
+ROUTES = make_routes(region_places())
+
+# ── a place from one line (atlas level 1: its point `at` [lat, lon], no spot): where the car stands and where he stands ──
+# The rule of the streets' own kerbside parking (streets.py: S['sides'], the kerb's stretches with a walk behind them —
+# cut where a crossing's corner or a driveway's apron is — and the parked cars' car_clear): on the street the place is
+# on (its `street`, the map's name; else the nearest street on the ground), on the place's side of it, the car's middle
+# where the stretch nearest the place's point lets it stand with its ends KERB_CLEAR m and more from any crossing's kerb
+# and inside the stretch; then the kerb manoeuvre (kerb_park: parked()). He stands on the walk beside the car's middle,
+# looking at the place; `walk` is the piece of walk there (KERB_WALK m either way along the kerb). The tiles know no
+# hydrants or red kerbs: none is avoided.
+KERB_CLEAR, KERB_WALK, CAR_HALF = 6.0, 12.0, 2.4
+COMPASS = {'north': (0, -1), 'south': (0, 1), 'east': (1, 0), 'west': (-1, 0)}
+def xz_of(ll): return ((ll[1] - LON0) * KX, -(ll[0] - LAT0) * KZ)
+def kerb_spot(place, roads, S):
+    P = xz_of(place['at']); name = place.get('street')
+    ground = lambda r: not r['bridge'] and r.get('cls') not in ('motorway', 'motorway_link', 'trunk_link', 'primary_link', 'secondary_link', 'tertiary_link') and r.get('name')
+    best = None
+    for ri, r in enumerate(roads):
+        if not ground(r) or (name and r['name'] != name): continue
+        for k in range(len(r['p']) - 1):
+            d, t = ST.seg_dist(P, r['p'][k], r['p'][k + 1])
+            if best is None or d < best[0]: best = (d, ri, k, t)
+    if best is None: return None, 'no street%s near its point' % (' named ' + name if name else '')
+    _, ri, k, t = best; r = roads[ri]; (ax, az), (bx, bz) = r['p'][k], r['p'][k + 1]; u = unit(bx - ax, bz - az); rt = (-u[1], u[0])
+    d0 = r['cl'][k] + t * (r['cl'][k + 1] - r['cl'][k]); sg = 1 if (P[0] - ax) * rt[0] + (P[1] - az) * rt[1] > 0 else -1
+    nodes = set(r['nd']); cross = []                                                # where other streets meet it: their kerb from its node
+    for q in roads:
+        if q is r or q['bridge']: continue
+        for n in set(q['nd']) & nodes: cross.append((r['cl'][r['nd'].index(n)], q.get('hw', 3.0)))
+    runs = S['sides'].get((ri, sg), [])
+    ok = lambda d: any(a + CAR_HALF + 0.2 <= d <= b - CAR_HALF - 0.2 for a, b in runs) and all(abs(d - c) >= CAR_HALF + KERB_CLEAR + hw for c, hw in cross)
+    cand = sorted((abs(i * 0.5), d0 + i * 0.5) for i in range(-400, 401)); d = next((d for _, d in cand if 0 <= d <= r['cl'][-1] and ok(d)), None)
+    if d is None: return None, 'no stretch of kerb on its side of %s clear of its crossings within 200 m' % r['name']
+    (bxz, i) = at(r['p'], r['cl'], d); u = unit(r['p'][i + 1][0] - r['p'][i][0], r['p'][i + 1][1] - r['p'][i][1]); rt = (-u[1], u[0])
+    side = max(COMPASS, key=lambda c: COMPASS[c][0] * rt[0] * sg + COMPASS[c][1] * rt[1] * sg)
+    kerb = dict(b=[round(bxz[0], 2), round(bxz[1], 2)], street=r['name'], side=side, words=shown(r))
+    pk = parked(roads, [], dict(park=kerb_park(kerb)['park'], b=tuple(kerb['b'])))
+    _, w = ST.side_of(r, sg); hw = r['hw']; fx, fz = bxz[0] + rt[0] * sg * (hw + w / 2), bxz[1] + rt[1] * sg * (hw + w / 2)
+    hd = lambda dx, dz: round((math.degrees(math.atan2(dz, dx)) + 90) % 360, 1)
+    walk = [at(r['p'], r['cl'], max(0, min(r['cl'][-1], d + e)))[0] for e in range(-int(KERB_WALK), int(KERB_WALK) + 1, 2)]
+    band = lambda o: [(round(x + rt[0] * sg * o, 2), round(z + rt[1] * sg * o, 2)) for x, z in walk]
+    lo = [p for p in band(hw + 0.05)]; hi = [p for p in band(hw + w - 0.05)][::-1]
+    return dict(id='le-duong', name='lề đường', car=[pk['x'], pk['z'], hd(math.cos(pk['a']), math.sin(pk['a'])), 0.0], foot=[round(fx, 2), round(fz, 2), hd(P[0] - fx, P[1] - fz)],
+                street=r['name'], walk=[list(p) for p in lo + hi], kerb=kerb,
+                src='the bake (world.py kerb_spot): the kerb of %s on the place\'s side, nearest its point, clear of crossings by %.0f m' % (r['name'], KERB_CLEAR)), None
+          # (the places the atlas gives spots; main() adds those the bake finds a kerb for)
 # ── bridges: how a bridge meets what is under it ──
 # A bridge's piers (bents: one column under a ramp, two or three across a freeway's deck, a cap over them) stand on
 # ground nothing else uses (world.py: ground_free, under_deck) — never on a street's pavement, a walk, an apron, the
@@ -2539,7 +2584,10 @@ def main():
     out = sys.argv[1]; W = World(sys.argv[2:])
     # The tiles this run makes: El Segundo's square as before (x −1000…2000, z −2000…1000), and every tile within 1 km of
     # a route or in the ground round home where he may walk. (Its data: fetch.py, blocks.txt.)
-    bounds = (-1000.0, 5000.0, -2000.0, 10500.0); t0 = time.time()
+    # The box it builds reaches east as far as the 1 km blocks fetched for it (blocks.txt b<I>_<J>: a place further east is
+    # given its map by fetching its blocks — fetch.py --add — and nothing else).
+    east = max([5000.0] + [1000.0 * (int(l.split()[0][1:].split('_')[0]) + 1) for l in open(os.path.join(HERE, 'blocks.txt')) if re.match(r'b-?\d+_-?\d+\s', l)])
+    bounds = (-1000.0, east, -2000.0, 10500.0); t0 = time.time()
     tiles, roads, service, counts, S, place = build(W, bounds); print('built in %.0f s' % (time.time() - t0), flush=True)
     # the decks' audits, over every deck of the map (decks.py: the decks as the page draws them, from the tiles): each a
     # list of places, written to index.json `decks` with where each is
@@ -2547,12 +2595,25 @@ def main():
         import pickle; pickle.dump(dict(tiles={k: dict(v) for k, v in tiles.items()}, pieces=DECK_PIECES, roads=[{k: r.get(k) for k in ('id', 'nd', 'p', 'cl', 'cls', 'hp', 'struct', 'lanes', 'w', 'tg')} for r in roads]), open(os.environ['DECKS_DUMP'], 'wb'))
     t1 = time.time(); DECK_AUDIT.update(DK.audits(tiles, DECK_PIECES, roads, HT.height, CLEAR=HT.CLEAR, HT_UP=HT_UP))
     print(' decks\' audits (%.0f s):' % (time.time() - t1), {k: len(DK._places(v)) for k, v in DECK_AUDIT.items()}, flush=True)
-    routes = []
-    for spec in [s for s in ROUTES if not os.environ.get('ONLY') or s['id'] in os.environ['ONLY'].split(',')]:   # (ONLY=id,…: a quick bake of some routes, while working on them)
+    # the places of the atlas at level 1 with no spot: their kerb spot by rule (kerb_spot), then the routes of every place
+    found, unplaced = {}, []
+    for p in ATLAS['places']:
+        if p['region'] != REGION or p.get('level', 0) < 1 or p.get('spots') or not p.get('at'): continue
+        sp, why = kerb_spot(p, roads, S)
+        if sp: found[p['id']] = [sp]; print(' place %s: its kerb spot on %s, car %s, he %s' % (p['id'], sp['street'], sp['car'], sp['foot']), flush=True)
+        else: unplaced.append(dict(id=p['id'], why=why)); print(' place %s: NO kerb spot:' % p['id'], why, flush=True)
+    specs = make_routes(region_places(found)) if found else ROUTES
+    routes, failed = [], []
+    for spec in [s for s in specs if not os.environ.get('ONLY') or s['id'] in os.environ['ONLY'].split(',')]:   # (ONLY=id,…: a quick bake of some routes, while working on them)
         spec = dict(spec)
         for k in ('a', 'b'):
             if spec.get(k) is None: la, lo = spec[k + '_ll']; spec[k] = ((lo - LON0) * KX, -(la - LAT0) * KZ)
-        t1 = time.time(); routes.append(route(W, roads, service, S, spec)); print(' route %s in %.0f s' % (spec['id'], time.time() - t1), flush=True)
+        t1 = time.time()
+        try: routes.append(route(W, roads, service, S, spec))
+        except (SystemExit, AssertionError) as e:                                   # (a route the map gives no way for, or whose own asserts fail: held with why, the bake goes on)
+            if spec.get('rule') != 'quickest' and not spec['toPlace'] in found and not spec['fromPlace'] in found: raise
+            failed.append(dict(id=spec['id'], why=['the builder could not make it: %s' % (e,)])); print(' route %s FAILED: %s' % (spec['id'], e), flush=True); continue
+        print(' route %s in %.0f s' % (spec['id'], time.time() - t1), flush=True)
     # where his car is put at the end of a route home no car of the street's stands (those were put along the kerbs
     # first): none within a car's length and a metre of it, front or back, in its own lane of parking
     gone = 0
@@ -2621,7 +2682,7 @@ def main():
     # The routes' audit: what the checks would find wrong with a route's line, measured here on every route built, so that
     # no route brings it back unseen. A route that fails is HELD: built, but not offered (left out of routes.json and of
     # routes/, listed in index.json `held` with why): the page then says there is no drive from there yet.
-    held = []; walls = parapets(tiles); down = DK.Down(tiles, ground=True)              # (the decks and the ground's walks, aprons, medians: what the checks' rays meet)
+    held = list(failed); walls = parapets(tiles); down = DK.Down(tiles, ground=True)              # (the decks and the ground's walks, aprons, medians: what the checks' rays meet)
     for r in routes:
         why = audit(r, walls, down)
         if why: held.append(dict(id=r['id'], why=why))
@@ -2640,6 +2701,15 @@ def main():
     with open(os.path.join(out, 'routes.json'), 'w') as f:
         json.dump([dict(id=r['id'], name=r['name'], frm=r['frm'], to=r['to'], length=r['length'], home=r.get('home'), by=r.get('by'),
                         **{k: r[k] for k in ('kind', 'fromPlace', 'fromSpot', 'toPlace', 'toSpot', 'via', 'park', 'start') if k in r}) for r in routes], f, separators=(',', ':'), ensure_ascii=False)
+    # the spots the bake found (places at level 1): world/places.json, the atlas's shape of a spot (the page reads either);
+    # the car's height there is where the route arriving at it ends
+    for pid, sps in found.items():
+        for sp in sps:
+            r = next((r for r in routes if r.get('toPlace') == pid and r.get('toSpot') == sp['id'] and r.get('y')), None)
+            if r: sp['car'][3] = round(r['y'][-1] / 1000.0, 3)
+    with open(os.path.join(out, 'places.json'), 'w') as f:
+        json.dump(dict(note='Written by places/south-bay/data/world.py: do not edit. The spots the bake found for the atlas\'s places at level 1 (a point and its times, no spot): at the kerb of its street (world.py kerb_spot). The shape of an atlas spot.',
+                       places={pid: dict(spots=[{k: v for k, v in sp.items() if k != 'kerb'} for sp in sps]) for pid, sps in found.items()}, unplaced=unplaced), f, ensure_ascii=False, indent=1)
     with open(os.path.join(out, 'index.json'), 'w') as f:
         json.dump(dict(v=1, tile=T, origin=[LAT0, LON0], bounds=bounds, tiles=index, held=HELD_ROUTES, signals=S['audit']['signals'], counts={k: round(v) for k, v in counts.items()}, long_spans=LONG_SPANS, steps=STEPS, decks={k: dict(n=len(DK._places(v)), at=[list(q[0]) + [q[1]] for q in DK._places(v)]) for k, v in DECK_AUDIT.items()}, abutments_out=ABUT_OUT, over_walk=OVER_WALK, streets={k: round(v) for k, v in sorted(S['audit'].items())}), f, separators=(',', ':'))
     print(len(index), 'tiles,', total // 1024, 'kB;', dict(counts))

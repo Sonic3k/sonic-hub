@@ -12,6 +12,19 @@
 import ATLAS from '../atlas/atlas.json' with { type: 'json' };
 
 export { ATLAS };
+for (const p of ATLAS.places) p.spots = p.spots || [];                           // (a place at level 1 has none in the atlas: the bake finds them)
+/** a place the atlas gives no spot (level 1: its point and its times) takes the spots its region's bake found for it
+    (world/<region>/places.json, written by data/world.py: the kerb of its street) — the same shape as an atlas spot */
+export function withBaked(baked, A = ATLAS) {
+  for (const [id, b] of Object.entries((baked && baked.places) || {})) { const p = A.places.find(q => q.id === id); if (p && !p.spots.length) p.spots = (b.spots || []).map(s => ({ ...s, baked: true })); }
+}
+/** a baked spot's piece of walk as the walker's areas take it (rectangles x0, z0, x1, z1): one per 2 m of the walk's polygon */
+export function walkRects(sp) {
+  const w = sp.walk || [], n = w.length / 2, out = [];
+  for (let i = 0; i + 1 < n; i++) { const q = [w[i], w[i + 1], w[w.length - 2 - i], w[w.length - 1 - i]]; const xs = q.map(p => p[0]), zs = q.map(p => p[1]);
+    out.push([Math.min(...xs), Math.min(...zs), Math.max(...xs), Math.max(...zs)].map(v => +v.toFixed(2))); }
+  return out;
+}
 
 /* ── dates ── */
 const two = v => String(v).padStart(2, '0');
