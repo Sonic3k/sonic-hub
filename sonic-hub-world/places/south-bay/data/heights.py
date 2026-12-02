@@ -39,7 +39,7 @@ STEP = 10.0
 EXAMPLES = []
 DEBUG, DEBUG_IDS = {}, set()
 PAIRS = {}                                                                        # (leader id, follower id) → (turns, touching samples, the far end's move): set by solve, for a look
-KERB = {}
+JUNCTIONS = {}                                                                 # the samples where streets meet (held to the ground): set by solve
 TIES = []                                                                         # (ramp's sample, freeway's road, where along it): set by vertical_curves, for the rounding after it
 
 def _cross(a, b, c, d):
@@ -149,12 +149,12 @@ def solve(roads, rails=()):
                 w = v - (G2 if steepest else g) * d if up else v + (g if gentle else G2) * d
                 if (w > val[j] + 1e-9) if up else (w < val[j] - 1e-9): val[j] = w; heapq.heappush(pq, (-w if up else w, j))
         return val
-    KERB.clear()                                                          # a junction of streets → how far from it a ramp is still on the street: its half width and a walk (3 m)
+    JUNCTIONS.clear()                                                     # a junction of streets → how far from it a ramp may still be on the street: its half width and a walk (3 m)
     for ri, r in enumerate(roads):
         if r['cls'] in FWY or r['bridge']: continue
         for n in r['nd']:
             q = at_node.get(n)
-            if q is not None and U0[q] == 0.0: KERB[q] = max(KERB.get(q, 0.0), r['w'] / 2 + 3.0)
+            if q is not None and U0[q] == 0.0: JUNCTIONS[q] = max(JUNCTIONS.get(q, 0.0), r['w'] / 2 + 3.0)
     U = spread(U0, False); Ug = spread(U0, False, gentle=True)            # (Ug: as high as a road may be coming down to a junction at its own gentle grade)
     U2 = list(U0)                                                         # … and the steepest a ramp is ever made, where there is no other way to clear what it passes over: 15 %
     for _ in range(1):
@@ -240,9 +240,9 @@ def solve(roads, rails=()):
         if own1 == len(chain) and U[chain[-1][1]] == 0.0:
             chain = chain + [(chain[-1][0] + STEP * j, chain[-1][1]) for j in range(1, n_lv + 1)]
         ds = [d for d, _ in chain]; v = [max(0.0, h[s]) for _, s in chain]; half = (180.0 if cls == 'motorway' else 120.0) / 2; n = len(ds)
-        jd = [(d, KERB.get(q, 0.0)) for d, q in chain if U[q] == 0.0]
-        on_street = [any(abs(d - dj) <= wj for dj, wj in jd) for d in ds]          # (a ramp on the street's pavement and walk lies on the ground: not rounded up off it)
-        edge = [min((abs(d - dj) - wj for dj, wj in jd), default=1e9) for d in ds]  # (how far beyond the street's edge: the ramp's foot there is fixed, as a chain's end is — its curve is laid by vertical_curves, on the ramp's side)
+        gr_ = ground_run(chain, h); on_street = [i in gr_ for i in range(n)]         # (a ramp on the ground from a junction of streets, as the rule has it: not rounded up off it)
+        gd_ = [ds[i] for i in gr_]
+        edge = [min((abs(d - g) for g in gd_), default=1e9) for d in ds]           # (how far from where it leaves the ground: fixed there, as a chain's end is — its curve is laid by vertical_curves, on the ramp's side)
         reach = lambda r: (lambda i: 0.0 if U[chain[i][1]] == 0.0 or on_street[i] else min(r, ds[i] - ds[0], ds[-1] - ds[i], edge[i]))   # (as far on either side; a chain's ends and a junction of streets on it stay as they are)
         low = [v[i] - (0.3 if s in held else 1.5) for i, (_, s) in enumerate(chain)]   # (no more off than that: 0.3 m over what is crossed, 1.5 m where nothing is under it)
         r1 = [max(m, q) for m, q in zip(_tri(ds, v, half, reach(half)), low)]
@@ -538,18 +538,16 @@ def vertical_curves(roads, rails, rs, pos, at_node, chains, ccls, cross, sample,
     for ur, ud, lo, c in cross:
         if ur is not None and lo[0] == 'r': q = sample(lo[1], lo[2]); over[q] = min(over[q], env[sample(ur, ud)] - c)
     raised = 0.0; crossing = {sample(ur, ud) for ur, ud, lo, c in cross if ur is not None}
-    kerb = KERB
     for chain, cls in zip(chains, ccls):
         if cls != 'motorway_link': continue
-        jd = [(d, kerb.get(q, 0.0)) for d, q in chain if U[q] == 0.0]
-        street = lambda d: any(abs(d - dj) <= wj for dj, wj in jd)
-        fx = [i for i, (d, q) in enumerate(chain) if i in (0, len(chain) - 1) or U[q] == 0.0 or q in pinned or q in crossing or street(d)]
+        gr_ = ground_run(chain, env); street = lambda i: i in gr_
+        fx = [i for i, (d, q) in enumerate(chain) if i in (0, len(chain) - 1) or U[q] == 0.0 or q in pinned or q in crossing or i in gr_]
         for i0, i1 in zip(fx, fx[1:]):
-            if i1 - i0 < 2 or not (street(chain[i0][0]) or street(chain[i1][0])): continue   # (the stretch from a street to the next fixed point: between two points up on the freeways a connector's crests over what it crosses are left as the rounds made them)
+            if i1 - i0 < 2 or not (street(i0) or street(i1)): continue   # (the stretch from a street to the next fixed point: between two points up on the freeways a connector's crests over what it crosses are left as the rounds made them)
             seg = chain[i0:i1 + 1]; xs = [d for d, _ in seg]; lo = [env[q] for _, q in seg]
             hi = [lo[i] if i in (0, len(seg) - 1) else max(lo[i], min(over[q], max(U[q], base[q]))) for i, (_, q) in enumerate(seg)]
             ys = taut(xs, lo, hi)
-            for e_ in ((0,) if street(xs[0]) else ()) + ((1,) if street(xs[-1]) else ()):   # (at the street's edge the ramp leaves LEVEL: a vertical curve of 1 m/s² at a ramp's 20 m/s, all on the ramp's side, into the line to the string's first bend)
+            for e_ in ((0,) if street(i0) else ()) + ((1,) if street(i1) else ()):   # (at the street's edge the ramp leaves LEVEL: a vertical curve of 1 m/s² at a ramp's 20 m/s, all on the ramp's side, into the line to the string's first bend)
                 X_ = xs if e_ == 0 else [xs[-1] - x for x in xs[::-1]]; Y_ = ys if e_ == 0 else ys[::-1]
                 k_ = 1.0 / 400.0; x0, y0 = X_[0], Y_[0]
                 j = next((m for m in range(2, len(X_)) if abs((Y_[m] - y0) * (X_[m - 1] - x0) - (Y_[m - 1] - y0) * (X_[m] - x0)) > 1e-3 * (X_[m] - x0)), len(X_) - 1)
@@ -563,6 +561,19 @@ def vertical_curves(roads, rails, rs, pos, at_node, chains, ccls, cross, sample,
                 if t > env[q] + 1e-6: raised = max(raised, t - env[q]); env[q] = t
     audit['ramps pulled taut between their fixed points, most m raised'] = round(raised, 2)
     return env
+
+def ground_run(chain, vals, up=0.05):
+    """the indices of a chain's samples held at a junction of streets: the junction itself. (world.py holds a ramp level
+    across the street it meets, from the node on, so long as heights.py leaves it up to within 2 m of the node: it is
+    not cut there. Held on the ground here as far as the street's half width and walk, the I-105 exit to Nash St was cut
+    where it left the ground, no longer held, and came down in a corner — 2.7 m/s².)"""
+    out = set(); n = len(chain)
+    for i, (d0, q) in enumerate(chain):
+        if vals[q] > up or q not in JUNCTIONS: continue
+        for step in (-1, 1):
+            j = i
+            while 0 <= j < n and vals[chain[j][1]] <= up and abs(chain[j][0] - d0) <= 0.0: out.add(j); j += step
+    return out
 
 def taut(xs, lo, hi):
     """the string pulled taut from (xs[0], lo[0]) to (xs[-1], lo[-1]) between lo and hi (lo ≤ hi; lo = hi at the ends
