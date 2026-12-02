@@ -217,3 +217,34 @@ T4 the eight pointed corners · T5 Prairie/Amie yellow edges.
   checks; to do: copy w8 into world/, build, shots.mjs p1, then restore world/ with git checkout).
 - Checks running at stop time on the merged branch (dist from the committed world): chk2/places.log (PART=places), then
   chk2/full-esa-att.log (the whole file, ROUTES=esa-att). Not read before the stop.
+
+## heights (round 6, worker `heights`, from 2/12 19:20 VN; branch ai/w6-heights from origin/ai/world-core 8064193)
+Scratch /home/claude/esa/heights/. Tools: `srun.py <out.pkl> [hin.pkl] [n]` the system's solve on decks2's pickled
+input (5–10 s; with n: the n worst of each broken kind, with what a sample is tied to); `cmp.py a b [hin] [n]` every
+road's largest height difference (absent = 0); `pr.py id,… a.pkl b.pkl` profiles side by side; `why.py id,… a b` a
+way's crossings and its end nodes' ways; `near.py x z R cls a b`. old.pkl/oldw.pkl = today's solver on hin/hin_wide.
+
+### 1. The wall on the walk at (2306, 736) — DONE, 3fdac17
+- Not the abutment of 159601735 (decks2's rule never fired because that abutment's foot is NOT on paving). The wall is
+  I-405's own fill wall (tile 4_1 piece 17, right side, segment from the point 2 m before its joint with its bridge
+  to the joint). structure() tested the foot on its way's points (6 m); the piece has a point 2 m from the joint
+  (squaring) and, merged, the joint inside; the merged joint took 'no wall' (bit 7) from the bridge side only, so that
+  segment kept its wall and its foot at the joint, squared as the page squares it, lay 0.3 m into the walk.
+- Rule (world.py walls_as_drawn, after merge_pieces): every wall segment and abutment tested again on the cross-section
+  tilework.js draws; over paving there is none. Bake: 2 segments left out, 0 abutments; routes unchanged; walls.mjs
+  lists no foot on the walk. decks2's five lines removed (folded in).
+
+### 2. The heights as one system — heights_sys.py, behind HEIGHTS=system (heights.solve's first lines)
+- unknowns: heights.py's samples (one per node, crossings, ≤ 10 m) + a sample at each ramp foot's edge. Fixed 0:
+  nodes where streets meet (heights.py's rule), a ramp's foot across the street's half width (max w/2 of the streets
+  at its node, ≤ a third of the ramp), ramp ends at the data's edge (degree-1 nodes of links; GUESSED, 9).
+- LP (scipy linprog HiGHS), per part of the graph (union of edges not through a fixed sample, crossings, ties); parts
+  with no raised bound stay 0. Rows: |Δh| = t; t − o1 ≤ gentle·d; t − o2 ≤ steepest·d; t − o3 ≤ 15 %·d; second
+  difference within κ(d1+d2)/2 + q (κ = 1/v², v 29/20/15 m/s); upper − lower ≥ clearance − x; tie |h − interp| ≤ p.
+  Cost: 1·h·length (×10 on a street not a bridge) + 650·t + 200·o1 + 1e5·o2 + 1e7·o3 + 1e6·q + 1e5·x + 1e4·p.
+- Ties (one surface): a sample of a ramp or a carriageway whose line is within 45° of a motorway's (same ref for a
+  carriageway), decks overlapping by 0.3 m, the two not crossing, and the map's level (layer, bridge) the same.
+- First numbers (hin.pkl): solve 7 s, 1 part, optimal. P1 offline: narrow vs wide box 11 roads differ, all within
+  140 m of the narrow box's edge x = 5000 (roads beyond it missing in the narrow input) — today's solver: 153 roads,
+  7.3 m, up to 5 km away. Broken: clearance 19, steepest grade 58 (15 %: 2), curve 13, ties 101 (≤ 0.31 m, mutual
+  ties of the 105/405 carriageways and ramps beside them).

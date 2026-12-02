@@ -1,0 +1,304 @@
+"""The heights of the roads that leave the ground as ONE system (heights.py's solve, behind HEIGHTS=system until the
+proofs hold; see NOTES.md "## heights").
+
+One unknown per sample of the map's graph (every node — one height whatever ways share it —, every crossing, every
+≤ 10 m between), all the constraints at once, and among the profiles that keep them the one a road engineer draws:
+as low as the crossings allow, not coming down between two raised parts close to each other only to climb again,
+gentle where there is room. A linear programme (scipy's HiGHS), solved to its optimum per part of the graph that
+touches nothing of another (so a wider map leaves the old ground alone). No chains, no order, no rounds.
+
+The numbers are heights.py's, from Caltrans' Highway Design Manual (README, bridges): CLEAR 6.6 m surface to surface
+over a road (16.5 ft + a 1.6 m deck), 8.2 over a track, a freeway's bridge over nothing known 5.2 (guessed); grades:
+a freeway 3 % (its most 5 %), a ramp 5.5 % (8 %), a street 5 % (7.5 %), 15 % only where a crossing leaves no room
+(each such place listed); a vertical curve no sharper than 1 m/s² at the way's design speed (a freeway 29 m/s, a ramp
+20 m/s, a street 15 m/s — the street's guessed); where a ramp meets a street at grade it lies on the street across
+the street's half width (the foot)."""
+import math, collections, bisect
+import numpy as np, scipy.sparse as sp
+from scipy.optimize import linprog
+import heights as H
+
+FWY = H.FWY
+def kappa(r):                                                                     # 1/m: the sharpest crest or sag, a / v²
+    v = 29.0 if r['cls'] in ('motorway', 'trunk') else 20.0 if r['cls'].endswith('_link') else 15.0
+    return 1.0 / (v * v)
+# the objective's weights (per metre of way): height 1 (×10 on a street not tagged a bridge: streets lie on the ground
+# unless a bridge needs them up); a metre of rise or fall FILL (650: a stretch between two raised parts shorter than
+# 2 × 650 m stays up, as heights.py's FILL rule); a metre dropped beyond the gentle grade 200 (gentle wherever the
+# height saved is less than 200 m² for each metre: a ramp comes down steeper only where the room is short); the
+# limits broken (steepest grade, curve, clearance, one surface) cost more than anything else in the sum
+W_H, W_STREET, W_V, W_G, W_STEEP, W_K, W_X, W_TIE = 1.0, 10.0, H.FILL, 200.0, 1e5, 1e6, 1e5, 1e4
+TIE_ANG, TIE_MARGIN = 45.0, 0.3                                                    # ° and m: lines this near parallel, decks overlapping by this much: one surface
+
+def _crossings(roads, rails, audit):
+    lay = lambda r: r['layer'] if r['layer'] or not r['bridge'] else 1
+    G = collections.defaultdict(list); CELL = 60.0
+    segs = [(('r', ri), k, r['p'][k], r['p'][k + 1]) for ri, r in enumerate(roads) for k in range(len(r['p']) - 1)]
+    segs += [(('t', ti), k, t[1][k], t[1][k + 1]) for ti, t in enumerate(rails) for k in range(len(t[1]) - 1)]
+    for si, (w, k, a, b) in enumerate(segs):
+        for gx in range(int(math.floor(min(a[0], b[0]) / CELL)), int(math.floor(max(a[0], b[0]) / CELL)) + 1):
+            for gz in range(int(math.floor(min(a[1], b[1]) / CELL)), int(math.floor(max(a[1], b[1]) / CELL)) + 1): G[(gx, gz)].append(si)
+    pairs = set(); cross = []
+    for cell in G.values():
+        for i in range(len(cell)):
+            for j in range(i + 1, len(cell)):
+                si, sj = min(cell[i], cell[j]), max(cell[i], cell[j])
+                if (si, sj) in pairs: continue
+                pairs.add((si, sj)); A, B = segs[si], segs[sj]
+                if A[0] == B[0]: continue
+                x = H._cross(A[2], A[3], B[2], B[3])
+                if not x: continue
+                ends = []
+                for (w, k, a, b), t in ((A, x[0]), (B, x[1])):
+                    if w[0] == 'r': r = roads[w[1]]; ends.append((w, r['cl'][k] + (r['cl'][k + 1] - r['cl'][k]) * t, lay(r), r['bridge']))
+                    else: ends.append((w, 0.0, rails[w[1]][2], True))
+                (wa, da, la, ba), (wb, db, lb, bb) = ends
+                if la == lb and ba == bb: audit['crossings with no level between them'] += 1; continue
+                up, lo = ((wa, da), (wb, db)) if (la, ba) > (lb, bb) else ((wb, db), (wa, da))
+                if up[0][0] == 't': cross.append((None, None, ('r', lo[0][1], lo[1]), rails[up[0][1]][3] - 1.7 - 5.0)); continue
+                cross.append((up[0][1], up[1], (lo[0][0], lo[0][1], lo[1]), H.CLEAR_RAIL if lo[0][0] == 't' else H.CLEAR))
+    return cross
+
+def solve(roads, rails=(), report=None):
+    audit = collections.Counter()
+    cross = _crossings(roads, rails, audit); audit['crossings'] = len(cross)
+    street = lambda r: r['cls'] not in FWY and not r['bridge']
+    # ── the ground: where streets meet (heights.py's rule), and a ramp's foot across the street it meets ──
+    names = collections.defaultdict(set); at = collections.defaultdict(list)
+    for ri, r in enumerate(roads):
+        for n in set(r['nd']): names[n].add(r['name'] or r['id']); at[n].append(ri)
+    ground = set()
+    for r in roads:
+        if street(r): ground |= {n for n in r['nd'] if len(names[n]) > 1}
+    edge = {n for r in roads if r['cls'].endswith('_link') for n in (r['nd'][0], r['nd'][-1]) if len(at[n]) == 1}
+    ground |= edge                                                                 # (a ramp that runs off the map's data: what is beyond is not known; a ramp comes down to a street — GUESSED: there on the ground)
+    audit['ground: ramp ends at the edge of the data, guessed on the ground'] = len(edge)
+    foot = {}                                                                      # (road, end) → metres of it that lie on the street
+    for ri, r in enumerate(roads):
+        if not r['cls'].endswith('_link') or r['bridge']: continue
+        for e, n in ((0, r['nd'][0]), (1, r['nd'][-1])):
+            ws = [roads[q]['w'] for q in at[n] if q != ri and street(roads[q])]
+            if n in ground and ws: foot[(ri, e)] = min(max(ws) / 2, r['cl'][-1] / 3)
+    # ── samples: every node (one per node), every crossing, every STEP between, a foot's edge ──
+    extra = collections.defaultdict(set)
+    for ur, ud, lo, c in cross:
+        if ur is not None: extra[ur].add(ud)
+        if lo[0] == 'r': extra[lo[1]].add(lo[2])
+    for (ri, e), f in foot.items(): extra[ri].add(f if e == 0 else roads[ri]['cl'][-1] - f)
+    pos, at_node, rs = [], {}, []
+    for ri, r in enumerate(roads):
+        ds = set(r['cl']) | extra.get(ri, set())
+        for k in range(len(r['cl']) - 1):
+            n = int((r['cl'][k + 1] - r['cl'][k]) // H.STEP)
+            for q in range(1, n + 1): ds.add(r['cl'][k] + (r['cl'][k + 1] - r['cl'][k]) * q / (n + 1))
+        row = []
+        for d in sorted(ds):
+            k = bisect.bisect_left(r['cl'], d - 1e-6)
+            if k < len(r['cl']) and abs(r['cl'][k] - d) < 1e-6:
+                n = r['nd'][k]
+                if n not in at_node: at_node[n] = len(pos); pos.append((ri, d, n))
+                row.append((d, at_node[n]))
+            elif row and d - row[-1][0] < 0.05: continue                        # (a crossing or a foot's edge on top of another sample)
+            else: row.append((d, len(pos))); pos.append((ri, d, None))
+        rs.append(row)
+    N = len(pos)
+    def sample(ri, d):
+        row = rs[ri]; k = bisect.bisect_left([q[0] for q in row], d - 1e-6); return row[min(k, len(row) - 1)][1]
+    fixed = {}                                                                     # sample → its height, given
+    for n in ground: fixed[at_node[n]] = 0.0
+    for (ri, e), f in foot.items():
+        for d, s in rs[ri]:
+            if (d <= f + 1e-6) if e == 0 else (d >= roads[ri]['cl'][-1] - f - 1e-6): fixed[s] = 0.0
+    lo_b = [0.0] * N; hi_b = [math.inf] * N
+    for ur, ud, lo, c in cross:
+        if ur is None: s = sample(lo[1], lo[2]); hi_b[s] = min(hi_b[s], max(0.0, c))
+    # ── edges (grade), triples (curve), each road's length at each sample (the height's weight) ──
+    edges, wlen = {}, [0.0] * N
+    for ri, row in enumerate(rs):
+        r = roads[ri]; ws = W_STREET if street(r) else 1.0
+        for (d0, a), (d1, b) in zip(row, row[1:]):
+            if a == b: continue
+            key = (min(a, b), max(a, b)); g, G = H.grade(r), H.steep(r)
+            if key in edges: g, G = max(g, edges[key][1]), max(G, edges[key][2])
+            edges[key] = (d1 - d0, g, G); wlen[a] += ws * (d1 - d0) / 2; wlen[b] += ws * (d1 - d0) / 2
+    trip = {}
+    for ri, row in enumerate(rs):
+        k_ = kappa(roads[ri])
+        for (d0, a), (d1, b), (d2, c) in zip(row, row[1:], row[2:]): trip[(a, b, c)] = (d1 - d0, d2 - d1, k_)
+    def end_dir(ri, e):
+        p = roads[ri]['p']; a, b = (p[1], p[0]) if e == 0 else (p[-2], p[-1]); L = math.hypot(b[0] - a[0], b[1] - a[1]) or 1e-9; return ((b[0] - a[0]) / L, (b[1] - a[1]) / L)
+    for n, ris in at.items():                                                      # through a node: every pair of ways that go on one from the other (within 45°)
+        if n in ground or n not in at_node: continue
+        s = at_node[n]; ends = []
+        for ri in ris:
+            row = rs[ri]
+            if len(row) < 2: continue
+            if roads[ri]['nd'][0] == n: ends.append((ri, 0, row[1]))
+            if roads[ri]['nd'][-1] == n: ends.append((ri, 1, row[-2]))
+        for i in range(len(ends)):
+            for j in range(i + 1, len(ends)):
+                (ra, ea, (da, sa)), (rb, eb, (db, sb)) = ends[i], ends[j]
+                if ra == rb: continue
+                ua, ub = end_dir(ra, ea), end_dir(rb, eb)                          # (both out of the node: going on, they point apart)
+                if ua[0] * ub[0] + ua[1] * ub[1] > -math.cos(math.radians(45)): continue
+                d1 = da if ea == 0 else roads[ra]['cl'][-1] - da; d2 = db if eb == 0 else roads[rb]['cl'][-1] - db
+                trip[(sa, s, sb)] = (d1, d2, max(kappa(roads[ra]), kappa(roads[rb])))
+    # ── one surface: a ramp (or a carriageway) drawn over another's deck, lines within TIE_ANG ──
+    ties = _ties(roads, rs, cross)
+    # ── the lower bounds: a crossing's clearance, a freeway's bridge (not where a junction's gentle grade leaves no room) ──
+    Ug = _spread_up(N, fixed, edges)
+    for ri, r in enumerate(roads):
+        if r['bridge'] and r['cls'] in FWY:
+            for d, s in rs[ri]: lo_b[s] = max(lo_b[s], min(H.BRIDGE_MIN, Ug[s]))
+    over_rail = [(sample(ur, ud), rails[lo[1]][3] + c) for ur, ud, lo, c in cross if ur is not None and lo[0] == 't']
+    # ── parts that touch nothing of each other ──
+    par = list(range(N))
+    def f(x):
+        while par[x] != x: par[x] = par[par[x]]; x = par[x]
+        return x
+    def u(a, b):
+        if a in fixed or b in fixed: return
+        a, b = f(a), f(b)
+        if a != b: par[max(a, b)] = min(a, b)
+    for a, b in edges: u(a, b)
+    for ur, ud, lo, c in cross:
+        if ur is not None and lo[0] == 'r': u(sample(ur, ud), sample(lo[1], lo[2]))
+    for s, row in ties: [u(s, q) for q, _ in row]
+    raised = set()
+    for ur, ud, lo, c in cross:
+        if ur is not None: raised.add(f(sample(ur, ud)))
+    for s in range(N):
+        if lo_b[s] > 0 and s not in fixed: raised.add(f(s))
+    h = [0.0] * N
+    for s, v in fixed.items(): h[s] = v
+    comps = collections.defaultdict(list)
+    for s in range(N):
+        if s not in fixed and f(s) in raised: comps[f(s)].append(s)
+    key = lambda s: (roads[pos[s][0]]['id'], round(pos[s][1], 3)) if pos[s][2] is None else ('n', pos[s][2])
+    stats = collections.Counter(); broken = collections.defaultdict(list)
+    for root in sorted(comps, key=lambda r: min(key(s) for s in comps[r])):
+        V = sorted(comps[root], key=key)
+        _solve_part(V, over_rail, h, fixed, lo_b, hi_b, edges, trip, cross, ties, sample, wlen, stats, broken, pos, roads)
+    audit.update(stats)
+    audit['parts solved'] = len(comps); audit['ground: nodes where streets meet'] = len(ground); audit['ground: ramp feet on the street'] = len(foot)
+    audit['one surface: samples tied'] = len(ties)
+    for k, v in broken.items(): audit['broken: ' + k] = len(v)
+    if report is not None: report.update({'broken': dict(broken), 'pos': pos, 'rs': rs, 'h': h, 'fixed': fixed, 'ties': ties, 'cross': cross, 'trip': trip, 'edges': edges, 'lo': lo_b})
+    prof = {}
+    for ri, r in enumerate(roads):
+        row = rs[ri]
+        if max(h[s] for _, s in row) < 0.05: continue
+        prof[r['id']] = [(d, max(0.0, h[s])) for d, s in row]
+    audit['roads off the ground'] = len(prof); audit['highest m'] = round(max((v for p in prof.values() for _, v in p), default=0), 1)
+    return prof, audit
+
+def _spread_up(N, fixed, edges):
+    """as high as a sample may be coming down to the ground at its gentle grade (Dijkstra: no order)"""
+    import heapq
+    adj = collections.defaultdict(list)
+    for (a, b), (d, g, G) in edges.items(): adj[a].append((b, g * d)); adj[b].append((a, g * d))
+    val = [math.inf] * N; pq = [(v, s) for s, v in fixed.items()]
+    for v, s in pq: val[s] = v
+    heapq.heapify(pq)
+    while pq:
+        v, s = heapq.heappop(pq)
+        if v != val[s]: continue
+        for t, w in adj[s]:
+            if v + w < val[t] - 1e-9: val[t] = v + w; heapq.heappush(pq, (v + w, t))
+    return val
+
+def _ties(roads, rs, cross):
+    """(sample, [(sample, weight), …]): a sample of a ramp, or of a carriageway, whose deck lies over a freeway's (lines
+    within TIE_ANG, decks overlapping by TIE_MARGIN), not crossing it, is at the freeway's height there (interpolated)"""
+    crossing = {(ur, lo[1]) for ur, ud, lo, c in cross if ur is not None and lo[0] == 'r'}
+    lay = lambda r: (r['layer'] if r['layer'] or not r['bridge'] else 1, r['bridge'])
+    crossing |= {(b, a) for a, b in crossing}
+    CELL = 40.0; G = collections.defaultdict(list)
+    for fi, r in enumerate(roads):
+        if r['cls'] not in ('motorway', 'trunk') or not r.get('deck'): continue
+        for k in range(len(r['p']) - 1):
+            a, b = r['p'][k], r['p'][k + 1]
+            for gx in range(int(math.floor(min(a[0], b[0]) / CELL)), int(math.floor(max(a[0], b[0]) / CELL)) + 1):
+                for gz in range(int(math.floor(min(a[1], b[1]) / CELL)), int(math.floor(max(a[1], b[1]) / CELL)) + 1): G[(gx, gz)].append((fi, k))
+    out = []; ca = math.cos(math.radians(TIE_ANG))
+    for ri, r in enumerate(roads):
+        if not r.get('deck') or r['cls'] not in ('motorway', 'trunk', 'motorway_link', 'trunk_link'): continue
+        for d, s in rs[ri]:
+            k = min(max(0, bisect.bisect_right(r['cl'], d) - 1), len(r['p']) - 2); a, b = r['p'][k], r['p'][k + 1]
+            L = math.hypot(b[0] - a[0], b[1] - a[1]) or 1e-9; ux, uz = (b[0] - a[0]) / L, (b[1] - a[1]) / L; t = (d - r['cl'][k]) / L
+            x, z = a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t
+            best = None
+            for fi, j in G.get((int(math.floor(x / CELL)), int(math.floor(z / CELL))), ()):
+                F = roads[fi]
+                if fi == ri or (ri, fi) in crossing or lay(F) != lay(r): continue     # (the map puts them at two levels: one over the other, not one surface)
+                if r['cls'] in ('motorway', 'trunk') and F['tg'].get('ref') != r['tg'].get('ref'): continue   # (a carriageway: only over one of its own road)
+                p, q = F['p'][j], F['p'][j + 1]; M = math.hypot(q[0] - p[0], q[1] - p[1]) or 1e-9; vx, vz = (q[0] - p[0]) / M, (q[1] - p[1]) / M
+                cos = ux * vx + uz * vz
+                if abs(cos) < ca: continue
+                tt = ((x - p[0]) * vx + (z - p[1]) * vz) / M
+                if not 0.0 <= tt <= 1.0: continue
+                lat = (x - p[0]) * (-vz) + (z - p[1]) * vx                           # (+: to the freeway's left)
+                fw = F['deck'][0] if lat > 0 else F['deck'][1]
+                rw = (r['deck'][1] if lat > 0 else r['deck'][0]) if cos > 0 else (r['deck'][0] if lat > 0 else r['deck'][1])
+                if abs(lat) > fw + rw - TIE_MARGIN: continue
+                if best is None or abs(lat) < best[0]: best = (abs(lat), fi, F['cl'][j] + M * tt)
+            if best is None: continue
+            _, fi, fd = best; row = rs[fi]; ds = [q[0] for q in row]; k = bisect.bisect_left(ds, fd)
+            if k <= 0: w = [(row[0][1], 1.0)]
+            elif k >= len(row): w = [(row[-1][1], 1.0)]
+            else:
+                (d0, s0), (d1, s1) = row[k - 1], row[k]; tt = (fd - d0) / max(1e-9, d1 - d0); w = [(s0, 1 - tt), (s1, tt)]
+            w = [(q, c) for q, c in w if q != s and c > 1e-9]
+            if w: out.append((s, w))
+    return out
+
+def _solve_part(V, over_rail, h, fixed, lo_b, hi_b, edges, trip, cross, ties, sample, wlen, stats, broken, pos, roads):
+    idx = {s: i for i, s in enumerate(V)}; n = len(V)
+    cols = [n]                                                                     # (the next free column)
+    c = list(W_H * wlen[s] for s in V); lb = [lo_b[s] for s in V]; ub = [hi_b[s] if math.isfinite(hi_b[s]) else None for s in V]
+    rows, cs, vs, b = [], [], [], []
+    def var(cost, lo=0.0, hi=None):
+        c.append(cost); lb.append(lo); ub.append(hi); cols[0] += 1; return cols[0] - 1
+    def row(terms, rhs):                                                           # Σ coef·x ≤ rhs; terms: [(sample or ('v', col), coef)]
+        k = len(b); r_ = rhs
+        for t, co in terms:
+            if isinstance(t, tuple): rows.append(k); cs.append(t[1]); vs.append(co)
+            elif t in idx: rows.append(k); cs.append(idx[t]); vs.append(co)
+            else: r_ -= co * h[t]                                                  # (a given height: a constant)
+        b.append(r_)
+    tags = []                                                                      # (column, kind, where) of the limits that may break
+    Vs = set(V)
+    E = sorted((e for e in edges if e[0] in Vs or e[1] in Vs))
+    for (a, bb) in E:
+        d, g, G = edges[(a, bb)]
+        t = var(W_V); o1 = var(W_G); o2 = var(W_STEEP); o3 = var(100 * W_STEEP)
+        row([(bb, 1), (a, -1), (('v', t), -1)], 0.0); row([(a, 1), (bb, -1), (('v', t), -1)], 0.0)
+        row([(('v', t), 1), (('v', o1), -1)], g * d); row([(("v", t), 1), (("v", o2), -1)], G * d); row([(("v", t), 1), (("v", o3), -1)], 0.15 * d); tags.append((o3, "grade over 15 %", (a, bb), d))
+        tags.append((o2, 'grade over the steepest (to 15 %)', (a, bb), d))
+    for (a, m, z) in sorted(k for k in trip if k[1] in Vs or k[0] in Vs or k[2] in Vs):
+        d1, d2, k_ = trip[(a, m, z)]
+        if d1 < 1e-3 or d2 < 1e-3: continue
+        q = var(W_K); lim = k_ * (d1 + d2) / 2
+        co = [(z, 1 / d2), (m, -1 / d2 - 1 / d1), (a, 1 / d1)]
+        row(co + [(('v', q), -1)], lim); row([(s, -v) for s, v in co] + [(('v', q), -1)], lim)
+        tags.append((q, 'vertical curve sharper than 1 m/s²', m, 1.0))
+    for ur, ud, lo, cl in cross:
+        if ur is None or lo[0] != 'r': continue
+        su, sl = sample(ur, ud), sample(lo[1], lo[2])
+        if su not in Vs and sl not in Vs: continue
+        x = var(W_X); row([(sl, 1), (su, -1), (('v', x), -1)], -cl); tags.append((x, 'clearance short', su, 1.0))
+    for su, need in over_rail:                                                     # (over a track: the track's deck is given)
+        if su not in Vs: continue
+        x = var(W_X); row([(su, -1), (('v', x), -1)], -need); tags.append((x, 'clearance short', su, 1.0))
+    for s, w in ties:
+        if s not in Vs: continue
+        p = var(W_TIE); co = [(s, 1.0)] + [(q, -cw) for q, cw in w]
+        row(co + [(('v', p), -1)], 0.0); row([(q, -v) for q, v in co] + [(('v', p), -1)], 0.0); tags.append((p, 'one surface at two heights', s, 1.0))
+    A = sp.csr_matrix((vs, (rows, cs)), shape=(len(b), cols[0]))
+    res = linprog(np.array(c), A_ub=A, b_ub=np.array(b), bounds=list(zip(lb, ub)), method='highs', options={'presolve': True})
+    stats['parts: optimal'] += res.status == 0
+    if res.status != 0: stats["parts: NOT optimal"] += 1; print("LP:", res.status, res.message, n, cols[0], len(b)); return
+    x = res.x
+    for i, s in enumerate(V): h[s] = float(x[i])
+    for col, kind, where, d in tags:
+        if x[col] > 1e-4: broken[kind].append((where, round(float(x[col]) / d, 4)))

@@ -50,6 +50,8 @@ def _cross(a, b, c, d):
 
 def solve(roads, rails=()):
     """roads: the world's road records (id, nd, p, cl, cls, bridge, layer); rails: [(id, p, layer, deck height)]"""
+    if __import__('os').environ.get('HEIGHTS') == 'system':                           # (the heights as one system, heights_sys.py — beside this solver until its proofs hold: NOTES.md "## heights")
+        import heights_sys; return heights_sys.solve(roads, rails)
     audit = collections.Counter()
     lay = lambda r: r['layer'] if r['layer'] or not r['bridge'] else 1
     # ── where ways cross without a node: which lies above, and how far along each ──
