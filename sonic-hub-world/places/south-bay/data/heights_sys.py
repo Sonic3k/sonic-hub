@@ -28,7 +28,16 @@ def kappa(r):                                                                   
 # height saved is less than 200 m² for each metre: a ramp comes down steeper only where the room is short); the
 # limits broken (steepest grade, curve, clearance, one surface) cost more than anything else in the sum — one surface
 # (1e7 a metre) over a clearance (1e5): two decks drawn over one another at two heights are a fault whatever is under them
-W_H, W_STREET, W_V, W_G, W_STEEP, W_K, W_X, W_TIE = 1.0, 10.0, H.FILL, 200.0, 1e5, 1e8, 1e5, 1e7
+# — and a grade over the steepest costs as a curve sharper than its limit does (1e8 each: both are a way the car cannot
+# take as built). At 1e5 the LP broke the grade rather than the curve: the entry from Atwood Way to I-105 climbed at
+# 12.7 % (its limit 8 %) and the car's slope check failed on every route over it (heights2)
+W_H, W_STREET, W_V, W_G, W_STEEP, W_K, W_X, W_TIE = 1.0, 10.0, H.FILL, 200.0, 1e8, 1e8, 1e5, 1e7
+# What yields where there is no room, in this order (conductor, 2/12 23:10): a clearance over or under a track (nothing
+# rides it: W_XT), then a clearance between roads (W_X), then one surface beyond the gore (W_TIE), then a grade over
+# the class's steepest or a curve sharper than its limit (W_STEEP, W_K); one surface before the gore (W_TIE_IN) only
+# after those; the ORDER at a crossing (the upper's deck through the lower's) never (W_ORDER).
+W_XT, W_TIE_IN, W_ORDER = 1e4, 1e9, 1e11
+TIE_IN = set()                                                                      # samples tied before the gore: where the two travelled ways still overlap
 W_LINK = 0.01                                                                      # a ramp's height counts for little: between its foot and its freeway it climbs at one grade (the fewest changes of grade), not hugging the ground and then climbing at its gentle grade
 W_C = 2000.0                                                                       # each change of grade (a crest or a sag, summed): a ramp's 1.3 m drop from a crossing to a bridge's floor is spread over 150 m, not taken at its gentle grade and levelled off (the area it costs, ~80 m², is less than 2000 × the 9 % of grade change it saves)
 FEET = {}                                                                           # road id → (its foot at its start, at its end), m: for world.py (a ramp held across its foot, not cut)
@@ -218,7 +227,7 @@ def solve(roads, rails=(), report=None):
         _solve_part(V, over_rail, h, fixed, lo_b, hi_b, edges, trip, cross, ties, sample, wlen, stats, broken, pos, roads)
     audit.update(stats)
     audit['parts solved'] = len(comps); audit['ground: nodes where streets meet'] = len(ground); audit['ground: ramp feet on the street'] = len(foot)
-    audit['one surface: samples tied'] = len(ties); audit['decks at two layers side by side (edges overlapping in plan, not stacked): pairs'] = len(SIDE)
+    audit['one surface: samples tied'] = len(ties); audit['one surface: samples tied before the gore'] = len(TIE_IN); audit['decks at two layers side by side (edges overlapping in plan, not stacked): pairs'] = len(SIDE)
     for k, v in broken.items(): audit['broken: ' + k] = len(v)
     # ── the audit, from the heights alone (not from the programme's slacks): each kind of constraint, how many broken ──
     tol = 0.002; A = collections.Counter(); NOROOM.clear()
@@ -299,6 +308,7 @@ def _ties(roads, rs, cross):
     beside its freeway, two ramps that split, the express lanes drawn over I-405's) — lines within TIE_ANG, decks
     overlapping by TIE_MARGIN, the two not crossing and at one level by the map — is at its height there (interpolated
     on the nearest such way)"""
+    TIE_IN.clear()
     crossing = {(ur, lo[1]) for ur, ud, lo, c in cross if ur is not None and lo[0] == 'r'}
     lay = lambda r: (r['layer'] if r['layer'] or not r['bridge'] else 1, r['bridge'])
     crossing |= {(b, a) for a, b in crossing}
@@ -340,9 +350,11 @@ def _ties(roads, rs, cross):
                     if abs(lat) < fw - TIE_MARGIN or abs(lat) < rw - TIE_MARGIN: over.append((s, fi, F['cl'][j] + M * tt, 1 if r['layer'] > F['layer'] else -1))
                     else: SIDE.add((min(r['id'], F['id']), max(r['id'], F['id'])))
                     continue
-                if best is None or abs(lat) < best[0]: best = (abs(lat), fi, F['cl'][j] + M * tt)
+                if best is None or abs(lat) < best[0]: best = (abs(lat), fi, F['cl'][j] + M * tt, abs(lat) < (r['lanes'] + F['lanes']) * 3.66 / 2)   # (… the gore: where the two lines are farther apart than their travelled ways' half widths together — the lanes have parted; before it the two are one pavement)
             if best is None: continue
-            _, fi, fd = best; row = rs[fi]; ds = [q[0] for q in row]; k = bisect.bisect_left(ds, fd)
+            _, fi, fd, inner = best
+            if inner: TIE_IN.add(s)
+            row = rs[fi]; ds = [q[0] for q in row]; k = bisect.bisect_left(ds, fd)
             if k <= 0: w = [(row[0][1], 1.0)]
             elif k >= len(row): w = [(row[-1][1], 1.0)]
             else:
@@ -394,7 +406,9 @@ def _solve_part(V, over_rail, h, fixed, lo_b, hi_b, edges, trip, cross, ties, sa
         if ur is None or lo[0] != 'r': continue
         su, sl = sample(ur, ud), sample(lo[1], lo[2])
         if su not in Vs and sl not in Vs: continue
-        x = var(W_X); row([(sl, 1), (su, -1), (('v', x), -1)], -cl); tags.append((x, 'clearance short', su, 1.0))
+        track = roads[ur]['cls'] == RAIL or roads[lo[1]]['cls'] == RAIL
+        x = var(W_XT if track else W_X, 0.0, max(0.0, cl - H.DEPTH)); xo = var(W_ORDER)                  # (the clearance yields down to a deck's depth; below that the order would be wrong: never, but for a place that cannot be otherwise — then it is counted)
+        row([(sl, 1), (su, -1), (('v', x), -1), (('v', xo), -1)], -cl); tags.append((x, 'clearance short', su, 1.0)); tags.append((xo, 'order wrong at a crossing', su, 1.0))
     for su, need in over_rail:                                                     # (over a track: the track's deck is given)
         if su not in Vs: continue
         x = var(W_X); row([(su, -1), (('v', x), -1)], -need); tags.append((x, 'clearance short', su, 1.0))
@@ -404,7 +418,7 @@ def _solve_part(V, over_rail, h, fixed, lo_b, hi_b, edges, trip, cross, ties, sa
         row([(t_, sg * v) for t_, v in co] + [(('v', x), -1)], -H.CLEAR); tags.append((x, 'clearance short (decks overlapping)', s, 1.0))
     for s, w in ties:
         if s not in Vs: continue
-        p = var(W_TIE); co = [(s, 1.0)] + [(q, -cw) for q, cw in w]
+        p = var(W_TIE_IN if s in TIE_IN else W_TIE); co = [(s, 1.0)] + [(q, -cw) for q, cw in w]
         row(co + [(('v', p), -1)], 0.0); row([(q, -v) for q, v in co] + [(('v', p), -1)], 0.0); tags.append((p, 'one surface at two heights', s, 1.0))
     A = sp.csr_matrix((vs, (rows, cs)), shape=(len(b), cols[0]))
     res = linprog(np.array(c), A_ub=A, b_ub=np.array(b), bounds=list(zip(lb, ub)), method='highs', options={'presolve': True})
