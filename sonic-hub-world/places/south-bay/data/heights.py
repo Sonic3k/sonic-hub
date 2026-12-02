@@ -20,7 +20,7 @@ height here is GUESSED, by rule, and the pages say so:
     again with the profiles as they then are
   · where two ramps run side by side into one way (or out of one), one keeps its profile — the one that turns less into
     that way, or with turns alike the longer — and the other takes its height where their decks touch and lie within
-    0.6 m of each other, letting the difference out away from the node within its own steepest grade
+    a deck's depth (1.6 m) under it, or 0.6 m over it, letting the difference out away from the node within its own steepest grade
   · then each profile is rounded (a triangular kernel: a box's mean steps whenever its edge passes a sample): along
     the chains over 180 m (a ramp's 120 m, through the splits and merges between them, a ramp taking its freeway's
     height where they meet), a street's bridge over 40 m — never taking more than 0.3 m off within 40 m of what it
@@ -30,6 +30,7 @@ solve(roads, rails) → ({road id: [(d, h), …]} along each road's own line, au
 import math, heapq, collections, bisect
 
 CLEAR, CLEAR_RAIL, BRIDGE_MIN, FILL = 6.6, 8.2, 5.2, 650.0
+DEPTH = 1.6                                                                       # m: a deck's depth (the tiles draw the soffit 1.6 m under it)
 FWY = ('motorway', 'motorway_link', 'trunk', 'trunk_link')
 def grade(r): return 0.03 if r['cls'] in ('motorway', 'trunk') else 0.055 if r['cls'].endswith('_link') else 0.05
 def steep(r): return 0.05 if r['cls'] in ('motorway', 'trunk') else 0.08 if r['cls'].endswith('_link') else 0.075   # (a ramp's 8 %: where the path turns off it into the street it cuts the corner, and climbs a little steeper still)
@@ -202,7 +203,7 @@ def solve(roads, rails=()):
     EXAMPLES[:] = [(round(roads[pos[s][0]]['p'][0][0]), round(roads[pos[s][0]]['p'][0][1]), round(Ls[s], 1), sorted(names.get(node_of.get(s), ()))[:4]) for s in range(N) if Ls[s] > U[s] + 0.05][:400]
     # ── each profile rounded: along the chains (across the cuts between their ways), a street's bridge on its own; the
     #    rounding never takes more than 0.3 m off (not off a crossing's clearance) ──
-    rounded = {}
+    rounded = {}; own_at = {}
     held = set()                                                             # what stands over a crossing (40 m either way of it): rounding takes no more than 0.3 m off there
     for ur, ud, lo, c in cross:
         if ur is None: continue
@@ -231,16 +232,17 @@ def solve(roads, rails=()):
         # what is left of a crest's corner (over a crossing, where little may come off) is rounded from above: under
         # no point is the profile sharper than a parabola that pushes a car 1 m/s² at its road's speed (29 m/s; a
         # ramp's 20 — above the 65 km/h a connector is driven at, as a design speed is: at 18 the car felt 1.5 m/s²
-        # over the 105–405 connector's crest) — a dilation by that parabola, raising nothing more than 0.35 m; the dips it leaves between
+        # over the 105–405 connector's crest) — a dilation by that parabola, raising nothing more than 0.35 m (0.8 m over a crossing); the dips it leaves between
         # two such caps eased upward again
         kap = 1.0 / (29.0 ** 2 if cls == 'motorway' else 20.0 ** 2); R = 0.08 / kap; r3 = []
         for i in range(n):
             if U[chain[i][1]] == 0.0: r3.append(r2[i]); continue
             a, b = bisect.bisect_left(ds, ds[i] - R), bisect.bisect_right(ds, ds[i] + R)
-            r3.append(min(r2[i] + 0.35, max(r2[k] - kap / 2 * (ds[k] - ds[i]) ** 2 for k in range(a, b))))
+            r3.append(min(r2[i] + (0.8 if chain[i][1] in held else 0.35), max(r2[k] - kap / 2 * (ds[k] - ds[i]) ** 2 for k in range(a, b))))   # (over what is crossed, where the rounding may take only 0.3 m off, the cap may rise as far as 0.8 m: held to 0.35 the crest of the 405N→105 connector over the ramp beneath it (2395, 386) pushed the car 1.7 m/s² at 65 km/h)
         r2 = [max(a, m) for a, m in zip(r3, _tri(ds, r3, 15.0, reach(15.0)))]
         for i, (d, s) in enumerate(chain):
-            if not own0 <= i < own1 or (s in rounded and cls != 'motorway'): continue   # (where a ramp meets its freeway, the freeway's height holds)
+            if not own0 <= i < own1: continue
+            if s in rounded and cls != 'motorway': own_at[(ci, s)] = min(r2[i], max(U[s], v[i])); continue   # (where a ramp meets its freeway, the freeway's height holds; what the ramp's own rounding made of that node is kept, below)
             rounded[s] = min(r2[i], max(U[s], v[i]))                         # (and no higher than a junction it comes down to allows: no steeper than STEEP there)
     # The rounding takes each chain on its own, so a ramp beside its freeway (tied to its height, vertical_curves) came
     # out of it up to 0.3 m off the freeway's rounded height — where their decks touch, a step with a parapet on it,
@@ -256,31 +258,46 @@ def solve(roads, rails=()):
         if k >= len(row): return rounded.get(row[-1][1], h[row[-1][1]])
         (d0, s0), (d1, s1) = row[k - 1], row[k]; t = (d - d0) / max(1e-9, d1 - d0)
         return rounded.get(s0, h[s0]) + (rounded.get(s1, h[s1]) - rounded.get(s0, h[s0])) * t
+    # A node the ramp shares with its freeway (where it leaves it or merges into it) is the freeway's: it holds the
+    # freeway's rounded height and is never moved here; for the ramp it is one more tied point, moved by what the
+    # freeway's rounding there differs from the ramp's own rounding of it (each chain rounds on its own). A junction of
+    # streets on the chain (it stays on the ground) is a tied point moved by 0: what the ramp is moved by comes back to
+    # nothing there, not across it.
+    # (Asked of the sample itself, by every road through it: a node is registered under the first road that reaches it,
+    # and where that was the ramp, the let-out beyond its last tie lifted the freeway's node 0.25 m above both its
+    # neighbours, 7 m away — at (2278, 2333), where the one-lane ramp from Inglewood Ave meets I-405 north.)
+    on_fwy = {s for ri, r in enumerate(roads) if r['cls'] == 'motorway' for _, s in rs[ri]}
     moved = 0.0
-    for chain, cls in zip(chains, ccls):
+    for ci, (chain, cls) in enumerate(zip(chains, ccls)):
         if cls == 'motorway' or not any(s in tie for _, s in chain): continue
         ds = [d for d, _ in chain]; fix = [(ds[i], rounded_at(*tie[s]) - rounded[s]) for i, (_, s) in enumerate(chain) if s in tie and s in rounded]
         if not fix or max(abs(q[1]) for q in fix) > 0.5: continue
-        if not fix: continue
         fix.sort(); fd = [q[0] for q in fix]
         # (what the tied points are moved by, itself eased along them over 20 m either way: moved by 0.1 m at one point and
         # by 0.5 m 30 m on, the ramp's crest beside the 405 came out sharp enough to push the car 1.5 m/s²)
         fix = [(d, sum(f * max(0.0, 1.0 - abs(d2 - d) / 20.0) for d2, f in fix) / sum(max(0.0, 1.0 - abs(d2 - d) / 20.0) for d2, _ in fix)) for d, _ in fix]
+        pts = sorted([(d, f, 1) for d, f in fix] + [(ds[i], rounded[s] - own_at[(ci, s)] if s in on_fwy else 0.0, 0) for i, (_, s) in enumerate(chain)
+                      if s not in tie and ((ci, s) in own_at and s in on_fwy or s in rounded and U[s] == 0.0)])   # (d, moved by, 1 for a tie | 0 for the freeway's node or a street's junction)
+        pd_ = [q[0] for q in pts]; S_ = lambda t: (lambda t: t * t * (3 - 2 * t))(max(0.0, min(1.0, t)))
         for i, (d, s) in enumerate(chain):
-            if s not in rounded or U[s] == 0.0 or roads[pos[s][0]]['cls'] == 'motorway': continue   # (a street's junction stays where it is, and so does the freeway)
-            if fd[0] <= d <= fd[-1]:                                       # (between tied points: what they are moved by, drawn straight between them)
-                k2 = min(len(fd) - 1, max(1, bisect.bisect_left(fd, d))); (d0, f0), (d1, f1) = fix[k2 - 1], fix[k2]; df = f0 + (f1 - f0) * ((d - d0) / max(1e-9, d1 - d0)) if d1 > d0 else f1; w = 1.0
-            else:                                                          # (beyond them: let out smoothly over 80 m)
-                dn, df = (fix[0] if d < fd[0] else fix[-1]); t = max(0.0, 1.0 - abs(dn - d) / 80.0); w = t * t * (3 - 2 * t)
-            if w > 0: rounded[s] += df * w; moved = max(moved, abs(df * w))
+            if s not in rounded or U[s] == 0.0 or s in on_fwy: continue      # (a street's junction stays where it is, and so does the freeway)
+            k2 = bisect.bisect_right(pd_, d); P_ = pts[k2 - 1] if k2 > 0 else None; N_ = pts[k2] if k2 < len(pts) else None
+            if P_ and N_ and P_[2] and N_[2]:                              # (between two ties: what they are moved by, drawn straight between them)
+                df = P_[1] + (N_[1] - P_[1]) * ((d - P_[0]) / max(1e-9, N_[0] - P_[0]))
+            else:                                                          # (elsewhere each point's move let out smoothly away from it, over 80 m or up to the next point, whichever is nearer)
+                L_ = min(80.0, N_[0] - P_[0]) if P_ and N_ else 80.0; df = 0.0
+                if P_: df += P_[1] * S_(1.0 - (d - P_[0]) / max(1e-9, L_))
+                if N_: df += N_[1] * S_(1.0 - (N_[0] - d) / max(1e-9, L_))
+            if abs(df) > 0: rounded[s] += df; moved = max(moved, abs(df))
     audit['ramp heights put back on their freeway\'s after rounding, most m'] = round(moved, 2)
     # Two ramps that merge into one way at a node (or split from one) run side by side into it, their decks touching for
     # the last metres; each chain was rounded on its own, and where they touch they lay up to 0.6 m apart — a step
     # across the car's way (the two ramps from Atwood Way into the I-105 connector). One of the two keeps its profile
     # (the leader: the one whose line runs on straighter into the way it becomes, the smaller turn at the node; with
     # turns within 3° of each other, the longer); the other (the follower) takes the leader's height where their decks
-    # as drawn touch (their lines within 40° of each other) and lie within 0.6 m of each other, and lets the difference out away from the node over the shortest stretch that keeps it within its
-    # own steepest grade (STEEP), or over all it has of its own way if none does (counted).
+    # as drawn touch (their lines within 40° of each other) and it lies within a deck's depth (DEPTH) under the leader or 0.6 m over it, and lets the difference out away from the node over the shortest stretch that keeps it within its
+    # own steepest grade (STEEP), or over all it has of its own way if none does (counted). (Touching within less than a
+    # deck's depth: was 0.6 m.)
     def ang(u, v): return math.degrees(math.acos(max(-1.0, min(1.0, u[0] * v[0] + u[1] * v[1]))))
     def unit_(a, b): L = math.hypot(b[0] - a[0], b[1] - a[1]) or 1e-9; return ((b[0] - a[0]) / L, (b[1] - a[1]) / L)
     def xy(ri, d):
@@ -320,7 +337,7 @@ def solve(roads, rails=()):
                 (x, z), (tx, tz) = xy(fol, d); b_ = at_line(lead, x, z)
                 if b_ is None or b_[0] > reach or ang((tx, tz), unit_((0, 0), b_[2])) > 40.0 or s not in rounded: break
                 hl = rounded_at(lead, b_[1])
-                if abs(hl - rounded[s]) > 0.6: break                              # (further apart than that they are two structures side by side, not one pavement: as for a ramp beside its freeway)
+                if hl - rounded[s] >= DEPTH or rounded[s] - hl > 0.6: break        # (lifted to its leader within a deck's depth: nearer, decks that touch cannot be two structures — the parapet of the one stood under the other's wheels where two ramps merge into I-105 at (2024, −842), 1.6 m apart, which 0.6 m left so; lowered only within 0.6 m, as before: pulled down further after a leader that descends from a split, four ramps sagged 1.1–1.4 m and climbed back)
                 touch.append((d, s, hl))
             if not touch or not all(s in rounded for _, s, _ in touch): continue
             pairs += 1; orig = {s: rounded[s] for _, s in row if s in rounded}
@@ -391,7 +408,8 @@ def vertical_curves(roads, rails, rs, pos, at_node, chains, ccls, cross, sample,
         r = roads[ri]; k = max(0, min(len(r['cl']) - 2, bisect.bisect_right(r['cl'], d) - 1)); a, b = r['p'][k], r['p'][k + 1]
         L = (r['cl'][k + 1] - r['cl'][k]) or 1e-9; t = (d - r['cl'][k]) / L
         return (a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t), ((b[0] - a[0]) / L, (b[1] - a[1]) / L)
-    # where a ramp runs beside its freeway (touching it) within 350 m of where it joins or leaves it, and does not cross it
+    # where a ramp runs beside its freeway (touching it) within 350 m of where it joins or leaves it (along its chain of
+    # ways), and does not cross it
     mnodes = collections.defaultdict(set)
     for ri, r in enumerate(roads):
         if r['cls'] == 'motorway':
@@ -404,13 +422,22 @@ def vertical_curves(roads, rails, rs, pos, at_node, chains, ccls, cross, sample,
             (ax, az), (bx, bz) = r['p'][k], r['p'][k + 1]
             for gx in range(int(math.floor(min(ax, bx) / CELL)) - 1, int(math.floor(max(ax, bx) / CELL)) + 2):
                 for gz in range(int(math.floor(min(az, bz) / CELL)) - 1, int(math.floor(max(az, bz) / CELL)) + 2): grid[(gx, gz)].append((ri, k))
+    # (how far along its chain of ways each ramp sample lies from an end of that chain at a freeway's node: the map cuts a
+    # ramp into ways — the entry from Inglewood Ave to I-405 north is three, the one by the freeway 6 m long — and a
+    # sample is tied to its freeway within 350 m of where the RAMP joins or leaves it, not of where its own way ends)
+    node_of_s = {v: k for k, v in at_node.items()}; to_fwy = {}
+    for chain, cls in zip(chains, ccls):
+        if cls != 'motorway_link': continue
+        ends_ = [dd for dd, q in (chain[0], chain[-1]) if mnodes.get(node_of_s.get(q))]
+        for dd, q in chain:
+            for de in ends_: to_fwy[q] = min(to_fwy.get(q, 1e9), abs(dd - de))
     ties = []
     for ri, r in enumerate(roads):
         if r['cls'] != 'motorway_link': continue
         ends = [(0.0, r['nd'][0]), (r['cl'][-1], r['nd'][-1])]
         for d, s in rs[ri]:
             if s in (at_node.get(r['nd'][0]), at_node.get(r['nd'][-1])): continue
-            near_end = [(de, n) for de, n in ends if abs(d - de) < 350.0 and mnodes.get(n)]
+            near_end = [(de, n) for de, n in ends if abs(d - de) < 350.0 and mnodes.get(n)] or to_fwy.get(s, 1e9) < 350.0
             if not near_end: continue
             (x, z), (tx, tz) = xy(ri, d); best = None
             for rm, k in grid.get((int(math.floor(x / CELL)), int(math.floor(z / CELL))), ()):
