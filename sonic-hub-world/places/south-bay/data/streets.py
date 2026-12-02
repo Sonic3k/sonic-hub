@@ -1387,6 +1387,7 @@ def layout(W, roads, service, drives=(), median_w=None, islands=None, crosswalks
     edges_meet(marks, msrc, roads, audit)
     for kind, n, where in yellow_crossings(marks, msrc, roads, jat):
         audit['yellow lines that cross: ' + kind] += n; WHERE.extend(('yellow lines cross: ' + kind, round(q[0], 1), round(q[1], 1)) for q in where)
+    for kind in YELLOW_FAULTS: audit['yellow lines that cross: ' + kind] += 0                     # (the faults: none; the checks hold them to it)
     RW = roadway_first(roads, bands, bsrc, polys, psrc, corners, csrc, figures, fsrc, audit, halves, decks, lotg, [line for line, style in xings])   # (decks: a ramp's deck where it lies on the ground — world.py, bridges — is roadway too, not drawn here)
     if lotg:                                                                       # (no tree down the middle where the middle is a lot)
         LG = shapely.union_all(lotg).buffer(1.0); n0 = len(medians)
@@ -1453,6 +1454,7 @@ def no_holes(p):
     return [q for part in parts for q in no_holes(part) if q.area > 1e-4]
 
 YELLOW = (YEL, YEL_DASH, YEL_LONG)
+YELLOW_FAULTS = ("a divided road's two left edges", "a crossover's centre line across a median's edge", 'a left edge across the centre line of the way it joins', 'other')
 DOUBLE = 0.24                                          # the two lines of a double yellow line, middle to middle
 
 def edges_meet(marks, msrc, roads, audit):
@@ -1472,20 +1474,29 @@ def edges_meet(marks, msrc, roads, audit):
         near = [order[k] for k in tree.query(g, predicate='dwithin', distance=DOUBLE + 0.06)]
         near = [j for j in near if j != i and roads[msrc[j][0]]['name'] == r['name'] and msrc[j][0] != msrc[i][0] and msrc[j][1] in ('edge', 'centre', 'twltl', 'island')]
         if not near: continue
+        # (the other lines as whole lines: one roadway's ways one after another are one line, so that where one way
+        # follows the next nothing is taken for an end)
+        groups = collections.defaultdict(list)
+        for j in near: groups['edge' if msrc[j][1] == 'edge' else 'centre', round(roads[msrc[j][0]]['hw'], 1)].append(G[j])
+        near = []
+        for (role, hw), gs in groups.items():
+            U = shapely.line_merge(shapely.union_all(gs)) if len(gs) > 1 else gs[0]
+            near += [(role, hw, h) for h in getattr(U, 'geoms', [U])]
         n = max(2, int(math.ceil(g.length / 0.5))); pts = [g.interpolate(g.length * k / n) for k in range(n + 1)]
         out, runs, changed = [], [], False
         for k, p in enumerate(pts):
             a, b = pts[max(0, k - 1)], pts[min(n, k + 1)]; t = unit(b.x - a.x, b.y - a.y); lf = (t[1], -t[0])      # (its left: right() turned round)
             q, drop = (p.x, p.y), False
-            for j in near:
-                h = G[j]; tj = h.project(p); c = h.interpolate(tj); dist = c.distance(p)
-                if dist > 3.0 or tj < 1e-6 or tj > h.length - 1e-6: continue                                    # (not beside it here: past its end, or where one goes on from the other)
+            for role, hw, h in near:
+                tj = h.project(p); c = h.interpolate(tj); dist = c.distance(p); end = (tj < 1e-6 or tj > h.length - 1e-6) and not h.is_ring
+                if dist > 3.0 or (end and (role != 'edge' or dist >= DOUBLE)): continue                           # (not beside it here: past its end — but an edge that ends right by this one is still met)
                 sd = math.copysign(dist, (c.x - p.x) * lf[0] + (c.y - p.y) * lf[1])                            # how far the other line lies to its left
-                if msrc[j][1] == 'edge':
-                    hw = roads[msrc[j][0]]['hw']
+                if role == 'edge':
+                    u, v = h.interpolate(max(0.0, tj - 1.0)), h.interpolate(min(h.length, tj + 1.0))
+                    if (v.x - u.x) * t[0] + (v.y - u.y) * t[1] > 0.87 * math.hypot(v.x - u.x, v.y - u.y): continue   # (not one going on along the same way: the other roadway's, whose traffic comes the other way or turns back)
                     if -2 * hw < sd < -DOUBLE: drop = True                                                       # (past it: on the other roadway's lanes)
                     elif sd < DOUBLE and sd >= -DOUBLE: m = ((p.x + c.x) / 2, (p.y + c.y) / 2); q = (m[0] - lf[0] * DOUBLE / 2, m[1] - lf[1] * DOUBLE / 2)
-                elif sd < DOUBLE / 2 and sd > -2 * roads[msrc[j][0]]['hw']: drop = True                          # (into the centre line of the way it joins)
+                elif sd < DOUBLE / 2 and sd > -2 * hw: drop = True                                               # (into the centre line of the way it joins)
             changed = changed or drop or q != (p.x, p.y)
             if drop:
                 if len(out) >= 2: runs.append(out)
