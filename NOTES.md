@@ -300,3 +300,12 @@ way's crossings and its end nodes' ways; `near.py x z R cls a b`. old.pkl/oldw.p
 - P6 on a scratch copy (/home/claude/esa/heights/p6/sonic-hub-world, world = wd5, built): whole checks file
   ROUTES=anza-att-inglewood → p6checks.log. Side views (sheet.mjs, side.json: Inglewood entry, I-405 N → I-105 crest,
   Nash St exit, the 105–405 connector, El Segundo ramps): pics/side-today, pics/side-system.
+
+### 2e. 21:06
+- P1 real bake (bakeW2.log, wdW): the 40 old routes all offered; held only gardena-2112-esa (line 1.37 m off the
+  pavement at 9052 m) and gardena-2112-anza-spencer-earl (2.71 m at 8409 m) — new routes, streets' faults (places'
+  notes list both), not heights. Heights within the old ground bit-identical (above).
+- P4 table before → after of every route's largest slope push: /home/claude/esa/heights/push-table.txt (feel0 vs
+  feel5): the ten north 1.31–1.35 → 1.13–1.30; the rest ±0.08; most 1.30.
+- P5: pics/ramps-top10.png, pics/inglewood14.png, pics/r-*.png, side views pics/side2-system (today's in
+  pics/side2-today when its sheet run ends) — looked at: no deck through a deck, no knee, no wave seen.
