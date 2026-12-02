@@ -35,4 +35,6 @@ export const WEEKDAY = ['', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN'];
 export const PALETTE = ['#A2418F', '#2E7FD6', '#E9A100', '#23A35E', '#EF5B78', '#0E9AA7', '#7B61FF', '#D9480F'];
 export const REST = '#D0D6D2';
 /** a moment as the API words it: "2005 → 2008" reads "2005 – 2008"; "~2014-12" reads "khoảng 12/2014"; "2015-07-31" reads "31/07/2015" */
+/** A song's page: the one of his Spotify listening when it has one (its plays, and its story), else the recording's own. */
+export const songHref = (t: { key: string; spotifySongId?: string | null }) => (t.spotifySongId ? `/music/spotify/song/${t.spotifySongId}` : `/music/songs/${encodeURIComponent(t.key)}`);
 export const whenText = (t?: string | null) => (t ?? '').replace(/^~/, 'khoảng ').replace(/\b(\d{4})-(\d{2})-(\d{2})\b/g, '$3/$2/$1').replace(/\b(\d{4})-(\d{2})\b/g, '$2/$1').replace(' → ', ' – ');

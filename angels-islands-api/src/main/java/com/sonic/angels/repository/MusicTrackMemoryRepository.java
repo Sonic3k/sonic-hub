@@ -13,4 +13,8 @@ public interface MusicTrackMemoryRepository extends JpaRepository<MusicTrackMemo
     List<MusicTrackMemory> findByTrack(@Param("trackId") UUID trackId);
 
     List<MusicTrackMemory> findByTrackId(UUID trackId);
+
+    /** The recordings tied to one memory, with their artist and album (one statement). */
+    @Query("SELECT m FROM MusicTrackMemory m JOIN FETCH m.track t LEFT JOIN FETCH t.artist LEFT JOIN FETCH t.album WHERE m.episode.id = :episodeId ORDER BY m.sortOrder")
+    List<MusicTrackMemory> findByEpisode(@Param("episodeId") UUID episodeId);
 }

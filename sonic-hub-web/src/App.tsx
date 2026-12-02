@@ -21,7 +21,7 @@ import { DreamPage, DreamsIndex } from './pages/Dreams';
 import { GamePage, GameSeriesPage, GamesIndex } from './pages/Games';
 import GamePlayPage from './pages/GamePlay';
 import { ListPage, MusicIndex } from './pages/Music';
-import Spotify, { SongPage } from './pages/Spotify';
+import Spotify, { SongPage, TrackPage } from './pages/Spotify';
 
 const qc = new QueryClient({ defaultOptions: { queries: { retry: 1, refetchOnWindowFocus: false } } });
 
@@ -64,6 +64,7 @@ export function AppRoutes() {
         <Route path="music/lists/:key" element={<ListPage />} />
         <Route path="music/spotify" element={<Spotify />} />
         <Route path="music/spotify/song/:id" element={<SongPage />} />
+        <Route path="music/songs/:key" element={<TrackPage />} />
         {/* Huyền học and Bóng đá have their own sites now: old links land on the portal */}
         <Route path="huyen-hoc/*" element={<Navigate to="/portal" replace />} />
         <Route path="football" element={<Navigate to="/portal" replace />} />

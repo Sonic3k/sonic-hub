@@ -20,6 +20,7 @@ import java.time.ZoneId;
 import java.util.List;
 import java.util.Map;
 import java.util.NoSuchElementException;
+import java.util.UUID;
 
 /**
  * His music.
@@ -33,6 +34,7 @@ import java.util.NoSuchElementException;
  *   DELETE /api/music/albums/{key}/cover      the cover goes, the album stays
  *   GET    /api/music/tracks                  every recording (lists it is in, whether it has a file)
  *   GET    /api/music/tracks/{key}            one recording: links, memories, events, lists, other versions
+ *   GET    /api/music/memories/{id}/tracks    the recordings tied to one memory (what it is about first, what it names after)
  *   PUT    /api/music/tracks/{key}            (TrackIn)                        DELETE /api/music/tracks/{key} (its file too)
  *   POST   /api/music/tracks/{key}/audio      multipart file [+ sourcePath, bitrate, durationSec, hash]: its file
  *   DELETE /api/music/tracks/{key}/audio      the file goes, the recording stays
@@ -111,6 +113,9 @@ public class MusicController {
 
     @GetMapping("/tracks/{key}")
     public MusicDto.TrackDetail track(@PathVariable String key) { return music.track(key); }
+
+    @GetMapping("/memories/{id}/tracks")
+    public List<MusicDto.MemoryTrack> ofMemory(@PathVariable UUID id) { return music.ofMemory(id); }
 
     @PutMapping("/tracks/{key}")
     public MusicDto.TrackDetail putTrack(@PathVariable String key, @RequestBody MusicDto.TrackIn body) { return music.putTrack(key, body); }

@@ -13,6 +13,15 @@ export interface Track {
   hasAudio: boolean; audioUrl?: string | null; playlists?: string[];
   coverUrl?: string | null; spotifyUrl?: string | null; spotifySongId?: string | null;
 }
+/** A memory a song is in: role = BACKGROUND | TIED | MENTIONED (the memory only names it). */
+export interface MemoryLink { id: string; title?: string | null; summary?: string | null; when?: string | null; kind?: string | null; role: string; note?: string | null; occurredAt?: string | null }
+/** One recording whole: summary = what is known of him and the song (how he came to it, what he said of it), the memories
+ *  it is in, the lists that hold it now, its other versions. */
+export interface TrackDetail extends Track {
+  summary?: string | null; memories: MemoryLink[]; inPlaylists: { key: string; title: string; kind: string; when?: string | null }[]; versions: Track[];
+}
+/** A recording as a memory shows it. */
+export interface MemoryTrack extends Track { role: string; note?: string | null }
 export interface Playlist {
   key: string; title: string; kind: 'WINDOW' | 'FULL' | 'CURATED'; when?: string | null; takenAt?: string | null; windowFrom?: string | null;
   deviceKey?: string | null; deviceName?: string | null; eventId?: string | null; eventTitle?: string | null; sourceFolder?: string | null; spotifyId?: string | null;
@@ -52,6 +61,8 @@ export type Group = 'year' | 'month' | 'day' | 'hour' | 'weekday' | 'punch' | 's
 export const musicApi = {
   lists: () => get<Playlist[]>('/music/playlists'),
   list: (key: string) => get<PlaylistDetail>(`/music/playlists/${encodeURIComponent(key)}`),
+  track: (key: string) => get<TrackDetail>(`/music/tracks/${encodeURIComponent(key)}`),
+  ofMemory: (id: string) => get<MemoryTrack[]>(`/music/memories/${id}/tracks`),
   overview: () => get<Overview>('/music/spotify/overview'),
   report: (group: Group, f: Filters = {}, o: { by?: 'year' | 'month' | 'day' | 'hour' | 'weekday'; sort?: string; limit?: number } = {}) =>
     get<Report>('/music/spotify/report', { group, ...f, ...o }),
