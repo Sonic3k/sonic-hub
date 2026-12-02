@@ -287,3 +287,16 @@ way's crossings and its end nodes' ways; `near.py x z R cls a b`. old.pkl/oldw.p
   routes, today dashed: the system's are straight grades, today's wave).
 - s17–s19: clearance where decks at two LAYERS overlap (not joined, not one freeway's two carriageways): offline 58
   broken at 15 places (side-by-side bridge/non-bridge decks with explicit layer 1 vs 0 are ambiguous); bake5 tests it.
+
+### 2d. 20:55 — bake5 (wd5: s19 = the tree's heights_sys.py, overlap clearances) and the wider bake
+- bake5: decks gaps 2 · folds 0 · joined 11 (all ≤ 9 cm but Hawthorne's 0.17/0.23) · ends off 1 · clearances 49 / 4
+  · climb-level-climb 0 · over 8 % 2. Routes: 0 held; feel5 (feelsum5.txt): 0 over a limit; lines as bake4 (10 routes
+  1.11 m at Inglewood, the rest to the mm).
+- P1, a REAL bake with the four blocks east (atlas copy with gardena-2112 level 1, scratch tree
+  /home/claude/esa/heights/p1, OSM b5_3..b8_3 from /home/claude/wt/atlas/…/osm; DECKS_DUMP netW.pkl): 343 roads more,
+  none off the ground; all 441 roads off the ground of the narrow bake have the SAME profile, bit for bit (p1bake.py
+  net5.pkl netW.pkl). (Today's solver moved heights 5 km away with these blocks: places' 19 held routes.) bakeW1 died
+  writing esa-el-segundo-2015/streets.js (scratch dir missing) before its routes' audit; bakeW2 reruns it.
+- P6 on a scratch copy (/home/claude/esa/heights/p6/sonic-hub-world, world = wd5, built): whole checks file
+  ROUTES=anza-att-inglewood → p6checks.log. Side views (sheet.mjs, side.json: Inglewood entry, I-405 N → I-105 crest,
+  Nash St exit, the 105–405 connector, El Segundo ramps): pics/side-today, pics/side-system.
