@@ -338,14 +338,19 @@ def layout(W, roads, service, drives=(), median_w=None, islands=None, crosswalks
     # all the same, and the room between them is paved where the median opens for it.
     ACROSS = set()
     paired_at = lambda n: {roads[ri]['name'] for ri, k in use[n] if roads[ri]['pair'] and roads[ri]['name']}
+    # (A link on the ground that runs across the middle — the turn from one roadway to the other between the two ramps
+    # of a freeway's interchange, La Cienega Blvd at I-405 (2226, 350) — is such a way across, as a street's is: its two
+    # ends are one crossing. Left out, its far end was a crossing of its own 15 m off, and the corners between it and
+    # the near one's arms ran past each other: two outlines crossing themselves)
     for r in roads:
-        if r['pair'] or r['bridge'] or r['cls'] in NOKERB or r['cls'].endswith('_link'): continue
+        if r['pair'] or r['bridge'] or (r['cls'] in NOKERB and not r['cls'].endswith('_link')): continue
         last = None
         for k, n in enumerate(r['nd']):
             if n not in jnode: continue
             if last is not None and r['cl'][k] - r['cl'][last[0]] <= PAIRW:
                 a, b = paired_at(last[1]), paired_at(n)
                 if a & b and {ri for ri, _ in use[n] if roads[ri]['pair']} != {ri for ri, _ in use[last[1]] if roads[ri]['pair']}:
+                    if r['cls'].endswith('_link') and find(n) != find(last[1]): audit["links across a divided road's middle: their two ends one crossing"] += 1
                     parent[find(n)] = find(last[1]); ACROSS.add(frozenset((n, last[1])))
             last = (k, n)
     # A way across the middle: a street's way that runs from the one roadway to the other (through points of other ways

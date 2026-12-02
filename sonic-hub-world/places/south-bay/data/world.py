@@ -481,6 +481,52 @@ def build(W, bounds):
             hx = SPolygon(part.interiors[0]).centroid.x; x0, z0, x1, z1 = part.bounds
             for half in (part.intersection(sbox(x0 - 1, z0 - 1, hx, z1 + 1)), part.intersection(sbox(hx, z0 - 1, x1 + 1, z1 + 1))): todo.extend(getattr(half, 'geoms', None) or [half])
     S['polys'] = polys_
+    snode = collections.defaultdict(list)                                         # a node → the structures through it
+    stgrid = collections.defaultdict(list)                                        # a 50 m square → (structure, segment) passing within 30 m of it
+    for r in roads:
+        if r.get('struct'):
+            for n in r['nd']: snode[n].append(r)
+            P = r['p']
+            for k in range(len(P) - 1):
+                (ax, az), (bx, bz) = P[k], P[k + 1]
+                for gx in range(int((min(ax, bx) - 30) // 50), int((max(ax, bx) + 30) // 50) + 1):
+                    for gz in range(int((min(az, bz) - 30) // 50), int((max(az, bz) + 30) // 50) + 1): stgrid[(gx, gz)].append((r, k))
+    JOINT, PAIRED = {}, {}
+    def ends_of(q):
+        """a structure's line as structure() resamples it, and the unit vectors out of it at its start and its end"""
+        qp = resample(q['p'], 6.0); return qp, unit(qp[0][0] - qp[1][0], qp[0][1] - qp[1][1]), unit(qp[-1][0] - qp[-2][0], qp[-1][1] - qp[-2][1])
+    def joint_w(r, pp, cl, k, e):
+        """the joint a piece's end (e: 0 its first point, −1 its last; k: that point in pp) shares with the deck it goes
+        on into → w, the vector out of this piece its end is squared to (decimetres, about 1 m long) — or None. Within a
+        way: a tile's edge, w along the way (from the point before to the point after). At the way's end: the one other
+        structure that ends there going on from it (within 45°, its height there within 0.15 m), each the other's best —
+        the same class, then the same ref, then the nearest in direction; both get the same w, of opposite signs (the bisector of their two directions)"""
+        n_ = len(pp) - 1
+        if 0 < k < n_:
+            a, b = pp[k - 1], pp[k + 1]; u = unit(b[0] - a[0], b[1] - a[1]); u = u if e else (-u[0], -u[1])
+            return (int(round(u[0] * 10)), int(round(u[1] * 10)))
+        key = (r['id'], 0 if k == 0 else 1)
+        if key in JOINT: return JOINT[key]
+        def best(q, qe):
+            n = q['nd'][0 if qe == 0 else -1]; _, o0, o1 = ends_of(q); out = o0 if qe == 0 else o1
+            hq = HT.height(q['hp'], 0.0 if qe == 0 else q['cl'][-1]) if q.get('hp') else 0.0; found = None
+            for o in snode[n]:
+                if o is q: continue
+                for oe in ((0,) if o['nd'][0] == n else ()) + ((1,) if o['nd'][-1] == n else ()):
+                    _, p0, p1 = ends_of(o); oo = p0 if oe == 0 else p1; c = -(out[0] * oo[0] + out[1] * oo[1])   # (cos of the turn from q on into o)
+                    ho = HT.height(o['hp'], 0.0 if oe == 0 else o['cl'][-1]) if o.get('hp') else 0.0
+                    rank = (o['cls'] == q['cls'], o['tg'].get('ref') == q['tg'].get('ref'), c)   # (the same road where there is a choice, as heights.py's chains: at a split the freeway goes on into the freeway, not into the link that leaves it straighter)
+                    if c > math.cos(math.radians(45)) and abs(ho - hq) <= 0.15 and (found is None or rank > found[0]): found = (rank, o, oe, out, oo)
+            return found
+        qe = 0 if k == 0 else 1; f1 = best(r, qe); JOINT[key] = None
+        if f1 is None: return None
+        _, o, oe, out, oo = f1; f2 = best(o, oe)
+        if f2 is None or f2[1] is not r or f2[2] != qe: return None
+        A, B = sorted([(r['id'], qe, out), (o['id'], oe, oo)])                    # (the same w for both, whichever is built first)
+        u = unit(A[2][0] - B[2][0], A[2][1] - B[2][1])
+        wa = (int(round(u[0] * 10)), int(round(u[1] * 10))); JOINT[(A[0], A[1])] = wa; JOINT[(B[0], B[1])] = (-wa[0], -wa[1])
+        PAIRED[(A[0], A[1])] = (B[0], B[1]); PAIRED[(B[0], B[1])] = (A[0], A[1])
+        return JOINT[key]
     # … and so do the walks and the aprons, under a deck that stands on fill: from a quarter metre up to PIER_UP a deck
     # is fill held by walls (nothing passes under it), and a walk under it would be inside the fill — the wall's foot
     # then stood on the walk, so no wall stood, and the deck hung over the walk on nothing (the on-ramp from Inglewood
@@ -496,6 +542,27 @@ def build(W, bounds):
             else: tw = r['w']; shl = shr = 2.1
             wl, wr = tw / 2 + shl, tw / 2 + shr
             pp = resample(r['p'], 6.0); cl = lens(pp); ys = [HT.height(r['hp'], d) for d in cl]; n = len(pp)   # (the deck as the tiles draw it: its points every 6 m, each edge point square to the line through its neighbours)
+            # … and at a joint where its deck goes on into another's, its end squared to the joint as the tiles square it
+            # (structure(): a point put 2 m — or 1 m — in from the end along the joint's vector w, so the end's
+            # cross-section is square to w). Squared to its own last segment instead, the fill's end missed the deck as
+            # drawn by a metre where the entry from Inglewood Ave to I-405 north bends at its joint (3097, 3453): the
+            # walk ran on under the deck's edge there, and no wall stood (bridges' audit 'deck edge on fill over a walk')
+            both = n == 2 and all(joint_w(r, pp, cl, k, e) is not None and ys[k] > HT_UP for e, k in ((0, 0), (-1, n - 1)))
+            ins = []
+            for e, k in ((0, 0), (-1, n - 1)):
+                w1 = joint_w(r, pp, cl, k, e) if ys[k] > HT_UP and n >= 2 else None
+                if w1 is None: continue
+                nb_ = pp[n - 2] if e else pp[1]; seg = math.hypot(pp[k][0] - nb_[0], pp[k][1] - nb_[1]); L1 = math.hypot(*w1)
+                sx, sz = (pp[k][0] - nb_[0]) / max(1e-9, seg), (pp[k][1] - nb_[1]) / max(1e-9, seg)
+                turn = math.acos(max(-1.0, min(1.0, abs(sx * w1[0] + sz * w1[1]) / L1))); need = max(wl, wr) * math.tan(turn) + 0.2
+                m = next((m for m in (2, 1) if need <= m * L1 / 10 <= (0.35 if both else 0.8) * seg), None)
+                if m is None: continue
+                d = cl[k] - m * L1 / 10 if e else cl[k] + m * L1 / 10
+                ins.append((e, (pp[k][0] - m * w1[0] / 10, pp[k][1] - m * w1[1] / 10), HT.height(r['hp'], d)))
+            for e, q, y in sorted(ins, key=lambda t: t[0]):
+                if e: pp.insert(len(pp) - 1, q); ys.insert(len(ys) - 1, y)
+                else: pp.insert(1, q); ys.insert(1, y)
+            n = len(pp)
             def edge(i, o):
                 a, b = pp[max(0, i - 1)], pp[min(n - 1, i + 1)]; ux, uz = unit(b[0] - a[0], b[1] - a[1]); return (pp[i][0] - uz * o, pp[i][1] + ux * o)
             for k in range(n - 1):
@@ -756,16 +823,6 @@ def build(W, bounds):
     for r in roads:
         if not r.get('struct'):
             for n in r['nd']: GROUND_AT[n].append(r)
-    snode = collections.defaultdict(list)                                         # a node → the structures through it
-    stgrid = collections.defaultdict(list)                                        # a 50 m square → (structure, segment) passing within 30 m of it
-    for r in roads:
-        if r.get('struct'):
-            for n in r['nd']: snode[n].append(r)
-            P = r['p']
-            for k in range(len(P) - 1):
-                (ax, az), (bx, bz) = P[k], P[k + 1]
-                for gx in range(int((min(ax, bx) - 30) // 50), int((max(ax, bx) + 30) // 50) + 1):
-                    for gz in range(int((min(az, bz) - 30) // 50), int((max(az, bz) + 30) // 50) + 1): stgrid[(gx, gz)].append((r, k))
     def deck(r):
         """a structure's kind (0 a freeway, 1 a ramp, 2 a street's bridge) and its deck: travelled way, left and right edges"""
         kind = 0 if r['cls'] == 'motorway' else 1 if r['cls'].endswith('_link') or r['cls'] == 'trunk' else 2
@@ -794,42 +851,6 @@ def build(W, bounds):
             for d in ((0.0,) if q['nd'][0] == n else ()) + ((q['cl'][-1],) if q['nd'][-1] == n else ()):
                 if abs(HT.height(q['hp'], d) - y) < 0.5 and drawn_as_bridge(q, d): return True
         return False
-    JOINT, PAIRED = {}, {}
-    def ends_of(q):
-        """a structure's line as structure() resamples it, and the unit vectors out of it at its start and its end"""
-        qp = resample(q['p'], 6.0); return qp, unit(qp[0][0] - qp[1][0], qp[0][1] - qp[1][1]), unit(qp[-1][0] - qp[-2][0], qp[-1][1] - qp[-2][1])
-    def joint_w(r, pp, cl, k, e):
-        """the joint a piece's end (e: 0 its first point, −1 its last; k: that point in pp) shares with the deck it goes
-        on into → w, the vector out of this piece its end is squared to (decimetres, about 1 m long) — or None. Within a
-        way: a tile's edge, w along the way (from the point before to the point after). At the way's end: the one other
-        structure that ends there going on from it (within 45°, its height there within 0.15 m), each the other's best —
-        the same class, then the same ref, then the nearest in direction; both get the same w, of opposite signs (the bisector of their two directions)"""
-        n_ = len(pp) - 1
-        if 0 < k < n_:
-            a, b = pp[k - 1], pp[k + 1]; u = unit(b[0] - a[0], b[1] - a[1]); u = u if e else (-u[0], -u[1])
-            return (int(round(u[0] * 10)), int(round(u[1] * 10)))
-        key = (r['id'], 0 if k == 0 else 1)
-        if key in JOINT: return JOINT[key]
-        def best(q, qe):
-            n = q['nd'][0 if qe == 0 else -1]; _, o0, o1 = ends_of(q); out = o0 if qe == 0 else o1
-            hq = HT.height(q['hp'], 0.0 if qe == 0 else q['cl'][-1]) if q.get('hp') else 0.0; found = None
-            for o in snode[n]:
-                if o is q: continue
-                for oe in ((0,) if o['nd'][0] == n else ()) + ((1,) if o['nd'][-1] == n else ()):
-                    _, p0, p1 = ends_of(o); oo = p0 if oe == 0 else p1; c = -(out[0] * oo[0] + out[1] * oo[1])   # (cos of the turn from q on into o)
-                    ho = HT.height(o['hp'], 0.0 if oe == 0 else o['cl'][-1]) if o.get('hp') else 0.0
-                    rank = (o['cls'] == q['cls'], o['tg'].get('ref') == q['tg'].get('ref'), c)   # (the same road where there is a choice, as heights.py's chains: at a split the freeway goes on into the freeway, not into the link that leaves it straighter)
-                    if c > math.cos(math.radians(45)) and abs(ho - hq) <= 0.15 and (found is None or rank > found[0]): found = (rank, o, oe, out, oo)
-            return found
-        qe = 0 if k == 0 else 1; f1 = best(r, qe); JOINT[key] = None
-        if f1 is None: return None
-        _, o, oe, out, oo = f1; f2 = best(o, oe)
-        if f2 is None or f2[1] is not r or f2[2] != qe: return None
-        A, B = sorted([(r['id'], qe, out), (o['id'], oe, oo)])                    # (the same w for both, whichever is built first)
-        u = unit(A[2][0] - B[2][0], A[2][1] - B[2][1])
-        wa = (int(round(u[0] * 10)), int(round(u[1] * 10))); JOINT[(A[0], A[1])] = wa; JOINT[(B[0], B[1])] = (-wa[0], -wa[1])
-        PAIRED[(A[0], A[1])] = (B[0], B[1]); PAIRED[(B[0], B[1])] = (A[0], A[1])
-        return JOINT[key]
     rmap_s = {q['id']: q for q in roads if q.get('struct')}
     def structure(r):
         """a road off the ground, or a freeway, for the tiles' own builder (f): its line every 6 m with its height and,
