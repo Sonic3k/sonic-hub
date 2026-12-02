@@ -202,3 +202,18 @@ T4 the eight pointed corners · T5 Prairie/Amie yellow edges.
   threshold higher than 30°; (3) no kerb between Inglewood's north arm and the I-405 on-ramp (lawn meets asphalt);
   (4) Mackay/Ripley SE spike, Prairie-link sliver (4735, 4985), Ripley/High hook, Johnston/Dow fragments (all
   there before); (5) Lucia, Lomax, Prospect never seen from the tiles (outside the streamed squares).
+- (18:00) Conductor's word: branch mergeable WITHOUT Gardena. Merged origin/ai/world-core (8bcc595: 40 offered, none
+  held) → 7533392. 3defa70: gardena-2112 level 0 + note (point/street/guess kept); blocks.txt b5_3…b8_3 tagged
+  `# for gardena-2112` — a block beyond the box is built only for a place at level ≥ 1; foot rule at a baked kerb spot:
+  6 m behind the car looking at it, clear of tree/palm/lamp/sign/signal pole by 2 m.
+- Bakes queued 18:00: bake7 (tree, conductor osm → w7) = proof 2: must equal the tree's committed world (8bcc595) byte
+  for byte; bake8 (snap7 = 3defa70 with Gardena level 1, tree osm → w8) for the p1 retake.
+- Gardena summary of held/faults: /home/claude/esa/places/gardena-held.md.
+- PROOF 2 DONE (18:47): bake7 of 3defa70 (merged with origin/ai/world-core 8bcc595), conductor's osm → routes/ (40), tiles,
+  routes.json, index.json (none held) byte-identical to the committed world of 8bcc595; plus places.json (empty: no
+  level-1 place without a spot), committed. bake8 (Gardena at level 1 with the new foot rule) still queued at 18:47.
+- (18:53) bake8 (Gardena level 1, foot rule): he [7809.2, 3759.54, 70.3] — 6 m behind the car, looking at it; nearest
+  tree/lamp/pole 5.71 m. Held 22 (18 old by the moved heights + the same 4 Gardena). p1 NOT re-taken (dist in use by the
+  checks; to do: copy w8 into world/, build, shots.mjs p1, then restore world/ with git checkout).
+- Checks running at stop time on the merged branch (dist from the committed world): chk2/places.log (PART=places), then
+  chk2/full-esa-att.log (the whole file, ROUTES=esa-att). Not read before the stop.

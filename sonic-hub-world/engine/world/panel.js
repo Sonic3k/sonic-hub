@@ -10,7 +10,7 @@
      · Ký ức — the life events of this year from Sonic Hub (dates and titles only), and "Ngẫu nhiên".
    Everything it says is read from the atlas (engine/atlas.js); what it does is asked of the page through `o`. It is
    HTML over the canvas: it draws nothing in the scene. */
-import { ATLAS, region as regionOf, place as placeOf, placesOf, activeAt, holds, insideOpen, timesOf, nearestTime, firstDay, yearsOf, yearsHere, standable, sayTime, sayWhen, sayWays, whatAt, VERB, km } from '../atlas.js';
+import { ATLAS, region as regionOf, place as placeOf, placesOf, activeAt, holds, insideOpen, timesOf, nearestTime, firstDay, yearsOf, yearsHere, standable, sayTime, sayWhen, sayWays, whatAt, VERB, LEVEL, km } from '../atlas.js';
 import { API, HUB } from '../hub.js';
 
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -42,7 +42,7 @@ export function setupPanel(o) {
   function row(p, kind) {
     const w = when(), here = kind === 'here', going = kind === 'going', d = dist(p);
     const standing = !o.driving(), routes = here || going || !standing ? [] : o.routesTo(p.id);
-    const meta = [p.kind, d != null && !here ? km(d) : null].filter(Boolean).join(' · ');
+    const meta = [p.kind, p.level === 1 ? LEVEL[1] : null, d != null && !here ? km(d) : null].filter(Boolean).join(' · ');   // (a place the bake has only from the map says so: sơ bộ)
     const what = kind === 'other' ? timesOf(p).map(sayTime).join(', ') : whatAt(p, w);
     const short = what && what.length <= 34 ? what : '';                      // (what it was then, only if it fits a line: the rest is on "Lúc khác")
     let acts = '';

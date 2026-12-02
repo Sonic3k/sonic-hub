@@ -34,7 +34,7 @@ import { setupCabin } from './camry.js';
 import { setupHeadUnit } from './headunit.js';
 import { setupFoot } from './foot.js';
 import { setupPanel } from './panel.js';
-import { ATLAS, place as placeOf, placesOf, activeAt, waysAt, wayOfKind, insideOpen, standable, headingToA, km, yearOf, yearsOf, firstDay, whenOf, atOf, dayForYear, startOf, sayWhen } from '../atlas.js';
+import { ATLAS, withBaked, walkRects, place as placeOf, placesOf, activeAt, waysAt, wayOfKind, insideOpen, standable, headingToA, km, yearOf, yearsOf, firstDay, whenOf, atOf, dayForYear, startOf, sayWhen } from '../atlas.js';
 import { eraOf } from '../eras.js';
 
 export function run(world) { requestAnimationFrame(() => setTimeout(() => start(world).catch(e => { fail(e); throw e; }), 20)); }
@@ -59,6 +59,10 @@ async function start(world) {
     try { const r = await fetch(b + 'index.json'); if (r.ok) { index = await r.json(); base = b; break; } } catch { /* try the next */ }
   }
   if (!index) throw new Error('index.json: not found');
+  // the spots the bake found for the places the atlas gives only a point (level 1): their kerb; he may walk on its piece of walk
+  try { const r = await fetch(base + 'places.json'); if (r.ok) { const baked = await r.json(); withBaked(baked);
+    for (const [id, b] of Object.entries(baked.places || {})) for (const sp of b.spots || []) if (sp.walk) { const area = walkRects(sp), p = placeOf(id);
+      world.sites.push({ id: 'walk-' + id + '-' + sp.id, name: (p ? p.short || p.name : id) + ' · ' + sp.name, at: sp.foot.slice(0, 2), reach: 0, build: () => ({}), walk: { area, floor: () => 0.12 } }); } } } catch { /* none baked */ }
   // routes.json lists the routes; each is in a file of its own (routes/<id>.json), read when it is first taken
   /* the region of the atlas this world is, and the moment: one DATE for the session (?at= as Sonic Hub writes it, read
      in full: the region's own day), the year derived from it */

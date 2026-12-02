@@ -92,9 +92,10 @@
     },
     {
       "id": "gardena-2112", "region": "south-bay", "name": "2112 W 157th St, Gardena", "short": "2112 W 157th St", "address": "Gardena",
-      "kind": "nhà", "level": 0, "site": null,
-      "times": [ { "from": "2022-03-30", "to": "2022-12-29", "what": "nhà" } ],
-      "spots": []
+      "kind": "nhà", "level": 0, "site": null, "at": [33.8887871, -118.3103966], "street": "West 157th Street",
+      "note": "chờ sửa cao độ cầu: thêm vùng phía đông làm đổi cao độ nhánh I-405 → I-105 (đổi level thành 1 là nơi này có đủ chỗ đỗ và tuyến)",
+      "guess": "chỗ nhà trên W 157th St là đoán: bản đồ không có số nhà nào trên phố này; số 2112 suy từ hai số nhà gần nhất bản đồ có (3728 W 154th St, 1246 W 155th St), rồi lấy chỗ gần nhất trên W 157th St, phía số chẵn (nam)",
+      "times": [ { "from": "2022-03-30", "to": "2022-12-29", "what": "nhà" } ]
     },
     {
       "id": "van-bao-507", "region": "ha-noi", "name": "Nhà Vạn Bảo · căn 507", "short": "Nhà Vạn Bảo", "address": "Khu tập thể Vạn Bảo, Hà Nội",
