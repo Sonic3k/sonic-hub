@@ -18,12 +18,20 @@ for (const p of ATLAS.places) p.spots = p.spots || [];                          
 export function withBaked(baked, A = ATLAS) {
   for (const [id, b] of Object.entries((baked && baked.places) || {})) { const p = A.places.find(q => q.id === id); if (p && !p.spots.length) p.spots = (b.spots || []).map(s => ({ ...s, baked: true })); }
 }
-/** a baked spot's piece of walk as the walker's areas take it (rectangles x0, z0, x1, z1): one per 2 m of the walk's polygon */
+/** a baked spot's piece of walk as the walker's areas take it (rectangles x0, z0, x1, z1): the walk's polygon cut every 2 m,
+    the pieces joined while their box is no wider across than a piece (a straight walk along x or z is one rectangle) */
 export function walkRects(sp) {
   const w = sp.walk || [], n = w.length / 2, out = [];
-  for (let i = 0; i + 1 < n; i++) { const q = [w[i], w[i + 1], w[w.length - 2 - i], w[w.length - 1 - i]]; const xs = q.map(p => p[0]), zs = q.map(p => p[1]);
-    out.push([Math.min(...xs), Math.min(...zs), Math.max(...xs), Math.max(...zs)].map(v => +v.toFixed(2))); }
-  return out;
+  const box = q => { const xs = q.map(p => p[0]), zs = q.map(p => p[1]); return [Math.min(...xs), Math.min(...zs), Math.max(...xs), Math.max(...zs)]; };
+  const across = b => Math.min(b[2] - b[0], b[3] - b[1]);
+  let cur = null, thin = 0;
+  for (let i = 0; i + 1 < n; i++) {
+    const b = box([w[i], w[i + 1], w[w.length - 2 - i], w[w.length - 1 - i]]);
+    if (cur) { const u = [Math.min(cur[0], b[0]), Math.min(cur[1], b[1]), Math.max(cur[2], b[2]), Math.max(cur[3], b[3])]; if (across(u) <= Math.max(thin, across(b)) + 0.15) { cur = u; thin = Math.max(thin, across(b)); continue; } out.push(cur); }
+    cur = b; thin = across(b);
+  }
+  if (cur) out.push(cur);
+  return out.map(b => b.map(v => +v.toFixed(2)));
 }
 
 /* ── dates ── */
