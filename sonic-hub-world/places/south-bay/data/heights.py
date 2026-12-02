@@ -20,7 +20,7 @@ height here is GUESSED, by rule, and the pages say so:
     again with the profiles as they then are
   · where two ramps run side by side into one way (or out of one), one keeps its profile — the one that turns less into
     that way, or with turns alike the longer — and the other takes its height where their decks touch and lie within
-    0.6 m of each other, letting the difference out away from the node within its own steepest grade
+    a deck's depth (1.6 m) under it, or 0.6 m over it, letting the difference out away from the node within its own steepest grade
   · then each profile is rounded (a triangular kernel: a box's mean steps whenever its edge passes a sample): along
     the chains over 180 m (a ramp's 120 m, through the splits and merges between them, a ramp taking its freeway's
     height where they meet), a street's bridge over 40 m — never taking more than 0.3 m off within 40 m of what it
@@ -30,6 +30,7 @@ solve(roads, rails) → ({road id: [(d, h), …]} along each road's own line, au
 import math, heapq, collections, bisect
 
 CLEAR, CLEAR_RAIL, BRIDGE_MIN, FILL = 6.6, 8.2, 5.2, 650.0
+DEPTH = 1.6                                                                       # m: a deck's depth (the tiles draw the soffit 1.6 m under it)
 FWY = ('motorway', 'motorway_link', 'trunk', 'trunk_link')
 def grade(r): return 0.03 if r['cls'] in ('motorway', 'trunk') else 0.055 if r['cls'].endswith('_link') else 0.05
 def steep(r): return 0.05 if r['cls'] in ('motorway', 'trunk') else 0.08 if r['cls'].endswith('_link') else 0.075   # (a ramp's 8 %: where the path turns off it into the street it cuts the corner, and climbs a little steeper still)
@@ -294,8 +295,9 @@ def solve(roads, rails=()):
     # across the car's way (the two ramps from Atwood Way into the I-105 connector). One of the two keeps its profile
     # (the leader: the one whose line runs on straighter into the way it becomes, the smaller turn at the node; with
     # turns within 3° of each other, the longer); the other (the follower) takes the leader's height where their decks
-    # as drawn touch (their lines within 40° of each other) and lie within 0.6 m of each other, and lets the difference out away from the node over the shortest stretch that keeps it within its
-    # own steepest grade (STEEP), or over all it has of its own way if none does (counted).
+    # as drawn touch (their lines within 40° of each other) and it lies within a deck's depth (DEPTH) under the leader or 0.6 m over it, and lets the difference out away from the node over the shortest stretch that keeps it within its
+    # own steepest grade (STEEP), or over all it has of its own way if none does (counted). (Touching within less than a
+    # deck's depth: was 0.6 m.)
     def ang(u, v): return math.degrees(math.acos(max(-1.0, min(1.0, u[0] * v[0] + u[1] * v[1]))))
     def unit_(a, b): L = math.hypot(b[0] - a[0], b[1] - a[1]) or 1e-9; return ((b[0] - a[0]) / L, (b[1] - a[1]) / L)
     def xy(ri, d):
@@ -335,7 +337,7 @@ def solve(roads, rails=()):
                 (x, z), (tx, tz) = xy(fol, d); b_ = at_line(lead, x, z)
                 if b_ is None or b_[0] > reach or ang((tx, tz), unit_((0, 0), b_[2])) > 40.0 or s not in rounded: break
                 hl = rounded_at(lead, b_[1])
-                if abs(hl - rounded[s]) > 0.6: break                              # (further apart than that they are two structures side by side, not one pavement: as for a ramp beside its freeway)
+                if hl - rounded[s] >= DEPTH or rounded[s] - hl > 0.6: break        # (lifted to its leader within a deck's depth: nearer, decks that touch cannot be two structures — the parapet of the one stood under the other's wheels where two ramps merge into I-105 at (2024, −842), 1.6 m apart, which 0.6 m left so; lowered only within 0.6 m, as before: pulled down further after a leader that descends from a split, four ramps sagged 1.1–1.4 m and climbed back)
                 touch.append((d, s, hl))
             if not touch or not all(s in rounded for _, s, _ in touch): continue
             pairs += 1; orig = {s: rounded[s] for _, s in row if s in rounded}

@@ -347,7 +347,12 @@ def build(W, bounds):
         if R < 0.005: continue
         mine = {rid for rid, _ in feeders}; there = [q for q in roads if n in q['nd'] and q['id'] in hprof and q['id'] not in mine]
         succ = [q for q in there if q['cls'].endswith('_link') and n in (q['nd'][0], q['nd'][-1]) and q['id'] not in split_ids and q['id'] not in HELD]
-        if len(succ) != 1 or len(there) != 1:
+        def runs_out(q):                                                           # (… and only where it has run out before that way's far end, or nothing else meets it there: a 12 m link up to a street's bridge (3905, −1214) had 2.05 m taken off where it meets the bridge)
+            first_, foot_, h0_, over_, L_, _, g0_ = FOOT_INFO[max(feeders, key=lambda e: e[1])[0]]; Lq_ = q['cl'][-1]
+            if (L_ - foot_ + Lq_) / over_ >= 1.0: return True
+            fn = q['nd'][-1] if q['nd'][0] == n else q['nd'][0]
+            return not any(o is not q and fn in o['nd'] and o['id'] in hprof for o in roads)
+        if len(succ) != 1 or len(there) != 1 or not runs_out(succ[0]):
             for rid, _ in feeders: hprof[rid] = ramp_foot(roads, rid, ORIG[rid], within=True)
             HAUDIT['heights: held ramps let out within themselves'] += len(feeders); continue
         for rid, v in feeders:                                                     # (the feeders meet level at the node)
@@ -778,7 +783,7 @@ def build(W, bounds):
             for d in ((0.0,) if q['nd'][0] == n else ()) + ((q['cl'][-1],) if q['nd'][-1] == n else ()):
                 if abs(HT.height(q['hp'], d) - y) < 0.5 and drawn_as_bridge(q, d): return True
         return False
-    JOINT = {}
+    JOINT, PAIRED = {}, {}
     def ends_of(q):
         """a structure's line as structure() resamples it, and the unit vectors out of it at its start and its end"""
         qp = resample(q['p'], 6.0); return qp, unit(qp[0][0] - qp[1][0], qp[0][1] - qp[1][1]), unit(qp[-1][0] - qp[-2][0], qp[-1][1] - qp[-2][1])
@@ -808,10 +813,16 @@ def build(W, bounds):
         qe = 0 if k == 0 else 1; f1 = best(r, qe); JOINT[key] = None
         if f1 is None: return None
         _, o, oe, out, oo = f1; f2 = best(o, oe)
-        if f2 is None or f2[1] is not r or f2[2] != qe: return None
+        if f2 is None: return None
+        if f2[1] is not r or f2[2] != qe:                                         # (the way it goes on into goes on from another — two side by side into one: it takes that joint's cross-section too)
+            p_, pe_ = f2[1], f2[2]; pk = 0 if pe_ == 0 else len(resample(p_['p'], 6.0)) - 1
+            wp = joint_w(p_, resample(p_['p'], 6.0), lens(resample(p_['p'], 6.0)), pk, 0 if pe_ == 0 else -1) if (p_['id'], pe_) not in JOINT else JOINT[(p_['id'], pe_)]
+            if wp is None or PAIRED.get((p_['id'], pe_)) != (o['id'], oe): return None
+            JOINT[key] = wp; return wp
         A, B = sorted([(r['id'], qe, out), (o['id'], oe, oo)])                    # (the same w for both, whichever is built first)
         u = unit(A[2][0] - B[2][0], A[2][1] - B[2][1])
         wa = (int(round(u[0] * 10)), int(round(u[1] * 10))); JOINT[(A[0], A[1])] = wa; JOINT[(B[0], B[1])] = (-wa[0], -wa[1])
+        PAIRED[(A[0], A[1])] = (B[0], B[1]); PAIRED[(B[0], B[1])] = (A[0], A[1])
         return JOINT[key]
     rmap_s = {q['id']: q for q in roads if q.get('struct')}
     def structure(r):
@@ -1083,6 +1094,39 @@ def build(W, bounds):
         for x, z, a, arm, grp, ji in S['poles']: point('s', x, z, [int(round(a)), int(round(arm * 10)), grp, ji]); counts['signal poles'] += 1
         for x, z, a in S['signs']: point('p', x, z, [int(round(a)), 0], [4]); counts['stop signs'] += 1
     lay_streets()
+    # Two ways of one deck (the same kind, width and lanes) that go on one from the other (joint_w's pairs) and whose
+    # pieces lie in the same tile are written as ONE piece: the page squares a cross-section inside a piece to the points
+    # either side of it, so there is no joint left to square — a way of one short segment (I-405 north is cut into a
+    # 3.8 m way by the exit to Hawthorne Blvd, 27 m wide) took no point of its own, and a joint squared to a vector of
+    # whole decimetres missed its direction by 3°: a wedge 0.6 m wide at its edge
+    def merge_pieces():
+        where = collections.defaultdict(dict)                                     # tile → index → road id
+        for (ij, k, rid) in DECK_PIECES: where[ij][k] = rid
+        merged = 0
+        for ij, rid_at in where.items():
+            F = tiles[ij]['f']; alive = dict(rid_at); ends = {}
+            while True:
+                byfirst = {}
+                for k, rid in alive.items(): byfirst[(F[k][6], F[k][7])] = byfirst.get((F[k][6], F[k][7]), []) + [k]
+                done = False
+                for a, ra in list(alive.items()):
+                    for b in byfirst.get((F[a][-4], F[a][-3]), ()):
+                        if b == a or F[a][0] != F[b][0] or F[a][2:5] != F[b][2:5] or abs(F[a][-2] - F[b][8]) > 1: continue   # (f[1], the map's bridge tag, draws nothing: bit 5 of each point does)
+                        rb = alive[b]; ea = ends.get(a, (ra, 1)); eb = (rb, 0)
+                        if PAIRED.get(ea) != eb: continue
+                        fa, fb = F[a][-1], F[b][9]                                  # (the joint's point: a bit where both have it — an abutment where either has one — and each edge drawn in as the more of the two)
+                        fl_ = (fa & fb & 255) | ((fa | fb) & 16) | max((fa >> 8) & 255, (fb >> 8) & 255) << 8 | max((fa >> 16) & 255, (fb >> 16) & 255) << 16
+                        F[a] = F[a][:-1] + [fl_] + F[b][10:]
+                        ends[a] = ends.get(b, (rb, 1)); F[b] = None; del alive[b]; merged += 1; done = True; break
+                    if done: break
+                if not done: break
+            keep_ = [k for k in range(len(F)) if F[k] is not None]; new = {k: n for n, k in enumerate(keep_)}
+            tiles[ij]['f'] = [F[k] for k in keep_]
+            for n_, (ij2, k, rid) in enumerate(DECK_PIECES):
+                if ij2 == ij: DECK_PIECES[n_] = (ij, new.get(k), rid)
+        DECK_PIECES[:] = [q for q in DECK_PIECES if q[1] is not None]
+        counts['bridges: ways of one deck going on one from another written as one piece'] = merged
+    merge_pieces()
     # … and once more for the hotel place's own page: the same streets, cut to that place's ground (ESA_GROUND), with
     # nothing but streets in them. So its page draws its streets from these tiles too, and the one set of rules holds
     # whether the place is seen from a car in the world or on foot from its own page.

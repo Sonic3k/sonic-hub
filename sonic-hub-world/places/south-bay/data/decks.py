@@ -226,11 +226,11 @@ def audits(tiles, PIECES, roads, height, CLEAR=6.6, HT_UP=0.25):
         for i in range(n - 1):
             j = i + 1; tx, tz = p['X'][j] - p['X'][i], p['Z'][j] - p['Z'][i]
             hide = (p['F'][i] & 8) and (p['F'][j] & 8)
-            if not hide:
+            if not hide and max(p['H'][i], p['H'][j]) > HT_UP and (tx or tz):           # (off the ground; a segment of no length draws nothing)
                 for o in ((-p['WL'][i], -p['WL'][j]), (p['WR'][i], p['WR'][j])):
                     ax, az = p['X'][i] + p['RX'][i] * o[0], p['Z'][i] + p['RZ'][i] * o[0]; bx, bz = p['X'][j] + p['RX'][j] * o[1], p['Z'][j] + p['RZ'][j] * o[1]
                     if (bx - ax) * tx + (bz - az) * tz <= 0: folds.append((round((ax + bx) / 2, 2), round((az + bz) / 2, 2), 'fold', p['rid'])); break
-            else:
+            elif hide:
                 u = _unit(tx, tz); mx, mz = (p['X'][i] + p['X'][j]) / 2, (p['Z'][i] + p['Z'][j]) / 2
                 bad = sweep(mx, mz, u, min(p['WL'][i], p['WL'][j]), min(p['WR'][i], p['WR'][j]), (p['H'][i] + p['H'][j]) / 2, (0.0,))
                 if bad: gaps.append((bad[0][0], bad[0][1], 'hidden', p['rid'], '', len(bad)))
