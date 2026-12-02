@@ -452,6 +452,7 @@ def layout(W, roads, service, drives=(), median_w=None, islands=None, crosswalks
     for n in sorted(jnode): groups[find(n)].append(n)
 
     junctions, jat, legat = [], {}, {}
+    turns = []                                                                     # where a ramp at ground level meets a street: the room between the two arms a car turns in
     def radius(a, b):
         if a['cls'].endswith('_link') or b['cls'].endswith('_link'): return 10.0
         big = (a['cls'] in ARTERIAL) + (b['cls'] in ARTERIAL)
@@ -545,7 +546,11 @@ def layout(W, roads, service, drives=(), median_w=None, islands=None, crosswalks
             if phi > math.radians(150) and (A.get('vee', 0.0) > 0) != (B.get('vee', 0.0) > 0) and not any(l['r']['cls'] in NOKERB or l['r']['bridge'] for l in (A, B)):
                 A['next'] = ('merge',); continue                                       # (a divided road that becomes one road: its outer kerb runs straight on, below)
             if phi > math.radians(150) or phi < math.radians(8): continue
-            if any(l['r']['cls'] in NOKERB or l['r']['cls'].endswith('_link') or l['r']['bridge'] for l in (A, B)): continue      # a ramp leaves or joins: no corner
+            # A ramp at ground level is a street where it meets one: a car turns from the one into the other round a kerb, so
+            # the corner between them is laid as any other (radius() gives a link's). Only a freeway's own carriageway and a
+            # deck have none. (Without it the walk of the arm beside the ramp began at the crossing's point and lay where cars
+            # turn onto the ramp — Inglewood Ave × the I-405 on-ramp.)
+            if any(l['r']['cls'] == 'motorway' or l['r']['bridge'] for l in (A, B)): continue
             def fit(cPA, dA, cPB, dB, mA=8.0, mB=8.0):
                 phi = (math.atan2(dB[1], dB[0]) - math.atan2(dA[1], dA[0])) % (2 * math.pi)
                 rnA, rnB = right(dA), right(dB); cr = cross2(dA, dB)
@@ -559,6 +564,23 @@ def layout(W, roads, service, drives=(), median_w=None, islands=None, crosswalks
                     mA, mB = sA + t, sB + t
                 return phi, dA, dB, rnA, rnB, cr, hA, hB, A0, B0, sA, sB, R, t, mA, mB
             phi, dA, dB, rnA, rnB, cr, hA, hB, A0, B0, sA, sB, R, t, mA, mB = fit(A['cP'], dA, B['cP'], dB)
+            if any(l['r']['cls'].endswith('_link') for l in (A, B)) and A['r']['layer'] == B['r']['layer'] and B['arrives'] and A['leaves']:
+                # (the way a car turns round this corner, for the audit below: from the kerb lane of the arm it comes in by,
+                # its middle 1.5 m in from the kerb as the routes drive it, to the kerb lane of the arm it leaves by — each
+                # taken 6 m past where the corner would end, on the arm's own line there)
+                eB, eA = max(mB, 0.0) + 6.0, max(mA, 0.0) + 6.0
+                if eB < 60 and eA < 60:
+                    (xb, zb), fb = along(B, eB); (xa, za), fa = along(A, eA); hb_, ha_ = hw_at(B, eB), hw_at(A, eA)
+                    p0 = (xb - right(fb)[0] * (hb_ - 1.5), zb - right(fb)[1] * (hb_ - 1.5)); p3 = (xa + right(fa)[0] * (ha_ - 1.5), za + right(fa)[1] * (ha_ - 1.5))
+                    ui = (-fb[0], -fb[1]); cr_ = cross2(ui, fa)                      # (the two lane lines, meeting; the corner between them rounded at a car's turning radius,
+                    if abs(cr_) > 0.05:                                                   #  7.3 m at its middle — AASHTO's passenger car, the smallest it turns)
+                        e_ = (p3[0] - p0[0], p3[1] - p0[1]); s_ = cross2(e_, fa) / cr_; Cq = (p0[0] + ui[0] * s_, p0[1] + ui[1] * s_)
+                        l0, l1 = math.hypot(Cq[0] - p0[0], Cq[1] - p0[1]), math.hypot(p3[0] - Cq[0], p3[1] - Cq[1])
+                        th = math.acos(max(-1.0, min(1.0, ui[0] * fa[0] + ui[1] * fa[1]))); t2 = min(7.3 * math.tan(th / 2), l0, l1)
+                        if s_ > 0 and (Cq[0] - p3[0]) * fa[0] + (Cq[1] - p3[1]) * fa[1] < 0:
+                            T1q, T2q = (Cq[0] - ui[0] * t2, Cq[1] - ui[1] * t2), (Cq[0] + fa[0] * t2, Cq[1] + fa[1] * t2)
+                            path = [p0] + [tuple((1 - u) ** 2 * T1q[i] + 2 * (1 - u) * u * Cq[i] + u * u * T2q[i] for i in (0, 1)) for u in (q / 12 for q in range(13))] + [p3]
+                            turns.append(dict(P=(cx, cz), path=path, lay=A['r']['layer'], ri=(B['ri'], A['ri'])))
             # (where an arm's kerb does not lie on the line the corner supposed — the street bends a little before the
             # crossing — the corner is fitted again to the kerb where it really is at the corner's ends, so that its arc
             # runs into the kerb and does not end a metre to the side of it)
@@ -1403,6 +1425,7 @@ def layout(W, roads, service, drives=(), median_w=None, islands=None, crosswalks
         audit['yellow lines that cross: ' + kind] += n; WHERE.extend(('yellow lines cross: ' + kind, round(q[0], 1), round(q[1], 1)) for q in where)
     for kind in YELLOW_FAULTS: audit['yellow lines that cross: ' + kind] += 0                     # (the faults: none; the checks hold them to it)
     RW = roadway_first(roads, bands, bsrc, polys, psrc, corners, csrc, figures, fsrc, audit, halves, decks, lotg, [line for line, style in xings])   # (decks: a ramp's deck where it lies on the ground — world.py, bridges — is roadway too, not drawn here)
+    ramp_foot(turns, RW, audit)
     if lotg:                                                                       # (no tree down the middle where the middle is a lot)
         LG = shapely.union_all(lotg).buffer(1.0); n0 = len(medians)
         medians[:] = [m for m in medians if not LG.contains(Point(*m[0]))]; audit['median trees left out of a lot'] += n0 - len(medians)
@@ -1430,6 +1453,27 @@ def layout(W, roads, service, drives=(), median_w=None, islands=None, crosswalks
     audit['marked crosswalks with a bed or a kerb across them'] = len(blocked)
     WHERE.extend(('crosswalk blocked by a median', round((l[0][0] + l[-1][0]) / 2, 1), round((l[0][1] + l[-1][1]) / 2, 1)) for l in blocked)
     return dict(bands=RW['bands'], polys=polys, corners=RW['corners'], walks=RW['walks'], marks=marks, figures=RW['figures'], poles=poles, signs=signs, medians=medians, junctions=junctions, jat=jat, legat=legat, sides=sides, msrc=msrc, audit=audit, use=use, hwf=hwf, steps=steps, car_clear=RW['car_clear'], on_bed=on_bed)
+
+
+RAMP_ROOMS = []                                                                    # (for whoever looks: each ramp's foot's room, what lay in it, where)
+def ramp_foot(turns, RW, audit):
+    """A ramp's foot is roadway: where a link meets a street at ground level, the way a car turns round the corner
+    between them — from the kerb lane of the one to the kerb lane of the other, a car's width (0.9 m each side of its
+    middle, 1.5 m in from the kerb) — crosses no walk, kerb, apron, median or island. Counted over the whole map."""
+    quad = lambda a, b: valid([(a[2], a[3]), (b[2], b[3]), (b[4], b[5]), (a[4], a[5])])
+    things = [q for kind, ring, runs in RW['walks'] for q in valid(ring)] + [q for kerb, back in RW['corners'] for q in valid(kerb + back)] \
+           + [q for kind, pts in RW['bands'] if kind not in (STREET, STREET_BOX, GUTTER) for a, b in zip(pts, pts[1:]) for q in quad(a, b)]
+    tree = shapely.STRtree(things) if things else None; n = 0; m2 = 0.0; seen = 0
+    for c in turns:
+        if c['lay'] != 0 or tree is None: continue                              # (at ground level: a deck's own ends are the bridges')
+        seen += 1; room = LineString(c['path']).buffer(0.9, cap_style='flat')
+        ids = tree.query(room, predicate='intersects')
+        a = room.intersection(shapely.union_all([things[i] for i in ids])).area if len(ids) else 0.0
+        RAMP_ROOMS.append((room, a, c['P']))
+        if a > 0.1: n += 1; m2 += a; WHERE.append(("raised thing on a ramp's foot", round(c['P'][0], 1), round(c['P'][1], 1)))
+    audit["turns onto or off a ramp at ground level that run over a walk, kerb or island"] = n
+    audit["m2 of walk, kerb or island under a turn onto or off a ramp at ground level"] = round(m2, 1)
+    audit["turns onto or off a ramp at ground level looked at"] = seen
 
 
 # ── the roadway comes first ──
