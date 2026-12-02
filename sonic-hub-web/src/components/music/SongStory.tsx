@@ -1,5 +1,6 @@
-/* What is kept about one recording beyond its plays: how he came to the song and what he said of it, each line with its
-   day and who he was talking to, and the memories the song is in. The same block on both pages of a song. */
+/* What is kept about one recording beyond its plays: how he came to the song and what he said of it — in a chat, a
+   journal note, a forum post or a Facebook post — each line with its day and where it was said, and the memories the
+   song is in. The same block on both pages of a song. */
 import { Link } from 'react-router-dom';
 import type { TrackDetail } from '../../api/music';
 import { whenText } from '../../lib/music';
@@ -12,7 +13,7 @@ export default function SongStory({ t }: { t: TrackDetail }) {
   return (
     <div className={about.length && t.memories.length ? 'mu-two mu-story' : 'mu-story'}>
       {about.length > 0 && <section className="card mu-block mu-about">
-        <div className="hd"><h2>Về bài hát</h2><span>anh và bài này, kể lại từ các cuộc trò chuyện</span></div>
+        <div className="hd"><h2>Về bài hát</h2><span>anh và bài này, kể lại từ những cuộc trò chuyện và những gì anh từng viết</span></div>
         {about.map((p, i) => <p key={i}>{p}</p>)}
       </section>}
       {t.memories.length > 0 && <section className="card mu-block mu-mems">
