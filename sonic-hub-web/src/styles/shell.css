@@ -107,6 +107,9 @@ html { scroll-padding-top: calc(var(--top) + 24px); }
   .rand { display: none; } /* it is also in the calendar */
 }
 @media (max-width: 1100px) { .nav a { padding: 0 9px; font-size: 14px; } .nav-g + .nav-g { margin-left: 6px; padding-left: 6px; } }
+/* the owner's menu has two tabs more (Nhiệm vụ, Money): it draws a little tighter so a laptop screen still holds it all */
+@media (max-width: 1500px) { .hd2.own .nav a { padding: 0 10px; } .hd2.own .nav-g + .nav-g { margin-left: 8px; padding-left: 8px; } }
+@media (max-width: 1400px) { .hd2.own .nav a { padding: 0 8px; font-size: 14px; } .hd2.own .nav-g + .nav-g { margin-left: 6px; padding-left: 6px; } .hd2.own .rand { display: none; } }
 
 /* ── phones ── */
 @media (max-width: 860px) {
