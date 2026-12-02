@@ -1361,9 +1361,7 @@ def split_by_height(W, roads, prof):
         for (d0, h0), (d1, h1) in zip(hp, hp[1:]):
             if (h0 > HT_UP) != (h1 > HT_UP): cuts.append(d0 + (d1 - d0) * (HT_UP - h0) / (h1 - h0))
         cuts = [d for d in cuts if 2.0 < d < r['cl'][-1] - 2.0]
-        if SYSTEM and r['cls'].endswith('_link'):                                  # (the system lays a ramp's foot on the street and curves it up from there: where it leaves the ground within its foot and the rise of a curve to HT_UP — 15 m — it is held, as today's held ramps are, not cut: a cut is a new way to the routes, and their lines would move)
-            f0, f1 = FEET.get(r['id'], (0.0, 0.0))
-            cuts = [d for d in cuts if not (f0 > 0 and d <= f0 + 15.0) and not (f1 > 0 and d >= r['cl'][-1] - f1 - 15.0)]
+        if SYSTEM and r['cls'].endswith('_link'): cuts = []                       # (the system: a ramp is a structure all along, as a freeway is — where it lies on the ground (its foot, or under a bridge it passes beneath) its deck lies at 0 —, never cut by its heights: a cut is a new way to the routes, so their lines moved with every height (bake3: a 3 m piece up at the Nash St exit's start, drawn in to the narrower ramp before it, left a wheel with no deck))
         if not cuts: continue
         tg, nd = W.ways.pop(r['id']); ends = [0.0] + cuts + [r['cl'][-1]]; out = [nd[0]]; k = 1; part = 0
         for c in cuts + [None]:
