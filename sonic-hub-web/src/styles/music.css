@@ -275,6 +275,20 @@ a.mu-bar-row:hover { background: var(--soft); }
 .mu-block .finput { min-width: 200px; margin-left: 0; padding: 0 10px; } .mu-block .finput:focus { border-color: var(--music); }
 .mu-more { display: block; width: 100%; margin-top: 10px; padding: 9px; background: var(--soft); font-size: 13px; font-weight: 600; color: var(--ink2); }
 .mu-more:hover { color: var(--ink); }
+/* a song's story: what is kept of him and the song, and the memories it is in */
+.mu-story { margin: 0 0 20px; }
+.mu-story + .mu-block, .mu-story + .mu-two { margin-top: 0; }
+.mu-story.mu-two { grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); }
+.mu-about p { max-width: 74ch; margin: 0 0 12px; font-size: 15.5px; line-height: 1.65; color: var(--ink); }
+.mu-about p:last-child { margin-bottom: 4px; }
+.mu-mems ul { margin: 0; padding: 0; list-style: none; }
+.mu-mems li { border-bottom: 1px solid var(--line); }
+.mu-mems li:last-child { border-bottom: 0; }
+.mu-mems a { display: flex; flex-direction: column; gap: 3px; padding: 10px 0; }
+.mu-mems b { font-family: var(--serif); font-size: 15.5px; font-weight: 600; line-height: 1.35; }
+.mu-mems small { font-size: 12px; color: var(--ink3); }
+.mu-mems span { font-size: 13.5px; line-height: 1.5; color: var(--ink2); }
+.mu-mems a:hover b { color: var(--memory); }
 .mu-plain { margin: 0; padding: 0; list-style: none; }
 .mu-plain li { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 10px; padding: 7px 0; border-bottom: 1px solid var(--line); font-size: 14px; }
 .mu-plain li:last-child { border-bottom: 0; }
@@ -282,7 +296,7 @@ a.mu-bar-row:hover { background: var(--soft); }
 .mu-plain small { font-size: 12px; color: var(--ink3); }
 .mu-side-t { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 
-@media (max-width: 1100px) { .mu-two { grid-template-columns: 1fr; } }
+@media (max-width: 1100px) { .mu-two, .mu-story.mu-two { grid-template-columns: 1fr; } }
 @media (max-width: 1180px) { .mu-top-art { width: 200px; } }
 @media (max-width: 980px) {
   .mu-old { grid-template-columns: minmax(0, 1fr); gap: 32px; }

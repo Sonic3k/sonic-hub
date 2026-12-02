@@ -20,7 +20,7 @@ import { useDesk } from '../lib/desk';
 import { eraClass } from '../lib/era';
 import { deviceRange, listsAt } from '../lib/life';
 import { isoOf, useMoment } from '../lib/moment';
-import { dmy, hours, num, whenText as when } from '../lib/music';
+import { dmy, hours, num, songHref, whenText as when } from '../lib/music';
 import { player, shuffled, usePlayer, type PlayedFrom } from '../lib/player';
 import { useGoTo } from '../lib/scroll';
 import { VIEWS, useLists, useOverview, useScope } from './Spotify';
@@ -230,7 +230,7 @@ export function ListPage() {
       <tr key={x.key} className={`${on ? 'on' : ''} ${o.faint ? 'faint' : ''}`}>
         <td>{n ?? ''}</td>
         <td className="cv"><Cover url={x.coverUrl} /></td>
-        <td className="t">{x.spotifySongId ? <Link to={`/music/spotify/song/${x.spotifySongId}`}><b>{x.title}</b></Link> : <b>{x.title}</b>}{x.version && <em> ({x.version})</em>}
+        <td className="t"><Link to={songHref(x)}><b>{x.title}</b></Link>{x.version && <em> ({x.version})</em>}
           <small>{x.artist?.name}{x.featuring ? ` · cùng ${x.featuring}` : ''}</small></td>
         {dated && <td className="d">{o.when ?? dayOf(e.addedAt, e.addedApprox)}</td>}
         {counted && <td>{r?.plays ? num(r.plays) : ''}</td>}{counted && <td className="ms">{r?.plays ? hours(r.ms) : ''}</td>}

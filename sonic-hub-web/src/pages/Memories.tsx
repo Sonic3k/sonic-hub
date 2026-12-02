@@ -17,6 +17,10 @@ import { yearBlocks, yearsLabel } from '../lib/life';
 import { useMoment } from '../lib/moment';
 import { useGoTo } from '../lib/scroll';
 import { HandNote, MachineTile, Print, YearGrid } from '../components/Paper';
+import { musicApi } from '../api/music';
+import Cover from '../components/music/Cover';
+import { songHref } from '../lib/music';
+import '../styles/music.css';   // the song's picture
 
 const T = 10 * 60_000;
 
@@ -243,6 +247,8 @@ export function MemoryPage() {
     queryKey: ['memory-files', id], enabled: !!e?.media?.length, staleTime: T,
     queryFn: () => hub.episodeMedia(self!.id, id!),
   });
+  // the songs this memory is about, or names
+  const songs = useQuery({ queryKey: ['memory-songs', id], enabled: !!id, staleTime: T, queryFn: () => musicApi.ofMemory(id!) });
   const [viewer, setViewer] = useState<number | null>(null);
   const list = all.data ?? [], i = e ? list.findIndex(x => x.id === e.id) : -1, prev = i > 0 ? list[i - 1] : undefined, next = i >= 0 ? list[i + 1] : undefined;
   const sameYear = e ? list.filter(x => x.id !== e.id && yearOf(x) === yearOf(e)).slice(0, 5) : [];
@@ -280,6 +286,9 @@ export function MemoryPage() {
           {text && <div className="prose">{text.split(/\n+/).map((para, k) => <p key={k}>{para}</p>)}</div>}
           {route.length > 0 && <><h5 className="mem-h">Lộ trình</h5><ol className="mem-route">{route.map((leg, k) => <li key={k}>{leg}</li>)}</ol></>}
           {photos.length > 0 && <div className="mem-photos"><Justified items={photos} rowHeight={200} gap={8} onOpen={setViewer} /></div>}
+          {!!songs.data?.length && <><h5 className="mem-h">Bài hát</h5><div className="mem-songs">{songs.data.map(s => (
+            <Link key={s.key} to={songHref(s)}><Cover url={s.coverUrl} size={44} />
+              <span><b>{s.title}{s.version ? ` (${s.version})` : ''}</b><small>{s.artist?.name}{s.role === 'MENTIONED' ? ' · có nhắc tới' : ''}</small></span></Link>))}</div></>}
           {!!e.sourceViews?.length && <><h5 className="mem-h">Còn lưu lại</h5><div className="mem-sources">{e.sourceViews.map((s, k) => <SourceQuote key={k} s={s} />)}</div></>}
           {(!!e.collections?.length || !!e.tags?.length || !!e.lifeEventId) && <div className="endtags">
             {e.lifeEventId && <Link className="chip" to={`/memories/events/${e.lifeEventId}`}>Sự kiện · {e.lifeEventTitle || 'xem'}</Link>}

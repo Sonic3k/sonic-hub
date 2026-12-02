@@ -7,8 +7,9 @@ import { useQuery } from '@tanstack/react-query';
 import { musicApi, type Filters, type Group, type Report, type Row } from '../api/music';
 import { Bars, Facts, Legend, Punch, Stack, YearDays, type BarRow, type Serie } from '../components/music/Charts';
 import Cover from '../components/music/Cover';
+import SongStory from '../components/music/SongStory';
 import { eraClass } from '../lib/era';
-import { CONTEXT, DEVICE, END, PALETTE, PLACE, REST, SHUFFLE, START, WEEKDAY, clock, dmy, hours, my, num, whenText } from '../lib/music';
+import { CONTEXT, DEVICE, END, PALETTE, PLACE, REST, SHUFFLE, START, WEEKDAY, clock, dmy, hours, my, num, songHref, whenText } from '../lib/music';
 import { player, usePlayer } from '../lib/player';
 import '../styles/music.css';
 
@@ -338,10 +339,46 @@ function DayList({ day }: { day: string }) {
 
 // ── one song ─────────────────────────────────────────────────────────────────
 
+const useTrack = (key?: string | null) => useQuery({ queryKey: ['music-track', key], queryFn: () => musicApi.track(key!), staleTime: T, enabled: !!key });
+
+/** A recording that his Spotify history does not know (the songs of his old folders): what it is, its story and
+ *  memories, the lists that hold it, its other versions. One that Spotify knows opens on its Spotify page instead. */
+export function TrackPage() {
+  const { key = '' } = useParams(), q = useTrack(key), { now } = usePlayer();
+  const t = q.data;
+  if (q.isLoading) return <div className="wrap page mu"><div className="card empty">Đang mở bài hát…</div></div>;
+  if (!t) return <div className="wrap page mu"><div className="card empty">Không tìm thấy bài này.</div></div>;
+  return (
+    <div className="wrap page mu mu-song" style={{ ['--c' as string]: 'var(--music)' }}>
+      <div className="crumbs"><Link to="/music">Music</Link> / Bài hát</div>
+      <div className="ptitle mu-song-hd"><Cover url={t.coverUrl} size={84} />
+        <div><h1>{t.title}{t.version && <small> ({t.version})</small>}</h1><span>{t.artist?.name}{t.featuring ? ` · cùng ${t.featuring}` : ''}</span></div></div>
+      <div className="mu-links">
+        {t.spotifySongId && <Link to={`/music/spotify/song/${t.spotifySongId}`}>Lịch sử nghe trên Spotify</Link>}
+        {t.spotifyUrl && <a href={t.spotifyUrl} target="_blank" rel="noreferrer">Mở trên Spotify ↗</a>}
+        {t.hasAudio && t.audioUrl && <button type="button" className="mu-listen" onClick={() => player.toggle(t, [t], { title: 'Bài hát', to: `/music/songs/${encodeURIComponent(t.key)}` })}>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d={now?.key === t.key ? 'M7 7h10v10H7z' : 'M8 5v14l11-7z'} /></svg>{now?.key === t.key ? 'Dừng' : 'Nghe'}</button>}
+        {t.album && <span>Album {t.album.title}{t.album.releaseYear ? ` (${t.album.releaseYear})` : ''}</span>}
+        {t.firstHeard && <span>Bắt đầu nghe: {whenText(t.firstHeard)}</span>}
+      </div>
+      <SongStory t={t} />
+      <div className="mu-two">
+        {t.inPlaylists.length > 0 && <Block title="Trong các danh sách">
+          <ul className="mu-plain">{t.inPlaylists.map(l => <li key={l.key}><Link to={`/music/lists/${l.key}`}>{l.title}</Link>{l.when && <small>{whenText(l.when)}</small>}</li>)}</ul>
+        </Block>}
+        {t.versions.length > 0 && <Block title="Các bản khác" hint="cùng một bài">
+          <ul className="mu-plain">{t.versions.map(x => <li key={x.key}><Link to={songHref(x)}>{x.title}{x.version ? ` (${x.version})` : ''}</Link><small>{x.artist?.name}</small></li>)}</ul>
+        </Block>}
+      </div>
+    </div>
+  );
+}
+
 export function SongPage() {
   const { id = '' } = useParams(), q = useQuery({ queryKey: ['sp-song', id], queryFn: () => musicApi.song(id), staleTime: T, enabled: !!id });
   const s = useScope(), f = useMemo<Filters>(() => ({ song: id }), [id]), scope = useMemo(() => ({ ...s, f }), [s, f]);
   const g = q.data, { now } = usePlayer();
+  const whole = useTrack(g?.recording?.key);
   if (q.isLoading) return <div className="wrap page mu"><div className="card empty">Đang mở bài hát…</div></div>;
   if (!g) return <div className="wrap page mu"><div className="card empty">Không tìm thấy bài này.</div></div>;
   const t = g.total, sid = g.tracks[0]?.spotifyId, rec = g.recording;
@@ -359,6 +396,7 @@ export function SongPage() {
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d={now?.key === rec.key ? 'M7 7h10v10H7z' : 'M8 5v14l11-7z'} /></svg>{now?.key === rec.key ? 'Dừng' : 'Nghe'}</button>}
         {rec?.firstHeard && <span>Bắt đầu nghe: {whenText(rec.firstHeard)}</span>}
       </div>
+      {whole.data && <SongStory t={whole.data} />}
       {t.starts > 0 && <>
         <Timeline s={scope} group="playlist" by="month" title="Theo tháng" hint="màu = playlist" />
         <div className="mu-two">

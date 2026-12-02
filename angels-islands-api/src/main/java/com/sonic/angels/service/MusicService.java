@@ -180,6 +180,19 @@ public class MusicService {
         return d;
     }
 
+    /** The recordings tied to one memory (the song it is about first, the ones it only names after), each with its picture. */
+    public List<MusicDto.MemoryTrack> ofMemory(UUID episodeId) {
+        List<MusicTrackMemory> ties = trackMemories.findByEpisode(episodeId);
+        if (ties.isEmpty()) return List.of();
+        Extras extras = extras();
+        return ties.stream().map(m -> {
+            MusicDto.MemoryTrack o = new MusicDto.MemoryTrack();
+            fillTrack(o, m.getTrack(), null, extras);
+            o.role = m.getRole().name(); o.note = m.getNote();
+            return o;
+        }).sorted(Comparator.comparing((MusicDto.MemoryTrack o) -> "MENTIONED".equals(o.role)).thenComparing(TRACK_ORDER)).toList();
+    }
+
     private static final Comparator<MusicDto.Track> TRACK_ORDER = Comparator
         .comparing((MusicDto.Track t) -> t.artist == null ? "~" : t.artist.name(), String.CASE_INSENSITIVE_ORDER)
         .thenComparing(t -> t.title, String.CASE_INSENSITIVE_ORDER)

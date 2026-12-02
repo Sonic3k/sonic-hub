@@ -84,6 +84,11 @@ public class MusicDto {
         public String kind, title, url, note;
     }
 
+    /** A recording as a memory shows it: role = BACKGROUND | TIED | MENTIONED, note = what ties them. */
+    public static class MemoryTrack extends Track {
+        public String role, note;
+    }
+
     /** A memory the song is in: role = BACKGROUND | TIED | MENTIONED. */
     public static class MemoryLink {
         public UUID id;
