@@ -230,22 +230,26 @@ public class QuestService {
     }
 
     /** From a quest one of whose steps just closed, up the tree: a quest left with no open step, and at least one
-     *  done, is done. A statement per level — a tree is a few levels deep. */
+     *  done, is done. The chain above is read in one statement, and the quests that are done written in one more. */
     private void doneAbove(UUID quest, LocalDateTime at) {
-        UUID p = quest;
-        while (p != null) {
-            MapSqlParameterSource m = new MapSqlParameterSource("p", p).addValue("at", at);
-            List<Object[]> row = jdbc.query("SELECT q.status, q.parent_id, "
-                    + "(SELECT count(*) FROM quests c WHERE c.parent_id = q.id AND c.status = 'OPEN') AS open_steps, "
-                    + "(SELECT count(*) FROM quests c WHERE c.parent_id = q.id AND c.status = 'DONE') AS done_steps "
-                    + "FROM quests q WHERE q.id = :p", m,
-                (rs, n) -> new Object[]{ rs.getString("status"), rs.getObject("parent_id", UUID.class), rs.getLong("open_steps"), rs.getLong("done_steps") });
-            if (row.isEmpty()) return;
-            Object[] s = row.get(0);
-            if (!OPEN.equals(s[0]) || (long) s[2] > 0 || (long) s[3] == 0) return;
-            jdbc.update("UPDATE quests SET status = 'DONE', done_at = :at, updated_at = :at WHERE id = :p", m);
-            p = (UUID) s[1];
+        // the quest and every quest above it, the nearest first, each with how many of its steps are open and done
+        List<Object[]> chain = jdbc.query("WITH RECURSIVE up AS (SELECT id, parent_id, status, 0 AS depth FROM quests WHERE id = :p "
+                + "UNION ALL SELECT q.id, q.parent_id, q.status, up.depth + 1 FROM quests q JOIN up ON q.id = up.parent_id WHERE up.depth < 64) "
+                + "SELECT up.id, up.status, "
+                + "(SELECT count(*) FROM quests c WHERE c.parent_id = up.id AND c.status = 'OPEN') AS open_steps, "
+                + "(SELECT count(*) FROM quests c WHERE c.parent_id = up.id AND c.status = 'DONE') AS done_steps "
+                + "FROM up ORDER BY up.depth", new MapSqlParameterSource("p", quest),
+            (rs, n) -> new Object[]{ rs.getObject("id", UUID.class), rs.getString("status"), rs.getLong("open_steps"), rs.getLong("done_steps") });
+        List<UUID> done = new ArrayList<>();
+        for (Object[] q : chain) {
+            // above the first, the quest just below was open when read and is done now
+            long below = done.isEmpty() ? 0 : 1, open = (long) q[2] - below, closed = (long) q[3] + below;
+            if (!OPEN.equals(q[1]) || open > 0 || closed == 0) break;
+            done.add((UUID) q[0]);
         }
+        if (!done.isEmpty())
+            jdbc.update("UPDATE quests SET status = 'DONE', done_at = :at, updated_at = :at WHERE id IN (:ids)",
+                new MapSqlParameterSource("ids", done).addValue("at", at));
     }
 
     /** open again, and so is every closed quest above it */
