@@ -177,3 +177,19 @@ T4 the eight pointed corners · T5 Prairie/Amie yellow edges.
   for pockets widens toward the pockets' side (left pockets into the median, right into the kerb) — moves lane lines
   and so routes: NOT done. Amie Ave (4125/4126, 4276, 9692) is the other kind: the V where they meet (d 0) — not
   looked at further.
+
+### T2 / T3 — bake 2 (aed3d00: S1 + S2 + T1 + T4), pictures
+- Bake 2 16:07–16:17 (bake-t3.sh → bake-t3.log, where-t3.txt, build-t3.log). index.json streets: ramp foot 0 of 32;
+  circle 12; pointed: fork 3, 'no circle' 3 (2 of these are sweep-forks: label fixed in streets.py after the bake);
+  gores 95; outline crosses itself 0; yellow faults 0; on a roadway 0 m². held: the same 10 as main (decks').
+- routediff (routediff-t3.txt): no line moved; ctl as bake 1 (the off-ramp signal on Inglewood). sites.py
+  3ff7d75 vs 2d5ea2e: 0.00 m at all four (and 20b82cb vs 3ff7d75: 0.00).
+- Sheets: t3-after/ (sheet-t3.json, from bake 2), before = s2-before/ (S1 tiles); mosaics t3a-11/21 (after),
+  t3b-11/21 (before). Lucia/Spencer, Lomax/Ripley, Prospect: brown (outside the streamed squares) in both — seen
+  only on the layout plots (t4-after-2.png, t4-before-3ff.png). T1: t1-plan-decks.png (before, decks' w10 tiles),
+  t1-plan-after.png (after, my tiles: no walk under the turn), t3-after/t1-walk.png, t1-wide.png.
+- LOOKED: round now where pointed: Maricopa/Earl SE, Inglewood/137th SW, Manor/120th ×2. Cost at the acute ones:
+  the crossing reaches 14–33 m along the through street (Manor: 120th's lines and Manor's STOP begin ~18 m out;
+  Mackay and Spreckels: Ripley's centre line and a STOP out of frame). Ripley/High unchanged (floating walk hook,
+  'no circle'). T1: no walk under the turn; but between Inglewood's north arm and the ramp lawn meets asphalt with no
+  kerb (that corner gets no kerb) — not settled.
