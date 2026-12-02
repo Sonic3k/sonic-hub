@@ -330,3 +330,44 @@ way's crossings and its end nodes' ways; `near.py x z R cls a b`. old.pkl/oldw.p
   deck height 9.0 is a guess that makes the I-405 knot impossible (the Green Line flies far higher there); (4) the
   route lines' dependence on cuts (routes' part); (5) then switch: HEIGHTS default system, bake the tree, remove
   heights.py's old solve and world.py's non-SYSTEM foot rules (ramp_foot's cubic, FLAT, pairs made level again).
+
+## heights2 (round 6, worker `heights2`, from 2/12 21:27 VN; branch ai/w6-heights, merged origin/ai/world-core)
+Scratch /home/claude/esa/heights2/ (tools/: idx.py index summary, rcmp.py route-file compare, switch_world.py the switch
+edit, heights_new.py; srun.py/why_order.py/why2.py/chain.py/air.py offline on decks2's hin.pkl; bakeN.log, wdN, netN.pkl).
+
+### 1. The two browser faults — DONE 6ddd4e4 (bakes wd1, wd2 with HEIGHTS=system)
+- a. The deck edge over a walk at (3098, 3457) is the Inglewood Ave ENTRY to I-405 N (758006786 → 159922998, 0.21 m up at
+  their joint), not 398204301. Cause: cut_walks_under_fill drew the fill from each way's own 6 m points, its end squared
+  to its own last segment; the tiles square a deck end to the joint it shares (structure(): a point 2 m in along the
+  joint's vector). Rule: the fill's ends squared to their joints the same way (joint_w & co. moved up, unchanged).
+  over_walk 1 → 0.
+- b. La Cienega corners: the links across the divided road's middle (159601729, 539414054) were FLAT structures under the
+  old solver; on the ground they are street ways, and the crossing merge skipped links → the far end a crossing of its
+  own 15 m off. Rule (streets.py): a link on the ground across a divided road's middle joins its two ends into one
+  crossing. Corners crossing themselves 2 → 0; 1 crossing joined; route lines/heights bit-identical (ctl indices only).
+
+### 2. The switch (code in the working tree, /home/claude/esa/heights2/switch.patch = its first form) — NOT yet committed
+- heights.py: only the numbers, height(), and solve() → heights_sys.solve (FEET, RAILS copied). world.py: SYSTEM gone,
+  RAMP_FEET (the per-id list of 3 Inglewood ramps), ramp_foot's cubic, FOOT_INFO/ORIG, the let-outs, FLAT, the pairs made
+  level again — all removed; held_far() decides HELD exactly as before (a ramp at grade with a foot; two into one far
+  node: neither). The 3 ex-RAMP_FEET ramps are now held by the rule like every other.
+- bake3 (the switch alone) was baked into the tree, then the conductor's 22:00 message (TUNNELS) came first: not proven.
+
+### 2b. Tunnels, the track, the order audit (conductor 22:00) — heights_sys.py
+- A tunnel (tunnel=yes, 3 ways, layer −1) is ON THE GROUND: its samples fixed at 0; every way crossing it clears it.
+  A street on the ground over a tunnel is no constraint (no room below 0, nothing gained by lifting the street — the
+  LP had lifted Imperial Hwy 1.1 m): set apart and counted (6), as are ramp feet at grade over one (2).
+- Tracks (light rail bridges) are ways of the system: unknowns with their own grade (3 %, most 6 % — GUESSED) and curve
+  (25 m/s — GUESSED), a bridge floor like a freeway bridge's, ordered by layer (road over track 8.2, track over road 6.7).
+  world.py draws each track in ≤ 10 m pieces at its heights (a tiles 'e' line has one height), piers at their heights.
+- ORDER audit (heights: audit: order wrong at a crossing …): the upper's surface less a deck's depth (1.6 m) not over
+  the lower's surface = a deck through a deck. Threshold stated before: 0. Offline hin.pkl: 0 (6 before the set-apart rule,
+  all streets/feet at grade over the tunnels). Check added to the bridges block.
+- Two layers overlapping in plan (OVERS): only where STACKED (one's line over the other's deck); side by side (edges only)
+  no constraint, pairs counted. Offline: clearance short where decks overlap 58 → 24.
+- Answers: (1) chain 759217280…159557622…759217278 (ramp 2 of top10): 15.1 → 5.2 → 1.9 → 0 at the tunnel → 0 → 6.4; no
+  ramp chain stays > 650 m in the air with nothing under it (air.py: none). (2) the chain from (2443, 199) at 13.2 m: no
+  crossing of its own (its own crossings are streets at 0 → 6.6); it is 159601735 (layer 1, I-405 N → I-105) whose line
+  lies over 159604027's deck (layer 0, at 6.6) at 5 samples — stacked by the map's layers — and FILL keeps the chain up
+  to the next stack. Right by the map; LOOK asked on the BOARD.
+- Offline P1 (hin vs hin_wide): 6 roads differ, all x > 4880 (the narrow input's edge); P2: 4 parts, all optimal.
