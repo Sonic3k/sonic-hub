@@ -1198,10 +1198,10 @@ for (const [name, vp] of [['upright', { width: 390, height: 743 }], ['on its sid
       routes: Object.fromEntries(A.places.map(p => [p.id, p.routes.map(r => r.kind + ':' + r.id)])), times, waysSaid: ways, chips, rows, div, title: document.querySelector('#name h1').textContent, at: new URLSearchParams(location.search).get('at') };
   };
   const row = (L, id) => L.rows.find(r => r.id === id) || {};
-  // 4/2019, at the hotel, in the car (the region's start route at that date)
+  // 4/2019, at the hotel, in the car at the start of the region's start route (read before he sets off: then he is at the hotel)
   const { page, logs } = await open({ width: 390, height: 844 }, true, { query: '?at=2019-04-10T08:00' });
-  await page.evaluate(() => document.getElementById('go').click());
   const apr = await page.evaluate(look);
+  await page.evaluate(() => document.getElementById('go').click());
   ok('moment · 4/2019: the hotel is of now, 20606 Anza is under "Lúc khác" with "Sang 9/2019 ở đó"; the title says the month',
     apr.when === '2019-04-09' && apr.here === 'extended-stay' && apr.active['extended-stay'] && !apr.active['anza-20606'] && row(apr, 'anza-20606').dim && JSON.stringify(row(apr, 'anza-20606').buttons) === '["Sang 9/2019 ở đó"]' && apr.div.includes('Lúc khác') && apr.title === 'South Bay · 4/2019',
     `${apr.when}, ${apr.title}: ${apr.rows.map(r => `${r.name}${r.dim ? ' (lúc khác)' : ''} [${r.buttons.join(', ')}]`).join(' · ')}`);
