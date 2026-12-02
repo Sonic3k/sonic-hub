@@ -18,16 +18,31 @@ const open = (vp, mobile, more = {}) => openPage(browser, { ...vp, mobile, place
 // ROUTES=att-anza-1a,att-anza-2c node places/south-bay/checks.mjs drives only those routes (while one is being worked on:
 // the whole set takes the better part of an hour); the checks that are not about one route run all the same
 const ONLY = (process.env.ROUTES || '').split(',').filter(Boolean), wanted = id => !ONLY.length || ONLY.includes(id);
+// PART=arrivals with ROUTES=…: of those routes only where each ends — the car parked, he beside it, the ground under both — without driving them
+const ARRIVALS = process.env.PART === 'arrivals';
 
 /* ── a wide screen: the routes, driven ── */
 {
   const { page, logs } = await open({ width: 1280, height: 720 }, false);
   const routes = await page.evaluate(async () => { await window.__world.loadAll(); return window.__world.routes(); });
-  const home = routes.filter(r => /^att-anza-[12][abc]$/.test(r.id)), out = routes.filter(r => /^(att-amie|att-hueoi|anza-hueoi)$/.test(r.id)), hotel = routes.filter(r => !home.includes(r) && !out.includes(r));
-  ok('the routes: to AT&T and back to the hotel; home to Anza by Inglewood Ave or Hawthorne Blvd, to three places to park; to Amie Ave; to Phở Huế Ơi from AT&T and from home', routes.length === 11 && hotel.length === 2 && hotel.every(r => r.length > 1500 && r.length < 2200) && home.length === 6 && home.every(r => r.length > 12000 && r.length < 15000) && out.length === 3 && out.every(r => r.length > 5000 && r.length < 15000),
-    routes.map(r => `${r.id} ${Math.round(r.length)} m, ${r.ctl.length} signals and signs, ${r.turns.length} turns`).join(' · '));
+  const home = routes.filter(r => /^att-anza-[12][abc]$/.test(r.id)), out = routes.filter(r => /^(att-amie|att-hueoi|anza-hueoi)$/.test(r.id)), hotel = routes.filter(r => /^(esa-att|att-esa)$/.test(r.id));   // (routes: the eleven made before round 5, by their ids; the routes from place to place are counted below)
+  ok('the routes: to AT&T and back to the hotel; home to Anza by Inglewood Ave or Hawthorne Blvd, to three places to park; to Amie Ave; to Phở Huế Ơi from AT&T and from home', routes.length >= 11 && hotel.length === 2 && hotel.every(r => r.length > 1500 && r.length < 2200) && home.length === 6 && home.every(r => r.length > 12000 && r.length < 15000) && out.length === 3 && out.every(r => r.length > 5000 && r.length < 15000),
+    routes.filter(r => [...hotel, ...home, ...out].includes(r)).map(r => `${r.id} ${Math.round(r.length)} m, ${r.ctl.length} signals and signs, ${r.turns.length} turns`).join(' · '));
+  // routes: (worker `routes`, round 5) every route says what it joins — the atlas's place and spot ids, the words for the
+  // way, the car's stall where it arrives (park: for every destination, the hotel's lot and the garage's stall too) and
+  // where it stands where it leaves (start); the routes made from place to place are named by rule
+  const listed = JSON.parse((await import('fs')).readFileSync(new URL('./world/routes.json', import.meta.url))), PLACES = ['extended-stay', 'att', 'amie-20710', 'anza-20606', 'pho-hue-oi'];
+  const labelled = r => PLACES.includes(r.fromPlace) && PLACES.includes(r.toPlace) && r.fromPlace !== r.toPlace && r.fromSpot && r.toSpot && r.via && r.park && Number.isFinite(r.park.x) && Number.isFinite(r.park.a) && r.park.eye && r.start && Number.isFinite(r.start.x);
+  const named = r => [...hotel, ...home, ...out].some(q => q.id === r.id) || /^(esa|att|amie|anza|hueoi)-(esa|att|amie|anza|hueoi)(-(inglewood|hawthorne))?(-(sau-nha|spencer-earl|emerald))?$/.test(r.id);
+  // held (data/world.py audit): built but not offered — none of them in routes.json or routes/, each with why
+  const held = JSON.parse((await import('fs')).readFileSync(new URL('./world/index.json', import.meta.url))).held || [];
+  console.log(`held: ${held.length} — ${held.map(h => `${h.id} (${h.why.join('; ')})`).join(' · ') || 'none'}`);
+  const fsx = await import('fs');
+  ok('no held route is offered', held.every(h => !routes.some(r => r.id === h.id) && !(listed.some(r => r.id === h.id)) && !fsx.existsSync(new URL(`./world/routes/${h.id}.json`, import.meta.url))), `${held.length} held, none offered`);
+  ok('every route says what it joins: places and spots, the way, the stall at its end, where it starts', listed.length === routes.length && listed.every(labelled) && listed.every(named),
+    `${listed.length} routes; ${listed.filter(r => !labelled(r) || !named(r)).map(r => r.id).join(', ') || 'all labelled and named by rule'}`);
   for (const r of routes) {
-    if (!wanted(r.id)) continue;
+    if (!wanted(r.id) || ARRIVALS) continue;
     const run = await page.evaluate(async id => {
       const W = window.__world, D = W.drive(); W.route(id); W.setView('cabin');
       const R = D.route, st = D.state, at = (arr, s) => { let i = 0; while (i < R.n - 2 && R.s[i + 1] <= s) i++; return arr[i]; };
@@ -45,7 +60,8 @@ const ONLY = (process.env.ROUTES || '').split(',').filter(Boolean), wanted = id 
       // behind it), the slope under the car (how fast it changes), the cars standing in the stalls (how near the car's body comes)
       const G = W.site('garage-940-nash'), gar = { y0: st.y, yTop: 0, gradeRate: 0, grade: 0, gateMin: 99, armStop: -1, armPass: -1, armsUp: 0, clear: 99, clearAt: '', inside: 0 };
       const gate = R.ctl.find(c => c.kind === 2); let pGrade = st.grade, passedAt = -1;
-      const inGarage = () => !gate || (id === 'esa-att' ? st.s > gate.at - 5 : st.s < gate.at + 5);   // (the slope in the structure is its own: the freeways' are checked below)
+      const arrives = /^[a-z]+-att(-|$)/.test(id);                             // (a route to AT&T ends up the structure; one from it begins down it)
+      const inGarage = () => !gate || (arrives ? st.s > gate.at - 5 : st.s < gate.at + 5);   // (the slope in the structure is its own: the freeways' are checked below)
       const body = [[2.42, 0.915], [2.42, -0.915], [-2.42, 0.915], [-2.42, -0.915], [2.42, 0], [-2.42, 0], [0, 0.915], [0, -0.915], [1.2, 0.915], [1.2, -0.915], [-1.2, 0.915], [-1.2, -0.915]];
       for (let k = 0; k < 60000 && !out.arrived; k++) {
         W.step(0.05); out.t += 0.05;
@@ -123,14 +139,14 @@ const ONLY = (process.env.ROUTES || '').split(',').filter(Boolean), wanted = id 
     ok(`${r.id}: it keeps to its lane`, run.off < 0.05);
     ok(`${r.id}: a frame stays under the ceiling`, run.calls <= CEIL.calls && run.tris <= CEIL.tris && run.cabinCalls <= CEIL.cabinCalls, `world ${run.calls} calls / ${Math.round(run.tris / 1000)}k triangles at most (${run.worst}); cabin ${run.cabinCalls} calls${run.shadowN ? `; the sun's shadow, drawn again on ${run.shadowN} of the frames measured: ${run.shadowCalls} calls / ${Math.round(run.shadowTris / 1000)}k triangles more at most` : ''}`);
     if (run.gar && run.gar.gate) {
-      const g = run.gar, deg = 180 / Math.PI, up = r.id === 'esa-att';
+      const g = run.gar, deg = 180 / Math.PI, up = /^[a-z]+-att(-|$)/.test(r.id);
       ok(`${r.id}: a full stop at the parking structure's gate, and the arm answers`, g.gates === 1 && g.gateMin < 0.05 && g.armStop >= 0 && g.armStop < 0.35 && g.armPass > 0.9 && g.armsUp === 1 && g.armEnd < 0.02,
         `down to ${g.gateMin.toFixed(2)} m/s; the arm ${Math.round(g.armStop * 100)}% up as the car stops, ${Math.round(g.armPass * 100)}% as its bumper passes (${g.armsUp} arm up), ${Math.round(g.armEnd * 100)}% afterwards`);
       ok(`${r.id}: ${up ? 'up to level 3' : 'down from level 3'} on a slope that comes and goes gently`, Math.abs((up ? g.yEnd : g.y0) - 7.6) < 0.03 && Math.abs(up ? g.y0 : g.yEnd) < 0.03 && Math.abs(g.yTop - 7.6) < 0.03 && g.grade * deg < 2.2 && g.gradeRate * deg < 2.5,
         `from ${g.y0.toFixed(2)} m to ${g.yEnd.toFixed(2)} m; ${(g.grade * deg).toFixed(2)}° at the steepest, changing by ${(g.gradeRate * deg).toFixed(2)}° a second at most`);
       ok(`${r.id}: clear of the cars standing in the stalls`, g.inside > 500 && g.clear > 0.3, `${g.clear.toFixed(2)} m at the nearest (${g.clearAt})`);
     }
-    if (/^att-anza-/.test(r.id)) {
+    if (/^att-anza-/.test(r.id) || run.yTop > 8) {                              // (the routes home, and any other that goes over the freeways' bridges)
       const deg = 180 / Math.PI;
       // (no steeper than a ramp is built, 9.8 %; a crest or a dip pushes the car up or down no more than 1.5 m/s² —
       // the heights are rounded for 1 m/s² at the road's speed (data/heights.py); a roller coaster gives 3 and more)
@@ -141,7 +157,7 @@ const ONLY = (process.env.ROUTES || '').split(',').filter(Boolean), wanted = id 
   }
 
   /* the wheels never climb a kerb: looking straight down under the car's middle and both sides, along the first route */
-  for (const id of routes.map(r => r.id).filter(wanted)) {
+  for (const id of routes.map(r => r.id).filter(id => wanted(id) && !ARRIVALS)) {
   const kerb = await page.evaluate(async id => {
     const far = ((window.__world.routes().find(r => r.id === id) || {}).length || 0) > 5000, every = far ? 6 : 3, settle = far ? 240 : 120;   // (a route of more than 5 km is looked at every 6 m)
     const W = window.__world, D = W.drive(); W.route(id);
@@ -172,11 +188,13 @@ const ONLY = (process.env.ROUTES || '').split(',').filter(Boolean), wanted = id 
   /* home: at the end of a route home the page fades, the car stands parked (none is driven: he asked for that,
      27/11/2026), he stands by it looking at it; a tap on it and he is back at the wheel. Behind the building, at
      Spencer St by Earl St, at Emerald St by the park — the same three for either way home. */
-  for (const id of ['att-anza-1a', 'att-anza-1b', 'att-anza-1c', 'att-hueoi', 'anza-hueoi'].filter(id => routes.some(r => r.id === id))) {
+  for (const id of ['att-anza-1a', 'att-anza-1b', 'att-anza-1c', 'att-hueoi', 'anza-hueoi', ...routes.map(r => r.id).filter(id => wanted(id) && /^(esa|att|amie|hueoi)-anza(-[a-z]+)?-(sau-nha|spencer-earl|emerald)$|^(esa|amie)-hueoi$/.test(id))].filter(id => routes.some(r => r.id === id))) {
     const a = await page.evaluate(async id => {
       const W = window.__world, T = await import('https://cdnjs.cloudflare.com/ajax/libs/three.js/0.170.0/three.module.min.js');
       W.route(id); W.go(); document.getElementById('b-skip').click(); await new Promise(f => setTimeout(f, 1300));
-      for (let w = 0; w < 80 && !W.settled(1); w++) await new Promise(f => setTimeout(f, 50)); W.step(1 / 60); W.draw();
+      // (the page's frames are stopped here and the ground streams only as they run: the wait steps, as the page's own
+      //  loop would — waiting still, the ground under an arrival was whatever an earlier check had left in memory)
+      for (let w = 0; w < 160 && !W.settled(1); w++) { W.step(1 / 60); await new Promise(f => setTimeout(f, 50)); } W.step(1 / 60); W.draw();
       const f = W.foot(), c = W.myCar(), R = W.drive().route, P = R.park, other = R.id.replace('-1', '-2');
       const solid = W.scene().children.filter(o => o.name === 'tiles' || o.name.startsWith('site')), shown = o => { for (let q = o; q; q = q.parent) if (!q.visible) return false; return true; };
       const ray = new T.Raycaster(), down = new T.Vector3(0, -1, 0), a = P.a, under = [];
@@ -197,14 +215,14 @@ const ONLY = (process.env.ROUTES || '').split(',').filter(Boolean), wanted = id 
     await page.mouse.click(Math.round(page.viewportSize().width / 2), 30); await new Promise(f => setTimeout(f, 1200));
     const sky = await page.evaluate(() => !!window.__world.foot());
     await page.mouse.click(a.at[0], a.at[1]); await new Promise(f => setTimeout(f, 1400));
-    const tap = await page.evaluate(() => ({ foot: !!window.__world.foot(), view: document.documentElement.dataset.view, unit: document.getElementById('unit').classList.contains('open'), tab: document.querySelector('[data-tab="go"]').getAttribute('aria-selected'), car: window.__world.myCar().visible }));
-    await page.evaluate(() => document.querySelector('.unit-x').click());
+    const tap = await page.evaluate(() => ({ foot: !!window.__world.foot(), view: document.documentElement.dataset.view, unit: document.getElementById('panel').classList.contains('open'), tab: String(window.__world.panelState().tab === 'near'), car: window.__world.myCar().visible }));   // (round 5: getting in opens the panel Đi đâu on "Quanh đây", where the car screen's list of routes opened before)
+    await page.evaluate(() => window.__world.panel(false));
     ok(`${id}: arrived, the car stands parked and he stands by it, looking at it`, a.foot && a.view === 'foot' && a.shown && a.dist > 2.5 && a.dist < 7 && Math.abs(a.look) < 2 && a.seesCar,
       `${a.to}: the car ${a.dist} m off, ${a.look}° from straight ahead, ${a.seesCar ? 'nothing between' : 'something in between'}; "${a.said}"`);
     ok(`${id}: the car stands on the street, and he on the ground`, a.under.every(y => y !== null && y < 0.09) && a.feet !== null && a.feet < 0.3,
       `under its corners and middle at ${a.under.map(y => y === null ? '—' : y.toFixed(2)).join(', ')} m; under his feet ${a.feet === null ? 'nothing' : a.feet.toFixed(2) + ' m'}`);
     ok(`${id}: a tap on the sky leaves him standing; a tap on the car and he is at the wheel`, sky && !tap.foot && tap.view === 'cabin' && !tap.car && tap.unit && tap.tab === 'true',
-      `${sky ? 'still standing after the sky' : 'NOT standing after the sky'}; after the car: ${tap.view}, the screen ${tap.unit ? 'open on the places to drive to' : 'shut'}`);
+      `${sky ? 'still standing after the sky' : 'NOT standing after the sky'}; after the car: ${tap.view}, the panel Đi đâu ${tap.unit ? 'open on the places near by' : 'shut'}`);
   }
 
 
@@ -263,16 +281,27 @@ const ONLY = (process.env.ROUTES || '').split(',').filter(Boolean), wanted = id 
     const u = W.unit.state, open = document.getElementById('unit').classList.contains('open'), rows = document.querySelectorAll('.unit-tracks li').length;
     document.querySelector('.unit-tracks button').click(); await new Promise(f => setTimeout(f, 100));
     const said = document.querySelector('.unit-say').textContent, title = document.querySelector('.unit-title').textContent;
-    document.querySelector('[data-tab="go"]').click(); const places = document.querySelectorAll('.unit-routes li').length; document.querySelector('.unit-x').click();
-    return { road, cabinOff: c1.cabin.calls, night, open, rows, online: u.online, list: u.list && u.list.title, said, title, places, shut: !document.getElementById('unit').classList.contains('open') };
+    // (round 5: the car screen's "Điểm đến" opens the one panel Đi đâu — one row a place — where it listed the 11 routes)
+    document.querySelector('[data-go]').click(); const S = W.panelState(), places = new Set(S.rows.map(r => r.id)).size, rowsN = S.rows.length, tab = S.tab, panelOpen = S.open; W.panel(false);
+    return { road, cabinOff: c1.cabin.calls, night, open, rows, online: u.online, list: u.list && u.list.title, said, title, places, rowsN, tab, panelOpen, shut: !document.getElementById('unit').classList.contains('open') && !document.getElementById('panel').classList.contains('open') };
   });
   ok('the view from the road: no cabin drawn', ui.road === 'road' && ui.cabinOff === 0);
   ok('the hours switch', ui.night === 'true');
   ok('the screen opens on his list', ui.open && ui.rows > 100 && /driving/i.test(ui.list || ''), `${ui.list}: ${ui.rows} songs${ui.online ? '' : ' (from the copy in the page: the hub is out of reach here)'}`);
   ok('a song chosen shows on the screen', ui.title.length > 0 && (ui.online || /không phát được tiếng/.test(ui.said)), ui.title);
-  ok('the places to drive to', ui.places === 11 && ui.shut, `${ui.places} on the screen`);
+  ok('the car screen\'s "Điểm đến" opens the panel Đi đâu on the places near by, one row a place', ui.panelOpen && ui.tab === 'near' && ui.places === 5 && ui.rowsN === 5 && ui.shut, `${ui.rowsN} rows, ${ui.places} places`);
   ok('no errors on the page', logs.length === 0, logs.slice(0, 3).join(' | '));
   await page.context().close();
+}
+
+// PART=routes with ROUTES=…: the routes driven and nothing after them — the whole set in pieces, each piece a run of
+// its own (thirty routes are hours in one run, and a run that is cut short is lost whole); everything that is not
+// about one route is then run once, by a run without PART that drives one route.
+if (process.env.PART === 'routes' || ARRIVALS) {
+  await browser.close();
+  const bad = results.filter(r => !r).length;
+  console.log((bad ? `${bad} of ${results.length} checks FAILED` : `all ${results.length} checks passed`) + ` (PART=${process.env.PART}: only the routes ${ONLY.join(', ') || '— all'} ${ARRIVALS ? 'arrived at' : 'driven'}, the checks after them left out)`);
+  process.exit(bad ? 1 : 0);
 }
 
 /* ── a telephone, upright and on its side ── */
@@ -283,12 +312,15 @@ for (const [name, vp] of [['upright', { width: 390, height: 743 }], ['on its sid
     for (let w = 0; w < 60 && !W.settled(1); w++) await new Promise(f => setTimeout(f, 50));
     W.step(1e-6); const c = W.cost(), box = id => { const b = document.getElementById(id).getBoundingClientRect(); return [b.left, b.top, b.right, b.bottom]; };
     const cab = W.cabin(), v = new (cab.camera.position.constructor)(), seen = name => { const o = cab.scene.getObjectByName(name); o.getWorldPosition(v); v.project(cab.camera); return [(v.x + 1) / 2 * innerWidth, (1 - v.y) / 2 * innerHeight, v.z]; };
-    return { c, s: W.car().s, bar: box('bar'), road: box('road'), top: box('top'), screen: seen('screen'), w: innerWidth, h: innerHeight, fov: cab.camera.fov };
+    // the bar's words, in the cabin and from the road: none cut (five buttons since "Đi đâu")
+    const cut = []; for (const view of ['cabin', 'road']) { W.setView(view); W.step(1e-6); for (const b of document.querySelectorAll('#bar b, #bar small')) if (getComputedStyle(b).display !== 'none' && b.scrollWidth > b.clientWidth + 0.5) cut.push(`${view}: "${b.textContent}" ${b.scrollWidth} in ${b.clientWidth}`); } W.setView('cabin');
+    return { c, s: W.car().s, bar: box('bar'), road: box('road'), top: box('top'), screen: seen('screen'), w: innerWidth, h: innerHeight, fov: cab.camera.fov, cut, words: [...document.querySelectorAll('#bar b')].map(b => b.textContent) };
   });
   const inside = r.screen[0] > 4 && r.screen[0] < r.w - 4 && r.screen[1] > 4 && r.screen[1] < r.h - 4 && r.screen[2] < 1;
   const under = (b, p) => p[0] > b[0] && p[0] < b[2] && p[1] > b[1] && p[1] < b[3];
   ok(`telephone ${name}: it drives`, r.s > 20, `${Math.round(r.s)} m in 10 s; ${r.c.world.calls} + ${r.c.cabin.calls} calls`);
   ok(`telephone ${name}: the car's screen is in the picture, clear of the buttons`, inside && !under(r.bar, r.screen) && !under(r.road, r.screen) && !under(r.top, r.screen), `at ${Math.round(r.screen[0])}, ${Math.round(r.screen[1])} of ${r.w} × ${r.h}`);
+  ok(`telephone ${name}: every word of the bar is whole, in the cabin and from the road`, r.cut.length === 0, r.cut.length ? r.cut.join(' · ') : r.words.join(' · '));
   ok(`telephone ${name}: no errors`, logs.length === 0, logs.slice(0, 3).join(' | '));
   await page.context().close();
 }
@@ -307,7 +339,7 @@ const footHelpers = () => {
   T.at = () => { const a = W.walker().at(); return [a[0], a[1], a[2]]; };
   /** holds the keys for n steps and gives back where he was after each */
   T.run = (codes, n, dt = 1 / 60) => { const tr = []; for (const c of codes) T.key(c, true); for (let k = 0; k < n; k++) { W.step(dt); tr.push(T.at()); } for (const c of codes) T.key(c, false); W.step(dt); return tr; };
-  T.blocks = (s, feet = 0) => s.y1 - s.y0 >= 0.02 && s.y0 < feet + 1.45 && s.y1 > feet + 0.3;
+  T.blocks = (s, feet = T.feet || 0) =>   /* (round 5: T.feet — a site on a deck, the garage's third floor, stands above 0) */ s.y1 - s.y0 >= 0.02 && s.y0 < feet + 1.45 && s.y1 > feet + 0.3;
   T.gap = (x, z, s) => Math.hypot(Math.max(s.x0 - x, 0, x - s.x1), Math.max(s.z0 - z, 0, z - s.z1));             // from a point to a box, on the ground
   T.segGap = (p, q, s) => { let m = 1e9; const n = Math.max(1, Math.ceil(Math.hypot(q[0] - p[0], q[1] - p[1]) / 0.1)); for (let k = 0; k <= n; k++) m = Math.min(m, T.gap(p[0] + (q[0] - p[0]) * k / n, p[1] + (q[1] - p[1]) * k / n, s)); return m; };
   T.inArea = (area, x, z, e = 1e-6) => area.some(a => x >= a[0] - e && x <= a[2] + e && z >= a[1] - e && z <= a[3] + e);
@@ -371,7 +403,7 @@ const footHelpers = () => {
     `${W0.walks.map(w => `${w.id}: ${w.area.length} rectangle(s), ${w.solids} solid(s)`).join(' · ')}; doors: ${W0.doors.map(d => d.id).join(', ') || 'none'}`);
   for (const w of W0.walks) {
     const a = await page.evaluate(async ([w, F]) => {
-      const W = window.__world, T = window.__t, by = await T.arrive(w), f0 = W.foot(), R = W.walker().radius, out = { by, site: f0 && f0.site, walk: f0 && f0.walk, eye0: f0 && f0.y - f0.feet, said: document.getElementById('arrive-b').textContent, line: [document.getElementById('street').textContent, document.getElementById('say').textContent], view: document.documentElement.dataset.view };
+      const W = window.__world, T = window.__t, by = await T.arrive(w), f0 = W.foot(), R = W.walker().radius, _f = (T.feet = f0 ? f0.feet : 0), out = { by, site: f0 && f0.site, walk: f0 && f0.walk, eye0: f0 && f0.y - f0.feet, said: document.getElementById('arrive-b').textContent, line: [document.getElementById('street').textContent, document.getElementById('say').textContent], view: document.documentElement.dataset.view };
       // what a frame costs there, looking every way
       out.cost = { calls: 0, tris: 0 }; for (let h = 0; h < 360; h += 45) { W.footTo(f0.x, f0.z, h, -4); W.step(1 / 60); W.draw(); const i = W.info(); out.cost.calls = Math.max(out.cost.calls, i.calls); out.cost.tris = Math.max(out.cost.tris, i.tris); }
       const solids = W.walker().solids(), hard = solids.filter(s => T.blocks(s));
@@ -426,7 +458,8 @@ const footHelpers = () => {
     }
     ok(`on foot · ${w.id}: held inside the area, and never nearer a solid than his own radius`, a.held.steps > 1000 && a.held.worstOut === 0 && a.held.nearest > a.held.R - 0.002,
       `${a.held.steps} steps hurrying eight ways from the middle of each rectangle: ${a.held.worstOut ? 'OUT of the area' : 'always inside'}; nearest to a solid ${a.held.nearest > 8 ? '(none near)' : a.held.nearest.toFixed(3) + ' m'} (radius ${a.held.R} m)`);
-    ok(`on foot · ${w.id}: straight at a wall for five seconds he stands at it, outside it`, !!a.wall && a.wall.min > a.held.R - 0.002 && a.wall.gap < a.held.R + 0.03,
+    // (round 5: a piece of a street's walk has no solid of its own — the kerb and the building's line are its area's edges — so there it is not asked)
+    if (w.solids || a.wall) ok(`on foot · ${w.id}: straight at a wall for five seconds he stands at it, outside it`, !!a.wall && a.wall.min > a.held.R - 0.002 && a.wall.gap < a.held.R + 0.03,
       a.wall ? `${a.wall.gap.toFixed(3)} m from it at the end, never nearer than ${a.wall.min.toFixed(3)} m` : `no solid to walk at inside the area (${a.solids} solids)`);
     if (a.car) ok(`on foot · ${w.id}: his own car stands in his way`, a.carBoxes > 0 && a.car.min > a.held.R - 0.002 && a.car.moved > 1, `straight at it from 4.2 m: stopped ${a.car.min.toFixed(3)} m from it after ${a.car.moved.toFixed(2)} m`);
     ok(`on foot · ${w.id}: a frame stays under the world's ceiling`, a.cost.calls <= CEIL.calls && a.cost.tris <= CEIL.tris, `${a.cost.calls} calls, ${Math.round(a.cost.tris / 1000)}k triangles`);
@@ -434,8 +467,9 @@ const footHelpers = () => {
   /* the doors */
   for (const d of W0.doors) {
     const pre = await page.evaluate(async ([d, hours]) => {
-      const W = window.__world, T = window.__t, ex = {};
+      const W = window.__world, T = window.__t, ex = {}; T.feet = 0;
       if (!W.mode()) { const any = W.routes().find(r => r.park); W.route(any.id); W.go(); document.getElementById('b-skip').click(); await new Promise(f => setTimeout(f, 1300)); }
+      if (d.from && !W.doors().find(x => x.id === d.id).open) W.setYear(+String(d.from).slice(0, 4));   // (round 5: a door is there in its own years only — the atlas)
       const at = d.out || [d.door[0], d.door[2] + 3, 0]; W.footTo(at[0], at[1], Math.atan2(d.door[0] - at[0], at[1] - d.door[2]) * 180 / Math.PI, 0); await T.settle();   // (he comes out with his back to the door: turned round to it here)
       for (const h of hours) { W.setHour(h); ex[h] = W.info().exposure; }             // what the world's own light sets, hour by hour
       W.setHour(hours[hours.length - 1]); document.getElementById('arrive').classList.remove('on');
@@ -496,7 +530,7 @@ const footHelpers = () => {
       for (let k = 0; k < 3; k++) { await W.enter(d.id, true); for (let j = 0; j < 4; j++) W.step(1 / 60); W.draw(); const mi = W.info(); await W.leave(true); await T.settle(); W.step(1 / 60); W.draw(); const mo = W.info(); rounds.push([mi.geoms, mi.tex, mo.geoms, mo.tex]); }
       out.mem = { before: [m0.geoms, m0.tex], rounds };
       // the two buttons: out of a place, and back into the car
-      await W.enter(d.id, true); W.step(1 / 60); out.btnOut = !!T.box('f-out') && !T.box('f-car'); await W.leave(true); await T.settle(); out.btnCar = !!T.box('f-car') && !T.box('f-out');
+      await W.enter(d.id, true); W.step(1 / 60); out.btnOut = !!T.box('f-out') && !T.box('f-car'); await W.leave(true); await T.settle(); out.btnCar = (W.myCar().visible ? !!T.box('f-car') : !T.box('f-car')) && !T.box('f-out');   // (round 5: "Lên xe" only where his car stands — none in 2015)
       return out;
     }, [d, pre, W0.hours]);
     const want = d.out || null;
@@ -509,7 +543,7 @@ const footHelpers = () => {
   }
   if (W0.walks.length) {
     // the button under the name: back at the wheel
-    const b = await page.evaluate(async () => { const W = window.__world; document.getElementById('f-car').click(); await new Promise(f => setTimeout(f, 1300)); W.step(1 / 60); return { mode: W.mode(), view: document.documentElement.dataset.view, car: W.myCar().visible, unit: document.getElementById('unit').classList.contains('open') }; });
+    const b = await page.evaluate(async () => { const W = window.__world; document.getElementById('f-car').click(); await new Promise(f => setTimeout(f, 1300)); W.step(1 / 60); return { mode: W.mode(), view: document.documentElement.dataset.view, car: W.myCar().visible, unit: document.getElementById('panel').classList.contains('open') }; });   // (round 5: at the wheel the panel Đi đâu opens, where the car screen's list did)
     ok('on foot: the button under the name puts him back at the wheel', b.mode === null && b.view === 'cabin' && !b.car && b.unit);
   }
   ok('on foot and through doors: no errors on the page', logs.length === 0, logs.slice(0, 3).join(' | '));
@@ -520,7 +554,7 @@ for (const [name, vp] of [['upright', { width: 390, height: 743 }], ['on its sid
   const { page, logs } = await open(vp, true);
   await page.evaluate(footHelpers);
   const r = await page.evaluate(async () => {
-    const W = window.__world, T = window.__t; await W.loadAll(); W.go(); const w = W.walks()[0], d = W.doors()[0]; if (!w) return null;
+    const W = window.__world, T = window.__t; await W.loadAll(); W.go(); const w = W.walks()[0], d = W.doors().find(x => x.open); if (!w) return null;   // (round 5: a door there in this year)
     await T.arrive(w); const out = { slip: !!T.box('arrive') && document.getElementById('arrive').classList.contains('on'), w: innerWidth, h: innerHeight };
     T.touch('pointerdown', 5, innerWidth * 0.7, innerHeight * 0.3); T.touch('pointerup', 5, innerWidth * 0.7, innerHeight * 0.3); W.step(1 / 60);   // a touch on the picture puts the slip about the arrival away
     out.slipAfter = document.getElementById('arrive').classList.contains('on');
@@ -563,6 +597,16 @@ for (const [name, vp] of [['upright', { width: 390, height: 743 }], ['on its sid
   ok('the roadway comes first: no walk, kerb, median or island on a roadway, no parked car on a crossing or another street\'s roadway, no crossing paved by the hull of its points',
     A['m2 of walk, kerb, median on a roadway'] === 0 && A["parked cars on a crossing or another street's roadway"] === 0 && A['crossings paved out to their outermost points'] === 0 && A['m2 of walk, kerb, median on a roadway, found'] > 0,
     `${A['m2 of walk, kerb, median on a roadway']} m² on a roadway (of ${A['m2 of walk, kerb, median on a roadway, found']} m² the rules laid there, cut: ${A['strips cut where they lay on a roadway']} stretches of walk, ${A['medians cut where they lay on a roadway']} medians, ${A['corners cut where they lay on a roadway']} corners); ${A["parked cars on a crossing or another street's roadway"]} parked cars on a roadway not theirs (${A["parked cars kept off a crossing or another street's roadway"]} kept off); ${A['crossings paved out to their outermost points']} crossings paved by their hull, ${A['crossings paved as the union of their roadways']} as the union of their roadways; ${A["streets joined across a divided road's middle"]} streets joined across a divided road's middle`);
+  // ── worker median (round 5): the middle of a divided road — opened at a crossing only where a way runs across it ──
+  ok('a divided road\'s middle is opened at a crossing only where a way runs across it (two streets facing each other keep the median between them)',
+    A['crossings whose middle is opened with no way across'] === 0,
+    `${A['crossings whose middle is opened with no way across']} crossings opened with no way across; ${A['crossings of streets facing across a middle, paved each on its own'] || 0} crossings of streets facing across a middle, each paved on its own`);
+  ok('a lot between a divided road\'s roadways is that lot: no planted bed inside a mapped lot, no parked car on a planted bed',
+    A['m2 of planted bed inside a mapped lot'] === 0 && A['parked cars standing on a planted bed'] === 0,
+    `${A['m2 of planted bed inside a mapped lot']} m² of bed in a lot, ${A['parked cars standing on a planted bed']} parked cars on a bed (${A['lot cars kept off a planted bed'] || 0} lot cars kept off one); ${A['medians cut where a lot is in the middle'] || 0} medians cut round a lot`);
+  ok('no bed or kerb across a marked crosswalk: a median or island it crosses is open for it, as in mid-block',
+    A['marked crosswalks with a bed or a kerb across them'] === 0,
+    `${A['marked crosswalks with a bed or a kerb across them']} crosswalks blocked; ${A['medians opened for a crosswalk across them'] || 0} medians opened, ${A['medians and islands cut for a crosswalk across them'] || 0} outlines cut for one`);
   const { makeBuilder } = await import('../../engine/world/tilework.js'), build = makeBuilder();
   // (where a walk's width is known: Continental's flag of 5 ft in his photographs of 2015, Sepulveda's 3 m and Mariposa's 6 ft in Street View, Nash's west walk under the Green Line in IMG_1787)
   const WALKS = [{ name: 'Continental', at: [331, 89], r: 40, want: 1.5 }, { name: 'Sepulveda by the shops', at: [-100, 20], r: 40, want: 3.0 }, { name: 'Mariposa by the hotel', at: [40, -79], r: 40, want: 1.8 },
@@ -1000,6 +1044,188 @@ for (const [name, vp] of [['upright', { width: 390, height: 743 }], ['on its sid
   }
   ok('bridges: a span is 60 m at most where the ground under it has room for a pier; the spans left longer are the bake\'s list, each over ground with none', L.length === (C[spanKey] || 0) && L.every(([, , m]) => m <= 240),
     `${L.length} spans over 60 m, the longest ${C['piers: longest span m']} m: ${L.slice().sort((a, b) => b[2] - a[2]).slice(0, 5).map(([x, z, m]) => `${m} m at (${x}, ${z})`).join(' · ')}`);
+}
+
+/* ── atlas (worker atlas, round 5): the panel Đi đâu, the moment's year, straight there, the room of 2015, the address,
+   fast-forward. One organisation for the whole world (README: Atlas): from every screen there is a way on; one row a
+   place; the words are fixed. The jump is motion, so it is held to numbers stated here BEFORE measuring: for 5 s after
+   a jump the car's braking and pulling away within 3 m/s², the sideways push growing by 3 m/s³ at most (the wheel
+   check's own figure), the car within its lane's band (no kerb), no red light and no stop sign passed without stopping. ── */
+{
+  { // the atlas against what is built: each route's end is its spot's stall (within a metre); a door a site's plan knows too is the same door
+    const fs = await import('fs'), rd = f => JSON.parse(fs.readFileSync(new URL(f, import.meta.url))), AT = rd('../../atlas/atlas.json'), H = rd('./hueoi.json'), off = [];
+    for (const [id, r] of Object.entries(AT.routes)) {
+      const R = rd(`./world/routes/${id}.json`), p = AT.places.find(x => x.id === r.to), sp = p && p.spots.find(x => x.id === r.spot), n = R.pts.length / 2;
+      const hd = R.hd[n - 1] / 1e5, end = R.park ? [R.park.x, R.park.z] : [R.pts[2 * n - 2] / 1000 + Math.cos(hd) * 1.3875, R.pts[2 * n - 1] / 1000 + Math.sin(hd) * 1.3875];
+      const d = sp && sp.car ? Math.hypot(end[0] - sp.car[0], end[1] - sp.car[1]) : 99; if (d > 1) off.push(`${id} ${d.toFixed(2)} m`);
+    }
+    const pho = AT.places.find(x => x.id === 'pho-hue-oi').inside[0], same = JSON.stringify(pho.door) === JSON.stringify(H.doors[0].door) && JSON.stringify(pho.out) === JSON.stringify(H.doors[0].out);
+    ok('atlas · its spots are where the baked routes end, and the restaurant\'s door is the centre plan\'s', off.length === 0 && same && Object.keys(AT.routes).length === 11, off.join(', ') || `${Object.keys(AT.routes).length} routes, each ending at its spot's stall`);
+  }
+  const JUMP = { acc: 3.0, sideJerk: 3.0, secs: 5 }, WORDS = /^(Lái tới|Tới ngay|Tới nơi|Mốc|Sang năm \d{4} ở đó|Vào .+|Ra ngoài|Sang .+)$/;
+  const { page, logs } = await open({ width: 390, height: 844 }, true);
+  await page.evaluate(footHelpers);
+  const A = await page.evaluate(async () => {
+    const W = window.__world, T = window.__t, out = {}; await W.loadAll();
+    document.getElementById('go').click(); for (let k = 0; k < 60; k++) W.step(0.05);
+    W.panel(true, 'near'); const S = W.panelState();
+    out.tabs = [...document.querySelectorAll('#panel [data-tab]')].map(b => b.textContent);
+    out.rows = S.rows; out.built = W.atlas().places.filter(p => p.level >= 1).map(p => p.id); W.panel(false);
+    // never shut in: from each state the one button opens the panel, and it offers a way on (a button in a row; years to go to)
+    const states = {
+      'in the car, driving': async () => { W.route('esa-att'); W.go(); for (let k = 0; k < 100; k++) W.step(0.05); },
+      'arrived, on foot': async () => { await W.goTo('att'); },
+      'inside anza-20606': async () => { W.setYear(2021); await W.goTo('anza-20606'); await W.enter('anza-20606', true); },
+      'inside pho-hue-oi': async () => { await W.leave(true); await W.goTo('pho-hue-oi'); await W.enter('pho-hue-oi', true); },
+      'the year 2015, on foot': async () => { await W.leave(true); W.setYear(2015); await new Promise(f => setTimeout(f, 1300)); await W.goTo('att'); },
+      'inside esa-el-segundo-2015 (2015)': async () => { await W.goTo('extended-stay'); await W.enter('esa-el-segundo-2015', true); },
+    };
+    out.ways = [];
+    for (const [name, put] of Object.entries(states)) {
+      await put(); W.step(1 / 60);
+      const btn = T.box('b-where'); document.getElementById('b-where').click(); const P = W.panelState();
+      const ways = P.rows.reduce((n, r) => n + r.buttons.length, 0); W.panel(true, 'time'); const years = document.querySelectorAll('#panel .go-year').length; W.panel(false);
+      out.ways.push({ name, button: !!btn && btn[2] <= innerWidth && btn[3] <= innerHeight, open: P.open, ways, years, mode: W.mode(), here: W.atlas().here });
+    }
+    await W.leave(true);
+    // straight there, to every spot of every built place, in a year with a car and in 2015
+    const Th = await import('https://cdnjs.cloudflare.com/ajax/libs/three.js/0.170.0/three.module.min.js'), ray = new Th.Raycaster();
+    out.now = [];
+    for (const y of [2019, 2015]) {
+      W.setYear(y); await new Promise(f => setTimeout(f, 1300));
+      for (const p of W.atlas().places.filter(p => p.level >= 1 && p.spots.length)) for (const sp of p.spots) {
+        await W.goTo(p.id, { spot: sp.id }); await T.settle(1);
+        const f = W.foot(), w = W.walks().find(x => x.id === (f && f.site)), car = W.myCar();
+        const solid = W.scene().children.filter(o => o.name === 'tiles' || o.name.startsWith('site')), shown = o => { for (let q = o; q; q = q.parent) if (!q.visible) return false; return true; };
+        ray.set(new Th.Vector3(f.x, f.y, f.z), new Th.Vector3(0, -1, 0)); ray.far = 3;
+        const hit = ray.intersectObjects(solid, true).find(h => shown(h.object) && !h.object.isSprite && !h.object.isInstancedMesh);
+        out.now.push({ y, place: p.id, spot: sp.id, mode: W.mode(), here: W.atlas().here, walk: !!f && f.walk, inArea: !!(w && f && T.inArea(w.area, f.x, f.z)), ground: hit ? +(hit.point.y - f.feet).toFixed(3) : null,
+          car: car.visible, carDist: car.visible ? +Math.hypot(car.position.x - f.x, car.position.z - f.z).toFixed(2) : null, spotCar: !!sp.car });
+      }
+    }
+    // the room of 2015: its door at the hotel is there in 2015, in and out again at the same spot; in 2019 it is not there
+    await W.goTo('extended-stay'); const d15 = W.doors().find(d => d.id === 'esa-el-segundo-2015');
+    const inn = await W.enter('esa-el-segundo-2015', true), I = W.inside(); await W.leave(true); const back = W.foot();
+    W.setYear(2019); await new Promise(f => setTimeout(f, 1300)); const d19 = W.doors().find(d => d.id === 'esa-el-segundo-2015'), in19 = await W.enter('esa-el-segundo-2015', true);
+    out.door = { open15: d15.open, inn, id: I && I.id, year: I && I.year, out: d15.out, back: back && [back.x, back.z, back.heading], open19: d19.open, in19 };
+    // the panel is read standing: on foot nothing of the world steps while it is open
+    await W.goTo('anza-20606'); W.pause(false); W.panel(true, 'near'); const c0 = W.clock(); await new Promise(f => setTimeout(f, 600)); const c1 = W.clock();
+    W.panel(false); await new Promise(f => setTimeout(f, 600)); const c2 = W.clock(); W.pause(true);
+    out.still = { open: +(c1 - c0).toFixed(3), shut: +(c2 - c1).toFixed(3) };
+    return out;
+  });
+  const ids = A.rows.map(r => r.id), words = A.rows.flatMap(r => r.buttons);
+  ok('atlas · the panel: four tabs in their order, one row a place (each built place once), the words fixed', A.tabs.join('|') === 'Quanh đây|Lúc khác|Vùng khác|Ký ức' && new Set(ids).size === ids.length && A.built.every(id => ids.includes(id)) && ids.length === A.built.length && words.every(w => WORDS.test(w)),
+    `${A.tabs.join(' · ')}; rows: ${A.rows.map(r => `${r.name}${r.badge ? ' [' + r.badge + ']' : ''} (${r.buttons.join(', ') || '—'})`).join(' · ')}`);
+  ok('atlas · never shut in: from the cabin, on foot, inside each scene and on foot in 2015 the one button opens the panel and it offers a way on', A.ways.length === 6 && A.ways.every(w => w.button && w.open && w.ways > 0 && w.years >= 2),
+    A.ways.map(w => `${w.name}: ${w.open ? 'open' : 'SHUT'}, ${w.ways} ways, ${w.years} years`).join(' · '));
+  const nowBad = A.now.filter(n => !(n.mode === 'foot' && n.walk && n.inArea && n.ground !== null && Math.abs(n.ground) < 0.08 && (n.y === 2015 ? !n.car : n.car && (!n.spotCar || (n.carDist > 2.5 && n.carDist < 8)))));
+  ok('atlas · Tới ngay to every spot of every built place: on foot, on the ground, inside the walk area; the car beside him in a year with a car, none in 2015', A.now.length >= 16 && nowBad.length === 0,
+    (nowBad.length ? 'NOT: ' + nowBad.map(n => `${n.y} ${n.place}/${n.spot} (${n.mode}, walk ${n.walk}, in area ${n.inArea}, ground ${n.ground}, car ${n.car} ${n.carDist ?? ''})`).join('; ') + ' · ' : '') + `${A.now.length} arrivals; car ${A.now.filter(n => n.y === 2019 && n.spotCar).map(n => n.carDist + ' m').join(', ')} off`);
+  ok('atlas · the room of 2015: its door at the hotel is there in 2015 — in, and out again where it lets out; in 2019 it is not there', A.door.open15 && A.door.inn && A.door.id === 'esa-el-segundo-2015' && A.door.year === 2015 && Math.hypot(A.door.back[0] - A.door.out[0], A.door.back[1] - A.door.out[1]) < 0.3 && !A.door.open19 && !A.door.in19,
+    `in: ${A.door.id} (${A.door.year}); out at ${A.door.back.map(v => v.toFixed(2)).join(', ')} for ${A.door.out.join(', ')}; 2019: ${A.door.open19 ? 'OPEN' : 'no door'}`);
+  ok('atlas · while the panel is open on foot nothing of the world steps', A.still.open === 0 && A.still.shut > 0.1, `${A.still.open} s of the world's clock in 0.6 s with it open, ${A.still.shut} s with it shut`);
+
+  /* fast-forward: 500 m at a time down the long way home, then every checkpoint of the route */
+  const J = await page.evaluate(async JUMP => {
+    const W = window.__world, D = W.drive(), st = D.state; await W.route('att-anza-1a'); W.go(); W.setView('cabin'); for (let k = 0; k < 60; k++) W.step(0.05);
+    const R = D.route, idx = s => { let i = 0; while (i < R.n - 2 && R.s[i + 1] <= s) i++; return i; };
+    const watch = from => {
+      const o = { from: Math.round(from), land: Math.round(st.s), v: +st.v.toFixed(1), acc: 0, side: 0, band: 0, red: [], stop: [] };
+      let pv = st.v, pSide = st.v * st.v * Math.tan(st.wheel / 14.6) / 2.775, prev = st.s; const stopMin = {};
+      for (let k = 0; k < JUMP.secs / 0.05 && st.phase !== 'arrived'; k++) {
+        W.step(0.05); const a = (st.v - pv) / 0.05; o.acc = Math.max(o.acc, Math.abs(a)); pv = st.v;
+        const push = st.v * st.v * Math.tan(st.wheel / 14.6) / 2.775; if (st.v > 8) o.side = Math.max(o.side, Math.abs(push - pSide) / 0.05); pSide = push;
+        const i = idx(st.s); o.band = Math.max(o.band, st.lat - R.hi[i], R.lo[i] - st.lat);
+        for (const c of R.ctl) {
+          if (c.kind === 1 && st.s > c.at - 2.5 && st.s < c.at + 1) stopMin[c.at] = Math.min(stopMin[c.at] ?? 99, st.v);
+          if (c.kind === 0 && prev < c.at + 0.6 && st.s >= c.at + 0.6 && W.signal(c.junction, c.group, W.clock()) === 0) o.red.push(Math.round(c.at));
+        }
+        prev = st.s;
+      }
+      o.stop = Object.entries(stopMin).filter(([at, v]) => v > 0.3 && st.s > +at + 1).map(([at]) => Math.round(+at)); o.acc = +o.acc.toFixed(2); o.side = +o.side.toFixed(2); o.band = +o.band.toFixed(3);
+      return o;
+    };
+    const jumps = [];
+    for (let k = 0; k < 24 && st.s < R.length - 600; k++) { const from = st.s; await W.jump(500, true); jumps.push(watch(from)); }
+    await W.route('att-anza-1a'); W.go(); for (let k = 0; k < 20; k++) W.step(0.05);
+    const cps = W.checkpoints(), at = [];
+    for (const c of cps) { await W.jumpTo(c.s, true); const landed = st.s; at.push({ name: c.name, end: !!c.end, s: Math.round(c.s), landed: +(landed - c.s).toFixed(2), ...watch(landed) }); if (st.phase === 'arrived') break; }
+    // the buttons: shown while driving, and "Tua 500 m" moves the car on
+    await W.route('esa-att'); W.go(); for (let k = 0; k < 40; k++) W.step(0.05); W.step(1 / 60);
+    const shown = !document.getElementById('b-ff').hidden && !document.getElementById('b-marks').hidden, s0 = st.s; document.getElementById('b-ff').click(); await new Promise(f => setTimeout(f, 700));
+    document.getElementById('b-marks').click(); const marks = [...document.querySelectorAll('#marks button')].map(b => b.textContent);
+    return { jumps, cps, at, length: R.length, button: { shown, moved: Math.round(st.s - s0), marks } };
+  }, JUMP);
+  const all = [...J.jumps, ...J.at], badJ = all.filter(j => j.acc > JUMP.acc || j.side > JUMP.sideJerk || j.band > 0.01 || j.red.length || j.stop.length);
+  ok(`atlas · fast-forward: for ${JUMP.secs} s after each jump the car drives as a car — braking and pulling away within ${JUMP.acc} m/s², the sideways push growing by ${JUMP.sideJerk} m/s³ at most, in its lane's band, no red light or stop sign passed`,
+    J.jumps.length >= 15 && badJ.length === 0,
+    (badJ.length ? 'NOT: ' + badJ.map(j => `from ${j.from} m to ${j.land} m at ${j.v} m/s: ${j.acc} m/s², ${j.side} m/s³, band ${j.band}${j.red.length ? ', red at ' + j.red : ''}${j.stop.length ? ', stop sign passed at ' + j.stop : ''}`).join('; ') + ' · ' : '') +
+    `${J.jumps.length} jumps of 500 m and ${J.at.length} to checkpoints: at most ${Math.max(...all.map(j => j.acc)).toFixed(2)} m/s² and ${Math.max(...all.map(j => j.side)).toFixed(2)} m/s³`);
+  const inOrder = J.cps.every((c, i) => !i || c.s > J.cps[i - 1].s) && J.cps.length >= 4 && J.cps[J.cps.length - 1].end && J.cps.every(c => c.name);
+  ok('atlas · the checkpoints of a route: where the street\'s name changes, in order, and the end; a tap lands there and drives on', inOrder && J.at.every(a => Math.abs(a.landed) < 1 || a.end) && J.button.shown && J.button.moved > 400 && J.button.marks.length >= 1,
+    `${J.cps.map(c => `${c.name} ${(c.s / 1000).toFixed(1)} km`).join(' → ')}; "Tua 500 m" moved the car ${J.button.moved} m; Mốc lists ${J.button.marks.length}`);
+  ok('atlas · no errors on the page', logs.length === 0, logs.slice(0, 3).join(' | '));
+  await page.context().close();
+
+  /* the address: a place at a moment (README "Addresses") */
+  for (const [q, want] of [['?at=2021-08-15T04:40&to=pho-hue-oi&spot=truoc-quan', { year: 2021, here: 'pho-hue-oi', car: true, site: 'hueoi-2021' }], ['?at=2015-09-12T23:47&to=att', { year: 2015, here: 'att', car: false, site: 'walk-nash' }]]) {
+    const { page: pg, logs: lg } = await open({ width: 390, height: 844 }, true, { query: q });
+    const r = await pg.evaluate(() => { const W = window.__world, f = W.foot(); return { year: W.year(), here: W.atlas().here, mode: W.mode(), site: f && f.site, car: W.myCar().visible, intro: document.documentElement.classList.contains('intro') && getComputedStyle(document.getElementById('intro')).display !== 'none', at: location.search, era: document.documentElement.dataset.era, title: document.querySelector('#name h1').textContent }; });
+    ok(`atlas · the address ${q}: he stands there at that moment`, r.year === want.year && r.here === want.here && r.mode === 'foot' && r.site === want.site && r.car === want.car && !r.intro && /[?&]at=/.test(r.at) && r.title.includes(String(want.year)),
+      `${r.title}; ${r.here} on foot at ${r.site}, car ${r.car ? 'beside him' : 'none'}, paper of ${r.era}; address now ${r.at}`);
+    ok(`atlas · the address ${q}: no errors`, lg.length === 0, lg.slice(0, 3).join(' | '));
+    await pg.context().close();
+  }
+}
+
+/* ── the black between two places (engine/world/app.js: fadeThen, liftFade), with the page's own frames running, as he
+   has it. A jump may be kilometres — straight to a place, to a checkpoint, to the end of a drive. Stated before
+   measuring: when the black lifts, every square within 150 m of him is built and there is ground under him (or the wait
+   ran its 6 s); it lifts within 3 frames of that being so, not later; and a black that lasts carries its words, by the
+   style's own clock (2 s after it began). (Frames, not seconds, where the machine's speed would decide.) ── */
+{
+  const { page, logs } = await open({ width: 390, height: 743 }, true, { dpr: 2, pause: false });
+  await page.evaluate(() => document.getElementById('go').click()); await page.waitForTimeout(1500);
+  const watch = what => page.evaluate(async what => {
+    const W = window.__world, T = await import('https://cdnjs.cloudflare.com/ajax/libs/three.js/0.170.0/three.module.min.js');
+    const fade = document.getElementById('fade'), ray = new T.Raycaster(), down = new T.Vector3(0, -1, 0), st = W.drive().state;
+    const shown = o => { for (let q = o; q; q = q.parent) if (!q.visible) return false; return true; };
+    const where = () => (W.mode() === 'foot' ? W.foot() : st);
+    const ground = () => { const f = W.mode() === 'foot' ? W.foot() : null, x = f ? f.x : st.x, y = f ? f.y : st.y + 1.5, z = f ? f.z : st.z;
+      ray.set(new T.Vector3(x, y + 0.3, z), down); ray.far = 3.2;
+      return !!ray.intersectObjects(W.scene().children.filter(o => o.name === 'tiles' || o.name.startsWith('site')), true).find(h => shown(h.object) && !h.object.isInstancedMesh && !h.object.isSprite); };
+    while (fade.classList.contains('on')) await new Promise(f => setTimeout(f, 30));          // (an earlier black is over)
+    const from = where(), fx = from.x, fz = from.z, t0 = performance.now();
+    let frame = 0, on = -1, off = -1, nearAt = -1, nearFrame = -1, offFrame = -1, said = false, at = null, far = 0, done = false;
+    const each = () => {                                                                        // once a frame, after the page's own frame
+      frame++; const t = performance.now() - t0, isOn = fade.classList.contains('on');
+      if (isOn && on < 0) on = t;
+      if (isOn && !said) { const cs = getComputedStyle(fade.querySelector('span')); said = cs.animationName === 'fade-say' && cs.animationDelay === '2s' ? fade.querySelector('span').textContent : false; }
+      const now = where(), moved = Math.hypot(now.x - fx, now.z - fz) > 100;
+      if (on >= 0 && moved && nearFrame < 0 && W.settledWithin(150) && ground()) { nearAt = t; nearFrame = frame; }
+      if (on >= 0 && !isOn && off < 0) { off = t; offFrame = frame; far = Math.hypot(now.x - fx, now.z - fz); at = { near: W.settledWithin(150), ground: ground(), mode: W.mode() || 'wheel' }; done = true; }
+      if (!done && t < 20000) requestAnimationFrame(each); else done = true;
+    };
+    if (what === 'anza') W.goTo('anza-20606'); else if (what === 'att') W.goTo('att'); else if (what === 'skip') W.skip(); else if (what === 'mark') W.jumpTo(st.s + 6000);
+    requestAnimationFrame(each);
+    while (!done) await new Promise(f => setTimeout(f, 50));
+    return { what, on, off, nearAt, said, at, far, black: (off - on) / 1000, frames: offFrame, after: nearFrame < 0 ? null : offFrame - nearFrame, fps: frame / ((performance.now() - t0) / 1000) };
+  }, what);
+  const seen = [];
+  seen.push(await watch('anza')); await page.waitForTimeout(1200);
+  seen.push(await watch('att')); await page.waitForTimeout(1200);
+  await page.evaluate(() => window.__world.goTo('anza-20606', { by: 'drive' })); await page.waitForTimeout(2600);
+  seen.push(await watch('mark')); await page.waitForTimeout(1500);
+  seen.push(await watch('skip'));
+  const words = { anza: 'Tới ngay, the hotel → 20606 Anza Ave', att: 'Tới ngay, Anza → Khu AT&T', mark: 'a checkpoint 6 km on', skip: 'Tới nơi, to the end of the drive' };
+  const capped = j => j.black >= 6.4, fine = j => j.off > 0 && j.far > 500 && ((j.at.near && j.at.ground) || capped(j)), tight = j => capped(j) || (j.after !== null && j.after <= 3), told = j => j.said === 'Đang tới…';
+  ok('the black between two places lifts on ground that is built — every square within 150 m of him, and what is under him — after every far jump', seen.length === 4 && seen.every(fine),
+    seen.map(j => `${words[j.what]} (${(j.far / 1000).toFixed(1)} km): black ${j.black.toFixed(2)} s in ${j.frames} frames (${j.fps.toFixed(0)} a second here), ${j.at ? `${j.at.near ? 'built round him' : 'NOT built round him'}, ${j.at.ground ? 'ground under him' : 'NO ground'}, ${j.at.mode}` : 'never lifted'}`).join(' · '));
+  ok('… it lifts within 3 frames of that being so, and a black that lasts 2 s carries its words', seen.every(tight) && seen.every(told),
+    seen.map(j => `${j.what}: ${capped(j) ? 'the wait ran out' : j.after === null ? 'never built before the lift' : j.after + ' frames after'}; its words ${j.said ? '"' + j.said + '" after 2 s' : 'MISSING'}`).join(' · '));
+  ok('the black between two places: no errors', logs.length === 0, logs.slice(0, 3).join(' | '));
+  await page.context().close();
 }
 
 await browser.close();

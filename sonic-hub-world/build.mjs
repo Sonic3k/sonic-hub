@@ -11,6 +11,7 @@ import path from 'path';
 import { fileURLToPath, pathToFileURL } from 'url';
 import { eraOf, eraCss } from './engine/eras.js';
 import { HUB } from './engine/hub.js';
+import { ATLAS, LEVEL, sayTime, usualYear, momentFor, dateOf } from './engine/atlas.js';
 
 const root = path.dirname(fileURLToPath(import.meta.url));
 const at = (...p) => path.join(root, ...p);
@@ -69,7 +70,7 @@ async function buildPlace(id, tpls) {
   fs.writeFileSync(at('dist', 'places', `${id}.html`), html);
   console.log(`dist/places/${id}.html`, (html.length / 1024).toFixed(1) + ' KB');
   const era = eraOf(Y ? Y.start : new Date().getFullYear());
-  return { id, title: meta.title, sub: meta.sub, kind: meta.kind || '', where: meta.where || '', years: Y ? { from: Y.from, to: Y.to } : null, span, blurb: meta.blurb || '', path: `/places/${id}`, era: { paper: era.paper, ink: era.ink }, plan: planOf(meta.plan) };
+  return { id, title: meta.title, sub: meta.sub, kind: meta.kind || '', where: meta.where || '', years: Y ? { from: Y.from, to: Y.to } : null, span, blurb: meta.blurb || '', path: `/places/${id}`, era: { paper: era.paper, ink: era.ink }, plan: planOf(meta.plan), tz: meta.tz || 0 };
 }
 
 fs.rmSync(at('dist'), { recursive: true, force: true });
@@ -81,16 +82,38 @@ for (const id of ids) places.push(await buildPlace(id, tpls));
 // oldest first: the list reads as a life
 places.sort((a, b) => (a.years ? a.years.from : 9999) - (b.years ? b.years.from : 9999) || a.title.localeCompare(b.title, 'vi'));
 
-const cards = places.map(p => `<li><a class="place" href="${p.path}" style="--c:${p.era.ink};--p:${p.era.paper}">
-      <span class="face">${planSvg(p.plan)}<span class="yrs">${esc(p.span)}</span><b>${esc(p.title)}</b></span>
+/* the list page from the atlas: its regions, and under each its places — one card a place (never one per scene or per
+   route): its years, what it was, how far it is built, "Tới đó" (its region's page at that place, in its usual year) and,
+   where it has an inside, "Vào thẳng" (the scene's own page) */
+const built = new Map(places.map(p => [p.id, p]));
+const yearsOfPlace = p => (p.times || []).map(sayTime).join(', ');
+function card(p, R) {
+  const scene = (p.inside || []).map(i => built.get(i.scene)).find(Boolean), y = usualYear(p), era = eraOf(y || 2019);
+  const world = R.page && built.get(R.page), tz = world ? (world.tz || 0) : 0;
+  const goTo = R.page && p.level >= 1 && (p.spots || []).length ? `/places/${R.page}?at=${encodeURIComponent(momentFor(p, y, 9, 47, tz))}&to=${p.id}` : null;
+  const enter = scene ? `${scene.path}?at=${encodeURIComponent(momentFor(p, Math.max(scene.years ? scene.years.from : y, Math.min(scene.years ? scene.years.to : y, y)), 9, 47, tz))}` : null;
+  const what = (p.times || []).map(t => t.what).filter((v, i, a) => a.indexOf(v) === i).join('; ');
+  return `<li class="place${p.level < 1 ? ' unbuilt' : ''}" style="--c:${era.ink};--p:${era.paper}">
+      <span class="face">${planSvg(scene && scene.plan)}<span class="yrs">${esc(yearsOfPlace(p))}</span><b>${esc(p.short || p.name)}</b></span>
       <span class="body">
-        <span class="where">${esc([p.kind, p.where].filter(Boolean).join(' · '))}</span>
-        <span class="sub">${esc(p.sub)}</span>
-        <span class="blurb">${esc(p.blurb)}</span>
-        <span class="go">Bước vào</span>
+        <span class="where">${esc([p.kind, p.address].filter(Boolean).join(' · '))}</span>
+        <span class="sub">${esc(what)}</span>
+        <span class="level">${esc(LEVEL[p.level] || '')}</span>
+        ${scene ? `<span class="blurb">${esc(scene.blurb)}</span>` : ''}
+        <span class="acts">${goTo ? `<a class="go" href="${goTo}">Tới đó</a>` : ''}${enter ? `<a class="go alt" href="${enter}">Vào thẳng</a>` : ''}</span>
       </span>
-    </a></li>`).join('\n    ');
-fs.writeFileSync(at('dist', 'index.html'), fill(fs.readFileSync(at('site', 'index.html'), 'utf8'), { cards, hub: HUB, count: String(places.length) }));
-fs.writeFileSync(at('dist', 'places.json'), JSON.stringify({ version: 1, name: 'Nơi chốn', places: places.map(({ span, ...p }) => p) }) + '\n');
+    </li>`;
+}
+const regions = ATLAS.regions.map(R => {
+  const ps = ATLAS.places.filter(p => p.region === R.id).sort((a, b) => b.level - a.level || dateOf(a.times[0].from).y - dateOf(b.times[0].from).y);
+  return `<section class="region"><h2>${esc(R.name)}</h2><p class="rsub">${esc(R.years.length ? `${R.years[0]}–${R.years[R.years.length - 1]}` : '')}${R.page ? '' : ' · chưa có đường phố, chỉ có bên trong'}</p>
+    <ul class="places">
+    ${ps.map(p => card(p, R)).join('\n    ')}
+    </ul></section>`;
+}).join('\n  ');
+fs.writeFileSync(at('dist', 'index.html'), fill(fs.readFileSync(at('site', 'index.html'), 'utf8'), { regions, hub: HUB, count: String(ATLAS.places.length) }));
+// places[] stays what the hub's Portal reads (the built pages, each with its plan); atlas adds the organisation
+fs.writeFileSync(at('dist', 'places.json'), JSON.stringify({ version: 1, name: 'Nơi chốn', places: places.map(({ span, tz, ...p }) => p),
+  atlas: { regions: ATLAS.regions.map(r => ({ id: r.id, name: r.name, page: r.page, years: r.years })), places: ATLAS.places.map(p => ({ id: p.id, region: p.region, name: p.name, kind: p.kind, level: p.level, times: p.times.map(t => ({ from: t.from, to: t.to, what: t.what })) })) } }) + '\n');
 for (const f of fs.readdirSync(at('site'))) if (f !== 'index.html') fs.copyFileSync(at('site', f), at('dist', f));
 console.log('dist/index.html ·', places.length, 'place(s):', places.map(p => p.id).join(', '));

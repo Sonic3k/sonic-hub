@@ -29,9 +29,61 @@ sonic-hub-world/
 
 | address | what |
 |---|---|
-| `/` | the list of places |
+| `/` | the list: the atlas's regions and, under each, its places (one card a place: its years, what it was, how far it is built, *Tới đó*, *Vào thẳng*) |
 | `/places/<id>` | a place. `?at=2007-06-15T18:05` opens it on that year and hour (the hub's own way of naming a moment, as on `/pc?at=`); `#<room>` opens it in that room; `?look=hoat-hinh` opens it drawn that way (see Looks) |
+| `/places/<region>?at=<moment>&to=<place>[&spot=<spot>][&by=foot\|car]` | a region (a world) at that moment, standing at that place of the atlas (beside the car when the moment has one and `by` is not `foot`). `?at=` alone, or nothing, is the region's start |
 | `/places.json` | the list as data (served with CORS): `sonic-hub-web`'s Portal reads it to show what is inside |
+
+## Atlas
+
+The 3D world is for rebuilding memories, and a memory is a point on two axes: **a place and a moment**. Not every
+memory needs a scene: the organisation has to take anything that comes, by adding data, never a page or a piece of code
+of its own. `atlas/atlas.json` is that data — one file, read by the build (the list page, `places.json`), by a world's
+page (the panel *Đi đâu*), by a place's own page (its way back into its region) and, later, by the baker. A name, a
+time or a door is written there once and nowhere else (a site's plan that must know a door too is held equal to it by
+the checks).
+
+- **Region** (`vùng`): one stretch of outdoors streamed tile by tile — a world (South Bay). Its page is `/places/<page>`;
+  a region without outdoors yet has `page: null` (Hà Nội), its places are reached through their insides' own pages.
+- **Place** (`nơi`): a named point in a region — a home, an office, a restaurant, a hotel. One entry.
+- **Inside** (`sau cửa`): a place's interior, a scene of its own (an ordinary place, README "What a place is"), built
+  only when he steps through its door, and given back when he steps out.
+- **Moment** (`lúc`): one for the whole session, written as Sonic Hub writes it (`?at=2015-09-12T18:05`, Vietnam's
+  wall-clock, `engine/hub.js`). Everything in the atlas says from when to when it is there; the year of the moment
+  decides which places are "of this year", whether there is a car, which doors are there, and the page's paper and ink.
+- **Ways of moving**, the same everywhere: on foot (round whatever a site lets him walk), by car when the moment has
+  one (a baked route from where he is), and straight there (*Tới ngay*: the page fades and he stands at the place).
+- **One panel, the same on every screen** (*Đi đâu*, `engine/world/panel.js`): another time here · places near by ·
+  another region · the memories of this year.
+
+The fields (add one where the work needs it, and say so here):
+
+| field | what |
+|---|---|
+| `regions[]` | `id`, `name`, `short`, `page` (the world's place id, or `null`), `years` (the years the region has, its chips), `start` (the year it opens on without `?at=`) |
+| `vehicles[]` | his car: `id`, `name`, `say` (how a sentence names it), `from`, `to` (`"2019-10"`), `regions`. A year none touches has no car: on foot everywhere, no cabin, no *Lái tới* |
+| `places[]` | `id`, `region`, `name`, `short` (the panel's bold line and its header), `address`, `kind` (`nhà`, `chỗ làm`, `quán ăn`…), `level` (0 not built · 1 rough, tiles from the map only · 2 its outside built by hand · 3 with an inside), `site` (the world's site that builds it, or `null`) |
+| `places[].times[]` | `from`, `to` (`"2015-08-17"`, `"2019-03"` or `"2019"`), `what` (what it was then, a few words), `guess` (what of it is guessed, in Vietnamese; shown small) |
+| `places[].spots[]` | where one arrives: `id`, `name`, `foot: [x, z, heading]` (where he stands), `car: [x, z, heading, y]` (where the car stands, or `null`: then the place's first spot with a car is used), `guess`, `src` |
+| `places[].inside[]` | `scene` (a place's id under `places/`), `name`, `from`, `to`, `door: [x, y, z]` (its bright dot), `out: [x, z, heading]` (where he stands coming out); `null` for a scene with no outdoors yet |
+| `routes{}` | per baked route: `from`, `to` (places), `spot` (which spot it ends at), `via` (the words he reads: `Inglewood Ave`) — kept here until the baker writes the same into `routes.json` from the atlas |
+
+Coordinates are the region's world metres (x east, z south, y up); a heading is degrees clockwise from north (a
+route's `park.a` is `(heading − 90)` in radians). `engine/atlas.js` reads it all (which places are of a year, the car of
+a year, how a time and a level are said).
+
+- **Adding a place**: one entry in `places` with its times and a spot (the spot's numbers from what is built — a route's
+  end, a site's plan — never by eye). Level 0 is allowed with no spot: it is listed under *Chưa dựng*.
+- **Adding a time**: one entry in its `times`. The panel's *Lúc khác* marks the year, the list page shows it.
+- **Adding an inside**: build the scene as an ordinary place that keeps the contract of a place entered from a world
+  (`views.cua`, a dot `ra-ngoai`, the world's three hours), list it in the region's `SCENES` (its `place.js`: which
+  module builds which scene) and give it an entry in its place's `inside` with its door, its way out and its years.
+- **Adding a region**: an entry in `regions` (with `page: null` until a world is built for it), then its places.
+
+The standards this follows, by name: **world partition / level streaming** (regions streamed tile by tile, insides
+loaded only when entered); **worldspace and interior cells** (a region is a worldspace, an inside an interior cell
+reached by a door); **map markers and fast travel** (the panel's places, *Tới ngay*); **data layers (phasing) for time**
+(every place, inside and car says when it is there); **spawn points with addresses (deep links)** (`?at=&to=&spot=`).
 
 ## What a place is
 
@@ -84,7 +136,8 @@ Nothing else changes: the list, `places.json` and the door on the hub's Portal p
 
 ### Not built yet
 
-Places stand alone: each is one page. Streets that join them (walking out of the gallery of 507 and down the lane)
+A place's own page has the button *Đi đâu* too: its years, *Ra vùng* (its region's page at this place and this moment,
+when the atlas puts it in a region with outdoors) and *Nơi chốn* (the list). Places stand alone: each is one page. Streets that join them (walking out of the gallery of 507 and down the lane)
 will need places to share one ground and the engine to load a neighbour while you walk — `outside.js` of
 `van-bao-507` is the first sketch of that neighbourhood, seen only from the windows.
 
@@ -138,7 +191,15 @@ load, and what a frame may cost is checked.
   median opens, too, wherever another roadway or a crossing's paving lies across both its kerbs, and ends in its nose
   before it — across the middle of a divided road a crossing is paved only out to the crosswalk's far line and half a
   metre, where the median's nose stands (blunt, at most 1.5 m from its tip to its full width, its corners round); a
-  slip road's own point on a roadway does not open it (its roadway cuts the median into islands). Where the median opens the middle is paved only as far
+  slip road's own point on a roadway does not open it (its roadway cuts the median into islands). At a crossing the
+  middle is opened only where a way runs across it — a street's way from the one roadway to the other, through a lot's
+  aisle or other ways' points in the room between: two streets that end on the two roadways opposite each other are one
+  crossing (its signal, its corners), but the median runs on between them and each street's piece is paved on its own
+  (Hawthorne Blvd at 167th St). A marked crosswalk that crosses a median opens it for its own width, as one in mid-block
+  does, and a stub of median shorter than 8 m between that gap and the next opening goes too. Where the map has a
+  surface lot between the two roadways, the middle there is that lot — paved, its aisles and stalls as any lot's, no
+  median tree in it — and the median stands only round it, kerbed where it meets the lot (Hawthorne Blvd through
+  Lawndale). Where the median opens the middle is paved only as far
   under its noses as they run; a way in from a lot in the middle opens it for the way's own width and is not paved across;
   the point where nothing but a slip road (a lane to turn left from, down a wide middle) leaves a roadway is no part of a
   crossing. A corner may begin behind an arm's own point, is fitted again to a kerb that bends a
@@ -259,17 +320,42 @@ load, and what a frame may cost is checked.
   gate (a control of its own: a full stop, the arm goes up) and up the floors of a parking structure; the path
   then carries a height for every point, and the car its height and the slope it stands on.
   `engine/world/drive.js` drives it (by itself by default) and takes heading, wheel and lean from
-  that path; never from differences between points (that made the car twitch on a straight street). `camry.js` is
+  that path; never from differences between points (that made the car twitch on a straight street). While a route is
+  driven he may skip ahead as in a video: *Tua 500 m* (the page fades for a moment and the car is 500 m further along its
+  lane, never closer than 30 m to the end) or *Mốc* (the route's checkpoints: where the street's name changes, its
+  `names`, and the end). The car lands at the speed the drive's own profile has there — what the street and the bend
+  allow, and no more than lets it stop gently before whatever lies ahead that may stop it (`speedAt`) — with the wheel,
+  the lean and the pitch the road there asks, and drives on by itself; the checks hold the five seconds after each jump
+  to the numbers stated there (3 m/s², 3 m/s³, in the lane, no red light or stop sign run). A route with no stall of its
+  own (`park`) ends at the stall of the spot the atlas gives it, so that every drive ends the same way: the page fades and
+  he stands beside the parked car. `camry.js` is
   the cabin of his black 2014 Camry, drawn in a pass of its own over the world; `headunit.js` the screen in the
   middle, which plays his own lists from Sonic Hub's music library.
-- **On foot, and through doors.** Where a drive ends at a stall the page fades and he stands by the car; from there
+  **From place to place.** The routes are made for every ordered pair of the region's places where his car stands (the
+  atlas's ids: the hotel's lot, the garage's stall, Amie's lot, the three spots at 20606 Anza, the centre on Inglewood
+  Ave), by the ways he named — Inglewood Ave and Hawthorne Blvd between the AT&T campus and Torrance, both — and the
+  quickest streets where he named none (`('any',)`). A route is how the car leaves its spot (`DEPART`), the streets
+  between, and how it arrives (the ends of the routes home; the garage's way up; the hotel's aisle); its id is
+  `<from>-<to>[-<via>][-<spot>]`, and it says what it joins: `fromPlace`, `fromSpot`, `toPlace`, `toSpot`, `via` (the
+  words he reads), `park` (the stall at its end, for every destination) and `start` (the car's pose at the spot it
+  leaves). Where the map draws a ramp across a street's or a freeway's lanes — an exit begun at the freeway's middle
+  line, a ramp joining it there, a ramp's mouth drawn from a street's middle line — that stretch is no lane: the
+  car's line takes the ramp from where it has left the lanes and turned onto its own course.
+- **On foot, and through doors.** Where a drive ends at a stall the page fades and he stands by the car — and *Tới
+  ngay* (the panel) puts him at any spot of any built place, on foot, the car parked at the spot's stall when the moment
+  has a car (none in 2015: he walked); *Xuống xe* gets him out where the car stands; from there
   `engine/world/foot.js` lets him walk and go in. There is ONE walker for the page — `engine/nav.js`, the hands of a
   place (the left thumb's stick, a drag to look, a tap on the ground, the keys), told what it walks in. A site says
   where he may go round it: `walk: { area: [[x0, z0, x1, z1], …], floor?, speed?, tapRange? }` on its entry in `sites`
   (world metres; the union of the rectangles holds the walker's middle), and puts what stands in his way into
-  `shared.solids` while it builds (boxes `{ x0, x1, y0, y1, z0, z1 }`); his own car is in his way too. Where no site
-  has an area (a kerb) he stands and looks. A door is an entry of the world's
-  `interiors: [{ id, place, door: [x, y, z], out: [x, z, heading°], name? }]` — `place` an ordinary place, as under
+  `shared.solids` while it builds (boxes `{ x0, x1, y0, y1, z0, z1 }`); his own car is in his way too. The hotel's area
+  is computed from its plan (its lot and the ground walkways round the three wings, the stair towers cut out — the floor
+  above is reached by the door of 2015's room at the foot of the stair nearest it); the parking structure's is its third
+  floor round his stall, flat at its own height, its parked cars and columns solid; a piece of a street's walk where a
+  spot of the atlas stands (Nash St, Spencer St, Emerald St) is an entry with no building of its own (`walkOnly`), its
+  band as the tiles lay it. Where no site has an area he stands and looks. A door is an entry of the world's
+  `interiors: [{ id, place, door: [x, y, z], out: [x, z, heading°], name?, from?, to? }]` (South Bay builds it from the
+  atlas: a door is there only in its own years) — `place` an ordinary place, as under
   "What a place is", which also keeps its own page. The door's bright dot shows from across a lot; a tap on it (with
   nothing solid of the site between) and the page fades, the place is built in the dark — its own scene, light,
   walker, dots and cards (a slip of this page) — and he stands at its `views.cua`; its hours are the world's three

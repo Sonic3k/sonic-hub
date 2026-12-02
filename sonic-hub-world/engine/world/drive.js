@@ -147,8 +147,44 @@ export function setupDrive() {
     st.next = null; for (const [a, b, dir, at] of R.turns) if (b > st.s) { st.next = { in: Math.max(0, (at ?? a + 38) - st.s), dir }; break; }
     return st;
   }
+  /** where the street's name changes along the route (its `names`), and the end: [{ s, name }] */
+  function checkpoints() {
+    if (!R) return [];
+    const out = []; let last = null;
+    for (const [s, name] of R.names) { if (!name || name === last) continue; last = name; if (s > 1 && s < R.length - 40) out.push({ s, name }); }
+    out.push({ s: R.length - 30, name: (R.to || '').split(' · ')[0] || 'Tới nơi', end: true });
+    return out;
+  }
+  /** the car standing where it was left, with no route (he went somewhere straight, and got in): x, z its middle, a the
+      way its nose points (radians, atan2(dz, dx)), y the ground under it */
+  function park(x, z, a, y = -0.02) {
+    R = null; i0 = 0; passed.clear();
+    Object.assign(st, { phase: 'parked', s: 0, v: 0, lat: 0, dev: 0, acc: 0, wheel: 0, blink: 0, waiting: '', gear: 'P', held: 0, pitch: 0, roll: 0, x, z, heading: a, y, grade: 0, street: '', next: null, progress: 0 });
+  }
+  /** the speed the drive's own profile has at s: what the street and the bend allow there, and no more than lets the car
+      stop gently (as it brakes for a line, A_EASE) before whatever lies ahead that may stop it — a stop sign, the gate, a
+      signal whatever its colour, the end */
+  function speedAt(s) {
+    let stopAt = R.length - 0.6;
+    for (const c of R.ctl) if (c.at > s + 0.5 && c.at < stopAt) stopAt = c.at;
+    return Math.min(at(R.cap, index(s)), Math.sqrt(2 * A_EASE * 0.92 * Math.max(0, stopAt - s - 0.35)));
+  }
+  /** fast-forward: the car at s at once, at the profile's speed there, driving on — on the lane's line, the wheel, the lean
+      and the pitch as the road there asks (no swing of the wheel from where it was); the stop signs and the gate behind
+      it are behind it */
+  function jump(s) {
+    if (!R) return st;
+    s = Math.max(0, Math.min(R.length - 30, s)); i0 = 0;
+    for (const c of R.ctl) if ((c.kind === 1 || c.kind === 2) && c.at <= s + 0.5) passed.add(c.at);
+    const v = speedAt(s);
+    Object.assign(st, { s, v, acc: 0, lat: 0, dev: 0, held: 0, waiting: '', phase: 'driving', gear: 'D' });
+    const f = place(), kappa = at(R.k, f);
+    st.wheel = Math.atan(WHEELBASE * kappa) * RATIO; st.roll = -v * v * kappa * 0.006; st.pitch = 0;
+    st.street = streetAt(s); st.progress = s / R.length;
+    return st;
+  }
   return {
-    state: st, update, setRoute,
+    state: st, update, setRoute, park, jump, checkpoints, speedAt: s => (R ? speedAt(s) : 0),
     get route() { return R; },
     go() { if (R && st.phase !== 'driving') { if (st.phase === 'arrived') return; st.phase = 'driving'; st.gear = 'D'; } },
     setAuto(v) { st.auto = !!v; },

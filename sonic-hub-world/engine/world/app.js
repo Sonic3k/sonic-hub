@@ -14,7 +14,12 @@
      interiors [{ id, place, door: [x, y, z], out: [x, z, heading°], name? }] — the doors that lead into a place and back (foot.js)
      paving()  → { road, walk }: the materials the tiles' streets and sidewalks wear
      music     { api, prefer, fallback } for the head unit
-     start     { route, hour } */
+     start     { route, hour } — the region's start: in the car at that route's beginning, when the moment's year has a car
+               and the route's first place is of that year; else on foot at the first place of the year (README: Atlas)
+
+   A world is a region of the atlas (atlas/atlas.json: the region whose `page` is the world's id). Its places, their
+   spots, their times, the insides behind their doors and his car come from there; one moment holds for the session
+   (?at=, the year of it), and the panel Đi đâu (panel.js) is the one way on, the same from every screen. */
 import * as THREE from 'three';
 import { plantTime, plantCover } from '../plants.js';
 import { setAniso } from '../tex.js';
@@ -25,6 +30,10 @@ import { buildCarBody } from './carbody.js';
 import { setupCabin } from './camry.js';
 import { setupHeadUnit } from './headunit.js';
 import { setupFoot } from './foot.js';
+import { setupPanel } from './panel.js';
+import { ATLAS, region as regionOf, place as placeOf, placesOf, activeIn, carIn, insideOpen, standable, headingToA, km, dateOf } from '../atlas.js';
+import { readMoment } from '../hub.js';
+import { eraOf } from '../eras.js';
 
 export function run(world) { requestAnimationFrame(() => setTimeout(() => start(world).catch(e => { fail(e); throw e; }), 20)); }
 const $ = id => document.getElementById(id);
@@ -49,15 +58,28 @@ async function start(world) {
   }
   if (!index) throw new Error('index.json: not found');
   // routes.json lists the routes; each is in a file of its own (routes/<id>.json), read when it is first taken
-  const routes = new Map((await fetch(base + 'routes.json').then(r => r.json())).map(r => [r.id, { id: r.id, name: r.name, from: r.frm, to: r.to, length: r.length, home: r.home, by: r.by }]));
+  /* the region of the atlas this world is, and the moment: its year holds for the session (?at= as Sonic Hub writes it) */
+  const REG = ATLAS.regions.find(r => r.page === meta.id) || { id: meta.id, name: meta.title, short: meta.title, years: [], start: meta.years ? meta.years.start : 2019 };
+  const Q = new URLSearchParams(location.search), askedAt = readMoment(Q.get('at'), meta.tz || 0), atRaw = Q.get('at') || '';
+  const nearestOf = (ys, y) => (ys.length ? ys.reduce((a, b) => (Math.abs(b - y) < Math.abs(a - y) ? b : a)) : y);
+  let year = askedAt ? nearestOf(REG.years, askedAt.year) : REG.start, here = null, hereSpot = null;
+  const carNow = () => !!carIn(REG.id, year);
+  // which places a route joins, and by what: routes.json says so once the baker writes it from the atlas; until then the atlas's own map
+  const routes = new Map((await fetch(base + 'routes.json').then(r => r.json())).map(r => { const a = (ATLAS.routes || {})[r.id] || {};
+    return [r.id, { id: r.id, name: r.name, from: r.frm, to: r.to, length: r.length, home: r.home, by: r.by, fromPlace: r.fromPlace || a.from || null, toPlace: r.toPlace || a.to || null, toSpot: r.toSpot || a.spot || null, fromSpot: r.fromSpot || null, via: r.via || a.via || '' }]; }));
+  /** a spot of a place → the stall and where he stands, as a route's park ({ x, z, a, eye, at, y }) */
+  const parkOf = (p, sp) => { if (!sp || !sp.car) return null; const [x, z, h, y] = sp.car; return { x, z, a: headingToA(h), y: y ?? -0.02, eye: [sp.foot[0], sp.foot[1]], at: [x, z] }; };
+  const spotOf = (p, id) => (p && p.spots.find(s => s.id === id)) || null;
   const loaded = new Map();
-  const load = id => { if (!loaded.has(id)) loaded.set(id, fetch(base + 'routes/' + id + '.json').then(r => r.json()).then(readRoute)); return loaded.get(id); };
+  // a route the baker gave no stall (the hotel's, the garage's) ends like every other: at its spot's poses in the atlas
+  const load = id => { if (!loaded.has(id)) loaded.set(id, fetch(base + 'routes/' + id + '.json').then(r => r.json()).then(readRoute).then(R => { const i = routes.get(id); if (!R.park && i) { const p = placeOf(i.toPlace); R.park = parkOf(p, spotOf(p, i.toSpot)); } return R; })); return loaded.get(id); };
   const ready = new Map();                                                     // the ones read already: taken at once
   await Promise.all([world.start.route, ...[...routes.values()].filter(r => r.length < 4000).map(r => r.id)].map(id => load(id).then(r => ready.set(id, r))));
 
   /* ── the sites: the places built by hand, each in its own group ── */
   const lampMats = [], lampCache = new Map();
-  const hourId = { v: world.start.hour || meta.hours[0].id };
+  const hourOf = h => { const hs = [...meta.hours].sort((a, b) => (a.from ?? 0) - (b.from ?? 0)); let pick = hs[hs.length - 1]; for (const x of hs) if (h >= (x.from ?? 0)) pick = x; return pick.id; };
+  const hourId = { v: askedAt ? hourOf(askedAt.hour) : world.start.hour || meta.hours[0].id };
   const sites = world.sites.map(s => {
     const group = new THREE.Group(); group.name = 'site ' + s.id; scene.add(group);
     const shared = { solids: [] };
@@ -74,7 +96,7 @@ async function start(world) {
 
   /* ── the car, its cabin, the screen ── */
   const drive = setupDrive(), st = drive.state;
-  const unit = setupHeadUnit({ ...world.music, el: $('unit'), onRoute: id => takeRoute(id, true), onOpen: () => { woke = performance.now(); } });
+  const unit = setupHeadUnit({ ...world.music, el: $('unit'), onGo: () => panel.open(true, 'near'), onOpen: () => { woke = performance.now(); } });
   const cabin = setupCabin({ screen: unit.texture });
   let view = 'cabin', running = false, clock = 0, paused = false, woke = performance.now();
   const input = { gas: 0, brake: 0, steer: 0 }, keys = new Set();
@@ -86,31 +108,186 @@ async function start(world) {
     if (!ready.has(id)) return load(id).then(r => { ready.set(id, r); return takeRoute(id, go); });
     const r = ready.get(id);
     if (walker.mode) { const was = walker.mode; walker.off(); if (was === 'inside') worldHour(); myCar.visible = false; setView('cabin'); }   // a route is taken at the wheel
-    drive.setRoute(r); unit.routes([...routes.values()], id); $('arrive').classList.remove('on'); arrivedAt = 0; told = false; pose(0); setAuto(true);
-    if (go) { running = true; drive.go(); }
-    hud(true); return Promise.resolve();
+    drive.setRoute(r); $('arrive').classList.remove('on'); arrivedAt = 0; told = false; pose(0); setAuto(true);
+    here = routes.get(id).fromPlace; hereSpot = routes.get(id).fromSpot || null;
+    if (go) { running = true; drive.go(); here = null; }
+    hud(true); panel.refresh(); return Promise.resolve();
   }
   function setAuto(v) { drive.setAuto(v); document.documentElement.classList.toggle('manual', !v); $('b-auto').setAttribute('aria-pressed', v); $('b-auto').querySelector('b').textContent = v ? 'Tự lái' : 'Cầm lái'; input.gas = input.brake = input.steer = 0; }
-  /* ── standing beside the car, once a route home is driven: the page fades, the car stands parked (no parking is
+  /* ── standing beside the car, once a route is driven: the page fades, the car stands parked (no parking is
      driven: he asked for that, 27/11/2026), he stands by it looking at it; a tap on it and he is back at the wheel ── */
   const myCar = buildCarBody(); myCar.visible = false; scene.add(myCar);
-  function fadeThen(fn) { const f = $('fade'); f.classList.add('on'); setTimeout(() => { fn(); renderer.shadowMap.needsUpdate = true; setTimeout(() => f.classList.remove('on'), 420); }, 600); }
+  /* the black between two places: it comes down, the scene is set behind it, and it lifts when every square within
+     LIFT_NEAR metres of him is built — never on ground that is still coming (a jump may be kilometres: streaming blocked
+     behind a fade, as a level load is; the squares further off come a frame apiece after it, as they do when he drives).
+     0.42 s at the least, as before; LIFT_MAX at the most, so a square that fails to come never keeps him in the dark; a
+     black that lasts says it is on its way (page.html: #fade.on span). Where nothing of the world streams it lifts by the
+     clock: with the page's frames stopped (the tools), inside a place, on foot with the panel open. */
+  const LIFT_MIN = 420, LIFT_MAX = 6000, LIFT_NEAR = 150;
+  let lifting = null;                                                            // { t: when the scene was set behind the black, min, then } while it waits to lift
+  function liftFade(inFrame) {                                                    // (inFrame: called by a frame that has just stepped — only then is the eye where he now is)
+    if (!lifting) return;
+    const t = performance.now() - lifting.t;
+    if (t < lifting.min) return;
+    const still = paused || document.hidden || walker.mode === 'inside' || (panel.state.open && walker.mode);
+    if (still || t >= LIFT_MAX || (inFrame === true && tiles.settledWithin(eyeWorld.x, eyeWorld.z, LIFT_NEAR))) { const then = lifting.then; lifting = null; $('fade').classList.remove('on'); if (then) then(); }
+  }
+  /** fadeThen(fn, { down, min, then }): the black comes down (down ms), fn sets the scene, the black lifts (min ms at the least) and then() runs */
+  function fadeThen(fn, { down = 600, min = LIFT_MIN, then } = {}) {
+    const f = $('fade'); f.classList.add('on');
+    setTimeout(() => { fn(); renderer.shadowMap.needsUpdate = true; lifting = { t: performance.now(), min, then }; for (const ms of [min, LIFT_MAX]) setTimeout(liftFade, ms + 4); }, down);   // (by the clock too: its end does not wait for a frame)
+  }
   /* on foot round a site that lets him walk, and through its doors into a place and back (foot.js): one walker for the page */
   const walker = setupFoot({
     renderer, canvas, scene, sites, interiors: world.interiors || [], car: myCar, el: $, hours: meta.hours,
-    hour: () => hourId.v, fade: fadeThen, getIn: () => getIn(), worldHour: () => worldHour(),
-    onMode(m) { if (m === 'inside') $('arrive').classList.remove('on'); setView(m); woke = performance.now(); },
+    hour: () => hourId.v, year: () => year, doorOpen: it => !it.from || insideOpen(it, year), fade: fadeThen, getIn: () => getIn(), worldHour: () => worldHour(),
+    onMode(m) { if (m === 'inside') { $('arrive').classList.remove('on'); here = (walker.it && walker.it.of) || here; } setView(m); woke = performance.now(); panel.refresh(); },
   });
+  function carAt(x, z, a, y = -0.02) { myCar.position.set(x, y, z); myCar.rotation.set(0, -a, 0); myCar.visible = true; }
   function toFoot(P) {
-    myCar.position.set(P.x, P.y ?? -0.02, P.z); myCar.rotation.set(0, -P.a, 0); myCar.visible = true;   // (y: the ground where it stands, when that is not the street's)
+    carAt(P.x, P.z, P.a, P.y ?? -0.02);   // (y: the ground where it stands, when that is not the street's)
     walker.stand(P);
   }
-  function getIn() { if (walker.mode !== 'foot' || walker.swapping) return; fadeThen(() => { walker.off(); myCar.visible = false; $('arrive').classList.remove('on'); setView('cabin'); unit.open(true, 'go'); }); }
+  /** back at the wheel of the car where it stands: still on the route it came by if it stands at that route's end,
+      else parked with no route — and the panel open on the places to go to */
+  function getIn() {
+    if (walker.mode !== 'foot' || walker.swapping || !myCar.visible) return;
+    fadeThen(() => {
+      walker.off(); $('arrive').classList.remove('on');
+      const p = myCar.position, a = -myCar.rotation.y, onRoute = drive.route && Math.hypot(st.x - p.x, st.z - p.z) < 1 && Math.abs(st.y - p.y) < 0.5;
+      if (!onRoute) { drive.park(p.x, p.z, a, p.y); running = false; }
+      myCar.visible = false; setView('cabin'); pose(0); hud(true); panel.open(true, 'near');
+    });
+  }
+  /** out of the car where it stands: beside it, at the spot's own place when the car stands at a spot of the place he is at */
+  function getOut() {
+    if (walker.mode || !carNow() || (drive.route && st.phase === 'driving' && st.v > 0.3)) return;
+    fadeThen(() => {
+      running = false; const P = { x: st.x, z: st.z, a: st.heading, y: st.y };
+      const p = placeOf(here), sp = p && p.spots.find(s => s.car && Math.hypot(s.car[0] - P.x, s.car[1] - P.z) < 15);
+      if (sp) { carAt(P.x, P.z, P.a, P.y); walker.standAt(sp.foot[0], sp.foot[1], sp.foot[2], -6); }
+      else { const rx = -Math.sin(P.a), rz = Math.cos(P.a); toFoot({ ...P, eye: [P.x + rx * 3.2 - Math.cos(P.a) * 2, P.z + rz * 3.2 - Math.sin(P.a) * 2], at: [P.x, P.z] }); }
+      if (drive.route && st.phase !== 'arrived') drive.park(P.x, P.z, P.a, P.y);
+      hud(true);
+    });
+  }
+
+  /* ── going somewhere (the panel, the address, the tools): straight there, or by a baked route from where he is ── */
+  /** the spot to stand at: the one asked for, else in a year without a car the first one he walked to, else the first */
+  const pickSpot = (p, id) => spotOf(p, id) || (!carNow() && p.spots.find(s => !s.car)) || p.spots[0];
+  /** he stands at a place's spot at once (inside a fade, or at the start): on foot, the car beside him when the moment has one */
+  function standAt(p, spotId, by) {
+    const sp = pickSpot(p, spotId);
+    if (walker.mode) { const was = walker.mode; walker.off(); if (was === 'inside') worldHour(); }
+    running = false; arrivedAt = 0; told = true; $('arrive').classList.remove('on'); closeMarks();
+    const cs = carNow() && by !== 'foot' ? (sp.car ? sp : p.spots.find(s => s.car)) : null;
+    if (cs) { const P = parkOf(p, cs); carAt(P.x, P.z, P.a, P.y); drive.park(P.x, P.z, P.a, P.y); }
+    else { myCar.visible = false; drive.park(sp.foot[0], sp.foot[1], headingToA(sp.foot[2]), 0); }
+    here = p.id; hereSpot = sp.id; walker.standAt(sp.foot[0], sp.foot[1], sp.foot[2], -6);
+    pose(0); hud(true); panel.refresh(); writeAt();
+  }
+  /** goTo(placeId, { spot, by: 'now' | 'drive', via, year }) — now: the page fades and he stands there; drive: the route from
+      where he is (resolves when it has begun). With a year, the moment turns to it first. */
+  function goTo(id, o = {}) {
+    const p = placeOf(id); if (!p || p.region !== REG.id || !standable(p)) return Promise.resolve(false);
+    if (o.by === 'drive') {
+      const r = routesTo(id).find(x => (!o.spot || x.spot === o.spot) && (!o.via || x.via === o.via)); if (!r) return Promise.resolve(false);
+      return driveRoute(r.id).then(() => true);
+    }
+    return new Promise(done => fadeThen(() => { if (o.year != null && o.year !== year) setYear(o.year, true); standAt(p, o.spot, o.foot ? 'foot' : null); done(true); }));
+  }
+  /** the baked routes from where he is to a place: [{ id, spot, via, length }] (none: no car this year, or no route from here) */
+  function routesTo(id) {
+    if (!carNow() || !here) return [];
+    return [...routes.values()].filter(r => r.fromPlace === here && r.toPlace === id).map(r => ({ id: r.id, spot: r.toSpot, via: r.via, length: r.length }));
+  }
+  function driveRoute(id) { return new Promise(done => fadeThen(() => { takeRoute(id, true).then(done); })); }
+
+  /* ── the moment's year: which places are of it, whether there is a car, which doors are there, the page's paper ── */
+  function setYear(y, quiet) {
+    y = nearestOf(REG.years, +y); if (y === year && !quiet) { panel.refresh(); return; }
+    year = y; document.documentElement.dataset.era = eraOf(y).key; title();
+    if (walker.mode === 'inside') {                                              // an inside whose door is not there this year lets him out
+      const it = walker.it; if (it && it.from && !insideOpen(it, y)) walker.leave(); else walker.setYear(y);
+    } else if (!carNow()) {                                                       // no car this year: on foot everywhere
+      if (!walker.mode) {
+        if (quiet) myCar.visible = false;
+        else { const p = placeOf(here) || nearestPlace(); fadeThen(() => standAt(p, null, 'foot')); }
+      } else if (myCar.visible) { const f = walker.state(); myCar.visible = false; walker.standAt(f.x, f.z, f.heading, -6); }
+    } else if (walker.mode === 'foot' && !myCar.visible) {                        // a car this year: it stands at the spot of the place he is at
+      const p = placeOf(here), sp = p && p.spots.find(s => s.car);
+      if (sp) { const P = parkOf(p, sp), f = walker.state(); carAt(P.x, P.z, P.a, P.y); drive.park(P.x, P.z, P.a, P.y); walker.standAt(f.x, f.z, f.heading, -6); }
+    }
+    renderer.shadowMap.needsUpdate = true; hud(true); panel.refresh(); writeAt();
+  }
+  function nearestPlace() { const e = [eyeWorld.x, eyeWorld.z]; let best = null, bd = 1e18; for (const p of placesOf(REG.id)) if (standable(p)) { const d = Math.hypot(p.spots[0].foot[0] - e[0], p.spots[0].foot[1] - e[1]); if (d < bd) { bd = d; best = p; } } return best; }
+  /** the moment as Sonic Hub writes it (Vietnam's wall-clock): the day asked for when it is of that year, else the first
+      day the place he is at has in it; the hour of the world's hour */
+  function moment(y) {
+    if (askedAt && askedAt.year === y && hourOf(askedAt.hour) === hourId.v && /^\d{4}-\d\d-\d\dT\d\d:\d\d/.test(atRaw)) return atRaw.slice(0, 16);   // (the moment asked for, as long as its year and hour hold)
+    const p = placeOf(here), t = p && (p.times || []).find(x => dateOf(x.from).y <= y && dateOf(x.to).y >= y);
+    let m = 6, d = 15;
+    if (askedAt && askedAt.year === y && /^\d{4}-(\d\d)-(\d\d)/.test(atRaw)) { m = +atRaw.slice(5, 7); d = +atRaw.slice(8, 10); }
+    else if (t) { const f = dateOf(t.from); if (f.y === y) { m = f.m || 6; d = f.d || 15; } }
+    const local = { sang: 9, chieu: 18, toi: 21 }[hourId.v] ?? 12, t0 = new Date(Date.UTC(y, m - 1, d, local - (meta.tz || 0), 0));
+    const two = v => String(v).padStart(2, '0');
+    return `${t0.getUTCFullYear()}-${two(t0.getUTCMonth() + 1)}-${two(t0.getUTCDate())}T${two(t0.getUTCHours())}:${two(t0.getUTCMinutes())}`;
+  }
+  /** the page's own title says the year he is in ("South Bay · 2021") */
+  function title() { const h = document.querySelector('#name h1'), t = `${REG.short || meta.title} · ${year}`; if (h) h.textContent = t; document.title = t; subLine(); }
+  /** under the title: the address of the place he is at, else the region's name */
+  function subLine() { const sub = document.querySelector('#name p'), p = placeOf(here), t = p ? p.address : REG.name; if (sub && sub.textContent !== t) sub.textContent = t; }
+  /** the address keeps the moment, and the place he stands at (a deep link: README "Addresses") */
+  function writeAt() {
+    try {
+      const u = new URL(location.href); u.searchParams.set('at', moment(year));
+      if (here && walker.mode === 'foot') u.searchParams.set('to', here); else u.searchParams.delete('to');
+      u.searchParams.delete('spot'); u.searchParams.delete('by'); history.replaceState(null, '', u);
+    } catch { /* the address stays as it was */ }
+  }
+
+  /* ── the panel Đi đâu (panel.js) ── */
+  const pagesOK = /^https?:$/.test(location.protocol) && /\/places\//.test(location.pathname);   // (a preview shut in a frame reaches no other page)
+  const panel = setupPanel({
+    el: $('panel'), scrim: $('scrim'), regionId: REG.id, pagesOK,
+    year: () => year, setYear: y => setYear(y), here: () => here, car: carNow, where: () => [eyeWorld.x, eyeWorld.z],
+    skip: () => skip(), marks: () => openMarks(),
+    driving: () => (drive.route && running && st.phase === 'driving' ? { place: routes.get(drive.route.id).toPlace, to: (placeOf(routes.get(drive.route.id).toPlace) || {}).short || drive.route.to.split(' · ')[0], left: drive.route.length - st.s } : null),
+    routesTo, goNow: (id, spot, y) => goTo(id, { spot, year: y }), drive: id => driveRoute(id), moment,
+    inside: () => (walker.mode === 'inside' && walker.it ? { of: walker.it.of } : null), leave: () => walker.leave(), spot: () => hereSpot,
+    enter: id => { if (walker.mode === 'foot') return walker.enter(id); const p = placeOf(here); return p ? new Promise(done => fadeThen(() => { standAt(p, hereSpot); done(); })).then(() => walker.enter(id, true)) : null; },
+    onOpen: v => { woke = performance.now(); $('b-where').setAttribute('aria-expanded', v); if (v) closeMarks(); },
+  });
   function skip() {                                                              // straight there: the page fades and the car is at the end of its route
     const R = drive.route; if (!R || st.phase === 'arrived') return;
-    fadeThen(() => { if (drive.route !== R) return; running = true; st.s = R.length; st.v = 0; drive.update(1e-6, clock, input); pose(0); if (R.park) { arrivedAt = clock; toFoot(R.park); arrived(true); } });   // (unless another route was taken meanwhile)
+    fadeThen(() => { if (drive.route !== R) return; running = true; st.s = R.length; st.v = 0; drive.update(1e-6, clock, input); pose(0); closeMarks(); if (R.park) { arrivedAt = clock; toFoot(R.park); arrived(true); } });   // (unless another route was taken meanwhile)
   }
-  function setView(v) { view = v; if (v === 'cabin' || v === 'road') $('b-view').querySelector('b').textContent = v === 'cabin' ? 'Trong xe' : 'Mặt đường'; document.documentElement.dataset.view = v; $('f-car').hidden = v !== 'foot'; $('f-out').hidden = v !== 'inside'; resize(); hud(true); }
+  /* ── fast-forward while driving (like a video's "next 10 s"): the page fades briefly and the car is so far further along
+     its lane, at the speed the drive's own profile has there, driving on by itself; or at a checkpoint of the route ── */
+  function jumpTo(s, now) {
+    const R = drive.route; if (!R || st.phase === 'arrived') return Promise.resolve(false);
+    const go = () => { if (drive.route !== R) return; setAuto(true); drive.jump(s); running = true; pose(0); hud(true); };
+    if (now) { go(); return Promise.resolve(true); }
+    // (a checkpoint may be kilometres on: the car is set there behind the black and waits; it drives on when the black lifts, on ground that is built)
+    return new Promise(done => fadeThen(() => { go(); running = false; }, { down: 260, min: 180, then: () => { if (drive.route === R && st.phase !== 'arrived') running = true; done(true); } }));
+  }
+  const checkpoints = () => { const R = drive.route; if (!R) return []; const end = placeOf((routes.get(R.id) || {}).toPlace); return drive.checkpoints().map(c => (c.end && end ? { ...c, name: end.short } : c)); };
+  function openMarks() {
+    const el = $('marks'), cs = checkpoints().filter(c => c.s > st.s + 5);
+    el.innerHTML = cs.map(c => `<li><button type="button" data-s="${c.s}">${esc(c.name)} · ${km(c.s - st.s)}</button></li>`).join('') || '<li><small>Không còn mốc nào phía trước</small></li>';
+    el.style.top = Math.round($('road').getBoundingClientRect().bottom + 6) + 'px';   // (under the line, however many rows it takes)
+    el.hidden = false; $('b-marks').setAttribute('aria-expanded', 'true');
+  }
+  function closeMarks() { $('marks').hidden = true; $('b-marks').setAttribute('aria-expanded', 'false'); }
+  function setView(v) { view = v; if (v === 'cabin' || v === 'road') $('b-view').querySelector('b').textContent = v === 'cabin' ? 'Trong xe' : 'Mặt đường'; document.documentElement.dataset.view = v; resize(); hud(true); }
+  /** the small buttons under the street's name: what his hands can do just now (the words are fixed: Lên xe, Xuống xe, Ra ngoài) */
+  function minis() {
+    const atWheel = view === 'cabin' || view === 'road', R = drive.route, moving = R && running && st.phase === 'driving';
+    $('f-car').hidden = !(view === 'foot' && myCar.visible); $('f-out').hidden = view !== 'inside';
+    $('f-down').hidden = !(atWheel && carNow() && !(moving && st.v > 0.3) && !document.documentElement.classList.contains('intro'));
+    $('b-ff').hidden = $('b-marks').hidden = !(atWheel && moving);
+    if ($('b-ff').hidden) closeMarks();
+  }
   function setHour(id) {
     if (!world.light.hours[id]) return;
     hourId.v = id;
@@ -154,14 +331,15 @@ async function start(world) {
   addEventListener('resize', resize);
 
   /* ── what the driver is told ── */
-  const km = m => (m >= 950 ? (m / 1000).toFixed(1).replace('.', ',') + ' km' : Math.max(10, Math.round(m / 10) * 10) + ' m');
+  const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   let hudT = 0, arrivedAt = 0, told = false;                                       // (told: this arrival has been said — the slip may be put away again, on foot)
   function hud(force) {
     if (!force && clock - hudT < 0.2) return; hudT = clock;
-    const R = drive.route; if (!R) return;
+    minis(); subLine(); const R = drive.route, hp = placeOf(here);
     if (walker.mode) {                                                             // on foot, or inside a place: where he is and what his hands can do
-      const [where, say] = walker.line(); $('street').textContent = where || R.to.split(' · ')[0]; $('say').textContent = say; $('why').hidden = true; return;
+      const [where, say] = walker.line(); $('street').textContent = where || (hp ? hp.short : R ? R.to.split(' · ')[0] : ''); $('say').textContent = say; $('why').hidden = true; return;
     }
+    if (!R) { $('street').textContent = hp ? hp.short : ''; $('say').textContent = 'Xe đang đỗ'; $('why').hidden = true; $('mph').textContent = 0; $('kmh').textContent = '0 km/h'; return; }
     $('street').textContent = st.street || (st.phase === 'arrived' ? R.to : R.from);
     const left = R.length - st.s, mph = Math.round(st.v * 2.23694);
     let say = st.phase === 'arrived' ? 'Đã tới nơi' : st.phase === 'parked' ? 'Xe đang đỗ' : `${st.auto ? 'Tự lái' : 'Cầm lái'} · còn ${km(left)}`;
@@ -170,20 +348,15 @@ async function start(world) {
     const why = $('why'); why.textContent = st.waiting === 'red' ? 'Đèn đỏ' : st.waiting === 'stop' ? 'Biển stop' : st.waiting === 'gate' ? 'Barie' : ''; why.hidden = !st.waiting;
     $('mph').textContent = mph; $('kmh').textContent = Math.round(st.v * 3.6) + ' km/h';
   }
+  /** every drive ends the same way: the page fades, he stands beside the parked car (the route's stall, or its spot's in
+      the atlas), and a slip says where he is — "Đi lại tuyến này", "Đi đâu tiếp" */
   function arrived(already) {
-    const R = drive.route, back = [...routes.values()].find(r => r.from === R.to && r.to === R.from); told = true;
-    if (R.park) {                                                                // a route home: beside the car, a tap on it to get back in
-      if (!already) fadeThen(() => { if (drive.route === R && st.phase === 'arrived') toFoot(R.park); });   // (unless another route was taken meanwhile)
-      const w = walker.walkAt(R.park.eye[0], R.park.eye[1]), doors = w ? walker.doorsNear(R.park.eye[0], R.park.eye[1], 120) : [];
-      $('arrive-t').textContent = (R.home ? 'Về tới ' : 'Đã tới ') + R.to.split(' · ')[0];
-      $('arrive-b').textContent = (R.note ? R.note + ' ' : '') + (w ? 'Ở đây đi bộ được: kéo để nhìn quanh, chạm xuống đất để đi tới' + (doors.length ? '; chấm sáng trên cửa là lối vào. ' : '. ') : '') + 'Chạm vào xe để lên lại.';
-      $('go-back').hidden = true; $('go-walk').hidden = true; $('arrive').classList.add('on'); return;
-    }
-    $('arrive-t').textContent = 'Đã tới ' + R.to;
-    $('arrive-b').textContent = R.id === world.start.route ? 'Xe đỗ ở mặt nam nhà để xe LA4, trong khu AT&T (năm 2015 còn là DirecTV).' : 'Xe đỗ lại ở dãy phía đông của bãi, cạnh dãy phòng chính.';
-    $('go-back').textContent = back ? 'Lái về ' + back.to.split(' · ')[0].split(',')[0] : ''; $('go-back').hidden = !back; $('go-back').dataset.route = back ? back.id : '';
-    const walk = $('go-walk'); walk.hidden = !(R.id !== world.start.route && world.walk && /\/places\//.test(location.pathname)); if (!walk.hidden) walk.href = world.walk;
-    $('arrive').classList.add('on');
+    const R = drive.route, info = routes.get(R.id) || {}, p = placeOf(info.toPlace); told = true; here = info.toPlace || null; hereSpot = info.toSpot || null; closeMarks();
+    if (R.park && !already) fadeThen(() => { if (drive.route === R && st.phase === 'arrived') { toFoot(R.park); writeAt(); } });   // (unless another route was taken meanwhile)
+    const w = R.park && walker.walkAt(R.park.eye[0], R.park.eye[1]), doors = w ? walker.doorsNear(R.park.eye[0], R.park.eye[1], 120) : [];
+    $('arrive-t').textContent = (R.home && info.toPlace === 'anza-20606' ? 'Về tới ' : 'Đã tới ') + (p ? p.short : R.to.split(' · ')[0]);
+    $('arrive-b').textContent = (R.note ? R.note + ' ' : '') + (w ? 'Ở đây đi bộ được: kéo để nhìn quanh, chạm xuống đất để đi tới' + (doors.length ? '; chấm sáng trên cửa là lối vào. ' : '. ') : '') + (R.park ? 'Chạm vào xe để lên lại.' : '');
+    $('arrive').classList.add('on'); panel.refresh();
   }
 
   /* ── hands ── */
@@ -193,11 +366,15 @@ async function start(world) {
   $('b-auto').addEventListener('click', () => setAuto(!st.auto));
   $('b-view').addEventListener('click', () => setView(view === 'cabin' ? 'road' : 'cabin'));
   $('b-music').addEventListener('click', () => unit.open(!unit.state.open, 'music'));
-  $('b-where').addEventListener('click', () => unit.open(true, 'go'));
+  $('b-where').addEventListener('click', () => { if (unit.state.open) unit.open(false); panel.open(!panel.state.open, 'near'); });
+  $('b-ff').addEventListener('click', () => jumpTo(st.s + 500));
+  $('b-marks').addEventListener('click', () => ($('marks').hidden ? openMarks() : closeMarks()));
+  $('marks').addEventListener('click', e => { const b = e.target.closest('button[data-s]'); if (b) { closeMarks(); jumpTo(+b.dataset.s); } });
+  $('f-down').addEventListener('click', getOut);
+  $('go-next').addEventListener('click', () => { $('arrive').classList.remove('on'); panel.open(true, 'near'); });
   for (const h of meta.hours) { const b = $('h-' + h.id); if (b) b.addEventListener('click', () => setHour(h.id)); }
-  $('go').addEventListener('click', () => { document.documentElement.classList.remove('intro'); running = true; drive.go(); woke = performance.now(); });
-  $('go-back').addEventListener('click', e => takeRoute(e.currentTarget.dataset.route, true));
-  $('go-again').addEventListener('click', () => takeRoute(drive.route.id, true));
+  $('go').addEventListener('click', () => { document.documentElement.classList.remove('intro'); if (!walker.mode && drive.route) { running = true; drive.go(); here = null; } woke = performance.now(); hud(true); });
+  $('go-again').addEventListener('click', () => { const R = drive.route; if (R) driveRoute(R.id); });
   $('b-skip').addEventListener('click', skip);
   $('f-car').addEventListener('click', getIn); $('f-out').addEventListener('click', () => walker.leave());
   $('arrive').querySelector('.slip').addEventListener('pointerdown', e => { if (walker.mode === 'foot' && walker.state().walk && !e.target.closest('button, a')) $('arrive').classList.remove('on'); });   // (on foot the slip lies where the left thumb walks: a touch puts it away)
@@ -215,8 +392,17 @@ async function start(world) {
   };
   canvas.addEventListener('pointerup', lift); canvas.addEventListener('pointercancel', () => { drag = null; held = false; });
 
-  /* ── the first picture ── */
-  resize(); setHour(hourId.v); setView('cabin'); takeRoute(world.start.route, false);
+  /* ── the first picture: the place the address names (?to=), else the region's start for the moment's year ── */
+  document.documentElement.dataset.era = eraOf(year).key; title();
+  resize(); setHour(hourId.v); setView('cabin'); await takeRoute(world.start.route, false);
+  {
+    const to = placeOf(Q.get('to')), startFrom = placeOf(routes.get(world.start.route).fromPlace), deep = to && to.region === REG.id && standable(to);
+    if (deep) { standAt(to, Q.get('spot'), Q.get('by') === 'foot' ? 'foot' : null); document.documentElement.classList.add('deep'); }
+    else if (!(carNow() && startFrom && activeIn(startFrom, year))) {              // no car this year, or the start's place is not of it: on foot at the year's first place
+      const p = placesOf(REG.id).find(x => standable(x) && activeIn(x, year)) || placesOf(REG.id).find(standable); if (p) standAt(p, null, null);
+    }
+    if (askedAt) writeAt();
+  }
   let last = performance.now(), slow = 0, frames = 0, readyAt = 0;
   const hours = world.light.hours;
   function step(dt) {
@@ -256,12 +442,14 @@ async function start(world) {
   function frame(now) {
     requestAnimationFrame(frame);
     if (document.hidden || paused) { last = now; return; }
+    if (panel.state.open && walker.mode && !walker.swapping) { last = now; return; }   // the panel is read standing: on foot or inside, nothing steps while it is open
     const moving = running && st.phase === 'driving';
     if (moving || drag || unit.state.open || walker.busy) woke = now;
     const idle = now - woke > 900; if (idle && now - last < 38) return;
     const raw = Math.max(0, (now - last) / 1000), dt = Math.min(0.05, raw); last = now;   // (a frame's own clock may read earlier than the moment the building ended)
     step(dt); draw();
-    if (!readyAt && tiles.settled(eyeWorld.x, eyeWorld.z, 1)) { readyAt = now; const b = $('go'); b.disabled = false; b.textContent = 'Lên xe'; $('load').hidden = true; window.__world.ready = true; }
+    if (lifting) liftFade(true);
+    if (!readyAt && tiles.settled(eyeWorld.x, eyeWorld.z, 1)) { readyAt = now; const b = $('go'); b.disabled = false; b.textContent = walker.mode ? 'Bắt đầu' : 'Lên xe'; $('load').hidden = true; if (document.documentElement.classList.contains('deep')) document.documentElement.classList.remove('intro'); hud(true); window.__world.ready = true; }
     if (!idle) { frames++; if (raw > 0.034) slow++; }
     if (frames >= 90) { if (slow > 55 && dpr > 1) { dpr = Math.max(1, dpr - 0.25); resize(); } frames = slow = 0; }
   }
@@ -273,10 +461,18 @@ async function start(world) {
     pause: v => { paused = v; }, step: dt => step(dt), renderOnce: () => draw(),
     go: () => { document.documentElement.classList.remove('intro'); running = true; drive.go(); }, skip, foot: () => walker.state(), getIn, myCar: () => myCar, draw: () => draw(), route: id => takeRoute(id, true), routes: () => [...routes.values()].map(r => ({ id: r.id, length: r.length, home: r.home || null, ...(ready.has(r.id) ? { ctl: ready.get(r.id).ctl, turns: ready.get(r.id).turns, park: ready.get(r.id).park || null } : {}) })), loadAll: () => Promise.all([...routes.keys()].map(id => load(id).then(r => ready.set(id, r)))),
     setView, setHour, setAuto, input, look: (a, b) => cabin.look(a, b), unit,
+    /** the atlas as this page sees it now: { region, year, here, car, places: [{ id, name, kind, level, active, here, dist, spots, routes: [{ id, via, spot }] }] } */
+    atlas: () => ({ region: REG.id, year, here, car: carNow(), mode: walker.mode, places: placesOf(REG.id).map(p => ({ id: p.id, name: p.short, kind: p.kind, level: p.level, active: activeIn(p, year), here: p.id === here,
+      dist: p.spots[0] ? Math.hypot(p.spots[0].foot[0] - eyeWorld.x, p.spots[0].foot[1] - eyeWorld.z) : null, spots: p.spots.map(x => ({ id: x.id, foot: x.foot, car: x.car })), routes: routesTo(p.id).map(r => ({ id: r.id, via: r.via, spot: r.spot })) })) }),
+    goTo, year: () => year, setYear: y => setYear(y), moment: () => moment(year),
+    /** while driving: so many metres on (fast-forward), or to a point of the route; now: without the fade (the tools) */
+    jump: (m, now) => jumpTo(st.s + m, now), jumpTo: (s, now) => jumpTo(s, now), checkpoints,
+    /** the panel Đi đâu: open (true/false) on a tab (near, time, regions, memories); rows() what its list says */
+    panel: (open, tab) => panel.open(open, tab), panelState: () => ({ ...panel.state, events: undefined, rows: panel.rows() }), getOut,
     /** put the car this far along its route, standing still */
     at: s => { st.s = Math.max(0, Math.min(drive.route.length, s)); st.v = 0; drive.update(1e-6, clock, input); pose(0); },
     car: () => ({ ...st }), eye: () => [eyeWorld.x, eyeWorld.y, eyeWorld.z], clock: () => clock,
-    settled: (reach = 1) => tiles.settled(eyeWorld.x, eyeWorld.z, reach), tiles: () => tiles.stats(),
+    settled: (reach = 1) => tiles.settled(eyeWorld.x, eyeWorld.z, reach), settledWithin: (r = LIFT_NEAR) => tiles.settledWithin(eyeWorld.x, eyeWorld.z, r), tiles: () => tiles.stats(),
     info: () => ({ calls: renderer.info.render.calls, tris: renderer.info.render.triangles, dpr, geoms: renderer.info.memory.geometries, tex: renderer.info.memory.textures, programs: renderer.info.programs.length, exposure: renderer.toneMappingExposure }),
     /** one frame's cost, the two passes told apart */
     /* What a frame costs here: the world's own pass, the cabin's, and — counted apart — the sun's shadow when it is due
