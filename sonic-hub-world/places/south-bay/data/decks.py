@@ -6,7 +6,7 @@ inner face. Heights as the page has them: the bake's height − 0.008 m (Y.stree
 (value 4) says the deck is raised over another's.
 
 Kept in step with tilework.js by hand: if the page changes how it draws a deck, this changes with it."""
-import math, collections
+import itertools, math, collections, bisect
 
 T = 500.0
 DEPTH = 1.6               # m: a deck's depth (tilework.js: the soffit 1.6 m under it) — two decks nearer than this are one pavement at two heights
@@ -346,7 +346,82 @@ def audits(tiles, PIECES, roads, height, CLEAR=6.6, HT_UP=0.25):
                         y = height(r['hp'], r['cl'][k] + (r['cl'][k + 1] - r['cl'][k]) * t)
                         if HT_UP < y < CLEAR - 0.05: low.append((round(a[0] + rx * t, 1), round(a[1] + rz * t, 1), round(y, 2), r['id'], q['id']))
     res['clearances short, deck over a way on the ground'] = low
+    steps, steep_ = ramp_profiles(roads, height)
+    res['ramps that climb, level off and climb again'] = steps
+    res['ramp grades over the limit (8 %)'] = steep_
     return res
+
+
+def ramp_profiles(roads, height, LIMIT=0.08):
+    """7, 8. A ramp's profile, along its chain of ways (the map cuts a ramp into ways; each way followed by the ramp
+    that goes on from its end, the same ref where there is a choice), between its fixed points: the chain's ends, a node
+    it shares with a street or a freeway, where its line runs beside a freeway's (within half their widths and 1.5 m,
+    within 20°: there it is tied to the freeway's height). Sampled every 2 m, its grade over 10 m. Between two fixed
+    points (30 m apart or more, climbing or falling 0.3 m or more) a ramp climbs ONCE: its grade, the way it climbs,
+    rises from its start and falls to its end with no low between — a place where the grade falls under half of the
+    most it reaches both before and after it (that most 2 % or more), or turns back, is a ramp that climbs, levels off
+    and climbs again. And nowhere steeper than a ramp's 8 %. → (steps, steep): [x, z, …] each"""
+    links = [r for r in roads if r['cls'] == 'motorway_link' and r.get('hp')]
+    starts = collections.defaultdict(list)
+    for r in links: starts[r['nd'][0]].append(r)
+    other = collections.defaultdict(set)
+    for r in roads:
+        if r['cls'] != 'motorway_link':
+            for n in r['nd']: other[n].add(r['cls'])
+    fw = [r for r in roads if r['cls'] == 'motorway']; G = collections.defaultdict(list)
+    for r in fw:
+        for k in range(len(r['p']) - 1):
+            (ax, az), (bx, bz) = r['p'][k], r['p'][k + 1]
+            for gx in range(int(min(ax, bx) // 40) - 1, int(max(ax, bx) // 40) + 2):
+                for gz in range(int(min(az, bz) // 40) - 1, int(max(az, bz) // 40) + 2): G[(gx, gz)].append((r, k))
+    def beside(x, z, tx, tz, w):
+        for m, k in G.get((int(x // 40), int(z // 40)), ()):
+            (ax, az), (bx, bz) = m['p'][k], m['p'][k + 1]; L2 = (bx - ax) ** 2 + (bz - az) ** 2 or 1e-9
+            if abs(tx * (bx - ax) + tz * (bz - az)) / math.sqrt(L2) < math.cos(math.radians(20)): continue
+            t = max(0.0, min(1.0, ((x - ax) * (bx - ax) + (z - az) * (bz - az)) / L2))
+            if math.hypot(ax + (bx - ax) * t - x, az + (bz - az) * t - z) <= (w + (m.get('w') or 0)) / 2 + 1.5: return True
+        return False
+    has_pred = {id(q) for r in links for q in starts.get(r['nd'][-1], ())}
+    seen = set(); steps, steep_ = [], []
+    for r0 in sorted(links, key=lambda r: id(r) in has_pred):
+        if id(r0) in seen: continue
+        chain, r = [], r0
+        while r is not None and id(r) not in seen:
+            seen.add(id(r)); chain.append(r)
+            nxt = starts.get(r['nd'][-1], []); same = [q for q in nxt if q['tg'].get('ref') == r['tg'].get('ref')]
+            r = (same or nxt or [None])[0]
+        pts, off = [], 0.0                                                          # (s along the chain, x, z, y, fixed)
+        for r in chain:
+            L = r['cl'][-1]; n = max(1, int(L // 2))
+            nodes = {round(c, 3): nd for c, nd in zip(r['cl'], r['nd'])}
+            for i in range(0 if not pts else 1, n + 1):
+                d = L * i / n; k = max(0, min(len(r['cl']) - 2, bisect.bisect_right(r['cl'], d) - 1))
+                (ax, az), (bx, bz) = r['p'][k], r['p'][k + 1]; Lk = (r['cl'][k + 1] - r['cl'][k]) or 1e-9; t = (d - r['cl'][k]) / Lk
+                x, z = ax + (bx - ax) * t, az + (bz - az) * t
+                nd = nodes.get(round(d, 3)) if i in (0, n) else None
+                fixed = bool(nd is not None and other.get(nd)) or beside(x, z, (bx - ax) / Lk, (bz - az) / Lk, r.get('w') or 0)
+                pts.append((off + d, x, z, height(r['hp'], d), fixed))
+            off += L
+        if len(pts) < 6: continue
+        S = [q[0] for q in pts]; Y = [q[3] for q in pts]
+        def g(i):
+            a = bisect.bisect_left(S, S[i] - 5.0); b = min(len(S) - 1, bisect.bisect_right(S, S[i] + 5.0) - 1)
+            return (Y[b] - Y[a]) / max(1e-6, S[b] - S[a])
+        gr = [g(i) for i in range(len(S))]
+        worst = max(range(len(S)), key=lambda i: abs(gr[i]))
+        if abs(gr[worst]) > LIMIT + 1e-3: steep_.append((round(pts[worst][1], 1), round(pts[worst][2], 1), round(100 * gr[worst], 1), chain[0]['id']))
+        fx = [0] + [i for i in range(1, len(pts) - 1) if pts[i][4]] + [len(pts) - 1]
+        for i0, i1 in zip(fx, fx[1:]):
+            if S[i1] - S[i0] < 30.0 or abs(Y[i1] - Y[i0]) < 0.3: continue
+            sg = 1.0 if Y[i1] > Y[i0] else -1.0; q = [sg * gr[i] for i in range(i0 + 3, i1 - 2)]   # (inside the stretch: the grade's window 5 m clear of its ends)
+            if len(q) < 3: continue
+            pre = list(itertools.accumulate(q, max)); post = list(itertools.accumulate(q[::-1], max))[::-1]
+            best = None
+            for i in range(len(q)):
+                m = min(pre[i], post[i])
+                if m >= 0.02 and q[i] < 0.5 * m and (best is None or q[i] / m < best[0]): best = (q[i] / m, i)
+            if best: j = i0 + 3 + best[1]; steps.append((round(pts[j][1], 1), round(pts[j][2], 1), round(100 * gr[j] * sg, 1), round(best[0], 2), chain[0]['id']))
+    return steps, steep_
 
 
 PIECE_RID = {}
