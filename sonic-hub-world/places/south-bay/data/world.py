@@ -813,12 +813,7 @@ def build(W, bounds):
         qe = 0 if k == 0 else 1; f1 = best(r, qe); JOINT[key] = None
         if f1 is None: return None
         _, o, oe, out, oo = f1; f2 = best(o, oe)
-        if f2 is None: return None
-        if f2[1] is not r or f2[2] != qe:                                         # (the way it goes on into goes on from another — two side by side into one: it takes that joint's cross-section too)
-            p_, pe_ = f2[1], f2[2]; pk = 0 if pe_ == 0 else len(resample(p_['p'], 6.0)) - 1
-            wp = joint_w(p_, resample(p_['p'], 6.0), lens(resample(p_['p'], 6.0)), pk, 0 if pe_ == 0 else -1) if (p_['id'], pe_) not in JOINT else JOINT[(p_['id'], pe_)]
-            if wp is None or PAIRED.get((p_['id'], pe_)) != (o['id'], oe): return None
-            JOINT[key] = wp; return wp
+        if f2 is None or f2[1] is not r or f2[2] != qe: return None
         A, B = sorted([(r['id'], qe, out), (o['id'], oe, oo)])                    # (the same w for both, whichever is built first)
         u = unit(A[2][0] - B[2][0], A[2][1] - B[2][1])
         wa = (int(round(u[0] * 10)), int(round(u[1] * 10))); JOINT[(A[0], A[1])] = wa; JOINT[(B[0], B[1])] = (-wa[0], -wa[1])
@@ -899,9 +894,12 @@ def build(W, bounds):
                     if best is None or d < best[0]: best = (d, ax + (bx - ax) * t, az + (bz - az) * t, q['cl'][k] + (q['cl'][k + 1] - q['cl'][k]) * t, (k == 0 and t <= 1e-6) or (k == len(qp) - 2 and t >= 1 - 1e-6))
                 d, qx, qz, qd, past = best
                 if d > 40 or past: continue                                        # (… not where its nearest point is its own end: the way that goes on from this one's end, end to end, opens no side — each joint of a freeway's ways had 6 m of parapet missing)
-                if abs(ys[i] - (HT.height(q['hp'], qd) if q.get('hp') else 0.0)) > 0.15: continue   # (decks at two heights beside each other: each keeps its parapets, and both are drawn)
                 a = pp[max(0, i - 1)]; b = pp[min(len(pp) - 1, i + 1)]; ux, uz = unit(b[0] - a[0], b[1] - a[1]); side = (qx - x) * -uz + (qz - z) * ux   # > 0: q lies to the right
                 mine, theirs = (wr if side > 0 else wl), max(qwl, qwr)
+                if 0.15 < (HT.height(q['hp'], qd) if q.get('hp') else 0.0) - ys[i] < DK.DEPTH:   # (the other deck higher, by less than a deck's depth: a parapet of this one that stands inside it would stand through it — the follower's at the merge into I-105 west (2058, −843) stood 0.5 m up through the deck the car was on)
+                    if abs(d - mine) < theirs - 0.2: fl[i] &= ~(2 if side > 0 else 1)
+                    if d + (wl if side > 0 else wr) < theirs - 0.2: fl[i] &= ~(1 if side > 0 else 2)
+                if abs(ys[i] - (HT.height(q['hp'], qd) if q.get('hp') else 0.0)) > 0.15: continue   # (decks at two heights beside each other: each keeps its parapets, and both are drawn)
                 if d < mine + theirs - 0.3: fl[i] &= ~(2 if side > 0 else 1)
                 if not past and d + (wl if side > 0 else wr) < theirs - 0.2: fl[i] &= ~(1 if side > 0 else 2)   # (… and so is the far side, where it stands inside the other's deck: a ramp the map begins at a freeway's middle line had its parapet across the freeway's lanes, and the car went through it)
         # and no parapet stands inside any other deck at its height, met at a node or not: two carriageways the map draws
@@ -913,10 +911,14 @@ def build(W, bounds):
                 (ax, az), (bx, bz) = q['p'][k], q['p'][k + 1]; d, t = ST.seg_dist((x, z), (ax, az), (bx, bz))
                 if d < 40 and (id(q) not in best or d < best[id(q)][0]): best[id(q)] = (d, ax + (bx - ax) * t, az + (bz - az) * t, q['cl'][k] + (q['cl'][k + 1] - q['cl'][k]) * t, q, (k == 0 and t <= 1e-6) or (k == len(q['p']) - 2 and t >= 1 - 1e-6))
             for d, qx, qz, qd, q, past in best.values():
-                if past or abs(ys[i] - (HT.height(q['hp'], qd) if q.get('hp') else 0.0)) > 0.15: continue
+                if past: continue
                 _, _, qwl, qwr = deck(q); theirs = max(qwl, qwr)
                 a = pp[max(0, i - 1)]; b = pp[min(len(pp) - 1, i + 1)]; ux, uz = unit(b[0] - a[0], b[1] - a[1]); side = (qx - x) * -uz + (qz - z) * ux
                 mine, far = (wr, wl) if side > 0 else (wl, wr)
+                if 0.15 < (HT.height(q['hp'], qd) if q.get('hp') else 0.0) - ys[i] < DK.DEPTH:   # (as above: no parapet through a deck standing over it)
+                    if abs(d - mine) < theirs - 0.2: fl[i] &= ~(2 if side > 0 else 1)
+                    if d + far < theirs - 0.2: fl[i] &= ~(1 if side > 0 else 2)
+                if abs(ys[i] - (HT.height(q['hp'], qd) if q.get('hp') else 0.0)) > 0.15: continue
                 if abs(d - mine) < theirs - 0.3: fl[i] &= ~(2 if side > 0 else 1)
                 if d + far < theirs - 0.2: fl[i] &= ~(1 if side > 0 else 2)
                 if wl + wr < qwl + qwr and d < mine + theirs: fl[i] |= 4
@@ -983,7 +985,7 @@ def build(W, bounds):
                         w = next(((m * w1[0], m * w1[1]) for m in (2, 1) if need <= m * L1 <= room), None)   # (2 m where there is room, else 1 m: the same direction either way, which is all the page squares to)
                         if w is None: counts['bridges: deck ends not squared: no room for it in the piece'] += 1; continue
                         d = cl[k] - math.hypot(*w) / 10 if e else cl[k] + math.hypot(*w) / 10
-                        q = [row[e][0] - w[0], row[e][1] - w[1], int(round((HT.height(r['hp'], d) if r['hp'] else 0.0) * 100)), row[e][3]]
+                        q = [row[e][0] - w[0], row[e][1] - w[1], int(round((HT.height(r['hp'], d) if r['hp'] else 0.0) * 100)), (row[e][3] & nb_[3] & 255 & ~16) | (row[e][3] & ~255)]   # (its bits those both its neighbours have: each of the two segments then has a parapet, a wall, a bridge, exactly where the one segment had — with the end's bits a ramp's first 2 m stood a parapet each side inside the freeway's lanes)
                         if e: row.insert(len(row) - 1, q)
                         else: row.insert(1, q)
                         counts['bridges: deck ends squared to the joint they share'] += 1
@@ -1114,8 +1116,8 @@ def build(W, bounds):
                         if b == a or F[a][0] != F[b][0] or F[a][2:5] != F[b][2:5] or abs(F[a][-2] - F[b][8]) > 1: continue   # (f[1], the map's bridge tag, draws nothing: bit 5 of each point does)
                         rb = alive[b]; ea = ends.get(a, (ra, 1)); eb = (rb, 0)
                         if PAIRED.get(ea) != eb: continue
-                        fa, fb = F[a][-1], F[b][9]                                  # (the joint's point: a bit where both have it — an abutment where either has one — and each edge drawn in as the more of the two)
-                        fl_ = (fa & fb & 255) | ((fa | fb) & 16) | max((fa >> 8) & 255, (fb >> 8) & 255) << 8 | max((fa >> 16) & 255, (fb >> 16) & 255) << 16
+                        fa, fb = F[a][-1], F[b][9]                                  # (the joint's one point: a parapet, hiding, the 3 cm raise where both have it; an abutment, a bridge drawn, no wall where either has; each edge drawn in as the more of the two — the point twice, with its two pieces' normals, was a bow-tie whose half faced down: a hole)
+                        fl_ = (fa & fb & 15) | ((fa | fb) & 240) | max((fa >> 8) & 255, (fb >> 8) & 255) << 8 | max((fa >> 16) & 255, (fb >> 16) & 255) << 16
                         F[a] = F[a][:-1] + [fl_] + F[b][10:]
                         ends[a] = ends.get(b, (rb, 1)); F[b] = None; del alive[b]; merged += 1; done = True; break
                     if done: break

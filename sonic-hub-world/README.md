@@ -244,7 +244,19 @@ load, and what a frame may cost is checked.
   so the routes keep their lines), its deck stops at the kerb, the street's walk drops to an apron across its mouth,
   and what that takes off is let out over 60 m, along the way it goes on into where it is shorter; a link from a
   street to a street that passes over nothing lies on the ground; and a deck that ends at a way on the ground comes
-  down to it over 15 m, with no step (where a way leaves the ground it was cut 0.15 m up).
+  down to it over 15 m, with no step (where a way leaves the ground it was cut 0.15 m up). What a held ramp takes off
+  runs on along the way beyond only where it has run out before that way's far end, or nothing else meets it there.
+  How decks meet each other, by rule: the page squares a piece's end to its own last segment, so where a deck goes on
+  into another — a way cut at a tile's edge, or the way the map joins on end to end (the same class, then the same
+  `ref`, then the least turn) — both ends are written squared to the joint they share (one more point each, along the
+  same vector), and two ways of one deck in one tile are written as one piece; a ramp ties to its freeway within
+  350 m along its chain of ways (the map cuts a ramp into ways); of two ramps into one node, the follower is lifted to
+  its leader where their decks touch within a deck's depth (1.6 m; lowered only within 0.6 m); and no parapet stands
+  inside another deck that stands over it by less than a deck's depth. `data/decks.py` rebuilds the decks as the page
+  draws them, and the bake audits every deck of the map with it (`index.json` `decks`, each with where it is): decks
+  that meet with a gap, decks that fold over themselves, decks of ways that join lying over one another more than 3 cm
+  apart, ramp ends off the height of what they join, and clearances (after every rule that moves a height) short over
+  another deck or over a way on the ground.
 - **Plants.** `engine/plants.js` builds every tree, palm, shrub and hedge of every place the way real-time worlds
   do: a crown is cards all the way in — sprays of leaves cut out by alpha (alpha test; alpha to coverage where the
   screen is multisampled) on its skin, fewer, bigger and darker ones in its shade, and nothing solid inside (the
@@ -345,7 +357,9 @@ load, and what a frame may cost is checked.
   them (of those, the gentlest). Where a ramp runs on into a wider one that another ramp joins side by side, the car
   keeps to its own ramp's side. The bake audits every route as the checks measure it — off the pavement by more than
   1 m, a change of slope that pushes more than 1.8 m/s² at the most the drive may go, the path through a parapet
-  (rebuilt from the tiles' decks) — and a route that fails is held: built, not offered (`index.json` `held`, with why).
+  (rebuilt from the tiles' decks), a wheel with no deck under it or with a kerb or a parapet under it (the checks' rays
+  down at the six wheel points, every 0.5 m, from the decks as the page draws them: `data/decks.py`) — and a route
+  that fails is held: built, not offered (`index.json` `held`, with why).
 - **On foot, and through doors.** Where a drive ends at a stall the page fades and he stands by the car — and *Tới
   ngay* (the panel) puts him at any spot of any built place, on foot, the car parked at the spot's stall when the moment
   has a car (none in 2015: he walked); *Xuống xe* gets him out where the car stands; from there
