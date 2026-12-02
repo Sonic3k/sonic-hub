@@ -280,7 +280,8 @@ def _ties(roads, rs, cross):
             L = math.hypot(b[0] - a[0], b[1] - a[1]) or 1e-9; ux, uz = (b[0] - a[0]) / L, (b[1] - a[1]) / L; t = (d - r['cl'][k]) / L
             x, z = a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t
             best = None
-            for fi, j in G.get((int(math.floor(x / CELL)), int(math.floor(z / CELL))), ()):
+            near_ = {q for gx in range(int(math.floor((x - 30) / CELL)), int(math.floor((x + 30) / CELL)) + 1) for gz in range(int(math.floor((z - 30) / CELL)), int(math.floor((z + 30) / CELL)) + 1) for q in G.get((gx, gz), ())}   # (every segment within 30 m: decks reach 14 + 6 m)
+            for fi, j in sorted(near_):
                 F = roads[fi]
                 if fi == ri or (ri, fi) in crossing or lay(F) != lay(r): continue
                 if F['cls'].endswith('_link') and not set(F['nd']) & set(r['nd']): continue   # (over another ramp only where the two split or merge — share a node —, as heights.py's pairs: two ramps that only pass side by side, an entry beside an exit, each keeps its own)     # (the map puts them at two levels: one over the other, not one surface)
