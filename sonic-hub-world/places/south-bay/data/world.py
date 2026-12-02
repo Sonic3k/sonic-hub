@@ -563,9 +563,13 @@ def build(W, bounds):
             outlines(ST.WALK, g, F, SLine(kerb) if len(kerb) >= 2 else None); HAUDIT['bridges: walks and aprons cut short of a deck on fill'] += 1
         S['corners'] = corners_
         walks_, old = [], S['walks']; S['walks'] = walks_
+        gtree_ = [SPolygon(q).buffer(0.3, quad_segs=2) for q, _ in GROUND_DECKS]; gtree = STRtree(gtree_) if gtree_ else None
         for kind_, rw, runs in old:
             gs = ST.valid(rw) if kind_ in (ST.WALK, ST.APRON) else []; g = shapely_union(gs) if gs else None; F = fill_near(g) if g is not None else None
-            if F is None or g.intersection(F).area < 0.01: walks_.append((kind_, rw, runs)); continue
+            if F is None or g.intersection(F).area < 0.01:
+                if kind_ == ST.WALK and g is not None and gtree is not None and g.area / max(g.length, 1e-6) < 0.5 and len(gtree.query(g, predicate='intersects')):   # (… and so does one beside a ramp's deck where it lies on the ground: the triangles across the mouths of the Inglewood Ave entry to I-405 north (3101, 3454) and of the I-105 exit to Nash St (693, −913) were the streets' own outlines, cut by that deck)
+                    walks_.append((ST.APRON, rw, [])); HAUDIT['bridges: walks left narrower than a metre beside a deck on fill, made aprons'] += 1; continue
+                walks_.append((kind_, rw, runs)); continue
             n = len(rw); kl = [SLine([rw[(a + c) % n] for c in range(m + 1)]) for a, m in runs]
             outlines(kind_, g, F, shapely_union(kl) if kl else None); HAUDIT['bridges: walks and aprons cut short of a deck on fill'] += 1
         HAUDIT['bridges: walk and apron taken back from under a deck on fill, m2'] = int(HAUDIT['bridges: walk and apron taken back from under a deck on fill, m2'])
