@@ -1109,13 +1109,15 @@ for (const [name, vp] of [['upright', { width: 390, height: 743 }], ['on its sid
     W.setYear(2019); await new Promise(f => setTimeout(f, 1300)); const d19 = W.doors().find(d => d.id === 'esa-el-segundo-2015'), in19 = await W.enter('esa-el-segundo-2015', true);
     out.door = { open15: d15.open, inn, id: I && I.id, year: I && I.year, out: d15.out, back: back && [back.x, back.z, back.heading], open19: d19.open, in19 };
     // the panel is read standing: on foot nothing of the world steps while it is open
-    // (measured once the black has lifted on built ground: just after a 13 km jump the squares are still being built and a frame
-    // takes 0.3–1 s on this machine — main the same, round 6 — so 0.6 s held one or two frames whatever the panel did)
+    // (counted in the page's frames as well as seconds — frames, not seconds, where the machine's speed would decide: with the
+    // panel shut a frame on foot at Anza takes ~0.45 s in this headless browser (round 6, main the same), so 0.6 s held one
+    // or two steps whatever the panel did. Open: 0.6 s and at least 10 frames; shut: 6 frames. Measured on built ground.)
     await W.goTo('anza-20606'); W.pause(false);
     for (let k = 0; k < 200 && (document.getElementById('fade').classList.contains('on') || !W.settledWithin(150)); k++) await new Promise(f => setTimeout(f, 100));
-    W.panel(true, 'near'); const c0 = W.clock(); await new Promise(f => setTimeout(f, 600)); const c1 = W.clock();
-    W.panel(false); await new Promise(f => setTimeout(f, 600)); const c2 = W.clock(); W.pause(true);
-    out.still = { open: +(c1 - c0).toFixed(3), shut: +(c2 - c1).toFixed(3) };
+    const frames = async (n, ms) => { let k = 0; const t = performance.now(); await new Promise(done => { const each = () => { k++; if (k >= n && performance.now() - t >= ms) done(); else requestAnimationFrame(each); }; requestAnimationFrame(each); }); return k; };
+    W.panel(true, 'near'); const c0 = W.clock(), nOpen = await frames(10, 600), c1 = W.clock();
+    W.panel(false); const nShut = await frames(6, 0), c2 = W.clock(); W.pause(true);
+    out.still = { open: +(c1 - c0).toFixed(3), shut: +(c2 - c1).toFixed(3), nOpen, nShut };
     return out;
   });
   const ids = A.rows.map(r => r.id), words = A.rows.flatMap(r => r.buttons);
@@ -1128,7 +1130,7 @@ for (const [name, vp] of [['upright', { width: 390, height: 743 }], ['on its sid
     (nowBad.length ? 'NOT: ' + nowBad.map(n => `${n.y} ${n.place}/${n.spot} (${n.mode}, walk ${n.walk}, in area ${n.inArea}, ground ${n.ground}, car ${n.car} ${n.carDist ?? ''})`).join('; ') + ' · ' : '') + `${A.now.length} arrivals; car ${A.now.filter(n => n.y === 2019 && n.spotCar).map(n => n.carDist + ' m').join(', ')} off`);
   ok('atlas · the room of 2015: its door at the hotel is there in 2015 — in, and out again where it lets out; in 2019 it is not there', A.door.open15 && A.door.inn && A.door.id === 'esa-el-segundo-2015' && A.door.year === 2015 && Math.hypot(A.door.back[0] - A.door.out[0], A.door.back[1] - A.door.out[1]) < 0.3 && !A.door.open19 && !A.door.in19,
     `in: ${A.door.id} (${A.door.year}); out at ${A.door.back.map(v => v.toFixed(2)).join(', ')} for ${A.door.out.join(', ')}; 2019: ${A.door.open19 ? 'OPEN' : 'no door'}`);
-  ok('atlas · while the panel is open on foot nothing of the world steps', A.still.open === 0 && A.still.shut > 0.1, `${A.still.open} s of the world's clock in 0.6 s with it open, ${A.still.shut} s with it shut`);
+  ok('atlas · while the panel is open on foot nothing of the world steps', A.still.open === 0 && A.still.shut > 0.1, `${A.still.open} s of the world's clock in ${A.still.nOpen} frames (0.6 s at least) with it open, ${A.still.shut} s in ${A.still.nShut} frames with it shut`);
 
   /* fast-forward: 500 m at a time down the long way home, then every checkpoint of the route */
   const J = await page.evaluate(async JUMP => {
