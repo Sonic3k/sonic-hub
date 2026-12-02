@@ -271,3 +271,19 @@ way's crossings and its end nodes' ways; `near.py x z R cls a b`. old.pkl/oldw.p
   joined 93 ends-off 6 clear 108/11 steps 5 steep 1; 24 routes held. bake2 (s11): gaps 2 folds 1 joined 41 ends-off 3
   clear 49/9 steps 6 steep 2; 24 held (lines 13.8 m off: foot cuts; parapet at (2970, 3478); slope push 2.0).
   bake3: SYSTEM mode + s16.
+
+### 2c. State at 20:40 — bake4 (wd4: SYSTEM mode, s16 rules, links never cut) holds 0 of 40 routes
+- bake4 decks' audits (today's integration → system): gaps 2 → 2 · folds 0 → 0 · joined at two heights 68 → 5 (3 of
+  them 3 cm; Hawthorne Blvd's ramp onto its raised street (3900–3912, −1217..−1234) 0.17/0.23 m) · ramp ends off 1 → 1
+  ((−481, −930) 0.07 m) · clearances deck/deck 87 → 57 · deck over a way on the ground 31 → 2 · climb-level-climb 29 →
+  0 · grades over 8 % 21 → 2 (Hawthorne's ramp 9.4 %, Atwood Way 181892526 9.4 % — both on the no-room list).
+- routes: audit holds none; feel.mjs (feel0.log today, feel4.log system, feelsum4.txt): every route's slope push ≤ 1.30
+  (today ≤ 1.35), side jerk ≤ 2.61, straight ≤ 0.115 — 0 over a limit. LINES: identical (to the mm) on 30 routes; 10
+  routes move up to 1.11 m at (2972, 3523) (Inglewood Ave): today's world CUT the ramps 159864304 and 398204301 there
+  by their heights (a cut is a new way to the route builder); the system never cuts a ramp. Cut ways differ between
+  today and any new heights (today 29, bake3 17): lines that depend on cuts depend on heights — the routes' part.
+- Pictures (/home/claude/esa/heights/pics): ramps-top10.png (the ten ramp chains that change most, today dashed),
+  inglewood14.png (the Inglewood entry: foot 15 m level, one 3.2 % climb, crest into I-405), r-*.png (heights along
+  routes, today dashed: the system's are straight grades, today's wave).
+- s17–s19: clearance where decks at two LAYERS overlap (not joined, not one freeway's two carriageways): offline 58
+  broken at 15 places (side-by-side bridge/non-bridge decks with explicit layer 1 vs 0 are ambiguous); bake5 tests it.
