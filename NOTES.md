@@ -248,3 +248,26 @@ way's crossings and its end nodes' ways; `near.py x z R cls a b`. old.pkl/oldw.p
   140 m of the narrow box's edge x = 5000 (roads beyond it missing in the narrow input) — today's solver: 153 roads,
   7.3 m, up to 5 km away. Broken: clearance 19, steepest grade 58 (15 %: 2), curve 13, ties 101 (≤ 0.31 m, mutual
   ties of the 105/405 carriageways and ramps beside them).
+
+### 2b. State at 20:15 (offline s16 = the tree's heights_sys.py; srun.py, rpo.py, cmp.py)
+- Rules added since: crossings over a TUNNEL (tunnel=yes; 3 ways, 34 crossings) need no height (under the ground: the
+  world has no ground below 0) — today's solver counted them among its 65 'short'; a bridge's floor (BRIDGE_MIN 5.2)
+  only where the gentle grade from the ground AND from a track's ceiling (rail deck 9.0 − 6.7, guessed) allows; the foot
+  as world.py's ramp_foot measures it (line within 1 m of the street's edge), capped at the street's width (GUESSED: the
+  Inglewood entry runs 100 m along Inglewood Ave's kerb); W_C 2000 per unit of grade change; W_LINK 0.01 (a ramp's
+  height counts little: one climb at one grade from foot to freeway); ties: any freeway-class deck over another at one
+  level (express lanes over I-405 too), ramp over ramp only where they share a node; every segment within 30 m.
+- World.py SYSTEM mode (HEIGHTS=system): ramp_foot takes nothing off (held = a copy, FOOT_INFO h0 = g0 = 0, so the
+  let-outs are no-ops); split_by_height does not cut a link within its foot + 15 m (FEET from heights_sys) — a cut
+  is a new way and moves the routes' lines (bake2: 18 routes 'leave the pavement by 13.8 m'); no FLAT rule, no pairs
+  made level again (ties do it).
+- Offline s16: audit clearance 7 · grade over steepest 32 · 15 % 0 · curve 1 · one surface 1 · ground 0; no-room
+  places 5: the I-405 knot under the Green Line at (2454, −911) (rail height 9.0 guessed: I-405 must pass under it ≤ 2.3
+  and over Imperial Hwy 6.6 within ~100 m), (2468, −763), Hawthorne Blvd's raised street and its ramps (3910, −1223),
+  (3927, −1115) (E4: a ramp ending on a street's bridge), (906, −672) Atwood Way. Ramp audits offline: climb-level-climb
+  0 (today 30), over 8 % 2 (today 7). P1 offline (s8 rules): narrow = wide to 0.000 m west of x = 4800; within 200 m
+  of the narrow box's edge up to 1 m (its input lacks the ramps that join I-405 beyond the edge).
+- Bakes (scratch wdN, logs bakeN.log, DECKS_DUMP netN.pkl): bake1 (s9-ish, world.py untouched): decks gaps 3 folds 1
+  joined 93 ends-off 6 clear 108/11 steps 5 steep 1; 24 routes held. bake2 (s11): gaps 2 folds 1 joined 41 ends-off 3
+  clear 49/9 steps 6 steep 2; 24 held (lines 13.8 m off: foot cuts; parapet at (2970, 3478); slope push 2.0).
+  bake3: SYSTEM mode + s16.
