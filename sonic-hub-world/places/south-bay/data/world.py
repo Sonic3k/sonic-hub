@@ -2612,7 +2612,7 @@ def main():
         try: routes.append(route(W, roads, service, S, spec))
         except (SystemExit, AssertionError) as e:                                   # (a route the map gives no way for, or whose own asserts fail: held with why, the bake goes on)
             if spec.get('rule') != 'quickest' and not spec['toPlace'] in found and not spec['fromPlace'] in found: raise
-            failed.append(dict(id=spec['id'], why=['the builder could not make it: %s' % (e,)])); print(' route %s FAILED: %s' % (spec['id'], e), flush=True); continue
+            failed.append(dict(id=spec['id'], fromPlace=spec['fromPlace'], toPlace=spec['toPlace'], toSpot=spec['toSpot'], why=['the builder could not make it: %s' % (e,)])); print(' route %s FAILED: %s' % (spec['id'], e), flush=True); continue
         print(' route %s in %.0f s' % (spec['id'], time.time() - t1), flush=True)
     # where his car is put at the end of a route home no car of the street's stands (those were put along the kerbs
     # first): none within a car's length and a metre of it, front or back, in its own lane of parking
@@ -2685,7 +2685,7 @@ def main():
     held = list(failed); walls = parapets(tiles); down = DK.Down(tiles, ground=True)              # (the decks and the ground's walks, aprons, medians: what the checks' rays meet)
     for r in routes:
         why = audit(r, walls, down)
-        if why: held.append(dict(id=r['id'], why=why))
+        if why: held.append(dict(id=r['id'], **{k: r[k] for k in ('fromPlace', 'toPlace', 'toSpot') if k in r}, why=why))
     ROUTE_AUDIT.update({'routes whose line leaves the pavement by > 1.0 m': sum(1 for h in held if any(w.startswith('the line leaves') for w in h['why'])),
                   'routes whose slope pushes > 1.8 m/s² (at the most the drive may go)': sum(1 for h in held if any(w.startswith('a change of slope') for w in h['why'])),
                   'routes whose path crosses a parapet': sum(1 for h in held if any(w.startswith('the path crosses a parapet') for w in h['why'])),

@@ -85,9 +85,10 @@ The fields (add one where the work needs it, and say so here):
 | `ways[]` | how he went: `id`, `kind` (`foot`, `car`; later `motorbike`, `bicycle`, `bus`, `ride`…), `name`, `say` (how a sentence names it), `model` (where it has a body: `camry`), `times` (`[{ from, to, regions: [region ids], guess? }]`; none: always his, as on foot). On a date, the ways whose time holds there (for that region) are his; `foot` always is |
 | `places[]` | `id`, `region`, `name`, `short` (the panel's bold line and its header), `address`, `kind` (`nhà`, `chỗ làm`, `quán ăn`…), `level` (0 not built · 1 rough, tiles from the map only · 2 its outside built by hand · 3 with an inside), `site` (the world's site that builds it, or `null`) |
 | `places[].times[]` | `from`, `to` (dates), `what` (what it was then, a few words), `guess` (what of it is guessed, in Vietnamese; shown small) |
+| `places[].at`, `.street` | a place at level 1 with no spot: its point (`[lat, lon]`, as a map gives it) and the map's name of the street it is on; the bake finds its kerb spot (`world/<region>/places.json`, see Worlds: *From place to place*) and its routes |
 | `places[].spots[]` | where one arrives: `id`, `name`, `foot: [x, z, heading]` (where he stands), `car: [x, z, heading, y]` (where the car stands, or `null`: then the place's first spot with a car is used), `guess`, `src` |
 | `places[].inside[]` | `scene` (a place's id under `places/`), `name`, `from`, `to` (its door is there on the dates between), `door: [x, y, z]` (its bright dot), `out: [x, z, heading]` (where he stands coming out); `null` for a scene with no outdoors yet |
-| `routes{}` | per baked route: `from`, `to` (places), `spot` (which spot it ends at), `via` (the words he reads: `Inglewood Ave`), `kind` (optional; default `car`) — kept here until the baker writes the same into `routes.json` from the atlas |
+| `routes{}` | (the eleven routes made first, for the checks that hold their ends to their spots; the baker writes the same and more into `routes.json` for every route) per baked route: `from`, `to` (places), `spot` (which spot it ends at), `via` (the words he reads: `Inglewood Ave`), `kind` (optional; default `car`) — kept here until the baker writes the same into `routes.json` from the atlas |
 
 Coordinates are the region's world metres (x east, z south, y up); a heading is degrees clockwise from north (a
 route's `park.a` is `(heading − 90)` in radians). `engine/atlas.js` reads it all — every helper takes a date and,
@@ -105,9 +106,13 @@ optionally last, the atlas (so `tools/atlas-test.mjs` runs them on a made-up one
 | when a door is there | its inside's `from` / `to` |
 | where and when a region opens | its `start` (a date); the start route is the region's `place.js` (`start.route`) |
 | a place's years on the list and the chips | nothing: derived from its times |
+| a new place at level 1 (rough: the map's own ground) | one entry in `places`: `id`, `region`, names, `kind`, `times`, `level: 1`, `at: [lat, lon]` and `street` (`guess` where the point is guessed) — no spot, no code. The bake gives it a kerb spot and its routes to and from every other place; if its point lies beyond the map's data, add the 1 km blocks round it and on the way to it (`fetch.py --add I,J`) |
+| a named way between two places | an entry in `ways` of `places/<region>/data/driving.json`: `from`, `to` (place ids), `spot` (if the place has more than one), `via` (the words he reads), `stages` (names of `stage`, in order); it replaces the quickest streets for that pair |
+| how a hand-built place's car leaves and arrives | its entry in `places` of `driving.json`: `leave` (`a`, `begin`, `head`, `gates`, `signals`, `stages`) and per spot `arrive` (`b`, `tail`, `park` or `kerb`, the words, `stages`); numbers a site's plan computes are pointed at (`@<plan>.json#<path>`, `@<rule>#<part>`), not copied |
 
 - **Adding a place**: one entry in `places` with its times and a spot (the spot's numbers from what is built — a route's
-  end, a site's plan — never by eye). Level 0 is allowed with no spot: it is listed under *Chưa dựng*.
+  end, a site's plan — never by eye); or, at level 1, its point (`at`) and `street` and no spot: the bake finds its kerb.
+  Level 0 is allowed with no spot: it is listed under *Chưa dựng*.
 - **Adding a time**: one entry in its `times`. The panel's *Lúc khác* shows it as a row, the list page shows it.
 - **Adding an inside**: build the scene as an ordinary place that keeps the contract of a place entered from a world
   (`views.cua`, a dot `ra-ngoai`, the world's three hours), list it in the region's `SCENES` (its `place.js`: which
@@ -378,12 +383,23 @@ load, and what a frame may cost is checked.
   he stands beside the parked car. `camry.js` is
   the cabin of his black 2014 Camry, drawn in a pass of its own over the world; `headunit.js` the screen in the
   middle, which plays his own lists from Sonic Hub's music library.
-  **From place to place.** The routes are made for every ordered pair of the region's places where his car stands (the
-  atlas's ids: the hotel's lot, the garage's stall, Amie's lot, the three spots at 20606 Anza, the centre on Inglewood
-  Ave), by the ways he named — Inglewood Ave and Hawthorne Blvd between the AT&T campus and Torrance, both — and the
-  quickest streets where he named none (`('any',)`). A route is how the car leaves its spot (`DEPART`), the streets
-  between, and how it arrives (the ends of the routes home; the garage's way up; the hotel's aisle); its id is
-  `<from>-<to>[-<via>][-<spot>]`, and it says what it joins: `fromPlace`, `fromSpot`, `toPlace`, `toSpot`, `via` (the
+  **From place to place.** The routes are made BY RULE from data: the places and their spots are the atlas's
+  (`atlas/atlas.json`, the one source), and what only driving needs is `places/south-bay/data/driving.json` — per place
+  how the car leaves (`leave`: the hand-built way from the stall to the street, its gates and the signal it waits at)
+  and per spot how it arrives (`arrive`: the hand-built way in, or `kerb` — the one generic manoeuvre: the route ends
+  on the street, the car stands by that side's kerb nose the way that side's traffic goes, he on the walk beside it),
+  the arrival's words, and the ways he NAMED between two places (`ways`: the words he reads and the stages of streets,
+  named once in `stage`). Numbers a site's plan computes stay computed there: the file points at them (`@garage.json#gateX`,
+  `@garage_ways#down`). For every place of the region with a car spot (its way out) to every car spot of every other
+  place (`world.py make_routes`): each named way between the two, else the quickest streets (its way out's stages,
+  any road, its way in's stages); a route the map gives no way for is held with why. A place the atlas gives only a
+  point (level 1: `at`, no spot) is given its spot by the bake: at the kerb of its street (`street`, else the nearest),
+  on its side, where the streets' own kerbside parking may stand (a stretch of kerb with walk behind it, its ends 6 m
+  and more from a crossing's kerb), he on the walk beside the car, looking at the place — written to
+  `world/places.json` in the atlas's shape of a spot, with `walk` (the piece of walk he may walk on there); the page
+  and the list read it where the atlas gives no spot. A route's id is
+  `<from>-<to>[-<via>][-<spot>]` (the place's `key` in driving.json, else its id; the via's first word only where more
+  than one named way joins the two, the spot only where the place has more than one; the eleven made first keep theirs), and it says what it joins: `fromPlace`, `fromSpot`, `toPlace`, `toSpot`, `via` (the
   words he reads), `park` (the stall at its end, for every destination) and `start` (the car's pose at the spot it
   leaves). Where the map draws a ramp across a street's or a freeway's lanes — an exit begun at the freeway's middle
   line, a ramp joining it there, a ramp's mouth drawn from a street's middle line — that stretch is no lane: the
