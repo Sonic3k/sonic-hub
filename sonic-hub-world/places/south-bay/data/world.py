@@ -1124,6 +1124,11 @@ def build(W, bounds):
                         if PAIRED.get(ea) != eb: continue
                         fa, fb = F[a][-1], F[b][9]                                  # (the joint's one point: a parapet, hiding, the 3 cm raise where both have it; an abutment, a bridge drawn, no wall where either has; each edge drawn in as the more of the two — the point twice, with its two pieces' normals, was a bow-tie whose half faced down: a hole)
                         fl_ = (fa & fb & 15) | ((fa | fb) & 240) | max((fa >> 8) & 255, (fb >> 8) & 255) << 8 | max((fa >> 16) & 255, (fb >> 16) & 255) << 16
+                        if fl_ & 16 and len(F[a]) >= 14 and len(F[b]) >= 14:            # (an abutment at the joint now stands across the cross-section the page draws there — square to the points either side of it, not to its own way's first or last segment as structure() tested it: turned so, its foot stood on the walk of El Segundo Blvd at (2306, 736). Tested again; over paving it is left out, as there)
+                            ox, oz = ij[0] * T, ij[1] * T; px, pz = F[a][-8] / 10 + ox, F[a][-7] / 10 + oz; nx_, nz_ = F[b][10] / 10 + ox, F[b][11] / 10 + oz
+                            ux, uz = unit(nx_ - px, nz_ - pz)
+                            if over_paving(F[b][6] / 10 + ox, F[b][7] / 10 + oz, ux, uz, F[a][2] / 10 - ((fl_ >> 8) & 255) / 10, F[a][3] / 10 - ((fl_ >> 16) & 255) / 10):
+                                fl_ &= ~16; counts['bridges: abutments left out at a joint of merged pieces, their foot on paving'] += 1
                         F[a] = F[a][:-1] + [fl_] + F[b][10:]
                         ends[a] = ends.get(b, (rb, 1)); F[b] = None; del alive[b]; merged += 1; done = True; break
                     if done: break

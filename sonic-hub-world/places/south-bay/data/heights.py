@@ -36,6 +36,7 @@ def grade(r): return 0.03 if r['cls'] in ('motorway', 'trunk') else 0.055 if r['
 def steep(r): return 0.05 if r['cls'] in ('motorway', 'trunk') else 0.08 if r['cls'].endswith('_link') else 0.075   # (a ramp's 8 %: where the path turns off it into the street it cuts the corner, and climbs a little steeper still)
 def smooth_len(r): return 160.0 if r['cls'] in ('motorway', 'trunk') else 60.0 if r['cls'].endswith('_link') else 40.0
 STEP = 10.0
+RUN_ON = False                                                                    # the closing's run-on level beyond a street junction (E1's cause): OFF — alone it held 10 routes (bake5: the ramp feet at Nash St and Inglewood Ave came out lower and steeper where world.py holds them); see NOTES "## decks2"
 TAUT = False                                                                      # a ramp pulled taut from its street (vertical_curves, end): OFF — see NOTES "## decks2" E1: with it world.py's ramp feet (held level across the street, or cut where they leave the ground) were left in corners and on the street's lanes (bakes 1–4 held 10–32 routes); the rule stands written for the next step
 EXAMPLES = []
 DEBUG, DEBUG_IDS = {}, set()
@@ -112,37 +113,22 @@ def solve(roads, rails=()):
     starts = collections.defaultdict(list)
     for ri, r in enumerate(roads):
         if r['cls'] in ('motorway', 'motorway_link'): starts[r['nd'][0]].append(ri)
-    # Which way goes on from which is decided by the ways themselves, never by the order the map's ways come in: each
-    # way's successor is the one of its own class that begins at its end — the same ref first, then the one it turns
-    # least into, then the lower id — and a way is followed by its successor only where that successor, of all the ways
-    # that would go on into it, takes it back (the same order). A chain begins at a way nothing goes on into, and the
-    # chains are listed by their first way's id. (Built by walking from the ways in their index order and stopping at
-    # one already walked, a chain was cut wherever the walk from elsewhere had come first: a bake of a wider box put
-    # roads in between, cut the connector 13266310 → 27335870 | 759217279 → … in two, and its heights moved 7 m.)
-    def _dir(ri, end):
-        p = roads[ri]['p']; a, b = (p[-2], p[-1]) if end else (p[0], p[1]); L = math.hypot(b[0] - a[0], b[1] - a[1]) or 1e-9
-        return ((b[0] - a[0]) / L, (b[1] - a[1]) / L)
-    def _rank(a, b):                                                    # (a going on into b: smaller is preferred)
-        u, v = _dir(a, 1), _dir(b, 0)
-        return (roads[a]['tg'].get('ref') != roads[b]['tg'].get('ref'), round(-(u[0] * v[0] + u[1] * v[1]), 6))
-    succ, pred = {}, {}
-    for ri, r in enumerate(roads):
-        if r['cls'] not in ('motorway', 'motorway_link'): continue
-        nxt = [q for q in starts.get(r['nd'][-1], ()) if roads[q]['cls'] == r['cls'] and q != ri]
-        if nxt: succ[ri] = min(nxt, key=lambda q: (_rank(ri, q), roads[q]['id']))
-    into = collections.defaultdict(list)
-    for a, b in succ.items(): into[b].append(a)
-    for b, lst in into.items(): pred[b] = min(lst, key=lambda a: (_rank(a, b), roads[a]['id']))
-    nxt_of = {a: b for a, b in succ.items() if pred.get(b) == a}; has_pred = set(nxt_of.values())
+    # Chains are walked in the order of the ways' ids, never the order the map's ways come in: the ways nothing of
+    # theirs runs into first, each followed by the one that goes on from its end (the same ref where there is a choice,
+    # then the lower id). (In their index order, roads added anywhere — a bake of a wider box — shifted which walk came
+    # first, and so where a chain was cut: 13266310 → 27335870 | 759217279 → …, its heights 7 m apart. Choosing each
+    # way's successor by itself, mutual, was tried: it cut the chains elsewhere than today and 28 routes were held.)
     chains, ccls, seen = [], [], set()
-    allr = sorted({ri for v in starts.values() for ri in v}, key=lambda ri: roads[ri]['id'])
-    for ri0 in [ri for ri in allr if ri not in has_pred] + allr:          # (heads first; then what is left — a ring — from its lowest id)
+    has_pred = {ri for r in roads for ri in starts.get(r['nd'][-1], ()) if r['cls'] in ('motorway', 'motorway_link')}
+    for ri0 in sorted({ri for v in starts.values() for ri in v}, key=lambda ri: (ri in has_pred, roads[ri]['id'])):
         if ri0 in seen: continue
         chain, ri, off = [], ri0, 0.0
         while ri is not None and ri not in seen:
             seen.add(ri); r = roads[ri]
             chain += [(off + d, s) for d, s in (rs[ri] if not chain else rs[ri][1:])]; off += r['cl'][-1]
-            ri = nxt_of.get(ri)
+            nxt = sorted((q for q in starts.get(r['nd'][-1], ()) if roads[q]['cls'] == r['cls']), key=lambda q: roads[q]['id'])
+            same = [q for q in nxt if roads[q]['tg'].get('ref') == r['tg'].get('ref')]
+            ri = (same or nxt or [None])[0]
         if len(chain) > 2: chains.append(chain); ccls.append(roads[ri0]['cls'])
     def sample(ri, d):
         row = rs[ri]; k = bisect.bisect_left([q[0] for q in row], d - 1e-6); return row[min(k, len(row) - 1)][1]
@@ -513,7 +499,7 @@ def vertical_curves(roads, rails, rs, pos, at_node, chains, ccls, cross, sample,
     # the connectors of the 105–405 interchange whose chains end at a split fell up to 7.8 m — not tried further.)
     def run_on(chain, end, vals, half):
         i0 = 0 if end == 0 else len(chain) - 1; d0, s0 = chain[i0]; k_ = int(half // STEP) + 1
-        if U[s0] != 0.0: return []
+        if U[s0] != 0.0 or not RUN_ON: return []
         return [(d0 - STEP * j, vals[s0]) for j in range(k_, 0, -1)] if end == 0 else [(d0 + STEP * j, vals[s0]) for j in range(1, k_ + 1)]
     pinned = {s for s, _, _ in ties} | {s for ri, r in enumerate(roads) if r['cls'] == 'motorway' for _, s in rs[ri]}
     base, extra = list(h), [0.0] * N
