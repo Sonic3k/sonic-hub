@@ -112,17 +112,37 @@ def solve(roads, rails=()):
     starts = collections.defaultdict(list)
     for ri, r in enumerate(roads):
         if r['cls'] in ('motorway', 'motorway_link'): starts[r['nd'][0]].append(ri)
+    # Which way goes on from which is decided by the ways themselves, never by the order the map's ways come in: each
+    # way's successor is the one of its own class that begins at its end — the same ref first, then the one it turns
+    # least into, then the lower id — and a way is followed by its successor only where that successor, of all the ways
+    # that would go on into it, takes it back (the same order). A chain begins at a way nothing goes on into, and the
+    # chains are listed by their first way's id. (Built by walking from the ways in their index order and stopping at
+    # one already walked, a chain was cut wherever the walk from elsewhere had come first: a bake of a wider box put
+    # roads in between, cut the connector 13266310 → 27335870 | 759217279 → … in two, and its heights moved 7 m.)
+    def _dir(ri, end):
+        p = roads[ri]['p']; a, b = (p[-2], p[-1]) if end else (p[0], p[1]); L = math.hypot(b[0] - a[0], b[1] - a[1]) or 1e-9
+        return ((b[0] - a[0]) / L, (b[1] - a[1]) / L)
+    def _rank(a, b):                                                    # (a going on into b: smaller is preferred)
+        u, v = _dir(a, 1), _dir(b, 0)
+        return (roads[a]['tg'].get('ref') != roads[b]['tg'].get('ref'), round(-(u[0] * v[0] + u[1] * v[1]), 6))
+    succ, pred = {}, {}
+    for ri, r in enumerate(roads):
+        if r['cls'] not in ('motorway', 'motorway_link'): continue
+        nxt = [q for q in starts.get(r['nd'][-1], ()) if roads[q]['cls'] == r['cls'] and q != ri]
+        if nxt: succ[ri] = min(nxt, key=lambda q: (_rank(ri, q), roads[q]['id']))
+    into = collections.defaultdict(list)
+    for a, b in succ.items(): into[b].append(a)
+    for b, lst in into.items(): pred[b] = min(lst, key=lambda a: (_rank(a, b), roads[a]['id']))
+    nxt_of = {a: b for a, b in succ.items() if pred.get(b) == a}; has_pred = set(nxt_of.values())
     chains, ccls, seen = [], [], set()
-    has_pred = {ri for r in roads for ri in starts.get(r['nd'][-1], ()) if r['cls'] in ('motorway', 'motorway_link')}
-    for ri0 in sorted({ri for v in starts.values() for ri in v}, key=lambda ri: ri in has_pred):
+    allr = sorted({ri for v in starts.values() for ri in v}, key=lambda ri: roads[ri]['id'])
+    for ri0 in [ri for ri in allr if ri not in has_pred] + allr:          # (heads first; then what is left — a ring — from its lowest id)
         if ri0 in seen: continue
         chain, ri, off = [], ri0, 0.0
         while ri is not None and ri not in seen:
             seen.add(ri); r = roads[ri]
             chain += [(off + d, s) for d, s in (rs[ri] if not chain else rs[ri][1:])]; off += r['cl'][-1]
-            nxt = [q for q in starts.get(r['nd'][-1], ()) if roads[q]['cls'] == r['cls']]
-            same = [q for q in nxt if roads[q]['tg'].get('ref') == r['tg'].get('ref')]
-            ri = (same or nxt or [None])[0]
+            ri = nxt_of.get(ri)
         if len(chain) > 2: chains.append(chain); ccls.append(roads[ri0]['cls'])
     def sample(ri, d):
         row = rs[ri]; k = bisect.bisect_left([q[0] for q in row], d - 1e-6); return row[min(k, len(row) - 1)][1]
@@ -171,6 +191,11 @@ def solve(roads, rails=()):
         if r['bridge'] and r['cls'] in FWY:
             for d, s in rs[ri]: L0[s] = max(L0[s], BRIDGE_MIN)
     DEBUG_RI = {ri for ri, r in enumerate(roads) if r['id'] in DEBUG_IDS}
+    # (where a chain runs off the map's data — its end a node no other way has: the edge of what was fetched, not the end
+    # of the road — what lies beyond is not known, so the FILL rule does not take it as low: within FILL of such an end
+    # the side beyond is the side before. Taken as low, I-405 came down to the ground towards the data's edge east of
+    # x 5000, and with more ground fetched it stood up again: 0.24 m at (4903, 5561), 6.5 m further out)
+    deg = collections.Counter(n for r in roads for n in set(r['nd'])); node_of_s0 = {v: k for k, v in at_node.items()}
     h = [0.0] * N
     for it in range(10):
         L1 = list(L0); H1 = [0.0] * N                                       # H1: only what a crossing needs (the steepest way down is allowed for that, not for a bridge's guessed height)
@@ -195,8 +220,9 @@ def solve(roads, rails=()):
                 dq.append(i)
                 while ds[dq[0]] > ds[i] + W: dq.popleft()
                 ahead[i] = hs[dq[0]]
+            e0, e1 = deg[node_of_s0.get(chain[0][1])] <= 1, deg[node_of_s0.get(chain[-1][1])] <= 1
             for i, (d, s) in enumerate(chain):
-                f = min(back[i], ahead[i])
+                f = min(back[i] if not (e0 and ds[i] - ds[0] < W) else ahead[i], ahead[i] if not (e1 and ds[-1] - ds[i] < W) else back[i])
                 if f > hs[i] + 0.1: L1[s] = max(L1[s], f)
             if DEBUG_IDS and any(pos[s][0] in DEBUG_RI for _, s in chain): DEBUG['closing'] = [(round(ds[i]), round(hs[i], 1), round(back[i], 1), round(ahead[i], 1), pos[chain[i][1]][0] in DEBUG_RI) for i in range(n)]
         L = spread(L1, True); Ls = spread(H1, True, True)
