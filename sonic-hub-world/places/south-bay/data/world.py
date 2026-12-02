@@ -91,6 +91,8 @@ T = 500.0
 LANE = 3.4
 FWY_LANE, FWY_SH = 3.66, {'motorway': (2.4, 3.0), 'motorway_link': (1.2, 2.4), 'trunk_link': (1.2, 2.4)}   # a freeway's lane (12 ft); its shoulders, inside and outside (Caltrans HDM 307: 10 ft outside; 4–10 ft inside)
 MORE_BOXES = []                           # 1 km blocks built beyond the world's box (main: blocks.txt)
+SYSTEM = os.environ.get('HEIGHTS') == 'system'                                  # (the heights as one system, heights_sys.py: beside heights.py's solver until its proofs hold)
+FEET = {}                                                                         # road id → (its foot at its start, at its end), m: set from heights_sys after the solve
 HT_UP = 0.15                              # a road higher than this anywhere is a structure
 HAUDIT = collections.Counter()
 ESA_BOX = (-280, 780, -270, 250)          # X0, X1, Z0, Z1 of places/esa-el-segundo-2015/data/osm2js.py
@@ -311,6 +313,7 @@ def build(W, bounds):
     for r in roads:                                                                # (a freeway's and a ramp's deck as drawn — lanes and shoulders, as deck() below has it — for heights.py to see where a ramp's deck touches its freeway's)
         if r['cls'] in FWY_SH or r['cls'] == 'trunk': tw = r['lanes'] * FWY_LANE; shl, shr = FWY_SH.get(r['cls'], (1.2, 2.4)); r['deck'] = (tw / 2 + shl, tw / 2 + shr)
     hprof, haudit = HT.solve(roads, rails); HAUDIT.update({'heights: ' + k: v for k, v in haudit.items()})
+    if SYSTEM: import heights_sys; FEET.clear(); FEET.update(heights_sys.FEET)
     for rid in RAMP_FEET:                                                          # (a ramp that meets a street at grade lies on the street's level across its pavement: see RAMP_FEET)
         if rid in hprof: hprof[rid] = ramp_foot(roads, rid, hprof[rid]); HAUDIT['heights: ramps held level across the street they meet'] += 1
     pieces = split_by_height(W, roads, hprof)
@@ -322,7 +325,7 @@ def build(W, bounds):
     for r in roads:
         if r['id'] in hprof and r['cls'].endswith('_link') and r['id'] not in RAMP_FEET:
             at_street = lambda n: any(q is not r and n in q['nd'] and q['cls'] not in FWY_SH and q['cls'] != 'trunk' and not q['bridge'] for q in roads)
-            if at_street(r['nd'][0]) and at_street(r['nd'][-1]) and max(h for _, h in hprof[r['id']]) < HT.CLEAR:   # (a link from a street to a street that passes over nothing lies on the ground: the rounding of the ramps beside it had lifted it up to 0.8 m, and its walls stood across Hawthorne Blvd's lanes; its pieces stay as they were cut)
+            if not SYSTEM and at_street(r['nd'][0]) and at_street(r['nd'][-1]) and max(h for _, h in hprof[r['id']]) < HT.CLEAR:   # (a link from a street to a street that passes over nothing lies on the ground: the rounding of the ramps beside it had lifted it up to 0.8 m, and its walls stood across Hawthorne Blvd's lanes; its pieces stay as they were cut)
                 hprof[r['id']] = [(d, 0.0) for d, _ in hprof[r['id']]]; FLAT.add(r['id']); HAUDIT['heights: links from a street to a street laid on the ground'] += 1; continue
             if r['id'] in split_ids: continue
             held = ramp_foot(roads, r['id'], hprof[r['id']], info=True)
@@ -372,7 +375,7 @@ def build(W, bounds):
     # out over 30 m beyond (the two from Atwood Way stood 0.1–0.3 m apart where they touch, and a wheel struck the step)
     rmap = {q['id']: q for q in roads}
     pairs_ = list(HT.PAIRS) + [(max(fs_, key=lambda e: e[1])[0], rid) for fs_ in far.values() for rid, _ in fs_ if rid != max(fs_, key=lambda e: e[1])[0]]   # (and two held ramps that come into one node: the one that takes off most leads)
-    for (lid, fid) in pairs_:
+    for (lid, fid) in ([] if SYSTEM else pairs_):                                # (the system: two ramps that split or merge are one surface by its own ties)
         if (lid in HELD or fid in HELD) and lid in hprof and fid in hprof and fid not in split_ids:
             lr, fr = rmap.get(lid), rmap.get(fid)
             if not lr or not fr: continue
@@ -1358,6 +1361,9 @@ def split_by_height(W, roads, prof):
         for (d0, h0), (d1, h1) in zip(hp, hp[1:]):
             if (h0 > HT_UP) != (h1 > HT_UP): cuts.append(d0 + (d1 - d0) * (HT_UP - h0) / (h1 - h0))
         cuts = [d for d in cuts if 2.0 < d < r['cl'][-1] - 2.0]
+        if SYSTEM and r['cls'].endswith('_link'):                                  # (the system lays a ramp's foot on the street and curves it up from there: where it leaves the ground within its foot and the rise of a curve to HT_UP — 15 m — it is held, as today's held ramps are, not cut: a cut is a new way to the routes, and their lines would move)
+            f0, f1 = FEET.get(r['id'], (0.0, 0.0))
+            cuts = [d for d in cuts if not (f0 > 0 and d <= f0 + 15.0) and not (f1 > 0 and d >= r['cl'][-1] - f1 - 15.0)]
         if not cuts: continue
         tg, nd = W.ways.pop(r['id']); ends = [0.0] + cuts + [r['cl'][-1]]; out = [nd[0]]; k = 1; part = 0
         for c in cuts + [None]:
@@ -2273,6 +2279,9 @@ def ramp_foot(roads, rid, prof, beyond=1.0, over=60.0, within=False, info=False)
     # smoothstep, the ramp's own grade (8 % down to the junction) met the level at the foot in a corner, and coming off
     # I-105 at Nash St the car was pushed 2.5 m/s² there at 56 km/h
     g0 = (HT.height(prof, (foot + 1.0) if first else cl[-1] - foot - 1.0) - h0) / 1.0
+    if SYSTEM:                                                                     # (the heights as one system lay the foot on the street themselves: nothing taken off here — the ramp is held, not cut, and its foot's drawing follows from that)
+        if info: FOOT_INFO[rid] = (first, foot, 0.0, over, cl[-1], r['nd'][-1] if first else r['nd'][0], 0.0)
+        return list(prof) if info else prof
     if info: FOOT_INFO[rid] = (first, foot, h0, over, cl[-1], r['nd'][-1] if first else r['nd'][0], g0)
     def held(d):
         s = d if first else cl[-1] - d

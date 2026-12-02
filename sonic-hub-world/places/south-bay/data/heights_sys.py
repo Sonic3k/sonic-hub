@@ -27,8 +27,10 @@ def kappa(r):                                                                   
 # 2 × 650 m stays up, as heights.py's FILL rule); a metre dropped beyond the gentle grade 200 (gentle wherever the
 # height saved is less than 200 m² for each metre: a ramp comes down steeper only where the room is short); the
 # limits broken (steepest grade, curve, clearance, one surface) cost more than anything else in the sum
-W_H, W_STREET, W_V, W_G, W_STEEP, W_K, W_X, W_TIE = 1.0, 10.0, H.FILL, 200.0, 1e5, 1e6, 1e5, 1e6
+W_H, W_STREET, W_V, W_G, W_STEEP, W_K, W_X, W_TIE = 1.0, 10.0, H.FILL, 200.0, 1e5, 1e8, 1e5, 1e6
+W_LINK = 0.01                                                                      # a ramp's height counts for little: between its foot and its freeway it climbs at one grade (the fewest changes of grade), not hugging the ground and then climbing at its gentle grade
 W_C = 2000.0                                                                       # each change of grade (a crest or a sag, summed): a ramp's 1.3 m drop from a crossing to a bridge's floor is spread over 150 m, not taken at its gentle grade and levelled off (the area it costs, ~80 m², is less than 2000 × the 9 % of grade change it saves)
+FEET = {}                                                                           # road id → (its foot at its start, at its end), m: for world.py (a ramp held across its foot, not cut)
 NOROOM = []                                                                         # (kind, road id, d, x, z, by how much): every constraint the heights do not keep — the places with no room
 TIE_ANG, TIE_MARGIN = 45.0, 0.3                                                    # ° and m: lines this near parallel, decks overlapping by this much: one surface
 
@@ -82,6 +84,8 @@ def solve(roads, rails=(), report=None):
         for e, n in ((0, r['nd'][0]), (1, r['nd'][-1])):
             sts = [roads[q] for q in at[n] if q != ri and street(roads[q])]
             if n in ground and sts: foot[(ri, e)] = _foot(r, e, sts)
+    FEET.clear()
+    for (ri, e), f in foot.items(): v = list(FEET.get(roads[ri]['id'], (0.0, 0.0))); v[e] = f; FEET[roads[ri]['id']] = tuple(v)
     # ── samples: every node (one per node), every crossing, every STEP between, a foot's edge ──
     extra = collections.defaultdict(set)
     for ur, ud, lo, c in cross:
@@ -118,7 +122,7 @@ def solve(roads, rails=(), report=None):
     # ── edges (grade), triples (curve), each road's length at each sample (the height's weight) ──
     edges, wlen = {}, [0.0] * N
     for ri, row in enumerate(rs):
-        r = roads[ri]; ws = W_STREET if street(r) else 1.0
+        r = roads[ri]; ws = W_STREET if street(r) else W_LINK if r['cls'].endswith('_link') else 1.0
         for (d0, a), (d1, b) in zip(row, row[1:]):
             if a == b: continue
             key = (min(a, b), max(a, b)); g, G = H.grade(r), H.steep(r)
@@ -234,7 +238,8 @@ def _foot(r, e, streets, beyond=1.0):
                 best = min(best, math.hypot(ax + (bx - ax) * u - x, az + (bz - az) * u - z) - q['w'] / 2)
         return best
     f = 0.0
-    while f < cl[-1] / 2 and off(f) < beyond: f += 0.5
+    cap = min(cl[-1] / 2, max(q['w'] for q in streets))                           # (a ramp that leaves along the street, its line within a metre of the kerb for 100 m — Inglewood Ave's entry to I-405 N —, lies on the street for no more than the street's width: GUESSED, as if it left at 30°)
+    while f < cap and off(f) < beyond: f += 0.5
     return f
 
 def _spread_up(N, fixed, edges):
@@ -253,14 +258,16 @@ def _spread_up(N, fixed, edges):
     return val
 
 def _ties(roads, rs, cross):
-    """(sample, [(sample, weight), …]): a sample of a ramp, or of a carriageway, whose deck lies over a freeway's (lines
-    within TIE_ANG, decks overlapping by TIE_MARGIN), not crossing it, is at the freeway's height there (interpolated)"""
+    """(sample, [(sample, weight), …]): a sample of a freeway's or a ramp's way whose deck lies over another's (a ramp
+    beside its freeway, two ramps that split, the express lanes drawn over I-405's) — lines within TIE_ANG, decks
+    overlapping by TIE_MARGIN, the two not crossing and at one level by the map — is at its height there (interpolated
+    on the nearest such way)"""
     crossing = {(ur, lo[1]) for ur, ud, lo, c in cross if ur is not None and lo[0] == 'r'}
     lay = lambda r: (r['layer'] if r['layer'] or not r['bridge'] else 1, r['bridge'])
     crossing |= {(b, a) for a, b in crossing}
     CELL = 40.0; G = collections.defaultdict(list)
     for fi, r in enumerate(roads):
-        if r['cls'] not in ('motorway', 'trunk') or not r.get('deck'): continue
+        if r['cls'] not in FWY or not r.get('deck'): continue
         for k in range(len(r['p']) - 1):
             a, b = r['p'][k], r['p'][k + 1]
             for gx in range(int(math.floor(min(a[0], b[0]) / CELL)), int(math.floor(max(a[0], b[0]) / CELL)) + 1):
@@ -275,8 +282,8 @@ def _ties(roads, rs, cross):
             best = None
             for fi, j in G.get((int(math.floor(x / CELL)), int(math.floor(z / CELL))), ()):
                 F = roads[fi]
-                if fi == ri or (ri, fi) in crossing or lay(F) != lay(r): continue     # (the map puts them at two levels: one over the other, not one surface)
-                if r['cls'] in ('motorway', 'trunk') and F['tg'].get('ref') != r['tg'].get('ref'): continue   # (a carriageway: only over one of its own road)
+                if fi == ri or (ri, fi) in crossing or lay(F) != lay(r): continue
+                if F['cls'].endswith('_link') and not set(F['nd']) & set(r['nd']): continue   # (over another ramp only where the two split or merge — share a node —, as heights.py's pairs: two ramps that only pass side by side, an entry beside an exit, each keeps its own)     # (the map puts them at two levels: one over the other, not one surface)
                 p, q = F['p'][j], F['p'][j + 1]; M = math.hypot(q[0] - p[0], q[1] - p[1]) or 1e-9; vx, vz = (q[0] - p[0]) / M, (q[1] - p[1]) / M
                 cos = ux * vx + uz * vz
                 if abs(cos) < ca: continue
