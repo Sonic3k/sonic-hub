@@ -92,9 +92,9 @@ LANE = 3.4
 FWY_LANE, FWY_SH = 3.66, {'motorway': (2.4, 3.0), 'motorway_link': (1.2, 2.4), 'trunk_link': (1.2, 2.4)}   # a freeway's lane (12 ft); its shoulders, inside and outside (Caltrans HDM 307: 10 ft outside; 4–10 ft inside)
 MORE_BOXES = []                           # 1 km blocks built beyond the world's box (main: blocks.txt)
 FEET = {}                                                                         # road id → (its foot at its start, at its end), m: set from heights.py's solve
-HT_UP = 0.15                              # a road higher than this anywhere is a structure (or lower: HT.BELOW — a tunnel and its open cuts)
-def off_(h): return abs(h) if HT.BELOW else h                                     # (how far off the ground: up, or down into a cut)
-def toward0(v, h): return max(0.0, v) if h >= 0 or not HT.BELOW else min(0.0, v)   # (brought towards the ground, never past it)
+HT_UP = 0.15                              # a road higher than this anywhere is a structure (or lower: a tunnel and its open cuts — the world has ground below 0)
+def off_(h): return abs(h)                                                        # (how far off the ground: up, or down into a cut)
+def toward0(v, h): return max(0.0, v) if h >= 0 else min(0.0, v)                 # (brought towards the ground, never past it)
 COVER_TOL = 0.005                         # m: a tunnel is covered where its road lies CLEAR (heights.py) less this under the ground
 GROUND_PIECE_MIN = 20.0                   # m: a way cut where it leaves the ground leaves no piece on the ground shorter than this (split_by_height) — as no ramp is cut into a piece shorter than 20 m
 HAUDIT = collections.Counter()
@@ -349,7 +349,6 @@ def build(W, bounds):
         up = bool(hp) and max(off_(h) for _, h in hp) > HT_UP
         r['struct'] = r['cls'] == 'motorway' or up; r['hp'] = hp if up else None
         r['bridge'] = r['struct']                                                # (the streets' layout passes over structures as it passed over bridges)
-        if not HT.BELOW and r['tg'].get('tunnel') not in (None, 'no') and not r['struct'] and r['layer'] < 0: r['layer'] = 0; HAUDIT['heights: tunnels laid at the ground\'s layer'] += 1   # (this world has nothing below 0: a tunnel lies on the ground — heights.py — so the streets lay it at the ground's layer, and what of theirs would lie on its roadway is cut as from any roadway: a median over I-405's tunnel ramp under La Cienega Blvd (2304, −593) stood across the lane)
     on_ground = {n for r in roads if not r['struct'] for n in r['nd']}            # a deck that ends at a way on the ground comes down to it there, over GROUND_FADE: no step
     for r in roads:
         if not r.get('hp') or r['cls'] == 'motorway': continue
@@ -834,11 +833,11 @@ def build(W, bounds):
             counts['bridges: points put where a wall\'s foot leaves paving'] += len(pp) - len(old_cl)
         # where another structure leaves or joins at a node of this one and runs beside it, the side facing it is open
         # where the deck runs on, end to end, into one of another width (the map's way ends where the lane count changes),
-        # a tunnel (HT.BELOW): covered where its road lies CLEAR or more under the ground — a ceiling under the ground, bit
+        # a tunnel: covered where its road lies CLEAR or more under the ground — a ceiling under the ground, bit
         # 24 —; where the cover begins or ends a point is put, its portal (bit 25: the face from the ceiling up to the
         # ground, towards the open cut). Elsewhere below 0 it is an open cut (tilework.js draws the walls; the ground
         # is opened over it: ground_with_cuts)
-        if HT.BELOW and r['hp'] and r['tg'].get('tunnel') not in (None, 'no'):
+        if r['hp'] and r['tg'].get('tunnel') not in (None, 'no'):
             cv = lambda y: y <= -HT.CLEAR + COVER_TOL; add = []
             for k in range(len(pp) - 1):
                 if cv(ys[k]) != cv(ys[k + 1]):
@@ -1345,7 +1344,7 @@ def split_by_height(W, roads, prof):
         cuts = []
         for (d0, h0), (d1, h1) in zip(hp, hp[1:]):
             if (h0 > HT_UP) != (h1 > HT_UP): cuts.append(d0 + (d1 - d0) * (HT_UP - h0) / (h1 - h0))
-            if HT.BELOW and (h0 < -HT_UP) != (h1 < -HT_UP): cuts.append(d0 + (d1 - d0) * (-HT_UP - h0) / (h1 - h0))
+            if (h0 < -HT_UP) != (h1 < -HT_UP): cuts.append(d0 + (d1 - d0) * (-HT_UP - h0) / (h1 - h0))
         cuts.sort()
         cuts = [d for d in cuts if 2.0 < d < r['cl'][-1] - 2.0]
         # (no piece ON THE GROUND shorter than GROUND_PIECE_MIN is cut off a way that leaves it: it stays with the piece up,
@@ -2593,7 +2592,7 @@ def through_parapet(r, walls):
             y = Y(i >> 1) + (Y((i >> 1) + 1) - Y(i >> 1)) * t; h = w[4] + (w[5] - w[4]) * u
             if abs(y - h) < 1.2: out.append(((i >> 1) * 0.5, ax, az))
     return out
-CUT_AUDIT = {}                            # (HT.BELOW) the open cuts' audits over the whole map (index.json `cuts`): each 0
+CUT_AUDIT = {}                            # the open cuts' audits over the whole map (index.json `cuts`): each 0
 WALL_T = 0.4                              # m: a cut's retaining wall, thick (GUESSED; tilework.js WALL_T)
 def cut_pieces(tiles):
     """the decks the tiles draw below the ground, from their own entries (f) as tilework.js reads them → [(tile, entry
@@ -2613,7 +2612,7 @@ def cut_pieces(tiles):
     return out
 
 def ground_with_cuts(tiles, roads):
-    """(HT.BELOW) Over an OPEN cut nothing of the surface is left: the tile's base ground becomes its square with the
+    """Over an OPEN cut nothing of the surface is left: the tile's base ground becomes its square with the
     cuts taken out (h: outlines with no holes, as u's), and land use, areas, the paving where streets meet give way to
     the cut's footprint (its roadway and its walls); a building, a tree, a parked car in it is left out, a pole (a
     street light, a stop sign's post, a signal) is moved out of it to its edge. Over a COVERED tunnel the surface is
@@ -2818,7 +2817,7 @@ def main():
             I, J = int(m.group(1)), int(m.group(2)); b = (1000.0 * I, 1000.0 * (I + 1), 1000.0 * J, 1000.0 * (J + 1))
             if b[0] >= bounds[1] or b[1] <= bounds[0] or b[2] >= bounds[3] or b[3] <= bounds[2]: MORE_BOXES.append(b)   # (a block the box cuts stays cut)
     tiles, roads, service, counts, S, place = build(W, bounds); print('built in %.0f s' % (time.time() - t0), flush=True)
-    if HT.BELOW: ground_with_cuts(tiles, roads); print(' ground below 0:', CUT_AUDIT, flush=True)
+    ground_with_cuts(tiles, roads); print(' ground below 0:', CUT_AUDIT, flush=True)
     # the decks' audits, over every deck of the map (decks.py: the decks as the page draws them, from the tiles): each a
     # list of places, written to index.json `decks` with where each is
     if os.environ.get('DECKS_DUMP'):
@@ -2941,7 +2940,7 @@ def main():
         json.dump(dict(note='Written by places/south-bay/data/world.py: do not edit. The spots the bake found for the atlas\'s places at level 1 (a point and its times, no spot): at the kerb of its street (world.py kerb_spot). The shape of an atlas spot.',
                        places={pid: dict(spots=[{k: v for k, v in sp.items() if k != 'kerb'} for sp in sps]) for pid, sps in found.items()}, unplaced=unplaced), f, ensure_ascii=False, indent=1)
     with open(os.path.join(out, 'index.json'), 'w') as f:
-        json.dump(dict(v=1, tile=T, origin=[LAT0, LON0], bounds=bounds, tiles=index, held=HELD_ROUTES, signals=S['audit']['signals'], counts={k: round(v) for k, v in counts.items()}, long_spans=LONG_SPANS, steps=STEPS, decks={k: dict(n=len(DK._places(v)), at=[list(q[0]) + [q[1]] for q in DK._places(v)]) for k, v in DECK_AUDIT.items()}, abutments_out=ABUT_OUT, over_walk=OVER_WALK, **(dict(cuts=CUT_AUDIT) if HT.BELOW else {}), streets={k: round(v) for k, v in sorted(S['audit'].items())}), f, separators=(',', ':'))
+        json.dump(dict(v=1, tile=T, origin=[LAT0, LON0], bounds=bounds, tiles=index, held=HELD_ROUTES, signals=S['audit']['signals'], counts={k: round(v) for k, v in counts.items()}, long_spans=LONG_SPANS, steps=STEPS, decks={k: dict(n=len(DK._places(v)), at=[list(q[0]) + [q[1]] for q in DK._places(v)]) for k, v in DECK_AUDIT.items()}, abutments_out=ABUT_OUT, over_walk=OVER_WALK, cuts=CUT_AUDIT, streets={k: round(v) for k, v in sorted(S['audit'].items())}), f, separators=(',', ':'))
     print(len(index), 'tiles,', total // 1024, 'kB;', dict(counts))
     print(' the hotel place\'s own streets: %d squares, %d kB; its cars\' lanes:' % (len(place), len(body) // 1024), ['%d m at %.1f m/s, stops %s' % (len(l['p']) - 2, l['v'], l['stops']) for l in lanes])
     print(' roads eased into curves: %d (of their points %d moved, %.2f m at most; %d added)' % W.eased)

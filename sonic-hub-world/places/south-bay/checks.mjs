@@ -1178,8 +1178,8 @@ if (process.env.PART === 'foot') {     // (PART=foot with ROUTES=none: the telep
        in an open cut nothing over it; (d) from the driver's eye, rays every 15° of heading at 0°, 20°, 45°, 80° up meet a
        face from its front or leave through the open top — never a face from behind, never out through the ground over a
        covered stretch: 0 ── */
-    if (index.cuts) {
-      const K = index.cuts;
+    {
+      const K = index.cuts || {};
       ok('bridges: a tunnel lies under the ground — no crossing over one set apart for want of room below 0 (streets on the ground, ramps\' feet), its cover short only where listed',
         (C['heights: audit: over a tunnel by a street on the ground (no room below 0, set apart)'] ?? 1) === 0 && (C["heights: audit: over a tunnel on the ground at grade (a ramp's foot: no room below 0, set apart)"] ?? 1) === 0 && (C['heights: audit: below 0 outside a tunnel and its approaches'] ?? 1) === 0,
         `the bake: ${C['heights: crossings over a tunnel (it passes under, below 0)']} crossings over a tunnel, all kept; ${C['heights: audit: tunnel: samples not covered (cover short: open to the sky)']} samples of a tunnel with its cover short (open: the no-room list); ${C['heights: roads below the ground somewhere'] ?? '—'} roads below 0, the lowest ${C['heights: lowest m']} m`);
