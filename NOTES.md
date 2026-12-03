@@ -694,3 +694,16 @@ baseline; tools/gdbg.py: a held route's line and legs; sim/: feel.mjs with this 
   that number (tiles.js signalState: phase = junction · 17.3 s): adding Gardena re-timed every light of the region.
   RULE (streets.py, world.py): the number written out (`sig`) is taken from the crossing's own map nodes (md5 of the
   least node id, mod 100000); `ctl` stays this file's bookkeeping. Proof: b0 (baseline) vs w2 (Gardena) — running.
+- (12:55) b0 (baseline: this code, the atlas of 511cd91, the 52 files) against the tree's committed world: 40 routes
+  differ only in `ctl` (the numbers), 123 tiles only in `s`; 9_7 (x 4500–5000, the box's east edge) in c k m o p s y,
+  by decimetres and by the trees/palms/cars laid along streets: World reads all 52 files, so a street crossing x 5000
+  now runs on past the edge (its clipped line and what is laid from its start move) — even with Gardena at level 0.
+- HELD, by kind (dbg1/dbg2.json from tools/gdbg2.py; pictures pics/held-esa.png, pics/held-spencer.png):
+  (1) gardena-2112-esa, 1.37 m at 9052 m (2420.3, 718.6): the I-405 N exit 398725393 (3 lanes, hw 5.89) turns LEFT
+  across West El Segundo Blvd's middle by the crossover 383087647 (2 lanes, hw 4.06, ~6 m east of the car's left
+  lane); the car turns from its left lane and passes 2.1 m outside the crossover and 0.97 m outside the north roadway.
+  The lane plan's kind (which lanes of a wider ramp go on into a narrower crossover) — deeper; left, written down.
+  (2) gardena-2112-anza-spencer-earl, 2.71 m at 8409 m (3516.2, 8204.2): Del Amo Blvd westbound (two-way 1040461230)
+  splits mid-block at x 3538 into one-way roadways (1529205018 north, 1529205017 south); the link 1529205019 to Earl
+  St leaves 1529205018 on its LEFT at x 3488; the line swings 4 m north of 1529205018's centre (an S into its right
+  lane, then back left to the link). The kind the brief names: the lane plan where a way is split mid-block. Left.
