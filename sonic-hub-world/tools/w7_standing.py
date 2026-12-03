@@ -35,6 +35,7 @@ def quads(A, B):
 
 def load(wd):
     roads, kinds, decks, walks, things = [], [], [], [], []
+    global RAISED; RAISED = []                                     # medians, islands, walks' corners and cut outlines: kerbed, not roadway
     for f in sorted(glob.glob(os.path.join(wd, 'tiles', '*.json'))):
         t = json.load(open(f)); ox, oz = t['i'] * T, t['j'] * T
         for k in t.get('k', []):
@@ -44,10 +45,25 @@ def load(wd):
                 A.append((ox + x / 100, oz + z / 100)); B.append((ox + (x + k[3 + 4 * i]) / 100, oz + (z + k[4 + 4 * i]) / 100))
             if kind in (0, 1):
                 for q in quads(A, B): roads.append(q); kinds.append('street')
+            elif kind in (6, 7, 8):
+                RAISED.extend(quads(A, B))
             elif kind == 3:
                 for i in range(n - 1):
                     q = quads(A[i:i + 2], B[i:i + 2])
                     if q: walks.append((q[0], LineString(A[i:i + 2]), LineString(B[i:i + 2])))
+        for c in t.get('c', []):
+            n = (len(c) - 1) >> 1; P = []; x = z = 0
+            for i in range(n): x += c[1 + 2 * i]; z += c[2 + 2 * i]; P.append((ox + x / 100, oz + z / 100))
+            if n >= 3:
+                g = Polygon(P); g = g if g.is_valid else g.buffer(0)
+                if g.area > 0.01: RAISED.append(g)
+        for w in t.get('w', []):
+            if w[0] == 5: continue                                   # an apron is driven over
+            nr = w[1]; at0 = 2 + 2 * nr; n = (len(w) - at0) >> 1; P = []; x = z = 0
+            for i in range(n): x += w[at0 + 2 * i]; z += w[at0 + 2 * i + 1]; P.append((ox + x / 100, oz + z / 100))
+            if n >= 3:
+                g = Polygon(P); g = g if g.is_valid else g.buffer(0)
+                if g.area > 0.01: RAISED.append(g)
         for o in t.get('o', []):
             P = [(ox + o[1 + 2 * i] / 10, oz + o[2 + 2 * i] / 10) for i in range((len(o) - 1) >> 1)]
             if len(P) >= 3:
@@ -110,7 +126,7 @@ ROUTES = ['esa-att', 'att-anza-1a', 'att-anza-1b', 'att-anza-1c', 'att-anza-2a',
 def main():
     wd, od = sys.argv[1], sys.argv[2]
     roads, kinds, decks, walks, things = load(wd)
-    rt = STRtree(roads); dt = STRtree([d[0] for d in decks]); wt = STRtree([w[0] for w in walks])
+    rr = STRtree(RAISED); rt = STRtree(roads); dt = STRtree([d[0] for d in decks]); wt = STRtree([w[0] for w in walks])
     cor = corridor(wd, ROUTES)
     from shapely.prepared import prep
     pc = prep(cor)
@@ -122,6 +138,8 @@ def main():
             a = math.radians(th['a'] or 0)
             foot = affinity.rotate(box(th['x'] - 2.3, th['z'] - 0.9, th['x'] + 2.3, th['z'] + 0.9), a, origin=(th['x'], th['z']), use_radians=True)
         res = None
+        if any(RAISED[i].contains(pt) for i in rr.query(pt)) and th['kind'] != 'parked car':
+            th['raised'] = True                                      # on a median, an island or a walk: not in the roadway (EDGE still measured to the roadway)
         # roadway on the ground
         cand = rt.query(foot.buffer(0.45 + 0.01))
         dmin, kin, inside = 1e9, None, False
@@ -138,7 +156,8 @@ def main():
                     if depth > 2.6: inside = True; kin = kinds[i] + ' (%.1f m in)' % depth
                     break
                 continue
-            if g.contains(pt): inside = True; kin = kinds[i]; break
+            if g.contains(pt) and not th.get('raised'): inside = True; kin = kinds[i]; break
+            if g.contains(pt): continue
             d = g.distance(pt)
             if d < dmin: dmin, kin = d, kinds[i]
         if inside: res = ('IN', kin, 0.0)
