@@ -193,7 +193,9 @@ load, and what a frame may cost is checked.
   Everything that needs the whole network is worked out there — the streets (below), signal poles, street trees,
   the cars in the lots, the piers of a viaduct (on free ground only: see Bridges). `engine/world/tiles.js` holds the 5 × 5 squares
   round the eye; each is built in a Worker (`tilework.js`, a function with no outer names) into five meshes and a
-  few instanced ones, and dropped 1.5 km on.
+  few instanced ones, and dropped 1.5 km on. A tile's base ground is one square, or, where an open cut passes, `h`:
+  that square with the cuts taken out, as triangles (x, z in decimetres from the tile's corner); a structure's point
+  (`f`) may lie below 0, its flag bit 24 saying it is covered (a tunnel) and bit 25 that a portal stands there.
 - **Streets.** One set of rules lays out every street of a world, the way California lays its streets out
   (`places/<id>/data/streets.py`; the rules are at its head): the lanes of each road from the map's `lanes` and
   `turn:lanes`; a double yellow line between opposite ways, the two-way left-turn lane's solid-and-broken pair,
@@ -285,7 +287,16 @@ load, and what a frame may cost is checked.
   way's grade, every vertical curve (1 m/s² at the way's speed), a ramp's foot on the street it meets, ramps over
   their freeway's deck at its height, all at once and solved to its optimum (scipy's HiGHS), so a height depends on no
   order, a wider map leaves the old ground as it was, and the places with no room are listed (NOTES.md "## heights",
-  "## heights2"). A tunnel lies on the ground (this world has nothing below 0) and what crosses it clears it; the light
+  "## heights2"). The world has ground below 0: a way the map tags a tunnel is a depressed roadway — a cut-and-cover
+  tunnel with open-cut approaches (NOTES.md "## tunnel"). It lies under everything that crosses it by the clearance
+  of a road under a road and is covered along its length (its road 6.6 m under the ground, its ceiling a deck's depth
+  under the surface); the cover yields first where there is no room (open to the sky, listed). What passes over a
+  tunnel is laid first as if the tunnel were not there (two passes): nothing is lifted for one. The ramps that lead
+  into it come down below 0 within their steepest grade (the open cuts). Over an open cut the ground is opened (the
+  tile's base ground is its square with the cuts taken out, `h`) and nothing of the surface is left; a covered
+  stretch leaves the surface as it is. The page draws a cut's roadway as a deck, a retaining wall each side up to the
+  ground with a barrier on it, and under cover the two walls, a ceiling 5 m over the road (darker inside: no lamps)
+  and a portal face at each mouth; the bake audits it over the whole map (`index.json` `cuts`, each 0). The light
   rail's tracks are ways of the same system (their own grade and curve, ordered by `layer`), drawn at their heights;
   the bake counts every crossing of two layers whose order is wrong (`heights: audit: order wrong …`, 0). A ramp that meets a street at grade lies on it across its pavement and is held there, not cut; its
   walk drops to an apron across its mouth, and a walk stops half a metre short of a deck on fill as the tiles draw

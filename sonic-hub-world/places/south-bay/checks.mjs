@@ -1135,7 +1135,7 @@ if (process.env.PART === 'foot') {     // (PART=foot with ROUTES=none: the telep
     const cutEdge = new Set();
     for (const f of fs.readdirSync(new URL('tiles/', dir))) { const [ti, tj] = f.replace('.json', '').split('_').map(Number), t = JSON.parse(fs.readFileSync(new URL('tiles/' + f, dir)));
       for (const e of t.f || []) { const n = (e.length - 6) >> 2; for (let i = 0; i < n; i++) if (e[8 + 4 * i] < -5) { const x = e[6 + 4 * i] / 10 + ti * 500, z = e[7 + 4 * i] / 10 + tj * 500; for (let gx = -2; gx <= 2; gx++) for (let gz = -2; gz <= 2; gz++) cutEdge.add(Math.floor(x / 10 + gx) + ':' + Math.floor(z / 10 + gz)); } } }
-    const onCutEdge = a => Math.abs(a[1]) < 1e-3 && cutEdge.has(Math.floor(a[0] / 10) + ':' + Math.floor(a[2] / 10));
+    const onCutEdge = a => (Math.abs(a[1]) < 1e-3 || Math.abs(a[1] + 0.14) < 1e-3) && cutEdge.has(Math.floor(a[0] / 10) + ':' + Math.floor(a[2] / 10));
     for (const f of fs.readdirSync(new URL('tiles/', dir))) {
       const t = JSON.parse(fs.readFileSync(new URL('tiles/' + f, dir))); if (!(t.f || []).length) continue;
       const [ti, tj] = f.replace('.json', '').split('_').map(Number), g = B.build(t).tile.conc, P = k => [g.pos[3 * k] + ti * 500, g.pos[3 * k + 1], g.pos[3 * k + 2] + tj * 500];
@@ -1211,19 +1211,21 @@ if (process.env.PART === 'foot') {     // (PART=foot with ROUTES=none: the telep
         return best; };
       const segAt = (x, z) => { let best = null; for (const sg of segs.get(Math.floor(x / 20) + ':' + Math.floor(z / 20)) || []) { const dx = sg.x1 - sg.x0, dz = sg.z1 - sg.z0, L = Math.hypot(dx, dz) || 1, t = Math.max(0, Math.min(1, ((x - sg.x0) * dx + (z - sg.z0) * dz) / (L * L))), o = ((x - sg.x0) * -dz + (z - sg.z0) * dx) / L, along = Math.hypot(sg.x0 + dx * t - x, sg.z0 + dz * t - z);
         if (o >= -sg.wl - 0.05 && o <= sg.wr + 0.05 && along < 0.5 && (!best || along < best.along)) best = { ...sg, o, along, ux: dx / L, uz: dz / L }; } return best; };
+      const segsAt = (x, z, r) => (segs.get(Math.floor(x / 20) + ':' + Math.floor(z / 20)) || []).filter(sg => { const dx = sg.x1 - sg.x0, dz = sg.z1 - sg.z0, L = Math.hypot(dx, dz) || 1, t = Math.max(0, Math.min(1, ((x - sg.x0) * dx + (z - sg.z0) * dz) / (L * L))), o = ((x - sg.x0) * -dz + (z - sg.z0) * dx) / L;
+        return o >= -sg.wl - r && o <= sg.wr + r && Math.hypot(sg.x0 + dx * t - x, sg.z0 + dz * t - z) < Math.max(sg.wl, sg.wr) + r && ((x - sg.x0) * dx + (z - sg.z0) * dz) / L > -r && ((x - sg.x0) * dx + (z - sg.z0) * dz) / L < L + r; });   // (every deck of a cut within r of the point: one that is over a covered stretch only where all are)
       const A = [], Bw = [], Cc = [], Dd = []; let n = 0, nCov = 0, rays = 0;
       for (const R of lines) for (let i = 0; i + 4 < R.y.length; i += 4) { if (R.y[i] >= -500) continue; n++;
         const x = R.pts[2 * i] / 1000, z = R.pts[2 * i + 1] / 1000, y = R.y[i] / 1000 - 0.008, hx = R.pts[2 * i + 8] / 1000 - x, hz = R.pts[2 * i + 9] / 1000 - z, hl = Math.hypot(hx, hz) || 1, ux = hx / hl, uz = hz / hl, at = `${R.id} ${(i / 2).toFixed(0)} m (${x.toFixed(0)}, ${z.toFixed(0)})`;
         const sg = segAt(x, z); if (sg && sg.cov) nCov++;
         for (const s of [-0.8, 0.8]) { const w = [x - uz * s, y + 0.5, z + ux * s], h = cast(w, [0, -1, 0], 1.0); if (!h || !h.T.deck || Math.abs(h.t - 0.5) > 0.09) A.push(`${at}: ${h ? (h.T.deck ? `the deck ${(0.5 - h.t).toFixed(2)} m off` : 'not the deck') : 'nothing'} under the ${s < 0 ? 'left' : 'right'} wheel`); }
         if (!sg) { A.push(`${at}: on no deck of a cut`); continue; }
-        for (const [s, lim] of [[-1, sg.wl + sg.o + 1.5], [1, sg.wr - sg.o + 1.5]]) { const open = !(sg.sides & (s < 0 ? 1 : 2)), h = cast([x, y + 1.0, z], [-uz * s, 0, ux * s], open ? 40 : lim + 0.5);
+        for (const [s, lim] of [[-1, sg.wl + sg.o + 1.5], [1, sg.wr - sg.o + 1.5]]) { const open = !(sg.sides & (s < 0 ? 1 : 2)), h = cast([x, y + Math.min(1.0, -y / 2), z], /* (half way up the wall where the cut is shallower than 2 m) */ [-uz * s, 0, ux * s], open ? 40 : lim + 0.5);
           if (!h || !h.T.wall || (!open && h.t > lim)) Bw.push(`${at}: ${s < 0 ? 'left' : 'right'} ${h ? (h.T.wall ? `a wall ${h.t.toFixed(1)} m off (most ${lim.toFixed(1)})` : 'not a wall') : 'no wall'}${open ? ' (side open to another deck)' : ''}`); }
         { const h = cast([x, y + 0.1, z], [0, 1, 0], 120);
           if (sg.cov ? !(h && h.T.dark && h.T.n[1] < -0.9 && h.t + 0.1 >= 4.5 && h.t + 0.1 <= 7.5) : h) Cc.push(`${at}: ${sg.cov ? 'covered' : 'open'}, over the car ${h ? `${(h.t + 0.1).toFixed(2)} m up (${h.T.dark ? 'ceiling' : 'another face'})` : 'nothing'}`); }
         for (let hd = 0; hd < 360; hd += 15) for (const el of [0, 20, 45, 80]) { rays++; const a = hd * Math.PI / 180, e = el * Math.PI / 180, d = [Math.cos(a) * Math.cos(e), Math.sin(e), Math.sin(a) * Math.cos(e)], o = [x, y + 1.2, z], h = cast(o, d, 300);
           if (h && h.T.n[0] * d[0] + h.T.n[1] * d[1] + h.T.n[2] * d[2] > 1e-3) { Dd.push(`${at}: ${hd}° ${el}° up meets a face from behind ${h.t.toFixed(1)} m off at y ${(o[1] + d[1] * h.t).toFixed(2)}`); continue; }
-          if (!h && d[1] > 0) { const t0 = (0 - o[1]) / d[1], gx = o[0] + d[0] * t0, gz = o[2] + d[2] * t0, g = segAt(gx, gz); if (g && g.cov) Dd.push(`${at}: ${hd}° ${el}° up leaves through the ground over a covered stretch at (${gx.toFixed(0)}, ${gz.toFixed(0)})`); } } }
+          if (!h && d[1] > 0) { const t0 = (0 - o[1]) / d[1], gx = o[0] + d[0] * t0, gz = o[2] + d[2] * t0, g = segsAt(gx, gz, 0.3); if (g.length && g.every(q => q.cov)) Dd.push(`${at}: ${hd}° ${el}° up leaves through the ground over a covered stretch at (${gx.toFixed(0)}, ${gz.toFixed(0)})`); } } }
       const L = (l, k = 4) => l.length ? `; ${l.length}: ` + l.slice(0, k).join(' · ') : '';
       ok('bridges: below the ground (a route below −0.5 m, every 2 m) both wheels are on the cut\'s roadway', lines.length > 0 && n > 50 && A.length === 0, `${lines.length} routes, ${n} points below −0.5 m (${nCov} under cover)${L(A)}`);
       ok('bridges: below the ground a wall stands each side within 1.5 m beyond the deck\'s edge', n > 50 && Bw.length === 0, `${n} points${L(Bw)}`);

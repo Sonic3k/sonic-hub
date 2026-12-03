@@ -962,10 +962,10 @@ def build(W, bounds):
                     # other's with the joint plus w: the page squares a piece's end to its last segment, so both ends
                     # are then one cross-section (each squared to its own segment, two ends 0.6° apart left a slit 7 cm
                     # wide 7 m out across I-405's lanes where the exit to Inglewood Ave leaves it)
-                    both = len(row) == 2 and all(joint_w(r, pp, cl, k, e) is not None and ys[k] > HT_UP for e, k in ((0, run[0]), (-1, run[-1])))
+                    both = len(row) == 2 and all(joint_w(r, pp, cl, k, e) is not None and off_(ys[k]) > HT_UP for e, k in ((0, run[0]), (-1, run[-1])))
                     row0 = [q[:] for q in row]
                     for e, k in ((0, run[0]), (-1, run[-1])):
-                        if ys[k] <= HT_UP: continue                                      # (on the ground the street's own surface is under it)
+                        if off_(ys[k]) <= HT_UP: continue                                # (on the ground the street's own surface is under it; below it, in a cut, the walls of two pieces meet at the joint as the parapets do)
                         w1 = joint_w(r, pp, cl, k, e)
                         if w1 is None: continue
                         nb_ = row0[-2] if e else row0[1]; seg = math.hypot(row0[e][0] - nb_[0], row0[e][1] - nb_[1])
@@ -2651,7 +2651,9 @@ def ground_with_cuts(tiles, roads):
         ox, oz = i * T, j * T; sq = sbox(ox, oz, ox + T, oz + T)
         if not sq.intersects(F) or sq.intersection(F).area < 0.01: continue
         Ft = F.intersection(sq); A['tunnel: tiles opened'] += 1
-        if not t.get('n'): t['h'] = [[0] + outline(g, ox, oz) for g in holes_out(sq.difference(F))]
+        if not t.get('n'):                                                         # (as triangles, decimetres from the tile's corner: an outline with a long notch, rounded to decimetres, is not simple, and the page's ear cutting then drops a corner across the cut — the ground drawn over it, bake3)
+            import shapely
+            t['h'] = [[v for x, z in list(q.exterior.coords)[:3] for v in (int(round((x - ox) * 10)), int(round((z - oz) * 10)))] for q in shapely.constrained_delaunay_triangles(sq.difference(F)).geoms if q.area > 1e-6]
         for k in ('u', 'a', 'o'):                                                  # land use, areas, the paving where streets meet: the cut's footprint taken out
             new = []
             for v in t.get(k, []):
@@ -2689,7 +2691,7 @@ def ground_with_cuts(tiles, roads):
         if Ft.is_empty: continue
         geo = []
         if not t.get('n') and not t.get('h'): geo.append(sq)
-        for g in t.get('h', []): geo.append(SPolygon(pts(g, 1, 10, ox, oz)).buffer(0))
+        for g in t.get('h', []): geo.append(SPolygon(pts(g, 0, 10, ox, oz)).buffer(0))
         for k in ('u', 'a', 'o'): geo += [SPolygon(pts(v, 1, 10, ox, oz)).buffer(0) for v in t.get(k, []) if len(v) >= 7]
         for v in t.get('k', []):
             n = (len(v) - 1) // 4; x = z = 0; P = []; Q = []
