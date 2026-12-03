@@ -2639,6 +2639,7 @@ CLOSE_L, CLOSE_R = 1 << 26, 1 << 27       # a point's bits (walls): the segment 
 RAIL_L, RAIL_R = 1 << 28, 1 << 29         # a point's bits (parapet): the segment from it to the next has a rail on the left, right — its edge is the outer edge of the decks at its height there (walls_closing_fill; tilework.js)
 END_CLOSED = 1 << 30                      # a point's bit (parapet): this end of the piece (its first or last point) is closed — a wall down to the ground and a rail across it (closing_ends; tilework.js)
 RAIL_STARTS = []                          # [x, z, h, tile, piece, what is there]: where a rail on an outer edge begins at height facing its traffic (index.json `rail_starts`)
+RAIL_ON = 8.0                             # m (parapet): a rail that begins within this of where another's run ends, behind it, goes on from it (the edges of two decks at a joint lie up to a lane and a shoulder apart — 6.1 m at (800, −919); GUESSED)
 CUSH_D, CUSH_ROWS, CUSH_PAIR = 0.9, 5, 3.0   # m, rows, m (parapet): a crash cushion's sand barrels — about 3 ft across (GUESSED: A81A not read), five rows; two rails beginning within 3 m of each other share one nose
 WALL_UP = 0.005                           # m (walls): a deck's side is closed by its wall wherever it stands above the ground — not only from 0.25 m up, where its parapet begins: the 0–0.25 m under a ramp's low end was open, and an eye in the cut beside it saw in under the deck to the back of its far wall (esa-amie-inglewood 3254 m, bake walls/bake2)
 FILL_SEAM = 0.2                           # m: a deck's edge is in another's fill where the point this far outside it is (a seam narrower than this between two decks side by side is taken as closed)
@@ -2859,7 +2860,7 @@ def rails_on_outer_edges(tiles, counts, within):
     # "Crash Cushion - Sand Filled (Unidirectional)"; the sheets themselves NOT read). Its plain shape, GUESSED: an
     # array of sand barrels CUSH_D across, CUSH_ROWS rows, as wide at the rail's end as the rails that begin there
     # (two beginning within CUSH_PAIR of each other — a gore — are one nose) and one barrel at its front (tile `d`).
-    ends_, ix = [], {}
+    ends_, old_, ix = [], [], {}                                             # (old_: where a parapet that stood before begins so — a partner at a nose, never given a cushion of its own: nothing changes where a rail stood)
     for ij, fi, F, X, Z, H, FL, WL, WR, R in pieces:
         n = len(X)
         for k in range(n - 1): ix.setdefault((round(X[k + 1], 1), round(Z[k + 1], 1)), []).append((F, FL, k))
@@ -2869,13 +2870,15 @@ def rails_on_outer_edges(tiles, counts, within):
         if F[0] >= 2: continue                                                     # (a street's bridge: two ways, no gore)
         for bit, rb, s, W_ in ((1, RAIL_L, -1, WL), (2, RAIL_R, 1, WR)):
             for k in range(n - 1):
-                if not (FL[k] & rb) or (FL[k] & FL[k + 1] & bit) or H[k] <= 0.3: continue
+                if not rail_at(FL, k, bit, rb) or H[k] <= 0.3: continue
                 if k > 0 and rail_at(FL, k - 1, bit, rb): continue
                 if k == 0 and any(rail_at(FL2, k2, bit, RAIL_L if bit == 1 else RAIL_R) for F2, FL2, k2 in ix.get((round(X[0], 1), round(Z[0], 1)), ()) if F2 is not F): continue   # (the rail goes on from the piece before)
                 fx, fz = unit(X[k + 1] - X[k], Z[k + 1] - Z[k])
-                ends_.append((X[k] + s * R[k][0] * W_[k], Z[k] + s * R[k][1] * W_[k], H[k], fx, fz, -s * R[k][0], -s * R[k][1], (ij, fi)))
+                (ends_ if not (FL[k] & FL[k + 1] & bit) else old_).append((X[k] + s * R[k][0] * W_[k], Z[k] + s * R[k][1] * W_[k], H[k], fx, fz, -s * R[k][0], -s * R[k][1], (ij, fi)))
     # Which of them are a blunt end: not where a run of another rail (a parapet or such a rail, of another piece) ends
-    # within CUSH_PAIR at its height — the outer edge going on from piece to piece, offset at a joint (bake1: 83 starts, most of
+    # within CUSH_PAIR of it (back to back) or within RAIL_ON behind it, at its height (bake2: a ramp drawn from its freeway's middle line begins 6.2 m off where the
+    # wider deck's parapet ends — its lane is that deck's outer lane going on, and the routes drive there: an array laid
+    # 'clear of its travelled way' by its drawn line stood in it, (793, −926), 10 routes held) — the outer edge going on from piece to piece, offset at a joint (bake1: 83 starts, most of
     # them that). The rest get the cushion: two beginning within CUSH_PAIR of each other, each outside the other's edge,
     # along one traffic, are one nose (a gore), its array on the seam; one alone, its array just inside its edge. Rows
     # upstream of the end only while every barrel stays clear of every deck's travelled way (lanes × 12 ft about its
@@ -2895,20 +2898,22 @@ def rails_on_outer_edges(tiles, counts, within):
     def in_lane(x, z, h):
         return any(abs(min(q[1], q[2]) - h) < DK.DEPTH or abs(max(q[1], q[2]) - h) < DK.DEPTH for q in (lanes_[k] for k in ltree.query(SPoint(x, z).buffer(CUSH_D / 2), predicate='intersects')))
     def goes_on(g):
-        return any(q[3] != g[7] and abs(q[2] - g[2]) < 0.5 and 1e-3 < math.hypot(q[0] - g[0], q[1] - g[1]) < CUSH_PAIR for i in (-1, 0, 1) for j in (-1, 0, 1) for q in rgrid.get((int(g[0] // 10) + i, int(g[1] // 10) + j), ()))
+        return any(q[3] != g[7] and abs(q[2] - g[2]) < 0.5 and 1e-3 < math.hypot(q[0] - g[0], q[1] - g[1]) < (RAIL_ON if (q[0] - g[0]) * g[3] + (q[1] - g[1]) * g[4] < 0.5 else CUSH_PAIR) for i in (-1, 0, 1) for j in (-1, 0, 1) for q in rgrid.get((int(g[0] // 10) + i, int(g[1] // 10) + j), ()))
     blunt = [g for g in ends_ if not goes_on(g)]
     RAIL_STARTS[:] = [[round(g[0], 1), round(g[1], 1), round(g[2], 2), '%d_%d' % g[7][0], g[7][1], 'goes on from another rail' if g not in blunt else ''] for g in ends_]
-    used = [False] * len(blunt); n_nose = n_cush = n_left = 0
+    cand = blunt + old_; used = [False] * len(cand); n_nose = n_cush = n_left = 0
     for a, A in enumerate(blunt):
         if used[a]: continue
         grp = [A]; used[a] = True
-        for b in range(a + 1, len(blunt)):
-            Bq = blunt[b]
+        for b in range(a + 1, len(cand)):
+            Bq = cand[b]
             if used[b] or Bq[7] == A[7] or math.hypot(Bq[0] - A[0], Bq[1] - A[1]) >= CUSH_PAIR or Bq[3] * A[3] + Bq[4] * A[4] <= 0.9: continue
             if (Bq[0] - A[0]) * A[5] + (Bq[1] - A[1]) * A[6] > 0.05 or (A[0] - Bq[0]) * Bq[5] + (A[1] - Bq[1]) * Bq[6] > 0.05: continue   # (each outside the other's edge)
             grp.append(Bq); used[b] = True
+        if len(grp) < 2:                                                           # (a rail beginning alone, no gore: what lies upstream is its own or another deck's roadway, drawn or not — bake2: an array there stood where the routes drive, (793, −926). Left, listed)
+            n_left += 1; RAIL_STARTS[ends_.index(A)][5] = 'blunt: begins alone, no gore (left)'; continue
         fx, fz = unit(sum(g[3] for g in grp), sum(g[4] for g in grp)); cx_, cz_ = -fz, fx   # (along the traffic, and across it)
-        if len(grp) == 1: g = grp[0]; Cx, Cz, wn = g[0] + g[5] * CUSH_D / 2, g[1] + g[6] * CUSH_D / 2, CUSH_D
+        if False: pass
         else:
             Cx, Cz = sum(g[0] for g in grp) / len(grp), sum(g[1] for g in grp) / len(grp)
             o = [(g[0] - Cx) * cx_ + (g[1] - Cz) * cz_ for g in grp]; wn = max(o) - min(o) + CUSH_D; Cx, Cz = Cx + cx_ * (max(o) + min(o)) / 2, Cz + cz_ * (max(o) + min(o)) / 2
@@ -2922,11 +2927,12 @@ def rails_on_outer_edges(tiles, counts, within):
         i_, j_ = int(math.floor(Cx / T)), int(math.floor(Cz / T))
         if len(out) < 3 or (i_, j_) not in tiles:
             n_left += 1
-            for g in grp: RAIL_STARTS[ends_.index(g)][5] = 'blunt: no room for a cushion clear of the lanes (left)'
+            for g in grp:
+                if g in ends_: RAIL_STARTS[ends_.index(g)][5] = 'blunt: no room for a cushion clear of the lanes (left)'
             continue
-        for g in grp: RAIL_STARTS[ends_.index(g)][5] = 'a crash cushion, %d rows' % ((len(out) - 1) // 2 and min(CUSH_ROWS, r + (0 if any(in_lane(x, z, h) for x, z in row) else 1)))
+        for g in [g for g in grp if g in ends_]: RAIL_STARTS[ends_.index(g)][5] = 'a crash cushion, %d rows' % ((len(out) - 1) // 2 and min(CUSH_ROWS, r + (0 if any(in_lane(x, z, h) for x, z in row) else 1)))
         tiles[(i_, j_)].setdefault('d', []).append(out[:1] + [int(round((v - (i_ if q % 2 == 0 else j_) * T) * 10)) for q, v in enumerate(out[1:])]); n_nose += 1
-    counts['bridges: rails beginning at height facing their traffic, going on from another rail (no end)'] = len(ends_) - len(blunt); counts['bridges: blunt rail ends left, no room for a cushion clear of the lanes'] = n_left
+    counts['bridges: rails beginning at height facing their traffic, going on from another rail (no end)'] = len(ends_) - len(blunt); counts['bridges: blunt rail ends left (alone, no gore; or no room clear of the lanes)'] = n_left
     counts['bridges: rails beginning at height facing their traffic (on a deck\'s outer edge)'] = len(ends_); counts['bridges: crash cushions at their ends (noses)'] = n_nose; counts['bridges: crash cushions: barrels'] = n_cush
     counts['bridges: rails on a deck\'s outer edge where it parts from another (segments)'] = n_rail; counts['bridges: rails on a deck\'s outer edge where it parts from another, m'] = round(m_rail, 1)
     counts['bridges: ends of a piece closed (a wall and a rail across the open stretch)'] = n_end; counts['bridges: ends of a piece closed, m'] = round(m_end, 1)
