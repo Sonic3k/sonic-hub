@@ -563,3 +563,45 @@ outlines, rdiff.py route lines; p0c/p0d … the scratch bakes and their logs). C
   LOOK wanted (not asked yet): (2382, −411) — is there a planted island there between two roadways?
 - places/esa-el-segundo-2015/streets.js: every bake of this code rewrites it (ring starts); restored after each
   scratch bake; the conductor's bake will change it (bytes; same shapes).
+
+### B. A way cut by its height was two legs to the route builder — the plan made of the map's way
+- Cause in the code (world.py route(), "consecutive pieces of one street read as one leg"): pieces were joined into
+  one leg only when they carried the same NAME (and ran on within 25°); links have none, so a ramp cut by
+  split_by_height ('<id>#0', '#1') was two legs, the line blended between them at the cut. And even a named leg kept
+  its pieces as separate segs for the lane plan: each resampled at 2 m from its own start, its lane change placed by
+  its own length (d0/d1), lane_plan per piece — so the cut moved a line wherever it fell.
+- Rule: pieces cut off one way of the map are one way to whatever makes the lane plan and the routes' lines —
+  merged into one leg by the way's id (way_of: the id before '#' or '~'), named or not; and for the lane plan
+  (whole_ways) consecutive pieces of a cut BY HEIGHT are joined back into the map's way: its points without the
+  node the cut put in ('<id>@<k>', on the way's own line), the first piece's record (same tags), every piece's islands
+  ('recs'); heights still read of the pieces. A cut where a known width begins (cut_ways '~', at a map node) is a
+  change of the street's plan: its pieces stay segs with their own widths (first tried joined: Spencer St lines
+  moved 0.15 m — wrong, undone in fc861d7). The bake's log names, per route, the ways it planned whole.
+- Proof as stated: HT_UP — the height cut's threshold (world.py HT_UP 0.15; not "2.0"): p3 HT_UP 0.10 against p0d
+  0.15 (same code 84e5497; roads 3863 vs 3865 pieces, structure 64377 vs 64291 m: ways cut in other places): the
+  40 routes' pts IDENTICAL to the millimetre; offered 40, held 0; routes' audit all 0 (leaves pavement > 1 m 0,
+  slope push > 1.8 m/s² 0, parapet 0, no deck 0, kerb 0). HT_UP 0.5 (p2b): 3898 pieces; held 28 — the slope push
+  2.8–3.2 m/s² of the 0.5 m step each piece off the ground fades in over GROUND_FADE (heights, not plan) — and the
+  12 offered identical. BUT: at 0.15 and 0.10 no route crosses a way cut by height at all (the log line is absent in
+  p0d and p3), so this proof cannot fail here; it holds by construction, it does not test the rule.
+- Harsher scratch test (order_world.py TESTCUT=1, p5): every way on the ground ≥ 60 m cut at 0.37 of its length as
+  split_by_height cuts (2138 ways; heights unchanged): 39 routes plan cut ways whole (2–36 each); offered 40, held
+  0, audit 0. Lines: 10 identical, 30 move at FOUR places only (rdiff2.py): Inglewood Ave (3116, 5450) ≤ 0.196 m over
+  ~410 m; (3108, 5490) ≤ 0.015 m over ~100 m; Hawthorne Blvd (3797–3815, 7813–7976) ≤ 0.04–0.2 m; and 3.25 m at
+  (3815.6, 7894.9) on anza-att-hawthorne / anza-esa-hawthorne (a lane chosen otherwise, s 1486–2058). GUESSED cause,
+  not measured: what the streets' layout makes of a way's END — its lane profile per piece (turn pockets within 45 m
+  of an end where the street goes on as another way, streets.py ~1169; islands per piece) — which the lane plan reads
+  of the first piece's record. A cut by height falls where a street becomes a structure, which the streets do not lay
+  out as a street; a mid-block cut on the ground (only this test makes them) is a different thing. NOT fixed: left.
+- Against the tree's present routes (bake10, 8bd0122): p0c/p0d's 40 route files are byte-identical — NO route moves.
+  The ten at Inglewood (heights2 4c, 1.11 m) moved between two SOLVERS of heights; with today's heights that ramp is
+  no longer cut by its height (no route plans a cut way whole in p0d), so nothing moves now.
+
+### State (stop)
+- Branch ai/w6-order (from 31a9788), code + NOTES only; the scratch bakes p0c/p0d (= code), p1b, p3, p5 in
+  /home/claude/esa/order. p0c and p0d are byte-identical (tiles, routes, index): the bake is repeatable.
+- Left, most important first: (1) the conductor's bake will change 143 tiles' bytes (rings started canonically) and
+  the shapes listed under A (7 islands gone, 7 reshaped: LOOK at (2382, −411) first); every route file stays as it
+  is; (2) B's harsher test: a mid-block cut still moves lines at four places (guessed: the streets' lane profile at
+  a way's end) — only if cuts on the ground ever come; (3) the float-only order dependences listed (areas against
+  thresholds) left as they are.
