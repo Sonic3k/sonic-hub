@@ -35,7 +35,7 @@ The rules (what is drawn where the map does not say otherwise):
   · Where a street's width changes from one piece to the next it tapers over 24 m.
 
 Everything is in metres in the world's frame (x east, z south). Sides: +1 is the right of a line's own direction."""
-import bisect, math, collections, heapq
+import bisect, math, collections, heapq, hashlib
 import shapely
 from shapely.geometry import Polygon, LineString, Point
 from shapely.geometry.polygon import orient
@@ -674,7 +674,11 @@ def layout(W, roads, service, drives=(), median_w=None, islands=None, crosswalks
         for l in legs:
             if l['pairR'] is not None: l['pave'] = l['pairR']['pave'] = max(l['pave'], l['pairR']['pave'])
         ji = len(junctions)
-        j = dict(nodes=nodes, p=(cx, cz), legs=legs, signal=any(m in signal for m in nodes), ctl=ji, mapped=False, outline=None,
+        # `ctl` is the crossing's place in this bake's list (for this file's own bookkeeping); `sig` is the number its
+        # signals run by (tiles' `s`, routes' `ctl`: the page's phase is sig · 17.3 s) — taken from the crossing's own map
+        # nodes, so that ground added anywhere else does not renumber, and so re-time, every light of the region
+        sig = int(hashlib.md5(('junction|' + min(map(str, nodes))).encode()).hexdigest()[:8], 16) % 100000
+        j = dict(nodes=nodes, p=(cx, cz), legs=legs, signal=any(m in signal for m in nodes), ctl=ji, sig=sig, mapped=False, outline=None,
                  across=any(p <= C for p in WAYX))
         allway = any(('all', m) in stops for m in nodes)
         for l in legs:
@@ -934,7 +938,7 @@ def layout(W, roads, service, drives=(), median_w=None, islands=None, crosswalks
             else:
                 far = max([((q[0] - l['P'][0]) * u[0] + (q[1] - l['P'][1]) * u[1]) for q in (j['outline'] or [])] or [8.0])
                 px, pz = l['P'][0] + u[0] * (far + 1.3) + rt[0] * (r['hw'] + 1.4), l['P'][1] + u[1] * (far + 1.3) + rt[1] * (r['hw'] + 1.4)
-                poles.append((px, pz, math.degrees(math.atan2(u[1], u[0])), r['hw'] + 0.9, 0 if abs(u[1]) >= abs(u[0]) else 1, j['ctl']))
+                poles.append((px, pz, math.degrees(math.atan2(u[1], u[0])), r['hw'] + 0.9, 0 if abs(u[1]) >= abs(u[0]) else 1, j['sig']))
 
     # ── the crosswalks, painted ──
     for line, style in xings:

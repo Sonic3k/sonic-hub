@@ -675,3 +675,22 @@ outlines, rdiff.py route lines; p0c/p0d … the scratch bakes and their logs). C
   is; (2) B's harsher test: a mid-block cut still moves lines at four places (guessed: the streets' lane profile at
   a way's end) — only if cuts on the ground ever come; (3) the float-only order dependences listed (areas against
   thresholds) left as they are.
+
+## gardena (round 6, worker `gardena`, 3/12 12:30 VN; branch ai/w6-gardena from origin/ai/w6-heights 511cd91)
+Brief /home/claude/esa/gardena-brief.md. Scratch /home/claude/esa/gardena/ (osm/: the 48 blocks + b5_3…b8_3; w1, w2:
+bakes of this tree with Gardena at level 1; base/ + b0: the same code with the atlas of 511cd91 (Gardena level 0), the
+baseline; tools/gdbg.py: a held route's line and legs; sim/: feel.mjs with this tree's drive.js).
+- c088ed4 THE LINE: atlas `gardena-2112` level 0 → 1, its `note` dropped, `guess` kept. blocks.txt NOT changed: the
+  `# for gardena-2112` after b5_3…b8_3 is what builds them (world.py main(): a block beyond the box, x > 5000, is built
+  only when tagged for a place at level ≥ 1; an untagged one — b5_6 — is not built), and fetch.py already fetches them
+  (it reads the line before `#`). Dropping the tag would leave the place on no ground.
+- w1 (511cd91 code + the line, 52 blocks): kerb spot on West 157th Street, car [7815.23, 3757.37, 90.9°], he
+  [7809.2, 3759.54, 70.3°]; 12 new routes made, 10 offered, 2 held ("the line leaves the pavement": gardena-2112-esa
+  1.37 m at 9052 m, gardena-2112-anza-spencer-earl 2.71 m at 8409 m). Against the tree's world: all 40 old route LINES
+  equal, but every route file differs in `ctl`'s junction numbers; 122 old tiles differ only in `s` (the signal
+  poles' junction number), 9_7 (the old east edge in Gardena's row) in everything; 21 tiles new.
+- CAUSE (a fault of kind): a crossing's signal number was its index in the bake's list of crossings (streets.py
+  `ctl = len(junctions)`), so ground added anywhere renumbers every crossing after it — and the page times a light by
+  that number (tiles.js signalState: phase = junction · 17.3 s): adding Gardena re-timed every light of the region.
+  RULE (streets.py, world.py): the number written out (`sig`) is taken from the crossing's own map nodes (md5 of the
+  least node id, mod 100000); `ctl` stays this file's bookkeeping. Proof: b0 (baseline) vs w2 (Gardena) — running.

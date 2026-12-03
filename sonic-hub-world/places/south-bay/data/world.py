@@ -2153,12 +2153,12 @@ def route(W, roads, service, S, spec):
             over = lambda i: (p[i][0] - qx) * u[0] + (p[i][1] - qz) * u[1]            # how far past the line a point of the path is
             c = next((i for i in range(1, len(p)) if math.hypot(p[i][0] - qx, p[i][1] - qz) < 25 and over(i - 1) <= 0 < over(i) and math.cos(th[i]) * u[0] + math.sin(th[i]) * u[1] > 0.5), None)
             if c is None: continue
-            if ctl and ctl[-1][2] == j['ctl'] and cl[c] - ctl[-1][0] < 60: continue    # (the same crossing again)
+            if ctl and ctl[-1][2] == j['sig'] and cl[c] - ctl[-1][0] < 60: continue    # (the same crossing again)
             # the path is the back axle's and the bumper is 3.75 m ahead of it: it stops half a metre short of the line
             cross = cl[c - 1] + (cl[c] - cl[c - 1]) * -over(c - 1) / max(1e-9, over(c) - over(c - 1))
             at_stop = cross - 4.25; bx, bz = at(p, cl, at_stop)[0]; bump = (bx + u[0] * 3.75 - qx) * u[0] + (bz + u[1] * 3.75 - qz) * u[1]
             assert -0.8 < bump < -0.05, ('the car would not stop at the line', spec['id'], round(at_stop, 1), round(bump, 2))
-            ctl.append([round(at_stop, 1), 0 if j['signal'] else 1, j['ctl'], 0 if abs(u[1]) >= abs(u[0]) else 1])
+            ctl.append([round(at_stop, 1), 0 if j['signal'] else 1, j['sig'], 0 if abs(u[1]) >= abs(u[0]) else 1])
     # a gate on a part drawn by hand (the arm at a parking structure's portal): the bumper stops half a metre short of it
     for gx, gz in spec.get('gates', ()):
         c = next((i for i in range(1, len(p)) if abs(p[i][1] - gz) < 2.0 and (p[i - 1][0] - gx) * (p[i][0] - gx) <= 0 and yy[i] < 0.5), None)
@@ -2173,7 +2173,7 @@ def route(W, roads, service, S, spec):
         assert c is not None, ('the path does not pass a signal it was given', spec['id'], sx, sz)
         j = min((q for q in S['junctions'] if q['signal']), key=lambda q: math.hypot(q['p'][0] - sx, q['p'][1] - sz))
         assert math.hypot(j['p'][0] - sx, j['p'][1] - sz) < 60.0, ('no signal near a point said to be governed by one', spec['id'], sx, sz)
-        ctl.append([round(cl[c] - 4.25, 1), 0, j['ctl'], 0 if abs(math.sin(th[c])) >= abs(math.cos(th[c])) else 1])
+        ctl.append([round(cl[c] - 4.25, 1), 0, j['sig'], 0 if abs(math.sin(th[c])) >= abs(math.cos(th[c])) else 1])
     # the turns, for the indicators: where the heading swings more than 35°
     hd, W12 = th, 12 * PM                                                          # 12 m of line
     tl, i = [], 0
