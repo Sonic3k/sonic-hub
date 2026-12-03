@@ -1009,3 +1009,9 @@ the two commands — rerun them as they are after a restart, a finished log is s
   esa-amie-hawthorne+att-anza-2c (both runs: all 62 passed), hueoi-att+att-hueoi+hueoi-anza-emerald (both: all 81
   passed), the arrivals (all 64 passed), the whole file on 29d768e (logs2: 265/265). No FAIL line in any of them;
   the scenes ran once each (esa 54/54, anza 41/41, pho-hue-oi 30/30, van-bao 35/35).
+- Second bake (w5) byte-identical to a3c0b03's world (diff -rq: 0). Whole file on a3c0b03's build (logs3): 264/264 —
+  "no held route is offered — 8 held, none offered"; places: 40 pairs, 44 offered, 8 held. STATE at 18:00: DONE.
+  Left, most important first: (1) the lane plan where a road becomes or stops being a divided pair mid-block (Prairie
+  Ave by Del Amo, Manhattan Beach/Prairie, Del Amo × Hawthorne's knot; the 8 held Gardena routes); (2) the audit
+  skips the hand-built sites (on_site) — their floors are not the tiles'; (3) att-esa's red at some start clocks
+  (feel's note); (4) walls' left items (a gore's outer edge without a parapet; open piece ends).
