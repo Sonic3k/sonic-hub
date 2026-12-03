@@ -977,12 +977,12 @@ def build(W, bounds):
         def foot(k, o):
             a = pp[max(0, k - 1)]; b = pp[min(len(pp) - 1, k + 1)]; ux, uz = unit(b[0] - a[0], b[1] - a[1]); return pp[k][0] - uz * o, pp[k][1] + ux * o
         for k in range(len(pp) - 1):
-            if max(ys[k], ys[k + 1]) <= 0.25: continue
+            if max(ys[k], ys[k + 1]) <= WALL_UP: continue                       # (walls: tested wherever a wall may stand — the deck above the ground at all)
             for bit, o in ((64, -wl), (128, wr)):
                 A, B = foot(k, o + (TL[k] if o < 0 else -TR[k])), foot(k + 1, o + (TL[k + 1] if o < 0 else -TR[k + 1]))
                 if len(ttree.query(SLine([A, B]).buffer(0.3, quad_segs=2), predicate='intersects')) or any(paved(x, z, 0.3) for x, z in (A, B, ((A[0] + B[0]) / 2, (A[1] + B[1]) / 2))): fl[k] |= bit; fl[k + 1] |= bit
                 else: continue
-                if min(ys[k], ys[k + 1]) < PIER_UP and not (fl[k] & 32 and fl[k + 1] & 32) and len(wtree.query(SLine([A, B]).buffer(0.3, quad_segs=2), predicate='intersects')) and SHEET[1] is None:   # (a deck on fill whose edge hangs over a walk: the audit — none, WALK_CLEAR)
+                if max(ys[k], ys[k + 1]) > 0.25 and min(ys[k], ys[k + 1]) < PIER_UP and not (fl[k] & 32 and fl[k + 1] & 32) and len(wtree.query(SLine([A, B]).buffer(0.3, quad_segs=2), predicate='intersects')) and SHEET[1] is None:   # (a deck on fill whose edge hangs over a walk: the audit — none, WALK_CLEAR)
                     counts['bridges: deck edge on fill over a walk or apron, no wall'] += 1; OVER_WALK.append([round((A[0] + B[0]) / 2, 1), round((A[1] + B[1]) / 2, 1)])
         counts['bridges: points where a wall would stand on paving (none stands)'] += sum(1 for k in range(len(pp)) if fl[k] & 192)
         for e, n in ((0, r['nd'][0]), (-1, r['nd'][-1])):                        # a deck that meets a way on the ground meets it at the ground's level: no step
@@ -1182,13 +1182,13 @@ def build(W, bounds):
                 new = fl[:]
                 for i in range(n - 1):
                     j = i + 1
-                    if max(H[i], H[j]) <= 0.25 or ((fl[i] & 32) and (fl[j] & 32)): continue     # (on the ground, or a bridge's span: no wall)
+                    if max(H[i], H[j]) <= WALL_UP or ((fl[i] & 32) and (fl[j] & 32)): continue     # (on the ground, or a bridge's span: no wall)
                     for bit, side in ((64, 1), (128, 2)):
                         if not (((fl[i] & side) and (fl[j] & side)) or fl[i] & (CLOSE_L if side == 1 else CLOSE_R)) or ((fl[i] & bit) and (fl[j] & bit)): continue   # (no edge there nor a wall closing fill (walls), or no wall already)
                         A = ft(i, -WL[i] if bit == 64 else WR[i]); B = ft(j, -WL[j] if bit == 64 else WR[j])
                         if len(ttree.query(SLine([A, B]).buffer(0.3, quad_segs=2), predicate='intersects')) or any(paved(x, z, 0.3) for x, z in (A, B, ((A[0] + B[0]) / 2, (A[1] + B[1]) / 2))):
                             new[i] |= bit; new[j] |= bit; n_side += 1
-                            if min(H[i], H[j]) < PIER_UP and len(wtree.query(SLine([A, B]).buffer(0.3, quad_segs=2), predicate='intersects')):   # (the audit, as in structure(): a deck on fill whose edge hangs over a walk)
+                            if max(H[i], H[j]) > 0.25 and min(H[i], H[j]) < PIER_UP and len(wtree.query(SLine([A, B]).buffer(0.3, quad_segs=2), predicate='intersects')):   # (the audit, as in structure(): a deck on fill whose edge hangs over a walk)
                                 counts['bridges: deck edge on fill over a walk or apron, no wall'] += 1; OVER_WALK.append([round((A[0] + B[0]) / 2, 1), round((A[1] + B[1]) / 2, 1)])
                 for i in range(n):
                     if fl[i] & 16 and over_paving(X[i], Z[i], U[i][0], U[i][1], WL[i], WR[i]): new[i] &= ~16; n_abut += 1
@@ -2633,6 +2633,7 @@ ESA_TRAFFIC = [((-125.6, -279.9), (-116.5, 281.2), 15.0), ((-100.7, 267.9), (-10
 ESA_DIR = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'esa-el-segundo-2015'))
 ROUTE_AUDIT, HELD_ROUTES, DECK_AUDIT = {}, [], {}
 CLOSE_L, CLOSE_R = 1 << 26, 1 << 27       # a point's bits (walls): the segment from it to the next has a wall closing its fill on the left, right, where no parapet stands (tilework.js)
+WALL_UP = 0.005                           # m (walls): a deck's side is closed by its wall wherever it stands above the ground — not only from 0.25 m up, where its parapet begins: the 0–0.25 m under a ramp's low end was open, and an eye in the cut beside it saw in under the deck to the back of its far wall (esa-amie-inglewood 3254 m, bake walls/bake2)
 FILL_SEAM = 0.2                           # m: a deck's edge is in another's fill where the point this far outside it is (a seam narrower than this between two decks side by side is taken as closed)
 FILL_OPEN = []                            # [x, z, m, tile, piece]: a deck on fill open at its side (index.json; none)
 FILL_THROUGH = []                         # [x, z, y, tile, piece]: half metres of a wall closing fill that stand over another deck lower down (index.json: the step between two decks a little apart in height)
@@ -2680,7 +2681,7 @@ def walls_closing_fill(tiles, counts, audit=False):
         n = len(X)
         for i in range(n - 1):
             j = i + 1
-            if max(H[i], H[j]) <= 0.25 or min(H[i], H[j]) < -0.05 or (FL[i] & 32 and FL[j] & 32): continue   # (on the ground, in a cut — its own walls and audit —, a bridge's span: fascia and soffit)
+            if max(H[i], H[j]) <= WALL_UP or min(H[i], H[j]) < -0.05 or (FL[i] & 32 and FL[j] & 32): continue   # (on the ground, in a cut — its own walls and audit —, a bridge's span: fascia and soffit)
             L = math.hypot(X[j] - X[i], Z[j] - Z[i]); m = max(1, int(math.ceil(L / 0.5)))
             for bit, cb, nb, s, w0, w1 in ((1, CLOSE_L, 64, -1, WL[i], WL[j]), (2, CLOSE_R, 128, 1, WR[i], WR[j])):
                 on = FL[i] & FL[j] & bit
@@ -2689,7 +2690,7 @@ def walls_closing_fill(tiles, counts, audit=False):
                 for q in range(m):
                     t = (q + 0.5) / m; rx, rz = R[i][0] + (R[j][0] - R[i][0]) * t, R[i][1] + (R[j][1] - R[i][1]) * t; w = w0 + (w1 - w0) * t; y = H[i] + (H[j] - H[i]) * t
                     x0, z0 = X[i] + (X[j] - X[i]) * t, Z[i] + (Z[j] - Z[i]) * t
-                    if y <= 0.25: continue
+                    if y <= WALL_UP: continue
                     out.append((in_fill(x0 + s * rx * (w + FILL_SEAM), z0 + s * rz * (w + FILL_SEAM), y, (ij, fi)), x0 + s * rx * w, z0 + s * rz * w, y))
                 if not audit:
                     if not all(c for c, _, _, _ in out): F[9 + 4 * i] |= cb; FL[i] |= cb
