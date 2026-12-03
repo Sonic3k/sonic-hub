@@ -1182,6 +1182,13 @@ if (process.env.PART === 'foot') {     // (PART=foot with ROUTES=none: the telep
        in an open cut nothing over it; (d) from the driver's eye, rays every 15° of heading at 0°, 20°, 45°, 80° up meet a
        face from its front or leave through the open top — never a face from behind, never out through the ground over a
        covered stretch: 0 ── */
+    // (worker parapet, round 7) a paved surface's outer edge carries the barrier: the bake's audit over the whole map
+    // (world.py edges_audit, index.json edge_audit) — no metre of a deck's edge over a drop of more than a kerb with
+    // neither a rail nor another deck joining it at its height, and no end of a piece open to a drop but at the data's edge
+    { const E = index.edge_audit || {}, m = E["a deck's edge over a drop of more than a kerb with no rail and no deck joining it at its height, m"], ends = E["ends of a piece open to a drop, not at the data's edge"];
+      ok('bridges: every deck\'s outer edge over a drop has its rail, where two decks part too, and every end of a piece off the ground meets a surface, is closed, or is the data\'s edge (the bake, over the whole map)',
+        m === 0 && ends === 0 && Array.isArray(index.edge_open) && index.edge_open.length === 0,
+        `open edge ${m ?? '—'} m in ${E['places of it (within 20 m one)'] ?? '—'} places (the corridor ${E['corridor: places of an open edge'] ?? '—'}); ends open ${ends ?? '—'}, at the data's edge ${E["ends of a piece open to a drop at the data's edge (left: the map goes on beyond it)"] ?? '—'}; rails on outer edges ${C["bridges: rails on a deck's outer edge where it parts from another, m"] ?? '—'} m, ends closed ${C['bridges: ends of a piece closed (a wall and a rail across the open stretch)'] ?? '—'}, crash cushions ${C['bridges: crash cushions at their ends (noses)'] ?? '—'}`); }
     {
       const K = index.cuts || {};
       ok('bridges: a tunnel lies under the ground — no crossing over one set apart for want of room below 0 (streets on the ground, ramps\' feet), its cover short only where listed',
