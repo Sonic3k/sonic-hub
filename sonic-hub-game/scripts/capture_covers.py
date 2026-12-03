@@ -52,6 +52,7 @@ def lines_kept(at, game=None):
 
 MAT_THAT_READY = "js:new Promise(done => { const t = setInterval(() => { if (window.__ready) { clearInterval(t); done(); } }, 100); })"
 MARIGOLD_READY = "js:new Promise(done => { const t = setInterval(() => { if (window.__demo && window.__demo.ready) { clearInterval(t); done(); } }, 100); })"
+MARIGOLD_SETTLED = "js:new Promise(done => { const D = window.__demo, S = D.stream; S.rush = true; const t = setInterval(() => { if (!D.waiting && S.ready(D.drive.x, D.drive.z, 2) && !S.queue.length && !S.flight) { clearInterval(t); S.rush = false; done(); } }, 100); })"
 
 GAMES = {
     'muop': dict(
@@ -221,13 +222,16 @@ GAMES = {
             'state': {'v': 1, 'chair': 1, 'found': True, 'safe': True, 'matches': 'used', 'fire': True, 'drawer': False, 'key': 'none', 'weight': True, 'door': False}}}}},
         play=[MAT_THAT_READY, "js:window.__mt.toRoom('scale')", "js:window.__mt.nav.goto('table', { instant: true })", 'wait:3000']),
     # on its own site, drawn in 3D like the one above, and it keeps nothing in the browser. Each picture waits for the
-    # game to say it is ready (window.__demo.ready). The first is its title card over the bus at its first stop. The
-    # second is a ride along the seafront: the game is told to drive itself, with its clock stopped, until the bus is
-    # 730 m down the line, then is given a moment to draw the frame.
+    # game to say it is ready (window.__demo.ready). The first is its title card, with the line picker, over the bus at
+    # its first stop. The second is a ride along the seafront on line 02: the game is told to drive that line itself,
+    # then, with its clock stopped, to go on until the bus is 600 m down it (coming up to Kite Meadows). The game only
+    # keeps the city round the bus, so each move waits until that has arrived (MARIGOLD_SETTLED) before the frame is
+    # given a moment to be drawn.
     'marigold-line': dict(
         site='https://marigold-line-production.up.railway.app/',
         title=[MARIGOLD_READY, 'wait:2500'],
-        play=[MARIGOLD_READY, "js:(() => { const D = window.__demo; D.start(true); D.pause(true); let n = 0; while (D.drive.s < 730 && n++ < 40000) D.step(1); })()", 'wait:4000']),
+        play=[MARIGOLD_READY, "js:window.__demo.start(true, 1)", MARIGOLD_SETTLED,
+              "js:(() => { const D = window.__demo; D.pause(true); let n = 0; while (D.drive.s < 600 && n++ < 40000) D.step(1); })()", MARIGOLD_SETTLED, 'wait:4000']),
 }
 
 
