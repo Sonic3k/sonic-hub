@@ -495,3 +495,32 @@ and a portal at each mouth. Switch while the stages are not whole: `CUTS=1` (hei
   (start 6 m ≤ 0.30, end 12 m ≤ 0.37); 159557645 518 of 547 m (start 9 m ≤ 0.27, end 10 m ≤ 0.40). The other 8
   no-room places are today's (Hawthorne's raised street, Atwood Way, the overlaps at the knot, …).
 - P1 offline (hin vs hin_wide): x < 4000 0.000 m, < 4800 0.008 m (the narrow input's edge, as today's exactly).
+
+### 2. The bake and the page (behind CUTS=1; scratch bakes wd1–wd5, the last = e1014ed's code + the walk audit)
+- world.py: a way below the ground is a structure (`off_`: |h| > HT_UP; cut where it goes below −HT_UP; brought
+  towards 0, never past it); world.py's "tunnels laid at the ground's layer" not applied; a tunnel's covered stretch
+  (h ≤ −CLEAR + 5 mm) carries bit 24, a point is put where the cover begins or ends — its portal, bit 25 (6 portals,
+  1010 m covered). A piece's end below the ground is squared to its joint as above it (the walls of two pieces met
+  with a wedge open at the joint: rays saw out through it, bake4). `ground_with_cuts` (after build): the open cuts'
+  footprint from the tiles' own `f` (deck + 0.4 m walls, GUESSED thickness); each tile it touches gets `h` = its square
+  less the cuts as triangles (constrained Delaunay, dm) — as outlines rounded to dm the long notches were not simple
+  and the page's ear cutting laid the ground back over the cut (bake3; the check's rays found it); u, a, o differenced,
+  buildings/trees/cars in a cut left out, poles moved out to its edge (1 signal pole, (2290.4, −671.3)).
+- tilework.js: below −0.05 m a retaining wall each side up to the ground (0) with a barrier on it (0.86 m, coming down
+  to nothing at a quarter metre deep, as a parapet); covered: walls to a ceiling 5.0 m over the road (CLEAR − DEPTH),
+  walls and ceiling × 0.45 (DARK, GUESSED: no lamps), no parapet; a portal face from the ceiling to the ground.
+- Bake5 audits (index.json cuts): open cut 5937 m², 4 tiles opened; surface left 0 m² · things standing 0 · side
+  without a wall 0 m · covered without a ceiling 0 m (1010.8 m covered) · a street broken over a covered tunnel 0 m (6
+  ways over one) · places' walking ground over a cut 0. Decks' audits as today's but climb-level-climb 3 (today 1).
+  40 offered, 0 held. 18 routes change heights only (lines identical to the mm): /home/claude/esa/tunnel/routes-heights.txt
+  — on each the changed stretch's steepest 10 m grade 3.0 % → 8.0 % (the cuts), lowest 0.00 → −6.66 m.
+- Feel (the page's drive.js offline, sim/feel.mjs): the 18 routes' slope push, side jerk, straight all unchanged
+  (push ≤ 1.31). Time series att-hueoi s 2400–2850 (sim/ts.mjs, ts-hueoi.txt; limits stated before: push < 1.5 m/s²,
+  grade < 9.8 %): push ≤ 1.12 (the sags at the portals), grade ≤ 8.03 %, lowest −6.66 m; today 0.77 / 2.2 %.
+- Bridges block offline (bridges.mjs on bake5): 14/15. The FAIL: rays (d), 63 of 228096, all at s 2800–2804 where the
+  cut ends and the eye is 0.3–0.6 m above the ground: horizontal rays at 45° pass under I-405's side deck 4_-1 piece 0
+  (kind 0, both sides joined, no wall: on fill with its underside open below the fascia) and see its fill's east wall at
+  (2482, −350) from behind — a fault of the surface world, seen from any car on the ground there too; not the cut's.
+- Pictures /home/claude/esa/tunnel/pics (sheet1–3; LOOKED AT): mouths from above (the deck ends where the cover begins,
+  nothing over the covered part), La Cienega from above (median, lanes, walks unbroken), a cut from the side, the cab
+  every 20 m on att-hueoi 2514–2814: down between walls, the portal, the dark box, out into the light.
