@@ -52,9 +52,11 @@ public class SpotifyDto {
         public LocalDateTime first, last;
     }
 
-    /** One line of a report: what it is (key, label, sub) and its numbers. trackKey = the recording in his music (songs). */
+    /** One line of a report: what it is (key, label, sub) and its numbers. trackKey = the recording in his music (songs);
+     *  rotation = that recording is in his rotation (said on a song's line only, and only when it is). */
     public static class Row {
         public String key, label, sub, version, trackKey;
+        @JsonInclude(JsonInclude.Include.NON_DEFAULT) public boolean rotation;
         public long starts, plays, ms;
         public int songs, days;
         public LocalDateTime first, last;

@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
-import { useQuery } from '@tanstack/react-query'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import clsx from 'clsx'
-import { CalendarRange, FolderOpen, Monitor, Shuffle } from 'lucide-react'
+import { CalendarRange, FolderOpen, Monitor, Repeat, Shuffle } from 'lucide-react'
 import { musicApi } from '../../api/music'
 import type { MusicTrack } from '../../types/music'
 import { Button } from '../ui'
@@ -27,6 +27,7 @@ export default function ListsTab() {
                 {p.kind === 'WINDOW' ? 'NEW & MOST PLAYED' : p.kind === 'FULL' ? 'WHOLE LIST' : 'CURATED'}
               </span>
               <span className="text-xs text-slate-400 tabular-nums">{p.when}</span>
+              {p.rotation && <span className="ml-auto px-1.5 rounded text-[10px] font-semibold bg-teal-50 text-teal-700">ROTATION</span>}
             </div>
             <div className="text-sm text-slate-800 mt-0.5 truncate">{p.title}</div>
             {(p.deviceName || p.withAudio < p.tracks) && (
@@ -45,7 +46,17 @@ export default function ListsTab() {
 function ListDetail({ listKey }: { listKey: string }) {
   const { data: p } = useQuery({ queryKey: musicKeys.playlist(listKey), queryFn: () => musicApi.playlist(listKey) })
   const player = usePlayer()
+  const qc = useQueryClient()
   const [open, setOpen] = useState<string | null>(null)
+  // a list of his rotation: every song in it, or once in it, is marked "Rotation" (the songs are worked out, not stored)
+  const rotate = useMutation({
+    mutationFn: (on: boolean) => musicApi.putPlaylist(listKey, { rotation: on }),
+    onSuccess: d => {
+      qc.setQueryData(musicKeys.playlist(listKey), d)
+      qc.invalidateQueries({ queryKey: musicKeys.playlists })
+      qc.invalidateQueries({ queryKey: musicKeys.tracks })
+    },
+  })
   if (!p) return <p className="text-sm text-slate-400">Loading…</p>
   const tracks = p.entries.map(e => e.track).filter((t): t is MusicTrack => !!t)
   return (
@@ -53,7 +64,10 @@ function ListDetail({ listKey }: { listKey: string }) {
       <div className="p-4 border-b border-slate-100 space-y-1.5">
         <div className="flex flex-wrap items-center gap-2">
           <h2 className="text-base font-semibold text-slate-800">{p.title}</h2>
-          <Button size="sm" className="ml-auto" onClick={() => player.shuffle(tracks)} disabled={!tracks.some(t => t.hasAudio)}><Shuffle size={14} />Play at random</Button>
+          <Button size="sm" variant="ghost" className={clsx('ml-auto', p.rotation && 'bg-teal-50 text-teal-700 hover:bg-teal-100')} disabled={rotate.isPending}
+            onClick={() => rotate.mutate(!p.rotation)} title="A list he plays over and over. Its songs, and the ones that were in it, are marked Rotation.">
+            <Repeat size={14} />{p.rotation ? 'In his rotation' : 'Not in his rotation'}</Button>
+          <Button size="sm" onClick={() => player.shuffle(tracks)} disabled={!tracks.some(t => t.hasAudio)}><Shuffle size={14} />Play at random</Button>
         </div>
         <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-slate-500">
           <span className="inline-flex items-center gap-1"><CalendarRange size={12} />{p.kind === 'WINDOW' ? `new or most played ${p.when}` : `every song on ${p.when}`}</span>

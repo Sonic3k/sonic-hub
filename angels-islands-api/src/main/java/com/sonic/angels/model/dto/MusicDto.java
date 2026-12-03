@@ -49,6 +49,7 @@ public class MusicDto {
 
     /** A recording as the lists show it. audioUrl = the API path its file plays from (none = no file, maybe links only);
      *  playlists = keys of the lists it is in; firstHeard = when he started listening to it, as text.
+     *  rotation = it is in his rotation: in a list marked so (Playlist.rotation), now or before it left that list.
      *  coverUrl (its own picture, else its album's), spotifyUrl (its page on Spotify) and spotifySongId (the song of his
      *  Spotify listening it is) come where one thing is read — a list, a recording, an album, an artist, a song — and
      *  are left out of the list of every recording. */
@@ -61,7 +62,7 @@ public class MusicDto {
         public AlbumRef album;
         public Integer favorite, releaseYear, durationSec, trackNo;
         public LocalDateTime firstHeardAt;
-        public boolean firstHeardApprox, hasAudio;
+        public boolean firstHeardApprox, hasAudio, rotation;
         public List<String> playlists;
     }
 
@@ -119,7 +120,8 @@ public class MusicDto {
         public MediaFileDto.Response media;
     }
 
-    /** A checkpoint list. when = its moment as text; windowFrom → takenEnd = the stretch a WINDOW list covers. */
+    /** A checkpoint list. when = its moment as text; windowFrom → takenEnd = the stretch a WINDOW list covers.
+     *  rotation = one of the lists he plays over and over; its songs are the ones in his rotation. */
     public static class Playlist {
         public UUID id;
         public String key, title, kind, when, deviceKey, deviceName, eventTitle, sourceFolder, spotifyId, summary, note;
@@ -127,6 +129,7 @@ public class MusicDto {
         public LocalDateTime takenAt, takenEnd, windowFrom;
         public Integer sortOrder;
         public int tracks, withAudio;
+        public boolean rotation;
     }
 
     /** entries = the songs in the list; removed = the songs that were in it and left (a Spotify playlist he pruned or
@@ -208,10 +211,11 @@ public class MusicDto {
 
     /** taken / windowFrom as firstHeard; device = a desk device key; spotifyId = the playlist's id on Spotify.
      *  entries = the songs in the list (replaces them); removed = the songs that left it (replaces those; each needs
-     *  removedAt). Either left out keeps what is there; a song is in one of the two, the list itself winning. */
+     *  removedAt). Either left out keeps what is there; a song is in one of the two, the list itself winning.
+     *  rotation = one of the lists he plays over and over (false unmarks it; left out keeps what is there). */
     public static class PlaylistIn {
         public String key, title, kind, taken, takenPrecision, windowFrom, device, sourceFolder, spotifyId, summary, note;
-        public Boolean takenApprox;
+        public Boolean takenApprox, rotation;
         public UUID eventId;
         public Integer sortOrder;
         public List<EntryIn> entries;

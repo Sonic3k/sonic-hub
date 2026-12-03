@@ -93,6 +93,7 @@
 /api/music/artists
 /api/music/albums
 /api/music/tracks
+/api/music/tracks?rotation=true
 /api/music/cds
 /api/music/playlists
 /api/music/artists/{musicArtist}

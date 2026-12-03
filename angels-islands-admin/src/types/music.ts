@@ -36,6 +36,7 @@ export interface MusicTrack {
   artist?: ArtistRef | null; album?: AlbumRef | null
   favorite?: number | null; releaseYear?: number | null; durationSec?: number | null; trackNo?: number | null
   playlists: string[]
+  rotation: boolean   // in his rotation: in a list marked so, now or before it left that list
   // with a list or a single recording, not with the list of every recording: its picture (its own, else its album's),
   // its page on Spotify, the song of his Spotify listening it is
   coverUrl?: string | null; spotifyUrl?: string | null; spotifySongId?: string | null
@@ -69,6 +70,7 @@ export interface MusicPlaylist {
   sourceFolder?: string | null; summary?: string | null; note?: string | null
   takenAt?: string | null; takenEnd?: string | null; windowFrom?: string | null; sortOrder?: number | null
   tracks: number; withAudio: number
+  rotation: boolean   // one of the lists he plays over and over: its songs are the ones in his rotation
 }
 // addedAt → removedAt = the stretch the song was in the list (no removedAt = still in it); *Approx = worked out from his plays
 export interface MusicEntry {
@@ -89,4 +91,4 @@ export interface TrackIn {
   links?: { kind: LinkKind; title?: string | null; url: string; note?: string | null }[]
   memories?: TieIn[]; events?: TieIn[]
 }
-export interface PlaylistIn { title?: string; summary?: string; note?: string; device?: string; eventId?: string }
+export interface PlaylistIn { title?: string; summary?: string; note?: string; device?: string; eventId?: string; rotation?: boolean }

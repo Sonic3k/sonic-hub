@@ -19,6 +19,7 @@ export default function SongsTab() {
   const [q, setQ] = useState('')
   const [list, setList] = useState('')
   const [rated, setRated] = useState<'' | 'rated' | 'unrated'>('')
+  const [rotation, setRotation] = useState<'' | 'in' | 'out'>('')
   const [sort, setSort] = useState<Sort>('artist')
   const [limit, setLimit] = useState(PAGE)
   const [open, setOpen] = useState<string | null>(null)
@@ -35,6 +36,7 @@ export default function SongsTab() {
       if (list && !t.playlists.includes(list)) return false
       if (rated === 'rated' && !t.favorite) return false
       if (rated === 'unrated' && t.favorite) return false
+      if (rotation && t.rotation !== (rotation === 'in')) return false
       if (!words.length) return true
       const hay = `${t.title} ${t.version ?? ''} ${t.featuring ?? ''} ${t.artist?.name ?? ''} ${t.album?.title ?? ''}`.toLowerCase()
       return words.every(w => hay.includes(w))
@@ -43,7 +45,7 @@ export default function SongsTab() {
     if (sort === 'favorite') r = [...r].sort((a, b) => (b.favorite ?? 0) - (a.favorite ?? 0))
     if (sort === 'lists') r = [...r].sort((a, b) => b.playlists.length - a.playlists.length)
     return r
-  }, [tracks, q, list, rated, sort])
+  }, [tracks, q, list, rated, rotation, sort])
 
   return (
     <div className="space-y-4">
@@ -55,6 +57,10 @@ export default function SongsTab() {
         </select>
         <select value={rated} onChange={e => setRated(e.target.value as typeof rated)} className="px-2 py-2 text-sm border border-slate-200 rounded-lg bg-white">
           <option value="">Rated or not</option><option value="rated">Rated</option><option value="unrated">Not rated</option>
+        </select>
+        <select value={rotation} onChange={e => { setRotation(e.target.value as typeof rotation); setLimit(PAGE) }} className="px-2 py-2 text-sm border border-slate-200 rounded-lg bg-white"
+          title="Rotation: the songs of the lists he plays over and over (marked in His lists)">
+          <option value="">Rotation or not</option><option value="in">In his rotation</option><option value="out">Not in his rotation</option>
         </select>
         <select value={sort} onChange={e => setSort(e.target.value as Sort)} className="px-2 py-2 text-sm border border-slate-200 rounded-lg bg-white">
           <option value="artist">By artist</option><option value="heard">By when he started</option>
