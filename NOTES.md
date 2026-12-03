@@ -964,3 +964,26 @@ the two commands — rerun them as they are after a restart, a finished log is s
   behind the Camry at the kerb of W 157th St. g1: at Gardena, "Quanh đây" offers Lái tới to Phở Huế Ơi and Khu AT&T
   (both offered). g3: at Phở Huế Ơi 6/2022 the row "2112 W 157th St · nhà · sơ bộ · 4,8 km · nhà · chưa có tuyến lái
   từ đây" with only "Tới ngay" — no "Lái tới" (hueoi-gardena-2112 is held).
+- BROWSER on 034eb28's build (logs /home/claude/esa/final/logs): whole file ROUTES=att-hueoi 264/265 — FAIL "two
+  yellow lines never cross": the bake's audit `other: 1` (0 on dd7570d; 1 already on gardena's/feel's w2, which ran
+  no whole file). WHERE (STREETS_WHERE bake into /home/claude/esa/final/w2): (5666.0, 3122.3), tile 11_6, Gardena's new
+  ground: a middle lane closing into a double line (led(): each side's solid and broken squeezed to 0.12 m from the
+  middle) — the solid and its broken laid one on the other over the last 4 m; the audit sees an overlap whose middle
+  is 2 m from the lines' ends ('other'). The tiles' X test was 0. RULE (79c3d77, streets.py paint(beside=…), LINE_W
+  0.11): the broken line ends where it would lie within a line's width of its solid (MUTCD 3B.03). Bake 29d768e:
+  'other' 1 → 0; only `m` of 5 tiles (11_6 7_-3 7_19 8_19 9_19) and the audit changed — route files, routes.json,
+  places.json, streets.js byte-identical. Re-driven: the whole file only (the one check that reads painted lines;
+  PART=routes/arrivals and the scenes read none) — logs2.
+- Pieces on 034eb28: esa-amie-inglewood+gardena-2112-anza-emerald+esa-att 74/74; amie-esa-inglewood+gardena-2112-
+  anza-sau-nha+amie-anza-spencer-earl PASS (exit 0); anza-att-hawthorne+anza-att-inglewood PASS; amie-att-hawthorne+
+  att-anza-2a PASS; amie-anza-sau-nha+anza-amie PASS; gardena-2112-att+amie-gardena-2112+gardena-2112-hueoi 72/73 —
+  FAIL amie-gardena-2112 "the wheels keep off the kerbs and the islands": left wheels (−0.8 m) 0.15 m on a planted
+  median ('plain') from 1172 m, 15 points, at (4597.4, 8194 → 8166), Prairie Ave just after the turn from Madrona
+  Ave (1151 m): the median half (tile 9_16 k #56, kind 7) begins at z 8195 with its edge at x 4596.7, the path runs
+  straight at x 4597.42 — the route's band says the pavement's left edge is 0.89 m off the path there, and the drawn
+  median lies 0.17 m over even that. The bake's audit counts wheels on kerbs of DECKS only, so it did not hold it.
+  Not mended (no time for a bake + its proof today): REPORTED AS IT STANDS. The rule for its kind, proposed: the
+  routes' audit measures the wheels (±0.8 m, as the check) against the ground's kerbs (walks, medians, islands — the
+  tiles' strips kinds 3/5/6/7 and corners) and holds a route whose wheel is on one; and the lane plan where a road
+  becomes a divided pair mid-block (gardena's kind) keeps a lane's half-width from the median's edge.
+- The machine restarted at 16:44: drivers restarted with the same commands (driverA/B/C.log), finished logs skipped.
