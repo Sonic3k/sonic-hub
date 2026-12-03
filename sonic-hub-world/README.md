@@ -106,7 +106,7 @@ optionally last, the atlas (so `tools/atlas-test.mjs` runs them on a made-up one
 | when a door is there | its inside's `from` / `to` |
 | where and when a region opens | its `start` (a date); the start route is the region's `place.js` (`start.route`) |
 | a place's years on the list and the chips | nothing: derived from its times |
-| a new place at level 1 (rough: the map's own ground) | (2112 W 157th St is such an entry, waiting at level 0 with its `note`: changing its `level` to 1 is the whole act of adding it — its blocks are fetched and listed `# for gardena-2112` in blocks.txt, built only while it is at level 1) one entry in `places`: `id`, `region`, names, `kind`, `times`, `level: 1`, `at: [lat, lon]` and `street` (`guess` where the point is guessed) — no spot, no code. The bake gives it a kerb spot and its routes to and from every other place; if its point lies beyond the map's data, add the 1 km blocks round it and on the way to it (`fetch.py --add I,J`, then `# for <place id>` after each in blocks.txt: a block beyond the world's box is built only for a place at level 1 or more) |
+| a new place at level 1 (rough: the map's own ground) | (2112 W 157th St is such an entry: it came in by changing its `level` from 0 to 1 and nothing else — its blocks are fetched and listed `# for gardena-2112` in blocks.txt, built only while it is at level 1; with it in, the 40 routes before it and every tile but the one at the old edge its street runs on across came out byte for byte the same) one entry in `places`: `id`, `region`, names, `kind`, `times`, `level: 1`, `at: [lat, lon]` and `street` (`guess` where the point is guessed) — no spot, no code. The bake gives it a kerb spot and its routes to and from every other place; if its point lies beyond the map's data, add the 1 km blocks round it and on the way to it (`fetch.py --add I,J`, then `# for <place id>` after each in blocks.txt: a block beyond the world's box is built only for a place at level 1 or more) |
 | a named way between two places | an entry in `ways` of `places/<region>/data/driving.json`: `from`, `to` (place ids), `spot` (if the place has more than one), `via` (the words he reads), `stages` (names of `stage`, in order); it replaces the quickest streets for that pair |
 | how a hand-built place's car leaves and arrives | its entry in `places` of `driving.json`: `leave` (`a`, `begin`, `head`, `gates`, `signals`, `stages`) and per spot `arrive` (`b`, `tail`, `park` or `kerb`, the words, `stages`); numbers a site's plan computes are pointed at (`@<plan>.json#<path>`, `@<rule>#<part>`), not copied |
 
@@ -193,7 +193,9 @@ load, and what a frame may cost is checked.
   Everything that needs the whole network is worked out there — the streets (below), signal poles, street trees,
   the cars in the lots, the piers of a viaduct (on free ground only: see Bridges). `engine/world/tiles.js` holds the 5 × 5 squares
   round the eye; each is built in a Worker (`tilework.js`, a function with no outer names) into five meshes and a
-  few instanced ones, and dropped 1.5 km on.
+  few instanced ones, and dropped 1.5 km on. A tile's base ground is one square, or, where an open cut passes, `h`:
+  that square with the cuts taken out, as triangles (x, z in decimetres from the tile's corner); a structure's point
+  (`f`) may lie below 0, its flag bit 24 saying it is covered (a tunnel) and bit 25 that a portal stands there.
 - **Streets.** One set of rules lays out every street of a world, the way California lays its streets out
   (`places/<id>/data/streets.py`; the rules are at its head): the lanes of each road from the map's `lanes` and
   `turn:lanes`; a double yellow line between opposite ways, the two-way left-turn lane's solid-and-broken pair,
@@ -280,7 +282,25 @@ load, and what a frame may cost is checked.
   behind each round corner, the room between a divided road's roadways), not as the hull of its points. index.json
   `streets` counts it all; the checks hold the square metres on a roadway, the cars on one and the hulls to 0.
 - **Bridges.** The freeways, their ramps and the streets that bridge them are drawn from their lines and heights
-  (`data/heights.py`: every height a guess by rule). How a bridge meets what is under it, by rule in `world.py`
+  (`data/heights.py`: every height a guess by rule, its numbers from Caltrans' Highway Design Manual). The heights are
+  ONE linear programme (`data/heights_sys.py`) — one height per node of the map, every crossing's clearance, every
+  way's grade, every vertical curve (1 m/s² at the way's speed), a ramp's foot on the street it meets, ramps over
+  their freeway's deck at its height, all at once and solved to its optimum (scipy's HiGHS), so a height depends on no
+  order, a wider map leaves the old ground as it was, and the places with no room are listed (NOTES.md "## heights",
+  "## heights2"). The world has ground below 0: a way the map tags a tunnel is a depressed roadway — a cut-and-cover
+  tunnel with open-cut approaches (NOTES.md "## tunnel"). It lies under everything that crosses it by the clearance
+  of a road under a road and is covered along its length (its road 6.6 m under the ground, its ceiling a deck's depth
+  under the surface); the cover yields first where there is no room (open to the sky, listed). What passes over a
+  tunnel is laid first as if the tunnel were not there (two passes): nothing is lifted for one. The ramps that lead
+  into it come down below 0 within their steepest grade (the open cuts). Over an open cut the ground is opened (the
+  tile's base ground is its square with the cuts taken out, `h`) and nothing of the surface is left; a covered
+  stretch leaves the surface as it is. The page draws a cut's roadway as a deck, a retaining wall each side up to the
+  ground with a barrier on it, and under cover the two walls, a ceiling 5 m over the road (darker inside: no lamps)
+  and a portal face at each mouth; the bake audits it over the whole map (`index.json` `cuts`, each 0). The light
+  rail's tracks are ways of the same system (their own grade and curve, ordered by `layer`), drawn at their heights;
+  the bake counts every crossing of two layers whose order is wrong (`heights: audit: order wrong …`, 0). A ramp that meets a street at grade lies on it across its pavement and is held there, not cut; its
+  walk drops to an apron across its mouth, and a walk stops half a metre short of a deck on fill as the tiles draw
+  it, its ends squared to the joints it shares. How a bridge meets what is under it, by rule in `world.py`
   (`PIER_*`, `bent_at`, `place_piers`): a pier's columns stand only on ground nothing else uses — never on a street's
   pavement, a gutter, a walk, an apron, the paving where streets meet (the streets' own outlines, as the tiles draw
   them), a service way, a site built by hand, nor through a deck lying lower. Where the deck is over 4 m up the bents
@@ -297,18 +317,17 @@ load, and what a frame may cost is checked.
   its foot would stand on paving: `abutments_out`). A wall of fill never stands on paving: there the deck's edge is a
   fascia and its underside is closed. The parapet is 0.86 m where the deck is a metre up and comes down with it to
   nothing at 0.25 m; where it begins or ends at height its end is closed. Every ramp that meets a street at grade
-  lies on the street's level across its pavement (the hand list `RAMP_FEET` is now a rule; such a ramp is not cut,
-  so the routes keep their lines), its deck stops at the kerb, the street's walk drops to an apron across its mouth,
-  and what that takes off is let out over 60 m, along the way it goes on into where it is shorter; a link from a
-  street to a street that passes over nothing lies on the ground; and a deck that ends at a way on the ground comes
-  down to it over 15 m, with no step (where a way leaves the ground it was cut 0.15 m up). What a held ramp takes off
-  runs on along the way beyond only where it has run out before that way's far end, or nothing else meets it there.
+  lies on the street's level across its pavement (its foot, in the heights' own system; such a ramp is not cut, so
+  the routes keep their lines), its deck stops at the kerb and the street's walk drops to an apron across its mouth;
+  a link from a street to a street that passes over nothing lies on the ground, a way of the streets (one across a
+  divided road's middle joins the crossings at its two ends into one); and a deck that ends at a way on the ground
+  comes down to it over 15 m, with no step (where a way leaves the ground it was cut 0.15 m up).
   How decks meet each other, by rule: the page squares a piece's end to its own last segment, so where a deck goes on
   into another — a way cut at a tile's edge, or the way the map joins on end to end (the same class, then the same
   `ref`, then the least turn) — both ends are written squared to the joint they share (one more point each, along the
-  same vector), and two ways of one deck in one tile are written as one piece; a ramp ties to its freeway within
-  350 m along its chain of ways (the map cuts a ramp into ways); of two ramps into one node, the follower is lifted to
-  its leader where their decks touch within a deck's depth (1.6 m; lowered only within 0.6 m); and no parapet stands
+  same vector), and two ways of one deck in one tile are written as one piece; a ramp's deck where it overlaps its
+  freeway's, and two ramps that share a node where their decks overlap, are one surface (equal heights in the
+  heights' system); and no parapet stands
   inside another deck that stands over it by less than a deck's depth. `data/decks.py` rebuilds the decks as the page
   draws them, and the bake audits every deck of the map with it (`index.json` `decks`, each with where it is): decks
   that meet with a gap, decks that fold over themselves, decks of ways that join lying over one another more than 3 cm
@@ -378,8 +397,7 @@ load, and what a frame may cost is checked.
   signal it shares with W 152nd St, its mouth just south of that street's. It is not in the map: the two routes that
   end there (`att-hueoi`, `anza-hueoi`) wait at the limit line in the left-turn pocket, then draw their last metres by
   hand (`tail`). The walk drops for it (`DRIVES`), and I-405's three ramps that meet Inglewood Ave at grade south of it lie level
-  across the street's pavement (`RAMP_FEET`; heights.py had them climbing from the street's middle line, their
-  parapets standing in its far lanes).
+  across the street's pavement, as every ramp that meets a street at grade does.
 - **Routes and the car.** A route in `routes.json` is a path a car can drive, not a line on a map: the data script
   eases the map's roads into curves, plans the lane (least moving sideways), then drives a car along the lane's
   line (a wheelbase, a look ahead, hands that turn the wheel no faster than a turn a second) and stores what its
@@ -424,10 +442,16 @@ load, and what a frame may cost is checked.
   to its freeway lies where their pavements are one: laid further on along the merge until it keeps within 0.5 m of
   them (of those, the gentlest). Where a ramp runs on into a wider one that another ramp joins side by side, the car
   keeps to its own ramp's side. The bake audits every route as the checks measure it — off the pavement by more than
-  1 m, a change of slope that pushes more than 1.8 m/s² at the most the drive may go, the path through a parapet
-  (rebuilt from the tiles' decks), a wheel with no deck under it or with a kerb or a parapet under it (the checks' rays
-  down at the six wheel points, every 0.5 m, from the decks as the page draws them: `data/decks.py`) — and a route
-  that fails is held: built, not offered (`index.json` `held`, with why).
+  1 m, the path through a parapet (rebuilt from the tiles' decks), a wheel with no deck under it or with a kerb or a
+  parapet under it (the checks' rays down at the six wheel points, every 0.5 m, from the decks as the page draws them:
+  `data/decks.py`) — and how it drives: `tools/route-feel.mjs` drives every route by itself with the page's own driving
+  (`engine/world/drive.js`, the signals of `engine/world/signals.js`, the clock from 0, 0.05 s a step as the checks
+  step it) and measures what the routes' checks measure of a driven route (the speed, the lean, the straights, the
+  wheel's swings and rate, how fast the sideways push grows, the pedals, the stops, the red lights, the lane, the slope
+  in the parking structure and over the freeways), against the limits in `tools/route-feel.json` — the one place the
+  checks read them from too. A route that fails is held: built, not offered (`index.json` `held`, with why — for the
+  feel, the measure, its limit and where); `index.json` `feel` keeps each built route's measures. Without node the
+  bake fails; it never skips the measure.
 - **On foot, and through doors.** Where a drive ends at a stall the page fades and he stands by the car — and *Tới
   ngay* (the panel) puts him at any spot of any built place, on foot, the car parked at the spot's stall when the moment
   has a car (none in 2015: he walked); *Xuống xe* gets him out where the car stands; from there

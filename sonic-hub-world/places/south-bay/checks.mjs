@@ -24,6 +24,8 @@ const ARRIVALS = process.env.PART === 'arrivals';
 /* ── a wide screen: the routes, driven ── */
 const AT_FS = await import('fs');
 const ATL = JSON.parse(AT_FS.readFileSync(new URL('../../atlas/atlas.json', import.meta.url)));
+// the limits of a driven route's motion: ONE place, read here and by the bake (tools/route-feel.json; worker feel, round 6)
+const FEEL = JSON.parse(AT_FS.readFileSync(new URL('../../tools/route-feel.json', import.meta.url)));
 {
   const { page, logs } = await open({ width: 1280, height: 720 }, false);
   const routes = await page.evaluate(async () => { await window.__world.loadAll(); return window.__world.routes(); });
@@ -49,7 +51,7 @@ const ATL = JSON.parse(AT_FS.readFileSync(new URL('../../atlas/atlas.json', impo
     `${listed.length} routes; ${listed.filter(r => !labelled(r) || !named(r)).map(r => r.id).join(', ') || 'all labelled and named by rule'}`);
   for (const r of routes) {
     if (!wanted(r.id) || ARRIVALS) continue;
-    const run = await page.evaluate(async id => {
+    const run = await page.evaluate(async ([id, ABOVE]) => {
       const W = window.__world, D = W.drive(); W.route(id); W.setView('cabin');
       const R = D.route, st = D.state, at = (arr, s) => { let i = 0; while (i < R.n - 2 && R.s[i + 1] <= s) i++; return arr[i]; };
       const out = { t: 0, over: 0, lean: 0, redRun: [], stopsMin: {}, waitsRed: 0, top: 0, arrived: false, calls: 0, tris: 0, cabinCalls: 0, worst: '', off: 0, grade: 0, push: 0, pushAt: '', yTop: 0 };
@@ -66,7 +68,7 @@ const ATL = JSON.parse(AT_FS.readFileSync(new URL('../../atlas/atlas.json', impo
       // behind it), the slope under the car (how fast it changes), the cars standing in the stalls (how near the car's body comes)
       const G = W.site('garage-940-nash'), gar = { y0: st.y, yTop: 0, gradeRate: 0, grade: 0, gateMin: 99, armStop: -1, armPass: -1, armsUp: 0, clear: 99, clearAt: '', inside: 0 };
       const gate = R.ctl.find(c => c.kind === 2); let pGrade = st.grade, passedAt = -1;
-      const arrives = /^[a-z]+-att(-|$)/.test(id);                             // (a route to AT&T ends up the structure; one from it begins down it)
+      const arrives = !!gate && gate.at > R.length / 2;                        // (a route that ends up the structure meets its gate near its end; one from it, near its start — worker feel, round 6: by the gate, not by the id, which a place key with digits did not match)
       const inGarage = () => !gate || (arrives ? st.s > gate.at - 5 : st.s < gate.at + 5);   // (the slope in the structure is its own: the freeways' are checked below)
       const body = [[2.42, 0.915], [2.42, -0.915], [-2.42, 0.915], [-2.42, -0.915], [2.42, 0], [-2.42, 0], [0, 0.915], [0, -0.915], [1.2, 0.915], [1.2, -0.915], [-1.2, 0.915], [-1.2, -0.915]];
       for (let k = 0; k < 60000 && !out.arrived; k++) {
@@ -107,7 +109,7 @@ const ATL = JSON.parse(AT_FS.readFileSync(new URL('../../atlas/atlas.json', impo
         feel.jerk = Math.max(feel.jerk, Math.abs(st.acc - pAcc) / 0.05); pAcc = st.acc; pHead = st.heading;
         const wr = Math.abs(w - pWheel) / 0.05; feel.wheelRate = Math.max(feel.wheelRate, wr); if (v > 8) feel.wheelRateFast = Math.max(feel.wheelRateFast, wr); pWheel = w;
         // (how fast the sideways push grows as the wheel is turned — speed² × the bend's change: 40° a second of wheel is brisk at 30 km/h and violent at 100)
-        const push = v * v * Math.tan(st.wheel / 14.6) / 2.775, sj = Math.abs(push - pSide) / 0.05; if (v > 8 && sj > feel.sideJerk) { feel.sideJerk = sj; feel.sideJerkAt = `${Math.round(st.s)} m at ${Math.round(v * 3.6)} km/h`; } pSide = push;
+        const push = v * v * Math.tan(st.wheel / 14.6) / 2.775, sj = Math.abs(push - pSide) / 0.05; if (v > ABOVE && sj > feel.sideJerk) { feel.sideJerk = sj; feel.sideJerkAt = `${Math.round(st.s)} m at ${Math.round(v * 3.6)} km/h`; } pSide = push;
         for (const c of R.ctl) {
           if (c.kind === 1) { if (st.s > c.at - 2.5 && st.s < c.at + 1) out.stopsMin[c.at] = Math.min(out.stopsMin[c.at], v); }
           else if (c.kind === 0 && prev < c.at + 0.6 && st.s >= c.at + 0.6 && W.signal(c.junction, c.group, W.clock()) === 0) out.redRun.push(c.at);
@@ -124,39 +126,39 @@ const ATL = JSON.parse(AT_FS.readFileSync(new URL('../../atlas/atlas.json', impo
         prev = st.s; out.arrived = st.phase === 'arrived';
       }
       out.feel = feel; out.events = R.ctl.length + R.turns.length;
-      if (G) { for (let k = 0; k < 200; k++) W.step(0.05); gar.armEnd = Math.max(...G.arms()); gar.gates = st.gates; gar.yEnd = st.y; gar.head = st.heading; gar.gate = !!gate; out.gar = gar; }
+      if (G) { gar.arrives = arrives; for (let k = 0; k < 200; k++) W.step(0.05); gar.armEnd = Math.max(...G.arms()); gar.gates = st.gates; gar.yEnd = st.y; gar.head = st.heading; gar.gate = !!gate; out.gar = gar; }
       out.tiles = W.tiles(); out.end = [st.x, st.z]; return out;
-    }, r.id);
+    }, [r.id, FEEL.sideJerkAbove]);
     const stops = Object.entries(run.stopsMin);
     ok(`${r.id}: the car arrives by itself`, run.arrived, `${Math.round(run.t)} s for ${Math.round(r.length)} m, at most ${(run.top * 2.237).toFixed(0)} mph; waited at ${run.waitsRed} red light(s)`);
-    ok(`${r.id}: never faster than the street allows`, run.over < 0.6, `over by at most ${run.over.toFixed(2)} m/s`);
-    ok(`${r.id}: no leaning in the bends`, run.lean < 2.4, `${run.lean.toFixed(2)} m/s² sideways at most`);
+    ok(`${r.id}: never faster than the street allows`, run.over < FEEL.over, `over by at most ${run.over.toFixed(2)} m/s`);
+    ok(`${r.id}: no leaning in the bends`, run.lean < FEEL.lean, `${run.lean.toFixed(2)} m/s² sideways at most`);
     const f = run.feel;
-    ok(`${r.id}: on a straight street the car goes straight`, f.straightM > 400 && f.wheelOnStraight < 2 && f.rollOnStraight < 0.05 && f.sideOnStraight < 0.12 && f.yawOnStraight < 0.5,
+    ok(`${r.id}: on a straight street the car goes straight`, f.straightM > FEEL.straight.metres && f.wheelOnStraight < FEEL.straight.wheel && f.rollOnStraight < FEEL.straight.roll && f.sideOnStraight < FEEL.straight.side && f.yawOnStraight < FEEL.straight.yaw,
       `${Math.round(f.straightM)} m of straight street: the wheel within ${f.wheelOnStraight.toFixed(1)}° of the middle, the body within ${f.rollOnStraight.toFixed(2)}°, the nose turning ${f.yawOnStraight.toFixed(2)}° a second at most, ${f.sideOnStraight.toFixed(2)} m/s² sideways`);
     const perMin = f.swings / (f.moving / 60);
     // (the sideways push may grow by 3 m/s³ at most: the brisk end of an ordinary change of lane — a hand sawing at the
     // wheel at speed gives far more; the hotel's streets stay under 1)
-    ok(`${r.id}: the wheel is turned, not sawn at`, perMin < 12 && f.wheelRate < 420 && f.sideJerk < 3.0,
+    ok(`${r.id}: the wheel is turned, not sawn at`, perMin < FEEL.swingsPerMin && f.wheelRate < FEEL.wheelRate && f.sideJerk < FEEL.sideJerk,
       `${f.swings} turns of the wheel's direction (2° and more) in ${Math.round(f.moving)} s of moving: ${perMin.toFixed(1)} a minute; the wheel never faster than ${Math.round(f.wheelRate)}° a second (${Math.round(f.wheelRateFast)}° a second above 18 mph); above it the sideways push grows by ${f.sideJerk.toFixed(2)} m/s³ at most (${f.sideJerkAt})`);
-    ok(`${r.id}: the foot does not hunt between the pedals`, f.pedal <= 2 * run.events + 6 && f.jerk < 4.5, `${f.pedal} changes of pedal for ${run.events} signals, signs and turns; the push never grows faster than ${f.jerk.toFixed(1)} m/s³`);
-    ok(`${r.id}: a full stop at every stop sign`, stops.every(([, v]) => v < 0.3), stops.map(([at, v]) => `at ${Math.round(at)} m down to ${v.toFixed(2)} m/s`).join(', ') || 'no stop sign on this route');
+    ok(`${r.id}: the foot does not hunt between the pedals`, f.pedal <= FEEL.pedal.perEvent * run.events + FEEL.pedal.more && f.jerk < FEEL.jerk, `${f.pedal} changes of pedal for ${run.events} signals, signs and turns; the push never grows faster than ${f.jerk.toFixed(1)} m/s³`);
+    ok(`${r.id}: a full stop at every stop sign`, stops.every(([, v]) => v < FEEL.stop), stops.map(([at, v]) => `at ${Math.round(at)} m down to ${v.toFixed(2)} m/s`).join(', ') || 'no stop sign on this route');
     ok(`${r.id}: never over a line on red`, run.redRun.length === 0, run.redRun.join(', '));
-    ok(`${r.id}: it keeps to its lane`, run.off < 0.05);
+    ok(`${r.id}: it keeps to its lane`, run.off < FEEL.lane);
     ok(`${r.id}: a frame stays under the ceiling`, run.calls <= CEIL.calls && run.tris <= CEIL.tris && run.cabinCalls <= CEIL.cabinCalls, `world ${run.calls} calls / ${Math.round(run.tris / 1000)}k triangles at most (${run.worst}); cabin ${run.cabinCalls} calls${run.shadowN ? `; the sun's shadow, drawn again on ${run.shadowN} of the frames measured: ${run.shadowCalls} calls / ${Math.round(run.shadowTris / 1000)}k triangles more at most` : ''}`);
     if (run.gar && run.gar.gate) {
-      const g = run.gar, deg = 180 / Math.PI, up = /^[a-z]+-att(-|$)/.test(r.id);
+      const g = run.gar, deg = 180 / Math.PI, up = g.arrives;
       ok(`${r.id}: a full stop at the parking structure's gate, and the arm answers`, g.gates === 1 && g.gateMin < 0.05 && g.armStop >= 0 && g.armStop < 0.35 && g.armPass > 0.9 && g.armsUp === 1 && g.armEnd < 0.02,
         `down to ${g.gateMin.toFixed(2)} m/s; the arm ${Math.round(g.armStop * 100)}% up as the car stops, ${Math.round(g.armPass * 100)}% as its bumper passes (${g.armsUp} arm up), ${Math.round(g.armEnd * 100)}% afterwards`);
-      ok(`${r.id}: ${up ? 'up to level 3' : 'down from level 3'} on a slope that comes and goes gently`, Math.abs((up ? g.yEnd : g.y0) - 7.6) < 0.03 && Math.abs(up ? g.y0 : g.yEnd) < 0.03 && Math.abs(g.yTop - 7.6) < 0.03 && g.grade * deg < 2.2 && g.gradeRate * deg < 2.5,
+      ok(`${r.id}: ${up ? 'up to level 3' : 'down from level 3'} on a slope that comes and goes gently`, Math.abs((up ? g.yEnd : g.y0) - 7.6) < 0.03 && Math.abs(up ? g.y0 : g.yEnd) < 0.03 && Math.abs(g.yTop - 7.6) < 0.03 && g.grade * deg < FEEL.garage.grade && g.gradeRate * deg < FEEL.garage.gradeRate,
         `from ${g.y0.toFixed(2)} m to ${g.yEnd.toFixed(2)} m; ${(g.grade * deg).toFixed(2)}° at the steepest, changing by ${(g.gradeRate * deg).toFixed(2)}° a second at most`);
       ok(`${r.id}: clear of the cars standing in the stalls`, g.inside > 500 && g.clear > 0.3, `${g.clear.toFixed(2)} m at the nearest (${g.clearAt})`);
     }
-    if (/^att-anza-/.test(r.id) || run.yTop > 8) {                              // (the routes home, and any other that goes over the freeways' bridges)
+    if (/^att-anza-/.test(r.id) || run.yTop > FEEL.freeways.above) {                              // (the routes home, and any other that goes over the freeways' bridges)
       const deg = 180 / Math.PI;
       // (no steeper than a ramp is built, 9.8 %; a crest or a dip pushes the car up or down no more than 1.5 m/s² —
       // the heights are rounded for 1 m/s² at the road's speed (data/heights.py); a roller coaster gives 3 and more)
-      ok(`${r.id}: over the freeways' bridges and ramps the slope comes and goes gently`, run.yTop > 8 && run.grade * deg < 5.6 && run.push < 1.5,
+      ok(`${r.id}: over the freeways' bridges and ramps the slope comes and goes gently`, run.yTop > FEEL.freeways.above && run.grade * deg < FEEL.freeways.grade && run.push < FEEL.freeways.push,
         `up to ${run.yTop.toFixed(1)} m above the ground; ${(run.grade * deg).toFixed(2)}° (${(Math.tan(run.grade) * 100).toFixed(1)} %) at the steepest; a change of slope pushes ${run.push.toFixed(2)} m/s² at most (${run.pushAt})`);
     }
     ok(`${r.id}: the ground streams without a failure`, run.tiles.failed === 0 && run.tiles.worker && run.tiles.held <= CEIL.held && run.tiles.mb <= CEIL.mb, `${run.tiles.built} squares built (${run.tiles.msAvg} ms each, ${run.tiles.msMax.toFixed(0)} ms at most), ${run.tiles.held} held, ${run.tiles.mb} MB`);
@@ -164,8 +166,8 @@ const ATL = JSON.parse(AT_FS.readFileSync(new URL('../../atlas/atlas.json', impo
 
   /* the wheels never climb a kerb: looking straight down under the car's middle and both sides, along the first route */
   for (const id of routes.map(r => r.id).filter(id => wanted(id) && !ARRIVALS)) {
-  const kerb = await page.evaluate(async id => {
-    const far = ((window.__world.routes().find(r => r.id === id) || {}).length || 0) > 5000, every = far ? 6 : 3, settle = far ? 240 : 120;   // (a route of more than 5 km is looked at every 6 m)
+  const kerb = await page.evaluate(async ([id, K]) => {                                            // (K: the wheels' numbers, tools/route-feel.json `wheels` — the bake's audit reads the same)
+    const far = ((window.__world.routes().find(r => r.id === id) || {}).length || 0) > K.far, every = far ? K.everyFar : K.every, settle = far ? 240 : 120;   // (a route of more than 5 km is looked at every 6 m)
     const W = window.__world, D = W.drive(); W.route(id);
     const T = await import(document.querySelector('script[type=module]') ? 'https://cdnjs.cloudflare.com/ajax/libs/three.js/0.170.0/three.module.min.js' : '');
     const ray = new T.Raycaster(), down = new T.Vector3(0, -1, 0), bad = [], air = [], st = D.state, R = D.route; let n = 0, decks = 0;
@@ -175,9 +177,9 @@ const ATL = JSON.parse(AT_FS.readFileSync(new URL('../../atlas/atlas.json', impo
       W.at(s); if (Math.round(s) % settle < every) await ground();
       const cast = () => {
         const nx = -Math.sin(st.heading), nz = Math.cos(st.heading), fx = Math.cos(st.heading), fz = Math.sin(st.heading), got = [];
-        for (const along of [0, 2.775]) for (const off of [-0.8, 0, 0.8]) {                          // under the back wheels and the front ones
+        for (const along of K.along) for (const off of K.off) {                          // under the back wheels and the front ones
           const floor = st.y + Math.tan(st.grade) * (along - 1.3875);                                // where the path has these wheels (the car's middle, st.x/z/y, is 1.39 m ahead of its back axle)
-          ray.set(new T.Vector3(st.x + fx * (along - 1.3875) + nx * off, floor + 1.5, st.z + fz * (along - 1.3875) + nz * off), down); ray.far = 1.7;      // from the height of the car's roof down
+          ray.set(new T.Vector3(st.x + fx * (along - 1.3875) + nx * off, floor + K.from, st.z + fz * (along - 1.3875) + nz * off), down); ray.far = K.reach;      // from the height of the car's roof down
           got.push([along, off, floor, ray.intersectObjects(W.scene().children.filter(c => c.name === 'tiles' || c.name.startsWith('site')), true).find(h => shown(h.object) && !h.object.isInstancedMesh && !h.object.isSprite)]);
         }
         return got;
@@ -189,12 +191,12 @@ const ATL = JSON.parse(AT_FS.readFileSync(new URL('../../atlas/atlas.json', impo
       let got = cast();
       if (got.some(([, , floor, hit]) => floor > 0.3 && (!hit || hit.point.y - floor < -0.09))) { await ground(); got = cast(); }
       for (const [along, off, floor, hit] of got) {
-        n++; if (hit && hit.point.y - floor > 0.09) bad.push(`${Math.round(s)} m (${along ? 'front' : 'back'} ${off}): ${(hit.point.y - floor).toFixed(2)} m, ${hit.object.name || hit.object.parent.name}`);
+        n++; if (hit && hit.point.y - floor > K.rise) bad.push(`${Math.round(s)} m (${along ? 'front' : 'back'} ${off}): ${(hit.point.y - floor).toFixed(2)} m, ${hit.object.name || hit.object.parent.name}`);
         if (floor > 0.3) { decks++; if (!hit || hit.point.y - floor < -0.09) air.push(`${Math.round(s)} m (${along ? 'front' : 'back'} ${off}): ${hit ? (hit.point.y - floor).toFixed(2) + ' m' : 'nothing under it'}`); }   // off the ground: a deck must be there
       }
     }
     return { n, bad, air, decks };
-  }, id);
+  }, [id, FEEL.wheels]);
   ok(`${id}: the wheels keep off the kerbs and the islands`, kerb.bad.length === 0, kerb.bad.length ? kerb.bad.slice(0, 6).join(' · ') + (kerb.bad.length > 6 ? ` … ${kerb.bad.length} in all` : '') : `${kerb.n} points looked at`);
   // (asked of a route that leaves the ground — through the parking structure, over the freeways — as its baked path says
   // by carrying heights; one that keeps to the streets, as from home to the centre on Inglewood Ave, has no deck to be on)
@@ -1127,13 +1129,22 @@ if (process.env.PART === 'foot') {     // (PART=foot with ROUTES=none: the telep
   { const { makeBuilder } = await import('../../engine/world/tilework.js'), B = makeBuilder(), Ys = -0.02;
     const near = (a, b) => Math.abs(a - b) < 2e-3, isC = (g, k, c) => near(g.col[3 * k], c[0]) && near(g.col[3 * k + 1], c[1]) && near(g.col[3 * k + 2], c[2]);
     const RAIL = [0.86, 0.86, 0.84], PIER = [0.55, 0.55, 0.56], WALL = [0.7, 0.68, 0.64];
-    const lowRail = [], lowSoffit = [], wallOn = []; let rails = 0, walls = 0;
+    const lowRail = [], lowSoffit = [], wallOn = []; let rails = 0, walls = 0, barriers = 0;
+    // (tunnel, round 6: this check assumed every concrete rail stands on a deck. Since the world has ground below 0 a
+    // rail also stands on the ground, on the top of an open cut's retaining wall — the barrier that keeps the ground from
+    // ending in a drop. The true statement: no parapet is left standing on a DECK a quarter metre up or less; a rail whose
+    // foot is the ground's top (y 0) at the edge of an open cut is that barrier, counted apart)
+    const cutEdge = new Set();
+    for (const f of fs.readdirSync(new URL('tiles/', dir))) { const [ti, tj] = f.replace('.json', '').split('_').map(Number), t = JSON.parse(fs.readFileSync(new URL('tiles/' + f, dir)));
+      for (const e of t.f || []) { const n = (e.length - 6) >> 2; for (let i = 0; i < n; i++) if (e[8 + 4 * i] < -5) { const x = e[6 + 4 * i] / 10 + ti * 500, z = e[7 + 4 * i] / 10 + tj * 500; for (let gx = -2; gx <= 2; gx++) for (let gz = -2; gz <= 2; gz++) cutEdge.add(Math.floor(x / 10 + gx) + ':' + Math.floor(z / 10 + gz)); } } }
+    const onCutEdge = a => (Math.abs(a[1]) < 1e-3 || Math.abs(a[1] + 0.14) < 1e-3) && cutEdge.has(Math.floor(a[0] / 10) + ':' + Math.floor(a[2] / 10));
     for (const f of fs.readdirSync(new URL('tiles/', dir))) {
       const t = JSON.parse(fs.readFileSync(new URL('tiles/' + f, dir))); if (!(t.f || []).length) continue;
       const [ti, tj] = f.replace('.json', '').split('_').map(Number), g = B.build(t).tile.conc, P = k => [g.pos[3 * k] + ti * 500, g.pos[3 * k + 1], g.pos[3 * k + 2] + tj * 500];
       for (let i = 0; i < g.n; i += 3) {
         const V = [P(i), P(i + 1), P(i + 2)], ny = g.nor[3 * i + 1];
         if (isC(g, i, RAIL) && Math.abs(ny) < 20) { rails++;                         // a parapet's upright face (or its end): its foot and its top over one place
+          if (V.some(onCutEdge)) { barriers++; continue; }
           for (const a of V) for (const b of V) if (a !== b && Math.hypot(a[0] - b[0], a[2] - b[2]) < 1e-3 && b[1] - a[1] > 0.02 && a[1] < Ys + 0.25) lowRail.push(`(${a[0].toFixed(0)}, ${a[2].toFixed(0)}) ${(b[1] - a[1]).toFixed(2)} m on a deck ${(a[1] - Ys).toFixed(2)} m up`); }
         if (isC(g, i, PIER) && ny < -120) { const e = [0, 1, 2].map(k => Math.hypot(V[k][0] - V[(k + 1) % 3][0], V[k][2] - V[(k + 1) % 3][2]));
           if (Math.min(...e) > 1.85 && V.every(v => v[1] > 0.3 && v[1] < 2.35)) lowSoffit.push(`(${V[0][0].toFixed(0)}, ${V[0][2].toFixed(0)}) at ${V[0][1].toFixed(2)} m`); }
@@ -1144,7 +1155,7 @@ if (process.env.PART === 'foot') {     // (PART=foot with ROUTES=none: the telep
       }
     }
     ok('bridges: where a deck comes down to the ground no parapet is left standing: it comes down with the deck to nothing at a quarter metre', rails > 10000 && lowRail.length === 0,
-      `${rails} faces of parapet${lowRail.length ? '; ' + lowRail.length + ' low: ' + [...new Set(lowRail)].slice(0, 5).join(' · ') : ''}`);
+      `${rails} faces of parapet${lowRail.length ? '; ' + lowRail.length + ' low: ' + [...new Set(lowRail)].slice(0, 5).join(' · ') : ''}; ${barriers} faces of barrier on an open cut's wall, counted apart`);
     ok('bridges: no underside nearer the ground than 2.4 m — a deck lower than 4 m stands on fill held by walls', lowSoffit.length === 0, `${lowSoffit.length ? lowSoffit.slice(0, 5).join(' · ') : 'none'}; ${C['bridges: abutments']} abutments where the one meets the other`);
     ok('bridges: no wall of a ramp\'s fill or of an abutment stands on a street, a walk, an apron or where streets meet', walls > 2000 && wallOn.length === 0,
       `${walls} pieces of wall${wallOn.length ? '; ' + wallOn.length + ' on paving: ' + wallOn.slice(0, 6).join(' · ') : ''}; ${C['bridges: points where a wall would stand on paving (none stands)']} points of deck edge over paving left without one, ${C['bridges: abutments left out, their foot on paving'] || 0} abutments left out (${(index.abutments_out || []).slice(0, 4).map(([x, z, y]) => `(${x}, ${z}) ${y} m up`).join(' · ')})`);
@@ -1153,6 +1164,76 @@ if (process.env.PART === 'foot') {     // (PART=foot with ROUTES=none: the telep
       for (let i = 0; i + 1 < R.y.length; i++) if (Math.abs(R.y[i + 1] - R.y[i]) > 60) steps.push(`${R.id} ${i / 2} m: ${((R.y[i + 1] - R.y[i]) / 1000).toFixed(2)} m`); }
     ok('bridges: a deck meets the way on the ground it runs into at the ground\'s level — no step on any route (under 6 cm in half a metre), none over 5 cm in the bake', steps.length === 0 && (C['bridges: decks meeting the ground with a step over 5 cm'] || 0) === 0,
       `${steps.length ? steps.slice(0, 5).join(' · ') : 'no step on a route'}; the bake: ${(index.steps || []).map(([x, z, m]) => `${m} m at (${x}, ${z})`).join(' · ') || 'none'}`);
+    // (heights2: the ORDER at every crossing of two ways the map puts at two layers — the upper's deck over the lower's
+    // surface, never through it — counted by the bake over the whole map. A street on the ground over a tunnel, and a
+    // ramp's foot over one, are set apart: this world has nothing below 0, so a tunnel lies on the ground)
+    const ORD = 'heights: audit: order wrong at a crossing (the upper not over the lower)';
+    ok('bridges: at every crossing of two layers the upper lies over the lower — none the wrong way round over the whole map (the bake); those whose clearance alone is short are listed apart',
+      C[ORD] === 0, `the bake: ${C[ORD] ?? '—'} the wrong way round; ${C['heights: audit: clearance short'] ?? '—'} with the clearance short (no room); set apart: ${C['heights: audit: over a tunnel by a street on the ground (no room below 0, set apart)'] ?? '—'} crossings of a street on the ground over a tunnel, ${C["heights: audit: over a tunnel on the ground at grade (a ramp's foot: no room below 0, set apart)"] ?? '—'} of a ramp's foot over one`);
+    /* ── tunnel (round 6): the world has ground below 0 — a tunnel lies under the ground, its approaches are open cuts
+       between retaining walls (a depressed roadway: cut-and-cover with open-cut approaches; world.py ground_with_cuts,
+       heights_sys.py, tilework.js). Expected, stated before measuring: no crossing set apart for want of room below 0;
+       over the whole map 0 m² of surface over an open cut, 0 things standing in one, 0 m of a cut's side without a wall,
+       0 m of a covered stretch without a ceiling, 0 m of a street broken over a covered tunnel; and on every route that
+       passes below −0.5 m, every 2 m there: (a) both wheels on the cut's roadway (a deck within 9 cm under each); (b) a
+       wall each side within 1.5 m beyond the deck's edge; (c) under cover a ceiling over the car 4.5–7.5 m above the road,
+       in an open cut nothing over it; (d) from the driver's eye, rays every 15° of heading at 0°, 20°, 45°, 80° up meet a
+       face from its front or leave through the open top — never a face from behind, never out through the ground over a
+       covered stretch: 0 ── */
+    {
+      const K = index.cuts || {};
+      ok('bridges: a tunnel lies under the ground — no crossing over one set apart for want of room below 0 (streets on the ground, ramps\' feet), its cover short only where listed',
+        (C['heights: audit: over a tunnel by a street on the ground (no room below 0, set apart)'] ?? 1) === 0 && (C["heights: audit: over a tunnel on the ground at grade (a ramp's foot: no room below 0, set apart)"] ?? 1) === 0 && (C['heights: audit: below 0 outside a tunnel and its approaches'] ?? 1) === 0,
+        `the bake: ${C['heights: crossings over a tunnel (it passes under, below 0)']} crossings over a tunnel, all kept; ${C['heights: audit: tunnel: samples not covered (cover short: open to the sky)']} samples of a tunnel with its cover short (open: the no-room list); ${C['heights: roads below the ground somewhere'] ?? '—'} roads below 0, the lowest ${C['heights: lowest m']} m`);
+      ok('bridges: over an open cut nothing of the surface is left and nothing stands; its sides have walls; a covered stretch has its ceiling; a street over a covered tunnel runs on unbroken (the bake, over the whole map)',
+        K['audit: surface left over an open cut, m2'] === 0 && K['audit: things standing in an open cut'] === 0 && K["audit: an open cut's side without a wall, m"] === 0 && K['audit: a covered stretch without a ceiling, m'] === 0 && K['audit: a street broken over a covered tunnel (metres)'] === 0 && K["audit: places' walking ground over an open cut"] === 0,
+        Object.entries(K).map(([k, v]) => `${k.replace(/^audit: /, '')} ${v}`).join(' · '));
+      const DECK = [0.74, 0.74, 0.73], DARK = [0.7 * 0.45, 0.68 * 0.45, 0.64 * 0.45];
+      const want = new Set(), segs = new Map(), put2 = (k, v) => (segs.get(k) || segs.set(k, []).get(k)).push(v), lines = [];
+      for (const r of fs.readdirSync(new URL('routes/', dir))) { const R = JSON.parse(fs.readFileSync(new URL('routes/' + r, dir))); if (!R.y || Math.min(...R.y) > -500) continue; lines.push(R);
+        for (let i = 0; i < R.y.length; i++) if (R.y[i] < -500) { const x = R.pts[2 * i] / 1000, z = R.pts[2 * i + 1] / 1000; for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) want.add(`${Math.floor(x / 500) + a}_${Math.floor(z / 500) + b}`); } }
+      // the cut's decks as the tiles have them: each segment with its edges and whether it is covered (bit 24)
+      const G = 4, cells = new Map(), tris = [];                                       // (the faces of the tiles round the cuts, in 4 m squares)
+      for (const name of want) { if (!fs.existsSync(new URL('tiles/' + name + '.json', dir))) continue; const t = JSON.parse(fs.readFileSync(new URL('tiles/' + name + '.json', dir))), [ti, tj] = name.split('_').map(Number), out = B.build(t).tile;
+        for (const e of t.f || []) { const n = (e.length - 6) >> 2; for (let i = 0; i + 1 < n; i++) { if (e[8 + 4 * i] > -5 && e[12 + 4 * i] > -5) continue; const x0 = e[6 + 4 * i] / 10 + ti * 500, z0 = e[7 + 4 * i] / 10 + tj * 500, x1 = e[10 + 4 * i] / 10 + ti * 500, z1 = e[11 + 4 * i] / 10 + tj * 500;
+          const sg = { x0, z0, x1, z1, wl: e[2] / 10 - ((e[9 + 4 * i] >> 8) & 255) / 10, wr: e[3] / 10 - ((e[9 + 4 * i] >> 16) & 255) / 10, cov: ((e[9 + 4 * i] >> 24) & 1) && ((e[13 + 4 * i] >> 24) & 1), sides: e[9 + 4 * i] & e[13 + 4 * i] & 3 };
+          for (let gx = Math.floor(Math.min(x0, x1) / 20) - 1; gx <= Math.floor(Math.max(x0, x1) / 20) + 1; gx++) for (let gz = Math.floor(Math.min(z0, z1) / 20) - 1; gz <= Math.floor(Math.max(z0, z1) / 20) + 1; gz++) put2(gx + ':' + gz, sg); } }
+        for (const k of ['plain', 'road', 'marks', 'conc', 'walls']) { const g = out[k];
+          for (let v = 0; v + 2 < g.n; v += 3) { const P = [0, 1, 2].map(q => [g.pos[3 * (v + q)] + ti * 500, g.pos[3 * (v + q) + 1], g.pos[3 * (v + q) + 2] + tj * 500]);
+            const T = { P, n: [g.nor[3 * v] / 127, g.nor[3 * v + 1] / 127, g.nor[3 * v + 2] / 127], deck: k === 'conc' && isC(g, v, DECK), dark: k === 'conc' && isC(g, v, DARK), wall: k === 'conc' && (isC(g, v, WALL) || isC(g, v, DARK) || isC(g, v, RAIL)) }, id = tris.push(T) - 1;
+            const xs = P.map(p => p[0]), zs = P.map(p => p[2]);
+            for (let gx = Math.floor(Math.min(...xs) / G); gx <= Math.floor(Math.max(...xs) / G); gx++) for (let gz = Math.floor(Math.min(...zs) / G); gz <= Math.floor(Math.max(...zs) / G); gz++) (cells.get(gx * 100003 + gz) || cells.set(gx * 100003 + gz, []).get(gx * 100003 + gz)).push(id); } } }
+      const hitTri = (o, d, T) => { const [a, b, c] = T.P, e1 = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], e2 = [c[0] - a[0], c[1] - a[1], c[2] - a[2]], p = [d[1] * e2[2] - d[2] * e2[1], d[2] * e2[0] - d[0] * e2[2], d[0] * e2[1] - d[1] * e2[0]], det = e1[0] * p[0] + e1[1] * p[1] + e1[2] * p[2];
+        if (Math.abs(det) < 1e-12) return null; const s = [o[0] - a[0], o[1] - a[1], o[2] - a[2]], u = (s[0] * p[0] + s[1] * p[1] + s[2] * p[2]) / det; if (u < 0 || u > 1) return null; const q = [s[1] * e1[2] - s[2] * e1[1], s[2] * e1[0] - s[0] * e1[2], s[0] * e1[1] - s[1] * e1[0]], v = (d[0] * q[0] + d[1] * q[1] + d[2] * q[2]) / det;
+        if (v < 0 || u + v > 1) return null; const t = (e2[0] * q[0] + e2[1] * q[1] + e2[2] * q[2]) / det; return t > 1e-4 ? t : null; };
+      const cast = (o, d, far) => { const seen = new Set(); let best = null; const hx = Math.hypot(d[0], d[2]), step = G / 2;
+        for (let s = 0; s <= far + G; s += step) { if (best && best.t < s - G) break; const x = o[0] + d[0] * s, z = o[2] + d[2] * s; if (o[1] + d[1] * s > 80) break;
+          for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) for (const id of cells.get((Math.floor(x / G) + a) * 100003 + Math.floor(z / G) + b) || []) { if (seen.has(id)) continue; seen.add(id); const t = hitTri(o, d, tris[id]); if (t !== null && t <= far && (!best || t < best.t)) best = { t, T: tris[id] }; }
+          if (hx < 1e-6 && s > 0) { if (s > far) break; } }
+        return best; };
+      const segAt = (x, z) => { let best = null; for (const sg of segs.get(Math.floor(x / 20) + ':' + Math.floor(z / 20)) || []) { const dx = sg.x1 - sg.x0, dz = sg.z1 - sg.z0, L = Math.hypot(dx, dz) || 1, t = Math.max(0, Math.min(1, ((x - sg.x0) * dx + (z - sg.z0) * dz) / (L * L))), o = ((x - sg.x0) * -dz + (z - sg.z0) * dx) / L, along = Math.hypot(sg.x0 + dx * t - x, sg.z0 + dz * t - z);
+        if (o >= -sg.wl - 0.05 && o <= sg.wr + 0.05 && along < 0.5 && (!best || along < best.along)) best = { ...sg, o, along, ux: dx / L, uz: dz / L }; } return best; };
+      const segsAt = (x, z, r) => (segs.get(Math.floor(x / 20) + ':' + Math.floor(z / 20)) || []).filter(sg => { const dx = sg.x1 - sg.x0, dz = sg.z1 - sg.z0, L = Math.hypot(dx, dz) || 1, t = Math.max(0, Math.min(1, ((x - sg.x0) * dx + (z - sg.z0) * dz) / (L * L))), o = ((x - sg.x0) * -dz + (z - sg.z0) * dx) / L;
+        return o >= -sg.wl - r && o <= sg.wr + r && Math.hypot(sg.x0 + dx * t - x, sg.z0 + dz * t - z) < Math.max(sg.wl, sg.wr) + r && ((x - sg.x0) * dx + (z - sg.z0) * dz) / L > -r && ((x - sg.x0) * dx + (z - sg.z0) * dz) / L < L + r; });   // (every deck of a cut within r of the point: one that is over a covered stretch only where all are)
+      const A = [], Bw = [], Cc = [], Dd = []; let n = 0, nCov = 0, rays = 0;
+      for (const R of lines) for (let i = 0; i + 4 < R.y.length; i += 4) { if (R.y[i] >= -500) continue; n++;
+        const x = R.pts[2 * i] / 1000, z = R.pts[2 * i + 1] / 1000, y = R.y[i] / 1000 - 0.008, hx = R.pts[2 * i + 8] / 1000 - x, hz = R.pts[2 * i + 9] / 1000 - z, hl = Math.hypot(hx, hz) || 1, ux = hx / hl, uz = hz / hl, at = `${R.id} ${(i / 2).toFixed(0)} m (${x.toFixed(0)}, ${z.toFixed(0)})`;
+        const sg = segAt(x, z); if (sg && sg.cov) nCov++;
+        for (const s of [-0.8, 0.8]) { const w = [x - uz * s, y + 0.5, z + ux * s], h = cast(w, [0, -1, 0], 1.0); if (!h || !h.T.deck || Math.abs(h.t - 0.5) > 0.09) A.push(`${at}: ${h ? (h.T.deck ? `the deck ${(0.5 - h.t).toFixed(2)} m off` : 'not the deck') : 'nothing'} under the ${s < 0 ? 'left' : 'right'} wheel`); }
+        if (!sg) { A.push(`${at}: on no deck of a cut`); continue; }
+        for (const [s, lim] of [[-1, sg.wl + sg.o + 1.5], [1, sg.wr - sg.o + 1.5]]) { const open = !(sg.sides & (s < 0 ? 1 : 2)), h = cast([x, y + Math.min(1.0, -y / 2), z], /* (half way up the wall where the cut is shallower than 2 m) */ [-uz * s, 0, ux * s], open ? 40 : lim + 0.5);
+          if (!h || !h.T.wall || (!open && h.t > lim)) Bw.push(`${at}: ${s < 0 ? 'left' : 'right'} ${h ? (h.T.wall ? `a wall ${h.t.toFixed(1)} m off (most ${lim.toFixed(1)})` : 'not a wall') : 'no wall'}${open ? ' (side open to another deck)' : ''}`); }
+        { const h = cast([x, y + 0.1, z], [0, 1, 0], 120);
+          if (sg.cov ? !(h && h.T.dark && h.T.n[1] < -0.9 && h.t + 0.1 >= 4.5 && h.t + 0.1 <= 7.5) : h) Cc.push(`${at}: ${sg.cov ? 'covered' : 'open'}, over the car ${h ? `${(h.t + 0.1).toFixed(2)} m up (${h.T.dark ? 'ceiling' : 'another face'})` : 'nothing'}`); }
+        for (let hd = 0; hd < 360; hd += 15) for (const el of [0, 20, 45, 80]) { rays++; const a = hd * Math.PI / 180, e = el * Math.PI / 180, d = [Math.cos(a) * Math.cos(e), Math.sin(e), Math.sin(a) * Math.cos(e)], o = [x, y + 1.2, z], h = cast(o, d, 300);
+          if (h && h.T.n[0] * d[0] + h.T.n[1] * d[1] + h.T.n[2] * d[2] > 1e-3) { Dd.push(`${at}: ${hd}° ${el}° up meets a face from behind ${h.t.toFixed(1)} m off at y ${(o[1] + d[1] * h.t).toFixed(2)}`); continue; }
+          if (!h && d[1] > 0) { const t0 = (0 - o[1]) / d[1], gx = o[0] + d[0] * t0, gz = o[2] + d[2] * t0, g = segsAt(gx, gz, 0.3); if (g.length && g.every(q => q.cov)) Dd.push(`${at}: ${hd}° ${el}° up leaves through the ground over a covered stretch at (${gx.toFixed(0)}, ${gz.toFixed(0)})`); } } }
+      const L = (l, k = 4) => l.length ? `; ${l.length}: ` + l.slice(0, k).join(' · ') : '';
+      ok('bridges: below the ground (a route below −0.5 m, every 2 m) both wheels are on the cut\'s roadway', lines.length > 0 && n > 50 && A.length === 0, `${lines.length} routes, ${n} points below −0.5 m (${nCov} under cover)${L(A)}`);
+      ok('bridges: below the ground a wall stands each side within 1.5 m beyond the deck\'s edge', n > 50 && Bw.length === 0, `${n} points${L(Bw)}`);
+      ok('bridges: under cover a ceiling is over the car 4.5–7.5 m above the road; in an open cut nothing is over it', n > 50 && nCov > 10 && Cc.length === 0, `${nCov} points under cover, ${n - nCov} in the open${L(Cc)}`);
+      ok('bridges: below the ground, from the driver\'s eye, every ray meets a face from its front or leaves through the open top — nothing of the world above seen from below or behind', rays > 1000 && Dd.length === 0, `${rays} rays from ${n} points${L(Dd)}`);
+    }
   }
   ok('bridges: a span is 60 m at most where the ground under it has room for a pier; the spans left longer are the bake\'s list, each over ground with none', L.length === (C[spanKey] || 0) && L.every(([, , m]) => m <= 240),
     `${L.length} spans over 60 m, the longest ${C['piers: longest span m']} m: ${L.slice().sort((a, b) => b[2] - a[2]).slice(0, 5).map(([x, z, m]) => `${m} m at (${x}, ${z})`).join(' · ')}`);
@@ -1173,6 +1254,17 @@ if (process.env.PART === 'foot') {     // (PART=foot with ROUTES=none: the telep
     }
     const pho = AT.places.find(x => x.id === 'pho-hue-oi').inside[0], same = JSON.stringify(pho.door) === JSON.stringify(H.doors[0].door) && JSON.stringify(pho.out) === JSON.stringify(H.doors[0].out);
     ok('atlas · its spots are where the baked routes end, and the restaurant\'s door is the centre plan\'s', off.length === 0 && same && Object.keys(AT.routes).length === 11, off.join(', ') || `${Object.keys(AT.routes).length} routes, each ending at its spot's stall`);
+  }
+  { // (worker feel, round 6) the routes' feel by the bake's own measure: every offered route was driven by the bake with the
+    // page's own driving (tools/route-feel.mjs) and is within the limits the routes' checks above hold a driven route to
+    // (tools/route-feel.json, the one place both read); every held route says why. Read from index.json: no driving here.
+    const fs = await import('fs'), rd = f => JSON.parse(fs.readFileSync(new URL(f, import.meta.url))), IX = rd('./world/index.json'), RJ = rd('./world/routes.json');
+    const { faults } = await import('../../tools/route-feel.mjs'), F = IX.feel || {};
+    const unmeasured = RJ.filter(r => !F[r.id]).map(r => r.id), over = RJ.filter(r => F[r.id] && faults(r.id, F[r.id]).length).map(r => `${r.id}: ${faults(r.id, F[r.id]).join('; ')}`);
+    const mute = (IX.held || []).filter(h => !(h.why && h.why.length)).map(h => h.id), most = k => Math.max(...RJ.filter(r => F[r.id]).map(r => F[r.id][k]));
+    ok('atlas · every offered route drives within the checks\' limits by the bake\'s own measure, and every held route says why', RJ.length > 0 && !unmeasured.length && !over.length && !mute.length,
+      [unmeasured.length ? `not measured: ${unmeasured.join(', ')}` : '', over.join(' · '), mute.length ? `held without a reason: ${mute.join(', ')}` : ''].filter(Boolean).join(' · ') ||
+      `${RJ.length} offered, ${(IX.held || []).length} held; at most: side jerk ${most('sideJerk').toFixed(2)} m/s³, the wheel ${Math.round(most('wheelRate'))}°/s, ${most('perMin').toFixed(1)} swings a minute, over ${most('over').toFixed(2)} m/s, lean ${most('lean').toFixed(2)} m/s²`);
   }
   const JUMP = { acc: 3.0, sideJerk: 3.0, secs: 5 }, WORDS = /^(Lái tới|Tới ngay|Tới nơi|Mốc|Sang năm \d{4} ở đó|Vào .+|Ra ngoài|Sang .+)$/;
   const { page, logs } = await open({ width: 390, height: 844 }, true);

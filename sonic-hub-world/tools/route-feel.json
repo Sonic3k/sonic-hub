@@ -1,0 +1,17 @@
+{
+  "note": "The limits of a driven route's motion: the ONE place both read — the browser's checks (places/south-bay/checks.mjs, the routes driven on the page) and the bake (places/south-bay/data/world.py, through tools/route-feel.mjs: a route over one is held, the measure its reason). Change a limit here, never in either of them.",
+  "over": 0.6,
+  "lean": 2.4,
+  "straight": { "metres": 400, "wheel": 2, "roll": 0.05, "side": 0.12, "yaw": 0.5 },
+  "swingsPerMin": 12,
+  "wheelRate": 420,
+  "sideJerk": 3.0,
+  "sideJerkAbove": 8,
+  "pedal": { "perEvent": 2, "more": 6 },
+  "jerk": 4.5,
+  "stop": 0.3,
+  "lane": 0.05,
+  "garage": { "grade": 2.2, "gradeRate": 2.5 },
+  "freeways": { "above": 8, "grade": 5.6, "push": 1.5 },
+  "wheels": { "along": [0, 2.775], "off": [-0.8, 0, 0.8], "rise": 0.09, "from": 1.5, "reach": 1.7, "every": 3, "everyFar": 6, "far": 5000 }
+}

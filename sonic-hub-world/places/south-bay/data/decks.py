@@ -6,7 +6,7 @@ inner face. Heights as the page has them: the bake's height − 0.008 m (Y.stree
 (value 4) says the deck is raised over another's.
 
 Kept in step with tilework.js by hand: if the page changes how it draws a deck, this changes with it."""
-import itertools, math, collections, bisect
+import itertools, math, collections, bisect, json, os
 
 T = 500.0
 DEPTH = 1.6               # m: a deck's depth (tilework.js: the soffit 1.6 m under it) — two decks nearer than this are one pavement at two heights
@@ -67,6 +67,7 @@ def surfaces(tiles, raw=False):
 
 
 Y_RAISED = {3: 0.12, 5: 0.04}                     # (tilework.js t.w: a walk, an apron; any other kind a median or an island, 0.15; 17, 18 planted beds at 0.154)
+Y_STRIP = {3: 0.12, 5: 0.04, 6: 0.15, 7: 0.15, 8: 0.15}   # (tilework.js t.k: Y.walk, Y.apron, Y.median for the halves of medians, paved, planted, under mulch)
 
 
 def _tris(poly):
@@ -103,6 +104,25 @@ def raised(tiles):
             for i in range(n): x += w[at0 + 2 * i]; z += w[at0 + 2 * i + 1]; P.append((x / 100 + ti * T, z / 100 + tj * T))
             y = 0.154 if kind in (17, 18) else Y_RAISED.get(kind, 0.15)
             for a, b, c in _tris(P): out.append((('walk' if kind == 3 else 'apron' if kind == 5 else 'median', kind, 0, ti, tj, wi, 0), (a[0], y, a[1]), (b[0], y, b[1]), (c[0], y, c[1])))
+        # the streets' strips beside the roadway (tilework.js t.k): a walk, an apron, half of a paved or planted median —
+        # each a ribbon between its left edge (the kerb, A) and its right (B), at the height the page lays it. Left out
+        # until 3/12 (final): a planted median along Prairie Ave had a wheel on it in the browser and none here.
+        for ki, k in enumerate(t.get('k', ())):
+            kind = k[0]
+            if kind not in Y_STRIP: continue
+            n = (len(k) - 1) >> 2; x = z = 0; A, B = [], []
+            for i in range(n): x += k[1 + 4 * i]; z += k[2 + 4 * i]; A.append((x / 100 + ti * T, z / 100 + tj * T)); B.append(((x + k[3 + 4 * i]) / 100 + ti * T, (z + k[4 + 4 * i]) / 100 + tj * T))
+            y = Y_STRIP[kind]; tag = ('walk' if kind == 3 else 'apron' if kind == 5 else 'median', kind, 1, ti, tj, ki, 0)
+            for i in range(n - 1):
+                a, b, c, d = A[i], A[i + 1], B[i + 1], B[i]
+                out.append((tag, (a[0], y, a[1]), (b[0], y, b[1]), (c[0], y, c[1]))); out.append((tag, (a[0], y, a[1]), (c[0], y, c[1]), (d[0], y, d[1])))
+        # the walks' round corners (tilework.js t.c): an outline at the walk's height
+        for ci, c in enumerate(t.get('c', ())):
+            nk, n = c[0], (len(c) - 1) >> 1
+            if n < 3 or nk < 2: continue
+            x = z = 0; P = []
+            for i in range(n): x += c[1 + 2 * i]; z += c[2 + 2 * i]; P.append((x / 100 + ti * T, z / 100 + tj * T))
+            for a, b, q in _tris(P): out.append((('corner', 3, 2, ti, tj, ci, 0), (a[0], Y_STRIP[3], a[1]), (b[0], Y_STRIP[3], b[1]), (q[0], Y_STRIP[3], q[1])))
     return out
 
 
@@ -135,26 +155,31 @@ class Down:
         return best
 
 
+# the wheels' points and the rise that is a kerb: the ONE place the browser's check reads too (tools/route-feel.json `wheels`)
+WHEELS = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', '..', 'tools', 'route-feel.json')))['wheels']
+
+
 def wheels(r, D, step=0.5, s_from=2.0, skip=None):
     """the checks' kerb loop on a route, at its six wheel points every `step` m (the checks look every 3 or 6 m) →
     (n, kerbs [(s, which, off, x, z, rise, tag)], holes [(s, which, off, x, z, gap or None)], decks)
     which: 0 back, 1 front; a kerb: a face 9 cm or more over the wheel's floor; a hole: off the ground (floor > 0.3 m)
     and no deck within 9 cm under the wheel"""
-    if not r.get('y'): return 0, [], [], 0
-    P = r['pts']; n = len(P) // 2; y = [v / 1000 for v in r['y']]; hd = [v / 1e5 for v in r['hd']]
+    P = r['pts']; n = len(P) // 2; hd = [v / 1e5 for v in r['hd']]
+    y = [v / 1000 for v in r['y']] if r.get('y') else [0.0] * n                    # (a route with no heights lies on the ground, at 0, as the page reads it — drive.js readRoute; until 3/12 such a
+                                                                                    #  route was not looked at at all, and a wheel on a planted median along Prairie Ave went unseen)
     g = [(y[min(n - 1, i + 3)] - y[max(0, i - 3)]) / max(1e-6, 0.5 * (min(n - 1, i + 3) - max(0, i - 3))) for i in range(n)]
     kerbs, holes, N, decks = [], [], 0, 0
     k = int(round(s_from / 0.5)); dk = max(1, int(round(step / 0.5)))
     while k < n - 2:
         x, z, h = P[2 * k] / 1000, P[2 * k + 1] / 1000, hd[k]
         fx, fz, nx, nz = math.cos(h), math.sin(h), -math.sin(h), math.cos(h)
-        for which, along in ((0, 0.0), (1, 2.775)):
+        for which, along in enumerate(WHEELS['along']):
             floor = y[k] + g[k] * along
-            for off in (-0.8, 0.0, 0.8):
+            for off in WHEELS['off']:
                 px, pz = x + fx * along + nx * off, z + fz * along + nz * off
                 if skip and skip(px, pz): continue                                  # (a site built by hand: its own floors, not the tiles')
-                hit = D.first(px, pz, floor + 1.5, 1.7); N += 1
-                if hit and hit[0] - floor > 0.09: kerbs.append((k * 0.5, which, off, round(px, 2), round(pz, 2), round(hit[0] - floor, 3), hit[1]))
+                hit = D.first(px, pz, floor + WHEELS['from'], WHEELS['reach']); N += 1
+                if hit and hit[0] - floor > WHEELS['rise']: kerbs.append((k * 0.5, which, off, round(px, 2), round(pz, 2), round(hit[0] - floor, 3), hit[1]))
                 if floor > 0.3:
                     decks += 1
                     if not hit or hit[0] - floor < -0.09: holes.append((k * 0.5, which, off, round(px, 2), round(pz, 2), None if not hit else round(hit[0] - floor, 3)))
@@ -351,17 +376,20 @@ def audits(tiles, PIECES, roads, height, CLEAR=6.6, HT_UP=0.25):
                         y = height(r['hp'], r['cl'][k] + (r['cl'][k + 1] - r['cl'][k]) * t)
                         if HT_UP < y < CLEAR - 0.05: low.append((round(a[0] + rx * t, 1), round(a[1] + rz * t, 1), round(y, 2), r['id'], q['id']))
     res['clearances short, deck over a way on the ground'] = low
-    steps, steep_ = ramp_profiles(roads, height)
+    steps, steep_ = ramp_profiles(roads, height, CLEAR=CLEAR)
     res['ramps that climb, level off and climb again'] = steps
     res['ramp grades over the limit (8 %)'] = steep_
     return res
 
 
-def ramp_profiles(roads, height, LIMIT=0.08):
+def ramp_profiles(roads, height, LIMIT=0.08, CLEAR=6.6, COVER_TOL=0.005):
     """7, 8. A ramp's profile, along its chain of ways (the map cuts a ramp into ways; each way followed by the ramp
     that goes on from its end, the same ref where there is a choice), between its fixed points: the chain's ends, a node
     it shares with a street or a freeway, where its line runs beside a freeway's (within half their widths and 1.5 m,
-    within 20°: there it is tied to the freeway's height). Sampled every 2 m, its grade over 10 m. Between two fixed
+    within 20°: there it is tied to the freeway's height), and a tunnel's covered stretch (its road CLEAR under the
+    ground: held there by its cover, as a node by what it shares — walls: without it the chain through the I-105 tunnel
+    159557645 was one stretch from 6.6 m down to 0 m 2.6 km on, and its climb out of the cut, down–level–up, was counted
+    as this fault; with it each side of the tunnel is judged on its own). Sampled every 2 m, its grade over 10 m. Between two fixed
     points (30 m apart or more, climbing or falling 0.3 m or more) a ramp climbs ONCE: its grade, the way it climbs,
     rises from its start and falls to its end with no low between — a place where the grade falls under half of the
     most it reaches both before and after it (that most 2 % or more), or turns back, is a ramp that climbs, levels off
@@ -404,7 +432,7 @@ def ramp_profiles(roads, height, LIMIT=0.08):
                 (ax, az), (bx, bz) = r['p'][k], r['p'][k + 1]; Lk = (r['cl'][k + 1] - r['cl'][k]) or 1e-9; t = (d - r['cl'][k]) / Lk
                 x, z = ax + (bx - ax) * t, az + (bz - az) * t
                 nd = nodes.get(round(d, 3)) if i in (0, n) else None
-                fixed = bool(nd is not None and other.get(nd)) or beside(x, z, (bx - ax) / Lk, (bz - az) / Lk, r.get('w') or 0)
+                fixed = bool(nd is not None and other.get(nd)) or (r['tg'].get('tunnel') not in (None, 'no') and height(r['hp'], d) <= -CLEAR + COVER_TOL) or beside(x, z, (bx - ax) / Lk, (bz - az) / Lk, r.get('w') or 0)
                 pts.append((off + d, x, z, height(r['hp'], d), fixed))
             off += L
         if len(pts) < 6: continue
