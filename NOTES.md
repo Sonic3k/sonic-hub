@@ -727,3 +727,25 @@ baseline; tools/gdbg.py: a held route's line and legs; sim/: feel.mjs with this 
   joins 769195624 (to I-405 S); 5 m sideways in ~40 m. (3) gardena-2112-amie, side jerk 3.99 at 7559 m, 55 km/h
   (4589.1, 8157.1): a lane change on Madrona Ave 40 m after Del Amo Blvd. Both: where the lane plan puts an S — the
   lane plan's kind; left.
+- feel on w2 (the numbers with the new signal timing; feel-w2.txt): over a limit — anza-gardena-2112 wheel 538°/s
+  (the knot); att-gardena-2112 side jerk 3.65; gardena-2112-amie 3.79 at 4651 m, 54 km/h (4674.5, 5284.5): Prairie
+  Ave southbound, the line passes from way 308486759 to 398244673 on the curve by I-405 (the S where a divided road's
+  ways are joined); esa-gardena-2112 3.15 at 8432 m and hueoi-gardena-2112 3.11 at 2316 m, both at (4740, 3930):
+  Manhattan Beach Blvd eastbound across Prairie Ave, where its divided roadways (776424421/776424422) become the one
+  way 398233277 — the line steps 3–4 m north through the crossing at 64 km/h. (On w1, with the old timing, the last
+  two were 1.66 and 1.66: side jerk depends on the speed there, which depends on the lights.) Within the limits:
+  amie-gardena-2112, gardena-2112-anza-emerald, gardena-2112-anza-sau-nha, gardena-2112-att, gardena-2112-hueoi.
+  All five kinds are the lane plan's (an S where a road divides or rejoins, or ways are joined on a curve) and the
+  knot across a divided crossing: deeper, left, numbers here.
+- BROWSER (tree's world = w2 copied in — the same bake, byte for byte; build 13:28): PART=places 37/37 PASS
+  (gardena: walk under his feet, the car 0.465 m from the kerb, the walk on 38.8/14.3 m past its ends, never shut in,
+  8 ways). ROUTES=esa-gardena-2112,gardena-2112-hueoi PART=routes 55/57: FAIL esa-gardena-2112 "the wheel is turned,
+  not sawn at" (side jerk 3.15 at 8432 m, the Manhattan Beach/Prairie step above); FAIL esa-gardena-2112 "the wheels
+  keep off the kerbs and the islands" 7628 m (back wheel 0.8): 0.12 m on concrete at (3942.7, 3945.2), Hawthorne
+  Blvd northbound 35 m after the I-405 exit joins it — Lawndale's lots in Hawthorne's middle (the kind the brief names
+  as deeper; seen by `places` on 2/12 too). gardena-2112-hueoi: all PASS.
+- SEEN: sheet/gardena-h80, -h250, -h30 (from above: W 157th St east of the curving street at x ≈ 7790, the kerb spot
+  20 m east of that corner, light paved frontage south of the walk); shots/g1 (at Gardena 6/2022, Quanh đây: "2112 W
+  157th St · đang ở đây · nhà · sơ bộ", Phở Huế Ơi and Khu AT&T with Lái tới), g2 (standing on the walk 6 m behind
+  the car at the kerb, looking along W 157th St east), g3 (at Phở Huế Ơi 6/2022: "2112 W 157th St · nhà · sơ bộ ·
+  4,8 km" with Lái tới and Tới ngay).
