@@ -987,3 +987,25 @@ the two commands — rerun them as they are after a restart, a finished log is s
   tiles' strips kinds 3/5/6/7 and corners) and holds a route whose wheel is on one; and the lane plan where a road
   becomes a divided pair mid-block (gardena's kind) keeps a lane's half-width from the median's edge.
 - The machine restarted at 16:44: drivers restarted with the same commands (driverA/B/C.log), finished logs skipped.
+- (conductor, 16:55: make the rule; stop moved to 18:45.) THE WHEELS' AUDIT (aab901a): the audit already cast the
+  check's rays (decks.wheels on Down(ground=True)), but (1) a route with no `y` — every route on the ground — was not
+  looked at at all; the page reads it at 0 (drive.js readRoute), now so does the audit; (2) the ground's raised faces
+  were the outlines t.w only; now also the streets' strips t.k (walk 0.12, apron 0.04, median halves 6/7/8 0.15) and
+  the walks' corners t.c (0.12), as tilework.js lays them (decks.Y_STRIP). The wheels' points, the rise (0.09), the
+  ray (1.5 / 1.7) and the check's spacing: tools/route-feel.json `wheels`, read by checks.mjs and decks.py (literals
+  replaced, numbers unchanged). Offline on 29d768e's world (/home/claude/esa/final/kerb/test2.log): amie-gardena-2112
+  181 points (kind 7 median, from 1169 m, (4596.62, 8194.71), 0.15 m); the 44 others 0.
+- Bake a3c0b03 (bake4.log): 44 offered, 8 held — amie-gardena-2112 'a wheel meets a median 181 time(s) (at 1169.0 m
+  (4596.6, 8194.7) 0.15 m up …)'; esa-gardena-2112 and att-gardena-2112 gain 'a wheel meets a walk' at (3943.5,
+  3946.9) (gardena's browser FAIL of 3/12 on Hawthorne Blvd: the audit and the check agree), gardena-2112-anza-spencer-
+  earl 'a corner' at (3530.7, 8206.7). World vs 29d768e: index.json (`held` only), routes.json (amie-gardena-2112 out,
+  44 entries identical), routes/amie-gardena-2112.json gone; no tile, no other route file, places.json, streets.js.
+  So the pieces stand (they read only tiles and offered route files). Second bake into /home/claude/esa/final/w5.
+- NOT FOR TODAY, written down: the deeper cause of amie-gardena-2112's wheel — the lane plan where a road becomes a
+  divided pair mid-block: Prairie Ave's planted median begins at z 8195 with its edge 0.7 m from the lane's line
+  (the band's left edge 0.89 m) — gardena's kind (Del Amo, Manhattan Beach Blvd).
+- A DRIVER MISTAKE: at 16:44 the session (not the machine) stopped; seeing no log move for 45 s I took the runs for
+  dead and started the three drivers again — the first ones were alive. Pairs then ran the same job into one log:
+  esa-amie-hawthorne+att-anza-2c (both runs: all 62 passed), hueoi-att+att-hueoi+hueoi-anza-emerald (both: all 81
+  passed), the arrivals (all 64 passed), the whole file on 29d768e (logs2: 265/265). No FAIL line in any of them;
+  the scenes ran once each (esa 54/54, anza 41/41, pho-hue-oi 30/30, van-bao 35/35).
