@@ -547,6 +547,25 @@ and a portal at each mouth. Switch while the stages are not whole: `CUTS=1` (hei
   the pieces and arrivals were marked "NOT RUN: deferred" in their logs (driver B's piece 2 had already started and
   runs to its end). The full re-drive follows the merge of ai/w6-order.
 
+### 4. The browser on d11f205 (the merge with ai/w6-order baked; logs /home/claude/esa/tunnel/logs2; drivers long.sh A/B)
+- Whole file (ROUTES=att-hueoi): 252/253. Pieces of cover.py: 78/78 (amie-esa-inglewood, hueoi-att, amie-anza-spencer-earl),
+  78/78 (esa-amie-inglewood, att-hueoi, esa-att), 65/65 (anza-att-hawthorne, att-anza-2a), 65/65 (amie-att-hawthorne,
+  att-anza-2c), 74/74 (esa-amie-hawthorne, hueoi-anza-emerald, anza-hueoi), 76/76 (hueoi-anza-sau-nha, amie-anza-sau-nha,
+  anza-amie). Arrivals of the other 24: 61/61. esa-el-segundo-2015: 54/54. Doors in the whole file: black 5.1 / 2.5 /
+  3.3 s (limit 9 s) beside the other driver — passed, so not re-read alone.
+- The one FAIL (the new check d, also on 020e0b0's bake): 63 of 228096 rays, all at s 2800–2804 of the 18 routes, where
+  the cut ends and the eye is 0.3–0.6 m above the ground: a horizontal ray at 45° goes in under I-405's deck 4_-1 #8 at
+  (2429, −403) — where that carriageway and the ramp 4_-1 #4 beside it are on fill and each leaves out its wall on the
+  side the other joins (bits 0, 1 both clear there), so the space under them is open between the two — and meets the
+  fill wall of 4_-1 #7 at (2482, −350) from behind. A fault of the decks on fill at a gore (the surface world, seen
+  from any car on the ground there), not of the cut; the rule it asks for (a side's wall left out only where the other
+  deck's own outer side has one) is NOT made: it changes the knot's walls and needs a bake and a re-drive.
+- Earlier, on 020e0b0: the whole file 252/253 (the same FAIL), piece esa-amie-inglewood+att-hueoi+esa-att 78/78, scene 54/54.
+- Left, most important first: (1) the gore's walls above; (2) the conductor's LOOK of the cuts from the cabin on the
+  merged bake; (3) the guesses: wall 0.4 m, darkening × 0.45, the ceiling at CLEAR − DEPTH, the cover's weight; (4) the
+  climb-level-climb count 1 → 3 in the decks' audits (the approaches: down, level in the tunnel, up — a cut's profile,
+  not looked at one by one); (5) Gardena (needs these heights).
+
 ## order (round 6, worker `order`, 3/12 09:25 VN; branch ai/w6-order from origin/ai/w6-heights 31a9788)
 Brief /home/claude/esa/order-brief.md. Scratch /home/claude/esa/order/ (dump_world.py / dump_world2.py: fault A
 instrumented to the streets' layout, off/on.json and off2/on2.json; isle_check.py, isle_dbg*.py: the room between
