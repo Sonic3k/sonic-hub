@@ -66,3 +66,47 @@ the speed and how many of the 128 clocks. `index.json` `feel.<id>.reds` keeps th
 `tools/route-feel.json` `red` {line, step}; checks.mjs's red check of a driven route reads `red.line` from there.
 
 (numbers: below)
+
+## Numbers
+
+THE COUNT BEFORE (the old drive.js, the gate's sweep; scratch bake0-before.log, a copy of the tree with the old
+drive.js baked into /home/claude/esa/w7/lights/before-world): of ALL 52 built routes × 128 start clocks per run,
+2 routes, 2 lines —
+- att-esa 1694 m (signal 51281/0; the run from the gate at 551 m; 59 of 128 clocks; up to 8.2 km/h over the line);
+- esa-gardena-2112 1101 m (signal 51501/1; the run from 0 m; 1 of 128 clocks, from clock 3 s; 8.5 km/h) — a route
+  already held for its wheel and side jerk.
+The bake then held 9 (att-esa newly, for the red). Offered 44 alone, the same sweep: 1 route (att-esa).
+THE COUNT AFTER: the 44 offered at 0.5 s (fine-new3-0.5.json) 0, and at 0.1 s (640 clocks a run,
+fine-new3-0.05.json: the finer step costs 529 s, not for the bake) 0. The bake's: below.
+
+THE BAKE'S TIME: the routes' feel step 20 s before (final's bake4.log, one drive each from clock 0) → 149 s with the
+sweep (52 routes; bake0-before.log); the whole bake ≈ 120 s to build + the routes (≈ 4 min) + 149 s.
+Why 0.5 s is enough, and how it was checked: a failing phase band is as wide as the time a car's arrival can shift
+without changing its decision; the two narrowest found while making the rule were 1 clock of 128 (esa-gardena-2112
+before; amie-esa-hawthorne with the rule's first version), and the 0.1 s sweep of the 44 finds nothing the 0.5 s one
+misses.
+
+WHAT ELSE MOVED (compare.mjs: every offered route from 16 start clocks 0, 4 … 60 s, old drive.js vs new; table in
+/home/claude/esa/w7/lights/table-old-new3.md). feel()'s measures from clock 0 (what the bake keeps and the checks
+read): the same in every digit for all 44 routes but hueoi-esa's speed over the street's, 0.033 → 0.038 m/s (limit
+0.6). Over 16 clocks, totals of the 44 (per drive, summed): red waits 272.31 → 272.81, pedal changes 1612.5 → 1612.38,
+seconds braking harder than 2.5 m/s² 32.81 → 32.24, the drive's time 37641.9 → 37667.0 s; the hardest braking of any
+drive 3.60 both. Worse in some measure, 6 routes:
+- att-esa: red waits 0.88 → 1.38 a drive and 16 s longer on average — it now stops at 51281 where it ran the red;
+  hard braking 1.39 → 0.94 s.
+- hueoi-att, esa-hueoi, hueoi-esa: red waits +0.06 / +0.07 / +0.12 a drive (a yellow it went through, it now stops
+  for: it could at 3.0 m/s²), time +2.3 / +2.6 / +3.9 s.
+- amie-att-hawthorne (from clock 24 at 472 m) and esa-hueoi (clock 20 at 7779 m): the hardest braking 2.63 → 3.60
+  m/s², one drive in 16 each: a yellow first seen 25 m out at 10.7 m/s — a stop the rule finds ordinary (≈ 2.7 m/s²
+  with the ramp) — but the drive's controller (unchanged) brakes front-loaded, up to its 3.6, then eases; the same
+  controller already braked at 3.6 on 6 of the 44 routes (now 8). No limit is touched (the foot's jerk 3.40 everywhere, as
+  before).
+- amie-esa-hawthorne: hard braking 1.83 → 1.91 s a drive (the same kind).
+
+THE BAKE (bake1.log, this tree, 52 osm files): routes' feel 134 s for 52 routes (sweep included). Route audit:
+`routes over a line on red from some start clock (of all built)` 0, `lines crossed …` 0; held 8 — the same 8, with
+the same reasons, as main's; offered 44 — the same 44. The world against main: only `index.json` (`feel` gains
+`reds` per route, `route_audit` new; two routes' clock-0 measures move in the third decimal: anza-esa-hawthorne over
+0.025 → 0.026, lean 1.931 → 1.933, wheel 358.2 → 358.3°/s; hueoi-esa over 0.033 → 0.038, lean 1.942 → 1.948, wheel
+353.0 → 352.7°/s). Tiles, route files, routes.json, places.json, esa-el-segundo-2015/streets.js byte-identical.
+The signals' data unchanged (the cause was the decision, not the timing).
