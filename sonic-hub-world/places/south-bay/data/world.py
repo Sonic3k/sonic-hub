@@ -1615,12 +1615,13 @@ def whole_ways(segs):
     """a leg's pieces for its lane plan: consecutive pieces of one way of the map joined into the way as the map has it —
     its points without the nodes a cut put in (split_by_height's '<id>@<k>': a point on the way's own line), the record
     of its first piece (the same tags: lanes, profile, speed) and every piece's record in 'recs' (their islands). The
-    heights go on being read of the pieces (q['segs'])"""
+    heights go on being read of the pieces (q['segs']). Only a cut by height is undone here: a way cut where a known
+    width begins (cut_ways, '~', at a node of the map) is a change of the street's plan, its pieces' widths their own"""
     out = []
     for s in segs:
-        if out and s['kind'] == 'r' and out[-1]['kind'] == 'r' and way_of(out[-1]['rec']['id']) == way_of(s['rec']['id']) and out[-1]['nd'][-1] == s['nd'][0] and s['fwd'] == out[-1]['fwd']:
-            o = out[-1]; cut = '@' in str(s['nd'][0])
-            o['p'] = (o['p'][:-1] if cut else o['p']) + s['p'][1:]; o['nd'] = (o['nd'][:-1] if cut else o['nd']) + s['nd'][1:]; o['recs'] = o['recs'] + [s['rec']]
+        if out and s['kind'] == 'r' and out[-1]['kind'] == 'r' and way_of(out[-1]['rec']['id']) == way_of(s['rec']['id']) and out[-1]['nd'][-1] == s['nd'][0] and s['fwd'] == out[-1]['fwd'] and '@' in str(s['nd'][0]):
+            o = out[-1]
+            o['p'] = o['p'][:-1] + s['p'][1:]; o['nd'] = o['nd'][:-1] + s['nd'][1:]; o['recs'] = o['recs'] + [s['rec']]
             continue
         out.append(dict(s, recs=[s['rec']]) if s['kind'] == 'r' else dict(s))
     return out
