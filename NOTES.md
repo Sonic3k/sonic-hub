@@ -495,3 +495,71 @@ and a portal at each mouth. Switch while the stages are not whole: `CUTS=1` (hei
   (start 6 m ≤ 0.30, end 12 m ≤ 0.37); 159557645 518 of 547 m (start 9 m ≤ 0.27, end 10 m ≤ 0.40). The other 8
   no-room places are today's (Hawthorne's raised street, Atwood Way, the overlaps at the knot, …).
 - P1 offline (hin vs hin_wide): x < 4000 0.000 m, < 4800 0.008 m (the narrow input's edge, as today's exactly).
+
+## order (round 6, worker `order`, 3/12 09:25 VN; branch ai/w6-order from origin/ai/w6-heights 31a9788)
+Brief /home/claude/esa/order-brief.md. Scratch /home/claude/esa/order/ (dump_world.py / dump_world2.py: fault A
+instrumented to the streets' layout, off/on.json and off2/on2.json; isle_check.py, isle_dbg*.py: the room between
+roadways whole-map vs window; order_world.py: a scratch bake with GPM= / HTUP= set; tdiff.py tiles, wdiff.py walks'
+outlines, rdiff.py route lines; p0c/p0d … the scratch bakes and their logs). Code only on the branch, no bake.
+
+### A. The medians by 169th St that turned with a cut 6 km off — instrumented
+- Instrumented at the median (3914.6, 4982.9), GROUND_PIECE_MIN 0 against 20 (dump_world.py: every STRtree query
+  near it, every union's inputs and its ring's start, the outlines the layout leaves): the whole map's trees differ
+  in size (32454/32452, 33971/33969, 81648/81644) and the ids shift by 1–2, but EVERY query near the median returns
+  the same things in the SAME order in both runs, and every union there gets the same inputs in the same order. So
+  corner's inferred step ("query order → ring start") is NOT what happened there (refuted, not guessed).
+- What happened (dump_world2.py): the two paved medians (kind 6, 19 and 28 points) are rooms between roadways that
+  run close — roadway_first's last part, which took ONE union of the whole map's roadway of a layer (33973/33971
+  pieces, one polygon of 14367/14350 points with 1480 holes: the far way is in it) and closed it with
+  buffer(r).buffer(−r). Next to the median, with every input piece equal, that room came out with 50 points against
+  47: its outline then left `p − things` with the same points started at another vertex (start (3914.842, 4985.118)
+  vs (3914.755, 4985.172)), and simplify kept the same set rotated (or, for the third, another point: 4 cm).
+  Mechanism inside GEOS (why a far change moves points of a whole-map buffer: noding/precision of one huge overlay)
+  is GUESSED; that the whole-map union/buffer is the step is measured.
+- Rule (streets.py, head of the block above polys_of; world.py uses it): wherever the streets' code merges, unions or
+  walks what a spatial query returns, it does so in the order of the things themselves (by_thing: their box, then
+  their WKB — never a tree over the whole map nor a list position); an outline is made canonical (canon =
+  shapely.normalize: where its ring starts) before it is simplified; and the room between roadways is worked out
+  window by window (ISLE_CELL 500 m squares, the roadway's pieces within ISLE_MARGIN 200 m), a room laid by the
+  window whose square holds its own representative point, one that the window's edge cuts looked at again in a
+  window grown round it (audit 'islands between roadways too long for their window (left out)' = 0).
+- Every order-dependent place, what it feeds, done:
+  | where | query / order | feeds | |
+  |---|---|---|---|
+  | streets.py medians opened where another roadway crosses (xtree) | set of owners, any() | a bool | order-free |
+  | streets.py crosswalk across a median (xtr) | walked in query order; `open` lists grow in the loop | openings, paved gaps (tiles 'o') | FIXED by_thing |
+  | streets.py lots by a parking aisle (ltree) | union | an area test | FIXED by_thing |
+  | streets.py edges_meet: yellow lines near (tree over all yellow lines) | order of `near` → groups, and which near edge sets the point last | painted lines (tiles 'm') | FIXED by_thing |
+  | streets.py yellow_crossings | pairs (a < b) | audit counts, WHERE order | order-free counts; left |
+  | streets.py on_bed (btree), m² bed in lots, blocked crosswalks (rtree), ramp_foot (tree) | unions | areas vs thresholds / audit | float-only (≤1e-9 m²); left |
+  | streets.py roadway_first on()/over() (tight) | union | areas vs 0.002 m² | float-only; left |
+  | streets.py roadway_first road_near (full), lot_near (ltr), crosswalk gaps (gtr ×2) | unions | the medians' and corners' outlines (tiles 'w', 'o') | FIXED by_thing |
+  | streets.py out(): the outline's ring start before simplify(0.01) / (0.02) | where an overlay left it | tiles 'w', 'o' | FIXED canon |
+  | streets.py islands: things near (ttree) | union | outlines | FIXED by_thing |
+  | streets.py islands: ONE union + buffer of the whole map's roadway | whole map | the rooms' outlines | FIXED: windows (the measured cause) |
+  | world.py paving taken back from under a raised deck (rtree) | union | tiles 'o' | FIXED by_thing |
+  | world.py walks beside a deck on fill (ftree, fill_near) + their outlines | union; ring start | tiles 'w' | FIXED by_thing + canon |
+  | world.py ftree/gtree/ttree/wtree len(query) (bridges, piers, walls) | count only | bools | order-free |
+  | world.py kerb_spot `set(q['nd']) & nodes` | set iteration | all() | order-free |
+- Proof (stated before): p0c (code 01466ee, GROUND_PIECE_MIN 20) against p1b (same code, 0): the TILES ARE
+  BYTE-IDENTICAL, all 178 (before the fix the same pair differed in 7_9 and 7_10: corner's bake10 vs 094a9c4).
+  routes.json, places.json and every route file identical. index.json differs only in counts of that one crossing
+  (roads 3865/3866: the way cut in two; corners 4981/4982; corners cut where they lay on a roadway 275/276; the
+  corner crossing itself 0/1 — 8bd0122's fault; medians cut 452/453; m² found on a roadway; the decks' counts
+  there). Why no tile differs although the way changes: the crossing at (3927, −1239) lies in tile 7_-3, which this
+  bake does not build (no route within 1 km, not round home: `ls p0c/tiles` has 6_-3 and 7_-2, not 7_-3), and a
+  thing goes to the tile of its own middle — so the tiles that hold that way's crossing are none.
+- Against the tree's world (bake10's tiles, 8bd0122 code): 143 of 178 tiles differ in bytes — 'w' in all 143, 'o'
+  in 15: rings started where their own coordinates say. Shapes (wdiff.py, outlines matched within 0.3 m and 5 %):
+  2226 → 2219 outlines; changed — the rooms between roadways computed from the roadway near them instead of from
+  the whole map's (whose points there were not the exact ones: isle_check.py, e.g. (3967, −888) 51 points whole vs
+  53 near): 7 islands reshaped (−1.7 … +3.3 m²: (3368.5, 5829.2) 6.41+0.21 → 7.36, (3109.9, 4422.2) 30.81 → 29.09,
+  (3753.5, 5536.6), (2484.2, −779.7), (2459.0, −747.7), (4627.8, 5429.2), (1615.2, 8192.6) 9.8 → 13.1), and 7
+  gone: (2382.3, −411.1) a planted island 94 m² with its bed (its room 98.85 m² against 98.92 before: it now fails
+  the room's shape test — ≥ 15 m long, ≤ 6.5 m wide, ≥ 0.6 of its rectangle — by a hair), (1207.8, 723.2) 1.5,
+  (3967.1, −888.4) 17.4, (1374.1, 2322.4) 7.2, (1379.7, 2323.9) 2.2, (1189.2, 2324.1) 7.8 m² paved; one walk crumb
+  0.19 m² at (3913.2, 4690.7) moved 1 cm. Audit 'islands between roadways that run close' 349 → 345, m² 17742 →
+  17617. Each was a room at a threshold of the rule; which side it falls is now a matter of the roadway near it.
+  LOOK wanted (not asked yet): (2382, −411) — is there a planted island there between two roadways?
+- places/esa-el-segundo-2015/streets.js: every bake of this code rewrites it (ring starts); restored after each
+  scratch bake; the conductor's bake will change it (bytes; same shapes).
