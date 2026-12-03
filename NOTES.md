@@ -466,3 +466,32 @@ old/new/fixed.json, old = a92a50f's heights_sys.py on the path; dump2.py <tag> <
 - Arrivals and the scene stand: route ends equal, esa-el-segundo-2015/streets.js unchanged.
 - Left: (1) the 2 pieces above; (2) the order dependence in roadway_first (item 2): sorted() and a full re-drive;
   (3) heights2's list (item 4c, the LOOK, Gardena) and the conductor's GROUND BELOW 0.
+
+## tunnel (round 6, worker `tunnel`, 3/12 09:15 VN; branch ai/w6-heights from 4b7347c)
+Brief /home/claude/esa/tunnel-brief.md. Scratch /home/claude/esa/tunnel/ (look.py: the tunnels and what crosses them;
+ref.py: the first pass alone; prof.py: profiles below 0; base/cuts/ref/cutsW .pkl = offline solves on decks2's hin.pkl).
+THE STANDARD: a depressed roadway — a cut-and-cover tunnel with open-cut approaches (a trough between retaining walls)
+and a portal at each mouth. Switch while the stages are not whole: `CUTS=1` (heights_sys.CUTS); default = 4b7347c.
+
+### 1. Heights (offline, srun.py on hin.pkl / hin_wide.pkl) — heights_sys.py behind CUTS=1
+- Rule: a way tagged tunnel lies below the ground: free below 0 (to −DEEP 30, never binding), each sample COVERED
+  (h ≤ −CLEAR = −6.6: a ceiling a deck's depth thick under the ground; no new number), the cover yielding first
+  (W_COVER 100 per m short per m of tunnel: below W_XT per sample, above W_G). Ramps leading into a tunnel may lie
+  below 0 within the reach of their steepest grade from a tunnel 6.6 m down (Dijkstra along ramps, not through the
+  ground): the open cuts. Nothing else below 0 (audit 'below 0 outside a tunnel and its approaches' 0).
+- Nothing is lifted or lowered for a tunnel: TWO PASSES — the first without the tunnels' crossings; the second keeps
+  every sample over a tunnel where the first laid it (34 samples), then lays the tunnel under it. Pass 1 vs pass 2:
+  0 roads differ > 1 cm (ref.py). (One pass lowered Century Fwy 119723656 by 2.9 m vs today, where it cleared a
+  tunnel at 0; vs 'no tunnel crossings' one pass differed ≤ 2.8 cm — the two passes make it exact by construction.)
+  For that: a sample given off the ground does not split the graph's parts, and a tie / an overlap whose own sample
+  is given is still a row of the part its partner is in.
+- Numbers (today → CUTS): crossings over a tunnel by a street on the ground set apart 6 → 0 (34 crossings, all
+  kept); over a tunnel at grade (a ramp's foot) 2 → 0; order wrong 0 → 0; clearance short 8 → 6 (the two by the
+  tunnels gone); grade over steepest 0 → 0; 15 % 0 → 0; curve 5 → 5; one surface 0 → 0; overlap clearance 24 → 24;
+  parts 4, all optimal; solve 14 s (2 passes). Lowest −6.7 m; 9 roads below 0: the 3 tunnels and 6 approaches
+  (27335873, 398789128, 759217279, 159557642, 159767535, 159557635), each at 8.0 % (their steepest) in the cut.
+- No room (cover short, open to the sky — the sag at 20 m/s between an 8 % approach and the level tunnel needs
+  length): 159557622 covered 391 of 422 m (start 7 m short ≤ 0.29 m, end 15 m ≤ 0.62 m); 159557630 84 of 114 m
+  (start 6 m ≤ 0.30, end 12 m ≤ 0.37); 159557645 518 of 547 m (start 9 m ≤ 0.27, end 10 m ≤ 0.40). The other 8
+  no-room places are today's (Hawthorne's raised street, Atwood Way, the overlaps at the knot, …).
+- P1 offline (hin vs hin_wide): x < 4000 0.000 m, < 4800 0.008 m (the narrow input's edge, as today's exactly).

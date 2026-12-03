@@ -13,7 +13,7 @@ a freeway 3 % (its most 5 %), a ramp 5.5 % (8 %), a street 5 % (7.5 %), 15 % onl
 (each such place listed); a vertical curve no sharper than 1 m/s² at the way's design speed (a freeway 29 m/s, a ramp
 20 m/s, a street 15 m/s — the street's guessed); where a ramp meets a street at grade it lies on the street across
 the street's half width (the foot)."""
-import math, collections, bisect
+import math, collections, bisect, os
 import numpy as np, scipy.sparse as sp
 from scipy.optimize import linprog
 import heights as H
@@ -44,6 +44,16 @@ FEET = {}                                                                       
 OVERS = []                                                                          # (sample, [(sample, weight)], +1: the sample's deck over the other's / −1: under it) — decks at two levels overlapping
 RAIL = 'light_rail'                                                                 # a track: a way of the system like any other (its heights unknowns, its own grade and curve), not drawn as a road
 SIDE = set()                                                                        # (road id, road id): decks at two layers side by side, their edges overlapping in plan — not one over the other
+CUTS = os.environ.get('CUTS') == '1'                                                # (stage switch, NOTES.md "## tunnel": the world has ground below 0 — a tunnel under it, its approaches open cuts)
+# A way the map calls a tunnel lies BELOW the ground (a depressed roadway: a cut-and-cover tunnel with open-cut
+# approaches). Under what crosses it, it clears it by CLEAR (a road under a road: no new number); along its length it
+# is covered — its surface CLEAR under the ground, so that a ceiling a deck's depth thick lies under the ground's
+# surface. The cover yields first where there is no room (W_COVER per metre short per metre of tunnel: less than any
+# clearance at one sample — W_XT —, more than a grade's gentle part — W_G —): there the tunnel is open to the sky. A
+# ramp that leads into a tunnel may come down below 0 to it (an open cut): within the reach of its steepest grade from
+# a tunnel at CLEAR under the ground (the envelope below); nothing else goes below 0. DEEP: the lowest a tunnel may
+# lie (a bound that never binds here)
+W_COVER, DEEP = 100.0, 30.0
 UNDER_STREET = []                                                                   # (street's road index, d, tunnel's road index, d): a street on the ground crossing over a tunnel
 RAILS = {}                                                                          # track id → [(d, h), …]: set by solve, for world.py to draw the track at
 NOROOM = []                                                                         # (kind, road id, d, x, z, by how much): every constraint the heights do not keep — the places with no room
@@ -76,9 +86,9 @@ def _crossings(roads, rails, audit):
                 up, lo = ((wa, da), (wb, db)) if (la, ba) > (lb, bb) else ((wb, db), (wa, da))
                 if lo[0][0] == 'r' and roads[lo[0][1]]['tg'].get('tunnel') not in (None, 'no'):
                     U = roads[up[0][1]] if up[0][0] == 'r' else None
-                    if U is not None and U['cls'] not in FWY and U['cls'] != RAIL and not U['bridge']:   # (a street on the ground over a tunnel: the map's tunnel runs under the ground, and this world has nothing below 0 — no room, and none is sought by lifting the street: listed apart)
+                    if not CUTS and U is not None and U['cls'] not in FWY and U['cls'] != RAIL and not U['bridge']:   # (a street on the ground over a tunnel: the map's tunnel runs under the ground, and this world has nothing below 0 — no room, and none is sought by lifting the street: listed apart)
                         audit['crossings over a tunnel by a street on the ground (no room below 0: set apart)'] += 1; UNDER_STREET.append((up[0][1], up[1], lo[0][1], lo[1])); continue
-                    audit['crossings over a tunnel (on the ground: the way over it clears it)'] += 1
+                    audit['crossings over a tunnel (it passes under, below 0)' if CUTS else 'crossings over a tunnel (on the ground: the way over it clears it)'] += 1
                 if up[0][0] == 't': cross.append((None, None, ('r', lo[0][1], lo[1]), rails[up[0][1]][3] - 1.7 - 5.0)); continue
                 c = H.CLEAR_RAIL if lo[0][0] == 't' or roads[lo[0][1]]['cls'] == RAIL else TRACK_OVER if roads[up[0][1]]['cls'] == RAIL else H.CLEAR
                 cross.append((up[0][1], up[1], (lo[0][0], lo[0][1], lo[1]), c))
@@ -92,12 +102,16 @@ def _track(t):
     return dict(id='track:%s' % wid, nd=['track@%.2f,%.2f' % q for q in p], p=p, cl=cl, name='', cls=RAIL, lanes=1, oneway=False, w=4.0,
                 bridge=True, layer=layer, esa=False, v=25.0, rev=False, tg={'railway': RAIL, 'bridge': 'yes', 'layer': str(layer)}, prof=[])
 
-def solve(roads, rails=(), report=None):
+def solve(roads, rails=(), report=None, _above=None):
     audit = collections.Counter()
+    if CUTS and _above is None:                                                    # (what passes over a tunnel is laid first, as if the tunnel were not there; then the tunnel under it: nothing is lifted, or lowered, for a tunnel)
+        _above = {}; solve(roads, rails, None, _above)
     # (the tracks are unknowns of the system like the roads, ordered against what they cross by the map's layer: no
     # fixed deck height — at the I-405/I-105 knot a guessed 9.0 m left I-405 no room between the Green Line and Imperial Hwy)
     UNDER_STREET.clear(); SIDE.clear(); nroads = len(roads); roads = list(roads) + [_track(t) for t in rails if len(t[1]) > 1]; rails = ()
     cross = _crossings(roads, rails, audit); audit['crossings'] = len(cross)
+    is_tun = lambda lo: lo[0] == 'r' and roads[lo[1]]['tg'].get('tunnel') not in (None, 'no')
+    cross_all = cross                                                              # (the samples and the ties are the same in both passes: the samples' numbering is one)
     street = lambda r: r['cls'] not in FWY and not r['bridge']
     # ── the ground: where streets meet (heights.py's rule), and a ramp's foot across the street it meets ──
     names = collections.defaultdict(set); at = collections.defaultdict(list)
@@ -119,7 +133,7 @@ def solve(roads, rails=(), report=None):
     for (ri, e), f in foot.items(): v = list(FEET.get(roads[ri]['id'], (0.0, 0.0))); v[e] = f; FEET[roads[ri]['id']] = tuple(v)
     # ── samples: every node (one per node), every crossing, every STEP between, a foot's edge ──
     extra = collections.defaultdict(set)
-    for ur, ud, lo, c in cross:
+    for ur, ud, lo, c in cross_all:
         if ur is not None: extra[ur].add(ud)
         if lo[0] == 'r': extra[lo[1]].add(lo[2])
     for (ri, e), f in foot.items(): extra[ri].add(f if e == 0 else roads[ri]['cl'][-1] - f)
@@ -147,15 +161,21 @@ def solve(roads, rails=(), report=None):
     for (ri, e), f in foot.items():
         for d, s in rs[ri]:
             if (d <= f + 1e-6) if e == 0 else (d >= roads[ri]['cl'][-1] - f - 1e-6): fixed[s] = 0.0
-    tun = 0                                                                        # a tunnel is ON THE GROUND (this world has nothing below 0): every sample of it at 0, as a street's, and what crosses it clears it
-    for ri, r in enumerate(roads):
-        if r['tg'].get('tunnel') not in (None, 'no'):
-            tun += 1
-            for d, s in rs[ri]: fixed[s] = 0.0
-    audit['ground: tunnels, on the ground'] = tun
-    lo_b = [0.0] * N; hi_b = [math.inf] * N
+    tun = 0; lo_b = [0.0] * N; hi_b = [math.inf] * N; cover = {}
+    if _above is not None and not _above: cross = [q for q in cross if not is_tun(q[2])]; _above['?'] = True   # (the first pass: without the tunnels' crossings)
+    if CUTS:
+        tun = _below(roads, rs, fixed, lo_b, cover, audit)
+        if _above and '?' not in _above:                                           # (the second pass: what is over a tunnel stays where the first pass laid it)
+            for ur, ud, lo, c in cross:
+                if ur is not None and is_tun(lo): s = sample(ur, ud); fixed[s] = _above[s]; audit['ground below 0: samples over a tunnel kept where they lie without it'] += 1
+    else:                                                                          # a tunnel is ON THE GROUND (this world has nothing below 0): every sample of it at 0, as a street's, and what crosses it clears it
+        for ri, r in enumerate(roads):
+            if r['tg'].get('tunnel') not in (None, 'no'):
+                tun += 1
+                for d, s in rs[ri]: fixed[s] = 0.0
+    audit['ground: tunnels, under the ground' if CUTS else 'ground: tunnels, on the ground'] = tun
     for ur, ud, lo, c in cross:
-        if ur is None: s = sample(lo[1], lo[2]); hi_b[s] = min(hi_b[s], max(0.0, c))
+        if ur is None: s = sample(lo[1], lo[2]); hi_b[s] = min(hi_b[s], c if lo_b[s] < 0 else max(0.0, c))
     # ── edges (grade), triples (curve), each road's length at each sample (the height's weight) ──
     edges, wlen = {}, [0.0] * N
     for ri, row in enumerate(rs):
@@ -188,7 +208,7 @@ def solve(roads, rails=(), report=None):
                 d1 = da if ea == 0 else roads[ra]['cl'][-1] - da; d2 = db if eb == 0 else roads[rb]['cl'][-1] - db
                 trip[(sa, s, sb)] = (d1, d2, max(kappa(roads[ra]), kappa(roads[rb])))
     # ── one surface: a ramp (or a carriageway) drawn over another's deck, lines within TIE_ANG ──
-    ties = _ties(roads, rs, cross)
+    ties = _ties(roads, rs, cross_all)
     # ── the lower bounds: a crossing's clearance, a freeway's bridge (not where a junction's gentle grade leaves no room) ──
     seeds = dict(fixed); seeds.update({s: v for s, v in enumerate(hi_b) if math.isfinite(v) and s not in fixed})   # (the ground, and what a track over a road leaves under it)
     Ug = _spread_up(N, seeds, edges)
@@ -202,7 +222,7 @@ def solve(roads, rails=(), report=None):
         while par[x] != x: par[x] = par[par[x]]; x = par[x]
         return x
     def u(a, b):
-        if a in fixed or b in fixed: return
+        if (a in fixed and fixed[a] == 0.0) or (b in fixed and fixed[b] == 0.0): return   # (the ground splits the graph; a sample given off it — over a tunnel, by the first pass — does not)
         a, b = f(a), f(b)
         if a != b: par[max(a, b)] = min(a, b)
     for a, b in edges: u(a, b)
@@ -214,7 +234,10 @@ def solve(roads, rails=(), report=None):
     for ur, ud, lo, c in cross:
         if ur is not None: raised.add(f(sample(ur, ud)))
     for s in range(N):
-        if lo_b[s] > 0 and s not in fixed: raised.add(f(s))
+        if (lo_b[s] > 0 or s in cover) and s not in fixed: raised.add(f(s))
+    for (a, b) in edges:                                                           # (a sample given off the ground — what is over a tunnel, laid by the first pass — raises the parts it borders)
+        for p, q in ((a, b), (b, a)):
+            if p in fixed and abs(fixed[p]) > 1e-9 and q not in fixed: raised.add(f(q))
     h = [0.0] * N
     for s, v in fixed.items(): h[s] = v
     comps = collections.defaultdict(list)
@@ -224,7 +247,7 @@ def solve(roads, rails=(), report=None):
     stats = collections.Counter(); broken = collections.defaultdict(list)
     for root in sorted(comps, key=lambda r: min(key(s) for s in comps[r])):
         V = sorted(comps[root], key=key)
-        _solve_part(V, over_rail, h, fixed, lo_b, hi_b, edges, trip, cross, ties, sample, wlen, stats, broken, pos, roads)
+        _solve_part(V, over_rail, h, fixed, lo_b, hi_b, edges, trip, cross, ties, sample, wlen, stats, broken, pos, roads, cover)
     audit.update(stats)
     audit['parts solved'] = len(comps); audit['ground: nodes where streets meet'] = len(ground); audit['ground: ramp feet on the street'] = len(foot)
     audit['one surface: samples tied'] = len(ties); audit['one surface: samples tied before the gore'] = len(TIE_IN); audit['decks at two layers side by side (edges overlapping in plan, not stacked): pairs'] = len(SIDE)
@@ -259,17 +282,58 @@ def solve(roads, rails=(), report=None):
     for s in range(N):
         if h[s] < lo_b[s] - tol: A["under a bridge's floor"] += 1
     A['over a tunnel by a street on the ground (no room below 0, set apart)'] = len(UNDER_STREET)
-    for k in ('order wrong at a crossing (the upper not over the lower)', 'over a tunnel by a street on the ground (no room below 0, set apart)', 'over a tunnel on the ground at grade (a ramp\'s foot: no room below 0, set apart)', 'on the ground, not there', 'grade over the steepest of its class', 'grade over 15 %', 'vertical curve sharper than 1 m/s²', 'clearance short', 'one surface at two heights (> 3 cm)', 'clearance short where decks overlap', "under a bridge's floor"):
+    for s in cover:
+        if h[s] > -H.CLEAR + tol: A['tunnel: samples not covered (cover short: open to the sky)'] += 1; nr('cover', s, h[s] + H.CLEAR)
+    for s in range(N):
+        if h[s] < -tol and lo_b[s] >= 0: A['below 0 outside a tunnel and its approaches'] += 1
+    for k in ('order wrong at a crossing (the upper not over the lower)', 'over a tunnel by a street on the ground (no room below 0, set apart)', 'over a tunnel on the ground at grade (a ramp\'s foot: no room below 0, set apart)', 'on the ground, not there', 'grade over the steepest of its class', 'grade over 15 %', 'vertical curve sharper than 1 m/s²', 'clearance short', 'one surface at two heights (> 3 cm)', 'clearance short where decks overlap', "under a bridge's floor", 'tunnel: samples not covered (cover short: open to the sky)', 'below 0 outside a tunnel and its approaches'):
         audit['audit: ' + k] = A[k]
     if report is not None: report.update({'broken': dict(broken), 'pos': pos, 'rs': rs, 'h': h, 'fixed': fixed, 'ties': ties, 'cross': cross, 'trip': trip, 'edges': edges, 'lo': lo_b})
+    if _above is not None and '?' in _above:
+        _above.clear(); _above.update({s: h[s] for s in range(N)}); return None, audit
     prof = {}; RAILS.clear()
     for ri, r in enumerate(roads):
         row = rs[ri]
         if ri >= nroads: RAILS[r['id'][6:]] = [(d, max(0.0, h[s])) for d, s in row]; continue
+        if CUTS:                                                                    # (below 0 is kept: a tunnel and its open cuts)
+            if max(abs(h[s]) for _, s in row) < 0.05: continue
+            prof[r['id']] = [(d, h[s] if h[s] < -0.005 else max(0.0, h[s])) for d, s in row]; continue
         if max(h[s] for _, s in row) < 0.05: continue
         prof[r['id']] = [(d, max(0.0, h[s])) for d, s in row]
     audit['roads off the ground'] = len(prof); audit['highest m'] = round(max((v for p in prof.values() for _, v in p), default=0), 1)
+    if CUTS: audit['lowest m'] = round(min((v for p in prof.values() for _, v in p), default=0), 1); audit['roads below the ground somewhere'] = sum(1 for p in prof.values() if min(v for _, v in p) < -0.05)
     return prof, audit
+
+def _below(roads, rs, fixed, lo_b, cover, audit):
+    """(CUTS) a tunnel lies under the ground: its samples free below 0 (to −DEEP), each with its cover (h ≤ −CLEAR,
+    yielding first) weighted by the length it stands for; the ramps that lead into a tunnel may lie below 0 within the
+    reach of their steepest grade from a tunnel CLEAR down (Dijkstra along ramps, not through a sample on the ground):
+    the open cuts' envelope. → the number of tunnels"""
+    import heapq
+    tun = 0; tunnel = set()
+    for ri, r in enumerate(roads):
+        if r['tg'].get('tunnel') in (None, 'no'): continue
+        tun += 1; row = rs[ri]
+        for k, (d, s) in enumerate(row):
+            tunnel.add(s); fixed.pop(s, None); lo_b[s] = -DEEP
+            cover[s] = cover.get(s, 0.0) + ((row[k + 1][0] - d) / 2 if k + 1 < len(row) else 0.0) + ((d - row[k - 1][0]) / 2 if k else 0.0)
+    adj = collections.defaultdict(list)
+    for ri, row in enumerate(rs):
+        r = roads[ri]
+        if not r['cls'].endswith('_link'): continue
+        for (d0, a), (d1, b) in zip(row, row[1:]):
+            if a in fixed or b in fixed: continue
+            adj[a].append((b, H.steep(r) * (d1 - d0))); adj[b].append((a, H.steep(r) * (d1 - d0)))
+    reach = {s: H.CLEAR for s in tunnel}; pq = [(-v, s) for s, v in reach.items()]; heapq.heapify(pq)
+    while pq:
+        v, s = heapq.heappop(pq); v = -v
+        if v < reach.get(s, 0.0) - 1e-9: continue
+        for t, dv in adj[s]:
+            if v - dv > reach.get(t, 0.0) + 1e-9: reach[t] = v - dv; heapq.heappush(pq, (-(v - dv), t))
+    for s, v in reach.items():
+        if s not in tunnel: lo_b[s] = -v
+    audit['ground below 0: samples that may lie below 0 (tunnels, and ramps within reach of one)'] = len(reach)
+    return tun
 
 def _foot(r, e, streets, beyond=1.0):
     """how far from its end at the street a ramp's line lies on the streets' pavement (within `beyond` of a street's
@@ -371,7 +435,7 @@ def _ties(roads, rs, cross):
     OVERS[:] = [(s, w, sg) for (s, fi), (w, sg) in sorted(overs.items())]
     return out
 
-def _solve_part(V, over_rail, h, fixed, lo_b, hi_b, edges, trip, cross, ties, sample, wlen, stats, broken, pos, roads):
+def _solve_part(V, over_rail, h, fixed, lo_b, hi_b, edges, trip, cross, ties, sample, wlen, stats, broken, pos, roads, cover={}):
     idx = {s: i for i, s in enumerate(V)}; n = len(V)
     cols = [n]                                                                     # (the next free column)
     c = list(W_H * wlen[s] for s in V); lb = [lo_b[s] for s in V]; ub = [hi_b[s] if math.isfinite(hi_b[s]) else None for s in V]
@@ -413,13 +477,16 @@ def _solve_part(V, over_rail, h, fixed, lo_b, hi_b, edges, trip, cross, ties, sa
         if su not in Vs: continue
         x = var(W_X); row([(su, -1), (('v', x), -1)], -need); tags.append((x, 'clearance short', su, 1.0))
     for s, w, sg in OVERS:                                                         # (decks at two levels overlapping: the upper clears the lower)
-        if s not in Vs: continue
+        if s not in Vs and not any(q in Vs for q, _ in w): continue
         x = var(W_X); co = [(s, -1.0)] + [(q, cw) for q, cw in w]
         row([(t_, sg * v) for t_, v in co] + [(('v', x), -1)], -H.CLEAR); tags.append((x, 'clearance short (decks overlapping)', s, 1.0))
     for s, w in ties:
-        if s not in Vs: continue
+        if s not in Vs and not any(q in Vs for q, _ in w): continue
         p = var(W_TIE_IN if s in TIE_IN else W_TIE); co = [(s, 1.0)] + [(q, -cw) for q, cw in w]
         row(co + [(('v', p), -1)], 0.0); row([(q, -v) for q, v in co] + [(('v', p), -1)], 0.0); tags.append((p, 'one surface at two heights', s, 1.0))
+    for s in sorted(cover):                                                        # (a tunnel's cover: its surface CLEAR under the ground — yields first)
+        if s not in Vs: continue
+        cv = var(W_COVER * cover[s]); row([(s, 1.0), (('v', cv), -1)], -H.CLEAR); tags.append((cv, 'tunnel cover short (open to the sky)', s, 1.0))
     A = sp.csr_matrix((vs, (rows, cs)), shape=(len(b), cols[0]))
     res = linprog(np.array(c), A_ub=A, b_ub=np.array(b), bounds=list(zip(lb, ub)), method='highs', options={'presolve': True})
     stats['parts: optimal'] += res.status == 0
