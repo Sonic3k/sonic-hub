@@ -1872,7 +1872,7 @@ def roadway_first(roads, bands, bsrc, polys, psrc, corners, csrc, figures, fsrc,
             G, inner = room(win)
             if G is None: continue
             for p in sorted(polys_of(G), key=gkey):
-                if p.area < 2.0 or not core.contains(p.representative_point()): continue
+                if not core.intersects(p) or (p.area < 2.0 and inner.contains(p)): continue   # (every room that reaches into the square: one cut off by the window's edge is grown below, and laid by the window that holds its whole self's point)
                 grow = 0; inn = inner
                 while not inn.contains(p) and grow < 8:                         # (a room longer than its window: looked at again in a window round it, grown till it holds it whole)
                     grow += 1; w2 = p.envelope.buffer(ISLE_MARGIN * grow, join_style='mitre'); G2, inn2 = room(w2); rp = p.representative_point()
