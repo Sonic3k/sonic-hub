@@ -52,6 +52,7 @@ QUIETW, QUIETL = 11.0, 3.1                             # a quiet street with car
 MEDW = 1.2                                             # a raised median, at the least
 TAPER = 12.0                                           # either side of the point where a street's width changes
 EASE = 24.0                                            # … and of the point where its centre line moves sideways (a turn lane beginning: 1 in 28)
+LINE_W = 0.11                                          # a painted line's width (11 cm, as the marks are drawn): a line within it of another lies on it
 STUB = 8.0                                             # the shortest piece of median left between a crosswalk's gap and the next opening
 NOSE = 1.5                                             # how far a median's nose runs from its tip to its full width
 PAIRW = 80.0                                           # the widest room between the two roadways of a divided road that a street crosses as one crossing
@@ -1073,7 +1074,11 @@ def layout(W, roads, service, drives=(), median_w=None, islands=None, crosswalks
                 if min(abs(a - b) for a in ya for b in yb) > 0.15: audit['centre lines that step between two ways'] += 1; steps.append((r['p'][0 if e == 0 else -1], r['name'], ya, yb, ''.join(d for d, _ in r['prof']), ''.join(d for d, _ in o['prof']), r['cl'][-1], o['cl'][-1], r['ease'], o['ease']))
     audit['centre lines that step between two ways'] += 0
     msrc = {}                                                                      # a painted line's road and what line it is: {index in marks: (ri, role)}
-    def paint(ty, wcm, r, d0, d1, off, role=''):
+    def paint(ty, wcm, r, d0, d1, off, role='', beside=None):
+        """beside: the offset of the solid line a middle lane's broken line runs inside of. Where the lane closes into a
+        double line (led) the two converge; the broken line ends where it would lie within a line's width (LINE_W) of
+        that solid — it is not painted on it (California MUTCD 3B.03: the two-way left-turn lane's broken line ends where
+        the lane does; the solid goes on into the double line)."""
         if d1 - d0 < 0.6: return
         msrc[len(marks)] = (r['ri'], role)
         zs = [z for z in r['ease'] if z[0] < d1 and z[1] > d0]
@@ -1086,9 +1091,18 @@ def layout(W, roads, service, drives=(), median_w=None, islands=None, crosswalks
             t = max(a, d0)
             while t < min(b, d1): ds.add(t); t += 2.0
             ds |= {c for c in (a, b) if d0 < c < d1}
-        pts = []
-        for d in sorted(ds): (px, pz), n = frame(r, d); x = led(r, d, off); pts.append((px + n[0] * x, pz + n[1] * x))
-        marks.append((ty, wcm, rdp(pts, 0.03)))
+        pts, runs = [], []
+        for d in sorted(ds):
+            (px, pz), n = frame(r, d); x = led(r, d, off)
+            if beside is not None and abs(led(r, d, beside) - x) < LINE_W:              # (on its solid: the broken line has ended)
+                if len(pts) >= 2: runs.append(pts)
+                pts = []; continue
+            pts.append((px + n[0] * x, pz + n[1] * x))
+        if len(pts) >= 2: runs.append(pts)
+        for k, run in enumerate(runs):
+            if k: msrc[len(marks)] = (r['ri'], role)
+            marks.append((ty, wcm, rdp(run, 0.03)))
+        if not runs: del msrc[len(marks)]
     PCELL = 30.0; pgrid = collections.defaultdict(list)                           # every road's pieces on the ground, by 30 m square
     for ri, r in enumerate(roads):
         if r['bridge']: continue
@@ -1205,7 +1219,7 @@ def layout(W, roads, service, drives=(), median_w=None, islands=None, crosswalks
                                 for q0, q1, other in pieces(p0, p1, theirs):
                                     if own: paint(WHT, 15, r, q0, q1, x)            # this side's own pocket: a white line beside it
                                     elif other: paint(YEL, 11, r, q0, q1, x - 0.12, 'twltl'); paint(YEL, 11, r, q0, q1, x + 0.12, 'twltl')
-                                    else: paint(YEL, 11, r, q0, q1, x - sgn * 0.1, 'twltl'); paint(YEL_DASH, 11, r, q0, q1, x + sgn * 0.12, 'twltl')
+                                    else: paint(YEL, 11, r, q0, q1, x - sgn * 0.1, 'twltl'); paint(YEL_DASH, 11, r, q0, q1, x + sgn * 0.12, 'twltl', beside=x - sgn * 0.1)
                 else:                                                              # the same way: broken white, solid before a signal and beside a lane to turn from
                     cuts, solid = (cutF, solidF) if da in ('f', 'x') else (cutB, solidB)
                     hard = turner(a) != turner(b) or (turner(a) and a[1] != b[1])
