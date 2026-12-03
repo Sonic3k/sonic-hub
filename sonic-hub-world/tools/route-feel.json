@@ -10,6 +10,7 @@
   "pedal": { "perEvent": 2, "more": 6 },
   "jerk": 4.5,
   "stop": 0.3,
+  "red": { "line": 0.6, "step": 0.5 },
   "lane": 0.05,
   "garage": { "grade": 2.2, "gradeRate": 2.5 },
   "freeways": { "above": 8, "grade": 5.6, "push": 1.5 },

@@ -8,7 +8,7 @@
 // Nothing in it depends on a clock or a random: the same route gives the same numbers on every run.
 import fs from 'fs';
 import { readRoute, setupDrive } from '../engine/world/drive.js';
-import { signalState } from '../engine/world/signals.js';
+import { signalState, CYCLE } from '../engine/world/signals.js';
 
 export const LIMITS = JSON.parse(fs.readFileSync(new URL('./route-feel.json', import.meta.url)));
 const deg = 180 / Math.PI;
@@ -49,12 +49,41 @@ export function feel(json, clock0 = 0) {
     if (v > LIMITS.sideJerkAbove && sj > m.sideJerk) { m.sideJerk = sj; m.sideJerkAt = `${Math.round(st.s)} m at ${Math.round(v * 3.6)} km/h`; } pSide = push;
     for (const c of R.ctl) {
       if (c.kind === 1) { if (st.s > c.at - 2.5 && st.s < c.at + 1) m.stops[c.at] = Math.min(m.stops[c.at], v); }
-      else if (c.kind === 0 && prev < c.at + 0.6 && st.s >= c.at + 0.6 && signalState(c.junction, c.group, t) === 0) m.redRun.push(c.at);
+      else if (c.kind === 0 && prev < c.at + LIMITS.red.line && st.s >= c.at + LIMITS.red.line && signalState(c.junction, c.group, t) === 0) m.redRun.push(c.at);
     }
     prev = st.s; m.arrived = st.phase === 'arrived';
   }
   m.perMin = m.swings / (m.moving / 60);
   return m;
+}
+
+/** every signal of a route met at every part of its cycle → [{at, junction, group, from, clock, kmh, clocks, of}]: each line
+ *  the nose passes (LIMITS.red.line past it) while its light is red (CVC 21453). A drive is a function of its start clock
+ *  alone (no random in it; the signals repeat every CYCLE s), and where the car stands — the route's start, a stop sign, a
+ *  parking structure's gate — it forgets how it came (it leaves standing, the same way whenever it got there). So the
+ *  route is driven in runs, from each such place to the next, each run from start clocks every LIMITS.red.step s over a
+ *  whole cycle: every light is met at every phase its run can bring it to, whatever came before (a run from the route's
+ *  start is the whole drive the page makes from that clock). The same drive.js and the same test as feel()'s drive. */
+export function reds(json, L = LIMITS.red) {
+  const R = readRoute(json), D = setupDrive(), st = D.state, found = new Map(), runs = R.ctl.filter(c => c.kind === 1 || c.kind === 2).map(c => c.at);
+  const from = [0, ...runs], n = Math.round(CYCLE / L.step);
+  for (let r = 0; r < from.length; r++) {
+    const p = from[r], end = r + 1 < from.length ? from[r + 1] : Infinity, lights = R.ctl.filter(c => c.kind === 0 && c.at > p - 1 && c.at <= end);
+    if (!lights.length) continue;
+    for (let q = 0; q < n; q++) {
+      const t0 = q * L.step; D.setRoute(R, { s: p ? p - 0.3 : 0 }); D.go();
+      let t = t0, prev = st.s;
+      for (let k = 0; k < 40000 && st.phase === 'driving' && prev <= end + 1; k++) {
+        t += 0.05; D.update(0.05, t, {});
+        for (const c of lights) if (prev < c.at + L.line && st.s >= c.at + L.line && signalState(c.junction, c.group, t) === 0) {
+          const key = c.at, f = found.get(key) || { at: c.at, junction: c.junction, group: c.group, from: p, clock: t0, kmh: 0, clocks: 0, of: n };
+          f.clocks++; f.kmh = Math.max(f.kmh, Math.round(st.v * 36) / 10); found.set(key, f);
+        }
+        prev = st.s;
+      }
+    }
+  }
+  return [...found.values()];
 }
 
 /** a route's measures over the limits → [why, …], in the checks' words (empty: within every one) */
@@ -72,6 +101,7 @@ export function faults(id, m, L = LIMITS) {
   const stops = Object.entries(m.stops).filter(([, v]) => !(v < L.stop));
   if (stops.length) why.push(`no full stop at a stop sign: ${stops.map(([a, v]) => `${Math.round(a)} m down to ${r2(v)} m/s`).join(', ')}`);
   if (m.redRun.length) why.push(`over a line on red at ${m.redRun.map(Math.round).join(', ')} m`);
+  if (m.reds && m.reds.length) why.push(`over a line on red from some start clocks: ${m.reds.map(f => `${Math.round(f.at)} m (signal ${f.junction}/${f.group}; the run from ${Math.round(f.from)} m, first from clock ${f.clock} s; up to ${f.kmh} km/h; ${f.clocks} of ${f.of} clocks)`).join(', ')}`);
   if (!(m.off < L.lane)) why.push(`leaves its lane's line by ${m.off.toFixed(3)} m (limit ${L.lane})`);
   if (m.gate && !(m.garGrade * deg < L.garage.grade && m.garGradeRate * deg < L.garage.gradeRate))
     why.push(`the parking structure's slope does not come and go gently: ${(m.garGrade * deg).toFixed(2)}° (${L.garage.grade}), changing ${(m.garGradeRate * deg).toFixed(2)}°/s (${L.garage.gradeRate})`);
@@ -88,7 +118,7 @@ if (process.argv[1] && new URL(import.meta.url).pathname === fs.realpathSync(pro
     : JSON.parse(fs.readFileSync(src)).filter(r => !want || want.has(r.id));
   const out = {};
   for (const r of list) {
-    const m = feel(r, clock0), round = x => typeof x === 'number' ? Math.round(x * 1000) / 1000 : x;
+    const m = feel(r, clock0); m.reds = reds(r); const round = x => typeof x === 'number' ? Math.round(x * 1000) / 1000 : x;
     out[r.id] = { m: Object.fromEntries(Object.entries(m).map(([k, v]) => [k, Array.isArray(v) ? v.map(round) : v && typeof v === 'object' ? Object.fromEntries(Object.entries(v).map(([a, b]) => [a, round(b)])) : round(v)])), why: faults(r.id, m) };
   }
   process.stdout.write(JSON.stringify(out) + '\n');

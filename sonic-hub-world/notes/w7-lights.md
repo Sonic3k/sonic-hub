@@ -1,0 +1,68 @@
+# w7-lights — "the route AT&T → hotel sometimes runs a red light" (round 7, worker `lights`, 3/12 22:49 VN)
+
+Branch `ai/w7-lights` from main 81d9db8. Brief /home/claude/esa/w7/lights-brief.md. Scratch /home/claude/esa/w7/lights
+(trace.mjs, trace2.mjs: the time series at one light; one.mjs: the red sweep of a few routes; compare.mjs: the motion
+before/after; old/ and new*/: the driving code before and after, for the side-by-side runs).
+
+## 1. The cause (shown before anything was changed)
+
+`att-esa`, the light at 1694.2 m (signal 51281, group 0: from Lairport St, turning right into E Mariposa Ave; the
+street's limit 15.6 m/s, the turn's cap at the line 7.18 m/s). Start clock 12 s (`node trace2.mjs … att-esa.json 12
+1694.2`); t is the world clock, d the distance to the line, T the old rule's time to the line, U the yellow left − 0.2:
+
+| t (s) | light | d (m) | v (m/s) | a (m/s²) | old rule: T vs U | stopping needs |
+|---|---|---|---|---|---|---|
+| 288.70 | Y (3.5 left) | 28.89 | 11.36 | −1.58 | 3.18 < 3.30 → go | 2.26 m/s² |
+| 289.50 | Y | 20.34 | 10.10 | −1.56 | 2.42 < 2.50 → go | 2.55 |
+| 290.50 | Y | 11.05 | 8.55 | −1.54 | 1.48 < 1.50 → go | 3.41 |
+| 290.75 | Y | 8.97 | 8.16 | −1.54 | 1.25 = 1.25 → go | 3.87 |
+| 290.80 | Y | 8.57 | 8.08 | −1.71 | 1.20 > 1.20 → HALT | 3.97 |
+| 291.40 | Y | 4.21 | 6.40 | −3.60 (hardest) | HALT | 5.31 |
+| 292.20 | **R** | 0.31 | 3.52 | −3.60 | (red: stop) | — |
+| 292.55 | R | −0.67 | 2.26 | −3.52 | nose 0.6 past the line on red — counted | — |
+| 292.65… | R | −0.87 | 1.92 | | d < −0.5: the red no longer holds it; it rolls on, on red | |
+
+So it is the DECISION, not the light's timing and not something after it:
+- the old rule weighed go/stop afresh at every step; its time to the line assumed the car's speed falls evenly to the
+  turn's cap at the line, but the car slows earlier (it aims at the cap 0.8 s ahead), so the estimate ran short by a
+  little more each step; the margin (0.11 s at the yellow's start) was used up 8.6 m before the line;
+- then it took the go back — at 8.1 m/s, 8.6 m out, where stopping needs 4.0 m/s² and the car brakes at most 3.6 —
+  and came over the line 0.3 s into the red at 2.3 m/s; past 0.5 m the red no longer held it and it drove on.
+- At the yellow's start it could have stopped at 2.26 m/s² — an ordinary stop.
+The same arrival time for all 8 failing clocks (12…40 s): the car waits at an earlier light (13158 / 50518) and leaves
+it on its green, so every clock of that band meets 51281 at the same phase.
+
+The light's timing: every signal here has a 3.5 s yellow (engine/world/signals.js). California MUTCD (2014 rev 8a,
+4D.26 ¶14–14c, read) sets the minimum yellow from Table 4D-102(CA) by the approach speed (posted + 7 mph where no
+speed survey); the table's figures (35 mph 3.6 s, 40 mph 3.9 s, 45 mph 4.3 s) are from memory, not read — the table is
+an image in the PDF. So 3.5 s is short of the table for approaches posted 30 mph and more. It is NOT the cause here
+(the car met the yellow at 41 km/h and could have stopped gently) and it is not changed: see "left".
+
+## 2. The rule (engine/world/drive.js)
+
+A yellow is decided ONCE, when the car first sees it within its sight (140 m): it stops if it can stand still before
+the line braking at an ordinary rate, A_YELLOW = 3.0 m/s² (ITE's 10 ft/s², the rate behind Table 4D-102(CA); from
+memory, not read), counted with the foot's push growing at the drive's own 3.4 m/s³ (stopRoom); else it goes on and
+from then on does not slow below the speed that has the nose over the line before the red ((d + 0.6) / (yellow left
+− 0.3), never more than it has) — and a red does not stop a car that has gone on. The decision is forgotten when the
+light is green again. Red, not gone on: it stays behind the line while its nose is not 0.6 m past it (the checks'
+own measure, now named NOSE; it was 0.5, so a car standing 0.5–0.6 m past drove off on red). CVC 21453 (red), 21452
+(yellow). Nothing in it knows a route, a light or a clock.
+
+(A first version decided by v²/2d ≤ 3.0 without the foot's ramp: the sweep found esa-att at 231 m and anza-hueoi /
+anza-esa-inglewood at 309 m from one clock each — decided stop at 2.8 m/s², the ramp made it 0.54 m past, then the
+0.5 m threshold let it go on red. Both mended by the two parts above, not by a number.)
+
+## 3. The gate
+
+`tools/route-feel.mjs` `reds()`: a drive is a function of its start clock alone (no random; the signals repeat every
+64 s), and where the car STANDS — the route's start, a stop sign, a parking structure's gate — it forgets how it came
+(it leaves standing, the same way whenever it got there). So each route is driven in runs from each such place to the
+next, each run from start clocks every `red.step` = 0.5 s over the whole 64 s cycle (128 clocks): every light is met at
+every phase its run can bring it to, whatever came before (the run from the route's start is exactly the page's whole
+drive from that clock). Same drive.js, same test as the whole drive's (nose `red.line` = 0.6 m past the line while
+the light is red). A route with a crossing is held; the reason names the line, the signal, the run, the first clock,
+the speed and how many of the 128 clocks. `index.json` `feel.<id>.reds` keeps the list. Limits in
+`tools/route-feel.json` `red` {line, step}; checks.mjs's red check of a driven route reads `red.line` from there.
+
+(numbers: below)
