@@ -406,7 +406,7 @@ def build(W, bounds):
     for kind_, pts in S['polys']:
         g = SPolygon(pts).buffer(0); hit = rtree.query(g, predicate='intersects') if not g.is_empty else []
         if not len(hit): polys_.append((kind_, pts)); continue
-        rest = g.difference(shapely_union([raised[k] for k in hit])); HAUDIT['bridges: paving where streets meet taken back from under a raised deck, m2'] += int(g.area - rest.area)
+        rest = g.difference(shapely_union([raised[k] for k in ST.by_thing(hit, raised)])); HAUDIT['bridges: paving where streets meet taken back from under a raised deck, m2'] += int(g.area - rest.area)
         todo = list(getattr(rest, 'geoms', None) or [rest])
         while todo:                                                                # (an outline has no holes: one with a hole is cut in two through it)
             part = todo.pop()
@@ -505,13 +505,13 @@ def build(W, bounds):
                 fillg.append((q if q.is_valid else q.buffer(0)).buffer(WALK_CLEAR, quad_segs=2))
         ftree = STRtree(fillg)
         def fill_near(g):
-            hit = ftree.query(g, predicate='intersects'); return shapely_union([fillg[k] for k in hit]) if len(hit) else None
+            hit = ftree.query(g, predicate='intersects'); return shapely_union([fillg[k] for k in ST.by_thing(hit, fillg)]) if len(hit) else None   # (in the order of the things themselves: streets.py, gkey)
         def outlines(kind, g, F, kerbline):
             """what of g lies off the fill F, as walks' outlines; its kerb where its edge runs along kerbline"""
             rest = g.difference(F); n0 = 0
             for p in ST.polys_of(rest):
                 for q in ST.no_holes(p):
-                    q = ST.orient(q.simplify(0.01), 1.0)
+                    q = ST.orient(ST.canon(q).simplify(0.01), 1.0)
                     if q.area < 0.05 or q.area / max(q.length, 1e-6) < 0.04: continue
                     rw = list(q.exterior.coords)[:-1]; n = len(rw)
                     if n < 3: continue
@@ -1607,6 +1607,24 @@ def drive_line(raw, rl, vref):
     out.append((x, z, th, math.tan(delta) / WHEELBASE)); on.append(L)
     return out, on, stray
 
+def way_of(wid):
+    """the map's way a piece was cut from (split_by_height: '<id>#<k>', cut_ways: '<id>~<k>')"""
+    return re.split('[#~]', str(wid))[0]
+
+def whole_ways(segs):
+    """a leg's pieces for its lane plan: consecutive pieces of one way of the map joined into the way as the map has it —
+    its points without the nodes a cut put in (split_by_height's '<id>@<k>': a point on the way's own line), the record
+    of its first piece (the same tags: lanes, profile, speed) and every piece's record in 'recs' (their islands). The
+    heights go on being read of the pieces (q['segs'])"""
+    out = []
+    for s in segs:
+        if out and s['kind'] == 'r' and out[-1]['kind'] == 'r' and way_of(out[-1]['rec']['id']) == way_of(s['rec']['id']) and out[-1]['nd'][-1] == s['nd'][0] and s['fwd'] == out[-1]['fwd']:
+            o = out[-1]; cut = '@' in str(s['nd'][0])
+            o['p'] = (o['p'][:-1] if cut else o['p']) + s['p'][1:]; o['nd'] = (o['nd'][:-1] if cut else o['nd']) + s['nd'][1:]; o['recs'] = o['recs'] + [s['rec']]
+            continue
+        out.append(dict(s, recs=[s['rec']]) if s['kind'] == 'r' else dict(s))
+    return out
+
 STRAY_AT = [None]                                                                  # (for a look at it: the worst stray, then every stretch over 1.2 m)
 
 def route(W, roads, service, S, spec):
@@ -1626,9 +1644,16 @@ def route(W, roads, service, S, spec):
         p = [W.xz[n] for n in nd]
         fwd = rec['nd'].index(nd[0]) < rec['nd'].index(nd[1]) if nd[0] != nd[1] else True
         parts.append(dict(p=p, rec=rec, kind=kind, fwd=fwd, nd=nd))
-    # consecutive pieces of one street read as one leg (a way is often cut where its lane count changes)
+    # consecutive pieces of one street read as one leg (a way is often cut where its lane count changes); and the pieces
+    # cut off ONE way of the map (by its height, split_by_height '#'; where a known width begins, cut_ways '~') are one
+    # leg whether the way has a name or not: a cut by height is a matter of what is drawn as deck and what as ground, and
+    # the plan of a way — its lanes, a route's line over it — is made of the map's way as it is before any cut. (A ramp,
+    # which has no name, cut in two by its height was two legs: the line blended between them at the cut and moved with
+    # the heights — 1.11 m at Inglewood Ave between two solvers.)
     merged = []
     for q in parts:
+        if merged and q['kind'] == 'r' and merged[-1]['kind'] == 'r' and way_of(merged[-1]['segs'][-1]['rec']['id']) == way_of(q['rec']['id']) and merged[-1]['segs'][-1]['nd'][-1] == q['nd'][0]:
+            merged[-1]['segs'].append(q); continue
         if merged and q['kind'] == 'r' and merged[-1]['kind'] == 'r' and merged[-1]['rec']['name'] == q['rec']['name'] and q['rec']['name']:
             m = merged[-1]; a = unit(m['p'][-1][0] - m['p'][-2][0], m['p'][-1][1] - m['p'][-2][1]); b = unit(q['p'][1][0] - q['p'][0][0], q['p'][1][1] - q['p'][0][1])
             if a[0] * b[0] + a[1] * b[1] > 0.9: m['segs'].append(q); continue
@@ -1738,7 +1763,7 @@ def route(W, roads, service, S, spec):
     for k, q in enumerate(seq):
         if 'manual' in q: lines_.append(list(q['manual'])); meta.append(dict(v=q['v'], lo=-1.0, hi=1.0, name=q['name'])); continue
         before = turns[k - 1] if k > 0 else 0; after = turns[k] if k < len(turns) else 0
-        pts, offs, sidx = [], [], []; segs = list(q['segs']); to = 'left' if after < 0 else 'right' if after > 0 else None
+        pts, offs, sidx = [], [], []; segs = whole_ways(q['segs']); to = 'left' if after < 0 else 'right' if after > 0 else None
         if to == 'left' and segs[-1]['kind'] == 'r' and any(c == 'c' for c, _ in segs[-1]['rec']['prof']):   # a left turn from a street with a middle lane: into that lane for the last 70 m
             s = segs[-1]; c0 = lens(s['p'])
             segs[-1:] = [dict(s, p=sub(s['p'], c0, 0, c0[-1] - 70)), dict(s, p=sub(s['p'], c0, c0[-1] - 70, c0[-1]), to=to)] if c0[-1] > 95 else [dict(s, to=to)]
@@ -1753,10 +1778,11 @@ def route(W, roads, service, S, spec):
                 o = first + (last - first) * t
                 if pts and math.hypot(pt[0] - pts[-1][0], pt[1] - pts[-1][1]) < 0.3: offs[-1] = (offs[-1] + o) / 2; continue   # where two pieces of the street meet
                 pts.append(pt); offs.append(o); sidx.append(len(los) and segs.index(s))
-            if s['kind'] == 'r' and s['rec'].get('isl'):
-                beside = ST.lane_offsets(s['rec'], s['fwd'], None)[0]
-                for a, b in s['rec']['isl']:
-                    ends = [at(s['rec']['p'], s['rec']['cl'], d)[0] for d in (a, b)]
+            for rec_ in (s.get('recs') or [s['rec']] if s['kind'] == 'r' else []):     # (each piece's islands, where a way is cut: the pieces' own)
+                if not rec_.get('isl'): continue
+                beside = ST.lane_offsets(rec_, s['fwd'], None)[0]
+                for a, b in rec_['isl']:
+                    ends = [at(rec_['p'], rec_['cl'], d)[0] for d in (a, b)]
                     for i in range(k0, len(pts)):
                         if ST.seg_dist(pts[i], ends[0], ends[1])[0] < 2.6: pin[i] = max(offs[i], beside)
         # What kinks are left in the centre line (World.curve leaves those where roads meet): eased, about 5 m to
