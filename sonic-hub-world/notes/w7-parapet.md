@@ -81,7 +81,8 @@ or a parting, the wider's end cross-section reaches past the narrower decks' edg
   (2429, −403) at s ≈ 2802): 264/265 — the edge check PASS, the rays from the driver's eye 228096 PASS; the one FAIL: "no
   wall … stands on a street" 8 — end closures' walls down onto streets under bridge ends ((800, −911), (1012, −906),
   (1520, −867), (2291, 2333), (2517, −1055) …) and outer rails' walls moved 0.45 m out: fixed in bake6 (above).
-- Whole file on bake6: see the report / whole2.log.
+- On bake6 (the final build): whole file ROUTES=att-hueoi 265/265 (whole2.log; doors built in the dark 1.1 / 0.4 / 0.8 s,
+  black 4.5 / 4.2 / 3.0 s, limit 9 s, beside other jobs); PART=routes att-anza-1a, att-anza-2a, hueoi-att 82/82 (routes2.log).
 
 ## 6. Pictures (/home/claude/esa/w7/parapet/pics/{before,after}, mosaic-before1.png, mosaic-after1.png; LOOKED AT)
 - Gore (2428, −400) from above 60 m / 25 m: before the deck's west edge bare; after a dark rail line along it to where
