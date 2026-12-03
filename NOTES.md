@@ -524,3 +524,17 @@ and a portal at each mouth. Switch while the stages are not whole: `CUTS=1` (hei
 - Pictures /home/claude/esa/tunnel/pics (sheet1–3; LOOKED AT): mouths from above (the deck ends where the cover begins,
   nothing over the covered part), La Cienega from above (median, lanes, walks unbroken), a cut from the side, the cab
   every 20 m on att-hueoi 2514–2814: down between walls, the portal, the dark box, out into the light.
+
+### 3. The switch removed — 020e0b0 (the tree's world baked from it)
+- heights_sys.py / heights.py / world.py: no CUTS/BELOW; the old 'tunnel on the ground' branch, UNDER_STREET and
+  world.py's 'tunnels laid at the ground's layer' gone. The set-apart counts stay as audits that count what would be
+  left without room (a street on the ground over a tunnel whose clearance is not kept; a ramp's foot at grade): 0.
+  Offline the tree's solve = the CUTS solve (0 roads differ). checks.mjs: the tunnel checks run always.
+- NOT merged: origin/ai/w6-order — not DONE on the BOARD at 10:45 (its last commit ead1482 "fault A"). Merge it before
+  the next bake that is proven.
+- Bake (bakeT.log) = bake5's numbers (commit message). Tiles changed vs 4b7347c: 4 cut tiles (4_-2, 4_-1, 5_-2, 5_-3);
+  f/q (heights) in 3_-2, 4_-3, 4_-4, 5_-4, 6_-2, 6_-3; and paved medians / crossing outlines reordered or rotated in
+  2_4, 3_1, 4_14, 6_8 (w), 6_-1, 6_0 (o), 6_1 (w), 4_-4 (one w): streets.py roadway_first's order dependence (corner's
+  NOTES 2: the road list changes — tunnel ways no longer street ways — so the STRtree packs another way), not heights.
+- Stage 4 (browser) started 10:48: long.sh drivers A (whole file att-hueoi, pieces 1, 3, 5, the hotel scene) and B
+  (pieces 2, 4, 6, arrivals of the 24 others); logs /home/claude/esa/tunnel/logs; rerun the same command to go on.
