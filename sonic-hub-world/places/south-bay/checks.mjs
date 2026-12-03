@@ -772,10 +772,12 @@ if (process.env.PART === 'foot') {     // (PART=foot with ROUTES=none: the telep
       const n = (f.length - 6) >> 2, X = i => f[6 + 4 * i] / 10 + ti * 500, Z = i => f[7 + 4 * i] / 10 + tj * 500, H = i => f[8 + 4 * i] / 100, F = i => f[9 + 4 * i];
       const R = i => { const a = Math.max(0, i - 1), b = Math.min(n - 1, i + 1), l = Math.hypot(X(b) - X(a), Z(b) - Z(a)) || 1; return [-(Z(b) - Z(a)) / l, (X(b) - X(a)) / l]; };
       for (let i = 0; i + 1 < n; i++) for (const [bit, o] of [[1, -f[2] / 10], [2, f[3] / 10]]) {
-        if (!((F(i) & bit) && (F(i + 1) & bit)) || !(H(i) > 0.25 || H(i + 1) > 0.25)) continue;
+        if (!(((F(i) & bit) && (F(i + 1) & bit)) || ((F(i) >> (bit === 1 ? 28 : 29)) & 1)) || !(H(i) > 0.25 || H(i + 1) > 0.25)) continue;   // (a rail on a deck's outer edge too: world.py rails_on_outer_edges)
         const [ra, rb] = R(i), [sa, sb] = R(i + 1); walls.push([X(i) + ra * o, Z(i) + rb * o, X(i + 1) + sa * o, Z(i + 1) + sb * o, H(i), H(i + 1)]);
       }
     }
+    for (const d of t.d || []) for (let q = 1; q + 1 < d.length; q += 2) { const x = d[q] / 10 + ti * 500, z = d[q + 1] / 10 + tj * 500; walls.push([x - 0.45, z - 0.45, x + 0.45, z + 0.45, d[0] / 100, d[0] / 100], [x - 0.45, z + 0.45, x + 0.45, z - 0.45, d[0] / 100, d[0] / 100]); }   // (a crash cushion's barrels at a rail's end)
+    for (const e of t.x || []) if (e[4] > 25) walls.push([e[0] / 10 + ti * 500, e[1] / 10 + tj * 500, e[2] / 10 + ti * 500, e[3] / 10 + tj * 500, e[4] / 100, e[4] / 100]);   // (a rail across a piece's end open to a drop)
   }
   ok('between crossings a street\'s centre line runs on from one way to the next: led across where the next has a lane more on one side, never stepping', A['centre lines that step between two ways'] === 0 && A['ways joined between crossings'] > 100 && A["centre lines led across to the next way's"] > 40,
     `${A['ways joined between crossings']} joints between crossings, the lines led across at ${A["centre lines led across to the next way's"]} ends, ${A['centre lines that step between two ways']} steps left`);
