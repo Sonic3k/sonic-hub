@@ -730,3 +730,21 @@ chain3A.log/chain3B.log's place to go on).
   through it, the far wall's top from behind; oblique: the west wall stops and the gore stands open. pics-after(3): the
   wall runs on unbroken; from above the decks unchanged. A parapet does not run along the new walls (the edge of the
   union of two decks at a gore has none: not this fault, left).
+
+### 5. The browser (logs /home/claude/esa/walls/logs3) — STATE at 14:55: DONE
+- Whole file (ROUTES=att-hueoi) on b805320's build: 252/253 — the ray check (d) PASS (228096 rays); the one FAIL "no
+  face of the streets is inside out" 8 wrong: walls on segments rising out of a cut, one end below the base (bow-tie).
+  Fixed in the page (e34e4b6: a wall's foot no lower than its top; scratch inside.mjs 8 → 0). Whole file again on
+  e34e4b6's page (built in /home/claude/esa/walls/fixed, the same code and world): 253/253.
+- Pieces (PART=routes) — all six pass a changed tile, so none stands on this morning's runs; on b805320's build:
+  esa-amie-inglewood+att-hueoi+esa-att 78/78, hueoi-anza-sau-nha+amie-anza-sau-nha+anza-amie 76/76,
+  esa-amie-hawthorne+hueoi-anza-emerald+anza-hueoi 74/74, amie-esa-inglewood+hueoi-att+amie-anza-spencer-earl 78/78,
+  amie-att-hawthorne+att-anza-2c 65/65, anza-att-hawthorne+att-anza-2a 65/65. e34e4b6 changes only the drawing of
+  those 8 wall faces at the cuts' mouths (no route's checks in PART=routes look at them).
+- Not re-run: arrivals of the other 24 and the hotel scene: route files, routes.json and esa-el-segundo-2015 unchanged
+  since 511cd91 (61/61, 54/54 this morning).
+- Left, most important first: (1) a gore's outer edge where the new wall stands has no parapet (the deck's edge drop
+  with no rail, e.g. (2428, −400)) — a fault of parapets, not looked into; (2) open piece ends on fill not at the map's
+  edge (ends.py: 30 ends, most at the data's edge z −2002 / x 5000, a few partly open at oblique joints) — a kind of its
+  own, not counted in the bake; (3) the 50 half metres of wall over a lower deck are the decks' audits' places
+  (lying over one another / clearance short); (4) GUESSED: FILL_SEAM 0.2 m, WALL_UP 0.005 m.
