@@ -1015,3 +1015,9 @@ the two commands — rerun them as they are after a restart, a finished log is s
   Ave by Del Amo, Manhattan Beach/Prairie, Del Amo × Hawthorne's knot; the 8 held Gardena routes); (2) the audit
   skips the hand-built sites (on_site) — their floors are not the tiles'; (3) att-esa's red at some start clocks
   (feel's note); (4) walls' left items (a gore's outer edge without a parapet; open piece ends).
+- (conductor, 3/12 18:25, read from the logs:) logs2 (the whole file on 29d768e) is 264 of 265, not 265/265: the FAIL
+  is "door · esa-el-segundo-2015: the place is built in the dark" — black 9853 ms against 9000, wall time measured
+  while the pairs of drivers ran the same jobs; alone on a3c0b03 (logs3) 5110 ms. All values in today's logs lie
+  between 4854 and 15940 ms: the clock of software drawing under load, no fixed wait. logs3 has 264 checks, one fewer
+  than logs2: "on foot · walk-gardena-2112-le-duong: his own car stands in his way" is made only where an offered
+  drive ends in the area (checks.mjs `if (a.car)`), and none ends at Gardena since amie-gardena-2112 is held.
