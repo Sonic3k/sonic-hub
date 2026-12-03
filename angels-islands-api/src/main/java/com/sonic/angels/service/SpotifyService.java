@@ -140,6 +140,10 @@ public class SpotifyService {
         return kept("report|" + group + "|" + by + "|" + f + "|" + sort + "|" + limit, () -> readReport(group, by, f, sort, limit));
     }
 
+    /** The recordings in his rotation: in a list marked so, now or before they left it (MusicPlaylist.rotation). Read once
+     *  inside the statement that uses it. */
+    private static final String ROTATION = "SELECT re.track_id FROM music_playlist_entries re JOIN music_playlists rl ON rl.id = re.playlist_id WHERE rl.rotation IS TRUE";
+
     private SpotifyDto.Report readReport(String group, String by, Filter f, String sort, Integer limit) {
         Dim d = DIMS.get(group == null || group.isBlank() ? "year" : group);
         MapSqlParameterSource p = new MapSqlParameterSource();
@@ -150,7 +154,8 @@ public class SpotifyService {
         boolean song = "song".equals(group);
         String label = d.label() == null ? "NULL" : "MAX(" + d.label() + ")", sub = d.sub() == null ? "NULL" : d.sub();
         String sql = "SELECT " + d.key() + " AS k, " + label + " AS label, " + sub + " AS sub, "
-            + (song ? "MAX(s.version) AS ver, MAX(m.external_key) AS track_key, " : "NULL AS ver, NULL AS track_key, ")
+            + (song ? "MAX(s.version) AS ver, MAX(m.external_key) AS track_key, COALESCE(BOOL_OR(m.id IN (" + ROTATION + ")), FALSE) AS rotation, "
+                    : "NULL AS ver, NULL AS track_key, FALSE AS rotation, ")
             + METRICS + FROM + (song ? " LEFT JOIN music_tracks m ON m.id = s.music_track_id" : "") + where + " GROUP BY " + d.key() + (d.sub() == null ? "" : ", " + d.sub()) + " ORDER BY " + order + ", k ASC LIMIT " + max;
         SpotifyDto.Report r = new SpotifyDto.Report();
         r.rows = jdbc.query(sql, p, (rs, i) -> row(rs));
@@ -180,7 +185,7 @@ public class SpotifyService {
         jdbc.query("SELECT to_char(p.local_at, 'YYYY') AS y, " + METRICS + ARTISTS + FROM + " GROUP BY 1", p, rs -> {
             SpotifyDto.Year y = new SpotifyDto.Year(); y.year = rs.getString("y"); y.total = totals(rs, true); years.put(y.year, y);
         });
-        String top = "SELECT * FROM (SELECT to_char(p.local_at, 'YYYY') AS y, %s AS k, %s AS label, %s AS sub, NULL AS ver, NULL AS track_key, " + METRICS
+        String top = "SELECT * FROM (SELECT to_char(p.local_at, 'YYYY') AS y, %s AS k, %s AS label, %s AS sub, NULL AS ver, NULL AS track_key, FALSE AS rotation, " + METRICS
             + ", ROW_NUMBER() OVER (PARTITION BY to_char(p.local_at, 'YYYY') ORDER BY %s DESC) AS rn" + FROM + " %s GROUP BY 1, 2%s) x WHERE rn = 1";
         jdbc.query(String.format(top, "CAST(s.id AS text)", "MAX(s.title)", "MAX(s.artist_name)", "COUNT(*) FILTER (WHERE " + PLAYED + ")", "", ""), p,
             rs -> { SpotifyDto.Year y = years.get(rs.getString("y")); if (y != null) y.topSong = row(rs); });
@@ -209,7 +214,7 @@ public class SpotifyService {
             (rs, i) -> new SpotifyDto.TrackRef(rs.getString(1), rs.getString(2), rs.getString(3), rs.getLong(4)));
         MusicTrack m = s.getMusicTrack();
         if (m != null) {
-            o.recording = music.track(musicTracks.findFullByIds(List.of(m.getId())).get(0), null, music.extras());
+            o.recording = music.track(musicTracks.findFullByIds(List.of(m.getId())).get(0), music.membership(List.of(m.getId())), music.extras());
             p.addValue("track", m.getId());
             // the lists it is in, and the ones it was in and left (see MusicPlaylistEntry)
             o.lists = jdbc.query("SELECT l.external_key, l.title, e.added_at, e.removed_at, e.added_approx, e.removed_approx"
@@ -285,7 +290,7 @@ public class SpotifyService {
 
     private static SpotifyDto.Row row(ResultSet rs) throws SQLException {
         SpotifyDto.Row r = new SpotifyDto.Row();
-        r.key = rs.getString("k"); r.label = rs.getString("label"); r.sub = rs.getString("sub"); r.version = rs.getString("ver"); r.trackKey = rs.getString("track_key");
+        r.key = rs.getString("k"); r.label = rs.getString("label"); r.sub = rs.getString("sub"); r.version = rs.getString("ver"); r.trackKey = rs.getString("track_key"); r.rotation = rs.getBoolean("rotation");
         r.starts = rs.getLong("starts"); r.plays = rs.getLong("plays"); r.ms = rs.getLong("ms"); r.songs = rs.getInt("songs"); r.days = rs.getInt("days");
         r.first = time(rs, "first_at"); r.last = time(rs, "last_at");
         return r;

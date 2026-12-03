@@ -7,6 +7,7 @@ import { useQuery } from '@tanstack/react-query';
 import { musicApi, type Filters, type Group, type Report, type Row } from '../api/music';
 import { Bars, Facts, Legend, Punch, Stack, YearDays, type BarRow, type Serie } from '../components/music/Charts';
 import Cover from '../components/music/Cover';
+import Rotation from '../components/music/Rotation';
 import SongStory from '../components/music/SongStory';
 import { eraClass } from '../lib/era';
 import { CONTEXT, DEVICE, END, PALETTE, PLACE, REST, SHUFFLE, START, WEEKDAY, clock, dmy, hours, my, num, songHref, whenText } from '../lib/music';
@@ -262,7 +263,7 @@ function Songs({ s }: { s: Scope }) {
           <tbody>{rows.map((r, i) => (
             <tr key={r.key}>
               <td>{i + 1}</td>
-              <td><Link to={`/music/spotify/song/${r.key}`}><b>{r.label}</b>{r.version && <em> ({r.version})</em>}</Link><small>{r.sub}</small></td>
+              <td><Link to={`/music/spotify/song/${r.key}`}><b>{r.label}</b>{r.version && <em> ({r.version})</em>}</Link>{r.rotation && <Rotation />}<small>{r.sub}</small></td>
               <td>{num(r.plays)}</td><td>{hours(r.ms)}</td><td>{dmy(r.first)}</td><td>{dmy(r.last)}</td>
             </tr>))}</tbody>
         </table></div>
@@ -352,7 +353,7 @@ export function TrackPage() {
     <div className="wrap page mu mu-song" style={{ ['--c' as string]: 'var(--music)' }}>
       <div className="crumbs"><Link to="/music">Music</Link> / Bài hát</div>
       <div className="ptitle mu-song-hd"><Cover url={t.coverUrl} size={84} />
-        <div><h1>{t.title}{t.version && <small> ({t.version})</small>}</h1><span>{t.artist?.name}{t.featuring ? ` · cùng ${t.featuring}` : ''}</span></div></div>
+        <div><h1>{t.title}{t.version && <small> ({t.version})</small>}</h1><span>{t.artist?.name}{t.featuring ? ` · cùng ${t.featuring}` : ''}</span>{t.rotation && <Rotation />}</div></div>
       <div className="mu-links">
         {t.spotifySongId && <Link to={`/music/spotify/song/${t.spotifySongId}`}>Lịch sử nghe trên Spotify</Link>}
         {t.spotifyUrl && <a href={t.spotifyUrl} target="_blank" rel="noreferrer">Mở trên Spotify ↗</a>}
@@ -386,7 +387,7 @@ export function SongPage() {
     <div className="wrap page mu mu-song" style={{ ['--c' as string]: 'var(--music)' }}>
       <div className="crumbs"><Link to="/music">Music</Link> / <Link to="/music/spotify">Spotify</Link> / <Link to="/music/spotify?v=songs">Bài hát</Link></div>
       <div className="ptitle mu-song-hd"><Cover url={rec?.coverUrl} size={84} />
-        <div><h1>{g.title}{g.version && <small> ({g.version})</small>}</h1><span><Link to={`/music/spotify?artist=${encodeURIComponent(g.artist)}`}>{g.artist}</Link></span></div></div>
+        <div><h1>{g.title}{g.version && <small> ({g.version})</small>}</h1><span><Link to={`/music/spotify?artist=${encodeURIComponent(g.artist)}`}>{g.artist}</Link></span>{rec?.rotation && <Rotation />}</div></div>
       {g.assessment && <p className="mu-read">{g.assessment}</p>}
       <Facts items={[['Lượt nghe', num(t.plays), 'từ 30 giây trở lên'], ['Thời gian nghe', hours(t.ms)], ['Lần đầu', dmy(t.first) || '—'], ['Lần cuối', dmy(t.last) || '—'],
         ['Tự chọn', num(g.picked), 'anh bấm vào chính bài này'], ['Bấm qua', num(g.passed), `trên ${num(t.starts)} lần phát`], ['Nghe hết', num(g.finished)]]} />

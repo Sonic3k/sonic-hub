@@ -14,13 +14,14 @@ import { cdn } from '../api/client';
 import { musicApi, type Entry, type Filters, type Playlist, type Track } from '../api/music';
 import { Facts, Stack } from '../components/music/Charts';
 import Cover from '../components/music/Cover';
+import Rotation from '../components/music/Rotation';
 import { Print, YearGrid } from '../components/Paper';
 import { dayMonthYear } from '../lib/date';
 import { useDesk } from '../lib/desk';
 import { eraClass } from '../lib/era';
 import { deviceRange, listsAt } from '../lib/life';
 import { isoOf, useMoment } from '../lib/moment';
-import { dmy, hours, num, songHref, whenText as when } from '../lib/music';
+import { dmy, hours, mixed, num, songHref, whenText as when } from '../lib/music';
 import { player, shuffled, usePlayer, type PlayedFrom } from '../lib/player';
 import { useGoTo } from '../lib/scroll';
 import { VIEWS, useLists, useOverview, useScope } from './Spotify';
@@ -68,6 +69,7 @@ export function MusicIndex() {
   const lists = useLists(), ov = useOverview(), desk = useDesk(), loc = useLocation(), { moment, picked } = useMoment();
   const all = lists.data ?? [], sp = all.filter(isSpotify).sort(byTime), old = all.filter(l => !isSpotify(l)).sort(byTime);
   const windows = old.filter(l => l.kind === 'WINDOW'), full = old.filter(l => l.kind !== 'WINDOW');
+  const oldMixed = mixed(old), spMixed = mixed(sp);
   const years = (ov.data?.years ?? []).filter(y => y.total.ms >= 3_600_000).map(y => +y.year);
   const players = (desk.data?.machines ?? []).filter(d => d.kind === 'PLAYER' && d.photoUrl);
   const spYears = useMemo(() => { const m = new Map<number, Playlist[]>(); sp.forEach(l => m.set(yearOf(l), [...(m.get(yearOf(l)) ?? []), l])); return [...m.entries()].sort((a, b) => a[0] - b[0]); }, [sp]);
@@ -113,9 +115,9 @@ export function MusicIndex() {
         <div className={`mu-old ${players.length ? '' : 'solo'}`}>
           <div>
             {windows.length > 0 && <><h3 className="mu-h">Bài mới của từng giai đoạn</h3>
-              <div className="mu-tiles tapes">{windows.map(l => <ListTile key={l.key} l={l} bare />)}</div></>}
+              <div className="mu-tiles tapes">{windows.map(l => <ListTile key={l.key} l={l} bare mark={oldMixed} />)}</div></>}
             {full.length > 0 && <><h3 className="mu-h">Cả danh sách lúc đó</h3>
-              <div className="mu-rows">{full.map(l => <ListRow key={l.key} l={l} />)}</div></>}
+              <div className="mu-rows">{full.map(l => <ListRow key={l.key} l={l} mark={oldMixed} />)}</div></>}
           </div>
           {players.length > 0 && <aside className="mu-players">
             <h3 className="mu-h">Anh nghe trên</h3>
@@ -137,7 +139,7 @@ export function MusicIndex() {
         </div>
         {spYears.map(([y, ls]) => <section key={y} className={`mm-year ${eraClass(y)}`} id={`sp-${y}`}>
           <div className="mm-yh"><b>{y}</b></div>
-          <div className="mu-rows">{ls.map(l => <ListRow key={l.key} l={l} />)}</div>
+          <div className="mu-rows">{ls.map(l => <ListRow key={l.key} l={l} mark={spMixed} />)}</div>
         </section>)}
       </section>}
     </div>
@@ -146,13 +148,13 @@ export function MusicIndex() {
 
 /** A list as a tile in the colour of its years: the years large, its name, what it is (left out under a heading that
  *  already says it), a way to listen. */
-function ListTile({ l, plain, bare }: { l: Playlist; plain?: boolean; bare?: boolean }) {
+function ListTile({ l, plain, bare, mark }: { l: Playlist; plain?: boolean; bare?: boolean; mark?: boolean }) {
   const y = yearOf(l), spotify = isSpotify(l);
   return (
     <div className={`mu-tile ${plain || !y ? '' : eraClass(l.kind === 'WINDOW' ? +(l.windowFrom ?? '').slice(0, 4) || y : y)}`}>
       <Link to={listHref(l)}>
         <b>{yearsOf(l)}</b>
-        <span>{l.title}</span>
+        <span>{l.title}{mark && l.rotation && <Rotation />}</span>
         {!bare && <small>{spotify ? `tạo ngày ${dmy(l.takenAt)}` : KIND[l.kind] ?? ''}</small>}
         {l.summary && <p>{l.summary}</p>}
       </Link>
@@ -161,14 +163,15 @@ function ListTile({ l, plain, bare }: { l: Playlist; plain?: boolean; bare?: boo
   );
 }
 
-/** A list as a line: its day, its name, a word on it. */
-function ListRow({ l }: { l: Playlist }) {
+/** A list as a line: its day, its name, a word on it. mark = say which lists are in his rotation (the lines around it
+ *  are of both kinds). */
+function ListRow({ l, mark }: { l: Playlist; mark?: boolean }) {
   const spotify = isSpotify(l);
   return (
     <div className="mu-row">
       <Link className="mm-line" to={listHref(l)}>
         <span className="mm-d">{spotify ? dmy(l.takenAt).slice(0, 5) : when(l.when)}</span>
-        <span className="mm-b"><b>{l.title}</b>{l.summary ? <small className="mu-sum">{l.summary}</small> : l.deviceName ? <small>trên {l.deviceName}</small> : null}</span>
+        <span className="mm-b"><b>{l.title}{mark && l.rotation && <Rotation />}</b>{l.summary ? <small className="mu-sum">{l.summary}</small> : l.deviceName ? <small>trên {l.deviceName}</small> : null}</span>
       </Link>
       <Listen l={l} />
     </div>
@@ -221,6 +224,8 @@ export function ListPage() {
   const order = (lists.data ?? []).filter(x => isSpotify(x) === spotify).sort(byTime), i = order.findIndex(x => x.key === l.key);
   const prev = i > 0 ? order[i - 1] : undefined, next = i >= 0 ? order[i + 1] : undefined;
   const cols = 3 + (dated ? 1 : 0) + (counted ? 2 : 0) + (linked ? 1 : 0) + (audio ? 1 : 0);
+  /** its songs say which are in his rotation only when they are of both kinds */
+  const marked = mixed([...l.entries, ...(l.removed ?? [])].map(e => e.track));
   /** a song of the list as a line: its number (none when it is not in the list at the time shown), its picture, what it
    *  is, when (the day it came in unless said otherwise), how much the list played it, its page on Spotify, play */
   const line = (e: Entry, n: number | null, o: { faint?: boolean; when?: ReactNode; uncounted?: boolean } = {}) => {
@@ -230,7 +235,7 @@ export function ListPage() {
       <tr key={x.key} className={`${on ? 'on' : ''} ${o.faint ? 'faint' : ''}`}>
         <td>{n ?? ''}</td>
         <td className="cv"><Cover url={x.coverUrl} /></td>
-        <td className="t"><Link to={songHref(x)}><b>{x.title}</b></Link>{x.version && <em> ({x.version})</em>}
+        <td className="t"><Link to={songHref(x)}><b>{x.title}</b></Link>{x.version && <em> ({x.version})</em>}{marked && x.rotation && <Rotation />}
           <small>{x.artist?.name}{x.featuring ? ` · cùng ${x.featuring}` : ''}</small></td>
         {dated && <td className="d">{o.when ?? dayOf(e.addedAt, e.addedApprox)}</td>}
         {counted && <td>{r?.plays ? num(r.plays) : ''}</td>}{counted && <td className="ms">{r?.plays ? hours(r.ms) : ''}</td>}
@@ -248,7 +253,7 @@ export function ListPage() {
           {year > 0 && <div className="mm-top-y"><b>{year}</b>{since !== String(year) && <span>{since}</span>}</div>}
           <div className="mm-top-t">
             <Link className="back" to="/music">← Music</Link>
-            <span className="mm-k">{spotify ? 'Playlist Spotify' : KIND[l.kind] ?? 'Danh sách'}</span>
+            <span className="mm-k">{spotify ? 'Playlist Spotify' : KIND[l.kind] ?? 'Danh sách'}{l.rotation && ' · Rotation'}</span>
             <h1>{l.title}</h1>
             {l.summary && <p className="mu-dek">{l.summary}</p>}
             <div className="mu-acts">

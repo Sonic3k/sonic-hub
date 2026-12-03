@@ -81,7 +81,7 @@ public class MusicService {
         d.imageMediaId = a.getImageMediaId();
         Map<UUID, String> covers = albumCovers();
         d.albumList = albums.findByArtist(a.getId()).stream().map(x -> album(new MusicDto.Album(), x, c, covers)).sorted(ALBUM_ORDER).toList();
-        Map<UUID, List<String>> member = membership();
+        Member member = membership();
         Extras extras = extras();
         d.trackList = tracks.findAllFull().stream().filter(t -> t.getArtist() != null && t.getArtist().getId().equals(a.getId()))
             .map(t -> track(t, member, extras)).sorted(TRACK_ORDER).toList();
@@ -119,7 +119,7 @@ public class MusicService {
         MusicAlbum a = getAlbum(key);
         MusicDto.AlbumDetail d = album(new MusicDto.AlbumDetail(), a, counts(), albumCovers());
         d.coverMediaId = a.getCoverMediaId();
-        Map<UUID, List<String>> member = membership();
+        Member member = membership();
         Extras extras = extras();
         d.trackList = tracks.findAllFull().stream().filter(t -> t.getAlbum() != null && t.getAlbum().getId().equals(a.getId()))
             .map(t -> track(t, member, extras))
@@ -148,16 +148,17 @@ public class MusicService {
 
     // ── read: tracks ─────────────────────────────────────────────────────────
 
+    /** rotation = only the recordings in his rotation (true) or only the others (false); null = every recording. */
     @Transactional(readOnly = true)
-    public List<MusicDto.Track> tracks() {
-        Map<UUID, List<String>> member = membership();
-        return tracks.findAllFull().stream().map(t -> track(t, member)).sorted(TRACK_ORDER).toList();
+    public List<MusicDto.Track> tracks(Boolean rotation) {
+        Member member = membership();
+        return tracks.findAllFull().stream().map(t -> track(t, member)).filter(t -> rotation == null || t.rotation == rotation).sorted(TRACK_ORDER).toList();
     }
 
     @Transactional(readOnly = true)
     public MusicDto.TrackDetail track(String key) {
         MusicTrack t = getTrack(key);
-        Map<UUID, List<String>> member = membership();
+        Member member = membership();
         MusicDto.TrackDetail d = new MusicDto.TrackDetail();
         Extras extras = extras();
         fillTrack(d, t, member, extras);
@@ -185,9 +186,10 @@ public class MusicService {
         List<MusicTrackMemory> ties = trackMemories.findByEpisode(episodeId);
         if (ties.isEmpty()) return List.of();
         Extras extras = extras();
+        Member member = membership(ties.stream().map(m -> m.getTrack().getId()).toList());
         return ties.stream().map(m -> {
             MusicDto.MemoryTrack o = new MusicDto.MemoryTrack();
-            fillTrack(o, m.getTrack(), null, extras);
+            fillTrack(o, m.getTrack(), member, extras);
             o.role = m.getRole().name(); o.note = m.getNote();
             return o;
         }).sorted(Comparator.comparing((MusicDto.MemoryTrack o) -> "MENTIONED".equals(o.role)).thenComparing(TRACK_ORDER)).toList();
@@ -198,16 +200,16 @@ public class MusicService {
         .thenComparing(t -> t.title, String.CASE_INSENSITIVE_ORDER)
         .thenComparing(t -> t.version == null ? "" : t.version, String.CASE_INSENSITIVE_ORDER);
 
-    MusicDto.Track track(MusicTrack t, Map<UUID, List<String>> member) { return track(t, member, null); }
+    MusicDto.Track track(MusicTrack t, Member member) { return track(t, member, null); }
 
     /** extras = its picture, its Spotify page and the song of his listening it is; null where a list leaves them out. */
-    MusicDto.Track track(MusicTrack t, Map<UUID, List<String>> member, Extras extras) {
+    MusicDto.Track track(MusicTrack t, Member member, Extras extras) {
         MusicDto.Track o = new MusicDto.Track();
         fillTrack(o, t, member, extras);
         return o;
     }
 
-    private void fillTrack(MusicDto.Track o, MusicTrack t, Map<UUID, List<String>> member, Extras extras) {
+    private void fillTrack(MusicDto.Track o, MusicTrack t, Member member, Extras extras) {
         o.id = t.getId(); o.key = t.getExternalKey(); o.title = t.getTitle(); o.version = t.getVersion(); o.featuring = t.getFeaturing();
         o.language = t.getLanguage(); o.genre = t.getGenre();
         o.artist = ref(t.getArtist()); o.album = ref(t.getAlbum());
@@ -220,7 +222,8 @@ public class MusicService {
         o.hasAudio = t.getAudioStorageKey() != null;
         o.audioUrl = o.hasAudio ? audioPath(t) : null;
         o.versionOfKey = t.getVersionOf() == null ? null : t.getVersionOf().getExternalKey();
-        o.playlists = member == null ? List.of() : member.getOrDefault(t.getId(), List.of());
+        o.playlists = member.lists().getOrDefault(t.getId(), List.of());
+        o.rotation = member.rotation().contains(t.getId());
         if (extras != null) {
             o.coverUrl = extras.cover().get(t.getId());
             o.spotifyUrl = extras.spotify().get(t.getId());
@@ -315,7 +318,7 @@ public class MusicService {
         List<MusicPlaylistEntry> es = entries.findByPlaylists(List.of(p.getId()));
         Map<UUID, MusicTrack> full = tracks.findFullByIds(es.stream().map(e -> e.getTrack().getId()).distinct().toList()).stream()
             .collect(Collectors.toMap(MusicTrack::getId, t -> t));
-        Map<UUID, List<String>> member = membership();
+        Member member = membership();
         Extras extras = extras();
         Function<MusicPlaylistEntry, MusicDto.Entry> entry = e -> {
             MusicDto.Entry o = new MusicDto.Entry();
@@ -344,7 +347,7 @@ public class MusicService {
         o.id = p.getId(); o.key = p.getExternalKey(); o.title = p.getTitle(); o.kind = p.getKind().name();
         o.takenAt = p.getTakenAt(); o.takenEnd = p.takenEnd(); o.windowFrom = p.getWindowFrom(); o.when = when(p);
         o.sourceFolder = p.getSourceFolder(); o.summary = p.getSummary(); o.note = p.getNote(); o.sortOrder = p.getSortOrder();
-        o.spotifyId = p.getSpotifyId();
+        o.spotifyId = p.getSpotifyId(); o.rotation = p.isRotation();
         if (p.getDevice() != null) { o.deviceKey = p.getDevice().getExternalKey(); o.deviceName = p.getDevice().getName(); }
         if (p.getEvent() != null) { o.eventId = p.getEvent().getId(); o.eventTitle = p.getEvent().getTitle(); }
         int[] c = n.getOrDefault(p.getId(), new int[2]);
@@ -377,7 +380,7 @@ public class MusicService {
         if (full != null) ids.add(full.getId());
         Set<UUID> trackIds = ids.isEmpty() ? Set.of() : entries.findByPlaylists(ids).stream().filter(e -> e.getRemovedAt() == null).map(e -> e.getTrack().getId())
             .collect(Collectors.toCollection(LinkedHashSet::new));
-        Map<UUID, List<String>> member = membership();
+        Member member = membership();
         m.tracks = trackIds.isEmpty() ? List.of() : tracks.findFullByIds(trackIds).stream().filter(x -> x.getAudioStorageKey() != null)
             .map(x -> track(x, member)).sorted(TRACK_ORDER).toList();
         return m;
@@ -411,13 +414,31 @@ public class MusicService {
         return m;
     }
 
-    /** per recording: the keys of the lists it is in, in the order of his life */
-    private Map<UUID, List<String>> membership() {
-        Map<UUID, List<String>> m = new HashMap<>();
-        jdbc.query("SELECT e.track_id AS t, p.external_key AS k FROM music_playlist_entries e JOIN music_playlists p ON p.id = e.playlist_id "
-                + "WHERE e.removed_at IS NULL ORDER BY p.taken_at NULLS LAST, p.sort_order NULLS LAST, p.title", new MapSqlParameterSource(),
-            rs -> { m.computeIfAbsent(rs.getObject("t", UUID.class), x -> new ArrayList<>()).add(rs.getString("k")); });
-        return m;
+    /** Per recording: lists = the keys of the lists it is in, in the order of his life; rotation = the recordings in his
+     *  rotation — in a list marked so, now or before they left it. */
+    record Member(Map<UUID, List<String>> lists, Set<UUID> rotation) {}
+
+    /** For every recording — one statement whatever the number of lists. */
+    private Member membership() { return membership(null); }
+
+    /** only = just these recordings (a song's page, a memory's songs); null = every recording. */
+    Member membership(List<UUID> only) {
+        Map<UUID, List<String>> lists = new HashMap<>();
+        Set<UUID> rotation = new HashSet<>();
+        if (only != null && only.isEmpty()) return new Member(lists, rotation);
+        MapSqlParameterSource p = new MapSqlParameterSource();
+        if (only != null) p.addValue("ids", only);
+        // a song that left a list is no longer in it, but stays in his rotation when that list is one of those
+        jdbc.query("SELECT e.track_id AS t, p.external_key AS k, e.removed_at IS NULL AS here, p.rotation IS TRUE AS rot"
+                + " FROM music_playlist_entries e JOIN music_playlists p ON p.id = e.playlist_id"
+                + " WHERE (e.removed_at IS NULL OR p.rotation IS TRUE)" + (only == null ? "" : " AND e.track_id IN (:ids)")
+                + " ORDER BY p.taken_at NULLS LAST, p.sort_order NULLS LAST, p.title", p,
+            rs -> {
+                UUID t = rs.getObject("t", UUID.class);
+                if (rs.getBoolean("here")) lists.computeIfAbsent(t, x -> new ArrayList<>()).add(rs.getString("k"));
+                if (rs.getBoolean("rot")) rotation.add(t);
+            });
+        return new Member(lists, rotation);
     }
 
     /** What a recording shows beyond its own row: its picture (its own, else its album's), its page on Spotify, the song
@@ -875,6 +896,7 @@ public class MusicService {
         if (p.summary != null) x.setSummary(p.summary.isBlank() ? null : p.summary.trim());
         if (p.note != null) x.setNote(p.note.isBlank() ? null : p.note.trim());
         if (p.sortOrder != null) x.setSortOrder(p.sortOrder);
+        if (p.rotation != null) x.setRotation(p.rotation);
     }
 
     /** The songs of a list as given: in = the ones in it, gone = the ones that left it. Each replaces its own kind and

@@ -71,6 +71,11 @@ public class MusicPlaylist extends BaseEntity {
     @Column(name = "spotify_id", length = 40)
     private String spotifyId;
 
+    /** One of the lists he plays over and over: "My list" through the years, the driving playlists. A recording that is
+     *  in such a list, or was before it left, is in his rotation (MusicDto.Track.rotation). */
+    @Column(name = "rotation")
+    private Boolean rotation;
+
     @Column(name = "summary", columnDefinition = "TEXT")
     private String summary;
 
@@ -108,6 +113,8 @@ public class MusicPlaylist extends BaseEntity {
     public void setSourceFolder(String v) { this.sourceFolder = v; }
     public String getSpotifyId() { return spotifyId; }
     public void setSpotifyId(String v) { this.spotifyId = v; }
+    public boolean isRotation() { return Boolean.TRUE.equals(rotation); }
+    public void setRotation(Boolean v) { this.rotation = Boolean.TRUE.equals(v) ? Boolean.TRUE : null; }
     public String getSummary() { return summary; }
     public void setSummary(String v) { this.summary = v; }
     public String getNote() { return note; }

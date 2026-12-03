@@ -32,7 +32,8 @@ import java.util.UUID;
  *   PUT    /api/music/albums/{key}            (AlbumIn)                        DELETE /api/music/albums/{key}
  *   POST   /api/music/albums/{key}/cover      multipart file: the album's cover (an asset, never among his photos)
  *   DELETE /api/music/albums/{key}/cover      the cover goes, the album stays
- *   GET    /api/music/tracks                  every recording (lists it is in, whether it has a file)
+ *   GET    /api/music/tracks                  every recording (lists it is in, whether it has a file, whether it is in his
+ *                                             rotation); ?rotation=true: only those, false: only the others
  *   GET    /api/music/tracks/{key}            one recording: links, memories, events, lists, other versions
  *   GET    /api/music/memories/{id}/tracks    the recordings tied to one memory (what it is about first, what it names after)
  *   PUT    /api/music/tracks/{key}            (TrackIn)                        DELETE /api/music/tracks/{key} (its file too)
@@ -48,6 +49,10 @@ import java.util.UUID;
  *   PUT    /api/music/playlists/{key}         (PlaylistIn)                     DELETE /api/music/playlists/{key}
  *   GET    /api/music/at?at=2012-06           the music of a moment: the lists that cover it and their songs that play
  *   POST   /api/music/sync                    artists, albums, recordings, CDs and lists at once (matched by key) + deletes
+ *
+ * Rotation: a list can be marked as one he plays over and over (PlaylistIn.rotation). A recording that is in such a
+ * list, or was before it left, says rotation = true wherever it is shown. Nothing is kept per recording: mark or
+ * unmark a list, or change its songs, and the recordings follow.
  */
 @RestController
 @RequestMapping("/api/music")
@@ -108,8 +113,9 @@ public class MusicController {
 
     // ── recordings ───────────────────────────────────────────────────────────
 
+    /** rotation=true: only the recordings in his rotation; false: only the others. */
     @GetMapping("/tracks")
-    public List<MusicDto.Track> tracks() { return music.tracks(); }
+    public List<MusicDto.Track> tracks(@RequestParam(required = false) Boolean rotation) { return music.tracks(rotation); }
 
     @GetMapping("/tracks/{key}")
     public MusicDto.TrackDetail track(@PathVariable String key) { return music.track(key); }
