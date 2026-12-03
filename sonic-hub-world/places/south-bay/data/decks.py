@@ -351,17 +351,20 @@ def audits(tiles, PIECES, roads, height, CLEAR=6.6, HT_UP=0.25):
                         y = height(r['hp'], r['cl'][k] + (r['cl'][k + 1] - r['cl'][k]) * t)
                         if HT_UP < y < CLEAR - 0.05: low.append((round(a[0] + rx * t, 1), round(a[1] + rz * t, 1), round(y, 2), r['id'], q['id']))
     res['clearances short, deck over a way on the ground'] = low
-    steps, steep_ = ramp_profiles(roads, height)
+    steps, steep_ = ramp_profiles(roads, height, CLEAR=CLEAR)
     res['ramps that climb, level off and climb again'] = steps
     res['ramp grades over the limit (8 %)'] = steep_
     return res
 
 
-def ramp_profiles(roads, height, LIMIT=0.08):
+def ramp_profiles(roads, height, LIMIT=0.08, CLEAR=6.6, COVER_TOL=0.005):
     """7, 8. A ramp's profile, along its chain of ways (the map cuts a ramp into ways; each way followed by the ramp
     that goes on from its end, the same ref where there is a choice), between its fixed points: the chain's ends, a node
     it shares with a street or a freeway, where its line runs beside a freeway's (within half their widths and 1.5 m,
-    within 20°: there it is tied to the freeway's height). Sampled every 2 m, its grade over 10 m. Between two fixed
+    within 20°: there it is tied to the freeway's height), and a tunnel's covered stretch (its road CLEAR under the
+    ground: held there by its cover, as a node by what it shares — walls: without it the chain through the I-105 tunnel
+    159557645 was one stretch from 6.6 m down to 0 m 2.6 km on, and its climb out of the cut, down–level–up, was counted
+    as this fault; with it each side of the tunnel is judged on its own). Sampled every 2 m, its grade over 10 m. Between two fixed
     points (30 m apart or more, climbing or falling 0.3 m or more) a ramp climbs ONCE: its grade, the way it climbs,
     rises from its start and falls to its end with no low between — a place where the grade falls under half of the
     most it reaches both before and after it (that most 2 % or more), or turns back, is a ramp that climbs, levels off
@@ -404,7 +407,7 @@ def ramp_profiles(roads, height, LIMIT=0.08):
                 (ax, az), (bx, bz) = r['p'][k], r['p'][k + 1]; Lk = (r['cl'][k + 1] - r['cl'][k]) or 1e-9; t = (d - r['cl'][k]) / Lk
                 x, z = ax + (bx - ax) * t, az + (bz - az) * t
                 nd = nodes.get(round(d, 3)) if i in (0, n) else None
-                fixed = bool(nd is not None and other.get(nd)) or beside(x, z, (bx - ax) / Lk, (bz - az) / Lk, r.get('w') or 0)
+                fixed = bool(nd is not None and other.get(nd)) or (r['tg'].get('tunnel') not in (None, 'no') and height(r['hp'], d) <= -CLEAR + COVER_TOL) or beside(x, z, (bx - ax) / Lk, (bz - az) / Lk, r.get('w') or 0)
                 pts.append((off + d, x, z, height(r['hp'], d), fixed))
             off += L
         if len(pts) < 6: continue

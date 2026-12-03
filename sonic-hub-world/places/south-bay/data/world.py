@@ -780,6 +780,24 @@ def build(W, bounds):
         if key not in DRAWN:
             (x, z), i = at(q['p'], q['cl'], d); _, _, qwl, qwr = deck(q); DRAWN[key] = over_paving(x, z, *unit(q['p'][i + 1][0] - q['p'][i][0], q['p'][i + 1][1] - q['p'][i][1]), qwl, qwr)
         return DRAWN[key]
+    BR1 = {}
+    def fill_beside(r, x, z, y):
+        """(walls) is (x, z) — a point just outside r's deck at height y — inside another deck on fill at that height (its
+        footprint from the map's line and deck() widths; within −0.15 … +DEPTH of y; not drawn as a bridge there): the
+        fill of the two is one there, and no wall is wanted between them"""
+        for q, k in stgrid.get((int(x // 50), int(z // 50)), ()):
+            if q is r: continue
+            (ax, az), (bx, bz) = q['p'][k], q['p'][k + 1]; d, t = ST.seg_dist((x, z), (ax, az), (bx, bz))
+            _, _, qwl, qwr = deck(q)
+            if d > max(qwl, qwr) or (k == 0 and t <= 1e-6 and d > 0.05) or (k == len(q['p']) - 2 and t >= 1 - 1e-6 and d > 0.05): continue   # (past its own end: the way that goes on from it is a structure of its own)
+            if d > (qwr if (x - ax) * -(bz - az) + (z - az) * (bx - ax) > 0 else qwl): continue
+            qd = q['cl'][k] + (q['cl'][k + 1] - q['cl'][k]) * t; hq = HT.height(q['hp'], qd) if q.get('hp') else 0.0
+            if not (-0.15 <= hq - y < DK.DEPTH): continue
+            key = (q['id'], int(qd))
+            if key not in BR1: BR1[key] = drawn_as_bridge(q, float(int(qd)))
+            if BR1[key]: continue
+            return True
+        return False
     def goes_on_as_bridge(r, n, y):
         """another deck goes on from node n, at this height, drawn as a bridge there"""
         for q in snode[n]:
@@ -821,16 +839,38 @@ def build(W, bounds):
                 st = [foot_on(pp[k][0] + ux * L * t / m - uz * o, pp[k][1] + uz * L * t / m + ux * o) for t in range(m + 1)]
                 for t in range(m):
                     if st[t] != st[t + 1]: put.append(cl[k] + L * min(0.9, max(0.1, ((t + 2) if st[t] else (t - 1)) / m)))   # (half a metre on into the free side: the wall's foot clear of the paving)
-        if put:
-            old_cl, old_fl = cl, fl; pts_ = list(zip(old_cl, pp, old_fl))
-            for d in sorted(set(round(d, 2) for d in put)):
-                k = max(0, bisect.bisect_right(old_cl, d) - 1)
-                if old_cl[min(k + 1, len(old_cl) - 1)] - old_cl[k] < 2.5: continue
-                d = min(max(d, old_cl[k] + 1.0), old_cl[k + 1] - 1.0)                   # (no piece shorter than a metre: its two cross-sections, square to lines a little apart, would cross within the deck)
-                if min(abs(d - c) for c, _, _ in pts_) < 1.0: continue
-                k = max(0, bisect.bisect_right(old_cl, d) - 1); pts_.append((d, at(pp, old_cl, d)[0], old_fl[k] & ~8 if not (old_fl[k] & 8 and old_fl[min(k + 1, len(old_fl) - 1)] & 8) else old_fl[k]))
+        # (walls) likewise where its edge goes into or out of another deck on fill at its height (fill_beside, 0.2 m
+        # outside the edge): a point is put there, on the side where the edge lies in the other's fill, so that the wall
+        # that closes this deck's fill where the other's does not (walls_closing_fill) ends within about a metre of where
+        # the two edges cross, not a whole piece (6 m) inside the other's fill or short of it
+        # (never in the way's first or last segment, nor in one at or beside a tile's edge: a deck's end is squared to its
+        # joint within its end segment, and a point there left it no room — 97 ends more not squared, wedges a wheel
+        # fell through at the joints of I-405 by (3744, 4058); scratch bake walls/bake1)
+        tl = lambda q: (math.floor(q[0] / T), math.floor(q[1] / T))
+        put_cov = set()
+        for k in range(len(pp) - 1):
+            L = cl[k + 1] - cl[k]
+            if L < 2.5 or max(ys[k], ys[k + 1]) <= 0.25 or min(ys[k], ys[k + 1]) < -0.05: continue
+            if k == 0 or k == len(pp) - 2 or len({tl(pp[q]) for q in range(k - 1, k + 3)}) > 1: continue
+            ux, uz = unit(pp[k + 1][0] - pp[k][0], pp[k + 1][1] - pp[k][1]); m = int(math.ceil(L / 0.5))
+            for o in (-wl - 0.2, wr + 0.2):
+                st = [fill_beside(r, pp[k][0] + ux * L * t / m - uz * o, pp[k][1] + uz * L * t / m + ux * o, ys[k] + (ys[k + 1] - ys[k]) * t / m) for t in range(m + 1)]
+                for t in range(m):
+                    if st[t] != st[t + 1]: put_cov.add(round(cl[k] + L * min(0.9, max(0.1, (t if st[t] else (t + 1)) / m)), 2))
+        if put or put_cov:
+            old_cl, old_fl = cl, fl; pts_ = list(zip(old_cl, pp, old_fl)); n_foot = n_cov = 0
+            for src, ds in ((0, put), (1, put_cov)):                              # (the feet's points first, as before; the edges' after, where there is still room)
+                for d in sorted(set(round(d, 2) for d in ds)):
+                    k = max(0, bisect.bisect_right(old_cl, d) - 1)
+                    if old_cl[min(k + 1, len(old_cl) - 1)] - old_cl[k] < 2.5: continue
+                    d = min(max(d, old_cl[k] + 1.0), old_cl[k + 1] - 1.0)                   # (no piece shorter than a metre: its two cross-sections, square to lines a little apart, would cross within the deck)
+                    if min(abs(d - c) for c, _, _ in pts_) < 1.0: continue
+                    k = max(0, bisect.bisect_right(old_cl, d) - 1); pts_.append((d, at(pp, old_cl, d)[0], old_fl[k] & ~8 if not (old_fl[k] & 8 and old_fl[min(k + 1, len(old_fl) - 1)] & 8) else old_fl[k]))
+                    if src: n_cov += 1
+                    else: n_foot += 1
             pts_.sort(key=lambda q: q[0]); pp = [q[1] for q in pts_]; fl = [q[2] for q in pts_]; cl = lens(pp); ys = [HT.height(r['hp'], d) if r['hp'] else 0.0 for d in cl]
-            counts['bridges: points put where a wall\'s foot leaves paving'] += len(pp) - len(old_cl)
+            counts['bridges: points put where a wall\'s foot leaves paving'] += n_foot
+            counts['bridges: points put where a deck\'s edge goes into or out of another deck on fill (walls)'] += n_cov
         # where another structure leaves or joins at a node of this one and runs beside it, the side facing it is open
         # where the deck runs on, end to end, into one of another width (the map's way ends where the lane count changes),
         # a tunnel: covered where its road lies CLEAR or more under the ground — a ceiling under the ground, bit
@@ -1119,6 +1159,7 @@ def build(W, bounds):
         DECK_PIECES[:] = [q for q in DECK_PIECES if q[1] is not None]
         counts['bridges: ways of one deck going on one from another written as one piece'] = merged
     merge_pieces()
+    walls_closing_fill(tiles, counts)
     # The walls are tested where the page draws them. structure() tests a wall's foot (bits 6, 7) and an abutment (bit
     # 4) on its own way's points every 6 m; the piece the page gets has more — a point 2 m from each joint (squaring an
     # end to the joint) and, merged, the joint itself inside a piece — and the page squares each cross-section to the
@@ -1143,7 +1184,7 @@ def build(W, bounds):
                     j = i + 1
                     if max(H[i], H[j]) <= 0.25 or ((fl[i] & 32) and (fl[j] & 32)): continue     # (on the ground, or a bridge's span: no wall)
                     for bit, side in ((64, 1), (128, 2)):
-                        if not ((fl[i] & side) and (fl[j] & side)) or ((fl[i] & bit) and (fl[j] & bit)): continue   # (no edge there, or no wall already)
+                        if not (((fl[i] & side) and (fl[j] & side)) or fl[i] & (CLOSE_L if side == 1 else CLOSE_R)) or ((fl[i] & bit) and (fl[j] & bit)): continue   # (no edge there nor a wall closing fill (walls), or no wall already)
                         A = ft(i, -WL[i] if bit == 64 else WR[i]); B = ft(j, -WL[j] if bit == 64 else WR[j])
                         if len(ttree.query(SLine([A, B]).buffer(0.3, quad_segs=2), predicate='intersects')) or any(paved(x, z, 0.3) for x, z in (A, B, ((A[0] + B[0]) / 2, (A[1] + B[1]) / 2))):
                             new[i] |= bit; new[j] |= bit; n_side += 1
@@ -1155,6 +1196,7 @@ def build(W, bounds):
         counts['bridges: walls tested again where the page draws them: segments of wall left out, their foot on paving'] = n_side
         counts['bridges: walls tested again where the page draws them: abutments left out, their foot on paving'] = n_abut
     walls_as_drawn()
+    walls_closing_fill(tiles, counts, audit=True)
     # … and once more for the hotel place's own page: the same streets, cut to that place's ground (ESA_GROUND), with
     # nothing but streets in them. So its page draws its streets from these tiles too, and the one set of rules holds
     # whether the place is seen from a car in the world or on foot from its own page.
@@ -2590,9 +2632,92 @@ SITE_GROUND = [tuple(a) for a in HUEOI['walk']['area'] + AMIE['walk']['area']] +
 ESA_TRAFFIC = [((-125.6, -279.9), (-116.5, 281.2), 15.0), ((-100.7, 267.9), (-108.5, -335.6), 15.0), ((-309.0, -79.5), (781.4, -80.3), 12.0), ((781.4, -80.3), (-309.0, -79.5), 12.0)]
 ESA_DIR = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'esa-el-segundo-2015'))
 ROUTE_AUDIT, HELD_ROUTES, DECK_AUDIT = {}, [], {}
+CLOSE_L, CLOSE_R = 1 << 26, 1 << 27       # a point's bits (walls): the segment from it to the next has a wall closing its fill on the left, right, where no parapet stands (tilework.js)
+FILL_SEAM = 0.2                           # m: a deck's edge is in another's fill where the point this far outside it is (a seam narrower than this between two decks side by side is taken as closed)
+FILL_OPEN = []                            # [x, z, m, tile, piece]: a deck on fill open at its side (index.json; none)
+FILL_THROUGH = []                         # [x, z, y, tile, piece]: half metres of a wall closing fill that stand over another deck lower down (index.json: the step between two decks a little apart in height)
+
+def walls_closing_fill(tiles, counts, audit=False):
+    """(walls) The space under decks on fill is closed all round. A deck low enough to stand on fill leaves out its
+    parapet — and with it its wall — on a side where another deck joins it (world.py structure(): the two are one
+    pavement there). That is right only where the edge lies in the other's fill; where the two part (a gore) or one
+    reaches past the other, the edge is the outside of the fill of both, and nothing closed it: at I-405's gore at
+    (2429, −403) the eye on the ground saw in under the decks to the back of a far wall. The RULE, on the pieces as
+    the page draws them (after merge_pieces): a segment of a deck's side, off the ground and not a bridge's span, with
+    no parapet, has a wall closing its fill (bits CLOSE_L / CLOSE_R at its first point) wherever its edge, FILL_SEAM
+    outside it, is not in another deck on fill at its height (−0.15 … +DEPTH; a bridge's span is no fill). So no wall
+    stands within a fill two decks share, and none on paving (walls_as_drawn tests these feet too: the fill's underside
+    closes it there, as for every wall). audit=True: the audits, from the tiles as written (FILL_OPEN)."""
+    segs, pieces = [], []
+    for (ti, tj), t in tiles.items():
+        for fi, F in enumerate(t.get('f', ())):
+            n = (len(F) - 6) // 4
+            if n < 2: continue
+            X = [F[6 + 4 * i] / 10 + ti * T for i in range(n)]; Z = [F[7 + 4 * i] / 10 + tj * T for i in range(n)]; H = [F[8 + 4 * i] / 100 for i in range(n)]; FL = [F[9 + 4 * i] for i in range(n)]
+            WL = [F[2] / 10 - ((f >> 8) & 255) / 10 for f in FL]; WR = [F[3] / 10 - ((f >> 16) & 255) / 10 for f in FL]; R = []
+            for i in range(n):
+                a, b = max(0, i - 1), min(n - 1, i + 1); l = math.hypot(X[b] - X[a], Z[b] - Z[a]) or 1; R.append((-(Z[b] - Z[a]) / l, (X[b] - X[a]) / l))
+            pieces.append(((ti, tj), fi, F, X, Z, H, FL, WL, WR, R))
+            for i in range(n - 1):
+                j = i + 1; P = [(X[i] - R[i][0] * WL[i], Z[i] - R[i][1] * WL[i]), (X[j] - R[j][0] * WL[j], Z[j] - R[j][1] * WL[j]), (X[j] + R[j][0] * WR[j], Z[j] + R[j][1] * WR[j]), (X[i] + R[i][0] * WR[i], Z[i] + R[i][1] * WR[i])]
+                g = SPolygon(P).buffer(0)
+                if not g.is_empty: segs.append((g, H[i], H[j], X[i], Z[i], X[j], Z[j], bool(FL[i] & 32 and FL[j] & 32), (ti, tj), fi))
+    tree = STRtree([s[0] for s in segs])
+    def h_at(s, x, z):
+        dx, dz = s[5] - s[3], s[6] - s[4]; L2 = dx * dx + dz * dz or 1e-9; t = max(0.0, min(1.0, ((x - s[3]) * dx + (z - s[4]) * dz) / L2)); return s[1] + (s[2] - s[1]) * t
+    def in_fill(x, z, y, own):
+        for k in tree.query(SPoint(x, z), predicate='intersects'):
+            s = segs[k]
+            if (s[8], s[9]) != own and not s[7] and -0.15 <= h_at(s, x, z) - y < DK.DEPTH: return True
+        return False
+    def under(x, z, y, own):                                                      # (another deck below the wall's top, its surface over the ground: the wall would stand through it)
+        for k in tree.query(SPoint(x, z), predicate='intersects'):
+            s = segs[k]
+            if (s[8], s[9]) != own and 0.25 < h_at(s, x, z) < y - 0.15: return True
+        return False
+    m_close = m_inside = m_open = m_soffit = 0.0; n_through = 0; cl = []
+    for ij, fi, F, X, Z, H, FL, WL, WR, R in pieces:
+        n = len(X)
+        for i in range(n - 1):
+            j = i + 1
+            if max(H[i], H[j]) <= 0.25 or min(H[i], H[j]) < -0.05 or (FL[i] & 32 and FL[j] & 32): continue   # (on the ground, in a cut — its own walls and audit —, a bridge's span: fascia and soffit)
+            L = math.hypot(X[j] - X[i], Z[j] - Z[i]); m = max(1, int(math.ceil(L / 0.5)))
+            for bit, cb, nb, s, w0, w1 in ((1, CLOSE_L, 64, -1, WL[i], WL[j]), (2, CLOSE_R, 128, 1, WR[i], WR[j])):
+                on = FL[i] & FL[j] & bit
+                if on and not audit: continue
+                out = []                                                          # (each sample: in another's fill or not, and the wall's foot under another deck)
+                for q in range(m):
+                    t = (q + 0.5) / m; rx, rz = R[i][0] + (R[j][0] - R[i][0]) * t, R[i][1] + (R[j][1] - R[i][1]) * t; w = w0 + (w1 - w0) * t; y = H[i] + (H[j] - H[i]) * t
+                    x0, z0 = X[i] + (X[j] - X[i]) * t, Z[i] + (Z[j] - Z[i]) * t
+                    if y <= 0.25: continue
+                    out.append((in_fill(x0 + s * rx * (w + FILL_SEAM), z0 + s * rz * (w + FILL_SEAM), y, (ij, fi)), x0 + s * rx * w, z0 + s * rz * w, y))
+                if not audit:
+                    if not all(c for c, _, _, _ in out): F[9 + 4 * i] |= cb; FL[i] |= cb
+                    continue
+                wall = bool(on or FL[i] & cb); free = not (FL[i] & FL[j] & nb)
+                for c, x, z, y in out:
+                    if wall and not on and free and c: m_inside += L / m
+                    if wall and not on and free and under(x, z, y, (ij, fi)): n_through += 1; FILL_THROUGH.append([round(x, 1), round(z, 1), round(y, 2), '%d_%d' % ij, fi])
+                    if c: continue
+                    if wall and not on: m_close += L / m
+                    if wall and not free: m_soffit += L / m
+                    if not wall:
+                        m_open += L / m
+                        for p in cl:
+                            if math.hypot(p[0] - x, p[1] - z) < 20: p[2] += L / m; break
+                        else: cl.append([round(x, 1), round(z, 1), L / m, '%d_%d' % ij, fi])
+    if audit:
+        FILL_OPEN[:] = [[p[0], p[1], round(p[2], 1), p[3], p[4]] for p in cl]
+        counts['bridges: audit: a deck on fill open at its side (no wall, no deck on fill beside it at its height), m'] = round(m_open, 1)
+        counts['bridges: audit: places where a deck on fill is open at its side'] = len(cl)
+        counts['bridges: audit: walls closing fill that stand through a deck below them, half metres'] = n_through
+        counts['bridges: walls closing fill where a side is open to another deck and its edge is not in the other\'s fill, m'] = round(m_close, 1)
+        counts['bridges: of those, standing within another deck\'s fill (where two edges cross), m'] = round(m_inside, 1)
+        counts['bridges: sides of fill closed by its underside, their foot on paving, m'] = round(m_soffit, 1)
+
 def parapets(tiles):
     """the decks' parapets as the tiles stand them (tilework.js; rebuilt so by places/south-bay/checks.mjs, streets
-    block): along a deck's piece, on a side whose bit is set at both its ends, where the deck is up more than 0.25 m at
+    block): along a deck's piece, on a side whose bit is set at both its ends (or a wall closing fill stands), where the deck is up more than 0.25 m at
     either → {25 m square: [(x0, z0, x1, z1, h0, h1)]}"""
     grid = collections.defaultdict(list)
     for (ti, tj), t in tiles.items():
@@ -2603,7 +2728,7 @@ def parapets(tiles):
                 a, b = max(0, i - 1), min(n - 1, i + 1); l = math.hypot(X(b) - X(a), Z(b) - Z(a)) or 1; return (-(Z(b) - Z(a)) / l, (X(b) - X(a)) / l)
             for i in range(n - 1):
                 for bit, o in ((1, -f[2] / 10), (2, f[3] / 10)):
-                    if not ((F(i) & bit) and (F(i + 1) & bit)) or not (H(i) > 0.25 or H(i + 1) > 0.25): continue
+                    if not (((F(i) & bit) and (F(i + 1) & bit)) or F(i) & (CLOSE_L if bit == 1 else CLOSE_R)) or not (H(i) > 0.25 or H(i + 1) > 0.25): continue   # (a wall closing fill too: walls_closing_fill)
                     (ra, rb), (sa, sb) = R(i), R(i + 1); w = (X(i) + ra * o, Z(i) + rb * o, X(i + 1) + sa * o, Z(i + 1) + sb * o, H(i), H(i + 1))
                     for gx in range(int(math.floor(min(w[0], w[2]) / 25)), int(math.floor(max(w[0], w[2]) / 25)) + 1):
                         for gz in range(int(math.floor(min(w[1], w[3]) / 25)), int(math.floor(max(w[1], w[3]) / 25)) + 1): grid[(gx, gz)].append(w)
@@ -2969,7 +3094,7 @@ def main():
         json.dump(dict(note='Written by places/south-bay/data/world.py: do not edit. The spots the bake found for the atlas\'s places at level 1 (a point and its times, no spot): at the kerb of its street (world.py kerb_spot). The shape of an atlas spot.',
                        places={pid: dict(spots=[{k: v for k, v in sp.items() if k != 'kerb'} for sp in sps]) for pid, sps in found.items()}, unplaced=unplaced), f, ensure_ascii=False, indent=1)
     with open(os.path.join(out, 'index.json'), 'w') as f:
-        json.dump(dict(v=1, tile=T, origin=[LAT0, LON0], bounds=bounds, tiles=index, held=HELD_ROUTES, signals=S['audit']['signals'], counts={k: round(v) for k, v in counts.items()}, long_spans=LONG_SPANS, steps=STEPS, decks={k: dict(n=len(DK._places(v)), at=[list(q[0]) + [q[1]] for q in DK._places(v)]) for k, v in DECK_AUDIT.items()}, abutments_out=ABUT_OUT, over_walk=OVER_WALK, cuts=CUT_AUDIT, streets={k: round(v) for k, v in sorted(S['audit'].items())}), f, separators=(',', ':'))
+        json.dump(dict(v=1, tile=T, origin=[LAT0, LON0], bounds=bounds, tiles=index, held=HELD_ROUTES, signals=S['audit']['signals'], counts={k: round(v) for k, v in counts.items()}, long_spans=LONG_SPANS, steps=STEPS, decks={k: dict(n=len(DK._places(v)), at=[list(q[0]) + [q[1]] for q in DK._places(v)]) for k, v in DECK_AUDIT.items()}, abutments_out=ABUT_OUT, over_walk=OVER_WALK, fill_open=FILL_OPEN, fill_through=FILL_THROUGH, cuts=CUT_AUDIT, streets={k: round(v) for k, v in sorted(S['audit'].items())}), f, separators=(',', ':'))
     print(len(index), 'tiles,', total // 1024, 'kB;', dict(counts))
     print(' the hotel place\'s own streets: %d squares, %d kB; its cars\' lanes:' % (len(place), len(body) // 1024), ['%d m at %.1f m/s, stops %s' % (len(l['p']) - 2, l['v'], l['stops']) for l in lanes])
     print(' roads eased into curves: %d (of their points %d moved, %.2f m at most; %d added)' % W.eased)
