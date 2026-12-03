@@ -166,8 +166,8 @@ const FEEL = JSON.parse(AT_FS.readFileSync(new URL('../../tools/route-feel.json'
 
   /* the wheels never climb a kerb: looking straight down under the car's middle and both sides, along the first route */
   for (const id of routes.map(r => r.id).filter(id => wanted(id) && !ARRIVALS)) {
-  const kerb = await page.evaluate(async id => {
-    const far = ((window.__world.routes().find(r => r.id === id) || {}).length || 0) > 5000, every = far ? 6 : 3, settle = far ? 240 : 120;   // (a route of more than 5 km is looked at every 6 m)
+  const kerb = await page.evaluate(async ([id, K]) => {                                            // (K: the wheels' numbers, tools/route-feel.json `wheels` — the bake's audit reads the same)
+    const far = ((window.__world.routes().find(r => r.id === id) || {}).length || 0) > K.far, every = far ? K.everyFar : K.every, settle = far ? 240 : 120;   // (a route of more than 5 km is looked at every 6 m)
     const W = window.__world, D = W.drive(); W.route(id);
     const T = await import(document.querySelector('script[type=module]') ? 'https://cdnjs.cloudflare.com/ajax/libs/three.js/0.170.0/three.module.min.js' : '');
     const ray = new T.Raycaster(), down = new T.Vector3(0, -1, 0), bad = [], air = [], st = D.state, R = D.route; let n = 0, decks = 0;
@@ -177,9 +177,9 @@ const FEEL = JSON.parse(AT_FS.readFileSync(new URL('../../tools/route-feel.json'
       W.at(s); if (Math.round(s) % settle < every) await ground();
       const cast = () => {
         const nx = -Math.sin(st.heading), nz = Math.cos(st.heading), fx = Math.cos(st.heading), fz = Math.sin(st.heading), got = [];
-        for (const along of [0, 2.775]) for (const off of [-0.8, 0, 0.8]) {                          // under the back wheels and the front ones
+        for (const along of K.along) for (const off of K.off) {                          // under the back wheels and the front ones
           const floor = st.y + Math.tan(st.grade) * (along - 1.3875);                                // where the path has these wheels (the car's middle, st.x/z/y, is 1.39 m ahead of its back axle)
-          ray.set(new T.Vector3(st.x + fx * (along - 1.3875) + nx * off, floor + 1.5, st.z + fz * (along - 1.3875) + nz * off), down); ray.far = 1.7;      // from the height of the car's roof down
+          ray.set(new T.Vector3(st.x + fx * (along - 1.3875) + nx * off, floor + K.from, st.z + fz * (along - 1.3875) + nz * off), down); ray.far = K.reach;      // from the height of the car's roof down
           got.push([along, off, floor, ray.intersectObjects(W.scene().children.filter(c => c.name === 'tiles' || c.name.startsWith('site')), true).find(h => shown(h.object) && !h.object.isInstancedMesh && !h.object.isSprite)]);
         }
         return got;
@@ -191,12 +191,12 @@ const FEEL = JSON.parse(AT_FS.readFileSync(new URL('../../tools/route-feel.json'
       let got = cast();
       if (got.some(([, , floor, hit]) => floor > 0.3 && (!hit || hit.point.y - floor < -0.09))) { await ground(); got = cast(); }
       for (const [along, off, floor, hit] of got) {
-        n++; if (hit && hit.point.y - floor > 0.09) bad.push(`${Math.round(s)} m (${along ? 'front' : 'back'} ${off}): ${(hit.point.y - floor).toFixed(2)} m, ${hit.object.name || hit.object.parent.name}`);
+        n++; if (hit && hit.point.y - floor > K.rise) bad.push(`${Math.round(s)} m (${along ? 'front' : 'back'} ${off}): ${(hit.point.y - floor).toFixed(2)} m, ${hit.object.name || hit.object.parent.name}`);
         if (floor > 0.3) { decks++; if (!hit || hit.point.y - floor < -0.09) air.push(`${Math.round(s)} m (${along ? 'front' : 'back'} ${off}): ${hit ? (hit.point.y - floor).toFixed(2) + ' m' : 'nothing under it'}`); }   // off the ground: a deck must be there
       }
     }
     return { n, bad, air, decks };
-  }, id);
+  }, [id, FEEL.wheels]);
   ok(`${id}: the wheels keep off the kerbs and the islands`, kerb.bad.length === 0, kerb.bad.length ? kerb.bad.slice(0, 6).join(' · ') + (kerb.bad.length > 6 ? ` … ${kerb.bad.length} in all` : '') : `${kerb.n} points looked at`);
   // (asked of a route that leaves the ground — through the parking structure, over the freeways — as its baked path says
   // by carrying heights; one that keeps to the streets, as from home to the centre on Inglewood Ave, has no deck to be on)

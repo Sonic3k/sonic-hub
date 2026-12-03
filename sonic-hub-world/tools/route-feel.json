@@ -12,5 +12,6 @@
   "stop": 0.3,
   "lane": 0.05,
   "garage": { "grade": 2.2, "gradeRate": 2.5 },
-  "freeways": { "above": 8, "grade": 5.6, "push": 1.5 }
+  "freeways": { "above": 8, "grade": 5.6, "push": 1.5 },
+  "wheels": { "along": [0, 2.775], "off": [-0.8, 0, 0.8], "rise": 0.09, "from": 1.5, "reach": 1.7, "every": 3, "everyFar": 6, "far": 5000 }
 }

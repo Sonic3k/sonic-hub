@@ -3076,7 +3076,7 @@ def main():
                   'routes driven over a limit of the checks (tools/route-feel.json)': sum(1 for h in held if any(w in FELT.get(h['id'], {}).get('why', []) for w in h['why'])),
                   'routes whose path crosses a parapet': sum(1 for h in held if any(w.startswith('the path crosses a parapet') for w in h['why'])),
                   'routes with a wheel where no deck is under it': sum(1 for h in held if any(w.startswith('a wheel has no deck') for w in h['why'])),
-                  'routes with a wheel on a kerb or a parapet of a deck': sum(1 for h in held if any(w.startswith('a wheel meets') for w in h['why']))})
+                  'routes with a wheel on a kerb (of the ground or a deck) or a parapet': sum(1 for h in held if any(w.startswith('a wheel meets') for w in h['why']))})
     HELD_ROUTES[:] = held
     routes = [r for r in routes if r['id'] not in {h['id'] for h in held}]
     os.makedirs(os.path.join(out, 'routes'), exist_ok=True)
