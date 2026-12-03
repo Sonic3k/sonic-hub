@@ -861,4 +861,8 @@ d11f205, what the browser drove this morning; scan*.mjs, proof.py, atl.mjs).
   some phases; the browser and the bake, from 0, do not see it) — the measure could be taken over several start
   clocks once that is mended; (2) the five held routes' kinds (gardena NOTES: the S where a road divides or rejoins,
   the knot across a divided crossing at Del Amo × Hawthorne) — the lane plan's, deeper; (3) the new atlas check and the
-  checks' garage change driven in the browser only for esa-att (below); a whole run of the file is the conductor's.
+  checks' garage change driven in the browser only for esa-att; a whole run of the file is the conductor's.
+- BROWSER on the tree's world = w2 (build 15:00): ROUTES=esa-att PART=routes 47/47 PASS (held 7 listed, none offered;
+  "up to level 3" by the gate's place; the limits from route-feel.json). esa-att there: side jerk 0.37 at 1025 m
+  52 km/h, wheel 335°/s, 7.7/min; the bake's: 0.36, 334.9, 7.72 — the page's clock had run before the route (319 s
+  to arrive against the bake's from 0), the lights caught at another phase. Log /home/claude/esa/feel/chk-esa-att.log.
