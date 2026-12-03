@@ -24,6 +24,8 @@ const ARRIVALS = process.env.PART === 'arrivals';
 /* ── a wide screen: the routes, driven ── */
 const AT_FS = await import('fs');
 const ATL = JSON.parse(AT_FS.readFileSync(new URL('../../atlas/atlas.json', import.meta.url)));
+// the limits of a driven route's motion: ONE place, read here and by the bake (tools/route-feel.json; worker feel, round 6)
+const FEEL = JSON.parse(AT_FS.readFileSync(new URL('../../tools/route-feel.json', import.meta.url)));
 {
   const { page, logs } = await open({ width: 1280, height: 720 }, false);
   const routes = await page.evaluate(async () => { await window.__world.loadAll(); return window.__world.routes(); });
@@ -49,7 +51,7 @@ const ATL = JSON.parse(AT_FS.readFileSync(new URL('../../atlas/atlas.json', impo
     `${listed.length} routes; ${listed.filter(r => !labelled(r) || !named(r)).map(r => r.id).join(', ') || 'all labelled and named by rule'}`);
   for (const r of routes) {
     if (!wanted(r.id) || ARRIVALS) continue;
-    const run = await page.evaluate(async id => {
+    const run = await page.evaluate(async ([id, ABOVE]) => {
       const W = window.__world, D = W.drive(); W.route(id); W.setView('cabin');
       const R = D.route, st = D.state, at = (arr, s) => { let i = 0; while (i < R.n - 2 && R.s[i + 1] <= s) i++; return arr[i]; };
       const out = { t: 0, over: 0, lean: 0, redRun: [], stopsMin: {}, waitsRed: 0, top: 0, arrived: false, calls: 0, tris: 0, cabinCalls: 0, worst: '', off: 0, grade: 0, push: 0, pushAt: '', yTop: 0 };
@@ -66,7 +68,7 @@ const ATL = JSON.parse(AT_FS.readFileSync(new URL('../../atlas/atlas.json', impo
       // behind it), the slope under the car (how fast it changes), the cars standing in the stalls (how near the car's body comes)
       const G = W.site('garage-940-nash'), gar = { y0: st.y, yTop: 0, gradeRate: 0, grade: 0, gateMin: 99, armStop: -1, armPass: -1, armsUp: 0, clear: 99, clearAt: '', inside: 0 };
       const gate = R.ctl.find(c => c.kind === 2); let pGrade = st.grade, passedAt = -1;
-      const arrives = /^[a-z]+-att(-|$)/.test(id);                             // (a route to AT&T ends up the structure; one from it begins down it)
+      const arrives = !!gate && gate.at > R.length / 2;                        // (a route that ends up the structure meets its gate near its end; one from it, near its start — worker feel, round 6: by the gate, not by the id, which a place key with digits did not match)
       const inGarage = () => !gate || (arrives ? st.s > gate.at - 5 : st.s < gate.at + 5);   // (the slope in the structure is its own: the freeways' are checked below)
       const body = [[2.42, 0.915], [2.42, -0.915], [-2.42, 0.915], [-2.42, -0.915], [2.42, 0], [-2.42, 0], [0, 0.915], [0, -0.915], [1.2, 0.915], [1.2, -0.915], [-1.2, 0.915], [-1.2, -0.915]];
       for (let k = 0; k < 60000 && !out.arrived; k++) {
@@ -107,7 +109,7 @@ const ATL = JSON.parse(AT_FS.readFileSync(new URL('../../atlas/atlas.json', impo
         feel.jerk = Math.max(feel.jerk, Math.abs(st.acc - pAcc) / 0.05); pAcc = st.acc; pHead = st.heading;
         const wr = Math.abs(w - pWheel) / 0.05; feel.wheelRate = Math.max(feel.wheelRate, wr); if (v > 8) feel.wheelRateFast = Math.max(feel.wheelRateFast, wr); pWheel = w;
         // (how fast the sideways push grows as the wheel is turned — speed² × the bend's change: 40° a second of wheel is brisk at 30 km/h and violent at 100)
-        const push = v * v * Math.tan(st.wheel / 14.6) / 2.775, sj = Math.abs(push - pSide) / 0.05; if (v > 8 && sj > feel.sideJerk) { feel.sideJerk = sj; feel.sideJerkAt = `${Math.round(st.s)} m at ${Math.round(v * 3.6)} km/h`; } pSide = push;
+        const push = v * v * Math.tan(st.wheel / 14.6) / 2.775, sj = Math.abs(push - pSide) / 0.05; if (v > ABOVE && sj > feel.sideJerk) { feel.sideJerk = sj; feel.sideJerkAt = `${Math.round(st.s)} m at ${Math.round(v * 3.6)} km/h`; } pSide = push;
         for (const c of R.ctl) {
           if (c.kind === 1) { if (st.s > c.at - 2.5 && st.s < c.at + 1) out.stopsMin[c.at] = Math.min(out.stopsMin[c.at], v); }
           else if (c.kind === 0 && prev < c.at + 0.6 && st.s >= c.at + 0.6 && W.signal(c.junction, c.group, W.clock()) === 0) out.redRun.push(c.at);
@@ -124,39 +126,39 @@ const ATL = JSON.parse(AT_FS.readFileSync(new URL('../../atlas/atlas.json', impo
         prev = st.s; out.arrived = st.phase === 'arrived';
       }
       out.feel = feel; out.events = R.ctl.length + R.turns.length;
-      if (G) { for (let k = 0; k < 200; k++) W.step(0.05); gar.armEnd = Math.max(...G.arms()); gar.gates = st.gates; gar.yEnd = st.y; gar.head = st.heading; gar.gate = !!gate; out.gar = gar; }
+      if (G) { gar.arrives = arrives; for (let k = 0; k < 200; k++) W.step(0.05); gar.armEnd = Math.max(...G.arms()); gar.gates = st.gates; gar.yEnd = st.y; gar.head = st.heading; gar.gate = !!gate; out.gar = gar; }
       out.tiles = W.tiles(); out.end = [st.x, st.z]; return out;
-    }, r.id);
+    }, [r.id, FEEL.sideJerkAbove]);
     const stops = Object.entries(run.stopsMin);
     ok(`${r.id}: the car arrives by itself`, run.arrived, `${Math.round(run.t)} s for ${Math.round(r.length)} m, at most ${(run.top * 2.237).toFixed(0)} mph; waited at ${run.waitsRed} red light(s)`);
-    ok(`${r.id}: never faster than the street allows`, run.over < 0.6, `over by at most ${run.over.toFixed(2)} m/s`);
-    ok(`${r.id}: no leaning in the bends`, run.lean < 2.4, `${run.lean.toFixed(2)} m/s² sideways at most`);
+    ok(`${r.id}: never faster than the street allows`, run.over < FEEL.over, `over by at most ${run.over.toFixed(2)} m/s`);
+    ok(`${r.id}: no leaning in the bends`, run.lean < FEEL.lean, `${run.lean.toFixed(2)} m/s² sideways at most`);
     const f = run.feel;
-    ok(`${r.id}: on a straight street the car goes straight`, f.straightM > 400 && f.wheelOnStraight < 2 && f.rollOnStraight < 0.05 && f.sideOnStraight < 0.12 && f.yawOnStraight < 0.5,
+    ok(`${r.id}: on a straight street the car goes straight`, f.straightM > FEEL.straight.metres && f.wheelOnStraight < FEEL.straight.wheel && f.rollOnStraight < FEEL.straight.roll && f.sideOnStraight < FEEL.straight.side && f.yawOnStraight < FEEL.straight.yaw,
       `${Math.round(f.straightM)} m of straight street: the wheel within ${f.wheelOnStraight.toFixed(1)}° of the middle, the body within ${f.rollOnStraight.toFixed(2)}°, the nose turning ${f.yawOnStraight.toFixed(2)}° a second at most, ${f.sideOnStraight.toFixed(2)} m/s² sideways`);
     const perMin = f.swings / (f.moving / 60);
     // (the sideways push may grow by 3 m/s³ at most: the brisk end of an ordinary change of lane — a hand sawing at the
     // wheel at speed gives far more; the hotel's streets stay under 1)
-    ok(`${r.id}: the wheel is turned, not sawn at`, perMin < 12 && f.wheelRate < 420 && f.sideJerk < 3.0,
+    ok(`${r.id}: the wheel is turned, not sawn at`, perMin < FEEL.swingsPerMin && f.wheelRate < FEEL.wheelRate && f.sideJerk < FEEL.sideJerk,
       `${f.swings} turns of the wheel's direction (2° and more) in ${Math.round(f.moving)} s of moving: ${perMin.toFixed(1)} a minute; the wheel never faster than ${Math.round(f.wheelRate)}° a second (${Math.round(f.wheelRateFast)}° a second above 18 mph); above it the sideways push grows by ${f.sideJerk.toFixed(2)} m/s³ at most (${f.sideJerkAt})`);
-    ok(`${r.id}: the foot does not hunt between the pedals`, f.pedal <= 2 * run.events + 6 && f.jerk < 4.5, `${f.pedal} changes of pedal for ${run.events} signals, signs and turns; the push never grows faster than ${f.jerk.toFixed(1)} m/s³`);
-    ok(`${r.id}: a full stop at every stop sign`, stops.every(([, v]) => v < 0.3), stops.map(([at, v]) => `at ${Math.round(at)} m down to ${v.toFixed(2)} m/s`).join(', ') || 'no stop sign on this route');
+    ok(`${r.id}: the foot does not hunt between the pedals`, f.pedal <= FEEL.pedal.perEvent * run.events + FEEL.pedal.more && f.jerk < FEEL.jerk, `${f.pedal} changes of pedal for ${run.events} signals, signs and turns; the push never grows faster than ${f.jerk.toFixed(1)} m/s³`);
+    ok(`${r.id}: a full stop at every stop sign`, stops.every(([, v]) => v < FEEL.stop), stops.map(([at, v]) => `at ${Math.round(at)} m down to ${v.toFixed(2)} m/s`).join(', ') || 'no stop sign on this route');
     ok(`${r.id}: never over a line on red`, run.redRun.length === 0, run.redRun.join(', '));
-    ok(`${r.id}: it keeps to its lane`, run.off < 0.05);
+    ok(`${r.id}: it keeps to its lane`, run.off < FEEL.lane);
     ok(`${r.id}: a frame stays under the ceiling`, run.calls <= CEIL.calls && run.tris <= CEIL.tris && run.cabinCalls <= CEIL.cabinCalls, `world ${run.calls} calls / ${Math.round(run.tris / 1000)}k triangles at most (${run.worst}); cabin ${run.cabinCalls} calls${run.shadowN ? `; the sun's shadow, drawn again on ${run.shadowN} of the frames measured: ${run.shadowCalls} calls / ${Math.round(run.shadowTris / 1000)}k triangles more at most` : ''}`);
     if (run.gar && run.gar.gate) {
-      const g = run.gar, deg = 180 / Math.PI, up = /^[a-z]+-att(-|$)/.test(r.id);
+      const g = run.gar, deg = 180 / Math.PI, up = g.arrives;
       ok(`${r.id}: a full stop at the parking structure's gate, and the arm answers`, g.gates === 1 && g.gateMin < 0.05 && g.armStop >= 0 && g.armStop < 0.35 && g.armPass > 0.9 && g.armsUp === 1 && g.armEnd < 0.02,
         `down to ${g.gateMin.toFixed(2)} m/s; the arm ${Math.round(g.armStop * 100)}% up as the car stops, ${Math.round(g.armPass * 100)}% as its bumper passes (${g.armsUp} arm up), ${Math.round(g.armEnd * 100)}% afterwards`);
-      ok(`${r.id}: ${up ? 'up to level 3' : 'down from level 3'} on a slope that comes and goes gently`, Math.abs((up ? g.yEnd : g.y0) - 7.6) < 0.03 && Math.abs(up ? g.y0 : g.yEnd) < 0.03 && Math.abs(g.yTop - 7.6) < 0.03 && g.grade * deg < 2.2 && g.gradeRate * deg < 2.5,
+      ok(`${r.id}: ${up ? 'up to level 3' : 'down from level 3'} on a slope that comes and goes gently`, Math.abs((up ? g.yEnd : g.y0) - 7.6) < 0.03 && Math.abs(up ? g.y0 : g.yEnd) < 0.03 && Math.abs(g.yTop - 7.6) < 0.03 && g.grade * deg < FEEL.garage.grade && g.gradeRate * deg < FEEL.garage.gradeRate,
         `from ${g.y0.toFixed(2)} m to ${g.yEnd.toFixed(2)} m; ${(g.grade * deg).toFixed(2)}° at the steepest, changing by ${(g.gradeRate * deg).toFixed(2)}° a second at most`);
       ok(`${r.id}: clear of the cars standing in the stalls`, g.inside > 500 && g.clear > 0.3, `${g.clear.toFixed(2)} m at the nearest (${g.clearAt})`);
     }
-    if (/^att-anza-/.test(r.id) || run.yTop > 8) {                              // (the routes home, and any other that goes over the freeways' bridges)
+    if (/^att-anza-/.test(r.id) || run.yTop > FEEL.freeways.above) {                              // (the routes home, and any other that goes over the freeways' bridges)
       const deg = 180 / Math.PI;
       // (no steeper than a ramp is built, 9.8 %; a crest or a dip pushes the car up or down no more than 1.5 m/s² —
       // the heights are rounded for 1 m/s² at the road's speed (data/heights.py); a roller coaster gives 3 and more)
-      ok(`${r.id}: over the freeways' bridges and ramps the slope comes and goes gently`, run.yTop > 8 && run.grade * deg < 5.6 && run.push < 1.5,
+      ok(`${r.id}: over the freeways' bridges and ramps the slope comes and goes gently`, run.yTop > FEEL.freeways.above && run.grade * deg < FEEL.freeways.grade && run.push < FEEL.freeways.push,
         `up to ${run.yTop.toFixed(1)} m above the ground; ${(run.grade * deg).toFixed(2)}° (${(Math.tan(run.grade) * 100).toFixed(1)} %) at the steepest; a change of slope pushes ${run.push.toFixed(2)} m/s² at most (${run.pushAt})`);
     }
     ok(`${r.id}: the ground streams without a failure`, run.tiles.failed === 0 && run.tiles.worker && run.tiles.held <= CEIL.held && run.tiles.mb <= CEIL.mb, `${run.tiles.built} squares built (${run.tiles.msAvg} ms each, ${run.tiles.msMax.toFixed(0)} ms at most), ${run.tiles.held} held, ${run.tiles.mb} MB`);
@@ -1252,6 +1254,17 @@ if (process.env.PART === 'foot') {     // (PART=foot with ROUTES=none: the telep
     }
     const pho = AT.places.find(x => x.id === 'pho-hue-oi').inside[0], same = JSON.stringify(pho.door) === JSON.stringify(H.doors[0].door) && JSON.stringify(pho.out) === JSON.stringify(H.doors[0].out);
     ok('atlas · its spots are where the baked routes end, and the restaurant\'s door is the centre plan\'s', off.length === 0 && same && Object.keys(AT.routes).length === 11, off.join(', ') || `${Object.keys(AT.routes).length} routes, each ending at its spot's stall`);
+  }
+  { // (worker feel, round 6) the routes' feel by the bake's own measure: every offered route was driven by the bake with the
+    // page's own driving (tools/route-feel.mjs) and is within the limits the routes' checks above hold a driven route to
+    // (tools/route-feel.json, the one place both read); every held route says why. Read from index.json: no driving here.
+    const fs = await import('fs'), rd = f => JSON.parse(fs.readFileSync(new URL(f, import.meta.url))), IX = rd('./world/index.json'), RJ = rd('./world/routes.json');
+    const { faults } = await import('../../tools/route-feel.mjs'), F = IX.feel || {};
+    const unmeasured = RJ.filter(r => !F[r.id]).map(r => r.id), over = RJ.filter(r => F[r.id] && faults(r.id, F[r.id]).length).map(r => `${r.id}: ${faults(r.id, F[r.id]).join('; ')}`);
+    const mute = (IX.held || []).filter(h => !(h.why && h.why.length)).map(h => h.id), most = k => Math.max(...RJ.filter(r => F[r.id]).map(r => F[r.id][k]));
+    ok('atlas · every offered route drives within the checks\' limits by the bake\'s own measure, and every held route says why', RJ.length > 0 && !unmeasured.length && !over.length && !mute.length,
+      [unmeasured.length ? `not measured: ${unmeasured.join(', ')}` : '', over.join(' · '), mute.length ? `held without a reason: ${mute.join(', ')}` : ''].filter(Boolean).join(' · ') ||
+      `${RJ.length} offered, ${(IX.held || []).length} held; at most: side jerk ${most('sideJerk').toFixed(2)} m/s³, the wheel ${Math.round(most('wheelRate'))}°/s, ${most('perMin').toFixed(1)} swings a minute, over ${most('over').toFixed(2)} m/s, lean ${most('lean').toFixed(2)} m/s²`);
   }
   const JUMP = { acc: 3.0, sideJerk: 3.0, secs: 5 }, WORDS = /^(Lái tới|Tới ngay|Tới nơi|Mốc|Sang năm \d{4} ở đó|Vào .+|Ra ngoài|Sang .+)$/;
   const { page, logs } = await open({ width: 390, height: 844 }, true);

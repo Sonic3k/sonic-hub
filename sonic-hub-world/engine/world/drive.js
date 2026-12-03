@@ -6,7 +6,7 @@
    By default the car drives itself along it: it keeps the lane, slows for bends, stops at a red light and at a stop
    sign, and parks at the end. With a hand on the wheel the driver chooses the speed and the
    place in the road; the car still follows the route's turnings (other streets are closed to it). */
-import { signalState, untilRed } from './tiles.js';
+import { signalState, untilRed } from './signals.js';   // (not tiles.js: that brings three.js, and this runs off the page too — tools/route-feel.mjs)
 
 const WHEELBASE = 2.775, RATIO = 14.6;            // a 2014 Camry: metres between the axles; turns of the wheel per turn of the road wheels
 const AXLE = WHEELBASE / 2;                       // the car's middle is this far ahead of the axle the path belongs to

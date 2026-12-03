@@ -442,10 +442,16 @@ load, and what a frame may cost is checked.
   to its freeway lies where their pavements are one: laid further on along the merge until it keeps within 0.5 m of
   them (of those, the gentlest). Where a ramp runs on into a wider one that another ramp joins side by side, the car
   keeps to its own ramp's side. The bake audits every route as the checks measure it — off the pavement by more than
-  1 m, a change of slope that pushes more than 1.8 m/s² at the most the drive may go, the path through a parapet
-  (rebuilt from the tiles' decks), a wheel with no deck under it or with a kerb or a parapet under it (the checks' rays
-  down at the six wheel points, every 0.5 m, from the decks as the page draws them: `data/decks.py`) — and a route
-  that fails is held: built, not offered (`index.json` `held`, with why).
+  1 m, the path through a parapet (rebuilt from the tiles' decks), a wheel with no deck under it or with a kerb or a
+  parapet under it (the checks' rays down at the six wheel points, every 0.5 m, from the decks as the page draws them:
+  `data/decks.py`) — and how it drives: `tools/route-feel.mjs` drives every route by itself with the page's own driving
+  (`engine/world/drive.js`, the signals of `engine/world/signals.js`, the clock from 0, 0.05 s a step as the checks
+  step it) and measures what the routes' checks measure of a driven route (the speed, the lean, the straights, the
+  wheel's swings and rate, how fast the sideways push grows, the pedals, the stops, the red lights, the lane, the slope
+  in the parking structure and over the freeways), against the limits in `tools/route-feel.json` — the one place the
+  checks read them from too. A route that fails is held: built, not offered (`index.json` `held`, with why — for the
+  feel, the measure, its limit and where); `index.json` `feel` keeps each built route's measures. Without node the
+  bake fails; it never skips the measure.
 - **On foot, and through doors.** Where a drive ends at a stall the page fades and he stands by the car — and *Tới
   ngay* (the panel) puts him at any spot of any built place, on foot, the car parked at the spot's stall when the moment
   has a car (none in 2015: he walked); *Xuống xe* gets him out where the car stands; from there
