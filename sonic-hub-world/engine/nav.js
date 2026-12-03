@@ -14,6 +14,12 @@
    of these and walks as it always did. */
 import * as THREE from 'three';
 
+/* A tap is a finger down for less than TAP_MS — by the events' own clocks (e.timeStamp: when the finger went down and
+   came up), not by when the page got round to them: a frame that takes long (a slow telephone, ground still coming)
+   may fall between the two, and by the page's clock every tap would then be a hold. Where an event carries no time of
+   its own, the page's clock. One rule for the walker (here) and the cabin (world/app.js). */
+export const TAP_MS = 450;
+export const heldMs = (press, e) => (press.et > 0 && e.timeStamp >= press.et ? e.timeStamp - press.et : performance.now() - press.t);
 export const R = 0.19, EYE = 1.52, SPEED = 1.75;
 const CELL = 4;
 const rad = d => d * Math.PI / 180;
@@ -106,8 +112,8 @@ export function setupNav(camera, dom, solids, hooks = {}, opts = {}) {
     cancelAuto(); hooks.onTouch && hooks.onTouch();
     try { dom.setPointerCapture(e.pointerId); } catch { /* not capturable */ }
     try { dom.focus({ preventScroll: true }); } catch { /* the keys then stay with whatever had them */ }
-    if (stick.id === null && isStickZone(e)) { stick.id = e.pointerId; stick.ox = e.clientX; stick.oy = e.clientY; stick.x = stick.y = 0; stick.t = performance.now(); stick.moved = 0; stick.hold = 0; hooks.onStick && hooks.onStick(stick, true); }
-    else if (look.id === null) { look.id = e.pointerId; look.x = look.sx = e.clientX; look.y = look.sy = e.clientY; look.t = performance.now(); look.moved = 0; }
+    if (stick.id === null && isStickZone(e)) { stick.id = e.pointerId; stick.ox = e.clientX; stick.oy = e.clientY; stick.x = stick.y = 0; stick.t = performance.now(); stick.et = e.timeStamp; stick.moved = 0; stick.hold = 0; hooks.onStick && hooks.onStick(stick, true); }
+    else if (look.id === null) { look.id = e.pointerId; look.x = look.sx = e.clientX; look.y = look.sy = e.clientY; look.t = performance.now(); look.et = e.timeStamp; look.moved = 0; }
     e.preventDefault();
   });
   dom.addEventListener('pointermove', e => {
@@ -126,11 +132,11 @@ export function setupNav(camera, dom, solids, hooks = {}, opts = {}) {
     if (e.pointerId === stick.id) {
       stick.id = null; stick.x = stick.y = 0; stick.hold = 0; hooks.onStick && hooks.onStick(stick, false);
       // a quick touch that never pushed is a tap like any other: walk there, or open what was touched
-      if (stick.moved < 9 && performance.now() - stick.t < 450 && e.type === 'pointerup') tap(e.clientX, e.clientY);
+      if (stick.moved < 9 && heldMs(stick, e) < TAP_MS && e.type === 'pointerup') tap(e.clientX, e.clientY);
     }
     else if (e.pointerId === look.id) {
       look.id = null;
-      if (look.moved < 9 && performance.now() - look.t < 450 && e.type === 'pointerup') tap(e.clientX, e.clientY);
+      if (look.moved < 9 && heldMs(look, e) < TAP_MS && e.type === 'pointerup') tap(e.clientX, e.clientY);
     }
   };
   dom.addEventListener('pointerup', up); dom.addEventListener('pointercancel', up);

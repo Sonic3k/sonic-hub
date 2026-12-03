@@ -132,6 +132,14 @@ try {
   await page.context().close();
 }
 
+
+/* ── round 6 (worker moment): the atlas's helpers on a made-up atlas (tools/atlas-test.mjs) — a place's page reads the
+   same helpers (engine/ui.js: "Ra vùng" carries a full moment, momentFor) ── */
+{
+  const { runAtlasTest } = await import('../../tools/atlas-test.mjs'), T = runAtlasTest();
+  ok(`atlas helpers on a made-up atlas: ${T.total} cases`, T.failed.length === 0 && T.total >= 20, T.failed.length ? 'NOT: ' + T.failed.map(f => f.name).join(' · ') : `${T.pass}/${T.total}`);
+}
+
 const failed = results.filter(r => r[0] === 'FAIL').length;
 console.log(failed ? `${PLACE}: ${failed} FAILED` : `${PLACE}: all ${results.length} passed`);
 await browser.close();

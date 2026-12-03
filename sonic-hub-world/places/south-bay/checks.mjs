@@ -22,6 +22,8 @@ const ONLY = (process.env.ROUTES || '').split(',').filter(Boolean), wanted = id 
 const ARRIVALS = process.env.PART === 'arrivals';
 
 /* ── a wide screen: the routes, driven ── */
+const AT_FS = await import('fs');
+const ATL = JSON.parse(AT_FS.readFileSync(new URL('../../atlas/atlas.json', import.meta.url)));
 {
   const { page, logs } = await open({ width: 1280, height: 720 }, false);
   const routes = await page.evaluate(async () => { await window.__world.loadAll(); return window.__world.routes(); });
@@ -31,9 +33,13 @@ const ARRIVALS = process.env.PART === 'arrivals';
   // routes: (worker `routes`, round 5) every route says what it joins — the atlas's place and spot ids, the words for the
   // way, the car's stall where it arrives (park: for every destination, the hotel's lot and the garage's stall too) and
   // where it stands where it leaves (start); the routes made from place to place are named by rule
-  const listed = JSON.parse((await import('fs')).readFileSync(new URL('./world/routes.json', import.meta.url))), PLACES = ['extended-stay', 'att', 'amie-20710', 'anza-20606', 'pho-hue-oi'];
+  // (worker places, round 6: the places and the ids' keys are the atlas's and driving.json's, not a list here — a place at
+  // level 1 comes with its routes by rule: <from>-<to>[-<via>][-<spot>], via a named way's first word, spot where the place has more than one)
+  const rdj = f => JSON.parse((AT_FS).readFileSync(new URL(f, import.meta.url))), DRV = rdj('./data/driving.json');
+  const KEYS = Object.fromEntries(ATL.places.filter(p => p.region === 'south-bay' && p.level >= 1).map(p => [p.id, (DRV.places[p.id] || {}).key || p.id]));
+  const listed = JSON.parse((await import('fs')).readFileSync(new URL('./world/routes.json', import.meta.url))), PLACES = Object.keys(KEYS);
   const labelled = r => PLACES.includes(r.fromPlace) && PLACES.includes(r.toPlace) && r.fromPlace !== r.toPlace && r.fromSpot && r.toSpot && r.via && r.park && Number.isFinite(r.park.x) && Number.isFinite(r.park.a) && r.park.eye && r.start && Number.isFinite(r.start.x);
-  const named = r => [...hotel, ...home, ...out].some(q => q.id === r.id) || /^(esa|att|amie|anza|hueoi)-(esa|att|amie|anza|hueoi)(-(inglewood|hawthorne))?(-(sau-nha|spencer-earl|emerald))?$/.test(r.id);
+  const named = r => [...hotel, ...home, ...out].some(q => q.id === r.id) || new RegExp(`^${KEYS[r.fromPlace]}-${KEYS[r.toPlace]}(-[a-z]+)?(-${r.toSpot})?$`).test(r.id);
   // held (data/world.py audit): built but not offered — none of them in routes.json or routes/, each with why
   const held = JSON.parse((await import('fs')).readFileSync(new URL('./world/index.json', import.meta.url))).held || [];
   console.log(`held: ${held.length} — ${held.map(h => `${h.id} (${h.why.join('; ')})`).join(' · ') || 'none'}`);
@@ -165,12 +171,24 @@ const ARRIVALS = process.env.PART === 'arrivals';
     const ray = new T.Raycaster(), down = new T.Vector3(0, -1, 0), bad = [], air = [], st = D.state, R = D.route; let n = 0, decks = 0;
     const shown = o => { for (let p = o; p; p = p.parent) if (!p.visible) return false; return true; };
     for (let s = 2; s < R.length - 1; s += every) {
-      W.at(s); if (Math.round(s) % settle < every) { for (let w = 0; w < 80 && !W.settled(1); w++) await new Promise(f => setTimeout(f, 50)); W.step(1e-6); }
-      const nx = -Math.sin(st.heading), nz = Math.cos(st.heading), fx = Math.cos(st.heading), fz = Math.sin(st.heading);
-      for (const along of [0, 2.775]) for (const off of [-0.8, 0, 0.8]) {                          // under the back wheels and the front ones
-        const floor = st.y + Math.tan(st.grade) * (along - 1.3875);                                // where the path has these wheels (the car's middle, st.x/z/y, is 1.39 m ahead of its back axle)
-        ray.set(new T.Vector3(st.x + fx * (along - 1.3875) + nx * off, floor + 1.5, st.z + fz * (along - 1.3875) + nz * off), down); ray.far = 1.7;      // from the height of the car's roof down
-        const hit = ray.intersectObjects(W.scene().children.filter(c => c.name === 'tiles' || c.name.startsWith('site')), true).find(h => shown(h.object) && !h.object.isInstancedMesh && !h.object.isSprite);
+      const ground = async () => { for (let w = 0; w < 80 && !W.settled(1); w++) await new Promise(f => setTimeout(f, 50)); W.step(1e-6); };
+      W.at(s); if (Math.round(s) % settle < every) await ground();
+      const cast = () => {
+        const nx = -Math.sin(st.heading), nz = Math.cos(st.heading), fx = Math.cos(st.heading), fz = Math.sin(st.heading), got = [];
+        for (const along of [0, 2.775]) for (const off of [-0.8, 0, 0.8]) {                          // under the back wheels and the front ones
+          const floor = st.y + Math.tan(st.grade) * (along - 1.3875);                                // where the path has these wheels (the car's middle, st.x/z/y, is 1.39 m ahead of its back axle)
+          ray.set(new T.Vector3(st.x + fx * (along - 1.3875) + nx * off, floor + 1.5, st.z + fz * (along - 1.3875) + nz * off), down); ray.far = 1.7;      // from the height of the car's roof down
+          got.push([along, off, floor, ray.intersectObjects(W.scene().children.filter(c => c.name === 'tiles' || c.name.startsWith('site')), true).find(h => shown(h.object) && !h.object.isInstancedMesh && !h.object.isSprite)]);
+        }
+        return got;
+      };
+      // (decks, round 6: off the ground, where a ray finds no deck the ground may not have streamed yet — this loop waits
+      // for it only every `settle` m: at 224 m of hueoi-att nothing was there, and the same rays once it had come found
+      // the deck 1 cm under every wheel. So there it waits for the ground as at `settle`, and casts again: what is still
+      // missing then is a hole)
+      let got = cast();
+      if (got.some(([, , floor, hit]) => floor > 0.3 && (!hit || hit.point.y - floor < -0.09))) { await ground(); got = cast(); }
+      for (const [along, off, floor, hit] of got) {
         n++; if (hit && hit.point.y - floor > 0.09) bad.push(`${Math.round(s)} m (${along ? 'front' : 'back'} ${off}): ${(hit.point.y - floor).toFixed(2)} m, ${hit.object.name || hit.object.parent.name}`);
         if (floor > 0.3) { decks++; if (!hit || hit.point.y - floor < -0.09) air.push(`${Math.round(s)} m (${along ? 'front' : 'back'} ${off}): ${hit ? (hit.point.y - floor).toFixed(2) + ' m' : 'nothing under it'}`); }   // off the ground: a deck must be there
       }
@@ -289,7 +307,8 @@ const ARRIVALS = process.env.PART === 'arrivals';
   ok('the hours switch', ui.night === 'true');
   ok('the screen opens on his list', ui.open && ui.rows > 100 && /driving/i.test(ui.list || ''), `${ui.list}: ${ui.rows} songs${ui.online ? '' : ' (from the copy in the page: the hub is out of reach here)'}`);
   ok('a song chosen shows on the screen', ui.title.length > 0 && (ui.online || /không phát được tiếng/.test(ui.said)), ui.title);
-  ok('the car screen\'s "Điểm đến" opens the panel Đi đâu on the places near by, one row a place', ui.panelOpen && ui.tab === 'near' && ui.places === 5 && ui.rowsN === 5 && ui.shut, `${ui.rowsN} rows, ${ui.places} places`);
+  const BUILT = ATL.places.filter(p => p.region === 'south-bay' && p.level >= 1).length;   // (worker places, round 6: as many rows as the atlas has built places — 5 before 2112 W 157th St came at level 1)
+  ok('the car screen\'s "Điểm đến" opens the panel Đi đâu on the places near by, one row a place', ui.panelOpen && ui.tab === 'near' && ui.places === BUILT && ui.rowsN === BUILT && ui.shut, `${ui.rowsN} rows, ${ui.places} places`);
   ok('no errors on the page', logs.length === 0, logs.slice(0, 3).join(' | '));
   await page.context().close();
 }
@@ -302,6 +321,60 @@ if (process.env.PART === 'routes' || ARRIVALS) {
   const bad = results.filter(r => !r).length;
   console.log((bad ? `${bad} of ${results.length} checks FAILED` : `all ${results.length} checks passed`) + ` (PART=${process.env.PART}: only the routes ${ONLY.join(', ') || '— all'} ${ARRIVALS ? 'arrived at' : 'driven'}, the checks after them left out)`);
   process.exit(bad ? 1 : 0);
+}
+
+/* ── places (worker places, round 6): a place is a line of data. Expected, stated before measuring: every place of the
+   atlas at level 1 or more has a spot (the atlas's or the bake's, world/places.json); every ordered pair of car spots
+   (a place's way out → every car spot of every other place) has a route in routes.json or is held with why; at a place
+   the bake gave a kerb spot (2112 W 157th St), on foot he has walk under his feet and is inside its piece of walk, the
+   car stands on the roadway at the kerb, 0.3–0.6 m from it (its side, 0.915 m from its middle, to the kerb's face found
+   by rays down), its ends 6 m and more from where the kerb ends at a crossing; from there the panel opens and offers a
+   way on. PART=places (with ROUTES=none) runs this block alone. ── */
+{
+  const rd = f => JSON.parse(AT_FS.readFileSync(new URL(f, import.meta.url))), DRV = rd('./data/driving.json'), RJ = rd('./world/routes.json'), IX = rd('./world/index.json');
+  const BK = AT_FS.existsSync(new URL('./world/places.json', import.meta.url)) ? rd('./world/places.json') : { places: {} };
+  const PL = ATL.places.filter(p => p.region === 'south-bay' && p.level >= 1).map(p => ({ ...p, spots: (p.spots && p.spots.length ? p.spots : (BK.places[p.id] || {}).spots) || [] }));
+  ok('places · every place of the atlas at level 1 or more has a spot (the atlas\'s or the bake\'s)', PL.every(p => p.spots.length > 0), PL.map(p => `${p.id}: ${p.spots.map(s => s.id).join(', ') || 'NONE'}`).join(' · '));
+  const cars = PL.filter(p => p.spots.some(s => s.car)), pairs = [];
+  for (const f of cars) for (const t of cars) if (f !== t) for (const sp of t.spots.filter(s => s.car)) pairs.push([f.id, t.id, sp.id]);
+  const has = ([f, t, sp]) => RJ.some(r => r.fromPlace === f && r.toPlace === t && r.toSpot === sp) || (IX.held || []).some(h => h.fromPlace === f && h.toPlace === t && h.toSpot === sp && h.why && h.why.length);
+  const miss = pairs.filter(q => !has(q));
+  ok('places · every ordered pair of car spots has a route or is held with why', miss.length === 0, `${pairs.length} pairs, ${RJ.length} routes offered, ${(IX.held || []).length} held${miss.length ? '; MISSING: ' + miss.map(q => q.join('→')).join(', ') : ''}`);
+  for (const p of PL.filter(p => (BK.places[p.id] || {}).spots)) {
+    const t = p.times[0], when = t.from.length > 7 ? t.from : t.from + '-15';
+    const { page, logs } = await open({ width: 390, height: 844 }, true);
+    const r = await page.evaluate(async ({ id, when }) => {
+      const W = window.__world; await W.goTo(id, { when });
+      for (let k = 0; k < 600 && (document.getElementById('fade').classList.contains('on') || !W.settled(1)); k++) { W.step(1 / 30); await new Promise(f => setTimeout(f, 20)); }   // (the ground streams as the world steps)
+      for (let k = 0; k < 4; k++) W.step(1 / 30);
+      const Th = await import('https://cdnjs.cloudflare.com/ajax/libs/three.js/0.170.0/three.module.min.js'), ray = new Th.Raycaster(); ray.far = 6;
+      const solid = W.scene().children.filter(o => o.name === 'tiles'), down = (x, z) => { ray.set(new Th.Vector3(x, 3, z), new Th.Vector3(0, -1, 0)); const h = ray.intersectObjects(solid, true).find(h => !h.object.isSprite && !h.object.isInstancedMesh); return h ? h.point.y : null; };
+      const f = W.foot(), car = W.myCar(), w = W.walks().find(x => x.id === (f && f.site));
+      const inA = !!(w && w.area.some(a => f.x >= a[0] && f.x <= a[2] && f.z >= a[1] && f.z <= a[3]));
+      const cx = car.position.x, cz = car.position.z, hd = car.rotation.y, road = down(cx, cz);
+      // across: from the car's middle towards him, the first point 6 cm and more above the road is the kerb's face
+      const ux = f.x - cx, uz = f.z - cz, ul = Math.hypot(ux, uz) || 1; let kerb = null;
+      // the car's axis: its nose direction from the spot's heading (the atlas's: degrees clockwise from north)
+      const sp = W.atlas().places.find(q => q.id === id).spots[0], h = sp.car[2] * Math.PI / 180, dx = Math.sin(h), dz = -Math.cos(h);
+      const nx = -dz, nz = dx, side = Math.sign(nx * ux + nz * uz) || 1;     // (across the car, towards the walk)
+      for (let d = 0; d < 4; d += 0.02) { const y = down(cx + nx * side * d, cz + nz * side * d); if (y !== null && road !== null && y > road + 0.06) { kerb = d; break; } }
+      // along the kerb, on the walk 0.4 m in: from each end of the car outwards until the walk stops (a corner at a crossing, a driveway's apron)
+      const ends = [];
+      if (kerb !== null) for (const sg of [1, -1]) { let e = null; for (let d = 2.42; d < 80; d += 0.25) { const x = cx + dx * sg * d + nx * side * (kerb + 0.4), z = cz + dz * sg * d + nz * side * (kerb + 0.4), y = down(x, z); if (y === null || y < road + 0.08) { e = d - 2.42; break; } } ends.push(e); }
+      const under = down(f.x, f.z);
+      document.getElementById('b-where').click(); const P = W.panelState(); W.panel(false);
+      return { mode: W.mode(), here: W.atlas().here, walk: f && f.walk, inA, under: under === null ? null : +(under - (f.feet ?? f.y - 1.6)).toFixed(3), feet: f.feet, car: car.visible, road, kerb, gap: kerb === null ? null : +(kerb - 0.915).toFixed(3), ends, open: P.open, ways: P.rows.reduce((n, q) => n + q.buttons.length, 0) };
+    }, { id: p.id, when });
+    ok(`places · ${p.id} (bake's kerb spot), on foot: walk under his feet, inside its piece of walk`, r.mode === 'foot' && r.here === p.id && r.walk && r.inA && r.under !== null && Math.abs(r.under) < 0.08, `here ${r.here}, ${r.mode}, in its walk ${r.inA}, ground ${r.under} m from his feet`);
+    ok(`places · ${p.id}: the car on the roadway at the kerb, 0.3–0.6 m from it, 6 m and more from where the kerb ends`, r.car && r.gap !== null && r.gap >= 0.3 && r.gap <= 0.6 && r.ends.every(e => e === null || e >= 6), `kerb ${r.kerb} m from its middle: ${r.gap} m from its side; the walk runs on ${r.ends.map(e => e === null ? '80+ m' : e.toFixed(1) + ' m').join(' and ')} past its ends`);
+    ok(`places · ${p.id}: never shut in — the panel opens and offers a way on`, r.open && r.ways > 0, `${r.ways} ways`);
+    ok(`places · ${p.id}: no errors`, logs.length === 0, logs.slice(0, 3).join(' | '));
+    await page.context().close();
+  }
+}
+if (process.env.PART === 'places') {
+  await browser.close(); const bad = results.filter(r => !r).length;
+  console.log((bad ? `${bad} of ${results.length} checks FAILED` : `all ${results.length} checks passed`) + ' (PART=places)'); process.exit(bad ? 1 : 0);
 }
 
 /* ── a telephone, upright and on its side ── */
@@ -321,6 +394,11 @@ for (const [name, vp] of [['upright', { width: 390, height: 743 }], ['on its sid
   ok(`telephone ${name}: it drives`, r.s > 20, `${Math.round(r.s)} m in 10 s; ${r.c.world.calls} + ${r.c.cabin.calls} calls`);
   ok(`telephone ${name}: the car's screen is in the picture, clear of the buttons`, inside && !under(r.bar, r.screen) && !under(r.road, r.screen) && !under(r.top, r.screen), `at ${Math.round(r.screen[0])}, ${Math.round(r.screen[1])} of ${r.w} × ${r.h}`);
   ok(`telephone ${name}: every word of the bar is whole, in the cabin and from the road`, r.cut.length === 0, r.cut.length ? r.cut.join(' · ') : r.words.join(' · '));
+  // the notice "this browser cannot draw 3D, or the data did not come" is put up when a page is not ready after 45 s
+  // (page.html). A page that was only late must not stay under it: it covered a world that had come, and took every
+  // tap (seen 2/12 on this machine under load: "a tap on the car" did nothing). Only a failure keeps it.
+  const notice = await page.evaluate(() => { const f = document.getElementById('fail'); f.style.display = 'flex'; const late = getComputedStyle(f).display; f.classList.add('err'); const err = getComputedStyle(f).display; f.classList.remove('err'); f.style.display = ''; return { late, err, ready: document.documentElement.classList.contains('ready') }; });
+  ok(`telephone ${name}: a page that was late and then came is not left under its notice; a failure keeps it`, notice.ready && notice.late === 'none' && notice.err === 'flex', `late: ${notice.late}; failed: ${notice.err}`);
   ok(`telephone ${name}: no errors`, logs.length === 0, logs.slice(0, 3).join(' | '));
   await page.context().close();
 }
@@ -469,7 +547,7 @@ const footHelpers = () => {
     const pre = await page.evaluate(async ([d, hours]) => {
       const W = window.__world, T = window.__t, ex = {}; T.feet = 0;
       if (!W.mode()) { const any = W.routes().find(r => r.park); W.route(any.id); W.go(); document.getElementById('b-skip').click(); await new Promise(f => setTimeout(f, 1300)); }
-      if (d.from && !W.doors().find(x => x.id === d.id).open) W.setYear(+String(d.from).slice(0, 4));   // (round 5: a door is there in its own years only — the atlas)
+      if (d.from && !W.doors().find(x => x.id === d.id).open) W.setWhen(String(d.from));   // (a door is there in its own times only — the atlas; round 6: asked of a date, so its first day)
       const at = d.out || [d.door[0], d.door[2] + 3, 0]; W.footTo(at[0], at[1], Math.atan2(d.door[0] - at[0], at[1] - d.door[2]) * 180 / Math.PI, 0); await T.settle();   // (he comes out with his back to the door: turned round to it here)
       for (const h of hours) { W.setHour(h); ex[h] = W.info().exposure; }             // what the world's own light sets, hour by hour
       W.setHour(hours[hours.length - 1]); document.getElementById('arrive').classList.remove('on');
@@ -583,6 +661,11 @@ for (const [name, vp] of [['upright', { width: 390, height: 743 }], ['on its sid
   await page.context().close();
 }
 
+if (process.env.PART === 'foot') {     // (PART=foot with ROUTES=none: the telephone's block and this one alone — the doors' times are wall-clock here, and are read again on a quiet machine)
+  await browser.close(); const bad = results.filter(r => !r).length;
+  console.log((bad ? `${bad} of ${results.length} checks FAILED` : `all ${results.length} checks passed`) + ' (PART=foot)'); process.exit(bad ? 1 : 0);
+}
+
 /* ── the streets themselves: what the tiles hold, read here as the page's worker reads it ── */
 {
   const fs = await import('fs'), dir = new URL('./world/', import.meta.url);
@@ -595,8 +678,10 @@ for (const [name, vp] of [['upright', { width: 390, height: 743 }], ['on its sid
   // walk, kerb, apron, median or island (what lay there was cut from it), no parked car on a crossing or on another street's
   // roadway; a crossing is paved as what is road there, never as the hull of its points
   ok('the roadway comes first: no walk, kerb, median or island on a roadway, no parked car on a crossing or another street\'s roadway, no crossing paved by the hull of its points',
-    A['m2 of walk, kerb, median on a roadway'] === 0 && A["parked cars on a crossing or another street's roadway"] === 0 && A['crossings paved out to their outermost points'] === 0 && A['m2 of walk, kerb, median on a roadway, found'] > 0,
-    `${A['m2 of walk, kerb, median on a roadway']} m² on a roadway (of ${A['m2 of walk, kerb, median on a roadway, found']} m² the rules laid there, cut: ${A['strips cut where they lay on a roadway']} stretches of walk, ${A['medians cut where they lay on a roadway']} medians, ${A['corners cut where they lay on a roadway']} corners); ${A["parked cars on a crossing or another street's roadway"]} parked cars on a roadway not theirs (${A["parked cars kept off a crossing or another street's roadway"]} kept off); ${A['crossings paved out to their outermost points']} crossings paved by their hull, ${A['crossings paved as the union of their roadways']} as the union of their roadways; ${A["streets joined across a divided road's middle"]} streets joined across a divided road's middle`);
+    A['m2 of walk, kerb, median on a roadway'] === 0 && A["parked cars on a crossing or another street's roadway"] === 0 && A['crossings paved out to their outermost points'] === 0 && A['m2 of walk, kerb, median on a roadway, found'] > 0
+      // (streets2, round 6: the roadway is also the way a car turns onto or off a ramp at ground level — streets.py ramp_foot)
+      && A['turns onto or off a ramp at ground level that run over a walk, kerb or island'] === 0 && A['turns onto or off a ramp at ground level looked at'] > 0,
+    `${A['turns onto or off a ramp at ground level that run over a walk, kerb or island']} of ${A['turns onto or off a ramp at ground level looked at']} turns onto or off a ramp run over a walk, kerb or island (${A['m2 of walk, kerb or island under a turn onto or off a ramp at ground level']} m²); ${A['m2 of walk, kerb, median on a roadway']} m² on a roadway (of ${A['m2 of walk, kerb, median on a roadway, found']} m² the rules laid there, cut: ${A['strips cut where they lay on a roadway']} stretches of walk, ${A['medians cut where they lay on a roadway']} medians, ${A['corners cut where they lay on a roadway']} corners); ${A["parked cars on a crossing or another street's roadway"]} parked cars on a roadway not theirs (${A["parked cars kept off a crossing or another street's roadway"]} kept off); ${A['crossings paved out to their outermost points']} crossings paved by their hull, ${A['crossings paved as the union of their roadways']} as the union of their roadways; ${A["streets joined across a divided road's middle"]} streets joined across a divided road's middle`);
   // ── worker median (round 5): the middle of a divided road — opened at a crossing only where a way runs across it ──
   ok('a divided road\'s middle is opened at a crossing only where a way runs across it (two streets facing each other keep the median between them)',
     A['crossings whose middle is opened with no way across'] === 0,
@@ -607,6 +692,33 @@ for (const [name, vp] of [['upright', { width: 390, height: 743 }], ['on its sid
   ok('no bed or kerb across a marked crosswalk: a median or island it crosses is open for it, as in mid-block',
     A['marked crosswalks with a bed or a kerb across them'] === 0,
     `${A['marked crosswalks with a bed or a kerb across them']} crosswalks blocked; ${A['medians opened for a crosswalk across them'] || 0} medians opened, ${A['medians and islands cut for a crosswalk across them'] || 0} outlines cut for one`);
+  // ── worker streets (round 6): two yellow lines never cross (streets.py: the left edge open where the median is,
+  // edges_meet, a crossover's centre line; the bake's audit counts each kind over the whole map, the faults at 0). And,
+  // read from the tiles themselves: no two yellow lines cross each other (an X, each going on past the other) anywhere ──
+  {
+    const Y = Object.keys(A).filter(k => k.startsWith('yellow lines that cross: ')), bad = Y.filter(k => !k.startsWith('yellow lines that cross: right: ') && A[k] !== 0);
+    const segs = [], grid = new Map(), C = 20, put = (k, v) => { if (!grid.has(k)) grid.set(k, []); grid.get(k).push(v); };
+    for (const f of fs.readdirSync(new URL('tiles/', dir))) {
+      const [ti, tj] = f.replace('.json', '').split('_').map(Number), t = JSON.parse(fs.readFileSync(new URL('tiles/' + f, dir)));
+      for (const m of t.m || []) if (m[0] === 0 || m[0] === 4 || m[0] === 6) {                       // (YEL, YEL_LONG, YEL_DASH: a line's points in centimetres in its square)
+        const P = []; for (let i = 2; i + 1 < m.length; i += 2) P.push([m[i] / 100 + ti * 500, m[i + 1] / 100 + tj * 500]);
+        const L = [0]; for (let i = 1; i < P.length; i++) L.push(L[i - 1] + Math.hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1]));
+        for (let i = 0; i + 1 < P.length; i++) { const s = { a: P[i], b: P[i + 1], l0: L[i], l1: L[i + 1], len: L[L.length - 1], line: segs.length ? segs[segs.length - 1].line + (i === 0 ? 1 : 0) : 0 }; segs.push(s);
+          for (let gx = Math.floor(Math.min(s.a[0], s.b[0]) / C); gx <= Math.floor(Math.max(s.a[0], s.b[0]) / C); gx++) for (let gz = Math.floor(Math.min(s.a[1], s.b[1]) / C); gz <= Math.floor(Math.max(s.a[1], s.b[1]) / C); gz++) put(gx + ':' + gz, segs.length - 1); }
+      }
+    }
+    const crossed = new Set();
+    for (const ids of grid.values()) for (let p = 0; p < ids.length; p++) for (let q = p + 1; q < ids.length; q++) {
+      const s = segs[ids[p]], t = segs[ids[q]]; if (s.line === t.line) continue;
+      const d = [s.b[0] - s.a[0], s.b[1] - s.a[1]], e = [t.b[0] - t.a[0], t.b[1] - t.a[1]], den = d[0] * e[1] - d[1] * e[0]; if (Math.abs(den) < 1e-9) continue;
+      const w = [t.a[0] - s.a[0], t.a[1] - s.a[1]], u = (w[0] * e[1] - w[1] * e[0]) / den, v = (w[0] * d[1] - w[1] * d[0]) / den; if (u < 0 || u > 1 || v < 0 || v > 1) continue;
+      const at = (g, k) => g.l0 + (g.l1 - g.l0) * k, ls = at(s, u), lt = at(t, v);                     // (an X: each line goes on at least 0.3 m past the other on both sides)
+      if (ls > 0.3 && ls < s.len - 0.3 && lt > 0.3 && lt < t.len - 0.3) crossed.add(Math.round(s.a[0] + d[0] * u) + ',' + Math.round(s.a[1] + d[1] * u));
+    }
+    ok('two yellow lines never cross: a divided road\'s left edge is open where its median is and meets the other roadway\'s only as one double line, a crossover has no centre line — each kind 0 over the whole map (what is right listed with its reason), and no X of two yellow lines in the tiles',
+      Y.length >= 4 && bad.length === 0 && crossed.size === 0,
+      `${Y.map(k => `${k.slice(25)}: ${A[k]}`).join(' · ')}; in the tiles ${crossed.size} X of two yellow lines${crossed.size ? ' at ' + [...crossed].slice(0, 8).join(' ') : ''} (of ${segs.length} pieces of yellow line)`);
+  }
   const { makeBuilder } = await import('../../engine/world/tilework.js'), build = makeBuilder();
   // (where a walk's width is known: Continental's flag of 5 ft in his photographs of 2015, Sepulveda's 3 m and Mariposa's 6 ft in Street View, Nash's west walk under the Green Line in IMG_1787)
   const WALKS = [{ name: 'Continental', at: [331, 89], r: 40, want: 1.5 }, { name: 'Sepulveda by the shops', at: [-100, 20], r: 40, want: 3.0 }, { name: 'Mariposa by the hotel', at: [40, -79], r: 40, want: 1.8 },
@@ -1078,7 +1190,7 @@ for (const [name, vp] of [['upright', { width: 390, height: 743 }], ['on its sid
       'inside anza-20606': async () => { W.setYear(2021); await W.goTo('anza-20606'); await W.enter('anza-20606', true); },
       'inside pho-hue-oi': async () => { await W.leave(true); await W.goTo('pho-hue-oi'); await W.enter('pho-hue-oi', true); },
       'the year 2015, on foot': async () => { await W.leave(true); W.setYear(2015); await new Promise(f => setTimeout(f, 1300)); await W.goTo('att'); },
-      'inside esa-el-segundo-2015 (2015)': async () => { await W.goTo('extended-stay'); await W.enter('esa-el-segundo-2015', true); },
+      'inside esa-el-segundo-2015 (2015)': async () => { await W.goTo('extended-stay', { when: '2015-09-12' }); await W.enter('esa-el-segundo-2015', true); },   // (round 6: the room's door is there 17/8–26/9/2015)
     };
     out.ways = [];
     for (const [name, put] of Object.entries(states)) {
@@ -1104,14 +1216,20 @@ for (const [name, vp] of [['upright', { width: 390, height: 743 }], ['on its sid
       }
     }
     // the room of 2015: its door at the hotel is there in 2015, in and out again at the same spot; in 2019 it is not there
-    await W.goTo('extended-stay'); const d15 = W.doors().find(d => d.id === 'esa-el-segundo-2015');
+    await W.goTo('extended-stay', { when: '2015-09-12' }); const d15 = W.doors().find(d => d.id === 'esa-el-segundo-2015');
     const inn = await W.enter('esa-el-segundo-2015', true), I = W.inside(); await W.leave(true); const back = W.foot();
     W.setYear(2019); await new Promise(f => setTimeout(f, 1300)); const d19 = W.doors().find(d => d.id === 'esa-el-segundo-2015'), in19 = await W.enter('esa-el-segundo-2015', true);
     out.door = { open15: d15.open, inn, id: I && I.id, year: I && I.year, out: d15.out, back: back && [back.x, back.z, back.heading], open19: d19.open, in19 };
     // the panel is read standing: on foot nothing of the world steps while it is open
-    await W.goTo('anza-20606'); W.pause(false); W.panel(true, 'near'); const c0 = W.clock(); await new Promise(f => setTimeout(f, 600)); const c1 = W.clock();
-    W.panel(false); await new Promise(f => setTimeout(f, 600)); const c2 = W.clock(); W.pause(true);
-    out.still = { open: +(c1 - c0).toFixed(3), shut: +(c2 - c1).toFixed(3) };
+    // (counted in the page's frames as well as seconds — frames, not seconds, where the machine's speed would decide: with the
+    // panel shut a frame on foot at Anza takes ~0.45 s in this headless browser (round 6, main the same), so 0.6 s held one
+    // or two steps whatever the panel did. Open: 0.6 s and at least 10 frames; shut: 6 frames. Measured on built ground.)
+    await W.goTo('anza-20606'); W.pause(false);
+    for (let k = 0; k < 200 && (document.getElementById('fade').classList.contains('on') || !W.settledWithin(150)); k++) await new Promise(f => setTimeout(f, 100));
+    const frames = async (n, ms) => { let k = 0; const t = performance.now(); await new Promise(done => { const each = () => { k++; if (k >= n && performance.now() - t >= ms) done(); else requestAnimationFrame(each); }; requestAnimationFrame(each); }); return k; };
+    W.panel(true, 'near'); const c0 = W.clock(), nOpen = await frames(10, 600), c1 = W.clock();
+    W.panel(false); const nShut = await frames(6, 0), c2 = W.clock(); W.pause(true);
+    out.still = { open: +(c1 - c0).toFixed(3), shut: +(c2 - c1).toFixed(3), nOpen, nShut };
     return out;
   });
   const ids = A.rows.map(r => r.id), words = A.rows.flatMap(r => r.buttons);
@@ -1124,7 +1242,7 @@ for (const [name, vp] of [['upright', { width: 390, height: 743 }], ['on its sid
     (nowBad.length ? 'NOT: ' + nowBad.map(n => `${n.y} ${n.place}/${n.spot} (${n.mode}, walk ${n.walk}, in area ${n.inArea}, ground ${n.ground}, car ${n.car} ${n.carDist ?? ''})`).join('; ') + ' · ' : '') + `${A.now.length} arrivals; car ${A.now.filter(n => n.y === 2019 && n.spotCar).map(n => n.carDist + ' m').join(', ')} off`);
   ok('atlas · the room of 2015: its door at the hotel is there in 2015 — in, and out again where it lets out; in 2019 it is not there', A.door.open15 && A.door.inn && A.door.id === 'esa-el-segundo-2015' && A.door.year === 2015 && Math.hypot(A.door.back[0] - A.door.out[0], A.door.back[1] - A.door.out[1]) < 0.3 && !A.door.open19 && !A.door.in19,
     `in: ${A.door.id} (${A.door.year}); out at ${A.door.back.map(v => v.toFixed(2)).join(', ')} for ${A.door.out.join(', ')}; 2019: ${A.door.open19 ? 'OPEN' : 'no door'}`);
-  ok('atlas · while the panel is open on foot nothing of the world steps', A.still.open === 0 && A.still.shut > 0.1, `${A.still.open} s of the world's clock in 0.6 s with it open, ${A.still.shut} s with it shut`);
+  ok('atlas · while the panel is open on foot nothing of the world steps', A.still.open === 0 && A.still.shut > 0.1, `${A.still.open} s of the world's clock in ${A.still.nOpen} frames (0.6 s at least) with it open, ${A.still.shut} s in ${A.still.nShut} frames with it shut`);
 
   /* fast-forward: 500 m at a time down the long way home, then every checkpoint of the route */
   const J = await page.evaluate(async JUMP => {
@@ -1177,6 +1295,73 @@ for (const [name, vp] of [['upright', { width: 390, height: 743 }], ['on its sid
     ok(`atlas · the address ${q}: no errors`, lg.length === 0, lg.slice(0, 3).join(' | '));
     await pg.context().close();
   }
+}
+
+/* ── moment (worker moment, round 6): the session's moment is a DATE, and how he goes is the atlas's `ways`. Expected,
+   stated before measuring: at ?at=2019-04-10T08:00 (his day 9/4/2019) the hotel is of now and 20606 Anza is under
+   "Lúc khác"; at ?at=2019-10-20T08:00 (19/10/2019) the other way round; the Camry is his at both — the first by the
+   guessed time, said "(đoán)" — and in 2015 none; "Tới lúc đó" lands on that time's first day and the address says so;
+   setYear goes to the first day in that year of the place he is at, else of any place of the region; a route is
+   offered only when a way of its kind is his then. And the helpers' own test on a made-up atlas (tools/atlas-test.mjs). ── */
+{
+  const { runAtlasTest } = await import('../../tools/atlas-test.mjs'), AH = await import('../../engine/atlas.js');
+  const T = runAtlasTest();
+  ok(`moment · the atlas's helpers on a made-up atlas (tools/atlas-test.mjs): ${T.total} cases`, T.failed.length === 0 && T.total >= 20, T.failed.length ? 'NOT: ' + T.failed.map(f => f.name).join(' · ') : `${T.pass}/${T.total}`);
+  const look = () => {
+    const W = window.__world, A = W.atlas(); W.panel(true, 'time');
+    const times = [...document.querySelectorAll('#panel .go-time')].map(li => ({ when: li.dataset.when, on: li.classList.contains('on'), badge: (li.querySelector('.go-badge') || {}).textContent || '', btn: [...li.querySelectorAll('.go-btn')].map(b => b.textContent), small: (li.querySelector('.go-what small') || {}).textContent || '' }));
+    const ways = [...document.querySelectorAll('#panel .go-car')].map(p => p.textContent), chips = document.querySelectorAll('#panel .go-year').length;
+    W.panel(true, 'near'); const rows = W.panelState().rows, div = [...document.querySelectorAll('#panel .go-div')].map(p => p.textContent); W.panel(false);
+    return { when: W.when(), year: W.year(), here: A.here, car: A.car, ways: A.ways, mode: W.mode(), carShown: W.myCar().visible, active: Object.fromEntries(A.places.map(p => [p.id, p.active])),
+      routes: Object.fromEntries(A.places.map(p => [p.id, p.routes.map(r => r.kind + ':' + r.id)])), times, waysSaid: ways, chips, rows, div, title: document.querySelector('#name h1').textContent, at: new URLSearchParams(location.search).get('at') };
+  };
+  const row = (L, id) => L.rows.find(r => r.id === id) || {};
+  // 4/2019, at the hotel, in the car at the start of the region's start route (read before he sets off: then he is at the hotel)
+  const { page, logs } = await open({ width: 390, height: 844 }, true, { query: '?at=2019-04-10T08:00' });
+  const apr = await page.evaluate(look);
+  await page.evaluate(() => document.getElementById('go').click());
+  ok('moment · 4/2019: the hotel is of now, 20606 Anza is under "Lúc khác" with "Sang 9/2019 ở đó"; the title says the month',
+    apr.when === '2019-04-09' && apr.here === 'extended-stay' && apr.active['extended-stay'] && !apr.active['anza-20606'] && row(apr, 'anza-20606').dim && JSON.stringify(row(apr, 'anza-20606').buttons) === '["Sang 9/2019 ở đó"]' && apr.div.includes('Lúc khác') && apr.title === 'South Bay · 4/2019',
+    `${apr.when}, ${apr.title}: ${apr.rows.map(r => `${r.name}${r.dim ? ' (lúc khác)' : ''} [${r.buttons.join(', ')}]`).join(' · ')}`);
+  ok('moment · 4/2019: the Camry is his by the guessed time, said "(đoán)"; Lúc khác has the hotel\'s two times, the one of now marked, the other "Tới lúc đó"',
+    apr.car && apr.ways.some(w => w.kind === 'car' && w.guess) && apr.waysSaid.join() === 'Camry đen · 3–9/2019 (đoán)' && apr.times.length === 2 && apr.times.filter(t => t.on).length === 1 && apr.times.find(t => t.on).badge === 'đang ở lúc này' && JSON.stringify(apr.times.find(t => !t.on).btn) === '["Tới lúc đó"]' && apr.times.find(t => t.on).small !== '' && apr.chips >= 2,
+    `${apr.waysSaid.join(' / ')}; times: ${apr.times.map(t => `${t.when}${t.on ? ' [' + t.badge + ']' : ' [' + t.btn.join() + ']'}${t.small ? ' (' + t.small + ')' : ''}`).join(' · ')}`);
+  ok('moment · 4/2019: routes are offered by the car that is his (the hotel → AT&T, a car\'s)', (apr.routes.att || []).includes('car:esa-att') && row(apr, 'att').buttons.includes('Lái tới'), JSON.stringify(apr.routes));
+  // "Tới lúc đó" on the 2015 time: that time's first day, on foot (no car is his then), the address says so
+  const jumped = await page.evaluate(async () => {
+    const W = window.__world; W.panel(true, 'time'); const b = [...document.querySelectorAll('#panel .go-time')].find(li => !li.classList.contains('on')).querySelector('[data-do="when"]'); b.click();
+    for (let k = 0; k < 80 && (document.getElementById('fade').classList.contains('on') || W.mode() !== 'foot'); k++) await new Promise(f => setTimeout(f, 100));
+    W.panel(false); return true;
+  });
+  const y15 = await page.evaluate(look), back15 = AH.whenOf(y15.at, -14);
+  ok('moment · "Tới lúc đó": on 17/8/2015, the address says so, he stands on foot at the hotel (no car is his then), no route offered, "Lúc này chưa có xe: đi bộ"',
+    jumped && y15.when === '2015-08-17' && back15 && back15.when === '2015-08-17' && y15.mode === 'foot' && !y15.carShown && !y15.car && y15.here === 'extended-stay' && Object.values(y15.routes).every(r => !r.length) && y15.waysSaid.join() === 'Lúc này chưa có xe: đi bộ' && y15.ways.map(w => w.kind).join() === 'foot' && y15.title === 'South Bay · 8/2015',
+    `${y15.when}; address ${y15.at} (his day ${back15 && back15.when}); ${y15.mode}, car ${y15.carShown ? 'SHOWN' : 'none'}; ${y15.waysSaid.join(' / ')}`);
+  // setYear's rule
+  const sy = await page.evaluate(async () => {
+    const W = window.__world, out = {};
+    W.setYear(2019); out.hotel19 = W.when();                                         // the hotel's first day in 2019
+    await W.goTo('anza-20606', { when: '2019-10-19' }); W.setYear(2015); out.anza15 = W.when();   // Anza has none in 2015: the region's first (AT&T, 8/2015)
+    W.setYear(2020); out.anza20 = W.when(); return out;
+  });
+  ok('moment · setYear: the first day in that year of the place he is at; else of any place of the region', sy.hotel19 === '2019-03-01' && sy.anza15 === '2015-08-01' && sy.anza20 === '2020-01-01', JSON.stringify(sy));
+  ok('moment · 4/2019 page: no errors', logs.length === 0, logs.slice(0, 3).join(' | '));
+  await page.context().close();
+  // 10/2019, at the garage (the start route's hotel is not of then: on foot at the first place of then)
+  const { page: p2, logs: l2 } = await open({ width: 390, height: 844 }, true, { query: '?at=2019-10-20T08:00' });
+  await p2.evaluate(() => document.getElementById('go').click());
+  const oct = await p2.evaluate(look);
+  ok('moment · 10/2019: 20606 Anza is of now and the hotel under "Lúc khác" ("Sang 3/2019 ở đó"); the Camry his, not a guess; a drive home offered',
+    oct.when === '2019-10-19' && oct.active['anza-20606'] && !oct.active['extended-stay'] && row(oct, 'extended-stay').dim && JSON.stringify(row(oct, 'extended-stay').buttons) === '["Sang 3/2019 ở đó"]' && !row(oct, 'anza-20606').dim &&
+    oct.car && oct.ways.some(w => w.kind === 'car' && !w.guess) && oct.waysSaid.join() === 'Camry đen · 10/2019–12/2022' && (oct.routes['anza-20606'] || []).some(r => r.startsWith('car:')) && row(oct, 'anza-20606').buttons.includes('Lái tới') && oct.title === 'South Bay · 10/2019',
+    `${oct.when} at ${oct.here} (${oct.mode}): ${oct.rows.map(r => `${r.name}${r.dim ? ' (lúc khác)' : ''} [${r.buttons.join(', ')}]`).join(' · ')}; ${oct.waysSaid.join(' / ')}`);
+  // "Sang 3/2019 ở đó": straight to the hotel on that day
+  const went = await p2.evaluate(async () => { const W = window.__world; W.panel(true, 'near'); document.querySelector('#panel [data-do="when-go"][data-place="extended-stay"]').click();
+    for (let k = 0; k < 80 && (document.getElementById('fade').classList.contains('on') || W.atlas().here !== 'extended-stay'); k++) await new Promise(f => setTimeout(f, 100));
+    return { when: W.when(), here: W.atlas().here, car: W.myCar().visible, at: new URLSearchParams(location.search).get('at') }; });
+  ok('moment · "Sang 3/2019 ở đó": at the hotel on 1/3/2019, the car beside him (his by the guess), the address says so', went.when === '2019-03-01' && went.here === 'extended-stay' && went.car && AH.whenOf(went.at, -14).when === '2019-03-01', JSON.stringify(went));
+  ok('moment · 10/2019 page: no errors', l2.length === 0, l2.slice(0, 3).join(' | '));
+  await p2.context().close();
 }
 
 /* ── the black between two places (engine/world/app.js: fadeThen, liftFade), with the page's own frames running, as he

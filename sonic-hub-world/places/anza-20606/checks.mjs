@@ -143,6 +143,24 @@ try {
     if (c.on) await page.evaluate(() => document.querySelector('#card .x').click());
   }
   ok(`a tap on each of the ${Object.keys(STAND).length} dots opens its card`, tapped.length === 0 && st.hot.length === Object.keys(STAND).length, tapped.join(' | ') || `${st.hot.length} dots`);
+  /* a tap is how long the finger was down — by the events' own clocks, not by when the page got round to them (engine/nav.js:
+     TAP_MS, heldMs). Stated before measuring: with 600 ms of work forced into the page between its hearing the press and
+     its hearing the release of one quick touch, the card still opens; a finger really held 600 ms opens nothing. */
+  {
+    const [pose, title] = STAND.desk, d = st.hot.find(h => h.id === 'desk');
+    const card = () => page.evaluate(() => { const on = document.getElementById('card').classList.contains('on'), t = document.getElementById('card-t').textContent; if (on) document.querySelector('#card .x').click(); return on ? t : null; });
+    await page.evaluate(p => { window.__world.setPose(...p); window.__world.renderOnce(); }, pose);
+    const xy = await page.evaluate(p => window.__world.project(...p), d.pos);
+    await page.evaluate(() => { window.__slow = { down: 0, up: 0, busy: () => { window.__slow.down = performance.now(); while (performance.now() - window.__slow.down < 600); }, seen: () => { window.__slow.up = performance.now(); } }; addEventListener('pointerdown', window.__slow.busy); addEventListener('pointerup', window.__slow.seen, true); });
+    await page.mouse.click(xy[0], xy[1]); await step(page, 100);
+    const late = await page.evaluate(() => { removeEventListener('pointerdown', window.__slow.busy); removeEventListener('pointerup', window.__slow.seen, true); return Math.round(window.__slow.up - window.__slow.down); });
+    const quick = await card();
+    await page.evaluate(p => { window.__world.setPose(...p); window.__world.renderOnce(); }, pose);
+    await page.mouse.move(xy[0], xy[1]); await page.mouse.down(); await new Promise(f => setTimeout(f, 600)); await page.mouse.up(); await step(page, 100);
+    const held = await card();
+    ok('a quick touch is a tap even when the page is late to hear its release; a finger held is not', late >= 600 && quick === title && held === null,
+      `the page heard the release ${late} ms after the press: ${quick ? 'card "' + quick + '"' : 'NO card'}; held 600 ms: ${held ? 'a card OPENED' : 'no card'}`);
+  }
 
   /* the years: the piano from 2021 (and its floor free before), the Tết branches in 2022 */
   const yr = await page.evaluate(() => { const L = window.__world.live(), sc = window.__world.scene(), g = n => sc.getObjectByName(n); const out = {}; for (const y of [2019, 2021, 2022]) { window.__world.setYear(y); out[y] = [g('piano').visible, g('tet').visible]; } return out; });
@@ -256,6 +274,14 @@ window.__world = { ready: true, pause() {} };
     g ? `years ${g.years.join(', ')}; ${g.links.map(l => l.text + (l.href ? ' → ' + l.href : ' (' + l.note + ')')).join(' · ')}` : 'no button');
   ok('Đi đâu: no errors', logs.length === 0, logs.slice(0, 3).join(' | '));
   await page.context().close();
+}
+
+
+/* ── round 6 (worker moment): the atlas's helpers on a made-up atlas (tools/atlas-test.mjs) — a place's page reads the
+   same helpers (engine/ui.js: "Ra vùng" carries a full moment, momentFor) ── */
+{
+  const { runAtlasTest } = await import('../../tools/atlas-test.mjs'), T = runAtlasTest();
+  ok(`atlas helpers on a made-up atlas: ${T.total} cases`, T.failed.length === 0 && T.total >= 20, T.failed.length ? 'NOT: ' + T.failed.map(f => f.name).join(' · ') : `${T.pass}/${T.total}`);
 }
 
 const failed = results.filter(r => r[0] === 'FAIL').length;

@@ -11,7 +11,7 @@ import path from 'path';
 import { fileURLToPath, pathToFileURL } from 'url';
 import { eraOf, eraCss } from './engine/eras.js';
 import { HUB } from './engine/hub.js';
-import { ATLAS, LEVEL, sayTime, usualYear, momentFor, dateOf } from './engine/atlas.js';
+import { ATLAS, withBaked, LEVEL, sayTime, usualWhen, yearOf, yearsOf, momentFor, dateOf, timesOf } from './engine/atlas.js';
 
 const root = path.dirname(fileURLToPath(import.meta.url));
 const at = (...p) => path.join(root, ...p);
@@ -83,15 +83,18 @@ for (const id of ids) places.push(await buildPlace(id, tpls));
 places.sort((a, b) => (a.years ? a.years.from : 9999) - (b.years ? b.years.from : 9999) || a.title.localeCompare(b.title, 'vi'));
 
 /* the list page from the atlas: its regions, and under each its places — one card a place (never one per scene or per
-   route): its years, what it was, how far it is built, "Tới đó" (its region's page at that place, in its usual year) and,
-   where it has an inside, "Vào thẳng" (the scene's own page) */
+   route): its times, what it was, how far it is built, "Tới đó" (its region's page at that place, at a full moment: its
+   usual date — its inside's first day, else the first day of its longest time) and, where it has an inside, "Vào thẳng"
+   (the scene's own page, at the same date, or the place's first day in the nearest of the scene's years) */
 const built = new Map(places.map(p => [p.id, p]));
-const yearsOfPlace = p => (p.times || []).map(sayTime).join(', ');
+for (const R of ATLAS.regions) if (R.page) { const f = path.join(root, 'places', R.page, 'world', 'places.json'); if (fs.existsSync(f)) withBaked(JSON.parse(fs.readFileSync(f, 'utf8'))); }   // (the spots a region's bake found: a place at level 1 is reached there too)
+const yearsOfPlace = p => timesOf(p).map(sayTime).join(', ');
 function card(p, R) {
-  const scene = (p.inside || []).map(i => built.get(i.scene)).find(Boolean), y = usualYear(p), era = eraOf(y || 2019);
+  const scene = (p.inside || []).map(i => built.get(i.scene)).find(Boolean), d = usualWhen(p), y = d ? yearOf(d) : null, era = eraOf(y || 2019);
   const world = R.page && built.get(R.page), tz = world ? (world.tz || 0) : 0;
-  const goTo = R.page && p.level >= 1 && (p.spots || []).length ? `/places/${R.page}?at=${encodeURIComponent(momentFor(p, y, 9, 47, tz))}&to=${p.id}` : null;
-  const enter = scene ? `${scene.path}?at=${encodeURIComponent(momentFor(p, Math.max(scene.years ? scene.years.from : y, Math.min(scene.years ? scene.years.to : y, y)), 9, 47, tz))}` : null;
+  const goTo = R.page && p.level >= 1 && (p.spots || []).length && d ? `/places/${R.page}?at=${encodeURIComponent(momentFor(p, d, 9, 47, tz))}&to=${p.id}` : null;
+  const sy = scene && scene.years && y != null ? Math.max(scene.years.from, Math.min(scene.years.to, y)) : y;   // (the scene's own years hold its page)
+  const enter = scene && d ? `${scene.path}?at=${encodeURIComponent(momentFor(p, sy === y ? d : sy, 9, 47, tz))}` : null;
   const what = (p.times || []).map(t => t.what).filter((v, i, a) => a.indexOf(v) === i).join('; ');
   return `<li class="place${p.level < 1 ? ' unbuilt' : ''}" style="--c:${era.ink};--p:${era.paper}">
       <span class="face">${planSvg(scene && scene.plan)}<span class="yrs">${esc(yearsOfPlace(p))}</span><b>${esc(p.short || p.name)}</b></span>
@@ -106,7 +109,8 @@ function card(p, R) {
 }
 const regions = ATLAS.regions.map(R => {
   const ps = ATLAS.places.filter(p => p.region === R.id).sort((a, b) => b.level - a.level || dateOf(a.times[0].from).y - dateOf(b.times[0].from).y);
-  return `<section class="region"><h2>${esc(R.name)}</h2><p class="rsub">${esc(R.years.length ? `${R.years[0]}–${R.years[R.years.length - 1]}` : '')}${R.page ? '' : ' · chưa có đường phố, chỉ có bên trong'}</p>
+  const ys = yearsOf(R);
+  return `<section class="region"><h2>${esc(R.name)}</h2><p class="rsub">${esc(ys.length ? `${ys[0]}–${ys[ys.length - 1]}` : '')}${R.page ? '' : ' · chưa có đường phố, chỉ có bên trong'}</p>
     <ul class="places">
     ${ps.map(p => card(p, R)).join('\n    ')}
     </ul></section>`;
@@ -114,6 +118,6 @@ const regions = ATLAS.regions.map(R => {
 fs.writeFileSync(at('dist', 'index.html'), fill(fs.readFileSync(at('site', 'index.html'), 'utf8'), { regions, hub: HUB, count: String(ATLAS.places.length) }));
 // places[] stays what the hub's Portal reads (the built pages, each with its plan); atlas adds the organisation
 fs.writeFileSync(at('dist', 'places.json'), JSON.stringify({ version: 1, name: 'Nơi chốn', places: places.map(({ span, tz, ...p }) => p),
-  atlas: { regions: ATLAS.regions.map(r => ({ id: r.id, name: r.name, page: r.page, years: r.years })), places: ATLAS.places.map(p => ({ id: p.id, region: p.region, name: p.name, kind: p.kind, level: p.level, times: p.times.map(t => ({ from: t.from, to: t.to, what: t.what })) })) } }) + '\n');
+  atlas: { regions: ATLAS.regions.map(r => ({ id: r.id, name: r.name, page: r.page, years: yearsOf(r), start: r.start })), places: ATLAS.places.map(p => ({ id: p.id, region: p.region, name: p.name, kind: p.kind, level: p.level, times: p.times.map(t => ({ from: t.from, to: t.to, what: t.what })) })) } }) + '\n');
 for (const f of fs.readdirSync(at('site'))) if (f !== 'index.html') fs.copyFileSync(at('site', f), at('dist', f));
 console.log('dist/index.html ·', places.length, 'place(s):', places.map(p => p.id).join(', '));

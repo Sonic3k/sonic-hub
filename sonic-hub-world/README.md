@@ -29,61 +29,101 @@ sonic-hub-world/
 
 | address | what |
 |---|---|
-| `/` | the list: the atlas's regions and, under each, its places (one card a place: its years, what it was, how far it is built, *Tới đó*, *Vào thẳng*) |
-| `/places/<id>` | a place. `?at=2007-06-15T18:05` opens it on that year and hour (the hub's own way of naming a moment, as on `/pc?at=`); `#<room>` opens it in that room; `?look=hoat-hinh` opens it drawn that way (see Looks) |
-| `/places/<region>?at=<moment>&to=<place>[&spot=<spot>][&by=foot\|car]` | a region (a world) at that moment, standing at that place of the atlas (beside the car when the moment has one and `by` is not `foot`). `?at=` alone, or nothing, is the region's start |
-| `/places.json` | the list as data (served with CORS): `sonic-hub-web`'s Portal reads it to show what is inside |
+| `/` | the list: the atlas's regions and, under each, its places (one card a place: its times, what it was, how far it is built, *Tới đó*, *Vào thẳng* — both at a full moment: the place's usual date, its inside's first day or else the first day of its longest time) |
+| `/places/<id>` | a place. `?at=2007-06-15T18:05` opens it on that year and hour (the hub's own way of naming a moment, as on `/pc?at=`); `#<room>` opens it in that room; `?look=hoat-hinh` opens it drawn that way (see Looks). Its *Ra vùng* carries a full moment: that year at the place's first day in it |
+| `/places/<region>?at=<moment>&to=<place>[&spot=<spot>][&by=foot\|car]` | a region (a world) at that moment, standing at that place of the atlas (beside the car when a car is his on that date and `by` is not `foot`). `?at=` alone is the region's start route at that date (on foot at the first place of that date when the route's place is not of it or no car is his then); nothing is the region's `start` date |
+| `/places.json` | the list as data (served with CORS): `sonic-hub-web`'s Portal reads it to show what is inside; `atlas.regions[].years` there is derived |
+
+`?at=` is read in full. It is Vietnam's wall-clock, as Sonic Hub writes it; the world reads it on the region's own clock
+(`meta.tz`, hours off Vietnam: −14 for South Bay), so `?at=2019-04-10T08:00` is **9/4/2019, 18:00 in El Segundo** — the
+session's date (`window.__world.when()` → `"2019-04-09"`) is the region's own day, because the atlas's times are his
+days there. When the moment moves (a chip, *Tới lúc đó*, *Sang 3/2019 ở đó*), the address is rewritten with the new date
+at the hour he has (the hour asked for while it holds, else the world's hour: sáng 9:00, chiều 18:00, tối 21:00 there).
 
 ## Atlas
 
-The 3D world is for rebuilding memories, and a memory is a point on two axes: **a place and a moment**. Not every
+The 3D world is for rebuilding memories, and a memory is a point on two axes: **a place and a date**. Not every
 memory needs a scene: the organisation has to take anything that comes, by adding data, never a page or a piece of code
 of its own. `atlas/atlas.json` is that data — one file, read by the build (the list page, `places.json`), by a world's
 page (the panel *Đi đâu*), by a place's own page (its way back into its region) and, later, by the baker. A name, a
-time or a door is written there once and nowhere else (a site's plan that must know a door too is held equal to it by
-the checks).
+time, a door or a way of going is written there once and nowhere else (a site's plan that must know a door too is held
+equal to it by the checks). The code knows kinds of things, never his particulars.
 
 - **Region** (`vùng`): one stretch of outdoors streamed tile by tile — a world (South Bay). Its page is `/places/<page>`;
   a region without outdoors yet has `page: null` (Hà Nội), its places are reached through their insides' own pages.
 - **Place** (`nơi`): a named point in a region — a home, an office, a restaurant, a hotel. One entry.
 - **Inside** (`sau cửa`): a place's interior, a scene of its own (an ordinary place, README "What a place is"), built
   only when he steps through its door, and given back when he steps out.
-- **Moment** (`lúc`): one for the whole session, written as Sonic Hub writes it (`?at=2015-09-12T18:05`, Vietnam's
-  wall-clock, `engine/hub.js`). Everything in the atlas says from when to when it is there; the year of the moment
-  decides which places are "of this year", whether there is a car, which doors are there, and the page's paper and ink.
-- **Ways of moving**, the same everywhere: on foot (round whatever a site lets him walk), by car when the moment has
-  one (a baked route from where he is), and straight there (*Tới ngay*: the page fades and he stands at the place).
-- **One panel, the same on every screen** (*Đi đâu*, `engine/world/panel.js`): another time here · places near by ·
-  another region · the memories of this year.
+- **Moment** (`lúc`): one DATE for the whole session (see Addresses for how `?at=` is read). Everything in the atlas
+  says from when to when it is there, and every question is asked of the date — which places are *of now*, which ways
+  are his, which doors are there — so 4/2019 (the hotel, the Camry by a guess) and 10/2019 (Anza, the Camry for sure)
+  are different moments. The year is derived from the date: it draws the scenes and the page's paper and ink, and the
+  region's year chips are the coarse way to move.
+- **Ways of going** (`ways`): whatever he went by — on foot, a car, later a motorbike, a bus, a ride in someone's car.
+  Each is data with a `kind`; the engine has a **driver per kind** (today: the walker, `engine/world/foot.js`, for
+  `foot`; `drive.js` with a model's body, `BODIES` in `app.js`, for `car`). A way whose kind has no driver yet is still
+  his in the data: the panel lists it and says *chưa dựng cách đi này*, and nothing breaks. A baked route says which
+  kind it is for (`kind`; a file without one is a car's) and is offered only when a way of that kind is his on the
+  date; its button's verb comes from the kind (`VERB` in `engine/atlas.js`: `car` → *Lái tới*). Straight there
+  (*Tới ngay*: the page fades and he stands at the place) never depends on any way. When the moment moves and the way
+  he was using is not his then, he stands on foot where he is.
+- **One panel, the same on every screen** (*Đi đâu*, `engine/world/panel.js`): *Quanh đây* (the places of now by
+  distance; under *Lúc khác* the others, *Sang m/yyyy ở đó*: their nearest time's first day) · *Lúc khác* (the times of
+  the place he is at, a row each — the one that holds marked *đang ở lúc này*, the others *Tới lúc đó*: that time's first
+  day — then the years as chips, then one line per way that is his then) · *Vùng khác* · *Ký ức*.
+
+Dates: a date is `YYYY`, `YYYY-MM` or `YYYY-MM-DD`. A time `{ from, to }` **holds on a day** that is not before `from`'s
+first day and not after `to`'s last day (`"2019-03"` … `"2019-09"` is 1/3/2019 to 30/9/2019). Moving by year
+(`setYear(y)`) goes to the first day in that year on which the place he is at has a time; else the first day in it on
+which any place of the region has one; else 1 July.
 
 The fields (add one where the work needs it, and say so here):
 
 | field | what |
 |---|---|
-| `regions[]` | `id`, `name`, `short`, `page` (the world's place id, or `null`), `years` (the years the region has, its chips), `start` (the year it opens on without `?at=`) |
-| `vehicles[]` | his car: `id`, `name`, `say` (how a sentence names it), `from`, `to` (`"2019-10"`), `regions`. A year none touches has no car: on foot everywhere, no cabin, no *Lái tới* |
+| `regions[]` | `id`, `name`, `short`, `page` (the world's place id, or `null`), `start` (the date it opens on without `?at=`: `"2019-04"`). Its years are not listed: they are every year one of its places has a time in (`yearsOf`) |
+| `ways[]` | how he went: `id`, `kind` (`foot`, `car`; later `motorbike`, `bicycle`, `bus`, `ride`…), `name`, `say` (how a sentence names it), `model` (where it has a body: `camry`), `times` (`[{ from, to, regions: [region ids], guess? }]`; none: always his, as on foot). On a date, the ways whose time holds there (for that region) are his; `foot` always is |
 | `places[]` | `id`, `region`, `name`, `short` (the panel's bold line and its header), `address`, `kind` (`nhà`, `chỗ làm`, `quán ăn`…), `level` (0 not built · 1 rough, tiles from the map only · 2 its outside built by hand · 3 with an inside), `site` (the world's site that builds it, or `null`) |
-| `places[].times[]` | `from`, `to` (`"2015-08-17"`, `"2019-03"` or `"2019"`), `what` (what it was then, a few words), `guess` (what of it is guessed, in Vietnamese; shown small) |
+| `places[].times[]` | `from`, `to` (dates), `what` (what it was then, a few words), `guess` (what of it is guessed, in Vietnamese; shown small) |
+| `places[].at`, `.street`, `.note` | a place at level 1 with no spot: its point (`[lat, lon]`, as a map gives it) and the map's name of the street it is on (`note`: why a place waits, in his language); the bake finds its kerb spot (`world/<region>/places.json`, see Worlds: *From place to place*) and its routes |
 | `places[].spots[]` | where one arrives: `id`, `name`, `foot: [x, z, heading]` (where he stands), `car: [x, z, heading, y]` (where the car stands, or `null`: then the place's first spot with a car is used), `guess`, `src` |
-| `places[].inside[]` | `scene` (a place's id under `places/`), `name`, `from`, `to`, `door: [x, y, z]` (its bright dot), `out: [x, z, heading]` (where he stands coming out); `null` for a scene with no outdoors yet |
-| `routes{}` | per baked route: `from`, `to` (places), `spot` (which spot it ends at), `via` (the words he reads: `Inglewood Ave`) — kept here until the baker writes the same into `routes.json` from the atlas |
+| `places[].inside[]` | `scene` (a place's id under `places/`), `name`, `from`, `to` (its door is there on the dates between), `door: [x, y, z]` (its bright dot), `out: [x, z, heading]` (where he stands coming out); `null` for a scene with no outdoors yet |
+| `routes{}` | (the eleven routes made first, for the checks that hold their ends to their spots; the baker writes the same and more into `routes.json` for every route) per baked route: `from`, `to` (places), `spot` (which spot it ends at), `via` (the words he reads: `Inglewood Ave`), `kind` (optional; default `car`) — kept here until the baker writes the same into `routes.json` from the atlas |
 
 Coordinates are the region's world metres (x east, z south, y up); a heading is degrees clockwise from north (a
-route's `park.a` is `(heading − 90)` in radians). `engine/atlas.js` reads it all (which places are of a year, the car of
-a year, how a time and a level are said).
+route's `park.a` is `(heading − 90)` in radians). `engine/atlas.js` reads it all — every helper takes a date and,
+optionally last, the atlas (so `tools/atlas-test.mjs` runs them on a made-up one, in Node): `holds`, `activeAt`,
+`timeAt`, `nearestTime`, `timesOf`, `waysAt`, `wayOfKind`, `insideOpen`, `yearsOf`, `dayForYear`, `startOf`,
+`momentFor`, `whenOf`/`atOf` (Sonic Hub's clock ↔ the region's day), and how a time, a date, a way and a level are said.
+
+**To change this, edit that:**
+
+| to change | edit |
+|---|---|
+| when a way was his (the Camry from another month; the guessed 3–9/2019) | its entry in `ways`: a `times` row (`from`, `to`, `regions`, `guess` while it is not certain) |
+| a new way (a motorbike in Hà Nội, a bus, a ride) | a new entry in `ways` with its `kind` and `times`. A kind the engine already drives works at once; a new kind is listed and said *chưa dựng cách đi này* until its driver exists: then add the kind to `DRIVEN` and its verb to `VERB` (`engine/atlas.js`), the driver itself in `engine/world/` (for a body: its model in `BODIES`, `app.js`; for routes of that kind: `ROUTE_DRIVERS`), and routes of that kind from the baker (`kind` in `routes.json`) |
+| when he was at a place | its `times` (a row per stay) |
+| when a door is there | its inside's `from` / `to` |
+| where and when a region opens | its `start` (a date); the start route is the region's `place.js` (`start.route`) |
+| a place's years on the list and the chips | nothing: derived from its times |
+| a new place at level 1 (rough: the map's own ground) | (2112 W 157th St is such an entry, waiting at level 0 with its `note`: changing its `level` to 1 is the whole act of adding it — its blocks are fetched and listed `# for gardena-2112` in blocks.txt, built only while it is at level 1) one entry in `places`: `id`, `region`, names, `kind`, `times`, `level: 1`, `at: [lat, lon]` and `street` (`guess` where the point is guessed) — no spot, no code. The bake gives it a kerb spot and its routes to and from every other place; if its point lies beyond the map's data, add the 1 km blocks round it and on the way to it (`fetch.py --add I,J`, then `# for <place id>` after each in blocks.txt: a block beyond the world's box is built only for a place at level 1 or more) |
+| a named way between two places | an entry in `ways` of `places/<region>/data/driving.json`: `from`, `to` (place ids), `spot` (if the place has more than one), `via` (the words he reads), `stages` (names of `stage`, in order); it replaces the quickest streets for that pair |
+| how a hand-built place's car leaves and arrives | its entry in `places` of `driving.json`: `leave` (`a`, `begin`, `head`, `gates`, `signals`, `stages`) and per spot `arrive` (`b`, `tail`, `park` or `kerb`, the words, `stages`); numbers a site's plan computes are pointed at (`@<plan>.json#<path>`, `@<rule>#<part>`), not copied |
 
 - **Adding a place**: one entry in `places` with its times and a spot (the spot's numbers from what is built — a route's
-  end, a site's plan — never by eye). Level 0 is allowed with no spot: it is listed under *Chưa dựng*.
-- **Adding a time**: one entry in its `times`. The panel's *Lúc khác* marks the year, the list page shows it.
+  end, a site's plan — never by eye); or, at level 1, its point (`at`) and `street` and no spot: the bake finds its kerb.
+  Level 0 is allowed with no spot: it is listed under *Chưa dựng*.
+- **Adding a time**: one entry in its `times`. The panel's *Lúc khác* shows it as a row, the list page shows it.
 - **Adding an inside**: build the scene as an ordinary place that keeps the contract of a place entered from a world
   (`views.cua`, a dot `ra-ngoai`, the world's three hours), list it in the region's `SCENES` (its `place.js`: which
-  module builds which scene) and give it an entry in its place's `inside` with its door, its way out and its years.
+  module builds which scene) and give it an entry in its place's `inside` with its door, its way out and its dates.
 - **Adding a region**: an entry in `regions` (with `page: null` until a world is built for it), then its places.
 
 The standards this follows, by name: **world partition / level streaming** (regions streamed tile by tile, insides
 loaded only when entered); **worldspace and interior cells** (a region is a worldspace, an inside an interior cell
 reached by a door); **map markers and fast travel** (the panel's places, *Tới ngay*); **data layers (phasing) for time**
-(every place, inside and car says when it is there); **spawn points with addresses (deep links)** (`?at=&to=&spot=`).
+(every place, inside and way says when it is there, asked of a date); **spawn points with addresses (deep links)**
+(`?at=&to=&spot=`); **traversal modes as data with a controller per kind** (`ways`, `DRIVEN`).
 
 ## What a place is
 
@@ -172,7 +212,15 @@ load, and what a frame may cost is checked.
   cars standing in it; between the two roadways of a divided road a raised median — one thing, laid from one of
   the two, open only where something crosses both, its ends round; between crossings, where a street goes on as a
   way with a lane more on one side, its yellow lines are led across to the next way's over some 24 m either side
-  (a turn lane beginning), never broken off and begun again a lane's width away. What a place knows that the map
+  (a turn lane beginning), never broken off and begun again a lane's width away. A divided road's yellow left edge
+  line runs along its median and ends at its nose: it is open wherever the median is (either roadway's openings,
+  another roadway or a crosswalk across it) and at a crossing the median does not run through; where the two roadways
+  come together or run on touching with nothing between them, their edges meet as one double yellow line down the
+  middle and end past the meeting, and an edge that meets the centre line of the way it joins ends there; a crossover
+  (a way through the median from the one roadway to the other) has no centre line. Two yellow lines never cross: the
+  bake counts every place where two touch other than one going on from the other, by kind (`yellow lines that cross:
+  …` in index.json `streets`; the one kind that is right is a street turning a corner where nothing crosses it, its
+  centre line turning with it), and the checks hold the faults and the tiles' X's to 0. What a place knows that the map
   does not goes in
   as a short list in `world.py`: `STRIPES` (a street's lanes, by stretch), `WIDTHS` (kerb to kerb, with its parking
   strips — the whole street or stretch by stretch, a way of it cut where a stretch begins: `CUTS`, done after the heights
@@ -185,7 +233,12 @@ load, and what a frame may cost is checked.
   nothing that is not roadway lies on a roadway of its own layer — no walk, kerb, apron, median or island, no corner of a
   walk, no yellow pad, no painted figure of another street, no parked car (a lot's or a kerb's) on a crossing or on
   another street's roadway. The roadway is every street's paving (less the strip a median stands in from a roadway's
-  left edge), the paving where streets meet and where a median is open. A strip that lay on it is cut there, a metre at
+  left edge), the paving where streets meet and where a median is open — and a ramp's foot: a ramp (a link) that meets a
+  street at ground level meets it with a corner like any other street (only a freeway's own carriageway and a deck have
+  none), and the bake counts, over the whole map, every turn onto or off such a ramp that runs over a walk, kerb or
+  island (the turn: from the kerb lane of the one, its middle 1.5 m in from the kerb, to the kerb lane of the other,
+  rounded at 7.3 m, AASHTO's passenger car; a car's width) — `ramp_foot`, audit `turns onto or off a ramp at ground
+  level…`, held at 0 by the check "the roadway comes first". A strip that lay on it is cut there, a metre at
   a time: what is left of that stretch goes to the tiles as an outline (`w`: its edges on the roadway are kerbs, with
   their gutters) and the rest stays a strip; a median is cut whole, both halves as one outline, its corners rounded. A
   median opens, too, wherever another roadway or a crossing's paving lies across both its kerbs, and ends in its nose
@@ -203,7 +256,11 @@ load, and what a frame may cost is checked.
   under its noses as they run; a way in from a lot in the middle opens it for the way's own width and is not paved across;
   the point where nothing but a slip road (a lane to turn left from, down a wide middle) leaves a roadway is no part of a
   crossing. A corner may begin behind an arm's own point, is fitted again to a kerb that bends a
-  little, and where its arc still misses the kerbs' real ends it is the smooth curve from the one to the other; crossings a
+  little, and where its arc still misses the kerbs' real ends it is the smooth curve from the one to the other; where an
+  arm bends within the corner's reach, the corner is the circle of the corner's own radius touching both kerbs as they
+  really run (`kerb_fillet`), however far out that is — left pointed only at a gore, a fork (the two kerbs within 30° of
+  each other where the circle would touch them: two streets running side by side) or where no such circle touches both
+  kerbs within 60 m (the bake counts each); crossings a
   street's width apart (6 m) are one; a crossing reaches on into the next way of the same name whatever the map's class
   for it; two roadways up to 6 m apart with nothing but kerbs between them for 15 m and more have one separator. A median is not cut by
   its own two roadways (the lanes are laid beside it). Planted or paved by its width along the whole way (2.4 m on the
@@ -244,7 +301,19 @@ load, and what a frame may cost is checked.
   so the routes keep their lines), its deck stops at the kerb, the street's walk drops to an apron across its mouth,
   and what that takes off is let out over 60 m, along the way it goes on into where it is shorter; a link from a
   street to a street that passes over nothing lies on the ground; and a deck that ends at a way on the ground comes
-  down to it over 15 m, with no step (where a way leaves the ground it was cut 0.15 m up).
+  down to it over 15 m, with no step (where a way leaves the ground it was cut 0.15 m up). What a held ramp takes off
+  runs on along the way beyond only where it has run out before that way's far end, or nothing else meets it there.
+  How decks meet each other, by rule: the page squares a piece's end to its own last segment, so where a deck goes on
+  into another — a way cut at a tile's edge, or the way the map joins on end to end (the same class, then the same
+  `ref`, then the least turn) — both ends are written squared to the joint they share (one more point each, along the
+  same vector), and two ways of one deck in one tile are written as one piece; a ramp ties to its freeway within
+  350 m along its chain of ways (the map cuts a ramp into ways); of two ramps into one node, the follower is lifted to
+  its leader where their decks touch within a deck's depth (1.6 m; lowered only within 0.6 m); and no parapet stands
+  inside another deck that stands over it by less than a deck's depth. `data/decks.py` rebuilds the decks as the page
+  draws them, and the bake audits every deck of the map with it (`index.json` `decks`, each with where it is): decks
+  that meet with a gap, decks that fold over themselves, decks of ways that join lying over one another more than 3 cm
+  apart, ramp ends off the height of what they join, and clearances (after every rule that moves a height) short over
+  another deck or over a way on the ground.
 - **Plants.** `engine/plants.js` builds every tree, palm, shrub and hedge of every place the way real-time worlds
   do: a crown is cards all the way in — sprays of leaves cut out by alpha (alpha test; alpha to coverage where the
   screen is multisampled) on its skin, fewer, bigger and darker ones in its shade, and nothing solid inside (the
@@ -331,16 +400,34 @@ load, and what a frame may cost is checked.
   he stands beside the parked car. `camry.js` is
   the cabin of his black 2014 Camry, drawn in a pass of its own over the world; `headunit.js` the screen in the
   middle, which plays his own lists from Sonic Hub's music library.
-  **From place to place.** The routes are made for every ordered pair of the region's places where his car stands (the
-  atlas's ids: the hotel's lot, the garage's stall, Amie's lot, the three spots at 20606 Anza, the centre on Inglewood
-  Ave), by the ways he named — Inglewood Ave and Hawthorne Blvd between the AT&T campus and Torrance, both — and the
-  quickest streets where he named none (`('any',)`). A route is how the car leaves its spot (`DEPART`), the streets
-  between, and how it arrives (the ends of the routes home; the garage's way up; the hotel's aisle); its id is
-  `<from>-<to>[-<via>][-<spot>]`, and it says what it joins: `fromPlace`, `fromSpot`, `toPlace`, `toSpot`, `via` (the
+  **From place to place.** The routes are made BY RULE from data: the places and their spots are the atlas's
+  (`atlas/atlas.json`, the one source), and what only driving needs is `places/south-bay/data/driving.json` — per place
+  how the car leaves (`leave`: the hand-built way from the stall to the street, its gates and the signal it waits at)
+  and per spot how it arrives (`arrive`: the hand-built way in, or `kerb` — the one generic manoeuvre: the route ends
+  on the street, the car stands by that side's kerb nose the way that side's traffic goes, he on the walk beside it),
+  the arrival's words, and the ways he NAMED between two places (`ways`: the words he reads and the stages of streets,
+  named once in `stage`). Numbers a site's plan computes stay computed there: the file points at them (`@garage.json#gateX`,
+  `@garage_ways#down`). For every place of the region with a car spot (its way out) to every car spot of every other
+  place (`world.py make_routes`): each named way between the two, else the quickest streets (its way out's stages,
+  any road, its way in's stages); a route the map gives no way for is held with why. A place the atlas gives only a
+  point (level 1: `at`, no spot) is given its spot by the bake: at the kerb of its street (`street`, else the nearest),
+  on its side, where the streets' own kerbside parking may stand (a stretch of kerb with walk behind it, its ends 6 m
+  and more from a crossing's kerb), he on the walk beside the car, looking at the place — written to
+  `world/places.json` in the atlas's shape of a spot, with `walk` (the piece of walk he may walk on there); the page
+  and the list read it where the atlas gives no spot. A route's id is
+  `<from>-<to>[-<via>][-<spot>]` (the place's `key` in driving.json, else its id; the via's first word only where more
+  than one named way joins the two, the spot only where the place has more than one; the eleven made first keep theirs), and it says what it joins: `fromPlace`, `fromSpot`, `toPlace`, `toSpot`, `via` (the
   words he reads), `park` (the stall at its end, for every destination) and `start` (the car's pose at the spot it
   leaves). Where the map draws a ramp across a street's or a freeway's lanes — an exit begun at the freeway's middle
   line, a ramp joining it there, a ramp's mouth drawn from a street's middle line — that stretch is no lane: the
-  car's line takes the ramp from where it has left the lanes and turned onto its own course.
+  car's line takes the ramp from where it has left the lanes and turned onto its own course. The S that joins a ramp
+  to its freeway lies where their pavements are one: laid further on along the merge until it keeps within 0.5 m of
+  them (of those, the gentlest). Where a ramp runs on into a wider one that another ramp joins side by side, the car
+  keeps to its own ramp's side. The bake audits every route as the checks measure it — off the pavement by more than
+  1 m, a change of slope that pushes more than 1.8 m/s² at the most the drive may go, the path through a parapet
+  (rebuilt from the tiles' decks), a wheel with no deck under it or with a kerb or a parapet under it (the checks' rays
+  down at the six wheel points, every 0.5 m, from the decks as the page draws them: `data/decks.py`) — and a route
+  that fails is held: built, not offered (`index.json` `held`, with why).
 - **On foot, and through doors.** Where a drive ends at a stall the page fades and he stands by the car — and *Tới
   ngay* (the panel) puts him at any spot of any built place, on foot, the car parked at the spot's stall when the moment
   has a car (none in 2015: he walked); *Xuống xe* gets him out where the car stands; from there
@@ -390,7 +477,7 @@ load, and what a frame may cost is checked.
 Not there yet: walking in the open world beyond a site's own area (a walker stopped by the tiles' buildings and
 kerbs) and the scooter, other cars on the road (the hotel's
 own page has a few, see Sites), more routes and sites, scenes far away (Point Vicente, Orange County), the layers of
-years. Of the streets: corners are still left pointed where an arm curves away (the script counts them), and an acute
+years. Of the streets: corners are left pointed at forks and gores (the script counts them), a one-way roadway widened for turn pockets is laid symmetric about the map's line and can reach into the other roadway (63 such stretches), and an acute
 corner between walks of two widths keeps a straight back edge. Of the parking structure: how its floors climb is guessed, its fourth to eleventh
 floors are a shell. Of the plants: one street, one kind by lot where no picture says which; no date palms, pines or
 jacarandas yet; the lawns are flat colour.
