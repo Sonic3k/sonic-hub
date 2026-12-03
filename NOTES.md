@@ -939,3 +939,28 @@ d11f205, what the browser drove this morning; scan*.mjs, proof.py, atl.mjs).
   "up to level 3" by the gate's place; the limits from route-feel.json). esa-att there: side jerk 0.37 at 1025 m
   52 km/h, wheel 335°/s, 7.7/min; the bake's: 0.36, 334.9, 7.72 — the page's clock had run before the route (319 s
   to arrive against the bake's from 0), the lights caught at another phase. Log /home/claude/esa/feel/chk-esa-att.log.
+
+## final (round 6, worker `final`, 3/12 15:05 VN; branch ai/w6-heights from 9c904d2 = dd7570d + ccefe77)
+Brief /home/claude/esa/final-brief.md. Scratch /home/claude/esa/final/ (bake1.log; cmp.py / cmp2.py: the bake against
+dd7570d's world; long.sh = tunnel's driver, paths to final/logs, kind `scene:<place>`; driverA.log / driverB.log hold
+the two commands — rerun them as they are after a restart, a finished log is skipped; pics.sh, pics/).
+- THE MERGE (conductor's, 9c904d2): conflicts NOTES.md and world.py (FELT beside the walls' constants; index.json
+  `feel` beside `fill_open`, `fill_through`), both sides kept; world.py parses.
+- THE BAKE (034eb28; 52 osm files): as expected in every number stated before it. 52 built, 45 offered, 7 held —
+  off the pavement gardena-2112-esa 1.37 m at 9052 m, gardena-2112-anza-spencer-earl 2.71 m at 8409 m; over a limit
+  att-gardena-2112 side jerk 3.65 at 2766 m, gardena-2112-amie 3.79 at 4651 m, esa-gardena-2112 3.15 at 8432 m,
+  hueoi-gardena-2112 3.11 at 2316 m, anza-gardena-2112 wheel 538°/s at 1313 m. The 40 old routes: `pts`, `y` and
+  their routes.json entries identical to dd7570d's; only `ctl`'s signal number differs (by the crossing's own nodes),
+  nothing else. Tiles 178 + 21 = 199: 54 identical, 123 only the signal number in `s`, 9_7 in c k m o p s y (the box's
+  east edge: West 157th St runs on past x 5000 — gardena's notes). index.json: cuts all 0, fill_open 0 m / 0 places,
+  decks' and heights' audits identical to dd7570d's; counts grow only with the new ground (roads 3858 → 4201 …).
+  places.json: gardena-2112 `le-duong`, West 157th Street, car [7815.23, 3757.37, 90.9], he [7809.2, 3759.54, 70.3].
+  esa-el-segundo-2015/streets.js: written anew by the bake, differing ONLY in its three signal numbers (531, 1158,
+  430 → 76594, 51281, 78556: the same rule) — kept (feel had put the old copy back); the hotel scene's checks drive it.
+- PICTURES (/home/claude/esa/final/pics, LOOKED AT): gore/ (walls' list): from the eye of att-hueoi at s 2802 the
+  fill wall runs on unbroken; from above (2440, −405) the gore is closed — the same as walls' pics-after3 (c, e, f
+  byte-identical; a, b, d the same to the eye). seat/ p_cabin_chieu_2600: in the cut between its walls, the street
+  over the tunnel ahead; 2640: inside the tunnel, its ceiling over, the far mouth lit. g2: Gardena 6/2022, on the walk
+  behind the Camry at the kerb of W 157th St. g1: at Gardena, "Quanh đây" offers Lái tới to Phở Huế Ơi and Khu AT&T
+  (both offered). g3: at Phở Huế Ơi 6/2022 the row "2112 W 157th St · nhà · sơ bộ · 4,8 km · nhà · chưa có tuyến lái
+  từ đây" with only "Tới ngay" — no "Lái tới" (hueoi-gardena-2112 is held).
