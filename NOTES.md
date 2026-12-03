@@ -707,3 +707,23 @@ baseline; tools/gdbg.py: a held route's line and legs; sim/: feel.mjs with this 
   splits mid-block at x 3538 into one-way roadways (1529205018 north, 1529205017 south); the link 1529205019 to Earl
   St leaves 1529205018 on its LEFT at x 3488; the line swings 4 m north of 1529205018's centre (an S into its right
   lane, then back left to the link). The kind the brief names: the lane plan where a way is split mid-block. Left.
+- PROOF (w2 = this tree, 81bded3, Gardena level 1, the 52 files; against b0, the same with Gardena at level 0):
+  (a) the 40 old route files BYTE-IDENTICAL; routes.json: the same 40 + 10 new. (b) 177 of the 178 old tiles
+  byte-identical; 9_7 differs in `p` (trees and parked cars along West 157th St at z ≈ 3770–3830, x 4840–5000: the
+  street now runs on east of x 5000 into built ground, and what is laid along a street is laid from its own start)
+  and `k` (one kerb strip's end at the tile's east edge, 1 cm). 21 tiles new: 10_6…17_7 (Gardena's ground and the way
+  to it, x 5000–9000) and 1_2, 1_3, 7_-3, 9_5, 9_20 (within 1 km of a new route: the rule that keeps tiles near routes).
+  streets.js as b0's. (c) places.json: gardena-2112 `le-duong` on West 157th Street, car [7815.23, 3757.37, 90.9°, 0],
+  he [7809.2, 3759.54, 70.3°], walk 30 × 1.7 m, clear 5.71 m; 12 routes by rule (to/from esa, att, amie, anza ×3
+  spots one way, hueoi). (d) audit: 10 offered, 2 held (above).
+- OVER THE CHECKS' LIMITS (feel.mjs; limits from checks.mjs: wheel < 420°/s, side jerk < 3.0 m/s³, swings < 12/min,
+  over < 0.6, lean < 2.4), by kind; pictures pics/over-*.png:
+  (1) anza-gardena-2112, wheel 537°/s at 1313 m, 10 km/h, (3803, 8212): the line ties a KNOT at Del Amo Blvd ×
+  Hawthorne Blvd — a left turn from Del Amo eastbound onto Hawthorne's northbound roadway (two one-way roadways
+  3803/3822 apart, Del Amo itself split into one-ways east of it): turns left–right–left within 100 m and loops. The
+  route builder's legs across a divided crossing — deeper; written down, not patched (the audit does not see it: the
+  line stays on pavement). The browser's "the wheel is turned, not sawn at" will fail it.
+  (2) att-gardena-2112, side jerk 3.64 at 2766 m, 36 km/h (2427.7, −459.2): the S where the 1-lane on-ramp 398789094
+  joins 769195624 (to I-405 S); 5 m sideways in ~40 m. (3) gardena-2112-amie, side jerk 3.99 at 7559 m, 55 km/h
+  (4589.1, 8157.1): a lane change on Madrona Ave 40 m after Del Amo Blvd. Both: where the lane plan puts an S — the
+  lane plan's kind; left.
