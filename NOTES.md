@@ -538,3 +538,11 @@ and a portal at each mouth. Switch while the stages are not whole: `CUTS=1` (hei
   NOTES 2: the road list changes — tunnel ways no longer street ways — so the STRtree packs another way), not heights.
 - Stage 4 (browser) started 10:48: long.sh drivers A (whole file att-hueoi, pieces 1, 3, 5, the hotel scene) and B
   (pieces 2, 4, 6, arrivals of the 24 others); logs /home/claude/esa/tunnel/logs; rerun the same command to go on.
+- The conductor's question (10:55): the dark irregular band east of La Cienega beside 159557630's east mouth (a-mouth-630-e,
+  b-cienega-above) is the map's own: highway=service, access=destination, ways 642335329 (18 nodes) and 642335337 —
+  drawn as every service way is (tiles `r`, the lighter asphalt at −0.035). Not a leftover of the streets' layout of
+  the tunnel (the cuts' audit: 0 m² of surface over a cut). Beside it the map has barrier=retaining_wall 642335273
+  and barrier=wall 642335256 — the real cut's walls, which agree with the rule.
+- Stage 4 re-ordered at the conductor's word (10:55): on 020e0b0 only the whole file (att-hueoi) and the hotel scene;
+  the pieces and arrivals were marked "NOT RUN: deferred" in their logs (driver B's piece 2 had already started and
+  runs to its end). The full re-drive follows the merge of ai/w6-order.
