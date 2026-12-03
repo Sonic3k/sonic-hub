@@ -110,3 +110,20 @@ the same reasons, as main's; offered 44 — the same 44. The world against main:
 0.025 → 0.026, lean 1.931 → 1.933, wheel 358.2 → 358.3°/s; hueoi-esa over 0.033 → 0.038, lean 1.942 → 1.948, wheel
 353.0 → 352.7°/s). Tiles, route files, routes.json, places.json, esa-el-segundo-2015/streets.js byte-identical.
 The signals' data unchanged (the cause was the decision, not the timing).
+
+## The browser (this tree, 4e0f87f, `node build.mjs` first; logs /home/claude/esa/w7/lights/chk-*.log)
+- `PART=routes ROUTES=att-esa,esa-att`: all 63 passed. att-esa 329 s, waited at 1 red light, never over a line on red;
+  esa-att 319 s, 0 red, never over a line on red.
+- `PART=routes ROUTES=gardena-2112-anza-sau-nha,amie-esa-hawthorne` (the offered routes that meet the most lights,
+  21 and 20; amie-esa-hawthorne is also where the rule's second version went over a line at 45 mph): all 58 passed;
+  each waited at 10 red lights, never over a line on red.
+- the whole file, `ROUTES=att-hueoi`: all 264 passed (the bake's-measure check: 44 offered, 8 held, each says why).
+  The doors' "built in the dark", run beside other heavy jobs: esa 5365 ms, anza 3064 ms, pho-hue-oi 7144 ms (< 9000).
+
+## Left, most important first
+1. The yellow is 3.5 s at every signal; CA MUTCD Table 4D-102(CA) asks more for approaches posted 30 mph and up (the
+   figures from memory, not read). Not the cause; written to NEED-CONDUCTOR.md as a decision.
+2. The drive's controller brakes front-loaded for a late stop (up to its 3.6 m/s², then eases): two drives in 16 now
+   reach 3.6 where they reached 2.6 (above). A stop at a constant rate would be gentler; not changed (it moves every
+   route's stops).
+3. The hand-built hotel page's own cars (esa-el-segundo-2015/town.js) have their own yellow rule; not looked at.
