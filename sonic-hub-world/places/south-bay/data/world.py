@@ -1611,6 +1611,8 @@ def way_of(wid):
     """the map's way a piece was cut from (split_by_height: '<id>#<k>', cut_ways: '<id>~<k>')"""
     return re.split('[#~]', str(wid))[0]
 
+WHOLE_JOINED = []                                                                  # (for the log: the ways cut by height whose pieces a route's lane plan took as one, route by route)
+
 def whole_ways(segs):
     """a leg's pieces for its lane plan: consecutive pieces of one way of the map joined into the way as the map has it —
     its points without the nodes a cut put in (split_by_height's '<id>@<k>': a point on the way's own line), the record
@@ -1620,7 +1622,7 @@ def whole_ways(segs):
     out = []
     for s in segs:
         if out and s['kind'] == 'r' and out[-1]['kind'] == 'r' and way_of(out[-1]['rec']['id']) == way_of(s['rec']['id']) and out[-1]['nd'][-1] == s['nd'][0] and s['fwd'] == out[-1]['fwd'] and '@' in str(s['nd'][0]):
-            o = out[-1]
+            o = out[-1]; WHOLE_JOINED.append(way_of(s['rec']['id']))
             o['p'] = o['p'][:-1] + s['p'][1:]; o['nd'] = o['nd'][:-1] + s['nd'][1:]; o['recs'] = o['recs'] + [s['rec']]
             continue
         out.append(dict(s, recs=[s['rec']]) if s['kind'] == 'r' else dict(s))
@@ -2658,7 +2660,7 @@ def main():
         except (SystemExit, AssertionError) as e:                                   # (a route the map gives no way for, or whose own asserts fail: held with why, the bake goes on)
             if spec.get('rule') != 'quickest' and not spec['toPlace'] in found and not spec['fromPlace'] in found: raise
             failed.append(dict(id=spec['id'], fromPlace=spec['fromPlace'], toPlace=spec['toPlace'], toSpot=spec['toSpot'], why=['the builder could not make it: %s' % (e,)])); print(' route %s FAILED: %s' % (spec['id'], e), flush=True); continue
-        print(' route %s in %.0f s' % (spec['id'], time.time() - t1), flush=True)
+        print(' route %s in %.0f s' % (spec['id'], time.time() - t1) + (' · ways cut by height planned whole: %s' % sorted(set(WHOLE_JOINED)) if WHOLE_JOINED else ''), flush=True); WHOLE_JOINED.clear()
     # where his car is put at the end of a route home no car of the street's stands (those were put along the kerbs
     # first): none within a car's length and a metre of it, front or back, in its own lane of parking
     gone = 0
