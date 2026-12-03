@@ -2731,6 +2731,9 @@ def ground_with_cuts(tiles, roads):
             want += b - a; m = SPoint(*at(r['p'], r['cl'], (a + b) / 2)[0])
             if ctree is None or not len(ctree.query(m.buffer(0.5), predicate='intersects')): bare += b - a
     A['tunnel: m covered by the heights'] = round(want, 1); A['audit: a covered stretch without a ceiling, m'] = round(bare, 1)
+    # a place's walking ground (the sites' areas, the boxes round home, the hotel place's ground) over an open cut
+    grounds = [sbox(a, b, c, d) for a, b, c, d in SITE_GROUND] + [sbox(x0, z0, x1, z1) for x0, x1, z0, z1 in WALK_AREAS] + [sbox(*ESA_GROUND)]
+    A['audit: places\' walking ground over an open cut'] = sum(1 for g in grounds if g.intersection(F).area > 0.01)
     # a street broken over a covered tunnel: along each way on the ground that crosses a covered stretch, every metre
     # over it — its roadway across (its half width less 0.3 m) paved, and what lies a metre beyond each of its edges (a
     # median, a walk, a planted strip, nothing) as it is 8 m before and 8 m after the tunnel's footprint, where those two agree
