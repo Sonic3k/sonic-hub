@@ -1859,16 +1859,27 @@ def roadway_first(roads, bands, bsrc, polys, psrc, corners, csrc, figures, fsrc,
           mtree = shapely.STRtree(made) if made else None
           for cx, cz in cells:
             core = shapely.box(cx * ISLE_CELL, cz * ISLE_CELL, (cx + 1) * ISLE_CELL, (cz + 1) * ISLE_CELL); win = core.buffer(ISLE_MARGIN, join_style='mitre')
-            ids = [i for i in by_thing(full.query(win), pieces) if layer[i] == lay]
-            if not ids or not any(core.intersects(pieces[i]) for i in ids): continue
-            U = shapely.union_all([pieces[i] for i in ids]); inner = win.buffer(-(2 * rad + 1.0), join_style='mitre')
-            G = U.buffer(rad, quad_segs=3).buffer(-rad, quad_segs=3).difference(U)
-            if mtree is not None:
-                mids = by_thing(mtree.query(win), made)
-                if mids: G = G.difference(shapely.union_all([made[k] for k in mids]).buffer(0.05))
+            def room(win):
+                """the room between roadways that run close, within win less what a closing can reach from outside it"""
+                ids = [i for i in by_thing(full.query(win), pieces) if layer[i] == lay]
+                if not ids: return None, None
+                U = shapely.union_all([pieces[i] for i in ids])
+                G = U.buffer(rad, quad_segs=3).buffer(-rad, quad_segs=3).difference(U)
+                if mtree is not None:
+                    mids = by_thing(mtree.query(win), made)
+                    if mids: G = G.difference(shapely.union_all([made[k] for k in mids]).buffer(0.05))
+                return G, win.buffer(-(2 * rad + 1.0), join_style='mitre')
+            G, inner = room(win)
+            if G is None: continue
             for p in sorted(polys_of(G), key=gkey):
                 if p.area < 2.0 or not core.contains(p.representative_point()): continue
-                if not inner.contains(p): audit['islands between roadways too long for their window (left out)'] += 1; WHERE.append(('island too long for its window', round(p.centroid.x, 1), round(p.centroid.y, 1))); continue
+                grow = 0; inn = inner
+                while not inn.contains(p) and grow < 8:                         # (a room longer than its window: looked at again in a window round it, grown till it holds it whole)
+                    grow += 1; w2 = p.envelope.buffer(ISLE_MARGIN * grow, join_style='mitre'); G2, inn2 = room(w2); rp = p.representative_point()
+                    if G2 is None: break
+                    inn = inn2; p = next((p2 for p2 in polys_of(G2) if p2.contains(rp)), p)
+                if not inn.contains(p): audit['islands between roadways too long for their window (left out)'] += 1; WHERE.append(('island too long for its window', round(p.centroid.x, 1), round(p.centroid.y, 1))); continue
+                if p.area < 2.0 or not core.contains(p.representative_point()): continue   # (a room is the window's whose square holds its own representative point: once, whichever windows it runs through)
                 p = canon(p)
                 near = [things[k] for k in by_thing(ttree.query(p), things)] if ttree is not None else []
                 rest = p.difference(shapely.union_all(near)) if near else p
