@@ -71,3 +71,34 @@ or a parting, the wider's end cross-section reaches past the narrower decks' edg
 - Tiles changed: 30 — -1_-2 df, -1_-3 f, 0_-2 fx, 1_-2 fx, 2_-2 fx, 3_-2 dfx, 4_-1 dfx, 4_-2 dfx, 4_-3 dfx, 4_-4 fx,
   4_0 fx, 4_1 fx, 4_2 dfx, 4_3 fx, 4_4 dfx, 4_5 dfx, 5_-1 fx, 5_-2 dfx, 5_-3 fx, 5_6 fx, 6_-3 dfx, 6_6 f, 6_7 dfx,
   7_-3 fx, 7_8 dfx, 8_8 df, 8_9 dfx, 9_10 fx, 9_11 f, 9_9 f. Everything else byte-identical (esa streets.js too).
+- bake6 (code after 49c5d71): end closures carry a fascia flag (`x`[6]: a bridge drawn or a foot on paving → a 1.6 m
+  fascia, no wall to the ground); the page keeps the fill wall and fascia at the deck's edge under an outer rail.
+  24 tiles changed, key x only; index.json only `tiles` sizes; audits and feel as bake5.
+
+## 5. The browser (scratch whole*.log, routes*.log)
+- On 49c5d71: PART=routes ROUTES=att-anza-1a,att-anza-2a,hueoi-att (the corridor's two gores — Inglewood exit, Hawthorne
+  exit — and the knot at (790, −927) where bake1–4 failed): 82/82. Whole file ROUTES=att-hueoi (passes the gore at
+  (2429, −403) at s ≈ 2802): 264/265 — the edge check PASS, the rays from the driver's eye 228096 PASS; the one FAIL: "no
+  wall … stands on a street" 8 — end closures' walls down onto streets under bridge ends ((800, −911), (1012, −906),
+  (1520, −867), (2291, 2333), (2517, −1055) …) and outer rails' walls moved 0.45 m out: fixed in bake6 (above).
+- Whole file on bake6: see the report / whole2.log.
+
+## 6. Pictures (/home/claude/esa/w7/parapet/pics/{before,after}, mosaic-before1.png, mosaic-after1.png; LOOKED AT)
+- Gore (2428, −400) from above 60 m / 25 m: before the deck's west edge bare; after a dark rail line along it to where
+  the two decks part. Oblique e1: before the near parapet stops ~25 m and the edge runs bare over the new wall, then a
+  parapet again; after the rail runs on unbroken (a 0.45 m jog where the old parapet, inside the edge, meets the new
+  rail, outside it). From the driver's eye (s 2812 toward it): the far wall's top, notched before, is whole.
+- Hawthorne exit (3686, 4055): a yellow cushion of five barrels in front of the nose where the two rails begin (c3, e2).
+  Inglewood exit (2851, 3338): the rail start at (2922.9, 3404.4) begins alone (no partner within 3 m) — left blunt.
+- Closed end (2259, 906): before the fill's end open, the ground seen inside; after a wall and rail across it (d2: the
+  closure is a dark fascia block — the end is drawn as a bridge there; plain, looks heavy).
+
+## Left (most important first)
+1. 46 rail starts left blunt (index.json rail_starts, 'begins alone'), the Inglewood exit's among them: they begin where
+   a deck's edge comes out past another's whose own parapet/rail ends further off than 3 m / 8 m, or at an exit whose
+   ramp keeps its old parapet: the nose rule pairs only within 3 m. Ramps drawn from their freeway's middle line (1_-2
+   #0 at (790, −927)) make the outer edge jump: the shape of entrances and exits (another worker's) is the cause.
+2. The jog (0.45 m) where an old parapet (inside the edge) meets a new rail (outside it).
+3. GUESSED: the cushion's shape (A81A not read), CUSH_D 0.9, 5 rows, CUSH_PAIR 3 m, RAIL_ON 8 m, KERB_UP 0.15 (HDM, from
+   memory, not read); barrels as boxes square to the axes.
+4. The 9 ends at the data's edge; the 51 half metres of wall through a lower deck (as round 6: same places).
