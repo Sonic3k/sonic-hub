@@ -675,3 +675,58 @@ outlines, rdiff.py route lines; p0c/p0d … the scratch bakes and their logs). C
   is; (2) B's harsher test: a mid-block cut still moves lines at four places (guessed: the streets' lane profile at
   a way's end) — only if cuts on the ground ever come; (3) the float-only order dependences listed (areas against
   thresholds) left as they are.
+
+## walls (round 6, worker `walls`, 3/12 12:30 VN; branch ai/w6-heights from 511cd91)
+Brief /home/claude/esa/walls-brief.md. Scratch /home/claude/esa/walls/ (openfill.py / openfill2.py: the open sides
+counted from a world's tiles, independently of the bake; ends.py: open piece ends; near.py: a tile's deck points near a
+place; prof3.py–prof5.py, profiles2.txt: the climb-level-climb chains on tunnel/cuts.pkl; ray.mjs: the first face a
+ray meets; pics.json, pics-before (511cd91's world, built in walls/before), pics-after (67bc97b), pics-after3 (b805320);
+bake1–3.log; logs (on 67bc97b), logs3 (on b805320); chain3.sh = the proof driver, rerun the same two lines in
+chain3A.log/chain3B.log's place to go on).
+
+### 1. The kind, counted before any change (511cd91's tiles, openfill.py)
+- A deck on fill leaves out its parapet — and so its wall — on a side another deck joins (structure(): the two are one
+  pavement). Right only where its edge lies in the other's fill; where they part (a gore) or one reaches past the other
+  the edge is the outside of both fills and nothing closed it. Over the map: 2806.7 m open in 202 places (the gore at
+  (2429, −403): 4_-1 #4 R from pt 17 and #8 R, 26 m; I-405 by (2456, −1900) — the median slot between the carriageways,
+  4_-4 #0/#10 L; the ramps' gores along I-405 and I-105). Tunnel's proposal (left out only where the other deck's OWN
+  outer side has a wall) is not enough: at a gore neither has, and a deck reaching 0.1 m past another (4_-4 #0 by #10)
+  needs the wall on the outer edge only. The rule is about where the EDGE lies, below.
+
+### 2. The rule (world.py walls_closing_fill; tilework.js) — commits 67bc97b, b805320
+- On the pieces as the page draws them (after merge_pieces): a side segment off the ground, not a bridge's span, with
+  no parapet, gets a wall closing its fill (bits 26 left / 27 right of its first point) wherever its edge, FILL_SEAM
+  0.2 m outside, is not in another deck on fill at its height (−0.15 … +1.6 m; a bridge's span is no fill). So no wall
+  inside a fill two decks share; feet on paving: no wall (walls_as_drawn tests these too), fascia + the fill's underside.
+- structure() puts a point where an edge goes into or out of another's fill (fill_beside, the map's lines and deck()
+  widths): 229, never in a way's end segment or one at a tile's edge (bake1 without that: 97 deck ends not squared, 13
+  routes held for a wheel in the wedge at I-405's joints by (3744, 4058)).
+- WALL_UP 0.005 (b805320): the wall wherever the deck is above the ground, not from 0.25 m (the parapet's start): on
+  67bc97b the ray check was 63 → 9 rays, all through the 0.13–0.25 m under the low end of 4_-1 #1 at (2393, −424).
+- Audits (bake3, index.json `fill_open`, `fill_through`): open at its side 0 m, 0 places (expected 0, stated before);
+  walls closing fill 3117 m, of them 189 m within another's fill where two edges cross (≤ ~1 m each); sides closed by
+  the underside (foot on paving) 692 m; walls over a lower deck 50 half metres — all at decks already in the decks'
+  audits as lying over one another / clearance short (Hawthorne knot 7_-3 (3912, −1233…−1217), (2155, 2524),
+  (3965, 4188), (2533, −405)): the step face between two decks 0.15–1.6 m apart. Walks over a deck edge 0; points where a
+  wall would stand on paving 1564 → 1667 (the low ends now tested); not squared 2 (as before). openfill2.py at 0.3 m:
+  16.9 m in 20 places, each a seam 0.2–0.3 m wide whose far deck's own wall closes it.
+- Bake3: 40 offered, 0 held, route files and routes.json byte-identical; cuts' audits all 0. Tiles changed vs 511cd91:
+  29 (-1_-3 -2_-2 0_-2 1_-2 3_-2 4_-1 4_-2 4_-3 4_-4 4_0 4_1 4_2 4_3 4_4 4_5 5_-1 5_-2 5_-3 5_6 6_-3 6_6 6_7 7_7 7_8
+  8_8 8_9 9_10 9_11 9_9).
+
+### 3. "Ramps that climb, level off and climb again" (decks.py ramp_profiles)
+- History: 1 at a92a50f (759217280 at 5.2 m, tied to 13266310 at the split); 2 at 094a9c4 — Atwood Way's entry
+  181892526 at (907, −668), from the yield order, not the tunnels; 3 at 020e0b0: 159767536 at (2388, −507).
+- 159767536: a chain of 17 links, 2.6 km between two fixed points (6.6 m at (3185, −1061), 0 m at (2026, 728)) through
+  the tunnel 159557645: 6.6 → 1.5 level → 0.3 → down 8 % → −6.67 m covered 500 m → up 8 % → 0.3 level → up 2.8 % → 6.6
+  → down to 0. The low counted was the climb OUT of the cut (8 % up on a stretch falling overall): a cut's profile.
+  True statement: a tunnel's covered stretch is held at its cover — a fixed point, as a node it shares. With it: that
+  entry gone; the two sides judged on their own show (3019, −1012) at 1.5 m and (2391, −333) at 0.3 m, each where the
+  chain is one surface with another link (759220274; 770931033/770931034) at a split — the same kind as the two kept.
+  Bake: 4 (offline on cuts.pkl 5: (2514, −1064) by 159604007, not in the bake's heights).
+
+### 4. Pictures (LOOKED AT)
+- pics-before: from the eye of att-hueoi at s 2802 along the ray (45°): a gap between the fill walls, trees seen
+  through it, the far wall's top from behind; oblique: the west wall stops and the gore stands open. pics-after(3): the
+  wall runs on unbroken; from above the decks unchanged. A parapet does not run along the new walls (the edge of the
+  union of two decks at a gore has none: not this fault, left).
