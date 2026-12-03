@@ -393,12 +393,11 @@ export function makeBuilder() {
           // decks taken together at its height, where it parts from another deck: a rail stands on it as a parapet does)
           const rail = k => k >= 0 && k < n - 1 && (((F[k] & bit) && (F[k + 1] & bit)) || ((f[9 + 4 * k] >> (bit === 1 ? 28 : 29)) & 1) === 1);
           // (a rail on an outer edge — not a parapet that stood — stands just OUTSIDE the paving, its traffic face rising from
-          // the deck's edge, its back on the fill's wall: the paved surface ends at the barrier's face. Inside the edge it
+          // the deck's edge, its back overhanging the fill's wall (which stays at the edge, where its foot was tested): the paved surface ends at the barrier's face. Inside the edge it
           // stood in the way of the wheels where a ramp drawn from its freeway's middle line has its lane on the drawn
           // shoulder — (789, −927), 10 routes held in bake3)
           const sh = rail(i) && !((F[i] & bit) && (F[j] & bit)) ? s * 0.45 : 0;
           const on = rail(i), [ax, az] = at(i, o + sh), [bx, bz] = at(j, oj + sh), [cx, cz] = at(i, o + sh - s * 0.45), [dx, dz] = at(j, oj + sh - s * 0.45), [ex, ez] = at(i, o + sh - s * 0.22), [gx, gz] = at(j, oj + sh - s * 0.22);
-          if (sh && br && (up(H[i]) || up(H[j]))) quad(conc, [cx, H[i] - 1.6, cz], [dx, H[j] - 1.6, dz], [bx, H[j] - 1.6, bz], [ax, H[i] - 1.6, az], 0, -1, 0, CONC.pier);   // (the soffit under it, on a bridge's span)
           const nx = RX[i] * s, nz = RZ[i] * s;
           const pa = ph(i), pb = ph(j);
           if (on && (pa > 0 || pb > 0)) {                                             // the parapet: a Caltrans concrete rail, 0.86 m
@@ -409,9 +408,11 @@ export function makeBuilder() {
             if (pa > 0.02 && (i === 0 ? false : !rail(i - 1))) quad(conc, [cx, H[i], cz], [ex, H[i] + pa, ez], [ax, H[i] + pa, az], [ax, H[i], az], -RZ[i], 0, RX[i], CONC.rail);
             if (pb > 0.02 && (j === n - 1 ? false : !rail(j))) quad(conc, [dx, H[j], dz], [gx, H[j] + pb, gz], [bx, H[j] + pb, bz], [bx, H[j], bz], RZ[j], 0, -RX[j], CONC.rail);
           }
+          { const [ax, az] = at(i, o), [bx, bz] = at(j, oj);                         // (the fascia and the fill's wall at the deck's edge, as before — tested there for paving, walls_as_drawn; a rail outside the edge overhangs it)
+          if (sh) quad(conc, [cx, H[i], cz], [dx, H[j], dz], [bx + nx * 0.45, H[j], bz + nz * 0.45], [ax + nx * 0.45, H[i], az + nz * 0.45], 0, -1, 0, CONC.rail);   // (the rail's underside, over the edge)
           if ((on || (close && !br)) && (br || !free) && (up(H[i]) || up(H[j]))) quad(conc, [ax, H[i], az], [bx, H[j], bz], [bx, H[j] - 1.6, bz], [ax, H[i] - 1.6, az], nx, 0, nz, CONC.deck);   // its fascia
           if ((on || close) && !br && free && (D[i] > 0.005 || D[j] > 0.005)) quad(conc, [ax, H[i], az], [bx, H[j], bz], [bx, Math.min(Y.base, H[j]), bz], [ax, Math.min(Y.base, H[i]), az], nx, 0, nz, CONC.wall,   // (its foot no lower than its top: where the segment comes up out of a cut one end is below the base, and the face was a bow-tie, half of it inside out)
-            [S[i] / 3, H[i] / 3, S[j] / 3, H[j] / 3, S[j] / 3, 0, S[i] / 3, 0]);   // fill held by walls
+            [S[i] / 3, H[i] / 3, S[j] / 3, H[j] / 3, S[j] / 3, 0, S[i] / 3, 0]); }   // fill held by walls
         }
         if ((br || nowall(64) || nowall(128)) && !hide && (up(H[i]) || up(H[j]))) quad(conc, [lx0, H[i] - 1.6, lz0], [rx0, H[i] - 1.6, rz0], [rx1, H[j] - 1.6, rz1], [lx1, H[j] - 1.6, lz1], 0, -1, 0, br ? CONC.pier : CONC.wall);   // the soffit (under fill with a side left open: the fill's underside)
         /* below the ground (a depressed roadway): in an OPEN CUT a retaining wall each side from the roadway up to the
@@ -453,7 +454,8 @@ export function makeBuilder() {
       const ax = e[0] / 10, az = e[1] / 10, bx = e[2] / 10, bz = e[3] / 10, l = Math.hypot(bx - ax, bz - az); if (l < 0.01) continue;
       const rx = -(bz - az) / l, rz = (bx - ax) / l, h = e[4] / 100 + Y.street + 0.012, p = 0.86 * Math.max(0, Math.min(1, (h - Y.street - 0.25) / 0.75)), ph = p < 0.05 ? 0 : p;
       const P = (x, z, o, y) => [x + rx * o, y, z + rz * o];
-      quadX(conc, P(ax, az, 0, h), P(bx, bz, 0, h), P(bx, bz, 0, Math.min(Y.base, h)), P(ax, az, 0, Math.min(Y.base, h)), -rx, 0, -rz, CONC.wall);   // (the wall, facing out)
+      if (e[6]) quadX(conc, P(ax, az, 0, h), P(bx, bz, 0, h), P(bx, bz, 0, h - 1.6), P(ax, az, 0, h - 1.6), -rx, 0, -rz, CONC.deck);   // (a fascia: a bridge drawn there, or the wall's foot would be on paving)
+      else quadX(conc, P(ax, az, 0, h), P(bx, bz, 0, h), P(bx, bz, 0, Math.min(Y.base, h)), P(ax, az, 0, Math.min(Y.base, h)), -rx, 0, -rz, CONC.wall);   // (the wall, facing out)
       if (ph > 0) {
         quadX(conc, P(ax, az, 0.45, h), P(bx, bz, 0.45, h), P(bx, bz, 0.22, h + ph), P(ax, az, 0.22, h + ph), rx * 0.9, 0.42, rz * 0.9, CONC.rail);
         quadX(conc, P(ax, az, 0.22, h + ph), P(bx, bz, 0.22, h + ph), P(bx, bz, 0, h + ph), P(ax, az, 0, h + ph), 0, 1, 0, CONC.rail);

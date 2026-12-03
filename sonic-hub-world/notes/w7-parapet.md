@@ -50,3 +50,24 @@ or a parting, the wider's end cross-section reaches past the narrower decks' edg
   cross-section, 0.3 m beyond, every 0.25 m from FILL_SEAM inside its edges; each open stretch gets a wall down to the
   ground and a rail on it (`x`: A, B dm, h cm, piece). The open ends are notches where a wider deck meets narrower ones
   at a merge or a parting (its end reaches past their edges), never a whole end: a wheel cannot reach them from a lane.
+
+## 4. Bakes (scratch bake0–bake5.log) and what each taught
+- bake0 = the audit alone (before numbers above). bake1: cushions at every rail start: one stood in a ramp's lane at
+  (793, −926), 10 routes held. bake2/3: cushions only at a nose — the rail itself then stood in the wheels' way there
+  (bake3, 10 held): the ramp 1_-2 #0 is drawn from its freeway's middle line, its lane is on the drawn shoulder of #9,
+  and the routes drive 0.4 m from #9's edge. bake4: the rail stands just OUTSIDE the paving (its face at the edge): 2
+  wheel hits left, both where one segment's rail stood on the part still joined. bake5: a point put where a side goes
+  from joined to open within a segment, on every deck (60 points): held 8 = the 8 Gardena routes held before.
+- AFTER (bake5, 49c5d71): open edge 0 m, 0 places (corridor 0); ends open not at the data's edge 0; at the data's edge
+  9 (left: the map goes on). Rails on outer edges 3142 m (726 segments); ends closed 45 (128 m); crash cushions 14 (70
+  barrels); rail starts facing traffic 83: 22 go on from another rail's end, 46 left blunt (a rail beginning alone — no
+  gore; listed in index.json rail_starts), the rest at the 14 noses (some noses take two).
+- Driving: routes.json and all 44 route files byte-identical; index.json `feel` identical; held the same 8 (Gardena,
+  held before for their own reasons); routes' audit: path crosses a parapet 0, wheel where no deck 0, wheel on a kerb or
+  parapet 4 (the Gardena 4, as before).
+- Other counts moved by the 60 points: walls closing fill 3117 → 3116 m, within another's fill 189 → 190 m, sides closed
+  by the underside 692 → 708 m, wall through a lower deck 50 → 51 half metres (the Hawthorne knot (3901, −1220), (2154,
+  2524): the same places); decks' audits same counts, two places' point numbers by one.
+- Tiles changed: 30 — -1_-2 df, -1_-3 f, 0_-2 fx, 1_-2 fx, 2_-2 fx, 3_-2 dfx, 4_-1 dfx, 4_-2 dfx, 4_-3 dfx, 4_-4 fx,
+  4_0 fx, 4_1 fx, 4_2 dfx, 4_3 fx, 4_4 dfx, 4_5 dfx, 5_-1 fx, 5_-2 dfx, 5_-3 fx, 5_6 fx, 6_-3 dfx, 6_6 f, 6_7 dfx,
+  7_-3 fx, 7_8 dfx, 8_8 df, 8_9 dfx, 9_10 fx, 9_11 f, 9_9 f. Everything else byte-identical (esa streets.js too).

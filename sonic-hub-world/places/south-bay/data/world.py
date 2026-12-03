@@ -2816,8 +2816,8 @@ def rails_on_outer_edges(tiles, counts, within):
     deck goes on into; where a rail already stood nothing changes.
     THE RULE for an end: a piece off the ground ends against another surface at its height, at the data's edge, or
     closed: where its end cross-section (0.3 m beyond it, every 0.25 m across, from FILL_SEAM inside its edges) is open to a drop, that stretch of the end
-    gets a wall down to the ground and a rail on it (the tile's `x`: [x0, z0, x1, z1 (dm, in the tile), h (cm), the
-    piece], tilework.js), and the end's point the bit END_CLOSED — the same edge rule, across the end."""
+    gets a wall down to the ground (a fascia where it is drawn as a bridge or its foot is on paving) and a rail on it
+    (the tile's `x`: [x0, z0, x1, z1 (dm, in the tile), h (cm), the piece, 1 for a fascia], tilework.js), and the end's point the bit END_CLOSED — the same edge rule, across the end."""
     # first, a point where a side's edge goes from joined to open within a segment (and back), as structure() puts one
     # for a deck on fill (fill_beside) — here for every deck, a bridge drawn too: else the rail of the whole segment
     # stood on the part still joined, across the other deck's pavement (bake4: (790, −927), 10 routes held). Not within
@@ -2889,7 +2889,7 @@ def rails_on_outer_edges(tiles, counts, within):
             for a, b in runs:
                 A = (X[i] + R[i][0] * os_[a], Z[i] + R[i][1] * os_[a]); B = (X[i] + R[i][0] * os_[b], Z[i] + R[i][1] * os_[b])
                 if e == 0: A, B = B, A                                                  # (written so that the rail's face, to the right of A → B, faces back onto the deck)
-                t_.setdefault('x', []).append([int(round((A[0] - ox) * 10)), int(round((A[1] - oz) * 10)), int(round((B[0] - ox) * 10)), int(round((B[1] - oz) * 10)), int(round(H[i] * 100)), fi])
+                t_.setdefault('x', []).append([int(round((A[0] - ox) * 10)), int(round((A[1] - oz) * 10)), int(round((B[0] - ox) * 10)), int(round((B[1] - oz) * 10)), int(round(H[i] * 100)), fi, 1 if FL[i] & (32 | 64 | 128) else 0])   # (last: 1 — a bridge drawn there, or a wall's foot on paving: a fascia, no wall down to the ground — a wall of fill never stands on paving; the whole file's check found 8 on a street, bake5)
                 m_end += math.hypot(B[0] - A[0], B[1] - A[1])
             F[9 + 4 * i] |= END_CLOSED; FL[i] |= END_CLOSED; n_end += 1
     # THE NOSE: where such a rail begins at height facing the traffic of its own deck (a freeway's or a ramp's: one way,
