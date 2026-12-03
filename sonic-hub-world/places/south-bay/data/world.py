@@ -83,7 +83,7 @@ index.json also holds `streets`: what streets.py counted of what it laid out (cr
 by the rule, limit lines, corners, kerb…) and of what must never be (a limit line inside a crosswalk, a corner whose
 outline crosses itself…) — places/south-bay/checks.mjs holds the tiles to it.
 """
-import sys, os, re, math, time, json, heapq, bisect, hashlib, collections, xml.etree.ElementTree as ET
+import sys, os, re, math, time, json, heapq, bisect, hashlib, collections, subprocess, tempfile, xml.etree.ElementTree as ET
 
 LAT0, LON0 = 33.92290, -118.39500
 KX = math.cos(math.radians(LAT0)) * 111320.0; KZ = 110574.0
@@ -2195,12 +2195,12 @@ def route(W, roads, service, S, spec):
             over = lambda i: (p[i][0] - qx) * u[0] + (p[i][1] - qz) * u[1]            # how far past the line a point of the path is
             c = next((i for i in range(1, len(p)) if math.hypot(p[i][0] - qx, p[i][1] - qz) < 25 and over(i - 1) <= 0 < over(i) and math.cos(th[i]) * u[0] + math.sin(th[i]) * u[1] > 0.5), None)
             if c is None: continue
-            if ctl and ctl[-1][2] == j['ctl'] and cl[c] - ctl[-1][0] < 60: continue    # (the same crossing again)
+            if ctl and ctl[-1][2] == j['sig'] and cl[c] - ctl[-1][0] < 60: continue    # (the same crossing again)
             # the path is the back axle's and the bumper is 3.75 m ahead of it: it stops half a metre short of the line
             cross = cl[c - 1] + (cl[c] - cl[c - 1]) * -over(c - 1) / max(1e-9, over(c) - over(c - 1))
             at_stop = cross - 4.25; bx, bz = at(p, cl, at_stop)[0]; bump = (bx + u[0] * 3.75 - qx) * u[0] + (bz + u[1] * 3.75 - qz) * u[1]
             assert -0.8 < bump < -0.05, ('the car would not stop at the line', spec['id'], round(at_stop, 1), round(bump, 2))
-            ctl.append([round(at_stop, 1), 0 if j['signal'] else 1, j['ctl'], 0 if abs(u[1]) >= abs(u[0]) else 1])
+            ctl.append([round(at_stop, 1), 0 if j['signal'] else 1, j['sig'], 0 if abs(u[1]) >= abs(u[0]) else 1])
     # a gate on a part drawn by hand (the arm at a parking structure's portal): the bumper stops half a metre short of it
     for gx, gz in spec.get('gates', ()):
         c = next((i for i in range(1, len(p)) if abs(p[i][1] - gz) < 2.0 and (p[i - 1][0] - gx) * (p[i][0] - gx) <= 0 and yy[i] < 0.5), None)
@@ -2215,7 +2215,7 @@ def route(W, roads, service, S, spec):
         assert c is not None, ('the path does not pass a signal it was given', spec['id'], sx, sz)
         j = min((q for q in S['junctions'] if q['signal']), key=lambda q: math.hypot(q['p'][0] - sx, q['p'][1] - sz))
         assert math.hypot(j['p'][0] - sx, j['p'][1] - sz) < 60.0, ('no signal near a point said to be governed by one', spec['id'], sx, sz)
-        ctl.append([round(cl[c] - 4.25, 1), 0, j['ctl'], 0 if abs(math.sin(th[c])) >= abs(math.cos(th[c])) else 1])
+        ctl.append([round(cl[c] - 4.25, 1), 0, j['sig'], 0 if abs(math.sin(th[c])) >= abs(math.cos(th[c])) else 1])
     # the turns, for the indicators: where the heading swings more than 35°
     hd, W12 = th, 12 * PM                                                          # 12 m of line
     tl, i = [], 0
@@ -2631,7 +2631,8 @@ SITE_GROUND = [tuple(a) for a in HUEOI['walk']['area'] + AMIE['walk']['area']] +
 # Mariposa east and west: the ends of those roadways just beyond that place's ground), and the speed they keep (m/s).
 ESA_TRAFFIC = [((-125.6, -279.9), (-116.5, 281.2), 15.0), ((-100.7, 267.9), (-108.5, -335.6), 15.0), ((-309.0, -79.5), (781.4, -80.3), 12.0), ((781.4, -80.3), (-309.0, -79.5), 12.0)]
 ESA_DIR = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'esa-el-segundo-2015'))
-ROUTE_AUDIT, HELD_ROUTES, DECK_AUDIT = {}, [], {}
+FEEL_KEYS = ('arrived', 'over', 'lean', 'straightM', 'wheelOnStraight', 'rollOnStraight', 'sideOnStraight', 'yawOnStraight', 'perMin', 'wheelRate', 'wheelRateAt', 'sideJerk', 'sideJerkAt', 'pedal', 'events', 'jerk', 'stops', 'redRun', 'off', 'gate', 'garGrade', 'garGradeRate', 'yTop', 'grade', 'push', 'pushAt')   # (what index.json `feel` keeps of each route's measures)
+ROUTE_AUDIT, HELD_ROUTES, DECK_AUDIT, FELT = {}, [], {}, {}   # (FELT: each built route's measures as driven, feel())
 CLOSE_L, CLOSE_R = 1 << 26, 1 << 27       # a point's bits (walls): the segment from it to the next has a wall closing its fill on the left, right, where no parapet stands (tilework.js)
 WALL_UP = 0.005                           # m (walls): a deck's side is closed by its wall wherever it stands above the ground — not only from 0.25 m up, where its parapet begins: the 0–0.25 m under a ramp's low end was open, and an eye in the cut beside it saw in under the deck to the back of its far wall (esa-amie-inglewood 3254 m, bake walls/bake2)
 FILL_SEAM = 0.2                           # m: a deck's edge is in another's fill where the point this far outside it is (a seam narrower than this between two decks side by side is taken as closed)
@@ -2932,7 +2933,18 @@ def ground_with_cuts(tiles, roads):
     return F
 
 def on_site(x, z): return any(a <= x <= c and b <= z <= d for a, b, c, d in SITE_GROUND)
-def audit(r, walls=None, down=None):
+def feel(routes):
+    """how each route drives, measured with the page's own driving (engine/world/drive.js) by tools/route-feel.mjs against
+    the limits the browser's checks read too (tools/route-feel.json) → {id: {m: measures, why: [what is over a limit]}}.
+    The motion is the page's: a stand-in written here would drift from it. Without node the bake fails — it never skips."""
+    tool = os.path.join(HERE, '..', '..', '..', 'tools', 'route-feel.mjs')
+    with tempfile.NamedTemporaryFile('w', suffix='.json', delete=False) as f: json.dump(routes, f, separators=(',', ':')); name = f.name
+    try: out = subprocess.run(['node', tool, name], capture_output=True, text=True)
+    except FileNotFoundError: raise SystemExit('the routes\' feel: no node to run tools/route-feel.mjs — a route\'s motion is measured with the page\'s own driving, or the bake does not finish')
+    finally: os.remove(name)
+    if out.returncode: raise SystemExit('the routes\' feel: tools/route-feel.mjs failed:\n' + out.stderr)
+    return json.loads(out.stdout)
+def audit(r, walls=None, down=None, felt=None):
     """what is wrong with a route's line, as the checks measure it → [why, …] (empty: nothing)"""
     why = []
     if down is not None:                                                          # a deck under every wheel, and no kerb or parapet: the checks' rays down at the six wheel points, every 0.5 m (decks.py)
@@ -2943,18 +2955,7 @@ def audit(r, walls=None, down=None):
     if walls is not None:
         hit = through_parapet(r, walls)
         if hit: why.append('the path crosses a parapet %d time(s) (at %s)' % (len(hit), ', '.join('%.0f m (%.0f, %.0f)' % q for q in hit[:4])))
-    if r.get('y'):                                                                # (the push a change of slope gives at the most the street allows: v² · how fast the slope turns, the slope over 3 m as the page takes it)
-        y = [v / 1000.0 for v in r['y']]; n = len(y); lim = r['lim']; li = 0; worst = (0.0, 0.0); vv = []
-        for i in range(n):                                                         # (the speed the drive may have: the street's, what the bend takes, braking 1.7 and pulling away 1.45 m/s², as drive.js)
-            while li + 1 < len(lim) and lim[li + 1][0] <= i * 0.5: li += 1
-            vv.append(min(lim[li][1], math.sqrt(1.9 / max(1e-4, abs(r['k'][i] / 1e6)))))
-        for i in range(n - 2, -1, -1): vv[i] = min(vv[i], math.sqrt(vv[i + 1] ** 2 + 2 * 1.7 * 0.5))
-        for i in range(1, n): vv[i] = min(vv[i], math.sqrt(vv[i - 1] ** 2 + 2 * 1.45 * 0.5))
-        g = [(y[min(n - 1, i + 3)] - y[max(0, i - 3)]) / max(0.5, 0.5 * (min(n - 1, i + 3) - max(0, i - 3))) for i in range(n)]
-        for i in range(1, n):
-            p = vv[i] ** 2 * abs(g[i] - g[i - 1]) / 0.5
-            if p > worst[0]: worst = (p, i * 0.5)
-        if worst[0] > 1.8: why.append('a change of slope pushes %.1f m/s² (at %.0f m)' % worst)   # (at the MOST the drive may go there: an upper bound — the checks measured 1.30 on the routes home where this says 1.52 — so the gate is 1.8; the checks' 1.5 stays theirs)
+    if felt is not None: why += felt['why']                                       # (how it drives — the page's own driving against the checks' limits, feel(); it took the place of an estimate of the slope's push here, the same kind)
     return why
 def main():
     out = sys.argv[1]; W = World(sys.argv[2:])
@@ -3067,11 +3068,12 @@ def main():
     # no route brings it back unseen. A route that fails is HELD: built, but not offered (left out of routes.json and of
     # routes/, listed in index.json `held` with why): the page then says there is no drive from there yet.
     held = list(failed); walls = parapets(tiles); down = DK.Down(tiles, ground=True)              # (the decks and the ground's walks, aprons, medians: what the checks' rays meet)
+    t1 = time.time(); FELT.clear(); FELT.update(feel([dict(r, kind='car') for r in routes])); print(' the routes\' feel, %d routes driven (%.0f s)' % (len(FELT), time.time() - t1), flush=True)
     for r in routes:
-        why = audit(r, walls, down)
+        why = audit(r, walls, down, FELT[r['id']])
         if why: held.append(dict(id=r['id'], **{k: r[k] for k in ('fromPlace', 'toPlace', 'toSpot') if k in r}, why=why))
     ROUTE_AUDIT.update({'routes whose line leaves the pavement by > 1.0 m': sum(1 for h in held if any(w.startswith('the line leaves') for w in h['why'])),
-                  'routes whose slope pushes > 1.8 m/s² (at the most the drive may go)': sum(1 for h in held if any(w.startswith('a change of slope') for w in h['why'])),
+                  'routes driven over a limit of the checks (tools/route-feel.json)': sum(1 for h in held if any(w in FELT.get(h['id'], {}).get('why', []) for w in h['why'])),
                   'routes whose path crosses a parapet': sum(1 for h in held if any(w.startswith('the path crosses a parapet') for w in h['why'])),
                   'routes with a wheel where no deck is under it': sum(1 for h in held if any(w.startswith('a wheel has no deck') for w in h['why'])),
                   'routes with a wheel on a kerb or a parapet of a deck': sum(1 for h in held if any(w.startswith('a wheel meets') for w in h['why']))})
@@ -3095,7 +3097,7 @@ def main():
         json.dump(dict(note='Written by places/south-bay/data/world.py: do not edit. The spots the bake found for the atlas\'s places at level 1 (a point and its times, no spot): at the kerb of its street (world.py kerb_spot). The shape of an atlas spot.',
                        places={pid: dict(spots=[{k: v for k, v in sp.items() if k != 'kerb'} for sp in sps]) for pid, sps in found.items()}, unplaced=unplaced), f, ensure_ascii=False, indent=1)
     with open(os.path.join(out, 'index.json'), 'w') as f:
-        json.dump(dict(v=1, tile=T, origin=[LAT0, LON0], bounds=bounds, tiles=index, held=HELD_ROUTES, signals=S['audit']['signals'], counts={k: round(v) for k, v in counts.items()}, long_spans=LONG_SPANS, steps=STEPS, decks={k: dict(n=len(DK._places(v)), at=[list(q[0]) + [q[1]] for q in DK._places(v)]) for k, v in DECK_AUDIT.items()}, abutments_out=ABUT_OUT, over_walk=OVER_WALK, fill_open=FILL_OPEN, fill_through=FILL_THROUGH, cuts=CUT_AUDIT, streets={k: round(v) for k, v in sorted(S['audit'].items())}), f, separators=(',', ':'))
+        json.dump(dict(v=1, tile=T, origin=[LAT0, LON0], bounds=bounds, tiles=index, held=HELD_ROUTES, feel={k: {q: v['m'][q] for q in FEEL_KEYS} for k, v in sorted(FELT.items())}, signals=S['audit']['signals'], counts={k: round(v) for k, v in counts.items()}, long_spans=LONG_SPANS, steps=STEPS, decks={k: dict(n=len(DK._places(v)), at=[list(q[0]) + [q[1]] for q in DK._places(v)]) for k, v in DECK_AUDIT.items()}, abutments_out=ABUT_OUT, over_walk=OVER_WALK, fill_open=FILL_OPEN, fill_through=FILL_THROUGH, cuts=CUT_AUDIT, streets={k: round(v) for k, v in sorted(S['audit'].items())}), f, separators=(',', ':'))
     print(len(index), 'tiles,', total // 1024, 'kB;', dict(counts))
     print(' the hotel place\'s own streets: %d squares, %d kB; its cars\' lanes:' % (len(place), len(body) // 1024), ['%d m at %.1f m/s, stops %s' % (len(l['p']) - 2, l['v'], l['stops']) for l in lanes])
     print(' roads eased into curves: %d (of their points %d moved, %.2f m at most; %d added)' % W.eased)

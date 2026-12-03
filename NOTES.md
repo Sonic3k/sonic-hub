@@ -748,3 +748,194 @@ chain3A.log/chain3B.log's place to go on).
   edge (ends.py: 30 ends, most at the data's edge z −2002 / x 5000, a few partly open at oblique joints) — a kind of its
   own, not counted in the bake; (3) the 50 half metres of wall over a lower deck are the decks' audits' places
   (lying over one another / clearance short); (4) GUESSED: FILL_SEAM 0.2 m, WALL_UP 0.005 m.
+
+## gardena (round 6, worker `gardena`, 3/12 12:30 VN; branch ai/w6-gardena from origin/ai/w6-heights 511cd91)
+Brief /home/claude/esa/gardena-brief.md. Scratch /home/claude/esa/gardena/ (osm/: the 48 blocks + b5_3…b8_3; w1, w2:
+bakes of this tree with Gardena at level 1; base/ + b0: the same code with the atlas of 511cd91 (Gardena level 0), the
+baseline; tools/gdbg.py: a held route's line and legs; sim/: feel.mjs with this tree's drive.js).
+- c088ed4 THE LINE: atlas `gardena-2112` level 0 → 1, its `note` dropped, `guess` kept. blocks.txt NOT changed: the
+  `# for gardena-2112` after b5_3…b8_3 is what builds them (world.py main(): a block beyond the box, x > 5000, is built
+  only when tagged for a place at level ≥ 1; an untagged one — b5_6 — is not built), and fetch.py already fetches them
+  (it reads the line before `#`). Dropping the tag would leave the place on no ground.
+- w1 (511cd91 code + the line, 52 blocks): kerb spot on West 157th Street, car [7815.23, 3757.37, 90.9°], he
+  [7809.2, 3759.54, 70.3°]; 12 new routes made, 10 offered, 2 held ("the line leaves the pavement": gardena-2112-esa
+  1.37 m at 9052 m, gardena-2112-anza-spencer-earl 2.71 m at 8409 m). Against the tree's world: all 40 old route LINES
+  equal, but every route file differs in `ctl`'s junction numbers; 122 old tiles differ only in `s` (the signal
+  poles' junction number), 9_7 (the old east edge in Gardena's row) in everything; 21 tiles new.
+- CAUSE (a fault of kind): a crossing's signal number was its index in the bake's list of crossings (streets.py
+  `ctl = len(junctions)`), so ground added anywhere renumbers every crossing after it — and the page times a light by
+  that number (tiles.js signalState: phase = junction · 17.3 s): adding Gardena re-timed every light of the region.
+  RULE (streets.py, world.py): the number written out (`sig`) is taken from the crossing's own map nodes (md5 of the
+  least node id, mod 100000); `ctl` stays this file's bookkeeping. Proof: b0 (baseline) vs w2 (Gardena) — running.
+- (12:55) b0 (baseline: this code, the atlas of 511cd91, the 52 files) against the tree's committed world: 40 routes
+  differ only in `ctl` (the numbers), 123 tiles only in `s`; 9_7 (x 4500–5000, the box's east edge) in c k m o p s y,
+  by decimetres and by the trees/palms/cars laid along streets: World reads all 52 files, so a street crossing x 5000
+  now runs on past the edge (its clipped line and what is laid from its start move) — even with Gardena at level 0.
+- HELD, by kind (dbg1/dbg2.json from tools/gdbg2.py; pictures pics/held-esa.png, pics/held-spencer.png):
+  (1) gardena-2112-esa, 1.37 m at 9052 m (2420.3, 718.6): the I-405 N exit 398725393 (3 lanes, hw 5.89) turns LEFT
+  across West El Segundo Blvd's middle by the crossover 383087647 (2 lanes, hw 4.06, ~6 m east of the car's left
+  lane); the car turns from its left lane and passes 2.1 m outside the crossover and 0.97 m outside the north roadway.
+  The lane plan's kind (which lanes of a wider ramp go on into a narrower crossover) — deeper; left, written down.
+  (2) gardena-2112-anza-spencer-earl, 2.71 m at 8409 m (3516.2, 8204.2): Del Amo Blvd westbound (two-way 1040461230)
+  splits mid-block at x 3538 into one-way roadways (1529205018 north, 1529205017 south); the link 1529205019 to Earl
+  St leaves 1529205018 on its LEFT at x 3488; the line swings 4 m north of 1529205018's centre (an S into its right
+  lane, then back left to the link). The kind the brief names: the lane plan where a way is split mid-block. Left.
+- PROOF (w2 = this tree, 81bded3, Gardena level 1, the 52 files; against b0, the same with Gardena at level 0):
+  (a) the 40 old route files BYTE-IDENTICAL; routes.json: the same 40 + 10 new. (b) 177 of the 178 old tiles
+  byte-identical; 9_7 differs in `p` (trees and parked cars along West 157th St at z ≈ 3770–3830, x 4840–5000: the
+  street now runs on east of x 5000 into built ground, and what is laid along a street is laid from its own start)
+  and `k` (one kerb strip's end at the tile's east edge, 1 cm). 21 tiles new: 10_6…17_7 (Gardena's ground and the way
+  to it, x 5000–9000) and 1_2, 1_3, 7_-3, 9_5, 9_20 (within 1 km of a new route: the rule that keeps tiles near routes).
+  streets.js as b0's. (c) places.json: gardena-2112 `le-duong` on West 157th Street, car [7815.23, 3757.37, 90.9°, 0],
+  he [7809.2, 3759.54, 70.3°], walk 30 × 1.7 m, clear 5.71 m; 12 routes by rule (to/from esa, att, amie, anza ×3
+  spots one way, hueoi). (d) audit: 10 offered, 2 held (above).
+- OVER THE CHECKS' LIMITS (feel.mjs; limits from checks.mjs: wheel < 420°/s, side jerk < 3.0 m/s³, swings < 12/min,
+  over < 0.6, lean < 2.4), by kind; pictures pics/over-*.png:
+  (1) anza-gardena-2112, wheel 537°/s at 1313 m, 10 km/h, (3803, 8212): the line ties a KNOT at Del Amo Blvd ×
+  Hawthorne Blvd — a left turn from Del Amo eastbound onto Hawthorne's northbound roadway (two one-way roadways
+  3803/3822 apart, Del Amo itself split into one-ways east of it): turns left–right–left within 100 m and loops. The
+  route builder's legs across a divided crossing — deeper; written down, not patched (the audit does not see it: the
+  line stays on pavement). The browser's "the wheel is turned, not sawn at" will fail it.
+  (2) att-gardena-2112, side jerk 3.64 at 2766 m, 36 km/h (2427.7, −459.2): the S where the 1-lane on-ramp 398789094
+  joins 769195624 (to I-405 S); 5 m sideways in ~40 m. (3) gardena-2112-amie, side jerk 3.99 at 7559 m, 55 km/h
+  (4589.1, 8157.1): a lane change on Madrona Ave 40 m after Del Amo Blvd. Both: where the lane plan puts an S — the
+  lane plan's kind; left.
+- feel on w2 (the numbers with the new signal timing; feel-w2.txt): over a limit — anza-gardena-2112 wheel 538°/s
+  (the knot); att-gardena-2112 side jerk 3.65; gardena-2112-amie 3.79 at 4651 m, 54 km/h (4674.5, 5284.5): Prairie
+  Ave southbound, the line passes from way 308486759 to 398244673 on the curve by I-405 (the S where a divided road's
+  ways are joined); esa-gardena-2112 3.15 at 8432 m and hueoi-gardena-2112 3.11 at 2316 m, both at (4740, 3930):
+  Manhattan Beach Blvd eastbound across Prairie Ave, where its divided roadways (776424421/776424422) become the one
+  way 398233277 — the line steps 3–4 m north through the crossing at 64 km/h. (On w1, with the old timing, the last
+  two were 1.66 and 1.66: side jerk depends on the speed there, which depends on the lights.) Within the limits:
+  amie-gardena-2112, gardena-2112-anza-emerald, gardena-2112-anza-sau-nha, gardena-2112-att, gardena-2112-hueoi.
+  All five kinds are the lane plan's (an S where a road divides or rejoins, or ways are joined on a curve) and the
+  knot across a divided crossing: deeper, left, numbers here.
+- BROWSER (tree's world = w2 copied in — the same bake, byte for byte; build 13:28): PART=places 37/37 PASS
+  (gardena: walk under his feet, the car 0.465 m from the kerb, the walk on 38.8/14.3 m past its ends, never shut in,
+  8 ways). ROUTES=esa-gardena-2112,gardena-2112-hueoi PART=routes 55/57: FAIL esa-gardena-2112 "the wheel is turned,
+  not sawn at" (side jerk 3.15 at 8432 m, the Manhattan Beach/Prairie step above); FAIL esa-gardena-2112 "the wheels
+  keep off the kerbs and the islands" 7628 m (back wheel 0.8): 0.12 m on concrete at (3942.7, 3945.2), Hawthorne
+  Blvd northbound 35 m after the I-405 exit joins it — Lawndale's lots in Hawthorne's middle (the kind the brief names
+  as deeper; seen by `places` on 2/12 too). gardena-2112-hueoi: all PASS.
+- SEEN: sheet/gardena-h80, -h250, -h30 (from above: W 157th St east of the curving street at x ≈ 7790, the kerb spot
+  20 m east of that corner, light paved frontage south of the walk); shots/g1 (at Gardena 6/2022, Quanh đây: "2112 W
+  157th St · đang ở đây · nhà · sơ bộ", Phở Huế Ơi and Khu AT&T with Lái tới), g2 (standing on the walk 6 m behind
+  the car at the kerb, looking along W 157th St east), g3 (at Phở Huế Ơi 6/2022: "2112 W 157th St · nhà · sơ bộ ·
+  4,8 km" with Lái tới and Tới ngay).
+
+## feel (round 6, worker `feel`, 3/12 14:05 VN; branch ai/w6-gardena from 747c26b)
+Brief /home/claude/esa/feel-brief.md. Scratch /home/claude/esa/feel/ (w1, w2: bakes with Gardena; d11/: route files of
+d11f205, what the browser drove this morning; scan*.mjs, proof.py, atl.mjs).
+- CAUSE: the routes' audit measured the line (pavement, parapets, decks, wheels) and estimated one motion (the slope's
+  push, an upper bound with its own gate 1.8), but not what the checks measure of a DRIVEN route. Five of Gardena's
+  ten offered routes were over the checks' own limits and offered.
+- RULE: `tools/route-feel.mjs` drives a route by itself with the page's own driving (`engine/world/drive.js`, imported
+  as is; the signals moved to `engine/world/signals.js`, pure — tiles.js re-exports them, so drive.js runs off the
+  page) from clock 0, 0.05 s a step as the checks step it, and measures what the routes' checks measure (speed over the
+  street's, lean, the straights, swings, wheel rate, side jerk, pedals, stops, red lights, lane, the garage's slope,
+  the freeways' slope). The limits: `tools/route-feel.json`, the ONE place — checks.mjs reads it (every literal of
+  those checks replaced by it; the side jerk's 8 m/s passed into the page), and the tool's `faults()` reads it.
+  world.py `feel()` writes the built routes to a temp file and runs `node tools/route-feel.mjs <file>` once (52 routes,
+  20 s); no node or a failing tool: SystemExit, the bake stops. A route over a limit is held, the tool's words its
+  reason (the measure, the limit, where). `index.json` `feel`: each built route's measures. The bake's own estimate
+  of the slope's push is gone (the same kind, now measured with the checks' 1.5).
+- A FAULT OF THE CHECKS found on the way: the garage's slope was taken by the id (`/^[a-z]+-att(-|$)/`: a route TO the
+  garage); `gardena-2112-att` does not match (digits), so its whole street drive before the gate was counted as the
+  garage (2.42° > 2.2: a street's slope). Now by where the gate lies (past half the route: arriving), in the checks and
+  the tool alike; for the 17 other garage routes the two rules agree (checked on the tree's world).
+- THE TOOL AGAINST THE BROWSER (logs2, d11f205's route files; drive.js and checks.mjs unchanged since):
+  esa-att (first of its run, clock ≈ 0): browser 348 s, 40 swings in 315 s = 7.6/min, wheel 334°/s, side jerk 0.23 at
+  1023 m 48 km/h, 1008 m straight, wheel 1.3°, body 0.02°, nose 0.27°/s, 0.05 m/s², over 0.03, lean 1.93 — tool, clock
+  0: the same in every printed digit (348.9 s). att-hueoi (second of its run: clock = esa-att's 348.9 s + the 200 steps
+  after arriving = 358.9): browser 652 s, 78 in 565 s 8.3/min, 304°/s, 1.26 at 2818 m 65 km/h, 855 m, 0.8°, 0.37°/s,
+  0.11, over 0.10, lean 1.91, 15.1 m up, 4.59°, push 1.29 at 1515 m 104 km/h — tool at 358.9: 652.2 s and the same
+  digits (4.58° vs 4.59°: the tool rounds to 3 places before the degrees); at clock 0 only the arrival time changes
+  (627.1 s). anza-hueoi (first of its run): every measure the same (64 in 514 s 7.5, 321°/s, 1.68 at 1779 m 35 km/h,
+  1123 m, 0.9°, 0.03°, 0.27, 0.08, over 0.04, lean 1.93, 23 pedals, 3.4) but the time, 626 s vs 627.1 s at clock 0: the
+  page's clock had run ≈ 1 s before the route began (a start clock of 0.6–1.6 s gives 626); the motion measures do not
+  move. Why they agree: the same code (drive.js imported, not copied), the same step, the same start; what differs is
+  the page's clock before the first route and the 1e-6 s steps the checks take to measure a frame's cost (no visible
+  effect). Over 16 start clocks (0, 4, … 60 s) the side jerk of the 50 routes moves by ≤ 0.14 m/s³ and the wheel rate by
+  ≤ 2°/s; but att-esa runs a red at 1694 m from 8 of those 16 start clocks (from 0 it does not, nor in the browser) — a
+  fault of the drive's yellow rule at some phases, NOT made a gate here (left, below).
+- PROOF (w1, w2: this code, 969fee2, Gardena at level 1, the 52 files; logs w1.log, w2.log; proof.py → proof-w1.txt):
+  (a) all 40 old routes offered (45 offered); the 45 offered route files byte-identical to the tree's world before.
+  (b) held 7 of the 12 new: the 2 held before (gardena-2112-esa: the line leaves the pavement by 1.37 m at 9052 m;
+  gardena-2112-anza-spencer-earl: 2.71 m at 8409 m) and the five over a limit, each with its measure —
+  att-gardena-2112 side jerk 3.65 m/s³ at 2766 m 36 km/h; gardena-2112-amie 3.79 at 4651 m 54 km/h; esa-gardena-2112
+  3.15 at 8432 m 64 km/h; hueoi-gardena-2112 3.11 at 2316 m 64 km/h; anza-gardena-2112 wheel 538°/s at 1313 m 10 km/h.
+  Offered of the new: amie-gardena-2112, gardena-2112-att, gardena-2112-anza-sau-nha, gardena-2112-anza-emerald,
+  gardena-2112-hueoi. index.json routes' audit: 2 off the pavement, 5 over a limit of the checks, 0 others.
+  (c) every offered route within the limits (atl.mjs, the new check's logic on w1: 45 measured, 0 over, 0 held
+  without why). Extremes of the 45: side jerk 2.33 (att-anza-1c; < 3.0), wheel 361°/s (gardena-2112-att; < 420),
+  swings 9.1/min (hueoi-att; < 12), over 0.10 m/s (att-amie-inglewood; < 0.6), lean 1.96 (gardena-2112-anza-sau-nha;
+  < 2.4), wheel on a straight 1.83° (hueoi-anza-emerald; < 2), body 0.04° (< 0.05), sideways on a straight 0.115
+  (att-hueoi; < 0.12), nose 0.39°/s (< 0.5), straight ≥ 712 m (> 400), push of the foot 3.4 (< 4.5), slope push 1.32
+  (anza-att-inglewood; < 1.5), garage 1.66° / 1.20°/s (< 2.2 / 2.5), off the lane 0, red 0, stop signs all full.
+  (d) w1 and w2: index.json and routes.json byte-identical — the whole output folders identical (diff -rq: 0).
+  streets.js: the bake wrote one that differs from the tree's (char 15590); the tree's copy put back, uncommitted.
+- The tree's world = w2 now (uncommitted; the five route files no longer offered moved to /home/claude/esa/feel/stale);
+  built (dist) after.
+- The table (each offered route by the bake's measure; – : not over the freeways / no garage):
+  | route | side jerk m/s³ (<3.0) | wheel °/s (<420) | swings/min (<12) | over m/s (<0.6) | lean m/s² (<2.4) | wheel on straight ° (<2) | foot's jerk (<4.5) | slope push (<1.5) | garage ° (<2.2) |
+  |---|---|---|---|---|---|---|---|---|---|
+  | esa-att | 0.36 | 334.88 | 7.72 | 0.02 | 1.92 | 1.29 | 3.40 | – | 1.66 |
+  | att-esa | 0.39 | 357.96 | 8.00 | 0.03 | 1.94 | 1.43 | 3.40 | – | 1.66 |
+  | att-anza-1a | 2.23 | 304.08 | 8.49 | 0.09 | 1.93 | 0.82 | 3.40 | 1.30 | 1.66 |
+  | att-anza-1b | 2.29 | 304.07 | 8.76 | 0.10 | 1.93 | 1.71 | 3.40 | 1.30 | 1.66 |
+  | att-anza-1c | 2.33 | 300.50 | 8.53 | 0.09 | 1.93 | 1.76 | 3.40 | 1.30 | 1.66 |
+  | att-anza-2a | 1.53 | 331.91 | 6.24 | 0.09 | 1.93 | 0.82 | 3.40 | 1.30 | 1.66 |
+  | att-anza-2b | 1.53 | 304.72 | 6.67 | 0.08 | 1.93 | 0.82 | 3.40 | 1.30 | 1.66 |
+  | att-anza-2c | 1.52 | 304.05 | 6.66 | 0.09 | 1.93 | 0.84 | 3.40 | 1.30 | 1.66 |
+  | att-amie | 1.53 | 307.70 | 6.44 | 0.10 | 1.93 | 1.47 | 3.40 | 1.30 | 1.66 |
+  | att-hueoi | 1.26 | 303.95 | 8.60 | 0.08 | 1.93 | 0.82 | 3.40 | 1.30 | 1.66 |
+  | anza-hueoi | 1.71 | 320.59 | 7.03 | 0.04 | 1.93 | 0.84 | 3.40 | – | – |
+  | anza-att-inglewood | 2.01 | 331.86 | 7.82 | 0.04 | 1.95 | 0.81 | 3.40 | 1.32 | 1.66 |
+  | anza-att-hawthorne | 1.83 | 325.24 | 6.76 | 0.04 | 1.95 | 1.53 | 3.40 | 1.19 | 1.66 |
+  | hueoi-anza-sau-nha | 2.21 | 315.23 | 8.12 | 0.01 | 1.91 | 0.58 | 3.40 | – | – |
+  | hueoi-anza-spencer-earl | 2.21 | 286.31 | 8.59 | 0.01 | 1.91 | 1.76 | 3.40 | – | – |
+  | hueoi-anza-emerald | 2.20 | 286.30 | 8.19 | 0.01 | 1.91 | 1.83 | 3.40 | – | – |
+  | hueoi-att | 2.01 | 335.60 | 9.05 | 0.03 | 1.94 | 0.69 | 3.40 | 1.13 | 1.66 |
+  | amie-att-inglewood | 2.02 | 324.78 | 7.50 | 0.03 | 1.94 | 1.17 | 3.40 | 1.15 | 1.66 |
+  | amie-att-hawthorne | 1.84 | 319.56 | 7.12 | 0.02 | 1.93 | 0.84 | 3.40 | 1.13 | 1.66 |
+  | att-amie-inglewood | 2.26 | 321.58 | 7.69 | 0.10 | 1.93 | 1.41 | 3.40 | 1.30 | 1.66 |
+  | esa-anza-inglewood-sau-nha | 2.24 | 318.51 | 8.57 | 0.08 | 1.93 | 1.23 | 3.40 | 1.26 | – |
+  | esa-anza-inglewood-spencer-earl | 2.23 | 281.34 | 8.84 | 0.09 | 1.93 | 1.76 | 3.40 | 1.30 | – |
+  | esa-anza-inglewood-emerald | 2.27 | 286.60 | 8.61 | 0.08 | 1.94 | 1.79 | 3.40 | 1.28 | – |
+  | esa-amie-inglewood | 2.29 | 311.64 | 7.76 | 0.09 | 1.93 | 1.46 | 3.40 | 1.30 | – |
+  | anza-esa-inglewood | 2.02 | 355.53 | 7.73 | 0.04 | 1.95 | 1.78 | 3.40 | 1.31 | – |
+  | amie-esa-inglewood | 2.02 | 352.64 | 7.41 | 0.03 | 1.94 | 1.57 | 3.40 | 1.21 | – |
+  | esa-anza-hawthorne-sau-nha | 1.52 | 330.79 | 6.30 | 0.08 | 1.94 | 1.33 | 3.40 | 1.27 | – |
+  | esa-anza-hawthorne-spencer-earl | 1.53 | 286.50 | 6.74 | 0.08 | 1.94 | 1.33 | 3.40 | 1.24 | – |
+  | esa-anza-hawthorne-emerald | 1.52 | 286.50 | 6.72 | 0.08 | 1.94 | 1.33 | 3.40 | 1.29 | – |
+  | esa-amie-hawthorne | 1.52 | 303.45 | 6.50 | 0.10 | 1.94 | 1.63 | 3.40 | 1.24 | – |
+  | anza-esa-hawthorne | 1.84 | 358.21 | 6.72 | 0.03 | 1.93 | 1.69 | 3.40 | 1.24 | – |
+  | amie-esa-hawthorne | 1.84 | 350.83 | 6.95 | 0.02 | 1.92 | 1.59 | 3.40 | 1.13 | – |
+  | esa-hueoi | 1.26 | 281.32 | 8.74 | 0.09 | 1.93 | 1.23 | 3.40 | 1.25 | – |
+  | hueoi-esa | 2.01 | 353.04 | 8.76 | 0.03 | 1.94 | 1.58 | 3.40 | 1.13 | – |
+  | anza-amie | 0.16 | 317.15 | 3.27 | 0.03 | 1.94 | 0.96 | 3.40 | – | – |
+  | amie-anza-sau-nha | 0.27 | 321.50 | 3.09 | 0 | 1.90 | 1.37 | 3.40 | – | – |
+  | amie-anza-spencer-earl | 0.20 | 285.50 | 2.86 | 0.02 | 1.92 | 1.14 | 3.40 | – | – |
+  | amie-anza-emerald | 0.20 | 286.29 | 2.72 | 0 | 1.89 | 0.67 | 3.40 | – | – |
+  | amie-hueoi | 1.71 | 285.47 | 6.57 | 0.02 | 1.92 | 1.12 | 3.40 | – | – |
+  | hueoi-amie | 2.21 | 308.58 | 6.83 | 0.01 | 1.91 | 1.50 | 3.40 | – | – |
+  | amie-gardena-2112 | 2.32 | 355.82 | 8.74 | 0.02 | 1.92 | 1.46 | 3.40 | – | – |
+  | gardena-2112-att | 1.82 | 360.51 | 7.31 | 0.04 | 1.94 | 1.66 | 3.40 | – | 1.66 |
+  | gardena-2112-anza-sau-nha | 2.15 | 315.39 | 6.41 | 0.05 | 1.96 | 1.42 | 3.40 | – | – |
+  | gardena-2112-anza-emerald | 1.39 | 289.81 | 6.07 | 0.03 | 1.93 | 1.44 | 3.40 | – | – |
+  | gardena-2112-hueoi | 1.38 | 289.78 | 6.56 | 0.02 | 1.93 | 1.42 | 3.40 | – | – |
+  max side jerk att-anza-1c 2.331
+  max wheel rate gardena-2112-att 360.515
+  max swings/min hueoi-att 9.055
+- GUESSED: nothing of the limits (all the checks' own, moved, not changed). The measure is ONE drive from clock 0: the
+  browser's drive starts at whatever its clock is (≈ 0 for the first route of a run); the scan over 16 start clocks says
+  the motion measures hardly move with it (above), but that is a scan of these routes, not a rule.
+- LEFT, most important first: (1) att-esa runs a red at 1694 m from 8 of 16 start clocks (drive.js's yellow rule at
+  some phases; the browser and the bake, from 0, do not see it) — the measure could be taken over several start
+  clocks once that is mended; (2) the five held routes' kinds (gardena NOTES: the S where a road divides or rejoins,
+  the knot across a divided crossing at Del Amo × Hawthorne) — the lane plan's, deeper; (3) the new atlas check and the
+  checks' garage change driven in the browser only for esa-att; a whole run of the file is the conductor's.
+- BROWSER on the tree's world = w2 (build 15:00): ROUTES=esa-att PART=routes 47/47 PASS (held 7 listed, none offered;
+  "up to level 3" by the gate's place; the limits from route-feel.json). esa-att there: side jerk 0.37 at 1025 m
+  52 km/h, wheel 335°/s, 7.7/min; the bake's: 0.36, 334.9, 7.72 — the page's clock had run before the route (319 s
+  to arrive against the bake's from 0), the lights caught at another phase. Log /home/claude/esa/feel/chk-esa-att.log.

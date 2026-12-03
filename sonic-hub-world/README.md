@@ -106,7 +106,7 @@ optionally last, the atlas (so `tools/atlas-test.mjs` runs them on a made-up one
 | when a door is there | its inside's `from` / `to` |
 | where and when a region opens | its `start` (a date); the start route is the region's `place.js` (`start.route`) |
 | a place's years on the list and the chips | nothing: derived from its times |
-| a new place at level 1 (rough: the map's own ground) | (2112 W 157th St is such an entry, waiting at level 0 with its `note`: changing its `level` to 1 is the whole act of adding it — its blocks are fetched and listed `# for gardena-2112` in blocks.txt, built only while it is at level 1) one entry in `places`: `id`, `region`, names, `kind`, `times`, `level: 1`, `at: [lat, lon]` and `street` (`guess` where the point is guessed) — no spot, no code. The bake gives it a kerb spot and its routes to and from every other place; if its point lies beyond the map's data, add the 1 km blocks round it and on the way to it (`fetch.py --add I,J`, then `# for <place id>` after each in blocks.txt: a block beyond the world's box is built only for a place at level 1 or more) |
+| a new place at level 1 (rough: the map's own ground) | (2112 W 157th St is such an entry: it came in by changing its `level` from 0 to 1 and nothing else — its blocks are fetched and listed `# for gardena-2112` in blocks.txt, built only while it is at level 1; with it in, the 40 routes before it and every tile but the one at the old edge its street runs on across came out byte for byte the same) one entry in `places`: `id`, `region`, names, `kind`, `times`, `level: 1`, `at: [lat, lon]` and `street` (`guess` where the point is guessed) — no spot, no code. The bake gives it a kerb spot and its routes to and from every other place; if its point lies beyond the map's data, add the 1 km blocks round it and on the way to it (`fetch.py --add I,J`, then `# for <place id>` after each in blocks.txt: a block beyond the world's box is built only for a place at level 1 or more) |
 | a named way between two places | an entry in `ways` of `places/<region>/data/driving.json`: `from`, `to` (place ids), `spot` (if the place has more than one), `via` (the words he reads), `stages` (names of `stage`, in order); it replaces the quickest streets for that pair |
 | how a hand-built place's car leaves and arrives | its entry in `places` of `driving.json`: `leave` (`a`, `begin`, `head`, `gates`, `signals`, `stages`) and per spot `arrive` (`b`, `tail`, `park` or `kerb`, the words, `stages`); numbers a site's plan computes are pointed at (`@<plan>.json#<path>`, `@<rule>#<part>`), not copied |
 
@@ -442,10 +442,16 @@ load, and what a frame may cost is checked.
   to its freeway lies where their pavements are one: laid further on along the merge until it keeps within 0.5 m of
   them (of those, the gentlest). Where a ramp runs on into a wider one that another ramp joins side by side, the car
   keeps to its own ramp's side. The bake audits every route as the checks measure it — off the pavement by more than
-  1 m, a change of slope that pushes more than 1.8 m/s² at the most the drive may go, the path through a parapet
-  (rebuilt from the tiles' decks), a wheel with no deck under it or with a kerb or a parapet under it (the checks' rays
-  down at the six wheel points, every 0.5 m, from the decks as the page draws them: `data/decks.py`) — and a route
-  that fails is held: built, not offered (`index.json` `held`, with why).
+  1 m, the path through a parapet (rebuilt from the tiles' decks), a wheel with no deck under it or with a kerb or a
+  parapet under it (the checks' rays down at the six wheel points, every 0.5 m, from the decks as the page draws them:
+  `data/decks.py`) — and how it drives: `tools/route-feel.mjs` drives every route by itself with the page's own driving
+  (`engine/world/drive.js`, the signals of `engine/world/signals.js`, the clock from 0, 0.05 s a step as the checks
+  step it) and measures what the routes' checks measure of a driven route (the speed, the lean, the straights, the
+  wheel's swings and rate, how fast the sideways push grows, the pedals, the stops, the red lights, the lane, the slope
+  in the parking structure and over the freeways), against the limits in `tools/route-feel.json` — the one place the
+  checks read them from too. A route that fails is held: built, not offered (`index.json` `held`, with why — for the
+  feel, the measure, its limit and where); `index.json` `feel` keeps each built route's measures. Without node the
+  bake fails; it never skips the measure.
 - **On foot, and through doors.** Where a drive ends at a stall the page fades and he stands by the car — and *Tới
   ngay* (the panel) puts him at any spot of any built place, on foot, the car parked at the spot's stall when the moment
   has a car (none in 2015: he walked); *Xuống xe* gets him out where the car stands; from there
