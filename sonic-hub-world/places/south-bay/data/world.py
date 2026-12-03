@@ -2818,6 +2818,44 @@ def rails_on_outer_edges(tiles, counts, within):
     closed: where its end cross-section (0.3 m beyond it, every 0.25 m across, from FILL_SEAM inside its edges) is open to a drop, that stretch of the end
     gets a wall down to the ground and a rail on it (the tile's `x`: [x0, z0, x1, z1 (dm, in the tile), h (cm), the
     piece], tilework.js), and the end's point the bit END_CLOSED — the same edge rule, across the end."""
+    # first, a point where a side's edge goes from joined to open within a segment (and back), as structure() puts one
+    # for a deck on fill (fill_beside) — here for every deck, a bridge drawn too: else the rail of the whole segment
+    # stood on the part still joined, across the other deck's pavement (bake4: (790, −927), 10 routes held). Not within
+    # a metre of a segment's end (cross-sections that near would cross within the deck), at most one a segment and side.
+    segs, pieces, tree = deck_segments(tiles); n_put = 0
+    for ij, fi, F, X, Z, H, FL, WL, WR, R in pieces:
+        n = len(X); put = []
+        for i in range(n - 1):
+            j = i + 1
+            if max(H[i], H[j]) <= KERB_UP or min(H[i], H[j]) < -0.05 or (FL[i] & 8 and FL[j] & 8): continue
+            L = math.hypot(X[j] - X[i], Z[j] - Z[i]); m = max(1, int(math.ceil(L / 0.5)))
+            if L < 2.5: continue
+            for bit, rb, s, w0, w1 in ((1, RAIL_L, -1, WL[i], WL[j]), (2, RAIL_R, 1, WR[i], WR[j])):
+                if (FL[i] & FL[j] & bit) or FL[i] & rb: continue
+                st = []
+                for q in range(m):
+                    t = (q + 0.5) / m; rx, rz = R[i][0] + (R[j][0] - R[i][0]) * t, R[i][1] + (R[j][1] - R[i][1]) * t; w = w0 + (w1 - w0) * t; y = H[i] + (H[j] - H[i]) * t
+                    lo = beside(segs, tree, X[i] + (X[j] - X[i]) * t + s * rx * (w + FILL_SEAM), Z[i] + (Z[j] - Z[i]) * t + s * rz * (w + FILL_SEAM), y, (ij, fi))
+                    st.append(y > KERB_UP and lo is not None and y - lo > KERB_UP)
+                for q in range(m - 1):
+                    if st[q] != st[q + 1]:
+                        t = (q + 1) / m
+                        if 1.0 <= t * L <= L - 1.0: put.append((i, round(t, 3)))
+                        break
+        if not put: continue
+        put = sorted(set(put)); keep_ = []
+        for i, t in put:
+            if not keep_ or keep_[-1][0] != i: keep_.append((i, t))
+        P = [F[6 + 4 * k: 10 + 4 * k] for k in range(n)]; out = []
+        for k in range(n):
+            out.append(P[k])
+            for i, t in keep_:
+                if i == k:
+                    a, b = P[k], P[k + 1]; fa, fb = a[3], b[3]
+                    fl_ = (fa & fb & 15) | ((fa | fb) & 240) | max((fa >> 8) & 255, (fb >> 8) & 255) << 8 | max((fa >> 16) & 255, (fb >> 16) & 255) << 16 | (fa & (CLOSE_L | CLOSE_R))
+                    out.append([int(round(a[0] + (b[0] - a[0]) * t)), int(round(a[1] + (b[1] - a[1]) * t)), int(round(a[2] + (b[2] - a[2]) * t)), fl_]); n_put += 1
+        F[6:] = [v for p in out for v in p]
+    counts['bridges: points put where a deck\'s edge goes from joined to open within a segment (rails)'] = n_put
     segs, pieces, tree = deck_segments(tiles); m_rail = 0.0; n_rail = 0; n_end = 0; m_end = 0.0
     for ij, fi, F, X, Z, H, FL, WL, WR, R in pieces:
         n = len(X)
