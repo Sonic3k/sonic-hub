@@ -25,7 +25,7 @@ export function makeBuilder() {
   const MARK = [hex('#d9b030'), hex('#e8e6dd'), hex('#e8e6dd'), hex('#e8e6dd'), hex('#d9b030'), hex('#e8e6dd'), hex('#d9b030')];
   const DASH = { 2: [3.66, 10.97], 3: [0.6, 0.6], 4: [3.66, 10.97], 5: [2.13, 5.18], 6: [2.13, 5.18] };
   const PAINT = { white: hex('#e8e6dd'), pad: hex('#d8b23a'), yellow: hex('#d9a92b') };
-  const CONC = { walk: [1, 1, 1], gutter: [0.8, 0.8, 0.8], apron: [0.9, 0.9, 0.89], deck: [0.62, 0.62, 0.63], pier: [0.55, 0.55, 0.56], fwy: [0.74, 0.74, 0.73], rail: [0.86, 0.86, 0.84], wall: [0.7, 0.68, 0.64] };   // multiply the sidewalk's concrete (#c6c2b8)
+  const CONC = { walk: [1, 1, 1], gutter: [0.8, 0.8, 0.8], apron: [0.9, 0.9, 0.89], deck: [0.62, 0.62, 0.63], pier: [0.55, 0.55, 0.56], fwy: [0.74, 0.74, 0.73], rail: [0.86, 0.86, 0.84], wall: [0.7, 0.68, 0.64], dark: [0.7 * 0.45, 0.68 * 0.45, 0.64 * 0.45] };   // (dark: a tunnel's walls and ceiling — the wall's concrete × 0.45, GUESSED: no lamps)   // multiply the sidewalk's concrete (#c6c2b8)
   const LAWN = hex('#5f7f45');
   const MULCH = hex('#5a4030');                                                          // bark mulch: a median's bed under its trees
   /* figures painted on the road, in metres: u along the travel they are read from, v to its right. Each a list of
@@ -198,7 +198,8 @@ export function makeBuilder() {
     const trees = [], palms = [], lamps = [], stops = [], heads = [], cars = [];
 
     /* the ground: what lies under everything, land use, lots and greens */
-    if (!t.n) flat.up(Y.base, BASE[t.g ? 1 : 0], [0, 0, T, 0, T, T, 0, T], ox, oz, 1);          // (n: nothing under — a place that lays its own ground and takes only the streets)
+    if (!t.n && t.h) for (const g of t.h) poly(flat, Y.base, BASE[t.g ? 1 : 0], g, 1, ox, oz, 1);   // (h: the tile's square with the open cuts taken out of it — world.py ground_with_cuts —, as outlines with no holes)
+    else if (!t.n) flat.up(Y.base, BASE[t.g ? 1 : 0], [0, 0, T, 0, T, T, 0, T], ox, oz, 1);          // (n: nothing under — a place that lays its own ground and takes only the streets)
     for (const u of t.u || []) poly(flat, Y.use, USE[u[0]], u, 1, ox, oz, 1);
     for (const a of t.a || []) poly(flat, Y.area + (a[0] === 1 ? 0.01 : 0), AREA[a[0]], a, 1, ox, oz, 1);
 
@@ -330,6 +331,8 @@ export function makeBuilder() {
     for (const f of t.f || []) {
       const kind = f[0], bridge = f[1] === 1, wl = f[2] / 10, wr = f[3] / 10, lanes = f[4], n = (f.length - 6) >> 2;
       if (n < 2) continue;
+      const D = new Float32Array(n), C = new Uint8Array(n);                         // (below the ground: its height there, and whether it is covered — bit 24 —: a tunnel)
+      for (let i = 0; i < n; i++) { D[i] = f[8 + 4 * i] / 100; C[i] = (f[9 + 4 * i] >> 24) & 3; }       // (bit 25: a portal at this point)
       const X = new Float32Array(n), Z = new Float32Array(n), H = new Float32Array(n), F = new Uint8Array(n), S = new Float32Array(n), RX = new Float32Array(n), RZ = new Float32Array(n), WL = new Float32Array(n), WR = new Float32Array(n);
       for (let i = 0; i < n; i++) { X[i] = f[6 + 4 * i] / 10; Z[i] = f[7 + 4 * i] / 10; H[i] = f[8 + 4 * i] / 100 + Y.street + 0.012 + (f[9 + 4 * i] & 4 ? 0.03 : 0); F[i] = f[9 + 4 * i] & 255; WL[i] = wl - ((f[9 + 4 * i] >> 8) & 255) / 10; WR[i] = wr - ((f[9 + 4 * i] >> 16) & 255) / 10; S[i] = i ? S[i - 1] + Math.hypot(X[i] - X[i - 1], Z[i] - Z[i - 1]) : f[5] / 10; }
       for (let i = 0; i < n; i++) { const a = Math.max(0, i - 1), b = Math.min(n - 1, i + 1), l = Math.hypot(X[b] - X[a], Z[b] - Z[a]) || 1; RX[i] = -(Z[b] - Z[a]) / l; RZ[i] = (X[b] - X[a]) / l; }
@@ -342,6 +345,7 @@ export function makeBuilder() {
         const s012 = side(p0, p1, p2), facing = (s012[1] > 1e-6 ? s012[0] : side(p0, p2, p3)[0]) >= 0;
         for (const k of facing ? [0, 2, 1, 0, 3, 2] : [0, 1, 2, 0, 2, 3]) { const q = [p0, p1, p2, p3][k]; A.v(q[0], q[1], q[2], nx, ny, nz, c, uv ? uv[2 * k] : 0, uv ? uv[2 * k + 1] : 0); } };
       const up = h => h > 0.25;
+      const HEAD = 5.0, GROUND = 0, WALL_T = 0.4;                                    // (a tunnel's ceiling over its road: CLEAR 6.6 less a deck's 1.6 — data/heights.py; the ground's top; a retaining wall's thickness, GUESSED)
       // (bridge: the map's tag; the bake decides what is drawn as one, bit 5)
       // the parapet stands 0.86 m where the deck is a metre up or more; below that it comes down with the deck to nothing
       // at 0.25 m (its end where a ramp comes down to the ground: no block left standing on the ground). Where it begins
@@ -393,6 +397,32 @@ export function makeBuilder() {
           if (on && !br && free && (up(H[i]) || up(H[j]))) quad(conc, [ax, H[i], az], [bx, H[j], bz], [bx, Y.base, bz], [ax, Y.base, az], nx, 0, nz, CONC.wall, [S[i] / 3, H[i] / 3, S[j] / 3, H[j] / 3, S[j] / 3, 0, S[i] / 3, 0]);   // fill held by walls
         }
         if ((br || nowall(64) || nowall(128)) && !hide && (up(H[i]) || up(H[j]))) quad(conc, [lx0, H[i] - 1.6, lz0], [rx0, H[i] - 1.6, rz0], [rx1, H[j] - 1.6, rz1], [lx1, H[j] - 1.6, lz1], 0, -1, 0, br ? CONC.pier : CONC.wall);   // the soffit (under fill with a side left open: the fill's underside)
+        /* below the ground (a depressed roadway): in an OPEN CUT a retaining wall each side from the roadway up to the
+           ground, its top WALL_T thick and a barrier on it, so that the ground does not end in a drop; under COVER (a
+           cut-and-cover tunnel) the two walls up to a ceiling HEAD over the road. Inside the box the concrete is darker
+           (DARK: no lamps today — GUESSED). A side open to another deck (bits 0, 1 not set) has no wall. */
+        if ((D[i] < -0.05 || D[j] < -0.05) && !hide) {
+          const cov = (C[i] & 1) && (C[j] & 1), top = k => cov ? H[k] + HEAD : Math.max(H[k], GROUND), cw = cov ? CONC.dark : CONC.wall;
+          for (const [bit, o, oj, s] of [[1, -WL[i], -WL[j], -1], [2, WR[i], WR[j], 1]]) {
+            if (!((F[i] & bit) && (F[j] & bit))) continue;
+            const [ax, az] = at(i, o), [bx, bz] = at(j, oj), nx = RX[i] * s, nz = RZ[i] * s;
+            quad(conc, [ax, H[i], az], [bx, H[j], bz], [bx, top(j), bz], [ax, top(i), az], -nx, 0, -nz, cw, [S[i] / 3, H[i] / 3, S[j] / 3, H[j] / 3, S[j] / 3, top(j) / 3, S[i] / 3, top(i) / 3]);
+            if (cov) continue;
+            const [cx, cz] = at(i, o + s * WALL_T), [dx, dz] = at(j, oj + s * WALL_T), [ex, ez] = at(i, o + s * 0.23), [gx, gz] = at(j, oj + s * 0.23);
+            const bh = k => 0.86 * Math.max(0, Math.min(1, (-D[k] - 0.25) / 0.75)), pa = bh(i), pb = bh(j);
+            if (pa > 0 || pb > 0) {                                                       // the barrier on the wall's top: a Caltrans concrete rail, its sloped face to the road
+              quad(conc, [ax, GROUND, az], [bx, GROUND, bz], [gx, GROUND + pb, gz], [ex, GROUND + pa, ez], -nx * 0.9, 0.42, -nz * 0.9, CONC.rail);
+              quad(conc, [ex, GROUND + pa, ez], [gx, GROUND + pb, gz], [dx, GROUND + pb, dz], [cx, GROUND + pa, cz], 0, 1, 0, CONC.rail);
+              quad(conc, [cx, GROUND + pa, cz], [dx, GROUND + pb, dz], [dx, Y.base, dz], [cx, Y.base, cz], nx, 0, nz, CONC.rail);
+            } else quad(conc, [ax, GROUND, az], [bx, GROUND, bz], [dx, GROUND, dz], [cx, GROUND, cz], 0, 1, 0, CONC.wall);
+          }
+          if (cov) quad(conc, [lx0, H[i] + HEAD, lz0], [rx0, H[i] + HEAD, rz0], [rx1, H[j] + HEAD, rz1], [lx1, H[j] + HEAD, lz1], 0, -1, 0, CONC.dark);   // the ceiling
+        }
+      }
+      for (let i = 0; i < n; i++) if (C[i] & 2) {                                    // a portal (bit 25): the face over a tunnel's mouth, from its ceiling up to the ground, facing the open cut
+        const fwd = i < n - 1 ? !((C[i] & 1) && (C[i + 1] & 1)) : true, s = fwd ? 1 : -1, tx = RZ[i] * s, tz = -RX[i] * s;
+        const [lx, lz] = at(i, -WL[i] - WALL_T), [rx, rz] = at(i, WR[i] + WALL_T);
+        quad(conc, [lx, H[i] + HEAD, lz], [rx, H[i] + HEAD, rz], [rx, GROUND, rz], [lx, GROUND, lz], tx, 0, tz, CONC.wall);
       }
     }
     /* their piers: one column with a hammerhead under a track or a narrow deck, two under a wide one */

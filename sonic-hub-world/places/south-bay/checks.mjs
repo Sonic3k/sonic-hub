@@ -1127,13 +1127,22 @@ if (process.env.PART === 'foot') {     // (PART=foot with ROUTES=none: the telep
   { const { makeBuilder } = await import('../../engine/world/tilework.js'), B = makeBuilder(), Ys = -0.02;
     const near = (a, b) => Math.abs(a - b) < 2e-3, isC = (g, k, c) => near(g.col[3 * k], c[0]) && near(g.col[3 * k + 1], c[1]) && near(g.col[3 * k + 2], c[2]);
     const RAIL = [0.86, 0.86, 0.84], PIER = [0.55, 0.55, 0.56], WALL = [0.7, 0.68, 0.64];
-    const lowRail = [], lowSoffit = [], wallOn = []; let rails = 0, walls = 0;
+    const lowRail = [], lowSoffit = [], wallOn = []; let rails = 0, walls = 0, barriers = 0;
+    // (tunnel, round 6: this check assumed every concrete rail stands on a deck. Since the world has ground below 0 a
+    // rail also stands on the ground, on the top of an open cut's retaining wall — the barrier that keeps the ground from
+    // ending in a drop. The true statement: no parapet is left standing on a DECK a quarter metre up or less; a rail whose
+    // foot is the ground's top (y 0) at the edge of an open cut is that barrier, counted apart)
+    const cutEdge = new Set();
+    for (const f of fs.readdirSync(new URL('tiles/', dir))) { const [ti, tj] = f.replace('.json', '').split('_').map(Number), t = JSON.parse(fs.readFileSync(new URL('tiles/' + f, dir)));
+      for (const e of t.f || []) { const n = (e.length - 6) >> 2; for (let i = 0; i < n; i++) if (e[8 + 4 * i] < -5) { const x = e[6 + 4 * i] / 10 + ti * 500, z = e[7 + 4 * i] / 10 + tj * 500; for (let gx = -2; gx <= 2; gx++) for (let gz = -2; gz <= 2; gz++) cutEdge.add(Math.floor(x / 10 + gx) + ':' + Math.floor(z / 10 + gz)); } } }
+    const onCutEdge = a => Math.abs(a[1]) < 1e-3 && cutEdge.has(Math.floor(a[0] / 10) + ':' + Math.floor(a[2] / 10));
     for (const f of fs.readdirSync(new URL('tiles/', dir))) {
       const t = JSON.parse(fs.readFileSync(new URL('tiles/' + f, dir))); if (!(t.f || []).length) continue;
       const [ti, tj] = f.replace('.json', '').split('_').map(Number), g = B.build(t).tile.conc, P = k => [g.pos[3 * k] + ti * 500, g.pos[3 * k + 1], g.pos[3 * k + 2] + tj * 500];
       for (let i = 0; i < g.n; i += 3) {
         const V = [P(i), P(i + 1), P(i + 2)], ny = g.nor[3 * i + 1];
         if (isC(g, i, RAIL) && Math.abs(ny) < 20) { rails++;                         // a parapet's upright face (or its end): its foot and its top over one place
+          if (V.some(onCutEdge)) { barriers++; continue; }
           for (const a of V) for (const b of V) if (a !== b && Math.hypot(a[0] - b[0], a[2] - b[2]) < 1e-3 && b[1] - a[1] > 0.02 && a[1] < Ys + 0.25) lowRail.push(`(${a[0].toFixed(0)}, ${a[2].toFixed(0)}) ${(b[1] - a[1]).toFixed(2)} m on a deck ${(a[1] - Ys).toFixed(2)} m up`); }
         if (isC(g, i, PIER) && ny < -120) { const e = [0, 1, 2].map(k => Math.hypot(V[k][0] - V[(k + 1) % 3][0], V[k][2] - V[(k + 1) % 3][2]));
           if (Math.min(...e) > 1.85 && V.every(v => v[1] > 0.3 && v[1] < 2.35)) lowSoffit.push(`(${V[0][0].toFixed(0)}, ${V[0][2].toFixed(0)}) at ${V[0][1].toFixed(2)} m`); }
@@ -1144,7 +1153,7 @@ if (process.env.PART === 'foot') {     // (PART=foot with ROUTES=none: the telep
       }
     }
     ok('bridges: where a deck comes down to the ground no parapet is left standing: it comes down with the deck to nothing at a quarter metre', rails > 10000 && lowRail.length === 0,
-      `${rails} faces of parapet${lowRail.length ? '; ' + lowRail.length + ' low: ' + [...new Set(lowRail)].slice(0, 5).join(' · ') : ''}`);
+      `${rails} faces of parapet${lowRail.length ? '; ' + lowRail.length + ' low: ' + [...new Set(lowRail)].slice(0, 5).join(' · ') : ''}; ${barriers} faces of barrier on an open cut's wall, counted apart`);
     ok('bridges: no underside nearer the ground than 2.4 m — a deck lower than 4 m stands on fill held by walls', lowSoffit.length === 0, `${lowSoffit.length ? lowSoffit.slice(0, 5).join(' · ') : 'none'}; ${C['bridges: abutments']} abutments where the one meets the other`);
     ok('bridges: no wall of a ramp\'s fill or of an abutment stands on a street, a walk, an apron or where streets meet', walls > 2000 && wallOn.length === 0,
       `${walls} pieces of wall${wallOn.length ? '; ' + wallOn.length + ' on paving: ' + wallOn.slice(0, 6).join(' · ') : ''}; ${C['bridges: points where a wall would stand on paving (none stands)']} points of deck edge over paving left without one, ${C['bridges: abutments left out, their foot on paving'] || 0} abutments left out (${(index.abutments_out || []).slice(0, 4).map(([x, z, y]) => `(${x}, ${z}) ${y} m up`).join(' · ')})`);
@@ -1159,6 +1168,68 @@ if (process.env.PART === 'foot') {     // (PART=foot with ROUTES=none: the telep
     const ORD = 'heights: audit: order wrong at a crossing (the upper not over the lower)';
     ok('bridges: at every crossing of two layers the upper lies over the lower — none the wrong way round over the whole map (the bake); those whose clearance alone is short are listed apart',
       C[ORD] === 0, `the bake: ${C[ORD] ?? '—'} the wrong way round; ${C['heights: audit: clearance short'] ?? '—'} with the clearance short (no room); set apart: ${C['heights: audit: over a tunnel by a street on the ground (no room below 0, set apart)'] ?? '—'} crossings of a street on the ground over a tunnel, ${C["heights: audit: over a tunnel on the ground at grade (a ramp's foot: no room below 0, set apart)"] ?? '—'} of a ramp's foot over one`);
+    /* ── tunnel (round 6): the world has ground below 0 — a tunnel lies under the ground, its approaches are open cuts
+       between retaining walls (a depressed roadway: cut-and-cover with open-cut approaches; world.py ground_with_cuts,
+       heights_sys.py, tilework.js). Expected, stated before measuring: no crossing set apart for want of room below 0;
+       over the whole map 0 m² of surface over an open cut, 0 things standing in one, 0 m of a cut's side without a wall,
+       0 m of a covered stretch without a ceiling, 0 m of a street broken over a covered tunnel; and on every route that
+       passes below −0.5 m, every 2 m there: (a) both wheels on the cut's roadway (a deck within 9 cm under each); (b) a
+       wall each side within 1.5 m beyond the deck's edge; (c) under cover a ceiling over the car 4.5–7.5 m above the road,
+       in an open cut nothing over it; (d) from the driver's eye, rays every 15° of heading at 0°, 20°, 45°, 80° up meet a
+       face from its front or leave through the open top — never a face from behind, never out through the ground over a
+       covered stretch: 0 ── */
+    if (index.cuts) {
+      const K = index.cuts;
+      ok('bridges: a tunnel lies under the ground — no crossing over one set apart for want of room below 0 (streets on the ground, ramps\' feet), its cover short only where listed',
+        (C['heights: audit: over a tunnel by a street on the ground (no room below 0, set apart)'] ?? 1) === 0 && (C["heights: audit: over a tunnel on the ground at grade (a ramp's foot: no room below 0, set apart)"] ?? 1) === 0 && (C['heights: audit: below 0 outside a tunnel and its approaches'] ?? 1) === 0,
+        `the bake: ${C['heights: crossings over a tunnel (it passes under, below 0)']} crossings over a tunnel, all kept; ${C['heights: audit: tunnel: samples not covered (cover short: open to the sky)']} samples of a tunnel with its cover short (open: the no-room list); ${C['heights: roads below the ground somewhere'] ?? '—'} roads below 0, the lowest ${C['heights: lowest m']} m`);
+      ok('bridges: over an open cut nothing of the surface is left and nothing stands; its sides have walls; a covered stretch has its ceiling; a street over a covered tunnel runs on unbroken (the bake, over the whole map)',
+        K['audit: surface left over an open cut, m2'] === 0 && K['audit: things standing in an open cut'] === 0 && K["audit: an open cut's side without a wall, m"] === 0 && K['audit: a covered stretch without a ceiling, m'] === 0 && K['audit: a street broken over a covered tunnel (metres)'] === 0,
+        Object.entries(K).map(([k, v]) => `${k.replace(/^audit: /, '')} ${v}`).join(' · '));
+      const DECK = [0.74, 0.74, 0.73], DARK = [0.7 * 0.45, 0.68 * 0.45, 0.64 * 0.45];
+      const want = new Set(), segs = new Map(), put2 = (k, v) => (segs.get(k) || segs.set(k, []).get(k)).push(v), lines = [];
+      for (const r of fs.readdirSync(new URL('routes/', dir))) { const R = JSON.parse(fs.readFileSync(new URL('routes/' + r, dir))); if (!R.y || Math.min(...R.y) > -500) continue; lines.push(R);
+        for (let i = 0; i < R.y.length; i++) if (R.y[i] < -500) { const x = R.pts[2 * i] / 1000, z = R.pts[2 * i + 1] / 1000; for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) want.add(`${Math.floor(x / 500) + a}_${Math.floor(z / 500) + b}`); } }
+      // the cut's decks as the tiles have them: each segment with its edges and whether it is covered (bit 24)
+      const G = 4, cells = new Map(), tris = [];                                       // (the faces of the tiles round the cuts, in 4 m squares)
+      for (const name of want) { if (!fs.existsSync(new URL('tiles/' + name + '.json', dir))) continue; const t = JSON.parse(fs.readFileSync(new URL('tiles/' + name + '.json', dir))), [ti, tj] = name.split('_').map(Number), out = B.build(t).tile;
+        for (const e of t.f || []) { const n = (e.length - 6) >> 2; for (let i = 0; i + 1 < n; i++) { if (e[8 + 4 * i] > -5 && e[12 + 4 * i] > -5) continue; const x0 = e[6 + 4 * i] / 10 + ti * 500, z0 = e[7 + 4 * i] / 10 + tj * 500, x1 = e[10 + 4 * i] / 10 + ti * 500, z1 = e[11 + 4 * i] / 10 + tj * 500;
+          const sg = { x0, z0, x1, z1, wl: e[2] / 10 - ((e[9 + 4 * i] >> 8) & 255) / 10, wr: e[3] / 10 - ((e[9 + 4 * i] >> 16) & 255) / 10, cov: ((e[9 + 4 * i] >> 24) & 1) && ((e[13 + 4 * i] >> 24) & 1), sides: e[9 + 4 * i] & e[13 + 4 * i] & 3 };
+          for (let gx = Math.floor(Math.min(x0, x1) / 20) - 1; gx <= Math.floor(Math.max(x0, x1) / 20) + 1; gx++) for (let gz = Math.floor(Math.min(z0, z1) / 20) - 1; gz <= Math.floor(Math.max(z0, z1) / 20) + 1; gz++) put2(gx + ':' + gz, sg); } }
+        for (const k of ['plain', 'road', 'marks', 'conc', 'walls']) { const g = out[k];
+          for (let v = 0; v + 2 < g.n; v += 3) { const P = [0, 1, 2].map(q => [g.pos[3 * (v + q)] + ti * 500, g.pos[3 * (v + q) + 1], g.pos[3 * (v + q) + 2] + tj * 500]);
+            const T = { P, n: [g.nor[3 * v] / 127, g.nor[3 * v + 1] / 127, g.nor[3 * v + 2] / 127], deck: k === 'conc' && isC(g, v, DECK), dark: k === 'conc' && isC(g, v, DARK), wall: k === 'conc' && (isC(g, v, WALL) || isC(g, v, DARK) || isC(g, v, RAIL)) }, id = tris.push(T) - 1;
+            const xs = P.map(p => p[0]), zs = P.map(p => p[2]);
+            for (let gx = Math.floor(Math.min(...xs) / G); gx <= Math.floor(Math.max(...xs) / G); gx++) for (let gz = Math.floor(Math.min(...zs) / G); gz <= Math.floor(Math.max(...zs) / G); gz++) (cells.get(gx * 100003 + gz) || cells.set(gx * 100003 + gz, []).get(gx * 100003 + gz)).push(id); } } }
+      const hitTri = (o, d, T) => { const [a, b, c] = T.P, e1 = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], e2 = [c[0] - a[0], c[1] - a[1], c[2] - a[2]], p = [d[1] * e2[2] - d[2] * e2[1], d[2] * e2[0] - d[0] * e2[2], d[0] * e2[1] - d[1] * e2[0]], det = e1[0] * p[0] + e1[1] * p[1] + e1[2] * p[2];
+        if (Math.abs(det) < 1e-12) return null; const s = [o[0] - a[0], o[1] - a[1], o[2] - a[2]], u = (s[0] * p[0] + s[1] * p[1] + s[2] * p[2]) / det; if (u < 0 || u > 1) return null; const q = [s[1] * e1[2] - s[2] * e1[1], s[2] * e1[0] - s[0] * e1[2], s[0] * e1[1] - s[1] * e1[0]], v = (d[0] * q[0] + d[1] * q[1] + d[2] * q[2]) / det;
+        if (v < 0 || u + v > 1) return null; const t = (e2[0] * q[0] + e2[1] * q[1] + e2[2] * q[2]) / det; return t > 1e-4 ? t : null; };
+      const cast = (o, d, far) => { const seen = new Set(); let best = null; const hx = Math.hypot(d[0], d[2]), step = G / 2;
+        for (let s = 0; s <= far + G; s += step) { if (best && best.t < s - G) break; const x = o[0] + d[0] * s, z = o[2] + d[2] * s; if (o[1] + d[1] * s > 80) break;
+          for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) for (const id of cells.get((Math.floor(x / G) + a) * 100003 + Math.floor(z / G) + b) || []) { if (seen.has(id)) continue; seen.add(id); const t = hitTri(o, d, tris[id]); if (t !== null && t <= far && (!best || t < best.t)) best = { t, T: tris[id] }; }
+          if (hx < 1e-6 && s > 0) { if (s > far) break; } }
+        return best; };
+      const segAt = (x, z) => { let best = null; for (const sg of segs.get(Math.floor(x / 20) + ':' + Math.floor(z / 20)) || []) { const dx = sg.x1 - sg.x0, dz = sg.z1 - sg.z0, L = Math.hypot(dx, dz) || 1, t = Math.max(0, Math.min(1, ((x - sg.x0) * dx + (z - sg.z0) * dz) / (L * L))), o = ((x - sg.x0) * -dz + (z - sg.z0) * dx) / L, along = Math.hypot(sg.x0 + dx * t - x, sg.z0 + dz * t - z);
+        if (o >= -sg.wl - 0.05 && o <= sg.wr + 0.05 && along < 0.5 && (!best || along < best.along)) best = { ...sg, o, along, ux: dx / L, uz: dz / L }; } return best; };
+      const A = [], Bw = [], Cc = [], Dd = []; let n = 0, nCov = 0, rays = 0;
+      for (const R of lines) for (let i = 0; i + 4 < R.y.length; i += 4) { if (R.y[i] >= -500) continue; n++;
+        const x = R.pts[2 * i] / 1000, z = R.pts[2 * i + 1] / 1000, y = R.y[i] / 1000 - 0.008, hx = R.pts[2 * i + 8] / 1000 - x, hz = R.pts[2 * i + 9] / 1000 - z, hl = Math.hypot(hx, hz) || 1, ux = hx / hl, uz = hz / hl, at = `${R.id} ${(i / 2).toFixed(0)} m (${x.toFixed(0)}, ${z.toFixed(0)})`;
+        const sg = segAt(x, z); if (sg && sg.cov) nCov++;
+        for (const s of [-0.8, 0.8]) { const w = [x - uz * s, y + 0.5, z + ux * s], h = cast(w, [0, -1, 0], 1.0); if (!h || !h.T.deck || Math.abs(h.t - 0.5) > 0.09) A.push(`${at}: ${h ? (h.T.deck ? `the deck ${(0.5 - h.t).toFixed(2)} m off` : 'not the deck') : 'nothing'} under the ${s < 0 ? 'left' : 'right'} wheel`); }
+        if (!sg) { A.push(`${at}: on no deck of a cut`); continue; }
+        for (const [s, lim] of [[-1, sg.wl + sg.o + 1.5], [1, sg.wr - sg.o + 1.5]]) { const open = !(sg.sides & (s < 0 ? 1 : 2)), h = cast([x, y + 1.0, z], [-uz * s, 0, ux * s], open ? 40 : lim + 0.5);
+          if (!h || !h.T.wall || (!open && h.t > lim)) Bw.push(`${at}: ${s < 0 ? 'left' : 'right'} ${h ? (h.T.wall ? `a wall ${h.t.toFixed(1)} m off (most ${lim.toFixed(1)})` : 'not a wall') : 'no wall'}${open ? ' (side open to another deck)' : ''}`); }
+        { const h = cast([x, y + 0.1, z], [0, 1, 0], 120);
+          if (sg.cov ? !(h && h.T.dark && h.T.n[1] < -0.9 && h.t + 0.1 >= 4.5 && h.t + 0.1 <= 7.5) : h) Cc.push(`${at}: ${sg.cov ? 'covered' : 'open'}, over the car ${h ? `${(h.t + 0.1).toFixed(2)} m up (${h.T.dark ? 'ceiling' : 'another face'})` : 'nothing'}`); }
+        for (let hd = 0; hd < 360; hd += 15) for (const el of [0, 20, 45, 80]) { rays++; const a = hd * Math.PI / 180, e = el * Math.PI / 180, d = [Math.cos(a) * Math.cos(e), Math.sin(e), Math.sin(a) * Math.cos(e)], o = [x, y + 1.2, z], h = cast(o, d, 300);
+          if (h && h.T.n[0] * d[0] + h.T.n[1] * d[1] + h.T.n[2] * d[2] > 1e-3) { Dd.push(`${at}: ${hd}° ${el}° up meets a face from behind ${h.t.toFixed(1)} m off at y ${(o[1] + d[1] * h.t).toFixed(2)}`); continue; }
+          if (!h && d[1] > 0) { const t0 = (0 - o[1]) / d[1], gx = o[0] + d[0] * t0, gz = o[2] + d[2] * t0, g = segAt(gx, gz); if (g && g.cov) Dd.push(`${at}: ${hd}° ${el}° up leaves through the ground over a covered stretch at (${gx.toFixed(0)}, ${gz.toFixed(0)})`); } } }
+      const L = (l, k = 4) => l.length ? `; ${l.length}: ` + l.slice(0, k).join(' · ') : '';
+      ok('bridges: below the ground (a route below −0.5 m, every 2 m) both wheels are on the cut\'s roadway', lines.length > 0 && n > 50 && A.length === 0, `${lines.length} routes, ${n} points below −0.5 m (${nCov} under cover)${L(A)}`);
+      ok('bridges: below the ground a wall stands each side within 1.5 m beyond the deck\'s edge', n > 50 && Bw.length === 0, `${n} points${L(Bw)}`);
+      ok('bridges: under cover a ceiling is over the car 4.5–7.5 m above the road; in an open cut nothing is over it', n > 50 && nCov > 10 && Cc.length === 0, `${nCov} points under cover, ${n - nCov} in the open${L(Cc)}`);
+      ok('bridges: below the ground, from the driver\'s eye, every ray meets a face from its front or leaves through the open top — nothing of the world above seen from below or behind', rays > 1000 && Dd.length === 0, `${rays} rays from ${n} points${L(Dd)}`);
+    }
   }
   ok('bridges: a span is 60 m at most where the ground under it has room for a pier; the spans left longer are the bake\'s list, each over ground with none', L.length === (C[spanKey] || 0) && L.every(([, , m]) => m <= 240),
     `${L.length} spans over 60 m, the longest ${C['piers: longest span m']} m: ${L.slice().sort((a, b) => b[2] - a[2]).slice(0, 5).map(([x, z, m]) => `${m} m at (${x}, ${z})`).join(' · ')}`);

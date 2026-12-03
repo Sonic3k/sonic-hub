@@ -92,7 +92,10 @@ LANE = 3.4
 FWY_LANE, FWY_SH = 3.66, {'motorway': (2.4, 3.0), 'motorway_link': (1.2, 2.4), 'trunk_link': (1.2, 2.4)}   # a freeway's lane (12 ft); its shoulders, inside and outside (Caltrans HDM 307: 10 ft outside; 4–10 ft inside)
 MORE_BOXES = []                           # 1 km blocks built beyond the world's box (main: blocks.txt)
 FEET = {}                                                                         # road id → (its foot at its start, at its end), m: set from heights.py's solve
-HT_UP = 0.15                              # a road higher than this anywhere is a structure
+HT_UP = 0.15                              # a road higher than this anywhere is a structure (or lower: HT.BELOW — a tunnel and its open cuts)
+def off_(h): return abs(h) if HT.BELOW else h                                     # (how far off the ground: up, or down into a cut)
+def toward0(v, h): return max(0.0, v) if h >= 0 or not HT.BELOW else min(0.0, v)   # (brought towards the ground, never past it)
+COVER_TOL = 0.005                         # m: a tunnel is covered where its road lies CLEAR (heights.py) less this under the ground
 GROUND_PIECE_MIN = 20.0                   # m: a way cut where it leaves the ground leaves no piece on the ground shorter than this (split_by_height) — as no ramp is cut into a piece shorter than 20 m
 HAUDIT = collections.Counter()
 ESA_BOX = (-280, 780, -270, 250)          # X0, X1, Z0, Z1 of places/esa-el-segundo-2015/data/osm2js.py
@@ -339,21 +342,21 @@ def build(W, bounds):
         if r['id'] in pieces:
             o, d0, d1 = pieces[r['id']]; full = hprof.get(o) or []
             hp = [(0.0, HT.height(full, d0))] + [(d - d0, h) for d, h in full if d0 < d < d1] + [(d1 - d0, HT.height(full, d1))]
-            if max(h for _, h in hp) > HT_UP:                                    # (a piece off the ground begins where its way leaves the ground, HT_UP up: it comes down to the ground there over GROUND_FADE, no step to the piece on the ground)
+            if max(off_(h) for _, h in hp) > HT_UP:                                    # (a piece off the ground begins where its way leaves the ground, HT_UP up: it comes down to the ground there over GROUND_FADE, no step to the piece on the ground)
                 L = d1 - d0; h0 = hp[0][1] if d0 > 0 else 0.0; h1 = hp[-1][1] if d1 < (full[-1][0] if full else L) - 1e-6 else 0.0
                 ds = sorted({d for d, _ in hp} | {k * 1.0 for k in range(int(L) + 1) if k < GROUND_FADE or k > L - GROUND_FADE})
-                hp = [(d, max(0.0, HT.height(hp, d) - h0 * max(0.0, 1 - d / GROUND_FADE) - h1 * max(0.0, 1 - (L - d) / GROUND_FADE))) for d in ds]
-        up = bool(hp) and max(h for _, h in hp) > HT_UP
+                hp = [(d, toward0(HT.height(hp, d) - h0 * max(0.0, 1 - d / GROUND_FADE) - h1 * max(0.0, 1 - (L - d) / GROUND_FADE), HT.height(hp, d))) for d in ds]
+        up = bool(hp) and max(off_(h) for _, h in hp) > HT_UP
         r['struct'] = r['cls'] == 'motorway' or up; r['hp'] = hp if up else None
         r['bridge'] = r['struct']                                                # (the streets' layout passes over structures as it passed over bridges)
-        if r['tg'].get('tunnel') not in (None, 'no') and not r['struct'] and r['layer'] < 0: r['layer'] = 0; HAUDIT['heights: tunnels laid at the ground\'s layer'] += 1   # (this world has nothing below 0: a tunnel lies on the ground — heights.py — so the streets lay it at the ground's layer, and what of theirs would lie on its roadway is cut as from any roadway: a median over I-405's tunnel ramp under La Cienega Blvd (2304, −593) stood across the lane)
+        if not HT.BELOW and r['tg'].get('tunnel') not in (None, 'no') and not r['struct'] and r['layer'] < 0: r['layer'] = 0; HAUDIT['heights: tunnels laid at the ground\'s layer'] += 1   # (this world has nothing below 0: a tunnel lies on the ground — heights.py — so the streets lay it at the ground's layer, and what of theirs would lie on its roadway is cut as from any roadway: a median over I-405's tunnel ramp under La Cienega Blvd (2304, −593) stood across the lane)
     on_ground = {n for r in roads if not r['struct'] for n in r['nd']}            # a deck that ends at a way on the ground comes down to it there, over GROUND_FADE: no step
     for r in roads:
         if not r.get('hp') or r['cls'] == 'motorway': continue
         L = r['cl'][-1]; h0 = HT.height(r['hp'], 0.0) if r['nd'][0] in on_ground else 0.0; h1 = HT.height(r['hp'], L) if r['nd'][-1] in on_ground else 0.0
-        if h0 > 0.02 or h1 > 0.02:
+        if off_(h0) > 0.02 or off_(h1) > 0.02:
             ds = sorted({d for d, _ in r['hp']} | {float(k) for k in range(int(L) + 1) if k < GROUND_FADE or k > L - GROUND_FADE} | {L})
-            r['hp'] = [(d, max(0.0, HT.height(r['hp'], d) - h0 * max(0.0, 1 - d / GROUND_FADE) - h1 * max(0.0, 1 - (L - d) / GROUND_FADE))) for d in ds]; HAUDIT['heights: decks brought down to the way on the ground they end at'] += 1
+            r['hp'] = [(d, toward0(HT.height(r['hp'], d) - h0 * max(0.0, 1 - d / GROUND_FADE) - h1 * max(0.0, 1 - (L - d) / GROUND_FADE), HT.height(r['hp'], d))) for d in ds]; HAUDIT['heights: decks brought down to the way on the ground they end at'] += 1
     for ri, r in enumerate(roads): r['hw'] = r['w'] / 2; r['ri'] = ri
 
     # ── where the paving is, to keep other things off it: segments by 30 m square ──
@@ -384,7 +387,7 @@ def build(W, bounds):
         if not r.get('struct') or not r.get('hp') or not r['cls'].endswith('_link'): continue
         tw = r['lanes'] * FWY_LANE; shl, shr = FWY_SH.get(r['cls'], (1.2, 2.4)); L = r['cl'][-1]; ds = [min(L, 2.0 * k) for k in range(int(L / 2) + 2)]
         for a, b in zip(ds, ds[1:]):
-            if b <= a or HT.height(r['hp'], a) > 0.25 or HT.height(r['hp'], b) > 0.25: continue
+            if b <= a or off_(HT.height(r['hp'], a)) > 0.25 or off_(HT.height(r['hp'], b)) > 0.25: continue
             (ax, az), i = at(r['p'], r['cl'], a); (bx, bz), _ = at(r['p'], r['cl'], b); ux, uz = unit(bx - ax, bz - az); wl, wr = tw / 2 + shl, tw / 2 + shr
             GROUND_DECKS.append(([(ax + uz * wl, az - ux * wl), (bx + uz * wl, bz - ux * wl), (bx - uz * wr, bz + ux * wr), (ax - uz * wr, az + ux * wr)], 0))
     S = ST.layout(W, roads, service, DRIVES + [m[:3] for m in MOUTHS], MEDIAN_W, ISLANDS, CROSSWALKS, WALKS, MEDIANS, decks=GROUND_DECKS)
@@ -831,6 +834,28 @@ def build(W, bounds):
             counts['bridges: points put where a wall\'s foot leaves paving'] += len(pp) - len(old_cl)
         # where another structure leaves or joins at a node of this one and runs beside it, the side facing it is open
         # where the deck runs on, end to end, into one of another width (the map's way ends where the lane count changes),
+        # a tunnel (HT.BELOW): covered where its road lies CLEAR or more under the ground — a ceiling under the ground, bit
+        # 24 —; where the cover begins or ends a point is put, its portal (bit 25: the face from the ceiling up to the
+        # ground, towards the open cut). Elsewhere below 0 it is an open cut (tilework.js draws the walls; the ground
+        # is opened over it: ground_with_cuts)
+        if HT.BELOW and r['hp'] and r['tg'].get('tunnel') not in (None, 'no'):
+            cv = lambda y: y <= -HT.CLEAR + COVER_TOL; add = []
+            for k in range(len(pp) - 1):
+                if cv(ys[k]) != cv(ys[k + 1]):
+                    a, b = cl[k], cl[k + 1]
+                    for _ in range(30):
+                        m = (a + b) / 2
+                        if cv(HT.height(r['hp'], m)) == cv(ys[k]): a = m
+                        else: b = m
+                    add.append((k, b if cv(ys[k + 1]) else a))
+            for k, d in reversed(add): pp.insert(k + 1, at(pp, cl, d)[0]); fl.insert(k + 1, fl[k] & fl[k + 1])   # (at d along the drawn line, as its heights are read: ys of cl)
+            cl = lens(pp); ys = [HT.height(r['hp'], d) for d in cl]; portal = {k + 1 + i for i, (k, _) in enumerate(add)}
+            for e, n in ((0, r['nd'][0]), (len(pp) - 1, r['nd'][-1])):             # (a covered end with no covered tunnel going on from it: a portal too)
+                if cv(ys[e]) and not any(q is not r and q['tg'].get('tunnel') not in (None, 'no') and q.get('hp') and cv(HT.height(q['hp'], 0.0 if q['nd'][0] == n else q['cl'][-1])) for q in snode[n]): portal.add(e)
+            for k in range(len(pp)):
+                if cv(ys[k]): fl[k] |= 1 << 24
+                if k in portal: fl[k] |= 1 << 25
+            counts['ground below 0: tunnel m covered'] += sum(cl[k + 1] - cl[k] for k in range(len(pp) - 1) if cv(ys[k]) and cv(ys[k + 1])); counts['ground below 0: portals'] += len(portal)
         # the wider is drawn narrowed at that end to the other's edges and widens out at DECK_TAPER metres along per metre
         # of width (bits 8–15, 16–23 of a point's flags: how much its left, right edge is drawn in, decimetres): no step in
         # its edges and parapets, no seam across its lanes (the exits to Inglewood Ave at (2969.5, 3487) and to Hawthorne
@@ -1316,10 +1341,12 @@ def split_by_height(W, roads, prof):
     pieces = {}
     for r in roads:
         hp = prof.get(r['id'])
-        if r['cls'] == 'motorway' or not hp or max(h for _, h in hp) <= HT_UP or min(h for _, h in hp) > HT_UP: continue
+        if r['cls'] == 'motorway' or not hp or max(off_(h) for _, h in hp) <= HT_UP or min(off_(h) for _, h in hp) > HT_UP: continue
         cuts = []
         for (d0, h0), (d1, h1) in zip(hp, hp[1:]):
             if (h0 > HT_UP) != (h1 > HT_UP): cuts.append(d0 + (d1 - d0) * (HT_UP - h0) / (h1 - h0))
+            if HT.BELOW and (h0 < -HT_UP) != (h1 < -HT_UP): cuts.append(d0 + (d1 - d0) * (-HT_UP - h0) / (h1 - h0))
+        cuts.sort()
         cuts = [d for d in cuts if 2.0 < d < r['cl'][-1] - 2.0]
         # (no piece ON THE GROUND shorter than GROUND_PIECE_MIN is cut off a way that leaves it: it stays with the piece up,
         # which comes down to the ground over its own length (GROUND_FADE). A stub cut off on the ground is a street's to
@@ -1330,7 +1357,7 @@ def split_by_height(W, roads, prof):
         if not r['cls'].endswith('_link'):
             ends_ = [0.0] + cuts + [r['cl'][-1]]; drop = set()
             for i, (a, b) in enumerate(zip(ends_, ends_[1:])):
-                if b - a < GROUND_PIECE_MIN and HT.height(hp, (a + b) / 2) <= HT_UP: drop |= {i - 1, i}
+                if b - a < GROUND_PIECE_MIN and off_(HT.height(hp, (a + b) / 2)) <= HT_UP: drop |= {i - 1, i}
             if drop: cuts = [d for i, d in enumerate(cuts) if i not in drop]; HAUDIT['heights: pieces on the ground too short to cut off, left with the piece up'] += 1
         if r['cls'].endswith('_link'):                                # (where a ramp leaves the ground within its foot and the rise of a curve to HT_UP — 15 m — it is held, as every ramp that meets a street at grade is, not cut; and no cut leaves a piece shorter than 20 m — a 3 m piece up at the Nash St exit's start, drawn in to the narrower ramp before it, left a wheel with no deck (bake3). A ramp that runs on the ground beyond its foot is cut as before: its piece on the ground is a street's to lay out)
             f0, f1 = FEET.get(r['id'], (0.0, 0.0))
@@ -2566,6 +2593,185 @@ def through_parapet(r, walls):
             y = Y(i >> 1) + (Y((i >> 1) + 1) - Y(i >> 1)) * t; h = w[4] + (w[5] - w[4]) * u
             if abs(y - h) < 1.2: out.append(((i >> 1) * 0.5, ax, az))
     return out
+CUT_AUDIT = {}                            # (HT.BELOW) the open cuts' audits over the whole map (index.json `cuts`): each 0
+WALL_T = 0.4                              # m: a cut's retaining wall, thick (GUESSED; tilework.js WALL_T)
+def cut_pieces(tiles):
+    """the decks the tiles draw below the ground, from their own entries (f) as tilework.js reads them → [(tile, entry
+    index, [(x, z, D, flags, RX, RZ, WL, WR)])]: world coordinates, D the height (m) against the ground"""
+    out = []
+    for (i, j), t in tiles.items():
+        for fi, f in enumerate(t.get('f', [])):
+            n = (len(f) - 6) // 4
+            if n < 2 or min(f[8 + 4 * k] for k in range(n)) >= -5: continue
+            wl, wr = f[2] / 10, f[3] / 10
+            P = [(f[6 + 4 * k] / 10 + i * T, f[7 + 4 * k] / 10 + j * T, f[8 + 4 * k] / 100, f[9 + 4 * k]) for k in range(n)]
+            row = []
+            for k, (x, z, d, fl) in enumerate(P):
+                a, b = P[max(0, k - 1)], P[min(n - 1, k + 1)]; l = math.hypot(b[0] - a[0], b[1] - a[1]) or 1.0
+                row.append((x, z, d, fl, -(b[1] - a[1]) / l, (b[0] - a[0]) / l, wl - ((fl >> 8) & 255) / 10, wr - ((fl >> 16) & 255) / 10))
+            out.append(((i, j), fi, row))
+    return out
+
+def ground_with_cuts(tiles, roads):
+    """(HT.BELOW) Over an OPEN cut nothing of the surface is left: the tile's base ground becomes its square with the
+    cuts taken out (h: outlines with no holes, as u's), and land use, areas, the paving where streets meet give way to
+    the cut's footprint (its roadway and its walls); a building, a tree, a parked car in it is left out, a pole (a
+    street light, a stop sign's post, a signal) is moved out of it to its edge. Over a COVERED tunnel the surface is
+    left as it is. Then the audits, each 0: surface left over an open cut, things standing in it, a side without a
+    wall, a covered stretch without a ceiling, a street broken over a covered tunnel."""
+    A = collections.Counter(); polys = []; decks = []
+    pieces = cut_pieces(tiles)
+    for ij, fi, row in pieces:
+        for (x0, z0, d0, f0, rx0, rz0, wl0, wr0), (x1, z1, d1, f1, rx1, rz1, wl1, wr1) in zip(row, row[1:]):
+            cov = (f0 >> 24) & 1 and (f1 >> 24) & 1
+            L = (wl0 + (WALL_T if f0 & f1 & 1 else 0), wl1 + (WALL_T if f0 & f1 & 1 else 0)); R = (wr0 + (WALL_T if f0 & f1 & 2 else 0), wr1 + (WALL_T if f0 & f1 & 2 else 0))
+            g = SPolygon([(x0 - rx0 * L[0], z0 - rz0 * L[0]), (x1 - rx1 * L[1], z1 - rz1 * L[1]), (x1 + rx1 * R[1], z1 + rz1 * R[1]), (x0 + rx0 * R[0], z0 + rz0 * R[0])]).buffer(0)
+            if not cov and min(d0, d1) < -0.05: polys.append(g)
+            decks.append((ij, fi, g))
+    F = shapely_union(polys) if polys else SPolygon()
+    A['open cut m2'] = int(F.area); A['tunnel: tiles opened'] = 0
+    if F.is_empty: CUT_AUDIT.update(A); return F
+    def holes_out(g):                                                              # (an outline has no holes: one with a hole is cut in two through it)
+        todo, out = list(getattr(g, 'geoms', None) or [g]), []
+        while todo:
+            part = todo.pop()
+            if part.geom_type != 'Polygon' or part.area <= 0.05: continue
+            if not part.interiors: out.append(part); continue
+            hx = SPolygon(part.interiors[0]).centroid.x; x0, z0, x1, z1 = part.bounds
+            for half in (part.intersection(sbox(x0 - 1, z0 - 1, hx, z1 + 1)), part.intersection(sbox(hx, z0 - 1, x1 + 1, z1 + 1))): todo.extend(getattr(half, 'geoms', None) or [half])
+        return out
+    def outline(g, ox, oz): q = []; [q.extend((int(round((x - ox) * 10)), int(round((z - oz) * 10)))) for x, z in list(g.exterior.coords)[:-1]]; return q
+    def pts(v, k0, sc, ox, oz, delta=False):
+        out, x, z = [], 0, 0
+        for q in range(k0, len(v) - 1, 2):
+            if delta: x += v[q]; z += v[q + 1]; out.append((ox + x / sc, oz + z / sc))
+            else: out.append((ox + v[q] / sc, oz + v[q + 1] / sc))
+        return out
+    for (i, j), t in tiles.items():
+        ox, oz = i * T, j * T; sq = sbox(ox, oz, ox + T, oz + T)
+        if not sq.intersects(F) or sq.intersection(F).area < 0.01: continue
+        Ft = F.intersection(sq); A['tunnel: tiles opened'] += 1
+        if not t.get('n'): t['h'] = [[0] + outline(g, ox, oz) for g in holes_out(sq.difference(F))]
+        for k in ('u', 'a', 'o'):                                                  # land use, areas, the paving where streets meet: the cut's footprint taken out
+            new = []
+            for v in t.get(k, []):
+                P = pts(v, 1, 10, ox, oz); g = SPolygon(P).buffer(0) if len(P) >= 3 else None
+                if g is None or not g.intersects(Ft) or g.intersection(Ft).area < 0.01: new.append(v); continue
+                A['surface given way to an open cut: %s m2' % k] += g.intersection(Ft).area
+                new.extend([v[0]] + outline(q, ox, oz) for q in holes_out(g.difference(F)))
+            if k in t: t[k] = new
+        keep = []
+        for v in t.get('b', []):
+            P = pts(v, 2, 10, ox, oz)
+            if len(P) >= 3 and SPolygon(P).buffer(0).intersection(Ft).area > 0.01: A['buildings left out of an open cut'] += 1; continue
+            keep.append(v)
+        if 'b' in t: t['b'] = keep
+        def out_of(x, z):                                                          # (a pole: to the cut's edge and 0.3 m beyond, the nearest way out)
+            p = SPoint(x, z); e = F.exterior if F.geom_type == 'Polygon' else None
+            from shapely.ops import nearest_points
+            q = nearest_points(F.boundary, p)[0]; l = math.hypot(q.x - x, q.y - z) or 1e-9; return q.x + (q.x - x) / l * 0.3, q.y + (q.y - z) / l * 0.3
+        keep = []
+        for v in t.get('p', []):
+            x, z = ox + v[1] / 10, oz + v[2] / 10
+            if not Ft.contains(SPoint(x, z)): keep.append(v); continue
+            if v[0] in (2, 4): x, z = out_of(x, z); v = [v[0], int(round((x - ox) * 10)), int(round((z - oz) * 10))] + v[3:]; A['poles moved out of an open cut'] += 1; keep.append(v)
+            else: A['trees and parked cars left out of an open cut'] += 1
+        if 'p' in t: t['p'] = keep
+        for v in t.get('s', []):
+            x, z = ox + v[0] / 10, oz + v[1] / 10
+            if Ft.contains(SPoint(x, z)): x, z = out_of(x, z); v[0], v[1] = int(round((x - ox) * 10)), int(round((z - oz) * 10)); A['signal poles moved out of an open cut'] += 1
+    # ── the audits, over the whole map, from the tiles as written ──
+    left = 0.0; things = 0
+    for (i, j), t in tiles.items():
+        ox, oz = i * T, j * T; sq = sbox(ox, oz, ox + T, oz + T)
+        if not sq.intersects(F): continue
+        Ft = F.intersection(sq).buffer(-0.1)                                       # (a decimetre in: the outlines are written in decimetres, a point off by up to 7 cm)
+        if Ft.is_empty: continue
+        geo = []
+        if not t.get('n') and not t.get('h'): geo.append(sq)
+        for g in t.get('h', []): geo.append(SPolygon(pts(g, 1, 10, ox, oz)).buffer(0))
+        for k in ('u', 'a', 'o'): geo += [SPolygon(pts(v, 1, 10, ox, oz)).buffer(0) for v in t.get(k, []) if len(v) >= 7]
+        for v in t.get('k', []):
+            n = (len(v) - 1) // 4; x = z = 0; P = []; Q = []
+            for q in range(n): x += v[1 + 4 * q]; z += v[2 + 4 * q]; P.append((ox + x / 100, oz + z / 100)); Q.append((ox + (x + v[3 + 4 * q]) / 100, oz + (z + v[4 + 4 * q]) / 100))
+            if n >= 2: geo.append(SPolygon(P + Q[::-1]).buffer(0))
+        for v in t.get('c', []): P = pts(v, 1, 100, ox, oz, True); geo += [SPolygon(P).buffer(0)] if len(P) >= 3 else []
+        for v in t.get('w', []): P = pts(v, 2 + 2 * v[1], 100, ox, oz, True); geo += [SPolygon(P).buffer(0)] if len(P) >= 3 else []
+        for v in t.get('r', []): P = pts(v, 2, 10, ox, oz); geo += [SLine(P).buffer(v[0] / 10)] if len(P) >= 2 else []
+        for v in t.get('m', []): P = pts(v, 2, 100, ox, oz); geo += [SLine(P).buffer(max(0.05, v[1] / 200))] if len(P) >= 2 else []
+        for g in geo: left += g.intersection(Ft).area
+        things += sum(1 for v in t.get('b', []) if len(v) >= 8 and SPolygon(pts(v, 2, 10, ox, oz)).buffer(0).intersection(Ft).area > 0.01)
+        things += sum(1 for v in t.get('p', []) if Ft.contains(SPoint(ox + v[1] / 10, oz + v[2] / 10)))
+        things += sum(1 for v in t.get('s', []) if Ft.contains(SPoint(ox + v[0] / 10, oz + v[1] / 10)))
+        things += sum(1 for v in t.get('q', []) if Ft.contains(SPoint(ox + v[0] / 10, oz + v[1] / 10)))
+        things += sum(1 for v in t.get('y', []) if Ft.contains(SPoint(ox + v[1] / 100, oz + v[2] / 100)))
+    A['audit: surface left over an open cut, m2'] = round(left, 2); A['audit: things standing in an open cut'] = things
+    # a side of an open cut with no wall: where no wall is drawn (bits 0, 1) and no other deck's footprint lies beside it
+    dtree = STRtree([g for _, _, g in decks]); side = 0.0
+    for ij, fi, row in pieces:
+        for (x0, z0, d0, f0, rx0, rz0, wl0, wr0), (x1, z1, d1, f1, rx1, rz1, wl1, wr1) in zip(row, row[1:]):
+            if min(d0, d1) >= -0.05 or ((f0 >> 24) & 1 and (f1 >> 24) & 1): continue
+            for bit, s, w0, w1 in ((1, -1, wl0, wl1), (2, 1, wr0, wr1)):
+                if f0 & f1 & bit: continue
+                mx, mz = (x0 + x1) / 2 + s * (rx0 + rx1) / 2 * ((w0 + w1) / 2 + 0.3), (z0 + z1) / 2 + s * (rz0 + rz1) / 2 * ((w0 + w1) / 2 + 0.3)
+                if not any(decks[k][0] != ij or decks[k][1] != fi for k in dtree.query(SPoint(mx, mz), predicate='intersects')): side += math.hypot(x1 - x0, z1 - z0)
+    A['audit: an open cut\'s side without a wall, m'] = round(side, 1)
+    # a covered stretch without a ceiling: the tunnels' metres the heights cover against those the tiles draw covered
+    # (every half metre of a tunnel the heights cover: a piece drawn covered there — bits 24 at both its ends — within
+    # half a metre of its line)
+    cseg = [SLine([(p[0], p[1]), (q[0], q[1])]) for ij, fi, row in pieces for p, q in zip(row, row[1:]) if (p[3] >> 24) & 1 and (q[3] >> 24) & 1]
+    ctree = STRtree(cseg) if cseg else None; want = 0.0; bare = 0.0
+    for r in roads:
+        if r['tg'].get('tunnel') in (None, 'no') or not r.get('hp'): continue
+        L = r['cl'][-1]; n = max(2, int(L / 0.5)); ds = [L * k / n for k in range(n + 1)]
+        for a, b in zip(ds, ds[1:]):
+            if HT.height(r['hp'], a) > -HT.CLEAR + COVER_TOL or HT.height(r['hp'], b) > -HT.CLEAR + COVER_TOL: continue
+            want += b - a; m = SPoint(*at(r['p'], r['cl'], (a + b) / 2)[0])
+            if ctree is None or not len(ctree.query(m.buffer(0.5), predicate='intersects')): bare += b - a
+    A['tunnel: m covered by the heights'] = round(want, 1); A['audit: a covered stretch without a ceiling, m'] = round(bare, 1)
+    # a street broken over a covered tunnel: along each way on the ground that crosses a covered stretch, every metre
+    # over it — its roadway across (its half width less 0.3 m) paved, and what lies a metre beyond each of its edges (a
+    # median, a walk, a planted strip, nothing) as it is 8 m before and 8 m after the tunnel's footprint, where those two agree
+    cg = []
+    for ij, fi, row in pieces:
+        for p, q in zip(row, row[1:]):
+            if (p[3] >> 24) & 1 and (q[3] >> 24) & 1:
+                cg.append(SPolygon([(p[0] - p[4] * p[6], p[1] - p[5] * p[6]), (q[0] - q[4] * q[6], q[1] - q[5] * q[6]), (q[0] + q[4] * q[7], q[1] + q[5] * q[7]), (p[0] + p[4] * p[7], p[1] + p[5] * p[7])]).buffer(0))
+    C = shapely_union(cg) if cg else SPolygon(); kinds = []
+    if not C.is_empty:
+        for (i, j), t in tiles.items():
+            ox, oz = i * T, j * T
+            if not sbox(ox, oz, ox + T, oz + T).intersects(C.buffer(60)): continue
+            for v in t.get('k', []):
+                n = (len(v) - 1) // 4; x = z = 0; P = []; Q = []
+                for q in range(n): x += v[1 + 4 * q]; z += v[2 + 4 * q]; P.append((ox + x / 100, oz + z / 100)); Q.append((ox + (x + v[3 + 4 * q]) / 100, oz + (z + v[4 + 4 * q]) / 100))
+                if n >= 2: kinds.append((SPolygon(P + Q[::-1]).buffer(0), 'road' if v[0] in (0, 1) else 'walk' if v[0] in (3, 5) else 'median'))
+            for v in t.get('o', []): P = pts(v, 1, 10, ox, oz); kinds += [(SPolygon(P).buffer(0), 'road')] if len(P) >= 3 else []
+            for v in t.get('c', []): P = pts(v, 1, 100, ox, oz, True); kinds += [(SPolygon(P).buffer(0), 'walk')] if len(P) >= 3 else []
+            for v in t.get('w', []): P = pts(v, 2 + 2 * v[1], 100, ox, oz, True); kinds += [(SPolygon(P).buffer(0), 'walk' if v[0] in (3, 5) else 'median')] if len(P) >= 3 else []
+        ktree = STRtree([g for g, _ in kinds])
+        def what(x, z):
+            hit = {kinds[k][1] for k in ktree.query(SPoint(x, z), predicate='intersects')}
+            return 'road' if 'road' in hit else 'median' if 'median' in hit else 'walk' if 'walk' in hit else ''
+        broken = 0; streets_over = 0
+        for r in roads:
+            if r.get('struct') or not SLine(r['p']).intersects(C): continue
+            streets_over += 1; L = r['cl'][-1]; hw = r['w'] / 2
+            def st(d):
+                (x, z), k = at(r['p'], r['cl'], max(0.0, min(L, d))); ux, uz = unit(r['p'][k + 1][0] - r['p'][k][0], r['p'][k + 1][1] - r['p'][k][1]); return x, z, -uz, ux
+            on = [d for d in [k * 1.0 for k in range(int(L) + 1)] if C.contains(SPoint(*st(d)[:2]))]
+            if not on: continue
+            d0, d1 = on[0], on[-1]
+            for d in on:
+                x, z, nx, nz = st(d); bad = any(what(x + nx * o, z + nz * o) != 'road' for o in [hw - 0.3 - k * 0.5 for k in range(int((2 * hw - 0.6) / 0.5) + 1)])
+                for s in (-1, 1):
+                    o = s * (hw + 1.0); b4, af = st(d0 - 8.0), st(d1 + 8.0); k4, ka = what(b4[0] + b4[2] * o, b4[1] + b4[3] * o), what(af[0] + af[2] * o, af[1] + af[3] * o)
+                    if k4 == ka and what(x + nx * o, z + nz * o) != k4: bad = True
+                broken += bad
+        A['tunnel: ways on the ground over a covered stretch'] = streets_over; A['audit: a street broken over a covered tunnel (metres)'] = broken
+    CUT_AUDIT.update({k: (round(v, 2) if isinstance(v, float) else v) for k, v in A.items()})
+    return F
+
 def on_site(x, z): return any(a <= x <= c and b <= z <= d for a, b, c, d in SITE_GROUND)
 def audit(r, walls=None, down=None):
     """what is wrong with a route's line, as the checks measure it → [why, …] (empty: nothing)"""
@@ -2607,6 +2813,7 @@ def main():
             I, J = int(m.group(1)), int(m.group(2)); b = (1000.0 * I, 1000.0 * (I + 1), 1000.0 * J, 1000.0 * (J + 1))
             if b[0] >= bounds[1] or b[1] <= bounds[0] or b[2] >= bounds[3] or b[3] <= bounds[2]: MORE_BOXES.append(b)   # (a block the box cuts stays cut)
     tiles, roads, service, counts, S, place = build(W, bounds); print('built in %.0f s' % (time.time() - t0), flush=True)
+    if HT.BELOW: ground_with_cuts(tiles, roads); print(' ground below 0:', CUT_AUDIT, flush=True)
     # the decks' audits, over every deck of the map (decks.py: the decks as the page draws them, from the tiles): each a
     # list of places, written to index.json `decks` with where each is
     if os.environ.get('DECKS_DUMP'):
@@ -2729,7 +2936,7 @@ def main():
         json.dump(dict(note='Written by places/south-bay/data/world.py: do not edit. The spots the bake found for the atlas\'s places at level 1 (a point and its times, no spot): at the kerb of its street (world.py kerb_spot). The shape of an atlas spot.',
                        places={pid: dict(spots=[{k: v for k, v in sp.items() if k != 'kerb'} for sp in sps]) for pid, sps in found.items()}, unplaced=unplaced), f, ensure_ascii=False, indent=1)
     with open(os.path.join(out, 'index.json'), 'w') as f:
-        json.dump(dict(v=1, tile=T, origin=[LAT0, LON0], bounds=bounds, tiles=index, held=HELD_ROUTES, signals=S['audit']['signals'], counts={k: round(v) for k, v in counts.items()}, long_spans=LONG_SPANS, steps=STEPS, decks={k: dict(n=len(DK._places(v)), at=[list(q[0]) + [q[1]] for q in DK._places(v)]) for k, v in DECK_AUDIT.items()}, abutments_out=ABUT_OUT, over_walk=OVER_WALK, streets={k: round(v) for k, v in sorted(S['audit'].items())}), f, separators=(',', ':'))
+        json.dump(dict(v=1, tile=T, origin=[LAT0, LON0], bounds=bounds, tiles=index, held=HELD_ROUTES, signals=S['audit']['signals'], counts={k: round(v) for k, v in counts.items()}, long_spans=LONG_SPANS, steps=STEPS, decks={k: dict(n=len(DK._places(v)), at=[list(q[0]) + [q[1]] for q in DK._places(v)]) for k, v in DECK_AUDIT.items()}, abutments_out=ABUT_OUT, over_walk=OVER_WALK, **(dict(cuts=CUT_AUDIT) if HT.BELOW else {}), streets={k: round(v) for k, v in sorted(S['audit'].items())}), f, separators=(',', ':'))
     print(len(index), 'tiles,', total // 1024, 'kB;', dict(counts))
     print(' the hotel place\'s own streets: %d squares, %d kB; its cars\' lanes:' % (len(place), len(body) // 1024), ['%d m at %.1f m/s, stops %s' % (len(l['p']) - 2, l['v'], l['stops']) for l in lanes])
     print(' roads eased into curves: %d (of their points %d moved, %.2f m at most; %d added)' % W.eased)
