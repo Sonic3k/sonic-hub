@@ -23,3 +23,30 @@ or a parting, the wider's end cross-section reaches past the narrower decks' edg
 - The corridor: within 60 m of esa-att, att-anza-1a/b/c, 2a/b/c (points every 2 m).
 - BEFORE (bake0, code 1st commit, index.json only changed): open edge 2947.0 m in 209 places, of them on the corridor
   75 places, 1027.2 m. Ends open not at the data's edge 19 (corridor 5), at the data's edge 9.
+
+## 2. The rail (world.py rails_on_outer_edges, after walls_closing_fill; tilework.js; decks.py; checks.mjs)
+- RULE: a paved surface's outer edge carries the barrier — the edge of the decks taken together at one height. A side
+  segment off the ground (not in a cut, not hidden) with no parapet gets RAIL_L / RAIL_R (bits 28/29 of its first
+  point) wherever its edge, FILL_SEAM outside, has no other deck's surface at −0.15 … +1.6 m of it (bridge spans
+  counted) and drops more than KERB_UP: the same test as the audit, so the audit is 0 by construction. The rail begins
+  where the gap opens (FILL_SEAM, the fill rule's seam; structure() already puts points there, ~1 m). Where a parapet
+  stood nothing changes; no rail where another deck goes on (the test). The page draws it exactly as a parapet (the
+  0.86 m Caltrans concrete rail, grey CONC.rail — SEEN.md A: grey safety-shape barrier; its fill wall as before; a
+  bridge span gets its fascia). decks.py (wheel audit) and checks.mjs / world.py parapets() (path audit) read RAIL too
+  (before they counted the round-6 CLOSE wall as a parapet: now the rail, not the wall).
+- THE NOSE (standard): Caltrans Standard Plans 2026, table of contents read (dot.ca.gov): the Type 60 family is A76
+  ("Concrete Barrier Type 60M", …); A76HA "Concrete Barrier Type 60MS Connection to Crash Cushion"; A81A/B "Crash
+  Cushion - Sand Filled (Unidirectional)". So the barrier's end at a gore is met by a crash cushion. The sheets
+  themselves were NOT read: the shape is GUESSED — sand barrels 0.9 m across and high, yellow, 5 rows, as wide at the
+  rails as both rails and one barrel at the front (tile key `d`). Built only at a nose: a new rail and another rail
+  (new, or a parapet that stood) beginning within 3 m, each outside the other's edge, one traffic; rows only while every
+  barrel is clear of every deck's travelled way. A rail beginning alone is left blunt and listed (index.json
+  rail_starts, with what is there): bake2 put an array at (793, −926) where a ramp drawn from its freeway's middle line
+  has its real lane on its drawn right shoulder — 10 routes held. A rail that begins where another's run ends (within
+  3 m, or 8 m behind it: RAIL_ON, GUESSED) is that edge going on, no end.
+
+## 3. The end (same function; tile key `x`, END_CLOSED bit 30)
+- RULE: a piece off the ground ends against another surface at its height, at the data's edge, or closed: its end
+  cross-section, 0.3 m beyond, every 0.25 m from FILL_SEAM inside its edges; each open stretch gets a wall down to the
+  ground and a rail on it (`x`: A, B dm, h cm, piece). The open ends are notches where a wider deck meets narrower ones
+  at a merge or a parting (its end reaches past their edges), never a whole end: a wheel cannot reach them from a lane.

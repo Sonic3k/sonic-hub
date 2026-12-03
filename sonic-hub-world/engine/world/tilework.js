@@ -392,7 +392,13 @@ export function makeBuilder() {
           // (bits 28, 29 of the segment's first point — world.py rails_on_outer_edges: the side is the outer edge of the
           // decks taken together at its height, where it parts from another deck: a rail stands on it as a parapet does)
           const rail = k => k >= 0 && k < n - 1 && (((F[k] & bit) && (F[k + 1] & bit)) || ((f[9 + 4 * k] >> (bit === 1 ? 28 : 29)) & 1) === 1);
-          const on = rail(i), [ax, az] = at(i, o), [bx, bz] = at(j, oj), [cx, cz] = at(i, o - s * 0.45), [dx, dz] = at(j, oj - s * 0.45), [ex, ez] = at(i, o - s * 0.22), [gx, gz] = at(j, oj - s * 0.22);
+          // (a rail on an outer edge — not a parapet that stood — stands just OUTSIDE the paving, its traffic face rising from
+          // the deck's edge, its back on the fill's wall: the paved surface ends at the barrier's face. Inside the edge it
+          // stood in the way of the wheels where a ramp drawn from its freeway's middle line has its lane on the drawn
+          // shoulder — (789, −927), 10 routes held in bake3)
+          const sh = rail(i) && !((F[i] & bit) && (F[j] & bit)) ? s * 0.45 : 0;
+          const on = rail(i), [ax, az] = at(i, o + sh), [bx, bz] = at(j, oj + sh), [cx, cz] = at(i, o + sh - s * 0.45), [dx, dz] = at(j, oj + sh - s * 0.45), [ex, ez] = at(i, o + sh - s * 0.22), [gx, gz] = at(j, oj + sh - s * 0.22);
+          if (sh && br && (up(H[i]) || up(H[j]))) quad(conc, [cx, H[i] - 1.6, cz], [dx, H[j] - 1.6, dz], [bx, H[j] - 1.6, bz], [ax, H[i] - 1.6, az], 0, -1, 0, CONC.pier);   // (the soffit under it, on a bridge's span)
           const nx = RX[i] * s, nz = RZ[i] * s;
           const pa = ph(i), pb = ph(j);
           if (on && (pa > 0 || pb > 0)) {                                             // the parapet: a Caltrans concrete rail, 0.86 m
