@@ -95,4 +95,21 @@ Cause: tilework.js draws per deck piece its own edges and lane lines only; nothi
 the tree with 3fe60ea's tiles and the mended page, beforetree/)
 - before2/, after1/: the survey's spots S05–S16, S23 from above (70 m) and from the eye 60 m before.
 - before3/, after2/: centred on each terminal's neutral area; S05-package-eye.
-- after3/: the entrance package and the exit panels close.
+- after3/ → after4/ (letters sized in metres, ef72157): the entrance package and the exit panels close.
+
+## What the pictures show against SEEN.md (looked at)
+- A (the first on-ramp): after4/package-close — at the foot's right, on one post: green FREEWAY ENTRANCE, white 105 /
+  EAST, white panel with a down-left arrow (SEEN A has the same, plus the no-pedestrians panel: not built). A straight
+  arrow painted in each branch near its foot (after2/S05-package-eye far; plot p-S06-baked.png). Where the two branches
+  meet: two channelizing lines and chevrons in the wedge, a dotted line on to the end of the taper (p-S06-baked.png,
+  after2/S06-gore-70); the yellow stub SEEN A saw at s ≈ 1010 is not in our tiles of 3fe60ea any more (p-S06-before.png).
+  The join with I-105 (S07): channelizing lines and chevrons where the ramp's deck meets the freeway's, a dotted lane
+  line along the freeway's lane edge (after2/S07-gore-70 vs before3/S07-gore-70).
+- D (exit to Inglewood Ave, S16): after2/S16-gore-70 — two wide white lines opening into a long V filled with chevrons,
+  ~70 m before the nose, as SEEN D; after2/S16-gore-eye — the dotted extension then the channelizing lines from the
+  exit lane; after4/S16-panel-close — one overhead structure, "Hawthorne Blvd 3/4 MILE" and "EXIT 42B · Inglewood Ave ↗"
+  (SEEN D: the same two panels; ours on one post with an arm — a cantilever, GUESSED — where SEEN D does not say).
+- S23 (exit to Hawthorne Blvd): after2/S23-gore-70 the neutral area with chevrons (carried on along the decks past its
+  4-row description); after4/S23-panel-close "Redondo Beach Blvd 3/4 MILE" and "EXIT 42A · Hawthorne Blvd 107 ↗".
+- F (the carpool lane's double line): the map's hov:lanes gives it on 107 deck pieces; drawn as one double wide white
+  line between lanes 1 and 2 (SEEN F: "set off by a double line").

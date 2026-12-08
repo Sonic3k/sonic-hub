@@ -229,9 +229,9 @@ export function setupTiles(scene, o) {
       high, as wide as its words need (the one place letters are drawn) → { mat, w, h } */
   function signFace(rows, bg, fg, hM) {
     const key = JSON.stringify([rows, bg, fg, hM]); if (FACES.has(key)) return FACES.get(key);
-    const PX = 150, c = document.createElement('canvas'), ctx = c.getContext('2d'), font = px => `bold ${px}px Arial, Helvetica, sans-serif`;   // (PX: canvas pixels a metre)
+    const PX = 64, c = document.createElement('canvas'), ctx = c.getContext('2d'), font = px => `bold ${px}px Arial, Helvetica, sans-serif`;   // (PX: canvas pixels a metre)
     let wide = 0; for (const [txt, sz] of rows) { ctx.font = font(PX * sz * 1.4); wide = Math.max(wide, ctx.measureText(txt).width); }
-    const H = Math.round(hM * PX), W = Math.min(2048, Math.max(Math.round(H * 0.9), Math.ceil(wide + PX * 0.6)));
+    const H = Math.round(hM * PX), W = Math.min(1024, Math.max(Math.round(H * 0.9), Math.ceil(wide + PX * 0.6)));   // (64 px a metre: some 60 signs' faces stay held — a few hundred kB each)
     c.width = W; c.height = H;
     ctx.fillStyle = bg; ctx.fillRect(0, 0, W, H); ctx.strokeStyle = fg; ctx.lineWidth = Math.max(3, H * 0.025); ctx.strokeRect(ctx.lineWidth, ctx.lineWidth, W - 2 * ctx.lineWidth, H - 2 * ctx.lineWidth);
     ctx.fillStyle = fg; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
