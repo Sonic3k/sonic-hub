@@ -79,3 +79,36 @@ the road records; l7.py: the tiles' audits on a world folder; cor.py: corridor c
 - trees or palms whose bed is gone: the 13/7 of bake 2 were median spots of streets that plant nothing in their median
   (Hawthorne Blvd) or under I-105's deck — counted now only where the street plants its medians (MEDIANS,
   MEDIAN_PALMS), as world.py plants them.
+
+## State at bake 4 (339ec90) — the numbers (index.json street_audit, whole map / corridor)
+| audit | ai/w7 (before) | bake 4 |
+|---|---|---|
+| kerb steps > 0.3 m between two ways of one street away from a crossing | 835 / 119 | 365 / 70 (all one-way roadways: left) |
+| lanes narrower than 2.7 m or wider than 4.5 m | 5 / 0 | 5 / 0 (North Pacific Coast Hwy pieces next to the hotel place's measured width) |
+| driven lanes whose middle is not inside their paving | 0 / 0 | 0 / 0 |
+| trees or palms of a planted median or island whose bed is gone | (Maple: 13 palms in the lane) | 3 / 0 |
+| planted on a carriageway | 51 / 17 | 0 / 0 (34 not planted, plant7.py) |
+| loose end | 334 / 67 | 336 / 52 (+22 / 14 under a deck) |
+| jump | 291 / 24 | 301 / 26 (+4 / 0) |
+| off paving | 442 / 89 | 416 / 81 (+15 / 6) |
+| on raised | 378 / 67 | 356 / 62 (+9 / 4) |
+| crossing | 35 / 3 | 35 / 3 |
+- Routes: 45 offered, 7 held (ai/w7 44 / 8). Freed: anza-gardena-2112, hueoi-gardena-2112. Newly held:
+  gardena-2112-att — a wheel on a corner at (2212.7, −896.4) (W Imperial Hwy) and "does not go straight" over 3858 m;
+  cause NOT traced (the ways there are unchanged by the rule: the route's lanes moved on a widened two-way stretch before).
+- Browser on bake 4: PART=routes ROUTES=esa-att,att-anza-1a 64/64 PASS.
+- Pictures (/home/claude/esa/w7/streets/pics): after/ (north up, 70 m: maple-1…3, ingl-4197, ingl-6336, rail-ingl,
+  pair-ingl-start, pair-ingl-end, hawth-5298, w190, anza; the driver's eye eye-1a-8350, -11450), sheet-after-1.png;
+  before/ = the survey's pictures of ai/w7's streets (strips top 70 × 45 m route-up, eye, a/A-palm-1), sheet-before-1.png.
+  Seen: W 190th St's kerbs straight (before: bulging at the pockets), its lines led across where its lanes move over;
+  Maple's islands back with their palms ON them (before: palms on the double yellow); RXR legends and stop lines on
+  Inglewood Ave either side of the track at (3112, 3777) — the track itself is not drawn on the street (not mine).
+
+## Left, most important first
+1. D — the divided pair: one-way roadways keep the map's per-way widths (365 / 70 kerb steps). What it needs: a
+   roadway laid off its map line (the pocket cut into the median, the outer kerb straight), and the lanes lined up
+   where two one-way roadways become one street (Inglewood Ave (3120, 6000): the yellow edges fan across the white lane
+   lines — the corridor's 3 crossings). The 8 held Gardena routes: 2 freed, 1 newly held (above).
+2. C — loose ends, jumps, off paving, on raised are near their old counts: looked at and classified (above), not fixed.
+3. E — gates and lamps at the railway crossings not built; the track not drawn across the street.
+4. Bike lanes (cycleway:*=lane on Anza Ave) and parking:*=lane not read into strips; `placement` not read.
