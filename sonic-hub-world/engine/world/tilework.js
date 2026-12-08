@@ -510,6 +510,13 @@ export function makeBuilder() {
         quadX(conc, P(bx, bz, 0.45, h), P(bx, bz, 0.22, h + ph), P(bx, bz, 0, h + ph), P(bx, bz, 0, h), rz, 0, -rx, CONC.rail);
       }
     }
+    /* (xsec, round 7) a terminal's paved gore (world.py gore_aprons): between the main road's and the ramp's lanes'
+       near edges, from where they run side by side to the physical nose, ONE surface — ga: [n, then n rows of (main
+       lane edge x, z (dm), h (cm), ramp lane edge x, z, h)] — 1 cm under the decks' own surfaces, the shoulders' dark */
+    for (const g of t.ga || []) {
+      const n = g[0], P = (k, e) => [g[1 + 6 * k + 3 * e] / 10, g[3 + 6 * k + 3 * e] / 100 + Y.street + 0.012, g[2 + 6 * k + 3 * e] / 10];
+      for (let k = 0; k + 1 < n; k++) quadX(conc, P(k, 0), P(k + 1, 0), P(k + 1, 1), P(k, 1), 0, 1, 0, CONC.fwy);
+    }
     /* a crash cushion in front of a rail that begins at height facing its traffic (world.py rails_on_outer_edges, the
        nose of a gore): sand barrels about 3 ft across and as high, yellow (Caltrans A81A's plain shape, GUESSED — the
        sheet not read); d: [height (cm), then x, z of each barrel in decimetres] */

@@ -124,7 +124,7 @@ def one(W, k, T, out):
     tiles, roads, service, counts, S, place = WD.build(W, B)
     WD.ground_with_cuts(tiles, roads); tb = time.time() - t0
     walls = WD.parapets(tiles); down = DK.Down(tiles, ground=True)
-    mine = [q for q in WD.TERMINALS if math.hypot(q['node'][0] - T['node'][0], q['node'][1] - T['node'][1]) < 1.0 and q['ramp']['way'] == T['ramp']['way']]
+    mine = [q for q in WD.TERMINALS if math.hypot(q['node'][0] - T['node'][0], q['node'][1] - T['node'][1]) < 1.0 and {q['ramp']['way'], q['main']['way']} == {T['ramp']['way'], T['main']['way']}]
     pav = WD.terminal_paving(tiles, mine, walls); pav_at = list(WD.TERM_PLACES)
     R = ref_routes(); res = dict(k=k, kind=T['kind'], node=T['node'], main=T['main'], ramp=T['ramp'], on=ON, routes=[], built_s=round(tb, 1))
     made, zones = [], []
@@ -170,7 +170,7 @@ def one(W, k, T, out):
         if o.returncode: raise SystemExit('bench-feel failed: ' + o.stderr)
         for (row, r), fz in zip(made, json.loads(o.stdout)):
             row['feel'] = fz['m']; row['faults'] += fz['why']
-    res['paving'] = pav; res['paving_at'] = pav_at[:40]
+    res['paving'] = pav; res['paving_at'] = pav_at[:40]; res['described'] = [dict(kind=q['kind'], rows=len(q['line']), nose=q['nose']) for q in mine]
     res['fail'] = any(r['faults'] for r in res['routes']); res['secs'] = round(time.time() - t0, 1)
     D_ = mine[0] if mine else T
     picture(tiles, walls, [r for _, r in made], D_, os.path.join(out, '%d.png' % k), res)
