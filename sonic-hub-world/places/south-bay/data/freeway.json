@@ -76,5 +76,20 @@
         "src": "seen: SEEN.md A (Street View 11/2020 from the foot at 33.92876, -118.38522): dark old asphalt at the foot of the on-ramp to I-105 East from Atwood Way"
       }
     }
+  },
+  "widths": {
+    "about": "a ramp's width between its barriers where SEEN.md measured it: its shoulders are what is left beside its lanes, 1 : 2 left to right as Table 302.1's 4 / 8 ft",
+    "398789097": {
+      "w": 8.5,
+      "src": "seen: SEEN.md F (satellite 8/12/2026, 80 m up the first on-ramp from its foot, 33.92925, -118.38522): two lanes, about 8.5 m between the two barriers"
+    },
+    "398789099": {
+      "w": 8.5,
+      "src": "seen: as 398789097 (the same two-lane stretch, on its bridge)"
+    },
+    "38329837": {
+      "w": 8.0,
+      "src": "seen: SEEN.md A (satellite): the single curved elevated structure, about 8 m between barriers"
+    }
   }
 }

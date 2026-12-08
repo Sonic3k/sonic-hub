@@ -1129,7 +1129,7 @@ if (process.env.PART === 'foot') {     // (PART=foot with ROUTES=none: the telep
   // where a deck comes down to the ground, as tilework.js builds it: no parapet left standing where the deck is a
   // quarter metre up or less, no underside within 2.4 m of the ground (a deck that low is on fill, not a bridge), no wall
   // (fill's, or an abutment's) whose foot stands on paving; and the routes' roads have no step
-  { const { makeBuilder } = await import('../../engine/world/tilework.js'), B = makeBuilder(), Ys = -0.02;
+  { const { makeBuilder, deckBits } = await import('../../engine/world/tilework.js'), B = makeBuilder(), Ys = -0.02;
     const near = (a, b) => Math.abs(a - b) < 2e-3, isC = (g, k, c) => near(g.col[3 * k], c[0]) && near(g.col[3 * k + 1], c[1]) && near(g.col[3 * k + 2], c[2]);
     const RAIL = [0.86, 0.86, 0.84], PIER = [0.55, 0.55, 0.56], WALL = [0.66, 0.66, 0.65];   // (tilework.js CONC: the wall grey since round 7, freeway)
     const lowRail = [], lowSoffit = [], wallOn = []; let rails = 0, walls = 0, barriers = 0;
@@ -1206,7 +1206,7 @@ if (process.env.PART === 'foot') {     // (PART=foot with ROUTES=none: the telep
       const G = 4, cells = new Map(), tris = [];                                       // (the faces of the tiles round the cuts, in 4 m squares)
       for (const name of want) { if (!fs.existsSync(new URL('tiles/' + name + '.json', dir))) continue; const t = JSON.parse(fs.readFileSync(new URL('tiles/' + name + '.json', dir))), [ti, tj] = name.split('_').map(Number), out = B.build(t).tile;
         for (const e of t.f || []) { const n = (e.length - 6) >> 2; for (let i = 0; i + 1 < n; i++) { if (e[8 + 4 * i] > -5 && e[12 + 4 * i] > -5) continue; const x0 = e[6 + 4 * i] / 10 + ti * 500, z0 = e[7 + 4 * i] / 10 + tj * 500, x1 = e[10 + 4 * i] / 10 + ti * 500, z1 = e[11 + 4 * i] / 10 + tj * 500;
-          const sg = { x0, z0, x1, z1, wl: e[2] / 10 - ((e[9 + 4 * i] >> 8) & 255) / 10, wr: e[3] / 10 - ((e[9 + 4 * i] >> 16) & 255) / 10, cov: ((e[9 + 4 * i] >> 24) & 1) && ((e[13 + 4 * i] >> 24) & 1), sides: e[9 + 4 * i] & e[13 + 4 * i] & 3, slope: Math.floor(e[9 + 4 * i] / 281474976710656) & 3 };   // (slope: bits 48/49 — world.py slopes_in_cuts, round 7 freeway: that side a planted slope with a guardrail)
+          const sg = { x0, z0, x1, z1, wl: e[2] / 10 - ((e[9 + 4 * i] >> 8) & 255) / 10, wr: e[3] / 10 - ((e[9 + 4 * i] >> 16) & 255) / 10, cov: ((e[9 + 4 * i] >> 24) & 1) && ((e[13 + 4 * i] >> 24) & 1), sides: e[9 + 4 * i] & e[13 + 4 * i] & 3, slope: deckBits(e[9 + 4 * i]).slope };   // (slope: bits 48/49 — world.py slopes_in_cuts, round 7 freeway: that side a planted slope with a guardrail)
           for (let gx = Math.floor(Math.min(x0, x1) / 20) - 1; gx <= Math.floor(Math.max(x0, x1) / 20) + 1; gx++) for (let gz = Math.floor(Math.min(z0, z1) / 20) - 1; gz <= Math.floor(Math.max(z0, z1) / 20) + 1; gz++) put2(gx + ':' + gz, sg); } }
         for (const k of ['plain', 'road', 'marks', 'conc', 'walls']) { const g = out[k];
           for (let v = 0; v + 2 < g.n; v += 3) { const P = [0, 1, 2].map(q => [g.pos[3 * (v + q)] + ti * 500, g.pos[3 * (v + q) + 1], g.pos[3 * (v + q) + 2] + tj * 500]);

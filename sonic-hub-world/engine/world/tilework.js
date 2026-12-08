@@ -3,6 +3,10 @@
    so that a tile is built off the frame's own time; where a Worker cannot be had it is called directly.
    Metres; x east, z south, y up; everything local to the tile's north-west corner. Colours are in linear light, and
    where a mesh wears a texture they multiply it (1 = the texture as it is). */
+/* a deck point's flags above bit 30 (world.py, round 7 freeway): JavaScript's bit operators see 32 bits only, so the
+   bits from 32 up are read by arithmetic — bit 31 a median barrier on the left edge, bits 32–39 / 40–47 how far the
+   lanes' left / right edge is drawn in (decimetres), bits 48 / 49 an open cut's left / right side a planted slope */
+export const deckBits = v => ({ med: Math.floor(v / 2147483648) % 2, ll: (Math.floor(v / 4294967296) % 256) / 10, lr: (Math.floor(v / 1099511627776) % 256) / 10, slope: Math.floor(v / 281474976710656) % 4 });
 export function makeBuilder() {
   const T = 500;
   const lin = v => Math.pow(v / 255, 2.2), hex = s => [lin(parseInt(s.slice(1, 3), 16)), lin(parseInt(s.slice(3, 5), 16)), lin(parseInt(s.slice(5, 7), 16))];
@@ -335,7 +339,7 @@ export function makeBuilder() {
       const D = new Float32Array(n), C = new Uint8Array(n);                         // (below the ground: its height there, and whether it is covered — bit 24 —: a tunnel)
       for (let i = 0; i < n; i++) { D[i] = f[8 + 4 * i] / 100; C[i] = (f[9 + 4 * i] >> 24) & 3; }       // (bit 25: a portal at this point)
       const LL = new Float32Array(n), LR = new Float32Array(n), MED = new Uint8Array(n);   // (world.py, freeway: its lanes' edges drawn in where a lane tapers — bits 32–39, 40–47 —; bit 31: its left edge the middle of a paved median)
-      for (let i = 0; i < n; i++) { const v = f[9 + 4 * i]; LL[i] = (Math.floor(v / 4294967296) & 255) / 10; LR[i] = (Math.floor(v / 1099511627776) & 255) / 10; MED[i] = (v >> 31) & 1; }
+      for (let i = 0; i < n; i++) { const b = deckBits(f[9 + 4 * i]); LL[i] = b.ll; LR[i] = b.lr; MED[i] = b.med; }
       const X = new Float32Array(n), Z = new Float32Array(n), H = new Float32Array(n), F = new Uint8Array(n), S = new Float32Array(n), RX = new Float32Array(n), RZ = new Float32Array(n), WL = new Float32Array(n), WR = new Float32Array(n);
       for (let i = 0; i < n; i++) { X[i] = f[6 + 4 * i] / 10; Z[i] = f[7 + 4 * i] / 10; H[i] = f[8 + 4 * i] / 100 + Y.street + 0.012 + (f[9 + 4 * i] & 4 ? 0.03 : 0); F[i] = f[9 + 4 * i] & 255; WL[i] = wl - ((f[9 + 4 * i] >> 8) & 255) / 10; WR[i] = wr - ((f[9 + 4 * i] >> 16) & 255) / 10; S[i] = i ? S[i - 1] + Math.hypot(X[i] - X[i - 1], Z[i] - Z[i - 1]) : f[5] / 10; }
       for (let i = 0; i < n; i++) { const a = Math.max(0, i - 1), b = Math.min(n - 1, i + 1), l = Math.hypot(X[b] - X[a], Z[b] - Z[a]) || 1; RX[i] = -(Z[b] - Z[a]) / l; RZ[i] = (X[b] - X[a]) / l; }
@@ -445,7 +449,7 @@ export function makeBuilder() {
           for (const [bit, o, oj, s] of [[1, -WL[i], -WL[j], -1], [2, WR[i], WR[j], 1]]) {
             if (!((F[i] & bit) && (F[j] & bit))) continue;
             const [ax, az] = at(i, o), [bx, bz] = at(j, oj), nx = RX[i] * s, nz = RZ[i] * s;
-            if (!cov && ((Math.floor(f[9 + 4 * i] / 281474976710656) >> (bit - 1)) & 1)) {   // (world.py slopes_in_cuts, bits 48/49: a planted slope, 1 : 2, up from the deck's edge to the ground, and a W-beam guardrail along the shoulder — SEEN.md B)
+            if (!cov && ((deckBits(f[9 + 4 * i]).slope >> (bit - 1)) & 1)) {   // (world.py slopes_in_cuts, bits 48/49: a planted slope, 1 : 2, up from the deck's edge to the ground, and a W-beam guardrail along the shoulder — SEEN.md B)
               const ei = Math.max(0, -D[i]) * 2.0, ej = Math.max(0, -D[j]) * 2.0, [px, pz] = at(i, o + s * ei), [qx, qz] = at(j, oj + s * ej), hl = Math.hypot(ei, D[i]) || 1;
               quad(conc, [ax, H[i], az], [bx, H[j], bz], [qx, GROUND, qz], [px, GROUND, pz], -nx * (-D[i]) / hl, ei / hl, -nz * (-D[i]) / hl, CONC.earth);
               const [gx0, gz0] = at(i, o - s * 0.35), [gx1, gz1] = at(j, oj - s * 0.35);

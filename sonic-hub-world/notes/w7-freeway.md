@@ -29,6 +29,52 @@ between vertical tan walls, unlit.
   (SEEN.md D, F). Page: the deck in three strips.
 - The routes: every lane's line moved with its carriageway (world.py xs_shifts → the lane offsets and fwy_offsets).
 
+## B. Terminals and joins of ramps as one surface (world.py terminal_sides, xsec.py)
+- A ramp beside its freeway at a terminal (the map draws both lines through one node, the ramp's at a slant of 6–26°)
+  runs as an AUXILIARY LANE: its lanes are kept no nearer the freeway's line than the freeway's outer lanes — of the
+  wider of its two ways there (an entrance's added lane, an exit's dropped or option lane) — along it and the ramps
+  before / after it within 400 m (GUESSED reach) of the node, the move eased (Gaussian 20 m, never nearer than needed):
+  xsec.py `aux`. Where the map's line has come out that far the ramp is where the map draws it. (Tried first: an ease
+  of the ramp's own frame from the node at 50:1 — the ramp's lane ran an S and overshot; bake3, routes held.)
+- Beside its freeway the line between the two is the freeway's lanes' edge: the ramp's deck stops there (raised 3 cm,
+  bit 2, as merging decks were before), the freeway's shoulder yields, reaching 0.3 m under the ramp's lane.
+- Where a ramp meets its freeway or another ramp at a node of its own end and the two decks lie side by side at one
+  height, each is drawn only on its own side of the line between them: a ramp's deck and lanes stop at its freeway's
+  deck edge, two ramps' at the middle between their lanes' edges; a ramp wholly inside is not drawn (bit 3); the side
+  is opened (no parapet, no barrier's end between lanes that join); bit 50 marks the points drawn in. The freeway's
+  edges are carried onto the ramp's normal exactly (at the map's slant they lie 1/cos further: a 0.5 m slit at 15°).
+  The old test (one width a way, on the map's lines) that hid or raised a ramp inside its freeway is not used between
+  two carriageways xsec.py lays.
+- Lengths: HDM Figure 504.2A/B were NOT read (the survey could not read their dimensions either); the taper is 50:1
+  (504.2(3), text read by the survey); the nose is where the two travelled ways are 7.0 m apart — the "23-foot point"
+  of 504.2's paved gore (text read by the survey). The map's own slant of the ramp (6–26° at 30 m) is kept: the
+  auxiliary lane is as long as the map's lines run side by side, not 600–1000 ft — LEFT (it would move the ramps' lines
+  and the heights' system).
+- Milestone 1: index.json `terminals` (format in README "Freeways' cross-sections and terminals").
+
+## C. A ramp's foot at a street (world.py structure)
+- Every ramp whose end lies on a street's paving at ground level (not only one held level across it): its deck stops
+  at the kerb (a point put there by bisection, the rest not drawn: bit 3); from there it is the street's own paving
+  (HDM 504.3: ramp terminals at the local road — from memory, not read). The first on-ramp's foot is asphalt
+  (freeway.json `surface.ways`, seen SEEN.md A).
+
+## D. Walls and barriers (tilework.js, decks.py, checks.mjs, world.py parapets)
+- Walls (fill, abutment, cut) grey concrete, no tan (SEEN.md A, B): CONC.wall [0.7, 0.68, 0.64] → [0.66, 0.66, 0.65].
+- A parapet now stands where a rail on an outer edge stands — just outside the paving, its face at the edge — so
+  where an old parapet meets a new rail there is no 0.45 m jog and never two barriers.
+- The audits that rebuild parapets from the tiles (world.py parapets(), checks.mjs) take the edge as drawn (the
+  header's width less the point's drawn-in), not the header's width.
+
+## E. The tunnel's approach and light (world.py slopes_in_cuts, tilework.js, tiles.js)
+- An open cut's side is a planted slope 1:2 (SEEN.md B) with a W-beam guardrail along the shoulder (posts every
+  1.9 m, rail 0.53–0.84 m — GUESSED) wherever there is ROOM: its footprint, from the deck's edge out to 2 × its depth +
+  0.5 m, lies over no street paving, walk, crossing, service way, building or other deck as the tiles have them, and it
+  is more than 15 m (GUESSED) from a portal or a covered stretch — there the vertical wing walls stand. Bits 48/49.
+  The ground is opened over the slope. checks.mjs: a side that is a slope is closed by the slope or its guardrail (the
+  ray meets it within its run) as a wall closes it.
+- The covered stretch is lit: a row of amber lamps along each upper corner, every 6 m (GUESSED), 0.3 m in from the
+  wall, always lit (tiles.js 'tunnel lamps'); the darkening ×0.45 stays GUESSED.
+
 ## Tile format (what changed)
 - `f` piece header: f[1] bit 0 the map's bridge, bit 1 the lanes asphalt; f[2], f[3] the deck's half widths about the
   LANES' middle (the points are written there: the map's line moved by xsec.py's shift).

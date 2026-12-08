@@ -816,17 +816,47 @@ def build(W, bounds):
         between their lanes' edges (TL/TR the deck's edges, TLl/TRl the lanes' — drawn in; a deck wholly beyond, bit 3).
         So no deck and no edge line lies over another's lanes, and no barrier stands between them (the side is opened).
         Each such meeting is described for the paint of entrances and exits (TERMINALS → index.json `terminals`)."""
-        if not r.get('xs') or r['cls'] == 'motorway' or len(pp) < 2: return
+        if not r.get('xs') or len(pp) < 2: return
         t_ = r['xs']['tw'] / 2; Nn = normals(pp); sh_ = [XS.shift_at(r, d) for d in cl]
-        for e_, n in ((0, r['nd'][0]), (1, r['nd'][-1])):
-            for q in snode[n]:
-                if q is r or not q.get('xs') or q['cls'] in ('trunk',): continue
-                if q['cls'] != 'motorway' and n not in (q['nd'][0], q['nd'][-1]): continue
-                if q['cls'] != 'motorway' and ((e_ == 0) != (q['nd'][0] == n)): continue     # (two ramps that both begin, or both end, at n: they part or join; one going on from the other is a join of one road)
-                tq = q['xs']['tw'] / 2; qp = q['p']; rows = []
+        # two carriageways side by side at two heights that do not clear each other (closer than a road under a road): each
+        # one's shoulder facing the other yields — its deck stops 0.2 m short of the other's — never its lanes (the wider
+        # shoulders of Table 302.1 and the median's move brought edges over one another: clearances short, deck over deck)
+        near_a = {}
+        for k0 in range(0, len(pp), 3):
+            for q, _ in stgrid.get((int(pp[k0][0] // 50), int(pp[k0][1] // 50)), ()):
+                if q is not r and q.get('xs'): near_a[id(q)] = q
+        for q in near_a.values():
+            tq = q['xs']['tw'] / 2; qp = q['p']
+            for k in range(len(pp)):
+                x, z = pp[k]; a_ = pp[max(0, k - 1)]; b_ = pp[min(len(pp) - 1, k + 1)]; u = unit(b_[0] - a_[0], b_[1] - a_[1])
+                best = None
+                for j in range(len(qp) - 1):
+                    d, t = ST.seg_dist((x, z), qp[j], qp[j + 1])
+                    if best is None or d < best[0]: best = (d, j, t)
+                d, j, t = best
+                if d > 40.0: continue
+                vq = unit(qp[j + 1][0] - qp[j][0], qp[j + 1][1] - qp[j][1]); nq = (-vq[1], vq[0]); nr = (-u[1], u[0]); cphi = nr[0] * nq[0] + nr[1] * nq[1]
+                if abs(cphi) < 0.7: continue
+                qx, qz = qp[j][0] + (qp[j + 1][0] - qp[j][0]) * t, qp[j][1] + (qp[j + 1][1] - qp[j][1]) * t; qd = q['cl'][j] + (q['cl'][j + 1] - q['cl'][j]) * t
+                dh = abs((HT.height(q['hp'], qd) if q.get('hp') else 0.0) - ys[k])
+                if not 0.15 < dh < HT.CLEAR: continue
+                sq = XS.shift_at(q, qd); lP = (x - qx) * nq[0] + (z - qz) * nq[1]
+                Eq = (sq + tq + q['xs']['shr']) if lP > 0 else (sq - tq - XS.median_at(q, qd)[0])
+                E = (Eq - lP) / cphi; s_k = sh_[k]
+                if (sq - lP) / cphi > s_k:                                            # (the other's lanes' middle on this one's right)
+                    over = (s_k + t_ + r['xs']['shr']) - max(E - 0.2, s_k + t_)
+                    if over > 0.05: TR[k] = max(TR[k], min(25.5, over)); counts['freeway: points of a shoulder yielding to a deck beside it at another height'] += 1
+                else:
+                    shl_k, _ = XS.median_at(r, cl[k]); over = min(E + 0.2, s_k - t_) - (s_k - t_ - shl_k)
+                    if over > 0.05: TL[k] = max(TL[k], min(25.5, over)); counts['freeway: points of a shoulder yielding to a deck beside it at another height'] += 1
+        if r['cls'] == 'motorway' and False:                                       # (not used — see terminal_sides' ramp beside its freeway, bake 5) (a freeway's shoulder yields to a ramp's lane run beside its outer lanes — the auxiliary lane, xsec.py aux —: its deck stops 0.3 m under the ramp's lane)
+            near_l = {}
+            for k0 in range(0, len(pp), 3):
+                for q, _ in stgrid.get((int(pp[k0][0] // 50), int(pp[k0][1] // 50)), ()):
+                    if q['cls'] != 'motorway' and q.get('xs'): near_l[id(q)] = q
+            for q in near_l.values():
+                tq = q['xs']['tw'] / 2; qp = q['p']
                 for k in range(len(pp)):
-                    along = cl[k] if e_ == 0 else cl[-1] - cl[k]
-                    if along > 250.0: continue
                     x, z = pp[k]; a_ = pp[max(0, k - 1)]; b_ = pp[min(len(pp) - 1, k + 1)]; u = unit(b_[0] - a_[0], b_[1] - a_[1])
                     best = None
                     for j in range(len(qp) - 1):
@@ -839,36 +869,85 @@ def build(W, bounds):
                     qx, qz = qp[j][0] + (qp[j + 1][0] - qp[j][0]) * t, qp[j][1] + (qp[j + 1][1] - qp[j][1]) * t; qd = q['cl'][j] + (q['cl'][j + 1] - q['cl'][j]) * t
                     if abs((HT.height(q['hp'], qd) if q.get('hp') else 0.0) - ys[k]) > 0.15: continue
                     side = 1 if (qx - x) * -u[1] + (qz - z) * u[0] > 0 else -1; sq = XS.shift_at(q, qd); s_k = sh_[k]
+                    nq = (-vq[1], vq[0]); nr = (-u[1], u[0]); cphi = max(0.3, nr[0] * nq[0] + nr[1] * nq[1]); lP = (x - qx) * nq[0] + (z - qz) * nq[1]
+                    E = ((sq - tq) if side > 0 else (sq + tq)) - lP; E /= cphi                # (the ramp's lanes' edge facing this freeway, metres right of its line)
+                    if side > 0 and E >= s_k + t_ - 0.05:
+                        over = (s_k + t_ + r['xs']['shr']) - (E + 0.3)
+                        if over > 0: TR[k] = max(TR[k], min(25.5, over)); fl[k] &= ~2; counts['freeway: points of a freeway\'s shoulder yielding to a ramp\'s lane beside it'] += 1
+                    elif side < 0 and E <= s_k - t_ + 0.05:
+                        shl_k, _ = XS.median_at(r, cl[k]); over = (E - 0.3) - (s_k - t_ - shl_k)
+                        if over > 0: TL[k] = max(TL[k], min(25.5, over)); fl[k] &= ~1; counts['freeway: points of a freeway\'s shoulder yielding to a ramp\'s lane beside it'] += 1
+        if r['cls'] == 'motorway': return
+        cands = []
+        for e_, n in ((0, r['nd'][0]), (1, r['nd'][-1])):
+            for q in snode[n]:
+                if q is r or not q.get('xs') or q['cls'] in ('trunk',): continue
+                if q['cls'] != 'motorway' and n not in (q['nd'][0], q['nd'][-1]): continue
+                if q['cls'] != 'motorway' and ((e_ == 0) != (q['nd'][0] == n)): continue     # (two ramps that both begin, or both end, at n: they part or join; one going on from the other is a join of one road)
+                cands.append((q, e_, n))
+        seen_ = {id(q) for q, _, _ in cands}                                       # (… and any freeway whose deck this ramp runs beside at its height, met at a node of its own or of the ramp before or after it: drawn on its own side there too, not described)
+        for k0 in range(0, len(pp), 3):
+            for q, _ in stgrid.get((int(pp[k0][0] // 50), int(pp[k0][1] // 50)), ()):
+                if q['cls'] == 'motorway' and q.get('xs') and id(q) not in seen_: seen_.add(id(q)); cands.append((q, None, None))
+        for q, e_, n in cands:
+                tq = q['xs']['tw'] / 2; qp = q['p']; rows = []
+                for k in range(len(pp)):
+                    along = (cl[k] if e_ == 0 else cl[-1] - cl[k]) if e_ is not None else 0.0
+                    if along > 250.0: continue
+                    x, z = pp[k]; a_ = pp[max(0, k - 1)]; b_ = pp[min(len(pp) - 1, k + 1)]; u = unit(b_[0] - a_[0], b_[1] - a_[1])
+                    best = None
+                    for j in range(len(qp) - 1):
+                        d, t = ST.seg_dist((x, z), qp[j], qp[j + 1])
+                        if best is None or d < best[0]: best = (d, j, t)
+                    d, j, t = best
+                    if d > 40.0 or (j == 0 and t <= 1e-6) or (j == len(qp) - 2 and t >= 1 - 1e-6): continue
+                    vq = unit(qp[j + 1][0] - qp[j][0], qp[j + 1][1] - qp[j][1])
+                    if u[0] * vq[0] + u[1] * vq[1] < 0.7: continue
+                    qx, qz = qp[j][0] + (qp[j + 1][0] - qp[j][0]) * t, qp[j][1] + (qp[j + 1][1] - qp[j][1]) * t; qd = q['cl'][j] + (q['cl'][j + 1] - q['cl'][j]) * t
+                    level = abs((HT.height(q['hp'], qd) if q.get('hp') else 0.0) - ys[k]) <= 0.15   # (at one height: one surface, each drawn on its own side; apart in height, only described)
+                    side = 1 if (qx - x) * -u[1] + (qz - z) * u[0] > 0 else -1; sq = XS.shift_at(q, qd); s_k = sh_[k]
                     shl_q, _ = XS.median_at(q, qd); shl_k, _ = XS.median_at(r, cl[k])
                     # (q's edges are taken across q's own line and carried onto r's normal: at the slant the map draws a ramp
                     # meeting its freeway, measured along r's normal they lie 1/cos further — half a metre at 15°, a slit a wheel fell through)
                     nq = (-vq[1], vq[0]); nr = (-u[1], u[0]); cphi = max(0.3, nr[0] * nq[0] + nr[1] * nq[1]); lP = (x - qx) * nq[0] + (z - qz) * nq[1]
                     to_r = lambda Eq: (Eq - lP) / cphi                                  # (a place q-right of q's line → metres right of r's line, along r's normal)
                     o_q = to_r(0.0); lane_q = to_r(sq + side * -tq if side > 0 else sq + tq)   # (q's lanes' edge facing r: its left if q lies to r's right)
-                    if q['cls'] == 'motorway': B = to_r(sq - tq - shl_q) if side > 0 else to_r(sq + tq + q['xs']['shr'])
+                    if q['cls'] == 'motorway': B = lane_q                                # (beside its freeway: the line between them is the freeway's lanes' edge — the ramp's lane runs there as an auxiliary lane, xsec.py aux; the freeway's shoulder yields under it)
                     else: B = (lane_q + s_k + side * t_) / 2
                     gap = side * (lane_q - (s_k + side * t_))                           # (between the two travelled ways: > 0 apart)
-                    if side > 0:
-                        over = (s_k + t_ + r['xs']['shr']) - B; overl = (s_k + t_) - B
-                        if over > 0: TR[k] = max(TR[k], min(25.5, over)); fl[k] &= ~2; fl[k] |= 1 << 50
+                    LAP = 0.0 if q['cls'] == 'motorway' else 0.15                         # (the deck drawn in reaches this far under the other's: decimetre roundings of the two edges left slits a wheel fell through and a rail was stood on — beside a freeway the freeway's shoulder reaches 0.3 m under the ramp instead)
+                    if not level: over = 0.0
+                    elif q['cls'] == 'motorway':                                       # (beside its freeway the ramp is drawn whole over the freeway's shoulder, 3 cm up (bit 2) — as merging decks were before: drawn in to the lanes' edge, the decimetres of two decks at two slants left slits and rails a car met, bakes 3–4); its lanes' paint stops at the line
+                        over = ((s_k + t_ + r['xs']['shr']) - B) if side > 0 else (B - (s_k - t_ - shl_k))
+                        if over > 0: fl[k] |= 4 | 1 << 50
+                        overl = ((s_k + t_) - B) if side > 0 else (B - (s_k - t_))
+                        if overl > 0:
+                            if side > 0: TRl[k] = max(TRl[k], min(25.5, overl))
+                            else: TLl[k] = max(TLl[k], min(25.5, overl))
+                        Bd = to_r(sq - tq - shl_q) if side > 0 else to_r(sq + tq + q['xs']['shr'])   # (the freeway's deck edge facing it: a ramp wholly within the freeway's deck is not drawn, as before)
+                        whole = (s_k - t_ - shl_k >= Bd + 0.3) if side > 0 else (s_k + t_ + r['xs']['shr'] <= Bd - 0.3)
+                        over = 0.0
+                    elif side > 0:
+                        over = (s_k + t_ + r['xs']['shr']) - (B + LAP); overl = (s_k + t_) - B
+                        if over > 0: TR[k] = max(TR[k], min(25.5, over)); fl[k] &= ~2; fl[k] |= 1 << 50 | (4 if q['cls'] == 'motorway' else 0)
                         if overl > 0: TRl[k] = max(TRl[k], min(25.5, overl))
                         whole = B <= s_k - t_ - shl_k + 0.5
                     else:
-                        over = B - (s_k - t_ - shl_k); overl = B - (s_k - t_)
-                        if over > 0: TL[k] = max(TL[k], min(25.5, over)); fl[k] &= ~1; fl[k] |= 1 << 50
+                        over = (B - LAP) - (s_k - t_ - shl_k); overl = B - (s_k - t_)
+                        if over > 0: TL[k] = max(TL[k], min(25.5, over)); fl[k] &= ~1; fl[k] |= 1 << 50 | (4 if q['cls'] == 'motorway' else 0)
                         if overl > 0: TLl[k] = max(TLl[k], min(25.5, overl))
                         whole = B >= s_k + t_ + r['xs']['shr'] - 0.5
-                    if whole: fl[k] |= 8
+                    if level and whole: fl[k] |= 8
                     if over > 0 or gap < 12.0:
                         P = lambda o: [round(x + Nn[k][0] * o, 1), round(z + Nn[k][1] * o, 1)]
                         rows.append((along, gap, P(B), P(lane_q), P(s_k + side * t_), P(s_k - side * t_), P(to_r(sq - tq) if side < 0 else to_r(sq + tq))))
                     counts['freeway: points of a ramp drawn in to the line it shares with its freeway or another ramp'] += 1 if over > 0 else 0
-                if not rows or SHEET[1] is not None: continue
+                if not rows or SHEET[1] is not None or e_ is None: continue
                 rows.sort(); X0 = r['p'][0] if e_ == 0 else r['p'][-1]
                 if q['cls'] == 'motorway': kind = 'exit' if e_ == 0 else 'entrance'
                 else: kind = 'ramps part' if e_ == 0 else 'ramps join'
                 beg = next((rw for rw in rows if rw[1] >= 0.0), None); nose = next((rw for rw in rows if rw[1] >= NOSE_GAP), None)
-                TERMINALS.append(dict(kind=kind, node=[round(X0[0], 1), round(X0[1], 1)], side='right' if (side if rows else 1) > 0 else 'left',
+                TERMINALS.append(dict(kind=kind, node=[round(X0[0], 1), round(X0[1], 1)], side='right' if side < 0 else 'left',
                                       main=dict(way=q['id'], name=q['name'], ref=q['tg'].get('ref', ''), lanes=q['lanes']), ramp=dict(way=r['id'], name=r['name'], lanes=r['lanes']),
                                       side_by_side=beg[4] if beg else None, nose=nose[4] if nose else None, nose_main=nose[3] if nose else None,
                                       line=[rw[2] for rw in rows], main_lane_edge=[rw[3] for rw in rows], ramp_lane_edge=[rw[4] for rw in rows], ramp_outer_edge=[rw[5] for rw in rows], main_outer_edge=[rw[6] for rw in rows]))
@@ -985,6 +1064,7 @@ def build(W, bounds):
                 pairs = [(others[0], 0, False)]
             for q, keep, third in pairs:
                 if not ((e == 0 and q['nd'][-1] == n) or (e == -1 and q['nd'][0] == n)): continue
+                if (r['id'], 0 if e == 0 else 1) in XS.NOTAPER: counts['freeway: joins at a bend over 15°, no taper into it'] += 1; continue
                 qy = HT.height(q['hp'], q['cl'][-1] if e == 0 else 0.0) if q.get('hp') else 0.0
                 if abs(qy - ys[e]) > 0.15: continue
                 mine_, theirs_ = ends_w(r, 0.0 if e == 0 else r['cl'][-1]), ends_w(q, q['cl'][-1] if e == 0 else 0.0)
@@ -1656,10 +1736,12 @@ def xs_shifts(s, p):
                 if best is None or d < best[0]: best = (d, q, k, t)
         if best is None: out.append(0.0); continue
         _, q, k, t = best; hint[id(q)] = k
-        out.append(sg * XS.shift_at(q, q['cl'][k] + (q['cl'][k + 1] - q['cl'][k]) * t))
+        d_ = q['cl'][k] + (q['cl'][k + 1] - q['cl'][k]) * t; lo_, hi_ = XS.usable(q, d_)
+        out.append(sg * XS.shift_at(q, d_)); BOUNDS[len(out) - 1] = (lo_ - XS.shift_at(q, d_), hi_ - XS.shift_at(q, d_)) if sg > 0 else None
     return out
+BOUNDS = {}                                                                        # (xs_shifts: for each point of the piece last asked, the lanes a car may keep to there, about the shift)
 
-def fwy_offsets(pts, sidx, los, before, after, xsh=None):
+def fwy_offsets(pts, sidx, los, before, after, xsh=None, xbd=None):
     """A freeway's lane, point by point (metres right of its line). The car comes in on the side it joined by (before:
     +1 the right, −1 the left), keeps that lane, and moves over one lane at a time to the side it leaves by (after) —
     each move centred 300 m from the next, the last one centred 450 m before it leaves; then the whole is eased (a
@@ -1671,7 +1753,9 @@ def fwy_offsets(pts, sidx, los, before, after, xsh=None):
     centres = [end - gap * (m - 1 - c) for c in range(m)]
     raw = []
     for i, d in enumerate(cl):
-        lo = los[sidx[i]]; r = max(0, min(len(lo) - 1, r_in + sg * sum(1 for c in centres if d >= c))); raw.append(lo[len(lo) - 1 - r] + (xsh[i] if xsh else 0.0))
+        lo = los[sidx[i]]; r = max(0, min(len(lo) - 1, r_in + sg * sum(1 for c in centres if d >= c))); o_ = lo[len(lo) - 1 - r]; bd_ = xbd[i] if xbd else None
+        if bd_: o_ = max(bd_[0], min(bd_[1], o_))                                  # (not in a lane that tapers away: xsec.usable)
+        raw.append(o_ + (xsh[i] if xsh else 0.0))
     out, S = [], 45.0
     for i, d in enumerate(cl):
         a, b = bisect.bisect_left(cl, d - 3 * S), bisect.bisect_right(cl, d + 3 * S); w = [math.exp(-0.5 * ((cl[j] - d) / S) ** 2) for j in range(a, b)]
@@ -1964,7 +2048,7 @@ def route(W, roads, service, S, spec):
     for k, q in enumerate(seq):
         if 'manual' in q: lines_.append(list(q['manual'])); meta.append(dict(v=q['v'], lo=-1.0, hi=1.0, name=q['name'])); continue
         before = turns[k - 1] if k > 0 else 0; after = turns[k] if k < len(turns) else 0
-        pts, offs, sidx, xsh = [], [], [], []; segs = whole_ways(q['segs']); to = 'left' if after < 0 else 'right' if after > 0 else None
+        pts, offs, sidx, xsh, xbd = [], [], [], [], []; segs = whole_ways(q['segs']); to = 'left' if after < 0 else 'right' if after > 0 else None
         if to == 'left' and segs[-1]['kind'] == 'r' and any(c == 'c' for c, _ in segs[-1]['rec']['prof']):   # a left turn from a street with a middle lane: into that lane for the last 70 m
             s = segs[-1]; c0 = lens(s['p'])
             segs[-1:] = [dict(s, p=sub(s['p'], c0, 0, c0[-1] - 70)), dict(s, p=sub(s['p'], c0, c0[-1] - 70, c0[-1]), to=to)] if c0[-1] > 95 else [dict(s, to=to)]
@@ -1972,13 +2056,15 @@ def route(W, roads, service, S, spec):
         los = [[1.3] if s['kind'] == 's' else ST.lane_offsets(s['rec'], s['fwd'], s.get('to')) for s in segs]; Ls = [lens(s['p'])[-1] for s in segs]
         pin = {}                                                                   # past an island in the middle lane the car keeps to a lane beside it: index in pts → the lane there
         for s, L, (first, last) in zip(segs, Ls, lane_plan(los, Ls, before, after, 40.0 if fwy[k] else 100.0, 3.0 if fwy[k] and k and fjoin[k - 1] else None)):
-            p = resample(s['p'], 2.0); cl = lens(p); k0 = len(pts); xsf = xs_shifts(s, p)
+            p = resample(s['p'], 2.0); cl = lens(p); k0 = len(pts); BOUNDS.clear(); xsf = xs_shifts(s, p); bnd = dict(BOUNDS)
             d0 = max(0.15 * L, L - 145.0); d1 = min(max(d0 + 30.0, L - 80.0), L - 12.0)   # a change of lane is over well before the piece is
             for i, pt in enumerate(p):
                 t = 0.0 if d1 <= d0 else max(0.0, min(1.0, (cl[i] - d0) / (d1 - d0))); t = t * t * (3 - 2 * t)
-                o = first + (last - first) * t + xsf[i]                              # (freeway: its lanes where xsec.py lays them — the map's placement, the median)
+                o = first + (last - first) * t
+                if bnd.get(i): o = max(bnd[i][0], min(bnd[i][1], o))             # (freeway: not in a lane that tapers away — xsec.usable)
+                o += xsf[i]                                                        # (freeway: its lanes where xsec.py lays them — the map's placement, the median)
                 if pts and math.hypot(pt[0] - pts[-1][0], pt[1] - pts[-1][1]) < 0.3: offs[-1] = (offs[-1] + o) / 2; xsh[-1] = (xsh[-1] + xsf[i]) / 2; continue   # where two pieces of the street meet
-                pts.append(pt); offs.append(o); sidx.append(len(los) and segs.index(s)); xsh.append(xsf[i])
+                pts.append(pt); offs.append(o); sidx.append(len(los) and segs.index(s)); xsh.append(xsf[i]); xbd.append(bnd.get(i))
             for rec_ in (s.get('recs') or [s['rec']] if s['kind'] == 'r' else []):     # (each piece's islands, where a way is cut: the pieces' own)
                 if not rec_.get('isl'): continue
                 beside = ST.lane_offsets(rec_, s['fwd'], None)[0]
@@ -2005,7 +2091,7 @@ def route(W, roads, service, S, spec):
         for _ in range(max(130, int(130 * (vleg / 12.0) ** 2))): offs = [offs[0]] + [pin[i] if i in pin else (offs[i - 1] + 2 * offs[i] + offs[i + 1]) / 4 for i in range(1, len(offs) - 1)] + [offs[-1]]
         if pin:                                                                    # (… and the corner that leaves at the island's end is rounded: a hand does not snap the wheel over)
             for _ in range(24): offs = [offs[0]] + [(offs[i - 1] + 2 * offs[i] + offs[i + 1]) / 4 for i in range(1, len(offs) - 1)] + [offs[-1]]
-        if fwy[k] and q['segs'][0]['rec']['cls'] == 'motorway': offs = fwy_offsets(pts, sidx, los, before, after, xsh)
+        if fwy[k] and q['segs'][0]['rec']['cls'] == 'motorway': offs = fwy_offsets(pts, sidx, los, before, after, xsh, xbd)
         N = normals(pts); line_k = [(x + nx * o, z + nz * o) for (x, z), (nx, nz), o in zip(pts, N, offs)]
         if vleg >= 15.0 and len(line_k) > 40:                                       # at 35 mph and more the map's small kinks are eased further (some 8 m either way: a 3° kink at 40 mph pushed the car sideways at 5 m/s³); the ends stay put
             sm = list(line_k)
@@ -2779,6 +2865,19 @@ FILL_THROUGH = []                         # [x, z, y, tile, piece]: half metres 
 
 XSEC_AUDIT = {}                           # (freeway) index.json `xsec`: the carriageways' cross-section — counts that are 0 by the rule, and what the rule did
 XSEC_STEPS = []                           # [x, z, m, what]: each join or terminal whose edge or lane line steps (index.json `xsec_steps`)
+def xsec_probe(tiles):
+    """(freeway) a few deck points whose flags use the bits above 30, with what Python reads in them — checks.mjs reads
+    the same numbers with the page's decoder (tilework.js deckBits): JavaScript's bit operators see 32 bits only"""
+    want = {'ll': None, 'lr': None, 'med': None, 'slope': None}
+    for (i, j), t in sorted(tiles.items()):
+        for fi, f in enumerate(t.get('f', [])):
+            for k in range((len(f) - 6) // 4):
+                v = f[9 + 4 * k]; got = dict(ll=(v >> 32) & 255, lr=(v >> 40) & 255, med=(v >> 31) & 1, slope=(v >> 48) & 3)
+                for key in want:
+                    if want[key] is None and got[key]: want[key] = ['%d_%d' % (i, j), fi, k, got['ll'] / 10, got['lr'] / 10, got['med'], got['slope']]
+    return [q for q in want.values() if q]
+
+
 def xsec_audit(tiles, roads):
     """(freeway, round 7) the cross-section's audits, over the whole map: at every join of two ways of one road end to
     end (xsec.JOINS) the edge that runs on (the deck's and the lanes') steps sideways by more than 0.15 m; where no
@@ -3620,6 +3719,10 @@ def main():
                   'routes over a line on red from some start clock (of all built)': sum(1 for v in FELT.values() if v['m'].get('reds')),
                   'lines crossed on red from some start clock (of all built)': sum(len(v['m'].get('reds') or []) for v in FELT.values())})
     HELD_ROUTES[:] = held
+    if os.environ.get('HELD_DUMP'):                                                # (HELD_DUMP=<dir>: every route built, offered or held, written there — to look at a held one's line)
+        os.makedirs(os.environ['HELD_DUMP'], exist_ok=True)
+        for r in routes:
+            with open(os.path.join(os.environ['HELD_DUMP'], r['id'] + '.json'), 'w') as f: json.dump(r, f, separators=(',', ':'))
     routes = [r for r in routes if r['id'] not in {h['id'] for h in held}]
     os.makedirs(os.path.join(out, 'routes'), exist_ok=True)
     for f in os.listdir(os.path.join(out, 'routes')): os.remove(os.path.join(out, 'routes', f))
@@ -3639,7 +3742,7 @@ def main():
         json.dump(dict(note='Written by places/south-bay/data/world.py: do not edit. The spots the bake found for the atlas\'s places at level 1 (a point and its times, no spot): at the kerb of its street (world.py kerb_spot). The shape of an atlas spot.',
                        places={pid: dict(spots=[{k: v for k, v in sp.items() if k != 'kerb'} for sp in sps]) for pid, sps in found.items()}, unplaced=unplaced), f, ensure_ascii=False, indent=1)
     with open(os.path.join(out, 'index.json'), 'w') as f:
-        json.dump(dict(v=1, tile=T, origin=[LAT0, LON0], bounds=bounds, tiles=index, held=HELD_ROUTES, route_audit=ROUTE_AUDIT, feel={k: {q: v['m'][q] for q in FEEL_KEYS} for k, v in sorted(FELT.items())}, signals=S['audit']['signals'], counts={k: round(v) for k, v in counts.items()}, long_spans=LONG_SPANS, steps=STEPS, decks={k: dict(n=len(DK._places(v)), at=[list(q[0]) + [q[1]] for q in DK._places(v)]) for k, v in DECK_AUDIT.items()}, abutments_out=ABUT_OUT, over_walk=OVER_WALK, fill_open=FILL_OPEN, fill_through=FILL_THROUGH, rail_starts=RAIL_STARTS, terminals=TERMINALS, xsec=XSEC_AUDIT, xsec_steps=XSEC_STEPS, edge_audit=EDGE_AUDIT, edge_open=EDGE_OPEN, ends_open=ENDS_OPEN, cuts=CUT_AUDIT, streets={k: round(v) for k, v in sorted(S['audit'].items())}), f, separators=(',', ':'))
+        json.dump(dict(v=1, tile=T, origin=[LAT0, LON0], bounds=bounds, tiles=index, held=HELD_ROUTES, route_audit=ROUTE_AUDIT, feel={k: {q: v['m'][q] for q in FEEL_KEYS} for k, v in sorted(FELT.items())}, signals=S['audit']['signals'], counts={k: round(v) for k, v in counts.items()}, long_spans=LONG_SPANS, steps=STEPS, decks={k: dict(n=len(DK._places(v)), at=[list(q[0]) + [q[1]] for q in DK._places(v)]) for k, v in DECK_AUDIT.items()}, abutments_out=ABUT_OUT, over_walk=OVER_WALK, fill_open=FILL_OPEN, fill_through=FILL_THROUGH, rail_starts=RAIL_STARTS, terminals=TERMINALS, xsec_probe=xsec_probe(tiles), xsec=XSEC_AUDIT, xsec_steps=XSEC_STEPS, edge_audit=EDGE_AUDIT, edge_open=EDGE_OPEN, ends_open=ENDS_OPEN, cuts=CUT_AUDIT, streets={k: round(v) for k, v in sorted(S['audit'].items())}), f, separators=(',', ':'))
     print(len(index), 'tiles,', total // 1024, 'kB;', dict(counts))
     print(' the hotel place\'s own streets: %d squares, %d kB; its cars\' lanes:' % (len(place), len(body) // 1024), ['%d m at %.1f m/s, stops %s' % (len(l['p']) - 2, l['v'], l['stops']) for l in lanes])
     print(' roads eased into curves: %d (of their points %d moved, %.2f m at most; %d added)' % W.eased)
