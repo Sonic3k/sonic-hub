@@ -334,7 +334,9 @@ load, and what a frame may cost is checked.
   apart, ramp ends off the height of what they join, and clearances (after every rule that moves a height) short over
   another deck or over a way on the ground.
 - **Freeways' cross-sections and terminals** (round 7, `data/xsec.py`, facts in `data/freeway.json` marked seen /
-  guess; notes/w7-freeway.md). Every one-way freeway and ramp is laid from the map: its lanes (3.66 m, HDM 301.1) where
+  guess; notes/w7-freeway.md). AS BAKED NOW (`xsec.SHIFTS`, `xsec.TABLE` False; `world.DESCRIBE_ONLY` True) no
+  carriageway is moved and the shoulders are the old ones — the rule below is in the code, measured by the audits,
+  and was baked (bakes 3–6) but held 37 routes; the terminals are described. The rule: every one-way freeway and ramp is laid from the map: its lanes (3.66 m, HDM 301.1) where
   its `placement` puts them — or, where the map does not say, so that the edge away from a third way at a join (else
   the left) runs on unbroken —; its shoulders by HDM Table 302.1; the two directions of one road kept the median's width
   apart (I-405: 5 m, seen), the median paved with a concrete barrier down its middle where it is no wider than 12 m; a
