@@ -11,3 +11,23 @@ Brief /home/claude/esa/w7/xsec-brief.md. Scratch /home/claude/esa/w7/xsec (bench
   limits of route-feel.json); a picture from above. One process a terminal.
 - The switch: `XSEC_ON=1` in the environment turns the cross-section rule on as `freeway` left it (xsec.ON → SHIFTS,
   TABLE; world.DECK_TAPER 50) — for the bench and for a bake, no edit.
+- Short routes in the whole route's lanes: a short route starts and ends mid-way, so route()'s lane plan does not know
+  the lane the whole route was in (on I-405 the car comes in on the left and moves right lane by lane: att-amie at
+  the Inglewood exit 14.7 m off). world.LANE_HINT (None in a bake): on a freeway leg each point's lane, on a ramp each
+  piece's first and last lane, is the one nearest the last bake's line there. With it the short routes lie within
+  0.2–1 m of the whole routes in the zone (5 m at the S12 merge, where the lanes are added).
+- Ground: the whole browser file on bake 10 (this tree, 1408981 + nothing): 265 of 266, 1 FAIL — "bridges: below the
+  ground … every ray meets a face from its front": 1737 rays (2853 on bake 9), att-amie-inglewood 2546 m (2216, −652)
+  and on: the tunnel's approach (freeway's guardrail / slope faces). (scratch whole10.log)
+
+## 2. Faults the bench found in freeway's rule (XSEC_ON=1) — and mended
+- heights_sys._ties: `lat` is + to the RIGHT of the other way (x east, z south); the shifts were added as if + were
+  left — wrong by twice the two shifts. With the rule on an exit beside I-405 (moved 2.4 m towards it) was not tied to
+  it and dipped under its deck: #79 (Inglewood exit) wheels 0.09–0.12 m up ×391, a rail on the overlap the path
+  crosses. Fixed (no effect with the rule off: shifts 0).
+- Ties held up to the physical nose with the rule on (the lanes 7 m apart, NOSE; HDM 504.2's paved gore to the 23-ft
+  point): the ramp's surface is the mainline's until there.
+- xsec.aux (a ramp's lanes beside its freeway's outer lanes: freeway's) was eased way by way and held up to the need by
+  a max(): kinks in the line's curvature — #76 (Hawthorne exit) sideways jerk 4.94 m/s³ (freeway's bake 5: 4.97 at the
+  same place). Now eased along the ramp's CHAIN as one curve: the need held AUX_HOLD 30 m past either way (running
+  max), then a Gaussian of AUX_SIGMA 35 m (GUESSED; bench-tuned). XSEC_AUX=1 turns it on (with XSEC_ON=1).
