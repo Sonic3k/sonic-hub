@@ -2061,7 +2061,7 @@ def route(W, roads, service, S, spec):
         los = [[1.3] if s['kind'] == 's' else ST.lane_offsets(s['rec'], s['fwd'], s.get('to')) for s in segs]; Ls = [lens(s['p'])[-1] for s in segs]
         pin = {}                                                                   # past an island in the middle lane the car keeps to a lane beside it: index in pts → the lane there
         plan_ = lane_plan(los, Ls, before, after, 40.0 if fwy[k] else 100.0, 3.0 if fwy[k] and k and fjoin[k - 1] else None)
-        if LANE_HINT[0] is not None and fwy[k]:                                     # (the bench only: on a ramp the lanes the whole route kept)
+        if LANE_HINT[0] is not None and fwy[k]:                                     # (the bench only, data/bench.py: on a ramp the lanes the whole route kept — by their number, read off the last bake's line)
             def hinted(s, lo, e, keep):
                 P_ = s['p']; c_ = lens(P_); d_ = min(c_[-1] * 0.5, 15.0); (x_, z_), i_ = at(P_, c_, d_ if e == 0 else c_[-1] - d_)
                 o = LANE_HINT[0]((x_, z_), right(unit(P_[i_ + 1][0] - P_[i_][0], P_[i_ + 1][1] - P_[i_][1])))

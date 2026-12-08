@@ -44,7 +44,7 @@ def load_world():
 def rule_key():
     h = hashlib.md5()
     for n in ('xsec.py', 'freeway.json', 'heights.py', 'heights_sys.py'): h.update(open(os.path.join(HERE, n), 'rb').read())
-    return h.hexdigest()[:10] + ('-on' if ON else '-off')
+    return h.hexdigest()[:10] + ('-on' if ON else '-off') + ('-aux' if os.environ.get('XSEC_AUX') == '1' else '')
 
 
 class _Stop(Exception): pass
@@ -112,6 +112,8 @@ def snap_node(W, roads, P, i, hd, dirn):
             c = aligned(roads, P[j], hd(j))
             if c and c[0][0] <= 14.0 and (len(c) == 1 or c[1][0] > 24.0):
                 r = c[0][1]; return min(r['nd'], key=lambda n: math.hypot(W.xz[n][0] - P[j][0], W.xz[n][1] - P[j][1]))
+    c = aligned(roads, P[i], hd(i))                                                   # (none alone — a route that begins or ends near: the nearest)
+    if c and c[0][0] <= 14.0: r = c[0][1]; return min(r['nd'], key=lambda n: math.hypot(W.xz[n][0] - P[i][0], W.xz[n][1] - P[i][1]))
     return None
 
 
@@ -141,7 +143,7 @@ def one(W, k, T, out):
                         d = (p[0] - pt[0]) ** 2 + (p[1] - pt[1]) ** 2
                         if d < 18.0 ** 2 and (best is None or d < best[0]): best = (d, p)
             return None if best is None else (best[1][0] - pt[0]) * rt[0] + (best[1][1] - pt[1]) * rt[1]
-        WD.LANE_HINT[0] = hint
+        WD.LANE_HINT[0] = None if os.environ.get('BENCH_NOHINT') else hint
         try: r = WD.route(W, roads, service, S, spec)
         except (SystemExit, AssertionError, KeyError, IndexError, ValueError) as e: row['faults'].append('bench: the route could not be made here: %s (from %s to %s)' % (e, W.xz[na], W.xz[nb])); res['routes'].append(row); continue
         Q = [(r['pts'][2 * j] / 1000.0, r['pts'][2 * j + 1] / 1000.0) for j in range(len(r['pts']) // 2)]
@@ -208,11 +210,12 @@ def main():
     elif which == 'routes':
         R = ref_routes(); ks = [k for k, T in enumerate(TT) if through(T['node'], R)]
     else: ks = [int(v) for v in which.split(',')]
-    if len(ks) == 1 and os.environ.get('BENCH_CHILD'):
+    if len(ks) == 1 and os.environ.get('BENCH_CHILD') == '1':
         W = load_world(); r = one(W, ks[0], TT[ks[0]], out)
         print('#%d %s %s: %s in %.0f s · %s' % (ks[0], TT[ks[0]]['kind'], TT[ks[0]]['node'], 'FAIL' if r['fail'] else 'pass', r['secs'], ' | '.join('%s: %s' % (q['ref'], '; '.join(q['faults']) or 'ok') for q in r['routes'])), flush=True)
         return
-    W = load_world(); heights(W, fresh); del W                                      # (the caches made once, then one process a terminal)
+    if os.environ.get('BENCH_CHILD') == 'cache': W = load_world(); heights(W, fresh); return
+    subprocess.run([sys.executable, os.path.abspath(__file__), out, which] + (['--fresh'] if fresh else []), env=dict(os.environ, BENCH_CHILD='cache'))   # (the caches made once — in a process of their own, which gives its memory back —, then one process a terminal)
     allr = []
     for k in ks:
         o = subprocess.run([sys.executable, os.path.abspath(__file__), out, str(k)], env=dict(os.environ, BENCH_CHILD='1'), capture_output=True, text=True)

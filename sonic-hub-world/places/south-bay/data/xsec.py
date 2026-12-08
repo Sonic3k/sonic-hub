@@ -29,6 +29,7 @@ SHIFTS = ON                                    # (bake 7: no carriageway is move
 TABLE = ON                                     # (bake 7: the old shoulders, not Table 302.1's)
 AUX = ON and os.environ.get('XSEC_AUX', '0') == '1'   # (xsec: a ramp's lanes beside its freeway's outer lanes at a terminal — `aux` below — kept with the rule on)
 OLD_SH = {'motorway': (2.4, 3.0), 'motorway_link': (1.2, 2.4), 'trunk_link': (1.2, 2.4)}
+AUX_HOLD, AUX_SIGMA = 30.0, 35.0                # m (xsec): the aux lane's move held this far past its need either way, then eased by a Gaussian of this (GUESSED: the sideways jerk of the bench's drive within its limit)
 AUX_REACH = 400.0                              # m from the node: how far along a ramp (and the ramps before or after it) its lanes are kept beside its freeway's outer lanes (GUESSED: beyond any terminal's side-by-side stretch on the map)
 AUDIT = collections.Counter()
 BY_ID = {}
@@ -263,29 +264,39 @@ def plan(roads):
             u = ((b_[0] - a_[0]) / l, (b_[1] - a_[1]) / l); sd = 1 if _side(u, q['p'][i], _pt_from(r, n)) > 0 else -1
             T = shift_at(q, qd) + sd * (q['xs']['tw'] / 2 - r['xs']['tw'] / 2)            # (the ramp's lanes' middle, q-right of q's line, as its outer lanes)
             AUDIT['ramps: beside their freeway at a terminal as an auxiliary lane'] += 1
-            cur, along, fwd = r, 0.0, e == 0; seen = set()
+            cur, along, fwd = r, 0.0, e == 0; seen = set(); chain = []
             while cur is not None and along < AUX_REACH and cur['id'] not in seen:
                 seen.add(cur['id']); ds = cur['xs']['ds']; Lc = cur['cl'][-1]; tw_ok = abs(cur['xs']['tw'] - r['xs']['tw']) < 0.05
                 for k, d in enumerate(ds):
                     a2 = along + (d if fwd else Lc - d)
-                    if a2 > AUX_REACH: continue
                     x, z, uu = _frame(cur, d); b = lat_to(qs, x, z)
-                    if b is None or b[0] > 40.0: continue
-                    centre = b[1] + shift_at(cur, d) + (sd * (r['xs']['tw'] - cur['xs']['tw']) / 2 if not tw_ok else 0.0)
-                    need = (T - centre) if sd > 0 else (T - centre)
-                    need = max(0.0, need) if sd > 0 else min(0.0, need)
-                    old = raw[cur['id']].get(k, 0.0)
-                    if abs(need) > abs(old): raw[cur['id']][k] = need
+                    need = 0.0
+                    if a2 <= AUX_REACH and b is not None and b[0] <= 40.0:
+                        centre = b[1] + shift_at(cur, d) + (sd * (r['xs']['tw'] - cur['xs']['tw']) / 2 if not tw_ok else 0.0)
+                        need = max(0.0, T - centre) if sd > 0 else min(0.0, T - centre)
+                    chain.append((a2, cur['id'], k, need))
                 along += Lc
                 nxt = [q2 for q2 in (outs[cur['nd'][-1]] if fwd else ins[cur['nd'][0]]) if q2['cls'] != 'motorway']
                 cur = nxt[0] if len(nxt) == 1 else None
+            # (xsec, round 7) the move eased ALONG THE CHAIN, as one curve over the ways' joins: the need widened by
+            # AUX_HOLD either way (a running max: the lane stays beside a little past where the map's line is out by
+            # itself), then a Gaussian of AUX_SIGMA — smooth to every order, so the car's line has no kink in its
+            # curvature: a kink is what sawed the wheel (freeway's bake 5: 4.97 m/s³ at the Hawthorne exit; the move
+            # was eased way by way and held up to the need by a max(), both kinks)
+            chain.sort(); A_ = [c[0] for c in chain]; V_ = [c[3] for c in chain]
+            if not any(abs(v) > 0.01 for v in V_): continue
+            lo_, out_ = 0, []
+            for i_, a in enumerate(A_):
+                w_ = [V_[j] for j in range(len(A_)) if abs(A_[j] - a) <= AUX_HOLD]
+                out_.append(max(w_, key=abs))
+            for i_, a in enumerate(A_):
+                w_ = [(math.exp(-0.5 * ((A_[j] - a) / AUX_SIGMA) ** 2), out_[j]) for j in range(len(A_)) if abs(A_[j] - a) < 3 * AUX_SIGMA]
+                g = sum(p * q for p, q in w_) / sum(p for p, _ in w_)
+                old = raw[chain[i_][1]].get(chain[i_][2], 0.0)
+                if abs(g) > abs(old): raw[chain[i_][1]][chain[i_][2]] = g
     for r in car:
         if r['id'] not in raw: continue
-        ds = r['xs']['ds']; v = [raw[r['id']].get(k, 0.0) for k in range(len(ds))]; S_ = 40.0; out = []
-        for k, d in enumerate(ds):
-            w = [(math.exp(-0.5 * ((ds[j] - d) / S_) ** 2), v[j]) for j in range(len(ds)) if abs(ds[j] - d) < 3 * S_]
-            g = sum(a * b for a, b in w) / sum(a for a, _ in w); out.append(max(g, v[k]) if g + v[k] >= 0 else min(g, v[k]))   # (never nearer the freeway's line than its outer lanes: the eased curve or the need, whichever is further out)
-        r['xs']['aux'] = out
+        ds = r['xs']['ds']; r['xs']['aux'] = [raw[r['id']].get(k, 0.0) for k in range(len(ds))]
     # PLACE OFF (round 7, bake 7): with SHIFTS False no carriageway is moved — the lanes stay centred on the map's line and
     # the median is not opened, Table 302.1's shoulders give way to the old ones (TABLE False): every rule above that
     # moved a deck moved the routes' lines and the heights' ties with it, and six bakes left 37 routes held against 8.
