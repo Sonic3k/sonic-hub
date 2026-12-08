@@ -577,12 +577,13 @@ class Frontage:
         W = self.W; KB = {'block wall': 0, 'ivy wall': 5, 'picket fence': 2, 'hedge': 4}
         mapped = [SLine(W.pts(nd)) for wid, (tg, nd) in W.ways.items() if tg.get('barrier') in ('wall', 'fence', 'hedge', 'retaining_wall') and len(W.pts(nd)) > 1]
         mt = STRtree(mapped) if mapped else None
-        homes = [r for r in self.rows if r.get('built') and r['kind'] in (0, 9, 14, 1)]
+        homes = [r for r in self.rows if r.get('built')]
         ht = STRtree([r['g'] for r in homes]) if homes else None
         for st, idx in self.stretch_lines:
             for side_key, side in st['sides'].items():
                 if not side.get('backs') or side['backs'] not in KB: continue
                 kb = 6 if side.get('white_fence') else KB[side['backs']]
+                along = {0, 9, 14, 1} | {SEEN_KIND[k] for k in side.get('kinds', []) if k in SEEN_KIND}   # (the plots it lines: homes, and the kinds SEEN there — Nash's shed behind its block wall)
                 for i in idx:
                     cls = self.rst[i][0]
                     if cls not in MAIN: continue
@@ -602,7 +603,7 @@ class Frontage:
                             if wb is not None:
                                 px, pz = wb[0] + nx * 0.35, wb[1] + nz * 0.35
                                 hs = [homes[k] for k in ht.query(SPoint(px + nx * 12, pz + nz * 12).buffer(10.0))] if ht else []
-                                h = next((hm for hm in hs if hm['g'].distance(SPoint(px, pz)) < 22 and hm['street'] and hm['street'][1] != st['street']), None)
+                                h = next((hm for hm in hs if hm['kind'] in along and hm['g'].distance(SPoint(px, pz)) < 22), None)
                                 if h is not None and not (mt and any(mapped[k].distance(SPoint(px, pz)) < 4.0 for k in mt.query(SPoint(px, pz).buffer(4.0)))) \
                                         and not G.why(px, pz, 0.15) and not any(hm['g'].distance(SPoint(px, pz)) < 0.5 for hm in hs):
                                     ok = True
@@ -713,6 +714,11 @@ class Ground:
             if best is None or d < best[0]: best = (d, (q.x, q.y))
         return best[1] if best else None
 
+
+
+def is_palm(tg):
+    """a tree the map says is a palm (its genus, species, leaf type or taxon)"""
+    return any('palm' in (tg.get(k) or '').lower() or (tg.get(k) or '').lower() in ('washingtonia', 'phoenix', 'syagrus', 'arecaceae') for k in ('genus', 'species', 'leaf_type', 'taxon', 'genus:en', 'species:en', 'leaf_cycle_type'))
 
 
 def poles_of(W):

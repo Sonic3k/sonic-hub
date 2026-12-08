@@ -1234,7 +1234,13 @@ def build(W, bounds):
                 cx, cz = x + rt[0] * side * off, z + rt[1] * side * off; fx, fz = x + rt[0] * side * (off + 2.2), z + rt[1] * side * (off + 2.2)
                 hh = h32('car', round(cx * 2), round(cz * 2))
                 k = side if (hh >> 8) % 4 else -side                                        # mostly nose in to the kerb, away from the aisle
-                if hh % 100 < 58 and not paved(cx, cz, 2.2, sv['id']) and not paved(fx, fz, 0.4, sv['id']) and not built(cx, cz) and not built(fx, fz) and not bed(cx, cz, math.degrees(math.atan2(rt[1], rt[0]))) \
+                stall = not paved(cx, cz, 2.2, sv['id']) and not paved(fx, fz, 0.4, sv['id']) and not built(cx, cz) and not built(fx, fz)
+                if stall and not S['on_bed'](cx, cz, math.degrees(math.atan2(rt[1], rt[0]))) > 0.3:   # (round 7, frontage: the stall's lines painted across the aisle's side — each stall's two, 5.4 m from the aisle's edge, white 4 in)
+                    for e in ((-1.375, 1.375) if d + 2.75 >= cl[-1] - 4.0 else (-1.375,)):   # (the line between two stalls once)
+                        bx_, bz_ = x + f[0] * e, z + f[1] * e
+                        lines('m', [1, 10], [(bx_ + rt[0] * side * (sv['hw'] + 0.15), bz_ + rt[1] * side * (sv['hw'] + 0.15)), (bx_ + rt[0] * side * (sv['hw'] + 5.4), bz_ + rt[1] * side * (sv['hw'] + 5.4))], 100)
+                    counts['frontage: lot stalls painted'] += 1
+                if hh % 100 < 58 and stall and not bed(cx, cz, math.degrees(math.atan2(rt[1], rt[0]))) \
                         and clear(cx, cz, math.degrees(math.atan2(rt[1], rt[0])), None, 0):
                     point('p', cx, cz, [int(round(math.degrees(math.atan2(rt[1] * k, rt[0] * k)))), (hh >> 12) % 10], [5]); counts['parked cars'] += 1
                 d += 2.75
@@ -1341,7 +1347,16 @@ def build(W, bounds):
             x, z = W.xz[n]
             if not (ESA_BOX[0] < x < ESA_BOX[1] and ESA_BOX[2] < z < ESA_BOX[3]):
                 hh = h32('n', round(x / 90), round(z / 90)); kd = (1, 0, 1, 2)[hh % 4]                                   # (trees the map has one by one: of a kind with their neighbours)
-                point('p', x, z, [kd, tree_size(kd, h32('t', round(x), round(z)))], [0])
+                if FR.is_palm(tg): point('p', x, z, [0, int((12 + h32('t', round(x), round(z)) % 80 / 10.0) * 10)], [1]); counts['frontage: trees the map says are palms, planted palms'] += 1   # (round 7: the map's genus / leaf type)
+                else: point('p', x, z, [kd, tree_size(kd, h32('t', round(x), round(z)))], [0])
+    for wid, (tg, nd) in W.ways.items():                                           # (round 7: a row of trees the map draws as a line — palms where it says so)
+        if tg.get('natural') != 'tree_row' or W.esa(nd): continue
+        P = W.pts(nd)
+        if len(P) < 2 or not near(P): continue
+        for k, (x, z) in enumerate(resample(P, 8.0)):
+            if FR.is_palm(tg): point('p', x, z, [0, int((12 + h32('tr', wid, k) % 80 / 10.0) * 10)], [1])
+            else: kd = (1, 0, 1, 2)[h32('tr', wid) % 4]; point('p', x, z, [kd, tree_size(kd, h32('tr', wid, k))], [0])
+            counts['frontage: trees of tree rows'] += 1
     return tiles, roads, service, counts, S, place
 
 # ── a route: the lane a car keeps, and the path it drives along it ─────────────────────────────────────────────────────────
