@@ -80,7 +80,7 @@ the road records; l7.py: the tiles' audits on a world folder; cor.py: corridor c
   (Hawthorne Blvd) or under I-105's deck — counted now only where the street plants its medians (MEDIANS,
   MEDIAN_PALMS), as world.py plants them.
 
-## State at bake 4 (339ec90) — the numbers (index.json street_audit, whole map / corridor)
+## State at bake 5 (f1a245e; = bake 4 339ec90 but the yellow crossings) — the numbers (index.json street_audit, whole map / corridor)
 | audit | ai/w7 (before) | bake 4 |
 |---|---|---|
 | kerb steps > 0.3 m between two ways of one street away from a crossing | 835 / 119 | 365 / 70 (all one-way roadways: left) |
@@ -96,7 +96,12 @@ the road records; l7.py: the tiles' audits on a world folder; cor.py: corridor c
 - Routes: 45 offered, 7 held (ai/w7 44 / 8). Freed: anza-gardena-2112, hueoi-gardena-2112. Newly held:
   gardena-2112-att — a wheel on a corner at (2212.7, −896.4) (W Imperial Hwy) and "does not go straight" over 3858 m;
   cause NOT traced (the ways there are unchanged by the rule: the route's lanes moved on a widened two-way stretch before).
-- Browser on bake 4: PART=routes ROUTES=esa-att,att-anza-1a 64/64 PASS.
+- Browser on bake 4: PART=routes ROUTES=esa-att,att-anza-1a 64/64 PASS; ROUTES=att-anza-2a PART=routes 48/48 PASS;
+  whole file (ROUTES=att-hueoi) 265/266 — FAIL "two yellow lines never cross": other 6, 10 X in the tiles at (8682, 3510),
+  (3164, 5957), (3011, 9060), (4222, 5236), (4306, 5203): where a way's double yellow opens into a flush median (led),
+  both lines of each of its doubles began on one point. Fixed in bake 5 (f1a245e): the inner line runs `beside` its
+  outer one and ends where they meet → other 0; all 45 route files identical to bake 4.
+  Whole file on bake 5 (ROUTES=att-hueoi, no PART): 266/266 PASS (doors built in the dark 2970 / 378 / 1008 ms).
 - Pictures (/home/claude/esa/w7/streets/pics): after/ (north up, 70 m: maple-1…3, ingl-4197, ingl-6336, rail-ingl,
   pair-ingl-start, pair-ingl-end, hawth-5298, w190, anza; the driver's eye eye-1a-8350, -11450), sheet-after-1.png;
   before/ = the survey's pictures of ai/w7's streets (strips top 70 × 45 m route-up, eye, a/A-palm-1), sheet-before-1.png.
