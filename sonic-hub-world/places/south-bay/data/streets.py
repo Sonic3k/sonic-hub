@@ -1375,7 +1375,9 @@ def layout(W, roads, service, drives=(), median_w=None, islands=None, crosswalks
                 if 'm' in (da, db):                                                # a painted median: on a two-way street a double yellow each side (3B.03 ¶06); on a one-way roadway a solid yellow left edge (3B.06 ¶03)
                     for c0, c1 in keep(L, cutM if not r['oneway'] else cutF, 2.0):
                         if r['oneway'] or 'c' in (da, db): paint(YEL, 11, r, c0, c1, x, 'flush')
-                        else: paint(YEL, 11, r, c0, c1, x - 0.12, 'flush'); paint(YEL, 11, r, c0, c1, x + 0.12, 'flush')
+                        else:                                                  # (the inner line of each double runs beside the outer: where the median closes into the next way's double line — led — the two meet and the inner one ends, not drawn on the other)
+                            o_, i_ = (x - 0.12, x + 0.12) if da == 'b' else (x + 0.12, x - 0.12)
+                            paint(YEL, 11, r, c0, c1, o_, 'flush'); paint(YEL, 11, r, c0, c1, i_, 'flush', beside=o_)
                     continue
                 if da == 'b' and db == 'f':                                        # opposite ways: the double yellow
                     for c0, c1 in keep(L, cutM, 2.0):
