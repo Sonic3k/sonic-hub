@@ -6,7 +6,10 @@
 /* a deck point's flags above bit 30 (world.py, round 7 freeway): JavaScript's bit operators see 32 bits only, so the
    bits from 32 up are read by arithmetic — bit 31 a median barrier on the left edge, bits 32–39 / 40–47 how far the
    lanes' left / right edge is drawn in (decimetres), bits 48 / 49 an open cut's left / right side a planted slope */
-export const deckBits = v => ({ med: Math.floor(v / 2147483648) % 2, ll: (Math.floor(v / 4294967296) % 256) / 10, lr: (Math.floor(v / 1099511627776) % 256) / 10, slope: Math.floor(v / 281474976710656) % 4 });
+/* (paint, round 7) bits 51 / 52: the page paints no left / right edge line on a segment with either end flagged — the
+   line lies on another road's lanes, or a terminal's channelizing line takes its place (data/paint.py; what is left of
+   it the bake paints in `fp`) */
+export const deckBits = v => ({ med: Math.floor(v / 2147483648) % 2, ll: (Math.floor(v / 4294967296) % 256) / 10, lr: (Math.floor(v / 1099511627776) % 256) / 10, slope: Math.floor(v / 281474976710656) % 4, nol: Math.floor(v / 2251799813685248) % 2, nor: Math.floor(v / 4503599627370496) % 2 });
 export function makeBuilder() {
   const T = 500;
   const lin = v => Math.pow(v / 255, 2.2), hex = s => [lin(parseInt(s.slice(1, 3), 16)), lin(parseInt(s.slice(3, 5), 16)), lin(parseInt(s.slice(5, 7), 16))];
@@ -313,6 +316,13 @@ export function makeBuilder() {
       if (m[0] === 0 || m[0] === 1) { const [L, R] = sides(p, -w / 2, w / 2); ribbon(marks, L, R, Y.mark, c, 0, 0, 1); }
       else dashes(p, DASH[m[0]][0], DASH[m[0]][1], (x0, z0, x1, z1) => { const dx = x1 - x0, dz = z1 - z0, l = Math.hypot(dx, dz) || 1, nx = -dz / l * w / 2, nz = dx / l * w / 2; marks.up(Y.mark, c, [x0 - nx, z0 - nz, x1 - nx, z1 - nz, x1 + nx, z1 + nz, x0 + nx, z0 + nz], 0, 0, 1); });
     }
+    /* (paint, round 7) the paint the bake lays on the decks at entrances, exits and joins of ramps — dotted lines, wide
+       channelizing lines, chevrons, what is left of an edge line that gives way (data/paint.py): [colour 0 white / 1
+       yellow, then triangles x, z, the deck's height (cm)]; 0.4 cm over the deck's own lines */
+    for (const q of t.fp || []) {
+      const c = q[0] === 1 ? PAINT.yellow : PAINT.white;
+      for (let k = 1; k + 8 < q.length; k += 9) for (const m of [0, 2, 1]) marks.v(q[k + 3 * m] / 100, q[k + 3 * m + 2] / 100 + Y.street + 0.012 + 0.024, q[k + 3 * m + 1] / 100, 0, 1, 0, c, 0, 0);
+    }
     /* painted figures: arrows, the word STOP; the yellow pads at the corners (on the walk) */
     for (const f of t.y || []) {
       const x = f[1] / 100, z = f[2] / 100, a = f[3] * Math.PI / 180, cu = Math.cos(a), su = Math.sin(a), pad = f[0] === 8;
@@ -333,13 +343,15 @@ export function makeBuilder() {
        height at every point. A deck of concrete, jointed every 15 ft and along its lanes; its lines; a parapet each side
        where it is up (a point's bits 0, 1: unless another deck joins there); under a bridge its fascia and soffit, under
        fill the retaining walls down to the ground. Heights are GUESSED (data/heights.py). */
+    const noLanes = new Set(); { const q = t.fn || []; for (let k = 0; k + 1 < q.length; k += 2) noLanes.add(q[k] * 100000 + q[k + 1]); }   // (paint: segments whose lane lines lie on another road's lanes — a ramp's)
+    let fIndex = 0;
     for (const f of t.f || []) {
-      const kind = f[0], bridge = (f[1] & 1) === 1, asphalt = (f[1] & 2) === 2, wl = f[2] / 10, wr = f[3] / 10, lanes = f[4], n = (f.length - 6) >> 2;
+      const kind = f[0], bridge = (f[1] & 1) === 1, asphalt = (f[1] & 2) === 2, wl = f[2] / 10, wr = f[3] / 10, lanes = f[4], n = (f.length - 6) >> 2, fi_ = fIndex++;
       if (n < 2) continue;
       const D = new Float32Array(n), C = new Uint8Array(n);                         // (below the ground: its height there, and whether it is covered — bit 24 —: a tunnel)
       for (let i = 0; i < n; i++) { D[i] = f[8 + 4 * i] / 100; C[i] = (f[9 + 4 * i] >> 24) & 3; }       // (bit 25: a portal at this point)
-      const LL = new Float32Array(n), LR = new Float32Array(n), MED = new Uint8Array(n);   // (world.py, freeway: its lanes' edges drawn in where a lane tapers — bits 32–39, 40–47 —; bit 31: its left edge the middle of a paved median)
-      for (let i = 0; i < n; i++) { const b = deckBits(f[9 + 4 * i]); LL[i] = b.ll; LR[i] = b.lr; MED[i] = b.med; }
+      const LL = new Float32Array(n), LR = new Float32Array(n), MED = new Uint8Array(n), NOE = new Uint8Array(n);   // (world.py, freeway: its lanes' edges drawn in where a lane tapers — bits 32–39, 40–47 —; bit 31: its left edge the middle of a paved median) (paint: bits 51, 52 — no edge line)
+      for (let i = 0; i < n; i++) { const b = deckBits(f[9 + 4 * i]); LL[i] = b.ll; LR[i] = b.lr; MED[i] = b.med; NOE[i] = b.nol | (b.nor << 1); }
       const X = new Float32Array(n), Z = new Float32Array(n), H = new Float32Array(n), F = new Uint8Array(n), S = new Float32Array(n), RX = new Float32Array(n), RZ = new Float32Array(n), WL = new Float32Array(n), WR = new Float32Array(n);
       for (let i = 0; i < n; i++) { X[i] = f[6 + 4 * i] / 10; Z[i] = f[7 + 4 * i] / 10; H[i] = f[8 + 4 * i] / 100 + Y.street + 0.012 + (f[9 + 4 * i] & 4 ? 0.03 : 0); F[i] = f[9 + 4 * i] & 255; WL[i] = wl - ((f[9 + 4 * i] >> 8) & 255) / 10; WR[i] = wr - ((f[9 + 4 * i] >> 16) & 255) / 10; S[i] = i ? S[i - 1] + Math.hypot(X[i] - X[i - 1], Z[i] - Z[i - 1]) : f[5] / 10; }
       for (let i = 0; i < n; i++) { const a = Math.max(0, i - 1), b = Math.min(n - 1, i + 1), l = Math.hypot(X[b] - X[a], Z[b] - Z[a]) || 1; RX[i] = -(Z[b] - Z[a]) / l; RZ[i] = (X[b] - X[a]) / l; }
@@ -389,9 +401,9 @@ export function makeBuilder() {
           // (the edge lines at the lanes' edges — drawn in where a lane tapers —; the lane lines 3.66 m apart, where they are: a
           // lane that tapers is the one that ends, the others keep their width. A street's bridge: its edges as before)
           const el = kind < 2 ? [-tw / 2 + LL[i], -tw / 2 + LL[j]] : [-tw / 2 + di, -tw / 2 + dj], er = kind < 2 ? [tw / 2 - LR[i], tw / 2 - LR[j]] : [tw / 2 - ei, tw / 2 - ej];
-          if (kind !== 1 || ((F[i] & 1) && (F[j] & 1))) line(el[0], 0.15, kind < 2 ? PAINT.yellow : PAINT.white, S[i], S[j], el[1]);
-          if (kind !== 1 || ((F[i] & 2) && (F[j] & 2))) line(er[0], 0.15, PAINT.white, S[i], S[j], er[1]);
-          for (let k = 1; k < lanes; k++) {
+          if ((kind !== 1 || ((F[i] & 1) && (F[j] & 1))) && !((NOE[i] | NOE[j]) & 1)) line(el[0], 0.15, kind < 2 ? PAINT.yellow : PAINT.white, S[i], S[j], el[1]);
+          if ((kind !== 1 || ((F[i] & 2) && (F[j] & 2))) && !((NOE[i] | NOE[j]) & 2)) line(er[0], 0.15, PAINT.white, S[i], S[j], er[1]);
+          for (let k = 1; k < lanes && !noLanes.has(fi_ * 100000 + i); k++) {
             const o = -tw / 2 + k * 3.66;
             if (o < Math.max(el[0], el[1]) + 0.3 || o > Math.min(er[0], er[1]) - 0.3) continue;
             for (let c = Math.floor(S[i] / 14.63) * 14.63; c < S[j]; c += 14.63) { const a = Math.max(c, S[i]), b = Math.min(c + 3.66, S[j]); if (b > a + 0.05) line(o, 0.12, PAINT.white, a, b, o); }
@@ -600,7 +612,7 @@ export function makeBuilder() {
     }
 
     const out = { i: t.i, j: t.j, buildings: nb, plain: flat.done(), road: road.done(), marks: marks.done(), conc: conc.done(), walls: walls.done(),
-      trees: new Float32Array(trees), palms: new Float32Array(palms), lamps: new Float32Array(lamps), stops: new Float32Array(stops), heads: new Float32Array(heads), cars: new Float32Array(cars), tlamps: new Float32Array(tlamps) };
+      trees: new Float32Array(trees), palms: new Float32Array(palms), lamps: new Float32Array(lamps), stops: new Float32Array(stops), heads: new Float32Array(heads), cars: new Float32Array(cars), tlamps: new Float32Array(tlamps), fs: t.fs || [] };   // (fs: the freeway's signs — tiles.js draws them, data/paint.py)
     out.tris = (out.plain.n + out.road.n + out.marks.n + out.conc.n + out.walls.n) / 3;
     out.ms = now() - t0;
     const transfer = [out.trees.buffer, out.palms.buffer, out.lamps.buffer, out.stops.buffer, out.heads.buffer, out.cars.buffer, out.tlamps.buffer];

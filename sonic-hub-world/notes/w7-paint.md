@@ -1,0 +1,67 @@
+# w7-paint (round 7, worker `paint`, 8/12/2026 from 23:37 VN; branch ai/w7-paint from ai/w7-freeway 3fe60ea "TERMINALS THERE")
+
+Brief /home/claude/esa/w7/paint-brief.md. Scratch /home/claude/esa/w7/paint (try.py: the rule on the tiles as baked,
+plot.py: a picture from above of decks, the page's lines and the bake's paint; trysigns.py; mklist.py → pics.json;
+bakeN.log; pics/).
+
+## The fault (survey REPORT.md B, kinds 2 and 11; SEEN.md A, D, F)
+No paint at any entrance or exit: no dotted line, no channelizing line, no neutral area, no chevron; the freeway's solid
+edge line straight across every ramp's mouth; a ramp's lines across its freeway's lanes where the ramp (laid on the
+map's middle line) lies inside the freeway's deck (SEEN.md A: the yellow stub at att-anza s ≈ 1010); no freeway sign.
+Cause: tilework.js draws per deck piece its own edges and lane lines only; nothing knows about terminals.
+
+## What was read (federal MUTCD 2009 Part 3 = CA MUTCD 2014 Part 3 without CA's changes; mutcd.fhwa.dot.gov)
+- 3A.05 colours (read): white between lanes of one direction and at the right edge; yellow at the left edge of
+  divided highways, one-way roads and ramps.
+- 3A.06 (read): normal line 4–6 in (ours 0.15 m, as the page); wide line ≥ twice normal (ours 0.30 m); dotted lane
+  line 3 ft / 9 ft; dotted extension in a taper 2 ft / 2–6 ft (we take 6 ft); an extension at least as wide as the
+  line it extends.
+- 3B.04 ¶06–¶10, ¶17 (read): dotted white line between a through lane and a deceleration / acceleration lane; at an
+  entrance from the theoretical gore at least half way to the taper's end.
+- 3B.05 (read): channelizing line = wide or double solid white.
+- Fig. 3B-8 B (tapered exit) and 3B-9 C (tapered entrance), read in their long descriptions: dotted extension of the
+  edge line along the taper; wide solid white channelizing lines from the theoretical gore to the physical gore along
+  the through lane and the ramp's edge; optional white chevrons in the neutral area.
+- 3B.24 ¶02, ¶05 (read): chevrons white between traffic of one direction, "the point of each chevron facing toward
+  approaching traffic", ≥ 12 in wide at ≥ 45 mph; spacing by engineering judgment → ours 9 m, arms at 45° (GUESSED).
+- NOT read: CA MUTCD's own changes to Part 3; Caltrans Standard Plans A20A–D, A24A (drawings); CA MUTCD 2D.46 and
+  Chapter 2E (sign sizes) — every size of the signs is GUESSED.
+
+## A–C. The rule (data/paint.py, called by world.py after the decks are final; tilework.js draws it)
+1. Every deck line (an edge line; a ramp's lane lines) is left out where it lies more than 0.3 m inside ANOTHER road's
+   lanes at its height (the other direction of one freeway excepted: that overlap is the cross-section's, `freeway`).
+   Deck point bits 51 / 52: no left / right edge line on a segment with either end flagged; a ramp's lane lines left
+   out per segment in the tile's `fn` [piece, segment, …] (a bit above 52 would not survive JSON into JS doubles).
+2. Each terminal, from its description (rows from the node): taper's end ka = first row whose ramp OUTER lane edge is
+   out of the main road's lanes; theoretical gore kb = first row whose ramp near lane edge is (gap ≥ 0); physical nose
+   kn = first row with gap ≥ 7.0 m (else the description's last row — counted). Painted:
+   - exit: a normal-width dotted extension of the main road's edge line (2 ft / 6 ft) from one row before ka to kb;
+     entrance and join: a normal-width dotted lane line (3 ft / 9 ft) from kb down to one row before ka;
+   - two wide (0.30 m) solid white channelizing lines from kb to kn, along the main road's lanes' edge and the ramp's;
+   - white chevrons (0.30 m strokes, 45°, every 9 m) in the neutral area between them, the point toward the traffic
+     that comes (at an exit towards the node, at an entrance away from it);
+   - the main road's edge line from kb to kn and the ramp's near edge line from the node to kn give way to them
+     (bits 51 / 52); the ramp's own yellow left / white right edge lines go on from the nose as the page draws them.
+   Two ramps that join or part are described twice (each as the other's main): painted once — the main the one with
+   more lanes, else the one the other lies to the right of.
+3. What is left of a flagged edge line (the page leaves out a whole segment) is painted by the bake where it is not on
+   another road's lanes and not under the terminal's own lines.
+4. The paint is cut to the drawn decks at the terminal's height (what is cut away is counted) and written as triangles
+   in each tile's `fp` [colour, x, z (cm), the deck's height (cm)…]; the page draws them 0.4 cm over the deck's lines.
+
+## F. Signs (paint.py `signs`, tiles.js `freewaySigns` / `signFace` — the one place letters are drawn)
+- Entrance package at every on-ramp's foot (a motorway_link whose first node is on a street): one post 10 m up the
+  ramp (GUESSED) on its right, past its shoulder + 0.45 m + 0.3 m; green FREEWAY ENTRANCE; white panel with the
+  route's number and direction word from the map's `destination:ref` (or the ramps it leads to): plain numerals, no
+  shield; a white panel with a down-left arrow (SEEN.md A). Post 3.9 m (GUESSED).
+- Every exit: one post 1.8 m off the main deck's edge (at the node, else up to 30 m back), its arm over the outer
+  lanes, the panel (the ramp's `destination`, abbreviated; its `destination:ref` number; an up-right arrow) with a tab
+  "EXIT <junction:ref>"; beside it the next exit's advance panel (the same `ref`, ahead within 5 km) with its distance
+  to a quarter mile. Clearance 5.5 m, panel 2.6 m (GUESSED). Gore EXIT panel (with `junction:ref`) on a post 3–25 m
+  beyond the nose where a free place is.
+- A post's place: no street paving within 0.45 m (a kerb's face), no deck within 1.8 m (a shoulder's edge).
+
+## Audits (index.json `paint`)
+(filled at each bake below)
+
+## Bakes
