@@ -1160,6 +1160,7 @@ def build(W, bounds):
         counts['bridges: ways of one deck going on one from another written as one piece'] = merged
     merge_pieces()
     walls_closing_fill(tiles, counts)
+    rails_on_outer_edges(tiles, counts, within)
     # The walls are tested where the page draws them. structure() tests a wall's foot (bits 6, 7) and an abutment (bit
     # 4) on its own way's points every 6 m; the piece the page gets has more — a point 2 m from each joint (squaring an
     # end to the joint) and, merged, the joint itself inside a piece — and the page squares each cross-section to the
@@ -1197,6 +1198,7 @@ def build(W, bounds):
         counts['bridges: walls tested again where the page draws them: abutments left out, their foot on paving'] = n_abut
     walls_as_drawn()
     walls_closing_fill(tiles, counts, audit=True)
+    edges_audit(tiles, counts, within)
     # … and once more for the hotel place's own page: the same streets, cut to that place's ground (ESA_GROUND), with
     # nothing but streets in them. So its page draws its streets from these tiles too, and the one set of rules holds
     # whether the place is seen from a car in the world or on foot from its own page.
@@ -2634,6 +2636,11 @@ ESA_DIR = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__
 FEEL_KEYS = ('arrived', 'over', 'lean', 'straightM', 'wheelOnStraight', 'rollOnStraight', 'sideOnStraight', 'yawOnStraight', 'perMin', 'wheelRate', 'wheelRateAt', 'sideJerk', 'sideJerkAt', 'pedal', 'events', 'jerk', 'stops', 'redRun', 'reds', 'off', 'gate', 'garGrade', 'garGradeRate', 'yTop', 'grade', 'push', 'pushAt')   # (what index.json `feel` keeps of each route's measures)
 ROUTE_AUDIT, HELD_ROUTES, DECK_AUDIT, FELT = {}, [], {}, {}   # (FELT: each built route's measures as driven, feel())
 CLOSE_L, CLOSE_R = 1 << 26, 1 << 27       # a point's bits (walls): the segment from it to the next has a wall closing its fill on the left, right, where no parapet stands (tilework.js)
+RAIL_L, RAIL_R = 1 << 28, 1 << 29         # a point's bits (parapet): the segment from it to the next has a rail on the left, right — its edge is the outer edge of the decks at its height there (walls_closing_fill; tilework.js)
+END_CLOSED = 1 << 30                      # a point's bit (parapet): this end of the piece (its first or last point) is closed — a wall down to the ground and a rail across it (closing_ends; tilework.js)
+RAIL_STARTS = []                          # [x, z, h, tile, piece, what is there]: where a rail on an outer edge begins at height facing its traffic (index.json `rail_starts`)
+RAIL_ON = 8.0                             # m (parapet): a rail that begins within this of where another's run ends, behind it, goes on from it (the edges of two decks at a joint lie up to a lane and a shoulder apart — 6.1 m at (800, −919); GUESSED)
+CUSH_D, CUSH_ROWS, CUSH_PAIR = 0.9, 5, 3.0   # m, rows, m (parapet): a crash cushion's sand barrels — about 3 ft across (GUESSED: A81A not read), five rows; two rails beginning within 3 m of each other share one nose
 WALL_UP = 0.005                           # m (walls): a deck's side is closed by its wall wherever it stands above the ground — not only from 0.25 m up, where its parapet begins: the 0–0.25 m under a ramp's low end was open, and an eye in the cut beside it saw in under the deck to the back of its far wall (esa-amie-inglewood 3254 m, bake walls/bake2)
 FILL_SEAM = 0.2                           # m: a deck's edge is in another's fill where the point this far outside it is (a seam narrower than this between two decks side by side is taken as closed)
 FILL_OPEN = []                            # [x, z, m, tile, piece]: a deck on fill open at its side (index.json; none)
@@ -2717,9 +2724,269 @@ def walls_closing_fill(tiles, counts, audit=False):
         counts['bridges: of those, standing within another deck\'s fill (where two edges cross), m'] = round(m_inside, 1)
         counts['bridges: sides of fill closed by its underside, their foot on paving, m'] = round(m_soffit, 1)
 
+KERB_UP = 0.15                            # m (parapet): a step down off a deck's edge higher than a kerb's (6 in, Caltrans HDM 303.2 type A — from memory, not read) is a drop that wants a rail
+EDGE_OPEN = []                            # [x, z, m, tile, piece]: places where a deck's edge drops more than a kerb with no rail and no deck joining it at its height (index.json `edge_open`)
+ENDS_OPEN = []                            # [x, z, y, tile, piece, end, why]: ends of pieces off the ground open to a drop, not at the data's edge (index.json `ends_open`)
+EDGE_AUDIT = {}                           # (parapet) the counts of both, whole map and the corridor of the two routes (index.json `edge_audit`)
+CORRIDOR = ('esa-att', 'att-anza-1a', 'att-anza-1b', 'att-anza-1c', 'att-anza-2a', 'att-anza-2b', 'att-anza-2c')   # (ROUND7.md: the two routes; "the corridor" = within 60 m of their lines — an audit's place only, no rule reads it)
+def deck_segments(tiles):
+    """(parapet) every deck segment as the page draws it → (segs, pieces, tree): segs [(polygon, h0, h1, x0, z0, x1, z1,
+    a bridge's span, tile, piece)], pieces [(tile, piece, F, X, Z, H, FL, WL, WR, R)] (the tiles' own f entries)"""
+    segs, pieces = [], []
+    for (ti, tj), t in sorted(tiles.items()):
+        for fi, F in enumerate(t.get('f', ())):
+            n = (len(F) - 6) // 4
+            if n < 2: continue
+            X = [F[6 + 4 * i] / 10 + ti * T for i in range(n)]; Z = [F[7 + 4 * i] / 10 + tj * T for i in range(n)]; H = [F[8 + 4 * i] / 100 for i in range(n)]; FL = [F[9 + 4 * i] for i in range(n)]
+            WL = [F[2] / 10 - ((f >> 8) & 255) / 10 for f in FL]; WR = [F[3] / 10 - ((f >> 16) & 255) / 10 for f in FL]; R = []
+            for i in range(n):
+                a, b = max(0, i - 1), min(n - 1, i + 1); l = math.hypot(X[b] - X[a], Z[b] - Z[a]) or 1; R.append((-(Z[b] - Z[a]) / l, (X[b] - X[a]) / l))
+            pieces.append(((ti, tj), fi, F, X, Z, H, FL, WL, WR, R))
+            for i in range(n - 1):
+                j = i + 1; P = [(X[i] - R[i][0] * WL[i], Z[i] - R[i][1] * WL[i]), (X[j] - R[j][0] * WL[j], Z[j] - R[j][1] * WL[j]), (X[j] + R[j][0] * WR[j], Z[j] + R[j][1] * WR[j]), (X[i] + R[i][0] * WR[i], Z[i] + R[i][1] * WR[i])]
+                g = SPolygon(P).buffer(0)
+                if not g.is_empty: segs.append((g, H[i], H[j], X[i], Z[i], X[j], Z[j], bool(FL[i] & 32 and FL[j] & 32), (ti, tj), fi))
+    return segs, pieces, STRtree([s[0] for s in segs])
+def _seg_h(s, x, z):
+    dx, dz = s[5] - s[3], s[6] - s[4]; L2 = dx * dx + dz * dz or 1e-9; t = max(0.0, min(1.0, ((x - s[3]) * dx + (z - s[4]) * dz) / L2)); return s[1] + (s[2] - s[1]) * t
+def beside(segs, tree, x, z, y, own):
+    """(parapet) what lies at (x, z) beside a deck's edge at height y: None where another deck's surface is there at its
+    height or over it by less than a deck's depth (it joins it, or its side closes it), else the height of what is
+    below (the highest lower deck, else the ground at 0)"""
+    low = None
+    for k in tree.query(SPoint(x, z), predicate='intersects'):
+        s = segs[k]
+        if (s[8], s[9]) == own: continue
+        h = _seg_h(s, x, z)
+        if -KERB_UP <= h - y < DK.DEPTH: return None
+        if h < y - KERB_UP and (low is None or h > low): low = h
+    return 0.0 if low is None else (low if low < 0 else max(low, 0.0))
+def edges_audit(tiles, counts, within):
+    """(parapet) THE AUDIT of a deck's open edge and of an open end, over the whole map, from the tiles as written:
+    - a deck's edge (each side, every half metre, FILL_SEAM outside it) that is above what lies beside it — the ground,
+      a cut, a lower deck — by more than KERB_UP and has neither a parapet (its bits at both ends, or RAIL_L / RAIL_R)
+      nor another deck's surface at its height beside it (EDGE_OPEN, places within 20 m one);
+    - an end of a piece (its first or last cross-section, 0.3 m beyond it, at five points across) off the ground more than
+      KERB_UP, not in a cut, open to a drop at any of them, and not at the data's edge (no point 5 m round it outside the
+      box and blocks built): ENDS_OPEN, with why (on fill / a bridge drawn / an abutment; how many of the five open);
+      closed by its own wall and rail (END_CLOSED) it is not open."""
+    segs, pieces, tree = deck_segments(tiles); m_open = 0.0; cl = []; EDGE_OPEN.clear(); ENDS_OPEN.clear(); n_edge_end = 0
+    for ij, fi, F, X, Z, H, FL, WL, WR, R in pieces:
+        n = len(X)
+        for i in range(n - 1):
+            j = i + 1
+            if max(H[i], H[j]) <= KERB_UP or min(H[i], H[j]) < -0.05 or (FL[i] & 8 and FL[j] & 8): continue   # (on the ground, a kerb's height or less; in a cut: its walls and barriers, the cuts' audit; a deck lying wholly in a wider one: not drawn)
+            L = math.hypot(X[j] - X[i], Z[j] - Z[i]); m = max(1, int(math.ceil(L / 0.5)))
+            for bit, rb, s, w0, w1 in ((1, RAIL_L, -1, WL[i], WL[j]), (2, RAIL_R, 1, WR[i], WR[j])):
+                if (FL[i] & FL[j] & bit) or FL[i] & rb: continue
+                for q in range(m):
+                    t = (q + 0.5) / m; rx, rz = R[i][0] + (R[j][0] - R[i][0]) * t, R[i][1] + (R[j][1] - R[i][1]) * t; w = w0 + (w1 - w0) * t; y = H[i] + (H[j] - H[i]) * t
+                    x0, z0 = X[i] + (X[j] - X[i]) * t, Z[i] + (Z[j] - Z[i]) * t
+                    if y <= KERB_UP: continue
+                    lo = beside(segs, tree, x0 + s * rx * (w + FILL_SEAM), z0 + s * rz * (w + FILL_SEAM), y, (ij, fi))
+                    if lo is None or y - lo <= KERB_UP: continue
+                    m_open += L / m; x, z = x0 + s * rx * w, z0 + s * rz * w
+                    for p in cl:
+                        if math.hypot(p[0] - x, p[1] - z) < 20: p[2] += L / m; break
+                    else: cl.append([round(x, 1), round(z, 1), L / m, '%d_%d' % ij, fi])
+        for e, i, k in ((0, 0, 1), (1, n - 1, n - 2)):
+            if H[i] <= KERB_UP or H[i] < -0.05 or FL[i] & END_CLOSED: continue
+            ux, uz = X[i] - X[k], Z[i] - Z[k]; l = math.hypot(ux, uz) or 1; ux /= l; uz /= l; bad = 0
+            for t in (-0.8, -0.4, 0.0, 0.4, 0.8):
+                o = (WR[i] if t > 0 else WL[i]) * t; x, z = X[i] + R[i][0] * o + ux * 0.3, Z[i] + R[i][1] * o + uz * 0.3
+                lo = beside(segs, tree, x, z, H[i], (ij, fi))
+                if lo is not None and H[i] - lo > KERB_UP: bad += 1
+            if not bad: continue
+            if not all(within(X[i] + 5 * math.cos(a * math.pi / 4), Z[i] + 5 * math.sin(a * math.pi / 4)) for a in range(8)): n_edge_end += 1; continue
+            ENDS_OPEN.append([round(X[i], 1), round(Z[i], 1), round(H[i], 2), '%d_%d' % ij, fi, e, ('a bridge drawn' if FL[i] & 32 else 'on fill') + (', its abutment' if FL[i] & 16 else '') + ', %d of 5 open' % bad])
+    EDGE_OPEN[:] = [[p[0], p[1], round(p[2], 1), p[3], p[4]] for p in cl]
+    EDGE_AUDIT.update({'a deck\'s edge over a drop of more than a kerb with no rail and no deck joining it at its height, m': round(m_open, 1),
+                       'places of it (within 20 m one)': len(cl), 'ends of a piece open to a drop, not at the data\'s edge': len(ENDS_OPEN),
+                       'ends of a piece open to a drop at the data\'s edge (left: the map goes on beyond it)': n_edge_end})
+    counts['bridges: audit: a deck\'s edge over a drop with no rail, m'] = round(m_open, 1); counts['bridges: audit: ends of a piece open to a drop, not at the data\'s edge'] = len(ENDS_OPEN)
+def rails_on_outer_edges(tiles, counts, within):
+    """(parapet) THE RULE for the rail: a paved surface's outer edge carries the barrier — the edge of the decks taken
+    together at one height, not each deck's own sides. A deck leaves out its parapet on a side another deck joins
+    (structure()); where the two part (a gore) or one reaches past the other, the edge is the outside of both, and since
+    round 6 a wall closed the fill there (walls_closing_fill) but no rail stood on it. On the pieces as the page draws
+    them: a side segment off the ground (not in a cut, not hidden in a wider deck) with no parapet has a rail (RAIL_L /
+    RAIL_R at its first point) wherever its edge, FILL_SEAM outside it — the seam the fill's rule uses — has no other
+    deck's surface at its height (beside(): −KERB_UP … +DEPTH, a bridge's span counted too) and drops more than KERB_UP
+    to what is there. So the rail begins where the gap between two decks opens, and none stands across a lane another
+    deck goes on into; where a rail already stood nothing changes.
+    THE RULE for an end: a piece off the ground ends against another surface at its height, at the data's edge, or
+    closed: where its end cross-section (0.3 m beyond it, every 0.25 m across, from FILL_SEAM inside its edges) is open to a drop, that stretch of the end
+    gets a wall down to the ground (a fascia where it is drawn as a bridge or its foot is on paving) and a rail on it
+    (the tile's `x`: [x0, z0, x1, z1 (dm, in the tile), h (cm), the piece, 1 for a fascia], tilework.js), and the end's point the bit END_CLOSED — the same edge rule, across the end."""
+    # first, a point where a side's edge goes from joined to open within a segment (and back), as structure() puts one
+    # for a deck on fill (fill_beside) — here for every deck, a bridge drawn too: else the rail of the whole segment
+    # stood on the part still joined, across the other deck's pavement (bake4: (790, −927), 10 routes held). Not within
+    # a metre of a segment's end (cross-sections that near would cross within the deck), at most one a segment and side.
+    segs, pieces, tree = deck_segments(tiles); n_put = 0
+    for ij, fi, F, X, Z, H, FL, WL, WR, R in pieces:
+        n = len(X); put = []
+        for i in range(n - 1):
+            j = i + 1
+            if max(H[i], H[j]) <= KERB_UP or min(H[i], H[j]) < -0.05 or (FL[i] & 8 and FL[j] & 8): continue
+            L = math.hypot(X[j] - X[i], Z[j] - Z[i]); m = max(1, int(math.ceil(L / 0.5)))
+            if L < 2.5: continue
+            for bit, rb, s, w0, w1 in ((1, RAIL_L, -1, WL[i], WL[j]), (2, RAIL_R, 1, WR[i], WR[j])):
+                if (FL[i] & FL[j] & bit) or FL[i] & rb: continue
+                st = []
+                for q in range(m):
+                    t = (q + 0.5) / m; rx, rz = R[i][0] + (R[j][0] - R[i][0]) * t, R[i][1] + (R[j][1] - R[i][1]) * t; w = w0 + (w1 - w0) * t; y = H[i] + (H[j] - H[i]) * t
+                    lo = beside(segs, tree, X[i] + (X[j] - X[i]) * t + s * rx * (w + FILL_SEAM), Z[i] + (Z[j] - Z[i]) * t + s * rz * (w + FILL_SEAM), y, (ij, fi))
+                    st.append(y > KERB_UP and lo is not None and y - lo > KERB_UP)
+                for q in range(m - 1):
+                    if st[q] != st[q + 1]:
+                        t = (q + 1) / m
+                        if 1.0 <= t * L <= L - 1.0: put.append((i, round(t, 3)))
+                        break
+        if not put: continue
+        put = sorted(set(put)); keep_ = []
+        for i, t in put:
+            if not keep_ or keep_[-1][0] != i: keep_.append((i, t))
+        P = [F[6 + 4 * k: 10 + 4 * k] for k in range(n)]; out = []
+        for k in range(n):
+            out.append(P[k])
+            for i, t in keep_:
+                if i == k:
+                    a, b = P[k], P[k + 1]; fa, fb = a[3], b[3]
+                    fl_ = (fa & fb & 15) | ((fa | fb) & 240) | max((fa >> 8) & 255, (fb >> 8) & 255) << 8 | max((fa >> 16) & 255, (fb >> 16) & 255) << 16 | (fa & (CLOSE_L | CLOSE_R))
+                    out.append([int(round(a[0] + (b[0] - a[0]) * t)), int(round(a[1] + (b[1] - a[1]) * t)), int(round(a[2] + (b[2] - a[2]) * t)), fl_]); n_put += 1
+        F[6:] = [v for p in out for v in p]
+    counts['bridges: points put where a deck\'s edge goes from joined to open within a segment (rails)'] = n_put
+    segs, pieces, tree = deck_segments(tiles); m_rail = 0.0; n_rail = 0; n_end = 0; m_end = 0.0
+    for ij, fi, F, X, Z, H, FL, WL, WR, R in pieces:
+        n = len(X)
+        for i in range(n - 1):
+            j = i + 1
+            if max(H[i], H[j]) <= KERB_UP or min(H[i], H[j]) < -0.05 or (FL[i] & 8 and FL[j] & 8): continue
+            L = math.hypot(X[j] - X[i], Z[j] - Z[i]); m = max(1, int(math.ceil(L / 0.5)))
+            for bit, rb, s, w0, w1 in ((1, RAIL_L, -1, WL[i], WL[j]), (2, RAIL_R, 1, WR[i], WR[j])):
+                if (FL[i] & FL[j] & bit) or FL[i] & rb: continue
+                for q in range(m):
+                    t = (q + 0.5) / m; rx, rz = R[i][0] + (R[j][0] - R[i][0]) * t, R[i][1] + (R[j][1] - R[i][1]) * t; w = w0 + (w1 - w0) * t; y = H[i] + (H[j] - H[i]) * t
+                    if y <= KERB_UP: continue
+                    lo = beside(segs, tree, X[i] + (X[j] - X[i]) * t + s * rx * (w + FILL_SEAM), Z[i] + (Z[j] - Z[i]) * t + s * rz * (w + FILL_SEAM), y, (ij, fi))
+                    if lo is not None and y - lo > KERB_UP:
+                        F[9 + 4 * i] |= rb; FL[i] |= rb; m_rail += L; n_rail += 1; break
+        for e, i, k in ((0, 0, 1), (1, n - 1, n - 2)):
+            if H[i] <= KERB_UP or H[i] < -0.05: continue
+            if not all(within(X[i] + 5 * math.cos(a * math.pi / 4), Z[i] + 5 * math.sin(a * math.pi / 4)) for a in range(8)): continue   # (at the data's edge: the map goes on beyond it)
+            ux, uz = X[i] - X[k], Z[i] - Z[k]; l = math.hypot(ux, uz) or 1; ux /= l; uz /= l
+            a0, a1 = -WL[i] + FILL_SEAM, WR[i] - FILL_SEAM; nq = max(1, int((a1 - a0) / 0.25))   # (from FILL_SEAM inside either edge: the deck's own sides are the side rule's)
+            os_ = [a0 + (a1 - a0) * q / nq for q in range(nq + 1)]
+            op = []
+            for o in os_:
+                lo = beside(segs, tree, X[i] + R[i][0] * o + ux * 0.3, Z[i] + R[i][1] * o + uz * 0.3, H[i], (ij, fi)); op.append(lo is not None and H[i] - lo > KERB_UP)
+            if not any(op): continue
+            runs, a = [], None
+            for q, v in enumerate(op + [False]):
+                if v and a is None: a = q
+                if not v and a is not None: runs.append((max(0, a - 1), min(len(os_) - 1, q))); a = None   # (each stretch reaches to the last covered sample either side: no slit left at its ends)
+            t_ = tiles[ij]; ox, oz = ij[0] * T, ij[1] * T
+            for a, b in runs:
+                A = (X[i] + R[i][0] * os_[a], Z[i] + R[i][1] * os_[a]); B = (X[i] + R[i][0] * os_[b], Z[i] + R[i][1] * os_[b])
+                if e == 0: A, B = B, A                                                  # (written so that the rail's face, to the right of A → B, faces back onto the deck)
+                t_.setdefault('x', []).append([int(round((A[0] - ox) * 10)), int(round((A[1] - oz) * 10)), int(round((B[0] - ox) * 10)), int(round((B[1] - oz) * 10)), int(round(H[i] * 100)), fi, 1 if FL[i] & (32 | 64 | 128) else 0])   # (last: 1 — a bridge drawn there, or a wall's foot on paving: a fascia, no wall down to the ground — a wall of fill never stands on paving; the whole file's check found 8 on a street, bake5)
+                m_end += math.hypot(B[0] - A[0], B[1] - A[1])
+            F[9 + 4 * i] |= END_CLOSED; FL[i] |= END_CLOSED; n_end += 1
+    # THE NOSE: where such a rail begins at height facing the traffic of its own deck (a freeway's or a ramp's: one way,
+    # along its line) it is not left a blunt end — Caltrans puts a crash cushion in front of a barrier's end at a gore
+    # (Standard Plans 2026, sheet titles read: A76HA "Concrete Barrier Type 60MS Connection to Crash Cushion", A81A/B
+    # "Crash Cushion - Sand Filled (Unidirectional)"; the sheets themselves NOT read). Its plain shape, GUESSED: an
+    # array of sand barrels CUSH_D across, CUSH_ROWS rows, as wide at the rail's end as the rails that begin there
+    # (two beginning within CUSH_PAIR of each other — a gore — are one nose) and one barrel at its front (tile `d`).
+    ends_, old_, ix = [], [], {}                                             # (old_: where a parapet that stood before begins so — a partner at a nose, never given a cushion of its own: nothing changes where a rail stood)
+    for ij, fi, F, X, Z, H, FL, WL, WR, R in pieces:
+        n = len(X)
+        for k in range(n - 1): ix.setdefault((round(X[k + 1], 1), round(Z[k + 1], 1)), []).append((F, FL, k))
+    def rail_at(FL, k, bit, rb): return 0 <= k < len(FL) - 1 and bool((FL[k] & FL[k + 1] & bit) or FL[k] & rb)
+    for ij, fi, F, X, Z, H, FL, WL, WR, R in pieces:
+        n = len(X)
+        if F[0] >= 2: continue                                                     # (a street's bridge: two ways, no gore)
+        for bit, rb, s, W_ in ((1, RAIL_L, -1, WL), (2, RAIL_R, 1, WR)):
+            for k in range(n - 1):
+                if not rail_at(FL, k, bit, rb) or H[k] <= 0.3: continue
+                if k > 0 and rail_at(FL, k - 1, bit, rb): continue
+                if k == 0 and any(rail_at(FL2, k2, bit, RAIL_L if bit == 1 else RAIL_R) for F2, FL2, k2 in ix.get((round(X[0], 1), round(Z[0], 1)), ()) if F2 is not F): continue   # (the rail goes on from the piece before)
+                fx, fz = unit(X[k + 1] - X[k], Z[k + 1] - Z[k])
+                (ends_ if not (FL[k] & FL[k + 1] & bit) else old_).append((X[k] + s * R[k][0] * W_[k], Z[k] + s * R[k][1] * W_[k], H[k], fx, fz, -s * R[k][0], -s * R[k][1], (ij, fi)))
+    # Which of them are a blunt end: not where a run of another rail (a parapet or such a rail, of another piece) ends
+    # within CUSH_PAIR of it (back to back) or within RAIL_ON behind it, at its height (bake2: a ramp drawn from its freeway's middle line begins 6.2 m off where the
+    # wider deck's parapet ends — its lane is that deck's outer lane going on, and the routes drive there: an array laid
+    # 'clear of its travelled way' by its drawn line stood in it, (793, −926), 10 routes held) — the outer edge going on from piece to piece, offset at a joint (bake1: 83 starts, most of
+    # them that). The rest get the cushion: two beginning within CUSH_PAIR of each other, each outside the other's edge,
+    # along one traffic, are one nose (a gore), its array on the seam; one alone, its array just inside its edge. Rows
+    # upstream of the end only while every barrel stays clear of every deck's travelled way (lanes × 12 ft about its
+    # line) — never in a lane (bake1: an array laid without this stood in a ramp's lane at (793, −926): 10 routes held);
+    # an end with no room for its first row is left (counted, index.json rail_starts with why).
+    lanes_, rails_ = [], []
+    for ij, fi, F, X, Z, H, FL, WL, WR, R in pieces:
+        n = len(X); tw = (F[4] * FWY_LANE if F[0] < 2 else max(0.5, WL[0] + WR[0] - 4.2)) / 2
+        for k in range(n - 1):
+            g = SPolygon([(X[k] - R[k][0] * tw, Z[k] - R[k][1] * tw), (X[k + 1] - R[k + 1][0] * tw, Z[k + 1] - R[k + 1][1] * tw), (X[k + 1] + R[k + 1][0] * tw, Z[k + 1] + R[k + 1][1] * tw), (X[k] + R[k][0] * tw, Z[k] + R[k][1] * tw)]).buffer(0)
+            if not g.is_empty and not (FL[k] & 8 and FL[k + 1] & 8): lanes_.append((g, H[k], H[k + 1]))
+            for bit, rb, s, W_ in ((1, RAIL_L, -1, WL), (2, RAIL_R, 1, WR)):
+                if rail_at(FL, k, bit, rb) and not rail_at(FL, k + 1, bit, rb):   # (where a run of rail ends, going with the line)
+                    rails_.append((X[k + 1] + s * R[k + 1][0] * W_[k + 1], Z[k + 1] + s * R[k + 1][1] * W_[k + 1], H[k + 1], (ij, fi)))
+    ltree = STRtree([q[0] for q in lanes_]); rgrid = collections.defaultdict(list)
+    for q in rails_: rgrid[(int(q[0] // 10), int(q[1] // 10))].append(q)
+    def in_lane(x, z, h):
+        return any(abs(min(q[1], q[2]) - h) < DK.DEPTH or abs(max(q[1], q[2]) - h) < DK.DEPTH for q in (lanes_[k] for k in ltree.query(SPoint(x, z).buffer(CUSH_D / 2), predicate='intersects')))
+    def goes_on(g):
+        return any(q[3] != g[7] and abs(q[2] - g[2]) < 0.5 and 1e-3 < math.hypot(q[0] - g[0], q[1] - g[1]) < (RAIL_ON if (q[0] - g[0]) * g[3] + (q[1] - g[1]) * g[4] < 0.5 else CUSH_PAIR) for i in (-1, 0, 1) for j in (-1, 0, 1) for q in rgrid.get((int(g[0] // 10) + i, int(g[1] // 10) + j), ()))
+    blunt = [g for g in ends_ if not goes_on(g)]
+    RAIL_STARTS[:] = [[round(g[0], 1), round(g[1], 1), round(g[2], 2), '%d_%d' % g[7][0], g[7][1], 'goes on from another rail' if g not in blunt else ''] for g in ends_]
+    cand = blunt + old_; used = [False] * len(cand); n_nose = n_cush = n_left = 0
+    for a, A in enumerate(blunt):
+        if used[a]: continue
+        grp = [A]; used[a] = True
+        for b in range(a + 1, len(cand)):
+            Bq = cand[b]
+            if used[b] or Bq[7] == A[7] or math.hypot(Bq[0] - A[0], Bq[1] - A[1]) >= CUSH_PAIR or Bq[3] * A[3] + Bq[4] * A[4] <= 0.9: continue
+            if (Bq[0] - A[0]) * A[5] + (Bq[1] - A[1]) * A[6] > 0.05 or (A[0] - Bq[0]) * Bq[5] + (A[1] - Bq[1]) * Bq[6] > 0.05: continue   # (each outside the other's edge)
+            grp.append(Bq); used[b] = True
+        if len(grp) < 2:                                                           # (a rail beginning alone, no gore: what lies upstream is its own or another deck's roadway, drawn or not — bake2: an array there stood where the routes drive, (793, −926). Left, listed)
+            n_left += 1; RAIL_STARTS[ends_.index(A)][5] = 'blunt: begins alone, no gore (left)'; continue
+        fx, fz = unit(sum(g[3] for g in grp), sum(g[4] for g in grp)); cx_, cz_ = -fz, fx   # (along the traffic, and across it)
+        if False: pass
+        else:
+            Cx, Cz = sum(g[0] for g in grp) / len(grp), sum(g[1] for g in grp) / len(grp)
+            o = [(g[0] - Cx) * cx_ + (g[1] - Cz) * cz_ for g in grp]; wn = max(o) - min(o) + CUSH_D; Cx, Cz = Cx + cx_ * (max(o) + min(o)) / 2, Cz + cz_ * (max(o) + min(o)) / 2
+        h = min(g[2] for g in grp); c0 = max(1, int(math.ceil(wn / CUSH_D - 0.25))); out = [int(round(h * 100))]
+        for r in range(CUSH_ROWS):
+            m = max(1, int(round(c0 + (1 - c0) * r / max(1, CUSH_ROWS - 1)))); row = []
+            for q in range(m):
+                o = (q - (m - 1) / 2) * min(CUSH_D, wn / max(1, m) if r == 0 else CUSH_D); row.append((Cx - fx * (r + 0.5) * CUSH_D + cx_ * o, Cz - fz * (r + 0.5) * CUSH_D + cz_ * o))
+            if any(in_lane(x, z, h) for x, z in row): break
+            for x, z in row: out += [x, z]; n_cush += 1
+        i_, j_ = int(math.floor(Cx / T)), int(math.floor(Cz / T))
+        if len(out) < 3 or (i_, j_) not in tiles:
+            n_left += 1
+            for g in grp:
+                if g in ends_: RAIL_STARTS[ends_.index(g)][5] = 'blunt: no room for a cushion clear of the lanes (left)'
+            continue
+        for g in [g for g in grp if g in ends_]: RAIL_STARTS[ends_.index(g)][5] = 'a crash cushion, %d rows' % ((len(out) - 1) // 2 and min(CUSH_ROWS, r + (0 if any(in_lane(x, z, h) for x, z in row) else 1)))
+        tiles[(i_, j_)].setdefault('d', []).append(out[:1] + [int(round((v - (i_ if q % 2 == 0 else j_) * T) * 10)) for q, v in enumerate(out[1:])]); n_nose += 1
+    counts['bridges: rails beginning at height facing their traffic, going on from another rail (no end)'] = len(ends_) - len(blunt); counts['bridges: blunt rail ends left (alone, no gore; or no room clear of the lanes)'] = n_left
+    counts['bridges: rails beginning at height facing their traffic (on a deck\'s outer edge)'] = len(ends_); counts['bridges: crash cushions at their ends (noses)'] = n_nose; counts['bridges: crash cushions: barrels'] = n_cush
+    counts['bridges: rails on a deck\'s outer edge where it parts from another (segments)'] = n_rail; counts['bridges: rails on a deck\'s outer edge where it parts from another, m'] = round(m_rail, 1)
+    counts['bridges: ends of a piece closed (a wall and a rail across the open stretch)'] = n_end; counts['bridges: ends of a piece closed, m'] = round(m_end, 1)
+def corridor_audit(routes):
+    """(parapet) how many of EDGE_OPEN's places and ENDS_OPEN lie within 60 m of the two routes' lines (ROUND7.md)"""
+    P = [(r['pts'][2 * k] / 1000.0, r['pts'][2 * k + 1] / 1000.0) for r in routes if r['id'] in CORRIDOR for k in range(0, len(r['pts']) // 2, 4)]
+    G = collections.defaultdict(list)
+    for x, z in P: G[(int(x // 60), int(z // 60))].append((x, z))
+    def on(x, z): return any(math.hypot(x - a, z - b) < 60 for i in (-1, 0, 1) for j in (-1, 0, 1) for a, b in G.get((int(x // 60) + i, int(z // 60) + j), ()))
+    EDGE_AUDIT['corridor: routes found'] = len({r['id'] for r in routes if r['id'] in CORRIDOR})
+    EDGE_AUDIT['corridor: places of an open edge'] = sum(1 for p in EDGE_OPEN if on(p[0], p[1])); EDGE_AUDIT['corridor: m of an open edge'] = round(sum(p[2] for p in EDGE_OPEN if on(p[0], p[1])), 1)
+    EDGE_AUDIT['corridor: ends open'] = sum(1 for p in ENDS_OPEN if on(p[0], p[1]))
+
 def parapets(tiles):
     """the decks' parapets as the tiles stand them (tilework.js; rebuilt so by places/south-bay/checks.mjs, streets
-    block): along a deck's piece, on a side whose bit is set at both its ends (or a wall closing fill stands), where the deck is up more than 0.25 m at
+    block): along a deck's piece, on a side whose bit is set at both its ends (or a rail on its outer edge stands, RAIL_L / RAIL_R; or across an end, `x`), where the deck is up more than 0.25 m at
     either → {25 m square: [(x0, z0, x1, z1, h0, h1)]}"""
     grid = collections.defaultdict(list)
     for (ti, tj), t in tiles.items():
@@ -2730,10 +2997,20 @@ def parapets(tiles):
                 a, b = max(0, i - 1), min(n - 1, i + 1); l = math.hypot(X(b) - X(a), Z(b) - Z(a)) or 1; return (-(Z(b) - Z(a)) / l, (X(b) - X(a)) / l)
             for i in range(n - 1):
                 for bit, o in ((1, -f[2] / 10), (2, f[3] / 10)):
-                    if not (((F(i) & bit) and (F(i + 1) & bit)) or F(i) & (CLOSE_L if bit == 1 else CLOSE_R)) or not (H(i) > 0.25 or H(i + 1) > 0.25): continue   # (a wall closing fill too: walls_closing_fill)
+                    if not (((F(i) & bit) and (F(i + 1) & bit)) or F(i) & (RAIL_L if bit == 1 else RAIL_R)) or not (H(i) > 0.25 or H(i + 1) > 0.25): continue   # (a rail on a deck's outer edge too: rails_on_outer_edges)
                     (ra, rb), (sa, sb) = R(i), R(i + 1); w = (X(i) + ra * o, Z(i) + rb * o, X(i + 1) + sa * o, Z(i + 1) + sb * o, H(i), H(i + 1))
                     for gx in range(int(math.floor(min(w[0], w[2]) / 25)), int(math.floor(max(w[0], w[2]) / 25)) + 1):
                         for gz in range(int(math.floor(min(w[1], w[3]) / 25)), int(math.floor(max(w[1], w[3]) / 25)) + 1): grid[(gx, gz)].append(w)
+        for d in t.get('d', ()):                                                  # (a crash cushion's barrels at a rail's end: each a cross of two segments, so that a path through it crosses one)
+            h = d[0] / 100
+            for q in range(1, len(d) - 1, 2):
+                x, z = d[q] / 10 + ti * T, d[q + 1] / 10 + tj * T; r_ = CUSH_D / 2
+                for w in ((x - r_, z - r_, x + r_, z + r_, h, h), (x - r_, z + r_, x + r_, z - r_, h, h)): grid[(math.floor(x / 25), math.floor(z / 25))].append(w)
+        for e in t.get('x', ()):                                                  # (a rail across a piece's end where it is open to a drop: rails_on_outer_edges)
+            if e[4] <= 25: continue
+            w = (e[0] / 10 + ti * T, e[1] / 10 + tj * T, e[2] / 10 + ti * T, e[3] / 10 + tj * T, e[4] / 100, e[4] / 100)
+            for gx in range(int(math.floor(min(w[0], w[2]) / 25)), int(math.floor(max(w[0], w[2]) / 25)) + 1):
+                for gz in range(int(math.floor(min(w[1], w[3]) / 25)), int(math.floor(max(w[1], w[3]) / 25)) + 1): grid[(gx, gz)].append(w)
     return grid
 def through_parapet(r, walls):
     """where the route's path crosses a parapet standing at its own height (within 1.2 m), as the checks find it → [(m along, x, z)]"""
@@ -3067,6 +3344,7 @@ def main():
     # The routes' audit: what the checks would find wrong with a route's line, measured here on every route built, so that
     # no route brings it back unseen. A route that fails is HELD: built, but not offered (left out of routes.json and of
     # routes/, listed in index.json `held` with why): the page then says there is no drive from there yet.
+    corridor_audit(routes)
     held = list(failed); walls = parapets(tiles); down = DK.Down(tiles, ground=True)              # (the decks and the ground's walks, aprons, medians: what the checks' rays meet)
     t1 = time.time(); FELT.clear(); FELT.update(feel([dict(r, kind='car') for r in routes])); print(' the routes\' feel, %d routes driven (%.0f s)' % (len(FELT), time.time() - t1), flush=True)
     for r in routes:
@@ -3099,11 +3377,12 @@ def main():
         json.dump(dict(note='Written by places/south-bay/data/world.py: do not edit. The spots the bake found for the atlas\'s places at level 1 (a point and its times, no spot): at the kerb of its street (world.py kerb_spot). The shape of an atlas spot.',
                        places={pid: dict(spots=[{k: v for k, v in sp.items() if k != 'kerb'} for sp in sps]) for pid, sps in found.items()}, unplaced=unplaced), f, ensure_ascii=False, indent=1)
     with open(os.path.join(out, 'index.json'), 'w') as f:
-        json.dump(dict(v=1, tile=T, origin=[LAT0, LON0], bounds=bounds, tiles=index, held=HELD_ROUTES, route_audit=ROUTE_AUDIT, feel={k: {q: v['m'][q] for q in FEEL_KEYS} for k, v in sorted(FELT.items())}, signals=S['audit']['signals'], counts={k: round(v) for k, v in counts.items()}, long_spans=LONG_SPANS, steps=STEPS, decks={k: dict(n=len(DK._places(v)), at=[list(q[0]) + [q[1]] for q in DK._places(v)]) for k, v in DECK_AUDIT.items()}, abutments_out=ABUT_OUT, over_walk=OVER_WALK, fill_open=FILL_OPEN, fill_through=FILL_THROUGH, cuts=CUT_AUDIT, streets={k: round(v) for k, v in sorted(S['audit'].items())}), f, separators=(',', ':'))
+        json.dump(dict(v=1, tile=T, origin=[LAT0, LON0], bounds=bounds, tiles=index, held=HELD_ROUTES, route_audit=ROUTE_AUDIT, feel={k: {q: v['m'][q] for q in FEEL_KEYS} for k, v in sorted(FELT.items())}, signals=S['audit']['signals'], counts={k: round(v) for k, v in counts.items()}, long_spans=LONG_SPANS, steps=STEPS, decks={k: dict(n=len(DK._places(v)), at=[list(q[0]) + [q[1]] for q in DK._places(v)]) for k, v in DECK_AUDIT.items()}, abutments_out=ABUT_OUT, over_walk=OVER_WALK, fill_open=FILL_OPEN, fill_through=FILL_THROUGH, rail_starts=RAIL_STARTS, edge_audit=EDGE_AUDIT, edge_open=EDGE_OPEN, ends_open=ENDS_OPEN, cuts=CUT_AUDIT, streets={k: round(v) for k, v in sorted(S['audit'].items())}), f, separators=(',', ':'))
     print(len(index), 'tiles,', total // 1024, 'kB;', dict(counts))
     print(' the hotel place\'s own streets: %d squares, %d kB; its cars\' lanes:' % (len(place), len(body) // 1024), ['%d m at %.1f m/s, stops %s' % (len(l['p']) - 2, l['v'], l['stops']) for l in lanes])
     print(' roads eased into curves: %d (of their points %d moved, %.2f m at most; %d added)' % W.eased)
     print(' streets:', dict(sorted(S['audit'].items())))
+    print(' edges\' audit (parapet):', EDGE_AUDIT, '· ends open:', ENDS_OPEN)
     print(' routes\' audit:', ROUTE_AUDIT, '· held:', len(HELD_ROUTES), [(h['id'], h['why']) for h in HELD_ROUTES])
     for r in routes: print(' route', r['id'], r['length'], 'm · strays', r['stray'], 'm from the lane\'s line at most · the line', r['outside'][0], 'm outside the streets\' pavement at most (at', r['outside'][1], 'm) ·', round(sum(b - a for a, b in r['straight'])), 'm straight ·', len(r['ctl']), 'controls', r['ctl'], '· turns', r['turns'])
 
