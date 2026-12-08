@@ -281,6 +281,22 @@ load, and what a frame may cost is checked.
   crossing whose outline crosses itself is paved as the union of what is road there (its arms' roadways, what lies
   behind each round corner, the room between a divided road's roadways), not as the hull of its points. index.json
   `streets` counts it all; the checks hold the square metres on a roadway, the cars on one and the hulls to 0.
+- **What stands along the streets** (`places/<id>/data/standing.py`, round 7). A street light, a STOP sign's post and a
+  signal pole are placed from the kerb that is DRAWN — the walk strip's own kerb, or a corner's — never from a way's
+  line plus a number: the thing's face 0.45 m behind the kerb's face (AASHTO's lateral offset, 1.5 ft — from memory, not
+  read), a sign's plate and a signal's own head 2 ft from it (CA MUTCD 2A.19, 4D.16); on a walk it leaves 1.2 m clear beside it (PROWAG
+  R302.3), else it stands at the walk's back, else behind the walk; then it is tested against every surface a car is
+  driven on at its height (street, the paving where streets meet, a service way or lot aisle, a deck) and against the
+  buildings, and a thing with no legal place within its reach is not built (index.json `standing.placing`, `not_built`).
+  Lights stand where the map has `highway=street_lamp` (then only there on that street), else every 44 m (GUESSED) on
+  the walks of the bigger streets, their arm over the road; where a wooden utility pole stands by the kerb (frontage.py
+  `poles_of`, the one place they are read) the light's arm hangs on it. A signal's pole stands on its approach's far
+  right, its heads facing that approach only, 40–180 ft past its limit line (CA MUTCD 4D.11, 4D.13, 4D.14), its arm out
+  over that approach's lanes; an approach with no such place gets none. Trees and palms (every rule's) are moved off a
+  roadway's edge up to 2 m, or not planted. The bake then audits EVERY standing thing of the tiles the same way —
+  `standing.kinds[kind]`: IN a roadway, EDGE within 0.45 m of one, WALK leaving less than 1.2 m, `[whole map, corridor]`.
+  Each signal's yellow is its approaches' posted speed's in CA MUTCD Table 4D-101.b(CA) (index.json `yellow`,
+  `engine/world/signals.js`): the green gives what the yellow takes, the round stays 64 s.
 - **Bridges.** The freeways, their ramps and the streets that bridge them are drawn from their lines and heights
   (`data/heights.py`: every height a guess by rule, its numbers from Caltrans' Highway Design Manual). The heights are
   ONE linear programme (`data/heights_sys.py`) — one height per node of the map, every crossing's clearance, every

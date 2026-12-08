@@ -8,7 +8,7 @@ import { makeBuilder } from './tilework.js';
 const T = 500;
 // the signals' timing is a module of its own (signals.js: no three.js), so that the car's driving (drive.js) runs off the
 // page as well — the bake measures each route's motion with it (tools/route-feel.mjs)
-export { CYCLE, signalState, untilRed, untilGreen } from './signals.js';
+export { CYCLE, signalState, untilRed, untilGreen, setYellows } from './signals.js';
 import { signalState } from './signals.js';
 
 /* ── the façade sheet: 8 kinds of building × (ground floor, a floor above), four bays across; and the same lit at night ── */
@@ -218,6 +218,19 @@ export function setupTiles(scene, o) {
     g.computeBoundingSphere(); g.computeBoundingBox(); return g;
   };
   const dummy = new THREE.Object3D(), col = new THREE.Color();
+  // a street-name blade's face, once a name: plain white capitals on green (CA MUTCD D3-1, from memory, not read), its
+  // length from its words; shared by every blade of that name, never disposed with a tile
+  const BLADES = new Map();
+  function bladeOf(words) {
+    if (BLADES.has(words)) return BLADES.get(words);
+    const c = document.createElement('canvas'), H = 64, ctx = c.getContext('2d'); ctx.font = `bold ${H * 0.62}px sans-serif`;
+    const tw = Math.ceil(ctx.measureText(words).width) + H * 0.6; c.width = Math.min(1024, Math.max(H * 2, tw)); c.height = H;
+    ctx.fillStyle = '#0b6b3a'; ctx.fillRect(0, 0, c.width, H); ctx.strokeStyle = '#f4f4f0'; ctx.lineWidth = 3; ctx.strokeRect(3, 3, c.width - 6, H - 6);
+    ctx.fillStyle = '#f4f4f0'; ctx.font = `bold ${H * 0.62}px sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(words, c.width / 2, H / 2 + 2, c.width - H * 0.3);
+    const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 4;
+    const b = { w: 0.46 * c.width / H, mat: new THREE.MeshStandardMaterial({ map: tex, roughness: 0.6, metalness: 0 }) };
+    BLADES.set(words, b); return b;
+  }
   function raise(t) {
     const d = t.data, grp = new THREE.Group(); grp.position.set(t.i * T, 0, t.j * T); grp.name = `tile ${t.i} ${t.j}`; grp.matrixAutoUpdate = false; grp.updateMatrix();
     const add = (key, mat, cast, recv, uv) => { if (!d[key].n) return null; const m = new THREE.Mesh(geoOf(d[key], uv), mat); m.castShadow = cast; m.receiveShadow = recv; m.matrixAutoUpdate = false; m.name = key; grp.add(m); t.bytes += d[key].pos.byteLength + d[key].nor.byteLength + d[key].col.byteLength + (d[key].uv ? d[key].uv.byteLength : 0); return m; };
@@ -243,6 +256,16 @@ export function setupTiles(scene, o) {
     const hd = d.heads, nh = hd.length / 7;
     t.heads = inst(G.lamp, M.lamp, nh, k => { dummy.position.set(hd[7 * k], hd[7 * k + 1], hd[7 * k + 2]); dummy.scale.set(1, 1, 1); dummy.rotation.set(0, -Math.PI / 2 - hd[7 * k + 3], 0); }, false);
     if (t.heads) { t.heads.name = 'signal lamps'; for (let k = 0; k < nh; k++) t.heads.setColorAt(k, col.set('#111')); t.headData = hd; t.sigKey = ''; }
+    const bl = d.blades || [], nb = bl.length / 5;                                  // street-name blades on the mast arms: the cross street's words, white on green, both faces
+    for (let k = 0; k < nb; k++) {
+      const words = (d.sn || [])[bl[5 * k + 4]]; if (!words) continue;
+      const b = bladeOf(words), a = bl[5 * k + 3], ux = Math.cos(a), uz = Math.sin(a);
+      for (const back of [0, 1]) {
+        const m = new THREE.Mesh(new THREE.PlaneGeometry(b.w, 0.46), b.mat); m.name = 'street-name blade';
+        m.position.set(bl[5 * k] + (back ? 0.02 : -0.02) * ux, bl[5 * k + 1], bl[5 * k + 2] + (back ? 0.02 : -0.02) * uz);
+        m.rotation.set(0, Math.atan2(-ux, -uz) + (back ? Math.PI : 0), 0); m.matrixAutoUpdate = false; m.updateMatrix(); grp.add(m);
+      }
+    }
     const lp = d.lamps, nl = lp.length / 3;
     t.glow = inst(G.glow, M.glow, nl, k => { dummy.position.set(lp[3 * k], lp[3 * k + 1], lp[3 * k + 2]); dummy.scale.set(1, 1, 1); dummy.rotation.set(0, 0, 0); }, false);
     if (t.glow) { t.glow.name = 'street lamps'; t.glow.visible = night; }

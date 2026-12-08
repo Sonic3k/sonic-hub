@@ -1189,6 +1189,14 @@ if (process.env.PART === 'foot') {     // (PART=foot with ROUTES=none: the telep
       ok('bridges: every deck\'s outer edge over a drop has its rail, where two decks part too, and every end of a piece off the ground meets a surface, is closed, or is the data\'s edge (the bake, over the whole map)',
         m === 0 && ends === 0 && Array.isArray(index.edge_open) && index.edge_open.length === 0,
         `open edge ${m ?? '—'} m in ${E['places of it (within 20 m one)'] ?? '—'} places (the corridor ${E['corridor: places of an open edge'] ?? '—'}); ends open ${ends ?? '—'}, at the data's edge ${E["ends of a piece open to a drop at the data's edge (left: the map goes on beyond it)"] ?? '—'}; rails on outer edges ${C["bridges: rails on a deck's outer edge where it parts from another, m"] ?? '—'} m, ends closed ${C['bridges: ends of a piece closed (a wall and a rail across the open stretch)'] ?? '—'}, crash cushions ${C['bridges: crash cushions at their ends (noses)'] ?? '—'}`); }
+    // (worker poles, round 7) what stands along the streets is placed from the drawn kerb and tested (standing.py): the
+    // bake's audit of every street light, STOP post, signal pole, tree and palm against every surface a car is driven on
+    // at its height (index.json standing) — none IN a roadway or a deck, none within 0.45 m of a roadway's edge (AASHTO),
+    // none leaving less than 1.2 m of a walk (PROWAG R302.3). Expected: 0 of each, whole map.
+    { const K = (index.standing || {}).kinds || {}, kinds = ['street light', 'sign post', 'signal pole', 'tree', 'palm'];
+      const bad = kinds.map(k => [k, K[k]]).filter(([, v]) => !v || v.IN[0] || v.EDGE[0] || v.WALK[0]);
+      ok('streets: no light, STOP post, signal pole, tree or palm stands in a roadway, at its edge or on a walk\'s clear width (the bake, over the whole map)',
+        bad.length === 0, kinds.map(k => K[k] ? `${k} ${K[k].n[0]}: in ${K[k].IN[0]}, edge ${K[k].EDGE[0]}, walk ${K[k].WALK[0]}` : `${k}: —`).join(' · ') + ` · not built ${JSON.stringify((index.standing || {}).placing || {})}`); }
     {
       const K = index.cuts || {};
       ok('bridges: a tunnel lies under the ground — no crossing over one set apart for want of room below 0 (streets on the ground, ramps\' feet), its cover short only where listed',

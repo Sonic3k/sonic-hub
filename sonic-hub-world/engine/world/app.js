@@ -27,7 +27,7 @@ import * as THREE from 'three';
 import { plantTime, plantCover } from '../plants.js';
 import { setAniso } from '../tex.js';
 import { setupLight } from '../light.js';
-import { setupTiles, signalState } from './tiles.js';
+import { setupTiles, signalState, setYellows } from './tiles.js';
 import { setupDrive, readRoute } from './drive.js';
 import { buildCarBody } from './carbody.js';
 import { setupCabin } from './camry.js';
@@ -60,6 +60,7 @@ async function start(world) {
     try { const r = await fetch(b + 'index.json'); if (r.ok) { index = await r.json(); base = b; break; } } catch { /* try the next */ }
   }
   if (!index) throw new Error('index.json: not found');
+  setYellows(index.yellow);                                                       // (each signal's yellow, timed by the bake)
   // the spots the bake found for the places the atlas gives only a point (level 1): their kerb; he may walk on its piece of walk
   try { const r = await fetch(base + 'places.json'); if (r.ok) { const baked = await r.json(); withBaked(baked);
     for (const [id, b] of Object.entries(baked.places || {})) for (const sp of b.spots || []) if (sp.walk) { const area = walkRects(sp), p = placeOf(id);

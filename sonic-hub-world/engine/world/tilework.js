@@ -196,7 +196,7 @@ export function makeBuilder() {
   function build(t) {
     const t0 = now(), ox = t.i * T, oz = t.j * T;
     const flat = Acc(false), road = Acc(true), marks = Acc(false), conc = Acc(true), walls = Acc(true), roofs = flat, metal = flat;   // roofs, poles and the flat ground share one mesh
-    const trees = [], palms = [], lamps = [], stops = [], heads = [], cars = [];
+    const trees = [], palms = [], lamps = [], stops = [], heads = [], cars = [], blades = [];
 
     /* the ground: what lies under everything, land use, lots and greens */
     if (!t.n && t.h) for (const g of t.h) flat.up(Y.base, BASE[t.g ? 1 : 0], g.map(v => v / 10), ox, oz, 1);   // (h: the tile's square with the open cuts taken out of it — world.py ground_with_cuts —, as triangles in decimetres)
@@ -546,6 +546,10 @@ export function makeBuilder() {
         const a = p[3] * Math.PI / 180, ux = Math.cos(a), uz = Math.sin(a);
         metal.box(x, z, a, 0.08, 0.08, 0, 9.0, METAL.light); metal.box(x + ux * 1.25, z + uz * 1.25, a, 1.25, 0.05, 8.86, 8.96, METAL.light); metal.box(x + ux * 2.45, z + uz * 2.45, a, 0.38, 0.17, 8.82, 8.98, METAL.light);
         lamps.push(x + ux * 2.45, 8.8, z + uz * 2.45);
+      } else if (p[0] === 3) {                                                        // a street light on a wooden utility pole (the pole is frontage's): its arm and lamp only, some 8 m up
+        const a = p[3] * Math.PI / 180, ux = Math.cos(a), uz = Math.sin(a);
+        metal.box(x + ux * 1.2, z + uz * 1.2, a, 1.05, 0.05, 7.86, 7.96, METAL.light); metal.box(x + ux * 2.25, z + uz * 2.25, a, 0.38, 0.17, 7.82, 7.98, METAL.light);
+        lamps.push(x + ux * 2.25, 7.8, z + uz * 2.25);
       } else if (p[0] === 5) cars.push(x, z, p[3] * Math.PI / 180, p[4]);
       else if (p[0] === 4) { const a = p[3] * Math.PI / 180; metal.box(x, z, a, 0.03, 0.03, 0, 2.15, METAL.post); stops.push(x + Math.cos(a) * 0.04, 2.25, z + Math.sin(a) * 0.04, a); }
     }
@@ -559,13 +563,14 @@ export function makeBuilder() {
         for (let k = 0; k < 3; k++) heads.push(hx - ux * 0.17, hy + 0.34 - k * 0.34, hz - uz * 0.17, a, s[4], s[5], k);
       };
       put(x + lx * arm, 5.45, z + lz * arm); put(x + lx * arm * 0.52, 5.45, z + lz * arm * 0.52); put(x - ux * 0.02 + lx * 0.34, 3.3, z - uz * 0.02 + lz * 0.34);
+      if (s.length > 6 && t.sn && t.sn[s[6]]) blades.push(x + lx * Math.min(arm * 0.26, 3.2), 6.62, z + lz * Math.min(arm * 0.26, 3.2), a, s[6]);   // the street-name blade, on the arm near the pole (tiles.js draws its words)
     }
 
     const out = { i: t.i, j: t.j, buildings: nb, plain: flat.done(), road: road.done(), marks: marks.done(), conc: conc.done(), walls: walls.done(),
-      trees: new Float32Array(trees), palms: new Float32Array(palms), lamps: new Float32Array(lamps), stops: new Float32Array(stops), heads: new Float32Array(heads), cars: new Float32Array(cars) };
+      trees: new Float32Array(trees), palms: new Float32Array(palms), lamps: new Float32Array(lamps), stops: new Float32Array(stops), heads: new Float32Array(heads), cars: new Float32Array(cars), blades: new Float32Array(blades), sn: t.sn || [] };
     out.tris = (out.plain.n + out.road.n + out.marks.n + out.conc.n + out.walls.n) / 3;
     out.ms = now() - t0;
-    const transfer = [out.trees.buffer, out.palms.buffer, out.lamps.buffer, out.stops.buffer, out.heads.buffer, out.cars.buffer];
+    const transfer = [out.trees.buffer, out.palms.buffer, out.lamps.buffer, out.stops.buffer, out.heads.buffer, out.cars.buffer, out.blades.buffer];
     for (const k of ['plain', 'road', 'marks', 'conc', 'walls']) for (const a of ['pos', 'nor', 'col', 'uv']) if (out[k][a]) transfer.push(out[k][a].buffer);
     return { tile: out, transfer };
   }
