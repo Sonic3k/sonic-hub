@@ -97,3 +97,14 @@ status after an add; it only unstaged what I had added — no file changed, noth
 What is left: palms in rows before big stores and strip malls (flag 32 is set, nothing planted); a fuel station's
 board on its canopy; leisure=pitch; the one wall piece above; car parks' islands beyond what the map draws as green;
 the façade colours are words turned into colours (GUESSED shades).
+
+### 8/12 22:59–23:21 · the whole file on bake 4 (ROUTES=att-hueoi): 263/265, 2 FAIL
+
+- `no face of the streets is inside out — 3500621 faces, 228672 wrong`: mine. The two-sided faces (lattice towers'
+  legs and braces, fences' pickets and rails, gables' ends) were written with a normal against their winding. Rule
+  now: a face seen from either side takes each side's normal from its own winding (tilework.js `tri2`). Counted in
+  node as the check counts, all 199 tiles: 0 wrong (72314c7).
+- `door · esa-el-segundo-2015: built in the dark — 3594 ms built; black 9271 ms` (limit 9000): the wall clock beside
+  other jobs (bake 1's PART=foot alone: 5898 ms). Read again in the next whole run / alone.
+- att-hueoi: 165 calls / 645k triangles at most (before 164 / 571k); 92 squares, 24.8 ms each (18), 120 ms at most
+  (155); 63.4 MB (49.2).
