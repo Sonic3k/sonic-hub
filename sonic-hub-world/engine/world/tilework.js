@@ -522,11 +522,13 @@ export function makeBuilder() {
       const ord = pts.length === 3 ? [0, 1, 2] : [0, 1, 2, 0, 2, 3], o2 = fl ? ord.slice().reverse() : ord, same = (p, q) => Math.abs(p[0] - q[0]) + Math.abs(p[1] - q[1]) + Math.abs(p[2] - q[2]) < 1e-3;
       for (let t = 0; t < o2.length; t += 3) { const [p, q, r] = [pts[o2[t]], pts[o2[t + 1]], pts[o2[t + 2]]]; if (same(p, q) || same(q, r) || same(p, r)) continue; for (const P of [p, q, r]) roofs.v(P[0], P[1], P[2], nx, ny, nz, col); }
     };
-    const both = (pts, col) => {                                                      // an upright triangle seen from either side (a gable's end)
-      const [p0, p1, p2] = pts; let ux = p1[0] - p0[0], uz = p1[2] - p0[2], vx = p2[0] - p0[0], vz = p2[2] - p0[2]; const L = Math.hypot(ux, uz) || 1, nx = uz / L, nz = -ux / L;
-      roofs.v(p0[0], p0[1], p0[2], nx, 0, nz, col); roofs.v(p1[0], p1[1], p1[2], nx, 0, nz, col); roofs.v(p2[0], p2[1], p2[2], nx, 0, nz, col);
-      roofs.v(p0[0], p0[1], p0[2], -nx, 0, -nz, col); roofs.v(p2[0], p2[1], p2[2], -nx, 0, -nz, col); roofs.v(p1[0], p1[1], p1[2], -nx, 0, -nz, col);
+    const tri2 = (A, p0, p1, p2, col) => {                                           // a triangle seen from either side: each side's normal is its own winding's
+      const ux = p1[0] - p0[0], uy = p1[1] - p0[1], uz = p1[2] - p0[2], vx = p2[0] - p0[0], vy = p2[1] - p0[1], vz = p2[2] - p0[2];
+      let nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx; const l = Math.hypot(nx, ny, nz); if (l < 1e-9) return; nx /= l; ny /= l; nz /= l;
+      A.v(p0[0], p0[1], p0[2], nx, ny, nz, col); A.v(p1[0], p1[1], p1[2], nx, ny, nz, col); A.v(p2[0], p2[1], p2[2], nx, ny, nz, col);
+      A.v(p0[0], p0[1], p0[2], -nx, -ny, -nz, col); A.v(p2[0], p2[1], p2[2], -nx, -ny, -nz, col); A.v(p1[0], p1[1], p1[2], -nx, -ny, -nz, col);
     };
+    const both = (pts, col) => tri2(roofs, pts[0], pts[1], pts[2], col);             // an upright triangle seen from either side (a gable's end)
     function flatRoof(P, n, y, col) { const idx = []; ears(P, n, idx); for (let k = 0; k < idx.length; k += 3) for (const i of [idx[k], idx[k + 2], idx[k + 1]]) roofs.v(P[2 * i], y, P[2 * i + 1], 0, 1, 0, col); }
     /** a pitched roof over a rectangle (in the building's own frame u, v; back to x, z by ca, sa) */
     function roofRect(u0, u1, v0, v1, h, shape, pitch, rc, wc, ca, sa) {
@@ -718,7 +720,7 @@ export function makeBuilder() {
        board fence · 4 hedge · 5 ivy wall · 6 white pickets, + 16 near a route or a place (its pickets drawn), height dm, x, z, …]; bs [x, z, the walk's way (°), its back
        (× 100), its width (dm), flags 1 bench 2 shelter 4 behind the walk]. Heights and arms GUESSED (one figure a kind). */
     const ARMS = [[[-6.2, 23], [6.2, 23], [-4.6, 28.5], [4.6, 28.5], [-6.2, 34], [6.2, 34]], [[-2.3, 17.5], [2.3, 17.5], [-2.3, 20.5], [2.3, 20.5]], [[-1.05, 10.35], [1.05, 10.35], [0.25, 7.6]], [[-1.25, 14.15], [1.25, 14.15], [-1.25, 12.15], [1.25, 12.15], [0.25, 8.6]]];
-    const quadV = (a, b, c_, d, nx, ny, nz, col) => { for (const P of [a, b, c_, a, c_, d]) metal.v(P[0], P[1], P[2], nx, ny, nz, col); for (const P of [a, c_, b, a, d, c_]) metal.v(P[0], P[1], P[2], -nx, -ny, -nz, col); };
+    const quadV = (a, b, c_, d, nx, ny, nz, col) => { tri2(metal, a, b, c_, col); tri2(metal, a, c_, d, col); };   // (seen from either side; the normals from the winding — the given one unused)
     const leg = (x0, y0, z0, x1, y1, z1, w, col) => {                                 // a bar from one point to another: two crossed strips, seen from either side
       const dx = x1 - x0, dz = z1 - z0, L = Math.hypot(dx, dz), hx = L > 1e-3 ? -dz / L * w : w, hz = L > 1e-3 ? dx / L * w : 0;
       quadV([x0 - hx, y0, z0 - hz], [x1 - hx, y1, z1 - hz], [x1 + hx, y1, z1 + hz], [x0 + hx, y0, z0 + hz], 0, 0, 1, col);
