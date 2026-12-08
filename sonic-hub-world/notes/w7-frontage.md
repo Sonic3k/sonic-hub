@@ -108,3 +108,8 @@ the façade colours are words turned into colours (GUESSED shades).
   other jobs (bake 1's PART=foot alone: 5898 ms). Read again in the next whole run / alone.
 - att-hueoi: 165 calls / 645k triangles at most (before 164 / 571k); 92 squares, 24.8 ms each (18), 120 ms at most
   (155); 63.4 MB (49.2).
+
+### 8/12 23:47 · the whole file again (bake 4 + 72314c7): all 265 checks passed
+
+Faces inside out 0 of 3 500 621. Doors built in the dark: esa 1761 ms (black 5653 ms; 9271 ms in the run before, with
+other workers' jobs running alongside), anza 1956 / 2981 ms, phở 1312 / 6506 ms.
