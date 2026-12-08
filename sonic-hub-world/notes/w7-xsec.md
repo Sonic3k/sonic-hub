@@ -56,3 +56,10 @@ lanes are 7 m apart — the paved gore of the standard is not paved here).
   outline the only edges) is LEFT — the gore polygon is the step that removes the holes and the rails before the nose.
 - The description (paint's request): terminals_whole — rows taken on along the ramp's chain of ways to the nose,
   two ramps that part or join described once, none of fewer than 3 rows (index.json `terminals_whole` counts).
+
+## 5. The bench against whole bakes
+- OFF (snapshot of b4000442's rule = bake 10's): the 42 terminals the 44 offered routes pass (scratch p-off/): no route
+  fault in any zone — as bake 10, which held none there (its 8 held are the Gardena routes, causes away from any
+  terminal). 8 terminals came out "FAIL" for the bench's own reason only (a short route's end on a lot found no node;
+  #51 a short route that took another way) — mended (an end on a lot snaps to the map's nearest node, as route()'s
+  plan does). Times: 25–60 s a terminal with the machine shared, up to 270 s in the I-105/I-405 knot (#0, #2).
