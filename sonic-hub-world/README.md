@@ -198,7 +198,15 @@ load, and what a frame may cost is checked.
   (`f`) may lie below 0, its flag bit 24 saying it is covered (a tunnel) and bit 25 that a portal stands there.
 - **Streets.** One set of rules lays out every street of a world, the way California lays its streets out
   (`places/<id>/data/streets.py`; the rules are at its head): the lanes of each road from the map's `lanes` and
-  `turn:lanes`; a double yellow line between opposite ways, the two-way left-turn lane's solid-and-broken pair,
+  `turn:lanes` — and one width per stretch: the ways of a two-way street that go on one into the next (also across a
+  crossing where its through lanes are the same either side, by two lanes at most) are laid as wide as the widest of
+  them, or as a measured width the stretch has (`WIDTHS`, the hotel place's), and each narrower way has the lanes it
+  lacks painted inside its kerbs — a missing right-turn lane as a shoulder behind a solid white edge line, the rest as
+  a flush median between two double yellow lines (CA MUTCD 2014 3B.03, 3B.06) — so the kerbs run straight past a turn
+  pocket and the through lanes keep their places; a one-way roadway keeps its lanes where the map's line puts them,
+  half its stretch's room painted at its left and half at its right (a divided road's pocket is really cut into its
+  median, its outer kerb straight: a roadway laid about its line cannot do that yet); index.json `street_audit` counts
+  what is left); a double yellow line between opposite ways, the two-way left-turn lane's solid-and-broken pair,
   broken white lines between lanes going the same way (solid before a signal); where roads meet — several points on
   a divided road are one crossing — round corners, the crosswalks the map has (and one on each arm of a signal it
   has none for), a limit line before each, arrows in the lanes to turn from, the word STOP at a stop sign (a signal
@@ -222,12 +230,14 @@ load, and what a frame may cost is checked.
   (a way through the median from the one roadway to the other) has no centre line. Two yellow lines never cross: the
   bake counts every place where two touch other than one going on from the other, by kind (`yellow lines that cross:
   …` in index.json `streets`; the one kind that is right is a street turning a corner where nothing crosses it, its
-  centre line turning with it), and the checks hold the faults and the tiles' X's to 0. What a place knows that the map
+  centre line turning with it), and the checks hold the faults and the tiles' X's to 0. A railway across a street at
+  grade (the map's `railway=level_crossing` on it): on each approach a stop line 15 ft from the track and the RXR legend
+  in each lane between two 24-in transverse lines 50 ft apart (CA MUTCD 2014 Part 8, Figures 8B-6, 8B-7). What a place knows that the map
   does not goes in
   as a short list in `world.py`: `STRIPES` (a street's lanes, by stretch), `WIDTHS` (kerb to kerb, with its parking
   strips — the whole street or stretch by stretch, a way of it cut where a stretch begins: `CUTS`, done after the heights
   so that nothing else moves), `SERVICE_HW` (a service way's width), `ISLANDS` (planted islands in a middle lane: the lane between an island's end and a crossing is then a
-  pocket to turn left from), `CROSSWALKS` (one in mid-block), `DRIVES`, `TREES`, `TREE_KIND` and `TREE_BACK`,
+  pocket to turn left from; an island is not roadway — its own street's paving does not cut it, and its palms stand on it), `CROSSWALKS` (one in mid-block), `DRIVES`, `TREES`, `TREE_KIND` and `TREE_BACK`,
   `MEDIAN_W` (by stretch), `MEDIANS` (a median's bed and what stands in it: Continental's bark mulch and figs),
   `WALKS` (a walk's width where a photograph shows it, by stretch and side). The script counts what must never be — a limit line inside a crosswalk, a corner whose outline crosses
   itself, a centre line that steps between two ways — and the checks hold the tiles to it.
