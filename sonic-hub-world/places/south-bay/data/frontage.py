@@ -1,0 +1,778 @@
+"""What stands along the streets (round 7, worker `frontage`): the buildings by KIND, from what the map says each one is,
+and the things the map has beside the streets — read once, as data, for the whole map.
+
+A. THE MAP'S FACTS, ONE TABLE. Every building of the map the tiles build gets one row (frontage_table.csv.gz beside this
+   file, written by the bake): what it is (`building`, `shop`, `amenity`, `office`, `craft`, `tourism`, `leisure`), the land
+   use it stands in, what adjoins it (a car park before it, a fuel station's ground, the freeway's land), its storeys and
+   height, its roof's shape and colour, its walls' colour, its name and number — each value from the map (`map`) or
+   `guess: <the rule that guessed it>`. Where the map is silent, a stretch of street that the conductor SAW
+   (frontage_seen.json, from /home/claude/esa/w7/ref/SEEN.md) gives its kinds, colours and roofs — so a stretch is guessed
+   from what was seen THERE; elsewhere a kind's own plain defaults.
+B. A BUILDING'S KIND FROM WHAT IT IS (KINDS below), never from its size alone: the tag `building`, then what the map says
+   is done in it (shop, amenity, office, craft), then the land it stands on and what adjoins it, then what its neighbours
+   are, then what was seen on that stretch. What none of these settles stays a PLAIN building of its land use, counted.
+   Each kind has one builder in engine/world/tilework.js, which takes its numbers from the row (the tile's `bx`) and a
+   variation seeded by the building's own map id: neighbours differ, the same building is the same at every bake.
+C. NAMES IN PLAIN LETTERS: a shop or place the map names gets its name on a plain board (one plain colour of BOARDS,
+   plain capitals, no logo, no brand's colours or lettering) — on its building's sign band over the front, or, for a
+   shopping centre the map names, listed on one pylon sign at its car park's way in. Nothing for a place the map does not
+   name.
+D. WHAT ELSE THE MAP HAS ALONG A STREET: `power=tower` / `power=pole` and the lines between them (wires hung as curves);
+   poles with no mapped line, wired pole to pole where two stand within a span of each other (GUESSED: the map has no
+   minor lines here) — the ONE place utility poles are read from is `poles_of(W)` below (worker `poles` hangs street
+   lights on them); `barrier=wall / fence / hedge / retaining_wall` by kind and `height`; `highway=bus_stop` (a post with
+   a plain sign, a bench and a shelter where the map says). Each is tested against the streets as the tiles draw them
+   (a roadway, the paving where streets meet, a deck, a walk's clear width of 1.2 m, PROWAG R302.3): what fails is moved
+   to the walk's back or left out, and the audit counts what is left (0).
+E. THE BACKS OF HOMES ALONG A MAIN STREET where the map has no barrier: the line of wall, fence or hedge the stretch was
+   SEEN with, at the back of the walk along the homes' plots that turn their backs to it — GUESSED, by stretch.
+F. HOW MUCH, WHERE: the fine parts (doors, garage doors, drives, balconies, sign bands, boards, a shop's glass) only on
+   buildings within DETAIL_M of a route offered or a place of the atlas (`detail` in bx); beyond, the same kinds plain
+   (walls, roof). One number: DETAIL_M.
+"""
+import os, json, math, gzip, collections, hashlib, unicodedata
+from shapely.geometry import Polygon as SPolygon, Point as SPoint, LineString as SLine
+from shapely.strtree import STRtree
+from shapely.prepared import prep
+from shapely.ops import unary_union
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+SEEN = json.load(open(os.path.join(HERE, 'frontage_seen.json')))
+LAT0, LON0 = 33.92290, -118.39500
+KX = math.cos(math.radians(LAT0)) * 111320.0; KZ = 110574.0
+DETAIL_M = 60.0                     # F: full detail within this of a route offered or a place of the atlas (the brief's corridor)
+T = 500.0
+
+# the kinds (the tile's b[1]); 0–8 as before round 7, 9– new
+KINDS = ['house', 'apartments', 'glass tower', 'office', 'industrial shed', 'shop', 'parking structure', 'hotel', 'roof only',
+         'terraced home', 'strip mall', 'petrol kiosk', 'big store', 'utility shed', 'garage', 'plain']
+K = {n: i for i, n in enumerate(KINDS)}
+SEEN_KIND = {'house': 0, 'apartments': 1, 'office': 3, 'industrial': 4, 'shop': 5, 'strip mall': 10, 'big store': 12, 'terraced': 9}
+ROOFS = ['flat', 'hipped', 'gabled', 'skillion', 'pyramidal', 'mansard']
+MAP_ROOF = {'flat': 0, 'hipped': 1, 'hipped-and-gabled': 1, 'hipped_and_gabled': 1, 'half-hipped': 1, 'side_hipped': 1, 'crosspitched': 1,
+            'quadruple_saltbox': 1, 'many': 1, 'gabled': 2, 'saltbox': 2, 'double_saltbox': 2, 'gabled_height_moved': 2, 'dutch_gabled': 2,
+            'gambrel': 2, 'skillion': 3, 'lean_to': 3, 'butterfly': 3, 'pyramidal': 4, 'mansard': 5}
+PITCH = {0: 0.36, 9: 0.45, 1: 0.36, 14: 0.32, 5: 0.5, 10: 0.5, 15: 0.36}    # a pitched roof's rise per metre of half its span (4:12 is 0.33) — GUESSED by kind, ranch houses low (SEEN E: "low hipped or gabled")
+CSS = {'white': '#f2f1ec', 'gray': '#8c8c88', 'grey': '#8c8c88', 'silver': '#b9bab6', 'gold': '#c9a54a', 'blue': '#5d7896', 'orange': '#c8743c',
+       'red': '#a5523a', 'brown': '#7a5a44', 'black': '#2b2b2b', 'beige': '#e0d3b4', 'yellow': '#e0c873', 'green': '#6a8060', 'tan': '#d2b48c', 'cream': '#efe6cf'}
+BOARDS = ['#1f3a2e', '#2a2f45', '#5a2424', '#2b2b2b', '#efe8d6', '#3d4f5c']   # C: a board's one plain colour (dark boards carry white letters, the cream one dark letters)
+LANDUSE = {'residential': 1, 'retail': 2, 'commercial': 2, 'industrial': 3}
+CIVIC = {'school', 'church', 'civic', 'public', 'government', 'hospital', 'university', 'college', 'kindergarten', 'fire_station', 'chapel',
+         'mosque', 'temple', 'synagogue', 'cathedral', 'train_station', 'transportation', 'grandstand', 'toilets', 'religious', 'sports_centre', 'stadium', 'data_center'}
+FOOD = {'restaurant', 'fast_food', 'cafe', 'bank', 'pharmacy', 'bar', 'pub', 'ice_cream', 'car_rental', 'clinic', 'dentist', 'doctors', 'post_office', 'bureau_de_change', 'money_transfer', 'veterinary', 'car_wash'}
+STREETS = {'motorway', 'motorway_link', 'trunk', 'trunk_link', 'primary', 'primary_link', 'secondary', 'secondary_link', 'tertiary', 'tertiary_link',
+           'residential', 'unclassified', 'living_street'}
+MAIN = {'trunk', 'primary', 'secondary', 'tertiary'}
+HW = {'motorway': 14.0, 'motorway_link': 4.0, 'trunk': 11.0, 'trunk_link': 4.0, 'primary': 11.0, 'secondary': 8.5, 'tertiary': 7.0, 'residential': 5.5, 'unclassified': 5.5, 'living_street': 4.0}
+
+def h32(*a): return int(hashlib.md5('|'.join(map(str, a)).encode()).hexdigest()[:8], 16)
+def ll(x, z): return (LAT0 - z / KZ, x / KX + LON0)
+def rgb(s):
+    s = (s or '').strip().lower()
+    if s in CSS: s = CSS[s]
+    if len(s) == 7 and s[0] == '#':
+        try: return int(s[1:], 16)
+        except ValueError: return -1
+    return -1
+
+def plain_text(s):
+    """C: a name in plain capitals — the letters a board's plain font has (A–Z, 0–9, & ' - . and space)"""
+    s = unicodedata.normalize('NFKD', s).encode('ascii', 'ignore').decode().upper()
+    s = ''.join(c if (c.isalnum() or c in "&'-. ") else ' ' for c in s)
+    return ' '.join(s.split())[:28]
+
+
+class Frontage:
+    def __init__(self, W):
+        self.W = W
+        polys, ptag = [], []
+        for wid, (tg, nd) in W.ways.items():
+            if len(nd) < 4 or nd[0] != nd[-1]: continue
+            what = None
+            if tg.get('amenity') == 'parking' and tg.get('parking') not in ('multi-storey', 'underground', 'rooftop'): what = 'car park'
+            elif tg.get('amenity') == 'fuel': what = 'fuel'
+            elif tg.get('landuse') in LANDUSE: what = tg['landuse']
+            elif tg.get('landuse') in ('railway', 'construction', 'brownfield') or tg.get('man_made') == 'works': what = 'yard'
+            elif tg.get('amenity') in ('school', 'place_of_worship', 'hospital', 'college') or tg.get('landuse') == 'religious': what = 'civic'
+            elif tg.get('shop') == 'mall' or (tg.get('landuse') is None and tg.get('name') and tg.get('building') is None and tg.get('shop')): what = 'retail'
+            if what is None: continue
+            P = W.pts(nd)
+            if len(P) < 4: continue
+            g = SPolygon(P)
+            if not g.is_valid: g = g.buffer(0)
+            if g.is_empty or g.area < 20: continue
+            polys.append(g); ptag.append((what, wid, tg))
+        self.lu, self.lut = polys, ptag; self.lutree = STRtree(polys) if polys else None
+        segs, stag = [], []
+        for wid, (tg, nd) in W.ways.items():
+            if tg.get('highway') not in STREETS or tg.get('area') == 'yes': continue
+            P = W.pts(nd)
+            for a, b in zip(P, P[1:]):
+                if a != b: segs.append(SLine([a, b])); stag.append((tg.get('highway'), tg.get('name', ''), wid))
+        self.rs, self.rst = segs, stag; self.rtree = STRtree(segs)
+        self.pois = []                                                          # C: the places the map names, as points (nodes, and areas that are no building)
+        for n, tg in W.ntag.items():
+            if tg.get('name') and n in W.xz and any(k in tg for k in ('shop', 'amenity', 'office', 'craft', 'tourism', 'leisure', 'healthcare')) and 'highway' not in tg and 'power' not in tg:
+                self.pois.append((W.xz[n], tg))
+        self.poitree = STRtree([SPoint(*p) for p, _ in self.pois]) if self.pois else None
+        self.rows = []                                                          # the buildings, in the order the tiles get them
+        self.stretch_lines = []                                                 # (stretch, side map, its street's segments' indices)
+        for st in SEEN['stretches']:
+            (a0, a1), (o0, o1) = st['lat'], st['lon']
+            names = st['street'] if isinstance(st['street'], list) else [st['street']]
+            idx = [i for i, (cls, name, wid) in enumerate(stag) if name in names and all(a0 <= ll(*q)[0] <= a1 and o0 <= ll(*q)[1] <= o1 for q in segs[i].coords)]
+            self.stretch_lines.append((st, idx))
+        self.audit = collections.Counter()
+
+    # ── the facts of one building ──
+    def landuse(self, g):
+        c = g.representative_point(); out = None
+        for i in self.lutree.query(c) if self.lutree else ():
+            if self.lu[i].contains(c):
+                w = self.lut[i][0]
+                if w in ('car park', 'fuel'): continue
+                if out is None or self.lu[i].area < out[1]: out = (w, self.lu[i].area)
+        return out[0] if out else None
+    def adjoins(self, g):
+        out = set()
+        for i in self.lutree.query(g.buffer(6.0)) if self.lutree else ():
+            w = self.lut[i][0]
+            if w in ('car park', 'fuel') and self.lu[i].distance(g) < 6.0: out.add(w)
+        return out
+    def nearest_street(self, x, z, m=90.0):
+        p = SPoint(x, z); best = None
+        for i in self.rtree.query(p.buffer(m)):
+            d = self.rs[i].distance(p)
+            if d < m and (best is None or d < best[0]): best = (d, i)
+        return best
+    def stretch(self, x, z):
+        """the stretch SEEN this building stands by (nearest of its street's segments within its reach), and the side"""
+        p = SPoint(x, z); best = None
+        for st, idx in self.stretch_lines:
+            for i in idx:
+                d = self.rs[i].distance(p)
+                if d < st['reach'] and (best is None or d < best[0]):
+                    (ax, az), (bx, bz) = self.rs[i].coords[0], self.rs[i].coords[-1]
+                    cr = (bx - ax) * (z - az) - (bz - az) * (x - ax)              # > 0: right of the way's direction (z south)
+                    nx, nz = -(bz - az), (bx - ax)                                 # the right side's normal
+                    side = ('e' if nx > 0 else 'w') if abs(nx) > abs(nz) else ('s' if nz > 0 else 'n')
+                    if cr < 0: side = {'e': 'w', 'w': 'e', 's': 'n', 'n': 's'}[side]
+                    best = (d, st, side)
+        if not best: return None, {}
+        st, side = best[1], best[2]; s = dict(st['sides'].get('both', {})); s.update(st['sides'].get(side, {}))
+        return st, s
+
+    def add(self, wid, tg, q, h_map, h_src, area):
+        """one building the tiles build (q its outline, h its height and where that came from): its row; kind settled later
+        (B needs its neighbours)"""
+        g = SPolygon(q)
+        if not g.is_valid: g = g.buffer(0)
+        c = g.centroid; cx, cz = c.x, c.y
+        lu = self.landuse(g); adj = self.adjoins(g)
+        ns = self.nearest_street(cx, cz)
+        row = dict(id=wid, x=round(cx, 1), z=round(cz, 1), q=q, tg=tg, area=area, h=h_map, h_src=h_src, landuse=lu, adj=adj, g=g,
+                   street=self.rst[ns[1]] if ns else None, street_d=ns[0] if ns else None, seg=ns[1] if ns else None, n=len(self.rows))
+        self.rows.append(row)
+        return row
+
+    def classify(self, r, neigh=None):
+        tg, b, area = r['tg'], r['tg'].get('building', 'yes'), r['area']
+        am, shop, off, h = tg.get('amenity'), tg.get('shop'), tg.get('office'), r['h']
+        lv = tg.get('building:levels', '')
+        levels = float(lv) if lv.replace('.', '', 1).isdigit() else None
+        fwy = r['street'] is not None and r['street'][0] in ('motorway', 'motorway_link', 'trunk_link') and r['street_d'] < 45
+        front_lot = self.lot_before(r)
+        if b in ('roof', 'carport', 'canopy'): return 8, 'map: building=%s' % b
+        if b == 'parking' or tg.get('parking') == 'multi-storey' or am == 'parking': return (6, 'map: a parking building') if area > 500 else (14, 'map: a parking building, one bay')
+        if b in ('garage', 'garages'): return 14, 'map: building=%s' % b
+        if b in ('shed', 'hut', 'service', 'storage_tank', 'container', 'transformer_tower', 'farm_auxiliary', 'greenhouse', 'tent'): return 13, 'map: building=%s' % b
+        if b in ('house', 'detached', 'bungalow', 'semidetached_house', 'static_caravan', 'farm', 'cabin'): return 0, 'map: building=%s' % b
+        if b in ('terrace', 'townhouse'): return 9, 'map: building=%s' % b
+        if b == 'residential':
+            if (levels or 0) >= 2 or h >= 6.8: return (1, 'map: building=residential, 2 storeys or more, a block') if area > 380 else (9, 'map: building=residential, 2 storeys or more')
+            return 0, 'map: building=residential, one storey'
+        if b in ('apartments', 'dormitory'): return 1, 'map: building=%s' % b
+        if b in ('hotel', 'motel') or tg.get('tourism') in ('hotel', 'motel'): return 7, 'map: hotel'
+        if b in ('industrial', 'warehouse', 'manufacture', 'hangar', 'factory') or tg.get('craft') or tg.get('man_made') == 'works':
+            return 4, 'map: building=%s' % b
+        if am == 'fuel' or ('fuel' in r['adj'] and b in ('yes', 'retail', 'commercial', 'kiosk') and area < 400): return 11, 'map: a fuel station\'s ground' if am != 'fuel' else 'map: amenity=fuel'
+        if b == 'supermarket' or shop in ('supermarket', 'department_store', 'mall', 'wholesale', 'doityourself', 'furniture') or (b == 'retail' and area > 4000):
+            return 12, 'map: %s' % ('shop=' + shop if shop else 'building=' + b)
+        if b in ('retail', 'kiosk') or shop or am in FOOD or (b == 'commercial' and r['landuse'] == 'retail'):
+            return (10, 'map: shop, with a car park before it') if front_lot and (levels or 1) <= 1 and h < 9 else (5, 'map: shop')
+        if b == 'commercial' and not off:                                        # a commercial building with a shop the map puts in it, or on a stretch SEEN as shops, of one or two storeys: a shop
+            shops_in = any(r['g'].contains(SPoint(*self.pois[i][0])) and (self.pois[i][1].get('shop') or self.pois[i][1].get('amenity') in FOOD) for i in (self.poitree.query(r['g']) if self.poitree is not None else ()))
+            st, side = self.stretch(r['x'], r['z'])
+            seen_shops = any(k in ('shop', 'strip mall') for k in side.get('kinds', []))
+            if (shops_in or seen_shops) and (levels or 1) <= 2 and h < 10:
+                why = 'map: building=commercial, a shop the map puts in it' if shops_in else 'map: building=commercial; SEEN on %s as shops' % st['id']
+                return (10, why + ', a car park before it') if front_lot and (levels or 1) <= 1 else (5, why)
+        if b in ('office', 'commercial') or off:
+            return (2, 'map: office, 22 m or higher') if h >= 22 else (3, 'map: %s' % ('office=' + off if off else 'building=' + b))
+        if b in CIVIC or am in ('school', 'place_of_worship', 'library', 'townhall', 'community_centre', 'police', 'fire_station'):
+            return 15, 'plain: no builder for building=%s' % b
+        # building=yes (or what the map does not settle): the land, then what adjoins it, its neighbours, the stretch
+        if fwy and r['landuse'] in (None, 'yard', 'industrial'): return 13, 'guess: on the freeway\'s land (its nearest road a freeway or a ramp, %d m)' % r['street_d']
+        lu = r['landuse']
+        if lu == 'residential': return (14, 'guess: in homes\' land, too small for a home (< 40 m2)') if area < 40 else (0, 'guess: in homes\' land')
+        if lu in ('retail', 'commercial'): return (10, 'guess: in shops\' land, a car park before it') if front_lot else (5, 'guess: in shops\' land')
+        if lu in ('industrial', 'yard'): return (13, 'guess: in a yard, small') if area < 80 else (4, 'guess: in works\' land')
+        if lu == 'civic': return 15, 'plain: in the grounds of a school or church'
+        if neigh is not None: return neigh, 'guess: its neighbours (within 50 m) are mostly %s' % KINDS[neigh]
+        st, side = self.stretch(r['x'], r['z'])
+        if st and side.get('kinds'): kd = SEEN_KIND[side['kinds'][0]]; return kd, 'guess: SEEN on %s (%s)' % (st['id'], st['seen'][:40])
+        return 15, 'plain: the map does not say what it is'
+
+    def lot_before(self, r):
+        """a car park between the building and its street (the line from it to the street's nearest point crosses one)"""
+        if r['seg'] is None or 'car park' not in r['adj'] and r['street_d'] > 70: return False
+        p = SPoint(r['x'], r['z']); s = self.rs[r['seg']]; t = s.interpolate(s.project(p)); ln = SLine([(p.x, p.y), (t.x, t.y)])
+        for i in self.lutree.query(ln) if self.lutree else ():
+            if self.lut[i][0] == 'car park' and self.lu[i].intersects(ln) and not self.lu[i].contains(p): return True
+        return False
+
+    def settle(self):
+        """B: every row's kind — first by what the map says (no neighbours), then the unsettled by their neighbours"""
+        first = [self.classify(r) for r in self.rows]
+        tree = STRtree([SPoint(r['x'], r['z']) for r in self.rows]) if self.rows else None
+        for r, (k, why) in zip(self.rows, first): r['kind'], r['why'] = k, why
+        for r in self.rows:
+            if r['why'].startswith('guess: SEEN') or r['why'] == 'plain: the map does not say what it is':
+                ks = collections.Counter()
+                for i in tree.query(SPoint(r['x'], r['z']).buffer(50.0)):
+                    o = self.rows[i]
+                    if o is not r and o['why'].startswith('map:'): ks[o['kind']] += 1
+                if ks:
+                    k, n = ks.most_common(1)[0]
+                    if n >= 3 and n >= 0.6 * sum(ks.values()):
+                        if k == 0 and r['area'] < 40: k = 14
+                        r['kind'], r['why'] = self.classify(r, neigh=k)
+        for r in self.rows: self.facts(r)
+
+    def facts(self, r):
+        """A: the row's numbers (each from the map or guessed, saying by what)"""
+        tg, k = r['tg'], r['kind']; seed = h32('fr', r['id']) & 0xffff; r['seed'] = seed
+        st, side = self.stretch(r['x'], r['z']); r['stretch'] = st['id'] if st else ''
+        pal = SEEN['palette']
+        lv = tg.get('building:levels', '')
+        if lv.replace('.', '', 1).isdigit() and float(lv) > 0: r['levels'], r['levels_src'] = int(round(float(lv))), 'map'
+        else:
+            per = {0: 3.0, 9: 2.9, 1: 2.95, 5: 4.2, 10: 4.6, 11: 4.0, 12: 7.0, 13: 3.5, 14: 3.0, 4: 6.0}.get(k, 3.6)
+            r['levels'], r['levels_src'] = max(1, int(round(r['h'] / per))), 'guess: its height / %.1f m a storey' % per
+        rs = tg.get('roof:shape', '').strip().lower()
+        if rs in MAP_ROOF: r['roof'], r['roof_src'] = MAP_ROOF[rs], 'map'
+        elif rs: r['roof'], r['roof_src'] = 1, 'map: %s (drawn hipped)' % rs; self.audit['roof shapes the builders have no figure for, drawn hipped'] += 1
+        else:
+            if k == 0: r['roof'], r['roof_src'] = (1 if seed % 5 < 3 else 2), 'guess: a ranch house, low hipped or gabled (SEEN E, Beckworth Ave), by its id'
+            elif k == 9: r['roof'], r['roof_src'] = 2, 'guess: a terraced home, gabled'
+            elif k in (5, 10) and side.get('roof') == 'mansard': r['roof'], r['roof_src'] = 5, 'guess: SEEN on %s, a small tiled mansard' % st['id']
+            elif k == 1 and side.get('roofs') == 'red tile': r['roof'], r['roof_src'] = 1, 'guess: SEEN on %s, red tile' % st['id']
+            elif k == 14 and r['landuse'] in ('residential', None) and r['area'] < 90: r['roof'], r['roof_src'] = 2, 'guess: a home\'s garage, gabled'
+            else: r['roof'], r['roof_src'] = 0, 'guess: flat (its kind)'
+        rc = rgb(tg.get('roof:colour'))
+        if rc >= 0: r['roof_rgb'], r['roof_rgb_src'] = rc, 'map'
+        else:
+            name = side.get('roofs') if r['roof'] else None
+            if r['roof'] and not name: name = 'grey shingle' if k in (0, 14, 15) else 'red tile' if k in (9, 1) else 'grey shingle'
+            if not r['roof']: name = side.get('roofs') if side.get('roofs') in ('tar roof', 'pale roof') else ('pale roof' if k in (4, 12, 13) else 'tar roof')
+            if r['roof'] == 5: name = 'red tile'
+            r['roof_rgb'], r['roof_rgb_src'] = int(pal[name][seed % len(pal[name])][1:], 16), 'guess: %s (%s)' % (name, 'SEEN on ' + st['id'] if st and side.get('roofs') == name else 'its kind')
+        wc = rgb(tg.get('building:colour'))
+        if wc >= 0: r['wall_rgb'], r['wall_rgb_src'] = wc, 'map'
+        elif side.get('walls') and (not side.get('kinds') or SEEN_KIND.get(side['kinds'][0]) == k or k in (0, 9, 15)):
+            p = pal[side['walls']]; r['wall_rgb'], r['wall_rgb_src'] = int(p[(seed >> 4) % len(p)][1:], 16), 'guess: %s, SEEN on %s' % (side['walls'], st['id'])
+        else: r['wall_rgb'], r['wall_rgb_src'] = -1, 'guess: its kind\'s tints'
+        r['name'] = tg.get('name', ''); r['number'] = tg.get('addr:housenumber', '')
+        r['side'] = side
+
+    # ── the front: the edge that faces the street ──
+    def front(self, r):
+        q = r['q']; n = len(q)
+        if r['seg'] is None: return max(range(n), key=lambda i: math.hypot(q[(i + 1) % n][0] - q[i][0], q[(i + 1) % n][1] - q[i][1])), 0.0
+        s = self.rs[r['seg']]; best = None
+        for i in range(n):
+            a, b = q[i], q[(i + 1) % n]; L = math.hypot(b[0] - a[0], b[1] - a[1])
+            if L < 2.0: continue
+            mx, mz = (a[0] + b[0]) / 2, (a[1] + b[1]) / 2; ox, oz = (b[1] - a[1]) / L, -(b[0] - a[0]) / L   # outwards (the outline turns the positive way in x, z)
+            if not r['g'].contains(SPoint(mx - ox * 0.3, mz - oz * 0.3)): ox, oz = -ox, -oz
+            t = s.interpolate(s.project(SPoint(mx, mz))); dx, dz = t.x - mx, t.y - mz; d = math.hypot(dx, dz) or 1
+            face = (ox * dx + oz * dz) / d
+            if face < 0.5: continue
+            sc = d - 2.0 * face + (0 if L > 5 else 4)
+            if best is None or sc < best[0]: best = (sc, i, d)
+        if best is None: return max(range(n), key=lambda i: math.hypot(q[(i + 1) % n][0] - q[i][0], q[(i + 1) % n][1] - q[i][1])), 0.0
+        return best[1], best[2] - HW.get(self.rst[r['seg']][0], 5.5)
+
+    def boards(self, r):
+        """C: the names on this building — the places the map names inside its outline (each at its point's place along
+        the front), or the building's own name; [(text, where along the front 0…1)]"""
+        out = []
+        if self.poitree is not None:
+            for i in self.poitree.query(r['g']):
+                (x, z), tg = self.pois[i]
+                if r['g'].contains(SPoint(x, z)): out.append((tg['name'], (x, z)))
+        tg = r['tg']
+        if not out and tg.get('name') and (tg.get('shop') or tg.get('amenity') or tg.get('office') or tg.get('building') in ('retail', 'commercial', 'supermarket', 'office', 'hotel', 'industrial', 'warehouse', 'yes', 'church', 'school') or tg.get('brand')):
+            out.append((tg['name'], None))
+        return out
+
+    def tile_row(self, r):
+        """what the tile gets: the height of its eaves (the walls' top), and bx — [roof shape, pitch ×100, roof colour,
+        wall colour (-1: its kind's tints), storeys, front edge (-1: not worked out), seed, flags, setback dm, first
+        board, boards, land use, row] (flags: 1 detail, 2 a garage door in front, 4 balconies, 8 a car park before it,
+        16 a fuel station's canopy, 32 palms before it). `row` is taken off again when the tiles are written."""
+        k, h = r['kind'], r['h']; pitch = PITCH.get(k, 0.36) if r['roof'] else 0.0
+        eave = h
+        if r['roof'] in (1, 2, 4) and r['h_src'] == 'map':                        # the map's height is to the ridge (LA County's import): the eaves stand lower by the roof's rise
+            mrr = r['g'].minimum_rotated_rectangle; cs = list(mrr.exterior.coords) if mrr.geom_type == 'Polygon' else []
+            short = min(math.hypot(cs[1][0] - cs[0][0], cs[1][1] - cs[0][1]), math.hypot(cs[2][0] - cs[1][0], cs[2][1] - cs[1][1])) if len(cs) >= 3 else 6.0
+            eave = max(2.5, h - pitch * min(short, 16.0) / 2)
+        elif r['roof'] == 3 and r['h_src'] == 'map': eave = max(2.5, h - 1.0)
+        elif r['roof'] == 5: eave = max(3.0, h - 1.1)
+        r['eave'] = eave
+        flags = 0
+        if k == 0 and r['landuse'] in ('residential', None) and r['area'] > 95 and r['levels'] <= 2: flags |= 2
+        if k == 1: flags |= 4
+        if k == 10 or (k in (5, 12) and self.lot_before(r)): flags |= 8
+        if k == 8 and (r['tg'].get('amenity') == 'fuel' or 'fuel' in r['adj']): flags |= 16
+        if r['side'].get('palms') and k in (10, 12): flags |= 32
+        lu = LANDUSE.get(r['landuse'], 0)
+        return eave, [r['roof'], int(round(pitch * 100)), r['roof_rgb'], r['wall_rgb'], r['levels'], -1, r['seed'], flags, 0, 0, 0, lu, r['n']]
+
+    def finish(self, tiles, routes, places, counts):
+        """F, C, D, the audits and the table, once the routes are known. tiles: {(i, j): tile}; routes: the routes offered;
+        places: [(x, z)] of the atlas's spots."""
+        lines = []
+        for rt in routes:
+            p = rt['pts']; P = [(p[i] / 1000.0, p[i + 1] / 1000.0) for i in range(0, len(p), 20)]
+            if len(P) > 1: lines.append(SLine(P).buffer(DETAIL_M, resolution=4))
+        for x, z in places: lines.append(SPoint(x, z).buffer(DETAIL_M + 40.0))
+        corg = unary_union(lines) if lines else None; cor = prep(corg) if corg is not None else None
+        self.corridor = cor
+        two = []                                                                # the brief's corridor: the two routes (esa-att, att-anza-*) — for the audits' "corridor" column
+        for rt in routes:
+            if rt['id'] == 'esa-att' or rt['id'].startswith('att-anza-'):
+                p = rt['pts']; P = [(p[i] / 1000.0, p[i + 1] / 1000.0) for i in range(0, len(p), 20)]
+                if len(P) > 1: two.append(SLine(P).buffer(60.0, resolution=4))
+        twog = prep(unary_union(two)) if two else None
+        incor = lambda x, z: bool(twog and twog.contains(SPoint(x, z)))
+        G = Ground(tiles)
+        A = collections.Counter(); kinds_c, kinds_m = collections.Counter(), collections.Counter()
+        for (i, j), t in tiles.items():
+            if not t.get('bx'): continue
+            nm = t.setdefault('nm', [])
+            for b, bx in zip(t['b'], t['bx']):
+                r = self.rows[bx[-1]]; r['built'] = True; c2 = incor(r['x'], r['z']); r['corr'] = c2
+                kinds_m[r['kind']] += 1
+                if c2: kinds_c[r['kind']] += 1
+                detail = bool(cor and cor.contains(SPoint(r['x'], r['z'])))
+                if detail:
+                    bx[7] |= 1; fe, sb = self.front(r); bx[5] = fe; bx[8] = int(round(max(0.0, min(15.0, sb - 2.2)) * 10))
+                    r['front'] = fe
+                    bs = self.boards(r) if r['kind'] not in (0, 9, 14, 8) else []       # (a home's name is no board; a canopy carries none)
+                    if bs:
+                        q = r['q']; a, e = q[fe], q[(fe + 1) % len(q)]; L = math.hypot(e[0] - a[0], e[1] - a[1]) or 1
+                        bx[9] = len(nm); bx[10] = 0
+                        for name, at in bs[:6]:
+                            u = -1 if at is None else int(round(max(0.05, min(0.95, ((at[0] - a[0]) * (e[0] - a[0]) + (at[1] - a[1]) * (e[1] - a[1])) / L / L)) * 1000))
+                            nm.append([plain_text(name), h32('board', name) % len(BOARDS), u]); bx[10] += 1
+                            r.setdefault('boards', []).append(plain_text(name))
+                # the audits (round 7, G)
+                for key, bad in (('a building whose kind came from its size alone', r['why'].startswith('size')),
+                                 ('a roof drawn flat where the map says otherwise', r['roof'] == 0 and r['tg'].get('roof:shape', 'flat').lower() not in ('flat', '')),
+                                 ('a plain building (the map does not settle its kind)', r['kind'] == 15),
+                                 ('a roof drawn flat', r['roof'] == 0),
+                                 ('a named place without its board where its building is built', bool(self.boards(r)) and not r.get('boards') and r['kind'] not in (0, 9, 14, 8) and detail)):
+                    if bad: A[key + ' · map'] += 1; A[key + ' · corridor'] += c2
+            for bx in t['bx']: bx.pop()                                          # (the row's index: the bake's own)
+        self.pylons(tiles, G, incor, A)
+        self.things(tiles, G, incor, A, counts)
+        self.backs(tiles, G, incor, A)
+        A['buildings · map'] = sum(kinds_m.values()); A['buildings · corridor'] = sum(kinds_c.values())
+        # G: the audits held to 0, written whether 0 or not — and the test again on everything this pass made stand
+        bad = 0; badc = 0; where = []
+        def miss(kind, x, z, why):
+            where.append([kind, round(x, 1), round(z, 1), why])
+        for (i, j), t in tiles.items():
+            ox, oz = i * T, j * T
+            for q in t.get('pw', []):
+                x, z = ox + q[1] / 10, oz + q[2] / 10
+                w_ = G.why(x, z, {0: 3.5, 1: 0.45, 2: 0.16, 3: 0.18}[q[0]])
+                if w_: bad += 1; badc += incor(x, z); miss('pole %d' % q[0], x, z, w_)
+            for q in t.get('bs', []):
+                x, z = ox + q[0] / 10, oz + q[1] / 10
+                w_ = G.why(x, z, 0.05, walk=False)
+                if w_: bad += 1; badc += incor(x, z); miss('bus stop', x, z, w_)
+            for q in t.get('py', []):
+                x, z = ox + q[0] / 10, oz + q[1] / 10
+                w_ = G.why(x, z, 0.9)
+                if w_: bad += 1; badc += incor(x, z); miss('pylon', x, z, w_)
+            for w in t.get('bl', []):
+                P = [(ox + w[2 + 2 * k] / 10, oz + w[3 + 2 * k] / 10) for k in range((len(w) - 2) >> 1)]
+                for a, b in zip(P, P[1:]):
+                    w_ = G.line_bad(a, b)
+                    if w_: bad += 1; badc += incor((a[0] + b[0]) / 2, (a[1] + b[1]) / 2); miss('barrier %d' % (w[0] & 15), (a[0] + b[0]) / 2, (a[1] + b[1]) / 2, w_)
+        A['audit: a standing thing of frontage on a roadway, a deck or a walk\'s clear width · map'] = bad
+        A['audit: a standing thing of frontage on a roadway, a deck or a walk\'s clear width · corridor'] = badc
+        self.where = where[:40]
+        for key in ('a building whose kind came from its size alone', 'a roof drawn flat where the map says otherwise', 'a named place without its board where its building is built'):
+            for w_ in ('map', 'corridor'): A['audit: %s · %s' % (key, w_)] = A.pop('%s · %s' % (key, w_), 0)
+        self.audit.update(A)
+        self.by_kind = dict(map={KINDS[k]: v for k, v in sorted(kinds_m.items())}, corridor={KINDS[k]: v for k, v in sorted(kinds_c.items())})
+        self.write_table()
+        return dict(audit={k: v for k, v in sorted(self.audit.items())}, kinds=self.by_kind, detail_m=DETAIL_M, standing_at=self.where)
+
+    def before(self):
+        """the same audits by the rule before round 7 (world.py bkind, and the page's roof: hipped only over a house's
+        four walls) — so that one bake shows both numbers"""
+        A = collections.Counter(); kc, km = collections.Counter(), collections.Counter()
+        OLD = {'roof', 'carport', 'canopy', 'parking', 'garage', 'garages', 'house', 'detached', 'residential', 'semidetached_house', 'bungalow', 'terrace',
+               'shed', 'hut', 'apartments', 'dormitory', 'hotel', 'industrial', 'warehouse', 'manufacture', 'hangar', 'retail', 'supermarket', 'kiosk', 'office', 'commercial'}
+        for r in self.rows:
+            if not r.get('built'): continue
+            tg = r['tg']; b = tg.get('building', 'yes'); q = r['q']; n = len(q)
+            tagged = b in OLD or tg.get('amenity') in ('fuel', 'parking', 'restaurant', 'fast_food', 'cafe', 'bank', 'pharmacy') or tg.get('shop') or tg.get('tourism') == 'hotel' \
+                or tg.get('parking') == 'multi-storey' or 'DIRECTV' in tg.get('name', '')
+            size = not tagged and r['h'] < 22
+            e = [math.hypot(q[(i + 1) % n][0] - q[i][0], q[(i + 1) % n][1] - q[i][1]) for i in range(n)]
+            hipped = r['before'] == 0 and n == 4 and 3 < e[0] < 30 and 3 < e[1] < 30
+            c = r.get('corr', False)
+            km[r['before']] += 1; kc[r['before']] += c
+            for key, bad in (('a building whose kind came from its size alone', size),
+                             ('a roof drawn flat where the map says otherwise', not hipped and tg.get('roof:shape', 'flat').lower() not in ('flat', '')),
+                             ('a roof drawn flat', not hipped)):
+                if bad: A[key + ' · map'] += 1; A[key + ' · corridor'] += c
+        OLDK = ['house', 'apartments', 'glass tower', 'office', 'industrial', 'retail', 'parking structure', 'hotel', 'open roof']
+        return dict(audit={k: v for k, v in sorted(A.items())}, kinds=dict(map={OLDK[k]: v for k, v in sorted(km.items())}, corridor={OLDK[k]: v for k, v in sorted(kc.items())}))
+
+    def write_table(self):
+        cols = ['id', 'x', 'z', 'lat', 'lon', 'kind', 'kind rule', 'building', 'what is done in it', 'land use', 'adjoins', 'storeys', 'storeys from',
+                'height m', 'height from', 'roof', 'roof from', 'roof colour', 'roof colour from', 'wall colour', 'wall colour from', 'name', 'number',
+                'stretch SEEN', 'in the corridor', 'boards']
+        with gzip.open(os.path.join(HERE, 'frontage_table.csv.gz'), 'wt', encoding='utf-8') as f:
+            f.write('# A: one row per building the tiles build (frontage.py). "map" = from OpenStreetMap; "guess: …" = the rule that guessed it. Written by the bake; do not edit.\n')
+            f.write(','.join(cols) + '\n')
+            for r in self.rows:
+                if not r.get('built'): continue
+                tg = r['tg']; la, lo = ll(r['x'], r['z'])
+                what = next((k + '=' + tg[k] for k in ('shop', 'amenity', 'office', 'craft', 'tourism', 'leisure') if k in tg), '')
+                v = [r['id'], r['x'], r['z'], '%.6f' % la, '%.6f' % lo, KINDS[r['kind']], r['why'], tg.get('building', ''), what, r['landuse'] or '', ' '.join(sorted(r['adj'])),
+                     r['levels'], r['levels_src'], round(r['h'], 1), r['h_src'], ROOFS[r['roof']], r['roof_src'], '#%06x' % r['roof_rgb'], r['roof_rgb_src'],
+                     '#%06x' % r['wall_rgb'] if r['wall_rgb'] >= 0 else '', r['wall_rgb_src'], r['name'], r['number'], r['stretch'], int(r.get('corr', False)), ' | '.join(r.get('boards', []))]
+                f.write(','.join('"%s"' % str(x).replace('"', "'") if isinstance(x, str) and (',' in x or '"' in x) else str(x) for x in v) + '\n')
+
+    def pylons(self, tiles, G, incor, A):
+        """C: a shopping centre's pylon sign at its car park's way in, listing the names the map gives — the centre's own
+        (a named area of shops) and the shops' that stand on it; for a car park SEEN with one (frontage_seen.json `pylon`)
+        the shops' names that stand round it. Plain letters on plain bands."""
+        named_b = [r for r in self.rows if r.get('boards')]
+        bt = STRtree([r['g'] for r in named_b]) if named_b else None
+        for g, (what, wid, tg) in zip(self.lu, self.lut):
+            c = g.representative_point()
+            if not (self.corridor and self.corridor.contains(c)): continue
+            if what == 'retail' and tg.get('name'): head = [plain_text(tg['name'])]
+            elif what == 'car park':
+                st, side = self.stretch(c.x, c.y)
+                if not side.get('pylon'): continue
+                head = []
+            else: continue
+            names = []
+            for k in (bt.query(g.buffer(10.0)) if bt else ()):
+                r = named_b[k]
+                if r['g'].distance(g) < 10.0:
+                    for b in r['boards']:
+                        if b not in names and b not in head: names.append(b)
+            lines = (head + names)[:7]
+            if len(lines) < (1 if head else 2): continue
+            ns = self.nearest_street(c.x, c.y, 160.0)
+            if ns is None: continue
+            seg = self.rs[ns[1]]; ring_ = g.exterior if g.geom_type == 'Polygon' else max(g.geoms, key=lambda q: q.area).exterior
+            best = min(((seg.distance(SPoint(*q)), q) for q in ring_.coords), key=lambda e: e[0])[1]
+            t = seg.interpolate(seg.project(SPoint(*best))); dx, dz = t.x - best[0], t.y - best[1]; d = math.hypot(dx, dz) or 1
+            x, z = best[0] - dx / d * 2.5, best[1] - dz / d * 2.5
+            x, z, why = G.settle(x, z, 0.98)
+            if why: A['pylon signs: no room at the way in (left out) · map'] += 1; continue
+            i, j = int(math.floor(x / T)), int(math.floor(z / T)); tt = tiles.get((i, j))
+            if tt is None: continue
+            a = math.degrees(math.atan2(dz, dx))
+            tt.setdefault('py', []).append([int(round((x - i * T) * 10)), int(round((z - j * T) * 10)), int(round(a)), h32('pylon', wid) % len(BOARDS), '|'.join(lines)])
+            A['pylon signs · map'] += 1; A['pylon signs · corridor'] += incor(x, z); A['names on pylon signs · map'] += len(lines)
+
+    # ── D: what else stands along the streets ──
+    def things(self, tiles, G, incor, A, counts):
+        W = self.W
+        def tile(x, z):
+            i, j = int(math.floor(x / T)), int(math.floor(z / T))
+            return (i, j), tiles.get((i, j))
+        # power: towers and poles, the wires between them
+        sup = {}; poles = poles_of(W)
+        for n, x, z, kind, volt, on in poles:
+            k = 0 if kind == 'tower' else 1 if (volt or 0) >= 100000 else 3 if volt else 2     # (a pole of a line under 100 kV — Southern California Edison's 66 kV — is a tall wooden pole with crossarms, as SEEN E has them on Inglewood Ave and Hawthorne Blvd: kind 3)
+            r = {0: 3.5, 1: 0.45, 2: 0.16, 3: 0.18}[k]
+            why0 = G.why(x, z, r); x2, z2, why = G.settle(x, z, r + 0.08)          # (+ 8 cm: the tile keeps decimetres)
+            if why0: A['utility poles and towers standing in a roadway, on a deck or on a walk\'s clear width (as the map has them) · map'] += 1; A['utility poles and towers standing in a roadway, on a deck or on a walk\'s clear width (as the map has them) · corridor'] += incor(x, z)
+            if why: A['utility poles and towers left out: no room near their point · map'] += 1; continue
+            sup[n] = (x2, z2, k)
+        spans = []
+        for wid, (tg, nd) in W.ways.items():
+            if tg.get('power') not in ('line', 'minor_line') or tg.get('location') == 'underground': continue
+            pts = [n for n in nd if n in sup]
+            for a, b in zip(pts, pts[1:]):
+                if 3.0 < math.hypot(sup[a][0] - sup[b][0], sup[a][1] - sup[b][1]) < 600: spans.append((a, b))
+        lined = {n for s in spans for n in s}
+        free = [n for n in sup if n not in lined and sup[n][2] in (2, 3)]            # poles the map draws no line for: wired to the nearest pole within a span (GUESSED)
+        ft = STRtree([SPoint(sup[n][0], sup[n][1]) for n in free]) if free else None; deg = collections.Counter(); seen = set()
+        for k_, n in enumerate(free):
+            x, z, _ = sup[n]; best = []
+            for i in ft.query(SPoint(x, z).buffer(65.0)):
+                m = free[i]
+                if m == n: continue
+                d = math.hypot(sup[m][0] - x, sup[m][1] - z)
+                if 8.0 < d < 65.0: best.append((d, m))
+            for d, m in sorted(best)[:2]:
+                key = tuple(sorted((n, m)))
+                if key in seen or deg[n] >= 2 or deg[m] >= 2: continue
+                seen.add(key); deg[n] += 1; deg[m] += 1; spans.append(key); A['utility poles: spans wired pole to pole where the map has no line (GUESSED) · map'] += 1
+        ang = collections.defaultdict(list)
+        for a, b in spans:
+            d = math.atan2(sup[b][1] - sup[a][1], sup[b][0] - sup[a][0]); ang[a].append(d); ang[b].append(d)
+        for n, (x, z, k) in sup.items():
+            ds = ang.get(n, [0.0]); sx = sum(math.cos(2 * d) for d in ds); sz = sum(math.sin(2 * d) for d in ds); a = math.degrees(math.atan2(sz, sx) / 2)
+            ij, t = tile(x, z)
+            if t is None: continue
+            t.setdefault('pw', []).append([k, int(round((x - ij[0] * T) * 10)), int(round((z - ij[1] * T) * 10)), int(round(a)), 0])
+            nm_ = ('power towers', 'power poles (steel, lines of 100 kV and more)', 'utility poles (wooden, no line mapped)', 'utility poles (wooden, a 66 kV line)')[k]
+            A[nm_ + ' · map'] += 1; A[nm_ + ' · corridor'] += incor(x, z)
+        for a, b in spans:
+            (xa, za, ka), (xb, zb, kb) = sup[a], sup[b]; mx, mz = (xa + xb) / 2, (za + zb) / 2; ij, t = tile(mx, mz)
+            if t is None: continue
+            t.setdefault('pl', []).append([min(ka, kb), int(round((xa - ij[0] * T) * 10)), int(round((za - ij[1] * T) * 10)), int(round((xb - ij[0] * T) * 10)), int(round((zb - ij[1] * T) * 10)), ka, kb])
+            A['wire spans · map'] += 1; A['wire spans · corridor'] += incor(mx, mz)
+        # barriers: walls, fences, hedges — in pieces of 4 m; a piece on a roadway, a deck or a walk is left out
+        BK = {'wall': 0, 'retaining_wall': 0, 'fence': 1, 'hedge': 4}
+        for wid, (tg, nd) in W.ways.items():
+            b = tg.get('barrier')
+            if b not in BK or tg.get('highway'): continue
+            P = W.pts(nd)
+            if len(P) < 2: continue
+            k = BK[b]; ft_ = tg.get('fence_type', '')
+            if k == 1: k = 2 if ft_ in ('bars', 'railing', 'metal_bars', 'metal') else 3 if ft_ in ('paling', 'wood', 'picket', 'slatted', 'post_&_rail', 'split_rail') else 1
+            hv = tg.get('height', '').replace(' m', '')
+            try: h = float(hv); assert 0.4 < h < 6
+            except (ValueError, AssertionError): h = {0: 1.8 if b == 'wall' else 1.2, 1: 1.8, 2: 1.8, 3: 1.2, 4: 1.6}[k]
+            self.lay_line(tiles, P, k, h, G, incor, A, 'mapped')
+        # bus stops: a post at the kerb, a bench and a shelter at the walk's back where the map says, the clear width kept
+        for n, tg in W.ntag.items():
+            if tg.get('highway') != 'bus_stop' or n not in W.xz: continue
+            x, z = W.xz[n]; w = G.walk_near(x, z, 18.0)
+            if w is None: A['bus stops with no walk within 18 m (left out) · map'] += 1; continue
+            (kx, kz), (bx_, bz_), (ux, uz) = w                                    # the walk's kerb and back edge nearest, and its direction
+            wd = math.hypot(bx_ - kx, bz_ - kz); nx, nz = (bx_ - kx) / (wd or 1), (bz_ - kz) / (wd or 1)
+            post = (kx + nx * 0.6, kz + nz * 0.6)
+            shelter = tg.get('shelter') == 'yes'; bench = tg.get('bench') == 'yes' or shelter
+            depth = 1.6 if shelter else 0.7 if bench else 0
+            back_in = wd - depth - 0.15 >= 0.6 + 0.1 + 1.2                      # room for it at the back with the clear width kept between the post and it
+            fl = (1 if bench else 0) | (2 if shelter else 0) | (4 if not back_in else 0)
+            ij, t = tile(*post)
+            if t is None: continue
+            if G.why(post[0], post[1], 0.13, walk=False):
+                A['bus stops: no place for the post (left out) · map'] += 1; continue
+            a = math.degrees(math.atan2(uz, ux))
+            t.setdefault('bs', []).append([int(round((post[0] - ij[0] * T) * 10)), int(round((post[1] - ij[1] * T) * 10)), int(round(a)), int(round(nx * 100)), int(round(nz * 100)), int(round(wd * 10)), fl])
+            A['bus stops · map'] += 1; A['bus stops · corridor'] += incor(*post)
+            if shelter: A['bus stops with a shelter · map'] += 1
+
+    def lay_line(self, tiles, P, k, h, G, incor, A, what):
+        """one barrier's line, in pieces of at most 4 m; a piece over a roadway, a deck or a walk is left out (and counted)"""
+        from geom import resample
+        Q = resample(P, 4.0) if len(P) > 1 else P
+        run = []
+        def flush():
+            if len(run) >= 2:
+                mx, mz = run[len(run) // 2]; i, j = int(math.floor(mx / T)), int(math.floor(mz / T)); t = tiles.get((i, j))
+                near = self.corridor is not None and self.corridor.contains(SPoint(mx, mz))   # (F: a fence's pickets and wires only near a route or a place: + 16)
+                if t is not None: t.setdefault('bl', []).append([k + (16 if near else 0), int(round(h * 10))] + [v for x, z in run for v in (int(round((x - i * T) * 10)), int(round((z - j * T) * 10)))])
+            run.clear()
+        for a, b in zip(Q, Q[1:]):
+            m = ((a[0] + b[0]) / 2, (a[1] + b[1]) / 2)
+            bad = G.line_bad(a, b, 0.2)
+            key = 'walls, fences and hedges (%s): pieces of 4 m' % what
+            A[key + ' · map'] += 1; A[key + ' · corridor'] += incor(*m)
+            if bad:
+                A[key + ' over a roadway, a deck or a walk (left out) · map'] += 1; A[key + ' over a roadway, a deck or a walk (left out) · corridor'] += incor(*m)
+                flush(); continue
+            if not run: run.append(a)
+            run.append(b)
+            if len(run) > 40: flush(); run.append(b)
+        flush()
+
+    def backs(self, tiles, G, incor, A):
+        """E: along a main street the stretch SEEN gives `backs` for, the line at the back of its walk along plots of homes
+        that turn their backs to it (their nearest street is another) — a wall, a fence or a hedge as seen there, GUESSED;
+        not where the map has a barrier within 4 m"""
+        W = self.W; KB = {'block wall': 0, 'ivy wall': 5, 'picket fence': 2, 'hedge': 4}
+        mapped = [SLine(W.pts(nd)) for wid, (tg, nd) in W.ways.items() if tg.get('barrier') in ('wall', 'fence', 'hedge', 'retaining_wall') and len(W.pts(nd)) > 1]
+        mt = STRtree(mapped) if mapped else None
+        homes = [r for r in self.rows if r.get('built')]
+        ht = STRtree([r['g'] for r in homes]) if homes else None
+        for st, idx in self.stretch_lines:
+            for side_key, side in st['sides'].items():
+                if not side.get('backs') or side['backs'] not in KB: continue
+                kb = 6 if side.get('white_fence') else KB[side['backs']]
+                along = {0, 9, 14, 1} | {SEEN_KIND[k] for k in side.get('kinds', []) if k in SEEN_KIND}   # (the plots it lines: homes, and the kinds SEEN there — Nash's shed behind its block wall)
+                for i in idx:
+                    cls = self.rst[i][0]
+                    if cls not in MAIN: continue
+                    seg = self.rs[i]; L = seg.length
+                    if L < 4: continue
+                    (ax, az), (bx, bz) = seg.coords[0], seg.coords[-1]; ux, uz = (bx - ax) / L, (bz - az) / L
+                    for sgn in (1, -1):                                         # right (+1) and left of the way
+                        nx, nz = -uz * sgn, ux * sgn
+                        sname = ('e' if nx > 0 else 'w') if abs(nx) > abs(nz) else ('s' if nz > 0 else 'n')
+                        if side_key not in ('both', sname): continue
+                        run = []
+                        d = 0.0
+                        while d <= L:
+                            x, z = ax + ux * d, az + uz * d
+                            wb = G.walk_back(x, z, nx, nz, 30.0)
+                            ok = False
+                            if wb is not None:
+                                px, pz = wb[0] + nx * 0.35, wb[1] + nz * 0.35
+                                hs = [homes[k] for k in ht.query(SPoint(px + nx * 12, pz + nz * 12).buffer(10.0))] if ht else []
+                                h = next((hm for hm in hs if hm['kind'] in along and hm['g'].distance(SPoint(px, pz)) < 22), None)
+                                if (h is not None or side.get('continuous')) and not (mt and any(mapped[k].distance(SPoint(px, pz)) < 4.0 for k in mt.query(SPoint(px, pz).buffer(4.0)))) \
+                                        and not G.why(px, pz, 0.15) and not any(hm['g'].distance(SPoint(px, pz)) < 0.5 for hm in hs):
+                                    ok = True
+                            if ok: run.append((px, pz))
+                            elif len(run) >= 2: self.lay_line(tiles, run[:], kb, side.get('backs_h', 1.8), G, incor, A, 'the backs of homes, GUESSED by stretch'); run = []
+                            else: run = []
+                            d += 3.0
+                        if len(run) >= 2: self.lay_line(tiles, run[:], kb, side.get('backs_h', 1.8), G, incor, A, 'the backs of homes, GUESSED by stretch')
+
+
+class Ground:
+    """the streets as the tiles draw them (round 7 survey's tools/w7_standing.py, the same reading): roadways (k 0/1, the
+    paving where streets meet o, the paved ribbons r 0/1), decks (f, at any height — a thing under a deck is not placed
+    by these builders), walks (k 3: kerb edge A, back edge B)"""
+    def __init__(self, tiles):
+        roads, decks, walks = [], [], []
+        def quads(A, B):
+            out = []
+            for i in range(len(A) - 1):
+                p = SPolygon([A[i], B[i], B[i + 1], A[i + 1]])
+                if not p.is_valid: p = p.buffer(0)
+                if p.area > 0.01: out.append(p)
+            return out
+        for (ti, tj), t in tiles.items():
+            ox, oz = ti * T, tj * T
+            for k in t.get('k', []):
+                kind, n = k[0], (len(k) - 1) >> 2; A, B = [], []; x = z = 0
+                for i in range(n):
+                    x += k[1 + 4 * i]; z += k[2 + 4 * i]
+                    A.append((ox + x / 100, oz + z / 100)); B.append((ox + (x + k[3 + 4 * i]) / 100, oz + (z + k[4 + 4 * i]) / 100))
+                if kind in (0, 1): roads.extend(quads(A, B))
+                elif kind == 3:
+                    for i in range(n - 1):
+                        q = quads(A[i:i + 2], B[i:i + 2])
+                        if q: walks.append((q[0], SLine(A[i:i + 2]), SLine(B[i:i + 2])))
+            for o in t.get('o', []):
+                P = [(ox + o[1 + 2 * i] / 10, oz + o[2 + 2 * i] / 10) for i in range((len(o) - 1) >> 1)]
+                if len(P) >= 3:
+                    p = SPolygon(P); p = p if p.is_valid else p.buffer(0)
+                    if p.area > 0.01: roads.append(p)
+            for r in t.get('r', []):
+                if r[1] == 2: continue
+                P = [(ox + r[2 + 2 * i] / 10, oz + r[3 + 2 * i] / 10) for i in range((len(r) - 2) >> 1)]
+                if len(P) >= 2:
+                    g = SLine(P).buffer(r[0] / 10, cap_style=2)
+                    if g.area > 0.01: roads.append(g)
+            for fs in t.get('f', []):
+                n = (len(fs) - 6) >> 2
+                if n < 2: continue
+                wl, wr = fs[2] / 10, fs[3] / 10
+                X = [ox + fs[6 + 4 * i] / 10 for i in range(n)]; Z = [oz + fs[7 + 4 * i] / 10 for i in range(n)]
+                for i in range(n - 1):
+                    seg = SLine([(X[i], Z[i]), (X[i + 1], Z[i + 1])])
+                    if seg.length > 0.01: decks.append(seg.buffer((wl + wr) / 2 + 0.5, cap_style=2))
+        self.roads, self.decks, self.walks = roads, decks, walks
+        self.rt = STRtree(roads) if roads else None; self.dt = STRtree(decks) if decks else None; self.wt = STRtree([w[0] for w in walks]) if walks else None
+    def why(self, x, z, r, walk=True):
+        """why a thing of radius r may not stand at (x, z): on or within 0.45 m + r of a roadway (AASHTO's 1.5 ft from the
+        kerb's face), under or on a deck, or on a walk leaving less than 1.2 m clear beside it (PROWAG R302.3) — None: it may"""
+        p = SPoint(x, z)
+        for i in (self.rt.query(p.buffer(r + 0.45)) if self.rt else ()):
+            if self.roads[i].distance(p) < r + 0.45: return 'roadway'
+        for i in (self.dt.query(p.buffer(r)) if self.dt else ()):
+            if self.decks[i].distance(p) < r: return 'deck'
+        if walk:
+            for i in (self.wt.query(p) if self.wt else ()):
+                g, A, B = self.walks[i]
+                if g.contains(p) and max(A.distance(p), B.distance(p)) - r < 1.2: return 'walk'
+        return None
+    def settle(self, x, z, r):
+        """the nearest point within 4 m where it may stand (the map's own point first)"""
+        if not self.why(x, z, r): return x, z, None
+        for d in (0.5, 1.0, 1.5, 2.0, 3.0, 4.0):
+            for k in range(16):
+                a = k * math.pi / 8; X, Z = x + math.cos(a) * d, z + math.sin(a) * d
+                if not self.why(X, Z, r): return X, Z, None
+        return x, z, 'no room'
+    def line_bad(self, a, b, tol=0.3):
+        """a piece of wall or fence that runs over a roadway, a deck or a walk for more than tol metres (laid with 0.2,
+        audited with 0.3: the tiles keep decimetres)"""
+        s = SLine([a, b])
+        for i in (self.rt.query(s) if self.rt else ()):
+            if self.roads[i].intersection(s).length > tol: return 'roadway'
+        for i in (self.dt.query(s) if self.dt else ()):
+            if self.decks[i].intersection(s).length > tol: return 'deck'
+        for i in (self.wt.query(s) if self.wt else ()):
+            g = self.walks[i][0]
+            if g.buffer(-0.05).intersection(s).length > tol: return 'walk'
+        return None
+    def walk_near(self, x, z, m):
+        """the walk nearest (x, z) within m: its kerb's nearest point, the back edge's point across from it, its direction"""
+        p = SPoint(x, z); best = None
+        for i in (self.wt.query(p.buffer(m)) if self.wt else ()):
+            g, A, B = self.walks[i]; d = g.distance(p)
+            if d < m and (best is None or d < best[0]): best = (d, i)
+        if best is None: return None
+        g, A, B = self.walks[best[1]]
+        ka = A.interpolate(A.project(p)); kb = B.interpolate(B.project(ka))
+        (a0, a1) = A.coords[0], A.coords[-1]; L = math.hypot(a1[0] - a0[0], a1[1] - a0[1]) or 1
+        return (ka.x, ka.y), (kb.x, kb.y), ((a1[0] - a0[0]) / L, (a1[1] - a0[1]) / L)
+    def walk_back(self, x, z, nx, nz, m):
+        """from a street's line, across (nx, nz): the back edge of the first walk met within m"""
+        s = SLine([(x, z), (x + nx * m, z + nz * m)]); best = None
+        for i in (self.wt.query(s) if self.wt else ()):
+            g, A, B = self.walks[i]
+            if not g.intersects(s): continue
+            q = B.intersection(s)
+            if q.is_empty or q.geom_type != 'Point': continue
+            d = math.hypot(q.x - x, q.y - z)
+            if best is None or d < best[0]: best = (d, (q.x, q.y))
+        return best[1] if best else None
+
+
+
+def is_palm(tg):
+    """a tree the map says is a palm (its genus, species, leaf type or taxon)"""
+    return any('palm' in (tg.get(k) or '').lower() or (tg.get(k) or '').lower() in ('washingtonia', 'phoenix', 'syagrus', 'arecaceae') for k in ('genus', 'species', 'leaf_type', 'taxon', 'genus:en', 'species:en', 'leaf_cycle_type'))
+
+
+def poles_of(W):
+    """D: THE one place utility poles are read from — every `power=pole` (and `power=tower`) of the map, with the line it
+    carries: [(node id, x, z, 'tower' | 'pole', voltage or None, [(way id, index along it)])]. Worker `poles` hangs its
+    street lights on the `pole` ones (round 7 brief)."""
+    on = collections.defaultdict(list)
+    for wid, (tg, nd) in W.ways.items():
+        if tg.get('power') in ('line', 'minor_line', 'cable') and tg.get('location') != 'underground':
+            for k, n in enumerate(nd): on[n].append((wid, k))
+    out = []
+    for n, tg in W.ntag.items():
+        if tg.get('power') in ('pole', 'tower') and n in W.xz:
+            x, z = W.xz[n]; volt = None
+            for wid, k in on.get(n, ()):
+                v = W.ways[wid][0].get('voltage', '')
+                if v.split(';')[0].isdigit(): volt = max(volt or 0, int(v.split(';')[0]))
+            out.append((n, x, z, tg['power'], volt, on.get(n, [])))
+    return out

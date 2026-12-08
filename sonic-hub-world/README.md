@@ -349,6 +349,30 @@ load, and what a frame may cost is checked.
   that meet with a gap, decks that fold over themselves, decks of ways that join lying over one another more than 3 cm
   apart, ramp ends off the height of what they join, and clearances (after every rule that moves a height) short over
   another deck or over a way on the ground.
+- **Buildings and what stands along the streets** (round 7, `data/frontage.py`). The map's facts about every building
+  are read once into one row each — what it is (`building`, `shop`, `amenity`, `office`, `craft`, `tourism`), the land
+  use it stands in and what adjoins it (a car park before it, a fuel station's ground, the freeway's land), storeys,
+  height, `roof:shape`, `roof:colour`, `building:colour`, name, number — each value marked `map` or `guess: <the rule>`
+  (the bake writes the table: `data/frontage_table.csv.gz`). Where the map is silent, what the conductor saw on that
+  stretch (`data/frontage_seen.json`, from Street View and the satellite picture, words only) gives the kinds, colours,
+  roofs and what lines the backs of homes there. A building's KIND comes from what it is, never from its size alone:
+  ranch house, terraced home, flats, shop at the back of the walk, strip mall, petrol kiosk (and the canopy on
+  columns over its pumps), industrial shed, office block, big store, utility shed, garage, a roof only — what the map
+  does not settle stays a plain building of its land use, counted. One builder a kind in `tilework.js` (the tile's
+  `bx`, one row beside each `b`: roof shape and pitch, colours, storeys, the front edge, a seed from the map id, flags,
+  the boards): a pitched roof is cut into rectangles over an outline square in itself (an L is two roofs), one point
+  over any other; within `DETAIL_M` (60 m) of a route offered or a place of the atlas the fine parts too — doors,
+  garage doors and drives, balconies, sign bands and parapets, a strip mall's covered walk, a big store's entrance —
+  and beyond only walls and roof. Names in plain letters (a 5 × 7 font of plain capitals, one plain colour a board, no
+  logo): on the sign band where the map names a shop (each at its point along the front), and listed on a pylon sign
+  at the way into a named centre's car park (or a car park seen with one). Beside the streets: `power=tower` and
+  `power=pole` (one reading, `poles_of`, which `poles` hangs lights on), the lines' wires hung as curves (a pole with no
+  mapped line wired to its nearest within a span — guessed), walls, fences and hedges by kind and `height` (a
+  fence's pickets only near a route), bus stops (post at the kerb, bench and shelter where the map says, the walk's
+  1.2 m kept), and along a main street the backs of homes walled or fenced as seen on that stretch (guessed). Each
+  standing thing is tested against the streets as the tiles draw them (roadway, deck, a walk's clear width) and moved
+  or left out; `index.json` `frontage` holds the audits (map and the two routes' corridor) and the same counts by the
+  rule before round 7 (`before`).
 - **Plants.** `engine/plants.js` builds every tree, palm, shrub and hedge of every place the way real-time worlds
   do: a crown is cards all the way in — sprays of leaves cut out by alpha (alpha test; alpha to coverage where the
   screen is multisampled) on its skin, fewer, bigger and darker ones in its shade, and nothing solid inside (the

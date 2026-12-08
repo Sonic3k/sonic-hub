@@ -31,6 +31,15 @@ lines into triangles.
 TILE (lengths in decimetres, local to the tile's north-west corner; angles in degrees):
   b  [[height, kind, x,z,…]]        buildings (outline, positive shoelace in x,z). kind: 0 house 1 apartments 2 glass
                                     tower 3 office 4 industrial 5 retail 6 parking structure 7 hotel 8 open roof
+                                    (round 7, frontage.py KINDS: 9 terraced home 10 strip mall 11 petrol kiosk 12 big
+                                    store 13 utility shed 14 garage 15 plain); height: the eaves'
+  bx [[roof, pitch, roof rgb, wall rgb, storeys, front, seed, flags, setback, board, boards, land use]]   beside each b, one
+                                    for one: its facts (frontage.py tile_row)
+  nm [[text, colour, along]]        the names on the boards (bx's board, boards: which)
+  sl [[x, z, dx, dz, lx, lz, n]]    a lot's stalls, in CENTIMETRES: n lines across, the first from (x, z) along (lx, lz), each
+                                    next one (dx, dz) on (round 7)
+  py [[x, z, a, colour, 'A|B|…']]   pylon signs listing names · pw, pl, bl, bs: power towers and poles, wires, walls /
+                                    fences / hedges, bus stops (frontage.py things; tilework.js reads them)
   g  0 | 1                          what lies under everything where nothing else says: 0 paved lots 1 yards
   u  [[kind, x,z,…]]                land use, under the areas: 0 works, offices, shops (paved) 1 homes (yards)
   a  [[kind, x,z,…]]                areas: 0 parking lot 1 green 2 concrete 3 bare ground 4 water
@@ -125,6 +134,8 @@ CORRIDOR_ROUTES = ('esa-att', 'att-anza-1a', 'att-anza-1b', 'att-anza-1c', 'att-
 LIGHT_EVERY = 44.0                       # m between street lights along a walk's run (GUESSED: the map has no highway=street_lamp here; standing.py)
 import heights as HT
 import decks as DK
+import frontage as FR
+FRONTAGE = [None]; FRONT_AUDIT = {}                                                               # (the bake's Frontage: its rows, read again in main once the routes are known)
 from shapely.geometry import Polygon as SPolygon, Point as SPoint, LineString as SLine, box as sbox   # (pip install shapely: where a pier may stand)
 from shapely.strtree import STRtree
 from shapely.ops import unary_union as shapely_union
@@ -1284,15 +1295,34 @@ def build(W, bounds):
         p = sv['p']; cl = lens(p)
         for side in (-1, 1):
             d = 4.0 + (h32('lot', sv['id'], side) % 20) / 10.0
+            run = []                                                               # (round 7: a run of stalls side by side on a straight piece of the aisle — written once, `sl`)
+            def flush_stalls():
+                if len(run) >= 2:
+                    (x0, z0), (x1, z1), (lx, lz) = run[0][0], run[-1][0], run[0][1]; n_ = len(run)
+                    i_, j_ = int(math.floor(x0 / T)), int(math.floor(z0 / T))
+                    if inb(x0, z0): SHEET[0][(i_, j_)]['sl'].append([int(round((x0 - i_ * T) * 100)), int(round((z0 - j_ * T) * 100)), int(round((x1 - x0) / (n_ - 1) * 100)), int(round((z1 - z0) / (n_ - 1) * 100)), int(round(lx * 100)), int(round(lz * 100)), n_])
+                run.clear()
             while d < cl[-1] - 4.0:
                 (x, z), i = at(p, cl, d); f = unit(p[i + 1][0] - p[i][0], p[i + 1][1] - p[i][1]); rt = right(f); off = sv['hw'] + 2.55
                 cx, cz = x + rt[0] * side * off, z + rt[1] * side * off; fx, fz = x + rt[0] * side * (off + 2.2), z + rt[1] * side * (off + 2.2)
                 hh = h32('car', round(cx * 2), round(cz * 2))
                 k = side if (hh >> 8) % 4 else -side                                        # mostly nose in to the kerb, away from the aisle
-                if hh % 100 < 58 and not paved(cx, cz, 2.2, sv['id']) and not paved(fx, fz, 0.4, sv['id']) and not built(cx, cz) and not built(fx, fz) and not bed(cx, cz, math.degrees(math.atan2(rt[1], rt[0]))) \
+                stall = not paved(cx, cz, 2.2, sv['id']) and not paved(fx, fz, 0.4, sv['id']) and not built(cx, cz) and not built(fx, fz)
+                if stall and not S['on_bed'](cx, cz, math.degrees(math.atan2(rt[1], rt[0]))) > 0.3:   # (round 7, frontage: the stall's lines painted on the aisle's side — 5.25 m from the aisle's edge, white 4 in; a run's lines one record)
+                    base = (lambda e: (x + f[0] * e + rt[0] * side * (sv['hw'] + 0.15), z + f[1] * e + rt[1] * side * (sv['hw'] + 0.15)))
+                    ln_ = (rt[0] * side * 5.25, rt[1] * side * 5.25)
+                    b0, b1 = base(-1.375), base(1.375)
+                    if run and (math.hypot(b0[0] - run[-1][0][0], b0[1] - run[-1][0][1]) > 0.05 or abs(ln_[0] - run[-1][1][0]) + abs(ln_[1] - run[-1][1][1]) > 0.05
+                                or (len(run) >= 2 and math.hypot(b1[0] - run[-1][0][0] - (run[1][0][0] - run[0][0][0]), b1[1] - run[-1][0][1] - (run[1][0][1] - run[0][0][1])) > 0.05)): flush_stalls()   # (a run is straight, its stalls side by side)
+                    if not run: run.append((b0, ln_))
+                    run.append((b1, ln_))
+                    counts['frontage: lot stalls painted'] += 1
+                else: flush_stalls()
+                if hh % 100 < 58 and stall and not bed(cx, cz, math.degrees(math.atan2(rt[1], rt[0]))) \
                         and clear(cx, cz, math.degrees(math.atan2(rt[1], rt[0])), None, 0):
                     point('p', cx, cz, [int(round(math.degrees(math.atan2(rt[1] * k, rt[0] * k)))), (hh >> 12) % 10], [5]); counts['parked cars'] += 1
                 d += 2.75
+            flush_stalls()
     S['audit']['parked cars on a crossing or another street\'s roadway'] = sum(1 for x, z, deg, own, lay in PLACED if not S['car_clear'](x, z, deg, own, lay))
     bed_cars = [(round(x, 1), round(z, 1)) for x, z, deg, own, lay in PLACED if lay == 0 and S['on_bed'](x, z, deg) > 0.3]   # (median: a lot in the middle is that lot)
     S['audit']['parked cars standing on a planted bed'] = len(bed_cars)
@@ -1300,6 +1330,10 @@ def build(W, bounds):
         json.dump(bed_cars, open(os.environ['STREETS_WHERE'] + '.cars.json', 'w'))
 
     # ── buildings, lots, greens, the railway ──
+    # (round 7: a building's kind and its facts are frontage.py's — FR.Frontage reads the map's facts into one row each,
+    # settles its kind from what it IS, never its size alone; bkind below is the rule before, kept only for the audit's
+    # "before" column)
+    FRT = FR.Frontage(W); FRONTAGE[0] = FRT
     def bkind(tg, h, area):
         b = tg.get('building', 'yes'); nm = tg.get('name', '')
         if b in ('roof', 'carport', 'canopy') or tg.get('amenity') == 'fuel': return 8
@@ -1329,13 +1363,14 @@ def build(W, bounds):
         rg = ring(p, 0.35)
         if not rg: return
         q, ar = rg
-        hv = tg.get('height', '').replace(' m', '')
+        hv = tg.get('height', '').replace(' m', ''); hsrc = 'map'
         try: h = float(hv)
         except ValueError:
             lv = tg.get('building:levels', '')
-            h = float(lv) * 3.3 if lv.replace('.', '').isdigit() and float(lv) > 0 else H_DEFAULT.get(tg.get('building'), 7.0) * (0.9 + (h32('h', wid) % 30) / 100.0)
+            if lv.replace('.', '').isdigit() and float(lv) > 0: h = float(lv) * 3.3; hsrc = 'guess: its storeys × 3.3 m'
+            else: h = H_DEFAULT.get(tg.get('building'), 7.0) * (0.9 + (h32('h', wid) % 30) / 100.0); hsrc = 'guess: its kind\'s height (H_DEFAULT)'
         h = max(2.4, min(h, 300.0))
-        area('b', [int(round(h * 10)), bkind(tg, h, ar)], q); counts['buildings'] += 1
+        r = FRT.add(wid, tg, q, h, hsrc, ar); r['before'] = bkind(tg, h, ar)
     for wid, (tg, nd) in sorted(W.ways.items()):
         if 'building' in tg: add_building(wid, tg, nd); continue
         if 'highway' in tg: continue
@@ -1380,12 +1415,27 @@ def build(W, bounds):
                     if ins and n > 0: kd = (1, 0, 1, 2)[(hh >> 20) % 4]; point('p', x, z, [kd, tree_size(kd, hh)], [0]); n -= 1
     for rid, (tg, mem) in W.rels.items():
         if len(mem) == 1 and mem[0] in W.ways: add_building('r' + rid, tg, W.ways[mem[0]][1])
+    FRT.settle()                                                                   # (B: the kinds, once every building is read — a kind may come from its neighbours)
+    for r in FRT.rows:
+        eave, bx = FRT.tile_row(r); q = r['q']
+        area('b', [int(round(eave * 10)), r['kind']], q); counts['buildings'] += 1
+        cx = sum(v[0] for v in q) / len(q); cz = sum(v[1] for v in q) / len(q)
+        if inb(cx, cz): SHEET[0][(int(math.floor(cx / T)), int(math.floor(cz / T)))]['bx'].append(bx)   # (bx: beside b, one for one — frontage.py tile_row)
     for n, tg in W.ntag.items():
         if tg.get('natural') == 'tree' and n in W.xz:
             x, z = W.xz[n]
             if not (ESA_BOX[0] < x < ESA_BOX[1] and ESA_BOX[2] < z < ESA_BOX[3]):
                 hh = h32('n', round(x / 90), round(z / 90)); kd = (1, 0, 1, 2)[hh % 4]                                   # (trees the map has one by one: of a kind with their neighbours)
-                point('p', x, z, [kd, tree_size(kd, h32('t', round(x), round(z)))], [0])
+                if FR.is_palm(tg): point('p', x, z, [0, int((12 + h32('t', round(x), round(z)) % 80 / 10.0) * 10)], [1]); counts['frontage: trees the map says are palms, planted palms'] += 1   # (round 7: the map's genus / leaf type)
+                else: point('p', x, z, [kd, tree_size(kd, h32('t', round(x), round(z)))], [0])
+    for wid, (tg, nd) in W.ways.items():                                           # (round 7: a row of trees the map draws as a line — palms where it says so)
+        if tg.get('natural') != 'tree_row' or W.esa(nd): continue
+        P = W.pts(nd)
+        if len(P) < 2 or not near(P): continue
+        for k, (x, z) in enumerate(resample(P, 8.0)):
+            if FR.is_palm(tg): point('p', x, z, [0, int((12 + h32('tr', wid, k) % 80 / 10.0) * 10)], [1])
+            else: kd = (1, 0, 1, 2)[h32('tr', wid) % 4]; point('p', x, z, [kd, tree_size(kd, h32('tr', wid, k))], [0])
+            counts['frontage: trees of tree rows'] += 1
     # the trees and palms, every rule's (along a street, in a median, on a green, the map's own), tested as the lights are
     # (standing.py settle: the audit's test; moved away from the roadway up to 2 m, else not planted) — in both sheets alike
     G = GROUND[0]; moved = {}
@@ -3178,12 +3228,13 @@ def ground_with_cuts(tiles, roads):
                 A['surface given way to an open cut: %s m2' % k] += g.intersection(Ft).area
                 new.extend([v[0]] + outline(q, ox, oz) for q in holes_out(g.difference(F)))
             if k in t: t[k] = new
-        keep = []
-        for v in t.get('b', []):
+        keep, keepx = [], []
+        for v, vx in zip(t.get('b', []), t.get('bx', [None] * len(t.get('b', [])))):
             P = pts(v, 2, 10, ox, oz)
             if len(P) >= 3 and SPolygon(P).buffer(0).intersection(Ft).area > 0.01: A['buildings left out of an open cut'] += 1; continue
-            keep.append(v)
+            keep.append(v); keepx.append(vx)
         if 'b' in t: t['b'] = keep
+        if 'bx' in t: t['bx'] = keepx
         def out_of(x, z):                                                          # (a pole: to the cut's edge and 0.3 m beyond, the nearest way out)
             p = SPoint(x, z); e = F.exterior if F.geom_type == 'Polygon' else None
             from shapely.ops import nearest_points
@@ -3388,6 +3439,11 @@ def main():
     for x0, x1, z0, z1 in WALK_AREAS:
         keep |= {(i, j) for i in range(int(x0 // T), int(x1 // T) + 1) for j in range(int(z0 // T), int(z1 // T) + 1)}
     tiles = {k: v for k, v in tiles.items() if k in keep}
+    # round 7 (frontage.py): the buildings' detail within its reach of a route offered or a place of the atlas, the names'
+    # boards, power lines, poles, walls, fences, hedges, bus stops, the backs of homes; the audits and the table
+    spots = [(s_['car'][0], s_['car'][1]) for p in ATLAS['places'] if p.get('region') == REGION for s_ in p.get('spots', []) if s_.get('car')] + \
+            [(s_['car'][0], s_['car'][1]) for sps in found.values() for s_ in sps]
+    t1 = time.time(); FRONT_AUDIT.update(FRONTAGE[0].finish(tiles, routes, spots, counts)); FRONT_AUDIT['before'] = FRONTAGE[0].before(); print(' frontage (%.0f s):' % (time.time() - t1), FRONT_AUDIT['audit'], flush=True)
     # what stands, against every surface a car is driven on at its height (standing.py; the survey's test of round 7):
     # whole map and the corridor of the two routes he drives (60 m of their lines) — index.json `standing`
     t1 = time.time(); G = SD.Ground(tiles)                                         # (the trees and palms once more against the tiles as written: whatever was laid after build's own pass)
@@ -3408,7 +3464,7 @@ def main():
     for f in os.listdir(os.path.join(out, 'tiles')): os.remove(os.path.join(out, 'tiles', f))
     index, total = [], 0
     for (i, j), t in sorted(tiles.items()):
-        homes = sum(1 for b in t['b'] if b[1] in (0, 1))
+        homes = sum(1 for b in t['b'] if b[1] in (0, 1, 9))
         body = json.dumps(dict(v=1, i=i, j=j, g=1 if homes * 2 > len(t['b']) and len(t['b']) > 20 else 0, **{k: t[k] for k in sorted(t)}), separators=(',', ':'))
         with open(os.path.join(out, 'tiles', f'{i}_{j}.json'), 'w') as f: f.write(body)
         index.append([i, j, len(body), len(t['b'])]); total += len(body)
@@ -3479,7 +3535,7 @@ def main():
         json.dump(dict(note='Written by places/south-bay/data/world.py: do not edit. The spots the bake found for the atlas\'s places at level 1 (a point and its times, no spot): at the kerb of its street (world.py kerb_spot). The shape of an atlas spot.',
                        places={pid: dict(spots=[{k: v for k, v in sp.items() if k != 'kerb'} for sp in sps]) for pid, sps in found.items()}, unplaced=unplaced), f, ensure_ascii=False, indent=1)
     with open(os.path.join(out, 'index.json'), 'w') as f:
-        json.dump(dict(v=1, tile=T, origin=[LAT0, LON0], bounds=bounds, tiles=index, held=HELD_ROUTES, route_audit=ROUTE_AUDIT, feel={k: {q: v['m'][q] for q in FEEL_KEYS} for k, v in sorted(FELT.items())}, signals=S['audit']['signals'], counts={k: round(v) for k, v in counts.items()}, long_spans=LONG_SPANS, steps=STEPS, decks={k: dict(n=len(DK._places(v)), at=[list(q[0]) + [q[1]] for q in DK._places(v)]) for k, v in DECK_AUDIT.items()}, abutments_out=ABUT_OUT, over_walk=OVER_WALK, fill_open=FILL_OPEN, fill_through=FILL_THROUGH, rail_starts=RAIL_STARTS, edge_audit=EDGE_AUDIT, edge_open=EDGE_OPEN, ends_open=ENDS_OPEN, cuts=CUT_AUDIT, standing=STANDING, yellow=YELLOW, streets={k: round(v) for k, v in sorted(S['audit'].items())}), f, separators=(',', ':'))
+        json.dump(dict(v=1, tile=T, origin=[LAT0, LON0], bounds=bounds, tiles=index, held=HELD_ROUTES, route_audit=ROUTE_AUDIT, feel={k: {q: v['m'][q] for q in FEEL_KEYS} for k, v in sorted(FELT.items())}, signals=S['audit']['signals'], counts={k: round(v) for k, v in counts.items()}, long_spans=LONG_SPANS, steps=STEPS, decks={k: dict(n=len(DK._places(v)), at=[list(q[0]) + [q[1]] for q in DK._places(v)]) for k, v in DECK_AUDIT.items()}, abutments_out=ABUT_OUT, over_walk=OVER_WALK, fill_open=FILL_OPEN, fill_through=FILL_THROUGH, rail_starts=RAIL_STARTS, edge_audit=EDGE_AUDIT, edge_open=EDGE_OPEN, ends_open=ENDS_OPEN, cuts=CUT_AUDIT, frontage=FRONT_AUDIT, standing=STANDING, yellow=YELLOW, streets={k: round(v) for k, v in sorted(S['audit'].items())}), f, separators=(',', ':'))
     print(len(index), 'tiles,', total // 1024, 'kB;', dict(counts))
     print(' the hotel place\'s own streets: %d squares, %d kB; its cars\' lanes:' % (len(place), len(body) // 1024), ['%d m at %.1f m/s, stops %s' % (len(l['p']) - 2, l['v'], l['stops']) for l in lanes])
     print(' roads eased into curves: %d (of their points %d moved, %.2f m at most; %d added)' % W.eased)
