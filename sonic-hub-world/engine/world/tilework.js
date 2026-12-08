@@ -8,6 +8,8 @@
    lanes' left / right edge is drawn in (decimetres), bits 48 / 49 an open cut's left / right side a planted slope */
 export const deckBits = v => ({ med: Math.floor(v / 2147483648) % 2, ll: (Math.floor(v / 4294967296) % 256) / 10, lr: (Math.floor(v / 1099511627776) % 256) / 10, slope: Math.floor(v / 281474976710656) % 4 });
 export function makeBuilder() {
+  // (the same decoder again inside: tiles.js runs this function's own text in a Worker, where nothing outside it exists)
+  const deckBits = v => ({ med: Math.floor(v / 2147483648) % 2, ll: (Math.floor(v / 4294967296) % 256) / 10, lr: (Math.floor(v / 1099511627776) % 256) / 10, slope: Math.floor(v / 281474976710656) % 4 });
   const T = 500;
   const lin = v => Math.pow(v / 255, 2.2), hex = s => [lin(parseInt(s.slice(1, 3), 16)), lin(parseInt(s.slice(3, 5), 16)), lin(parseInt(s.slice(5, 7), 16))];
   const hash = (a, b, c) => { let h = (Math.imul(a | 0, 374761393) + Math.imul(b | 0, 668265263) + Math.imul(c | 0, 1274126177)) | 0; h = Math.imul(h ^ (h >>> 13), 1274126177); return (h ^ (h >>> 16)) >>> 0; };
