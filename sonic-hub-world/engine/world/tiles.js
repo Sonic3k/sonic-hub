@@ -225,22 +225,23 @@ export function setupTiles(scene, o) {
      travel the sign faces), the post's distance from the lanes' edge (cm), words…]: 0 the entrance package at an
      on-ramp's foot, 1 an exit's overhead panel on one post (and the next exit's beside it), 2 the gore's EXIT panel */
   const FACES = new Map();
-  /** a panel's face, once a set of words: its rows of plain letters (the one place letters are drawn) → { mat, w, h } */
+  /** a panel's face, once a set of words: its rows of plain letters [words, their height in metres] on a panel hM metres
+      high, as wide as its words need (the one place letters are drawn) → { mat, w, h } */
   function signFace(rows, bg, fg, hM) {
     const key = JSON.stringify([rows, bg, fg, hM]); if (FACES.has(key)) return FACES.get(key);
-    const PX = 96, c = document.createElement('canvas'), ctx = c.getContext('2d'), font = px => `bold ${px}px Arial, Helvetica, sans-serif`;
-    let wide = 0; for (const [txt, sz] of rows) { ctx.font = font(PX * sz); wide = Math.max(wide, ctx.measureText(txt).width); }
-    const H = Math.round(hM * PX * 1.6), W = Math.min(2048, Math.max(Math.round(H * 0.9), Math.ceil(wide + PX * 0.8)));
+    const PX = 150, c = document.createElement('canvas'), ctx = c.getContext('2d'), font = px => `bold ${px}px Arial, Helvetica, sans-serif`;   // (PX: canvas pixels a metre)
+    let wide = 0; for (const [txt, sz] of rows) { ctx.font = font(PX * sz * 1.4); wide = Math.max(wide, ctx.measureText(txt).width); }
+    const H = Math.round(hM * PX), W = Math.min(2048, Math.max(Math.round(H * 0.9), Math.ceil(wide + PX * 0.6)));
     c.width = W; c.height = H;
     ctx.fillStyle = bg; ctx.fillRect(0, 0, W, H); ctx.strokeStyle = fg; ctx.lineWidth = Math.max(3, H * 0.025); ctx.strokeRect(ctx.lineWidth, ctx.lineWidth, W - 2 * ctx.lineWidth, H - 2 * ctx.lineWidth);
     ctx.fillStyle = fg; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    const tot = rows.reduce((a, [, sz]) => a + sz * 1.15, 0); let y = H / 2 - tot * PX / 2;
+    const tot = rows.reduce((a, [, sz]) => a + sz * 1.6, 0); let y = H / 2 - tot * PX / 2;      // (a row: its capitals sz high — the font's size 1.4 × — and a gap)
     for (const [txt, sz] of rows) {
-      const h = sz * PX * 1.15; y += h / 2;
+      const h = sz * PX * 1.6; y += h / 2;
       if (txt === '↗' || txt === '↖' || txt === '↙') {                               // an arrow: a shaft and a head, drawn
-        ctx.save(); ctx.translate(W / 2, y); ctx.rotate(txt === '↗' ? -Math.PI / 4 : txt === '↖' ? -3 * Math.PI / 4 : 3 * Math.PI / 4); const L = sz * PX * 0.5;
+        ctx.save(); ctx.translate(W / 2, y); ctx.rotate(txt === '↗' ? -Math.PI / 4 : txt === '↖' ? -3 * Math.PI / 4 : 3 * Math.PI / 4); const L = sz * PX * 0.7;
         ctx.fillRect(-L, -L * 0.12, L * 1.3, L * 0.24); ctx.beginPath(); ctx.moveTo(L, 0); ctx.lineTo(L * 0.3, -L * 0.45); ctx.lineTo(L * 0.3, L * 0.45); ctx.closePath(); ctx.fill(); ctx.restore();
-      } else { ctx.font = font(sz * PX); ctx.fillText(txt, W / 2, y + sz * PX * 0.04, W - PX * 0.4); }
+      } else { ctx.font = font(sz * PX * 1.4); ctx.fillText(txt, W / 2, y + sz * PX * 0.06, W - PX * 0.3); }
       y += h / 2;
     }
     const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 4;
@@ -251,27 +252,27 @@ export function setupTiles(scene, o) {
     for (const s of fs) {
       const [kind, cx, cz, hc, ad, armc] = s, W_ = s.slice(6), x = cx / 100, z = cz / 100, h = hc / 100, a = ad / 10 * Math.PI / 180, ux = Math.cos(a), uz = Math.sin(a);
       const box = (px, py, pz, sx, sy, sz, rot) => { const m = new THREE.Mesh(new THREE.BoxGeometry(sx, sy, sz), SIGN_BACK); m.position.set(px, py, pz); m.rotation.set(0, rot, 0); m.castShadow = true; m.matrixAutoUpdate = false; m.updateMatrix(); m.name = 'freeway sign'; grp.add(m); };
-      const face = (f, px, py, pz) => {                                              // facing the traffic that comes (−travel), its back grey
-        const m = new THREE.Mesh(new THREE.PlaneGeometry(f.w, f.h), f.mat); m.position.set(px - ux * 0.03, py, pz - uz * 0.03); m.rotation.set(0, Math.atan2(-ux, -uz), 0); m.matrixAutoUpdate = false; m.updateMatrix(); m.name = 'freeway sign face'; grp.add(m);
-        box(px, py, pz, f.w, f.h, 0.05, Math.atan2(-ux, -uz)); };
+      const face = (f, px, py, pz, d = 0.1) => {                                     // facing the traffic that comes (−travel), d in front of its post or arm, its back grey
+        const m = new THREE.Mesh(new THREE.PlaneGeometry(f.w, f.h), f.mat); m.position.set(px - ux * (d + 0.03), py, pz - uz * (d + 0.03)); m.rotation.set(0, Math.atan2(-ux, -uz), 0); m.matrixAutoUpdate = false; m.updateMatrix(); m.name = 'freeway sign face'; grp.add(m);
+        box(px - ux * d, py, pz - uz * d, f.w, f.h, 0.05, Math.atan2(-ux, -uz)); };
       const yaw = Math.atan2(-ux, -uz);
       if (kind === 0) {                                                              // FREEWAY ENTRANCE · the route's number and direction · an arrow (SEEN.md A), on one post
         const [w0, num, dir] = W_, top = 3.9;
         box(x, top / 2, z, 0.1, top, 0.1, yaw);
-        const f1 = signFace([['FREEWAY', 0.5], ['ENTRANCE', 0.5]], GREEN, WHITE, 0.9), f2 = signFace([[num || '', 0.95], [dir || '', 0.42]], WHITE, BLACK, 1.1), f3 = signFace([['↙', 0.9]], WHITE, BLACK, 0.6);   // (SEEN.md A: a white panel, a down-left arrow — towards the ramp's lane beside the post)
+        const f1 = signFace([['FREEWAY', 0.2], ['ENTRANCE', 0.2]], GREEN, WHITE, 0.75), f2 = signFace([[num || '', 0.4], [dir || '', 0.15]], WHITE, BLACK, 1.0), f3 = signFace([['↙', 0.35]], WHITE, BLACK, 0.6);   // (SEEN.md A: a white panel, a down-left arrow — towards the ramp's lane beside the post)
         let y = top - f1.h / 2; face(f1, x - uz * 0.0, y, z); y -= f1.h / 2 + 0.05 + f2.h / 2; if (num) { face(f2, x, y, z); y -= f2.h / 2 + 0.05 + f3.h / 2; } face(f3, x, y, z);
       } else if (kind === 1) {                                                       // an overhead panel on one post, its arm over the outer lanes (SEEN.md D)
         const [tab, dest, num, adv, dist, sd] = W_, side = sd === 'side:left' ? -1 : 1, lx = uz * side, lz = -ux * side;   // (l: from the post towards the lanes)
-        const base = Math.min(0, h), clear = h + 5.5, f = signFace([[dest || '', 0.42]].concat(num ? [[num, 0.42]] : []).concat([[side > 0 ? '↗' : '↖', 0.6]]), GREEN, WHITE, 2.6);
-        const ft = signFace([[tab, 0.6]], GREEN, WHITE, 0.6), a_ = adv.slice(4), fa = a_ ? signFace([[a_, 0.42], [dist, 0.36]], GREEN, WHITE, 2.2) : null;
+        const base = Math.min(0, h), clear = h + 5.5, f = signFace([[dest || '', 0.4]].concat(num ? [[num, 0.4]] : []).concat([[side > 0 ? '↗' : '↖', 0.45]]), GREEN, WHITE, num ? 2.6 : 2.1);
+        const ft = signFace([[tab, 0.3]], GREEN, WHITE, 0.6), a_ = adv.slice(4), fa = a_ ? signFace([[a_, 0.4], [dist, 0.3]], GREEN, WHITE, 1.9) : null;
         const off = armc / 100, d1 = off + 1.83, d2 = d1 + f.w / 2 + 0.6 + (fa ? fa.w / 2 : 0), arm = (fa ? d2 + fa.w / 2 : d1 + f.w / 2) + 0.3;
         box(x, (base + clear + 3.2) / 2, z, 0.5, clear + 3.2 - base, 0.5, yaw);
         box(x + lx * arm / 2, clear + 2.9, z + lz * arm / 2, 0.3, 0.3, arm, Math.atan2(lx, lz));
         box(x + lx * arm / 2, clear + 0.4, z + lz * arm / 2, 0.2, 0.2, arm, Math.atan2(lx, lz));
-        face(f, x + lx * d1, clear + f.h / 2, z + lz * d1); face(ft, x + lx * (d1 + f.w / 2 - ft.w / 2), clear + f.h + ft.h / 2 + 0.02, z + lz * (d1 + f.w / 2 - ft.w / 2));
-        if (fa) face(fa, x + lx * d2, clear + 0.2 + fa.h / 2, z + lz * d2);
+        face(f, x + lx * d1, clear + f.h / 2, z + lz * d1, 0.2); face(ft, x + lx * (d1 + f.w / 2 - ft.w / 2), clear + f.h + ft.h / 2 + 0.02, z + lz * (d1 + f.w / 2 - ft.w / 2), 0.2);
+        if (fa) face(fa, x + lx * d2, clear + 0.2 + fa.h / 2, z + lz * d2, 0.2);
       } else {                                                                       // the gore's EXIT panel
-        const [w0, ref] = W_, f = signFace([['EXIT', 0.5]].concat(ref ? [[ref, 0.42]] : []), GREEN, WHITE, ref ? 1.0 : 0.6);
+        const [w0, ref] = W_, f = signFace([['EXIT', 0.25]].concat(ref ? [[ref, 0.2]] : []), GREEN, WHITE, ref ? 0.9 : 0.6);
         box(x, 1.2, z, 0.08, 2.4, 0.08, yaw); face(f, x, 2.1 + f.h / 2, z);
       }
     }
