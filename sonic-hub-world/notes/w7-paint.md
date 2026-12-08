@@ -82,3 +82,17 @@ Cause: tilework.js draws per deck piece its own edges and lane lines only; nothi
 
 ## Bakes
 - bake 1 (9/12 00:16–00:32, commit 2689631): as above.
+- 47d8ddf: tilework.js — deckBits defined inside makeBuilder (the Worker builds from the function's text; since 3fe60ea
+  every tile with a deck failed in the page: `failed` 8–17 tiles round the freeway, empty pictures). All 199 tiles build
+  the Worker's way (scratch workertest.mjs).
+
+## Checks
+- PART=routes ROUTES=att-anza-1a,att-anza-2a (after 47d8ddf): 65 of 65 PASS (chk-routes2.log). (The run before the
+  mend, chk-routes1.log: FAIL "the ground streams without a failure" ×2 and "the wheels are on its decks" — the deck
+  tiles failing in the page, not the paint.)
+
+## Pictures (/home/claude/esa/w7/paint/pics; sheet.mjs = tools/w7_sheet.mjs waiting for the squares; before = a copy of
+the tree with 3fe60ea's tiles and the mended page, beforetree/)
+- before2/, after1/: the survey's spots S05–S16, S23 from above (70 m) and from the eye 60 m before.
+- before3/, after2/: centred on each terminal's neutral area; S05-package-eye.
+- after3/: the entrance package and the exit panels close.
