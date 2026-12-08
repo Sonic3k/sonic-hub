@@ -970,7 +970,8 @@ def build(W, bounds):
                     cut = (a + b) / 2; pp = pp[:k + 1] + [at(r['p'], r['cl'], cut)[0]] + pp[k + 1:]; break
             cl = lens(pp); ys = [HT.height(r['hp'], d) if r['hp'] else 0.0 for d in cl]; fl = [3] * len(pp)
             for k, d in enumerate(cl):
-                if ys[k] <= HT_UP and paved(pp[k][0], pp[k][1], 0.05): fl[k] = 8
+                if ys[k] <= HT_UP and (r['id'] in HELD or ys[k] >= -0.05) and paved(pp[k][0], pp[k][1], 0.05):
+                    fl[k] = 8 | (3 if any(0 <= k2 < len(ys) and ys[k2] < -0.05 for k2 in (k - 1, k + 1)) else 0)   # (a foot on the street: not drawn; where the ramp comes up out of a cut onto it, the cut's walls run on to that point — bakes 7, 8 left a cut's side open)
         # a wall of fill stands to within a metre of where its foot meets paving, not a whole piece (6 m) short of it: where
         # the foot of a side goes from paving to free ground within a piece, a point is put there (the on-ramp from
         # Inglewood Ave at (3100, 3586) had 5.6 m of its side left without a wall, its deck hanging over the verge, because
