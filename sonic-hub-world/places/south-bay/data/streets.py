@@ -945,7 +945,8 @@ def layout(W, roads, service, drives=(), median_w=None, islands=None, crosswalks
                 far = max([((q[0] - l['P'][0]) * u[0] + (q[1] - l['P'][1]) * u[1]) for q in (j['outline'] or [])] or [8.0])
                 px, pz = l['P'][0] + u[0] * (far + 1.3) + rt[0] * (r['hw'] + 1.4), l['P'][1] + u[1] * (far + 1.3) + rt[1] * (r['hw'] + 1.4)
                 poles.append((px, pz, math.degrees(math.atan2(u[1], u[0])), r['hw'] + 0.9, 0 if abs(u[1]) >= abs(u[0]) else 1, j['sig'],
-                              dict(u=u, rt=rt, line=(p0, p1), P=l['P'], far=far, ctl=j['ctl'], legs=len(j['legs']), road=r['id'], name=r['name'], cls=r['cls'], v=r.get('v'))))
+                              dict(u=u, rt=rt, line=(p0, p1), P=l['P'], far=far, ctl=j['ctl'], legs=len(j['legs']), road=r['id'], name=r['name'], cls=r['cls'], v=r.get('v'),
+                                   cross=next((l2['r']['name'] for l2 in j['legs'] if l2['r']['name'] and l2['r']['name'] != r['name'] and abs(l2['d'][0] * u[0] + l2['d'][1] * u[1]) < 0.7), ''))))
 
     # ── the crosswalks, painted ──
     for line, style in xings:

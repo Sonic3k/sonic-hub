@@ -56,8 +56,10 @@ TILE (lengths in decimetres, local to the tile's north-west corner; angles in de
                                     its arm reaches) 4 stop sign (a: the way it faces) 5 a parked car (a: the way its
                                     nose points; s: which colour)
   q  [[x, z, a, height, kind]]      the piers under the decks (a: along the deck; kind as e), none standing in a road
-  s  [[x, z, a, arm, group, junction]]   signal poles: a = the way the traffic it governs travels; the arm reaches
-                                    to that traffic's left; group 0 north–south 1 east–west
+  s  [[x, z, a, arm, group, junction, name?]]   signal poles: a = the way the traffic it governs travels; the arm reaches
+                                    to that traffic's left; group 0 north–south 1 east–west; name: the street-name blade
+                                    on its arm, a number in the tile's `sn` (the cross street's words, plain capitals)
+  sn [words, …]                     the street-name blades' words of this tile's signal poles
 
 Roads bend. The map draws a bend as a few straight strokes; before anything is made of the roads, World.curve eases
 each road's line into a curve (no point of it moved further than a metre; where roads meet nothing moves).
@@ -1151,6 +1153,11 @@ def build(W, bounds):
         if not PLACED_THINGS: place_standing()
         for key, x, z, rest, head in PLACED_THINGS:
             if key == 'p' and head[0] in (2, 3) and own_box(x, z): continue
+            if key == 's' and len(rest) > 4:                                       # (a street-name blade: its words go in the tile's list `sn`, the pole keeps their number)
+                if not inb(x, z): continue
+                names = SHEET[0][(int(math.floor(x / T)), int(math.floor(z / T)))]['sn']
+                if rest[4] not in names: names.append(rest[4])
+                rest = rest[:4] + [names.index(rest[4])]
             point(key, x, z, rest, head)
             if SHEET[1] is None: counts[{'s': 'signal poles', 2: 'street lights', 3: 'street lights on utility poles', 4: 'stop signs'}[key if key == 's' else head[0]]] += 1
     LIGHT_SEEDS, PLACED_THINGS, GROUND = [], [], []

@@ -245,7 +245,13 @@ NEAR_SIDE = (-10.0, 6.0)   # m past the limit line: where a supplemental near-si
 POLE_REACH = 20.0         # m: how far from where the search begins a signal pole's kerb may be
 NOT_BUILT = []             # [kind, x, z]: where a thing found no legal place (index.json `standing.not_built`)
 
-def _deg(v):return int(round(math.degrees(math.atan2(v[1], v[0]))))
+# a street-name blade on a mast arm: the cross street's name as the map has it, in plain capitals, its kind and side of
+# town shortened as street signs shorten them (USPS Publication 28's abbreviations — from memory, not read)
+SHORT = {'Street': 'ST', 'Avenue': 'AVE', 'Boulevard': 'BLVD', 'Drive': 'DR', 'Road': 'RD', 'Place': 'PL', 'Lane': 'LN',
+         'Court': 'CT', 'Highway': 'HWY', 'Parkway': 'PKWY', 'Way': 'WAY', 'North': 'N', 'South': 'S', 'East': 'E', 'West': 'W'}
+def blade_name(name): return ' '.join(SHORT.get(w, w.upper()) for w in name.split())
+
+def _deg(v): return int(round(math.degrees(math.atan2(v[1], v[0]))))
 
 def place(G, lights, signs, poles, A, upoles=()):
     """→ [(tile key, x, z, rest, head)] for world.py's point(): every light, STOP post and signal pole at a legal place
@@ -320,9 +326,9 @@ def place(G, lights, signs, poles, A, upoles=()):
                         if best is not None and e >= best[0]: break
                         if G.legal(px, pz, POLE_R, POLE_H) is None: best = (e, px, pz, la); break
             return best
-        def put(best):
+        def put(best, blade=True):
             _, px, pz, la = best; arm = max(2.0, min(15.0, la - (lat[0] + 1.8)))
-            out.append(('s', px, pz, [int(round(a)), int(round(arm * 10)), grp, sig], ()))
+            out.append(('s', px, pz, [int(round(a)), int(round(arm * 10)), grp, sig] + ([blade_name(info['cross'])] if blade and info.get('cross') else []), ()))
         # the far side: past the crossing as the old rule had it, but no further than the faces may hang (4D.14)
         best = find(max(NEAR_MIN + 1.0, min(FAR_MAX - 2.0, lo0)), NEAR_MIN, FAR_MAX)
         if best is not None: put(best); A['standing: signal poles'] += 1; continue
@@ -330,7 +336,7 @@ def place(G, lights, signs, poles, A, upoles=()):
         # by the limit line (4D.14 ¶01A.2: "unless a supplemental near-side signal face is provided"; ¶03 as near as practical)
         far = find(max(NEAR_MIN + 1.0, min(FAR_WIDE - 2.0, lo0)), NEAR_MIN, FAR_WIDE); near = find(NEAR_SIDE[1] - 2.0, *NEAR_SIDE)
         if far is not None and near is not None:
-            put(far); put(near); A['standing: signal poles'] += 2; A['standing: signal approaches wider than 180 ft: far pole and a near-side face'] += 1; continue
+            put(far); put(near, False); A['standing: signal poles'] += 2; A['standing: signal approaches wider than 180 ft: far pole and a near-side face'] += 1; continue
         A['standing: signal poles not built (no legal place on the far right within %.0f m)' % POLE_REACH] += 1; NOT_BUILT.append(['signal pole', round(x0, 1), round(z0, 1), 'far' if far is None else 'near side'])
     return out
 
