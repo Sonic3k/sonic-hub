@@ -63,6 +63,7 @@ class Ground:
     kerb and back edges), corners (the same), what is raised (medians, islands, corners, cut outlines), buildings"""
     def __init__(self, tiles, service=(), built=None):
         self.built = built                                               # (world.py's test of the map's buildings, where the tiles have none yet)
+        self.have = {k for k, t in tiles.items() if t.get('k') or t.get('o') or t.get('b')}   # (the squares with ground built: beyond them nothing stands, nor is counted)
         self.roads, self.rkind, self.decks, self.walks, self.corners, self.raised, self.blds = [], [], [], [], [], [], []
         for (ti, tj), t in sorted(tiles.items()):
             ox, oz = ti * T, tj * T
@@ -181,6 +182,8 @@ class Ground:
         if self.in_building(x, z, r): return 'building'
         return None
 
+    def here(self, x, z): return (int(math.floor(x / T)), int(math.floor(z / T))) in self.have
+
     def in_building(self, x, z, r):
         if self.built is not None and any(self.built(x + dx, z + dz) for dx, dz in ((0, 0), (r, 0), (-r, 0), (0, r), (0, -r))): return True
         if self.bt is None: return False
@@ -236,6 +239,7 @@ SLIDE = (0.0, 2.0, -2.0, 4.0, -4.0, 6.0, -6.0, 8.0, -8.0)                  # m a
 SIGN_SLIDE = (0.0, -1.0, -2.0, 1.0, -3.0, -4.0, 2.0, -6.0)                # m along a STOP sign's approach (− back from the crossing)
 
 ON_POLE_ALONG, ON_POLE_BACK, UPOLE_R = 22.0, 5.0, 0.18   # m: a utility pole a light may hang on — within half a spacing along, up to 5 m behind the kerb; its radius (frontage: kind 3)
+LIGHT_REACH = 3.5          # m: how far from where the rule asks a light's kerb may be
 POLE_REACH = 20.0         # m: how far from where the search begins a signal pole's kerb may be
 NOT_BUILT = []             # [kind, x, z]: where a thing found no legal place (index.json `standing.not_built`)
 
@@ -265,25 +269,29 @@ def place(G, lights, signs, poles, A, upoles=()):
                 kk = G.kerbs_near(px, pz, 8.0, corners=False); a = _deg((-n[0], -n[1]))
                 if kk: K = nearest_points(kk[0][1], Point(px, pz))[0]; a = _deg((K.x - px, K.y - pz))
                 out.append(('p', px, pz, [a, 0], [3])); A['standing: street lights hung on a utility pole'] += 1; continue
+        whys = set()
+        if not G.here(*kerb[min(len(kerb) - 1, max(0, next((k for k in range(len(kl)) if kl[k] >= d), len(kl) - 1)))]): continue
         for ds in SLIDE:
             dd = d + ds
             if not (0.0 <= dd <= kl[-1]): continue
             i = max(0, min(len(kerb) - 2, next((k for k in range(len(kl) - 1) if kl[k + 1] >= dd), len(kl) - 2)))
             t = (dd - kl[i]) / max(1e-9, kl[i + 1] - kl[i]); x = kerb[i][0] + (kerb[i + 1][0] - kerb[i][0]) * t; z = kerb[i][1] + (kerb[i + 1][1] - kerb[i][1]) * t
             f = (kerb[i + 1][0] - kerb[i][0], kerb[i + 1][1] - kerb[i][1]); fl = math.hypot(*f) or 1.0; n = (-f[1] / fl * side, f[0] / fl * side)
-            px, pz, m, why = G.at_kerb(x, z, n, LIGHT_R, LIGHT_H, reach=3.5)
+            px, pz, m, why = G.at_kerb(x, z, n, LIGHT_R, LIGHT_H, reach=LIGHT_REACH); whys.add(why)
             if px is not None: done = (px, pz, m); break
-        if done is None: A['standing: street lights not built (no legal place within 8 m of where the rule asks)'] += 1; NOT_BUILT.append(['street light', round(x, 1), round(z, 1)]); continue
+        if done is None: A['standing: street lights not built (no legal place within 8 m of where the rule asks)'] += 1; NOT_BUILT.append(['street light', round(x, 1), round(z, 1), ' / '.join(sorted(w for w in whys if w))]); continue
         px, pz, m = done; out.append(('p', px, pz, [_deg((-m[0], -m[1])), 0], [2])); A['standing: street lights'] += 1
     for sg in signs:                                                          # a STOP sign: the kerb on its approach's right, by its limit line
-        x0, z0, a, rt, back = sg; done = None
+        x0, z0, a, rt, back = sg; done = None; whys = set()
+        if not G.here(x0, z0): continue
         for ds in SIGN_SLIDE:
             x, z = x0 - back[0] * ds, z0 - back[1] * ds                       # (back: the arm's way out from the crossing: ds < 0 is further from it)
-            px, pz, m, why = G.at_kerb(x, z, rt, SIGN_R, SIGN_H, reach=4.0, side=max(0.0, SIGN_EDGE + SIGN_PLATE - KERB_CLEAR), corners=True, facing=0.3)
+            px, pz, m, why = G.at_kerb(x, z, rt, SIGN_R, SIGN_H, reach=4.0, side=max(0.0, SIGN_EDGE + SIGN_PLATE - KERB_CLEAR), corners=True, facing=0.3); whys.add(why)
             if px is not None: done = (px, pz); break
-        if done is None: A['standing: STOP signs not built (no legal place within 6 m)'] += 1; NOT_BUILT.append(['sign post', round(x0, 1), round(z0, 1)]); continue
+        if done is None: A['standing: STOP signs not built (no legal place within 6 m)'] += 1; NOT_BUILT.append(['sign post', round(x0, 1), round(z0, 1), ' / '.join(sorted(w for w in whys if w))]); continue
         out.append(('p', done[0], done[1], [int(round(a)), 0], [4])); A['standing: STOP signs'] += 1
     for x0, z0, a, arm0, grp, sig, info in poles:                             # a signal pole: past the crossing, on its approach's right
+        if not G.here(x0, z0): continue
         u, rt, (p0, p1), P = info['u'], info['rt'], info['line'], info['P']
         lat = sorted(((q[0] - P[0]) * rt[0] + (q[1] - P[1]) * rt[1]) for q in (p0, p1)); M = ((p0[0] + p1[0]) / 2, (p0[1] + p1[1]) / 2)
         lo0 = (x0 - M[0]) * u[0] + (z0 - M[1]) * u[1]                     # (the old rule's place: how far past the limit line its heads hung)
@@ -318,7 +326,7 @@ def settle(G, kind, x, z, r, h):
     """a tree or a palm that its own rule (world.py: along a street, in a median, in a lot) put where the audit finds it
     in or at a roadway, or narrowing a walk: moved straight away from the nearest roadway by up to 2 m to where it is legal
     (the same test), else not planted → (x, z, moved) or None"""
-    if G.test(kind, x, z, r, h) is None: return x, z, False
+    if G.test(kind, x, z, r + Q, h) is None: return x, z, False                # (with the tiles' decimetre: true of the tiles too)
     pt = Point(x, z); best = None
     for i in G.rt.query(pt.buffer(3.0)):
         g = G.roads[i]; d = g.distance(pt) if not g.contains(pt) else -g.exterior.distance(pt)
