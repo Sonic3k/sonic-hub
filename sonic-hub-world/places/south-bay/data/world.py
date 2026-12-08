@@ -111,6 +111,16 @@ def h32(*a): return int(hashlib.md5('|'.join(map(str, a)).encode()).hexdigest()[
 
 from geom import lens, at, sub, keep, unit, right, normals, offset, rdp, ring, clip, clipn, resample
 import streets as ST
+import standing as SD
+# The yellow change interval by the approach's posted (or prima facie) speed, mph → s: CA MUTCD Table 4D-101.b(CA) as
+# printed in the 2026 edition's text (Caltrans, read 8/12/2026; "inclusive of the 7 mph added for speeds equal to 30 mph or
+# higher and 10 mph for speeds equal to or lower than 25 mph" — the same rule as the 2014 edition's 4D.26 ¶14c, read; the
+# 2014 edition's own Table 4D-102(CA) is an image there: not read). T = 1 s + V / (2 · 10 ft/s²).
+YELLOW_BY_MPH = {15: 3.0, 20: 3.2, 25: 3.6, 30: 3.7, 35: 4.1, 40: 4.4, 45: 4.8, 50: 5.2, 55: 5.5, 60: 5.9}
+YELLOW = {}                               # junction (str) → [group 0, group 1] seconds (index.json `yellow`)
+STANDING = {}                            # index.json `standing`: standing.py's audit of everything that stands, and what the placing could not build
+CORRIDOR_ROUTES = ('esa-att', 'att-anza-1a', 'att-anza-1b', 'att-anza-1c', 'att-anza-2a', 'att-anza-2b', 'att-anza-2c')   # round 7's two routes: the audits' corridor
+LIGHT_EVERY = 44.0                       # m between street lights along a walk's run (GUESSED: the map has no highway=street_lamp here; standing.py)
 import heights as HT
 import decks as DK
 from shapely.geometry import Polygon as SPolygon, Point as SPoint, LineString as SLine, box as sbox   # (pip install shapely: where a pier may stand)
@@ -390,6 +400,13 @@ def build(W, bounds):
             (ax, az), i = at(r['p'], r['cl'], a); (bx, bz), _ = at(r['p'], r['cl'], b); ux, uz = unit(bx - ax, bz - az); wl, wr = tw / 2 + shl, tw / 2 + shr
             GROUND_DECKS.append(([(ax + uz * wl, az - ux * wl), (bx + uz * wl, bz - ux * wl), (bx - uz * wr, bz + ux * wr), (ax - uz * wr, az + ux * wr)], 0))
     S = ST.layout(W, roads, service, DRIVES + [m[:3] for m in MOUTHS], MEDIAN_W, ISLANDS, CROSSWALKS, WALKS, MEDIANS, decks=GROUND_DECKS)
+    # each signal's yellow, per junction and group: the longest its approaches' posted speeds ask (the map's maxspeed, else
+    # the class's: ROAD) — CA MUTCD Table 4D-101.b(CA), YELLOW_BY_MPH (index.json `yellow`; engine/world/signals.js)
+    YELLOW.clear()
+    for *_, grp, sig, info in S['poles']:
+        mph = 5 * int(round((info.get('v') or 11.2) / 0.44704 / 5)); y =YELLOW_BY_MPH[max(15, min(60, mph))]
+        ys = YELLOW.setdefault(str(sig), [0.0, 0.0]); ys[grp] = max(ys[grp], y)
+    HAUDIT.update({'signals: yellows timed (junction groups)': sum(1 for ys in YELLOW.values() for y in ys if y)})
     # where streets meet, the paving stops at a raised deck's edge: a crossing paved out between a divided road's two
     # roadways reached under the two ramps up from Atwood Way (to their merge 33 m off), and their edges had no wall to
     # stand on — the dark block at the left of every route's first metres up. Under a deck more than 0.25 m up the ground
@@ -1095,12 +1112,20 @@ def build(W, bounds):
                             if hh % 100 < 34 and not own(x, z) and clear(x, z, math.degrees(math.atan2(f[1], f[0])), ri, r['layer']):
                                 point('p', x, z, [int(round(math.degrees(math.atan2(side * f[1], side * f[0])))), (hh >> 12) % 10], [5]); counts['cars at the kerb'] += 1
                             d += 6.4
-                    if r['cls'] in ('trunk', 'primary', 'secondary', 'tertiary'):
+                    if SHEET[1] is not None: pass
+                    elif LAMPS.get(ri):
+                        # the map's own street lamps (highway=street_lamp) along this way: one at each, on its side, where
+                        # the drawn kerb lets it stand (place_standing) — and no other on this way
+                        kerb = offset(seg, side * (r['hw'] + 0.6)); kl = lens(kerb)
+                        for sd, d in LAMPS[ri]:
+                            if sd == side and a <= d <= b: LIGHT_SEEDS.append((kerb, kl, max(0.0, min(kl[-1], d - a)), side, r['id']))
+                    elif r['cls'] in ('trunk', 'primary', 'secondary', 'tertiary') and r['tg'].get('lit') != 'no':
+                        # else a light every LIGHT_EVERY along each walk's run (GUESSED), looked for from the way's line out
+                        # on its side; where it stands is the drawn kerb's (place_standing)
                         kerb = offset(seg, side * (r['hw'] + 0.6)); kl = lens(kerb); d = 9.0 if side > 0 else 31.0
                         while d < kl[-1] - 2:
-                            (x, z), i = at(kerb, kl, d); f = unit(kerb[i + 1][0] - kerb[i][0], kerb[i + 1][1] - kerb[i][1]); rt = right(f)
-                            if not own(x, z): point('p', x, z, [int(round(math.degrees(math.atan2(-side * rt[1], -side * rt[0])))), 0], [2])
-                            d += 44.0
+                            LIGHT_SEEDS.append((kerb, kl, d, side, r['id']))
+                            d += LIGHT_EVERY
         for (x, z), name in S['medians']:                                               # palms down the planted medians that have them
             hh = h32('t', round(x), round(z))
             if name in MEDIANS and 'tree' in MEDIANS[name]: point('p', x, z, [MEDIANS[name]['tree'], tree_size(MEDIANS[name]['tree'], hh)], [0])
@@ -1123,8 +1148,35 @@ def build(W, bounds):
         for kind, x, z, a in S['figures']:
             i, j = int(math.floor(x / T)), int(math.floor(z / T))
             if inb(x, z): SHEET[0][(i, j)]['y'].append([kind, int(round((x - i * T) * 100)), int(round((z - j * T) * 100)), int(round(a))])
-        for x, z, a, arm, grp, ji in S['poles']: point('s', x, z, [int(round(a)), int(round(arm * 10)), grp, ji]); counts['signal poles'] += 1
-        for x, z, a in S['signs']: point('p', x, z, [int(round(a)), 0], [4]); counts['stop signs'] += 1
+        if not PLACED_THINGS: place_standing()
+        for key, x, z, rest, head in PLACED_THINGS:
+            if key == 'p' and head[0] == 2 and own_box(x, z): continue
+            point(key, x, z, rest, head)
+            if SHEET[1] is None: counts[{'s': 'signal poles', 2: 'street lights', 4: 'stop signs'}[key if key == 's' else head[0]]] += 1
+    LIGHT_SEEDS, PLACED_THINGS, GROUND = [], [], []
+    LAMPS = collections.defaultdict(list)                                          # road index → [(side, metres along)]: the map's street lamps, each given to the nearest street on the ground it stands beside
+    rid_ri = {r['id']: ri for ri, r in enumerate(roads)}
+    for nid, tg in W.ntag.items():
+        if tg.get('highway') != 'street_lamp' or nid not in W.xz: continue
+        x, z = W.xz[nid]; best = None
+        for ax, az, bx, bz, hw, tag in seggrid.get((int(math.floor(x / CELL)), int(math.floor(z / CELL))), ()):
+            ri = rid_ri.get(tag)
+            if ri is None or roads[ri]['bridge']: continue
+            dd, t = ST.seg_dist((x, z), (ax, az), (bx, bz))
+            if hw - 1.0 <= dd <= hw + 10.0 and (best is None or dd - hw < best[0]): best = (dd - hw, ri, (ax, az), (bx, bz), t)
+        if best is None: counts['standing: the map\'s street lamps by no street'] += 1; continue
+        _, ri, A_, B_, t = best; r = roads[ri]; k = next(k for k in range(len(r['p']) - 1) if r['p'][k] == A_ and r['p'][k + 1] == B_)
+        side = 1 if (B_[0] - A_[0]) * (z - A_[1]) - (B_[1] - A_[1]) * (x - A_[0]) > 0 else -1
+        LAMPS[ri].append((side, r['cl'][k] + (r['cl'][k + 1] - r['cl'][k]) * t)); counts['standing: the map\'s street lamps'] += 1
+    def own_box(x, z): return ESA_BLOCK[0] < x < ESA_BLOCK[1] and ESA_BLOCK[2] < z < ESA_BLOCK[3]
+    def place_standing():
+        """the lights, the STOP posts and the signal poles, each from the drawn kerb and tested (standing.py), once: the
+        hotel place's sheet takes the world's"""
+        G = SD.Ground({k: v for k, v in tiles.items()}, service, built); A = S['audit']; GROUND[:] = [G]
+        if os.environ.get('STANDING_DUMP'):
+            import pickle; pickle.dump(dict(tiles={k: {q: list(v) for q, v in t.items()} for k, t in tiles.items()}, service=[dict(p=sv['p'], hw=sv['hw']) for sv in service], lights=LIGHT_SEEDS, signs=S['signs'], poles=S['poles']), open(os.environ['STANDING_DUMP'], 'wb'))
+        for key, x, z, rest, head in SD.place(G, LIGHT_SEEDS, S['signs'], S['poles'], A):
+            PLACED_THINGS.append((key, x, z, rest, head))
     lay_streets()
     # Two ways of one deck (the same kind, width and lanes) that go on one from the other (joint_w's pairs) and whose
     # pieces lie in the same tile are written as ONE piece: the page squares a cross-section inside a piece to the points
@@ -1322,6 +1374,26 @@ def build(W, bounds):
             if not (ESA_BOX[0] < x < ESA_BOX[1] and ESA_BOX[2] < z < ESA_BOX[3]):
                 hh = h32('n', round(x / 90), round(z / 90)); kd = (1, 0, 1, 2)[hh % 4]                                   # (trees the map has one by one: of a kind with their neighbours)
                 point('p', x, z, [kd, tree_size(kd, h32('t', round(x), round(z)))], [0])
+    # the trees and palms, every rule's (along a street, in a median, on a green, the map's own), tested as the lights are
+    # (standing.py settle: the audit's test; moved away from the roadway up to 2 m, else not planted) — in both sheets alike
+    G = GROUND[0]; moved = {}
+    for sheet in (tiles, place):
+        for (i, j), t in sheet.items():
+            if not t.get('p'): continue
+            keep_ = []
+            for q in t['p']:
+                if q[0] in (0, 1):
+                    x, z = q[1] / 10 + i * T, q[2] / 10 + j * T; key = (round(x, 1), round(z, 1))
+                    if key not in moved: moved[key] = SD.settle(G, SD.KIND[q[0]][0], x, z, SD.KIND[q[0]][1], (q[4] / 10) or SD.KIND[q[0]][2])
+                    got = moved[key]
+                    if got is None:
+                        if sheet is tiles: counts['standing: trees and palms not planted (no legal place within 2 m)'] += 1
+                        continue
+                    if got[2]:
+                        q = list(q); q[1], q[2] = int(round((got[0] - i * T) * 10)), int(round((got[1] - j * T) * 10))
+                        if sheet is tiles: counts['standing: trees and palms moved off a roadway\'s edge'] += 1
+                keep_.append(q)
+            t['p'] = keep_
     return tiles, roads, service, counts, S, place
 
 # ── a route: the lane a car keeps, and the path it drives along it ─────────────────────────────────────────────────────────
@@ -3216,9 +3288,10 @@ def feel(routes):
     The motion is the page's: a stand-in written here would drift from it. Without node the bake fails — it never skips."""
     tool = os.path.join(HERE, '..', '..', '..', 'tools', 'route-feel.mjs')
     with tempfile.NamedTemporaryFile('w', suffix='.json', delete=False) as f: json.dump(routes, f, separators=(',', ':')); name = f.name
-    try: out = subprocess.run(['node', tool, name], capture_output=True, text=True)
+    with tempfile.NamedTemporaryFile('w', suffix='.json', delete=False) as f: json.dump(YELLOW, f, separators=(',', ':')); yname = f.name   # (each signal's yellow, as the page will have it from index.json)
+    try: out = subprocess.run(['node', tool, name, '--yellow', yname], capture_output=True, text=True)
     except FileNotFoundError: raise SystemExit('the routes\' feel: no node to run tools/route-feel.mjs — a route\'s motion is measured with the page\'s own driving, or the bake does not finish')
-    finally: os.remove(name)
+    finally: os.remove(name); os.remove(yname)
     if out.returncode: raise SystemExit('the routes\' feel: tools/route-feel.mjs failed:\n' + out.stderr)
     return json.loads(out.stdout)
 def audit(r, walls=None, down=None, felt=None):
@@ -3303,6 +3376,12 @@ def main():
     for x0, x1, z0, z1 in WALK_AREAS:
         keep |= {(i, j) for i in range(int(x0 // T), int(x1 // T) + 1) for j in range(int(z0 // T), int(z1 // T) + 1)}
     tiles = {k: v for k, v in tiles.items() if k in keep}
+    # what stands, against every surface a car is driven on at its height (standing.py; the survey's test of round 7):
+    # whole map and the corridor of the two routes he drives (60 m of their lines) — index.json `standing`
+    t1 = time.time(); STANDING.update(SD.audit(tiles, [r for r in routes if r['id'] in CORRIDOR_ROUTES]))
+    STANDING['placing'] = {k[len('standing: '):]: v for k, v in sorted(list(S['audit'].items()) + list(counts.items())) if k.startswith('standing: ')}
+    STANDING['not_built'] = SD.NOT_BUILT
+    print(' what stands (%.0f s):' % (time.time() - t1), {k: [v['IN'], v['EDGE'], v['WALK']] for k, v in STANDING['kinds'].items()}, STANDING['placing'], flush=True)
     os.makedirs(os.path.join(out, 'tiles'), exist_ok=True)
     for f in os.listdir(os.path.join(out, 'tiles')): os.remove(os.path.join(out, 'tiles', f))
     index, total = [], 0
@@ -3332,7 +3411,8 @@ def main():
                 '   and Mariposa (p: x, z in decimetres every 2 m; v: metres a second; stops: [metres along, junction, group] — where a\n'
                 '   car\'s middle stops while that signal is not green). Map data (c) OpenStreetMap contributors, ODbL. */\n'
                 'export const TILES = ' + body + ';\n'
-                'export const LANES = ' + json.dumps(lanes, separators=(',', ':')) + ';\n')
+                'export const LANES = ' + json.dumps(lanes, separators=(',', ':')) + ';\n'
+                'export const YELLOW = ' + json.dumps(YELLOW, separators=(',', ':')) + ';\n')
     # each route in a file of its own (a page loads the one it drives); routes.json lists them
     # where the car stands at the place a route leaves from: the stall a route to that spot ends in (a drive from a stall
     # under a house, or from the garage's third floor, begins there as surely as one arriving ends there)
@@ -3377,7 +3457,7 @@ def main():
         json.dump(dict(note='Written by places/south-bay/data/world.py: do not edit. The spots the bake found for the atlas\'s places at level 1 (a point and its times, no spot): at the kerb of its street (world.py kerb_spot). The shape of an atlas spot.',
                        places={pid: dict(spots=[{k: v for k, v in sp.items() if k != 'kerb'} for sp in sps]) for pid, sps in found.items()}, unplaced=unplaced), f, ensure_ascii=False, indent=1)
     with open(os.path.join(out, 'index.json'), 'w') as f:
-        json.dump(dict(v=1, tile=T, origin=[LAT0, LON0], bounds=bounds, tiles=index, held=HELD_ROUTES, route_audit=ROUTE_AUDIT, feel={k: {q: v['m'][q] for q in FEEL_KEYS} for k, v in sorted(FELT.items())}, signals=S['audit']['signals'], counts={k: round(v) for k, v in counts.items()}, long_spans=LONG_SPANS, steps=STEPS, decks={k: dict(n=len(DK._places(v)), at=[list(q[0]) + [q[1]] for q in DK._places(v)]) for k, v in DECK_AUDIT.items()}, abutments_out=ABUT_OUT, over_walk=OVER_WALK, fill_open=FILL_OPEN, fill_through=FILL_THROUGH, rail_starts=RAIL_STARTS, edge_audit=EDGE_AUDIT, edge_open=EDGE_OPEN, ends_open=ENDS_OPEN, cuts=CUT_AUDIT, streets={k: round(v) for k, v in sorted(S['audit'].items())}), f, separators=(',', ':'))
+        json.dump(dict(v=1, tile=T, origin=[LAT0, LON0], bounds=bounds, tiles=index, held=HELD_ROUTES, route_audit=ROUTE_AUDIT, feel={k: {q: v['m'][q] for q in FEEL_KEYS} for k, v in sorted(FELT.items())}, signals=S['audit']['signals'], counts={k: round(v) for k, v in counts.items()}, long_spans=LONG_SPANS, steps=STEPS, decks={k: dict(n=len(DK._places(v)), at=[list(q[0]) + [q[1]] for q in DK._places(v)]) for k, v in DECK_AUDIT.items()}, abutments_out=ABUT_OUT, over_walk=OVER_WALK, fill_open=FILL_OPEN, fill_through=FILL_THROUGH, rail_starts=RAIL_STARTS, edge_audit=EDGE_AUDIT, edge_open=EDGE_OPEN, ends_open=ENDS_OPEN, cuts=CUT_AUDIT, standing=STANDING, yellow=YELLOW, streets={k: round(v) for k, v in sorted(S['audit'].items())}), f, separators=(',', ':'))
     print(len(index), 'tiles,', total // 1024, 'kB;', dict(counts))
     print(' the hotel place\'s own streets: %d squares, %d kB; its cars\' lanes:' % (len(place), len(body) // 1024), ['%d m at %.1f m/s, stops %s' % (len(l['p']) - 2, l['v'], l['stops']) for l in lanes])
     print(' roads eased into curves: %d (of their points %d moved, %.2f m at most; %d added)' % W.eased)

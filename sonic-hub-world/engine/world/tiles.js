@@ -8,7 +8,7 @@ import { makeBuilder } from './tilework.js';
 const T = 500;
 // the signals' timing is a module of its own (signals.js: no three.js), so that the car's driving (drive.js) runs off the
 // page as well — the bake measures each route's motion with it (tools/route-feel.mjs)
-export { CYCLE, signalState, untilRed, untilGreen } from './signals.js';
+export { CYCLE, signalState, untilRed, untilGreen, setYellows } from './signals.js';
 import { signalState } from './signals.js';
 
 /* ── the façade sheet: 8 kinds of building × (ground floor, a floor above), four bays across; and the same lit at night ── */

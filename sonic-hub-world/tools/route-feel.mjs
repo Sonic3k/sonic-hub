@@ -8,7 +8,7 @@
 // Nothing in it depends on a clock or a random: the same route gives the same numbers on every run.
 import fs from 'fs';
 import { readRoute, setupDrive } from '../engine/world/drive.js';
-import { signalState, CYCLE } from '../engine/world/signals.js';
+import { signalState, CYCLE, setYellows } from '../engine/world/signals.js';
 
 export const LIMITS = JSON.parse(fs.readFileSync(new URL('./route-feel.json', import.meta.url)));
 const deg = 180 / Math.PI;
@@ -112,7 +112,10 @@ export function faults(id, m, L = LIMITS) {
 
 if (process.argv[1] && new URL(import.meta.url).pathname === fs.realpathSync(process.argv[1])) {
   const args = process.argv.slice(2), ci = args.indexOf('--clock'), clock0 = ci >= 0 ? +args.splice(ci, 2)[1] : 0;
+  const yi = args.indexOf('--yellow'), yfile = yi >= 0 ? args.splice(yi, 2)[1] : null;
   const [src, ids] = args, want = ids ? new Set(ids.split(',')) : null;
+  // each signal's yellow (the bake passes its table; a baked world's index.json has it), as the page sets it
+  setYellows(yfile ? JSON.parse(fs.readFileSync(yfile)) : fs.statSync(src).isDirectory() && fs.existsSync(`${src}/index.json`) ? JSON.parse(fs.readFileSync(`${src}/index.json`)).yellow : null);
   const list = fs.statSync(src).isDirectory()
     ? JSON.parse(fs.readFileSync(`${src}/routes.json`)).filter(r => !want || want.has(r.id)).map(r => JSON.parse(fs.readFileSync(`${src}/routes/${r.id}.json`)))
     : JSON.parse(fs.readFileSync(src)).filter(r => !want || want.has(r.id));

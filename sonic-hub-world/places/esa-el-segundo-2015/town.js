@@ -13,8 +13,9 @@ import { P, palm, car, glare } from './props.js';
 import { hipRoof } from './hotel.js';
 import { swarm, pickKind, pickColour } from './cars.js';
 import { BUILDINGS, SERVICE, RAIL, PLATFORM } from './osm.js';
-import { TILES, LANES } from './streets.js';
-import { setupTiles, signalState } from '../../engine/world/tiles.js';
+import { TILES, LANES, YELLOW } from './streets.js';
+import { setupTiles, signalState, setYellows } from '../../engine/world/tiles.js';
+setYellows(YELLOW);                    // (each signal's yellow as the world's bake timed it: the same lights as the world's)
 import { LOT } from './plan.js';
 
 /* ── polylines ── */
