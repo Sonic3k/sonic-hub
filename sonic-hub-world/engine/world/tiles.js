@@ -11,9 +11,9 @@ const T = 500;
 export { CYCLE, signalState, untilRed, untilGreen } from './signals.js';
 import { signalState } from './signals.js';
 
-/* ── the façade sheet: 8 kinds of building × (ground floor, a floor above), four bays across; and the same lit at night ── */
+/* ── the façade sheet: 11 kinds of building × (ground floor, a floor above), four bays across; and the same lit at night (tilework.js ROWOF: which a kind wears) ── */
 function facadeSheet(lit) {
-  const W = 1024, RH = 128, c = document.createElement('canvas'); c.width = W; c.height = RH * 16;
+  const W = 1024, RH = 128, c = document.createElement('canvas'); c.width = W; c.height = RH * 22;
   const g = c.getContext('2d'), BW = W / 4;
   let seed = lit ? 911 : 407; const R = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; };
   const glassDay = (x, y, w, h, a = '#31465a', b = '#5d7f96') => { const gr = g.createLinearGradient(0, y, 0, y + h); gr.addColorStop(0, b); gr.addColorStop(1, a); g.fillStyle = gr; g.fillRect(x, y, w, h); };
@@ -59,6 +59,16 @@ function facadeSheet(lit) {
   // 7 hotel: two framed windows to a bay · glass at the door
   row(14, '#f0ebe0', b => { if (b === 1 || b === 2) { if (lit) { g.fillStyle = '#ffe2b0'; g.globalAlpha = 0.8; g.fillRect(8, 30, BW - 16, 92); g.globalAlpha = 1; } else glassDay(8, 30, BW - 16, 92, '#2b3a45', '#5a7483'); } else win(60, 40, 130, 56, { on: 0.6 }); line(0, 122, BW, 6, '#cbc5b8'); line(0, 0, BW, 14, '#d9d3c6'); });
   row(15, '#f0ebe0', b => { win(26, 34, 84, 64, { on: 0.42 }); win(146, 34, 84, 64, { on: 0.42 }); line(0, 112, BW, 3, '#d9d3c6'); });
+  // 8 industrial shed (round 7): pale ribbed metal, blank; a roll-up door, a man's door · ribs only
+  const ribs = () => { if (lit) return; for (let x = 0; x < BW; x += 16) { g.fillStyle = 'rgba(0,0,0,0.07)'; g.fillRect(x, 0, 5, RH); g.fillStyle = 'rgba(255,255,255,0.10)'; g.fillRect(x + 6, 0, 3, RH); } };
+  row(16, '#eceae4', b => { ribs(); if (b === 1) { line(30, 22, 196, 106, '#c7cacb'); for (let k = 1; k < 9; k++) line(30, 22 + k * 12, 196, 2, '#a7aaab'); } else if (b === 3) { line(100, 52, 52, 76, '#5d6870'); } line(0, 124, BW, 4, '#bdbab2'); });
+  row(17, '#eceae4', () => { ribs(); line(0, 0, BW, 3, '#d4d2cb'); });
+  // 9 big store (round 7): a tall blank wall, a base and reveals
+  row(18, '#efe9dc', b => { line(0, 112, BW, 16, '#d6cebd'); line(0, 20, BW, 3, '#ddd5c4'); if (b === 2 && !lit) line(118, 58, 20, 54, '#cfc7b6'); });
+  row(19, '#efe9dc', () => { line(0, 60, BW, 3, '#ddd5c4'); });
+  // 10 plain (round 7): a wall, a window to a bay, a door
+  row(20, '#efebe3', b => { if (b === 1) { line(98, 34, 60, 94, '#7c6a5a'); } else win(70, 38, 116, 54, { on: 0.4 }); line(0, 122, BW, 6, '#d3cec3'); });
+  row(21, '#efebe3', b => { if (b !== 3) win(70, 34, 116, 54, { on: 0.35 }); });
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = THREE.RepeatWrapping; t.wrapT = THREE.ClampToEdgeWrapping; t.anisotropy = 8; t.name = lit ? 'facades lit' : 'facades';
   return t;
 }

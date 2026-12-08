@@ -31,6 +31,13 @@ lines into triangles.
 TILE (lengths in decimetres, local to the tile's north-west corner; angles in degrees):
   b  [[height, kind, x,z,…]]        buildings (outline, positive shoelace in x,z). kind: 0 house 1 apartments 2 glass
                                     tower 3 office 4 industrial 5 retail 6 parking structure 7 hotel 8 open roof
+                                    (round 7, frontage.py KINDS: 9 terraced home 10 strip mall 11 petrol kiosk 12 big
+                                    store 13 utility shed 14 garage 15 plain); height: the eaves'
+  bx [[roof, pitch, roof rgb, wall rgb, storeys, front, seed, flags, setback, board, boards, land use]]   beside each b, one
+                                    for one: its facts (frontage.py tile_row)
+  nm [[text, colour, along]]        the names on the boards (bx's board, boards: which)
+  py [[x, z, a, colour, 'A|B|…']]   pylon signs listing names · pw, pl, bl, bs: power towers and poles, wires, walls /
+                                    fences / hedges, bus stops (frontage.py things; tilework.js reads them)
   g  0 | 1                          what lies under everything where nothing else says: 0 paved lots 1 yards
   u  [[kind, x,z,…]]                land use, under the areas: 0 works, offices, shops (paved) 1 homes (yards)
   a  [[kind, x,z,…]]                areas: 0 parking lot 1 green 2 concrete 3 bare ground 4 water
@@ -113,6 +120,8 @@ from geom import lens, at, sub, keep, unit, right, normals, offset, rdp, ring, c
 import streets as ST
 import heights as HT
 import decks as DK
+import frontage as FR
+FRONTAGE = [None]; FRONT_AUDIT = {}                                                               # (the bake's Frontage: its rows, read again in main once the routes are known)
 from shapely.geometry import Polygon as SPolygon, Point as SPoint, LineString as SLine, box as sbox   # (pip install shapely: where a pier may stand)
 from shapely.strtree import STRtree
 from shapely.ops import unary_union as shapely_union
@@ -1236,6 +1245,10 @@ def build(W, bounds):
         json.dump(bed_cars, open(os.environ['STREETS_WHERE'] + '.cars.json', 'w'))
 
     # ── buildings, lots, greens, the railway ──
+    # (round 7: a building's kind and its facts are frontage.py's — FR.Frontage reads the map's facts into one row each,
+    # settles its kind from what it IS, never its size alone; bkind below is the rule before, kept only for the audit's
+    # "before" column)
+    FRT = FR.Frontage(W); FRONTAGE[0] = FRT
     def bkind(tg, h, area):
         b = tg.get('building', 'yes'); nm = tg.get('name', '')
         if b in ('roof', 'carport', 'canopy') or tg.get('amenity') == 'fuel': return 8
@@ -1265,13 +1278,14 @@ def build(W, bounds):
         rg = ring(p, 0.35)
         if not rg: return
         q, ar = rg
-        hv = tg.get('height', '').replace(' m', '')
+        hv = tg.get('height', '').replace(' m', ''); hsrc = 'map'
         try: h = float(hv)
         except ValueError:
             lv = tg.get('building:levels', '')
-            h = float(lv) * 3.3 if lv.replace('.', '').isdigit() and float(lv) > 0 else H_DEFAULT.get(tg.get('building'), 7.0) * (0.9 + (h32('h', wid) % 30) / 100.0)
+            if lv.replace('.', '').isdigit() and float(lv) > 0: h = float(lv) * 3.3; hsrc = 'guess: its storeys × 3.3 m'
+            else: h = H_DEFAULT.get(tg.get('building'), 7.0) * (0.9 + (h32('h', wid) % 30) / 100.0); hsrc = 'guess: its kind\'s height (H_DEFAULT)'
         h = max(2.4, min(h, 300.0))
-        area('b', [int(round(h * 10)), bkind(tg, h, ar)], q); counts['buildings'] += 1
+        r = FRT.add(wid, tg, q, h, hsrc, ar); r['before'] = bkind(tg, h, ar)
     for wid, (tg, nd) in sorted(W.ways.items()):
         if 'building' in tg: add_building(wid, tg, nd); continue
         if 'highway' in tg: continue
@@ -1316,6 +1330,12 @@ def build(W, bounds):
                     if ins and n > 0: kd = (1, 0, 1, 2)[(hh >> 20) % 4]; point('p', x, z, [kd, tree_size(kd, hh)], [0]); n -= 1
     for rid, (tg, mem) in W.rels.items():
         if len(mem) == 1 and mem[0] in W.ways: add_building('r' + rid, tg, W.ways[mem[0]][1])
+    FRT.settle()                                                                   # (B: the kinds, once every building is read — a kind may come from its neighbours)
+    for r in FRT.rows:
+        eave, bx = FRT.tile_row(r); q = r['q']
+        area('b', [int(round(eave * 10)), r['kind']], q); counts['buildings'] += 1
+        cx = sum(v[0] for v in q) / len(q); cz = sum(v[1] for v in q) / len(q)
+        if inb(cx, cz): SHEET[0][(int(math.floor(cx / T)), int(math.floor(cz / T)))]['bx'].append(bx)   # (bx: beside b, one for one — frontage.py tile_row)
     for n, tg in W.ntag.items():
         if tg.get('natural') == 'tree' and n in W.xz:
             x, z = W.xz[n]
@@ -3094,12 +3114,13 @@ def ground_with_cuts(tiles, roads):
                 A['surface given way to an open cut: %s m2' % k] += g.intersection(Ft).area
                 new.extend([v[0]] + outline(q, ox, oz) for q in holes_out(g.difference(F)))
             if k in t: t[k] = new
-        keep = []
-        for v in t.get('b', []):
+        keep, keepx = [], []
+        for v, vx in zip(t.get('b', []), t.get('bx', [None] * len(t.get('b', [])))):
             P = pts(v, 2, 10, ox, oz)
             if len(P) >= 3 and SPolygon(P).buffer(0).intersection(Ft).area > 0.01: A['buildings left out of an open cut'] += 1; continue
-            keep.append(v)
+            keep.append(v); keepx.append(vx)
         if 'b' in t: t['b'] = keep
+        if 'bx' in t: t['bx'] = keepx
         def out_of(x, z):                                                          # (a pole: to the cut's edge and 0.3 m beyond, the nearest way out)
             p = SPoint(x, z); e = F.exterior if F.geom_type == 'Polygon' else None
             from shapely.ops import nearest_points
@@ -3303,11 +3324,16 @@ def main():
     for x0, x1, z0, z1 in WALK_AREAS:
         keep |= {(i, j) for i in range(int(x0 // T), int(x1 // T) + 1) for j in range(int(z0 // T), int(z1 // T) + 1)}
     tiles = {k: v for k, v in tiles.items() if k in keep}
+    # round 7 (frontage.py): the buildings' detail within its reach of a route offered or a place of the atlas, the names'
+    # boards, power lines, poles, walls, fences, hedges, bus stops, the backs of homes; the audits and the table
+    spots = [(s_['car'][0], s_['car'][1]) for p in ATLAS['places'] if p.get('region') == REGION for s_ in p.get('spots', []) if s_.get('car')] + \
+            [(s_['car'][0], s_['car'][1]) for sps in found.values() for s_ in sps]
+    t1 = time.time(); FRONT_AUDIT.update(FRONTAGE[0].finish(tiles, routes, spots, counts)); FRONT_AUDIT['before'] = FRONTAGE[0].before(); print(' frontage (%.0f s):' % (time.time() - t1), FRONT_AUDIT['audit'], flush=True)
     os.makedirs(os.path.join(out, 'tiles'), exist_ok=True)
     for f in os.listdir(os.path.join(out, 'tiles')): os.remove(os.path.join(out, 'tiles', f))
     index, total = [], 0
     for (i, j), t in sorted(tiles.items()):
-        homes = sum(1 for b in t['b'] if b[1] in (0, 1))
+        homes = sum(1 for b in t['b'] if b[1] in (0, 1, 9))
         body = json.dumps(dict(v=1, i=i, j=j, g=1 if homes * 2 > len(t['b']) and len(t['b']) > 20 else 0, **{k: t[k] for k in sorted(t)}), separators=(',', ':'))
         with open(os.path.join(out, 'tiles', f'{i}_{j}.json'), 'w') as f: f.write(body)
         index.append([i, j, len(body), len(t['b'])]); total += len(body)
@@ -3377,7 +3403,7 @@ def main():
         json.dump(dict(note='Written by places/south-bay/data/world.py: do not edit. The spots the bake found for the atlas\'s places at level 1 (a point and its times, no spot): at the kerb of its street (world.py kerb_spot). The shape of an atlas spot.',
                        places={pid: dict(spots=[{k: v for k, v in sp.items() if k != 'kerb'} for sp in sps]) for pid, sps in found.items()}, unplaced=unplaced), f, ensure_ascii=False, indent=1)
     with open(os.path.join(out, 'index.json'), 'w') as f:
-        json.dump(dict(v=1, tile=T, origin=[LAT0, LON0], bounds=bounds, tiles=index, held=HELD_ROUTES, route_audit=ROUTE_AUDIT, feel={k: {q: v['m'][q] for q in FEEL_KEYS} for k, v in sorted(FELT.items())}, signals=S['audit']['signals'], counts={k: round(v) for k, v in counts.items()}, long_spans=LONG_SPANS, steps=STEPS, decks={k: dict(n=len(DK._places(v)), at=[list(q[0]) + [q[1]] for q in DK._places(v)]) for k, v in DECK_AUDIT.items()}, abutments_out=ABUT_OUT, over_walk=OVER_WALK, fill_open=FILL_OPEN, fill_through=FILL_THROUGH, rail_starts=RAIL_STARTS, edge_audit=EDGE_AUDIT, edge_open=EDGE_OPEN, ends_open=ENDS_OPEN, cuts=CUT_AUDIT, streets={k: round(v) for k, v in sorted(S['audit'].items())}), f, separators=(',', ':'))
+        json.dump(dict(v=1, tile=T, origin=[LAT0, LON0], bounds=bounds, tiles=index, held=HELD_ROUTES, route_audit=ROUTE_AUDIT, feel={k: {q: v['m'][q] for q in FEEL_KEYS} for k, v in sorted(FELT.items())}, signals=S['audit']['signals'], counts={k: round(v) for k, v in counts.items()}, long_spans=LONG_SPANS, steps=STEPS, decks={k: dict(n=len(DK._places(v)), at=[list(q[0]) + [q[1]] for q in DK._places(v)]) for k, v in DECK_AUDIT.items()}, abutments_out=ABUT_OUT, over_walk=OVER_WALK, fill_open=FILL_OPEN, fill_through=FILL_THROUGH, rail_starts=RAIL_STARTS, edge_audit=EDGE_AUDIT, edge_open=EDGE_OPEN, ends_open=ENDS_OPEN, cuts=CUT_AUDIT, frontage=FRONT_AUDIT, streets={k: round(v) for k, v in sorted(S['audit'].items())}), f, separators=(',', ':'))
     print(len(index), 'tiles,', total // 1024, 'kB;', dict(counts))
     print(' the hotel place\'s own streets: %d squares, %d kB; its cars\' lanes:' % (len(place), len(body) // 1024), ['%d m at %.1f m/s, stops %s' % (len(l['p']) - 2, l['v'], l['stops']) for l in lanes])
     print(' roads eased into curves: %d (of their points %d moved, %.2f m at most; %d added)' % W.eased)
