@@ -310,9 +310,12 @@ def build(W, bounds):
             if known and not any(k.startswith(('lanes:', 'turn:')) for k in tg):
                 prof = [(c, set()) for c in known[0]]
                 if not esa: lanes = len(prof)                                        # (in the hotel place's box the street keeps that place's width; elsewhere the lanes make the width)
-            w = lanes * (FWY_LANE if hw.startswith('motorway') else LANE) + (0.8 if ow else 1.2); park = None
+            w = lanes * (FWY_LANE if hw.startswith('motorway') else LANE) + (0.8 if ow else 1.2); park = None; wsrc = 'guess'
+            mw = re.match(r'^\s*(\d+(?:\.\d+)?)\s*(m)?\s*$', tg.get('width', ''))     # (the map's own width of the paving, metres: kerb to kerb — round 7)
+            if mw and not hw.startswith('motorway') and lanes * 2.7 + 0.8 <= float(mw.group(1)) <= lanes * 4.5 + 6.0: w = float(mw.group(1)); wsrc = 'map'
             wk = WIDTHS.get(tg.get('name'))
             if isinstance(wk, list): wk = next(((w_, s_) for box, w_, s_ in wk if inbox(box)), None)
+            if wk: wsrc = 'seen'
             if wk and wk[1] is None:                                                 # a street whose width is known, with the map's lanes: cars park along both kerbs in what is left
                 w = wk[0]; prof = [('q', set())] + prof + [('p', set())]; park = (w - (0.8 if ow else 1.2) - lanes * LANE) / 2
             elif wk:                                                                 # a street whose width and lanes are known (the satellite picture)
@@ -327,7 +330,7 @@ def build(W, bounds):
             try: layer = int(tg.get('layer', '1' if tg.get('bridge') else '0'))
             except ValueError: layer = 0
             roads.append(dict(id=wid, nd=nd, p=p, cl=lens(p), name=tg.get('name', ''), cls=hw, lanes=lanes, oneway=ow, w=w,
-                              bridge=bool(tg.get('bridge')) and tg.get('bridge') != 'no', layer=layer, esa=esa, v=v, rev=tg.get('oneway') == '-1', tg=tg, prof=prof))
+                              bridge=bool(tg.get('bridge')) and tg.get('bridge') != 'no', layer=layer, esa=esa, v=v, rev=tg.get('oneway') == '-1', tg=tg, prof=prof, wsrc='seen' if esa else wsrc))
             if park is not None: roads[-1]['park'] = park
         return roads, service, lanes_by_name
     roads, service, lanes_by_name = make_roads()
@@ -379,6 +382,14 @@ def build(W, bounds):
         if off_(h0) > 0.02 or off_(h1) > 0.02:
             ds = sorted({d for d, _ in r['hp']} | {float(k) for k in range(int(L) + 1) if k < GROUND_FADE or k > L - GROUND_FADE} | {L})
             r['hp'] = [(d, toward0(HT.height(r['hp'], d) - h0 * max(0.0, 1 - d / GROUND_FADE) - h1 * max(0.0, 1 - (L - d) / GROUND_FADE), HT.height(r['hp'], d))) for d in ds]; HAUDIT['heights: decks brought down to the way on the ground they end at'] += 1
+    # ── one width per stretch (round 7, streets.py stretch_widths): a pocket is paint inside the kerbs ──
+    # (one-way roadways are not in it yet: a divided road's pocket is cut into its median and its outer kerb runs
+    # straight, which a roadway laid about the map's line cannot do. Tried and undone — bake 1: the pocket's lane painted
+    # at the left moved Inglewood Ave's southbound lanes 1.7 m from the two-way street they begin at (13 routes held, side
+    # jerk 3.5–4.0); bake 2: half the room painted either side, the lanes unmoved — the lines jogged at every pocket (lines
+    # jumping sideways 291 → 1195); bake 3: those lines led across — 1393, centre lines stepping 25. notes/w7-streets.md)
+    stretch_street = lambda r: not r['bridge'] and r['name'] and r['cls'] in ROAD and not r['cls'].startswith('motorway') and not r['cls'].endswith('_link') and not r['oneway']
+    STRETCHES[:], sa = ST.stretch_widths(roads, stretch_street, LANE); STREET_A.update(sa)
     for ri, r in enumerate(roads): r['hw'] = r['w'] / 2; r['ri'] = ri
 
     # ── where the paving is, to keep other things off it: segments by 30 m square ──
@@ -420,6 +431,9 @@ def build(W, bounds):
         mph = 5 * int(round((info.get('v') or 11.2) / 0.44704 / 5)); y =YELLOW_BY_MPH[max(15, min(60, mph))]
         ys = YELLOW.setdefault(str(sig), [0.0, 0.0]); ys[grp] = max(ys[grp], y)
     HAUDIT.update({'signals: yellows timed (junction groups)': sum(1 for ys in YELLOW.values() for y in ys if y)})
+    STREET_HITS.clear(); STREET_HITS.update(ST.stretch_audit(roads, ST.DEBUG['jnode']))
+    planted = {nm for (_, _), nm in S['medians'] if nm in MEDIANS and 'tree' in MEDIANS[nm] or any(n in nm for n in MEDIAN_PALMS)}   # (a median spot is planted only on the streets that have it: MEDIANS, MEDIAN_PALMS — as the planting below)
+    STREET_HITS['trees or palms of a median or an island whose bed is gone'] = [q for q, nm in S['bedless'] if nm in planted]
     # where streets meet, the paving stops at a raised deck's edge: a crossing paved out between a divided road's two
     # roadways reached under the two ramps up from Atwood Way (to their merge 33 m off), and their edges had no wall to
     # stand on — the dark block at the left of every route's first metres up. Under a deck more than 0.25 m up the ground
@@ -2756,6 +2770,12 @@ DECK_TAPER = 20.0                         # m along per metre a deck widens wher
 WALK_CLEAR = 0.5                          # m: a walk stops this short of the edge of a deck on fill, where its wall stands (the wall's foot is looked for 0.3 m round)
 GROUND_FADE = 15.0                        # m: where a way leaves the ground (HT_UP) its piece off the ground comes down to meet the piece on it, no step
 MOUTHS, HELD = [], set()                  # (set by the bake: the ramps held level across a street by rule, and where each crosses its walk)
+STRETCHES = []                            # (round 7, streets) the stretches: lists of road indices of one street laid at one width
+STREET_HITS = {}                          # (round 7, streets) {audit: [(x, z)]} — counted over the map and the corridor in main()
+STREET_AUDIT = {}                         # (round 7, streets) index.json `street_audit`: {audit: {map, corridor, at}}
+CORRIDOR = ('esa-att', 'att-anza-1a', 'att-anza-1b', 'att-anza-1c', 'att-anza-2a', 'att-anza-2b', 'att-anza-2c')
+UNPLANTED = []                            # (round 7, streets) trees and palms the bake did not plant: they stood on a carriageway (plant7.py)
+STREET_A = {}                             # (round 7, streets) what the stretch rule did, and its audits (index.json `street_audit`)
 OVER_WALK = []                            # [x, z]: a deck on fill whose edge hangs over a walk or an apron, no wall under it (index.json; none)
 ABUT_OUT = []                             # [x, z, m]: where a bridge's end lies over paving, no abutment (written to index.json)
 STEPS = []                                # [x, z, m]: where a deck meets a way on the ground with a step (written to index.json)
@@ -3439,6 +3459,8 @@ def main():
     for x0, x1, z0, z1 in WALK_AREAS:
         keep |= {(i, j) for i in range(int(x0 // T), int(x1 // T) + 1) for j in range(int(z0 // T), int(z1 // T) + 1)}
     tiles = {k: v for k, v in tiles.items() if k in keep}
+    import plant7                                                                  # (round 7) nothing planted stands on a carriageway
+    UNPLANTED[:] = plant7.unplant(tiles); counts['trees and palms not planted: on a carriageway'] = len(UNPLANTED)
     # round 7 (frontage.py): the buildings' detail within its reach of a route offered or a place of the atlas, the names'
     # boards, power lines, poles, walls, fences, hedges, bus stops, the backs of homes; the audits and the table
     spots = [(s_['car'][0], s_['car'][1]) for p in ATLAS['places'] if p.get('region') == REGION for s_ in p.get('spots', []) if s_.get('car')] + \
@@ -3468,6 +3490,21 @@ def main():
         body = json.dumps(dict(v=1, i=i, j=j, g=1 if homes * 2 > len(t['b']) and len(t['b']) > 20 else 0, **{k: t[k] for k in sorted(t)}), separators=(',', ':'))
         with open(os.path.join(out, 'tiles', f'{i}_{j}.json'), 'w') as f: f.write(body)
         index.append([i, j, len(body), len(t['b'])]); total += len(body)
+    # (round 7, streets) the streets' audits, each over the whole map and the corridor of the two routes (60 m round the
+    # lines of esa-att and att-anza-1a…2c): the stretch rule's (STREET_HITS) and the lines' and planted things' as the
+    # tiles hold them (lines7.py)
+    import lines7
+    t1 = time.time(); hits = dict(STREET_HITS); hits.update(lines7.audit(out))
+    cor = [SLine([(r['pts'][k] / 1000.0, r['pts'][k + 1] / 1000.0) for k in range(0, len(r['pts']), 20)]).buffer(60.0, resolution=4) for r in routes if r['id'] in CORRIDOR]
+    cor = shapely_union(cor) if cor else None
+    from shapely.prepared import prep as _prep
+    pc = _prep(cor) if cor is not None else None
+    STREET_AUDIT.clear()
+    for k, v in hits.items():
+        inc = [q for q in v if pc is not None and pc.contains(SPoint(q[0], q[1]))]
+        STREET_AUDIT[k] = dict(map=len(v), corridor=len(inc), at=[[round(q[0], 1), round(q[1], 1)] for q in inc][:200])
+    STREET_AUDIT['stretch rule'] = {k: v for k, v in STREET_A.items()}
+    print(' streets\' audit (%.0f s):' % (time.time() - t1), {k: (v['map'], v['corridor']) for k, v in STREET_AUDIT.items() if 'map' in v}, STREET_A, flush=True)
     # the hotel place's streets, for its own page (a module of its own: that page is one file) — and the lanes the cars
     # of that page keep: each a route like the car's own (the lane's line as a car drives it), cut to that place's
     # ground, a point every 2 m; with it the speed they keep and where a car's middle stops for which signal
@@ -3535,7 +3572,7 @@ def main():
         json.dump(dict(note='Written by places/south-bay/data/world.py: do not edit. The spots the bake found for the atlas\'s places at level 1 (a point and its times, no spot): at the kerb of its street (world.py kerb_spot). The shape of an atlas spot.',
                        places={pid: dict(spots=[{k: v for k, v in sp.items() if k != 'kerb'} for sp in sps]) for pid, sps in found.items()}, unplaced=unplaced), f, ensure_ascii=False, indent=1)
     with open(os.path.join(out, 'index.json'), 'w') as f:
-        json.dump(dict(v=1, tile=T, origin=[LAT0, LON0], bounds=bounds, tiles=index, held=HELD_ROUTES, route_audit=ROUTE_AUDIT, feel={k: {q: v['m'][q] for q in FEEL_KEYS} for k, v in sorted(FELT.items())}, signals=S['audit']['signals'], counts={k: round(v) for k, v in counts.items()}, long_spans=LONG_SPANS, steps=STEPS, decks={k: dict(n=len(DK._places(v)), at=[list(q[0]) + [q[1]] for q in DK._places(v)]) for k, v in DECK_AUDIT.items()}, abutments_out=ABUT_OUT, over_walk=OVER_WALK, fill_open=FILL_OPEN, fill_through=FILL_THROUGH, rail_starts=RAIL_STARTS, edge_audit=EDGE_AUDIT, edge_open=EDGE_OPEN, ends_open=ENDS_OPEN, cuts=CUT_AUDIT, frontage=FRONT_AUDIT, standing=STANDING, yellow=YELLOW, streets={k: round(v) for k, v in sorted(S['audit'].items())}), f, separators=(',', ':'))
+        json.dump(dict(v=1, tile=T, origin=[LAT0, LON0], bounds=bounds, tiles=index, held=HELD_ROUTES, route_audit=ROUTE_AUDIT, feel={k: {q: v['m'][q] for q in FEEL_KEYS} for k, v in sorted(FELT.items())}, signals=S['audit']['signals'], counts={k: round(v) for k, v in counts.items()}, long_spans=LONG_SPANS, steps=STEPS, decks={k: dict(n=len(DK._places(v)), at=[list(q[0]) + [q[1]] for q in DK._places(v)]) for k, v in DECK_AUDIT.items()}, abutments_out=ABUT_OUT, over_walk=OVER_WALK, fill_open=FILL_OPEN, fill_through=FILL_THROUGH, rail_starts=RAIL_STARTS, edge_audit=EDGE_AUDIT, edge_open=EDGE_OPEN, ends_open=ENDS_OPEN, cuts=CUT_AUDIT, street_audit=STREET_AUDIT, frontage=FRONT_AUDIT, standing=STANDING, yellow=YELLOW, streets={k: round(v) for k, v in sorted(S['audit'].items())}), f, separators=(',', ':'))
     print(len(index), 'tiles,', total // 1024, 'kB;', dict(counts))
     print(' the hotel place\'s own streets: %d squares, %d kB; its cars\' lanes:' % (len(place), len(body) // 1024), ['%d m at %.1f m/s, stops %s' % (len(l['p']) - 2, l['v'], l['stops']) for l in lanes])
     print(' roads eased into curves: %d (of their points %d moved, %.2f m at most; %d added)' % W.eased)
