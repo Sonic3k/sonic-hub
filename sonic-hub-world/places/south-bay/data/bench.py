@@ -5,7 +5,7 @@ that join or part — built and driven without a whole bake.
 usage: python3 bench.py <out dir> <which> [--fresh]
        which: a terminal's number in the last bake's index.json `terminals` (0…), several joined by commas, `x,z` of
        its node (`@2836.7,3314.7`), `routes` (every terminal a route of the last bake passes through) or `all`
-       XSEC_ON=1 in the environment: the cross-section rule on (xsec.py ON), as a bake would take it.
+       XSEC_ON=0 in the environment: the cross-section rule off (xsec.py ON), as a bake would take it; XSEC_AUX=0: no aux lane.
 
 For each terminal: world.py's own build() over a box of BOX m about its node (the roads whose line comes within 80 m
 of it, whole; the heights as the WHOLE map's height system gives them — solved once over every road and kept in
@@ -31,7 +31,7 @@ OSM = sorted(glob.glob('/home/claude/sonic-hub/sonic-hub-world/places/south-bay/
 CACHE = os.environ.get('BENCH_CACHE', '/tmp/xsec-bench')
 REF = os.path.join(HERE, '..', 'world')                                            # the last bake: its terminals and its routes
 BOX, LEAD, AFTER, ZONE, NEAR = 800.0, 620.0, 520.0, 250.0, 14.0                    # m
-ON = os.environ.get('XSEC_ON', '0') == '1'
+ON = os.environ.get('XSEC_ON', '1') == '1'                                   # (as xsec.ON: the rule on unless XSEC_ON=0)
 
 
 def load_world():
@@ -44,7 +44,7 @@ def load_world():
 def rule_key():
     h = hashlib.md5()
     for n in ('xsec.py', 'freeway.json', 'heights.py', 'heights_sys.py'): h.update(open(os.path.join(HERE, n), 'rb').read())
-    return h.hexdigest()[:10] + ('-on' if ON else '-off') + ('-aux%s-%s' % (os.environ.get('XSEC_HOLD', ''), os.environ.get('XSEC_SIGMA', '')) if os.environ.get('XSEC_AUX') == '1' else '')
+    return h.hexdigest()[:10] + ('-on' if ON else '-off') + ('-aux%s-%s' % (os.environ.get('XSEC_HOLD', ''), os.environ.get('XSEC_SIGMA', '')) if ON and os.environ.get('XSEC_AUX', '1') == '1' else '')
 
 
 class _Stop(Exception): pass
@@ -103,7 +103,7 @@ def aligned(roads, pt, hd):
     return sorted(out.values(), key=lambda q: q[0])
 
 
-def snap_node(W, roads, P, i, hd, dirn):
+def snap_node(W, roads, P, i, hd, dirn, service=None):
     """a node of the map on the route's own way near P[i]: the point is moved along the route (dirn: towards the zone
     first) to where ONE road runs its way within 14 m of it and no other within 24 m; that road's node nearest it"""
     for step in range(0, 400, 10):
@@ -114,7 +114,8 @@ def snap_node(W, roads, P, i, hd, dirn):
                 r = c[0][1]; return min(r['nd'], key=lambda n: math.hypot(W.xz[n][0] - P[j][0], W.xz[n][1] - P[j][1]))
     c = aligned(roads, P[i], hd(i))                                                   # (none alone — a route that begins or ends near: the nearest)
     if c and c[0][0] <= 14.0: r = c[0][1]; return min(r['nd'], key=lambda n: math.hypot(W.xz[n][0] - P[i][0], W.xz[n][1] - P[i][1]))
-    return None
+    ns = [n for q in roads + (service or []) for n in q['nd'] if n in W.xz]            # (… on a lot's aisle or a street's end: the map's nearest node of any way, as route()'s plan snaps)
+    return min(ns, key=lambda n: math.hypot(W.xz[n][0] - P[i][0], W.xz[n][1] - P[i][1])) if ns else None
 
 
 def one(W, k, T, out):
@@ -131,7 +132,7 @@ def one(W, k, T, out):
     for rid, i in through(T['node'], R):
         P = R[rid]; ia, ib = max(0, i - int(2 * LEAD)), min(len(P) - 1, i + int(2 * AFTER))
         hd = lambda j: (lambda a, b: ((b[0] - a[0]) / (math.hypot(b[0] - a[0], b[1] - a[1]) or 1), (b[1] - a[1]) / (math.hypot(b[0] - a[0], b[1] - a[1]) or 1)))(P[max(0, j - 4)], P[min(len(P) - 1, j + 4)])
-        na, nb = snap_node(W, roads, P, ia, hd, 1), snap_node(W, roads, P, ib, hd, -1)
+        na, nb = snap_node(W, roads, P, ia, hd, 1, service), snap_node(W, roads, P, ib, hd, -1, service)
         row = dict(ref=rid, at=[round(P[i][0], 1), round(P[i][1], 1)], faults=[])
         if na is None or nb is None: row['faults'].append('bench: no node of the map at the route\'s ends here'); res['routes'].append(row); continue
         spec = dict(id='%s@%d' % (rid, k), name='', a=W.xz[na], b=W.xz[nb], **{'from': '', 'to': ''})

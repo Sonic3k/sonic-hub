@@ -1209,6 +1209,9 @@ def build(W, bounds):
                         if e: row.insert(len(row) - 1, q)
                         else: row.insert(1, q)
                         counts['bridges: deck ends squared to the joint they share'] += 1
+                        if XS.ON and r.get('xs'):                                        # (xsec: with the cross-section rule on, the two ends' points are the lanes' middles of two ways moved by two shifts, each rounded to decimetres: a sliver of 0.1 m opened at a joint — the bench, I-405 at (2991, 3410), a wheel with no deck. Each end reaches 2 dm past the joint along w: the two overlap, no sliver)
+                            L_ = math.hypot(*w)
+                            k_e = len(row) - 1 if e else 0; row[k_e] = [row[k_e][0] + int(round(2 * w[0] / L_)), row[k_e][1] + int(round(2 * w[1] / L_))] + row[k_e][2:]
                     SHEET[0][(i, j)]['f'].append([kind, (1 if bridge else 0) | (2 if r.get('xs', {}).get('surface') == 'asphalt' else 0), int(round(wl_h * 10)), int(round(wr_h * 10)), r['lanes'], int(round(run0[0] * 10))] + [v for q in row for v in q])
         run0 = [0.0]
         for k in range(len(pp) - 1):
