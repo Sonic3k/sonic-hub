@@ -546,6 +546,10 @@ export function makeBuilder() {
         const a = p[3] * Math.PI / 180, ux = Math.cos(a), uz = Math.sin(a);
         metal.box(x, z, a, 0.08, 0.08, 0, 9.0, METAL.light); metal.box(x + ux * 1.25, z + uz * 1.25, a, 1.25, 0.05, 8.86, 8.96, METAL.light); metal.box(x + ux * 2.45, z + uz * 2.45, a, 0.38, 0.17, 8.82, 8.98, METAL.light);
         lamps.push(x + ux * 2.45, 8.8, z + uz * 2.45);
+      } else if (p[0] === 3) {                                                        // a street light on a wooden utility pole (the pole is frontage's): its arm and lamp only, some 8 m up
+        const a = p[3] * Math.PI / 180, ux = Math.cos(a), uz = Math.sin(a);
+        metal.box(x + ux * 1.2, z + uz * 1.2, a, 1.05, 0.05, 7.86, 7.96, METAL.light); metal.box(x + ux * 2.25, z + uz * 2.25, a, 0.38, 0.17, 7.82, 7.98, METAL.light);
+        lamps.push(x + ux * 2.25, 7.8, z + uz * 2.25);
       } else if (p[0] === 5) cars.push(x, z, p[3] * Math.PI / 180, p[4]);
       else if (p[0] === 4) { const a = p[3] * Math.PI / 180; metal.box(x, z, a, 0.03, 0.03, 0, 2.15, METAL.post); stops.push(x + Math.cos(a) * 0.04, 2.25, z + Math.sin(a) * 0.04, a); }
     }

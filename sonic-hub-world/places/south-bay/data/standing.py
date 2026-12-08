@@ -228,24 +228,43 @@ class Ground:
 
 LIGHT_R, LIGHT_H = 0.08, 9.0
 SIGN_R, SIGN_H, SIGN_PLATE = 0.03, 2.25, 0.375    # a STOP sign: its post; its plate 30 in across (CA MUTCD R1-1, conventional road)
-SIGN_EDGE = 0.61           # m: a sign's edge from the face of the curb, at the least (CA MUTCD 2014 2A.19: 2 ft — from memory, not read)
+SIGN_EDGE = 0.61           # m: a sign's edge from the face of the curb (CA MUTCD 2014 2A.19, read in part: 2 ft where a 12-ft offset cannot be had; ¶11 allows 1 ft in business and residential areas — the 2 ft kept)
 HEAD_REACH = 0.53          # m: a signal pole's own head (tilework.js: 0.34 out to the traffic's side, its housing 0.19 more)
 HEAD_EDGE = 0.61           # m: a signal face at the roadside from the face of a vertical curb (CA MUTCD 2014 4D.16, read: "not less than 2 feet")
 NEAR_MIN, FAR_MAX = 12.2, 54.9   # m: primary signal faces no less than 40 ft and no more than 180 ft beyond the stop line (CA MUTCD 2014 4D.14, read)
 SLIDE = (0.0, 2.0, -2.0, 4.0, -4.0, 6.0, -6.0, 8.0, -8.0)                  # m along a light's run: where else it may stand
 SIGN_SLIDE = (0.0, -1.0, -2.0, 1.0, -3.0, -4.0, 2.0, -6.0)                # m along a STOP sign's approach (− back from the crossing)
 
-POLE_REACH = 20.0          # m: how far from where the search begins a signal pole's kerb may be
+ON_POLE_ALONG, ON_POLE_BACK, UPOLE_R = 22.0, 5.0, 0.18   # m: a utility pole a light may hang on — within half a spacing along, up to 5 m behind the kerb; its radius (frontage: kind 3)
+POLE_REACH = 20.0         # m: how far from where the search begins a signal pole's kerb may be
 NOT_BUILT = []             # [kind, x, z]: where a thing found no legal place (index.json `standing.not_built`)
 
 def _deg(v):return int(round(math.degrees(math.atan2(v[1], v[0]))))
 
-def place(G, lights, signs, poles, A):
+def place(G, lights, signs, poles, A, upoles=()):
     """→ [(tile key, x, z, rest, head)] for world.py's point(): every light, STOP post and signal pole at a legal place
-    found from the drawn kerb, or not built — counted in A (the streets' audit) by why"""
+    found from the drawn kerb, or not built — counted in A (the streets' audit) by why. upoles: the utility poles (x, z)
+    a light may hang on instead of standing on its own"""
     out = []
+    ut = STRtree([Point(x, z) for x, z in upoles]) if upoles else None; taken = set()
     for kerb, kl, d, side, rid in lights:                                    # a light: on its side's kerb, its arm over the road
         done = None
+        if ut is not None:
+            # a wooden utility pole on its side of the street, behind the kerb, within half a spacing along: the light's
+            # arm hangs on it (SEEN E, Inglewood Ave) — where the pole stands as the map has it and that place is legal
+            i = max(0, min(len(kerb) - 2, next((k for k in range(len(kl) - 1) if kl[k + 1] >= d), len(kl) - 2)))
+            t = (d - kl[i]) / max(1e-9, kl[i + 1] - kl[i]); x = kerb[i][0] + (kerb[i + 1][0] - kerb[i][0]) * t; z = kerb[i][1] + (kerb[i + 1][1] - kerb[i][1]) * t
+            f = (kerb[i + 1][0] - kerb[i][0], kerb[i + 1][1] - kerb[i][1]); fl = math.hypot(*f) or 1.0; f = (f[0] / fl, f[1] / fl); n = (-f[1] * side, f[0] * side)
+            best = None
+            for k in ut.query(Point(x, z).buffer(ON_POLE_ALONG)):
+                if k in taken: continue
+                px, pz = upoles[k]; al = (px - x) * f[0] + (pz - z) * f[1]; ac = (px - x) * n[0] + (pz - z) * n[1]
+                if abs(al) <= ON_POLE_ALONG and -1.0 <= ac <= ON_POLE_BACK and (best is None or abs(al) < best[0]) and G.legal(px, pz, UPOLE_R, LIGHT_H) is None: best = (abs(al), k, px, pz)
+            if best is not None:
+                _, k, px, pz = best; taken.add(k)
+                kk = G.kerbs_near(px, pz, 8.0, corners=False); a = _deg((-n[0], -n[1]))
+                if kk: K = nearest_points(kk[0][1], Point(px, pz))[0]; a = _deg((K.x - px, K.y - pz))
+                out.append(('p', px, pz, [a, 0], [3])); A['standing: street lights hung on a utility pole'] += 1; continue
         for ds in SLIDE:
             dd = d + ds
             if not (0.0 <= dd <= kl[-1]): continue

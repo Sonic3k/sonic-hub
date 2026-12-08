@@ -1150,9 +1150,9 @@ def build(W, bounds):
             if inb(x, z): SHEET[0][(i, j)]['y'].append([kind, int(round((x - i * T) * 100)), int(round((z - j * T) * 100)), int(round(a))])
         if not PLACED_THINGS: place_standing()
         for key, x, z, rest, head in PLACED_THINGS:
-            if key == 'p' and head[0] == 2 and own_box(x, z): continue
+            if key == 'p' and head[0] in (2, 3) and own_box(x, z): continue
             point(key, x, z, rest, head)
-            if SHEET[1] is None: counts[{'s': 'signal poles', 2: 'street lights', 4: 'stop signs'}[key if key == 's' else head[0]]] += 1
+            if SHEET[1] is None: counts[{'s': 'signal poles', 2: 'street lights', 3: 'street lights on utility poles', 4: 'stop signs'}[key if key == 's' else head[0]]] += 1
     LIGHT_SEEDS, PLACED_THINGS, GROUND = [], [], []
     LAMPS = collections.defaultdict(list)                                          # road index → [(side, metres along)]: the map's street lamps, each given to the nearest street on the ground it stands beside
     rid_ri = {r['id']: ri for ri, r in enumerate(roads)}
@@ -1175,7 +1175,12 @@ def build(W, bounds):
         G = SD.Ground({k: v for k, v in tiles.items()}, service, built); A = S['audit']; GROUND[:] = [G]
         if os.environ.get('STANDING_DUMP'):
             import pickle; pickle.dump(dict(tiles={k: {q: list(v) for q, v in t.items()} for k, t in tiles.items()}, service=[dict(p=sv['p'], hw=sv['hw']) for sv in service], lights=LIGHT_SEEDS, signs=S['signs'], poles=S['poles']), open(os.environ['STANDING_DUMP'], 'wb'))
-        for key, x, z, rest, head in SD.place(G, LIGHT_SEEDS, S['signs'], S['poles'], A):
+        # the utility poles a light may hang on: frontage.py poles_of(W), THE one place they are read from (worker frontage
+        # builds the poles and their wires; a branch without it hangs none)
+        try: from frontage import poles_of
+        except ImportError: poles_of = None
+        upoles = [(x, z) for n, x, z, kind, volt, on in poles_of(W) if kind == 'pole' and (volt or 0) < 100000] if poles_of else []
+        for key, x, z, rest, head in SD.place(G, LIGHT_SEEDS, S['signs'], S['poles'], A, upoles):
             PLACED_THINGS.append((key, x, z, rest, head))
     lay_streets()
     # Two ways of one deck (the same kind, width and lanes) that go on one from the other (joint_w's pairs) and whose
