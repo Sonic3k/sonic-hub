@@ -36,6 +36,8 @@ TILE (lengths in decimetres, local to the tile's north-west corner; angles in de
   bx [[roof, pitch, roof rgb, wall rgb, storeys, front, seed, flags, setback, board, boards, land use]]   beside each b, one
                                     for one: its facts (frontage.py tile_row)
   nm [[text, colour, along]]        the names on the boards (bx's board, boards: which)
+  sl [[x, z, dx, dz, lx, lz, n]]    a lot's stalls, in CENTIMETRES: n lines across, the first from (x, z) along (lx, lz), each
+                                    next one (dx, dz) on (round 7)
   py [[x, z, a, colour, 'A|B|…']]   pylon signs listing names · pw, pl, bl, bs: power towers and poles, wires, walls /
                                     fences / hedges, bus stops (frontage.py things; tilework.js reads them)
   g  0 | 1                          what lies under everything where nothing else says: 0 paved lots 1 yards
@@ -1229,21 +1231,34 @@ def build(W, bounds):
         p = sv['p']; cl = lens(p)
         for side in (-1, 1):
             d = 4.0 + (h32('lot', sv['id'], side) % 20) / 10.0
+            run = []                                                               # (round 7: a run of stalls side by side on a straight piece of the aisle — written once, `sl`)
+            def flush_stalls():
+                if len(run) >= 2:
+                    (x0, z0), (x1, z1), (lx, lz) = run[0][0], run[-1][0], run[0][1]; n_ = len(run)
+                    i_, j_ = int(math.floor(x0 / T)), int(math.floor(z0 / T))
+                    if inb(x0, z0): SHEET[0][(i_, j_)]['sl'].append([int(round((x0 - i_ * T) * 100)), int(round((z0 - j_ * T) * 100)), int(round((x1 - x0) / (n_ - 1) * 100)), int(round((z1 - z0) / (n_ - 1) * 100)), int(round(lx * 100)), int(round(lz * 100)), n_])
+                run.clear()
             while d < cl[-1] - 4.0:
                 (x, z), i = at(p, cl, d); f = unit(p[i + 1][0] - p[i][0], p[i + 1][1] - p[i][1]); rt = right(f); off = sv['hw'] + 2.55
                 cx, cz = x + rt[0] * side * off, z + rt[1] * side * off; fx, fz = x + rt[0] * side * (off + 2.2), z + rt[1] * side * (off + 2.2)
                 hh = h32('car', round(cx * 2), round(cz * 2))
                 k = side if (hh >> 8) % 4 else -side                                        # mostly nose in to the kerb, away from the aisle
                 stall = not paved(cx, cz, 2.2, sv['id']) and not paved(fx, fz, 0.4, sv['id']) and not built(cx, cz) and not built(fx, fz)
-                if stall and not S['on_bed'](cx, cz, math.degrees(math.atan2(rt[1], rt[0]))) > 0.3:   # (round 7, frontage: the stall's lines painted across the aisle's side — each stall's two, 5.4 m from the aisle's edge, white 4 in)
-                    for e in ((-1.375, 1.375) if d + 2.75 >= cl[-1] - 4.0 else (-1.375,)):   # (the line between two stalls once)
-                        bx_, bz_ = x + f[0] * e, z + f[1] * e
-                        lines('m', [1, 10], [(bx_ + rt[0] * side * (sv['hw'] + 0.15), bz_ + rt[1] * side * (sv['hw'] + 0.15)), (bx_ + rt[0] * side * (sv['hw'] + 5.4), bz_ + rt[1] * side * (sv['hw'] + 5.4))], 100)
+                if stall and not S['on_bed'](cx, cz, math.degrees(math.atan2(rt[1], rt[0]))) > 0.3:   # (round 7, frontage: the stall's lines painted on the aisle's side — 5.25 m from the aisle's edge, white 4 in; a run's lines one record)
+                    base = (lambda e: (x + f[0] * e + rt[0] * side * (sv['hw'] + 0.15), z + f[1] * e + rt[1] * side * (sv['hw'] + 0.15)))
+                    ln_ = (rt[0] * side * 5.25, rt[1] * side * 5.25)
+                    b0, b1 = base(-1.375), base(1.375)
+                    if run and (math.hypot(b0[0] - run[-1][0][0], b0[1] - run[-1][0][1]) > 0.05 or abs(ln_[0] - run[-1][1][0]) + abs(ln_[1] - run[-1][1][1]) > 0.05
+                                or (len(run) >= 2 and math.hypot(b1[0] - run[-1][0][0] - (run[1][0][0] - run[0][0][0]), b1[1] - run[-1][0][1] - (run[1][0][1] - run[0][0][1])) > 0.05)): flush_stalls()   # (a run is straight, its stalls side by side)
+                    if not run: run.append((b0, ln_))
+                    run.append((b1, ln_))
                     counts['frontage: lot stalls painted'] += 1
+                else: flush_stalls()
                 if hh % 100 < 58 and stall and not bed(cx, cz, math.degrees(math.atan2(rt[1], rt[0]))) \
                         and clear(cx, cz, math.degrees(math.atan2(rt[1], rt[0])), None, 0):
                     point('p', cx, cz, [int(round(math.degrees(math.atan2(rt[1] * k, rt[0] * k)))), (hh >> 12) % 10], [5]); counts['parked cars'] += 1
                 d += 2.75
+            flush_stalls()
     S['audit']['parked cars on a crossing or another street\'s roadway'] = sum(1 for x, z, deg, own, lay in PLACED if not S['car_clear'](x, z, deg, own, lay))
     bed_cars = [(round(x, 1), round(z, 1)) for x, z, deg, own, lay in PLACED if lay == 0 and S['on_bed'](x, z, deg) > 0.3]   # (median: a lot in the middle is that lot)
     S['audit']['parked cars standing on a planted bed'] = len(bed_cars)

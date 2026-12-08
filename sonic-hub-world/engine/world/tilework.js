@@ -322,6 +322,11 @@ export function makeBuilder() {
       if (m[0] === 0 || m[0] === 1) { const [L, R] = sides(p, -w / 2, w / 2); ribbon(marks, L, R, Y.mark, c, 0, 0, 1); }
       else dashes(p, DASH[m[0]][0], DASH[m[0]][1], (x0, z0, x1, z1) => { const dx = x1 - x0, dz = z1 - z0, l = Math.hypot(dx, dz) || 1, nx = -dz / l * w / 2, nz = dx / l * w / 2; marks.up(Y.mark, c, [x0 - nx, z0 - nz, x1 - nx, z1 - nz, x1 + nx, z1 + nz, x0 + nx, z0 + nz], 0, 0, 1); });
     }
+    /* a lot's stalls (round 7, world.py `sl`): n white lines 4 in wide across the aisle's side, one record a straight run */
+    for (const q of t.sl || []) {
+      const lx = q[4] / 100, lz = q[5] / 100, L = Math.hypot(lx, lz) || 1, nx = -lz / L * 0.05, nz = lx / L * 0.05;
+      for (let k = 0; k < q[6]; k++) { const x0 = (q[0] + q[2] * k) / 100, z0 = (q[1] + q[3] * k) / 100, x1 = x0 + lx, z1 = z0 + lz; marks.up(Y.area + 0.015, PAINT.white, [x0 - nx, z0 - nz, x1 - nx, z1 - nz, x1 + nx, z1 + nz, x0 + nx, z0 + nz], 0, 0, 1); }   // (on the lot's own paving)
+    }
     /* painted figures: arrows, the word STOP; the yellow pads at the corners (on the walk) */
     for (const f of t.y || []) {
       const x = f[1] / 100, z = f[2] / 100, a = f[3] * Math.PI / 180, cu = Math.cos(a), su = Math.sin(a), pad = f[0] === 8;

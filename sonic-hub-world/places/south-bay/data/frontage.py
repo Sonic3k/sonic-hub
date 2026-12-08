@@ -119,7 +119,8 @@ class Frontage:
         self.stretch_lines = []                                                 # (stretch, side map, its street's segments' indices)
         for st in SEEN['stretches']:
             (a0, a1), (o0, o1) = st['lat'], st['lon']
-            idx = [i for i, (cls, name, wid) in enumerate(stag) if name == st['street'] and all(a0 <= ll(*q)[0] <= a1 and o0 <= ll(*q)[1] <= o1 for q in segs[i].coords)]
+            names = st['street'] if isinstance(st['street'], list) else [st['street']]
+            idx = [i for i, (cls, name, wid) in enumerate(stag) if name in names and all(a0 <= ll(*q)[0] <= a1 and o0 <= ll(*q)[1] <= o1 for q in segs[i].coords)]
             self.stretch_lines.append((st, idx))
         self.audit = collections.Counter()
 
@@ -199,6 +200,13 @@ class Frontage:
             return 12, 'map: %s' % ('shop=' + shop if shop else 'building=' + b)
         if b in ('retail', 'kiosk') or shop or am in FOOD or (b == 'commercial' and r['landuse'] == 'retail'):
             return (10, 'map: shop, with a car park before it') if front_lot and (levels or 1) <= 1 and h < 9 else (5, 'map: shop')
+        if b == 'commercial' and not off:                                        # a commercial building with a shop the map puts in it, or on a stretch SEEN as shops, of one or two storeys: a shop
+            shops_in = any(r['g'].contains(SPoint(*self.pois[i][0])) and (self.pois[i][1].get('shop') or self.pois[i][1].get('amenity') in FOOD) for i in (self.poitree.query(r['g']) if self.poitree is not None else ()))
+            st, side = self.stretch(r['x'], r['z'])
+            seen_shops = any(k in ('shop', 'strip mall') for k in side.get('kinds', []))
+            if (shops_in or seen_shops) and (levels or 1) <= 2 and h < 10:
+                why = 'map: building=commercial, a shop the map puts in it' if shops_in else 'map: building=commercial; SEEN on %s as shops' % st['id']
+                return (10, why + ', a car park before it') if front_lot and (levels or 1) <= 1 else (5, why)
         if b in ('office', 'commercial') or off:
             return (2, 'map: office, 22 m or higher') if h >= 22 else (3, 'map: %s' % ('office=' + off if off else 'building=' + b))
         if b in CIVIC or am in ('school', 'place_of_worship', 'library', 'townhall', 'community_centre', 'police', 'fire_station'):
@@ -381,10 +389,38 @@ class Frontage:
         self.things(tiles, G, incor, A, counts)
         self.backs(tiles, G, incor, A)
         A['buildings · map'] = sum(kinds_m.values()); A['buildings · corridor'] = sum(kinds_c.values())
+        # G: the audits held to 0, written whether 0 or not — and the test again on everything this pass made stand
+        bad = 0; badc = 0; where = []
+        def miss(kind, x, z, why):
+            where.append([kind, round(x, 1), round(z, 1), why])
+        for (i, j), t in tiles.items():
+            ox, oz = i * T, j * T
+            for q in t.get('pw', []):
+                x, z = ox + q[1] / 10, oz + q[2] / 10
+                w_ = G.why(x, z, {0: 3.5, 1: 0.45, 2: 0.16, 3: 0.18}[q[0]])
+                if w_: bad += 1; badc += incor(x, z); miss('pole %d' % q[0], x, z, w_)
+            for q in t.get('bs', []):
+                x, z = ox + q[0] / 10, oz + q[1] / 10
+                w_ = G.why(x, z, 0.05, walk=False)
+                if w_: bad += 1; badc += incor(x, z); miss('bus stop', x, z, w_)
+            for q in t.get('py', []):
+                x, z = ox + q[0] / 10, oz + q[1] / 10
+                w_ = G.why(x, z, 0.9)
+                if w_: bad += 1; badc += incor(x, z); miss('pylon', x, z, w_)
+            for w in t.get('bl', []):
+                P = [(ox + w[2 + 2 * k] / 10, oz + w[3 + 2 * k] / 10) for k in range((len(w) - 2) >> 1)]
+                for a, b in zip(P, P[1:]):
+                    w_ = G.line_bad(a, b)
+                    if w_: bad += 1; badc += incor((a[0] + b[0]) / 2, (a[1] + b[1]) / 2); miss('barrier %d' % (w[0] & 15), (a[0] + b[0]) / 2, (a[1] + b[1]) / 2, w_)
+        A['audit: a standing thing of frontage on a roadway, a deck or a walk\'s clear width · map'] = bad
+        A['audit: a standing thing of frontage on a roadway, a deck or a walk\'s clear width · corridor'] = badc
+        self.where = where[:40]
+        for key in ('a building whose kind came from its size alone', 'a roof drawn flat where the map says otherwise', 'a named place without its board where its building is built'):
+            for w_ in ('map', 'corridor'): A['audit: %s · %s' % (key, w_)] = A.pop('%s · %s' % (key, w_), 0)
         self.audit.update(A)
         self.by_kind = dict(map={KINDS[k]: v for k, v in sorted(kinds_m.items())}, corridor={KINDS[k]: v for k, v in sorted(kinds_c.items())})
         self.write_table()
-        return dict(audit={k: v for k, v in sorted(self.audit.items())}, kinds=self.by_kind, detail_m=DETAIL_M)
+        return dict(audit={k: v for k, v in sorted(self.audit.items())}, kinds=self.by_kind, detail_m=DETAIL_M, standing_at=self.where)
 
     def before(self):
         """the same audits by the rule before round 7 (world.py bkind, and the page's roof: hipped only over a house's
@@ -454,7 +490,7 @@ class Frontage:
             best = min(((seg.distance(SPoint(*q)), q) for q in ring_.coords), key=lambda e: e[0])[1]
             t = seg.interpolate(seg.project(SPoint(*best))); dx, dz = t.x - best[0], t.y - best[1]; d = math.hypot(dx, dz) or 1
             x, z = best[0] - dx / d * 2.5, best[1] - dz / d * 2.5
-            x, z, why = G.settle(x, z, 0.9)
+            x, z, why = G.settle(x, z, 0.98)
             if why: A['pylon signs: no room at the way in (left out) · map'] += 1; continue
             i, j = int(math.floor(x / T)), int(math.floor(z / T)); tt = tiles.get((i, j))
             if tt is None: continue
@@ -473,7 +509,7 @@ class Frontage:
         for n, x, z, kind, volt, on in poles:
             k = 0 if kind == 'tower' else 1 if (volt or 0) >= 100000 else 3 if volt else 2     # (a pole of a line under 100 kV — Southern California Edison's 66 kV — is a tall wooden pole with crossarms, as SEEN E has them on Inglewood Ave and Hawthorne Blvd: kind 3)
             r = {0: 3.5, 1: 0.45, 2: 0.16, 3: 0.18}[k]
-            why0 = G.why(x, z, r); x2, z2, why = G.settle(x, z, r)
+            why0 = G.why(x, z, r); x2, z2, why = G.settle(x, z, r + 0.08)          # (+ 8 cm: the tile keeps decimetres)
             if why0: A['utility poles and towers standing in a roadway, on a deck or on a walk\'s clear width (as the map has them) · map'] += 1; A['utility poles and towers standing in a roadway, on a deck or on a walk\'s clear width (as the map has them) · corridor'] += incor(x, z)
             if why: A['utility poles and towers left out: no room near their point · map'] += 1; continue
             sup[n] = (x2, z2, k)
@@ -539,7 +575,7 @@ class Frontage:
             fl = (1 if bench else 0) | (2 if shelter else 0) | (4 if not back_in else 0)
             ij, t = tile(*post)
             if t is None: continue
-            if G.why(post[0], post[1], 0.05, walk=False):
+            if G.why(post[0], post[1], 0.13, walk=False):
                 A['bus stops: no place for the post (left out) · map'] += 1; continue
             a = math.degrees(math.atan2(uz, ux))
             t.setdefault('bs', []).append([int(round((post[0] - ij[0] * T) * 10)), int(round((post[1] - ij[1] * T) * 10)), int(round(a)), int(round(nx * 100)), int(round(nz * 100)), int(round(wd * 10)), fl])
@@ -604,7 +640,7 @@ class Frontage:
                                 px, pz = wb[0] + nx * 0.35, wb[1] + nz * 0.35
                                 hs = [homes[k] for k in ht.query(SPoint(px + nx * 12, pz + nz * 12).buffer(10.0))] if ht else []
                                 h = next((hm for hm in hs if hm['kind'] in along and hm['g'].distance(SPoint(px, pz)) < 22), None)
-                                if h is not None and not (mt and any(mapped[k].distance(SPoint(px, pz)) < 4.0 for k in mt.query(SPoint(px, pz).buffer(4.0)))) \
+                                if (h is not None or side.get('continuous')) and not (mt and any(mapped[k].distance(SPoint(px, pz)) < 4.0 for k in mt.query(SPoint(px, pz).buffer(4.0)))) \
                                         and not G.why(px, pz, 0.15) and not any(hm['g'].distance(SPoint(px, pz)) < 0.5 for hm in hs):
                                     ok = True
                             if ok: run.append((px, pz))
