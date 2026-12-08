@@ -3324,6 +3324,51 @@ def through_parapet(r, walls):
             y = Y(i >> 1) + (Y((i >> 1) + 1) - Y(i >> 1)) * t; h = w[4] + (w[5] - w[4]) * u
             if abs(y - h) < 1.2: out.append(((i >> 1) * 0.5, ax, az))
     return out
+TERM_AUDIT = {}                           # (xsec) index.json `terminal_paving`: each terminal's paving between its two travelled ways, from where they meet to the nose
+TERM_PLACES = []                          # [x, z, what, terminal number]: where (index.json `terminal_paving_at`)
+def terminal_paving(tiles, terms=None, walls=None):
+    """(xsec, round 7) a terminal is ONE paving from where the ramp meets its main road to the physical nose: along the
+    line the two share (TERMINALS `line`) and across it between the two lanes' near edges, every 2 m, as the page draws
+    the decks (decks.Down on the raw heights): (a) a GAP or SLIT — a point there with no deck under it; (b) an OVERLAP —
+    two decks' surfaces at one height (within 3 cm) over one point (two strips that meet by lying on one another: they
+    flicker, and a wheel meets the upper one's edge); (c) a RAIL or a barrier's end between lanes that join — a parapet
+    segment (world.parapets: what the checks rebuild) whose middle lies between the two lanes' near edges before the
+    nose. → counts (whole map); TERM_PLACES lists each"""
+    terms = TERMINALS if terms is None else terms; walls = parapets(tiles) if walls is None else walls
+    D = DK.Down(tiles, raw=True); A = collections.Counter(); TERM_PLACES.clear()
+    def cut(poly, nose):
+        if not poly: return []
+        if nose is None: return poly
+        k = min(range(len(poly)), key=lambda i: math.hypot(poly[i][0] - nose[0], poly[i][1] - nose[1])); return poly[:k + 1]
+    for ti_, Tm in enumerate(terms):
+        line = cut(Tm.get('line') or [], Tm.get('nose')); me = cut(Tm.get('main_lane_edge') or [], Tm.get('nose_main') or Tm.get('nose')); re_ = cut(Tm.get('ramp_lane_edge') or [], Tm.get('nose'))
+        if len(line) < 2 or len(me) < 2 or len(re_) < 2: A['terminals too short to look at (fewer than 2 rows)'] += 1; continue
+        A['terminals looked at'] += 1; bad = collections.Counter()
+        n = min(len(me), len(re_))
+        for k in range(n):                                                         # (to the nose: where the two lanes' near edges are NOSE_GAP apart, whether or not the description found it)
+            if math.hypot(me[k][0] - re_[k][0], me[k][1] - re_[k][1]) > NOSE_GAP: n = k + 1; break
+        for k in range(n):
+            (ax, az), (bx, bz) = me[k], re_[k]; L = math.hypot(bx - ax, bz - az); m = max(1, int(L / 2.0))
+            for q in range(m + 1):
+                x, z = ax + (bx - ax) * q / m, az + (bz - az) * q / m
+                h = [y for y, tag in D.hits(x, z) if tag[0] == 'deck']
+                if not h: bad['gap'] += 1; TERM_PLACES.append([round(x, 1), round(z, 1), 'gap', ti_]); continue
+                h.sort()
+                if any(b - a < 0.03 for a, b in zip(h, h[1:])): bad['overlap'] += 1; TERM_PLACES.append([round(x, 1), round(z, 1), 'overlap', ti_])
+        poly = SPolygon(me[:n] + re_[:n][::-1]).buffer(0)
+        if not poly.is_empty:
+            x0, z0, x1, z1 = poly.bounds; seen = set()
+            for gx in range(int(math.floor(x0 / 25)), int(math.floor(x1 / 25)) + 1):
+                for gz in range(int(math.floor(z0 / 25)), int(math.floor(z1 / 25)) + 1):
+                    for w in walls.get((gx, gz), ()):
+                        if id(w) in seen: continue
+                        seen.add(id(w)); mx, mz = (w[0] + w[2]) / 2, (w[1] + w[3]) / 2
+                        if poly.buffer(-0.3).contains(SPoint(mx, mz)): bad['rail'] += 1; TERM_PLACES.append([round(mx, 1), round(mz, 1), 'rail', ti_])
+        for k_, v in bad.items(): A['points: ' + k_] += v
+        if bad: A['terminals with a fault'] += 1
+        for k_ in ('gap', 'overlap', 'rail'):
+            if bad[k_]: A['terminals with a ' + k_] += 1
+    TERM_AUDIT.clear(); TERM_AUDIT.update(A); return dict(A)
 CUT_AUDIT = {}                            # the open cuts' audits over the whole map (index.json `cuts`): each 0
 WALL_T = 0.4                              # m: a cut's retaining wall, thick (GUESSED; tilework.js WALL_T)
 def cut_pieces(tiles):
@@ -3625,6 +3670,7 @@ def main():
             if b[0] >= bounds[1] or b[1] <= bounds[0] or b[2] >= bounds[3] or b[3] <= bounds[2]: MORE_BOXES.append(b)   # (a block the box cuts stays cut)
     tiles, roads, service, counts, S, place = build(W, bounds); print('built in %.0f s' % (time.time() - t0), flush=True)
     ground_with_cuts(tiles, roads); print(' ground below 0:', CUT_AUDIT, flush=True)
+    terminal_paving(tiles); print(' terminals\' paving (xsec):', TERM_AUDIT, flush=True)
     # the decks' audits, over every deck of the map (decks.py: the decks as the page draws them, from the tiles): each a
     # list of places, written to index.json `decks` with where each is
     if os.environ.get('DECKS_DUMP'):
@@ -3755,7 +3801,7 @@ def main():
         json.dump(dict(note='Written by places/south-bay/data/world.py: do not edit. The spots the bake found for the atlas\'s places at level 1 (a point and its times, no spot): at the kerb of its street (world.py kerb_spot). The shape of an atlas spot.',
                        places={pid: dict(spots=[{k: v for k, v in sp.items() if k != 'kerb'} for sp in sps]) for pid, sps in found.items()}, unplaced=unplaced), f, ensure_ascii=False, indent=1)
     with open(os.path.join(out, 'index.json'), 'w') as f:
-        json.dump(dict(v=1, tile=T, origin=[LAT0, LON0], bounds=bounds, tiles=index, held=HELD_ROUTES, route_audit=ROUTE_AUDIT, feel={k: {q: v['m'][q] for q in FEEL_KEYS} for k, v in sorted(FELT.items())}, signals=S['audit']['signals'], counts={k: round(v) for k, v in counts.items()}, long_spans=LONG_SPANS, steps=STEPS, decks={k: dict(n=len(DK._places(v)), at=[list(q[0]) + [q[1]] for q in DK._places(v)]) for k, v in DECK_AUDIT.items()}, abutments_out=ABUT_OUT, over_walk=OVER_WALK, fill_open=FILL_OPEN, fill_through=FILL_THROUGH, rail_starts=RAIL_STARTS, terminals=TERMINALS, xsec_probe=xsec_probe(tiles), xsec=XSEC_AUDIT, xsec_steps=XSEC_STEPS, edge_audit=EDGE_AUDIT, edge_open=EDGE_OPEN, ends_open=ENDS_OPEN, cuts=CUT_AUDIT, streets={k: round(v) for k, v in sorted(S['audit'].items())}), f, separators=(',', ':'))
+        json.dump(dict(v=1, tile=T, origin=[LAT0, LON0], bounds=bounds, tiles=index, held=HELD_ROUTES, route_audit=ROUTE_AUDIT, feel={k: {q: v['m'][q] for q in FEEL_KEYS} for k, v in sorted(FELT.items())}, signals=S['audit']['signals'], counts={k: round(v) for k, v in counts.items()}, long_spans=LONG_SPANS, steps=STEPS, decks={k: dict(n=len(DK._places(v)), at=[list(q[0]) + [q[1]] for q in DK._places(v)]) for k, v in DECK_AUDIT.items()}, abutments_out=ABUT_OUT, over_walk=OVER_WALK, fill_open=FILL_OPEN, fill_through=FILL_THROUGH, rail_starts=RAIL_STARTS, terminals=TERMINALS, xsec_probe=xsec_probe(tiles), xsec=XSEC_AUDIT, xsec_steps=XSEC_STEPS, terminal_paving=TERM_AUDIT, terminal_paving_at=TERM_PLACES, edge_audit=EDGE_AUDIT, edge_open=EDGE_OPEN, ends_open=ENDS_OPEN, cuts=CUT_AUDIT, streets={k: round(v) for k, v in sorted(S['audit'].items())}), f, separators=(',', ':'))
     print(len(index), 'tiles,', total // 1024, 'kB;', dict(counts))
     print(' the hotel place\'s own streets: %d squares, %d kB; its cars\' lanes:' % (len(place), len(body) // 1024), ['%d m at %.1f m/s, stops %s' % (len(l['p']) - 2, l['v'], l['stops']) for l in lanes])
     print(' roads eased into curves: %d (of their points %d moved, %.2f m at most; %d added)' % W.eased)

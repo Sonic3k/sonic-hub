@@ -31,3 +31,13 @@ Brief /home/claude/esa/w7/xsec-brief.md. Scratch /home/claude/esa/w7/xsec (bench
   a max(): kinks in the line's curvature — #76 (Hawthorne exit) sideways jerk 4.94 m/s³ (freeway's bake 5: 4.97 at the
   same place). Now eased along the ramp's CHAIN as one curve: the need held AUX_HOLD 30 m past either way (running
   max), then a Gaussian of AUX_SIGMA 35 m (GUESSED; bench-tuned). XSEC_AUX=1 turns it on (with XSEC_ON=1).
+
+## 3. A new audit: the terminals' paving (world.terminal_paving → index.json `terminal_paving`, `terminal_paving_at`)
+For every described terminal, from the node to the nose (where the two lanes' near edges are NOSE_GAP 7.0 m apart —
+HDM 504.2's 23-ft point; the description's rows cut there), every 2 m across between the two lanes' near edges, on the
+decks as the page draws them (decks.Down, raw heights): a GAP or slit (no deck), an OVERLAP (two decks' surfaces within
+3 cm of each other over one point: two strips lying on one another), a RAIL (a parapet segment, world.parapets, whose
+middle lies between the two lanes' near edges before the nose: a barrier's end between lanes that join). The bench
+reports it per terminal. First reading at #79 (Inglewood exit): off — overlap 37 points, gap 1, rail 12; on + aux —
+overlap 25, rail 11 (the rails: the gore's V where the freeway's and the ramp's decks part, at one height, before the
+lanes are 7 m apart — the paved gore of the standard is not paved here).

@@ -29,7 +29,7 @@ SHIFTS = ON                                    # (bake 7: no carriageway is move
 TABLE = ON                                     # (bake 7: the old shoulders, not Table 302.1's)
 AUX = ON and os.environ.get('XSEC_AUX', '0') == '1'   # (xsec: a ramp's lanes beside its freeway's outer lanes at a terminal — `aux` below — kept with the rule on)
 OLD_SH = {'motorway': (2.4, 3.0), 'motorway_link': (1.2, 2.4), 'trunk_link': (1.2, 2.4)}
-AUX_HOLD, AUX_SIGMA = 30.0, 35.0                # m (xsec): the aux lane's move held this far past its need either way, then eased by a Gaussian of this (GUESSED: the sideways jerk of the bench's drive within its limit)
+AUX_HOLD, AUX_SIGMA = float(os.environ.get('XSEC_HOLD', 30.0)), float(os.environ.get('XSEC_SIGMA', 50.0))                # m (xsec): the aux lane's move held this far past its need either way, then eased by a Gaussian of this (GUESSED; the bench: σ 35 m left 3.10 m/s³ of sideways jerk at the Inglewood exit, 50 m none over the limit)
 AUX_REACH = 400.0                              # m from the node: how far along a ramp (and the ramps before or after it) its lanes are kept beside its freeway's outer lanes (GUESSED: beyond any terminal's side-by-side stretch on the map)
 AUDIT = collections.Counter()
 BY_ID = {}

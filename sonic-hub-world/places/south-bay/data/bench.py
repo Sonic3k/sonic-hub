@@ -44,7 +44,7 @@ def load_world():
 def rule_key():
     h = hashlib.md5()
     for n in ('xsec.py', 'freeway.json', 'heights.py', 'heights_sys.py'): h.update(open(os.path.join(HERE, n), 'rb').read())
-    return h.hexdigest()[:10] + ('-on' if ON else '-off') + ('-aux' if os.environ.get('XSEC_AUX') == '1' else '')
+    return h.hexdigest()[:10] + ('-on' if ON else '-off') + ('-aux%s-%s' % (os.environ.get('XSEC_HOLD', ''), os.environ.get('XSEC_SIGMA', '')) if os.environ.get('XSEC_AUX') == '1' else '')
 
 
 class _Stop(Exception): pass
@@ -124,6 +124,8 @@ def one(W, k, T, out):
     tiles, roads, service, counts, S, place = WD.build(W, B)
     WD.ground_with_cuts(tiles, roads); tb = time.time() - t0
     walls = WD.parapets(tiles); down = DK.Down(tiles, ground=True)
+    mine = [q for q in WD.TERMINALS if math.hypot(q['node'][0] - T['node'][0], q['node'][1] - T['node'][1]) < 1.0 and q['ramp']['way'] == T['ramp']['way']]
+    pav = WD.terminal_paving(tiles, mine, walls); pav_at = list(WD.TERM_PLACES)
     R = ref_routes(); res = dict(k=k, kind=T['kind'], node=T['node'], main=T['main'], ramp=T['ramp'], on=ON, routes=[], built_s=round(tb, 1))
     made, zones = [], []
     for rid, i in through(T['node'], R):
@@ -168,17 +170,20 @@ def one(W, k, T, out):
         if o.returncode: raise SystemExit('bench-feel failed: ' + o.stderr)
         for (row, r), fz in zip(made, json.loads(o.stdout)):
             row['feel'] = fz['m']; row['faults'] += fz['why']
+    res['paving'] = pav; res['paving_at'] = pav_at[:40]
     res['fail'] = any(r['faults'] for r in res['routes']); res['secs'] = round(time.time() - t0, 1)
-    picture(tiles, walls, [r for _, r in made], T, os.path.join(out, '%d.png' % k), res)
+    D_ = mine[0] if mine else T
+    picture(tiles, walls, [r for _, r in made], D_, os.path.join(out, '%d.png' % k), res)
+    picture(tiles, walls, [r for _, r in made], D_, os.path.join(out, '%d-near.png' % k), res, half=45.0, at=(D_.get('nose') or (D_['line'][-1] if D_.get('line') else D_['node'])))
     json.dump(res, open(os.path.join(out, '%d.json' % k), 'w'), indent=1)
     return res
 
 
-def picture(tiles, walls, routes, T, fn, res, half=160.0):
+def picture(tiles, walls, routes, T, fn, res, half=160.0, at=None):
     import matplotlib; matplotlib.use('Agg'); import matplotlib.pyplot as plt
     from matplotlib.patches import Polygon as MP
     import world as WD
-    nx, nz = T['node']; fig, ax = plt.subplots(figsize=(8, 8), dpi=110)
+    nx, nz = at or T['node']; fig, ax = plt.subplots(figsize=(8, 8), dpi=110)
     segs, pieces, _ = WD.deck_segments(tiles)
     for s in segs:
         g = s[0]
@@ -193,7 +198,11 @@ def picture(tiles, walls, routes, T, fn, res, half=160.0):
             seen.add(id(w)); ax.plot([w[0], w[2]], [-w[1], -w[3]], color='red', lw=1.2)
     for r in routes:
         P = r['pts']; ax.plot([P[2 * j] / 1000 for j in range(0, len(P) // 2, 2)], [-P[2 * j + 1] / 1000 for j in range(0, len(P) // 2, 2)], color='blue', lw=0.8)
-    ax.plot([nx], [-nz], 'k+', ms=12)
+    for key, c in (('main_lane_edge', 'orange'), ('ramp_lane_edge', 'green'), ('line', 'black')):
+        P_ = T.get(key) or []
+        if P_: ax.plot([p[0] for p in P_], [-p[1] for p in P_], color=c, lw=0.7, ls='--')
+    for x, z, what, _ in res.get('paving_at', []): ax.plot([x], [-z], marker={'gap': 'x', 'overlap': '.', 'rail': '^'}[what], color={'gap': 'magenta', 'overlap': 'purple', 'rail': 'red'}[what], ms=4)
+    ax.plot([T['node'][0]], [-T['node'][1]], 'k+', ms=12)
     if T.get('nose'): ax.plot([T['nose'][0]], [-T['nose'][1]], 'go', ms=5)
     ax.set_xlim(nx - half, nx + half); ax.set_ylim(-nz - half, -nz + half); ax.set_aspect('equal')
     ax.set_title('#%d %s  %s -> %s  %s  %s' % (res['k'], T['kind'], T['main'].get('way'), T['ramp'].get('way'), 'ON' if res['on'] else 'off', 'FAIL' if res['fail'] else 'pass'), fontsize=9)
@@ -212,7 +221,7 @@ def main():
     else: ks = [int(v) for v in which.split(',')]
     if len(ks) == 1 and os.environ.get('BENCH_CHILD') == '1':
         W = load_world(); r = one(W, ks[0], TT[ks[0]], out)
-        print('#%d %s %s: %s in %.0f s · %s' % (ks[0], TT[ks[0]]['kind'], TT[ks[0]]['node'], 'FAIL' if r['fail'] else 'pass', r['secs'], ' | '.join('%s: %s' % (q['ref'], '; '.join(q['faults']) or 'ok') for q in r['routes'])), flush=True)
+        print('#%d %s %s: %s in %.0f s · paving %s · %s' % (ks[0], TT[ks[0]]['kind'], TT[ks[0]]['node'], 'FAIL' if r['fail'] else 'pass', r['secs'], {k: v for k, v in r['paving'].items() if k.startswith('points')}, ' | '.join('%s: %s' % (q['ref'], '; '.join(q['faults']) or 'ok') for q in r['routes'])), flush=True)
         return
     if os.environ.get('BENCH_CHILD') == 'cache': W = load_world(); heights(W, fresh); return
     subprocess.run([sys.executable, os.path.abspath(__file__), out, which] + (['--fresh'] if fresh else []), env=dict(os.environ, BENCH_CHILD='cache'))   # (the caches made once — in a process of their own, which gives its memory back —, then one process a terminal)
