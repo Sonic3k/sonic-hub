@@ -61,7 +61,24 @@ Cause: tilework.js draws per deck piece its own edges and lane lines only; nothi
   beyond the nose where a free place is.
 - A post's place: no street paving within 0.45 m (a kerb's face), no deck within 1.8 m (a shoulder's edge).
 
-## Audits (index.json `paint`)
-(filled at each bake below)
+## Audits (index.json `paint`) — before (the tiles of 3fe60ea, the same code with no rule) → bake 1
+- edge lines across a ramp's mouth (a freeway's edge line on a ramp's lanes): 3416.7 m → 0
+- deck lines on another road's lanes (edge lines; a ramp's lane lines; the other direction of one freeway apart —
+  that overlap is `freeway`'s): 4053.1 m → 0
+- terminals (69 places: 83 descriptions, 14 two-ramp meetings described twice) with channelizing lines and the neutral
+  area: 0 → 63; without: 69 → 6 (fewer than 3 rows: 2; the nose at the theoretical gore: 4 — index.json `paint.not painted`)
+- loose ends of lines at terminals (a stretch > 3.0 m with no line along the main road's lane edge from the node, or
+  the ramp's from the theoretical gore, to the description's end): 166 → 16 (8 places, `paint.loose ends at`)
+- paint off the drawn decks: 0 triangles (cut to the decks: 111.6 m² cut away — where a neutral area runs past the decks'
+  paving, mostly gaps between a ramp's and its freeway's shoulders)
+- descriptions that stop short of the nose: 34; carried on along the drawn decks: 14; still short: 26 (their neutral
+  area ends at the last row) → NEED-CONDUCTOR.md (for `freeway`)
+- signs: on-ramps' feet 36, with the entrance package 32, without 4 (no free place for the post: `paint.signs`);
+  exits 24, with the overhead panel 22, without 2; gore EXIT panels 1 (17 exits: the gore beyond the nose is deck or
+  paving for 25 m — the decks fill the gore)
+- D: carpool buffer on 107 deck pieces; E: arrows at 5 lanes of on-ramp feet (14 lanes' turn:lanes not a plain through
+  or off the deck)
+- Routes: unchanged — 44 offered / 8 held, index.json route_audit and feel identical to 3fe60ea's.
 
 ## Bakes
+- bake 1 (9/12 00:16–00:32, commit 2689631): as above.
