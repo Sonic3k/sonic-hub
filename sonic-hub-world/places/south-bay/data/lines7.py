@@ -51,6 +51,30 @@ def load(wd):
     return L, paving, raised
 
 
+def overhead(wd):
+    """(round 7) what stands over the ground more than 2 m up — a structure's deck (tiles f) or the light rail's (e):
+    a line under it cannot be seen from above or from the seat as the rest; its places are kept apart, not counted"""
+    out = []
+    for f in sorted(glob.glob(os.path.join(wd, 'tiles', '*.json'))):
+        t = json.load(open(f)); ox, oz = t['i'] * T, t['j'] * T
+        for fs in t.get('f', []):
+            n = (len(fs) - 6) >> 2
+            if n < 2: continue
+            wl, wr = fs[2] / 10, fs[3] / 10
+            X = [ox + fs[6 + 4 * i] / 10 for i in range(n)]; Z = [oz + fs[7 + 4 * i] / 10 for i in range(n)]
+            H = [fs[8 + 4 * i] / 100 for i in range(n)]; F = [fs[9 + 4 * i] for i in range(n)]
+            for i in range(n - 1):
+                if min(H[i], H[i + 1]) < 2.0 or ((F[i] >> 24) & 1 and (F[i + 1] >> 24) & 1): continue
+                l = math.hypot(X[i + 1] - X[i], Z[i + 1] - Z[i]) or 1; rx, rz = -(Z[i + 1] - Z[i]) / l, (X[i + 1] - X[i]) / l
+                q = Polygon([(X[i] - rx * wl, Z[i] - rz * wl), (X[i + 1] - rx * wl, Z[i + 1] - rz * wl), (X[i + 1] + rx * wr, Z[i + 1] + rz * wr), (X[i] + rx * wr, Z[i] + rz * wr)])
+                q = q if q.is_valid else q.buffer(0)
+                if q.area > 0.01: out.append(q)
+        for e in t.get('e', []):
+            if e[1] < 20: continue
+            P = [(ox + e[3 + 2 * i] / 10, oz + e[4 + 2 * i] / 10) for i in range((len(e) - 3) >> 1)]
+            if len(P) >= 2: out.append(LineString(P).buffer(e[2] / 10, cap_style=2))
+    return out
+
 def audit(wd):
     L, paving, raised = load(wd)
     geoms = [g for _, _, g in L]; lt = STRtree(geoms); pt_ = STRtree(paving); rt = STRtree(raised)
@@ -118,4 +142,11 @@ def audit(wd):
             if q[0] not in (0, 1): continue
             p = Point(ox + q[1] / 10, oz + q[2] / 10)
             if pt2 is not None and any(pv[i].contains(p) and pv[i].exterior.distance(p) > 0.3 for i in pt2.query(p)) and not any(raised[i].distance(p) < 0.05 for i in rt.query(p.buffer(0.05))): out['planted on a carriageway'].append((q[0], round(p.x, 2), round(p.y, 2)))
-    return {k: [(e[2], e[3]) if k == 'crossing' else (e[1], e[2]) for e in v] for k, v in out.items()}
+    OV = overhead(wd); ot = STRtree(OV) if OV else None
+    def under(x, z): return ot is not None and any(OV[i].contains(Point(x, z)) for i in ot.query(Point(x, z)))
+    res = {}
+    for k, v in out.items():
+        pts = [(e[2], e[3]) if k == 'crossing' else (e[1], e[2]) for e in v]
+        res[k] = [q for q in pts if not under(*q)]
+        if k != 'planted on a carriageway': res[k + ' (under a deck: not counted)'] = [q for q in pts if under(*q)]
+    return res

@@ -96,9 +96,13 @@ def lane_edges(r):
     """the edges of a road's lanes: metres to the right of its line, from the left kerb's lane to the right kerb's
     (a roadway whose median stands in from its left edge — r['inset'] — has its lanes in what is left; a strip for
     parked cars — 'q' at the left kerb, 'p' at the right — is r['park'] wide, the lanes share the rest)"""
-    P = r['prof']; pk = r.get('park', PARK); strips = sum(1 for d, _ in P if d in 'pq'); margin = 0.8 if r['oneway'] else 1.2; ins = r.get('inset', 0.0)
-    lw = (r['w'] - margin - ins - pk * strips) / max(1, len(P) - strips); e = [-r['w'] / 2 + margin / 2 + ins]
-    for d, _ in P: e.append(e[-1] + (pk if d in 'pq' else lw))
+    P = r['prof']; pk = r.get('park', PARK); margin = 0.8 if r['oneway'] else 1.2; ins = r.get('inset', 0.0)
+    fix = {'p': pk, 'q': pk}                                                       # (round 7: a painted strip of a one-way roadway laid at its stretch's width has its own width, r['mw'] at the left, r['sw'] at the right — the median standing in the left one first)
+    if 'mw' in r: fix['m'] = max(0.0, r['mw'] - (min(ins, r['mw']) if P and P[0][0] == 'm' else 0.0))
+    if 'sw' in r: fix['s'] = r['sw']
+    nf = sum(1 for d, _ in P if d in fix); lw = (r['w'] - margin - ins - sum(fix[d] for d, _ in P if d in fix) + (min(ins, r['mw']) if 'mw' in r and P and P[0][0] == 'm' else 0.0)) / max(1, len(P) - nf)
+    e = [-r['w'] / 2 + margin / 2 + ins]
+    for d, _ in P: e.append(e[-1] + fix.get(d, lw))
     return e
 
 def lane_offsets(r, fwd=True, to=None):
@@ -216,8 +220,11 @@ def stretch_widths(roads, street, lane):
                 r['prof'] = P; r['w'] = W; r['wsrc'] = ws; A['ways laid as wide as their stretch'] += 1; A['quiet ways given parking to their stretch'] += 1; continue
             k_ = int(round(D / lane)) if D >= 0.6 * lane else 0
             sb = min(k_, RB - s[0]); k_ -= sb; sf = min(k_, RF - s[4]); k_ -= sf
-            if r['oneway']:
-                q0 = 1 if P and P[0][0] == 'q' else 0; P = P[:q0] + [('m', set())] * k_ + P[q0:]
+            if r['oneway']:                                                         # a one-way roadway: its lanes keep their places — half the room painted at its left, half at its right
+                if D >= 0.6:                                                        # (on a divided road the pocket is cut into the median and the outer kerb runs straight: a roadway laid about its line cannot, so the kerbs are straight and the lines jog)
+                    q0 = 1 if P and P[0][0] == 'q' else 0; P = P[:q0] + [('m', set())] + P[q0:]; qe = len(P) - (1 if P[-1][0] == 'p' else 0); P = P[:qe] + [('s', set())] + P[qe:]
+                    r['mw'] = r['sw'] = D / 2; A['one-way ways with half their room painted either side'] += 1
+                r['prof'] = P; r['w'] = W; r['wsrc'] = ws; A['ways laid as wide as their stretch'] += 1; continue
             else:
                 ib = max([j for j, (d, _) in enumerate(P) if d == 'b'], default=-1) + 1; P = P[:ib] + [('m', set())] * k_ + P[ib:]
                 if sb: q0 = 1 if P[0][0] == 'q' else 0; P = P[:q0] + [('s', set())] * sb + P[q0:]
@@ -1178,6 +1185,9 @@ def layout(W, roads, service, drives=(), median_w=None, islands=None, crosswalks
             if d == 'c': return [e[i], e[i + 1]]
         ms = [i for i, (d, _) in enumerate(P) if d == 'm']
         if ms and not r['oneway']: return [e[ms[0]], e[ms[-1] + 1]]
+        if r['oneway'] and r['cls'] not in NOKERB:                          # (round 7) a one-way roadway laid at its stretch's width, its lanes where the map's line puts them: its lines are led across to the next way's by the kerb lane's outer edge — the through lanes meet, the painted strip at the left widens into the pocket's lane
+            idx = [i for i, (d, _) in enumerate(P) if d not in 'pqms']
+            return [e[idx[-1] + 1]] if idx else []
         return [e[i] for i in range(1, len(P)) if P[i - 1][0] == 'b' and P[i][0] == 'f'][:1]
     for r in roads: r['ease'] = []                                                  # [(from, to along it, the end the lines come in by, how far sideways there, a middle lane's middle and half-width, metres already run, of how many)]
     def joint(r, e):
