@@ -41,3 +41,18 @@ middle lies between the two lanes' near edges before the nose: a barrier's end b
 reports it per terminal. First reading at #79 (Inglewood exit): off — overlap 37 points, gap 1, rail 12; on + aux —
 overlap 25, rail 11 (the rails: the gore's V where the freeway's and the ramp's decks part, at one height, before the
 lanes are 7 m apart — the paved gore of the standard is not paved here).
+
+## 4. The terminal as one surface: the paved gore (world.gore_aprons, gore_rails; tiles' `ga`; tilework.js; decks.py)
+- Cause (bench pictures, #79 Inglewood exit, as delivered): from where the ramp's lanes run beside the freeway's to the
+  nose the two decks are two strips; where their edges part (lanes 4.3 m apart: shoulders 3.05 + 1.22) a V opens
+  BEFORE the nose (lanes 7 m apart), a hole with a rail on each side — "a barrier's end between lanes that join" — and
+  in the delivered state a slit where the ramp's deck is drawn in.
+- Rule: from the side-by-side row to the nose the paving between the two lanes' near edges is ONE polygon (`ga`: rows
+  of the two edges with the decks' heights there), drawn 1 cm under the decks (their shoulders show where they cover
+  it; in the V it is the surface); no rail on a deck's edge over it. Heights: the ramp is tied to the main road's
+  surface to the nose (heights_sys NOSE), so the two edges are at one height.
+- NOT done: the two strips still lie on one another where the ramp's lanes overlap the freeway's shoulder (the paving
+  audit's `overlap`); the brief's full apron (the strips ending on shared vertices at the zone's ends, the apron's
+  outline the only edges) is LEFT — the gore polygon is the step that removes the holes and the rails before the nose.
+- The description (paint's request): terminals_whole — rows taken on along the ramp's chain of ways to the nose,
+  two ramps that part or join described once, none of fewer than 3 rows (index.json `terminals_whole` counts).
