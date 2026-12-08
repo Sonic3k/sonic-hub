@@ -451,7 +451,16 @@ load, and what a frame may cost is checked.
   in the parking structure and over the freeways), against the limits in `tools/route-feel.json` — the one place the
   checks read them from too. A route that fails is held: built, not offered (`index.json` `held`, with why — for the
   feel, the measure, its limit and where); `index.json` `feel` keeps each built route's measures. Without node the
-  bake fails; it never skips the measure.
+  bake fails; it never skips the measure. The red lights are measured over every start clock, not from 0 alone
+  (`reds()`, round 7): a drive is a function of its start clock, and where the car stands (the route's start, a stop
+  sign, a gate) it forgets how it came, so the route is driven in runs from each such place to the next, each from
+  start clocks every `red.step` (0.5 s) over the signals' whole 64 s round; a nose `red.line` (0.6 m) past a line on
+  red from any of them holds the route (the line, the signal, the run, the first clock, the speed, how many clocks;
+  `index.json` `feel.<id>.reds`, `route_audit`). The driving's own rule at a signal (`drive.js`): red, it stays
+  behind the line (CVC 21453); a yellow is decided once, when first seen — it stops if it can stand behind the line
+  braking at an ordinary 3.0 m/s² (the foot's push growing as it does), else goes on if at its speed the nose is over
+  before the red, else stops at its hardest 3.6 m/s² if that stands it behind the line, else goes on; gone on, it
+  keeps the speed that clears and is not stopped by the red (CVC 21452).
 - **On foot, and through doors.** Where a drive ends at a stall the page fades and he stands by the car — and *Tới
   ngay* (the panel) puts him at any spot of any built place, on foot, the car parked at the spot's stall when the moment
   has a car (none in 2015: he walked); *Xuống xe* gets him out where the car stands; from there
