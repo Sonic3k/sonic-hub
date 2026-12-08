@@ -822,7 +822,7 @@ def build(W, bounds):
         # one's shoulder facing the other yields — its deck stops 0.2 m short of the other's — never its lanes (the wider
         # shoulders of Table 302.1 and the median's move brought edges over one another: clearances short, deck over deck)
         near_a = {}
-        for k0 in range(0, len(pp), 3):
+        for k0 in (range(0, len(pp), 3) if not DESCRIBE_ONLY else ()):
             for q, _ in stgrid.get((int(pp[k0][0] // 50), int(pp[k0][1] // 50)), ()):
                 if q is not r and q.get('xs'): near_a[id(q)] = q
         for q in near_a.values():
@@ -916,7 +916,7 @@ def build(W, bounds):
                     else: B = (lane_q + s_k + side * t_) / 2
                     gap = side * (lane_q - (s_k + side * t_))                           # (between the two travelled ways: > 0 apart)
                     LAP = 0.0 if q['cls'] == 'motorway' else 0.15                         # (the deck drawn in reaches this far under the other's: decimetre roundings of the two edges left slits a wheel fell through and a rail was stood on — beside a freeway the freeway's shoulder reaches 0.3 m under the ramp instead)
-                    if not level: over = 0.0
+                    if not level or DESCRIBE_ONLY: over = 0.0; whole = False
                     elif q['cls'] == 'motorway':                                       # (beside its freeway the ramp is drawn whole over the freeway's shoulder, 3 cm up (bit 2) — as merging decks were before: drawn in to the lanes' edge, the decimetres of two decks at two slants left slits and rails a car met, bakes 3–4); its lanes' paint stops at the line
                         over = ((s_k + t_ + r['xs']['shr']) - B) if side > 0 else (B - (s_k - t_ - shl_k))
                         if over > 0: fl[k] |= 4 | 1 << 50
@@ -1116,7 +1116,7 @@ def build(W, bounds):
                 if abs(ys[i] - (HT.height(q['hp'], qd) if q.get('hp') else 0.0)) > 0.15: continue
                 if abs(d - mine) < theirs - 0.3: fl[i] &= ~(2 if side > 0 else 1)
                 if d + far < theirs - 0.2: fl[i] &= ~(1 if side > 0 else 2)
-                if r.get('xs') and q.get('xs'): continue                               # (two carriageways xsec.py lays: terminal_sides draws each on its own side of the line between them, exactly — this test, on the map's lines and one width a way, hid a ramp where the freeway's deck was not, round 7)
+                if r.get('xs') and q.get('xs') and r['cls'] == q['cls'] == 'motorway': continue   # (two freeway carriageways xsec.py lays: terminal_sides draws each on its own side of the line between them, exactly — this test, on the map's lines and one width a way, hid a ramp where the freeway's deck was not, round 7)
                 if wl + wr < qwl + qwr and d < mine + theirs: fl[i] |= 4
                 if wl + wr < qwl + qwr and not past and d + (wl if side > 0 else wr) < theirs - 0.2: fl[i] |= 8   # (alongside it: a point past the other's end is not in it)
         # a deck is drawn as a bridge (its fascia, its soffit 1.6 m under the deck, piers under it: bit 5) where it is more
@@ -2832,7 +2832,7 @@ def kerb_spot(place, roads, S, tiles):
 # and counted. A column's footing within PIER_FOOT across; no two bents nearer than PIER_MIN.
 PIER_UP, PIER_EVERY, PIER_SPAN, PIER_MIN, PIER_FOOT = 4.0, 34.0, 60.0, 12.0, 2.4   # (a column is 1.6 m square: its corners lie within 1.13 m of its middle)
 PIER_CLEAR, PIER_STRADDLE = 5.1, 14.0      # a straddle bent's cap clears the 5.1 m a street must have over it (16 ft 9 in, Caltrans HDM 309.2); its columns stand at most this far beyond the deck's edges
-DECK_TAPER = 50.0                         # m along per metre a deck widens where it runs on from a narrower one: a lane added or dropped tapers at 50:1 on its own side (HDM 504.2(3), read; round 7 freeway — was 20, both sides)
+DECK_TAPER = 20.0                         # m along per metre a deck widens where it runs on from a narrower one (a lane added: about 1 in 20 each side) — round 7 freeway tried 50:1 on one side (HDM 504.2(3)) with xsec.py's shifts; back to 20 with them off (bake 7)
 WALK_CLEAR = 0.5                          # m: a walk stops this short of the edge of a deck on fill, where its wall stands (the wall's foot is looked for 0.3 m round)
 GROUND_FADE = 15.0                        # m: where a way leaves the ground (HT_UP) its piece off the ground comes down to meet the piece on it, no step
 MOUTHS, HELD = [], set()                  # (set by the bake: the ramps held level across a street by rule, and where each crosses its walk)
@@ -2840,6 +2840,7 @@ OVER_WALK = []                            # [x, z]: a deck on fill whose edge ha
 ABUT_OUT = []                             # [x, z, m]: where a bridge's end lies over paving, no abutment (written to index.json)
 STEPS = []                                # [x, z, m]: where a deck meets a way on the ground with a step (written to index.json)
 LONG_SPANS = []                           # [x, z, m]: the middle of each span left longer (written to index.json)
+DESCRIBE_ONLY = True                      # (freeway, bake 6) terminal_sides only describes the terminals (index.json `terminals`): its drawing-in of ramps and shoulders is off — see notes/w7-freeway.md
 NOSE_GAP = 7.0                            # m (freeway): the physical nose of a gore, where its two travelled ways' edges are this far apart — HDM 504.2: the paved gore runs from where the edges part to "the 23-foot point" (read in the text by the survey; Figure 504.2A/B not legible)
 TERMINALS = []                            # (freeway → paint) every entrance, exit, and join or parting of two ramps: index.json `terminals` (README: "Terminals")
 XEND = {}                                 # (freeway) (road id, 0 its start / 1 its end) → its deck's left edge, its lanes' left and right edges, its deck's right edge: metres right of the map's line, as written (the joins' audit)

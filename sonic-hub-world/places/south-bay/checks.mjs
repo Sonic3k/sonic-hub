@@ -1129,6 +1129,15 @@ if (process.env.PART === 'foot') {     // (PART=foot with ROUTES=none: the telep
   // where a deck comes down to the ground, as tilework.js builds it: no parapet left standing where the deck is a
   // quarter metre up or less, no underside within 2.4 m of the ground (a deck that low is on fill, not a bridge), no wall
   // (fill's, or an abutment's) whose foot stands on paving; and the routes' roads have no step
+  { // (round 7, freeway) the deck points' flags above bit 30 read in the page as the bake wrote them: index.json
+    // xsec_probe lists a point the bake found for each kind it uses — a lane's edge drawn in (bits 32–39, 40–47), a median
+    // barrier (bit 31), a slope (48/49) — with the values Python read; the page's decoder (tilework.js deckBits) must
+    // read the same (JavaScript's bit operators see 32 bits only)
+    const { deckBits } = await import('../../engine/world/tilework.js'), probe = index.xsec_probe || [], bad = [];
+    for (const [name, fi, k, ll, lr, med, slope] of probe) { const t = JSON.parse(fs.readFileSync(new URL('tiles/' + name + '.json', dir))), b = deckBits(t.f[fi][9 + 4 * k]);
+      if (Math.abs(b.ll - ll) > 1e-9 || Math.abs(b.lr - lr) > 1e-9 || b.med !== med || b.slope !== slope) bad.push(`${name} f${fi} p${k}: page ${JSON.stringify(b)} · bake ${[ll, lr, med, slope]}`); }
+    ok('bridges: a deck point\'s flags above bit 30 (lanes drawn in, a median barrier, a slope) read in the page as the bake wrote them', probe.length >= 1 && bad.length === 0,
+      `${probe.length} points probed (${probe.map(q => `${q[0]} f${q[1]} p${q[2]}: lanes in ${q[3]} / ${q[4]} m, median ${q[5]}, slope ${q[6]}`).join(' · ')})${bad.length ? '; ' + bad.join(' · ') : ''}`); }
   { const { makeBuilder, deckBits } = await import('../../engine/world/tilework.js'), B = makeBuilder(), Ys = -0.02;
     const near = (a, b) => Math.abs(a - b) < 2e-3, isC = (g, k, c) => near(g.col[3 * k], c[0]) && near(g.col[3 * k + 1], c[1]) && near(g.col[3 * k + 2], c[2]);
     const RAIL = [0.86, 0.86, 0.84], PIER = [0.55, 0.55, 0.56], WALL = [0.66, 0.66, 0.65];   // (tilework.js CONC: the wall grey since round 7, freeway)

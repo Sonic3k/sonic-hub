@@ -52,6 +52,18 @@ between vertical tan walls, unlit.
   and the heights' system).
 - Milestone 1: index.json `terminals` (format in README "Freeways' cross-sections and terminals").
 
+### B as delivered (bake 6): the freeways' carriageways only — ramps centred as before, terminals DESCRIBED
+Five bakes (bake1–bake5, scratch bakeN.log, held routes dumped in held4/, held5/) tried the place rules on ramps too:
+placement handed along chains of ramps, the ramp's lanes eased from the node onto its freeway's outer lanes (bake3:
+an S that overshot), then the auxiliary lane (bake4–5), ramps drawn in to the freeway's lanes' edge or its deck edge
+(slits of a decimetre where two decks at two slants meet — rails stood on them, wheels fell through), shoulders
+yielding at two heights. Each moved the ramps' decks and their routes' lines; the routes' audits stayed at 37 held
+(against 8 before), at the Inglewood and Hawthorne exits and entrances, the first on-ramp's merge, the tunnel gore.
+So in bake 6: ramps are centred on the map's line as before (Table 302.1 shoulders), the old test hides or raises a
+ramp inside its freeway's deck, and terminal_sides only DESCRIBES each terminal (DESCRIBE_ONLY) for paint. The aux
+lane and the drawing-in are in the code, off; LEFT for the next round with a test bench that drives one terminal
+without a whole bake.
+
 ## C. A ramp's foot at a street (world.py structure)
 - Every ramp whose end lies on a street's paving at ground level (not only one held level across it): its deck stops
   at the kerb (a point put there by bisection, the rest not drawn: bit 3); from there it is the street's own paving
@@ -82,5 +94,18 @@ between vertical tan walls, unlit.
   bit 31 a median barrier on the left edge, bits 32–39 / 40–47 the lanes' left / right edge drawn in (a lane tapering
   or stopping at a line it shares with another deck), decimetres.
 
-## Audits (index.json `xsec`, `xsec_steps`) — before → after
-(filled in below as each bake is read)
+## Audits (index.json `xsec`, `xsec_steps`) — before → with the rule (bake 3) → as delivered (bake 7, shifts off)
+Before = the old rule on the same joins (scratch proto_before.py, and before_lanes.py on ai/w7's tiles).
+- joins of two ways of one road end to end where the edge that runs on (deck or lanes) steps > 0.15 m: 60 of 411 →
+  1 of 387 (bake 3) → see bake 7 below.
+- terminals (a mainline through a node a ramp meets) whose edge away from the ramp steps: 33 of 54 → 0 of 53 (bake 3).
+- the two directions' paving overlapping (I-405): 8620 m (each direction counting half) → 0 (bake 3).
+- lanes narrower than 3.3 / wider than 4.0 m (a tapering lane apart), deck points: 467 of 12038 → 16 (bake 3).
+- The routes with the rule (bakes 3–6): 37 held against 8 (exits and entrances at Inglewood Ave and Hawthorne Blvd,
+  the first on-ramp's merge onto I-105, the tunnel's gore): see "B as delivered".
+
+## The high bits in the page (the conductor's caution, 21:50)
+tilework.js reads every flag above bit 30 through `deckBits` (exported): `Math.floor(v / 2^k) % m` — no 32-bit
+operator. checks.mjs: "a deck point's flags above bit 30 … read in the page as the bake wrote them" against
+index.json `xsec_probe` (one point per kind the bake uses, with Python's reading). The bits 0–30 the page reads with
+`&` / `>>` are below 2^31: ToInt32 keeps them.

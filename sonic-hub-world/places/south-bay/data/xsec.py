@@ -24,6 +24,9 @@ CAR = ('motorway', 'motorway_link', 'trunk_link')
 STEP = 5.0                                     # m: the median's field is worked out every this along a way
 NEAR = DATA['median_near']['w']; PAVED = DATA['median_paved_max']['w']; BARRIER = DATA['median_barrier']['w']
 RATIO = DATA['taper']['ratio']
+SHIFTS = False                                 # (bake 7: no carriageway is moved — see plan())
+TABLE = False                                  # (bake 7: the old shoulders, not Table 302.1's)
+OLD_SH = {'motorway': (2.4, 3.0), 'motorway_link': (1.2, 2.4), 'trunk_link': (1.2, 2.4)}
 AUX_REACH = 400.0                              # m from the node: how far along a ramp (and the ramps before or after it) its lanes are kept beside its freeway's outer lanes (GUESSED: beyond any terminal's side-by-side stretch on the map)
 AUDIT = collections.Counter()
 BY_ID = {}
@@ -236,7 +239,7 @@ def plan(roads):
     # lanes run beside the freeway's outer lanes — of the wider of the freeway's two ways there (an entrance's added lane,
     # an exit's dropped or option lane) — as an auxiliary lane, and leave them where the map's line has come out that
     # far: the ramp's lanes are moved out (aux) to no nearer the freeway's line than its outer lanes, along it and the
-    # ramps before or after it within AUX_REACH of the node; eased over some 20 m (a Gaussian), no kink to drive
+    # ramps before or after it within AUX_REACH of the node; eased over some 40 m (a Gaussian), no kink to drive
     raw = collections.defaultdict(dict)
     def lat_to(qs, x, z):
         best = None
@@ -276,11 +279,26 @@ def plan(roads):
                 cur = nxt[0] if len(nxt) == 1 else None
     for r in car:
         if r['id'] not in raw: continue
-        ds = r['xs']['ds']; v = [raw[r['id']].get(k, 0.0) for k in range(len(ds))]; S_ = 20.0; out = []
+        ds = r['xs']['ds']; v = [raw[r['id']].get(k, 0.0) for k in range(len(ds))]; S_ = 40.0; out = []
         for k, d in enumerate(ds):
             w = [(math.exp(-0.5 * ((ds[j] - d) / S_) ** 2), v[j]) for j in range(len(ds)) if abs(ds[j] - d) < 3 * S_]
             g = sum(a * b for a, b in w) / sum(a for a, _ in w); out.append(max(g, v[k]) if g + v[k] >= 0 else min(g, v[k]))   # (never nearer the freeway's line than its outer lanes: the eased curve or the need, whichever is further out)
         r['xs']['aux'] = out
+    # PLACE OFF (round 7, bake 7): with SHIFTS False no carriageway is moved — the lanes stay centred on the map's line and
+    # the median is not opened, Table 302.1's shoulders give way to the old ones (TABLE False): every rule above that
+    # moved a deck moved the routes' lines and the heights' ties with it, and six bakes left 37 routes held against 8.
+    # The plan is still made (it is what the audits compare with and what notes/w7-freeway.md describes); LEFT.
+    if not SHIFTS:
+        for r in car:
+            xs = r['xs']; xs['c'] = 0.0; xs['m'] = [0.0] * len(xs.get('ds', [0.0])); xs.pop('ease', None); xs.pop('aux', None); xs['centred'] = True
+            if not TABLE: xs['shl'], xs['shr'] = OLD_SH.get(r['cls'], (1.2, 2.4))
+    # RAMPS (round 7, bake 6): the place rules above for ramps — placement handed along chains of ramps, the auxiliary
+    # lane beside the freeway, the eases — moved the ramps' decks and their routes' lines, and five bakes did not bring
+    # the routes' audits back (37 routes held against 8): ramps are laid centred on the map's line, as before, with
+    # Table 302.1's shoulders; only the freeways' carriageways take the place rules. LEFT for the next round.
+    for r in car:
+        if r['cls'] == 'motorway': continue
+        r['xs']['c'] = 0.0; r['xs'].pop('ease', None); r['xs'].pop('aux', None); r['xs']['centred'] = True
     # the median's width after the move, and the left shoulder: paved to the middle where it is no wider than PAVED
     for r in car:
         ds, ms, pt = samples[r['id']]; gaps = []
@@ -323,7 +341,7 @@ def shift_at(r, d):
 def median_at(r, d):
     """(the left shoulder's width, a median barrier at its edge?) at d along r"""
     xs = r['xs']
-    if 'gap' not in xs: return xs['shl'], False
+    if 'gap' not in xs or xs.get('centred'): return xs['shl'], False
     k = min(len(xs['ds']) - 1, max(0, int(round(d / max(1e-9, xs['ds'][-1]) * (len(xs['ds']) - 1)))))
     g = xs['gap'][k]
     if g is None:                                                               # (between two samples, one with the other direction: the nearer that has it)
@@ -339,6 +357,7 @@ def usable(r, d):
     there (a lane dropped), or that begins where it runs on from one (a lane added), tapers at 1 : RATIO on its side
     (world.py DECK_TAPER) and is no lane within its taper"""
     xs = r['xs']; s = shift_at(r, d); n = r['lanes']; dl = dr = 0; Lr = r['cl'][-1]
+    if xs.get('centred'): return s - xs['tw'] / 2 + 0.5 * L, s + xs['tw'] / 2 - 0.5 * L   # (a ramp, centred: every lane, as before)
     for e, far in ((0, d), (1, Lr - d)):
         if (r['id'], e) in NOTAPER: continue
         for qid, keep, third in JIDX.get((r['id'], e), ()):
