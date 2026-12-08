@@ -135,6 +135,12 @@ build's own pass): EVERY standing kind I own is 0 IN / 0 EDGE / 0 WALK, whole ma
 (591), STOP posts 1840 (95), signal poles 827 (146), trees 41848 (1973), palms 11295 (304); 90 trees/palms moved, 48 not
 planted. Pier columns EDGE 26/9 and 13/8 (freeway's) and parked cars IN 336/24 (lots, streets') as before.
 
+## The browser (logs /home/claude/esa/w7/poles/chk-*.log; `node build.mjs` first)
+- Bake 1, `PART=routes ROUTES=esa-att,att-anza-1a`: all 64 checks passed.
+- Bake 3, the whole file, `ROUTES=att-hueoi`: all 266 checks passed — among them my block "streets: no light, STOP post,
+  signal pole, tree or palm stands in a roadway, at its edge or on a walk's clear width" (all 0). The doors' "built in
+  the dark", beside other heavy jobs: esa-el-segundo-2015 3123 ms, anza-20606 520 ms, pho-hue-oi 1170 ms (< 9000).
+
 ## Left
 
 1. Not built, each listed in index.json `standing.not_built` with why: 144 lights (56 with no drawn kerb strip within
