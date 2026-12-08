@@ -24,8 +24,10 @@ CAR = ('motorway', 'motorway_link', 'trunk_link')
 STEP = 5.0                                     # m: the median's field is worked out every this along a way
 NEAR = DATA['median_near']['w']; PAVED = DATA['median_paved_max']['w']; BARRIER = DATA['median_barrier']['w']
 RATIO = DATA['taper']['ratio']
-SHIFTS = False                                 # (bake 7: no carriageway is moved — see plan())
-TABLE = False                                  # (bake 7: the old shoulders, not Table 302.1's)
+ON = os.environ.get('XSEC_ON', '0') == '1'     # (xsec, round 7: the rule as `freeway` left it — XSEC_ON=1 — for the bench and a bake to try without an edit)
+SHIFTS = ON                                    # (bake 7: no carriageway is moved — see plan())
+TABLE = ON                                     # (bake 7: the old shoulders, not Table 302.1's)
+AUX = ON and os.environ.get('XSEC_AUX', '0') == '1'   # (xsec: a ramp's lanes beside its freeway's outer lanes at a terminal — `aux` below — kept with the rule on)
 OLD_SH = {'motorway': (2.4, 3.0), 'motorway_link': (1.2, 2.4), 'trunk_link': (1.2, 2.4)}
 AUX_REACH = 400.0                              # m from the node: how far along a ramp (and the ramps before or after it) its lanes are kept beside its freeway's outer lanes (GUESSED: beyond any terminal's side-by-side stretch on the map)
 AUDIT = collections.Counter()
@@ -298,7 +300,8 @@ def plan(roads):
     # Table 302.1's shoulders; only the freeways' carriageways take the place rules. LEFT for the next round.
     for r in car:
         if r['cls'] == 'motorway': continue
-        r['xs']['c'] = 0.0; r['xs'].pop('ease', None); r['xs'].pop('aux', None); r['xs']['centred'] = True
+        r['xs']['c'] = 0.0; r['xs'].pop('ease', None); r['xs']['centred'] = True
+        if not AUX: r['xs'].pop('aux', None)
     # the median's width after the move, and the left shoulder: paved to the middle where it is no wider than PAVED
     for r in car:
         ds, ms, pt = samples[r['id']]; gaps = []

@@ -1740,6 +1740,7 @@ def xs_shifts(s, p):
         d_ = q['cl'][k] + (q['cl'][k + 1] - q['cl'][k]) * t; lo_, hi_ = XS.usable(q, d_)
         out.append(sg * XS.shift_at(q, d_)); BOUNDS[len(out) - 1] = (lo_ - XS.shift_at(q, d_), hi_ - XS.shift_at(q, d_)) if sg > 0 else None
     return out
+LANE_HINT = [None]                                                                 # (data/bench.py only: (point, right) → the whole route's offset right of the map's line there, or None)
 BOUNDS = {}                                                                        # (xs_shifts: for each point of the piece last asked, the lanes a car may keep to there, about the shift)
 
 def fwy_offsets(pts, sidx, los, before, after, xsh=None, xbd=None):
@@ -1755,6 +1756,9 @@ def fwy_offsets(pts, sidx, los, before, after, xsh=None, xbd=None):
     raw = []
     for i, d in enumerate(cl):
         lo = los[sidx[i]]; r = max(0, min(len(lo) - 1, r_in + sg * sum(1 for c in centres if d >= c))); o_ = lo[len(lo) - 1 - r]; bd_ = xbd[i] if xbd else None
+        if LANE_HINT[0] is not None:                                               # (the bench, data/bench.py: the lane the whole route kept here, read off the last bake's line)
+            a_, b_ = pts[max(0, i - 2)], pts[min(len(pts) - 1, i + 2)]; o_ref = LANE_HINT[0](pts[i], right(unit(b_[0] - a_[0], b_[1] - a_[1])))
+            if o_ref is not None: o_ = min(lo, key=lambda v: abs(v - o_ref))
         if bd_: o_ = max(bd_[0], min(bd_[1], o_))                                  # (not in a lane that tapers away: xsec.usable)
         raw.append(o_ + (xsh[i] if xsh else 0.0))
     out, S = [], 45.0
@@ -2056,7 +2060,14 @@ def route(W, roads, service, S, spec):
         else: segs[-1] = dict(segs[-1], to=to)
         los = [[1.3] if s['kind'] == 's' else ST.lane_offsets(s['rec'], s['fwd'], s.get('to')) for s in segs]; Ls = [lens(s['p'])[-1] for s in segs]
         pin = {}                                                                   # past an island in the middle lane the car keeps to a lane beside it: index in pts → the lane there
-        for s, L, (first, last) in zip(segs, Ls, lane_plan(los, Ls, before, after, 40.0 if fwy[k] else 100.0, 3.0 if fwy[k] and k and fjoin[k - 1] else None)):
+        plan_ = lane_plan(los, Ls, before, after, 40.0 if fwy[k] else 100.0, 3.0 if fwy[k] and k and fjoin[k - 1] else None)
+        if LANE_HINT[0] is not None and fwy[k]:                                     # (the bench only: on a ramp the lanes the whole route kept)
+            def hinted(s, lo, e, keep):
+                P_ = s['p']; c_ = lens(P_); d_ = min(c_[-1] * 0.5, 15.0); (x_, z_), i_ = at(P_, c_, d_ if e == 0 else c_[-1] - d_)
+                o = LANE_HINT[0]((x_, z_), right(unit(P_[i_ + 1][0] - P_[i_][0], P_[i_ + 1][1] - P_[i_][1])))
+                return keep if o is None else min(lo, key=lambda v: abs(v - o))
+            plan_ = [(hinted(s, lo, 0, a_), hinted(s, lo, 1, b_)) if s['kind'] == 'r' else (a_, b_) for s, lo, (a_, b_) in zip(segs, los, plan_)]
+        for s, L, (first, last) in zip(segs, Ls, plan_):
             p = resample(s['p'], 2.0); cl = lens(p); k0 = len(pts); BOUNDS.clear(); xsf = xs_shifts(s, p); bnd = dict(BOUNDS)
             d0 = max(0.15 * L, L - 145.0); d1 = min(max(d0 + 30.0, L - 80.0), L - 12.0)   # a change of lane is over well before the piece is
             for i, pt in enumerate(p):
@@ -2833,7 +2844,7 @@ def kerb_spot(place, roads, S, tiles):
 # and counted. A column's footing within PIER_FOOT across; no two bents nearer than PIER_MIN.
 PIER_UP, PIER_EVERY, PIER_SPAN, PIER_MIN, PIER_FOOT = 4.0, 34.0, 60.0, 12.0, 2.4   # (a column is 1.6 m square: its corners lie within 1.13 m of its middle)
 PIER_CLEAR, PIER_STRADDLE = 5.1, 14.0      # a straddle bent's cap clears the 5.1 m a street must have over it (16 ft 9 in, Caltrans HDM 309.2); its columns stand at most this far beyond the deck's edges
-DECK_TAPER = 20.0                         # m along per metre a deck widens where it runs on from a narrower one (a lane added: about 1 in 20 each side) — round 7 freeway tried 50:1 on one side (HDM 504.2(3)) with xsec.py's shifts; back to 20 with them off (bake 7)
+DECK_TAPER = 50.0 if XS.ON else 20.0                       # m along per metre a deck widens where it runs on from a narrower one (a lane added: about 1 in 20 each side) — round 7 freeway tried 50:1 on one side (HDM 504.2(3)) with xsec.py's shifts; back to 20 with them off (bake 7)
 WALK_CLEAR = 0.5                          # m: a walk stops this short of the edge of a deck on fill, where its wall stands (the wall's foot is looked for 0.3 m round)
 GROUND_FADE = 15.0                        # m: where a way leaves the ground (HT_UP) its piece off the ground comes down to meet the piece on it, no step
 MOUTHS, HELD = [], set()                  # (set by the bake: the ramps held level across a street by rule, and where each crosses its walk)
