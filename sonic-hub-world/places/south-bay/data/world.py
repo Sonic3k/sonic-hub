@@ -3390,7 +3390,17 @@ def main():
     tiles = {k: v for k, v in tiles.items() if k in keep}
     # what stands, against every surface a car is driven on at its height (standing.py; the survey's test of round 7):
     # whole map and the corridor of the two routes he drives (60 m of their lines) — index.json `standing`
-    t1 = time.time(); STANDING.update(SD.audit(tiles, [r for r in routes if r['id'] in CORRIDOR_ROUTES]))
+    t1 = time.time(); G = SD.Ground(tiles)                                         # (the trees and palms once more against the tiles as written: whatever was laid after build's own pass)
+    for (i, j), t in tiles.items():
+        keep_ = []
+        for q in t.get('p', []):
+            if q[0] in (0, 1):
+                x, z = q[1] / 10 + i * T, q[2] / 10 + j * T; got = SD.settle(G, SD.KIND[q[0]][0], x, z, SD.KIND[q[0]][1], (q[4] / 10) or SD.KIND[q[0]][2])
+                if got is None: counts['standing: trees and palms not planted (no legal place within 2 m)'] += 1; continue
+                if got[2]: q = list(q); q[1], q[2] = int(round((got[0] - i * T) * 10)), int(round((got[1] - j * T) * 10)); counts['standing: trees and palms moved off a roadway\'s edge'] += 1
+            keep_.append(q)
+        if 'p' in t: t['p'] = keep_
+    STANDING.update(SD.audit(tiles, [r for r in routes if r['id'] in CORRIDOR_ROUTES]))
     STANDING['placing'] = {k[len('standing: '):]: v for k, v in sorted(list(S['audit'].items()) + list(counts.items())) if k.startswith('standing: ')}
     STANDING['not_built'] = SD.NOT_BUILT
     print(' what stands (%.0f s):' % (time.time() - t1), {k: [v['IN'], v['EDGE'], v['WALK']] for k, v in STANDING['kinds'].items()}, STANDING['placing'], flush=True)

@@ -105,6 +105,18 @@ before → after (the yellows only): pedal changes amie-att-hawthorne 47 → 55,
 hawthorne 51 → 55, anza-esa-hawthorne 53 → 57, gardena-2112-anza-emerald 39 → 43, gardena-2112-anza-sau-nha 37 → 41 (and
 one more); perMin −0.08…−0.24 on 8; over/lean/wheelRate in the third decimal on 3–4; arrived and stops unchanged.
 
+Bake 2 (818bdbe): street light, STOP post, signal pole, tree: IN / EDGE / WALK 0 / 0 / 0 whole map and corridor; palm
+EDGE 1 (−115.8, −480.0: laid after build's own pass — the tiles get one more pass before the audit, bake 3). Not built:
+lights 144 (no drawn kerb within 3.5 m 56, a deck 32, a roadway 24, no kerb facing the way 14, a building 6, …), STOP
+posts 16, signal approaches 13 (12: no far place; 1: no near side). Things asked beyond the built squares are no longer
+counted (287 of bake 1's 402 lights: point() had always dropped them). 22 approaches across a crossing wider than
+180 ft (Hawthorne Blvd with its middle car park, mostly) have their far pole where the far kerb is (up to 100 m) and a
+supplemental near-side face by the limit line (4D.14 ¶01A.2 and ¶03, read). Signal poles 893.
+Street-name blades: on each far-side mast arm, the cross street's map name (the leg of the crossing within 45° of
+square to the approach), plain capitals, the kind shortened (ST, AVE, BLVD…: USPS Publication 28, from memory), white
+on green (CA MUTCD D3-1, from memory); tiles `s` gain the blade's number in the tile's `sn`. Backplates were already
+drawn (tilework.js: a dark plate behind each head).
+
 ## Pictures (/home/claude/esa/w7/poles/pics/before, after — list1.json; 25 m across from above, h 26.8 m; the driver's eye
 1.2 m up 25 m before; tools/w7_sheet.mjs, `chieu`) — looked at, each
 - pole-inglewood-top (3108.1, 6336.7): before the pole stood in Inglewood Ave's lane below the kerb; after on the walk,
