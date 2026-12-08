@@ -240,6 +240,8 @@ SIGN_SLIDE = (0.0, -1.0, -2.0, 1.0, -3.0, -4.0, 2.0, -6.0)                # m al
 
 ON_POLE_ALONG, ON_POLE_BACK, UPOLE_R = 22.0, 5.0, 0.18   # m: a utility pole a light may hang on — within half a spacing along, up to 5 m behind the kerb; its radius (frontage: kind 3)
 LIGHT_REACH = 3.5          # m: how far from where the rule asks a light's kerb may be
+FAR_WIDE = 100.0           # m: the farthest a far-side face may hang where a near-side face is added (4D.14 ¶01A.2)
+NEAR_SIDE = (-10.0, 6.0)   # m past the limit line: where a supplemental near-side face stands (by the line, its crosswalk between)
 POLE_REACH = 20.0         # m: how far from where the search begins a signal pole's kerb may be
 NOT_BUILT = []             # [kind, x, z]: where a thing found no legal place (index.json `standing.not_built`)
 
@@ -296,29 +298,40 @@ def place(G, lights, signs, poles, A, upoles=()):
         lat = sorted(((q[0] - P[0]) * rt[0] + (q[1] - P[1]) * rt[1]) for q in (p0, p1)); M = ((p0[0] + p1[0]) / 2, (p0[1] + p1[1]) / 2)
         lo0 = (x0 - M[0]) * u[0] + (z0 - M[1]) * u[1]                     # (the old rule's place: how far past the limit line its heads hung)
         if not (NEAR_MIN <= lo0 <= FAR_MAX): A['standing: signal heads out of reach of their limit line, by the old rule (40–180 ft past it)'] += 1
-        # where the search begins: past the crossing as the old rule had it, but no further than the faces may hang (4D.14),
-        # 2 m right of the approach's lanes
-        along = max(NEAR_MIN + 1.0, min(FAR_MAX - 2.0, lo0)); mr = (M[0] - P[0]) * rt[0] + (M[1] - P[1]) * rt[1]
-        x0, z0 = M[0] + u[0] * along + rt[0] * (lat[1] - mr + 2.0), M[1] + u[1] * along + rt[1] * (lat[1] - mr + 2.0)
-        best = None
-        for dk, K, B in G.kerbs_near(x0, z0, POLE_REACH):
-            L = K.length; k = 0.0
-            while k <= L + 1e-6:
-                Kp = K.interpolate(k); Bk = nearest_points(B, Kp)[0]; w = math.hypot(Bk.x - Kp.x, Bk.y - Kp.y); k += 1.0
-                if w < 0.05: continue
-                m = ((Bk.x - Kp.x) / w, (Bk.y - Kp.y) / w)
-                o1 = KERB_CLEAR + max(0.0, HEAD_EDGE + HEAD_REACH - KERB_CLEAR) + POLE_R + Q
-                offs = [o for o in (o1, w - POLE_R - Q) if o >= o1 and (o == o1 and w - o1 - POLE_R >= WALK_CLEAR + Q or o != o1 and o - POLE_R >= WALK_CLEAR + Q)] + [max(o1, w + POLE_R + Q)]
-                for o in offs:
-                    px, pz = Kp.x + m[0] * o, Kp.y + m[1] * o
-                    la = (px - P[0]) * rt[0] + (pz - P[1]) * rt[1]; lo = (px - M[0]) * u[0] + (pz - M[1]) * u[1]
-                    if la < lat[1] + 0.3 or not (NEAR_MIN <= lo <= FAR_MAX): continue
-                    e = math.hypot(px - x0, pz - z0)
-                    if best is not None and e >= best[0]: break
-                    if G.legal(px, pz, POLE_R, POLE_H) is None: best = (e, px, pz, la); break
-        if best is None: A['standing: signal poles not built (no legal place on the far right within %.0f m)' % POLE_REACH] += 1; NOT_BUILT.append(['signal pole', round(x0, 1), round(z0, 1)]); continue
-        _, px, pz, la = best; arm = max(2.0, min(15.0, la - (lat[0] + 1.8)))
-        out.append(('s', px, pz, [int(round(a)), int(round(arm * 10)), grp, sig], ())); A['standing: signal poles'] += 1
+        mr = (M[0] - P[0]) * rt[0] + (M[1] - P[1]) * rt[1]
+        def find(along, lo_min, lo_max):
+            """the legal place on the approach's right, lo_min…lo_max past its limit line, nearest the point `along` past it
+            and 2 m right of its lanes → (distance, x, z, how far right of the approach's line) or None"""
+            x0, z0 = M[0] + u[0] * along + rt[0] * (lat[1] - mr + 2.0), M[1] + u[1] * along + rt[1] * (lat[1] - mr + 2.0)
+            best = None
+            for dk, K, B in G.kerbs_near(x0, z0, POLE_REACH):
+                L = K.length; k = 0.0
+                while k <= L + 1e-6:
+                    Kp = K.interpolate(k); Bk = nearest_points(B, Kp)[0]; w = math.hypot(Bk.x - Kp.x, Bk.y - Kp.y); k += 1.0
+                    if w < 0.05: continue
+                    m = ((Bk.x - Kp.x) / w, (Bk.y - Kp.y) / w)
+                    o1 = KERB_CLEAR + max(0.0, HEAD_EDGE + HEAD_REACH - KERB_CLEAR) + POLE_R + Q
+                    offs = [o for o in (o1, w - POLE_R - Q) if o >= o1 and (o == o1 and w - o1 - POLE_R >= WALK_CLEAR + Q or o != o1 and o - POLE_R >= WALK_CLEAR + Q)] + [max(o1, w + POLE_R + Q)]
+                    for o in offs:
+                        px, pz = Kp.x + m[0] * o, Kp.y + m[1] * o
+                        la = (px - P[0]) * rt[0] + (pz - P[1]) * rt[1]; lo = (px - M[0]) * u[0] + (pz - M[1]) * u[1]
+                        if la < lat[1] + 0.3 or not (lo_min <= lo <= lo_max): continue
+                        e = math.hypot(px - x0, pz - z0)
+                        if best is not None and e >= best[0]: break
+                        if G.legal(px, pz, POLE_R, POLE_H) is None: best = (e, px, pz, la); break
+            return best
+        def put(best):
+            _, px, pz, la = best; arm = max(2.0, min(15.0, la - (lat[0] + 1.8)))
+            out.append(('s', px, pz, [int(round(a)), int(round(arm * 10)), grp, sig], ()))
+        # the far side: past the crossing as the old rule had it, but no further than the faces may hang (4D.14)
+        best = find(max(NEAR_MIN + 1.0, min(FAR_MAX - 2.0, lo0)), NEAR_MIN, FAR_MAX)
+        if best is not None: put(best); A['standing: signal poles'] += 1; continue
+        # a crossing wider than that: the far-side pole where its kerb is (up to FAR_WIDE), and a supplemental near-side face
+        # by the limit line (4D.14 ¶01A.2: "unless a supplemental near-side signal face is provided"; ¶03 as near as practical)
+        far = find(max(NEAR_MIN + 1.0, min(FAR_WIDE - 2.0, lo0)), NEAR_MIN, FAR_WIDE); near = find(NEAR_SIDE[1] - 2.0, *NEAR_SIDE)
+        if far is not None and near is not None:
+            put(far); put(near); A['standing: signal poles'] += 2; A['standing: signal approaches wider than 180 ft: far pole and a near-side face'] += 1; continue
+        A['standing: signal poles not built (no legal place on the far right within %.0f m)' % POLE_REACH] += 1; NOT_BUILT.append(['signal pole', round(x0, 1), round(z0, 1), 'far' if far is None else 'near side'])
     return out
 
 

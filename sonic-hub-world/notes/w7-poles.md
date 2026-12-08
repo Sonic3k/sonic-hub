@@ -105,4 +105,17 @@ before → after (the yellows only): pedal changes amie-att-hawthorne 47 → 55,
 hawthorne 51 → 55, anza-esa-hawthorne 53 → 57, gardena-2112-anza-emerald 39 → 43, gardena-2112-anza-sau-nha 37 → 41 (and
 one more); perMin −0.08…−0.24 on 8; over/lean/wheelRate in the third decimal on 3–4; arrived and stops unchanged.
 
+## Pictures (/home/claude/esa/w7/poles/pics/before, after — list1.json; 25 m across from above, h 26.8 m; the driver's eye
+1.2 m up 25 m before; tools/w7_sheet.mjs, `chieu`) — looked at, each
+- pole-inglewood-top (3108.1, 6336.7): before the pole stood in Inglewood Ave's lane below the kerb; after on the walk,
+  its arm across the lanes. -eye: the far-side heads over the lanes, the pole on the right behind the kerb.
+- pole-atwood-top (874.2, −631.1): before a stub of pole in the westbound roadway; after the pole on the walk north of it
+  (under the rail viaduct), its arm across that roadway.
+- light-4510-top (3096.3, 4510.0): before the light's foot 1 m out in the kerb lane; after at the walk's back, its arm
+  over the kerb. light-4870-eye: the lights stand at the back of the walk, arms over the road.
+- onramp-eye-990 (att-anza-1a s 990): before, a pole's three heads hung over the ramp 30 m up, showing red; after the
+  ramp is clear. onramp-eye-962: the pole at the foot's right corner, its arm across the foot (SEEN A: "the signal's
+  pole ... stands at the foot's right corner"). onramp-top: under the viaduct, nothing to judge from above.
+- anza-delamo-eye / -top, nash-maple-eye / -top: the heads on far-side arms over their approaches; nothing in a lane.
+
 ## Left
