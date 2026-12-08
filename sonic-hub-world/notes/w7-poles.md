@@ -130,4 +130,22 @@ drawn (tilework.js: a dark plate behind each head).
   pole ... stands at the foot's right corner"). onramp-top: under the viaduct, nothing to judge from above.
 - anza-delamo-eye / -top, nash-maple-eye / -top: the heads on far-side arms over their approaches; nothing in a lane.
 
+Bake 3 (68927b5): the trees and palms are tested once more against the tiles as written (whatever was laid after
+build's own pass): EVERY standing kind I own is 0 IN / 0 EDGE / 0 WALK, whole map and corridor — street lights 5695
+(591), STOP posts 1840 (95), signal poles 827 (146), trees 41848 (1973), palms 11295 (304); 90 trees/palms moved, 48 not
+planted. Pier columns EDGE 26/9 and 13/8 (freeway's) and parked cars IN 336/24 (lots, streets') as before.
+
 ## Left
+
+1. Not built, each listed in index.json `standing.not_built` with why: 144 lights (56 with no drawn kerb strip within
+   3.5 m — the walk there was cut to an outline at a crossing's mouth or a ramp's foot; reading those outlines' kerb runs
+   would place most), 16 STOP posts, 13 signal approaches (12 no far place within 20 m and 100 m, 1 no near side).
+2. Lights on utility poles: the rule reads frontage.py `poles_of(W)`; this branch has no frontage.py, so none hang here —
+   tried on the dump with the map's poles only. After the merge the light and the pole are at the same map point (I take
+   only a pole whose map point passes my test). Not seen together in a picture.
+3. Not read: AASHTO's 1.5 ft lateral offset, Caltrans Standard Plans ES (pole and arm shapes), CA MUTCD D3-1 (the blade)
+   and USPS Publication 28 (the words shortened) — from memory. The 2014 Table 4D-102(CA) is an image: the numbers are
+   the 2026 edition's Table 4D-101.b(CA), read as text.
+4. The yellow's speed is the class's (world.py ROAD) where the map has no maxspeed: GUESSED.
+5. SEEN A's left-arrow head (a protected left from Atwood Way) is not drawn: every head is a three-lamp circular head.
+6. Pier columns within 0.45 m of a roadway (26 / 13) are the freeway's; parked cars in lots' aisles (336) the streets'.
