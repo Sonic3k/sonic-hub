@@ -595,7 +595,7 @@ class Frontage:
             run.clear()
         for a, b in zip(Q, Q[1:]):
             m = ((a[0] + b[0]) / 2, (a[1] + b[1]) / 2)
-            bad = G.line_bad(a, b)
+            bad = G.line_bad(a, b, 0.2)
             key = 'walls, fences and hedges (%s): pieces of 4 m' % what
             A[key + ' · map'] += 1; A[key + ' · corridor'] += incor(*m)
             if bad:
@@ -717,15 +717,17 @@ class Ground:
                 a = k * math.pi / 8; X, Z = x + math.cos(a) * d, z + math.sin(a) * d
                 if not self.why(X, Z, r): return X, Z, None
         return x, z, 'no room'
-    def line_bad(self, a, b):
-        s = SLine([a, b]); m = s.interpolate(0.5, normalized=True)
+    def line_bad(self, a, b, tol=0.3):
+        """a piece of wall or fence that runs over a roadway, a deck or a walk for more than tol metres (laid with 0.2,
+        audited with 0.3: the tiles keep decimetres)"""
+        s = SLine([a, b])
         for i in (self.rt.query(s) if self.rt else ()):
-            if self.roads[i].intersection(s).length > 0.3: return 'roadway'
+            if self.roads[i].intersection(s).length > tol: return 'roadway'
         for i in (self.dt.query(s) if self.dt else ()):
-            if self.decks[i].intersection(s).length > 0.3: return 'deck'
+            if self.decks[i].intersection(s).length > tol: return 'deck'
         for i in (self.wt.query(s) if self.wt else ()):
             g = self.walks[i][0]
-            if g.buffer(-0.05).intersection(s).length > 0.3: return 'walk'
+            if g.buffer(-0.05).intersection(s).length > tol: return 'walk'
         return None
     def walk_near(self, x, z, m):
         """the walk nearest (x, z) within m: its kerb's nearest point, the back edge's point across from it, its direction"""
