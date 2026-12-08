@@ -340,6 +340,7 @@ export function makeBuilder() {
       if (n < 2) continue;
       const D = new Float32Array(n), C = new Uint8Array(n);                         // (below the ground: its height there, and whether it is covered — bit 24 —: a tunnel)
       for (let i = 0; i < n; i++) { D[i] = f[8 + 4 * i] / 100; C[i] = (f[9 + 4 * i] >> 24) & 3; }       // (bit 25: a portal at this point)
+      const SHOULDER = CONC.fwy;   // (dark asphalt — CONC.asph, SEEN.md D, F — only once the two directions are kept apart: with xsec.py's moves off, the decks of two directions and of ramps overlap, and a dark shoulder over another's lanes flickered in stripes (round 7, freeway, bake 9 pictures))
       const LL = new Float32Array(n), LR = new Float32Array(n), MED = new Uint8Array(n);   // (world.py, freeway: its lanes' edges drawn in where a lane tapers — bits 32–39, 40–47 —; bit 31: its left edge the middle of a paved median)
       for (let i = 0; i < n; i++) { const b = deckBits(f[9 + 4 * i]); LL[i] = b.ll; LR[i] = b.lr; MED[i] = b.med; }
       const X = new Float32Array(n), Z = new Float32Array(n), H = new Float32Array(n), F = new Uint8Array(n), S = new Float32Array(n), RX = new Float32Array(n), RZ = new Float32Array(n), WL = new Float32Array(n), WR = new Float32Array(n);
@@ -380,7 +381,7 @@ export function makeBuilder() {
             quad(conc, [A[0], H[i], A[1]], [B[0], H[j], B[1]], [C[0], H[j], C[1]], [D[0], H[i], D[1]], 0, 1, 0, c, [u0, V(oi0), u1, V(oj0), u1, V(Math.max(oj0, oj1)), u0, V(Math.max(oi0, oi1))]); };
           if (kind < 2) {
             const li = Math.max(-WL[i], Math.min(WR[i], -tw / 2 + LL[i])), lj = Math.max(-WL[j], Math.min(WR[j], -tw / 2 + LL[j])), ri = Math.max(li, Math.min(WR[i], tw / 2 - LR[i])), rj = Math.max(lj, Math.min(WR[j], tw / 2 - LR[j]));
-            strip(-WL[i], -WL[j], li, lj, CONC.asph); strip(li, lj, ri, rj, asphalt ? CONC.asph : CONC.fwy); strip(ri, rj, WR[i], WR[j], CONC.asph);
+            strip(-WL[i], -WL[j], li, lj, SHOULDER); strip(li, lj, ri, rj, asphalt ? CONC.asph : CONC.fwy); strip(ri, rj, WR[i], WR[j], SHOULDER);
           } else strip(-WL[i], -WL[j], WR[i], WR[j], CONC.fwy);
           // its lines: the left edge yellow, the right edge white, white 12 ft in every 48 between the lanes (a street's bridge: white edges only)
           const line = (o, w, c, s0, s1, oj = o) => { const A = at(i, o - w / 2), B = at(j, oj - w / 2), C = at(j, oj + w / 2), D = at(i, o + w / 2), d = (S[j] - S[i]) || 1, ta = (s0 - S[i]) / d, tb = (s1 - S[i]) / d;

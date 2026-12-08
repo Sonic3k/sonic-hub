@@ -109,3 +109,32 @@ tilework.js reads every flag above bit 30 through `deckBits` (exported): `Math.f
 operator. checks.mjs: "a deck point's flags above bit 30 … read in the page as the bake wrote them" against
 index.json `xsec_probe` (one point per kind the bake uses, with Python's reading). The bits 0–30 the page reads with
 `&` / `>>` are below 2^31: ToInt32 keeps them.
+
+## As delivered: bake 9 (ai/w7-freeway 13fad52 + the page fix 3400f33)
+- Settings: xsec.SHIFTS False, xsec.TABLE False, world.DESCRIBE_ONLY True, DECK_TAPER 20 (as before). In effect: the
+  decks lie where they lay; what is new is D, E, C, the page's deck in three strips (asphalt shoulders), lane lines
+  3.66 m apart, the audits, and the terminals described.
+- Routes: 44 offered, 8 held — the same 8 Gardena routes as before (their own causes). Feel and the red gate as the
+  bake reports them; 0 routes crossing a parapet, 0 wheels with no deck.
+- xsec (index.json): joins with a step of the edge that runs on 14 of 386 (before 60 of 411, the old rule — the
+  difference: the taper now also at merges and partings on the side that runs on); joins with no third way whose
+  other edge steps 10; terminals with a step 0 of 53 (the mainline's kept edge tapered at 20:1 like a 2-way join);
+  the two directions' paving overlapping 8247.5 m (unchanged: no median is opened); lanes out of range 467 → see the
+  index (tapers squeeze no lane now: lane lines are 3.66 m apart and the narrowing lane is the one that ends).
+- Decks' audits (before → bake 9): gap 2 → 1, fold 0 → 2, joined decks over one another 3 → 3, clearances short deck
+  over deck 22 → 24, over a way on the ground 2 → 2, climb-level-climb 4 → 4. Cuts: every audit 0 (the slopes: 148
+  segments of side a planted slope, 26 kept walls for want of room, 29 wing walls by a mouth).
+- Edges (parapet's audit): open edge 0 m, ends open 0 (9 at the data's edge, as before).
+- Browser: PART=routes att-anza-1a,att-anza-2a on 13fad52 failed "the ground streams without a failure" (33 squares):
+  the high-bit decoder lived outside makeBuilder, which tiles.js runs as text in a Worker. Fixed (3400f33); the runs
+  after it: see the report.
+
+## Left (most important first)
+1. The place rule for carriageways (A) and the terminal as one surface (B) are in the code but OFF: a test bench is
+   needed that builds one terminal's decks and drives its routes' lines without a whole bake (each try cost 25–40 min
+   of queue). Faults met: ramps' places handed along chains wander (−5.4 m); the map's slant of a ramp makes an aux
+   lane need the ramp's line moved, which moves the heights' ties; decimetre roundings at two slants leave slits.
+2. I-405's directions still overlap (8.2 km); the median (5 m seen) and its barrier come with A.
+3. HDM Figures 504.2A/B not read: the aux lane's lengths are not from them.
+4. GUESSED: slope 1:2 ratio from SEEN (seen), its room test, WING 15 m, guardrail heights and post spacing, lamp
+   spacing 6 m, the barrier's size, median_paved_max 12 m, AUX_REACH 400 m, the 7.0 m nose (HDM text via the survey).
