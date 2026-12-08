@@ -1391,7 +1391,9 @@ def build(W, bounds):
     edges_audit(tiles, counts, within)
     # (paint, round 7) the paint of entrances, exits and joins of ramps, laid from the terminals' descriptions on the decks
     # as drawn (paint.py): the deck points whose edge line gives way flagged (bits 51–53), each tile's `fp`, the audits
-    PAINT_AUDIT.clear(); PAINT_AUDIT.update(PT.run(tiles, TERMINALS, counts, ways=W.ways, signs=dict(roads=roads, ntag=W.ntag, paved=paved)))
+    PAINT_AUDIT.clear(); rid_ = {r['id']: r for r in roads}
+    PAINT_AUDIT.update(PT.run(tiles, TERMINALS, counts, ways=W.ways, signs=dict(roads=roads, ntag=W.ntag, paved=paved),
+                              hov=[(ij, k) for ij, k, rid in DECK_PIECES if rid in rid_ and PT.carpool_left(rid_[rid]['tg'])]))
     # … and once more for the hotel place's own page: the same streets, cut to that place's ground (ESA_GROUND), with
     # nothing but streets in them. So its page draws its streets from these tiles too, and the one set of rules holds
     # whether the place is seen from a car in the world or on foot from its own page.

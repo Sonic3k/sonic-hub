@@ -184,6 +184,62 @@ def dotted(P, on, off, w):
 def solid(P, w): g = ribbon(P, w); return [g] if g is not None else []
 
 
+# ── a description that stops short of the nose, carried on along the decks as drawn ─────────────────────────────────
+def follow(D, P, kind, side, href, need):
+    """P (a polyline of the description, from the node outwards) carried on along the drawn lane edge (`side` 'L' / 'R')
+    of a deck of `kind` at about `href` that passes within 0.6 m of its last point, from piece to piece, every ~6 m, for
+    `need` metres → the points added (and the same along that deck's other lane edge, for a ramp's outer edge)"""
+    if len(P) < 2: return [], []
+    (x1, z1), (x0, z0) = P[-1], P[-2]; dx, dz = x1 - x0, z1 - z0; l = math.hypot(dx, dz) or 1e-9; dx, dz = dx / l, dz / l
+    add, other, got, used = [], [], 0.0, set()
+    cur = (x1, z1)
+    while got < need:
+        best = None
+        for p in D.pieces:
+            if p.kind != kind or id(p) in used: continue
+            E = p.ER if side == 'R' else p.EL
+            for i in range(p.n):
+                if abs(p.H[i] - href) > 1.5: continue
+                x, z = p.at(i, E[i]); d = math.hypot(x - cur[0], z - cur[1])
+                if d < 0.8 and (best is None or d < best[0]):
+                    j = min(p.n - 1, i + 1); k = max(0, i - 1); ux, uz = p.X[j] - p.X[k], p.Z[j] - p.Z[k]; lu = math.hypot(ux, uz) or 1e-9
+                    dot = (ux * dx + uz * dz) / lu
+                    if abs(dot) > 0.6: best = (d, p, i, 1 if dot > 0 else -1)
+        if best is None: break
+        _, p, i, st = best; used.add(id(p))
+        E = p.ER if side == 'R' else p.EL; O = p.EL if side == 'R' else p.ER
+        pts = [(p.at(k, E[k]), p.at(k, O[k])) for k in (range(i, p.n) if st > 0 else range(i, -1, -1))]
+        last = cur
+        for (q, o) in pts[1:]:
+            seg = math.hypot(q[0] - last[0], q[1] - last[1])
+            if seg < 5.5: continue
+            add.append([round(q[0], 1), round(q[1], 1)]); other.append([round(o[0], 1), round(o[1], 1)]); got += seg
+            dx, dz = (q[0] - last[0]) / seg, (q[1] - last[1]) / seg; last = q
+            if got >= need: break
+        if last == cur: break
+        cur = last
+    return add, other
+
+
+def carried_on(D, t, href):
+    """a description whose nose is not reached: its main lane edge and its ramp's lane edges carried on along the decks
+    (the description's own rows first, unchanged)"""
+    t = dict(t); main_kind = 0 if t['kind'] in ('entrance', 'exit') else 1
+    ms, rs = ('R', 'L') if t['side'] == 'right' else ('L', 'R')
+    entry = t['kind'] in ('entrance', 'ramps join')
+    if entry: ms, rs = ('L', 'R') if ms == 'L' else ('R', 'L')
+    # (rows run from the node: at an entrance against the traffic — along a piece backwards; follow() walks either way,
+    # but the sides are the piece's own: the main road's near edge is on the ramp's side in its travel, whichever way)
+    ms = 'R' if t['side'] == 'right' else 'L'; rs = 'L' if t['side'] == 'right' else 'R'
+    am, _ = follow(D, t['main_lane_edge'], main_kind, ms, href, 120.0)
+    ar, ao = follow(D, t['ramp_lane_edge'], 1, rs, href, 120.0)
+    n = min(len(am), len(ar))
+    if n == 0: return None
+    t['main_lane_edge'] = t['main_lane_edge'] + am[:n]; t['ramp_lane_edge'] = t['ramp_lane_edge'] + ar[:n]
+    t['ramp_outer_edge'] = t['ramp_outer_edge'] + ao[:n]; t['line'] = t['line'] + [[(a[0] + b[0]) / 2, (a[1] + b[1]) / 2] for a, b in zip(am[:n], ar[:n])]
+    return t
+
+
 # ── a terminal's paint ───────────────────────────────────────────────────────────────────────────────────────────
 def describe(t):
     """→ dict of the rows' key places, or (None, why)"""
@@ -261,7 +317,13 @@ def tri(g):
     return out
 
 
-def run(tiles, terminals, counts=None, ways=None, signs=None):  # (signs: dict(roads, ntag, paved) — the freeway's signs too)
+def carpool_left(tg):
+    """(D) the map gives the carpool lane as the leftmost: `hov:lanes` (left to right) begins with `designated`, and the
+    road has another lane beside it"""
+    v = tg.get('hov:lanes', '').split('|'); return len(v) > 1 and v[0] == 'designated'
+
+
+def run(tiles, terminals, counts=None, ways=None, signs=None, hov=None):  # (signs: dict(roads, ntag, paved) — the freeway's signs too)
     """the bake's step: flags the deck points whose edge line the page leaves out, writes each tile's `fp` (the paint
     the bake lays: triangles) and returns the audits (index.json `paint`). `ways`: way id → its tags (for the signs)."""
     D = Decks(tiles); D0 = Decks(tiles)
@@ -300,6 +362,16 @@ def run(tiles, terminals, counts=None, ways=None, signs=None):  # (signs: dict(r
     paint, painted, bad = [], [], []
     for t in once:
         d, why = describe(t)
+        if d is None or d['short']:                                                       # (carried on along the decks as drawn)
+            h0 = None
+            for q in (t['main_lane_edge'][-1] if t['main_lane_edge'] else None, t['node']):
+                if q is not None: h0 = D.surface(q[0], q[1])
+                if h0 is not None: break
+            t2 = carried_on(D, t, h0) if h0 is not None and len(t['main_lane_edge']) >= 2 else None
+            if t2 is not None:
+                d2, why2 = describe(t2)
+                if d2 is not None and (d is None or not d2['short'] or d2['kn'] > d['kn']):
+                    t, d, why = t2, d2, None; audit['terminals carried on along the decks past their description'] = audit.get('terminals carried on along the decks past their description', 0) + 1
         if d is None: bad.append(dict(node=t['node'], kind=t['kind'], why=why)); continue
         if d['short']: audit['terminals whose nose is not described: neutral area to the description\'s end'] = audit.get('terminals whose nose is not described: neutral area to the description\'s end', 0) + 1
         M, R = t['main_lane_edge'], t['ramp_lane_edge']
@@ -318,6 +390,31 @@ def run(tiles, terminals, counts=None, ways=None, signs=None):  # (signs: dict(r
                     if ln.distance(SPoint(x, z)) < 0.6: p.FL[i] |= bit; nflag += 1
         for col, g in gore_paint(t, d): paint.append((col, g, href))
         painted.append(t['node'])
+    # (E) the arrow in each lane of an on-ramp near its foot, where the map's `turn:lanes` on the ramp at the foot gives a
+    # lane `through` (SEEN.md A: a white straight arrow near the foot). Caltrans A24A's freeway arrow NOT read: 8.0 m long,
+    # its head 1.2 m across and 2.4 m long, its shaft 0.3 m (GUESSED); 15 m up from the foot (GUESSED).
+    if signs is not None:
+        nd0 = collections.defaultdict(list)
+        for r in signs['roads']: nd0[r['nd'][0]].append(r); nd0[r['nd'][-1]].append(r)
+        arrows = 0; other = 0
+        for r in signs['roads']:
+            if r['cls'] != 'motorway_link' or not any(q['cls'] not in ('motorway', 'motorway_link', 'trunk_link') and q is not r for q in nd0[r['nd'][0]]): continue
+            tl = r['tg'].get('turn:lanes', '')
+            if not tl: continue
+            P = r['p']; C = cum(P)
+            if C[-1] < 25.0: continue
+            a0 = point_at(P, C, 15.0); a1 = point_at(P, C, 16.0); ux, uz = a1[0] - a0[0], a1[1] - a0[1]; l = math.hypot(ux, uz) or 1e-9; ux, uz = ux / l, uz / l
+            lanes = tl.split('|'); tw = len(lanes) * 3.66
+            for k, v in enumerate(lanes):
+                if 'through' not in v.split(';') or v.split(';') != ['through']: other += 1; continue
+                o = -tw / 2 + 3.66 * (k + 0.5); cx, cz = a0[0] - uz * o, a0[1] + ux * o
+                F = lambda u, w: (cx + ux * u - uz * w, cz + uz * u + ux * w)
+                g = SPolygon([F(-4.0, -0.15), F(1.6, -0.15), F(1.6, -0.6), F(4.0, 0.0), F(1.6, 0.6), F(1.6, 0.15), F(-4.0, 0.15)])
+                h = D.surface(cx, cz)
+                if h is None: other += 1; continue
+                paint.append((WHITE, g, h)); arrows += 1
+        audit['arrows at on-ramps\' feet (turn:lanes through)'] = arrows
+        audit['lanes at on-ramps\' feet whose turn:lanes is not a plain through, or off the deck (no arrow)'] = other
     # 3. what is left of a flagged edge line: painted by the bake where it is neither on another road's lanes nor laid
     #    over by the terminal's own lines (the page leaves out a whole segment with a flagged end)
     cover = STRtree([g for _, g, _ in paint]) if paint else None
@@ -382,6 +479,14 @@ def run(tiles, terminals, counts=None, ways=None, signs=None):  # (signs: dict(r
     audit['not painted'] = bad
     audit['loose ends at'] = le[1][:40]
     if counts is not None: counts['paint: triangles of the terminals\' paint'] = tris
+    # (D) the carpool lane's buffer: the pieces whose line between lanes 1 and 2 is a double wide solid white line — CA
+    # MUTCD 2026 Table 3E-1 (read on a mirror of its text): buffer-separated, crossing prohibited, "a wide solid double
+    # white line"; SEEN.md F: "set off by a double line". As one double line (no buffer space): GUESSED; its two lines
+    # wide (0.30 m, as W_WIDE), 0.20 m apart (GUESSED). The page draws it (tilework.js, a tile's `fh`: piece indices).
+    for t in tiles.values(): t.pop('fh', None)
+    for ij, k in (hov or ()):
+        if ij in tiles and k is not None: tiles[ij].setdefault('fh', []).append(k)
+    audit['carpool lanes: deck pieces with the buffer\'s double line'] = sum(len(t.get('fh', ())) for t in tiles.values())
     if signs is not None:
         sg = collections.OrderedDict(); globals()['signs'](tiles, once, signs['roads'], ways, signs['ntag'], signs['paved'], sg, D); audit['signs'] = sg
     return audit
