@@ -203,10 +203,9 @@ load, and what a frame may cost is checked.
   them, or as a measured width the stretch has (`WIDTHS`, the hotel place's), and each narrower way has the lanes it
   lacks painted inside its kerbs — a missing right-turn lane as a shoulder behind a solid white edge line, the rest as
   a flush median between two double yellow lines (CA MUTCD 2014 3B.03, 3B.06) — so the kerbs run straight past a turn
-  pocket and the through lanes keep their places; a one-way roadway keeps its lanes where the map's line puts them,
-  half its stretch's room painted at its left and half at its right (a divided road's pocket is really cut into its
-  median, its outer kerb straight: a roadway laid about its line cannot do that yet); index.json `street_audit` counts
-  what is left); a double yellow line between opposite ways, the two-way left-turn lane's solid-and-broken pair,
+  pocket and the through lanes keep their places (one-way roadways not yet: a divided road's pocket is cut into its
+  median and its outer kerb runs straight, which a roadway laid about the map's line cannot do; index.json
+  `street_audit` counts what is left); a double yellow line between opposite ways, the two-way left-turn lane's solid-and-broken pair,
   broken white lines between lanes going the same way (solid before a signal); where roads meet — several points on
   a divided road are one crossing — round corners, the crosswalks the map has (and one on each arm of a signal it
   has none for), a limit line before each, arrows in the lanes to turn from, the word STOP at a stop sign (a signal

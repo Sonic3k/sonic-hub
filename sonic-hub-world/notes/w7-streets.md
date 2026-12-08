@@ -30,12 +30,18 @@ the road records; l7.py: the tiles' audits on a world folder; cor.py: corridor c
   lanes at most. Its width: a measured one it holds (WIDTHS, the hotel place's streets: `seen`, the nearest along it;
   those ways untouched), else the widest way's (`map` where the way has `width`, else `guess`). A narrower two-way way
   gets the lanes it lacks painted: a missing right-turn lane as a shoulder 's' (solid white edge line), the rest as a
-  flush median 'm' in the middle (two double yellows; next to a middle lane one yellow). A one-way roadway keeps its
-  lanes where they were: half its room painted at its left ('m', yellow edge) and half at its right ('s', white edge)
-  (r['mw'], r['sw']). A quiet street's narrower way gets parking strips (≥ 1.8 m) or only wider lanes (no lines).
-- Bake 1 (one-way roadways laid with the pocket lane painted at the left): Inglewood Ave's southbound roadway, where
+  flush median 'm' in the middle (two double yellows; next to a middle lane one yellow). A quiet street's narrower way
+  gets parking strips (≥ 1.8 m) or only wider lanes (no lines). ONE-WAY ROADWAYS ARE NOT IN IT (below).
+- One-way roadways, tried three ways and undone (a divided road's pocket is cut into its median and its outer kerb
+  runs straight; a roadway laid symmetric about the map's line cannot do that — it needs the roadway's lanes placed
+  off its line, the map's `placement` or a rule for it: left, D):
+  bake 1 (one-way roadways laid with the pocket lane painted at the left): Inglewood Ave's southbound roadway, where
   the divided road begins at s 7595 of att-anza-1a, put its through lanes 1.7 m further from the two-way street's lanes;
-  13 routes held (side jerk 3.5–4.0 at 29 km/h). Hence the halves rule for one-way roadways (lanes unmoved).
+  13 routes held (side jerk 3.5–4.0 at 29 km/h). Bake 2: half the room painted either side (r['mw'], r['sw'] in
+  lane_edges; the lanes unmoved): kerb steps 835 → 10 but the lines jogged at every pocket — jumps 291 → 1195 (corridor
+  24 → 199), loose ends 334 → 727. Bake 3: those lines led across to the next way's by the kerb lane's edge (yellows of
+  a one-way roadway): jumps 1393, on raised 297, centre lines stepping 25. Undone: one-way roadways keep the map's
+  per-way widths (their kerb steps are what the audit still counts).
 - Standards read: MUTCD 2009 (= CA MUTCD 2014 Part 3) 3B.03 ¶03, ¶06; 3B.04 ¶25; 3B.06 ¶03–04; Figure 3B-7 (TWLTL).
   Caltrans Standard Plans A20A–D / A24A–E: NOT read (drawings); line widths as before.
 
@@ -53,3 +59,23 @@ the road records; l7.py: the tiles' audits on a world folder; cor.py: corridor c
   in each arriving lane between them: X 20 ft long, 16-in lines, 8 ft across with the R's, R's 6 ft high (MUTCD 2009
   Figures 8B-6, 8B-7 example 1, read in the figures' descriptions). The R's stroke 30 cm and width 0.6 m: from
   memory, not read. No gates or lamps (not done).
+
+## C. The lines' audits — looked at (bake 2, 30 m from above, /home/claude/esa/w7/streets/pics/sheet-s2-1…3.png)
+- Set apart by rule, not counted: a line under a deck more than 2 m up (tiles f, the light rail's e) — lines7.py
+  `overhead` (bake 2: loose ends 32, jumps 18, off paving 5, on raised 2, crossing 1); a transverse line or legend
+  (30 cm and wider) has no ends to meet.
+- crossing: FAULT — Inglewood Ave where its divided roadways become one (3119–3127, 6004–6015): the roadways' yellow
+  edges fan out across the white lane lines over ~30 m (the divided pair's kind, D, left); FAULT, fixed — the RXR
+  transverse lines drawn across the centre line (now across the approach's own lanes only); FAULT (survey) Hawthorne
+  Blvd (3911.0, 5297.6), a broken white dash across a lane line — not traced.
+- loose end: NOT a fault where a broken line ends 2–3 m short of a crossing without a limit line ((2304, 126),
+  (2301, 152)); not judged elsewhere.
+- jump: NOT a fault at an island's nose (Maple (255, −443): the pocket line begins beside the island's yellow); small
+  FAULT where Mariposa's middle-lane lines jog (162, −80), (266, −76) — not traced.
+- off paving / on raised: FAULT at the Atwood Way / Parkview Dr N corners (910, −620), (1082, −865): a lane line runs
+  on over the corner's walk — not traced (the way's lines are cut by the crossing's own reach, the corner by another).
+- planted on a carriageway: FAULT (trees on street paving: (2201, 1767), (3145, 6151), (3180, 6098); a tree in a
+  crossing's paving where Hawthorne's median opens (3926, 5338)) — rule plant7.py: not planted there.
+- trees or palms whose bed is gone: the 13/7 of bake 2 were median spots of streets that plant nothing in their median
+  (Hawthorne Blvd) or under I-105's deck — counted now only where the street plants its medians (MEDIANS,
+  MEDIAN_PALMS), as world.py plants them.

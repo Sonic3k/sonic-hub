@@ -360,10 +360,12 @@ def build(W, bounds):
             ds = sorted({d for d, _ in r['hp']} | {float(k) for k in range(int(L) + 1) if k < GROUND_FADE or k > L - GROUND_FADE} | {L})
             r['hp'] = [(d, toward0(HT.height(r['hp'], d) - h0 * max(0.0, 1 - d / GROUND_FADE) - h1 * max(0.0, 1 - (L - d) / GROUND_FADE), HT.height(r['hp'], d))) for d in ds]; HAUDIT['heights: decks brought down to the way on the ground they end at'] += 1
     # ── one width per stretch (round 7, streets.py stretch_widths): a pocket is paint inside the kerbs ──
-    # (a one-way roadway keeps its lanes where they were — half its stretch's room painted either side: laid with the
-    # pocket's lane painted at its left, Inglewood Ave's southbound roadway put its through lanes 1.7 m further from the
-    # two-way street it begins at, and the S there pushed 3.8 m/s³ — the divided pair's lane plan: notes/w7-streets.md)
-    stretch_street = lambda r: not r['bridge'] and r['name'] and r['cls'] in ROAD and not r['cls'].startswith('motorway') and not r['cls'].endswith('_link')
+    # (one-way roadways are not in it yet: a divided road's pocket is cut into its median and its outer kerb runs
+    # straight, which a roadway laid about the map's line cannot do. Tried and undone — bake 1: the pocket's lane painted
+    # at the left moved Inglewood Ave's southbound lanes 1.7 m from the two-way street they begin at (13 routes held, side
+    # jerk 3.5–4.0); bake 2: half the room painted either side, the lanes unmoved — the lines jogged at every pocket (lines
+    # jumping sideways 291 → 1195); bake 3: those lines led across — 1393, centre lines stepping 25. notes/w7-streets.md)
+    stretch_street = lambda r: not r['bridge'] and r['name'] and r['cls'] in ROAD and not r['cls'].startswith('motorway') and not r['cls'].endswith('_link') and not r['oneway']
     STRETCHES[:], sa = ST.stretch_widths(roads, stretch_street, LANE); STREET_A.update(sa)
     for ri, r in enumerate(roads): r['hw'] = r['w'] / 2; r['ri'] = ri
 
@@ -399,7 +401,9 @@ def build(W, bounds):
             (ax, az), i = at(r['p'], r['cl'], a); (bx, bz), _ = at(r['p'], r['cl'], b); ux, uz = unit(bx - ax, bz - az); wl, wr = tw / 2 + shl, tw / 2 + shr
             GROUND_DECKS.append(([(ax + uz * wl, az - ux * wl), (bx + uz * wl, bz - ux * wl), (bx - uz * wr, bz + ux * wr), (ax - uz * wr, az + ux * wr)], 0))
     S = ST.layout(W, roads, service, DRIVES + [m[:3] for m in MOUTHS], MEDIAN_W, ISLANDS, CROSSWALKS, WALKS, MEDIANS, decks=GROUND_DECKS)
-    STREET_HITS.clear(); STREET_HITS.update(ST.stretch_audit(roads, ST.DEBUG['jnode'])); STREET_HITS['trees or palms of a median or an island whose bed is gone'] = S['bedless']
+    STREET_HITS.clear(); STREET_HITS.update(ST.stretch_audit(roads, ST.DEBUG['jnode']))
+    planted = {nm for (_, _), nm in S['medians'] if nm in MEDIANS and 'tree' in MEDIANS[nm] or any(n in nm for n in MEDIAN_PALMS)}   # (a median spot is planted only on the streets that have it: MEDIANS, MEDIAN_PALMS — as the planting below)
+    STREET_HITS['trees or palms of a median or an island whose bed is gone'] = [q for q, nm in S['bedless'] if nm in planted]
     # where streets meet, the paving stops at a raised deck's edge: a crossing paved out between a divided road's two
     # roadways reached under the two ramps up from Atwood Way (to their merge 33 m off), and their edges had no wall to
     # stand on — the dark block at the left of every route's first metres up. Under a deck more than 0.25 m up the ground
@@ -2636,6 +2640,7 @@ STRETCHES = []                            # (round 7, streets) the stretches: li
 STREET_HITS = {}                          # (round 7, streets) {audit: [(x, z)]} — counted over the map and the corridor in main()
 STREET_AUDIT = {}                         # (round 7, streets) index.json `street_audit`: {audit: {map, corridor, at}}
 CORRIDOR = ('esa-att', 'att-anza-1a', 'att-anza-1b', 'att-anza-1c', 'att-anza-2a', 'att-anza-2b', 'att-anza-2c')
+UNPLANTED = []                            # (round 7, streets) trees and palms the bake did not plant: they stood on a carriageway (plant7.py)
 STREET_A = {}                             # (round 7, streets) what the stretch rule did, and its audits (index.json `street_audit`)
 OVER_WALK = []                            # [x, z]: a deck on fill whose edge hangs over a walk or an apron, no wall under it (index.json; none)
 ABUT_OUT = []                             # [x, z, m]: where a bridge's end lies over paving, no abutment (written to index.json)
@@ -3318,6 +3323,8 @@ def main():
     for x0, x1, z0, z1 in WALK_AREAS:
         keep |= {(i, j) for i in range(int(x0 // T), int(x1 // T) + 1) for j in range(int(z0 // T), int(z1 // T) + 1)}
     tiles = {k: v for k, v in tiles.items() if k in keep}
+    import plant7                                                                  # (round 7) nothing planted stands on a carriageway
+    UNPLANTED[:] = plant7.unplant(tiles); counts['trees and palms not planted: on a carriageway'] = len(UNPLANTED)
     os.makedirs(os.path.join(out, 'tiles'), exist_ok=True)
     for f in os.listdir(os.path.join(out, 'tiles')): os.remove(os.path.join(out, 'tiles', f))
     index, total = [], 0

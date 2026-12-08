@@ -220,7 +220,7 @@ def stretch_widths(roads, street, lane):
                 r['prof'] = P; r['w'] = W; r['wsrc'] = ws; A['ways laid as wide as their stretch'] += 1; A['quiet ways given parking to their stretch'] += 1; continue
             k_ = int(round(D / lane)) if D >= 0.6 * lane else 0
             sb = min(k_, RB - s[0]); k_ -= sb; sf = min(k_, RF - s[4]); k_ -= sf
-            if r['oneway']:                                                         # a one-way roadway: its lanes keep their places — half the room painted at its left, half at its right
+            if r['oneway']:                                                         # (not reached while world.py keeps one-way roadways out of the stretches) a one-way roadway: its lanes keep their places — half the room painted at its left, half at its right
                 if D >= 0.6:                                                        # (on a divided road the pocket is cut into the median and the outer kerb runs straight: a roadway laid about its line cannot, so the kerbs are straight and the lines jog)
                     q0 = 1 if P and P[0][0] == 'q' else 0; P = P[:q0] + [('m', set())] + P[q0:]; qe = len(P) - (1 if P[-1][0] == 'p' else 0); P = P[:qe] + [('s', set())] + P[qe:]
                     r['mw'] = r['sw'] = D / 2; A['one-way ways with half their room painted either side'] += 1
@@ -1185,9 +1185,6 @@ def layout(W, roads, service, drives=(), median_w=None, islands=None, crosswalks
             if d == 'c': return [e[i], e[i + 1]]
         ms = [i for i, (d, _) in enumerate(P) if d == 'm']
         if ms and not r['oneway']: return [e[ms[0]], e[ms[-1] + 1]]
-        if r['oneway'] and r['cls'] not in NOKERB:                          # (round 7) a one-way roadway laid at its stretch's width, its lanes where the map's line puts them: its lines are led across to the next way's by the kerb lane's outer edge — the through lanes meet, the painted strip at the left widens into the pocket's lane
-            idx = [i for i, (d, _) in enumerate(P) if d not in 'pqms']
-            return [e[idx[-1] + 1]] if idx else []
         return [e[i] for i in range(1, len(P)) if P[i - 1][0] == 'b' and P[i][0] == 'f'][:1]
     for r in roads: r['ease'] = []                                                  # [(from, to along it, the end the lines come in by, how far sideways there, a middle lane's middle and half-width, metres already run, of how many)]
     def joint(r, e):
@@ -1689,7 +1686,7 @@ def layout(W, roads, service, drives=(), median_w=None, islands=None, crosswalks
     audit['marked crosswalks with a bed or a kerb across them'] = len(blocked)
     WHERE.extend(('crosswalk blocked by a median', round((l[0][0] + l[-1][0]) / 2, 1), round((l[0][1] + l[-1][1]) / 2, 1)) for l in blocked)
     # (round 7) what is planted down a median or on an island stands on its bed: a spot no raised outline holds any more
-    bedless = [(x, z) for (x, z), _ in medians if rtree is None or not any(raised[i].distance(Point(x, z)) < 0.05 for i in rtree.query(Point(x, z).buffer(0.05)))]   # (on the line between an island's two halves it is on both)
+    bedless = [((x, z), nm) for (x, z), nm in medians if rtree is None or not any(raised[i].distance(Point(x, z)) < 0.05 for i in rtree.query(Point(x, z).buffer(0.05)))]   # (on the line between an island's two halves it is on both)
     return dict(bands=RW['bands'], polys=polys, corners=RW['corners'], walks=RW['walks'], marks=marks, figures=RW['figures'], poles=poles, signs=signs, medians=medians, junctions=junctions, jat=jat, legat=legat, sides=sides, msrc=msrc, audit=audit, use=use, hwf=hwf, steps=steps, car_clear=RW['car_clear'], on_bed=on_bed, bedless=bedless)
 
 def stretch_audit(roads, jnode_of):
