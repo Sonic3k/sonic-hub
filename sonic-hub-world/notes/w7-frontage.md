@@ -78,3 +78,22 @@ ai/w7: world.py bkind by size, roof hipped only over a house's four walls) → a
 
 A command outside the work's rules was run once by me at 21:41: `git -C <tree> reset -q` (meant to look at the
 status after an add; it only unstaged what I had added — no file changed, nothing lost; the commit was made after).
+
+### 8/12 22:40 · bake 4 (1b30fbf) — where it stands
+
+- Audits (index.json `frontage`, corridor of the two routes / map): kind from size alone 113 / 3752 → 0 / 0; roof
+  flat where the map says otherwise 214 / 2813 → 0 / 0; roofs flat 1077 / 40 062 → 325 / 7559; named place without
+  its board 0 / 0; a standing thing of frontage on a roadway, deck or walk 1 / 1 (one piece of block wall, (3080.6,
+  4580.8), Inglewood Ave in Lawndale — not found why the 0.2 m laying test let it by; left).
+- Kinds, corridor, before (house 875, apartments 80, office 81, industrial 127, retail 109, parking 1, hotel 3, glass 3,
+  open roof 11) → after (house 757, garage 92, terraced 31, apartments 108, shop 138, strip mall 9, petrol kiosk 2, big
+  store 2, office 29, industrial shed 68, utility shed 20, hotel 3, glass 3, roof only 11, plain 17).
+- D, corridor (map): towers 12 (188), steel poles 5 (135), wooden poles of 66 kV lines 42 (588), wooden poles with no
+  line 4 (27), wire spans 61 (933), bus stops 22 (172; 49 shelters), pylon signs 5 (8; 23 names), mapped barrier pieces
+  433 (6973; 35 / 209 over paving left out), backs of homes 1536 pieces (1636), lot stalls 100 184 (map).
+- Load: tiles 12.9 → 15.4 MB; triangles 4.19 M → 5.31 M; corridor's 49 tiles 1.14 M → 1.58 M triangles, 3.5 → 4.1 MB;
+  heaviest tile 42k → 65k triangles (6_11), slowest build in node 83 → 101 ms.
+
+What is left: palms in rows before big stores and strip malls (flag 32 is set, nothing planted); a fuel station's
+board on its canopy; leisure=pitch; the one wall piece above; car parks' islands beyond what the map draws as green;
+the façade colours are words turned into colours (GUESSED shades).
