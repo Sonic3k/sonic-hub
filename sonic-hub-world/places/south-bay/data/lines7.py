@@ -66,7 +66,7 @@ def audit(wd):
     for idx, (ty, w, g) in enumerate(L):
         if ty == 3: continue
         P = list(g.coords)
-        for end, nxt in ((P[0], P[1]), (P[-1], P[-2])):
+        for end, nxt in (((P[0], P[1]), (P[-1], P[-2])) if w < 30 else ()):          # (a transverse line or a legend — 30 cm and more — has no ends to meet)
             p = Point(end)
             near = [j for j in lt.query(p.buffer(0.5)) if j != idx and L[j][0] != 3]
             if near:
@@ -117,5 +117,5 @@ def audit(wd):
         for q in t.get('p', []):
             if q[0] not in (0, 1): continue
             p = Point(ox + q[1] / 10, oz + q[2] / 10)
-            if pt2 is not None and any(pv[i].contains(p) and pv[i].exterior.distance(p) > 0.3 for i in pt2.query(p)) and not on_raised(p): out['planted on a carriageway'].append((q[0], round(p.x, 2), round(p.y, 2)))
+            if pt2 is not None and any(pv[i].contains(p) and pv[i].exterior.distance(p) > 0.3 for i in pt2.query(p)) and not any(raised[i].distance(p) < 0.05 for i in rt.query(p.buffer(0.05))): out['planted on a carriageway'].append((q[0], round(p.x, 2), round(p.y, 2)))
     return {k: [(e[2], e[3]) if k == 'crossing' else (e[1], e[2]) for e in v] for k, v in out.items()}

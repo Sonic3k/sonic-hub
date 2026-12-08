@@ -1126,6 +1126,47 @@ def layout(W, roads, service, drives=(), median_w=None, islands=None, crosswalks
                 if e > worst: worst, wi = e, i
             return thin(a[:wi + 1])[:-1] + thin(a[wi:]) if worst > 0.03 else [p0, p1]
         bands.append((kind, thin(pts))); bsrc.append(r['ri'])
+    # ── (round 7) a railway across a street at grade: on each approach a stop line and the RXR legend in each lane ──
+    # MUTCD 2009 = CA MUTCD 2014 Part 8, read (the figures' descriptions): Figure 8B-6 — the stop line about 15 ft (4.6 m)
+    # from the track's outside edge (8 ft before a gate); the RXR symbol between two transverse lines 24 in wide, 50 ft
+    # apart, at least 50 ft before the stop line; Figure 8B-7 example 1 — the X 20 ft long, its lines 16 in wide, 8 ft
+    # across with the R's, the R's 6 ft high, 15 ft from each transverse line to the X. The R's stroke (30 cm) and width
+    # (0.6 m): from memory, not read. The track's half-width to its outside edge: 0.75 m (standard gauge 1.435 m + rail).
+    RAILS = {n for n, tg in W.ntag.items() if tg.get('railway') == 'level_crossing'}
+    FT = 0.3048
+    def legend(r, s, sgn, off, half):
+        """the X and the R's of one lane: s where the X begins (its end nearer the track), the lane's middle off, its traffic
+        travelling −sgn along the road"""
+        u = -sgn; H, Lx = 6 * FT, 20 * FT
+        def P(a, v):                                                              # a: across, to the traffic's right; v: along, towards the track
+            (q, f) = on_way(r, s - sgn * 0 + u * v, off + a * u)
+            return q
+        hw_ = min(half, 4 * FT)
+        marks.append((WHT, 40, [P(-hw_, 0), P(hw_, Lx)])); marks.append((WHT, 40, [P(hw_, 0), P(-hw_, Lx)]))
+        for c in (-0.62 * hw_ - 0.3, 0.62 * hw_ - 0.3):                           # an R each side of the X, read by the traffic as it comes
+            v0 = (Lx - H) / 2; Wd = 0.6
+            R_ = [(0, 0), (0, H), (0.75 * Wd, H), (Wd, 0.88 * H), (Wd, 0.62 * H), (0.75 * Wd, 0.5 * H), (0, 0.5 * H)]
+            marks.append((WHT, 30, [P(c + a, v0 + v) for a, v in R_])); marks.append((WHT, 30, [P(c + 0.35 * Wd, v0 + 0.5 * H), P(c + Wd, v0)]))
+        audit['RXR legends'] += 1
+    for ri, r in enumerate(roads):
+        if r['bridge'] or r['cls'] in NOKERB or r['cls'].endswith('_link'): continue
+        for k, n in enumerate(r['nd']):
+            if n not in RAILS: continue
+            audit['railways across a street at grade'] += 1; WHERE.append(('railway at grade', round(r['p'][k][0], 1), round(r['p'][k][1], 1)))
+            for sgn in (1, -1):                                                   # the approach on the arm that leaves the track sgn-wards
+                if r['oneway'] and sgn > 0: continue                              # (a one-way street has one: its traffic comes along the way)
+                idx, _ = arriving(r, sgn); e_ = lane_edges(r)
+                if not idx: continue
+                lo, hi = e_[min(idx)], e_[max(idx) + 1]                           # (across its own lanes: the lines end at the centre line)
+                if min(idx) == 0: lo = -r['hw'] + GUT
+                if max(idx) == len(r['prof']) - 1: hi = r['hw'] - GUT
+                d_stop = r['cl'][k] + sgn * (0.75 + 15 * FT)
+                if not 0.0 <= d_stop <= r['cl'][-1]: continue
+                (p0, _), (p1, _) = on_way(r, d_stop, lo), on_way(r, d_stop, hi); marks.append((WHT, 30, [p0, p1])); audit['stop lines before a railway'] += 1
+                near_ = d_stop + sgn * 50 * FT; far_ = near_ + sgn * 50 * FT
+                if not 0.0 <= far_ <= r['cl'][-1]: continue                       # (no room on this way for the legend)
+                for d_ in (near_, far_): (p0, _), (p1, _) = on_way(r, d_, lo), on_way(r, d_, hi); marks.append((WHT, 61, [p0, p1]))
+                for i in idx: legend(r, far_ - sgn * 15 * FT, sgn, (e_[i] + e_[i + 1]) / 2, (e_[i + 1] - e_[i]) / 2 - 0.25)
     # Where a street goes on as another way between crossings and its yellow lines do not meet the next way's (the next has
     # a lane more on one side: a lane to turn from begins), the lines are not broken off and begun again a lane's width to
     # the side: over EASE metres either side they run across to each other, each way's by half; and a middle lane that the
@@ -1638,7 +1679,7 @@ def layout(W, roads, service, drives=(), median_w=None, islands=None, crosswalks
     audit['marked crosswalks with a bed or a kerb across them'] = len(blocked)
     WHERE.extend(('crosswalk blocked by a median', round((l[0][0] + l[-1][0]) / 2, 1), round((l[0][1] + l[-1][1]) / 2, 1)) for l in blocked)
     # (round 7) what is planted down a median or on an island stands on its bed: a spot no raised outline holds any more
-    bedless = [(x, z) for (x, z), _ in medians if rtree is None or not any(raised[i].contains(Point(x, z)) for i in rtree.query(Point(x, z)))]
+    bedless = [(x, z) for (x, z), _ in medians if rtree is None or not any(raised[i].distance(Point(x, z)) < 0.05 for i in rtree.query(Point(x, z).buffer(0.05)))]   # (on the line between an island's two halves it is on both)
     return dict(bands=RW['bands'], polys=polys, corners=RW['corners'], walks=RW['walks'], marks=marks, figures=RW['figures'], poles=poles, signs=signs, medians=medians, junctions=junctions, jat=jat, legat=legat, sides=sides, msrc=msrc, audit=audit, use=use, hwf=hwf, steps=steps, car_clear=RW['car_clear'], on_bed=on_bed, bedless=bedless)
 
 def stretch_audit(roads, jnode_of):

@@ -360,7 +360,11 @@ def build(W, bounds):
             ds = sorted({d for d, _ in r['hp']} | {float(k) for k in range(int(L) + 1) if k < GROUND_FADE or k > L - GROUND_FADE} | {L})
             r['hp'] = [(d, toward0(HT.height(r['hp'], d) - h0 * max(0.0, 1 - d / GROUND_FADE) - h1 * max(0.0, 1 - (L - d) / GROUND_FADE), HT.height(r['hp'], d))) for d in ds]; HAUDIT['heights: decks brought down to the way on the ground they end at'] += 1
     # ── one width per stretch (round 7, streets.py stretch_widths): a pocket is paint inside the kerbs ──
-    stretch_street = lambda r: not r['bridge'] and r['name'] and r['cls'] in ROAD and not r['cls'].startswith('motorway') and not r['cls'].endswith('_link')
+    # (one-way roadways are left as the map's ways have them: on a divided road a pocket is cut into the median and its
+    # outer kerb runs straight, which a roadway laid symmetric about its line cannot do; laid at one width with the pocket's
+    # lane painted at the left, Inglewood Ave's southbound roadway put its through lanes 1.7 m further from the two-way
+    # street it begins from, and the S there pushed 3.8 m/s³ — the divided pair's lane plan, left: notes/w7-streets.md)
+    stretch_street = lambda r: not r['bridge'] and r['name'] and r['cls'] in ROAD and not r['cls'].startswith('motorway') and not r['cls'].endswith('_link') and not r['oneway']
     STRETCHES[:], sa = ST.stretch_widths(roads, stretch_street, LANE); STREET_A.update(sa)
     for ri, r in enumerate(roads): r['hw'] = r['w'] / 2; r['ri'] = ri
 
