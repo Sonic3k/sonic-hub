@@ -91,6 +91,15 @@ Cause: tilework.js draws per deck piece its own edges and lane lines only; nothi
   mend, chk-routes1.log: FAIL "the ground streams without a failure" ×2 and "the wheels are on its decks" — the deck
   tiles failing in the page, not the paint.)
 
+- The whole file (ROUTES=att-hueoi, after a7012d0 and before it): the routes' part passes (35 PASS, 0 FAIL, att-hueoi
+  driven, "the ground streams without a failure" PASS), then the browser crashes ("page.evaluate: Target crashed") —
+  at checks.mjs 169 (chk-all1, 01:21), 169 (chk-all4), 252 (chk-all5, the plants' block), and with ROUTES=none at 212
+  (chk-rest1, the arrivals home). Three other workers' benches and bakes held 3–5 GB of the 8 GB then. Two runs before
+  were "NOT READY" (the page not ready in 120 s, the machine loaded; the pictures' run right after was ready). Not
+  read to its end: PART=foot and PART=places queued at 02:38 (chk-foot1.log, chk-places1.log) behind other workers' jobs.
+  Whether the crash is the machine's or the page's (all deck tiles build now since 47d8ddf: more of the world is held
+  than in 3fe60ea's page, where they failed) is NOT known.
+
 ## Pictures (/home/claude/esa/w7/paint/pics; sheet.mjs = tools/w7_sheet.mjs waiting for the squares; before = a copy of
 the tree with 3fe60ea's tiles and the mended page, beforetree/)
 - before2/, after1/: the survey's spots S05–S16, S23 from above (70 m) and from the eye 60 m before.
@@ -113,3 +122,15 @@ the tree with 3fe60ea's tiles and the mended page, beforetree/)
   4-row description); after4/S23-panel-close "Redondo Beach Blvd 3/4 MILE" and "EXIT 42A · Hawthorne Blvd 107 ↗".
 - F (the carpool lane's double line): the map's hov:lanes gives it on 107 deck pieces; drawn as one double wide white
   line between lanes 1 and 2 (SEEN F: "set off by a double line").
+
+## Left (most important first)
+- The whole browser file read to its end (it crashed; see Checks).
+- 26 descriptions still end before the nose (their neutral area ends at the last row) and 6 terminals are not painted:
+  descriptions followed along the ramp's chain of ways (`freeway`, NEED-CONDUCTOR.md 9/12 00:05).
+- When `freeway` re-lays the carriageways and ramps, the paint follows (it is laid from the description and the drawn
+  decks); bake and look again at S07, S12, S16, S23.
+- Gore EXIT panels: 1 of 24 — the decks pave the gore past the nose (no place 1.8 m off a shoulder's edge within 25 m).
+- Entrance package: the no-pedestrians panel (SEEN A) not built; 4 feet with no free place for the post.
+- Sign sizes, clearances, the cantilever, chevron spacing, the carpool line's form, the arrow's size: GUESSED (CA MUTCD
+  Part 2, Caltrans A20/A24 not read).
+- A telephone (390 × 844) view of the signs was not taken.
