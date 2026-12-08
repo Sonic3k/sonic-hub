@@ -47,3 +47,17 @@ ai/w7: world.py bkind by size, roof hipped only over a house's four walls) → a
   tiles of the corridor 1.145 M → 1.480 M (heaviest 42.3k → 58.9k, 6_11); bytes 12.9 MB → 15.1 MB; slowest build
   83 → 61 ms. The worst 5 × 5 window 763k → 939k triangles. Fences' pickets cost most (12k in 6_11): drawn only near a
   route (bl kind + 16), elsewhere posts and rails.
+
+### 8/12 20:26–21:20 · bake 1 (3e76c0d), the telephone's checks
+
+- index.json `frontage` = the preview's numbers (above), plus lot stalls painted 100 184 (map), palms from the map's
+  genus 29, trees of tree rows 27; routes: 44 offered, 8 held (the same 8 as before: gardena-2112's).
+- Tiles: 12.9 MB → 18.0 MB (stall lines as single painted lines: 3 MB of it — bake 2 writes a run of stalls as one
+  record, `sl`); triangles 4.19 M → 5.29 M (corridor 1.14 M → 1.57 M).
+- Browser, `ROUTES=none PART=foot`: 157/157 PASS (on foot frames 364k–828k triangles, doors built in the dark 3139 /
+  423 / 1166 ms). `PART=routes ROUTES=att-anza-1a`: 48/48 PASS — a frame 165 calls / 691k triangles at most (before,
+  parapet's bake: 164 / 607k), the ground 150 squares, 29.7 ms each (18.3), 137 ms at most (125), 73.8 MB (55.5) of the
+  ceiling's 160.
+  On foot before (parapet's whole run, 49c5d71) → bake 1, triangles: esa 719k → 754k, garage 470k → 523k, anza 557k →
+  628k, amie 717k → 828k, hueoi 620k → 696k, walk-nash 411k → 455k, walk-spencer 590k → 664k, walk-emerald 643k →
+  730k, gardena 330k → 364k (ceiling 1.2 M); calls unchanged within 2.
