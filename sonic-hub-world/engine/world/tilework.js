@@ -454,7 +454,8 @@ export function makeBuilder() {
             const [ax, az] = at(i, o), [bx, bz] = at(j, oj), nx = RX[i] * s, nz = RZ[i] * s;
             if (!cov && ((deckBits(f[9 + 4 * i]).slope >> (bit - 1)) & 1)) {   // (world.py slopes_in_cuts, bits 48/49: a planted slope, 1 : 2, up from the deck's edge to the ground, and a W-beam guardrail along the shoulder — SEEN.md B)
               const ei = Math.max(0, -D[i]) * 2.0, ej = Math.max(0, -D[j]) * 2.0, [px, pz] = at(i, o + s * ei), [qx, qz] = at(j, oj + s * ej), hl = Math.hypot(ei, D[i]) || 1;
-              quad(conc, [ax, H[i], az], [bx, H[j], bz], [qx, GROUND, qz], [px, GROUND, pz], -nx * (-D[i]) / hl, ei / hl, -nz * (-D[i]) / hl, CONC.earth);
+              const tri = (P0, P1, P2) => { const u = [P1[0] - P0[0], P1[1] - P0[1], P1[2] - P0[2]], v = [P2[0] - P0[0], P2[1] - P0[1], P2[2] - P0[2]]; let N = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]]; const l = Math.hypot(...N); if (l < 1e-6) return; if (N[1] < 0) N = N.map(q => -q); quad(conc, P0, P1, P2, P2, N[0] / l, N[1] / l, N[2] / l, CONC.earth); };   // (each triangle faces up, whatever the slope's two ends do: a segment that comes up out of the cut has no slope at one end)
+              if (ei > 0.05 || ej > 0.05) { tri([ax, H[i], az], [bx, H[j], bz], [qx, GROUND, qz]); tri([ax, H[i], az], [qx, GROUND, qz], [px, GROUND, pz]); }
               const [gx0, gz0] = at(i, o - s * 0.35), [gx1, gz1] = at(j, oj - s * 0.35);
               for (const sd of [1, -1]) quad(conc, [gx0, H[i] + 0.53, gz0], [gx1, H[j] + 0.53, gz1], [gx1, H[j] + 0.84, gz1], [gx0, H[i] + 0.84, gz0], -nx * sd, 0, -nz * sd, CONC.metal);
               const ang = Math.atan2(Z[j] - Z[i], X[j] - X[i]);

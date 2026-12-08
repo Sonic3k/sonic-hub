@@ -140,7 +140,7 @@ def plan(roads):
     JIDX.clear(); NOTAPER.clear()
     for a, b, keep, n, third, term in JOINS:                                     # (a join at a bend sharper than 15°: no lane tapers into the bend — a car's arc cuts its inside —; the lane ends at the joint)
         ua, ub = _dir_at(by_id[a], 1, 20.0), _dir_at(by_id[b], 0, 20.0)
-        if ua[0] * ub[0] + ua[1] * ub[1] < math.cos(math.radians(15)): NOTAPER.add((a, 1)); NOTAPER.add((b, 0)); AUDIT['joins at a bend over 15°: no taper into it'] += 1
+        if SHIFTS and ua[0] * ub[0] + ua[1] * ub[1] < math.cos(math.radians(15)): NOTAPER.add((a, 1)); NOTAPER.add((b, 0)); AUDIT['joins at a bend over 15°: no taper into it'] += 1
         JIDX.setdefault((a, 1), []).append((b, keep, third)); JIDX.setdefault((b, 0), []).append((a, keep, third))
     nb = collections.defaultdict(list)
     for a, b, keep in links: nb[a['id']].append((b, keep, 1)); nb[b['id']].append((a, keep, -1))
