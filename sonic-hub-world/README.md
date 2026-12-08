@@ -333,6 +333,31 @@ load, and what a frame may cost is checked.
   that meet with a gap, decks that fold over themselves, decks of ways that join lying over one another more than 3 cm
   apart, ramp ends off the height of what they join, and clearances (after every rule that moves a height) short over
   another deck or over a way on the ground.
+- **Freeways' cross-sections and terminals** (round 7, `data/xsec.py`, facts in `data/freeway.json` marked seen /
+  guess; notes/w7-freeway.md). Every one-way freeway and ramp is laid from the map: its lanes (3.66 m, HDM 301.1) where
+  its `placement` puts them — or, where the map does not say, so that the edge away from a third way at a join (else
+  the left) runs on unbroken —; its shoulders by HDM Table 302.1; the two directions of one road kept the median's width
+  apart (I-405: 5 m, seen), the median paved with a concrete barrier down its middle where it is no wider than 12 m; a
+  lane added or dropped tapers as one lane on its own side at 50:1 (HDM 504.2(3)); lanes concrete, shoulders dark
+  asphalt. A ramp's lanes where it meets its freeway are the freeway's outer lanes, eased to their own place; where two
+  decks that meet at a node lie side by side each is drawn only on its own side of the line between them (a ramp to
+  its freeway's deck edge, two ramps to the middle between their lanes). The tiles' deck points lie on the lanes'
+  middle; a point's bits 32–39 / 40–47 say how far its lanes' left / right edge is drawn in, bit 31 a median barrier
+  on its left edge. `index.json` `xsec` audits it (steps at joins and terminals, the directions' paving overlapping,
+  lanes out of 3.3–4.0 m) and `xsec_steps` lists each step.
+  **Terminals** (`index.json` `terminals`, for the paint of entrances and exits): one entry for every place a ramp
+  meets its freeway or another ramp at a node and the two lie side by side —
+  `kind` (`entrance`, `exit`, `ramps join`, `ramps part`), `node` [x, z] (where the map's lines meet), `side` (the side
+  of the main road the ramp is on: `right` / `left`), `main` {way, name, ref, lanes} (the freeway, or the other ramp),
+  `ramp` {way, name, lanes}, `side_by_side` [x, z] (on the ramp's near lane edge, where its lanes stop overlapping the
+  main road's and begin to run beside them — null if they never overlap), `nose` [x, z] and `nose_main` [x, z] (the
+  physical nose: where the two travelled ways' edges are 7.0 m apart — HDM 504.2's 23-ft point; on the ramp's near lane
+  edge and on the main road's lane edge), and polylines ordered from the node outwards, every point world [x, z]:
+  `line` (the line the two surfaces share: the main freeway's deck edge, or the middle between two ramps' lanes),
+  `main_lane_edge` (the main road's lanes' edge facing the ramp — where its edge line or the dotted lane line goes),
+  `ramp_lane_edge` (the ramp's lanes' edge facing the main road), `ramp_outer_edge` and `main_outer_edge` (the two
+  outer edges: the ramp's lanes' far edge, and the main road's lanes' far edge). Points are taken every ~6 m along
+  the ramp, out to 250 m from the node, where the two run within 12 m of each other or the ramp is drawn in.
 - **Plants.** `engine/plants.js` builds every tree, palm, shrub and hedge of every place the way real-time worlds
   do: a crown is cards all the way in — sprays of leaves cut out by alpha (alpha test; alpha to coverage where the
   screen is multisampled) on its skin, fewer, bigger and darker ones in its shade, and nothing solid inside (the

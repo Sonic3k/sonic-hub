@@ -58,7 +58,7 @@ def surfaces(tiles, raw=False):
                 for bit, o, oj, s in ((1, -WL[i], -WL[j], -1), (2, WR[i], WR[j], 1)):
                     on = ((F[i] & bit) and (F[j] & bit)) or (FL[i] >> (28 if bit == 1 else 29)) & 1; pa, pb = ph(i), ph(j)   # (a rail on a deck's outer edge too: world.py rails_on_outer_edges)
                     if not (on and (pa > 0 or pb > 0)): continue
-                    sh = s * 0.45 if not ((F[i] & bit) and (F[j] & bit)) else 0.0   # (a rail on an outer edge stands just outside the paving: tilework.js)
+                    sh = s * 0.45                                                        # (a rail on an outer edge, and since round 7 a parapet too, stands just outside the paving: tilework.js)
                     A, B = at(i, o + sh), at(j, oj + sh); C, D = at(i, o + sh - s * 0.45), at(j, oj + sh - s * 0.45); E, G = at(i, o + sh - s * 0.22), at(j, oj + sh - s * 0.22)
                     nx, nz = RX[i] * s, RZ[i] * s
                     tag = ('parapet', kind, wl + wr, ti, tj, fi, i)

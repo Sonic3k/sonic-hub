@@ -13,6 +13,7 @@ a freeway 3 % (its most 5 %), a ramp 5.5 % (8 %), a street 5 % (7.5 %), 15 % onl
 (each such place listed); a vertical curve no sharper than 1 m/s² at the way's design speed (a freeway 29 m/s, a ramp
 20 m/s, a street 15 m/s — the street's guessed); where a ramp meets a street at grade it lies on the street across
 the street's half width (the foot)."""
+import xsec as XS
 import math, collections, bisect
 import numpy as np, scipy.sparse as sp
 from scipy.optimize import linprog
@@ -394,6 +395,8 @@ def _ties(roads, rs, cross):
                 tt = ((x - p[0]) * vx + (z - p[1]) * vz) / M
                 if not 0.0 <= tt <= 1.0: continue
                 lat = (x - p[0]) * (-vz) + (z - p[1]) * vx                           # (+: to the freeway's left)
+                if r.get('xs') or F.get('xs'):                                          # (round 7, freeway: each deck about its lanes' middle — xsec.py's shift to the right of its line — and its 'deck' widths about that)
+                    lat += (XS.shift_at(F, F['cl'][j] + M * tt) if F.get('xs') else 0.0) - (XS.shift_at(r, d) if r.get('xs') else 0.0) * (1 if cos > 0 else -1)
                 fw = F['deck'][0] if lat > 0 else F['deck'][1]
                 rw = (r['deck'][1] if lat > 0 else r['deck'][0]) if cos > 0 else (r['deck'][0] if lat > 0 else r['deck'][1])
                 if abs(lat) > fw + rw - TIE_MARGIN: continue

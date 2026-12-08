@@ -148,10 +148,11 @@ export function setupTiles(scene, o) {
     lamp: new THREE.MeshBasicMaterial({ toneMapped: false }),
     stop: new THREE.MeshStandardMaterial({ map: stopTexture(), transparent: true, alphaTest: 0.5, roughness: 0.6 }),
     glow: new THREE.MeshBasicMaterial({ color: '#ffd9a0', toneMapped: false }),
+    tlamp: new THREE.MeshBasicMaterial({ color: '#ffb54a', toneMapped: false }),
     car: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.42, metalness: 0.25 }),
   };
   for (const k of ['road', 'marks']) M[k].userData.noCast = true;
-  const G = { treeHi: treeFarUnit(26), treeLo: treeFarUnit(14), palm: palmGeo(), carHi: carGeo(true), carLo: carGeo(false), lamp: new THREE.CircleGeometry(0.108, 10), stop: new THREE.PlaneGeometry(0.76, 0.76), glow: new THREE.PlaneGeometry(0.62, 0.3).rotateX(Math.PI / 2) };
+  const G = { treeHi: treeFarUnit(26), treeLo: treeFarUnit(14), palm: palmGeo(), carHi: carGeo(true), carLo: carGeo(false), lamp: new THREE.CircleGeometry(0.108, 10), stop: new THREE.PlaneGeometry(0.76, 0.76), glow: new THREE.PlaneGeometry(0.62, 0.3).rotateX(Math.PI / 2), tlamp: new THREE.BoxGeometry(1.2, 0.1, 0.22) };
   const TREE_TINT = ['#ffffff', '#e6f0d8', '#f2ead0', '#d8ecd8', '#fff4d6', '#e0e6c8'].map(c => new THREE.Color(c));
   /* Near the eye a tree is drawn leaf by leaf and a palm gets its head of leaves (engine/plants.js): one pool of
      instances for each kind, filled from the squares' own lists with what stands within NEAR metres; a tree taken into
@@ -246,6 +247,9 @@ export function setupTiles(scene, o) {
     const lp = d.lamps, nl = lp.length / 3;
     t.glow = inst(G.glow, M.glow, nl, k => { dummy.position.set(lp[3 * k], lp[3 * k + 1], lp[3 * k + 2]); dummy.scale.set(1, 1, 1); dummy.rotation.set(0, 0, 0); }, false);
     if (t.glow) { t.glow.name = 'street lamps'; t.glow.visible = night; }
+    const tl = d.tlamps || [], ntl = tl.length / 4;                                  // a tunnel's lamps (tilework.js): amber, lit day and night (SEEN.md B)
+    const tlm = inst(G.tlamp, M.tlamp, ntl, k => { dummy.position.set(tl[4 * k], tl[4 * k + 1], tl[4 * k + 2]); dummy.scale.set(1, 1, 1); dummy.rotation.set(0, -tl[4 * k + 3], 0); }, false);
+    if (tlm) tlm.name = 'tunnel lamps';
     grp.traverse(m => { if (m.isMesh) m.updateMatrixWorld(true); });
     grp.updateMatrixWorld(true);
     t.group = grp; t.tris = d.tris; t.data = null; t.state = 'live'; root.add(grp);
