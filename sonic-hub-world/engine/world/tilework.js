@@ -457,7 +457,11 @@ export function makeBuilder() {
               const tri = (P0, P1, P2) => { const u = [P1[0] - P0[0], P1[1] - P0[1], P1[2] - P0[2]], v = [P2[0] - P0[0], P2[1] - P0[1], P2[2] - P0[2]]; let N = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]]; const l = Math.hypot(...N); if (l < 1e-6) return; if (N[1] < 0) N = N.map(q => -q); quad(conc, P0, P1, P2, P2, N[0] / l, N[1] / l, N[2] / l, CONC.earth); };   // (each triangle faces up, whatever the slope's two ends do: a segment that comes up out of the cut has no slope at one end)
               if (ei > 0.05 || ej > 0.05) { tri([ax, H[i], az], [bx, H[j], bz], [qx, GROUND, qz]); tri([ax, H[i], az], [qx, GROUND, qz], [px, GROUND, pz]); }
               const [gx0, gz0] = at(i, o - s * 0.35), [gx1, gz1] = at(j, oj - s * 0.35);
-              for (const sd of [1, -1]) quad(conc, [gx0, H[i] + 0.53, gz0], [gx1, H[j] + 0.53, gz1], [gx1, H[j] + 0.84, gz1], [gx0, H[i] + 0.84, gz0], -nx * sd, 0, -nz * sd, CONC.metal);
+              for (const sd of [1, -1]) { const [hx0, hz0] = at(i, o - s * (sd > 0 ? 0.39 : 0.35)), [hx1, hz1] = at(j, oj - s * (sd > 0 ? 0.39 : 0.35));   // (its face to the road 4 cm nearer the road than its back: two faces in one plane, a ray met the back one first)
+                quad(conc, [hx0, H[i] + 0.53, hz0], [hx1, H[j] + 0.53, hz1], [hx1, H[j] + 0.84, hz1], [hx0, H[i] + 0.84, hz0], -nx * sd, 0, -nz * sd, CONC.metal); }
+              { const [tx0, tz0] = at(i, o - s * 0.39), [tx1, tz1] = at(j, oj - s * 0.39), [ux0, uz0] = at(i, o - s * 0.35), [ux1, uz1] = at(j, oj - s * 0.35);   // (its top and bottom, closing the 4 cm)
+                quad(conc, [tx0, H[i] + 0.84, tz0], [tx1, H[j] + 0.84, tz1], [ux1, H[j] + 0.84, uz1], [ux0, H[i] + 0.84, uz0], 0, 1, 0, CONC.metal);
+                quad(conc, [tx0, H[i] + 0.53, tz0], [tx1, H[j] + 0.53, tz1], [ux1, H[j] + 0.53, uz1], [ux0, H[i] + 0.53, uz0], 0, -1, 0, CONC.metal); }
               const ang = Math.atan2(Z[j] - Z[i], X[j] - X[i]);
               for (let c = Math.ceil(S[i] / 1.9) * 1.9; c < S[j]; c += 1.9) { const t = (c - S[i]) / ((S[j] - S[i]) || 1); conc.box(gx0 + (gx1 - gx0) * t + nx * 0.1, gz0 + (gz1 - gz0) * t + nz * 0.1, ang, 0.08, 0.08, H[i] + (H[j] - H[i]) * t, H[i] + (H[j] - H[i]) * t + 0.75, CONC.metal); }
               continue;
