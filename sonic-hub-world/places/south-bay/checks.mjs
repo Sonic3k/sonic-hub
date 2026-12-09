@@ -1138,6 +1138,17 @@ if (process.env.PART === 'foot') {     // (PART=foot with ROUTES=none: the telep
       if (Math.abs(b.ll - ll) > 1e-9 || Math.abs(b.lr - lr) > 1e-9 || b.med !== med || b.slope !== slope) bad.push(`${name} f${fi} p${k}: page ${JSON.stringify(b)} · bake ${[ll, lr, med, slope]}`); }
     ok('bridges: a deck point\'s flags above bit 30 (lanes drawn in, a median barrier, a slope) read in the page as the bake wrote them', probe.length >= 1 && bad.length === 0,
       `${probe.length} points probed (${probe.map(q => `${q[0]} f${q[1]} p${q[2]}: lanes in ${q[3]} / ${q[4]} m, median ${q[5]}, slope ${q[6]}`).join(' · ')})${bad.length ? '; ' + bad.join(' · ') : ''}`); }
+  { // (round 7, paint) the paint of entrances, exits and joins of ramps (data/paint.py → index.json `paint`, tiles' `fp`,
+    // the deck points' bits 51 / 52): no deck line on another road's lanes, no edge line across a ramp's mouth; the
+    // terminals' paint in the tiles; the flags read in the page (deckBits) as the bake wrote them
+    const { deckBits } = await import('../../engine/world/tilework.js'), P = index.paint || {}; let fp = 0, flags = 0, misread = 0;
+    for (const [i, j] of index.tiles) { const t = JSON.parse(fs.readFileSync(new URL(`tiles/${i}_${j}.json`, dir)));
+      for (const q of t.fp || []) fp += (q.length - 1) / 9;
+      for (const f of t.f || []) for (let k = 9; k < f.length; k += 4) { const v = f[k], b = deckBits(v), nl = Number((BigInt(v) >> 51n) & 1n), nr = Number((BigInt(v) >> 52n) & 1n); if (nl || nr) flags++; if (b.nol !== nl || b.nor !== nr) misread++; } }
+    const ln = P['deck lines on another road\'s lanes (m)'], mo = P['edge lines across a ramp\'s mouth (m)'];
+    ok('paint: no deck line on another road\'s lanes and no edge line across a ramp\'s mouth; the terminals\' paint in the tiles, its flags read by the page as baked',
+      ln === 0 && mo === 0 && fp > 1000 && flags > 100 && misread === 0,
+      `lines on another road's lanes ${ln} m (before ${P['deck lines on another road\'s lanes, before the rule (m)']}), across a mouth ${mo} m (before ${P['edge lines across a ramp\'s mouth, before the rule (m)']}); ${P['terminals painted (channelizing lines and the neutral area)']} of ${P.terminals} terminals painted, ${Math.round(fp)} triangles; ${flags} points flagged, ${misread} misread`); }
   { const { makeBuilder, deckBits } = await import('../../engine/world/tilework.js'), B = makeBuilder(), Ys = -0.02;
     const near = (a, b) => Math.abs(a - b) < 2e-3, isC = (g, k, c) => near(g.col[3 * k], c[0]) && near(g.col[3 * k + 1], c[1]) && near(g.col[3 * k + 2], c[2]);
     const RAIL = [0.86, 0.86, 0.84], PIER = [0.55, 0.55, 0.56], WALL = [0.66, 0.66, 0.65];   // (tilework.js CONC: the wall grey since round 7, freeway)

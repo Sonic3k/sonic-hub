@@ -360,6 +360,22 @@ load, and what a frame may cost is checked.
   `ramp_lane_edge` (the ramp's lanes' edge facing the main road), `ramp_outer_edge` and `main_outer_edge` (the two
   outer edges: the ramp's lanes' far edge, and the main road's lanes' far edge). Points are taken every ~6 m along
   the ramp, out to 250 m from the node, where the two run within 12 m of each other or the ramp is drawn in.
+- **The paint of entrances and exits, and the freeway's signs** (round 7, `data/paint.py`; notes/w7-paint.md). Laid
+  by the bake ONLY from the terminals' descriptions and the decks as the tiles draw them, so it follows the decks
+  wherever they are laid (CA MUTCD Part 3 = MUTCD 2009 3A.05, 3A.06, 3B.04, 3B.05, 3B.24, Figures 3B-8 B and 3B-9 C, read;
+  the sizes of signs GUESSED). No deck line is painted where it lies on another road's lanes (a deck point's bits 51 /
+  52: no left / right edge line on a segment with either end flagged; a tile's `fn` [piece, segment, …]: a ramp's lane
+  lines left out); at each terminal from the taper's end to the theoretical gore a dotted line (an exit's edge-line
+  extension 2 ft in 8, an entrance's lane line 3 ft in 12), from there to the physical nose two wide solid white
+  channelizing lines with white chevrons between them, their points towards the traffic that comes. A tile's `fp`:
+  [colour 0 white / 1 yellow, then triangles x, z (cm in the tile), the deck's height (cm)] — the page lays them 0.4 cm
+  over the deck's lines. `fh`: deck pieces whose line between lanes 1 and 2 is the carpool lane's double wide white
+  line (the map's `hov:lanes` beginning `designated`). `fs`: the freeway's signs — [kind, x, z (cm), the road's height
+  (cm), its heading (0.1°), the post's distance from the lanes' edge (cm), words…], 0 the entrance package at an
+  on-ramp's foot, 1 an exit's overhead panel on one post with the next exit's advance panel, 2 the gore's EXIT panel;
+  tiles.js draws them, its letters in one function (`signFace`), plain letters, no shield. `index.json` `paint`: the
+  audits (lines on another road's lanes, edge lines across a ramp's mouth, terminals painted or not and why, loose ends,
+  paint off the decks, the signs' counts and the places no post could stand).
 - **Plants.** `engine/plants.js` builds every tree, palm, shrub and hedge of every place the way real-time worlds
   do: a crown is cards all the way in — sprays of leaves cut out by alpha (alpha test; alpha to coverage where the
   screen is multisampled) on its skin, fewer, bigger and darker ones in its shade, and nothing solid inside (the
