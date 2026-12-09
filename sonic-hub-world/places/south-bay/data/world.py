@@ -332,7 +332,7 @@ def build(W, bounds):
             sp = seen_of(tg.get('name'), p) if ow and not esa else None              # (round 8, lines3) a seen pair's roadway: its seen width and lanes, from the median out
             if sp:
                 rw = sp['q']['roadways'][sp['key']]; code = {'L': ('f', {'left'}), 'T': ('f', set()), 'R': ('f', {'right'}), 'K': ('s', set())}
-                prof = [(code[c][0], set(code[c][1])) for c in rw['lanes']]; lanes = sum(1 for c in rw['lanes'] if c != 'K'); w = rw['w']; wsrc = 'seen'; park = None
+                sprof = [(code[c][0], set(code[c][1])) for c in rw['lanes']]           # (laid by streets.py layout once its chain's room is reckoned as the map's ways have it: nothing else on the street moves)
             v = ROAD[hw][2]; ms = tg.get('maxspeed', '')
             if ms.endswith('mph') and ms.split()[0].isdigit(): v = int(ms.split()[0]) * 0.44704
             try: layer = int(tg.get('layer', '1' if tg.get('bridge') else '0'))
@@ -341,8 +341,8 @@ def build(W, bounds):
                               bridge=bool(tg.get('bridge')) and tg.get('bridge') != 'no', layer=layer, esa=esa, v=v, rev=tg.get('oneway') == '-1', tg=tg, prof=prof, wsrc='seen' if esa else wsrc))
             if park is not None: roads[-1]['park'] = park
             if sp:
-                q_ = sp['q']; roads[-1]['seen_pair'] = dict(id=q_['id'], K=q_['kerb_to_kerb'], taper=q_['lay'].get('taper_m'))
-                if rw.get('widths') and len(rw['widths']) == len(prof): roads[-1]['lws'] = list(rw['widths'])
+                q_ = sp['q']; roads[-1]['seen_pair'] = dict(id=q_['id'], K=q_['kerb_to_kerb'], taper=q_['lay'].get('taper_m'), prof=sprof, w=rw['w'], lanes=sum(1 for c in rw['lanes'] if c != 'K'),
+                                                            lws=list(rw['widths']) if rw.get('widths') and len(rw['widths']) == len(sprof) else None)
         return roads, service, lanes_by_name
     roads, service, lanes_by_name = make_roads(); XS.plan(roads)                 # (freeway: every one-way carriageway's cross-section — xsec.py)
     # ── how high the roads lie that leave the ground (heights.py: by rule — the map gives no heights). A way that is
@@ -2767,7 +2767,7 @@ def seen_pair_plan(W):
             if dist > 30.0: continue
             (ax, az), (bx, bz) = p[0], p[-1]
             key = ('NB' if bz < az else 'SB') if abs(bz - az) >= abs(bx - ax) else ('EB' if bx > ax else 'WB')
-            if key not in q['roadways'] or key in done: continue
+            if key not in q['roadways'] or key in done or key not in q['lay'].get('roadways', q['roadways']): continue
             done.add(key); chain = list(nd); used = {wid}; L = 0.0
             while L < 600.0:                                                      # (on along the roadway)
                 nx = [w_ for w_ in first.get(chain[-1], ()) if w_ not in used]

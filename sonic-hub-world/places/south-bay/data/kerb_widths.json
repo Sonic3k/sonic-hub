@@ -63,7 +63,11 @@
     "hold_m_by": {
      "SB": 180.0
     },
-    "why": "SEEN I1: the seen approach holds from the stop line to about 60 m south; between 60 and 95 m the median widens and the right-turn lane ends (the taper); the southbound roadway is three lanes as in G1 at least 180 m south"
+    "why": "SEEN I1: the seen approach holds from the stop line to about 60 m south; between 60 and 95 m the median widens and the right-turn lane ends (the taper); the southbound roadway is three lanes as in G1 at least 180 m south",
+    "roadways": [
+     "NB"
+    ],
+    "not_laid": "SB (lines3, bake 1, 10/12): its 6.9 m kerb lane with a bus pad is wider than a lane may be laid (4.5 m) and, laid as a strip, leaves two lanes where the map's four go on south of the stretch — the lines jumped where the stretch ends (2 on the corridor at (3802, 7345)); the SB roadway stays the map's (guessed)"
    }
   },
   {

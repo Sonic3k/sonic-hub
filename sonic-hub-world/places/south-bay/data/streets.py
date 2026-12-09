@@ -456,10 +456,8 @@ def layout(W, roads, service, drives=(), median_w=None, islands=None, crosswalks
         if not ONEWAY or not r['oneway'] or r['bridge'] or not r['name'] or r['cls'] in NOKERB or r['cls'].endswith('_link') or r.get('esa'): continue
         if r.get('seen_pair'):                                                     # (round 8, lines3) a SEEN pair's roadway (kerb_widths.json `pairs`, SEEN.md G/I): its outer kerb at the middle between the map's two lines + half the seen kerb-to-kerb width, its seen width in from there — its lanes, pockets and median as seen, nothing guessed
             gq = sorted(m[1] + r['hw'] + roads[m[2]]['hw'] for m in r['med'] if m[1] is not None)
-            if r.get('pair') and gq:
-                D = gq[len(gq) // 2]; r['sh'] = (r['seen_pair']['K'] - D) / 2 - r['hw']; r['inset'] = 0.0; r['seen_pair']['D'] = D
-                audit["seen pairs' roadways laid about the middle of the map's two lines"] += 1; continue
-            audit["seen pairs' roadways NOT laid (no other roadway found beside)"] += 1; r.pop('seen_pair')
+            if r.get('pair') and gq: r['seen_pair']['D'] = gq[len(gq) // 2]      # (laid after the room of its chain is reckoned, below — as the map's way it is reckoned like any other)
+            else: audit["seen pairs' roadways NOT laid (no other roadway found beside)"] += 1; r.pop('seen_pair')
         P = r['prof']; e = lane_edges(r); idx = [i for i, (d, _) in enumerate(P) if d not in 'pqms']
         _, _, lp, th, rp = lane_split(P, True)
         if not th or not (lp or rp): continue
@@ -495,16 +493,14 @@ def layout(W, roads, service, drives=(), median_w=None, islands=None, crosswalks
         D = max(need.values())
         if D <= 0.01: continue
         nl = lambda a: [d for d, _ in roads[a]['prof'] if d not in 'pqms']
-        lw0 = min([(roads[a]['w'] - 0.8 - roads[a].get('inset', 0.0)) / max(1, len(nl(a))) for a in ch if not roads[a].get('seen_pair')] or [LANE_MIN])
+        lw0 = min((roads[a]['w'] - 0.8 - roads[a].get('inset', 0.0)) / max(1, len(nl(a))) for a in ch)
         worst = max(ch, key=lambda a: need[a]); n_w = len(nl(worst))
         dl = max(0.0, min(D / max(1, n_w), lw0 - LANE_MIN))                        # (2) every lane of the roadway by dl
         for a in ch:
-            if roads[a].get('seen_pair'): continue                                 # (round 8, lines3: a seen roadway keeps what was seen)
             k = len(nl(a)); cut = k * dl; q = roads[a]; rp_ = lane_split(q['prof'], True)[4]
             q['w'] -= cut; q['hw'] = q['w'] / 2; q['sh'] += cut / 2 - rp_ * dl    # (… its through lanes' outer edge where it was: the outer kerb, or a right-turn bay's a little in)
         rest = max(0.0, D - n_w * dl); D3 = min(SHIFT_MAX, rest)                     # (3)
-        for a in ch:
-            if not roads[a].get('seen_pair'): roads[a]['sh'] += D3
+        for a in ch: roads[a]['sh'] += D3
         left = rest - D3
         audit['roadways with lanes narrowed for their pockets'] += dl > 0.005; audit['roadways laid outward for their pockets'] += D3 > 0.005
         for a in ch:                                                               # (what is still short: that way's outer kerb gives it — a step the audit counts)
@@ -512,6 +508,12 @@ def layout(W, roads, service, drives=(), median_w=None, islands=None, crosswalks
             if more > 0.05: roads[a]['sh'] += more; audit['pockets that took part of their room from the outer kerb'] += 1
         w_ = roads[worst]; mid = at(w_['p'], w_['cl'], w_['cl'][-1] / 2)[0]
         SHORT.append(dict(at=[round(mid[0], 1), round(mid[1], 1)], street=w_['name'], ways=sorted(roads[a]['id'] for a in ch), short=round(D, 2), lanes_narrowed_by=round(dl, 2), lane=round(lw0 - dl, 2), outward=round(D3, 2), bulge=round(left, 2)))
+    for r in roads:                                                                # (round 8, lines3) a SEEN pair's roadway laid: its outer kerb at the middle between the map's two lines (D apart) + half the seen kerb-to-kerb width, its seen width in from there, its lanes and their widths as seen. Laid after its chain's room is reckoned with the map's way, so that the rest of the street (its lanes narrowed over the chain) is as before
+        sp = r.get('seen_pair')
+        if not sp: continue
+        r['prof'] = [(d, set(t)) for d, t in sp['prof']]; r['w'] = sp['w']; r['hw'] = sp['w'] / 2; r['lanes'] = sp['lanes']; r['inset'] = 0.0; r['_need'] = 0.0; r['wsrc'] = 'seen'; r.pop('park', None)
+        if sp['lws']: r['lws'] = list(sp['lws'])
+        r['sh'] = (sp['K'] - sp['D']) / 2 - r['hw']; audit["seen pairs' roadways laid about the middle of the map's two lines"] += 1
     for ri, r in enumerate(roads):                                                 # (the room to the other roadway was noted with the old half-widths)
         if not r.get('med'): continue
         r['med'] = [(d, None if g is None else g + (old_hw[ri] - r['hw']) + (old_hw[o] - roads[o]['hw']), o, t) for d, g, o, t in r['med']]
@@ -1039,6 +1041,17 @@ def layout(W, roads, service, drives=(), median_w=None, islands=None, crosswalks
             excess -= Lo; r, end, sd, depth = o, 1 - e2, osd, depth + 1
     
     # ── the crosswalks the map has ──
+    def laid_in(q, p, r, tol):
+        """is q on roadway r's paving as laid (within tol): its line ± hw — or, a roadway laid sh off its line (round 7's
+        pockets, round 8's seen pairs), between its laid edges (lines3: a mapped crosswalk reached past the outer kerb)"""
+        if abs(r.get('sh', 0.0)) < 0.01: return line_dist(q, p) <= r['hw'] + tol
+        best = None
+        for a, b in zip(p, p[1:]):
+            dd, t = seg_dist(q, a, b)
+            if best is None or dd < best[0]: best = (dd, a, b)
+        if best is None: return False
+        _, a, b = best; f = unit(b[0] - a[0], b[1] - a[1]); n = right(f); off = (q[0] - a[0]) * n[0] + (q[1] - a[1]) * n[1]
+        return r['sh'] - r['hw'] - tol <= off <= r['sh'] + r['hw'] + tol
     for r in roads: r['mid'] = []
     xings = []
     for wid in sorted(W.ways):
@@ -1058,7 +1071,7 @@ def layout(W, roads, service, drives=(), median_w=None, islands=None, crosswalks
         cl = lens(pts); inside = []; s = 0.0
         while s <= cl[-1]:
             q = at(pts, cl, s)[0]
-            if any(line_dist(q, p) <= roads[ri]['hw'] + 0.1 for ri, p in near.items()): inside.append(s)
+            if any(laid_in(q, p, roads[ri], 0.1) for ri, p in near.items()): inside.append(s)
             s += 0.25
         if not inside or inside[-1] - inside[0] < 2.0: continue
         line = sub(pts, cl, inside[0], inside[-1]); took = False
