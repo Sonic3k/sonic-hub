@@ -71,3 +71,19 @@ Brief /home/claude/esa/w7/xsec2-brief.md. Scratch /home/claude/esa/w7/xsec2. Goa
 - #61's cause: NOT the blend's length (J 2.0 on the bench: 3.09, no better). The ramp parts in two 111 m from the
   node; the chain walk now goes on along every branch (never shorter than up to the first parting).
 - NOTAPER: at the 13 joins at a bend over 15° the DECK now tapers into the bend as anywhere (no lane does: usable()).
+- n3 (skip + branches + NOTAPER taper): 21 held. xsec's join steps 13 / 10 → 0 (tapered). #34's routes now "do not go
+  straight" — the path looped (k 0.24 /m) at the node: fwy_offsets' skip counted the lane from the right on EVERY way,
+  so past the 6-lane way it named a lane one further left. Mended: the skip holds on the added (dropped) way only.
+- n4 (+ the per-way skip; + no exit/entrance cut of a ramp laid by design): 25 held — the no-cut opened new faults at
+  (3273, 3652) on I-405 N (a parapet); #34's loops gone, but a wheel on the gore's rail at (2937, 3356), 110 m before
+  the node (bench the same: 27 hits). No-cut is OFF (XSEC_NOCUT=1 to try).
+- #61, the Hawthorne Blvd exit, what the formula leaves out — tried on the bench, each against 3.07 m/s³: J 2.0 → 3.03–
+  3.09; the slant terms of (w·E)''' in the blend's length (move_jerk: E fitted by a quadratic) → L 107.6 → 110.5, no
+  change; a blend begun before the node where the chain is short → no change; the move sampled every 2 m and at the
+  map's vertices → 3.07; the blend begun only where the map's line has come out to the offset → 3.18 (off:
+  XSEC_BSTART). The left-then-right (k −0.0055 /m at +21 m, +0.003 at +57 m, 64 km/h) is the same in every variant:
+  it is NOT the aux move. Left: find it — candidates the S's end on the ramp (Db 5 m, blend()'s run-back of B) and the
+  leg's smoothing passes; the OFF route has no such dip there (its ramp line is cut 27 m in by the exit heuristic).
+- #34, the Inglewood Ave entrance north, left: the ramp's lane is laid at T of the 6-lane way (the map's 29 m added
+  lane) while terminal_sides draws the ramp's deck in to the 5-lane way's outer lane edge — the rail on that edge is
+  within the car's track 110 m before the node. Laying T on the through lanes (n2b) moved the hit to the nose.

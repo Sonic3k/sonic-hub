@@ -1912,7 +1912,8 @@ def xs_shifts(s, p):
         d_ = q['cl'][k] + (q['cl'][k + 1] - q['cl'][k]) * t; lo_, hi_ = XS.usable(q, d_)
         out.append(sg * XS.shift_at(q, d_)); BOUNDS[len(out) - 1] = (lo_ - XS.shift_at(q, d_), hi_ - XS.shift_at(q, d_)) if sg > 0 else None
     return out
-LANE_HINT = [None]                                                                 # (data/bench.py only: (point, right) → the whole route's offset right of the map's line there, or None)
+LAID_NOCUT = os.environ.get('XSEC_NOCUT') == '1'                                   # (xsec2, tried: no exit/entrance cut of a ramp laid by design — whole bake n4: 25 held against n3's 21, new faults at (3273, 3652); off)
+LANE_HINT = [None]                                                               # (data/bench.py only: (point, right) → the whole route's offset right of the map's line there, or None)
 BOUNDS = {}                                                                        # (xs_shifts: for each point of the piece last asked, the lanes a car may keep to there, about the shift)
 
 def fwy_offsets(pts, sidx, los, before, after, xsh=None, xbd=None, skip_in=0, skip_out=0):
@@ -2330,7 +2331,7 @@ def route(W, roads, service, S, spec):
             ra = seq[k - 1]['segs'][-1]['rec'] if seq[k - 1].get('segs') and seq[k - 1]['segs'][-1]['kind'] == 'r' else None
             rb = seq[k]['segs'][0]['rec'] if seq[k].get('segs') and seq[k]['segs'][0]['kind'] == 'r' else None
             laid_ = lambda q_: XS.ON and bool((q_.get('xs') or {}).get('aux')) and any(abs(v_) > 0.5 for v_ in q_['xs']['aux'])   # (xsec2: a ramp laid by design at its terminal — xsec.py aux — does not cross the freeway's lanes: its line is a lane from the node; cut where its blend bends, the S was joined to a straight run-on of it, 0.5 m off the real lane — the Hawthorne Blvd exit, 3.07 m/s³)
-            if ra and rb and ra['cls'] == 'motorway' and rb['cls'] != 'motorway' and not laid_(rb):
+            if ra and rb and ra['cls'] == 'motorway' and rb['cls'] != 'motorway' and not (LAID_NOCUT and laid_(rb)):
                 la_ = lens(line); q0 = at(line, la_, max(0.0, la_[-1] - 10.0))[0]; ta_ = unit(line[-1][0] - q0[0], line[-1][1] - q0[1])
                 Bk = lines_[k]; lbk = lens(Bk); sd = 1 if turns[k - 1] >= 0 else -1      # (the side it leaves by: right, or left)
                 off = lambda pt: sd * ((pt[0] - line[-1][0]) * -ta_[1] + (pt[1] - line[-1][1]) * ta_[0])   # (> 0: beyond the car's lane, on that side)
@@ -2347,7 +2348,7 @@ def route(W, roads, service, S, spec):
                         return -sd * ((hb(i2) - hb(i) + math.pi) % (2 * math.pi) - math.pi) if i2 is not None else 0.0
                     while j < len(Bk) - 2 and lbk[j] < 120.0 and lbk[-1] - lbk[j] > 40.0 and back(j) > math.radians(0.5): j += 1
                     if j < len(Bk) - 1 and lbk[j] < 120.0 and lbk[-1] - lbk[j] > 30.0: lines_[k] = Bk[j:]
-            if ra and rb and ra['cls'] != 'motorway' and rb['cls'] == 'motorway' and not laid_(ra):
+            if ra and rb and ra['cls'] != 'motorway' and rb['cls'] == 'motorway' and not (LAID_NOCUT and laid_(ra)):
                 # The same where a ramp joins: the map ends it at the freeway's middle line, its last stretch across the
                 # lanes. Its line ends where it reaches the car's lane (the side it joins from: turns), and before the bend
                 # that leads it across (turning away from its side by more than half a degree in 10 m). Where the ramp from

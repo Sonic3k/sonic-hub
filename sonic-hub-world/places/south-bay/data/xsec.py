@@ -213,6 +213,8 @@ def plan(roads):
     samples = {}
     for r in car:
         Lr = r['cl'][-1]; n = max(1, int(math.ceil(Lr / STEP))); ds = [Lr * i / n for i in range(n + 1)]
+        if ON and r['cls'] != 'motorway':                                        # (xsec2: a ramp's move is sampled every 2 m AND at the map's own vertices: the move E/cos θ makes up for a kink of the map's line only where it is sampled at the kink — between 5 m samples, linear, it left the kink in the lane, smoothed into a 0.5 m jog: 3.07 m/s³ at the Hawthorne Blvd exit)
+            m2 = max(1, int(math.ceil(Lr / 2.0))); ds = sorted(set([round(Lr * i / m2, 3) for i in range(m2 + 1)] + [round(c, 3) for c in r['cl']]))
         ms, pt = [], []
         for d in ds:
             if r in fw:
@@ -387,7 +389,14 @@ def plan(roads):
                 if AUX_SIDE: AUDIT['xsec: S laid on the ramp\'s side-by-side stretch'] += 1
                 else: AUDIT['xsec: S laid on the freeway\'s own lane beside'] += 1
                 r['xs'].setdefault('side', {})[e] = AUX_SIDE
-                e0 = [c[3] for c in chain if c[3] is not None and c[0] <= AUX_SIDE + 1e-6]; dd = abs(e0[-1] if e0 else chain[0][3])   # (d: what the blend takes up — the map's line's distance from the offset where the blend begins; beyond, the blend runs onto the map's own line, its bends the map's)
+                # (xsec2) the blend begins where the map's line has come out to the offset (E changes sign), not before:
+                # begun while the map's line still lay inside the freeway's lanes, (1 − w)·E pulled the lane IN first and
+                # out after — a left-then-right at the Hawthorne Blvd exit, 3.07 m/s³ whatever the blend's length (bench:
+                # J 2.0 → 3.03–3.09, samples every 2 m → 3.07). The S's own stretch (side) is not changed by it.
+                sg0 = 1.0 if chain[0][3] > 0 else -1.0; a_out = next((c[0] for c in chain if c[3] is not None and c[3] * sg0 <= 0.0), None)
+                BSTART = AUX_SIDE if a_out is None or os.environ.get('XSEC_BSTART') != '1' else max(AUX_SIDE, min(a_out, max(AUX_SIDE, reach_ - 30.0)))   # (tried, bench n-l: the Hawthorne Blvd exit 3.07 → 3.18 — its blend then too short for the chain; off unless XSEC_BSTART=1)
+                if BSTART > AUX_SIDE + 1e-6: AUDIT['xsec: blends begun where the map\'s line has come out to the offset'] += 1
+                e0 = [c[3] for c in chain if c[3] is not None and c[0] <= BSTART + 1e-6]; dd = abs(e0[-1] if e0 else chain[0][3])   # (d: what the blend takes up — the map's line's distance from the offset where the blend begins; beyond, the blend runs onto the map's own line, its bends the map's)
                 Lb = max(30.0, (52.5 * dd * v ** 3 / AUX_J) ** (1 / 3))
                 # (xsec2) … and what that formula leaves out: E is not constant over the blend — the map's line slants away
                 # from (or into) the offset, E' ≠ 0 —, so the move w·E has (w·E)''' = w'''E + 3w''E' + 3w'E'' + wE''': at the
@@ -396,7 +405,7 @@ def plan(roads):
                 # time, until the move's own third derivative — E smoothed by a quadratic over the blend, w exact — times
                 # v³ is within AUX_J (or the chain ends: counted below)
                 def move_jerk(Lx):
-                    pts_ = [(c[0] - AUX_SIDE, c[3]) for c in chain if c[3] is not None and AUX_SIDE <= c[0] <= AUX_SIDE + Lx]
+                    pts_ = [(c[0] - BSTART, c[3]) for c in chain if c[3] is not None and BSTART <= c[0] <= BSTART + Lx]
                     if len(pts_) < 4: return 0.0
                     n_ = len(pts_); sx = [sum(t ** p for t, _ in pts_) for p in range(5)]; sy = [sum(y * t ** p for t, y in pts_) for p in range(3)]
                     M = [[sx[i + j] for j in range(3)] for i in range(3)]
@@ -406,14 +415,21 @@ def plan(roads):
                     cf = [det([[sy[i] if j == c_ else M[i][j] for j in range(3)] for i in range(3)]) / D_ for c_ in range(3)]
                     h = 0.5; f = [sept(t / Lx) * (cf[0] + cf[1] * t + cf[2] * t * t) for t in [i * h for i in range(int(Lx / h) + 1)]]
                     return max((abs(f[i + 3] - 3 * f[i + 2] + 3 * f[i + 1] - f[i]) / h ** 3 for i in range(len(f) - 3)), default=0.0) * v ** 3
-                while AUX_SIDE + Lb <= reach_ and move_jerk(Lb) > AUX_J and Lb < 400.0: Lb += 5.0
-                if AUX_SIDE + Lb > reach_ + 1e-6: AUDIT['xsec: blends shorter than the limit asks'] += 1; AUDIT['xsec: blends shorter than the limit asks (m short, most)'] = max(AUDIT['xsec: blends shorter than the limit asks (m short, most)'], int(round(AUX_SIDE + Lb - reach_))); Lb = max(10.0, reach_ - AUX_SIDE)
+                while move_jerk(Lb) > AUX_J and Lb < 400.0: Lb += 5.0
+                pre = 0.0
+                if BSTART == 0.0 and Lb > reach_ + 1e-6:
+                    # (xsec2) a ramp whose chain is shorter than its blend, its S on the freeway: the blend is not cut short
+                    # (a kink) — it begins before the node: at the node the ramp's lane is already part of the way out
+                    # (w < 1), and the route's S on the freeway joins it there at its slant, as with the map's own line
+                    # (the Hawthorne Blvd exit: its ramp leaves at 22° and parts in two 111 m on; cut to 111 m, 3.07 m/s³)
+                    pre = Lb - reach_; AUDIT['xsec: blends begun before the node (the chain shorter than the blend)'] += 1
+                elif BSTART + Lb > reach_ + 1e-6: AUDIT['xsec: blends shorter than the limit asks'] += 1; AUDIT['xsec: blends shorter than the limit asks (m short, most)'] = max(AUDIT['xsec: blends shorter than the limit asks (m short, most)'], int(round(BSTART + Lb - reach_))); Lb = max(10.0, reach_ - BSTART)
                 AUDIT['xsec: blends laid'] += 1; AUDIT['xsec: blends laid (longest m)'] = max(AUDIT['xsec: blends laid (longest m)'], int(round(Lb)))
                 for a, wid, k, E in chain:
-                    if E is None or a >= AUX_SIDE + Lb: continue
-                    w = 1.0 if a <= AUX_SIDE else sept((a - AUX_SIDE) / Lb)
+                    if E is None or a >= BSTART + Lb - pre: continue
+                    w = 1.0 if a < BSTART else sept((a - BSTART + pre) / Lb)
                     raw[wid][k] = raw[wid].get(k, 0.0) + w * E                       # (two terminals on one short chain: their moves added — smooth, as each is)
-                TERM_BLEND.append(dict(ramp=r['id'], end=e, node=n, d=round(dd, 2), v=round(v, 1), L=round(Lb, 1), side=AUX_SIDE))
+                TERM_BLEND.append(dict(ramp=r['id'], end=e, node=n, d=round(dd, 2), v=round(v, 1), L=round(Lb, 1), side=AUX_SIDE, start=round(BSTART, 1), pre=round(pre, 1)))
     for r in car:
         if r['id'] not in raw: continue
         ds = r['xs']['ds']; r['xs']['aux'] = [raw[r['id']].get(k, 0.0) for k in range(len(ds))]
