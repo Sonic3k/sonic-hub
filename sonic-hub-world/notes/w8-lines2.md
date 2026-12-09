@@ -92,7 +92,7 @@ are judged on whole bakes only.
 
 ## 5. Browser and pictures on bake 8 (dist built 02:03)
 - PART=routes ROUTES=att-anza-1a,att-anza-2a,esa-att: 81/81 PASS (scratch chk-routes8.log).
-- Whole file ROUTES=att-hueoi: chk-all8.log (see the report).
+- Whole file ROUTES=att-hueoi: 269/269 PASS (chk-all8.log; the door's "built in the dark" passed beside other jobs: 3428 ms).
 - Pictures: scratch after8/ (the conductor's round-7 list less the tunnel; before = /home/claude/esa/w7/merge/pics/after2,
   i.e. main), side by side in cmp-top.png / cmp-eye.png. Hawthorne at 162nd St (4402) from above: before, the four
   lane lines stepped sideways where the map's fifth lane began; after, the through lines run straight and the fifth lane
