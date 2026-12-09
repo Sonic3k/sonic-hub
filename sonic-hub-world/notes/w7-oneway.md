@@ -36,3 +36,29 @@ spots; refx/: lines of routes the last bake holds, from the bake that offered th
 - Bench b1 (pocket only, no roadway shift): kerb steps 5 → 5 at (3108, 4197) — the room was not there (the pocket
   took 0.7–1.0 m of its 1.7 m). b2 (roadway laid out): 5 → 0; kerbs straight, medians narrowing to noses; but 14
   loose ends of lane lines at the ways' joints (z 4128, 4152) — next.
+- Lines cut at tapers: a laid-off one-way roadway's lane lines are no longer cut over the 12 m of a taper (they keep
+  their places past a pocket and up to a crossing) — commit 3d634ab.
+- The routes (world.py route()): the pavement test (`outside`) and the hand's room (lo/hi) were measured about the
+  map's line — they now read the roadway where it is laid (sh). Without it anza-gardena-2112 "left the pavement by
+  1.57 m" on Hawthorne Blvd north of (3950, 5523) on the bench (b3); with it, passes (b4).
+
+## 3. The lines' audit counts faults (lines7.py)
+- Looked at (bench pictures b3/c3929-6127.png, b2/ingl-4140.png): the "loose ends" the rule added were lane lines
+  ending 2 m short of a crossing's paving where the kerb returns begin — not a fault (CA MUTCD 3B.04: lane lines are
+  not carried through an intersection). Before, such ends were "near a paving edge" only because a tapering strip is
+  cut into 2 m pieces (an artefact of the tiles). Rule: an end with a crossing's own paving (tiles `o`) within 3 m on
+  along its direction stops at the crossing (AHEAD).
+
+## 4. Bench over the corridor (spots2.json: the 6 of the brief + 36 clusters of the last bake's corridor hits)
+| 42 spots, within 150 m | ai/w7 (base2, ONEWAY=0) | this rule (b4) |
+|---|---|---|
+| kerb steps > 0.3 m | 103 | 17 |
+| loose end (new audit) / jump / off paving / on raised / crossing | 21 / 38 / 116 / 93 / 6 (whole bake's tiles) | 13 / 27 / 29 / 4 / 2 |
+| routes FAIL | 6 spots | the same 6 |
+- The 6 FAILs are the same with the rule off: gardena-2112-att's corner, and five bench artefacts — a deck that the
+  ±450 m box cuts (c1114−883, c3600 3934, c690−822: "no deck under it" at the zone's edge), a short route that takes
+  other ways than the whole one (c690−822, c3012 8657), a short route that cannot stop at its first line (c3908 6268).
+- Pictures (b4/ vs base0/, 70 m, north up): ingl-4197 — kerbs straight, the pockets cut into the median, which narrows
+  to a nose beside each (before: the outer kerbs bulged 1.7 m at each pocket, the paths wandered); ingl-join-6000 — the
+  outer kerbs run straight into the two-way street; the yellows of the two roadways still fan across 10 m south of the
+  join (no white line crossed now).
