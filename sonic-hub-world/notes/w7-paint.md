@@ -100,6 +100,27 @@ Cause: tilework.js draws per deck piece its own edges and lane lines only; nothi
   Whether the crash is the machine's or the page's (all deck tiles build now since 47d8ddf: more of the world is held
   than in 3fe60ea's page, where they failed) is NOT known.
 
+### 9/12 after the restart (conductor's message 09:05)
+- The whole file (ROUTES=att-hueoi, chk-all6.log, 09:10–09:45, beside one other check and bakes, the machine at 3–5 GB):
+  read to its end, NO crash: 262 of 267 PASS, 5 FAIL —
+  1. "no face of the streets is inside out" 31 wrong: 19 were paint triangles spanning two decks at two heights (a
+     vertex's height from a deck far below) → mended in 7ad0c75 (bake: each deck taken at its own place, a triangle
+     steeper than 25° left out and counted; page: the same guard) — node's copy of the check (scratch facecheck.mjs):
+     31 → 12; 3fe60ea's own tiles give the same 12 (4_-1, 4_-2), not paint.
+  2. a deck running on into another width with a step (10 joints, 1.8–1.9 m), 3. an open cut's side without a wall
+     12.1 m, 4. below the ground a wall each side (728 of 2376 points), 5. rays below the ground meeting faces from
+     behind (2853) — decks and the tunnel's cut (freeway's xsec / slopes), not paint: the same file on 3fe60ea's tiles
+     with the same page (beforetree, chk-base1.log) — see below.
+- The page's memory along att-anza-1a driven to its end, every 100 m (scratch memdrive.mjs, 390 × 844):
+  before (3fe60ea's tiles, the same page) peak JS heap 50.1 MB, tiles' buffers 85.6 MB, end 27.8 / 64.8 MB;
+  after (bake 1) peak heap 49.4 MB, tiles' buffers 85.8 MB, sign faces at most 31 (4.4 MB, canvas + mipmaps) where the
+  I-105/I-405 signs are near, end heap 28.6 MB, tiles 64.8 MB, faces 0 — every face let go with its last tile
+  (91fed17: one face per distinct words and size, shared; texture and material disposed when the last tile that took
+  it goes). So the page holds at most ~4.6 MB more than before, near the signs only.
+- Telephone pictures (390 × 844, DPR 2) pics/phone/: phone-package — FREEWAY ENTRANCE / 105 EAST / ↙ readable, the post
+  on the island beside the foot, nothing across the lane; phone-inglewood-panel-80m — "Hawthorne Blvd 3/4 MILE",
+  "EXIT 42B", "Inglewood Ave ↗" readable; the post beyond the shoulder, the arm 5.5 m over the lanes.
+
 ## Pictures (/home/claude/esa/w7/paint/pics; sheet.mjs = tools/w7_sheet.mjs waiting for the squares; before = a copy of
 the tree with 3fe60ea's tiles and the mended page, beforetree/)
 - before2/, after1/: the survey's spots S05–S16, S23 from above (70 m) and from the eye 60 m before.
