@@ -129,3 +129,25 @@ So after (c) the lane, the deck's drawn-in edge and the paint all read the neare
   half is the block disabled since round 7 bake 5, now with the middle line. S07 box: 43 + 49 points yield.
 - A ramp's deck taken as wholly inside its freeway's (bit 8, not drawn) only if its FAR edge is inside the freeway's
   far deck edge too (decks that meet with a gap 'hidden' 1 → 5 in o3).
+- Drawn in map-wide (DESCRIBE_ONLY off, o6): bench b13 failed #0 (two ramps part at (1949.6, −718.6): a wheel on a
+  parapet 3×, 0.86 m up) — the ramp–ramp drawing-in round 7 had turned off. Now with ON only a freeway and a ramp
+  beside it are drawn in (DRAW_FWY); two ramps and decks at another height stay described only. Bench b14: #0–#3 pass.
+- Whole bakes: o5 (lane_rails before the fill walls): held 6, edge_open 0, fill_open 3. o6 (one surface, map-wide
+  drawing): held 6 = the six; terminal_paving overlap 1829 (OFF) → 1220; gap points 56 → 51; edge_open 0; fill_open
+  1 → 5; decks over one another > 3 cm 3 → 18; decks meeting with a gap 1 → 5; paint nose not described 10 → 16, loose
+  ends 12 → 20. o7 (freeway–ramp only, = cba720e3) baking at 04:20.
+
+## 8. What is left (numbers from o6 unless said)
+1. Holes: fill_open 1 → 5; decks meeting with a gap 1 → 5 ('hidden' ramps at (2431.8, −1686…−1731) and (3145.2,
+   3534.7), and a 'leaves' at (3899.8, −1217.3) as OFF) — the far-edge test on 'whole' did not take them away: not
+   found.
+2. Lips: ways that join lying over one another > 3 cm 3 → 18 (0.03–0.08 m, mostly where two ramps meet: 398789097 /
+   38329836, 759190624 / 759190625, 28943162 / 758006796 0.08 m …) — the heights' ties at a terminal row by row along
+   the stretch: NOT done.
+3. The paint's description as laid with ON: terminals whose nose is not described 10 → 16, loose ends 12 → 20–22, the
+   gore EXIT panel 1 → 0 (exits whose panel has no free place 20 → 23) — NOT done (terminal_sides' rows are taken with
+   the lanes as laid; why six more noses are not found there is not found).
+4. Bench: its reference routes are xsec2's n6 dump (rule ON then); with the routes of o6/o7 as reference it should be
+   run again before it is trusted further (decision 4).
+GUESSED: AUX_J 2.5 m/s³; the S's length at the ramp's posted speed; half the 50:1 taper usable for the S (HDM 504.2
+not read); the 0.3 m wheel margin and KERB_UP as "one level" for a rail in a lane (the conductor's rule's figures).
