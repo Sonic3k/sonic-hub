@@ -62,3 +62,23 @@ spots; refx/: lines of routes the last bake holds, from the bake that offered th
   to a nose beside each (before: the outer kerbs bulged 1.7 m at each pocket, the paths wandered); ingl-join-6000 — the
   outer kerbs run straight into the two-way street; the yellows of the two roadways still fan across 10 m south of the
   join (no white line crossed now).
+
+## 5. Bake 1 (760d57f; log scratch bake1.log) — index.json, whole map / corridor
+| audit | ai/w7 4290457 | bake 1 |
+|---|---|---|
+| kerb steps > 0.3 m away from a crossing | 365 / 70 | 78 / 12 |
+| loose end (lines7 now passes an end 3 m short of a crossing's paving) | 336 / 52 | 63 / 7 |
+| jump | 301 / 26 | 421 / 30 |
+| off paving | 416 / 81 | 108 / 18 |
+| on raised | 356 / 62 | 41 / 4 |
+| crossing | 35 / 3 | 18 / 4 |
+| routes | 45 offered, 7 held | 47 offered, 5 held — freed esa-gardena-2112, gardena-2112-esa; none newly held |
+| standing (IN/EDGE/WALK) | street light 0/0/0 | street light 0/1/0: one at a service aisle's edge (869.2, 741.7), not in the corridor → NEED-CONDUCTOR |
+| frontage: things on paving | 4 | 4 |
+- Held still: gardena-2112-att (its corner, below), gardena-2112-amie (side jerk 3.66), gardena-2112-anza-spencer-earl
+  (Del Amo's split, NOTES gardena), amie-gardena-2112 (a walk at (4689.8, 5274.1)), att-gardena-2112 (now: "the car
+  would not stop at the line" at 2269 m — before: a walk at (3943.5, 3946) and side jerk 3.58).
+- Jumps grew on the map. Looked at (bench b5, j4634 / j6422 / j4032): a T on the OUTER side of a divided road whose
+  median runs on past it — the roadway's left edge stepped at that node (the rule kept each edge its own at every
+  crossing), the yellow left edge jogging there. Rule: at a crossing where no street comes in from the median's side,
+  a pair roadway's left edge tapers as between two ways (its outer edge stays its own).

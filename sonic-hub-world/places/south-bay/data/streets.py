@@ -455,8 +455,20 @@ def layout(W, roads, service, drives=(), median_w=None, islands=None, crosswalks
             o, e2 = roads[r['onr'][e][0]], r['onr'][e][1]
             if not r['sh'] and not o.get('sh'):
                 r['ee'][e] = (-r['hwe'][e], r['hwe'][e]); continue
-            if at_crossing(r['nd'][0 if e == 0 else -1]): continue
             oe = (o['sh'] - o['hw'], o['sh'] + o['hw']) if e != e2 else (-o['sh'] - o['hw'], -o['sh'] + o['hw'])
+            n_ = r['nd'][0 if e == 0 else -1]
+            if at_crossing(n_):                                                    # (at a crossing: the outer kerb's step is inside it; the median side's too where a street comes in from the median's side — else, a T on the outer side only, the median runs on past it and its kerb tapers as between two ways)
+                p = r['p']; f = unit(p[1][0] - p[0][0], p[1][1] - p[0][1]) if e == 0 else unit(p[-1][0] - p[-2][0], p[-1][1] - p[-2][1]); rt = right(f)
+                def away(q, k):
+                    j = q['nd'].index(n_) if n_ in q['nd'] else None
+                    if j is None: return []
+                    out = []
+                    for jj in (j - 1, j + 1):
+                        if 0 <= jj < len(q['p']): out.append(unit(q['p'][jj][0] - q['p'][j][0], q['p'][jj][1] - q['p'][j][1]))
+                    return out
+                left_in = any(v[0] * rt[0] + v[1] * rt[1] < -0.3 for x, _ in use[n_] if roads[x]['name'] != r['name'] for v in away(roads[x], 0))
+                if left_in or not r.get('pair'): continue
+                r['ee'][e] = ((own[0] + oe[0]) / 2, own[1]); continue
             r['ee'][e] = ((own[0] + oe[0]) / 2, (own[1] + oe[1]) / 2)
         r['tz'] = [abs(r['ee'][e][0] - own[0]) > 1e-6 or abs(r['ee'][e][1] - own[1]) > 1e-6 for e in (0, 1)]
     def kedge(r, d, s):
