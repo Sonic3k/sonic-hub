@@ -51,7 +51,9 @@ PARK = 2.4                                             # the strip along a kerb 
 QUIETW, QUIETL = 11.0, 3.1                             # a quiet street with cars parked along both kerbs: 36 feet from kerb to kerb, and what is left to drive in each way
 MEDW = 1.2                                             # a raised median, at the least
 ONEWAY = __import__('os').environ.get('ONEWAY', '1') == '1'   # (round 7, oneway) the rule below on — ONEWAY=0: off, as ai/w7 had it (the bench's baseline)
-SHIFT_MAX = 2.0                                        # (round 7, oneway) the most a roadway is laid out from its map line for the room its pockets need
+SHIFT_MAX = 0.5                                        # (round 7, oneway) the most a roadway is laid out from its map line for the room its pockets need (the conductor, 9/12 10:50)
+LANE_MIN, POCKET_MIN = 3.05, 3.0                       # (round 7, oneway) the narrowest a divided arterial's through lane / pocket is laid where room is short: 10 ft — GUESSED (Caltrans HDM 301.1 / AASHTO, from memory, not read)
+SHORT = []                                             # (round 7, oneway) the roadways whose pockets lacked room: their shortfall and what was assumed (index.json street_audit)
 NOSE_W = 0.6                                           # (round 7, oneway) a median's nose beside a left-turn pocket cut into it, at the least (2 ft: from memory, not read — Caltrans HDM 405.2 / Standard Plans; GUESSED)
 TAPER = 12.0                                           # either side of the point where a street's width changes
 EASE = 24.0                                            # … and of the point where its centre line moves sideways (a turn lane beginning: 1 in 28)
@@ -415,7 +417,15 @@ def layout(W, roads, service, drives=(), median_w=None, islands=None, crosswalks
             if gq: r['_need'] = max(0.0, NOSE_W - (gq[len(gq) // 5] - PL / 2)); audit['pockets cut into a median'] += 1
             r['inset'] = 0.0
         r['sh'] = PR / 2 - PL / 2
-    seen_ = set()
+    # Where the room beside a pocket is short (the conductor, 9/12 10:50 — the OUTER kerb is the fact kept), the shortfall
+    # is taken in this order: (1) the median beside the pocket down to its nose, NOSE_W — and where even that does not
+    # fit, the median is PAINTED there (a flush median, the pocket inside it: Hawthorne Blvd near 185th St, SEEN E), so
+    # down to no room at all; (2) the lanes' width, the same over the whole roadway (its ways one into the next, onr),
+    # down to LANE_MIN for through lanes and POCKET_MIN for a pocket; (3) the roadway laid outward, by SHIFT_MAX at most.
+    # What is still short bulges the outer kerb. Each roadway where (2) or (3) was needed is listed (SHORT: index.json
+    # street_audit) with its shortfall — its kerb-to-kerb width is DATA to come (`seen`).
+    old_hw = {ri: r['hw'] for ri, r in enumerate(roads)}
+    seen_ = set(); SHORT.clear()
     for ri, r in enumerate(roads):                                                 # (the roadway's ways, one into the next: onr)
         if ri in seen_ or not r['sh'] and not r['_need'] or not r['oneway']: continue
         ch, todo = set(), [ri]
@@ -425,12 +435,29 @@ def layout(W, roads, service, drives=(), median_w=None, islands=None, crosswalks
             ch.add(a)
             for e in (0, 1):
                 if roads[a]['onr'][e] is not None: todo.append(roads[a]['onr'][e][0])
-        seen_ |= ch; D = min(SHIFT_MAX, max(roads[a]['_need'] for a in ch))
-        if D > 0.01:
-            audit['divided roads\' roadways laid further out for their pockets'] += 1
-            for a in ch: roads[a]['sh'] += D
+        seen_ |= ch
+        need = {a: max(0.0, roads[a]['_need'] - NOSE_W) for a in ch}              # (1): a painted median takes the nose's room too
+        D = max(need.values())
+        if D <= 0.01: continue
+        nl = lambda a: [d for d, _ in roads[a]['prof'] if d not in 'pqms']
+        lw0 = min((roads[a]['w'] - 0.8 - roads[a].get('inset', 0.0)) / max(1, len(nl(a))) for a in ch)
+        worst = max(ch, key=lambda a: need[a]); n_w = len(nl(worst))
+        dl = max(0.0, min(D / max(1, n_w), lw0 - LANE_MIN))                        # (2) every lane of the roadway by dl
         for a in ch:
-            if roads[a]['_need'] > SHIFT_MAX + 0.05: audit['pockets that took part of their room from the outer kerb'] += 1
+            k = len(nl(a)); cut = k * dl; q = roads[a]; rp_ = lane_split(q['prof'], True)[4]
+            q['w'] -= cut; q['hw'] = q['w'] / 2; q['sh'] += cut / 2 - rp_ * dl    # (… its through lanes' outer edge where it was: the outer kerb, or a right-turn bay's a little in)
+        rest = max(0.0, D - n_w * dl); D3 = min(SHIFT_MAX, rest)                     # (3)
+        for a in ch: roads[a]['sh'] += D3
+        left = rest - D3
+        audit['roadways with lanes narrowed for their pockets'] += dl > 0.005; audit['roadways laid outward for their pockets'] += D3 > 0.005
+        for a in ch:                                                               # (what is still short: that way's outer kerb gives it — a step the audit counts)
+            more = need[a] - len(nl(a)) * dl - D3
+            if more > 0.05: roads[a]['sh'] += more; audit['pockets that took part of their room from the outer kerb'] += 1
+        w_ = roads[worst]; mid = at(w_['p'], w_['cl'], w_['cl'][-1] / 2)[0]
+        SHORT.append(dict(at=[round(mid[0], 1), round(mid[1], 1)], street=w_['name'], ways=sorted(roads[a]['id'] for a in ch), short=round(D, 2), lanes_narrowed_by=round(dl, 2), lane=round(lw0 - dl, 2), outward=round(D3, 2), bulge=round(left, 2)))
+    for ri, r in enumerate(roads):                                                 # (the room to the other roadway was noted with the old half-widths)
+        if not r.get('med'): continue
+        r['med'] = [(d, None if g is None else g + (old_hw[ri] - r['hw']) + (old_hw[o] - roads[o]['hw']), o, t) for d, g, o, t in r['med']]
     audit['one-way roadways laid off their line (pocket or bay)'] += sum(1 for r in roads if abs(r['sh']) > 0.01)
     # A short way between a crossing and the point where the street goes on at another width keeps its own width; the
     # longer way takes up the change over twice the length, from its end there — so that no taper bends a kerb where a
@@ -500,6 +527,9 @@ def layout(W, roads, service, drives=(), median_w=None, islands=None, crosswalks
     def mroom(r, d, q):
         """(round 7, oneway) the room between roadway r's left edge at d and the other roadway's beside it (q = beside(r, d)), as they are paved"""
         return q[0] - (hws(r, d, -1) - r['sh']) - (hws(q[1], q[2], -1) - q[1]['sh'])
+    def flush(r, d):
+        """(round 7, oneway) is the median beside a pocket painted here, not raised: narrower than its nose"""
+        q = beside(r, d); return q is not None and nosew(r, q, MEDW) < MEDW and mroom(r, d, q) < NOSE_W - 0.05
     def nosew(r, q, mw):
         """(round 7, oneway) the narrowest the median is laid between r and the roadway beside it: its nose where a pocket is cut into it"""
         return min(mw, NOSE_W) if r['sh'] < -0.01 or (q is not None and q[1]['sh'] < -0.01) else mw
@@ -1657,7 +1687,7 @@ def layout(W, roads, service, drives=(), median_w=None, islands=None, crosswalks
         for c0, c1 in keep(L, zs, 2.0): paint(YEL, 11, r, c0, c1, -r['hw'] + r.get('inset', 0.0) + 0.35, 'edge', kerb=-1)
     for ri, r in enumerate(roads):
         if not r['pair'] or r['bridge'] or len(r['med']) < 2: continue
-        L = r['cl'][-1]; mw = r.get('medw', MEDW); ds = [m[0] for m in r['med']]; there = [shut(r, d) for d in ds]; ok = [t and leads(r, d) for t, d in zip(there, ds)]; i = 0
+        L = r['cl'][-1]; mw = r.get('medw', MEDW); ds = [m[0] for m in r['med']]; there = [shut(r, d) and not flush(r, d) for d in ds]; ok = [t and leads(r, d) for t, d in zip(there, ds)]; i = 0
         def edge(a, b, test):
             """between a (where the test holds) and b (where it does not): where it stops holding, to a few centimetres"""
             for _ in range(7):
@@ -1697,8 +1727,8 @@ def layout(W, roads, service, drives=(), median_w=None, islands=None, crosswalks
             # an end is round where the median itself stops — not where the way ends and the median runs on along the
             # next, nor where the other roadway takes over the laying of it
             n0 = not there[i - 1] if i > 0 else not goes_on(0); n1 = not there[j + 1] if j + 1 < len(ds) else not goes_on(1)
-            e0 = ds[i] if i == 0 else edge(ds[i], ds[i - 1], (lambda d: shut(r, d)) if n0 else (lambda d: leads(r, d)))
-            e1 = ds[j] if j + 1 == len(ds) else edge(ds[j], ds[j + 1], (lambda d: shut(r, d)) if n1 else (lambda d: leads(r, d)))
+            e0 = ds[i] if i == 0 else edge(ds[i], ds[i - 1], (lambda d: shut(r, d) and not flush(r, d)) if n0 else (lambda d: leads(r, d)))
+            e1 = ds[j] if j + 1 == len(ds) else edge(ds[j], ds[j + 1], (lambda d: shut(r, d) and not flush(r, d)) if n1 else (lambda d: leads(r, d)))
             i = j + 1
             if e1 - e0 < 1.5: continue
             def half(d, e0=e0, e1=e1, n0=n0, n1=n1):

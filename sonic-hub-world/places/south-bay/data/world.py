@@ -314,6 +314,8 @@ def build(W, bounds):
             mw = re.match(r'^\s*(\d+(?:\.\d+)?)\s*(m)?\s*$', tg.get('width', ''))     # (the map's own width of the paving, metres: kerb to kerb — round 7)
             if mw and not hw.startswith('motorway') and lanes * 2.7 + 0.8 <= float(mw.group(1)) <= lanes * 4.5 + 6.0: w = float(mw.group(1)); wsrc = 'map'
             wk = WIDTHS.get(tg.get('name'))
+            kw = [q for q in KERB_WIDTHS if q['street'] == tg.get('name') and min(ST.seg_dist(q['xz'], a_, b_)[0] for a_, b_ in zip(p, p[1:])) <= 15.0]   # (round 7, oneway: kerb_widths.json first)
+            if kw: wk = (kw[0]['kerb_to_kerb'], kw[0]['lanes'])
             if isinstance(wk, list): wk = next(((w_, s_) for box, w_, s_ in wk if inbox(box)), None)
             if wk: wsrc = 'seen'
             if wk and wk[1] is None:                                                 # a street whose width is known, with the map's lanes: cars park along both kerbs in what is left
@@ -2448,6 +2450,8 @@ CUTS = {'Emerald Street': [(3213.0, 9017.0), (3312.0, 9017.0), (3415.0, 9017.0)]
 # Service ways whose width is known: the alley behind 20606 Anza (the satellite picture and Street View): its asphalt
 # runs from the block wall on its east to the buildings' aprons on its west — the site (anza.json) lays all of that;
 # the tiles' own strip stays inside it.
+KERB_WIDTHS = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'kerb_widths.json')))['widths']   # (round 7, oneway) kerb-to-kerb widths known by sight (`seen`): read before WIDTHS
+for _q in KERB_WIDTHS: _q['xz'] = ((_q['lon'] - LON0) * KX, -(_q['lat'] - LAT0) * KZ)
 SERVICE_HW = {'365566065': 2.0}
 # The home site, built by hand (anza.js from anza.json: the alley behind the building, the church's grounds on Emerald,
 # the business park's front by Spencer and Earl). Buildings whose back on the alley the site builds (Street View: a
@@ -3496,6 +3500,7 @@ def main():
     # tiles hold them (lines7.py)
     import lines7
     t1 = time.time(); hits = dict(STREET_HITS); hits.update(lines7.audit(out))
+    hits['divided roadways short of room for their pockets (lanes narrowed or laid outward: kerb-to-kerb to be seen)'] = [tuple(q['at']) for q in ST.SHORT]   # (round 7, oneway)
     cor = [SLine([(r['pts'][k] / 1000.0, r['pts'][k + 1] / 1000.0) for k in range(0, len(r['pts']), 20)]).buffer(60.0, resolution=4) for r in routes if r['id'] in CORRIDOR]
     cor = shapely_union(cor) if cor else None
     from shapely.prepared import prep as _prep
@@ -3505,6 +3510,7 @@ def main():
         inc = [q for q in v if pc is not None and pc.contains(SPoint(q[0], q[1]))]
         STREET_AUDIT[k] = dict(map=len(v), corridor=len(inc), at=[[round(q[0], 1), round(q[1], 1)] for q in inc][:200])
     STREET_AUDIT['stretch rule'] = {k: v for k, v in STREET_A.items()}
+    STREET_AUDIT['pockets short of room'] = [dict(q, latlon=[round(LAT0 - q['at'][1] / KZ, 5), round(LON0 + q['at'][0] / KX, 5)]) for q in ST.SHORT]   # (round 7, oneway: each with its shortfall and what was assumed)
     print(' streets\' audit (%.0f s):' % (time.time() - t1), {k: (v['map'], v['corridor']) for k, v in STREET_AUDIT.items() if 'map' in v}, STREET_A, flush=True)
     # the hotel place's streets, for its own page (a module of its own: that page is one file) — and the lanes the cars
     # of that page keep: each a route like the car's own (the lane's line as a car drives it), cut to that place's
