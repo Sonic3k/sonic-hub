@@ -3582,7 +3582,7 @@ def terminals_whole(roads):
 TERM_WHOLE = {}
 GORE_RAILS_OFF = False                    # (xsec) gore_rails on or off (see there)
 GORES = []                                # (xsec) [(polygon, tile, index)]: each terminal's paved gore as written (tiles' `ga`)
-GORE_STEP, GORE_APART = 1.0, 0.5           # (the merge) a gore edge's height from one row to the next (m: 8 % over the rows' spacing, with room), its two edges in one row (m)
+GORE_STEP, GORE_SAME = 1.0, 0.1            # (the merge) a gore edge's height from one row to the next (m, or a 10 % grade if that is more); decks of the gore's own lying this near in height are one surface (m)
 def gore_aprons(tiles, counts):
     """(xsec, round 7: "a terminal is one surface") where a ramp parts from or joins its main road, the paving between
     the two lanes' near edges from where they run side by side to the physical nose (NOSE_GAP apart: HDM 504.2's paved
@@ -3602,26 +3602,27 @@ def gore_aprons(tiles, counts):
         kn = min(range(n), key=lambda k: math.hypot(re_[k][0] - Tm['nose'][0], re_[k][1] - Tm['nose'][1]))
         # (round 7, the merge) a point's height is that of the gore's OWN decks, not of the highest deck over the point:
         # where another road crosses above a terminal the highest is the flyover's (tile 4_-2 at (2432, −780): a gore
-        # drawn from 6.6 m up to 20.8 m — two faces inside out in the browser). The two edges of a row lie on one
-        # surface (heights_sys NOSE), so the row that begins is the one whose two edges agree best; from there each
-        # edge takes the deck that goes on from the row before (within GORE_STEP), and a row whose own deck is not
-        # found, or whose two edges stand more than GORE_APART apart, is left out and counted.
+        # drawn from 6.6 m up to 20.8 m — two faces inside out in the browser). The row that begins is the one whose
+        # two edges agree best (they lie on one surface: heights_sys NOSE); from there each edge takes the TOP of the
+        # decks that go on from the row before (within GORE_STEP, or a 10 % grade over the rows' distance if that is
+        # more: where two of the gore's own decks overlap a few centimetres apart it is the upper, as before), an edge
+        # with none takes the other edge's, and only a row where neither edge goes on is left out and counted.
         cand = [(tops(*me[k]), tops(*re_[k])) for k in range(k0, kn + 1)]; pick = [None] * len(cand)
         both = [(min(abs(a - b) for a in A_ for b in B_), q) for q, (A_, B_) in enumerate(cand) if A_ and B_]
         if not both: continue
-        q0 = min(both)[1]; a0, b0 = min(((a, b) for a in cand[q0][0] for b in cand[q0][1]), key=lambda ab: (abs(ab[0] - ab[1]), ab[0]))
-        if abs(a0 - b0) > GORE_APART: continue
+        q0 = min(both)[1]; a0, b0 = min(((a, b) for a in cand[q0][0] for b in cand[q0][1]), key=lambda ab: (abs(ab[0] - ab[1]), -ab[0]))
+        a0 = max(y for y in cand[q0][0] if abs(y - a0) <= GORE_SAME); b0 = max(y for y in cand[q0][1] if abs(y - b0) <= GORE_SAME)
         pick[q0] = (a0, b0)
         for rng in (range(q0 + 1, len(cand)), range(q0 - 1, -1, -1)):
-            pa, pb = a0, b0
+            pa, pb, qp = a0, b0, q0
             for q in rng:
-                A_, B_ = cand[q]; a = min(A_, key=lambda y: abs(y - pa)) if A_ else None; b = min(B_, key=lambda y: abs(y - pb)) if B_ else None
-                if a is not None and abs(a - pa) > GORE_STEP: a = None
-                if b is not None and abs(b - pb) > GORE_STEP: b = None
-                if a is None and b is None: left_out += 1; continue
-                a = b if a is None else a; b = a if b is None else b
-                if abs(a - b) > GORE_APART: left_out += 1; continue
-                pick[q] = (a, b); pa, pb = a, b
+                A_, B_ = cand[q]; d_ = math.hypot(me[k0 + q][0] - me[k0 + qp][0], me[k0 + q][1] - me[k0 + qp][1]); lim = max(GORE_STEP, 0.10 * d_)
+                ga = [y for y in A_ if abs(y - pa) <= lim]; gb = [y for y in B_ if abs(y - pb) <= lim]
+                if not ga and not gb:
+                    if A_ or B_: left_out += 1
+                    continue
+                a = max(ga) if ga else max(gb); b = max(gb) if gb else max(ga)
+                pick[q] = (a, b); pa, pb, qp = a, b, q
         rows = [(me[k0 + q], pick[q][0], re_[k0 + q], pick[q][1]) for q in range(len(cand)) if pick[q] is not None]
         if len(rows) < 2: continue
         i, j = int(math.floor(rows[0][0][0] / T)), int(math.floor(rows[0][0][1] / T))
@@ -3631,7 +3632,7 @@ def gore_aprons(tiles, counts):
         tiles[(i, j)].setdefault('ga', []).append(out)
         poly = SPolygon([r_[0] for r_ in rows] + [r_[2] for r_ in rows][::-1]).buffer(0)
         GORES.append((poly, (i, j), len(tiles[(i, j)]['ga']) - 1)); n_ += 1
-    counts['terminals: gores paved to the nose (xsec)'] = n_; counts["terminals: gore rows left out (no deck of the gore's own at the point, or its two edges at two heights)"] = left_out
+    counts['terminals: gores paved to the nose (xsec)'] = n_; counts["terminals: gore rows left out (no deck of the gore's own at the point)"] = left_out
 def gore_rails(tiles, counts):
     """(xsec) no rail and no barrier's end stands on a deck's edge over a terminal's paved gore (gore_aprons): the
     edge's parapet bits (0, 1) and its rail on an outer edge (RAIL_L / RAIL_R) are taken off where the edge lies over it"""
