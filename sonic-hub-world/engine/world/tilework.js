@@ -340,7 +340,7 @@ export function makeBuilder() {
       if (n < 2) continue;
       const D = new Float32Array(n), C = new Uint8Array(n);                         // (below the ground: its height there, and whether it is covered — bit 24 —: a tunnel)
       for (let i = 0; i < n; i++) { D[i] = f[8 + 4 * i] / 100; C[i] = (f[9 + 4 * i] >> 24) & 3; }       // (bit 25: a portal at this point)
-      const SHOULDER = CONC.asph;  // (dark asphalt, SEEN.md D, F — now that the two directions are kept apart (xsec.py ON, round 7 xsec); with the moves off the decks of two directions and of ramps overlapped, and a dark shoulder over another's lanes flickered in stripes (round 7, freeway, bake 9 pictures))
+      const SHOULDER = CONC.fwy;   // (dark asphalt — CONC.asph, SEEN.md D, F — only once the two directions are kept apart: xsec.py ON (off as delivered, round 7 xsec); with the moves off the decks of two directions and of ramps overlapped, and a dark shoulder over another's lanes flickered in stripes (round 7, freeway, bake 9 pictures))
       const LL = new Float32Array(n), LR = new Float32Array(n), MED = new Uint8Array(n);   // (world.py, freeway: its lanes' edges drawn in where a lane tapers — bits 32–39, 40–47 —; bit 31: its left edge the middle of a paved median)
       for (let i = 0; i < n; i++) { const b = deckBits(f[9 + 4 * i]); LL[i] = b.ll; LR[i] = b.lr; MED[i] = b.med; }
       const X = new Float32Array(n), Z = new Float32Array(n), H = new Float32Array(n), F = new Uint8Array(n), S = new Float32Array(n), RX = new Float32Array(n), RZ = new Float32Array(n), WL = new Float32Array(n), WR = new Float32Array(n);
@@ -533,7 +533,7 @@ export function makeBuilder() {
        lane edge x, z (dm), h (cm), ramp lane edge x, z, h)] — 1 cm under the decks' own surfaces, the shoulders' dark */
     for (const g of t.ga || []) {
       const n = g[0], P = (k, e) => [g[1 + 6 * k + 3 * e] / 10, g[3 + 6 * k + 3 * e] / 100 + Y.street + 0.012, g[2 + 6 * k + 3 * e] / 10];
-      for (let k = 0; k + 1 < n; k++) quadX(conc, P(k, 0), P(k + 1, 0), P(k + 1, 1), P(k, 1), 0, 1, 0, CONC.asph);
+      for (let k = 0; k + 1 < n; k++) quadX(conc, P(k, 0), P(k + 1, 0), P(k + 1, 1), P(k, 1), 0, 1, 0, CONC.fwy);
     }
     /* a crash cushion in front of a rail that begins at height facing its traffic (world.py rails_on_outer_edges, the
        nose of a gore): sand barrels about 3 ft across and as high, yellow (Caltrans A81A's plain shape, GUESSED — the
