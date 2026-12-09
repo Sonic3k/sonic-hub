@@ -332,6 +332,7 @@ def plan(roads):
                 v = r.get('v') or 18.0; sl = (60.0 * (r['xs']['tw'] / 2 + L / 2) * v ** 3 / AUX_J) ** (1 / 3)
                 up_, dn_ = [q2 for q2 in ins[n] if q2['cls'] == 'motorway'], [q2 for q2 in outs[n] if q2['cls'] == 'motorway']
                 mine_, other_ = (dn_, up_) if e == 1 else (up_, dn_)
+                qside = max(other_, key=lambda q2: q2['xs']['tw']) if other_ else None   # (xsec3: the freeway way the ramp's lanes run beside)
                 fw_beside = 0.0; wider = bool(mine_ and other_ and mine_[0]['xs']['tw'] > max(q2['xs']['tw'] for q2 in other_) + 1.0)
                 if wider:
                     cur2, seen2 = mine_[0], set()
@@ -349,7 +350,7 @@ def plan(roads):
                 # each: the Hawthorne Blvd exit's ramp parts 111 m from the node, short of the blend it needs); each branch's
                 # reach ends where its map line leaves the freeway's reach (90 m) or E jumps (the nearest freeway segment
                 # changes); the blend fits the shortest
-                fwd = e == 0; chain = []; reach_b = []; stack = [(r, 0.0, frozenset(), None)]; reach_b_inf = 1e9; part_at = reach_b_inf
+                fwd = e == 0; chain = []; ADJ = {}; reach_b = []; stack = [(r, 0.0, frozenset(), None)]; reach_b_inf = 1e9; part_at = reach_b_inf
                 while stack:
                     cur, along, seen, prevE = stack.pop()
                     if cur['id'] in seen or along >= AUX_REACH: reach_b.append(along); continue
@@ -358,14 +359,28 @@ def plan(roads):
                         a2 = along + (d if fwd else Lc - d)
                         x, z, uu = _frame(cur, d); b = lat_to(qs, x, z); E = None
                         if b is not None and b[0] <= 90.0:
-                            centre = b[1] + shift_at(cur, d) + (sd * (r['xs']['tw'] - cur['xs']['tw']) / 2 if not tw_ok else 0.0)
+                            # (xsec3, round 8) the ramp's map line's place across the freeway, WITHOUT the ramp's own shift_at: here
+                            # it still holds the placement handed along the ramps (c, eases) that plan() takes away below ("ramps are
+                            # laid centred") — the move was worked out for a line that then moved by −c: at the Inglewood Ave entrance
+                            # north the ramp's lane lay 2.06 m off the freeway's lanes' edge all along its side-by-side stretch, and its
+                            # deck's inner rail stood in the car's track (bench #34). ONLY with XSEC_RAMPC=0 (bench b4: the lanes' edges then meet,
+                            # but the freeway's outer rail stays under the ramp's lane 45 m past the nose: #34, #33, #2 — the rails' rule, left)
+                            centre = b[1] + (shift_at(cur, d) if os.environ.get('XSEC_RAMPC', '1') == '1' else 0.0) + (sd * (r['xs']['tw'] - cur['xs']['tw']) / 2 if not tw_ok else 0.0)
                             # (xsec3, round 8: one description) the target is the freeway's lanes' edge AS LAID where this sample
                             # lies beside it — the nearest freeway way's own shift there (its placement, its median's ease) —, not
                             # T taken once at the node: at the Inglewood Ave entrance north the median eases 2 m along the side-by-
                             # side stretch and the ramp's lane ran 2 m off the edge its deck is drawn in to (terminal_sides reads
                             # the nearest way's edge, and so does the paint)
-                            Ts = shift_at(b[2], b[3]) + sd * (b[2]['xs']['tw'] / 2 + r['xs']['tw'] / 2) if os.environ.get('XSEC_TNODE') != '1' else T
-                            E = (Ts - centre) / max(0.5, abs(uu[0] * b[4][0] + uu[1] * b[4][1]))
+                            # … the way the ramp runs BESIDE: the one on the ramp's own side of the node (an entrance's way before it,
+                            # an exit's after it) — the nearest by distance was at times the other (S12: the 7-lane way after the
+                            # node, and "beside" it lay two lanes too far out: bench b2, #1 619 wheels on no deck)
+                            bq = lat_to([qside], x, z) if qside is not None else b; bq = bq if bq is not None else b
+                            # … and ONLY along the side-by-side stretch (side, below: where the ramp's lane IS beside the freeway's —
+                            # the edge it runs on is the freeway's as laid); past it the blend starts from that edge where the stretch
+                            # ends, held (no kink). Followed over the blend and at terminals with no stretch it moved S12, the I-105
+                            # entrance, the Hawthorne Blvd exit (bench b2) — there the ramp's lane meets the freeway at the node only.
+                            Ts = shift_at(bq[2], bq[3]) + sd * (bq[2]['xs']['tw'] / 2 + r['xs']['tw'] / 2)
+                            cs_ = max(0.5, abs(uu[0] * b[4][0] + uu[1] * b[4][1])); E = (T - centre) / cs_; ADJ[(cur['id'], k)] = (Ts - T) / cs_
                         if bad is None and (E is None or (prevE is not None and abs(E - prevE) > 1.5 * STEP)): bad = max(0.0, a2 - STEP)
                         if bad is None: prevE = E
                         chain.append((a2, cur['id'], k, E if bad is None else None))
@@ -395,6 +410,14 @@ def plan(roads):
                 if AUX_SIDE: AUDIT['xsec: S laid on the ramp\'s side-by-side stretch'] += 1
                 else: AUDIT['xsec: S laid on the freeway\'s own lane beside'] += 1
                 r['xs'].setdefault('side', {})[e] = AUX_SIDE
+                if AUX_SIDE and os.environ.get('XSEC_TNODE') != '1':                # (xsec3: the stretch beside the freeway's laid edge, the blend from where it ends — above)
+                    held_, out_ = 0.0, []
+                    for c in chain:
+                        if c[3] is None: out_.append(c); continue
+                        dt_ = ADJ.get((c[1], c[2]), 0.0)
+                        if c[0] <= AUX_SIDE + 1e-6: held_ = dt_
+                        out_.append((c[0], c[1], c[2], c[3] + (dt_ if c[0] <= AUX_SIDE + 1e-6 else held_)))
+                    chain = out_; AUDIT['xsec: side-by-side stretches beside the freeway\'s laid edge'] += 1
                 # (xsec2) the blend begins where the map's line has come out to the offset (E changes sign), not before:
                 # begun while the map's line still lay inside the freeway's lanes, (1 − w)·E pulled the lane IN first and
                 # out after — a left-then-right at the Hawthorne Blvd exit, 3.07 m/s³ whatever the blend's length (bench:

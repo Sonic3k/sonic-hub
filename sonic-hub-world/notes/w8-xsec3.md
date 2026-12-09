@@ -59,3 +59,18 @@ So after (c) the lane, the deck's drawn-in edge and the paint all read the neare
 - b1 (rule (a) on every freeway leg until 00:07, then ramps only): FAIL #1, #2, #3 (the freeway-leg variant, 4.15–4.56
   m/s³ at 105 km/h — rerun in b2), #13 (4.61 m/s³ at 65 km/h: (b)), #34 (a wheel on no deck 22× at +16.5 m (2849,
   3279) where the 6-lane way ends; a wheel on a parapet 35× at −109 m (2937, 3356) 0.85 m up). #61: pass.
+- b2 ((a) ramps only, (b), (c) target = nearest way's laid edge everywhere): FAIL #1 (S12: 619 wheels on no deck — the
+  nearest way was the 7-lane way after the node, "beside" it two lanes out), #19 (no deck at the I-105 entrance's
+  node), #34 (parapet 14× at −98 m, the 2 m gap still there), #43 (3.25 m/s³), #61 (3.25). #13 passes ((b)).
+  (c) narrowed: the way BESIDE = the way on the ramp's side of the node; and the laid edge followed ONLY along the
+  side-by-side stretch (side), the blend beyond starting from the edge where the stretch ends, held.
+- b3 ((a), (b), narrowed (c)): 32 terminals, 1 FAIL: #34 — a wheel on a parapet 14× at −98 m (2934.5, 3354.2), 0.85 m
+  up (amie-att-inglewood, anza-esa-inglewood, hueoi-att). #61 pass, S12 pass, #13 pass, #19 pass, #43 pass.
+- #34's 2 m found (scratch t34.log / t34b.log: main_lane_edge ↔ ramp_lane_edge 2.06 m all along the stretch, with or
+  without (c)): xsec's aux took `centre` = the ramp's map line + the ramp's OWN shift_at — which at that point still
+  holds the placement handed along the ramps (c, eases) that plan() sets to 0 a few lines later (ramps laid centred).
+  Without that term (XSEC_RAMPC=0) the two lane edges meet (picture b4/34-near.png) — but bench b4 (19 terminals):
+  FAIL #2, #33 (a wheel on a parapet 2× at (2286.9, 2533.6), 0.88 m up: the exit #33's ramp now beside the lanes) and
+  #34 (26–43 hits): the FREEWAY's outer deck-edge rail stays under the ramp's lane from the nose for ~45 m downstream.
+  The rails' rule there (a rail where no deck joins at the edge's height; gore_rails is OFF since round 7) is LEFT;
+  XSEC_RAMPC=0 is not the default.
