@@ -84,6 +84,10 @@ Brief /home/claude/esa/w7/xsec2-brief.md. Scratch /home/claude/esa/w7/xsec2. Goa
   XSEC_BSTART). The left-then-right (k −0.0055 /m at +21 m, +0.003 at +57 m, 64 km/h) is the same in every variant:
   it is NOT the aux move. Left: find it — candidates the S's end on the ramp (Db 5 m, blend()'s run-back of B) and the
   leg's smoothing passes; the OFF route has no such dip there (its ramp line is cut 27 m in by the exit heuristic).
+- n5 (on the merged base; + moves sampled every 2 m and at the map's vertices, + the blend's length from the move's
+  third derivative, + blends begun before the node where the chain is short): 35 held — new: the first on-ramp to
+  I-105 at (903, −813) 565–650 wheels on no deck, and (4032, 4244). All three are now behind switches, OFF
+  (XSEC_DENSE, XSEC_SLANT, XSEC_PRE); n6 = n3's rule + the per-way skip, the last whole bake.
 - #34, the Inglewood Ave entrance north, left: the ramp's lane is laid at T of the 6-lane way (the map's 29 m added
   lane) while terminal_sides draws the ramp's deck in to the 5-lane way's outer lane edge — the rail on that edge is
   within the car's track 110 m before the node. Laying T on the through lanes (n2b) moved the hit to the nose.

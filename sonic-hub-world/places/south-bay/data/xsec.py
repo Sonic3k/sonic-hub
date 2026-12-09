@@ -213,7 +213,7 @@ def plan(roads):
     samples = {}
     for r in car:
         Lr = r['cl'][-1]; n = max(1, int(math.ceil(Lr / STEP))); ds = [Lr * i / n for i in range(n + 1)]
-        if ON and r['cls'] != 'motorway':                                        # (xsec2: a ramp's move is sampled every 2 m AND at the map's own vertices: the move E/cos θ makes up for a kink of the map's line only where it is sampled at the kink — between 5 m samples, linear, it left the kink in the lane, smoothed into a 0.5 m jog: 3.07 m/s³ at the Hawthorne Blvd exit)
+        if ON and r['cls'] != 'motorway' and os.environ.get('XSEC_DENSE') == '1':                                      # (xsec2: a ramp's move is sampled every 2 m AND at the map's own vertices: the move E/cos θ makes up for a kink of the map's line only where it is sampled at the kink — between 5 m samples, linear, it left the kink in the lane, smoothed into a 0.5 m jog: 3.07 m/s³ at the Hawthorne Blvd exit)
             m2 = max(1, int(math.ceil(Lr / 2.0))); ds = sorted(set([round(Lr * i / m2, 3) for i in range(m2 + 1)] + [round(c, 3) for c in r['cl']]))
         ms, pt = [], []
         for d in ds:
@@ -415,9 +415,9 @@ def plan(roads):
                     cf = [det([[sy[i] if j == c_ else M[i][j] for j in range(3)] for i in range(3)]) / D_ for c_ in range(3)]
                     h = 0.5; f = [sept(t / Lx) * (cf[0] + cf[1] * t + cf[2] * t * t) for t in [i * h for i in range(int(Lx / h) + 1)]]
                     return max((abs(f[i + 3] - 3 * f[i + 2] + 3 * f[i + 1] - f[i]) / h ** 3 for i in range(len(f) - 3)), default=0.0) * v ** 3
-                while move_jerk(Lb) > AUX_J and Lb < 400.0: Lb += 5.0
+                while os.environ.get('XSEC_SLANT') == '1' and move_jerk(Lb) > AUX_J and Lb < 400.0: Lb += 5.0
                 pre = 0.0
-                if BSTART == 0.0 and Lb > reach_ + 1e-6:
+                if BSTART == 0.0 and Lb > reach_ + 1e-6 and os.environ.get('XSEC_PRE') == '1':
                     # (xsec2) a ramp whose chain is shorter than its blend, its S on the freeway: the blend is not cut short
                     # (a kink) — it begins before the node: at the node the ramp's lane is already part of the way out
                     # (w < 1), and the route's S on the freeway joins it there at its slant, as with the map's own line
