@@ -3925,21 +3925,31 @@ def ground_with_cuts(tiles, roads):
             hit = {kinds[k][1] for k in ktree.query(SPoint(x, z), predicate='intersects')}
             return 'road' if 'road' in hit else 'median' if 'median' in hit else 'walk' if 'walk' in hit else ''
         broken = 0; streets_over = 0
+        broken_at = []
         for r in roads:
-            rp = offset(r['p'], r['sh']) if r.get('sh') else r['p']; rcl = lens(rp) if r.get('sh') else r['cl']   # (round 7, the merge: a one-way roadway laid sh off its map line is read where it lies — about the map's line its edges were read as median or walk: 23 m "broken" that were not)
-            if r.get('struct') or not SLine(rp).intersects(C): continue
-            streets_over += 1; L = rcl[-1]; hw = r['w'] / 2
+            # (round 7, the merge) a roadway is read where the layout laid it: its two edges d metres along its map line
+            # (streets.laid_edge — a one-way roadway lies sh off its line and its median edge gives way to a pocket);
+            # about the map's line ± half the width its own median and walk were read as breaks (23 m on oneway's bake)
+            if r.get('struct') or not (SLine(r['p']).intersects(C) or (r.get('sh') and SLine(offset(r['p'], r['sh'])).intersects(C))): continue
+            streets_over += 1; L = r['cl'][-1]
             def st(d):
-                (x, z), k = at(rp, rcl, max(0.0, min(L, d))); ux, uz = unit(rp[k + 1][0] - rp[k][0], rp[k + 1][1] - rp[k][1]); return x, z, -uz, ux
-            on = [d for d in [k * 1.0 for k in range(int(L) + 1)] if C.contains(SPoint(*st(d)[:2]))]
+                (x, z), k = at(r['p'], r['cl'], max(0.0, min(L, d))); ux, uz = unit(r['p'][k + 1][0] - r['p'][k][0], r['p'][k + 1][1] - r['p'][k][1]); return x, z, -uz, ux
+            def edges(d): dd = max(0.0, min(L, d)); return ST.laid_edge(r, dd, -1), ST.laid_edge(r, dd, 1)
+            def mid(d): x, z, nx, nz = st(d); eL, eR = edges(d); o = (eL + eR) / 2; return x + nx * o, z + nz * o
+            on = [d for d in [k * 1.0 for k in range(int(L) + 1)] if C.contains(SPoint(*mid(d)))]
             if not on: continue
             d0, d1 = on[0], on[-1]
+            def beyond(d, s): x, z, nx, nz = st(d); eL, eR = edges(d); o = (eL - 1.0) if s < 0 else (eR + 1.0); return what(x + nx * o, z + nz * o)
             for d in on:
-                x, z, nx, nz = st(d); bad = any(what(x + nx * o, z + nz * o) != 'road' for o in [hw - 0.3 - k * 0.5 for k in range(int((2 * hw - 0.6) / 0.5) + 1)])
+                x, z, nx, nz = st(d); eL, eR = edges(d); n_ = int((eR - eL - 0.6) / 0.5) + 1
+                bad = any(what(x + nx * o, z + nz * o) != 'road' for o in [eL + 0.3 + k * 0.5 for k in range(max(1, n_))])
                 for s in (-1, 1):
-                    o = s * (hw + 1.0); b4, af = st(d0 - 8.0), st(d1 + 8.0); k4, ka = what(b4[0] + b4[2] * o, b4[1] + b4[3] * o), what(af[0] + af[2] * o, af[1] + af[3] * o)
-                    if k4 == ka and what(x + nx * o, z + nz * o) != k4: bad = True
+                    k4, ka, now_ = beyond(d0 - 8.0, s), beyond(d1 + 8.0, s), beyond(d, s)
+                    # what lies beyond an edge stays what it is before and after the tunnel — but a median may give way to a pocket's lane (a roadway) there: that is the street's own shape, not a break
+                    if k4 == ka and now_ != k4 and not (k4 == 'median' and now_ == 'road'): bad = True
+                if bad and len(broken_at) < 12: broken_at.append([round(mid(d)[0], 1), round(mid(d)[1], 1), r.get('name') or '', str(r.get('id', ''))])
                 broken += bad
+        A['audit: a street broken over a covered tunnel, at'] = broken_at
         A['tunnel: ways on the ground over a covered stretch'] = streets_over; A['audit: a street broken over a covered tunnel (metres)'] = broken
     CUT_AUDIT.update({k: (round(v, 2) if isinstance(v, float) else v) for k, v in A.items()})
     return F

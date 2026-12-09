@@ -283,6 +283,16 @@ WHERE = []
 ISLE = set()                                            # (round 7) the bands that are a planted island's halves: an island is not roadway — its own street's paving does not cut it
 DEBUG = {}                                              # (what a probe may want to look at after a layout)
 
+def laid_edge(r, d, s):
+    """(round 7, the merge) road r's edge on side s (+1 right, −1 left) d metres along it, in metres right of its MAP
+    line — what layout's kedge gives, from the road's own fields, for readers outside the layout (world.py's audit of
+    a street over a covered tunnel). A road the layout has not laid yet: its line ± its half width."""
+    own = r.get('sh', 0.0) + s * r.get('hw', r.get('w', 6.0) / 2)
+    if 'ee' not in r or 'tap' not in r or 'tz' not in r: return own
+    L = r['cl'][-1]; ease = lambda t: t * t * (3 - 2 * t); k = 0 if s < 0 else 1; t0, t1 = r['tap']
+    if d < t0 and r['tz'][0]: return r['ee'][0][k] + (own - r['ee'][0][k]) * ease(max(0.0, d) / t0)
+    if d > L - t1 and r['tz'][1]: return r['ee'][1][k] + (own - r['ee'][1][k]) * ease(max(0.0, L - d) / t1)
+    return own
 def layout(W, roads, service, drives=(), median_w=None, islands=None, crosswalks=(), walks=None, medians_known=None, decks=()):
     """→ what the streets are made of, and what the routes need to know of them:
       bands    [(kind, [(x, z, lx, lz, rx, rz)])]   strips: the road's own line under each point (to cut the strip into
