@@ -151,3 +151,6 @@ So after (c) the lane, the deck's drawn-in edge and the paint all read the neare
    run again before it is trusted further (decision 4).
 GUESSED: AUX_J 2.5 m/s³; the S's length at the ramp's posted speed; half the 50:1 taper usable for the S (HDM 504.2
 not read); the 0.3 m wheel margin and KERB_UP as "one level" for a rail in a lane (the conductor's rule's figures).
+- o7 (= cba720e3, freeway–ramp drawn in only): held 6 = the Gardena six; audits as o6 (overlap 1220, gap 51, edge_open
+  0, fill_open 5, decks > 3 cm 18, decks gap 5, noses not described 16, loose ends 20, terminals painted 67). Bench
+  b14 on this code (#0, #1, #2, #3, #8): pass.
