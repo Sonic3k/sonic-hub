@@ -95,3 +95,8 @@ pairs; mkpics.py → pics.json: the pictures' list; before/, after/: pictures).
   not laid). The driver's eye (att-anza-2a, southbound into the crossing) shows no visible change.
 - G5, G6: as before but the crosswalks' ends (not laid). H2: as before — a raised median 40 m long narrowing to a nose,
   the yellows fanning past it, where reality has one roadway with a double yellow and a 12 m island: still wrong.
+
+## 6. Browser on bake 4 (dist built 05:04)
+- PART=routes ROUTES=att-anza-1a,att-anza-2a,esa-att: 81/81 PASS (scratch chk-routes4.log).
+- Whole file ROUTES=att-hueoi: 269/269 PASS (chk-all4.log; the door's "built in the dark" passed beside another job:
+  esa 4229 ms, anza 408, hue-oi 1083 — not read again alone, it passed).
