@@ -2,7 +2,8 @@
   "note": "The atlas: every region, place, inside, way of going and route of the 3D world, with from when to when each is there. One source for a name, a time, a door: the build (the list page, places.json), the world page (the panel Đi đâu) and the places' own pages read it. A date is YYYY, YYYY-MM or YYYY-MM-DD, the region's own day; a time {from, to} holds on a date that is not before from's first day and not after to's last day. Every question (is this place there, is this door there, is this way his) is asked of the session's DATE, not its year. A region's years are derived from its places' times; its `start` is the date it opens on. `ways` are how he went: each has a kind (foot, car; later motorbike, bus, ride…), its words, a model where it has a body, and the times and regions it was his (no times: always his, as on foot). Coordinates are world metres of the region (x east, z south); a heading is degrees clockwise from north. Field by field, and what to edit to change what: README, section Atlas. Whatever is guessed says so in `guess`, in Vietnamese.",
   "regions": [
     { "id": "south-bay", "name": "South Bay, California", "short": "South Bay", "page": "south-bay", "start": "2019-04" },
-    { "id": "ha-noi", "name": "Hà Nội", "short": "Hà Nội", "page": null, "start": "2007" }
+    { "id": "ha-noi", "name": "Hà Nội", "short": "Hà Nội", "page": null, "start": "2007" },
+    { "id": "cebu", "name": "Cebu, Philippines", "short": "Cebu", "page": "cebu", "start": "2021-03-05" }
   ],
   "ways": [
     { "id": "foot", "kind": "foot", "name": "Đi bộ", "say": "đi bộ" },
@@ -102,6 +103,70 @@
       "times": [ { "from": "2005", "to": "2012", "what": "nhà, căn 507 tầng 5" } ],
       "spots": [],
       "inside": [ { "scene": "van-bao-507", "name": "Căn 507", "from": "2005", "to": "2012", "door": null, "out": null } ]
+    },
+    {
+      "id": "avida-towers-cebu", "region": "cebu", "name": "Avida Towers Cebu · tháp 2", "short": "Avida Towers Cebu", "address": "I. Villa St, Cebu IT Park, Cebu City",
+      "kind": "nhà", "level": 3, "site": "cebu-itpark",
+      "times": [
+        { "from": "2020-11-19", "to": "2021-03", "what": "ở, căn studio tầng 23 tháp 2 — đợt onsite", "guess": "ngày tới theo ảnh trên máy bay và ảnh căn hộ tối 19/11/2020; tháng đi suy từ ảnh cuối ở đây (18/3/2021)" }
+      ],
+      "spots": [
+        { "id": "sanh-thap-2", "name": "trước sảnh tháp 2", "foot": [78.41, -149.82, 24.5], "car": null,
+          "guess": "cửa nào của dãy nhà đế là sảnh tháp 2 là đoán (giữa mặt phố I. Villa, dưới tháp 2)",
+          "src": "itpark.json spots.avida-t2 (data/site.py: 10 m out from Tower 2's door, on the walk by the kerb, looking at it)" }
+      ],
+      "inside": [
+        { "scene": "avida-cebu-t2", "name": "Căn studio tầng 23", "from": "2020-11-19", "to": "2021-03", "door": [82.45, 1.45, -158.69], "out": [81.89, -157.46, 204.5],
+          "guess": "căn nào trên mặt bắc-đông bắc của tháp 2 là căn của anh là đoán (gần đầu phía đông)",
+          "src": "itpark.json door (data/site.py): Tower 2's lobby door on the podium's face along I. Villa St, under the tower's middle; out: 1.6 m in front of it" }
+      ]
+    },
+    {
+      "id": "fpt-ebloc-3", "region": "cebu", "name": "FPT Software · eBloc 3", "short": "eBloc 3 · FPT", "address": "eBloc 3, W. Geonzon St, Cebu IT Park",
+      "kind": "chỗ làm", "level": 2, "site": "cebu-itpark",
+      "times": [
+        { "from": "2020-11-19", "to": "2021-03", "what": "chỗ làm đợt onsite, văn phòng ở tầng trệt", "guess": "suy từ ngày anh tới Cebu (19/11/2020) và ảnh cuối ở đây (18/3/2021)" }
+      ],
+      "spots": [
+        { "id": "truoc-toa", "name": "trước toà eBloc 3", "foot": [-75.33, -28.27, 206.9], "car": null,
+          "guess": "văn phòng mở cửa ra mặt nào của toà là đoán (mặt gần phố nhất)",
+          "src": "itpark.json spots.ebloc3 (data/site.py: 7 m out from the face nearest a street, looking at it)" }
+      ]
+    },
+    {
+      "id": "sugbo-mercado", "region": "cebu", "name": "Sugbo Mercado · IT Park", "short": "Sugbo Mercado", "address": "I. Villa St, Cebu IT Park",
+      "kind": "chợ ăn uống", "level": 2, "site": "cebu-itpark",
+      "times": [
+        { "from": "2020-11-19", "to": "2021-03", "what": "chợ đêm ăn uống bên kia phố, trước Avida", "guess": "chỉ chắc chiều 6/3/2021 (ảnh cổng chợ); các lần khác là đoán" }
+      ],
+      "spots": [
+        { "id": "cong-cho", "name": "cổng chợ", "foot": [12.34, -92.47, 0.0], "car": null,
+          "guess": "cổng đặt ở phía nam khu lều là đoán",
+          "src": "itpark.json spots.sugbo (data/site.py: 7 m south of the arch, looking at it)" }
+      ]
+    },
+    {
+      "id": "the-pyramid-it-park", "region": "cebu", "name": "The Pyramid · IT Park", "short": "The Pyramid", "address": "Cebu IT Park",
+      "kind": "toà nhà", "level": 2, "site": "cebu-itpark",
+      "times": [
+        { "from": "2020-11-19", "to": "2021-03", "what": "toà mái kim tự tháp kính giữa IT Park, trên đường đi làm", "guess": "anh có vào trong hay không là không rõ" }
+      ],
+      "spots": [
+        { "id": "truoc-toa", "name": "trước The Pyramid", "foot": [-54.45, -36.3, 27.2], "car": null,
+          "src": "itpark.json spots.pyramid (data/site.py: 7 m out from the face nearest a street, looking at it)" }
+      ]
+    },
+    {
+      "id": "central-bloc", "region": "cebu", "name": "Ayala Malls Central Bloc", "short": "Central Bloc", "address": "Cebu IT Park",
+      "kind": "trung tâm thương mại", "level": 1, "site": null,
+      "times": [
+        { "from": "2020-11-19", "to": "2021-03", "what": "trung tâm thương mại trong IT Park, cạnh chỗ ở", "guess": "anh ghé lúc nào là không rõ" }
+      ],
+      "spots": [
+        { "id": "cua-chinh", "name": "trước Central Bloc", "foot": [267.18, 74.26, 300.5], "car": null,
+          "guess": "cửa nào là cửa chính là đoán",
+          "src": "itpark.json spots.central-bloc (data/site.py: 7 m out from the face nearest a street, looking at it)" }
+      ]
     }
   ],
   "routes": {

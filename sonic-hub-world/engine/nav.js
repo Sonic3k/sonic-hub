@@ -9,7 +9,7 @@
 
    A page that is not a place's own (a world: the same hands walk round a site and through whatever place a door leads
    into) keeps ONE walker and tells it what it walks in: `active()` says whether the hands are the walker's just now
-   (off, it hears nothing); `area` holds it inside a union of rectangles; `setWorld()` hands it another set of solids,
+   (off, it hears nothing); `area` holds it inside a union of rectangles (or of outlines with holes: inPiece below); `setWorld()` hands it another set of solids,
    bounds, area, floor and pace; `setExtra()` the few solids that come and go (a parked car). A place's page uses none
    of these and walks as it always did. */
 import * as THREE from 'three';
@@ -22,6 +22,36 @@ export const TAP_MS = 450;
 export const heldMs = (press, e) => (press.et > 0 && e.timeStamp >= press.et ? e.timeStamp - press.et : performance.now() - press.t);
 export const R = 0.19, EYE = 1.52, SPEED = 1.75;
 const CELL = 4;
+
+/* A piece of a walking area is a rectangle [x0, z0, x1, z1], or — where the ground does not run with the map's axes
+   (a city laid out aslant: Cebu) — an outline with its holes: { rings: [[x, z, x, z, …], …], box: [x0, z0, x1, z1] },
+   a point being in it when a ray from it crosses its rings an odd number of times (a hole is a ring inside the first:
+   a building in a plaza). `box` holds every ring, so most points are turned away by four comparisons. */
+export function inPiece(a, x, z) {
+  if (Array.isArray(a)) return x >= a[0] && x <= a[2] && z >= a[1] && z <= a[3];
+  const b = a.box; if (b && (x < b[0] || x > b[2] || z < b[1] || z > b[3])) return false;
+  let c = false;
+  for (const r of a.rings) for (let i = 0, n = r.length >> 1, j = n - 1; i < n; j = i++) {
+    const xi = r[2 * i], zi = r[2 * i + 1], xj = r[2 * j], zj = r[2 * j + 1];
+    if ((zi > z) !== (zj > z) && x < xi + (z - zi) / (zj - zi) * (xj - xi)) c = !c;
+  }
+  return c;
+}
+/** the point of a piece nearest (x, z) — (x, z) itself when it lies in it — and how far that is */
+export function nearestInPiece(a, x, z) {
+  if (Array.isArray(a)) { const px = Math.min(a[2], Math.max(a[0], x)), pz = Math.min(a[3], Math.max(a[1], z)); return { x: px, z: pz, d: Math.hypot(px - x, pz - z) }; }
+  if (inPiece(a, x, z)) return { x, z, d: 0 };
+  let best = null;
+  for (const r of a.rings) for (let i = 0, n = r.length >> 1, j = n - 1; i < n; j = i++) {
+    const ax = r[2 * j], az = r[2 * j + 1], dx = r[2 * i] - ax, dz = r[2 * i + 1] - az, L2 = dx * dx + dz * dz || 1e-12;
+    const t = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / L2)), px = ax + dx * t, pz = az + dz * t, d = Math.hypot(px - x, pz - z);
+    if (!best || d < best.d) best = { x: px, z: pz, d };
+  }
+  if (!best) return { x, z, d: Infinity };
+  // a hair inside the outline, so that the point found is in the piece and not on its edge
+  for (const k of [0.02, 0.05, 0.12]) { const ux = best.x + (x - best.x) * -k / Math.max(best.d, 1e-6), uz = best.z + (z - best.z) * -k / Math.max(best.d, 1e-6); if (inPiece(a, ux, uz)) return { x: ux, z: uz, d: best.d + k }; }
+  return best;
+}
 const rad = d => d * Math.PI / 180;
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 const smooth = t => t * t * (3 - 2 * t);
@@ -59,8 +89,9 @@ export function setupNav(camera, dom, solids, hooks = {}, opts = {}) {
     for (const s of extra) near.add(s);
     return near;
   }
-  /* an area of rectangles: the walker's middle stays in one of them (none given: anywhere inside the bounds) */
-  const inArea = (x, z) => { if (!area) return true; for (const a of area) if (x >= a[0] && x <= a[2] && z >= a[1] && z <= a[3]) return true; return false; };
+  /* an area of rectangles (and outlines with holes, see inPiece): the walker's middle stays in one of them (none given:
+     anywhere inside the bounds) */
+  const inArea = (x, z) => { if (!area) return true; for (const a of area) if (inPiece(a, x, z)) return true; return false; };
   function resolve(p) {
     for (let it = 0; it < 3; it++) {
       for (const s of around(p.x, p.z)) {
