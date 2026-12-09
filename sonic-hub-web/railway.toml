@@ -1,9 +1,11 @@
 [build]
-builder = "nixpacks"
-buildCommand = "npm install && npm run build"
+# Dockerfile: build with Node 18 (as Nixpacks did), serve dist with Caddy (see Caddyfile).
+builder = "DOCKERFILE"
+dockerfilePath = "Dockerfile"
 
 [deploy]
-startCommand = "npx serve dist -p ${PORT:-3000} -s"
+# No start command: the Caddy image runs `caddy run --config /etc/caddy/Caddyfile`.
+# Railway switches traffic only once / answers, so a broken build keeps the previous deploy live.
 healthcheckPath = "/"
-healthcheckTimeout = 30
+healthcheckTimeout = 60
 restartPolicyType = "on_failure"

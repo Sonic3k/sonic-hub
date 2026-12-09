@@ -20,9 +20,10 @@ sonic-hub-world/
     van-bao-507/         flat 507, Vạn Bảo, 2005–2012 (the first place)
     esa-el-segundo-2015/ his studio at Extended Stay America, El Segundo, onsite 8–9/2015, and the streets around it
     anza-20606/          his flat, number 19 at 20606 Anza Ave, Torrance, 2019–2022 (also entered from the South Bay world)
-  site/                  the list of places (index.html), serve.json, favicon
+  site/                  the list of places (index.html), favicon
   tools/                 photographs and checks, through headless Chrome
   build.mjs
+  Dockerfile  Caddyfile  how Railway builds dist/ and serves it
 ```
 
 ## Addresses
@@ -537,7 +538,7 @@ pass). A page can be made to open in a look when its address names none: `<html 
 ```
 npm install
 npm run build              # → dist/  (--min to minify: node build.mjs --min)
-npm start                  # serves dist on $PORT (3000)
+npm start                  # serves dist on $PORT (3000), on this machine (Railway serves it with Caddy)
 npm test                   # build, then every check for every place
 node tools/site.mjs http://127.0.0.1:3000     # the site as served: the list, a place opened from it
 ```
@@ -551,8 +552,10 @@ disk or published as a single page.
 
 ## Deploy
 
-Its own Railway service, like the other folders: root directory `sonic-hub-world`, `railway.toml` here (build
-`npm install && npm run build`, start `npm start`). `sonic-hub-web` finds it at `VITE_WORLD_URL`, or by default at
+Its own Railway service, like the other folders: root directory `sonic-hub-world`, `railway.toml` here. The
+`Dockerfile` builds with Node 24 (`npm ci`, `npm run build`) and hands `dist/` to Caddy, which serves it as `npm start`
+does here (`Caddyfile`: an address without `.html` is the page of that name, `places.json` with CORS, every file
+checked again on each visit). `sonic-hub-web` finds it at `VITE_WORLD_URL`, or by default at
 `https://sonic-hub-world-production.up.railway.app`.
 
 ## esa-el-segundo-2015: what it rests on

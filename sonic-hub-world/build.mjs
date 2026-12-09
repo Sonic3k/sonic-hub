@@ -3,7 +3,7 @@
 //   world/<id>/…       the data a world loads as the eye moves (places/<id>/world/, written by its data/world.py);
 //                      a world is a place whose meta says engine: 'world' (engine/world/app.js runs it)
 //   index.html         the list of places
-//   places.json        the same list as data, for Sonic Hub's Portal (served with CORS, see site/serve.json)
+//   places.json        the same list as data, for Sonic Hub's Portal (served with CORS, see Caddyfile)
 // usage: node build.mjs [--min]
 import { build } from 'esbuild';
 import fs from 'fs';

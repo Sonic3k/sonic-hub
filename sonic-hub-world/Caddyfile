@@ -1,0 +1,24 @@
+# Serves the built site (dist/) on $PORT on Railway, as `npm start` (serve) did: an address without .html is the page
+# of that name (/places/south-bay is places/south-bay.html), and a folder without an index lists its files.
+{
+	admin off
+	auto_https off
+}
+
+:{$PORT:8080} {
+	root * /srv
+	encode zstd gzip
+
+	# No file here has a hash in its name and any of them may change with a deploy, so each is checked again on each
+	# visit: a 304 when it has not changed.
+	header Cache-Control "no-cache"
+	# Sonic Hub's Portal reads the list of places from its own address.
+	header /places.json Access-Control-Allow-Origin "*"
+
+	try_files {path} {path}.html {path}/index.html
+	file_server browse
+
+	handle_errors {
+		respond "{err.status_code} {err.status_text}"
+	}
+}
