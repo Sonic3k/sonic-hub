@@ -1111,7 +1111,7 @@ def build(W, bounds):
                 pairs = [(others[0], 0, False)]
             for q, keep, third in pairs:
                 if not ((e == 0 and q['nd'][-1] == n) or (e == -1 and q['nd'][0] == n)): continue
-                if (r['id'], 0 if e == 0 else 1) in XS.NOTAPER: counts['freeway: joins at a bend over 15°, no taper into it'] += 1; continue
+                if (r['id'], 0 if e == 0 else 1) in XS.NOTAPER: counts['freeway: joins at a bend over 15°: the deck tapered, no lane (xsec2)'] += 1   # (xsec2: the DECK tapers into the bend as anywhere — no lane does, xsec.usable — : left squared, its edge stepped half a lane at 13 joins with the rule on)
                 qy = HT.height(q['hp'], q['cl'][-1] if e == 0 else 0.0) if q.get('hp') else 0.0
                 if abs(qy - ys[e]) > 0.15: continue
                 mine_, theirs_ = ends_w(r, 0.0 if e == 0 else r['cl'][-1]), ends_w(q, q['cl'][-1] if e == 0 else 0.0)
@@ -1913,13 +1913,17 @@ def xs_shifts(s, p):
 LANE_HINT = [None]                                                                 # (data/bench.py only: (point, right) → the whole route's offset right of the map's line there, or None)
 BOUNDS = {}                                                                        # (xs_shifts: for each point of the piece last asked, the lanes a car may keep to there, about the shift)
 
-def fwy_offsets(pts, sidx, los, before, after, xsh=None, xbd=None):
+def fwy_offsets(pts, sidx, los, before, after, xsh=None, xbd=None, skip_in=0, skip_out=0):
     """A freeway's lane, point by point (metres right of its line). The car comes in on the side it joined by (before:
     +1 the right, −1 the left), keeps that lane, and moves over one lane at a time to the side it leaves by (after) —
     each move centred 300 m from the next, the last one centred 450 m before it leaves; then the whole is eased (a
     Gaussian, σ 45 m), so that a move takes some 150 m: five seconds at 65 mph, as a driver does it."""
     cl = lens(pts); L = cl[-1]; lo0, lo1 = los[sidx[0]], los[sidx[-1]]
     r_in = 0 if before >= 0 else len(lo0) - 1; r_out = 0 if after >= 0 else len(lo1) - 1   # lanes counted from the right
+    # (xsec2) a lane the map adds at an entrance (drops at an exit) for less than the lane change needs: the car comes in on
+    # (leaves from) the through lane beside it — its S was laid on the ramp's side-by-side stretch (xsec.py xs['skip'])
+    if skip_in and len(lo0) > 1: r_in = r_in + 1 if before >= 0 else r_in - 1
+    if skip_out and len(lo1) > 1: r_out = r_out + 1 if after >= 0 else r_out - 1
     m = abs(r_out - r_in); sg = 1 if r_out > r_in else -1
     end = max(0.35 * L, L - 450.0); gap = min(300.0, (end - min(300.0, 0.2 * L)) / max(1, m))
     centres = [end - gap * (m - 1 - c) for c in range(m)]
@@ -2275,7 +2279,12 @@ def route(W, roads, service, S, spec):
         for _ in range(max(130, int(130 * (vleg / 12.0) ** 2))): offs = [offs[0]] + [pin[i] if i in pin else (offs[i - 1] + 2 * offs[i] + offs[i + 1]) / 4 for i in range(1, len(offs) - 1)] + [offs[-1]]
         if pin:                                                                    # (… and the corner that leaves at the island's end is rounded: a hand does not snap the wheel over)
             for _ in range(24): offs = [offs[0]] + [(offs[i - 1] + 2 * offs[i] + offs[i + 1]) / 4 for i in range(1, len(offs) - 1)] + [offs[-1]]
-        if fwy[k] and q['segs'][0]['rec']['cls'] == 'motorway': offs = fwy_offsets(pts, sidx, los, before, after, xsh, xbd)
+        if fwy[k] and q['segs'][0]['rec']['cls'] == 'motorway':
+            _rp = seq[k - 1]['segs'][-1]['rec'] if k > 0 and seq[k - 1].get('segs') and seq[k - 1]['segs'][-1]['kind'] == 'r' else None
+            _rn = seq[k + 1]['segs'][0]['rec'] if k + 1 < len(seq) and seq[k + 1].get('segs') and seq[k + 1]['segs'][0]['kind'] == 'r' else None
+            sk_in = bool(XS.ON and _rp and _rp['cls'] != 'motorway' and ((_rp.get('xs') or {}).get('skip') or {}).get(1))
+            sk_out = bool(XS.ON and _rn and _rn['cls'] != 'motorway' and ((_rn.get('xs') or {}).get('skip') or {}).get(0))
+            offs = fwy_offsets(pts, sidx, los, before, after, xsh, xbd, sk_in, sk_out)
         N = normals(pts); line_k = [(x + nx * o, z + nz * o) for (x, z), (nx, nz), o in zip(pts, N, offs)]
         if vleg >= 15.0 and len(line_k) > 40:                                       # at 35 mph and more the map's small kinks are eased further (some 8 m either way: a 3° kink at 40 mph pushed the car sideways at 5 m/s³); the ends stay put
             sm = list(line_k)

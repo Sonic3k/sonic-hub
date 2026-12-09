@@ -44,7 +44,7 @@ def load_world():
 def rule_key():
     h = hashlib.md5()
     for n in ('xsec.py', 'freeway.json', 'heights.py', 'heights_sys.py'): h.update(open(os.path.join(HERE, n), 'rb').read())
-    return h.hexdigest()[:10] + ('-on' if ON else '-off') + ('-aux%s-%s' % (os.environ.get('XSEC_HOLD', ''), os.environ.get('XSEC_SIGMA', '')) if ON and os.environ.get('XSEC_AUX', '1') == '1' else '') + ('-bell%s' % os.environ.get('XSEC_REFLECT', '') if os.environ.get('XSEC_BELL') == '1' else '-side%s' % os.environ.get('XSEC_SIDE', ''))
+    return h.hexdigest()[:10] + ('-on' if ON else '-off') + ('-aux%s-%s' % (os.environ.get('XSEC_HOLD', ''), os.environ.get('XSEC_SIGMA', '')) if ON and os.environ.get('XSEC_AUX', '1') == '1' else '') + ('-bell%s' % os.environ.get('XSEC_REFLECT', '') if os.environ.get('XSEC_BELL') == '1' else '-side%s' % os.environ.get('XSEC_SIDE', '')) + ('-j%s' % os.environ['XSEC_J'] if os.environ.get('XSEC_J') else '')
 
 
 class _Stop(Exception): pass

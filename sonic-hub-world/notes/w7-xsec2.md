@@ -53,3 +53,21 @@ Brief /home/claude/esa/w7/xsec2-brief.md. Scratch /home/claude/esa/w7/xsec2. Goa
   (side = the S's length); the blend keeps the length it needs first, the stretch gets what the chain has left, and
   under half the S's length the S goes on the freeway after all (counted). Probe: 22 terminals S on the freeway, 33
   on the ramp, 13 stretches shorter than asked.
+
+## 3. Whole bakes with XSEC_ON=1 (scratch world-nN, held-nN; OFF = a983bab7: 7 held, the Gardena seven)
+- n1 (offset + blend, side 0, S on the freeway as xsec laid it): 31 held. S12 clean. New: Inglewood exit 4.6 m/s³,
+  Hawthorne exit 3.02–3.06, Inglewood Ave entrance north (#34) off the deck.
+- n2 (S on the paved side-by-side stretch, by the rule of §2): 21 held = the Gardena 7 + the Hawthorne exit (#61:
+  3.02–3.07 m/s³ at 64 km/h, 18 m past the node; 8 routes) + #34 (9–37 wheels on no deck 16 m past the node, a
+  parapet; 6 routes). Audits n2 against OFF: terminal_paving overlap 1829 → 2060 (worse), gap 56 → 42, rail 490 → 342;
+  xsec directions overlapping 8247.5 → 0 m, lanes out of width 18 → 3, joins whose edge steps 0 → 13 (+10 "other edge")
+  — the NOTAPER bends; paint terminals painted 66 → 68, loose ends 12 → 10; decks: ways that join lying over one
+  another > 3 cm 3 → 17, decks meeting with a gap 1 → 5, clearances short 23 → 24; edge_open 0, ends_open 0.
+- n2b (tried: at #34 the ramp laid on the through lanes) 25 held: its lane crossed the gore's rail at the nose — the
+  bench (n-d) had said so (37 parapet hits there; the bake 34–37). Undone.
+- #34's cause: the map adds a 6th lane for 29 m at the node; the route came in on it (fwy_offsets: the outermost lane)
+  and ran off the deck where it ends. Rule: a lane the map adds (drops) at the node for less than the S's length is no
+  lane to change into: the car comes in on (leaves from) the through lane beside it (xs['skip'] → fwy_offsets).
+- #61's cause: NOT the blend's length (J 2.0 on the bench: 3.09, no better). The ramp parts in two 111 m from the
+  node; the chain walk now goes on along every branch (never shorter than up to the first parting).
+- NOTAPER: at the 13 joins at a bend over 15° the DECK now tapers into the bend as anywhere (no lane does: usable()).
