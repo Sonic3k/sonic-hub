@@ -3582,6 +3582,7 @@ def terminals_whole(roads):
 TERM_WHOLE = {}
 GORE_RAILS_OFF = False                    # (xsec) gore_rails on or off (see there)
 GORES = []                                # (xsec) [(polygon, tile, index)]: each terminal's paved gore as written (tiles' `ga`)
+GORE_STEP, GORE_APART = 1.0, 0.5           # (the merge) a gore edge's height from one row to the next (m: 8 % over the rows' spacing, with room), its two edges in one row (m)
 def gore_aprons(tiles, counts):
     """(xsec, round 7: "a terminal is one surface") where a ramp parts from or joins its main road, the paving between
     the two lanes' near edges from where they run side by side to the physical nose (NOSE_GAP apart: HDM 504.2's paved
@@ -3592,19 +3593,36 @@ def gore_aprons(tiles, counts):
     the heights' system ties to one surface up to the nose (heights_sys NOSE). No rail stands on a deck's edge over it
     (gore_rails). Only terminals whose nose is found are paved."""
     D = DK.Down(tiles, raw=True); GORES.clear(); n_ = 0
-    def top(x, z):
-        h = [y for y, tag in D.hits(x, z) if tag[0] == 'deck']
-        return max(h) if h else None
+    def tops(x, z): return sorted(y for y, tag in D.hits(x, z) if tag[0] == 'deck')
+    left_out = 0
     for Tm in TERMINALS:
         if not Tm.get('nose'): continue
         me, re_ = Tm['main_lane_edge'], Tm['ramp_lane_edge']; n = min(len(me), len(re_))
         sb = Tm.get('side_by_side'); k0 = min(range(n), key=lambda k: math.hypot(re_[k][0] - sb[0], re_[k][1] - sb[1])) if sb else 0
         kn = min(range(n), key=lambda k: math.hypot(re_[k][0] - Tm['nose'][0], re_[k][1] - Tm['nose'][1]))
-        rows = []
-        for k in range(k0, kn + 1):
-            hm, hq = top(*me[k]), top(*re_[k])
-            if hm is None and hq is None: continue
-            rows.append((me[k], hm if hm is not None else hq, re_[k], hq if hq is not None else hm))
+        # (round 7, the merge) a point's height is that of the gore's OWN decks, not of the highest deck over the point:
+        # where another road crosses above a terminal the highest is the flyover's (tile 4_-2 at (2432, −780): a gore
+        # drawn from 6.6 m up to 20.8 m — two faces inside out in the browser). The two edges of a row lie on one
+        # surface (heights_sys NOSE), so the row that begins is the one whose two edges agree best; from there each
+        # edge takes the deck that goes on from the row before (within GORE_STEP), and a row whose own deck is not
+        # found, or whose two edges stand more than GORE_APART apart, is left out and counted.
+        cand = [(tops(*me[k]), tops(*re_[k])) for k in range(k0, kn + 1)]; pick = [None] * len(cand)
+        both = [(min(abs(a - b) for a in A_ for b in B_), q) for q, (A_, B_) in enumerate(cand) if A_ and B_]
+        if not both: continue
+        q0 = min(both)[1]; a0, b0 = min(((a, b) for a in cand[q0][0] for b in cand[q0][1]), key=lambda ab: (abs(ab[0] - ab[1]), ab[0]))
+        if abs(a0 - b0) > GORE_APART: continue
+        pick[q0] = (a0, b0)
+        for rng in (range(q0 + 1, len(cand)), range(q0 - 1, -1, -1)):
+            pa, pb = a0, b0
+            for q in rng:
+                A_, B_ = cand[q]; a = min(A_, key=lambda y: abs(y - pa)) if A_ else None; b = min(B_, key=lambda y: abs(y - pb)) if B_ else None
+                if a is not None and abs(a - pa) > GORE_STEP: a = None
+                if b is not None and abs(b - pb) > GORE_STEP: b = None
+                if a is None and b is None: left_out += 1; continue
+                a = b if a is None else a; b = a if b is None else b
+                if abs(a - b) > GORE_APART: left_out += 1; continue
+                pick[q] = (a, b); pa, pb = a, b
+        rows = [(me[k0 + q], pick[q][0], re_[k0 + q], pick[q][1]) for q in range(len(cand)) if pick[q] is not None]
         if len(rows) < 2: continue
         i, j = int(math.floor(rows[0][0][0] / T)), int(math.floor(rows[0][0][1] / T))
         if (i, j) not in tiles: continue
@@ -3613,7 +3631,7 @@ def gore_aprons(tiles, counts):
         tiles[(i, j)].setdefault('ga', []).append(out)
         poly = SPolygon([r_[0] for r_ in rows] + [r_[2] for r_ in rows][::-1]).buffer(0)
         GORES.append((poly, (i, j), len(tiles[(i, j)]['ga']) - 1)); n_ += 1
-    counts['terminals: gores paved to the nose (xsec)'] = n_
+    counts['terminals: gores paved to the nose (xsec)'] = n_; counts["terminals: gore rows left out (no deck of the gore's own at the point, or its two edges at two heights)"] = left_out
 def gore_rails(tiles, counts):
     """(xsec) no rail and no barrier's end stands on a deck's edge over a terminal's paved gore (gore_aprons): the
     edge's parapet bits (0, 1) and its rail on an outer edge (RAIL_L / RAIL_R) are taken off where the edge lies over it"""
