@@ -552,7 +552,7 @@ disk or published as a single page.
 
 ## Deploy
 
-Its own Railway service, like the other folders: root directory `sonic-hub-world`, `railway.toml` here. The
+Its own Railway service, like the other folders: root directory `sonic-hub-world`, health check `/`. The
 `Dockerfile` builds with Node 24 (`npm ci`, `npm run build`) and hands `dist/` to Caddy, which serves it as `npm start`
 does here (`Caddyfile`: an address without `.html` is the page of that name, `places.json` with CORS, every file
 checked again on each visit). `sonic-hub-web` finds it at `VITE_WORLD_URL`, or by default at

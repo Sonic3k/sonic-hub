@@ -19,5 +19,14 @@ Rules for changing `angels-islands-api` and the apps that read it: see `CLAUDE.m
 Media files live in Backblaze B2 behind Bunny CDN (`sonic-hub.b-cdn.net`). On the shared Postgres,
 `angels-islands-api` uses the default database; `sonic-hub-game-api` and `sonic-hub-learn` create their own.
 
+Each service's build, start command and health check are set on the service itself in Railway, not in a file:
+Railway no longer reads `railway.toml` (it ignores them from 2027-01-01). Each service deploys only when its own
+folder changes (watch paths).
+
+- `angels-islands-api`: built by Nixpacks, started with `java -jar target/angels-islands-api.jar`, health check
+  `/actuator/health` (120 s); the JVM flags are in the service's variable `JAVA_TOOL_OPTIONS`.
+- `sonic-hub-web`, `angels-islands-admin`, `sonic-hub-world`, `sonic-hub-game`, `sonic-hub-pages`: built from the
+  folder's `Dockerfile` and served by Caddy (`Caddyfile`), health check `/`.
+
 The first version of the hub — `sonic-hub-api` (tasks, todos, problems), `sonic-hub-admin`, `sonic-hub-companion`
 and the Telegram `sonic-hub-connector` — was removed on 2026-11-26; it is in the git history before that date.
