@@ -2198,6 +2198,7 @@ def route(W, roads, service, S, spec):
                     for q_ in at_end[nd_]: recs[id(q_)] = q_
         for rec_ in recs.values():
             P, hw_ = rec_['p'], rec_.get('hw', 3.0)
+            if rec_.get('sh'): P = offset(P, rec_['sh'])                         # (round 7, oneway: a one-way roadway laid sh off its line — its pavement is there)
             for i in range(len(P) - 1):
                 (ax, az), (bx, bz) = P[i], P[i + 1]
                 for gx in range(int((min(ax, bx) - 30) // 25), int((max(ax, bx) + 30) // 25) + 1):
@@ -2326,7 +2327,7 @@ def route(W, roads, service, S, spec):
                     t = max(0.0, min(1.0, ((pt[0] - ax) * (bx - ax) + (pt[1] - az) * (bz - az)) / L2)); cx, cz = ax + (bx - ax) * t, az + (bz - az) * t
                     d = math.hypot(cx - pt[0], cz - pt[1])
                     if best is None or d < best[0]: f = unit(bx - ax, bz - az); rt = right(f); best = (d, (pt[0] - cx) * rt[0] + (pt[1] - cz) * rt[1], s['rec'])
-            off, rec = best[1], best[2]
+            off, rec = best[1], best[2]; off -= rec.get('sh', 0.0)                 # (round 7, oneway: from the middle of its lanes)
             lo = (-rec['hw'] + 1.2 if rec['oneway'] else 1.1) - off; hi = rec['hw'] - 1.2 - off - (rec.get('park', 0.0) if any(c in 'pq' for c, _ in rec['prof']) else 0.0)   # (not in among the parked cars)
             lo, hi = min(lo, -0.2), max(hi, 0.2)
         if not band or abs(band[-1][1] - lo) > 0.25 or abs(band[-1][2] - hi) > 0.25: band.append([round(cl[i], 1), round(lo, 2), round(hi, 2)])
