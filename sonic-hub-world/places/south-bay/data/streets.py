@@ -58,6 +58,7 @@ STRETCH_UNIT = False                                   # (round 7, oneway) lanes
 LEAD_MAX = float(__import__('os').environ.get('LEAD_MAX', '1.2'))                                         # (round 7, oneway) a line is led across no more than this (a bigger difference — a pocket's outer kerb pushed out by metres — is the shortfall the conductor is told of; leading it ran lines over corners and crosswalks: bench b11)
 POCKET_ADDED = __import__('os').environ.get('POCKET_ADDED', '1') == '1'    # (round 8, lines2) lanes a pair's roadway gains before a crossing are a pocket at the median (layout, SEEN.md H)
 TAPER_STEEP = float(__import__('os').environ.get('TAPER_STEEP', '0.2'))   # (round 8, lines2) the steepest a fitted taper may be (1:5; GUESSED)
+POCKET_LEN_MAX = 100.0                                 # (round 8, lines2) m: the longest way whose gained lanes are taken for a pocket (SEEN.md H: the pocket opens about 47 m before the stop line; 100 GUESSED) — a longer way gains a lane, not a pocket (33rd St, 295 m)
 TAPER_FIT = __import__('os').environ.get('TAPER_FIT', '1') == '1'          # (round 8, lines2) a way's tapers fitted inside it (layout, below) — 0: as round 7 (the bench's baseline)
 INSET_LEAD = __import__('os').environ.get('INSET_LEAD', '1') == '1'        # (round 8, lines2) a left edge line led across a change of the median's inset (paint, below)
 LEAD_FROM = __import__('os').environ.get('LEAD_FROM', 'right')                   # (round 8, lines2) a lane is one thing across a joint, its lanes counted from the median outward (the conductor, 9/12): a lane added or dropped is added or dropped at the kerb side, the through lanes run straight on — 'right': round 7's count from the outer kerb
@@ -435,7 +436,7 @@ def layout(W, roads, service, drives=(), median_w=None, islands=None, crosswalks
     for ri, r in enumerate(roads):
         if not POCKET_ADDED or not ONEWAY or not r['oneway'] or not r.get('pair') or r['bridge'] or not r['name'] or r['cls'] in NOKERB or r['cls'].endswith('_link') or r.get('esa'): continue
         up, down = (1, 0) if r['rev'] else (0, 1)
-        if r['onr'][up] is None or xing0(r['nd'][0 if up == 0 else -1]) or not xing0(r['nd'][0 if down == 0 else -1]) or any(t - {'through'} for _, t in r['prof']): continue   # (only 'through' said — Hawthorne Blvd at 162nd St says its left lane is through: seen, it is the pocket)
+        if r['cl'][-1] > POCKET_LEN_MAX or r['onr'][up] is None or xing0(r['nd'][0 if up == 0 else -1]) or not xing0(r['nd'][0 if down == 0 else -1]) or any(t - {'through'} for _, t in r['prof']): continue   # (only 'through' said — Hawthorne Blvd at 162nd St says its left lane is through: seen, it is the pocket)
         o = roads[r['onr'][up][0]]
         if not o['oneway'] or o['name'] != r['name']: continue
         n_r = sum(1 for d, _ in r['prof'] if d not in 'pqms'); n_o = sum(1 for d, _ in o['prof'] if d not in 'pqms' and not _left_only(_))
@@ -2052,6 +2053,7 @@ def nose_lines(marks, msrc, roads, audit):
     short pieces past it, the two-way's double yellow fanning out over NOSE_Z) is taken away inside the zone: the
     two-way's strip from the point to NOSE_Z along it, and 3 m round the point. One rule for every such place."""
     for a, b, t, k, sgn, P in NOSES:
+        keep_m, keep_s = list(marks), dict(msrc)                                   # (to put back if the parted lines would cross a line)
         T = roads[t]; d0 = T['cl'][k]; L = T['cl'][-1]
         Z = min(NOSE_Z, (L - d0) if sgn > 0 else d0)
         if Z < 6.0: audit['pair beginnings: two-way way too short to part the yellows'] += 1; continue
@@ -2073,6 +2075,7 @@ def nose_lines(marks, msrc, roads, audit):
         (fx, fz) = at(T['p'], T['cl'], d0 + sgn * min(Z, 2.0))[0]; dv = unit(fx - P[0], fz - P[1])     # (along the two-way street, away from the point)
         side = lambda q: (q[0] - P[0]) * dv[1] - (q[1] - P[1]) * dv[0]
         Pe.sort(key=lambda e: side(e[0])); Qe.sort(key=lambda e: side(e[0]))
+        new = []
         for (p0, n0), (q1, n1) in zip(Pe, Qe):
             t0 = unit(p0[0] - n0[0], p0[1] - n0[1]); t1 = unit(n1[0] - q1[0], n1[1] - q1[1]); D = math.dist(p0, q1)
             m = max(4, int(D))
@@ -2080,7 +2083,24 @@ def nose_lines(marks, msrc, roads, audit):
             for j in range(m + 1):
                 u = j / m; h00, h10, h01, h11 = 2 * u ** 3 - 3 * u ** 2 + 1, u ** 3 - 2 * u ** 2 + u, -2 * u ** 3 + 3 * u ** 2, u ** 3 - u ** 2
                 pts.append((h00 * p0[0] + h10 * D * t0[0] + h01 * q1[0] + h11 * D * t1[0], h00 * p0[1] + h10 * D * t0[1] + h01 * q1[1] + h11 * D * t1[1]))
-            msrc[len(marks)] = (t, 'centre'); marks.append((YEL, 11, rdp(pts, 0.03)))
+            new.append(rdp(pts, 0.03))
+        G = [LineString(u) for u in new]; bad = G[0].distance(G[1]) < 0.15
+        if not bad:                                                                # (no parted line may cross another line, except where it meets one at its ends)
+            box_ = G[0].union(G[1]).buffer(0.5)
+            for i in range(len(marks)):
+                ty_, w_, P_ = marks[i]
+                if len(P_) < 2 or ty_ == BARS or w_ >= 30: continue
+                h = LineString(P_)
+                if not h.intersects(box_): continue
+                for g in G:
+                    x = g.intersection(h)
+                    if x.is_empty: continue
+                    for q in (getattr(x, 'geoms', None) or [x]):
+                        q = q.representative_point() if q.geom_type != 'Point' else q
+                        if min(Point(c).distance(q) for c in (g.coords[0], g.coords[-1])) > 0.6: bad = True
+        if bad:
+            marks[:] = keep_m; msrc.clear(); msrc.update(keep_s); audit['pair beginnings: yellows not parted (they would cross a line)'] += 1; continue
+        for u in new: msrc[len(marks)] = (t, 'centre'); marks.append((YEL, 11, u))
         audit['pair beginnings and ends: the double yellow parted round the nose'] += 1
     kept = [k for k in range(len(marks)) if len(marks[k][2]) >= 2]
     src = {n: msrc[k] for n, k in enumerate(kept) if k in msrc}; marks[:] = [marks[k] for k in kept]; msrc.clear(); msrc.update(src)

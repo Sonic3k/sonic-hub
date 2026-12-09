@@ -21,11 +21,20 @@ are judged on whole bakes only.
 ## 1. Rules (streets.py; each with an env switch for the bench's baseline)
 - TAPER_FIT: a way's tapers are fitted inside it (both in proportion where both ends taper) — its edges are the halfway
   places at BOTH its ends. Bench: j4634 jumps 2 → 0, j6422 2 → 0.
-- LEAD_FROM=left, LEAD_MAX 1.6: a one-way roadway's lane line is led across a joint to the SAME lane's line on the next
-  way, lanes counted from the median (the left edge of the leftmost through lane) — a lane added or dropped is added at
-  the kerb side; through lanes run straight (the conductor, 9/12). Round 7 counted from the outer kerb, limit 1.2 m.
-- INSET_LEAD: a left edge line where the next way's median stands further in is led over to it on this way's side only
-  (never onto the median). Bench: Artesia 2 → 0, on raised 0.
+- LEAD_FROM (tried 'left', the median side, LEAD_MAX 1.6 — bake 1 took Hawthorne (3937, 4402) 6 → 0). Then SEEN.md H
+  (the conductor, 10/12 00:22): a lane gained before a crossing is a POCKET AT THE MEDIAN; through lanes counted from
+  the KERB. So LEAD_FROM back to 'right' (round 7's), LEAD_MAX 1.2, and:
+- POCKET_ADDED: a pair roadway's way of ≤ POCKET_LEN_MAX 100 m (GUESSED) that gains 1–2 lanes from the way before it
+  between crossings (that joint no crossing), ends at a crossing, and whose map says no turns but 'through': the lanes
+  it gains are left-turn lanes at its left — laid as every pocket (sh, the median's nose). Where the median has no room
+  for it, the lanes stay as mapped (counted). Hawthorne Blvd at 162nd St (3937, 4402): 6 jumps → 0 with the through
+  lines straight on. (Without the joint and length limits it also took a 295 m way of 33rd St and the far side of a
+  crossing on Hawthorne at 4718 / 5004: off paving and on raised up — bakes 2–6.)
+- Edge lead (INSET_LEAD): a left edge line whose next way's left edge line lies further right at the joint (its median
+  standing further in, r['inset'], or a step left at a crossing the line runs on through) is led over to it on this
+  way's side only — never onto the median. Artesia (3080.6, 5529): 2 → 0.
+- TAPER_STEEP 0.2: a taper is fitted into a short way only if no steeper than 1:5 (a bulge of metres over a few metres
+  bent the yellow edge onto Hawthorne's median at 190th St (3846.6, 7110.2): on raised +1 in bakes 1–5).
 - NOSE_LINES (nose_lines): where a two-way street opens into a divided pair round a median's nose (or the pair closes),
   the two-way's double yellow PARTS: each of its lines runs in one smooth curve (over NOSE_Z 20 m, GUESSED — CA MUTCD
   3B.10 / Fig. 3B-15 from memory) into the left edge line of its own roadway; what was painted in that zone before
@@ -36,3 +45,47 @@ are judged on whole bakes only.
   that across its flats), while the standing audit wants its face (radius 0.8) 0.45 m clear of a roadway (1.25 m).
 - Rule: PIER_EDGE 1.5 m from the middle to anything a car is driven on (street strips, gutters, the crossings' paving,
   service ways and aisles), a true circle; the bents move across / along to free ground as before (place_piers).
+
+## 3. Whole bakes (into scratch world dirs; index.json street_audit, whole map / corridor)
+| audit | main 687f1464 | b1 | b2 | b5 | b6 | b7 |
+|---|---|---|---|---|---|---|
+| jump (as counted before) | 395 / 32 | 303 / 22 | 238 / 18 | 242 / 18 | 242 / 18 | 244 / 18 |
+| jump (type changes apart) | — | — | 201 / 10 | 205 / 10 | 205 / 10 | 207 / 10 |
+| type change | (37 / 8 of the above) | — | 37 / 8 | 37 / 8 | 37 / 8 | 37 / 8 |
+| kerb steps | 147 / 17 | 147 / 17 | 148 / 17 | 147 / 17 | 147 / 17 | 147 / 17 |
+| loose end | 70 / 10 | 70 / 10 | 69 / 9 | 70 / 10 | 70 / 10 | 70 / 10 |
+| off paving | 153 / 28 | 152 / 28 | 155 / 29 | 154 / 28 | 154 / 28 | 153 / 28 |
+| on raised | 52 / 8 | 53 / 8 | 56 / 10 | 54 / 8 | 54 / 8 | 52 / 8 |
+| crossing | 26 / 4 | 25 / 4 | 25 / 4 | 26 / 4 | 26 / 4 | 27 / 4 |
+| short of room | 79 / 7 | 79 / 7 | 80 / 7 | 79 / 7 | 79 / 7 | 79 / 7 |
+| pier column EDGE (rail) | 33 / 14 (14 / 9) | 0 / 0 (0 / 0) | same | same | same | same |
+| held | 6 | the same 6 | same | same | same | same |
+- b1: tapers fitted, lines led from the median (1.6), piers. b2: + pockets for gained lanes, edge lead, noses, lead
+  from the kerb (1.2), type change apart. b5: pockets only mid-block and with room. b6: + taper no steeper than 1:5.
+  b7: + pockets only on ways ≤ 100 m. b8: + a nose's parted lines put back where they would cross a line (b7's +1
+  crossing at (2302–2306, −981…−988): the two curves crossed each other there).
+- b8 (DELIVERED, in the tree): jump (as counted before) 395 / 32 → jump 213 / 10 + type change 37 / 8 (= 250 / 18);
+  kerb steps 147 / 17, loose end 70 / 10, off paving 153 / 28, on raised 52 / 8 — as main; crossing 26 / 4 → 25 / 4;
+  short of room 79 / 7; lanes out of width 5 / 0; standing all 0 / 0 / 0 (pier column EDGE 33 / 14 → 0 / 0, rail
+  14 / 9 → 0 / 0); held the same six; frontage's audits as main. The noses' rule parted no yellows in b8: both places
+  it found would have crossed a line and were put back; 71 pair beginnings it could not find lines to part.
+- Main's 395 / 32 jumps held 37 / 8 type changes (a broken yellow going on as a solid at its own place: no step seen;
+  the conductor's YES 10/12 00:11).
+- Piers: 941 → 932 built; spans longer than 60 m 22 → 23; the longest span 226 → 227 m (a bent that finds no ground
+  1.5 m clear of every roadway is not built; its span is carried by the neighbours).
+
+## 4. Left, most important first
+1. Corridor jumps left (10): Inglewood Ave's "pair" at (3118–3122, 5999) ×4 — the map's two one-way lines cross each
+   other between z 6000 and 6025 and meet at one node; SEEN H3: in reality one two-way roadway (20.7 m) with a double
+   yellow, a 12 m island at the stop line — a rule "a mapped pair is paint where there is no room for the strip" is
+   next. Hawthorne × 190th St (3839, 7113) ×2: solid lines at the approach's bend where the roadway bulges 3.1 m
+   (short of room; the seen widths G1 / I1 would lay it). Atwood Way (896.6–896.9, −581.1) ×2: broken white lines
+   jogging 0.30 m at a joint of a two-way street (not traced). Maple Ave (255.2, −443.3), (640.1, −447.0): a double
+   yellow becoming a single line (one line ends; the other goes on 0.02 m from it) — not a step, but not a type change.
+2. nose_lines (the double yellow parting round a pair's nose) did not find its lines in 71 places and was put back in
+   the 2 where it found them: the pair's beginnings need the lane plan of the beginning itself (NOTES gardena).
+3. Seen pairs (kerb_widths.json `pairs`, with `holds` from SEEN I): data only, not laid (the conductor 00:53: only if no
+   audit or route gets worse — not benched tonight).
+4. gardena-2112-att: still held (not looked at again; the pocket rule does not touch Imperial Hwy's join).
+5. The bench (obench.py) does not see jumps that come from a roadway's chain-wide narrowing; per-stretch narrowing
+   (STRETCH_UNIT) not tried again.
