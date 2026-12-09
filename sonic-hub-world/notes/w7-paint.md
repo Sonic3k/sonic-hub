@@ -110,7 +110,8 @@ Cause: tilework.js draws per deck piece its own edges and lane lines only; nothi
   2. a deck running on into another width with a step (10 joints, 1.8–1.9 m), 3. an open cut's side without a wall
      12.1 m, 4. below the ground a wall each side (728 of 2376 points), 5. rays below the ground meeting faces from
      behind (2853) — decks and the tunnel's cut (freeway's xsec / slopes), not paint: the same file on 3fe60ea's tiles
-     with the same page (beforetree, chk-base1.log) — see below.
+     with the same page (beforetree, chk-base2.log, 10:02–10:21): 261 of 267, the SAME five FAIL with the same numbers
+     (12 faces inside out, 10 steps, the cut, 728 points without a wall, 2853 rays) and the paint check (no paint there).
 - The page's memory along att-anza-1a driven to its end, every 100 m (scratch memdrive.mjs, 390 × 844):
   before (3fe60ea's tiles, the same page) peak JS heap 50.1 MB, tiles' buffers 85.6 MB, end 27.8 / 64.8 MB;
   after (bake 1) peak heap 49.4 MB, tiles' buffers 85.8 MB, sign faces at most 31 (4.4 MB, canvas + mipmaps) where the
