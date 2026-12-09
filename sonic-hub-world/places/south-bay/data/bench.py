@@ -31,7 +31,7 @@ OSM = sorted(glob.glob('/home/claude/sonic-hub/sonic-hub-world/places/south-bay/
 CACHE = os.environ.get('BENCH_CACHE', '/tmp/xsec-bench')
 REF = os.path.join(HERE, '..', 'world')                                            # the last bake: its terminals and its routes
 BOX, LEAD, AFTER, ZONE, NEAR = 800.0, 620.0, 520.0, 250.0, 20.0                    # m
-ON = os.environ.get('XSEC_ON', '0') == '1'                                   # (as xsec.ON: the rule off unless XSEC_ON=1)
+ON = os.environ.get('XSEC_ON', '1') == '1'                                   # (as xsec.ON: the rule off unless XSEC_ON=1)
 
 
 def load_world():
