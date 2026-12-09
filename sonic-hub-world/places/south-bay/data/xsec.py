@@ -389,6 +389,24 @@ def plan(roads):
                 r['xs'].setdefault('side', {})[e] = AUX_SIDE
                 e0 = [c[3] for c in chain if c[3] is not None and c[0] <= AUX_SIDE + 1e-6]; dd = abs(e0[-1] if e0 else chain[0][3])   # (d: what the blend takes up — the map's line's distance from the offset where the blend begins; beyond, the blend runs onto the map's own line, its bends the map's)
                 Lb = max(30.0, (52.5 * dd * v ** 3 / AUX_J) ** (1 / 3))
+                # (xsec2) … and what that formula leaves out: E is not constant over the blend — the map's line slants away
+                # from (or into) the offset, E' ≠ 0 —, so the move w·E has (w·E)''' = w'''E + 3w''E' + 3w'E'' + wE''': at the
+                # Hawthorne Blvd exit (E 10 → about −20 m over the blend) the slant's terms added half again to the d-only
+                # estimate (bake n2: 3.02–3.07 m/s³ at 64 km/h where 2.46 was laid for). The blend is lengthened, 5 m at a
+                # time, until the move's own third derivative — E smoothed by a quadratic over the blend, w exact — times
+                # v³ is within AUX_J (or the chain ends: counted below)
+                def move_jerk(Lx):
+                    pts_ = [(c[0] - AUX_SIDE, c[3]) for c in chain if c[3] is not None and AUX_SIDE <= c[0] <= AUX_SIDE + Lx]
+                    if len(pts_) < 4: return 0.0
+                    n_ = len(pts_); sx = [sum(t ** p for t, _ in pts_) for p in range(5)]; sy = [sum(y * t ** p for t, y in pts_) for p in range(3)]
+                    M = [[sx[i + j] for j in range(3)] for i in range(3)]
+                    def det(A): return A[0][0] * (A[1][1] * A[2][2] - A[1][2] * A[2][1]) - A[0][1] * (A[1][0] * A[2][2] - A[1][2] * A[2][0]) + A[0][2] * (A[1][0] * A[2][1] - A[1][1] * A[2][0])
+                    D_ = det(M)
+                    if abs(D_) < 1e-9: return 0.0
+                    cf = [det([[sy[i] if j == c_ else M[i][j] for j in range(3)] for i in range(3)]) / D_ for c_ in range(3)]
+                    h = 0.5; f = [sept(t / Lx) * (cf[0] + cf[1] * t + cf[2] * t * t) for t in [i * h for i in range(int(Lx / h) + 1)]]
+                    return max((abs(f[i + 3] - 3 * f[i + 2] + 3 * f[i + 1] - f[i]) / h ** 3 for i in range(len(f) - 3)), default=0.0) * v ** 3
+                while AUX_SIDE + Lb <= reach_ and move_jerk(Lb) > AUX_J and Lb < 400.0: Lb += 5.0
                 if AUX_SIDE + Lb > reach_ + 1e-6: AUDIT['xsec: blends shorter than the limit asks'] += 1; AUDIT['xsec: blends shorter than the limit asks (m short, most)'] = max(AUDIT['xsec: blends shorter than the limit asks (m short, most)'], int(round(AUX_SIDE + Lb - reach_))); Lb = max(10.0, reach_ - AUX_SIDE)
                 AUDIT['xsec: blends laid'] += 1; AUDIT['xsec: blends laid (longest m)'] = max(AUDIT['xsec: blends laid (longest m)'], int(round(Lb)))
                 for a, wid, k, E in chain:

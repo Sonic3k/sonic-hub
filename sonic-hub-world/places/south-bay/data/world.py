@@ -1922,14 +1922,14 @@ def fwy_offsets(pts, sidx, los, before, after, xsh=None, xbd=None, skip_in=0, sk
     r_in = 0 if before >= 0 else len(lo0) - 1; r_out = 0 if after >= 0 else len(lo1) - 1   # lanes counted from the right
     # (xsec2) a lane the map adds at an entrance (drops at an exit) for less than the lane change needs: the car comes in on
     # (leaves from) the through lane beside it — its S was laid on the ramp's side-by-side stretch (xsec.py xs['skip'])
-    if skip_in and len(lo0) > 1: r_in = r_in + 1 if before >= 0 else r_in - 1
-    if skip_out and len(lo1) > 1: r_out = r_out + 1 if after >= 0 else r_out - 1
+    # — on that way only (counted from its side, the next way's lanes are one fewer: the same lane there is the outermost)
+    sk0 = (1 if before >= 0 else -1) if skip_in and len(lo0) > 1 else 0; sk1 = (1 if after >= 0 else -1) if skip_out and len(lo1) > 1 else 0
     m = abs(r_out - r_in); sg = 1 if r_out > r_in else -1
     end = max(0.35 * L, L - 450.0); gap = min(300.0, (end - min(300.0, 0.2 * L)) / max(1, m))
     centres = [end - gap * (m - 1 - c) for c in range(m)]
     raw = []
     for i, d in enumerate(cl):
-        lo = los[sidx[i]]; r = max(0, min(len(lo) - 1, r_in + sg * sum(1 for c in centres if d >= c))); o_ = lo[len(lo) - 1 - r]; bd_ = xbd[i] if xbd else None
+        lo = los[sidx[i]]; r = max(0, min(len(lo) - 1, r_in + sg * sum(1 for c in centres if d >= c) + (sk0 if sidx[i] == sidx[0] and sk0 and sidx[i] != sidx[-1] else 0) + (sk1 if sidx[i] == sidx[-1] and sk1 and sidx[i] != sidx[0] else 0))); o_ = lo[len(lo) - 1 - r]; bd_ = xbd[i] if xbd else None
         if LANE_HINT[0] is not None:                                               # (the bench, data/bench.py: the lane the whole route kept here, read off the last bake's line)
             a_, b_ = pts[max(0, i - 2)], pts[min(len(pts) - 1, i + 2)]; o_ref = LANE_HINT[0](pts[i], right(unit(b_[0] - a_[0], b_[1] - a_[1])))
             if o_ref is not None: o_ = min(lo, key=lambda v: abs(v - o_ref))
@@ -2327,7 +2327,8 @@ def route(W, roads, service, S, spec):
             # lane and back out where the 405 lets off for Hawthorne Blvd.
             ra = seq[k - 1]['segs'][-1]['rec'] if seq[k - 1].get('segs') and seq[k - 1]['segs'][-1]['kind'] == 'r' else None
             rb = seq[k]['segs'][0]['rec'] if seq[k].get('segs') and seq[k]['segs'][0]['kind'] == 'r' else None
-            if ra and rb and ra['cls'] == 'motorway' and rb['cls'] != 'motorway':
+            laid_ = lambda q_: XS.ON and bool((q_.get('xs') or {}).get('aux')) and any(abs(v_) > 0.5 for v_ in q_['xs']['aux'])   # (xsec2: a ramp laid by design at its terminal — xsec.py aux — does not cross the freeway's lanes: its line is a lane from the node; cut where its blend bends, the S was joined to a straight run-on of it, 0.5 m off the real lane — the Hawthorne Blvd exit, 3.07 m/s³)
+            if ra and rb and ra['cls'] == 'motorway' and rb['cls'] != 'motorway' and not laid_(rb):
                 la_ = lens(line); q0 = at(line, la_, max(0.0, la_[-1] - 10.0))[0]; ta_ = unit(line[-1][0] - q0[0], line[-1][1] - q0[1])
                 Bk = lines_[k]; lbk = lens(Bk); sd = 1 if turns[k - 1] >= 0 else -1      # (the side it leaves by: right, or left)
                 off = lambda pt: sd * ((pt[0] - line[-1][0]) * -ta_[1] + (pt[1] - line[-1][1]) * ta_[0])   # (> 0: beyond the car's lane, on that side)
@@ -2344,7 +2345,7 @@ def route(W, roads, service, S, spec):
                         return -sd * ((hb(i2) - hb(i) + math.pi) % (2 * math.pi) - math.pi) if i2 is not None else 0.0
                     while j < len(Bk) - 2 and lbk[j] < 120.0 and lbk[-1] - lbk[j] > 40.0 and back(j) > math.radians(0.5): j += 1
                     if j < len(Bk) - 1 and lbk[j] < 120.0 and lbk[-1] - lbk[j] > 30.0: lines_[k] = Bk[j:]
-            if ra and rb and ra['cls'] != 'motorway' and rb['cls'] == 'motorway':
+            if ra and rb and ra['cls'] != 'motorway' and rb['cls'] == 'motorway' and not laid_(ra):
                 # The same where a ramp joins: the map ends it at the freeway's middle line, its last stretch across the
                 # lanes. Its line ends where it reaches the car's lane (the side it joins from: turns), and before the bend
                 # that leads it across (turning away from its side by more than half a degree in 10 m). Where the ramp from
