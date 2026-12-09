@@ -417,7 +417,12 @@ export function makeBuilder() {
             quad(conc, [A[0], H[i], A[1]], [B[0], H[j], B[1]], [C[0], H[j], C[1]], [D[0], H[i], D[1]], 0, 1, 0, c, [u0, V(oi0), u1, V(oj0), u1, V(Math.max(oj0, oj1)), u0, V(Math.max(oi0, oi1))]); };
           if (kind < 2) {
             const li = Math.max(-WL[i], Math.min(WR[i], -tw / 2 + LL[i])), lj = Math.max(-WL[j], Math.min(WR[j], -tw / 2 + LL[j])), ri = Math.max(li, Math.min(WR[i], tw / 2 - LR[i])), rj = Math.max(lj, Math.min(WR[j], tw / 2 - LR[j]));
-            strip(-WL[i], -WL[j], li, lj, SHOULDER); strip(li, lj, ri, rj, asphalt ? CONC.asph : CONC.fwy); strip(ri, rj, WR[i], WR[j], SHOULDER);
+            // (xsec3, round 8) inside a terminal — where its description gives this side's edge line way (paint: bits 51, 52),
+            // another deck lies beside at its level — the shoulder takes the lanes' own colour: one surface, so what two decks
+            // lay on one another there (two ramps that part or join, the paved wedge to the nose) is the same colour, not a dark
+            // shoulder showing through the other's lanes in steps and stripes (the conductor's pictures of o6, S10, S07, S12)
+            const LANE = asphalt ? CONC.asph : CONC.fwy, shL = (NOE[i] & 1) || (NOE[j] & 1) ? LANE : SHOULDER, shR = (NOE[i] & 2) || (NOE[j] & 2) ? LANE : SHOULDER;
+            strip(-WL[i], -WL[j], li, lj, shL); strip(li, lj, ri, rj, LANE); strip(ri, rj, WR[i], WR[j], shR);
           } else strip(-WL[i], -WL[j], WR[i], WR[j], CONC.fwy);
           // its lines: the left edge yellow, the right edge white, white 12 ft in every 48 between the lanes (a street's bridge: white edges only)
           const line = (o, w, c, s0, s1, oj = o) => { const A = at(i, o - w / 2), B = at(j, oj - w / 2), C = at(j, oj + w / 2), D = at(i, o + w / 2), d = (S[j] - S[i]) || 1, ta = (s0 - S[i]) / d, tb = (s1 - S[i]) / d;

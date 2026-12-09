@@ -9,11 +9,29 @@ import { readRoute, setupDrive } from '../engine/world/drive.js';
 const L = JSON.parse(fs.readFileSync(new URL('./route-feel.json', import.meta.url)));
 const deg = 180 / Math.PI;
 
-export function zoneFeel(json, s0, s1) {
-  const R = readRoute(json), D = setupDrive(); D.setRoute(R); D.go(); const st = D.state;
+// The car's speed where the short route begins (xsec2): a short route that starts from rest comes to an entrance slower
+// than the whole route does (S12: 38 km/h against 45 — v³ ×1.66 in the sideways jerk), so the bench lied there. With
+// `whole` (a whole route's file, as the bake drove it), the whole route is driven from its start as the bake drives it
+// and the short route is begun AT SPEED: the whole route's speed at the point nearest the short route's start (jump(0),
+// then that speed; the drive goes on from there by its own rules).
+const traces = new Map();
+function wholeTrace(file) {
+  if (traces.has(file)) return traces.get(file);
+  const R = readRoute(JSON.parse(fs.readFileSync(file))), D = setupDrive(); D.setRoute(R); D.go(); const st = D.state, out = [];
+  let t = 0; for (let k = 0; k < 60000 && st.phase !== 'arrived'; k++) { t += 0.05; D.update(0.05, t, {}); if (k % 4 === 0) out.push([st.x, st.z, st.v]); }
+  traces.set(file, out); return out;
+}
+export function speedNear(file, x, z) {
+  let best = null; for (const [px, pz, v] of wholeTrace(file)) { const d = (px - x) ** 2 + (pz - z) ** 2; if (!best || d < best[0]) best = [d, v]; }
+  return best && best[0] < 30 * 30 ? best[1] : null;
+}
+
+export function zoneFeel(json, s0, s1, v0 = null) {
+  const R = readRoute(json), D = setupDrive(); D.setRoute(R); const st = D.state;
+  if (v0 !== null) { D.jump(0); st.v = v0; } else D.go();
   const at = (arr, s) => { let i = 0; while (i < R.n - 2 && R.s[i + 1] <= s) i++; return arr[i]; };
   const m = { over: 0, overAt: '', lean: 0, leanAt: '', off: 0, offAt: '', wheelRate: 0, wheelRateAt: '', sideJerk: 0, sideJerkAt: '', push: 0, pushAt: '', vIn: null, vMin: 1e9 };
-  let t = 0, gPrev = st.grade, pSide = 0, pWheel = st.wheel * deg, arrived = false;
+  let t = 0, gPrev = st.grade, pSide = st.v * st.v * Math.tan(st.wheel / 14.6) / 2.775, pWheel = st.wheel * deg, arrived = false;
   const loc = s => `${Math.round(s)} m at ${Math.round(st.v * 3.6)} km/h`;
   for (let k = 0; k < 60000 && !arrived; k++) {
     t += 0.05; D.update(0.05, t, {});
@@ -44,5 +62,5 @@ export function zoneFeel(json, s0, s1) {
 
 if (process.argv[1] && new URL(import.meta.url).pathname === fs.realpathSync(process.argv[1])) {
   const list = JSON.parse(fs.readFileSync(process.argv[2]));
-  process.stdout.write(JSON.stringify(list.map(q => ({ id: q.route.id, ...zoneFeel(q.route, q.s0, q.s1) }))) + '\n');
+  process.stdout.write(JSON.stringify(list.map(q => { const v0 = q.whole && q.a ? speedNear(q.whole, q.a[0], q.a[1]) : null; const f = zoneFeel(q.route, q.s0, q.s1, v0); f.m.v0 = v0 === null ? null : Math.round(v0 * 100) / 100; return { id: q.route.id, ...f }; })) + '\n');
 }
