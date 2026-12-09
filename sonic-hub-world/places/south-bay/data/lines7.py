@@ -2,7 +2,7 @@
 them (the survey's tools/w7_lines.py, made part of the bake): each kind a list of places, counted in index.json
 `street_audit` over the whole map and the corridor of the two routes (60 m round their lines).
   loose end   — an end of a line not at another line (≤ 0.5 m), a limit line or a crosswalk (≤ 1.5 m), the edge of a
-                crossing's or the street's paving (≤ 1.5 m)
+                crossing's or the street's paving (≤ 1.5 m), nor stopping where a crossing's paving begins (≤ 3 m on along it)
   jump        — two lines of one type whose ends meet along the street but stand 0.15–1.5 m apart sideways
   off paving  — 1 m or more of a line on no street paving (0.2 m tolerance)
   on raised   — a line 2 m or more on a median, an island, a walk (0.2 m inside)
@@ -12,8 +12,11 @@ import os, glob, json, math
 from shapely.geometry import LineString, Point, Polygon
 from shapely.strtree import STRtree
 T = 500.0
+AHEAD = 3.0                                                                        # m (round 7, oneway): a line's end this short of a crossing's paving stops at the crossing
+XING = []                                                                          # (round 7, oneway) the crossings' own paving (tiles o), as load() last read it
+
 def load(wd):
-    L, paving, raised = [], [], []
+    L, paving, raised = [], [], []; XING.clear()
     for f in sorted(glob.glob(os.path.join(wd, 'tiles', '*.json'))):
         t = json.load(open(f)); ox, oz = t['i'] * T, t['j'] * T
         for m in t.get('m', []):
@@ -30,7 +33,7 @@ def load(wd):
             P = [(ox + o[1 + 2 * i] / 10, oz + o[2 + 2 * i] / 10) for i in range((len(o) - 1) >> 1)]
             if len(P) >= 3:
                 q = Polygon(P); q = q if q.is_valid else q.buffer(0)
-                if q.area > 0.01: paving.append(q)
+                if q.area > 0.01: paving.append(q); XING.append(q)
         for r in t.get('r', []):
             if r[1] == 2: continue
             P = [(ox + r[2 + 2 * i] / 10, oz + r[3 + 2 * i] / 10) for i in range((len(r) - 2) >> 1)]
@@ -83,6 +86,14 @@ def audit(wd):
     out = {'loose end': [], 'jump': [], 'off paving': [], 'on raised': [], 'crossing': []}
     def on_paving(p): return any(paving[i].distance(p) <= 0.2 for i in pt_.query(p.buffer(0.2)))      # (0.2 m: a line at the kerb's face is on its paving)
     def on_raised(p): return any(raised[i].contains(p) and raised[i].exterior.distance(p) > 0.2 for i in rt.query(p) if raised[i].geom_type == 'Polygon')
+    xt = STRtree(XING) if XING else None
+    def stops_at_crossing(end, nxt):
+        """(round 7, oneway) a lane line that stops where a crossing's paving begins: within AHEAD m on along its own
+        direction lies the crossing's own paving (tiles o) — it ends at the crossing (California MUTCD 3B.04: lane lines
+        are not carried through an intersection), where the kerb returns begin"""
+        dx, dz = end[0] - nxt[0], end[1] - nxt[1]; l = math.hypot(dx, dz) or 1
+        q = Point(end[0] + dx / l * AHEAD, end[1] + dz / l * AHEAD)
+        return xt is not None and any(XING[i].contains(q) for i in xt.query(q))
     def paving_edge_near(p, d):
         for i in pt_.query(p.buffer(d)):
             if paving[i].exterior.distance(p) <= d if paving[i].geom_type == 'Polygon' else paving[i].boundary.distance(p) <= d: return True
@@ -98,7 +109,7 @@ def audit(wd):
                 pass
             at_other = any(geoms[j].distance(p) <= 0.5 for j in near)
             at_stop = any(L[stops[j]][2].distance(p) <= 1.5 for j in st.query(p.buffer(1.5)))
-            if not (at_other or at_stop or paving_edge_near(p, 1.5)):
+            if not (at_other or at_stop or paving_edge_near(p, 1.5) or stops_at_crossing(end, nxt)):
                 out['loose end'].append((ty, round(end[0], 2), round(end[1], 2)))
             # jump: another line of the same type with an END within 1.5 m whose offset across this line's direction is 0.15–1.5 m
             dx, dz = end[0] - nxt[0], end[1] - nxt[1]; l = math.hypot(dx, dz) or 1; ux, uz = dx / l, dz / l

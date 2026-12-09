@@ -316,6 +316,8 @@ def build(W, bounds):
             mw = re.match(r'^\s*(\d+(?:\.\d+)?)\s*(m)?\s*$', tg.get('width', ''))     # (the map's own width of the paving, metres: kerb to kerb — round 7)
             if mw and not hw.startswith('motorway') and lanes * 2.7 + 0.8 <= float(mw.group(1)) <= lanes * 4.5 + 6.0: w = float(mw.group(1)); wsrc = 'map'
             wk = WIDTHS.get(tg.get('name'))
+            kw = [q for q in KERB_WIDTHS if q['street'] == tg.get('name') and min(ST.seg_dist(q['xz'], a_, b_)[0] for a_, b_ in zip(p, p[1:])) <= 15.0]   # (round 7, oneway: kerb_widths.json first)
+            if kw: wk = (kw[0]['kerb_to_kerb'], kw[0]['lanes'])
             if isinstance(wk, list): wk = next(((w_, s_) for box, w_, s_ in wk if inbox(box)), None)
             if wk: wsrc = 'seen'
             if wk and wk[1] is None:                                                 # a street whose width is known, with the map's lanes: cars park along both kerbs in what is left
@@ -1324,13 +1326,13 @@ def build(W, bounds):
                     seg = sub(p, cl, a, b)
                     if len(seg) < 2: continue
                     if species >= 0 and r['cls'] != 'motorway':
-                        back = offset(seg, side * (r['hw'] + ST.side_of(r, side)[1] + TREE_BACK.get(r['name'], 1.6))); bl = lens(back); d = 5.0 + (seed >> 4) % 6
+                        back = offset(seg, r.get('sh', 0.0) + side * (r['hw'] + ST.side_of(r, side)[1] + TREE_BACK.get(r['name'], 1.6))); bl = lens(back); d = 5.0 + (seed >> 4) % 6
                         while d < bl[-1] - 3:
                             (x, z), _ = at(back, bl, d); hh = h32('t', round(x), round(z))
                             if not paved(x, z, 0.8) and not own(x, z): point('p', x, z, [kind, tree_size(kind, hh)] if species == 0 else [0, int((11 + hh % 70 / 10.0) * 10)], [species])
                             d += every
                     if r['prof'][-1 if side > 0 else 0][0] in 'pq':                      # cars parked along the kerb, nose the way that side's traffic goes; about one place in three taken
-                        line = offset(seg, side * (r['hw'] - 1.2)); ll = lens(line); d = 7.5 + h32('kerb', r['id'], side, round(a)) % 50 / 10.0
+                        line = offset(seg, r.get('sh', 0.0) + side * (r['hw'] - 1.2)); ll = lens(line); d = 7.5 + h32('kerb', r['id'], side, round(a)) % 50 / 10.0
                         while d < ll[-1] - 7.5:
                             (x, z), i = at(line, ll, d); hh = h32('kerb car', round(x * 2), round(z * 2))
                             f = unit(line[i + 1][0] - line[i][0], line[i + 1][1] - line[i][1])
@@ -1341,13 +1343,13 @@ def build(W, bounds):
                     elif LAMPS.get(ri):
                         # the map's own street lamps (highway=street_lamp) along this way: one at each, on its side, where
                         # the drawn kerb lets it stand (place_standing) — and no other on this way
-                        kerb = offset(seg, side * (r['hw'] + 0.6)); kl = lens(kerb)
+                        kerb = offset(seg, r.get('sh', 0.0) + side * (r['hw'] + 0.6)); kl = lens(kerb)
                         for sd, d in LAMPS[ri]:
                             if sd == side and a <= d <= b: LIGHT_SEEDS.append((kerb, kl, max(0.0, min(kl[-1], d - a)), side, r['id']))
                     elif r['cls'] in ('trunk', 'primary', 'secondary', 'tertiary') and r['tg'].get('lit') != 'no':
                         # else a light every LIGHT_EVERY along each walk's run (GUESSED), looked for from the way's line out
                         # on its side; where it stands is the drawn kerb's (place_standing)
-                        kerb = offset(seg, side * (r['hw'] + 0.6)); kl = lens(kerb); d = 9.0 if side > 0 else 31.0
+                        kerb = offset(seg, r.get('sh', 0.0) + side * (r['hw'] + 0.6)); kl = lens(kerb); d = 9.0 if side > 0 else 31.0
                         while d < kl[-1] - 2:
                             LIGHT_SEEDS.append((kerb, kl, d, side, r['id']))
                             d += LIGHT_EVERY
@@ -2482,6 +2484,7 @@ def route(W, roads, service, S, spec):
                     for q_ in at_end[nd_]: recs[id(q_)] = q_
         for rec_ in recs.values():
             P, hw_ = rec_['p'], (XS.reach(rec_) if rec_.get('xs') else rec_.get('hw', 3.0))   # (freeway: its lanes where xsec.py lays them)
+            if rec_.get('sh'): P = offset(P, rec_['sh'])                         # (round 7, oneway: a one-way roadway laid sh off its line — its pavement is there)
             for i in range(len(P) - 1):
                 (ax, az), (bx, bz) = P[i], P[i + 1]
                 for gx in range(int((min(ax, bx) - 30) // 25), int((max(ax, bx) + 30) // 25) + 1):
@@ -2610,7 +2613,7 @@ def route(W, roads, service, S, spec):
                     t = max(0.0, min(1.0, ((pt[0] - ax) * (bx - ax) + (pt[1] - az) * (bz - az)) / L2)); cx, cz = ax + (bx - ax) * t, az + (bz - az) * t
                     d = math.hypot(cx - pt[0], cz - pt[1])
                     if best is None or d < best[0]: f = unit(bx - ax, bz - az); rt = right(f); best = (d, (pt[0] - cx) * rt[0] + (pt[1] - cz) * rt[1], s['rec'])
-            off, rec = best[1], best[2]
+            off, rec = best[1], best[2]; off -= rec.get('sh', 0.0)                 # (round 7, oneway: from the middle of its lanes)
             lo = (-rec['hw'] + 1.2 if rec['oneway'] else 1.1) - off; hi = rec['hw'] - 1.2 - off - (rec.get('park', 0.0) if any(c in 'pq' for c, _ in rec['prof']) else 0.0)   # (not in among the parked cars)
             lo, hi = min(lo, -0.2), max(hi, 0.2)
         if not band or abs(band[-1][1] - lo) > 0.25 or abs(band[-1][2] - hi) > 0.25: band.append([round(cl[i], 1), round(lo, 2), round(hi, 2)])
@@ -2731,6 +2734,8 @@ CUTS = {'Emerald Street': [(3213.0, 9017.0), (3312.0, 9017.0), (3415.0, 9017.0)]
 # Service ways whose width is known: the alley behind 20606 Anza (the satellite picture and Street View): its asphalt
 # runs from the block wall on its east to the buildings' aprons on its west — the site (anza.json) lays all of that;
 # the tiles' own strip stays inside it.
+KERB_WIDTHS = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'kerb_widths.json')))['widths']   # (round 7, oneway) kerb-to-kerb widths known by sight (`seen`): read before WIDTHS
+for _q in KERB_WIDTHS: _q['xz'] = ((_q['lon'] - LON0) * KX, -(_q['lat'] - LAT0) * KZ)
 SERVICE_HW = {'365566065': 2.0}
 # The home site, built by hand (anza.js from anza.json: the alley behind the building, the church's grounds on Emerald,
 # the business park's front by Spencer and Earl). Buildings whose back on the alley the site builds (Street View: a
@@ -3939,20 +3944,31 @@ def ground_with_cuts(tiles, roads):
             hit = {kinds[k][1] for k in ktree.query(SPoint(x, z), predicate='intersects')}
             return 'road' if 'road' in hit else 'median' if 'median' in hit else 'walk' if 'walk' in hit else ''
         broken = 0; streets_over = 0
+        broken_at = []
         for r in roads:
-            if r.get('struct') or not SLine(r['p']).intersects(C): continue
-            streets_over += 1; L = r['cl'][-1]; hw = r['w'] / 2
+            # (round 7, the merge) a roadway is read where the layout laid it: its two edges d metres along its map line
+            # (streets.laid_edge — a one-way roadway lies sh off its line and its median edge gives way to a pocket);
+            # about the map's line ± half the width its own median and walk were read as breaks (23 m on oneway's bake)
+            if r.get('struct') or not (SLine(r['p']).intersects(C) or (r.get('sh') and SLine(offset(r['p'], r['sh'])).intersects(C))): continue
+            streets_over += 1; L = r['cl'][-1]
             def st(d):
                 (x, z), k = at(r['p'], r['cl'], max(0.0, min(L, d))); ux, uz = unit(r['p'][k + 1][0] - r['p'][k][0], r['p'][k + 1][1] - r['p'][k][1]); return x, z, -uz, ux
-            on = [d for d in [k * 1.0 for k in range(int(L) + 1)] if C.contains(SPoint(*st(d)[:2]))]
+            def edges(d): dd = max(0.0, min(L, d)); return ST.laid_edge(r, dd, -1), ST.laid_edge(r, dd, 1)
+            def mid(d): x, z, nx, nz = st(d); eL, eR = edges(d); o = (eL + eR) / 2; return x + nx * o, z + nz * o
+            on = [d for d in [k * 1.0 for k in range(int(L) + 1)] if C.contains(SPoint(*mid(d)))]
             if not on: continue
             d0, d1 = on[0], on[-1]
+            def beyond(d, s): x, z, nx, nz = st(d); eL, eR = edges(d); o = (eL - 1.0) if s < 0 else (eR + 1.0); return what(x + nx * o, z + nz * o)
             for d in on:
-                x, z, nx, nz = st(d); bad = any(what(x + nx * o, z + nz * o) != 'road' for o in [hw - 0.3 - k * 0.5 for k in range(int((2 * hw - 0.6) / 0.5) + 1)])
+                x, z, nx, nz = st(d); eL, eR = edges(d); n_ = int((eR - eL - 0.6) / 0.5) + 1
+                bad = any(what(x + nx * o, z + nz * o) != 'road' for o in [eL + 0.3 + k * 0.5 for k in range(max(1, n_))])
                 for s in (-1, 1):
-                    o = s * (hw + 1.0); b4, af = st(d0 - 8.0), st(d1 + 8.0); k4, ka = what(b4[0] + b4[2] * o, b4[1] + b4[3] * o), what(af[0] + af[2] * o, af[1] + af[3] * o)
-                    if k4 == ka and what(x + nx * o, z + nz * o) != k4: bad = True
+                    k4, ka, now_ = beyond(d0 - 8.0, s), beyond(d1 + 8.0, s), beyond(d, s)
+                    # what lies beyond an edge stays what it is before and after the tunnel — but a median may give way to a pocket's lane (a roadway) there: that is the street's own shape, not a break
+                    if k4 == ka and now_ != k4 and not (k4 == 'median' and now_ == 'road'): bad = True
+                if bad and len(broken_at) < 12: broken_at.append([round(mid(d)[0], 1), round(mid(d)[1], 1), r.get('name') or '', str(r.get('id', ''))])
                 broken += bad
+        A['audit: a street broken over a covered tunnel, at'] = broken_at
         A['tunnel: ways on the ground over a covered stretch'] = streets_over; A['audit: a street broken over a covered tunnel (metres)'] = broken
     CUT_AUDIT.update({k: (round(v, 2) if isinstance(v, float) else v) for k, v in A.items()})
     return F
@@ -4090,6 +4106,7 @@ def main():
     # tiles hold them (lines7.py)
     import lines7
     t1 = time.time(); hits = dict(STREET_HITS); hits.update(lines7.audit(out))
+    hits['divided roadways short of room for their pockets (lanes narrowed or laid outward: kerb-to-kerb to be seen)'] = [tuple(q['at']) for q in ST.SHORT]   # (round 7, oneway)
     cor = [SLine([(r['pts'][k] / 1000.0, r['pts'][k + 1] / 1000.0) for k in range(0, len(r['pts']), 20)]).buffer(60.0, resolution=4) for r in routes if r['id'] in CORRIDOR]
     cor = shapely_union(cor) if cor else None
     from shapely.prepared import prep as _prep
@@ -4099,6 +4116,7 @@ def main():
         inc = [q for q in v if pc is not None and pc.contains(SPoint(q[0], q[1]))]
         STREET_AUDIT[k] = dict(map=len(v), corridor=len(inc), at=[[round(q[0], 1), round(q[1], 1)] for q in inc][:200])
     STREET_AUDIT['stretch rule'] = {k: v for k, v in STREET_A.items()}
+    STREET_AUDIT['pockets short of room'] = [dict(q, latlon=[round(LAT0 - q['at'][1] / KZ, 5), round(LON0 + q['at'][0] / KX, 5)]) for q in ST.SHORT]   # (round 7, oneway: each with its shortfall and what was assumed)
     print(' streets\' audit (%.0f s):' % (time.time() - t1), {k: (v['map'], v['corridor']) for k, v in STREET_AUDIT.items() if 'map' in v}, STREET_A, flush=True)
     # the hotel place's streets, for its own page (a module of its own: that page is one file) — and the lanes the cars
     # of that page keep: each a route like the car's own (the lane's line as a car drives it), cut to that place's
