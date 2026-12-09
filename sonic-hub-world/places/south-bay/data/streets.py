@@ -1372,6 +1372,13 @@ def layout(W, roads, service, drives=(), median_w=None, islands=None, crosswalks
         zs = [z for z in r['ease'] if z[0] < d1 and z[1] > d0]
         L_ = r['cl'][-1]
         kerb = kerb if ONEWAY else 0
+        dsh = [0.0, 0.0]                                                           # (round 7, oneway) a one-way roadway laid off its line by another amount than the way it goes on as (a pocket short of room, its outer kerb out): its lines lead across to the next way's over the taper — each way's by half — not step
+        if ONEWAY and r['oneway'] and not kerb:
+            for e in (0, 1):
+                if r['onr'][e] is not None and not at_crossing(r['nd'][0 if e == 0 else -1]):
+                    o, e2 = roads[r['onr'][e][0]], r['onr'][e][1]; so = o.get('sh', 0.0) if e != e2 else -o.get('sh', 0.0)
+                    if abs(so - r['sh']) > 0.02: dsh[e] = (so - r['sh']) / 2
+            zs += [z for z, e in (((0.0, r['tap'][0]), 0), ((L_ - r['tap'][1], L_), 1)) if dsh[e] and z[0] < d1 and z[1] > d0]
         if kerb: zs += [z for z in ((0.0, r['tap'][0]) if r['tz'][0] else None, (L_ - r['tap'][1], L_) if r['tz'][1] else None) if z and z[0] < d1 and z[1] > d0]
         if not zs:
             seg = sub(r['p'], r['cl'], d0, d1)
@@ -1385,6 +1392,8 @@ def layout(W, roads, service, drives=(), median_w=None, islands=None, crosswalks
         pts, runs = [], []
         for d in sorted(ds):
             (px, pz), n = frame(r, d); x = led(r, d, off) + (kerb * (hws(r, d, kerb) - r['hw']) if kerb else 0.0)
+            if dsh[0] and d < r['tap'][0]: x += dsh[0] * (1 - (lambda t: t * t * (3 - 2 * t))(max(0.0, d) / r['tap'][0]))
+            if dsh[1] and d > L_ - r['tap'][1]: x += dsh[1] * (1 - (lambda t: t * t * (3 - 2 * t))(max(0.0, L_ - d) / r['tap'][1]))
             if beside is not None and abs(led(r, d, beside) - x) < LINE_W:              # (on its solid: the broken line has ended)
                 if len(pts) >= 2: runs.append(pts)
                 pts = []; continue
