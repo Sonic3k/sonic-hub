@@ -3445,12 +3445,17 @@ def gore_rails(tiles, counts):
             n = (len(f) - 6) >> 2
             if n < 2: continue
             X = [f[6 + 4 * i] / 10 + ti * T for i in range(n)]; Z = [f[7 + 4 * i] / 10 + tj * T for i in range(n)]
+            FL0 = [f[9 + 4 * i] for i in range(n)]
+            def edge(i, bit):
+                fl = FL0[i]; a, b = max(0, i - 1), min(n - 1, i + 1); l = math.hypot(X[b] - X[a], Z[b] - Z[a]) or 1; rx, rz = -(Z[b] - Z[a]) / l, (X[b] - X[a]) / l
+                o = -(f[2] - ((fl >> 8) & 255)) / 10 if bit == 1 else (f[3] - ((fl >> 16) & 255)) / 10; return (X[i] + rx * o, Z[i] + rz * o)
+            def over(p): p = SPoint(*p); return any(polys[q].contains(p) for q in tree.query(p))
             for i in range(n):
-                fl = f[9 + 4 * i]; a, b = max(0, i - 1), min(n - 1, i + 1); l = math.hypot(X[b] - X[a], Z[b] - Z[a]) or 1; rx, rz = -(Z[b] - Z[a]) / l, (X[b] - X[a]) / l
-                for bit, rail, o in ((1, RAIL_L, -(f[2] - ((fl >> 8) & 255)) / 10), (2, RAIL_R, (f[3] - ((fl >> 16) & 255)) / 10)):
+                fl = FL0[i]
+                for bit, rail in ((1, RAIL_L), (2, RAIL_R)):
                     if not (fl & bit or fl & rail): continue
-                    p = SPoint(X[i] + rx * o, Z[i] + rz * o)
-                    if any(polys[q].contains(p) for q in tree.query(p)): fl = (fl & ~bit) & ~rail; n_ += 1
+                    e = edge(i, bit); pts_ = [e] + [((e[0] + q[0]) / 2, (e[1] + q[1]) / 2) for q in (edge(i - 1, bit) if i else None, edge(i + 1, bit) if i < n - 1 else None) if q]
+                    if all(over(p) for p in pts_): fl = (fl & ~bit) & ~rail; n_ += 1   # (the point and the middles of both its segments over the gore: no segment that runs on past the gore loses its rail)
                 f[9 + 4 * i] = fl
     counts['terminals: deck edges over a paved gore, their rail taken off (points, xsec)'] = n_
 def terminal_paving(tiles, terms=None, walls=None):

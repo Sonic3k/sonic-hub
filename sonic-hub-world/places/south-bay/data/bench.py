@@ -177,7 +177,7 @@ def one(W, k, T, out):
         if o.returncode: raise SystemExit('bench-feel failed: ' + o.stderr)
         for (row, r), fz in zip(made, json.loads(o.stdout)):
             row['feel'] = fz['m']; row['faults'] += fz['why']
-    res['paving'] = pav; res['paving_at'] = pav_at[:40]; res['described'] = [dict(kind=q['kind'], rows=len(q['line']), nose=q['nose']) for q in mine]
+    res['edge_open'] = [e for e in WD.EDGE_OPEN if math.hypot(e[0] - nx, e[1] - nz) < 300.0]; res['paving'] = dict(pav, **{'open edge m (parapet audit, 300 m)': round(sum(e[2] for e in res['edge_open']), 1)}) if res['edge_open'] else pav; res['paving_at'] = pav_at[:40]; res['described'] = [dict(kind=q['kind'], rows=len(q['line']), nose=q['nose']) for q in mine]
     res['fail'] = any(r['faults'] for r in res['routes']); res['secs'] = round(time.time() - t0, 1)
     D_ = mine[0] if mine else T
     picture(tiles, walls, [r for _, r in made], D_, os.path.join(out, '%d.png' % k), res)
@@ -228,7 +228,7 @@ def main():
     else: ks = [int(v) for v in which.split(',')]
     if len(ks) == 1 and os.environ.get('BENCH_CHILD') == '1':
         W = load_world(); r = one(W, ks[0], TT[ks[0]], out)
-        print('#%d %s %s: %s in %.0f s · paving %s · %s' % (ks[0], TT[ks[0]]['kind'], TT[ks[0]]['node'], 'FAIL' if r['fail'] else 'pass', r['secs'], {k: v for k, v in r['paving'].items() if k.startswith('points')}, ' | '.join('%s: %s' % (q['ref'], '; '.join(q['faults']) or 'ok') for q in r['routes'])), flush=True)
+        print('#%d %s %s: %s in %.0f s · paving %s · %s' % (ks[0], TT[ks[0]]['kind'], TT[ks[0]]['node'], 'FAIL' if r['fail'] else 'pass', r['secs'], {k: v for k, v in r['paving'].items() if k.startswith(('points', 'open'))}, ' | '.join('%s: %s' % (q['ref'], '; '.join(q['faults']) or 'ok') for q in r['routes'])), flush=True)
         return
     if os.environ.get('BENCH_CHILD') == 'cache': W = load_world(); heights(W, fresh); return
     subprocess.run([sys.executable, os.path.abspath(__file__), out, which] + (['--fresh'] if fresh else []), env=dict(os.environ, BENCH_CHILD='cache'))   # (the caches made once — in a process of their own, which gives its memory back —, then one process a terminal)
