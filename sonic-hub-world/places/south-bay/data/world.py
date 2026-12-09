@@ -2202,7 +2202,14 @@ def route(W, roads, service, S, spec):
                 # wholly on the freeway after the node (A cut back 5 m), an exit's wholly on the freeway before it (B cut
                 # 5 m): the car keeps the lane the ramp's lane becomes (bake: 18 routes over the gore of the S12 merge)
                 L0 = 2.0 * max(70.0, 2.5 * vj)
-                Da, Db = (5.0, min(L0, 0.45 * lb[-1])) if rb_['cls'] == 'motorway' else (min(L0, 0.45 * (la[-1] - la[min(marks[-1], len(la) - 1)])), 5.0)
+                # (… and where the ramp's lane is not yet tangent to the freeway's at the node — the aux lane's ease ends there —
+                # the S begins back on the side-by-side stretch, short of the nose — the paving is one there —: 5 m left a
+                # kink, the wheel sawn at 4.1 m/s³ at the S12 merge)
+                jn = seq[k]['segs'][0]['nd'][0] if seq[k].get('segs') else None; jx = W.xz.get(jn) if jn else None; back = 5.0
+                for Tm in TERMINALS:
+                    if jx and Tm.get('nose') and math.hypot(Tm['node'][0] - jx[0], Tm['node'][1] - jx[1]) < 1.0 and Tm['ramp']['way'].split('#')[0] in (ra_['id'].split('#')[0], rb_['id'].split('#')[0]):
+                        back = max(5.0, min(60.0, math.hypot(Tm['nose'][0] - jx[0], Tm['nose'][1] - jx[1]) - 8.0))
+                Da, Db = (min(back, 0.45 * (la[-1] - la[min(marks[-1], len(la) - 1)])), min(L0, 0.45 * lb[-1])) if rb_['cls'] == 'motorway' else (min(L0, 0.45 * (la[-1] - la[min(marks[-1], len(la) - 1)])), min(back, 0.45 * lb[-1]))
             # The S lies where the two pieces' pavements are one: where it runs more than 0.8 m off the union of the
             # pavements of the pieces it joins (theirs, the legs before and after, and the ways that meet them at their
             # ends), it is moved on — cut back less along A, laid further along B — to the first that keeps within 0.5 m
