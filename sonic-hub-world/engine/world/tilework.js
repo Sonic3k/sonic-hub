@@ -324,7 +324,12 @@ export function makeBuilder() {
        yellow, then triangles x, z, the deck's height (cm)]; 0.4 cm over the deck's own lines */
     for (const q of t.fp || []) {
       const c = q[0] === 1 ? PAINT.yellow : PAINT.white;
-      for (let k = 1; k + 8 < q.length; k += 9) for (const m of [0, 2, 1]) marks.v(q[k + 3 * m] / 100, q[k + 3 * m + 2] / 100 + Y.street + 0.012 + 0.024, q[k + 3 * m + 1] / 100, 0, 1, 0, c, 0, 0);
+      for (let k = 1; k + 8 < q.length; k += 9) {
+        // (paint lies flat on its deck: a triangle that would stand steeper than 25° spans two decks at two heights — left out)
+        const ux = q[k + 3] - q[k], uy = q[k + 5] - q[k + 2], uz = q[k + 4] - q[k + 1], vx = q[k + 6] - q[k], vy = q[k + 8] - q[k + 2], vz = q[k + 7] - q[k + 1];
+        const ny = uz * vx - ux * vz, nn = Math.hypot(uy * vz - uz * vy, ny, ux * vy - uy * vx); if (nn < 1e-9 || Math.abs(ny) / nn < 0.9) continue;
+        for (const m of [0, 2, 1]) marks.v(q[k + 3 * m] / 100, q[k + 3 * m + 2] / 100 + Y.street + 0.012 + 0.024, q[k + 3 * m + 1] / 100, 0, 1, 0, c, 0, 0);
+      }
     }
     /* painted figures: arrows, the word STOP; the yellow pads at the corners (on the walk) */
     for (const f of t.y || []) {

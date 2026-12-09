@@ -444,10 +444,10 @@ def run(tiles, terminals, counts=None, ways=None, signs=None, hov=None):  # (sig
         for i in range(p.n - 1):
             if p.FL[i] & BIT_NOLANE and p.FL[i + 1] & BIT_NOLANE: tiles[p.ij].setdefault('fn', []).extend([p.fi, i])
     # 4. onto the decks: each polygon cut to the drawn deck at its height, in triangles, each point at the deck's height
-    out = collections.defaultdict(list); off_area = 0.0; tris = 0; off_tris = 0
+    out = collections.defaultdict(list); off_area = 0.0; tris = 0; off_tris = 0; steep = 0
     for col, g, href in paint:
         ds = [D.deck[k] for k in D.dtree.query(g, predicate='intersects')]
-        ds = [q for q in ds if abs(q[1].h_at(q[2], *g.centroid.coords[0]) - href) < 2.5]
+        ds = [q for q in ds if abs(q[1].h_at(q[2], *q[0].centroid.coords[0]) - href) < 2.5]      # (each deck at its own place: not one far below or above)
         if not ds: off_area += g.area; continue
         under = unary_union([q[0] for q in ds]); gi = g.intersection(under)
         off_area += max(0.0, g.area - gi.area)
@@ -455,7 +455,9 @@ def run(tiles, terminals, counts=None, ways=None, signs=None, hov=None):  # (sig
             hs = []
             for x, z in tr_:
                 h = D.surface(x, z, near=href)
-                hs.append(href if h is None else h)
+                hs.append(href if h is None or abs(h - href) > 2.5 else h)
+            ex = max(math.hypot(tr_[a_][0] - tr_[b_][0], tr_[a_][1] - tr_[b_][1]) for a_, b_ in ((0, 1), (1, 2), (0, 2)))
+            if max(hs) - min(hs) > 0.47 * max(ex, 1e-6): steep += 1; continue                 # (steeper than 25°: it spans two decks at two heights — left out, counted)
             cx = sum(x for x, _ in tr_) / 3; cz = sum(z for _, z in tr_) / 3; ij = (int(math.floor(cx / T)), int(math.floor(cz / T)))
             if D.surface(cx, cz) is None: off_tris += 1
             if ij not in tiles: continue
@@ -473,6 +475,7 @@ def run(tiles, terminals, counts=None, ways=None, signs=None, hov=None):  # (sig
     audit['edge lines across a ramp\'s mouth, before the rule (m)'] = round(before[1], 1)
     audit['paint off the paving, cut away (m²)'] = round(off_area, 2)
     audit['triangles of paint off the drawn decks'] = off_tris
+    audit['triangles of paint left out: they would span two decks at two heights'] = steep
     audit['deck points whose edge line the page leaves out'] = nflag
     audit['triangles of paint'] = tris
     le = loose_ends(D, once, paint)
