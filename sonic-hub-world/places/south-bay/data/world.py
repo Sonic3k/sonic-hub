@@ -1126,13 +1126,13 @@ def build(W, bounds):
                     seg = sub(p, cl, a, b)
                     if len(seg) < 2: continue
                     if species >= 0 and r['cls'] != 'motorway':
-                        back = offset(seg, side * (r['hw'] + ST.side_of(r, side)[1] + TREE_BACK.get(r['name'], 1.6))); bl = lens(back); d = 5.0 + (seed >> 4) % 6
+                        back = offset(seg, r.get('sh', 0.0) + side * (r['hw'] + ST.side_of(r, side)[1] + TREE_BACK.get(r['name'], 1.6))); bl = lens(back); d = 5.0 + (seed >> 4) % 6
                         while d < bl[-1] - 3:
                             (x, z), _ = at(back, bl, d); hh = h32('t', round(x), round(z))
                             if not paved(x, z, 0.8) and not own(x, z): point('p', x, z, [kind, tree_size(kind, hh)] if species == 0 else [0, int((11 + hh % 70 / 10.0) * 10)], [species])
                             d += every
                     if r['prof'][-1 if side > 0 else 0][0] in 'pq':                      # cars parked along the kerb, nose the way that side's traffic goes; about one place in three taken
-                        line = offset(seg, side * (r['hw'] - 1.2)); ll = lens(line); d = 7.5 + h32('kerb', r['id'], side, round(a)) % 50 / 10.0
+                        line = offset(seg, r.get('sh', 0.0) + side * (r['hw'] - 1.2)); ll = lens(line); d = 7.5 + h32('kerb', r['id'], side, round(a)) % 50 / 10.0
                         while d < ll[-1] - 7.5:
                             (x, z), i = at(line, ll, d); hh = h32('kerb car', round(x * 2), round(z * 2))
                             f = unit(line[i + 1][0] - line[i][0], line[i + 1][1] - line[i][1])
@@ -1143,13 +1143,13 @@ def build(W, bounds):
                     elif LAMPS.get(ri):
                         # the map's own street lamps (highway=street_lamp) along this way: one at each, on its side, where
                         # the drawn kerb lets it stand (place_standing) — and no other on this way
-                        kerb = offset(seg, side * (r['hw'] + 0.6)); kl = lens(kerb)
+                        kerb = offset(seg, r.get('sh', 0.0) + side * (r['hw'] + 0.6)); kl = lens(kerb)
                         for sd, d in LAMPS[ri]:
                             if sd == side and a <= d <= b: LIGHT_SEEDS.append((kerb, kl, max(0.0, min(kl[-1], d - a)), side, r['id']))
                     elif r['cls'] in ('trunk', 'primary', 'secondary', 'tertiary') and r['tg'].get('lit') != 'no':
                         # else a light every LIGHT_EVERY along each walk's run (GUESSED), looked for from the way's line out
                         # on its side; where it stands is the drawn kerb's (place_standing)
-                        kerb = offset(seg, side * (r['hw'] + 0.6)); kl = lens(kerb); d = 9.0 if side > 0 else 31.0
+                        kerb = offset(seg, r.get('sh', 0.0) + side * (r['hw'] + 0.6)); kl = lens(kerb); d = 9.0 if side > 0 else 31.0
                         while d < kl[-1] - 2:
                             LIGHT_SEEDS.append((kerb, kl, d, side, r['id']))
                             d += LIGHT_EVERY
