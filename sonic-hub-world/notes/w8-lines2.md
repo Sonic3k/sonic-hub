@@ -89,3 +89,15 @@ are judged on whole bakes only.
 4. gardena-2112-att: still held (not looked at again; the pocket rule does not touch Imperial Hwy's join).
 5. The bench (obench.py) does not see jumps that come from a roadway's chain-wide narrowing; per-stretch narrowing
    (STRETCH_UNIT) not tried again.
+
+## 5. Browser and pictures on bake 8 (dist built 02:03)
+- PART=routes ROUTES=att-anza-1a,att-anza-2a,esa-att: 81/81 PASS (scratch chk-routes8.log).
+- Whole file ROUTES=att-hueoi: chk-all8.log (see the report).
+- Pictures: scratch after8/ (the conductor's round-7 list less the tunnel; before = /home/claude/esa/w7/merge/pics/after2,
+  i.e. main), side by side in cmp-top.png / cmp-eye.png. Hawthorne at 162nd St (4402) from above: before, the four
+  lane lines stepped sideways where the map's fifth lane began; after, the through lines run straight and the fifth lane
+  opens at the median as a left-turn pocket (its arrow a left arrow), the median narrowing beside it. Inglewood (4635)
+  and Hawthorne (6422): the yellow edge along the median runs on without the small jog. Artesia (5529): no visible
+  change from above at 62 m (0.77 m step now led over 30 m). From the driver's eye the four spots look as before — the
+  steps were 0.16–1.4 m and far ahead. Still wrong: Inglewood's "pair" at 6000 (two overlapping roadways where reality
+  has one with a double yellow), the bulge at Hawthorne × 190th St.
