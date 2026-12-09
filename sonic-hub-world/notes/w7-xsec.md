@@ -63,3 +63,26 @@ lanes are 7 m apart — the paved gore of the standard is not paved here).
   terminal). 8 terminals came out "FAIL" for the bench's own reason only (a short route's end on a lot found no node;
   #51 a short route that took another way) — mended (an end on a lot snaps to the map's nearest node, as route()'s
   plan does). Times: 25–60 s a terminal with the machine shared, up to 270 s in the I-105/I-405 knot (#0, #2).
+
+## 6. Resumed 9/12 09:00 (the server stopped 02:53) — the rule ON, whole bakes
+- Baseline (freeway's rule as it was, XSEC_ON=1 on b4000442's snapshot; scratch world-on, bake-on3.log): 37 held —
+  freeway's number reproduced. Their faults cluster at the Inglewood exit (2900, 3400), the Hawthorne exit
+  (3700, 4100), the Hawthorne entrance north (3950, 4250), I-405 joints (3000, 3400) and (3350, 3750), #51, #72, #65.
+  The bench on the same rule (scratch p-on, the terminals it reached before the stop) failed #79 and #76 with the
+  bake's own faults (the parapet the exit's path crosses at (2918, 3403) / (3727, 4097)).
+- 82d09c2 (rule on + aux + ties' sign + gore): whole bake (bake-final2): still 37 held, but the two exits clean; left:
+  the S12 merge (18 routes: the S between the connector's lane and the freeway's laid 70 m back over the gore, off the
+  connector's deck at (2245, 855)), the Inglewood Ave entrance north (6), the Hawthorne entrance north (joint slivers),
+  and the wheel sawn after the entrances. Open edges 0 → 1040 m (the gore's rails taken off a segment too many).
+- Mended (rule): at a terminal laid by design the car keeps the lane the ramp's lane becomes — the S wholly on the
+  freeway after an entrance's node, before an exit's; deck ends reach 3 dm past every joint (squared or not); a gore's
+  rail is taken off only where both its segments lie over the gore.
+- The bench was wrong once: with the lane hint read off the bake-10 (rule off) routes it passed #1 where the whole bake
+  with the rule on failed — the hint chose the connector's right lane, the whole route the left one. Now the hint reads
+  a bake's HELD_DUMP made with the rule on (BENCH_REF_ROUTES): it fails #1 as the bake did, and passes after the mend.
+
+## 7. The tunnel's approach seen from behind (bake 10's browser FAIL, now mine)
+The check's own code replayed in node on the tiles (scratch js/rays.mjs): 1737 rays from behind — the ground's
+underside (567) and the backs of walls and barriers 100–170 m off, seen past the END of a planted slope where the next
+stretch has a wall or a mouth (the slope's end, its guardrail's ends and the wall-top barrier's ends were open). Each
+end now closed by a face each way, 3 cm apart (tilework.js): 1737 → 1 on bake 10's tiles (a ray grazing a corner).
