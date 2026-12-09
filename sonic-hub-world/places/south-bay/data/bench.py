@@ -44,7 +44,7 @@ def load_world():
 def rule_key():
     h = hashlib.md5()
     for n in ('xsec.py', 'freeway.json', 'heights.py', 'heights_sys.py'): h.update(open(os.path.join(HERE, n), 'rb').read())
-    return h.hexdigest()[:10] + ('-on' if ON else '-off') + ('-aux%s-%s' % (os.environ.get('XSEC_HOLD', ''), os.environ.get('XSEC_SIGMA', '')) if ON and os.environ.get('XSEC_AUX', '1') == '1' else '')
+    return h.hexdigest()[:10] + ('-on' if ON else '-off') + ('-aux%s-%s' % (os.environ.get('XSEC_HOLD', ''), os.environ.get('XSEC_SIGMA', '')) if ON and os.environ.get('XSEC_AUX', '1') == '1' else '') + ('-bell%s' % os.environ.get('XSEC_REFLECT', '') if os.environ.get('XSEC_BELL') == '1' else '-side%s' % os.environ.get('XSEC_SIDE', ''))
 
 
 class _Stop(Exception): pass
@@ -81,6 +81,12 @@ def ref_routes():
         q = json.load(open(os.path.join(REF, 'routes', r['id'] + '.json')))
         P = q['pts']; out[r['id']] = [(P[2 * k] / 1000.0, P[2 * k + 1] / 1000.0) for k in range(len(P) // 2)]
     return out
+
+
+def ref_file(rid):
+    """the whole route's file the bench takes its speed from (bench-feel.mjs: the short route begins at the whole route's speed there)"""
+    d = os.environ.get('BENCH_REF_ROUTES') or os.path.join(REF, 'routes'); f = os.path.join(d, rid + '.json')
+    return f if os.path.exists(f) else None
 
 
 def through(node, R):
@@ -170,7 +176,7 @@ def one(W, k, T, out):
         hit = [q for q in WD.through_parapet(r, walls) if lo <= q[0] <= hi]
         if hit: row['faults'].append('the path crosses a parapet %d time(s) (at %s)' % (len(hit), ', '.join('%.0f m (%.0f, %.0f)' % (q[0] - s_n, q[1], q[2]) for q in hit[:4])))
         if r['outside'][0] > 1.0 and lo <= r['outside'][1] <= hi: row['faults'].append('the line leaves the pavement by %.2f m (at %.0f m)' % (r['outside'][0], r['outside'][1] - s_n))
-        made.append((row, r)); zones.append(dict(route=dict(r, id=row['ref']), s0=lo, s1=hi)); res['routes'].append(row)
+        made.append((row, r)); zones.append(dict(route=dict(r, id=row['ref']), s0=lo, s1=hi, whole=ref_file(rid), a=list(Q[0]))); res['routes'].append(row)
     if zones:
         with tempfile.NamedTemporaryFile('w', suffix='.json', delete=False) as f: json.dump(zones, f, separators=(',', ':')); name = f.name
         o = subprocess.run(['node', os.path.join(HERE, '..', '..', '..', 'tools', 'bench-feel.mjs'), name], capture_output=True, text=True); os.remove(name)
@@ -179,6 +185,7 @@ def one(W, k, T, out):
             row['feel'] = fz['m']; row['faults'] += fz['why']
     res['edge_open'] = [e for e in WD.EDGE_OPEN if math.hypot(e[0] - nx, e[1] - nz) < 300.0]; res['paving'] = dict(pav, **{'open edge m (parapet audit, 300 m)': round(sum(e[2] for e in res['edge_open']), 1)}) if res['edge_open'] else pav; res['paving_at'] = pav_at[:40]; res['described'] = [dict(kind=q['kind'], rows=len(q['line']), nose=q['nose']) for q in mine]
     res['fail'] = any(r['faults'] for r in res['routes']); res['secs'] = round(time.time() - t0, 1)
+    json.dump({row['ref']: r for row, r in made}, open(os.path.join(out, '%d-routes.json' % k), 'w'), separators=(',', ':'))   # (the short routes as made: to lay beside the whole ones)
     D_ = mine[0] if mine else T
     picture(tiles, walls, [r for _, r in made], D_, os.path.join(out, '%d.png' % k), res)
     picture(tiles, walls, [r for _, r in made], D_, os.path.join(out, '%d-near.png' % k), res, half=45.0, at=(D_.get('nose') or (D_['line'][-1] if D_.get('line') else D_['node'])))
