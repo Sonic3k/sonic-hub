@@ -97,3 +97,28 @@ c3821 8032 12 jumps → b8 0). Every roadway where (2) or (3) was needed: index.
   width and lanes): one entry, SEEN F — Inglewood Ave in Lawndale (33.8880, −118.3614), 18 m, 'bbcff', `seen`. Bench
   b7 lawndale-3859: routes pass; 20 line jumps there (the cross street's divided roadways and the 18 m way's ends) —
   to be looked at on the bake.
+
+## 7. Bakes 2 and 3 (the conductor's order) — index.json, whole map / corridor
+| audit | ai/w7 | bake 1 (outward ≤ 2 m) | bake 2 (order) | bake 3 (+ lines led across) |
+|---|---|---|---|---|
+| kerb steps > 0.3 m | 365 / 70 | 78 / 12 | 147 / 17 | 147 / 17 |
+| loose end | 336 / 52 | 63 / 7 | 70 / 10 | 70 / 10 |
+| jump | 301 / 26 | 421 / 30 | 681 / 48 | 497 / 42 |
+| off paving | 416 / 81 | 108 / 18 | 153 / 28 | 150 / 28 |
+| on raised | 356 / 62 | 41 / 4 | 52 / 8 | 52 / 8 |
+| crossing | 35 / 3 | 18 / 4 | 25 / 4 | 25 / 4 |
+| roadways short of room (new) | — | — | 79 / 7 | 79 / 7 |
+| routes | 45 / 7 held | 47 / 5 | 47 / 5 | 47 / 5 |
+- Bake 3's 79 roadways short of room: 61 still bulge their outer kerb (1–5.7 m: the map's two lines of Rosecrans
+  Ave, Torrance Blvd, Prairie Ave, Hawthorne Blvd at 190th St … lie closer than two roadways and a pocket need) —
+  the list is in NEED-CONDUCTOR.md "kerb-to-kerb to be seen". The kerb steps left are those bulges (and the T's).
+- A roadway's lanes are narrowed over its whole chain of ways (onr, across crossings): on Hawthorne Blvd that is
+  126 ways, 3.05 m lanes over its length for one short crossing (190th St). A stretch between real changes would be
+  the better unit — left.
+- Jumps left on the corridor (bake 3): Inglewood Ave's join (3115–3122, 6000) ×6 (the divided pair's beginning, item
+  3: not done); Artesia Blvd × Inglewood (3080.6, 5526–5529) ×4; Hawthorne Blvd at 6422 ×8 and near 190th St
+  (3836–3839, 7100–7113) ×8 — lane lines stepping at a T / a crossing where two ways are laid off their line by
+  different amounts (the lead-across is only between crossings — tried on the bench, not baked); (3111.7, 4634.7) ×2;
+  the 18 m seen way in Lawndale (3114, 3842/3877) ×2; Mariposa (161.8, −80.5), (266.1, −76.5) — not traced.
+- standing: street light 0/0/0 (bake 1's one light at (869.2, 741.7) is gone); pier column EDGE 27/9 → 33/14, pier
+  column (rail) 13/8 → 14/9 → NEED-CONDUCTOR. frontage things on paving 4 → 4.
