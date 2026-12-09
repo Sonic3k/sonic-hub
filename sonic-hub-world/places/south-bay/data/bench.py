@@ -71,6 +71,12 @@ def heights(W, fresh=False):
 
 def ref_routes():
     out = {}
+    if os.environ.get('BENCH_REF_ROUTES'):                                          # (a whole bake's HELD_DUMP: every route it built, offered or held — the lanes a route keeps with the rule as baked)
+        d = os.environ['BENCH_REF_ROUTES']; offered = {r['id'] for r in json.load(open(os.path.join(REF, 'routes.json')))}
+        for f in sorted(os.listdir(d)):
+            if f.endswith('.json') and f[:-5] in offered:
+                q = json.load(open(os.path.join(d, f))); P = q['pts']; out[q['id']] = [(P[2 * k] / 1000.0, P[2 * k + 1] / 1000.0) for k in range(len(P) // 2)]
+        return out
     for r in json.load(open(os.path.join(REF, 'routes.json'))):
         q = json.load(open(os.path.join(REF, 'routes', r['id'] + '.json')))
         P = q['pts']; out[r['id']] = [(P[2 * k] / 1000.0, P[2 * k + 1] / 1000.0) for k in range(len(P) // 2)]

@@ -1203,7 +1203,11 @@ def build(W, bounds):
                         turn = math.acos(max(-1.0, min(1.0, abs(sx * w1[0] + sz * w1[1]) / L1)))
                         need = (max(wl, wr) * math.tan(turn) + 0.2) * 10                 # (the cross-section put there must not cross the one before it within the deck: a fold)
                         w = next(((m * w1[0], m * w1[1]) for m in (2, 1) if need <= m * L1 <= room), None)   # (2 m where there is room, else 1 m: the same direction either way, which is all the page squares to)
-                        if w is None: counts['bridges: deck ends not squared: no room for it in the piece'] += 1; continue
+                        if w is None:
+                            counts['bridges: deck ends not squared: no room for it in the piece'] += 1
+                            if XS.ON and r.get('xs'):                                    # (xsec: … and not squared, it still reaches past the joint: bench #42, I-405 north at (3887, 4179), a 2-point piece between two)
+                                L_ = math.hypot(*w1); k_e = len(row) - 1 if e else 0; row[k_e] = [row[k_e][0] + int(round(3 * w1[0] / L_)), row[k_e][1] + int(round(3 * w1[1] / L_))] + row[k_e][2:]
+                            continue
                         d = cl[k] - math.hypot(*w) / 10 if e else cl[k] + math.hypot(*w) / 10
                         q = [row[e][0] - w[0], row[e][1] - w[1], int(round((HT.height(r['hp'], d) if r['hp'] else 0.0) * 100)), (row[e][3] & nb_[3] & 255 & ~16) | (row[e][3] & ~255)]   # (its bits those both its neighbours have: each of the two segments then has a parapet, a wall, a bridge, exactly where the one segment had — with the end's bits a ramp's first 2 m stood a parapet each side inside the freeway's lanes)
                         if e: row.insert(len(row) - 1, q)
@@ -1211,7 +1215,7 @@ def build(W, bounds):
                         counts['bridges: deck ends squared to the joint they share'] += 1
                         if XS.ON and r.get('xs'):                                        # (xsec: with the cross-section rule on, the two ends' points are the lanes' middles of two ways moved by two shifts, each rounded to decimetres: a sliver of 0.1 m opened at a joint — the bench, I-405 at (2991, 3410), a wheel with no deck. Each end reaches 2 dm past the joint along w: the two overlap, no sliver)
                             L_ = math.hypot(*w)
-                            k_e = len(row) - 1 if e else 0; row[k_e] = [row[k_e][0] + int(round(2 * w[0] / L_)), row[k_e][1] + int(round(2 * w[1] / L_))] + row[k_e][2:]
+                            k_e = len(row) - 1 if e else 0; row[k_e] = [row[k_e][0] + int(round(3 * w[0] / L_)), row[k_e][1] + int(round(3 * w[1] / L_))] + row[k_e][2:]
                     SHEET[0][(i, j)]['f'].append([kind, (1 if bridge else 0) | (2 if r.get('xs', {}).get('surface') == 'asphalt' else 0), int(round(wl_h * 10)), int(round(wr_h * 10)), r['lanes'], int(round(run0[0] * 10))] + [v for q in row for v in q])
         run0 = [0.0]
         for k in range(len(pp) - 1):
@@ -2191,6 +2195,14 @@ def route(W, roads, service, S, spec):
             la, lb = lens(line), lens(lines_[k]); short = lb[-1] < 40.0 or la[-1] - la[min(marks[-1], len(la) - 1)] < 40.0   # (a piece too short for an S of its own on either side)
             vj = max(meta[k - 1].get('v', 10.0), meta[k].get('v', 10.0) if k < len(meta) else 10.0)   # (at speed a longer S: some 2.5 s of driving on either side)
             Da, Db = straight_cuts(line, la, lines_[k], lb, max(70.0, 2.5 * vj), max(70.0, 2.5 * vj), max(30.0, 2.5 * vj), short)
+            ra_ = seq[k - 1]['segs'][-1]['rec'] if seq[k - 1].get('segs') and seq[k - 1]['segs'][-1]['kind'] == 'r' else None; rb_ = seq[k]['segs'][0]['rec'] if seq[k].get('segs') and seq[k]['segs'][0]['kind'] == 'r' else None
+            if XS.ON and ra_ and rb_ and (ra_['cls'] == 'motorway') != (rb_['cls'] == 'motorway') and any(q['cls'] != 'motorway' and any(abs(v) > 0.5 for v in (q.get('xs') or {}).get('aux') or ()) for q in (ra_, rb_)):
+                # (xsec, round 7) a terminal laid by design (xsec.py aux): at the node the ramp's lanes ARE the freeway's
+                # outer lanes, side by side up to the nose — so the car does not cut across the gore: an entrance's S lies
+                # wholly on the freeway after the node (A cut back 5 m), an exit's wholly on the freeway before it (B cut
+                # 5 m): the car keeps the lane the ramp's lane becomes (bake: 18 routes over the gore of the S12 merge)
+                L0 = 2.0 * max(70.0, 2.5 * vj)
+                Da, Db = (5.0, min(L0, 0.45 * lb[-1])) if rb_['cls'] == 'motorway' else (min(L0, 0.45 * (la[-1] - la[min(marks[-1], len(la) - 1)])), 5.0)
             # The S lies where the two pieces' pavements are one: where it runs more than 0.8 m off the union of the
             # pavements of the pieces it joins (theirs, the legs before and after, and the ways that meet them at their
             # ends), it is moved on — cut back less along A, laid further along B — to the first that keeps within 0.5 m
