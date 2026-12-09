@@ -6,3 +6,7 @@ shots/
 
 # the OpenStreetMap data the South Bay world is baked from: fetched by places/south-bay/data/fetch.py
 places/south-bay/data/osm/
+
+# the OpenStreetMap data and the elevation tiles the Cebu world is baked from: fetched by places/cebu/data/fetch.py and terrain.py
+places/cebu/data/osm/
+places/cebu/data/dem/
