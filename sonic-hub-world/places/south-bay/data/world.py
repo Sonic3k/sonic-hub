@@ -1113,7 +1113,7 @@ def build(W, bounds):
                 pairs = [(others[0], 0, False)]
             for q, keep, third in pairs:
                 if not ((e == 0 and q['nd'][-1] == n) or (e == -1 and q['nd'][0] == n)): continue
-                if (r['id'], 0 if e == 0 else 1) in XS.NOTAPER: counts['freeway: joins at a bend over 15°, no taper into it'] += 1; continue
+                if (r['id'], 0 if e == 0 else 1) in XS.NOTAPER: counts['freeway: joins at a bend over 15°: the deck tapered, no lane (xsec2)'] += 1   # (xsec2: the DECK tapers into the bend as anywhere — no lane does, xsec.usable — : left squared, its edge stepped half a lane at 13 joins with the rule on)
                 qy = HT.height(q['hp'], q['cl'][-1] if e == 0 else 0.0) if q.get('hp') else 0.0
                 if abs(qy - ys[e]) > 0.15: continue
                 mine_, theirs_ = ends_w(r, 0.0 if e == 0 else r['cl'][-1]), ends_w(q, q['cl'][-1] if e == 0 else 0.0)
@@ -1912,22 +1912,27 @@ def xs_shifts(s, p):
         d_ = q['cl'][k] + (q['cl'][k + 1] - q['cl'][k]) * t; lo_, hi_ = XS.usable(q, d_)
         out.append(sg * XS.shift_at(q, d_)); BOUNDS[len(out) - 1] = (lo_ - XS.shift_at(q, d_), hi_ - XS.shift_at(q, d_)) if sg > 0 else None
     return out
-LANE_HINT = [None]                                                                 # (data/bench.py only: (point, right) → the whole route's offset right of the map's line there, or None)
+LAID_NOCUT = os.environ.get('XSEC_NOCUT') == '1'                                   # (xsec2, tried: no exit/entrance cut of a ramp laid by design — whole bake n4: 25 held against n3's 21, new faults at (3273, 3652); off)
+LANE_HINT = [None]                                                               # (data/bench.py only: (point, right) → the whole route's offset right of the map's line there, or None)
 BOUNDS = {}                                                                        # (xs_shifts: for each point of the piece last asked, the lanes a car may keep to there, about the shift)
 
-def fwy_offsets(pts, sidx, los, before, after, xsh=None, xbd=None):
+def fwy_offsets(pts, sidx, los, before, after, xsh=None, xbd=None, skip_in=0, skip_out=0):
     """A freeway's lane, point by point (metres right of its line). The car comes in on the side it joined by (before:
     +1 the right, −1 the left), keeps that lane, and moves over one lane at a time to the side it leaves by (after) —
     each move centred 300 m from the next, the last one centred 450 m before it leaves; then the whole is eased (a
     Gaussian, σ 45 m), so that a move takes some 150 m: five seconds at 65 mph, as a driver does it."""
     cl = lens(pts); L = cl[-1]; lo0, lo1 = los[sidx[0]], los[sidx[-1]]
     r_in = 0 if before >= 0 else len(lo0) - 1; r_out = 0 if after >= 0 else len(lo1) - 1   # lanes counted from the right
+    # (xsec2) a lane the map adds at an entrance (drops at an exit) for less than the lane change needs: the car comes in on
+    # (leaves from) the through lane beside it — its S was laid on the ramp's side-by-side stretch (xsec.py xs['skip'])
+    # — on that way only (counted from its side, the next way's lanes are one fewer: the same lane there is the outermost)
+    sk0 = (1 if before >= 0 else -1) if skip_in and len(lo0) > 1 else 0; sk1 = (1 if after >= 0 else -1) if skip_out and len(lo1) > 1 else 0
     m = abs(r_out - r_in); sg = 1 if r_out > r_in else -1
     end = max(0.35 * L, L - 450.0); gap = min(300.0, (end - min(300.0, 0.2 * L)) / max(1, m))
     centres = [end - gap * (m - 1 - c) for c in range(m)]
     raw = []
     for i, d in enumerate(cl):
-        lo = los[sidx[i]]; r = max(0, min(len(lo) - 1, r_in + sg * sum(1 for c in centres if d >= c))); o_ = lo[len(lo) - 1 - r]; bd_ = xbd[i] if xbd else None
+        lo = los[sidx[i]]; r = max(0, min(len(lo) - 1, r_in + sg * sum(1 for c in centres if d >= c) + (sk0 if sidx[i] == sidx[0] and sk0 and sidx[i] != sidx[-1] else 0) + (sk1 if sidx[i] == sidx[-1] and sk1 and sidx[i] != sidx[0] else 0))); o_ = lo[len(lo) - 1 - r]; bd_ = xbd[i] if xbd else None
         if LANE_HINT[0] is not None:                                               # (the bench, data/bench.py: the lane the whole route kept here, read off the last bake's line)
             a_, b_ = pts[max(0, i - 2)], pts[min(len(pts) - 1, i + 2)]; o_ref = LANE_HINT[0](pts[i], right(unit(b_[0] - a_[0], b_[1] - a_[1])))
             if o_ref is not None: o_ = min(lo, key=lambda v: abs(v - o_ref))
@@ -2277,7 +2282,12 @@ def route(W, roads, service, S, spec):
         for _ in range(max(130, int(130 * (vleg / 12.0) ** 2))): offs = [offs[0]] + [pin[i] if i in pin else (offs[i - 1] + 2 * offs[i] + offs[i + 1]) / 4 for i in range(1, len(offs) - 1)] + [offs[-1]]
         if pin:                                                                    # (… and the corner that leaves at the island's end is rounded: a hand does not snap the wheel over)
             for _ in range(24): offs = [offs[0]] + [(offs[i - 1] + 2 * offs[i] + offs[i + 1]) / 4 for i in range(1, len(offs) - 1)] + [offs[-1]]
-        if fwy[k] and q['segs'][0]['rec']['cls'] == 'motorway': offs = fwy_offsets(pts, sidx, los, before, after, xsh, xbd)
+        if fwy[k] and q['segs'][0]['rec']['cls'] == 'motorway':
+            _rp = seq[k - 1]['segs'][-1]['rec'] if k > 0 and seq[k - 1].get('segs') and seq[k - 1]['segs'][-1]['kind'] == 'r' else None
+            _rn = seq[k + 1]['segs'][0]['rec'] if k + 1 < len(seq) and seq[k + 1].get('segs') and seq[k + 1]['segs'][0]['kind'] == 'r' else None
+            sk_in = bool(XS.ON and _rp and _rp['cls'] != 'motorway' and ((_rp.get('xs') or {}).get('skip') or {}).get(1))
+            sk_out = bool(XS.ON and _rn and _rn['cls'] != 'motorway' and ((_rn.get('xs') or {}).get('skip') or {}).get(0))
+            offs = fwy_offsets(pts, sidx, los, before, after, xsh, xbd, sk_in, sk_out)
         N = normals(pts); line_k = [(x + nx * o, z + nz * o) for (x, z), (nx, nz), o in zip(pts, N, offs)]
         if vleg >= 15.0 and len(line_k) > 40:                                       # at 35 mph and more the map's small kinks are eased further (some 8 m either way: a 3° kink at 40 mph pushed the car sideways at 5 m/s³); the ends stay put
             sm = list(line_k)
@@ -2320,7 +2330,8 @@ def route(W, roads, service, S, spec):
             # lane and back out where the 405 lets off for Hawthorne Blvd.
             ra = seq[k - 1]['segs'][-1]['rec'] if seq[k - 1].get('segs') and seq[k - 1]['segs'][-1]['kind'] == 'r' else None
             rb = seq[k]['segs'][0]['rec'] if seq[k].get('segs') and seq[k]['segs'][0]['kind'] == 'r' else None
-            if ra and rb and ra['cls'] == 'motorway' and rb['cls'] != 'motorway':
+            laid_ = lambda q_: XS.ON and bool((q_.get('xs') or {}).get('aux')) and any(abs(v_) > 0.5 for v_ in q_['xs']['aux'])   # (xsec2: a ramp laid by design at its terminal — xsec.py aux — does not cross the freeway's lanes: its line is a lane from the node; cut where its blend bends, the S was joined to a straight run-on of it, 0.5 m off the real lane — the Hawthorne Blvd exit, 3.07 m/s³)
+            if ra and rb and ra['cls'] == 'motorway' and rb['cls'] != 'motorway' and not (LAID_NOCUT and laid_(rb)):
                 la_ = lens(line); q0 = at(line, la_, max(0.0, la_[-1] - 10.0))[0]; ta_ = unit(line[-1][0] - q0[0], line[-1][1] - q0[1])
                 Bk = lines_[k]; lbk = lens(Bk); sd = 1 if turns[k - 1] >= 0 else -1      # (the side it leaves by: right, or left)
                 off = lambda pt: sd * ((pt[0] - line[-1][0]) * -ta_[1] + (pt[1] - line[-1][1]) * ta_[0])   # (> 0: beyond the car's lane, on that side)
@@ -2337,7 +2348,7 @@ def route(W, roads, service, S, spec):
                         return -sd * ((hb(i2) - hb(i) + math.pi) % (2 * math.pi) - math.pi) if i2 is not None else 0.0
                     while j < len(Bk) - 2 and lbk[j] < 120.0 and lbk[-1] - lbk[j] > 40.0 and back(j) > math.radians(0.5): j += 1
                     if j < len(Bk) - 1 and lbk[j] < 120.0 and lbk[-1] - lbk[j] > 30.0: lines_[k] = Bk[j:]
-            if ra and rb and ra['cls'] != 'motorway' and rb['cls'] == 'motorway':
+            if ra and rb and ra['cls'] != 'motorway' and rb['cls'] == 'motorway' and not (LAID_NOCUT and laid_(ra)):
                 # The same where a ramp joins: the map ends it at the freeway's middle line, its last stretch across the
                 # lanes. Its line ends where it reaches the car's lane (the side it joins from: turns), and before the bend
                 # that leads it across (turning away from its side by more than half a degree in 10 m). Where the ramp from
@@ -2372,6 +2383,15 @@ def route(W, roads, service, S, spec):
                     if jx and Tm.get('nose') and math.hypot(Tm['node'][0] - jx[0], Tm['node'][1] - jx[1]) < 1.0 and Tm['ramp']['way'].split('#')[0] in (ra_['id'].split('#')[0], rb_['id'].split('#')[0]):
                         back = 5.0                                               # (tried: back to 8 m short of the nose — bake t4: the S cut over the gore at the Inglewood Ave and I-105 entrances north; left at 5 m)
                 Da, Db = (min(back, 0.45 * (la[-1] - la[min(marks[-1], len(la) - 1)])), min(L0, 0.45 * lb[-1])) if rb_['cls'] == 'motorway' else (min(L0, 0.45 * (la[-1] - la[min(marks[-1], len(la) - 1)])), min(back, 0.45 * lb[-1]))
+                # (xsec2) where xsec.py laid the ramp's lane as the freeway's line offset for a side-by-side stretch as long
+                # as the lane change needs (xs['side']: an entrance's before its node, an exit's after it), the S lies THERE,
+                # on that stretch — both lanes paved side by side, the auxiliary lane — and 5 m into the freeway's side:
+                # laid on the freeway past an entrance's node it ran off the freeway's deck (no lane beside there) — bake n1,
+                # the Inglewood Ave entrance north, 78 wheels on no deck and 3.75 m/s³
+                rmp = ra_ if rb_['cls'] == 'motorway' else rb_; sl = ((rmp.get('xs') or {}).get('side') or {}).get(1 if rmp is ra_ else 0)
+                if sl:
+                    la0 = la[-1] - la[min(marks[-1], len(la) - 1)]
+                    Da, Db = (min(sl, 0.9 * la0), min(5.0, 0.45 * lb[-1])) if rmp is ra_ else (min(5.0, 0.45 * la0), min(sl, 0.9 * lb[-1]))
             # The S lies where the two pieces' pavements are one: where it runs more than 0.8 m off the union of the
             # pavements of the pieces it joins (theirs, the legs before and after, and the ways that meet them at their
             # ends), it is moved on — cut back less along A, laid further along B — to the first that keeps within 0.5 m
