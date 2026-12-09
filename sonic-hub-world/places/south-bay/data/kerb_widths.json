@@ -1,0 +1,4 @@
+{"note": "(round 7, oneway) a stretch's kerb-to-kerb width, where it is known: DATA, each marked `seen` (on what, when) or `guess`. world.py reads it before anything else of a street's width: the way of that street whose line passes within 15 m of the point is laid at that width with those lanes (left kerb to right kerb, looking along the way: b against, c the middle turn lane, f with it), and the stretch rule carries it along the stretch (the nearest seen). The conductor adds what he sees (w7/NEED-CONDUCTOR.md, 'kerb-to-kerb to be seen').",
+ "widths": [
+  {"street": "Inglewood Avenue", "lat": 33.8880, "lon": -118.3614, "kerb_to_kerb": 18.0, "lanes": "bbcff", "src": "seen", "seen": "w7/ref/SEEN.md F (satellite, 8/12/2026; by eye, in lane widths of 3.66 m): straight parallel kerbs, about 18 m, two lanes each way and a painted middle turn lane"}
+ ]}

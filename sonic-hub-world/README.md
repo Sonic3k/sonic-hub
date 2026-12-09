@@ -199,7 +199,14 @@ load, and what a frame may cost is checked.
   (`f`) may lie below 0, its flag bit 24 saying it is covered (a tunnel) and bit 25 that a portal stands there.
 - **Streets.** One set of rules lays out every street of a world, the way California lays its streets out
   (`places/<id>/data/streets.py`; the rules are at its head): the lanes of each road from the map's `lanes` and
-  `turn:lanes`; a double yellow line between opposite ways, the two-way left-turn lane's solid-and-broken pair,
+  `turn:lanes` — and one width per stretch: the ways of a two-way street that go on one into the next (also across a
+  crossing where its through lanes are the same either side, by two lanes at most) are laid as wide as the widest of
+  them, or as a measured width the stretch has (`WIDTHS`, the hotel place's), and each narrower way has the lanes it
+  lacks painted inside its kerbs — a missing right-turn lane as a shoulder behind a solid white edge line, the rest as
+  a flush median between two double yellow lines (CA MUTCD 2014 3B.03, 3B.06) — so the kerbs run straight past a turn
+  pocket and the through lanes keep their places (one-way roadways not yet: a divided road's pocket is cut into its
+  median and its outer kerb runs straight, which a roadway laid about the map's line cannot do; index.json
+  `street_audit` counts what is left); a double yellow line between opposite ways, the two-way left-turn lane's solid-and-broken pair,
   broken white lines between lanes going the same way (solid before a signal); where roads meet — several points on
   a divided road are one crossing — round corners, the crosswalks the map has (and one on each arm of a signal it
   has none for), a limit line before each, arrows in the lanes to turn from, the word STOP at a stop sign (a signal
@@ -223,12 +230,14 @@ load, and what a frame may cost is checked.
   (a way through the median from the one roadway to the other) has no centre line. Two yellow lines never cross: the
   bake counts every place where two touch other than one going on from the other, by kind (`yellow lines that cross:
   …` in index.json `streets`; the one kind that is right is a street turning a corner where nothing crosses it, its
-  centre line turning with it), and the checks hold the faults and the tiles' X's to 0. What a place knows that the map
+  centre line turning with it), and the checks hold the faults and the tiles' X's to 0. A railway across a street at
+  grade (the map's `railway=level_crossing` on it): on each approach a stop line 15 ft from the track and the RXR legend
+  in each lane between two 24-in transverse lines 50 ft apart (CA MUTCD 2014 Part 8, Figures 8B-6, 8B-7). What a place knows that the map
   does not goes in
   as a short list in `world.py`: `STRIPES` (a street's lanes, by stretch), `WIDTHS` (kerb to kerb, with its parking
   strips — the whole street or stretch by stretch, a way of it cut where a stretch begins: `CUTS`, done after the heights
   so that nothing else moves), `SERVICE_HW` (a service way's width), `ISLANDS` (planted islands in a middle lane: the lane between an island's end and a crossing is then a
-  pocket to turn left from), `CROSSWALKS` (one in mid-block), `DRIVES`, `TREES`, `TREE_KIND` and `TREE_BACK`,
+  pocket to turn left from; an island is not roadway — its own street's paving does not cut it, and its palms stand on it), `CROSSWALKS` (one in mid-block), `DRIVES`, `TREES`, `TREE_KIND` and `TREE_BACK`,
   `MEDIAN_W` (by stretch), `MEDIANS` (a median's bed and what stands in it: Continental's bark mulch and figs),
   `WALKS` (a walk's width where a photograph shows it, by stretch and side). The script counts what must never be — a limit line inside a crosswalk, a corner whose outline crosses
   itself, a centre line that steps between two ways — and the checks hold the tiles to it.
@@ -282,6 +291,22 @@ load, and what a frame may cost is checked.
   crossing whose outline crosses itself is paved as the union of what is road there (its arms' roadways, what lies
   behind each round corner, the room between a divided road's roadways), not as the hull of its points. index.json
   `streets` counts it all; the checks hold the square metres on a roadway, the cars on one and the hulls to 0.
+- **What stands along the streets** (`places/<id>/data/standing.py`, round 7). A street light, a STOP sign's post and a
+  signal pole are placed from the kerb that is DRAWN — the walk strip's own kerb, or a corner's — never from a way's
+  line plus a number: the thing's face 0.45 m behind the kerb's face (AASHTO's lateral offset, 1.5 ft — from memory, not
+  read), a sign's plate and a signal's own head 2 ft from it (CA MUTCD 2A.19, 4D.16); on a walk it leaves 1.2 m clear beside it (PROWAG
+  R302.3), else it stands at the walk's back, else behind the walk; then it is tested against every surface a car is
+  driven on at its height (street, the paving where streets meet, a service way or lot aisle, a deck) and against the
+  buildings, and a thing with no legal place within its reach is not built (index.json `standing.placing`, `not_built`).
+  Lights stand where the map has `highway=street_lamp` (then only there on that street), else every 44 m (GUESSED) on
+  the walks of the bigger streets, their arm over the road; where a wooden utility pole stands by the kerb (frontage.py
+  `poles_of`, the one place they are read) the light's arm hangs on it. A signal's pole stands on its approach's far
+  right, its heads facing that approach only, 40–180 ft past its limit line (CA MUTCD 4D.11, 4D.13, 4D.14), its arm out
+  over that approach's lanes; an approach with no such place gets none. Trees and palms (every rule's) are moved off a
+  roadway's edge up to 2 m, or not planted. The bake then audits EVERY standing thing of the tiles the same way —
+  `standing.kinds[kind]`: IN a roadway, EDGE within 0.45 m of one, WALK leaving less than 1.2 m, `[whole map, corridor]`.
+  Each signal's yellow is its approaches' posted speed's in CA MUTCD Table 4D-101.b(CA) (index.json `yellow`,
+  `engine/world/signals.js`): the green gives what the yellow takes, the round stays 64 s.
 - **Bridges.** The freeways, their ramps and the streets that bridge them are drawn from their lines and heights
   (`data/heights.py`: every height a guess by rule, its numbers from Caltrans' Highway Design Manual). The heights are
   ONE linear programme (`data/heights_sys.py`) — one height per node of the map, every crossing's clearance, every
@@ -334,6 +359,73 @@ load, and what a frame may cost is checked.
   that meet with a gap, decks that fold over themselves, decks of ways that join lying over one another more than 3 cm
   apart, ramp ends off the height of what they join, and clearances (after every rule that moves a height) short over
   another deck or over a way on the ground.
+- **Buildings and what stands along the streets** (round 7, `data/frontage.py`). The map's facts about every building
+  are read once into one row each — what it is (`building`, `shop`, `amenity`, `office`, `craft`, `tourism`), the land
+  use it stands in and what adjoins it (a car park before it, a fuel station's ground, the freeway's land), storeys,
+  height, `roof:shape`, `roof:colour`, `building:colour`, name, number — each value marked `map` or `guess: <the rule>`
+  (the bake writes the table: `data/frontage_table.csv.gz`). Where the map is silent, what the conductor saw on that
+  stretch (`data/frontage_seen.json`, from Street View and the satellite picture, words only) gives the kinds, colours,
+  roofs and what lines the backs of homes there. A building's KIND comes from what it is, never from its size alone:
+  ranch house, terraced home, flats, shop at the back of the walk, strip mall, petrol kiosk (and the canopy on
+  columns over its pumps), industrial shed, office block, big store, utility shed, garage, a roof only — what the map
+  does not settle stays a plain building of its land use, counted. One builder a kind in `tilework.js` (the tile's
+  `bx`, one row beside each `b`: roof shape and pitch, colours, storeys, the front edge, a seed from the map id, flags,
+  the boards): a pitched roof is cut into rectangles over an outline square in itself (an L is two roofs), one point
+  over any other; within `DETAIL_M` (60 m) of a route offered or a place of the atlas the fine parts too — doors,
+  garage doors and drives, balconies, sign bands and parapets, a strip mall's covered walk, a big store's entrance —
+  and beyond only walls and roof. Names in plain letters (a 5 × 7 font of plain capitals, one plain colour a board, no
+  logo): on the sign band where the map names a shop (each at its point along the front), and listed on a pylon sign
+  at the way into a named centre's car park (or a car park seen with one). Beside the streets: `power=tower` and
+  `power=pole` (one reading, `poles_of`, which `poles` hangs lights on), the lines' wires hung as curves (a pole with no
+  mapped line wired to its nearest within a span — guessed), walls, fences and hedges by kind and `height` (a
+  fence's pickets only near a route), bus stops (post at the kerb, bench and shelter where the map says, the walk's
+  1.2 m kept), and along a main street the backs of homes walled or fenced as seen on that stretch (guessed). Each
+  standing thing is tested against the streets as the tiles draw them (roadway, deck, a walk's clear width) and moved
+  or left out; `index.json` `frontage` holds the audits (map and the two routes' corridor) and the same counts by the
+  rule before round 7 (`before`).
+- **Freeways' cross-sections and terminals** (round 7, `data/xsec.py`, facts in `data/freeway.json` marked seen /
+  guess; notes/w7-freeway.md). AS BAKED NOW (`xsec.SHIFTS`, `xsec.TABLE` False; `world.DESCRIBE_ONLY` True) no
+  carriageway is moved and the shoulders are the old ones — the rule below is in the code, measured by the audits,
+  and was baked (bakes 3–6) but held 37 routes; the terminals are described. The rule: every one-way freeway and ramp is laid from the map: its lanes (3.66 m, HDM 301.1) where
+  its `placement` puts them — or, where the map does not say, so that the edge away from a third way at a join (else
+  the left) runs on unbroken —; its shoulders by HDM Table 302.1; the two directions of one road kept the median's width
+  apart (I-405: 5 m, seen), the median paved with a concrete barrier down its middle where it is no wider than 12 m; a
+  lane added or dropped tapers as one lane on its own side at 50:1 (HDM 504.2(3)); lanes concrete, shoulders dark
+  asphalt. A ramp's lanes where it meets its freeway are the freeway's outer lanes, eased to their own place; where two
+  decks that meet at a node lie side by side each is drawn only on its own side of the line between them (a ramp to
+  its freeway's deck edge, two ramps to the middle between their lanes). The tiles' deck points lie on the lanes'
+  middle; a point's bits 32–39 / 40–47 say how far its lanes' left / right edge is drawn in, bit 31 a median barrier
+  on its left edge. `index.json` `xsec` audits it (steps at joins and terminals, the directions' paving overlapping,
+  lanes out of 3.3–4.0 m) and `xsec_steps` lists each step.
+  **Terminals** (`index.json` `terminals`, for the paint of entrances and exits): one entry for every place a ramp
+  meets its freeway or another ramp at a node and the two lie side by side —
+  `kind` (`entrance`, `exit`, `ramps join`, `ramps part`), `node` [x, z] (where the map's lines meet), `side` (the side
+  of the main road the ramp is on: `right` / `left`), `main` {way, name, ref, lanes} (the freeway, or the other ramp),
+  `ramp` {way, name, lanes}, `side_by_side` [x, z] (on the ramp's near lane edge, where its lanes stop overlapping the
+  main road's and begin to run beside them — null if they never overlap), `nose` [x, z] and `nose_main` [x, z] (the
+  physical nose: where the two travelled ways' edges are 7.0 m apart — HDM 504.2's 23-ft point; on the ramp's near lane
+  edge and on the main road's lane edge), and polylines ordered from the node outwards, every point world [x, z]:
+  `line` (the line the two surfaces share: the main freeway's deck edge, or the middle between two ramps' lanes),
+  `main_lane_edge` (the main road's lanes' edge facing the ramp — where its edge line or the dotted lane line goes),
+  `ramp_lane_edge` (the ramp's lanes' edge facing the main road), `ramp_outer_edge` and `main_outer_edge` (the two
+  outer edges: the ramp's lanes' far edge, and the main road's lanes' far edge). Points are taken every ~6 m along
+  the ramp, out to 250 m from the node, where the two run within 12 m of each other or the ramp is drawn in.
+- **The paint of entrances and exits, and the freeway's signs** (round 7, `data/paint.py`; notes/w7-paint.md). Laid
+  by the bake ONLY from the terminals' descriptions and the decks as the tiles draw them, so it follows the decks
+  wherever they are laid (CA MUTCD Part 3 = MUTCD 2009 3A.05, 3A.06, 3B.04, 3B.05, 3B.24, Figures 3B-8 B and 3B-9 C, read;
+  the sizes of signs GUESSED). No deck line is painted where it lies on another road's lanes (a deck point's bits 51 /
+  52: no left / right edge line on a segment with either end flagged; a tile's `fn` [piece, segment, …]: a ramp's lane
+  lines left out); at each terminal from the taper's end to the theoretical gore a dotted line (an exit's edge-line
+  extension 2 ft in 8, an entrance's lane line 3 ft in 12), from there to the physical nose two wide solid white
+  channelizing lines with white chevrons between them, their points towards the traffic that comes. A tile's `fp`:
+  [colour 0 white / 1 yellow, then triangles x, z (cm in the tile), the deck's height (cm)] — the page lays them 0.4 cm
+  over the deck's lines. `fh`: deck pieces whose line between lanes 1 and 2 is the carpool lane's double wide white
+  line (the map's `hov:lanes` beginning `designated`). `fs`: the freeway's signs — [kind, x, z (cm), the road's height
+  (cm), its heading (0.1°), the post's distance from the lanes' edge (cm), words…], 0 the entrance package at an
+  on-ramp's foot, 1 an exit's overhead panel on one post with the next exit's advance panel, 2 the gore's EXIT panel;
+  tiles.js draws them, its letters in one function (`signFace`), plain letters, no shield. `index.json` `paint`: the
+  audits (lines on another road's lanes, edge lines across a ramp's mouth, terminals painted or not and why, loose ends,
+  paint off the decks, the signs' counts and the places no post could stand).
 - **Plants.** `engine/plants.js` builds every tree, palm, shrub and hedge of every place the way real-time worlds
   do: a crown is cards all the way in — sprays of leaves cut out by alpha (alpha test; alpha to coverage where the
   screen is multisampled) on its skin, fewer, bigger and darker ones in its shade, and nothing solid inside (the
@@ -452,7 +544,16 @@ load, and what a frame may cost is checked.
   in the parking structure and over the freeways), against the limits in `tools/route-feel.json` — the one place the
   checks read them from too. A route that fails is held: built, not offered (`index.json` `held`, with why — for the
   feel, the measure, its limit and where); `index.json` `feel` keeps each built route's measures. Without node the
-  bake fails; it never skips the measure.
+  bake fails; it never skips the measure. The red lights are measured over every start clock, not from 0 alone
+  (`reds()`, round 7): a drive is a function of its start clock, and where the car stands (the route's start, a stop
+  sign, a gate) it forgets how it came, so the route is driven in runs from each such place to the next, each from
+  start clocks every `red.step` (0.5 s) over the signals' whole 64 s round; a nose `red.line` (0.6 m) past a line on
+  red from any of them holds the route (the line, the signal, the run, the first clock, the speed, how many clocks;
+  `index.json` `feel.<id>.reds`, `route_audit`). The driving's own rule at a signal (`drive.js`): red, it stays
+  behind the line (CVC 21453); a yellow is decided once, when first seen — it stops if it can stand behind the line
+  braking at an ordinary 3.0 m/s² (the foot's push growing as it does), else goes on if at its speed the nose is over
+  before the red, else stops at its hardest 3.6 m/s² if that stands it behind the line, else goes on; gone on, it
+  keeps the speed that clears and is not stopped by the red (CVC 21452).
 - **On foot, and through doors.** Where a drive ends at a stall the page fades and he stands by the car — and *Tới
   ngay* (the panel) puts him at any spot of any built place, on foot, the car parked at the spot's stall when the moment
   has a car (none in 2015: he walked); *Xuống xe* gets him out where the car stands; from there

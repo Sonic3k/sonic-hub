@@ -1,0 +1,95 @@
+{
+  "about": "Facts about the freeways' cross-sections the map does not hold (round 7, worker freeway; xsec.py reads them). Each marked seen (on what, when) or guess.",
+  "lane": {
+    "w": 3.66,
+    "src": "HDM Index 301.1: 12 ft, the minimum lane width on freeways and ramps (read, dot.ca.gov chp0300)"
+  },
+  "shoulders": {
+    "src": "HDM Table 302.1, paved shoulder widths (read, dot.ca.gov chp0300-032020.pdf, 8/12/2026): freeways 4 lanes 5 ft / 10 ft, 6 or more lanes 10 / 10; 2 lanes -- / 8; freeway-to-freeway connections of one or two lanes 5 / 10, of three 10 / 10; single-lane and multilane ramps 4 / 8 ft",
+    "motorway": {
+      "1": [
+        1.22,
+        2.44
+      ],
+      "2": [
+        1.52,
+        3.05
+      ],
+      "3": [
+        3.05,
+        3.05
+      ]
+    },
+    "connector": {
+      "1": [
+        1.52,
+        3.05
+      ],
+      "3": [
+        3.05,
+        3.05
+      ]
+    },
+    "ramp": {
+      "1": [
+        1.22,
+        2.44
+      ]
+    },
+    "left_one_lane_src": "guess: Table 302.1 gives no left shoulder for a 2-lane freeway (one lane a direction): 4 ft as a ramp's"
+  },
+  "median": [
+    {
+      "ref": "I 405",
+      "w": 5.0,
+      "src": "seen: SEEN.md D and F (the conductor, satellite 8/12/2026 at 33.8930, -118.3645; Street View 9/2025): a dark paved strip about 5 m between the two directions' innermost lanes, a concrete barrier down its middle"
+    }
+  ],
+  "median_default": {
+    "w": 6.7,
+    "src": "guess: HDM Index 305.1(3)(a) — 22 ft, the minimum median 'where restrictive conditions prevail' (read); used where the map's two lines leave less"
+  },
+  "median_paved_max": {
+    "w": 12.0,
+    "src": "guess: two directions whose innermost lanes lie up to this far apart share one paved median with a barrier down its middle (two 10 ft shoulders, the barrier and room); further apart each keeps its own left shoulder and, where it is up, its parapet"
+  },
+  "median_barrier": {
+    "w": 0.6,
+    "h": 0.81,
+    "src": "guess: a Caltrans concrete barrier Type 60 is about 2 ft wide at its foot and 32 in high (Standard Plans A76A — from memory, not read)"
+  },
+  "median_near": {
+    "w": 30.0,
+    "src": "rule: two one-way carriageways of one ref, opposite in direction, whose lines lie within this of each other are the two directions of one road"
+  },
+  "taper": {
+    "ratio": 50.0,
+    "src": "HDM Index 504.2(3): a 50:1 (longitudinal to lateral) taper (read in the text by the survey; Figure 504.2A/B not legible)"
+  },
+  "surface": {
+    "lanes": "concrete",
+    "shoulders": "asphalt",
+    "src": "seen: SEEN.md D, F (I-405 at Inglewood: light grooved concrete lanes, dark asphalt shoulders and median strip); SEEN.md A (the first on-ramp's foot: dark old asphalt). The map's own `surface` on a way wins for its lanes.",
+    "ways": {
+      "38329836": {
+        "surface": "asphalt",
+        "src": "seen: SEEN.md A (Street View 11/2020 from the foot at 33.92876, -118.38522): dark old asphalt at the foot of the on-ramp to I-105 East from Atwood Way"
+      }
+    }
+  },
+  "widths": {
+    "about": "a ramp's width between its barriers where SEEN.md measured it: its shoulders are what is left beside its lanes, 1 : 2 left to right as Table 302.1's 4 / 8 ft",
+    "398789097": {
+      "w": 8.5,
+      "src": "seen: SEEN.md F (satellite 8/12/2026, 80 m up the first on-ramp from its foot, 33.92925, -118.38522): two lanes, about 8.5 m between the two barriers"
+    },
+    "398789099": {
+      "w": 8.5,
+      "src": "seen: as 398789097 (the same two-lane stretch, on its bridge)"
+    },
+    "38329837": {
+      "w": 8.0,
+      "src": "seen: SEEN.md A (satellite): the single curved elevated structure, about 8 m between barriers"
+    }
+  }
+}

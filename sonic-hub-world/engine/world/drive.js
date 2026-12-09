@@ -11,6 +11,16 @@ import { signalState, untilRed } from './signals.js';   // (not tiles.js: that b
 const WHEELBASE = 2.775, RATIO = 14.6;            // a 2014 Camry: metres between the axles; turns of the wheel per turn of the road wheels
 const AXLE = WHEELBASE / 2;                       // the car's middle is this far ahead of the axle the path belongs to
 const A_GO = 1.45, A_EASE = 1.7, A_HARD = 3.6, A_SIDE = 1.9;   // m/s²: pulling away, braking gently, braking hard, sideways in a bend
+const A_YELLOW = 3.0;                             // m/s²: the ordinary braking a yellow is timed for — 10 ft/s², ITE's rate behind Table 4D-102(CA)'s minimum yellows (from memory, not read); a 3.5 s yellow is over the line at this rate's go-on distance up to 21 m/s
+const J_BRAKE = 3.4, J_GO = 1.6;                  // m/s³: how fast the foot's push grows, on the brake and on the throttle
+const NOSE = 0.6;                                 // m: the nose is this far ahead of the line's point when the car stands at it — past it by more, it is over the line (the checks' measure, tools/route-feel.json red.line)
+/** the room a car at speed v (m/s), its push now a (m/s², + forwards), takes to stand still braking at A, the foot
+    pressing harder at J_BRAKE until it is there */
+function stopRoom(v, a, A) {
+  const tr = Math.max(0, (a + A) / J_BRAKE), v1 = v + a * tr - J_BRAKE * tr * tr / 2;
+  if (v1 <= 0) { let t = 0, x = 0, u = v, q = a; while (u > 0 && t < 5) { x += u * 0.01; u += q * 0.01; q = Math.max(-A, q - J_BRAKE * 0.01); t += 0.01; } return x; }
+  return v * tr + a * tr * tr / 2 - J_BRAKE * tr * tr * tr / 6 + v1 * v1 / (2 * A);
+}
 const OPEN = 120;                                 // m: a rise in the speed the foot can reach that is narrower than this is not taken (gas, then brake again)
 
 /** route: what routes.json holds for one route → the same, ready for use */
@@ -64,6 +74,7 @@ export function setupDrive() {
     street: '', waiting: '', next: null, rpm: 700, gear: 'P', held: 0, stops: 0, gates: 0, progress: 0,
   };
   const passed = new Set();   // stop signs already obeyed
+  const yellow = new Map();   // a signal's line → what was decided when its yellow was first seen ('stop' or 'go'), until it is green again
   const at = (arr, f) => { const i = Math.min(R.n - 2, Math.max(0, Math.floor(f))), t = f - i; return arr[i] + (arr[i + 1] - arr[i]) * t; };
   const index = s => { let i = i0; while (i < R.n - 2 && R.s[i + 1] <= s) i++; while (i > 0 && R.s[i] > s) i--; i0 = i; return i + (s - R.s[i]) / Math.max(1e-6, R.s[i + 1] - R.s[i]); };
   function place() {
@@ -95,7 +106,7 @@ export function setupDrive() {
     return lowS - upS < OPEN ? { v: low, until: lowS } : null;
   }
   function setRoute(route, o = {}) {
-    R = route; i0 = 0; passed.clear(); hold = null; held = false;
+    R = route; i0 = 0; passed.clear(); yellow.clear(); hold = null; held = false;
     Object.assign(st, { phase: 'parked', s: o.s ?? 0, v: 0, lat: 0, dev: 0, acc: 0, wheel: 0, blink: 0, waiting: '', gear: 'P', held: 0, stops: 0, gates: 0, pitch: 0, roll: 0 });
     place(); st.street = streetAt(st.s); st.progress = 0;
   }
@@ -111,21 +122,35 @@ export function setupDrive() {
       if (st.auto) {
         want = Math.min(at(R.cap, f), at(R.cap, index(Math.min(R.length, st.s + st.v * 0.8))));   // and what the road asks a moment ahead
         // what lies ahead that may stop us: the end of the route, a red light, a stop sign not yet obeyed
-        let stopAt = R.length - 0.6, why = 'end';
+        let stopAt = R.length - 0.6, why = 'end', floor = 0;   // floor: gone on at a yellow, the least speed that is over the line before the red
         for (const c of R.ctl) {
           const d = c.at - st.s; if (d < -1.5 || d > 140) continue;
           if (c.kind === 1 || c.kind === 2) { if (!passed.has(c.at) && c.at < stopAt) { stopAt = c.at; why = c.kind === 2 ? 'gate' : 'stop'; } continue; }   // a stop sign; the arm at a parking structure's gate
-          // Red: stop. Yellow: go on only if the nose will be over the line before the red — at the speed it has now and
-          // the speed the road lets it have at the line (a turn just past the line slows it on the way there); else stop,
-          // and brake as hard as that takes. (The first rule went by the room to stop gently, and at 35 mph the car
-          // then came to the line a moment after the red: found by the checks when the limit lines moved, 26/11/2026.)
-          const sig = signalState(c.junction, c.group, time);
-          let halt = sig === 0;
-          if (sig === 1) { const vl = Math.min(st.v, at(R.cap, index(Math.min(R.length, Math.max(0, c.at))))); halt = (d + 0.6) / Math.max(0.5, (st.v + vl) / 2) > untilRed(c.junction, c.group, time) - 0.2; }
-          if (halt) { if (d > -0.5 && c.at < stopAt) { stopAt = c.at; why = 'red'; } }
+          // Red: stop (CVC 21453). Yellow (CVC 21452): decided ONCE, when the car first sees it — stop if it can at an
+          // ordinary rate (A_YELLOW); else go on if, at the speed it has, the nose is over the line before the red; else
+          // (a yellow shorter than its speed needs: 3.5 s at 45 mph) stop braking as hard as the car brakes (A_HARD) if
+          // that stands it behind the line; else go on. Gone on, it does not slow below the speed that has the nose over
+          // the line before the red (a turn past the line would slow it there): the decision is not taken back, and red
+          // does not stop a car that has gone on. (Round 7, worker lights: the rule before it weighed go or stop afresh at every step by
+          // an estimate of the time to the line that ran short as the car slowed for the turn past the line; it chose go,
+          // took it back 8.6 m before the line at 8.1 m/s, when stopping needed 4.0 m/s², and crossed 0.3 s into the red —
+          // att-esa at 1694 m from 8 of 16 start clocks.)
+          const sig = signalState(c.junction, c.group, time), was = yellow.get(c.at);
+          if (sig === 2) { yellow.delete(c.at); continue; }
+          if (sig === 1 && !was) {
+            const room = d - 0.35, clears = d + NOSE <= st.v * (untilRed(c.junction, c.group, time) - 0.3);
+            yellow.set(c.at, stopRoom(st.v, st.acc, A_YELLOW) <= room ? 'stop' : clears ? 'go' : stopRoom(st.v, st.acc, A_HARD) <= room ? 'stop' : 'go');
+          }
+          if (yellow.get(c.at) === 'go') {
+            const left = untilRed(c.junction, c.group, time) - 0.3;
+            if (d > -NOSE) floor = Math.max(floor, left > 0.05 ? Math.min(st.v, (d + NOSE) / left) : st.v);
+            continue;
+          }
+          if (d > -NOSE && c.at < stopAt) { stopAt = c.at; why = 'red'; }   // (not yet over the line: it stays behind it)
         }
         const room = stopAt - st.s, free = want;
         if (room < 160) want = Math.min(want, Math.sqrt(Math.max(0, 2 * A_EASE * 0.92 * Math.max(0, room - 0.35))));
+        want = Math.max(want, floor);
         // let go below the profile (it stood, or the line ahead held it down and now does not): the profile from here
         const holding = want < free - 0.3 || st.v < 0.05;
         if (held && !holding && st.v < free - 0.5) hold = holdFrom(st.s, st.v);
@@ -142,7 +167,7 @@ export function setupDrive() {
         let a = want > st.v ? Math.min(A_GO, (want - st.v) * 1.6) : Math.max(-A_HARD, (want - st.v) * 3.2);
         if (want < 0.4 && st.v < 1.6) a = Math.max(a, -(0.35 + st.v * 0.9));          // the last metre of a stop: the foot eases off the brake
         // a foot does not jump on a pedal: the push grows by so much a second (the brake faster than the throttle)
-        const most = (a < st.acc ? 3.4 : 1.6) * dt; st.acc += Math.max(-most, Math.min(most, a - st.acc)); st.v = Math.max(0, st.v + st.acc * dt);
+        const most = (a < st.acc ? J_BRAKE : J_GO) * dt; st.acc += Math.max(-most, Math.min(most, a - st.acc)); st.v = Math.max(0, st.v + st.acc * dt);
         st.lat += (0 - st.lat) * Math.min(1, dt * 0.9); st.dev += (0 - st.dev) * Math.min(1, dt * 2.5);
       } else {
         const gas = input.gas || 0, brake = input.brake || 0;
@@ -187,7 +212,7 @@ export function setupDrive() {
   /** the car standing where it was left, with no route (he went somewhere straight, and got in): x, z its middle, a the
       way its nose points (radians, atan2(dz, dx)), y the ground under it */
   function park(x, z, a, y = -0.02) {
-    R = null; i0 = 0; passed.clear(); hold = null; held = false;
+    R = null; i0 = 0; passed.clear(); yellow.clear(); hold = null; held = false;
     Object.assign(st, { phase: 'parked', s: 0, v: 0, lat: 0, dev: 0, acc: 0, wheel: 0, blink: 0, waiting: '', gear: 'P', held: 0, pitch: 0, roll: 0, x, z, heading: a, y, grade: 0, street: '', next: null, progress: 0 });
   }
   /** the speed the drive's own profile has at s: what the street and the bend allow there, and no more than lets the car
@@ -205,7 +230,7 @@ export function setupDrive() {
     if (!R) return st;
     s = Math.max(0, Math.min(R.length - 30, s)); i0 = 0;
     for (const c of R.ctl) if ((c.kind === 1 || c.kind === 2) && c.at <= s + 0.5) passed.add(c.at);
-    const v = speedAt(s); hold = null; held = false;
+    const v = speedAt(s); hold = null; held = false; yellow.clear();
     Object.assign(st, { s, v, acc: 0, lat: 0, dev: 0, held: 0, waiting: '', phase: 'driving', gear: 'D' });
     const f = place(), kappa = at(R.k, f);
     st.wheel = Math.atan(WHEELBASE * kappa) * RATIO; st.roll = -v * v * kappa * 0.006; st.pitch = 0;

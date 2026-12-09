@@ -56,13 +56,33 @@ def surfaces(tiles, raw=False):
                     l0, l1, r0, r1 = at(i, -WL[i]), at(j, -WL[j]), at(i, WR[i]), at(j, WR[j])
                     _quad(out, ('deck', kind, wl + wr, ti, tj, fi, i), (l0[0], H[i], l0[1]), (l1[0], H[j], l1[1]), (r1[0], H[j], r1[1]), (r0[0], H[i], r0[1]), 0, 1, 0)
                 for bit, o, oj, s in ((1, -WL[i], -WL[j], -1), (2, WR[i], WR[j], 1)):
-                    on = (F[i] & bit) and (F[j] & bit); pa, pb = ph(i), ph(j)
+                    on = ((F[i] & bit) and (F[j] & bit)) or (FL[i] >> (28 if bit == 1 else 29)) & 1; pa, pb = ph(i), ph(j)   # (a rail on a deck's outer edge too: world.py rails_on_outer_edges)
                     if not (on and (pa > 0 or pb > 0)): continue
-                    A, B = at(i, o), at(j, oj); C, D = at(i, o - s * 0.45), at(j, oj - s * 0.45); E, G = at(i, o - s * 0.22), at(j, oj - s * 0.22)
+                    sh = s * 0.45                                                        # (a rail on an outer edge, and since round 7 a parapet too, stands just outside the paving: tilework.js)
+                    A, B = at(i, o + sh), at(j, oj + sh); C, D = at(i, o + sh - s * 0.45), at(j, oj + sh - s * 0.45); E, G = at(i, o + sh - s * 0.22), at(j, oj + sh - s * 0.22)
                     nx, nz = RX[i] * s, RZ[i] * s
                     tag = ('parapet', kind, wl + wr, ti, tj, fi, i)
                     _quad(out, tag, (C[0], H[i], C[1]), (D[0], H[j], D[1]), (G[0], H[j] + pb, G[1]), (E[0], H[i] + pa, E[1]), -nx * 0.9, 0.42, -nz * 0.9)
                     _quad(out, tag, (E[0], H[i] + pa, E[1]), (G[0], H[j] + pb, G[1]), (B[0], H[j] + pb, B[1]), (A[0], H[i] + pa, A[1]), 0, 1, 0)
+        for e in t.get('x', ()):                                                  # (a rail across a piece's end open to a drop: world.py rails_on_outer_edges; tilework.js t.x)
+            ax, az, bx, bz = e[0] / 10 + ox, e[1] / 10 + oz, e[2] / 10 + ox, e[3] / 10 + oz; l = math.hypot(bx - ax, bz - az)
+            if l < 0.01: continue
+            rx, rz = -(bz - az) / l, (bx - ax) / l; h = e[4] / 100 + (0 if raw else Y_STREET + 0.012); p = 0.86 * max(0, min(1, (h - (0 if raw else Y_STREET) - 0.25) / 0.75))
+            if p < 0.05: continue
+            tag = ('parapet', -1, 0.0, ti, tj, e[5], -1)
+            _quad(out, tag, (ax + rx * 0.45, h, az + rz * 0.45), (bx + rx * 0.45, h, bz + rz * 0.45), (bx + rx * 0.22, h + p, bz + rz * 0.22), (ax + rx * 0.22, h + p, az + rz * 0.22), rx * 0.9, 0.42, rz * 0.9)
+            _quad(out, tag, (ax + rx * 0.22, h + p, az + rz * 0.22), (bx + rx * 0.22, h + p, bz + rz * 0.22), (bx, h + p, bz), (ax, h + p, az), 0, 1, 0)
+        for c in t.get('d', ()):                                                  # (a crash cushion's barrels: world.py rails_on_outer_edges; tilework.js t.d) — their tops
+            h = c[0] / 100 + (0 if raw else Y_STREET + 0.012) + 0.9
+            for q in range(1, len(c) - 1, 2):
+                x, z = c[q] / 10 + ox, c[q + 1] / 10 + oz; r_ = 0.45
+                _quad(out, ('parapet', -2, 0.0, ti, tj, -1, q), (x - r_, h, z - r_), (x + r_, h, z - r_), (x + r_, h, z + r_), (x - r_, h, z + r_), 0, 1, 0)
+    for (ti, tj), t in tiles.items():                                                # (xsec: a terminal's paved gore — world.py gore_aprons —, 1 cm under the decks)
+        ox, oz = ti * T, tj * T
+        for gi, G in enumerate(t.get('ga', ())):
+            R_ = [(G[1 + 6 * k] / 10 + ox, G[3 + 6 * k] / 100 + (0 if raw else Y_STREET + 0.012), G[2 + 6 * k] / 10 + oz, G[4 + 6 * k] / 10 + ox, G[6 + 6 * k] / 100 + (0 if raw else Y_STREET + 0.012), G[5 + 6 * k] / 10 + oz) for k in range(G[0])]
+            for k, (a, b) in enumerate(zip(R_, R_[1:])):
+                _quad(out, ('deck', 1, 0.0, ti, tj, -1 - gi, k), a[0:3], b[0:3], b[3:6], a[3:6], 0, 1, 0)
     return out
 
 
