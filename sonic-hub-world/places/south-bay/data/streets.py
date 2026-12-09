@@ -57,6 +57,7 @@ SHORT = []                                             # (round 7, oneway) the r
 STRETCH_UNIT = False                                   # (round 7, oneway) lanes narrowed per stretch between crossings (True) or over the roadway's ways one into the next (False): True tried on the bench (b10) — crosswalks and lines off the paving at the crossings where the width changes, +15 / +12 on 46 spots; left off
 LEAD_MAX = float(__import__('os').environ.get('LEAD_MAX', '1.2'))                                         # (round 7, oneway) a line is led across no more than this (a bigger difference — a pocket's outer kerb pushed out by metres — is the shortfall the conductor is told of; leading it ran lines over corners and crosswalks: bench b11)
 POCKET_ADDED = __import__('os').environ.get('POCKET_ADDED', '1') == '1'    # (round 8, lines2) lanes a pair's roadway gains before a crossing are a pocket at the median (layout, SEEN.md H)
+TAPER_STEEP = float(__import__('os').environ.get('TAPER_STEEP', '0.2'))   # (round 8, lines2) the steepest a fitted taper may be (1:5; GUESSED)
 TAPER_FIT = __import__('os').environ.get('TAPER_FIT', '1') == '1'          # (round 8, lines2) a way's tapers fitted inside it (layout, below) — 0: as round 7 (the bench's baseline)
 INSET_LEAD = __import__('os').environ.get('INSET_LEAD', '1') == '1'        # (round 8, lines2) a left edge line led across a change of the median's inset (paint, below)
 LEAD_FROM = __import__('os').environ.get('LEAD_FROM', 'right')                   # (round 8, lines2) a lane is one thing across a joint, its lanes counted from the median outward (the conductor, 9/12): a lane added or dropped is added or dropped at the kerb side, the through lanes run straight on — 'right': round 7's count from the outer kerb
@@ -428,18 +429,20 @@ def layout(W, roads, service, drives=(), median_w=None, islands=None, crosswalks
     # fifth lane opens on the left about 47 m before the stop line, behind a solid white line; the same at W 190th St and
     # on Inglewood Ave by 161st St): the through lanes keep their places, the outer kerb runs straight. Where the map
     # gives such a way more lanes than the way it comes from and says nothing of their turns, the lanes it has more are
-    # left-turn lanes at its left — then laid as every pocket is (below).
+    # left-turn lanes at its left — then laid as every pocket is (below). Only where the lane is gained between two
+    # crossings (the joint it comes from is no crossing): across a crossing the lanes are another street's business.
     def xing0(n): return len({ri_ for ri_, _ in use[n]}) >= 2 and sum((k_ > 0) + (k_ < len(roads[ri_]['nd']) - 1) for ri_, k_ in use[n]) >= 3
     for ri, r in enumerate(roads):
         if not POCKET_ADDED or not ONEWAY or not r['oneway'] or not r.get('pair') or r['bridge'] or not r['name'] or r['cls'] in NOKERB or r['cls'].endswith('_link') or r.get('esa'): continue
         up, down = (1, 0) if r['rev'] else (0, 1)
-        if r['onr'][up] is None or not xing0(r['nd'][0 if down == 0 else -1]) or any(t - {'through'} for _, t in r['prof']): continue   # (only 'through' said — Hawthorne Blvd at 162nd St says its left lane is through: seen, it is the pocket)
+        if r['onr'][up] is None or xing0(r['nd'][0 if up == 0 else -1]) or not xing0(r['nd'][0 if down == 0 else -1]) or any(t - {'through'} for _, t in r['prof']): continue   # (only 'through' said — Hawthorne Blvd at 162nd St says its left lane is through: seen, it is the pocket)
         o = roads[r['onr'][up][0]]
         if not o['oneway'] or o['name'] != r['name']: continue
         n_r = sum(1 for d, _ in r['prof'] if d not in 'pqms'); n_o = sum(1 for d, _ in o['prof'] if d not in 'pqms' and not _left_only(_))
         add = n_r - n_o
         if not 1 <= add <= 2: continue
         idx = [i for i, (d, _) in enumerate(r['prof']) if d not in 'pqms']
+        r['_gained'] = list(r['prof'])
         for i in idx[:add]: r['prof'][i] = (r['prof'][i][0], {'left'})
         audit['lanes gained before a crossing made a pocket at the median'] += add
     for ri, r in enumerate(roads):
@@ -451,6 +454,8 @@ def layout(W, roads, service, drives=(), median_w=None, islands=None, crosswalks
         PL = (e[idx[lp]] - e[idx[0]]) if lp else 0.0; PR = (e[idx[-1] + 1] - e[idx[len(idx) - rp]]) if rp else 0.0
         if r['pair'] and PL:
             gq = sorted(m[1] for m in r['med'] if m[1] is not None and m[1] > -4.0)
+            if gq and r.get('_gained') and NOSE_W - (gq[len(gq) // 5] - PL / 2) > 0.01:   # (round 8, lines2) a gained lane made a pocket only where the median has the room for it: else the map's lanes stand as they were
+                r['prof'] = r.pop('_gained'); audit['lanes gained before a crossing left as mapped (no room in the median)'] += 1; continue
             if gq: r['_need'] = max(0.0, NOSE_W - (gq[len(gq) // 5] - PL / 2)); audit['pockets cut into a median'] += 1
             r['inset'] = 0.0
         r['sh'] = PR / 2 - PL / 2
@@ -544,7 +549,15 @@ def layout(W, roads, service, drives=(), median_w=None, islands=None, crosswalks
     for r in roads:
         if 'tz' not in r or not TAPER_FIT: continue
         L = r['cl'][-1]; a0 = r['tz'][0] or abs(r['hwe'][0] - r['hw']) > 1e-6; a1 = r['tz'][1] or abs(r['hwe'][1] - r['hw']) > 1e-6
-        t0, t1 = r['tap']
+        t0, t1 = r['tap']; own = (r['sh'] - r['hw'], r['sh'] + r['hw'])
+        if a0 and a1 and t0 + t1 > L: k = L / (t0 + t1); n0, n1 = t0 * k, t1 * k
+        elif a0 and not a1 and t0 > L: n0, n1 = L, t1
+        elif a1 and not a0 and t1 > L: n0, n1 = t0, L
+        else: continue
+        dmax = max([abs(r['ee'][0][q] - own[q]) / max(n0, 0.1) for q in (0, 1)] * a0 + [abs(r['ee'][1][q] - own[q]) / max(n1, 0.1) for q in (0, 1)] * a1)
+        if dmax > TAPER_STEEP: audit['short ways whose taper could not be fitted (steeper than 1:%g)' % (1 / TAPER_STEEP)] += 1; continue   # (a step of metres — a pocket's bulge — over a few metres would bend the kerb onto the median: left as before)
+        r['tap'] = [n0, n1]; audit['tapers fitted into a short way'] += 1
+        continue
         if a0 and a1 and t0 + t1 > L: k = L / (t0 + t1); r['tap'] = [t0 * k, t1 * k]; audit['tapers fitted into a short way'] += 1
         elif a0 and not a1 and t0 > L: r['tap'] = [L, t1]; audit['tapers fitted into a short way'] += 1
         elif a1 and not a0 and t1 > L: r['tap'] = [t0, L]; audit['tapers fitted into a short way'] += 1
@@ -1453,7 +1466,7 @@ def layout(W, roads, service, drives=(), median_w=None, islands=None, crosswalks
                 if r['onr'][e] is None: continue
                 o, e2 = roads[r['onr'][e][0]], r['onr'][e][1]
                 if e == e2 or not o['oneway']: continue
-                full = o.get('inset', 0.0) - r.get('inset', 0.0)
+                full = (kedge(o, 0.0 if e2 == 0 else o['cl'][-1], -1) + o.get('inset', 0.0)) - (kedge(r, 0.0 if e == 0 else L_, -1) + r.get('inset', 0.0))   # (where the next way's left edge line lies right of this one's at the joint — its median standing in, or a step left at a crossing the line runs on through, Inglewood Ave (3109, 3966.5): 0.16 m)
                 if 0.02 < full <= LEAD_MAX: dsh[e] = full; tl[e] = min(L_, max(LEAD_MIN, LEAD_RATE * full))
             zs += [z for z, e in (((0.0, tl[0]), 0), ((L_ - tl[1], L_), 1)) if dsh[e] and z[0] < d1 and z[1] > d0]
         if kerb: zs += [z for z in ((0.0, r['tap'][0]) if r['tz'][0] else None, (L_ - r['tap'][1], L_) if r['tz'][1] else None) if z and z[0] < d1 and z[1] > d0]
