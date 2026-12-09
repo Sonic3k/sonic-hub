@@ -2370,6 +2370,15 @@ def route(W, roads, service, S, spec):
                     if jx and Tm.get('nose') and math.hypot(Tm['node'][0] - jx[0], Tm['node'][1] - jx[1]) < 1.0 and Tm['ramp']['way'].split('#')[0] in (ra_['id'].split('#')[0], rb_['id'].split('#')[0]):
                         back = 5.0                                               # (tried: back to 8 m short of the nose — bake t4: the S cut over the gore at the Inglewood Ave and I-105 entrances north; left at 5 m)
                 Da, Db = (min(back, 0.45 * (la[-1] - la[min(marks[-1], len(la) - 1)])), min(L0, 0.45 * lb[-1])) if rb_['cls'] == 'motorway' else (min(L0, 0.45 * (la[-1] - la[min(marks[-1], len(la) - 1)])), min(back, 0.45 * lb[-1]))
+                # (xsec2) where xsec.py laid the ramp's lane as the freeway's line offset for a side-by-side stretch as long
+                # as the lane change needs (xs['side']: an entrance's before its node, an exit's after it), the S lies THERE,
+                # on that stretch — both lanes paved side by side, the auxiliary lane — and 5 m into the freeway's side:
+                # laid on the freeway past an entrance's node it ran off the freeway's deck (no lane beside there) — bake n1,
+                # the Inglewood Ave entrance north, 78 wheels on no deck and 3.75 m/s³
+                rmp = ra_ if rb_['cls'] == 'motorway' else rb_; sl = ((rmp.get('xs') or {}).get('side') or {}).get(1 if rmp is ra_ else 0)
+                if sl:
+                    la0 = la[-1] - la[min(marks[-1], len(la) - 1)]
+                    Da, Db = (min(sl, 0.9 * la0), min(5.0, 0.45 * lb[-1])) if rmp is ra_ else (min(5.0, 0.45 * la0), min(sl, 0.9 * lb[-1]))
             # The S lies where the two pieces' pavements are one: where it runs more than 0.8 m off the union of the
             # pavements of the pieces it joins (theirs, the legs before and after, and the ways that meet them at their
             # ends), it is moved on — cut back less along A, laid further along B — to the first that keeps within 0.5 m

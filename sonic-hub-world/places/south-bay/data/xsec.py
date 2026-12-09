@@ -30,7 +30,7 @@ TABLE = ON                                     # (bake 7: the old shoulders, not
 AUX = ON and os.environ.get('XSEC_AUX', '1') == '1'   # (xsec: a ramp's lanes beside its freeway's outer lanes at a terminal — `aux` below — kept with the rule on)
 OLD_SH = {'motorway': (2.4, 3.0), 'motorway_link': (1.2, 2.4), 'trunk_link': (1.2, 2.4)}
 AUX_HOLD, AUX_SIGMA = float(os.environ.get('XSEC_HOLD', 30.0)), float(os.environ.get('XSEC_SIGMA', 50.0))                # m (xsec): the aux lane's move held this far past its need either way, then eased by a Gaussian of this (GUESSED; the bench: σ 35 m left 3.10 m/s³ of sideways jerk at the Inglewood exit, 50 m none over the limit)
-AUX_SIDE = float(os.environ.get('XSEC_SIDE', 0.0))   # m (xsec2): the ramp's lane exactly beside the freeway's outer lane this far from the node before its blend begins (GUESSED; the lane beside goes on past the node on the freeway's own deck)
+# (xsec2) AUX_SIDE, the ramp's lane exactly beside the freeway's outer lane from the node before its blend begins: per terminal, from the lane change's need (below); XSEC_SIDE=<m> overrides it, for the bench
 BELL = os.environ.get('XSEC_BELL', '0') == '1'; REFLECT = os.environ.get('XSEC_REFLECT', '1') == '1'   # (xsec's bell and its variant (c), the reflection past the node: for the bench's proof only)
 AUX_J = 2.5                                    # m/s³ (xsec2): the sideways jerk a blend is laid for — under route-feel.json's 3 (the gate), a margin
 TERM_BLEND = []                                # (xsec2) each terminal's blend: ramp, end, node, d, v, L — for the notes and the bench
@@ -321,7 +321,24 @@ def plan(roads):
             for e, n in ((0, r['nd'][0]), (1, r['nd'][-1])):
                 qs = [q for q in through[n] if q['cls'] == 'motorway' and q.get('xs')]
                 if not qs: continue
-                q = max(qs, key=lambda q: q['xs']['tw']); qd = q['cl'][q['nd'].index(n)]
+                q = max(qs, key=lambda q: q['xs']['tw'])
+                # (xsec2) the S's length here (below) and the freeway's own lane beside: where the map adds (an entrance) or
+                # drops (an exit) a lane at the node for less than the S needs, that lane is no lane to change from — the
+                # ramp's lanes are laid as the through carriageway's outer lanes (the narrower way's), as at a node where
+                # the freeway keeps its lanes (the Inglewood Ave entrance north: 6 lanes for 29 m; laid as the 6th, the
+                # route's S ran off the deck past the node)
+                v = r.get('v') or 18.0; sl = (60.0 * (r['xs']['tw'] / 2 + L / 2) * v ** 3 / AUX_J) ** (1 / 3)
+                up_, dn_ = [q2 for q2 in ins[n] if q2['cls'] == 'motorway'], [q2 for q2 in outs[n] if q2['cls'] == 'motorway']
+                mine_, other_ = (dn_, up_) if e == 1 else (up_, dn_)
+                fw_beside = 0.0; wider = bool(mine_ and other_ and mine_[0]['xs']['tw'] > max(q2['xs']['tw'] for q2 in other_) + 1.0)
+                if wider:
+                    cur2, seen2 = mine_[0], set()
+                    while cur2 is not None and cur2['id'] not in seen2 and cur2['xs']['tw'] >= mine_[0]['xs']['tw'] - 0.05 and fw_beside < sl:
+                        seen2.add(cur2['id']); fw_beside += cur2['cl'][-1]
+                        nx2 = [q2 for q2 in (outs[cur2['nd'][-1]] if e == 1 else ins[cur2['nd'][0]]) if q2['cls'] == 'motorway']
+                        cur2 = nx2[0] if len(nx2) == 1 else None
+                    if fw_beside < sl: q = max(other_, key=lambda q2: q2['xs']['tw']); AUDIT['xsec: a lane the map adds or drops at the node shorter than the S: the ramp laid on the through lanes'] += 1
+                qd = q['cl'][q['nd'].index(n)]
                 i = q['nd'].index(n); a_, b_ = q['p'][max(0, i - 1)], q['p'][min(len(q['p']) - 1, i + 1)]; l = math.hypot(b_[0] - a_[0], b_[1] - a_[1]) or 1e-9
                 u = ((b_[0] - a_[0]) / l, (b_[1] - a_[1]) / l); sd = 1 if _side(u, q['p'][i], _pt_from(r, n)) > 0 else -1
                 T = shift_at(q, qd) + sd * (q['xs']['tw'] / 2 - r['xs']['tw'] / 2)            # (the ramp's lanes' middle, q-right of q's line, as its outer lanes)
@@ -341,13 +358,30 @@ def plan(roads):
                     cur = nxt[0] if len(nxt) == 1 else None
                 chain.sort()
                 if not chain or chain[0][3] is None or abs(chain[0][3]) < 0.05: continue
-                reach_ = max(c[0] for c in chain); v = r.get('v') or 18.0; Lb = 60.0
-                e0 = [c[3] for c in chain if c[3] is not None and c[0] <= AUX_SIDE + 1e-6]; dd = abs(e0[-1] if e0 else chain[0][3])   # (d: what the blend takes up — the map's line's distance from the offset where the blend begins; beyond, the blend runs onto the map's own line, its bends the map's)
-                Lb = max(30.0, (52.5 * dd * v ** 3 / AUX_J) ** (1 / 3))
+                reach_ = max(c[0] for c in chain); Lb = 60.0
+                # (xsec2) the side-by-side stretch: as long as the route's lane change between the freeway's lane and the
+                # ramp's needs (a quintic S, as world.py blend() lays it: 60·d·v³/L³ ≤ AUX_J; d from the far lane of the
+                # ramp to the freeway's lane beside, v the ramp's speed) — the S is laid THERE, on the ramp's side of the
+                # node, where both lanes are paved side by side: the auxiliary (acceleration / deceleration) lane of HDM 504.2
+                # … unless the freeway itself has that lane beside for as long (the map's added lane after an entrance, its
+                # dropped lane before an exit: the way on the ramp's side of the node wider than the other, for at least
+                # sl along the freeway): then the S lies there, on the freeway, and the ramp's lane meets it at the node
+                # (side 0) — S12, I-405 S from 5 lanes to 7 for 166 m. (sl, fw_beside: above)
                 prevE = None
                 for a, wid, k, E in chain:                                        # (the chain as far as the map's line keeps its freeway within reach and E a smooth function of it: a line that turns away, or past the freeway's end)
                     if E is None or (prevE is not None and abs(E - prevE) > 1.5 * STEP): reach_ = min(reach_, a - STEP); AUDIT['xsec: blends cut where the freeway is out of reach'] += 1; break
                     prevE = E
+                AUX_SIDE = 0.0 if fw_beside >= sl else sl
+                if os.environ.get('XSEC_SIDE'): AUX_SIDE = float(os.environ['XSEC_SIDE'])
+                if AUX_SIDE:                                                      # (the blend keeps the length it needs first: the side-by-side stretch is what the chain has left, and the S is fitted to it — counted when shorter)
+                    d0_ = abs(chain[0][3]); Lb0 = max(30.0, (52.5 * d0_ * v ** 3 / AUX_J) ** (1 / 3))
+                    if reach_ - Lb0 < AUX_SIDE: AUDIT['xsec: side-by-side stretches shorter than the lane change asks'] += 1; AUX_SIDE = max(0.0, reach_ - Lb0)
+                    if AUX_SIDE < 0.5 * sl: AUX_SIDE = 0.0; AUDIT['xsec: … under half of it: the S on the freeway after all'] += 1   # (a ramp too short for both: the S on the freeway, as xsec laid it — the Hawthorne Blvd exit, 111 m before two ramps part)
+                if AUX_SIDE: AUDIT['xsec: S laid on the ramp\'s side-by-side stretch'] += 1
+                else: AUDIT['xsec: S laid on the freeway\'s own lane beside'] += 1
+                r['xs'].setdefault('side', {})[e] = AUX_SIDE
+                e0 = [c[3] for c in chain if c[3] is not None and c[0] <= AUX_SIDE + 1e-6]; dd = abs(e0[-1] if e0 else chain[0][3])   # (d: what the blend takes up — the map's line's distance from the offset where the blend begins; beyond, the blend runs onto the map's own line, its bends the map's)
+                Lb = max(30.0, (52.5 * dd * v ** 3 / AUX_J) ** (1 / 3))
                 if AUX_SIDE + Lb > reach_ + 1e-6: AUDIT['xsec: blends shorter than the limit asks'] += 1; AUDIT['xsec: blends shorter than the limit asks (m short, most)'] = max(AUDIT['xsec: blends shorter than the limit asks (m short, most)'], int(round(AUX_SIDE + Lb - reach_))); Lb = max(10.0, reach_ - AUX_SIDE)
                 AUDIT['xsec: blends laid'] += 1; AUDIT['xsec: blends laid (longest m)'] = max(AUDIT['xsec: blends laid (longest m)'], int(round(Lb)))
                 for a, wid, k, E in chain:

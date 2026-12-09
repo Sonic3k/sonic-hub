@@ -23,3 +23,33 @@ Brief /home/claude/esa/w7/xsec2-brief.md. Scratch /home/claude/esa/w7/xsec2. Goa
   −100 m and runs straight into the outer lane, the whole one merges from the lane beside over 200 m). So the speed
   is now right; the lane is right only where the reference bake was made by the same code. Hence the bench is proved
   again against a whole bake of THIS code with the new construction (n1, §3).
+
+## 2. The construction (xsec.py, the aux block; XSEC_ON=1)
+- At each terminal (a ramp's end at a node of its freeway) the ramp's chain of ways is walked from the node; at each
+  sample E = (T − the map line's place across the freeway) / cos θ: the move that puts the ramp's lanes' middle at T
+  (beside the freeway's outer lanes), measured across the freeway, along the ramp's normal (θ the slant).
+- For AUX_SIDE m from the node the move is E itself: the lane IS the freeway's line offset (parallel by construction).
+  AUX_SIDE per terminal = the length of the lane change the route makes there, a quintic S: (60·d·v³/J)^(1/3), d the
+  ramp's far lane to the freeway's lane beside (tw/2 + 3.66/2), v the ramp's posted speed (map maxspeed, else world.py
+  ROAD's class speed: 18 m/s for a link), J = 2.5 m/s³ — the auxiliary lane (HDM 504.2's acceleration / deceleration
+  lane; its figures NOT read: the length here is the jerk limit's, not the standard's).
+- Beyond, one septic blend w = 1 − (35u⁴ − 84u⁵ + 70u⁶ − 20u⁷) from E to the map's line (move w·E), its length
+  L = (52.5·d·v³/J)^(1/3), d = |E| where it begins. No fixed σ. Where the map's line leaves its freeway's reach (90 m,
+  or E jumps: the nearest freeway segment changes), the blend ends there and is counted (audit `xsec` "blends shorter
+  than the limit asks"). Two terminals on one short chain: their moves added (each smooth).
+- First bake (n1, AUX_SIDE 0 then): S12 clean (bench 1.63 m/s³ at 65 km/h; whole bake no fault there), the I-105
+  entrance (#40) clean; held 31 — new faults at the Inglewood exit (4.6 m/s³ at 54 km/h, 14 m before the node: the
+  S into the exit lane squeezed), the Hawthorne exit (3.02–3.06 at 64), and the Inglewood Ave entrance north (#34):
+  the route's S laid on the freeway PAST the node where the freeway's deck has no lane beside: 78 wheels on no deck,
+  a parapet, 3.75 m/s³. Bench (same code) against it: #34 the same 78 / 74 / 2.46 m / 3.76; #61 3.07 vs 3.02–3.06.
+- So: the route's S is laid on the side-by-side stretch, the ramp's side of the node (world.py: xs['side']), 5 m
+  into the freeway's side. Bench (n-b, ref held-n1): #34 better (23 wheels on no deck, no jerk), #64 Inglewood exit
+  passes, #40 passes — but S12 FAILS (a parapet at −111 m, 4.23 m/s³) and #61 the Hawthorne exit worse (its ramp is
+  111 m before two ramps part: side 80 + blend 30, the blend too short: a parapet, 3.83).
+- Why S12 differed: there the MAP adds the lane — I-405 S goes from 5 lanes to 7 at the node for 166 m (the connector's
+  two lanes): the lane beside is the freeway's own; at #34 the map adds one lane for 29 m only. One rule (xsec.py):
+  the S lies on the freeway's own lane beside where the way on the ramp's side of the node is wider than the other for
+  at least the S's length (then side 0, the S as xsec laid it on the freeway), else on the ramp's side-by-side stretch
+  (side = the S's length); the blend keeps the length it needs first, the stretch gets what the chain has left, and
+  under half the S's length the S goes on the freeway after all (counted). Probe: 22 terminals S on the freeway, 33
+  on the ramp, 13 stretches shorter than asked.
