@@ -449,6 +449,9 @@ export function makeBuilder() {
            tlamps, drawn by tiles.js always lit). A side open to another deck (bits 0, 1 not set) has no wall. */
         if ((D[i] < -0.05 || D[j] < -0.05) && !hide) {
           const cov = (C[i] & 1) && (C[j] & 1), top = k => cov ? H[k] + HEAD : Math.max(H[k], GROUND), cw = cov ? CONC.dark : CONC.wall;
+          const cutSide = (k, bit) => k >= 0 && k + 1 < n && (D[k] < -0.05 || D[k + 1] < -0.05) && !((C[k] & 1) && (C[k + 1] & 1)) && (F[k] & bit) && (F[k + 1] & bit), slopeSide = (k, bit) => cutSide(k, bit) && ((deckBits(f[9 + 4 * k]).slope >> (bit - 1)) & 1);
+          // (xsec) a face across an end, each way 5 mm apart (whichever side an eye looks from, it meets the one facing it first): the ends of a slope, its guardrail and a wall's barrier where the next stretch is not the same thing
+          const cap2 = (P, ux, uz, c) => { for (const [d, m] of [[0, 1], [-0.005, -1]]) quad(conc, ...P.map(q => [q[0] + ux * d, q[1], q[2] + uz * d]), ux * m, 0, uz * m, c); };
           for (const [bit, o, oj, s] of [[1, -WL[i], -WL[j], -1], [2, WR[i], WR[j], 1]]) {
             if (!((F[i] & bit) && (F[j] & bit))) continue;
             const [ax, az] = at(i, o), [bx, bz] = at(j, oj), nx = RX[i] * s, nz = RZ[i] * s;
@@ -456,12 +459,24 @@ export function makeBuilder() {
               const ei = Math.max(0, -D[i]) * 2.0, ej = Math.max(0, -D[j]) * 2.0, [px, pz] = at(i, o + s * ei), [qx, qz] = at(j, oj + s * ej), hl = Math.hypot(ei, D[i]) || 1;
               const tri = (P0, P1, P2) => { const u = [P1[0] - P0[0], P1[1] - P0[1], P1[2] - P0[2]], v = [P2[0] - P0[0], P2[1] - P0[1], P2[2] - P0[2]]; let N = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]]; const l = Math.hypot(...N); if (l < 1e-6) return; if (N[1] < 0) N = N.map(q => -q); quad(conc, P0, P1, P2, P2, N[0] / l, N[1] / l, N[2] / l, CONC.earth); };   // (each triangle faces up, whatever the slope's two ends do: a segment that comes up out of the cut has no slope at one end)
               if (ei > 0.05 || ej > 0.05) { tri([ax, H[i], az], [bx, H[j], bz], [qx, GROUND, qz]); tri([ax, H[i], az], [qx, GROUND, qz], [px, GROUND, pz]); }
+              // (xsec, round 7) where the slope begins or ends beside a stretch with a wall (or a mouth), the earth's face across
+              // its end, from the deck's edge up the slope to the ground and back down the wall's top: without it the eye in
+              // the cut saw past the slope's end into the earth behind the next wall — the back of the ground and of walls far
+              // off (the browser's "below the ground … from behind": 1737 rays, bake 10)
+              const slopeAt = k => slopeSide(k, bit);
+              { const ul = Math.hypot(X[j] - X[i], Z[j] - Z[i]) || 1, ux = (X[j] - X[i]) / ul, uz = (Z[j] - Z[i]) / ul;
+                const cap = (cx, cy, cz, ex, ez, sg) => { for (const [d, m] of [[0, 1], [-0.005, -1]]) { const k = d * sg; quad(conc, [cx + ux * k, cy - 0.1, cz + uz * k], [ex + ux * k, GROUND - 0.1, ez + uz * k], [ex + ux * k, GROUND, ez + uz * k], [cx + ux * k, GROUND, cz + uz * k], ux * sg * m, 0, uz * sg * m, CONC.earth); } };   // (reaching 0.1 m under the slope's line: a ray grazing the slope's end meets it)   // (a face each way, 5 mm apart: whichever side an eye looks from, it meets the one facing it first)
+                if (!slopeAt(i - 1) && ei > 0.05) cap(ax, H[i], az, px, pz, 1);
+                if (!slopeAt(j) && ej > 0.05) cap(bx, H[j], bz, qx, qz, -1); }
               const [gx0, gz0] = at(i, o - s * 0.35), [gx1, gz1] = at(j, oj - s * 0.35);
               for (const sd of [1, -1]) { const [hx0, hz0] = at(i, o - s * (sd > 0 ? 0.39 : 0.35)), [hx1, hz1] = at(j, oj - s * (sd > 0 ? 0.39 : 0.35));   // (its face to the road 4 cm nearer the road than its back: two faces in one plane, a ray met the back one first)
                 quad(conc, [hx0, H[i] + 0.53, hz0], [hx1, H[j] + 0.53, hz1], [hx1, H[j] + 0.84, hz1], [hx0, H[i] + 0.84, hz0], -nx * sd, 0, -nz * sd, CONC.metal); }
               { const [tx0, tz0] = at(i, o - s * 0.39), [tx1, tz1] = at(j, oj - s * 0.39), [ux0, uz0] = at(i, o - s * 0.35), [ux1, uz1] = at(j, oj - s * 0.35);   // (its top and bottom, closing the 4 cm)
                 quad(conc, [tx0, H[i] + 0.84, tz0], [tx1, H[j] + 0.84, tz1], [ux1, H[j] + 0.84, uz1], [ux0, H[i] + 0.84, uz0], 0, 1, 0, CONC.metal);
-                quad(conc, [tx0, H[i] + 0.53, tz0], [tx1, H[j] + 0.53, tz1], [ux1, H[j] + 0.53, uz1], [ux0, H[i] + 0.53, uz0], 0, -1, 0, CONC.metal); }
+                quad(conc, [tx0, H[i] + 0.53, tz0], [tx1, H[j] + 0.53, tz1], [ux1, H[j] + 0.53, uz1], [ux0, H[i] + 0.53, uz0], 0, -1, 0, CONC.metal);
+                const ul = Math.hypot(X[j] - X[i], Z[j] - Z[i]) || 1, ux = (X[j] - X[i]) / ul, uz = (Z[j] - Z[i]) / ul;   // (xsec: its two ends closed where the slope begins or ends)
+                if (!slopeSide(i - 1, bit)) cap2([[tx0, H[i] + 0.53, tz0], [ux0, H[i] + 0.53, uz0], [ux0, H[i] + 0.84, uz0], [tx0, H[i] + 0.84, tz0]], ux, uz, CONC.metal);
+                if (!slopeSide(j, bit)) cap2([[tx1, H[j] + 0.53, tz1], [ux1, H[j] + 0.53, uz1], [ux1, H[j] + 0.84, uz1], [tx1, H[j] + 0.84, tz1]], -ux, -uz, CONC.metal); }
               const ang = Math.atan2(Z[j] - Z[i], X[j] - X[i]);
               for (let c = Math.ceil(S[i] / 1.9) * 1.9; c < S[j]; c += 1.9) { const t = (c - S[i]) / ((S[j] - S[i]) || 1); conc.box(gx0 + (gx1 - gx0) * t + nx * 0.1, gz0 + (gz1 - gz0) * t + nz * 0.1, ang, 0.08, 0.08, H[i] + (H[j] - H[i]) * t, H[i] + (H[j] - H[i]) * t + 0.75, CONC.metal); }
               continue;
@@ -474,6 +489,9 @@ export function makeBuilder() {
               quad(conc, [ax, GROUND, az], [bx, GROUND, bz], [gx, GROUND + pb, gz], [ex, GROUND + pa, ez], -nx * 0.9, 0.42, -nz * 0.9, CONC.rail);
               quad(conc, [ex, GROUND + pa, ez], [gx, GROUND + pb, gz], [dx, GROUND + pb, dz], [cx, GROUND + pa, cz], 0, 1, 0, CONC.rail);
               quad(conc, [cx, GROUND + pa, cz], [dx, GROUND + pb, dz], [dx, Y.base, dz], [cx, Y.base, cz], nx, 0, nz, CONC.rail);
+              { const ul = Math.hypot(X[j] - X[i], Z[j] - Z[i]) || 1, ux = (X[j] - X[i]) / ul, uz = (Z[j] - Z[i]) / ul, wallAt = k => cutSide(k, bit) && !slopeSide(k, bit);   // (xsec: the barrier's ends closed where the stretch before or after has none — a slope, a mouth)
+                if (!wallAt(i - 1) && pa > 0) { cap2([[ax, GROUND, az], [ex, GROUND + pa, ez], [cx, GROUND + pa, cz], [cx, GROUND, cz]], ux, uz, CONC.rail); cap2([[ax, GROUND, az], [cx, GROUND, cz], [cx, Y.base, cz], [ax, Y.base, az]], ux, uz, CONC.rail); }
+                if (!wallAt(j) && pb > 0) { cap2([[bx, GROUND, bz], [gx, GROUND + pb, gz], [dx, GROUND + pb, dz], [dx, GROUND, dz]], -ux, -uz, CONC.rail); cap2([[bx, GROUND, bz], [dx, GROUND, dz], [dx, Y.base, dz], [bx, Y.base, bz]], -ux, -uz, CONC.rail); } }
             } else quad(conc, [ax, GROUND, az], [bx, GROUND, bz], [dx, GROUND, dz], [cx, GROUND, cz], 0, 1, 0, CONC.wall);
           }
           if (cov) quad(conc, [lx0, H[i] + HEAD, lz0], [rx0, H[i] + HEAD, rz0], [rx1, H[j] + HEAD, rz1], [lx1, H[j] + HEAD, lz1], 0, -1, 0, CONC.dark);   // the ceiling
