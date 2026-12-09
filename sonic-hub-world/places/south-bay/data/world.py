@@ -329,6 +329,10 @@ def build(W, bounds):
                 prof = [('q', set())] + prof + [('p', set())]
                 if hw in ST.QUIET: w = ST.QUIETW; park = (w - 1.2 - 2 * ST.QUIETL) / 2  # (a quiet street: 36 feet from kerb to kerb, and no lines)
                 else: w += 2 * ST.PARK; park = ST.PARK
+            sp = seen_of(tg.get('name'), p) if ow and not esa else None              # (round 8, lines3) a seen pair's roadway: its seen width and lanes, from the median out
+            if sp:
+                rw = sp['q']['roadways'][sp['key']]; code = {'L': ('f', {'left'}), 'T': ('f', set()), 'R': ('f', {'right'}), 'K': ('s', set())}
+                prof = [(code[c][0], set(code[c][1])) for c in rw['lanes']]; lanes = sum(1 for c in rw['lanes'] if c != 'K'); w = rw['w']; wsrc = 'seen'; park = None
             v = ROAD[hw][2]; ms = tg.get('maxspeed', '')
             if ms.endswith('mph') and ms.split()[0].isdigit(): v = int(ms.split()[0]) * 0.44704
             try: layer = int(tg.get('layer', '1' if tg.get('bridge') else '0'))
@@ -336,6 +340,9 @@ def build(W, bounds):
             roads.append(dict(id=wid, nd=nd, p=p, cl=lens(p), name=tg.get('name', ''), cls=hw, lanes=lanes, oneway=ow, w=w,
                               bridge=bool(tg.get('bridge')) and tg.get('bridge') != 'no', layer=layer, esa=esa, v=v, rev=tg.get('oneway') == '-1', tg=tg, prof=prof, wsrc='seen' if esa else wsrc))
             if park is not None: roads[-1]['park'] = park
+            if sp:
+                q_ = sp['q']; roads[-1]['seen_pair'] = dict(id=q_['id'], K=q_['kerb_to_kerb'], taper=q_['lay'].get('taper_m'))
+                if rw.get('widths') and len(rw['widths']) == len(prof): roads[-1]['lws'] = list(rw['widths'])
         return roads, service, lanes_by_name
     roads, service, lanes_by_name = make_roads(); XS.plan(roads)                 # (freeway: every one-way carriageway's cross-section — xsec.py)
     # ── how high the roads lie that leave the ground (heights.py: by rule — the map gives no heights). A way that is
@@ -366,7 +373,9 @@ def build(W, bounds):
         if r['id'] in hprof and r['cls'].endswith('_link') and r['id'] not in split_ids: MOUTHS.extend(ramp_mouths(roads, r, hprof[r['id']]))
     # (the streets whose width changes along them are cut only now: they lie on the ground, and the heights above are
     # worked out over the whole network in an order that the cut ways would change — 10 km off, a ramp would rise)
-    cuts = HAUDIT['streets: ways cut where a known width begins'] = cut_ways(W, CUTS)
+    sc = seen_pair_plan(W); cuts_ = {k: list(v) + list(sc.get(k, ())) for k, v in CUTS.items()}; cuts_.update({k: v for k, v in sc.items() if k not in CUTS})   # (round 8, lines3: where a seen pair's hold ends)
+    HAUDIT['streets: ways cut where a seen pair\'s hold ends'] = sum(len(v) for v in sc.values())
+    cuts = HAUDIT['streets: ways cut where a known width begins'] = cut_ways(W, cuts_)
     if pieces or cuts: roads, service, lanes_by_name = make_roads(); XS.plan(roads)
     for r in roads:
         hp = hprof.get(r['id'])
@@ -2728,6 +2737,74 @@ CUTS = {'Emerald Street': [(3213.0, 9017.0), (3312.0, 9017.0), (3415.0, 9017.0)]
 # the tiles' own strip stays inside it.
 KERB_WIDTHS = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'kerb_widths.json')))['widths']   # (round 7, oneway) kerb-to-kerb widths known by sight (`seen`): read before WIDTHS
 for _q in KERB_WIDTHS: _q['xz'] = ((_q['lon'] - LON0) * KX, -(_q['lat'] - LAT0) * KZ)
+# (round 8, lines3) the SEEN PAIRS laid (kerb_widths.json `pairs` with `holds` and `lay`; SEEN.md G, I): each roadway's
+# ways from the crossing's map line out to STOP_OFF + its hold are laid at the seen widths about the middle between
+# the map's two lines (streets.py layout, r['seen_pair']); the ways are cut where the hold ends. SEEN_PAIRS=0: off.
+SEEN_ON = os.environ.get('SEEN_PAIRS', '1') == '1'
+SEEN_PAIRS = [q for q in json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'kerb_widths.json')))['pairs'] if q.get('holds') and q.get('lay')] if SEEN_ON else []
+for _q in SEEN_PAIRS: _q['xz'] = ((_q['lon'] - LON0) * KX, -(_q['lat'] - LAT0) * KZ)
+SEEN_SNAP = 8.0                           # m: a seen hold's end ("about 60 m") taken to a joint of the map's ways this near (GUESSED)
+STOP_OFF = 10.0                           # m from a crossing street's map line back to the stop line it was seen from (GUESSED: half a roadway, a crosswalk, a gap)
+SEEN_PLAN = []                            # [{q, key, P, cl, lo, hi}]: each seen roadway's line (its ways one into the next) and the stretch along it that is laid as seen
+
+
+def seen_pair_plan(W):
+    """(round 8, lines3) for each seen pair: each of its roadways' lines near the seen point (its one-way ways one into
+    the next, up to 600 m either way), the crossing's node on it nearest the point, and the stretch from there out to
+    STOP_OFF + hold → SEEN_PLAN; → {street: [(x, z)]}: where the ways are cut (the hold's end)"""
+    SEEN_PLAN.clear(); cuts = collections.defaultdict(list)
+    for q in SEEN_PAIRS:
+        name, xing = q['street'], q['lay']['crossing']
+        ways = {wid: [n for n in nd if n in W.xz] for wid, (tg, nd) in W.ways.items() if tg.get('name') == name and tg.get('highway') in ROAD and tg.get('oneway') == 'yes'}
+        ways = {k: v for k, v in ways.items() if len(v) >= 2}
+        first, last = collections.defaultdict(list), collections.defaultdict(list)
+        for wid, nd in ways.items(): first[nd[0]].append(wid); last[nd[-1]].append(wid)
+        xnodes = {n for wid, (tg, nd) in W.ways.items() if tg.get('name') == xing for n in nd}
+        done = set()
+        for wid, nd in sorted(ways.items()):
+            p = [W.xz[n] for n in nd]
+            dist, k, t = min((ST.seg_dist(q['xz'], a, b) + (i,) for i, (a, b) in enumerate(zip(p, p[1:]))), key=lambda v: v[0])[0], None, None
+            if dist > 30.0: continue
+            (ax, az), (bx, bz) = p[0], p[-1]
+            key = ('NB' if bz < az else 'SB') if abs(bz - az) >= abs(bx - ax) else ('EB' if bx > ax else 'WB')
+            if key not in q['roadways'] or key in done: continue
+            done.add(key); chain = list(nd); used = {wid}; L = 0.0
+            while L < 600.0:                                                      # (on along the roadway)
+                nx = [w_ for w_ in first.get(chain[-1], ()) if w_ not in used]
+                if len(nx) != 1: break
+                used.add(nx[0]); add = ways[nx[0]][1:]; L += sum(math.hypot(W.xz[a][0] - W.xz[b][0], W.xz[a][1] - W.xz[b][1]) for a, b in zip([chain[-1]] + add, add)); chain += add
+            L = 0.0
+            while L < 600.0:                                                      # (… and back)
+                pv = [w_ for w_ in last.get(chain[0], ()) if w_ not in used]
+                if len(pv) != 1: break
+                used.add(pv[0]); add = ways[pv[0]][:-1]; L += sum(math.hypot(W.xz[a][0] - W.xz[b][0], W.xz[a][1] - W.xz[b][1]) for a, b in zip(add, add[1:] + [chain[0]])); chain = add + chain
+            P = [W.xz[n] for n in chain]; cl = lens(P)
+            best = min((ST.seg_dist(q['xz'], a, b) + (i,) for i, (a, b) in enumerate(zip(P, P[1:]))), key=lambda v: v[0]); sq = cl[best[2]] + (cl[best[2] + 1] - cl[best[2]]) * best[1]
+            ks = [i for i, n in enumerate(chain) if n in xnodes]
+            if not ks: continue
+            k0 = min(ks, key=lambda i: abs(cl[i] - sq)); sgn = 1 if sq > cl[k0] else -1
+            hold = (q['lay'].get('hold_m_by') or {}).get(key, q['lay']['hold_m'])
+            s0, s1 = cl[k0], cl[k0] + sgn * (STOP_OFF + hold)
+            jn = min(range(len(cl)), key=lambda i: abs(cl[i] - s1))
+            if abs(cl[jn] - s1) <= SEEN_SNAP and any(chain[jn] in (nd_[0], nd_[-1]) for nd_ in ways.values()): s1 = cl[jn]   # (the hold's end "about" so far: on a joint of the map's ways within SEEN_SNAP, no cut)
+            if 2.0 < s1 < cl[-1] - 2.0 and abs(cl[jn] - s1) > 1e-6: cuts[name].append(at(P, cl, s1)[0])
+            SEEN_PLAN.append(dict(q=q, key=key, P=P, cl=cl, lo=min(s0, s1), hi=max(s0, s1)))
+    return cuts
+
+
+def seen_of(name, p):
+    """(round 8, lines3) the seen roadway a way of this street lies on, if its middle lies inside a seen stretch: the plan's item, or None"""
+    if not SEEN_PLAN or len(p) < 2: return None
+    cl = lens(p); (mx, mz), i = at(p, cl, cl[-1] / 2); f = unit(p[i + 1][0] - p[i][0], p[i + 1][1] - p[i][1])
+    for it in SEEN_PLAN:
+        if it['q']['street'] != name: continue
+        P, C = it['P'], it['cl']
+        d, t, j = min((ST.seg_dist((mx, mz), a, b) + (j,) for j, (a, b) in enumerate(zip(P, P[1:]))), key=lambda v: v[0])
+        g = unit(P[j + 1][0] - P[j][0], P[j + 1][1] - P[j][1])
+        if d > 3.0 or f[0] * g[0] + f[1] * g[1] < 0.5: continue
+        s = C[j] + (C[j + 1] - C[j]) * t
+        if it['lo'] <= s <= it['hi']: return it
+    return None
 SERVICE_HW = {'365566065': 2.0}
 # The home site, built by hand (anza.js from anza.json: the alley behind the building, the church's grounds on Emerald,
 # the business park's front by Spencer and Earl). Buildings whose back on the alley the site builds (Street View: a
