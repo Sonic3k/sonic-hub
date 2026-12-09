@@ -114,3 +114,18 @@ So after (c) the lane, the deck's drawn-in edge and the paint all read the neare
   Better: directions overlapping 8247.5 → 0 m, terminal_paving gap 56 → 29, deck lines on another road's lanes
   4047 → 1638 m, edge lines across a ramp's mouth 3411 → 1302 m, terminals painted 66 → 67, paint off the paving
   177 → 108 m², triangles spanning two decks 39 → 18.
+
+## 7. After ON held the six (o3, o4): the surface at the joins
+- o4 (rail only where truly joined): held 6 = the six; edge_open 0; fill_open 1 → 9 (lane_rails ran after the fill's
+  closing walls, which close only sides with no parapet) → lane_rails moved before walls_closing_fill (o5).
+- The conductor's pictures of the merged ON build (03:37; /home/claude/esa/w8/merge/pics/sheets/a1.png, a2.png, LOOKED
+  at): from above better (lane lines straight through joints at S07, S12's edge one curve, I-405's median, two
+  yellows, barrier); from the driver's eye at S07 and S12 a dark, stepped, striped patch on the lanes ahead — the
+  side-by-side stretch's two decks on one another, the dark shoulder showing through. CAUSE: terminal_sides' drawing-in
+  is off map-wide since round 7 bake 6 (DESCRIBE_ONLY = True) — no deck ever yielded; the overlap was concrete on
+  concrete with OFF. RULE (ON): DESCRIBE_ONLY = not ON; a freeway and a ramp beside it at one level as two ramps: each
+  deck drawn in to the MIDDLE between the two lanes' edges (with the edges now meeting: at the lane edge; the shoulders
+  come back as the lanes part toward the nose), the side opened, the edge line gives way, no 3 cm lift. The freeway's
+  half is the block disabled since round 7 bake 5, now with the middle line. S07 box: 43 + 49 points yield.
+- A ramp's deck taken as wholly inside its freeway's (bit 8, not drawn) only if its FAR edge is inside the freeway's
+  far deck edge too (decks that meet with a gap 'hidden' 1 → 5 in o3).
