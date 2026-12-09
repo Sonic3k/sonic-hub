@@ -1,0 +1,41 @@
+# Serves the built web (dist/) on $PORT, as `npx serve -s dist` did: a file that is there is sent as it is, and any
+# other address gets index.html, so the app's own pages (React Router) open on a reload or from a link.
+{
+	admin off
+	auto_https off
+}
+
+:{$PORT:8080} {
+	root * /srv
+	encode zstd gzip
+
+	# Vite names every file under /assets/ by its content: such a file never changes, so it is kept for a year.
+	@hashed {
+		path /assets/*
+		not path */
+		file
+	}
+	handle @hashed {
+		header Cache-Control "public, max-age=31536000, immutable"
+		file_server
+	}
+
+	# Any other file (the games' pages and pictures under /games/, Ruffle, js-dos) is checked again on each visit,
+	# a 304 when it has not changed, so a deploy shows at once.
+	@file {
+		not path */
+		not path /assets/*
+		file
+	}
+	handle @file {
+		header Cache-Control "no-cache"
+		file_server
+	}
+
+	# Every other address is the app: index.html, checked again on each visit too.
+	handle {
+		header Cache-Control "no-cache"
+		rewrite * /index.html
+		file_server
+	}
+}

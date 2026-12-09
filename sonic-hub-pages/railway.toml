@@ -1,8 +1,11 @@
 [build]
-builder = "nixpacks"
+# Dockerfile: Caddy serves this folder as it is (see Caddyfile).
+builder = "DOCKERFILE"
+dockerfilePath = "Dockerfile"
 
 [deploy]
-startCommand = "npm start"
+# No start command: the Caddy image runs `caddy run --config /etc/caddy/Caddyfile`.
+# Railway switches traffic only once / answers, so a broken build keeps the previous deploy live.
 healthcheckPath = "/"
-healthcheckTimeout = 30
+healthcheckTimeout = 60
 restartPolicyType = "on_failure"

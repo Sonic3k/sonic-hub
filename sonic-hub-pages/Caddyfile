@@ -1,0 +1,29 @@
+# Serves this folder on $PORT, as `serve .` with serve.json did: an address without .html is the page of that name
+# (/paper-angels is paper-angels.html), and a folder without an index lists its files.
+{
+	admin off
+	auto_https off
+}
+
+:{$PORT:8080} {
+	root * /srv
+	encode zstd gzip
+	# Any page or file may change with a deploy: each is checked again on each visit, a 304 when it has not changed.
+	header Cache-Control "no-cache"
+
+	# Games that moved to Sonic Hub Games.
+	redir /game-notebook-4 https://sonic-hub-game-production.up.railway.app/games/tim-4 302
+	redir /game-muop https://sonic-hub-game-production.up.railway.app/games/muop 302
+	redir /game-forum-tycoon https://sonic-hub-game-production.up.railway.app/games/forum-tycoon 302
+	redir /game-age-duel https://sonic-hub-game-production.up.railway.app/games/len-doi 302
+	redir /game-civ-clash-v2 https://sonic-hub-game-production.up.railway.app/games/medieval-mayhem-2 302
+	redir /game-mayhem-classic https://sonic-hub-game-production.up.railway.app/games/mayhem-classic 302
+	redir /game-citadels https://sonic-hub-game-production.up.railway.app/games/masks-and-mortar 302
+
+	try_files {path} {path}.html {path}/index.html
+	file_server browse
+
+	handle_errors {
+		respond "{err.status_code} {err.status_text}"
+	}
+}

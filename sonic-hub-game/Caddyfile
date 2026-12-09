@@ -1,0 +1,56 @@
+# Serves the built shelf (dist/) on $PORT, as `serve dist` with public/serve.json did.
+{
+	admin off
+	auto_https off
+}
+
+:{$PORT:8080} {
+	root * /srv
+	encode zstd gzip
+
+	# How long each kind of file may be kept. Vite's /assets/ have a hash in every name: a year. The covers: an hour
+	# (their addresses carry ?v=<stamp>). Other people's games under /kept/: a day, and always as plain text in a
+	# sandbox, never as a page of this site (pages/Player.tsx reads one as text into a frame of no origin). Everything
+	# else (index.html, catalog.json, the games under /games/) is checked again on each visit.
+	@assets {
+		path /assets/*
+		file
+	}
+	header @assets Cache-Control "public, max-age=31536000, immutable"
+	@covers {
+		path /covers/*
+		file
+	}
+	header @covers Cache-Control "public, max-age=3600"
+	# by address, not by file: /kept/x/y is kept/x/y.html too
+	@kept {
+		path /kept/*
+		not path */
+	}
+	header @kept {
+		>Content-Type "text/plain; charset=utf-8"
+		Content-Security-Policy "sandbox"
+		X-Content-Type-Options "nosniff"
+		Cache-Control "public, max-age=86400"
+	}
+	@other not path /assets/* /covers/* /kept/*
+	header @other Cache-Control "no-cache"
+
+	# The app's own pages (React Router) are index.html.
+	@app path_regexp (?i)^/(browse|search|favorites|highlights|admin)/?$|^/(group|machine|series|tag|game|play)(/.*)?$
+	rewrite @app /index.html
+
+	# Any other address as before: the file, or the page of that name (/games/muop is games/muop.html); a folder
+	# without an index lists its files.
+	try_files {path} {path}.html {path}/index.html
+	file_server browse
+
+	# An address with nothing at it gets the shelf's own page for that (404.html).
+	handle_errors 404 {
+		rewrite * /404.html
+		file_server
+	}
+	handle_errors {
+		respond "{err.status_code} {err.status_text}"
+	}
+}
