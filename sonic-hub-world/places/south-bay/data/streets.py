@@ -1426,6 +1426,9 @@ def layout(W, roads, service, drives=(), median_w=None, islands=None, crosswalks
             r['drive_open'] = [(a, b) for a, b in aprons.get((ri, -1), ())]
             r['open'] = op + r['drive_open']
         taper = [(0.0, r['tap'][0])] * (abs(r['hwe'][0] - r['hw']) > 0.2) + [(L - r['tap'][1], L)] * (abs(r['hwe'][1] - r['hw']) > 0.2)
+        if ONEWAY and r['oneway']:                                                 # (round 7, oneway) a one-way roadway laid off its line keeps its through lanes in their places past a pocket's taper and up to a crossing: its lines are not cut there
+            laid = lambda e: r['sh'] or (r['onr'][e] is not None and roads[r['onr'][e][0]].get('sh'))
+            taper = [z for z, e in zip([(0.0, r['tap'][0]), (L - r['tap'][1], L)], (0, 1)) if z in taper and not laid(e)]
         quiet = r['cls'] in QUIET and sum(1 for d, _ in P if d not in 'pqms') <= 2 and not any(t for _, t in P) and not any(d in 'ms' for d, _ in P)
         # between an island's end and a crossing the middle lane is a pocket for the traffic that comes to the crossing
         # there and has an arm to its left to turn into
