@@ -29,5 +29,5 @@ folder changes (watch paths).
 
 The first version of the hub — `sonic-hub-api` (tasks, todos, problems), `sonic-hub-admin`, `sonic-hub-companion`
 and the Telegram `sonic-hub-connector` — was removed on 2026-11-26; it is in the git history before that date.
-Ôn Bài (`sonic-hub-learn`, its quiz API, site and database, and its design demos in `sonic-hub-pages`) was removed
-on 2026-12-10, its learning part now being in Hidden Palace; it too is in the git history.
+Ôn Bài (`sonic-hub-learn`: its quiz API, site and database) was removed on 2026-12-10, its learning part now being
+in Hidden Palace; it too is in the git history. Its four design demos stay in `sonic-hub-pages` (`learn-*.html`).
