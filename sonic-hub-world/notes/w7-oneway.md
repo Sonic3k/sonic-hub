@@ -141,3 +141,27 @@ c3821 8032 12 jumps → b8 0). Every roadway where (2) or (3) was needed: index.
 - The bench does NOT agree with a whole bake for the chain-wide narrowing: a box of ±450 m holds only part of a
   roadway's chain (Hawthorne Blvd: 126 ways), so the lanes are narrowed by another amount — bench b13off (= bake 3's
   code) shows 2 jumps where bake 3 has 8 at (3922, 6422). Judged on the whole bake only (bake 4).
+
+## 10. Bake 4 (abb68ff) — the last; browser on it (dist built 12:39)
+- index.json map / corridor: kerb steps 147 / 17 · loose end 70 / 10 · jump 395 / 32 (bake 3: 497 / 42; ai/w7: 301 / 26)
+  · off paving 153 / 28 (bake 3: 150 / 28) · on raised 52 / 8 · crossing 26 / 4 (bake 3: 25 / 4) · roadways short of
+  room 79 / 7. Routes 47 offered, 5 held (as bake 3). standing as bake 3 (pier column EDGE 33/14, rail 14/9);
+  frontage things on paving 4.
+- PART=routes ROUTES=att-anza-1a,att-anza-2a,esa-att: 81/81 PASS. Whole file ROUTES=att-hueoi: 266/267 — the one
+  FAIL: "a street over a covered tunnel runs on unbroken": 23 m (the audit reads a roadway about its map line, §8).
+- Corridor jumps left (32): Inglewood's join (3118–3122, 5999) ×4; Hawthorne at (3933–3941, 4402) ×6; Mariposa,
+  Maple, Atwood (9 as before); Artesia × Inglewood (3080.6, 5529) ×2; Lawndale's seen way (3114, 3842/3877) ×2; (3109,
+  3966) ×2; T's at (3111.7, 4634.7), (3922, 6422) ×2 each; 190th St (3839, 7113) ×2; (3011.6, 8657).
+
+## Left, most important first
+1. Corridor jumps 32 (target ≤ 26): the pair's beginning on Inglewood Ave (item 3 of the brief: not done), the T's
+   where a pair's two ways differ, Hawthorne at 4402 (not looked at).
+2. ground_with_cuts' "street broken over a covered tunnel" must read a roadway at line + sh (23 m; one FAIL in the
+   whole file).
+3. 61 roadways bulge their outer kerb for pockets short of room (NEED-CONDUCTOR "kerb-to-kerb to be seen"); lanes are
+   narrowed over a roadway's whole chain (a stretch unit was tried: worse at crossings).
+4. gardena-2112-att's corner at (2212.7, −896.4): traced, not mended — W Imperial Hwy's westbound roadway (3 lanes,
+   inset 2 m: the map's two roadways overlap there) runs into the 7-lane two-way way at (2209, −884); the lane plan
+   puts the car into the two-way's kerb lane right at the node and the S's crest passes over the side street's corner
+   kerb at (2213, −896.5). The lane plan where a divided road joins a wider two-way way (NOTES gardena) — deeper.
+5. The bench cannot judge the chain-wide narrowing (a box holds part of a chain); driver's-eye pictures not made.
