@@ -363,9 +363,9 @@ def plan(roads):
                             # it still holds the placement handed along the ramps (c, eases) that plan() takes away below ("ramps are
                             # laid centred") — the move was worked out for a line that then moved by −c: at the Inglewood Ave entrance
                             # north the ramp's lane lay 2.06 m off the freeway's lanes' edge all along its side-by-side stretch, and its
-                            # deck's inner rail stood in the car's track (bench #34). ONLY with XSEC_RAMPC=0 (bench b4: the lanes' edges then meet,
-                            # but the freeway's outer rail stays under the ramp's lane 45 m past the nose: #34, #33, #2 — the rails' rule, left)
-                            centre = b[1] + (shift_at(cur, d) if os.environ.get('XSEC_RAMPC', '1') == '1' else 0.0) + (sd * (r['xs']['tw'] - cur['xs']['tw']) / 2 if not tw_ok else 0.0)
+                            # deck's inner rail stood in the car's track (bench #34). XSEC_RAMPC=1 gives the old term back (bench). (The lanes' edges
+                            # now meet; the freeway's outer rail under the ramp's lane past the nose goes by world.lane_rails.)
+                            centre = b[1] + (shift_at(cur, d) if os.environ.get('XSEC_RAMPC', '0') == '1' else 0.0) + (sd * (r['xs']['tw'] - cur['xs']['tw']) / 2 if not tw_ok else 0.0)
                             # (xsec3, round 8: one description) the target is the freeway's lanes' edge AS LAID where this sample
                             # lies beside it — the nearest freeway way's own shift there (its placement, its median's ease) —, not
                             # T taken once at the node: at the Inglewood Ave entrance north the median eases 2 m along the side-by-

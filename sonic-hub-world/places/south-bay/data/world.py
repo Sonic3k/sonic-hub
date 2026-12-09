@@ -1491,6 +1491,7 @@ def build(W, bounds):
         counts['bridges: walls tested again where the page draws them: abutments left out, their foot on paving'] = n_abut
     walls_as_drawn()
     gore_rails(tiles, counts)
+    lane_rails(tiles, roads, counts)                                               # (xsec3: with the rule on, no rail in a laid lane)
     walls_closing_fill(tiles, counts, audit=True)
     edges_audit(tiles, counts, within)
     # (paint, round 7) the paint of entrances, exits and joins of ramps, laid from the terminals' descriptions on the decks
@@ -2414,6 +2415,18 @@ def route(W, roads, service, S, spec):
                 if sl:
                     la0 = la[-1] - la[min(marks[-1], len(la) - 1)]
                     Da, Db = (min(sl, 0.9 * la0), min(5.0, 0.45 * lb[-1])) if rmp is ra_ else (min(5.0, 0.45 * la0), min(sl, 0.9 * lb[-1]))
+                    # (xsec3) … and the S keeps the length the jerk limit asks at the ramp's speed (60·d·v³/L³ ≤ AUX_J, d a lane):
+                    # where the ramp's piece before it is shorter (an earlier S where two ramps join took the rest — the
+                    # Inglewood Ave entrance north: 24 m for 3.66 m, k ±0.02 /m, 3.6 m/s³ at 35 km/h), what it lacks is taken
+                    # on the freeway's side of the node over the lane the map adds there (an exit: drops), as far as that way
+                    # runs and on into the first half of its taper (50:1, HDM 504.2(3): the lane narrows 0.07 m in a metre, the car
+                    # moves in faster than that) — 50 m left 3.85 m/s³ at 60 km/h there
+                    fw_ = rb_ if rmp is ra_ else ra_; vr_ = rmp.get('v') or 18.0; need_ = (60.0 * XS.L * vr_ ** 3 / XS.AUX_J) ** (1 / 3)
+                    oth_ = [q_ for q_ in at_end[jn] if q_ is not fw_ and q_['cls'] == 'motorway'] if jn else []
+                    if Da + Db < need_ and oth_ and fw_['xs']['tw'] > max(q_['xs']['tw'] for q_ in oth_) + 1.0:
+                        if rmp is ra_: Db = max(Db, min(need_ - Da, fw_['cl'][-1] + 0.5 * XS.RATIO * XS.L, 0.45 * lb[-1]))
+                        else: Da = max(Da, min(need_ - Db, fw_['cl'][-1] + 0.5 * XS.RATIO * XS.L, 0.45 * la0))
+                        XS.AUDIT['xsec: S taken on past the node over the lane the map adds or drops'] += 1
             # The S lies where the two pieces' pavements are one: where it runs more than 0.8 m off the union of the
             # pavements of the pieces it joins (theirs, the legs before and after, and the ways that meet them at their
             # ends), it is moved on — cut back less along A, laid further along B — to the first that keeps within 0.5 m
@@ -3679,6 +3692,67 @@ def gore_aprons(tiles, counts):
         poly = SPolygon([r_[0] for r_ in rows] + [r_[2] for r_ in rows][::-1]).buffer(0)
         GORES.append((poly, (i, j), len(tiles[(i, j)]['ga']) - 1)); n_ += 1
     counts['terminals: gores paved to the nose (xsec)'] = n_; counts["terminals: gore rows left out (no deck of the gore's own at the point)"] = left_out
+LANE_RAILS = []                           # (xsec3) [x, z, m]: rails left out where a laid lane lies on them (index.json xsec: "rail left out: a lane lies on it")
+def lane_rails(tiles, roads, counts):
+    """(xsec3, round 8; the conductor's rule, with the cross-section rule on) A RAIL NEVER STANDS IN A LAID LANE: every
+    deck edge's rail and parapet (bits 0 / 1, RAIL_L / RAIL_R) is tested against the lanes of every OTHER freeway and
+    ramp as xsec.py lays them (the map's line + shift_at, tw wide, + 0.3 m — a wheel's margin — either side) at its own
+    height (|Δy| < 0.5 m: the same deck level); where the edge's point and the middles of both its segments lie in such
+    a lane it is left out. Along a side-by-side stretch the freeway's and the ramp's lanes are one surface (the
+    description, decision 3): the freeway's outer rail under the ramp's lane, the ramp's inner rail on the freeway's
+    shoulder go; the outer rails stay (no lane lies on them). The other gates stay: a wheel on no deck, a step in
+    height — what taking a rail out uncovers there is a meeting of decks that is not true, counted by them."""
+    LANE_RAILS.clear()
+    if not XS.ON: return
+    own = {(ij, k): rid for ij, k, rid in DECK_PIECES}
+    G = collections.defaultdict(list); M = 0.3
+    for r in roads:
+        if not r.get('xs') or not r.get('hp') or r['cls'] not in ('motorway', 'motorway_link', 'trunk_link'): continue
+        P, cl = r['p'], r['cl']; n = max(1, int(cl[-1] / 2.0)); hw = r['xs']['tw'] / 2 + M
+        for m in range(n + 1):
+            d = cl[-1] * m / n; (x, z), k = at(P, cl, d); k = min(k, len(P) - 2)
+            u = unit(P[k + 1][0] - P[k][0], P[k + 1][1] - P[k][1]); s = XS.shift_at(r, d); cx, cz = x - u[1] * s, z + u[0] * s
+            G[(int(cx // 10), int(cz // 10))].append((cx, cz, u, hw, HT.height(r['hp'], d), r['id']))
+    def in_lane(x, z, y, rid):
+        for gx in (-1, 0, 1):
+            for gz in (-1, 0, 1):
+                for cx, cz, u, hw, h, qid in G.get((int(x // 10) + gx, int(z // 10) + gz), ()):
+                    if qid == rid or abs(h - y) >= 0.5: continue
+                    a = (x - cx) * u[0] + (z - cz) * u[1]; b = (x - cx) * -u[1] + (z - cz) * u[0]
+                    if abs(a) <= 1.1 and abs(b) <= hw: return True
+        return False
+    n_, m_ = 0, 0.0
+    for (ti, tj), t in tiles.items():
+        for fi, f in enumerate(t.get('f', ())):
+            n = (len(f) - 6) >> 2
+            if n < 2: continue
+            rid = own.get(((ti, tj), fi))
+            X = [f[6 + 4 * i] / 10 + ti * T for i in range(n)]; Z = [f[7 + 4 * i] / 10 + tj * T for i in range(n)]; H = [f[8 + 4 * i] / 100 for i in range(n)]
+            FL0 = [f[9 + 4 * i] for i in range(n)]; FL = list(FL0)
+            def edge(i, bit):
+                fl = FL0[i]; a, b = max(0, i - 1), min(n - 1, i + 1); l = math.hypot(X[b] - X[a], Z[b] - Z[a]) or 1; rx, rz = -(Z[b] - Z[a]) / l, (X[b] - X[a]) / l
+                o = -(f[2] - ((fl >> 8) & 255)) / 10 if bit == 1 else (f[3] - ((fl >> 16) & 255)) / 10; return (X[i] + rx * o, Z[i] + rz * o)
+            for bit, rail in ((1, RAIL_L), (2, RAIL_R)):
+                has = [bool((FL0[i] & FL0[i + 1] & bit) or FL0[i] & rail) for i in range(n - 1)]   # (segment i → i+1 has a parapet or a rail)
+                if not any(has): continue
+                gone = [False] * (n - 1)
+                for i in range(n - 1):
+                    if not has[i]: continue
+                    a, b = edge(i, bit), edge(i + 1, bit); L_ = math.hypot(b[0] - a[0], b[1] - a[1]); m = max(1, int(math.ceil(L_ / 0.5)))
+                    if all(in_lane(a[0] + (b[0] - a[0]) * q / m, a[1] + (b[1] - a[1]) * q / m, H[i] + (H[i + 1] - H[i]) * q / m, rid) for q in range(m + 1)):
+                        gone[i] = True; n_ += 1; m_ += L_
+                        for p_ in LANE_RAILS:
+                            if math.hypot(p_[0] - a[0], p_[1] - a[1]) < 20: p_[2] += L_; break
+                        else: LANE_RAILS.append([round(a[0], 1), round(a[1], 1), L_])
+                if not any(gone): continue
+                for i in range(n):                                                 # (a point's parapet bit serves the segments either side: cleared where one of them is gone; a kept one keeps its rail as RAIL bits)
+                    if any(gone[j] for j in (i - 1, i) if 0 <= j < n - 1): FL[i] &= ~bit
+                for i in range(n - 1):
+                    if gone[i]: FL[i] &= ~rail
+                    elif has[i]: FL[i] |= rail
+            for i in range(n): f[9 + 4 * i] = FL[i]
+    counts['xsec: rail left out: a lane lies on it (points)'] = n_; counts['xsec: rail left out: a lane lies on it (m)'] = round(m_)
+    counts['xsec: rail left out: a lane lies on it (places within 20 m)'] = len(LANE_RAILS)
 def gore_rails(tiles, counts):
     """(xsec) no rail and no barrier's end stands on a deck's edge over a terminal's paved gore (gore_aprons): the
     edge's parapet bits (0, 1) and its rail on an outer edge (RAIL_L / RAIL_R) are taken off where the edge lies over it"""

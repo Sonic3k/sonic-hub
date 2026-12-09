@@ -74,3 +74,25 @@ So after (c) the lane, the deck's drawn-in edge and the paint all read the neare
   #34 (26–43 hits): the FREEWAY's outer deck-edge rail stays under the ramp's lane from the nose for ~45 m downstream.
   The rails' rule there (a rail where no deck joins at the edge's height; gore_rails is OFF since round 7) is LEFT;
   XSEC_RAMPC=0 is not the default.
+
+## 5. Whole bake o1 (ON; b3's state; scratch world-o1, held-o1) and what followed
+- o1: held 12 = the Gardena six + 6 routes ALL at #34 (a wheel on a parapet 14–15× at (2934.5, 3354.2), 0.85 m up:
+  anza-att-inglewood, hueoi-att, amie-att-inglewood, anza-esa-inglewood, amie-esa-inglewood, hueoi-esa). The
+  Hawthorne exit's 9 routes, the slope route (amie-att-hawthorne), S12 clean. Audits (the conductor's reading): edge_open
+  0, reds 0, directions overlapping 8247.5 → 0 m; WORSE than OFF: terminal_paving overlap 1829 → 1931, ways that join
+  lying over one another > 3 cm 3 → 18, decks meeting with a gap 1 → 5, paint "terminals whose nose is not described"
+  10 → 17.
+- (d) XSEC_RAMPC=0 is now the default with ON (§4: the lanes' edges meet at #34).
+- (e) world.lane_rails, the conductor's rule (02:11): A RAIL NEVER STANDS IN A LAID LANE. After the last gore_rails,
+  with ON: a deck edge's segment with a parapet or rail whose whole length (every 0.5 m) lies in another freeway's or
+  ramp's laid lanes (map line + shift_at, tw + 0.3 m either side) at its level (|Δy| < 0.5 m) loses it; a point's
+  parapet bit shared with a kept segment becomes that segment's RAIL bit. Counted: counts "xsec: rail left out: a lane
+  lies on it" (points, m, places). First tried per POINT (the point and the half-segments' middles): 2.3 m pieces of
+  edge left open past each removed point (bench #2/#33/#34: 9–16 m of open edge) — per segment: 0.
+- (f) route(): the S onto/off the freeway at a terminal with a side-by-side stretch keeps the length the jerk limit
+  asks at the ramp's speed ((60·3.66·v³/2.5)^(1/3), 74 m at 18 m/s); what the ramp's piece lacks (#34: 24 m left after
+  the S where two ramps join) is taken past the node over the lane the map adds (drops) there, its way and the first
+  half of its 50:1 taper. #34 before: k ±0.02 /m, 3.62–3.74 m/s³ at 35 km/h (with the old ramp term ±0.032 — hidden
+  behind its parapet fault); 50 m (the way only): 3.85 at 60 km/h; with half the taper: pass.
+- Bench #34, #33, #2 (b8): pass, no open edge. Full bench b9 and whole bake o2 started side by side at 02:17
+  (the 3 terminals benched first; the 32 run with the bake for time).
