@@ -18,8 +18,43 @@ pairs; mkpics.py → pics.json: the pictures' list; before/, after/: pictures).
   line-to-line distances along the way) + kerb_to_kerb / 2, its width in from there: sh = (K − D)/2 − w/2; no inset; it
   takes no part in the "pockets short of room" narrowing of its chain (its lanes are seen). Where the stretch ends
   between two ways (not at a crossing) the seen way keeps its edges to the joint and the next way takes the change over
-  the seen taper or 1:20. stretch_audit: a kerb change there is counted apart, 'kerb steps at a seen widening'.
-- SEEN_PAIRS=0: off (the bench's baseline).
+  the seen taper or 1:20, and its lane lines are led to the seen lines (counted from the through lanes' outer edge at
+  their seen widths) over that taper, up to SEEN_LEAD_MAX 4 m (GUESSED), never at a crossing. stretch_audit: a kerb
+  change there is counted apart, 'kerb steps at a seen widening'.
+- The seen roadway is laid AFTER its chain's room (round 7's "pockets short of room": lanes narrowed over the whole
+  roadway, its ways one into the next across crossings) is reckoned with the map's way, so that the rest of the street
+  is exactly as before (bake 1 took the seen ways out of that reckoning: Inglewood's chain was narrowed less and twelve
+  routes were held). So the "short of room" list (79 / 7) is unchanged: it still names G1's and G5's chains.
+- lay.roadways (only those laid) and lay.off (a pair not laid, with why). SEEN_PAIRS=0: off.
+- A mapped crosswalk (footway=crossing) now ends at a roadway's LAID edges (line + sh ± hw), not at its map line ± hw
+  (laid_in): with a roadway laid off its line (round 7's pockets, the seen pairs) it reached past the outer kerb onto the
+  corner (bench: G1 (3840.4, 7173), G5 (3100, 5514–5517)). Map-wide (bake 2/3): off paving 153 / 28 → 109 / 19, on
+  raised 52 / 8 → 31 / 3, crossing 25 / 4 → 23 / 2, loose end 70 / 10 → 69 / 10.
+
+## 1b. Bench (obench.py, scratch b0–b4; within 150 m, lines loose/jump/off/raised/crossing)
+| spot | b0 (base) | b1 | b2 (+ lines led to the seen lines) | b3 (+ crosswalk) |
+|---|---|---|---|---|
+| g1 (3830, 7185) | kerb 4 · 0/6/2/1/0 | 3 (+1 seen) · 0/12/3/0/0 | 3 · 0/6/3/0/0 | 3 · 0/6/0/0/0 |
+| g5 (3106, 5470) | kerb 4 · 0/0/0/0/0 | 2 (+2 seen) · 0/0/2/1/0 | 2 · 0/0/2/1/0 | 2 · 0/0/0/0/0 |
+- g1's 6 jumps left are not G1's: (3839, 7113) ×2 is the SOUTHBOUND approach NORTH of W 190th St (G2's place: no extent
+  seen, not laid), the rest outside the corridor. Routes through every spot: pass.
+
+## 1c. Whole bakes (scratch world1–5; index.json street_audit map / corridor)
+| audit | base b50ead62 | bake 1 (G1 both, G5) | bake 3 (G1 NB, G5; laid after the chain; crosswalk) |
+|---|---|---|---|
+| jump | 213 / 10 | 215 / 12 (G1 SB's end (3802, 7345) ×2) | 213 / 10 |
+| kerb steps | 147 / 17 | 144 / 14 + seen 3 / 3 | 144 / 14 + seen 3 / 3 |
+| off paving | 153 / 28 | 156 / 31 | 109 / 19 |
+| on raised | 52 / 8 | 51 / 7 | 31 / 3 |
+| crossing | 25 / 4 | 25 / 4 | 23 / 2 |
+| short of room | 79 / 7 | 79 / 7 | 79 / 7 |
+| held | 6 | 18: + twelve south on Inglewood Ave, "a wheel meets a median" at (3110, 3959) | 18, the same |
+- G1 SB not laid (kerb_widths.json lay.not_laid): its 6.9 m kerb lane (a bus pad) is wider than a lane may be, and as a
+  strip it leaves two lanes where the map's four go on — the lines jumped at the stretch's end.
+- G5 not laid (lay.off): with it, the twelve routes south on Inglewood Ave are held at (3110, 3959), 1.5 km north of the
+  stretch, where the pair begins south of Manhattan Beach Blvd — in bake 3 too, with the chain as before; cause not
+  traced (most likely the routes' lane plan choosing a lane for G5's approach early, at the median's nose).
+
 
 ## 2. H2 — the map's pair that is paint: DATA, not laid
 - kerb_widths.json `painted_pairs`: H2 (the stretch a–b, 20.7 m, double yellow, lanes as seen, the 12 m island).

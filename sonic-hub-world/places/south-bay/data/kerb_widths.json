@@ -201,7 +201,8 @@
     "hold_m": 80.0,
     "taper_m": null,
     "hold_m_by": {},
-    "why": "SEEN I5: the seen approach holds from Artesia Blvd's stop line to about 80 m north, just south of Mathews Ave; no taper seen (1:20, GUESSED)"
+    "why": "SEEN I5: the seen approach holds from Artesia Blvd's stop line to about 80 m north, just south of Mathews Ave; no taper seen (1:20, GUESSED)",
+    "off": "not laid (lines3, bakes 1 and 3, 10/12): laid, the twelve routes south on Inglewood Ave (att-anza-1a/1b/1c, esa-anza-inglewood-*, hueoi-anza-*, att-amie-inglewood, esa-amie-inglewood, hueoi-amie) were held — a wheel meets the median at (3110, 3959), where the pair begins south of Manhattan Beach Blvd, 1.5 km before the stretch; cause not traced (the routes' lane plan, most likely)"
    }
   }
  ],

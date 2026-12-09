@@ -2741,7 +2741,7 @@ for _q in KERB_WIDTHS: _q['xz'] = ((_q['lon'] - LON0) * KX, -(_q['lat'] - LAT0) 
 # ways from the crossing's map line out to STOP_OFF + its hold are laid at the seen widths about the middle between
 # the map's two lines (streets.py layout, r['seen_pair']); the ways are cut where the hold ends. SEEN_PAIRS=0: off.
 SEEN_ON = os.environ.get('SEEN_PAIRS', '1') == '1'
-SEEN_PAIRS = [q for q in json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'kerb_widths.json')))['pairs'] if q.get('holds') and q.get('lay')] if SEEN_ON else []
+SEEN_PAIRS = [q for q in json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'kerb_widths.json')))['pairs'] if q.get('holds') and q.get('lay') and not q['lay'].get('off')] if SEEN_ON else []   # (lay.off: a seen pair that could not be laid cleanly — its reason with it)
 for _q in SEEN_PAIRS: _q['xz'] = ((_q['lon'] - LON0) * KX, -(_q['lat'] - LAT0) * KZ)
 SEEN_SNAP = 8.0                           # m: a seen hold's end ("about 60 m") taken to a joint of the map's ways this near (GUESSED)
 STOP_OFF = 10.0                           # m from a crossing street's map line back to the stop line it was seen from (GUESSED: half a roadway, a crosswalk, a gap)
