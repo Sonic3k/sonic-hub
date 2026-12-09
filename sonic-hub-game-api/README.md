@@ -110,7 +110,7 @@ DATABASE_URL=postgresql://… npm start        # PORT, default 3200; migrations 
 TEST_DATABASE_URL=postgresql://postgres:…@localhost:5432/postgres npm test
 ```
 
-On the shared Postgres it makes its own role and database at the start, as Ôn Bài does: give it
+On the shared Postgres it makes its own role and database at the start: give it
 `DATABASE_ADMIN_URL` (the server's own connection string) and `GAME_DB_PASSWORD` instead of `DATABASE_URL`
 (`GAME_DB_NAME` and `GAME_DB_USER` default to `game_saves` and `game_saves_app`; `DATABASE_SSL=no-verify` on Railway).
 
