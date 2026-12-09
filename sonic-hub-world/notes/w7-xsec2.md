@@ -88,6 +88,33 @@ Brief /home/claude/esa/w7/xsec2-brief.md. Scratch /home/claude/esa/w7/xsec2. Goa
   third derivative, + blends begun before the node where the chain is short): 35 held — new: the first on-ramp to
   I-105 at (903, −813) 565–650 wheels on no deck, and (4032, 4244). All three are now behind switches, OFF
   (XSEC_DENSE, XSEC_SLANT, XSEC_PRE); n6 = n3's rule + the per-way skip, the last whole bake.
+- n6 (n3's rule + the per-way skip, on the merged base 8b04e154; scratch world-n6, held-n6): 17 held against OFF's 6 =
+  the six + esa-gardena-2112 (3.06 m/s³ at the Hawthorne exit) + the Hawthorne Blvd exit #61 (att-anza-2a/2b/2c,
+  att-amie, esa-anza-hawthorne ×3, esa-amie-hawthorne: 3.02–3.05 m/s³ at 64 km/h, node + 15 m, limit 3) + #34
+  anza-att-inglewood (a wheel on a parapet twice, 0.25 m up, at (2847, 3278)) + amie-att-hawthorne (a change of slope
+  over the freeways 1.52 m/s², limit 1.5). S12 clean (all 18 routes of xsec's bake-final3 there pass), the I-105
+  entrance clean, the Inglewood exit clean.
+  Audits n6 against OFF (8b04e154): reds 0; edge_open 0 m, ends_open 0; terminal_paving overlap 1829 → 2060 (WORSE),
+  gap 56 → 42, rail 490 → 342; xsec: directions overlapping 8247.5 → 0 m, lanes out of width 18 → 3, joins whose edge
+  steps 0 (the NOTAPER bends tapered); paint: terminals painted 66 → 68, loose ends 12 → 10, lines across a ramp's
+  mouth and on another road's lanes (before the rule) 3409 → 1781 m and 4046 → 2436 m, signs without their panel
+  1 → 2 (WORSE); decks: ways that join lying over one another > 3 cm 3 → 17 (WORSE; 0.03–0.08 m, one 0.22 m as OFF),
+  decks meeting with a gap 1 → 5 (WORSE).
+
+## 4. Decision (15:30) and what is left
+ON does NOT hold: 17 > 6, and four audits are worse. The default stays OFF (xsec.ON, bench.py's ON); with XSEC_ON
+unset the bake is the merged one tile for tile (every change here is behind XSEC_ON; only the `xsec` audit's rule
+counts gain the new lines). Left, in order:
+1. #61 Hawthorne Blvd exit (node (3674.1, 4033.0), ramp 771216378; 9 routes): 3.02–3.07 m/s³ against 3 at node + 15 m,
+   64 km/h — a left-then-right in the route's line (k −0.0055 /m at +21 m) that is the same whatever the aux move does
+   (5 variants, above): look at the S's end on the ramp (Db 5 m) and blend()'s run-back of B; OFF has no dip there.
+2. #34 Inglewood Ave entrance north (node (2854.1, 3304.5)): T taken from the map's 29 m 6-lane way while the ramp's
+   deck is drawn in to the 5-lane way's edge (terminal_sides) — one of them must follow the other.
+3. amie-att-hawthorne: a change of slope over the freeways 1.52 m/s² (limit 1.5): the heights' ties with the rule on.
+4. Audits: terminal_paving overlap (the strips on one another in the side-by-side stretch — the brief's apron);
+   decks lying on one another / with a gap at joins (cm; heights' ties); a sign without its panel.
+GUESSED: AUX_J 2.5 m/s³ (a margin under the gate), the ramp's speed for the lengths = its posted speed (the class's
+65 km/h where the map has none), the side-by-side stretch = the jerk limit's length (HDM 504.2 figures not read).
 - #34, the Inglewood Ave entrance north, left: the ramp's lane is laid at T of the 6-lane way (the map's 29 m added
   lane) while terminal_sides draws the ramp's deck in to the 5-lane way's outer lane edge — the rail on that edge is
   within the car's track 110 m before the node. Laying T on the through lanes (n2b) moved the hit to the nose.
