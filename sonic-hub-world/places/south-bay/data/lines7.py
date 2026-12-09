@@ -4,6 +4,8 @@ them (the survey's tools/w7_lines.py, made part of the bake): each kind a list o
   loose end   — an end of a line not at another line (≤ 0.5 m), a limit line or a crosswalk (≤ 1.5 m), the edge of a
                 crossing's or the street's paving (≤ 1.5 m), nor stopping where a crossing's paving begins (≤ 3 m on along it)
   jump        — two lines of one type whose ends meet along the street but stand 0.15–1.5 m apart sideways
+  type change — (round 8) such a "jump" where a line of the same colour, another type, goes on at the end's own place
+                (≤ 0.11 m sideways, ≤ 0.5 m along): no step is seen; jump + type change = the count before round 8
   off paving  — 1 m or more of a line on no street paving (0.2 m tolerance)
   on raised   — a line 2 m or more on a median, an island, a walk (0.2 m inside)
   crossing    — a white lane line crossing a yellow line or another lane line, not at their ends
@@ -13,6 +15,8 @@ from shapely.geometry import LineString, Point, Polygon
 from shapely.strtree import STRtree
 T = 500.0
 AHEAD = 3.0                                                                        # m (round 7, oneway): a line's end this short of a crossing's paving stops at the crossing
+COLOUR = {0: 'y', 4: 'y', 6: 'y', 1: 'w', 2: 'w', 5: 'w'}                           # (round 8, lines2) the lines' types by colour (streets.py: YEL, WHT, WHT_LONG, BARS, YEL_LONG, WHT_DASH, YEL_DASH)
+LINE_W = 0.11                                                                      # m: a painted line's width (streets.LINE_W)
 XING = []                                                                          # (round 7, oneway) the crossings' own paving (tiles o), as load() last read it
 
 def load(wd):
@@ -83,7 +87,7 @@ def audit(wd):
     geoms = [g for _, _, g in L]; lt = STRtree(geoms); pt_ = STRtree(paving); rt = STRtree(raised)
     stops = [i for i, (ty, w, g) in enumerate(L) if ty == 3 or (ty == 1 and w >= 30)]     # crosswalk bars, limit lines (30 cm)
     st = STRtree([L[i][2] for i in stops])
-    out = {'loose end': [], 'jump': [], 'off paving': [], 'on raised': [], 'crossing': []}
+    out = {'loose end': [], 'jump': [], 'type change': [], 'off paving': [], 'on raised': [], 'crossing': []}
     def on_paving(p): return any(paving[i].distance(p) <= 0.2 for i in pt_.query(p.buffer(0.2)))      # (0.2 m: a line at the kerb's face is on its paving)
     def on_raised(p): return any(raised[i].contains(p) and raised[i].exterior.distance(p) > 0.2 for i in rt.query(p) if raised[i].geom_type == 'Polygon')
     xt = STRtree(XING) if XING else None
@@ -121,7 +125,19 @@ def audit(wd):
                     ax, az = e2[0] - end[0], e2[1] - end[1]; along = ax * ux + az * uz; across = abs(-ax * uz + az * ux)
                     d2x, d2z = n2[0] - e2[0], n2[1] - e2[1]; l2 = math.hypot(d2x, d2z) or 1
                     if -0.5 <= along <= 1.5 and across <= 1.5 and (d2x * ux + d2z * uz) / l2 > 0.95: cont.append(across)
-            if cont and min(cont) > 0.15: out['jump'].append((ty, round(end[0], 2), round(end[1], 2), round(min(cont), 2)))
+            if cont and min(cont) > 0.15:
+                # (round 8, lines2; the conductor 10/12 00:11) a line of the SAME colour but another type going on from this
+                # end at its own place (≤ LINE_W sideways, ≤ 0.5 m along: a broken yellow going on as a solid one) is a
+                # change of type, not a step — counted apart; jump + type change = the count as before
+                col = COLOUR.get(ty); tc = False
+                for j in lt.query(p.buffer(0.6)):
+                    if j == idx or L[j][0] == ty or COLOUR.get(L[j][0]) != col or L[j][1] >= 30: continue
+                    Q = list(geoms[j].coords)
+                    for e2, n2 in ((Q[0], Q[1]), (Q[-1], Q[-2])):
+                        ax, az = e2[0] - end[0], e2[1] - end[1]; along = ax * ux + az * uz; across = abs(-ax * uz + az * ux)
+                        d2x, d2z = n2[0] - e2[0], n2[1] - e2[1]; l2 = math.hypot(d2x, d2z) or 1
+                        if abs(along) <= 0.5 and across <= LINE_W and (d2x * ux + d2z * uz) / l2 > 0.95: tc = True
+                out['type change' if tc else 'jump'].append((ty, round(end[0], 2), round(end[1], 2), round(min(cont), 2)))
         # paving: every 0.5 m along
         n = max(2, int(g.length / 0.5)); run = 0; first = None
         for k in range(n + 1):

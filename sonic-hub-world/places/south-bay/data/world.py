@@ -733,6 +733,16 @@ def build(W, bounds):
         if kind_ in (ST.WALK, ST.APRON) and len(ring_) >= 3: taken.append(SPolygon(ring_).buffer(0))
     taken += [sbox(x0, z0, x1, z1) for x0, z0, x1, z1 in SITE_GROUND]
     taken = [g for g in taken if not g.is_empty]; ttree = STRtree(taken)
+    driven = []                                                                   # (round 8, lines2) what a car is driven on, as the tiles draw it: a column keeps PIER_EDGE from it
+    for kind_, pts in S['bands']:
+        if kind_ not in (ST.STREET, ST.STREET_BOX, ST.GUTTER): continue
+        for a, b in zip(pts, pts[1:]):
+            g = SPolygon([a[2:4], b[2:4], b[4:6], a[4:6]])
+            if not g.is_valid: g = g.buffer(0)
+            if not g.is_empty and g.area > 1e-4: driven.append(g)
+    for kind_, pts in S['polys']:
+        if kind_ in (ST.STREET, ST.STREET_BOX) and len(pts) >= 3: driven.append(SPolygon(pts).buffer(0))
+    driven = [g for g in driven if not g.is_empty]; dtree = STRtree(driven)
     WALKISH = []                                                                  # (the walks and aprons alone: where a deck's edge hangs over one)
     for kind_, pts in S['bands']:
         if kind_ in (ST.WALK, ST.APRON): WALKISH += [q for a, b in zip(pts, pts[1:]) for q in ST.valid([a[2:4], b[2:4], b[4:6], a[4:6]])]
@@ -743,6 +753,7 @@ def build(W, bounds):
     def ground_free(x, z):
         """a column's footing (PIER_FOOT across) at (x, z) on ground nothing else uses"""
         g = SPoint(x, z).buffer(PIER_FOOT / 2, quad_segs=2)
+        if PIER_EDGE_ON and (len(dtree.query(SPoint(x, z).buffer(PIER_EDGE, quad_segs=8), predicate='intersects')) or paved_service(x, z, PIER_EDGE)): return False   # (round 8, lines2: clear of every roadway by the standing rule's offset)
         return len(ttree.query(g, predicate='intersects')) == 0 and not paved_service(x, z, PIER_FOOT / 2)
     def under_deck(x, z, top, me):
         """the height of the lowest other deck at (x, z) under `top` (a column there would stand in it), or None"""
@@ -3035,6 +3046,8 @@ def kerb_spot(place, roads, S, tiles):
 # Ave: 36 m of pavement and walk at 50° is 47 m along the deck). A span with no free ground within it is left longer
 # and counted. A column's footing within PIER_FOOT across; no two bents nearer than PIER_MIN.
 PIER_UP, PIER_EVERY, PIER_SPAN, PIER_MIN, PIER_FOOT = 4.0, 34.0, 60.0, 12.0, 2.4   # (a column is 1.6 m square: its corners lie within 1.13 m of its middle)
+PIER_EDGE = 1.5                            # (round 8, lines2) a column's middle from the nearest roadway (a street's strip, its gutter, the paving where streets meet, a service way): the standing rule's — its radius as standing.py tests it (0.8) + KERB_CLEAR 0.45 (AASHTO 1.5 ft from a curb's face, from memory) + 0.25 for the tiles' rounding of its place (dm) and its angle (degrees)
+PIER_EDGE_ON = os.environ.get('PIER_EDGE', '1') == '1'
 PIER_CLEAR, PIER_STRADDLE = 5.1, 14.0      # a straddle bent's cap clears the 5.1 m a street must have over it (16 ft 9 in, Caltrans HDM 309.2); its columns stand at most this far beyond the deck's edges
 DECK_TAPER = 50.0 if XS.ON else 20.0                       # m along per metre a deck widens where it runs on from a narrower one (a lane added: about 1 in 20 each side) — round 7 freeway tried 50:1 on one side (HDM 504.2(3)) with xsec.py's shifts; back to 20 with them off (bake 7)
 WALK_CLEAR = 0.5                          # m: a walk stops this short of the edge of a deck on fill, where its wall stands (the wall's foot is looked for 0.3 m round)
