@@ -1985,6 +1985,9 @@ def blend(A, B, D, Db=None, r=0.0):
     A2, B2 = sub(A, la, 0, c0), sub(B, lb, max(0.0, x - E), lb[-1]); BLEND_S[:] = [len(A2), len(A2) + len(mid) - 1]   # (where the S is: for a look at it)
     return A2 + mid[:-1] + B2, len(A2) + len(mid) - 1
 BLEND_S = [0, 0]
+STAGES = [None]                                                                    # (xsec3: a tool's list — route() appends (stage, leg, points) at each stage of the line, for a curvature dump; None in a bake)
+def _stage(name, k, pts):
+    if STAGES[0] is not None: STAGES[0].append((name, k, [tuple(p) for p in pts]))
 
 def straight_cuts(A, la, B, lb, Da, Db, least=5.0, force=False, least_b=None):
     """how far back along A and on along B an S joining them may reach (at most Da, Db): as far as each runs on
@@ -2222,7 +2225,7 @@ def route(W, roads, service, S, spec):
                     for q_ in at_end[nd_]: recs[id(q_)] = q_
         worst = 0.0
         for pt in pts[::2]:
-            best = min((ST.seg_dist(pt, P_[i], P_[i + 1])[0] - r_.get('hw', 3.0) for r_ in recs.values() for P_ in (r_['p'],) for i in range(len(P_) - 1)), default=0.0)
+            best = min((ST.seg_dist(pt, P_[i], P_[i + 1])[0] - (XS.reach(r_) if XS.ON and r_.get('xs') else r_.get('hw', 3.0)) for r_ in recs.values() for P_ in (r_['p'],) for i in range(len(P_) - 1)), default=0.0)   # (xsec3: with the rule on a freeway's or ramp's pavement is where xsec lays it — as the route's `outside` audit reads it (rgrid) —: measured from the map's line with the map's width, every S at a terminal laid by design lay "3.4 m off" and the shortest was kept, a 29 m S at 4.6 m/s³ — bench b1, #13)
             worst = max(worst, best)
         return worst
     # each leg's lane line
@@ -2265,7 +2268,22 @@ def route(W, roads, service, S, spec):
                         if ST.seg_dist(pts[i], ends[0], ends[1])[0] < 2.6: pin[i] = max(offs[i], beside)
         # What kinks are left in the centre line (World.curve leaves those where roads meet): eased, about 5 m to
         # either side; the line's ends, at the junctions, stay put.
+        # (xsec3, round 8) with the cross-section rule on, the leg's centre is the line its deck is laid on — the map's line
+        # moved by xsec's shift (placement, median, a ramp's aux move at a terminal: what structure() draws the deck
+        # about) — and the lane's offset is taken from THAT line. The shift carried in the lane's offset was smoothed with
+        # it (some 290 passes at a ramp's 18 m/s, σ ≈ 24 m) while the map's line was not: at the Hawthorne Blvd exit the
+        # move that straightens the mapper's bend (22° out at the node, back within 15–45 m) was blurred away and the bend
+        # came through into the lane (k −0.0087 /m at +26 m; the car −0.0054, 3.02–3.07 m/s³ — the curvature dump,
+        # notes/w8-xsec3.md §1). One line for the deck and the car. On a RAMP only: there the shift is the aux move alone
+        # (ramps are centred), geometry that undoes the map's slant; a freeway's own shift (placement, the median, eases
+        # at 50:1) is a slow lane offset and stays in fwy_offsets' easing (σ 45 m) — taken into the centre at 12 passes
+        # its 5 m samples' kinks sawed the wheel at 105 km/h (bench b1: 4.15–4.56 m/s³ at #1–#3)
+        laid_c = XS.ON and os.environ.get('XSEC_LAIDC', '1') == '1' and fwy[k] and q['segs'][0]['rec']['cls'] != 'motorway' and any(abs(h_) > 1e-6 for h_ in xsh)
+        if laid_c:
+            N0 = normals(pts); pts = [(x + nx * h_, z + nz * h_) for (x, z), (nx, nz), h_ in zip(pts, N0, xsh)]; offs = [o - h_ for o, h_ in zip(offs, xsh)]
+        _stage('map', k, pts)
         for _ in range(12): pts = [pts[0]] + [((pts[i - 1][0] + 2 * pts[i][0] + pts[i + 1][0]) / 4, (pts[i - 1][1] + 2 * pts[i][1] + pts[i + 1][1]) / 4) for i in range(1, len(pts) - 1)] + [pts[-1]]
+        _stage('centre12', k, pts)
         # … and where one of the street's ways gives way to the next at a slant (a divided road's carriageway running
         # into the undivided road: the map's lines meet in a Y), eased over some 40 m either way: the lanes shift there
         # in a taper (about 60 m at 35 mph), not in an S of 25 m
@@ -2287,9 +2305,11 @@ def route(W, roads, service, S, spec):
             _rn = seq[k + 1]['segs'][0]['rec'] if k + 1 < len(seq) and seq[k + 1].get('segs') and seq[k + 1]['segs'][0]['kind'] == 'r' else None
             sk_in = bool(XS.ON and _rp and _rp['cls'] != 'motorway' and ((_rp.get('xs') or {}).get('skip') or {}).get(1))
             sk_out = bool(XS.ON and _rn and _rn['cls'] != 'motorway' and ((_rn.get('xs') or {}).get('skip') or {}).get(0))
-            offs = fwy_offsets(pts, sidx, los, before, after, xsh, xbd, sk_in, sk_out)
+            offs = fwy_offsets(pts, sidx, los, before, after, [0.0] * len(xsh) if laid_c else xsh, xbd, sk_in, sk_out)
         N = normals(pts); line_k = [(x + nx * o, z + nz * o) for (x, z), (nx, nz), o in zip(pts, N, offs)]
-        if vleg >= 15.0 and len(line_k) > 40:                                       # at 35 mph and more the map's small kinks are eased further (some 8 m either way: a 3° kink at 40 mph pushed the car sideways at 5 m/s³); the ends stay put
+        _stage('centre', k, pts); _stage('lane', k, line_k)
+        if STAGES[0] is not None: STAGES[0].append(('offs', k, list(offs)))
+        if vleg >= 15.0 and len(line_k) > 40:                                      # at 35 mph and more the map's small kinks are eased further (some 8 m either way: a 3° kink at 40 mph pushed the car sideways at 5 m/s³); the ends stay put
             sm = list(line_k)
             for _ in range(3):
                 P = [(0.0, 0.0)]
@@ -2297,6 +2317,7 @@ def route(W, roads, service, S, spec):
                 sm = [((P[min(len(sm), i + 5)][0] - P[max(0, i - 4)][0]) / (min(len(sm), i + 5) - max(0, i - 4)), (P[min(len(sm), i + 5)][1] - P[max(0, i - 4)][1]) / (min(len(sm), i + 5) - max(0, i - 4))) for i in range(len(sm))]
             m = len(line_k); w = [min(1.0, max(0.0, (min(i, m - 1 - i) - 12) / 8.0)) for i in range(m)]
             line_k = [(a[0] + (s[0] - a[0]) * t, a[1] + (s[1] - a[1]) * t) for a, s, t in zip(line_k, sm, w)]
+            _stage('sm15', k, line_k)
         # … and on a freeway, where the line is straight (it turns less than 1° within the stretch eased), a kink the
         # map leaves is eased over some 2 s of driving either way: at 105 km/h a kink of 0.4° eased over 18 m pushed the
         # car sideways 0.13 m/s² on I-405 north at (3384, 3750), where a straight road gives nothing to feel (0.12)
@@ -2314,6 +2335,7 @@ def route(W, roads, service, S, spec):
             def mask(i): turn = math.degrees(tv_[min(m - 1, i + W3)] - tv_[max(0, i - W3)]); return min(1.0, max(0.0, (1.5 - turn) / 0.5))
             w = [min(1.0, max(0.0, (min(i, m - 1 - i) - 3 * hb) / (2.0 * hb))) * mask(i) for i in range(m)]
             line_k = [(a[0] + (s[0] - a[0]) * t, a[1] + (s[1] - a[1]) * t) for a, s, t in zip(line_k, sm, w)]
+            _stage('sm25', k, line_k)
         lines_.append(line_k)
         rec = q['segs'][0]['rec']
         if q['kind'] == 's': meta.append(dict(v=4.2, lo=-1.1, hi=1.1, name=''))
@@ -2397,6 +2419,8 @@ def route(W, roads, service, S, spec):
             # ends), it is moved on — cut back less along A, laid further along B — to the first that keeps within 0.5 m
             # of them (or, if none does, the one that keeps nearest). Laid back from the merge onto I-405 north over the
             # ramps' own last pieces, the S of 70 m crossed the gore by 1.1–2 m and the loop's parapet from Hawthorne Blvd.
+            _stage('cutA', k, line); _stage('cutB', k, lines_[k])
+            if STAGES[0] is not None: STAGES[0].append(('DaDb', k, [(Da, Db)]))
             cand = blend(line, lines_[k], Da, Db, vj * vj / 1.5); worst = pav_off(cand[0][BLEND_S[0]:BLEND_S[1] + 1], k)
             if os.environ.get('SDBG'): print('  S at leg', k, 'Da %.0f Db %.0f worst %.2f jerk~ %.1f' % (Da, Db, worst, s_jerk(cand[0], BLEND_S, vj)), 'A end', tuple(round(v) for v in line[-1]))
             if worst > 0.8:
@@ -2409,7 +2433,7 @@ def route(W, roads, service, S, spec):
                     if w2 < best_[0]: best_ = (w2, c2)
                 cand = min(fits, key=lambda q: q[0])[4] if fits else best_[1]
                 if os.environ.get('SDBG'): print('   → %s' % (('jerk~ %.1f worst %.2f fa %.2f fb %.1f' % min(fits, key=lambda q: q[0])[:4]) if fits else 'none fits: %.2f' % best_[0]))
-            line, at_b = cand; marks.append(at_b); continue
+            line, at_b = cand; marks.append(at_b); _stage('blend', k, line); continue
         # straight on along the same street, from one piece of it to the next, where their lanes do not meet (one
         # piece has more lanes, or is a carriageway of its own): the car drifts across in an S over some 25–60 m,
         # instead of stepping sideways (or back) at the seam
@@ -2436,9 +2460,10 @@ def route(W, roads, service, S, spec):
         if not slow and turns[k - 1] == 0 and ua[0] * ub[0] + ua[1] * ub[1] > math.cos(math.radians(25)):   # (straight on where the street's pieces meet a few degrees apart: an arc for the street's speed, 1.5 m/s² sideways, as far as there is room — not a corner)
             vj = max(meta[k - 1].get('v', 10.0), meta[k].get('v', 10.0)); r = max(r, vj * vj / 1.5)
         n0 = len(line); line = fillet(line, lines_[k], r); marks.append(min(len(line) - 1, max(0, n0 - 1)))
-    raw = resample(line, 0.5)
+    raw = resample(line, 0.5); _stage('joined', -1, raw)
     for _ in range(10):                                                            # take the kinks out; the ends stay put
         raw = [raw[0]] + [((raw[i - 1][0] + 2 * raw[i][0] + raw[i + 1][0]) / 4, (raw[i - 1][1] + 2 * raw[i][1] + raw[i + 1][1]) / 4) for i in range(1, len(raw) - 1)] + [raw[-1]]
+    _stage('raw10', -1, raw)
     # which leg a point belongs to: the nearest leg's own line
     def leg_of(pt, hint):
         best = None
@@ -2505,6 +2530,7 @@ def route(W, roads, service, S, spec):
     for i in range(n - 2, -1, -1): vref[i] = min(vref[i], math.sqrt(vref[i + 1] ** 2 + 2 * 1.7 * (rl[i + 1] - rl[i])))
     for i in range(1, n): vref[i] = min(vref[i], math.sqrt(vref[i - 1] ** 2 + 2 * 1.45 * (rl[i] - rl[i - 1])) if i > 1 else vref[i])
     sim, on, stray = drive_line(raw, rl, vref)
+    _stage('sim', -1, [(x, z) for x, z, _, _ in sim])
     if os.environ.get('STRAYS'):                                                   # (STRAYS=1: where the driven path leaves the lane's line by more than 1.2 m, printed)
         runs = []
         for dev, sp, x, z in STRAY_AT[1:]:

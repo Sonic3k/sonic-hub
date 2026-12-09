@@ -359,7 +359,13 @@ def plan(roads):
                         x, z, uu = _frame(cur, d); b = lat_to(qs, x, z); E = None
                         if b is not None and b[0] <= 90.0:
                             centre = b[1] + shift_at(cur, d) + (sd * (r['xs']['tw'] - cur['xs']['tw']) / 2 if not tw_ok else 0.0)
-                            E = (T - centre) / max(0.5, abs(uu[0] * b[4][0] + uu[1] * b[4][1]))
+                            # (xsec3, round 8: one description) the target is the freeway's lanes' edge AS LAID where this sample
+                            # lies beside it — the nearest freeway way's own shift there (its placement, its median's ease) —, not
+                            # T taken once at the node: at the Inglewood Ave entrance north the median eases 2 m along the side-by-
+                            # side stretch and the ramp's lane ran 2 m off the edge its deck is drawn in to (terminal_sides reads
+                            # the nearest way's edge, and so does the paint)
+                            Ts = shift_at(b[2], b[3]) + sd * (b[2]['xs']['tw'] / 2 + r['xs']['tw'] / 2) if os.environ.get('XSEC_TNODE') != '1' else T
+                            E = (Ts - centre) / max(0.5, abs(uu[0] * b[4][0] + uu[1] * b[4][1]))
                         if bad is None and (E is None or (prevE is not None and abs(E - prevE) > 1.5 * STEP)): bad = max(0.0, a2 - STEP)
                         if bad is None: prevE = E
                         chain.append((a2, cur['id'], k, E if bad is None else None))
