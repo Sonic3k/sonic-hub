@@ -291,6 +291,7 @@ def plan(roads):
                 out_.append(max(w_, key=abs))
             for i_, a in enumerate(A_):
                 w_ = [(math.exp(-0.5 * ((A_[j] - a) / AUX_SIGMA) ** 2), out_[j]) for j in range(len(A_)) if abs(A_[j] - a) < 3 * AUX_SIGMA]
+                w_ += [(math.exp(-0.5 * ((-A_[j] - a) / AUX_SIGMA) ** 2), 2 * out_[0] - out_[j]) for j in range(1, len(A_)) if e == 1 and abs(-A_[j] - a) < 3 * AUX_SIGMA]   # (an entrance's: the curve run on past the node by its own point reflection: the eased move keeps the need's value AND slope there — the ramp's lane parallel to the freeway's outer lane at the node; cut off one-sided it flattened, and the lane met the freeway's at the map's slant: a kink, the wheel sawn at 4 m/s³ at the S12 merge)
                 g = sum(p * q for p, q in w_) / sum(p for p, _ in w_)
                 old = raw[chain[i_][1]].get(chain[i_][2], 0.0)
                 if abs(g) > abs(old): raw[chain[i_][1]][chain[i_][2]] = g

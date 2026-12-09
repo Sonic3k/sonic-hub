@@ -1527,6 +1527,10 @@ def build(W, bounds):
     return tiles, roads, service, counts, S, place
 
 # ── a route: the lane a car keeps, and the path it drives along it ─────────────────────────────────────────────────────────
+def meta_v(q):
+    """(xsec) a leg's speed, m/s: its first way's"""
+    sg = q.get('segs') or []; return sg[0]['rec'].get('v', 15.0) if sg and sg[0].get('kind') == 'r' else 10.0
+
 def lane_plan(los, Ls, before, after, change=100.0, near_cost=None):
     """Which lane a car keeps on each piece of a street (the pieces differ in their lanes): [(the lane it comes into the
     piece in, the lane it leaves it in)], a lane being its metres to the right of the centre line. Of all plans the one
@@ -2082,8 +2086,10 @@ def route(W, roads, service, S, spec):
         for s, L, (first, last) in zip(segs, Ls, plan_):
             p = resample(s['p'], 2.0); cl = lens(p); k0 = len(pts); BOUNDS.clear(); xsf = xs_shifts(s, p); bnd = dict(BOUNDS)
             d0 = max(0.15 * L, L - 145.0); d1 = min(max(d0 + 30.0, L - 80.0), L - 12.0)   # a change of lane is over well before the piece is
+            fq = XS.ON and fwy[k] and first != last
+            if fq: d0 = min(d0, max(0.15 * L, d1 - 5.0 * meta_v(seq[k])))           # (xsec: on a ramp at speed the change takes 5 s of driving where the piece has room — 30 m at 46 km/h sawed the wheel at 4 m/s³, the S12 connector — and eases in and out to the third derivative)
             for i, pt in enumerate(p):
-                t = 0.0 if d1 <= d0 else max(0.0, min(1.0, (cl[i] - d0) / (d1 - d0))); t = t * t * (3 - 2 * t)
+                t = 0.0 if d1 <= d0 else max(0.0, min(1.0, (cl[i] - d0) / (d1 - d0))); t = t * t * t * (t * (6 * t - 15) + 10) if fq else t * t * (3 - 2 * t)
                 o = first + (last - first) * t
                 if bnd.get(i): o = max(bnd[i][0], min(bnd[i][1], o))             # (freeway: not in a lane that tapers away — xsec.usable)
                 o += xsf[i]                                                        # (freeway: its lanes where xsec.py lays them — the map's placement, the median)
@@ -2208,7 +2214,7 @@ def route(W, roads, service, S, spec):
                 jn = seq[k]['segs'][0]['nd'][0] if seq[k].get('segs') else None; jx = W.xz.get(jn) if jn else None; back = 5.0
                 for Tm in TERMINALS:
                     if jx and Tm.get('nose') and math.hypot(Tm['node'][0] - jx[0], Tm['node'][1] - jx[1]) < 1.0 and Tm['ramp']['way'].split('#')[0] in (ra_['id'].split('#')[0], rb_['id'].split('#')[0]):
-                        back = max(5.0, min(60.0, math.hypot(Tm['nose'][0] - jx[0], Tm['nose'][1] - jx[1]) - 8.0))
+                        back = 5.0                                               # (tried: back to 8 m short of the nose — bake t4: the S cut over the gore at the Inglewood Ave and I-105 entrances north; left at 5 m)
                 Da, Db = (min(back, 0.45 * (la[-1] - la[min(marks[-1], len(la) - 1)])), min(L0, 0.45 * lb[-1])) if rb_['cls'] == 'motorway' else (min(L0, 0.45 * (la[-1] - la[min(marks[-1], len(la) - 1)])), min(back, 0.45 * lb[-1]))
             # The S lies where the two pieces' pavements are one: where it runs more than 0.8 m off the union of the
             # pavements of the pieces it joins (theirs, the legs before and after, and the ways that meet them at their
@@ -3408,6 +3414,7 @@ def terminals_whole(roads):
     A['terminals described'] = len(final); A['with their nose'] = sum(1 for t in final if t.get('nose'))
     TERMINALS[:] = final; return dict(A)
 TERM_WHOLE = {}
+GORE_RAILS_OFF = False                    # (xsec) gore_rails on or off (see there)
 GORES = []                                # (xsec) [(polygon, tile, index)]: each terminal's paved gore as written (tiles' `ga`)
 def gore_aprons(tiles, counts):
     """(xsec, round 7: "a terminal is one surface") where a ramp parts from or joins its main road, the paving between
@@ -3444,7 +3451,7 @@ def gore_aprons(tiles, counts):
 def gore_rails(tiles, counts):
     """(xsec) no rail and no barrier's end stands on a deck's edge over a terminal's paved gore (gore_aprons): the
     edge's parapet bits (0, 1) and its rail on an outer edge (RAIL_L / RAIL_R) are taken off where the edge lies over it"""
-    if not GORES: return
+    if not GORES or not GORE_RAILS_OFF: return                                    # (OFF in the bake of 9/12: with it on, 718-1040 m of deck edge stood open to a drop beyond the gores — the gore's outline from the description's rows is not yet exact enough to take a rail off by; LEFT)
     from shapely.strtree import STRtree as _T
     polys = [g[0].buffer(0.3) for g in GORES]; tree = _T(polys); n_ = 0
     for (ti, tj), t in tiles.items():
