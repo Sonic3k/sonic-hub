@@ -30,6 +30,10 @@ TABLE = ON                                     # (bake 7: the old shoulders, not
 AUX = ON and os.environ.get('XSEC_AUX', '1') == '1'   # (xsec: a ramp's lanes beside its freeway's outer lanes at a terminal — `aux` below — kept with the rule on)
 OLD_SH = {'motorway': (2.4, 3.0), 'motorway_link': (1.2, 2.4), 'trunk_link': (1.2, 2.4)}
 AUX_HOLD, AUX_SIGMA = float(os.environ.get('XSEC_HOLD', 30.0)), float(os.environ.get('XSEC_SIGMA', 50.0))                # m (xsec): the aux lane's move held this far past its need either way, then eased by a Gaussian of this (GUESSED; the bench: σ 35 m left 3.10 m/s³ of sideways jerk at the Inglewood exit, 50 m none over the limit)
+AUX_SIDE = float(os.environ.get('XSEC_SIDE', 0.0))   # m (xsec2): the ramp's lane exactly beside the freeway's outer lane this far from the node before its blend begins (GUESSED; the lane beside goes on past the node on the freeway's own deck)
+BELL = os.environ.get('XSEC_BELL', '0') == '1'; REFLECT = os.environ.get('XSEC_REFLECT', '1') == '1'   # (xsec's bell and its variant (c), the reflection past the node: for the bench's proof only)
+AUX_J = 2.5                                    # m/s³ (xsec2): the sideways jerk a blend is laid for — under route-feel.json's 3 (the gate), a margin
+TERM_BLEND = []                                # (xsec2) each terminal's blend: ramp, end, node, d, v, L — for the notes and the bench
 AUX_REACH = 400.0                              # m from the node: how far along a ramp (and the ramps before or after it) its lanes are kept beside its freeway's outer lanes (GUESSED: beyond any terminal's side-by-side stretch on the map)
 AUDIT = collections.Counter()
 BY_ID = {}
@@ -76,7 +80,7 @@ def _side(u, o, q):
 
 def plan(roads):
     """works out every one-way carriageway's cross-section: r['xs'] = dict(tw, c, shl, shr, conn, ...)"""
-    AUDIT.clear()
+    AUDIT.clear(); TERM_BLEND.clear()
     car = [r for r in roads if r['cls'] in CAR and r['oneway'] and len(r['p']) >= 2]
     by_id = {r['id']: r for r in car}; BY_ID.clear(); BY_ID.update(by_id)
     ins, outs, through = collections.defaultdict(list), collections.defaultdict(list), collections.defaultdict(list)
@@ -252,49 +256,105 @@ def plan(roads):
                 (ax, az), (bx, bz) = P[k], P[k + 1]; dx, dz = bx - ax, bz - az; L2 = dx * dx + dz * dz or 1e-9; t = max(0.0, min(1.0, ((x - ax) * dx + (z - az) * dz) / L2))
                 d = math.hypot(ax + dx * t - x, az + dz * t - z)
                 if best is None or d < best[0]:
-                    l = math.sqrt(L2); best = (d, ((x - ax) * -dz / l + (z - az) * dx / l), q, q['cl'][k] + l * t)
+                    l = math.sqrt(L2); best = (d, ((x - ax) * -dz / l + (z - az) * dx / l), q, q['cl'][k] + l * t, (dx / l, dz / l))
         return best
-    for r in car:
-        if r['cls'] == 'motorway': continue
-        for e, n in ((0, r['nd'][0]), (1, r['nd'][-1])):
-            qs = [q for q in through[n] if q['cls'] == 'motorway' and q.get('xs')]
-            if not qs: continue
-            q = max(qs, key=lambda q: q['xs']['tw']); qd = q['cl'][q['nd'].index(n)]
-            i = q['nd'].index(n); a_, b_ = q['p'][max(0, i - 1)], q['p'][min(len(q['p']) - 1, i + 1)]; l = math.hypot(b_[0] - a_[0], b_[1] - a_[1]) or 1e-9
-            u = ((b_[0] - a_[0]) / l, (b_[1] - a_[1]) / l); sd = 1 if _side(u, q['p'][i], _pt_from(r, n)) > 0 else -1
-            T = shift_at(q, qd) + sd * (q['xs']['tw'] / 2 - r['xs']['tw'] / 2)            # (the ramp's lanes' middle, q-right of q's line, as its outer lanes)
-            AUDIT['ramps: beside their freeway at a terminal as an auxiliary lane'] += 1
-            cur, along, fwd = r, 0.0, e == 0; seen = set(); chain = []
-            while cur is not None and along < AUX_REACH and cur['id'] not in seen:
-                seen.add(cur['id']); ds = cur['xs']['ds']; Lc = cur['cl'][-1]; tw_ok = abs(cur['xs']['tw'] - r['xs']['tw']) < 0.05
-                for k, d in enumerate(ds):
-                    a2 = along + (d if fwd else Lc - d)
-                    x, z, uu = _frame(cur, d); b = lat_to(qs, x, z)
-                    need = 0.0
-                    if a2 <= AUX_REACH and b is not None and b[0] <= 40.0:
-                        centre = b[1] + shift_at(cur, d) + (sd * (r['xs']['tw'] - cur['xs']['tw']) / 2 if not tw_ok else 0.0)
-                        need = max(0.0, T - centre) if sd > 0 else min(0.0, T - centre)
-                    chain.append((a2, cur['id'], k, need))
-                along += Lc
-                nxt = [q2 for q2 in (outs[cur['nd'][-1]] if fwd else ins[cur['nd'][0]]) if q2['cls'] != 'motorway']
-                cur = nxt[0] if len(nxt) == 1 else None
-            # (xsec, round 7) the move eased ALONG THE CHAIN, as one curve over the ways' joins: the need widened by
-            # AUX_HOLD either way (a running max: the lane stays beside a little past where the map's line is out by
-            # itself), then a Gaussian of AUX_SIGMA — smooth to every order, so the car's line has no kink in its
-            # curvature: a kink is what sawed the wheel (freeway's bake 5: 4.97 m/s³ at the Hawthorne exit; the move
-            # was eased way by way and held up to the need by a max(), both kinks)
-            chain.sort(); A_ = [c[0] for c in chain]; V_ = [c[3] for c in chain]
-            if not any(abs(v) > 0.01 for v in V_): continue
-            lo_, out_ = 0, []
-            for i_, a in enumerate(A_):
-                w_ = [V_[j] for j in range(len(A_)) if abs(A_[j] - a) <= AUX_HOLD]
-                out_.append(max(w_, key=abs))
-            for i_, a in enumerate(A_):
-                w_ = [(math.exp(-0.5 * ((A_[j] - a) / AUX_SIGMA) ** 2), out_[j]) for j in range(len(A_)) if abs(A_[j] - a) < 3 * AUX_SIGMA]
-                w_ += [(math.exp(-0.5 * ((-A_[j] - a) / AUX_SIGMA) ** 2), 2 * out_[0] - out_[j]) for j in range(1, len(A_)) if e == 1 and abs(-A_[j] - a) < 3 * AUX_SIGMA]   # (an entrance's: the curve run on past the node by its own point reflection: the eased move keeps the need's value AND slope there — the ramp's lane parallel to the freeway's outer lane at the node; cut off one-sided it flattened, and the lane met the freeway's at the map's slant: a kink, the wheel sawn at 4 m/s³ at the S12 merge)
-                g = sum(p * q for p, q in w_) / sum(p for p, _ in w_)
-                old = raw[chain[i_][1]].get(chain[i_][2], 0.0)
-                if abs(g) > abs(old): raw[chain[i_][1]][chain[i_][2]] = g
+    # (xsec2, round 7) THE RAMP'S LANE AT A TERMINAL IS AN OFFSET OF THE FREEWAY'S LINE, joined to the ramp's own map line
+    # by ONE blend whose length comes from the sideways-jerk limit. From the node back (an entrance) or on (an exit)
+    # along the ramp's chain for AUX_SIDE m the ramp's lanes' middle lies at T — beside the freeway's outer lanes — exactly:
+    # the move E/cosθ (E: what is missing to T across the freeway, θ: the ramp's slant to it), so the lane is parallel to
+    # the freeway by construction (value, slope and curvature: the freeway's). Beyond, the move is w·E/cosθ with w a
+    # septic (1 − (35u⁴ − 84u⁵ + 70u⁶ − 20u⁷), u from 0 to 1 over the blend): its first three derivatives 0 at both ends —
+    # no kink in the line, its curvature or the curvature's rate where the blend begins or ends. Its length: a septic that
+    # takes up a sideways distance d at speed v has sideways jerk up to 52.5·d·v³/L³ → L = (52.5·d·v³/J)^(1/3) with
+    # J = AUX_J (2.5 m/s³, under route-feel's 3), d the most the blend moves the line off the offset (|E| over the blend,
+    # worked out again for the L found), v the ramp's speed (the map's maxspeed, else the class's — world.py ROAD; the
+    # posted speed: no route is known when the cross-section is laid, and a route is never faster there). A chain shorter
+    # than the blend needs: the blend runs to the chain's end and is counted (audit: blends shorter than the limit asks).
+    # It replaces the bell added to the map's slant (xsec: σ 50 m, cut off at the node — at S12 the ramp's lane met the
+    # freeway's at the map's slant: 4.1 m/s³).
+    if BELL:                                                                      # (xsec's construction, kept for the bench's proof only: XSEC_BELL=1)
+        for r in car:
+            if r['cls'] == 'motorway': continue
+            for e, n in ((0, r['nd'][0]), (1, r['nd'][-1])):
+                qs = [q for q in through[n] if q['cls'] == 'motorway' and q.get('xs')]
+                if not qs: continue
+                q = max(qs, key=lambda q: q['xs']['tw']); qd = q['cl'][q['nd'].index(n)]
+                i = q['nd'].index(n); a_, b_ = q['p'][max(0, i - 1)], q['p'][min(len(q['p']) - 1, i + 1)]; l = math.hypot(b_[0] - a_[0], b_[1] - a_[1]) or 1e-9
+                u = ((b_[0] - a_[0]) / l, (b_[1] - a_[1]) / l); sd = 1 if _side(u, q['p'][i], _pt_from(r, n)) > 0 else -1
+                T = shift_at(q, qd) + sd * (q['xs']['tw'] / 2 - r['xs']['tw'] / 2)            # (the ramp's lanes' middle, q-right of q's line, as its outer lanes)
+                AUDIT['ramps: beside their freeway at a terminal as an auxiliary lane'] += 1
+                cur, along, fwd = r, 0.0, e == 0; seen = set(); chain = []
+                while cur is not None and along < AUX_REACH and cur['id'] not in seen:
+                    seen.add(cur['id']); ds = cur['xs']['ds']; Lc = cur['cl'][-1]; tw_ok = abs(cur['xs']['tw'] - r['xs']['tw']) < 0.05
+                    for k, d in enumerate(ds):
+                        a2 = along + (d if fwd else Lc - d)
+                        x, z, uu = _frame(cur, d); b = lat_to(qs, x, z)
+                        need = 0.0
+                        if a2 <= AUX_REACH and b is not None and b[0] <= 40.0:
+                            centre = b[1] + shift_at(cur, d) + (sd * (r['xs']['tw'] - cur['xs']['tw']) / 2 if not tw_ok else 0.0)
+                            need = max(0.0, T - centre) if sd > 0 else min(0.0, T - centre)
+                        chain.append((a2, cur['id'], k, need))
+                    along += Lc
+                    nxt = [q2 for q2 in (outs[cur['nd'][-1]] if fwd else ins[cur['nd'][0]]) if q2['cls'] != 'motorway']
+                    cur = nxt[0] if len(nxt) == 1 else None
+                # (xsec, round 7) the move eased ALONG THE CHAIN, as one curve over the ways' joins: the need widened by
+                # AUX_HOLD either way (a running max: the lane stays beside a little past where the map's line is out by
+                # itself), then a Gaussian of AUX_SIGMA — smooth to every order, so the car's line has no kink in its
+                # curvature: a kink is what sawed the wheel (freeway's bake 5: 4.97 m/s³ at the Hawthorne exit; the move
+                # was eased way by way and held up to the need by a max(), both kinks)
+                chain.sort(); A_ = [c[0] for c in chain]; V_ = [c[3] for c in chain]
+                if not any(abs(v) > 0.01 for v in V_): continue
+                lo_, out_ = 0, []
+                for i_, a in enumerate(A_):
+                    w_ = [V_[j] for j in range(len(A_)) if abs(A_[j] - a) <= AUX_HOLD]
+                    out_.append(max(w_, key=abs))
+                for i_, a in enumerate(A_):
+                    w_ = [(math.exp(-0.5 * ((A_[j] - a) / AUX_SIGMA) ** 2), out_[j]) for j in range(len(A_)) if abs(A_[j] - a) < 3 * AUX_SIGMA]
+                    w_ += [(math.exp(-0.5 * ((-A_[j] - a) / AUX_SIGMA) ** 2), 2 * out_[0] - out_[j]) for j in range(1, len(A_)) if e == 1 and REFLECT and abs(-A_[j] - a) < 3 * AUX_SIGMA]   # (an entrance's: the curve run on past the node by its own point reflection: the eased move keeps the need's value AND slope there — the ramp's lane parallel to the freeway's outer lane at the node; cut off one-sided it flattened, and the lane met the freeway's at the map's slant: a kink, the wheel sawn at 4 m/s³ at the S12 merge)
+                    g = sum(p * q for p, q in w_) / sum(p for p, _ in w_)
+                    old = raw[chain[i_][1]].get(chain[i_][2], 0.0)
+                    if abs(g) > abs(old): raw[chain[i_][1]][chain[i_][2]] = g
+    else:
+        sept = lambda u: 1.0 - (lambda u: u ** 4 * (35 - 84 * u + 70 * u * u - 20 * u ** 3))(min(1.0, max(0.0, u)))
+        for r in car:
+            if r['cls'] == 'motorway': continue
+            for e, n in ((0, r['nd'][0]), (1, r['nd'][-1])):
+                qs = [q for q in through[n] if q['cls'] == 'motorway' and q.get('xs')]
+                if not qs: continue
+                q = max(qs, key=lambda q: q['xs']['tw']); qd = q['cl'][q['nd'].index(n)]
+                i = q['nd'].index(n); a_, b_ = q['p'][max(0, i - 1)], q['p'][min(len(q['p']) - 1, i + 1)]; l = math.hypot(b_[0] - a_[0], b_[1] - a_[1]) or 1e-9
+                u = ((b_[0] - a_[0]) / l, (b_[1] - a_[1]) / l); sd = 1 if _side(u, q['p'][i], _pt_from(r, n)) > 0 else -1
+                T = shift_at(q, qd) + sd * (q['xs']['tw'] / 2 - r['xs']['tw'] / 2)            # (the ramp's lanes' middle, q-right of q's line, as its outer lanes)
+                AUDIT['ramps: beside their freeway at a terminal as an auxiliary lane'] += 1
+                cur, along, fwd = r, 0.0, e == 0; seen = set(); chain = []
+                while cur is not None and along < AUX_REACH and cur['id'] not in seen:
+                    seen.add(cur['id']); ds = cur['xs']['ds']; Lc = cur['cl'][-1]; tw_ok = abs(cur['xs']['tw'] - r['xs']['tw']) < 0.05
+                    for k, d in enumerate(ds):
+                        a2 = along + (d if fwd else Lc - d)
+                        x, z, uu = _frame(cur, d); b = lat_to(qs, x, z); E = None
+                        if b is not None and b[0] <= 90.0:
+                            centre = b[1] + shift_at(cur, d) + (sd * (r['xs']['tw'] - cur['xs']['tw']) / 2 if not tw_ok else 0.0)
+                            E = (T - centre) / max(0.5, abs(uu[0] * b[4][0] + uu[1] * b[4][1]))
+                        chain.append((a2, cur['id'], k, E))
+                    along += Lc
+                    nxt = [q2 for q2 in (outs[cur['nd'][-1]] if fwd else ins[cur['nd'][0]]) if q2['cls'] != 'motorway']
+                    cur = nxt[0] if len(nxt) == 1 else None
+                chain.sort()
+                if not chain or chain[0][3] is None or abs(chain[0][3]) < 0.05: continue
+                reach_ = max(c[0] for c in chain); v = r.get('v') or 18.0; Lb = 60.0
+                e0 = [c[3] for c in chain if c[3] is not None and c[0] <= AUX_SIDE + 1e-6]; dd = abs(e0[-1] if e0 else chain[0][3])   # (d: what the blend takes up — the map's line's distance from the offset where the blend begins; beyond, the blend runs onto the map's own line, its bends the map's)
+                Lb = max(30.0, (52.5 * dd * v ** 3 / AUX_J) ** (1 / 3))
+                prevE = None
+                for a, wid, k, E in chain:                                        # (the chain as far as the map's line keeps its freeway within reach and E a smooth function of it: a line that turns away, or past the freeway's end)
+                    if E is None or (prevE is not None and abs(E - prevE) > 1.5 * STEP): reach_ = min(reach_, a - STEP); AUDIT['xsec: blends cut where the freeway is out of reach'] += 1; break
+                    prevE = E
+                if AUX_SIDE + Lb > reach_ + 1e-6: AUDIT['xsec: blends shorter than the limit asks'] += 1; AUDIT['xsec: blends shorter than the limit asks (m short, most)'] = max(AUDIT['xsec: blends shorter than the limit asks (m short, most)'], int(round(AUX_SIDE + Lb - reach_))); Lb = max(10.0, reach_ - AUX_SIDE)
+                AUDIT['xsec: blends laid'] += 1; AUDIT['xsec: blends laid (longest m)'] = max(AUDIT['xsec: blends laid (longest m)'], int(round(Lb)))
+                for a, wid, k, E in chain:
+                    if E is None or a >= AUX_SIDE + Lb: continue
+                    w = 1.0 if a <= AUX_SIDE else sept((a - AUX_SIDE) / Lb)
+                    raw[wid][k] = raw[wid].get(k, 0.0) + w * E                       # (two terminals on one short chain: their moves added — smooth, as each is)
+                TERM_BLEND.append(dict(ramp=r['id'], end=e, node=n, d=round(dd, 2), v=round(v, 1), L=round(Lb, 1), side=AUX_SIDE))
     for r in car:
         if r['id'] not in raw: continue
         ds = r['xs']['ds']; r['xs']['aux'] = [raw[r['id']].get(k, 0.0) for k in range(len(ds))]
