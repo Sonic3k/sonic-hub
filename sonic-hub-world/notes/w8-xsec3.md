@@ -96,3 +96,21 @@ So after (c) the lane, the deck's drawn-in edge and the paint all read the neare
   behind its parapet fault); 50 m (the way only): 3.85 at 60 km/h; with half the taper: pass.
 - Bench #34, #33, #2 (b8): pass, no open edge. Full bench b9 and whole bake o2 started side by side at 02:17
   (the 3 terminals benched first; the 32 run with the bake for time).
+
+## 6. Whole bakes o2, o3 (ON) and the rail rule's level
+- b9 (full bench, 32 terminals the routes pass, with (d)–(f)): 0 FAIL.
+- o2: held 5 (all of the Gardena six; gardena-2112-esa free) — but edge_open 0 → 72.6 m in 9 places: lane_rails took
+  |Δy| < 0.5 m as "one level" while the edges' audit calls a drop of more than KERB_UP (0.15 m) open.
+- o3 (lane_rails at KERB_UP; rails kept in a lane off-level counted: 6 places): held 6 = EXACTLY the Gardena six
+  (03:12). edge_open still 5 places, 24.4 m ((2461.9, −2002.5), (2422.8, −2002.2), (2424.8, −775.2), (4173.9, 4429.4),
+  (4995.3, 5767.8)): there the lane's line says "lane" but the drawn decks do not meet. Now a rail goes only where its
+  edge is also JOINED by the edges' audit's own test (beside(): another deck's surface at its level FILL_SEAM out).
+  Bench #34, #33: pass. Whole bake o4 started 03:13.
+- Audits o3 against main (687f1464, OFF), the worse ones (decision 2 — to be mended or explained before the default):
+  terminal_paving overlap 1829 → 2011 points (terminals with a rail 44 → 55, rail points 490 → 411, gap 56 → 29);
+  decks: ways that join lying over one another > 3 cm 3 → 21 (0.03–0.08 m at ramp joins), decks meeting with a gap
+  1 → 5; paint: loose ends at terminals 12 → 22, terminals whose nose is not described 10 → 16, gore EXIT panels 1 → 0
+  (exits whose panel has no free place 20 → 23), signs without their panel 1 → 2 (o1); edge_open 0 → 5 places (o3).
+  Better: directions overlapping 8247.5 → 0 m, terminal_paving gap 56 → 29, deck lines on another road's lanes
+  4047 → 1638 m, edge lines across a ramp's mouth 3411 → 1302 m, terminals painted 66 → 67, paint off the paving
+  177 → 108 m², triangles spanning two decks 39 → 18.

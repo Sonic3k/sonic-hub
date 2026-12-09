@@ -3697,13 +3697,14 @@ def lane_rails(tiles, roads, counts):
     """(xsec3, round 8; the conductor's rule, with the cross-section rule on) A RAIL NEVER STANDS IN A LAID LANE: every
     deck edge's rail and parapet (bits 0 / 1, RAIL_L / RAIL_R) is tested against the lanes of every OTHER freeway and
     ramp as xsec.py lays them (the map's line + shift_at, tw wide, + 0.3 m — a wheel's margin — either side) at its own
-    height (|Δy| < 0.5 m: the same deck level); where the edge's point and the middles of both its segments lie in such
+    height (|Δy| ≤ KERB_UP, as the edges' audit takes "joined": with 0.5 m whole bake o2 left 72.6 m of edge open in 9 places); where the edge's point and the middles of both its segments lie in such
     a lane it is left out. Along a side-by-side stretch the freeway's and the ramp's lanes are one surface (the
     description, decision 3): the freeway's outer rail under the ramp's lane, the ramp's inner rail on the freeway's
     shoulder go; the outer rails stay (no lane lies on them). The other gates stay: a wheel on no deck, a step in
     height — what taking a rail out uncovers there is a meeting of decks that is not true, counted by them."""
     LANE_RAILS.clear()
     if not XS.ON: return
+    OFFLEVEL = set(); segs_, _, tree_ = deck_segments(tiles)
     own = {(ij, k): rid for ij, k, rid in DECK_PIECES}
     G = collections.defaultdict(list); M = 0.3
     for r in roads:
@@ -3717,7 +3718,11 @@ def lane_rails(tiles, roads, counts):
         for gx in (-1, 0, 1):
             for gz in (-1, 0, 1):
                 for cx, cz, u, hw, h, qid in G.get((int(x // 10) + gx, int(z // 10) + gz), ()):
-                    if qid == rid or abs(h - y) >= 0.5: continue
+                    if qid == rid: continue
+                    if abs(h - y) > KERB_UP:                                                  # (xsec3: a lane at another level — the decks do not truly meet there: the rail stays, counted)
+                        a = (x - cx) * u[0] + (z - cz) * u[1]; b = (x - cx) * -u[1] + (z - cz) * u[0]
+                        if abs(a) <= 1.1 and abs(b) <= hw and abs(h - y) < 0.5: OFFLEVEL.add((round(x / 20), round(z / 20)))
+                        continue
                     a = (x - cx) * u[0] + (z - cz) * u[1]; b = (x - cx) * -u[1] + (z - cz) * u[0]
                     if abs(a) <= 1.1 and abs(b) <= hw: return True
         return False
@@ -3739,7 +3744,12 @@ def lane_rails(tiles, roads, counts):
                 for i in range(n - 1):
                     if not has[i]: continue
                     a, b = edge(i, bit), edge(i + 1, bit); L_ = math.hypot(b[0] - a[0], b[1] - a[1]); m = max(1, int(math.ceil(L_ / 0.5)))
-                    if all(in_lane(a[0] + (b[0] - a[0]) * q / m, a[1] + (b[1] - a[1]) * q / m, H[i] + (H[i + 1] - H[i]) * q / m, rid) for q in range(m + 1)):
+                    def joined(q):                                                  # (… and joined by what the edges' audit takes as joined: another deck's surface at its level FILL_SEAM outside — else taking the rail out opened the edge: whole bake o3, 24.4 m in 5 places)
+                        t_ = q / m; ex, ez = a[0] + (b[0] - a[0]) * t_, a[1] + (b[1] - a[1]) * t_; cx_, cz_ = X[i] + (X[i + 1] - X[i]) * t_, Z[i] + (Z[i + 1] - Z[i]) * t_
+                        l_ = math.hypot(ex - cx_, ez - cz_) or 1.0; y_ = H[i] + (H[i + 1] - H[i]) * t_
+                        lo = beside(segs_, tree_, ex + (ex - cx_) / l_ * FILL_SEAM, ez + (ez - cz_) / l_ * FILL_SEAM, y_, ((ti, tj), fi))
+                        return (lo is None or y_ - lo <= KERB_UP) and in_lane(ex, ez, y_, rid)   # (beside(): None = another deck's surface there at its level)
+                    if all(joined(q) for q in range(m + 1)):
                         gone[i] = True; n_ += 1; m_ += L_
                         for p_ in LANE_RAILS:
                             if math.hypot(p_[0] - a[0], p_[1] - a[1]) < 20: p_[2] += L_; break
@@ -3753,6 +3763,7 @@ def lane_rails(tiles, roads, counts):
             for i in range(n): f[9 + 4 * i] = FL[i]
     counts['xsec: rail left out: a lane lies on it (points)'] = n_; counts['xsec: rail left out: a lane lies on it (m)'] = round(m_)
     counts['xsec: rail left out: a lane lies on it (places within 20 m)'] = len(LANE_RAILS)
+    counts['xsec: rail kept in a lane: its deck not at the edge\'s level (more than a kerb, under 0.5 m: the decks do not truly meet), places of 20 m'] = len(OFFLEVEL)
 def gore_rails(tiles, counts):
     """(xsec) no rail and no barrier's end stands on a deck's edge over a terminal's paved gore (gore_aprons): the
     edge's parapet bits (0, 1) and its rail on an outer edge (RAIL_L / RAIL_R) are taken off where the edge lies over it"""
