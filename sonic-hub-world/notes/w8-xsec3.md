@@ -154,3 +154,17 @@ not read); the 0.3 m wheel margin and KERB_UP as "one level" for a rail in a lan
 - o7 (= cba720e3, freeway–ramp drawn in only): held 6 = the Gardena six; audits as o6 (overlap 1220, gap 51, edge_open
   0, fill_open 5, decks > 3 cm 18, decks gap 5, noses not described 16, loose ends 20, terminals painted 67). Bench
   b14 on this code (#0, #1, #2, #3, #8): pass.
+
+## 9. The conductor's pictures of o6 (04:43; sheets b1–b3, b3 LOOKED at) and the last mend
+- DECISION (conductor): ON the default for this round on o7's rule; he merges ai/w8-xsec + the ON-default change
+  (507ed7bd on ai/w8-xsec-on) and makes the default bake, the browser runs and the pictures.
+- (g) tilework.js: inside a terminal — where its description gives a side's edge line way (paint's bits 51/52 on the
+  deck's points, for freeway–ramp and ramp–ramp alike) — the shoulder on that side takes the lanes' own colour, so
+  what two decks lay on one another (two ramps that part or join, still drawn whole; the wedge to the nose) is the same
+  colour, not the dark shoulder through the other's lanes (S10 in b2; the dark wedge at S07, S12). With OFF (shoulder =
+  concrete) nothing changes. NOT looked at: no pictures made by me (the conductor's).
+- LEFT: I-405's median top is a tan slab between the dark shoulders (I405xs, b3) — not found which face that is (the
+  ground between the two decks, or the median's top) — NOT mended; the gore apron itself is concrete already (CONC.fwy;
+  asphalt where its ramp is asphalt is not done: ga carries no surface); small steps of the drawn-in edge at S07 from
+  above (decimetre rounding of TL/TR per row) — NOT smoothed. Holes (fill_open 5, deck gaps 5), lips (18), the paint's
+  description (noses 16, loose ends 20) as §8.
