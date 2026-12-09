@@ -82,3 +82,18 @@ spots; refx/: lines of routes the last bake holds, from the bake that offered th
   median runs on past it — the roadway's left edge stepped at that node (the rule kept each edge its own at every
   crossing), the yellow left edge jogging there. Rule: at a crossing where no street comes in from the median's side,
   a pair roadway's left edge tapers as between two ways (its outer edge stays its own).
+- Browser on bake 1 (dist built 10:43): PART=routes ROUTES=att-anza-1a,att-anza-2a — 65/65 PASS (scratch chk-routes1.log).
+
+## 6. The conductor's answer (9/12 10:50): the outer kerb is the fact kept; a pocket short of room takes, in order
+(1) the median down to its nose NOSE_W 0.6 m — and where even that does not fit the median is PAINTED there (flush:
+`flush()`, no raised median laid beside the pocket, the two yellow left edges stand); (2) the lanes' width, the same
+over the whole roadway (its ways one into the next), down to LANE_MIN 3.05 m (POCKET_MIN 3.0; GUESSED: 10 ft,
+Caltrans HDM 301.1 / AASHTO from memory, not read); (3) the roadway outward, SHIFT_MAX 0.5 m; what is still short
+comes from that way's outer kerb (a step the audit counts). Narrowing keeps the through lanes' outer edge where it
+was (a right-turn bay's way: sh less rp·dl — without it the lines jogged 0.4 m at Hawthorne Blvd's bays: bench b7
+c3821 8032 12 jumps → b8 0). Every roadway where (2) or (3) was needed: index.json street_audit
+'pockets short of room' (street, ways, shortfall, lane width, outward, bulge, lat/lon) and its count among the audits.
+- kerb_widths.json (DATA, read before WIDTHS: the way of the street passing within 15 m of the point is laid at that
+  width and lanes): one entry, SEEN F — Inglewood Ave in Lawndale (33.8880, −118.3614), 18 m, 'bbcff', `seen`. Bench
+  b7 lawndale-3859: routes pass; 20 line jumps there (the cross street's divided roadways and the 18 m way's ends) —
+  to be looked at on the bake.
