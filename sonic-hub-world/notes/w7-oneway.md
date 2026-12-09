@@ -122,3 +122,22 @@ c3821 8032 12 jumps → b8 0). Every roadway where (2) or (3) was needed: index.
   the 18 m seen way in Lawndale (3114, 3842/3877) ×2; Mariposa (161.8, −80.5), (266.1, −76.5) — not traced.
 - standing: street light 0/0/0 (bake 1's one light at (869.2, 741.7) is gone); pier column EDGE 27/9 → 33/14, pier
   column (rail) 13/8 → 14/9 → NEED-CONDUCTOR. frontage things on paving 4 → 4.
+
+## 8. Browser on bake 3 (eb6f34d; dist built 11:33)
+- PART=routes ROUTES=att-anza-1a,att-anza-2a: 65/65 PASS (chk-routes3b.log; bake 1: 65/65 too).
+- Whole file ROUTES=att-hueoi: 266/267 — FAIL "bridges: over an open cut … a street over a covered tunnel runs on
+  unbroken": `a street broken over a covered tunnel (metres)` 0 → 23. Cause (read, not run): world.py
+  ground_with_cuts' audit samples a street's roadway as `w/2` either side of its MAP line; a one-way roadway laid off
+  its line (sh) is read a metre or two to the side of where it is — so its edges are read as median / walk. The fix is
+  to read it at line + sh (as route()'s tests now do); not baked (the last bake had already started) — left.
+
+## 9. The conductor's 11:46: lines first (jumps corridor 26 → 42 on bake 3)
+- (1) lines led across where two ways' lanes lie apart (offset or lane width): each line's place on the next way found
+  from the through lanes' outer edge (anchor) and the lane width, each way taking half, over 30 m or 1:20 (GUESSED);
+  also through a crossing where lines run on (a T on the outer side). Limited to 1.2 m (a bigger difference — a
+  bulge of metres — stays a counted jump). (2) Inglewood's join: not done. (3) lanes narrowed per crossing-to-crossing
+  stretch (STRETCH_UNIT): on the bench (b10) off paving +15, on raised +12 over 46 spots (crosswalks running onto
+  corners where widths change at a crossing) — left off.
+- The bench does NOT agree with a whole bake for the chain-wide narrowing: a box of ±450 m holds only part of a
+  roadway's chain (Hawthorne Blvd: 126 ways), so the lanes are narrowed by another amount — bench b13off (= bake 3's
+  code) shows 2 jumps where bake 3 has 8 at (3922, 6422). Judged on the whole bake only (bake 4).
