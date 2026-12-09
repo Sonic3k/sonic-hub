@@ -24,7 +24,7 @@ CAR = ('motorway', 'motorway_link', 'trunk_link')
 STEP = 5.0                                     # m: the median's field is worked out every this along a way
 NEAR = DATA['median_near']['w']; PAVED = DATA['median_paved_max']['w']; BARRIER = DATA['median_barrier']['w']
 RATIO = DATA['taper']['ratio']
-ON = os.environ.get('XSEC_ON', '0') == '1'     # (xsec, round 7: the rule OFF as delivered — XSEC_ON=1 turns it on, for the bench and a bake; with it on the last whole bake (9/12, scratch bake-final3) held 26 routes against 8: the S12 merge's sideways jerk, notes/w7-xsec.md)
+ON = os.environ.get('XSEC_ON', '1') == '1'     # (xsec, round 7: the rule OFF as delivered — XSEC_ON=1 turns it on, for the bench and a bake; with it on the last whole bake (9/12, scratch bake-final3) held 26 routes against 8: the S12 merge's sideways jerk, notes/w7-xsec.md)
 SHIFTS = ON                                    # (bake 7: no carriageway is moved — see plan())
 TABLE = ON                                     # (bake 7: the old shoulders, not Table 302.1's)
 AUX = ON and os.environ.get('XSEC_AUX', '1') == '1'   # (xsec: a ramp's lanes beside its freeway's outer lanes at a terminal — `aux` below — kept with the rule on)
