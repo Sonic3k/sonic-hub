@@ -228,7 +228,8 @@ export function setupTiles(scene, o) {
   /** a panel's face, once a set of words: its rows of plain letters [words, their height in metres] on a panel hM metres
       high, as wide as its words need (the one place letters are drawn) → { mat, w, h } */
   function signFace(rows, bg, fg, hM) {
-    const key = JSON.stringify([rows, bg, fg, hM]); if (FACES.has(key)) return FACES.get(key);
+    const key = JSON.stringify([rows, bg, fg, hM]); if (taking) taking.push(key);
+    if (FACES.has(key)) { const f = FACES.get(key); f.refs++; return f; }
     const PX = 64, c = document.createElement('canvas'), ctx = c.getContext('2d'), font = px => `bold ${px}px Arial, Helvetica, sans-serif`;   // (PX: canvas pixels a metre)
     let wide = 0; for (const [txt, sz] of rows) { ctx.font = font(PX * sz * 1.4); wide = Math.max(wide, ctx.measureText(txt).width); }
     const H = Math.round(hM * PX), W = Math.min(1024, Math.max(Math.round(H * 0.9), Math.ceil(wide + PX * 0.6)));   // (64 px a metre: some 60 signs' faces stay held — a few hundred kB each)
@@ -245,7 +246,13 @@ export function setupTiles(scene, o) {
       y += h / 2;
     }
     const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 4;
-    const f = { mat: new THREE.MeshStandardMaterial({ map: tex, roughness: 0.55 }), w: hM * W / H, h: hM }; FACES.set(key, f); return f;
+    const f = { mat: new THREE.MeshStandardMaterial({ map: tex, roughness: 0.55 }), w: hM * W / H, h: hM, refs: 1, bytes: Math.round(W * H * 4 * 4 / 3) }; FACES.set(key, f); faceBytes += f.bytes; return f;
+  }
+  /* one face per distinct words and size, shared by every sign that shows them; each tile holds the faces its signs took
+     (t.faces), and when its last tile goes a face is let go — its texture and material disposed (a telephone's memory) */
+  let taking = null, faceBytes = 0;
+  function letFacesGo(keys) {
+    for (const key of keys || []) { const f = FACES.get(key); if (!f || --f.refs > 0) continue; f.mat.map.dispose(); f.mat.dispose(); FACES.delete(key); faceBytes -= f.bytes; }
   }
   const SIGN_BACK = new THREE.MeshStandardMaterial({ color: '#8b8e90', roughness: 0.6, metalness: 0.3 }), GREEN = '#0b6b3a', WHITE = '#f4f4f0', BLACK = '#121212';
   function freewaySigns(grp, fs) {
@@ -302,7 +309,7 @@ export function setupTiles(scene, o) {
     const hd = d.heads, nh = hd.length / 7;
     t.heads = inst(G.lamp, M.lamp, nh, k => { dummy.position.set(hd[7 * k], hd[7 * k + 1], hd[7 * k + 2]); dummy.scale.set(1, 1, 1); dummy.rotation.set(0, -Math.PI / 2 - hd[7 * k + 3], 0); }, false);
     if (t.heads) { t.heads.name = 'signal lamps'; for (let k = 0; k < nh; k++) t.heads.setColorAt(k, col.set('#111')); t.headData = hd; t.sigKey = ''; }
-    if (d.fs && d.fs.length) freewaySigns(grp, d.fs);
+    if (d.fs && d.fs.length) { taking = []; freewaySigns(grp, d.fs); t.faces = taking; taking = null; }
     const lp = d.lamps, nl = lp.length / 3;
     t.glow = inst(G.glow, M.glow, nl, k => { dummy.position.set(lp[3 * k], lp[3 * k + 1], lp[3 * k + 2]); dummy.scale.set(1, 1, 1); dummy.rotation.set(0, 0, 0); }, false);
     if (t.glow) { t.glow.name = 'street lamps'; t.glow.visible = night; }
@@ -316,6 +323,7 @@ export function setupTiles(scene, o) {
   }
   function drop(key, t) {
     if (t.group) { root.remove(t.group); t.group.traverse(m => { if (m.isMesh && m.geometry && !Object.values(G).includes(m.geometry)) m.geometry.dispose(); if (m.isInstancedMesh) m.dispose(); }); st.live--; st.tris -= t.tris; st.bytes -= t.bytes; st.dropped++; }
+    letFacesGo(t.faces); t.faces = null;
     t.state = 'gone'; tiles.delete(key); nearAt.dirty = true;
   }
   const built = (t, data) => { t.data = data; t.state = 'built'; ready.push(t); st.built++; st.msSum += data.ms; st.msMax = Math.max(st.msMax, data.ms); };
@@ -382,7 +390,7 @@ export function setupTiles(scene, o) {
     },
     setNight(v) { night = v; M.walls.emissiveIntensity = v ? 0.5 : 0; for (const t of tiles.values()) if (t.glow) t.glow.visible = v; },
     near: () => ({ trees: nearAt.trees, palms: nearAt.palms }),
-    stats: () => ({ ...st, msAvg: st.built ? +(st.msSum / st.built).toFixed(1) : 0, waiting: ready.length, held: tiles.size, mb: +(st.bytes / 1048576).toFixed(1), worker: !!worker }),
+    stats: () => ({ ...st, msAvg: st.built ? +(st.msSum / st.built).toFixed(1) : 0, waiting: ready.length, held: tiles.size, mb: +(st.bytes / 1048576).toFixed(1), worker: !!worker, signFaces: FACES.size, signFaceMB: +(faceBytes / 1048576).toFixed(2) }),
     materials: M, root,
   };
 }
