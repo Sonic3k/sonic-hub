@@ -3,7 +3,17 @@
    so that a tile is built off the frame's own time; where a Worker cannot be had it is called directly.
    Metres; x east, z south, y up; everything local to the tile's north-west corner. Colours are in linear light, and
    where a mesh wears a texture they multiply it (1 = the texture as it is). */
+/* a deck point's flags above bit 30 (world.py, round 7 freeway): JavaScript's bit operators see 32 bits only, so the
+   bits from 32 up are read by arithmetic — bit 31 a median barrier on the left edge, bits 32–39 / 40–47 how far the
+   lanes' left / right edge is drawn in (decimetres), bits 48 / 49 an open cut's left / right side a planted slope */
+/* (paint, round 7) bits 51 / 52: the page paints no left / right edge line on a segment with either end flagged — the
+   line lies on another road's lanes, or a terminal's channelizing line takes its place (data/paint.py; what is left of
+   it the bake paints in `fp`) */
+export const deckBits = v => ({ med: Math.floor(v / 2147483648) % 2, ll: (Math.floor(v / 4294967296) % 256) / 10, lr: (Math.floor(v / 1099511627776) % 256) / 10, slope: Math.floor(v / 281474976710656) % 4, nol: Math.floor(v / 2251799813685248) % 2, nor: Math.floor(v / 4503599627370496) % 2 });
 export function makeBuilder() {
+  // (paint, round 7) the page turns this function's TEXT into a Worker: an outer name is not there — deckBits is defined
+  // again inside (3fe60ea read it from the module: every tile with a deck failed in the page, "deckBits is not defined")
+  const deckBits = v => ({ med: Math.floor(v / 2147483648) % 2, ll: (Math.floor(v / 4294967296) % 256) / 10, lr: (Math.floor(v / 1099511627776) % 256) / 10, slope: Math.floor(v / 281474976710656) % 4, nol: Math.floor(v / 2251799813685248) % 2, nor: Math.floor(v / 4503599627370496) % 2 });
   const T = 500;
   const lin = v => Math.pow(v / 255, 2.2), hex = s => [lin(parseInt(s.slice(1, 3), 16)), lin(parseInt(s.slice(3, 5), 16)), lin(parseInt(s.slice(5, 7), 16))];
   const hash = (a, b, c) => { let h = (Math.imul(a | 0, 374761393) + Math.imul(b | 0, 668265263) + Math.imul(c | 0, 1274126177)) | 0; h = Math.imul(h ^ (h >>> 13), 1274126177); return (h ^ (h >>> 16)) >>> 0; };
@@ -25,7 +35,7 @@ export function makeBuilder() {
   const MARK = [hex('#d9b030'), hex('#e8e6dd'), hex('#e8e6dd'), hex('#e8e6dd'), hex('#d9b030'), hex('#e8e6dd'), hex('#d9b030')];
   const DASH = { 2: [3.66, 10.97], 3: [0.6, 0.6], 4: [3.66, 10.97], 5: [2.13, 5.18], 6: [2.13, 5.18] };
   const PAINT = { white: hex('#e8e6dd'), pad: hex('#d8b23a'), yellow: hex('#d9a92b') };
-  const CONC = { walk: [1, 1, 1], gutter: [0.8, 0.8, 0.8], apron: [0.9, 0.9, 0.89], deck: [0.62, 0.62, 0.63], pier: [0.55, 0.55, 0.56], fwy: [0.74, 0.74, 0.73], rail: [0.86, 0.86, 0.84], wall: [0.7, 0.68, 0.64], dark: [0.7 * 0.45, 0.68 * 0.45, 0.64 * 0.45] };   // (dark: a tunnel's walls and ceiling — the wall's concrete × 0.45, GUESSED: no lamps)   // multiply the sidewalk's concrete (#c6c2b8)
+  const CONC = { walk: [1, 1, 1], gutter: [0.8, 0.8, 0.8], apron: [0.9, 0.9, 0.89], deck: [0.62, 0.62, 0.63], pier: [0.55, 0.55, 0.56], fwy: [0.74, 0.74, 0.73], asph: [0.36, 0.36, 0.37], median: [0.84, 0.84, 0.82], earth: [0.42, 0.5, 0.3], metal: [0.78, 0.79, 0.8], rail: [0.86, 0.86, 0.84], wall: [0.66, 0.66, 0.65], dark: [0.66 * 0.45, 0.66 * 0.45, 0.65 * 0.45] };   // (wall: grey concrete, as every retaining wall, abutment and cut wall SEEN.md A, B shows — no tan; round 7 freeway, was [0.7, 0.68, 0.64]) (dark: a tunnel's walls and ceiling — the wall's concrete × 0.45, GUESSED)   // multiply the sidewalk's concrete (#c6c2b8)
   const CUSH = [1.15, 0.92, 0.32];                                                  // (a crash cushion's barrels: yellow, the concrete's texture multiplied — world.py rails_on_outer_edges)
   const LAWN = hex('#5f7f45');
   const MULCH = hex('#5a4030');                                                          // bark mulch: a median's bed under its trees
@@ -209,7 +219,7 @@ export function makeBuilder() {
   function build(t) {
     const t0 = now(), ox = t.i * T, oz = t.j * T;
     const flat = Acc(false), road = Acc(true), marks = Acc(false), conc = Acc(true), walls = Acc(true), roofs = flat, metal = flat;   // roofs, poles and the flat ground share one mesh
-    const trees = [], palms = [], lamps = [], stops = [], heads = [], cars = [], blades = [];
+    const trees = [], palms = [], lamps = [], stops = [], heads = [], cars = [], blades = [], tlamps = [];
 
     /* the ground: what lies under everything, land use, lots and greens */
     if (!t.n && t.h) for (const g of t.h) flat.up(Y.base, BASE[t.g ? 1 : 0], g.map(v => v / 10), ox, oz, 1);   // (h: the tile's square with the open cuts taken out of it — world.py ground_with_cuts —, as triangles in decimetres)
@@ -327,6 +337,18 @@ export function makeBuilder() {
       const lx = q[4] / 100, lz = q[5] / 100, L = Math.hypot(lx, lz) || 1, nx = -lz / L * 0.05, nz = lx / L * 0.05;
       for (let k = 0; k < q[6]; k++) { const x0 = (q[0] + q[2] * k) / 100, z0 = (q[1] + q[3] * k) / 100, x1 = x0 + lx, z1 = z0 + lz; marks.up(Y.area + 0.015, PAINT.white, [x0 - nx, z0 - nz, x1 - nx, z1 - nz, x1 + nx, z1 + nz, x0 + nx, z0 + nz], 0, 0, 1); }   // (on the lot's own paving)
     }
+    /* (paint, round 7) the paint the bake lays on the decks at entrances, exits and joins of ramps — dotted lines, wide
+       channelizing lines, chevrons, what is left of an edge line that gives way (data/paint.py): [colour 0 white / 1
+       yellow, then triangles x, z, the deck's height (cm)]; 0.4 cm over the deck's own lines */
+    for (const q of t.fp || []) {
+      const c = q[0] === 1 ? PAINT.yellow : PAINT.white;
+      for (let k = 1; k + 8 < q.length; k += 9) {
+        // (paint lies flat on its deck: a triangle that would stand steeper than 25° spans two decks at two heights — left out)
+        const ux = q[k + 3] - q[k], uy = q[k + 5] - q[k + 2], uz = q[k + 4] - q[k + 1], vx = q[k + 6] - q[k], vy = q[k + 8] - q[k + 2], vz = q[k + 7] - q[k + 1];
+        const ny = uz * vx - ux * vz, nn = Math.hypot(uy * vz - uz * vy, ny, ux * vy - uy * vx); if (nn < 1e-9 || Math.abs(ny) / nn < 0.9) continue;
+        for (const m of [0, 2, 1]) marks.v(q[k + 3 * m] / 100, q[k + 3 * m + 2] / 100 + Y.street + 0.012 + 0.024, q[k + 3 * m + 1] / 100, 0, 1, 0, c, 0, 0);
+      }
+    }
     /* painted figures: arrows, the word STOP; the yellow pads at the corners (on the walk) */
     for (const f of t.y || []) {
       const x = f[1] / 100, z = f[2] / 100, a = f[3] * Math.PI / 180, cu = Math.cos(a), su = Math.sin(a), pad = f[0] === 8;
@@ -347,11 +369,16 @@ export function makeBuilder() {
        height at every point. A deck of concrete, jointed every 15 ft and along its lanes; its lines; a parapet each side
        where it is up (a point's bits 0, 1: unless another deck joins there); under a bridge its fascia and soffit, under
        fill the retaining walls down to the ground. Heights are GUESSED (data/heights.py). */
+    const noLanes = new Set(); { const q = t.fn || []; for (let k = 0; k + 1 < q.length; k += 2) noLanes.add(q[k] * 100000 + q[k + 1]); }   // (paint: segments whose lane lines lie on another road's lanes — a ramp's)
+    let fIndex = 0; const carpool = new Set(t.fh || []);
     for (const f of t.f || []) {
-      const kind = f[0], bridge = f[1] === 1, wl = f[2] / 10, wr = f[3] / 10, lanes = f[4], n = (f.length - 6) >> 2;
+      const kind = f[0], bridge = (f[1] & 1) === 1, asphalt = (f[1] & 2) === 2, wl = f[2] / 10, wr = f[3] / 10, lanes = f[4], n = (f.length - 6) >> 2, fi_ = fIndex++;
       if (n < 2) continue;
       const D = new Float32Array(n), C = new Uint8Array(n);                         // (below the ground: its height there, and whether it is covered — bit 24 —: a tunnel)
       for (let i = 0; i < n; i++) { D[i] = f[8 + 4 * i] / 100; C[i] = (f[9 + 4 * i] >> 24) & 3; }       // (bit 25: a portal at this point)
+      const SHOULDER = CONC.fwy;   // (dark asphalt — CONC.asph, SEEN.md D, F — only once the two directions are kept apart: xsec.py ON (off as delivered, round 7 xsec); with the moves off the decks of two directions and of ramps overlapped, and a dark shoulder over another's lanes flickered in stripes (round 7, freeway, bake 9 pictures))
+      const LL = new Float32Array(n), LR = new Float32Array(n), MED = new Uint8Array(n), NOE = new Uint8Array(n);   // (world.py, freeway: its lanes' edges drawn in where a lane tapers — bits 32–39, 40–47 —; bit 31: its left edge the middle of a paved median) (paint: bits 51, 52 — no edge line)
+      for (let i = 0; i < n; i++) { const b = deckBits(f[9 + 4 * i]); LL[i] = b.ll; LR[i] = b.lr; MED[i] = b.med; NOE[i] = b.nol | (b.nor << 1); }
       const X = new Float32Array(n), Z = new Float32Array(n), H = new Float32Array(n), F = new Uint8Array(n), S = new Float32Array(n), RX = new Float32Array(n), RZ = new Float32Array(n), WL = new Float32Array(n), WR = new Float32Array(n);
       for (let i = 0; i < n; i++) { X[i] = f[6 + 4 * i] / 10; Z[i] = f[7 + 4 * i] / 10; H[i] = f[8 + 4 * i] / 100 + Y.street + 0.012 + (f[9 + 4 * i] & 4 ? 0.03 : 0); F[i] = f[9 + 4 * i] & 255; WL[i] = wl - ((f[9 + 4 * i] >> 8) & 255) / 10; WR[i] = wr - ((f[9 + 4 * i] >> 16) & 255) / 10; S[i] = i ? S[i - 1] + Math.hypot(X[i] - X[i - 1], Z[i] - Z[i - 1]) : f[5] / 10; }
       for (let i = 0; i < n; i++) { const a = Math.max(0, i - 1), b = Math.min(n - 1, i + 1), l = Math.hypot(X[b] - X[a], Z[b] - Z[a]) || 1; RX[i] = -(Z[b] - Z[a]) / l; RZ[i] = (X[b] - X[a]) / l; }
@@ -383,19 +410,38 @@ export function makeBuilder() {
         const [lx0, lz0] = at(i, -WL[i]), [lx1, lz1] = at(j, -WL[j]), [rx0, rz0] = at(i, WR[i]), [rx1, rz1] = at(j, WR[j]);
         const di = wl - WL[i], dj = wl - WL[j], ei = wr - WR[i], ej = wr - WR[j];             // (bits 8–23: its edges drawn in where it runs on from a narrower deck, world.py DECK_TAPER)
         if (!hide) {                                                                 // the deck: u along (a joint every 15 ft), v across (a joint between lanes)
-          const v0 = (tw / 2 - wl) / 3.66, v1 = (tw / 2 + wr) / 3.66, u0 = S[i] / 4.57, u1 = S[j] / 4.57;
-          quad(conc, [lx0, H[i], lz0], [lx1, H[j], lz1], [rx1, H[j], rz1], [rx0, H[i], rz0], 0, 1, 0, CONC.fwy, [u0, v0 + di / 3.66, u1, v0 + dj / 3.66, u1, v1 - ej / 3.66, u0, v1 - ei / 3.66]);
+          // (freeway, round 7) in three strips: the left shoulder, the lanes, the right shoulder — the lanes concrete (or
+          // asphalt where the map says: f[1] bit 1), the shoulders dark asphalt (SEEN.md D, F; data/freeway.json)
+          const u0 = S[i] / 4.57, u1 = S[j] / 4.57, V = o => (o + tw / 2) / 3.66;
+          const strip = (oi0, oj0, oi1, oj1, c) => { if (oi1 - oi0 < 0.02 && oj1 - oj0 < 0.02) return; const A = at(i, oi0), B = at(j, oj0), C = at(j, Math.max(oj0, oj1)), D = at(i, Math.max(oi0, oi1));
+            quad(conc, [A[0], H[i], A[1]], [B[0], H[j], B[1]], [C[0], H[j], C[1]], [D[0], H[i], D[1]], 0, 1, 0, c, [u0, V(oi0), u1, V(oj0), u1, V(Math.max(oj0, oj1)), u0, V(Math.max(oi0, oi1))]); };
+          if (kind < 2) {
+            const li = Math.max(-WL[i], Math.min(WR[i], -tw / 2 + LL[i])), lj = Math.max(-WL[j], Math.min(WR[j], -tw / 2 + LL[j])), ri = Math.max(li, Math.min(WR[i], tw / 2 - LR[i])), rj = Math.max(lj, Math.min(WR[j], tw / 2 - LR[j]));
+            strip(-WL[i], -WL[j], li, lj, SHOULDER); strip(li, lj, ri, rj, asphalt ? CONC.asph : CONC.fwy); strip(ri, rj, WR[i], WR[j], SHOULDER);
+          } else strip(-WL[i], -WL[j], WR[i], WR[j], CONC.fwy);
           // its lines: the left edge yellow, the right edge white, white 12 ft in every 48 between the lanes (a street's bridge: white edges only)
           const line = (o, w, c, s0, s1, oj = o) => { const A = at(i, o - w / 2), B = at(j, oj - w / 2), C = at(j, oj + w / 2), D = at(i, o + w / 2), d = (S[j] - S[i]) || 1, ta = (s0 - S[i]) / d, tb = (s1 - S[i]) / d;
             const L = (P, Q, t) => [P[0] + (Q[0] - P[0]) * t, H[i] + (H[j] - H[i]) * t + 0.02, P[1] + (Q[1] - P[1]) * t];
             quad(marks, L(A, B, ta), L(A, B, tb), L(D, C, tb), L(D, C, ta), 0, 1, 0, c); };
           // (a ramp's edge line only on a side that is not open to another deck: where two ramps run together and merge,
           // one's edge line crossed the other's lane)
-          if (kind !== 1 || ((F[i] & 1) && (F[j] & 1))) line(-tw / 2 + di, 0.15, kind < 2 ? PAINT.yellow : PAINT.white, S[i], S[j], -tw / 2 + dj);
-          if (kind !== 1 || ((F[i] & 2) && (F[j] & 2))) line(tw / 2 - ei, 0.15, PAINT.white, S[i], S[j], tw / 2 - ej);
-          for (let k = 1; k < lanes; k++) {
-            const o = -tw / 2 + di + k * (tw - di - ei) / lanes, oj = -tw / 2 + dj + k * (tw - dj - ej) / lanes;
-            for (let c = Math.floor(S[i] / 14.63) * 14.63; c < S[j]; c += 14.63) { const a = Math.max(c, S[i]), b = Math.min(c + 3.66, S[j]); if (b > a + 0.05) line(o, 0.12, PAINT.white, a, b, oj); }
+          // (the edge lines at the lanes' edges — drawn in where a lane tapers —; the lane lines 3.66 m apart, where they are: a
+          // lane that tapers is the one that ends, the others keep their width. A street's bridge: its edges as before)
+          const el = kind < 2 ? [-tw / 2 + LL[i], -tw / 2 + LL[j]] : [-tw / 2 + di, -tw / 2 + dj], er = kind < 2 ? [tw / 2 - LR[i], tw / 2 - LR[j]] : [tw / 2 - ei, tw / 2 - ej];
+          if ((kind !== 1 || ((F[i] & 1) && (F[j] & 1))) && !((NOE[i] | NOE[j]) & 1)) line(el[0], 0.15, kind < 2 ? PAINT.yellow : PAINT.white, S[i], S[j], el[1]);
+          if ((kind !== 1 || ((F[i] & 2) && (F[j] & 2))) && !((NOE[i] | NOE[j]) & 2)) line(er[0], 0.15, PAINT.white, S[i], S[j], er[1]);
+          for (let k = 1; k < lanes && !noLanes.has(fi_ * 100000 + i); k++) {
+            const o = -tw / 2 + k * 3.66;
+            if (o < Math.max(el[0], el[1]) + 0.3 || o > Math.min(er[0], er[1]) - 0.3) continue;
+            if (k === 1 && carpool.has(fi_)) { line(o - 0.25, 0.3, PAINT.white, S[i], S[j], o - 0.25); line(o + 0.25, 0.3, PAINT.white, S[i], S[j], o + 0.25); continue; }   // (paint, D: the carpool lane's buffer, a double wide solid white line — data/paint.py)
+            for (let c = Math.floor(S[i] / 14.63) * 14.63; c < S[j]; c += 14.63) { const a = Math.max(c, S[i]), b = Math.min(c + 3.66, S[j]); if (b > a + 0.05) line(o, 0.12, PAINT.white, a, b, o); }
+          }
+          // a paved median's concrete barrier (bit 31: this deck's left edge is its middle; each direction draws its own half,
+          // 0.3 m wide and 0.81 m high, its face sloped as a Type 60's — data/freeway.json, GUESSED)
+          if (MED[i] && MED[j]) {
+            const A = at(i, -WL[i]), B = at(j, -WL[j]), C = at(i, -WL[i] + 0.3), D = at(j, -WL[j] + 0.3), E = at(i, -WL[i] + 0.08), G = at(j, -WL[j] + 0.08);
+            quad(conc, [C[0], H[i], C[1]], [D[0], H[j], D[1]], [G[0], H[j] + 0.81, G[1]], [E[0], H[i] + 0.81, E[1]], RX[i] * 0.9, 0.42, RZ[i] * 0.9, CONC.median);
+            quad(conc, [E[0], H[i] + 0.81, E[1]], [G[0], H[j] + 0.81, G[1]], [B[0], H[j] + 0.81, B[1]], [A[0], H[i] + 0.81, A[1]], 0, 1, 0, CONC.median);
           }
         }
         const nowall = b => (F[i] & b) && (F[j] & b);                               // (bits 6, 7: no wall on that side — its foot would stand on paving)
@@ -414,7 +460,7 @@ export function makeBuilder() {
           // the deck's edge, its back overhanging the fill's wall (which stays at the edge, where its foot was tested): the paved surface ends at the barrier's face. Inside the edge it
           // stood in the way of the wheels where a ramp drawn from its freeway's middle line has its lane on the drawn
           // shoulder — (789, −927), 10 routes held in bake3)
-          const sh = rail(i) && !((F[i] & bit) && (F[j] & bit)) ? s * 0.45 : 0;
+          const sh = rail(i) ? s * 0.45 : 0;   // (round 7, freeway: a parapet too — one barrier, one place, no jog where a parapet meets a rail)
           const on = rail(i), [ax, az] = at(i, o + sh), [bx, bz] = at(j, oj + sh), [cx, cz] = at(i, o + sh - s * 0.45), [dx, dz] = at(j, oj + sh - s * 0.45), [ex, ez] = at(i, o + sh - s * 0.22), [gx, gz] = at(j, oj + sh - s * 0.22);
           const nx = RX[i] * s, nz = RZ[i] * s;
           const pa = ph(i), pb = ph(j);
@@ -436,12 +482,42 @@ export function makeBuilder() {
         /* below the ground (a depressed roadway): in an OPEN CUT a retaining wall each side from the roadway up to the
            ground, its top WALL_T thick and a barrier on it, so that the ground does not end in a drop; under COVER (a
            cut-and-cover tunnel) the two walls up to a ceiling HEAD over the road. Inside the box the concrete is darker
-           (DARK: no lamps today — GUESSED). A side open to another deck (bits 0, 1 not set) has no wall. */
+           (DARK — GUESSED) and LIT: a row of amber lamps along each upper corner (SEEN.md B; their spacing, 6 m, GUESSED:
+           tlamps, drawn by tiles.js always lit). A side open to another deck (bits 0, 1 not set) has no wall. */
         if ((D[i] < -0.05 || D[j] < -0.05) && !hide) {
           const cov = (C[i] & 1) && (C[j] & 1), top = k => cov ? H[k] + HEAD : Math.max(H[k], GROUND), cw = cov ? CONC.dark : CONC.wall;
+          const cutSide = (k, bit) => k >= 0 && k + 1 < n && (D[k] < -0.05 || D[k + 1] < -0.05) && !((C[k] & 1) && (C[k + 1] & 1)) && (F[k] & bit) && (F[k + 1] & bit), slopeSide = (k, bit) => cutSide(k, bit) && ((deckBits(f[9 + 4 * k]).slope >> (bit - 1)) & 1);
+          // (xsec) a face across an end, each way 5 mm apart (whichever side an eye looks from, it meets the one facing it first): the ends of a slope, its guardrail and a wall's barrier where the next stretch is not the same thing
+          const cap2 = (P, ux, uz, c) => { for (const [d, m] of [[0, 1], [-0.005, -1]]) quad(conc, ...P.map(q => [q[0] + ux * d, q[1], q[2] + uz * d]), ux * m, 0, uz * m, c); };
           for (const [bit, o, oj, s] of [[1, -WL[i], -WL[j], -1], [2, WR[i], WR[j], 1]]) {
             if (!((F[i] & bit) && (F[j] & bit))) continue;
             const [ax, az] = at(i, o), [bx, bz] = at(j, oj), nx = RX[i] * s, nz = RZ[i] * s;
+            if (!cov && ((deckBits(f[9 + 4 * i]).slope >> (bit - 1)) & 1)) {   // (world.py slopes_in_cuts, bits 48/49: a planted slope, 1 : 2, up from the deck's edge to the ground, and a W-beam guardrail along the shoulder — SEEN.md B)
+              const ei = Math.max(0, -D[i]) * 2.0, ej = Math.max(0, -D[j]) * 2.0, [px, pz] = at(i, o + s * ei), [qx, qz] = at(j, oj + s * ej), hl = Math.hypot(ei, D[i]) || 1;
+              const tri = (P0, P1, P2) => { const u = [P1[0] - P0[0], P1[1] - P0[1], P1[2] - P0[2]], v = [P2[0] - P0[0], P2[1] - P0[1], P2[2] - P0[2]]; let N = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]]; const l = Math.hypot(...N); if (l < 1e-6) return; if (N[1] < 0) N = N.map(q => -q); quad(conc, P0, P1, P2, P2, N[0] / l, N[1] / l, N[2] / l, CONC.earth); };   // (each triangle faces up, whatever the slope's two ends do: a segment that comes up out of the cut has no slope at one end)
+              if (ei > 0.05 || ej > 0.05) { tri([ax, H[i], az], [bx, H[j], bz], [qx, GROUND, qz]); tri([ax, H[i], az], [qx, GROUND, qz], [px, GROUND, pz]); }
+              // (xsec, round 7) where the slope begins or ends beside a stretch with a wall (or a mouth), the earth's face across
+              // its end, from the deck's edge up the slope to the ground and back down the wall's top: without it the eye in
+              // the cut saw past the slope's end into the earth behind the next wall — the back of the ground and of walls far
+              // off (the browser's "below the ground … from behind": 1737 rays, bake 10)
+              const slopeAt = k => slopeSide(k, bit);
+              { const ul = Math.hypot(X[j] - X[i], Z[j] - Z[i]) || 1, ux = (X[j] - X[i]) / ul, uz = (Z[j] - Z[i]) / ul;
+                const cap = (cx, cy, cz, ex, ez, sg) => { for (const [d, m] of [[0, 1], [-0.03, -1]]) { const k = d * sg; const ox_ = ex - cx, oz_ = ez - cz, ol = Math.hypot(ox_, oz_) || 1, fx = ex + ox_ / ol * 0.8, fz = ez + oz_ / ol * 0.8; quad(conc, [cx + ux * k, cy - 0.4, cz + uz * k], [fx + ux * k, GROUND, fz + uz * k], [cx + ux * k, GROUND, cz + uz * k], [cx + ux * k, GROUND, cz + uz * k], ux * sg * m, 0, uz * sg * m, CONC.earth); } };   // (ONE triangle — no diagonal for a ray to slip through — reaching under the slope's line: a ray grazing the slope's end meets it)   // (a face each way, 3 cm apart — the page's positions are kept to the centimetre —: whichever side an eye looks from, it meets the one facing it first)
+                if (!slopeAt(i - 1) && ei > 0.05) cap(ax, H[i], az, px, pz, 1);
+                if (!slopeAt(j) && ej > 0.05) cap(bx, H[j], bz, qx, qz, -1); }
+              const [gx0, gz0] = at(i, o - s * 0.35), [gx1, gz1] = at(j, oj - s * 0.35);
+              for (const sd of [1, -1]) { const [hx0, hz0] = at(i, o - s * (sd > 0 ? 0.39 : 0.35)), [hx1, hz1] = at(j, oj - s * (sd > 0 ? 0.39 : 0.35));   // (its face to the road 4 cm nearer the road than its back: two faces in one plane, a ray met the back one first)
+                quad(conc, [hx0, H[i] + 0.53, hz0], [hx1, H[j] + 0.53, hz1], [hx1, H[j] + 0.84, hz1], [hx0, H[i] + 0.84, hz0], -nx * sd, 0, -nz * sd, CONC.metal); }
+              { const [tx0, tz0] = at(i, o - s * 0.39), [tx1, tz1] = at(j, oj - s * 0.39), [ux0, uz0] = at(i, o - s * 0.35), [ux1, uz1] = at(j, oj - s * 0.35);   // (its top and bottom, closing the 4 cm)
+                quad(conc, [tx0, H[i] + 0.84, tz0], [tx1, H[j] + 0.84, tz1], [ux1, H[j] + 0.84, uz1], [ux0, H[i] + 0.84, uz0], 0, 1, 0, CONC.metal);
+                quad(conc, [tx0, H[i] + 0.53, tz0], [tx1, H[j] + 0.53, tz1], [ux1, H[j] + 0.53, uz1], [ux0, H[i] + 0.53, uz0], 0, -1, 0, CONC.metal);
+                const ul = Math.hypot(X[j] - X[i], Z[j] - Z[i]) || 1, ux = (X[j] - X[i]) / ul, uz = (Z[j] - Z[i]) / ul;   // (xsec: its two ends closed where the slope begins or ends)
+                if (!slopeSide(i - 1, bit)) cap2([[tx0, H[i] + 0.53, tz0], [ux0, H[i] + 0.53, uz0], [ux0, H[i] + 0.84, uz0], [tx0, H[i] + 0.84, tz0]], ux, uz, CONC.metal);
+                if (!slopeSide(j, bit)) cap2([[tx1, H[j] + 0.53, tz1], [ux1, H[j] + 0.53, uz1], [ux1, H[j] + 0.84, uz1], [tx1, H[j] + 0.84, tz1]], -ux, -uz, CONC.metal); }
+              const ang = Math.atan2(Z[j] - Z[i], X[j] - X[i]);
+              for (let c = Math.ceil(S[i] / 1.9) * 1.9; c < S[j]; c += 1.9) { const t = (c - S[i]) / ((S[j] - S[i]) || 1); conc.box(gx0 + (gx1 - gx0) * t + nx * 0.1, gz0 + (gz1 - gz0) * t + nz * 0.1, ang, 0.08, 0.08, H[i] + (H[j] - H[i]) * t, H[i] + (H[j] - H[i]) * t + 0.75, CONC.metal); }
+              continue;
+            }
             quad(conc, [ax, H[i], az], [bx, H[j], bz], [bx, top(j), bz], [ax, top(i), az], -nx, 0, -nz, cw, [S[i] / 3, H[i] / 3, S[j] / 3, H[j] / 3, S[j] / 3, top(j) / 3, S[i] / 3, top(i) / 3]);
             if (cov) continue;
             const [cx, cz] = at(i, o + s * WALL_T), [dx, dz] = at(j, oj + s * WALL_T), [ex, ez] = at(i, o + s * 0.23), [gx, gz] = at(j, oj + s * 0.23);
@@ -450,9 +526,16 @@ export function makeBuilder() {
               quad(conc, [ax, GROUND, az], [bx, GROUND, bz], [gx, GROUND + pb, gz], [ex, GROUND + pa, ez], -nx * 0.9, 0.42, -nz * 0.9, CONC.rail);
               quad(conc, [ex, GROUND + pa, ez], [gx, GROUND + pb, gz], [dx, GROUND + pb, dz], [cx, GROUND + pa, cz], 0, 1, 0, CONC.rail);
               quad(conc, [cx, GROUND + pa, cz], [dx, GROUND + pb, dz], [dx, Y.base, dz], [cx, Y.base, cz], nx, 0, nz, CONC.rail);
+              { const ul = Math.hypot(X[j] - X[i], Z[j] - Z[i]) || 1, ux = (X[j] - X[i]) / ul, uz = (Z[j] - Z[i]) / ul, wallAt = k => cutSide(k, bit) && !slopeSide(k, bit);   // (xsec: the barrier's ends closed where the stretch before or after has none — a slope, a mouth)
+                if (!wallAt(i - 1) && pa > 0) { cap2([[ax, GROUND, az], [ex, GROUND + pa, ez], [cx, GROUND + pa, cz], [cx, GROUND, cz]], ux, uz, CONC.rail); cap2([[ax, GROUND, az], [cx, GROUND, cz], [cx, Y.base, cz], [ax, Y.base, az]], ux, uz, CONC.rail); }
+                if (!wallAt(j) && pb > 0) { cap2([[bx, GROUND, bz], [gx, GROUND + pb, gz], [dx, GROUND + pb, dz], [dx, GROUND, dz]], -ux, -uz, CONC.rail); cap2([[bx, GROUND, bz], [dx, GROUND, dz], [dx, Y.base, dz], [bx, Y.base, bz]], -ux, -uz, CONC.rail); } }
             } else quad(conc, [ax, GROUND, az], [bx, GROUND, bz], [dx, GROUND, dz], [cx, GROUND, cz], 0, 1, 0, CONC.wall);
           }
           if (cov) quad(conc, [lx0, H[i] + HEAD, lz0], [rx0, H[i] + HEAD, rz0], [rx1, H[j] + HEAD, rz1], [lx1, H[j] + HEAD, lz1], 0, -1, 0, CONC.dark);   // the ceiling
+          if (cov) for (let c = Math.ceil(S[i] / 6) * 6; c < S[j]; c += 6) {                // its lamps: one each upper corner every 6 m, 0.3 m in from the wall, 0.25 m under the ceiling
+            const t = (c - S[i]) / ((S[j] - S[i]) || 1), hy = H[i] + (H[j] - H[i]) * t + HEAD - 0.25, ang = Math.atan2(Z[j] - Z[i], X[j] - X[i]);
+            for (const [o0, o1] of [[-WL[i] + 0.3, -WL[j] + 0.3], [WR[i] - 0.3, WR[j] - 0.3]]) { const A = at(i, o0), B = at(j, o1); tlamps.push(A[0] + (B[0] - A[0]) * t, hy, A[1] + (B[1] - A[1]) * t, ang); }
+          }
         }
       }
       for (let i = 0; i < n; i++) if (C[i] & 2) {                                    // a portal (bit 25): the face over a tunnel's mouth, from its ceiling up to the ground, facing the open cut
@@ -481,6 +564,13 @@ export function makeBuilder() {
         quadX(conc, P(ax, az, 0.45, h), P(ax, az, 0.22, h + ph), P(ax, az, 0, h + ph), P(ax, az, 0, h), -rz, 0, rx, CONC.rail);   // (its two ends, closed)
         quadX(conc, P(bx, bz, 0.45, h), P(bx, bz, 0.22, h + ph), P(bx, bz, 0, h + ph), P(bx, bz, 0, h), rz, 0, -rx, CONC.rail);
       }
+    }
+    /* (xsec, round 7) a terminal's paved gore (world.py gore_aprons): between the main road's and the ramp's lanes'
+       near edges, from where they run side by side to the physical nose, ONE surface — ga: [n, then n rows of (main
+       lane edge x, z (dm), h (cm), ramp lane edge x, z, h)] — 1 cm under the decks' own surfaces, the shoulders' dark */
+    for (const g of t.ga || []) {
+      const n = g[0], P = (k, e) => [g[1 + 6 * k + 3 * e] / 10, g[3 + 6 * k + 3 * e] / 100 + Y.street + 0.012, g[2 + 6 * k + 3 * e] / 10];
+      for (let k = 0; k + 1 < n; k++) quadX(conc, P(k, 0), P(k + 1, 0), P(k + 1, 1), P(k, 1), 0, 1, 0, CONC.fwy);
     }
     /* a crash cushion in front of a rail that begins at height facing its traffic (world.py rails_on_outer_edges, the
        nose of a gore): sand barrels about 3 ft across and as high, yellow (Caltrans A81A's plain shape, GUESSED — the
@@ -821,10 +911,10 @@ export function makeBuilder() {
     }
 
     const out = { i: t.i, j: t.j, buildings: nb, plain: flat.done(), road: road.done(), marks: marks.done(), conc: conc.done(), walls: walls.done(),
-      trees: new Float32Array(trees), palms: new Float32Array(palms), lamps: new Float32Array(lamps), stops: new Float32Array(stops), heads: new Float32Array(heads), cars: new Float32Array(cars), blades: new Float32Array(blades), sn: t.sn || [] };
+      trees: new Float32Array(trees), palms: new Float32Array(palms), lamps: new Float32Array(lamps), stops: new Float32Array(stops), heads: new Float32Array(heads), cars: new Float32Array(cars), blades: new Float32Array(blades), sn: t.sn || [], tlamps: new Float32Array(tlamps), fs: t.fs || [] };   // (fs: the freeway's signs — tiles.js draws them, data/paint.py)
     out.tris = (out.plain.n + out.road.n + out.marks.n + out.conc.n + out.walls.n) / 3;
     out.ms = now() - t0;
-    const transfer = [out.trees.buffer, out.palms.buffer, out.lamps.buffer, out.stops.buffer, out.heads.buffer, out.cars.buffer, out.blades.buffer];
+    const transfer = [out.trees.buffer, out.palms.buffer, out.lamps.buffer, out.stops.buffer, out.heads.buffer, out.cars.buffer, out.blades.buffer, out.tlamps.buffer];
     for (const k of ['plain', 'road', 'marks', 'conc', 'walls']) for (const a of ['pos', 'nor', 'col', 'uv']) if (out[k][a]) transfer.push(out[k][a].buffer);
     return { tile: out, transfer };
   }

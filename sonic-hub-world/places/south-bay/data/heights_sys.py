@@ -13,6 +13,7 @@ a freeway 3 % (its most 5 %), a ramp 5.5 % (8 %), a street 5 % (7.5 %), 15 % onl
 (each such place listed); a vertical curve no sharper than 1 m/s² at the way's design speed (a freeway 29 m/s, a ramp
 20 m/s, a street 15 m/s — the street's guessed); where a ramp meets a street at grade it lies on the street across
 the street's half width (the foot)."""
+import xsec as XS
 import math, collections, bisect
 import numpy as np, scipy.sparse as sp
 from scipy.optimize import linprog
@@ -37,7 +38,8 @@ W_H, W_STREET, W_V, W_G, W_STEEP, W_K, W_X, W_TIE = 1.0, 10.0, H.FILL, 200.0, 1e
 # the class's steepest or a curve sharper than its limit (W_STEEP, W_K); one surface before the gore (W_TIE_IN) only
 # after those; the ORDER at a crossing (the upper's deck through the lower's) never (W_ORDER).
 W_XT, W_TIE_IN, W_ORDER = 1e4, 1e9, 1e11
-TIE_IN = set()                                                                      # samples tied before the gore: where the two travelled ways still overlap
+NOSE = 7.0                                                                          # m (xsec): the travelled ways' edges this far apart at a terminal's physical nose (world.NOSE_GAP; HDM 504.2, "the 23-foot point")
+TIE_IN = set()                                                                     # samples tied before the gore: where the two travelled ways still overlap
 W_LINK = 0.01                                                                      # a ramp's height counts for little: between its foot and its freeway it climbs at one grade (the fewest changes of grade), not hugging the ground and then climbing at its gentle grade
 W_C = 2000.0                                                                       # each change of grade (a crest or a sag, summed): a ramp's 1.3 m drop from a crossing to a bridge's floor is spread over 150 m, not taken at its gentle grade and levelled off (the area it costs, ~80 m², is less than 2000 × the 9 % of grade change it saves)
 FEET = {}                                                                           # road id → (its foot at its start, at its end), m: for world.py (a ramp held across its foot, not cut)
@@ -393,7 +395,9 @@ def _ties(roads, rs, cross):
                 if abs(cos) < ca: continue
                 tt = ((x - p[0]) * vx + (z - p[1]) * vz) / M
                 if not 0.0 <= tt <= 1.0: continue
-                lat = (x - p[0]) * (-vz) + (z - p[1]) * vx                           # (+: to the freeway's left)
+                lat = (x - p[0]) * (-vz) + (z - p[1]) * vx                           # (+: to the freeway's RIGHT — x east, z south; geom.right)
+                if r.get('xs') or F.get('xs'):                                          # (round 7, freeway: each deck about its lanes' middle — xsec.py's shift to the right of its line — and its 'deck' widths about that)
+                    lat += (XS.shift_at(r, d) if r.get('xs') else 0.0) * (1 if cos > 0 else -1) - (XS.shift_at(F, F['cl'][j] + M * tt) if F.get('xs') else 0.0)   # (xsec: r's lanes' middle less F's, in F's frame, + to its right — the sign was the other way, wrong by twice the shifts: with the rule on a ramp beside a freeway moved towards it was not tied to it)
                 fw = F['deck'][0] if lat > 0 else F['deck'][1]
                 rw = (r['deck'][1] if lat > 0 else r['deck'][0]) if cos > 0 else (r['deck'][0] if lat > 0 else r['deck'][1])
                 if abs(lat) > fw + rw - TIE_MARGIN: continue
@@ -401,7 +405,7 @@ def _ties(roads, rs, cross):
                     if abs(lat) < fw - TIE_MARGIN or abs(lat) < rw - TIE_MARGIN: over.append((s, fi, F['cl'][j] + M * tt, 1 if r['layer'] > F['layer'] else -1))
                     else: SIDE.add((min(r['id'], F['id']), max(r['id'], F['id'])))
                     continue
-                if best is None or abs(lat) < best[0]: best = (abs(lat), fi, F['cl'][j] + M * tt, abs(lat) < (r['lanes'] + F['lanes']) * 3.66 / 2)   # (… the gore: where the two lines are farther apart than their travelled ways' half widths together — the lanes have parted; before it the two are one pavement)
+                if best is None or abs(lat) < best[0]: best = (abs(lat), fi, F['cl'][j] + M * tt, abs(lat) < (r['lanes'] + F['lanes']) * 3.66 / 2 + (NOSE if XS.ON else 0.0))   # (xsec, round 7: with the rule on, up to the physical nose — the travelled ways' edges NOSE apart, HDM 504.2's 23-ft point — the paved gore is one pavement with both: the ramp's surface IS the mainline's there)   # (… the gore: where the two lines are farther apart than their travelled ways' half widths together — the lanes have parted; before it the two are one pavement)
             if best is None: continue
             _, fi, fd, inner = best
             if inner: TIE_IN.add(s)

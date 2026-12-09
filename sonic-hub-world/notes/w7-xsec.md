@@ -1,0 +1,88 @@
+# w7-xsec (round 7, worker `xsec`, 9/12/2026 from 00:58 VN; branch ai/w7-xsec from ai/w7-freeway 1408981 "bake 10")
+
+Brief /home/claude/esa/w7/xsec-brief.md. Scratch /home/claude/esa/w7/xsec (bench outputs b-*/, bake logs, cache/).
+
+## 1. The bench (data/bench.py, tools/bench-feel.mjs)
+- One terminal (index.json `terminals` number, or `@x,z`, or `routes` / `all`): world.py's own build() over a box of
+  ±750 m about its node, the heights the WHOLE map's height system gives (solved once, cached by the rule's files and
+  XSEC_ON), ground_with_cuts; every route of the last bake through the node made again as a short route (620 m before,
+  320 m after, between the map's nodes on the route's own ways) with route(); in the zone (±250 m along the route
+  from the node): the bake's wheels / parapet / pavement audits, and the drive with drive.js (bench-feel.mjs, the
+  limits of route-feel.json); a picture from above. One process a terminal.
+- The switch: `XSEC_ON=1` in the environment turns the cross-section rule on as `freeway` left it (xsec.ON → SHIFTS,
+  TABLE; world.DECK_TAPER 50) — for the bench and for a bake, no edit.
+- Short routes in the whole route's lanes: a short route starts and ends mid-way, so route()'s lane plan does not know
+  the lane the whole route was in (on I-405 the car comes in on the left and moves right lane by lane: att-amie at
+  the Inglewood exit 14.7 m off). world.LANE_HINT (None in a bake): on a freeway leg each point's lane, on a ramp each
+  piece's first and last lane, is the one nearest the last bake's line there. With it the short routes lie within
+  0.2–1 m of the whole routes in the zone (5 m at the S12 merge, where the lanes are added).
+- Ground: the whole browser file on bake 10 (this tree, 1408981 + nothing): 265 of 266, 1 FAIL — "bridges: below the
+  ground … every ray meets a face from its front": 1737 rays (2853 on bake 9), att-amie-inglewood 2546 m (2216, −652)
+  and on: the tunnel's approach (freeway's guardrail / slope faces). (scratch whole10.log)
+
+## 2. Faults the bench found in freeway's rule (XSEC_ON=1) — and mended
+- heights_sys._ties: `lat` is + to the RIGHT of the other way (x east, z south); the shifts were added as if + were
+  left — wrong by twice the two shifts. With the rule on an exit beside I-405 (moved 2.4 m towards it) was not tied to
+  it and dipped under its deck: #79 (Inglewood exit) wheels 0.09–0.12 m up ×391, a rail on the overlap the path
+  crosses. Fixed (no effect with the rule off: shifts 0).
+- Ties held up to the physical nose with the rule on (the lanes 7 m apart, NOSE; HDM 504.2's paved gore to the 23-ft
+  point): the ramp's surface is the mainline's until there.
+- xsec.aux (a ramp's lanes beside its freeway's outer lanes: freeway's) was eased way by way and held up to the need by
+  a max(): kinks in the line's curvature — #76 (Hawthorne exit) sideways jerk 4.94 m/s³ (freeway's bake 5: 4.97 at the
+  same place). Now eased along the ramp's CHAIN as one curve: the need held AUX_HOLD 30 m past either way (running
+  max), then a Gaussian of AUX_SIGMA 35 m (GUESSED; bench-tuned). XSEC_AUX=1 turns it on (with XSEC_ON=1).
+
+## 3. A new audit: the terminals' paving (world.terminal_paving → index.json `terminal_paving`, `terminal_paving_at`)
+For every described terminal, from the node to the nose (where the two lanes' near edges are NOSE_GAP 7.0 m apart —
+HDM 504.2's 23-ft point; the description's rows cut there), every 2 m across between the two lanes' near edges, on the
+decks as the page draws them (decks.Down, raw heights): a GAP or slit (no deck), an OVERLAP (two decks' surfaces within
+3 cm of each other over one point: two strips lying on one another), a RAIL (a parapet segment, world.parapets, whose
+middle lies between the two lanes' near edges before the nose: a barrier's end between lanes that join). The bench
+reports it per terminal. First reading at #79 (Inglewood exit): off — overlap 37 points, gap 1, rail 12; on + aux —
+overlap 25, rail 11 (the rails: the gore's V where the freeway's and the ramp's decks part, at one height, before the
+lanes are 7 m apart — the paved gore of the standard is not paved here).
+
+## 4. The terminal as one surface: the paved gore (world.gore_aprons, gore_rails; tiles' `ga`; tilework.js; decks.py)
+- Cause (bench pictures, #79 Inglewood exit, as delivered): from where the ramp's lanes run beside the freeway's to the
+  nose the two decks are two strips; where their edges part (lanes 4.3 m apart: shoulders 3.05 + 1.22) a V opens
+  BEFORE the nose (lanes 7 m apart), a hole with a rail on each side — "a barrier's end between lanes that join" — and
+  in the delivered state a slit where the ramp's deck is drawn in.
+- Rule: from the side-by-side row to the nose the paving between the two lanes' near edges is ONE polygon (`ga`: rows
+  of the two edges with the decks' heights there), drawn 1 cm under the decks (their shoulders show where they cover
+  it; in the V it is the surface); no rail on a deck's edge over it. Heights: the ramp is tied to the main road's
+  surface to the nose (heights_sys NOSE), so the two edges are at one height.
+- NOT done: the two strips still lie on one another where the ramp's lanes overlap the freeway's shoulder (the paving
+  audit's `overlap`); the brief's full apron (the strips ending on shared vertices at the zone's ends, the apron's
+  outline the only edges) is LEFT — the gore polygon is the step that removes the holes and the rails before the nose.
+- The description (paint's request): terminals_whole — rows taken on along the ramp's chain of ways to the nose,
+  two ramps that part or join described once, none of fewer than 3 rows (index.json `terminals_whole` counts).
+
+## 5. The bench against whole bakes
+- OFF (snapshot of b4000442's rule = bake 10's): the 42 terminals the 44 offered routes pass (scratch p-off/): no route
+  fault in any zone — as bake 10, which held none there (its 8 held are the Gardena routes, causes away from any
+  terminal). 8 terminals came out "FAIL" for the bench's own reason only (a short route's end on a lot found no node;
+  #51 a short route that took another way) — mended (an end on a lot snaps to the map's nearest node, as route()'s
+  plan does). Times: 25–60 s a terminal with the machine shared, up to 270 s in the I-105/I-405 knot (#0, #2).
+
+## 6. Resumed 9/12 09:00 (the server stopped 02:53) — the rule ON, whole bakes
+- Baseline (freeway's rule as it was, XSEC_ON=1 on b4000442's snapshot; scratch world-on, bake-on3.log): 37 held —
+  freeway's number reproduced. Their faults cluster at the Inglewood exit (2900, 3400), the Hawthorne exit
+  (3700, 4100), the Hawthorne entrance north (3950, 4250), I-405 joints (3000, 3400) and (3350, 3750), #51, #72, #65.
+  The bench on the same rule (scratch p-on, the terminals it reached before the stop) failed #79 and #76 with the
+  bake's own faults (the parapet the exit's path crosses at (2918, 3403) / (3727, 4097)).
+- 82d09c2 (rule on + aux + ties' sign + gore): whole bake (bake-final2): still 37 held, but the two exits clean; left:
+  the S12 merge (18 routes: the S between the connector's lane and the freeway's laid 70 m back over the gore, off the
+  connector's deck at (2245, 855)), the Inglewood Ave entrance north (6), the Hawthorne entrance north (joint slivers),
+  and the wheel sawn after the entrances. Open edges 0 → 1040 m (the gore's rails taken off a segment too many).
+- Mended (rule): at a terminal laid by design the car keeps the lane the ramp's lane becomes — the S wholly on the
+  freeway after an entrance's node, before an exit's; deck ends reach 3 dm past every joint (squared or not); a gore's
+  rail is taken off only where both its segments lie over the gore.
+- The bench was wrong once: with the lane hint read off the bake-10 (rule off) routes it passed #1 where the whole bake
+  with the rule on failed — the hint chose the connector's right lane, the whole route the left one. Now the hint reads
+  a bake's HELD_DUMP made with the rule on (BENCH_REF_ROUTES): it fails #1 as the bake did, and passes after the mend.
+
+## 7. The tunnel's approach seen from behind (bake 10's browser FAIL, now mine)
+The check's own code replayed in node on the tiles (scratch js/rays.mjs): 1737 rays from behind — the ground's
+underside (567) and the backs of walls and barriers 100–170 m off, seen past the END of a planted slope where the next
+stretch has a wall or a mouth (the slope's end, its guardrail's ends and the wall-top barrier's ends were open). Each
+end now closed by a face each way, 3 cm apart (tilework.js): 1737 → 1 on bake 10's tiles (a ray grazing a corner).

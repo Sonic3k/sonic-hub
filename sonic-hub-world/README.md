@@ -382,6 +382,49 @@ load, and what a frame may cost is checked.
   standing thing is tested against the streets as the tiles draw them (roadway, deck, a walk's clear width) and moved
   or left out; `index.json` `frontage` holds the audits (map and the two routes' corridor) and the same counts by the
   rule before round 7 (`before`).
+- **Freeways' cross-sections and terminals** (round 7, `data/xsec.py`, facts in `data/freeway.json` marked seen /
+  guess; notes/w7-freeway.md). AS BAKED NOW (`xsec.SHIFTS`, `xsec.TABLE` False; `world.DESCRIBE_ONLY` True) no
+  carriageway is moved and the shoulders are the old ones — the rule below is in the code, measured by the audits,
+  and was baked (bakes 3–6) but held 37 routes; the terminals are described. The rule: every one-way freeway and ramp is laid from the map: its lanes (3.66 m, HDM 301.1) where
+  its `placement` puts them — or, where the map does not say, so that the edge away from a third way at a join (else
+  the left) runs on unbroken —; its shoulders by HDM Table 302.1; the two directions of one road kept the median's width
+  apart (I-405: 5 m, seen), the median paved with a concrete barrier down its middle where it is no wider than 12 m; a
+  lane added or dropped tapers as one lane on its own side at 50:1 (HDM 504.2(3)); lanes concrete, shoulders dark
+  asphalt. A ramp's lanes where it meets its freeway are the freeway's outer lanes, eased to their own place; where two
+  decks that meet at a node lie side by side each is drawn only on its own side of the line between them (a ramp to
+  its freeway's deck edge, two ramps to the middle between their lanes). The tiles' deck points lie on the lanes'
+  middle; a point's bits 32–39 / 40–47 say how far its lanes' left / right edge is drawn in, bit 31 a median barrier
+  on its left edge. `index.json` `xsec` audits it (steps at joins and terminals, the directions' paving overlapping,
+  lanes out of 3.3–4.0 m) and `xsec_steps` lists each step.
+  **Terminals** (`index.json` `terminals`, for the paint of entrances and exits): one entry for every place a ramp
+  meets its freeway or another ramp at a node and the two lie side by side —
+  `kind` (`entrance`, `exit`, `ramps join`, `ramps part`), `node` [x, z] (where the map's lines meet), `side` (the side
+  of the main road the ramp is on: `right` / `left`), `main` {way, name, ref, lanes} (the freeway, or the other ramp),
+  `ramp` {way, name, lanes}, `side_by_side` [x, z] (on the ramp's near lane edge, where its lanes stop overlapping the
+  main road's and begin to run beside them — null if they never overlap), `nose` [x, z] and `nose_main` [x, z] (the
+  physical nose: where the two travelled ways' edges are 7.0 m apart — HDM 504.2's 23-ft point; on the ramp's near lane
+  edge and on the main road's lane edge), and polylines ordered from the node outwards, every point world [x, z]:
+  `line` (the line the two surfaces share: the main freeway's deck edge, or the middle between two ramps' lanes),
+  `main_lane_edge` (the main road's lanes' edge facing the ramp — where its edge line or the dotted lane line goes),
+  `ramp_lane_edge` (the ramp's lanes' edge facing the main road), `ramp_outer_edge` and `main_outer_edge` (the two
+  outer edges: the ramp's lanes' far edge, and the main road's lanes' far edge). Points are taken every ~6 m along
+  the ramp, out to 250 m from the node, where the two run within 12 m of each other or the ramp is drawn in.
+- **The paint of entrances and exits, and the freeway's signs** (round 7, `data/paint.py`; notes/w7-paint.md). Laid
+  by the bake ONLY from the terminals' descriptions and the decks as the tiles draw them, so it follows the decks
+  wherever they are laid (CA MUTCD Part 3 = MUTCD 2009 3A.05, 3A.06, 3B.04, 3B.05, 3B.24, Figures 3B-8 B and 3B-9 C, read;
+  the sizes of signs GUESSED). No deck line is painted where it lies on another road's lanes (a deck point's bits 51 /
+  52: no left / right edge line on a segment with either end flagged; a tile's `fn` [piece, segment, …]: a ramp's lane
+  lines left out); at each terminal from the taper's end to the theoretical gore a dotted line (an exit's edge-line
+  extension 2 ft in 8, an entrance's lane line 3 ft in 12), from there to the physical nose two wide solid white
+  channelizing lines with white chevrons between them, their points towards the traffic that comes. A tile's `fp`:
+  [colour 0 white / 1 yellow, then triangles x, z (cm in the tile), the deck's height (cm)] — the page lays them 0.4 cm
+  over the deck's lines. `fh`: deck pieces whose line between lanes 1 and 2 is the carpool lane's double wide white
+  line (the map's `hov:lanes` beginning `designated`). `fs`: the freeway's signs — [kind, x, z (cm), the road's height
+  (cm), its heading (0.1°), the post's distance from the lanes' edge (cm), words…], 0 the entrance package at an
+  on-ramp's foot, 1 an exit's overhead panel on one post with the next exit's advance panel, 2 the gore's EXIT panel;
+  tiles.js draws them, its letters in one function (`signFace`), plain letters, no shield. `index.json` `paint`: the
+  audits (lines on another road's lanes, edge lines across a ramp's mouth, terminals painted or not and why, loose ends,
+  paint off the decks, the signs' counts and the places no post could stand).
 - **Plants.** `engine/plants.js` builds every tree, palm, shrub and hedge of every place the way real-time worlds
   do: a crown is cards all the way in — sprays of leaves cut out by alpha (alpha test; alpha to coverage where the
   screen is multisampled) on its skin, fewer, bigger and darker ones in its shade, and nothing solid inside (the

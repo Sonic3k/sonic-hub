@@ -58,7 +58,7 @@ def surfaces(tiles, raw=False):
                 for bit, o, oj, s in ((1, -WL[i], -WL[j], -1), (2, WR[i], WR[j], 1)):
                     on = ((F[i] & bit) and (F[j] & bit)) or (FL[i] >> (28 if bit == 1 else 29)) & 1; pa, pb = ph(i), ph(j)   # (a rail on a deck's outer edge too: world.py rails_on_outer_edges)
                     if not (on and (pa > 0 or pb > 0)): continue
-                    sh = s * 0.45 if not ((F[i] & bit) and (F[j] & bit)) else 0.0   # (a rail on an outer edge stands just outside the paving: tilework.js)
+                    sh = s * 0.45                                                        # (a rail on an outer edge, and since round 7 a parapet too, stands just outside the paving: tilework.js)
                     A, B = at(i, o + sh), at(j, oj + sh); C, D = at(i, o + sh - s * 0.45), at(j, oj + sh - s * 0.45); E, G = at(i, o + sh - s * 0.22), at(j, oj + sh - s * 0.22)
                     nx, nz = RX[i] * s, RZ[i] * s
                     tag = ('parapet', kind, wl + wr, ti, tj, fi, i)
@@ -77,6 +77,12 @@ def surfaces(tiles, raw=False):
             for q in range(1, len(c) - 1, 2):
                 x, z = c[q] / 10 + ox, c[q + 1] / 10 + oz; r_ = 0.45
                 _quad(out, ('parapet', -2, 0.0, ti, tj, -1, q), (x - r_, h, z - r_), (x + r_, h, z - r_), (x + r_, h, z + r_), (x - r_, h, z + r_), 0, 1, 0)
+    for (ti, tj), t in tiles.items():                                                # (xsec: a terminal's paved gore — world.py gore_aprons —, 1 cm under the decks)
+        ox, oz = ti * T, tj * T
+        for gi, G in enumerate(t.get('ga', ())):
+            R_ = [(G[1 + 6 * k] / 10 + ox, G[3 + 6 * k] / 100 + (0 if raw else Y_STREET + 0.012), G[2 + 6 * k] / 10 + oz, G[4 + 6 * k] / 10 + ox, G[6 + 6 * k] / 100 + (0 if raw else Y_STREET + 0.012), G[5 + 6 * k] / 10 + oz) for k in range(G[0])]
+            for k, (a, b) in enumerate(zip(R_, R_[1:])):
+                _quad(out, ('deck', 1, 0.0, ti, tj, -1 - gi, k), a[0:3], b[0:3], b[3:6], a[3:6], 0, 1, 0)
     return out
 
 
