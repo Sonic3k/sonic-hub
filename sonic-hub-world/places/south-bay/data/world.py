@@ -896,7 +896,7 @@ def build(W, bounds):
                 else:
                     shl_k, _ = XS.median_at(r, cl[k]); over = min(E + 0.2, s_k - t_) - (s_k - t_ - shl_k)
                     if over > 0.05: TL[k] = max(TL[k], min(25.5, over)); counts['freeway: points of a shoulder yielding to a deck beside it at another height'] += 1
-        if r['cls'] == 'motorway' and False:                                       # (not used — see terminal_sides' ramp beside its freeway, bake 5) (a freeway's shoulder yields to a ramp's lane run beside its outer lanes — the auxiliary lane, xsec.py aux —: its deck stops 0.3 m under the ramp's lane)
+        if r['cls'] == 'motorway' and XS.ON and not DESCRIBE_ONLY:                 # (xsec3, round 8: ONE surface along a side-by-side stretch — the freeway's deck drawn in to the middle between its lanes' edge and the ramp's, as two ramps' are; with both decks whole they lay on one another and the dark shoulder showed through the other's lanes in steps and stripes: S07, S12 from the driver's eye)                                       # (not used — see terminal_sides' ramp beside its freeway, bake 5) (a freeway's shoulder yields to a ramp's lane run beside its outer lanes — the auxiliary lane, xsec.py aux —: its deck stops 0.3 m under the ramp's lane)
             near_l = {}
             for k0 in range(0, len(pp), 3):
                 for q, _ in stgrid.get((int(pp[k0][0] // 50), int(pp[k0][1] // 50)), ()):
@@ -919,11 +919,11 @@ def build(W, bounds):
                     nq = (-vq[1], vq[0]); nr = (-u[1], u[0]); cphi = max(0.3, nr[0] * nq[0] + nr[1] * nq[1]); lP = (x - qx) * nq[0] + (z - qz) * nq[1]
                     E = ((sq - tq) if side > 0 else (sq + tq)) - lP; E /= cphi                # (the ramp's lanes' edge facing this freeway, metres right of its line)
                     if side > 0 and E >= s_k + t_ - 0.05:
-                        over = (s_k + t_ + r['xs']['shr']) - (E + 0.3)
-                        if over > 0: TR[k] = max(TR[k], min(25.5, over)); fl[k] &= ~2; counts['freeway: points of a freeway\'s shoulder yielding to a ramp\'s lane beside it'] += 1
+                        Bm = (E + s_k + t_) / 2; over = (s_k + t_ + r['xs']['shr']) - (Bm + 0.15)
+                        if over > 0: TR[k] = max(TR[k], min(25.5, over)); fl[k] &= ~2; fl[k] |= 1 << 50; counts['freeway: points of a freeway\'s shoulder yielding to a ramp\'s lane beside it'] += 1
                     elif side < 0 and E <= s_k - t_ + 0.05:
-                        shl_k, _ = XS.median_at(r, cl[k]); over = (E - 0.3) - (s_k - t_ - shl_k)
-                        if over > 0: TL[k] = max(TL[k], min(25.5, over)); fl[k] &= ~1; counts['freeway: points of a freeway\'s shoulder yielding to a ramp\'s lane beside it'] += 1
+                        shl_k, _ = XS.median_at(r, cl[k]); Bm = (E + s_k - t_) / 2; over = (Bm - 0.15) - (s_k - t_ - shl_k)
+                        if over > 0: TL[k] = max(TL[k], min(25.5, over)); fl[k] &= ~1; fl[k] |= 1 << 50; counts['freeway: points of a freeway\'s shoulder yielding to a ramp\'s lane beside it'] += 1
         if r['cls'] == 'motorway': return
         cands = []
         for e_, n in ((0, r['nd'][0]), (1, r['nd'][-1])):
@@ -959,12 +959,12 @@ def build(W, bounds):
                     nq = (-vq[1], vq[0]); nr = (-u[1], u[0]); cphi = max(0.3, nr[0] * nq[0] + nr[1] * nq[1]); lP = (x - qx) * nq[0] + (z - qz) * nq[1]
                     to_r = lambda Eq: (Eq - lP) / cphi                                  # (a place q-right of q's line → metres right of r's line, along r's normal)
                     o_q = to_r(0.0); lane_q = to_r(sq + side * -tq if side > 0 else sq + tq)   # (q's lanes' edge facing r: its left if q lies to r's right)
-                    if q['cls'] == 'motorway': B = lane_q                                # (beside its freeway: the line between them is the freeway's lanes' edge — the ramp's lane runs there as an auxiliary lane, xsec.py aux; the freeway's shoulder yields under it)
+                    if q['cls'] == 'motorway' and not XS.ON: B = lane_q                  # (xsec3: with the rule on, as two ramps: the middle line, each drawn in to it — one surface) (beside its freeway: the line between them is the freeway's lanes' edge — the ramp's lane runs there as an auxiliary lane, xsec.py aux; the freeway's shoulder yields under it)
                     else: B = (lane_q + s_k + side * t_) / 2
                     gap = side * (lane_q - (s_k + side * t_))                           # (between the two travelled ways: > 0 apart)
                     LAP = 0.0 if q['cls'] == 'motorway' else 0.15                         # (the deck drawn in reaches this far under the other's: decimetre roundings of the two edges left slits a wheel fell through and a rail was stood on — beside a freeway the freeway's shoulder reaches 0.3 m under the ramp instead)
                     if not level or DESCRIBE_ONLY: over = 0.0; whole = False
-                    elif q['cls'] == 'motorway':                                       # (beside its freeway the ramp is drawn whole over the freeway's shoulder, 3 cm up (bit 2) — as merging decks were before: drawn in to the lanes' edge, the decimetres of two decks at two slants left slits and rails a car met, bakes 3–4); its lanes' paint stops at the line
+                    elif q['cls'] == 'motorway' and not XS.ON:                         # (beside its freeway the ramp is drawn whole over the freeway's shoulder, 3 cm up (bit 2) — as merging decks were before: drawn in to the lanes' edge, the decimetres of two decks at two slants left slits and rails a car met, bakes 3–4); its lanes' paint stops at the line
                         over = ((s_k + t_ + r['xs']['shr']) - B) if side > 0 else (B - (s_k - t_ - shl_k))
                         if over > 0: fl[k] |= 4 | 1 << 50
                         overl = ((s_k + t_) - B) if side > 0 else (B - (s_k - t_))
@@ -973,15 +973,18 @@ def build(W, bounds):
                             else: TLl[k] = max(TLl[k], min(25.5, overl))
                         Bd = to_r(sq - tq - shl_q) if side > 0 else to_r(sq + tq + q['xs']['shr'])   # (the freeway's deck edge facing it: a ramp wholly within the freeway's deck is not drawn, as before)
                         whole = (s_k - t_ - shl_k >= Bd + 0.3) if side > 0 else (s_k + t_ + r['xs']['shr'] <= Bd - 0.3)
+                        if whole and XS.ON:                                              # (xsec3: … and its far edge within the freeway's far deck edge: with the rule on a ramp moved beside the lanes reached past it, and the part beyond was a hole under a deck not drawn — decks that meet with a gap 1 → 5, 'hidden')
+                            Bf = to_r(sq + tq + q['xs']['shr']) if side > 0 else to_r(sq - tq - shl_q)
+                            whole = (s_k + t_ + r['xs']['shr'] <= Bf - 0.3) if side > 0 else (s_k - t_ - shl_k >= Bf + 0.3)
                         over = 0.0
                     elif side > 0:
                         over = (s_k + t_ + r['xs']['shr']) - (B + LAP); overl = (s_k + t_) - B
-                        if over > 0: TR[k] = max(TR[k], min(25.5, over)); fl[k] &= ~2; fl[k] |= 1 << 50 | (4 if q['cls'] == 'motorway' else 0)
+                        if over > 0: TR[k] = max(TR[k], min(25.5, over)); fl[k] &= ~2; fl[k] |= 1 << 50 | (4 if q['cls'] == 'motorway' and not XS.ON else 0)
                         if overl > 0: TRl[k] = max(TRl[k], min(25.5, overl))
                         whole = B <= s_k - t_ - shl_k + 0.5
                     else:
                         over = (B - LAP) - (s_k - t_ - shl_k); overl = B - (s_k - t_)
-                        if over > 0: TL[k] = max(TL[k], min(25.5, over)); fl[k] &= ~1; fl[k] |= 1 << 50 | (4 if q['cls'] == 'motorway' else 0)
+                        if over > 0: TL[k] = max(TL[k], min(25.5, over)); fl[k] &= ~1; fl[k] |= 1 << 50 | (4 if q['cls'] == 'motorway' and not XS.ON else 0)
                         if overl > 0: TLl[k] = max(TLl[k], min(25.5, overl))
                         whole = B >= s_k + t_ + r['xs']['shr'] - 0.5
                     if level and whole: fl[k] |= 8
@@ -1450,6 +1453,7 @@ def build(W, bounds):
     merge_pieces()
     if SHEET[1] is None:                                                           # (xsec: the terminals' description made whole, then each terminal's gore paved to its nose)
         TERM_WHOLE.clear(); TERM_WHOLE.update(terminals_whole(roads)); gore_aprons(tiles, counts)
+    lane_rails(tiles, roads, counts)                                               # (xsec3: with the rule on, no rail in a laid lane — before the fill's closing walls: a side whose parapet it takes out gets its fill closed where it is not another's fill; run after them, it left the fill open — whole bake o3, fill_open 1 → 10 places)
     walls_closing_fill(tiles, counts)
     rails_on_outer_edges(tiles, counts, within)
     if SHEET[1] is None: gore_rails(tiles, counts)
@@ -1491,7 +1495,6 @@ def build(W, bounds):
         counts['bridges: walls tested again where the page draws them: abutments left out, their foot on paving'] = n_abut
     walls_as_drawn()
     gore_rails(tiles, counts)
-    lane_rails(tiles, roads, counts)                                               # (xsec3: with the rule on, no rail in a laid lane)
     walls_closing_fill(tiles, counts, audit=True)
     edges_audit(tiles, counts, within)
     # (paint, round 7) the paint of entrances, exits and joins of ramps, laid from the terminals' descriptions on the decks
@@ -3109,7 +3112,7 @@ OVER_WALK = []                            # [x, z]: a deck on fill whose edge ha
 ABUT_OUT = []                             # [x, z, m]: where a bridge's end lies over paving, no abutment (written to index.json)
 STEPS = []                                # [x, z, m]: where a deck meets a way on the ground with a step (written to index.json)
 LONG_SPANS = []                           # [x, z, m]: the middle of each span left longer (written to index.json)
-DESCRIBE_ONLY = True                      # (freeway, bake 6) terminal_sides only describes the terminals (index.json `terminals`): its drawing-in of ramps and shoulders is off — see notes/w7-freeway.md
+DESCRIBE_ONLY = not XS.ON                 # (xsec3, round 8: with the cross-section rule on the terminal's description IS drawn — one surface along a side-by-side stretch, each deck drawn in to the middle between the lanes' edges; OFF as before) (freeway, bake 6) terminal_sides only describes the terminals (index.json `terminals`): its drawing-in of ramps and shoulders is off — see notes/w7-freeway.md
 NOSE_GAP = 7.0                            # m (freeway): the physical nose of a gore, where its two travelled ways' edges are this far apart — HDM 504.2: the paved gore runs from where the edges part to "the 23-foot point" (read in the text by the survey; Figure 504.2A/B not legible)
 TERM_MORE = {}                            # (xsec) ramp id → [(freeway id, the ramp's length, rows)]: a ramp beside a freeway away from its own ends (terminals_whole)
 PAINT_AUDIT = {}                          # (paint) index.json `paint`: the audits of the terminals' paint and the freeway's signs (paint.py)
