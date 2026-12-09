@@ -37,15 +37,15 @@
      "w": 23.4,
      "lanes": "LLTTTTR",
      "widths": [
-      3.0,
       3.2,
+      3.0,
       3.0,
       3.3,
       3.4,
       4.0,
       3.5
      ],
-     "note": "seven lanes at the stop line"
+     "note": "seven lanes at the stop line; widths from the median out (SEEN G1 reads them west to east: left-turn 3.2, 3.0, through 3.0, 3.3, 3.4, 4.0, right-turn 3.5)"
     }
    },
    "src": "seen",
@@ -55,6 +55,19 @@
     "to": "about 60 m south of it",
     "beyond": "from about 95 m south (at least to 180 m): median 7.6 m planted, NB roadway 15.8 m, four lanes 3.8, 3.8, 4.0, 4.2; about 36.7 m outer kerb to outer kerb (the NB outer kerb moves out about 2.4 m at the approach)",
     "seen": "w7/ref/SEEN.md I1 (satellite, 10/12/2026)"
+   },
+   "lay": {
+    "crossing": "West 190th Street",
+    "hold_m": 60.0,
+    "taper_m": 35.0,
+    "hold_m_by": {
+     "SB": 180.0
+    },
+    "why": "SEEN I1: the seen approach holds from the stop line to about 60 m south; between 60 and 95 m the median widens and the right-turn lane ends (the taper); the southbound roadway is three lanes as in G1 at least 180 m south",
+    "roadways": [
+     "NB"
+    ],
+    "not_laid": "SB (lines3, bake 1, 10/12): its 6.9 m kerb lane with a bus pad is wider than a lane may be laid (4.5 m) and, laid as a strip, leaves two lanes where the map's four go on south of the stretch — the lines jumped where the stretch ends (2 on the corridor at (3802, 7345)); the SB roadway stays the map's (guessed)"
    }
   },
   {
@@ -182,6 +195,14 @@
     "to": "about 80 m north, just south of Mathews Ave",
     "beyond": "north of Mathews Ave: SB roadway about 11.2 m (a kerb lane about 7.1 m and a lane about 4.1 m), median planted and wider",
     "seen": "w7/ref/SEEN.md I5 (satellite, 10/12/2026)"
+   },
+   "lay": {
+    "crossing": "Artesia Boulevard",
+    "hold_m": 80.0,
+    "taper_m": null,
+    "hold_m_by": {},
+    "why": "SEEN I5: the seen approach holds from Artesia Blvd's stop line to about 80 m north, just south of Mathews Ave; no taper seen (1:20, GUESSED)",
+    "off": "not laid (lines3, bakes 1 and 3, 10/12): laid, the twelve routes south on Inglewood Ave (att-anza-1a/1b/1c, esa-anza-inglewood-*, hueoi-anza-*, att-amie-inglewood, esa-amie-inglewood, hueoi-amie) were held — a wheel meets the median at (3110, 3959), where the pair begins south of Manhattan Beach Blvd, 1.5 km before the stretch; cause not traced (the routes' lane plan, most likely)"
    }
   }
  ],
@@ -213,6 +234,43 @@
    ],
    "src": "seen",
    "seen": "w7/ref/SEEN.md G6 (satellite, 9/12/2026)"
+  }
+ ],
+ "lay_note": "(round 8, lines3) how a seen pair is LAID (streets.py SEEN_PAIRS, the conductor's rule agreed with lines2): `lay` names the crossing street whose stop line the stretch is measured from; each roadway's ways from that crossing's map line out to STOP_OFF + hold_m (the roadway's own hold where seen further: hold_m_by) are laid at the seen widths ABOUT THE MIDDLE between the map's two lines (outer kerb at middle + kerb_to_kerb/2, the roadway's width in from there, its lanes from the median out at the seen widths, K a kerbside strip behind a solid line); beyond, the change to the unseen (guessed) width goes over taper_m (seen) or 1:20 (GUESSED). A pair whose `holds` is null is not laid.",
+ "painted_pairs_note": "(round 8, lines3) a map's DIVIDED PAIR that is in reality ONE two-way roadway, the two directions parted by paint (SEEN.md H2): over the stretch between two points on the street (a, b: where the map's two lines meet / the crossing), kerb to kerb, lanes each way as seen, the centre a double yellow, a raised island only where given (length, width, at). NOT YET LAID (lines3, 10/12): the layout lays a one-way roadway at one offset from its map line along each way, and here the map's two lines converge from 8 m apart to one node over the 26 m before the join — kerbs and lines would follow the map's lines, not the middle. It needs the stretch's ways re-drawn along the middle line (a rule for the way's geometry).",
+ "painted_pairs": [
+  {
+   "id": "H2",
+   "street": "Inglewood Avenue",
+   "a": {
+    "lat": 33.86841,
+    "lon": -118.3612,
+    "what": "the map's two one-way lines meet (node at x 3122.6, z 6024.9)"
+   },
+   "b": {
+    "lat": 33.86895,
+    "lon": -118.36123,
+    "what": "Grant Ave, the crossing to the north (its stop line)"
+   },
+   "seen_at": {
+    "lat": 33.86864,
+    "lon": -118.36122
+   },
+   "kerb_to_kerb": 20.7,
+   "centre": "double yellow",
+   "lanes": {
+    "SB": "two lanes leaving the crossing, then a painted white V (gore about 17 m) opens a left-turn lane",
+    "NB": "a left-turn pocket beside the yellow for about 25 m before the crossing (solid white line 3 m right of the yellow, a left arrow), through lanes running on"
+   },
+   "island": {
+    "length": 12.0,
+    "width": 1.4,
+    "at": "at the stop line of the crossing to the north"
+   },
+   "centre_curve": "the double yellow curves about 1.5 m over 40 m to make room for the northbound pocket",
+   "src": "seen",
+   "seen": "w7/ref/SEEN.md H2 (satellite, 10/12/2026)",
+   "laid": false
   }
  ]
 }
