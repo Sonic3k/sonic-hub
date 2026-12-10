@@ -17,6 +17,8 @@ import os
 import sys
 
 import requests
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "tools"))
+from staged_upload import post_staged  # noqa: E402  files go straight to the bucket (tools/staged_upload.py)
 from PIL import Image
 
 API = "https://angels-islands-api-production.up.railway.app/api"
@@ -47,7 +49,7 @@ def main(src, prefix, folder, only):
             buf = io.BytesIO()
             im.save(buf, "PNG")
             for _ in range(3):   # the API sometimes answers 500 to one upload; sent again it goes through
-                r = requests.post(f"{API}/desk/assets", params={"folder": folder}, timeout=120, data={"name": f"icon/{base}-{size}.png"},
+                r = post_staged(f"{API}/desk/assets", params={"folder": folder}, timeout=120, data={"name": f"icon/{base}-{size}.png"},
                                   files={"file": (f"{base}-{size}.png", buf.getvalue(), "image/png")})
                 if r.status_code < 500:
                     break
@@ -67,7 +69,7 @@ def send(folder, name, im):
     buf = io.BytesIO()
     im.save(buf, "PNG")
     for _ in range(3):
-        r = requests.post(f"{API}/desk/assets", params={"folder": folder}, timeout=120, data={"name": f"icon/{name}"},
+        r = post_staged(f"{API}/desk/assets", params={"folder": folder}, timeout=120, data={"name": f"icon/{name}"},
                           files={"file": (name, buf.getvalue(), "image/png")})
         if r.status_code < 500:
             break

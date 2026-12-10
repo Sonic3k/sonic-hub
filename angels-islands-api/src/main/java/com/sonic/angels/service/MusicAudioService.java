@@ -5,6 +5,7 @@ import com.sonic.angels.repository.MusicTrackRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
+import com.sonic.angels.upload.StagedMultipartFile;
 
 import java.io.IOException;
 import java.io.InputStream;
@@ -95,7 +96,12 @@ public class MusicAudioService {
 
     private String put(MultipartFile file, String key, String mime) throws IOException {
         try (InputStream raw = file.getInputStream(); DigestInputStream in = new DigestInputStream(raw, MessageDigest.getInstance("SHA-256"))) {
-            storage.uploadMusicFile(in, file.getSize(), key, mime);
+            if (file instanceof StagedMultipartFile staged) {   // already in the bucket: hash the local copy, copy it into place
+                in.transferTo(java.io.OutputStream.nullOutputStream());
+                storage.uploadStagedMusicFile(staged, key, mime);
+            } else {
+                storage.uploadMusicFile(in, file.getSize(), key, mime);
+            }
             return HexFormat.of().formatHex(in.getMessageDigest().digest());
         } catch (java.security.NoSuchAlgorithmException e) {
             throw new IOException(e);

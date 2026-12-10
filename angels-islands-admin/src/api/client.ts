@@ -39,4 +39,8 @@ api.interceptors.response.use(
   },
 )
 
+/** Upload URLs for files that go straight to the bucket before their request is sent (stagedUpload.ts). */
+export const stageUploads = (list: { name: string; size: number; type: string }[]) =>
+  api.post<{ key: string; url: string; method?: string }[]>('/api/uploads/stage', list).then(r => r.data)
+
 export default api

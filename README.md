@@ -27,6 +27,16 @@ folder changes (watch paths).
 - `sonic-hub-web`, `angels-islands-admin`, `sonic-hub-world`, `sonic-hub-game`, `sonic-hub-pages`: built from the
   folder's `Dockerfile` and served by Caddy (`Caddyfile`), health check `/`.
 
+Uploads go straight to the bucket. Railway bills what the API sends out, and an upload used to come in and go
+straight back out to B2. Now a client PUTs each file into the `sonic-hub` bucket under `incoming/` (URLs from
+`POST /api/uploads/stage`) and sends the same request as before to the same endpoint, each file replaced by a field
+`staged:<field>` = `{"key", "name", "type"}`. The API (package `upload`) fetches the file to disk and hands the
+endpoint the same `MultipartFile` it always got, so names, types, metadata and time zones come out as before
+(`StagedUploadParityTest`); the file is then copied inside B2 (media, posters, soundtracks, music, game files, raw
+imports). The admin uses `src/api/stagedUpload.ts`; scripts use `tools/staged_upload.py` (`post_staged`, called
+like `requests.post`). Each falls back to a normal upload if staging fails. The bucket's CORS (browser PUTs) and the
+rule that clears `incoming/` after about two days are set by `tools/b2_direct_upload_setup.py`.
+
 The first version of the hub — `sonic-hub-api` (tasks, todos, problems), `sonic-hub-admin`, `sonic-hub-companion`
 and the Telegram `sonic-hub-connector` — was removed on 2026-11-26; it is in the git history before that date.
 Ôn Bài (`sonic-hub-learn`: its quiz API, site and database) was removed on 2026-12-10, its learning part now being
