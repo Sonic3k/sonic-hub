@@ -1,0 +1,26 @@
+/* What the site needs to know about this place before any of it is built. Data only (the build reads it in Node). */
+import { ROOMS } from './plan.js';
+
+export default {
+  id: 'avida-cebu-t2',
+  title: 'Căn studio tầng 23, Avida Towers Cebu',
+  sub: 'tháp 2 · Cebu IT Park · 2020–2021',
+  kind: 'Nhà',
+  where: 'Avida Towers Cebu, Tower 2, I. Villa St, Cebu IT Park, Philippines',
+  /* he came in on 19/11/2020 (his pictures from the plane, the room that evening); the last of them is of 18/3/2021; it
+     opens in 2021 as the world does */
+  years: { from: 2020, to: 2021, start: 2021 },
+  /* Cebu's clock stood an hour ahead of Vietnam's */
+  tz: 1,
+  /* the Cebu world's three hours, same ids and hours (he walks in from that world with its hour) */
+  hours: [
+    { id: 'sang', from: 5, label: 'Sáng 7:45', name: 'Sáng, 7:45', say: 'trời sáng ngoài cửa sổ, nắng sớm lên các mái nhà' },
+    { id: 'chieu', from: 16, label: 'Chiều 17:30', name: 'Chiều, 17:30', say: 'nắng chiều phía sau toà, mây hồng ngoài cửa sổ' },
+    { id: 'toi', from: 18, label: 'Tối 19:30', name: 'Tối, 19:30', say: 'đèn mây tre trên trần, thành phố lên đèn, đèn đỏ trên cần cẩu' },
+  ],
+  intro: 'Căn studio của anh trên tầng 23 tháp 2 Avida Towers Cebu, từ 19/11/2020 tới tháng 3/2021: giường ga xanh dọc tường trái, kệ gỗ nhỏ và vali ở đầu giường, máy lạnh cửa sổ, tivi treo tường, bàn tròn đen anh đặt laptop và hai loa, tủ quần áo gỗ tối, bếp chữ L tủ trắng ở cuối phòng, cạnh cửa ra. Cửa sổ nhìn ra hướng bắc-đông bắc: Lahug, Apas dưới tán cây, Avida Riala đang lên, núi Cebu ở xa. Dựng lại từ ảnh anh chụp; không có số đo nào.',
+  blurb: 'Căn hộ studio trên tầng 23 nhìn xuống Cebu: giường ga xanh, đèn mây tre năm chao, bàn tròn đen với laptop và hai loa, cửa sổ lớn có rèm be nhìn ra thành phố và hai cần cẩu của Avida Riala.',
+  aria: 'Căn studio tầng 23 tháp 2 Avida Towers Cebu, Philippines, những năm 2020–2021, dựng 3D.',
+  /* its rooms as rectangles on the ground (metres; x to the right of the window, z into the room), drawn on its card */
+  plan: ROOMS,
+};

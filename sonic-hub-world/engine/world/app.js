@@ -10,12 +10,13 @@
      data      the folder its data/world.py wrote, relative to the page: index.json, routes.json, tiles/
      sites     [{ id, at: [x, z], reach: metres beyond which it is not drawn, build({ scene, shared, ctx, renderer }) → live,
                   near?: { at: [x, z], reach, far: /names of the parts seen from afar/ } — the rest only shows within that reach,
-                  name?, walk?: { area: [[x0, z0, x1, z1], …], floor? } — where he may go on foot round it (foot.js) }]
+                  name?, walk?: { area: [[x0, z0, x1, z1] or { rings, box }, …], floor? } — where he may go on foot round it (foot.js) }]
      interiors [{ id, place, door: [x, y, z], out: [x, z, heading°], name? }] — the doors that lead into a place and back (foot.js)
      paving()  → { road, walk }: the materials the tiles' streets and sidewalks wear
      music     { api, prefer, fallback } for the head unit
      start     { route, hour } — the region's start: in the car at that route's beginning, when a car is his on the
-               moment's date and the route's first place is of it; else on foot at the first place of it (README: Atlas)
+               moment's date and the route's first place is of it; else on foot at the first place of it (README: Atlas).
+               A world walked on foot only has no route (route: null, routes.json []): he starts on foot.
 
    A world is a region of the atlas (atlas/atlas.json: the region whose `page` is the world's id). Its places, their
    spots, their times, the insides behind their doors and his car come from there; one moment holds for the session
@@ -37,6 +38,7 @@ import { setupPanel } from './panel.js';
 import { ATLAS, withBaked, walkRects, place as placeOf, placesOf, activeAt, waysAt, wayOfKind, insideOpen, standable, headingToA, km, yearOf, yearsOf, firstDay, whenOf, atOf, dayForYear, startOf, sayWhen } from '../atlas.js';
 import { TAP_MS, heldMs } from '../nav.js';
 import { eraOf } from '../eras.js';
+import { API as API_DEFAULT } from '../hub.js';
 
 export function run(world) { requestAnimationFrame(() => setTimeout(() => start(world).catch(e => { fail(e); throw e; }), 20)); }
 const $ = id => document.getElementById(id);
@@ -92,12 +94,14 @@ async function start(world) {
   // a route the baker gave no stall (the hotel's, the garage's) ends like every other: at its spot's poses in the atlas
   const load = id => { if (!loaded.has(id)) loaded.set(id, fetch(base + 'routes/' + id + '.json').then(r => r.json()).then(readRoute).then(R => { const i = routes.get(id); if (!R.park && i) { const p = placeOf(i.toPlace); R.park = parkOf(p, spotOf(p, i.toSpot)); } return R; })); return loaded.get(id); };
   const ready = new Map();                                                     // the ones read already: taken at once
-  await Promise.all([world.start.route, ...[...routes.values()].filter(r => r.length < 4000).map(r => r.id)].map(id => load(id).then(r => ready.set(id, r))));
+  /* a world walked on foot only (Cebu: no car, no route baked) has no start route: he stands at the region's first place of the moment */
+  const startRoute = world.start && world.start.route && routes.has(world.start.route) ? world.start.route : null;
+  await Promise.all([startRoute, ...[...routes.values()].filter(r => r.length < 4000).map(r => r.id)].filter(Boolean).map(id => load(id).then(r => ready.set(id, r))));
 
   /* ── the sites: the places built by hand, each in its own group ── */
   const lampMats = [], lampCache = new Map();
   const hourOf = h => { const hs = [...meta.hours].sort((a, b) => (a.from ?? 0) - (b.from ?? 0)); let pick = hs[hs.length - 1]; for (const x of hs) if (h >= (x.from ?? 0)) pick = x; return pick.id; };
-  const hourId = { v: askedAt ? hourOf(askedAt.hour) : world.start.hour || meta.hours[0].id };
+  const hourId = { v: askedAt ? hourOf(askedAt.hour) : (world.start && world.start.hour) || meta.hours[0].id };
   const sites = world.sites.map(s => {
     const group = new THREE.Group(); group.name = 'site ' + s.id; scene.add(group);
     const shared = { solids: [] };
@@ -114,7 +118,7 @@ async function start(world) {
 
   /* ── the car, its cabin, the screen ── */
   const drive = setupDrive(), st = drive.state;
-  const unit = setupHeadUnit({ ...world.music, el: $('unit'), onGo: () => panel.open(true, 'near'), onOpen: () => { woke = performance.now(); } });
+  const unit = setupHeadUnit({ api: API_DEFAULT, prefer: [], fallback: { key: '', title: '', tracks: [] }, ...world.music, el: $('unit'), onGo: () => panel.open(true, 'near'), onOpen: () => { woke = performance.now(); } });   // (a world with no car has no music of its own: the screen is never shown)
   const cabin = setupCabin({ screen: unit.texture });
   let view = 'cabin', running = false, clock = 0, paused = false, woke = performance.now();
   const input = { gas: 0, brake: 0, steer: 0 }, keys = new Set();
@@ -418,9 +422,9 @@ async function start(world) {
 
   /* ── the first picture: the place the address names (?to=), else the region's start for the moment's year ── */
   document.documentElement.dataset.era = eraOf(year()).key; title();
-  resize(); setHour(hourId.v); setView('cabin'); await takeRoute(world.start.route, false);
+  resize(); setHour(hourId.v); setView('cabin'); if (startRoute) await takeRoute(startRoute, false);
   {
-    const to = placeOf(Q.get('to')), startFrom = placeOf(routes.get(world.start.route).fromPlace), deep = to && to.region === REG.id && standable(to);
+    const to = placeOf(Q.get('to')), startFrom = startRoute ? placeOf(routes.get(startRoute).fromPlace) : null, deep = to && to.region === REG.id && standable(to);
     if (deep) { standAt(to, Q.get('spot'), Q.get('by') === 'foot' ? 'foot' : null); document.documentElement.classList.add('deep'); }
     else if (!(carNow() && startFrom && activeAt(startFrom, when))) {             // no car his then, or the start's place is not of then: on foot at the first place of then
       const p = placesOf(REG.id).find(x => standable(x) && activeAt(x, when)) || placesOf(REG.id).find(standable); if (p) standAt(p, null, null);

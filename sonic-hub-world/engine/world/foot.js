@@ -4,7 +4,8 @@
    there, with the hands of a place (engine/nav.js — ONE walker for the whole page, told what it walks in):
 
      · round a site that says where he may go — `walk: { area: [[x0, z0, x1, z1], …], floor?, speed?, tapRange? }` on its
-       entry in the world's `sites` (world metres; the union of the rectangles) — he walks: held inside the area, stopped
+       entry in the world's `sites` (world metres; the union of the rectangles — or of outlines with holes,
+       `{ rings, box }`, where the ground does not run with the map's axes: Cebu, engine/nav.js inPiece) — he walks: held inside the area, stopped
        by what the site put into `shared.solids` while it was built and by his own car. Where no site has an area (a
        kerb) he stands and looks, as before;
      · a tap on the car: back at the wheel;
@@ -20,16 +21,15 @@
    shadow map and surroundings — except what the world itself still wears (the drawn pictures of engine/tex.js are
    shared). The hour goes with him both ways; a place that lacks one of the world's hours takes the nearest of its own. */
 import * as THREE from 'three';
-import { setupNav, EYE, R as BODY } from '../nav.js';
+import { setupNav, EYE, R as BODY, nearestInPiece } from '../nav.js';
 import { setupLight } from '../light.js';
 import { canvasTex } from '../tex.js';
 
 const rad = d => d * Math.PI / 180, deg = r => r * 180 / Math.PI;
-const inRects = (area, x, z) => area.some(a => x >= a[0] && x <= a[2] && z >= a[1] && z <= a[3]);
-/** the point of an area nearest (x, z), and how far that is */
+/** the point of an area nearest (x, z), and how far that is (a piece is a rectangle or an outline with holes: nav.js) */
 function nearestIn(area, x, z) {
   let best = null;
-  for (const a of area) { const px = Math.min(a[2], Math.max(a[0], x)), pz = Math.min(a[3], Math.max(a[1], z)), d = Math.hypot(px - x, pz - z); if (!best || d < best.d) best = { x: px, z: pz, d }; }
+  for (const a of area) { const n = nearestInPiece(a, x, z); if (!best || n.d < best.d) best = n; }
   return best;
 }
 /** does the stretch from a to b pass through a box? (slabs; y too) */
@@ -121,7 +121,7 @@ export function setupFoot(o) {
   }
   function lens() {
     cam.aspect = aspect;
-    if (mode === 'inside') { cam.near = 0.05; cam.far = here.place.far || 700; cam.fov = Math.min(92, Math.max(52, 2 * Math.atan(Math.tan(rad(40)) / aspect) * 180 / Math.PI)); }
+    if (mode === 'inside') { cam.near = here.place.near || 0.05; cam.far = here.place.far || 700; cam.fov = Math.min(92, Math.max(52, 2 * Math.atan(Math.tan(rad(40)) / aspect) * 180 / Math.PI)); }
     else { cam.near = 0.1; cam.far = 1400; cam.fov = Math.min(92, Math.max(62, 2 * Math.atan(Math.tan(rad(37)) / aspect) * 180 / Math.PI)); }   // (upright, wider: the whole car in the picture)
     cam.updateProjectionMatrix();
   }

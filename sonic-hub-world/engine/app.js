@@ -23,7 +23,7 @@ function start(place) {
   setAniso(Math.min(8, renderer.capabilities.getMaxAnisotropy()));
 
   const scene = new THREE.Scene();
-  const camera = new THREE.PerspectiveCamera(70, 1, 0.05, place.far || 700);   // a street needs to see further than a flat
+  const camera = new THREE.PerspectiveCamera(70, 1, place.near || 0.05, place.far || 700);   // (near: a place that sees far — a city from a high window — moves it out a little, for the depth of what is far)   // a street needs to see further than a flat
   const shared = { solids: [] };
 
   /* what the rooms hand back: bright dots on what can be touched, spots for things that change, shades that glow */

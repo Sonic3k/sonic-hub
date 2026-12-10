@@ -560,7 +560,9 @@ load, and what a frame may cost is checked.
   `engine/world/foot.js` lets him walk and go in. There is ONE walker for the page — `engine/nav.js`, the hands of a
   place (the left thumb's stick, a drag to look, a tap on the ground, the keys), told what it walks in. A site says
   where he may go round it: `walk: { area: [[x0, z0, x1, z1], …], floor?, speed?, tapRange? }` on its entry in `sites`
-  (world metres; the union of the rectangles holds the walker's middle), and puts what stands in his way into
+  (world metres; the union of the rectangles holds the walker's middle — or, where the ground does not run with the
+  map's axes, of outlines with holes, `{ rings: [[x, z, …], …], box: [x0, z0, x1, z1] }`, a point being in one when a
+  ray from it crosses its rings an odd number of times: Cebu's, `engine/nav.js` inPiece), and puts what stands in his way into
   `shared.solids` while it builds (boxes `{ x0, x1, y0, y1, z0, z1 }`); his own car is in his way too. The hotel's area
   is computed from its plan (its lot and the ground walkways round the three wings, the stair towers cut out — the floor
   above is reached by the door of 2015's room at the foot of the stair nearest it); the parking structure's is its third
@@ -581,6 +583,12 @@ load, and what a frame may cost is checked.
   its own outside its glass — the world sets it again on the way out). A site's own bright dots (`ctx.hot`) open what its live object's
   `card(id)` gives. `window.__world` has what the tools need for all this (`foot`, `footTo`, `walks`, `doors`,
   `enter`, `leave`, `inside`, `walker`).
+- **A world walked on foot only** (Cebu). A region whose ways hold no car has no route: its `routes.json` is `[]`, its
+  `place.js` says `start: { route: null, hour }`, and the page opens on foot at the first place of the moment (the
+  atlas's order) — no car is drawn, the screen with the music is never shown (`music: null`). Everything else is a
+  world's as above: the tiles round the eye, the sites, the doors, the panel. A place that sees far from its own scene
+  (a city from a high window) may move its camera's near plane out a little (`near` beside `far` on the place: the
+  depth of what is far).
 - **Checks.** `places/<id>/checks.mjs`: each route driven end to end with the rules kept, and driven like a car — on
   a straight street the wheel, the nose and the body hold still; the wheel changes direction fewer than 12 times a
   minute (2° and more: the steering reversal rate); the foot does not hunt between the pedals — the wheels off the
@@ -728,3 +736,65 @@ floor's other tables, a west wall without a door — are listed on the page unde
 Its checks hold it to the contract of a place entered from a world: the world's three hours, `cua` just inside the
 door, `ra-ngoai` on it, nothing made at import, and the same picture when it is built again after its scene was
 disposed of (`checks.mjs` builds, disposes and builds it again in a page of its own, as `engine/world/foot.js` does).
+
+## cebu: what it rests on
+
+Cebu IT Park as he walked it from 19 November 2020 (his pictures from the plane in, and of the room that evening) to
+March 2021 (the last of his pictures there is of 18/3/2021), a world walked on foot only. It opens on 5/3/2021 at half past five, before the door of Tower 2 of Avida Towers Cebu.
+
+- **The ground.** `data/fetch.py` fetches OpenStreetMap (© OpenStreetMap contributors, ODbL) in 1 km blocks round the
+  park (`blocks.txt`; the cache, `data/osm/`, is not kept in git); `data/bake.py` writes the 5 × 5 km of tiles round it
+  by its own simple rule, not South Bay's: every road its carriageway (its lanes' width, or its class's), the concave
+  corners where carriageways meet rounded by a closing of 5 m, what such a closing fills between two one-way roadways
+  a planted median (palms on IT Park's, as his pictures of 5/3/2021 show them), a walk each side as wide as the
+  street's kind has it (IT Park's own streets 3 m), and inside the park all the paved ground that is not a road, a lot or
+  a green raised to the walks' height; lines (broken white between the lanes of a one-way roadway, a centre line on
+  the two-way streets, double yellow on the big roads), zebras where the map has a crossing, lamps along the park's
+  streets, cars in a third of the lots' stalls, the map's trees and groves in its woods and parks. Satellite pictures
+  were looked at, not copied. The map is of 2025–2026: what stood otherwise in 2021 is in `Y2021` (Avida Riala's Tower
+  4 topping out with two cranes and Tower 5 at its podium, as his window shows them; Filinvest's Towers 3 & 4 going
+  up); the buildings' looks by name are in `LOOK`. `data/terrain.py` reads the Terrarium heights (zoom 11) into
+  `hills.json`: the ground on rings round the park out to 25 km, drawn as the hills behind the city, far off and
+  scaled about the eye so that they lie inside the camera's reach at the angles they are seen at.
+- **The site** (`itpark.js`, its numbers from `itpark.json`, which `data/site.py` measures from the same map): Avida
+  Towers Cebu — the podium of shops and three parking decks under tan bands along I. Villa Street, its two towers of
+  cream walls with their recessed faces in terracotta and a white frame on their roofs, as his pictures of the street
+  side show them; Tower 2's glass door and canopy (the door into his studio). eBloc 3, where he worked (FPT's board and
+  canopy on its ground floor); The Pyramid with its glass roof; Sugbo Mercado — its white tents where the map has them,
+  its grass pavers, the black arch with SUGBO MERCADO in orange bulbs (his picture of 6/3/2021), strings of bulbs; the
+  cranes on Avida Riala with their red lamps. Where he may walk: all of IT Park and the streets and walks that edge it,
+  outlines with holes for every building, cut to 80 m cells (`walk.area`). Letters are plain capitals: no one's logo.
+- **Guessed** (each says so where it is set): which door of the podium is Tower 2's lobby; the podium's and the storeys'
+  heights (15 m, 2.9 m a storey, the flats from the 5th storey to the 28th); which flat on Tower 2's north face is his;
+  the FPT office's face of eBloc 3; where Sugbo Mercado's arch stands and where its bulbs hang; where the cranes stand
+  on the towers; the colours of buildings the map gives none; the hills' colours.
+- **Its checks** (`checks.mjs`): every square of the box and none too heavy, no routes, every spot of the atlas on
+  ground he may walk, Tower 2's door the same in the atlas and the plan, the start on foot at the door in 2021 with no
+  car, walking held to the walk area and stopped by a building's face, a frame's cost at every spot and hour, in
+  through the door at the world's hour and out where it lets out, the panel, a telephone. `node places/cebu/shots.mjs
+  <dir> 1280x720 sang chieu toi` takes the pictures: on foot at each spot, then the studio's views.
+
+## avida-cebu-t2: what it rests on
+
+His studio on the 23rd storey of Tower 2, from 19 November 2020 to March 2021: a place entered
+from the Cebu world by Tower 2's lobby door, and a page of its own. It rests on his pictures inside it of November 2020
+(the evening he came, 19/11: from the door, and from the bed towards the kitchenette and the door; 20 and 22/11: the
+window, the television's wall, the table) and on his pictures out of the window (Avida Riala and its
+cranes at noon on 22/11, the clouds of 24/11, the rain at dusk on 25/11, the rainbow, the night with the cranes' lamps). Nothing was measured: the room's 3.4 × 7 m and 2.65 m are
+carried from things of known size (the double bed, a 32-inch television, a window air conditioner, the door) and the
+usual studio of such a block. `places/avida-cebu-t2/EVIDENCE.md` goes through it part by part.
+
+- **Its frame.** x to the right as one faces the window, z from the window wall into the room; the window looks out at
+  22.4° (Tower 2's face on the map, and the light in his pictures: no sun comes in, morning or evening). `view.json`
+  (written by `places/cebu/data/site.py`) carries the room to the world: what the window looks out on is the world's
+  own map, turned into the room's frame — every building in front of it as it stood in 2021, the streets, greens and
+  lots painted on a ground of the Terrarium heights, the map's trees, Avida Riala's cranes, the hills beyond. The roofs
+  packed on the land the map calls residential and the trees over the yards are painted, not mapped (GUESSED, every
+  one: his pictures show the houses, the map draws few).
+- **The contract of a place entered from a world** (`checks.mjs`): the world's three hours (sang 7:45, chiều 17:30, tối
+  19:30) and its sun turned by the window's bearing, `views.cua` just inside the door, the dot `ra-ngoai` on it,
+  nothing made when the module is read, and the same picture when it is built again after its scene was disposed of.
+- **Guessed**: which flat of the face is his; the bathroom (in no picture: not built); the kitchenette's and the
+  door's recess's sizes; the second arrangement of his table (a computer desk in some pictures) is left
+  out for the oval table of November 2020; the colours of the city outside, its roofs and its yards' trees.
+
