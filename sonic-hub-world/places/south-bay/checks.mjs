@@ -1112,17 +1112,27 @@ if (process.env.PART === 'foot') {     // (PART=foot with ROUTES=none: the telep
       under.length === 0 && (C['bridges: deck edge on fill over a walk or apron, no wall'] ?? 1) === 0 && (index.over_walk || []).length === 0,
       `${nw} pieces of walk and apron looked at${under.length ? '; ' + [...new Set(under)].slice(0, 5).join(' · ') : ''}; the bake: ${C['bridges: deck edge on fill over a walk or apron, no wall'] ?? '—'} points of deck edge over a walk without a wall, ${C['bridges: walks and aprons cut short of a deck on fill'] || 0} walks and aprons cut short (${C['bridges: walk and apron taken back from under a deck on fill, m2'] || 0} m²), ${C["bridges: points put where a wall's foot leaves paving"] || 0} points put where a wall's foot leaves paving`); }
   // where a deck runs on, end to end, into one of another width, its edges go on without a step: the wider is drawn in
-  // to the other's edges there (a point's flag bits 8–15, 16–23; world.py DECK_TAPER) — read from the tiles
-  { const ends = new Map(), key = (x, z) => `${Math.round(x * 10)}:${Math.round(z * 10)}`, joints = [], steps = [];
+  // to the other's edges there (a point's flag bits 8–15, 16–23; world.py DECK_TAPER) — read from the tiles. The two
+  // pieces of a joint: two ends at one point (a piece's end and the next one's start), or — the freeway's cross-section
+  // rule on (world.py flush: each end reaches 0.3 m past the joint, so the two never share a point) — an end and a start
+  // within 0.8 m of each other with no third end within 1.5 m; their edges are then compared across the end's own line
+  // (conductor, 10/12 06:53: on main's tiles this pairs the same 79 joints, 0 steps)
+  { const ends = new Map(), key = (x, z) => `${Math.round(x * 10)}:${Math.round(z * 10)}`, joints = [], steps = [], all = [];
     for (const f of fs.readdirSync(new URL('tiles/', dir))) { const [ti, tj] = f.replace('.json', '').split('_').map(Number), t = JSON.parse(fs.readFileSync(new URL('tiles/' + f, dir)));
       for (const e of t.f || []) { const n = (e.length - 6) >> 2; if (n < 2) continue;
         const pt = i => ({ x: e[6 + 4 * i] / 10 + ti * 500, z: e[7 + 4 * i] / 10 + tj * 500, y: e[8 + 4 * i] / 100, l: e[2] / 10 - ((e[9 + 4 * i] >> 8) & 255) / 10, r: e[3] / 10 - ((e[9 + 4 * i] >> 16) & 255) / 10, w: e[2] + ':' + e[3] });
-        for (const [i, end] of [[0, 'start'], [n - 1, 'end']]) { const p = pt(i), k = key(p.x, p.z); (ends.get(k) || ends.set(k, []).get(k)).push({ ...p, end }); } } }
-    for (const list of ends.values()) { if (list.length !== 2) continue; const a = list.find(p => p.end === 'end'), b = list.find(p => p.end === 'start');
-      if (!a || !b || a.w === b.w || Math.abs(a.y - b.y) > 0.15) continue; joints.push(a);
-      const d = Math.max(Math.abs(a.l - b.l), Math.abs(a.r - b.r)); if (d > 0.1) steps.push(`(${a.x.toFixed(0)}, ${a.z.toFixed(0)}) ${d.toFixed(2)} m`); }
+        for (const [i, end, j] of [[0, 'start', 1], [n - 1, 'end', n - 2]]) { const p = pt(i), q = pt(j), L = Math.hypot(p.x - q.x, p.z - q.z) || 1, s = end === 'end' ? 1 : -1, k = key(p.x, p.z);
+          const E = { ...p, end, ux: s * (p.x - q.x) / L, uz: s * (p.z - q.z) / L }; all.push(E); (ends.get(k) || ends.set(k, []).get(k)).push(E); } } }
+    const join = (a, b, o) => { if (a.w === b.w || Math.abs(a.y - b.y) > 0.15) return; joints.push(a);   // (o: b's point across a's line, + right; 0 where the two share a point)
+      const d = Math.max(Math.abs(a.l - (b.l - o)), Math.abs(a.r - (b.r + o))); if (d > 0.1) steps.push(`(${a.x.toFixed(0)}, ${a.z.toFixed(0)}) ${d.toFixed(2)} m`); };
+    const cell = new Map(), ck = (x, z) => `${Math.floor(x / 5)}:${Math.floor(z / 5)}`; for (const p of all) (cell.get(ck(p.x, p.z)) || cell.set(ck(p.x, p.z), []).get(ck(p.x, p.z))).push(p);
+    const around = p => { const out = []; for (let gx = -1; gx <= 1; gx++) for (let gz = -1; gz <= 1; gz++) for (const q of cell.get(`${Math.floor(p.x / 5) + gx}:${Math.floor(p.z / 5) + gz}`) || []) if (q !== p && Math.hypot(q.x - p.x, q.z - p.z) < 1.5) out.push(q); return out; };
+    for (const list of ends.values()) { if (list.length === 1) { const a = list[0]; if (a.end !== 'end') continue; const nb = around(a); if (nb.length !== 1) continue; const b = nb[0];
+        if (b.end !== 'start' || Math.hypot(b.x - a.x, b.z - a.z) > 0.8 || ends.get(key(b.x, b.z)).length !== 1) continue; join(a, b, (b.x - a.x) * -a.uz + (b.z - a.z) * a.ux); continue; }
+      if (list.length !== 2) continue; const a = list.find(p => p.end === 'end'), b = list.find(p => p.end === 'start');
+      if (!a || !b) continue; join(a, b, 0); }
     ok('bridges: where a deck runs on into one of another width (the lanes change) its edges and parapets go on without a step: the wider is drawn in to the other\'s edges there and widens out along it', joints.length > 50 && steps.length === 0,
-      `${joints.length} such joints in the tiles${steps.length ? '; ' + steps.length + ' with a step: ' + steps.slice(0, 6).join(' · ') : ''}; the bake narrowed ${C['bridges: decks narrowed where they run on into a narrower one'] || 0} ends`); }
+      `${joints.length} such joints in the tiles (two ends at one point, or an end and a start within 0.8 m with no third end within 1.5 m)${steps.length ? '; ' + steps.length + ' with a step: ' + steps.slice(0, 6).join(' · ') : ''}; the bake narrowed ${C['bridges: decks narrowed where they run on into a narrower one'] || 0} ends`); }
   const L = index.long_spans || [], spanKey = Object.keys(C).find(k => /^piers: spans longer than/.test(k));
   ok('bridges: no pier stands on a street, a walk, an apron, where streets meet, or through a deck below it — each column with its footing on free ground', cols.length > 800 && on.length === 0,
     `${cols.length} columns of ${C.piers} piers (${C['piers: bents with their columns moved across to free ground'] || 0} bents moved across or straddling)${on.length ? '; ' + on.length + ': ' + on.slice(0, 6).join(' · ') : ''}`);
