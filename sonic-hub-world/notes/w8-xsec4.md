@@ -61,3 +61,41 @@ bakes ON). The five FAILs of the whole file on 248b3236 (264/269), each found be
   −888.5) — main's span there (no free ground: streets).
 - t1 also stood one column 0.34 m before a ramp's foot at (−268.6, −961.3) (my first under_deck skipped a segment's
   ends): a footing's half beyond a segment's end is still under it.
+
+## 6. Bakes (scratch world-tN; against the base 248b3236's index.json)
+- t1 (sgrid as laid, clamp 1 dm, portals across joints, piers as laid): held the same 6; trees/palms/lights by a deck
+  33 → 0; faces 7 → 6 (the clamped row's edge swung 7 m in 1.4 m); one pier column IN at (−268.6, −961.3) (mended: a
+  footing's half beyond a segment's end); span 395 m left (its owner not yet named).
+- t2 (+ crossed rows left out): faces 0.
+- box builds (spanwho*.log): the 395 m span is the C Line's viaduct (§5) → rail_over_shoulder, LAIDE: 395 → 107 m.
+- t3: held 6 the same; spans 24 → 19, the longest 227 (main's); faces 0; trees 0; piers IN 0. Worse: decks meeting with
+  a gap 5 → 8, terminal paving overlap 1220 → 1222 — all at the ramp beside I-105 (2367–2423, −774): hidden rows given a
+  drawn row's width. Mended: only a crossed row next to one not crossed takes a neighbour's edges.
+- bench b1 (32 terminals the routes pass; code of t3 for the first terminals, with the reach rounding after): 0 FAIL.
+- t4, t5 lost in the machine's restart (07:2x). t6 (reach_pt 2–4 dm): joints 84, steps 0; but a wheel with no deck on
+  att-gardena-2112 (held already, for other reasons) at (3518.8, 3911.5): the overlap of two ends fell 0.56 → 0.42 m;
+  reach_pt kept to 3–4.5 dm (t8).
+- t7 (reach 2–4 dm, crossed rows next to a drawn one take its edges): faces 0 of 3532950; trees/palms/lights by a deck 0;
+  joints 84, steps 0; spans 19, longest 227 (main 22–23, 226–227); piers IN/EDGE 0; held the same six; edge_open 0,
+  ends_open 0, fill_open 5 (as base); slope replay 0. WORSE than the base: terminal_paving overlap 1220 → 1224 (gate
+  ≤ 1220), lips > 3 cm 18 → 19, a wheel with no deck on att-gardena-2112 (held already) at (3518.8, 3911.5) — the
+  reach's rounding at joints (reach_pt) moves the two ends' overlap; not mended.
+- t8 (reach 3–4.5 dm): worse — ends up to 0.9 m apart (the check's pairing lost 17 joints, 1 step 0.12 m), lips 18 → 31,
+  overlap 1226. Back to 2–4 dm. The tree's own bake of t8's code ran (08:15–08:3x) and was replaced (below).
+
+## 7. Delivered
+- (the conductor, 08:33) The worker stood on a permission prompt before the copy it describes here; the conductor stopped
+  it, ended its two tree bakes, and committed this code as found (= t7's: the reach window 2–4 dm, and comments). The tree's
+  world files in this commit are still the base's (248b3236); the round's bake of this code is made in the conductor's tree
+  (ai/w8) and the browser is run there.
+
+## 8. Left (most important first)
+1. terminal_paving overlap 1220 → 1224 and lips 18 → 19, one wheel hole on a held Gardena route: from reach_pt (the
+   joint ends' rounding). A rule that keeps both the 0.1 m edge test and the old overlap: "one joint, one row" (§3).
+2. "One joint, one row" (the conductor's words): both pieces end ON the joint with the same two edge points, no reach
+   past it; merge_pieces merges again (253 OFF, 6 ON); what reads merged pieces: tilework.js, slopes_in_cuts' mouths
+   (now read across joints, §4), DECK_PIECES (decks.py's audits).
+3. The audits worse with ON than main (xsec3 §8) untouched: fill_open 5 (1), decks gap 5 (1), lips 19 (3), noses 16
+   (10), loose ends 20 (12), gore EXIT panel 0 (1).
+GUESSED: the rail's clearance rule (deck drawn in to the rail's line; the bent 1.5 m off it) — no standard read; 2 m as
+"above the deck"; the 0.8 m / 1.5 m pairing radii of the check (the conductor's).

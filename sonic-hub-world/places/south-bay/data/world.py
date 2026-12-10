@@ -1334,7 +1334,7 @@ def build(W, bounds):
         keep_ = [k for k in range(len(pp)) if k not in crossed]
         for k in crossed:
             if not keep_: break
-            if fl[k] & 8: continue                                                 # (already left out by terminal_sides: its edges, held 1 dm apart, as they were — decks.py's audit of a hidden row reads them: given a drawn row's width, three points of a ramp beside I-105 read as holes, t3)
+            if k - 1 in crossed and k + 1 in crossed: continue                     # (between two such rows: its edges, held 1 dm apart, as they were — the segments either side are not drawn, and decks.py's audit of a hidden row reads them: given a drawn row's width, three points of a ramp beside I-105 read as holes, t3)
             j_ = min(keep_, key=lambda q: abs(q - k)); fl[k] |= 8; FW[k] = (FW[k] & ~(0xFFFF << 8)) | (FW[j_] & (0xFFFF << 8))
             counts['xsec4: rows left out: their drawn-in edges would pass each other (in the deck they are drawn in to)'] += 1
         if r.get('xs') and len(pp) > 1: LAIDE[id(r)] = (list(cl), [wl_h - ((FW[k] >> 8) & 255) / 10 for k in range(len(pp))], [wr_h - ((FW[k] >> 16) & 255) / 10 for k in range(len(pp))])
@@ -1348,7 +1348,7 @@ def build(W, bounds):
             for ix in range(int(math.floor(tx + 3 * ux_)) - 2, int(math.floor(tx + 3 * ux_)) + 4):
                 for iz in range(int(math.floor(tz + 3 * uz_)) - 2, int(math.floor(tz + 3 * uz_)) + 4):
                     a_ = (ix - tx) * ux_ + (iz - tz) * uz_
-                    if not 2.0 <= a_ <= 4.0: continue
+                    if not 2.0 <= a_ <= 4.0: continue                                 # (tried 3–4.5 dm, t8: two ends up to 0.9 m apart — the joints check's pairing (0.8 m) lost 17 joints, lips > 3 cm 18 → 31: back to 2–4)
                     c_ = (abs((ix - tx) * -uz_ + (iz - tz) * ux_), abs(a_ - 3.0))
                     if best is None or c_ < best[0]: best = (c_, [ix, iz])
             return best[1] if best else [int(round(tx + 3 * ux_)), int(round(tz + 3 * uz_))]
