@@ -1085,7 +1085,12 @@ if (process.env.PART === 'foot') {     // (PART=foot with ROUTES=none: the telep
     for (const w of t.w || []) if (w[0] === 3 || w[0] === 5) { const a0 = 2 + 2 * w[1]; let x = 0, z = 0; const P = []; for (let i = a0; i + 1 < w.length; i += 2) { x += w[i]; z += w[i + 1]; P.push([X(x / 100), Z(z / 100)]); } if (P.length >= 3) add(P, w[0] === 3 ? 'walk' : 'apron'); }   // (a walk or apron cut where it lay on a roadway: its outline)
     // the decks, each piece with its height and whether it is a bridge (a slab 1.6 m deep) or fill (down to the ground)
     for (const f of t.f || []) { const n = (f.length - 6) >> 2; for (let i = 0; i + 1 < n; i++) { const a = [X(f[6 + 4 * i] / 10), Z(f[7 + 4 * i] / 10)], b = [X(f[10 + 4 * i] / 10), Z(f[11 + 4 * i] / 10)], l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, rx = -(b[1] - a[1]) / l, rz = (b[0] - a[0]) / l, wl = f[2] / 10, wr = f[3] / 10;
-      const P = [[a[0] - rx * wl, a[1] - rz * wl], [b[0] - rx * wl, b[1] - rz * wl], [b[0] + rx * wr, b[1] + rz * wr], [a[0] + rx * wr, a[1] + rz * wr]];
+      // (the conductor, 10/12/2026: a deck's edges as the page draws them — tilework.js WL, WR: its width less what each point is drawn in,
+      // bits 8–15 and 16–23 — not its full width: with the freeway's cross-section rule on a deck is drawn in to a rail viaduct's line over its
+      // shoulder, and nine of that viaduct's columns, standing 0.62–1.20 m clear of the deck as drawn, were read as passing through it.
+      // On main's tiles (687f1464) both readings give the same: 1134 columns, none on paving, none through a deck)
+      const tl = k => ((f[9 + 4 * k] >> 8) & 255) / 10, tr = k => ((f[9 + 4 * k] >> 16) & 255) / 10;
+      const P = [[a[0] - rx * (wl - tl(i)), a[1] - rz * (wl - tl(i))], [b[0] - rx * (wl - tl(i + 1)), b[1] - rz * (wl - tl(i + 1))], [b[0] + rx * (wr - tr(i + 1)), b[1] + rz * (wr - tr(i + 1))], [a[0] + rx * (wr - tr(i)), a[1] + rz * (wr - tr(i))]];
       put(decks, Math.min(...P.map(p => p[0])), Math.min(...P.map(p => p[1])), Math.max(...P.map(p => p[0])), Math.max(...P.map(p => p[1])), [P, Math.min(f[8 + 4 * i], f[12 + 4 * i]) / 100 - ((f[9 + 4 * i] & 32) && (f[13 + 4 * i] & 32) ? 1.6 : 99)]); } }   // (bit 5: drawn as a bridge there)
     // the piers' columns, where tilework.js stands them, and how high each one's top is
     for (const q of t.q || []) { const x = X(q[0] / 10), z = Z(q[1] / 10), a = q[2] * Math.PI / 180, h = q[3] / 10, s = Math.sin(a), c = Math.cos(a); let O, top;
