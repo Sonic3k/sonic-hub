@@ -1334,6 +1334,7 @@ def build(W, bounds):
         keep_ = [k for k in range(len(pp)) if k not in crossed]
         for k in crossed:
             if not keep_: break
+            if fl[k] & 8: continue                                                 # (already left out by terminal_sides: its edges, held 1 dm apart, as they were — decks.py's audit of a hidden row reads them: given a drawn row's width, three points of a ramp beside I-105 read as holes, t3)
             j_ = min(keep_, key=lambda q: abs(q - k)); fl[k] |= 8; FW[k] = (FW[k] & ~(0xFFFF << 8)) | (FW[j_] & (0xFFFF << 8))
             counts['xsec4: rows left out: their drawn-in edges would pass each other (in the deck they are drawn in to)'] += 1
         if r.get('xs') and len(pp) > 1: LAIDE[id(r)] = (list(cl), [wl_h - ((FW[k] >> 8) & 255) / 10 for k in range(len(pp))], [wr_h - ((FW[k] >> 16) & 255) / 10 for k in range(len(pp))])
