@@ -12,6 +12,7 @@ answer. Railway bills every byte the API sends out, and an upload used to come i
 bucket: here each file is PUT straight into the bucket (with a URL from <api>/uploads/stage), and the same request
 goes to the same endpoint naming each file in a field "staged:<field>". The API takes the file from the bucket and
 does everything it always did with an upload. If staging fails, the request is sent the old way, files and all.
+A script that streams its own multipart body (big files) can stage each file with stage_path instead.
 """
 import json
 import mimetypes
@@ -34,6 +35,30 @@ def post_staged(url, files, data=None, session=None, **kwargs):
         except (requests.RequestException, ValueError, KeyError) as e:
             print(f"[staged-upload] direct upload unavailable ({e}); sending the files through the API")
     return http.post(url, data=data, files=[p["raw"] for p in parts], **kwargs)
+
+
+def stage_path(url, path, name, ctype=None, session=None, headers=None, timeout=300):
+    """For a script that builds its own multipart body (to stream a big file from disk): puts the file straight into
+    the bucket, streamed, and returns the value to send in a field "staged:<field>" in place of the file's part. name and
+    ctype are what that part would have said (filename, Content-Type; None: no Content-Type). None when the file cannot
+    go that way: then send it the old way."""
+    stage_url = _stage_url(url)
+    try:
+        size = os.path.getsize(path)
+        if not stage_url or size > MAX_STAGED:
+            return None
+        # the API gets the request's own headers (an admin token, say); the bucket gets none of them
+        r = (session or requests).post(stage_url, json=[{"name": name, "size": size, "type": ctype}],
+                                       headers={"User-Agent": USER_AGENT, **(headers or {})}, timeout=timeout)
+        r.raise_for_status()
+        ticket = r.json()[0]
+        with open(path, "rb") as fh:
+            put = requests.put(ticket["url"], data=fh, headers={"Content-Type": ctype} if ctype else {}, timeout=timeout)
+        put.raise_for_status()
+        return json.dumps({"key": ticket["key"], "name": name, "type": ctype})
+    except (requests.RequestException, OSError, ValueError, KeyError, IndexError, TypeError) as e:
+        print(f"[staged-upload] direct upload unavailable ({e}); sending the file through the API")
+        return None
 
 
 def _parts(files):
