@@ -1,4 +1,5 @@
-import api from './client'
+import api, { stageUploads } from './client'
+import { postStaged } from './stagedUpload'
 
 /** Kệ game (the game shelf) as the API gives and takes it. */
 export interface GameCard {
@@ -29,10 +30,10 @@ export const gamesApi = {
   unlink: (key: string, linkId: string) => api.delete(`/api/games/${key}/media/${linkId}`),
   asset: (key: string, file: File, role: string, label?: string) => {
     const f = new FormData(); f.append('file', file); f.append('role', role); if (label) f.append('label', label); f.append('lastModified', String(file.lastModified))
-    return api.post(`/api/games/${key}/assets`, f, { headers: { 'Content-Type': 'multipart/form-data' } }).then(r => r.data)
+    return postStaged(f, (body) => api.post(`/api/games/${key}/assets`, body, { headers: { 'Content-Type': 'multipart/form-data' } }).then(r => r.data), { stage: stageUploads })
   },
   packageFile: (pkg: string, file: File, what: 'file' | 'save') => {
     const f = new FormData(); f.append('file', file); f.append('lastModified', String(file.lastModified))
-    return api.post(`/api/game-packages/${pkg}/${what}`, f, { headers: { 'Content-Type': 'multipart/form-data' }, timeout: 0 }).then(r => r.data)
+    return postStaged(f, (body) => api.post(`/api/game-packages/${pkg}/${what}`, body, { headers: { 'Content-Type': 'multipart/form-data' }, timeout: 0 }).then(r => r.data), { stage: stageUploads })
   },
 }

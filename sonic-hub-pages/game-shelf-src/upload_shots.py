@@ -23,6 +23,8 @@ import os
 import sys
 
 import requests
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "tools"))
+from staged_upload import post_staged  # noqa: E402  files go straight to the bucket (tools/staged_upload.py)
 from PIL import Image
 
 API = os.environ.get("HUB_API", "https://angels-islands-api-production.up.railway.app/api")
@@ -96,7 +98,7 @@ def main(root, private=None, only=None):
             buf = io.BytesIO()
             Image.open(path).convert("RGB").save(buf, "PNG")
             data, name = buf.getvalue(), os.path.splitext(name)[0] + ".png"
-        r = requests.post(f"{API}/media-files/upload", timeout=300, files={"file": (name, data, "image/png")},
+        r = post_staged(f"{API}/media-files/upload", timeout=300, files={"file": (name, data, "image/png")},
                           data={"collectionId": col, "lastModified": str(mtime)})
         if not r.ok:
             print("failed", rel, r.status_code, r.text[:300])

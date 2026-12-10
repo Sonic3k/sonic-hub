@@ -1,4 +1,5 @@
-import api from './client'
+import api, { stageUploads } from './client'
+import { postStaged } from './stagedUpload'
 import type { CollectionResponse, CollectionRequest, EventDateInput, MediaFileResponse } from '../types'
 
 /** What "Delete collection + photos" would do (nothing is changed by asking). */
@@ -62,8 +63,8 @@ export const uploadApi = {
     if (file.lastModified) form.append('lastModified', String(file.lastModified))
     if (allowDuplicate) form.append('allowDuplicate', 'true')
     if (takenByPersonId) form.append('takenByPersonId', takenByPersonId)
-    return api.post<{ duplicate: boolean; media?: MediaFileResponse; existing?: MediaFileResponse }>(
-      '/api/media-files/upload', form, { headers: { 'Content-Type': 'multipart/form-data' } }).then(r => r.data)
+    return postStaged(form, (body) => api.post<{ duplicate: boolean; media?: MediaFileResponse; existing?: MediaFileResponse }>(
+      '/api/media-files/upload', body, { headers: { 'Content-Type': 'multipart/form-data' } }).then(r => r.data), { stage: stageUploads })
   },
   deleteMedia: (ids: string[]) =>
     api.post('/api/media-files/delete-batch', ids).then(r => r.data),

@@ -1,6 +1,9 @@
 package com.sonic.angels.service;
 
 import com.sonic.angels.model.entity.MediaFile;
+import com.sonic.angels.upload.StagedMultipartFile;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
@@ -9,11 +12,18 @@ import software.amazon.awssdk.auth.credentials.StaticCredentialsProvider;
 import software.amazon.awssdk.core.sync.RequestBody;
 import software.amazon.awssdk.regions.Region;
 import software.amazon.awssdk.services.s3.S3Client;
+import software.amazon.awssdk.services.s3.S3Configuration;
 import software.amazon.awssdk.services.s3.model.*;
+import software.amazon.awssdk.services.s3.presigner.S3Presigner;
 
 import jakarta.annotation.PostConstruct;
 import java.io.IOException;
+import java.io.InputStream;
 import java.net.URI;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.StandardCopyOption;
+import java.time.Duration;
 
 @Service
 public class StorageService {
@@ -34,7 +44,10 @@ public class StorageService {
     @Value("${storage.b2.music-bucket:${storage.b2.bucket}}") private String musicBucket;
     @Value("${storage.b2.music-root:music}") private String musicRoot;
 
+    private static final Logger log = LoggerFactory.getLogger(StorageService.class);
+
     private S3Client s3Client;
+    private S3Presigner presigner;
 
     @PostConstruct
     public void init() {
@@ -45,15 +58,27 @@ public class StorageService {
             .credentialsProvider(StaticCredentialsProvider.create(AwsBasicCredentials.create(keyId, appKey)))
             .forcePathStyle(pathStyle)
             .build();
+        presigner = S3Presigner.builder()
+            .endpointOverride(URI.create(endpoint))
+            .region(Region.of(region))
+            .credentialsProvider(StaticCredentialsProvider.create(AwsBasicCredentials.create(keyId, appKey)))
+            .serviceConfiguration(S3Configuration.builder().pathStyleAccessEnabled(pathStyle).build())
+            .build();
     }
 
     public String withPrefix(String storageKey) { return prefix + "/" + storageKey; }
     /** The key as upload() takes it: a full key without the "<prefix>/" in front. */
     public String withoutPrefix(String fullKey) { return fullKey != null && fullKey.startsWith(prefix + "/") ? fullKey.substring(prefix.length() + 1) : fullKey; }
 
+    /** A file the client already put in the bucket (staged, see upload/) is copied there inside B2 instead: the same
+     *  object with the same content type, without the bytes going out of the API again. */
     public String upload(MultipartFile file, String storageKey) throws IOException {
         if (s3Client == null) throw new IllegalStateException("Storage not configured");
         String fullKey = prefix + "/" + storageKey;
+        if (file instanceof StagedMultipartFile staged) {
+            copyStaged(staged, bucket, fullKey, file.getContentType());
+            return fullKey;
+        }
         s3Client.putObject(
             PutObjectRequest.builder().bucket(bucket).key(fullKey)
                 .contentType(file.getContentType()).contentLength(file.getSize()).build(),
@@ -85,6 +110,66 @@ public class StorageService {
             RequestBody.fromInputStream(data, size)
         );
         return fullKey;
+    }
+
+    // ── Direct uploads: the client puts a file under incoming/ and the API takes it from there (upload/) ──
+
+    /** A URL the client can PUT one file to, for this long: the main bucket, key used as given (incoming/…). */
+    public String presignPut(String key, Duration ttl) {
+        if (presigner == null) throw new IllegalStateException("Storage not configured");
+        PutObjectRequest put = PutObjectRequest.builder().bucket(bucket).key(key).build();
+        return presigner.presignPutObject(b -> b.signatureDuration(ttl).putObjectRequest(put)).url().toString();
+    }
+
+    /** Fetches a staged object to a local file (B2 to the API costs nothing: Railway charges for what goes out). */
+    public void downloadTo(String key, Path target) throws IOException {
+        try (InputStream in = downloadStream(key)) {
+            Files.copy(in, target, StandardCopyOption.REPLACE_EXISTING);
+        }
+    }
+
+    /** The staged file, copied inside B2 to the main bucket under storageKey (as upload(InputStream…) stores); returns the full key. */
+    public String uploadStaged(StagedMultipartFile file, String storageKey, String contentType) {
+        if (s3Client == null) throw new IllegalStateException("Storage not configured");
+        String fullKey = prefix + "/" + storageKey;
+        copyStaged(file, bucket, fullKey, contentType);
+        return fullKey;
+    }
+
+    /** The staged file, copied inside B2 to the games bucket under the key given (as uploadGameFile stores). */
+    public void uploadStagedGameFile(StagedMultipartFile file, String key, String contentType) {
+        if (s3Client == null) throw new IllegalStateException("Storage not configured");
+        copyStaged(file, gamesBucket, key, contentType);
+    }
+
+    /** The staged file, copied inside B2 to the music folder under the (full) key given (as uploadMusicFile stores). */
+    public void uploadStagedMusicFile(StagedMultipartFile file, String key, String contentType) {
+        if (s3Client == null) throw new IllegalStateException("Storage not configured");
+        copyStaged(file, musicBucket, key, contentType);
+    }
+
+    /** Copies a staged object into place with the content type a streamed upload would store, then lets it go. */
+    private void copyStaged(StagedMultipartFile file, String toBucket, String toKey, String contentType) {
+        s3Client.copyObject(CopyObjectRequest.builder()
+            .sourceBucket(bucket).sourceKey(file.getStagingKey())
+            .destinationBucket(toBucket).destinationKey(toKey)
+            .metadataDirective(MetadataDirective.REPLACE)
+            .contentType(storedContentType(contentType))
+            .build());
+        try {
+            s3Client.deleteObject(DeleteObjectRequest.builder().bucket(bucket).key(file.getStagingKey()).build());
+        } catch (RuntimeException ex) {
+            log.warn("could not delete {}: {}", file.getStagingKey(), ex.getMessage());   // the bucket's rule for incoming/ will
+        }
+    }
+
+    /**
+     * The Content-Type a streamed PutObject stores: the one given, or, with none, the SDK's default for a streamed
+     * body (RequestBody.fromInputStream), application/octet-stream. B2 itself would say binary/octet-stream, which
+     * is what the client's staging PUT leaves, so a copy cannot keep the source's.
+     */
+    public static String storedContentType(String contentType) {
+        return contentType != null ? contentType : "application/octet-stream";
     }
 
     public java.io.InputStream downloadStream(String storageKey) {

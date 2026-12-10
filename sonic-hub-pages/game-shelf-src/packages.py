@@ -46,6 +46,8 @@ import time
 import zipfile
 
 import requests
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "tools"))
+from staged_upload import post_staged  # noqa: E402  files go straight to the bucket (tools/staged_upload.py)
 
 API = os.environ.get("HUB_API", "https://angels-islands-api-production.up.railway.app/api")
 ROOT = os.environ.get("GAMES_ROOT", "/mnt/user-data/uploads/Games")   # D:\\Games as staged into the session
@@ -475,7 +477,7 @@ def push(bundles, only=None):
                 "config": json.dumps({"run": run, "irq": irq}), "note": note or ""}
         requests.put(f"{API}/game-packages/{key}", json=meta, timeout=60).raise_for_status()
         with open(os.path.join(bundles, f"{key}.jsdos"), "rb") as fh:
-            r = requests.post(f"{API}/game-packages/{key}/file", timeout=300,
+            r = post_staged(f"{API}/game-packages/{key}/file", timeout=300,
                               files={"file": (f"{key}.jsdos", fh, "application/zip")})
         r.raise_for_status()
         print(key, "ok", r.json().get("fileSize"))
@@ -486,7 +488,7 @@ def push(bundles, only=None):
                 "config": json.dumps({"shell": True, "irq": irq}), "note": note}
         requests.put(f"{API}/game-packages/{key}", json=meta, timeout=60).raise_for_status()
         with open(os.path.join(bundles, f"{key}.jsdos"), "rb") as fh:
-            r = requests.post(f"{API}/game-packages/{key}/file", timeout=300,
+            r = post_staged(f"{API}/game-packages/{key}/file", timeout=300,
                               files={"file": (f"{key}.jsdos", fh, "application/zip")})
         r.raise_for_status()
         print(key, "ok", r.json().get("fileSize"))
@@ -498,7 +500,7 @@ def push(bundles, only=None):
                 "config": json.dumps({"width": w, "height": h}), "note": ""}
         requests.put(f"{API}/game-packages/{key}", json=meta, timeout=60).raise_for_status()
         with open(os.path.join(bundles, f"{key}.swf"), "rb") as fh:
-            r = requests.post(f"{API}/game-packages/{key}/file", timeout=300,
+            r = post_staged(f"{API}/game-packages/{key}/file", timeout=300,
                               files={"file": (f"{key}.swf", fh, "application/x-shockwave-flash")})
         r.raise_for_status()
         print(key, "ok", r.json().get("fileSize"))
@@ -510,12 +512,12 @@ def push(bundles, only=None):
                 "config": json.dumps({"emu": emu, "core": core}), "note": ""}
         requests.put(f"{API}/game-packages/{key}", json=meta, timeout=60).raise_for_status()
         with open(os.path.join(ROOT, rom), "rb") as fh:
-            r = requests.post(f"{API}/game-packages/{key}/file", timeout=600,
+            r = post_staged(f"{API}/game-packages/{key}/file", timeout=600,
                               files={"file": (os.path.basename(rom), fh, "application/octet-stream")})
         r.raise_for_status()
         if sav:
             data = save_bytes(os.path.join(ROOT, sav))
-            r = requests.post(f"{API}/game-packages/{key}/save", timeout=120, data={"lastModified": str(sav_at)},
+            r = post_staged(f"{API}/game-packages/{key}/save", timeout=120, data={"lastModified": str(sav_at)},
                               files={"file": (os.path.basename(sav), data, "application/octet-stream")})
             r.raise_for_status()
         print(key, "ok", "with save" if sav else "")
@@ -537,7 +539,7 @@ def push(bundles, only=None):
         requests.put(f"{API}/game-packages/{key}", json=meta, timeout=60).raise_for_status()
         if not z:
             with open(os.path.join(bundles, f"{key}.zip"), "rb") as fh:
-                r = requests.post(f"{API}/game-packages/{key}/file", timeout=600,
+                r = post_staged(f"{API}/game-packages/{key}/file", timeout=600,
                                   files={"file": (f"{key}.zip", fh, "application/zip")})
             r.raise_for_status()
         print(key, "ok")
@@ -557,7 +559,7 @@ def push(bundles, only=None):
                 "config": json.dumps({"hosts": hosts}), "note": note}
         requests.put(f"{API}/game-packages/{key}", json=meta, timeout=60).raise_for_status()
         with open(os.path.join(ROOT, rel), "rb") as fh:
-            r = requests.post(f"{API}/game-packages/{key}/file", timeout=300, files={"file": (f"{key}.html", fh, "text/html")})
+            r = post_staged(f"{API}/game-packages/{key}/file", timeout=300, files={"file": (f"{key}.html", fh, "text/html")})
         r.raise_for_status()
         print(key, "ok", r.json().get("fileSize"))
 

@@ -13,7 +13,10 @@ import json
 import os
 
 import numpy as np
+import sys
 import requests
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "tools"))
+from staged_upload import post_staged  # noqa: E402  files go straight to the bucket (tools/staged_upload.py)
 from PIL import Image
 
 API = os.environ.get("HUB_API", "https://angels-islands-api-production.up.railway.app/api")
@@ -58,7 +61,7 @@ def main():
         icon = ink_only(scan.crop(tuple(int(v * k) for v in box)))
         buf = io.BytesIO()
         icon.save(buf, "PNG")
-        r = requests.post(f"{API}/games/{game}/assets", timeout=120,
+        r = post_staged(f"{API}/games/{game}/assets", timeout=120,
                           files={"file": (f"icon-{game}.png", buf.getvalue(), "image/png")},
                           data={"role": "ICON", "label": f"Số {n} trong danh sách 100 trò, 2004", "sortOrder": "0"})
         r.raise_for_status()

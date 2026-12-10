@@ -6,6 +6,7 @@ import com.sonic.angels.repository.GamePackageRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
+import com.sonic.angels.upload.StagedMultipartFile;
 
 import java.io.IOException;
 import java.io.InputStream;
@@ -113,7 +114,8 @@ public class GamePackageService {
     public Stream uploadRuntime(String name, MultipartFile file) throws IOException {
         String n = runtimeName(name);
         if (file == null || file.isEmpty()) throw new IllegalArgumentException("file missing");
-        try (InputStream in = file.getInputStream()) {
+        if (file instanceof StagedMultipartFile staged) storage.uploadStagedGameFile(staged, "runtime/" + n, runtimeType(n));
+        else try (InputStream in = file.getInputStream()) {
             storage.uploadGameFile(in, file.getSize(), "runtime/" + n, runtimeType(n));
         }
         return runtime(n);
@@ -139,7 +141,12 @@ public class GamePackageService {
 
     private String put(MultipartFile file, String key) throws IOException {
         try (InputStream raw = file.getInputStream(); DigestInputStream in = new DigestInputStream(raw, MessageDigest.getInstance("SHA-256"))) {
-            storage.uploadGameFile(in, file.getSize(), key, "application/octet-stream");
+            if (file instanceof StagedMultipartFile staged) {   // already in the bucket: hash the local copy, copy it into place
+                in.transferTo(java.io.OutputStream.nullOutputStream());
+                storage.uploadStagedGameFile(staged, key, "application/octet-stream");
+            } else {
+                storage.uploadGameFile(in, file.getSize(), key, "application/octet-stream");
+            }
             return HexFormat.of().formatHex(in.getMessageDigest().digest());
         } catch (java.security.NoSuchAlgorithmException e) {
             throw new IOException(e);

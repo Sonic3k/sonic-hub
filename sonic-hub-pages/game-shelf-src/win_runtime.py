@@ -18,6 +18,8 @@ import sys
 import zipfile
 
 import requests
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "tools"))
+from staged_upload import post_staged  # noqa: E402  files go straight to the bucket (tools/staged_upload.py)
 
 API = os.environ.get("HUB_API", "https://angels-islands-api-production.up.railway.app/api")
 SITE = "https://www.boxedwine.org/boxedwine"
@@ -71,7 +73,7 @@ def cut(work):
 
 def upload(name, path):
     with open(path, "rb") as fh:
-        r = requests.post(f"{API}/game-runtime/{name}", files={"file": (name, fh)}, timeout=600)
+        r = post_staged(f"{API}/game-runtime/{name}", files={"file": (name, fh)}, timeout=600)
     r.raise_for_status()
     print(name, r.json())
 

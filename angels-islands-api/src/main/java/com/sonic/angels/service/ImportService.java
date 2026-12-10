@@ -13,6 +13,7 @@ import org.springframework.transaction.TransactionDefinition;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.support.TransactionTemplate;
 import org.springframework.web.multipart.MultipartFile;
+import com.sonic.angels.upload.StagedMultipartFile;
 
 import java.io.IOException;
 import java.io.InputStream;
@@ -469,7 +470,12 @@ public class ImportService {
         MessageDigest md = sha256();
         String fullKey;
         try (InputStream in = new DigestInputStream(file.getInputStream(), md)) {
-            fullKey = storage.upload(in, file.getSize(), key, contentType);
+            if (file instanceof StagedMultipartFile staged) {   // already in the bucket: hash the local copy, copy it into place
+                in.transferTo(java.io.OutputStream.nullOutputStream());
+                fullKey = storage.uploadStaged(staged, key, contentType);
+            } else {
+                fullKey = storage.upload(in, file.getSize(), key, contentType);
+            }
         }
         String actual = hex(md.digest());
         if (!actual.equals(expected)) {
