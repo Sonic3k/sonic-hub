@@ -44,6 +44,7 @@ export default function Viewer({ items, start, onClose, onIndex }: { items: Medi
             : d && <div className="vi-row"><span>Thời gian</span><b>{longDay(+d.slice(0, 4), +d.slice(5, 7), +d.slice(8, 10))} · {timeOf(d)}</b></div>}
           {!!m.persons?.length && <div className="vi-row"><span>Người</span><b>{m.persons.map(p => <Link key={p.id} to={`/photos?person=${p.id}`} onClick={onClose}>{p.displayName || p.name}</Link>)}</b></div>}
           {!!m.tags?.length && <div className="vi-row"><span>Vùng</span><b className="vi-tags">{m.tags.map(t => <Link key={t.id} to={`/tags/${encodeURIComponent(t.name)}`} onClick={onClose} className="chip">{t.name}</Link>)}</b></div>}
+          {!!m.keywords && <div className="vi-row"><span>Từ khóa</span><b className="vi-tags">{m.keywords.split(',').map(k => k.trim()).filter(Boolean).map(k => <Link key={k} to={`/photos?q=${encodeURIComponent(k)}`} onClick={onClose} className="chip">{k}</Link>)}</b></div>}
           {m.displayedAddress && <div className="vi-row"><span>Nơi chụp</span><b>{m.displayedAddress}</b></div>}
           {(camLine || exp) && <div className="vi-row"><span>Máy ảnh</span><b>{camLine}{exp && <small>{exp}</small>}</b></div>}
           <div className="vi-row"><span>Tệp</span><b>{m.fileName}{m.width && m.height ? <small>{m.width} × {m.height}</small> : null}</b></div>

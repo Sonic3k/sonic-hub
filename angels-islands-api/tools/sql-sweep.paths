@@ -7,6 +7,7 @@
 /api/media-files/library?size=60
 /api/media-files/search?size=200
 /api/media-files/search?size=200&inclDetails=true&inclPersons=true&inclTags=true
+/api/media-files/search?size=200&q=bi&inclTags=true
 /api/media-files/search?size=60&personId={person}
 /api/media-files/geotagged
 /api/media-files/person/{person}

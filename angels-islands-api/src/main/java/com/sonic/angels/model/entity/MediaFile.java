@@ -89,6 +89,11 @@ public class MediaFile extends BaseEntity {
     @Column(name = "caption", columnDefinition = "TEXT")
     private String caption;
 
+    /** Words that say what is in the picture ("biển, gia đình, selfie"), comma-separated, for search. Free words, not
+     *  the curated tags ("Vùng"), which stay few; filled by MediaKeywordImport and editable through PATCH. */
+    @Column(name = "keywords", columnDefinition = "TEXT")
+    private String keywords;
+
     @Column(name = "date_taken")
     private LocalDateTime dateTaken;
 
@@ -322,6 +327,8 @@ public class MediaFile extends BaseEntity {
     public void setIsAnimated(Boolean isAnimated) { this.isAnimated = isAnimated; }
     public String getCaption() { return caption; }
     public void setCaption(String caption) { this.caption = caption; }
+    public String getKeywords() { return keywords; }
+    public void setKeywords(String keywords) { this.keywords = keywords; }
     public LocalDateTime getDateTaken() { return dateTaken; }
     public void setDateTaken(LocalDateTime dateTaken) { this.dateTaken = dateTaken; }
     public LocalDateTime getFileDateCreated() { return fileDateCreated; }

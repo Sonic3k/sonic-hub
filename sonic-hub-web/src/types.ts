@@ -18,6 +18,8 @@ export interface MediaFile {
   dateTaken?: string | null; effectiveDate?: string | null; event?: EventDate | null; latitude?: number | null; longitude?: number | null;
   displayedAddress?: string | null; timezone?: string | null; mediaSource?: string | null; fileExtension?: string | null;
   persons?: PersonRef[] | null; tags?: TagRef[] | null; takenBy?: PersonRef | null;
+  /** words for what is in the picture, comma-separated (comes with inclTags) */
+  keywords?: string | null;
   imageDetail?: { cameraMake?: string | null; cameraModel?: string | null; lensModel?: string | null; iso?: number | null; focalLength?: string | number | null; aperture?: string | number | null; shutterSpeed?: string | null } | null;
 }
 

@@ -427,6 +427,7 @@ public class MediaFileService {
     public MediaFileDto.Response updateMedia(UUID id, MediaFileDto.UpdateRequest req) {
         MediaFile mf = findById(id);
         if (req.getCaption() != null) mf.setCaption(req.getCaption().isBlank() ? null : req.getCaption());
+        if (req.getKeywords() != null) mf.setKeywords(req.getKeywords().isBlank() ? null : req.getKeywords().trim());
         if (req.getIsFavorite() != null) mf.setIsFavorite(req.getIsFavorite());
         if (req.getDateTaken() != null && !req.getDateTaken().isBlank()) {
             String v = req.getDateTaken().trim();

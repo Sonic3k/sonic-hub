@@ -25,6 +25,8 @@
 .ph-head { display: flex; align-items: center; flex-wrap: wrap; gap: 10px 14px; margin-bottom: 20px; }
 .ph-head h1 { margin: 0; font-size: 30px; font-weight: 700; line-height: 1.15; letter-spacing: -.01em; }
 .ph-n { margin-right: auto; font-size: 13.5px; color: var(--ink3); }
+.ph-search input { width: 220px; max-width: 100%; height: 34px; padding: 0 12px; border: 1px solid var(--line, rgba(0,0,0,.15)); border-radius: 17px; background: transparent; color: inherit; font: inherit; font-size: 14px; }
+.ph-search input:focus { outline: none; border-color: var(--ink3); }
 /* a year opens on a band of its era */
 .ph-band { margin: 0 0 20px; padding: 20px 22px 18px; background: var(--e-bg); color: var(--e-ink); }
 .ph-band .back { margin-bottom: 14px; color: var(--e-ink2); }
