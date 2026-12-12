@@ -23,6 +23,8 @@ public class MediaFileDto {
         public UUID getTakenByPersonId() { return takenByPersonId; } public void setTakenByPersonId(UUID v) { this.takenByPersonId = v; }
         public String getMediaSource() { return mediaSource; } public void setMediaSource(String v) { this.mediaSource = v; }
         public String getCaption() { return caption; } public void setCaption(String v) { this.caption = v; }
+        private String keywords;
+        public String getKeywords() { return keywords; } public void setKeywords(String v) { this.keywords = v; }
         public Boolean getIsFavorite() { return isFavorite; } public void setIsFavorite(Boolean v) { this.isFavorite = v; }
         public String getDateTaken() { return dateTaken; } public void setDateTaken(String v) { this.dateTaken = v; }
         private EventDateDto event;
@@ -126,6 +128,9 @@ public class MediaFileDto {
         public VideoDetailDto getVideoDetail() { return videoDetail; } public void setVideoDetail(VideoDetailDto v) { this.videoDetail = v; }
         public Set<PersonDto.Summary> getPersons() { return persons; } public void setPersons(Set<PersonDto.Summary> v) { this.persons = v; }
         public Set<TagDto.Response> getTags() { return tags; } public void setTags(Set<TagDto.Response> v) { this.tags = v; }
+        /** Sent with inclTags (it is part of what the photo is tagged with). */
+        private String keywords;
+        public String getKeywords() { return keywords; } public void setKeywords(String v) { this.keywords = v; }
     }
 
     public static class ImageDetailDto {

@@ -122,7 +122,8 @@ public interface MediaFileRepository extends JpaRepository<MediaFile, UUID> {
         " AND (:hasExclude = false OR NOT EXISTS (" +
         "   SELECT 1 FROM MediaFile mx JOIN mx.tags tx WHERE mx.id = m.id AND (tx.id IN :excludeTagIds OR tx.name IN :excludeTagNames)))" +
         " AND (:hasQuery = false OR (LOWER(m.fileName) LIKE :query OR LOWER(m.caption) LIKE :query" +
-        "   OR LOWER(m.displayedAddress) LIKE :query" +
+        "   OR LOWER(m.keywords) LIKE :query OR LOWER(m.displayedAddress) LIKE :query" +
+        "   OR EXISTS (SELECT 1 FROM MediaFile mt JOIN mt.tags tq WHERE mt.id = m.id AND LOWER(tq.name) LIKE :query)" +
         "   OR EXISTS (SELECT 1 FROM MediaFile mq JOIN mq.persons pq WHERE mq.id = m.id" +
         "     AND (LOWER(pq.name) LIKE :query OR LOWER(pq.displayName) LIKE :query))))";
 

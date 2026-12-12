@@ -1,4 +1,4 @@
-import { useCallback } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { useInfiniteQuery } from '@tanstack/react-query';
 import { hub } from '../api/hub';
@@ -28,6 +28,9 @@ export default function Photos() {
   const who = person ? (persons.data ?? []).find(p => p.id === person) : undefined;
   const title = q ? `“${q}”` : who ? (who.displayName || who.name) : tag ? tag : year ? (month ? `Tháng ${month}, ${year}` : `Năm ${year}`) : fav ? 'Yêu thích' : type === 'VIDEO' ? 'Video' : 'Tất cả ảnh';
   const months = year ? (tl.data ?? []).filter(b => b.year === year && b.count > 0).sort((a, b) => a.month - b.month) : [];
+  /* the box keeps what is typed; the list follows only on Enter, so each letter is not a search */
+  const [typed, setTyped] = useState(q);
+  useEffect(() => setTyped(q), [q]);
   const more = useCallback(() => { if (inf.hasNextPage && !inf.isFetchingNextPage) inf.fetchNextPage(); }, [inf]);
   const pills: [string, string][] = [];
   if (q) pills.push(['q', `Tìm: ${q}`]); if (who) pills.push(['person', who.displayName || who.name]); if (tag) pills.push(['tag', `Vùng: ${tag}`]); if (year) pills.push(['year', `${month ? `Tháng ${month}/` : ''}${year}`]);
@@ -35,6 +38,9 @@ export default function Photos() {
   const plain = !q && !tag && !person && !fav && !type && !year;
   const years = [...new Set((tl.data ?? []).filter(b => b.count > 0 && b.year >= 1900).map(b => b.year))].sort((a, b) => b - a);
   const tools = <>
+    <form className="ph-search" role="search" onSubmit={e => { e.preventDefault(); set('q', typed.trim() || null); }}>
+      <input type="search" value={typed} onChange={e => setTyped(e.target.value)} placeholder="Tìm ảnh: biển, sinh nhật, mèo…" aria-label="Tìm ảnh theo mô tả, từ khóa, vùng, người" />
+    </form>
     <div className="seg">
       <a className={!type && !fav ? 'on' : ''} onClick={() => { const n = new URLSearchParams(sp); n.delete('type'); n.delete('fav'); n.delete('p'); setSp(n); }}>Tất cả</a>
       <a className={type === 'IMAGE' ? 'on' : ''} onClick={() => set('type', 'IMAGE')}>Ảnh</a>

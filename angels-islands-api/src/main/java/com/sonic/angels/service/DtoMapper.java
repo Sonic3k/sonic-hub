@@ -147,6 +147,7 @@ public class DtoMapper {
 
         if (inc.tags() && m.getTags() != null && !m.getTags().isEmpty())
             r.setTags(m.getTags().stream().map(this::toTagResponse).collect(java.util.stream.Collectors.toSet()));
+        if (inc.tags()) r.setKeywords(m.getKeywords());
 
         return r;
     }
