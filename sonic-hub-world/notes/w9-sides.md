@@ -176,3 +176,18 @@ row, no lot row (nothing seen).
   From the walk on Emerald: strip, walk, bank, boulders, the brown fence. STILL WRONG, not mine: the name board on its
   post shows its letters mirrored from the walk (amie.js's sign: its back face carries the texture reversed) — before
   and after alike. The grey utility box is not built.
+
+### 5.6 The browser on world-6's build, and the home's sign
+- Routes part 81/81; whole file 272/272 (every Amie check: walk held to the tiles, six even steps 0.147 m, both streets
+  kerb to kerb, the stall, on foot to both streets; the three kit checks: strips by row, aprons 0 in the rows' stretches,
+  nothing on an apron / by a pad / behind a strip); drive amie-hueoi + anza-amie 60/60 — frame anza-amie 170 calls /
+  580k, amie-hueoi 228 / 784k (main 228 / 773k); wrongfaces 3 533 380 faces, 0 wrong.
+- The sign "EMERALD VICTORIA" read mirrored from the walk (main too). Cause: amie.js laid the board's one lettered face
+  (facing the street, `sign.facing`) with its texture's start (u = 0) at u = −w·uL where uL = −s for a board along x:
+  for a face turned to +z (Emerald, south), seen looking north with east on the right, that put the text's start at
+  the EAST end — the letters ran east to west. The face was the right one; its u ran the wrong way. Now uL = ax ? s : −s
+  (a board along z, facing +x, likewise). The board is read from one side only (the street's); its back is plain.
+- Other lettered boards on these streets: anza.js has none with letters (the church's pillar, the business park's
+  low sign are plain); the tiles' name boards (tilework.js letters(): its right-hand direction (o.z, −o.x) is the
+  viewer's right for a face turned to o) read right — "7-ELEVEN" on EN-54 seen from Emerald's south walk; the pylon
+  signs carry their own letters on each face (the same rule).

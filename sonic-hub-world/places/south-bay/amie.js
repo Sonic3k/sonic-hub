@@ -418,7 +418,7 @@ export function buildAmie({ scene, shared }) {
   const signMesh = [];
   if (A.sign) { const [x, z] = A.sign.at, w = 0.75, s = A.sign.facing, ax = A.sign.along === 'x', y0 = amieFloor(x, z - (ax ? 0.3 * s : 0)), signA = Acc(1);
     // (a frame of the sign's own: u along the board, n out of its face)
-    const P = (u, y, n) => (ax ? [x + u, y, z + n * s] : [x + n * s, y, z + u]), uL = ax ? -s : s;   // (seen from before it: its left end at u = −w·uL… its right at +w·uL)
+    const P = (u, y, n) => (ax ? [x + u, y, z + n * s] : [x + n * s, y, z + u]), uL = ax ? s : -s;   // (seen from before it: its left end at u = −w·uL… its right at +w·uL. Round 9, sides: was ax ? −s : s — a face turned to +z is seen looking north, with east (+x) on the RIGHT, so its text's start belongs at −x; the letters ran from east to west, reading mirrored from the street)
     wood.box(...(ax ? [x - 0.05, y0, z - 0.05, x + 0.05, y0 + 1.3, z + 0.05] : [x - 0.05, y0, z - 0.05, x + 0.05, y0 + 1.3, z + 0.05]), TRIM);
     wood.box(...(ax ? [x - w - 0.03, y0 + 0.62, z - 0.035, x + w + 0.03, y0 + 1.22, z + 0.035] : [x - 0.035, y0 + 0.62, z - w - 0.03, x + 0.035, y0 + 1.22, z + w + 0.03]), TRIM);
     oq(signA, P(-w * uL, y0 + 0.66, 0.04), P(w * uL, y0 + 0.66, 0.04), P(w * uL, y0 + 1.18, 0.04), P(-w * uL, y0 + 1.18, 0.04), WHITE, ax ? [0, 0, s] : [s, 0, 0], [0, 0, 1, 0, 1, 1, 0, 1]);
