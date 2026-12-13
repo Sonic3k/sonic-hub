@@ -186,7 +186,7 @@ row, no lot row (nothing seen).
   (facing the street, `sign.facing`) with its texture's start (u = 0) at u = −w·uL where uL = −s for a board along x:
   for a face turned to +z (Emerald, south), seen looking north with east on the right, that put the text's start at
   the EAST end — the letters ran east to west. The face was the right one; its u ran the wrong way. Now uL = ax ? s : −s
-  (a board along z, facing +x, likewise). The board is read from one side only (the street's); its back is plain.
+  (a board along z, facing +x, likewise). The board is read from one side only (the street's); its back is plain. Also its post stood in front of the letters (the post 0.05 m out, the face 0.04): the board is now 0.13 m thick round its post, the face 0.07 m out. LOOKED at (pics/sign-after2/home-emerald-walk-across.png): "EMERALD VICTORIA / 20710 Amie Ave" reads right from the walk, nothing across it.
 - Other lettered boards on these streets: anza.js has none with letters (the church's pillar, the business park's
   low sign are plain); the tiles' name boards (tilework.js letters(): its right-hand direction (o.z, −o.x) is the
   viewer's right for a face turned to o) read right — "7-ELEVEN" on EN-54 seen from Emerald's south walk; the pylon

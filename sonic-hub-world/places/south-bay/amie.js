@@ -420,8 +420,8 @@ export function buildAmie({ scene, shared }) {
     // (a frame of the sign's own: u along the board, n out of its face)
     const P = (u, y, n) => (ax ? [x + u, y, z + n * s] : [x + n * s, y, z + u]), uL = ax ? s : -s;   // (seen from before it: its left end at u = −w·uL… its right at +w·uL. Round 9, sides: was ax ? −s : s — a face turned to +z is seen looking north, with east (+x) on the RIGHT, so its text's start belongs at −x; the letters ran from east to west, reading mirrored from the street)
     wood.box(...(ax ? [x - 0.05, y0, z - 0.05, x + 0.05, y0 + 1.3, z + 0.05] : [x - 0.05, y0, z - 0.05, x + 0.05, y0 + 1.3, z + 0.05]), TRIM);
-    wood.box(...(ax ? [x - w - 0.03, y0 + 0.62, z - 0.035, x + w + 0.03, y0 + 1.22, z + 0.035] : [x - 0.035, y0 + 0.62, z - w - 0.03, x + 0.035, y0 + 1.22, z + w + 0.03]), TRIM);
-    oq(signA, P(-w * uL, y0 + 0.66, 0.04), P(w * uL, y0 + 0.66, 0.04), P(w * uL, y0 + 1.18, 0.04), P(-w * uL, y0 + 1.18, 0.04), WHITE, ax ? [0, 0, s] : [s, 0, 0], [0, 0, 1, 0, 1, 1, 0, 1]);
+    wood.box(...(ax ? [x - w - 0.03, y0 + 0.62, z - 0.065, x + w + 0.03, y0 + 1.22, z + 0.065] : [x - 0.065, y0 + 0.62, z - w - 0.03, x + 0.065, y0 + 1.22, z + w + 0.03]), TRIM);   // (round 9: the board 0.13 thick, clear in front of its post, so the post no longer stands across the letters)
+    oq(signA, P(-w * uL, y0 + 0.66, 0.07), P(w * uL, y0 + 0.66, 0.07), P(w * uL, y0 + 1.18, 0.07), P(-w * uL, y0 + 1.18, 0.07), WHITE, ax ? [0, 0, s] : [s, 0, 0], [0, 0, 1, 0, 1, 1, 0, 1]);
     signMesh.push(signA.mesh(new THREE.MeshStandardMaterial({ map: signTex(A.sign.words, A.sign.number), roughness: 0.7 }), 'amie fine sign', false)); solids.push({ x0: x - 0.08, x1: x + 0.08, y0: 0, y1: y0 + 1.3, z0: z - 0.08, z1: z + 0.08 });
   }
 
