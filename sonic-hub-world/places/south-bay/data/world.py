@@ -1220,6 +1220,8 @@ def build(W, bounds):
                     s = cl[k] if e == 0 else cl[-1] - cl[k]
                     if s < Lt: f_ = 1 - s / Lt; TL[k] = max(TL[k], dl * f_); TR[k] = max(TR[k], dr * f_); TLl[k] = max(TLl[k], ll * f_); TRl[k] = max(TRl[k], lr * f_)
                 counts['bridges: decks narrowed where they run on into a narrower one'] += 1
+        if r.get('xs'):                                                            # (xsec5: a freeway's lanes' edges drawn in from xsec.lane_in — the one description of the lane taper, which the median's middle is measured from too)
+            for k in range(len(pp)): TLl[k], TRl[k] = XS.lane_in(r, cl[k] * r['cl'][-1] / (cl[-1] or 1.0))   # (the drawn line's length to the map's: resampled, it cuts the corners)
         terminal_sides(r, pp, cl, ys, fl, TL, TR, TLl, TRl)
         rail_over_shoulder(r, pp, cl, ys, TL, TR)
         near_ = {id(q): q for n in r['nd'] for q in snode[n] if q is not r and (n in (q['nd'][0], q['nd'][-1]) or n in (r['nd'][0], r['nd'][-1]))}
@@ -1312,6 +1314,7 @@ def build(W, bounds):
             lp_, wl_h, wr_h = xs_laid(r, pp, cl, Nn)                                 # (xsec4: the one reader of where the deck lies — sgrid's too)
             for k in range(len(pp)):
                 PX[k], PZ[k] = lp_[k]
+                if md_[k][1]: TL[k] = 0.0                                          # (xsec5: a paved median's edge is the middle itself — both directions reach it, xsec.median_at —, never drawn in: a deck taper there, from the way it runs on from (a way that merged from the median's side), left a slit to the other direction's deck)
                 tl_ = max(0.0, wl_h - (t_ + md_[k][0] - TL[k])); tr_ = max(0.0, wr_h - (t_ + xs_['shr'] - TR[k]))
                 Wd_, ta_, tb_ = int(round(wl_h * 10)) + int(round(wr_h * 10)), min(255, int(round(tl_ * 10))), min(255, int(round(tr_ * 10)))
                 if ta_ + tb_ > Wd_ - 1: crossed.add(k)
