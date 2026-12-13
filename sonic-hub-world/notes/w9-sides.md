@@ -102,3 +102,40 @@ row, no lot row (nothing seen).
 - After these runs the turf was toned down (tilework.js colours only: TURF #6a8a48 → #5c7443, DRY #9c9a5e → #8c8a5c;
   no geometry): it was a bright lawn green in the morning light; looked at again (pics/cmp-w4b.png): it now sits with the
   lots' ground.
+
+## 5. Run 2 (the conductor's message of 14/12 ~05:20, and his answers of 04:16 / 04:37 in NEED-CONDUCTOR.md)
+
+### 5.1 The Amie home's front laid from the street's row (answer 1 as corrected)
+- Rows (frontage_seen.json `walks`, `seen: satellite 30/11/2026 at 13.9 px/m + Street View`, SEEN-9 A "MEASURED at the
+  Amie home"): Amie east side z 8895–9016.5: strip 1.8, walk 1.4; Emerald north side x 4217–4330: strip 1.3, walk 1.3.
+  Amie east z 8816–8895 now walk 1.4 too (guess: as measured just south). street_trees: the one street tree SEEN in the
+  Emerald strip before the home (row with `at`: its place along the strip and its kind guessed). The grey utility box:
+  not built (no builder for it yet, its place not recorded).
+- Red kerbs (rule e, a new kind of row: `paint` rows with `kerb: red`, `at`, `length`; world.py red_kerbs → tiles `rk`,
+  drawn on the kerb's top and face): the four corners of the all-way stop (10 m each round the arc: length guess) and
+  both returns of the Emerald drive (3 m each: length guess).
+- amie.js reads the SAME rows (it imports data/frontage_seen.json): walk back = kerb (amie.json `front.kerb`, the
+  tiles' kerb as baked) + strip + walk; every front part between the old walk back (`front.w0`: Amie x 4225.0, Emerald
+  z 9008.1) and the wall's line (`front.wall`: Amie x 4228.4, Emerald z 9003.1, the board fence) is moved to lie
+  between the row's walk back and the wall, in proportion; the six steps keep the gate's end and start at the walk's
+  back. The walls do not move. Numbers (scratch amiefront.mjs runs amie.js's own code on the JSON):
+  · Amie walk back: x 4226.75 (z 8900) … 4226.48 (the entry, z 8942.6) … 4226.05 (z 9005) — the tiles' kerb is not
+    straight (x 4223.6 → 4222.85), the walk follows it. Emerald walk back z 9007.25 (measured 9007.6: the tiles' kerb
+    lies at 9009.85, the measured one at 9010.2).
+  · Banks: Amie north of the entry 3.40 → 1.85 m deep; Amie south of the entry (before the tan fence) 1.10 → 0.70 m
+    (above the 0.6 m limit); Emerald (both, before the brown fence) 4.90 → 4.07 m. The tan fence on Amie moves from
+    x 4226.2 to 4227.14 (north end) … 4226.89 (south end); the ground-floor patios behind it lose that much (2.7 → about
+    1.8 m deep).
+  · The six steps: run 2.70 → 1.92 m, tread 0.45 → 0.32 m (≥ 0.28: they fit); the landing before them 0.70 → 0 m.
+  · The place's walk area (amie.json walk.area) moves with it: the public walks to the row's walk back. The browser's
+    Amie check reads the plan's area as the page holds it (live.plan.walk.area) — the same check, reading the plan
+    amie.js now lays (it read the JSON from disk, which no longer is what the page draws).
+
+### 5.2 The shops' coloured bands (question 3)
+- What drew them: engine/world/tiles.js, the façade sheet's row 10 (the ground row of kind shop / strip mall / petrol
+  kiosk, ROWOF 5): the band over each bay's glass was painted `['#b5553c', '#3f6f8f', '#5e7d4a', '#c79a3c'][b]` —
+  red, blue, green, gold, bay by bay — so every shop front showed a run of four coloured stripes. Not the map, not the
+  sign band (tilework.js draws the sign band one colour, the wall's).
+- Rule now: that band is ONE plain colour in every bay (SHOP_BAND #3d4f5c, BOARDS' dark slate); names stay on their
+  plain boards. No bake (the façade sheet is drawn in the page). Buildings that wear that row map-wide: 1195 (shop 1130,
+  strip mall 57, petrol kiosk 8; in the corridor 141).

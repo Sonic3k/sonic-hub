@@ -38,7 +38,8 @@ from shapely.ops import unary_union
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 SEEN = json.load(open(os.path.join(HERE, 'frontage_seen.json')))
-SIDES_ON = os.environ.get('SIDES_ROWS', '1') == '1'                 # (round 9, sides) 0: the rows added in round 9 left out
+SIDES_ON = os.environ.get('SIDES_ROWS', '1') == '1'
+PART_BIT = {'carports': 64, 'stair': 128, 'canopy': 256, 'ramp': 512}   # (round 9, sides) a building's front parts a row may name (tile bx flags; tilework.js draws them)                 # (round 9, sides) 0: the rows added in round 9 left out
 LAT0, LON0 = 33.92290, -118.39500
 KX = math.cos(math.radians(LAT0)) * 111320.0; KZ = 110574.0
 DETAIL_M = 60.0                     # F: full detail within this of a route offered or a place of the atlas (the brief's corridor)
@@ -265,6 +266,8 @@ class Frontage:
         if row.get('roof') in ROOFS: r['roof'], r['roof_src'] = ROOFS.index(row['roof']), 'row: ' + why
         if row.get('roof_colour') and col(row['roof_colour']) >= 0: r['roof_rgb'], r['roof_rgb_src'] = col(row['roof_colour']), 'row: ' + why
         if row.get('walls') and col(row['walls']) >= 0: r['wall_rgb'], r['wall_rgb_src'] = col(row['walls']), 'row: ' + why
+        if row.get('parts'): r['parts'] = [p for p in row['parts'] if p in PART_BIT]
+        if row.get('name'): r['row_name'] = row['name']
         self.audit['buildings as seen from the street, by a row of their own'] += 1
 
     def facts(self, r):
@@ -325,6 +328,7 @@ class Frontage:
         """C: the names on this building — the places the map names inside its outline (each at its point's place along
         the front), or the building's own name; [(text, where along the front 0…1)]"""
         out = []
+        if r.get('row_name'): return [(r['row_name'], None)]                         # (round 9, sides) a name SEEN on the building, by its row
         if self.poitree is not None:
             for i in self.poitree.query(r['g']):
                 (x, z), tg = self.pois[i]
@@ -354,6 +358,7 @@ class Frontage:
         if k == 10 or (k in (5, 12) and self.lot_before(r)): flags |= 8
         if k == 8 and (r['tg'].get('amenity') == 'fuel' or 'fuel' in r['adj']): flags |= 16
         if r['side'].get('palms') and k in (10, 12): flags |= 32
+        for p in r.get('parts', ()): flags |= PART_BIT[p]                         # (round 9, sides) a building's front parts its row names (tilework.js)
         lu = LANDUSE.get(r['landuse'], 0)
         return eave, [r['roof'], int(round(pitch * 100)), r['roof_rgb'], r['wall_rgb'], r['levels'], -1, r['seed'], flags, 0, 0, 0, lu, r['n']]
 
@@ -406,6 +411,7 @@ class Frontage:
         self.pylons(tiles, G, incor, A)
         self.things(tiles, G, incor, A, counts)
         self.backs(tiles, G, incor, A)
+        self.lot_fronts(tiles, G, incor, A)
         A['buildings · map'] = sum(kinds_m.values()); A['buildings · corridor'] = sum(kinds_c.values())
         # G: the audits held to 0, written whether 0 or not — and the test again on everything this pass made stand
         bad = 0; badc = 0; where = []
@@ -623,6 +629,64 @@ class Frontage:
             run.append(b)
             if len(run) > 40: flush(); run.append(b)
         flush()
+
+    def lot_fronts(self, tiles, G, incor, A):
+        """(round 9, sides) THE LOT'S FRONT: frontage_seen.json `lots` {map id: row} — what lies between the walk's back
+        and the building's front edge: `ground` lawn / bed / paving; `bed` m of planted bed along the wall; `path` (0…1
+        along the front: a concrete path 1.2 m wide from the walk to the door there); `drive` {at 0…1, w m}: a concrete
+        drive from the walk to the front (its apron at the kerb is a `drives` row); `close` {kind: hedge, low wall, fence,
+        stuff: wood, iron, chain link, picket; h m}: along the walk's back, open at the path and the drive. Areas go into
+        the tiles' `a` (1 green, 2 concrete, 3 bare: a bed), closes into `bl` (laid and tested as the map's barriers). No
+        row: nothing."""
+        rows = SEEN.get('lots') or {}
+        if not rows: return
+        from shapely.geometry import box as sbox
+        for r in self.rows:
+            row = rows.get(str(r['id']))
+            if row is None or not r.get('built') or (not SIDES_ON and row.get('round9')): continue
+            fe = r.get('front')
+            if fe is None or fe < 0: fe, _ = self.front(r)
+            q = r['q']; n = len(q); a, b = q[fe], q[(fe + 1) % n]; L = math.hypot(b[0] - a[0], b[1] - a[1])
+            if L < 2: A['lot fronts: rows whose building has no front edge (left out)'] += 1; continue
+            ux, uz = (b[0] - a[0]) / L, (b[1] - a[1]) / L; ox, oz = uz, -ux
+            if r['g'].contains(SPoint((a[0] + b[0]) / 2 + ox * 0.3, (a[1] + b[1]) / 2 + oz * 0.3)): ox, oz = -ox, -oz
+            m = ((a[0] + b[0]) / 2, (a[1] + b[1]) / 2); ray = SLine([m, (m[0] + ox * 40, m[1] + oz * 40)]); d = None
+            for i in (G.wt.query(ray) if G.wt else ()):
+                x_ = G.walks[i][0].intersection(ray)
+                if not x_.is_empty: dd = SPoint(m).distance(x_); d = dd if d is None or dd < d else d
+            if d is None or d < 0.6: A['lot fronts: rows with no walk before the front (left out)'] += 1; continue
+            d -= 0.05
+            P = lambda s_, o_: (a[0] + ux * s_ + ox * o_, a[1] + uz * s_ + oz * o_)
+            quad = lambda s0, s1, o0, o1: SPolygon([P(s0, o0), P(s1, o0), P(s1, o1), P(s0, o1)])
+            cuts = []
+            if row.get('path') is not None: sp = float(row['path']) * L; cuts.append((quad(sp - 0.6, sp + 0.6, 0, d), 2, 'path'))
+            if row.get('drive'): sd = float(row['drive']['at']) * L; w = float(row['drive'].get('w', 3.0)); cuts.append((quad(sd - w / 2, sd + w / 2, 0, d), 2, 'drive'))
+            bed = min(float(row.get('bed', 0.0)), d)
+            whole = quad(0, L, 0, d); taken = unary_union([c[0] for c in cuts]) if cuts else None
+            parts = []
+            if bed > 0: parts.append((quad(0, L, 0, bed), 3))
+            rest = quad(0, L, bed, d) if bed < d else None
+            gk = {'lawn': 1, 'bed': 3, 'paving': 2}.get(row.get('ground', 'lawn'), 1)
+            if rest is not None: parts.append((rest, gk))
+            out = [(g_.difference(taken) if taken is not None else g_, k_) for g_, k_ in parts] + [(c[0], c[1]) for c in cuts]
+            for g_, k_ in out:
+                for p_ in (list(g_.geoms) if hasattr(g_, 'geoms') else [g_]):
+                    if p_.is_empty or p_.area < 0.05: continue
+                    ring_ = list(p_.exterior.coords)[:-1]; cx, cz = p_.representative_point().x, p_.representative_point().y
+                    i, j = int(math.floor(cx / T)), int(math.floor(cz / T)); t = tiles.get((i, j))
+                    if t is None: continue
+                    t.setdefault('a', []).append([k_] + [v for x, z in ring_ for v in (int(round((x - i * T) * 10)), int(round((z - j * T) * 10)))])
+                    A['lot fronts: areas · map'] += 1
+            cl = row.get('close')
+            if cl:
+                k = {'low wall': 0, 'wall': 0, 'hedge': 4}.get(cl['kind'])
+                if k is None: k = {'iron': 2, 'wood': 3, 'chain link': 1, 'picket': 6}.get(cl.get('stuff', 'wood'), 3)
+                opens = sorted([(float(row['path']) * L - 0.7, float(row['path']) * L + 0.7)] if row.get('path') is not None else []) + ([(float(row['drive']['at']) * L - float(row['drive'].get('w', 3.0)) / 2, float(row['drive']['at']) * L + float(row['drive'].get('w', 3.0)) / 2)] if row.get('drive') else [])
+                s0 = 0.0
+                for o0, o1 in sorted(opens) + [(L, L)]:
+                    if o0 - s0 > 0.5: self.lay_line(tiles, [P(s0, d - 0.3), P(min(o0, L), d - 0.3)], k, float(cl.get('h', 1.0)), G, incor, A, 'lot fronts')
+                    s0 = max(s0, o1)
+            A['lot fronts: rows laid · map'] += 1
 
     def backs(self, tiles, G, incor, A):
         """E: along a main street the stretch SEEN gives `backs` for, the line at the back of its walk along plots of homes

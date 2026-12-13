@@ -957,7 +957,8 @@ if (process.env.PART === 'foot') {     // (PART=foot with ROUTES=none: the telep
     const [ci, k] = AM.arrive.stall, st = live.stalls[ci + ':' + k], cp = AM.carports[ci], sw = (cp.box[3] - cp.box[1]) / cp.stalls;
     out.stall = { at: st, nearest: Math.min(...live.cars.map(([x, z]) => Math.hypot(x - st[0], z - st[1]))), side: sw / 2 - 0.06 - 0.915, cars: live.cars.length, stalls: Object.keys(live.stalls).length };
     // on foot: from where he stands by the car to the pool and out to both streets, through the plan's walk area and round what is solid
-    { const area = AM.walk.area, F = live.floor, sol = live.solids.filter(s => s.y1 - s.y0 >= 0.02), r = 0.19, g = 0.25;
+    { const area = (live.plan && live.plan.walk ? live.plan.walk.area : AM.walk.area), F = live.floor,   // (round 9, sides: the plan as the page holds it — amie.js lays its front from the street's row)
+      sol = live.solids.filter(s => s.y1 - s.y0 >= 0.02), r = 0.19, g = 0.25;
       const free = (x, z) => { if (!area.some(([x0, z0, x1, z1]) => x >= x0 && x <= x1 && z >= z0 && z <= z1)) return false; const f = F(x, z); return !sol.some(s => s.y0 < f + 1.45 && s.y1 > f + 0.3 && x > s.x0 - r && x < s.x1 + r && z > s.z0 - r && z < s.z1 + r); };
       const key = (i, j) => i * 100000 + j, start = AM.arrive.park.eye, q = [[Math.round(start[0] / g), Math.round(start[1] / g)]], seen = new Set([key(...q[0])]);
       while (q.length) { const [i, j] = q.pop(), f0 = F(i * g, j * g); for (const [di, dj] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const a = i + di, b = j + dj, kk = key(a, b); if (seen.has(kk) || !free(a * g, b * g)) continue; const f1 = F(a * g, b * g); if (f1 > f0 + 0.5 || f1 < f0 - 0.6) continue; seen.add(kk); q.push([a, b]); } }
