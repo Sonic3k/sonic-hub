@@ -14,7 +14,28 @@
  "walks_note": "(round 9, sides) What lies behind each kerb, by street, stretch and side: the walk's width and the grass strip between kerb and walk (both m), each row with its source (`seen: …` or `guess: <rule>`). Moved here whole from world.py WALKS (the first two rows); read by world.py (WALKS, CUTS) for streets.py. A row takes a way of its street by the way's middle point inside its box (null: anywhere) and the side the walk faces (null: both); `cuts` cut the street's ways where its stretch begins and ends. `round9`: a row added in round 9 (SIDES_ROWS=0 leaves those out). Where a hand-built place's ground begins at today's walk's back (amie.js, anza.js), no row widens the walk there.",
  "walks": [
   {"street": "Continental Boulevard", "box": null, "side": null, "walk": 1.5, "src": "seen: his photographs of 22/9/2015 (IMG_1783-1786): one flag of 5 ft, scored across"},
-  {"street": "North Nash Street", "box": [null, null, -100.0, 720.0], "side": "w", "walk": 2.5, "src": "seen: his photograph IMG_1787: the west walk under the Green Line about 2.5 m, a strip for the posts and the walk behind it"}
+  {"street": "North Nash Street", "box": [null, null, -100.0, 720.0], "side": "w", "walk": 2.5, "src": "seen: his photograph IMG_1787: the west walk under the Green Line about 2.5 m, a strip for the posts and the walk behind it"},
+  {"street": "Emerald Street", "box": [3821.0, 4217.0, 8990.0, 9040.0], "side": null, "walk": 1.5, "strip": 1.3, "round9": true,
+   "src": "strip guess: as SEEN on Emerald by the Amie home (1.3 m; the conductor, BOARD 'SEEN for amie (2)', satellite 30/11/2026 — amie.json fronts.src); walk guess: 5 ft, from memory of such streets (not measured)"},
+  {"street": "Emerald Street", "box": [4217.0, 4330.0, 8990.0, 9040.0], "side": "s", "walk": 1.5, "strip": 1.3, "round9": true,
+   "src": "strip seen: Emerald 1.3 m by the Amie home (BOARD 'SEEN for amie (2)', satellite 30/11/2026; which side it was measured on is not recorded); walk guess: 5 ft, from memory"},
+  {"street": "Amie Avenue", "box": [4150.0, 4290.0, 8816.0, 9016.5], "side": "w", "walk": 1.5, "strip": 1.8, "round9": true, "cuts": [[4217.2, 8816.0], [4217.3, 9016.2]],
+   "src": "strip guess: as SEEN on Amie by the Amie home, the east side (1.8 m; BOARD 'SEEN for amie (2)', satellite 30/11/2026); walk guess: 5 ft, from memory"},
+  {"street": "Amie Avenue", "box": [4150.0, 4290.0, 8816.0, 8895.0], "side": "e", "walk": 1.5, "strip": 1.8, "round9": true, "cuts": [[4217.3, 8895.0]],
+   "src": "strip guess: as SEEN on Amie by the Amie home (1.8 m; BOARD 'SEEN for amie (2)'); walk guess: 5 ft, from memory. South of z 8895 amie.js's ground (its hedge, carports, banks) begins at the walk's back: no row there"}
+ ],
+ "paint_note": "(round 9, sides) The roadway's paint by stretch, a row each with its source: `line` a middle line on a quiet street ('yellow', 'double yellow', 'broken yellow'), taken by a way's middle point in the box (streets.py). `round9`: added in round 9.",
+ "paint": [
+  {"street": "Emerald Street", "box": [3821.0, 4330.0, 8990.0, 9040.0], "line": "double yellow", "round9": true,
+   "src": "guess: SEEN-9 A — Emerald has a yellow middle line (seen 28-30/11/2026; where it starts and ends, single or double, not recorded): drawn double, Hawthorne to x 4330, until the survey (Q0.3)"}
+ ],
+ "street_trees_note": "(round 9, sides) Street trees by stretch and side, in the grass strip: kind (palm, fig, round, gum), every (m along), first (m from the run's start), h (a palm's height, m), each row with its source; they stand in place of the street's own rule (world.py TREES) on that side. `round9`: added in round 9.",
+ "street_trees": [
+  {"street": "Emerald Street", "box": [3821.0, 4217.0, 8990.0, 9040.0], "side": null, "kind": "round", "every": 15.0, "round9": true,
+   "src": "guess: a parkway tree every 15 m, its kind not seen (a round-headed tree, from memory of such streets) — until the survey (Q0.2)"},
+  {"street": "Emerald Street", "box": [4217.0, 4330.0, 8990.0, 9040.0], "side": "s", "kind": "round", "every": 15.0, "round9": true, "src": "guess: as the row west of Amie (Q0.2)"},
+  {"street": "Amie Avenue", "box": [4150.0, 4290.0, 8816.0, 9016.5], "side": "w", "kind": "round", "every": 15.0, "round9": true, "src": "guess: a parkway tree every 15 m, kind not seen (Q0.2)"},
+  {"street": "Amie Avenue", "box": [4150.0, 4290.0, 8816.0, 8895.0], "side": "e", "kind": "round", "every": 15.0, "round9": true, "src": "guess: as the west side (Q0.2)"}
  ],
  "stretches": [
   {"id": "nash-north", "street": "North Nash Street", "lat": [33.9255, 33.9330], "lon": [-118.3890, -118.3858], "reach": 120,
