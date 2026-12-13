@@ -265,6 +265,26 @@ export function makeBuilder() {
         for (let i = 0; i < n - 1; i++) flat.up(Y.median, kind === 8 ? MULCH : LAWN, [K[2 * i], K[2 * i + 1], K[2 * i + 2], K[2 * i + 3], B[2 * i + 2], B[2 * i + 3], B[2 * i], B[2 * i + 1]], 0, 0, 1);
       }
     }
+    /* (round 9, sides) the grass strips between kerb and walk (`ks`, as `k`: the left edge the kerb, the right the strip's
+       back), laid on the walk's strip: turf a hand's breadth under the walk's top, its shade varied a little piece by piece
+       (a strip is not one flat green), a concrete edge of 0.1 m along the walk */
+    for (const k of t.ks || []) {
+      const n = (k.length - 1) >> 2;
+      for (let i = 0, x = 0, z = 0, px = 0, pz = 0, qx = 0, qz = 0; i < n; i++) {
+        x += k[1 + 4 * i]; z += k[2 + 4 * i]; const ax = x / 100, az = z / 100, bx = (x + k[3 + 4 * i]) / 100, bz = (z + k[4 + 4 * i]) / 100;
+        if (i > 0) {
+          const L = Math.hypot(ax - px, az - pz), m = Math.max(1, Math.round(L / 3));
+          for (let s = 0; s < m; s++) {
+            const t0 = s / m, t1 = (s + 1) / m, h = hash(Math.round((px + (ax - px) * t0) * 10) + ox * 10, Math.round((pz + (az - pz) * t0) * 10) + oz * 10, 9), f = 0.86 + (h % 1000) / 1000 * 0.24;
+            const P = (u, v) => [px + (ax - px) * u + ((qx + (bx - qx) * u) - (px + (ax - px) * u)) * v, pz + (az - pz) * u + ((qz + (bz - qz) * u) - (pz + (az - pz) * u)) * v];
+            const wd = Math.hypot(bx - ax, bz - az) || 1, e = Math.min(0.45, 0.1 / wd);
+            const [a0x, a0z] = P(t0, 0.06 / wd), [a1x, a1z] = P(t1, 0.06 / wd), [b0x, b0z] = P(t0, 1 - e), [b1x, b1z] = P(t1, 1 - e);
+            flat.up(Y.walk + 0.006, LAWN.map((c, j) => c * f * (j === 1 ? 1 : 0.97)), [a0x, a0z, a1x, a1z, b1x, b1z, b0x, b0z], 0, 0, 1);
+          }
+        }
+        px = ax; pz = az; qx = bx; qz = bz;
+      }
+    }
     /* outlines: the paving where roads meet */
     for (const o of t.o || []) poly(road, o[0] === 1 ? Y.box : Y.street, RIB[0], o, 1, ox, oz, 4);
     /* the round corners of the walks: [how many points the kerb has, then the outline in centimetres — its first point,

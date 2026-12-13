@@ -663,7 +663,7 @@ def build(W, bounds):
                 if sq is None: continue
                 for piece in clip(p, *sq):
                     if lens(piece)[-1] > 0.15: SHEET[0][(i, j)][key].append(head + [v for x, z in piece for v in (int(round((x - i * T) * k)), int(round((z - j * T) * k)))])
-    def strip(kind, pts):
+    def strip(kind, pts, key='k'):
         xs = [q[0] for q in pts]; zs = [q[1] for q in pts]
         for i in range(int(math.floor(min(xs) / T)), int(math.floor(max(xs) / T)) + 1):
             for j in range(int(math.floor(min(zs) / T)), int(math.floor(max(zs) / T)) + 1):
@@ -674,7 +674,7 @@ def build(W, bounds):
                     # centimetres: the left edge's first point, then its steps from point to point; each time, the step across to the right edge
                     c = [[int(round((v - (i if n % 2 == 0 else j) * T) * 100)) for n, v in enumerate(q[2:])] for q in piece]; out = [kind]
                     for n, q in enumerate(c): out += [q[0] - (c[n - 1][0] if n else 0), q[1] - (c[n - 1][1] if n else 0), q[2] - q[0], q[3] - q[1]]
-                    SHEET[0][(i, j)]['k'].append(out)
+                    SHEET[0][(i, j)][key].append(out)
     def xs_laid(r, pp=None, cl=None, Nn=None):
         """(freeway, xsec.py) where a deck is laid, as the tiles have it: its line (each point moved right of the map's by
         xsec.py's shift, along Nn), and its header's half widths (the lanes' half + the widest left shoulder or median,
@@ -1485,6 +1485,7 @@ def build(W, bounds):
             if name in MEDIANS and 'tree' in MEDIANS[name]: point('p', x, z, [MEDIANS[name]['tree'], tree_size(MEDIANS[name]['tree'], hh)], [0])
             elif any(n in name for n in MEDIAN_PALMS): point('p', x, z, [0, int((14 + hh % 60 / 10.0) * 10)], [1])
         for kind, pts in S['bands']: strip(kind, pts)
+        for pts in S.get('parkways', ()): strip(ST.LAWN, pts, 'ks')                   # (round 9, sides) the grass strips between kerb and walk: `ks`, as `k`, kind 4 (laid on the walk's strip)
         for kind, pts in S['polys']: area('o', [kind], pts)
         for kerb, back in S['corners']:                                                 # centimetres: how many points the kerb has; the outline — its first point, then the steps
             mx, mz = kerb[len(kerb) // 2]; i, j = int(math.floor(mx / T)), int(math.floor(mz / T))
@@ -2878,7 +2879,16 @@ TREE_BACK = {'Continental Boulevard': 4.5}
 # The walks that are known (streets.py lays a walk at the kerb, as wide as its kind of street has it): Continental's
 # is one flag of 5 ft, scored across (the same photographs); Nash's west walk under the Green Line is about 2.5 m, a
 # strip for the posts and the walk behind it (IMG_1787). {street: width, or [(box, width, side or None)]}
-WALKS = {'Continental Boulevard': 1.5, 'North Nash Street': [((None, None, -100.0, 720.0), 2.5, 'w')]}
+# (round 9, sides) The table lives in frontage_seen.json `walks` now, a row each with its source: {street, box (x from, x
+# to, z from, z to; null: anywhere), side (n/s/e/w; null: both), walk m, strip m (the grass strip between kerb and walk:
+# streets.py lays it on the walk's strip — tiles `ks`), cuts (where the street's ways are cut so that the row takes its
+# stretch: a way is taken by its middle), src}. SIDES_ROWS=0: only the rows that were in this table before round 9.
+SIDES = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'frontage_seen.json')))
+SIDES_ON = os.environ.get('SIDES_ROWS', '1') == '1'
+WALKS = {}
+for _q in SIDES['walks']:
+    if not SIDES_ON and _q.get('round9'): continue
+    WALKS.setdefault(_q['street'], []).append((tuple(_q['box']) if _q.get('box') else (None, None, None, None), _q['walk'], _q.get('side')) + ((_q['strip'],) if _q.get('strip') else ()))
 # Streets whose width and lanes are known from the satellite picture: kerb to kerb, and its strips from the left kerb
 # to the right ('q', 'p': where cars park; None: the map's own lanes, with a strip for parked cars along each kerb) —
 # the whole street, or stretch by stretch: [((x from, x to, z from, z to; None: anywhere), width, strips)], a stretch
@@ -3096,6 +3106,8 @@ DRIVES.append(('Emerald Street', (4307.8, 9009.5), 6.4))
 # drawn (these rules put the walk at the kerb), nor Emerald's yellow middle line (a quiet street of two lanes has none here).
 WIDTHS['Amie Avenue'] = [((4150.0, 4290.0, 8600.0, 9450.0), 12.3, 'qbfp')]   # (only the way by the house: other ways of that name lie kilometres north)
 WIDTHS['Emerald Street'] = WIDTHS['Emerald Street'] + [((3810.0, 4330.0, 8990.0, 9040.0), 12.9, 'qbfp')]
+for _q in SIDES['walks']:                                                          # (round 9, sides) a walks row's own cuts
+    if (SIDES_ON or not _q.get('round9')) and _q.get('cuts'): CUTS[_q['street']] = CUTS.get(_q['street'], []) + [tuple(c) for c in _q['cuts']]
 CUTS['Emerald Street'] = CUTS['Emerald Street'] + [(4330.0, 9016.3)]   # (east of the lot's drive and the house next door it is not measured: the tiles' own width, as before)
 
 # ── hueoi: the centre of shops on Inglewood Ave south of Marine Ave, Redondo Beach (Vons, Phở Huế Ơi) ──────────────────

@@ -327,7 +327,7 @@ def layout(W, roads, service, drives=(), median_w=None, islands=None, crosswalks
     median_w: {a road's name: how wide its median is, where the map's two roadways leave less}.
     islands: {a road's name: [(one end, the other end)]}: the raised islands in its middle lane, as two points each.
     crosswalks: [(one end, the other end)]: crosswalks the map does not have, each a line across a street."""
-    use = collections.defaultdict(list); ISLE.clear()
+    use = collections.defaultdict(list); ISLE.clear(); PARKWAYS = []                  # (PARKWAYS, round 9 sides: the grass strips between kerb and walk, as bands)
     for ri, r in enumerate(roads):
         for k, n in enumerate(r['nd']): use[n].append((ri, k))
     bands, polys, corners, marks, figures, poles, signs, medians = [], [], [], [], [], [], [], []
@@ -340,11 +340,14 @@ def layout(W, roads, service, drives=(), median_w=None, islands=None, crosswalks
         if not isinstance(known, (list, tuple)): known = [((None, None, None, None), known, None)]
         k = min(len(r['p']) - 2, len(r['p']) // 2); (ax, az), (bx, bz) = r['p'][k], r['p'][k + 1]; l = math.hypot(bx - ax, bz - az) or 1.0
         mx, mz = (ax + bx) / 2, (az + bz) / 2; nx, nz = -(bz - az) / l, (bx - ax) / l
-        for (xa, xb, za, zb), w, side in known:
+        for row in known:
+            (xa, xb, za, zb), w, side = row[:3]; gs = row[3] if len(row) > 3 else 0.0        # (round 9, sides) a fourth: the grass strip between kerb and walk, m
             if not ((xa is None or xa <= mx) and (xb is None or mx <= xb) and (za is None or za <= mz) and (zb is None or mz <= zb)): continue
             for s in (1, -1):
                 ox, oz = nx * s, nz * s; faces = 'e' if ox > 0.7 else 'w' if ox < -0.7 else 's' if oz > 0.7 else 'n'
-                if side is None or side == faces: r.setdefault('walk', {}).setdefault(s, w)
+                if (side is None or side == faces) and s not in r.get('walk', {}):
+                    r.setdefault('walk', {})[s] = w + gs                           # (what lies behind the kerb: strip and walk, one strip of the tiles — `k` 3 —, its left edge the kerb)
+                    if gs > 0: r.setdefault('strip', {})[s] = gs
 
     audit = collections.Counter()
     NOSES.clear()                                                                 # (round 8, lines2) the divided pairs' beginnings and ends met at a crossing's legs: (a, b, t, k, sgn, point)
@@ -1723,6 +1726,10 @@ def layout(W, roads, service, drives=(), median_w=None, islands=None, crosswalks
                 for p0, p1, low in pieces(c0, c1, drops):
                     band(APRON if low else WALK, r, p0, p1, lambda d: s * hws(r, d, s), lambda d: s * (hws(r, d, s) + (w if not low else max(w, WALKW))), flip=s < 0)
                     if not low and w >= 1.2: runs.append((p0, p1))
+                    gs = (r.get('strip') or {}).get(s, 0.0)
+                    if not low and gs > 0 and len(bands) and bsrc[-1] == ri:          # (round 9, sides) the grass strip, from the kerb gs m in, laid on the walk's strip (the apron across a drive is concrete through it)
+                        nb = len(bands); band(LAWN, r, p0, p1, lambda d: s * hws(r, d, s), lambda d: s * (hws(r, d, s) + gs), flip=s < 0)
+                        if len(bands) > nb: PARKWAYS.append(bands.pop()[1]); bsrc.pop()
             sides[(ri, s)] = runs; audit['kerb m'] += sum(b - a for a, b in keep(L, cutS[s], 0.6))
         # the islands in the middle lane: raised, planted, their ends rounded; two halves, each with its kerb on the lane's side
         ic = next((i for i in range(N) if P[i][0] == 'c'), None)
@@ -1973,7 +1980,21 @@ def layout(W, roads, service, drives=(), median_w=None, islands=None, crosswalks
     WHERE.extend(('crosswalk blocked by a median', round((l[0][0] + l[-1][0]) / 2, 1), round((l[0][1] + l[-1][1]) / 2, 1)) for l in blocked)
     # (round 7) what is planted down a median or on an island stands on its bed: a spot no raised outline holds any more
     bedless = [((x, z), nm) for (x, z), nm in medians if rtree is None or not any(raised[i].distance(Point(x, z)) < 0.05 for i in rtree.query(Point(x, z).buffer(0.05)))]   # (on the line between an island's two halves it is on both)
-    return dict(bands=RW['bands'], polys=polys, corners=RW['corners'], walks=RW['walks'], marks=marks, figures=RW['figures'], poles=poles, signs=signs, medians=medians, junctions=junctions, jat=jat, legat=legat, sides=sides, msrc=msrc, audit=audit, use=use, hwf=hwf, steps=steps, car_clear=RW['car_clear'], on_bed=on_bed, bedless=bedless)
+    if PARKWAYS:                                                                  # (round 9, sides) a piece of grass strip on a roadway (the walk there was cut by it) is left out, counted
+        rq = [q for kind, pts in RW['bands'] if kind in (STREET, STREET_BOX) for a, b in zip(pts, pts[1:]) for q in quad(a, b)] + [q for kind, ring in polys for q in valid(ring)]
+        rt = shapely.STRtree([q.buffer(-0.05) for q in rq]) if rq else None; kept = []
+        for pts in PARKWAYS:
+            run = []
+            for a, b in zip(pts, pts[1:]):
+                qs = quad(a, b); bad = rt is not None and any(len(rt.query(q, predicate='intersects')) for q in qs)
+                if bad:
+                    audit['grass strips: pieces on a roadway left out'] += 1
+                    if len(run) > 1: kept.append(run)
+                    run = []
+                else: run = (run or [a]) + [b]
+            if len(run) > 1: kept.append(run)
+        PARKWAYS[:] = kept; audit['grass strips m'] = round(sum(lens([(p[2], p[3]) for p in q])[-1] for q in kept), 1)
+    return dict(bands=RW['bands'], polys=polys, parkways=PARKWAYS, corners=RW['corners'], walks=RW['walks'], marks=marks, figures=RW['figures'], poles=poles, signs=signs, medians=medians, junctions=junctions, jat=jat, legat=legat, sides=sides, msrc=msrc, audit=audit, use=use, hwf=hwf, steps=steps, car_clear=RW['car_clear'], on_bed=on_bed, bedless=bedless)
 
 def stretch_audit(roads, jnode_of):
     """(round 7) the stretch rule's audits, each a list of places [(x, z)]: a kerb that steps sideways by more than

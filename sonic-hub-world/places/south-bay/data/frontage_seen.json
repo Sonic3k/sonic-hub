@@ -11,6 +11,11 @@
   "pale roof": ["#c9c8c2", "#bdbcb6", "#d2d0c8"],
   "tar roof": ["#8e8c87", "#9a9892", "#85837e"]
  },
+ "walks_note": "(round 9, sides) What lies behind each kerb, by street, stretch and side: the walk's width and the grass strip between kerb and walk (both m), each row with its source (`seen: …` or `guess: <rule>`). Moved here whole from world.py WALKS (the first two rows); read by world.py (WALKS, CUTS) for streets.py. A row takes a way of its street by the way's middle point inside its box (null: anywhere) and the side the walk faces (null: both); `cuts` cut the street's ways where its stretch begins and ends. `round9`: a row added in round 9 (SIDES_ROWS=0 leaves those out). Where a hand-built place's ground begins at today's walk's back (amie.js, anza.js), no row widens the walk there.",
+ "walks": [
+  {"street": "Continental Boulevard", "box": null, "side": null, "walk": 1.5, "src": "seen: his photographs of 22/9/2015 (IMG_1783-1786): one flag of 5 ft, scored across"},
+  {"street": "North Nash Street", "box": [null, null, -100.0, 720.0], "side": "w", "walk": 2.5, "src": "seen: his photograph IMG_1787: the west walk under the Green Line about 2.5 m, a strip for the posts and the walk behind it"}
+ ],
  "stretches": [
   {"id": "nash-north", "street": "North Nash Street", "lat": [33.9255, 33.9330], "lon": [-118.3890, -118.3858], "reach": 120,
    "seen": "sv 8/2025 at 33.92838, -118.38744 looking north (SEEN E)",
