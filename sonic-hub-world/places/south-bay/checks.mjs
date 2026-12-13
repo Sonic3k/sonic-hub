@@ -730,6 +730,7 @@ if (process.env.PART === 'foot') {     // (PART=foot with ROUTES=none: the telep
     { name: 'Spencer by the business park at Earl', at: [3380, 8615.7], ew: true, want: 15.1 }, { name: 'Spencer by the alley', at: [3140, 8616], ew: true, want: 16.2 },
     { name: 'Anza by number 20606', at: [3013, 8839], ew: false, want: 24.4 }].map(q => ({ ...q, k: [] }));
   const mulch = [], beds = [], figs = [], aslant = { n: 0, across: 0 }, decks = [], growing = [], walls = [];
+  const KIT = { grass: [], walk: [], apron: [], ribbons: [], things: [], pads: [] };   // (round 9, sides)
   let faces = 0, wrong = 0; const ends = new Map(), corners = [], parked = new Map(), key = (x, z) => Math.round(x * 20) + ':' + Math.round(z * 20);
   for (const f of fs.readdirSync(new URL('tiles/', dir))) {
     const [ti, tj] = f.replace('.json', '').split('_').map(Number), t = JSON.parse(fs.readFileSync(new URL('tiles/' + f, dir))), o = build.build(t).tile;
@@ -767,6 +768,13 @@ if (process.env.PART === 'foot') {     // (PART=foot with ROUTES=none: the telep
     // the freeways' decks (their lines, how wide either side, how high) and what grows or stands by them: trees, palms, lights
     for (const f of t.f || []) { const n = (f.length - 6) >> 2; for (let i = 0; i + 1 < n; i++) decks.push([f[6 + 4 * i] / 10 + ti * 500, f[7 + 4 * i] / 10 + tj * 500, f[10 + 4 * i] / 10 + ti * 500, f[11 + 4 * i] / 10 + tj * 500, Math.max(f[2], f[3]) / 10, Math.max(f[8 + 4 * i], f[12 + 4 * i]) / 100]); }
     for (const p of t.p || []) if (p[0] <= 2) growing.push([p[1] / 10 + ti * 500, p[2] / 10 + tj * 500, p[0]]);
+    // (round 9, sides) the kit's checks read: the grass strips (`ks`), walks and aprons (`k` 3, 5) as quads, the service ways (`r` kind 1), what stands (`p` 0 1 2 4), the corners' ramp pads (`y` 8)
+    for (const [key, dst] of [['ks', KIT.grass], ['k', null]]) for (const k of t[key] || []) { if (key === 'k' && k[0] !== 3 && k[0] !== 5) continue; const n = (k.length - 1) >> 2; let x = 0, z = 0, pa = null;
+      for (let i = 0; i < n; i++) { x += k[1 + 4 * i]; z += k[2 + 4 * i]; const A = [x / 100 + ti * 500, z / 100 + tj * 500], B = [(x + k[3 + 4 * i]) / 100 + ti * 500, (z + k[4 + 4 * i]) / 100 + tj * 500];
+        if (pa) { const q = [pa[0], A, B, pa[1]]; (dst || (k[0] === 3 ? KIT.walk : KIT.apron)).push(q); } pa = [A, B]; } }
+    for (const r of t.r || []) if (r[1] === 1) { const P = []; for (let i = 2; i + 1 < r.length; i += 2) P.push([r[i] / 10 + ti * 500, r[i + 1] / 10 + tj * 500]); KIT.ribbons.push(P); }
+    for (const p of t.p || []) if ([0, 1, 2, 4].includes(p[0])) KIT.things.push([p[0], p[1] / 10 + ti * 500, p[2] / 10 + tj * 500]);
+    for (const y of t.y || []) if (y[0] === 8) KIT.pads.push([y[1] / 100 + ti * 500, y[2] / 100 + tj * 500]);
     // the decks' parapets, where tilework.js stands them: a side's bit set at both ends of a piece, the deck up 0.25 m
     for (const f of t.f || []) {
       const n = (f.length - 6) >> 2, X = i => f[6 + 4 * i] / 10 + ti * 500, Z = i => f[7 + 4 * i] / 10 + tj * 500, H = i => f[8 + 4 * i] / 100, F = i => f[9 + 4 * i];
@@ -788,6 +796,36 @@ if (process.env.PART === 'foot') {     // (PART=foot with ROUTES=none: the telep
       inMedian = figs.filter(([x, z]) => mulch.some(s => seg(x, z, s) < 1.0) || inBed([x, z])).length;
     ok('a walk is as wide as its street has it: 6 ft at the kerb by the city\'s rule, the big roads\' wider, and what the photographs show where they show it',
       WALKS.every(q => q.w.length >= 2 && Math.abs(med(q) - q.want) < 0.12), WALKS.map(q => `${q.name} ${q.w.length ? med(q).toFixed(2) : '—'} m (${q.want}; ${q.w.length} points)`).join(' · '));
+    { // (round 9, sides) the cross-section's kit, where a row lays it (frontage_seen.json `walks` with a strip): a grass strip of the row's width;
+      // an apron wherever a drive crosses the walk; nothing standing on an apron, on a corner's ramp pad (1 m), or on the walk behind a strip leaving < 1.2 m.
+      // Within the rows' boxes these must be 0; over the whole map the same counts are shown (main 985d82ca: 218 drives with no apron — service ways that cross a walk at a corner or along it —, 8 things on an apron, 3 by a pad)
+      const SEENJ = JSON.parse(fs.readFileSync(new URL('./data/frontage_seen.json', import.meta.url))), rows = (SEENJ.walks || []).filter(q => q.strip);
+      const inBox = ([x, z], b) => !b || ((b[0] == null || x >= b[0]) && (b[1] == null || x <= b[1]) && (b[2] == null || z >= b[2]) && (b[3] == null || z <= b[3])), inRows = p => rows.some(q => inBox(p, q.box));
+      const faces = q => { const nx = q[3][0] - q[0][0], nz = q[3][1] - q[0][1], l = Math.hypot(nx, nz) || 1; return nx / l > 0.7 ? 'e' : nx / l < -0.7 ? 'w' : nz / l > 0.7 ? 's' : 'n'; };
+      const per = rows.map(q => { const g = KIT.grass.filter(g => inBox([(g[0][0] + g[2][0]) / 2, (g[0][1] + g[2][1]) / 2], q.box) && (!q.side || faces(g) === q.side)); const m = g.reduce((s, g) => s + Math.hypot(g[1][0] - g[0][0], g[1][1] - g[0][1]), 0), w = g.map(g => Math.hypot(g[3][0] - g[0][0], g[3][1] - g[0][1])).sort((a, b) => a - b)[g.length >> 1];
+        return { q, m, w }; });
+      ok('a grass strip lies between kerb and walk wherever a row says one, as wide as the row says', per.every(e => e.m >= 20 && Math.abs(e.w - e.q.strip) < 0.12), per.map(e => `${e.q.street} ${e.q.side || 'both'} ${e.m.toFixed(0)} m, ${e.w ? e.w.toFixed(2) : '—'} (${e.q.strip})`).join(' · ') || 'no row');
+      const inQ = ([x, z], q) => { let c = false; for (let i = 0, j = 3; i < 4; j = i++) { const [xi, zi] = q[i], [xj, zj] = q[j]; if ((zi > z) !== (zj > z) && x < (xj - xi) * (z - zi) / ((zj - zi) || 1e-9) + xi) c = !c; } return c; };
+      const grid = new Map(), cell = 10, put = (q, kind) => { const xs = q.map(p => p[0]), zs = q.map(p => p[1]); for (let gx = Math.floor(Math.min(...xs) / cell); gx <= Math.floor(Math.max(...xs) / cell); gx++) for (let gz = Math.floor(Math.min(...zs) / cell); gz <= Math.floor(Math.max(...zs) / cell); gz++) { const k = gx + ':' + gz; (grid.get(k) || grid.set(k, []).get(k)).push([q, kind]); } };
+      for (const q of KIT.walk) put(q, 'w'); for (const q of KIT.apron) put(q, 'a'); for (const q of KIT.grass) put(q, 'g');
+      const at = (p, kind) => (grid.get(Math.floor(p[0] / cell) + ':' + Math.floor(p[1] / cell)) || []).filter(([q, k]) => k === kind && inQ(p, q)).map(([q]) => q);
+      let noApron = 0, noApronIn = 0; const seen2 = new Set();
+      for (const P of KIT.ribbons) for (let i = 0; i + 1 < P.length; i++) { const L = Math.hypot(P[i + 1][0] - P[i][0], P[i + 1][1] - P[i][1]), n = Math.max(1, Math.ceil(L / 0.5));
+        for (let s = 0; s <= n; s++) { const p = [P[i][0] + (P[i + 1][0] - P[i][0]) * s / n, P[i][1] + (P[i + 1][1] - P[i][1]) * s / n]; if (!at(p, 'w').length) continue;
+          const key = Math.round(p[0]) + ':' + Math.round(p[1]); if (seen2.has(key)) continue; seen2.add(key);
+          let ap = false; for (const dx of [-1, 0, 1]) for (const dz of [-1, 0, 1]) if (at([p[0] + dx, p[1] + dz], 'a').length) ap = true;
+          if (!ap) { noApron++; if (inRows(p)) noApronIn++; } } }
+      const R = { 0: 0.2, 1: 0.25, 2: 0.08, 4: 0.03 }; let onApron = 0, onApronIn = 0, byPad = 0, byPadIn = 0, behind = 0;
+      for (const [k, x, z] of KIT.things) { const r = R[k], ring = [[x, z], [x + r, z], [x - r, z], [x, z + r], [x, z - r]];
+        if (ring.some(p => at(p, 'a').length)) { onApron++; if (inRows([x, z])) onApronIn++; }
+        if (KIT.pads.some(([px, pz]) => Math.hypot(px - x, pz - z) < 1 + r)) { byPad++; if (inRows([x, z])) byPadIn++; }
+        if (!at([x, z], 'g').length) { const w = at([x, z], 'w')[0]; if (w && (grid.get(Math.floor(x / cell) + ':' + Math.floor(z / cell)) || []).some(([q, kk]) => kk === 'g' && Math.min(...q.map(p => Math.hypot(p[0] - x, p[1] - z))) < 4)) {   // on the walk behind a strip: the room left from its face to the walk's back
+          const bx = (w[2][0] + w[3][0]) / 2, bz = (w[2][1] + w[3][1]) / 2, ax = (w[0][0] + w[1][0]) / 2, az = (w[0][1] + w[1][1]) / 2, l = Math.hypot(bx - ax, bz - az) || 1, o = ((x - ax) * (bx - ax) + (z - az) * (bz - az)) / l;
+          if (l - o - r < 1.2) behind++; } } }
+      ok('where a row lays a strip: an apron wherever a drive crosses the walk', noApronIn === 0, `${noApronIn} in the rows' stretches; over the map ${noApron}`);
+      ok('where a row lays a strip: no tree, palm, light or sign post on a drive\'s apron or by a corner\'s ramp pad, none on the walk behind a strip leaving less than 1.2 m', onApronIn === 0 && byPadIn === 0 && behind === 0,
+        `on an apron ${onApronIn} (map ${onApron}), by a pad ${byPadIn} (map ${byPad}), on the walk behind a strip ${behind}`);
+    }
     ok('a walk is scored across its own line, also on a street that runs aslant on the map', aslant.n >= 12 && aslant.across >= 0.95 * aslant.n, `${aslant.across} of ${aslant.n} faces of Continental's walks have a joint running straight across`);
     ok('Continental\'s figs stand in its median, in a bed of mulch (his photographs of 2015)', (mulch.length > 20 || beds.length > 0) && inMedian >= 15, `${inMedian} figs down the median's ${mulch.length} points and in ${beds.length} beds of it cut where it met a roadway`); }
   { const width = q => { const a = q.k.filter(v => v < 0), b = q.k.filter(v => v > 0); return a.length && b.length ? b.reduce((s, v) => s + v, 0) / b.length - a.reduce((s, v) => s + v, 0) / a.length : NaN; };

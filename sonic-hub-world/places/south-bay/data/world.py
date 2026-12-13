@@ -437,7 +437,7 @@ def build(W, bounds):
             if b <= a or off_(HT.height(r['hp'], a)) > 0.25 or off_(HT.height(r['hp'], b)) > 0.25: continue
             (ax, az), i = at(r['p'], r['cl'], a); (bx, bz), _ = at(r['p'], r['cl'], b); ux, uz = unit(bx - ax, bz - az); wl, wr = tw / 2 + shl, tw / 2 + shr
             GROUND_DECKS.append(([(ax + uz * wl, az - ux * wl), (bx + uz * wl, bz - ux * wl), (bx - uz * wr, bz + ux * wr), (ax - uz * wr, az + ux * wr)], 0))
-    S = ST.layout(W, roads, service, DRIVES + [m[:3] for m in MOUTHS], MEDIAN_W, ISLANDS, CROSSWALKS, WALKS, MEDIANS, decks=GROUND_DECKS)
+    S = ST.layout(W, roads, service, DRIVES + [m[:3] for m in MOUTHS], MEDIAN_W, ISLANDS, CROSSWALKS, WALKS, MEDIANS, decks=GROUND_DECKS, centres=CENTRES)
     # each signal's yellow, per junction and group: the longest its approaches' posted speeds ask (the map's maxspeed, else
     # the class's: ROAD) — CA MUTCD Table 4D-101.b(CA), YELLOW_BY_MPH (index.json `yellow`; engine/world/signals.js)
     YELLOW.clear()
@@ -1449,10 +1449,22 @@ def build(W, bounds):
             own = lambda x, z: ESA_BLOCK[0] < x < ESA_BLOCK[1] and ESA_BLOCK[2] < z < ESA_BLOCK[3]
             every = 12.0 + (seed >> 8) % 7
             for side in (1, -1):
+                trow = side_row(r, side, STREET_TREES)                                 # (round 9, sides) a row's street trees stand in the grass strip, in place of the street's own rule on that side
                 for a, b in S['sides'].get((ri, side), ()):
                     seg = sub(p, cl, a, b)
                     if len(seg) < 2: continue
-                    if species >= 0 and r['cls'] != 'motorway':
+                    if trow is not None:
+                        gs = (r.get('strip') or {}).get(side, 0.0); o_ = max(gs / 2, ST_TREE_IN) if gs > 0 else ST_TREE_IN
+                        line = offset(seg, r.get('sh', 0.0) + side * (r['hw'] + o_)); ll_ = lens(line); d = trow.get('first', trow['every'] / 2) if a == min(q[0] for q in S['sides'][(ri, side)]) else trow['every'] / 2
+                        while d < ll_[-1] - 1.5:
+                            if d >= 1.5:
+                                (x, z), _ = at(line, ll_, d); hh = h32('t', round(x), round(z))
+                                if not paved(x, z, 0.8) and not own(x, z):
+                                    if trow['kind'] == 'palm': point('p', x, z, [0, int((trow.get('h', 11 + hh % 70 / 10.0)) * 10)], [1])
+                                    else: kk = TREE_KINDS[trow['kind']]; point('p', x, z, [kk, tree_size(kk, hh)], [0])
+                                    counts['street trees a row plants'] += 1
+                            d += trow['every']
+                    elif species >= 0 and r['cls'] != 'motorway':
                         back = offset(seg, r.get('sh', 0.0) + side * (r['hw'] + ST.side_of(r, side)[1] + TREE_BACK.get(r['name'], 1.6))); bl = lens(back); d = 5.0 + (seed >> 4) % 6
                         while d < bl[-1] - 3:
                             (x, z), _ = at(back, bl, d); hh = h32('t', round(x), round(z))
@@ -3106,6 +3118,27 @@ DRIVES.append(('Emerald Street', (4307.8, 9009.5), 6.4))
 # drawn (these rules put the walk at the kerb), nor Emerald's yellow middle line (a quiet street of two lanes has none here).
 WIDTHS['Amie Avenue'] = [((4150.0, 4290.0, 8600.0, 9450.0), 12.3, 'qbfp')]   # (only the way by the house: other ways of that name lie kilometres north)
 WIDTHS['Emerald Street'] = WIDTHS['Emerald Street'] + [((3810.0, 4330.0, 8990.0, 9040.0), 12.9, 'qbfp')]
+STREET_TREES = {}                                                                  # (round 9, sides) frontage_seen.json `street_trees`: {street: [(box, side, row)]} — a kind (palm, fig, round, gum) and a spacing along the stretch, in the grass strip
+for _q in SIDES.get('street_trees', ()):
+    if SIDES_ON: STREET_TREES.setdefault(_q['street'], []).append((tuple(_q['box']) if _q.get('box') else (None, None, None, None), _q.get('side'), _q))
+TREE_KINDS = {'fig': 0, 'round': 1, 'gum': 2}
+ST_TREE_IN = 0.75                                                                  # m from the kerb's face to a street tree's trunk where its strip is narrow: its face 0.45 m behind the kerb (standing.py KERB_CLEAR) and a trunk of 0.2 m, + 0.1
+def side_row(r, side, table):
+    """(round 9, sides) the row of `table` ({street: [(box, side, row)]}) that takes road r's side (+1 right, -1 left): the
+    way's middle point in its box, the side its walk faces (n, s, e, w; None both) — as streets.py takes WALKS rows"""
+    rows = table.get(r['name'])
+    if not rows or len(r['p']) < 2: return None
+    k = min(len(r['p']) - 2, len(r['p']) // 2); (ax, az), (bx, bz) = r['p'][k], r['p'][k + 1]; l = math.hypot(bx - ax, bz - az) or 1.0
+    mx, mz = (ax + bx) / 2, (az + bz) / 2; ox, oz = -(bz - az) / l * side, (bx - ax) / l * side
+    faces = 'e' if ox > 0.7 else 'w' if ox < -0.7 else 's' if oz > 0.7 else 'n'
+    for (xa, xb, za, zb), sd, row in rows:
+        if (xa is None or xa <= mx) and (xb is None or mx <= xb) and (za is None or za <= mz) and (zb is None or mz <= zb) and (sd is None or sd == faces): return row
+    return None
+CENTRES = {}                                                                       # (round 9, sides) frontage_seen.json `paint`: the middle lines rows ask for on quiet streets
+for _q in SIDES.get('paint', ()):
+    if SIDES_ON and _q.get('line'): CENTRES.setdefault(_q['street'], []).append((tuple(_q['box']) if _q.get('box') else (None, None, None, None), _q['line']))
+for _q in SIDES.get('drives', ()):                                                  # (round 9, sides) frontage_seen.json `drives`: ways in the map does not have — the walk drops, the kerb opens (as DRIVES)
+    if SIDES_ON: DRIVES.append((_q['street'], tuple(_q['at']), _q['width']))
 for _q in SIDES['walks']:                                                          # (round 9, sides) a walks row's own cuts
     if (SIDES_ON or not _q.get('round9')) and _q.get('cuts'): CUTS[_q['street']] = CUTS.get(_q['street'], []) + [tuple(c) for c in _q['cuts']]
 CUTS['Emerald Street'] = CUTS['Emerald Street'] + [(4330.0, 9016.3)]   # (east of the lot's drive and the house next door it is not measured: the tiles' own width, as before)

@@ -304,7 +304,7 @@ def laid_edge(r, d, s):
     if d < t0 and r['tz'][0]: return r['ee'][0][k] + (own - r['ee'][0][k]) * ease(max(0.0, d) / t0)
     if d > L - t1 and r['tz'][1]: return r['ee'][1][k] + (own - r['ee'][1][k]) * ease(max(0.0, L - d) / t1)
     return own
-def layout(W, roads, service, drives=(), median_w=None, islands=None, crosswalks=(), walks=None, medians_known=None, decks=()):
+def layout(W, roads, service, drives=(), median_w=None, islands=None, crosswalks=(), walks=None, medians_known=None, decks=(), centres=None):
     """→ what the streets are made of, and what the routes need to know of them:
       bands    [(kind, [(x, z, lx, lz, rx, rz)])]   strips: the road's own line under each point (to cut the strip into
                                             tiles by), then the strip's left and right edge there, looking along the
@@ -348,6 +348,14 @@ def layout(W, roads, service, drives=(), median_w=None, islands=None, crosswalks
                 if (side is None or side == faces) and s not in r.get('walk', {}):
                     r.setdefault('walk', {})[s] = w + gs                           # (what lies behind the kerb: strip and walk, one strip of the tiles — `k` 3 —, its left edge the kerb)
                     if gs > 0: r.setdefault('strip', {})[s] = gs
+
+    # (round 9, sides) the middle lines a row asks for on a quiet street (frontage_seen.json `paint`): {street: [(box,
+    # line)]}, a way taken by its middle point — 'yellow', 'double yellow', 'broken yellow'
+    for r in roads:
+        for (xa, xb, za, zb), line in (centres or {}).get(r['name'], ()):
+            if len(r['p']) < 2 or 'centre' in r: continue
+            k = min(len(r['p']) - 2, len(r['p']) // 2); mx, mz = (r['p'][k][0] + r['p'][k + 1][0]) / 2, (r['p'][k][1] + r['p'][k + 1][1]) / 2
+            if (xa is None or xa <= mx) and (xb is None or mx <= xb) and (za is None or za <= mz) and (zb is None or mz <= zb): r['centre'] = line
 
     audit = collections.Counter()
     NOSES.clear()                                                                 # (round 8, lines2) the divided pairs' beginnings and ends met at a crossing's legs: (a, b, t, k, sgn, point)
@@ -1649,6 +1657,14 @@ def layout(W, roads, service, drives=(), median_w=None, islands=None, crosswalks
             for c0, c1 in zip(cuts, cuts[1:]):
                 mid = (c0 + c1) / 2; out.append((c0, c1, any(z[0] <= mid <= z[1] for z in zones)))
             return out
+        if quiet and r.get('centre'):                                              # (round 9, sides) a quiet street whose row says it has a middle line: between its two ways (CA MUTCD 2014 3B.01, from memory, not read)
+            for i in range(1, N):
+                if P[i - 1][0] != 'b' or P[i][0] != 'f': continue
+                for c0, c1 in keep(L, cutM, 2.0):
+                    if r['centre'] == 'double yellow': paint(YEL, 11, r, c0, c1, e[i] - 0.12, 'centre'); paint(YEL, 11, r, c0, c1, e[i] + 0.12, 'centre')
+                    elif r['centre'] == 'broken yellow': paint(YEL_DASH, 11, r, c0, c1, e[i], 'centre')
+                    else: paint(YEL, 11, r, c0, c1, e[i], 'centre')
+                    audit['middle lines a row asks for on quiet streets m'] += round(c1 - c0, 1)
         if not quiet and r['cls'] != 'motorway_link':
             for i in range(1, N):
                 x = e[i]; a, b = P[i - 1], P[i]; da, db = a[0], b[0]

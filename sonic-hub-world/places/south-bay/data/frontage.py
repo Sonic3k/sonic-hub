@@ -38,6 +38,7 @@ from shapely.ops import unary_union
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 SEEN = json.load(open(os.path.join(HERE, 'frontage_seen.json')))
+SIDES_ON = os.environ.get('SIDES_ROWS', '1') == '1'                 # (round 9, sides) 0: the rows added in round 9 left out
 LAT0, LON0 = 33.92290, -118.39500
 KX = math.cos(math.radians(LAT0)) * 111320.0; KZ = 110574.0
 DETAIL_M = 60.0                     # F: full detail within this of a route offered or a place of the atlas (the brief's corridor)
@@ -248,6 +249,23 @@ class Frontage:
                         if k == 0 and r['area'] < 40: k = 14
                         r['kind'], r['why'] = self.classify(r, neigh=k)
         for r in self.rows: self.facts(r)
+        for r in self.rows: self.as_seen(r)
+
+    def as_seen(self, r):
+        """(round 9, sides) a building as seen from the street: frontage_seen.json `buildings` {map id: row} over what the
+        map and the stretch gave — kind, storeys, walls, roof shape, roof colour, each from the row with its source"""
+        row = SEEN.get('buildings', {}).get(str(r['id']))
+        if row is None or (not SIDES_ON and row.get('round9')): return
+        why = row['src']; pal = SEEN['palette']
+        def col(v):
+            if v in pal: return int(pal[v][r['seed'] % len(pal[v])][1:], 16)
+            return rgb(v)
+        if row.get('kind') in K: r['kind'], r['why'] = K[row['kind']], 'row: ' + why; self.facts(r)       # (its kind's own numbers first, then the row's)
+        if row.get('storeys'): r['levels'], r['levels_src'] = int(row['storeys']), 'row: ' + why
+        if row.get('roof') in ROOFS: r['roof'], r['roof_src'] = ROOFS.index(row['roof']), 'row: ' + why
+        if row.get('roof_colour') and col(row['roof_colour']) >= 0: r['roof_rgb'], r['roof_rgb_src'] = col(row['roof_colour']), 'row: ' + why
+        if row.get('walls') and col(row['walls']) >= 0: r['wall_rgb'], r['wall_rgb_src'] = col(row['walls']), 'row: ' + why
+        self.audit['buildings as seen from the street, by a row of their own'] += 1
 
     def facts(self, r):
         """A: the row's numbers (each from the map or guessed, saying by what)"""
