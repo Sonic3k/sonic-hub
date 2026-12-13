@@ -1194,6 +1194,7 @@ def build(W, bounds):
         # shoulders —, and the lanes' edges apart from the deck's: a lane added or dropped tapers as a lane, on its own
         # side, at 50:1 (HDM 504.2(3)); the other lanes keep their 3.66 m. TLl, TRl: the lanes' edges drawn in)
         TL, TR = [0.0] * len(pp), [0.0] * len(pp); TLl, TRl = [0.0] * len(pp), [0.0] * len(pp)
+        med_k = [bool(r.get('xs')) and XS.median_at(r, cl[k] * r['cl'][-1] / (cl[-1] or 1.0))[1] for k in range(len(pp))]   # (xsec5: the points whose left edge is a paved median's middle)
         def ends_w(q, d):                                                          # (deck left, lanes left, lanes right, deck right: metres from the MAP's line)
             if q.get('xs'):
                 s_ = XS.shift_at(q, d); sl_, _ = XS.median_at(q, d); t_ = q['xs']['tw'] / 2
@@ -1221,7 +1222,7 @@ def build(W, bounds):
                 Lt = min(DECK_TAPER * max(dl, dr, ll, lr), 0.8 * cl[-1])
                 for k in range(len(pp)):
                     s = cl[k] if e == 0 else cl[-1] - cl[k]
-                    if s < Lt: f_ = 1 - s / Lt; TL[k] = max(TL[k], dl * f_); TR[k] = max(TR[k], dr * f_); TLl[k] = max(TLl[k], ll * f_); TRl[k] = max(TRl[k], lr * f_)
+                    if s < Lt: f_ = 1 - s / Lt; TL[k] = TL[k] if med_k[k] else max(TL[k], dl * f_); TR[k] = max(TR[k], dr * f_); TLl[k] = max(TLl[k], ll * f_); TRl[k] = max(TRl[k], lr * f_)   # (xsec5: a paved median's edge is the middle itself — both directions reach it, xsec.median_at —, never tapered in from the way it runs on from: from a way that merged from the median's side it left a slit of up to 1.8 m to the other direction's deck over 60 m at (2383, 193). terminal_sides' yields to a ramp beside still draw it in)
                 counts['bridges: decks narrowed where they run on into a narrower one'] += 1
         if r.get('xs'):                                                            # (xsec5: a freeway's lanes' edges drawn in from xsec.lane_in — the one description of the lane taper, which the median's middle is measured from too)
             for k in range(len(pp)): TLl[k], TRl[k] = XS.lane_in(r, cl[k] * r['cl'][-1] / (cl[-1] or 1.0))   # (the drawn line's length to the map's: resampled, it cuts the corners)
@@ -1326,7 +1327,6 @@ def build(W, bounds):
             lp_, wl_h, wr_h = xs_laid(r, pp, cl, Nn)                                 # (xsec4: the one reader of where the deck lies — sgrid's too)
             for k in range(len(pp)):
                 PX[k], PZ[k] = lp_[k]
-                if md_[k][1]: TL[k] = 0.0                                          # (xsec5: a paved median's edge is the middle itself — both directions reach it, xsec.median_at —, never drawn in: a deck taper there, from the way it runs on from (a way that merged from the median's side), left a slit to the other direction's deck)
                 tl_ = max(0.0, wl_h - (t_ + md_[k][0] - TL[k])); tr_ = max(0.0, wr_h - (t_ + xs_['shr'] - TR[k]))
                 Wd_, ta_, tb_ = int(round(wl_h * 10)) + int(round(wr_h * 10)), min(255, int(round(tl_ * 10))), min(255, int(round(tr_ * 10)))
                 if ta_ + tb_ > Wd_ - 1: crossed.add(k)
@@ -1417,7 +1417,7 @@ def build(W, bounds):
                         if w is None:
                             counts['bridges: deck ends not squared: no room for it in the piece'] += 1
                             if XS.ON and r.get('xs'):                                    # (xsec: … and not squared, it still reaches past the joint: bench #42, I-405 north at (3887, 4179), a 2-point piece between two)
-                                k_e = len(row) - 1 if e else 0; row[k_e] = (op_ or reach_pt(k, i, j, w1)) + row[k_e][2:]
+                                k_e = len(row) - 1 if e else 0; row[k_e] = reach_pt(k, i, j, w1) + row[k_e][2:]   # (xsec5: an end not squared — no room for the point 2 m back — keeps the reach even where a shared row was found: its last segment's own slant squared it, 11° off the other piece's at (4162.7, 4429.6), a fold and a wedge (scratch bake a2))
                             continue
                         d = cl[k] - math.hypot(*w) / 10 if e else cl[k] + math.hypot(*w) / 10
                         q = [row[e][0] - w[0], row[e][1] - w[1], int(round((HT.height(r['hp'], d) if r['hp'] else 0.0) * 100)), (row[e][3] & nb_[3] & 255 & ~16) | (row[e][3] & ~255)]   # (its bits those both its neighbours have: each of the two segments then has a parapet, a wall, a bridge, exactly where the one segment had — with the end's bits a ramp's first 2 m stood a parapet each side inside the freeway's lanes)
@@ -3413,6 +3413,7 @@ def xsec_audit(tiles, roads):
         if term:
             n_t += 1
             if st > 0.15: n_tstep += 1
+    XSEC_STEPS.sort()                                                              # (xsec5: one stated order — x, z —, whatever order the joins came in)
     XSEC_AUDIT['joins of two ways of one road end to end'] = n_j
     XSEC_AUDIT['joins: the edge that runs on (deck or lanes) steps > 0.15 m'] = n_step
     XSEC_AUDIT['joins with no third way: the other edge steps > 0.15 m'] = n_other
@@ -3930,6 +3931,8 @@ def gore_aprons(tiles, counts):
         if (i, j) not in tiles: continue
         out = [len(rows)]
         for (mx, mz), hm, (qx, qz), hq in rows: out += [int(round((mx - i * T) * 10)), int(round((mz - j * T) * 10)), int(round((hm - 0.01) * 100)), int(round((qx - i * T) * 10)), int(round((qz - j * T) * 10)), int(round((hq - 0.01) * 100))]
+        rw_ = XS.BY_ID.get(Tm['ramp']['way'])                                        # (xsec5, G: the gore paved as its ramp is — asphalt where the ramp is asphalt (freeway.json surface), concrete else: a flag after the rows, tilework.js; it was concrete always)
+        out.append(1 if rw_ is not None and rw_.get('xs', {}).get('surface') == 'asphalt' else 0)
         tiles[(i, j)].setdefault('ga', []).append(out)
         poly = SPolygon([r_[0] for r_ in rows] + [r_[2] for r_ in rows][::-1]).buffer(0)
         GORES.append((poly, (i, j), len(tiles[(i, j)]['ga']) - 1)); n_ += 1

@@ -257,6 +257,9 @@ def describe(t):
     ka = next((k for k in range(n) if gout[k] > 0.0), None)                             # the taper's end: the ramp's outer edge out of the main's lanes
     kb = next((k for k in range(n) if gap[k] >= 0.0), None)                             # the theoretical gore
     kn = next((k for k in range(n) if gap[k] >= NOSE_GAP), None)                        # the physical nose
+    if t.get('nose') is not None:                                                      # (xsec5: … as the DESCRIPTION has it — world.py found it there (terminal_sides, terminals_whole: the first row whose lanes are NOSE_GAP apart, measured on r's normal) and stopped the rows at it; measured again here on the main edge's own normal from rows rounded to 0.1 m, the last row read 6.95–6.99 m and the nose "not described" at 6 terminals with the rule on)
+        kd = next((k for k in range(n) if list(R[k]) == list(t['nose'])), None)
+        if kd is not None: kn = kd
     if kb is None: return None, 'the ramp\'s lanes never come out of the main road\'s'
     if ka is None or ka > kb: ka = kb
     short = kn is None

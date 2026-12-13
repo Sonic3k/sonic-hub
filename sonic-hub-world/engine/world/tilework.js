@@ -581,7 +581,8 @@ export function makeBuilder() {
        lane edge x, z (dm), h (cm), ramp lane edge x, z, h)] — 1 cm under the decks' own surfaces, the shoulders' dark */
     for (const g of t.ga || []) {
       const n = g[0], P = (k, e) => [g[1 + 6 * k + 3 * e] / 10, g[3 + 6 * k + 3 * e] / 100 + Y.street + 0.012, g[2 + 6 * k + 3 * e] / 10];
-      for (let k = 0; k + 1 < n; k++) quadX(conc, P(k, 0), P(k + 1, 0), P(k + 1, 1), P(k, 1), 0, 1, 0, CONC.fwy);
+      const surf = g.length > 1 + 6 * n && (g[1 + 6 * n] & 1) ? CONC.asph : CONC.fwy;   // (xsec5: the flag after the rows — its ramp's surface, asphalt or concrete; tiles without it: concrete, as before)
+      for (let k = 0; k + 1 < n; k++) quadX(conc, P(k, 0), P(k + 1, 0), P(k + 1, 1), P(k, 1), 0, 1, 0, surf);
     }
     /* a crash cushion in front of a rail that begins at height facing its traffic (world.py rails_on_outer_edges, the
        nose of a gore): sand barrels about 3 ft across and as high, yellow (Caltrans A81A's plain shape, GUESSED — the

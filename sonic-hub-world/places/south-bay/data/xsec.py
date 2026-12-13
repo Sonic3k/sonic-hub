@@ -120,7 +120,7 @@ def plan(roads):
         AUDIT['carriageways: ' + kind] += 1
     # joins of two ways of one road end to end: which edge runs on (keep: −1 the left, +1 the right)
     links = []
-    for n in set(ins) | set(outs):
+    for n in sorted(set(ins) | set(outs), key=str):                              # (xsec5: in one stated order — a set's order changes from process to process: index.json `xsec_steps` came out in another order from bake to bake)
         a_, b_ = ins.get(n, []), outs.get(n, [])
         for cls in ('motorway', 'link'):
             A = [r for r in a_ if (r['cls'] == 'motorway') == (cls == 'motorway')]; B = [r for r in b_ if (r['cls'] == 'motorway') == (cls == 'motorway')]
