@@ -422,9 +422,10 @@ def build(W, bounds):
             L2 = (bx - ax) ** 2 + (bz - az) ** 2 or 1e-9; t = max(0.0, min(1.0, ((x - ax) * (bx - ax) + (z - az) * (bz - az)) / L2))
             if math.hypot(ax + (bx - ax) * t - x, az + (bz - az) * t - z) < hw + margin: return True
         return False
+    SAME = {}                                                                      # (round 9, sides) a street's ways by its name, for the street trees' test
     def paved(x, z, margin, skip=None):
         for ax, az, bx, bz, hw, tag in seggrid.get((int(math.floor(x / CELL)), int(math.floor(z / CELL))), ()):
-            if tag == skip: continue
+            if tag == skip or (isinstance(skip, frozenset) and tag in skip): continue
             L2 = (bx - ax) ** 2 + (bz - az) ** 2 or 1e-9; t = max(0.0, min(1.0, ((x - ax) * (bx - ax) + (z - az) * (bz - az)) / L2))
             if math.hypot(ax + (bx - ax) * t - x, az + (bz - az) * t - z) < hw + margin: return True
         return False
@@ -1459,7 +1460,7 @@ def build(W, bounds):
                         while d < ll_[-1] - 1.5:
                             if d >= 1.5:
                                 (x, z), _ = at(line, ll_, d); hh = h32('t', round(x), round(z))
-                                if not paved(x, z, 0.8) and not own(x, z):
+                                if not paved(x, z, 0.8, skip=SAME.setdefault(r['name'], frozenset(o['id'] for o in roads if o['name'] == r['name']))) and not own(x, z):   # (its own street's ways do not count: the strip lies within 0.8 m of their kerb by its nature)
                                     if trow['kind'] == 'palm': point('p', x, z, [0, int((trow.get('h', 11 + hh % 70 / 10.0)) * 10)], [1])
                                     else: kk = TREE_KINDS[trow['kind']]; point('p', x, z, [kk, tree_size(kk, hh)], [0])
                                     counts['street trees a row plants'] += 1

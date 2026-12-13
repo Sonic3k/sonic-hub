@@ -38,6 +38,7 @@ export function makeBuilder() {
   const CONC = { walk: [1, 1, 1], gutter: [0.8, 0.8, 0.8], apron: [0.9, 0.9, 0.89], deck: [0.62, 0.62, 0.63], pier: [0.55, 0.55, 0.56], fwy: [0.74, 0.74, 0.73], asph: [0.36, 0.36, 0.37], median: [0.84, 0.84, 0.82], earth: [0.42, 0.5, 0.3], metal: [0.78, 0.79, 0.8], rail: [0.86, 0.86, 0.84], wall: [0.66, 0.66, 0.65], dark: [0.66 * 0.45, 0.66 * 0.45, 0.65 * 0.45] };   // (wall: grey concrete, as every retaining wall, abutment and cut wall SEEN.md A, B shows — no tan; round 7 freeway, was [0.7, 0.68, 0.64]) (dark: a tunnel's walls and ceiling — the wall's concrete × 0.45, GUESSED)   // multiply the sidewalk's concrete (#c6c2b8)
   const CUSH = [1.15, 0.92, 0.32];                                                  // (a crash cushion's barrels: yellow, the concrete's texture multiplied — world.py rails_on_outer_edges)
   const LAWN = hex('#5f7f45');
+  const TURF = hex('#6a8a48'), DRY = hex('#9c9a5e');                                   // (round 9, sides) a grass strip's turf, and its drier patches (GUESSED shades)
   const MULCH = hex('#5a4030');                                                          // bark mulch: a median's bed under its trees
   /* figures painted on the road, in metres: u along the travel they are read from, v to its right. Each a list of
      outlines turning the way a strip's corners do (left start, left end, right end, right start). */
@@ -275,11 +276,11 @@ export function makeBuilder() {
         if (i > 0) {
           const L = Math.hypot(ax - px, az - pz), m = Math.max(1, Math.round(L / 3));
           for (let s = 0; s < m; s++) {
-            const t0 = s / m, t1 = (s + 1) / m, h = hash(Math.round((px + (ax - px) * t0) * 10) + ox * 10, Math.round((pz + (az - pz) * t0) * 10) + oz * 10, 9), f = 0.86 + (h % 1000) / 1000 * 0.24;
+            const t0 = s / m, t1 = (s + 1) / m, h = hash(Math.round((px + (ax - px) * t0) * 10) + ox * 10, Math.round((pz + (az - pz) * t0) * 10) + oz * 10, 9), f = 0.84 + (h % 1000) / 1000 * 0.3, dry = (h >>> 12) % 6 === 0 ? 0.35 : 0;   // (one piece in six drier, yellower)
             const P = (u, v) => [px + (ax - px) * u + ((qx + (bx - qx) * u) - (px + (ax - px) * u)) * v, pz + (az - pz) * u + ((qz + (bz - qz) * u) - (pz + (az - pz) * u)) * v];
             const wd = Math.hypot(bx - ax, bz - az) || 1, e = Math.min(0.45, 0.1 / wd);
             const [a0x, a0z] = P(t0, 0.06 / wd), [a1x, a1z] = P(t1, 0.06 / wd), [b0x, b0z] = P(t0, 1 - e), [b1x, b1z] = P(t1, 1 - e);
-            flat.up(Y.walk + 0.006, LAWN.map((c, j) => c * f * (j === 1 ? 1 : 0.97)), [a0x, a0z, a1x, a1z, b1x, b1z, b0x, b0z], 0, 0, 1);
+            flat.up(Y.walk + 0.006, TURF.map((c, j) => (c * (1 - dry) + DRY[j] * dry) * f), [a0x, a0z, a1x, a1z, b1x, b1z, b0x, b0z], 0, 0, 1);
           }
         }
         px = ax; pz = az; qx = bx; qz = bz;
