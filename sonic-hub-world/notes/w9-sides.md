@@ -57,3 +57,48 @@ on the rows added this round.
   1 m of a corner's ramp pad, or on the walk behind a strip leaving < 1.2 m — 0 within the rows' boxes, the map's
   counts shown. On main's tiles (kitcheck.py): 218 places where a service way crosses a walk with no apron (corners,
   ways along walks — 7 in the box of the two streets, none on them), 8 things on an apron, 3 by a pad.
+
+## 3. Slice 1 built (scratch world-2, then world-4 = the delivered bake, 310ae7e0)
+
+Rows (all `round9`; see frontage_seen.json): walks — Emerald x 3821–4217 both sides and x 4217–4330 south: strip 1.3
+(seen by the home) + walk 1.5 (guess); Amie west Garnet → Emerald and east Garnet → z 8895: strip 1.8 (seen by the
+home) + walk 1.5 (guess). street_trees: a round-headed tree every 15 m in each of those strips (guess). paint: a double
+yellow middle line on Emerald x 3821–4330 (seen: a yellow line; kind and extent guessed). No building row, no drive
+row, no lot row (nothing seen).
+
+- world-2 found a fault of rule b: `paved(x, z, 0.8)` counted the tree's own street (a strip tree stands within 0.8 m of
+  its own kerb by nature): 15 trees of ~65. Fixed (the street's own ways skipped: f01f55ba); world-4: 65.
+- world-4 against main's index: tiles 7_18, 8_17, 8_18 and routes anza-amie, amie-anza-sau-nha differ (Amie's way cut at
+  z 8816, 8895, 9016 for the rows: anza-amie's feel wheelOnStraight 0.882 → 0.983°, yawOnStraight 0.153 → 0.184 °/s —
+  within the limits, a little rougher; amie-anza-sau-nha 1.306 → 1.312). Held routes: main's six exactly. counts: cars at
+  the kerb 26502 → 26498, roads 4202 → 4205, ways cut 7 → 10, street trees a row plants 65, standing: trees moved off a
+  roadway's edge 73 → 85; standing kinds tree n 41519 → 41584, IN/EDGE/WALK 0/0/0; streets: grass strips 975 m, middle
+  lines 472 m, corners whose walk follows the kerb at one width 3916 → 3911 (5 corners now join a 2.8 m walk to a
+  1.8 m one); street_audit "stretches of more than one way" 358 → 359; index.xsec_steps: order only. No audit worse.
+- kitcheck.py on world-4: strips by row — Emerald both 651.7 m at 1.30, Emerald s east of Amie 102.6 m at 1.30, Amie w
+  164.7 m at 1.80, Amie e 61.6 m at 1.80; nothing on the walk behind a strip; map counts as main (218 / 8 / 3).
+- Pictures (scratch pics/: base-*/ = main, w4-*/ = world-4; hours `sang` (9 h, the nearest to midday the page has) and
+  `chieu` (18 h); cmp-w4-*.png): from above, the strip runs green between kerb and walk on both sides, broken by the
+  drives' aprons, trees in it every 15 m, the double yellow line Hawthorne → x 4320; from the driver's eye the street
+  reads as a residential street at last (line, trees both sides casting shade on the road in the afternoon); from the
+  walk, kerb – turf – walk – lot, the trees' trunks in the strip clear of the walk.
+  STILL BARE OR WRONG: the turf is too bright a green in the morning light (to be toned down: tilework.js only); the
+  lots between walk and buildings are the same flat dark green as before (no front lawns, hedges, fences — no row:
+  survey Q1.1/Q2.1); the buildings are the same beige blocks (no row: nothing seen); every tree is the same kind and
+  spacing (guess); the strip stops at the Amie home's corners (amie.js's ground, asked); no street lights (the map has
+  none, none seen); the walk east of x 4330 and south of Emerald on Amie is as before (outside slice 1).
+
+## 4. The browser and the frame on world-4's build (scratch chk-*-4.log)
+
+- Routes part (`PART=routes ROUTES=esa-att,att-anza-1a,att-anza-2a`): 81 of 81.
+- Whole file (`ROUTES=att-hueoi`): 271 of 272 — the three new checks PASS (grass strips by row: Emerald both 652 m at
+  1.30, Emerald s 103 m at 1.30, Amie w 165 m at 1.80, Amie e 62 m at 1.80; aprons: 0 in the rows' stretches, 768 over
+  the map by the page's 0.5 m sampling — kitcheck.py's polygon test says 218; on an apron 0 (map 8), by a pad 0 (map 3),
+  behind a strip 0). The one FAIL: "door · esa-el-segundo-2015: built in the dark" — black 9240 ms beside other heavy
+  jobs; read again alone (`ROUTES=none PART=foot`): 158 of 158, black 5082 ms, PASS.
+- Drive `PART=routes ROUTES=amie-hueoi,anza-amie`: 60 of 60 (main's build: 60 of 60). Frame at most — anza-amie: main
+  170 calls / 580k triangles → 170 / 580k; amie-hueoi: main 228 / 773k → 228 / 784k (ceiling 460 / 1.2 M).
+- wrongfaces.mjs: 3 533 592 faces, 0 wrong.
+- After these runs the turf was toned down (tilework.js colours only: TURF #6a8a48 → #5c7443, DRY #9c9a5e → #8c8a5c;
+  no geometry): it was a bright lawn green in the morning light; looked at again (pics/cmp-w4b.png): it now sits with the
+  lots' ground.
