@@ -139,3 +139,40 @@ row, no lot row (nothing seen).
 - Rule now: that band is ONE plain colour in every bay (SHOP_BAND #3d4f5c, BOARDS' dark slate); names stay on their
   plain boards. No bake (the façade sheet is drawn in the page). Buildings that wear that row map-wide: 1195 (shop 1130,
   strip mall 57, petrol kiosk 8; in the corridor 141).
+- LOOKED at (scratch pics/cmp-shops.png, before = main's façade sheet on the same tiles): on Emerald by Hawthorne
+  (Em-walkS-across-x3900) the shop west of the corner shop wore red / blue / green / gold bays — now one slate band;
+  Em-eyeW-x3890: the orange band of the shop at Hawthorne's corner now slate. Two shops on Hawthorne Blvd (ways
+  442295020, 442269616) show no change: their sign band (tilework, one colour) covers that row.
+
+### 5.3 The lot's front as rows (frontage.py lot_fronts)
+- Reads `lots` {map id: ground lawn/bed/paving, bed m along the wall, path 0…1, drive {at, w}, close {kind, stuff, h},
+  src}; draws the ground between the front edge and the walk's back (found along the front's outward normal) into
+  the tiles' `a` (1 green, 2 concrete, 3 bare = a bed), the closing line into `bl` through the same laying and test as
+  the map's barriers (0.3 m behind the walk). No row → nothing (world-5 = main).
+- Rows of slice 1, guess: 25 apartment blocks of the first row — a 1 m planted bed along the front wall, lawn to the
+  walk; 2 houses — lawn. No path (the builder's door is itself placed by a guess: a path would miss it), no closes
+  (none seen). world-6: 27 rows, 52 areas.
+
+### 5.4 A block's front parts (kit d `parts`, tilework.js, bx[7] bits 64–512; detail only)
+- Already there: balconies (flag 4, slabs and rails), garage doors on houses (flag 2), doors with trim, sign bands and
+  boards in plain letters, roofs by shape — a "tile skirt round a flat roof" IS the mansard shape (roof: mansard with a
+  tile colour), fences/walls/hedges along a line.
+- Added: `carports` (the ground floor's front a dark bay on posts every ~2.8 m under a beam), `stair` (an outside stair
+  of ~0.18 m risers up one end of the front to a gallery along the floor above, its railing, posts), `canopy` (an entry
+  canopy on two posts at the front's middle), `ramp` (a garage's dark mouth at the front — the slope down is not drawn),
+  `name` (a board in plain letters on the wall, from the row; only when SEEN on the building — so none is shown).
+  Cost: boxes and panels, tens of triangles each.
+- Test rows (guess, one each, not spread): carports ES-61, stair ES-67, canopy ES-69; San Bonito (EN-74) 2 storeys
+  (read: listing text, B0) with the garage mouth (guess); Mikado (ES-76) and Castellana II (EN-67) 2 storeys (read).
+- LOOKED at (pics/cmp-parts.png, driver's eye from the far side of Emerald): the stair and gallery read as such; the
+  carports' dark bay reads; the garage mouth on San Bonito reads; the canopy is hardly seen from the road (small,
+  under the tree). WRONG: a block given 2 storeys by a row keeps the map's height (San Bonito 10.2 m → two floors of
+  ~5 m, tall windows; Mikado 8.2, Castellana 8.5 m) — the row needs a height (or the half-sunk garage counted) — asked.
+
+### 5.5 Pictures of the home (pics/cmp-home.png; before = world-4 with main's amie.js; after = world-6)
+- From above: the strip now runs past the home on both streets, red paint on the corners' kerbs; the bank on
+  Emerald is narrower, the fence and sign where they were. From the walk on Amie looking at the entry: kerb – strip –
+  walk – the bank and the gum tree's trunk right at the walk's back; the steps and gate as before (shorter treads).
+  From the walk on Emerald: strip, walk, bank, boulders, the brown fence. STILL WRONG, not mine: the name board on its
+  post shows its letters mirrored from the walk (amie.js's sign: its back face carries the texture reversed) — before
+  and after alike. The grey utility box is not built.
