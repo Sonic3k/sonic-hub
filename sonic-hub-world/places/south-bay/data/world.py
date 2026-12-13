@@ -485,7 +485,7 @@ def build(W, bounds):
                 (ax, az), (bx, bz) = P[k], P[k + 1]
                 for gx in range(int((min(ax, bx) - 30) // 50), int((max(ax, bx) + 30) // 50) + 1):
                     for gz in range(int((min(az, bz) - 30) // 50), int((max(az, bz) + 30) // 50) + 1): stgrid[(gx, gz)].append((r, k))
-    JOINT, PAIRED = {}, {}
+    JOINT, PAIRED = {}, {}; JPT = {}                                           # (JPT, xsec5: a joint's one row — the point both pieces end on)
     def ends_of(q):
         """a structure's line as structure() resamples it, and the unit vectors out of it at its start and its end"""
         qp = resample(q['p'], 6.0); return qp, unit(qp[0][0] - qp[1][0], qp[0][1] - qp[1][1]), unit(qp[-1][0] - qp[-2][0], qp[-1][1] - qp[-2][1])
@@ -1077,6 +1077,9 @@ def build(W, bounds):
                         if over > 0: TL[k] = max(TL[k], min(25.5, over)); fl[k] &= ~1; fl[k] |= 1 << 50 | (4 if q['cls'] == 'motorway' and not XS.ON else 0)
                         if overl > 0: TLl[k] = max(TLl[k], min(25.5, overl))
                         whole = B >= s_k + t_ + r['xs']['shr'] - 0.5
+                    if whole and XS.ON:                                                  # (xsec5: … and its FAR edge within the other's far deck edge — xsec3's test, which stood only in the branch the rule on no longer takes: the 'hidden' rows at (2431.7, −1686…−1730) and (3144.2, 3537.2) reached past the other deck, a hole under a deck not drawn)
+                        Bf = to_r(sq + tq + q['xs']['shr']) if side > 0 else to_r(sq - tq - shl_q)
+                        whole = (s_k + t_ + r['xs']['shr'] <= Bf + 0.05) if side > 0 else (s_k - t_ - shl_k >= Bf - 0.05)
                     if level and whole: fl[k] |= 8
                     if over > 0 or gap < 12.0:
                         P = lambda o: [round(x + Nn[k][0] * o, 1), round(z + Nn[k][1] * o, 1)]
@@ -1263,6 +1266,15 @@ def build(W, bounds):
                 if d + far < theirs - 0.2: fl[i] &= ~(1 if side > 0 else 2)
                 if r.get('xs') and q.get('xs') and r['cls'] == q['cls'] == 'motorway': continue   # (two freeway carriageways xsec.py lays: terminal_sides draws each on its own side of the line between them, exactly — this test, on the map's lines and one width a way, hid a ramp where the freeway's deck was not, round 7)
                 if wl + wr < qwl + qwr and d < mine + theirs: fl[i] |= 4
+                if r.get('xs') and q.get('xs') and XS.ON:                            # (xsec5: two decks xsec.py lays — a ramp beside a freeway it does not meet at a node —: "wholly within" read on the decks AS LAID (lines moved by their shifts, the header's widths), not on the map's lines and one width a way: a 2-lane ramp beside I-405 at (2437, −1690) was left out by the map's lines while its laid deck reached 1.7 m past the freeway's — decks that meet with a gap, 'hidden')
+                    if wl + wr < qwl + qwr and not past:
+                        kq_ = min(len(q['p']) - 2, max(0, bisect.bisect_right(q['cl'], qd) - 1)); vq_ = unit(q['p'][kq_ + 1][0] - q['p'][kq_][0], q['p'][kq_ + 1][1] - q['p'][kq_][1])
+                        sq_, tq_ = XS.shift_at(q, qd), q['xs']['tw'] / 2; cq = (qx - vq_[1] * sq_, qz + vq_[0] * sq_); s_i = XS.shift_at(r, cl[i]) if cl[i] <= r['cl'][-1] else XS.shift_at(r, r['cl'][-1])
+                        cr = (x - uz * s_i, z + ux * s_i); o_ = (cr[0] - cq[0]) * -vq_[1] + (cr[1] - cq[1]) * vq_[0]   # (r's laid middle, metres to q's right of q's laid middle)
+                        same_ = ux * vq_[0] + uz * vq_[1] > 0; rl_, rr_ = r['xs']['tw'] / 2 + XS.median_at(r, cl[i])[0], r['xs']['tw'] / 2 + r['xs']['shr']
+                        lo_, hi_ = (o_ - rl_, o_ + rr_) if same_ else (o_ - rr_, o_ + rl_)
+                        if lo_ >= -(tq_ + XS.median_at(q, qd)[0]) + 0.2 and hi_ <= tq_ + q['xs']['shr'] - 0.2: fl[i] |= 8
+                    continue
                 if wl + wr < qwl + qwr and not past and d + (wl if side > 0 else wr) < theirs - 0.2: fl[i] |= 8   # (alongside it: a point past the other's end is not in it)
         # a deck is drawn as a bridge (its fascia, its soffit 1.6 m under the deck, piers under it: bit 5) where it is more
         # than PIER_UP high and is a bridge — or lies over paving, where no fill can stand (drawn_as_bridge). Lower,
@@ -1355,6 +1367,28 @@ def build(W, bounds):
                     c_ = (abs((ix - tx) * -uz_ + (iz - tz) * ux_), abs(a_ - 3.0))
                     if best is None or c_ < best[0]: best = (c_, [ix, iz])
             return best[1] if best else [int(round(tx + 3 * ux_)), int(round(tz + 3 * uz_))]
+        def one_row(k, i, j):
+            """(xsec5, "one joint, one row" — the conductor's design, notes/w8-xsec4.md §3, §8) the point both pieces of a
+            joint end ON, in the tile's decimetres — or None where the end still reaches past (reach_pt). A tile's edge
+            cutting a way: its own point, the same for both pieces. Two ways of one road end to end (joint_w's pair) with
+            lanes of one width: ONE point for both, rounded once — the map's node moved along the joint's normal by the
+            mean of the two ways' shifts there (their lanes' middles, which the join's eases make one within 0.15 m) —, so
+            both pieces end in the same cross-section: no reach past, no slit, and merge_pieces makes them one piece where
+            their headers agree. Ways of two widths keep the reach: tilework.js draws the lane lines from the row's point
+            (−tw/2 + 3.66 k), so a row shared by two widths cannot be written (LEFT, notes §C)"""
+            if 0 < k < len(pp) - 1: return [int(round((PX[k] - i * T) * 10)), int(round((PZ[k] - j * T) * 10))]
+            key = (r['id'], 0 if k == 0 else 1); pk = PAIRED.get(key); q = rmap_s.get(pk[0]) if pk else None
+            if q is None or not q.get('xs') or not r.get('xs') or abs(q['xs']['tw'] - r['xs']['tw']) > 0.01: return None
+            jk = tuple(sorted([key, pk]))
+            if jk not in JPT:
+                s_q = XS.shift_at(q, 0.0 if pk[1] == 0 else q['cl'][-1]); s_r = XS.shift_at(r, 0.0 if k == 0 else r['cl'][-1])
+                if abs(s_q - s_r) > 0.15: JPT[jk] = None
+                else:
+                    m = (s_q + s_r) / 2; JPT[jk] = (int(round((pp[k][0] + Nn[k][0] * m) * 10)), int(round((pp[k][1] + Nn[k][1] * m) * 10)))
+            g = JPT[jk]
+            if g is None: return None
+            counts['xsec5: joint ends written on one row with the other piece'] += 1
+            return [g[0] - int(round(i * T * 10)), g[1] - int(round(j * T * 10))]
         def flush():
             if cur and len(run) > 1:
                 i, j = cur
@@ -1372,6 +1406,8 @@ def build(W, bounds):
                         if off_(ys[k]) <= HT_UP: continue                                # (on the ground the street's own surface is under it; below it, in a cut, the walls of two pieces meet at the joint as the parapets do)
                         w1 = joint_w(r, pp, cl, k, e)
                         if w1 is None: continue
+                        op_ = one_row(k, i, j) if XS.ON and r.get('xs') else None                # (xsec5: the end ON the joint, on the row both pieces share — before the point 2 m back is put from it, so both ends square to the same cross-section)
+                        if op_: row[e] = op_ + row[e][2:]
                         nb_ = row0[-2] if e else row0[1]; seg = math.hypot(row0[e][0] - nb_[0], row0[e][1] - nb_[1])
                         room = (0.35 if both else 0.8) * seg                             # (never past the point before it; a piece of one segment with a joint at each end gives each a third of it)
                         sx, sz = (row[e][0] - nb_[0]) / max(1e-9, seg), (row[e][1] - nb_[1]) / max(1e-9, seg); L1 = math.hypot(*w1)
@@ -1381,7 +1417,7 @@ def build(W, bounds):
                         if w is None:
                             counts['bridges: deck ends not squared: no room for it in the piece'] += 1
                             if XS.ON and r.get('xs'):                                    # (xsec: … and not squared, it still reaches past the joint: bench #42, I-405 north at (3887, 4179), a 2-point piece between two)
-                                k_e = len(row) - 1 if e else 0; row[k_e] = reach_pt(k, i, j, w1) + row[k_e][2:]
+                                k_e = len(row) - 1 if e else 0; row[k_e] = (op_ or reach_pt(k, i, j, w1)) + row[k_e][2:]
                             continue
                         d = cl[k] - math.hypot(*w) / 10 if e else cl[k] + math.hypot(*w) / 10
                         q = [row[e][0] - w[0], row[e][1] - w[1], int(round((HT.height(r['hp'], d) if r['hp'] else 0.0) * 100)), (row[e][3] & nb_[3] & 255 & ~16) | (row[e][3] & ~255)]   # (its bits those both its neighbours have: each of the two segments then has a parapet, a wall, a bridge, exactly where the one segment had — with the end's bits a ramp's first 2 m stood a parapet each side inside the freeway's lanes)
@@ -1389,7 +1425,7 @@ def build(W, bounds):
                         else: row.insert(1, q)
                         counts['bridges: deck ends squared to the joint they share'] += 1
                         if XS.ON and r.get('xs'):                                        # (xsec: with the cross-section rule on, the two ends' points are the lanes' middles of two ways moved by two shifts, each rounded to decimetres: a sliver of 0.1 m opened at a joint — the bench, I-405 at (2991, 3410), a wheel with no deck. Each end reaches 2 dm past the joint along w: the two overlap, no sliver)
-                            k_e = len(row) - 1 if e else 0; row[k_e] = reach_pt(k, i, j, w) + row[k_e][2:]
+                            k_e = len(row) - 1 if e else 0; row[k_e] = (op_ or reach_pt(k, i, j, w)) + row[k_e][2:]
                     SHEET[0][(i, j)]['f'].append([kind, (1 if bridge else 0) | (2 if r.get('xs', {}).get('surface') == 'asphalt' else 0), int(round(wl_h * 10)), int(round(wr_h * 10)), r['lanes'], int(round(run0[0] * 10))] + [v for q in row for v in q])
         run0 = [0.0]
         for k in range(len(pp) - 1):
@@ -1567,6 +1603,10 @@ def build(W, bounds):
                         if PAIRED.get(ea) != eb: continue
                         fa, fb = F[a][-1], F[b][9]                                  # (the joint's one point: a parapet, hiding, the 3 cm raise where both have it; an abutment, a bridge drawn, no wall where either has; each edge drawn in as the more of the two — the point twice, with its two pieces' normals, was a bow-tie whose half faced down: a hole)
                         fl_ = (fa & fb & 15) | ((fa | fb) & 240) | max((fa >> 8) & 255, (fb >> 8) & 255) << 8 | max((fa >> 16) & 255, (fb >> 16) & 255) << 16
+                        # (xsec5: … and the freeway's bits above 23 — merged again since one joint is one row: a paved median's barrier
+                        # (31) where both have it; the lanes' edges drawn in (32–39, 40–47) as the more of the two; a tunnel's cover,
+                        # a portal (24, 25), the slopes (48, 49), drawn in to a shared line (50) where either has)
+                        fl_ |= (fa & fb & (1 << 31)) | max((fa >> 32) & 255, (fb >> 32) & 255) << 32 | max((fa >> 40) & 255, (fb >> 40) & 255) << 40 | ((fa | fb) & (3 << 24 | 3 << 48 | 1 << 50))
                         F[a] = F[a][:-1] + [fl_] + F[b][10:]
                         ends[a] = ends.get(b, (rb, 1)); F[b] = None; del alive[b]; merged += 1; done = True; break
                     if done: break

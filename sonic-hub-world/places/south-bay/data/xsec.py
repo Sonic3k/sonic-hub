@@ -478,32 +478,6 @@ def plan(roads):
         if r['cls'] == 'motorway': continue
         r['xs']['c'] = 0.0; r['xs'].pop('ease', None); r['xs']['centred'] = True
         if not AUX: r['xs'].pop('aux', None)
-    # (xsec5, round 9) what lies between the two directions: a THIRD carriageway in the median (I-405's one-lane
-    # "I 405 EXPR" way between its two directions at x ≈ 2453, z −1930 … −280, at the height of one of them) is no
-    # median: there each direction keeps its own left shoulder, and no barrier is put down the middle of the third's
-    # lanes (with the median paved through it, its two directions' decks met at a barrier on the third's line, 0.8 m
-    # apart in height — notes/w9-xsec5.md §A)
-    cgrid = collections.defaultdict(list); LAID = {}                            # (each carriageway's line AS LAID — the map's moved by its shift —: a way merging into one direction from the median's side lies between the two only once moved)
-    def laid_pt(w, d):
-        x, z, u = frame(w, d); s = shift_at(w, d); return (x - u[1] * s, z + u[0] * s)
-    for q in car:
-        LAID[q['id']] = lp = [laid_pt(q, d) for d in q['cl']]
-        for k in range(len(lp) - 1):
-            (ax, az), (bx, bz) = lp[k], lp[k + 1]
-            for gx in range(int(min(ax, bx) // 20), int(max(ax, bx) // 20) + 1):
-                for gz in range(int(min(az, bz) // 20), int(max(az, bz) // 20) + 1): cgrid[(gx, gz)].append((q['id'], k))
-    def crosses(A, B, C, D):
-        o = lambda p, q, r_: (q[0] - p[0]) * (r_[1] - p[1]) - (q[1] - p[1]) * (r_[0] - p[0])
-        return (o(A, B, C) > 0) != (o(A, B, D) > 0) and (o(C, D, A) > 0) != (o(C, D, B) > 0)
-    def between(r, q, A, B):
-        seen = set()
-        for gx in range(int(min(A[0], B[0]) // 20), int(max(A[0], B[0]) // 20) + 1):
-            for gz in range(int(min(A[1], B[1]) // 20), int(max(A[1], B[1]) // 20) + 1):
-                for qid, k in cgrid.get((gx, gz), ()):
-                    if qid in (r['id'], q['id']) or (qid, k) in seen: continue
-                    seen.add((qid, k)); w = LAID[qid]
-                    if crosses(A, B, w[k], w[k + 1]): return True
-        return False
     # the median's width after the move, and the left shoulder: paved to the middle where it is no wider than PAVED
     for r in car:
         ds, ms, pt = samples[r['id']]; gaps = []
@@ -512,8 +486,6 @@ def plan(roads):
             if pt[i] is None: gaps.append(None); continue
             q, qd, dist = pt[i]
             g = dist - (r['xs']['tw'] / 2 - shift_at(r, d)) - (q['xs']['tw'] / 2 - shift_at(q, qd))
-            if g <= PAVED:
-                if between(r, q, laid_pt(r, d), laid_pt(q, qd)): g = None; AUDIT['carriageways: median samples with a third carriageway between the two directions (not paved across)'] += 1
             gaps.append(g)
         r['xs']['gap'] = gaps
         if any(g is not None and g <= PAVED for g in gaps): AUDIT['carriageways: with a paved median and its barrier'] += 1

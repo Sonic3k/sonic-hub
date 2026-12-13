@@ -26,6 +26,31 @@ replayed with the detail of each open half metre; probe.py: a box build's carria
   pairing (refs equal: "I 405") found the two directions 10.1 m apart at their lanes' edges (≤ PAVED 12 m), so both
   were paved to the middle and the barrier put there: on the EXPR way's line, and the two decks meeting at it 0.81 m
   apart in height.
-- RULE (xsec.py, the gaps loop): a sample where any other carriageway's line crosses the segment between the two
-  directions' points has no paved median (gap None: each keeps its own left shoulder; the edges' rules then give it
-  its parapet/rail where it drops).
+- RULE 1 — TRIED AND TAKEN OUT (whole bake a1): it took fill_open 5 → 1, but in the EXPR corridor it made terminal
+  paving overlap 1224 → 1246 (all +22 at x 2350–2455, z −750 / −1100 / −1500), folds 2 → 4 ((2455.4, −1511.4) a 15 m
+  "I 405 EXPR" link, (2455.9, −1115.7)), clearances short deck over deck 23 → 24 ((2423.6, −1971.5) 0.13 m) — the
+  EXPR's own decks and links meet I-405's left shoulders there at other heights; what the median is beside a third
+  carriageway at another height is a question of the source data (the map's EXPR ways and their heights), LEFT. The
+  rule as it was tried (xsec.py, the gaps loop): a sample where any other carriageway's LAID line (map + shift) crosses the segment
+  between the two directions' laid lines has no paved median (gap None: each keeps its own left shoulder; the edges'
+  rules then give it its parapet/rail where it drops). Laid, not the map's: at (2386, 168) the EXPR way merging into
+  I-405 S from the median side lies between the two only once moved (map lines: shift −4.99 / +4.16).
+- The 26 points at 0.3–3 m: a LENS at (2377–2389, 155–235) (fill_open's (2388.5, 155.9) and (2377.2, 227.1) are its
+  two ends): the two directions' median edges apart up to 1.8 m over ~60 m. Causes, from the tiles (4_0 f#1/f#13 S,
+  f#18/f#24/f#26 N): (a) median_at held g from the nearest 5 m sample, measured to the other direction's FULL-width
+  lanes: where the other direction's lane count changes (S 4 → 5 at the EXPR's merge) N's half stepped 4.1 → 2.5 m
+  inside one piece; (b) S's 5-lane piece took a deck taper (TL, "drawn in where it runs on from a narrower one") on
+  its median side from the EXPR's deck edge — 1.15 m at its start growing to 2.55 over 65 m.
+- RULE 2: the barrier's foot is the MIDDLE between the two directions' innermost lanes' edges AS DRAWN: median_at
+  measures the other direction at d itself (its line, or the way it runs on into) and corrects by both lane tapers
+  (xsec.lane_in — now THE description of the lane taper; world.py's TLl/TRl for freeways read it); a paved median's
+  edge is never drawn in (TL = 0 there). Box build (2300, 300) ±400: points of the median bit with the other edge within
+  0.3 m 243 of 245 (one 0.75 m at an end (2276.8, 791.4), one 0.22 m); fill_open in the box 2 → 0.
+
+## B2. Decks that meet with a gap, 'hidden'
+- CAUSE (world.py terminal_sides): a ramp's row is left out (bit 3, "wholly within the other deck") when the middle
+  line B lies beyond its near edge; xsec3's added test "and its FAR edge within the other's far deck edge" stands only
+  in the branch for a freeway with the rule OFF (`q['cls'] == 'motorway' and not XS.ON`) — with ON every freeway–ramp
+  pair takes the two-ramps branch, which has no far-edge test: the hidden rows reach past the other deck.
+- RULE: the far-edge test in both branches (ON): left out only if its far edge lies within the other's far deck edge
+  (+ 0.05 m).
