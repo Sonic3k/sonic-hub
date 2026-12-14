@@ -76,6 +76,7 @@ ARTERIAL = ('trunk', 'primary', 'secondary', 'tertiary')
 QUIET = ('residential', 'living_street', 'unclassified')
 NOKERB = ('motorway', 'motorway_link', 'trunk_link')
 STREET, STREET_BOX, GUTTER, WALK, LAWN, APRON, MEDIAN, MEDIAN_GREEN, MEDIAN_MULCH = range(9)    # bands and outlines
+PAINT_ROWS = []                                        # (run 4, sides) frontage_seen.json `paint` rows a junction's paint reads — `stop` (a limit line's place, its lanes, the word's distance), `figure` (an arrow, the word STOP), `mark` (a line) — set by world.py before layout
 STRIP_KIND = {'grass': LAWN, 'grasses': 9, 'earth': 10, 'red pavers': 11, 'dry grass': 12}   # (run 4, sides) what a strip between kerb and walk is (a walks row's strip_kind): the tiles' `ks` kind — tilework.js draws each
 STRIP_NAMES = {v: k for k, v in STRIP_KIND.items()}
 def proj_span(r, a, b):
@@ -1155,6 +1156,10 @@ def layout(W, roads, service, drives=(), median_w=None, islands=None, crosswalks
             l['lineD'] = m if x is None else max(m, x + XW / 2 + 0.2); l['lineA'] = l['lineD']
             if l['arrives'] and ctl and not l['r']['cls'].endswith('_link') and l['r']['cls'] != 'motorway':
                 l['stopd'] = max(m + 0.6, x + XW / 2 + 1.2) if x is not None else max(m + 0.6, min(l['stop'] or 0.0, m + 8.0))
+                r_ = l['r']; (bx_, bz_), _ = at(r_['p'], r_['cl'], r_['cl'][l['k']] + l['sgn'] * l['stopd'])
+                for q in PAINT_ROWS:                                                # (run 4, sides) a row that places this arm's limit line where it was SEEN (its middle within 8 m of the rule's)
+                    if q.get('stop') and q['street'] == r_['name'] and math.hypot(q['stop'][0] - bx_, q['stop'][1] - bz_) < 8.0:
+                        sr, _ = proj_span(r_, q['stop'], q['stop']); l['stopd'] = max(m + 0.3, (sr - r_['cl'][l['k']]) * l['sgn']); l['stop_row'] = q; audit['limit lines a row places'] += 1; break
                 l['lineA'] = l['stopd']; l['ctl'] = ctl
 
     for j in junctions:
@@ -1314,6 +1319,9 @@ def layout(W, roads, service, drives=(), median_w=None, islands=None, crosswalks
             if l['stopd'] is None: continue
             r = l['r']; s = r['cl'][l['k']] + l['sgn'] * l['stopd']; idx, (lo, hi) = arriving(r, l['sgn'])
             if hi - lo < 1.0: continue
+            srow = l.get('stop_row') or {}
+            if srow.get('lanes') == 'inner' and idx:                               # (run 4: the line across its traffic's lane only — the parking strip by the kerb left open, as seen)
+                e_ = lane_edges(r); lo, hi = min(e_[i] for i in idx), max(e_[i + 1] for i in idx)
             def put(s_, off):                                                       # (past the arm's own way's end — a short way at the crossing: on the way the street goes on as — Phelan Ln at Artesia Blvd)
                 r2, s2, sd2 = road_at(r, s_, 1); return on_way(r2, max(0.0, min(r2['cl'][-1], s2)), off * sd2)[0], r2['ri']
             (p0, _), (p1, _) = put(s, lo), put(s, hi); marks.append((WHT, 30, [p0, p1])); audit['limit lines'] += 1
@@ -1322,7 +1330,7 @@ def layout(W, roads, service, drives=(), median_w=None, islands=None, crosswalks
                 for i in idx:
                     mid = (e[i] + e[i + 1]) / 2
                     if r['prof'][i][0] == 'x': mid = (lo + hi) / 2
-                    q, own_ = put(s + l['sgn'] * 2.7, mid); figures.append((STOP, q[0], q[1], math.degrees(math.atan2(u[1], u[0])))); fsrc.append(own_); audit['STOP on the road'] += 1
+                    q, own_ = put(s + l['sgn'] * srow.get('word', 2.7), mid); figures.append((STOP, q[0], q[1], math.degrees(math.atan2(u[1], u[0])))); fsrc.append(own_); audit['STOP on the road'] += 1
                 # (where the sign is looked for: the kerb on the right at its limit line — world.py places it from the drawn
                 # kerb, standing.py; the point here is only where the search begins)
                 q, _ = put(s, 0.0); signs.append((q[0] + rt[0] * (r['hw'] + 1.0), q[1] + rt[1] * (r['hw'] + 1.0), math.degrees(math.atan2(l['d'][1], l['d'][0])), rt, l['d']))
@@ -1335,6 +1343,17 @@ def layout(W, roads, service, drives=(), median_w=None, islands=None, crosswalks
                 poles.append((px, pz, math.degrees(math.atan2(u[1], u[0])), r['hw'] + 0.9, 0 if abs(u[1]) >= abs(u[0]) else 1, j['sig'],
                               dict(u=u, rt=rt, line=(p0, p1), P=l['P'], far=far, ctl=j['ctl'], legs=len(j['legs']), road=r['id'], name=r['name'], cls=r['cls'], v=r.get('v'),
                                    cross=next((l2['r']['name'] for l2 in j['legs'] if l2['r']['name'] and l2['r']['name'] != r['name'] and abs(l2['d'][0] * u[0] + l2['d'][1] * u[1]) < 0.7), ''))))
+
+    # (run 4, sides) figures and lines a row places where they were SEEN (an arrow in a lane, a lane line): on the street's
+    # way nearest the row's point; the figure faces the way its traffic goes (deg, x east, z south)
+    FIG_KIND = {'left arrow': A_LEFT, 'through arrow': A_THRU, 'right arrow': A_RIGHT, 'STOP': STOP}
+    for q in PAINT_ROWS:
+        if q.get('figure') or q.get('mark'):
+            near_ = [(line_dist(q['at'] if q.get('figure') else q['along'][0], r_['p']), ri_) for ri_, r_ in enumerate(roads) if r_['name'] == q['street'] and len(r_['p']) > 1 and not r_['bridge']]
+            if not near_: audit['paint rows with no way near (left out)'] += 1; continue
+            ri_ = min(near_)[1]
+            if q.get('figure'): figures.append((FIG_KIND[q['figure']], q['at'][0], q['at'][1], float(q['facing']))); fsrc.append(ri_); audit['figures a row places'] += 1
+            else: marks.append(({'white': WHT, 'yellow': YEL}[q['mark']], int(q.get('w', 15)), [tuple(p_) for p_ in q['along']])); audit['lines a row places m'] += round(math.hypot(q['along'][1][0] - q['along'][0][0], q['along'][1][1] - q['along'][0][1]), 1)
 
     # ── the crosswalks, painted ──
     for line, style in xings:

@@ -3230,6 +3230,7 @@ def side_row(r, side, table):
     for (xa, xb, za, zb), sd, row in rows:
         if (xa is None or xa <= mx) and (xb is None or mx <= xb) and (za is None or za <= mz) and (zb is None or mz <= zb) and (sd is None or sd == faces): return row
     return None
+ST.PAINT_ROWS[:] = [q for q in SIDES.get('paint', ()) if SIDES_ON and (q.get('stop') or q.get('figure') or q.get('mark'))]   # (run 4, sides) a junction's paint where it was SEEN (streets.py)
 REDKERBS = [q for q in SIDES.get('paint', ()) if SIDES_ON and q.get('kerb') == 'red']   # (round 9, sides) kerbs painted red (frontage_seen.json `paint` rows with `kerb`)
 CENTRES = {}                                                                       # (round 9, sides) frontage_seen.json `paint`: the middle lines rows ask for on quiet streets
 for _q in SIDES.get('paint', ()):
