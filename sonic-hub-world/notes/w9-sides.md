@@ -280,3 +280,9 @@ row, no lot row (nothing seen).
   on a base with its garage mouth. STILL WRONG: San Bonito's walls end at 7.5 m where the map has 10.2 (the survey);
   the cars read better close (lamps, pillars, sloped glass) but from 30 m are still plain boxes; the trees' new forms
   stand nowhere yet (rows only).
+- The browser on world-7's build (with the one-storey mend): routes part 81/81; whole file 272/272 (Amie's frame at
+  most 199 calls / 931k triangles from above at night); wrongfaces 3 678 580 faces, 0 wrong. The two drives (60/60,
+  frame above) ran on the build just before the one-storey mend (a few quads a house).
+- Morning light (pics/cmp-r3-sang.png): the houses on Amie read as one-storey houses — framed windows at a storey's
+  height, a door with its frame, stoop and lamp, a darker base band; the blocks on Emerald with picket rails; the
+  turf, the trees, the double line; the cars close up show lamps, pillars and sloped glass.
