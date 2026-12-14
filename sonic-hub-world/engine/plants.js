@@ -207,8 +207,8 @@ function Acc() {
 }
 
 /* ── the kinds ── */
-const TINT = { pine: lin('#2c4226'), umbrella: lin('#46613a'), lollipop: lin('#55803a'), queen: lin('#7a9a48'), upright: lin('#5f8a3e'), cypress: lin('#3d5a2f'), flowering: lin('#5a2630'), fig: lin('#4f7433'), round: lin('#6d9247'), gum: lin('#8b9f7a'), frond: lin('#74953f'), dead: lin('#a08c64'), shrub: lin('#5d853b'), hedge: lin('#4c7334') };
-const BARK = { pine: lin('#8a5a40'), queen: lin('#a7a39b'), fig: lin('#98959b'), round: lin('#7f6f64'), gum: lin('#c4bdb4'), palm: lin('#84735d') };
+const TINT = { glossy: lin('#3d5f30'), pine: lin('#2c4226'), umbrella: lin('#46613a'), lollipop: lin('#55803a'), queen: lin('#7a9a48'), upright: lin('#5f8a3e'), cypress: lin('#3d5a2f'), flowering: lin('#5a2630'), fig: lin('#4f7433'), round: lin('#6d9247'), gum: lin('#8b9f7a'), frond: lin('#74953f'), dead: lin('#a08c64'), shrub: lin('#5d853b'), hedge: lin('#4c7334') };
+const BARK = { glossy: lin('#b4aea4'), pine: lin('#8a5a40'), queen: lin('#a7a39b'), fig: lin('#98959b'), round: lin('#7f6f64'), gum: lin('#c4bdb4'), palm: lin('#84735d') };
 
 /** a tree with one crown: a trunk, limbs into the leaves, and leaves all the way in — sprays on the crown's skin, sprays
     in its shade behind them (fewer, bigger, darker), under a fig a ceiling of them. Nothing solid stands inside: a lump
@@ -358,8 +358,8 @@ function featherHead(A, o) {
 // (round 9, sides) forms a row may name (frontage_seen.json street_trees `kind`): 0 fig (a wide spreading broadleaf), 1 round (a round-headed
 // broadleaf), 2 gum (a tall eucalyptus), 3 upright (a narrow upright broadleaf), 4 cypress (a dark column), 5 flowering (a small spreading tree in
 // bloom, purple). Palms: one form (palmAt: a fan head, tall and thin by its height). NOT yet: a feather palm, a thick date palm, a pine.
-export const TREE_KINDS = ['fig', 'round', 'gum', 'upright', 'cypress', 'flowering', 'pine', 'umbrella', 'lollipop'];   // (run 4: 6 a tall pine, 7 an umbrella pine, 8 a clipped ball on a stem; the bake's world.py TREE_KINDS and TREE_UNIT_H the same)
-export const TREE_BLOB = { fig: [1, 1, 1], round: [0.85, 1.35, 0.85], gum: [0.72, 2.4, 0.72], upright: [0.6, 1.8, 0.6], cypress: [0.38, 2.9, 0.38], flowering: [0.95, 0.9, 0.95], pine: [1.0, 2.34, 1.0], umbrella: [1.0, 0.95, 1.0], lollipop: [0.9, 1.55, 0.9] };
+export const TREE_KINDS = ['fig', 'round', 'gum', 'upright', 'cypress', 'flowering', 'pine', 'umbrella', 'lollipop', 'glossy'];   // (run 5: 9 a large dense glossy broadleaf on a slim pale trunk — the conductor 18:08)   // (run 4: 6 a tall pine, 7 an umbrella pine, 8 a clipped ball on a stem; the bake's world.py TREE_KINDS and TREE_UNIT_H the same)
+export const TREE_BLOB = { fig: [1, 1, 1], round: [0.85, 1.35, 0.85], gum: [0.72, 2.4, 0.72], upright: [0.6, 1.8, 0.6], cypress: [0.38, 2.9, 0.38], flowering: [0.95, 0.9, 0.95], pine: [1.0, 2.34, 1.0], umbrella: [1.0, 0.95, 1.0], lollipop: [0.9, 1.55, 0.9], glossy: [1.0, 1.15, 1.0] };
 /** what the far blob (painted as a fig) is tinted by to stand for each kind */
 export const TREE_FAR = Object.fromEntries(TREE_KINDS.map(k => [k, TINT[k].map((v, i) => v / TINT.fig[i])]));
 const UNIT = {
@@ -372,6 +372,7 @@ const UNIT = {
   pine: (A, seed) => broadleaf(A, { h: 5.0, r: 1, rv: 1.7, cards: 96, half: 0.44, limbs: 4, trunk: 0.085, tint: TINT.pine, bark: BARK.pine, cell: 'fig', seed, sway: 0.5 }),   // (run 4, the conductor 16:37: a tall pine is a DENSE dark crown, oval-columnar, from a third of its height, 0.4 × it wide)
   umbrella: (A, seed) => umbrella(A, { h: 2.2, r: 1, tint: TINT.umbrella, bark: BARK.pine, seed, sway: 0.7 }),
   lollipop: (A, seed) => lollipop(A, { h: 3.33, r: 1, tint: TINT.lollipop, bark: BARK.round, seed }),
+  glossy: (A, seed) => broadleaf(A, { h: 2.4, r: 1, rv: 0.78, cards: 92, half: 0.33, limbs: 4, trunk: 0.05, tint: TINT.glossy, bark: BARK.glossy, cell: 'fig', seed, sway: 1 }),   // (a 12 m tree: a trunk of ~0.6 m)
 };
 /** a street tree from far, one unit being its crown's radius: a fig's dome of a few big sprays on a short trunk — the
     same leaves as from near, so that a tree does not turn from a ball into a tree as one drives up to it. Stretched

@@ -44,9 +44,11 @@ THING_KIND = {'parking sign': 0, 'speed limit': 1, 'hydrant': 2, 'cabinet': 3, '
 THING_R = {'parking sign': 0.05, 'speed limit': 0.05, 'hydrant': 0.2, 'cabinet': 0.5, 'mailbox': 0.3, 'name board': 0.2, 'pedestal': 0.2}   # (… the room each needs: the clearance tests' radius, m)
 THING_COL = [None, 'grey-green', 'pale', 'white', 'blue', 'cream', 'dark', 'grey', 'sea green']   # (… and its colour: tilework.js SKCOL, the same order; shades GUESSED from the words)
 CLOSE_KIND = {'block wall': 0, 'chain link': 1, 'steel pickets': 2, 'board fence': 3, 'hedge': 4, 'ivy wall': 5, 'white pickets': 6, 'stucco wall': 7, 'split-face wall': 8, 'breeze block': 9, 'cable rail': 10}   # (run 4, sides) what a `closes` row may be (the tiles' `bl` kinds: tilework.js)
-CLOSE_COL = [None, 'tan stucco', 'pinkish tan', 'black', 'white', 'light tan wood', 'dark brown wood', 'cream', 'brick red', 'tan block', 'pale teal', 'red-tipped', 'dark green']   # (… and its colour: tilework.js CLOSE_COL, the same order; shades GUESSED from the words)
+CLOSE_COL = [None, 'tan stucco', 'pinkish tan', 'black', 'white', 'light tan wood', 'dark brown wood', 'cream', 'brick red', 'tan block', 'pale teal', 'red-tipped', 'dark green', 'pinkish tan stucco']   # (… and its colour: tilework.js CLOSE_COL, the same order; shades GUESSED from the words)
 PART_BIT = {'carports': 64, 'stair': 128, 'canopy': 256, 'ramp': 512}
-MAKE_BIT = {'garages': 1, 'board band': 2, 'two bands': 4, 'battens': 8, 'stone panels': 16, 'brick arches': 32, 'canopies': 64, 'portico': 128, 'eave': 256, 'ridge across': 512, 'deck rail': 1024, 'stairs': 2048, 'ramp at': 4096, 'metal panels': 8192, 'tall mansard': 16384}   # (run 4, sides) a front's MAKE a building's row may name — one builder each in tilework.js, reused by every row that names it (bx[17]; its numbers bx[18–23])   # (round 9, sides) a building's front parts a row may name (tile bx flags; tilework.js draws them)                 # (round 9, sides) 0: the rows added in round 9 left out
+MAKE_BIT = {'garages': 1, 'board band': 2, 'two bands': 4, 'battens': 8, 'stone panels': 16, 'brick arches': 32, 'canopies': 64, 'portico': 128, 'eave': 256, 'ridge across': 512, 'deck rail': 1024, 'stairs': 2048, 'ramp at': 4096, 'metal panels': 8192, 'tall mansard': 16384, 'wood panel': 32768, 'recessed balconies': 65536}
+PITCHED = ('hipped', 'gabled', 'skillion', 'pyramidal')                # (run 5: a row's pitched roof gets its eave — the conductor 18:08: "with an eave overhang of about 0.5 m")
+EAVE_M = 0.5   # (run 4, sides) a front's MAKE a building's row may name — one builder each in tilework.js, reused by every row that names it (bx[17]; its numbers bx[18–23])   # (round 9, sides) a building's front parts a row may name (tile bx flags; tilework.js draws them)                 # (round 9, sides) 0: the rows added in round 9 left out
 LAT0, LON0 = 33.92290, -118.39500
 KX = math.cos(math.radians(LAT0)) * 111320.0; KZ = 110574.0
 DETAIL_M = 60.0                     # F: full detail within this of a route offered or a place of the atlas (the brief's corridor)
@@ -290,10 +292,12 @@ class Frontage:
         if row.get('names'): r['row_names'] = row['names']
         if row.get('door'): r['door_pt'] = row['door']                                 # (run 4: its entry SEEN at a place — the builder's door and the lot's path both there)
         if 'garage' in row: r['no_garage'] = not row['garage']                         # (run 4: a house's garage door in front, as seen: false — none)
-        if row.get('make'):                                                            # (run 4: the front's make and its numbers: accent colours, a count, an eave's overhang, a place on another face)
-            r['make'] = sum(MAKE_BIT[m] for m in row['make'] if m in MAKE_BIT) | (4096 if row.get('ramp_at') else 0)
+        if row.get('balconies') is False: r['no_balcony'] = True                       # (run 5: "no balconies" SEEN — the builder obeys)
+        if row.get('door') is False: r['no_door'] = True                                # (run 5: no door at the front — a garage range's)
+        if row.get('make') or row.get('roof') in PITCHED:                              # (run 4: the front's make and its numbers: accent colours, a count, an eave's overhang, a place on another face; run 5: a pitched roof's eave)
+            r['make'] = sum(MAKE_BIT[m] for m in row.get('make', ()) if m in MAKE_BIT) | (4096 if row.get('ramp_at') else 0) | (256 if row.get('roof') in PITCHED else 0)
             r['accent'] = col(row['accent']) if row.get('accent') else -1; r['accent2'] = col(row['accent2']) if row.get('accent2') else -1
-            r['make_n'] = int(row.get('count', 0)); r['eave_m'] = float(row.get('eave', 0.0)); r['ramp_at'] = row.get('ramp_at')
+            r['make_n'] = int(row.get('count', 0)); r['eave_m'] = float(row.get('eave', EAVE_M if row.get('roof') in PITCHED else 0.0)); r['ramp_at'] = row.get('ramp_at')
         self.audit['buildings as seen from the street, by a row of their own'] += 1
 
     def facts(self, r):
@@ -391,7 +395,7 @@ class Frontage:
         r['eave'] = eave; r['parapet'] = par
         flags = 0
         if k == 0 and r['landuse'] in ('residential', None) and r['area'] > 95 and r['levels'] <= 2 and not r.get('no_garage'): flags |= 2
-        if k == 1: flags |= 4
+        if k == 1 and not r.get('no_balcony'): flags |= 4
         if k == 10 or (k in (5, 12) and self.lot_before(r)): flags |= 8
         if k == 8 and (r['tg'].get('amenity') == 'fuel' or 'fuel' in r['adj']): flags |= 16
         if r['side'].get('palms') and k in (10, 12): flags |= 32
@@ -717,6 +721,7 @@ class Frontage:
         terraced home's several doors stay the builder's own (None)"""
         q = r['q']; n = len(q); a, b = q[fe], q[(fe + 1) % n]; L = math.hypot(b[0] - a[0], b[1] - a[1])
         if L < 2: return None
+        if r.get('no_door'): return None
         if r.get('door_pt'): ux_, uz_ = (b[0] - a[0]) / L, (b[1] - a[1]) / L; return max(0.05, min(0.95, ((r['door_pt'][0] - a[0]) * ux_ + (r['door_pt'][1] - a[1]) * uz_) / L))   # (run 4: a door SEEN at a place)
         if r['kind'] == 1: return 0.5
         if r['kind'] != 0: return None
@@ -802,6 +807,12 @@ class Frontage:
         is found (a drive's apron, a crossing) — laid and tested as the map's barriers (lay_line). No row: nothing."""
         rows = [q for q in SEEN.get('closes', ()) if SIDES_ON]
         for q in rows:
+            if q.get('line'):                                                    # (run 5: a closing at points the row gives — a gate set back across its drive, the wall's returns to it: laid as given, the drive is its place)
+                k = CLOSE_KIND[q['kind']] + 32 * CLOSE_COL.index(q.get('colour')) + 1024 * int(round(q.get('base', 0.0) * 10)); P = [tuple(p_) for p_ in q['line']]
+                mx, mz = P[0]; i, j = int(math.floor(mx / T)), int(math.floor(mz / T)); t = tiles.get((i, j))
+                near = self.corridor is not None and self.corridor.contains(SPoint(mx, mz))
+                if t is not None: t.setdefault('bl', []).append([k + (16 if near else 0), int(round(float(q['h']) * 10))] + [v for x, z in P for v in (int(round((x - i * T) * 10)), int(round((z - j * T) * 10)))]); A['closes: at given points (gates, returns) · map'] += 1
+                continue
             (ax, az), (bx, bz) = q['from'], q['to']; L = math.hypot(bx - ax, bz - az)
             if L < 0.5: continue
             ux, uz = (bx - ax) / L, (bz - az) / L; nx, nz = {'n': (0, -1), 's': (0, 1), 'e': (1, 0), 'w': (-1, 0)}[q['side']]
