@@ -1493,6 +1493,10 @@ def build(W, bounds):
             if ok: PLACED.append((x, z, deg, own, lay))
             else: S['audit']['parked cars kept off a crossing or another street\'s roadway'] += 1
         return ok
+    def plant_tree(x, z, kd, hq, hh):
+        """(run 4, sides) one tree or palm of a row: its kind (TREE_KINDS or PALM_KINDS), its height (m; none: its kind's own by the seed)"""
+        if kd in PALM_KINDS: point('p', x, z, [PALM_KINDS[kd], int(round((hq if hq else 11 + hh % 70 / 10.0) * 10))], [1])
+        else: kk = TREE_KINDS[kd]; point('p', x, z, [kk, int(round(hq / TREE_UNIT_H[kk] * 10)) if hq else tree_size(kk, hh)], [0])
     def lay_streets():
         """what the streets are made of and what stands along them, into the sheet being laid"""
         for ri, r in enumerate(roads):
@@ -1515,17 +1519,18 @@ def build(W, bounds):
                     if trow is not None:
                         gs = (r.get('strip') or {}).get(side, 0.0); o_ = max(gs / 2, ST_TREE_IN) if gs > 0 else ST_TREE_IN
                         line = offset(seg, r.get('sh', 0.0) + side * (r['hw'] + o_)); ll_ = lens(line)
-                        if trow.get('at'):                                                 # (trees at places a row names: each taken to the strip's middle nearest it, within 3 m)
-                            Ls = SLine(line); ds = [Ls.project(SPoint(*q)) for q in trow['at'] if Ls.distance(SPoint(*q)) < 3.0]
+                        if trow.get('at') is not None:                                     # (trees at places a row names: each taken to the strip's middle nearest it, within 3 m; run 4: an entry may carry its own kind and h)
+                            Ls = SLine(line); ats = [q if isinstance(q, dict) else dict(at=q) for q in trow['at']]
+                            ds = [(Ls.project(SPoint(*q['at'])), q) for q in ats if Ls.distance(SPoint(*q['at'])) < 3.0]
                         else:
                             ds = []; d = trow.get('first', trow['every'] / 2) if a == min(q[0] for q in S['sides'][(ri, side)]) else trow['every'] / 2
-                            while d < ll_[-1] - 1.5: ds.append(d); d += trow['every']
-                        for d in ds:
-                            if 1.5 <= d < ll_[-1] - 1.5:
+                            while d < ll_[-1] - 1.5: ds.append((d, {})); d += trow['every']
+                        for d, q in ds:
+                            if 1.5 <= d < ll_[-1] - 1.5 or (q.get('at') and 0.3 <= d < ll_[-1] - 0.3):   # (run 4: a tree at its seen place keeps it to within 0.3 m of a run's end — beside a drive's apron)
                                 (x, z), _ = at(line, ll_, d); hh = h32('t', round(x), round(z))
                                 if not paved(x, z, 0.8, skip=SAME.setdefault(r['name'], frozenset(o['id'] for o in roads if o['name'] == r['name']))) and not own(x, z):   # (its own street's ways do not count: the strip lies within 0.8 m of their kerb by its nature)
-                                    if trow['kind'] == 'palm': point('p', x, z, [0, int((trow.get('h', 11 + hh % 70 / 10.0)) * 10)], [1])
-                                    else: kk = TREE_KINDS[trow['kind']]; point('p', x, z, [kk, tree_size(kk, hh)], [0])
+                                    kd, hq = q.get('kind', trow['kind']), q.get('h', trow.get('h'))
+                                    plant_tree(x, z, kd, hq, hh)
                                     counts['street trees a row plants'] += 1
                     elif species >= 0 and r['cls'] != 'motorway':
                         back = offset(seg, r.get('sh', 0.0) + side * (r['hw'] + ST.side_of(r, side)[1] + TREE_BACK.get(r['name'], 1.6))); bl = lens(back); d = 5.0 + (seed >> 4) % 6
@@ -1555,6 +1560,10 @@ def build(W, bounds):
                         while d < kl[-1] - 2:
                             LIGHT_SEEDS.append((kerb, kl, d, side, r['id']))
                             d += LIGHT_EVERY
+        for q in TREES_ROWS:                                                            # (run 4, sides) a lot's trees and palms, each where its row says (not on a roadway; what stands on a walk standing.py moves off it as any tree)
+            x, z = q['at']
+            if paved(x, z, 0.8): counts['trees a row places: on a roadway (left out)'] += 1; continue
+            plant_tree(x, z, q['kind'], q.get('h'), h32('t', round(x), round(z))); counts['trees a row places'] += 1
         for (x, z), name in S['medians']:                                               # palms down the planted medians that have them
             hh = h32('t', round(x), round(z))
             if name in MEDIANS and 'tree' in MEDIANS[name]: point('p', x, z, [MEDIANS[name]['tree'], tree_size(MEDIANS[name]['tree'], hh)], [0])
@@ -3205,7 +3214,10 @@ WIDTHS['Emerald Street'] = WIDTHS['Emerald Street'] + [((3810.0, 4330.0, 8990.0,
 STREET_TREES = {}                                                                  # (round 9, sides) frontage_seen.json `street_trees`: {street: [(box, side, row)]} — a kind (palm, fig, round, gum) and a spacing along the stretch, in the grass strip
 for _q in SIDES.get('street_trees', ()):
     if SIDES_ON: STREET_TREES.setdefault(_q['street'], []).append((tuple(_q['box']) if _q.get('box') else (None, None, None, None), _q.get('side'), _q))
-TREE_KINDS = {'fig': 0, 'round': 1, 'gum': 2, 'upright': 3, 'cypress': 4, 'flowering': 5}   # (the forms a row may name: engine/plants.js)
+TREE_KINDS = {'fig': 0, 'round': 1, 'gum': 2, 'upright': 3, 'cypress': 4, 'flowering': 5, 'pine': 6, 'umbrella': 7, 'lollipop': 8}   # (the forms a row may name: engine/plants.js TREE_KINDS)
+TREE_UNIT_H = {0: 2.14, 1: 2.9, 2: 5.1, 3: 3.4, 4: 4.4, 5: 1.9, 6: 6.0, 7: 2.2, 8: 3.33}   # (run 4, sides) each form's height in units of its crown's radius (engine/plants.js UNIT): a row's height h → the tiles' size h / this
+PALM_KINDS = {'palm': 0, 'fan palm': 0, 'queen palm': 1}                            # (run 4, sides) the palms' forms (engine/plants.js PALM_KINDS)
+TREES_ROWS = [q for q in SIDES.get('trees', ()) if SIDES_ON]                       # (run 4, sides) frontage_seen.json `trees`: a tree or palm of a lot, by kind, place and height, each with its source — it stands where the row says
 ST_TREE_IN = 0.75                                                                  # m from the kerb's face to a street tree's trunk where its strip is narrow: its face 0.45 m behind the kerb (standing.py KERB_CLEAR) and a trunk of 0.2 m, + 0.1
 def side_row(r, side, table):
     """(round 9, sides) the row of `table` ({street: [(box, side, row)]}) that takes road r's side (+1 right, -1 left): the

@@ -999,8 +999,8 @@ export function makeBuilder() {
     /* things along the streets */
     for (const p of t.p || []) {
       const x = p[1] / 10, z = p[2] / 10;
-      if (p[0] === 0) { const hh = hash(p[1], p[2], 3); trees.push(x, z, p[4] / 10, (hh % 628) / 100, 0.85 + (hh >>> 9) % 30 / 100, (hh >>> 16) % 6 + 16 * Math.min(5, Math.max(0, p[3] | 0))); }   // (a: its kind — 0 a fig, 1 a round-headed tree, 2 a gum)
-      else if (p[0] === 1) { const hh = hash(p[1], p[2], 5); palms.push(x, z, p[4] / 10, (hh % 628) / 100, ((hh >>> 10) % 100) / 100 - 0.5); }
+      if (p[0] === 0) { const hh = hash(p[1], p[2], 3); trees.push(x, z, p[4] / 10, (hh % 628) / 100, 0.85 + (hh >>> 9) % 30 / 100, (hh >>> 16) % 6 + 16 * Math.min(15, Math.max(0, p[3] | 0))); }   // (a: its kind — 0 a fig, 1 a round-headed tree, 2 a gum … 8: engine/plants.js TREE_KINDS)
+      else if (p[0] === 1) { const hh = hash(p[1], p[2], 5); palms.push(x, z, p[4] / 10, (hh % 628) / 100, ((hh >>> 10) % 100) / 100 - 0.5, Math.max(0, p[3] | 0)); }   // (run 4: p[3] the palm's kind — 0 a fan palm, 1 a queen palm)
       else if (p[0] === 2) {                                                          // a street light: a pole, an arm over the road, the lamp's box
         const a = p[3] * Math.PI / 180, ux = Math.cos(a), uz = Math.sin(a);
         metal.box(x, z, a, 0.08, 0.08, 0, 9.0, METAL.light); metal.box(x + ux * 1.25, z + uz * 1.25, a, 1.25, 0.05, 8.86, 8.96, METAL.light); metal.box(x + ux * 2.45, z + uz * 2.45, a, 0.38, 0.17, 8.82, 8.98, METAL.light);

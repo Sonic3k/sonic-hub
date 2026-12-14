@@ -207,8 +207,8 @@ function Acc() {
 }
 
 /* ── the kinds ── */
-const TINT = { upright: lin('#5f8a3e'), cypress: lin('#3d5a2f'), flowering: lin('#8c74b4'), fig: lin('#4f7433'), round: lin('#6d9247'), gum: lin('#8b9f7a'), frond: lin('#74953f'), dead: lin('#a08c64'), shrub: lin('#5d853b'), hedge: lin('#4c7334') };
-const BARK = { fig: lin('#98959b'), round: lin('#7f6f64'), gum: lin('#c4bdb4'), palm: lin('#84735d') };
+const TINT = { pine: lin('#3a5530'), umbrella: lin('#46613a'), lollipop: lin('#55803a'), queen: lin('#7a9a48'), upright: lin('#5f8a3e'), cypress: lin('#3d5a2f'), flowering: lin('#8c74b4'), fig: lin('#4f7433'), round: lin('#6d9247'), gum: lin('#8b9f7a'), frond: lin('#74953f'), dead: lin('#a08c64'), shrub: lin('#5d853b'), hedge: lin('#4c7334') };
+const BARK = { pine: lin('#8a5a40'), queen: lin('#a7a39b'), fig: lin('#98959b'), round: lin('#7f6f64'), gum: lin('#c4bdb4'), palm: lin('#84735d') };
 
 /** a tree with one crown: a trunk, limbs into the leaves, and leaves all the way in — sprays on the crown's skin, sprays
     in its shade behind them (fewer, bigger, darker), under a fig a ceiling of them. Nothing solid stands inside: a lump
@@ -306,14 +306,76 @@ function fanHead(A, o) {
   for (let i = 0; i < 12; i++) frond(-1.18 - R() * 0.3, i * 2.39996 + R() * 0.6, (1.45 + R() * 0.5) * s, 0.55 * s, 'dead', o.dead, [0, -(0.15 + R() * 0.6) * s, 0], 0, 0.6 + R() * 0.3);   // the skirt
 }
 
+/** (run 4, sides) a pine: a straight trunk bare to about half its height, then tufts of needles — dark clumps of the fig's
+    small-leaved sprays — at the ends of short limbs that reach out and up, more and smaller towards the top, air between
+    them. o: h its top · r how far the tufts reach · tint, bark · seed · sway */
+function pine(A, o) {
+  const R = rng(o.seed), K = o.sway, h = o.h, r = o.r, tr = r * 0.075, c0 = h * 0.5;
+  A.tube([0, 0, 0], [0, h * 0.97, 0], tr * 1.3, tr * 0.35, 7, 'bark', mul(o.bark, 0.8), o.bark, 0, K * 0.1);
+  const n = 11;
+  for (let i = 0; i < n; i++) {
+    const f = i / (n - 1), y = c0 + (h * 0.93 - c0) * f, reach = r * (0.95 - 0.55 * f) * (0.8 + R() * 0.35), a = i * 2.39996 + R() * 0.7;
+    const end = [Math.cos(a) * reach, y + h * 0.04, Math.sin(a) * reach], root = [0, y - h * 0.03, 0];
+    A.tube(root, end, tr * 0.42, tr * 0.14, 4, 'bark', o.bark, o.bark, K * 0.1, K * 0.35);
+    const rc = r * (0.42 - 0.18 * f), rv = rc * 0.62;
+    const shade = p => 0.42 + 0.58 * clamp(0.35 + 0.5 * (p[1] - end[1]) / rv + 0.25 * f), normal = p => unit([(p[0] - end[0]) / rc, (p[1] - end[1]) / rv + 0.6, (p[2] - end[2]) / rc]), swayOf = () => K * (0.4 + 0.3 * f);
+    for (let k = 0; k < 7; k++) {
+      const b = k * 2.39996 + R(), dir = unit([Math.cos(b), 0.35 + R() * 0.6, Math.sin(b)]), c = add(end, [dir[0] * rc * 0.45, dir[1] * rv * 0.5, dir[2] * rc * 0.45]), ex = unit(cross([0, 1, 0], dir));
+      const light = 0.8 + R() * 0.25; A.card(c, ex, unit(add(cross(dir, ex), [0, 0.4, 0])), rc * 0.62, rv * 0.7, 'fig', R() < 0.5, p => mul(o.tint, light * shade(p)), normal, swayOf);
+    }
+  }
+}
+/** (run 4, sides) an umbrella pine: a short trunk that forks, the crown a broad flat-topped canopy of tufts; o as pine's */
+function umbrella(A, o) {
+  const R = rng(o.seed), K = o.sway, h = o.h, r = o.r, tr = r * 0.07, fork = h * 0.48;
+  A.tube([0, 0, 0], [0, fork, 0], tr * 1.25, tr, 7, 'bark', mul(o.bark, 0.8), o.bark, 0, K * 0.05);
+  for (let i = 0; i < 4; i++) { const a = i * 1.5708 + R() * 0.6, e = [Math.cos(a) * r * 0.5, h * 0.74, Math.sin(a) * r * 0.5]; A.tube([0, fork, 0], e, tr * 0.7, tr * 0.3, 5, 'bark', o.bark, o.bark, K * 0.05, K * 0.3); }
+  const n = 15, top = h * 0.86;
+  for (let i = 0; i < n; i++) {
+    const d = r * 0.78 * Math.sqrt((i + 0.5) / n), a = i * 2.39996 + R() * 0.4, C = [Math.cos(a) * d, top - (d / r) * h * 0.08 + (R() - 0.5) * h * 0.04, Math.sin(a) * d], rc = r * 0.34, rv = h * 0.07;
+    const shade = p => 0.45 + 0.55 * clamp(0.4 + 0.6 * (p[1] - C[1]) / (rv * 2)), normal = p => unit([(p[0]) / r * 0.6, 1, (p[2]) / r * 0.6]), swayOf = () => K * 0.5;
+    for (let k = 0; k < 4; k++) { const t = k * 0.785 + R(), light = 0.82 + R() * 0.22; A.card(C, [Math.cos(t), (R() - 0.5) * 0.25, Math.sin(t)], unit([-Math.sin(t), 0.35 + R() * 0.3, Math.cos(t)]), rc, rc * 0.8, 'fig', R() < 0.5, p => mul(o.tint, light * shade(p)), normal, swayOf); }
+  }
+}
+/** (run 4, sides) a clipped "lollipop" tree: a bare stem and one dense ball of leaves, clipped round; o: h its top, r the ball's radius */
+function lollipop(A, o) {
+  const R = rng(o.seed), r = o.r, C = [0, o.h - r, 0];
+  A.tube([0, 0, 0], [0, C[1], 0], r * 0.08, r * 0.06, 6, 'bark', mul(o.bark, 0.8), o.bark, 0, 0);
+  A.blob(C, [r * 0.82, r * 0.78, r * 0.82], 1, p => mul(o.tint, 0.6 + 0.3 * clamp((p[1] - C[1]) / r + 0.5)), r * 0.1, o.seed);
+  for (let i = 0; i < 40; i++) {
+    const y = 1 - (i + 0.5) / 40 * 2, rr = Math.sqrt(Math.max(0, 1 - y * y)), ph = i * 2.39996 + R() * 0.3, dir = [Math.cos(ph) * rr, y, Math.sin(ph) * rr], c = add(C, mul(dir, r * 0.9));
+    const ex = unit(cross(Math.abs(dir[1]) > 0.9 ? [1, 0, 0] : [0, 1, 0], dir)), light = 0.85 + R() * 0.2;
+    A.card(c, ex, cross(dir, ex), r * 0.34, r * 0.34, 'round', R() < 0.5, p => mul(o.tint, light * (0.55 + 0.45 * clamp((p[1] - C[1]) / r + 0.6))), () => dir, () => r * 0.05);
+  }
+}
+/** (run 4, sides) a queen palm's head, at the top of its trunk (the origin), metres: feather fronds — a long rachis arching
+    out and down, its leaflets the gum's long hanging sprays laid along it in four cards — the young ones up, the old ones
+    hanging. o: s its size (1: fronds about 3.6 m), seed, tint, sway */
+function featherHead(A, o) {
+  const R = rng(o.seed), s = o.s || 1, K = o.sway;
+  A.blob([0, -0.1 * s, 0], [0.28 * s, 0.45 * s, 0.28 * s], 0, () => mul(o.tint, 0.35), K * 0.1, o.seed);
+  const n = 18;
+  for (let i = 0; i < n; i++) {
+    const t = i / (n - 1), el = 1.15 - t * 1.75, az = i * 2.39996 + R() * 0.3, L = (3.2 + R() * 0.8) * s * (t > 0.85 ? 0.8 : 1), d = [Math.cos(az), 0, Math.sin(az)], side = [-Math.sin(az), 0, Math.cos(az)];
+    let p = [0, 0.05 * s, 0];
+    for (let k = 0; k < 4; k++) {
+      const f0 = k / 4, f1 = (k + 1) / 4, e0 = el - f0 * 1.25, e1 = el - f1 * 1.25, seg = L / 4;
+      const q = add(p, add(mul(d, Math.cos((e0 + e1) / 2) * seg), [0, Math.sin((e0 + e1) / 2) * seg, 0])), mid = mul(add(p, q), 0.5), along = unit(sub(q, p));
+      const up = unit(cross(side, along)), hw = (0.42 - 0.12 * f1) * s, light = (0.82 + 0.25 * (1 - t) + R() * 0.08) * (k === 0 ? 0.85 : 1), tint = mix(o.tint, o.dead, clamp((t - 0.82) * 2.5, 0, 0.6));
+      A.card(add(mid, mul(up, -hw * 0.18)), along, side, seg * 0.56, hw, 'gum', R() < 0.5, () => mul(tint, light), () => unit(add(up, [0, 0.6, 0])), () => K * (0.2 + 0.8 * f1));
+      p = q;
+    }
+  }
+}
+
 /* ── what places ask for ── */
 /** the trees of the streets, each in units of its crown's radius as the tiles give it (so one instance matrix places
     any of them), and how the far blob is stretched to stand for each */
 // (round 9, sides) forms a row may name (frontage_seen.json street_trees `kind`): 0 fig (a wide spreading broadleaf), 1 round (a round-headed
 // broadleaf), 2 gum (a tall eucalyptus), 3 upright (a narrow upright broadleaf), 4 cypress (a dark column), 5 flowering (a small spreading tree in
 // bloom, purple). Palms: one form (palmAt: a fan head, tall and thin by its height). NOT yet: a feather palm, a thick date palm, a pine.
-export const TREE_KINDS = ['fig', 'round', 'gum', 'upright', 'cypress', 'flowering'];
-export const TREE_BLOB = { fig: [1, 1, 1], round: [0.85, 1.35, 0.85], gum: [0.72, 2.4, 0.72], upright: [0.6, 1.8, 0.6], cypress: [0.38, 2.9, 0.38], flowering: [0.95, 0.9, 0.95] };
+export const TREE_KINDS = ['fig', 'round', 'gum', 'upright', 'cypress', 'flowering', 'pine', 'umbrella', 'lollipop'];   // (run 4: 6 a tall pine, 7 an umbrella pine, 8 a clipped ball on a stem; the bake's world.py TREE_KINDS and TREE_UNIT_H the same)
+export const TREE_BLOB = { fig: [1, 1, 1], round: [0.85, 1.35, 0.85], gum: [0.72, 2.4, 0.72], upright: [0.6, 1.8, 0.6], cypress: [0.38, 2.9, 0.38], flowering: [0.95, 0.9, 0.95], pine: [0.72, 2.7, 0.72], umbrella: [1.0, 0.95, 1.0], lollipop: [0.9, 1.55, 0.9] };
 /** what the far blob (painted as a fig) is tinted by to stand for each kind */
 export const TREE_FAR = Object.fromEntries(TREE_KINDS.map(k => [k, TINT[k].map((v, i) => v / TINT.fig[i])]));
 const UNIT = {
@@ -323,6 +385,9 @@ const UNIT = {
   upright: (A, seed) => broadleaf(A, { h: 3.4, r: 0.55, rv: 1.35, cards: 52, half: 0.29, limbs: 2, trunk: 0.05, tint: TINT.upright, bark: BARK.round, cell: 'round', seed, sway: 1 }),
   cypress: (A, seed) => broadleaf(A, { h: 4.4, r: 0.34, rv: 1.95, cards: 50, half: 0.22, limbs: 1, trunk: 0.04, tint: TINT.cypress, bark: BARK.round, cell: 'round', seed, sway: 0.5 }),
   flowering: (A, seed) => broadleaf(A, { h: 1.9, r: 0.95, rv: 0.66, flat: true, cards: 60, half: 0.36, limbs: 4, trunk: 0.055, tint: TINT.flowering, bark: BARK.round, cell: 'round', seed, sway: 1 }),
+  pine: (A, seed) => pine(A, { h: 6.0, r: 1, tint: TINT.pine, bark: BARK.pine, seed, sway: 0.6 }),
+  umbrella: (A, seed) => umbrella(A, { h: 2.2, r: 1, tint: TINT.umbrella, bark: BARK.pine, seed, sway: 0.7 }),
+  lollipop: (A, seed) => lollipop(A, { h: 3.33, r: 1, tint: TINT.lollipop, bark: BARK.round, seed }),
 };
 /** a street tree from far, one unit being its crown's radius: a fig's dome of a few big sprays on a short trunk — the
     same leaves as from near, so that a tree does not turn from a ball into a tree as one drives up to it. Stretched
@@ -341,7 +406,9 @@ export function treeFarUnit(cards = 26, seed = 5) {
 /** a street tree of a kind, one unit being its crown's radius (for instancing) */
 export function treeUnit(kind, seed = 1) { const A = Acc(); UNIT[kind](A, seed); return A.geometry(); }
 /** a fan palm's head in metres, at the origin (for instancing at the tops of trunks) */
-export function palmHead(seed = 1) { const A = Acc(); fanHead(A, { seed, tint: TINT.frond, dead: TINT.dead, sway: 2.4 }); return A.geometry(); }
+export function palmHead(seed = 1, kind = 0) { const A = Acc(); (kind === 1 ? featherHead : fanHead)(A, { seed, tint: kind === 1 ? TINT.queen : TINT.frond, dead: TINT.dead, sway: 2.4 }); return A.geometry(); }
+/** (run 4, sides) the palms' kinds (the tiles' palm `kind`): 0 a Mexican fan palm, 1 a queen palm (feather fronds) */
+export const PALM_KINDS = ['fan', 'queen'];
 
 const placed = (A, o) => { const g = A.geometry(); if (o.ry) g.rotateY(o.ry); if (o.at) g.translate(o.at[0], o.at[1] || 0, o.at[2]); return g; };
 const tintOf = (o, base) => (o.tint ? mul(lin(o.tint), o.gain ?? 1.45) : base);

@@ -2,7 +2,7 @@
    the frame's time (engine/world/tilework.js in a Worker), put in a mesh or two per material, and dropped again when
    the eye has gone 1.5 km on. What a square holds is worked out beforehand (a place's data/world.py). */
 import * as THREE from 'three';
-import { plantMaterial, plantTime, treeUnit, treeFarUnit, palmHead, TREE_KINDS, TREE_BLOB, TREE_FAR } from '../plants.js';
+import { plantMaterial, plantTime, treeUnit, treeFarUnit, palmHead, TREE_KINDS, TREE_BLOB, TREE_FAR, PALM_KINDS } from '../plants.js';
 import { makeBuilder } from './tilework.js';
 
 const T = 500;
@@ -227,17 +227,17 @@ export function setupTiles(scene, o) {
      a pool is taken out of its square's far ones (its blob shrunk to nothing) until it is far again. */
   const NEAR = 105, POOL = 240, ZERO = new THREE.Matrix4().makeScale(0, 0, 0), BLOBS = TREE_KINDS.map(k => TREE_BLOB[k]), FAR = TREE_KINDS.map(k => new THREE.Color(...TREE_FAR[k]));
   const pool = (geo, name) => { const m = new THREE.InstancedMesh(geo, plantMaterial(), POOL); m.count = 0; m.visible = false; m.frustumCulled = false; m.castShadow = true; m.receiveShadow = false; m.matrixAutoUpdate = false; m.name = name; root.add(m); return m; };
-  const nearTrees = TREE_KINDS.map((k, i) => pool(treeUnit(k, 3 + i * 4), 'near trees ' + k)), nearPalms = pool(palmHead(2), 'near palms');
+  const nearTrees = TREE_KINDS.map((k, i) => pool(treeUnit(k, 3 + i * 4), 'near trees ' + k)), nearPalms = PALM_KINDS.map((k, i) => pool(palmHead(2, i), 'near palms ' + k));   // (run 4: a pool a palm kind)
   const nearAt = { x: 1e9, z: 1e9, dirty: false, trees: 0, palms: 0 }, top = new THREE.Vector3();
   function refreshNear(x, z) {
-    nearAt.x = x; nearAt.z = z; nearAt.dirty = false; const n = TREE_KINDS.map(() => 0); let np = 0;
+    nearAt.x = x; nearAt.z = z; nearAt.dirty = false; const n = TREE_KINDS.map(() => 0), np = PALM_KINDS.map(() => 0);
     for (const t of tiles.values()) {
       if (t.state !== 'live') continue;
       const ox = t.i * T, oz = t.j * T, close = Math.hypot(Math.max(ox - x, 0, x - ox - T), Math.max(oz - z, 0, z - oz - T)) < NEAR;
       if (t.trees && (close || t.hid)) {
         const tr = t.treeData, nt = tr.length / 6; let hid = false;
         for (let k = 0; k < nt; k++) {
-          const wx = ox + tr[6 * k], wz = oz + tr[6 * k + 1], sp = (tr[6 * k + 5] >> 4) & 7;
+          const wx = ox + tr[6 * k], wz = oz + tr[6 * k + 1], sp = (tr[6 * k + 5] >> 4) & 15;
           if (close && (wx - x) ** 2 + (wz - z) ** 2 < NEAR * NEAR && n[sp] < POOL) {
             const s = tr[6 * k + 2]; dummy.position.set(wx, 0, wz); dummy.scale.set(s, s * tr[6 * k + 4], s); dummy.rotation.set(0, tr[6 * k + 3], 0); dummy.updateMatrix();
             nearTrees[sp].setMatrixAt(n[sp], dummy.matrix); nearTrees[sp].setColorAt(n[sp], TREE_TINT[tr[6 * k + 5] & 15]); n[sp]++; t.trees.setMatrixAt(k, ZERO); hid = true;
@@ -246,18 +246,18 @@ export function setupTiles(scene, o) {
         t.trees.instanceMatrix.needsUpdate = true; t.hid = hid;
       }
       if (t.palms && close) {
-        const pa = t.palmData, npa = pa.length / 5;
-        for (let k = 0; k < npa && np < POOL; k++) {
-          const wx = ox + pa[5 * k], wz = oz + pa[5 * k + 1]; if ((wx - x) ** 2 + (wz - z) ** 2 >= NEAR * NEAR) continue;
+        const pa = t.palmData, npa = pa.length / 6;
+        for (let k = 0; k < npa; k++) {
+          const wx = ox + pa[6 * k], wz = oz + pa[6 * k + 1], pk = Math.min(PALM_KINDS.length - 1, pa[6 * k + 5] | 0); if ((wx - x) ** 2 + (wz - z) ** 2 >= NEAR * NEAR || np[pk] >= POOL) continue;
           t.palmAt(k); dummy.updateMatrix(); top.set(0, 1, 0).applyMatrix4(dummy.matrix);                                // where its trunk ends
-          const s = 0.9 + ((k * 37) % 26) / 100; dummy.position.set(ox + top.x, top.y, oz + top.z); dummy.scale.set(s, s, s); dummy.rotation.set(0, pa[5 * k + 3] * 2.3, 0); dummy.updateMatrix();
-          nearPalms.setMatrixAt(np++, dummy.matrix);
+          const s = 0.9 + ((k * 37) % 26) / 100; dummy.position.set(ox + top.x, top.y, oz + top.z); dummy.scale.set(s, s, s); dummy.rotation.set(0, pa[6 * k + 3] * 2.3, 0); dummy.updateMatrix();
+          nearPalms[pk].setMatrixAt(np[pk]++, dummy.matrix);
         }
       }
     }
     nearTrees.forEach((m, i) => { m.count = n[i]; m.visible = n[i] > 0; m.instanceMatrix.needsUpdate = true; if (m.instanceColor) m.instanceColor.needsUpdate = true; });
-    nearPalms.count = np; nearPalms.visible = np > 0; nearPalms.instanceMatrix.needsUpdate = true;
-    nearAt.trees = n.reduce((a, b) => a + b, 0); nearAt.palms = np;
+    nearPalms.forEach((m, i) => { m.count = np[i]; m.visible = np[i] > 0; m.instanceMatrix.needsUpdate = true; });
+    nearAt.trees = n.reduce((a, b) => a + b, 0); nearAt.palms = np.reduce((a, b) => a + b, 0);
   }
   const CAR_TINT = CAR_COLOURS.map(c => new THREE.Color(c));
 
@@ -373,11 +373,11 @@ export function setupTiles(scene, o) {
     add('conc', M.conc, true, true, true); add('walls', M.walls, true, true, true);
     const inst = (geo, mat, n, each, cast) => { if (!n) return null; const m = new THREE.InstancedMesh(geo, mat, n); for (let k = 0; k < n; k++) { each(k); dummy.updateMatrix(); m.setMatrixAt(k, dummy.matrix); } m.castShadow = cast; m.receiveShadow = false; m.matrixAutoUpdate = false; m.frustumCulled = true; m.computeBoundingSphere(); grp.add(m); return m; };
     const tr = d.trees, nt = tr.length / 6;                                        // each: x, z, its crown's radius, its turn, how squat it is, its tint (0…15) + 16 × its kind
-    t.treeAt = k => { const s = tr[6 * k + 2], B = BLOBS[(tr[6 * k + 5] >> 4) & 7]; dummy.position.set(tr[6 * k], 0, tr[6 * k + 1]); dummy.scale.set(s * B[0], s * tr[6 * k + 4] * B[1], s * B[2]); dummy.rotation.set(0, tr[6 * k + 3], 0); };
+    t.treeAt = k => { const s = tr[6 * k + 2], B = BLOBS[(tr[6 * k + 5] >> 4) & 15]; dummy.position.set(tr[6 * k], 0, tr[6 * k + 1]); dummy.scale.set(s * B[0], s * tr[6 * k + 4] * B[1], s * B[2]); dummy.rotation.set(0, tr[6 * k + 3], 0); };
     t.trees = inst(G.treeLo, plantMaterial(), nt, t.treeAt, true);
-    if (t.trees) { for (let k = 0; k < nt; k++) t.trees.setColorAt(k, col.copy(TREE_TINT[tr[6 * k + 5] & 15]).multiply(FAR[(tr[6 * k + 5] >> 4) & 7])); t.trees.name = 'trees'; t.treeData = tr; }
-    const pa = d.palms, np = pa.length / 5;
-    t.palmAt = k => { dummy.position.set(pa[5 * k], 0, pa[5 * k + 1]); dummy.scale.set(1, pa[5 * k + 2], 1); dummy.rotation.set(0, pa[5 * k + 3], pa[5 * k + 4] * 0.08); };
+    if (t.trees) { for (let k = 0; k < nt; k++) t.trees.setColorAt(k, col.copy(TREE_TINT[tr[6 * k + 5] & 15]).multiply(FAR[(tr[6 * k + 5] >> 4) & 15])); t.trees.name = 'trees'; t.treeData = tr; }
+    const pa = d.palms, np = pa.length / 6;                                         // each: x, z, its height, its turn, its lean, its kind (run 4: 0 fan, 1 queen)
+    t.palmAt = k => { dummy.position.set(pa[6 * k], 0, pa[6 * k + 1]); dummy.scale.set(1, pa[6 * k + 2], 1); dummy.rotation.set(0, pa[6 * k + 3], pa[6 * k + 4] * 0.08); };
     t.palms = inst(G.palm, M.palm, np, t.palmAt, true);
     if (t.palms) { t.palms.name = 'palms'; t.palmData = pa; }
     nearAt.dirty = true;
