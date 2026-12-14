@@ -1803,6 +1803,22 @@ def build(W, bounds):
             if lv.replace('.', '').isdigit() and float(lv) > 0: h = float(lv) * 3.3; hsrc = 'guess: its storeys × 3.3 m'
             else: h = H_DEFAULT.get(tg.get('building'), 7.0) * (0.9 + (h32('h', wid) % 30) / 100.0); hsrc = 'guess: its kind\'s height (H_DEFAULT)'
         h = max(2.4, min(h, 300.0))
+        prow = SIDES.get('buildings', {}).get(str(wid)) if SIDES_ON else None
+        if prow and prow.get('pieces'):                                            # (run 4, sides) a row that cuts its building into pieces along the street (x or z from–to), each with its own storeys, roof …: one building row, several bodies — the rest keeps the map's id and the row's own values
+            g0 = SPolygon(q).buffer(0); rest, out = g0, []
+            base_row = {k_: v_ for k_, v_ in prow.items() if k_ != 'pieces'}
+            for k_, pc in enumerate(prow['pieces']):
+                cut_ = sbox(pc['x'][0], -1e7, pc['x'][1], 1e7) if 'x' in pc else sbox(-1e7, pc['z'][0], 1e7, pc['z'][1])
+                out.append(('%s#%d' % (wid, k_ + 1), g0.intersection(cut_), dict(base_row, **{k2: v2 for k2, v2 in pc.items() if k2 not in ('x', 'z')})))
+                rest = rest.difference(cut_)
+            for pid, part, row_ in [(wid, rest, base_row)] + out:
+                for pp in (list(part.geoms) if hasattr(part, 'geoms') else [part]):
+                    if pp.is_empty or pp.geom_type != 'Polygon' or pp.area < 6: continue
+                    rg_ = ring(list(pp.exterior.coords), 0.05)
+                    if not rg_: continue
+                    r = FRT.add(pid, tg, rg_[0], h, hsrc, rg_[1]); r['before'] = bkind(tg, h, rg_[1]); r['seen_row'] = row_
+                    if pid != wid: counts['buildings: pieces a row cuts'] += 1
+            return
         r = FRT.add(wid, tg, q, h, hsrc, ar); r['before'] = bkind(tg, h, ar)
     for wid, (tg, nd) in sorted(W.ways.items()):
         if 'building' in tg: add_building(wid, tg, nd); continue
@@ -3205,7 +3221,7 @@ def side_row(r, side, table):
 REDKERBS = [q for q in SIDES.get('paint', ()) if SIDES_ON and q.get('kerb') == 'red']   # (round 9, sides) kerbs painted red (frontage_seen.json `paint` rows with `kerb`)
 CENTRES = {}                                                                       # (round 9, sides) frontage_seen.json `paint`: the middle lines rows ask for on quiet streets
 for _q in SIDES.get('paint', ()):
-    if SIDES_ON and _q.get('line'): CENTRES.setdefault(_q['street'], []).append((tuple(_q['box']) if _q.get('box') else (None, None, None, None), _q['line']))
+    if SIDES_ON and _q.get('line'): CENTRES.setdefault(_q['street'], []).append((tuple(_q['box']) if _q.get('box') else (None, None, None, None), _q['line'], tuple(map(tuple, _q['along'])) if _q.get('along') else None))   # (run 4: `along` [[x, z], [x, z]] — the line only between those two points, on the street's ways it passes; without it the whole way, taken by its middle point)
 DRIVE_W = {}                                                                       # (round 9, sides) a drives row with `way`: that service way's apron is `width` wide (over 2 × its half width + 1.4)
 for _q in SIDES.get('drives', ()):                                                  # (round 9, sides) frontage_seen.json `drives`: ways in the map does not have — the walk drops, the kerb opens (as DRIVES)
     if not SIDES_ON: continue

@@ -352,8 +352,23 @@ def layout(W, roads, service, drives=(), median_w=None, islands=None, crosswalks
     # (round 9, sides) the middle lines a row asks for on a quiet street (frontage_seen.json `paint`): {street: [(box,
     # line)]}, a way taken by its middle point — 'yellow', 'double yellow', 'broken yellow'
     for r in roads:
-        for (xa, xb, za, zb), line in (centres or {}).get(r['name'], ()):
-            if len(r['p']) < 2 or 'centre' in r: continue
+        for row in (centres or {}).get(r['name'], ()):
+            (xa, xb, za, zb), line = row[:2]; along = row[2] if len(row) > 2 else None
+            if len(r['p']) < 2: continue
+            if along:                                                              # (run 4) a stretch of line between two points: on each way of the street it lies along, the part between their projections
+                cl_ = lens(r['p']); pr = []
+                for q in along:
+                    best = None
+                    for i in range(len(r['p']) - 1):
+                        d_, t_ = seg_dist(q, r['p'][i], r['p'][i + 1])
+                        if best is None or d_ < best[0]: best = (d_, cl_[i] + t_ * (cl_[i + 1] - cl_[i]))
+                    pr.append(best)
+                a_, b_ = sorted((pr[0][1], pr[1][1]))
+                m_ = (a_ + b_) / 2; (mx_, mz_), _ = at(r['p'], cl_, m_)
+                if b_ - a_ > 1.0 and seg_dist((mx_, mz_), along[0], along[1])[0] < 4.0 and r.get('centre', line) == line:
+                    r['centre'] = line; r.setdefault('centre_at', []).append((a_, b_))
+                continue
+            if 'centre' in r: continue
             k = min(len(r['p']) - 2, len(r['p']) // 2); mx, mz = (r['p'][k][0] + r['p'][k + 1][0]) / 2, (r['p'][k][1] + r['p'][k + 1][1]) / 2
             if (xa is None or xa <= mx) and (xb is None or mx <= xb) and (za is None or za <= mz) and (zb is None or mz <= zb): r['centre'] = line
 
@@ -1660,7 +1675,7 @@ def layout(W, roads, service, drives=(), median_w=None, islands=None, crosswalks
         if quiet and r.get('centre'):                                              # (round 9, sides) a quiet street whose row says it has a middle line: between its two ways (CA MUTCD 2014 3B.01, from memory, not read)
             for i in range(1, N):
                 if P[i - 1][0] != 'b' or P[i][0] != 'f': continue
-                for c0, c1 in keep(L, cutM, 2.0):
+                for c0, c1 in [(max(c0, a_), min(c1, b_)) for c0, c1 in keep(L, cutM, 2.0) for a_, b_ in (r.get('centre_at') or [(0.0, L)]) if min(c1, b_) - max(c0, a_) >= 1.0]:   # (run 4: a row's stretch only, where it gives one)
                     if r['centre'] == 'double yellow': paint(YEL, 11, r, c0, c1, e[i] - 0.12, 'centre'); paint(YEL, 11, r, c0, c1, e[i] + 0.12, 'centre')
                     elif r['centre'] == 'broken yellow': paint(YEL_DASH, 11, r, c0, c1, e[i], 'centre')
                     else: paint(YEL, 11, r, c0, c1, e[i], 'centre')

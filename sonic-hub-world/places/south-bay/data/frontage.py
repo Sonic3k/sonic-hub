@@ -259,7 +259,7 @@ class Frontage:
     def as_seen(self, r):
         """(round 9, sides) a building as seen from the street: frontage_seen.json `buildings` {map id: row} over what the
         map and the stretch gave — kind, storeys, walls, roof shape, roof colour, each from the row with its source"""
-        row = SEEN.get('buildings', {}).get(str(r['id']))
+        row = r.get('seen_row') or SEEN.get('buildings', {}).get(str(r['id']))        # (run 4: a piece of a building a row cuts carries its own row)
         if row is None or (not SIDES_ON and row.get('round9')): return
         why = row['src']; pal = SEEN['palette']
         def col(v):
@@ -272,6 +272,7 @@ class Frontage:
                 r['base'] = float(row.get('base', HALF_LEVEL if 'ramp' in row.get('parts', ()) else 0.0))
                 r['h_row'] = r['base'] + r['levels'] * STOREY_H[r['kind']]
                 r['h_src'] = 'row: base %.1f + %d × %.1f m (%s)' % (r['base'], r['levels'], STOREY_H[r['kind']], why[:40])
+                if row.get('height'): r['h_seen'] = float(row['height']); r['h_src'] = 'row: %.1f m to the walls\' top, seen; %d storeys of %.1f m, the rest below them a base (%s)' % (r['h_seen'], r['levels'], STOREY_H[r['kind']], why[:40])   # (run 4: a height SEEN with the storeys: the walls' top is it, the base what is left under the storeys)
         if row.get('roof') in ROOFS: r['roof'], r['roof_src'] = ROOFS.index(row['roof']), 'row: ' + why
         if row.get('roof_colour') and col(row['roof_colour']) >= 0: r['roof_rgb'], r['roof_rgb_src'] = col(row['roof_colour']), 'row: ' + why
         if row.get('walls') and col(row['walls']) >= 0: r['wall_rgb'], r['wall_rgb_src'] = col(row['walls']), 'row: ' + why
@@ -365,6 +366,7 @@ class Frontage:
         par = PARAPET if (r['roof'] == 0 and k in STOREY_H and STOREY_H) else 0.0
         if r.get('h_row') is not None:                                            # (round 9, sides) the row's storeys: the walls' top is base + storeys × storey (+ a flat roof's parapet)
             top = r['h_row'] + par; mtop = eave
+            if r.get('h_seen'): top = r['h_seen']; r['base'] = max(0.0, top - par - r['levels'] * STOREY_H[k])
             if abs(top - mtop) > 1.5: self.audit['heights a row and the map disagree on by more than 1.5 m (for the survey)'] += 1; self.disagree.append([r['id'], r.get('name', ''), round(mtop, 1), round(top, 1), r['levels']])
             eave = top
         elif STOREY_RULE and k in STOREY_H and r['levels_src'].startswith('guess'):
