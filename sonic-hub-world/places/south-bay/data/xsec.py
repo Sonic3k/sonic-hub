@@ -120,7 +120,7 @@ def plan(roads):
         AUDIT['carriageways: ' + kind] += 1
     # joins of two ways of one road end to end: which edge runs on (keep: −1 the left, +1 the right)
     links = []
-    for n in set(ins) | set(outs):
+    for n in sorted(set(ins) | set(outs), key=str):                              # (xsec5: in one stated order — a set's order changes from process to process: index.json `xsec_steps` came out in another order from bake to bake)
         a_, b_ = ins.get(n, []), outs.get(n, [])
         for cls in ('motorway', 'link'):
             A = [r for r in a_ if (r['cls'] == 'motorway') == (cls == 'motorway')]; B = [r for r in b_ if (r['cls'] == 'motorway') == (cls == 'motorway')]
@@ -481,6 +481,7 @@ def plan(roads):
     # the median's width after the move, and the left shoulder: paved to the middle where it is no wider than PAVED
     for r in car:
         ds, ms, pt = samples[r['id']]; gaps = []
+        r['xs']['pq'] = [None if p_ is None else (p_[0]['id'], p_[1]) for p_ in pt]       # (xsec5: the other direction at each sample — median_at measures to it at any d)
         for i, d in enumerate(ds):
             if pt[i] is None: gaps.append(None); continue
             q, qd, dist = pt[i]
@@ -517,16 +518,69 @@ def shift_at(r, d):
     return xs['c'] + m_at(r, d) + (_interp(xs['ds'], xs['aux'], d) if xs.get('aux') else 0.0) + sum(D * (ez(d / Lt) if Lt > 0 else ez((Lr - d) / -Lt)) for D, Lt in xs.get('ease', ()) if Lt)
 
 
+def lane_in(r, d):
+    """(left, right): how far its lanes' edges are drawn in at d along r, metres — a lane added or dropped where r runs on
+    end to end from / into a narrower way tapers at 1 : RATIO on its own side (HDM 504.2(3)); with a third way at the
+    node only the edge that runs on. THE one description of the lane taper: world.py structure() draws the lanes' edges
+    from it (TLl, TRl) and median_at measures the median between the lanes AS DRAWN (xsec5)"""
+    xs = r.get('xs')
+    if not xs: return 0.0, 0.0
+    Lr = r['cl'][-1]; t = xs['tw'] / 2; out = [0.0, 0.0]
+    for e in (0, 1):
+        for qid, keep, third in JIDX.get((r['id'], e), ()):
+            q = BY_ID.get(qid)
+            if q is None or not q.get('xs'): continue
+            dr_, dq_ = (0.0, q['cl'][-1]) if e == 0 else (Lr, 0.0)
+            sr, sq, tq = shift_at(r, dr_), shift_at(q, dq_), q['xs']['tw'] / 2
+            ll, lr = max(0.0, (t - sr) - (tq - sq)), max(0.0, (t + sr) - (tq + sq))
+            if third and keep < 0: lr = 0.0
+            if third and keep > 0: ll = 0.0
+            if max(ll, lr) < 0.05: continue
+            Lt = min(RATIO * max(ll, lr), 0.8 * Lr); s = d if e == 0 else Lr - d
+            if s < Lt: f = 1 - s / Lt; out[0] = max(out[0], ll * f); out[1] = max(out[1], lr * f)
+    return out[0], out[1]
+
+
+def _onto(q, x, z, d0, reach=60.0):
+    """(distance, d along q) of q's line's nearest point to (x, z), looked for within reach of d0 along q; None where it
+    falls at either end of q (the other direction runs on in another way there)"""
+    p, cl = q['p'], q['cl']; best = None
+    k0, k1 = max(0, bisect.bisect_left(cl, d0 - reach) - 1), min(len(p) - 1, bisect.bisect_right(cl, d0 + reach) + 1)
+    for k in range(k0, k1):
+        (ax, az), (bx, bz) = p[k], p[k + 1]; dx, dz = bx - ax, bz - az; L2 = dx * dx + dz * dz or 1e-9
+        t = ((x - ax) * dx + (z - az) * dz) / L2
+        if (k == 0 and t < -1e-6) or (k == len(p) - 2 and t > 1 + 1e-6): continue
+        t = max(0.0, min(1.0, t)); dd = math.hypot(ax + dx * t - x, az + dz * t - z)
+        if best is None or dd < best[0]: best = (dd, cl[k] + math.sqrt(L2) * t)
+    return best
+
+
 def median_at(r, d):
-    """(the left shoulder's width, a median barrier at its edge?) at d along r"""
+    """(the left shoulder's width, a median barrier at its edge?) at d along r. Paved to the middle (xsec5, round 9): the
+    barrier's foot is the MIDDLE between the two directions' innermost lanes' edges AS DRAWN — the other direction's
+    line measured at d itself (not held from the nearest 5 m sample), each direction's lanes drawn in where a lane is
+    added or dropped on the median's side (lane_in) — so both directions reach the same line and the line runs on
+    smoothly where a lane is added there (it stepped 1.6 m at the other direction's join and left a slit of up to 1.8 m
+    between the two decks over ~60 m at (2383, 193): fill_open, notes/w9-xsec5.md §A)"""
     xs = r['xs']
     if 'gap' not in xs or xs.get('centred'): return xs['shl'], False
     k = min(len(xs['ds']) - 1, max(0, int(round(d / max(1e-9, xs['ds'][-1]) * (len(xs['ds']) - 1)))))
-    g = xs['gap'][k]
+    g = xs['gap'][k]; kk = k
     if g is None:                                                               # (between two samples, one with the other direction: the nearer that has it)
         for dk in (1, -1):
-            if 0 <= k + dk < len(xs['gap']) and xs['gap'][k + dk] is not None and abs(xs['ds'][k + dk] - d) < STEP * 0.75: g = xs['gap'][k + dk]
+            if 0 <= k + dk < len(xs['gap']) and xs['gap'][k + dk] is not None and abs(xs['ds'][k + dk] - d) < STEP * 0.75: g = xs['gap'][k + dk]; kk = k + dk
     if g is None or g > PAVED: return xs['shl'], False
+    pq = xs.get('pq'); q = BY_ID.get(pq[kk][0]) if pq and pq[kk] else None
+    if q is not None:
+        x, z, u = _frame(r, d); got = None
+        for w in [q] + [BY_ID.get(a) for e in (0, 1) for a, _, _ in JIDX.get((q['id'], e), ())]:
+            if w is None or not w.get('xs'): continue
+            b = _onto(w, x, z, pq[kk][1] if w is q else (w['cl'][-1] if w['nd'][-1] in q['nd'] else 0.0))
+            if b is not None and (got is None or b[0] < got[0]): got = (b[0], b[1], w)
+        if got is not None:
+            dist, qd, w = got
+            g2 = dist - (xs['tw'] / 2 - shift_at(r, d)) - (w['xs']['tw'] / 2 - shift_at(w, qd))
+            if g2 <= PAVED + 0.5: return max(0.3, (g2 + lane_in(w, qd)[0] - lane_in(r, d)[0]) / 2), True
     return max(0.3, g / 2), True
 
 

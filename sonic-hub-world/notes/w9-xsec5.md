@@ -1,0 +1,156 @@
+# w9-xsec5 (round 9, worker `xsec5`, 14/12/2026 from 03:11 VN; branch ai/w9-xsec = main 985d82ca)
+
+Brief /home/claude/esa/w9/xsec5-brief.md. Scratch /home/claude/esa/w9/xsec5 (decks_at.py: a tile's decks near a point;
+medgap.py / medgap2.py: the strip between the two directions' left edges as drawn; fillopen.py: the fill_open audit
+replayed with the detail of each open half metre; probe.py: a box build's carriageways near a point, PROBE_OUT= its tiles).
+
+## A. I-405's median: the "tan slab"
+
+- WHICH FACE: the median barrier's traffic face — tilework.js 446–449 (bit 31: each direction draws its half, foot
+  0.3 m in from the deck's left edge, top 0.08 m, 0.81 m high, CONC.median 0.84 grey). Not the ground, not a median
+  strip's top, not a fill's crown: at the picture's place (2341, 2826) the two directions' decks meet at the barrier
+  (tile 4_5 f#2 / f#5: 5 lanes, left edge 11.6 m from the lanes' middle = 9.15 lanes + 2.45 m shoulder to the barrier's
+  foot; median ≈ 4.9 m + barrier, the `seen` 5 m). The dark shoulder is paved to the barrier's foot already.
+- Shown by pictures (scratch pics-a0 = 18:00 "chieu", the page's default hour; pics-a0n = 12:00; sheets a0.png,
+  a0n.png; LOOKED at): from above at 20 m the tan is a 0.2 m strip at the barrier, the other shoulder in its shadow
+  (blue); from an eye 1.8 m over the deck beside it the tan band is the face standing up. Pixel at the face: 18:00
+  (160, 119, 85), the lanes beside (131, 120, 123); 12:00 (82, 83, 81) — the same face dark. So: grey concrete lit by
+  the low orange sun from the west, at the angle of a Type 60's face (its normal 0.9 across, 0.42 up). Every parapet
+  (CONC.rail 0.86) reads the same in that light (the far parapet in a0's oblique). Nothing in the geometry to mend at
+  the picture's place; the light is the engine's (engine/light.js, not this item's).
+- Map-wide (medgap2.py on main's tiles): of 3476 deck points with the median bit, 3253 have the other direction's
+  left edge within 0.3 m (2447 within 0.1); 26 within 0.3–3 m; 99 at 3–25 m and 98 with no other edge at their level —
+  all of the latter at x ≈ 2453, z −1930 … −280 (and the end of I-405 at (5009.8, 5759.5)).
+- CAUSE there (probe.py at (2453.6, −700)): a THIRD carriageway lies in the median — way 1453541198, motorway, ref
+  "I 405 EXPR", 1 lane — between I-405 S (642337659, 5 lanes, h 5.79) and I-405 N (1343732183, 6 lanes, h 6.60). The
+  pairing (refs equal: "I 405") found the two directions 10.1 m apart at their lanes' edges (≤ PAVED 12 m), so both
+  were paved to the middle and the barrier put there: on the EXPR way's line, and the two decks meeting at it 0.81 m
+  apart in height.
+- RULE 1 — TRIED AND TAKEN OUT (whole bake a1): it took fill_open 5 → 1, but in the EXPR corridor it made terminal
+  paving overlap 1224 → 1246 (all +22 at x 2350–2455, z −750 / −1100 / −1500), folds 2 → 4 ((2455.4, −1511.4) a 15 m
+  "I 405 EXPR" link, (2455.9, −1115.7)), clearances short deck over deck 23 → 24 ((2423.6, −1971.5) 0.13 m) — the
+  EXPR's own decks and links meet I-405's left shoulders there at other heights; what the median is beside a third
+  carriageway at another height is a question of the source data (the map's EXPR ways and their heights), LEFT. The
+  rule as it was tried (xsec.py, the gaps loop): a sample where any other carriageway's LAID line (map + shift) crosses the segment
+  between the two directions' laid lines has no paved median (gap None: each keeps its own left shoulder; the edges'
+  rules then give it its parapet/rail where it drops). Laid, not the map's: at (2386, 168) the EXPR way merging into
+  I-405 S from the median side lies between the two only once moved (map lines: shift −4.99 / +4.16).
+- The 26 points at 0.3–3 m: a LENS at (2377–2389, 155–235) (fill_open's (2388.5, 155.9) and (2377.2, 227.1) are its
+  two ends): the two directions' median edges apart up to 1.8 m over ~60 m. Causes, from the tiles (4_0 f#1/f#13 S,
+  f#18/f#24/f#26 N): (a) median_at held g from the nearest 5 m sample, measured to the other direction's FULL-width
+  lanes: where the other direction's lane count changes (S 4 → 5 at the EXPR's merge) N's half stepped 4.1 → 2.5 m
+  inside one piece; (b) S's 5-lane piece took a deck taper (TL, "drawn in where it runs on from a narrower one") on
+  its median side from the EXPR's deck edge — 1.15 m at its start growing to 2.55 over 65 m.
+- RULE 2: the barrier's foot is the MIDDLE between the two directions' innermost lanes' edges AS DRAWN: median_at
+  measures the other direction at d itself (its line, or the way it runs on into) and corrects by both lane tapers
+  (xsec.lane_in — now THE description of the lane taper; world.py's TLl/TRl for freeways read it); a paved median's
+  edge is never drawn in (TL = 0 there). Box build (2300, 300) ±400: points of the median bit with the other edge within
+  0.3 m 243 of 245 (one 0.75 m at an end (2276.8, 791.4), one 0.22 m); fill_open in the box 2 → 0.
+
+## B2. Decks that meet with a gap, 'hidden'
+- CAUSE (world.py terminal_sides): a ramp's row is left out (bit 3, "wholly within the other deck") when the middle
+  line B lies beyond its near edge; xsec3's added test "and its FAR edge within the other's far deck edge" stands only
+  in the branch for a freeway with the rule OFF (`q['cls'] == 'motorway' and not XS.ON`) — with ON every freeway–ramp
+  pair takes the two-ramps branch, which has no far-edge test: the hidden rows reach past the other deck.
+- RULE: the far-edge test in both branches (ON): left out only if its far edge lies within the other's far deck edge
+  (+ 0.05 m).
+
+## C. One joint, one row (the conductor's design; xsec4 §3, §8.2)
+- What the tiles had (scratch joints.py on main's tiles): 474 piece ends meeting end to end, 5 sharing a point; 393 of
+  them between pieces of one lane count; each end reached 2–4 dm past its joint (xsec4's reach_pt) — overlapping.
+  OFF (xsec4's world-off): 312 joints, all on one point. merge_pieces merged 6 (OFF 253).
+- Why a shared row cannot be written for every joint: tilework.js draws a freeway's lane lines from the row's point
+  (−tw/2 + 3.66 k) and its lanes' edges only drawn IN (bits 32–47): a row shared by two lane counts would put the
+  wider's lines 1.83 m off over its last segment. So:
+- RULE (world.py one_row, structure's flush): a tile's edge cutting a way — both pieces end on its own point (no
+  reach); two ways of ONE lane width end to end (joint_w's pair) — ONE point for both, rounded once (JPT): the map's
+  node moved along the joint's normal by the mean of the two shifts (they agree within 0.15 m, else the reach stays);
+  set BEFORE the point 2 m back is put, so both ends square to one cross-section. Ways of two widths, and an end with
+  no room to be squared, keep the reach (LEFT). merge_pieces keeps the bits above 23 on the merged row (the median's
+  barrier where both have it, the lanes' edges drawn in as the more, tunnel / slope / shared-line bits).
+- a2: 494 ends written on one row; joints written as one piece 6 → 224; routes with a wheel on no deck 1 → 0 (the held
+  att-gardena-2112's hole at (3518.8, 3911.5)); terminal paving overlap 1224 → 1172; lips > 3 cm 19 → 9; decks that
+  meet with a gap 5 → 2 (with B2). The browser's joints check: run on the delivered bake (below).
+- a2's fault, mended for a3: a 2-point piece with no room to square its ends (a1's 4_8 f#3, (4162.5–4170.1,
+  4429.4–4434.7)) got the shared row and merged; its own slant then squared the joint 11° off the next piece's — a
+  fold at (4162.4, 4444.3) and a joint gap at (4155.6, 4438.3). An end not squared keeps the reach now.
+
+## D, D2. The lips; the joins' steps
+- Lips (decks of ways that join over one another > 3 cm): 19 → 9 in a2, from C (the reach's overlap): the ten gone
+  were 0.03–0.05 m at ramp joins. Left (a2): 0.03–0.22 m, among them 0.22 m at (3911.9, −1233.8) — NOT worked on.
+- D2 (xsec_steps): main 2 / 1 → a2 3 / 1: the new one at (2378.5, 168.4) 1.26 m is the EXPR's merge (§A: the median
+  edge after the merge is the middle, the EXPR's own edge its shoulder). Told to the conductor (NEED-CONDUCTOR 05:25).
+- `xsec_steps` order (the conductor's 04:16): from xsec.py's walk of a set of node ids; now sorted (see there).
+
+## E. The paint's description
+- E1, noses not described 16 (10): CAUSE (paint.describe) — it measured the nose again, on the main lane edge's own
+  normal from rows rounded to 0.1 m, while world.py (terminal_sides / terminals_whole) had found the nose on r's
+  normal and STOPPED the rows at it: the last row read 6.95–6.99 m < NOSE_GAP (7.0): "not described" at (2279.8,
+  873.1), (2836.7, 3314.7), (3303.7, −1090.1), (3910.4, 4235.2) … (scratch noses.py). RULE (decision 3: one
+  description): describe() takes the nose row from the description (t['nose']) where it has one; its own measure only
+  where the description has none — and not where the described nose falls at or before the theoretical gore as
+  measured here (replay of a3: two left-side links of the I 405 EXPR at (2453.7, −1517.1), (2444.7, −1504.9) lost their
+  paint: terminals painted 68 → 66; with the guard 68). a4: noses 16 → 7, terminals painted 67 → 68.
+- paint.run now lists where paint is cut away off the paving and where triangles would span two decks (index `paint`,
+  by 20 m) — added to find the two below.
+- E2 loose ends 20 (12): a2 20 — NOT worked on.
+- E3 the gore EXIT panel: free() asks for no deck within 1.8 m (POST_OFF) 3–25 m past the nose; with ON both decks
+  have Table 302.1's shoulders and their edges are 2–3 m apart there. Not changed: where a gore panel may stand (on
+  the paved gore?) is a rule for the conductor — asked? NOT YET.
+## G. Small, seen
+- The gore's surface: gore_aprons wrote no surface and tilework drew it concrete always. RULE: a flag after the rows
+  (1: its ramp is asphalt, freeway.json's surface) — tilework draws CONC.asph then; tiles without it as before.
+- The decimetre steps of the drawn-in edge at S07: the tiles hold a drawn-in edge in decimetres (bits 8–23) — NOT
+  changed (a finer encoding has no bits left: 0–53 are used).
+
+## Worse than main in the delivered bake, explained (decision 2; told to the conductor 05:25 and 06:40)
+### The I-405 EXPR corridor (the conductor's decision 05:36: deliver with these explained)
+- The map's one-lane ways ref "I 405 EXPR" lie in I-405's median at x ≈ 2380–2500, z −2000 … +230, between I-405 S
+  (heights 5.66–5.79 there) and N (6.50–6.60) — most likely the carpool direct connectors (the conductor, from memory).
+  A paved median with one barrier is not what lies there; describing such a carriageway (as data) is a later slice.
+- Walls closing fill that stand through a deck below: 427 → 475 half metres. By 100 m box (main → a4; nearest
+  offered route): (2400, −200) 16 → 43 (53 m); (2500, −300) 38 → 62 (56 m); (2500, −600) 38 → 68 (58 m); (2500, −700)
+  75 → 32 (0 m); (2500, −800) 108 → 64 (1 m); (2500, −900) 0 → 3 (76 m); (2500, −1800 / −1900 / −2000) 12 → 13,
+  16 → 67, 58 → 57 (no route). The boxes that grew lie 53–76 m from any offered route or away from all; within 60 m it fell.
+- Join step (xsec_steps) at (2378.5, 168.4) 1.26 m: where the EXPR merges into I-405 S from the median side; the EXPR
+  has no partner (ref), so its left edge is its own shoulder while I-405 S's after the merge is the median's middle.
+  40 m from att-hueoi / att-anza-1a, which run on the connector there.
+- LOOKED (the conductor's condition 1), main's build (scratch mainsite: main's world built with this tree's page) beside
+  a4's: sheets look-cmp.png (L1 above z 170, L2 his lane ahead, L3 his lane looking left at the step, G1 above (2075,
+  −695)) and look-cmp2.png (G2 his lane at the gore, L4 above z 240). From his lane at z +100…+250 main and a4 are the
+  same picture (the step is behind his connector's left barrier and a strip of ground). G1 shows the new gore paint.
+### The paint (told 06:40; not yet answered)
+- Paint off the paving 125.79 → 131.43 m², triangles that would span two decks 22 → 27: all at three gores painted now
+  that were left bare ("carried on along the decks" 2 → 5, since the joints meet): (2060–2100, −680…−700) — the two
+  ramps parting at (1949.6, −718.6), ON att-anza-1a (s ≈ 2380) —, (2520–2540, −1200…−1220) and (2400, −1200) (no
+  route within 60 m), (2540, −440) (10 m from hueoi-att). What is cut away: the channelizing lines' ends past the drawn
+  decks. NOT mended (next in E).
+
+## a4's browser: one FAIL; a5
+- a4: routes part 81/81; whole file 268/269 — FAIL "no face of the streets is inside out": 6 of 3533350 (wrongfaces.mjs:
+  tile 4_-2, (2417.0–2418.5, −769.5…−777.0), a parapet and a fascia). CAUSE: the ramp beside I-105 (piece 4_-2 f#22),
+  rows 62–64 are xsec4's crossed rows (WL −4.2) — the middle of a run of crossed rows is not left out by xsec4's rule,
+  it relied on terminal_sides having hidden it; B2's far-edge test (above) un-hid them. That test took no audit down
+  (the 'hidden' gaps went with the laid-geometry rule at world.py ~1269): TAKEN OUT. B2 is now the laid-geometry rule
+  alone.
+- Tried and taken out (scratch bake a6): carrying a terminal's description on along the decks in world.py before the
+  aprons (paint's carried_on moved there, one description). Paint off the paving stayed 131.39, spanning triangles 27,
+  and terminal paving rail points rose 399 → 428: the cut-away is not under the apron. LEFT (next in E).
+- a5 = a4 without the far-edge test, baked into the tree: against a4, overlap 1170 → 1158, gap 50 → 51 (main 51),
+  rail 398 → 397; nothing else in the audits.
+
+## Delivered bake (a5, written into places/south-bay/world): every index key that differs from main's
+- held: the same six. route_audit: routes with a wheel where no deck is under it 1 → 0.
+- terminal_paving: overlap 1224 → 1158, gap 51 (as main), rail 399 → 397.
+- xsec: joins' edge that runs on steps > 0.15 m 2 → 3 (above); deck points 12359 → 12146 (merged pieces).
+- fill_open 5 → 3 (left: (2388.5, 155.9) the EXPR beside I-405 S before its merge, two motorways side by side with
+  their own shoulders — a slit 0.2–0.8 m; (2453.7, −1508.5) and (2453.0, −333.1) in the EXPR corridor, as main).
+- decks: meet with a gap 5 → 1 (left: 'leaves' at (3899.83, −1217.34), as OFF); lips > 3 cm 19 → 10.
+- cuts: planted slope segments 167 → 165, wing walls 26 → 27, mouths read across a joint 10 → 7, open cut 11237 →
+  11137 m² (pieces merged at joints: fewer mouths to read across).
+- paint: noses not described 16 → 7; carried on 2 → 5; painted 67 → 68 / without 2 → 1; off paving 125.79 → 131.43
+  (above); spanning triangles 22 → 27 (above); triangles 9492 → 9732; deck points whose edge line is left out 3973 →
+  3733; carpool deck pieces 193 → 131 (pieces merged); "before" counts 1417.6 → 1421.5, 196 → 198, 1094.1 → 1085.9;
+  the two new lists (where). Loose ends 20 (as main); gore EXIT panels 0 (as main).
+- counts: joint ends on one row 494; ways written as one piece 6 → 219; the corridor's walls 427 → 475; and the
+  rails/ends counts that follow from merged pieces (rails beginning at height 135 → 100, ends closed 53 → 49 …).
