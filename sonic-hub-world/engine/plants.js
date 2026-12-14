@@ -322,7 +322,10 @@ function umbrella(A, o) {
 function lollipop(A, o) {
   const R = rng(o.seed), r = o.r, C = [0, o.h - r, 0];
   A.tube([0, 0, 0], [0, C[1], 0], r * 0.08, r * 0.06, 6, 'bark', mul(o.bark, 0.8), o.bark, 0, 0);
-  A.blob(C, [r * 0.82, r * 0.78, r * 0.82], 1, p => mul(o.tint, 0.6 + 0.3 * clamp((p[1] - C[1]) / r + 0.5)), r * 0.1, o.seed);
+  for (let i = 0; i < 30; i++) {                                                     // (no solid core — a crown is leaves all the way in: a shell of sprays half-way in, darker, turned every way)
+    const y = 1 - (i + 0.5) / 30 * 2, rr = Math.sqrt(Math.max(0, 1 - y * y)), ph = i * 2.39996 + 0.7, d = [Math.cos(ph) * rr, y, Math.sin(ph) * rr], c = add(C, mul(d, r * 0.5)), n = unit([R() - 0.5, R() - 0.5, R() - 0.5]), ex = unit(cross(Math.abs(n[1]) > 0.9 ? [1, 0, 0] : [0, 1, 0], n));
+    A.card(c, ex, cross(n, ex), r * 0.42, r * 0.42, 'round', R() < 0.5, () => mul(o.tint, 0.55 + R() * 0.1), () => d, () => r * 0.03);
+  }
   for (let i = 0; i < 40; i++) {
     const y = 1 - (i + 0.5) / 40 * 2, rr = Math.sqrt(Math.max(0, 1 - y * y)), ph = i * 2.39996 + R() * 0.3, dir = [Math.cos(ph) * rr, y, Math.sin(ph) * rr], c = add(C, mul(dir, r * 0.9));
     const ex = unit(cross(Math.abs(dir[1]) > 0.9 ? [1, 0, 0] : [0, 1, 0], dir)), light = 0.85 + R() * 0.2;
