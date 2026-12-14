@@ -489,7 +489,7 @@
   }
  ],
  "fronts": {
-  "src": "Street View 7/2022 (conductor), Amie Ave: banks of ivy either side of the entry sloping up from the public walk; right of the entry a solid tan board fence. the conductor, BOARD 'SEEN for amie (2)' (satellite 30/11/2026 at 13.9 px/m; Street View on Emerald St about 2021–22 and on Amie Ave 2026), Emerald St: a DEEP planted bank (shrubs, boulders, agaves, flowers) between the walk and the house, a dark brown board fence before the patios, a small sign on a post in the bank. The grass strip both streets have between kerb and walk (Amie 1.8 m, Emerald 1.3 m) is not drawn: the streets' rules put the walk at the kerb",
+  "src": "Street View 7/2022 (conductor), Amie Ave: banks of ivy either side of the entry sloping up from the public walk; right of the entry a solid tan board fence. the conductor, BOARD 'SEEN for amie (2)' (satellite 30/11/2026 at 13.9 px/m; Street View on Emerald St about 2021–22 and on Amie Ave 2026), Emerald St: a DEEP planted bank (shrubs, boulders, agaves, flowers) between the walk and the house, a dark brown board fence before the patios, a small sign on a post in the bank. The grass strip both streets have between kerb and walk (Amie 1.8 m, Emerald 1.3 m) is not drawn: the streets' rules put the walk at the kerb | run 4: seen: street 5/2025 (SEEN-9 B2) x 4250 N: the Emerald bank is planted, not lawn — agaves, low succulents and groundcover, clipped ball shrubs by the wall (the ground's colour and every other plant an agave's grey-green: guess from the words)",
   "banks": [
    [
     4225.0,
@@ -516,7 +516,8 @@
     9008.1,
     "-z",
     0.12,
-    0.55
+    0.55,
+    "#6b6a45"
    ],
    [
     4256.7,
@@ -525,7 +526,8 @@
     9008.1,
     "-z",
     0.12,
-    0.55
+    0.55,
+    "#6b6a45"
    ]
   ],
   "fences": [
@@ -634,7 +636,8 @@
   "plants": [
    [
     4229.0,
-    9004.6
+    9004.6,
+    "#86967e"
    ],
    [
     4234.0,
@@ -642,7 +645,8 @@
    ],
    [
     4242.0,
-    9004.4
+    9004.4,
+    "#86967e"
    ],
    [
     4248.0,
@@ -650,7 +654,8 @@
    ],
    [
     4259.0,
-    9004.6
+    9004.6,
+    "#86967e"
    ],
    [
     4264.5,
@@ -658,7 +663,8 @@
    ],
    [
     4272.0,
-    9004.8
+    9004.8,
+    "#86967e"
    ],
    [
     4279.5,
@@ -666,7 +672,8 @@
    ],
    [
     4285.0,
-    9004.4
+    9004.4,
+    "#86967e"
    ],
    [
     4291.0,
@@ -674,7 +681,8 @@
    ],
    [
     4295.5,
-    9004.8
+    9004.8,
+    "#86967e"
    ],
    [
     4299.0,
@@ -682,7 +690,8 @@
    ],
    [
     4302.6,
-    9006.4
+    9006.4,
+    "#86967e"
    ]
   ]
  },
@@ -1144,28 +1153,99 @@
    8
   ],
   [
-   "gum",
-   4240.0,
+   "pine",
+   4239.0,
+   9004.6,
+   21,
+   3.2
+  ],
+  [
+   "pine",
+   4241.5,
    9005.6,
-   18,
-   2.8
+   20,
+   3.0
   ],
   [
-   "fig",
-   4283.0,
+   "pine",
+   4249.0,
+   9004.8,
+   22,
+   3.4
+  ],
+  [
+   "pine",
+   4252.6,
    9005.8,
-   12,
-   6.5
+   20,
+   3.0
   ],
   [
-   "gum",
-   4226.6,
-   8929.5,
+   "pine",
+   4262.0,
+   9004.8,
+   21,
+   3.2
+  ],
+  [
+   "pine",
+   4284.5,
+   9005.2,
+   22,
+   3.5
+  ],
+  [
+   "round",
+   4244.6,
+   9005.9,
+   9,
+   3.4
+  ],
+  [
+   "pine",
+   4227.4,
+   9002.6,
+   20,
+   3.0
+  ],
+  [
+   "pine",
+   4227.6,
+   8999.6,
+   20,
+   3.0
+  ],
+  [
+   "pine",
+   4227.6,
+   8961.0,
    18,
    2.8
+  ],
+  [
+   "pine",
+   4227.6,
+   8965.0,
+   18,
+   2.8
+  ],
+  [
+   "round",
+   4227.8,
+   8957.6,
+   5,
+   1.8
+  ],
+  [
+   "flowering",
+   4302.2,
+   9005.2,
+   5,
+   2.2,
+   "#8a4a32"
   ]
  ],
- "tsrc": "the satellite picture (conductor): big trees at the court's north-east and west, a bare one at the north-west (drawn as a small round-headed tree: these plants have no bare one), palms in the garden. the conductor, BOARD 'SEEN for amie (2)' (satellite 30/11/2026 at 13.9 px/m; Street View on Emerald St about 2021–22 and on Amie Ave 2026): two very big trees before the Emerald front — a pine with a red-brown trunk to the west and a wide broadleaf to the east — and a tall pine before the north wing's west end: these plants have no pine, so each pine is the nearest kind, a gum (tall, a narrow crown)",
+ "tsrc": "the satellite picture (conductor): big trees at the court's north-east and west, a bare one at the north-west (drawn as a small round-headed tree: these plants have no bare one), palms in the garden. the conductor, BOARD 'SEEN for amie (2)' (satellite 30/11/2026 at 13.9 px/m; Street View on Emerald St about 2021–22 and on Amie Ave 2026): two very big trees before the Emerald front — a pine with a red-brown trunk to the west and a wide broadleaf to the east — and a tall pine before the north wing's west end: these plants have no pine, so each pine is the nearest kind, a gum (tall, a narrow crown) | run 4: seen: street 5/2025 (SEEN-9 B2) x 4250 N: the bank's big trees are tall PINES (20 m and more), trunks at x 4240 (two), 4249, 4252, 4262 and the two at 4284…4289 seen from above (seen: satellite 14/12 (SEEN-9 B1); the one at 4289 is the large street tree in the strip: the tiles' row) — the gum and the fig there before were the nearest kinds then; a dense bright-green broadleaf (9 m) at x 4244. Amie (4215, 8997) E: a tall PINE (20 m) at the corner near (4226, 9004), another by the wall at z 9000; (4215, 8969) E: pines by the wall at z 8961 and 8965; seen: satellite 14/12 (SEEN-9 B1): a smaller tree by the wall at (4228, 8958); a bronze-red-leaved small tree (5 m) by the drive (seen: satellite 14/12 (SEEN-9 B1) (4302, 9005)). The tall pine before the north wing's west end (the gum at z 8929.5): seen: street 5/2025 (SEEN-9 B2) has a round broadleaf IN the strip there (the tiles' row) and two pines at the carports' wall north of the apron (the tiles' rows) — taken out. Each tree's place across the bank guess.",
  "shrubs": [
   [
    4294.0,
@@ -1253,14 +1333,16 @@
  ],
  "sign": {
   "at": [
-   4262.0,
+   4255.0,
    9005.6
   ],
   "along": "x",
   "facing": 1,
   "words": "EMERALD VICTORIA",
-  "number": "20710 Amie Ave",
-  "src": "the conductor, BOARD 'SEEN for amie (2)' (satellite 30/11/2026 at 13.9 px/m; Street View on Emerald St about 2021–22 and on Amie Ave 2026): a small sign on a post in the bank on Emerald St; its words are the name (the map's and Google's) and the number — not read in the picture: GUESSED"
+  "number": "",
+  "src": "the conductor, BOARD 'SEEN for amie (2)' (satellite 30/11/2026 at 13.9 px/m; Street View on Emerald St about 2021–22 and on Amie Ave 2026): a small sign on a post in the bank on Emerald St; its words are the name (the map's and Google's) and the number — not read in the picture: GUESSED | run 4: seen: street 5/2025 (SEEN-9 B2) x 4250 N: a low board on the bank east of the entry path at about x 4255 — a SEA-GREEN board with 'EMERALD VICTORIA' in pale letters (no number seen on it)",
+  "board": "#2f6b5e",
+  "letters": "#ece6d4"
  },
  "arrive": {
   "way": "635099109",

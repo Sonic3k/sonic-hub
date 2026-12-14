@@ -170,11 +170,11 @@ const waterTex = () => canvasTex(256, 256, (g, w, h) => {
   g.fillStyle = 'rgba(20,90,120,0.16)'; for (let k = 0; k < 60; k++) g.fillRect(R() * w, R() * h, 14 + R() * 24, 3 + R() * 5);
 });
 /** the sign's board: the house's name and number in plain letters */
-const signTex = (words, number) => canvasTex(512, 160, (g, w, h) => {
-  g.fillStyle = '#efe7d6'; g.fillRect(0, 0, w, h); g.strokeStyle = '#4a3426'; g.lineWidth = 6; g.strokeRect(7, 7, w - 14, h - 14);
-  g.fillStyle = '#3a2e26'; g.textAlign = 'center'; g.textBaseline = 'middle';
-  g.font = '600 44px Helvetica, Arial, sans-serif'; g.fillText(words, w / 2, h * 0.38, w - 40);
-  g.font = '500 36px Helvetica, Arial, sans-serif'; g.fillText(number, w / 2, h * 0.74, w - 40);
+const signTex = (words, number, board = '#efe7d6', ink = '#3a2e26') => canvasTex(512, 160, (g, w, h) => {   // (run 4: the board's own colour and its letters', as amie.json `sign` gives them)
+  g.fillStyle = board; g.fillRect(0, 0, w, h); g.strokeStyle = ink; g.lineWidth = 6; g.strokeRect(7, 7, w - 14, h - 14);
+  g.fillStyle = ink; g.textAlign = 'center'; g.textBaseline = 'middle';
+  g.font = '600 44px Helvetica, Arial, sans-serif'; g.fillText(words, w / 2, number ? h * 0.38 : h * 0.52, w - 40);
+  if (number) { g.font = '500 36px Helvetica, Arial, sans-serif'; g.fillText(number, w / 2, h * 0.74, w - 40); }
 }, { repeat: false });
 
 export function buildAmie({ scene, shared }) {
@@ -320,9 +320,9 @@ export function buildAmie({ scene, shared }) {
   }
 
   /* ── the fronts: banks of ivy sloping up from the public walks, the board fence before the patios, the walks ── */
-  for (const [x0, z0, x1, z1, dir, y0, y1] of A.fronts.banks) {
+  for (const [x0, z0, x1, z1, dir, y0, y1, bc] of A.fronts.banks) {
     const h = (x, z) => { const t = { x: (x - x0) / (x1 - x0), '-x': (x1 - x) / (x1 - x0), z: (z - z0) / (z1 - z0), '-z': (z1 - z) / (z1 - z0) }[dir]; return y0 + (y1 - y0) * t; };
-    oq(lawn, [x0, h(x0, z0), z0], [x1, h(x1, z0), z0], [x1, h(x1, z1), z1], [x0, h(x0, z1), z1], IVY, UP);
+    oq(lawn, [x0, h(x0, z0), z0], [x1, h(x1, z0), z0], [x1, h(x1, z1), z1], [x0, h(x0, z1), z1], bc ? C(bc) : IVY, UP);   // (run 4: a bank's own ground where amie.json gives one — Emerald's planted, not ivy: SEEN-9 B2)
     // (its ends, where it meets a walk or a step: a low face of the same green)
     for (const [ax, az, bx, bz, w] of [[x0, z0, x1, z0, [0, 0, -1]], [x0, z1, x1, z1, [0, 0, 1]], [x0, z0, x0, z1, [-1, 0, 0]], [x1, z0, x1, z1, [1, 0, 0]]]) if (h(ax, az) > 0.14 || h(bx, bz) > 0.14) oq(lawn, [ax, 0.1, az], [bx, 0.1, bz], [bx, h(bx, bz), bz], [ax, h(ax, az), az], dk('#5b7a45', 0.8), w);
   }
@@ -405,10 +405,10 @@ export function buildAmie({ scene, shared }) {
   for (const g of A.gates) { const [a, b] = g.line; fence(a, b, 1.85, 'iron'); const [t0, t1] = g.leaf, p = t => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t], q0 = p(t0), q1 = p(t1); metal.bar([q0[0], 0.12, q0[1]], [q1[0], 0.12, q1[1]], 0.07, C('#1e2022')); metal.bar([q0[0], 1.0, q0[1]], [q1[0], 1.0, q1[1]], 0.05, C('#1e2022')); }
 
   /* ── what grows: the court's big trees and the garden's palms, shrubs, palms along Emerald ── */
-  A.trees.forEach(([kind, x, z, h, r], i) => { const y = amieFloor(x, z) + 0.02; plants.push(kind === 'palm' ? palmAt({ h, seed: 500 + i, at: [x, y, z] }) : treeAt(kind, { h, r, seed: 500 + i, at: [x, y, z] })); });
+  A.trees.forEach(([kind, x, z, h, r, tint], i) => { const y = amieFloor(x, z) + 0.02; plants.push(kind === 'palm' ? palmAt({ h, seed: 500 + i, at: [x, y, z] }) : treeAt(kind, { h, r, tint, seed: 500 + i, at: [x, y, z] })); });   // (run 4: a tree's own tint where amie.json gives one)
   A.shrubs.forEach(([x, z], i) => plants.push(shrubAt({ r: 0.55 + (i % 3) * 0.12, seed: 540 + i, at: [x, amieFloor(x, z) + 0.02, z] })));
   for (const [x, z, r] of A.fronts.boulders) metal.post(x, z, r, r * 0.55, amieFloor(x, z) + 0.2, amieFloor(x, z) + 0.2 + r * 0.8, C('#8f8a80'), 7, true);   // (boulders half sunk in the bank: their foot is under its surface)
-  A.fronts.plants.forEach(([x, z], i) => plants.push(shrubAt({ r: 0.35 + (i % 4) * 0.12, seed: 600 + i, at: [x, 0.4, z] })));
+  A.fronts.plants.forEach(([x, z, tint], i) => plants.push(shrubAt({ r: 0.35 + (i % 4) * 0.12, seed: 600 + i, tint, at: [x, 0.4, z] })));
   { const [x0, z0, x1, z1] = A.corner.box; lawn.poly([[x0, z0], [x1, z0], [x1, z1], [x0, z1]], 0.14, C('#6f5a44')); plants.push(hedgeBox({ x0, y0: 0.14, z0, x1: x0 + 0.7, y1: 1.1, z1, seed: 620 })); for (let k = 0; k < 4; k++) plants.push(shrubAt({ r: 0.32, seed: 630 + k, at: [x0 + 1.6 + k * 1.5, 0.14, (z0 + z1) / 2 + (k % 2 ? 0.6 : -0.6)] })); }
   { const [x0, z0, x1, z1] = A.northHedge.box; plants.push(hedgeBox({ x0, y0: 0.0, z0, x1, y1: 1.0, z1, seed: 640 })); solids.push({ x0, x1, y0: 0, y1: 1, z0, z1 }); }
   { const [x0, z0, x1, z1] = A.northStrip.box; lawn.poly([[x0, z0], [x1, z0], [x1, z1], [x0, z1]], 0.06, WHITE); }
@@ -422,7 +422,7 @@ export function buildAmie({ scene, shared }) {
     wood.box(...(ax ? [x - 0.05, y0, z - 0.05, x + 0.05, y0 + 1.3, z + 0.05] : [x - 0.05, y0, z - 0.05, x + 0.05, y0 + 1.3, z + 0.05]), TRIM);
     wood.box(...(ax ? [x - w - 0.03, y0 + 0.62, z - 0.065, x + w + 0.03, y0 + 1.22, z + 0.065] : [x - 0.065, y0 + 0.62, z - w - 0.03, x + 0.065, y0 + 1.22, z + w + 0.03]), TRIM);   // (round 9: the board 0.13 thick, clear in front of its post, so the post no longer stands across the letters)
     oq(signA, P(-w * uL, y0 + 0.66, 0.07), P(w * uL, y0 + 0.66, 0.07), P(w * uL, y0 + 1.18, 0.07), P(-w * uL, y0 + 1.18, 0.07), WHITE, ax ? [0, 0, s] : [s, 0, 0], [0, 0, 1, 0, 1, 1, 0, 1]);
-    signMesh.push(signA.mesh(new THREE.MeshStandardMaterial({ map: signTex(A.sign.words, A.sign.number), roughness: 0.7 }), 'amie fine sign', false)); solids.push({ x0: x - 0.08, x1: x + 0.08, y0: 0, y1: y0 + 1.3, z0: z - 0.08, z1: z + 0.08 });
+    signMesh.push(signA.mesh(new THREE.MeshStandardMaterial({ map: signTex(A.sign.words, A.sign.number, A.sign.board, A.sign.letters), roughness: 0.7 }), 'amie fine sign', false)); solids.push({ x0: x - 0.08, x1: x + 0.08, y0: 0, y1: y0 + 1.3, z0: z - 0.08, z1: z + 0.08 });
   }
 
   /* ── what is built, in meshes ── */

@@ -417,6 +417,8 @@ const tintOf = (o, base) => (o.tint ? mul(lin(o.tint), o.gain ?? 1.45) : base);
 export function treeAt(kind, o) {
   const A = Acc(), seed = o.seed ?? 1, r = o.r, h = o.h;
   if (kind === 'gum') gum(A, { h, r, tint: tintOf(o, TINT.gum), bark: o.bark ? lin(o.bark) : BARK.gum, seed, sway: r * 1.2 });
+  else if (kind === 'pine') pine(A, { h, r, tint: tintOf(o, TINT.pine), bark: o.bark ? lin(o.bark) : BARK.pine, seed, sway: r * 0.4 });   // (run 4, sides)
+  else if (kind === 'umbrella') umbrella(A, { h, r, tint: tintOf(o, TINT.umbrella), bark: o.bark ? lin(o.bark) : BARK.pine, seed, sway: r * 0.5 });
   else if (kind === 'fig') broadleaf(A, { h, r, rv: Math.min(h * 0.36, r * 0.74), flat: true, cards: o.cards ?? 84, half: r * 0.33, limbs: 5, trunk: r * 0.085, tint: tintOf(o, TINT.fig), bark: o.bark ? lin(o.bark) : BARK.fig, cell: 'fig', seed, sway: r });
   else broadleaf(A, { h, r, rv: clamp(h * 0.33, r * 0.8, r * 1.2), cards: o.cards ?? (r < 1.3 ? 44 : 62), half: r * (r < 1.3 ? 0.46 : 0.37), limbs: 3, trunk: 0.06 + h * 0.014, tint: tintOf(o, TINT.round), bark: o.bark ? lin(o.bark) : BARK.round, cell: 'round', seed, sway: r });
   return placed(A, { ry: (seed * 2.1) % 6.2832, at: o.at });
