@@ -210,6 +210,14 @@ replayed with the detail of each open half metre; probe.py: a box build's carria
   and the paved gore ends AT the nose; the best clearance to a deck edge 3–25 m past the nose is 0.0–1.6 m (0.6 m or
   more at 11 of them). The rule as given places none; a place for the panel would need the gore past the nose to be
   something at the decks' height (fill's top, or the apron carried a few metres past the nose) — asked.
+- The conductor's answer (12:20): deliver with NO gore EXIT panel and none before the nose; each roadway stands on its
+  own fill and nothing lies at the decks' height past the nose — a rule about fills, a slice of its own. LEFT, with the
+  numbers above (24 exits, decks 6.5–15.1 m up at the nose, best clearance 0.0–1.6 m, ≥ 0.6 m at 11). The rule's code
+  (gore_free, GORE_OFF 0.6 m guess, the panel drawn at its height) stays: it places a panel only on the paved gore past
+  the nose or on ground at the decks' level, which today is nowhere.
+- Blunt rail ends (c1: 50 → 87, both rails beginning at the nose 3–9 m apart, each "alone"): RULE (c2) — the two rails
+  beginning at the two sides of one paved gore's end (each within 3.5 m of it, at most CUSH_GORE 10 m apart, GUESSED
+  bound) are one nose and get one crash cushion.
 
 ## E2, the loose ends (a5: 20 = 10 places, two ends each; OFF 12 = 6)
 - Six are in the OFF bake too, at the same places: (2257.7, 544.0), (2444.3, 211.5), (2512.0, −1042.2),
@@ -236,3 +244,24 @@ replayed with the detail of each open half metre; probe.py: a box build's carria
   round). The other 2: 0.22 m at (3911.9, −1233.8) — 158465706#1 (a street's low deck, kind 2) and the ramp 158465717
   at 0.27–0.54 m up — and, at the same place, the 'leaves' gap (3899.8, −1217.3): both in the OFF bake too, not the
   rule's.
+
+## Delivered bake c2 (the code of c36a50bc; baked into the tree after the machine's restarts killed c2 and c2b)
+| index key | main | a5 | c2 |
+|---|---|---|---|
+| held routes | 6 | 6 | 6 (the same) |
+| routes with a wheel where no deck is under it | 1 | 0 | 0 |
+| terminal paving: overlap / gap / terminals with a gap | 1224 / 51 / 10 | 1158 / 51 / 10 | 1165 / 45 / 7 |
+| terminal paving: rail points / terminals with a rail | 399 / 57 | 397 / 57 | **535** / 58 (179 rails + 356 barrel segments) |
+| fill_open | 5 | 3 | 3 |
+| decks meeting with a gap / lips > 3 cm | 5 / 19 | 1 / 10 | 1 / 10 |
+| xsec join steps (the edge that runs on) | 2 | 3 | 3 (EXPR, explained) |
+| walls closing fill through a deck below (half m) | 427 | 475 | 475 (EXPR, explained) |
+| paint: noses not described / painted / without | 16 / 67 / 2 | 7 / 68 / 1 | 7 / 68 / 1 |
+| paint: off the paving m² / spanning triangles | 125.79 / 22 | 131.43 / 27 | 11.26 / 3 |
+| paint: loose ends at terminals | 20 | 20 | 12 |
+| gore EXIT panels / without a place | 0 / 23 | 0 / 23 | 0 / 23 (left: a rule about fills) |
+| counts: blunt rail ends / crash cushions | 50 / 2 | 51 / 4 | 62 / 19 |
+- The rail points 399 → 535: found with scratch tprep.py (terminal_paving replayed with and without the tiles' `d`):
+  the 19 crash cushions' barrels (each a cross of two segments in world.parapets) stand in the paved neutral area
+  upstream of the rails' start at the nose — 356 segments; the rails alone 179. On main's tiles both readings give 399.
+  Told to the conductor before delivery (NEED-CONDUCTOR 12:55); the reading is his to change.
