@@ -191,3 +191,60 @@ row, no lot row (nothing seen).
   low sign are plain); the tiles' name boards (tilework.js letters(): its right-hand direction (o.z, −o.x) is the
   viewer's right for a face turned to o) read right — "7-ELEVEN" on EN-54 seen from Emerald's south walk; the pylon
   signs carry their own letters on each face (the same rule).
+
+## 6. Run 3 (sides-run3.md, the conductor 14/12 07:10; his word on the storeys rule 07:16)
+
+### A. Proportion — a storey is 2.9 m
+- Data: frontage_seen.json `storeys` {height by kind (apartments, house, terraced home: 2.9), parapet 0.5, half level
+  1.2} — guess, from memory (9 ft 6 in).
+- A ROW's storeys give the height: walls' top = base (1.2 where the row names a half-sunk garage — `ramp` — or its
+  own `base`) + storeys × 2.9 (+ the parapet on a flat roof). The map's height stays beside; where they differ by more
+  than 1.5 m the building is listed for the survey (index.json frontage.heights_disagree).
+- The map-wide rule (ON on the conductor's word): a house's, terraced home's or block's storeys guessed from the map
+  were round(height to the ridge / 3.0); now max(1, round((walls' top − parapet) / 2.9)), the walls' top being the
+  eaves tile_row already works out (a pitched roof's ridge less its rise; a flat roof's height). The walls do not move.
+  My estimate before turning it on (main's table, eaves guessed): 21 777 of 40 234 change map-wide, 340 of 580 such in
+  the corridor's 1 312 buildings (26 %); the bake's own counts below.
+- tilework.js: a home or block near a route whose bake wrote its door/base/parapet (bx[12–16]) lays its storeys
+  between a base and a parapet, each floor storey-high, on its own façade rows: windows of 1.2 m glass on a sill
+  0.95 m over the floor, widths 1.2 / 1.8 / 2.4 m by bay.
+
+### B. The front every home and block has (detail only: frontage.py rule F)
+- Already: balconies (slabs), garage doors, doors (a panel), sign boards, roof shapes, fences/walls/hedges.
+- Added (each a parameter with a plain default by kind and a seed): window frames (light), sills with their shadow,
+  glass with the sky's tone and a reflection, a pale curtain in some bays, a mullion on the wider ones; a door with a
+  frame (the row's `trim`, else one of three by seed), two panels, a stoop (or steps up to a base), a small lamp —
+  at the door's place the bake writes (bx[12]: a house's by the rule tilework used, beside its garage; a block's at
+  its front's middle, guess); the roof's edge: a fascia band at a flat roof's parapet in the trim's colour; a darker
+  base band 0.45 m (half the buildings, by seed); a long block's walls in two or three tints of its colour; balcony
+  rails as iron (top and bottom rail, pickets 0.25 m) unless the row says `balcony: panels`. Not now: downpipes,
+  meter boxes, wall lamps.
+
+### C. Parked cars (tiles.js carShape; one rule for every parked car; the driven car and his own car untouched)
+- Four shapes: saloon (4.75 m), hatchback (4.15), sport-utility (4.7, high), pick-up (5.35, a cab and an open bed);
+  each a body with bonnet and boot, a glass house with B and C pillars in the body's colour, wheels under dark
+  arches, pale front lamps and red rear lamps, a dark bumper line. No badge, grille or plate. Colours as before
+  (white, silver, black, greys, a blue, a red, a beige, a green). The shape by place (carKindAt: 40 / 20 / 28 / 12 %).
+- Two levels: the page already switched a parked car's geometry by the tile's distance (90 m); now within 90 m four
+  instanced meshes (a shape each, +3 draw calls a near tile), beyond one plain saloon without wheels (as before).
+  The hand-built places' parked cars (Amie, Anza, Phở Huế Ơi, the garage) take the saloon.
+
+### D. The path to the door, the drive's width
+- Lot rows may say `path: door`: the path meets the door the builder draws (one place). Slice 1's 27 lot rows now
+  carry it (guess, as their door is).
+- drives rows with `way` give that map way's apron its `width`: the Amie home's two drives SEEN — Emerald 6.0 m (it
+  was 6.4 in DRIVES), Amie 7.0 m (it was 2 × half width + 1.4).
+
+### E. Tree forms
+- The kit had: fig (a wide spreading broadleaf), round (round-headed), gum (tall eucalyptus), the fan palm (tall and
+  thin by its height). Added: upright (a narrow upright broadleaf), cypress (a dark column), flowering (a small
+  spreading tree in bloom, purple). Not yet: a feather palm, a thick date palm, a pine (each needs its own crown
+  geometry in plants.js — fronds on a feather rachis, a heavy crown on a thick trunk, tiers of needle sprays — and a
+  far blob; about a day's work each to look right). No slice-1 tree was changed.
+
+### F. The shops' band by tenant
+- The texture cannot know tenants (one sheet for all). So the band is now geometry over the shop's ground row when it
+  is one storey: the row's glass part from the sheet, the band (its top 30/128) a strip in ONE plain BOARDS colour
+  (not the cream) chosen by the building's seed; a strip mall, or a building with several names, gives each tenant
+  its own colour along its front edge (as many as its names, at least two), its other walls the first tenant's.
+  A two-storey shop keeps the sheet's slate band.
