@@ -1283,6 +1283,11 @@
   },
   "src": "GUESSED: which way in he took and where he stood the car (he had no car yet when he lived here in 2019). The drive from Emerald St is the map's (no gate at its mouth: Street View; the map's gate node at z 9006.6 is not drawn); the stall is the third from the south of the east carport's south part"
  },
+ "front": {
+  "src": "(round 9, sides) The home's front is laid from the walk's back AS THE STREET'S ROW GIVES IT (data/frontage_seen.json `walks`, the rows the tiles read: kerb + strip + walk). The parts below (banks, fences, the entry's landing, steps, rail, lamp and pergola, the Emerald walk and steps, boulders, plants, trees and shrubs in the front, the corner bed, the north hedge, the sign, the drive mouths' asphalt, the walk area) were laid against the walk's back as the tiles had it before round 9 (`w0`); amie.js moves what lies between that line and the wall's line (`wall`) to lie between the row's walk back and the wall, in proportion — the walls stay — and the entry's six steps keep the gate's end, starting at the walk's back. `kerb`: the kerb's line as the tiles lay it (Amie: x at z; Emerald: z), read off the baked tiles of 14/12 (a function of WIDTHS, which this file does not repeat).",
+  "amie": {"street": "Amie Avenue", "side": "e", "kerb": [[4223.63, 8885.0], [4223.52, 8905.5], [4223.4, 8925.0], [4222.88, 9000.0], [4222.85, 9005.3]], "w0": 4225.0, "wall": 4228.4, "z": [8890.0, 9010.0]},
+  "emerald": {"street": "Emerald Street", "side": "n", "kerb": 9009.85, "w0": 9008.1, "wall": 9003.1, "x": [4222.0, 4330.0]}
+ },
  "walk": {
   "area": [
    [

@@ -422,9 +422,10 @@ def build(W, bounds):
             L2 = (bx - ax) ** 2 + (bz - az) ** 2 or 1e-9; t = max(0.0, min(1.0, ((x - ax) * (bx - ax) + (z - az) * (bz - az)) / L2))
             if math.hypot(ax + (bx - ax) * t - x, az + (bz - az) * t - z) < hw + margin: return True
         return False
+    SAME = {}                                                                      # (round 9, sides) a street's ways by its name, for the street trees' test
     def paved(x, z, margin, skip=None):
         for ax, az, bx, bz, hw, tag in seggrid.get((int(math.floor(x / CELL)), int(math.floor(z / CELL))), ()):
-            if tag == skip: continue
+            if tag == skip or (isinstance(skip, frozenset) and tag in skip): continue
             L2 = (bx - ax) ** 2 + (bz - az) ** 2 or 1e-9; t = max(0.0, min(1.0, ((x - ax) * (bx - ax) + (z - az) * (bz - az)) / L2))
             if math.hypot(ax + (bx - ax) * t - x, az + (bz - az) * t - z) < hw + margin: return True
         return False
@@ -437,7 +438,7 @@ def build(W, bounds):
             if b <= a or off_(HT.height(r['hp'], a)) > 0.25 or off_(HT.height(r['hp'], b)) > 0.25: continue
             (ax, az), i = at(r['p'], r['cl'], a); (bx, bz), _ = at(r['p'], r['cl'], b); ux, uz = unit(bx - ax, bz - az); wl, wr = tw / 2 + shl, tw / 2 + shr
             GROUND_DECKS.append(([(ax + uz * wl, az - ux * wl), (bx + uz * wl, bz - ux * wl), (bx - uz * wr, bz + ux * wr), (ax - uz * wr, az + ux * wr)], 0))
-    S = ST.layout(W, roads, service, DRIVES + [m[:3] for m in MOUTHS], MEDIAN_W, ISLANDS, CROSSWALKS, WALKS, MEDIANS, decks=GROUND_DECKS)
+    S = ST.layout(W, roads, service, DRIVES + [m[:3] for m in MOUTHS], MEDIAN_W, ISLANDS, CROSSWALKS, WALKS, MEDIANS, decks=GROUND_DECKS, centres=CENTRES)
     # each signal's yellow, per junction and group: the longest its approaches' posted speeds ask (the map's maxspeed, else
     # the class's: ROAD) — CA MUTCD Table 4D-101.b(CA), YELLOW_BY_MPH (index.json `yellow`; engine/world/signals.js)
     YELLOW.clear()
@@ -663,7 +664,7 @@ def build(W, bounds):
                 if sq is None: continue
                 for piece in clip(p, *sq):
                     if lens(piece)[-1] > 0.15: SHEET[0][(i, j)][key].append(head + [v for x, z in piece for v in (int(round((x - i * T) * k)), int(round((z - j * T) * k)))])
-    def strip(kind, pts):
+    def strip(kind, pts, key='k'):
         xs = [q[0] for q in pts]; zs = [q[1] for q in pts]
         for i in range(int(math.floor(min(xs) / T)), int(math.floor(max(xs) / T)) + 1):
             for j in range(int(math.floor(min(zs) / T)), int(math.floor(max(zs) / T)) + 1):
@@ -674,7 +675,29 @@ def build(W, bounds):
                     # centimetres: the left edge's first point, then its steps from point to point; each time, the step across to the right edge
                     c = [[int(round((v - (i if n % 2 == 0 else j) * T) * 100)) for n, v in enumerate(q[2:])] for q in piece]; out = [kind]
                     for n, q in enumerate(c): out += [q[0] - (c[n - 1][0] if n else 0), q[1] - (c[n - 1][1] if n else 0), q[2] - q[0], q[3] - q[1]]
-                    SHEET[0][(i, j)]['k'].append(out)
+                    SHEET[0][(i, j)][key].append(out)
+    def red_kerbs():
+        """(round 9, sides) frontage_seen.json `paint` rows with `kerb`: the drawn kerb (a walk's or an apron's left edge, a
+        corner's arc) nearest the row's point, `length` m along it centred there → tiles `rk` [x, z, … dm], the walk on
+        the line's right (−uz, ux)"""
+        lines_ = []
+        for kind_, pts in S['bands']:
+            if kind_ in (ST.WALK, ST.APRON) and len(pts) > 1:
+                K = [(q[2], q[3]) for q in pts]; side_ = [(q[4] - q[2], q[5] - q[3]) for q in pts]; lines_.append((K, side_[0]))
+        for kerb, back in S['corners']:
+            if len(kerb) > 1:
+                g = SPolygon(list(kerb) + list(back)).buffer(0); lines_.append((list(kerb), g))
+        for q in REDKERBS:
+            p = SPoint(*q['at']); best = min(lines_, key=lambda e: SLine(e[0]).distance(p))
+            Ls = SLine(best[0]); s0 = Ls.project(p); a_, b_ = max(0.0, s0 - q['length'] / 2), min(Ls.length, s0 + q['length'] / 2)
+            if b_ - a_ < 0.3 or Ls.distance(p) > 6.0: counts['red kerbs: rows with no kerb near (left out)'] += 1; continue
+            P = [Ls.interpolate(a_)] + [SPoint(c) for c, d_ in ((c, Ls.project(SPoint(c))) for c in Ls.coords) if a_ < d_ < b_] + [Ls.interpolate(b_)]
+            P = [(v.x, v.y) for v in P]
+            ux, uz = P[-1][0] - P[0][0], P[-1][1] - P[0][1]; l_ = math.hypot(ux, uz) or 1; ux, uz = ux / l_, uz / l_; m_ = ((P[0][0] + P[-1][0]) / 2, (P[0][1] + P[-1][1]) / 2)
+            if isinstance(best[1], tuple): walk_right = (-uz) * best[1][0] + ux * best[1][1] > 0
+            else: walk_right = best[1].contains(SPoint(m_[0] - uz * 0.4, m_[1] + ux * 0.4)) or not best[1].contains(SPoint(m_[0] + uz * 0.4, m_[1] - ux * 0.4))
+            if not walk_right: P = P[::-1]
+            lines('rk', [], P); counts['red kerbs m'] += round(b_ - a_, 1)
     def xs_laid(r, pp=None, cl=None, Nn=None):
         """(freeway, xsec.py) where a deck is laid, as the tiles have it: its line (each point moved right of the map's by
         xsec.py's shift, along Nn), and its header's half widths (the lanes' half + the widest left shoulder or median,
@@ -1485,10 +1508,26 @@ def build(W, bounds):
             own = lambda x, z: ESA_BLOCK[0] < x < ESA_BLOCK[1] and ESA_BLOCK[2] < z < ESA_BLOCK[3]
             every = 12.0 + (seed >> 8) % 7
             for side in (1, -1):
+                trow = side_row(r, side, STREET_TREES)                                 # (round 9, sides) a row's street trees stand in the grass strip, in place of the street's own rule on that side
                 for a, b in S['sides'].get((ri, side), ()):
                     seg = sub(p, cl, a, b)
                     if len(seg) < 2: continue
-                    if species >= 0 and r['cls'] != 'motorway':
+                    if trow is not None:
+                        gs = (r.get('strip') or {}).get(side, 0.0); o_ = max(gs / 2, ST_TREE_IN) if gs > 0 else ST_TREE_IN
+                        line = offset(seg, r.get('sh', 0.0) + side * (r['hw'] + o_)); ll_ = lens(line)
+                        if trow.get('at'):                                                 # (trees at places a row names: each taken to the strip's middle nearest it, within 3 m)
+                            Ls = SLine(line); ds = [Ls.project(SPoint(*q)) for q in trow['at'] if Ls.distance(SPoint(*q)) < 3.0]
+                        else:
+                            ds = []; d = trow.get('first', trow['every'] / 2) if a == min(q[0] for q in S['sides'][(ri, side)]) else trow['every'] / 2
+                            while d < ll_[-1] - 1.5: ds.append(d); d += trow['every']
+                        for d in ds:
+                            if 1.5 <= d < ll_[-1] - 1.5:
+                                (x, z), _ = at(line, ll_, d); hh = h32('t', round(x), round(z))
+                                if not paved(x, z, 0.8, skip=SAME.setdefault(r['name'], frozenset(o['id'] for o in roads if o['name'] == r['name']))) and not own(x, z):   # (its own street's ways do not count: the strip lies within 0.8 m of their kerb by its nature)
+                                    if trow['kind'] == 'palm': point('p', x, z, [0, int((trow.get('h', 11 + hh % 70 / 10.0)) * 10)], [1])
+                                    else: kk = TREE_KINDS[trow['kind']]; point('p', x, z, [kk, tree_size(kk, hh)], [0])
+                                    counts['street trees a row plants'] += 1
+                    elif species >= 0 and r['cls'] != 'motorway':
                         back = offset(seg, r.get('sh', 0.0) + side * (r['hw'] + ST.side_of(r, side)[1] + TREE_BACK.get(r['name'], 1.6))); bl = lens(back); d = 5.0 + (seed >> 4) % 6
                         while d < bl[-1] - 3:
                             (x, z), _ = at(back, bl, d); hh = h32('t', round(x), round(z))
@@ -1521,6 +1560,8 @@ def build(W, bounds):
             if name in MEDIANS and 'tree' in MEDIANS[name]: point('p', x, z, [MEDIANS[name]['tree'], tree_size(MEDIANS[name]['tree'], hh)], [0])
             elif any(n in name for n in MEDIAN_PALMS): point('p', x, z, [0, int((14 + hh % 60 / 10.0) * 10)], [1])
         for kind, pts in S['bands']: strip(kind, pts)
+        for pts in S.get('parkways', ()): strip(ST.LAWN, pts, 'ks')                   # (round 9, sides) the grass strips between kerb and walk: `ks`, as `k`, kind 4 (laid on the walk's strip)
+        if REDKERBS and SHEET[1] is None: red_kerbs()
         for kind, pts in S['polys']: area('o', [kind], pts)
         for kerb, back in S['corners']:                                                 # centimetres: how many points the kerb has; the outline — its first point, then the steps
             mx, mz = kerb[len(kerb) // 2]; i, j = int(math.floor(mx / T)), int(math.floor(mz / T))
@@ -2918,7 +2959,16 @@ TREE_BACK = {'Continental Boulevard': 4.5}
 # The walks that are known (streets.py lays a walk at the kerb, as wide as its kind of street has it): Continental's
 # is one flag of 5 ft, scored across (the same photographs); Nash's west walk under the Green Line is about 2.5 m, a
 # strip for the posts and the walk behind it (IMG_1787). {street: width, or [(box, width, side or None)]}
-WALKS = {'Continental Boulevard': 1.5, 'North Nash Street': [((None, None, -100.0, 720.0), 2.5, 'w')]}
+# (round 9, sides) The table lives in frontage_seen.json `walks` now, a row each with its source: {street, box (x from, x
+# to, z from, z to; null: anywhere), side (n/s/e/w; null: both), walk m, strip m (the grass strip between kerb and walk:
+# streets.py lays it on the walk's strip — tiles `ks`), cuts (where the street's ways are cut so that the row takes its
+# stretch: a way is taken by its middle), src}. SIDES_ROWS=0: only the rows that were in this table before round 9.
+SIDES = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'frontage_seen.json')))
+SIDES_ON = os.environ.get('SIDES_ROWS', '1') == '1'
+WALKS = {}
+for _q in SIDES['walks']:
+    if not SIDES_ON and _q.get('round9'): continue
+    WALKS.setdefault(_q['street'], []).append((tuple(_q['box']) if _q.get('box') else (None, None, None, None), _q['walk'], _q.get('side')) + ((_q['strip'],) if _q.get('strip') else ()))
 # Streets whose width and lanes are known from the satellite picture: kerb to kerb, and its strips from the left kerb
 # to the right ('q', 'p': where cars park; None: the map's own lanes, with a strip for parked cars along each kerb) —
 # the whole street, or stretch by stretch: [((x from, x to, z from, z to; None: anywhere), width, strips)], a stretch
@@ -3136,6 +3186,30 @@ DRIVES.append(('Emerald Street', (4307.8, 9009.5), 6.4))
 # drawn (these rules put the walk at the kerb), nor Emerald's yellow middle line (a quiet street of two lanes has none here).
 WIDTHS['Amie Avenue'] = [((4150.0, 4290.0, 8600.0, 9450.0), 12.3, 'qbfp')]   # (only the way by the house: other ways of that name lie kilometres north)
 WIDTHS['Emerald Street'] = WIDTHS['Emerald Street'] + [((3810.0, 4330.0, 8990.0, 9040.0), 12.9, 'qbfp')]
+STREET_TREES = {}                                                                  # (round 9, sides) frontage_seen.json `street_trees`: {street: [(box, side, row)]} — a kind (palm, fig, round, gum) and a spacing along the stretch, in the grass strip
+for _q in SIDES.get('street_trees', ()):
+    if SIDES_ON: STREET_TREES.setdefault(_q['street'], []).append((tuple(_q['box']) if _q.get('box') else (None, None, None, None), _q.get('side'), _q))
+TREE_KINDS = {'fig': 0, 'round': 1, 'gum': 2}
+ST_TREE_IN = 0.75                                                                  # m from the kerb's face to a street tree's trunk where its strip is narrow: its face 0.45 m behind the kerb (standing.py KERB_CLEAR) and a trunk of 0.2 m, + 0.1
+def side_row(r, side, table):
+    """(round 9, sides) the row of `table` ({street: [(box, side, row)]}) that takes road r's side (+1 right, -1 left): the
+    way's middle point in its box, the side its walk faces (n, s, e, w; None both) — as streets.py takes WALKS rows"""
+    rows = table.get(r['name'])
+    if not rows or len(r['p']) < 2: return None
+    k = min(len(r['p']) - 2, len(r['p']) // 2); (ax, az), (bx, bz) = r['p'][k], r['p'][k + 1]; l = math.hypot(bx - ax, bz - az) or 1.0
+    mx, mz = (ax + bx) / 2, (az + bz) / 2; ox, oz = -(bz - az) / l * side, (bx - ax) / l * side
+    faces = 'e' if ox > 0.7 else 'w' if ox < -0.7 else 's' if oz > 0.7 else 'n'
+    for (xa, xb, za, zb), sd, row in rows:
+        if (xa is None or xa <= mx) and (xb is None or mx <= xb) and (za is None or za <= mz) and (zb is None or mz <= zb) and (sd is None or sd == faces): return row
+    return None
+REDKERBS = [q for q in SIDES.get('paint', ()) if SIDES_ON and q.get('kerb') == 'red']   # (round 9, sides) kerbs painted red (frontage_seen.json `paint` rows with `kerb`)
+CENTRES = {}                                                                       # (round 9, sides) frontage_seen.json `paint`: the middle lines rows ask for on quiet streets
+for _q in SIDES.get('paint', ()):
+    if SIDES_ON and _q.get('line'): CENTRES.setdefault(_q['street'], []).append((tuple(_q['box']) if _q.get('box') else (None, None, None, None), _q['line']))
+for _q in SIDES.get('drives', ()):                                                  # (round 9, sides) frontage_seen.json `drives`: ways in the map does not have — the walk drops, the kerb opens (as DRIVES)
+    if SIDES_ON: DRIVES.append((_q['street'], tuple(_q['at']), _q['width']))
+for _q in SIDES['walks']:                                                          # (round 9, sides) a walks row's own cuts
+    if (SIDES_ON or not _q.get('round9')) and _q.get('cuts'): CUTS[_q['street']] = CUTS.get(_q['street'], []) + [tuple(c) for c in _q['cuts']]
 CUTS['Emerald Street'] = CUTS['Emerald Street'] + [(4330.0, 9016.3)]   # (east of the lot's drive and the house next door it is not measured: the tiles' own width, as before)
 
 # ── hueoi: the centre of shops on Inglewood Ave south of Marine Ave, Redondo Beach (Vons, Phở Huế Ơi) ──────────────────

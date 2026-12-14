@@ -38,6 +38,8 @@ export function makeBuilder() {
   const CONC = { walk: [1, 1, 1], gutter: [0.8, 0.8, 0.8], apron: [0.9, 0.9, 0.89], deck: [0.62, 0.62, 0.63], pier: [0.55, 0.55, 0.56], fwy: [0.74, 0.74, 0.73], asph: [0.36, 0.36, 0.37], median: [0.84, 0.84, 0.82], earth: [0.42, 0.5, 0.3], metal: [0.78, 0.79, 0.8], rail: [0.86, 0.86, 0.84], wall: [0.66, 0.66, 0.65], dark: [0.66 * 0.45, 0.66 * 0.45, 0.65 * 0.45] };   // (wall: grey concrete, as every retaining wall, abutment and cut wall SEEN.md A, B shows — no tan; round 7 freeway, was [0.7, 0.68, 0.64]) (dark: a tunnel's walls and ceiling — the wall's concrete × 0.45, GUESSED)   // multiply the sidewalk's concrete (#c6c2b8)
   const CUSH = [1.15, 0.92, 0.32];                                                  // (a crash cushion's barrels: yellow, the concrete's texture multiplied — world.py rails_on_outer_edges)
   const LAWN = hex('#5f7f45');
+  const TURF = hex('#5c7443'), DRY = hex('#8c8a5c');                                   // (round 9, sides) a grass strip's turf, and its drier patches (GUESSED shades)
+  const KERB_RED = hex('#a8352b'), KERB_RED_C = [1.05, 0.33, 0.27];                    // (round 9, sides) a kerb painted red: flat paint on its top; its face, the concrete's texture multiplied
   const MULCH = hex('#5a4030');                                                          // bark mulch: a median's bed under its trees
   /* figures painted on the road, in metres: u along the travel they are read from, v to its right. Each a list of
      outlines turning the way a strip's corners do (left start, left end, right end, right start). */
@@ -74,6 +76,7 @@ export function makeBuilder() {
 
   /* round 7 (frontage): which pair of the façade sheet each kind wears; the parts' colours; the boards' plain colours and font */
   const ROWOF = [0, 1, 2, 3, 8, 5, 6, 7, 4, 0, 5, 5, 9, 4, 4, 10];
+  const CARPORT_DARK = hex('#1d1e20');                                                 // (round 9, sides) the dark inside of an open carport or a garage's mouth
   const FASCIA = hex('#eeeeea'), PUMP = hex('#d8dad6'), GDOOR = hex('#e4e0d6'), GLINE = hex('#b9b4aa'), DOOR = hex('#6b4e3a'), TRIM = hex('#efece6'), DRIVE = hex('#a8a49a');
   const RAIL = hex('#3a3c3d'), GLASS = hex('#2e3f4a'), TAR = hex('#8e8c87');
   const TOWER = hex('#9a9d9c'), WOOD = hex('#6a5442'), WIRE = hex('#2a2a2a'), BLOCK = [0.86, 0.84, 0.8], BLOCKCAP = [0.95, 0.94, 0.9], HEDGE = hex('#4f7a42'), IVY = hex('#46703a'), BOARDS = hex('#8a6f55'), CHAIN = hex('#9a9e9c'), PICKET = hex('#f1efe8');
@@ -264,6 +267,33 @@ export function makeBuilder() {
         ribbon(conc, A, K, Y.median, CONC.walk, ox, oz, 1.5); face(A, Y.median, true); caps(Y.median);
         for (let i = 0; i < n - 1; i++) flat.up(Y.median, kind === 8 ? MULCH : LAWN, [K[2 * i], K[2 * i + 1], K[2 * i + 2], K[2 * i + 3], B[2 * i + 2], B[2 * i + 3], B[2 * i], B[2 * i + 1]], 0, 0, 1);
       }
+    }
+    /* (round 9, sides) the grass strips between kerb and walk (`ks`, as `k`: the left edge the kerb, the right the strip's
+       back), laid on the walk's strip: turf a hand's breadth under the walk's top, its shade varied a little piece by piece
+       (a strip is not one flat green), a concrete edge of 0.1 m along the walk */
+    for (const k of t.ks || []) {
+      const n = (k.length - 1) >> 2;
+      for (let i = 0, x = 0, z = 0, px = 0, pz = 0, qx = 0, qz = 0; i < n; i++) {
+        x += k[1 + 4 * i]; z += k[2 + 4 * i]; const ax = x / 100, az = z / 100, bx = (x + k[3 + 4 * i]) / 100, bz = (z + k[4 + 4 * i]) / 100;
+        if (i > 0) {
+          const L = Math.hypot(ax - px, az - pz), m = Math.max(1, Math.round(L / 3));
+          for (let s = 0; s < m; s++) {
+            const t0 = s / m, t1 = (s + 1) / m, h = hash(Math.round((px + (ax - px) * t0) * 10) + ox * 10, Math.round((pz + (az - pz) * t0) * 10) + oz * 10, 9), f = 0.84 + (h % 1000) / 1000 * 0.3, dry = (h >>> 12) % 6 === 0 ? 0.35 : 0;   // (one piece in six drier, yellower)
+            const P = (u, v) => [px + (ax - px) * u + ((qx + (bx - qx) * u) - (px + (ax - px) * u)) * v, pz + (az - pz) * u + ((qz + (bz - qz) * u) - (pz + (az - pz) * u)) * v];
+            const wd = Math.hypot(bx - ax, bz - az) || 1, e = Math.min(0.45, 0.1 / wd);
+            const [a0x, a0z] = P(t0, 0.06 / wd), [a1x, a1z] = P(t1, 0.06 / wd), [b0x, b0z] = P(t0, 1 - e), [b1x, b1z] = P(t1, 1 - e);
+            flat.up(Y.walk + 0.006, TURF.map((c, j) => (c * (1 - dry) + DRY[j] * dry) * f), [a0x, a0z, a1x, a1z, b1x, b1z, b0x, b0z], 0, 0, 1);
+          }
+        }
+        px = ax; pz = az; qx = bx; qz = bz;
+      }
+    }
+    /* (round 9, sides) kerbs painted red (`rk`: the kerb's line in dm, the walk on its right): the kerb's top 0.15 m in and its face */
+    for (const k of t.rk || []) for (let i = 0; i + 3 < k.length; i += 2) {
+      const ax = k[i] / 10, az = k[i + 1] / 10, bx = k[i + 2] / 10, bz = k[i + 3] / 10, L = Math.hypot(bx - ax, bz - az); if (L < 0.02) continue;
+      const nx = -(bz - az) / L * 0.15, nz = (bx - ax) / L * 0.15;
+      flat.up(Y.walk + 0.007, KERB_RED, [ax, az, bx, bz, bx + nx, bz + nz, ax + nx, az + nz], 0, 0, 1);
+      conc.wall(bx - nx * 0.05, bz - nz * 0.05, ax - nx * 0.05, az - nz * 0.05, Y.gutter + 0.002, Y.walk + 0.004, KERB_RED_C, 0, 1, 0, 0.1);
     }
     /* outlines: the paving where roads meet */
     for (const o of t.o || []) poly(road, o[0] === 1 ? Y.box : Y.street, RIB[0], o, 1, ox, oz, 4);
@@ -792,6 +822,31 @@ export function makeBuilder() {
           const [rx, rz] = at(s, 1.28); metal.box(rx, rz, a, 1.3, 0.025, y + 0.1, y + 1.05, RAIL);
           for (const e of [-1, 1]) { const [qx, qz] = at(s + e * 1.28, 0.65); metal.box(qx, qz, a + Math.PI / 2, 0.63, 0.025, y + 0.1, y + 1.05, RAIL); }
         }
+      }
+      // (round 9, sides) the front parts a building's row names (frontage.py PART_BIT; bx[7] bits 64 – 512), each cheap: boxes and panels
+      if (X[7] & 960) {
+        const ang = Math.atan2(uz, ux), gh = Math.min(g, 2.6);
+        if (X[7] & 64) {                                                              // cars under the upper floor, open to the street: the ground floor's front a dark bay on posts under a beam
+          panel(0.15, L - 0.15, 0, gh - 0.05, 0.02, CARPORT_DARK);
+          const nb = Math.max(1, Math.round((L - 0.3) / 2.8));
+          for (let k = 0; k <= nb; k++) { const [px, pz] = at(0.15 + (L - 0.3) * k / nb, 0.12); metal.box(px, pz, ang, 0.1, 0.1, 0, gh, c); }
+          const [qx, qz] = at(L / 2, 0.12); conc.box(qx, qz, ang, L / 2, 0.14, gh, gh + 0.3, c.map(v => v * 0.92));
+        }
+        if ((X[7] & 128) && floors > 0) {                                             // an outside stair up the front to a gallery along the floor above, with its railing
+          const nst = Math.max(8, Math.round(g / 0.18)), run = nst * 0.27, s1 = side ? 0.6 + run : L - 0.6, s0 = s1 - run, rail = RAIL;
+          if (s0 > 0.3 && s1 < L - 0.3) {
+            for (let k = 0; k < nst; k++) { const s = side ? s1 - (k + 0.5) * run / nst : s0 + (k + 0.5) * run / nst, y = (k + 1) * g / nst, [px, pz] = at(s, 0.7); conc.box(px, pz, ang, run / nst / 2 + 0.01, 0.55, y - 0.06, y, c.map(v => v * 0.9)); }
+            const [hx, hz] = at((s0 + s1) / 2, 1.27); metal.box(hx, hz, ang, run / 2, 0.025, g * 0.5 + 0.4, g * 0.5 + 0.48, rail);
+          }
+          const [gx, gz] = at(L / 2, 0.6); conc.box(gx, gz, ang, L / 2 - 0.1, 0.6, g - 0.18, g, c.map(v => v * 0.9));   // the gallery
+          const [rx, rz] = at(L / 2, 1.18); metal.box(rx, rz, ang, L / 2 - 0.1, 0.025, g, g + 1.0, rail); metal.box(rx, rz, ang, L / 2 - 0.1, 0.03, g + 0.97, g + 1.03, rail);
+          const np = Math.max(1, Math.round(L / 3)); for (let k = 0; k <= np; k++) { const [px, pz] = at(0.2 + (L - 0.4) * k / np, 1.1); metal.box(px, pz, ang, 0.05, 0.05, 0, g - 0.18, rail); }
+        }
+        if (X[7] & 256) {                                                             // an entry canopy over the door at the front's middle, on two posts
+          const [cx, cz] = at(L / 2, 0.9); conc.box(cx, cz, ang, 1.3, 0.9, 2.55, 2.75, TRIM);
+          for (const e of [-1, 1]) { const [px, pz] = at(L / 2 + e * 1.15, 1.65); metal.box(px, pz, ang, 0.05, 0.05, 0, 2.55, TRIM); }
+        }
+        if (X[7] & 512) { const s0 = side ? 1.0 : L - 4.2; if (s0 > 0.2 && s0 + 3.2 < L) panel(s0, s0 + 3.2, 0, 2.0, 0.02, CARPORT_DARK); }   // a garage's mouth at the front (a ramp down to a half-sunk garage: the mouth only)
       }
       if (kind !== 0 && kind !== 9 && kind !== 14) {
         const band = kind === 5 || kind === 10 || kind === 11;
