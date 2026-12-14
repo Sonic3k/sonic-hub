@@ -1569,7 +1569,7 @@ def build(W, bounds):
             if name in MEDIANS and 'tree' in MEDIANS[name]: point('p', x, z, [MEDIANS[name]['tree'], tree_size(MEDIANS[name]['tree'], hh)], [0])
             elif any(n in name for n in MEDIAN_PALMS): point('p', x, z, [0, int((14 + hh % 60 / 10.0) * 10)], [1])
         for kind, pts in S['bands']: strip(kind, pts)
-        for pts in S.get('parkways', ()): strip(ST.LAWN, pts, 'ks')                   # (round 9, sides) the grass strips between kerb and walk: `ks`, as `k`, kind 4 (laid on the walk's strip)
+        for kd, pts in S.get('parkways', ()): strip(kd, pts, 'ks')                    # (round 9, sides) the grass strips between kerb and walk: `ks`, as `k`, kind 4 (laid on the walk's strip); run 4: another kind of strip its own (streets.py STRIP_KIND)
         if REDKERBS and SHEET[1] is None: red_kerbs()
         for kind, pts in S['polys']: area('o', [kind], pts)
         for kerb, back in S['corners']:                                                 # centimetres: how many points the kerb has; the outline — its first point, then the steps
@@ -2993,7 +2993,7 @@ SIDES_ON = os.environ.get('SIDES_ROWS', '1') == '1'
 WALKS = {}
 for _q in SIDES['walks']:
     if not SIDES_ON and _q.get('round9'): continue
-    WALKS.setdefault(_q['street'], []).append((tuple(_q['box']) if _q.get('box') else (None, None, None, None), _q['walk'], _q.get('side')) + ((_q['strip'],) if _q.get('strip') else ()))
+    WALKS.setdefault(_q['street'], []).append((tuple(_q['box']) if _q.get('box') else (None, None, None, None), _q['walk'], _q.get('side')) + ((_q['strip'],) if _q.get('strip') else ()) + (((_q.get('strip_kind', 'grass'), tuple((tuple(k['from']), tuple(k['to']), k['kind']) for k in _q.get('strip_kinds', ()))),) if _q.get('strip') and (_q.get('strip_kind') or _q.get('strip_kinds')) else ()))   # (run 4: what the strip is — grass, grasses, earth, red pavers — and where along it another kind is: `strip_kinds` [{from, to, kind}])
 # Streets whose width and lanes are known from the satellite picture: kerb to kerb, and its strips from the left kerb
 # to the right ('q', 'p': where cars park; None: the map's own lanes, with a strip for parked cars along each kerb) —
 # the whole street, or stretch by stretch: [((x from, x to, z from, z to; None: anywhere), width, strips)], a stretch

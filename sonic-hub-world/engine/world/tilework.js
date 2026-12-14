@@ -39,6 +39,8 @@ export function makeBuilder() {
   const CUSH = [1.15, 0.92, 0.32];                                                  // (a crash cushion's barrels: yellow, the concrete's texture multiplied — world.py rails_on_outer_edges)
   const LAWN = hex('#5f7f45');
   const TURF = hex('#5c7443'), DRY = hex('#8c8a5c');                                   // (round 9, sides) a grass strip's turf, and its drier patches (GUESSED shades)
+  // (run 4, sides) a strip of another kind (streets.py STRIP_KIND: `ks` kind 9 tall grasses, 10 bare earth, 11 red pavers, 12 dry grass) — its ground's colour and its dry share (shades GUESSED from the words)
+  const STRIP_GROUND = { 9: [hex('#6b7446'), hex('#a39a66'), 0.5], 10: [hex('#8a7356'), hex('#9c8462'), 0.5], 11: [hex('#9a4f3c'), hex('#874535'), 0.5], 12: [hex('#8c8a5c'), hex('#a39b6a'), 0.5] };
   const KERB_RED = hex('#a8352b'), KERB_RED_C = [1.05, 0.33, 0.27];                    // (round 9, sides) a kerb painted red: flat paint on its top; its face, the concrete's texture multiplied
   const MULCH = hex('#5a4030');                                                          // bark mulch: a median's bed under its trees
   /* figures painted on the road, in metres: u along the travel they are read from, v to its right. Each a list of
@@ -272,17 +274,17 @@ export function makeBuilder() {
        back), laid on the walk's strip: turf a hand's breadth under the walk's top, its shade varied a little piece by piece
        (a strip is not one flat green), a concrete edge of 0.1 m along the walk */
     for (const k of t.ks || []) {
-      const n = (k.length - 1) >> 2;
+      const n = (k.length - 1) >> 2, SG = STRIP_GROUND[k[0]], G0 = SG ? SG[0] : TURF, G1 = SG ? SG[1] : DRY, dryN = SG ? 2 : 6;
       for (let i = 0, x = 0, z = 0, px = 0, pz = 0, qx = 0, qz = 0; i < n; i++) {
         x += k[1 + 4 * i]; z += k[2 + 4 * i]; const ax = x / 100, az = z / 100, bx = (x + k[3 + 4 * i]) / 100, bz = (z + k[4 + 4 * i]) / 100;
         if (i > 0) {
           const L = Math.hypot(ax - px, az - pz), m = Math.max(1, Math.round(L / 3));
           for (let s = 0; s < m; s++) {
-            const t0 = s / m, t1 = (s + 1) / m, h = hash(Math.round((px + (ax - px) * t0) * 10) + ox * 10, Math.round((pz + (az - pz) * t0) * 10) + oz * 10, 9), f = 0.84 + (h % 1000) / 1000 * 0.3, dry = (h >>> 12) % 6 === 0 ? 0.35 : 0;   // (one piece in six drier, yellower)
+            const t0 = s / m, t1 = (s + 1) / m, h = hash(Math.round((px + (ax - px) * t0) * 10) + ox * 10, Math.round((pz + (az - pz) * t0) * 10) + oz * 10, 9), f = 0.84 + (h % 1000) / 1000 * 0.3, dry = (h >>> 12) % dryN === 0 ? 0.35 : 0;   // (one piece in six drier, yellower; another kind of strip one in two)
             const P = (u, v) => [px + (ax - px) * u + ((qx + (bx - qx) * u) - (px + (ax - px) * u)) * v, pz + (az - pz) * u + ((qz + (bz - qz) * u) - (pz + (az - pz) * u)) * v];
             const wd = Math.hypot(bx - ax, bz - az) || 1, e = Math.min(0.45, 0.1 / wd);
             const [a0x, a0z] = P(t0, 0.06 / wd), [a1x, a1z] = P(t1, 0.06 / wd), [b0x, b0z] = P(t0, 1 - e), [b1x, b1z] = P(t1, 1 - e);
-            flat.up(Y.walk + 0.006, TURF.map((c, j) => (c * (1 - dry) + DRY[j] * dry) * f), [a0x, a0z, a1x, a1z, b1x, b1z, b0x, b0z], 0, 0, 1);
+            flat.up(Y.walk + 0.006, G0.map((c, j) => (c * (1 - dry) + G1[j] * dry) * f), [a0x, a0z, a1x, a1z, b1x, b1z, b0x, b0z], 0, 0, 1);
           }
         }
         px = ax; pz = az; qx = bx; qz = bz;
@@ -963,21 +965,34 @@ export function makeBuilder() {
         }
       }
     }
+    // (run 4, sides) a closing a row lays along a walk's back (frontage.py closes): kind 7 a stucco wall with its cap, 8 a split-face
+    // block wall, 9 a breeze-block screen, 10 a cable railing; bits 5–9 its colour (CLOSE_COL, 0 the kind's own), bits 10– how high
+    // its foot stands (dm: a fence on a retaining wall)
+    const CLOSE_COL = [null, '#cdb58f', '#d4b29a', '#202020', '#ecebe4', '#c7aa80', '#4b3527', '#e9dfc6', '#8c3f2e', '#c4ae88', '#8fb5ad', '#5f6a34'].map(c => c && hex(c));
     for (const w of t.bl || []) {
-      const k = w[0] & 15, near = w[0] & 16, hgt = w[1] / 10, n = (w.length - 2) >> 1; if (n < 2) continue;
-      const Q = line(w, 2), hb = hash(w[2], w[3], 13);
+      const k = w[0] & 15, near = w[0] & 16, ci = (w[0] >> 5) & 31, y0 = (w[0] >> 10) / 10, hgt = w[1] / 10, n = (w.length - 2) >> 1; if (n < 2) continue;
+      const Q = line(w, 2), hb = hash(w[2], w[3], 13), CC = CLOSE_COL[ci] || null;
       for (let i = 0; i + 1 < n; i++) {
         const ax = Q[2 * i], az = Q[2 * i + 1], bx = Q[2 * i + 2], bz = Q[2 * i + 3], L = Math.hypot(bx - ax, bz - az); if (L < 0.05) continue;
         const cx = (ax + bx) / 2, cz = (az + bz) / 2, a = Math.atan2(bz - az, bx - ax), ca = Math.cos(a), sa = Math.sin(a);
         const bar = (s0, s1, y0, y1, col) => quadV([ax + ca * s0, y0, az + sa * s0], [ax + ca * s1, y0, az + sa * s1], [ax + ca * s1, y1, az + sa * s1], [ax + ca * s0, y1, az + sa * s0], -sa, 0, ca, col);
-        if (k === 0) { conc.box(cx, cz, a, L / 2 + 0.1, 0.1, 0, hgt, BLOCK); conc.box(cx, cz, a, L / 2 + 0.1, 0.13, hgt, hgt + 0.08, BLOCKCAP); }
-        else if (k === 4 || k === 5) flat.box(cx, cz, a, L / 2 + 0.15, k === 4 ? 0.45 : 0.22, 0, hgt, (k === 4 ? HEDGE : IVY).map(v => v * (0.92 + ((hb + i) % 7) / 50)));
-        else if (k === 3) flat.box(cx, cz, a, L / 2, 0.03, 0, hgt, BOARDS);
+        if (k === 0) { conc.box(cx, cz, a, L / 2 + 0.1, 0.1, y0, y0 + hgt, CC || BLOCK); conc.box(cx, cz, a, L / 2 + 0.1, 0.13, y0 + hgt, y0 + hgt + 0.08, CC ? CC.map(v => v * 1.08) : BLOCKCAP); }
+        else if (k === 7 || k === 8) { const C7 = CC || BLOCK; conc.box(cx, cz, a, L / 2 + 0.08, k === 7 ? 0.1 : 0.14, y0, y0 + hgt, C7); if (k === 7) conc.box(cx, cz, a, L / 2 + 0.08, 0.14, y0 + hgt, y0 + hgt + 0.07, C7.map(v => Math.min(1, v * 1.1))); else if (near) for (let y = 0.2; y < hgt - 0.05; y += 0.2) for (const sd of [-1, 1]) { const ox_ = -sa * 0.142 * sd, oz_ = ca * 0.142 * sd; quadV([ax + ox_, y0 + y, az + oz_], [bx + ox_, y0 + y, bz + oz_], [bx + ox_, y0 + y + 0.012, bz + oz_], [ax + ox_, y0 + y + 0.012, az + oz_], 0, 0, 1, C7.map(v => v * 0.72)); } }   // (8: a split-face block's courses near a route)
+        else if (k === 9) {                                                           // a breeze-block screen: a white wall pierced by its pattern (near a route the dark holes on both faces)
+          const C9 = CC || PICKET; conc.box(cx, cz, a, L / 2 + 0.05, 0.1, y0, y0 + hgt, C9); conc.box(cx, cz, a, L / 2 + 0.06, 0.13, y0 + hgt, y0 + hgt + 0.06, C9);
+          if (near) for (let s = 0.22; s < L - 0.15; s += 0.4) for (let y = 0.25; y < hgt - 0.2; y += 0.4) for (const sd of [-1, 1]) { const ox_ = -sa * 0.102 * sd, oz_ = ca * 0.102 * sd, p0 = [ax + ca * (s - 0.12) + ox_, az + sa * (s - 0.12) + oz_], p1 = [ax + ca * (s + 0.12) + ox_, az + sa * (s + 0.12) + oz_]; quadV([p0[0], y0 + y, p0[1]], [p1[0], y0 + y, p1[1]], [p1[0], y0 + y + 0.24, p1[1]], [p0[0], y0 + y + 0.24, p0[1]], 0, 0, 1, [0.12, 0.12, 0.11]); }
+        }
+        else if (k === 10) {                                                          // a cable railing: thin posts, a top rail, horizontal cables
+          const col = CC || [0.55, 0.56, 0.56];
+          bar(-0.03, 0.03, y0, y0 + hgt, col); bar(0, L, y0 + hgt - 0.04, y0 + hgt, col); for (const f of [0.2, 0.4, 0.6, 0.8]) bar(0, L, y0 + hgt * f, y0 + hgt * f + 0.012, col);
+        }
+        else if (k === 4 || k === 5) flat.box(cx, cz, a, L / 2 + 0.15, k === 4 ? 0.45 : 0.22, y0, y0 + hgt, (CC || (k === 4 ? HEDGE : IVY)).map(v => v * (0.92 + ((hb + i) % 7) / 50)));
+        else if (k === 3) flat.box(cx, cz, a, L / 2, 0.03, y0, y0 + hgt, CC || BOARDS);
         else {                                                                        // posts and rails; near a route its pickets (or a chain link's wires) too
-          const col = k === 1 ? CHAIN : k === 6 ? PICKET : RAIL;
-          bar(-0.04, 0.04, 0, hgt + 0.05, col); bar(0, L, hgt - 0.06, hgt, col); bar(0, L, 0.1, 0.16, col);
-          if (near && k === 1) for (const y of [hgt * 0.35, hgt * 0.68]) bar(0, L, y, y + 0.015, col);
-          else if (near) { const step = k === 6 ? 0.22 : 0.3; for (let s = step; s < L - 0.05; s += step) bar(s - 0.02, s + 0.02, 0.16, hgt - (k === 6 ? 0 : 0.06), col); }
+          const col = CC || (k === 1 ? CHAIN : k === 6 ? PICKET : RAIL);
+          bar(-0.04, 0.04, y0, y0 + hgt + 0.05, col); bar(0, L, y0 + hgt - 0.06, y0 + hgt, col); bar(0, L, y0 + 0.1, y0 + 0.16, col);
+          if (near && k === 1) for (const y of [hgt * 0.35, hgt * 0.68]) bar(0, L, y0 + y, y0 + y + 0.015, col);
+          else if (near) { const step = k === 6 ? 0.22 : 0.3; for (let s = step; s < L - 0.05; s += step) bar(s - 0.02, s + 0.02, y0 + 0.16, y0 + hgt - (k === 6 ? 0 : 0.06), col); }
         }
       }
     }
