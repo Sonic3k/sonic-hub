@@ -185,6 +185,19 @@ replayed with the detail of each open half metre; probe.py: a box build's carria
   half metre of which has, FILL_SEAM outside its edge, a terminal's paved gore at its level (deck_segments' apron
   entries, −KERB_UP … +DEPTH): the neutral area is one paving with both decks; the rail begins at the nose. Counted
   apart ("xsec5: of those, beside a gore paved at its level before the nose").
+- The rise 399 → 428 of a6 (carry alone): the same rails, a larger counted region — the newly counted rails, by 20 m
+  (a5 → a6): (2060, −700) 1 → 5, (2080, −700) 0 → 5, (2080, −680) 0 → 1, (2100, −700) 0 → 1, (2100, −680) 0 → 1,
+  (2400, −1200) 2 → 6, (2520, −1220) 0 → 4, (2520, −1200) 0 → 1, (2540, −1240) 0 → 1, (2540, −1220) 0 → 4,
+  (2540, −1200) 0 → 2, (2540, −460) 0 → 2, (2540, −440) 6 → 10 — all at the five carried gores.
+- With F (scratch bake b1): rail points 397 → 223 (main 399), terminals with a rail 57 → 54; 275 segments, 1389 m of
+  parapet taken off along paved gores; edge_open 0. Left, by 20 m (most): (4080, 4340) 22, (2880, −980) 19,
+  (100–120, −920) 22, (2900, −980) 6, (2360–2380, −780) 9, (2540, −440) 5, (2440, 260) 5, (2300, 500) 5 — rails
+  between the lanes before a nose where no gore is paved at their level (no nose found, the apron's rows left out, or
+  a deck at another height), NOT gone through one by one.
+- Loose ends rose 20 → 34 in b1: a point's parapet bit serves both its segments, so the segment past the nose kept its
+  rail only as a RAIL bit — and a ramp's edge line was drawn only where the parapet bits are (tilework.js, paint's
+  page_lines): ~5 m of edge line lost past 7 noses. RULE: a ramp's edge line also where a rail stands on its outer
+  edge (RAIL_L / RAIL_R), in tilework.js and page_lines alike. Replay on b1's tiles: loose ends 12 (OFF 12, main 20).
 
 ## E3, the gore's EXIT panel
 - In the gore 3–25 m past the nose, between the two roads: its post GORE_OFF = 0.6 m clear of each deck's edge
@@ -192,6 +205,11 @@ replayed with the detail of each open half metre; probe.py: a box build's carria
   street paving within KERB_OFF; on the paved gore at its height, or on the ground where the decks at the nose are at
   the ground's level (≤ 0.25 m) — beside decks on fill or a bridge there is no ground at their height. tiles.js draws
   it at its height (it stood at 0 always). No audit's notion of a roadway changed.
+- Result (b1): 0 placed, 23 without a free place — as main. Why (scratch survey on b1's tiles, the 24 exits): every
+  exit's decks at the nose are on fill or a bridge (6.5–15.1 m up), so past the nose there is no ground at their height,
+  and the paved gore ends AT the nose; the best clearance to a deck edge 3–25 m past the nose is 0.0–1.6 m (0.6 m or
+  more at 11 of them). The rule as given places none; a place for the panel would need the gore past the nose to be
+  something at the decks' height (fill's top, or the apron carried a few metres past the nose) — asked.
 
 ## E2, the loose ends (a5: 20 = 10 places, two ends each; OFF 12 = 6)
 - Six are in the OFF bake too, at the same places: (2257.7, 544.0), (2444.3, 211.5), (2512.0, −1042.2),

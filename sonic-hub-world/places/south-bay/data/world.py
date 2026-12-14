@@ -3368,6 +3368,7 @@ RAIL_L, RAIL_R = 1 << 28, 1 << 29         # a point's bits (parapet): the segmen
 END_CLOSED = 1 << 30                      # a point's bit (parapet): this end of the piece (its first or last point) is closed — a wall down to the ground and a rail across it (closing_ends; tilework.js)
 RAIL_STARTS = []                          # [x, z, h, tile, piece, what is there]: where a rail on an outer edge begins at height facing its traffic (index.json `rail_starts`)
 RAIL_ON = 8.0                             # m (parapet): a rail that begins within this of where another's run ends, behind it, goes on from it (the edges of two decks at a joint lie up to a lane and a shoulder apart — 6.1 m at (800, −919); GUESSED)
+CUSH_GORE = 10.0                          # m (xsec5): two rails beginning at the two sides of one paved gore's end, at most this apart, are one nose (the gore at its nose: NOSE_GAP between the lanes, the shoulders beside — GUESSED bound)
 CUSH_D, CUSH_ROWS, CUSH_PAIR = 0.9, 5, 3.0   # m, rows, m (parapet): a crash cushion's sand barrels — about 3 ft across (GUESSED: A81A not read), five rows; two rails beginning within 3 m of each other share one nose
 WALL_UP = 0.005                           # m (walls): a deck's side is closed by its wall wherever it stands above the ground — not only from 0.25 m up, where its parapet begins: the 0–0.25 m under a ramp's low end was open, and an eye in the cut beside it saw in under the deck to the back of its far wall (esa-amie-inglewood 3254 m, bake walls/bake2)
 FILL_SEAM = 0.2                           # m: a deck's edge is in another's fill where the point this far outside it is (a seam narrower than this between two decks side by side is taken as closed)
@@ -3742,12 +3743,15 @@ def rails_on_outer_edges(tiles, counts, within):
     blunt = [g for g in ends_ if not goes_on(g)]
     RAIL_STARTS[:] = [[round(g[0], 1), round(g[1], 1), round(g[2], 2), '%d_%d' % g[7][0], g[7][1], 'goes on from another rail' if g not in blunt else ''] for g in ends_]
     cand = blunt + old_; used = [False] * len(cand); n_nose = n_cush = n_left = 0
+    gore_polys = [g[0] for g in GORES]
     for a, A in enumerate(blunt):
         if used[a]: continue
         grp = [A]; used[a] = True
         for b in range(a + 1, len(cand)):
             Bq = cand[b]
-            if used[b] or Bq[7] == A[7] or math.hypot(Bq[0] - A[0], Bq[1] - A[1]) >= CUSH_PAIR or Bq[3] * A[3] + Bq[4] * A[4] <= 0.9: continue
+            dAB = math.hypot(Bq[0] - A[0], Bq[1] - A[1])
+            if used[b] or Bq[7] == A[7] or Bq[3] * A[3] + Bq[4] * A[4] <= 0.9: continue
+            if dAB >= CUSH_PAIR and not (dAB < CUSH_GORE and any(g.distance(SPoint(A[0], A[1])) < 3.5 and g.distance(SPoint(Bq[0], Bq[1])) < 3.5 for g in gore_polys)): continue   # (xsec5: … or the two rails that begin at the two sides of one paved gore's end — each within 3.5 m of it, a shoulder's width (Table 302.1's widest, 3.05 m, and a margin) — its nose, NOSE_GAP between the lanes and the shoulders beside: since no rail stands along the paved gore (lane_rails), both begin there, 3–9 m apart, and each was left blunt "alone")
             if (Bq[0] - A[0]) * A[5] + (Bq[1] - A[1]) * A[6] > 0.05 or (A[0] - Bq[0]) * Bq[5] + (A[1] - Bq[1]) * Bq[6] > 0.05: continue   # (each outside the other's edge)
             grp.append(Bq); used[b] = True
         if len(grp) < 2:                                                           # (a rail beginning alone, no gore: what lies upstream is its own or another deck's roadway, drawn or not — bake2: an array there stood where the routes drive, (793, −926). Left, listed)
