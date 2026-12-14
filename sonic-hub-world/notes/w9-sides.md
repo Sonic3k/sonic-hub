@@ -248,3 +248,35 @@ row, no lot row (nothing seen).
   (not the cream) chosen by the building's seed; a strip mall, or a building with several names, gives each tenant
   its own colour along its front edge (as many as its names, at least two), its other walls the first tenant's.
   A two-storey shop keeps the sheet's slate band.
+
+### The delivered bake of run 3 (world-7, 0c79382c) against main
+- Files: 161 of 248 differ (every tile with a home or a block near a route: bx gains door, base, parapet, trim,
+  balcony; storeys re-guessed map-wide). Held routes: main's six exactly. No audit worse; index keys that differ:
+  counts (cars at the kerb 26502 → 26500, red kerbs 34 m, street trees 66, trees moved off a roadway's edge 73 → 86,
+  ways cut 7 → 10, roads 4202 → 4205), feel of anza-amie and amie-anza-sau-nha (Amie's cuts, as in run 1),
+  frontage.audit (the counts below, lot fronts 27 rows / 131 areas, rows 6, heights disagreeing 3),
+  frontage.heights_disagree, standing (parked cars 73638 → 73636, trees moved 73 → 86), street_audit stretch rule
+  (358 → 359), streets (grass 1166 m, middle lines 472 m, corners at one width 3916 → 3910, ways joined 922 → 923),
+  index.tiles, xsec_steps (order only).
+- The storeys rule, the bake's own counts (map / corridor): 24 513 / 332 re-guessed — house 2→1 19 984 / 277,
+  house 3→2 2 763 / 24, house 4→3 136 / 2, house 2→3 39 / 0, terraced 3→2 788 / 12, terraced 2→1 76 / 1, terraced 3→1
+  20 / 0, flats 2→1 396 / 8, flats 3→2 255 / 7, flats 4→3 30 / 1, a few others.
+- Heights a row and the map disagree on (FOR THE SURVEY — count the floors, look for a podium): Castellana II (EN-67)
+  map 8.5 m, listing 2 storeys → 6.3 m; San Bonito (EN-74) map 10.2 m, 2 storeys over a half-sunk garage → 7.5 m;
+  The Mikado (ES-76) map 8.2 m (to its ridge), 2 storeys → 5.8 m to the eaves.
+- Frame (drive amie-hueoi + anza-amie, 60 / 60): amie-hueoi 228 calls / 784k → 231 / 1003k triangles; anza-amie
+  170 / 580k → 173 / 748k (ceiling 460 / 1.2 M). Tiles in node (8_18, 7_18, 8_17, 6_11): 140k → 171k triangles after
+  the pickets were made flat bars (217k with boxes). The rest is the cars' four shapes near the eye (~98 triangles a
+  car against ~62). Under the ceiling, but the heaviest frame on these routes rose by about a fifth.
+- LOOKED at (scratch pics/cmp-r3-a…d.png, main beside world-7, 18 h): the corridor's spots (Hawthorne at 190th, Inglewood
+  at Artesia, Inglewood in Lawndale, Anza north of Spencer, Nash, Hawthorne at Emerald): nothing worse — from the road
+  the houses there stand too far back to show the change. The houses on Amie between Spencer and Garnet now read as
+  one-storey houses (a door with its stoop, framed windows) — but the first build showed a one-storey home's window
+  stretched over a 4 m wall (the row stretched to the eaves): mended (the row at 2.9–3.1 m, plain wall above), the
+  pictures after it in pics/r3-final-*. Flats 2 → 1: three of the corridor's eight looked at — 442272925 (Hawthorne,
+  a long low block, map height 4.6 m, flat roof: one storey reads right with that height), 442283319 and 442322572
+  (Inglewood, 4.7 m): the map's heights are a single storey's; kept (the rule follows the map's height). The blocks
+  on Emerald: framed windows on sills, picket rails, the tuck-under bay, the stair and gallery, San Bonito two storeys
+  on a base with its garage mouth. STILL WRONG: San Bonito's walls end at 7.5 m where the map has 10.2 (the survey);
+  the cars read better close (lamps, pillars, sloped glass) but from 30 m are still plain boxes; the trees' new forms
+  stand nowhere yet (rows only).
