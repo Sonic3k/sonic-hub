@@ -840,7 +840,8 @@ if (process.env.PART === 'foot') {     // (PART=foot with ROUTES=none: the telep
       const trees = want.filter(([k, at, r]) => SEEN4.p.some(([ty, x, z, kk]) => (k in PK ? ty === 1 && kk === PK[k] : ty === 0 && kk === TK[k]) && dist([x, z], at) <= r)).length;
       const poles = (SJ.poles || []).filter(q => SEEN4.pw.some(([k, x, z]) => dist([x, z], q.at) <= 1.5)).length, SKK = { 'parking sign': 0, 'speed limit': 1, hydrant: 2, cabinet: 3, mailbox: 4, 'name board': 5, pedestal: 6 };
       const things = (SJ.things || []).filter(q => SEEN4.sk.some(([k, x, z]) => k === SKK[q.kind] && dist([x, z], q.at) <= 1.5)).length;
-      const onApron = [...SEEN4.pw, ...SEEN4.sk].filter(([, x, z]) => KIT.apron.some(q => inQ2([x, z], q))).length;
+      const rowPts = [...(SJ.poles || []), ...(SJ.things || [])].map(q => q.at), ofRow = ([, x, z]) => rowPts.some(at => dist([x, z], at) <= 1.5);   // (the rows' own: the map's poles are the map audit's)
+      const onApron = [...SEEN4.pw, ...SEEN4.sk].filter(ofRow).filter(([, x, z]) => KIT.apron.some(q => inQ2([x, z], q))).length;
       const CK = { 'block wall': 0, 'chain link': 1, 'steel pickets': 2, 'board fence': 3, hedge: 4, 'ivy wall': 5, 'white pickets': 6, 'stucco wall': 7, 'split-face wall': 8, 'breeze block': 9, 'cable rail': 10 }, SD = { n: [0, -1], s: [0, 1], e: [1, 0], w: [-1, 0] };
       const closes = (SJ.closes || []).map(q => { const L = dist(q.from, q.to), ux = (q.to[0] - q.from[0]) / L, uz = (q.to[1] - q.from[1]) / L, [nx, nz] = SD[q.side]; let m = 0; for (const [k, ax, az, bx, bz] of SEEN4.bl) { if (k !== CK[q.kind]) continue; const t0 = ((ax - q.from[0]) * ux + (az - q.from[1]) * uz), t1 = ((bx - q.from[0]) * ux + (bz - q.from[1]) * uz), o0 = (ax - q.from[0]) * nx + (az - q.from[1]) * nz; if (o0 > 0 && o0 < 25 && Math.min(t0, t1) > -1 && Math.max(t0, t1) < L + 1) m += Math.abs(t1 - t0); } return [q, m, L]; });
       const short = closes.filter(([q, m, L]) => m < 0.5 * L);
