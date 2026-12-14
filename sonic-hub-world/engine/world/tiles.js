@@ -361,7 +361,7 @@ export function setupTiles(scene, o) {
         if (fa) face(fa, x + lx * d2, clear + 0.2 + fa.h / 2, z + lz * d2, 0.2);
       } else {                                                                       // the gore's EXIT panel
         const [w0, ref] = W_, f = signFace([['EXIT', 0.25]].concat(ref ? [[ref, 0.2]] : []), GREEN, WHITE, ref ? 0.9 : 0.6);
-        box(x, 1.2, z, 0.08, 2.4, 0.08, yaw); face(f, x, 2.1 + f.h / 2, z);
+        box(x, h + 1.2, z, 0.08, 2.4, 0.08, yaw); face(f, x, h + 2.1 + f.h / 2, z);   // (xsec5: at its height — the paved gore's, or the ground's 0 —, as world.py writes it)
       }
     }
   }

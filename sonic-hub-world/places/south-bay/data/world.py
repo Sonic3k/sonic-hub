@@ -1657,7 +1657,7 @@ def build(W, bounds):
         counts['bridges: ways of one deck going on one from another written as one piece'] = merged
     merge_pieces()
     if SHEET[1] is None:                                                           # (xsec: the terminals' description made whole, then each terminal's gore paved to its nose)
-        TERM_WHOLE.clear(); TERM_WHOLE.update(terminals_whole(roads)); gore_aprons(tiles, counts)
+        TERM_WHOLE.clear(); TERM_WHOLE.update(terminals_whole(roads)); carry_terminals(tiles, counts); gore_aprons(tiles, counts)
     lane_rails(tiles, roads, counts)                                               # (xsec3: with the rule on, no rail in a laid lane — before the fill's closing walls: a side whose parapet it takes out gets its fill closed where it is not another's fill; run after them, it left the fill open — whole bake o3, fill_open 1 → 10 places)
     walls_closing_fill(tiles, counts)
     rails_on_outer_edges(tiles, counts, within)
@@ -3448,6 +3448,7 @@ RAIL_L, RAIL_R = 1 << 28, 1 << 29         # a point's bits (parapet): the segmen
 END_CLOSED = 1 << 30                      # a point's bit (parapet): this end of the piece (its first or last point) is closed — a wall down to the ground and a rail across it (closing_ends; tilework.js)
 RAIL_STARTS = []                          # [x, z, h, tile, piece, what is there]: where a rail on an outer edge begins at height facing its traffic (index.json `rail_starts`)
 RAIL_ON = 8.0                             # m (parapet): a rail that begins within this of where another's run ends, behind it, goes on from it (the edges of two decks at a joint lie up to a lane and a shoulder apart — 6.1 m at (800, −919); GUESSED)
+CUSH_GORE = 10.0                          # m (xsec5): two rails beginning at the two sides of one paved gore's end, at most this apart, are one nose (the gore at its nose: NOSE_GAP between the lanes, the shoulders beside — GUESSED bound)
 CUSH_D, CUSH_ROWS, CUSH_PAIR = 0.9, 5, 3.0   # m, rows, m (parapet): a crash cushion's sand barrels — about 3 ft across (GUESSED: A81A not read), five rows; two rails beginning within 3 m of each other share one nose
 WALL_UP = 0.005                           # m (walls): a deck's side is closed by its wall wherever it stands above the ground — not only from 0.25 m up, where its parapet begins: the 0–0.25 m under a ramp's low end was open, and an eye in the cut beside it saw in under the deck to the back of its far wall (esa-amie-inglewood 3254 m, bake walls/bake2)
 FILL_SEAM = 0.2                           # m: a deck's edge is in another's fill where the point this far outside it is (a seam narrower than this between two decks side by side is taken as closed)
@@ -3822,12 +3823,15 @@ def rails_on_outer_edges(tiles, counts, within):
     blunt = [g for g in ends_ if not goes_on(g)]
     RAIL_STARTS[:] = [[round(g[0], 1), round(g[1], 1), round(g[2], 2), '%d_%d' % g[7][0], g[7][1], 'goes on from another rail' if g not in blunt else ''] for g in ends_]
     cand = blunt + old_; used = [False] * len(cand); n_nose = n_cush = n_left = 0
+    gore_polys = [g[0] for g in GORES]
     for a, A in enumerate(blunt):
         if used[a]: continue
         grp = [A]; used[a] = True
         for b in range(a + 1, len(cand)):
             Bq = cand[b]
-            if used[b] or Bq[7] == A[7] or math.hypot(Bq[0] - A[0], Bq[1] - A[1]) >= CUSH_PAIR or Bq[3] * A[3] + Bq[4] * A[4] <= 0.9: continue
+            dAB = math.hypot(Bq[0] - A[0], Bq[1] - A[1])
+            if used[b] or Bq[7] == A[7] or Bq[3] * A[3] + Bq[4] * A[4] <= 0.9: continue
+            if dAB >= CUSH_PAIR and not (dAB < CUSH_GORE and any(g.distance(SPoint(A[0], A[1])) < 3.5 and g.distance(SPoint(Bq[0], Bq[1])) < 3.5 for g in gore_polys)): continue   # (xsec5: … or the two rails that begin at the two sides of one paved gore's end — each within 3.5 m of it, a shoulder's width (Table 302.1's widest, 3.05 m, and a margin) — its nose, NOSE_GAP between the lanes and the shoulders beside: since no rail stands along the paved gore (lane_rails), both begin there, 3–9 m apart, and each was left blunt "alone")
             if (Bq[0] - A[0]) * A[5] + (Bq[1] - A[1]) * A[6] > 0.05 or (A[0] - Bq[0]) * Bq[5] + (A[1] - Bq[1]) * Bq[6] > 0.05: continue   # (each outside the other's edge)
             grp.append(Bq); used[b] = True
         if len(grp) < 2:                                                           # (a rail beginning alone, no gore: what lies upstream is its own or another deck's roadway, drawn or not — bake2: an array there stood where the routes drive, (793, −926). Left, listed)
@@ -3959,6 +3963,32 @@ def terminals_whole(roads):
     A['terminals described'] = len(final); A['with their nose'] = sum(1 for t in final if t.get('nose'))
     TERMINALS[:] = final; return dict(A)
 TERM_WHOLE = {}
+def carry_terminals(tiles, counts):
+    """(xsec5, round 9; decision 3: one description) a terminal whose description ends before its nose is carried on
+    along the decks AS DRAWN — paint.py's carried_on, which paint used to do on its own after the gores were paved: the
+    gore it then painted to the nose it found lay over the open V between two decks, no apron under it (paint off the
+    paving 125.79 → 131.43 m², spanning triangles 22 → 27 at three such gores in bake a4). Done here, before
+    gore_aprons, the description itself carries the rows and the nose, and the apron, the rails and the paint all read
+    it — the conductor's choice (a), 14/12 07:57: the neutral area is paved to the physical nose and painted on. main_outer_edge is not carried: its carried rows repeat its last row (nothing reads it)."""
+    D = PT.Decks(tiles); n_ = 0
+    for Tm in TERMINALS:
+        if Tm.get('nose') or len(Tm['main_lane_edge']) < 2: continue
+        d, _ = PT.describe(Tm)
+        if d is not None and not d['short']: continue
+        h0 = None
+        for q in (Tm['main_lane_edge'][-1], Tm['node']):
+            h0 = D.surface(q[0], q[1])
+            if h0 is not None: break
+        if h0 is None: continue
+        t2 = PT.carried_on(D, Tm, h0)
+        if t2 is None: continue
+        d2, _ = PT.describe(t2)
+        if d2 is None or d2['short']: continue
+        k = d2['kn']; m = len(t2['main_lane_edge']) - len(Tm['main_lane_edge'])
+        for key in ('line', 'main_lane_edge', 'ramp_lane_edge', 'ramp_outer_edge'): Tm[key] = t2[key][:k + 1]
+        Tm['main_outer_edge'] = (Tm['main_outer_edge'] + [Tm['main_outer_edge'][-1]] * m)[:k + 1] if Tm.get('main_outer_edge') else Tm.get('main_outer_edge')
+        Tm['nose'] = Tm['ramp_lane_edge'][k]; Tm['nose_main'] = Tm['main_lane_edge'][k]; n_ += 1
+    counts['terminals: descriptions carried on along the decks to their nose (xsec5)'] = n_
 GORE_RAILS_OFF = False                    # (xsec) gore_rails on or off (see there)
 GORES = []                                # (xsec) [(polygon, tile, index)]: each terminal's paved gore as written (tiles' `ga`)
 GORE_STEP, GORE_SAME = 1.0, 0.1            # (the merge) a gore edge's height from one row to the next (m, or a 10 % grade if that is more); decks of the gore's own lying this near in height are one surface (m)
@@ -4027,6 +4057,12 @@ def lane_rails(tiles, roads, counts):
     LANE_RAILS.clear()
     if not XS.ON: return
     OFFLEVEL = set(); segs_, _, tree_ = deck_segments(tiles)
+    gore_q = [0]; GORE_GONE = []
+    def on_gore(x, z, y):                                                          # (xsec5: a terminal's paved gore — gore_aprons, deck_segments' entries of index < 0 — at this level there)
+        for k in tree_.query(SPoint(x, z), predicate='intersects'):
+            s_ = segs_[k]
+            if s_[9] < 0 and -KERB_UP <= _seg_h(s_, x, z) - y < DK.DEPTH: return True
+        return False
     own = {(ij, k): rid for ij, k, rid in DECK_PIECES}
     G = collections.defaultdict(list); M = 0.3
     for r in roads:
@@ -4070,9 +4106,13 @@ def lane_rails(tiles, roads, counts):
                         t_ = q / m; ex, ez = a[0] + (b[0] - a[0]) * t_, a[1] + (b[1] - a[1]) * t_; cx_, cz_ = X[i] + (X[i + 1] - X[i]) * t_, Z[i] + (Z[i + 1] - Z[i]) * t_
                         l_ = math.hypot(ex - cx_, ez - cz_) or 1.0; y_ = H[i] + (H[i + 1] - H[i]) * t_
                         lo = beside(segs_, tree_, ex + (ex - cx_) / l_ * FILL_SEAM, ez + (ez - cz_) / l_ * FILL_SEAM, y_, ((ti, tj), fi))
+                        px_, pz_ = ex + (ex - cx_) / l_ * FILL_SEAM, ez + (ez - cz_) / l_ * FILL_SEAM
+                        if lo is None and on_gore(px_, pz_, y_): gore_q[0] += 1; return True   # (xsec5, F — the conductor's rule 14/12 07:57: … nor along a gore paved at its height before the nose: the neutral area is one paving with both decks; the rail begins at the nose, where the crash cushion stands)
                         return (lo is None or y_ - lo <= KERB_UP) and in_lane(ex, ez, y_, rid)   # (beside(): None = another deck's surface there at its level)
+                    g0 = gore_q[0]
                     if all(joined(q) for q in range(m + 1)):
                         gone[i] = True; n_ += 1; m_ += L_
+                        if gore_q[0] > g0: GORE_GONE.append((round(a[0], 1), round(a[1], 1), round(L_, 1)))
                         for p_ in LANE_RAILS:
                             if math.hypot(p_[0] - a[0], p_[1] - a[1]) < 20: p_[2] += L_; break
                         else: LANE_RAILS.append([round(a[0], 1), round(a[1], 1), L_])
@@ -4083,6 +4123,7 @@ def lane_rails(tiles, roads, counts):
                     if gone[i]: FL[i] &= ~rail
                     elif has[i]: FL[i] |= rail
             for i in range(n): f[9 + 4 * i] = FL[i]
+    counts['xsec5: of those, beside a gore paved at its level before the nose (segments)'] = len(GORE_GONE); counts['xsec5: of those, beside a gore paved at its level before the nose (m)'] = round(sum(q[2] for q in GORE_GONE))
     counts['xsec: rail left out: a lane lies on it (points)'] = n_; counts['xsec: rail left out: a lane lies on it (m)'] = round(m_)
     counts['xsec: rail left out: a lane lies on it (places within 20 m)'] = len(LANE_RAILS)
     counts['xsec: rail kept in a lane: its deck not at the edge\'s level (more than a kerb, under 0.5 m: the decks do not truly meet), places of 20 m'] = len(OFFLEVEL)

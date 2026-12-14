@@ -463,8 +463,8 @@ export function makeBuilder() {
           // (the edge lines at the lanes' edges — drawn in where a lane tapers —; the lane lines 3.66 m apart, where they are: a
           // lane that tapers is the one that ends, the others keep their width. A street's bridge: its edges as before)
           const el = kind < 2 ? [-tw / 2 + LL[i], -tw / 2 + LL[j]] : [-tw / 2 + di, -tw / 2 + dj], er = kind < 2 ? [tw / 2 - LR[i], tw / 2 - LR[j]] : [tw / 2 - ei, tw / 2 - ej];
-          if ((kind !== 1 || ((F[i] & 1) && (F[j] & 1))) && !((NOE[i] | NOE[j]) & 1)) line(el[0], 0.15, kind < 2 ? PAINT.yellow : PAINT.white, S[i], S[j], el[1]);
-          if ((kind !== 1 || ((F[i] & 2) && (F[j] & 2))) && !((NOE[i] | NOE[j]) & 2)) line(er[0], 0.15, PAINT.white, S[i], S[j], er[1]);
+          if ((kind !== 1 || ((F[i] & 1) && (F[j] & 1)) || ((f[9 + 4 * i] >> 28) & 1)) && !((NOE[i] | NOE[j]) & 1))   /* (xsec5: a ramp's edge line also where a rail stands on its outer edge — RAIL_L, bit 28; paint.py page_lines the same) */ line(el[0], 0.15, kind < 2 ? PAINT.yellow : PAINT.white, S[i], S[j], el[1]);
+          if ((kind !== 1 || ((F[i] & 2) && (F[j] & 2)) || ((f[9 + 4 * i] >> 29) & 1)) && !((NOE[i] | NOE[j]) & 2)) line(er[0], 0.15, PAINT.white, S[i], S[j], er[1]);
           for (let k = 1; k < lanes && !noLanes.has(fi_ * 100000 + i); k++) {
             const o = -tw / 2 + k * 3.66;
             if (o < Math.max(el[0], el[1]) + 0.3 || o > Math.min(er[0], er[1]) - 0.3) continue;

@@ -136,8 +136,22 @@ replayed with the detail of each open half metre; probe.py: a box build's carria
 - Tried and taken out (scratch bake a6): carrying a terminal's description on along the decks in world.py before the
   aprons (paint's carried_on moved there, one description). Paint off the paving stayed 131.39, spanning triangles 27,
   and terminal paving rail points rose 399 → 428: the cut-away is not under the apron. LEFT (next in E).
+- What the cut-away IS (scratch offwhat.py on a5, the gore of (1949.6, −718.6)): the CHEVRONS of the neutral area,
+  ~1 m² each every 9 m at (2057–2093, −689…−696), 0.2–0.9 m² of each off the drawn decks: past the description's
+  own end (2051, −695) the two ramps' decks have parted and the V between them is open; the carried description
+  reaches the nose (lanes 7 m apart) over that V. paint's Decks reads only the decks ('f'), not the aprons ('ga'),
+  so even where a6 paved the V the chevrons were cut away and counted. Two ways to mend, for the conductor: (a) paint
+  lays on the aprons too and the description is carried in world (a6 + the aprons as paint's surface) — terminal
+  paving's rail count then grows over the longer descriptions (rails that stand today, newly inside the counted
+  region); (b) a carried description is painted only as far as decks are drawn under it. NOT chosen alone.
+- D: the remaining lips (10): the 0.22 m at (3911.9, −1233.8) and the 'leaves' gap at (3899.8, −1217.3) are in the
+  OFF bake too (a street's low deck, kind 2, and a ramp — not the rule's); the other 8 are 0.03–0.04 m between ramps
+  that part or join (heights_sys._ties' residuals along the side-by-side stretch). NOT mended.
 - a5 = a4 without the far-edge test, baked into the tree: against a4, overlap 1170 → 1158, gap 50 → 51 (main 51),
   rail 398 → 397; nothing else in the audits.
+
+## a5's runs (its build, e7e43a24): routes part 81/81; whole file (ROUTES=att-hueoi) 269/269; wrongfaces.mjs 0 of
+   3533262. (The whole file's "no face inside out" 0 wrong; its joints check passed.)
 
 ## Delivered bake (a5, written into places/south-bay/world): every index key that differs from main's
 - held: the same six. route_audit: routes with a wheel where no deck is under it 1 → 0.
@@ -154,3 +168,109 @@ replayed with the detail of each open half metre; probe.py: a box build's carria
   the two new lists (where). Loose ends 20 (as main); gore EXIT panels 0 (as main).
 - counts: joint ends on one row 494; ways written as one piece 6 → 219; the corridor's walls 427 → 475; and the
   rails/ends counts that follow from merged pieces (rails beginning at height 135 → 100, ends closed 53 → 49 …).
+
+# Run 2 (the conductor's entry 14/12 07:57; from e7e43a24 = a5)
+
+## E, the gore paint — choice (a)
+- carry_terminals (world.py, before gore_aprons): a description that ends before its nose is carried on along the
+  decks as drawn (paint's carried_on) to its nose; the apron, the rails and the paint read the carried description.
+- paint's surface (paint.Apron in Decks): the paved gores (`ga`) as well as the decks — the chevrons lie on the paved
+  neutral area. Other posts (entrance package, overhead panels) still read decks only (decks_only / near_decks).
+- Reading changed, shown on main's tiles (scratch paintrep.py, a replay of paint.run): with the paved gore as paint's
+  surface main's tiles give paint off the paving 14.87 m², spanning triangles 6 (old reading 122.08 / 20); a5's
+  tiles 23.04 / 16 (old 130.3 / 27).
+
+## F, no rail along a paved gore before its nose
+- lane_rails (the rail never stands in a laid lane where truly joined) now also takes a rail off a segment every
+  half metre of which has, FILL_SEAM outside its edge, a terminal's paved gore at its level (deck_segments' apron
+  entries, −KERB_UP … +DEPTH): the neutral area is one paving with both decks; the rail begins at the nose. Counted
+  apart ("xsec5: of those, beside a gore paved at its level before the nose").
+- The rise 399 → 428 of a6 (carry alone): the same rails, a larger counted region — the newly counted rails, by 20 m
+  (a5 → a6): (2060, −700) 1 → 5, (2080, −700) 0 → 5, (2080, −680) 0 → 1, (2100, −700) 0 → 1, (2100, −680) 0 → 1,
+  (2400, −1200) 2 → 6, (2520, −1220) 0 → 4, (2520, −1200) 0 → 1, (2540, −1240) 0 → 1, (2540, −1220) 0 → 4,
+  (2540, −1200) 0 → 2, (2540, −460) 0 → 2, (2540, −440) 6 → 10 — all at the five carried gores.
+- With F (scratch bake b1): rail points 397 → 223 (main 399), terminals with a rail 57 → 54; 275 segments, 1389 m of
+  parapet taken off along paved gores; edge_open 0. Left, by 20 m (most): (4080, 4340) 22, (2880, −980) 19,
+  (100–120, −920) 22, (2900, −980) 6, (2360–2380, −780) 9, (2540, −440) 5, (2440, 260) 5, (2300, 500) 5 — rails
+  between the lanes before a nose where no gore is paved at their level (no nose found, the apron's rows left out, or
+  a deck at another height), NOT gone through one by one.
+- Loose ends rose 20 → 34 in b1: a point's parapet bit serves both its segments, so the segment past the nose kept its
+  rail only as a RAIL bit — and a ramp's edge line was drawn only where the parapet bits are (tilework.js, paint's
+  page_lines): ~5 m of edge line lost past 7 noses. RULE: a ramp's edge line also where a rail stands on its outer
+  edge (RAIL_L / RAIL_R), in tilework.js and page_lines alike. Replay on b1's tiles: loose ends 12 (OFF 12, main 20).
+
+## E3, the gore's EXIT panel
+- In the gore 3–25 m past the nose, between the two roads: its post GORE_OFF = 0.6 m clear of each deck's edge
+  (guess: 2 ft lateral offset for a gore sign on a breakaway post, MUTCD from memory, not read — the conductor), no
+  street paving within KERB_OFF; on the paved gore at its height, or on the ground where the decks at the nose are at
+  the ground's level (≤ 0.25 m) — beside decks on fill or a bridge there is no ground at their height. tiles.js draws
+  it at its height (it stood at 0 always). No audit's notion of a roadway changed.
+- Result (b1): 0 placed, 23 without a free place — as main. Why (scratch survey on b1's tiles, the 24 exits): every
+  exit's decks at the nose are on fill or a bridge (6.5–15.1 m up), so past the nose there is no ground at their height,
+  and the paved gore ends AT the nose; the best clearance to a deck edge 3–25 m past the nose is 0.0–1.6 m (0.6 m or
+  more at 11 of them). The rule as given places none; a place for the panel would need the gore past the nose to be
+  something at the decks' height (fill's top, or the apron carried a few metres past the nose) — asked.
+- The conductor's answer (12:20): deliver with NO gore EXIT panel and none before the nose; each roadway stands on its
+  own fill and nothing lies at the decks' height past the nose — a rule about fills, a slice of its own. LEFT, with the
+  numbers above (24 exits, decks 6.5–15.1 m up at the nose, best clearance 0.0–1.6 m, ≥ 0.6 m at 11). The rule's code
+  (gore_free, GORE_OFF 0.6 m guess, the panel drawn at its height) stays: it places a panel only on the paved gore past
+  the nose or on ground at the decks' level, which today is nowhere.
+- Blunt rail ends (c1: 50 → 87, both rails beginning at the nose 3–9 m apart, each "alone"): RULE (c2) — the two rails
+  beginning at the two sides of one paved gore's end (each within 3.5 m of it, at most CUSH_GORE 10 m apart, GUESSED
+  bound) are one nose and get one crash cushion.
+
+## E2, the loose ends (a5: 20 = 10 places, two ends each; OFF 12 = 6)
+- Six are in the OFF bake too, at the same places: (2257.7, 544.0), (2444.3, 211.5), (2512.0, −1042.2),
+  (2477.2, −2001.8), (2387.2, −346.9), (5003.1, 5789.5) (OFF (5009.6, 5800.8)).
+- The four new ones belong to two terminals whose ramp's lanes run beside the main road's for the whole 250 m of
+  the description (gap −1.2 … +2.1 m, never the 7 m of a nose): the entrance at (2470.2, −2031.4) — the I-105
+  connector joining I-405 N with two lanes; its node lies off the decks at the map's edge, so it is not painted
+  ("no deck under its description") —: (2477.2, −2001.8) a second time, (2475.8, −1858.8) 45.5 m, (2475.3, −1858.3)
+  51 m, (2477.2, −1784.2) 45.5 m; and the exit at (2444.0, −1742.3) (gap −7.0 … +3.6 over 40 rows). With the rule ON
+  the ramp's lane lies on the main road's shoulder, the main's edge line is left out as "on another road's lanes" and
+  the ramp's near edge line too: nothing is painted between the through lanes and the added lane. A lane added or
+  dropped is marked with a lane line (MUTCD 3B.04 — which kind, broken or wide dotted, NOT read); NOT mended.
+
+## The fill sides still open (a5: 3; OFF 1 at (2379.3, 192.6))
+- (2388.5, 155.9): the EXPR way (4_0 f#2) beside I-405 S (f#1) before it merges — two motorway ways side by side,
+  each with its own shoulder, not drawn in to each other (terminal_sides draws ramps only): a slit 0.2–0.8 m. OFF had
+  the same kind of slit 37 m on at (2379.3, 192.6). The EXPR's data (a later slice).
+- (2453.7, −1508.5): I-405's median edge (4_-4 f#2, 6.6 m) at the left-side exit to the EXPR link 1561742390: the
+  half median reaches the middle, no deck on the other side there.
+- (2453.0, −333.1): I-405 S at 5.79 m beside the higher deck (6.6) 0.8 m out — the corridor's heights.
+
+## The lips (10)
+- 8 of 0.03–0.04 m: residuals of heights_sys._ties between ramps that part or join (no change to the solver in this
+  round). The other 2: 0.22 m at (3911.9, −1233.8) — 158465706#1 (a street's low deck, kind 2) and the ramp 158465717
+  at 0.27–0.54 m up — and, at the same place, the 'leaves' gap (3899.8, −1217.3): both in the OFF bake too, not the
+  rule's.
+
+## Delivered bake c2 (the code of c36a50bc; baked into the tree after the machine's restarts killed c2 and c2b)
+| index key | main | a5 | c2 |
+|---|---|---|---|
+| held routes | 6 | 6 | 6 (the same) |
+| routes with a wheel where no deck is under it | 1 | 0 | 0 |
+| terminal paving: overlap / gap / terminals with a gap | 1224 / 51 / 10 | 1158 / 51 / 10 | 1165 / 45 / 7 |
+| terminal paving: rail points / terminals with a rail | 399 / 57 | 397 / 57 | **535** / 58 (179 rails + 356 barrel segments) |
+| fill_open | 5 | 3 | 3 |
+| decks meeting with a gap / lips > 3 cm | 5 / 19 | 1 / 10 | 1 / 10 |
+| xsec join steps (the edge that runs on) | 2 | 3 | 3 (EXPR, explained) |
+| walls closing fill through a deck below (half m) | 427 | 475 | 475 (EXPR, explained) |
+| paint: noses not described / painted / without | 16 / 67 / 2 | 7 / 68 / 1 | 7 / 68 / 1 |
+| paint: off the paving m² / spanning triangles | 125.79 / 22 | 131.43 / 27 | 11.26 / 3 |
+| paint: loose ends at terminals | 20 | 20 | 12 |
+| gore EXIT panels / without a place | 0 / 23 | 0 / 23 | 0 / 23 (left: a rule about fills) |
+| counts: blunt rail ends / crash cushions | 50 / 2 | 51 / 4 | 62 / 19 |
+- The rail points 399 → 535: found with scratch tprep.py (terminal_paving replayed with and without the tiles' `d`):
+  the 19 crash cushions' barrels (each a cross of two segments in world.parapets) stand in the paved neutral area
+  upstream of the rails' start at the nose — 356 segments; the rails alone 179. On main's tiles both readings give 399.
+  Told to the conductor before delivery (NEED-CONDUCTOR 12:55); the reading is his to change.
+- c2's runs (its build): routes part 81/81; whole file (ROUTES=att-hueoi) 269/269; wrongfaces.mjs 0 of 3534651.
+- LOOKED, main's build beside c2's (scratch look2-gores.png, look2-exits.png; lists look2-main.json / look2-mine.json
+  made by mklist.py on each bake's routes): att-anza-1a s 1300, 2380, 3450 from above (50 m) and from his lane, the
+  Inglewood Ave and Hawthorne Blvd exits from above (60 m) and from the lane. From his lane at the three gores main and
+  c2 are the same picture. From above at s 2380 (the gore of (1949.6, −718.6)) the chevrons now run on over the paved
+  neutral area to the nose instead of stopping at a blue-grey wedge; beyond the nose the open V shows dark. At the
+  Inglewood exit the ramp's outer edge line now shows where its rail stands (it was missing); at the Hawthorne exit a
+  lighter patch beside the ramp's shoulder (the paved gore of the carried description, concrete) shows from the lane.
+  No EXIT panel stands (left, above).
