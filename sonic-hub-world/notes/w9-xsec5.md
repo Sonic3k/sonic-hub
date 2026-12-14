@@ -168,3 +168,53 @@ replayed with the detail of each open half metre; probe.py: a box build's carria
   the two new lists (where). Loose ends 20 (as main); gore EXIT panels 0 (as main).
 - counts: joint ends on one row 494; ways written as one piece 6 → 219; the corridor's walls 427 → 475; and the
   rails/ends counts that follow from merged pieces (rails beginning at height 135 → 100, ends closed 53 → 49 …).
+
+# Run 2 (the conductor's entry 14/12 07:57; from e7e43a24 = a5)
+
+## E, the gore paint — choice (a)
+- carry_terminals (world.py, before gore_aprons): a description that ends before its nose is carried on along the
+  decks as drawn (paint's carried_on) to its nose; the apron, the rails and the paint read the carried description.
+- paint's surface (paint.Apron in Decks): the paved gores (`ga`) as well as the decks — the chevrons lie on the paved
+  neutral area. Other posts (entrance package, overhead panels) still read decks only (decks_only / near_decks).
+- Reading changed, shown on main's tiles (scratch paintrep.py, a replay of paint.run): with the paved gore as paint's
+  surface main's tiles give paint off the paving 14.87 m², spanning triangles 6 (old reading 122.08 / 20); a5's
+  tiles 23.04 / 16 (old 130.3 / 27).
+
+## F, no rail along a paved gore before its nose
+- lane_rails (the rail never stands in a laid lane where truly joined) now also takes a rail off a segment every
+  half metre of which has, FILL_SEAM outside its edge, a terminal's paved gore at its level (deck_segments' apron
+  entries, −KERB_UP … +DEPTH): the neutral area is one paving with both decks; the rail begins at the nose. Counted
+  apart ("xsec5: of those, beside a gore paved at its level before the nose").
+
+## E3, the gore's EXIT panel
+- In the gore 3–25 m past the nose, between the two roads: its post GORE_OFF = 0.6 m clear of each deck's edge
+  (guess: 2 ft lateral offset for a gore sign on a breakaway post, MUTCD from memory, not read — the conductor), no
+  street paving within KERB_OFF; on the paved gore at its height, or on the ground where the decks at the nose are at
+  the ground's level (≤ 0.25 m) — beside decks on fill or a bridge there is no ground at their height. tiles.js draws
+  it at its height (it stood at 0 always). No audit's notion of a roadway changed.
+
+## E2, the loose ends (a5: 20 = 10 places, two ends each; OFF 12 = 6)
+- Six are in the OFF bake too, at the same places: (2257.7, 544.0), (2444.3, 211.5), (2512.0, −1042.2),
+  (2477.2, −2001.8), (2387.2, −346.9), (5003.1, 5789.5) (OFF (5009.6, 5800.8)).
+- The four new ones belong to two terminals whose ramp's lanes run beside the main road's for the whole 250 m of
+  the description (gap −1.2 … +2.1 m, never the 7 m of a nose): the entrance at (2470.2, −2031.4) — the I-105
+  connector joining I-405 N with two lanes; its node lies off the decks at the map's edge, so it is not painted
+  ("no deck under its description") —: (2477.2, −2001.8) a second time, (2475.8, −1858.8) 45.5 m, (2475.3, −1858.3)
+  51 m, (2477.2, −1784.2) 45.5 m; and the exit at (2444.0, −1742.3) (gap −7.0 … +3.6 over 40 rows). With the rule ON
+  the ramp's lane lies on the main road's shoulder, the main's edge line is left out as "on another road's lanes" and
+  the ramp's near edge line too: nothing is painted between the through lanes and the added lane. A lane added or
+  dropped is marked with a lane line (MUTCD 3B.04 — which kind, broken or wide dotted, NOT read); NOT mended.
+
+## The fill sides still open (a5: 3; OFF 1 at (2379.3, 192.6))
+- (2388.5, 155.9): the EXPR way (4_0 f#2) beside I-405 S (f#1) before it merges — two motorway ways side by side,
+  each with its own shoulder, not drawn in to each other (terminal_sides draws ramps only): a slit 0.2–0.8 m. OFF had
+  the same kind of slit 37 m on at (2379.3, 192.6). The EXPR's data (a later slice).
+- (2453.7, −1508.5): I-405's median edge (4_-4 f#2, 6.6 m) at the left-side exit to the EXPR link 1561742390: the
+  half median reaches the middle, no deck on the other side there.
+- (2453.0, −333.1): I-405 S at 5.79 m beside the higher deck (6.6) 0.8 m out — the corridor's heights.
+
+## The lips (10)
+- 8 of 0.03–0.04 m: residuals of heights_sys._ties between ramps that part or join (no change to the solver in this
+  round). The other 2: 0.22 m at (3911.9, −1233.8) — 158465706#1 (a street's low deck, kind 2) and the ramp 158465717
+  at 0.27–0.54 m up — and, at the same place, the 'leaves' gap (3899.8, −1217.3): both in the OFF bake too, not the
+  rule's.

@@ -167,7 +167,7 @@ def page_lines(p, bits=True):
         if p.hidden(i): continue
         j = i + 1
         for side, o_i, o_j, col, bit, open_ in (('L', p.EL[i], p.EL[j], YELLOW if p.kind < 2 else WHITE, BIT_NOL, 1), ('R', p.ER[i], p.ER[j], WHITE, BIT_NOR, 2)):
-            if p.kind == 1 and not (p.FL[i] & open_ and p.FL[j] & open_): continue
+            if p.kind == 1 and not (p.FL[i] & open_ and p.FL[j] & open_) and not p.FL[i] & (1 << (27 + open_)): continue   # (xsec5: … nor a rail on its outer edge — RAIL_L / RAIL_R, bits 28, 29: along a paved gore the parapet bit went and the segment past the nose kept only its RAIL bit, its edge line lost — a loose end of ~5 m at 7 exits (bake b1); tilework.js reads the same)
             if bits and (p.FL[i] & bit or p.FL[j] & bit): continue
             out.append((col, W_NORMAL, [p.at(i, o_i), p.at(j, o_j)], 'edge ' + side, i))
         if p.kind < 2 and not (bits and (p.FL[i] & BIT_NOLANE and p.FL[j] & BIT_NOLANE)):
@@ -451,7 +451,7 @@ def run(tiles, terminals, counts=None, ways=None, signs=None, hov=None):  # (sig
             if p.hidden(i): continue
             j = i + 1
             for side, o_i, o_j, col, bit, open_ in (('L', p.EL[i], p.EL[j], YELLOW if p.kind < 2 else WHITE, BIT_NOL, 1), ('R', p.ER[i], p.ER[j], WHITE, BIT_NOR, 2)):
-                if p.kind == 1 and not (p.FL[i] & open_ and p.FL[j] & open_): continue
+                if p.kind == 1 and not (p.FL[i] & open_ and p.FL[j] & open_) and not p.FL[i] & (1 << (27 + open_)): continue   # (xsec5: … nor a rail on its outer edge — RAIL_L / RAIL_R, bits 28, 29: along a paved gore the parapet bit went and the segment past the nose kept only its RAIL bit, its edge line lost — a loose end of ~5 m at 7 exits (bake b1); tilework.js reads the same)
                 if not (p.FL[i] & bit or p.FL[j] & bit): continue
                 A, B = p.at(i, o_i), p.at(j, o_j); L = math.hypot(B[0] - A[0], B[1] - A[1]); n = max(1, int(L / 0.5)); run_ = []
                 for k in range(n + 1):
