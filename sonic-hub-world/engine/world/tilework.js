@@ -665,9 +665,9 @@ export function makeBuilder() {
     const both = (pts, col) => tri2(roofs, pts[0], pts[1], pts[2], col);             // an upright triangle seen from either side (a gable's end)
     function flatRoof(P, n, y, col) { const idx = []; ears(P, n, idx); for (let k = 0; k < idx.length; k += 3) for (const i of [idx[k], idx[k + 2], idx[k + 1]]) roofs.v(P[2 * i], y, P[2 * i + 1], 0, 1, 0, col); }
     /** a pitched roof over a rectangle (in the building's own frame u, v; back to x, z by ca, sa) */
-    function roofRect(u0, u1, v0, v1, h, shape, pitch, rc, wc, ca, sa) {
+    function roofRect(u0, u1, v0, v1, h, shape, pitch, rc, wc, ca, sa, force = false) {
       const X = (u, v) => u * ca - v * sa, Z = (u, v) => u * sa + v * ca, p = (u, v, y) => [X(u, v), y, Z(u, v)];
-      const lu = u1 - u0, lv = v1 - v0, alongU = lu >= lv, sh = Math.min(lu, lv), rise = pitch * sh / 2, top = h + rise, um = (u0 + u1) / 2, vm = (v0 + v1) / 2;
+      const lu = u1 - u0, lv = v1 - v0, alongU = force || lu >= lv, sh = force ? lv : Math.min(lu, lv), rise = pitch * sh / 2, top = h + rise, um = (u0 + u1) / 2, vm = (v0 + v1) / 2;
       if (shape === 4 || (shape === 1 && Math.abs(lu - lv) < 0.2)) { const A = p(um, vm, top); face([p(u0, v0, h), p(u1, v0, h), A], rc); face([p(u1, v0, h), p(u1, v1, h), A], rc); face([p(u1, v1, h), p(u0, v1, h), A], rc); face([p(u0, v1, h), p(u0, v0, h), A], rc); return; }
       if (shape === 3) {                                                              // one slope, rising across the short way
         const hi = h + pitch * sh * 0.5;
@@ -689,16 +689,18 @@ export function makeBuilder() {
     /** a building's roof by its shape (0 flat · 1 hipped · 2 gabled · 3 one slope · 4 pyramidal · 5 a mansard band round a flat top):
         an outline square in itself is cut into rectangles, each with its own roof (an L of a house is two that cross);
         any other a roof from its edges up to one point over its middle */
-    function roofOn(P, n, h, shape, pitch, rc, wc, seed) {
+    function roofOn(P, n, h, shape, pitch, rc, wc, seed, across = null, tall = 0) {
       if (!shape || pitch <= 0) { flatRoof(P, n, h, rc); return; }
       let cx = 0, cz = 0; for (let i = 0; i < n; i++) { cx += P[2 * i]; cz += P[2 * i + 1]; } cx /= n; cz /= n;
-      if (shape === 5) {                                                              // a band of tile sloping in 0.7 m and up 1 m, the flat top within it
-        const Q = new Float32Array(2 * n); for (let i = 0; i < n; i++) { const dx = P[2 * i] - cx, dz = P[2 * i + 1] - cz, d = Math.hypot(dx, dz) || 1, k = Math.max(0.3, 1 - 0.7 / d); Q[2 * i] = cx + dx * k; Q[2 * i + 1] = cz + dz * k; }
-        for (let i = 0; i < n; i++) { const j = (i + 1) % n; face([[P[2 * i], h, P[2 * i + 1]], [P[2 * j], h, P[2 * j + 1]], [Q[2 * j], h + 1.0, Q[2 * j + 1]], [Q[2 * i], h + 1.0, Q[2 * i + 1]]], rc); }
-        flatRoof(Q, n, h + 1.0, TAR); return;
+      if (shape === 5) {                                                              // a band of tile sloping in 0.7 m and up 1 m, the flat top within it (run 4: a tall one holding a storey — `tall` m up, in a quarter of that)
+        const up = tall || 1.0, inn = tall ? tall * 0.25 : 0.7;
+        const Q = new Float32Array(2 * n); for (let i = 0; i < n; i++) { const dx = P[2 * i] - cx, dz = P[2 * i + 1] - cz, d = Math.hypot(dx, dz) || 1, k = Math.max(0.3, 1 - inn / d); Q[2 * i] = cx + dx * k; Q[2 * i + 1] = cz + dz * k; }
+        for (let i = 0; i < n; i++) { const j = (i + 1) % n; face([[P[2 * i], h, P[2 * i + 1]], [P[2 * j], h, P[2 * j + 1]], [Q[2 * j], h + up, Q[2 * j + 1]], [Q[2 * i], h + up, Q[2 * i + 1]]], rc); }
+        flatRoof(Q, n, h + up, TAR); return;
       }
       let best = 0, ang = 0;
       for (let i = 0; i < n; i++) { const j = (i + 1) % n, dx = P[2 * j] - P[2 * i], dz = P[2 * j + 1] - P[2 * i + 1], L = Math.hypot(dx, dz); if (L > best) { best = L; ang = Math.atan2(dz, dx); } }
+      if (across != null) ang = across;                                               // (run 4: the ridge's way a row gives)
       const ca = Math.cos(ang), sa = Math.sin(ang), U = [], V = [];
       for (let i = 0; i < n; i++) { U.push(P[2 * i] * ca + P[2 * i + 1] * sa); V.push(-P[2 * i] * sa + P[2 * i + 1] * ca); }
       let square = true;
@@ -717,7 +719,7 @@ export function makeBuilder() {
             for (let y = b; y <= b1; y++) for (let k = a; k <= a1; k++) used[y * nu + k] = 1;
             R.push([us[a], us[a1 + 1], vs[b], vs[b1 + 1]]);
           }
-          if (R.length && R.length <= 10) { for (const [u0, u1, v0, v1] of R) roofRect(u0, u1, v0, v1, h, shape, pitch, rc, wc, ca, sa); return; }
+          if (R.length && R.length <= 10) { for (const [u0, u1, v0, v1] of R) roofRect(u0, u1, v0, v1, h, shape, pitch, rc, wc, ca, sa, across != null); return; }
         }
       }
       let ar = 0; for (let i = 0; i < n; i++) { const j = (i + 1) % n; ar += P[2 * i] * P[2 * j + 1] - P[2 * j] * P[2 * i + 1]; }
@@ -825,7 +827,17 @@ export function makeBuilder() {
       if (X && X[2] >= 0) { const k0 = 0.92 + ((hh >>> 4) % 12) / 100; rc = rgbLin(X[2]).map(v => v * k0); }
       else rc = kind === 0 ? [S.roof[0] * (0.8 + (hh % 5) * 0.1), S.roof[1] * (0.8 + (hh % 5) * 0.09), S.roof[2] * (0.8 + (hh % 5) * 0.08)] : S.roof;
       const shape = X ? X[0] : (kind === 0 && n === 4 ? 1 : 0), pitch = X ? X[1] / 100 : 0.44;
-      roofOn(P, n, h, shape, pitch, rc, c, X ? X[6] : hh);
+      const MK = X && X.length > 17 ? X[17] : 0;                                    // (run 4, sides) the front's make (frontage.py MAKE_BIT): bx[17], its numbers bx[18–23]
+      let across = null;
+      if ((MK & 512) && X[5] >= 0 && X[5] < n) { const e0 = X[5], e1 = (e0 + 1) % n; across = Math.atan2(P[2 * e1 + 1] - P[2 * e0 + 1], P[2 * e1] - P[2 * e0]) + Math.PI / 2; }   // (a ridge across the front: its gable end to the street)
+      roofOn(P, n, h, shape, pitch, rc, c, X ? X[6] : hh, across, (MK & 16384) && X[22] > 0 ? X[22] / 10 : 0);
+      if ((MK & 256) && X[22] > 0 && !shape) {                                       // a flat roof's broad eave: a slab round its edges, X[22] dm out, its fascia
+        const e = X[22] / 10, ec = (X[15] >= 0 ? rgbLin(X[15]) : [0.9, 0.89, 0.86]);
+        for (let k = 0; k < n; k++) { const m = (k + 1) % n, ax0 = P[2 * k], az0 = P[2 * k + 1], bx0 = P[2 * m], bz0 = P[2 * m + 1], L0 = Math.hypot(bx0 - ax0, bz0 - az0); if (L0 < 0.3) continue;
+          const ox0 = (bz0 - az0) / L0 * e, oz0 = -(bx0 - ax0) / L0 * e, ex = (bx0 - ax0) / L0 * e, ez = (bz0 - az0) / L0 * e;
+          flat.up(h + 0.08, ec, [ax0 - ex, az0 - ez, ax0 - ex + ox0, az0 - ez + oz0, bx0 + ex + ox0, bz0 + ez + oz0, bx0 + ex, bz0 + ez], 0, 0, 1);
+          flatW(bx0 + ex + ox0, bz0 + ez + oz0, ax0 - ex + ox0, az0 - ez + oz0, h - 0.14, h + 0.08, ec.map(v => v * 0.85)); flatW(ax0 - ex + ox0, az0 - ez + oz0, bx0 + ex + ox0, bz0 + ez + oz0, h - 0.14, h + 0.08, ec.map(v => v * 0.6)); }
+      }
       if (!detail) continue;
       // ── the fine parts, near a route or a place (frontage.py DETAIL_M) ──
       const fe = X[5]; if (fe < 0 || fe >= n) continue;
@@ -896,7 +908,63 @@ export function makeBuilder() {
           const [cx, cz] = at(L / 2, 0.9); conc.box(cx, cz, ang, 1.3, 0.9, 2.55, 2.75, TRIM);
           for (const e of [-1, 1]) { const [px, pz] = at(L / 2 + e * 1.15, 1.65); metal.box(px, pz, ang, 0.05, 0.05, 0, 2.55, TRIM); }
         }
-        if (X[7] & 512) { const s0 = side ? 1.0 : L - 4.2; if (s0 > 0.2 && s0 + 3.2 < L) panel(s0, s0 + 3.2, 0, 2.0, 0.02, CARPORT_DARK); }   // a garage's mouth at the front (a ramp down to a half-sunk garage: the mouth only)
+        if ((X[7] & 512) && !(MK & 4096)) { const s0 = side ? 1.0 : L - 4.2; if (s0 > 0.2 && s0 + 3.2 < L) panel(s0, s0 + 3.2, 0, 2.0, 0.02, CARPORT_DARK); }   // a garage's mouth at the front (a ramp down to a half-sunk garage: the mouth only)
+      }
+      // (run 4, sides) the front's MAKE a row names (frontage.py MAKE_BIT, bx[17]; accent bx[18], accent2 bx[19], a place bx[20–21], eave bx[22], count bx[23]):
+      // one builder each, boxes and panels, reused by every building whose row names it
+      if (MK) {
+        const AC = X[18] >= 0 ? rgbLin(X[18]) : c.map(v => v * 0.7), AC2 = X[19] >= 0 ? rgbLin(X[19]) : GDOOR, ang = Math.atan2(uz, ux), cnt = X[23] | 0, top1 = hb + g;
+        if (MK & 1) {                                                                 // garages: wide sectional doors across the ground storey
+          const N = Math.max(1, cnt || 2), gap = 0.7, w = Math.min(5.0, (L - gap * (N + 1)) / N);
+          if (w > 1.5) for (let k = 0; k < N; k++) { const s0 = gap + k * (w + gap) + (L - N * w - (N + 1) * gap) / 2; panel(s0, s0 + w, 0, 2.2, 0.03, AC2); for (let q = 1; q < 4; q++) panel(s0 + 0.05, s0 + w - 0.05, q * 0.55 - 0.02, q * 0.55, 0.036, AC2.map(v => v * 0.8)); }
+        }
+        if (MK & 2) {                                                                 // a tall parapet band of vertical boards over the ground storey, standing up past its roof
+          const y0 = Math.min(2.45, h - 0.6), y1 = h + 0.55; panel(0, L, y0, y1, 0.07, AC);
+          const [cx, cz] = at(L / 2, 0.035); conc.box(cx, cz, ang, L / 2, 0.035, h, y1, AC.map(v => v * 0.9));
+          if (L < 40) for (let s0 = 0.3; s0 < L - 0.1; s0 += 0.3) panel(s0 - 0.012, s0 + 0.012, y0, y1, 0.075, AC.map(v => v * 0.72));
+        }
+        if (MK & 1024) {                                                              // a roof deck over the ground storey: its railing along the front
+          for (let k = 0, m = Math.max(1, Math.round(L / 2)); k <= m; k++) { const [px, pz] = at(0.1 + (L - 0.2) * k / m, 0.1); metal.box(px, pz, ang, 0.025, 0.025, h, h + 1.05, AC); }
+          const [rx, rz] = at(L / 2, 0.1); metal.box(rx, rz, ang, L / 2 - 0.1, 0.03, h + 1.0, h + 1.06, AC); metal.box(rx, rz, ang, L / 2 - 0.1, 0.015, h + 0.5, h + 0.53, AC);
+        }
+        if (MK & 4) for (let k = 0; k < n; k++) {                                     // two bands painted round the block: at the parapet, and a broad one between the floors
+          const m = (k + 1) % n, ax0 = P[2 * k], az0 = P[2 * k + 1], bx0 = P[2 * m], bz0 = P[2 * m + 1], L0 = Math.hypot(bx0 - ax0, bz0 - az0); if (L0 < 0.3) continue;
+          const o0 = 0.02, ox0 = (bz0 - az0) / L0 * o0, oz0 = -(bx0 - ax0) / L0 * o0;
+          flatW(bx0 + ox0, bz0 + oz0, ax0 + ox0, az0 + oz0, h - 0.55, h + 0.02, AC); if (floors > 0) flatW(bx0 + ox0, bz0 + oz0, ax0 + ox0, az0 + oz0, top1 - 0.55, top1 + 0.25, AC);
+        }
+        if (MK & 8) for (let s0 = 0.4; s0 < L - 0.2; s0 += 3.1) panel(s0 - 0.07, s0 + 0.07, hb, h, 0.06, AC);   // full-height dark battens framing the window groups
+        if (MK & 16) for (let s0 = 1.0, k = 0; s0 + 3.0 < L - 0.5; s0 += 6.2, k++) {   // full-height panels of stacked stone between the bays of glass
+          panel(s0, s0 + 3.0, 0, h, 0.04, AC);
+          for (let y = 0.25; y < h - 0.1; y += 0.25) panel(s0 + 0.02, s0 + 2.98, y, y + 0.025, 0.045, AC.map(v => v * (0.78 + ((k * 7 + Math.round(y * 4)) % 5) * 0.05)));
+        }
+        if (MK & 32) {                                                                // a brick ground storey with arched openings, and over it a long solid balcony parapet
+          panel(0, L, 0, top1, 0.025, AC);
+          for (let s0 = 1.6; s0 < L - 1.2; s0 += 3.6) { panel(s0 - 0.8, s0 + 0.8, 0, 2.0, 0.03, CARPORT_DARK); const ids = [], [cx, cz] = at(s0, 0.031); for (let q = 0; q <= 6; q++) { const t = Math.PI * q / 6, [x0, z0] = at(s0 + 0.8 * Math.cos(t), 0.031); ids.push([x0, 2.0 + 0.8 * Math.sin(t), z0]); } for (let q = 0; q < 6; q++) both([[cx, 2.0, cz], ids[q], ids[q + 1]], CARPORT_DARK); }
+          if (floors > 0) { const [px, pz] = at(L / 2, 0.75); conc.box(px, pz, ang, L / 2 - 0.2, 0.75, top1 - 0.15, top1 + 1.0, AC2); }
+        }
+        if (MK & 64) for (const y of [3.5, 6.5]) if (y < h - 0.5) {                     // two thin steel canopies across the front, on slanted tie rods
+          const [cx, cz] = at(L / 2, 0.8); metal.box(cx, cz, ang, L / 2 - 0.3, 0.8, y - 0.08, y, AC);
+          for (let s0 = 1.0; s0 < L - 0.8; s0 += 4.0) { const [x0, z0] = at(s0, 0.02), [x1, z1] = at(s0, 1.5); both([[x0, y + 1.1, z0], [x1, y, z1], [x1, y + 0.04, z1]], AC); both([[x0, y + 1.1, z0], [x1, y + 0.04, z1], [x0, y + 1.14, z0]], AC); }
+        }
+        if (MK & 128) {                                                               // a portico: slender square columns the building's height, a flat roof with a broad eave over them
+          const d = 2.6, m = Math.max(2, Math.round(L / 3.2)); for (let k = 0; k <= m; k++) { const [px, pz] = at(0.3 + (L - 0.6) * k / m, d); conc.box(px, pz, ang, 0.13, 0.13, 0, h, TRIM); }
+          const [cx, cz] = at(L / 2, d / 2 + 0.2); conc.box(cx, cz, ang, L / 2 + 0.2, d / 2 + 0.5, h - 0.05, h + 0.25, TRIM);
+          for (let f = 1; f <= floors; f++) { const y = hb + g + (f - 1) * fh, [gx, gz] = at(L / 2, d * 0.5); conc.box(gx, gz, ang, L / 2 - 0.2, d * 0.5, y - 0.15, y, TRIM); const [rx, rz] = at(L / 2, d - 0.05); metal.box(rx, rz, ang, L / 2 - 0.3, 0.025, y, y + 1.0, AC); }   // its galleries, a railing along each
+        }
+        if ((MK & 2048) && floors > 0) {                                              // straight outside stairs up the front to the upper floor (count), in the accent's colour
+          const N = Math.max(1, cnt || 1), nst = Math.max(8, Math.round(top1 / 0.18)), run = nst * 0.27;
+          for (let q = 0; q < N; q++) { const s1 = (q + 1) * L / (N + 1) + run / 2, s0 = s1 - run; if (s0 < 0.3 || s1 > L - 0.3) continue;
+            for (let k = 0; k < nst; k++) { const s = s0 + (k + 0.5) * run / nst, y = (k + 1) * top1 / nst, [px, pz] = at(s, 0.6); conc.box(px, pz, ang, run / nst / 2 + 0.01, 0.5, y - 0.06, y, AC); }
+            const [hx, hz] = at((s0 + s1) / 2, 1.1); metal.box(hx, hz, ang, run / 2, 0.03, top1 * 0.5 + 0.45, top1 * 0.5 + 0.52, AC); }
+        }
+        if ((MK & 16384) && X[22] > 0) for (let s0 = 1.6; s0 < L - 1.2; s0 += 3.0) {   // a tall mansard's upper windows, in recesses cut into its slope
+          const T = X[22] / 10; panel(s0 - 0.5, s0 + 0.5, h + T * 0.22, h + T * 0.72, -T * 0.08, GLASS); panel(s0 - 0.56, s0 + 0.56, h + T * 0.72, h + T * 0.78, -T * 0.1, AC.map(v => v * 0.8));
+        }
+        if ((MK & 4096) && X[20] >= 0 && X[20] < n) {                                  // a garage's mouth at a place on any face (a half-sunk garage's: its gate dark, the ramp down not drawn)
+          const e0 = X[20], e1 = (e0 + 1) % n, qx = P[2 * e0], qz = P[2 * e0 + 1], L1 = Math.hypot(P[2 * e1] - qx, P[2 * e1 + 1] - qz) || 1, vx = (P[2 * e1] - qx) / L1, vz = (P[2 * e1 + 1] - qz) / L1, s = Math.max(1.8, Math.min(L1 - 1.8, X[21] / 10));
+          const p0 = [qx + vx * (s - 1.7) + vz * 0.03, qz + vz * (s - 1.7) - vx * 0.03], p1 = [qx + vx * (s + 1.7) + vz * 0.03, qz + vz * (s + 1.7) - vx * 0.03]; flatW(p1[0], p1[1], p0[0], p0[1], 0, 2.1, CARPORT_DARK);
+          for (let k = 1; k < 9; k++) { const a0 = [p0[0] + (p1[0] - p0[0]) * k / 9, p0[1] + (p1[1] - p0[1]) * k / 9]; metal.box(a0[0] + vz * 0.04, a0[1] - vx * 0.04, Math.atan2(vz, vx), 0.02, 0.02, 0, 2.1, RAIL); }   // its grille
+        }
       }
       if (kind !== 0 && kind !== 9 && kind !== 14) {
         const band = kind === 5 || kind === 10 || kind === 11;

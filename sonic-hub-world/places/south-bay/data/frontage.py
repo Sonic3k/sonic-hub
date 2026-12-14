@@ -41,7 +41,8 @@ SEEN = json.load(open(os.path.join(HERE, 'frontage_seen.json')))
 SIDES_ON = os.environ.get('SIDES_ROWS', '1') == '1'
 CLOSE_KIND = {'block wall': 0, 'chain link': 1, 'steel pickets': 2, 'board fence': 3, 'hedge': 4, 'ivy wall': 5, 'white pickets': 6, 'stucco wall': 7, 'split-face wall': 8, 'breeze block': 9, 'cable rail': 10}   # (run 4, sides) what a `closes` row may be (the tiles' `bl` kinds: tilework.js)
 CLOSE_COL = [None, 'tan stucco', 'pinkish tan', 'black', 'white', 'light tan wood', 'dark brown wood', 'cream', 'brick red', 'tan block', 'pale teal', 'red-tipped']   # (… and its colour: tilework.js CLOSE_COL, the same order; shades GUESSED from the words)
-PART_BIT = {'carports': 64, 'stair': 128, 'canopy': 256, 'ramp': 512}   # (round 9, sides) a building's front parts a row may name (tile bx flags; tilework.js draws them)                 # (round 9, sides) 0: the rows added in round 9 left out
+PART_BIT = {'carports': 64, 'stair': 128, 'canopy': 256, 'ramp': 512}
+MAKE_BIT = {'garages': 1, 'board band': 2, 'two bands': 4, 'battens': 8, 'stone panels': 16, 'brick arches': 32, 'canopies': 64, 'portico': 128, 'eave': 256, 'ridge across': 512, 'deck rail': 1024, 'stairs': 2048, 'ramp at': 4096, 'metal panels': 8192, 'tall mansard': 16384}   # (run 4, sides) a front's MAKE a building's row may name — one builder each in tilework.js, reused by every row that names it (bx[17]; its numbers bx[18–23])   # (round 9, sides) a building's front parts a row may name (tile bx flags; tilework.js draws them)                 # (round 9, sides) 0: the rows added in round 9 left out
 LAT0, LON0 = 33.92290, -118.39500
 KX = math.cos(math.radians(LAT0)) * 111320.0; KZ = 110574.0
 DETAIL_M = 60.0                     # F: full detail within this of a route offered or a place of the atlas (the brief's corridor)
@@ -283,6 +284,11 @@ class Frontage:
         if row.get('balcony'): r['balcony'] = row['balcony']
         if row.get('name'): r['row_name'] = row['name']
         if row.get('door'): r['door_pt'] = row['door']                                 # (run 4: its entry SEEN at a place — the builder's door and the lot's path both there)
+        if 'garage' in row: r['no_garage'] = not row['garage']                         # (run 4: a house's garage door in front, as seen: false — none)
+        if row.get('make'):                                                            # (run 4: the front's make and its numbers: accent colours, a count, an eave's overhang, a place on another face)
+            r['make'] = sum(MAKE_BIT[m] for m in row['make'] if m in MAKE_BIT) | (4096 if row.get('ramp_at') else 0)
+            r['accent'] = col(row['accent']) if row.get('accent') else -1; r['accent2'] = col(row['accent2']) if row.get('accent2') else -1
+            r['make_n'] = int(row.get('count', 0)); r['eave_m'] = float(row.get('eave', 0.0)); r['ramp_at'] = row.get('ramp_at')
         self.audit['buildings as seen from the street, by a row of their own'] += 1
 
     def facts(self, r):
@@ -378,7 +384,7 @@ class Frontage:
             r['levels'], r['levels_src'] = n_, 'guess: the walls\' top %.1f m%s / %.1f m a storey' % (eave, ' less a %.1f m parapet' % par if par else '', STOREY_H[k])
         r['eave'] = eave; r['parapet'] = par
         flags = 0
-        if k == 0 and r['landuse'] in ('residential', None) and r['area'] > 95 and r['levels'] <= 2: flags |= 2
+        if k == 0 and r['landuse'] in ('residential', None) and r['area'] > 95 and r['levels'] <= 2 and not r.get('no_garage'): flags |= 2
         if k == 1: flags |= 4
         if k == 10 or (k in (5, 12) and self.lot_before(r)): flags |= 8
         if k == 8 and (r['tg'].get('amenity') == 'fuel' or 'fuel' in r['adj']): flags |= 16
@@ -417,9 +423,20 @@ class Frontage:
                 detail = bool(cor and cor.contains(SPoint(r['x'], r['z'])))
                 if detail:
                     bx[7] |= 1; fe, sb = self.front(r); bx[5] = fe; bx[8] = int(round(max(0.0, min(15.0, sb - 2.2)) * 10))
-                    if STOREY_H and r['kind'] in STOREY_H:                         # (round 9, sides) the door's place (0…1000 along the front, ONE place: the builder draws it, the lot's path meets it), the base and the parapet (dm)
+                    if (STOREY_H and r['kind'] in STOREY_H) or r.get('make'):      # (round 9, sides) the door's place (0…1000 along the front, ONE place: the builder draws it, the lot's path meets it), the base and the parapet (dm)
                         r['door'] = self.door_at(r, fe, bx)
                         bx[-1:-1] = [int(round(r['door'] * 1000)) if r['door'] is not None else -1, int(round(r.get('base', 0.0) * 10)), int(round(r.get('parapet', 0.0) * 10)), r.get('trim_rgb', -1), 1 if r.get('balcony') == 'panels' else 0]   # (… and the row's trim colour, -1 by seed; its balconies' rails 0 or panels 1)
+                    if r.get('make'):                                              # (run 4, sides) its front's make: bits, two accent colours, a count, the eave (dm), a place on any face (its edge, dm along it)
+                        re_, rs_ = -1, 0
+                        if r.get('ramp_at'):
+                            q = r['q']; n_ = len(q); best_ = None
+                            for i_ in range(n_):
+                                a_, b_ = q[i_], q[(i_ + 1) % n_]; L_ = math.hypot(b_[0] - a_[0], b_[1] - a_[1]) or 1e-9
+                                t_ = max(0.0, min(1.0, ((r['ramp_at'][0] - a_[0]) * (b_[0] - a_[0]) + (r['ramp_at'][1] - a_[1]) * (b_[1] - a_[1])) / L_ / L_))
+                                d_ = math.hypot(a_[0] + (b_[0] - a_[0]) * t_ - r['ramp_at'][0], a_[1] + (b_[1] - a_[1]) * t_ - r['ramp_at'][1])
+                                if best_ is None or d_ < best_[0]: best_ = (d_, i_, t_ * L_)
+                            re_, rs_ = best_[1], int(round(best_[2] * 10))
+                        bx[-1:-1] = [r['make'], r['accent'], r['accent2'], re_, rs_, int(round(r['eave_m'] * 10)), r['make_n']]
                     r['front'] = fe
                     bs = self.boards(r) if r['kind'] not in (0, 9, 14, 8) else []       # (a home's name is no board; a canopy carries none)
                     if bs:
