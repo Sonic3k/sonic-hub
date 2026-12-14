@@ -474,8 +474,12 @@ class Frontage:
             ox, oz = i * T, j * T
             for q in t.get('pw', []):
                 x, z = ox + q[1] / 10, oz + q[2] / 10
-                w_ = G.why(x, z, {0: 3.5, 1: 0.45, 2: 0.16, 3: 0.18}[q[0]])
+                w_ = G.why(x, z, {0: 3.5, 1: 0.45, 2: 0.16, 3: 0.18, 4: 0.16}[q[0]])
                 if w_: bad += 1; badc += incor(x, z); miss('pole %d' % q[0], x, z, w_)
+            for q in t.get('sk', []):                                            # (run 4, sides) a row's small things, by the same test
+                x, z = ox + q[1] / 10, oz + q[2] / 10
+                w_ = G.why(x, z, list(THING_R.values())[q[0]])
+                if w_: bad += 1; badc += incor(x, z); miss('small thing %d' % q[0], x, z, w_)
             for q in t.get('bs', []):
                 x, z = ox + q[0] / 10, oz + q[1] / 10
                 w_ = G.why(x, z, 0.05, walk=False)
@@ -585,7 +589,7 @@ class Frontage:
         sup = {}; poles = poles_of(W)
         for n, x, z, kind, volt, on in poles:
             k = 0 if kind == 'tower' else 1 if (volt or 0) >= 100000 else 3 if volt else 2     # (a pole of a line under 100 kV — Southern California Edison's 66 kV — is a tall wooden pole with crossarms, as SEEN E has them on Inglewood Ave and Hawthorne Blvd: kind 3)
-            r = {0: 3.5, 1: 0.45, 2: 0.16, 3: 0.18}[k]
+            r = {0: 3.5, 1: 0.45, 2: 0.16, 3: 0.18, 4: 0.16}[k]
             why0 = G.why(x, z, r); x2, z2, why = G.settle(x, z, r + 0.08)          # (+ 8 cm: the tile keeps decimetres)
             if why0: A['utility poles and towers standing in a roadway, on a deck or on a walk\'s clear width (as the map has them) · map'] += 1; A['utility poles and towers standing in a roadway, on a deck or on a walk\'s clear width (as the map has them) · corridor'] += incor(x, z)
             if why: A['utility poles and towers left out: no room near their point · map'] += 1; continue
