@@ -858,9 +858,10 @@ export function makeBuilder() {
           const s = (k + 0.5) * L / nbays, y = hb + g + (f - 1) * fh, [cx, cz] = at(s, 0.65), a = Math.atan2(uz, ux);
           conc.box(cx, cz, a, 1.3, 0.65, y - 0.05, y + 0.1, c);
           if (FRONT9 && X[16] !== 1) {                                             // (round 9, sides) rails that read as iron: a top and a bottom rail, pickets between (a row's `balcony: panels` keeps the solid panel)
+            const bar = (s0, o0, s1, o1) => { const [x0, z0] = at(s0, o0), [x1, z1] = at(s1, o1); metal.wall(x0, z0, x1, z1, y + 0.1, y + 1.0, RAIL, 0, 1, 0, 1); metal.wall(x1, z1, x0, z0, y + 0.1, y + 1.0, RAIL, 0, 1, 0, 1); };   // (a picket: a flat bar seen from both sides, 4 triangles)
             const [rx, rz] = at(s, 1.28); metal.box(rx, rz, a, 1.3, 0.03, y + 1.0, y + 1.06, RAIL); metal.box(rx, rz, a, 1.3, 0.02, y + 0.16, y + 0.2, RAIL);
-            for (let q = 0; q <= 10; q++) { const [px, pz] = at(s - 1.25 + q * 0.25, 1.28); metal.box(px, pz, a, 0.012, 0.012, y + 0.1, y + 1.0, RAIL); }
-            for (const e of [-1, 1]) { const [qx, qz] = at(s + e * 1.28, 0.65); metal.box(qx, qz, a + Math.PI / 2, 0.63, 0.03, y + 1.0, y + 1.06, RAIL); for (let q = 0; q <= 2; q++) { const [px, pz] = at(s + e * 1.28, 0.2 + q * 0.42); metal.box(px, pz, a, 0.012, 0.012, y + 0.1, y + 1.0, RAIL); } }
+            for (let q = 0; q <= 8; q++) { const sq = s - 1.25 + q * 2.5 / 8; bar(sq - 0.012, 1.28, sq + 0.012, 1.28); }
+            for (const e of [-1, 1]) { const [qx, qz] = at(s + e * 1.28, 0.65); metal.box(qx, qz, a + Math.PI / 2, 0.63, 0.03, y + 1.0, y + 1.06, RAIL); for (let q = 0; q <= 2; q++) { const o = 0.2 + q * 0.42; bar(s + e * 1.28, o - 0.012, s + e * 1.28, o + 0.012); } }
           } else {
           const [rx, rz] = at(s, 1.28); metal.box(rx, rz, a, 1.3, 0.025, y + 0.1, y + 1.05, RAIL);
           for (const e of [-1, 1]) { const [qx, qz] = at(s + e * 1.28, 0.65); metal.box(qx, qz, a + Math.PI / 2, 0.63, 0.025, y + 0.1, y + 1.05, RAIL); }
