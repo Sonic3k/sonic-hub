@@ -42,7 +42,7 @@ SIDES_ON = os.environ.get('SIDES_ROWS', '1') == '1'
 STOREY = SEEN.get('storeys', {})                                     # (round 9, sides) the storey's height by kind, a flat roof's parapet, a half-sunk garage's part above ground: DATA (frontage_seen.json `storeys`)
 STOREY_H = {K[k]: v for k, v in STOREY.get('height', {}).items() if k in K}
 PARAPET = STOREY.get('parapet', 0.0); HALF_LEVEL = STOREY.get('half_level', 1.2)
-STOREY_RULE = os.environ.get('STOREY_RULE', '0') == '1'             # (round 9, sides) storeys guessed from the walls' top / the kind's storey height — OFF until the conductor's word (its count: notes/w9-sides.md)
+STOREY_RULE = os.environ.get('STOREY_RULE', '1') == '1'             # (round 9, sides) storeys guessed from the walls' top / the kind's storey height — ON (the conductor, 14/12 07:16); STOREY_RULE=0: off
 PART_BIT = {'carports': 64, 'stair': 128, 'canopy': 256, 'ramp': 512}   # (round 9, sides) a building's front parts a row may name (tile bx flags; tilework.js draws them)                 # (round 9, sides) 0: the rows added in round 9 left out
 LAT0, LON0 = 33.92290, -118.39500
 KX = math.cos(math.radians(LAT0)) * 111320.0; KZ = 110574.0
@@ -369,7 +369,7 @@ class Frontage:
             eave = top
         elif STOREY_RULE and k in STOREY_H and r['levels_src'].startswith('guess'):
             n_ = max(1, int(round((eave - par) / STOREY_H[k])))
-            if n_ != r['levels']: self.audit['storeys guessed again from the walls\' top (the proportion rule) · map'] += 1
+            if n_ != r['levels']: self.audit['storeys guessed again from the walls\' top (the proportion rule) · map'] += 1; self.audit['storeys guessed again from the walls\' top: %s %d -> %d · map' % (KINDS[k], r['levels'], n_)] += 1; r['storeys_changed'] = (r['levels'], n_)
             r['levels'], r['levels_src'] = n_, 'guess: the walls\' top %.1f m%s / %.1f m a storey' % (eave, ' less a %.1f m parapet' % par if par else '', STOREY_H[k])
         r['eave'] = eave; r['parapet'] = par
         flags = 0
@@ -406,6 +406,7 @@ class Frontage:
             nm = t.setdefault('nm', [])
             for b, bx in zip(t['b'], t['bx']):
                 r = self.rows[bx[-1]]; r['built'] = True; c2 = incor(r['x'], r['z']); r['corr'] = c2
+                if c2 and r.get('storeys_changed'): A['storeys guessed again from the walls\' top: %s %d -> %d · corridor' % ((KINDS[r['kind']],) + r['storeys_changed'])] += 1; A['storeys guessed again from the walls\' top (the proportion rule) · corridor'] += 1
                 kinds_m[r['kind']] += 1
                 if c2: kinds_c[r['kind']] += 1
                 detail = bool(cor and cor.contains(SPoint(r['x'], r['z'])))
