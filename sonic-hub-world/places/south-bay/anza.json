@@ -64,7 +64,7 @@
     "paths": [[[3263.0, 8862.0], [3263.0, 8960.0]], [[3224.5, 9006.5], [3229.0, 8990.0], [3236.0, 8975.0], [3240.0, 8961.0]], [[3263.0, 8930.0], [3290.0, 8930.0], [3300.0, 8920.0], [3300.0, 8882.0]]],
     "playground": [[3290.87, 8856.46], [3291.41, 8854.04], [3292.51, 8851.92], [3294.01, 8850.6], [3297.0, 8850.21], [3299.43, 8850.44], [3302.58, 8851.3], [3305.33, 8852.48], [3306.82, 8855.13], [3306.75, 8857.32], [3305.41, 8860.6], [3304.94, 8864.35], [3304.94, 8867.17], [3305.81, 8870.3], [3306.12, 8874.13], [3305.88, 8876.7], [3305.25, 8878.82], [3303.44, 8880.3], [3300.06, 8880.93], [3297.7, 8881.08], [3295.35, 8880.14], [3293.62, 8877.64], [3291.88, 8873.9], [3291.18, 8869.98], [3291.81, 8866.0], [3291.6, 8861.83], [3291.57, 8861.31]],
     "plaza": [[3274.7, 8847.8], [3274.7, 8853.4], [3267.6, 8858.9], [3263.9, 8858.9], [3264.15, 8873.0], [3271.6, 8865.2], [3284.75, 8865.1], [3284.75, 8862.7], [3288.9, 8862.7], [3288.9, 8853.4], [3284.9, 8853.4], [3284.9, 8847.8]],
-    "row": [[3263.3, 9006.3, 9.5, 4.2], [3273.8, 9006.3, 10.5, 4.6], [3281.0, 9006.4, 9.0, 4.0], [3288.2, 9006.3, 10.0, 4.4], [3293.9, 9006.4, 9.5, 4.1], [3306.1, 9006.3, 10.5, 4.7]],
+    "row": [[3263.3, 9006.3, 9.5, 4.2], [3273.8, 9006.3, 10.5, 4.6], [3281.0, 9006.4, 9.0, 4.0], [3288.2, 9006.3, 10.0, 4.4]], "rowKind": "weeping",
     "trees": [["fig", 3268.0, 8873.0, 10, 5.2], ["fig", 3282.0, 8869.0, 9, 4.6], ["round", 3308.0, 8890.0, 9, 4.0], ["round", 3309.5, 8906.0, 8, 3.4], ["round", 3309.5, 8924.0, 8, 3.6],
               ["round", 3309.6, 8942.0, 8, 3.3], ["round", 3309.6, 8960.0, 9, 3.8], ["round", 3309.6, 8978.0, 8, 3.4], ["round", 3309.6, 8994.0, 9, 3.9], ["round", 3225.5, 8968.0, 5, 2.2],
               ["round", 3225.5, 8983.0, 5, 2.4], ["round", 3225.5, 8998.0, 5, 2.1], ["gum", 3243.0, 8880.5, 12, 2.6], ["round", 3259.0, 8889.0, 6, 2.6]],
@@ -78,13 +78,13 @@
     "benches": [[3288.5, 8882.5, 0], [3263.9, 8940.0, 90]],
     "shrubs": [[3230.0, 8879.5], [3235.0, 8879.6], [3245.0, 8879.6], [3252.0, 8879.4], [3259.5, 8872.0], [3260.0, 8852.0], [3226.0, 8862.0], [3226.0, 8851.0]],
     "poles": [3228.0, 3268.3, 3312.0, 3356.0, 3400.0],
-    "src": "the satellite picture (28/11/2026): lawn, lot, the row of trees along Emerald, the playground, the fence and hedge on the east; Street View 2025 from Emerald: the trees' kind (light, open crowns), the poles, the planter at the corner"
+    "src": "the satellite picture (28/11/2026): lawn, lot, the row of trees along Emerald, the playground, the fence and hedge on the east; Street View 2025 from Emerald: the trees' kind (light, open crowns), the poles, the planter at the corner | run 5: seen: street 5/2025, along (SEEN-9 B4, x 3278 W): the four street trees are WEEPING, light-green, pepper-tree-like (10 m); seen: satellite 14/12 (SEEN-9 B3): FOUR, at x 3263, 3274, 3282, 3290 (the two east of x 3292 taken out)"
   },
   "storage": {
-    "x0": 3244.3, "x1": 3314.0, "z": 9033.4, "h": 3.3, "wall": "#cdbf9f", "band": "#b5392d",
+    "x0": 3244.3, "x1": 3314.0, "z": 9033.4, "h": 3.0, "wall": "#9c9b96", "band": "#b5392d",
     "gravel": [[3229.0, 9026.4], [3314.5, 9026.4], [3314.5, 9033.3], [3229.0, 9033.3]],
     "plants": [[3252.0, 9029.8, 1.2], [3271.0, 9029.6, 0.9], [3297.0, 9029.9, 1.3]],
-    "src": "Street View 2025 from Emerald: the self storage's long block wall, a red band along its top, a bed of gravel with a few plants before it (no sign drawn)"
+    "src": "Street View 2025 from Emerald: the self storage's long block wall, a red band along its top, a bed of gravel with a few plants before it (no sign drawn) | run 5: seen: street 5/2025, along (SEEN-9 B4, x 3278 W): a long WALL of grey split-face BLOCK about 3 m high with a bright RED band along its top"
   },
   "spencer": {
     "lawn": [[3345.0, 8625.1], [3404.1, 8625.1], [3405.0, 8626.3], [3405.5, 8627.9], [3405.5, 8633.5], [3345.0, 8633.5]],

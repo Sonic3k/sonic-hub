@@ -40,11 +40,11 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 SEEN = json.load(open(os.path.join(HERE, 'frontage_seen.json')))
 SIDES_ON = os.environ.get('SIDES_ROWS', '1') == '1'
 POLE_KIND = {'one crossarm': 2, 'two crossarms': 4}                     # (run 4, sides) a `poles` row's kind (the tiles' `pw` kinds: tilework.js)
-THING_KIND = {'parking sign': 0, 'speed limit': 1, 'hydrant': 2, 'cabinet': 3, 'mailbox': 4, 'name board': 5, 'pedestal': 6}   # (run 4, sides) a `things` row's kind (the tiles' `sk`: tilework.js)
-THING_R = {'parking sign': 0.05, 'speed limit': 0.05, 'hydrant': 0.2, 'cabinet': 0.5, 'mailbox': 0.3, 'name board': 0.2, 'pedestal': 0.2}   # (… the room each needs: the clearance tests' radius, m)
+THING_KIND = {'parking sign': 0, 'speed limit': 1, 'hydrant': 2, 'cabinet': 3, 'mailbox': 4, 'name board': 5, 'pedestal': 6, 'pole sign': 7, 'street light': 8}   # (run 4, sides) a `things` row's kind (the tiles' `sk`: tilework.js)
+THING_R = {'parking sign': 0.05, 'speed limit': 0.05, 'hydrant': 0.2, 'cabinet': 0.5, 'mailbox': 0.3, 'name board': 0.2, 'pedestal': 0.2, 'pole sign': 0.15, 'street light': 0.15}   # (… the room each needs: the clearance tests' radius, m)
 THING_COL = [None, 'grey-green', 'pale', 'white', 'blue', 'cream', 'dark', 'grey', 'sea green']   # (… and its colour: tilework.js SKCOL, the same order; shades GUESSED from the words)
 CLOSE_KIND = {'block wall': 0, 'chain link': 1, 'steel pickets': 2, 'board fence': 3, 'hedge': 4, 'ivy wall': 5, 'white pickets': 6, 'stucco wall': 7, 'split-face wall': 8, 'breeze block': 9, 'cable rail': 10}   # (run 4, sides) what a `closes` row may be (the tiles' `bl` kinds: tilework.js)
-CLOSE_COL = [None, 'tan stucco', 'pinkish tan', 'black', 'white', 'light tan wood', 'dark brown wood', 'cream', 'brick red', 'tan block', 'pale teal', 'red-tipped', 'dark green', 'pinkish tan stucco']   # (… and its colour: tilework.js CLOSE_COL, the same order; shades GUESSED from the words)
+CLOSE_COL = [None, 'tan stucco', 'pinkish tan', 'black', 'white', 'light tan wood', 'dark brown wood', 'cream', 'brick red', 'tan block', 'pale teal', 'red-tipped', 'dark green', 'pinkish tan stucco', 'slate blue']   # (… and its colour: tilework.js CLOSE_COL, the same order; shades GUESSED from the words)
 PART_BIT = {'carports': 64, 'stair': 128, 'canopy': 256, 'ramp': 512}
 MAKE_BIT = {'garages': 1, 'board band': 2, 'two bands': 4, 'battens': 8, 'stone panels': 16, 'brick arches': 32, 'canopies': 64, 'portico': 128, 'eave': 256, 'ridge across': 512, 'deck rail': 1024, 'stairs': 2048, 'ramp at': 4096, 'metal panels': 8192, 'tall mansard': 16384, 'wood panel': 32768, 'recessed balconies': 65536}
 PITCHED = ('hipped', 'gabled', 'skillion', 'pyramidal')                # (run 5: a row's pitched roof gets its eave — the conductor 18:08: "with an eave overhang of about 0.5 m")
@@ -655,6 +655,8 @@ class Frontage:
             if math.hypot(x2 - q['at'][0], z2 - q['at'][1]) > 0.05: A['small things a row stands: moved clear of the roadway or the walk · map'] += 1
             ij, t = tile(x2, z2)
             if t is None: continue
+            if q['kind'] == 'street light':                                       # (run 5: a tall steel street light where seen — the tiles' own kind, `p` 2, its arm towards `facing`)
+                t.setdefault('p', []).append([2, int(round((x2 - ij[0] * T) * 10)), int(round((z2 - ij[1] * T) * 10)), int(round(q.get('facing', 0)))]); A['small things a row stands: street light · map'] += 1; continue
             t.setdefault('sk', []).append([THING_KIND[q['kind']], int(round((x2 - ij[0] * T) * 10)), int(round((z2 - ij[1] * T) * 10)), int(round(q.get('facing', 0))), int(round(q.get('h', 0) * 100)), int(round(q.get('w', 0) * 100)), '|'.join(plain_text(l_) for l_ in q.get('text', '').split('|')) if q.get('text') else '', THING_COL.index(q.get('colour'))])
             A['small things a row stands: %s · map' % q['kind']] += 1
         # barriers: walls, fences, hedges — in pieces of 4 m; a piece on a roadway, a deck or a walk is left out

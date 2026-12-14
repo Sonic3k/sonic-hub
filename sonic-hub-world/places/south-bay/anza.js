@@ -296,7 +296,7 @@ export function buildAnza({ scene, shared, ctx }) {
   for (const line of P.paths) walk.band(line, 1.8, 0.1, WHITE);
   walk.poly(P.plaza, 0.1, dk('#e9d6c0', 1));
   chips.poly(P.playground, 0.11, WHITE);
-  P.row.forEach(([x, z, h, r], i) => plants.push(treeAt('round', { h, r, seed: 60 + i, at: [x, 0.07, z], tint: '#8fa859', cards: 70 })));   // the row along the walk: light, open crowns
+  P.row.forEach(([x, z, h, r], i) => plants.push(treeAt(P.rowKind || 'round', { h, r, seed: 60 + i, at: [x, 0.07, z], tint: P.rowKind ? undefined : '#8fa859', cards: 70 })));   // (run 5: its kind as anza.json says — weeping, SEEN-9 B4)   // the row along the walk: light, open crowns
   P.trees.forEach(([kind, x, z, h, r], i) => plants.push(treeAt(kind, { h, r, seed: 80 + i, at: [x, 0.07, z] })));
   P.shrubs.forEach(([x, z], i) => plants.push(shrubAt({ r: 0.8 + (i % 3) * 0.15, seed: 90 + i, at: [x, 0.07, z] })));
   { const [[hx, hz0], [, hz1]] = P.hedge; plants.push(hedgeBox({ x0: hx - 0.55, y0: 0.07, z0: hz0, x1: hx + 0.55, y1: 1.4, z1: hz1, seed: 41 })); }

@@ -3214,8 +3214,8 @@ WIDTHS['Emerald Street'] = WIDTHS['Emerald Street'] + [((3810.0, 4330.0, 8990.0,
 STREET_TREES = {}                                                                  # (round 9, sides) frontage_seen.json `street_trees`: {street: [(box, side, row)]} — a kind (palm, fig, round, gum) and a spacing along the stretch, in the grass strip
 for _q in SIDES.get('street_trees', ()):
     if SIDES_ON: STREET_TREES.setdefault(_q['street'], []).append((tuple(_q['box']) if _q.get('box') else (None, None, None, None), _q.get('side'), _q))
-TREE_KINDS = {'fig': 0, 'round': 1, 'gum': 2, 'upright': 3, 'cypress': 4, 'flowering': 5, 'pine': 6, 'umbrella': 7, 'lollipop': 8, 'glossy': 9}   # (the forms a row may name: engine/plants.js TREE_KINDS)
-TREE_UNIT_H = {0: 2.14, 1: 2.9, 2: 5.1, 3: 3.4, 4: 4.4, 5: 1.9, 6: 5.0, 7: 2.2, 8: 3.33, 9: 2.4}   # (run 4, sides) each form's height in units of its crown's radius (engine/plants.js UNIT): a row's height h → the tiles' size h / this
+TREE_KINDS = {'fig': 0, 'round': 1, 'gum': 2, 'upright': 3, 'cypress': 4, 'flowering': 5, 'pine': 6, 'umbrella': 7, 'lollipop': 8, 'glossy': 9, 'weeping': 10}   # (the forms a row may name: engine/plants.js TREE_KINDS)
+TREE_UNIT_H = {0: 2.14, 1: 2.9, 2: 5.1, 3: 3.4, 4: 4.4, 5: 1.9, 6: 5.0, 7: 2.2, 8: 3.33, 9: 2.4, 10: 2.6}   # (run 4, sides) each form's height in units of its crown's radius (engine/plants.js UNIT): a row's height h → the tiles' size h / this
 TREE_TINTS = {'dark glossy': 6, 'dark': 7}                                          # (run 4, sides) a tree row's own crown tint (tiles.js TREE_TINT 6, 7)
 PALM_KINDS = {'palm': 0, 'fan palm': 0, 'queen palm': 1}                            # (run 4, sides) the palms' forms (engine/plants.js PALM_KINDS)
 TREES_ROWS = [q for q in SIDES.get('trees', ()) if SIDES_ON]                       # (run 4, sides) frontage_seen.json `trees`: a tree or palm of a lot, by kind, place and height, each with its source — it stands where the row says
