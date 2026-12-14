@@ -72,7 +72,7 @@ export function makeBuilder() {
     { g: 3.2, f: 3.1, bay: 4.5, roof: hex('#9a9892'), tints: ['#e6e1d6', '#ddd8cc', '#e9e4da'] },                                                // 10 plain: what the map does not settle (round 7)
   ];
   for (const s of STYLE) s.tints = s.tints.map(hex);
-  const ROWS = 22;                                                                     // the façade sheet: 11 styles × (ground row, upper row)
+  const ROWS = 26;                                                                     // the façade sheet: 11 styles × (ground row, upper row), and (round 9) 22–25 the detailed home and block
 
   /* round 7 (frontage): which pair of the façade sheet each kind wears; the parts' colours; the boards' plain colours and font */
   const ROWOF = [0, 1, 2, 3, 8, 5, 6, 7, 4, 0, 5, 5, 9, 4, 4, 10];
@@ -768,19 +768,49 @@ export function makeBuilder() {
         }
         continue;
       }
-      const pair = ROWOF[kind] ?? 3, S = STYLE[pair] || STYLE[3];
+      const S = STYLE[ROWOF[kind] ?? 3] || STYLE[3];
+      // (round 9, sides) a home or a block near a route whose bake wrote its door, base and parapet (bx[12–16]): its own façade rows (22–25:
+      // windows framed, on sills, sized to a 2.9 m storey), its storeys laid between a base and a parapet, each floor storey-high
+      const FRONT9 = !!(detail && X.length > 14 && (kind === 0 || kind === 1 || kind === 9));
+      const pair = FRONT9 ? (kind === 1 ? 12 : 11) : (ROWOF[kind] ?? 3);
       let c;
       if (X && X[3] >= 0) { const k0 = 0.95 + ((hh >>> 8) % 10) / 100; c = rgbLin(X[3]).map(v => v * k0); }
       else { const tint = S.tints[hh % S.tints.length], k0 = 0.9 + ((hh >>> 8) % 20) / 100; c = [tint[0] * k0, tint[1] * k0, tint[2] * k0]; }
       let g = Math.min(h, S.g), floors = h - g < 1.6 ? 0 : Math.max(1, Math.round((h - g) / S.f));
       if (X && (kind === 0 || kind === 1 || kind === 9 || kind === 3 || kind === 7)) { const lv = Math.max(1, X[4]); if (lv === 1) { g = Math.min(h, Math.max(S.g, h)); floors = 0; } else { g = Math.min(S.g, h / lv); floors = lv - 1; } }
-      const fh = floors ? (h - g) / floors : 0;
+      const hb = FRONT9 ? X[13] / 10 : 0, hp = FRONT9 ? X[14] / 10 : 0;
+      if (FRONT9) { const lv = Math.max(1, X[4]), per = Math.max(2.2, (h - hb - hp) / lv); g = per; floors = lv - 1; }
+      const fh = floors ? (FRONT9 ? g : (h - g) / floors) : 0;
       const rowG = pair * 2, rowU = pair * 2 + 1, vG0 = 1 - (rowG + 1) / ROWS + 0.002, vG1 = 1 - rowG / ROWS - 0.002, vU0 = 1 - (rowU + 1) / ROWS + 0.002, vU1 = 1 - rowU / ROWS - 0.002;
       let run = ((hh >>> 16) % 7) * S.bay;
-      const gTex = (kind === 0 || kind === 9 || kind === 14) && floors === 0 && h > S.g + 0.4 ? S.g : 0;   // (a one-storey home's wall above its door: plain wall, the sheet's ground row not stretched)
+      const gTex = !FRONT9 && (kind === 0 || kind === 9 || kind === 14) && floors === 0 && h > S.g + 0.4 ? S.g : 0;   // (a one-storey home's wall above its door: plain wall, the sheet's ground row not stretched)
+      const vP0 = vG1 - 0.004, vP1 = vG1 - 0.002;                                   // (a sliver of plain wall: the top of the ground row)
+      const baseBand = FRONT9 && ((hh >>> 11) & 1), trimC = FRONT9 && X[15] >= 0 ? rgbLin(X[15]) : [[0.86, 0.85, 0.82], [0.12, 0.09, 0.07], [0.6, 0.55, 0.48]][(hh >>> 13) % 3];
       for (let k = 0; k < n; k++) {
         const m = (k + 1) % n, ax = P[2 * k], az = P[2 * k + 1], bx = P[2 * m], bz = P[2 * m + 1], L = Math.hypot(bx - ax, bz - az); if (L < 0.05) continue;
         const bays = Math.max(1, Math.round(L / S.bay)), u0 = run / 4, u1 = u0 + (L > S.bay * 0.8 ? bays : L / S.bay) / 4; run += bays;
+        if (FRONT9) {
+          const ck = kind === 1 && L > 12 ? c.map(v => v * (1 + ((((hh >>> (k % 16)) & 3) - 1.5) * 0.022))) : c;   // (a long block's walls in two or three tints of one family, as such blocks are painted)
+          if (hb > 0.05) walls.wall(bx, bz, ax, az, 0, hb, ck.map(v => v * 0.9), u1, u0, vP0, vP1);
+          walls.wall(bx, bz, ax, az, hb, hb + g, ck, u1, u0, vG0, vG1);
+          for (let f = 0; f < floors; f++) walls.wall(bx, bz, ax, az, hb + g + f * fh, hb + g + (f + 1) * fh, ck, u1, u0, vU0, vU1);
+          if (h - hb - g - floors * fh > 0.05) walls.wall(bx, bz, ax, az, hb + g + floors * fh, h, ck, u1, u0, vP0, vP1);
+          const ox = (bz - az) / L, oz = -(bx - ax) / L;                            // (outward: the outline turns the positive way)
+          if (baseBand) walls.wall(bx + ox * 0.012, bz + oz * 0.012, ax + ox * 0.012, az + oz * 0.012, 0, 0.45, ck.map(v => v * 0.8), u1, u0, vP0, vP1);   // a darker base band
+          if (hp > 0.05) walls.wall(bx + ox * 0.05, bz + oz * 0.05, ax + ox * 0.05, az + oz * 0.05, h - 0.32, h + 0.04, trimC, u1, u0, vP0, vP1);   // the roof's edge: a fascia band at the parapet
+          continue;
+        }
+        if (X && (kind === 5 || kind === 10 || kind === 11) && floors === 0) {      // (round 9, sides) a shop's band over its glass belongs to a TENANT: one plain colour of BOARDS for a building of one name or none; a strip mall's, or one with several names, a colour each along its front, neighbours differing
+          const vb = vG0 + (vG1 - vG0) * (98 / 128), yb = g * 98 / 128, tn = kind === 10 || (X[10] | 0) > 1 ? Math.max(2, X[10] | 0) : 1;
+          walls.wall(bx, bz, ax, az, 0, yb, c, u1, u0, vG0, vb);
+          const parts = k === X[5] ? tn : 1;                                          // (the tenants along the front edge; its other walls the first tenant's)
+          for (let q = 0; q < parts; q++) {
+            const t0 = q / parts, t1 = (q + 1) / parts, pax = ax + (bx - ax) * t0, paz = az + (bz - az) * t0, pbx = ax + (bx - ax) * t1, pbz = az + (bz - az) * t1;
+            const bc = BOARD[((X[6] | 0) + q) % (BOARD.length - 1)];                    // (not the cream board: a band reads dark over the glass)
+            walls.wall(pbx, pbz, pax, paz, yb, g, bc.map(v => v * 1.2), u1, u0, vU1 - 0.004, vU1 - 0.002);   // (a pale sliver of the sheet — the top of the shop's upper row — tinted)
+          }
+          continue;
+        }
         if (gTex) { walls.wall(bx, bz, ax, az, 0, gTex, c, u1, u0, vG0, vG1); walls.wall(bx, bz, ax, az, gTex, g, c, u1, u0, vG1 - 0.004, vG1 - 0.002); }
         else walls.wall(bx, bz, ax, az, 0, g, c, u1, u0, vG0, floors ? vG1 : vG0 + (vG1 - vG0) * Math.min(1, h / S.g));
         for (let f = 0; f < floors; f++) walls.wall(bx, bz, ax, az, g + f * fh, g + (f + 1) * fh, c, u1, u0, vU0, vU1);
@@ -799,6 +829,15 @@ export function makeBuilder() {
       const at = (s, o) => [ax + ux * s + ox_ * o, az + uz * s + oz_ * o];
       const panel = (s0, s1, y0, y1, o, col) => { const [x0, z0] = at(s0, o), [x1, z1] = at(s1, o); flatW(x1, z1, x0, z0, y0, y1, col); };   // (a flat face on the front, facing out)
       const side = (hh >>> 3) & 1;
+      // (round 9, sides) a door that reads as one: its leaf with two panels, a frame, a stoop or steps up to it from the ground, a small lamp beside it
+      const doorAt = (s, y) => {
+        panel(s - 0.62, s + 0.62, y, y + 2.3, 0.03, trimC); panel(s - 0.48, s + 0.48, y, y + 2.12, 0.05, DOOR);
+        panel(s - 0.38, s + 0.38, y + 1.15, y + 1.95, 0.058, DOOR.map(v => v * 0.82)); panel(s - 0.38, s + 0.38, y + 0.2, y + 0.95, 0.058, DOOR.map(v => v * 0.82));
+        const a = Math.atan2(uz, ux), st = Math.max(1, Math.round(y / 0.17));
+        for (let q = 0; q < st; q++) { const [cx, cz] = at(s, 0.35 + (st - 1 - q) * 0.3 + 0.15); conc.box(cx, cz, a, 0.75, 0.15 + 0.15 * (st - 1 - q), 0, Math.max(0.12, (q + 1) * y / st), CONC.walk); }
+        const [lx, lz] = at(s + 0.85, 0.08); metal.box(lx, lz, a, 0.08, 0.08, y + 1.75, y + 2.05, [0.9, 0.85, 0.7]);
+      };
+      if (FRONT9 && kind === 1 && X[12] >= 0) doorAt(X[12] / 1000 * L, hb);       // a block's entry (the bake's place: its front's middle, GUESSED)
       if (kind === 0 || kind === 9) {
         const doors = kind === 9 ? Math.max(1, Math.round(L / 6.5)) : 1, garage = kind === 0 && (X[7] & 2) && L > 7;
         const gw = garage ? (L > 15 ? 4.9 : 2.75) : 0, gs = garage ? (side ? 0.9 : L - 0.9 - gw) : 0;
@@ -809,17 +848,23 @@ export function makeBuilder() {
         }
         for (let k = 0; k < doors; k++) {
           const span0 = garage ? (side ? gs + gw + 0.6 : 0.6) : 0.6, span1 = garage ? (side ? L - 0.6 : gs - 0.6) : L - 0.6; if (span1 - span0 < 1.2) break;
-          const s = kind === 9 ? (k + 0.5) / doors * L : span0 + (span1 - span0) * (0.3 + ((hh >>> 5) % 40) / 100);
-          panel(s - 0.48, s + 0.48, 0, 2.1, 0.04, DOOR); panel(s - 0.6, s + 0.6, 2.1, 2.25, 0.05, TRIM);
+          const s = kind === 9 ? (k + 0.5) / doors * L : (FRONT9 && X[12] >= 0 ? X[12] / 1000 * L : span0 + (span1 - span0) * (0.3 + ((hh >>> 5) % 40) / 100));   // (round 9: the bake's door place, the same rule — the lot's path meets it)
+          if (FRONT9) doorAt(s, hb); else { panel(s - 0.48, s + 0.48, 0, 2.1, 0.04, DOOR); panel(s - 0.6, s + 0.6, 2.1, 2.25, 0.05, TRIM); }
         }
       } else if (kind === 1 && (X[7] & 4) && floors > 0) {                              // balconies: a slab and a rail at each floor above the ground, every other bay or so
         const nbays = Math.max(1, Math.floor(L / 4.2));
         for (let f = 1; f <= floors; f++) for (let k = 0; k < nbays; k++) {
           if (((hh >>> (k % 13)) + f) % 3 === 0) continue;
-          const s = (k + 0.5) * L / nbays, y = g + (f - 1) * fh, [cx, cz] = at(s, 0.65), a = Math.atan2(uz, ux);
+          const s = (k + 0.5) * L / nbays, y = hb + g + (f - 1) * fh, [cx, cz] = at(s, 0.65), a = Math.atan2(uz, ux);
           conc.box(cx, cz, a, 1.3, 0.65, y - 0.05, y + 0.1, c);
+          if (FRONT9 && X[16] !== 1) {                                             // (round 9, sides) rails that read as iron: a top and a bottom rail, pickets between (a row's `balcony: panels` keeps the solid panel)
+            const [rx, rz] = at(s, 1.28); metal.box(rx, rz, a, 1.3, 0.03, y + 1.0, y + 1.06, RAIL); metal.box(rx, rz, a, 1.3, 0.02, y + 0.16, y + 0.2, RAIL);
+            for (let q = 0; q <= 10; q++) { const [px, pz] = at(s - 1.25 + q * 0.25, 1.28); metal.box(px, pz, a, 0.012, 0.012, y + 0.1, y + 1.0, RAIL); }
+            for (const e of [-1, 1]) { const [qx, qz] = at(s + e * 1.28, 0.65); metal.box(qx, qz, a + Math.PI / 2, 0.63, 0.03, y + 1.0, y + 1.06, RAIL); for (let q = 0; q <= 2; q++) { const [px, pz] = at(s + e * 1.28, 0.2 + q * 0.42); metal.box(px, pz, a, 0.012, 0.012, y + 0.1, y + 1.0, RAIL); } }
+          } else {
           const [rx, rz] = at(s, 1.28); metal.box(rx, rz, a, 1.3, 0.025, y + 0.1, y + 1.05, RAIL);
           for (const e of [-1, 1]) { const [qx, qz] = at(s + e * 1.28, 0.65); metal.box(qx, qz, a + Math.PI / 2, 0.63, 0.025, y + 0.1, y + 1.05, RAIL); }
+          }
         }
       }
       // (round 9, sides) the front parts a building's row names (frontage.py PART_BIT; bx[7] bits 64 – 512), each cheap: boxes and panels
@@ -832,14 +877,14 @@ export function makeBuilder() {
           const [qx, qz] = at(L / 2, 0.12); conc.box(qx, qz, ang, L / 2, 0.14, gh, gh + 0.3, c.map(v => v * 0.92));
         }
         if ((X[7] & 128) && floors > 0) {                                             // an outside stair up the front to a gallery along the floor above, with its railing
-          const nst = Math.max(8, Math.round(g / 0.18)), run = nst * 0.27, s1 = side ? 0.6 + run : L - 0.6, s0 = s1 - run, rail = RAIL;
+          const nst = Math.max(8, Math.round((hb + g) / 0.18)), run = nst * 0.27, s1 = side ? 0.6 + run : L - 0.6, s0 = s1 - run, rail = RAIL;
           if (s0 > 0.3 && s1 < L - 0.3) {
-            for (let k = 0; k < nst; k++) { const s = side ? s1 - (k + 0.5) * run / nst : s0 + (k + 0.5) * run / nst, y = (k + 1) * g / nst, [px, pz] = at(s, 0.7); conc.box(px, pz, ang, run / nst / 2 + 0.01, 0.55, y - 0.06, y, c.map(v => v * 0.9)); }
+            for (let k = 0; k < nst; k++) { const s = side ? s1 - (k + 0.5) * run / nst : s0 + (k + 0.5) * run / nst, y = (k + 1) * (hb + g) / nst, [px, pz] = at(s, 0.7); conc.box(px, pz, ang, run / nst / 2 + 0.01, 0.55, y - 0.06, y, c.map(v => v * 0.9)); }
             const [hx, hz] = at((s0 + s1) / 2, 1.27); metal.box(hx, hz, ang, run / 2, 0.025, g * 0.5 + 0.4, g * 0.5 + 0.48, rail);
           }
-          const [gx, gz] = at(L / 2, 0.6); conc.box(gx, gz, ang, L / 2 - 0.1, 0.6, g - 0.18, g, c.map(v => v * 0.9));   // the gallery
-          const [rx, rz] = at(L / 2, 1.18); metal.box(rx, rz, ang, L / 2 - 0.1, 0.025, g, g + 1.0, rail); metal.box(rx, rz, ang, L / 2 - 0.1, 0.03, g + 0.97, g + 1.03, rail);
-          const np = Math.max(1, Math.round(L / 3)); for (let k = 0; k <= np; k++) { const [px, pz] = at(0.2 + (L - 0.4) * k / np, 1.1); metal.box(px, pz, ang, 0.05, 0.05, 0, g - 0.18, rail); }
+          const [gx, gz] = at(L / 2, 0.6); conc.box(gx, gz, ang, L / 2 - 0.1, 0.6, hb + g - 0.18, hb + g, c.map(v => v * 0.9));   // the gallery
+          const [rx, rz] = at(L / 2, 1.18); metal.box(rx, rz, ang, L / 2 - 0.1, 0.025, hb + g, hb + g + 1.0, rail); metal.box(rx, rz, ang, L / 2 - 0.1, 0.03, hb + g + 0.97, hb + g + 1.03, rail);
+          const np = Math.max(1, Math.round(L / 3)); for (let k = 0; k <= np; k++) { const [px, pz] = at(0.2 + (L - 0.4) * k / np, 1.1); metal.box(px, pz, ang, 0.05, 0.05, 0, hb + g - 0.18, rail); }
         }
         if (X[7] & 256) {                                                             // an entry canopy over the door at the front's middle, on two posts
           const [cx, cz] = at(L / 2, 0.9); conc.box(cx, cz, ang, 1.3, 0.9, 2.55, 2.75, TRIM);
@@ -950,7 +995,7 @@ export function makeBuilder() {
     /* things along the streets */
     for (const p of t.p || []) {
       const x = p[1] / 10, z = p[2] / 10;
-      if (p[0] === 0) { const hh = hash(p[1], p[2], 3); trees.push(x, z, p[4] / 10, (hh % 628) / 100, 0.85 + (hh >>> 9) % 30 / 100, (hh >>> 16) % 6 + 16 * Math.min(2, Math.max(0, p[3] | 0))); }   // (a: its kind — 0 a fig, 1 a round-headed tree, 2 a gum)
+      if (p[0] === 0) { const hh = hash(p[1], p[2], 3); trees.push(x, z, p[4] / 10, (hh % 628) / 100, 0.85 + (hh >>> 9) % 30 / 100, (hh >>> 16) % 6 + 16 * Math.min(5, Math.max(0, p[3] | 0))); }   // (a: its kind — 0 a fig, 1 a round-headed tree, 2 a gum)
       else if (p[0] === 1) { const hh = hash(p[1], p[2], 5); palms.push(x, z, p[4] / 10, (hh % 628) / 100, ((hh >>> 10) % 100) / 100 - 0.5); }
       else if (p[0] === 2) {                                                          // a street light: a pole, an arm over the road, the lamp's box
         const a = p[3] * Math.PI / 180, ux = Math.cos(a), uz = Math.sin(a);

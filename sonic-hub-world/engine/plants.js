@@ -207,7 +207,7 @@ function Acc() {
 }
 
 /* ── the kinds ── */
-const TINT = { fig: lin('#4f7433'), round: lin('#6d9247'), gum: lin('#8b9f7a'), frond: lin('#74953f'), dead: lin('#a08c64'), shrub: lin('#5d853b'), hedge: lin('#4c7334') };
+const TINT = { upright: lin('#5f8a3e'), cypress: lin('#3d5a2f'), flowering: lin('#8c74b4'), fig: lin('#4f7433'), round: lin('#6d9247'), gum: lin('#8b9f7a'), frond: lin('#74953f'), dead: lin('#a08c64'), shrub: lin('#5d853b'), hedge: lin('#4c7334') };
 const BARK = { fig: lin('#98959b'), round: lin('#7f6f64'), gum: lin('#c4bdb4'), palm: lin('#84735d') };
 
 /** a tree with one crown: a trunk, limbs into the leaves, and leaves all the way in — sprays on the crown's skin, sprays
@@ -309,14 +309,20 @@ function fanHead(A, o) {
 /* ── what places ask for ── */
 /** the trees of the streets, each in units of its crown's radius as the tiles give it (so one instance matrix places
     any of them), and how the far blob is stretched to stand for each */
-export const TREE_KINDS = ['fig', 'round', 'gum'];
-export const TREE_BLOB = { fig: [1, 1, 1], round: [0.85, 1.35, 0.85], gum: [0.72, 2.4, 0.72] };
+// (round 9, sides) forms a row may name (frontage_seen.json street_trees `kind`): 0 fig (a wide spreading broadleaf), 1 round (a round-headed
+// broadleaf), 2 gum (a tall eucalyptus), 3 upright (a narrow upright broadleaf), 4 cypress (a dark column), 5 flowering (a small spreading tree in
+// bloom, purple). Palms: one form (palmAt: a fan head, tall and thin by its height). NOT yet: a feather palm, a thick date palm, a pine.
+export const TREE_KINDS = ['fig', 'round', 'gum', 'upright', 'cypress', 'flowering'];
+export const TREE_BLOB = { fig: [1, 1, 1], round: [0.85, 1.35, 0.85], gum: [0.72, 2.4, 0.72], upright: [0.6, 1.8, 0.6], cypress: [0.38, 2.9, 0.38], flowering: [0.95, 0.9, 0.95] };
 /** what the far blob (painted as a fig) is tinted by to stand for each kind */
-export const TREE_FAR = Object.fromEntries(['fig', 'round', 'gum'].map(k => [k, TINT[k].map((v, i) => v / TINT.fig[i])]));
+export const TREE_FAR = Object.fromEntries(TREE_KINDS.map(k => [k, TINT[k].map((v, i) => v / TINT.fig[i])]));
 const UNIT = {
   fig: (A, seed) => broadleaf(A, { h: 2.14, r: 1, rv: 0.72, flat: true, cards: 84, half: 0.33, limbs: 5, trunk: 0.1, tint: TINT.fig, bark: BARK.fig, cell: 'fig', seed, sway: 1 }),
   round: (A, seed) => broadleaf(A, { h: 2.9, r: 0.86, rv: 0.98, cards: 66, half: 0.31, limbs: 3, trunk: 0.062, tint: TINT.round, bark: BARK.round, cell: 'round', seed, sway: 1 }),
   gum: (A, seed) => gum(A, { h: 5.1, r: 0.8, tint: TINT.gum, bark: BARK.gum, seed, sway: 1 }),
+  upright: (A, seed) => broadleaf(A, { h: 3.4, r: 0.55, rv: 1.35, cards: 52, half: 0.29, limbs: 2, trunk: 0.05, tint: TINT.upright, bark: BARK.round, cell: 'round', seed, sway: 1 }),
+  cypress: (A, seed) => broadleaf(A, { h: 4.4, r: 0.34, rv: 1.95, cards: 50, half: 0.22, limbs: 1, trunk: 0.04, tint: TINT.cypress, bark: BARK.round, cell: 'round', seed, sway: 0.5 }),
+  flowering: (A, seed) => broadleaf(A, { h: 1.9, r: 0.95, rv: 0.66, flat: true, cards: 60, half: 0.36, limbs: 4, trunk: 0.055, tint: TINT.flowering, bark: BARK.round, cell: 'round', seed, sway: 1 }),
 };
 /** a street tree from far, one unit being its crown's radius: a fig's dome of a few big sprays on a short trunk — the
     same leaves as from near, so that a tree does not turn from a ball into a tree as one drives up to it. Stretched
