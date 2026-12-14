@@ -854,7 +854,7 @@ export function makeBuilder() {
         for (let q = 0; q < st; q++) { const [cx, cz] = at(s, 0.35 + (st - 1 - q) * 0.3 + 0.15); conc.box(cx, cz, a, 0.75, 0.15 + 0.15 * (st - 1 - q), 0, Math.max(0.12, (q + 1) * y / st), CONC.walk); }
         const [lx, lz] = at(s + 0.85, 0.08); metal.box(lx, lz, a, 0.08, 0.08, y + 1.75, y + 2.05, [0.9, 0.85, 0.7]);
       };
-      if (FRONT9 && kind === 1 && X[12] >= 0) doorAt(X[12] / 1000 * L, hb);       // a block's entry (the bake's place: its front's middle, GUESSED)
+      if (FRONT9 && kind === 1 && X[12] >= 0) doorAt(X[12] / 1000 * L, hb <= 1.3 ? hb : 0);   // a block's entry (the bake's place: its front's middle, GUESSED); (run 4) over a base of more than a half level — a garage storey — the door stands at the ground, no stair out to the kerb
       if (kind === 0 || kind === 9) {
         const doors = kind === 9 ? Math.max(1, Math.round(L / 6.5)) : 1, garage = kind === 0 && (X[7] & 2) && L > 7;
         const gw = garage ? (L > 15 ? 4.9 : 2.75) : 0, gs = garage ? (side ? 0.9 : L - 0.9 - gw) : 0;
@@ -1039,7 +1039,7 @@ export function makeBuilder() {
     // (run 4, sides) a closing a row lays along a walk's back (frontage.py closes): kind 7 a stucco wall with its cap, 8 a split-face
     // block wall, 9 a breeze-block screen, 10 a cable railing; bits 5–9 its colour (CLOSE_COL, 0 the kind's own), bits 10– how high
     // its foot stands (dm: a fence on a retaining wall)
-    const CLOSE_COL = [null, '#cdb58f', '#d4b29a', '#202020', '#ecebe4', '#c7aa80', '#4b3527', '#e9dfc6', '#8c3f2e', '#c4ae88', '#8fb5ad', '#5f6a34'].map(c => c && hex(c));
+    const CLOSE_COL = [null, '#cdb58f', '#d4b29a', '#202020', '#ecebe4', '#c7aa80', '#4b3527', '#e9dfc6', '#8c3f2e', '#c4ae88', '#8fb5ad', '#33482c', '#2f4a2a'].map(c => c && hex(c));   // (run 4: 11 red-tipped — a dark green body, its top rust-red; 12 dark green, a clipped hedge)
     for (const w of t.bl || []) {
       const k = w[0] & 15, near = w[0] & 16, ci = (w[0] >> 5) & 31, y0 = (w[0] >> 10) / 10, hgt = w[1] / 10, n = (w.length - 2) >> 1; if (n < 2) continue;
       const Q = line(w, 2), hb = hash(w[2], w[3], 13), CC = CLOSE_COL[ci] || null;
@@ -1056,6 +1056,12 @@ export function makeBuilder() {
         else if (k === 10) {                                                          // a cable railing: thin posts, a top rail, horizontal cables
           const col = CC || [0.55, 0.56, 0.56];
           bar(-0.03, 0.03, y0, y0 + hgt, col); bar(0, L, y0 + hgt - 0.04, y0 + hgt, col); for (const f of [0.2, 0.4, 0.6, 0.8]) bar(0, L, y0 + hgt * f, y0 + hgt * f + 0.012, col);
+        }
+        else if (k === 4 && ci) {                                                      // (run 4) a row's hedge: clipped in arm's-length pieces, its top a little uneven; a red-tipped one rust-red along its top
+          const np = Math.max(1, Math.round(L / 1.2));
+          for (let q = 0; q < np; q++) { const s0 = L * q / np, s1 = L * (q + 1) / np, hq = hgt * (0.95 + ((hb + i * 7 + q * 13) % 9) / 90), mx = ax + ca * (s0 + s1) / 2, mz = az + sa * (s0 + s1) / 2;
+            flat.box(mx, mz, a, (s1 - s0) / 2 + 0.02, 0.45, y0, y0 + hq, CC.map(v => v * (0.9 + ((hb + q) % 5) / 40)));
+            if (ci === 11) flat.box(mx, mz, a, (s1 - s0) / 2 + 0.03, 0.46, y0 + hq - 0.14, y0 + hq + 0.01, [0.32, 0.12, 0.06]); }
         }
         else if (k === 4 || k === 5) flat.box(cx, cz, a, L / 2 + 0.15, k === 4 ? 0.45 : 0.22, y0, y0 + hgt, (CC || (k === 4 ? HEDGE : IVY)).map(v => v * (0.92 + ((hb + i) % 7) / 50)));
         else if (k === 3) flat.box(cx, cz, a, L / 2, 0.03, y0, y0 + hgt, CC || BOARDS);
@@ -1106,7 +1112,7 @@ export function makeBuilder() {
     /* things along the streets */
     for (const p of t.p || []) {
       const x = p[1] / 10, z = p[2] / 10;
-      if (p[0] === 0) { const hh = hash(p[1], p[2], 3); trees.push(x, z, p[4] / 10, (hh % 628) / 100, 0.85 + (hh >>> 9) % 30 / 100, (hh >>> 16) % 6 + 16 * Math.min(15, Math.max(0, p[3] | 0))); }   // (a: its kind — 0 a fig, 1 a round-headed tree, 2 a gum … 8: engine/plants.js TREE_KINDS)
+      if (p[0] === 0) { const hh = hash(p[1], p[2], 3); trees.push(x, z, p[4] / 10, (hh % 628) / 100, 0.85 + (hh >>> 9) % 30 / 100, (p.length > 5 ? p[5] : (hh >>> 16) % 6) + 16 * Math.min(15, Math.max(0, p[3] | 0))); }   // (run 4: p[5] a row's own tint — 6 a dark glossy crown, 7 a dark one)   // (a: its kind — 0 a fig, 1 a round-headed tree, 2 a gum … 8: engine/plants.js TREE_KINDS)
       else if (p[0] === 1) { const hh = hash(p[1], p[2], 5); palms.push(x, z, p[4] / 10, (hh % 628) / 100, ((hh >>> 10) % 100) / 100 - 0.5, Math.max(0, p[3] | 0)); }   // (run 4: p[3] the palm's kind — 0 a fan palm, 1 a queen palm)
       else if (p[0] === 2) {                                                          // a street light: a pole, an arm over the road, the lamp's box
         const a = p[3] * Math.PI / 180, ux = Math.cos(a), uz = Math.sin(a);

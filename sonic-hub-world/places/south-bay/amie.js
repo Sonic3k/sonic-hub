@@ -409,8 +409,8 @@ export function buildAmie({ scene, shared }) {
   A.shrubs.forEach(([x, z], i) => plants.push(shrubAt({ r: 0.55 + (i % 3) * 0.12, seed: 540 + i, at: [x, amieFloor(x, z) + 0.02, z] })));
   for (const [x, z, r] of A.fronts.boulders) metal.post(x, z, r, r * 0.55, amieFloor(x, z) + 0.2, amieFloor(x, z) + 0.2 + r * 0.8, C('#8f8a80'), 7, true);   // (boulders half sunk in the bank: their foot is under its surface)
   A.fronts.plants.forEach(([x, z, tint], i) => plants.push(shrubAt({ r: 0.35 + (i % 4) * 0.12, seed: 600 + i, tint, at: [x, 0.4, z] })));
-  { const [x0, z0, x1, z1] = A.corner.box; lawn.poly([[x0, z0], [x1, z0], [x1, z1], [x0, z1]], 0.14, C('#6f5a44')); plants.push(hedgeBox({ x0, y0: 0.14, z0, x1: x0 + 0.7, y1: 1.1, z1, seed: 620 })); for (let k = 0; k < 4; k++) plants.push(shrubAt({ r: 0.32, seed: 630 + k, at: [x0 + 1.6 + k * 1.5, 0.14, (z0 + z1) / 2 + (k % 2 ? 0.6 : -0.6)] })); }
-  { const [x0, z0, x1, z1] = A.northHedge.box; plants.push(hedgeBox({ x0, y0: 0.0, z0, x1, y1: 1.0, z1, seed: 640 })); solids.push({ x0, x1, y0: 0, y1: 1, z0, z1 }); }
+  { const [x0, z0, x1, z1] = A.corner.box; lawn.poly([[x0, z0], [x1, z0], [x1, z1], [x0, z1]], 0.14, C('#6f5a44')); plants.push(hedgeBox({ x0, y0: 0.14, z0, x1: x0 + 0.7, y1: 1.1, z1, seed: 620, tint: '#2c4126' })); for (let k = 0; k < 4; k++) plants.push(shrubAt({ r: 0.32, seed: 630 + k, at: [x0 + 1.6 + k * 1.5, 0.14, (z0 + z1) / 2 + (k % 2 ? 0.6 : -0.6)] })); }
+  { const [x0, z0, x1, z1] = A.northHedge.box; plants.push(hedgeBox({ x0, y0: 0.0, z0, x1, y1: 1.0, z1, seed: 640, tint: '#2c4126' })   /* (run 4: dark green, the conductor 16:37) */); solids.push({ x0, x1, y0: 0, y1: 1, z0, z1 }); }
   { const [x0, z0, x1, z1] = A.northStrip.box; lawn.poly([[x0, z0], [x1, z0], [x1, z1], [x0, z1]], 0.06, WHITE); }
   for (const [x, z] of A.lamps) { const y = amieFloor(x, z); metal.post(x, z, 0.05, 0.04, y, y + 3.2, C('#2c2f31'), 8); lamps.box(x - 0.14, y + 3.2, z - 0.14, x + 0.14, y + 3.5, z + 0.14, WHITE); metal.box(x - 0.18, y + 3.5, z - 0.18, x + 0.18, y + 3.56, z + 0.18, C('#2c2f31')); solids.push({ x0: x - 0.06, x1: x + 0.06, y0: 0, y1: y + 3, z0: z - 0.06, z1: z + 0.06 }); }
 

@@ -207,7 +207,7 @@ function Acc() {
 }
 
 /* ── the kinds ── */
-const TINT = { pine: lin('#3a5530'), umbrella: lin('#46613a'), lollipop: lin('#55803a'), queen: lin('#7a9a48'), upright: lin('#5f8a3e'), cypress: lin('#3d5a2f'), flowering: lin('#8c74b4'), fig: lin('#4f7433'), round: lin('#6d9247'), gum: lin('#8b9f7a'), frond: lin('#74953f'), dead: lin('#a08c64'), shrub: lin('#5d853b'), hedge: lin('#4c7334') };
+const TINT = { pine: lin('#2c4226'), umbrella: lin('#46613a'), lollipop: lin('#55803a'), queen: lin('#7a9a48'), upright: lin('#5f8a3e'), cypress: lin('#3d5a2f'), flowering: lin('#5a2630'), fig: lin('#4f7433'), round: lin('#6d9247'), gum: lin('#8b9f7a'), frond: lin('#74953f'), dead: lin('#a08c64'), shrub: lin('#5d853b'), hedge: lin('#4c7334') };
 const BARK = { pine: lin('#8a5a40'), queen: lin('#a7a39b'), fig: lin('#98959b'), round: lin('#7f6f64'), gum: lin('#c4bdb4'), palm: lin('#84735d') };
 
 /** a tree with one crown: a trunk, limbs into the leaves, and leaves all the way in — sprays on the crown's skin, sprays
@@ -306,25 +306,6 @@ function fanHead(A, o) {
   for (let i = 0; i < 12; i++) frond(-1.18 - R() * 0.3, i * 2.39996 + R() * 0.6, (1.45 + R() * 0.5) * s, 0.55 * s, 'dead', o.dead, [0, -(0.15 + R() * 0.6) * s, 0], 0, 0.6 + R() * 0.3);   // the skirt
 }
 
-/** (run 4, sides) a pine: a straight trunk bare to about half its height, then tufts of needles — dark clumps of the fig's
-    small-leaved sprays — at the ends of short limbs that reach out and up, more and smaller towards the top, air between
-    them. o: h its top · r how far the tufts reach · tint, bark · seed · sway */
-function pine(A, o) {
-  const R = rng(o.seed), K = o.sway, h = o.h, r = o.r, tr = r * 0.075, c0 = h * 0.5;
-  A.tube([0, 0, 0], [0, h * 0.97, 0], tr * 1.3, tr * 0.35, 7, 'bark', mul(o.bark, 0.8), o.bark, 0, K * 0.1);
-  const n = 11;
-  for (let i = 0; i < n; i++) {
-    const f = i / (n - 1), y = c0 + (h * 0.93 - c0) * f, reach = r * (0.95 - 0.55 * f) * (0.8 + R() * 0.35), a = i * 2.39996 + R() * 0.7;
-    const end = [Math.cos(a) * reach, y + h * 0.04, Math.sin(a) * reach], root = [0, y - h * 0.03, 0];
-    A.tube(root, end, tr * 0.42, tr * 0.14, 4, 'bark', o.bark, o.bark, K * 0.1, K * 0.35);
-    const rc = r * (0.42 - 0.18 * f), rv = rc * 0.62;
-    const shade = p => 0.42 + 0.58 * clamp(0.35 + 0.5 * (p[1] - end[1]) / rv + 0.25 * f), normal = p => unit([(p[0] - end[0]) / rc, (p[1] - end[1]) / rv + 0.6, (p[2] - end[2]) / rc]), swayOf = () => K * (0.4 + 0.3 * f);
-    for (let k = 0; k < 7; k++) {
-      const b = k * 2.39996 + R(), dir = unit([Math.cos(b), 0.35 + R() * 0.6, Math.sin(b)]), c = add(end, [dir[0] * rc * 0.45, dir[1] * rv * 0.5, dir[2] * rc * 0.45]), ex = unit(cross([0, 1, 0], dir));
-      const light = 0.8 + R() * 0.25; A.card(c, ex, unit(add(cross(dir, ex), [0, 0.4, 0])), rc * 0.62, rv * 0.7, 'fig', R() < 0.5, p => mul(o.tint, light * shade(p)), normal, swayOf);
-    }
-  }
-}
 /** (run 4, sides) an umbrella pine: a short trunk that forks, the crown a broad flat-topped canopy of tufts; o as pine's */
 function umbrella(A, o) {
   const R = rng(o.seed), K = o.sway, h = o.h, r = o.r, tr = r * 0.07, fork = h * 0.48;
@@ -375,7 +356,7 @@ function featherHead(A, o) {
 // broadleaf), 2 gum (a tall eucalyptus), 3 upright (a narrow upright broadleaf), 4 cypress (a dark column), 5 flowering (a small spreading tree in
 // bloom, purple). Palms: one form (palmAt: a fan head, tall and thin by its height). NOT yet: a feather palm, a thick date palm, a pine.
 export const TREE_KINDS = ['fig', 'round', 'gum', 'upright', 'cypress', 'flowering', 'pine', 'umbrella', 'lollipop'];   // (run 4: 6 a tall pine, 7 an umbrella pine, 8 a clipped ball on a stem; the bake's world.py TREE_KINDS and TREE_UNIT_H the same)
-export const TREE_BLOB = { fig: [1, 1, 1], round: [0.85, 1.35, 0.85], gum: [0.72, 2.4, 0.72], upright: [0.6, 1.8, 0.6], cypress: [0.38, 2.9, 0.38], flowering: [0.95, 0.9, 0.95], pine: [0.72, 2.7, 0.72], umbrella: [1.0, 0.95, 1.0], lollipop: [0.9, 1.55, 0.9] };
+export const TREE_BLOB = { fig: [1, 1, 1], round: [0.85, 1.35, 0.85], gum: [0.72, 2.4, 0.72], upright: [0.6, 1.8, 0.6], cypress: [0.38, 2.9, 0.38], flowering: [0.95, 0.9, 0.95], pine: [1.0, 2.34, 1.0], umbrella: [1.0, 0.95, 1.0], lollipop: [0.9, 1.55, 0.9] };
 /** what the far blob (painted as a fig) is tinted by to stand for each kind */
 export const TREE_FAR = Object.fromEntries(TREE_KINDS.map(k => [k, TINT[k].map((v, i) => v / TINT.fig[i])]));
 const UNIT = {
@@ -385,7 +366,7 @@ const UNIT = {
   upright: (A, seed) => broadleaf(A, { h: 3.4, r: 0.55, rv: 1.35, cards: 52, half: 0.29, limbs: 2, trunk: 0.05, tint: TINT.upright, bark: BARK.round, cell: 'round', seed, sway: 1 }),
   cypress: (A, seed) => broadleaf(A, { h: 4.4, r: 0.34, rv: 1.95, cards: 50, half: 0.22, limbs: 1, trunk: 0.04, tint: TINT.cypress, bark: BARK.round, cell: 'round', seed, sway: 0.5 }),
   flowering: (A, seed) => broadleaf(A, { h: 1.9, r: 0.95, rv: 0.66, flat: true, cards: 60, half: 0.36, limbs: 4, trunk: 0.055, tint: TINT.flowering, bark: BARK.round, cell: 'round', seed, sway: 1 }),
-  pine: (A, seed) => pine(A, { h: 6.0, r: 1, tint: TINT.pine, bark: BARK.pine, seed, sway: 0.6 }),
+  pine: (A, seed) => broadleaf(A, { h: 5.0, r: 1, rv: 1.7, cards: 96, half: 0.44, limbs: 4, trunk: 0.085, tint: TINT.pine, bark: BARK.pine, cell: 'fig', seed, sway: 0.5 }),   // (run 4, the conductor 16:37: a tall pine is a DENSE dark crown, oval-columnar, from a third of its height, 0.4 × it wide)
   umbrella: (A, seed) => umbrella(A, { h: 2.2, r: 1, tint: TINT.umbrella, bark: BARK.pine, seed, sway: 0.7 }),
   lollipop: (A, seed) => lollipop(A, { h: 3.33, r: 1, tint: TINT.lollipop, bark: BARK.round, seed }),
 };
@@ -417,7 +398,7 @@ const tintOf = (o, base) => (o.tint ? mul(lin(o.tint), o.gain ?? 1.45) : base);
 export function treeAt(kind, o) {
   const A = Acc(), seed = o.seed ?? 1, r = o.r, h = o.h;
   if (kind === 'gum') gum(A, { h, r, tint: tintOf(o, TINT.gum), bark: o.bark ? lin(o.bark) : BARK.gum, seed, sway: r * 1.2 });
-  else if (kind === 'pine') pine(A, { h, r, tint: tintOf(o, TINT.pine), bark: o.bark ? lin(o.bark) : BARK.pine, seed, sway: r * 0.4 });   // (run 4, sides)
+  else if (kind === 'pine') broadleaf(A, { h, r, rv: h / 3, cards: o.cards ?? 110, half: r * 0.44, limbs: 4, trunk: r * 0.085, tint: tintOf(o, TINT.pine), bark: o.bark ? lin(o.bark) : BARK.pine, cell: 'fig', seed, sway: r * 0.4 });   // (run 4, sides: a dense dark crown from a third of its height)
   else if (kind === 'umbrella') umbrella(A, { h, r, tint: tintOf(o, TINT.umbrella), bark: o.bark ? lin(o.bark) : BARK.pine, seed, sway: r * 0.5 });
   else if (kind === 'fig') broadleaf(A, { h, r, rv: Math.min(h * 0.36, r * 0.74), flat: true, cards: o.cards ?? 84, half: r * 0.33, limbs: 5, trunk: r * 0.085, tint: tintOf(o, TINT.fig), bark: o.bark ? lin(o.bark) : BARK.fig, cell: 'fig', seed, sway: r });
   else broadleaf(A, { h, r, rv: clamp(h * 0.33, r * 0.8, r * 1.2), cards: o.cards ?? (r < 1.3 ? 44 : 62), half: r * (r < 1.3 ? 0.46 : 0.37), limbs: 3, trunk: 0.06 + h * 0.014, tint: tintOf(o, TINT.round), bark: o.bark ? lin(o.bark) : BARK.round, cell: 'round', seed, sway: r });
