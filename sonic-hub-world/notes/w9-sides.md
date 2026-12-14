@@ -286,3 +286,123 @@ row, no lot row (nothing seen).
 - Morning light (pics/cmp-r3-sang.png): the houses on Amie read as one-storey houses — framed windows at a storey's
   height, a door with its frame, stoop and lamp, a darker base band; the blocks on Emerald with picket rails; the
   turf, the trees, the double line; the cars close up show lamps, pillars and sloped glass.
+
+## 7. Run 4 (sides-run4.md, the conductor 14/12 15:35): slice 1 made TRUE from SEEN-9 B1 (satellite 14/12) and B2 (street 5/2025)
+
+Base: f62f8ca9 (the third union, baked). Rows are written by scratch scripts (/home/claude/esa/w9/sides/rows1.py … rows7.py,
+rows2b.py; seenio.py rewrites a section of frontage_seen.json one row a line, the rest byte for byte). Every row carries
+`seen: satellite 14/12 (SEEN-9 B1)` / `seen: street 5/2025 (SEEN-9 B2)` with the words it rests on, or `guess: …`.
+
+### Rules added (each reads rows; no row → nothing)
+1. (7cc9e85c) A `paint` line row may carry `along` [[x, z], [x, z]]: the middle line only between the two points' projections
+   on the street's ways it lies along (streets.py). A building row may carry `pieces` [{x or z: [from, to], storeys, roof, …}]:
+   world.py cuts the footprint there, each piece a building row of its own (id `<map id>#k`), the rest keeps the map's id.
+   A row's `height` (seen) is the walls' top; the base is what is left under the storeys.
+2. (9bfb8756) Trees and palms by KIND: forms added in engine/plants.js — `pine` (tufts on short limbs up a bare trunk, 256 tris),
+   `umbrella` (a forked trunk, a flat canopy, 174), `lollipop` (a clipped ball on a stem, 172), and a queen palm's feather head
+   (164; the tiles' palms carry a kind: `p` [1, x, z, kind, h], `palms` stride 6, a near pool a palm kind). One rule for a tree row:
+   kind, place, height, source — `trees` (a lot's: where it says) and street_trees `at` entries (taken to the strip's middle).
+   A row's height h → the tiles' size h / the form's unit height (world.py TREE_UNIT_H = plants.js UNIT).
+3. (ae50a389) WHAT CLOSES A FRONT: `closes` rows {street, side, from, to, kind, h, colour, base, back} laid along the walk's back
+   found every 0.5 m from the street's line (frontage.py closes; open where no walk is found: aprons), tested as the map's
+   barriers (lay_line). New `bl` kinds: 7 stucco wall with cap, 8 split-face block (courses near a route), 9 breeze-block
+   screen (its holes near a route), 10 cable railing; bits 5–9 a colour (CLOSE_COL), bits 10– a raised foot (dm). Walk rows may
+   carry `strip_kind` and `strip_kinds` [{from, to, kind}]: grass, grasses, earth, red pavers, dry grass (the tiles' `ks` kind
+   4, 9–12; tilework.js STRIP_GROUND). Lot rows may carry `path_at`, `ground_at`; a building row `door` [x, z] (the builder's
+   door and the lot's path both there).
+4. (e7a35a0e) A building row's `make` (frontage.py MAKE_BIT → bx[17], its numbers bx[18–23]; tilework.js one builder each):
+   garages, board band, deck rail, two bands, battens, stone panels, brick arches, canopies, portico, eave, ridge across,
+   stairs, ramp at, tall mansard; `accent`, `accent2`, `count`, `eave`, `ramp_at`, `garage` (false: no garage door on a house).
+5. (1df662a7) Paint rows `stop` [x, z] (an arm's limit line where seen; `lanes: inner` across its own lane only; `word` m
+   behind), `figure` (left/through/right arrow, STOP at [x, z] facing deg), `mark` (a white or yellow line along two points).
+6. (ef978990) `poles` rows {id, at, kind one/two crossarms, line, to, light deg} (frontage.py things: settled clear as the
+   map's, wired along their line and to `to`, a cobra-head on a pole where `light`; `pw` kind 4 a pole with two crossarms,
+   ARMS[4] three levels); `things` rows {kind parking sign / speed limit / hydrant / cabinet / mailbox / name board /
+   pedestal, at, facing, h, w, text, colour} → tiles `sk`; a building row's `names` (several tenants' boards). A new check:
+   the SEEN rows stand where they say.
+7. (1487a62d) amie.json: trees may carry a tint, banks a ground colour, front plants a tint; the sign its board's and letters'
+   colours; treeAt knows `pine` and `umbrella`.
+
+### Scratch bake r4a (slices 1–3 rows, 15:56–16:31) against f62f8ca9's world
+- Files: 16 of 248 differ — index.json, the three slice tiles (7_18, 8_17, 8_18) and 12 routes over Emerald/Amie (the cuts).
+  Held: the six exactly. No standing kind IN/EDGE/WALK > 0.
+- Index keys: counts (buildings 58668 → 58673: the 4 pieces of the walled complex + …; cars at the kerb 26500 → 26491; roads
+  4205 → 4212 and ways cut 10 → 17: Emerald cut at x 3862, 3877, 3902, 3913, 3922, 4111, 4168 for the walk rows; street trees
+  a row plants 66 → 25 (the guessed every-15-m rows out); trees a row places 57, 9 left out within 0.8 m of a roadway — of the
+  map's drives (moved for r4c); trees moved off a roadway's edge 86 → 73), feel of 6 routes over Emerald (wheelOnStraight
+  e.g. amie-esa-hawthorne 1.544 → 1.593, yawOnStraight 0.317 → 0.332: within limits — the new cuts' joints), streets (middle
+  lines a row asks for 472 → 39 m: the three stubs, cut at the crossings' lines; grass strips 1168 → 1027 m, other strips:
+  dry grass 20, earth 29, grasses 33, red pavers 13 m; corners at one width 3910 → 3911; ways joined 923 → 930; driveways
+  5116 → 5118), frontage.audit (buildings as seen by a row 6 → 22; heights a row and the map disagree on 3 → 18 — the walled
+  complex's single-storey ranges, whose map heights 6.9–8.2 m are no storey's: FOR THE SURVEY as the rule says, not a fault;
+  lot fronts areas 131 → 46 (no guessed bed and path), rows 27 → 29; closes 24 rows, 625.5 m laid, 1 piece of 4 m left out
+  over a walk), frontage.kinds (apartments +5: pieces), standing (palm +46, tree −30), index.tiles (the three tiles' sizes).
+- Pictures (pics/r4a/, list-r4.json: the survey's own viewpoints, driver's eye 1.25 m, 9 h; LOOKED at in r4a-sheet1…3.png):
+  the short doubles at Hawthorne and at the stop, none between; the red-tipped hedge and black picket fence before the car
+  park; the split-face wall with the picket fence 3 m back at EN-58; the tan stucco wall along the complex with a two-storey
+  gable block behind it; the white picket fence at EN-64; the earth strip before ES-77/78; the fan-palm cluster at EN-60.
+  WRONG (and mended for r4c, 49196949 — with the conductor's notes of 16:37): the tall pine read as a pole with tufts; the
+  purple-leaf plum violet; the big broadleafs light; hedges flat green; a white stair of 20 steps from San Bonito's door to
+  the kerb (its 3.4 m base); 12 tree rows not standing (9 by the map's drives, 3 east of x 4330 with no row on that way).
+
+### Scratch bakes r4b … r4f (all seven slices), what each found
+- r4b (16:31, slices 4–7 rows as first written) and r4c stopped at the end: the poles' audit in `finish` had no radius for
+  the new pole kind 4 (81fba782). r4d (16:58): whole file 271/273 — FAIL "a tree is leaves all the way in" (the clipped ball
+  had a solid core: 240 faces; f71cb193, engine only) and the new SEEN-rows check (2 trees not standing; its apron test took
+  the map's own poles — scoped to the rows, 92320338); its pictures LOOKED at (pics/r4d-sheet1…3.png, below). Pole, thing and
+  tree rows the bake settled more than 1.5 m from their point were put where they stand, each with its reason (3580afe8,
+  e0efe15a, 0e422505): five poles and two things off the map's drives and the walk's clear width, palms and pines off
+  AW-26's, AE-28's and EN-68's drives, pines spaced 2.8 m (at 1–1.7 m apart the bake keeps one). The second pine north of
+  AE-30's apron is taken out: the map's drive lies where the words put it (FOR THE SURVEY).
+- r4f: routes part 81/81, whole file 272/273 (one pine 0.73 m from AE-28's paving: moved for r4g).
+
+### The conductor's notes of 16:37 (on r4a) — taken in (49196949)
+Pine a dense dark oval crown from a third of its height, 0.4 × it wide (the tiles' form; the home's pines r = 0.19 h); the
+plum burgundy; the big broadleafs' crowns dark glossy by a row's tint (p[5]: 6 dark glossy, 7 dark); a row's hedge dark green
+in clipped pieces with an uneven top, the red-tipped one rust-red on top; the home's hedges dark green; San Bonito's door no
+longer stepped out 20 steps to the kerb (a door over a base of more than a half level stands at the ground). NOT done: the big
+broadleafs' trunks (the fig/round forms are the whole map's street trees: a form of their own would be another pool).
+
+### Pictures of r4d (the survey's own viewpoints, driver's eye 1.25 m, 9 h; pics/r4d/, sheets r4d-sheet1…3.png), LOOKED at
+Right against B1/B2: EN-51's two red canopies and plain boards (WINGSTOP), its grey panels, the cable railing on the low wall,
+the grey-green cabinet, the red kerb from Hawthorne; the two poles at x 3888/3892 with wires; EN-58 two storeys under red tile
+with a dark stair, its split-face wall and picket fence 3 m back; the complex's tan wall with the two-storey gable blocks
+behind it; Castellana II's stone panels, eave, queen palms; EN-69's door and steps; The Emerald's dark battens and eave; EN-71's
+orange shake mansard with its windows in the slope; The Mikado peach with its garage mouth and dark hedge; SAN BONITO's board at
+the corner, the stop sign, red returns, the stop bars on the inner lanes; the garage ranges ES-77…81 (doors, board bands in
+their colours, the gable set back); Garnet Arms' two red bands and its four umbrella pines; AW-24's portico, galleries and the
+parking under it; AE-27's blank wall and hedge; the SPEED LIMIT 25 sign; the home's sea-green sign.
+STILL DIFFERENT from SEEN-9: EN-61's brick-and-arches make is drawn on a short piece of its front only (the edge the bake takes
+as its front is a jog of ~6 m), so it reads as a red box; the big broadleafs' trunks chunky (above); the garage ranges carry a
+door between their garages (the block's entry rule); EN-69's dark wood middle panel, San Bonito's recessed balconies and its
+script on the Amie wall, AW-27's awning, the gates set back in the walled complex, the guys and the lean of the pole at Amie
+z 8997, the agaves of the earth strip, the tall grasses (colour only), the raised lots behind retaining walls (the ground not
+raised) — not built. Balconies stand on blocks where none were seen (the kind's default) — the conductor's 18:08 notes, run 5.
+
+### Still guessed in slice 1
+Walk widths where no one was measured (most rows: 1.5 m), the strips' widths taken as one figure per stretch (1.6 / 2.4 / 2.0),
+the heights of most trees and their place across a lawn, the kinds of B1-only trees (round, x 4325/4336/4339/4349; z 8914),
+colours' shades (from the words), closings' heights where not stated (EN-60's), red kerbs' lengths at drive returns, the
+sizes and turns of the name boards, which side the storey stairs and doors stand, and every building's storeys not named in B2.
+
+### The delivered bake (r4g, 14/12 19:10–19:47, copied whole into places/south-bay/world) and its runs
+- Against f62f8ca9's world: index.json, tiles 7_18, 8_17, 8_18 and 12 routes over Emerald and Amie differ (the routes: the 8 new
+  cuts on Emerald). Held: main's six exactly. data/frontage_table.csv.gz: its content changed (the rows) — committed.
+- Index keys that differ, each with its reason: counts (buildings 58668 → 58677 and "pieces a row cuts" 8: the walled
+  complex's and the garage ranges' pieces; red kerbs 34 → 225 m; roads 4205 → 4213, ways cut 10 → 18: the walk rows' cuts and
+  Eastwood Ct; cars at the kerb 26500 → 26489; street trees a row plants 66 → 28, trees a row places 65; trees moved off a
+  roadway's edge 86 → 73), feel (15 routes over Emerald/Amie, the cuts' joints and the limit lines placed where seen: stops
+  move 0.3 m, e.g. amie-att-hawthorne wheelOnStraight 0.781 → 0.837, amie-esa-hawthorne 1.544 → 1.593 — within the limits),
+  frontage.audit (rows' buildings 6 → 48, closes 24 rows / 625.5 m / 1 piece left out over a walk, lot fronts 131 → 46
+  areas, poles a row places 20 (14 with two crossarms), wire spans +14, street lights on poles 4, small things 23;
+  WORSE, told at 17:40: "a roof drawn flat where the map says otherwise" 0 → 5 — the SEEN flat garage-range fronts and EN-69 —
+  and the survey list "heights a row and the map disagree on" 3 → 35), standing (palm 11309 → 11358, tree 41584 → 41559;
+  IN/EDGE/WALK 0), street_audit (loose end 72 → 73, corridor 10: the SEEN lane line's start at Hawthorne, told at 17:40;
+  stretch rule +1/+1), streets (middle lines a row asks for 472 → 40 m; grass strips 1168 → 1088 m and other strips: dry grass
+  20, earth 29, grasses 33, red pavers 42 m; limit lines a row places 5, figures 2, lines 12 m; driveways 5116 → 5118; ways
+  joined 923 → 930; parked cars kept off a crossing 771 → 769), index.tiles (the three tiles' sizes).
+- Browser on its build: routes part 81/81; whole file 273/273 (the new SEEN-rows check: trees and palms 93/93, poles 20/20,
+  small things 23/23, on an apron 0, closings short 0 of 24; the kit's three: strips as wide as their rows, aprons 0, nothing on
+  an apron / by a pad / behind a strip); drive amie-hueoi + anza-amie 60/60; wrongfaces 3 688 404 faces, 0 wrong.
+- Frame (budget 1 050k / 780k, calls not above run 3's): amie-hueoi 231 calls / 1 003k → 231 / 1 016k triangles; anza-amie
+  173 / 748k → 173 / 760k. Tiles in node (merged meshes, 7_18 + 8_18 + 8_17): 100.1k → 107.8k triangles.
