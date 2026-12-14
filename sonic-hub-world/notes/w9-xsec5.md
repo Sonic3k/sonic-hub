@@ -126,9 +126,22 @@ replayed with the detail of each open half metre; probe.py: a box build's carria
   route within 60 m), (2540, −440) (10 m from hueoi-att). What is cut away: the channelizing lines' ends past the drawn
   decks. NOT mended (next in E).
 
-## Delivered bake (a4, written into places/south-bay/world): every index key that differs from main's
+## a4's browser: one FAIL; a5
+- a4: routes part 81/81; whole file 268/269 — FAIL "no face of the streets is inside out": 6 of 3533350 (wrongfaces.mjs:
+  tile 4_-2, (2417.0–2418.5, −769.5…−777.0), a parapet and a fascia). CAUSE: the ramp beside I-105 (piece 4_-2 f#22),
+  rows 62–64 are xsec4's crossed rows (WL −4.2) — the middle of a run of crossed rows is not left out by xsec4's rule,
+  it relied on terminal_sides having hidden it; B2's far-edge test (above) un-hid them. That test took no audit down
+  (the 'hidden' gaps went with the laid-geometry rule at world.py ~1269): TAKEN OUT. B2 is now the laid-geometry rule
+  alone.
+- Tried and taken out (scratch bake a6): carrying a terminal's description on along the decks in world.py before the
+  aprons (paint's carried_on moved there, one description). Paint off the paving stayed 131.39, spanning triangles 27,
+  and terminal paving rail points rose 399 → 428: the cut-away is not under the apron. LEFT (next in E).
+- a5 = a4 without the far-edge test, baked into the tree: against a4, overlap 1170 → 1158, gap 50 → 51 (main 51),
+  rail 398 → 397; nothing else in the audits.
+
+## Delivered bake (a5, written into places/south-bay/world): every index key that differs from main's
 - held: the same six. route_audit: routes with a wheel where no deck is under it 1 → 0.
-- terminal_paving: overlap 1224 → 1170, gap 51 → 50, rail 399 → 398.
+- terminal_paving: overlap 1224 → 1158, gap 51 (as main), rail 399 → 397.
 - xsec: joins' edge that runs on steps > 0.15 m 2 → 3 (above); deck points 12359 → 12146 (merged pieces).
 - fill_open 5 → 3 (left: (2388.5, 155.9) the EXPR beside I-405 S before its merge, two motorways side by side with
   their own shoulders — a slit 0.2–0.8 m; (2453.7, −1508.5) and (2453.0, −333.1) in the EXPR corridor, as main).

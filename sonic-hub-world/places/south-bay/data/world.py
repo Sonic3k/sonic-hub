@@ -1616,7 +1616,7 @@ def build(W, bounds):
         counts['bridges: ways of one deck going on one from another written as one piece'] = merged
     merge_pieces()
     if SHEET[1] is None:                                                           # (xsec: the terminals' description made whole, then each terminal's gore paved to its nose)
-        TERM_WHOLE.clear(); TERM_WHOLE.update(terminals_whole(roads)); carry_terminals(tiles, counts); gore_aprons(tiles, counts)
+        TERM_WHOLE.clear(); TERM_WHOLE.update(terminals_whole(roads)); gore_aprons(tiles, counts)
     lane_rails(tiles, roads, counts)                                               # (xsec3: with the rule on, no rail in a laid lane — before the fill's closing walls: a side whose parapet it takes out gets its fill closed where it is not another's fill; run after them, it left the fill open — whole bake o3, fill_open 1 → 10 places)
     walls_closing_fill(tiles, counts)
     rails_on_outer_edges(tiles, counts, within)
@@ -3879,32 +3879,6 @@ def terminals_whole(roads):
     A['terminals described'] = len(final); A['with their nose'] = sum(1 for t in final if t.get('nose'))
     TERMINALS[:] = final; return dict(A)
 TERM_WHOLE = {}
-def carry_terminals(tiles, counts):
-    """(xsec5, round 9; decision 3: one description) a terminal whose description ends before its nose is carried on
-    along the decks AS DRAWN — paint.py's carried_on, which paint used to do on its own after the gores were paved: the
-    gore it then painted to the nose it found lay over the open V between two decks, no apron under it (paint off the
-    paving 125.79 → 131.43 m², spanning triangles 22 → 27 at three such gores in bake a4). Done here, before
-    gore_aprons, the description itself carries the rows and the nose, and the apron, the rails and the paint all read
-    it. main_outer_edge is not carried: its carried rows repeat its last row (nothing reads it)."""
-    D = PT.Decks(tiles); n_ = 0
-    for Tm in TERMINALS:
-        if Tm.get('nose') or len(Tm['main_lane_edge']) < 2: continue
-        d, _ = PT.describe(Tm)
-        if d is not None and not d['short']: continue
-        h0 = None
-        for q in (Tm['main_lane_edge'][-1], Tm['node']):
-            h0 = D.surface(q[0], q[1])
-            if h0 is not None: break
-        if h0 is None: continue
-        t2 = PT.carried_on(D, Tm, h0)
-        if t2 is None: continue
-        d2, _ = PT.describe(t2)
-        if d2 is None or d2['short']: continue
-        k = d2['kn']; m = len(t2['main_lane_edge']) - len(Tm['main_lane_edge'])
-        for key in ('line', 'main_lane_edge', 'ramp_lane_edge', 'ramp_outer_edge'): Tm[key] = t2[key][:k + 1]
-        Tm['main_outer_edge'] = (Tm['main_outer_edge'] + [Tm['main_outer_edge'][-1]] * m)[:k + 1] if Tm.get('main_outer_edge') else Tm.get('main_outer_edge')
-        Tm['nose'] = Tm['ramp_lane_edge'][k]; Tm['nose_main'] = Tm['main_lane_edge'][k]; n_ += 1
-    counts['terminals: descriptions carried on along the decks to their nose (xsec5)'] = n_
 GORE_RAILS_OFF = False                    # (xsec) gore_rails on or off (see there)
 GORES = []                                # (xsec) [(polygon, tile, index)]: each terminal's paved gore as written (tiles' `ga`)
 GORE_STEP, GORE_SAME = 1.0, 0.1            # (the merge) a gore edge's height from one row to the next (m, or a 10 % grade if that is more); decks of the gore's own lying this near in height are one surface (m)
