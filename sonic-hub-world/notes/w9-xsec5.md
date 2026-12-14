@@ -136,8 +136,22 @@ replayed with the detail of each open half metre; probe.py: a box build's carria
 - Tried and taken out (scratch bake a6): carrying a terminal's description on along the decks in world.py before the
   aprons (paint's carried_on moved there, one description). Paint off the paving stayed 131.39, spanning triangles 27,
   and terminal paving rail points rose 399 → 428: the cut-away is not under the apron. LEFT (next in E).
+- What the cut-away IS (scratch offwhat.py on a5, the gore of (1949.6, −718.6)): the CHEVRONS of the neutral area,
+  ~1 m² each every 9 m at (2057–2093, −689…−696), 0.2–0.9 m² of each off the drawn decks: past the description's
+  own end (2051, −695) the two ramps' decks have parted and the V between them is open; the carried description
+  reaches the nose (lanes 7 m apart) over that V. paint's Decks reads only the decks ('f'), not the aprons ('ga'),
+  so even where a6 paved the V the chevrons were cut away and counted. Two ways to mend, for the conductor: (a) paint
+  lays on the aprons too and the description is carried in world (a6 + the aprons as paint's surface) — terminal
+  paving's rail count then grows over the longer descriptions (rails that stand today, newly inside the counted
+  region); (b) a carried description is painted only as far as decks are drawn under it. NOT chosen alone.
+- D: the remaining lips (10): the 0.22 m at (3911.9, −1233.8) and the 'leaves' gap at (3899.8, −1217.3) are in the
+  OFF bake too (a street's low deck, kind 2, and a ramp — not the rule's); the other 8 are 0.03–0.04 m between ramps
+  that part or join (heights_sys._ties' residuals along the side-by-side stretch). NOT mended.
 - a5 = a4 without the far-edge test, baked into the tree: against a4, overlap 1170 → 1158, gap 50 → 51 (main 51),
   rail 398 → 397; nothing else in the audits.
+
+## a5's runs (its build, e7e43a24): routes part 81/81; whole file (ROUTES=att-hueoi) 269/269; wrongfaces.mjs 0 of
+   3533262. (The whole file's "no face inside out" 0 wrong; its joints check passed.)
 
 ## Delivered bake (a5, written into places/south-bay/world): every index key that differs from main's
 - held: the same six. route_audit: routes with a wheel where no deck is under it 1 → 0.
