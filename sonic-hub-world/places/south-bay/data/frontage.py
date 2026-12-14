@@ -39,6 +39,10 @@ from shapely.ops import unary_union
 HERE = os.path.dirname(os.path.abspath(__file__))
 SEEN = json.load(open(os.path.join(HERE, 'frontage_seen.json')))
 SIDES_ON = os.environ.get('SIDES_ROWS', '1') == '1'
+POLE_KIND = {'one crossarm': 2, 'two crossarms': 4}                     # (run 4, sides) a `poles` row's kind (the tiles' `pw` kinds: tilework.js)
+THING_KIND = {'parking sign': 0, 'speed limit': 1, 'hydrant': 2, 'cabinet': 3, 'mailbox': 4, 'name board': 5, 'pedestal': 6}   # (run 4, sides) a `things` row's kind (the tiles' `sk`: tilework.js)
+THING_R = {'parking sign': 0.05, 'speed limit': 0.05, 'hydrant': 0.2, 'cabinet': 0.5, 'mailbox': 0.3, 'name board': 0.2, 'pedestal': 0.2}   # (… the room each needs: the clearance tests' radius, m)
+THING_COL = [None, 'grey-green', 'pale', 'white', 'blue', 'cream', 'dark', 'grey', 'sea green']   # (… and its colour: tilework.js SKCOL, the same order; shades GUESSED from the words)
 CLOSE_KIND = {'block wall': 0, 'chain link': 1, 'steel pickets': 2, 'board fence': 3, 'hedge': 4, 'ivy wall': 5, 'white pickets': 6, 'stucco wall': 7, 'split-face wall': 8, 'breeze block': 9, 'cable rail': 10}   # (run 4, sides) what a `closes` row may be (the tiles' `bl` kinds: tilework.js)
 CLOSE_COL = [None, 'tan stucco', 'pinkish tan', 'black', 'white', 'light tan wood', 'dark brown wood', 'cream', 'brick red', 'tan block', 'pale teal', 'red-tipped']   # (… and its colour: tilework.js CLOSE_COL, the same order; shades GUESSED from the words)
 PART_BIT = {'carports': 64, 'stair': 128, 'canopy': 256, 'ramp': 512}
@@ -283,6 +287,7 @@ class Frontage:
         if row.get('trim') and col(row['trim']) >= 0: r['trim_rgb'] = col(row['trim'])
         if row.get('balcony'): r['balcony'] = row['balcony']
         if row.get('name'): r['row_name'] = row['name']
+        if row.get('names'): r['row_names'] = row['names']
         if row.get('door'): r['door_pt'] = row['door']                                 # (run 4: its entry SEEN at a place — the builder's door and the lot's path both there)
         if 'garage' in row: r['no_garage'] = not row['garage']                         # (run 4: a house's garage door in front, as seen: false — none)
         if row.get('make'):                                                            # (run 4: the front's make and its numbers: accent colours, a count, an eave's overhang, a place on another face)
@@ -349,6 +354,7 @@ class Frontage:
         """C: the names on this building — the places the map names inside its outline (each at its point's place along
         the front), or the building's own name; [(text, where along the front 0…1)]"""
         out = []
+        if r.get('row_names'): return [(n_, None) for n_ in r['row_names']]          # (run 4: the tenants' names SEEN on it, by its row)
         if r.get('row_name'): return [(r['row_name'], None)]                         # (round 9, sides) a name SEEN on the building, by its row
         if self.poitree is not None:
             for i in self.poitree.query(r['g']):
@@ -585,13 +591,28 @@ class Frontage:
             if why: A['utility poles and towers left out: no room near their point · map'] += 1; continue
             sup[n] = (x2, z2, k)
         spans = []
+        prow = [q for q in SEEN.get('poles', ()) if SIDES_ON]                     # (run 4, sides) utility poles where they were SEEN (frontage_seen.json `poles`): each at its point (settled clear as the map's), wired to the next of its `line` and to the ones it names in `to`
+        for q in prow:
+            k = POLE_KIND[q.get('kind', 'one crossarm')]; x2, z2, why = G.settle(q['at'][0], q['at'][1], 0.16 + 0.08)
+            if why: A['utility poles a row places: no room near their point (left out) · map'] += 1; continue
+            if math.hypot(x2 - q['at'][0], z2 - q['at'][1]) > 0.05: A['utility poles a row places: moved clear of the roadway or the walk · map'] += 1
+            sup['row:' + q['id']] = (x2, z2, k); A['utility poles a row places · map'] += 1
+            if q.get('light') is not None:                                          # a cobra-head street light on it: its arm towards `light` (deg), some 8 m up
+                ij, t = tile(x2, z2)
+                if t is not None: t.setdefault('p', []).append([3, int(round((x2 - ij[0] * T) * 10)), int(round((z2 - ij[1] * T) * 10)), int(round(q['light']))]); A['street lights a row hangs on a pole · map'] += 1
+        for i_, q in enumerate(prow):
+            a_ = 'row:' + q['id']
+            if a_ not in sup: continue
+            nxt = [p_ for p_ in prow[i_ + 1:] if p_.get('line') and p_.get('line') == q.get('line')][:1]
+            for b_ in ['row:' + p_['id'] for p_ in nxt] + ['row:' + t_ for t_ in q.get('to', ())]:
+                if b_ in sup and 3.0 < math.hypot(sup[a_][0] - sup[b_][0], sup[a_][1] - sup[b_][1]) < 75.0: spans.append((a_, b_)); A['wire spans a row hangs · map'] += 1
         for wid, (tg, nd) in W.ways.items():
             if tg.get('power') not in ('line', 'minor_line') or tg.get('location') == 'underground': continue
             pts = [n for n in nd if n in sup]
             for a, b in zip(pts, pts[1:]):
                 if 3.0 < math.hypot(sup[a][0] - sup[b][0], sup[a][1] - sup[b][1]) < 600: spans.append((a, b))
         lined = {n for s in spans for n in s}
-        free = [n for n in sup if n not in lined and sup[n][2] in (2, 3)]            # poles the map draws no line for: wired to the nearest pole within a span (GUESSED)
+        free = [n for n in sup if n not in lined and sup[n][2] in (2, 3) and not str(n).startswith('row:')]   # (run 4: a row's poles are wired as their rows say only)            # poles the map draws no line for: wired to the nearest pole within a span (GUESSED)
         ft = STRtree([SPoint(sup[n][0], sup[n][1]) for n in free]) if free else None; deg = collections.Counter(); seen = set()
         for k_, n in enumerate(free):
             x, z, _ = sup[n]; best = []
@@ -612,13 +633,22 @@ class Frontage:
             ij, t = tile(x, z)
             if t is None: continue
             t.setdefault('pw', []).append([k, int(round((x - ij[0] * T) * 10)), int(round((z - ij[1] * T) * 10)), int(round(a)), 0])
-            nm_ = ('power towers', 'power poles (steel, lines of 100 kV and more)', 'utility poles (wooden, no line mapped)', 'utility poles (wooden, a 66 kV line)')[k]
+            nm_ = ('power towers', 'power poles (steel, lines of 100 kV and more)', 'utility poles (wooden, no line mapped)', 'utility poles (wooden, a 66 kV line)', 'utility poles (wooden, two crossarms, a row\'s)')[k]
             A[nm_ + ' · map'] += 1; A[nm_ + ' · corridor'] += incor(x, z)
         for a, b in spans:
             (xa, za, ka), (xb, zb, kb) = sup[a], sup[b]; mx, mz = (xa + xb) / 2, (za + zb) / 2; ij, t = tile(mx, mz)
             if t is None: continue
             t.setdefault('pl', []).append([min(ka, kb), int(round((xa - ij[0] * T) * 10)), int(round((za - ij[1] * T) * 10)), int(round((xb - ij[0] * T) * 10)), int(round((zb - ij[1] * T) * 10)), ka, kb])
             A['wire spans · map'] += 1; A['wire spans · corridor'] += incor(mx, mz)
+        # (run 4, sides) the small things a row stands where they were SEEN (`things`): a sign's post, a hydrant, a cabinet, a mailbox, a name board
+        for q in (SEEN.get('things', ()) if SIDES_ON else ()):
+            r_ = THING_R[q['kind']]; x2, z2, why = G.settle(q['at'][0], q['at'][1], r_ + 0.05)
+            if why: A['small things a row stands: no room near their point (left out) · map'] += 1; continue
+            if math.hypot(x2 - q['at'][0], z2 - q['at'][1]) > 0.05: A['small things a row stands: moved clear of the roadway or the walk · map'] += 1
+            ij, t = tile(x2, z2)
+            if t is None: continue
+            t.setdefault('sk', []).append([THING_KIND[q['kind']], int(round((x2 - ij[0] * T) * 10)), int(round((z2 - ij[1] * T) * 10)), int(round(q.get('facing', 0))), int(round(q.get('h', 0) * 100)), int(round(q.get('w', 0) * 100)), '|'.join(plain_text(l_) for l_ in q.get('text', '').split('|')) if q.get('text') else '', THING_COL.index(q.get('colour'))])
+            A['small things a row stands: %s · map' % q['kind']] += 1
         # barriers: walls, fences, hedges — in pieces of 4 m; a piece on a roadway, a deck or a walk is left out
         BK = {'wall': 0, 'retaining_wall': 0, 'fence': 1, 'hedge': 4}
         for wid, (tg, nd) in W.ways.items():

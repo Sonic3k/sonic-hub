@@ -994,7 +994,8 @@ export function makeBuilder() {
        pl [kind, x0, z0, x1, z1 (dm), kind at 0, kind at 1]; bl [kind 0 block wall · 1 chain link · 2 steel pickets · 3 a
        board fence · 4 hedge · 5 ivy wall · 6 white pickets, + 16 near a route or a place (its pickets drawn), height dm, x, z, …]; bs [x, z, the walk's way (°), its back
        (× 100), its width (dm), flags 1 bench 2 shelter 4 behind the walk]. Heights and arms GUESSED (one figure a kind). */
-    const ARMS = [[[-6.2, 23], [6.2, 23], [-4.6, 28.5], [4.6, 28.5], [-6.2, 34], [6.2, 34]], [[-2.3, 17.5], [2.3, 17.5], [-2.3, 20.5], [2.3, 20.5]], [[-1.05, 10.35], [1.05, 10.35], [0.25, 7.6]], [[-1.25, 14.15], [1.25, 14.15], [-1.25, 12.15], [1.25, 12.15], [0.25, 8.6]]];
+    const ARMS = [[[-6.2, 23], [6.2, 23], [-4.6, 28.5], [4.6, 28.5], [-6.2, 34], [6.2, 34]], [[-2.3, 17.5], [2.3, 17.5], [-2.3, 20.5], [2.3, 20.5]], [[-1.05, 10.35], [1.05, 10.35], [0.25, 7.6]], [[-1.25, 14.15], [1.25, 14.15], [-1.25, 12.15], [1.25, 12.15], [0.25, 8.6]],
+      [[-1.05, 11.35], [1.05, 11.35], [-0.9, 10.05], [0.9, 10.05], [0.25, 8.2]]];   // (run 4: 4 a wooden pole with two crossarms, as SEEN on Emerald and Amie — wires on three levels)
     const quadV = (a, b, c_, d, nx, ny, nz, col) => { tri2(metal, a, b, c_, col); tri2(metal, a, c_, d, col); };   // (seen from either side; the normals from the winding — the given one unused)
     const leg = (x0, y0, z0, x1, y1, z1, w, col) => {                                 // a bar from one point to another: two crossed strips, seen from either side
       const dx = x1 - x0, dz = z1 - z0, L = Math.hypot(dx, dz), hx = L > 1e-3 ? -dz / L * w : w, hz = L > 1e-3 ? dx / L * w : 0;
@@ -1016,6 +1017,8 @@ export function makeBuilder() {
       } else if (k === 3) {                                                           // a tall wooden pole of a 66 kV line: two crossarms
         metal.box(x, z, a, 0.17, 0.17, 0, 15.0, WOOD); for (const y of [14.0, 12.0]) metal.box(x, z, a + Math.PI / 2, 1.4, 0.06, y, y + 0.18, WOOD);
         if (hash(q[1], q[2], 11) % 6 === 0) metal.box(x + lx * 0.45, z + lz * 0.45, a, 0.3, 0.3, 7.2, 8.4, PUMP);
+      } else if (k === 4) {                                                           // (run 4) a wooden pole with two crossarms (a row's: no transformer by chance)
+        metal.box(x, z, a, 0.15, 0.15, 0, 12.2, WOOD); for (const y of [11.2, 9.9]) metal.box(x, z, a + Math.PI / 2, y > 10 ? 1.2 : 1.05, 0.06, y, y + 0.18, WOOD);
       } else {                                                                        // a wooden utility pole: its crossarm, a transformer on some
         metal.box(x, z, a, 0.14, 0.14, 0, 11.2, WOOD); metal.box(x, z, a + Math.PI / 2, 1.2, 0.06, 10.2, 10.38, WOOD);
         if (hash(q[1], q[2], 11) % 7 === 0) metal.box(x + lx * 0.45, z + lz * 0.45, a, 0.3, 0.3, 8.0, 9.2, PUMP);
@@ -1062,6 +1065,27 @@ export function makeBuilder() {
           if (near && k === 1) for (const y of [hgt * 0.35, hgt * 0.68]) bar(0, L, y0 + y, y0 + y + 0.015, col);
           else if (near) { const step = k === 6 ? 0.22 : 0.3; for (let s = step; s < L - 0.05; s += step) bar(s - 0.02, s + 0.02, y0 + 0.16, y0 + hgt - (k === 6 ? 0 : 0.06), col); }
         }
+      }
+    }
+    /* (run 4, sides) the small things a row stands where they were SEEN (frontage.py seen_things: `sk` [kind, x, z (dm), facing (deg), h (cm), w (cm), text, colour]):
+       0 a parking sign's post, 1 a SPEED LIMIT sign, 2 a fire hydrant, 3 a utility cabinet, 4 a mailbox, 5 a name board on two posts, 6 a low pedestal. Plain
+       shapes and plain letters; no emblem. */
+    const SKCOL = [null, hex('#6f7f72'), hex('#d9d8d0'), hex('#f0efe8'), hex('#2d4a7a'), hex('#e9e1cc'), hex('#2b2b2b'), hex('#7a7d78'), hex('#3f6f6a')];
+    for (const q of t.sk || []) {
+      const k = q[0], x = q[1] / 10, z = q[2] / 10, a = q[3] * Math.PI / 180, h = q[4] / 100, w = q[5] / 100, txt = q[6] || '', C = SKCOL[q[7]] || null, fx = Math.cos(a), fz = Math.sin(a), side = a + Math.PI / 2;
+      if (k === 0) { metal.box(x, z, side, 0.025, 0.025, 0, 2.4, METAL.post); metal.box(x, z, side, 0.15, 0.012, 1.9, 2.35, SIGNW); }
+      else if (k === 1) {                                                             // a SPEED LIMIT sign: white plate, black letters, facing the traffic it is for
+        metal.box(x, z, side, 0.025, 0.025, 0, 2.6, METAL.post); metal.box(x + fx * 0.03, z + fz * 0.03, side, 0.3, 0.012, 1.85, 2.6, SIGNW);
+        const lc = [0.05, 0.05, 0.05], o = [fx, fz], c0 = [x + fx * 0.045, z + fz * 0.045]; letters('SPEED', c0, o, 2.47, 0.07, 0.5, lc); letters('LIMIT', c0, o, 2.36, 0.07, 0.5, lc); letters(txt || '25', c0, o, 2.1, 0.24, 0.5, lc);
+      }
+      else if (k === 2) { const Y = C || hex('#d9a21b'); metal.box(x, z, side, 0.13, 0.13, 0, 0.55, Y); metal.box(x, z, side, 0.16, 0.16, 0.55, 0.62, Y); metal.box(x, z, side, 0.08, 0.08, 0.62, 0.75, Y); metal.box(x, z, side + Math.PI / 2, 0.2, 0.05, 0.35, 0.43, Y); }
+      else if (k === 3 || k === 6) { conc.box(x, z, side, w / 2 || 0.5, k === 6 ? 0.15 : 0.25, 0, h || 1.1, C || SKCOL[1]); }
+      else if (k === 4) { metal.box(x, z, side, 0.26, 0.24, 0, 0.35, METAL.post); metal.box(x, z, side, 0.26, 0.24, 0.35, 1.15, C || SKCOL[4]); }
+      else if (k === 5) {                                                             // a name board on two posts: its plain colour, plain letters (one face, the street's; the back plain)
+        const bh = Math.min(0.9, h * 0.55), y0 = h - bh, BC = C || SKCOL[5], dark = (BC[0] + BC[1] + BC[2]) / 3 < 0.25, lc = dark ? LETTER_LIGHT : LETTER_DARK;
+        for (const e of [-1, 1]) metal.box(x - fz * e * (w / 2 - 0.12), z + fx * e * (w / 2 - 0.12), side, 0.05, 0.05, 0, y0 + 0.05, dark ? [0.1, 0.1, 0.1] : [0.9, 0.9, 0.88]);
+        conc.box(x, z, side, w / 2, 0.06, y0, h, BC);
+        const lines_ = txt.split('|'), lh = Math.min(bh * 0.5, bh * 0.8 / lines_.length); lines_.forEach((tl, i) => letters(tl, [x + fx * 0.07, z + fz * 0.07], [fx, fz], h - bh * (i + 0.5) / lines_.length, lh * 0.7, w - 0.2, lc));
       }
     }
     for (const q of t.bs || []) {                                                     // a bus stop: a post with a plain sign at the kerb; a bench, a shelter at the walk's back
