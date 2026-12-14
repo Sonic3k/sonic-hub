@@ -792,7 +792,9 @@ export function makeBuilder() {
         if (FRONT9) {
           const ck = kind === 1 && L > 12 ? c.map(v => v * (1 + ((((hh >>> (k % 16)) & 3) - 1.5) * 0.022))) : c;   // (a long block's walls in two or three tints of one family, as such blocks are painted)
           if (hb > 0.05) walls.wall(bx, bz, ax, az, 0, hb, ck.map(v => v * 0.9), u1, u0, vP0, vP1);
-          walls.wall(bx, bz, ax, az, hb, hb + g, ck, u1, u0, vG0, vG1);
+          const gt = floors === 0 ? Math.min(g, 3.1) : g;                          // (a one-storey home's windows at a storey's height: the row 2.9–3.1 m, plain wall above it to the eaves)
+          walls.wall(bx, bz, ax, az, hb, hb + gt, ck, u1, u0, vG0, vG1);
+          if (gt < g) walls.wall(bx, bz, ax, az, hb + gt, hb + g, ck, u1, u0, vP0, vP1);
           for (let f = 0; f < floors; f++) walls.wall(bx, bz, ax, az, hb + g + f * fh, hb + g + (f + 1) * fh, ck, u1, u0, vU0, vU1);
           if (h - hb - g - floors * fh > 0.05) walls.wall(bx, bz, ax, az, hb + g + floors * fh, h, ck, u1, u0, vP0, vP1);
           const ox = (bz - az) / L, oz = -(bx - ax) / L;                            // (outward: the outline turns the positive way)
