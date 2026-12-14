@@ -438,7 +438,7 @@ def build(W, bounds):
             if b <= a or off_(HT.height(r['hp'], a)) > 0.25 or off_(HT.height(r['hp'], b)) > 0.25: continue
             (ax, az), i = at(r['p'], r['cl'], a); (bx, bz), _ = at(r['p'], r['cl'], b); ux, uz = unit(bx - ax, bz - az); wl, wr = tw / 2 + shl, tw / 2 + shr
             GROUND_DECKS.append(([(ax + uz * wl, az - ux * wl), (bx + uz * wl, bz - ux * wl), (bx - uz * wr, bz + ux * wr), (ax - uz * wr, az + ux * wr)], 0))
-    S = ST.layout(W, roads, service, DRIVES + [m[:3] for m in MOUTHS], MEDIAN_W, ISLANDS, CROSSWALKS, WALKS, MEDIANS, decks=GROUND_DECKS, centres=CENTRES)
+    S = ST.layout(W, roads, service, DRIVES + [m[:3] for m in MOUTHS], MEDIAN_W, ISLANDS, CROSSWALKS, WALKS, MEDIANS, decks=GROUND_DECKS, centres=CENTRES, drive_w=DRIVE_W)
     # each signal's yellow, per junction and group: the longest its approaches' posted speeds ask (the map's maxspeed, else
     # the class's: ROAD) — CA MUTCD Table 4D-101.b(CA), YELLOW_BY_MPH (index.json `yellow`; engine/world/signals.js)
     YELLOW.clear()
@@ -2949,7 +2949,7 @@ TREE_KIND = {'East Mariposa Avenue': 0, 'Continental Boulevard': 0}
 def tree_size(kind, hh):
     """a tree's crown radius in decimetres: a fig's 3.0–5.1 m, a round-headed tree's 2.0–3.1 m, a gum's 2.5–3.4 m (its
     height is five times that)"""
-    return int(((3.0, 2.0, 2.5)[kind] + hh % 22 / 10.0 * (1.0, 0.52, 0.42)[kind]) * 10)
+    return int(((3.0, 2.0, 2.5, 1.4, 0.9, 2.6)[kind] + hh % 22 / 10.0 * (1.0, 0.52, 0.42, 0.3, 0.15, 0.5)[kind]) * 10)   # (round 9, sides: 3 upright, 4 cypress, 5 flowering — engine/plants.js TREE_KINDS)
 MEDIAN_PALMS = ('Pacific Coast Highway', 'East Maple Avenue')
 # Continental Boulevard as his photographs of 22/9/2015 show it (IMG_1783–1786): its median is a bed of bark mulch
 # with the big Indian laurel figs standing IN it, some 13 m apart; more figs stand back on the lawns that slope up from
@@ -3189,7 +3189,7 @@ WIDTHS['Emerald Street'] = WIDTHS['Emerald Street'] + [((3810.0, 4330.0, 8990.0,
 STREET_TREES = {}                                                                  # (round 9, sides) frontage_seen.json `street_trees`: {street: [(box, side, row)]} — a kind (palm, fig, round, gum) and a spacing along the stretch, in the grass strip
 for _q in SIDES.get('street_trees', ()):
     if SIDES_ON: STREET_TREES.setdefault(_q['street'], []).append((tuple(_q['box']) if _q.get('box') else (None, None, None, None), _q.get('side'), _q))
-TREE_KINDS = {'fig': 0, 'round': 1, 'gum': 2}
+TREE_KINDS = {'fig': 0, 'round': 1, 'gum': 2, 'upright': 3, 'cypress': 4, 'flowering': 5}   # (the forms a row may name: engine/plants.js)
 ST_TREE_IN = 0.75                                                                  # m from the kerb's face to a street tree's trunk where its strip is narrow: its face 0.45 m behind the kerb (standing.py KERB_CLEAR) and a trunk of 0.2 m, + 0.1
 def side_row(r, side, table):
     """(round 9, sides) the row of `table` ({street: [(box, side, row)]}) that takes road r's side (+1 right, -1 left): the
@@ -3206,8 +3206,14 @@ REDKERBS = [q for q in SIDES.get('paint', ()) if SIDES_ON and q.get('kerb') == '
 CENTRES = {}                                                                       # (round 9, sides) frontage_seen.json `paint`: the middle lines rows ask for on quiet streets
 for _q in SIDES.get('paint', ()):
     if SIDES_ON and _q.get('line'): CENTRES.setdefault(_q['street'], []).append((tuple(_q['box']) if _q.get('box') else (None, None, None, None), _q['line']))
+DRIVE_W = {}                                                                       # (round 9, sides) a drives row with `way`: that service way's apron is `width` wide (over 2 × its half width + 1.4)
 for _q in SIDES.get('drives', ()):                                                  # (round 9, sides) frontage_seen.json `drives`: ways in the map does not have — the walk drops, the kerb opens (as DRIVES)
-    if SIDES_ON: DRIVES.append((_q['street'], tuple(_q['at']), _q['width']))
+    if not SIDES_ON: continue
+    if _q.get('way'):
+        DRIVE_W[_q['way']] = _q['width']
+        for _k, (_n, _p, _w) in enumerate(DRIVES):                                 # (… and a way in the DRIVES list already, by its point: its width the row's)
+            if _n == _q['street'] and _q.get('at') and math.hypot(_p[0] - _q['at'][0], _p[1] - _q['at'][1]) < 6.0: DRIVES[_k] = (_n, _p, _q['width'])
+    else: DRIVES.append((_q['street'], tuple(_q['at']), _q['width']))
 for _q in SIDES['walks']:                                                          # (round 9, sides) a walks row's own cuts
     if (SIDES_ON or not _q.get('round9')) and _q.get('cuts'): CUTS[_q['street']] = CUTS.get(_q['street'], []) + [tuple(c) for c in _q['cuts']]
 CUTS['Emerald Street'] = CUTS['Emerald Street'] + [(4330.0, 9016.3)]   # (east of the lot's drive and the house next door it is not measured: the tiles' own width, as before)

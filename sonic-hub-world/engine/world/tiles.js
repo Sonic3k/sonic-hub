@@ -13,7 +13,7 @@ import { signalState } from './signals.js';
 
 /* ── the façade sheet: 11 kinds of building × (ground floor, a floor above), four bays across; and the same lit at night (tilework.js ROWOF: which a kind wears) ── */
 function facadeSheet(lit) {
-  const W = 1024, RH = 128, c = document.createElement('canvas'); c.width = W; c.height = RH * 22;
+  const W = 1024, RH = 128, c = document.createElement('canvas'); c.width = W; c.height = RH * 26;   // (round 9, sides: 26 rows — 22–25 the detailed home and block)
   const g = c.getContext('2d'), BW = W / 4;
   let seed = lit ? 911 : 407; const R = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; };
   const glassDay = (x, y, w, h, a = '#31465a', b = '#5d7f96') => { const gr = g.createLinearGradient(0, y, 0, y + h); gr.addColorStop(0, b); gr.addColorStop(1, a); g.fillStyle = gr; g.fillRect(x, y, w, h); };
@@ -71,6 +71,26 @@ function facadeSheet(lit) {
   // 10 plain (round 7): a wall, a window to a bay, a door
   row(20, '#efebe3', b => { if (b === 1) { line(98, 34, 60, 94, '#7c6a5a'); } else win(70, 38, 116, 54, { on: 0.4 }); line(0, 122, BW, 6, '#d3cec3'); });
   row(21, '#efebe3', b => { if (b !== 3) win(70, 34, 116, 54, { on: 0.35 }); });
+  // (round 9, sides) 11 a home and 12 a block of flats as fronts near a route are drawn (tilework.js: detail): a storey of 2.9 m is a row's
+  // height, so a window is 1.2 m of glass on a sill 0.95 m over its floor (rows' pixels: 128 to a storey) — a light frame, a sill that stands
+  // out with its shadow, glass with the sky's tone in it, a pale curtain behind some panes; widths by bay (1.2, 1.8, 2.4 m). The top 8 px of each
+  // row are plain wall (tilework.js takes its base band, parapet and the wall above a one-storey door from there).
+  const PXM = 128 / 2.9, SILL = 128 - 0.95 * PXM, WH = 1.2 * PXM;
+  const pane = (xc, wm, bay, o = {}) => {                                         // a window wm metres wide, its middle at xc px, on a bay of `bay` metres (BW px)
+    const w = wm * BW / bay, x = xc - w / 2, y = SILL - WH, h = WH;
+    if (lit) { win(x, y, w, h, o); return; }
+    g.fillStyle = '#c9c2b4'; g.fillRect(x - 6, SILL + 3, w + 12, 3);                 // the sill's shadow
+    g.fillStyle = o.frame || '#f4f2ec'; g.fillRect(x - 4, y - 4, w + 8, h + 8);      // the frame
+    g.fillStyle = '#e8e3d8'; g.fillRect(x - 7, SILL + 1, w + 14, 4);                 // the sill
+    glassDay(x, y, w, h, '#52687a', '#a3b8c6');
+    g.fillStyle = 'rgba(255,255,255,0.10)'; g.beginPath(); g.moveTo(x + w * 0.15, y + h); g.lineTo(x + w * 0.45, y); g.lineTo(x + w * 0.6, y); g.lineTo(x + w * 0.3, y + h); g.fill();   // a reflection
+    if (o.curtain) { g.fillStyle = o.curtain; g.fillRect(x, y, w * 0.28, h); g.fillRect(x + w * 0.72, y, w * 0.28, h); }
+    g.fillStyle = o.frame || '#f4f2ec'; if (wm > 1.5) g.fillRect(x + w / 2 - 2, y, 4, h); g.fillRect(x, y + h * 0.42, w, 3);   // a mullion on the wider ones, a transom
+  };
+  row(22, '#f1eee6', b => { pane(128, [1.8, 1.2, 2.4, 1.8][b], 4.2, { on: 0.55, curtain: b === 1 ? 'rgba(236,228,206,0.85)' : null }); line(0, 120, BW, 8, '#d3cdc1'); });
+  row(23, '#f1eee6', b => { if (b % 2 === 0) pane(128, [1.2, 0, 1.8, 0][b], 4.2, { on: 0.4, curtain: b === 2 ? 'rgba(230,222,200,0.85)' : null }); });
+  row(24, '#eeebe3', b => { pane(128, [1.8, 1.2, 1.8, 2.4][b], 3.6, { on: 0.5, curtain: b === 3 ? 'rgba(234,226,204,0.85)' : null }); line(0, 120, BW, 8, '#cdc8bc'); });
+  row(25, '#eeebe3', b => { pane(128, [1.8, 2.4, 1.2, 1.8][b], 3.6, { on: 0.45, curtain: (b === 0 || b === 2) ? 'rgba(232,224,202,0.85)' : null }); });
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = THREE.RepeatWrapping; t.wrapT = THREE.ClampToEdgeWrapping; t.anisotropy = 8; t.name = lit ? 'facades lit' : 'facades';
   return t;
 }
@@ -108,22 +128,58 @@ function palmGeo() {
   }
   return mergeGeos(parts);
 }
-export function carGeo(wheels) {
-  /* a parked saloon, plain: the body, the glass house (dark all round, the roof in the body's colour), four wheels.
-     It stands along z with its nose to −z; white, so that each one's own colour tints it. */
-  const pos = [], col = [], body = [1, 1, 1], glass = [0.05, 0.065, 0.08], tyre = [0.03, 0.03, 0.03], dark = [0.3, 0.3, 0.3];
+/* (round 9, sides) the cars that stand at kerbs and in drives (never the car driven on a route, never his own car):
+   four plain shapes with a car's proportions — a saloon, a hatchback, a sport-utility, a pick-up — each a body with a
+   bonnet, a cabin with glass all round and pillars in the body's colour, a boot or a tail or a bed, four wheels under
+   arches, lamps as plain panels (pale in front, red behind). No badge, no grille of a make, no plate. White: each car's
+   own colour tints it. Along z, nose to −z. CAR_SHAPES[kind] = [length, width, sill, belt, roof, bonnet's end, cabin
+   from, cabin to, glass top inset, bed?] (metres; GUESSED from memory of such cars). */
+export const CAR_SHAPES = [
+  [4.75, 1.8, 0.22, 0.86, 1.43, -1.25, -0.75, 1.15, 0.16, 0],    // 0 a saloon
+  [4.15, 1.76, 0.22, 0.88, 1.46, -1.15, -0.6, 1.95, 0.14, 0],    // 1 a hatchback
+  [4.7, 1.88, 0.32, 1.02, 1.75, -1.2, -0.75, 2.2, 0.1, 0],       // 2 a sport-utility
+  [5.35, 1.9, 0.36, 1.06, 1.86, -1.55, -1.05, 0.55, 0.08, 1]     // 3 a pick-up: its cab, then an open bed
+];
+export function carShape(kind, wheels) {
+  const [Ln, Wd, sill, belt, roof, bon, c0, c1, ins, bed] = CAR_SHAPES[kind], hl = Ln / 2, hw = Wd / 2;
+  const pos = [], col = [], body = [1, 1, 1], glass = [0.09, 0.115, 0.135], tyre = [0.035, 0.035, 0.035], arch = [0.06, 0.06, 0.06], lampF = [1.6, 1.58, 1.5], lampR = [0.55, 0.05, 0.04], dark = [0.25, 0.25, 0.26];
   const quad = (a, b, c, d, k) => { for (const p of [a, b, c, a, c, d]) { pos.push(...p); col.push(...k); } };
-  const hexa = (lo, hi, sides, top) => {                                        // lo, hi: four corners each, the same way round seen from above
-    for (let i = 0; i < 4; i++) { const j = (i + 1) % 4; quad(lo[i], hi[i], hi[j], lo[j], sides); }
-    quad(hi[0], hi[3], hi[2], hi[1], top);
-  };
+  const hexa = (lo, hi, sides, top) => { for (let i = 0; i < 4; i++) { const j = (i + 1) % 4; quad(lo[i], hi[i], hi[j], lo[j], sides); } quad(hi[0], hi[3], hi[2], hi[1], top); };
   const ring = (w, z0, z1, y) => [[-w, y, z0], [w, y, z0], [w, y, z1], [-w, y, z1]];
-  hexa(ring(0.89, -2.28, 2.28, 0.22), ring(0.89, -2.28, 2.28, 0.84), body, body);
-  hexa(ring(0.84, -0.75, 1.75, 0.84), ring(0.7, -0.15, 1.2, 1.4), glass, body);
-  if (wheels) for (const [x, z] of [[-0.8, -1.42], [0.8, -1.42], [-0.8, 1.38], [0.8, 1.38]]) hexa(ring(0.13, -0.32, 0.32, 0).map(p => [p[0] + x, p[1], p[2] + z]), ring(0.13, -0.32, 0.32, 0.64).map(p => [p[0] + x, p[1], p[2] + z]), tyre, tyre);
-  quad([-0.8, 0.5, -2.285], [-0.8, 0.66, -2.285], [0.8, 0.66, -2.285], [0.8, 0.5, -2.285], dark);
+  // the lower body: nose and tail drop a little from the belt (a bonnet, a boot)
+  hexa(ring(hw, -hl, hl, sill), [[-hw + 0.04, belt - 0.08, -hl], [hw - 0.04, belt - 0.08, -hl], [hw - 0.03, belt - 0.04, hl], [-hw + 0.03, belt - 0.04, hl]], body, body);
+  hexa([[-hw + 0.04, belt - 0.08, -hl], [hw - 0.04, belt - 0.08, -hl], [hw - 0.03, belt - 0.04, hl], [-hw + 0.03, belt - 0.04, hl]], ring(hw, -hl + 0.12, hl - 0.06, belt), body, body);
+  // the cabin: glass all round, sloped at the front (and the back), the roof in the body's colour
+  const w0 = hw - 0.05, w1 = hw - 0.05 - ins, f1 = c0 + (roof - belt) * 0.95, r1 = kind === 0 ? c1 - (roof - belt) * 0.8 : c1 - 0.12;
+  hexa(ring(w0, c0, c1, belt), ring(w1, f1, r1, roof), glass, body);
+  for (const sg of [-1, 1]) {                                                       // pillars: B between the doors, C at the back, in the body's colour
+    const pz = (f1 + r1) / 2 - 0.1; quad([sg * (w0 + 0.006), belt, pz - 0.06], [sg * (w1 + 0.006), roof, pz - 0.06], [sg * (w1 + 0.006), roof, pz + 0.06], [sg * (w0 + 0.006), belt, pz + 0.06], body);
+    quad([sg * (w0 + 0.006), belt, c1 - 0.02], [sg * (w1 + 0.006), roof, r1 - 0.01], [sg * (w1 + 0.006), roof, r1 + 0.02], [sg * (w0 + 0.006), belt, c1 + 0.02], body);
+  }
+  if (bed) {                                                                        // a pick-up's bed: its sides and tailgate, the floor dark
+    const z0b = c1 + 0.08, z1b = hl - 0.02, yb = belt + 0.08;
+    for (const sg of [-1, 1]) hexa([[sg * hw - 0.04, belt, z0b], [sg * hw, belt, z0b], [sg * hw, belt, z1b], [sg * hw - 0.04, belt, z1b]].map(p => [p[0], p[1], p[2]]), [[sg * hw - 0.04, yb, z0b], [sg * hw, yb, z0b], [sg * hw, yb, z1b], [sg * hw - 0.04, yb, z1b]], body, body);
+    quad([-hw, belt + 0.002, z0b], [-hw, belt + 0.002, z1b], [hw, belt + 0.002, z1b], [hw, belt + 0.002, z0b], dark);
+  }
+  // lamps and the bumpers' dark line
+  quad([-hw + 0.1, belt - 0.32, -hl - 0.003], [-hw + 0.1, belt - 0.16, -hl - 0.003], [-hw + 0.42, belt - 0.16, -hl - 0.003], [-hw + 0.42, belt - 0.32, -hl - 0.003], lampF);
+  quad([hw - 0.42, belt - 0.32, -hl - 0.003], [hw - 0.42, belt - 0.16, -hl - 0.003], [hw - 0.1, belt - 0.16, -hl - 0.003], [hw - 0.1, belt - 0.32, -hl - 0.003], lampF);
+  quad([hw - 0.1, belt - 0.3, hl + 0.003], [hw - 0.1, belt - 0.14, hl + 0.003], [hw - 0.4, belt - 0.14, hl + 0.003], [hw - 0.4, belt - 0.3, hl + 0.003], lampR);
+  quad([-hw + 0.4, belt - 0.3, hl + 0.003], [-hw + 0.4, belt - 0.14, hl + 0.003], [-hw + 0.1, belt - 0.14, hl + 0.003], [-hw + 0.1, belt - 0.3, hl + 0.003], lampR);
+  quad([-hw, sill + 0.02, -hl - 0.004], [-hw, sill + 0.16, -hl - 0.004], [hw, sill + 0.16, -hl - 0.004], [hw, sill + 0.02, -hl - 0.004], dark);
+  quad([hw, sill + 0.02, hl + 0.004], [hw, sill + 0.16, hl + 0.004], [-hw, sill + 0.16, hl + 0.004], [-hw, sill + 0.02, hl + 0.004], dark);
+  if (wheels) {
+    const r = kind >= 2 ? 0.38 : 0.32, zf = -hl + (kind === 3 ? 1.05 : 0.95), zr = hl - (kind === 3 ? 1.05 : 0.9);
+    for (const z of [zf, zr]) for (const sg of [-1, 1]) {
+      hexa(ring(0.11, -r, r, 0).map(p => [p[0] + sg * (hw - 0.13), p[1], p[2] + z]), ring(0.11, -r * 0.9, r * 0.9, 2 * r).map(p => [p[0] + sg * (hw - 0.13), p[1], p[2] + z]), tyre, tyre);
+      quad([sg * (hw + 0.004), sill, z + sg * (r + 0.06)], [sg * (hw + 0.004), 2 * r + 0.05, z + sg * (r * 0.6)], [sg * (hw + 0.004), 2 * r + 0.05, z - sg * (r * 0.6)], [sg * (hw + 0.004), sill, z - sg * (r + 0.06)], arch);   // the arch's shadow
+    }
+  }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); g.computeVertexNormals(); return g;
 }
+/** a parked car's shape by its place (the same at every visit): saloons 40 %, hatchbacks 20, sport-utilities 28, pick-ups 12 */
+export const carKindAt = (x, z) => { const h = (Math.imul(Math.round(x * 10) | 0, 73856093) ^ Math.imul(Math.round(z * 10) | 0, 19349663)) >>> 0, v = h % 100; return v < 40 ? 0 : v < 60 ? 1 : v < 88 ? 2 : 3; };
+export function carGeo(wheels) { return carShape(0, wheels); }   // (the hand-built places' parked cars: a saloon)
 function stopTexture() {
   const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d');
   const oct = (r, col) => { g.fillStyle = col; g.beginPath(); for (let k = 0; k < 8; k++) { const a = Math.PI / 8 + k * Math.PI / 4; g[k ? 'lineTo' : 'moveTo'](64 + r * Math.cos(a), 64 + r * Math.sin(a)); } g.closePath(); g.fill(); };
@@ -164,7 +220,7 @@ export function setupTiles(scene, o) {
     car: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.42, metalness: 0.25 }),
   };
   for (const k of ['road', 'marks']) M[k].userData.noCast = true;
-  const G = { treeHi: treeFarUnit(26), treeLo: treeFarUnit(14), palm: palmGeo(), carHi: carGeo(true), carLo: carGeo(false), lamp: new THREE.CircleGeometry(0.108, 10), stop: new THREE.PlaneGeometry(0.76, 0.76), glow: new THREE.PlaneGeometry(0.62, 0.3).rotateX(Math.PI / 2), tlamp: new THREE.BoxGeometry(1.2, 0.1, 0.22) };
+  const G = { treeHi: treeFarUnit(26), treeLo: treeFarUnit(14), palm: palmGeo(), carHi: carGeo(true), carLo: carShape(0, false), carNear: [0, 1, 2, 3].map(k => carShape(k, true)), lamp: new THREE.CircleGeometry(0.108, 10), stop: new THREE.PlaneGeometry(0.76, 0.76), glow: new THREE.PlaneGeometry(0.62, 0.3).rotateX(Math.PI / 2), tlamp: new THREE.BoxGeometry(1.2, 0.1, 0.22) };
   const TREE_TINT = ['#ffffff', '#e6f0d8', '#f2ead0', '#d8ecd8', '#fff4d6', '#e0e6c8'].map(c => new THREE.Color(c));
   /* Near the eye a tree is drawn leaf by leaf and a palm gets its head of leaves (engine/plants.js): one pool of
      instances for each kind, filled from the squares' own lists with what stands within NEAR metres; a tree taken into
@@ -181,7 +237,7 @@ export function setupTiles(scene, o) {
       if (t.trees && (close || t.hid)) {
         const tr = t.treeData, nt = tr.length / 6; let hid = false;
         for (let k = 0; k < nt; k++) {
-          const wx = ox + tr[6 * k], wz = oz + tr[6 * k + 1], sp = (tr[6 * k + 5] >> 4) & 3;
+          const wx = ox + tr[6 * k], wz = oz + tr[6 * k + 1], sp = (tr[6 * k + 5] >> 4) & 7;
           if (close && (wx - x) ** 2 + (wz - z) ** 2 < NEAR * NEAR && n[sp] < POOL) {
             const s = tr[6 * k + 2]; dummy.position.set(wx, 0, wz); dummy.scale.set(s, s * tr[6 * k + 4], s); dummy.rotation.set(0, tr[6 * k + 3], 0); dummy.updateMatrix();
             nearTrees[sp].setMatrixAt(n[sp], dummy.matrix); nearTrees[sp].setColorAt(n[sp], TREE_TINT[tr[6 * k + 5] & 15]); n[sp]++; t.trees.setMatrixAt(k, ZERO); hid = true;
@@ -317,17 +373,20 @@ export function setupTiles(scene, o) {
     add('conc', M.conc, true, true, true); add('walls', M.walls, true, true, true);
     const inst = (geo, mat, n, each, cast) => { if (!n) return null; const m = new THREE.InstancedMesh(geo, mat, n); for (let k = 0; k < n; k++) { each(k); dummy.updateMatrix(); m.setMatrixAt(k, dummy.matrix); } m.castShadow = cast; m.receiveShadow = false; m.matrixAutoUpdate = false; m.frustumCulled = true; m.computeBoundingSphere(); grp.add(m); return m; };
     const tr = d.trees, nt = tr.length / 6;                                        // each: x, z, its crown's radius, its turn, how squat it is, its tint (0…15) + 16 × its kind
-    t.treeAt = k => { const s = tr[6 * k + 2], B = BLOBS[(tr[6 * k + 5] >> 4) & 3]; dummy.position.set(tr[6 * k], 0, tr[6 * k + 1]); dummy.scale.set(s * B[0], s * tr[6 * k + 4] * B[1], s * B[2]); dummy.rotation.set(0, tr[6 * k + 3], 0); };
+    t.treeAt = k => { const s = tr[6 * k + 2], B = BLOBS[(tr[6 * k + 5] >> 4) & 7]; dummy.position.set(tr[6 * k], 0, tr[6 * k + 1]); dummy.scale.set(s * B[0], s * tr[6 * k + 4] * B[1], s * B[2]); dummy.rotation.set(0, tr[6 * k + 3], 0); };
     t.trees = inst(G.treeLo, plantMaterial(), nt, t.treeAt, true);
-    if (t.trees) { for (let k = 0; k < nt; k++) t.trees.setColorAt(k, col.copy(TREE_TINT[tr[6 * k + 5] & 15]).multiply(FAR[(tr[6 * k + 5] >> 4) & 3])); t.trees.name = 'trees'; t.treeData = tr; }
+    if (t.trees) { for (let k = 0; k < nt; k++) t.trees.setColorAt(k, col.copy(TREE_TINT[tr[6 * k + 5] & 15]).multiply(FAR[(tr[6 * k + 5] >> 4) & 7])); t.trees.name = 'trees'; t.treeData = tr; }
     const pa = d.palms, np = pa.length / 5;
     t.palmAt = k => { dummy.position.set(pa[5 * k], 0, pa[5 * k + 1]); dummy.scale.set(1, pa[5 * k + 2], 1); dummy.rotation.set(0, pa[5 * k + 3], pa[5 * k + 4] * 0.08); };
     t.palms = inst(G.palm, M.palm, np, t.palmAt, true);
     if (t.palms) { t.palms.name = 'palms'; t.palmData = pa; }
     nearAt.dirty = true;
-    const cr = d.cars, nc = cr.length / 4;
-    t.cars = inst(G.carLo, M.car, nc, k => { dummy.position.set(cr[4 * k], 0, cr[4 * k + 1]); dummy.scale.set(1, 1, 1); dummy.rotation.set(0, -Math.PI / 2 - cr[4 * k + 2], 0); }, false);
+    const cr = d.cars, nc = cr.length / 4, carAt = k => { dummy.position.set(cr[4 * k], 0, cr[4 * k + 1]); dummy.scale.set(1, 1, 1); dummy.rotation.set(0, -Math.PI / 2 - cr[4 * k + 2], 0); };
+    t.cars = inst(G.carLo, M.car, nc, carAt, false);
     if (t.cars) { for (let k = 0; k < nc; k++) t.cars.setColorAt(k, CAR_TINT[cr[4 * k + 3] % CAR_TINT.length]); t.cars.name = 'parked cars'; }
+    // (round 9, sides) near the eye each parked car its own shape (four instanced meshes); beyond, the one plain shape above
+    t.carsNear = [0, 1, 2, 3].map(kind => { const ks = []; for (let k = 0; k < nc; k++) if (carKindAt(cr[4 * k], cr[4 * k + 1]) === kind) ks.push(k);
+      const m = inst(G.carNear[kind], M.car, ks.length, q => carAt(ks[q]), true); if (m) { ks.forEach((k, q) => m.setColorAt(q, CAR_TINT[cr[4 * k + 3] % CAR_TINT.length])); m.name = 'parked cars near'; m.visible = false; } return m; }).filter(Boolean);
     const sp = d.stops, ns = sp.length / 4;
     const stops = inst(G.stop, M.stop, ns, k => { dummy.position.set(sp[4 * k], sp[4 * k + 1], sp[4 * k + 2]); dummy.scale.set(1, 1, 1); dummy.rotation.set(0, Math.PI / 2 - sp[4 * k + 3], 0); }, false);
     if (stops) stops.name = 'stop signs';
@@ -401,7 +460,7 @@ export function setupTiles(scene, o) {
         const dx = Math.max(t.i * T - x, 0, x - (t.i + 1) * T), dz = Math.max(t.j * T - z, 0, z - (t.j + 1) * T), d = Math.hypot(dx, dz);
         if (t.marks) t.marks.visible = d < 330;
         if (t.trees) { const g = d < 140 ? G.treeHi : G.treeLo; if (t.trees.geometry !== g) t.trees.geometry = g; }
-        if (t.cars) { const g = d < 90 ? G.carHi : G.carLo; if (t.cars.geometry !== g) { t.cars.geometry = g; t.cars.castShadow = d < 90; } t.cars.visible = d < 620; }
+        if (t.cars) { const near = d < 90 && t.carsNear && t.carsNear.length; t.cars.visible = d < 620 && !near; if (t.carsNear) for (const m of t.carsNear) m.visible = !!near; }
         if (t.heads) { t.heads.visible = d < 420; if (sig !== lastSig && d < 420) paintSignals(t); }
       }
       lastSig = sig;

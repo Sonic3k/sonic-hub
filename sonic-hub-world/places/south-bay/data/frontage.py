@@ -49,6 +49,10 @@ T = 500.0
 KINDS = ['house', 'apartments', 'glass tower', 'office', 'industrial shed', 'shop', 'parking structure', 'hotel', 'roof only',
          'terraced home', 'strip mall', 'petrol kiosk', 'big store', 'utility shed', 'garage', 'plain']
 K = {n: i for i, n in enumerate(KINDS)}
+STOREY = SEEN.get('storeys', {})                                     # (round 9, sides) the storey's height by kind, a flat roof's parapet, a half-sunk garage's part above ground: DATA (frontage_seen.json `storeys`)
+STOREY_H = {K[k]: v for k, v in STOREY.get('height', {}).items() if k in K}
+PARAPET = STOREY.get('parapet', 0.0); HALF_LEVEL = STOREY.get('half_level', 1.2)
+STOREY_RULE = os.environ.get('STOREY_RULE', '1') == '1'             # (round 9, sides) storeys guessed from the walls' top / the kind's storey height — ON (the conductor, 14/12 07:16); STOREY_RULE=0: off
 SEEN_KIND = {'house': 0, 'apartments': 1, 'office': 3, 'industrial': 4, 'shop': 5, 'strip mall': 10, 'big store': 12, 'terraced': 9}
 ROOFS = ['flat', 'hipped', 'gabled', 'skillion', 'pyramidal', 'mansard']
 MAP_ROOF = {'flat': 0, 'hipped': 1, 'hipped-and-gabled': 1, 'hipped_and_gabled': 1, 'half-hipped': 1, 'side_hipped': 1, 'crosspitched': 1,
@@ -124,7 +128,7 @@ class Frontage:
             names = st['street'] if isinstance(st['street'], list) else [st['street']]
             idx = [i for i, (cls, name, wid) in enumerate(stag) if name in names and all(a0 <= ll(*q)[0] <= a1 and o0 <= ll(*q)[1] <= o1 for q in segs[i].coords)]
             self.stretch_lines.append((st, idx))
-        self.audit = collections.Counter()
+        self.audit = collections.Counter(); self.disagree = []
 
     # ── the facts of one building ──
     def landuse(self, g):
@@ -262,11 +266,18 @@ class Frontage:
             if v in pal: return int(pal[v][r['seed'] % len(pal[v])][1:], 16)
             return rgb(v)
         if row.get('kind') in K: r['kind'], r['why'] = K[row['kind']], 'row: ' + why; self.facts(r)       # (its kind's own numbers first, then the row's)
-        if row.get('storeys'): r['levels'], r['levels_src'] = int(row['storeys']), 'row: ' + why
+        if row.get('storeys'):
+            r['levels'], r['levels_src'] = int(row['storeys']), 'row: ' + why
+            if r['kind'] in STOREY_H:                                             # (round 9, sides) a row's storeys give the height with them: base + storeys × the kind's storey + the roof's edge
+                r['base'] = float(row.get('base', HALF_LEVEL if 'ramp' in row.get('parts', ()) else 0.0))
+                r['h_row'] = r['base'] + r['levels'] * STOREY_H[r['kind']]
+                r['h_src'] = 'row: base %.1f + %d × %.1f m (%s)' % (r['base'], r['levels'], STOREY_H[r['kind']], why[:40])
         if row.get('roof') in ROOFS: r['roof'], r['roof_src'] = ROOFS.index(row['roof']), 'row: ' + why
         if row.get('roof_colour') and col(row['roof_colour']) >= 0: r['roof_rgb'], r['roof_rgb_src'] = col(row['roof_colour']), 'row: ' + why
         if row.get('walls') and col(row['walls']) >= 0: r['wall_rgb'], r['wall_rgb_src'] = col(row['walls']), 'row: ' + why
         if row.get('parts'): r['parts'] = [p for p in row['parts'] if p in PART_BIT]
+        if row.get('trim') and col(row['trim']) >= 0: r['trim_rgb'] = col(row['trim'])
+        if row.get('balcony'): r['balcony'] = row['balcony']
         if row.get('name'): r['row_name'] = row['name']
         self.audit['buildings as seen from the street, by a row of their own'] += 1
 
@@ -351,7 +362,16 @@ class Frontage:
             eave = max(2.5, h - pitch * min(short, 16.0) / 2)
         elif r['roof'] == 3 and r['h_src'] == 'map': eave = max(2.5, h - 1.0)
         elif r['roof'] == 5: eave = max(3.0, h - 1.1)
-        r['eave'] = eave
+        par = PARAPET if (r['roof'] == 0 and k in STOREY_H and STOREY_H) else 0.0
+        if r.get('h_row') is not None:                                            # (round 9, sides) the row's storeys: the walls' top is base + storeys × storey (+ a flat roof's parapet)
+            top = r['h_row'] + par; mtop = eave
+            if abs(top - mtop) > 1.5: self.audit['heights a row and the map disagree on by more than 1.5 m (for the survey)'] += 1; self.disagree.append([r['id'], r.get('name', ''), round(mtop, 1), round(top, 1), r['levels']])
+            eave = top
+        elif STOREY_RULE and k in STOREY_H and r['levels_src'].startswith('guess'):
+            n_ = max(1, int(round((eave - par) / STOREY_H[k])))
+            if n_ != r['levels']: self.audit['storeys guessed again from the walls\' top (the proportion rule) · map'] += 1; self.audit['storeys guessed again from the walls\' top: %s %d -> %d · map' % (KINDS[k], r['levels'], n_)] += 1; r['storeys_changed'] = (r['levels'], n_)
+            r['levels'], r['levels_src'] = n_, 'guess: the walls\' top %.1f m%s / %.1f m a storey' % (eave, ' less a %.1f m parapet' % par if par else '', STOREY_H[k])
+        r['eave'] = eave; r['parapet'] = par
         flags = 0
         if k == 0 and r['landuse'] in ('residential', None) and r['area'] > 95 and r['levels'] <= 2: flags |= 2
         if k == 1: flags |= 4
@@ -386,11 +406,15 @@ class Frontage:
             nm = t.setdefault('nm', [])
             for b, bx in zip(t['b'], t['bx']):
                 r = self.rows[bx[-1]]; r['built'] = True; c2 = incor(r['x'], r['z']); r['corr'] = c2
+                if c2 and r.get('storeys_changed'): A['storeys guessed again from the walls\' top: %s %d -> %d · corridor' % ((KINDS[r['kind']],) + r['storeys_changed'])] += 1; A['storeys guessed again from the walls\' top (the proportion rule) · corridor'] += 1
                 kinds_m[r['kind']] += 1
                 if c2: kinds_c[r['kind']] += 1
                 detail = bool(cor and cor.contains(SPoint(r['x'], r['z'])))
                 if detail:
                     bx[7] |= 1; fe, sb = self.front(r); bx[5] = fe; bx[8] = int(round(max(0.0, min(15.0, sb - 2.2)) * 10))
+                    if STOREY_H and r['kind'] in STOREY_H:                         # (round 9, sides) the door's place (0…1000 along the front, ONE place: the builder draws it, the lot's path meets it), the base and the parapet (dm)
+                        r['door'] = self.door_at(r, fe, bx)
+                        bx[-1:-1] = [int(round(r['door'] * 1000)) if r['door'] is not None else -1, int(round(r.get('base', 0.0) * 10)), int(round(r.get('parapet', 0.0) * 10)), r.get('trim_rgb', -1), 1 if r.get('balcony') == 'panels' else 0]   # (… and the row's trim colour, -1 by seed; its balconies' rails 0 or panels 1)
                     r['front'] = fe
                     bs = self.boards(r) if r['kind'] not in (0, 9, 14, 8) else []       # (a home's name is no board; a canopy carries none)
                     if bs:
@@ -444,7 +468,7 @@ class Frontage:
         self.audit.update(A)
         self.by_kind = dict(map={KINDS[k]: v for k, v in sorted(kinds_m.items())}, corridor={KINDS[k]: v for k, v in sorted(kinds_c.items())})
         self.write_table()
-        return dict(audit={k: v for k, v in sorted(self.audit.items())}, kinds=self.by_kind, detail_m=DETAIL_M, standing_at=self.where)
+        return dict(audit={k: v for k, v in sorted(self.audit.items())}, kinds=self.by_kind, detail_m=DETAIL_M, standing_at=self.where, **({'heights_disagree': self.disagree} if self.disagree else {}))
 
     def before(self):
         """the same audits by the rule before round 7 (world.py bkind, and the page's roof: hipped only over a house's
@@ -630,6 +654,20 @@ class Frontage:
             if len(run) > 40: flush(); run.append(b)
         flush()
 
+    def door_at(self, r, fe, bx):
+        """(round 9, sides) where along its front edge (0…1) a home's or a block's door stands — the rule tilework.js used
+        for a house (beside the garage door, by its seed), a block's at the front's middle (GUESSED: a central entry); a
+        terraced home's several doors stay the builder's own (None)"""
+        q = r['q']; n = len(q); a, b = q[fe], q[(fe + 1) % n]; L = math.hypot(b[0] - a[0], b[1] - a[1])
+        if L < 2: return None
+        if r['kind'] == 1: return 0.5
+        if r['kind'] != 0: return None
+        hh = (r['seed'] * 2654435761) & 0xffffffff; side = (hh >> 3) & 1
+        garage = (bx[7] & 2) and L > 7; gw = (4.9 if L > 15 else 2.75) if garage else 0.0; gs = (0.9 if side else L - 0.9 - gw) if garage else 0.0
+        s0 = (gs + gw + 0.6 if side else 0.6) if garage else 0.6; s1 = (L - 0.6 if side else gs - 0.6) if garage else L - 0.6
+        if s1 - s0 < 1.2: return None
+        return (s0 + (s1 - s0) * (0.3 + ((hh >> 5) % 40) / 100)) / L
+
     def lot_fronts(self, tiles, G, incor, A):
         """(round 9, sides) THE LOT'S FRONT: frontage_seen.json `lots` {map id: row} — what lies between the walk's back
         and the building's front edge: `ground` lawn / bed / paving; `bed` m of planted bed along the wall; `path` (0…1
@@ -659,6 +697,7 @@ class Frontage:
             P = lambda s_, o_: (a[0] + ux * s_ + ox * o_, a[1] + uz * s_ + oz * o_)
             quad = lambda s0, s1, o0, o1: SPolygon([P(s0, o0), P(s1, o0), P(s1, o1), P(s0, o1)])
             cuts = []
+            if row.get('path') == 'door': row = dict(row, path=r.get('door'))           # (round 9, sides: the path meets the builder's door — one place)
             if row.get('path') is not None: sp = float(row['path']) * L; cuts.append((quad(sp - 0.6, sp + 0.6, 0, d), 2, 'path'))
             if row.get('drive'): sd = float(row['drive']['at']) * L; w = float(row['drive'].get('w', 3.0)); cuts.append((quad(sd - w / 2, sd + w / 2, 0, d), 2, 'drive'))
             bed = min(float(row.get('bed', 0.0)), d)

@@ -191,3 +191,98 @@ row, no lot row (nothing seen).
   low sign are plain); the tiles' name boards (tilework.js letters(): its right-hand direction (o.z, −o.x) is the
   viewer's right for a face turned to o) read right — "7-ELEVEN" on EN-54 seen from Emerald's south walk; the pylon
   signs carry their own letters on each face (the same rule).
+
+## 6. Run 3 (sides-run3.md, the conductor 14/12 07:10; his word on the storeys rule 07:16)
+
+### A. Proportion — a storey is 2.9 m
+- Data: frontage_seen.json `storeys` {height by kind (apartments, house, terraced home: 2.9), parapet 0.5, half level
+  1.2} — guess, from memory (9 ft 6 in).
+- A ROW's storeys give the height: walls' top = base (1.2 where the row names a half-sunk garage — `ramp` — or its
+  own `base`) + storeys × 2.9 (+ the parapet on a flat roof). The map's height stays beside; where they differ by more
+  than 1.5 m the building is listed for the survey (index.json frontage.heights_disagree).
+- The map-wide rule (ON on the conductor's word): a house's, terraced home's or block's storeys guessed from the map
+  were round(height to the ridge / 3.0); now max(1, round((walls' top − parapet) / 2.9)), the walls' top being the
+  eaves tile_row already works out (a pitched roof's ridge less its rise; a flat roof's height). The walls do not move.
+  My estimate before turning it on (main's table, eaves guessed): 21 777 of 40 234 change map-wide, 340 of 580 such in
+  the corridor's 1 312 buildings (26 %); the bake's own counts below.
+- tilework.js: a home or block near a route whose bake wrote its door/base/parapet (bx[12–16]) lays its storeys
+  between a base and a parapet, each floor storey-high, on its own façade rows: windows of 1.2 m glass on a sill
+  0.95 m over the floor, widths 1.2 / 1.8 / 2.4 m by bay.
+
+### B. The front every home and block has (detail only: frontage.py rule F)
+- Already: balconies (slabs), garage doors, doors (a panel), sign boards, roof shapes, fences/walls/hedges.
+- Added (each a parameter with a plain default by kind and a seed): window frames (light), sills with their shadow,
+  glass with the sky's tone and a reflection, a pale curtain in some bays, a mullion on the wider ones; a door with a
+  frame (the row's `trim`, else one of three by seed), two panels, a stoop (or steps up to a base), a small lamp —
+  at the door's place the bake writes (bx[12]: a house's by the rule tilework used, beside its garage; a block's at
+  its front's middle, guess); the roof's edge: a fascia band at a flat roof's parapet in the trim's colour; a darker
+  base band 0.45 m (half the buildings, by seed); a long block's walls in two or three tints of its colour; balcony
+  rails as iron (top and bottom rail, pickets 0.25 m) unless the row says `balcony: panels`. Not now: downpipes,
+  meter boxes, wall lamps.
+
+### C. Parked cars (tiles.js carShape; one rule for every parked car; the driven car and his own car untouched)
+- Four shapes: saloon (4.75 m), hatchback (4.15), sport-utility (4.7, high), pick-up (5.35, a cab and an open bed);
+  each a body with bonnet and boot, a glass house with B and C pillars in the body's colour, wheels under dark
+  arches, pale front lamps and red rear lamps, a dark bumper line. No badge, grille or plate. Colours as before
+  (white, silver, black, greys, a blue, a red, a beige, a green). The shape by place (carKindAt: 40 / 20 / 28 / 12 %).
+- Two levels: the page already switched a parked car's geometry by the tile's distance (90 m); now within 90 m four
+  instanced meshes (a shape each, +3 draw calls a near tile), beyond one plain saloon without wheels (as before).
+  The hand-built places' parked cars (Amie, Anza, Phở Huế Ơi, the garage) take the saloon.
+
+### D. The path to the door, the drive's width
+- Lot rows may say `path: door`: the path meets the door the builder draws (one place). Slice 1's 27 lot rows now
+  carry it (guess, as their door is).
+- drives rows with `way` give that map way's apron its `width`: the Amie home's two drives SEEN — Emerald 6.0 m (it
+  was 6.4 in DRIVES), Amie 7.0 m (it was 2 × half width + 1.4).
+
+### E. Tree forms
+- The kit had: fig (a wide spreading broadleaf), round (round-headed), gum (tall eucalyptus), the fan palm (tall and
+  thin by its height). Added: upright (a narrow upright broadleaf), cypress (a dark column), flowering (a small
+  spreading tree in bloom, purple). Not yet: a feather palm, a thick date palm, a pine (each needs its own crown
+  geometry in plants.js — fronds on a feather rachis, a heavy crown on a thick trunk, tiers of needle sprays — and a
+  far blob; about a day's work each to look right). No slice-1 tree was changed.
+
+### F. The shops' band by tenant
+- The texture cannot know tenants (one sheet for all). So the band is now geometry over the shop's ground row when it
+  is one storey: the row's glass part from the sheet, the band (its top 30/128) a strip in ONE plain BOARDS colour
+  (not the cream) chosen by the building's seed; a strip mall, or a building with several names, gives each tenant
+  its own colour along its front edge (as many as its names, at least two), its other walls the first tenant's.
+  A two-storey shop keeps the sheet's slate band.
+
+### The delivered bake of run 3 (world-7, 0c79382c) against main
+- Files: 161 of 248 differ (every tile with a home or a block near a route: bx gains door, base, parapet, trim,
+  balcony; storeys re-guessed map-wide). Held routes: main's six exactly. No audit worse; index keys that differ:
+  counts (cars at the kerb 26502 → 26500, red kerbs 34 m, street trees 66, trees moved off a roadway's edge 73 → 86,
+  ways cut 7 → 10, roads 4202 → 4205), feel of anza-amie and amie-anza-sau-nha (Amie's cuts, as in run 1),
+  frontage.audit (the counts below, lot fronts 27 rows / 131 areas, rows 6, heights disagreeing 3),
+  frontage.heights_disagree, standing (parked cars 73638 → 73636, trees moved 73 → 86), street_audit stretch rule
+  (358 → 359), streets (grass 1166 m, middle lines 472 m, corners at one width 3916 → 3910, ways joined 922 → 923),
+  index.tiles, xsec_steps (order only).
+- The storeys rule, the bake's own counts (map / corridor): 24 513 / 332 re-guessed — house 2→1 19 984 / 277,
+  house 3→2 2 763 / 24, house 4→3 136 / 2, house 2→3 39 / 0, terraced 3→2 788 / 12, terraced 2→1 76 / 1, terraced 3→1
+  20 / 0, flats 2→1 396 / 8, flats 3→2 255 / 7, flats 4→3 30 / 1, a few others.
+- Heights a row and the map disagree on (FOR THE SURVEY — count the floors, look for a podium): Castellana II (EN-67)
+  map 8.5 m, listing 2 storeys → 6.3 m; San Bonito (EN-74) map 10.2 m, 2 storeys over a half-sunk garage → 7.5 m;
+  The Mikado (ES-76) map 8.2 m (to its ridge), 2 storeys → 5.8 m to the eaves.
+- Frame (drive amie-hueoi + anza-amie, 60 / 60): amie-hueoi 228 calls / 784k → 231 / 1003k triangles; anza-amie
+  170 / 580k → 173 / 748k (ceiling 460 / 1.2 M). Tiles in node (8_18, 7_18, 8_17, 6_11): 140k → 171k triangles after
+  the pickets were made flat bars (217k with boxes). The rest is the cars' four shapes near the eye (~98 triangles a
+  car against ~62). Under the ceiling, but the heaviest frame on these routes rose by about a fifth.
+- LOOKED at (scratch pics/cmp-r3-a…d.png, main beside world-7, 18 h): the corridor's spots (Hawthorne at 190th, Inglewood
+  at Artesia, Inglewood in Lawndale, Anza north of Spencer, Nash, Hawthorne at Emerald): nothing worse — from the road
+  the houses there stand too far back to show the change. The houses on Amie between Spencer and Garnet now read as
+  one-storey houses (a door with its stoop, framed windows) — but the first build showed a one-storey home's window
+  stretched over a 4 m wall (the row stretched to the eaves): mended (the row at 2.9–3.1 m, plain wall above), the
+  pictures after it in pics/r3-final-*. Flats 2 → 1: three of the corridor's eight looked at — 442272925 (Hawthorne,
+  a long low block, map height 4.6 m, flat roof: one storey reads right with that height), 442283319 and 442322572
+  (Inglewood, 4.7 m): the map's heights are a single storey's; kept (the rule follows the map's height). The blocks
+  on Emerald: framed windows on sills, picket rails, the tuck-under bay, the stair and gallery, San Bonito two storeys
+  on a base with its garage mouth. STILL WRONG: San Bonito's walls end at 7.5 m where the map has 10.2 (the survey);
+  the cars read better close (lamps, pillars, sloped glass) but from 30 m are still plain boxes; the trees' new forms
+  stand nowhere yet (rows only).
+- The browser on world-7's build (with the one-storey mend): routes part 81/81; whole file 272/272 (Amie's frame at
+  most 199 calls / 931k triangles from above at night); wrongfaces 3 678 580 faces, 0 wrong. The two drives (60/60,
+  frame above) ran on the build just before the one-storey mend (a few quads a house).
+- Morning light (pics/cmp-r3-sang.png): the houses on Amie read as one-storey houses — framed windows at a storey's
+  height, a door with its frame, stoop and lamp, a darker base band; the blocks on Emerald with picket rails; the
+  turf, the trees, the double line; the cars close up show lamps, pillars and sloped glass.

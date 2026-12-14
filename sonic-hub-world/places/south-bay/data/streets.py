@@ -304,7 +304,7 @@ def laid_edge(r, d, s):
     if d < t0 and r['tz'][0]: return r['ee'][0][k] + (own - r['ee'][0][k]) * ease(max(0.0, d) / t0)
     if d > L - t1 and r['tz'][1]: return r['ee'][1][k] + (own - r['ee'][1][k]) * ease(max(0.0, L - d) / t1)
     return own
-def layout(W, roads, service, drives=(), median_w=None, islands=None, crosswalks=(), walks=None, medians_known=None, decks=(), centres=None):
+def layout(W, roads, service, drives=(), median_w=None, islands=None, crosswalks=(), walks=None, medians_known=None, decks=(), centres=None, drive_w=None):
     """→ what the streets are made of, and what the routes need to know of them:
       bands    [(kind, [(x, z, lx, lz, rx, rz)])]   strips: the road's own line under each point (to cut the strip into
                                             tiles by), then the strip's left and right edge there, looking along the
@@ -1324,7 +1324,7 @@ def layout(W, roads, service, drives=(), median_w=None, islands=None, crosswalks
         for e, n in enumerate(sv['nd']):
             if n not in use or n in jnode: continue
             for ri, k in use[n]:
-                r = roads[ri]; w = 2 * sv['hw'] + 1.4
+                r = roads[ri]; w = (drive_w or {}).get(sv['id'], 2 * sv['hw'] + 1.4)        # (round 9, sides: a drives row's width wins over the way's default)
                 for other in ([sv['p'][e + 1]] if e < m - 1 else []) + ([sv['p'][e - 1]] if e > 0 else []):
                     aprons[(ri, side_at(ri, k, other))].append((r['cl'][k] - w / 2, r['cl'][k] + w / 2)); audit['driveways'] += 1
     for name, (x, z), w in drives:                                                 # ways in that the map does not have
