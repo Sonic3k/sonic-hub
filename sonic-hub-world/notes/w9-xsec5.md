@@ -265,3 +265,12 @@ replayed with the detail of each open half metre; probe.py: a box build's carria
   the 19 crash cushions' barrels (each a cross of two segments in world.parapets) stand in the paved neutral area
   upstream of the rails' start at the nose — 356 segments; the rails alone 179. On main's tiles both readings give 399.
   Told to the conductor before delivery (NEED-CONDUCTOR 12:55); the reading is his to change.
+- c2's runs (its build): routes part 81/81; whole file (ROUTES=att-hueoi) 269/269; wrongfaces.mjs 0 of 3534651.
+- LOOKED, main's build beside c2's (scratch look2-gores.png, look2-exits.png; lists look2-main.json / look2-mine.json
+  made by mklist.py on each bake's routes): att-anza-1a s 1300, 2380, 3450 from above (50 m) and from his lane, the
+  Inglewood Ave and Hawthorne Blvd exits from above (60 m) and from the lane. From his lane at the three gores main and
+  c2 are the same picture. From above at s 2380 (the gore of (1949.6, −718.6)) the chevrons now run on over the paved
+  neutral area to the nose instead of stopping at a blue-grey wedge; beyond the nose the open V shows dark. At the
+  Inglewood exit the ramp's outer edge line now shows where its rail stands (it was missing); at the Hawthorne exit a
+  lighter patch beside the ramp's shoulder (the paved gore of the carried description, concrete) shows from the lane.
+  No EXIT panel stands (left, above).
