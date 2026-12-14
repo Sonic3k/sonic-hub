@@ -39,10 +39,6 @@ from shapely.ops import unary_union
 HERE = os.path.dirname(os.path.abspath(__file__))
 SEEN = json.load(open(os.path.join(HERE, 'frontage_seen.json')))
 SIDES_ON = os.environ.get('SIDES_ROWS', '1') == '1'
-STOREY = SEEN.get('storeys', {})                                     # (round 9, sides) the storey's height by kind, a flat roof's parapet, a half-sunk garage's part above ground: DATA (frontage_seen.json `storeys`)
-STOREY_H = {K[k]: v for k, v in STOREY.get('height', {}).items() if k in K}
-PARAPET = STOREY.get('parapet', 0.0); HALF_LEVEL = STOREY.get('half_level', 1.2)
-STOREY_RULE = os.environ.get('STOREY_RULE', '1') == '1'             # (round 9, sides) storeys guessed from the walls' top / the kind's storey height — ON (the conductor, 14/12 07:16); STOREY_RULE=0: off
 PART_BIT = {'carports': 64, 'stair': 128, 'canopy': 256, 'ramp': 512}   # (round 9, sides) a building's front parts a row may name (tile bx flags; tilework.js draws them)                 # (round 9, sides) 0: the rows added in round 9 left out
 LAT0, LON0 = 33.92290, -118.39500
 KX = math.cos(math.radians(LAT0)) * 111320.0; KZ = 110574.0
@@ -53,6 +49,10 @@ T = 500.0
 KINDS = ['house', 'apartments', 'glass tower', 'office', 'industrial shed', 'shop', 'parking structure', 'hotel', 'roof only',
          'terraced home', 'strip mall', 'petrol kiosk', 'big store', 'utility shed', 'garage', 'plain']
 K = {n: i for i, n in enumerate(KINDS)}
+STOREY = SEEN.get('storeys', {})                                     # (round 9, sides) the storey's height by kind, a flat roof's parapet, a half-sunk garage's part above ground: DATA (frontage_seen.json `storeys`)
+STOREY_H = {K[k]: v for k, v in STOREY.get('height', {}).items() if k in K}
+PARAPET = STOREY.get('parapet', 0.0); HALF_LEVEL = STOREY.get('half_level', 1.2)
+STOREY_RULE = os.environ.get('STOREY_RULE', '1') == '1'             # (round 9, sides) storeys guessed from the walls' top / the kind's storey height — ON (the conductor, 14/12 07:16); STOREY_RULE=0: off
 SEEN_KIND = {'house': 0, 'apartments': 1, 'office': 3, 'industrial': 4, 'shop': 5, 'strip mall': 10, 'big store': 12, 'terraced': 9}
 ROOFS = ['flat', 'hipped', 'gabled', 'skillion', 'pyramidal', 'mansard']
 MAP_ROOF = {'flat': 0, 'hipped': 1, 'hipped-and-gabled': 1, 'hipped_and_gabled': 1, 'half-hipped': 1, 'side_hipped': 1, 'crosspitched': 1,
