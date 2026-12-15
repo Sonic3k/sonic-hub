@@ -836,7 +836,7 @@ if (process.env.PART === 'foot') {     // (PART=foot with ROUTES=none: the telep
     { // (run 4, sides) the SEEN rows stand where they say (frontage_seen.json `trees`, street_trees `at`, `poles`, `things`, `closes`): each tree or palm,
       // pole and small thing within 1.5 m of its row's point (2.5 m for a strip tree: it is taken to the strip's middle) and of its kind; none on a drive's apron;
       // each closing laid along at least half its row's length (it is open at aprons and crossings)
-      const SJ = JSON.parse(fs.readFileSync(new URL('./data/frontage_seen.json', import.meta.url))), TK = { fig: 0, round: 1, gum: 2, upright: 3, cypress: 4, flowering: 5, pine: 6, umbrella: 7, lollipop: 8, glossy: 9, weeping: 10 }, PK = { palm: 0, 'fan palm': 0, 'queen palm': 1 };
+      const SJ = JSON.parse(fs.readFileSync(new URL('./data/frontage_seen.json', import.meta.url))), TK = { fig: 0, round: 1, gum: 2, upright: 3, cypress: 4, flowering: 5, pine: 6, umbrella: 7, lollipop: 8, glossy: 9, weeping: 10, pollard: 11 }, PK = { palm: 0, 'fan palm': 0, 'queen palm': 1 };
       const want = [...(SJ.trees || []).map(q => [q.kind, q.at, 1.5]), ...(SJ.street_trees || []).flatMap(r => (r.at || []).filter(e => e && e.at).map(e => [e.kind || r.kind, e.at, 2.5]))];
       const dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]), inQ2 = ([x, z], q) => { let c = false; for (let i = 0, j = 3; i < 4; j = i++) { const [xi, zi] = q[i], [xj, zj] = q[j]; if ((zi > z) !== (zj > z) && x < (xj - xi) * (z - zi) / ((zj - zi) || 1e-9) + xi) c = !c; } return c; };
       const trees = want.filter(([k, at, r]) => SEEN4.p.some(([ty, x, z, kk]) => (k in PK ? ty === 1 && kk === PK[k] : ty === 0 && kk === TK[k]) && dist([x, z], at) <= r)).length;

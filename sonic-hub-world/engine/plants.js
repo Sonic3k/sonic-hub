@@ -207,7 +207,7 @@ function Acc() {
 }
 
 /* ── the kinds ── */
-const TINT = { weeping: lin('#8fae5c'), glossy: lin('#3d5f30'), pine: lin('#2c4226'), umbrella: lin('#46613a'), lollipop: lin('#55803a'), queen: lin('#7a9a48'), upright: lin('#5f8a3e'), cypress: lin('#3d5a2f'), flowering: lin('#5a2630'), fig: lin('#4f7433'), round: lin('#6d9247'), gum: lin('#8b9f7a'), frond: lin('#74953f'), dead: lin('#a08c64'), shrub: lin('#5d853b'), hedge: lin('#4c7334') };
+const TINT = { pollard: lin('#6a8f44'), weeping: lin('#8fae5c'), glossy: lin('#3d5f30'), pine: lin('#2c4226'), umbrella: lin('#46613a'), lollipop: lin('#55803a'), queen: lin('#7a9a48'), upright: lin('#5f8a3e'), cypress: lin('#3d5a2f'), flowering: lin('#5a2630'), fig: lin('#4f7433'), round: lin('#6d9247'), gum: lin('#8b9f7a'), frond: lin('#74953f'), dead: lin('#a08c64'), shrub: lin('#5d853b'), hedge: lin('#4c7334') };
 const BARK = { glossy: lin('#b4aea4'), pine: lin('#8a5a40'), queen: lin('#a7a39b'), fig: lin('#98959b'), round: lin('#7f6f64'), gum: lin('#c4bdb4'), palm: lin('#84735d') };
 
 /** a tree with one crown: a trunk, limbs into the leaves, and leaves all the way in — sprays on the crown's skin, sprays
@@ -332,6 +332,22 @@ function lollipop(A, o) {
     A.card(c, ex, cross(dir, ex), r * 0.34, r * 0.34, 'round', R() < 0.5, p => mul(o.tint, light * (0.55 + 0.45 * clamp((p[1] - C[1]) / r + 0.6))), () => dir, () => r * 0.05);
   }
 }
+/** (run 6, sides) a POLLARDED tree (SEEN-9 B4 "knobby, 5 m"): a short thick trunk, a few stout limbs cut back to knobs,
+    small tufts of shoots on each knob. In units of its crown's radius (r 1), h its height. */
+function pollard(A, o) {
+  const R = rng(o.seed), r = o.r, top = [0, o.h * 0.42, 0], n = 5;
+  A.tube([0, 0, 0], top, r * 0.17, r * 0.13, 7, 'bark', mul(o.bark, 0.75), o.bark, 0, 0);
+  for (let i = 0; i < n; i++) {
+    const az = i * 2.39996 + R() * 0.5, out = 0.42 + R() * 0.2, k = [Math.cos(az) * r * out, o.h * (0.72 + R() * 0.12), Math.sin(az) * r * out];
+    A.tube(top, k, r * 0.085, r * 0.07, 5, 'bark', o.bark, mul(o.bark, 0.9), 0, 0);
+    A.tube(k, add(k, [0, r * 0.1, 0]), r * 0.12, r * 0.1, 5, 'bark', mul(o.bark, 0.85), mul(o.bark, 0.7), 0, 0);   // (the knob: where it is cut back each year)
+    for (let j = 0; j < 7; j++) {
+      const ph = j * 2.39996 + R(), y = 0.2 + R() * 0.8, rr = Math.sqrt(1 - y * y * 0.6), d = unit([Math.cos(ph) * rr, y, Math.sin(ph) * rr]), c = add(k, mul(d, r * (0.2 + R() * 0.12)));
+      const ex = unit(cross(Math.abs(d[1]) > 0.9 ? [1, 0, 0] : [0, 1, 0], d)), light = 0.8 + R() * 0.25;
+      A.card(c, ex, cross(d, ex), r * 0.2, r * 0.2, 'round', R() < 0.5, () => mul(o.tint, light), () => d, () => r * 0.04);
+    }
+  }
+}
 /** (run 4, sides) a queen palm's head, at the top of its trunk (the origin), metres: feather fronds — a long rachis arching
     out and down, its leaflets the gum's long hanging sprays laid along it in four cards — the young ones up, the old ones
     hanging. o: s its size (1: fronds about 3.6 m), seed, tint, sway */
@@ -358,8 +374,8 @@ function featherHead(A, o) {
 // (round 9, sides) forms a row may name (frontage_seen.json street_trees `kind`): 0 fig (a wide spreading broadleaf), 1 round (a round-headed
 // broadleaf), 2 gum (a tall eucalyptus), 3 upright (a narrow upright broadleaf), 4 cypress (a dark column), 5 flowering (a small spreading tree in
 // bloom, purple). Palms: one form (palmAt: a fan head, tall and thin by its height). NOT yet: a feather palm, a thick date palm, a pine.
-export const TREE_KINDS = ['fig', 'round', 'gum', 'upright', 'cypress', 'flowering', 'pine', 'umbrella', 'lollipop', 'glossy', 'weeping'];   // (run 5: 9 a large dense glossy broadleaf on a slim pale trunk — the conductor 18:08)   // (run 4: 6 a tall pine, 7 an umbrella pine, 8 a clipped ball on a stem; the bake's world.py TREE_KINDS and TREE_UNIT_H the same)
-export const TREE_BLOB = { fig: [1, 1, 1], round: [0.85, 1.35, 0.85], gum: [0.72, 2.4, 0.72], upright: [0.6, 1.8, 0.6], cypress: [0.38, 2.9, 0.38], flowering: [0.95, 0.9, 0.95], pine: [1.0, 2.34, 1.0], umbrella: [1.0, 0.95, 1.0], lollipop: [0.9, 1.55, 0.9], glossy: [1.0, 1.15, 1.0], weeping: [1.05, 1.2, 1.05] };
+export const TREE_KINDS = ['fig', 'round', 'gum', 'upright', 'cypress', 'flowering', 'pine', 'umbrella', 'lollipop', 'glossy', 'weeping', 'pollard'];   // (run 6: 11 a pollarded tree — knobs and tufts)   // (run 5: 9 a large dense glossy broadleaf on a slim pale trunk — the conductor 18:08)   // (run 4: 6 a tall pine, 7 an umbrella pine, 8 a clipped ball on a stem; the bake's world.py TREE_KINDS and TREE_UNIT_H the same)
+export const TREE_BLOB = { fig: [1, 1, 1], round: [0.85, 1.35, 0.85], gum: [0.72, 2.4, 0.72], upright: [0.6, 1.8, 0.6], cypress: [0.38, 2.9, 0.38], flowering: [0.95, 0.9, 0.95], pine: [1.0, 2.34, 1.0], umbrella: [1.0, 0.95, 1.0], lollipop: [0.9, 1.55, 0.9], glossy: [1.0, 1.15, 1.0], weeping: [1.05, 1.2, 1.05] , pollard: [0.8, 0.85, 0.8] };
 /** what the far blob (painted as a fig) is tinted by to stand for each kind */
 export const TREE_FAR = Object.fromEntries(TREE_KINDS.map(k => [k, TINT[k].map((v, i) => v / TINT.fig[i])]));
 const UNIT = {
@@ -372,6 +388,7 @@ const UNIT = {
   pine: (A, seed) => broadleaf(A, { h: 5.0, r: 1, rv: 1.7, cards: 96, half: 0.44, limbs: 4, trunk: 0.085, tint: TINT.pine, bark: BARK.pine, cell: 'fig', seed, sway: 0.5 }),   // (run 4, the conductor 16:37: a tall pine is a DENSE dark crown, oval-columnar, from a third of its height, 0.4 × it wide)
   umbrella: (A, seed) => umbrella(A, { h: 2.2, r: 1, tint: TINT.umbrella, bark: BARK.pine, seed, sway: 0.7 }),
   lollipop: (A, seed) => lollipop(A, { h: 3.33, r: 1, tint: TINT.lollipop, bark: BARK.round, seed }),
+  pollard: (A, seed) => pollard(A, { h: 2.0, r: 1, tint: TINT.round, bark: BARK.round, seed }),   // (run 6: a 5 m pollard: crown radius 2.5 m)
   weeping: (A, seed) => gum(A, { h: 2.6, r: 1.0, tint: TINT.weeping, bark: BARK.round, seed, sway: 1.2 }),   // (run 5: a weeping light-green pepper tree — long hanging sprays round a wide crown)
   glossy: (A, seed) => broadleaf(A, { h: 2.4, r: 1, rv: 0.78, cards: 92, half: 0.33, limbs: 4, trunk: 0.05, tint: TINT.glossy, bark: BARK.glossy, cell: 'fig', seed, sway: 1 }),   // (a 12 m tree: a trunk of ~0.6 m)
 };
