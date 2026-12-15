@@ -406,3 +406,97 @@ sizes and turns of the name boards, which side the storey stairs and doors stand
   an apron / by a pad / behind a strip); drive amie-hueoi + anza-amie 60/60; wrongfaces 3 688 404 faces, 0 wrong.
 - Frame (budget 1 050k / 780k, calls not above run 3's): amie-hueoi 231 calls / 1 003k → 231 / 1 016k triangles; anza-amie
   173 / 748k → 173 / 760k. Tiles in node (merged meshes, 7_18 + 8_18 + 8_17): 100.1k → 107.8k triangles.
+
+## 8. Run 5 (sides-run5.md; the conductor's 18:08 notes and his answers of the evening)
+
+Base: 65319ade (run 4 delivered, taken into ai/w9). Rows by scratch scripts rowsA.py (part A), rowsB.py (part B).
+
+### Part A — the eight notes of 18:08 (4c9a445f)
+1. Roofs: a row's pitched roof (hipped, gabled, skillion, pyramidal) is built with its eave — the roof laid over the walls'
+   rectangles grown by 0.5 m on every side (its foot lower by the pitch over that, the ridge where it was), a soffit in the
+   wall's shade facing down, a fascia along its edge (frontage.py PITCHED/EAVE_M → make bit 256 with bx[22]; tilework.js
+   roofOn `eave`). Flat roofs stay flat.
+2. Rows may say `balconies: false` (ES-73, AE-24, AW-27, San Bonito; part B: ES-03, ES-34, ES-36, EN-01, EN-24).
+3. The walled complex's wall: `pinkish tan stucco` (#e6cdb8), the stucco wall kind now in the plain smooth material with a
+   lighter cap; its three gates: `closes` rows at given points (`line`) — black steel gates across the drives set back
+   (ES-60 8 m, 7 m wide; ES-64 6 m, x 4013…4020.5; ES-68 6 m, guess) and the wall's returns from the walk's back to them.
+4. EN-51: make `metal panels` — pale grey panels (accent2) over every wall above the storefront with fine joints every
+   1.2 m, its band in the same grey, plain.
+5./6. A make covers the WHOLE street face: every edge facing as the front does within 3.5 m of its line (EN-61's face is two
+   edges, 21.4 + 7.7 m: the run-4 make stood on the 7.7 m jog only); the once-only builders (garages, stairs, portico,
+   mouth, wood panel) on the main edge. EN-69: `wood panel` (a full-height dark brown board panel at the mouth's place), the
+   garage mouth at the face's middle (ramp_at), `door: false`.
+7. The two name boards were built (run 4's check found them): Castellana II's stood behind the queen palm's trunk at x 4065
+   (moved to 4067.6); The Emerald's (1.4 m high, 2 m behind the walk) is hidden from the roadway by the cars parked at its
+   kerb — pictures from the walk in list-r5a.json.
+8. The big row-trees: a form of their own, `glossy` (kind 9: a dense dark glossy crown on a slim pale trunk, 0.6 m for a
+   12 m tree; 362 triangles), the fig at Amie z 8968 (dark rough bark, heavy low limbs) stays a fig. And the garage ranges'
+   pieces `door: false` (no door between their garage doors); San Bonito `recessed balconies` (dark openings with a solid
+   parapet across their foot).
+
+### Part B — the rest of the two streets (db1af54b), rows from B3 (where) and B4 (what)
+New: a `weeping` form (a pepper tree: gum's hanging sprays round a wide light crown, 422 triangles); a strip kind `paved`
+(drawn as the walk — the walk at the kerb with tree wells, by Hawthorne); a wall colour `slate blue`; `things` kinds `pole
+sign` (a pale board on a pole, its name on both faces) and `street light` (the tiles' own steel light, `p` 2). anza.js
+(hand-built, its data): the park's row along Emerald is anza.js's — now `rowKind: weeping`, four trees (B3: four, at x 3263…
+3290; the two east of x 3292 taken out); the storage's wall (anza.js's) grey and 3 m. NOT laid, for the conductor: B4's black
+picket fence between brick piers on Emerald's north side x 3133…3199 — anza.js's alley wall runs along that walk's back to
+x 3180 (part A); no walk row on the north side x 3000…3213.5 nor x 3213.5…3312 (anza.js's ground begins at today's walk's
+back there: the alley wall, the park); the south side x 3213.5…3312 likewise (the storage's gravel bed).
+
+Width (kerb to kerb, m): laid (part A, WIDTHS) against B3 (which reads 0.5–1 m narrow by its own check):
+| stretch | laid | B3 | |
+|---|---|---|---|
+| Anza → alley (x 3012…3114) | 14.7 | 11.8 | B3 2.9 narrower: for the survey |
+| alley → Ladeene (3114…3213.5) | 14.7 | 13.5 | within B3's bias + 0.2 |
+| Ladeene → lawn's end (3213.5…3312) | 15.1 | 14.5 | within |
+| lawn's end → Earl (3312…3415) | 16.5 | 14.4 | B3 2.1 narrower: for the survey |
+| Earl → Hawthorne (3415…3810) | 13.3 | about 12 | B3 1.3 narrower: borderline |
+Part A and B3 nowhere agree against the laid width (part A IS the laid one): no width changed.
+
+### Scratch bakes r5a (part A) and r5b (A + B), the delivered bake r5c
+- r5a: 5 files differ from r4g (index, the four tiles of the two streets): part A only. Pictures (pics/r5a, r5a-sheet1.png,
+  roof.png) LOOKED at: EN-51's grey panels; the complex's pinkish smooth wall, its two-storey gable blocks with eaves, a gate
+  set back between the wall's returns (E4012-S); EN-69's dark wood panel and garage mouth, no door; ES-73's battens, no
+  balconies; the glossy slim-trunked tree at x 4288. From higher (roof.png) the row roofs stand with their eaves (AW-15's and
+  AW-17's red tile hips, EN-64's brown hip); from the driver's eye a two-storey low hip shows only as a band — as in reality
+  at that distance.
+- r5b: 147/152 trees, 31/34 poles standing; the rest settled off drives by the bake — put where they stand (30a696f4).
+  Pictures (pics/r5b, r5b-along.png = B4's along-views, r5b-side.png) LOOKED at, against B4: the stub, lane line and arrows
+  at Hawthorne west, the car park's rust-red trees, the weeping tree in its well; the red-brick wall with the white pierced
+  balustrade and the white picket fence at 3911–3915; the tan block wall at the motor yard; the white church and the tall
+  steel light; the storage's grey wall with its red band and the STOR-MOR pole sign, the weeping pepper trees; the tunnel
+  of glossy broadleafs with the black picket fence; the navy-banded white blocks with the slate-blue planter; EN-01's
+  yellow-cream block; Amie's single-storey houses with their hipped roofs, its west poles with three cobra-heads, the STOP at
+  Spencer, no. 20502's low wall and pickets.
+- r5c (21:30–22:05, 14/12): every row standing (152 trees, 34 poles, things in place). Its first runs died with the
+  machine (22:15); they had shown 1528 wrong faces — the eaves' soffits wound against their normal (fixed in tilework.js by
+  their own cross product: page code, no bake) — and one FAIL: the car at Emerald under the church lawn's trees, 2 within
+  15 m — my anza.json row of FOUR (B3) where the row of SIX measured on 28/11 was right (the conductor 15/12 17:34).
+- Restored (15/12): anza.json's park row of six (kind weeping kept); and, looking for the same mistake, the home's "tall pine
+  before the north wing's west end" (SEEN-9 A, measured 30/11) that run 4 had taken out — back as a pine at its place.
+  Neither file is read by the bake: r5c stays the delivered bake.
+
+### Delivered (r5c's world in the tree, the page built 15/12 with the soffit fix and the restorations)
+- Against run 4's delivered bake (r4g): held routes main's six exactly; index keys counts, feel, frontage, standing,
+  streets, tiles differ. counts: red kerbs 225 → 448 m, street trees a row plants 28 → 57, trees a row places 65 → 95;
+  streets: grass strips 1088 → 2372 m (+ earth 49, grasses 60, paved 50, red pavers 83 m), middle lines a row asks for
+  40 → 88 m (the stubs), limit lines a row places 5 → 13, corners at one width 3910 → 3900 (the walk rows); feel of 16 routes
+  over Emerald/Amie (the limit lines placed where seen move their stops) — within the limits. WORSE, told 14/12 21:30:
+  "a standing thing of frontage on a roadway" 4 → 7 (the complex's three gates across their drives), "a roof drawn flat
+  where the map says otherwise" 5 → 7 (ES-42/43: B3 flat), the survey list "heights a row and the map disagree on" 35 → 67;
+  closes left out over a walk 1 → 2 (corridor 0 → 1). Loose line ends 73 as run 4.
+- Runs on its build: routes part 81/81; whole file 273/273 (the SEEN rows: trees and palms 152/152, poles 34/34, small
+  things 30/30, on an apron 0; the car at Emerald under the church lawn's trees: 4 within 15 m); drive amie-hueoi +
+  anza-amie 60/60; wrong faces 3 693 377, 0 wrong (1528 before the soffit fix).
+- Frame (budget run 5: 1 100k / 800k, calls ≤ 240 / 180): amie-hueoi 231 calls / 1 016k → 231 / 1 024k; anza-amie
+  173 / 760k → 173 / 771k.
+- Pictures of the delivered bake (pics/r5c, from the survey's viewpoints; sheets r5c-1-along-emerald.png (B4's along-views),
+  r5c-2-amie-and-sides.png, r5c-3-part-A.png, r5c-4-tops.png) LOOKED at. walk-E4140-S stands inside a wall (my viewpoint,
+  wrong): The Emerald's board is in the tiles (the check finds it) but not pictured from the walk.
+- Still guessed in part B: every walk width (1.5) and most strip widths (1.5), tree heights where not given, which footprint
+  is the church's red-brick part and the second craftsman house, the gates' set-back at ES-68, the paint arrows' exact
+  places across, red kerbs' lengths where not given, sign sizes. Still different from SEEN-9 (not built): the pollarded
+  trees' knobs (drawn round), the stacked-stone bases and porches of the craftsman houses, the glass wall of ES-34, the
+  coloured balcony fronts of ES-01 (one colour), the brick piers and ball lights at Emerald Woods, the half-round planted
+  islands, the long pinkish wall across Spencer, the solar panels, the poles' leans and guys, the wall script at San Bonito.

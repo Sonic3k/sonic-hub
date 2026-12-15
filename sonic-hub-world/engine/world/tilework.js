@@ -728,7 +728,11 @@ export function makeBuilder() {
               roofRect(u0 - e, u1 + e, v0 - e, v1 + e, he, shape, pitch, rc, wc, ca, sa, across != null);
               const ring = [[u0 - e, v0 - e], [u1 + e, v0 - e], [u1 + e, v1 + e], [u0 - e, v1 + e]], inner = [[u0, v0], [u1, v0], [u1, v1], [u0, v1]], sc = wc.map(v => v * 0.55), fc = wc.map(v => v * 0.85);
               for (let k = 0; k < 4; k++) { const a = ring[k], b = ring[(k + 1) % 4], ia = inner[k], ib = inner[(k + 1) % 4];
-                for (const [p0, p1, p2] of [[a, b, ib], [a, ib, ia]]) for (const q of [p0, p2, p1]) roofs.v(X_(q[0], q[1]), he - 0.02, Z_(q[0], q[1]), 0, -1, 0, sc);   // (the soffit, facing down)
+                for (const [p0, p1, p2] of [[a, b, ib], [a, ib, ia]]) {                     // (the soffit, facing down: its winding turned to match, by its own cross product)
+                  const P0 = [X_(p0[0], p0[1]), Z_(p0[0], p0[1])], P1 = [X_(p1[0], p1[1]), Z_(p1[0], p1[1])], P2 = [X_(p2[0], p2[1]), Z_(p2[0], p2[1])];
+                  const up = (P1[1] - P0[1]) * (P2[0] - P0[0]) - (P1[0] - P0[0]) * (P2[1] - P0[1]) > 0;   // (y of (P1−P0) × (P2−P0) > 0: the winding faces up)
+                  for (const Q of (up ? [P0, P2, P1] : [P0, P1, P2])) roofs.v(Q[0], he - 0.02, Q[1], 0, -1, 0, sc);
+                }
                 flatW(X_(b[0], b[1]), Z_(b[0], b[1]), X_(a[0], a[1]), Z_(a[0], a[1]), he - 0.2, he, fc); }
             }
             return;
