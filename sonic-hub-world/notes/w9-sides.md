@@ -500,3 +500,73 @@ Part A and B3 nowhere agree against the laid width (part A IS the laid one): no 
   trees' knobs (drawn round), the stacked-stone bases and porches of the craftsman houses, the glass wall of ES-34, the
   coloured balcony fronts of ES-01 (one colour), the brick piers and ball lights at Emerald Woods, the half-round planted
   islands, the long pinkish wall across Spencer, the solar panels, the poles' leans and guys, the wall script at San Bonito.
+
+## 9. Run 6 (sides-run6.md, the conductor 15/12 19:05; Chrome not connected: what the file calls a guess stays a guess)
+
+### C first — the new test on run 5's delivered bake (r5c), before any change
+No SEEN tree, palm, pole or small thing inside a building's outline (the tiles' `b` and amie.json building.outer,
+anza.json house.outline): it caught SEVEN rows — San Bonito's broadleaf (4173, 9002.5), AW-17's conifer (4203, 8850),
+ES-69's second tree (4105, 9031), ES-76's second pine (4178, 9029) and its corner tree (4203, 9031), B4's redwood-like
+conifer (3150, 9000.25), The Emerald's name board (4138.5, 9029). Each is a row whose words put it "in the lawn",
+"in its yard", "in front", "before" a building, with no place across given.
+- The LAWN RULE (frontage.py lawn_at): such a thing stands midway between the walk's back and the building's face;
+  the row keeps its place along the street, carries `lawn` (the side of the street its lot is on) and its src says how
+  the other was got. Applied by its words, not only to the seven: 22 rows (also EN-67's five queen palms and its
+  flat-crowned tree, EN-74's thin palm, AW-20's lollipop, AW-17's purple tree, ES-69's other two, ES-76's first pine,
+  B3's row before the white-roofed building at x 3681 and a front-yard tree at 3502.5, the Castellana II board).
+  Kept as their words give them: rows whose place across is SEEN (satellite points, "z 9006" — EN-58, EN-60, EN-64,
+  EN-70). A street-look "about (4203, 9031)" counted as an estimate, the lawn its words. ES-69: B1's crowns at z 9027
+  lie over the wall's line, the trunks behind it by B2's words. One row found no lawn (3515, front yard): kept.
+- The Emerald: between the walk's back (z 9026.24) and the map's outline (z 9027.9) the bake has 1.66 m — B2 has
+  "Lawn 5 m" and the brief a face at about 9025.5: the outline or the walk differs from the picture (not changed; said
+  in the row).
+- Bake audits: rows off their lawn rule's point 0; a row's thing inside an outline 0. checks.mjs: the test on the
+  tiles as built (each row's own as stood, 2.5 m) — 0 of 216.
+
+### D — the page no longer carries the rows file
+frontage.py write_walks: data/frontage_walks.json (the `walks` rows without `src`/notes, 3.9 KB), written by the bake,
+committed; amie.js imports it. Two checks: the projection equals the rows file key for key (25 of 25); the built page
+does not hold the rows file's note and no module under engine/ or places/south-bay/*.js imports frontage_seen.json.
+Page: dist/places/south-bay.html 1 416 402 → 1 278 074 bytes (−138 KB).
+
+### A — Spencer at Amie's end
+- `closes` Spencer n, block wall 2.0 m pinkish tan, capped (B3, B4); ends GUESSED as the basin outline's south edge
+  x 4091.6…4254.8 (the seen stretch reaches x ≈ 4269: the 14 m east of the outline not walled). The bake already lays
+  Spencer's north walk at the kerb (1.8 m, no strip, back z 8605.8…8605.6): no walks row. The wall stands 0.15 m
+  behind it; the outline's edge is behind the wall: no blue between walk and wall (pictures r6-A).
+- The eleven round trees at z ≈ 8604 every 17 m were world.py lay_streets' own rule (a seeded street species, one
+  every 12–18 m, 1.6 m behind the walk; no tree node or tree row of the map there). `street_trees` rows may say `none`
+  for a box (STREET_TREES_NONE): one for x 4165…4269 — six left out. West of x 4165 five of the rule's stay (not seen),
+  standing in the basin behind the wall.
+
+### B — Emerald Woods
+anza.json alley.wall ends at (3128, 9005.35) on its own line (wallSrc: the three looks; where it gives way to the
+fence: GUESS). `closes` Emerald n black steel pickets 1.5 m as a `line` from the wall's end ON the wall's line — the
+walk's back at x 3128 is 2.2 m nearer the street (z 9007.56), so a fence along the walk's back could not meet the
+wall — to x 3170.5, where the map's drive (its way x 3170.6…3176.7; B3 x ≈ 3173…3180) begins. `piers` — a new option of
+any closing row (h, w, colour, every, light), built once (frontage.py piers → `sk` kind 9; tilework.js square pier, cap,
+ball light): the north 1.5 m tan brick with lights, the south row (x 3124…3209) 1.2 m without; spacing 3 m, size
+0.45 m and the south's colour GUESSED. A pier within a roadway's clearance slides inward along the line (2 did). The
+EMERALD WOODS board on the fence's line at x 3160 (z 9006.97). Nothing east of the drive.
+
+### E (both cheap)
+1. pollard (tree kind 11, plants.js): short thick trunk, five limbs to knobs, tufts; the three B4 rows at x 3443,
+   3450, 3457 (places along a guess). r6a's pictures: trunk too massive — slimmed (cec299f0).
+2. make `craftsman porch` (bit 131072): porch floor, stacked-stone bases (accent2, grey guessed), tapered posts in the
+   brown trim, a beam, a shed roof in the roof's colour — EN-43 and EN-37 (which footprint is the second: guess).
+
+### Bakes, delivered
+- r6a (scratch, A–E): audit flagged 3 piers and the north fence on the drive's roadway (standing things 7 → 11) —
+  fixed as above. r6b delivered (58fc0897): five tiles differ from r5c (6_18, 7_17, 7_18, 8_17, 8_18), routes byte for
+  byte the same. Audit vs r5c: closes rows 43 → 44, m laid 1201.6 → 1364.6, at given points 9 → 10, pieces of 4 m
+  309 → 350, piers 42 (2 slid); rows in the lawn 22, off it 0, inside an outline 0; rule trees left out by a none row 6;
+  standing things on a roadway/deck/walk 7 (as run 5).
+- Runs on its build: routes part 81/81; whole file 277/277 (273 + 4 new); drive amie-hueoi + anza-amie 60/60;
+  wrong faces 0 of 5 220 462 (all 199 tiles this time; run 5's 3 693 377 was a smaller set of tiles).
+- Frame (budget 1 100k / 240, 800k / 180): amie-hueoi 231 calls / 1 028k (run 5 1 024k); anza-amie 173 / 775k (771k).
+- Pictures of r6b (pics/r6b; sheets pics/r6-A-spencer, r6-B-emerald-woods, r6-C-lawn, r6-E-pollard-porch, and the
+  run-5 four as r6-1-along-emerald, r6-2-amie-and-sides, r6-3-part-A, r6-4-tops) LOOKED at.
+- Not changed, as told: the home's pine (4226.6, 8929.5) with the pine at z 8915.6 are B2's two tall pines by the
+  carports' wall, the strip broadleaf at z 8927 a third — their z uncertain by a few metres. The rust-red trees in
+  the car park stay.
+- Also delivered: notes/w9-seen.md (SEEN-9 copied, asked 17:35, missed in run 5).
