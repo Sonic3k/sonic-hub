@@ -7,7 +7,7 @@ export default {
   kind: 'Vùng',
   where: 'Cebu City, Philippines',
   /* his stay: he flew in on 19/11/2020 (his pictures from the plane, the room that evening; those of October and of
-     14–15/11 are of Manila); the last of his pictures here is of 18/3/2021. It opens in 2021, as he asked for it */
+     14–15/11 are of Manila); he left on 6/3/2021 (in the lift with his luggage, then at the airport). It opens in 2021, as he asked for it */
   years: { from: 2020, to: 2021, start: 2021 },
   /* Sonic Hub names moments on Vietnam's clock; Cebu's stands an hour ahead of it */
   tz: 1,
