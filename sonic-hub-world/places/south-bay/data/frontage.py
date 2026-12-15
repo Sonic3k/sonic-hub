@@ -86,6 +86,40 @@ def walks_projection(J):
     ride into the built page. checks.mjs compares the two key for key."""
     return {'note': 'Written by the bake from frontage_seen.json `walks` (frontage.py walks_projection); do not edit.',
             'walks': [{k: v for k, v in q.items() if k != 'src' and not k.endswith('note')} for q in J.get('walks', ())]}
+LAWN_N = {'n': (0.0, -1.0), 's': (0.0, 1.0), 'e': (1.0, 0.0), 'w': (-1.0, 0.0)}
+def lawn_at(G, outlines, x, z, side, m=30.0):
+    """(run 6, sides) THE LAWN RULE: a thing the words put "in the lawn" / "before" a building stands between the walk's
+    back and the building's face, midway (unless its words say otherwise). side: the side of the street its lot is on (n s
+    e w); the row keeps its place along the street (x on an east-west street, z on a north-south one) and the across one is
+    got here: from the row's point towards the street the first walk's back edge, from there away from the street the
+    first building outline's edge met (outlines: shapely polygons — the tiles' buildings and the hand-built places').
+    -> (walk's back (x, z), face (x, z), the point midway) or None where either is not found within m."""
+    nx, nz = LAWN_N[side]
+    s = SLine([(x + nx * m, z + nz * m), (x - nx * m, z - nz * m)])            # (from deep in the lot to across the street)
+    best = None
+    for i in (G.wt.query(s) if G.wt else ()):
+        g, A, B = G.walks[i]
+        if not g.intersects(s): continue
+        q = B.intersection(s)
+        if q.is_empty or q.geom_type != 'Point': continue
+        t = (q.x - x) * nx + (q.y - z) * nz                                       # (how far into the lot from the row's point)
+        if t > 2.0: continue                                                      # (a walk behind the row's point is another street's)
+        if best is None or t > best[0]: best = (t, (q.x, q.y))                    # (the walk nearest the lot: its back edge furthest in)
+    if best is None: return None
+    bx, bz = best[1]
+    ray = SLine([(bx + nx * 0.05, bz + nz * 0.05), (bx + nx * m, bz + nz * m)]); face = None
+    for P in outlines:
+        if not P.intersects(ray): continue
+        q = P.boundary.intersection(ray)
+        for g in (getattr(q, 'geoms', None) or [q]):
+            if g.is_empty: continue
+            for c in (g.coords if g.geom_type != 'Point' else [(g.x, g.y)]):
+                d = (c[0] - bx) * nx + (c[1] - bz) * nz
+                if face is None or d < face[0]: face = (d, c)
+        if P.contains(SPoint(bx + nx * 0.05, bz + nz * 0.05)): face = (0.0, (bx, bz))
+    if face is None: return None
+    fx, fz = bx + nx * face[0], bz + nz * face[0]
+    return (bx, bz), (fx, fz), ((bx + fx) / 2, (bz + fz) / 2)
 def write_walks():
     with open(os.path.join(HERE, 'frontage_walks.json'), 'w', encoding='utf-8') as f:
         json.dump(walks_projection(json.load(open(os.path.join(HERE, 'frontage_seen.json')))), f, ensure_ascii=False, separators=(',', ':')); f.write('\n')
@@ -478,6 +512,7 @@ class Frontage:
         self.backs(tiles, G, incor, A)
         self.lot_fronts(tiles, G, incor, A)
         self.closes(tiles, G, incor, A)
+        self.lawn_audit(tiles, G, A)
         A['buildings · map'] = sum(kinds_m.values()); A['buildings · corridor'] = sum(kinds_c.values())
         # G: the audits held to 0, written whether 0 or not — and the test again on everything this pass made stand
         bad = 0; badc = 0; where = []
@@ -809,6 +844,34 @@ class Frontage:
                     if o0 - s0 > 0.5: self.lay_line(tiles, [P(s0, d - 0.3), P(min(o0, L), d - 0.3)], k, float(cl.get('h', 1.0)), G, incor, A, 'lot fronts')
                     s0 = max(s0, o1)
             A['lot fronts: rows laid · map'] += 1
+
+    def lawn_audit(self, tiles, G, A):
+        """(run 6, sides) two audits of the SEEN rows against the buildings' outlines (the tiles' `b` and the hand-built
+        places' — amie.json `building.outer`, anza.json `house.outline`): a row the words put in the lawn (`lawn`: the side of
+        the street its lot is on) whose place across is not the lawn rule's (lawn_at, 0.3 m); a row's tree, palm, pole or
+        small thing whose point lies inside an outline. Both want 0 (checks.mjs tests the second on the tiles as built)."""
+        outl = []
+        for (i, j), t in tiles.items():
+            for b in t.get('b', []):
+                q = [(i * T + b[k] / 10, j * T + b[k + 1] / 10) for k in range(2, len(b) - 1, 2)]
+                if len(q) >= 3: outl.append(SPolygon(q).buffer(0))
+        for f, path in (('amie.json', ('building', 'outer')), ('anza.json', ('house', 'outline'))):
+            o = json.load(open(os.path.join(HERE, '..', f)))
+            for k in path: o = o[k]
+            outl.append(SPolygon(o).buffer(0))
+        tree = STRtree(outl)
+        rows = [q for sec in ('trees', 'things') for q in SEEN.get(sec, ())]
+        pts = [q['at'] for q in rows] + [e['at'] for r in SEEN.get('street_trees', ()) for e in (r.get('at') or ()) if e and e.get('at')] + [q['at'] for q in SEEN.get('poles', ())]
+        inside = [p for p in pts if any(outl[i].contains(SPoint(p)) for i in tree.query(SPoint(p)))]
+        A['audit: a SEEN row\'s tree, palm, pole or small thing inside a building\'s outline · map'] = len(inside)
+        off = 0
+        for q in rows:
+            if not q.get('lawn'): continue
+            r = lawn_at(G, [outl[i] for i in tree.query(SPoint(q['at']).buffer(35.0))], q['at'][0], q['at'][1], q['lawn'])
+            ew = q['lawn'] in ('n', 's')
+            if r is None or abs((r[2][1] - q['at'][1]) if ew else (r[2][0] - q['at'][0])) > 0.3: off += 1; print('  a row off its lawn rule:', q['at'], q['lawn'], r and [round(v, 2) for v in r[2]], flush=True)
+        A['audit: a row the words put in the lawn, not midway between the walk\'s back and the face (lawn_at) · map'] = off
+        A['rows the words put in the lawn (the lawn rule) · map'] = sum(1 for q in rows if q.get('lawn'))
 
     def closes(self, tiles, G, incor, A):
         """(run 4, sides) WHAT CLOSES A FRONT along a walk's back: frontage_seen.json `closes` rows {street, side (n s e w: the

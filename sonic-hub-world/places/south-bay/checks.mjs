@@ -731,7 +731,7 @@ if (process.env.PART === 'foot') {     // (PART=foot with ROUTES=none: the telep
     { name: 'Anza by number 20606', at: [3013, 8839], ew: false, want: 24.4 }].map(q => ({ ...q, k: [] }));
   const mulch = [], beds = [], figs = [], aslant = { n: 0, across: 0 }, decks = [], growing = [], walls = [];
   const KIT = { grass: [], walk: [], apron: [], ribbons: [], things: [], pads: [] };   // (round 9, sides)
-  const SEEN4 = { p: [], pw: [], sk: [], bl: [], l: [] };                                    // (run 4, sides) what the SEEN rows stand: trees and palms (p 0 1), poles (pw), small things (sk), closings (bl)
+  const SEEN4 = { p: [], pw: [], sk: [], bl: [], l: [], b: [] };                                    // (run 4, sides) what the SEEN rows stand: trees and palms (p 0 1), poles (pw), small things (sk), closings (bl)
   let faces = 0, wrong = 0; const ends = new Map(), corners = [], parked = new Map(), key = (x, z) => Math.round(x * 20) + ':' + Math.round(z * 20);
   for (const f of fs.readdirSync(new URL('tiles/', dir))) {
     const [ti, tj] = f.replace('.json', '').split('_').map(Number), t = JSON.parse(fs.readFileSync(new URL('tiles/' + f, dir))), o = build.build(t).tile;
@@ -780,6 +780,7 @@ if (process.env.PART === 'foot') {     // (PART=foot with ROUTES=none: the telep
     for (const p of t.p || []) if (p[0] === 2) SEEN4.l.push([p[0], p[1] / 10 + ti * 500, p[2] / 10 + tj * 500]);
     for (const q of t.pw || []) SEEN4.pw.push([q[0], q[1] / 10 + ti * 500, q[2] / 10 + tj * 500]);
     for (const q of t.sk || []) SEEN4.sk.push([q[0], q[1] / 10 + ti * 500, q[2] / 10 + tj * 500]);
+    for (const b of t.b || []) { const P = []; for (let i = 2; i + 1 < b.length; i += 2) P.push([b[i] / 10 + ti * 500, b[i + 1] / 10 + tj * 500]); if (P.length >= 3) SEEN4.b.push(P); }   // (run 6) the buildings' outlines
     for (const w of t.bl || []) for (let i = 2; i + 3 < w.length; i += 2) SEEN4.bl.push([w[0] & 15, w[i] / 10 + ti * 500, w[i + 1] / 10 + tj * 500, w[i + 2] / 10 + ti * 500, w[i + 3] / 10 + tj * 500]);
     // the decks' parapets, where tilework.js stands them: a side's bit set at both ends of a piece, the deck up 0.25 m
     for (const f of t.f || []) {
@@ -850,6 +851,20 @@ if (process.env.PART === 'foot') {     // (PART=foot with ROUTES=none: the telep
       ok('the SEEN rows stand where they say: every tree and palm, pole and small thing of a row within 1.5 m of its point (a strip tree 2.5 m) and of its kind, none on an apron; every closing laid along half its row or more',
         trees === want.length && poles === (SJ.poles || []).length && things === (SJ.things || []).length && onApron === 0 && short.length === 0,
         `trees and palms ${trees} of ${want.length}, poles ${poles} of ${(SJ.poles || []).length}, small things ${things} of ${(SJ.things || []).length}, on an apron ${onApron}, closings short ${short.length} of ${closes.length}${short.length ? ' (' + short.slice(0, 4).map(([q, m, L]) => `${q.street} ${q.side} ${(q.from || q.line[0])[0]}…${(q.to || q.line[q.line.length - 1])[0]}: ${m.toFixed(1)} of ${L.toFixed(1)} m`).join('; ') + ')' : ''}`);
+    }
+    { // (run 6, sides) no SEEN tree, palm, pole or small thing stands INSIDE a building: each row's own as the tiles stand it (the nearest of its kind
+      // within 2.5 m of its point; the row's point where none is) tested against every building's outline — the tiles' (`b`) and the hand-built places'
+      // (amie.json building.outer, anza.json house.outline)
+      const SJ = JSON.parse(fs.readFileSync(new URL('./data/frontage_seen.json', import.meta.url))), AM = JSON.parse(fs.readFileSync(new URL('./amie.json', import.meta.url))), AZ6 = JSON.parse(fs.readFileSync(new URL('./anza.json', import.meta.url)));
+      const outl = [...SEEN4.b, AM.building.outer, AZ6.house.outline].map(P => ({ P, x0: Math.min(...P.map(p => p[0])), x1: Math.max(...P.map(p => p[0])), z0: Math.min(...P.map(p => p[1])), z1: Math.max(...P.map(p => p[1])) }));
+      const inPoly = ([x, z], P) => { let c = false; for (let i = 0, j = P.length - 1; i < P.length; j = i++) { const [xi, zi] = P[i], [xj, zj] = P[j]; if ((zi > z) !== (zj > z) && x < (xj - xi) * (z - zi) / ((zj - zi) || 1e-9) + xi) c = !c; } return c; };
+      const inside = p => outl.some(o => p[0] > o.x0 && p[0] < o.x1 && p[1] > o.z0 && p[1] < o.z1 && inPoly(p, o.P));
+      const stood = (at, pool) => { let best = null, d0 = 2.5; for (const q of pool) { const d = Math.hypot(q[1] - at[0], q[2] - at[1]); if (d <= d0) { d0 = d; best = [q[1], q[2]]; } } return best || at; };
+      const rows6 = [...(SJ.trees || []).map(q => ['tree', q.at, SEEN4.p]), ...(SJ.street_trees || []).flatMap(r => (r.at || []).filter(e => e && e.at).map(e => ['strip tree', e.at, SEEN4.p])),
+        ...(SJ.poles || []).map(q => ['pole', q.at, SEEN4.pw]), ...(SJ.things || []).map(q => [q.kind, q.at, q.kind === 'street light' ? SEEN4.l : SEEN4.sk])];
+      const caught = rows6.map(([k, at, pool]) => [k, at, stood(at, pool)]).filter(([, , p]) => inside(p));
+      ok('no SEEN tree, palm, pole or small thing stands inside a building\'s outline (the tiles\' buildings and the hand-built places\')', caught.length === 0,
+        `${caught.length} of ${rows6.length} rows inside one${caught.length ? ' (' + caught.slice(0, 6).map(([k, at, p]) => `${k} at (${at[0]}, ${at[1]}) stands (${p[0].toFixed(1)}, ${p[1].toFixed(1)})`).join('; ') + ')' : ''}; ${outl.length} outlines`);
     }
     { // (run 6, sides) the page reads the rows file through the bake's projection (frontage.py walks_projection → data/frontage_walks.json): the two agree
       // key for key, and the built page does not carry the rows file — its own note is not in dist/places/south-bay.html, and no module of the engine or of
