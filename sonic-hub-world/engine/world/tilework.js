@@ -977,6 +977,16 @@ export function makeBuilder() {
           const [cx, cz] = at(L / 2, d / 2 + 0.2); conc.box(cx, cz, ang, L / 2 + 0.2, d / 2 + 0.5, h - 0.05, h + 0.25, TRIM);
           for (let f = 1; f <= floors; f++) { const y = hb + g + (f - 1) * fh, [gx, gz] = at(L / 2, d * 0.5); conc.box(gx, gz, ang, L / 2 - 0.2, d * 0.5, y - 0.15, y, TRIM); const [rx, rz] = at(L / 2, d - 0.05); metal.box(rx, rz, ang, L / 2 - 0.3, 0.025, y, y + 1.0, AC); }   // its galleries, a railing along each
         }
+        if ((MK & 131072) && main) {                                                            // (run 6) a craftsman's covered porch: a low floor, stacked-stone bases (accent2) to tapered posts (accent), a shed roof in the roof's colour
+          const d = 2.3, yR = Math.min(top1, h) - 0.1, m = Math.max(2, Math.round((L - 0.8) / 3.2)), ST = X[19] >= 0 ? rgbLin(X[19]) : [0.45, 0.42, 0.38], [fx, fz] = at(L / 2, d / 2);
+          conc.box(fx, fz, ang, L / 2 - 0.15, d / 2, 0, 0.35, CONC.walk);
+          for (let k = 0; k <= m; k++) { const [px, pz] = at(0.45 + (L - 0.9) * k / m, d - 0.3);
+            conc.box(px, pz, ang, 0.3, 0.3, 0, 1.05, ST); for (const y of [0.35, 0.7]) conc.box(px, pz, ang, 0.305, 0.305, y - 0.03, y, ST.map(v => v * 0.75));
+            conc.box(px, pz, ang, 0.16, 0.16, 1.05, 1.15, AC); conc.box(px, pz, ang, 0.12, 0.12, 1.15, yR * 0.5 + 1.0, AC); conc.box(px, pz, ang, 0.095, 0.095, yR * 0.5 + 1.0, yR, AC); }
+          const [a0x, a0z] = at(-0.2, 0.05), [a1x, a1z] = at(L + 0.2, 0.05), [b0x, b0z] = at(-0.2, d + 0.25), [b1x, b1z] = at(L + 0.2, d + 0.25), RC = (rc || [0.36, 0.26, 0.2]).map(v => v * 0.9);
+          both([[a0x, yR + 0.55, a0z], [b0x, yR, b0z], [b1x, yR, b1z]], RC); both([[a0x, yR + 0.55, a0z], [b1x, yR, b1z], [a1x, yR + 0.55, a1z]], RC);
+          const [ex, ez] = at(L / 2, d + 0.2); conc.box(ex, ez, ang, L / 2 + 0.2, 0.06, yR - 0.22, yR, AC);   // its beam
+        }
         if ((MK & 2048) && floors > 0 && main) {                                              // straight outside stairs up the front to the upper floor (count), in the accent's colour
           const N = Math.max(1, cnt || 1), nst = Math.max(8, Math.round(top1 / 0.18)), run = nst * 0.27;
           for (let q = 0; q < N; q++) { const s1 = (q + 1) * L / (N + 1) + run / 2, s0 = s1 - run; if (s0 < 0.3 || s1 > L - 0.3) continue;
