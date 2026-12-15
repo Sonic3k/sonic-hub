@@ -1114,9 +1114,9 @@ export function makeBuilder() {
       }
     }
     /* (run 4, sides) the small things a row stands where they were SEEN (frontage.py seen_things: `sk` [kind, x, z (dm), facing (deg), h (cm), w (cm), text, colour]):
-       0 a parking sign's post, 1 a SPEED LIMIT sign, 2 a fire hydrant, 3 a utility cabinet, 4 a mailbox, 5 a name board on two posts, 6 a low pedestal. Plain
+       0 a parking sign's post, 1 a SPEED LIMIT sign, 2 a fire hydrant, 3 a utility cabinet, 4 a mailbox, 5 a name board on two posts, 6 a low pedestal, 7 a pole sign, 9 a closing's pier. Plain
        shapes and plain letters; no emblem. */
-    const SKCOL = [null, hex('#6f7f72'), hex('#d9d8d0'), hex('#f0efe8'), hex('#2d4a7a'), hex('#e9e1cc'), hex('#2b2b2b'), hex('#7a7d78'), hex('#3f6f6a')];
+    const SKCOL = [null, hex('#6f7f72'), hex('#d9d8d0'), hex('#f0efe8'), hex('#2d4a7a'), hex('#e9e1cc'), hex('#2b2b2b'), hex('#7a7d78'), hex('#3f6f6a'), hex('#b8986e')];   // (… 9 tan brick: run 6, a closing's piers)
     for (const q of t.sk || []) {
       const k = q[0], x = q[1] / 10, z = q[2] / 10, a = q[3] * Math.PI / 180, h = q[4] / 100, w = q[5] / 100, txt = q[6] || '', C = SKCOL[q[7]] || null, fx = Math.cos(a), fz = Math.sin(a), side = a + Math.PI / 2;
       if (k === 0) { metal.box(x, z, side, 0.025, 0.025, 0, 2.4, METAL.post); metal.box(x, z, side, 0.15, 0.012, 1.9, 2.35, SIGNW); }
@@ -1127,6 +1127,11 @@ export function makeBuilder() {
       else if (k === 2) { const Y = C || hex('#d9a21b'); metal.box(x, z, side, 0.13, 0.13, 0, 0.55, Y); metal.box(x, z, side, 0.16, 0.16, 0.55, 0.62, Y); metal.box(x, z, side, 0.08, 0.08, 0.62, 0.75, Y); metal.box(x, z, side + Math.PI / 2, 0.2, 0.05, 0.35, 0.43, Y); }
       else if (k === 3 || k === 6) { conc.box(x, z, side, w / 2 || 0.5, k === 6 ? 0.15 : 0.25, 0, h || 1.1, C || SKCOL[1]); }
       else if (k === 4) { metal.box(x, z, side, 0.26, 0.24, 0, 0.35, METAL.post); metal.box(x, z, side, 0.26, 0.24, 0.35, 1.15, C || SKCOL[4]); }
+      else if (k === 9) {                                                             // (run 6) a closing's pier (frontage.py piers): square, a cap a little wider, a ball light on top when the row says so; a = the closing's way along
+        const hw = (w || 0.45) / 2, PC = C || SKCOL[9], hp = h || 1.5;
+        conc.box(x, z, a, hw, hw, 0, hp - 0.06, PC); conc.box(x, z, a, hw + 0.04, hw + 0.04, hp - 0.06, hp, PC.map(v => v * 0.86));
+        if (txt === 'light') { conc.box(x, z, a, 0.05, 0.05, hp, hp + 0.06, [0.12, 0.12, 0.12]); for (const r of [0, Math.PI / 4]) conc.box(x, z, a + r, 0.11, 0.11, hp + 0.06, hp + 0.3, [0.94, 0.93, 0.86]); }
+      }
       else if (k === 7) {                                                             // (run 5) a pole sign: a pale board on a pole, its name on both faces
         metal.box(x, z, side, 0.1, 0.1, 0, h, METAL.post); const bh = 1.4, BC = C || SKCOL[5];
         conc.box(x, z, side, w / 2, 0.12, h - bh, h, BC); for (const sd of [1, -1]) { const lines_ = txt.split('|'); lines_.forEach((tl, i) => letters(tl, [x + fx * 0.13 * sd, z + fz * 0.13 * sd], [fx * sd, fz * sd], h - bh * (i + 0.5) / lines_.length, Math.min(0.5, bh * 0.6 / lines_.length), w - 0.3, LETTER_DARK)); }

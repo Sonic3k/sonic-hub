@@ -40,9 +40,9 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 SEEN = json.load(open(os.path.join(HERE, 'frontage_seen.json')))
 SIDES_ON = os.environ.get('SIDES_ROWS', '1') == '1'
 POLE_KIND = {'one crossarm': 2, 'two crossarms': 4}                     # (run 4, sides) a `poles` row's kind (the tiles' `pw` kinds: tilework.js)
-THING_KIND = {'parking sign': 0, 'speed limit': 1, 'hydrant': 2, 'cabinet': 3, 'mailbox': 4, 'name board': 5, 'pedestal': 6, 'pole sign': 7, 'street light': 8}   # (run 4, sides) a `things` row's kind (the tiles' `sk`: tilework.js)
-THING_R = {'parking sign': 0.05, 'speed limit': 0.05, 'hydrant': 0.2, 'cabinet': 0.5, 'mailbox': 0.3, 'name board': 0.2, 'pedestal': 0.2, 'pole sign': 0.15, 'street light': 0.15}   # (… the room each needs: the clearance tests' radius, m)
-THING_COL = [None, 'grey-green', 'pale', 'white', 'blue', 'cream', 'dark', 'grey', 'sea green']   # (… and its colour: tilework.js SKCOL, the same order; shades GUESSED from the words)
+THING_KIND = {'parking sign': 0, 'speed limit': 1, 'hydrant': 2, 'cabinet': 3, 'mailbox': 4, 'name board': 5, 'pedestal': 6, 'pole sign': 7, 'street light': 8, 'pier': 9}   # (run 4, sides) a `things` row's kind (the tiles' `sk`: tilework.js)
+THING_R = {'parking sign': 0.05, 'speed limit': 0.05, 'hydrant': 0.2, 'cabinet': 0.5, 'mailbox': 0.3, 'name board': 0.2, 'pedestal': 0.2, 'pole sign': 0.15, 'street light': 0.15, 'pier': 0.25}   # (… the room each needs: the clearance tests' radius, m)
+THING_COL = [None, 'grey-green', 'pale', 'white', 'blue', 'cream', 'dark', 'grey', 'sea green', 'tan brick']   # (… and its colour: tilework.js SKCOL, the same order; shades GUESSED from the words)
 CLOSE_KIND = {'block wall': 0, 'chain link': 1, 'steel pickets': 2, 'board fence': 3, 'hedge': 4, 'ivy wall': 5, 'white pickets': 6, 'stucco wall': 7, 'split-face wall': 8, 'breeze block': 9, 'cable rail': 10}   # (run 4, sides) what a `closes` row may be (the tiles' `bl` kinds: tilework.js)
 CLOSE_COL = [None, 'tan stucco', 'pinkish tan', 'black', 'white', 'light tan wood', 'dark brown wood', 'cream', 'brick red', 'tan block', 'pale teal', 'red-tipped', 'dark green', 'pinkish tan stucco', 'slate blue']   # (… and its colour: tilework.js CLOSE_COL, the same order; shades GUESSED from the words)
 PART_BIT = {'carports': 64, 'stair': 128, 'canopy': 256, 'ramp': 512}
@@ -873,6 +873,25 @@ class Frontage:
         A['audit: a row the words put in the lawn, not midway between the walk\'s back and the face (lawn_at) · map'] = off
         A['rows the words put in the lawn (the lawn rule) · map'] = sum(1 for q in rows if q.get('lawn'))
 
+    def piers(self, tiles, P, q, A):
+        """(run 6, sides) a closing row's `piers` {h m, w m (square), colour (THING_COL), every m, light (a ball light on
+        each)}: one at each end of the line as laid and between at about `every` along it — the tiles' small things (`sk`
+        kind 9: a square pier with a cap, the ball on top when `light`). Any closing row may carry them; built once here."""
+        pr = q.get('piers')
+        if not pr or len(P) < 2: return
+        L = [0.0]
+        for a, b in zip(P, P[1:]): L.append(L[-1] + math.hypot(b[0] - a[0], b[1] - a[1]))
+        if L[-1] < 0.5: return
+        n = max(1, int(round(L[-1] / float(pr.get('every', 3.0)))))
+        for m in range(n + 1):
+            d = L[-1] * m / n; s_ = next((i for i in range(len(L) - 1) if L[i + 1] >= d - 1e-9), len(L) - 2)
+            a, b = P[s_], P[s_ + 1]; u = (d - L[s_]) / ((L[s_ + 1] - L[s_]) or 1)
+            x, z = a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u; fa = math.degrees(math.atan2(b[1] - a[1], b[0] - a[0]))
+            i, j = int(math.floor(x / T)), int(math.floor(z / T)); t = tiles.get((i, j))
+            if t is None: continue
+            t.setdefault('sk', []).append([THING_KIND['pier'], int(round((x - i * T) * 10)), int(round((z - j * T) * 10)), int(round(fa)), int(round(float(pr['h']) * 100)), int(round(float(pr.get('w', 0.45)) * 100)), 'light' if pr.get('light') else '', THING_COL.index(pr.get('colour'))])
+            A['closes: piers · map'] += 1
+
     def closes(self, tiles, G, incor, A):
         """(run 4, sides) WHAT CLOSES A FRONT along a walk's back: frontage_seen.json `closes` rows {street, side (n s e w: the
         side of the street it stands on), from, to (points on the street's line), kind (CLOSE_KIND), h m, colour (CLOSE_COL),
@@ -886,6 +905,7 @@ class Frontage:
                 mx, mz = P[0]; i, j = int(math.floor(mx / T)), int(math.floor(mz / T)); t = tiles.get((i, j))
                 near = self.corridor is not None and self.corridor.contains(SPoint(mx, mz))
                 if t is not None: t.setdefault('bl', []).append([k + (16 if near else 0), int(round(float(q['h']) * 10))] + [v for x, z in P for v in (int(round((x - i * T) * 10)), int(round((z - j * T) * 10)))]); A['closes: at given points (gates, returns) · map'] += 1
+                self.piers(tiles, P, q, A)
                 continue
             (ax, az), (bx, bz) = q['from'], q['to']; L = math.hypot(bx - ax, bz - az)
             if L < 0.5: continue
@@ -894,6 +914,7 @@ class Frontage:
             run, last = [], None
             def lay():
                 if len(run) >= 2: self.lay_line(tiles, list(run), k, float(q['h']), G, incor, A, 'closes'); A['closes: m laid · map'] += round(math.hypot(run[-1][0] - run[0][0], run[-1][1] - run[0][1]), 1)
+                if len(run) >= 2: self.piers(tiles, list(run), q, A)
                 run.clear()
             for i in range(int(L / 0.5) + 1):
                 x, z = ax + ux * 0.5 * i, az + uz * 0.5 * i; wb = G.walk_back(x, z, nx, nz, 25.0)

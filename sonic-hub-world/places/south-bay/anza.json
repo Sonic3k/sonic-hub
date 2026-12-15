@@ -4,7 +4,8 @@
   "alley": {
     "way": "365566065",
     "west": [[3109.5, 8626.6], [3109.5, 8784.0], [3108.0, 8786.0], [3108.0, 9007.6]],
-    "wall": [[3117.4, 8626.6], [3117.47, 8628.4], [3116.56, 8784.75], [3116.39, 8816.08], [3116.2, 9004.79], [3179.95, 9007.8]],
+    "wall": [[3117.4, 8626.6], [3117.47, 8628.4], [3116.56, 8784.75], [3116.39, 8816.08], [3116.2, 9004.79], [3128.0, 9005.35]],
+    "wallSrc": "the alley's beige slump-block wall (1.85 m, capped): part A (28/11) — it TURNS ALONG Emerald at the alley's end; how far along was never seen (run 3's end at x 3180 was a guess). Run 6 (the conductor 15/12 19:05, reading three looks together): B3 (satellite 14/12) a pool court at the street end x ≈ 3120…3127, then a lawn and walk, big trees at x ≈ 3151 and 3163, a tan brick-paved drive x ≈ 3173…3180; B4 (street 5/2025, from x 3177 W) a black steel picket fence between tan brick piers (1.5 m) with ball lights, the name board 'Emerald Woods' on it at x ≈ 3160. So the wall closes the pool court and ends at x ≈ 3128 on its own line (z ≈ 9005.35) — WHERE it gives way to the fence is a GUESS; the fence from there to the drive is frontage_seen.json's `closes` row (Emerald Street n, x 3128…3173), starting at this end.",
     "wallH": 1.85,
     "gutter": 3.0,
     "gutterW": 0.9,
