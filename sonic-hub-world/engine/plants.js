@@ -336,11 +336,11 @@ function lollipop(A, o) {
     small tufts of shoots on each knob. In units of its crown's radius (r 1), h its height. */
 function pollard(A, o) {
   const R = rng(o.seed), r = o.r, top = [0, o.h * 0.42, 0], n = 5;
-  A.tube([0, 0, 0], top, r * 0.17, r * 0.13, 7, 'bark', mul(o.bark, 0.75), o.bark, 0, 0);
+  A.tube([0, 0, 0], top, r * 0.11, r * 0.09, 7, 'bark', mul(o.bark, 0.75), o.bark, 0, 0);   // (a 5 m pollard: a trunk of about 0.5 m)
   for (let i = 0; i < n; i++) {
     const az = i * 2.39996 + R() * 0.5, out = 0.42 + R() * 0.2, k = [Math.cos(az) * r * out, o.h * (0.72 + R() * 0.12), Math.sin(az) * r * out];
-    A.tube(top, k, r * 0.085, r * 0.07, 5, 'bark', o.bark, mul(o.bark, 0.9), 0, 0);
-    A.tube(k, add(k, [0, r * 0.1, 0]), r * 0.12, r * 0.1, 5, 'bark', mul(o.bark, 0.85), mul(o.bark, 0.7), 0, 0);   // (the knob: where it is cut back each year)
+    A.tube(top, k, r * 0.055, r * 0.045, 5, 'bark', o.bark, mul(o.bark, 0.9), 0, 0);
+    A.tube(k, add(k, [0, r * 0.09, 0]), r * 0.08, r * 0.065, 5, 'bark', mul(o.bark, 0.85), mul(o.bark, 0.7), 0, 0);   // (the knob: where it is cut back each year)
     for (let j = 0; j < 7; j++) {
       const ph = j * 2.39996 + R(), y = 0.2 + R() * 0.8, rr = Math.sqrt(1 - y * y * 0.6), d = unit([Math.cos(ph) * rr, y, Math.sin(ph) * rr]), c = add(k, mul(d, r * (0.2 + R() * 0.12)));
       const ex = unit(cross(Math.abs(d[1]) > 0.9 ? [1, 0, 0] : [0, 1, 0], d)), light = 0.8 + R() * 0.25;
