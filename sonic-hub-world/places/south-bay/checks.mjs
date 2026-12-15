@@ -866,6 +866,11 @@ if (process.env.PART === 'foot') {     // (PART=foot with ROUTES=none: the telep
       ok('no SEEN tree, palm, pole or small thing stands inside a building\'s outline (the tiles\' buildings and the hand-built places\')', caught.length === 0,
         `${caught.length} of ${rows6.length} rows inside one${caught.length ? ' (' + caught.slice(0, 6).map(([k, at, p]) => `${k} at (${at[0]}, ${at[1]}) stands (${p[0].toFixed(1)}, ${p[1].toFixed(1)})`).join('; ') + ')' : ''}; ${outl.length} outlines`);
     }
+    { // (run 6, sides) where a street_trees row says `none` (seen, no tree there), the street's own rule stands no tree in its box
+      const SJ = JSON.parse(fs.readFileSync(new URL('./data/frontage_seen.json', import.meta.url))), none = (SJ.street_trees || []).filter(r => r.none && r.box);
+      const inB = (x, z, b) => x >= b[0] && x <= b[1] && z >= b[2] && z <= b[3], left = none.map(r => SEEN4.p.filter(([ty, x, z]) => ty <= 1 && inB(x, z, r.box)).length);
+      ok('where a row says no street tree was seen, none stands', left.every(n => n === 0), none.map((r, i) => `${r.street} ${r.side} x ${r.box[0]}…${r.box[1]}: ${left[i]}`).join(' · ') || 'no such row');
+    }
     { // (run 6, sides) the page reads the rows file through the bake's projection (frontage.py walks_projection → data/frontage_walks.json): the two agree
       // key for key, and the built page does not carry the rows file — its own note is not in dist/places/south-bay.html, and no module of the engine or of
       // this place imports data/frontage_seen.json
