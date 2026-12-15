@@ -851,6 +851,21 @@ if (process.env.PART === 'foot') {     // (PART=foot with ROUTES=none: the telep
         trees === want.length && poles === (SJ.poles || []).length && things === (SJ.things || []).length && onApron === 0 && short.length === 0,
         `trees and palms ${trees} of ${want.length}, poles ${poles} of ${(SJ.poles || []).length}, small things ${things} of ${(SJ.things || []).length}, on an apron ${onApron}, closings short ${short.length} of ${closes.length}${short.length ? ' (' + short.slice(0, 4).map(([q, m, L]) => `${q.street} ${q.side} ${(q.from || q.line[0])[0]}…${(q.to || q.line[q.line.length - 1])[0]}: ${m.toFixed(1)} of ${L.toFixed(1)} m`).join('; ') + ')' : ''}`);
     }
+    { // (run 6, sides) the page reads the rows file through the bake's projection (frontage.py walks_projection → data/frontage_walks.json): the two agree
+      // key for key, and the built page does not carry the rows file — its own note is not in dist/places/south-bay.html, and no module of the engine or of
+      // this place imports data/frontage_seen.json
+      const SJ = JSON.parse(fs.readFileSync(new URL('./data/frontage_seen.json', import.meta.url))), PJ = JSON.parse(fs.readFileSync(new URL('./data/frontage_walks.json', import.meta.url)));
+      const want = (SJ.walks || []).map(q => Object.fromEntries(Object.entries(q).filter(([k]) => k !== 'src' && !k.endsWith('note'))));
+      const same = (a, b) => JSON.stringify(a) === JSON.stringify(b), bad = want.map((q, i) => same(q, (PJ.walks || [])[i]) ? null : i).filter(i => i !== null);
+      ok('the page\'s walks (data/frontage_walks.json) are the rows file\'s walks without their notes, key for key', (PJ.walks || []).length === want.length && bad.length === 0, `${(PJ.walks || []).length} of ${want.length} rows${bad.length ? '; differ: ' + bad.slice(0, 5).join(', ') : ''}`);
+      const html = new URL('../../dist/places/south-bay.html', import.meta.url), page = fs.existsSync(html) ? fs.readFileSync(html, 'utf8') : '';
+      const probe = String(SJ.note || '').slice(0, 120), mods = [];
+      const scan = d => { for (const e of fs.readdirSync(d, { withFileTypes: true })) { const f = new URL(e.name + (e.isDirectory() ? '/' : ''), d); if (e.isDirectory()) scan(f); else if (/\.(m?js)$/.test(e.name) && /import[^;]*['"][^'"]*data\/frontage_seen\.json['"]/.test(fs.readFileSync(f, 'utf8'))) mods.push(f.pathname.split('/sonic-hub-world/')[1]); } };
+      scan(new URL('../../engine/', import.meta.url));
+      for (const e of fs.readdirSync(new URL('./', import.meta.url))) if (/\.js$/.test(e) && /import[^;]*['"][^'"]*data\/frontage_seen\.json['"]/.test(fs.readFileSync(new URL('./' + e, import.meta.url), 'utf8'))) mods.push('places/south-bay/' + e);
+      ok('the built page does not carry the rows file: its note is not in dist/places/south-bay.html, and no module under engine/ or places/south-bay/*.js imports data/frontage_seen.json',
+        page.length > 0 && probe.length > 40 && !page.includes(probe) && mods.length === 0, `page ${page.length ? (page.length / 1e6).toFixed(2) + ' MB' : 'NOT BUILT'}, the rows file's note ${page.includes(probe) ? 'IN it' : 'not in it'}; modules importing it: ${mods.length ? mods.join(', ') : 'none'}`);
+    }
     ok('a walk is scored across its own line, also on a street that runs aslant on the map', aslant.n >= 12 && aslant.across >= 0.95 * aslant.n, `${aslant.across} of ${aslant.n} faces of Continental's walks have a joint running straight across`);
     ok('Continental\'s figs stand in its median, in a bed of mulch (his photographs of 2015)', (mulch.length > 20 || beds.length > 0) && inMedian >= 15, `${inMedian} figs down the median's ${mulch.length} points and in ${beds.length} beds of it cut where it met a roadway`); }
   { const width = q => { const a = q.k.filter(v => v < 0), b = q.k.filter(v => v > 0); return a.length && b.length ? b.reduce((s, v) => s + v, 0) / b.length - a.reduce((s, v) => s + v, 0) / a.length : NaN; };

@@ -24,10 +24,10 @@ import { carGeo, CAR_COLOURS } from '../../engine/world/tiles.js';
 import { plantMaterial, treeAt, palmAt, shrubAt, hedgeBox, mergePlants } from '../../engine/plants.js';
 import { Acc } from '../../engine/world/sitekit.js';
 import A from './amie.json';
-import SIDES from './data/frontage_seen.json';
+import SIDES from './data/frontage_walks.json';                                 // (run 6: the bake's projection of the rows file's `walks`, without the notes — frontage.py walks_projection)
 
 /* ── (round 9, sides) the front laid from the street's row: the walk's back is the kerb + the row's strip + walk (the
-   rows the tiles read, data/frontage_seen.json `walks`); what amie.json laid between the walk's back as it was (front.w0)
+   rows the tiles read, data/frontage_seen.json `walks`, read here through its projection data/frontage_walks.json); what amie.json laid between the walk's back as it was (front.w0)
    and the wall's line (front.wall) is moved to lie between the row's walk back and the wall, in proportion — the walls
    stay. The entry's six steps keep the gate's end and start at the walk's back. ONE description: a survey's correction
    of a width in the row moves the home's front with it. ── */

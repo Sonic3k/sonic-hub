@@ -80,6 +80,15 @@ STREETS = {'motorway', 'motorway_link', 'trunk', 'trunk_link', 'primary', 'prima
 MAIN = {'trunk', 'primary', 'secondary', 'tertiary'}
 HW = {'motorway': 14.0, 'motorway_link': 4.0, 'trunk': 11.0, 'trunk_link': 4.0, 'primary': 11.0, 'secondary': 8.5, 'tertiary': 7.0, 'residential': 5.5, 'unclassified': 5.5, 'living_street': 4.0}
 
+def walks_projection(J):
+    """(run 6, sides) what a page needs of frontage_seen.json: its `walks` rows without their notes (`src`, any `…note`)
+    — the rows file stays the one description; the page (amie.js) imports this projection, so that the rows' words do not
+    ride into the built page. checks.mjs compares the two key for key."""
+    return {'note': 'Written by the bake from frontage_seen.json `walks` (frontage.py walks_projection); do not edit.',
+            'walks': [{k: v for k, v in q.items() if k != 'src' and not k.endswith('note')} for q in J.get('walks', ())]}
+def write_walks():
+    with open(os.path.join(HERE, 'frontage_walks.json'), 'w', encoding='utf-8') as f:
+        json.dump(walks_projection(json.load(open(os.path.join(HERE, 'frontage_seen.json')))), f, ensure_ascii=False, separators=(',', ':')); f.write('\n')
 def h32(*a): return int(hashlib.md5('|'.join(map(str, a)).encode()).hexdigest()[:8], 16)
 def ll(x, z): return (LAT0 - z / KZ, x / KX + LON0)
 def rgb(s):
@@ -504,7 +513,7 @@ class Frontage:
             for w_ in ('map', 'corridor'): A['audit: %s · %s' % (key, w_)] = A.pop('%s · %s' % (key, w_), 0)
         self.audit.update(A)
         self.by_kind = dict(map={KINDS[k]: v for k, v in sorted(kinds_m.items())}, corridor={KINDS[k]: v for k, v in sorted(kinds_c.items())})
-        self.write_table()
+        self.write_table(); write_walks()
         return dict(audit={k: v for k, v in sorted(self.audit.items())}, kinds=self.by_kind, detail_m=DETAIL_M, standing_at=self.where, **({'heights_disagree': self.disagree} if self.disagree else {}))
 
     def before(self):
