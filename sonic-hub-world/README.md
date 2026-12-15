@@ -740,7 +740,7 @@ disposed of (`checks.mjs` builds, disposes and builds it again in a page of its 
 ## cebu: what it rests on
 
 Cebu IT Park as he walked it from 19 November 2020 (his pictures from the plane in, and of the room that evening) to
-March 2021 (the last of his pictures there is of 18/3/2021), a world walked on foot only. It opens on 5/3/2021 at half past five, before the door of Tower 2 of Avida Towers Cebu.
+6 March 2021 (the day he left: his pictures in the lift with his luggage, then at the airport), a world walked on foot only. It opens on 5/3/2021 at half past five, before the door of Tower 2 of Avida Towers Cebu.
 
 - **The ground.** `data/fetch.py` fetches OpenStreetMap (© OpenStreetMap contributors, ODbL) in 1 km blocks round the
   park (`blocks.txt`; the cache, `data/osm/`, is not kept in git); `data/bake.py` writes the 5 × 5 km of tiles round it
@@ -776,13 +776,17 @@ March 2021 (the last of his pictures there is of 18/3/2021), a world walked on f
 
 ## avida-cebu-t2: what it rests on
 
-His studio on the 23rd storey of Tower 2, from 19 November 2020 to March 2021: a place entered
-from the Cebu world by Tower 2's lobby door, and a page of its own. It rests on his pictures inside it of November 2020
-(the evening he came, 19/11: from the door, and from the bed towards the kitchenette and the door; 20 and 22/11: the
-window, the television's wall, the table) and on his pictures out of the window (Avida Riala and its
-cranes at noon on 22/11, the clouds of 24/11, the rain at dusk on 25/11, the rainbow, the night with the cranes' lamps). Nothing was measured: the room's 3.4 × 7 m and 2.65 m are
-carried from things of known size (the double bed, a 32-inch television, a window air conditioner, the door) and the
-usual studio of such a block. `places/avida-cebu-t2/EVIDENCE.md` goes through it part by part.
+His studio on the 23rd storey of Tower 2, from 19 November 2020 to 6 March 2021: a place entered from the Cebu world by
+Tower 2's lobby door, and a page of its own. It rests on his pictures inside it — the evening he came (19/11: from the
+corridor's mouth, and from the window end back towards the kitchenette and the door), 20 and 22/11 (the right wall, the
+window, the room by day from the bed's foot, the table and the right side), and the later ones of the table, the lamp
+and the window — and on his pictures out of the window (Avida Riala and its cranes at noon on 22/11, the clouds of
+24/11, the rain at dusk on 25/11, the rainbow, the night with the cranes' lamps). Nothing was measured in the flat: the
+room's 3.2 m by 5.3 m, its 2.5 m ceiling, the corridor to the door and where every piece stands were measured from six
+of the pictures — each one's camera from the room's straight lines, one room fitted to the corners they share, the
+kitchen counter's 0.87 m for the scale — and checked by drawing the room from each of those cameras beside the picture.
+`places/avida-cebu-t2/EVIDENCE.md` goes through it part by part. Built in `room.js` (the shell, the window, the lights),
+`kitchen.js` and `things.js` (the furniture and what lay on it), all from `plan.js`.
 
 - **Its frame.** x to the right as one faces the window, z from the window wall into the room; the window looks out at
   22.4° (Tower 2's face on the map, and the light in his pictures: no sun comes in, morning or evening). `view.json`
@@ -794,7 +798,7 @@ usual studio of such a block. `places/avida-cebu-t2/EVIDENCE.md` goes through it
 - **The contract of a place entered from a world** (`checks.mjs`): the world's three hours (sang 7:45, chiều 17:30, tối
   19:30) and its sun turned by the window's bearing, `views.cua` just inside the door, the dot `ra-ngoai` on it,
   nothing made when the module is read, and the same picture when it is built again after its scene was disposed of.
-- **Guessed**: which flat of the face is his; the bathroom (in no picture: not built); the kitchenette's and the
-  door's recess's sizes; the second arrangement of his table (a computer desk in some pictures) is left
-  out for the oval table of November 2020; the colours of the city outside, its roofs and its yards' trees.
+- **Guessed**: which flat of the face is his; the bathroom (in no picture: its door is drawn shut on the corridor's left
+  wall, nothing behind it); the small things where the pictures are not sharp; the colours of the city outside, its
+  roofs and its yards' trees.
 

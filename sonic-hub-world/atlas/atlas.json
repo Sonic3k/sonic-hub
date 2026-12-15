@@ -108,7 +108,7 @@
       "id": "avida-towers-cebu", "region": "cebu", "name": "Avida Towers Cebu · tháp 2", "short": "Avida Towers Cebu", "address": "I. Villa St, Cebu IT Park, Cebu City",
       "kind": "nhà", "level": 3, "site": "cebu-itpark",
       "times": [
-        { "from": "2020-11-19", "to": "2021-03", "what": "ở, căn studio tầng 23 tháp 2 — đợt onsite", "guess": "ngày tới theo ảnh trên máy bay và ảnh căn hộ tối 19/11/2020; tháng đi suy từ ảnh cuối ở đây (18/3/2021)" }
+        { "from": "2020-11-19", "to": "2021-03-06", "what": "ở, căn studio tầng 23 tháp 2 — đợt onsite", "guess": "ngày tới theo ảnh trên máy bay và ảnh căn hộ tối 19/11/2020; ngày đi theo ảnh trong thang máy với vali và ở sân bay sáng 6/3/2021" }
       ],
       "spots": [
         { "id": "sanh-thap-2", "name": "trước sảnh tháp 2", "foot": [78.41, -149.82, 24.5], "car": null,
@@ -116,7 +116,7 @@
           "src": "itpark.json spots.avida-t2 (data/site.py: 10 m out from Tower 2's door, on the walk by the kerb, looking at it)" }
       ],
       "inside": [
-        { "scene": "avida-cebu-t2", "name": "Căn studio tầng 23", "from": "2020-11-19", "to": "2021-03", "door": [82.45, 1.45, -158.69], "out": [81.89, -157.46, 204.5],
+        { "scene": "avida-cebu-t2", "name": "Căn studio tầng 23", "from": "2020-11-19", "to": "2021-03-06", "door": [82.45, 1.45, -158.69], "out": [81.89, -157.46, 204.5],
           "guess": "căn nào trên mặt bắc-đông bắc của tháp 2 là căn của anh là đoán (gần đầu phía đông)",
           "src": "itpark.json door (data/site.py): Tower 2's lobby door on the podium's face along I. Villa St, under the tower's middle; out: 1.6 m in front of it" }
       ]
@@ -125,7 +125,7 @@
       "id": "fpt-ebloc-3", "region": "cebu", "name": "FPT Software · eBloc 3", "short": "eBloc 3 · FPT", "address": "eBloc 3, W. Geonzon St, Cebu IT Park",
       "kind": "chỗ làm", "level": 2, "site": "cebu-itpark",
       "times": [
-        { "from": "2020-11-19", "to": "2021-03", "what": "chỗ làm đợt onsite, văn phòng ở tầng trệt", "guess": "suy từ ngày anh tới Cebu (19/11/2020) và ảnh cuối ở đây (18/3/2021)" }
+        { "from": "2020-11-19", "to": "2021-03", "what": "chỗ làm đợt onsite, văn phòng ở tầng trệt", "guess": "suy từ ngày anh tới Cebu (19/11/2020) và ngày anh rời Cebu (6/3/2021)" }
       ],
       "spots": [
         { "id": "truoc-toa", "name": "trước toà eBloc 3", "foot": [-75.33, -28.27, 206.9], "car": null,

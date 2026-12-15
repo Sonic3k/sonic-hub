@@ -100,7 +100,7 @@ WALL = 0.2
 P0 = (FX - NX * WALL, FZ - NZ * WALL)                                             # the inside of the window wall, at the window's middle
 RX, RZ = -NZ, NX                                                                   # the room's x: to the right as one faces out
 if RX * math.sin(math.radians(AXIS + 90)) - RZ * math.cos(math.radians(AXIS + 90)) < 0: RX, RZ = -RX, -RZ
-WX = 2.0                                                                           # the window's middle in the room (places/avida-cebu-t2/plan.js: WIN)
+WX = 2.0                                                                           # where the frame meets the window wall (the window's middle is 0.2 m to its right: places/avida-cebu-t2/plan.js WIN; nothing seen from it is near enough to show it)
 UNIT = 23
 Y0 = storey_y(UNIT)
 def to_room(x, z):
