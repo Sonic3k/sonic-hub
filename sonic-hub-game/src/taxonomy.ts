@@ -25,7 +25,7 @@ export const GROUPS: Group[] = [
   { key: 'fighting', name: 'Fighting', liquid: 'violet', subs: subs(['one-on-one', 'One on one'], ['arena', 'Arena'], ['ring', 'Boxing & wrestling']) },
   { key: 'racing', name: 'Racing', liquid: 'lime', subs: subs(['circuit', 'Circuit'], ['kart', 'Kart'], ['motorbike', 'Motorbike'], ['off-road', 'Off road'], ['top-down', 'Top down']) },
   { key: 'sports', name: 'Sports', liquid: 'mint', subs: subs(['football', 'Football'], ['basketball', 'Basketball'], ['tennis', 'Tennis & table tennis'], ['golf', 'Golf'], ['billiards', 'Billiards'], ['other-sports', 'Other sports']) },
-  { key: 'puzzle', name: 'Puzzle', liquid: 'violet', subs: subs(['match', 'Match & clear'], ['blocks', 'Falling blocks'], ['logic', 'Logic'], ['physics', 'Physics'], ['word', 'Word'], ['hidden-object', 'Hidden object']) },
+  { key: 'puzzle', name: 'Puzzle', liquid: 'violet', subs: subs(['match', 'Match & clear'], ['blocks', 'Falling blocks'], ['logic', 'Logic'], ['physics', 'Physics'], ['word', 'Word'], ['colour', 'Colour & paint'], ['hidden-object', 'Hidden object']) },
   { key: 'cards', name: 'Card & Board', liquid: 'magenta', subs: subs(['card-battle', 'Card battle'], ['card-game', 'Card game'], ['solitaire', 'Solitaire'], ['chess', 'Chess & checkers'], ['xiangqi', 'Xiangqi'], ['mahjong', 'Mahjong'], ['board', 'Board game']) },
   { key: 'strategy', name: 'Strategy', liquid: 'lime', subs: subs(['turn-based', 'Turn based'], ['real-time', 'Real time'], ['tower-defense', 'Tower defense'], ['tactics', 'Tactics']) },
   { key: 'simulation', name: 'Simulation & Tycoon', liquid: 'orange', subs: subs(['management', 'Management'], ['city-builder', 'City builder'], ['life', 'Life'], ['vehicle', 'Vehicle'], ['farming', 'Farming']) },

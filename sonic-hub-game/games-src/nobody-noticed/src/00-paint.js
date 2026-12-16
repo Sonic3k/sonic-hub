@@ -50,15 +50,15 @@ const Paint = (() => {
     return { keys: keys.slice(), n, K, S };
   }
 
-  const E0 = EYE[0], E1 = EYE[1], E2 = EYE[2];
-  /** The colour of a mixture as linear light, written into out[at…at+2]. amounts[from + t * gap] is how much of tube t. */
+  const E0 = EYE[0], E1 = EYE[1], E2 = EYE[2], V = new Float64Array(16), J = new Int32Array(16);
+  /** The colour of a mixture as linear light, written into out[at…at+2]. amounts[from + t * gap] is how much of tube t.
+   *  Done for every cell the knife has touched, at every frame: the amounts are gathered first, and then each band is added up. */
   function light(rk, amounts, from, gap, out, at) {
-    const n = rk.n, K = rk.K, S = rk.S; let r = 0, g = 0, b = 0;
+    const K = rk.K, S = rk.S; let m = 0, r = 0, g = 0, b = 0;
+    for (let t = 0, a = from, n = rk.n; t < n; t++, a += gap) { const v = amounts[a]; if (v > 0) { V[m] = v; J[m++] = t * BANDS; } }
     for (let i = 0; i < BANDS; i++) {
-      let k = 0, s = 0;
-      for (let t = 0, j = i, a = from; t < n; t++, j += BANDS, a += gap) { const v = amounts[a]; if (v > 0) { k += v * K[j]; s += v * S[j]; } }
-      const q = s > 0 ? k / s : 0, R = 1 + q - Math.sqrt(q * q + 2 * q);
-      r += R * E0[i]; g += R * E1[i]; b += R * E2[i];
+      let k = 0, s = 0; for (let q = 0; q < m; q++) { const v = V[q], j = J[q] + i; k += v * K[j]; s += v * S[j]; }
+      const q = s > 0 ? k / s : 0, R = 1 + q - Math.sqrt(q * (q + 2)); r += R * E0[i]; g += R * E1[i]; b += R * E2[i];
     }
     out[at] = r < 0 ? 0 : r > 1 ? 1 : r; out[at + 1] = g < 0 ? 0 : g > 1 ? 1 : g; out[at + 2] = b < 0 ? 0 : b > 1 ? 1 : b;
     return out;

@@ -71,7 +71,7 @@ class Slab {
       const X = Math.round(k.fx + dx * i / steps), Y = Math.round(k.fy + dy * i / steps); if (X === k.x && Y === k.y) continue;
       k.x = X; k.y = Y; k.far++; this.press(k);
     }
-    k.fx = x; k.fy = y; const R = this.R + 2;
+    k.fx = x; k.fy = y; const R = this.R + 7;   // as far as settle() reaches
     this.touch(Math.min(X0, k.x) - R, Math.min(Y0, k.y) - R, Math.max(X0, k.x) + R, Math.max(Y0, k.y) + R);
     this.settle(k.x, k.y);
   }
@@ -116,7 +116,7 @@ class Slab {
   up() {
     const k = this.knife; if (!k) return null; const { w, h, H, A, T, TH, n, R } = this, N = w * h, M = (2 * R + 1) ** 2;
     for (const p of this.foot) { const ht = TH[p.j]; if (ht <= 0) continue; const X = Math.min(w - 2, Math.max(1, k.x + p.x)), Y = Math.min(h - 2, Math.max(1, k.y + p.y)), c = Y * w + X; for (let t = 0, a = c, b = p.j; t < n; t++, a += N, b += M) { A[a] += T[b]; T[b] = 0; } H[c] += ht; TH[p.j] = 0; }
-    this.touch(k.x - R - 2, k.y - R - 2, k.x + R + 2, k.y + R + 2);
+    this.touch(k.x - R - 7, k.y - R - 7, k.x + R + 7, k.y + R + 7);
     for (let i = 0; i < 5; i++) this.settle(k.x, k.y);
     this.knife = null; return k;
   }

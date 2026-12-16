@@ -3,7 +3,7 @@
    crates of the night shift and a picture of the player's own; each says what comes before and after (`job`). */
 const Bench = (() => {
   let el, eye, slab, gloss, stoneImg, job = null, panel = null, at = 0, phase = 'mix', load = null, undo = [], feeding = null, spotAt = null, raf = 0, knifeEl, squeezed = 0, moved = 0, taught = {}, lastMove = null, rackKeys = '';
-  const $ = s => el.querySelector(s), COARSE = () => matchMedia('(pointer: coarse)').matches;
+  const $ = s => el.querySelector(s), FULL = 0.16;   // a slab holds this much paint to a cell, on the whole
 
   function build() {
     el = document.getElementById('bench'); eye = new Eye($('.view')); knifeEl = $('.knife');
@@ -13,7 +13,7 @@ const Bench = (() => {
     sl.addEventListener('pointermove', e => { if (e.pointerId !== spotAt) { if (phase === 'mix' && e.pointerType === 'mouse') showKnife(e); return; } const all = e.getCoalescedEvents ? e.getCoalescedEvents() : []; for (const q of all.length ? all : [e]) { const p = place(q); slab.move(p.x, p.y); }
       const d = Math.hypot(e.clientX - lastMove.x, e.clientY - lastMove.y), dt = Math.max(1, e.timeStamp - lastMove.t); moved += d; if (slab.volume > 30) Sound.knife(d / dt * 1000); lastMove = { x: e.clientX, y: e.clientY, t: e.timeStamp }; showKnife(e); weigh(); if (moved > 260) teach('hold'); });
     const lift = e => { if (e.pointerId !== spotAt) return; spotAt = null; slab.up(); el.classList.remove('stirring'); weigh(); };
-    sl.addEventListener('pointerup', lift); sl.addEventListener('pointercancel', lift);
+    sl.addEventListener('pointerup', lift); sl.addEventListener('pointercancel', lift); sl.addEventListener('contextmenu', e => e.preventDefault());
     $('.rag').addEventListener('click', wipeSlab); $('.back-one').addEventListener('click', goBack); $('.hint').addEventListener('click', hint); $('.paint').addEventListener('click', () => { if (load && phase === 'mix') paintIn(); else if (phase === 'mix') note(slab && slab.volume ? 'Stir it first.' : 'Squeeze some paint out first.'); });
     $('.off').addEventListener('click', wipeOff); $('.keep').addEventListener('click', keep); $('.leave').addEventListener('click', () => { if (job) job.leave(); });
     addEventListener('resize', () => { if (job) fit(); });
@@ -49,7 +49,7 @@ const Bench = (() => {
   function swap(c) { const n = c.cloneNode(); c.replaceWith(n); return n; }
 
   /* ── one loss ── */
-  function face(i) { at = i; phase = 'mix'; el.dataset.phase = 'mix'; const s = panel.spots[i]; eye.go(eye.close(s.L)); eye.dab = load ? { i, css: load.hex, t: 1 } : null; eye.dirty = true; dots(); $('.of').textContent = job.under ? job.under(i) : s.L.of; tint(); if (job.teach) teach('squeeze'); }
+  function face(i) { at = i; phase = 'mix'; el.dataset.phase = 'mix'; const s = panel.spots[i]; eye.go(eye.close(s.L)); eye.dab = load ? { i, css: load.hex, t: 1 } : null; eye.dirty = true; dots(); $('.of').textContent = job.under ? job.under(i) : s.L.of; tint(); if (job.teach) { teach('squeeze'); if (panel.spots.some(q => q.hex) && !taught.glass) { taught.glass = true; note('A clean slab for a new colour. If you are stuck, the glass tells you what it wants.', 6500); } } }
   function dots() { const d = $('.dots'); d.innerHTML = ''; if (panel.spots.length < 2) return; panel.spots.forEach((s, i) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'dot' + (i === at ? ' on' : '') + (s.hex ? ' full' : ''); if (s.hex) b.style.background = s.hex; b.setAttribute('aria-label', `${s.L.of}${s.hex ? ', painted' : ', bare'}`); b.addEventListener('click', () => { if (phase === 'mix' && i !== at) { if (s.hex) { panel.put(i, null); eye.dirty = true; } face(i); Sound.tap(); } }); d.append(b); }); }
   const place = e => { const r = $('.slab').getBoundingClientRect(), lift = e.pointerType === 'touch' ? 22 : 0; return { x: (e.clientX - r.left) / r.width * slab.w, y: (e.clientY - lift - r.top) / r.height * slab.h }; };
   function showKnife(e) { const r = $('.bed').getBoundingClientRect(); knifeEl.style.transform = `translate(${e.clientX - r.left}px, ${e.clientY - (e.pointerType === 'touch' ? 22 : 0) - r.top}px)`; knifeEl.classList.add('held'); }
@@ -60,8 +60,8 @@ const Bench = (() => {
 
   /* ── squeezing ── */
   function startFeeding(i, b) {
-    if (phase !== 'mix' || feeding || spotAt !== null) return; if (slab.volume > slab.w * slab.h * 0.16) { note('No more room. The rag wipes it clean.'); Sound.off(); return; }
-    keepForUndo(); const p = slab.room(...heart()); feeding = { i, b, t: performance.now(), from: performance.now(), owed: 120 }; b.classList.add('pressed'); slab.open(i, p.x, p.y); Sound.squeeze();
+    if (phase !== 'mix' || feeding || spotAt !== null) return; if (slab.volume > slab.w * slab.h * FULL) { note('No more room. The rag wipes it clean.'); Sound.off(); return; }
+    keepForUndo(); const p = slab.room(...heart()); feeding = { i, b, t: performance.now(), from: performance.now(), owed: 40 }; b.classList.add('pressed'); slab.open(i, p.x, p.y); Sound.squeeze();
   }
   function stopFeeding() { if (!feeding) return; const f = feeding; feeding = null; f.b.classList.remove('pressed'); slab.feed(Math.max(0, f.owed)); slab.shut(); squeezed++; if (squeezed >= 2) teach('stir'); else teach('more'); if (load) weigh(); }
   /** the middle of the paint there is, or of where the knife last worked */
@@ -88,7 +88,7 @@ const Bench = (() => {
   function wipeOff() { if (phase !== 'told') return; Sound.wipe(); panel.put(at, null); if (job.again) job.again(at); face(at); }
   function keep() {
     if (phase !== 'told') return; const i = at, s = panel.spots[i]; Sound.paper(); const go = job.done(i, { hex: s.hex, match: s.match }); if (go === 'wait') { phase = 'done'; el.dataset.phase = 'done'; return; }
-    const next = [...panel.spots.keys()].map(k => (i + 1 + k) % panel.spots.length).find(k => !panel.spots[k].hex); if (next != null) { face(next); return; }
+    const next = [...panel.spots.keys()].map(k => (i + 1 + k) % panel.spots.length).find(k => !panel.spots[k].hex); if (next != null) { face(next); if (slab.volume) wipeSlab(); return; }   // a clean slab for the next one; undo brings the old heap back
     phase = 'done'; el.dataset.phase = 'done'; eye.go(eye.whole(), 1300); const j = job; setTimeout(() => { if (job === j) j.after(panel.spots.map(q => ({ hex: q.hex, match: q.match }))); }, 1900);
   }
 
@@ -101,13 +101,14 @@ const Bench = (() => {
     if (phase !== 'mix') return; Sound.tap(); const want = Paint.fromHex(panel.spots[at].L.to), keys = slab.rack.keys, name = t => Paint.TUBES[keys[t]].name.toLowerCase();
     if (!load || !slab.volume) { const r = Paint.recipe(slab.rack, want).parts.map((v, i) => [v, i]).sort((a, b) => b[0] - a[0]); note(`Mostly ${name(r[0][1])}. Then ${r[1][0] > 0.2 ? 'some' : 'a little'} ${name(r[1][1])}.`, 6000); return; }
     const m = Paint.match(load.light, want), a = Paint.advice(slab.rack, load.amounts, want); if (m >= 97.5) { note('That’s it. Paint it in.', 5000); return; }
-    if (!a || a.gain < 0.4) { note(m >= 90 ? 'Near enough to fool most people.' : 'Nothing you add will save that one. The rag.', 5000); return; }
+    if (!a || a.gain < 0.4) { note(m >= 90 ? 'Near enough to fool most people.' : 'Nothing you add will save that one. Wipe the slab and start clean.', 5000); return; }
+    if (a.by > 2 || slab.volume * (1 + a.by) > slab.w * slab.h * FULL * 1.1) { note('That heap is a long way off. Wipe the slab and start clean.', 5000); return; }
     const by = a.by; note(`It wants ${by <= 0.04 ? 'the smallest touch of' : by <= 0.11 ? 'a touch of' : by <= 0.3 ? 'a little' : by <= 0.95 ? 'a good squeeze of' : 'a lot more'} ${name(a.tube)}.`, 6000);
   }
 
   function frame(now) {
     raf = requestAnimationFrame(frame); if (!job) return;
-    if (feeding) { const dt = Math.min(60, now - feeding.t); feeding.t = now; feeding.owed += dt * Math.min(1.35, 0.34 + (now - feeding.from) / 900); const v = Math.min(feeding.owed, 34); slab.feed(v); feeding.owed -= v; if (slab.coil && slab.coil.out > 260) Sound.pour(); if (slab.volume > slab.w * slab.h * 0.2) stopFeeding(); }
+    if (feeding) { const dt = Math.min(60, now - feeding.t); feeding.t = now; feeding.owed += dt * Math.min(1.35, 0.34 + (now - feeding.from) / 900); const v = Math.min(feeding.owed, 34); slab.feed(v); feeding.owed -= v; if (slab.coil && slab.coil.out > 260) Sound.pour(); if (slab.volume > slab.w * slab.h * (FULL + 0.03)) stopFeeding(); }
     if (gloss) gloss.draw(); eye.tick(now);
   }
   return { open, close, stone: i => { stoneImg = i; }, get state() { return { phase, at, load, slab, panel, job, eye, squeezed }; }, _: { face, paintIn, keep, wipeOff, startFeeding, stopFeeding, weigh } };
