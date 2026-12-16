@@ -1,7 +1,10 @@
 # The studio at Avida Towers Cebu, Tower 2 — what the place rests on
 
 First built on 10 December 2026; rebuilt on 16 December 2026 from a measurement of his pictures, after the first build
-had the room too long, the bed turned the wrong way and most of the furniture in the wrong places. Numbers are
+had the room too long, the bed turned the wrong way and most of the furniture in the wrong places; its things remade on
+17 December in their real shapes (no more boxes) and with what he left lying about, after a second, closer look at
+every picture put right what the 16th had wrong (a headboard the bed never had, the table's shelf, the plastic chair's
+arms). Numbers are
 **metres in the room's own frame**: x to the right as one faces the window (0 at the left wall), z from the window wall
 into the room, y up from the floor (`plan.js`). The window looks out at 22.4° on the compass; `view.json` (`frame`)
 carries the room to the Cebu world and back.
@@ -14,16 +17,17 @@ Cebu's own).
 | What | Pictures |
 |---|---|
 | His flight in to Cebu, the afternoon of 19/11/2020 (the stay begins here; the pictures of October and of 14–15/11 are of Manila) | IMG_4507–4515, 16:52–17:11 |
-| The studio the evening he came, from the corridor's mouth: the counter's end and its hanging black leaf, the wardrobe, the bed and its headboard, the black chair, the column and the soffit, the air conditioner, the window with its curtains, the television on its arm, the white desk, the oval table | IMG_4521, IMG_4522, IMG_4526, IMG_4527, 18:58–19:01 |
+| The studio the evening he came, from the corridor's mouth: the counter's end and its hanging black leaf, the wardrobe, the bed (no headboard: the black frame at its head is a folding chair, folded), the black chair, the column and the soffit, the air conditioner, the window with its curtains, the television on its arm, the white desk with the router and a face mask, the oval table with two rolls of tissue, the plastic chair under it, the bin, a backpack, the suitcase against the other folding chair | IMG_4521, IMG_4522, IMG_4526, IMG_4527, 18:58–19:01 |
 | From the window end back towards the door: the kitchenette in an L, the fridge, the microwave, the corridor and the door, the wardrobe from its other side | IMG_4523, 18:59 |
-| The right wall from the bed: the television flat to the wall, the white desk, the oval table seen end on (its lower wire shelf), the white plastic chair, the black folding chair | IMG_4532, 20/11 09:41 |
-| The room by day: from the bed's foot to the window (the shelf, the suitcase, the Kolin air conditioner, the window's frame); from the table; from the right side towards the window | IMG_4537, IMG_4538, IMG_4539, 22/11 11:37 |
-| The laptop (a Lenovo IdeaPad), the two tall speakers, the blue Logitech mouse on its pad | IMG_4547, IMG_4548, 23/11 10:38 |
-| Lunch by the sink | IMG_4549, 23/11 12:49 |
+| The right wall from the bed: the television (a grey frame) flat to the wall, the white desk on its legs, a clear plastic bag on it, the backpack and a wicker basket under it; the oval table from its long side — the wire shelf just under its top with a silver box on it, its legs bent in under the top, rails near the floor; the white plastic chair (no arms, its back open in the middle), the black folding chair | IMG_4532, 20/11 09:41 |
+| The room by day: from the bed's foot to the window (the shelf, the suitcase, the Kolin air conditioner, the window's frame, the bed unmade, the top sheet in a heap, the backpack with its blue straps by the desk); from the table (the base set back under the mattress band — a pull-out bed; on the desk the clear bag, a water bottle, a packet of crisps; on the table the mouse pad, a receipt; the bin); from the right side towards the window (the folded chair at the bed's head, a folded cloth on the bed) | IMG_4537, IMG_4538, IMG_4539, 22/11 11:37 |
+| The laptop (a Lenovo IdeaPad L340 Gaming, its keys lit blue), the two tall speakers on their silver feet, the blue Logitech mouse on its Razer pad, a paper bag, its receipt and a plastic spoon | IMG_4547, IMG_4548, 23/11 10:38 |
+| Lunch by the sink: a foam box of rice, egg and meat in its bag, a cup of soup, the dish soap, a sponge, a small white bowl | IMG_4549, 23/11 12:49 |
+| An iced coffee from Bánh Mì Kitchen in front of the laptop | IMG_4609, 12/12 20:05 |
 | The ThinkPad between the speakers, chess online at 2 in the morning | IMG_4816, 18/1/2021 02:01 |
 | The lamp of woven shades lit, the round light by the kitchenette | IMG_4824, 27/1/2021 |
 | The window at night, at dawn and at dusk, shirts drying on hangers on the curtain rod | IMG_5007 (28/1), IMG_5050 (25/2), IMG_5056 (26/2/2021) |
-| The table again: the laptop, a video call, a hard disk | IMG_2815, 3/3/2021 03:33 (iPhone 6s) |
+| The table again: the laptop, a video call on the phone on its stand, a hard disk; behind it the plastic chair (socks drying on its back), the desk piled up, the wicker basket, the backpack | IMG_2815, 3/3/2021 03:33 (iPhone 6s) |
 | The day he left: in the lift with his luggage, the lobby, the taxi, the airport | IMG_5149–5162, 6/3/2021 11:02–13:37 |
 
 The building: OpenStreetMap (© OpenStreetMap contributors, ODbL) — Tower 2 (way 290801490) on the podium of Avida
@@ -62,8 +66,10 @@ the least sure, and the bed stands where the other five agree.
   0.31 m and its head under the soffit, two tall lights over two low ones (the transom at 0.89 m), the left tall one the
   light that opens; the Kolin window air conditioner left of it (0.53–1.15 m across, 1.67–2.05 m up) with its cord to the
   socket under it; the curtains on a rod from the air conditioner to the right wall.
-- **The left wall**, from the window: the column, the switch just past it [IMG_4539]; the bed, its black metal
-  headboard on the wall, its foot at 2.02 m, 1.52 m wide (0.45–1.97 m) [IMG_4521, IMG_4527, IMG_4538, IMG_4539]; the
+- **The left wall**, from the window: the column, the switch just past it [IMG_4539]; the bed, no headboard, its foot at
+  2.02 m, 1.52 m wide (0.45–1.97 m), its head 0.12 m off the wall — a 1.9 m mattress — leaving the gap where the second
+  folding chair stands folded, leaning on the wall at the bed's room-side corner (it shows just past the wardrobe's
+  edge, its top over the pillows) [IMG_4521, IMG_4522, IMG_4527, IMG_4538, IMG_4539]; the
   wardrobe, 0.57 m deep, from 2.3 to 3.1 m, 1.8 m high [IMG_4521, IMG_4523, IMG_4527]; the kitchenette's return from 3.1 m
   to the corner, 0.62 m deep, the black table leaf hanging from its end [IMG_4523, IMG_4527]. The beam along the wall's
   head, 0.3 m deep, its end showing as a box over the column [IMG_4527, IMG_4539].
@@ -71,19 +77,24 @@ the least sure, and the bed stands where the other five agree.
   suitcase [IMG_4537, IMG_4538, IMG_4539].
 - **The right wall**, from the window: the black stand in the corner [IMG_4537, IMG_4538]; the white desk (0.55–1.55 m)
   under the television on its swing arm, turned towards the bed [IMG_4527, IMG_4532, IMG_4538]; the white plastic
-  chair; the oval black table on its metal frame (2.45–3.45 m), the bin under its near end [IMG_4527, IMG_4532,
-  IMG_4538, IMG_4539]. The black folding chair at the table and the black chair by the bed stand where his pictures
-  most often show them.
+  chair; the oval table (2.45–3.45 m: a top of dark wood round at both ends, its long side to the wall, the wire shelf
+  just under it), the bin under its near end [IMG_4522, IMG_4527, IMG_4532, IMG_4538, IMG_4539, IMG_2815]. The black
+  folding chair at the table and the black chair by the bed stand where his pictures most often show them.
 - **The kitchenette** [IMG_4523]: back along the left wall a cupboard and the one behind the leaf; the corner cupboard
   with its two doors on the slant and the sink over it; along the end wall a cupboard of a drawer over a door to 1.55 m;
   then the fridge (1.57–2.07 m) and the corridor. Wall cupboards over both runs from 1.53 to 2.2 m, the microwave on an
   open shelf over the fridge, a soffit box over them with the smoke alarm, the slim hood over the cooker on the return.
 - **The lights** [IMG_4521, IMG_4824]: the lamp of five woven shades at (1.63, 1.4); a round light at (1.63, 4.1) by
   the kitchenette.
-- **What lay about**: on the counters the dish rack, the knife block, a green board, the kettle, the rice cooker
-  [IMG_4523]; on the desk a shopping bag, a bottle of water, the router [IMG_4527, IMG_4538]; on the table the laptop,
-  the speakers, the mouse on its pad [IMG_4538, IMG_4547]. The room is drawn as he lived in it (the laptop out, the
-  suitcase by the window), not as it was the evening he came.
+- **What lay about** — each from the picture that shows it, so the room holds at once things of different days (from
+  the evening he came to the week he left): on the counters the dish rack, the knife block, a green board, the kettle,
+  the rice cooker [IMG_4523] and the lunch of 23/11 by the sink [IMG_4549]; on the bed the top sheet pushed off in a
+  heap and a folded cloth, as on the morning of 22/11 [IMG_4537, IMG_4539]; on the desk the clear bag of odds and ends,
+  a bottle of water, a packet of crisps, the router, a face mask [IMG_4522, IMG_4532, IMG_4538, IMG_2815]; under it the
+  wicker basket and by it the backpack [IMG_4532, IMG_4537, IMG_2815]; on the table the laptop, the speakers, the mouse
+  on its pad, the paper bag and receipt [IMG_4547], the iced coffee [IMG_4609], a roll of tissue [IMG_4522], the phone
+  on its stand [IMG_2815], the silver box on the shelf [IMG_4532]; on the curtain rod two shirts drying on wire
+  hangers, the black one in front of the teal one, and two empty hangers [IMG_5007, IMG_5050, IMG_5056].
 
 ## Guessed
 
@@ -93,8 +104,9 @@ the least sure, and the bed stands where the other five agree.
   window's 67 m over the ground.
 - The view's frame is anchored 0.2 m left of the window's middle (`site.py`: `WX`, from the first build); it does not
   show in what lies 50 m and more away.
-- The small things where his pictures are not sharp (what is in the bag, on the stand, on the lower shelf of the
-  table); the colours of the floor's boards and the walls by eye.
+- The small things where his pictures are not sharp (what is in the bag, on the stand, what the silver box is); the
+  shapes of the creases in the sheets; the colours of the floor's boards and the walls by eye; that the things of
+  different days stood there together.
 - Outside: the roofs on the land the map calls residential and the trees over the yards are painted where the map has
   none (his pictures show them packed there); the walls' colours where the map gives none; where the cranes stand on
   Avida Riala's towers.

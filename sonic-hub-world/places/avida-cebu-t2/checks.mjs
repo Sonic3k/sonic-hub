@@ -36,11 +36,11 @@ const { build: bundle } = await import('esbuild');
   const cua = VIEWS.cua.pose, h = ((cua[3] % 360) + 360) % 360;
   ok('views.cua stands just inside the door and looks into the room, towards the window', Math.abs(cua[0] - (DOOR.x0 + DOOR.x1) / 2) < 0.3 && DD - cua[2] > 0.5 && DD - cua[2] < 1.4 && (h < 45 || h > 315), `${(DD - cua[2]).toFixed(2)} m in from the door, heading ${h}°`);
   const lay = [WIN.y1 <= SOFFIT.y0 && AC.y1 <= SOFFIT.y0 && AC.x1 < WIN.x0,
-    BED.x0 < 0.1 && BED.x1 - BED.x0 > 1.85 && BED.z1 - BED.z0 > 1.4 && DESK.x0 - BED.x1 > 0.6 && BED.z1 < WARDROBE.z0,
+    BED.x0 < 0.2 && BED.x1 - BED.x0 > 1.85 && BED.z1 - BED.z0 > 1.4 && DESK.x0 - BED.x1 > 0.6 && BED.z1 < WARDROBE.z0,
     SHELF.z1 < BED.z0 && CASE.z1 < BED.z0, WARDROBE.z1 <= KITCHEN.ret + 1e-9,
     KITCHEN.fridge.x1 <= CORR.x0 && DOOR.x0 > CORR.x0 && DOOR.x1 < W && DD - DK > 1.2,
     TV.z > DESK.z0 && TV.z < DESK.z1, TABLE.x1 <= W && TABLE.z0 > DESK.z1];
-  ok('the plan holds together: the window and the air conditioner under the soffit, the bed\'s head on the left wall with a way past its foot, the shelf and the suitcase between it and the window, the wardrobe then the kitchenette along the left wall, the corridor to the door beside the fridge, the television over the desk, the table after it', lay.every(Boolean), lay.map(v => (v ? 'y' : 'n')).join(''));
+  ok('the plan holds together: the window and the air conditioner under the soffit, the bed\'s head towards the left wall (the folded chair in the gap) with a way past its foot, the shelf and the suitcase between it and the window, the wardrobe then the kitchenette along the left wall, the corridor to the door beside the fridge, the television over the desk, the table after it', lay.every(Boolean), lay.map(v => (v ? 'y' : 'n')).join(''));
   fs.unlinkSync(file);
 }
 

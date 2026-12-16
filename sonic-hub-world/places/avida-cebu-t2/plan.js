@@ -30,16 +30,18 @@ export const CURTAINS = [[1.24, 1.66], [2.62, 3.02]];
 /* the lamp of five woven shades; the round light near the kitchenette */
 export const LAMP = [1.63, 1.4];
 export const FLUSH = [1.63, 4.1];
-/* the bed: its head on the left wall (a black metal headboard), its foot towards the right wall, a queen mattress on a
-   quilted cream base with a pull-out bed under it; the narrow shelf and his suitcase between it and the window */
-export const BED = { x0: 0.05, x1: 2.02, z0: 0.45, z1: 1.97, base: 0.3, top: 0.55, head: 0.88 };
+/* the bed: its head towards the left wall (no headboard), its foot towards the right wall, a 1.52 × 1.9 m mattress on
+   a quilted cream base with a pull-out bed under it; in the gap between its head and the wall, at the room's end, a
+   black folding chair stands folded, leaning on the wall (`gap`: from the wall to the bed); the narrow shelf and his
+   suitcase between the bed and the window */
+export const BED = { x0: 0.12, x1: 2.02, z0: 0.45, z1: 1.97, base: 0.3, top: 0.55 };
 export const SHELF = { x0: 0.36, x1: 0.71, z0: 0.02, z1: 0.32, h: 0.92 };
 export const CASE = { x0: 0.75, x1: 1.24, z0: 0.04, z1: 0.32, h: 0.8 };
 /* along the left wall after the bed: the dark wardrobe (two doors over two drawers), then the kitchenette's return */
 export const WARDROBE = { x1: 0.57, z0: 2.3, z1: 3.1, h: 1.8 };
 /* the kitchenette in an L (IMG_4523): base cupboards under a black top back along the left wall from the corner
    (`retX` deep, from z `ret`), a cupboard on the corner with its door on the slant, one more along the end wall to
-   `run`; the black little fridge after it, the microwave in an open shelf over the fridge; wall cupboards over both
+   `run`; the little dark grey fridge after it, the microwave in an open shelf over the fridge; wall cupboards over both
    runs (`upper`: bottom, top), a soffit over those on the end wall; the hood over the cooker on the return; a black
    board hangs from the counter's end (a table leaf, down) */
 export const KITCHEN = { top: 0.87, depth: 0.6, retX: 0.62, ret: 3.1, corner: 0.95, run: 1.55, upper: [1.53, 2.2], upperD: 0.33, leftUpper: 3.3,

@@ -785,8 +785,14 @@ and the window — and on his pictures out of the window (Avida Riala and its cr
 room's 3.2 m by 5.3 m, its 2.5 m ceiling, the corridor to the door and where every piece stands were measured from six
 of the pictures — each one's camera from the room's straight lines, one room fitted to the corners they share, the
 kitchen counter's 0.87 m for the scale — and checked by drawing the room from each of those cameras beside the picture.
-`places/avida-cebu-t2/EVIDENCE.md` goes through it part by part. Built in `room.js` (the shell, the window, the lights),
-`kitchen.js` and `things.js` (the furniture and what lay on it), all from `plan.js`.
+`places/avida-cebu-t2/EVIDENCE.md` goes through it part by part. Built in `room.js` (the shell, the window, the lights)
+and `things.js` — the kitchenette (`kitchen.js`), the bed (`bed.js`), the furniture (`furniture.js`), what he worked with
+(`tech.js`) and what he left about (`life.js`: the shirts drying on the rod sway a little) — all from `plan.js`, and all
+made of `shapes.js`: boxes with rounded edges, soft things that swell and pinch (a mattress, a pillow, a seat's pad),
+tubes bent along a path, turned and bevelled shapes, cloth (the top sheet's crumpled heap, a hanging shirt), the soft
+dark where things meet the floor, normal maps for the weave and the quilting (`cloths.js`). Every thing in the room is
+in at least one of his pictures; things of different days stand there together (EVIDENCE.md says which picture holds
+which). A daylight lamp outside the window (`ngay`) gives the room its light from the window by day.
 
 - **Its frame.** x to the right as one faces the window, z from the window wall into the room; the window looks out at
   22.4° (Tower 2's face on the map, and the light in his pictures: no sun comes in, morning or evening). `view.json`
