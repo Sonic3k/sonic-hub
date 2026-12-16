@@ -57,6 +57,9 @@ NOTICED_STIR = """js:(() => { const c = document.querySelector('#bench .slab'), 
     say('pointerdown', .62, .47); for (let i = 0; i <= 74; i++) { const a = i / 40 * 6.283, q = .15 + .03 * Math.sin(a * .8); say('pointermove', .47 + Math.cos(a) * q, .47 + Math.sin(a) * q * 1.08); } })()"""
 NOTICED_DONE = {'lemons': {'c': ['#3e719d', '#bea985', '#f5d138'], 'm': [98.9, 98, 98.6]}, 'ferry': {'c': ['#7a749b', '#e8b69e', '#fbd8ab', '#b98f91'], 'm': [97.5, 99, 98.2, 99]},
                 'barn': {'c': ['#4a8dc8', '#8f3c34', '#d6a744', '#6b757d'], 'm': [98, 97, 98.4, 98.2]}, 'halt': {'c': ['#9aabc4', '#b6c4dd', '#8c4b39', '#d3d9e7'], 'm': [98.6, 99, 98, 99.4]}}
+# Paint by Name: a picture as far as it has been painted, each place by taking the pan and touching the name
+def painted(*ids):
+    return "js:(async () => { const w = ms => new Promise(r => setTimeout(r, ms)); for (const id of %s) { [...document.querySelectorAll('.pan')].find(p => p.item.id === id).click(); await w(400); [...document.querySelectorAll('.part-name')].find(e => e.textContent.replace(/ /g, '') === paintOf(id).name.replace(/ /g, '')).click(); await w(1300); } })()" % json.dumps(ids)
 MAT_THAT_READY = "js:new Promise(done => { const t = setInterval(() => { if (window.__ready) { clearInterval(t); done(); } }, 100); })"
 MARIGOLD_READY = "js:new Promise(done => { const t = setInterval(() => { if (window.__demo && window.__demo.ready) { clearInterval(t); done(); } }, 100); })"
 MARIGOLD_SETTLED = "js:new Promise(done => { const D = window.__demo, S = D.stream; S.rush = true; const t = setInterval(() => { if (!D.waiting && S.ready(D.drive.x, D.drive.z, 2) && !S.queue.length && !S.flight) { clearInterval(t); S.rush = false; done(); } }, 100); })"
@@ -237,6 +240,13 @@ GAMES = {
         title=["js:App.open('lemons')", 'wait:1600', 'js:Bench._.face(2)', 'wait:1200', NOTICED_STIR, 'wait:700'],
         ls=kept_player('nobody-noticed', 'Sonic', {'v': 1, 'pics': NOTICED_DONE, 'shift': {'best': 9, 'runs': 4}}),
         play=['wait:1500']),
+    # the tins as a new player finds them; then one of its pictures half painted, with names still standing where there
+    # is no paint yet
+    'paint-by-name': dict(
+        shut=[r'/games/[^/]+/players'],
+        title_ls=kept_player('paint-by-name', 'Sonic', {'p': {}, 'x': {}, 'r': {}, 'best': 0, 'art': {}}), title=['wait:1200'],
+        ls=kept_player('paint-by-name', 'Sonic', {'p': {}, 'x': {}, 'r': {}, 'best': 0, 'art': {}}),
+        play=['js:App.act.art()', 'wait:900', 'click:[data-pic=coast]', 'wait:1400', painted('eaudenil', 'ultramarine', 'cerulean', 'ochre', 'sienna', 'vermilion'), 'wait:900']),
     # on its own site, drawn in 3D like the one above, and it keeps nothing in the browser. Each picture waits for the
     # game to say it is ready (window.__demo.ready). The first is its title card, with the line picker, over the bus at
     # its first stop. The second is a ride along the seafront on line 02: the game is told to drive that line itself,
