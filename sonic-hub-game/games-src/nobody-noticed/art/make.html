@@ -1,0 +1,25 @@
+<!doctype html><meta charset="utf-8"><title>The pictures of Nobody Noticed, as they are made</title><body style="margin:0">
+<script src="/src/00-paint.js"></script><script src="/src/30-brushwork.js"></script><script src="/art/kit.js"></script><script src="/art/scenes-1.js"></script><script src="/art/scenes-2.js"></script><script src="/art/scenes-3.js"></script><script src="/art/pieces.js"></script>
+<script>
+/** Draws a scene, goes over it with the brush at a larger size, and hands it back at its own. stage: 'plain' stops before the brush. → a canvas */
+const FINE = 1.5;   // a picture is kept at this many times the size it is reckoned in, to stay sharp when looked at closely
+function make(key, stage, up = 2) {
+  const s = SCENES[key], c = document.createElement('canvas'); c.width = s.w; c.height = s.h; const g = c.getContext('2d', { willReadFrequently: true });
+  s.draw(Kit.kit(g, s.w, s.h, s.seed)); if (stage === 'plain') return c;
+  const b = document.createElement('canvas'); b.width = Math.round(s.w * up); b.height = Math.round(s.h * up); const q = b.getContext('2d', { willReadFrequently: true }); q.imageSmoothingQuality = 'high'; q.drawImage(c, 0, 0, b.width, b.height);
+  const d = q.getImageData(0, 0, b.width, b.height); Brushwork.paint(d.data, b.width, b.height, { seed: s.seed, flow: s.flow, sizes: (s.sizes || [36, 19, 10, 5.4, 3, 1.8]).map(v => v * up), relief: s.relief || 1.1, stir: s.stir || 1, keen: s.keen || 1 }); q.putImageData(d, 0, 0);
+  return up === 1 ? b : sized(b, Math.round(s.w * FINE), Math.round(s.h * FINE));
+}
+/** Makes a piece of the room or the bench. One that is `cut` keeps its own outline; a frame (`hollow`) keeps only its moulding. */
+function piece(key, stage, up = 1.6) {
+  const s = PIECES[key], c = document.createElement('canvas'); c.width = s.w; c.height = s.h; const g = c.getContext('2d', { willReadFrequently: true }); s.draw(Kit.kit(g, s.w, s.h, s.seed)); if (stage === 'plain') return c;
+  const w = Math.round(s.w * up), h = Math.round(s.h * up), b = document.createElement('canvas'); b.width = w; b.height = h; const q = b.getContext('2d', { willReadFrequently: true }); q.imageSmoothingQuality = 'high';
+  if (s.cut) { q.filter = 'blur(5px)'; for (let i = 0; i < 7; i++) q.drawImage(c, 0, 0, w, h); q.filter = 'none'; const u = q.getImageData(0, 0, w, h); for (let i = 3; i < u.data.length; i += 4) u.data[i] = 255; q.putImageData(u, 0, 0); } q.drawImage(c, 0, 0, w, h);
+  const d = q.getImageData(0, 0, w, h); Brushwork.paint(d.data, w, h, { seed: s.seed, flow: s.flow, sizes: s.sizes.map(v => v * up), relief: s.relief || 1, stir: s.stir || 1 }); q.putImageData(d, 0, 0);
+  if (s.cut) { q.globalCompositeOperation = 'destination-in'; q.drawImage(c, 0, 0, w, h); } if (s.hollow) q.clearRect(s.hollow * up, s.hollow * up, (s.w - 2 * s.hollow) * up, (s.h - 2 * s.hollow) * up);
+  if (s.tile) { const t = document.createElement('canvas'); t.width = w; t.height = h; const z = t.getContext('2d', { willReadFrequently: true }), o = q.getImageData(0, 0, w, h), n = z.createImageData(w, h), near = (v, m) => { const e = Math.min(v, m - v) / (m * 0.22); return e >= 1 ? 1 : e * e * (3 - 2 * e); }; for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const i = (y * w + x) * 4, j = (((y + (h >> 1)) % h) * w + (x + (w >> 1)) % w) * 4, a = near(x, w) * near(y, h); for (let k = 0; k < 3; k++) n.data[i + k] = o.data[i + k] * a + o.data[j + k] * (1 - a); n.data[i + 3] = 255; } z.putImageData(n, 0, 0); return sized(t, s.w, s.h); }
+  return sized(b, s.w, s.h);
+}
+/** a canvas at another size, halved step by step so nothing is skipped */
+function sized(c, w, h) { let s = c; while (s.width > w * 2) { const t = document.createElement('canvas'); t.width = Math.round(s.width / 2); t.height = Math.round(s.height / 2); const q = t.getContext('2d'); q.imageSmoothingQuality = 'high'; q.drawImage(s, 0, 0, t.width, t.height); s = t; } const o = document.createElement('canvas'); o.width = w; o.height = h; const q = o.getContext('2d', { willReadFrequently: true }); q.imageSmoothingQuality = 'high'; q.drawImage(s, 0, 0, w, h); return o; }
+</script>
