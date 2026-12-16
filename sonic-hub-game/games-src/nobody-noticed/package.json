@@ -1,0 +1,19 @@
+{
+  "name": "nobody-noticed",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Nobody Noticed: mix the paint, put back what the pictures lost, and see how close a visitor gets before they notice. The paint, the pictures and the page.",
+  "license": "UNLICENSED",
+  "engines": {
+    "node": ">=18"
+  },
+  "scripts": {
+    "build": "node build.js",
+    "test": "node test/paint.test.js && node test/slab.test.js && node test/content.test.js && node test/build.test.js"
+  },
+  "devDependencies": {
+    "@fontsource/corben": "5.3.0",
+    "@fontsource/courier-prime": "5.3.0",
+    "@fontsource/overlock": "5.3.0"
+  }
+}

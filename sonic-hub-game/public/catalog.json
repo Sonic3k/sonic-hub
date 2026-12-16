@@ -26,6 +26,14 @@
       "shots": ["title", "play"], "play": "/games/line-98-bay-sac"
     },
     {
+      "key": "nobody-noticed", "title": "Nobody Noticed", "alt": ["Colour mixing", "Color mixing", "Paint mixing", "Pha màu", "Trộn màu", "Phục chế tranh"],
+      "lang": "en", "group": "puzzle", "sub": "colour", "machine": "web", "year": 2026, "tags": ["originals"],
+      "players": 1, "inputs": ["mouse", "touch"], "maker": "Sonic Hub", "added": "2026-12-16",
+      "kind": "Paint mixing and picture mending, 1 player",
+      "blurb": "The roof leaked, and the pictures lost pieces of their paint. Squeeze the tubes, work the colour on the slab with a knife until it looks right, and paint the piece back in. The paints mix as real ones do. Get it right and the patch is gone; get it wrong and a visitor will see it, from as far off as it deserves. Downstairs there is a night shift of crates with a bar that keeps rising, and an easel for a photograph of your own.",
+      "shots": ["title", "play"], "play": "/games/nobody-noticed"
+    },
+    {
       "key": "medieval-mayhem-2", "title": "Medieval Mayhem II", "alt": ["Medieval Mayhem 2", "MM2", "Civ Clash"],
       "lang": "en", "group": "cards", "sub": "card-battle", "machine": "web", "year": 2026, "tags": ["originals"],
       "players": 1, "ai": 3, "inputs": ["mouse", "touch"], "maker": "Sonic Hub", "added": "2026-10-09",
