@@ -21,6 +21,7 @@ npm install                  once: the typefaces the page carries
 npm run build                puts the page together where the portal serves it from
 npm test                     the paint, the slab, the museum's content, the served page
 python3 tools/play.py        plays it in a real browser: mends a picture, hangs it, starts a shift
+                             (ENGINE=webkit plays it in WebKit, as on an iPhone)
 python3 art/render.py        draws the pictures and the pieces again
                              (these three need Playwright; CHROME=… names a browser)
 python3 tools/measure.py     after a picture or a loss changes: reads off the colours that are missing

@@ -4,7 +4,7 @@
    and the window bends over it. A flat place shows exactly the colour the paint has: nothing here may lie about a
    colour the player is matching. */
 const GLOSS_FS = `#version 300 es
-precision highp float;
+precision highp float; precision highp sampler2D;
 uniform sampler2D uH, uC, uB, uS; uniform vec2 uGrid; uniform float uLift; in vec2 v; out vec4 o;
 float h1(vec2 p){ return texture(uH, p / uGrid).r; }
 float H(vec2 p){                                   // a smooth surface through the cells (cubic B-spline in four looks)
@@ -15,7 +15,7 @@ float H(vec2 p){                                   // a smooth surface through t
 }
 vec3 lin(vec3 c){ return mix(c / 12.92, pow((c + .055) / 1.055, vec3(2.4)), step(.04045, c)); }
 vec3 srgb(vec3 c){ c = clamp(c, 0., 1.); return mix(c * 12.92, 1.055 * pow(c, vec3(1. / 2.4)) - .055, step(.0031308, c)); }
-float box(vec2 p, vec2 c, vec2 r, float s){ vec2 d = smoothstep(r + s, r - s, abs(p - c)); return d.x * d.y; }
+float box(vec2 p, vec2 c, vec2 r, float s){ vec2 d = 1. - smoothstep(r - s, r + s, abs(p - c)); return d.x * d.y; }
 void main(){
   vec2 p = v * uGrid; float h = H(p), e = .8;
   vec2 g = vec2(H(p + vec2(e, 0.)) - H(p - vec2(e, 0.)), H(p + vec2(0., e)) - H(p - vec2(0., e))) / (2. * e);

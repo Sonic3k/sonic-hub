@@ -7,17 +7,22 @@ const Bench = (() => {
 
   function build() {
     el = document.getElementById('bench'); eye = new Eye($('.view')); knifeEl = $('.knife');
-    const view = $('.view'), sl = $('.slab');
+    const view = $('.view');
     view.addEventListener('click', e => { if (phase !== 'mix' || at < 0 || (job.once && job.once())) return; const p = eye.over(e.clientX, e.clientY), L = panel.spots[at].L; if (Math.hypot((p.x - L.x) / L.rx, (p.y - L.y) / L.ry) < 1.15 && load) paintIn(); });   // a tap on the bare place itself paints it in too
+    hold($('.slab'));
+    $('.rag').addEventListener('click', wipeSlab); $('.back-one').addEventListener('click', goBack); $('.hint').addEventListener('click', hint); $('.paint').addEventListener('click', () => { if (load && phase === 'mix') paintIn(); else if (phase === 'mix') note(slab && slab.volume ? 'Stir it first.' : 'Squeeze some paint out first.'); });
+    $('.off').addEventListener('click', wipeOff); $('.keep').addEventListener('click', keep); $('.leave').addEventListener('click', () => { if (job) job.leave(); });
+    addEventListener('resize', () => { if (job) fit(); });
+    document.addEventListener('visibilitychange', () => { if (document.hidden) { Sound.still(); stopFeeding(); } });
+  }
+
+  /** the knife follows a finger, a pen or a mouse over this canvas */
+  function hold(sl) {
     sl.addEventListener('pointerdown', e => { if (phase !== 'mix' || spotAt !== null) return; e.preventDefault(); Sound.wake(); spotAt = e.pointerId; try { sl.setPointerCapture(e.pointerId); } catch (x) { /* an old browser */ } keepForUndo(); const p = place(e); slab.down(p.x, p.y); lastMove = { x: e.clientX, y: e.clientY, t: e.timeStamp }; el.classList.add('stirring'); showKnife(e); });
     sl.addEventListener('pointermove', e => { if (e.pointerId !== spotAt) { if (phase === 'mix' && e.pointerType === 'mouse') showKnife(e); return; } const all = e.getCoalescedEvents ? e.getCoalescedEvents() : []; for (const q of all.length ? all : [e]) { const p = place(q); slab.move(p.x, p.y); }
       const d = Math.hypot(e.clientX - lastMove.x, e.clientY - lastMove.y), dt = Math.max(1, e.timeStamp - lastMove.t); moved += d; if (slab.volume > 30) Sound.knife(d / dt * 1000); lastMove = { x: e.clientX, y: e.clientY, t: e.timeStamp }; showKnife(e); weigh(); if (moved > 260) teach('hold'); });
     const lift = e => { if (e.pointerId !== spotAt) return; spotAt = null; slab.up(); el.classList.remove('stirring'); weigh(); };
     sl.addEventListener('pointerup', lift); sl.addEventListener('pointercancel', lift); sl.addEventListener('contextmenu', e => e.preventDefault());
-    $('.rag').addEventListener('click', wipeSlab); $('.back-one').addEventListener('click', goBack); $('.hint').addEventListener('click', hint); $('.paint').addEventListener('click', () => { if (load && phase === 'mix') paintIn(); else if (phase === 'mix') note(slab && slab.volume ? 'Stir it first.' : 'Squeeze some paint out first.'); });
-    $('.off').addEventListener('click', wipeOff); $('.keep').addEventListener('click', keep); $('.leave').addEventListener('click', () => { if (job) job.leave(); });
-    addEventListener('resize', () => { if (job) fit(); });
-    document.addEventListener('visibilitychange', () => { if (document.hidden) { Sound.still(); stopFeeding(); } });
   }
 
   /* ── opening a piece of work ── */
@@ -47,14 +52,14 @@ const Bench = (() => {
   }
   function shine(c) { const st = canvasOf(1000, Math.round(1000 * slab.h / slab.w)), g = st.getContext('2d'); g.fillStyle = '#efece6'; g.fillRect(0, 0, st.width, st.height); if (stoneImg) g.drawImage(stoneImg, 0, 0, 1000, Math.max(800, st.height)); try { const g2 = new Gloss(c, slab, st); c.onwebglcontextlost = e => e.preventDefault(); c.onwebglcontextrestored = () => { gloss = null; if (job) fit(); }; return g2; } catch (e) { return new Matt(c.isConnected && c.getContext('2d') ? c : swap(c), slab, st); } }
   /** a canvas asked for WebGL once can never be drawn on plainly: another takes its place */
-  function swap(c) { const n = c.cloneNode(); c.replaceWith(n); return n; }
+  function swap(c) { const n = c.cloneNode(); c.replaceWith(n); hold(n); return n; }
 
   /* ── one loss ── */
   function face(i) { at = i; phase = 'mix'; el.dataset.phase = 'mix'; const s = panel.spots[i]; eye.go(eye.close(s.L)); eye.dab = load ? { i, css: load.hex, t: 1 } : null; eye.dirty = true; dots(); $('.of').textContent = job.under ? job.under(i) : s.L.of; tint(); if (job.teach) { teach('squeeze'); if (panel.spots.some(q => q.hex) && !taught.glass) { taught.glass = true; note('A clean slab for a new colour. If you are stuck, the glass tells you what it wants.', 6500); } } }
   function dots() { const d = $('.dots'); d.innerHTML = ''; if (panel.spots.length < 2) return; panel.spots.forEach((s, i) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'dot' + (i === at ? ' on' : '') + (s.hex ? ' full' : ''); if (s.hex) b.style.background = s.hex; b.setAttribute('aria-label', `${s.L.of}${s.hex ? ', painted' : ', bare'}`); b.addEventListener('click', () => { if (phase === 'mix' && i !== at) { if (s.hex) { panel.put(i, null); eye.dirty = true; } face(i); Sound.tap(); } }); d.append(b); }); }
   const place = e => { const r = $('.slab').getBoundingClientRect(), lift = e.pointerType === 'touch' ? 22 : 0; return { x: (e.clientX - r.left) / r.width * slab.w, y: (e.clientY - lift - r.top) / r.height * slab.h }; };
   function showKnife(e) { const r = $('.bed').getBoundingClientRect(); knifeEl.style.transform = `translate(${e.clientX - r.left}px, ${e.clientY - (e.pointerType === 'touch' ? 22 : 0) - r.top}px)`; knifeEl.classList.add('held'); }
-  function rest() { const r = $('.bed').getBoundingClientRect(); knifeEl.classList.remove('held'); knifeEl.style.transform = `translate(${r.width - 88}px, ${r.height * 0.36}px)`; }
+  function rest() { const r = $('.bed').getBoundingClientRect(), s = $('.slab').getBoundingClientRect(); knifeEl.classList.remove('held'); knifeEl.style.transform = `translate(${s.right - r.left - 78}px, ${r.height * 0.36}px)`; }
   /** what is on the knife now: its colour goes to the dab in the picture, the blade and the brush */
   function weigh() { const k = slab.knife, p = k || (load && load.p); if (!p) return; const u = slab.under(p.x, p.y, 9); if (u.volume < 12) return; const c = Paint.mix(slab.rack, u.amounts); load = { amounts: u.amounts, light: c, hex: Paint.hex(c), p: { x: p.x, y: p.y } }; tint(); }
   function tint() { el.classList.toggle('loaded', !!load); if (load) { el.style.setProperty('--load', load.hex); if (phase === 'mix' && at >= 0) { eye.dab = { i: at, css: load.hex, t: 1 }; eye.dirty = true; } } else { eye.dab = null; eye.dirty = true; } $('.paint').disabled = !load; }
