@@ -1,0 +1,11 @@
+// the page the portal serves is the one these sources make; every paint has its drawing, every picture its paints
+const assert = require('assert'), fs = require('fs'), path = require('path'), vm = require('vm'), page = require('../build.js');
+const made = page(), served = fs.readFileSync(page.SERVED, 'utf8'); assert.strictEqual(served, made, 'the served page is behind its sources: run npm run build'); assert(!/\/\*(STYLE|SCRIPT)\*\//.test(made), 'a mark was left unfilled');
+for (const m of made.matchAll(/<script[^>]*>([\s\S]*?)<\/script>/g)) new vm.Script(m[1]);
+assert(/"game":"paint-by-name"/.test(made) && /sonic-hub-game-api/.test(made)); assert(!/https?:\/\/(?!sonic-hub-game-api|www\.w3\.org|…)/.test(made.replace(/url\(data:[^)]*\)/g, '')), 'the page asks for something from elsewhere');
+const src = f => fs.readFileSync(path.join(__dirname, '..', 'src', f), 'utf8'), c = {}; vm.createContext(c); const { PAINTS, SKETCHES, PICTURES, W } = vm.runInContext(src('10-names.js').replace(/^if \(typeof module.*$/m, '') + src('35-sketches.js') + src('75-pictures.js') + 'const document = { documentElement: {} }, navigator = {}, localStorage = { getItem: () => null };' + src('05-words.js') + ';({ PAINTS, SKETCHES, PICTURES, W: Words.W })', c), ids = new Set(PAINTS.map(p => p.id));
+for (const p of PAINTS) assert(SKETCHES[p.id] && SKETCHES[p.id].length, p.id + ' has no drawing'); for (const k of Object.keys(SKETCHES)) assert(ids.has(k), k + ' is a drawing of nothing');
+assert.equal(PICTURES.length, 9); for (const p of PICTURES) { assert(p.title.en && p.title.vi); assert(p.parts.length >= 8 && p.parts.length <= 12, p.key); for (const [id, d, x, y] of p.parts) { assert(ids.has(id), `${p.key}: ${id}`); assert(/^~?M/.test(d)); assert(x > 0 && x < p.w && y > 0 && y < p.h, `${p.key}: the name of ${id} is off the sheet`); } }
+const keys = o => Object.entries(o).flatMap(([k, v]) => typeof v === 'object' ? Object.keys(v).map(q => k + '.' + q) : [k]).sort(); assert.deepEqual([...keys(W.en)], [...keys(W.vi)], 'a phrase is missing in one of the languages');
+for (const l of ['en', 'vi']) for (const [k, v] of Object.entries(W.en)) if (typeof v === 'string') assert.deepEqual((W[l][k].match(/\{\w+\}/g) || []).sort(), (v.match(/\{\w+\}/g) || []).sort(), `${l} ${k}`);
+console.log('build: the served page is up to date');

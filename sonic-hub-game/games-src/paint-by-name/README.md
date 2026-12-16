@@ -1,0 +1,61 @@
+# Paint by Name
+
+Read the name, pick the paint. A game for learning what colours are called: 84 of them, from red to gamboge, in three
+tins of watercolour.
+
+- **Everyday**: red, pink, navy, turquoise. **Wardrobe**: taupe, burgundy, blush, sage, the names clothes and paint
+  shops use. **Rare**: verdigris, puce, isabelline, eigengrau. Each tin has rows of six pans, and a row is a sitting of
+  about seventeen questions.
+- **Both ways round**: from the name to the pan, and from the colour to the label.
+- **Harder than that**: four pans that are nearly the same, one of them right; a name printed in another colour's ink;
+  a wash that gets stronger drop by drop; six labels that came off at once; a drawing of the thing a paint is named
+  after; mixing the paint from memory.
+- **Pictures**: nine drawings with names where the numbers would be.
+- **What sticks**: the first time a paint is met, the thing behind its name is drawn on it and told in a line. The game
+  keeps how well each paint is known and which two are taken for each other, sets those two side by side until they are
+  not, and once six are met brings back the ones about to be forgotten as *Today's dozen*.
+
+In English or Vietnamese. The names of the paints are English in both: they are what is being learned.
+
+The portal serves it at `/games/paint-by-name` (`../../public/games/paint-by-name.html`). Everything is in that one
+page. Players and what they know are kept by `sonic-hub-game-api`.
+
+## Run it
+
+```
+npm install                  once: the typefaces the page carries
+npm run build                puts the page together where the portal serves it from
+npm test                     the paints, the questions, the memory, the pictures, the served page
+python3 tools/play.py        plays it in a real browser: a row to its end, then a picture
+                             (needs Playwright; CHROME=… names a browser, ENGINE=webkit plays it in Safari's engine)
+tools/sheet.html             all the line drawings on their colours (?from=0&to=48)
+```
+
+What is built is committed, as the portal's other games are: after changing anything here, `npm run build`, and
+`npm test` says so if it was forgotten.
+
+## What is where
+
+```
+src/00-colour.js      how far apart two colours look (CIEDE2000, OKLCH), and the words for the difference
+src/05-words.js       what the game says, in both languages
+src/10-names.js       the paints: colour, how the name is said, Vietnamese, the line told about it; tins and rows
+src/15-memory.js      how well each paint is known, when it is due again, which two are mixed up
+src/18-questions.js   makes the questions. Nothing to choose from is ever nearer to another than the eye can part
+src/20-wash.js        the paper and the watercolour: pooled at the edge, run with the water, settled in the paper
+src/30-things.js      pans, brush, table · src/35-sketches.js, 38-pen.js the line drawings and the pen that makes them
+src/40-stage.js       the sheet, the tin, the labels, the brush · src/50-modes.js the ways of asking
+src/60-sound.js       the sounds, made as they are played; the names are said by the device's own voice
+src/65-round.js       a sitting · src/70-home.js the tins, the chart, a paint looked at closely
+src/75-pictures.js    the pictures to paint by name · src/80-paintby.js painting them · src/90-app.js players, ways
+```
+
+A wash is drawn so that its middle is the colour itself; only the edge and the blooms are darker or lighter. A paint too
+pale for the page (ivory, cosmic latte) is laid over a strip of toned paper.
+
+To add a paint: a line in `src/10-names.js` (rows are six), a drawing in `src/35-sketches.js`. `npm test` says if it is
+too near another in its row, or has no drawing. To add a picture: its places in `src/75-pictures.js`, the furthest back
+first, each with the paint it wants and where its name stands.
+
+The typefaces are League Spartan and Josefin Sans, both under the SIL Open Font License 1.1. Everything drawn is this
+game's own.
