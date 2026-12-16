@@ -29,7 +29,7 @@ const App = (() => {
 
   /* ── one of the museum's pictures ── */
   const wallOf = p => ROOMS.find(r => r.key === p.room), frameFor = p => { const r = wallOf(p); return r.frame[PICTURES.filter(q => q.room === p.room).indexOf(p)]; };
-  async function panelOf(p, s) { const q = new Panel(p, await loadImage(art(p.key))); if (s) s.c.forEach((hex, i) => q.put(i, hex, s.m[i])); return q; }
+  async function panelOf(p, s) { const q = new Panel(p, await loadPicture(p.key)); if (s) s.c.forEach((hex, i) => q.put(i, hex, s.m[i])); return q; }
   async function open(key) {
     const p = byKey.get(key), s = data.pics[key]; let panel; Sound.tap();
     try { panel = await busy(() => panelOf(p, s)); } catch (e) { toast('That picture would not come off the wall. Try again in a moment.'); return; }
@@ -50,13 +50,14 @@ const App = (() => {
 
   /* ── the night shift: one crate after another, any corner of any picture, whatever tubes there are ── */
   const pick = a => a[(Math.random() * a.length) | 0], BAR = n => Math.min(94, 72 + Math.round(n * 1.7)), sheets = new Map();
-  async function sheet(key) { if (!sheets.has(key)) { const p = byKey.get(key), c = canvasOf(p.w, p.h), g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(await loadImage(art(key)), 0, 0); if (sheets.size > 2) sheets.delete(sheets.keys().next().value); sheets.set(key, { c, g, p }); } return sheets.get(key); }
+  /** a picture to cut crates from, at the size it comes in: k of its pixels to one of the picture's own */
+  async function sheet(key) { if (!sheets.has(key)) { const p = byKey.get(key), img = await loadPicture(key), c = canvasOf(img.naturalWidth, img.naturalHeight), g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(img, 0, 0); if (sheets.size > 1) sheets.delete(sheets.keys().next().value); sheets.set(key, { c, g, p, k: img.naturalWidth / p.w }); } return sheets.get(key); }
   async function crate(pocket, not) {
     for (let t = 0; t < 12; t++) {
-      const { c, g, p } = await sheet(pick(PICTURES.filter(q => q.key !== not)).key);
+      const { c, g, p, k: fine } = await sheet(pick(PICTURES.filter(q => q.key !== not)).key);
       for (let k = 0; k < 24; k++) {
-        const rx = 52 + Math.random() * 36, ry = 40 + Math.random() * 26, x = rx + 24 + Math.random() * (p.w - 2 * rx - 48), y = ry + 24 + Math.random() * (p.h - 2 * ry - 48), m = mostly(g, 1, { x, y, rx, ry }); if (m.same < 0.9 || m.sd > 0.05) continue; const l = Paint.lab(m.light); if (l[0] > 95 || l[0] < 12) continue;
-        const keys = tubesFor(m.light, pocket); if (!keys) continue; const w = 620, h = 460, x0 = Math.round(Math.max(0, Math.min(p.w - w, x - w / 2 + (Math.random() - 0.5) * 120))), y0 = Math.round(Math.max(0, Math.min(p.h - h, y - h / 2 + (Math.random() - 0.5) * 80))), cut = canvasOf(w, h); cut.getContext('2d').drawImage(c, -x0, -y0);
+        const rx = 52 + Math.random() * 36, ry = 40 + Math.random() * 26, x = rx + 24 + Math.random() * (p.w - 2 * rx - 48), y = ry + 24 + Math.random() * (p.h - 2 * ry - 48), m = mostly(g, fine, { x, y, rx, ry }); if (m.same < 0.9 || m.sd > 0.05) continue; const l = Paint.lab(m.light); if (l[0] > 95 || l[0] < 12) continue;
+        const keys = tubesFor(m.light, pocket); if (!keys) continue; const w = 620, h = 460, x0 = Math.round(Math.max(0, Math.min(p.w - w, x - w / 2 + (Math.random() - 0.5) * 120))), y0 = Math.round(Math.max(0, Math.min(p.h - h, y - h / 2 + (Math.random() - 0.5) * 80))), cut = canvasOf(w * fine, h * fine); cut.getContext('2d').drawImage(c, -x0 * fine, -y0 * fine);
         return { key: p.key, tubes: keys, panel: new Panel({ w, h, losses: [{ x: x - x0, y: y - y0, rx, ry, of: 'the crate', to: m.hex }] }, cut) };
       }
     } throw new Error('no crate');
@@ -113,7 +114,9 @@ const App = (() => {
 
   function start() {
     let on = true; try { on = localStorage.getItem('nobody-noticed.sound') !== 'off'; } catch (e) { /* on, then */ } sound(on); $('.snd').addEventListener('click', () => { sound(!Sound.on); Sound.tap(); }); $('.who').addEventListener('click', front); $('.sign').addEventListener('submit', sign); $('#file').addEventListener('change', e => bring(e.target.files[0])); $('#front').addEventListener('click', e => { if (e.target.id === 'front' && save.current()) { $('#front').hidden = true; } });
-    loadImage(art('stone')).then(i => Bench.stone(i)).catch(() => {}); const c = taken(); badge(); show('museum'); Museum.show(data, 'morning'); if (!c) front();
+    // the bench and the visitors are sent for early, to be there when they are wanted
+    loadImage(art('stone')).then(i => Bench.stone(i)).catch(() => {}); setTimeout(() => { for (const k of ['bench', ...ORDER.map(t => 'tube-' + t), ...TIERS.map(t => t.who)]) loadImage(art(k)).catch(() => {}); }, 1200);
+    const c = taken(); badge(); show('museum'); Museum.show(data, 'morning'); if (!c) front();
     document.addEventListener('gesturestart', e => e.preventDefault()); document.documentElement.classList.add('ready');
   }
   return { start, open, shift, own, home, get data() { return data; }, save, _: { crate, wounds, bring, get shiftNow() { return shiftNow; } } };

@@ -23,8 +23,8 @@ const Bench = (() => {
   /* ── opening a piece of work ── */
   /** job: { panel, tubes, start, title, under(i) → small words, done(i, {hex, match}), after(all) , leave(), goal? } */
   function open(j) {
-    if (!el) build(); job = j; panel = j.panel; eye.panel = panel; eye.at = null; phase = 'mix'; load = null; undo = []; squeezed = 0; moved = 0; taught = j.teach ? {} : { all: true };
-    $('.name').textContent = j.title || ''; tubes(j.tubes); fit(true); eye.dab = null; at = -1; clearNote(); el.classList.remove('told');
+    if (!el) build(); job = j; panel = j.panel; eye.panel = panel; eye.at = null; phase = 'mix'; load = null; undo = []; $('.back-one').disabled = true; squeezed = 0; moved = 0; taught = j.teach ? {} : { all: true };
+    $('.name').textContent = j.title || ''; tubes(j.tubes); if (slab) slab.wipe(slab.w); fit(true); eye.dab = null; at = -1; clearNote(); el.classList.remove('told');
     const first = j.start != null ? j.start : panel.spots.findIndex(s => !s.hex); eye.go(eye.whole(), 0); setTimeout(() => { if (job === j) face(first < 0 ? 0 : first); }, j.quick ? 60 : 750); if (!raf) raf = requestAnimationFrame(frame);
   }
   function close() { job = null; stopFeeding(); Sound.still(); cancelAnimationFrame(raf); raf = 0; }
@@ -40,11 +40,12 @@ const Bench = (() => {
   function fit(force) {
     eye.top = $('.top').offsetHeight; eye.size(); if (at >= 0 && panel.spots[at]) eye.go(phase === 'done' ? eye.whole() : eye.close(panel.spots[at].L), 0);
     const c = $('.slab'), r = c.getBoundingClientRect(); if (!r.width) return; const W = r.width > 480 ? 340 : 300, H = Math.round(W * r.height / r.width);
-    if (!slab || Math.abs(slab.h - H) > 10 || slab.w !== W) { slab = new Slab(W, H, Paint.rack(job.tubes)); gloss = null; undo = []; load = null; }
+    if (!slab || Math.abs(slab.h - H) > slab.h * 0.18 || slab.w !== W) { slab = new Slab(W, H, Paint.rack(job.tubes)); undo = []; load = null; }
     const d = Math.min(2, devicePixelRatio || 1), w = Math.round(r.width * d), h = Math.round(r.height * d);
-    if (!gloss || c.width !== w || c.height !== h) { c.width = w; c.height = h; gloss = shine(c); } slab.touch(0, 0, slab.w - 1, slab.h - 1); rest(); tint();
+    if (gloss && c.width === w && c.height === h && gloss.slab.w === slab.w && gloss.slab.h === slab.h) gloss.slab = slab; else { if (gloss && gloss.free) gloss.free(); c.width = w; c.height = h; gloss = shine(c); }
+    gloss.stale = true; slab.touch(0, 0, slab.w - 1, slab.h - 1); rest(); tint();
   }
-  function shine(c) { const st = canvasOf(1000, Math.round(1000 * slab.h / slab.w)), g = st.getContext('2d'); g.fillStyle = '#efece6'; g.fillRect(0, 0, st.width, st.height); if (stoneImg) g.drawImage(stoneImg, 0, 0, 1000, Math.max(800, st.height)); try { return new Gloss(c, slab, st); } catch (e) { return new Matt(c.isConnected && c.getContext('2d') ? c : swap(c), slab, st); } }
+  function shine(c) { const st = canvasOf(1000, Math.round(1000 * slab.h / slab.w)), g = st.getContext('2d'); g.fillStyle = '#efece6'; g.fillRect(0, 0, st.width, st.height); if (stoneImg) g.drawImage(stoneImg, 0, 0, 1000, Math.max(800, st.height)); try { const g2 = new Gloss(c, slab, st); c.onwebglcontextlost = e => e.preventDefault(); c.onwebglcontextrestored = () => { gloss = null; if (job) fit(); }; return g2; } catch (e) { return new Matt(c.isConnected && c.getContext('2d') ? c : swap(c), slab, st); } }
   /** a canvas asked for WebGL once can never be drawn on plainly: another takes its place */
   function swap(c) { const n = c.cloneNode(); c.replaceWith(n); return n; }
 
@@ -118,7 +119,7 @@ const Bench = (() => {
 class Matt {
   constructor(canvas, slab, stone) { this.c = canvas; this.g = canvas.getContext('2d'); this.slab = slab; this.stone = stone; this.small = canvasOf(slab.w, slab.h); this.q = this.small.getContext('2d'); this.d = this.q.createImageData(slab.w, slab.h); }
   draw() {
-    const s = this.slab; if (!s.dirty) return false; s.colour(); const { w, h, H, rgb } = s, d = this.d.data;
+    const s = this.slab; if (!s.dirty && !this.stale) return false; this.stale = false; s.colour(); const { w, h, H, rgb } = s, d = this.d.data;
     for (let y = 1; y < h - 1; y++) for (let x = 1, c = y * w + 1; x < w - 1; x++, c++) { const o = c * 4, a = rgb[o + 3]; if (!a) { d[o + 3] = 0; continue; } const sl = (H[c + 1] - H[c - 1]) * 0.5 + (H[c + w] - H[c - w]) * 0.7, k = Math.max(0.55, Math.min(1.25, 1 + sl * 0.9)), sp = sl > 0.16 && sl < 0.34 ? 70 : 0; for (let j = 0; j < 3; j++) d[o + j] = Math.min(255, rgb[o + j] * 255 / a * k + sp); d[o + 3] = Math.min(255, a * (1 - Math.exp(-H[c] * 34)) + 8); }
     this.q.putImageData(this.d, 0, 0); this.g.imageSmoothingQuality = 'high'; this.g.drawImage(this.stone, 0, 0, this.c.width, this.c.height); this.g.drawImage(this.small, 0, 0, this.c.width, this.c.height); s.clean(); return true;
   }

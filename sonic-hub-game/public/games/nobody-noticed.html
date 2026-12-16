@@ -1096,11 +1096,13 @@ class Gloss {
     gl.attachShader(pr, sh(gl.FRAGMENT_SHADER, GLOSS_FS)); gl.linkProgram(pr); if (!gl.getProgramParameter(pr, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(pr)); gl.useProgram(pr);
     const tex = (unit, name) => { const t = gl.createTexture(); gl.activeTexture(gl.TEXTURE0 + unit); gl.bindTexture(gl.TEXTURE_2D, t); for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, k, v); gl.uniform1i(gl.getUniformLocation(pr, name), unit); return t; };
     gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
-    this.tH = tex(0, 'uH'); this.tC = tex(1, 'uC'); this.tB = tex(2, 'uB'); this.tS = tex(3, 'uS');
+    this.own = [tex(0, 'uH'), tex(1, 'uC'), tex(2, 'uB'), tex(3, 'uS')]; this.program = pr;
     gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE, stone);
     gl.uniform2f(gl.getUniformLocation(pr, 'uGrid'), slab.w, slab.h); gl.uniform1f(gl.getUniformLocation(pr, 'uLift'), 3.1);
     this.bw = Math.ceil(slab.w / 4); this.bh = Math.ceil(slab.h / 4); this.B = new Float32Array(this.bw * this.bh); this.stale = true; slab.touch(0, 0, slab.w - 1, slab.h - 1);
   }
+  /** Gives back what it holds on the graphics card, before another is made on the same canvas. */
+  free() { for (const t of this.own) this.gl.deleteTexture(t); this.gl.deleteProgram(this.program); }
   /** Reads what changed on the slab and draws it. */
   draw() {
     const { gl, slab: s } = this; if (!s.dirty && !this.stale) return false; s.colour(); this.around();
@@ -1242,6 +1244,8 @@ const Sound = (() => {
    the picture again and cannot be seen; when it is off, the patch is off by exactly as much. */
 const art = name => `/games/nobody-noticed-art/${name}.webp`;
 const loadImage = (() => { const had = new Map(); return src => { if (!had.has(src)) had.set(src, new Promise((ok, no) => { const i = new Image(); i.decoding = 'async'; i.onload = () => ok(i); i.onerror = () => { had.delete(src); no(new Error('could not load ' + src)); }; i.src = src; })); return had.get(src); }; })();
+/** A whole picture is large: only the last two looked at are held on to. */
+const loadPicture = (() => { let held = []; return async key => { let h = held.find(x => x.key === key); if (!h) { const i = new Image(); i.decoding = 'async'; h = { key, img: new Promise((ok, no) => { i.onload = () => ok(i); i.onerror = () => { held = held.filter(x => x !== h); no(new Error('could not load ' + key)); }; }) }; i.src = art(key); } held = [h, ...held.filter(x => x !== h)].slice(0, 2); return h.img; }; })();
 const canvasOf = (w, h) => { const c = document.createElement('canvas'); c.width = Math.max(1, Math.round(w)); c.height = Math.max(1, Math.round(h)); return c; };
 const GROUND = '#dccfb8';
 
@@ -1351,8 +1355,8 @@ const Bench = (() => {
   /* ── opening a piece of work ── */
   /** job: { panel, tubes, start, title, under(i) → small words, done(i, {hex, match}), after(all) , leave(), goal? } */
   function open(j) {
-    if (!el) build(); job = j; panel = j.panel; eye.panel = panel; eye.at = null; phase = 'mix'; load = null; undo = []; squeezed = 0; moved = 0; taught = j.teach ? {} : { all: true };
-    $('.name').textContent = j.title || ''; tubes(j.tubes); fit(true); eye.dab = null; at = -1; clearNote(); el.classList.remove('told');
+    if (!el) build(); job = j; panel = j.panel; eye.panel = panel; eye.at = null; phase = 'mix'; load = null; undo = []; $('.back-one').disabled = true; squeezed = 0; moved = 0; taught = j.teach ? {} : { all: true };
+    $('.name').textContent = j.title || ''; tubes(j.tubes); if (slab) slab.wipe(slab.w); fit(true); eye.dab = null; at = -1; clearNote(); el.classList.remove('told');
     const first = j.start != null ? j.start : panel.spots.findIndex(s => !s.hex); eye.go(eye.whole(), 0); setTimeout(() => { if (job === j) face(first < 0 ? 0 : first); }, j.quick ? 60 : 750); if (!raf) raf = requestAnimationFrame(frame);
   }
   function close() { job = null; stopFeeding(); Sound.still(); cancelAnimationFrame(raf); raf = 0; }
@@ -1368,11 +1372,12 @@ const Bench = (() => {
   function fit(force) {
     eye.top = $('.top').offsetHeight; eye.size(); if (at >= 0 && panel.spots[at]) eye.go(phase === 'done' ? eye.whole() : eye.close(panel.spots[at].L), 0);
     const c = $('.slab'), r = c.getBoundingClientRect(); if (!r.width) return; const W = r.width > 480 ? 340 : 300, H = Math.round(W * r.height / r.width);
-    if (!slab || Math.abs(slab.h - H) > 10 || slab.w !== W) { slab = new Slab(W, H, Paint.rack(job.tubes)); gloss = null; undo = []; load = null; }
+    if (!slab || Math.abs(slab.h - H) > slab.h * 0.18 || slab.w !== W) { slab = new Slab(W, H, Paint.rack(job.tubes)); undo = []; load = null; }
     const d = Math.min(2, devicePixelRatio || 1), w = Math.round(r.width * d), h = Math.round(r.height * d);
-    if (!gloss || c.width !== w || c.height !== h) { c.width = w; c.height = h; gloss = shine(c); } slab.touch(0, 0, slab.w - 1, slab.h - 1); rest(); tint();
+    if (gloss && c.width === w && c.height === h && gloss.slab.w === slab.w && gloss.slab.h === slab.h) gloss.slab = slab; else { if (gloss && gloss.free) gloss.free(); c.width = w; c.height = h; gloss = shine(c); }
+    gloss.stale = true; slab.touch(0, 0, slab.w - 1, slab.h - 1); rest(); tint();
   }
-  function shine(c) { const st = canvasOf(1000, Math.round(1000 * slab.h / slab.w)), g = st.getContext('2d'); g.fillStyle = '#efece6'; g.fillRect(0, 0, st.width, st.height); if (stoneImg) g.drawImage(stoneImg, 0, 0, 1000, Math.max(800, st.height)); try { return new Gloss(c, slab, st); } catch (e) { return new Matt(c.isConnected && c.getContext('2d') ? c : swap(c), slab, st); } }
+  function shine(c) { const st = canvasOf(1000, Math.round(1000 * slab.h / slab.w)), g = st.getContext('2d'); g.fillStyle = '#efece6'; g.fillRect(0, 0, st.width, st.height); if (stoneImg) g.drawImage(stoneImg, 0, 0, 1000, Math.max(800, st.height)); try { const g2 = new Gloss(c, slab, st); c.onwebglcontextlost = e => e.preventDefault(); c.onwebglcontextrestored = () => { gloss = null; if (job) fit(); }; return g2; } catch (e) { return new Matt(c.isConnected && c.getContext('2d') ? c : swap(c), slab, st); } }
   /** a canvas asked for WebGL once can never be drawn on plainly: another takes its place */
   function swap(c) { const n = c.cloneNode(); c.replaceWith(n); return n; }
 
@@ -1446,7 +1451,7 @@ const Bench = (() => {
 class Matt {
   constructor(canvas, slab, stone) { this.c = canvas; this.g = canvas.getContext('2d'); this.slab = slab; this.stone = stone; this.small = canvasOf(slab.w, slab.h); this.q = this.small.getContext('2d'); this.d = this.q.createImageData(slab.w, slab.h); }
   draw() {
-    const s = this.slab; if (!s.dirty) return false; s.colour(); const { w, h, H, rgb } = s, d = this.d.data;
+    const s = this.slab; if (!s.dirty && !this.stale) return false; this.stale = false; s.colour(); const { w, h, H, rgb } = s, d = this.d.data;
     for (let y = 1; y < h - 1; y++) for (let x = 1, c = y * w + 1; x < w - 1; x++, c++) { const o = c * 4, a = rgb[o + 3]; if (!a) { d[o + 3] = 0; continue; } const sl = (H[c + 1] - H[c - 1]) * 0.5 + (H[c + w] - H[c - w]) * 0.7, k = Math.max(0.55, Math.min(1.25, 1 + sl * 0.9)), sp = sl > 0.16 && sl < 0.34 ? 70 : 0; for (let j = 0; j < 3; j++) d[o + j] = Math.min(255, rgb[o + j] * 255 / a * k + sp); d[o + 3] = Math.min(255, a * (1 - Math.exp(-H[c] * 34)) + 8); }
     this.q.putImageData(this.d, 0, 0); this.g.imageSmoothingQuality = 'high'; this.g.drawImage(this.stone, 0, 0, this.c.width, this.c.height); this.g.drawImage(this.small, 0, 0, this.c.width, this.c.height); s.clean(); return true;
   }
@@ -1567,7 +1572,7 @@ const App = (() => {
 
   /* ── one of the museum's pictures ── */
   const wallOf = p => ROOMS.find(r => r.key === p.room), frameFor = p => { const r = wallOf(p); return r.frame[PICTURES.filter(q => q.room === p.room).indexOf(p)]; };
-  async function panelOf(p, s) { const q = new Panel(p, await loadImage(art(p.key))); if (s) s.c.forEach((hex, i) => q.put(i, hex, s.m[i])); return q; }
+  async function panelOf(p, s) { const q = new Panel(p, await loadPicture(p.key)); if (s) s.c.forEach((hex, i) => q.put(i, hex, s.m[i])); return q; }
   async function open(key) {
     const p = byKey.get(key), s = data.pics[key]; let panel; Sound.tap();
     try { panel = await busy(() => panelOf(p, s)); } catch (e) { toast('That picture would not come off the wall. Try again in a moment.'); return; }
@@ -1588,13 +1593,14 @@ const App = (() => {
 
   /* ── the night shift: one crate after another, any corner of any picture, whatever tubes there are ── */
   const pick = a => a[(Math.random() * a.length) | 0], BAR = n => Math.min(94, 72 + Math.round(n * 1.7)), sheets = new Map();
-  async function sheet(key) { if (!sheets.has(key)) { const p = byKey.get(key), c = canvasOf(p.w, p.h), g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(await loadImage(art(key)), 0, 0); if (sheets.size > 2) sheets.delete(sheets.keys().next().value); sheets.set(key, { c, g, p }); } return sheets.get(key); }
+  /** a picture to cut crates from, at the size it comes in: k of its pixels to one of the picture's own */
+  async function sheet(key) { if (!sheets.has(key)) { const p = byKey.get(key), img = await loadPicture(key), c = canvasOf(img.naturalWidth, img.naturalHeight), g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(img, 0, 0); if (sheets.size > 1) sheets.delete(sheets.keys().next().value); sheets.set(key, { c, g, p, k: img.naturalWidth / p.w }); } return sheets.get(key); }
   async function crate(pocket, not) {
     for (let t = 0; t < 12; t++) {
-      const { c, g, p } = await sheet(pick(PICTURES.filter(q => q.key !== not)).key);
+      const { c, g, p, k: fine } = await sheet(pick(PICTURES.filter(q => q.key !== not)).key);
       for (let k = 0; k < 24; k++) {
-        const rx = 52 + Math.random() * 36, ry = 40 + Math.random() * 26, x = rx + 24 + Math.random() * (p.w - 2 * rx - 48), y = ry + 24 + Math.random() * (p.h - 2 * ry - 48), m = mostly(g, 1, { x, y, rx, ry }); if (m.same < 0.9 || m.sd > 0.05) continue; const l = Paint.lab(m.light); if (l[0] > 95 || l[0] < 12) continue;
-        const keys = tubesFor(m.light, pocket); if (!keys) continue; const w = 620, h = 460, x0 = Math.round(Math.max(0, Math.min(p.w - w, x - w / 2 + (Math.random() - 0.5) * 120))), y0 = Math.round(Math.max(0, Math.min(p.h - h, y - h / 2 + (Math.random() - 0.5) * 80))), cut = canvasOf(w, h); cut.getContext('2d').drawImage(c, -x0, -y0);
+        const rx = 52 + Math.random() * 36, ry = 40 + Math.random() * 26, x = rx + 24 + Math.random() * (p.w - 2 * rx - 48), y = ry + 24 + Math.random() * (p.h - 2 * ry - 48), m = mostly(g, fine, { x, y, rx, ry }); if (m.same < 0.9 || m.sd > 0.05) continue; const l = Paint.lab(m.light); if (l[0] > 95 || l[0] < 12) continue;
+        const keys = tubesFor(m.light, pocket); if (!keys) continue; const w = 620, h = 460, x0 = Math.round(Math.max(0, Math.min(p.w - w, x - w / 2 + (Math.random() - 0.5) * 120))), y0 = Math.round(Math.max(0, Math.min(p.h - h, y - h / 2 + (Math.random() - 0.5) * 80))), cut = canvasOf(w * fine, h * fine); cut.getContext('2d').drawImage(c, -x0 * fine, -y0 * fine);
         return { key: p.key, tubes: keys, panel: new Panel({ w, h, losses: [{ x: x - x0, y: y - y0, rx, ry, of: 'the crate', to: m.hex }] }, cut) };
       }
     } throw new Error('no crate');
@@ -1651,7 +1657,9 @@ const App = (() => {
 
   function start() {
     let on = true; try { on = localStorage.getItem('nobody-noticed.sound') !== 'off'; } catch (e) { /* on, then */ } sound(on); $('.snd').addEventListener('click', () => { sound(!Sound.on); Sound.tap(); }); $('.who').addEventListener('click', front); $('.sign').addEventListener('submit', sign); $('#file').addEventListener('change', e => bring(e.target.files[0])); $('#front').addEventListener('click', e => { if (e.target.id === 'front' && save.current()) { $('#front').hidden = true; } });
-    loadImage(art('stone')).then(i => Bench.stone(i)).catch(() => {}); const c = taken(); badge(); show('museum'); Museum.show(data, 'morning'); if (!c) front();
+    // the bench and the visitors are sent for early, to be there when they are wanted
+    loadImage(art('stone')).then(i => Bench.stone(i)).catch(() => {}); setTimeout(() => { for (const k of ['bench', ...ORDER.map(t => 'tube-' + t), ...TIERS.map(t => t.who)]) loadImage(art(k)).catch(() => {}); }, 1200);
+    const c = taken(); badge(); show('museum'); Museum.show(data, 'morning'); if (!c) front();
     document.addEventListener('gesturestart', e => e.preventDefault()); document.documentElement.classList.add('ready');
   }
   return { start, open, shift, own, home, get data() { return data; }, save, _: { crate, wounds, bring, get shiftNow() { return shiftNow; } } };

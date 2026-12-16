@@ -48,11 +48,13 @@ class Gloss {
     gl.attachShader(pr, sh(gl.FRAGMENT_SHADER, GLOSS_FS)); gl.linkProgram(pr); if (!gl.getProgramParameter(pr, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(pr)); gl.useProgram(pr);
     const tex = (unit, name) => { const t = gl.createTexture(); gl.activeTexture(gl.TEXTURE0 + unit); gl.bindTexture(gl.TEXTURE_2D, t); for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, k, v); gl.uniform1i(gl.getUniformLocation(pr, name), unit); return t; };
     gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
-    this.tH = tex(0, 'uH'); this.tC = tex(1, 'uC'); this.tB = tex(2, 'uB'); this.tS = tex(3, 'uS');
+    this.own = [tex(0, 'uH'), tex(1, 'uC'), tex(2, 'uB'), tex(3, 'uS')]; this.program = pr;
     gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE, stone);
     gl.uniform2f(gl.getUniformLocation(pr, 'uGrid'), slab.w, slab.h); gl.uniform1f(gl.getUniformLocation(pr, 'uLift'), 3.1);
     this.bw = Math.ceil(slab.w / 4); this.bh = Math.ceil(slab.h / 4); this.B = new Float32Array(this.bw * this.bh); this.stale = true; slab.touch(0, 0, slab.w - 1, slab.h - 1);
   }
+  /** Gives back what it holds on the graphics card, before another is made on the same canvas. */
+  free() { for (const t of this.own) this.gl.deleteTexture(t); this.gl.deleteProgram(this.program); }
   /** Reads what changed on the slab and draws it. */
   draw() {
     const { gl, slab: s } = this; if (!s.dirty && !this.stale) return false; s.colour(); this.around();

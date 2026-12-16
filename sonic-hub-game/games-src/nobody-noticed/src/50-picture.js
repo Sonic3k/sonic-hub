@@ -5,6 +5,8 @@
    the picture again and cannot be seen; when it is off, the patch is off by exactly as much. */
 const art = name => `/games/nobody-noticed-art/${name}.webp`;
 const loadImage = (() => { const had = new Map(); return src => { if (!had.has(src)) had.set(src, new Promise((ok, no) => { const i = new Image(); i.decoding = 'async'; i.onload = () => ok(i); i.onerror = () => { had.delete(src); no(new Error('could not load ' + src)); }; i.src = src; })); return had.get(src); }; })();
+/** A whole picture is large: only the last two looked at are held on to. */
+const loadPicture = (() => { let held = []; return async key => { let h = held.find(x => x.key === key); if (!h) { const i = new Image(); i.decoding = 'async'; h = { key, img: new Promise((ok, no) => { i.onload = () => ok(i); i.onerror = () => { held = held.filter(x => x !== h); no(new Error('could not load ' + key)); }; }) }; i.src = art(key); } held = [h, ...held.filter(x => x !== h)].slice(0, 2); return h.img; }; })();
 const canvasOf = (w, h) => { const c = document.createElement('canvas'); c.width = Math.max(1, Math.round(w)); c.height = Math.max(1, Math.round(h)); return c; };
 const GROUND = '#dccfb8';
 
