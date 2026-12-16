@@ -19,8 +19,6 @@ const Ask = (() => {
     const [L, C, h] = Colour.lch(hex), out = [], ways = []; for (let i = 0; i < 320; i++) { const a = r() * 6.283, b = Math.acos(2 * r() - 1), k = 0.04 + r() * (i < 120 ? 0.1 : 0.22); ways.push([Math.max(0.12, Math.min(0.985, L + Math.cos(b) * k * 0.9)), Math.max(0.004, C + Math.sin(b) * Math.cos(a) * k * 0.6), h + Math.sin(b) * Math.sin(a) * k * 0.6 / Math.max(0.05, C) * 57]); }
     for (const tol of [1.35, 1.8, 2.6, 4]) { for (const w of ways) { if (out.length >= n) break; const q = Colour.hex(w), d = gapHex(q, hex); if (d >= step && d <= step * tol && out.every(o => gapHex(o, q) >= step * 0.8)) out.push(q); } if (out.length >= n) break; } return out.slice(0, n);
   }
-  /** what to call a colour that has no name here: how it differs from the one it is not */
-  const told = (p, q) => Colour.told(p, q);
   /** the questions of one sitting with a row of six */
   function row(key, mem, r, now) {
     const ids = ROWS[key], box = paintOf(ids[0]).box, pool = PAINTS.filter(p => p.box <= box && (p.box === box || mem.level(p.id) > 0)), order = shuffle([...ids], r).sort((a, b) => Math.sign(mem.level(a)) - Math.sign(mem.level(b))), q = [], lv = {}; ids.forEach(i => { lv[i] = mem.level(i); });
@@ -37,6 +35,6 @@ const Ask = (() => {
   function day(mem, r, now, n = 12) {
     const met = mem.met(), want = [...met].sort((a, b) => mem.need(b.id, now) - mem.need(a.id, now) + (r() - 0.5) * 0.6).slice(0, n), kinds = []; return shuffle(want, r).map((p, i) => { const l = mem.level(p.id), can = ['pick', 'name', 'name', ...(l >= 2 ? ['near', 'sketch', 'drop'] : []), ...(l >= 3 ? ['mix', 'near'] : [])].filter(k => k !== kinds[i - 1]); const kind = can[Math.floor(r() * can.length)]; kinds.push(kind); return dress({ kind, id: p.id }, met.length >= 8 ? met : PAINTS.filter(q => q.box <= p.box), mem, r, l); });
   }
-  return { gap, gapHex, beside, almost, told, row, day, dress, shuffle };
+  return { gap, gapHex, beside, almost, row, day, dress, shuffle };
 })();
 if (typeof module !== 'undefined') module.exports = { Ask };

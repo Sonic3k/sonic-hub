@@ -1,7 +1,7 @@
 /* The paint box: three tins, a row of six pans to each lesson, filling up as the paints are learned. And the colour
    chart: every paint met so far, on paper, with its name. */
 const Home = (() => {
-  const { $, make, esc } = Stage, seen = new Map();
+  const { $, make, esc } = Stage;
   /** a small wash of a paint with its name under it; worked out when it first comes into sight */
   const eye = new IntersectionObserver(es => { for (const e of es) if (e.isIntersecting) { eye.unobserve(e.target); fill(e.target); } }, { rootMargin: '160px' });
   function fill(b) { const p = paintOf(b.dataset.id), hold = b.firstChild, w = hold.clientWidth, h = hold.clientHeight; if (!w) return; const k = [...p.id].reduce((a, c) => a + c.charCodeAt(0), 0) % 90 + 2, c = make('canvas', 'wash'), q = new Wash(c, { w, h, shape: Shapes.swatch(w, h, k), seed: k, grain: 2.2, rough: 0.6 }); q.dye(p.hex, Stage.faint(p.hex)).draw(1, 0); if (Stage.faint(p.hex)) hold.append(make('i', 'toned')); hold.append(c); hold.size = { w, h }; const o = Sketch.over(hold, p.id, Colour.lch(p.hex)[0] < 0.6 ? '#fffdf6' : '#2a2422'); o.s *= 1.22; o.x = (o.c.width - 100 * o.s) / 2; o.y = (o.c.height - 70 * o.s) / 2; Sketch.lay(o, 1); }
@@ -29,5 +29,5 @@ const Home = (() => {
     v.querySelector('.name').addEventListener('click', () => Sound.say(p.name)); const big = v.querySelector('.big'), w = big.clientWidth, h = big.clientHeight, box = make('div', 'swatch'), c = make('canvas', 'wash'), q = new Wash(c, { w, h, shape: Shapes.swatch(w, h, 7), seed: 9 }); box.style.cssText = `left:0;top:0;width:${w}px;height:${h}px`; q.dye(p.hex, Stage.faint(p.hex)).draw(1, 0); if (Stage.faint(p.hex)) box.append(make('i', 'toned')); box.append(c); box.size = { w, h }; big.append(box); const o = Sketch.over(box, id, Colour.lch(p.hex)[0] < 0.6 ? '#fffdf6' : '#2a2422'); o.s *= 1.15; o.x = (o.c.width - 100 * o.s) / 2; o.y = (o.c.height - 70 * o.s) / 2; Sketch.draw(o, 500).catch(() => {});
     const nr = v.querySelector('.near'); for (const n of near) { const b = make('button', '', `<i style="background:linear-gradient(90deg, ${p.hex} 50%, ${n.hex} 50%)"></i><b>${esc(n.name)}</b><small>${esc(Words.how(Colour.told(p.hex, n.hex)))}</small>`); b.type = 'button'; b.addEventListener('click', () => card(n.id, mem)); nr.append(b); } const shut = e => { if (e.target === v || e.target.closest('.next')) { v.hidden = true; v.removeEventListener('click', shut); Sound.tap(); } }; v.addEventListener('click', shut);
   }
-  return { show, chart, card, swatch, title, seen };
+  return { show, chart, card, swatch, title };
 })();

@@ -1,5 +1,5 @@
-/* Colours as the eye has them: the distance between two (CIEDE2000), the way between two (OKLCH), and how one would
-   be told from the other in words. */
+/* Colours as the eye has them: the distance between two (CIEDE2000), how light, how strong and of what hue each is
+   (OKLCH), and how one would be told from the other in words. */
 const Colour = (() => {
   const rgb = hex => [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16) / 255), lin = v => v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4, enc = v => v <= 0.0031308 ? v * 12.92 : 1.055 * v ** (1 / 2.4) - 0.055, clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
   const toHex = c => '#' + c.map(v => Math.round(clamp(v) * 255).toString(16).padStart(2, '0')).join('');
@@ -19,8 +19,6 @@ const Colour = (() => {
   /** the nearest colour a screen has with the same lightness and hue */
   function fit([L, C, h]) { L = clamp(L); if (inside([L, C, h])) return [L, C, h]; let a = 0, b = C; for (let i = 0; i < 18; i++) { const m = (a + b) / 2; if (inside([L, m, h])) a = m; else b = m; } return [L, a, h]; }
   const hex = c => toHex(raw(fit(c)).map(v => enc(clamp(v))));
-  /** from one colour to another, t from 0 to 1, straight through OKLab */
-  function between(p, q, t) { const A = lch(p), B = lch(q), xy = ([, C, h]) => [C * Math.cos(h * Math.PI / 180), C * Math.sin(h * Math.PI / 180)], [a1, b1] = xy(A), [a2, b2] = xy(B), a = a1 + (a2 - a1) * t, b = b1 + (b2 - b1) * t; return hex([A[0] + (B[0] - A[0]) * t, Math.hypot(a, b), (Math.atan2(b, a) * 180 / Math.PI + 360) % 360]); }
   const far = (p, q) => apart(lab(p), lab(q));
   /** How q is told from p: up to two of lighter, darker, stronger, greyer, redder, yellower, greener, bluer, pinker,
       purpler, most telling first. */
@@ -29,6 +27,6 @@ const Colour = (() => {
     if (cm > 0.018) { const to = b[2], way = [[25, 'redder'], [65, 'oranger'], [108, 'yellower'], [145, 'greener'], [255, 'bluer'], [312, 'purpler'], [352, 'pinker']]; let w = null, best = 1e9; for (const [h, n] of way) { const ahead = dh > 0 ? (h - a[2] + 360) % 360 : (a[2] - h + 360) % 360; if (ahead < best && ahead > Math.max(4, Math.abs(dh) * 0.8)) { best = ahead; w = n; } } out.push([2 * Math.sqrt(a[1] * b[1]) * Math.sin(Math.abs(dh) / 2 * Math.PI / 180) * 100 / 2.1, w]); }
     const say = out.filter(o => o[1]).sort((x, y) => y[0] - x[0]); return say.filter((o, i) => !i || o[0] > 0.9 && o[0] > say[0][0] * 0.42).slice(0, 2).map(o => o[1]);
   }
-  return { lab, apart, far, lch, hex, fit, between, told, rgb };
+  return { lab, apart, far, lch, hex, told, rgb };
 })();
 if (typeof module !== 'undefined') module.exports = { Colour };

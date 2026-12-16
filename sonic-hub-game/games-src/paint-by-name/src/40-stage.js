@@ -3,7 +3,7 @@
 const LEFT = { left: true };   // thrown to whoever is waiting when the player walks away
 const Stage = (() => {
   const $ = (s, r = document) => r.querySelector(s), make = (tag, cls, html) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html !== undefined) e.innerHTML = html; return e; }, esc = s => String(s).replace(/[&<>"]/g, c => `&#${c.charCodeAt(0)};`);
-  let run = 0, quick = false, brushHex = null, brushAt = { x: 0, y: 0, r: 0 }, ready = null, seed = 1; const el = {};
+  let run = 0, going = 0, brushHex = null, brushAt = { x: 0, y: 0, r: 0 }, ready = null, seed = 1; const el = {};
   const wait = ms => { const me = run; return new Promise((ok, no) => setTimeout(() => me === run ? ok() : no(LEFT), ms)); }, frame = () => { const me = run; return new Promise((ok, no) => requestAnimationFrame(n => me === run ? ok(n) : no(LEFT))); };
   const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
   async function anim(e, keys, o) { const me = run, a = e.animate(keys, { fill: 'both', easing: 'cubic-bezier(.3,.7,.3,1)', ...o }); try { await a.finished; } catch (x) { /* taken away */ } if (me !== run) throw LEFT; try { a.commitStyles(); } catch (x) { /* not on the page any more */ } a.cancel(); }
@@ -17,7 +17,8 @@ const Stage = (() => {
   /* ── the brush ── */
   function dip(hex) { if (hex === brushHex && el.brush.firstChild) return; brushHex = hex; el.brush.replaceChildren(Things.brush(hex)); }
   const place = (x, y, r) => { brushAt = { x, y, r }; el.brush.style.transform = `translate(${x}px, ${y}px) rotate(${r}deg)`; };
-  async function move(x, y, r, ms, easing = 'cubic-bezier(.35,0,.25,1)') { const f = { ...brushAt }, t0 = performance.now(), me = run, e = p => p < 0.5 ? 2 * p * p : 1 - (2 - 2 * p) ** 2 / 2; if (calm()) ms *= 0.4; for (;;) { const n = await frame(), p = Math.min(1, Math.max(0, (n - t0) / Math.max(1, ms))), k = e(p), lift = Math.sin(p * Math.PI) * Math.min(26, ms * 0.06); if (me !== run) return; place(f.x + (x - f.x) * k, f.y + (y - f.y) * k - lift, f.r + (r - f.r) * k); if (p >= 1) return; } }
+  /** a new way for the brush ends the one it was on */
+  async function move(x, y, r, ms) { const f = { ...brushAt }, t0 = performance.now(), me = run, my = ++going, e = p => p < 0.5 ? 2 * p * p : 1 - (2 - 2 * p) ** 2 / 2; if (calm()) ms *= 0.4; for (;;) { const n = await frame(), p = Math.min(1, Math.max(0, (n - t0) / Math.max(1, ms))), k = e(p), lift = Math.sin(p * Math.PI) * Math.min(26, ms * 0.06); if (me !== run || my !== going) return; place(f.x + (x - f.x) * k, f.y + (y - f.y) * k - lift, f.r + (r - f.r) * k); if (p >= 1) return; } }
   /** lies down at the edge of the table, out of the way of the pans */
   function rest(ms = 320) { const r = el.page.getBoundingClientRect(), wide = innerWidth > innerHeight, x = wide ? r.right - 30 : innerWidth - 27, y = r.top + r.height * (wide ? 0.62 : 0.5); if (!ms) place(x, y, 62); else move(x, y, 62, ms).catch(() => {}); }
 
@@ -44,9 +45,9 @@ const Stage = (() => {
   }
   function lay(kind, hex) { const r = ready && ready.kind === kind ? ready : prepare(kind); ready = null; const box = make('div', 'swatch'); Object.assign(box.style, { left: r.s.x + 'px', top: r.s.y + 'px', width: r.s.w + 'px', height: r.s.h + 'px' }); const solid = faint(hex); if (solid) box.append(make('i', 'toned')); const old = kind === 'main' && el.area.querySelector(':scope > .ruled'); if (old) { if (solid) old.remove(); else { old.style.left = old.style.top = 0; box.append(old); } } box.append(r.c); el.area.append(box); r.w.dye(hex, solid); box.wash = r.w; box.hex = hex; box.size = r.s; return box; }
   /** paints a wash: the brush goes to the pan, takes the colour and lays it on the paper */
-  async function paint(hex, { kind = 'main', pan = null, fast = false } = {}) {
-    const sp = quick || fast ? 0.55 : 1; if (pan) { const p = at(pan, 0.52, 0.62); await move(p.x, p.y, 52, 190 * sp); dip(hex); Sound.dip(); pan.classList.add('dipped'); pan.animate([{ transform: 'scale(1)' }, { transform: 'scale(.965)' }, { transform: 'scale(1)' }], { duration: 240 }); await move(p.x + 14, p.y - 6, 46, 130 * sp, 'linear'); } else dip(hex);
-    const box = lay(kind, hex), { w, h } = box.size, o = () => { const r = box.getBoundingClientRect(); return r; }, rows = 3, from = o(); await move(from.left + 16, from.top + h / rows / 2, 42, 190 * sp); const t0 = performance.now(), ms = (calm() ? 260 : 640) * sp; Sound.stroke(ms / 1000);
+  async function paint(hex, { kind = 'main', pan = null } = {}) {
+    if (pan) { const p = at(pan, 0.52, 0.62); await move(p.x, p.y, 52, 190); dip(hex); Sound.dip(); pan.classList.add('dipped'); pan.animate([{ transform: 'scale(1)' }, { transform: 'scale(.965)' }, { transform: 'scale(1)' }], { duration: 240 }); await move(p.x + 14, p.y - 6, 46, 130); } else dip(hex);
+    const box = lay(kind, hex), { w, h } = box.size, o = () => { const r = box.getBoundingClientRect(); return r; }, rows = 3, from = o(); await move(from.left + 16, from.top + h / rows / 2, 42, 190); const t0 = performance.now(), ms = (calm() ? 260 : 640); Sound.stroke(ms / 1000);
     for (;;) { const n = await frame(), p = Math.min(1, Math.max(0, (n - t0) / ms)), q = p * rows, r = Math.min(rows - 1, Math.floor(q)), f = Math.min(1, q - r), b = o(); box.wash.draw(p, 1); place(b.left + 14 + (r % 2 ? 1 - f : f) * (w - 28), b.top + (r + 0.5) * h / rows + Math.sin(q * 5) * 4, 42 + (r % 2 ? 1 - f : f) * 12); if (p >= 1) break; }
     rest(); dry(box); return box;
   }
@@ -74,16 +75,15 @@ const Stage = (() => {
   /** a tin of pans. items: [{ id?, hex }]. Calls back with the pan that was tapped */
   function tin(items, onTap, { cols = items.length === 3 ? 3 : items.length === 6 ? 3 : 2, slots = false } = {}) {
     const tr = el.tray; tr.className = 'tray is-tin' + (slots ? ' slots' : ''); tr.replaceChildren(); const inner = make('div', 'pans'); inner.style.setProperty('--cols', cols); tr.append(inner); const pans = items.map((it, i) => { const b = make('button', 'pan'); b.type = 'button'; b.item = it; b.setAttribute('aria-label', `${i + 1}`); inner.append(b); if (slots) b.append(make('span', 'slot')); b.addEventListener('click', () => { if (!b.disabled) onTap(b, i); }); return b; });
-    requestAnimationFrame(() => pans.forEach((b, i) => { if (!b.isConnected) return; const face = make('span', 'face'); b.prepend(face); Things.pan(face, b.item.hex, b.clientWidth, b.clientHeight); if (!calm()) b.animate([{ transform: 'translateY(-16px) scale(1.04)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 230, delay: i * 45, fill: 'backwards', easing: 'cubic-bezier(.2,.8,.3,1.15)' }); })); if (!quick) setTimeout(() => Sound.clack(), 60); return pans;
+    requestAnimationFrame(() => pans.forEach((b, i) => { if (!b.isConnected) return; const face = make('span', 'face'); b.prepend(face); Things.pan(face, b.item.hex, b.clientWidth, b.clientHeight); if (!calm()) b.animate([{ transform: 'translateY(-16px) scale(1.04)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 230, delay: i * 45, fill: 'backwards', easing: 'cubic-bezier(.2,.8,.3,1.15)' }); })); setTimeout(() => Sound.clack(), 60); return pans;
   }
   /** a tape with a name on a pan, once it has told */
   function tell(pan, name, good = false) { if (pan.querySelector('.tag')) return; const s = make('span', 'tag' + (good ? ' good' : ''), esc(name)); pan.append(s); pan.setAttribute('aria-label', name); }
   /** a sheet of stickers, one name on each */
   function sheet(names, onTap, { cols = 2 } = {}) { const tr = el.tray; tr.className = 'tray is-sheet'; tr.replaceChildren(); const inner = make('div', 'stickers'); inner.style.setProperty('--cols', cols); tr.append(inner); const r = names.map((n, i) => { const cell = make('div', 'cell'), e = label(n, 'sticker'); cell.append(e); inner.append(cell); e.addEventListener('click', () => { if (!e.disabled) onTap(e, i); }); if (!calm()) cell.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 160, delay: i * 35, fill: 'backwards' }); return e; }); return r; }
-  function empty() { el.tray.className = 'tray'; el.tray.replaceChildren(); }
   /** waits for the player: a tap on Next, or anywhere on the paper */
   function go(text = t('next'), strict = false) { const me = run; return new Promise((ok, no) => { const b = make('button', 'next', esc(text)); b.type = 'button'; el.page.append(b); const f = e => { if (e.target.closest('.label') || strict && e.target !== b) return; el.page.removeEventListener('click', f); clearInterval(dog); b.remove(); Sound.tap(); ok(); }; const dog = setInterval(() => { if (me !== run) { clearInterval(dog); el.page.removeEventListener('click', f); no(LEFT); } }, 300); setTimeout(() => el.page.addEventListener('click', f), 60); }); }
   /** once the pans are on the table */
   const soon = kind => { wait(340).then(() => { if (!ready) prepare(kind); }).catch(() => {}); };
-  return { build, el, $, make, esc, wait, frame, anim, at, move, rest, dip, place, clear, say, note, room, EAR, spot, prepare, soon, ruled, paint, show, aside, label, head, stick, tick, tin, tell, sheet, empty, go, faint, calm, leave() { run++; }, get run() { return run; }, set quick(v) { quick = v; }, get quick() { return quick; } };
+  return { build, el, $, make, esc, wait, frame, anim, at, move, rest, dip, place, clear, say, note, room, EAR, spot, prepare, soon, ruled, paint, show, aside, label, head, stick, tick, tin, tell, sheet, go, faint, calm, leave() { run++; }, get run() { return run; } };
 })();
