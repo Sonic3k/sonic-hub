@@ -1,6 +1,6 @@
 /* The paints: 84 of them, in three boxes, six to a row. A hex that the common references agree on, moved only as far as
    it takes to tell the names apart; how it is said, where that is not plain; what it is called in Vietnamese; and one
-   true thing about the name, in both languages. What each is named after is drawn in 35-sketches.js. */
+   true thing about the name, in both languages. What goes with each is drawn in 35-sketches.js. */
 const BOXES = [
   { key: 'basic', rows: ['first', 'everyday', 'light'] }, { key: 'dress', rows: ['plain', 'reds', 'pinks', 'purples', 'greens'] }, { key: 'rare', rows: ['earths', 'blues', 'coppers', 'scarlets', 'odd', 'oddest'] },
 ];

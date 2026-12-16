@@ -8,12 +8,12 @@ tins of watercolour.
   about seventeen questions.
 - **Both ways round**: from the name to the pan, and from the colour to the label.
 - **Harder than that**: four pans that are nearly the same, one of them right; a name printed in another colour's ink;
-  a wash that gets stronger drop by drop; six labels that came off at once; a drawing of the thing a paint is named
-  after; mixing the paint from memory.
+  a wash that gets stronger drop by drop; six labels that came off at once; the drawing that goes with a paint, without
+  the paint; mixing the paint from memory.
 - **Pictures**: nine drawings with names where the numbers would be.
-- **What sticks**: the first time a paint is met, the thing behind its name is drawn on it and told in a line. The game
-  keeps how well each paint is known and which two are taken for each other, sets those two side by side until they are
-  not, and once six are met brings back the ones about to be forgotten as *Today's dozen*.
+- **What sticks**: the first time a paint is met, something that goes with its name is drawn on it and told in a
+  line. The game keeps how well each paint is known and which two are taken for each other, sets those two side by side
+  until they are not, and once six are met brings back the ones about to be forgotten as *Today's dozen*.
 
 In English or Vietnamese. The names of the paints are English in both: they are what is being learned.
 

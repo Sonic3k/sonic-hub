@@ -33,7 +33,7 @@ const Modes = (() => {
     }
   }
 
-  /** a drawing with no colour in it: which paint was named after that? */
+  /** a drawing with no colour in it, the one that is made on a paint when it is first met: which paint was that? */
   async function sketch(q) {
     const p = paintOf(q.id), tp = taps(); S.say(t('sketch')); const pans = S.tin(q.choices.map(id => ({ id, hex: paintOf(id).hex })), tp.on), s = S.spot('main'), hold = make('div', 'swatch'); S.ruled(); S.soon('main'); Object.assign(hold.style, { left: s.x + 'px', top: s.y + 'px', width: s.w + 'px', height: s.h + 'px' }); S.el.area.append(hold); hold.size = s; const c = Sketch.over(hold, p.id, '#4a4340'); await Sketch.draw(c, 700); let tries = 0, took = null;
     for (;;) {
