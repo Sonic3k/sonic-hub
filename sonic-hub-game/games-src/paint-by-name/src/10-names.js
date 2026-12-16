@@ -16,7 +16,7 @@ const PAINTS = [], ROWS = {};
     ['purple', 'Purple', '#86278f', '', 'tím', 'Its dye was once so dear that emperors kept it for themselves.', 'Thuốc nhuộm tím từng đắt đến mức vua chúa giữ riêng cho mình.'],
   ]);
   row('everyday', [
-    ['pink', 'Pink', '#f59ab5', '', 'hồng', 'Named after a flower, the pink, whose petals look cut with zigzag scissors.', 'Đặt theo tên một loài hoa cẩm chướng, cánh răng cưa như cắt bằng kéo.'],
+    ['pink', 'Pink', '#f59ab5', '', 'hồng', 'Named after a flower, the pink, whose petals look cut with zigzag scissors.', 'Đặt theo tên một loài cẩm chướng, cánh hoa như cắt bằng kéo răng cưa.'],
     ['brown', 'Brown', '#7b4b2c', '', 'nâu', 'The word bear probably began as “the brown one”.', 'Từ “bear” (con gấu) có lẽ ban đầu chỉ có nghĩa là “con nâu”.'],
     ['black', 'Black', '#17171a', '', 'đen', 'From an old word for burnt.', 'Từ một từ cổ có nghĩa là “cháy”.'],
     ['white', 'White', '#fbfbf8', '', 'trắng', 'Wheat is its sister word: the white grain.', '“Wheat” (lúa mì) là chị em với “white”: thứ hạt màu trắng.'],
