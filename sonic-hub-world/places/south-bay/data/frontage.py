@@ -654,6 +654,7 @@ class Frontage:
             if q.get('light') is not None:                                          # a cobra-head street light on it: its arm towards `light` (deg), some 8 m up
                 ij, t = tile(x2, z2)
                 if t is not None: t.setdefault('p', []).append([3, int(round((x2 - ij[0] * T) * 10)), int(round((z2 - ij[1] * T) * 10)), int(round(q['light']))]); A['street lights a row hangs on a pole · map'] += 1
+        ROWOPT = {'row:' + q['id']: q for q in prow if q.get('lean') or q.get('guys') or q.get('guard')}
         for i_, q in enumerate(prow):
             a_ = 'row:' + q['id']
             if a_ not in sup: continue
@@ -686,7 +687,10 @@ class Frontage:
             ds = ang.get(n, [0.0]); sx = sum(math.cos(2 * d) for d in ds); sz = sum(math.sin(2 * d) for d in ds); a = math.degrees(math.atan2(sz, sx) / 2)
             ij, t = tile(x, z)
             if t is None: continue
-            t.setdefault('pw', []).append([k, int(round((x - ij[0] * T) * 10)), int(round((z - ij[1] * T) * 10)), int(round(a)), 0])
+            ro_ = ROWOPT.get(n)                                                    # (run 7, sides) a pole row's `lean` {deg, toward (deg: 0 east, 90 south)} and `guys` {toward, n, at m, guard m}, and `guard` (m of conduit guard)
+            ext = [] if not ro_ else [int(round(ro_.get('lean', {}).get('deg', 0) * 10)), int(round(ro_.get('lean', {}).get('toward', 0))), int(round(ro_['guys']['toward'])) if ro_.get('guys') else -999, int(round(ro_.get('guys', {}).get('at', 5.0) * 10)), int(round(ro_.get('guys', {}).get('guard', 0) * 10)), int(round(ro_.get('guard', 0) * 10)), ro_.get('guys', {}).get('n', 0)]
+            t.setdefault('pw', []).append([k, int(round((x - ij[0] * T) * 10)), int(round((z - ij[1] * T) * 10)), int(round(a)), 0] + ext)
+            if ro_: A['utility poles a row leans or guys · map'] += 1
             nm_ = ('power towers', 'power poles (steel, lines of 100 kV and more)', 'utility poles (wooden, no line mapped)', 'utility poles (wooden, a 66 kV line)', 'utility poles (wooden, two crossarms, a row\'s)')[k]
             A[nm_ + ' · map'] += 1; A[nm_ + ' · corridor'] += incor(x, z)
         for a, b in spans:

@@ -1069,6 +1069,14 @@ export function makeBuilder() {
         if (hash(q[1], q[2], 11) % 6 === 0) metal.box(x + lx * 0.45, z + lz * 0.45, a, 0.3, 0.3, 7.2, 8.4, PUMP);
       } else if (k === 4) {                                                           // (run 4) a wooden pole with two crossarms (a row's: no transformer by chance)
         metal.box(x, z, a, 0.15, 0.15, 0, 12.2, WOOD); for (const y of [11.2, 9.9]) metal.box(x, z, a + Math.PI / 2, y > 10 ? 1.2 : 1.05, 0.06, y, y + 0.18, WOOD);
+      } else if (q.length > 5) {                                                     // (run 7) a row's pole that LEANS (q[5] tenths of a degree towards q[6]°: 0 east, 90 south) and is held by GUYS (q[7]° the way they run down, -999 none; q[8] dm to their anchors; q[9] dm of yellow guard; q[11] how many) with a conduit guard (q[10] dm)
+        const lt = Math.tan(q[5] / 10 * Math.PI / 180), la = q[6] * Math.PI / 180, ox = Math.cos(la) * lt, oz = Math.sin(la) * lt, H = 11.2, top = [x + ox * H, z + oz * H];
+        leg(x, 0, z, top[0], H, top[1], 0.14, WOOD); metal.box(x + ox * 10.3, z + oz * 10.3, a, 0.08, 0.08, 10.25, 10.33, WOOD); metal.box(x + ox * 10.3, z + oz * 10.3, a + Math.PI / 2, 1.2, 0.06, 10.2, 10.38, WOOD);
+        if (q[10] > 0) leg(x, 0, z, x + ox * q[10] / 10, q[10] / 10, z + oz * q[10] / 10, 0.17, [0.9, 0.9, 0.88]);
+        if (q[7] !== -999) { const ga = q[7] * Math.PI / 180, gx = Math.cos(ga), gz = Math.sin(ga), D = q[8] / 10, nG = q[11] || 1, yA = 6.0;
+          for (let gI = 0; gI < nG; gI++) { const sp = nG > 1 ? (gI - (nG - 1) / 2) * 1.2 : 0, ex = x + gx * D - gz * sp, ez = z + gz * D + gx * sp, sx = x + ox * yA, sz = z + oz * yA;
+            leg(sx, yA, sz, ex, 0, ez, 0.012, [0.25, 0.25, 0.25]);
+            if (q[9] > 0) { const u = (q[9] / 10) / yA; leg(ex, 0, ez, ex + (sx - ex) * u, q[9] / 10, ez + (sz - ez) * u, 0.045, [0.92, 0.78, 0.1]); } } }
       } else {                                                                        // a wooden utility pole: its crossarm, a transformer on some
         metal.box(x, z, a, 0.14, 0.14, 0, 11.2, WOOD); metal.box(x, z, a + Math.PI / 2, 1.2, 0.06, 10.2, 10.38, WOOD);
         if (hash(q[1], q[2], 11) % 7 === 0) metal.box(x + lx * 0.45, z + lz * 0.45, a, 0.3, 0.3, 8.0, 9.2, PUMP);
