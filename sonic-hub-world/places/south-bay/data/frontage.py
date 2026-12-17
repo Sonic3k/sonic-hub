@@ -40,9 +40,9 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 SEEN = json.load(open(os.path.join(HERE, 'frontage_seen.json')))
 SIDES_ON = os.environ.get('SIDES_ROWS', '1') == '1'
 POLE_KIND = {'one crossarm': 2, 'two crossarms': 4}                     # (run 4, sides) a `poles` row's kind (the tiles' `pw` kinds: tilework.js)
-THING_KIND = {'parking sign': 0, 'speed limit': 1, 'hydrant': 2, 'cabinet': 3, 'mailbox': 4, 'name board': 5, 'pedestal': 6, 'pole sign': 7, 'street light': 8, 'pier': 9}   # (run 4, sides) a `things` row's kind (the tiles' `sk`: tilework.js)
-THING_R = {'parking sign': 0.05, 'speed limit': 0.05, 'hydrant': 0.2, 'cabinet': 0.5, 'mailbox': 0.3, 'name board': 0.2, 'pedestal': 0.2, 'pole sign': 0.15, 'street light': 0.15, 'pier': 0.25}   # (… the room each needs: the clearance tests' radius, m)
-THING_COL = [None, 'grey-green', 'pale', 'white', 'blue', 'cream', 'dark', 'grey', 'sea green', 'tan brick']   # (… and its colour: tilework.js SKCOL, the same order; shades GUESSED from the words)
+THING_KIND = {'parking sign': 0, 'speed limit': 1, 'hydrant': 2, 'cabinet': 3, 'mailbox': 4, 'name board': 5, 'pedestal': 6, 'pole sign': 7, 'street light': 8, 'pier': 9, 'monument': 10, 'kerb inlet': 11}   # (run 4, sides) a `things` row's kind (the tiles' `sk`: tilework.js)
+THING_R = {'parking sign': 0.05, 'speed limit': 0.05, 'hydrant': 0.2, 'cabinet': 0.5, 'mailbox': 0.3, 'name board': 0.2, 'pedestal': 0.2, 'pole sign': 0.15, 'street light': 0.15, 'pier': 0.25, 'monument': 0.3, 'kerb inlet': 0.0}   # (… the room each needs: the clearance tests' radius, m)
+THING_COL = [None, 'grey-green', 'pale', 'white', 'blue', 'cream', 'dark', 'grey', 'sea green', 'tan brick', 'tan block', 'brick red', 'brown tan', 'tan stone']   # (… and its colour: tilework.js SKCOL, the same order; shades GUESSED from the words)
 CLOSE_KIND = {'block wall': 0, 'chain link': 1, 'steel pickets': 2, 'board fence': 3, 'hedge': 4, 'ivy wall': 5, 'white pickets': 6, 'stucco wall': 7, 'split-face wall': 8, 'breeze block': 9, 'cable rail': 10}   # (run 4, sides) what a `closes` row may be (the tiles' `bl` kinds: tilework.js)
 CLOSE_COL = [None, 'tan stucco', 'pinkish tan', 'black', 'white', 'light tan wood', 'dark brown wood', 'cream', 'brick red', 'tan block', 'pale teal', 'red-tipped', 'dark green', 'pinkish tan stucco', 'slate blue']   # (… and its colour: tilework.js CLOSE_COL, the same order; shades GUESSED from the words)
 PART_BIT = {'carports': 64, 'stair': 128, 'canopy': 256, 'ramp': 512}
@@ -87,7 +87,7 @@ def walks_projection(J):
     return {'note': 'Written by the bake from frontage_seen.json `walks` (frontage.py walks_projection); do not edit.',
             'walks': [{k: v for k, v in q.items() if k != 'src' and not k.endswith('note')} for q in J.get('walks', ())]}
 LAWN_N = {'n': (0.0, -1.0), 's': (0.0, 1.0), 'e': (1.0, 0.0), 'w': (-1.0, 0.0)}
-def lawn_at(G, outlines, x, z, side, m=30.0):
+def lawn_at(G, outlines, x, z, side, m=30.0, foot=None):
     """(run 6, sides) THE LAWN RULE: a thing the words put "in the lawn" / "before" a building stands between the walk's
     back and the building's face, midway (unless its words say otherwise). side: the side of the street its lot is on (n s
     e w); the row keeps its place along the street (x on an east-west street, z on a north-south one) and the across one is
@@ -119,6 +119,7 @@ def lawn_at(G, outlines, x, z, side, m=30.0):
         if P.contains(SPoint(bx + nx * 0.05, bz + nz * 0.05)): face = (0.0, (bx, bz))
     if face is None: return None
     fx, fz = bx + nx * face[0], bz + nz * face[0]
+    if foot is not None: return (bx, bz), (fx, fz), (fx - nx * foot, fz - nz * foot)   # (run 7: `foot` — "at the wall's foot": that far before the face)
     return (bx, bz), (fx, fz), ((bx + fx) / 2, (bz + fz) / 2)
 def write_walks():
     with open(os.path.join(HERE, 'frontage_walks.json'), 'w', encoding='utf-8') as f:
@@ -526,6 +527,7 @@ class Frontage:
                 if w_: bad += 1; badc += incor(x, z); miss('pole %d' % q[0], x, z, w_)
             for q in t.get('sk', []):                                            # (run 4, sides) a row's small things, by the same test
                 x, z = ox + q[1] / 10, oz + q[2] / 10
+                if q[0] == THING_KIND['kerb inlet']: continue                    # (run 7: in the kerb's face by its nature)
                 w_ = G.why(x, z, list(THING_R.values())[q[0]])
                 if w_: bad += 1; badc += incor(x, z); miss('small thing %d' % q[0], x, z, w_)
             for q in t.get('bs', []):
@@ -694,7 +696,7 @@ class Frontage:
             A['wire spans · map'] += 1; A['wire spans · corridor'] += incor(mx, mz)
         # (run 4, sides) the small things a row stands where they were SEEN (`things`): a sign's post, a hydrant, a cabinet, a mailbox, a name board
         for q in (SEEN.get('things', ()) if SIDES_ON else ()):
-            r_ = THING_R[q['kind']]; x2, z2, why = G.settle(q['at'][0], q['at'][1], r_ + 0.05)
+            r_ = THING_R[q['kind']]; x2, z2, why = (q['at'][0], q['at'][1], None) if q['kind'] == 'kerb inlet' else G.settle(q['at'][0], q['at'][1], r_ + 0.05)   # (run 7: a kerb inlet is the kerb's own: where the row says)
             if why: A['small things a row stands: no room near their point (left out) · map'] += 1; continue
             if math.hypot(x2 - q['at'][0], z2 - q['at'][1]) > 0.05: A['small things a row stands: moved clear of the roadway or the walk · map'] += 1
             ij, t = tile(x2, z2)
@@ -867,7 +869,7 @@ class Frontage:
         off = 0
         for q in rows:
             if not q.get('lawn'): continue
-            r = lawn_at(G, [outl[i] for i in tree.query(SPoint(q['at']).buffer(35.0))], q['at'][0], q['at'][1], q['lawn'])
+            r = lawn_at(G, [outl[i] for i in tree.query(SPoint(q['at']).buffer(35.0))], q['at'][0], q['at'][1], q['lawn'], foot=q.get('foot'))
             ew = q['lawn'] in ('n', 's')
             if r is None or abs((r[2][1] - q['at'][1]) if ew else (r[2][0] - q['at'][0])) > 0.3: off += 1; print('  a row off its lawn rule:', q['at'], q['lawn'], r and [round(v, 2) for v in r[2]], flush=True)
         A['audit: a row the words put in the lawn, not midway between the walk\'s back and the face (lawn_at) · map'] = off
@@ -882,9 +884,32 @@ class Frontage:
         L = [0.0]
         for a, b in zip(P, P[1:]): L.append(L[-1] + math.hypot(b[0] - a[0], b[1] - a[1]))
         if L[-1] < 0.5: return
-        n = max(1, int(round(L[-1] / float(pr.get('every', 3.0)))))
-        for m in range(n + 1):
-            d = L[-1] * m / n; s_ = next((i for i in range(len(L) - 1) if L[i + 1] >= d - 1e-9), len(L) - 2)
+        ax_ = 0 if abs(P[-1][0] - P[0][0]) >= abs(P[-1][1] - P[0][1]) else 1      # (run 7: `at` — the piers' places SEEN, by x on a line that runs east-west (z on one north-south); `every` then fills
+        def along(v):                                                             #  the gaps wider than 1.5 × every and beyond the outer ones to the run's ends: those GUESSED)
+            for i in range(len(P) - 1):
+                a0, b0 = P[i][ax_], P[i + 1][ax_]
+                if (v - a0) * (v - b0) <= 0 and a0 != b0: return L[i] + (L[i + 1] - L[i]) * (v - a0) / (b0 - a0)
+            return None
+        if pr.get('at'):
+            ev = pr.get('every'); D = sorted(d for d in (along(v) for v in pr['at']) if d is not None)
+            if not D and not ev: return
+            if ev:
+                if not D: D = [L[-1] * m / max(1, int(round(L[-1] / ev))) for m in range(max(1, int(round(L[-1] / ev))) + 1)]
+                else:
+                    F = []
+                    for a0, b0 in zip(D, D[1:]):
+                        k_ = int(round((b0 - a0) / ev)) if b0 - a0 > 1.5 * ev else 1
+                        F += [a0 + (b0 - a0) * j / k_ for j in range(1, k_)]
+                    d = D[0] - ev
+                    while d > 0.3: F.append(d); d -= ev
+                    d = D[-1] + ev
+                    while d < L[-1] - 0.3: F.append(d); d += ev
+                    A['closes: piers between and beyond the seen ones (every, guessed) · map'] += len(F); D = sorted(D + F)
+            ds = D
+        else:
+            n = max(1, int(round(L[-1] / float(pr.get('every', 3.0))))); ds = [L[-1] * m / n for m in range(n + 1)]
+        for d in ds:
+            s_ = next((i for i in range(len(L) - 1) if L[i + 1] >= d - 1e-9), len(L) - 2)
             a, b = P[s_], P[s_ + 1]; u = (d - L[s_]) / ((L[s_ + 1] - L[s_]) or 1)
             x, z = a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u; fa = math.degrees(math.atan2(b[1] - a[1], b[0] - a[0]))
             if G.why(x, z, THING_R['pier']):                                      # (a pier at a run's end by a drive: slid along the line, inward, until it stands clear — up to 1.5 m; else left out)
