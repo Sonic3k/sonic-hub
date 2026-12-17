@@ -11,9 +11,10 @@ red and blue to verdigris and puce, in three tins of watercolour.
   a wash that gets stronger drop by drop; a sheet of swatches with the names on already, one of them wrong; six labels
   that came off at once; mixing the paint from memory.
 - **Pictures**: nine drawings with names where the numbers would be.
-- **What sticks**: the first time a paint is met, something is drawn on it to remember it by, and the story of its name
-  is told in a line. The game keeps how well each paint is known and which two are taken for each other, sets those two
-  side by side until they are not, and once six are met brings back the ones about to be forgotten as *Today's dozen*.
+- **What sticks**: every right answer ends with a drawing on the paint, something to remember it by; the first time it is
+  met, the story of its name is told as well. The game keeps how well each paint is known and which two are taken for
+  each other, sets those two side by side until they are not, and once six are met brings back the ones about to be
+  forgotten as *Today's dozen*.
 
 In English or Vietnamese. The names of the paints are English in both: they are what is being learned.
 

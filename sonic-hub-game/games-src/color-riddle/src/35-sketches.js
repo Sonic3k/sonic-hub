@@ -1,5 +1,4 @@
-/* Something to remember each paint by, drawn with a pen over the wash: when it is first met, in the chart and on its card.
-   One string is one stroke, in a box 100 wide
+/* The things the paints are named after, drawn with a pen over the wash. One string is one stroke, in a box 100 wide
    and 70 high; "o" in front: a dot or a spot, filled; a number in front: how thick, 2 if none. */
 const SKETCHES = {
   red: ['M28 52C28 30 40 18 54 18S82 30 82 52C70 57 40 57 28 52Z', 'M55 18C54 30 54 44 56 56', 'M28 50C20 50 16 45 17 38C19 32 26 31 32 34', 'M21 33C18 28 14 26 10 27', 'M26 31C25 25 22 21 18 20', 'oM38 32a4 4 0 1 0 .1 0Z', 'oM45 44a3.600 3.600 0 1 0 .1 0Z', 'oM66 30a4 4 0 1 0 .1 0Z', 'oM72 43a3.600 3.600 0 1 0 .1 0Z', 'M36 56L33 62', 'M52 58L51 64', 'M70 57L74 62'],

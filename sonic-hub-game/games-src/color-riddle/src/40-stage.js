@@ -61,8 +61,8 @@ const Stage = (() => {
   async function dry(box) { const t0 = performance.now(), ms = 700; try { for (;;) { const n = await frame(), p = Math.min(1, (n - t0) / ms); if (box.full) return; box.wash.draw(1, 1 - p); if (p >= 1) return; } } catch (e) { /* the sheet has been changed */ } }
   /** a wash that is there already, or comes up without a brush */
   async function show(hex, kind = 'main', ms = 420, into = el.area) { const box = lay(kind, hex, into); if (ms) { const t0 = performance.now(); for (;;) { const n = await frame(), p = Math.min(1, (n - t0) / ms); box.wash.draw(p, 1); if (p >= 1) break; } } else box.wash.draw(1, 1); dry(box); return box; }
-  /** makes room: the wash that is there goes over to the left, smaller; the name on it stays as large as it was */
-  async function aside(box) { const s = spot('left'), b = box.size, k = Math.min(s.w / b.w, s.h / b.h); box.style.transformOrigin = '0 0'; box.querySelectorAll('.label.stuck').forEach(l => { l.style.transition = 'transform .33s'; l.style.transform += ` scale(${Math.min(1, b.w * k * 0.92 / l.offsetWidth) / k})`; }); await anim(box, [{ transform: 'none' }, { transform: `translate(${s.x - b.x + (s.w - b.w * k) / 2}px, ${s.y - b.y + (s.h - b.h * k) / 2}px) scale(${k})` }], { duration: 330 }); box.aside = true; }
+  /** makes room: the wash that is there goes over to the left, smaller */
+  async function aside(box) { const s = spot('left'), b = box.size, k = Math.min(s.w / b.w, s.h / b.h); box.style.transformOrigin = '0 0'; await anim(box, [{ transform: 'none' }, { transform: `translate(${s.x - b.x + (s.w - b.w * k) / 2}px, ${s.y - b.y + (s.h - b.h * k) / 2}px) scale(${k})` }], { duration: 330 }); box.aside = true; }
 
   /* ── labels ── */
   const EAR = '<svg class="ear" viewBox="0 0 24 24"><path class="cone" d="M4 9.500h3.500L12 5.500v13l-4.500-4H4z"/><path d="M15 9.200c1.600 1.600 1.600 4 0 5.600M17.600 6.800c3 3 3 7.400 0 10.400"/></svg>';
