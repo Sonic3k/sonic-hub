@@ -1,24 +1,24 @@
-# Paint by Name
+# Say My Color
 
-Read the name, pick the paint. A game for learning what colours are called: 84 of them, from red to gamboge, in three
-tins of watercolour.
+A game for learning what colours are called. Read a name and pick its paint, or look at a paint and find its name: from
+red and blue to verdigris and puce, in three tins of watercolour.
 
 - **Everyday**: red, pink, navy, turquoise. **Wardrobe**: taupe, burgundy, blush, sage, the names clothes and paint
   shops use. **Rare**: verdigris, puce, isabelline, eigengrau. Each tin has rows of six pans, and a row is a sitting of
   about seventeen questions.
 - **Both ways round**: from the name to the pan, and from the colour to the label.
 - **Harder than that**: four pans that are nearly the same, one of them right; a name printed in another colour's ink;
-  a wash that gets stronger drop by drop; six labels that came off at once; the drawing that goes with a paint, without
-  the paint; mixing the paint from memory.
+  a wash that gets stronger drop by drop; a sheet of swatches with the names on already, one of them wrong; six labels
+  that came off at once; mixing the paint from memory.
 - **Pictures**: nine drawings with names where the numbers would be.
-- **What sticks**: the first time a paint is met, something that goes with its name is drawn on it and told in a
-  line. The game keeps how well each paint is known and which two are taken for each other, sets those two side by side
-  until they are not, and once six are met brings back the ones about to be forgotten as *Today's dozen*.
+- **What sticks**: the first time a paint is met, something is drawn on it to remember it by, and the story of its name
+  is told in a line. The game keeps how well each paint is known and which two are taken for each other, sets those two
+  side by side until they are not, and once six are met brings back the ones about to be forgotten as *Today's dozen*.
 
 In English or Vietnamese. The names of the paints are English in both: they are what is being learned.
 
-The portal serves it at `/games/paint-by-name` (`../../public/games/paint-by-name.html`). Everything is in that one
-page. Players and what they know are kept by `sonic-hub-game-api`.
+The portal serves it at `/games/say-my-color` (`../../public/games/say-my-color.html`). Everything is
+in that one page. Players and what they know are kept by `sonic-hub-game-api`.
 
 ## Run it
 
@@ -47,7 +47,8 @@ src/30-things.js      pans, brush, table · src/35-sketches.js, 38-pen.js the li
 src/40-stage.js       the sheet, the tin, the labels, the brush · src/50-modes.js the ways of asking
 src/60-sound.js       the sounds, made as they are played; the names are said by the device's own voice
 src/65-round.js       a sitting · src/70-home.js the tins, the chart, a paint looked at closely
-src/75-pictures.js    the pictures to paint by name · src/80-paintby.js painting them · src/90-app.js players, ways
+src/75-pictures.js    the pictures and the names of their colours · src/80-paintby.js painting them
+src/90-app.js         the players, and the way between the screens
 ```
 
 A wash is drawn so that its middle is the colour itself; only the edge and the blooms are darker or lighter. A paint too

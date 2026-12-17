@@ -1,4 +1,4 @@
-/* The pictures to paint by name. Each is a pile of places, the furthest back first: the paint it wants, its outline,
+/* The pictures, painted by the names of their colours. Each is a pile of places, the furthest back first: the paint it wants, its outline,
    and where its name stands (x, y, and a turn if it has to stand on end). A "~" before an outline: no line around it,
    the paint makes its own edge. `ink` is drawn from the start, `last` when everything has its colour. Strokes as in
    35-sketches.js. */

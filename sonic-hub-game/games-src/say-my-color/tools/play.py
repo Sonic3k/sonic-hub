@@ -16,7 +16,7 @@ class Shelf(http.server.SimpleHTTPRequestHandler):
 
 # what is on the table, and what is asked
 LOOK = """() => { const $ = q => document.querySelector(q), all = q => [...document.querySelectorAll(q)]; return { q: window.__q || null, next: !!$('.page > .next'), mix: !!$('.tray.is-mix:not(.off)'), sum: !!$('.sum'), head: $('.label.head b') ? $('.label.head b').textContent : '',
-  pans: all('.pan').map((p, i) => [i, p.item.id || p.item.hex, p.disabled]), names: all('.cell .sticker').map((e, i) => [i, e.querySelector('b').textContent, e.disabled || e.classList.contains('gone')]), loose: all('.loose .sticker').map((e, i) => [i, e.pid, e.classList.contains('placed')]) }; }"""
+  pans: all('.pan').map((p, i) => [i, p.item.id || p.item.hex, p.disabled]), names: all('.cell .sticker').map((e, i) => [i, e.querySelector('b').textContent, e.disabled || e.classList.contains('gone')]), loose: all('.loose .sticker').map((e, i) => [i, e.pid, e.classList.contains('placed')]), cards: all('.choice .tap').map((e, i) => [i, e.parentNode.pid, e.disabled]) }; }"""
 
 def main(row='greens', out=None):
     srv = http.server.ThreadingHTTPServer(('127.0.0.1', 0), functools.partial(Shelf, directory=PUBLIC)); threading.Thread(target=srv.serve_forever, daemon=True).start(); wrong = []; random.seed(7)
@@ -26,8 +26,8 @@ def main(row='greens', out=None):
         def check(name, ok): print('  ok  ' if ok else ' WRONG', name, flush=True); ok or wrong.append(name)
         def shot(n): out and g.screenshot(path=os.path.join(out, n + '.png'))
         tap = lambda q, i: g.locator(q).nth(i).click(force=True, timeout=3000)
-        g.goto(f'http://127.0.0.1:{srv.server_address[1]}/games/paint-by-name'); g.wait_for_function('document.documentElement.classList.contains("ready")'); check('it asks who is painting', g.is_visible('#who input')); g.fill('#who input', 'Test'); g.click('#who .go'); g.wait_for_timeout(700); shot('1-tins')
-        colour = g.evaluate('Object.fromEntries(PAINTS.map(p => [p.id, [p.name, p.hex]]))'); check('three tins, 84 pans', g.locator('.tin-box').count() == 3 and len(colour) == 84); g.evaluate('() => { for (const k of Object.keys(Modes)) { const f = Modes[k]; Modes[k] = q => { window.__q = q; return f(q); }; } }')
+        g.goto(f'http://127.0.0.1:{srv.server_address[1]}/games/say-my-color'); g.wait_for_function('document.documentElement.classList.contains("ready")'); check('it asks who is playing', g.is_visible('#who input')); g.fill('#who input', 'Test'); g.click('#who .go'); g.wait_for_timeout(700); shot('1-tins')
+        colour = g.evaluate('Object.fromEntries(PAINTS.map(p => [p.id, [p.name, p.hex]]))'); check('three tins, and the name of the game: a label, and a word in five paints', g.locator('.tin-box').count() == 3 and g.locator('.cover h1 .label').count() == 1 and g.locator('.cover h1 canvas').count() == 5); g.evaluate('() => { for (const k of Object.keys(Modes)) { const f = Modes[k]; Modes[k] = q => { window.__q = q; return f(q); }; } }')
         g.click(f'[data-row={row}]'); t0 = time.time(); seen = []; slips = 0
         while time.time() - t0 < 240:
             s = g.evaluate(LOOK); q = s['q']
@@ -38,6 +38,9 @@ def main(row='greens', out=None):
                 if s['mix'] and not s['next']: g.locator('.field').click(position={'x': 90, 'y': 60})
                 elif s['next']: g.click('.page > .next', timeout=3000)
                 elif not q: pass
+                elif q['kind'] == 'stray':
+                    live = [x for x in s['cards'] if not x[2]]; hit = [x for x in live if x[1] == q['id']]
+                    if len(s['cards']) == 4 and hit: pick = random.choice(live) if slip else hit[0]; slips += pick[1] != q['id']; tap('.choice .tap', pick[0])
                 elif q['kind'] == 'labels':
                     for i, pid, placed in s['loose']:
                         if not placed: tap('.loose .sticker', i); tap('.pan', next(j for j, d, _ in s['pans'] if d == pid))
@@ -49,8 +52,8 @@ def main(row='greens', out=None):
                     if hit: pick = random.choice(live) if slip else hit[0]; slips += pick[1] != want; tap('.cell .sticker', pick[0])
             except Exception as e: 'Timeout' in str(e) or wrong.append(str(e)[:200])   # the question changed under the finger
             g.wait_for_timeout(260)
-        kinds = [q['kind'] for q in seen]; g.wait_for_timeout(1200); shot('3-end'); check(f'a row to its end: {len(kinds)} questions, {slips} slips, {len(set(kinds))} ways of asking ({", ".join(dict.fromkeys(kinds))})', g.locator('.sum .chip').count() == 6 and len(kinds) >= 14 and {'pick', 'name', 'labels', 'sketch'} <= set(kinds))
-        kept = g.evaluate("JSON.parse(localStorage.getItem('sonic-save.paint-by-name')).players[0].data"); check('what was learned is kept', len(kept['p']) == 6 and all(v[0] >= 1 for v in kept['p'].values())); check('the next row is offered', g.locator('.cell .sticker').count() == 3); tap('.sticker', 2); g.wait_for_timeout(800); check('back at the tins', g.is_visible('#box .tins') and g.locator('.way').count() == 3)
+        kinds = [q['kind'] for q in seen]; g.wait_for_timeout(1200); shot('3-end'); check(f'a row to its end: {len(kinds)} questions, {slips} slips, {len(set(kinds))} ways of asking ({", ".join(dict.fromkeys(kinds))})', g.locator('.sum .chip').count() == 6 and len(kinds) >= 14 and {'pick', 'name', 'labels', 'stray'} <= set(kinds))
+        kept = g.evaluate("JSON.parse(localStorage.getItem('sonic-save.say-my-color')).players[0].data"); check('what was learned is kept', len(kept['p']) == 6 and all(v[0] >= 1 for v in kept['p'].values())); check('the next row is offered', g.locator('.cell .sticker').count() == 3); tap('.sticker', 2); g.wait_for_timeout(800); check('back at the tins', g.is_visible('#box .tins') and g.locator('.way').count() == 3)
         tap('.way', 2); g.wait_for_timeout(1200); check('the chart has the six that were met', g.locator('#chart .chip').count() == 6); tap('#chart .chip', 0); g.wait_for_timeout(900); shot('4-card'); check('a paint, looked at closely: ' + g.inner_text('#card p'), g.locator('#card .near button').count() == 3); g.click('#card .next'); g.click('.back'); g.wait_for_timeout(600)
         tap('.way', 1); g.wait_for_timeout(700); g.click('[data-pic=jug]'); g.wait_for_timeout(1000); parts = g.evaluate("PICTURES.find(p => p.key === 'jug').parts.map(q => [q[0], q[2], q[3]])"); k = g.locator('.picture').bounding_box(); z = k['width'] / g.evaluate("PICTURES.find(p => p.key === 'jug').w"); pans = [d for _, d, _ in g.evaluate(LOOK)['pans']]
         for i, (pid, x, y) in enumerate(parts):

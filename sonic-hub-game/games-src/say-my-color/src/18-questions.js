@@ -19,22 +19,28 @@ const Ask = (() => {
     const [L, C, h] = Colour.lch(hex), out = [], ways = []; for (let i = 0; i < 320; i++) { const a = r() * 6.283, b = Math.acos(2 * r() - 1), k = 0.04 + r() * (i < 120 ? 0.1 : 0.22); ways.push([Math.max(0.12, Math.min(0.985, L + Math.cos(b) * k * 0.9)), Math.max(0.004, C + Math.sin(b) * Math.cos(a) * k * 0.6), h + Math.sin(b) * Math.sin(a) * k * 0.6 / Math.max(0.05, C) * 57]); }
     for (const tol of [1.35, 1.8, 2.6, 4]) { for (const w of ways) { if (out.length >= n) break; const q = Colour.hex(w), d = gapHex(q, hex); if (d >= step && d <= step * tol && out.every(o => gapHex(o, q) >= step * 0.8)) out.push(q); } if (out.length >= n) break; } return out.slice(0, n);
   }
+  /** a swatch sheet: the paint whose label is wrong, the name it wears, and three that wear their own. The wrong name is
+      one that is easily taken for the right one, yet far enough off to be seen without its colour to compare */
+  function stray(id, from, mem, r, level) {
+    const pool = from.map(p => p.id || p).filter(c => c !== id), far = [11, 9, 0].map(d => pool.filter(c => gap(c, id) >= d)).find(l => l.length), near = far.sort((a, b) => gap(a, id) - 12 * mem.mixed(id, a) - gap(b, id) + 12 * mem.mixed(id, b)), label = near[Math.floor(r() * Math.min(near.length, level >= 3 ? 2 : 3))];
+    const own = []; for (const floor of [9, 7.5, 0]) for (const c of shuffle(pool.filter(c => c !== label), r)) if (own.length < 3 && !own.includes(c) && [id, ...own].every(o => gap(o, c) >= floor)) own.push(c); return { label, choices: shuffle([id, ...own], r) };
+  }
   /** the questions of one sitting with a row of six */
   function row(key, mem, r, now) {
     const ids = ROWS[key], box = paintOf(ids[0]).box, pool = PAINTS.filter(p => p.box <= box && (p.box === box || mem.level(p.id) > 0)), order = shuffle([...ids], r).sort((a, b) => Math.sign(mem.level(a)) - Math.sign(mem.level(b))), q = [], lv = {}; ids.forEach(i => { lv[i] = mem.level(i); });
-    const add = (kind, id, o = {}) => { q.push({ kind, id, ...o }); lv[id]++; }, twist = { first: 'ink', everyday: 'ink', light: 'drop', plain: 'near', reds: 'near', pinks: 'drop', purples: 'mix', greens: 'near', earths: 'mix', blues: 'near', coppers: 'drop', scarlets: 'near', odd: 'sketch', oddest: 'sketch' }[key];
+    const add = (kind, id, o = {}) => { q.push({ kind, id, ...o }); lv[id]++; }, twist = { first: 'ink', everyday: 'ink', light: 'drop', plain: 'near', reds: 'near', pinks: 'drop', purples: 'mix', greens: 'near', earths: 'mix', blues: 'near', coppers: 'drop', scarlets: 'near', odd: 'ink', oddest: 'drop' }[key];
     order.forEach((id, i) => { add(i % 3 === 2 && box === 0 ? 'name' : 'pick', id, { fresh: !mem.level(id) }); if (i >= 1) add(i % 2 ? 'name' : 'pick', order[i - 1]); }); add('name', order[5]);
-    const t = shuffle([...ids], r); add(twist, t[0]); add('sketch', t[1]); add(twist, t[2]); if (box) add('near', t[3]); q.push({ kind: 'labels', ids: shuffle([...ids], r) });
-    return q.map((x, i) => x.ids ? x : dress(x, pool, mem, r, Math.min(4, Math.max(x.fresh ? 0 : 1, mem.level(x.id) + (i > 8 ? 1 : 0)))));
+    const t = shuffle([...ids], r); add(twist, t[0]); add('stray', t[1]); add(twist, t[2]); if (box) add('near', t[3]); q.push({ kind: 'labels', ids: shuffle([...ids], r) });
+    return q.map((x, i) => x.ids ? x : dress(x, x.kind === 'stray' ? ids : pool, mem, r, Math.min(4, Math.max(x.fresh ? 0 : 1, mem.level(x.id) + (i > 8 ? 1 : 0)))));
   }
   /** gives a question its choices */
   function dress(x, pool, mem, r, level) {
-    const p = paintOf(x.id), n = x.fresh && p.box < 2 ? 2 : 3; if (x.kind === 'near') return { ...x, hexes: shuffle([p.hex, ...almost(p.hex, 3, Math.max(7.5, 12 - level), r)], r) }; if (x.kind === 'mix') return x; const c = shuffle([x.id, ...beside(x.id, n, x.kind === 'ink' ? 1 : level, pool, mem, r)], r); if (x.kind === 'ink') { const inks = pool.filter(q => q.id !== x.id && gap(q.id, x.id) > 25 && Colour.lch(q.hex)[0] < 0.8); return { ...x, choices: c, ink: (c.find(i => i !== x.id && Colour.lch(paintOf(i).hex)[0] < 0.8) || inks[Math.floor(r() * inks.length)].id) }; } return { ...x, choices: c };
+    const p = paintOf(x.id), n = x.fresh && p.box < 2 ? 2 : 3; if (x.kind === 'near') return { ...x, hexes: shuffle([p.hex, ...almost(p.hex, 3, Math.max(7.5, 12 - level), r)], r) }; if (x.kind === 'mix') return x; if (x.kind === 'stray') return { ...x, ...stray(x.id, pool, mem, r, level) }; const c = shuffle([x.id, ...beside(x.id, n, x.kind === 'ink' ? 1 : level, pool, mem, r)], r); if (x.kind === 'ink') { const inks = pool.filter(q => q.id !== x.id && gap(q.id, x.id) > 25 && Colour.lch(q.hex)[0] < 0.8); return { ...x, choices: c, ink: (c.find(i => i !== x.id && Colour.lch(paintOf(i).hex)[0] < 0.8) || inks[Math.floor(r() * inks.length)].id) }; } return { ...x, choices: c };
   }
   /** the day's dozen: what is due, most wanted first, and no two alike in a row */
   function day(mem, r, now, n = 12) {
-    const met = mem.met(), want = [...met].sort((a, b) => mem.need(b.id, now) - mem.need(a.id, now) + (r() - 0.5) * 0.6).slice(0, n), kinds = []; return shuffle(want, r).map((p, i) => { const l = mem.level(p.id), can = ['pick', 'name', 'name', ...(l >= 2 ? ['near', 'sketch', 'drop'] : []), ...(l >= 3 ? ['mix', 'near'] : [])].filter(k => k !== kinds[i - 1]); const kind = can[Math.floor(r() * can.length)]; kinds.push(kind); return dress({ kind, id: p.id }, met.length >= 8 ? met : PAINTS.filter(q => q.box <= p.box), mem, r, l); });
+    const met = mem.met(), want = [...met].sort((a, b) => mem.need(b.id, now) - mem.need(a.id, now) + (r() - 0.5) * 0.6).slice(0, n), kinds = []; return shuffle(want, r).map((p, i) => { const l = mem.level(p.id), can = ['pick', 'name', 'name', ...(l >= 2 ? ['near', 'stray', 'drop'] : []), ...(l >= 3 ? ['mix', 'near'] : [])].filter(k => k !== kinds[i - 1]); const kind = can[Math.floor(r() * can.length)]; kinds.push(kind); return dress({ kind, id: p.id }, met.length >= 8 ? met : PAINTS.filter(q => q.box <= p.box), mem, r, l); });
   }
-  return { gap, gapHex, beside, almost, row, day, dress, shuffle };
+  return { gap, gapHex, beside, almost, stray, row, day, dress, shuffle };
 })();
 if (typeof module !== 'undefined') module.exports = { Ask };

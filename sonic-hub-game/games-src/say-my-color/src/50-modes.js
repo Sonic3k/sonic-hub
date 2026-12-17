@@ -7,7 +7,7 @@ const Modes = (() => {
   const better = (id, took) => t('differs', { name: paintOf(id).name, how: Words.how(Colour.told(paintOf(took).hex, paintOf(id).hex)) });
   /** after the right answer: what there is to know about a paint met for the first time, and on with it otherwise */
   async function after(q, box, first) {
-    const p = paintOf(q.id), dark = Colour.lch(p.hex)[0] < 0.6; if (q.fresh || q.kind === 'sketch') { const c = Sketch.over(box, p.id, dark ? '#fffdf6' : '#2a2422'); if (q.kind === 'sketch') Sketch.lay(c, 1); else { await S.wait(120); await Sketch.draw(c, 620); } S.note(`<span class="tells">${Words.lang === 'vi' ? `<em>${esc(Words.big(p.vi))}.</em> ` : ''}${esc(p.tale[Words.lang])}</span>`, 'tale'); const on = S.go(); S.room(); await on; } else await S.wait(first ? 720 : 1100);
+    const p = paintOf(q.id), dark = Colour.lch(p.hex)[0] < 0.6; if (q.fresh) { const c = Sketch.over(box, p.id, dark ? '#fffdf6' : '#2a2422'); await S.wait(120); await Sketch.draw(c, 620); S.note(`<span class="tells">${Words.lang === 'vi' ? `<em>${esc(Words.big(p.vi))}.</em> ` : ''}${esc(p.tale[Words.lang])}</span>`, 'tale'); const on = S.go(); S.room(); await on; } else await S.wait(first ? 720 : 1100);
   }
 
   /** a name, and pans to choose from */
@@ -33,13 +33,22 @@ const Modes = (() => {
     }
   }
 
-  /** a drawing with no colour in it, the one that is made on a paint when it is first met: which paint was that? */
-  async function sketch(q) {
-    const p = paintOf(q.id), tp = taps(); S.say(t('sketch')); const pans = S.tin(q.choices.map(id => ({ id, hex: paintOf(id).hex })), tp.on), s = S.spot('main'), hold = make('div', 'swatch'); S.ruled(); S.soon('main'); Object.assign(hold.style, { left: s.x + 'px', top: s.y + 'px', width: s.w + 'px', height: s.h + 'px' }); S.el.area.append(hold); hold.size = s; const c = Sketch.over(hold, p.id, '#4a4340'); await Sketch.draw(c, 700); let tries = 0, took = null;
-    for (;;) {
-      const [pan] = await tp.next(), id = pan.item.id; tries++; pans.forEach(b => { b.disabled = true; });
-      if (id === p.id) { const old = S.el.area.querySelector('.swatch .wash'); if (old) old.closest('.swatch').remove(); const box = await S.paint(p.hex, { pan }); hold.remove(); S.tell(pan, p.name, true); S.say(''); const h = S.head(p); await S.wait(160); const l = await S.stick(h, box); S.tick(l); Sound.good(); await after(q, box, tries === 1); return { right: tries === 1, took }; }
-      took = took || id; Sound.bad(); S.tell(pan, paintOf(id).name); pan.classList.add('spent'); S.note(esc(t('isnt', { took: paintOf(id).name }))); if (tries >= 2) { const b = pans.find(x => x.item.id === p.id); pans.forEach(x => { if (x !== b) x.classList.add('spent'); }); b.disabled = false; b.classList.add('this'); S.say(t('one')); } else pans.forEach(x => { x.disabled = x.classList.contains('spent'); });
+  /** a swatch sheet with the names on already, one of them wrong. Whoever finds it sees that name fall off and land on
+      the colour it belongs to */
+  async function stray(q) {
+    S.say(t('stray')); const p = paintOf(q.id), f = paintOf(q.label), tp = taps(), me = S.run, { at, foot, lift } = S.four(), all = make('div', 'four'); all.style.transform = `translateY(${lift}px)`; S.el.area.append(all); S.el.page.animate([{ transform: 'translateY(16px)' }, { transform: 'none' }], { duration: 240, easing: 'cubic-bezier(.2,.8,.3,1)' });
+    const put = (box, name, tilt) => { const l = make('div', 'label stuck small', `<b>${esc(name)}</b>`); box.append(l); const k = Math.min(1, box.size.w * 0.95 / l.offsetWidth), at = `translate(-50%, -50%) rotate(${tilt}deg)`; l.style.top = '73%'; l.style.transform = `${at} scale(${k})`; l.animate([{ transform: `${at} scale(${k * 1.4})`, opacity: 0 }, { transform: `${at} scale(${k})`, opacity: 1 }], { duration: 170, easing: 'cubic-bezier(.2,.9,.3,1.2)' }); l.k = k; box.tag = l; Sound.stick(); return l; };
+    const boxes = await Promise.all(q.choices.map(async (id, i) => { const r = S.ruled(at[i], all); await S.wait(60 + i * 80); const b = await S.show(paintOf(id).hex, at[i], 340, all); if (S.faint(paintOf(id).hex)) r.remove(); else { r.style.left = r.style.top = 0; b.prepend(r); } b.classList.add('choice'); b.pid = id; return b; }));
+    for (const [i, b] of boxes.entries()) { put(b, b.pid === p.id ? f.name : paintOf(b.pid).name, [-2, 1.5, 1, -1.5][i]); const tap = make('button', 'tap'); tap.type = 'button'; tap.setAttribute('aria-label', b.tag.textContent); tap.addEventListener('click', () => tp.on(b)); b.tap = tap; b.append(tap); await S.wait(70); }
+    const fit = () => { if (me !== S.run) { removeEventListener('resize', fit); return; } const n = S.four(); all.style.transform = `translateY(${n.lift}px)`; boxes.forEach((b, i) => { const c = n.at[i], k = Math.min(c.w / b.size.w, c.h / b.size.h); Object.assign(b.style, { left: c.x + (c.w - b.size.w * k) / 2 + 'px', top: c.y + (c.h - b.size.h * k) / 2 + 'px', scale: k }); }); }; addEventListener('resize', fit);   // the phone was turned
+    for (let tries = 1; ; tries++) {
+      const [box] = await tp.next(), ours = boxes.find(b => b.pid === p.id), says = (b, name) => b.tag.addEventListener('click', () => Sound.say(name));
+      if (box !== ours) { box.tap.disabled = true; Sound.bad(); S.tick(box.tag); S.note(esc(t('fine', { name: paintOf(box.pid).name }))); if (tries >= 2) { boxes.forEach(b => { b.tap.disabled = b !== ours; }); ours.classList.add('this'); S.say(t('one')); } continue; }
+      removeEventListener('resize', fit); boxes.forEach(b => { b.tap.remove(); b.classList.remove('choice', 'this'); if (b !== ours) says(b, paintOf(b.pid).name); }); S.say(t('stray'), 'mute'); S.note('');
+      const own = S.lay(foot, f.hex), old = ours.tag, a = old.getBoundingClientRect(), z = own.getBoundingClientRect(), dx = z.left + z.width / 2 - a.left - a.width / 2, up = new DOMMatrixReadOnly(all.style.transform).m42, dy = z.top + z.height * 0.6 - a.top + up - a.height / 2, way = (x, y, r, k) => `translate(calc(-50% + ${x}px), calc(-50% + ${y}px)) rotate(${r}deg) scale(${k})`; own.wash.draw(0, 1); S.el.area.prepend(own); old.style.zIndex = 5; all.style.transform = 'none'; Sound.peel();
+      await S.anim(old, [{ transform: old.style.transform }, { transform: way(dx * 0.12, -16, 9, old.k * 1.08), offset: 0.3, easing: 'cubic-bezier(.5,.05,.8,.5)' }, { transform: way(dx, dy, -3, 1) }], { duration: S.calm() ? 160 : 560 }); Sound.stick(); says(ours, f.name);
+      (async () => { try { const t0 = performance.now(); for (;;) { const n = await S.frame(), k = Math.min(1, (n - t0) / 420); own.wash.draw(k, 1 - k * 0.7); if (k >= 1) break; } own.wash.draw(1, 0); } catch (e) { /* the sheet has been changed */ } })();
+      await S.wait(200); S.tick(put(ours, p.name, -2)); says(ours, p.name); Sound.good(); S.note(`${esc(t('isnt', { took: p.name }))} ${esc(better(f.id, p.id))}`); await S.wait(350); await S.go(); return { right: tries === 1, took: tries > 1 ? f.id : null };
     }
   }
 
@@ -67,5 +76,5 @@ const Modes = (() => {
   async function quarrel(q) {
     const [a, b] = q.pair, tp = taps(); S.say(t('quarrel', { a: paintOf(a).name, b: paintOf(b).name })); const pans = S.tin([a, b].map(id => ({ id, hex: paintOf(id).hex })), tp.on, { cols: 2 }); let good = 0; const row = q.order; for (const id of row) { const h = S.head(paintOf(id), { say: false }); const [pan] = await tp.next(), ok = pan.item.id === id; if (ok) { good++; Sound.tap(); } else Sound.bad(); S.tell(pans.find(x => x.item.id === id), paintOf(id).name, ok); await S.anim(h, [{ transform: 'translate(-50%, 0) rotate(-1deg)', opacity: 1 }, { transform: `translate(${pan === pans[0] ? -120 : 20}%, 60%) rotate(${pan === pans[0] ? -14 : 14}deg) scale(.7)`, opacity: 0 }], { duration: ok ? 190 : 420 }); h.remove(); pans.forEach(x => { const tg = x.querySelector('.tag'); if (tg) tg.remove(); }); } S.note(esc(better(b, a))); pans.forEach(x => S.tell(x, paintOf(x.item.id).name, true)); await S.wait(200); await S.go(); return { right: good >= row.length - 1, pair: q.pair, good };
   }
-  return { pick, near: pick, ink: pick, name, drop: name, sketch, labels, mix, quarrel };
+  return { pick, near: pick, ink: pick, name, drop: name, stray, labels, mix, quarrel };
 })();

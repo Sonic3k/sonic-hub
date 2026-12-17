@@ -34,12 +34,12 @@
       "shots": ["title", "play"], "play": "/games/nobody-noticed"
     },
     {
-      "key": "paint-by-name", "title": "Paint by Name", "alt": ["Colour names", "Color names", "Guess the colour", "Đoán màu", "Tên màu", "Học tên màu", "Tô màu theo tên"],
+      "key": "say-my-color", "title": "Say My Color", "alt": ["Color name game", "Color names", "Color quiz", "Guess the color", "Đoán màu", "Tên màu", "Học tên màu"],
       "lang": "en", "group": "puzzle", "sub": "colour", "machine": "web", "year": 2026, "tags": ["originals"],
       "players": 1, "inputs": ["mouse", "touch", "keyboard"], "maker": "Sonic Hub", "added": "2026-12-17",
-      "kind": "Learning what colours are called, 1 player",
-      "blurb": "Read the name on the label and pick the paint it belongs to, or look at the paint and find its label. It starts with red and blue, goes on to the names that clothes and paint shops use, and ends among verdigris, puce and eigengrau. Some pans are very nearly the same. Some names are printed in the wrong ink. There are pictures to paint, with names where the numbers would be. Each paint comes with the story of its name, and the ones you mix up come back until you do not. In English or Vietnamese.",
-      "shots": ["title", "play"], "play": "/games/paint-by-name"
+      "kind": "Learning what colors are called, 1 player",
+      "blurb": "Every paint in the tin wants to be called by its right name. It starts with red and blue, goes on to the names that clothes and paint shops use, and ends among verdigris, puce and eigengrau. Each color comes with a drawing and the story of its name, and the ones you mix up come back until you do not. In English or Vietnamese.",
+      "shots": ["title", "play"], "play": "/games/say-my-color"
     },
     {
       "key": "medieval-mayhem-2", "title": "Medieval Mayhem II", "alt": ["Medieval Mayhem 2", "MM2", "Civ Clash"],

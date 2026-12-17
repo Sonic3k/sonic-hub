@@ -1,4 +1,4 @@
-/* The paints: 84 of them, in three boxes, six to a row. A hex that the common references agree on, moved only as far as
+/* The paints, in three boxes, six to a row. A hex that the common references agree on, moved only as far as
    it takes to tell the names apart; how it is said, where that is not plain; what it is called in Vietnamese; and one
    true thing about the name, in both languages. What goes with each is drawn in 35-sketches.js. */
 const BOXES = [
@@ -8,7 +8,7 @@ const PAINTS = [], ROWS = {};
 {
   const row = (key, list) => { ROWS[key] = list.map(([id, name, hex, say, vi, en, vn]) => { const box = BOXES.findIndex(b => b.rows.includes(key)); PAINTS.push({ id, name, hex, say, vi, box, row: key, tale: { en, vi: vn } }); return id; }); };
   row('first', [
-    ['red', 'Red', '#d9202a', '', 'đỏ', 'After black and white, red is the first colour almost every language gives a name to.', 'Sau đen và trắng, đỏ là màu đầu tiên mà hầu như ngôn ngữ nào cũng đặt tên.'],
+    ['red', 'Red', '#d9202a', '', 'đỏ', 'After black and white, red is the first color almost every language gives a name to.', 'Sau đen và trắng, đỏ là màu đầu tiên mà hầu như ngôn ngữ nào cũng đặt tên.'],
     ['orange', 'Orange', '#f58220', '', 'cam', 'The fruit came first. Before it reached England, people there just said “yellow-red”.', 'Quả cam có trước. Khi chưa biết quả cam, người Anh gọi màu này là “vàng đỏ”.'],
     ['yellow', 'Yellow', '#ffd91a', '', 'vàng', 'Yolk and yellow grew out of the same old word.', '“Yolk” (lòng đỏ trứng) và “yellow” vốn cùng một gốc từ.'],
     ['green', 'Green', '#2e9b3a', '', 'xanh lá', 'Green, grass and grow are one family of words.', '“Green”, “grass” (cỏ) và “grow” (mọc) là họ hàng của nhau.'],
@@ -20,7 +20,7 @@ const PAINTS = [], ROWS = {};
     ['brown', 'Brown', '#7b4b2c', '', 'nâu', 'The word bear probably began as “the brown one”.', 'Từ “bear” (con gấu) có lẽ ban đầu chỉ có nghĩa là “con nâu”.'],
     ['black', 'Black', '#17171a', '', 'đen', 'From an old word for burnt.', 'Từ một từ cổ có nghĩa là “cháy”.'],
     ['white', 'White', '#fbfbf8', '', 'trắng', 'Wheat is its sister word: the white grain.', '“Wheat” (lúa mì) là chị em với “white”: thứ hạt màu trắng.'],
-    ['grey', 'Grey', '#8c8f92', '', 'xám', 'Grey with an e in England, gray with an a in America.', 'Viết grey có chữ e là kiểu Anh (England), gray có chữ a là kiểu Mỹ (America).'],
+    ['grey', 'Gray', '#8c8f92', '', 'xám', 'Gray with an a in America, grey with an e in England.', 'Viết grey có chữ e là kiểu Anh (England), gray có chữ a là kiểu Mỹ (America).'],
     ['gold', 'Gold', '#e6b422', '', 'vàng kim', 'Gold and yellow share a root that meant to shine.', '“Gold” và “yellow” chung một gốc từ, nghĩa là “tỏa sáng”.'],
   ]);
   row('light', [
@@ -34,16 +34,16 @@ const PAINTS = [], ROWS = {};
   row('plain', [
     ['beige', 'Beige', '#decba4', 'bayzh', 'be', 'French for wool as it comes off the sheep, never dyed.', 'Tiếng Pháp chỉ len để nguyên màu lông cừu, không nhuộm.'],
     ['camel', 'Camel', '#c19a6b', '', 'nâu lạc đà', 'The animal, by way of the coat woven from its hair.', 'Con lạc đà, và chiếc áo khoác dệt từ lông nó.'],
-    ['khaki', 'Khaki', '#a99c6f', 'KAH-kee', 'ka ki', 'Urdu for dusty. Soldiers in India dyed their white uniforms the colour of the road.', 'Tiếng Urdu nghĩa là “bụi bặm”. Lính ở Ấn Độ nhuộm quân phục trắng cho giống màu đường đất.'],
-    ['taupe', 'Taupe', '#8a7a6e', 'tohp', 'nâu xám', 'French for mole. Look at the fur: brown and grey at once.', 'Tiếng Pháp là con chuột chũi. Lông nó vừa nâu vừa xám.'],
-    ['charcoal', 'Charcoal', '#3b4147', 'CHAR-kohl', 'xám than', 'Wood burnt without air. Softer than black.', 'Than củi. Mềm hơn màu đen.'],
-    ['ivory', 'Ivory', '#fffceb', 'EYE-vuh-ree', 'trắng ngà', 'Elephant tusk: a white with a little warmth in it.', 'Ngà voi: trắng có pha chút ấm.'],
+    ['khaki', 'Khaki', '#a99c6f', 'KAH-kee', 'ka ki', 'Urdu for dusty. Soldiers in India dyed their white uniforms the color of the road.', 'Tiếng Urdu nghĩa là “bụi bặm”. Lính ở Ấn Độ nhuộm quân phục trắng cho giống màu đường đất.'],
+    ['taupe', 'Taupe', '#8a7a6e', 'tohp', 'nâu xám', 'French for mole. Look at the fur: brown and gray at once.', 'Tiếng Pháp là con chuột chũi. Lông nó vừa nâu vừa xám.'],
+    ['charcoal', 'Charcoal', '#3b4147', 'CHAR-kohl', 'xám than', 'Wood burnt without air. Softer than black.', 'Than củi. Dịu hơn màu đen.'],
+    ['ivory', 'Ivory', '#fffceb', 'EYE-vuh-ree', 'trắng ngà', 'Elephant tusk: a white with a little warmth in it.', 'Màu ngà voi: trắng, hơi ngả vàng.'],
   ]);
   row('reds', [
     ['burgundy', 'Burgundy', '#7a1230', 'BUR-gun-dee', 'đỏ rượu vang', 'The red wine of Burgundy, in France. There is purple in it.', 'Rượu vang đỏ vùng Burgundy nước Pháp. Đỏ có pha tím.'],
     ['maroon', 'Maroon', '#6e1a1a', 'muh-ROON', 'đỏ nâu', 'From marron, French for chestnut. There is brown in it.', 'Từ marron, tiếng Pháp là hạt dẻ. Đỏ có pha nâu.'],
     ['crimson', 'Crimson', '#c8143c', 'KRIM-zun', 'đỏ thẫm', 'From kermes, a tiny insect that was crushed for dye.', 'Từ kermes, loài côn trùng bé xíu bị nghiền làm thuốc nhuộm.'],
-    ['scarlet', 'Scarlet', '#f5330f', 'SKAR-lit', 'đỏ tươi', 'It was a cloth before it was a colour: the dearest wool there was.', 'Ban đầu là tên một loại vải len đắt tiền, sau mới thành tên màu.'],
+    ['scarlet', 'Scarlet', '#f5330f', 'SKAR-lit', 'đỏ tươi', 'It was a cloth before it was a color: the dearest wool there was.', 'Ban đầu là tên một loại vải len đắt tiền, sau mới thành tên màu.'],
     ['rust', 'Rust', '#bd4a14', '', 'gỉ sắt', 'Iron left out in the rain.', 'Sắt để ngoài mưa.'],
     ['terracotta', 'Terracotta', '#cf6e4e', 'terr-uh-KOT-uh', 'đất nung', 'Italian for baked earth.', 'Tiếng Ý nghĩa là “đất nung”.'],
   ]);
@@ -64,8 +64,8 @@ const PAINTS = [], ROWS = {};
     ['denim', 'Denim', '#41679a', 'DEN-im', 'xanh bò', 'Serge de Nîmes: cloth from Nîmes, in France.', '“Serge de Nîmes”: vải của thành Nîmes, nước Pháp.'],
   ]);
   row('greens', [
-    ['teal', 'Teal', '#00757a', 'teel', 'xanh mòng két', 'A small duck. The stripe past its eye is this colour.', 'Tên một loài vịt nhỏ. Vệt chạy qua mắt nó chính là màu này.'],
-    ['mint', 'Mint', '#98e8c4', '', 'xanh bạc hà', 'The herb, though really the colour of the sweet.', 'Cây bạc hà, nhưng thật ra là màu của viên kẹo bạc hà.'],
+    ['teal', 'Teal', '#00757a', 'teel', 'xanh mòng két', 'A small duck. The stripe past its eye is this color.', 'Tên một loài vịt nhỏ. Vệt chạy qua mắt nó chính là màu này.'],
+    ['mint', 'Mint', '#98e8c4', '', 'xanh bạc hà', 'The herb, though really the color of the sweet.', 'Cây bạc hà, nhưng thật ra là màu của viên kẹo bạc hà.'],
     ['sage', 'Sage', '#9baa86', 'sayj', 'xanh xô thơm', 'The herb. A green with dust on it.', 'Lá xô thơm. Xanh như phủ một lớp bụi.'],
     ['olive', 'Olive', '#72701f', 'OL-iv', 'xanh ô liu', 'The ones picked before they turn black.', 'Quả ô liu hái lúc chưa chín đen.'],
     ['emerald', 'Emerald', '#0aa06e', 'EM-uh-ruld', 'ngọc lục bảo', 'The stone. Cleopatra could not get enough of them.', 'Ngọc lục bảo, thứ đá mà Cleopatra mê.'],
@@ -101,7 +101,7 @@ const PAINTS = [], ROWS = {};
     ['cerise', 'Cerise', '#de3163', 'suh-REEZ', 'đỏ anh đào', 'French for cherry.', 'Tiếng Pháp là quả anh đào.'],
     ['madder', 'Madder', '#b94a4c', 'MAD-er', 'đỏ thiến thảo', 'A root. It dyed the coats of the British redcoats.', 'Một loài rễ cây. Áo đỏ của lính Anh ngày xưa nhuộm bằng nó.'],
     ['coquelicot', 'Coquelicot', '#ff5012', 'KOHK-lee-koh', 'đỏ hoa mỹ nhân', 'French for poppy, after the crest of a cock. In 1798 Jane Austen wrote it would be all the fashion.', 'Tiếng Pháp chỉ hoa mỹ nhân, gọi theo mào gà. Mốt của mùa đông 1798, theo Jane Austen.'],
-    ['amaranth', 'Amaranth', '#982b59', 'AM-uh-ranth', 'đỏ rau dền', 'Greek for “never fades”. The flower keeps its colour when dried.', 'Tiếng Hy Lạp là “không phai”. Chính là cây rau dền.'],
+    ['amaranth', 'Amaranth', '#982b59', 'AM-uh-ranth', 'đỏ rau dền', 'Greek for “never fades”. The flower keeps its color when dried.', 'Tiếng Hy Lạp là “không phai”. Chính là cây rau dền.'],
   ]);
   row('odd', [
     ['puce', 'Puce', '#a15c68', 'pyooss', 'nâu tím bọ chét', 'French for flea. It is the mark one leaves on the sheets.', 'Tiếng Pháp là con bọ chét. Màu này là vết nó để lại trên ga giường.'],
@@ -112,11 +112,11 @@ const PAINTS = [], ROWS = {};
     ['glaucous', 'Glaucous', '#6e8db8', 'GLAW-kuss', 'xanh phấn nho', 'The dusty bloom on a grape.', 'Lớp phấn mờ trên vỏ quả nho.'],
   ]);
   row('oddest', [
-    ['eigengrau', 'Eigengrau', '#16161d', 'EYE-gun-grow', 'xám trong bóng tối', 'German for “own grey”: what you see in the dark with your eyes open.', 'Tiếng Đức là “màu xám của riêng mình”: thứ bạn thấy khi mở mắt trong bóng tối.'],
-    ['cosmic', 'Cosmic Latte', '#fff8e7', '', 'màu của vũ trụ', 'The average colour of the universe. First announced as turquoise, because of a bug.', 'Màu trung bình của vũ trụ. Lúc đầu công bố là xanh ngọc, vì phần mềm bị bug.'],
+    ['eigengrau', 'Eigengrau', '#16161d', 'EYE-gun-grow', 'xám trong bóng tối', 'German for “own gray”: what you see in the dark with your eyes open.', 'Tiếng Đức là “màu xám của riêng mình”: thứ bạn thấy khi mở mắt trong bóng tối.'],
+    ['cosmic', 'Cosmic Latte', '#fff8e7', '', 'màu của vũ trụ', 'The average color of the universe. First announced as turquoise, because of a bug.', 'Màu trung bình của vũ trụ. Lúc đầu công bố là xanh ngọc, vì phần mềm bị bug.'],
     ['mountbatten', 'Mountbatten Pink', '#997a8d', 'mownt-BAT-un', 'hồng tàu chiến', 'Lord Mountbatten had his warships painted in it, to vanish at dawn and dusk.', 'Huân tước Mountbatten cho sơn tàu chiến màu này để lẩn đi lúc rạng sáng và chập tối.'],
     ['falu', 'Falu Red', '#913c2d', 'FAH-loo', 'đỏ nhà gỗ Thụy Điển', 'Paint from the copper mine at Falun. Swedish cottages still wear it.', 'Sơn làm từ mỏ đồng Falun. Nhà gỗ Thụy Điển giờ vẫn sơn màu này.'],
-    ['payne', 'Payne’s Grey', '#4f6072', 'paynz', 'xám mây mưa', 'After William Payne, who painted in watercolour. Softer than black for a storm.', 'Theo tên William Payne, một họa sĩ màu nước. Vẽ mây giông thì dịu hơn màu đen.'],
+    ['payne', 'Payne’s Gray', '#4f6072', 'paynz', 'xám mây mưa', 'After William Payne, who painted in watercolor. Softer than black for a storm.', 'Theo tên William Payne, một họa sĩ màu nước. Vẽ mây giông thì dịu hơn màu đen.'],
     ['tyrian', 'Tyrian Purple', '#5f0f3c', 'TIRR-ee-un', 'tía thành Tyre', 'From the sea snails of Tyre. Twelve thousand of them made a gram and a half.', 'Từ ốc biển thành Tyre. Mười hai nghìn con mới được một gam rưỡi.'],
   ]);
 }
