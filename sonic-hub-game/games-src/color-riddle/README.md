@@ -16,8 +16,6 @@ red and blue to verdigris and puce, in three tins of watercolour.
   each other, sets those two side by side until they are not, and once six are met brings back the ones about to be
   forgotten as *Today's dozen*.
 
-In English or Vietnamese. The names of the paints are English in both: they are what is being learned.
-
 The portal serves it at `/games/color-riddle` (`../../public/games/color-riddle.html`). Everything is
 in that one page. Players and what they know are kept by `sonic-hub-game-api`.
 
@@ -39,8 +37,8 @@ What is built is committed, as the portal's other games are: after changing anyt
 
 ```
 src/00-colour.js      how far apart two colours look (CIEDE2000, OKLCH), and the words for the difference
-src/05-words.js       what the game says, in both languages
-src/10-names.js       the paints: colour, how the name is said, Vietnamese, the line told about it; tins and rows
+src/05-words.js       what the game says
+src/10-names.js       the paints: colour, how the name is said, the line told about it; tins and rows
 src/15-memory.js      how well each paint is known, when it is due again, which two are mixed up
 src/18-questions.js   makes the questions. Nothing to choose from is ever nearer to another than the eye can part
 src/20-wash.js        the paper and the watercolour: pooled at the edge, run with the water, settled in the paper

@@ -9,7 +9,7 @@ const Modes = (() => {
   const drawn = (box, p, ms = 460) => Sketch.draw(Sketch.over(box, p.id, Colour.lch(p.hex)[0] < 0.6 ? '#fffdf6' : '#2a2422'), ms);
   /** after the right answer: the drawing; then what there is to know about a paint met for the first time, and on with it otherwise */
   async function after(q, box, first) {
-    const p = paintOf(q.id); await S.wait(120); await drawn(box, p, q.fresh ? 620 : 460); if (q.fresh) { S.note(`<span class="tells">${Words.lang === 'vi' ? `<em>${esc(Words.big(p.vi))}.</em> ` : ''}${esc(p.tale[Words.lang])}</span>`, 'tale'); const on = S.go(); S.room(); await on; } else await S.wait(first ? 640 : 1000);
+    const p = paintOf(q.id); await S.wait(120); await drawn(box, p, q.fresh ? 620 : 460); if (q.fresh) { S.note(`<span class="tells">${esc(p.tale)}</span>`, 'tale'); const on = S.go(); S.room(); await on; } else await S.wait(first ? 640 : 1000);
   }
 
   /** a name, and pans to choose from */
