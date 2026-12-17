@@ -570,3 +570,50 @@ EMERALD WOODS board on the fence's line at x 3160 (z 9006.97). Nothing east of t
   carports' wall, the strip broadleaf at z 8927 a third — their z uncertain by a few metres. The rust-red trees in
   the car park stay.
 - Also delivered: notes/w9-seen.md (SEEN-9 copied, asked 17:35, missed in run 5).
+
+## 10. Run 7 (sides-run7.md; the conductor's 22 looks of 18/12, SEEN-9 part C, copied to notes/w9-seen.md with his C1 correction)
+
+Run 6's rows for Emerald Woods and Spencer were inferences; where part C replaces a guessed row the guessed row goes.
+
+### What was done, by item
+- A (C1, Emerald north, alley → Ladeene): anza.json alley.wall ends at x 3132 (seen, z 9005.54 on its line). The
+  fence row: pickets 1.25 m on a `line` from the wall's end to x 3170.5 (the map's drive begins 3170.6; C1 has it
+  3171.6…3177.0), tan block piers 1.6 m with lanterns (drawn as the ball light) at their SEEN places — `piers.at`, new:
+  3132, 3137.5, 3144.4, 3151.1, 3158.1, 3165.5 and 3171 (stood at 3170.5, slid clear by the bake); a lone pier at
+  3177.5 east of the drive (a `things` row, kind pier). The EMERALD WOODS board free in the bed at (3166.5, 9006.5),
+  1.2 m, brown-tan, facing the street. Red kerb north: x 3116…3125, 3163…3170, 3180…3203 (B4's 3150…3165 dropped).
+  Trees: the conifer at 3150 now ≈ 10 m at x 3147 (± 3, lawn rule); the 18 m one at (3164, 9003); a clipped round
+  tree (3142.5, 9002.5) 5 m; slim strip trees at 3125 and 3137.5 (height guess). The two big strip trees stay at
+  B3's 3151 and 3163 (C1's 3152/3162 within a metre of the measurement from above). Poles E3145 (light arm) and E3179,
+  wired E3114 → E3145 → E3179 → E3199 (guess). East of the drive: hedge 2.2 m x 3178…3187.5 (red-tipped: its red
+  along the top), white fence 1.5 m x 3187.5…3190 (its block base not drawn).
+- A8 (the NOVA sign): STOPPED and asked (NEED-CONDUCTOR 18/12) — it fell on the hand-built park corner. His answer
+  (02:24): the same planter and pillar seen at a glance; the 28/11 measurement stands; nothing added. The name on it
+  reads NOVA (read, not built).
+- B (C2, Emerald south opposite): the picket row's brick piers 1.4 m at 3141.0, 3147.3, 3153.4, 3159.3, and every
+  6.2 m beyond them (17 piers over the run-7 rows, guessed); a low brick monument wall x 3130…3134.6, 1.0 m
+  (`things` kind monument, new: a solid block, a cap, plain letters — none here: the plaques were not read).
+- C (C3, Spencer north, Roslin → Madison): walks row x 4061…4281, the walk at the kerb 3.5 m (with cuts; r7a showed a
+  row takes a way by its middle — the box must hold the street's line: fixed). Closings west to east: white board
+  fence 1.8 m; the pinkish-tan slump wall 1.9 m with brick pilasters (piers at seen places 4089.5, 4117, 4126.7, 4136,
+  4146, 4198.4, the rest at 9.7 m guessed); its cream end x 4228…4239.1 (pilaster 4233.9); the green-screened gate
+  2.0 m (drawn as a solid dark green panel); the corner house's hedge 2.3 m. No trees x 4061…4281 (two `none` boxes
+  either side of the well at x 4098); the one young tree in that well, 3 m, seen from above only (street 2/2025: bare
+  earth). Poles S4121 (light), S4206, S4225, S4257 at the kerb side of the walk (crossarms, wires: guess). The two
+  kerb inlets opposite Amie (`things` kind kerb inlet, new: a dark slot in the kerb face, a slab and cover behind).
+- D (C4, The Emerald): the south row x 4111…4168 takes C4's measured strip 1.4 / walk 1.4 whole (its 2 m strip was
+  B2's one look at x 4135, which C4 measures from above): r7b's split left two pieces of 8 and 16 m of strip between
+  drives that the strip check (≥ 20 m a row) refused — the whole row instead, beyond the lot an extension (said so).
+  The board at the wall's foot: the lawn rule's new `foot` (0.5 m before the face), x 4140.4, 1.3 × 0.9 m, top 1.6 m.
+  The slat screen (IF CHEAP): not built — a building's part on one bay, not a closing; it would want a make placed
+  along a face.
+- E (C5, IF CHEAP, done): a pole row may `lean` and carry `guys` and a conduit `guard`; AW8997 leans 7° north, two
+  guys 5 m south with yellow guards, a white guard (it carries no wires: nothing else moves; the guys' height 6 m and
+  spread guessed). "San Bonito's wall script" leaves the not-built list: none was seen.
+- F (C6, the car park): the three trees into the kerb-side islands as strip trees (3737.5, 3744.3, 3754.5), round,
+  7.5 m, green (rust-orange in October: in the row's note); three more in the planter row inside. The islands: the
+  strip's `grasses` over x 3732.1…3744.8, 3754.0…3766.3, 3776.2…3788.5 — square ends, the row's 1.5 m width (not 2.2).
+
+### Bakes
+r7a (scratch): Spencer's walk and tree-well rows not taken (their boxes missed the street's line) → fixed. r7b: the
+strip check's one failure (D above). r7c delivered.
