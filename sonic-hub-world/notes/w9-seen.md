@@ -945,3 +945,133 @@ Looking north from z 8650 (label 20507) — the end at Spencer:
   tan block wall (0.8 m) with a black steel picket fence on it; two big round trees (7–8 m) at the corner; RED
   kerb near the corner; the strip planted with ornamental grasses.
 
+
+---
+
+# Part C — looked at again on 18/12/2026 (01:53–02:08, his laptop's Chrome), for what part B left guessed or got wrong
+
+22 looks: 10 satellite frames (58 m, 14.2 px/m, the frame's middle is the address's point) and 12 Street View
+frames (pictures of 5/2025; Spencer 2/2025; the Hawthorne car park 10/2026). My words only; nothing saved; people,
+plates, phone numbers and the Maps account's own entries not recorded.
+
+**How a Street View frame is measured — corrected.** The "90" in the address is the VERTICAL field of view. On the
+1487 × 812 frame the focal length is 406 px, so a point at pixel column c lies at atan((c − 743.5)/406) from the
+heading, and the frame's edge is 61° off it, not 45°. Checked three ways: the pole at the Ladeene corner comes out
+at x 3199.8 (the row measured from above has 3199.0); two looks 21 m apart put the same fence piers within 0.6 m
+of each other; parked cars come out car-sized. Any along-street place in part B that was read off a Street View
+frame by its pixel column may be squeezed toward the camera's axis; places read from above are not affected.
+Depth from the frame: a ground point at pixel row r lies (camera 2.5 m up) 2.5 / tan(atan((r − 406)/406)) away.
+
+## C1. Emerald's north side, alley → Ladeene ("Emerald Woods")   [3 street looks from x 3124.6, 3145.5, 3176.4; 1 from x 3196.9; 1 frame from above at (3150, 9000)]
+
+- North kerb z ≈ 9009.4. Grass strip ≈ 1.7 m, walk ≈ 1.3 m, the fence line at z ≈ 9006.2.
+- The alley's tan slump-block WALL (about 1.8 m, capped; a clipped hedge rises above it at its west part; a big
+  dark dense tree leans over it from inside) turns along Emerald and ENDS at x ≈ 3132 (3131.1 from one look, 3132.6
+  from the other; from above the pool court it closes ends at x ≈ 3131.5). It ends in a block pier with a lamp.
+  The pool itself is at x 3121…3127, z 8995…9003.
+- From x 3132 to the drive: a dark iron PICKET FENCE, about 1.25 m, between tan block PIERS about 1.6 m with a
+  lantern on each. Piers at x ≈ 3132 (the wall's end), 3137.5, 3144.4, 3151.1, 3158.1, 3165.5 — about 7 m apart,
+  the first bay 5.5 m — and one each side of the drive (≈ 3171, ≈ 3177.5).
+- The DRIVE: x 3171.6…3177.0 at the kerb (from above 3170.9…3177.9), paved in tan-pink brick pavers, a concrete
+  apron across the walk, a gate far back.
+- The NAME BOARD is NOT on the fence at x 3160: it stands free in a planted flower bed at the drive's WEST corner,
+  x ≈ 3166.5, z ≈ 9006.5, in front of the fence, facing the street: a shaped board about 1.2 m wide and 0.9 m tall
+  on a low post, brown-tan, the name in darker letters (its round emblem not taken).
+- RED KERB: x ≈ 3116…3125 (by the alley), x ≈ 3163…3170 (west of the drive), and from x ≈ 3180 to the Ladeene
+  corner (kerb return begins ≈ 3203). NOT at 3150…3165 as part B4 has it: cars park there.
+- Trees: two very big broadleaf street trees in the strip at x ≈ 3152 and ≈ 3162 (dense bright-green round crowns,
+  thick trunks); a slim small tree in the strip at ≈ 3125 and another at ≈ 3137.5; behind the fence a round
+  clipped tree at ≈ (3142.5, 9002.5), slim dark conifers a little taller than the roof (≈ 10 m) at about
+  x 3143…3150, and ONE tall sparse conifer (≈ 18 m) at ≈ (3164, 9003) by the building's south-east corner.
+  There is no 18 m conifer at x 3150.
+- POLES on the north side: at the alley (the row's E3114), at x ≈ 3145.5 (street-light arm toward the street), at
+  x ≈ 3179, and E3199 at the Ladeene corner (crossarms, street-light arm).
+- The building: two storeys, tan-beige stucco, red-brown tile hip roofs round a flat middle, tall stucco chimneys.
+- East of the drive (the house numbered 4435 from above): a dense HEDGE about 2.2 m with a red bougainvillea
+  over it, x ≈ 3178…3187.5; then a solid white fence on a tan block base, x ≈ 3187.5…3190 (1.5 m); then an open
+  front yard of bark mulch and clipped round shrubs with a white entry arbor, to the corner. The house: grey
+  horizontal siding, white trim, a tall grey chimney, tan shingle roof, two storeys.
+- Across Ladeene, on the lawn's corner at about (3219, 9005.5) (one look; place ± 3 m): a low stone-clad monument
+  sign wall, about 1.3 m tall and 4–5 m long, facing south-west, the letters NOVA.
+
+## C2. Emerald's south side opposite   [1 street look from x 3145.5]
+
+- Emerald is about 14.7 m kerb to kerb here (north kerb 9009.4; the south kerb about z 9024, as the red-kerb row
+  at 9023.95 already has it).
+- A dark iron picket fence, about 1.2 m, between red-brown BRICK piers about 1.4 m; piers at x ≈ 3141.0, 3147.3,
+  3153.4, 3159.3 — about 6.2 m apart, not 3 m; one of them carries a lantern. Behind it a lawn, then a dark
+  brown WOOD fence (1.5 m, horizontal boards) round the patios, then the cream two-storey building.
+- At x ≈ 3130…3134.6 a low brick monument wall with two plaques (a name and a number, not read).
+- Two huge spreading trees with pale smooth trunks in the strip at x ≈ 3141.5 and ≈ 3151.5; the strip is bare
+  earth and thin grass, about 2.5 m.
+
+## C3. Spencer's north side, Roslin → Madison (the basin)   [5 street looks from x 4096.4, 4116.6, 4214.1, 4244.8, 4255.7; 4 frames from above]
+
+- North kerb z ≈ 8608.5. The WALK is at the kerb and about 3.5 m wide (3.5 from one look, 3.9 from another).
+  The wall stands at its back, z ≈ 8605.
+- x ≈ 4061…4089.5: a solid WHITE fence, 1.8 m (the corner lot's yard; a two-storey white house and dense trees
+  behind).
+- x 4089.5…4239.1: the WALL — slump block painted pale pinkish-tan, about 1.9 m, with red-BRICK PILASTERS about
+  0.6 m wide every 9.5–10 m (seen at x ≈ 4117, 4126.7, 4136, 4146, …, 4198.4, 4233.9). Its west end is a brick
+  pilaster. From x ≈ 4228 to its east end at 4239.1 the block is pale cream, not pink. Two small white plaques on
+  it at x ≈ 4214 and 4217. Chain-link with barbed wire shows above it, set back on the basin's rim.
+- x 4239.1…4252.4: a chain-link fence and double GATE with dark green screening, 2 m, barbed wire on top.
+- x 4252.4…≈ 4281: the corner house's clipped HEDGE, 2.3 m, a red-flowering shrub at the corner; Italian
+  cypresses and a white two-storey house with a red tile roof behind. Madison St (a median down its middle) meets
+  Spencer at x ≈ 4292…4308; Spencer has stop bars and the word STOP there.
+- NO TREES stand on the north side along the wall, in front of it or behind it, anywhere from 4089.5 to 4252.
+  From above (2026) one small young tree in a tree well at the kerb at ≈ (4098, 8609.4); the street picture of
+  2/2025 has bare earth there.
+- POLES (wood, at the kerb side of the walk): x ≈ 4121 (street-light arm), 4205.6, 4224.8, 4256.7.
+- Two long KERB INLETS (storm drain openings in the kerb face, steel bars across, a slab and a round cover behind
+  each) right opposite Amie's end: x 4206.4…4214.5 and 4216.0…4224.1.
+- Behind the wall: a concrete apron and ramp, an inlet structure with wing walls opposite Amie, earth banks, a dirt
+  track up the east side (x ≈ 4245…4253), dark water further north. None of it shows from the street.
+- So part B was wrong to read "the wall was seen for x 4165…4269": that was the frame's width. The wall ends at
+  4239.1; the hedge beyond is a house's.
+
+## C4. The Emerald, 3624   [1 frame from above at (4138, 9030); 1 street look from x 4139.8]
+
+- South kerb z ≈ 9022.25 (north kerb 9010.0: 12.25 m kerb to kerb). Grass strip 1.4 m, walk 1.4 m (its back at
+  z ≈ 9025.4), lawn 2.4 m, the building's face at z ≈ 9027.9 (roof edge 9027.7). "Lawn 5 m" in part B2 was the
+  distance from the kerb to the face, not the lawn.
+- The building spans x 4126.3…4151.6. The NAME BOARD stands at the WALL'S FOOT in a low shrub bed, x ≈ 4140.4,
+  about 0.5 m in front of the face: a dark board about 1.3 m wide and 0.9 m tall on two dark posts, its top about
+  1.6 m up, the name in pale script over "3624 Emerald". The numerals 3624 also stand on the wall at x ≈ 4131.
+- At the building's WEST bay, x 4126.4…4131.6, a tall SCREEN of dark brown vertical slats rises above the roof
+  line (≈ 7.5 m against the roof's 6.3 m), the entry and a black iron gate under it, the pool beyond.
+- West of it the white patterned breeze-block wall (1.6 m) from x ≈ 4129 westward; the pool at x 4118.7…4124.4.
+- North side opposite: strip ≈ 1.5 m, walk ≈ 1.3 m.
+
+## C5. Amie's west side at Emerald (San Bonito's corner)   [3 street looks]
+
+- The wood POLE at ≈ (4210.3, 8997.3) LEANS about 7° to the north. Two GUY WIRES run from about mid-height down
+  to the south, anchored in the strip about 5 m south of the pole, each with a yellow guard on its lower 2.5 m.
+  A white conduit guard on the pole's lower 2.5 m.
+- Two cabinets on pads in the strip south of it (the rows have them). Red kerb from the corner to the pole.
+- San Bonito's name is on the free-standing sign on the corner lawn (the row has it). NO SCRIPT was seen on its
+  walls in three looks (a parked truck hid the lower south wall): drop "wall script".
+- Its Amie face: a wide gate of dark vertical bars across the half-sunk garage's mouth; long recessed balcony
+  bands with solid stucco fronts and dark brown caps; a low cream block wall at the garage's corner; a low tan
+  brick retaining wall (0.45 m) holding the raised lawn; agaves by the drive; a huge dense broadleaf in the strip.
+
+## C6. The car park at Hawthorne's south-west corner   [1 frame from above at (3750, 9035); 1 street look from x 3747.2, 10/2026]
+
+- South kerb z ≈ 9022.25. Between the kerb and the walk the strip is three kerbed PLANTED ISLANDS with rounded
+  ends: x 3732.1…3744.8, 3754.0…3766.3, 3776.2…3788.5, about 2.2 m deep — bark mulch, low grasses and shrubs.
+  The walk runs behind them. Drives between: x 3745.5…3753.3 (two-way, arrows) and ≈ 3766.5…3776.
+- The TREES of part B4 ("thin rust-red foliage") stand IN those islands at the kerb, not 9 m back in the car
+  park: at x ≈ 3737.5, 3744.3 (west island) and 3754.5 (east island), z ≈ 9023.4. They are deciduous, 7–8 m,
+  rust-orange in the October picture — green the rest of the year. Three more stand in a planter row inside the
+  car park at about (3739, 9033), (3743, 9042), (3739, 9045).
+- Temporary chain-link panels stood along the car park's edge in 10/2026 (not taken: temporary).
+
+## C7. Walk and strip widths measured from above (± 0.3 m)
+
+- Emerald at x 4138: north strip 1.5, walk 1.3; south strip 1.4, walk 1.4.
+- Emerald at x 3150: north strip 1.7, walk 1.3.
+- Emerald at x 3500 (11.1 m kerb to kerb): north strip 1.4, walk 1.5; south a pale band 1.1 m at the kerb, then lawn.
+- Amie at z 8900 (11.5 m kerb to kerb, kerbs at x 4211.1 and 4222.6): west strip 1.6, walk 1.8; east strip 1.9, walk 1.5.
+- Amie at z 8700 (10.6 m): west strip 1.9, walk 1.4; east strip 1.6, walk 1.3.
+- Spencer north at the basin: walk 3.5 at the kerb, no strip.
+The 1.5 m guesses for walks hold within what can be measured; nothing to change but Spencer and The Emerald's side.
