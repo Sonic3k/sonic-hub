@@ -626,14 +626,14 @@ const PAINTS = [], ROWS = {};
   row('everyday', [
     ['pink', 'Pink', '#f59ab5', '', 'Named after a flower, the pink, whose petals look cut with zigzag scissors.'],
     ['brown', 'Brown', '#7b4b2c', '', 'The word bear probably began as “the brown one”.'],
-    ['black', 'Black', '#17171a', '', 'From an old word for burnt.'],
+    ['black', 'Black', '#0c0c0e', '', 'From an old word for burnt.'],
     ['white', 'White', '#fbfbf8', '', 'Wheat is its sister word: the white grain.'],
     ['grey', 'Grey', '#8c8f92', '', 'Grey with an e in England, gray with an a in America.'],
     ['gold', 'Gold', '#e6b422', '', 'Gold and yellow share a root that meant to shine.'],
   ]);
   row('light', [
     ['navy', 'Navy', '#1b2a55', 'NAY-vee', 'The coats of British naval officers, since 1748.'],
-    ['skyblue', 'Sky Blue', '#87ceeb', '', 'The sky is deepest straight overhead and pales towards the edge. This is halfway down.'],
+    ['skyblue', 'Sky Blue', '#87ceeb', '', 'A clear sky by day. It pales towards the edge, and is bluest when you stand with the sun at your back.'],
     ['lime', 'Lime', '#8fe01a', '', 'The fruit. Sharper than green.'],
     ['violet', 'Violet', '#7a4ec7', 'VY-uh-lit', 'A small woodland flower. Bluer than purple.'],
     ['cream', 'Cream', '#fff1c4', '', 'What rises to the top of the milk.'],
@@ -651,7 +651,7 @@ const PAINTS = [], ROWS = {};
     ['burgundy', 'Burgundy', '#7a1230', 'BUR-gun-dee', 'The red wine of Burgundy, in France. There is purple in it.'],
     ['maroon', 'Maroon', '#6e1a1a', 'muh-ROON', 'From marron, French for chestnut. There is brown in it.'],
     ['crimson', 'Crimson', '#c8143c', 'KRIM-zun', 'From kermes, a tiny insect that was crushed for dye.'],
-    ['scarlet', 'Scarlet', '#f5330f', 'SKAR-lit', 'It was a cloth before it was a colour: the dearest wool there was.'],
+    ['scarlet', 'Scarlet', '#f42a1e', 'SKAR-lit', 'It was a cloth before it was a colour: the dearest wool there was.'],
     ['rust', 'Rust', '#bd4a14', '', 'Iron left out in the rain.'],
     ['terracotta', 'Terracotta', '#cf6e4e', 'terr-uh-KOT-uh', 'Italian for baked earth.'],
   ]);
@@ -666,14 +666,14 @@ const PAINTS = [], ROWS = {};
   row('purples', [
     ['lavender', 'Lavender', '#ae9fe6', 'LAV-in-der', 'The flower in the linen cupboard. It leans to blue.'],
     ['lilac', 'Lilac', '#d0a4d2', 'LY-luk', 'From the Persian for bluish, although it leans to pink.'],
-    ['mauve', 'Mauve', '#a9759a', 'mohv', 'French for mallow. In 1856 a boy of eighteen was after a cure for malaria and got this dye.'],
+    ['mauve', 'Mauve', '#a9759a', 'mohv', 'French for mallow. In 1856 a boy of eighteen, after a cure for malaria, made the dye: a much stronger purple.'],
     ['plum', 'Plum', '#74335f', '', 'The skin of a ripe one.'],
     ['indigo', 'Indigo', '#3a2a8c', 'IN-dig-oh', 'Greek for “the Indian stuff”. It still dyes jeans.'],
     ['denim', 'Denim', '#41679a', 'DEN-im', 'Serge de Nîmes: cloth from Nîmes, in France.'],
   ]);
   row('greens', [
     ['teal', 'Teal', '#00757a', 'teel', 'A small duck. The stripe past its eye is this colour.'],
-    ['mint', 'Mint', '#98e8c4', '', 'The herb, though really the colour of the sweet.'],
+    ['mint', 'Mint', '#98e8c4', '', 'The herb, though the colour is paler and milkier than any of its leaves.'],
     ['sage', 'Sage', '#9baa86', 'sayj', 'The herb. A green with dust on it.'],
     ['olive', 'Olive', '#72701f', 'OL-iv', 'The ones picked before they turn black.'],
     ['emerald', 'Emerald', '#0aa06e', 'EM-uh-ruld', 'The stone. Cleopatra could not get enough of them.'],
@@ -690,8 +690,8 @@ const PAINTS = [], ROWS = {};
   row('blues', [
     ['cobalt', 'Cobalt', '#0047ab', 'KOH-bawlt', 'From kobold, the goblin miners blamed for the ore that made them ill.'],
     ['cerulean', 'Cerulean', '#1588c4', 'suh-ROO-lee-un', 'From a Latin word for the blue of the sky.'],
-    ['azure', 'Azure', '#2c8cff', 'AZH-er', 'From the Persian for lapis lazuli. The French took the first l for “the” and dropped it.'],
-    ['ultramarine', 'Ultramarine', '#2a2bc0', 'ul-truh-muh-REEN', '“Beyond the sea”. The stone it was ground from came by ship from Afghanistan.'],
+    ['azure', 'Azure', '#2c8cff', 'AZH-er', 'From the Persian for lapis lazuli. On the way west the first l was taken for “the” and dropped.'],
+    ['ultramarine', 'Ultramarine', '#2a2bc0', 'ul-truh-muh-REEN', '“Beyond the sea”. The stone came from Afghanistan: overland first, then by ship to Venice.'],
     ['prussian', 'Prussian Blue', '#0b3350', 'PRUSH-un', 'Made by mistake in Berlin, around 1706, by a man who wanted red. It is in Hokusai’s great wave.'],
     ['periwinkle', 'Periwinkle', '#9da3f0', 'PERR-ee-wink-ul', 'A creeping flower, halfway between blue and violet.'],
   ]);
@@ -699,12 +699,12 @@ const PAINTS = [], ROWS = {};
     ['viridian', 'Viridian', '#3f826d', 'vuh-RID-ee-un', 'Latin for green. A cold one, patented in Paris in 1859.'],
     ['celadon', 'Celadon', '#abcfae', 'SEL-uh-don', 'A shepherd in a French novel who wore pale green ribbons. Then the glaze on Chinese pots.'],
     ['verdigris', 'Verdigris', '#55afa6', 'VUR-dih-gree', '“Green of Greece”. It is what copper does outdoors. The Statue of Liberty was brown once.'],
-    ['malachite', 'Malachite', '#0fc75b', 'MAL-uh-kite', 'A banded green stone, named after the leaf of the mallow.'],
+    ['malachite', 'Malachite', '#1b6d43', 'MAL-uh-kite', 'A banded green stone, named after the leaf of the mallow.'],
     ['chartreuse', 'Chartreuse', '#ddf01b', 'shar-TROOZ', 'A liqueur that French monks make from 130 plants.'],
     ['eaudenil', 'Eau de Nil', '#d5e3b6', 'oh duh NEEL', 'French for “water of the Nile”.'],
   ]);
   row('scarlets', [
-    ['vermilion', 'Vermilion', '#dd4631', 'ver-MIL-yun', 'Latin for “little worm”, after the insect that gave red.'],
+    ['vermilion', 'Vermilion', '#da4d28', 'ver-MIL-yun', 'Latin for “little worm”, after the insect that gave red.'],
     ['carmine', 'Carmine', '#940822', 'KAR-mine', 'Cochineal: insects off a cactus, some 70,000 of them to the pound.'],
     ['cerise', 'Cerise', '#de3163', 'suh-REEZ', 'French for cherry.'],
     ['madder', 'Madder', '#b94a4c', 'MAD-er', 'A root. It dyed the coats of the British redcoats.'],
@@ -712,20 +712,20 @@ const PAINTS = [], ROWS = {};
     ['amaranth', 'Amaranth', '#982b59', 'AM-uh-ranth', 'Greek for “never fades”. The flower keeps its colour when dried.'],
   ]);
   row('odd', [
-    ['puce', 'Puce', '#a15c68', 'pyooss', 'French for flea. It is the mark one leaves on the sheets.'],
+    ['puce', 'Puce', '#844f56', 'pyooss', 'French for flea. Perhaps for the stain that its bite leaves behind.'],
     ['gamboge', 'Gamboge', '#ee9b0c', 'gam-BOHZH', 'The resin of a tree from Cambodia, which is where the name comes from too.'],
-    ['isabelline', 'Isabelline', '#eae0d0', 'iz-uh-BEL-in', 'The story goes that Isabella of Spain would not change her shift until a siege was won. It took three years.'],
+    ['isabelline', 'Isabelline', '#eae0d0', 'iz-uh-BEL-in', 'The story goes that Archduchess Isabella kept her shift on until Ostend fell. It took three years.'],
     ['caput', 'Caput Mortuum', '#5a2a27', 'KAP-ut MOR-choo-um', 'Latin for “dead head”: what alchemists called the dregs in the pot.'],
     ['heliotrope', 'Heliotrope', '#d873f5', 'HEE-lee-uh-trope', 'Greek for “turns to the sun”.'],
-    ['glaucous', 'Glaucous', '#6e8db8', 'GLAW-kuss', 'The dusty bloom on a grape.'],
+    ['glaucous', 'Glaucous', '#91a3b0', 'GLAW-kuss', 'The dusty bloom on a grape.'],
   ]);
   row('oddest', [
-    ['eigengrau', 'Eigengrau', '#16161d', 'EYE-gun-grow', 'German for “own grey”: what you see in the dark with your eyes open.'],
+    ['eigengrau', 'Eigengrau', '#16161d', 'EYE-gun-grow, as in growl', 'German for “own grey”: what you see in total darkness, eyes open or shut. Never quite black.'],
     ['cosmic', 'Cosmic Latte', '#fff8e7', '', 'The average colour of the universe. First announced as turquoise, because of a bug.'],
-    ['mountbatten', 'Mountbatten Pink', '#997a8d', 'mownt-BAT-un', 'Lord Mountbatten had his warships painted in it, to vanish at dawn and dusk.'],
+    ['mountbatten', 'Mountbatten Pink', '#997a8d', 'mount-BAT-un', 'Lord Mountbatten had his warships painted in it, to vanish at dawn and dusk.'],
     ['falu', 'Falu Red', '#913c2d', 'FAH-loo', 'Paint from the copper mine at Falun. Swedish cottages still wear it.'],
     ['payne', 'Payne’s Grey', '#4f6072', 'paynz', 'After William Payne, who painted in watercolour. Softer than black for a storm.'],
-    ['tyrian', 'Tyrian Purple', '#5f0f3c', 'TIRR-ee-un', 'From the sea snails of Tyre. Twelve thousand of them made a gram and a half.'],
+    ['tyrian', 'Tyrian Purple', '#5f0f3c', 'TIRR-ee-un', 'From the sea snails of Tyre. Twelve thousand of them made less than a gram and a half.'],
   ]);
 }
 const paintOf = id => PAINTS.find(p => p.id === id);
