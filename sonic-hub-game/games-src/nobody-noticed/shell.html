@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Nobody Noticed</title>
+<meta name="description" content="The roof leaked and the pictures lost some of their paint. Mix the colour, put it back, and see how close a visitor gets before they notice.">
+<meta name="theme-color" content="#4b3a2e">
+<link rel="icon" type="image/svg+xml" href="/favicon.svg">
+<style>
+/*__FONTS__*/
+/*__CSS__*/
+</style>
+</head>
+<body>
+<section id="museum" class="screen" hidden>
+  <header class="lintel"><a class="home" href="/">‹ <span>Sonic Hub </span>Games</a><h1 aria-label="Nobody Noticed">N<b>o</b>body Noticed</h1><div class="corner"><button type="button" class="who"></button><button type="button" class="snd"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="cone" d="M3 9.500h4l5.500-4.500v14L7 14.500H3z"/><path class="wave" d="M15.500 8.500c1.700 1.900 1.700 5.100 0 7M18 6c3 3.300 3 8.700 0 12"/><path class="none" d="M16 9.500l5 5M21 9.500l-5 5"/></svg></button></div></header>
+  <div class="rooms"></div>
+  <nav class="doors" aria-label="Rooms"></nav>
+</section>
+
+<section id="bench" class="screen" hidden data-phase="mix">
+  <div class="over">
+    <canvas class="view" aria-label="The picture"></canvas>
+    <div class="top"><button type="button" class="leave" aria-label="Leave it for now">‹</button><div class="what"><b class="name"></b><span class="of"></span></div><div class="dots"></div></div>
+    <div class="brush"><img alt="" src="/games/nobody-noticed-art/brush.webp"><i></i></div>
+    <p class="note" role="status"></p>
+    <div class="slam" aria-hidden="true"></div>
+  </div>
+  <div class="rail">
+    <div class="tools">
+      <button type="button" class="back-one" disabled aria-label="Undo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5L4 10l5 5M4.500 10H14a5.500 5.500 0 010 11h-3"/></svg></button>
+      <button type="button" class="rag" aria-label="Wipe the slab clean"><img alt="" src="/games/nobody-noticed-art/rag.webp"></button>
+      <button type="button" class="hint" aria-label="Look through the glass: what does it want?"><img alt="" src="/games/nobody-noticed-art/glasses.webp"></button>
+    </div>
+    <button type="button" class="paint brass" disabled><i class="drop"></i>Paint it in</button>
+    <div class="told">
+      <div class="score"><b class="pct"></b><span class="chips" aria-hidden="true"><i class="mine"></i><i class="theirs"></i></span></div>
+      <p class="words"><b class="verdict"></b> <span class="how"></span></p>
+      <div class="acts"><button type="button" class="off label">Wipe it off</button><button type="button" class="keep brass">Keep it</button></div>
+    </div>
+  </div>
+  <div class="bed"><canvas class="slab" aria-label="The slab: drag to mix"></canvas><img class="wiping" alt="" src="/games/nobody-noticed-art/rag.webp"><div class="knife"><img alt="" src="/games/nobody-noticed-art/knife.webp"><i></i></div></div>
+  <div class="tubes"></div>
+</section>
+
+<section id="walk" class="screen" hidden>
+  <div class="stage">
+    <div class="say"><p></p></div>
+    <div class="frame"><canvas></canvas></div>
+    <div class="floor"></div>
+    <div class="figure"><img alt=""></div>
+    <button type="button" class="skip" aria-label="Skip to the report"></button>
+  </div>
+  <div class="report">
+    <h3></h3>
+    <ul class="lines"></ul>
+    <div class="average"><span class="far"></span><span class="stamp"></span><b class="mean"></b></div>
+    <div class="buttons"><button type="button" class="save-it label" hidden>Save the picture</button><button type="button" class="again label">Touch it up</button><button type="button" class="hang-it brass">Hang it</button></div>
+  </div>
+</section>
+
+<div id="front" class="veil" hidden>
+  <div class="paper notice">
+    <i class="pin"></i>
+    <h2>N<b>o</b>body Noticed</h2>
+    <p>The roof leaked last night, and some of the pictures lost a little of their paint. Mix the colour and put it back. Then we open the doors and see how close people get before they notice.</p>
+    <ul class="names"></ul>
+    <form class="sign"><input type="text" maxlength="24" autocomplete="off" spellcheck="false" placeholder="Your name" aria-label="Your name"><button type="submit" class="brass">Start</button></form>
+    <p class="full" hidden>The staff book holds three names. Strike one out to sign a new one.</p>
+  </div>
+</div>
+<div id="card" class="veil" hidden><div class="paper"><h3></h3><p></p><div class="body-of"></div><div class="buttons"></div></div></div>
+<div id="busy" class="veil" hidden><p></p></div>
+<div id="toast" role="status"></div>
+<input type="file" id="file" accept="image/*" hidden>
+
+<script>/*__SAVE__*/</script>
+<script>/*__PAINT__*/</script>
+<script id="brushwork">/*__BRUSHWORK__*/</script>
+<script>/*__JS__*/</script>
+</body>
+</html>

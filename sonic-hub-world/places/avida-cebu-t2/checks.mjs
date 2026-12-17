@@ -1,6 +1,6 @@
 // The studio on the 23rd storey of Avida Towers Cebu, Tower 2: opens it the way a visitor would and checks that it
-// holds — what was built is what plan.js says, the walker gets from the door to the window, the bed, the table and the
-// television and within reach of every bright dot, a frame stays under a walked place's ceiling at every view and
+// holds — what was built is what plan.js says, the walker gets from the door to the window, the bed, the table, the
+// television and the kitchenette and within reach of every bright dot, a frame stays under a walked place's ceiling at every view and
 // hour, the three hours differ as they should (by day the window is the brightest thing, at night the city's lights
 // and the lamp), what the window looks out on is there, and the room keeps to what a place entered from a world must be
 // (README "Adding an inside": the world's hours, the view at the door, the dot on the door, nothing made when the
@@ -14,7 +14,7 @@ import fs from 'fs';
 
 const PLACE = 'avida-cebu-t2';
 const CEIL = { calls: 300, tris: 0.9e6, texMB: 60 };
-const { W, D, H, WIN, DOOR, VIEWS, BED, TABLE, TV, WARDROBE, KITCHEN } = P;
+const { W, H, DK, DD, CORR, WIN, AC, SOFFIT, DOOR, VIEWS, BED, SHELF, CASE, DESK, TABLE, TV, WARDROBE, KITCHEN } = P;
 const results = []; const ok = (name, cond, extra = '') => { results.push(!!cond); console.log(cond ? 'PASS' : 'FAIL', '·', name, extra ? '— ' + extra : ''); };
 const near = (a, b, e = 0.011) => Math.abs(a - b) <= e;
 const { build: bundle } = await import('esbuild');
@@ -34,9 +34,13 @@ const { build: bundle } = await import('esbuild');
   const same = M && ['sang', 'chieu'].every(id => { const w = M.SUN[id], r = M.place.light.hours[id].dir || M.place.light.sun; return Math.abs(((az(w) - axis - az(r)) % 360 + 540) % 360 - 180) < 0.5 && Math.abs(w[1] - r[1]) < 1e-6; });
   ok('its sun is the world\'s at each hour, turned by the window\'s bearing', same, `the window looks out at ${axis}°; the morning sun at ${M ? az(M.SUN.sang).toFixed(0) : '?'}°, the evening's at ${M ? az(M.SUN.chieu).toFixed(0) : '?'}°`);
   const cua = VIEWS.cua.pose, h = ((cua[3] % 360) + 360) % 360;
-  ok('views.cua stands just inside the door and looks into the room, towards the window', Math.abs(cua[0] - (DOOR.x0 + DOOR.x1) / 2) < 0.3 && D - cua[2] > 0.5 && D - cua[2] < 1.4 && (h < 45 || h > 315), `${(D - cua[2]).toFixed(2)} m in from the door, heading ${h}°`);
-  const lay = [WIN.x1 - WIN.x0 > 1.5 && WIN.y0 > 0.4 && WIN.y1 < P.BEAM.y0, BED.x0 > 0.2 && BED.x1 - BED.x0 > 1.4 && BED.z1 < WARDROBE.z0, TABLE.x + TABLE.w / 2 < W, WARDROBE.z1 <= KITCHEN.ret + 1e-9, DOOR.x0 > KITCHEN.fridge[1] && DOOR.x1 < W, TV.z > P.SIDE.z0 && TV.z < P.SIDE.z1];
-  ok('the plan holds together: the window under the soffit, the bed along the left wall short of the wardrobe, the table against the right wall, the kitchenette in an L at the end, the door at its right, the television over the side table', lay.every(Boolean), lay.map(v => (v ? 'y' : 'n')).join(''));
+  ok('views.cua stands just inside the door and looks into the room, towards the window', Math.abs(cua[0] - (DOOR.x0 + DOOR.x1) / 2) < 0.3 && DD - cua[2] > 0.5 && DD - cua[2] < 1.4 && (h < 45 || h > 315), `${(DD - cua[2]).toFixed(2)} m in from the door, heading ${h}°`);
+  const lay = [WIN.y1 <= SOFFIT.y0 && AC.y1 <= SOFFIT.y0 && AC.x1 < WIN.x0,
+    BED.x0 < 0.2 && BED.x1 - BED.x0 > 1.85 && BED.z1 - BED.z0 > 1.4 && DESK.x0 - BED.x1 > 0.6 && BED.z1 < WARDROBE.z0,
+    SHELF.z1 < BED.z0 && CASE.z1 < BED.z0, WARDROBE.z1 <= KITCHEN.ret + 1e-9,
+    KITCHEN.fridge.x1 <= CORR.x0 && DOOR.x0 > CORR.x0 && DOOR.x1 < W && DD - DK > 1.2,
+    TV.z > DESK.z0 && TV.z < DESK.z1, TABLE.x1 <= W && TABLE.z0 > DESK.z1];
+  ok('the plan holds together: the window and the air conditioner under the soffit, the bed\'s head towards the left wall (the folded chair in the gap) with a way past its foot, the shelf and the suitcase between it and the window, the wardrobe then the kitchenette along the left wall, the corridor to the door beside the fridge, the television over the desk, the table after it', lay.every(Boolean), lay.map(v => (v ? 'y' : 'n')).join(''));
   fs.unlinkSync(file);
 }
 
@@ -49,16 +53,16 @@ const open = (vp, mobile, more = {}) => openPage(browser, { ...vp, mobile, place
   await page.evaluate(() => window.__world.hideIntro());
   const S = await page.evaluate(() => window.__world.solids().map(s => [s.x0, s.x1, s.z0, s.z1, s.y0, s.y1].map(v => +v.toFixed(3))));
   const box = (x0, x1, z0, z1) => S.find(s => near(s[0], x0) && near(s[1], x1) && near(s[2], z0) && near(s[3], z1));
-  const walls = { left: S.some(s => near(s[1], 0) && s[3] - s[2] > D - 0.5), right: S.some(s => near(s[0], W) && s[3] - s[2] > D - 0.5), door: S.some(s => near(s[2], D) && s[1] - s[0] > 2) && S.some(s => near(s[2], D + DOOR.recess)), window: S.some(s => near(s[3], 0) && s[5] > H - 0.01) };
-  ok('the room is as wide and as deep as the plan has it, walled all round', Object.values(walls).every(Boolean), `${W} × ${D} m, ${H} m high; walls found: ${Object.entries(walls).filter(e => e[1]).map(e => e[0]).join(' ')}`);
-  ok('the bed, the wardrobe, the kitchenette and the table stand where the plan says', !!box(BED.x0, BED.x1, BED.z0, BED.z1) && !!box(0, WARDROBE.x1, WARDROBE.z0, WARDROBE.z1) && !!box(0, KITCHEN.x1, D - KITCHEN.depth, D) && !!box(TABLE.x - TABLE.w / 2, TABLE.x + TABLE.w / 2, TABLE.z - TABLE.l / 2, TABLE.z + TABLE.l / 2), `${S.length} solids`);
+  const walls = { left: S.some(s => near(s[1], 0) && s[3] - s[2] > DK - 0.5), right: S.some(s => near(s[0], W) && s[3] - s[2] > DD - 0.5), kitchen: S.some(s => near(s[2], DK) && s[1] - s[0] > 2), corridor: S.some(s => near(s[1], CORR.x0) && s[3] - s[2] > DD - DK - 0.1), door: S.some(s => near(s[2], DD) && s[0] < DOOR.x0) && S.some(s => near(s[2], DD) && s[1] > DOOR.x1), window: S.some(s => near(s[3], 0) && s[5] > H - 0.01) };
+  ok('the room is as wide and as deep as the plan has it, walled all round, the corridor to the door along its right wall', Object.values(walls).every(Boolean), `${W} × ${DK} m and the corridor to ${DD} m, ${H} m high; walls found: ${Object.entries(walls).filter(e => e[1]).map(e => e[0]).join(' ')}`);
+  ok('the bed, the wardrobe, the kitchenette, the desk and the table stand where the plan says', !!box(BED.x0, BED.x1, BED.z0, BED.z1) && !!box(0, WARDROBE.x1, WARDROBE.z0, WARDROBE.z1) && !!box(0, KITCHEN.retX, KITCHEN.ret, DK) && !!box(0, KITCHEN.run, DK - KITCHEN.depth, DK) && !!box(DESK.x0, DESK.x1, DESK.z0, DESK.z1) && !!box(TABLE.x0, TABLE.x1, TABLE.z0, TABLE.z1), `${S.length} solids`);
 
   /* the bright dots and their cards */
   const hot = await page.evaluate(() => window.__world.hot());
-  const ids = hot.map(h => h.id), need = ['ra-ngoai', 'cua-so', 'ban', 'tivi', 'giuong'];
-  ok('the bright dots: the door, the window, his table, the television, the bed', need.every(id => ids.includes(id)) && ids.length === need.length, ids.join(' '));
+  const ids = hot.map(h => h.id), need = ['ra-ngoai', 'cua-so', 'ban', 'tivi', 'giuong', 'bep'];
+  ok('the bright dots: the door, the window, his table, the television, the bed, the kitchenette', need.every(id => ids.includes(id)) && ids.length === need.length, ids.join(' '));
   const out = hot.find(h => h.id === 'ra-ngoai');
-  ok('the dot on the door: `ra-ngoai`, half a metre round, on the door', out && out.r === 0.5 && out.pos[0] > DOOR.x0 && out.pos[0] < DOOR.x1 && Math.abs(D + DOOR.recess - out.pos[2]) < 0.2 && out.pos[1] > 1 && out.pos[1] < 1.7, out ? `at ${out.pos.map(v => v.toFixed(2)).join(', ')}` : 'missing');
+  ok('the dot on the door: `ra-ngoai`, half a metre round, on the door', out && out.r === 0.5 && out.pos[0] > DOOR.x0 && out.pos[0] < DOOR.x1 && Math.abs(DD - out.pos[2]) < 0.2 && out.pos[1] > 1 && out.pos[1] < 1.7, out ? `at ${out.pos.map(v => v.toFixed(2)).join(', ')}` : 'missing');
   const cards = [];
   for (const id of need.filter(i => i !== 'ra-ngoai')) { await page.evaluate(i => window.__world.card(i), id); cards.push(await page.evaluate(() => ({ on: document.getElementById('card').classList.contains('on'), t: document.getElementById('card-t').textContent, n: document.getElementById('card-b').children.length }))); await page.evaluate(() => document.querySelector('#card [data-close]').click()); }
   ok('every dot but the door opens a card that says something', cards.every(c => c.on && c.t.length > 2 && c.n >= 1), cards.map(c => c.t).join(' · '));
@@ -73,7 +77,7 @@ const open = (vp, mobile, more = {}) => openPage(browser, { ...vp, mobile, place
   while (q.length) { const [i, j] = q.pop(); for (const [a, c] of [[i + 1, j], [i - 1, j], [i, j + 1], [i, j - 1]]) { if (a < 0 || c < 0 || a >= nx || c >= nz) continue; const k = a * nz + c; if (!free[k] || seen[k]) continue; seen[k] = 1; q.push([a, c]); } }
   const reach = (x, z, r = 0) => { const n = Math.ceil(r / step); const [i, j] = cell(x, z); for (let a = i - n; a <= i + n; a++) for (let c = j - n; c <= j + n; c++) { if (a < 0 || c < 0 || a >= nx || c >= nz) continue; if (seen[a * nz + c] && Math.hypot(B.x0 + a * step - x, B.z0 + c * step - z) <= r + 1e-9) return true; } return false; };
   const lost = Object.entries(VIEWS).filter(([, v]) => !reach(v.pose[0], v.pose[2], 0.2)).map(e => e[0]);
-  ok('from the door the walker gets to every view: the window, the bed, the table, the television', seen[si * nz + sj] === 1 && lost.length === 0, lost.length ? 'cut off: ' + lost.join(', ') : `${(seen.reduce((a, b) => a + b, 0) * step * step).toFixed(1)} m² of floor to walk on`);
+  ok('from the door the walker gets to every view: the window, the bed, the table, the television, the kitchenette', seen[si * nz + sj] === 1 && lost.length === 0, lost.length ? 'cut off: ' + lost.join(', ') : `${(seen.reduce((a, b) => a + b, 0) * step * step).toFixed(1)} m² of floor to walk on`);
   const far = hot.filter(h => !reach(h.pos[0], h.pos[2], 1.5)).map(h => h.id);
   ok('and comes within reach of every bright dot', far.length === 0, far.length ? 'out of reach: ' + far.join(', ') : `${hot.length} dots, each within 1.5 m of somewhere he can stand`);
 
