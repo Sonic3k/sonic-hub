@@ -1,11 +1,11 @@
 # Color Riddle
 
 A game for learning what colours are called. Read a name and pick its paint, or look at a paint and find its name: from
-red and blue to verdigris and puce, in three tins of watercolour.
+red and blue to verdigris and puce: 114 paints in three tins of watercolour.
 
-- **Everyday**: red, pink, navy, turquoise. **Wardrobe**: taupe, burgundy, blush, sage, the names clothes and paint
-  shops use. **Rare**: verdigris, puce, isabelline, eigengrau. Each tin has rows of six pans, and a row is a sitting of
-  about seventeen questions.
+- **Everyday**: red, pink, cyan, turquoise, the names that everybody knows. **Wardrobe**: taupe, burgundy, jade, sage,
+  the names clothes and paint shops use, a family of colours to a row. **Rare**: verdigris, puce, isabelline, eigengrau.
+  Each tin has rows of six pans (five, eight and six rows), and a row is a sitting of about seventeen questions.
 - **Both ways round**: from the name to the pan, and from the colour to the label.
 - **Harder than that**: four pans that are nearly the same, one of them right; a name printed in another colour's ink;
   a wash that gets stronger drop by drop; a sheet of swatches with the names on already, one of them wrong; six labels
@@ -54,8 +54,12 @@ A wash is drawn so that its middle is the colour itself; only the edge and the b
 pale for the page (ivory, cosmic latte) is laid over a strip of toned paper.
 
 To add a paint: a line in `src/10-names.js` (rows are six), a drawing in `src/35-sketches.js`. `npm test` says if it is
-too near another in its row, or has no drawing. To add a picture: its places in `src/75-pictures.js`, the furthest back
-first, each with the paint it wants and where its name stands.
+too near another in its row, or has no drawing. Which tin it goes in is a matter of how many people use the name, not of
+how hard the colour is to see; a survey of them, the most used first, is at <https://xkcd.com/color/rgb/>. What a player
+knows is kept by paint, so paints and rows can change places without anyone losing anything.
+
+To add a picture: its places in `src/75-pictures.js`, the furthest back first, each with the paint it wants and where its
+name stands.
 
 The typefaces are League Spartan and Josefin Sans, both under the SIL Open Font License 1.1. Everything drawn is this
 game's own.

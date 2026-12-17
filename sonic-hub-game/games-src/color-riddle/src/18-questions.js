@@ -28,7 +28,7 @@ const Ask = (() => {
   /** the questions of one sitting with a row of six */
   function row(key, mem, r, now) {
     const ids = ROWS[key], box = paintOf(ids[0]).box, pool = PAINTS.filter(p => p.box <= box && (p.box === box || mem.level(p.id) > 0)), order = shuffle([...ids], r).sort((a, b) => Math.sign(mem.level(a)) - Math.sign(mem.level(b))), q = [], lv = {}; ids.forEach(i => { lv[i] = mem.level(i); });
-    const add = (kind, id, o = {}) => { q.push({ kind, id, ...o }); lv[id]++; }, twist = { first: 'ink', everyday: 'ink', light: 'drop', plain: 'near', reds: 'near', pinks: 'drop', purples: 'mix', greens: 'near', earths: 'mix', blues: 'near', coppers: 'drop', scarlets: 'near', odd: 'ink', oddest: 'drop' }[key];
+    const add = (kind, id, o = {}) => { q.push({ kind, id, ...o }); lv[id]++; }, twist = { first: 'ink', everyday: 'ink', screens: 'drop', light: 'ink', heard: 'drop', reds: 'near', oranges: 'mix', pinks: 'drop', purples: 'mix', blues: 'ink', greens: 'near', field: 'drop', cloth: 'near', earths: 'mix', oldblues: 'near', coppers: 'drop', scarlets: 'near', odd: 'ink', oddest: 'drop' }[key];
     order.forEach((id, i) => { add(i % 3 === 2 && box === 0 ? 'name' : 'pick', id, { fresh: !mem.level(id) }); if (i >= 1) add(i % 2 ? 'name' : 'pick', order[i - 1]); }); add('name', order[5]);
     const t = shuffle([...ids], r); add(twist, t[0]); add('stray', t[1]); add(twist, t[2]); if (box) add('near', t[3]); q.push({ kind: 'labels', ids: shuffle([...ids], r) });
     return q.map((x, i) => x.ids ? x : dress(x, x.kind === 'stray' ? ids : pool, mem, r, Math.min(4, Math.max(x.fresh ? 0 : 1, mem.level(x.id) + (i > 8 ? 1 : 0)))));

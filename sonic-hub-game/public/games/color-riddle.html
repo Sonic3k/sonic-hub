@@ -87,10 +87,10 @@ button, canvas, .screen { -webkit-user-select: none; user-select: none; -webkit-
 #box, #chart, #art { overflow: hidden auto; -webkit-overflow-scrolling: touch; padding: 2px max(10px, var(--right)) calc(20px + var(--end)) max(10px, var(--left)); overscroll-behavior: contain; }
 .cover { position: relative; margin: 4px 4px 16px; padding: 20px 14px 18px; background-color: var(--paper); background-size: 225px; box-shadow: 0 1px 2px rgba(50, 36, 18, .4), 0 12px 22px -8px rgba(50, 36, 18, .5); text-align: center; } .cover .tape { top: 11px; } .cover .tape.l { left: -27px; } .cover .tape.r { right: -27px; }
 .cover h1 { margin: 0 0 12px; min-height: 1.25em; font: 700 clamp(44px, 13.500vw, 84px)/1 'League Spartan', sans-serif; display: flex; flex-wrap: wrap; justify-content: center; column-gap: .24em; row-gap: 0; } .cover h1 span { display: flex; } .cover h1 canvas + canvas { margin-left: -8px; } .cover h1 .label { display: inline-grid; align-self: center; margin-top: -.1em; padding: .2em .34em .06em; border-radius: .17em; transform: rotate(-2.5deg); } .cover h1 .label b { font: 600 .8em/1 'League Spartan', sans-serif; letter-spacing: -.01em; }
-.ways { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; max-width: 340px; margin: 0 auto; } .way { padding: 12px 12px 8px; transition: transform .14s; } .way.day, .way:only-child { grid-column: 1 / -1; } .way b { font-size: 20px; } .way small { white-space: normal; text-wrap: balance; line-height: 1.2; max-width: 210px; } .way:active { transform: scale(.97); } .way.day { background: linear-gradient(175deg, #2f2a27, #211d1a); color: #fffdf6; } .way.day small { color: #cfc6b8; }
+.ways { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; max-width: 340px; margin: 0 auto; } .way { padding: 12px 12px 8px; transition: transform .14s; } .way.day, .way:only-child { grid-column: 1 / -1; } .way b { font-size: 20px; white-space: normal; text-wrap: balance; } .way small { white-space: normal; text-wrap: balance; line-height: 1.2; max-width: 210px; } .way:active { transform: scale(.97); } .way.day { background: linear-gradient(175deg, #2f2a27, #211d1a); color: #fffdf6; } .way.day small { color: #cfc6b8; }
 .tins { display: grid; gap: 16px; grid-template-columns: minmax(0, 1fr); align-items: start; max-width: 1180px; margin: 0 auto; } .tin-box { padding: 9px 10px 11px; border-radius: 20px; background: linear-gradient(150deg, #45474e, #1b1c1f 24%, #2b2c31); box-shadow: inset 0 1px 0 #7d8088, inset 0 -2px 3px #0c0c0e, 0 10px 20px -6px rgba(40, 28, 10, .65), 0 2px 4px rgba(40, 28, 10, .4); }
 .tin-box h2 { display: inline-block; margin: -2px 0 8px 2px; padding: 7px 16px 3px; font: 600 19px/1.2 'Josefin Sans', sans-serif; background: linear-gradient(90deg, #f3e7c4, #ecddb4); color: #3a3026; rotate: -1deg; box-shadow: 0 1px 2px rgba(0, 0, 0, .5); } .rows { display: grid; gap: 5px; padding: 7px; border-radius: 12px; background: linear-gradient(160deg, #d6d0c3, #f8f6f0 62%); box-shadow: inset 0 3px 7px rgba(0, 0, 0, .45), inset 0 0 0 1px rgba(0, 0, 0, .2); }
-.row { display: grid; grid-template-columns: clamp(78px, 24%, 104px) minmax(0, 1fr); align-items: center; gap: 6px; padding: 4px 4px 4px 8px; border-radius: 10px; text-align: left; transition: background .15s; } .row canvas { width: 100%; height: 44px; } .row-name { font-weight: 600; font-size: 15.500px; line-height: 1.12; padding-top: 4px; } .row:active { background: rgba(60, 45, 25, .14); } @media (hover: hover) { .row:hover { background: rgba(60, 45, 25, .1); } } .row.next-up { background: #fffefb; box-shadow: 0 0 0 1px rgba(70, 55, 40, .16), 0 2px 5px rgba(50, 36, 18, .25); }
+.row { display: grid; grid-template-columns: clamp(87px, 24%, 104px) minmax(0, 1fr); align-items: center; gap: 6px; padding: 4px 4px 4px 8px; border-radius: 10px; text-align: left; transition: background .15s; } .row canvas { width: 100%; height: 44px; } .row-name { font-weight: 600; font-size: 15.500px; line-height: 1.12; padding-top: 4px; } .row:active { background: rgba(60, 45, 25, .14); } @media (hover: hover) { .row:hover { background: rgba(60, 45, 25, .1); } } .row.next-up { background: #fffefb; box-shadow: 0 0 0 1px rgba(70, 55, 40, .16), 0 2px 5px rgba(50, 36, 18, .25); }
 @media (min-width: 860px) { .tins { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 22px; } .cover { max-width: 1180px; margin: 6px auto 24px; padding: 22px; } .cover h1 { font-size: clamp(58px, 7.500vw, 96px); } .ways { display: flex; justify-content: center; max-width: none; } .way { padding: 12px 22px 8px; min-width: 210px; } }
 
 @media (orientation: landscape) and (max-height: 480px) { .cover { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 18px; padding: 12px 44px 10px; } .cover h1 { margin: 0; font-size: 54px; justify-content: flex-start; } .ways { max-width: 320px; } .tins { grid-template-columns: repeat(2, minmax(0, 1fr)); } .tin-box:nth-child(3) { grid-column: 2; grid-row: 1 / span 2; } }
@@ -598,7 +598,7 @@ const Words = (() => {
     pick: 'Which paint is it?', name: 'What is it called?', near: 'All four say they are {name}. One of them is.', ink: 'Read the word. Never mind the ink.', drop: 'It gets stronger drop by drop. Name it as soon as you can.', stray: 'One of these labels is wrong. Which one?', fine: '{name} is right.', labels: 'The labels came off. Put them all back.', mix: 'Mix {name} from memory.', mixHow: 'Touch the colours below.', quarrel: 'You keep mixing these two up. Sort them out.',
     isnt: 'That is {took}.', differs: '{name} is {how}.', near2: 'Not quite: that one is {how}.', one: 'This one, then.', tooSoon: 'after {n} drops', tooSoon1: 'after one drop', done: 'Done', next: 'Next', match: '{n}% {name}', check: '{n} of {m} right. Those that fell off are wrong.', checked: 'All six back on.', tapLabel: 'Tap a label, then its pan.',
     lighter: 'lighter', darker: 'darker', stronger: 'more vivid', greyer: 'greyer', redder: 'redder', oranger: 'more orange', yellower: 'yellower', greener: 'greener', bluer: 'bluer', purpler: 'more purple', pinker: 'pinker', and: ' and ', tlighter: 'too light', tdarker: 'too dark', tstronger: 'too bright', tgreyer: 'too grey', tredder: 'too red', toranger: 'too orange', tyellower: 'too yellow', tgreener: 'too green', tbluer: 'too blue', tpurpler: 'too purple', tpinker: 'too pink',
-    box0: 'Everyday', box1: 'Wardrobe', box2: 'Rare', row: { first: 'The first six', everyday: 'Around the house', light: 'Light and dark', plain: 'Plain cloth', reds: 'Reds', pinks: 'Pinks', purples: 'Purples', greens: 'Greens', earths: 'Earths', blues: 'Blues', coppers: 'Cold greens', scarlets: 'Old reds', odd: 'Oddities', oddest: 'Odder still' },
+    box0: 'Everyday', box1: 'Wardrobe', box2: 'Rare', row: { first: 'The first six', everyday: 'Around the house', screens: 'Screens and printers', light: 'Dark and light', heard: 'Heard every day', reds: 'Reds', oranges: 'Oranges', pinks: 'Pinks', purples: 'Purples', blues: 'Blues', greens: 'Greens', field: 'Field and spice', cloth: 'Cloth', earths: 'Earths', oldblues: 'Old blues', coppers: 'Cold greens', scarlets: 'Old reds', odd: 'Oddities', oddest: 'Odder still' },
     right: '{n} of {m} right first time', more: 'On to: {row}', again: 'Again', home: 'Back to the box', mixed: 'You took these for each other', day: 'Today’s dozen', dayText: 'The ones you are about to forget.', dayNone: 'Nothing due. Come back later, or practise anyway.', chart: 'My colour chart', art: 'Pictures', artText: 'Names where the numbers would be.', start: 'Start', whoTitle: 'Who is painting?', yourName: 'Your name', remove: 'Remove {name}?', full: 'Three painters is all there is room for.', filled: '{n} of {m} known', say: 'Hear it', often: 'Often mixed up with', close: 'Close', picHow: 'Take a paint, then touch the place with its name.', picLoad: 'Take a paint first.', picNew: '{m} places to paint', picDone: 'Best so far: {n} of {m}',
   };
   const t = (k, o = {}) => { let s = k.split('.').reduce((a, b) => a && a[b], W); if (s === undefined) s = k; return String(s).replace(/\{(\w+)\}/g, (m, n) => o[n] === undefined ? m : o[n]); };
@@ -606,11 +606,14 @@ const Words = (() => {
 })();
 const t = Words.t;
 
-/* The paints, in three boxes, six to a row. A hex that the common references agree on, moved only as far as
-   it takes to tell the names apart; how it is said, where that is not plain; and one true thing about the name. What goes
-   with each is drawn in 35-sketches.js. */
+/* The paints, in three boxes, six to a row. The first box has the names that everybody knows, the second those of clothes
+   and rooms, a family of colours to a row, the third the strange ones. A hex that the common references agree on, moved only
+   as far as it takes to tell the names apart; how it is said, where that is not plain; and one true thing about the name.
+   What goes with each is drawn in 35-sketches.js. */
 const BOXES = [
-  { key: 'basic', rows: ['first', 'everyday', 'light'] }, { key: 'dress', rows: ['plain', 'reds', 'pinks', 'purples', 'greens'] }, { key: 'rare', rows: ['earths', 'blues', 'coppers', 'scarlets', 'odd', 'oddest'] },
+  { key: 'basic', rows: ['first', 'everyday', 'screens', 'light', 'heard'] },
+  { key: 'dress', rows: ['reds', 'oranges', 'pinks', 'purples', 'blues', 'greens', 'field', 'cloth'] },
+  { key: 'rare', rows: ['earths', 'oldblues', 'coppers', 'scarlets', 'odd', 'oddest'] },
 ];
 const PAINTS = [], ROWS = {};
 {
@@ -631,53 +634,93 @@ const PAINTS = [], ROWS = {};
     ['grey', 'Grey', '#8c8f92', '', 'Grey with an e in England, gray with an a in America.'],
     ['gold', 'Gold', '#e6b422', '', 'Gold and yellow share a root that meant to shine.'],
   ]);
+  row('screens', [
+    ['cyan', 'Cyan', '#00d4ee', 'SY-an', 'Greek for dark blue. One of the four inks in a printer, with magenta, yellow and black.'],
+    ['magenta', 'Magenta', '#cc0e7c', 'muh-JEN-tuh', 'A dye named for the battle of Magenta, in Italy, in 1859.'],
+    ['lime', 'Lime', '#8fe01a', '', 'The fruit. Sharper than green.'],
+    ['violet', 'Violet', '#7a4ec7', 'VY-uh-lit', 'A small woodland flower. Bluer than purple.'],
+    ['turquoise', 'Turquoise', '#3ccfc0', 'TUR-kwoyz', 'French for “Turkish”. The stone came from Persia, by way of Turkey.'],
+    ['silver', 'Silver', '#c2c6cb', '', 'The metal. Only one English word rhymes with it: chilver, a ewe lamb.'],
+  ]);
   row('light', [
     ['navy', 'Navy', '#1b2a55', 'NAY-vee', 'The coats of British naval officers, since 1748.'],
     ['skyblue', 'Sky Blue', '#87ceeb', '', 'A clear sky by day. It pales towards the edge, and is bluest when you stand with the sun at your back.'],
-    ['lime', 'Lime', '#8fe01a', '', 'The fruit. Sharper than green.'],
-    ['violet', 'Violet', '#7a4ec7', 'VY-uh-lit', 'A small woodland flower. Bluer than purple.'],
-    ['cream', 'Cream', '#fff1c4', '', 'What rises to the top of the milk.'],
-    ['turquoise', 'Turquoise', '#3ccfc0', 'TUR-kwoyz', 'French for “Turkish”. The stone came from Persia, by way of Turkey.'],
+    ['maroon', 'Maroon', '#6e1a1a', 'muh-ROON', 'From marron, French for chestnut. There is brown in it.'],
+    ['rose', 'Rose', '#e0607c', '', 'The flower. In French, its name is simply the word for pink.'],
+    ['forest', 'Forest Green', '#1f5c2c', '', 'Pine woods from a distance. American marines have dressed in it since 1912.'],
+    ['mint', 'Mint', '#98e8c4', '', 'The herb, though the colour is paler and milkier than any of its leaves.'],
   ]);
-  row('plain', [
+  row('heard', [
+    ['teal', 'Teal', '#00757a', 'teel', 'A small duck. The stripe past its eye is this colour.'],
+    ['olive', 'Olive', '#72701f', 'OL-iv', 'The ones picked before they turn black.'],
+    ['cream', 'Cream', '#fff1c4', '', 'What rises to the top of the milk.'],
     ['beige', 'Beige', '#decba4', 'bayzh', 'French for wool as it comes off the sheep, never dyed.'],
-    ['camel', 'Camel', '#c19a6b', '', 'The animal, by way of the coat woven from its hair.'],
-    ['khaki', 'Khaki', '#a99c6f', 'KAH-kee', 'Urdu for dusty. Soldiers in India dyed their white uniforms the colour of the road.'],
-    ['taupe', 'Taupe', '#8a7a6e', 'tohp', 'French for mole. Look at the fur: brown and grey at once.'],
-    ['charcoal', 'Charcoal', '#3b4147', 'CHAR-kohl', 'Wood burnt without air. Softer than black.'],
-    ['ivory', 'Ivory', '#fffceb', 'EYE-vuh-ree', 'Elephant tusk: a white with a little warmth in it.'],
+    ['tan', 'Tan', '#d1b189', '', 'Crushed oak bark is called tan. It turns hides into leather, and leaves them this colour.'],
+    ['peach', 'Peach', '#ffc59b', '', 'The Romans said “Persian apple”. Peach is what is left of “Persian”.'],
   ]);
   row('reds', [
     ['burgundy', 'Burgundy', '#7a1230', 'BUR-gun-dee', 'The red wine of Burgundy, in France. There is purple in it.'],
-    ['maroon', 'Maroon', '#6e1a1a', 'muh-ROON', 'From marron, French for chestnut. There is brown in it.'],
+    ['wine', 'Wine', '#723539', '', 'Red wine, that is. French and German call the same colour bordeaux.'],
     ['crimson', 'Crimson', '#c8143c', 'KRIM-zun', 'From kermes, a tiny insect that was crushed for dye.'],
     ['scarlet', 'Scarlet', '#f42a1e', 'SKAR-lit', 'It was a cloth before it was a colour: the dearest wool there was.'],
+    ['brick', 'Brick Red', '#aa3829', '', 'Clay goes into the kiln grey or brown. The iron in it turns this red in the heat.'],
+    ['raspberry', 'Raspberry', '#b5174e', 'RAZ-berry', 'The berry. To blow a raspberry is to stick out your tongue and make a rude noise.'],
+  ]);
+  row('oranges', [
     ['rust', 'Rust', '#bd4a14', '', 'Iron left out in the rain.'],
     ['terracotta', 'Terracotta', '#cf6e4e', 'terr-uh-KOT-uh', 'Italian for baked earth.'],
+    ['burntorange', 'Burnt Orange', '#d25a00', '', 'Orange on its way to brown, which is only a dark orange itself.'],
+    ['tangerine', 'Tangerine', '#fb8642', 'tan-juh-REEN', 'The small orange that was shipped from Tangier, in Morocco.'],
+    ['apricot', 'Apricot', '#f6bb81', 'AY-pri-kot', 'From the Latin for “early ripe”, by way of Greek, Arabic and the languages of Spain.'],
+    ['copper', 'Copper', '#b87333', '', 'Named after Cyprus, where the Romans dug it up. The Statue of Liberty was this colour when new.'],
   ]);
   row('pinks', [
     ['blush', 'Blush', '#ebb8b0', '', 'What a cheek does when it is paid a compliment.'],
-    ['peach', 'Peach', '#ffc59b', '', 'The Romans said “Persian apple”. Peach is what is left of “Persian”.'],
+    ['dustyrose', 'Dusty Rose', '#c58a8c', '', 'Rose with some grey in it, as if the dust had settled. Also sold as old rose.'],
+    ['hotpink', 'Hot Pink', '#ff4aa2', '', 'In 1937 the designer Elsa Schiaparelli put her scent in a box of it, and called it shocking.'],
     ['salmon', 'Salmon', '#f69284', 'SAM-un', 'The fish gets its pink from the shrimps it eats. The l is silent.'],
     ['coral', 'Coral', '#ff6442', 'KOR-ul', 'Red coral from the Mediterranean, worn as beads for luck.'],
     ['fuchsia', 'Fuchsia', '#de22b8', 'FYOO-shuh', 'A flower named after Dr Fuchs. That is why the s comes after the ch.'],
-    ['magenta', 'Magenta', '#cc0e7c', 'muh-JEN-tuh', 'A dye named for the battle of Magenta, in Italy, in 1859.'],
   ]);
   row('purples', [
     ['lavender', 'Lavender', '#ae9fe6', 'LAV-in-der', 'The flower in the linen cupboard. It leans to blue.'],
     ['lilac', 'Lilac', '#d0a4d2', 'LY-luk', 'From the Persian for bluish, although it leans to pink.'],
     ['mauve', 'Mauve', '#a9759a', 'mohv', 'French for mallow. In 1856 a boy of eighteen, after a cure for malaria, made the dye: a much stronger purple.'],
     ['plum', 'Plum', '#74335f', '', 'The skin of a ripe one.'],
-    ['indigo', 'Indigo', '#3a2a8c', 'IN-dig-oh', 'Greek for “the Indian stuff”. It still dyes jeans.'],
+    ['orchid', 'Orchid', '#cc70d0', 'OR-kid', 'The flower, named in Greek for its two round roots: the word meant testicle.'],
+    ['eggplant', 'Eggplant', '#45193f', '', 'At first the name was only for a white kind, the shape and size of an egg.'],
+  ]);
+  row('blues', [
+    ['royalblue', 'Royal Blue', '#2b48d8', '', 'The story goes that a mill in Somerset made it for a dress for Queen Charlotte, and won the prize.'],
+    ['babyblue', 'Baby Blue', '#a9d6f5', '', 'In 1918 an American trade paper advised blue for girls, and pink for boys.'],
     ['denim', 'Denim', '#41679a', 'DEN-im', 'Serge de Nîmes: cloth from Nîmes, in France.'],
+    ['indigo', 'Indigo', '#3a2a8c', 'IN-dig-oh', 'Greek for “the Indian stuff”. It still dyes jeans.'],
+    ['steelblue', 'Steel Blue', '#4a7fae', '', 'Polished steel goes blue at about 300 °C. The hands of fine watches are made that way.'],
+    ['midnight', 'Midnight Blue', '#16163f', '', 'By lamplight it looks blacker than black. That is why some dinner jackets are made in it.'],
   ]);
   row('greens', [
-    ['teal', 'Teal', '#00757a', 'teel', 'A small duck. The stripe past its eye is this colour.'],
-    ['mint', 'Mint', '#98e8c4', '', 'The herb, though the colour is paler and milkier than any of its leaves.'],
     ['sage', 'Sage', '#9baa86', 'sayj', 'The herb. A green with dust on it.'],
-    ['olive', 'Olive', '#72701f', 'OL-iv', 'The ones picked before they turn black.'],
     ['emerald', 'Emerald', '#0aa06e', 'EM-uh-ruld', 'The stone. Cleopatra could not get enough of them.'],
+    ['jade', 'Jade', '#47af8f', '', 'Spanish for “stone of the side”. Held there, it was thought to cure the kidneys.'],
+    ['seafoam', 'Seafoam', '#80d4b8', '', 'Foam is white. This is the water just under it, where the wave breaks.'],
+    ['pistachio', 'Pistachio', '#93c572', 'pi-STASH-ee-oh', 'The nut. It is chlorophyll that makes it green, as in a leaf.'],
+    ['moss', 'Moss', '#7f8f4d', '', 'A plant without roots. It drinks through its leaves.'],
+  ]);
+  row('field', [
+    ['sand', 'Sand', '#dbc489', '', 'Most sand is quartz, as clear as glass. A little rust on the grains gives it this colour.'],
+    ['khaki', 'Khaki', '#a99c6f', 'KAH-kee', 'Urdu for dusty. Soldiers in India dyed their white uniforms the colour of the road.'],
     ['mustard', 'Mustard', '#c79a1b', 'MUSS-terd', 'Crushed seeds and vinegar. Duller than gold.'],
+    ['caramel', 'Caramel', '#af6f09', 'KARR-uh-mel', 'Sugar, heated until it turns brown. The chewy sweets have milk and butter in them too.'],
+    ['chocolate', 'Chocolate', '#4a2a1a', 'CHOK-lit', 'For most of its history it was a drink. Fry’s of Bristol sold an early bar for eating in 1847.'],
+    ['armygreen', 'Army Green', '#4b5320', '', 'Armies once dressed in bright red and blue. Then rifles began to hit from further off.'],
+  ]);
+  row('cloth', [
+    ['ivory', 'Ivory', '#fffceb', 'EYE-vuh-ree', 'Elephant tusk: a white with a little warmth in it.'],
+    ['champagne', 'Champagne', '#f6e3c5', 'sham-PAYN', 'The wine, from the part of France that gave it its name. Its bubbles were first thought a fault.'],
+    ['camel', 'Camel', '#c19a6b', '', 'The animal, by way of the coat woven from its hair.'],
+    ['taupe', 'Taupe', '#8a7a6e', 'tohp', 'French for mole. Look at the fur: brown and grey at once.'],
+    ['slate', 'Slate', '#64757f', '', 'The stone of roofs and of school writing boards. Wipe it and you have a clean slate.'],
+    ['charcoal', 'Charcoal', '#3b4147', 'CHAR-kohl', 'Wood burnt without air. Softer than black.'],
   ]);
   row('earths', [
     ['ochre', 'Ochre', '#c98430', 'OH-ker', 'Earth with iron in it. People were grinding it a hundred thousand years ago.'],
@@ -687,7 +730,7 @@ const PAINTS = [], ROWS = {};
     ['russet', 'Russet', '#7d3a1e', 'RUSS-it', 'Rough country cloth first, then the rough brown apple.'],
     ['tawny', 'Tawny', '#b9652c', 'TAW-nee', 'The same word as tanned. Leather, lions and one kind of owl.'],
   ]);
-  row('blues', [
+  row('oldblues', [
     ['cobalt', 'Cobalt', '#0047ab', 'KOH-bawlt', 'From kobold, the goblin miners blamed for the ore that made them ill.'],
     ['cerulean', 'Cerulean', '#1588c4', 'suh-ROO-lee-un', 'From a Latin word for the blue of the sky.'],
     ['azure', 'Azure', '#2c8cff', 'AZH-er', 'From the Persian for lapis lazuli. On the way west the first l was taken for “the” and dropped.'],
@@ -791,7 +834,7 @@ const Ask = (() => {
   /** the questions of one sitting with a row of six */
   function row(key, mem, r, now) {
     const ids = ROWS[key], box = paintOf(ids[0]).box, pool = PAINTS.filter(p => p.box <= box && (p.box === box || mem.level(p.id) > 0)), order = shuffle([...ids], r).sort((a, b) => Math.sign(mem.level(a)) - Math.sign(mem.level(b))), q = [], lv = {}; ids.forEach(i => { lv[i] = mem.level(i); });
-    const add = (kind, id, o = {}) => { q.push({ kind, id, ...o }); lv[id]++; }, twist = { first: 'ink', everyday: 'ink', light: 'drop', plain: 'near', reds: 'near', pinks: 'drop', purples: 'mix', greens: 'near', earths: 'mix', blues: 'near', coppers: 'drop', scarlets: 'near', odd: 'ink', oddest: 'drop' }[key];
+    const add = (kind, id, o = {}) => { q.push({ kind, id, ...o }); lv[id]++; }, twist = { first: 'ink', everyday: 'ink', screens: 'drop', light: 'ink', heard: 'drop', reds: 'near', oranges: 'mix', pinks: 'drop', purples: 'mix', blues: 'ink', greens: 'near', field: 'drop', cloth: 'near', earths: 'mix', oldblues: 'near', coppers: 'drop', scarlets: 'near', odd: 'ink', oddest: 'drop' }[key];
     order.forEach((id, i) => { add(i % 3 === 2 && box === 0 ? 'name' : 'pick', id, { fresh: !mem.level(id) }); if (i >= 1) add(i % 2 ? 'name' : 'pick', order[i - 1]); }); add('name', order[5]);
     const t = shuffle([...ids], r); add(twist, t[0]); add('stray', t[1]); add(twist, t[2]); if (box) add('near', t[3]); q.push({ kind: 'labels', ids: shuffle([...ids], r) });
     return q.map((x, i) => x.ids ? x : dress(x, x.kind === 'stray' ? ids : pool, mem, r, Math.min(4, Math.max(x.fresh ? 0 : 1, mem.level(x.id) + (i > 8 ? 1 : 0)))));
@@ -996,6 +1039,36 @@ const SKETCHES = {
   falu: ['M22 34L22 62L78 62L78 34', 'M14 36L50 8L86 36', 'M62 17L62 8L70 8L70 23', 'M44 62L44 44L56 44L56 62', 'M28 42L38 42L38 52L28 52ZM62 42L72 42L72 52L62 52Z', '1.300:M33 42L33 52M28 47L38 47M67 42L67 52M62 47L72 47', 'M46 22L54 22L54 30L46 30Z', '1.200:M24 56L42 56M58 56L76 56', 'M4 64C20 60 80 60 96 65', '1.500:M8 62L10 48L12 62M88 62L90 46L93 62'],
   payne: ['M22 38C10 38 10 24 22 24C22 10 42 6 48 16C58 4 78 10 76 24C92 24 92 40 78 40C60 42 40 42 22 38Z', '1.600:M26 48L20 62M38 48L32 66M62 49L56 66M74 48L68 62', 'M50 40L42 54L50 53L44 68L60 48L52 49L56 40', '1.400:M32 26C34 20 40 18 44 20M60 22C64 18 70 20 71 25'],
   tyrian: ['M38 4C46 6 51 11 52 18C63 20 73 28 73 40C71 50 61 55 55 57C53 63 50 67 45 70C43 64 44 58 42 53C31 48 25 38 29 28C28 18 31 8 38 4Z', '1.600:M31 15C38 20 47 21 52 18M29 29C40 38 58 34 68 27', 'M53 36C62 35 68 41 63 48C58 53 49 52 47 46C46 41 48 37 53 36Z', '1.700:M31 22L18 15M28 33L13 33M32 43L18 50M40 51L30 62M52 16L62 5M62 21L75 11M72 32L88 27M71 45L86 52M62 54L72 66', '1.300:M40 8L46 0'],
+  cyan: ['M27 28L27 8L73 8L73 28', 'M24 50L14 50C12 50 11 49 11 47L11 33C11 30 13 28 16 28L84 28C87 28 89 30 89 33L89 47C89 49 88 50 86 50L76 50', 'M22 42L78 42L83 68L17 68Z', 'oM80 34a1.700 1.700 0 1 0 .1 0Z', 'oM73 34a1.700 1.700 0 1 0 .1 0Z', 'oM50 48C54 54 56 57 55.500 60C55 63 52.500 64.500 50 64.500S45 63 44.500 60C44 57 46 54 50 48Z', '1.400:M28 62L36 62M29 56L38 56M64 62L72 62M62 56L71 56', '1.400:M34 15L66 15M34 21L58 21'],
+  silver: ['M22 10C31 5 42 10 46 19C49 28 45 37 37 38C28 39 18 33 15 25C13 18 16 13 22 10Z', 'M44 33L80 63C84 66 90 62 87 57L47 27', '1.500:M20 22C21 17 25 14 30 14', '1.300:M74 55L80 50', '1.500:M74 12L74 26M67 19L81 19', '1.300:M88 34L88 42M84 38L92 38'],
+  rose: ['M50 37C40 37 33 30 33 20C34 12 41 6 50 6S66 12 67 20C67 30 60 37 50 37Z', '1.700:M52 21C49 22 47 18 50 16C55 14 59 19 57 24C53 30 43 28 42 20C42 12 51 8 58 11', '1.700:M33 20C38 22 44 28 50 37M67 20C62 23 56 29 50 37', 'M50 37C51 48 50 58 48 69', 'M50 52C42 44 32 44 25 48C32 56 42 58 50 52Z', 'M50 61C58 53 68 52 75 57C68 64 58 66 50 61Z', '1.200:M48 52L33 49M52 60L67 57', '1.500:M50.500 44L54 42'],
+  forest: ['M50 3L39 20L45 20L34 37L41 37L29 55L71 55L59 37L66 37L55 20L61 20Z', 'M46 55L46 66M54 55L54 66', 'M33 30L24 16L14 32L19 32L9 47L14 47L5 61L27 61', 'M67 30L76 16L86 32L81 32L91 47L86 47L95 61L73 61', '1.500:M22 61L22 66M78 61L78 66', '1.400:M4 68C20 65 36 69 50 67S80 66 96 68'],
+  tan: ['M32 5L57 5L58 33C66 39 78 41 86 47C90 51 91 56 89 61L28 61C27 52 31 44 31 34Z', 'M28 61L28 68L44 68L47 64L89 64L89 61', 'M32 13L57 13', '1.500:M57 18L47 20M57 24L47 26M58 30L47 32M63 36L54 39', '1.400:M75 42C71 48 72 55 75 61', '1.200:M36 18L36 44', 'oM61 45a1 1 0 1 0 .1 0Z', 'oM64 50a1 1 0 1 0 .1 0Z'],
+  wine: ['M28 8C20 26 20 46 28 64L72 64C80 46 80 26 72 8Z', 'M25 17L75 17M23 25L77 25M23 47L77 47M25 55L75 55', '1.300:M41 8C37 26 37 46 41 64M59 8C63 26 63 46 59 64', 'M50 31a5 5 0 1 0 .1 0Z', 'oM50 34a2 2 0 1 0 .1 0Z', 'M14 60L22 68M86 60L78 68'],
+  brick: ['M14 10L86 10L86 62L14 62Z', 'M14 23L86 23M14 36L86 36M14 49L86 49', 'M38 10L38 23M62 10L62 23M26 23L26 36M50 23L50 36M74 23L74 36M38 36L38 49M62 36L62 49M26 49L26 62M50 49L50 62M74 49L74 62', '1.100:M19 15L24 15M44 18L52 18M67 14L74 14M30 29L37 29M56 31L64 31M18 42L26 42M68 43L76 43M32 56L40 56M55 55L62 55'],
+  raspberry: ['1.800:M35 33a6.200 6.200 0 1 1 .1 0ZM45.500 33a6.200 6.200 0 1 1 .1 0ZM56 33a6.200 6.200 0 1 1 .1 0ZM66 33a6.200 6.200 0 1 1 .1 0ZM31 42.500a6.200 6.200 0 1 1 .1 0ZM41 42.500a6.200 6.200 0 1 1 .1 0ZM51 42.500a6.200 6.200 0 1 1 .1 0ZM61 42.500a6.200 6.200 0 1 1 .1 0ZM70 42.500a6.200 6.200 0 1 1 .1 0ZM36 52a6.200 6.200 0 1 1 .1 0ZM46 52a6.200 6.200 0 1 1 .1 0ZM56 52a6.200 6.200 0 1 1 .1 0ZM65.500 52a6.200 6.200 0 1 1 .1 0ZM42 61a6.200 6.200 0 1 1 .1 0ZM51 61a6.200 6.200 0 1 1 .1 0ZM60 61a6.200 6.200 0 1 1 .1 0ZM51 69a6 6 0 1 1 .1 0Z', 'M50 20C42 22 33 20 27 14C35 10 44 12 49 18C45.500 13 46 9 50 5C54 9 55 13 52 18C57 12 66 10 74 14C68 20 59 22 50 20Z', '1.200:M43 27.500a1.500 1.500 0 1 1 .1 0ZM58 36a1.500 1.500 0 1 1 .1 0ZM48 46a1.500 1.500 0 1 1 .1 0Z'],
+  burntorange: ['M51 2C53 14 70 22 72 40C73 53 63 61 50 61S27 53 28 40C29 31 35 27 37 18C41 22 43 26 45 29C48 20 47 10 51 2Z', '1.800:M50 33C53 39 60 43 60 50C60 56 55 60 50 60S40 56 40 50C40 44 47 40 50 33Z', 'M22 60C24 58 26 58 28 59L78 66C80 67 80 69 78 70', 'M78 60C76 58 74 58 72 59L22 66C20 67 20 69 22 70', '1.400:M20 34L14 31M80 34L86 31M76 20L81 14M24 20L19 14'],
+  tangerine: ['M50 18C66 18 76 28 76 41S65 64 50 64S24 54 24 41S34 18 50 18Z', '1.500:M50 18C40 27 37 52 45 63M50 18C60 27 63 52 55 63M50 18C33 25 28 44 33 57M50 18C67 25 72 44 67 57', 'M24 40C14 41 6 50 8 62C18 64 28 62 34 59', 'M76 40C86 41 94 50 92 62C82 64 72 62 66 59', 'M50 18C50 13 50 10 52 6', 'M51 11C56 2 68 0 76 4C72 13 61 17 51 11Z', 'oM14 55a1 1 0 1 0 .1 0Z', 'oM20 58a1 1 0 1 0 .1 0Z', 'oM84 56a1 1 0 1 0 .1 0Z', 'oM79 59a1 1 0 1 0 .1 0Z'],
+  apricot: ['M34 20C48 14 58 24 57 38C56 52 46 62 33 61C18 60 9 48 11 35C13 24 24 17 34 20Z', '1.600:M34 20C27 31 26 48 33 61', 'M34 20C35 15 37 12 40 9', 'M37 14C43 4 56 2 64 7C59 16 47 20 37 14Z', 'M57 34C66 24 84 26 90 38C94 50 86 62 73 64C62 65 53 60 50 53', '1.800:M74 37C81 37 85 43 83 49C80 55 71 57 66 52C62 47 66 38 74 37Z', '1.200:M73 41C70 44 70 49 73 52M78 41C76 44 76 48 78 51', '1.300:M18 38C18 32 21 28 25 26'],
+  copper: ['M15 30L64 30L62 57C62 61 59 63 55 63L24 63C20 63 17 61 17 57Z', 'M13 30C13 26 66 26 66 30', 'M65 34L93 27C97 26 98 31 94 33L64 41', 'oM69 35.500a1.200 1.200 0 1 0 .1 0Z', 'oM74 34.200a1.200 1.200 0 1 0 .1 0Z', '1.500:M28 20C24 15 32 11 28 4M40 20C36 15 44 11 40 4M52 20C48 15 56 11 52 4', '1.300:M23 37L25 55M29 37L30 50'],
+  dustyrose: ['M28 69C30 48 32 24 46 13C56 6 69 9 70 22', 'M70 22C61 22 55 29 56 39C58 49 64 55 70 55S82 49 84 39C85 29 79 22 70 22Z', '1.600:M56 37C62 41 67 46 70 55M84 37C78 41 73 46 70 55', '1.600:M63 24C61 33 66 39 71 38C76 36 78 30 76 24', 'M32 38C23 37 14 43 11 54C21 55 30 49 32 38Z', '1.200:M29 41C24 45 19 49 15 52', 'M60 67C64 61 72 62 75 66C71 70 64 71 60 67Z', 'M82 65C86 61 91 62 94 65C91 68 86 69 82 65Z', '1.500:M44 14L41 10'],
+  hotpink: ['M33 31L67 31C72 31 75 34 74 39L71 63C71 67 68 69 64 69L36 69C32 69 29 67 29 63L26 39C25 34 28 31 33 31Z', 'M42 31L42 23L58 23L58 31', 'M50 3C59 3 64 8 64 13S59 23 50 23S36 18 36 13S41 3 50 3Z', '1.600:M37 42L63 42L62 58L38 58Z', 'oM50 55.500C43 51 43 45 46.800 45C48.800 45 50 46.500 50 47.500C50 46.500 51.200 45 53.200 45C57 45 57 51 50 55.500Z', '1.500:M72 9L79 6M73 14L81 14M72 19L79 22', '1.300:M42 10C43 8 46 6.500 49 6.500'],
+  orchid: ['M50 28C41 22 41 9 50 1C59 9 59 22 50 28Z', 'M48 31C40 15 19 13 11 26C13 40 34 45 48 35', 'M52 31C60 15 81 13 89 26C87 40 66 45 52 35', 'M47 36C38 41 28 51 29 65C41 62 48 51 49 40', 'M53 36C62 41 72 51 71 65C59 62 52 51 51 40', 'M46 37C41 44 43 52 50 58C57 52 59 44 54 37C52 34 48 34 46 37Z', 'oM50 29a2.600 2.600 0 1 0 .1 0Z', 'oM48 43a1.200 1.200 0 1 0 .1 0Z', 'oM53 46a1.200 1.200 0 1 0 .1 0Z', 'oM49 50a1 1 0 1 0 .1 0Z', '1.200:M44 31C36 26 27 24 19 26M56 31C64 26 73 24 81 26M50 22L50 9M42 46C38 51 35 56 33 60M58 46C62 51 65 56 67 60'],
+  eggplant: ['M72 27C82 38 78 56 62 63C46 70 24 66 18 54C14 44 22 37 34 37C44 37 48 32 52 24', 'M51 26C50 18 55 12 62 11C71 11 78 18 78 28C74 27 71 29 69 34C66 29 62 27 58 31C57 27 55 25 51 26Z', 'M66 12C67 7 71 4 77 3L80 7C75 8 72 10 71 14', '1.600:M25 48C25 53 29 58 35 60', '1.300:M62 16C60 18 59 21 59 24'],
+  royalblue: ['M39.2 8C42.8 14.2 57.2 14.2 60.8 8L66.8 13C64.4 19.2 60.8 24.1 59.6 30.3L40.4 30.3C39.2 24.1 35.6 19.2 33.2 13Z', 'M40.4 30.3C29.6 39 14 50.2 8 63.8C33.2 68.8 66.8 68.8 92 63.8C86 50.2 70.4 39 59.6 30.3', 'M33.2 13C26 14.2 22.4 21.6 23.6 29.1L34.4 27.8', 'M66.8 13C74 14.2 77.6 21.6 76.4 29.1L65.6 27.8', '1.500:M46.4 30.3C44 42.7 38 55.1 32 66.3M53.6 30.3C56 42.7 62 55.1 68 66.3', 'oM50 17.3a1.500 1.500 0 1 0 .1 0Z', 'oM50 23.5a1.500 1.500 0 1 0 .1 0Z', '1.300:M18.8 55.1C23.6 58.8 28.4 55.1 33.2 58.8M66.8 58.8C71.6 55.1 76.4 58.8 81.2 55.1'],
+  babyblue: ['M52 35L20 35C17 17 32 5 52 6Z', '1.500:M52 35C43 26 36 17 34 10M52 35C41 30 29 26 22 23', 'M20 35L81 35C81 47 71 53 58 53L42 53C29 53 20 46 20 35Z', 'M81 35C83 28 87 24 94 24', '1.600:M42 53L64 62M58 53L36 62', 'M36 56a6 6 0 1 0 .1 0Z', 'M64 56a6 6 0 1 0 .1 0Z', '1.300:M27 40C40 44 62 44 75 40', 'oM36 61a1.200 1.200 0 1 0 .1 0Z', 'oM64 61a1.200 1.200 0 1 0 .1 0Z'],
+  steelblue: ['M50 20a23.500 23.500 0 1 0 .1 0Z', '1.300:M50 24a19.500 19.500 0 1 0 .1 0Z', 'M46.500 20L46.500 14.500L53.500 14.500L53.500 20', 'M50 14.500a4.500 4.500 0 1 1 .1 0Z', '1.600:M50 26.500L50 30M50 57L50 60.500M33 43.500L36.500 43.500M63.500 43.500L67 43.500', '1.200:M58.500 28.800L57.300 30.900M64.700 35L62.600 36.300M64.700 52L62.600 50.800M58.500 58.200L57.300 56.100M41.500 58.200L42.700 56.100M35.300 52L37.400 50.800M35.300 35L37.400 36.300M41.500 28.800L42.700 30.900', '3.200:M50 43.500L50 32', '3.200:M50 43.500L59 49', 'oM50 41.200a2.300 2.300 0 1 0 .1 0Z'],
+  midnight: ['M45 36C35 26 22 22 13 24C9 34 9 50 13 60C23 61 37 55 45 46Z', 'M55 36C65 26 78 22 87 24C91 34 91 50 87 60C77 61 63 55 55 46Z', 'M45 33C48 31 52 31 55 33L56 49C52 51 48 51 44 49Z', '1.400:M41 38C34 34 26 33 20 34M41 45C34 49 26 50 20 50M59 38C66 34 74 33 80 34M59 45C66 49 74 50 80 50', 'oM30 9l1.300 3.200l3.200 1.200l-3.200 1.300l-1.300 3.200l-1.300-3.200l-3.200-1.300l3.200-1.200Z', 'oM72 11l1 2.400l2.400.9l-2.400 1l-1 2.400l-1-2.400l-2.400-1l2.400-.9Z', 'M52 7C45 10 45 20 53 23C46 25 39 20 40 14C41 9 46 6 52 7Z'],
+  jade: ['M50 15a20 20 0 1 0 .1 0Z', 'M50 27.500a7.800 7.800 0 1 0 .1 0Z', '1.300:M50 18.500a16.500 16.500 0 1 0 .1 0Z', 'M47 27C42 18 40 8 42 -2M53 27C58 18 60 8 58 -2', '1.800:M42 5C46 8 54 8 58 5', 'M47 43C48 47 49 50 50 55M53 43C52 47 51 50 50 55', 'M45 55C45 52 55 52 55 55L57 69M45 55L43 69', '1.300:M47.500 56L46.500 70M50 56L50 70.500M52.500 56L53.500 70', '1.400:M37 30C34 31 34 36 37 37M63 30C66 31 66 36 63 37', '1.300:M39.500 24C41 22 43 21 45 21M55 49C58 48 60 46 61 44'],
+  seafoam: ['M3 36C9 24 22 24 26 35C32 24 45 24 49 35C55 24 68 24 72 35C78 25 90 25 97 34', 'M8 52C14 43 25 43 29 51C35 43 47 43 51 51C57 43 69 43 73 51C79 44 88 44 94 50', 'M18 66C24 58 34 58 38 65C44 58 55 58 59 65C65 58 75 58 81 64', '1.500:M20 19a5 5 0 1 1 .1 0ZM37 20a3.200 3.200 0 1 1 .1 0ZM58 19a5.600 5.600 0 1 1 .1 0ZM78 18a4 4 0 1 1 .1 0ZM46 11a2.600 2.600 0 1 1 .1 0ZM68 8a2.400 2.400 0 1 1 .1 0ZM29 9a2 2 0 1 1 .1 0Z', '1.200:M17 12C18 10.500 20 10 21 10.500M55 12C56 10 58 9.500 60 10'],
+  pistachio: ['M14 42C16 25 38 13 58 15C76 17 89 29 87 41C72 33 56 31 42 34C31 36 21 41 14 42Z', 'M14 42C24 45 32 46 42 47C58 48 74 46 87 41C84 55 66 65 46 63C28 61 14 53 14 42Z', '1.700:M33 37C40 45 62 47 78 38', '1.300:M44 36C47 40 52 43 57 44M58 34C61 38 65 41 70 41.500', '1.300:M34 24C42 20 52 19 60 20M30 55C38 59 48 60 56 59'],
+  moss: ['M16 64C12 54 16 46 24 42L38 34L58 33L76 40C84 46 88 55 85 64C64 68 36 68 16 64Z', 'M20 45C22 51 25 53 27 48C29 57 34 57 36 49C38 60 44 59 46 50C48 56 52 56 54 49C56 61 62 60 64 50C66 55 70 55 71 49C74 54 78 53 80 46', '1.300:M24 41L22 36M28 39L27 33M32 37L32 31M36 35L37 29M41 34L40 28M45 33.500L46 27M50 33L50 27M55 33L57 27M59 33.500L60 28M64 35L67 30M68 36.500L71 31M72 38.500L76 34M77 41L81 37', '1.400:M30 45L32 43M42 42L44 40M50 44L53 42M60 41L62 43M68 44L70 42', '1.500:M4 68C10 66 12 66 16 64M85 64C90 65 93 66 97 68', '1.600:M34 32C33 24 35 18 40 14M62 30C63 22 61 16 57 11', 'oM40 15C37 12 38 8 42 7C44 10 43 14 40 15Z', 'oM57 12C53 11 52 7 54 4C58 5 59 9 57 12Z', '1.300:M74 58L80 57M22 59L27 60'],
+  sand: ['M18 62L21 35L17 35L17 28L21 28L21 31L25 31L25 28L30 28L30 31L34 31L34 28L38 28L38 33', 'M37 62L41 23L37 23L37 15L42 15L42 18.500L47 18.500L47 15L53 15L53 18.500L58 18.500L58 15L63 15L63 23L59 23L63 62', 'M62 33L62 28L66 28L66 31L70 31L70 28L75 28L75 31L79 31L79 28L83 28L83 35L79 35L82 62', 'M44 62L44 50C44 43 56 43 56 50L56 62', 'M50 15L50 1L61 5L50 8.500', 'M4 65C24 60 76 60 96 65', '1.400:M48 31L48 35L52 35L52 31Z', 'oM28 46a1 1 0 1 0 .1 0Z', 'oM72 44a1 1 0 1 0 .1 0Z', 'oM30 54a1 1 0 1 0 .1 0Z', 'oM73 54a1 1 0 1 0 .1 0Z'],
+  caramel: ['M34 22L66 22C70 22 73 25 73 29L73 45C73 49 70 52 66 52L34 52C30 52 27 49 27 45L27 29C27 25 30 22 34 22Z', 'M27 32L7 17L13 36L5 57L27 43', 'M73 32L93 17L87 36L95 57L73 43', '1.400:M25 35L15 30M25 38L14 45M75 35L85 30M75 38L86 45', '1.600:M41 22L36 52M52 22L47 52M63 22L58 52', '1.300:M32 27C31 28 31 30 31 32'],
+  chocolate: ['M27 42.3L27 6L58 6C57 10.8 61 13.6 65 11.7C64 16.5 68 19.4 73 16.5L73 38.5', '1.600:M42.3 6L42.3 38.5M57.6 13.6L57.6 38.5M27 23.2L73 23.2', '1.100:M30.5 9.3L39 9.3L39 19.8M46 9.3L54 9.3L54 19.8M30.5 26.5L39 26.5L39 35.6M46 26.5L54 26.5L54 35.6M61 26.5L69.5 26.5L69.5 35.6', 'M22 43.2L29 37.5L36 44.2L43 37.5L50 44.2L57 37.5L64 44.2L71 37.5L78 43.2L78 69L22 69Z', '1.500:M22 50.9L78 50.9M22 62.3L78 62.3', '1.300:M38 56.6L62 56.6'],
+  armygreen: ['M16 43C13 20 30 7 50 7S87 20 84 43', 'M9 43C30 51 70 51 91 43C94 47 92 51 88 52C66 59 34 59 12 52C8 51 6 47 9 43Z', '1.700:M22 55C27 65 39 69 50 69S73 65 78 55', 'oM50 19l2.800 6.400l6.900.7l-5.200 4.600l1.600 6.800l-6.100-3.600l-6.100 3.600l1.600-6.800l-5.200-4.600l6.900-.7Z', '1.300:M31 13C26 22 24 33 25 46M69 13C74 22 76 33 75 46', 'M44 69L46 65L54 65L56 69'],
+  champagne: ['M39 4L61 4C64 22 60 39 50 41C40 39 36 22 39 4Z', 'M50 41L50 62', 'M36 67C42 61 58 61 64 67C57 70 43 70 36 67Z', '1.500:M38 14C45 16 55 12 62 14', 'oM46 32a1.200 1.200 0 1 0 .1 0Z', 'oM52 27a1.200 1.200 0 1 0 .1 0Z', 'oM47 22a1.200 1.200 0 1 0 .1 0Z', 'oM54 19a1.100 1.100 0 1 0 .1 0Z', 'oM51 34.500a1 1 0 1 0 .1 0Z', '1.500:M74 14a4 4 0 1 1 .1 0ZM82 28a2.600 2.600 0 1 1 .1 0ZM27 18a3.200 3.200 0 1 1 .1 0ZM19 32a4.200 4.200 0 1 1 .1 0ZM71 40a2 2 0 1 1 .1 0ZM29 44a2 2 0 1 1 .1 0Z'],
+  slate: ['M13 6L87 6L87 57L13 57Z', 'M20 13L80 13L80 50L20 50Z', '1.800:M27 43L34 20L41 43M29.500 36L38.500 36', '1.800:M48 20L48 43M48 20C57 20 57 30.500 48 30.500C59 30.500 59 43 48 43', '1.800:M74 24C68 17 62.500 24 62.500 31.500S68 46 74 39', 'M54 64L76 61L77 66L55 69Z', 'oM16.500 9a1 1 0 1 0 .1 0Z', 'oM83.500 9a1 1 0 1 0 .1 0Z', 'oM16.500 52.500a1 1 0 1 0 .1 0Z', 'oM83.500 52.500a1 1 0 1 0 .1 0Z'],
 };
 
 /* The pen: goes along a stroke pressing a little more and a little less, and never quite straight. */
