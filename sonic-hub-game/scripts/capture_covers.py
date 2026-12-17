@@ -57,7 +57,7 @@ NOTICED_STIR = """js:(() => { const c = document.querySelector('#bench .slab'), 
     say('pointerdown', .62, .47); for (let i = 0; i <= 74; i++) { const a = i / 40 * 6.283, q = .15 + .03 * Math.sin(a * .8); say('pointermove', .47 + Math.cos(a) * q, .47 + Math.sin(a) * q * 1.08); } })()"""
 NOTICED_DONE = {'lemons': {'c': ['#3e719d', '#bea985', '#f5d138'], 'm': [98.9, 98, 98.6]}, 'ferry': {'c': ['#7a749b', '#e8b69e', '#fbd8ab', '#b98f91'], 'm': [97.5, 99, 98.2, 99]},
                 'barn': {'c': ['#4a8dc8', '#8f3c34', '#d6a744', '#6b757d'], 'm': [98, 97, 98.4, 98.2]}, 'halt': {'c': ['#9aabc4', '#b6c4dd', '#8c4b39', '#d3d9e7'], 'm': [98.6, 99, 98, 99.4]}}
-# Say My Color: one question of its own on the table, asked by hand, so that the game does not go on to the next
+# Color Riddle: one question of its own on the table, asked by hand, so that the game does not go on to the next
 def asked(q):
     return "js:(() => { const q = %s, r = document.querySelector('#play'); App.act.row('first'); Stage.leave(); Stage.clear(); r.classList.toggle('no-head', q.kind === 'stray'); r.classList.toggle('whole', q.kind === 'stray'); Stage.rest(0); Modes[q.kind](q); })()" % json.dumps(q)
 MAT_THAT_READY = "js:new Promise(done => { const t = setInterval(() => { if (window.__ready) { clearInterval(t); done(); } }, 100); })"
@@ -242,11 +242,11 @@ GAMES = {
         play=['wait:1500']),
     # The first picture is the one a shelf shows small, so it is a question being played:
     # turquoise was taken for teal, and teal is beside it now. The second is a sheet of swatches with a label that was wrong.
-    'say-my-color': dict(
+    'color-riddle': dict(
         shut=[r'/games/[^/]+/players'],
-        title_ls=kept_player('say-my-color', 'Sonic', {'p': {}, 'x': {}, 'art': {}}),
+        title_ls=kept_player('color-riddle', 'Sonic', {'p': {}, 'x': {}, 'art': {}}),
         title=[asked({'kind': 'pick', 'id': 'teal', 'choices': ['turquoise', 'navy', 'emerald', 'teal']}), 'wait:1200', 'click:.pan:nth-child(1)', 'wait:2800', 'click:.pan:nth-child(4)', 'wait:3000', 'js:Stage.room()', 'wait:600'],
-        ls=kept_player('say-my-color', 'Sonic', {'p': {}, 'x': {}, 'art': {}}),
+        ls=kept_player('color-riddle', 'Sonic', {'p': {}, 'x': {}, 'art': {}}),
         play=[asked({'kind': 'stray', 'id': 'burgundy', 'label': 'maroon', 'choices': ['mustard', 'burgundy', 'sage', 'denim']}), 'wait:2000', "js:document.querySelectorAll('.choice .tap')[1].click()", 'wait:2600']),
     # on its own site, drawn in 3D like the one above, and it keeps nothing in the browser. Each picture waits for the
     # game to say it is ready (window.__demo.ready). The first is its title card, with the line picker, over the bus at

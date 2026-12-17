@@ -17,8 +17,8 @@ const Words = (() => {
       right: 'Đúng ngay lần đầu {n}/{m}', more: 'Hàng tiếp: {row}', again: 'Chơi lại', home: 'Về hộp màu', mixed: 'Bạn nhầm hai màu này với nhau', day: 'Ôn hôm nay', dayText: 'Những màu bạn sắp quên.', dayNone: 'Chưa có màu nào cần ôn. Lát nữa quay lại, hoặc cứ chơi.', chart: 'Bảng màu', art: 'Tranh', artText: 'Tô theo số, nhưng thay số bằng tên.', start: 'Bắt đầu', whoTitle: 'Ai chơi đây?', yourName: 'Tên bạn', remove: 'Xoá {name}?', full: 'Chỉ đủ chỗ cho ba người.', filled: 'Đã thuộc {n}/{m}', say: 'Nghe đọc', often: 'Hay nhầm với', close: 'Đóng', games: 'Trò chơi', sound: 'Âm thanh', picHow: 'Chọn một ô màu, rồi chạm vào chỗ ghi tên nó.', picLoad: 'Chọn một ô màu trước đã.', picNew: '{m} mảng cần tô', picDone: 'Cao nhất: {n}/{m}',
     },
   };
-  let lang = 'en'; try { lang = localStorage.getItem('say-my-color.lang') || ((navigator.language || '').toLowerCase().startsWith('vi') ? 'vi' : 'en'); } catch (e) { /* English, then */ }
+  let lang = 'en'; try { lang = localStorage.getItem('color-riddle.lang') || ((navigator.language || '').toLowerCase().startsWith('vi') ? 'vi' : 'en'); } catch (e) { /* English, then */ }
   const t = (k, o = {}) => { let s = k.split('.').reduce((a, b) => a && a[b], W[lang]); if (s === undefined) s = k; return String(s).replace(/\{(\w+)\}/g, (m, n) => o[n] === undefined ? m : o[n]); };
-  return { t, W, get lang() { return lang; }, set(l) { lang = l; document.documentElement.lang = l; try { localStorage.setItem('say-my-color.lang', l); } catch (e) { /* for this visit only */ } }, how: ws => ws.map(w => t(w)).join(t('and')), too: ws => ws.map(w => t('t' + w)).join(t('and')), big: s => s[0].toUpperCase() + s.slice(1) };
+  return { t, W, get lang() { return lang; }, set(l) { lang = l; document.documentElement.lang = l; try { localStorage.setItem('color-riddle.lang', l); } catch (e) { /* for this visit only */ } }, how: ws => ws.map(w => t(w)).join(t('and')), too: ws => ws.map(w => t('t' + w)).join(t('and')), big: s => s[0].toUpperCase() + s.slice(1) };
 })();
 const t = Words.t;

@@ -1,8 +1,8 @@
 {
-  "name": "say-my-color",
+  "name": "color-riddle",
   "version": "0.1.0",
   "private": true,
-  "description": "Say My Color: read the name, pick the paint, and the other way round, until you know what colours are called.",
+  "description": "Color Riddle: read the name, pick the paint, and the other way round, until you know what colours are called.",
   "license": "UNLICENSED",
   "engines": { "node": ">=18" },
   "scripts": {

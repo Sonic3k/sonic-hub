@@ -1,4 +1,4 @@
-# Say My Color
+# Color Riddle
 
 A game for learning what colours are called. Read a name and pick its paint, or look at a paint and find its name: from
 red and blue to verdigris and puce, in three tins of watercolour.
@@ -17,7 +17,7 @@ red and blue to verdigris and puce, in three tins of watercolour.
 
 In English or Vietnamese. The names of the paints are English in both: they are what is being learned.
 
-The portal serves it at `/games/say-my-color` (`../../public/games/say-my-color.html`). Everything is
+The portal serves it at `/games/color-riddle` (`../../public/games/color-riddle.html`). Everything is
 in that one page. Players and what they know are kept by `sonic-hub-game-api`.
 
 ## Run it
