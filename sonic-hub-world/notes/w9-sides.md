@@ -617,3 +617,33 @@ Run 6's rows for Emerald Woods and Spencer were inferences; where part C replace
 ### Bakes
 r7a (scratch): Spencer's walk and tree-well rows not taken (their boxes missed the street's line) → fixed. r7b: the
 strip check's one failure (D above). r7c delivered.
+
+### Delivered (r7c, 6ebda8ba) and its runs
+- Against r6b: tiles 6_18, 7_17, 7_18, 8_17, 8_18; routes anza-amie and amie-anza-sau-nha differ only within 1.4 mm
+  (Spencer cut where its walk row begins; feel 0.983 → 0.982 wheel on the straight, 343.569 → 343.573 wheel rate); held
+  the same. Audit: closes rows 44 → 50 and m laid 1364.6 → 1432.6 (Spencer's five, the hedge and white fence east of
+  the drive; run 6's Spencer wall gone); piers 42 → 35 (seen places now, 17 of them filled by `every`, guessed; 1 slid
+  clear of the drive); poles a row places 34 → 40 (E3145, E3179, the four on Spencer; 14 moved clear of a roadway or
+  walk, was 11), street lights on poles 8 → 10, wire spans a row hangs 19 → 24; one pole leaned and guyed; small things
+  + kerb inlet 2, monument 1, pier 1; red kerbs 448 → 471 m; street trees a row plants 57 → 63 (the 2 slim Emerald ones,
+  the 3 in the car park's islands, the well on Spencer), trees a row places 95 → 96 (−3 car park, +3 planter, +1
+  clipped round tree); the rule's trees left out by a `none` row 6 → none counted (Spencer's way now takes the well's
+  row, so the rule does not run there); standing trees moved off a roadway's edge 83 → 88 (the strip trees at the kerb);
+  grasses strips 60 → 96 m (the islands); cars at the kerb 26 489 → 26 479, ways cut 18 → 20.
+- Runs on its build: routes part 81/81; whole file 277/277 (SEEN rows: trees and palms 159/159, poles 40/40, small
+  things 34/34; none inside a building 0 of 233; Spencer's no-tree boxes 0; projection 26/26); drive amie-hueoi +
+  anza-amie 60/60; wrong faces by the STANDING tool (esa/w7/conductor/wrongfaces.mjs) 0 of 3 697 957 (run 6 0 of
+  3 697 261; my own tool's 5 220 462 of run 6 counted every group). Cebu (main's merge): places/cebu 13/13,
+  places/avida-cebu-t2 19/19, unchanged.
+- Frame (budget 1 100k / 240, 800k / 180): amie-hueoi 231 calls / 1 029k; anza-amie 173 / 775k.
+- Page dist/places/south-bay.html 1 280 367 bytes.
+- Pictures (pics/r7c; from his 18/12 stations, fov 90, eye 2.5 m, and five at the driver's eye): sheets r7-1-emerald-woods,
+  r7-2-spencer, r7-3-emerald-pole-carpark; regression r7-r1…r7-r4. LOOKED at.
+- Guessed still: piers' size; the 17 filled piers (Spencer at 9.7, Emerald south at 6.2); the pole wires on Spencer and
+  E3145/E3179, their crossarms; guys' height/spread; heights of the slim strip trees and clipped tree; the conifer's x
+  (± 3); the monument wall's height; the young tree's height; the walk widths beyond The Emerald's lot (extended).
+- Still differs / not built: the slat screen at The Emerald's west bay; the white fence's block base; the hedge's
+  bougainvillea (drawn red-tipped); the gate's chain link and barbed wire (a dark green panel); the islands' rounded
+  ends and 2.2 m depth (the row's square 1.5 m strip); the lanterns as ball lights; the map's drive at Emerald Woods
+  0.5…1 m west of C1's; Spencer's kerb in the bake about 1 m north of C3's; the solar panels, the half-round islands
+  elsewhere, ES-34's glass wall, ES-01's balcony fronts. Not built because not there: San Bonito's wall script.
