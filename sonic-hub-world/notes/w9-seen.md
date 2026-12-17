@@ -991,8 +991,12 @@ Depth from the frame: a ground point at pixel row r lies (camera 2.5 m up) 2.5 /
   over it, x ≈ 3178…3187.5; then a solid white fence on a tan block base, x ≈ 3187.5…3190 (1.5 m); then an open
   front yard of bark mulch and clipped round shrubs with a white entry arbor, to the corner. The house: grey
   horizontal siding, white trim, a tall grey chimney, tan shingle roof, two storeys.
-- Across Ladeene, on the lawn's corner at about (3219, 9005.5) (one look; place ± 3 m): a low stone-clad monument
-  sign wall, about 1.3 m tall and 4–5 m long, facing south-west, the letters NOVA.
+- Across Ladeene, on the lawn's corner, at the right edge of one frame: a low tan stone-clad wall with flowers
+  beside it and the letters NOVA. Worked out again after the worker's question: the hand-built corner planter and
+  pillar (measured 28/11 at x 3224.6…3227.6, z 9003.5…9004.7) fall at pixel column ≈ 1464 of that frame, inside
+  the stretch where I saw the wall (1340…1487, cut off by the frame's edge). So this is the SAME thing seen at a
+  glance, not a second object; the 28/11 measurement stands and nothing is added. What is new and only read: the
+  name on it is NOVA.
 
 ## C2. Emerald's south side opposite   [1 street look from x 3145.5]
 
