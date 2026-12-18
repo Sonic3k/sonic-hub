@@ -1792,7 +1792,7 @@ def layout(W, roads, service, drives=(), median_w=None, islands=None, crosswalks
                     gs = (r.get('strip') or {}).get(s, 0.0)
                     if not low and gs > 0 and len(bands) and bsrc[-1] == ri:          # (round 9, sides) the grass strip, from the kerb gs m in, laid on the walk's strip (the apron across a drive is concrete through it)
                         sk = (r.get('strip_kind') or {}).get(s)                        # (run 4: its kind, and where along it another — each piece its own)
-                        zones = [(a_, b_, STRIP_KIND[k_]) for (a_, b_), k_ in ((proj_span(r, f_, t_), k_) for f_, t_, k_ in (sk[1] if sk else ())) if b_ - a_ > 0.3]
+                        zones = [(a_, b_, STRIP_KIND[k_.split('/')[0]] + (32 if k_.endswith('/round') else 0)) for (a_, b_), k_ in ((proj_span(r, f_, t_), k_) for f_, t_, k_ in (sk[1] if sk else ())) if b_ - a_ > 0.3]
                         for q0, q1, _ in pieces(p0, p1, [(a_, b_) for a_, b_, _ in zones]):
                             kd = next((k_ for a_, b_, k_ in zones if a_ <= (q0 + q1) / 2 <= b_), STRIP_KIND[sk[0]] if sk else LAWN)
                             nb = len(bands); band(LAWN, r, q0, q1, lambda d: s * hws(r, d, s), lambda d: s * (hws(r, d, s) + gs), flip=s < 0)
