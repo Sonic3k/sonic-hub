@@ -2062,7 +2062,7 @@ def layout(W, roads, service, drives=(), median_w=None, islands=None, crosswalks
             if len(run) > 1: kept.append((kd, run))
         PARKWAYS[:] = kept; audit['grass strips m'] = round(sum(lens([(p[2], p[3]) for p in q])[-1] for _, q in kept), 1)
         for kd, q in kept:
-            if kd != LAWN: audit['strips between kerb and walk, not grass (%s) m' % STRIP_NAMES[kd]] += round(lens([(p[2], p[3]) for p in q])[-1], 1)
+            if kd != LAWN: audit['strips between kerb and walk, not grass (%s) m' % (STRIP_NAMES[kd & 31] + (', round ends' if kd & 32 else ''))] += round(lens([(p[2], p[3]) for p in q])[-1], 1)
     return dict(bands=RW['bands'], polys=polys, parkways=PARKWAYS, corners=RW['corners'], walks=RW['walks'], marks=marks, figures=RW['figures'], poles=poles, signs=signs, medians=medians, junctions=junctions, jat=jat, legat=legat, sides=sides, msrc=msrc, audit=audit, use=use, hwf=hwf, steps=steps, car_clear=RW['car_clear'], on_bed=on_bed, bedless=bedless)
 
 def stretch_audit(roads, jnode_of):
