@@ -489,7 +489,7 @@
   }
  ],
  "fronts": {
-  "src": "Street View 7/2022 (conductor), Amie Ave: banks of ivy either side of the entry sloping up from the public walk; right of the entry a solid tan board fence. the conductor, BOARD 'SEEN for amie (2)' (satellite 30/11/2026 at 13.9 px/m; Street View on Emerald St about 2021–22 and on Amie Ave 2026), Emerald St: a DEEP planted bank (shrubs, boulders, agaves, flowers) between the walk and the house, a dark brown board fence before the patios, a small sign on a post in the bank. The grass strip both streets have between kerb and walk (Amie 1.8 m, Emerald 1.3 m) is not drawn: the streets' rules put the walk at the kerb",
+  "src": "Street View 7/2022 (conductor), Amie Ave: banks of ivy either side of the entry sloping up from the public walk; right of the entry a solid tan board fence. the conductor, BOARD 'SEEN for amie (2)' (satellite 30/11/2026 at 13.9 px/m; Street View on Emerald St about 2021–22 and on Amie Ave 2026), Emerald St: a DEEP planted bank (shrubs, boulders, agaves, flowers) between the walk and the house, a dark brown board fence before the patios, a small sign on a post in the bank. The grass strip both streets have between kerb and walk (Amie 1.8 m, Emerald 1.3 m) is not drawn: the streets' rules put the walk at the kerb | run 4: seen: street 5/2025 (SEEN-9 B2) x 4250 N: the Emerald bank is planted, not lawn — agaves, low succulents and groundcover, clipped ball shrubs by the wall (the ground's colour and every other plant an agave's grey-green: guess from the words)",
   "banks": [
    [
     4225.0,
@@ -516,7 +516,8 @@
     9008.1,
     "-z",
     0.12,
-    0.55
+    0.55,
+    "#6b6a45"
    ],
    [
     4256.7,
@@ -525,7 +526,8 @@
     9008.1,
     "-z",
     0.12,
-    0.55
+    0.55,
+    "#6b6a45"
    ]
   ],
   "fences": [
@@ -634,7 +636,8 @@
   "plants": [
    [
     4229.0,
-    9004.6
+    9004.6,
+    "#86967e"
    ],
    [
     4234.0,
@@ -642,7 +645,8 @@
    ],
    [
     4242.0,
-    9004.4
+    9004.4,
+    "#86967e"
    ],
    [
     4248.0,
@@ -650,7 +654,8 @@
    ],
    [
     4259.0,
-    9004.6
+    9004.6,
+    "#86967e"
    ],
    [
     4264.5,
@@ -658,7 +663,8 @@
    ],
    [
     4272.0,
-    9004.8
+    9004.8,
+    "#86967e"
    ],
    [
     4279.5,
@@ -666,7 +672,8 @@
    ],
    [
     4285.0,
-    9004.4
+    9004.4,
+    "#86967e"
    ],
    [
     4291.0,
@@ -674,7 +681,8 @@
    ],
    [
     4295.5,
-    9004.8
+    9004.8,
+    "#86967e"
    ],
    [
     4299.0,
@@ -682,7 +690,8 @@
    ],
    [
     4302.6,
-    9006.4
+    9006.4,
+    "#86967e"
    ]
   ]
  },
@@ -1144,28 +1153,106 @@
    8
   ],
   [
-   "gum",
-   4240.0,
+   "pine",
+   4239.0,
+   9004.6,
+   21,
+   4.0
+  ],
+  [
+   "pine",
+   4241.5,
    9005.6,
-   18,
-   2.8
+   20,
+   3.8
   ],
   [
-   "fig",
-   4283.0,
+   "pine",
+   4249.0,
+   9004.8,
+   22,
+   4.2
+  ],
+  [
+   "pine",
+   4252.6,
    9005.8,
-   12,
-   6.5
+   20,
+   3.8
   ],
   [
-   "gum",
+   "pine",
+   4262.0,
+   9004.8,
+   21,
+   4.0
+  ],
+  [
+   "pine",
+   4284.5,
+   9005.2,
+   22,
+   4.2
+  ],
+  [
+   "round",
+   4244.6,
+   9005.9,
+   9,
+   3.4
+  ],
+  [
+   "pine",
+   4227.4,
+   9002.6,
+   20,
+   3.8
+  ],
+  [
+   "pine",
+   4227.6,
+   8999.6,
+   20,
+   3.8
+  ],
+  [
+   "pine",
+   4227.6,
+   8961.0,
+   18,
+   3.4
+  ],
+  [
+   "pine",
+   4227.6,
+   8965.0,
+   18,
+   3.4
+  ],
+  [
+   "round",
+   4227.8,
+   8957.6,
+   5,
+   1.8
+  ],
+  [
+   "flowering",
+   4302.2,
+   9005.2,
+   5,
+   2.2,
+   "#8a4a32"
+  ],
+  [
+   "pine",
    4226.6,
    8929.5,
    18,
-   2.8
+   3.4
   ]
  ],
- "tsrc": "the satellite picture (conductor): big trees at the court's north-east and west, a bare one at the north-west (drawn as a small round-headed tree: these plants have no bare one), palms in the garden. the conductor, BOARD 'SEEN for amie (2)' (satellite 30/11/2026 at 13.9 px/m; Street View on Emerald St about 2021–22 and on Amie Ave 2026): two very big trees before the Emerald front — a pine with a red-brown trunk to the west and a wide broadleaf to the east — and a tall pine before the north wing's west end: these plants have no pine, so each pine is the nearest kind, a gum (tall, a narrow crown)",
+ "tsrc": "the satellite picture (conductor): big trees at the court's north-east and west, a bare one at the north-west (drawn as a small round-headed tree: these plants have no bare one), palms in the garden. the conductor, BOARD 'SEEN for amie (2)' (satellite 30/11/2026 at 13.9 px/m; Street View on Emerald St about 2021–22 and on Amie Ave 2026): two very big trees before the Emerald front — a pine with a red-brown trunk to the west and a wide broadleaf to the east — and a tall pine before the north wing's west end: these plants have no pine, so each pine is the nearest kind, a gum (tall, a narrow crown) | run 4: seen: street 5/2025 (SEEN-9 B2) x 4250 N: the bank's big trees are tall PINES (20 m and more), trunks at x 4240 (two), 4249, 4252, 4262 and the two at 4284…4289 seen from above (seen: satellite 14/12 (SEEN-9 B1); the one at 4289 is the large street tree in the strip: the tiles' row) — the gum and the fig there before were the nearest kinds then; a dense bright-green broadleaf (9 m) at x 4244. Amie (4215, 8997) E: a tall PINE (20 m) at the corner near (4226, 9004), another by the wall at z 9000; (4215, 8969) E: pines by the wall at z 8961 and 8965; seen: satellite 14/12 (SEEN-9 B1): a smaller tree by the wall at (4228, 8958); a bronze-red-leaved small tree (5 m) by the drive (seen: satellite 14/12 (SEEN-9 B1) (4302, 9005)). The tall pine before the north wing's west end (the gum at z 8929.5): seen: street 5/2025 (SEEN-9 B2) has a round broadleaf IN the strip there (the tiles' row) and two pines at the carports' wall north of the apron (the tiles' rows) — taken out. Each tree's place across the bank guess. | the pines' crowns 0.38 × their height wide (the conductor 16:37: a dense dark crown 0.35–0.45 × the tree's height wide, from a third of its height) | run 5 (the conductor 15/12 17:34: a count from one frame does not outrank an earlier measurement): the tall pine before the north wing's west end (SEEN-9 A, measured 30/11) put back as a pine at its place (4226.6, 8929.5) — run 4 had taken it out",
  "shrubs": [
   [
    4294.0,
@@ -1253,14 +1340,16 @@
  ],
  "sign": {
   "at": [
-   4262.0,
+   4255.0,
    9005.6
   ],
   "along": "x",
   "facing": 1,
   "words": "EMERALD VICTORIA",
-  "number": "20710 Amie Ave",
-  "src": "the conductor, BOARD 'SEEN for amie (2)' (satellite 30/11/2026 at 13.9 px/m; Street View on Emerald St about 2021–22 and on Amie Ave 2026): a small sign on a post in the bank on Emerald St; its words are the name (the map's and Google's) and the number — not read in the picture: GUESSED"
+  "number": "",
+  "src": "the conductor, BOARD 'SEEN for amie (2)' (satellite 30/11/2026 at 13.9 px/m; Street View on Emerald St about 2021–22 and on Amie Ave 2026): a small sign on a post in the bank on Emerald St; its words are the name (the map's and Google's) and the number — not read in the picture: GUESSED | run 4: seen: street 5/2025 (SEEN-9 B2) x 4250 N: a low board on the bank east of the entry path at about x 4255 — a SEA-GREEN board with 'EMERALD VICTORIA' in pale letters (no number seen on it)",
+  "board": "#2f6b5e",
+  "letters": "#ece6d4"
  },
  "arrive": {
   "way": "635099109",
@@ -1282,6 +1371,11 @@
    ]
   },
   "src": "GUESSED: which way in he took and where he stood the car (he had no car yet when he lived here in 2019). The drive from Emerald St is the map's (no gate at its mouth: Street View; the map's gate node at z 9006.6 is not drawn); the stall is the third from the south of the east carport's south part"
+ },
+ "front": {
+  "src": "(round 9, sides) The home's front is laid from the walk's back AS THE STREET'S ROW GIVES IT (data/frontage_seen.json `walks`, the rows the tiles read: kerb + strip + walk). The parts below (banks, fences, the entry's landing, steps, rail, lamp and pergola, the Emerald walk and steps, boulders, plants, trees and shrubs in the front, the corner bed, the north hedge, the sign, the drive mouths' asphalt, the walk area) were laid against the walk's back as the tiles had it before round 9 (`w0`); amie.js moves what lies between that line and the wall's line (`wall`) to lie between the row's walk back and the wall, in proportion — the walls stay — and the entry's six steps keep the gate's end, starting at the walk's back. `kerb`: the kerb's line as the tiles lay it (Amie: x at z; Emerald: z), read off the baked tiles of 14/12 (a function of WIDTHS, which this file does not repeat).",
+  "amie": {"street": "Amie Avenue", "side": "e", "kerb": [[4223.63, 8885.0], [4223.52, 8905.5], [4223.4, 8925.0], [4222.88, 9000.0], [4222.85, 9005.3]], "w0": 4225.0, "wall": 4228.4, "z": [8890.0, 9010.0]},
+  "emerald": {"street": "Emerald Street", "side": "n", "kerb": 9009.85, "w0": 9008.1, "wall": 9003.1, "x": [4222.0, 4330.0]}
  },
  "walk": {
   "area": [

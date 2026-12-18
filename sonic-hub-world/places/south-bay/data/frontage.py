@@ -38,6 +38,17 @@ from shapely.ops import unary_union
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 SEEN = json.load(open(os.path.join(HERE, 'frontage_seen.json')))
+SIDES_ON = os.environ.get('SIDES_ROWS', '1') == '1'
+POLE_KIND = {'one crossarm': 2, 'two crossarms': 4}                     # (run 4, sides) a `poles` row's kind (the tiles' `pw` kinds: tilework.js)
+THING_KIND = {'parking sign': 0, 'speed limit': 1, 'hydrant': 2, 'cabinet': 3, 'mailbox': 4, 'name board': 5, 'pedestal': 6, 'pole sign': 7, 'street light': 8, 'pier': 9, 'monument': 10, 'kerb inlet': 11}   # (run 4, sides) a `things` row's kind (the tiles' `sk`: tilework.js)
+THING_R = {'parking sign': 0.05, 'speed limit': 0.05, 'hydrant': 0.2, 'cabinet': 0.5, 'mailbox': 0.3, 'name board': 0.2, 'pedestal': 0.2, 'pole sign': 0.15, 'street light': 0.15, 'pier': 0.25, 'monument': 0.3, 'kerb inlet': 0.0}   # (… the room each needs: the clearance tests' radius, m)
+THING_COL = [None, 'grey-green', 'pale', 'white', 'blue', 'cream', 'dark', 'grey', 'sea green', 'tan brick', 'tan block', 'brick red', 'brown tan', 'tan stone']   # (… and its colour: tilework.js SKCOL, the same order; shades GUESSED from the words)
+CLOSE_KIND = {'block wall': 0, 'chain link': 1, 'steel pickets': 2, 'board fence': 3, 'hedge': 4, 'ivy wall': 5, 'white pickets': 6, 'stucco wall': 7, 'split-face wall': 8, 'breeze block': 9, 'cable rail': 10}   # (run 4, sides) what a `closes` row may be (the tiles' `bl` kinds: tilework.js)
+CLOSE_COL = [None, 'tan stucco', 'pinkish tan', 'black', 'white', 'light tan wood', 'dark brown wood', 'cream', 'brick red', 'tan block', 'pale teal', 'red-tipped', 'dark green', 'pinkish tan stucco', 'slate blue']   # (… and its colour: tilework.js CLOSE_COL, the same order; shades GUESSED from the words)
+PART_BIT = {'carports': 64, 'stair': 128, 'canopy': 256, 'ramp': 512}
+MAKE_BIT = {'garages': 1, 'board band': 2, 'two bands': 4, 'battens': 8, 'stone panels': 16, 'brick arches': 32, 'canopies': 64, 'portico': 128, 'eave': 256, 'ridge across': 512, 'deck rail': 1024, 'stairs': 2048, 'ramp at': 4096, 'metal panels': 8192, 'tall mansard': 16384, 'wood panel': 32768, 'recessed balconies': 65536, 'craftsman porch': 131072}
+PITCHED = ('hipped', 'gabled', 'skillion', 'pyramidal')                # (run 5: a row's pitched roof gets its eave — the conductor 18:08: "with an eave overhang of about 0.5 m")
+EAVE_M = 0.5   # (run 4, sides) a front's MAKE a building's row may name — one builder each in tilework.js, reused by every row that names it (bx[17]; its numbers bx[18–23])   # (round 9, sides) a building's front parts a row may name (tile bx flags; tilework.js draws them)                 # (round 9, sides) 0: the rows added in round 9 left out
 LAT0, LON0 = 33.92290, -118.39500
 KX = math.cos(math.radians(LAT0)) * 111320.0; KZ = 110574.0
 DETAIL_M = 60.0                     # F: full detail within this of a route offered or a place of the atlas (the brief's corridor)
@@ -47,6 +58,10 @@ T = 500.0
 KINDS = ['house', 'apartments', 'glass tower', 'office', 'industrial shed', 'shop', 'parking structure', 'hotel', 'roof only',
          'terraced home', 'strip mall', 'petrol kiosk', 'big store', 'utility shed', 'garage', 'plain']
 K = {n: i for i, n in enumerate(KINDS)}
+STOREY = SEEN.get('storeys', {})                                     # (round 9, sides) the storey's height by kind, a flat roof's parapet, a half-sunk garage's part above ground: DATA (frontage_seen.json `storeys`)
+STOREY_H = {K[k]: v for k, v in STOREY.get('height', {}).items() if k in K}
+PARAPET = STOREY.get('parapet', 0.0); HALF_LEVEL = STOREY.get('half_level', 1.2)
+STOREY_RULE = os.environ.get('STOREY_RULE', '1') == '1'             # (round 9, sides) storeys guessed from the walls' top / the kind's storey height — ON (the conductor, 14/12 07:16); STOREY_RULE=0: off
 SEEN_KIND = {'house': 0, 'apartments': 1, 'office': 3, 'industrial': 4, 'shop': 5, 'strip mall': 10, 'big store': 12, 'terraced': 9}
 ROOFS = ['flat', 'hipped', 'gabled', 'skillion', 'pyramidal', 'mansard']
 MAP_ROOF = {'flat': 0, 'hipped': 1, 'hipped-and-gabled': 1, 'hipped_and_gabled': 1, 'half-hipped': 1, 'side_hipped': 1, 'crosspitched': 1,
@@ -65,6 +80,50 @@ STREETS = {'motorway', 'motorway_link', 'trunk', 'trunk_link', 'primary', 'prima
 MAIN = {'trunk', 'primary', 'secondary', 'tertiary'}
 HW = {'motorway': 14.0, 'motorway_link': 4.0, 'trunk': 11.0, 'trunk_link': 4.0, 'primary': 11.0, 'secondary': 8.5, 'tertiary': 7.0, 'residential': 5.5, 'unclassified': 5.5, 'living_street': 4.0}
 
+def walks_projection(J):
+    """(run 6, sides) what a page needs of frontage_seen.json: its `walks` rows without their notes (`src`, any `…note`)
+    — the rows file stays the one description; the page (amie.js) imports this projection, so that the rows' words do not
+    ride into the built page. checks.mjs compares the two key for key."""
+    return {'note': 'Written by the bake from frontage_seen.json `walks` (frontage.py walks_projection); do not edit.',
+            'walks': [{k: v for k, v in q.items() if k != 'src' and not k.endswith('note')} for q in J.get('walks', ())]}
+LAWN_N = {'n': (0.0, -1.0), 's': (0.0, 1.0), 'e': (1.0, 0.0), 'w': (-1.0, 0.0)}
+def lawn_at(G, outlines, x, z, side, m=30.0, foot=None):
+    """(run 6, sides) THE LAWN RULE: a thing the words put "in the lawn" / "before" a building stands between the walk's
+    back and the building's face, midway (unless its words say otherwise). side: the side of the street its lot is on (n s
+    e w); the row keeps its place along the street (x on an east-west street, z on a north-south one) and the across one is
+    got here: from the row's point towards the street the first walk's back edge, from there away from the street the
+    first building outline's edge met (outlines: shapely polygons — the tiles' buildings and the hand-built places').
+    -> (walk's back (x, z), face (x, z), the point midway) or None where either is not found within m."""
+    nx, nz = LAWN_N[side]
+    s = SLine([(x + nx * m, z + nz * m), (x - nx * m, z - nz * m)])            # (from deep in the lot to across the street)
+    best = None
+    for i in (G.wt.query(s) if G.wt else ()):
+        g, A, B = G.walks[i]
+        if not g.intersects(s): continue
+        q = B.intersection(s)
+        if q.is_empty or q.geom_type != 'Point': continue
+        t = (q.x - x) * nx + (q.y - z) * nz                                       # (how far into the lot from the row's point)
+        if t > 2.0: continue                                                      # (a walk behind the row's point is another street's)
+        if best is None or t > best[0]: best = (t, (q.x, q.y))                    # (the walk nearest the lot: its back edge furthest in)
+    if best is None: return None
+    bx, bz = best[1]
+    ray = SLine([(bx + nx * 0.05, bz + nz * 0.05), (bx + nx * m, bz + nz * m)]); face = None
+    for P in outlines:
+        if not P.intersects(ray): continue
+        q = P.boundary.intersection(ray)
+        for g in (getattr(q, 'geoms', None) or [q]):
+            if g.is_empty: continue
+            for c in (g.coords if g.geom_type != 'Point' else [(g.x, g.y)]):
+                d = (c[0] - bx) * nx + (c[1] - bz) * nz
+                if face is None or d < face[0]: face = (d, c)
+        if P.contains(SPoint(bx + nx * 0.05, bz + nz * 0.05)): face = (0.0, (bx, bz))
+    if face is None: return None
+    fx, fz = bx + nx * face[0], bz + nz * face[0]
+    if foot is not None: return (bx, bz), (fx, fz), (fx - nx * foot, fz - nz * foot)   # (run 7: `foot` — "at the wall's foot": that far before the face)
+    return (bx, bz), (fx, fz), ((bx + fx) / 2, (bz + fz) / 2)
+def write_walks():
+    with open(os.path.join(HERE, 'frontage_walks.json'), 'w', encoding='utf-8') as f:
+        json.dump(walks_projection(json.load(open(os.path.join(HERE, 'frontage_seen.json')))), f, ensure_ascii=False, separators=(',', ':')); f.write('\n')
 def h32(*a): return int(hashlib.md5('|'.join(map(str, a)).encode()).hexdigest()[:8], 16)
 def ll(x, z): return (LAT0 - z / KZ, x / KX + LON0)
 def rgb(s):
@@ -122,7 +181,7 @@ class Frontage:
             names = st['street'] if isinstance(st['street'], list) else [st['street']]
             idx = [i for i, (cls, name, wid) in enumerate(stag) if name in names and all(a0 <= ll(*q)[0] <= a1 and o0 <= ll(*q)[1] <= o1 for q in segs[i].coords)]
             self.stretch_lines.append((st, idx))
-        self.audit = collections.Counter()
+        self.audit = collections.Counter(); self.disagree = []
 
     # ── the facts of one building ──
     def landuse(self, g):
@@ -248,6 +307,42 @@ class Frontage:
                         if k == 0 and r['area'] < 40: k = 14
                         r['kind'], r['why'] = self.classify(r, neigh=k)
         for r in self.rows: self.facts(r)
+        for r in self.rows: self.as_seen(r)
+
+    def as_seen(self, r):
+        """(round 9, sides) a building as seen from the street: frontage_seen.json `buildings` {map id: row} over what the
+        map and the stretch gave — kind, storeys, walls, roof shape, roof colour, each from the row with its source"""
+        row = r.get('seen_row') or SEEN.get('buildings', {}).get(str(r['id']))        # (run 4: a piece of a building a row cuts carries its own row)
+        if row is None or (not SIDES_ON and row.get('round9')): return
+        why = row['src']; pal = SEEN['palette']
+        def col(v):
+            if v in pal: return int(pal[v][r['seed'] % len(pal[v])][1:], 16)
+            return rgb(v)
+        if row.get('kind') in K: r['kind'], r['why'] = K[row['kind']], 'row: ' + why; self.facts(r)       # (its kind's own numbers first, then the row's)
+        if row.get('storeys'):
+            r['levels'], r['levels_src'] = int(row['storeys']), 'row: ' + why
+            if r['kind'] in STOREY_H:                                             # (round 9, sides) a row's storeys give the height with them: base + storeys × the kind's storey + the roof's edge
+                r['base'] = float(row.get('base', HALF_LEVEL if 'ramp' in row.get('parts', ()) else 0.0))
+                r['h_row'] = r['base'] + r['levels'] * STOREY_H[r['kind']]
+                r['h_src'] = 'row: base %.1f + %d × %.1f m (%s)' % (r['base'], r['levels'], STOREY_H[r['kind']], why[:40])
+                if row.get('height'): r['h_seen'] = float(row['height']); r['h_src'] = 'row: %.1f m to the walls\' top, seen; %d storeys of %.1f m, the rest below them a base (%s)' % (r['h_seen'], r['levels'], STOREY_H[r['kind']], why[:40])   # (run 4: a height SEEN with the storeys: the walls' top is it, the base what is left under the storeys)
+        if row.get('roof') in ROOFS: r['roof'], r['roof_src'] = ROOFS.index(row['roof']), 'row: ' + why
+        if row.get('roof_colour') and col(row['roof_colour']) >= 0: r['roof_rgb'], r['roof_rgb_src'] = col(row['roof_colour']), 'row: ' + why
+        if row.get('walls') and col(row['walls']) >= 0: r['wall_rgb'], r['wall_rgb_src'] = col(row['walls']), 'row: ' + why
+        if row.get('parts'): r['parts'] = [p for p in row['parts'] if p in PART_BIT]
+        if row.get('trim') and col(row['trim']) >= 0: r['trim_rgb'] = col(row['trim'])
+        if row.get('balcony'): r['balcony'] = row['balcony']
+        if row.get('name'): r['row_name'] = row['name']
+        if row.get('names'): r['row_names'] = row['names']
+        if row.get('door'): r['door_pt'] = row['door']                                 # (run 4: its entry SEEN at a place — the builder's door and the lot's path both there)
+        if 'garage' in row: r['no_garage'] = not row['garage']                         # (run 4: a house's garage door in front, as seen: false — none)
+        if row.get('balconies') is False: r['no_balcony'] = True                       # (run 5: "no balconies" SEEN — the builder obeys)
+        if row.get('door') is False: r['no_door'] = True                                # (run 5: no door at the front — a garage range's)
+        if row.get('make') or row.get('roof') in PITCHED:                              # (run 4: the front's make and its numbers: accent colours, a count, an eave's overhang, a place on another face; run 5: a pitched roof's eave)
+            r['make'] = sum(MAKE_BIT[m] for m in row.get('make', ()) if m in MAKE_BIT) | (4096 if row.get('ramp_at') else 0) | (256 if row.get('roof') in PITCHED else 0)
+            r['accent'] = col(row['accent']) if row.get('accent') else -1; r['accent2'] = col(row['accent2']) if row.get('accent2') else -1
+            r['make_n'] = int(row.get('count', 0)); r['eave_m'] = float(row.get('eave', EAVE_M if row.get('roof') in PITCHED else 0.0)); r['ramp_at'] = row.get('ramp_at')
+        self.audit['buildings as seen from the street, by a row of their own'] += 1
 
     def facts(self, r):
         """A: the row's numbers (each from the map or guessed, saying by what)"""
@@ -307,6 +402,8 @@ class Frontage:
         """C: the names on this building — the places the map names inside its outline (each at its point's place along
         the front), or the building's own name; [(text, where along the front 0…1)]"""
         out = []
+        if r.get('row_names'): return [(n_, None) for n_ in r['row_names']]          # (run 4: the tenants' names SEEN on it, by its row)
+        if r.get('row_name'): return [(r['row_name'], None)]                         # (round 9, sides) a name SEEN on the building, by its row
         if self.poitree is not None:
             for i in self.poitree.query(r['g']):
                 (x, z), tg = self.pois[i]
@@ -329,13 +426,24 @@ class Frontage:
             eave = max(2.5, h - pitch * min(short, 16.0) / 2)
         elif r['roof'] == 3 and r['h_src'] == 'map': eave = max(2.5, h - 1.0)
         elif r['roof'] == 5: eave = max(3.0, h - 1.1)
-        r['eave'] = eave
+        par = PARAPET if (r['roof'] == 0 and k in STOREY_H and STOREY_H) else 0.0
+        if r.get('h_row') is not None:                                            # (round 9, sides) the row's storeys: the walls' top is base + storeys × storey (+ a flat roof's parapet)
+            top = r['h_row'] + par; mtop = eave
+            if r.get('h_seen'): top = r['h_seen']; r['base'] = max(0.0, top - par - r['levels'] * STOREY_H[k])
+            if abs(top - mtop) > 1.5: self.audit['heights a row and the map disagree on by more than 1.5 m (for the survey)'] += 1; self.disagree.append([r['id'], r.get('name', ''), round(mtop, 1), round(top, 1), r['levels']])
+            eave = top
+        elif STOREY_RULE and k in STOREY_H and r['levels_src'].startswith('guess'):
+            n_ = max(1, int(round((eave - par) / STOREY_H[k])))
+            if n_ != r['levels']: self.audit['storeys guessed again from the walls\' top (the proportion rule) · map'] += 1; self.audit['storeys guessed again from the walls\' top: %s %d -> %d · map' % (KINDS[k], r['levels'], n_)] += 1; r['storeys_changed'] = (r['levels'], n_)
+            r['levels'], r['levels_src'] = n_, 'guess: the walls\' top %.1f m%s / %.1f m a storey' % (eave, ' less a %.1f m parapet' % par if par else '', STOREY_H[k])
+        r['eave'] = eave; r['parapet'] = par
         flags = 0
-        if k == 0 and r['landuse'] in ('residential', None) and r['area'] > 95 and r['levels'] <= 2: flags |= 2
-        if k == 1: flags |= 4
+        if k == 0 and r['landuse'] in ('residential', None) and r['area'] > 95 and r['levels'] <= 2 and not r.get('no_garage'): flags |= 2
+        if k == 1 and not r.get('no_balcony'): flags |= 4
         if k == 10 or (k in (5, 12) and self.lot_before(r)): flags |= 8
         if k == 8 and (r['tg'].get('amenity') == 'fuel' or 'fuel' in r['adj']): flags |= 16
         if r['side'].get('palms') and k in (10, 12): flags |= 32
+        for p in r.get('parts', ()): flags |= PART_BIT[p]                         # (round 9, sides) a building's front parts its row names (tilework.js)
         lu = LANDUSE.get(r['landuse'], 0)
         return eave, [r['roof'], int(round(pitch * 100)), r['roof_rgb'], r['wall_rgb'], r['levels'], -1, r['seed'], flags, 0, 0, 0, lu, r['n']]
 
@@ -363,11 +471,26 @@ class Frontage:
             nm = t.setdefault('nm', [])
             for b, bx in zip(t['b'], t['bx']):
                 r = self.rows[bx[-1]]; r['built'] = True; c2 = incor(r['x'], r['z']); r['corr'] = c2
+                if c2 and r.get('storeys_changed'): A['storeys guessed again from the walls\' top: %s %d -> %d · corridor' % ((KINDS[r['kind']],) + r['storeys_changed'])] += 1; A['storeys guessed again from the walls\' top (the proportion rule) · corridor'] += 1
                 kinds_m[r['kind']] += 1
                 if c2: kinds_c[r['kind']] += 1
                 detail = bool(cor and cor.contains(SPoint(r['x'], r['z'])))
                 if detail:
                     bx[7] |= 1; fe, sb = self.front(r); bx[5] = fe; bx[8] = int(round(max(0.0, min(15.0, sb - 2.2)) * 10))
+                    if (STOREY_H and r['kind'] in STOREY_H) or r.get('make'):      # (round 9, sides) the door's place (0…1000 along the front, ONE place: the builder draws it, the lot's path meets it), the base and the parapet (dm)
+                        r['door'] = self.door_at(r, fe, bx)
+                        bx[-1:-1] = [int(round(r['door'] * 1000)) if r['door'] is not None else -1, int(round(r.get('base', 0.0) * 10)), int(round(r.get('parapet', 0.0) * 10)), r.get('trim_rgb', -1), 1 if r.get('balcony') == 'panels' else 0]   # (… and the row's trim colour, -1 by seed; its balconies' rails 0 or panels 1)
+                    if r.get('make'):                                              # (run 4, sides) its front's make: bits, two accent colours, a count, the eave (dm), a place on any face (its edge, dm along it)
+                        re_, rs_ = -1, 0
+                        if r.get('ramp_at'):
+                            q = r['q']; n_ = len(q); best_ = None
+                            for i_ in range(n_):
+                                a_, b_ = q[i_], q[(i_ + 1) % n_]; L_ = math.hypot(b_[0] - a_[0], b_[1] - a_[1]) or 1e-9
+                                t_ = max(0.0, min(1.0, ((r['ramp_at'][0] - a_[0]) * (b_[0] - a_[0]) + (r['ramp_at'][1] - a_[1]) * (b_[1] - a_[1])) / L_ / L_))
+                                d_ = math.hypot(a_[0] + (b_[0] - a_[0]) * t_ - r['ramp_at'][0], a_[1] + (b_[1] - a_[1]) * t_ - r['ramp_at'][1])
+                                if best_ is None or d_ < best_[0]: best_ = (d_, i_, t_ * L_)
+                            re_, rs_ = best_[1], int(round(best_[2] * 10))
+                        bx[-1:-1] = [r['make'], r['accent'], r['accent2'], re_, rs_, int(round(r['eave_m'] * 10)), r['make_n']]
                     r['front'] = fe
                     bs = self.boards(r) if r['kind'] not in (0, 9, 14, 8) else []       # (a home's name is no board; a canopy carries none)
                     if bs:
@@ -388,6 +511,9 @@ class Frontage:
         self.pylons(tiles, G, incor, A)
         self.things(tiles, G, incor, A, counts)
         self.backs(tiles, G, incor, A)
+        self.lot_fronts(tiles, G, incor, A)
+        self.closes(tiles, G, incor, A)
+        self.lawn_audit(tiles, G, A)
         A['buildings · map'] = sum(kinds_m.values()); A['buildings · corridor'] = sum(kinds_c.values())
         # G: the audits held to 0, written whether 0 or not — and the test again on everything this pass made stand
         bad = 0; badc = 0; where = []
@@ -397,8 +523,13 @@ class Frontage:
             ox, oz = i * T, j * T
             for q in t.get('pw', []):
                 x, z = ox + q[1] / 10, oz + q[2] / 10
-                w_ = G.why(x, z, {0: 3.5, 1: 0.45, 2: 0.16, 3: 0.18}[q[0]])
+                w_ = G.why(x, z, {0: 3.5, 1: 0.45, 2: 0.16, 3: 0.18, 4: 0.16}[q[0]])
                 if w_: bad += 1; badc += incor(x, z); miss('pole %d' % q[0], x, z, w_)
+            for q in t.get('sk', []):                                            # (run 4, sides) a row's small things, by the same test
+                x, z = ox + q[1] / 10, oz + q[2] / 10
+                if q[0] == THING_KIND['kerb inlet']: continue                    # (run 7: in the kerb's face by its nature)
+                w_ = G.why(x, z, list(THING_R.values())[q[0]])
+                if w_: bad += 1; badc += incor(x, z); miss('small thing %d' % q[0], x, z, w_)
             for q in t.get('bs', []):
                 x, z = ox + q[0] / 10, oz + q[1] / 10
                 w_ = G.why(x, z, 0.05, walk=False)
@@ -419,8 +550,8 @@ class Frontage:
             for w_ in ('map', 'corridor'): A['audit: %s · %s' % (key, w_)] = A.pop('%s · %s' % (key, w_), 0)
         self.audit.update(A)
         self.by_kind = dict(map={KINDS[k]: v for k, v in sorted(kinds_m.items())}, corridor={KINDS[k]: v for k, v in sorted(kinds_c.items())})
-        self.write_table()
-        return dict(audit={k: v for k, v in sorted(self.audit.items())}, kinds=self.by_kind, detail_m=DETAIL_M, standing_at=self.where)
+        self.write_table(); write_walks()
+        return dict(audit={k: v for k, v in sorted(self.audit.items())}, kinds=self.by_kind, detail_m=DETAIL_M, standing_at=self.where, **({'heights_disagree': self.disagree} if self.disagree else {}))
 
     def before(self):
         """the same audits by the rule before round 7 (world.py bkind, and the page's roof: hipped only over a house's
@@ -508,19 +639,35 @@ class Frontage:
         sup = {}; poles = poles_of(W)
         for n, x, z, kind, volt, on in poles:
             k = 0 if kind == 'tower' else 1 if (volt or 0) >= 100000 else 3 if volt else 2     # (a pole of a line under 100 kV — Southern California Edison's 66 kV — is a tall wooden pole with crossarms, as SEEN E has them on Inglewood Ave and Hawthorne Blvd: kind 3)
-            r = {0: 3.5, 1: 0.45, 2: 0.16, 3: 0.18}[k]
+            r = {0: 3.5, 1: 0.45, 2: 0.16, 3: 0.18, 4: 0.16}[k]
             why0 = G.why(x, z, r); x2, z2, why = G.settle(x, z, r + 0.08)          # (+ 8 cm: the tile keeps decimetres)
             if why0: A['utility poles and towers standing in a roadway, on a deck or on a walk\'s clear width (as the map has them) · map'] += 1; A['utility poles and towers standing in a roadway, on a deck or on a walk\'s clear width (as the map has them) · corridor'] += incor(x, z)
             if why: A['utility poles and towers left out: no room near their point · map'] += 1; continue
             sup[n] = (x2, z2, k)
         spans = []
+        prow = [q for q in SEEN.get('poles', ()) if SIDES_ON]                     # (run 4, sides) utility poles where they were SEEN (frontage_seen.json `poles`): each at its point (settled clear as the map's), wired to the next of its `line` and to the ones it names in `to`
+        for q in prow:
+            k = POLE_KIND[q.get('kind', 'one crossarm')]; x2, z2, why = G.settle(q['at'][0], q['at'][1], 0.16 + 0.08)
+            if why: A['utility poles a row places: no room near their point (left out) · map'] += 1; continue
+            if math.hypot(x2 - q['at'][0], z2 - q['at'][1]) > 0.05: A['utility poles a row places: moved clear of the roadway or the walk · map'] += 1
+            sup['row:' + q['id']] = (x2, z2, k); A['utility poles a row places · map'] += 1
+            if q.get('light') is not None:                                          # a cobra-head street light on it: its arm towards `light` (deg), some 8 m up
+                ij, t = tile(x2, z2)
+                if t is not None: t.setdefault('p', []).append([3, int(round((x2 - ij[0] * T) * 10)), int(round((z2 - ij[1] * T) * 10)), int(round(q['light']))]); A['street lights a row hangs on a pole · map'] += 1
+        ROWOPT = {'row:' + q['id']: q for q in prow if q.get('lean') or q.get('guys') or q.get('guard')}
+        for i_, q in enumerate(prow):
+            a_ = 'row:' + q['id']
+            if a_ not in sup: continue
+            nxt = [p_ for p_ in prow[i_ + 1:] if p_.get('line') and p_.get('line') == q.get('line')][:1]
+            for b_ in ['row:' + p_['id'] for p_ in nxt] + ['row:' + t_ for t_ in q.get('to', ())]:
+                if b_ in sup and 3.0 < math.hypot(sup[a_][0] - sup[b_][0], sup[a_][1] - sup[b_][1]) < 75.0: spans.append((a_, b_)); A['wire spans a row hangs · map'] += 1
         for wid, (tg, nd) in W.ways.items():
             if tg.get('power') not in ('line', 'minor_line') or tg.get('location') == 'underground': continue
             pts = [n for n in nd if n in sup]
             for a, b in zip(pts, pts[1:]):
                 if 3.0 < math.hypot(sup[a][0] - sup[b][0], sup[a][1] - sup[b][1]) < 600: spans.append((a, b))
         lined = {n for s in spans for n in s}
-        free = [n for n in sup if n not in lined and sup[n][2] in (2, 3)]            # poles the map draws no line for: wired to the nearest pole within a span (GUESSED)
+        free = [n for n in sup if n not in lined and sup[n][2] in (2, 3) and not str(n).startswith('row:')]   # (run 4: a row's poles are wired as their rows say only)            # poles the map draws no line for: wired to the nearest pole within a span (GUESSED)
         ft = STRtree([SPoint(sup[n][0], sup[n][1]) for n in free]) if free else None; deg = collections.Counter(); seen = set()
         for k_, n in enumerate(free):
             x, z, _ = sup[n]; best = []
@@ -540,14 +687,28 @@ class Frontage:
             ds = ang.get(n, [0.0]); sx = sum(math.cos(2 * d) for d in ds); sz = sum(math.sin(2 * d) for d in ds); a = math.degrees(math.atan2(sz, sx) / 2)
             ij, t = tile(x, z)
             if t is None: continue
-            t.setdefault('pw', []).append([k, int(round((x - ij[0] * T) * 10)), int(round((z - ij[1] * T) * 10)), int(round(a)), 0])
-            nm_ = ('power towers', 'power poles (steel, lines of 100 kV and more)', 'utility poles (wooden, no line mapped)', 'utility poles (wooden, a 66 kV line)')[k]
+            ro_ = ROWOPT.get(n)                                                    # (run 7, sides) a pole row's `lean` {deg, toward (deg: 0 east, 90 south)} and `guys` {toward, n, at m, guard m}, and `guard` (m of conduit guard)
+            ext = [] if not ro_ else [int(round(ro_.get('lean', {}).get('deg', 0) * 10)), int(round(ro_.get('lean', {}).get('toward', 0))), int(round(ro_['guys']['toward'])) if ro_.get('guys') else -999, int(round(ro_.get('guys', {}).get('at', 5.0) * 10)), int(round(ro_.get('guys', {}).get('guard', 0) * 10)), int(round(ro_.get('guard', 0) * 10)), ro_.get('guys', {}).get('n', 0)]
+            t.setdefault('pw', []).append([k, int(round((x - ij[0] * T) * 10)), int(round((z - ij[1] * T) * 10)), int(round(a)), 0] + ext)
+            if ro_: A['utility poles a row leans or guys · map'] += 1
+            nm_ = ('power towers', 'power poles (steel, lines of 100 kV and more)', 'utility poles (wooden, no line mapped)', 'utility poles (wooden, a 66 kV line)', 'utility poles (wooden, two crossarms, a row\'s)')[k]
             A[nm_ + ' · map'] += 1; A[nm_ + ' · corridor'] += incor(x, z)
         for a, b in spans:
             (xa, za, ka), (xb, zb, kb) = sup[a], sup[b]; mx, mz = (xa + xb) / 2, (za + zb) / 2; ij, t = tile(mx, mz)
             if t is None: continue
             t.setdefault('pl', []).append([min(ka, kb), int(round((xa - ij[0] * T) * 10)), int(round((za - ij[1] * T) * 10)), int(round((xb - ij[0] * T) * 10)), int(round((zb - ij[1] * T) * 10)), ka, kb])
             A['wire spans · map'] += 1; A['wire spans · corridor'] += incor(mx, mz)
+        # (run 4, sides) the small things a row stands where they were SEEN (`things`): a sign's post, a hydrant, a cabinet, a mailbox, a name board
+        for q in (SEEN.get('things', ()) if SIDES_ON else ()):
+            r_ = THING_R[q['kind']]; x2, z2, why = (q['at'][0], q['at'][1], None) if q['kind'] == 'kerb inlet' else G.settle(q['at'][0], q['at'][1], r_ + 0.05)   # (run 7: a kerb inlet is the kerb's own: where the row says)
+            if why: A['small things a row stands: no room near their point (left out) · map'] += 1; continue
+            if math.hypot(x2 - q['at'][0], z2 - q['at'][1]) > 0.05: A['small things a row stands: moved clear of the roadway or the walk · map'] += 1
+            ij, t = tile(x2, z2)
+            if t is None: continue
+            if q['kind'] == 'street light':                                       # (run 5: a tall steel street light where seen — the tiles' own kind, `p` 2, its arm towards `facing`)
+                t.setdefault('p', []).append([2, int(round((x2 - ij[0] * T) * 10)), int(round((z2 - ij[1] * T) * 10)), int(round(q.get('facing', 0)))]); A['small things a row stands: street light · map'] += 1; continue
+            t.setdefault('sk', []).append([THING_KIND[q['kind']], int(round((x2 - ij[0] * T) * 10)), int(round((z2 - ij[1] * T) * 10)), int(round(q.get('facing', 0))), int(round(q.get('h', 0) * 100)), int(round(q.get('w', 0) * 100)), '|'.join(plain_text(l_) for l_ in q.get('text', '').split('|')) if q.get('text') else '', THING_COL.index(q.get('colour'))])
+            A['small things a row stands: %s · map' % q['kind']] += 1
         # barriers: walls, fences, hedges — in pieces of 4 m; a piece on a roadway, a deck or a walk is left out
         BK = {'wall': 0, 'retaining_wall': 0, 'fence': 1, 'hedge': 4}
         for wid, (tg, nd) in W.ways.items():
@@ -605,6 +766,197 @@ class Frontage:
             run.append(b)
             if len(run) > 40: flush(); run.append(b)
         flush()
+
+    def door_at(self, r, fe, bx):
+        """(round 9, sides) where along its front edge (0…1) a home's or a block's door stands — the rule tilework.js used
+        for a house (beside the garage door, by its seed), a block's at the front's middle (GUESSED: a central entry); a
+        terraced home's several doors stay the builder's own (None)"""
+        q = r['q']; n = len(q); a, b = q[fe], q[(fe + 1) % n]; L = math.hypot(b[0] - a[0], b[1] - a[1])
+        if L < 2: return None
+        if r.get('no_door'): return None
+        if r.get('door_pt'): ux_, uz_ = (b[0] - a[0]) / L, (b[1] - a[1]) / L; return max(0.05, min(0.95, ((r['door_pt'][0] - a[0]) * ux_ + (r['door_pt'][1] - a[1]) * uz_) / L))   # (run 4: a door SEEN at a place)
+        if r['kind'] == 1: return 0.5
+        if r['kind'] != 0: return None
+        hh = (r['seed'] * 2654435761) & 0xffffffff; side = (hh >> 3) & 1
+        garage = (bx[7] & 2) and L > 7; gw = (4.9 if L > 15 else 2.75) if garage else 0.0; gs = (0.9 if side else L - 0.9 - gw) if garage else 0.0
+        s0 = (gs + gw + 0.6 if side else 0.6) if garage else 0.6; s1 = (L - 0.6 if side else gs - 0.6) if garage else L - 0.6
+        if s1 - s0 < 1.2: return None
+        return (s0 + (s1 - s0) * (0.3 + ((hh >> 5) % 40) / 100)) / L
+
+    def lot_fronts(self, tiles, G, incor, A):
+        """(round 9, sides) THE LOT'S FRONT: frontage_seen.json `lots` {map id: row} — what lies between the walk's back
+        and the building's front edge: `ground` lawn / bed / paving; `bed` m of planted bed along the wall; `path` (0…1
+        along the front: a concrete path 1.2 m wide from the walk to the door there); `drive` {at 0…1, w m}: a concrete
+        drive from the walk to the front (its apron at the kerb is a `drives` row); `close` {kind: hedge, low wall, fence,
+        stuff: wood, iron, chain link, picket; h m}: along the walk's back, open at the path and the drive. Areas go into
+        the tiles' `a` (1 green, 2 concrete, 3 bare: a bed), closes into `bl` (laid and tested as the map's barriers). No
+        row: nothing."""
+        rows = SEEN.get('lots') or {}
+        if not rows: return
+        from shapely.geometry import box as sbox
+        for r in self.rows:
+            row = rows.get(str(r['id']))
+            if row is None or not r.get('built') or (not SIDES_ON and row.get('round9')): continue
+            fe = r.get('front')
+            if fe is None or fe < 0: fe, _ = self.front(r)
+            q = r['q']; n = len(q); a, b = q[fe], q[(fe + 1) % n]; L = math.hypot(b[0] - a[0], b[1] - a[1])
+            if L < 2: A['lot fronts: rows whose building has no front edge (left out)'] += 1; continue
+            ux, uz = (b[0] - a[0]) / L, (b[1] - a[1]) / L; ox, oz = uz, -ux
+            if r['g'].contains(SPoint((a[0] + b[0]) / 2 + ox * 0.3, (a[1] + b[1]) / 2 + oz * 0.3)): ox, oz = -ox, -oz
+            m = ((a[0] + b[0]) / 2, (a[1] + b[1]) / 2); ray = SLine([m, (m[0] + ox * 40, m[1] + oz * 40)]); d = None
+            for i in (G.wt.query(ray) if G.wt else ()):
+                x_ = G.walks[i][0].intersection(ray)
+                if not x_.is_empty: dd = SPoint(m).distance(x_); d = dd if d is None or dd < d else d
+            if d is None or d < 0.6: A['lot fronts: rows with no walk before the front (left out)'] += 1; continue
+            d -= 0.05
+            P = lambda s_, o_: (a[0] + ux * s_ + ox * o_, a[1] + uz * s_ + oz * o_)
+            quad = lambda s0, s1, o0, o1: SPolygon([P(s0, o0), P(s1, o0), P(s1, o1), P(s0, o1)])
+            cuts = []
+            fr = lambda pt: max(0.02, min(0.98, ((pt[0] - a[0]) * ux + (pt[1] - a[1]) * uz) / L))   # (run 4: a seen place, as a share along this front)
+            if row.get('path_at'): row = dict(row, path=fr(row['path_at']))             # (run 4: a path SEEN at a place)
+            if row.get('path') == 'door': row = dict(row, path=r.get('door'))           # (round 9, sides: the path meets the builder's door — one place)
+            if row.get('path') is not None: sp = float(row['path']) * L; cuts.append((quad(sp - 0.6, sp + 0.6, 0, d), 2, 'path'))
+            if row.get('drive'): sd = float(row['drive']['at']) * L; w = float(row['drive'].get('w', 3.0)); cuts.append((quad(sd - w / 2, sd + w / 2, 0, d), 2, 'drive'))
+            bed = min(float(row.get('bed', 0.0)), d)
+            whole = quad(0, L, 0, d); taken = unary_union([c[0] for c in cuts]) if cuts else None
+            parts = []
+            if bed > 0: parts.append((quad(0, L, 0, bed), 3))
+            rest = quad(0, L, bed, d) if bed < d else None
+            gk = {'lawn': 1, 'bed': 3, 'paving': 2}.get(row.get('ground', 'lawn'), 1)
+            if rest is not None and row.get('ground_at'):                              # (run 4: another ground along part of the front — a paved court beside a lawn — between two seen places)
+                zs = sorted((min(fr(f_), fr(t_)) * L, max(fr(f_), fr(t_)) * L, {'lawn': 1, 'bed': 3, 'paving': 2}[g_]) for f_, t_, g_ in row['ground_at'])
+                s_ = 0.0
+                for z0, z1, g_ in zs:
+                    if z0 - s_ > 0.05: parts.append((quad(s_, z0, bed, d), gk))
+                    parts.append((quad(max(s_, z0), z1, bed, d), g_)); s_ = max(s_, z1)
+                if L - s_ > 0.05: parts.append((quad(s_, L, bed, d), gk))
+            elif rest is not None: parts.append((rest, gk))
+            out = [(g_.difference(taken) if taken is not None else g_, k_) for g_, k_ in parts] + [(c[0], c[1]) for c in cuts]
+            for g_, k_ in out:
+                for p_ in (list(g_.geoms) if hasattr(g_, 'geoms') else [g_]):
+                    if p_.is_empty or p_.area < 0.05: continue
+                    ring_ = list(p_.exterior.coords)[:-1]; cx, cz = p_.representative_point().x, p_.representative_point().y
+                    i, j = int(math.floor(cx / T)), int(math.floor(cz / T)); t = tiles.get((i, j))
+                    if t is None: continue
+                    t.setdefault('a', []).append([k_] + [v for x, z in ring_ for v in (int(round((x - i * T) * 10)), int(round((z - j * T) * 10)))])
+                    A['lot fronts: areas · map'] += 1
+            cl = row.get('close')
+            if cl:
+                k = {'low wall': 0, 'wall': 0, 'hedge': 4}.get(cl['kind'])
+                if k is None: k = {'iron': 2, 'wood': 3, 'chain link': 1, 'picket': 6}.get(cl.get('stuff', 'wood'), 3)
+                opens = sorted([(float(row['path']) * L - 0.7, float(row['path']) * L + 0.7)] if row.get('path') is not None else []) + ([(float(row['drive']['at']) * L - float(row['drive'].get('w', 3.0)) / 2, float(row['drive']['at']) * L + float(row['drive'].get('w', 3.0)) / 2)] if row.get('drive') else [])
+                s0 = 0.0
+                for o0, o1 in sorted(opens) + [(L, L)]:
+                    if o0 - s0 > 0.5: self.lay_line(tiles, [P(s0, d - 0.3), P(min(o0, L), d - 0.3)], k, float(cl.get('h', 1.0)), G, incor, A, 'lot fronts')
+                    s0 = max(s0, o1)
+            A['lot fronts: rows laid · map'] += 1
+
+    def lawn_audit(self, tiles, G, A):
+        """(run 6, sides) two audits of the SEEN rows against the buildings' outlines (the tiles' `b` and the hand-built
+        places' — amie.json `building.outer`, anza.json `house.outline`): a row the words put in the lawn (`lawn`: the side of
+        the street its lot is on) whose place across is not the lawn rule's (lawn_at, 0.3 m); a row's tree, palm, pole or
+        small thing whose point lies inside an outline. Both want 0 (checks.mjs tests the second on the tiles as built)."""
+        outl = []
+        for (i, j), t in tiles.items():
+            for b in t.get('b', []):
+                q = [(i * T + b[k] / 10, j * T + b[k + 1] / 10) for k in range(2, len(b) - 1, 2)]
+                if len(q) >= 3: outl.append(SPolygon(q).buffer(0))
+        for f, path in (('amie.json', ('building', 'outer')), ('anza.json', ('house', 'outline'))):
+            o = json.load(open(os.path.join(HERE, '..', f)))
+            for k in path: o = o[k]
+            outl.append(SPolygon(o).buffer(0))
+        tree = STRtree(outl)
+        rows = [q for sec in ('trees', 'things') for q in SEEN.get(sec, ())]
+        pts = [q['at'] for q in rows] + [e['at'] for r in SEEN.get('street_trees', ()) for e in (r.get('at') or ()) if e and e.get('at')] + [q['at'] for q in SEEN.get('poles', ())]
+        inside = [p for p in pts if any(outl[i].contains(SPoint(p)) for i in tree.query(SPoint(p)))]
+        A['audit: a SEEN row\'s tree, palm, pole or small thing inside a building\'s outline · map'] = len(inside)
+        off = 0
+        for q in rows:
+            if not q.get('lawn'): continue
+            r = lawn_at(G, [outl[i] for i in tree.query(SPoint(q['at']).buffer(35.0))], q['at'][0], q['at'][1], q['lawn'], foot=q.get('foot'))
+            ew = q['lawn'] in ('n', 's')
+            if r is None or abs((r[2][1] - q['at'][1]) if ew else (r[2][0] - q['at'][0])) > 0.3: off += 1; print('  a row off its lawn rule:', q['at'], q['lawn'], r and [round(v, 2) for v in r[2]], flush=True)
+        A['audit: a row the words put in the lawn, not midway between the walk\'s back and the face (lawn_at) · map'] = off
+        A['rows the words put in the lawn (the lawn rule) · map'] = sum(1 for q in rows if q.get('lawn'))
+
+    def piers(self, tiles, P, q, A, G):
+        """(run 6, sides) a closing row's `piers` {h m, w m (square), colour (THING_COL), every m, light (a ball light on
+        each)}: one at each end of the line as laid and between at about `every` along it — the tiles' small things (`sk`
+        kind 9: a square pier with a cap, the ball on top when `light`). Any closing row may carry them; built once here."""
+        pr = q.get('piers')
+        if not pr or len(P) < 2: return
+        L = [0.0]
+        for a, b in zip(P, P[1:]): L.append(L[-1] + math.hypot(b[0] - a[0], b[1] - a[1]))
+        if L[-1] < 0.5: return
+        ax_ = 0 if abs(P[-1][0] - P[0][0]) >= abs(P[-1][1] - P[0][1]) else 1      # (run 7: `at` — the piers' places SEEN, by x on a line that runs east-west (z on one north-south); `every` then fills
+        def along(v):                                                             #  the gaps wider than 1.5 × every and beyond the outer ones to the run's ends: those GUESSED)
+            for i in range(len(P) - 1):
+                a0, b0 = P[i][ax_], P[i + 1][ax_]
+                if (v - a0) * (v - b0) <= 0 and a0 != b0: return L[i] + (L[i + 1] - L[i]) * (v - a0) / (b0 - a0)
+            return None
+        if pr.get('at'):
+            ev = pr.get('every'); D = sorted(d for d in (along(v) for v in pr['at']) if d is not None)
+            if not D and not ev: return
+            if ev:
+                if not D: D = [L[-1] * m / max(1, int(round(L[-1] / ev))) for m in range(max(1, int(round(L[-1] / ev))) + 1)]
+                else:
+                    F = []
+                    for a0, b0 in zip(D, D[1:]):
+                        k_ = int(round((b0 - a0) / ev)) if b0 - a0 > 1.5 * ev else 1
+                        F += [a0 + (b0 - a0) * j / k_ for j in range(1, k_)]
+                    d = D[0] - ev
+                    while d > 0.3: F.append(d); d -= ev
+                    d = D[-1] + ev
+                    while d < L[-1] - 0.3: F.append(d); d += ev
+                    A['closes: piers between and beyond the seen ones (every, guessed) · map'] += len(F); D = sorted(D + F)
+            ds = D
+        else:
+            n = max(1, int(round(L[-1] / float(pr.get('every', 3.0))))); ds = [L[-1] * m / n for m in range(n + 1)]
+        for d in ds:
+            s_ = next((i for i in range(len(L) - 1) if L[i + 1] >= d - 1e-9), len(L) - 2)
+            a, b = P[s_], P[s_ + 1]; u = (d - L[s_]) / ((L[s_ + 1] - L[s_]) or 1)
+            x, z = a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u; fa = math.degrees(math.atan2(b[1] - a[1], b[0] - a[0]))
+            if G.why(x, z, THING_R['pier']):                                      # (a pier at a run's end by a drive: slid along the line, inward, until it stands clear — up to 1.5 m; else left out)
+                ux_, uz_ = (b[0] - a[0]) / ((L[s_ + 1] - L[s_]) or 1), (b[1] - a[1]) / ((L[s_ + 1] - L[s_]) or 1); sg = 1 if d < L[-1] / 2 else -1
+                for k_ in range(1, 16):
+                    if not G.why(x + ux_ * sg * 0.1 * k_, z + uz_ * sg * 0.1 * k_, THING_R['pier']): x, z = x + ux_ * sg * 0.1 * k_, z + uz_ * sg * 0.1 * k_; A['closes: piers slid clear of a roadway · map'] += 1; break
+                else: A['closes: piers left out (no room) · map'] += 1; continue
+            i, j = int(math.floor(x / T)), int(math.floor(z / T)); t = tiles.get((i, j))
+            if t is None: continue
+            t.setdefault('sk', []).append([THING_KIND['pier'], int(round((x - i * T) * 10)), int(round((z - j * T) * 10)), int(round(fa)), int(round(float(pr['h']) * 100)), int(round(float(pr.get('w', 0.45)) * 100)), 'light' if pr.get('light') else '', THING_COL.index(pr.get('colour'))])
+            A['closes: piers · map'] += 1
+
+    def closes(self, tiles, G, incor, A):
+        """(run 4, sides) WHAT CLOSES A FRONT along a walk's back: frontage_seen.json `closes` rows {street, side (n s e w: the
+        side of the street it stands on), from, to (points on the street's line), kind (CLOSE_KIND), h m, colour (CLOSE_COL),
+        base m (its foot raised: a fence on a retaining wall), src}. From the street's line out to that side, the first
+        walk's back is found every 0.5 m between the two points; the closing stands 0.15 m behind it, open where no walk
+        is found (a drive's apron, a crossing) — laid and tested as the map's barriers (lay_line). No row: nothing."""
+        rows = [q for q in SEEN.get('closes', ()) if SIDES_ON]
+        for q in rows:
+            if q.get('line'):                                                    # (run 5: a closing at points the row gives — a gate set back across its drive, the wall's returns to it: laid as given, the drive is its place)
+                k = CLOSE_KIND[q['kind']] + 32 * CLOSE_COL.index(q.get('colour')) + 1024 * int(round(q.get('base', 0.0) * 10)); P = [tuple(p_) for p_ in q['line']]
+                mx, mz = P[0]; i, j = int(math.floor(mx / T)), int(math.floor(mz / T)); t = tiles.get((i, j))
+                near = self.corridor is not None and self.corridor.contains(SPoint(mx, mz))
+                if t is not None: t.setdefault('bl', []).append([k + (16 if near else 0), int(round(float(q['h']) * 10))] + [v for x, z in P for v in (int(round((x - i * T) * 10)), int(round((z - j * T) * 10)))]); A['closes: at given points (gates, returns) · map'] += 1
+                self.piers(tiles, P, q, A, G)
+                continue
+            (ax, az), (bx, bz) = q['from'], q['to']; L = math.hypot(bx - ax, bz - az)
+            if L < 0.5: continue
+            ux, uz = (bx - ax) / L, (bz - az) / L; nx, nz = {'n': (0, -1), 's': (0, 1), 'e': (1, 0), 'w': (-1, 0)}[q['side']]
+            k = CLOSE_KIND[q['kind']] + 32 * CLOSE_COL.index(q.get('colour')) + 1024 * int(round(q.get('base', 0.0) * 10))
+            run, last = [], None
+            def lay():
+                if len(run) >= 2: self.lay_line(tiles, list(run), k, float(q['h']), G, incor, A, 'closes'); A['closes: m laid · map'] += round(math.hypot(run[-1][0] - run[0][0], run[-1][1] - run[0][1]), 1)
+                if len(run) >= 2: self.piers(tiles, list(run), q, A, G)
+                run.clear()
+            for i in range(int(L / 0.5) + 1):
+                x, z = ax + ux * 0.5 * i, az + uz * 0.5 * i; wb = G.walk_back(x, z, nx, nz, 25.0)
+                if wb is None or (last is not None and math.hypot(wb[0] - last[0], wb[1] - last[1]) > 1.5): lay(); last = None
+                if wb is None: continue
+                o_ = 0.15 + float(q.get('back', 0.0)); p_ = (wb[0] + nx * o_, wb[1] + nz * o_); run.append(p_); last = wb   # (`back`: m further behind the walk's back — a wall at a bank's top)
+            lay()
+            A['closes: rows · map'] += 1
 
     def backs(self, tiles, G, incor, A):
         """E: along a main street the stretch SEEN gives `backs` for, the line at the back of its walk along plots of homes

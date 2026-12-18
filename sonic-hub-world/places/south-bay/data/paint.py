@@ -82,6 +82,21 @@ class Piece:
         j = i + 1; return SPolygon([self.at(i, oa_i), self.at(j, oa_j), self.at(j, ob_j), self.at(i, ob_i)]).buffer(0)
 
 
+class Apron:
+    """(xsec5) a terminal's paved gore (world.py gore_aprons, a tile's `ga`) as paint's surface: the neutral area IS
+    paving up to the physical nose and the chevrons lie on it (the conductor, 14/12 07:57) — 1 cm under the decks"""
+    apron = True
+    def __init__(self, ij, gi, G):
+        ox, oz = ij[0] * T, ij[1] * T; self.ij, self.fi = ij, -1 - gi
+        self.rows = [((G[1 + 6 * k] / 10 + ox, G[2 + 6 * k] / 10 + oz, G[3 + 6 * k] / 100), (G[4 + 6 * k] / 10 + ox, G[5 + 6 * k] / 10 + oz, G[6 + 6 * k] / 100)) for k in range(G[0])]
+    def quad(self, i):
+        (a, b), (c, d) = self.rows[i], self.rows[i + 1]; return SPolygon([a[:2], c[:2], d[:2], b[:2]]).buffer(0)
+    def h_at(self, i, x, z):
+        (a, b), (c, d) = self.rows[i], self.rows[i + 1]
+        m0 = ((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2); m1 = ((c[0] + d[0]) / 2, (c[1] + d[1]) / 2, (c[2] + d[2]) / 2)
+        dx, dz = m1[0] - m0[0], m1[1] - m0[1]; L2 = dx * dx + dz * dz or 1e-9; t = max(0.0, min(1.0, ((x - m0[0]) * dx + (z - m0[1]) * dz) / L2)); return m0[2] + (m1[2] - m0[2]) * t
+
+
 class Decks:
     def __init__(self, tiles):
         self.pieces = []
@@ -96,13 +111,22 @@ class Decks:
                     if not g.is_empty: self.deck.append((g, p, i))
                 g = p.quad(i, p.EL[i], p.ER[i], p.EL[i + 1], p.ER[i + 1])
                 if not g.is_empty and g.area > 0.05: self.lanes.append((g, p, i))
+        for ij, t in sorted(tiles.items()):                                            # (xsec5: the paved gores too — paint lies on them as on decks)
+            for gi, G in enumerate(t.get('ga', ())):
+                a = Apron(ij, gi, G)
+                for i in range(len(a.rows) - 1):
+                    g = a.quad(i)
+                    if not g.is_empty: self.deck.append((g, a, i))
         self.dtree = STRtree([d[0] for d in self.deck]); self.ltree = STRtree([d[0] for d in self.lanes])
         self._in = [d[0].buffer(-0.3) for d in self.lanes]
-    def surface(self, x, z, near=None):
-        """the height of the drawn deck at (x, z) — of the one nearest `near` where decks lie over one another — or None"""
+    def surface(self, x, z, near=None, decks_only=False):
+        """the height of the drawn deck at (x, z) — of the one nearest `near` where decks lie over one another — or None
+        (decks_only: not a paved gore)"""
         best = None
         for k in self.dtree.query(SPoint(x, z), predicate='intersects'):
-            g, p, i = self.deck[k]; h = p.h_at(i, x, z)
+            g, p, i = self.deck[k]
+            if decks_only and getattr(p, 'apron', False): continue
+            h = p.h_at(i, x, z)
             if best is None or (near is not None and abs(h - near) < abs(best - near)) or (near is None and h > best): best = h
         return best
     def on_other_lanes(self, x, z, h, own):
@@ -143,7 +167,7 @@ def page_lines(p, bits=True):
         if p.hidden(i): continue
         j = i + 1
         for side, o_i, o_j, col, bit, open_ in (('L', p.EL[i], p.EL[j], YELLOW if p.kind < 2 else WHITE, BIT_NOL, 1), ('R', p.ER[i], p.ER[j], WHITE, BIT_NOR, 2)):
-            if p.kind == 1 and not (p.FL[i] & open_ and p.FL[j] & open_): continue
+            if p.kind == 1 and not (p.FL[i] & open_ and p.FL[j] & open_) and not p.FL[i] & (1 << (27 + open_)): continue   # (xsec5: … nor a rail on its outer edge — RAIL_L / RAIL_R, bits 28, 29: along a paved gore the parapet bit went and the segment past the nose kept only its RAIL bit, its edge line lost — a loose end of ~5 m at 7 exits (bake b1); tilework.js reads the same)
             if bits and (p.FL[i] & bit or p.FL[j] & bit): continue
             out.append((col, W_NORMAL, [p.at(i, o_i), p.at(j, o_j)], 'edge ' + side, i))
         if p.kind < 2 and not (bits and (p.FL[i] & BIT_NOLANE and p.FL[j] & BIT_NOLANE)):
@@ -257,6 +281,9 @@ def describe(t):
     ka = next((k for k in range(n) if gout[k] > 0.0), None)                             # the taper's end: the ramp's outer edge out of the main's lanes
     kb = next((k for k in range(n) if gap[k] >= 0.0), None)                             # the theoretical gore
     kn = next((k for k in range(n) if gap[k] >= NOSE_GAP), None)                        # the physical nose
+    if t.get('nose') is not None:                                                      # (xsec5: … as the DESCRIPTION has it — world.py found it there (terminal_sides, terminals_whole: the first row whose lanes are NOSE_GAP apart, measured on r's normal) and stopped the rows at it; measured again here on the main edge's own normal from rows rounded to 0.1 m, the last row read 6.95–6.99 m and the nose "not described" at 6 terminals with the rule on)
+        kd = next((k for k in range(n) if list(R[k]) == list(t['nose'])), None)
+        if kd is not None and (kb is None or kd > kb): kn = kd                          # (… not where it falls at or before the theoretical gore as measured here: two links of the I 405 EXPR at (2453.7, −1517.1), (2444.7, −1504.9) lost their paint, replay of bake a3)
     if kb is None: return None, 'the ramp\'s lanes never come out of the main road\'s'
     if ka is None or ka > kb: ka = kb
     short = kn is None
@@ -424,7 +451,7 @@ def run(tiles, terminals, counts=None, ways=None, signs=None, hov=None):  # (sig
             if p.hidden(i): continue
             j = i + 1
             for side, o_i, o_j, col, bit, open_ in (('L', p.EL[i], p.EL[j], YELLOW if p.kind < 2 else WHITE, BIT_NOL, 1), ('R', p.ER[i], p.ER[j], WHITE, BIT_NOR, 2)):
-                if p.kind == 1 and not (p.FL[i] & open_ and p.FL[j] & open_): continue
+                if p.kind == 1 and not (p.FL[i] & open_ and p.FL[j] & open_) and not p.FL[i] & (1 << (27 + open_)): continue   # (xsec5: … nor a rail on its outer edge — RAIL_L / RAIL_R, bits 28, 29: along a paved gore the parapet bit went and the segment past the nose kept only its RAIL bit, its edge line lost — a loose end of ~5 m at 7 exits (bake b1); tilework.js reads the same)
                 if not (p.FL[i] & bit or p.FL[j] & bit): continue
                 A, B = p.at(i, o_i), p.at(j, o_j); L = math.hypot(B[0] - A[0], B[1] - A[1]); n = max(1, int(L / 0.5)); run_ = []
                 for k in range(n + 1):
@@ -444,20 +471,21 @@ def run(tiles, terminals, counts=None, ways=None, signs=None, hov=None):  # (sig
         for i in range(p.n - 1):
             if p.FL[i] & BIT_NOLANE and p.FL[i + 1] & BIT_NOLANE: tiles[p.ij].setdefault('fn', []).extend([p.fi, i])
     # 4. onto the decks: each polygon cut to the drawn deck at its height, in triangles, each point at the deck's height
-    out = collections.defaultdict(list); off_area = 0.0; tris = 0; off_tris = 0; steep = 0
+    out = collections.defaultdict(list); off_area = 0.0; tris = 0; off_tris = 0; steep = 0; off_at, steep_at = [], []   # (xsec5: where — index.json, by 20 m)
     for col, g, href in paint:
         ds = [D.deck[k] for k in D.dtree.query(g, predicate='intersects')]
         ds = [q for q in ds if abs(q[1].h_at(q[2], *q[0].centroid.coords[0]) - href) < 2.5]      # (each deck at its own place: not one far below or above)
-        if not ds: off_area += g.area; continue
+        if not ds: off_area += g.area; off_at.append((g.centroid.x, g.centroid.y, g.area)); continue
         under = unary_union([q[0] for q in ds]); gi = g.intersection(under)
         off_area += max(0.0, g.area - gi.area)
+        if g.area - gi.area > 0.05: off_at.append((g.centroid.x, g.centroid.y, g.area - gi.area))
         for tr_ in tri(gi):
             hs = []
             for x, z in tr_:
                 h = D.surface(x, z, near=href)
                 hs.append(href if h is None or abs(h - href) > 2.5 else h)
             ex = max(math.hypot(tr_[a_][0] - tr_[b_][0], tr_[a_][1] - tr_[b_][1]) for a_, b_ in ((0, 1), (1, 2), (0, 2)))
-            if max(hs) - min(hs) > 0.47 * max(ex, 1e-6): steep += 1; continue                 # (steeper than 25°: it spans two decks at two heights — left out, counted)
+            if max(hs) - min(hs) > 0.47 * max(ex, 1e-6): steep += 1; steep_at.append((sum(x for x, _ in tr_) / 3, sum(z for _, z in tr_) / 3)); continue                 # (steeper than 25°: it spans two decks at two heights — left out, counted)
             cx = sum(x for x, _ in tr_) / 3; cz = sum(z for _, z in tr_) / 3; ij = (int(math.floor(cx / T)), int(math.floor(cz / T)))
             if D.surface(cx, cz) is None: off_tris += 1
             if ij not in tiles: continue
@@ -476,6 +504,12 @@ def run(tiles, terminals, counts=None, ways=None, signs=None, hov=None):  # (sig
     audit['paint off the paving, cut away (m²)'] = round(off_area, 2)
     audit['triangles of paint off the drawn decks'] = off_tris
     audit['triangles of paint left out: they would span two decks at two heights'] = steep
+    def by20(L, w):
+        c = collections.defaultdict(float)
+        for q in L: c[(round(q[0] / 20) * 20, round(q[1] / 20) * 20)] += w(q)
+        return sorted([[k[0], k[1], round(v, 2)] for k, v in c.items()], key=lambda q: -q[2])
+    audit['paint off the paving at (by 20 m: x, z, m²)'] = by20(off_at, lambda q: q[2])
+    audit['triangles of paint that would span two decks, at (by 20 m: x, z, n)'] = by20(steep_at, lambda q: 1)
     audit['deck points whose edge line the page leaves out'] = nflag
     audit['triangles of paint'] = tris
     le = loose_ends(D, once, paint)
@@ -544,6 +578,7 @@ def loose_ends(D, terminals, paint, bits=True):
 # ── the freeway's signs (CA MUTCD 2014 Part 2: 2D.46 the freeway entrance package, Chapter 2E the guide signs of
 #    freeways — NOT read: their sizes, heights and the structures' shapes are GUESSED; plain letters on plain panels: no
 #    Interstate or state shield, which are emblems) ──────────────────────────────────────────────────────────────────
+GORE_OFF = 0.6             # m: a gore EXIT panel's post from each deck's edge (guess: 2 ft lateral offset for a gore sign on a breakaway post, MUTCD from memory, not read — the conductor, 14/12 07:57; for this sign only)
 POST_OFF = 1.8             # m: a post's face from the edge of a freeway's or ramp's paved shoulder (the brief; `poles`' rule)
 KERB_OFF = 0.45            # m: from a kerb's face (AASHTO 1.5 ft lateral offset — as `poles`)
 FOOT_ALONG = 10.0          # m along an on-ramp from its foot to its entrance package (GUESSED)
@@ -584,9 +619,13 @@ def signs(tiles, terminals, roads, ways, ntag, paved, audit, D=None):
     def free(x, z, margin, deck_margin=POST_OFF):
         """no street's paving within `margin` (a kerb's face: 0.45 m) and no deck within `deck_margin` (a freeway's or
         ramp's shoulder edge: 1.8 m)"""
-        return D.surface(x, z) is None and not paved(x, z, margin) and not any(g.distance(SPoint(x, z)) < deck_margin for g in near_decks(x, z))
-    def near_decks(x, z):
-        return [D.deck[k][0] for k in D.dtree.query(SPoint(x, z).buffer(POST_OFF + 0.5))]
+        return D.surface(x, z, decks_only=True) is None and not paved(x, z, margin) and not any(g.distance(SPoint(x, z)) < deck_margin for g in near_decks(x, z))
+    def near_decks(x, z):                                                          # (the decks — not the paved gores, which only the gore's EXIT panel stands on)
+        return [D.deck[k][0] for k in D.dtree.query(SPoint(x, z).buffer(POST_OFF + 0.5)) if not getattr(D.deck[k][1], 'apron', False)]
+    def gore_free(x, z):
+        """(xsec5; the conductor 14/12 07:57) the gore's EXIT panel: in the gore, on the ground or on the paved gore, its
+        post GORE_OFF clear of each deck's edge, shoulder included — no street's paving within a kerb's offset"""
+        return not paved(x, z, KERB_OFF) and not any(g.distance(SPoint(x, z)) < GORE_OFF for g in near_decks(x, z))
     def stand(P, C, s0, o0, steps, margin):
         """a place for a post: along P from s0, o0 m to its right, moved on (then out) until it is free"""
         for ds in steps:
@@ -663,12 +702,13 @@ def signs(tiles, terminals, roads, ways, ntag, paved, audit, D=None):
         # the gore's EXIT panel: 6 m beyond the nose (or the description's last row), between the two roads (GUESSED)
         d, _ = describe(t)
         if d:
-            k = d['kn']; A, B = t['main_lane_edge'][k], t['ramp_lane_edge'][k]
+            k = d['kn']; A, B = t['main_lane_edge'][k], t['ramp_lane_edge'][k]; hn_ = D.surface(A[0], A[1], decks_only=True)   # (the decks' height at the nose)
             spot = None
             for ahead in (3.0, 6.0, 9.0, 12.0, 15.0, 20.0, 25.0):                          # (the first free place beyond the nose)
                 gx, gz = (A[0] + B[0]) / 2 + ux * ahead, (A[1] + B[1]) / 2 + uz * ahead
-                if free(gx, gz, KERB_OFF): spot = (gx, gz); break
-            if spot: out.append((2, spot[0], spot[1], 0.0, math.degrees(math.atan2(uz, ux)), 0.0, ['EXIT', jref]))
+                hs_ = D.surface(gx, gz)                                                   # (on the paved gore at its height; on the ground only where the decks are at the ground's level — beside decks on fill or a bridge there is no ground at their height)
+                if gore_free(gx, gz) and (hs_ is not None or (hn_ if hn_ is not None else h) <= 0.25): spot = (gx, gz); break
+            if spot: out.append((2, spot[0], spot[1], D.surface(spot[0], spot[1]) or 0.0, math.degrees(math.atan2(uz, ux)), 0.0, ['EXIT', jref]))   # (on the paved gore at its height; else the ground)
             else: audit['exits whose gore EXIT panel has no free place (on paving or a deck)'] = audit.get('exits whose gore EXIT panel has no free place (on paving or a deck)', 0) + 1
     for t in tiles.values(): t.pop('fs', None)
     for kind, x, z, h, a, arm, words in out:

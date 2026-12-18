@@ -24,6 +24,42 @@ import { carGeo, CAR_COLOURS } from '../../engine/world/tiles.js';
 import { plantMaterial, treeAt, palmAt, shrubAt, hedgeBox, mergePlants } from '../../engine/plants.js';
 import { Acc } from '../../engine/world/sitekit.js';
 import A from './amie.json';
+import SIDES from './data/frontage_walks.json';                                 // (run 6: the bake's projection of the rows file's `walks`, without the notes — frontage.py walks_projection)
+
+/* ── (round 9, sides) the front laid from the street's row: the walk's back is the kerb + the row's strip + walk (the
+   rows the tiles read, data/frontage_seen.json `walks`, read here through its projection data/frontage_walks.json); what amie.json laid between the walk's back as it was (front.w0)
+   and the wall's line (front.wall) is moved to lie between the row's walk back and the wall, in proportion — the walls
+   stay. The entry's six steps keep the gate's end and start at the walk's back. ONE description: a survey's correction
+   of a width in the row moves the home's front with it. ── */
+const FR = A.front, WALK_AT_KERB = 1.8;                                            // (streets.py WALKW: a walk where no row says)
+const rowW = (street, side, x, z) => { for (const q of SIDES.walks || []) { if (q.street !== street || (q.side && q.side !== side)) continue; const b = q.box; if (b && ((b[0] != null && x < b[0]) || (b[1] != null && x > b[1]) || (b[2] != null && z < b[2]) || (b[3] != null && z > b[3]))) continue; return q.walk + (q.strip || 0); } return WALK_AT_KERB; };
+const kerbX = z => { const K = FR.amie.kerb; if (z <= K[0][1]) return K[0][0]; for (let i = 0; i + 1 < K.length; i++) if (z <= K[i + 1][1]) return K[i][0] + (K[i + 1][0] - K[i][0]) * (z - K[i][1]) / (K[i + 1][1] - K[i][1]); return K[K.length - 1][0]; };
+export const walkBackAmie = z => kerbX(z) + rowW(FR.amie.street, FR.amie.side, kerbX(z), z);
+export const walkBackEmerald = x => FR.emerald.kerb - rowW(FR.emerald.street, FR.emerald.side, x, FR.emerald.kerb);
+const fx = (x, z) => { const a = FR.amie; if (z < a.z[0] || z > a.z[1] || x < a.w0 - 0.15 || x > a.wall) return x; const w1 = walkBackAmie(z); return a.wall - (a.wall - Math.max(x, a.w0)) * (a.wall - w1) / (a.wall - a.w0); };
+const fz = (x, z) => { const e = FR.emerald; if (x < e.x[0] || x > e.x[1] || z > e.w0 + 0.15 || z < e.wall) return z; const w1 = walkBackEmerald(x); return e.wall + (Math.min(z, e.w0) - e.wall) * (w1 - e.wall) / (e.w0 - e.wall); };
+const tp = p => { const x = fx(p[0], p[1]), z = fz(p[0], p[1]); p[0] = x; p[1] = z; return p; };
+const tb = b => { const xm = (b[0] + b[2]) / 2, zm = (b[1] + b[3]) / 2, x0 = fx(b[0], zm), x1 = fx(b[2], zm), z0 = fz(xm, b[1]), z1 = fz(xm, b[3]); b[0] = x0; b[2] = x1; b[1] = z0; b[3] = z1; return b; };
+if (FR && !A.front.done) {
+  A.front.done = true;
+  for (const b of A.fronts.banks) tb(b);
+  for (const f of A.fronts.fences) f.line.forEach(tp);
+  A.fronts.walks.forEach(tb); A.fronts.boulders.forEach(tp); A.fronts.plants.forEach(tp);
+  for (const b of [A.entry.pergola.box, A.corner.box, A.northHedge.box, ...A.walk.area]) tb(b);
+  tp(A.entry.lamp); A.sign && tp(A.sign.at); A.arrive && tp(A.arrive.gate);
+  for (const t of A.trees) { const p = tp([t[1], t[2]]); t[1] = p[0]; t[2] = p[1]; }
+  A.shrubs.forEach(tp);
+  for (const poly of A.paving.asphalt) poly.forEach(tp);
+  for (const f of A.fences) f.line.forEach(tp);
+  for (const s of A.steps) if (s.id !== 'amie') tb(s.box);
+  // the entry: six steps from the walk's back up to the gate's end (the landing what is left before them, if anything)
+  const st = A.entry.steps.box, zm = (st[1] + st[3]) / 2, w = walkBackAmie(zm), run0 = st[2] - st[0];
+  st[0] = Math.max(w, st[2] - run0); A.entry.landing[0] = w; A.entry.landing[2] = st[0];
+  for (const s of A.steps) if (s.id === 'amie') { s.box[0] = st[0]; s.box[2] = st[2]; }
+  A.entry.rail[0][0] = st[0];
+  for (const q of A.fronts.walks) if (q[1] === A.entry.landing[1] && q[3] === A.entry.landing[3]) { q[0] = A.entry.landing[0]; q[2] = A.entry.landing[2]; }   // (the landing's own walk: what is left before the steps)
+  A.front.tread = (st[2] - st[0]) / A.entry.steps.n;                                // (≥ 0.28 m, or the steps do not fit: told, not squeezed)
+}
 
 const C = c => new THREE.Color(c), dk = (c, f) => C(c).multiplyScalar(f);
 const WHITE = C('#ffffff'), BRONZE = C('#4a3b2c'), GALV = C('#9ea3a6'), UP = [0, 1, 0], DOWN = [0, -1, 0];
@@ -36,8 +72,8 @@ const inPoly = (pts, x, z) => { let c = false; for (let i = 0, j = pts.length - 
 /* ── how high he stands: the house's floor (the court, the notches, the passages) a metre up, steps between, the walks
    at the tiles' 0.12 m, the lot and the drives at the street's −0.02 ── */
 const G = A.G, B = A.building;
-const G_BOXES = [A.entry.notch, [4231.9, 8937.3, 4238.6, 8938.5], ...B.passages.map(p => p.box), [4250.8, 8990.7, 4256.9, 9001.2], [4288.1, 8969.1, 4291.7, 8974.0], [4226.2, 8945.4, 4228.9, 9003.1], [4226.2, 9001.2, 4297.3, 9003.1]];
-const WALK_BOXES = [[4222.95, 8890.0, 4225.0, 9009.95], [4222.95, 9008.1, 4330.0, 9009.95], A.entry.landing, ...A.fronts.walks, A.eastStrip.box];
+const G_BOXES = [A.entry.notch, [4231.9, 8937.3, 4238.6, 8938.5], ...B.passages.map(p => p.box), [4250.8, 8990.7, 4256.9, 9001.2], [4288.1, 8969.1, 4291.7, 8974.0], tb([4226.2, 8945.4, 4228.9, 9003.1]), tb([4226.2, 9001.2, 4297.3, 9003.1])];
+const WALK_BOXES = [tb([4222.95, 8890.0, 4225.0, 9009.95]), tb([4222.95, 9008.1, 4330.0, 9009.95]), A.entry.landing, ...A.fronts.walks, A.eastStrip.box];   // (the public walks to the row's walk back: tb)
 /** the height of a step's tread at (x, z), or null off it */
 function stepAt(s, x, z) {
   if (!inBox(s.box, x, z)) return null;
@@ -134,11 +170,11 @@ const waterTex = () => canvasTex(256, 256, (g, w, h) => {
   g.fillStyle = 'rgba(20,90,120,0.16)'; for (let k = 0; k < 60; k++) g.fillRect(R() * w, R() * h, 14 + R() * 24, 3 + R() * 5);
 });
 /** the sign's board: the house's name and number in plain letters */
-const signTex = (words, number) => canvasTex(512, 160, (g, w, h) => {
-  g.fillStyle = '#efe7d6'; g.fillRect(0, 0, w, h); g.strokeStyle = '#4a3426'; g.lineWidth = 6; g.strokeRect(7, 7, w - 14, h - 14);
-  g.fillStyle = '#3a2e26'; g.textAlign = 'center'; g.textBaseline = 'middle';
-  g.font = '600 44px Helvetica, Arial, sans-serif'; g.fillText(words, w / 2, h * 0.38, w - 40);
-  g.font = '500 36px Helvetica, Arial, sans-serif'; g.fillText(number, w / 2, h * 0.74, w - 40);
+const signTex = (words, number, board = '#efe7d6', ink = '#3a2e26') => canvasTex(512, 160, (g, w, h) => {   // (run 4: the board's own colour and its letters', as amie.json `sign` gives them)
+  g.fillStyle = board; g.fillRect(0, 0, w, h); g.strokeStyle = ink; g.lineWidth = 6; g.strokeRect(7, 7, w - 14, h - 14);
+  g.fillStyle = ink; g.textAlign = 'center'; g.textBaseline = 'middle';
+  g.font = '600 44px Helvetica, Arial, sans-serif'; g.fillText(words, w / 2, number ? h * 0.38 : h * 0.52, w - 40);
+  if (number) { g.font = '500 36px Helvetica, Arial, sans-serif'; g.fillText(number, w / 2, h * 0.74, w - 40); }
 }, { repeat: false });
 
 export function buildAmie({ scene, shared }) {
@@ -254,7 +290,7 @@ export function buildAmie({ scene, shared }) {
   /* ── the floor a metre up: the notches and the patios behind the fence; steps between it and the walks ── */
   const notchA = A.entry.notch, slot = [4231.9, 8937.3, 4238.6, 8938.5], notchS = [4250.8, 8990.7, 4256.9, 9001.2], notchE = [4288.1, 8969.1, 4291.7, 8974.0];
   for (const [x0, z0, x1, z1] of [notchA, slot, notchS]) conc.poly([[x0, z0], [x1, z0], [x1, z1], [x0, z1]], G + 0.01, dk('#ffffff', 0.95));
-  for (const [x0, z0, x1, z1] of [[4226.32, 8945.4, 4228.9, 9001.2], [4226.32, 9001.2, 4250.8, 9002.98], [4256.9, 9001.2, 4297.3, 9002.98]]) roofs.poly([[x0, z0], [x1, z0], [x1, z1], [x0, z1]], G - 0.02, dk('#ffffff', 0.85));
+  for (const [x0, z0, x1, z1] of [tb([4226.32, 8945.4, 4228.9, 9001.2]), tb([4226.32, 9001.2, 4250.8, 9002.98]), [4256.9, 9001.2, 4297.3, 9002.98]]) roofs.poly([[x0, z0], [x1, z0], [x1, z1], [x0, z1]], G - 0.02, dk('#ffffff', 0.85));
   // the drop at the notches' open edges where no step is: from Amie's ivy to the floor; under the fence
   oq(walls, [notchA[0], 0, notchA[1]], [notchA[0], 0, 8940.4], [notchA[0], G, 8940.4], [notchA[0], G, notchA[1]], dk(B.wall, 0.88), [-1, 0, 0]);
   for (const s of A.steps) {
@@ -284,9 +320,9 @@ export function buildAmie({ scene, shared }) {
   }
 
   /* ── the fronts: banks of ivy sloping up from the public walks, the board fence before the patios, the walks ── */
-  for (const [x0, z0, x1, z1, dir, y0, y1] of A.fronts.banks) {
+  for (const [x0, z0, x1, z1, dir, y0, y1, bc] of A.fronts.banks) {
     const h = (x, z) => { const t = { x: (x - x0) / (x1 - x0), '-x': (x1 - x) / (x1 - x0), z: (z - z0) / (z1 - z0), '-z': (z1 - z) / (z1 - z0) }[dir]; return y0 + (y1 - y0) * t; };
-    oq(lawn, [x0, h(x0, z0), z0], [x1, h(x1, z0), z0], [x1, h(x1, z1), z1], [x0, h(x0, z1), z1], IVY, UP);
+    oq(lawn, [x0, h(x0, z0), z0], [x1, h(x1, z0), z0], [x1, h(x1, z1), z1], [x0, h(x0, z1), z1], bc ? C(bc) : IVY, UP);   // (run 4: a bank's own ground where amie.json gives one — Emerald's planted, not ivy: SEEN-9 B2)
     // (its ends, where it meets a walk or a step: a low face of the same green)
     for (const [ax, az, bx, bz, w] of [[x0, z0, x1, z0, [0, 0, -1]], [x0, z1, x1, z1, [0, 0, 1]], [x0, z0, x0, z1, [-1, 0, 0]], [x1, z0, x1, z1, [1, 0, 0]]]) if (h(ax, az) > 0.14 || h(bx, bz) > 0.14) oq(lawn, [ax, 0.1, az], [bx, 0.1, bz], [bx, h(bx, bz), bz], [ax, h(ax, az), az], dk('#5b7a45', 0.8), w);
   }
@@ -369,12 +405,12 @@ export function buildAmie({ scene, shared }) {
   for (const g of A.gates) { const [a, b] = g.line; fence(a, b, 1.85, 'iron'); const [t0, t1] = g.leaf, p = t => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t], q0 = p(t0), q1 = p(t1); metal.bar([q0[0], 0.12, q0[1]], [q1[0], 0.12, q1[1]], 0.07, C('#1e2022')); metal.bar([q0[0], 1.0, q0[1]], [q1[0], 1.0, q1[1]], 0.05, C('#1e2022')); }
 
   /* ── what grows: the court's big trees and the garden's palms, shrubs, palms along Emerald ── */
-  A.trees.forEach(([kind, x, z, h, r], i) => { const y = amieFloor(x, z) + 0.02; plants.push(kind === 'palm' ? palmAt({ h, seed: 500 + i, at: [x, y, z] }) : treeAt(kind, { h, r, seed: 500 + i, at: [x, y, z] })); });
+  A.trees.forEach(([kind, x, z, h, r, tint], i) => { const y = amieFloor(x, z) + 0.02; plants.push(kind === 'palm' ? palmAt({ h, seed: 500 + i, at: [x, y, z] }) : treeAt(kind, { h, r, tint, seed: 500 + i, at: [x, y, z] })); });   // (run 4: a tree's own tint where amie.json gives one)
   A.shrubs.forEach(([x, z], i) => plants.push(shrubAt({ r: 0.55 + (i % 3) * 0.12, seed: 540 + i, at: [x, amieFloor(x, z) + 0.02, z] })));
   for (const [x, z, r] of A.fronts.boulders) metal.post(x, z, r, r * 0.55, amieFloor(x, z) + 0.2, amieFloor(x, z) + 0.2 + r * 0.8, C('#8f8a80'), 7, true);   // (boulders half sunk in the bank: their foot is under its surface)
-  A.fronts.plants.forEach(([x, z], i) => plants.push(shrubAt({ r: 0.35 + (i % 4) * 0.12, seed: 600 + i, at: [x, 0.4, z] })));
-  { const [x0, z0, x1, z1] = A.corner.box; lawn.poly([[x0, z0], [x1, z0], [x1, z1], [x0, z1]], 0.14, C('#6f5a44')); plants.push(hedgeBox({ x0, y0: 0.14, z0, x1: x0 + 0.7, y1: 1.1, z1, seed: 620 })); for (let k = 0; k < 4; k++) plants.push(shrubAt({ r: 0.32, seed: 630 + k, at: [x0 + 1.6 + k * 1.5, 0.14, (z0 + z1) / 2 + (k % 2 ? 0.6 : -0.6)] })); }
-  { const [x0, z0, x1, z1] = A.northHedge.box; plants.push(hedgeBox({ x0, y0: 0.0, z0, x1, y1: 1.0, z1, seed: 640 })); solids.push({ x0, x1, y0: 0, y1: 1, z0, z1 }); }
+  A.fronts.plants.forEach(([x, z, tint], i) => plants.push(shrubAt({ r: 0.35 + (i % 4) * 0.12, seed: 600 + i, tint, at: [x, 0.4, z] })));
+  { const [x0, z0, x1, z1] = A.corner.box; lawn.poly([[x0, z0], [x1, z0], [x1, z1], [x0, z1]], 0.14, C('#6f5a44')); plants.push(hedgeBox({ x0, y0: 0.14, z0, x1: x0 + 0.7, y1: 1.1, z1, seed: 620, tint: '#2c4126' })); for (let k = 0; k < 4; k++) plants.push(shrubAt({ r: 0.32, seed: 630 + k, at: [x0 + 1.6 + k * 1.5, 0.14, (z0 + z1) / 2 + (k % 2 ? 0.6 : -0.6)] })); }
+  { const [x0, z0, x1, z1] = A.northHedge.box; plants.push(hedgeBox({ x0, y0: 0.0, z0, x1, y1: 1.0, z1, seed: 640, tint: '#2c4126' })   /* (run 4: dark green, the conductor 16:37) */); solids.push({ x0, x1, y0: 0, y1: 1, z0, z1 }); }
   { const [x0, z0, x1, z1] = A.northStrip.box; lawn.poly([[x0, z0], [x1, z0], [x1, z1], [x0, z1]], 0.06, WHITE); }
   for (const [x, z] of A.lamps) { const y = amieFloor(x, z); metal.post(x, z, 0.05, 0.04, y, y + 3.2, C('#2c2f31'), 8); lamps.box(x - 0.14, y + 3.2, z - 0.14, x + 0.14, y + 3.5, z + 0.14, WHITE); metal.box(x - 0.18, y + 3.5, z - 0.18, x + 0.18, y + 3.56, z + 0.18, C('#2c2f31')); solids.push({ x0: x - 0.06, x1: x + 0.06, y0: 0, y1: y + 3, z0: z - 0.06, z1: z + 0.06 }); }
 
@@ -382,11 +418,11 @@ export function buildAmie({ scene, shared }) {
   const signMesh = [];
   if (A.sign) { const [x, z] = A.sign.at, w = 0.75, s = A.sign.facing, ax = A.sign.along === 'x', y0 = amieFloor(x, z - (ax ? 0.3 * s : 0)), signA = Acc(1);
     // (a frame of the sign's own: u along the board, n out of its face)
-    const P = (u, y, n) => (ax ? [x + u, y, z + n * s] : [x + n * s, y, z + u]), uL = ax ? -s : s;   // (seen from before it: its left end at u = −w·uL… its right at +w·uL)
+    const P = (u, y, n) => (ax ? [x + u, y, z + n * s] : [x + n * s, y, z + u]), uL = ax ? s : -s;   // (seen from before it: its left end at u = −w·uL… its right at +w·uL. Round 9, sides: was ax ? −s : s — a face turned to +z is seen looking north, with east (+x) on the RIGHT, so its text's start belongs at −x; the letters ran from east to west, reading mirrored from the street)
     wood.box(...(ax ? [x - 0.05, y0, z - 0.05, x + 0.05, y0 + 1.3, z + 0.05] : [x - 0.05, y0, z - 0.05, x + 0.05, y0 + 1.3, z + 0.05]), TRIM);
-    wood.box(...(ax ? [x - w - 0.03, y0 + 0.62, z - 0.035, x + w + 0.03, y0 + 1.22, z + 0.035] : [x - 0.035, y0 + 0.62, z - w - 0.03, x + 0.035, y0 + 1.22, z + w + 0.03]), TRIM);
-    oq(signA, P(-w * uL, y0 + 0.66, 0.04), P(w * uL, y0 + 0.66, 0.04), P(w * uL, y0 + 1.18, 0.04), P(-w * uL, y0 + 1.18, 0.04), WHITE, ax ? [0, 0, s] : [s, 0, 0], [0, 0, 1, 0, 1, 1, 0, 1]);
-    signMesh.push(signA.mesh(new THREE.MeshStandardMaterial({ map: signTex(A.sign.words, A.sign.number), roughness: 0.7 }), 'amie fine sign', false)); solids.push({ x0: x - 0.08, x1: x + 0.08, y0: 0, y1: y0 + 1.3, z0: z - 0.08, z1: z + 0.08 });
+    wood.box(...(ax ? [x - w - 0.03, y0 + 0.62, z - 0.065, x + w + 0.03, y0 + 1.22, z + 0.065] : [x - 0.065, y0 + 0.62, z - w - 0.03, x + 0.065, y0 + 1.22, z + w + 0.03]), TRIM);   // (round 9: the board 0.13 thick, clear in front of its post, so the post no longer stands across the letters)
+    oq(signA, P(-w * uL, y0 + 0.66, 0.07), P(w * uL, y0 + 0.66, 0.07), P(w * uL, y0 + 1.18, 0.07), P(-w * uL, y0 + 1.18, 0.07), WHITE, ax ? [0, 0, s] : [s, 0, 0], [0, 0, 1, 0, 1, 1, 0, 1]);
+    signMesh.push(signA.mesh(new THREE.MeshStandardMaterial({ map: signTex(A.sign.words, A.sign.number, A.sign.board, A.sign.letters), roughness: 0.7 }), 'amie fine sign', false)); solids.push({ x0: x - 0.08, x1: x + 0.08, y0: 0, y1: y0 + 1.3, z0: z - 0.08, z1: z + 0.08 });
   }
 
   /* ── what is built, in meshes ── */

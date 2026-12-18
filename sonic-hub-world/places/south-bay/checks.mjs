@@ -730,6 +730,8 @@ if (process.env.PART === 'foot') {     // (PART=foot with ROUTES=none: the telep
     { name: 'Spencer by the business park at Earl', at: [3380, 8615.7], ew: true, want: 15.1 }, { name: 'Spencer by the alley', at: [3140, 8616], ew: true, want: 16.2 },
     { name: 'Anza by number 20606', at: [3013, 8839], ew: false, want: 24.4 }].map(q => ({ ...q, k: [] }));
   const mulch = [], beds = [], figs = [], aslant = { n: 0, across: 0 }, decks = [], growing = [], walls = [];
+  const KIT = { grass: [], walk: [], apron: [], ribbons: [], things: [], pads: [] };   // (round 9, sides)
+  const SEEN4 = { p: [], pw: [], sk: [], bl: [], l: [], b: [] };                                    // (run 4, sides) what the SEEN rows stand: trees and palms (p 0 1), poles (pw), small things (sk), closings (bl)
   let faces = 0, wrong = 0; const ends = new Map(), corners = [], parked = new Map(), key = (x, z) => Math.round(x * 20) + ':' + Math.round(z * 20);
   for (const f of fs.readdirSync(new URL('tiles/', dir))) {
     const [ti, tj] = f.replace('.json', '').split('_').map(Number), t = JSON.parse(fs.readFileSync(new URL('tiles/' + f, dir))), o = build.build(t).tile;
@@ -767,6 +769,19 @@ if (process.env.PART === 'foot') {     // (PART=foot with ROUTES=none: the telep
     // the freeways' decks (their lines, how wide either side, how high) and what grows or stands by them: trees, palms, lights
     for (const f of t.f || []) { const n = (f.length - 6) >> 2; for (let i = 0; i + 1 < n; i++) decks.push([f[6 + 4 * i] / 10 + ti * 500, f[7 + 4 * i] / 10 + tj * 500, f[10 + 4 * i] / 10 + ti * 500, f[11 + 4 * i] / 10 + tj * 500, Math.max(f[2], f[3]) / 10, Math.max(f[8 + 4 * i], f[12 + 4 * i]) / 100]); }
     for (const p of t.p || []) if (p[0] <= 2) growing.push([p[1] / 10 + ti * 500, p[2] / 10 + tj * 500, p[0]]);
+    // (round 9, sides) the kit's checks read: the grass strips (`ks`), walks and aprons (`k` 3, 5) as quads, the service ways (`r` kind 1), what stands (`p` 0 1 2 4), the corners' ramp pads (`y` 8)
+    for (const [key, dst] of [['ks', KIT.grass], ['k', null]]) for (const k of t[key] || []) { if (key === 'k' && k[0] !== 3 && k[0] !== 5) continue; const n = (k.length - 1) >> 2; let x = 0, z = 0, pa = null;
+      for (let i = 0; i < n; i++) { x += k[1 + 4 * i]; z += k[2 + 4 * i]; const A = [x / 100 + ti * 500, z / 100 + tj * 500], B = [(x + k[3 + 4 * i]) / 100 + ti * 500, (z + k[4 + 4 * i]) / 100 + tj * 500];
+        if (pa) { const q = [pa[0], A, B, pa[1]]; (dst || (k[0] === 3 ? KIT.walk : KIT.apron)).push(q); } pa = [A, B]; } }
+    for (const r of t.r || []) if (r[1] === 1) { const P = []; for (let i = 2; i + 1 < r.length; i += 2) P.push([r[i] / 10 + ti * 500, r[i + 1] / 10 + tj * 500]); KIT.ribbons.push(P); }
+    for (const p of t.p || []) if ([0, 1, 2, 4].includes(p[0])) KIT.things.push([p[0], p[1] / 10 + ti * 500, p[2] / 10 + tj * 500]);
+    for (const y of t.y || []) if (y[0] === 8) KIT.pads.push([y[1] / 100 + ti * 500, y[2] / 100 + tj * 500]);
+    for (const p of t.p || []) if (p[0] <= 1) SEEN4.p.push([p[0], p[1] / 10 + ti * 500, p[2] / 10 + tj * 500, p[3] | 0]);
+    for (const p of t.p || []) if (p[0] === 2) SEEN4.l.push([p[0], p[1] / 10 + ti * 500, p[2] / 10 + tj * 500]);
+    for (const q of t.pw || []) SEEN4.pw.push([q[0], q[1] / 10 + ti * 500, q[2] / 10 + tj * 500]);
+    for (const q of t.sk || []) SEEN4.sk.push([q[0], q[1] / 10 + ti * 500, q[2] / 10 + tj * 500]);
+    for (const b of t.b || []) { const P = []; for (let i = 2; i + 1 < b.length; i += 2) P.push([b[i] / 10 + ti * 500, b[i + 1] / 10 + tj * 500]); if (P.length >= 3) SEEN4.b.push(P); }   // (run 6) the buildings' outlines
+    for (const w of t.bl || []) for (let i = 2; i + 3 < w.length; i += 2) SEEN4.bl.push([w[0] & 15, w[i] / 10 + ti * 500, w[i + 1] / 10 + tj * 500, w[i + 2] / 10 + ti * 500, w[i + 3] / 10 + tj * 500]);
     // the decks' parapets, where tilework.js stands them: a side's bit set at both ends of a piece, the deck up 0.25 m
     for (const f of t.f || []) {
       const n = (f.length - 6) >> 2, X = i => f[6 + 4 * i] / 10 + ti * 500, Z = i => f[7 + 4 * i] / 10 + tj * 500, H = i => f[8 + 4 * i] / 100, F = i => f[9 + 4 * i];
@@ -788,6 +803,89 @@ if (process.env.PART === 'foot') {     // (PART=foot with ROUTES=none: the telep
       inMedian = figs.filter(([x, z]) => mulch.some(s => seg(x, z, s) < 1.0) || inBed([x, z])).length;
     ok('a walk is as wide as its street has it: 6 ft at the kerb by the city\'s rule, the big roads\' wider, and what the photographs show where they show it',
       WALKS.every(q => q.w.length >= 2 && Math.abs(med(q) - q.want) < 0.12), WALKS.map(q => `${q.name} ${q.w.length ? med(q).toFixed(2) : '—'} m (${q.want}; ${q.w.length} points)`).join(' · '));
+    { // (round 9, sides) the cross-section's kit, where a row lays it (frontage_seen.json `walks` with a strip): a grass strip of the row's width;
+      // an apron wherever a drive crosses the walk; nothing standing on an apron, on a corner's ramp pad (1 m), or on the walk behind a strip leaving < 1.2 m.
+      // Within the rows' boxes these must be 0; over the whole map the same counts are shown (main 985d82ca: 218 drives with no apron — service ways that cross a walk at a corner or along it —, 8 things on an apron, 3 by a pad)
+      const SEENJ = JSON.parse(fs.readFileSync(new URL('./data/frontage_seen.json', import.meta.url))), rows = (SEENJ.walks || []).filter(q => q.strip);
+      const inBox = ([x, z], b) => !b || ((b[0] == null || x >= b[0]) && (b[1] == null || x <= b[1]) && (b[2] == null || z >= b[2]) && (b[3] == null || z <= b[3])), inRows = p => rows.some(q => inBox(p, q.box));
+      const faces = q => { const nx = q[3][0] - q[0][0], nz = q[3][1] - q[0][1], l = Math.hypot(nx, nz) || 1; return nx / l > 0.7 ? 'e' : nx / l < -0.7 ? 'w' : nz / l > 0.7 ? 's' : 'n'; };
+      const per = rows.map(q => { const g = KIT.grass.filter(g => inBox([(g[0][0] + g[2][0]) / 2, (g[0][1] + g[2][1]) / 2], q.box) && (!q.side || faces(g) === q.side)); const m = g.reduce((s, g) => s + Math.hypot(g[1][0] - g[0][0], g[1][1] - g[0][1]), 0), w = g.map(g => Math.hypot(g[3][0] - g[0][0], g[3][1] - g[0][1])).sort((a, b) => a - b)[g.length >> 1];
+        return { q, m, w }; });
+      ok('a grass strip lies between kerb and walk wherever a row says one, as wide as the row says', per.every(e => e.m >= 20 && Math.abs(e.w - e.q.strip) < 0.12), per.map(e => `${e.q.street} ${e.q.side || 'both'} ${e.m.toFixed(0)} m, ${e.w ? e.w.toFixed(2) : '—'} (${e.q.strip})`).join(' · ') || 'no row');
+      const inQ = ([x, z], q) => { let c = false; for (let i = 0, j = 3; i < 4; j = i++) { const [xi, zi] = q[i], [xj, zj] = q[j]; if ((zi > z) !== (zj > z) && x < (xj - xi) * (z - zi) / ((zj - zi) || 1e-9) + xi) c = !c; } return c; };
+      const grid = new Map(), cell = 10, put = (q, kind) => { const xs = q.map(p => p[0]), zs = q.map(p => p[1]); for (let gx = Math.floor(Math.min(...xs) / cell); gx <= Math.floor(Math.max(...xs) / cell); gx++) for (let gz = Math.floor(Math.min(...zs) / cell); gz <= Math.floor(Math.max(...zs) / cell); gz++) { const k = gx + ':' + gz; (grid.get(k) || grid.set(k, []).get(k)).push([q, kind]); } };
+      for (const q of KIT.walk) put(q, 'w'); for (const q of KIT.apron) put(q, 'a'); for (const q of KIT.grass) put(q, 'g');
+      const at = (p, kind) => (grid.get(Math.floor(p[0] / cell) + ':' + Math.floor(p[1] / cell)) || []).filter(([q, k]) => k === kind && inQ(p, q)).map(([q]) => q);
+      let noApron = 0, noApronIn = 0; const seen2 = new Set();
+      for (const P of KIT.ribbons) for (let i = 0; i + 1 < P.length; i++) { const L = Math.hypot(P[i + 1][0] - P[i][0], P[i + 1][1] - P[i][1]), n = Math.max(1, Math.ceil(L / 0.5));
+        for (let s = 0; s <= n; s++) { const p = [P[i][0] + (P[i + 1][0] - P[i][0]) * s / n, P[i][1] + (P[i + 1][1] - P[i][1]) * s / n]; if (!at(p, 'w').length) continue;
+          const key = Math.round(p[0]) + ':' + Math.round(p[1]); if (seen2.has(key)) continue; seen2.add(key);
+          let ap = false; for (const dx of [-1, 0, 1]) for (const dz of [-1, 0, 1]) if (at([p[0] + dx, p[1] + dz], 'a').length) ap = true;
+          if (!ap) { noApron++; if (inRows(p)) noApronIn++; } } }
+      const R = { 0: 0.2, 1: 0.25, 2: 0.08, 4: 0.03 }; let onApron = 0, onApronIn = 0, byPad = 0, byPadIn = 0, behind = 0;
+      for (const [k, x, z] of KIT.things) { const r = R[k], ring = [[x, z], [x + r, z], [x - r, z], [x, z + r], [x, z - r]];
+        if (ring.some(p => at(p, 'a').length)) { onApron++; if (inRows([x, z])) onApronIn++; }
+        if (KIT.pads.some(([px, pz]) => Math.hypot(px - x, pz - z) < 1 + r)) { byPad++; if (inRows([x, z])) byPadIn++; }
+        if (!at([x, z], 'g').length) { const w = at([x, z], 'w')[0]; if (w && (grid.get(Math.floor(x / cell) + ':' + Math.floor(z / cell)) || []).some(([q, kk]) => kk === 'g' && Math.min(...q.map(p => Math.hypot(p[0] - x, p[1] - z))) < 4)) {   // on the walk behind a strip: the room left from its face to the walk's back
+          const bx = (w[2][0] + w[3][0]) / 2, bz = (w[2][1] + w[3][1]) / 2, ax = (w[0][0] + w[1][0]) / 2, az = (w[0][1] + w[1][1]) / 2, l = Math.hypot(bx - ax, bz - az) || 1, o = ((x - ax) * (bx - ax) + (z - az) * (bz - az)) / l;
+          if (l - o - r < 1.2) behind++; } } }
+      ok('where a row lays a strip: an apron wherever a drive crosses the walk', noApronIn === 0, `${noApronIn} in the rows' stretches; over the map ${noApron}`);
+      ok('where a row lays a strip: no tree, palm, light or sign post on a drive\'s apron or by a corner\'s ramp pad, none on the walk behind a strip leaving less than 1.2 m', onApronIn === 0 && byPadIn === 0 && behind === 0,
+        `on an apron ${onApronIn} (map ${onApron}), by a pad ${byPadIn} (map ${byPad}), on the walk behind a strip ${behind}`);
+    }
+    { // (run 4, sides) the SEEN rows stand where they say (frontage_seen.json `trees`, street_trees `at`, `poles`, `things`, `closes`): each tree or palm,
+      // pole and small thing within 1.5 m of its row's point (2.5 m for a strip tree: it is taken to the strip's middle) and of its kind; none on a drive's apron;
+      // each closing laid along at least half its row's length (it is open at aprons and crossings)
+      const SJ = JSON.parse(fs.readFileSync(new URL('./data/frontage_seen.json', import.meta.url))), TK = { fig: 0, round: 1, gum: 2, upright: 3, cypress: 4, flowering: 5, pine: 6, umbrella: 7, lollipop: 8, glossy: 9, weeping: 10, pollard: 11 }, PK = { palm: 0, 'fan palm': 0, 'queen palm': 1 };
+      const want = [...(SJ.trees || []).map(q => [q.kind, q.at, 1.5]), ...(SJ.street_trees || []).flatMap(r => (r.at || []).filter(e => e && e.at).map(e => [e.kind || r.kind, e.at, 2.5]))];
+      const dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]), inQ2 = ([x, z], q) => { let c = false; for (let i = 0, j = 3; i < 4; j = i++) { const [xi, zi] = q[i], [xj, zj] = q[j]; if ((zi > z) !== (zj > z) && x < (xj - xi) * (z - zi) / ((zj - zi) || 1e-9) + xi) c = !c; } return c; };
+      const trees = want.filter(([k, at, r]) => SEEN4.p.some(([ty, x, z, kk]) => (k in PK ? ty === 1 && kk === PK[k] : ty === 0 && kk === TK[k]) && dist([x, z], at) <= r)).length;
+      const poles = (SJ.poles || []).filter(q => SEEN4.pw.some(([k, x, z]) => dist([x, z], q.at) <= 1.5)).length, SKK = { 'parking sign': 0, 'speed limit': 1, hydrant: 2, cabinet: 3, mailbox: 4, 'name board': 5, pedestal: 6, 'pole sign': 7, pier: 9, monument: 10, 'kerb inlet': 11 };
+      const things = (SJ.things || []).filter(q => (q.kind === 'street light' ? SEEN4.l : SEEN4.sk).some(([k, x, z]) => (q.kind === 'street light' || k === SKK[q.kind]) && dist([x, z], q.at) <= 1.5)).length;
+      const rowPts = [...(SJ.poles || []), ...(SJ.things || [])].map(q => q.at), ofRow = ([, x, z]) => rowPts.some(at => dist([x, z], at) <= 1.5);   // (the rows' own: the map's poles are the map audit's)
+      const onApron = [...SEEN4.pw, ...SEEN4.sk].filter(ofRow).filter(([, x, z]) => KIT.apron.some(q => inQ2([x, z], q))).length;
+      const CK = { 'block wall': 0, 'chain link': 1, 'steel pickets': 2, 'board fence': 3, hedge: 4, 'ivy wall': 5, 'white pickets': 6, 'stucco wall': 7, 'split-face wall': 8, 'breeze block': 9, 'cable rail': 10 }, SD = { n: [0, -1], s: [0, 1], e: [1, 0], w: [-1, 0] };
+      const closes = (SJ.closes || []).filter(q => !q.line).map(q => { const L = dist(q.from, q.to), ux = (q.to[0] - q.from[0]) / L, uz = (q.to[1] - q.from[1]) / L, [nx, nz] = SD[q.side]; let m = 0; for (const [k, ax, az, bx, bz] of SEEN4.bl) { if (k !== CK[q.kind]) continue; const t0 = ((ax - q.from[0]) * ux + (az - q.from[1]) * uz), t1 = ((bx - q.from[0]) * ux + (bz - q.from[1]) * uz), o0 = (ax - q.from[0]) * nx + (az - q.from[1]) * nz; if (o0 > 0 && o0 < 25 && Math.min(t0, t1) > -1 && Math.max(t0, t1) < L + 1) m += Math.abs(t1 - t0); } return [q, m, L]; });
+      const short = closes.filter(([q, m, L]) => m < 0.5 * L);
+      for (const q of (SJ.closes || []).filter(q => q.line)) { const [a, b] = [q.line[0], q.line[q.line.length - 1]]; if (!SEEN4.bl.some(([k, ax, az, bx, bz]) => k === CK[q.kind] && dist([ax, az], a) < 0.3 && dist([bx, bz], q.line[1]) < 0.3)) short.push([q, 0, dist(a, b)]); }   // (run 5: a closing at given points — a gate, a return — laid as given)
+      ok('the SEEN rows stand where they say: every tree and palm, pole and small thing of a row within 1.5 m of its point (a strip tree 2.5 m) and of its kind, none on an apron; every closing laid along half its row or more',
+        trees === want.length && poles === (SJ.poles || []).length && things === (SJ.things || []).length && onApron === 0 && short.length === 0,
+        `trees and palms ${trees} of ${want.length}, poles ${poles} of ${(SJ.poles || []).length}, small things ${things} of ${(SJ.things || []).length}, on an apron ${onApron}, closings short ${short.length} of ${closes.length}${short.length ? ' (' + short.slice(0, 4).map(([q, m, L]) => `${q.street} ${q.side} ${(q.from || q.line[0])[0]}…${(q.to || q.line[q.line.length - 1])[0]}: ${m.toFixed(1)} of ${L.toFixed(1)} m`).join('; ') + ')' : ''}`);
+    }
+    { // (run 6, sides) no SEEN tree, palm, pole or small thing stands INSIDE a building: each row's own as the tiles stand it (the nearest of its kind
+      // within 2.5 m of its point; the row's point where none is) tested against every building's outline — the tiles' (`b`) and the hand-built places'
+      // (amie.json building.outer, anza.json house.outline)
+      const SJ = JSON.parse(fs.readFileSync(new URL('./data/frontage_seen.json', import.meta.url))), AM = JSON.parse(fs.readFileSync(new URL('./amie.json', import.meta.url))), AZ6 = JSON.parse(fs.readFileSync(new URL('./anza.json', import.meta.url)));
+      const outl = [...SEEN4.b, AM.building.outer, AZ6.house.outline].map(P => ({ P, x0: Math.min(...P.map(p => p[0])), x1: Math.max(...P.map(p => p[0])), z0: Math.min(...P.map(p => p[1])), z1: Math.max(...P.map(p => p[1])) }));
+      const inPoly = ([x, z], P) => { let c = false; for (let i = 0, j = P.length - 1; i < P.length; j = i++) { const [xi, zi] = P[i], [xj, zj] = P[j]; if ((zi > z) !== (zj > z) && x < (xj - xi) * (z - zi) / ((zj - zi) || 1e-9) + xi) c = !c; } return c; };
+      const inside = p => outl.some(o => p[0] > o.x0 && p[0] < o.x1 && p[1] > o.z0 && p[1] < o.z1 && inPoly(p, o.P));
+      const stood = (at, pool) => { let best = null, d0 = 2.5; for (const q of pool) { const d = Math.hypot(q[1] - at[0], q[2] - at[1]); if (d <= d0) { d0 = d; best = [q[1], q[2]]; } } return best || at; };
+      const rows6 = [...(SJ.trees || []).map(q => ['tree', q.at, SEEN4.p]), ...(SJ.street_trees || []).flatMap(r => (r.at || []).filter(e => e && e.at).map(e => ['strip tree', e.at, SEEN4.p])),
+        ...(SJ.poles || []).map(q => ['pole', q.at, SEEN4.pw]), ...(SJ.things || []).map(q => [q.kind, q.at, q.kind === 'street light' ? SEEN4.l : SEEN4.sk])];
+      const caught = rows6.map(([k, at, pool]) => [k, at, stood(at, pool)]).filter(([, , p]) => inside(p));
+      ok('no SEEN tree, palm, pole or small thing stands inside a building\'s outline (the tiles\' buildings and the hand-built places\')', caught.length === 0,
+        `${caught.length} of ${rows6.length} rows inside one${caught.length ? ' (' + caught.slice(0, 6).map(([k, at, p]) => `${k} at (${at[0]}, ${at[1]}) stands (${p[0].toFixed(1)}, ${p[1].toFixed(1)})`).join('; ') + ')' : ''}; ${outl.length} outlines`);
+    }
+    { // (run 6, sides) where a street_trees row says `none` (seen, no tree there), the street's own rule stands no tree in its box
+      const SJ = JSON.parse(fs.readFileSync(new URL('./data/frontage_seen.json', import.meta.url))), none = (SJ.street_trees || []).filter(r => r.none && r.box);
+      const inB = (x, z, b) => x >= b[0] && x <= b[1] && z >= b[2] && z <= b[3], left = none.map(r => SEEN4.p.filter(([ty, x, z]) => ty <= 1 && inB(x, z, r.box)).length);
+      ok('where a row says no street tree was seen, none stands', left.every(n => n === 0), none.map((r, i) => `${r.street} ${r.side} x ${r.box[0]}…${r.box[1]}: ${left[i]}`).join(' · ') || 'no such row');
+    }
+    { // (run 6, sides) the page reads the rows file through the bake's projection (frontage.py walks_projection → data/frontage_walks.json): the two agree
+      // key for key, and the built page does not carry the rows file — its own note is not in dist/places/south-bay.html, and no module of the engine or of
+      // this place imports data/frontage_seen.json
+      const SJ = JSON.parse(fs.readFileSync(new URL('./data/frontage_seen.json', import.meta.url))), PJ = JSON.parse(fs.readFileSync(new URL('./data/frontage_walks.json', import.meta.url)));
+      const want = (SJ.walks || []).map(q => Object.fromEntries(Object.entries(q).filter(([k]) => k !== 'src' && !k.endsWith('note'))));
+      const same = (a, b) => JSON.stringify(a) === JSON.stringify(b), bad = want.map((q, i) => same(q, (PJ.walks || [])[i]) ? null : i).filter(i => i !== null);
+      ok('the page\'s walks (data/frontage_walks.json) are the rows file\'s walks without their notes, key for key', (PJ.walks || []).length === want.length && bad.length === 0, `${(PJ.walks || []).length} of ${want.length} rows${bad.length ? '; differ: ' + bad.slice(0, 5).join(', ') : ''}`);
+      const html = new URL('../../dist/places/south-bay.html', import.meta.url), page = fs.existsSync(html) ? fs.readFileSync(html, 'utf8') : '';
+      const probe = String(SJ.note || '').slice(0, 120), mods = [];
+      const scan = d => { for (const e of fs.readdirSync(d, { withFileTypes: true })) { const f = new URL(e.name + (e.isDirectory() ? '/' : ''), d); if (e.isDirectory()) scan(f); else if (/\.(m?js)$/.test(e.name) && /import[^;]*['"][^'"]*data\/frontage_seen\.json['"]/.test(fs.readFileSync(f, 'utf8'))) mods.push(f.pathname.split('/sonic-hub-world/')[1]); } };
+      scan(new URL('../../engine/', import.meta.url));
+      for (const e of fs.readdirSync(new URL('./', import.meta.url))) if (/\.js$/.test(e) && /import[^;]*['"][^'"]*data\/frontage_seen\.json['"]/.test(fs.readFileSync(new URL('./' + e, import.meta.url), 'utf8'))) mods.push('places/south-bay/' + e);
+      ok('the built page does not carry the rows file: its note is not in dist/places/south-bay.html, and no module under engine/ or places/south-bay/*.js imports data/frontage_seen.json',
+        page.length > 0 && probe.length > 40 && !page.includes(probe) && mods.length === 0, `page ${page.length ? (page.length / 1e6).toFixed(2) + ' MB' : 'NOT BUILT'}, the rows file's note ${page.includes(probe) ? 'IN it' : 'not in it'}; modules importing it: ${mods.length ? mods.join(', ') : 'none'}`);
+    }
     ok('a walk is scored across its own line, also on a street that runs aslant on the map', aslant.n >= 12 && aslant.across >= 0.95 * aslant.n, `${aslant.across} of ${aslant.n} faces of Continental's walks have a joint running straight across`);
     ok('Continental\'s figs stand in its median, in a bed of mulch (his photographs of 2015)', (mulch.length > 20 || beds.length > 0) && inMedian >= 15, `${inMedian} figs down the median's ${mulch.length} points and in ${beds.length} beds of it cut where it met a roadway`); }
   { const width = q => { const a = q.k.filter(v => v < 0), b = q.k.filter(v => v > 0); return a.length && b.length ? b.reduce((s, v) => s + v, 0) / b.length - a.reduce((s, v) => s + v, 0) / a.length : NaN; };
@@ -919,7 +1017,8 @@ if (process.env.PART === 'foot') {     // (PART=foot with ROUTES=none: the telep
     const [ci, k] = AM.arrive.stall, st = live.stalls[ci + ':' + k], cp = AM.carports[ci], sw = (cp.box[3] - cp.box[1]) / cp.stalls;
     out.stall = { at: st, nearest: Math.min(...live.cars.map(([x, z]) => Math.hypot(x - st[0], z - st[1]))), side: sw / 2 - 0.06 - 0.915, cars: live.cars.length, stalls: Object.keys(live.stalls).length };
     // on foot: from where he stands by the car to the pool and out to both streets, through the plan's walk area and round what is solid
-    { const area = AM.walk.area, F = live.floor, sol = live.solids.filter(s => s.y1 - s.y0 >= 0.02), r = 0.19, g = 0.25;
+    { const area = (live.plan && live.plan.walk ? live.plan.walk.area : AM.walk.area), F = live.floor,   // (round 9, sides: the plan as the page holds it — amie.js lays its front from the street's row)
+      sol = live.solids.filter(s => s.y1 - s.y0 >= 0.02), r = 0.19, g = 0.25;
       const free = (x, z) => { if (!area.some(([x0, z0, x1, z1]) => x >= x0 && x <= x1 && z >= z0 && z <= z1)) return false; const f = F(x, z); return !sol.some(s => s.y0 < f + 1.45 && s.y1 > f + 0.3 && x > s.x0 - r && x < s.x1 + r && z > s.z0 - r && z < s.z1 + r); };
       const key = (i, j) => i * 100000 + j, start = AM.arrive.park.eye, q = [[Math.round(start[0] / g), Math.round(start[1] / g)]], seen = new Set([key(...q[0])]);
       while (q.length) { const [i, j] = q.pop(), f0 = F(i * g, j * g); for (const [di, dj] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const a = i + di, b = j + dj, kk = key(a, b); if (seen.has(kk) || !free(a * g, b * g)) continue; const f1 = F(a * g, b * g); if (f1 > f0 + 0.5 || f1 < f0 - 0.6) continue; seen.add(kk); q.push([a, b]); } }

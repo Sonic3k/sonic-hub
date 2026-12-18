@@ -422,9 +422,10 @@ def build(W, bounds):
             L2 = (bx - ax) ** 2 + (bz - az) ** 2 or 1e-9; t = max(0.0, min(1.0, ((x - ax) * (bx - ax) + (z - az) * (bz - az)) / L2))
             if math.hypot(ax + (bx - ax) * t - x, az + (bz - az) * t - z) < hw + margin: return True
         return False
+    SAME = {}                                                                      # (round 9, sides) a street's ways by its name, for the street trees' test
     def paved(x, z, margin, skip=None):
         for ax, az, bx, bz, hw, tag in seggrid.get((int(math.floor(x / CELL)), int(math.floor(z / CELL))), ()):
-            if tag == skip: continue
+            if tag == skip or (isinstance(skip, frozenset) and tag in skip): continue
             L2 = (bx - ax) ** 2 + (bz - az) ** 2 or 1e-9; t = max(0.0, min(1.0, ((x - ax) * (bx - ax) + (z - az) * (bz - az)) / L2))
             if math.hypot(ax + (bx - ax) * t - x, az + (bz - az) * t - z) < hw + margin: return True
         return False
@@ -437,7 +438,7 @@ def build(W, bounds):
             if b <= a or off_(HT.height(r['hp'], a)) > 0.25 or off_(HT.height(r['hp'], b)) > 0.25: continue
             (ax, az), i = at(r['p'], r['cl'], a); (bx, bz), _ = at(r['p'], r['cl'], b); ux, uz = unit(bx - ax, bz - az); wl, wr = tw / 2 + shl, tw / 2 + shr
             GROUND_DECKS.append(([(ax + uz * wl, az - ux * wl), (bx + uz * wl, bz - ux * wl), (bx - uz * wr, bz + ux * wr), (ax - uz * wr, az + ux * wr)], 0))
-    S = ST.layout(W, roads, service, DRIVES + [m[:3] for m in MOUTHS], MEDIAN_W, ISLANDS, CROSSWALKS, WALKS, MEDIANS, decks=GROUND_DECKS)
+    S = ST.layout(W, roads, service, DRIVES + [m[:3] for m in MOUTHS], MEDIAN_W, ISLANDS, CROSSWALKS, WALKS, MEDIANS, decks=GROUND_DECKS, centres=CENTRES, drive_w=DRIVE_W)
     # each signal's yellow, per junction and group: the longest its approaches' posted speeds ask (the map's maxspeed, else
     # the class's: ROAD) — CA MUTCD Table 4D-101.b(CA), YELLOW_BY_MPH (index.json `yellow`; engine/world/signals.js)
     YELLOW.clear()
@@ -485,7 +486,7 @@ def build(W, bounds):
                 (ax, az), (bx, bz) = P[k], P[k + 1]
                 for gx in range(int((min(ax, bx) - 30) // 50), int((max(ax, bx) + 30) // 50) + 1):
                     for gz in range(int((min(az, bz) - 30) // 50), int((max(az, bz) + 30) // 50) + 1): stgrid[(gx, gz)].append((r, k))
-    JOINT, PAIRED = {}, {}
+    JOINT, PAIRED = {}, {}; JPT = {}                                           # (JPT, xsec5: a joint's one row — the point both pieces end on)
     def ends_of(q):
         """a structure's line as structure() resamples it, and the unit vectors out of it at its start and its end"""
         qp = resample(q['p'], 6.0); return qp, unit(qp[0][0] - qp[1][0], qp[0][1] - qp[1][1]), unit(qp[-1][0] - qp[-2][0], qp[-1][1] - qp[-2][1])
@@ -663,7 +664,7 @@ def build(W, bounds):
                 if sq is None: continue
                 for piece in clip(p, *sq):
                     if lens(piece)[-1] > 0.15: SHEET[0][(i, j)][key].append(head + [v for x, z in piece for v in (int(round((x - i * T) * k)), int(round((z - j * T) * k)))])
-    def strip(kind, pts):
+    def strip(kind, pts, key='k'):
         xs = [q[0] for q in pts]; zs = [q[1] for q in pts]
         for i in range(int(math.floor(min(xs) / T)), int(math.floor(max(xs) / T)) + 1):
             for j in range(int(math.floor(min(zs) / T)), int(math.floor(max(zs) / T)) + 1):
@@ -674,7 +675,29 @@ def build(W, bounds):
                     # centimetres: the left edge's first point, then its steps from point to point; each time, the step across to the right edge
                     c = [[int(round((v - (i if n % 2 == 0 else j) * T) * 100)) for n, v in enumerate(q[2:])] for q in piece]; out = [kind]
                     for n, q in enumerate(c): out += [q[0] - (c[n - 1][0] if n else 0), q[1] - (c[n - 1][1] if n else 0), q[2] - q[0], q[3] - q[1]]
-                    SHEET[0][(i, j)]['k'].append(out)
+                    SHEET[0][(i, j)][key].append(out)
+    def red_kerbs():
+        """(round 9, sides) frontage_seen.json `paint` rows with `kerb`: the drawn kerb (a walk's or an apron's left edge, a
+        corner's arc) nearest the row's point, `length` m along it centred there → tiles `rk` [x, z, … dm], the walk on
+        the line's right (−uz, ux)"""
+        lines_ = []
+        for kind_, pts in S['bands']:
+            if kind_ in (ST.WALK, ST.APRON) and len(pts) > 1:
+                K = [(q[2], q[3]) for q in pts]; side_ = [(q[4] - q[2], q[5] - q[3]) for q in pts]; lines_.append((K, side_[0]))
+        for kerb, back in S['corners']:
+            if len(kerb) > 1:
+                g = SPolygon(list(kerb) + list(back)).buffer(0); lines_.append((list(kerb), g))
+        for q in REDKERBS:
+            p = SPoint(*q['at']); best = min(lines_, key=lambda e: SLine(e[0]).distance(p))
+            Ls = SLine(best[0]); s0 = Ls.project(p); a_, b_ = max(0.0, s0 - q['length'] / 2), min(Ls.length, s0 + q['length'] / 2)
+            if b_ - a_ < 0.3 or Ls.distance(p) > 6.0: counts['red kerbs: rows with no kerb near (left out)'] += 1; continue
+            P = [Ls.interpolate(a_)] + [SPoint(c) for c, d_ in ((c, Ls.project(SPoint(c))) for c in Ls.coords) if a_ < d_ < b_] + [Ls.interpolate(b_)]
+            P = [(v.x, v.y) for v in P]
+            ux, uz = P[-1][0] - P[0][0], P[-1][1] - P[0][1]; l_ = math.hypot(ux, uz) or 1; ux, uz = ux / l_, uz / l_; m_ = ((P[0][0] + P[-1][0]) / 2, (P[0][1] + P[-1][1]) / 2)
+            if isinstance(best[1], tuple): walk_right = (-uz) * best[1][0] + ux * best[1][1] > 0
+            else: walk_right = best[1].contains(SPoint(m_[0] - uz * 0.4, m_[1] + ux * 0.4)) or not best[1].contains(SPoint(m_[0] + uz * 0.4, m_[1] - ux * 0.4))
+            if not walk_right: P = P[::-1]
+            lines('rk', [], P); counts['red kerbs m'] += round(b_ - a_, 1)
     def xs_laid(r, pp=None, cl=None, Nn=None):
         """(freeway, xsec.py) where a deck is laid, as the tiles have it: its line (each point moved right of the map's by
         xsec.py's shift, along Nn), and its header's half widths (the lanes' half + the widest left shoulder or median,
@@ -1191,6 +1214,7 @@ def build(W, bounds):
         # shoulders —, and the lanes' edges apart from the deck's: a lane added or dropped tapers as a lane, on its own
         # side, at 50:1 (HDM 504.2(3)); the other lanes keep their 3.66 m. TLl, TRl: the lanes' edges drawn in)
         TL, TR = [0.0] * len(pp), [0.0] * len(pp); TLl, TRl = [0.0] * len(pp), [0.0] * len(pp)
+        med_k = [bool(r.get('xs')) and XS.median_at(r, cl[k] * r['cl'][-1] / (cl[-1] or 1.0))[1] for k in range(len(pp))]   # (xsec5: the points whose left edge is a paved median's middle)
         def ends_w(q, d):                                                          # (deck left, lanes left, lanes right, deck right: metres from the MAP's line)
             if q.get('xs'):
                 s_ = XS.shift_at(q, d); sl_, _ = XS.median_at(q, d); t_ = q['xs']['tw'] / 2
@@ -1218,8 +1242,10 @@ def build(W, bounds):
                 Lt = min(DECK_TAPER * max(dl, dr, ll, lr), 0.8 * cl[-1])
                 for k in range(len(pp)):
                     s = cl[k] if e == 0 else cl[-1] - cl[k]
-                    if s < Lt: f_ = 1 - s / Lt; TL[k] = max(TL[k], dl * f_); TR[k] = max(TR[k], dr * f_); TLl[k] = max(TLl[k], ll * f_); TRl[k] = max(TRl[k], lr * f_)
+                    if s < Lt: f_ = 1 - s / Lt; TL[k] = TL[k] if med_k[k] else max(TL[k], dl * f_); TR[k] = max(TR[k], dr * f_); TLl[k] = max(TLl[k], ll * f_); TRl[k] = max(TRl[k], lr * f_)   # (xsec5: a paved median's edge is the middle itself — both directions reach it, xsec.median_at —, never tapered in from the way it runs on from: from a way that merged from the median's side it left a slit of up to 1.8 m to the other direction's deck over 60 m at (2383, 193). terminal_sides' yields to a ramp beside still draw it in)
                 counts['bridges: decks narrowed where they run on into a narrower one'] += 1
+        if r.get('xs'):                                                            # (xsec5: a freeway's lanes' edges drawn in from xsec.lane_in — the one description of the lane taper, which the median's middle is measured from too)
+            for k in range(len(pp)): TLl[k], TRl[k] = XS.lane_in(r, cl[k] * r['cl'][-1] / (cl[-1] or 1.0))   # (the drawn line's length to the map's: resampled, it cuts the corners)
         terminal_sides(r, pp, cl, ys, fl, TL, TR, TLl, TRl)
         rail_over_shoulder(r, pp, cl, ys, TL, TR)
         near_ = {id(q): q for n in r['nd'] for q in snode[n] if q is not r and (n in (q['nd'][0], q['nd'][-1]) or n in (r['nd'][0], r['nd'][-1]))}
@@ -1261,6 +1287,15 @@ def build(W, bounds):
                 if d + far < theirs - 0.2: fl[i] &= ~(1 if side > 0 else 2)
                 if r.get('xs') and q.get('xs') and r['cls'] == q['cls'] == 'motorway': continue   # (two freeway carriageways xsec.py lays: terminal_sides draws each on its own side of the line between them, exactly — this test, on the map's lines and one width a way, hid a ramp where the freeway's deck was not, round 7)
                 if wl + wr < qwl + qwr and d < mine + theirs: fl[i] |= 4
+                if r.get('xs') and q.get('xs') and XS.ON:                            # (xsec5: two decks xsec.py lays — a ramp beside a freeway it does not meet at a node —: "wholly within" read on the decks AS LAID (lines moved by their shifts, the header's widths), not on the map's lines and one width a way: a 2-lane ramp beside I-405 at (2437, −1690) was left out by the map's lines while its laid deck reached 1.7 m past the freeway's — decks that meet with a gap, 'hidden')
+                    if wl + wr < qwl + qwr and not past:
+                        kq_ = min(len(q['p']) - 2, max(0, bisect.bisect_right(q['cl'], qd) - 1)); vq_ = unit(q['p'][kq_ + 1][0] - q['p'][kq_][0], q['p'][kq_ + 1][1] - q['p'][kq_][1])
+                        sq_, tq_ = XS.shift_at(q, qd), q['xs']['tw'] / 2; cq = (qx - vq_[1] * sq_, qz + vq_[0] * sq_); s_i = XS.shift_at(r, cl[i]) if cl[i] <= r['cl'][-1] else XS.shift_at(r, r['cl'][-1])
+                        cr = (x - uz * s_i, z + ux * s_i); o_ = (cr[0] - cq[0]) * -vq_[1] + (cr[1] - cq[1]) * vq_[0]   # (r's laid middle, metres to q's right of q's laid middle)
+                        same_ = ux * vq_[0] + uz * vq_[1] > 0; rl_, rr_ = r['xs']['tw'] / 2 + XS.median_at(r, cl[i])[0], r['xs']['tw'] / 2 + r['xs']['shr']
+                        lo_, hi_ = (o_ - rl_, o_ + rr_) if same_ else (o_ - rr_, o_ + rl_)
+                        if lo_ >= -(tq_ + XS.median_at(q, qd)[0]) + 0.2 and hi_ <= tq_ + q['xs']['shr'] - 0.2: fl[i] |= 8
+                    continue
                 if wl + wr < qwl + qwr and not past and d + (wl if side > 0 else wr) < theirs - 0.2: fl[i] |= 8   # (alongside it: a point past the other's end is not in it)
         # a deck is drawn as a bridge (its fascia, its soffit 1.6 m under the deck, piers under it: bit 5) where it is more
         # than PIER_UP high and is a bridge — or lies over paving, where no fill can stand (drawn_as_bridge). Lower,
@@ -1352,6 +1387,28 @@ def build(W, bounds):
                     c_ = (abs((ix - tx) * -uz_ + (iz - tz) * ux_), abs(a_ - 3.0))
                     if best is None or c_ < best[0]: best = (c_, [ix, iz])
             return best[1] if best else [int(round(tx + 3 * ux_)), int(round(tz + 3 * uz_))]
+        def one_row(k, i, j):
+            """(xsec5, "one joint, one row" — the conductor's design, notes/w8-xsec4.md §3, §8) the point both pieces of a
+            joint end ON, in the tile's decimetres — or None where the end still reaches past (reach_pt). A tile's edge
+            cutting a way: its own point, the same for both pieces. Two ways of one road end to end (joint_w's pair) with
+            lanes of one width: ONE point for both, rounded once — the map's node moved along the joint's normal by the
+            mean of the two ways' shifts there (their lanes' middles, which the join's eases make one within 0.15 m) —, so
+            both pieces end in the same cross-section: no reach past, no slit, and merge_pieces makes them one piece where
+            their headers agree. Ways of two widths keep the reach: tilework.js draws the lane lines from the row's point
+            (−tw/2 + 3.66 k), so a row shared by two widths cannot be written (LEFT, notes §C)"""
+            if 0 < k < len(pp) - 1: return [int(round((PX[k] - i * T) * 10)), int(round((PZ[k] - j * T) * 10))]
+            key = (r['id'], 0 if k == 0 else 1); pk = PAIRED.get(key); q = rmap_s.get(pk[0]) if pk else None
+            if q is None or not q.get('xs') or not r.get('xs') or abs(q['xs']['tw'] - r['xs']['tw']) > 0.01: return None
+            jk = tuple(sorted([key, pk]))
+            if jk not in JPT:
+                s_q = XS.shift_at(q, 0.0 if pk[1] == 0 else q['cl'][-1]); s_r = XS.shift_at(r, 0.0 if k == 0 else r['cl'][-1])
+                if abs(s_q - s_r) > 0.15: JPT[jk] = None
+                else:
+                    m = (s_q + s_r) / 2; JPT[jk] = (int(round((pp[k][0] + Nn[k][0] * m) * 10)), int(round((pp[k][1] + Nn[k][1] * m) * 10)))
+            g = JPT[jk]
+            if g is None: return None
+            counts['xsec5: joint ends written on one row with the other piece'] += 1
+            return [g[0] - int(round(i * T * 10)), g[1] - int(round(j * T * 10))]
         def flush():
             if cur and len(run) > 1:
                 i, j = cur
@@ -1369,6 +1426,8 @@ def build(W, bounds):
                         if off_(ys[k]) <= HT_UP: continue                                # (on the ground the street's own surface is under it; below it, in a cut, the walls of two pieces meet at the joint as the parapets do)
                         w1 = joint_w(r, pp, cl, k, e)
                         if w1 is None: continue
+                        op_ = one_row(k, i, j) if XS.ON and r.get('xs') else None                # (xsec5: the end ON the joint, on the row both pieces share — before the point 2 m back is put from it, so both ends square to the same cross-section)
+                        if op_: row[e] = op_ + row[e][2:]
                         nb_ = row0[-2] if e else row0[1]; seg = math.hypot(row0[e][0] - nb_[0], row0[e][1] - nb_[1])
                         room = (0.35 if both else 0.8) * seg                             # (never past the point before it; a piece of one segment with a joint at each end gives each a third of it)
                         sx, sz = (row[e][0] - nb_[0]) / max(1e-9, seg), (row[e][1] - nb_[1]) / max(1e-9, seg); L1 = math.hypot(*w1)
@@ -1378,7 +1437,7 @@ def build(W, bounds):
                         if w is None:
                             counts['bridges: deck ends not squared: no room for it in the piece'] += 1
                             if XS.ON and r.get('xs'):                                    # (xsec: … and not squared, it still reaches past the joint: bench #42, I-405 north at (3887, 4179), a 2-point piece between two)
-                                k_e = len(row) - 1 if e else 0; row[k_e] = reach_pt(k, i, j, w1) + row[k_e][2:]
+                                k_e = len(row) - 1 if e else 0; row[k_e] = reach_pt(k, i, j, w1) + row[k_e][2:]   # (xsec5: an end not squared — no room for the point 2 m back — keeps the reach even where a shared row was found: its last segment's own slant squared it, 11° off the other piece's at (4162.7, 4429.6), a fold and a wedge (scratch bake a2))
                             continue
                         d = cl[k] - math.hypot(*w) / 10 if e else cl[k] + math.hypot(*w) / 10
                         q = [row[e][0] - w[0], row[e][1] - w[1], int(round((HT.height(r['hp'], d) if r['hp'] else 0.0) * 100)), (row[e][3] & nb_[3] & 255 & ~16) | (row[e][3] & ~255)]   # (its bits those both its neighbours have: each of the two segments then has a parapet, a wall, a bridge, exactly where the one segment had — with the end's bits a ramp's first 2 m stood a parapet each side inside the freeway's lanes)
@@ -1386,7 +1445,7 @@ def build(W, bounds):
                         else: row.insert(1, q)
                         counts['bridges: deck ends squared to the joint they share'] += 1
                         if XS.ON and r.get('xs'):                                        # (xsec: with the cross-section rule on, the two ends' points are the lanes' middles of two ways moved by two shifts, each rounded to decimetres: a sliver of 0.1 m opened at a joint — the bench, I-405 at (2991, 3410), a wheel with no deck. Each end reaches 2 dm past the joint along w: the two overlap, no sliver)
-                            k_e = len(row) - 1 if e else 0; row[k_e] = reach_pt(k, i, j, w) + row[k_e][2:]
+                            k_e = len(row) - 1 if e else 0; row[k_e] = (op_ or reach_pt(k, i, j, w)) + row[k_e][2:]
                     SHEET[0][(i, j)]['f'].append([kind, (1 if bridge else 0) | (2 if r.get('xs', {}).get('surface') == 'asphalt' else 0), int(round(wl_h * 10)), int(round(wr_h * 10)), r['lanes'], int(round(run0[0] * 10))] + [v for q in row for v in q])
         run0 = [0.0]
         for k in range(len(pp) - 1):
@@ -1434,6 +1493,10 @@ def build(W, bounds):
             if ok: PLACED.append((x, z, deg, own, lay))
             else: S['audit']['parked cars kept off a crossing or another street\'s roadway'] += 1
         return ok
+    def plant_tree(x, z, kd, hq, hh, tn=None):
+        """(run 4, sides) one tree or palm of a row: its kind (TREE_KINDS or PALM_KINDS), its height (m; none: its kind's own by the seed)"""
+        if kd in PALM_KINDS: point('p', x, z, [PALM_KINDS[kd], int(round((hq if hq else 11 + hh % 70 / 10.0) * 10))], [1])
+        else: kk = TREE_KINDS[kd]; point('p', x, z, [kk, int(round(hq / TREE_UNIT_H[kk] * 10)) if hq else tree_size(kk, hh)] + ([TREE_TINTS[tn]] if tn else []), [0])
     def lay_streets():
         """what the streets are made of and what stands along them, into the sheet being laid"""
         for ri, r in enumerate(roads):
@@ -1449,14 +1512,32 @@ def build(W, bounds):
             own = lambda x, z: ESA_BLOCK[0] < x < ESA_BLOCK[1] and ESA_BLOCK[2] < z < ESA_BLOCK[3]
             every = 12.0 + (seed >> 8) % 7
             for side in (1, -1):
+                trow = side_row(r, side, STREET_TREES)                                 # (round 9, sides) a row's street trees stand in the grass strip, in place of the street's own rule on that side
                 for a, b in S['sides'].get((ri, side), ()):
                     seg = sub(p, cl, a, b)
                     if len(seg) < 2: continue
-                    if species >= 0 and r['cls'] != 'motorway':
+                    if trow is not None:
+                        gs = (r.get('strip') or {}).get(side, 0.0); o_ = max(gs / 2, ST_TREE_IN) if gs > 0 else ST_TREE_IN
+                        line = offset(seg, r.get('sh', 0.0) + side * (r['hw'] + o_)); ll_ = lens(line)
+                        if trow.get('at') is not None:                                     # (trees at places a row names: each taken to the strip's middle nearest it, within 3 m; run 4: an entry may carry its own kind and h)
+                            Ls = SLine(line); ats = [q if isinstance(q, dict) else dict(at=q) for q in trow['at']]
+                            ds = [(Ls.project(SPoint(*q['at'])), q) for q in ats if Ls.distance(SPoint(*q['at'])) < 3.0]
+                        else:
+                            ds = []; d = trow.get('first', trow['every'] / 2) if a == min(q[0] for q in S['sides'][(ri, side)]) else trow['every'] / 2
+                            while d < ll_[-1] - 1.5: ds.append((d, {})); d += trow['every']
+                        for d, q in ds:
+                            if 1.5 <= d < ll_[-1] - 1.5 or (q.get('at') and 0.3 <= d < ll_[-1] - 0.3):   # (run 4: a tree at its seen place keeps it to within 0.3 m of a run's end — beside a drive's apron)
+                                (x, z), _ = at(line, ll_, d); hh = h32('t', round(x), round(z))
+                                if not paved(x, z, 0.8, skip=SAME.setdefault(r['name'], frozenset(o['id'] for o in roads if o['name'] == r['name']))) and not own(x, z):   # (its own street's ways do not count: the strip lies within 0.8 m of their kerb by its nature)
+                                    kd, hq = q.get('kind', trow['kind']), q.get('h', trow.get('h'))
+                                    plant_tree(x, z, kd, hq, hh, q.get('tint'))
+                                    counts['street trees a row plants'] += 1
+                    elif species >= 0 and r['cls'] != 'motorway':
                         back = offset(seg, r.get('sh', 0.0) + side * (r['hw'] + ST.side_of(r, side)[1] + TREE_BACK.get(r['name'], 1.6))); bl = lens(back); d = 5.0 + (seed >> 4) % 6
                         while d < bl[-1] - 3:
                             (x, z), _ = at(back, bl, d); hh = h32('t', round(x), round(z))
-                            if not paved(x, z, 0.8) and not own(x, z): point('p', x, z, [kind, tree_size(kind, hh)] if species == 0 else [0, int((11 + hh % 70 / 10.0) * 10)], [species])
+                            if any(n_ == r['name'] and b_[0] <= x <= b_[1] and b_[2] <= z <= b_[3] for n_, b_, _ in STREET_TREES_NONE): counts['street trees the rule would stand where a row says none'] += 1
+                            elif not paved(x, z, 0.8) and not own(x, z): point('p', x, z, [kind, tree_size(kind, hh)] if species == 0 else [0, int((11 + hh % 70 / 10.0) * 10)], [species])
                             d += every
                     if r['prof'][-1 if side > 0 else 0][0] in 'pq':                      # cars parked along the kerb, nose the way that side's traffic goes; about one place in three taken
                         line = offset(seg, r.get('sh', 0.0) + side * (r['hw'] - 1.2)); ll = lens(line); d = 7.5 + h32('kerb', r['id'], side, round(a)) % 50 / 10.0
@@ -1480,11 +1561,17 @@ def build(W, bounds):
                         while d < kl[-1] - 2:
                             LIGHT_SEEDS.append((kerb, kl, d, side, r['id']))
                             d += LIGHT_EVERY
+        for q in TREES_ROWS:                                                            # (run 4, sides) a lot's trees and palms, each where its row says (not on a roadway; what stands on a walk standing.py moves off it as any tree)
+            x, z = q['at']
+            if paved(x, z, 0.8): counts['trees a row places: on a roadway (left out)'] += 1; continue
+            plant_tree(x, z, q['kind'], q.get('h'), h32('t', round(x), round(z)), q.get('tint')); counts['trees a row places'] += 1
         for (x, z), name in S['medians']:                                               # palms down the planted medians that have them
             hh = h32('t', round(x), round(z))
             if name in MEDIANS and 'tree' in MEDIANS[name]: point('p', x, z, [MEDIANS[name]['tree'], tree_size(MEDIANS[name]['tree'], hh)], [0])
             elif any(n in name for n in MEDIAN_PALMS): point('p', x, z, [0, int((14 + hh % 60 / 10.0) * 10)], [1])
         for kind, pts in S['bands']: strip(kind, pts)
+        for kd, pts in S.get('parkways', ()): strip(kd, pts, 'ks')                    # (round 9, sides) the grass strips between kerb and walk: `ks`, as `k`, kind 4 (laid on the walk's strip); run 4: another kind of strip its own (streets.py STRIP_KIND)
+        if REDKERBS and SHEET[1] is None: red_kerbs()
         for kind, pts in S['polys']: area('o', [kind], pts)
         for kerb, back in S['corners']:                                                 # centimetres: how many points the kerb has; the outline — its first point, then the steps
             mx, mz = kerb[len(kerb) // 2]; i, j = int(math.floor(mx / T)), int(math.floor(mz / T))
@@ -1564,6 +1651,10 @@ def build(W, bounds):
                         if PAIRED.get(ea) != eb: continue
                         fa, fb = F[a][-1], F[b][9]                                  # (the joint's one point: a parapet, hiding, the 3 cm raise where both have it; an abutment, a bridge drawn, no wall where either has; each edge drawn in as the more of the two — the point twice, with its two pieces' normals, was a bow-tie whose half faced down: a hole)
                         fl_ = (fa & fb & 15) | ((fa | fb) & 240) | max((fa >> 8) & 255, (fb >> 8) & 255) << 8 | max((fa >> 16) & 255, (fb >> 16) & 255) << 16
+                        # (xsec5: … and the freeway's bits above 23 — merged again since one joint is one row: a paved median's barrier
+                        # (31) where both have it; the lanes' edges drawn in (32–39, 40–47) as the more of the two; a tunnel's cover,
+                        # a portal (24, 25), the slopes (48, 49), drawn in to a shared line (50) where either has)
+                        fl_ |= (fa & fb & (1 << 31)) | max((fa >> 32) & 255, (fb >> 32) & 255) << 32 | max((fa >> 40) & 255, (fb >> 40) & 255) << 40 | ((fa | fb) & (3 << 24 | 3 << 48 | 1 << 50))
                         F[a] = F[a][:-1] + [fl_] + F[b][10:]
                         ends[a] = ends.get(b, (rb, 1)); F[b] = None; del alive[b]; merged += 1; done = True; break
                     if done: break
@@ -1576,7 +1667,7 @@ def build(W, bounds):
         counts['bridges: ways of one deck going on one from another written as one piece'] = merged
     merge_pieces()
     if SHEET[1] is None:                                                           # (xsec: the terminals' description made whole, then each terminal's gore paved to its nose)
-        TERM_WHOLE.clear(); TERM_WHOLE.update(terminals_whole(roads)); gore_aprons(tiles, counts)
+        TERM_WHOLE.clear(); TERM_WHOLE.update(terminals_whole(roads)); carry_terminals(tiles, counts); gore_aprons(tiles, counts)
     lane_rails(tiles, roads, counts)                                               # (xsec3: with the rule on, no rail in a laid lane — before the fill's closing walls: a side whose parapet it takes out gets its fill closed where it is not another's fill; run after them, it left the fill open — whole bake o3, fill_open 1 → 10 places)
     walls_closing_fill(tiles, counts)
     rails_on_outer_edges(tiles, counts, within)
@@ -1722,6 +1813,22 @@ def build(W, bounds):
             if lv.replace('.', '').isdigit() and float(lv) > 0: h = float(lv) * 3.3; hsrc = 'guess: its storeys × 3.3 m'
             else: h = H_DEFAULT.get(tg.get('building'), 7.0) * (0.9 + (h32('h', wid) % 30) / 100.0); hsrc = 'guess: its kind\'s height (H_DEFAULT)'
         h = max(2.4, min(h, 300.0))
+        prow = SIDES.get('buildings', {}).get(str(wid)) if SIDES_ON else None
+        if prow and prow.get('pieces'):                                            # (run 4, sides) a row that cuts its building into pieces along the street (x or z from–to), each with its own storeys, roof …: one building row, several bodies — the rest keeps the map's id and the row's own values
+            g0 = SPolygon(q).buffer(0); rest, out = g0, []
+            base_row = {k_: v_ for k_, v_ in prow.items() if k_ != 'pieces'}
+            for k_, pc in enumerate(prow['pieces']):
+                cut_ = sbox(pc['x'][0], -1e7, pc['x'][1], 1e7) if 'x' in pc else sbox(-1e7, pc['z'][0], 1e7, pc['z'][1])
+                out.append(('%s#%d' % (wid, k_ + 1), g0.intersection(cut_), dict(base_row, **{k2: v2 for k2, v2 in pc.items() if k2 not in ('x', 'z')})))
+                rest = rest.difference(cut_)
+            for pid, part, row_ in [(wid, rest, base_row)] + out:
+                for pp in (list(part.geoms) if hasattr(part, 'geoms') else [part]):
+                    if pp.is_empty or pp.geom_type != 'Polygon' or pp.area < 6: continue
+                    rg_ = ring(list(pp.exterior.coords), 0.05)
+                    if not rg_: continue
+                    r = FRT.add(pid, tg, rg_[0], h, hsrc, rg_[1]); r['before'] = bkind(tg, h, rg_[1]); r['seen_row'] = row_
+                    if pid != wid: counts['buildings: pieces a row cuts'] += 1
+            return
         r = FRT.add(wid, tg, q, h, hsrc, ar); r['before'] = bkind(tg, h, ar)
     for wid, (tg, nd) in sorted(W.ways.items()):
         if 'building' in tg: add_building(wid, tg, nd); continue
@@ -2868,7 +2975,7 @@ TREE_KIND = {'East Mariposa Avenue': 0, 'Continental Boulevard': 0}
 def tree_size(kind, hh):
     """a tree's crown radius in decimetres: a fig's 3.0–5.1 m, a round-headed tree's 2.0–3.1 m, a gum's 2.5–3.4 m (its
     height is five times that)"""
-    return int(((3.0, 2.0, 2.5)[kind] + hh % 22 / 10.0 * (1.0, 0.52, 0.42)[kind]) * 10)
+    return int(((3.0, 2.0, 2.5, 1.4, 0.9, 2.6)[kind] + hh % 22 / 10.0 * (1.0, 0.52, 0.42, 0.3, 0.15, 0.5)[kind]) * 10)   # (round 9, sides: 3 upright, 4 cypress, 5 flowering — engine/plants.js TREE_KINDS)
 MEDIAN_PALMS = ('Pacific Coast Highway', 'East Maple Avenue')
 # Continental Boulevard as his photographs of 22/9/2015 show it (IMG_1783–1786): its median is a bed of bark mulch
 # with the big Indian laurel figs standing IN it, some 13 m apart; more figs stand back on the lawns that slope up from
@@ -2878,7 +2985,16 @@ TREE_BACK = {'Continental Boulevard': 4.5}
 # The walks that are known (streets.py lays a walk at the kerb, as wide as its kind of street has it): Continental's
 # is one flag of 5 ft, scored across (the same photographs); Nash's west walk under the Green Line is about 2.5 m, a
 # strip for the posts and the walk behind it (IMG_1787). {street: width, or [(box, width, side or None)]}
-WALKS = {'Continental Boulevard': 1.5, 'North Nash Street': [((None, None, -100.0, 720.0), 2.5, 'w')]}
+# (round 9, sides) The table lives in frontage_seen.json `walks` now, a row each with its source: {street, box (x from, x
+# to, z from, z to; null: anywhere), side (n/s/e/w; null: both), walk m, strip m (the grass strip between kerb and walk:
+# streets.py lays it on the walk's strip — tiles `ks`), cuts (where the street's ways are cut so that the row takes its
+# stretch: a way is taken by its middle), src}. SIDES_ROWS=0: only the rows that were in this table before round 9.
+SIDES = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'frontage_seen.json')))
+SIDES_ON = os.environ.get('SIDES_ROWS', '1') == '1'
+WALKS = {}
+for _q in SIDES['walks']:
+    if not SIDES_ON and _q.get('round9'): continue
+    WALKS.setdefault(_q['street'], []).append((tuple(_q['box']) if _q.get('box') else (None, None, None, None), _q['walk'], _q.get('side')) + ((_q['strip'],) if _q.get('strip') else ()) + (((_q.get('strip_kind', 'grass'), tuple((tuple(k['from']), tuple(k['to']), k['kind']) for k in _q.get('strip_kinds', ()))),) if _q.get('strip') and (_q.get('strip_kind') or _q.get('strip_kinds')) else ()))   # (run 4: what the strip is — grass, grasses, earth, red pavers — and where along it another kind is: `strip_kinds` [{from, to, kind}])
 # Streets whose width and lanes are known from the satellite picture: kerb to kerb, and its strips from the left kerb
 # to the right ('q', 'p': where cars park; None: the map's own lanes, with a strip for parked cars along each kerb) —
 # the whole street, or stretch by stretch: [((x from, x to, z from, z to; None: anywhere), width, strips)], a stretch
@@ -3096,6 +3212,43 @@ DRIVES.append(('Emerald Street', (4307.8, 9009.5), 6.4))
 # drawn (these rules put the walk at the kerb), nor Emerald's yellow middle line (a quiet street of two lanes has none here).
 WIDTHS['Amie Avenue'] = [((4150.0, 4290.0, 8600.0, 9450.0), 12.3, 'qbfp')]   # (only the way by the house: other ways of that name lie kilometres north)
 WIDTHS['Emerald Street'] = WIDTHS['Emerald Street'] + [((3810.0, 4330.0, 8990.0, 9040.0), 12.9, 'qbfp')]
+STREET_TREES = {}                                                                  # (round 9, sides) frontage_seen.json `street_trees`: {street: [(box, side, row)]} — a kind (palm, fig, round, gum) and a spacing along the stretch, in the grass strip
+STREET_TREES_NONE = []                                                             # (run 6, sides) street_trees rows with `none`: where it was SEEN that the street's own rule (a tree every so many metres behind the walk, with no data behind it) plants nothing — [(street, box, side)]
+for _q in SIDES.get('street_trees', ()):
+    if SIDES_ON and _q.get('none'): STREET_TREES_NONE.append((_q['street'], tuple(_q['box']), _q.get('side'))); continue
+    if SIDES_ON: STREET_TREES.setdefault(_q['street'], []).append((tuple(_q['box']) if _q.get('box') else (None, None, None, None), _q.get('side'), _q))
+TREE_KINDS = {'fig': 0, 'round': 1, 'gum': 2, 'upright': 3, 'cypress': 4, 'flowering': 5, 'pine': 6, 'umbrella': 7, 'lollipop': 8, 'glossy': 9, 'weeping': 10, 'pollard': 11}   # (the forms a row may name: engine/plants.js TREE_KINDS)
+TREE_UNIT_H = {0: 2.14, 1: 2.9, 2: 5.1, 3: 3.4, 4: 4.4, 5: 1.9, 6: 5.0, 7: 2.2, 8: 3.33, 9: 2.4, 10: 2.6, 11: 2.0}   # (run 4, sides) each form's height in units of its crown's radius (engine/plants.js UNIT): a row's height h → the tiles' size h / this
+TREE_TINTS = {'dark glossy': 6, 'dark': 7}                                          # (run 4, sides) a tree row's own crown tint (tiles.js TREE_TINT 6, 7)
+PALM_KINDS = {'palm': 0, 'fan palm': 0, 'queen palm': 1}                            # (run 4, sides) the palms' forms (engine/plants.js PALM_KINDS)
+TREES_ROWS = [q for q in SIDES.get('trees', ()) if SIDES_ON]                       # (run 4, sides) frontage_seen.json `trees`: a tree or palm of a lot, by kind, place and height, each with its source — it stands where the row says
+ST_TREE_IN = 0.75                                                                  # m from the kerb's face to a street tree's trunk where its strip is narrow: its face 0.45 m behind the kerb (standing.py KERB_CLEAR) and a trunk of 0.2 m, + 0.1
+def side_row(r, side, table):
+    """(round 9, sides) the row of `table` ({street: [(box, side, row)]}) that takes road r's side (+1 right, -1 left): the
+    way's middle point in its box, the side its walk faces (n, s, e, w; None both) — as streets.py takes WALKS rows"""
+    rows = table.get(r['name'])
+    if not rows or len(r['p']) < 2: return None
+    k = min(len(r['p']) - 2, len(r['p']) // 2); (ax, az), (bx, bz) = r['p'][k], r['p'][k + 1]; l = math.hypot(bx - ax, bz - az) or 1.0
+    mx, mz = (ax + bx) / 2, (az + bz) / 2; ox, oz = -(bz - az) / l * side, (bx - ax) / l * side
+    faces = 'e' if ox > 0.7 else 'w' if ox < -0.7 else 's' if oz > 0.7 else 'n'
+    for (xa, xb, za, zb), sd, row in rows:
+        if (xa is None or xa <= mx) and (xb is None or mx <= xb) and (za is None or za <= mz) and (zb is None or mz <= zb) and (sd is None or sd == faces): return row
+    return None
+ST.PAINT_ROWS[:] = [q for q in SIDES.get('paint', ()) if SIDES_ON and (q.get('stop') or q.get('figure') or q.get('mark'))]   # (run 4, sides) a junction's paint where it was SEEN (streets.py)
+REDKERBS = [q for q in SIDES.get('paint', ()) if SIDES_ON and q.get('kerb') == 'red']   # (round 9, sides) kerbs painted red (frontage_seen.json `paint` rows with `kerb`)
+CENTRES = {}                                                                       # (round 9, sides) frontage_seen.json `paint`: the middle lines rows ask for on quiet streets
+for _q in SIDES.get('paint', ()):
+    if SIDES_ON and _q.get('line'): CENTRES.setdefault(_q['street'], []).append((tuple(_q['box']) if _q.get('box') else (None, None, None, None), _q['line'], tuple(map(tuple, _q['along'])) if _q.get('along') else None))   # (run 4: `along` [[x, z], [x, z]] — the line only between those two points, on the street's ways it passes; without it the whole way, taken by its middle point)
+DRIVE_W = {}                                                                       # (round 9, sides) a drives row with `way`: that service way's apron is `width` wide (over 2 × its half width + 1.4)
+for _q in SIDES.get('drives', ()):                                                  # (round 9, sides) frontage_seen.json `drives`: ways in the map does not have — the walk drops, the kerb opens (as DRIVES)
+    if not SIDES_ON: continue
+    if _q.get('way'):
+        DRIVE_W[_q['way']] = _q['width']
+        for _k, (_n, _p, _w) in enumerate(DRIVES):                                 # (… and a way in the DRIVES list already, by its point: its width the row's)
+            if _n == _q['street'] and _q.get('at') and math.hypot(_p[0] - _q['at'][0], _p[1] - _q['at'][1]) < 6.0: DRIVES[_k] = (_n, _p, _q['width'])
+    else: DRIVES.append((_q['street'], tuple(_q['at']), _q['width']))
+for _q in SIDES['walks']:                                                          # (round 9, sides) a walks row's own cuts
+    if (SIDES_ON or not _q.get('round9')) and _q.get('cuts'): CUTS[_q['street']] = CUTS.get(_q['street'], []) + [tuple(c) for c in _q['cuts']]
 CUTS['Emerald Street'] = CUTS['Emerald Street'] + [(4330.0, 9016.3)]   # (east of the lot's drive and the house next door it is not measured: the tiles' own width, as before)
 
 # ── hueoi: the centre of shops on Inglewood Ave south of Marine Ave, Redondo Beach (Vons, Phở Huế Ơi) ──────────────────
@@ -3328,6 +3481,7 @@ RAIL_L, RAIL_R = 1 << 28, 1 << 29         # a point's bits (parapet): the segmen
 END_CLOSED = 1 << 30                      # a point's bit (parapet): this end of the piece (its first or last point) is closed — a wall down to the ground and a rail across it (closing_ends; tilework.js)
 RAIL_STARTS = []                          # [x, z, h, tile, piece, what is there]: where a rail on an outer edge begins at height facing its traffic (index.json `rail_starts`)
 RAIL_ON = 8.0                             # m (parapet): a rail that begins within this of where another's run ends, behind it, goes on from it (the edges of two decks at a joint lie up to a lane and a shoulder apart — 6.1 m at (800, −919); GUESSED)
+CUSH_GORE = 10.0                          # m (xsec5): two rails beginning at the two sides of one paved gore's end, at most this apart, are one nose (the gore at its nose: NOSE_GAP between the lanes, the shoulders beside — GUESSED bound)
 CUSH_D, CUSH_ROWS, CUSH_PAIR = 0.9, 5, 3.0   # m, rows, m (parapet): a crash cushion's sand barrels — about 3 ft across (GUESSED: A81A not read), five rows; two rails beginning within 3 m of each other share one nose
 WALL_UP = 0.005                           # m (walls): a deck's side is closed by its wall wherever it stands above the ground — not only from 0.25 m up, where its parapet begins: the 0–0.25 m under a ramp's low end was open, and an eye in the cut beside it saw in under the deck to the back of its far wall (esa-amie-inglewood 3254 m, bake walls/bake2)
 FILL_SEAM = 0.2                           # m: a deck's edge is in another's fill where the point this far outside it is (a seam narrower than this between two decks side by side is taken as closed)
@@ -3370,6 +3524,7 @@ def xsec_audit(tiles, roads):
         if term:
             n_t += 1
             if st > 0.15: n_tstep += 1
+    XSEC_STEPS.sort()                                                              # (xsec5: one stated order — x, z —, whatever order the joins came in)
     XSEC_AUDIT['joins of two ways of one road end to end'] = n_j
     XSEC_AUDIT['joins: the edge that runs on (deck or lanes) steps > 0.15 m'] = n_step
     XSEC_AUDIT['joins with no third way: the other edge steps > 0.15 m'] = n_other
@@ -3701,12 +3856,15 @@ def rails_on_outer_edges(tiles, counts, within):
     blunt = [g for g in ends_ if not goes_on(g)]
     RAIL_STARTS[:] = [[round(g[0], 1), round(g[1], 1), round(g[2], 2), '%d_%d' % g[7][0], g[7][1], 'goes on from another rail' if g not in blunt else ''] for g in ends_]
     cand = blunt + old_; used = [False] * len(cand); n_nose = n_cush = n_left = 0
+    gore_polys = [g[0] for g in GORES]
     for a, A in enumerate(blunt):
         if used[a]: continue
         grp = [A]; used[a] = True
         for b in range(a + 1, len(cand)):
             Bq = cand[b]
-            if used[b] or Bq[7] == A[7] or math.hypot(Bq[0] - A[0], Bq[1] - A[1]) >= CUSH_PAIR or Bq[3] * A[3] + Bq[4] * A[4] <= 0.9: continue
+            dAB = math.hypot(Bq[0] - A[0], Bq[1] - A[1])
+            if used[b] or Bq[7] == A[7] or Bq[3] * A[3] + Bq[4] * A[4] <= 0.9: continue
+            if dAB >= CUSH_PAIR and not (dAB < CUSH_GORE and any(g.distance(SPoint(A[0], A[1])) < 3.5 and g.distance(SPoint(Bq[0], Bq[1])) < 3.5 for g in gore_polys)): continue   # (xsec5: … or the two rails that begin at the two sides of one paved gore's end — each within 3.5 m of it, a shoulder's width (Table 302.1's widest, 3.05 m, and a margin) — its nose, NOSE_GAP between the lanes and the shoulders beside: since no rail stands along the paved gore (lane_rails), both begin there, 3–9 m apart, and each was left blunt "alone")
             if (Bq[0] - A[0]) * A[5] + (Bq[1] - A[1]) * A[6] > 0.05 or (A[0] - Bq[0]) * Bq[5] + (A[1] - Bq[1]) * Bq[6] > 0.05: continue   # (each outside the other's edge)
             grp.append(Bq); used[b] = True
         if len(grp) < 2:                                                           # (a rail beginning alone, no gore: what lies upstream is its own or another deck's roadway, drawn or not — bake2: an array there stood where the routes drive, (793, −926). Left, listed)
@@ -3838,6 +3996,32 @@ def terminals_whole(roads):
     A['terminals described'] = len(final); A['with their nose'] = sum(1 for t in final if t.get('nose'))
     TERMINALS[:] = final; return dict(A)
 TERM_WHOLE = {}
+def carry_terminals(tiles, counts):
+    """(xsec5, round 9; decision 3: one description) a terminal whose description ends before its nose is carried on
+    along the decks AS DRAWN — paint.py's carried_on, which paint used to do on its own after the gores were paved: the
+    gore it then painted to the nose it found lay over the open V between two decks, no apron under it (paint off the
+    paving 125.79 → 131.43 m², spanning triangles 22 → 27 at three such gores in bake a4). Done here, before
+    gore_aprons, the description itself carries the rows and the nose, and the apron, the rails and the paint all read
+    it — the conductor's choice (a), 14/12 07:57: the neutral area is paved to the physical nose and painted on. main_outer_edge is not carried: its carried rows repeat its last row (nothing reads it)."""
+    D = PT.Decks(tiles); n_ = 0
+    for Tm in TERMINALS:
+        if Tm.get('nose') or len(Tm['main_lane_edge']) < 2: continue
+        d, _ = PT.describe(Tm)
+        if d is not None and not d['short']: continue
+        h0 = None
+        for q in (Tm['main_lane_edge'][-1], Tm['node']):
+            h0 = D.surface(q[0], q[1])
+            if h0 is not None: break
+        if h0 is None: continue
+        t2 = PT.carried_on(D, Tm, h0)
+        if t2 is None: continue
+        d2, _ = PT.describe(t2)
+        if d2 is None or d2['short']: continue
+        k = d2['kn']; m = len(t2['main_lane_edge']) - len(Tm['main_lane_edge'])
+        for key in ('line', 'main_lane_edge', 'ramp_lane_edge', 'ramp_outer_edge'): Tm[key] = t2[key][:k + 1]
+        Tm['main_outer_edge'] = (Tm['main_outer_edge'] + [Tm['main_outer_edge'][-1]] * m)[:k + 1] if Tm.get('main_outer_edge') else Tm.get('main_outer_edge')
+        Tm['nose'] = Tm['ramp_lane_edge'][k]; Tm['nose_main'] = Tm['main_lane_edge'][k]; n_ += 1
+    counts['terminals: descriptions carried on along the decks to their nose (xsec5)'] = n_
 GORE_RAILS_OFF = False                    # (xsec) gore_rails on or off (see there)
 GORES = []                                # (xsec) [(polygon, tile, index)]: each terminal's paved gore as written (tiles' `ga`)
 GORE_STEP, GORE_SAME = 1.0, 0.1            # (the merge) a gore edge's height from one row to the next (m, or a 10 % grade if that is more); decks of the gore's own lying this near in height are one surface (m)
@@ -3887,6 +4071,8 @@ def gore_aprons(tiles, counts):
         if (i, j) not in tiles: continue
         out = [len(rows)]
         for (mx, mz), hm, (qx, qz), hq in rows: out += [int(round((mx - i * T) * 10)), int(round((mz - j * T) * 10)), int(round((hm - 0.01) * 100)), int(round((qx - i * T) * 10)), int(round((qz - j * T) * 10)), int(round((hq - 0.01) * 100))]
+        rw_ = XS.BY_ID.get(Tm['ramp']['way'])                                        # (xsec5, G: the gore paved as its ramp is — asphalt where the ramp is asphalt (freeway.json surface), concrete else: a flag after the rows, tilework.js; it was concrete always)
+        out.append(1 if rw_ is not None and rw_.get('xs', {}).get('surface') == 'asphalt' else 0)
         tiles[(i, j)].setdefault('ga', []).append(out)
         poly = SPolygon([r_[0] for r_ in rows] + [r_[2] for r_ in rows][::-1]).buffer(0)
         GORES.append((poly, (i, j), len(tiles[(i, j)]['ga']) - 1)); n_ += 1
@@ -3904,6 +4090,12 @@ def lane_rails(tiles, roads, counts):
     LANE_RAILS.clear()
     if not XS.ON: return
     OFFLEVEL = set(); segs_, _, tree_ = deck_segments(tiles)
+    gore_q = [0]; GORE_GONE = []
+    def on_gore(x, z, y):                                                          # (xsec5: a terminal's paved gore — gore_aprons, deck_segments' entries of index < 0 — at this level there)
+        for k in tree_.query(SPoint(x, z), predicate='intersects'):
+            s_ = segs_[k]
+            if s_[9] < 0 and -KERB_UP <= _seg_h(s_, x, z) - y < DK.DEPTH: return True
+        return False
     own = {(ij, k): rid for ij, k, rid in DECK_PIECES}
     G = collections.defaultdict(list); M = 0.3
     for r in roads:
@@ -3947,9 +4139,13 @@ def lane_rails(tiles, roads, counts):
                         t_ = q / m; ex, ez = a[0] + (b[0] - a[0]) * t_, a[1] + (b[1] - a[1]) * t_; cx_, cz_ = X[i] + (X[i + 1] - X[i]) * t_, Z[i] + (Z[i + 1] - Z[i]) * t_
                         l_ = math.hypot(ex - cx_, ez - cz_) or 1.0; y_ = H[i] + (H[i + 1] - H[i]) * t_
                         lo = beside(segs_, tree_, ex + (ex - cx_) / l_ * FILL_SEAM, ez + (ez - cz_) / l_ * FILL_SEAM, y_, ((ti, tj), fi))
+                        px_, pz_ = ex + (ex - cx_) / l_ * FILL_SEAM, ez + (ez - cz_) / l_ * FILL_SEAM
+                        if lo is None and on_gore(px_, pz_, y_): gore_q[0] += 1; return True   # (xsec5, F — the conductor's rule 14/12 07:57: … nor along a gore paved at its height before the nose: the neutral area is one paving with both decks; the rail begins at the nose, where the crash cushion stands)
                         return (lo is None or y_ - lo <= KERB_UP) and in_lane(ex, ez, y_, rid)   # (beside(): None = another deck's surface there at its level)
+                    g0 = gore_q[0]
                     if all(joined(q) for q in range(m + 1)):
                         gone[i] = True; n_ += 1; m_ += L_
+                        if gore_q[0] > g0: GORE_GONE.append((round(a[0], 1), round(a[1], 1), round(L_, 1)))
                         for p_ in LANE_RAILS:
                             if math.hypot(p_[0] - a[0], p_[1] - a[1]) < 20: p_[2] += L_; break
                         else: LANE_RAILS.append([round(a[0], 1), round(a[1], 1), L_])
@@ -3960,6 +4156,7 @@ def lane_rails(tiles, roads, counts):
                     if gone[i]: FL[i] &= ~rail
                     elif has[i]: FL[i] |= rail
             for i in range(n): f[9 + 4 * i] = FL[i]
+    counts['xsec5: of those, beside a gore paved at its level before the nose (segments)'] = len(GORE_GONE); counts['xsec5: of those, beside a gore paved at its level before the nose (m)'] = round(sum(q[2] for q in GORE_GONE))
     counts['xsec: rail left out: a lane lies on it (points)'] = n_; counts['xsec: rail left out: a lane lies on it (m)'] = round(m_)
     counts['xsec: rail left out: a lane lies on it (places within 20 m)'] = len(LANE_RAILS)
     counts['xsec: rail kept in a lane: its deck not at the edge\'s level (more than a kerb, under 0.5 m: the decks do not truly meet), places of 20 m'] = len(OFFLEVEL)
