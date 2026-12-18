@@ -713,3 +713,22 @@ What was SEEN and not built, built now — no new looks (facts from notes/w9-see
   height.
 - Still differs / not built: EN-07's wider hipped west wing and its two dormers; no. 4435's round gable window, the
   arbor, the shrubs; the numerals 3624; the pavers' tint hidden in shade; the planted islands' rounded ends.
+
+### Run 8b (the conductor 18/12 21:38, after his daylight look at r8b)
+- The paved court: a drives row's `box` now paves every service way lying in it (Emerald Woods: the stem and the
+  court's two ways, x 3160…3180, z 8975…9010) and its `court` lays an area of the surface (tiles `a` kind 5:
+  x 3163.5…3178, z 8978.5…9004.5, as seen from above). Pavers drawn in their own tan-pink (#c9a48c, flat), no longer
+  as tinted asphalt.
+- No. 4435's roof: a building row's `pitch` (degrees) — 35° as seen; the gable now stands tall to Emerald. The round
+  gable window: not drawn (not cheap: the gable's height is the builder's, not the bake's).
+- Emerald Woods' wider hipped west wing and its dormers: not done (not cheap — the skirt is one depth all round; a
+  per-edge depth or a given flat outline would be a new rule).
+- Delivered bake r8c (0a4dad6b): against r8b one tile (6_17); no route, feel or held route; drives paved as a row
+  says 1 → 3, courts paved 1.
+- Runs on its build: routes part 81/81; whole file 276/277 — the one failure "door · esa-el-segundo-2015: built in the
+  dark — black 12 506 ms" ran beside the drive run (two heavy jobs); read again alone (PART=foot): 158/158, that check
+  black 6 117 ms, PASS (as in run 4); drive 60/60; wrong faces (standing tool) 0 of 3 699 017.
+- Frame: amie-hueoi 231 calls / 1 030k; anza-amie 173 / 776k. Page 1 285 824 bytes.
+- Pictures at `sang` (pics/r8c; his three stations, fov 90, eye 2.5 m, and a top over (3174, 8995)): sheet
+  r8b-sang.png — the court reads tan-pink from the street and from above; no. 4435's gable stands tall. Regression
+  sheets r8b-r1…r8b-r4 (chieu).
