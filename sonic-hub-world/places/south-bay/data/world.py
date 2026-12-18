@@ -1732,11 +1732,11 @@ def build(W, bounds):
         return on
     if SHEET[1] is None:
         for court, sf in DRIVE_COURTS:                                                 # (run 8b, sides) a court a drives row saw paved: an area of its surface (tiles `a` kind 5, under the ways)
-            if sf == 'brick pavers': area('a', [5], [tuple(q) for q in court]); counts['courts paved as a row says'] += 1
+            if sf in ('brick pavers', 'red pavers'): area('a', [5 if sf == 'brick pavers' else 6], [tuple(q) for q in court]); counts['courts paved as a row says'] += 1   # (run 9: red brick pavers, tiles `a` kind 6)
     for sv in service:
         if sv['esa']: continue
         pv = DRIVE_SURFACE.get(str(sv['id'])) or next((sf for (bx0, bx1, bz0, bz1), sf in DRIVE_PAVE_BOX if all(bx0 <= x_ <= bx1 and bz0 <= z_ <= bz1 for x_, z_ in sv['p'])), None)
-        lines('r', [int(round(sv['hw'] * 10)), 3 if pv == 'brick pavers' else 1], rdp(sv['p'], 0.3)); counts['service'] += 1; counts['drives paved as a row says'] += 1 if pv else 0
+        lines('r', [int(round(sv['hw'] * 10)), 3 if pv == 'brick pavers' else 4 if pv == 'red pavers' else 1], rdp(sv['p'], 0.3)); counts['service'] += 1; counts['drives paved as a row says'] += 1 if pv else 0
         if sv['kind'] != 'parking_aisle' or sv['id'] in SITE_AISLES: continue
         # stalls on both sides of a lot's aisle, nose in; a little over half of them taken (a working morning)
         p = sv['p']; cl = lens(p)
@@ -3251,6 +3251,7 @@ for _q in SIDES.get('drives', ()):                                              
     if _q.get('surface') and _q.get('court'): DRIVE_COURTS.append((_q['court'], _q['surface']))        # (run 8b) … and a court seen paved (tiles `a` kind 5)
     if _q.get('way') and _q.get('surface'): DRIVE_SURFACE[str(_q['way'])] = _q['surface']   # (run 8, sides) a drive's paving SEEN: the way drawn in it (tiles `r` kind 3: brick pavers — tilework.js)
     if _q.get('way') and not _q.get('width'): continue
+    if not _q.get('way') and not _q.get('at'): continue                            # (run 9: a row that only paves a court)
     if _q.get('way'):
         DRIVE_W[_q['way']] = _q['width']
         for _k, (_n, _p, _w) in enumerate(DRIVES):                                 # (… and a way in the DRIVES list already, by its point: its width the row's)
