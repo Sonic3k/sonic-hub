@@ -342,6 +342,7 @@ class Frontage:
         if 'garage' in row: r['no_garage'] = not row['garage']                         # (run 4: a house's garage door in front, as seen: false — none)
         if row.get('balconies') is False: r['no_balcony'] = True                       # (run 5: "no balconies" SEEN — the builder obeys)
         if row.get('door') is False: r['no_door'] = True                                # (run 5: no door at the front — a garage range's)
+        if row.get('faces'): r['faces'] = row['faces']
         if row.get('chimneys') or row.get('screen'): r['parts_seen'] = {'chimneys': row.get('chimneys', ()), 'screen': row.get('screen')}   # (run 8: chimneys and a screen a row gives — frontage.py building_parts)
         if row.get('make') or row.get('roof') in PITCHED or row.get('solar'):                              # (run 4: the front's make and its numbers: accent colours, a count, an eave's overhang, a place on another face; run 5: a pitched roof's eave)
             r['make'] = sum(MAKE_BIT[m] for m in row.get('make', ()) if m in MAKE_BIT) | (4096 if row.get('ramp_at') else 0) | (256 if row.get('roof') in PITCHED else 0) | (MAKE_BIT['solar'] if row.get('solar') else 0)
@@ -388,6 +389,10 @@ class Frontage:
     # ── the front: the edge that faces the street ──
     def front(self, r):
         q = r['q']; n = len(q)
+        if r.get('faces') and r.get('seg_faces') is None:                          # (run 8, sides) a row's `faces`: the street its front was SEEN on (a corner lot's)
+            c = SPoint(r['x'], r['z']); cand = [(self.rs[i].distance(c), i) for i in range(len(self.rs)) if self.rst[i][1] == r['faces']]
+            r['seg_faces'] = min(cand)[1] if cand and min(cand)[0] < 60 else -1
+        if r.get('seg_faces', -1) >= 0: r = dict(r, seg=r['seg_faces'])
         if r['seg'] is None: return max(range(n), key=lambda i: math.hypot(q[(i + 1) % n][0] - q[i][0], q[(i + 1) % n][1] - q[i][1])), 0.0
         s = self.rs[r['seg']]; best = None
         for i in range(n):
