@@ -732,3 +732,77 @@ What was SEEN and not built, built now — no new looks (facts from notes/w9-see
 - Pictures at `sang` (pics/r8c; his three stations, fov 90, eye 2.5 m, and a top over (3174, 8995)): sheet
   r8b-sang.png — the court reads tan-pink from the street and from above; no. 4435's gable stands tall. Regression
   sheets r8b-r1…r8b-r4 (chieu).
+
+## 12. Run 9 (run9.md; branch ai/w11-sides from main f5ba26b4)
+
+### Part 1: the audit of SEEN-9 B1–B4 and C (/home/claude/esa/w11/AUDIT.md), then R → O → walk/above → M
+- Every sentence sorted built / built differently / not built, with its cost (R a row, O an option of a rule that
+  exists, M a new rule) and where it shows (car, walk, above). Built in that order; what was left is listed at the
+  end of AUDIT.md ("Run 9 part 1 — what was built").
+- New kinds (each one rule, for any row): things `wall text`, `disc`, `cover`, `bollard`, `name post`,
+  `warning sign`, `arbor`, `dormer` (tiles `sk` 14–21); building rows `chimneys`, `wall_text`, `discs`, `dormers`,
+  `skirt` per side {w, e, n, s}, `pieces`, `door: false`, `balconies: false`; strips `slabs` and `<kind>/round`
+  (rounded ends, kind + 32); trees `shrub`; closes `screened chain link`; drives `surface` brick pavers / red
+  pavers / concrete, `court` rows, court-only rows; lot grounds gravel, salmon paving, white rock (areas 7–9).
+- Removed in Part 1: the ES-20 tree (no lawn where it was put).
+
+### Part 2: SEEN-9 Part D (D1 as rows, D2 not now)
+- D1's lines as rows; a moved row keeps its id, its old place in its src (scratch rowsD.log lists each move).
+  Removed: fan palms (4204.2, 8921.9) and (4205.0, 8922.2) (D0: two of B2's four, counted from the north);
+  the pine (4227.3, 8915.6) (the same three pines counted twice); the queen palm at x 4065 (D1: no palm there).
+- AW8870 and its cabinet SOUTH of the drive AW-22: stand (no check objects).
+- The gable-end blocks south of Emerald as `pieces` with no balcony and no door on Emerald's face: 442765211
+  (x 3924.5…3935.5), 442765210 (3999…4012), 442765221 (4021…4034), 442765235 (4096…4112).
+- EN-51's rear part as a piece (z 8972.5…8994.9, brick red); its stair NOT drawn (the make draws stairs only on the
+  front). EN-61: tile skirt and chimneys; the balcony band as the existing option; arches only at 2–3 places not
+  possible (the make sets them every 3.6 m). ES-82: the map's height 9.7 m (building:levels 2): left at 3 storeys.
+- Concrete drives (`surface: concrete`): 905347938, 13270205, 365608918, 721200571, 945072394, EN-72's and the
+  drive at z 8923…8930.4 as courts.
+- Not rows: the STOP sign post at the NW corner (4209.5, 9003.4) — the map's own stop post stands there, a row
+  has no kind for it; the palms of one look at z 8953/8954 (the from-above row at 8950 stays); the hand-built home's
+  pine at (4226.6, 8929.5) kept.
+
+### Faults found and fixed after the bakes
+- r9a stopped on KeyError 41: the strips' audit named a rounded-end strip (grasses 9 + 32) — named by `kind & 31`.
+- The look at r9a: a chimney twice at two heights (ES-69's 2-storey piece gave its own copy, 7.0 m by 4.1 m) and wall
+  texts doubled — a part of a row cut into pieces now goes on one body only, the nearest to its point; EN-72's west
+  wall stood on the map's drive (x 4161 → 4159.6).
+- The standing wrong-faces tool on r9b: 1 face (EN-61's tile skirt at a 1.4 m notch, the inset turned over) — an
+  edge shorter than the skirt is deep now closes to a triangle: 0.
+- The whole-file check of r9b (275/277): "the SEEN rows stand where they say" and "where a row says no street tree
+  was seen, none stands". Each row and why (src of each row says it too):
+  - N3345 z 9009.3 was the kerb's line further east (at x 3345 the kerb is at 9008.8): strip middle 9008.0.
+  - S3311 at x 3311: no strip there, the point in the roadway: the strip's west end (3312.6, 9025.6).
+  - S3964 stood on the concrete drive ES-60 (x 3964.2…3970.2): x 3963.6 ("about x 3964").
+  - S4067 stood in the lane (x 4064.5…4070.5); the EN-50 car-park lamp in its aisle; the parking sign at x 3967 on
+    the drive's apron: each beside it (their places GUESSED as before).
+  - The pines of Amie's west side at z 9033, 9048 and the hydrant: no strip was laid south of Emerald, the map's
+    walk ran to the kerb — a walks row (strip 2.0, walk 1.6 GUESSED as north of Emerald; B2 and D1 saw the strip),
+    with its own cut at z 9060.
+  - D1's pine (4227.6, 8918.5) lay on the map's way 894502997 drawn 6 m wide: a drives row `way_w` 3.5 (B1 from
+    above: z 8919…8922.5) — new key, one rule: a drives row's `way_w` lays that service way as wide as seen.
+  - Spencer n: the none box ran to x 4281, past what C3 saw (no trees 4089.5…4252); east of the hedge's start
+    C3 saw the corner house's cypresses and a red-flowering shrub — box ends at 4252.4; the shrub put behind the
+    hedge (z 8602.75).
+  - The hydrant (4210.9, 9031.7) of D1 lay 0.4 m inside Amie's roadway (its quad's kerb face at x 4210.5; r9d
+    stood it 1.6 m off). The conductor (19/12 05:22): D1's across-street place is good to ± 0.6 m and says "in
+    the strip" — set on the strip's line x 4209.7, same z. With the strip laid (r9d) two of the three SW-corner fan
+    palms stood on the walk behind it leaving 1.0 / 0.7 m: on the strip's line too (x 4209.7, z 9028.6, 9030.2).
+- Bakes: r9a (KeyError fixed, restarted), r9b (look fixes), r9c (row fixes), r9d (Amie strip's cut), r9e
+  delivered (the hydrant and palms).
+- Runs on r9e (b7190aa1): whole file 277/277; drive amie-hueoi + anza-amie 60/60; standing wrong-faces tool 0 of
+  3 706 523. The routes part (81) was cut off at 49 PASS by the machine's restart at 06:50: the conductor runs it,
+  and the Cebu checks (13, 19), himself. (On r9b: routes part 81/81; Cebu 13/13 and 19/19.)
+- Frame on r9e (budget 1 150k / 245, 830k / 185): amie-hueoi 231 calls / 1 039k; anza-amie 175 / 791k.
+  Page dist/places/south-bay.html 1 295 401 bytes.
+- Pictures: the 36 stations and 5 tops at `sang` were taken on r9a (pics/r9); not taken again after r9e (the
+  conductor looked at r9e's 36 stations himself against D1).
+- Still differs / told: (a) EN-72's drive (the map's way 765031064, tagged concrete in the map) and the drive at
+  z 8923…8930.4 (the map's way 765031065) are drawn dark: the court rows pave an area, the way is drawn over it in
+  asphalt — a drives row {way, surface: concrete} each (R: the rule exists, r kind 5); (b) EN-51's rear piece keeps
+  the building's kind (shop, from the map's retail) and so its storefront glass — the piece needs its own kind (R if
+  a piece's `kind` takes, as rows' do); (c) ES-82: the map gives 9.7 m (building:levels 2); the row's 3 storeys
+  (two over garages, B2) left as the rule says (≥ 9 m).
+- Guessed in run 9 (marked in each src): the strip and walk of Amie's west side south of Emerald (2.0, 1.6), the
+  across-street places of D1's things on the strip's line, the shades of the new colours, chimney rises, sizes of
+  the new small things where not said.
