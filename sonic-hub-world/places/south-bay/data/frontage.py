@@ -870,11 +870,18 @@ class Frontage:
         """(run 8, sides) the parts a building row gives that stand on its walls: `chimneys` [{at [x, z] on the face, w, d m on
         plan, rise m above the walls' top, colour}] and a `screen` {from, to (points on the face), h m, colour, gate (a dark
         gate under it, m wide)} — the tiles' small things kind 12 and 13 (tilework.js), one builder each for any row"""
+        fam = {}                                                                 # (run 9) a row cut into pieces gives each body the same parts: a part belongs to ONE body, the one of its building nearest its point (else a chimney came twice, once at each body's height)
+        for r in self.rows:
+            if r.get('parts_seen') and r.get('built'): fam.setdefault(str(r['id']).split('#')[0], []).append(r)
+        def mine(r, p):
+            b_ = fam[str(r['id']).split('#')[0]]
+            return len(b_) == 1 or min(b_, key=lambda o: o['g'].distance(SPoint(p[0], p[1]))) is r
         for r in self.rows:
             ps = r.get('parts_seen')
             if not ps or not r.get('built'): continue
             h = r.get('h_seen') or r.get('h_row') or r['h']
             for c in ps['chimneys'] or ():
+                if not mine(r, c['at']): continue
                 x, z = c['at']; i, j = int(math.floor(x / T)), int(math.floor(z / T)); t = tiles.get((i, j))
                 if t is None: continue
                 t.setdefault('sk', []).append([THING_KIND['chimney'], int(round((x - i * T) * 10)), int(round((z - j * T) * 10)), 0, int(round((h + float(c.get('rise', 1.5))) * 100)), int(round(float(c.get('w', 0.9)) * 100)), '%d' % int(round(float(c.get('d', 0.6)) * 100)), THING_COL.index(c.get('colour'))])
@@ -883,13 +890,16 @@ class Frontage:
                 i, j = int(math.floor(x / T)), int(math.floor(z / T)); t = tiles.get((i, j))
                 if t is not None: t.setdefault('sk', []).append([THING_KIND[kind], int(round((x - i * T) * 10)), int(round((z - j * T) * 10)), int(round(fa)), int(round(hcm)), int(round(wcm)), txt, THING_COL.index(col)]); A['building parts a row gives: %s · map' % kind] += 1
             for w_ in ps.get('wall_text') or ():                                 # (run 9) plain letters on a face: `at` on the face, `facing` the face's outward way (deg), `y` m up, `size` m, `colour`
+                if not mine(r, w_['at']): continue
                 put_('wall text', w_['at'][0], w_['at'][1], w_.get('facing', 0), float(w_.get('y', 3.0)) * 100, float(w_.get('size', 0.4)) * 100, '|'.join(plain_text(l_) for l_ in w_['text'].split('|')), w_.get('colour'))
             for d_ in ps.get('discs') or ():                                     # (run 9) a round disc on a face (a round window, a vent, a name plate): `at`, `facing`, `y`, `r`, `colour`
+                if not mine(r, d_['at']): continue
                 put_('disc', d_['at'][0], d_['at'][1], d_.get('facing', 0), float(d_.get('y', 3.0)) * 100, float(d_.get('r', 0.35)) * 200, '', d_.get('colour'))
             for d_ in ps.get('dormers') or ():                                   # (run 9) a small gabled dormer on a slope: `at` (its foot on the slope), `facing` (down the slope), `w` m; it stands from the walls' top
+                if not mine(r, d_['at']): continue
                 put_('dormer', d_['at'][0], d_['at'][1], d_.get('facing', 90), (h + float(d_.get('up', 0.4))) * 100, float(d_.get('w', 1.4)) * 100, '', d_.get('colour'))
             sc = ps.get('screen')
-            if sc:
+            if sc and mine(r, ((sc['from'][0] + sc['to'][0]) / 2, (sc['from'][1] + sc['to'][1]) / 2)):
                 (ax, az), (bx, bz) = sc['from'], sc['to']; x, z = (ax + bx) / 2, (az + bz) / 2; i, j = int(math.floor(x / T)), int(math.floor(z / T)); t = tiles.get((i, j))
                 if t is None: continue
                 t.setdefault('sk', []).append([THING_KIND['screen'], int(round((x - i * T) * 10)), int(round((z - j * T) * 10)), int(round(math.degrees(math.atan2(bz - az, bx - ax)))), int(round(float(sc['h']) * 100)), int(round(math.hypot(bx - ax, bz - az) * 100)), '%d' % int(round(float(sc.get('gate', 0)) * 100)), THING_COL.index(sc.get('colour'))])
