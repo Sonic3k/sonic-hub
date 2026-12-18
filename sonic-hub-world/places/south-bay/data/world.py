@@ -1730,9 +1730,13 @@ def build(W, bounds):
         on = S['on_bed'](x, z, deg) > 0.3
         if on: S['audit']['lot cars kept off a planted bed'] += 1
         return on
+    if SHEET[1] is None:
+        for court, sf in DRIVE_COURTS:                                                 # (run 8b, sides) a court a drives row saw paved: an area of its surface (tiles `a` kind 5, under the ways)
+            if sf == 'brick pavers': area('a', [5], [tuple(q) for q in court]); counts['courts paved as a row says'] += 1
     for sv in service:
         if sv['esa']: continue
-        lines('r', [int(round(sv['hw'] * 10)), 3 if DRIVE_SURFACE.get(str(sv['id'])) == 'brick pavers' else 1], rdp(sv['p'], 0.3)); counts['service'] += 1; counts['drives paved as a row says'] += 1 if str(sv['id']) in DRIVE_SURFACE else 0
+        pv = DRIVE_SURFACE.get(str(sv['id'])) or next((sf for (bx0, bx1, bz0, bz1), sf in DRIVE_PAVE_BOX if all(bx0 <= x_ <= bx1 and bz0 <= z_ <= bz1 for x_, z_ in sv['p'])), None)
+        lines('r', [int(round(sv['hw'] * 10)), 3 if pv == 'brick pavers' else 1], rdp(sv['p'], 0.3)); counts['service'] += 1; counts['drives paved as a row says'] += 1 if pv else 0
         if sv['kind'] != 'parking_aisle' or sv['id'] in SITE_AISLES: continue
         # stalls on both sides of a lot's aisle, nose in; a little over half of them taken (a working morning)
         p = sv['p']; cl = lens(p)
@@ -3240,9 +3244,11 @@ CENTRES = {}                                                                    
 for _q in SIDES.get('paint', ()):
     if SIDES_ON and _q.get('line'): CENTRES.setdefault(_q['street'], []).append((tuple(_q['box']) if _q.get('box') else (None, None, None, None), _q['line'], tuple(map(tuple, _q['along'])) if _q.get('along') else None))   # (run 4: `along` [[x, z], [x, z]] — the line only between those two points, on the street's ways it passes; without it the whole way, taken by its middle point)
 DRIVE_W = {}                                                                       # (round 9, sides) a drives row with `way`: that service way's apron is `width` wide (over 2 × its half width + 1.4)
-DRIVE_SURFACE = {}
+DRIVE_SURFACE = {}; DRIVE_PAVE_BOX = []; DRIVE_COURTS = []
 for _q in SIDES.get('drives', ()):                                                  # (round 9, sides) frontage_seen.json `drives`: ways in the map does not have — the walk drops, the kerb opens (as DRIVES)
     if not SIDES_ON: continue
+    if _q.get('surface') and _q.get('box'): DRIVE_PAVE_BOX.append((tuple(_q['box']), _q['surface']))   # (run 8b) every service way of a lot's box in that surface
+    if _q.get('surface') and _q.get('court'): DRIVE_COURTS.append((_q['court'], _q['surface']))        # (run 8b) … and a court seen paved (tiles `a` kind 5)
     if _q.get('way') and _q.get('surface'): DRIVE_SURFACE[str(_q['way'])] = _q['surface']   # (run 8, sides) a drive's paving SEEN: the way drawn in it (tiles `r` kind 3: brick pavers — tilework.js)
     if _q.get('way') and not _q.get('width'): continue
     if _q.get('way'):

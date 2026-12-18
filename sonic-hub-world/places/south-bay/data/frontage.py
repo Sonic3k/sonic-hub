@@ -343,6 +343,7 @@ class Frontage:
         if row.get('balconies') is False: r['no_balcony'] = True                       # (run 5: "no balconies" SEEN — the builder obeys)
         if row.get('door') is False: r['no_door'] = True                                # (run 5: no door at the front — a garage range's)
         if row.get('faces'): r['faces'] = row['faces']
+        if row.get('pitch'): r['pitch_deg'] = float(row['pitch'])                     # (run 8b: the roof's pitch SEEN, degrees)
         if row.get('chimneys') or row.get('screen'): r['parts_seen'] = {'chimneys': row.get('chimneys', ()), 'screen': row.get('screen')}   # (run 8: chimneys and a screen a row gives — frontage.py building_parts)
         if row.get('make') or row.get('roof') in PITCHED or row.get('solar'):                              # (run 4: the front's make and its numbers: accent colours, a count, an eave's overhang, a place on another face; run 5: a pitched roof's eave)
             r['make'] = sum(MAKE_BIT[m] for m in row.get('make', ()) if m in MAKE_BIT) | (4096 if row.get('ramp_at') else 0) | (256 if row.get('roof') in PITCHED else 0) | (MAKE_BIT['solar'] if row.get('solar') else 0)
@@ -428,7 +429,7 @@ class Frontage:
         wall colour (-1: its kind's tints), storeys, front edge (-1: not worked out), seed, flags, setback dm, first
         board, boards, land use, row] (flags: 1 detail, 2 a garage door in front, 4 balconies, 8 a car park before it,
         16 a fuel station's canopy, 32 palms before it). `row` is taken off again when the tiles are written."""
-        k, h = r['kind'], r['h']; pitch = PITCH.get(k, 0.36) if r['roof'] else 0.0
+        k, h = r['kind'], r['h']; pitch = (math.tan(math.radians(r['pitch_deg'])) if r.get('pitch_deg') else PITCH.get(k, 0.36)) if r['roof'] else 0.0
         eave = h
         if r['roof'] in (1, 2, 4) and r['h_src'] == 'map':                        # the map's height is to the ridge (LA County's import): the eaves stand lower by the roof's rise
             mrr = r['g'].minimum_rotated_rectangle; cs = list(mrr.exterior.coords) if mrr.geom_type == 'Polygon' else []
