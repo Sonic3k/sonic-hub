@@ -9,6 +9,15 @@ import functools, http.server, os, random, re, sys, threading, time
 from playwright.sync_api import sync_playwright
 PUBLIC = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', '..', 'public'))
 
+# another tab of the game adds a player (True) or takes it away again (False), as the save service's answer would; the
+# list on the screen is drawn again. Gives the number of players it shows.
+OTHER_TAB = """add => { const key = 'sonic-save.color-riddle', id = 'c0ffee00-0000-4000-8000-0000000000ab';
+  const m = JSON.parse(localStorage.getItem(key) || '{"v":1,"current":null,"max":3,"epoch":null,"players":[],"gone":[]}');
+  m.players = m.players.filter(p => p.id !== id); if (add) m.players.push({ id, name: 'Other', data: { p: {}, x: {}, art: {} }, version: 0, dirty: true, playedAt: new Date().toISOString(), full: false });
+  localStorage.setItem(key, JSON.stringify(m)); dispatchEvent(new StorageEvent('storage', { key })); return document.querySelectorAll('#who li').length; }"""
+# the name box is where the typing goes
+TYPING = "() => document.activeElement === document.querySelector('#who input')"
+
 class Shelf(http.server.SimpleHTTPRequestHandler):
     def translate_path(self, path):
         p = super().translate_path(path); return p + '.html' if not os.path.exists(p) and os.path.exists(p + '.html') else p
@@ -26,7 +35,7 @@ def main(row='greens', out=None):
         def check(name, ok): print('  ok  ' if ok else ' WRONG', name, flush=True); ok or wrong.append(name)
         def shot(n): out and g.screenshot(path=os.path.join(out, n + '.png'))
         tap = lambda q, i: g.locator(q).nth(i).click(force=True, timeout=3000)
-        g.goto(f'http://127.0.0.1:{srv.server_address[1]}/games/color-riddle'); g.wait_for_function('document.documentElement.classList.contains("ready")'); check('it asks who is playing', g.is_visible('#who input')); g.fill('#who input', 'Test'); g.click('#who .go'); g.wait_for_timeout(700); shot('1-tins')
+        g.goto(f'http://127.0.0.1:{srv.server_address[1]}/games/color-riddle'); g.wait_for_function('document.documentElement.classList.contains("ready")'); check('it asks who is playing', g.is_visible('#who input')); g.type('#who input', 'Te'); n = g.evaluate(OTHER_TAB, True); check('a name half typed stays, and keeps the cursor, when the list of players changes under it', n == 1 and g.input_value('#who input') == 'Te' and g.evaluate(TYPING)); n = g.evaluate(OTHER_TAB, False); check('and again when that player goes', n == 0 and g.input_value('#who input') == 'Te' and g.evaluate(TYPING)); g.fill('#who input', 'Test'); g.click('#who .go'); g.wait_for_timeout(700); shot('1-tins')
         colour = g.evaluate('Object.fromEntries(PAINTS.map(p => [p.id, [p.name, p.hex]]))'); check('three tins, and the name of the game: a word in five paints, and a label', g.locator('.tin-box').count() == 3 and g.locator('.cover h1 .label').count() == 1 and g.locator('.cover h1 canvas').count() == 5); g.evaluate('() => { for (const k of Object.keys(Modes)) { const f = Modes[k]; Modes[k] = q => { window.__q = q; return f(q); }; } const d = Sketch.draw; window.__drawn = []; Sketch.draw = async (o, ms) => { await d(o, ms); const c = o.c, a = c.getContext("2d").getImageData(0, 0, c.width, c.height).data; let n = 0; for (let i = 3; i < a.length; i += 4) if (a[i] > 60) n++; window.__drawn.push([o.id, !!c.closest("#play") && c.getBoundingClientRect().width > 60 && n > 300]); }; }')
         g.click(f'[data-row={row}]'); t0 = time.time(); seen = []; slips = 0
         while time.time() - t0 < 240:
