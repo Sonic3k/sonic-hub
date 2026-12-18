@@ -729,6 +729,11 @@ export function makeBuilder() {
           if (Math.abs(det) > 0.2) { const ax2 = P[2 * i] + n1x * d1, az2 = P[2 * i + 1] + n1z * d1, bx2 = P[2 * i] + n2x * d2, bz2 = P[2 * i + 1] + n2z * d2, t2 = ((bx2 - ax2) * n2x + (bz2 - az2) * n2z) / (-e1z / l1 * 0 + (e1x / l1) * n2x + (e1z / l1) * n2z || 1e-9); Q[2 * i] = ax2 + e1x / l1 * t2; Q[2 * i + 1] = az2 + e1z / l1 * t2; }
           else { const d = 1 + n1x * n2x + n1z * n2z, k = d > 0.25 ? Math.max(d1, d2) / d : Math.max(d1, d2) * 4; Q[2 * i] = P[2 * i] + (n1x + n2x) * k; Q[2 * i + 1] = P[2 * i + 1] + (n1z + n2z) * k; }
         }
+        for (let pass = 0; pass < 4; pass++) {                                         // (run 9) an edge shorter than the skirt is deep: its inset turns over (a face upside down, EN-61's 1.4 m notch) — its two inset corners meet at their middle, the slope a triangle
+          let moved = false;
+          for (let i = 0; i < n; i++) { const j = (i + 1) % n; if ((Q[2 * j] - Q[2 * i]) * (P[2 * j] - P[2 * i]) + (Q[2 * j + 1] - Q[2 * i + 1]) * (P[2 * j + 1] - P[2 * i + 1]) < -1e-6) { const mx = (Q[2 * i] + Q[2 * j]) / 2, mz = (Q[2 * i + 1] + Q[2 * j + 1]) / 2; Q[2 * i] = Q[2 * j] = mx; Q[2 * i + 1] = Q[2 * j + 1] = mz; moved = true; } }
+          if (!moved) break;
+        }
         for (let i = 0; i < n; i++) { const j = (i + 1) % n; face([[P[2 * i], h, P[2 * i + 1]], [P[2 * j], h, P[2 * j + 1]], [Q[2 * j], h + up, Q[2 * j + 1]], [Q[2 * i], h + up, Q[2 * i + 1]]], rc); }
         flatRoof(Q, n, h + up, mid || TAR); return;
       }
