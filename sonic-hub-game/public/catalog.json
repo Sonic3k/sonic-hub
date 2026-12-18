@@ -34,6 +34,14 @@
       "shots": ["title", "play"], "play": "/games/nobody-noticed"
     },
     {
+      "key": "color-riddle", "title": "Color Riddle", "alt": ["Color name game", "Color names", "Color quiz", "Guess the color", "Đoán màu", "Tên màu", "Học tên màu"],
+      "lang": "en", "group": "puzzle", "sub": "colour", "machine": "web", "year": 2026, "tags": ["originals"],
+      "players": 1, "inputs": ["mouse", "touch", "keyboard"], "maker": "Sonic Hub", "added": "2026-12-17",
+      "kind": "Learning what colors are called, 1 player",
+      "blurb": "Every paint in the tin is a small riddle: what is it called? It starts with red and blue, goes on to the names that clothes and paint shops use, and ends among verdigris, puce and eigengrau. Each color comes with a drawing and the story of its name, and the ones you mix up come back until you do not.",
+      "shots": ["title", "play"], "play": "/games/color-riddle"
+    },
+    {
       "key": "medieval-mayhem-2", "title": "Medieval Mayhem II", "alt": ["Medieval Mayhem 2", "MM2", "Civ Clash"],
       "lang": "en", "group": "cards", "sub": "card-battle", "machine": "web", "year": 2026, "tags": ["originals"],
       "players": 1, "ai": 3, "inputs": ["mouse", "touch"], "maker": "Sonic Hub", "added": "2026-10-09",
