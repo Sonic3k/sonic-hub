@@ -688,3 +688,28 @@ What was SEEN and not built, built now — no new looks (facts from notes/w9-see
 - G (done): `solar` on 442832568 (Emerald x 3515…3532), 442317350 (no. 20520), 442317061 (south of 20538), 442317089
   (no. 20502), 442317192 (Amie west corner at Spencer) — on the south-facing slopes (seen so for two; elsewhere
   guessed).
+
+### Bakes, delivered
+- r8a (scratch): pictures showed ES-01's fronts on its short west face (its front edge) → `faces` Emerald; the F
+  viewpoints moved to the buildings' real places (ES-34 is x 3540…3559, not 3578). r8b delivered (eac9259c).
+- Against r7c: tiles 6_17, 6_18, 7_17, 7_18, 8_17, 8_18 (Emerald Woods, no. 4435 and the pool-court wall; The
+  Emerald; Spencer's gate; the solar roofs on Amie and at Emerald x 3526; ES-34; ES-01); no route, feel or held route
+  changed. Audit: building parts — chimneys 3, screens 1; closes rows 50 → 52, at given points 10 → 11, pieces of 4 m
+  367 → 368, m laid 1432.6 → 1432.1 (the gate in three rows); a roof drawn flat 7542 → 7541 (EN-07); heights a row and
+  the map disagree on 67 → 68 (no. 4435's new row: two storeys); drives paved as a row says 1; trees a row places
+  96 → 97 (no. 4435's tree).
+- Runs on its build: routes part 81/81; whole file 277/277; drive amie-hueoi + anza-amie 60/60; wrong faces (standing
+  tool) 0 of 3 699 015 (run 7: 3 697 957).
+- Frame (budget 1 100k / 240, 800k / 180): amie-hueoi 231 calls / 1 030k; anza-amie 173 / 776k.
+- Page dist/places/south-bay.html 1 285 725 bytes (run 7 1 280 367).
+- Pictures (pics/r8b; his stations fov 90 eye 2.5 m, two tops, F and G views): sheets r8-1-emerald-woods,
+  r8-2-emerald-spencer-F-G; regression r8-r1…r8-r4. LOOKED at: the tile skirt and chimneys read; the screen and no
+  door at The Emerald; Spencer's screened fence with posts; ES-34's glass bay; ES-01's coloured fronts; the solar
+  arrays on the south slopes. The paved drive lies in the big trees' shadow in every view (its tint does not show).
+  No. 4435's gable to the street reads weakly at its low pitch (0.36, the map's).
+- Guessed: the skirt's depth (2.5 all round), shades of tile, stucco, siding, panels; chimney rises (EN-07 1.5 seen,
+  4435's 3.5 guess); the pool-court wall's material; the gate's width under the screen; the screened fence's post
+  spacing (≤ 4 m); ES-34's glass in the middle third; the solar on the south slopes of three houses; the small tree's
+  height.
+- Still differs / not built: EN-07's wider hipped west wing and its two dormers; no. 4435's round gable window, the
+  arbor, the shrubs; the numerals 3624; the pavers' tint hidden in shade; the planted islands' rounded ends.
