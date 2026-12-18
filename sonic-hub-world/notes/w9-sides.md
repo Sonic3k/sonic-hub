@@ -647,3 +647,88 @@ strip check's one failure (D above). r7c delivered.
   ends and 2.2 m depth (the row's square 1.5 m strip); the lanterns as ball lights; the map's drive at Emerald Woods
   0.5…1 m west of C1's; Spencer's kerb in the bake about 1 m north of C3's; the solar panels, the half-round islands
   elsewhere, ES-34's glass wall, ES-01's balcony fronts. Not built because not there: San Bonito's wall script.
+
+## 11. Run 8 (sides-run8.md, the conductor 18/12 19:10; branch ai/w10-sides from main 5248f074)
+
+What was SEEN and not built, built now — no new looks (facts from notes/w9-seen.md B/C and the brief).
+
+### Mechanisms (each once, for any row)
+- Roof `mansard` + make `tile skirt`: a tile slope `eave` m deep round the whole outline (inset mitred, rising by the
+  pitch), the flat middle in `accent2`.
+- Building rows' `chimneys` [{at, w, d, rise, colour}] and `screen` {from, to (on the face, the street on the left),
+  h, colour, gate}: frontage.py building_parts → small things kind 12, 13 (not audited as standing: a building's own).
+- Makes `siding` (a darker line every 0.3 m round the walls), `glass wall` (the face's middle third, mullions every
+  1.5 m, a transom per floor), `three-colour panels` (balcony fronts bay by bay, pale green / yellow / blue — shades
+  guessed); row key `solar` (on each roof face sloping to the south a dark array inset to 62 %, 6 cm proud).
+- Row key `faces` (the street the front was seen on — a corner lot's): front() picks the edge against that street.
+- Drives rows' `surface: brick pavers`: the map's way drawn as tiles `r` kind 3 (a tan-pink tint over the way's
+  texture).
+- The piers' light a LANTERN (stem, glazed box lamp with corner posts, cap, finial) instead of the ball.
+- Closing kind `screened chain link` (posts at each piece ≤ 4 m, a top rail, the fabric a little below it); a
+  closing's `base_colour` draws its `base` as a low wall under the raised fence (the tiles carry it in the thousands
+  of the height).
+
+### Rows
+- A: EN-07 (442655695): tile skirt 2.5 m (the seen slopes 2–3 m), red-brown tile, white flat middle, tan-beige
+  stucco, no balconies; chimneys at x 3135.6 and 3147.3 on the south edge (0.9 × 0.6, 1.5 m over the walls' top).
+  Not drawn: the wider hipped wing at the west end (the skirt is even all round), the two dormers. Only EN-07: the
+  complex's other outlines north of it were not described.
+- B: the drive (way 1163407573) in brick pavers; the pool court's east wall x 3131.8, z 9003…8987, block 1.8 m (its
+  material a GUESS: a line seen from above).
+- C: no. 4435 (442655656, a new row): grey siding, white trim, tan-brown gabled shingle roof, its gable to Emerald
+  (`ridge across` with `faces` Emerald), a tall grey chimney at x 3189 (rise 3.5 m guess), no garage door; the small
+  tree in its yard (3 m guess). Not drawn: the round gable window, the arbor, the clipped shrubs.
+- D: The Emerald: `door: false`; the slat screen x 4126.4…4131.6 to 7.5 m, dark brown, a black gate 1.6 m (width
+  guess) under it. The numerals 3624: no row puts plain text on a wall — not drawn.
+- E: lanterns (all piers with lights); Spencer's screened fence and gate as three `screened chain link` rows (the
+  gate x 4243…4250; posts at the pieces: spacing ≤ 4 m, guessed ≈ 3); the white fence east of the drive 1.1 m on a
+  0.4 m tan block base.
+- F (done): ES-34 (442832865) `glass wall`, middle third GUESSED, dark mullions; ES-01 (442852535) `three-colour
+  panels` and `faces` Emerald (its fronts were seen from Emerald; the bake had taken the short west face).
+- G (done): `solar` on 442832568 (Emerald x 3515…3532), 442317350 (no. 20520), 442317061 (south of 20538), 442317089
+  (no. 20502), 442317192 (Amie west corner at Spencer) — on the south-facing slopes (seen so for two; elsewhere
+  guessed).
+
+### Bakes, delivered
+- r8a (scratch): pictures showed ES-01's fronts on its short west face (its front edge) → `faces` Emerald; the F
+  viewpoints moved to the buildings' real places (ES-34 is x 3540…3559, not 3578). r8b delivered (eac9259c).
+- Against r7c: tiles 6_17, 6_18, 7_17, 7_18, 8_17, 8_18 (Emerald Woods, no. 4435 and the pool-court wall; The
+  Emerald; Spencer's gate; the solar roofs on Amie and at Emerald x 3526; ES-34; ES-01); no route, feel or held route
+  changed. Audit: building parts — chimneys 3, screens 1; closes rows 50 → 52, at given points 10 → 11, pieces of 4 m
+  367 → 368, m laid 1432.6 → 1432.1 (the gate in three rows); a roof drawn flat 7542 → 7541 (EN-07); heights a row and
+  the map disagree on 67 → 68 (no. 4435's new row: two storeys); drives paved as a row says 1; trees a row places
+  96 → 97 (no. 4435's tree).
+- Runs on its build: routes part 81/81; whole file 277/277; drive amie-hueoi + anza-amie 60/60; wrong faces (standing
+  tool) 0 of 3 699 015 (run 7: 3 697 957).
+- Frame (budget 1 100k / 240, 800k / 180): amie-hueoi 231 calls / 1 030k; anza-amie 173 / 776k.
+- Page dist/places/south-bay.html 1 285 725 bytes (run 7 1 280 367).
+- Pictures (pics/r8b; his stations fov 90 eye 2.5 m, two tops, F and G views): sheets r8-1-emerald-woods,
+  r8-2-emerald-spencer-F-G; regression r8-r1…r8-r4. LOOKED at: the tile skirt and chimneys read; the screen and no
+  door at The Emerald; Spencer's screened fence with posts; ES-34's glass bay; ES-01's coloured fronts; the solar
+  arrays on the south slopes. The paved drive lies in the big trees' shadow in every view (its tint does not show).
+  No. 4435's gable to the street reads weakly at its low pitch (0.36, the map's).
+- Guessed: the skirt's depth (2.5 all round), shades of tile, stucco, siding, panels; chimney rises (EN-07 1.5 seen,
+  4435's 3.5 guess); the pool-court wall's material; the gate's width under the screen; the screened fence's post
+  spacing (≤ 4 m); ES-34's glass in the middle third; the solar on the south slopes of three houses; the small tree's
+  height.
+- Still differs / not built: EN-07's wider hipped west wing and its two dormers; no. 4435's round gable window, the
+  arbor, the shrubs; the numerals 3624; the pavers' tint hidden in shade; the planted islands' rounded ends.
+
+### Run 8b (the conductor 18/12 21:38, after his daylight look at r8b)
+- The paved court: a drives row's `box` now paves every service way lying in it (Emerald Woods: the stem and the
+  court's two ways, x 3160…3180, z 8975…9010) and its `court` lays an area of the surface (tiles `a` kind 5:
+  x 3163.5…3178, z 8978.5…9004.5, as seen from above). Pavers drawn in their own tan-pink (#c9a48c, flat), no longer
+  as tinted asphalt.
+- No. 4435's roof: a building row's `pitch` (degrees) — 35° as seen; the gable now stands tall to Emerald. The round
+  gable window: not drawn (not cheap: the gable's height is the builder's, not the bake's).
+- Emerald Woods' wider hipped west wing and its dormers: not done (not cheap — the skirt is one depth all round; a
+  per-edge depth or a given flat outline would be a new rule).
+- Delivered bake r8c (0a4dad6b): against r8b one tile (6_17); no route, feel or held route; drives paved as a row
+  says 1 → 3, courts paved 1.
+- Runs on its build: routes part 81/81; whole file 276/277 — the one failure "door · esa-el-segundo-2015: built in the
+  dark — black 12 506 ms" ran beside the drive run (two heavy jobs); read again alone (PART=foot): 158/158, that check
+  black 6 117 ms, PASS (as in run 4); drive 60/60; wrong faces (standing tool) 0 of 3 699 017.
+- Frame: amie-hueoi 231 calls / 1 030k; anza-amie 173 / 776k. Page 1 285 824 bytes.
+- Pictures at `sang` (pics/r8c; his three stations, fov 90, eye 2.5 m, and a top over (3174, 8995)): sheet
+  r8b-sang.png — the court reads tan-pink from the street and from above; no. 4435's gable stands tall. Regression
+  sheets r8b-r1…r8b-r4 (chieu).
