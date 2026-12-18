@@ -40,7 +40,7 @@ export function makeBuilder() {
   const LAWN = hex('#5f7f45');
   const TURF = hex('#5c7443'), DRY = hex('#8c8a5c');                                   // (round 9, sides) a grass strip's turf, and its drier patches (GUESSED shades)
   // (run 4, sides) a strip of another kind (streets.py STRIP_KIND: `ks` kind 9 tall grasses, 10 bare earth, 11 red pavers, 12 dry grass) — its ground's colour and its dry share (shades GUESSED from the words)
-  const STRIP_GROUND = { 13: [hex('#bcb8ae'), hex('#b3afa5'), 0.5], 9: [hex('#6b7446'), hex('#a39a66'), 0.5], 10: [hex('#8a7356'), hex('#9c8462'), 0.5], 11: [hex('#9a4f3c'), hex('#874535'), 0.5], 12: [hex('#8c8a5c'), hex('#a39b6a'), 0.5] };
+  const STRIP_GROUND = { 14: [hex('#6f8a4a'), hex('#7d8f52'), 0.5], 13: [hex('#bcb8ae'), hex('#b3afa5'), 0.5], 9: [hex('#6b7446'), hex('#a39a66'), 0.5], 10: [hex('#8a7356'), hex('#9c8462'), 0.5], 11: [hex('#9a4f3c'), hex('#874535'), 0.5], 12: [hex('#8c8a5c'), hex('#a39b6a'), 0.5] };
   const KERB_RED = hex('#a8352b'), KERB_RED_C = [1.05, 0.33, 0.27];                    // (round 9, sides) a kerb painted red: flat paint on its top; its face, the concrete's texture multiplied
   const MULCH = hex('#5a4030');                                                          // bark mulch: a median's bed under its trees
   /* figures painted on the road, in metres: u along the travel they are read from, v to its right. Each a list of
@@ -302,6 +302,8 @@ export function makeBuilder() {
             const wd = Math.hypot(bx - ax, bz - az) || 1, e = Math.min(0.45, 0.1 / wd);
             const [a0x, a0z] = P(t0, 0.06 / wd), [a1x, a1z] = P(t1, 0.06 / wd), [b0x, b0z] = P(t0, 1 - e), [b1x, b1z] = P(t1, 1 - e);
             flat.up(Y.walk + 0.006, G0.map((c, j) => (c * (1 - dry) + G1[j] * dry) * f), [a0x, a0z, a1x, a1z, b1x, b1z, b0x, b0z], 0, 0, 1);
+            if (k[0] === 14) for (let q = 0.25; q < 1; q += 0.5) { const [c0x, c0z] = P(t0 + (t1 - t0) * q, 0.5), dx = (ax - px) / (L || 1), dz = (az - pz) / (L || 1), sx = dx * 0.5 + dz * 0.25, sz = dz * 0.5 - dx * 0.25, ux = -dz * 0.3 + dx * 0.15, uz = dx * 0.3 + dz * 0.15;   // (run 9: a white stepping slab laid slantwise in each half piece)
+              flat.up(Y.walk + 0.012, [0.86, 0.85, 0.82], [c0x - sx - ux, c0z - sz - uz, c0x + sx - ux, c0z + sz - uz, c0x + sx + ux, c0z + sz + uz, c0x - sx + ux, c0z - sz + uz], 0, 0, 1); }
           }
         }
         px = ax; pz = az; qx = bx; qz = bz;

@@ -77,7 +77,7 @@ QUIET = ('residential', 'living_street', 'unclassified')
 NOKERB = ('motorway', 'motorway_link', 'trunk_link')
 STREET, STREET_BOX, GUTTER, WALK, LAWN, APRON, MEDIAN, MEDIAN_GREEN, MEDIAN_MULCH = range(9)    # bands and outlines
 PAINT_ROWS = []                                        # (run 4, sides) frontage_seen.json `paint` rows a junction's paint reads — `stop` (a limit line's place, its lanes, the word's distance), `figure` (an arrow, the word STOP), `mark` (a line) — set by world.py before layout
-STRIP_KIND = {'grass': LAWN, 'grasses': 9, 'earth': 10, 'red pavers': 11, 'dry grass': 12, 'paved': 13}   # (run 5: 13 the strip paved as the walk is — the walk at the kerb, tree wells in it)   # (run 4, sides) what a strip between kerb and walk is (a walks row's strip_kind): the tiles' `ks` kind — tilework.js draws each
+STRIP_KIND = {'grass': LAWN, 'grasses': 9, 'earth': 10, 'red pavers': 11, 'dry grass': 12, 'paved': 13, 'slabs': 14}   # (run 9: 14 grass with white stepping slabs laid slantwise)   # (run 5: 13 the strip paved as the walk is — the walk at the kerb, tree wells in it)   # (run 4, sides) what a strip between kerb and walk is (a walks row's strip_kind): the tiles' `ks` kind — tilework.js draws each
 STRIP_NAMES = {v: k for k, v in STRIP_KIND.items()}
 def proj_span(r, a, b):
     """(run 4) the part of road r's line between the projections of points a and b: (from, to) along it"""
