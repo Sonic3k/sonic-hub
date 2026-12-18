@@ -40,13 +40,13 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 SEEN = json.load(open(os.path.join(HERE, 'frontage_seen.json')))
 SIDES_ON = os.environ.get('SIDES_ROWS', '1') == '1'
 POLE_KIND = {'one crossarm': 2, 'two crossarms': 4}                     # (run 4, sides) a `poles` row's kind (the tiles' `pw` kinds: tilework.js)
-THING_KIND = {'parking sign': 0, 'speed limit': 1, 'hydrant': 2, 'cabinet': 3, 'mailbox': 4, 'name board': 5, 'pedestal': 6, 'pole sign': 7, 'street light': 8, 'pier': 9, 'monument': 10, 'kerb inlet': 11}   # (run 4, sides) a `things` row's kind (the tiles' `sk`: tilework.js)
-THING_R = {'parking sign': 0.05, 'speed limit': 0.05, 'hydrant': 0.2, 'cabinet': 0.5, 'mailbox': 0.3, 'name board': 0.2, 'pedestal': 0.2, 'pole sign': 0.15, 'street light': 0.15, 'pier': 0.25, 'monument': 0.3, 'kerb inlet': 0.0}   # (… the room each needs: the clearance tests' radius, m)
-THING_COL = [None, 'grey-green', 'pale', 'white', 'blue', 'cream', 'dark', 'grey', 'sea green', 'tan brick', 'tan block', 'brick red', 'brown tan', 'tan stone']   # (… and its colour: tilework.js SKCOL, the same order; shades GUESSED from the words)
-CLOSE_KIND = {'block wall': 0, 'chain link': 1, 'steel pickets': 2, 'board fence': 3, 'hedge': 4, 'ivy wall': 5, 'white pickets': 6, 'stucco wall': 7, 'split-face wall': 8, 'breeze block': 9, 'cable rail': 10}   # (run 4, sides) what a `closes` row may be (the tiles' `bl` kinds: tilework.js)
+THING_KIND = {'parking sign': 0, 'speed limit': 1, 'hydrant': 2, 'cabinet': 3, 'mailbox': 4, 'name board': 5, 'pedestal': 6, 'pole sign': 7, 'street light': 8, 'pier': 9, 'monument': 10, 'kerb inlet': 11, 'chimney': 12, 'screen': 13}   # (run 4, sides) a `things` row's kind (the tiles' `sk`: tilework.js)
+THING_R = {'parking sign': 0.05, 'speed limit': 0.05, 'hydrant': 0.2, 'cabinet': 0.5, 'mailbox': 0.3, 'name board': 0.2, 'pedestal': 0.2, 'pole sign': 0.15, 'street light': 0.15, 'pier': 0.25, 'monument': 0.3, 'kerb inlet': 0.0, 'chimney': 0.0, 'screen': 0.0}   # (… the room each needs: the clearance tests' radius, m)
+THING_COL = [None, 'grey-green', 'pale', 'white', 'blue', 'cream', 'dark', 'grey', 'sea green', 'tan brick', 'tan block', 'brick red', 'brown tan', 'tan stone', 'tan stucco', 'grey siding', 'dark brown wood']   # (… and its colour: tilework.js SKCOL, the same order; shades GUESSED from the words)
+CLOSE_KIND = {'block wall': 0, 'chain link': 1, 'steel pickets': 2, 'board fence': 3, 'hedge': 4, 'ivy wall': 5, 'white pickets': 6, 'stucco wall': 7, 'split-face wall': 8, 'breeze block': 9, 'cable rail': 10, 'screened chain link': 11}   # (run 4, sides) what a `closes` row may be (the tiles' `bl` kinds: tilework.js)
 CLOSE_COL = [None, 'tan stucco', 'pinkish tan', 'black', 'white', 'light tan wood', 'dark brown wood', 'cream', 'brick red', 'tan block', 'pale teal', 'red-tipped', 'dark green', 'pinkish tan stucco', 'slate blue']   # (… and its colour: tilework.js CLOSE_COL, the same order; shades GUESSED from the words)
 PART_BIT = {'carports': 64, 'stair': 128, 'canopy': 256, 'ramp': 512}
-MAKE_BIT = {'garages': 1, 'board band': 2, 'two bands': 4, 'battens': 8, 'stone panels': 16, 'brick arches': 32, 'canopies': 64, 'portico': 128, 'eave': 256, 'ridge across': 512, 'deck rail': 1024, 'stairs': 2048, 'ramp at': 4096, 'metal panels': 8192, 'tall mansard': 16384, 'wood panel': 32768, 'recessed balconies': 65536, 'craftsman porch': 131072}
+MAKE_BIT = {'garages': 1, 'board band': 2, 'two bands': 4, 'battens': 8, 'stone panels': 16, 'brick arches': 32, 'canopies': 64, 'portico': 128, 'eave': 256, 'ridge across': 512, 'deck rail': 1024, 'stairs': 2048, 'ramp at': 4096, 'metal panels': 8192, 'tall mansard': 16384, 'wood panel': 32768, 'recessed balconies': 65536, 'craftsman porch': 131072, 'tile skirt': 262144, 'glass wall': 524288, 'siding': 1048576, 'solar': 2097152, 'three-colour panels': 4194304}
 PITCHED = ('hipped', 'gabled', 'skillion', 'pyramidal')                # (run 5: a row's pitched roof gets its eave — the conductor 18:08: "with an eave overhang of about 0.5 m")
 EAVE_M = 0.5   # (run 4, sides) a front's MAKE a building's row may name — one builder each in tilework.js, reused by every row that names it (bx[17]; its numbers bx[18–23])   # (round 9, sides) a building's front parts a row may name (tile bx flags; tilework.js draws them)                 # (round 9, sides) 0: the rows added in round 9 left out
 LAT0, LON0 = 33.92290, -118.39500
@@ -80,6 +80,10 @@ STREETS = {'motorway', 'motorway_link', 'trunk', 'trunk_link', 'primary', 'prima
 MAIN = {'trunk', 'primary', 'secondary', 'tertiary'}
 HW = {'motorway': 14.0, 'motorway_link': 4.0, 'trunk': 11.0, 'trunk_link': 4.0, 'primary': 11.0, 'secondary': 8.5, 'tertiary': 7.0, 'residential': 5.5, 'unclassified': 5.5, 'living_street': 4.0}
 
+def close_h(q):
+    """(run 8, sides) a closing's height as the tiles carry it: m, and when the row gives `base_colour` (a low wall under a
+    raised fence: `base` m of it) 100 m more for each place in CLOSE_COL (tilework.js reads the hundreds back)"""
+    return float(q['h']) + (100.0 * (1 + CLOSE_COL.index(q['base_colour'])) if q.get('base_colour') else 0.0)
 def walks_projection(J):
     """(run 6, sides) what a page needs of frontage_seen.json: its `walks` rows without their notes (`src`, any `…note`)
     — the rows file stays the one description; the page (amie.js) imports this projection, so that the rows' words do not
@@ -338,8 +342,9 @@ class Frontage:
         if 'garage' in row: r['no_garage'] = not row['garage']                         # (run 4: a house's garage door in front, as seen: false — none)
         if row.get('balconies') is False: r['no_balcony'] = True                       # (run 5: "no balconies" SEEN — the builder obeys)
         if row.get('door') is False: r['no_door'] = True                                # (run 5: no door at the front — a garage range's)
-        if row.get('make') or row.get('roof') in PITCHED:                              # (run 4: the front's make and its numbers: accent colours, a count, an eave's overhang, a place on another face; run 5: a pitched roof's eave)
-            r['make'] = sum(MAKE_BIT[m] for m in row.get('make', ()) if m in MAKE_BIT) | (4096 if row.get('ramp_at') else 0) | (256 if row.get('roof') in PITCHED else 0)
+        if row.get('chimneys') or row.get('screen'): r['parts_seen'] = {'chimneys': row.get('chimneys', ()), 'screen': row.get('screen')}   # (run 8: chimneys and a screen a row gives — frontage.py building_parts)
+        if row.get('make') or row.get('roof') in PITCHED or row.get('solar'):                              # (run 4: the front's make and its numbers: accent colours, a count, an eave's overhang, a place on another face; run 5: a pitched roof's eave)
+            r['make'] = sum(MAKE_BIT[m] for m in row.get('make', ()) if m in MAKE_BIT) | (4096 if row.get('ramp_at') else 0) | (256 if row.get('roof') in PITCHED else 0) | (MAKE_BIT['solar'] if row.get('solar') else 0)
             r['accent'] = col(row['accent']) if row.get('accent') else -1; r['accent2'] = col(row['accent2']) if row.get('accent2') else -1
             r['make_n'] = int(row.get('count', 0)); r['eave_m'] = float(row.get('eave', EAVE_M if row.get('roof') in PITCHED else 0.0)); r['ramp_at'] = row.get('ramp_at')
         self.audit['buildings as seen from the street, by a row of their own'] += 1
@@ -513,6 +518,7 @@ class Frontage:
         self.backs(tiles, G, incor, A)
         self.lot_fronts(tiles, G, incor, A)
         self.closes(tiles, G, incor, A)
+        self.building_parts(tiles, A)
         self.lawn_audit(tiles, G, A)
         A['buildings · map'] = sum(kinds_m.values()); A['buildings · corridor'] = sum(kinds_c.values())
         # G: the audits held to 0, written whether 0 or not — and the test again on everything this pass made stand
@@ -527,7 +533,7 @@ class Frontage:
                 if w_: bad += 1; badc += incor(x, z); miss('pole %d' % q[0], x, z, w_)
             for q in t.get('sk', []):                                            # (run 4, sides) a row's small things, by the same test
                 x, z = ox + q[1] / 10, oz + q[2] / 10
-                if q[0] == THING_KIND['kerb inlet']: continue                    # (run 7: in the kerb's face by its nature)
+                if q[0] in (THING_KIND['kerb inlet'], THING_KIND['chimney'], THING_KIND['screen']): continue   # (run 7: in the kerb's face by its nature; run 8: a building's own parts)
                 w_ = G.why(x, z, list(THING_R.values())[q[0]])
                 if w_: bad += 1; badc += incor(x, z); miss('small thing %d' % q[0], x, z, w_)
             for q in t.get('bs', []):
@@ -851,6 +857,26 @@ class Frontage:
                     s0 = max(s0, o1)
             A['lot fronts: rows laid · map'] += 1
 
+    def building_parts(self, tiles, A):
+        """(run 8, sides) the parts a building row gives that stand on its walls: `chimneys` [{at [x, z] on the face, w, d m on
+        plan, rise m above the walls' top, colour}] and a `screen` {from, to (points on the face), h m, colour, gate (a dark
+        gate under it, m wide)} — the tiles' small things kind 12 and 13 (tilework.js), one builder each for any row"""
+        for r in self.rows:
+            ps = r.get('parts_seen')
+            if not ps or not r.get('built'): continue
+            h = r.get('h_seen') or r.get('h_row') or r['h']
+            for c in ps['chimneys'] or ():
+                x, z = c['at']; i, j = int(math.floor(x / T)), int(math.floor(z / T)); t = tiles.get((i, j))
+                if t is None: continue
+                t.setdefault('sk', []).append([THING_KIND['chimney'], int(round((x - i * T) * 10)), int(round((z - j * T) * 10)), 0, int(round((h + float(c.get('rise', 1.5))) * 100)), int(round(float(c.get('w', 0.9)) * 100)), '%d' % int(round(float(c.get('d', 0.6)) * 100)), THING_COL.index(c.get('colour'))])
+                A['building parts a row gives: chimneys · map'] += 1
+            sc = ps.get('screen')
+            if sc:
+                (ax, az), (bx, bz) = sc['from'], sc['to']; x, z = (ax + bx) / 2, (az + bz) / 2; i, j = int(math.floor(x / T)), int(math.floor(z / T)); t = tiles.get((i, j))
+                if t is None: continue
+                t.setdefault('sk', []).append([THING_KIND['screen'], int(round((x - i * T) * 10)), int(round((z - j * T) * 10)), int(round(math.degrees(math.atan2(bz - az, bx - ax)))), int(round(float(sc['h']) * 100)), int(round(math.hypot(bx - ax, bz - az) * 100)), '%d' % int(round(float(sc.get('gate', 0)) * 100)), THING_COL.index(sc.get('colour'))])
+                A['building parts a row gives: screens · map'] += 1
+
     def lawn_audit(self, tiles, G, A):
         """(run 6, sides) two audits of the SEEN rows against the buildings' outlines (the tiles' `b` and the hand-built
         places' — amie.json `building.outer`, anza.json `house.outline`): a row the words put in the lawn (`lawn`: the side of
@@ -938,7 +964,7 @@ class Frontage:
                 k = CLOSE_KIND[q['kind']] + 32 * CLOSE_COL.index(q.get('colour')) + 1024 * int(round(q.get('base', 0.0) * 10)); P = [tuple(p_) for p_ in q['line']]
                 mx, mz = P[0]; i, j = int(math.floor(mx / T)), int(math.floor(mz / T)); t = tiles.get((i, j))
                 near = self.corridor is not None and self.corridor.contains(SPoint(mx, mz))
-                if t is not None: t.setdefault('bl', []).append([k + (16 if near else 0), int(round(float(q['h']) * 10))] + [v for x, z in P for v in (int(round((x - i * T) * 10)), int(round((z - j * T) * 10)))]); A['closes: at given points (gates, returns) · map'] += 1
+                if t is not None: t.setdefault('bl', []).append([k + (16 if near else 0), int(round(close_h(q) * 10))] + [v for x, z in P for v in (int(round((x - i * T) * 10)), int(round((z - j * T) * 10)))]); A['closes: at given points (gates, returns) · map'] += 1
                 self.piers(tiles, P, q, A, G)
                 continue
             (ax, az), (bx, bz) = q['from'], q['to']; L = math.hypot(bx - ax, bz - az)
@@ -947,7 +973,7 @@ class Frontage:
             k = CLOSE_KIND[q['kind']] + 32 * CLOSE_COL.index(q.get('colour')) + 1024 * int(round(q.get('base', 0.0) * 10))
             run, last = [], None
             def lay():
-                if len(run) >= 2: self.lay_line(tiles, list(run), k, float(q['h']), G, incor, A, 'closes'); A['closes: m laid · map'] += round(math.hypot(run[-1][0] - run[0][0], run[-1][1] - run[0][1]), 1)
+                if len(run) >= 2: self.lay_line(tiles, list(run), k, close_h(q), G, incor, A, 'closes'); A['closes: m laid · map'] += round(math.hypot(run[-1][0] - run[0][0], run[-1][1] - run[0][1]), 1)
                 if len(run) >= 2: self.piers(tiles, list(run), q, A, G)
                 run.clear()
             for i in range(int(L / 0.5) + 1):

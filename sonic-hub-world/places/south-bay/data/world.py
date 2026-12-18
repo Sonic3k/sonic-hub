@@ -1732,7 +1732,7 @@ def build(W, bounds):
         return on
     for sv in service:
         if sv['esa']: continue
-        lines('r', [int(round(sv['hw'] * 10)), 1], rdp(sv['p'], 0.3)); counts['service'] += 1
+        lines('r', [int(round(sv['hw'] * 10)), 3 if DRIVE_SURFACE.get(str(sv['id'])) == 'brick pavers' else 1], rdp(sv['p'], 0.3)); counts['service'] += 1; counts['drives paved as a row says'] += 1 if str(sv['id']) in DRIVE_SURFACE else 0
         if sv['kind'] != 'parking_aisle' or sv['id'] in SITE_AISLES: continue
         # stalls on both sides of a lot's aisle, nose in; a little over half of them taken (a working morning)
         p = sv['p']; cl = lens(p)
@@ -3240,8 +3240,11 @@ CENTRES = {}                                                                    
 for _q in SIDES.get('paint', ()):
     if SIDES_ON and _q.get('line'): CENTRES.setdefault(_q['street'], []).append((tuple(_q['box']) if _q.get('box') else (None, None, None, None), _q['line'], tuple(map(tuple, _q['along'])) if _q.get('along') else None))   # (run 4: `along` [[x, z], [x, z]] — the line only between those two points, on the street's ways it passes; without it the whole way, taken by its middle point)
 DRIVE_W = {}                                                                       # (round 9, sides) a drives row with `way`: that service way's apron is `width` wide (over 2 × its half width + 1.4)
+DRIVE_SURFACE = {}
 for _q in SIDES.get('drives', ()):                                                  # (round 9, sides) frontage_seen.json `drives`: ways in the map does not have — the walk drops, the kerb opens (as DRIVES)
     if not SIDES_ON: continue
+    if _q.get('way') and _q.get('surface'): DRIVE_SURFACE[str(_q['way'])] = _q['surface']   # (run 8, sides) a drive's paving SEEN: the way drawn in it (tiles `r` kind 3: brick pavers — tilework.js)
+    if _q.get('way') and not _q.get('width'): continue
     if _q.get('way'):
         DRIVE_W[_q['way']] = _q['width']
         for _k, (_n, _p, _w) in enumerate(DRIVES):                                 # (… and a way in the DRIVES list already, by its point: its width the row's)
