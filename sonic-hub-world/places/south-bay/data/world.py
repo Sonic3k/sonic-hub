@@ -1732,11 +1732,11 @@ def build(W, bounds):
         return on
     if SHEET[1] is None:
         for court, sf in DRIVE_COURTS:                                                 # (run 8b, sides) a court a drives row saw paved: an area of its surface (tiles `a` kind 5, under the ways)
-            if sf in ('brick pavers', 'red pavers'): area('a', [5 if sf == 'brick pavers' else 6], [tuple(q) for q in court]); counts['courts paved as a row says'] += 1   # (run 9: red brick pavers, tiles `a` kind 6)
+            if sf in ('brick pavers', 'red pavers', 'concrete'): area('a', [{'brick pavers': 5, 'red pavers': 6, 'concrete': 2}[sf]], [tuple(q) for q in court]); counts['courts paved as a row says'] += 1   # (run 9: concrete courts, tiles `a` kind 2)   # (run 9: red brick pavers, tiles `a` kind 6)
     for sv in service:
         if sv['esa']: continue
         pv = DRIVE_SURFACE.get(str(sv['id'])) or next((sf for (bx0, bx1, bz0, bz1), sf in DRIVE_PAVE_BOX if all(bx0 <= x_ <= bx1 and bz0 <= z_ <= bz1 for x_, z_ in sv['p'])), None)
-        lines('r', [int(round(sv['hw'] * 10)), 3 if pv == 'brick pavers' else 4 if pv == 'red pavers' else 1], rdp(sv['p'], 0.3)); counts['service'] += 1; counts['drives paved as a row says'] += 1 if pv else 0
+        lines('r', [int(round(sv['hw'] * 10)), 3 if pv == 'brick pavers' else 4 if pv == 'red pavers' else 5 if pv == 'concrete' else 1], rdp(sv['p'], 0.3)); counts['service'] += 1; counts['drives paved as a row says'] += 1 if pv else 0
         if sv['kind'] != 'parking_aisle' or sv['id'] in SITE_AISLES: continue
         # stalls on both sides of a lot's aisle, nose in; a little over half of them taken (a working morning)
         p = sv['p']; cl = lens(p)

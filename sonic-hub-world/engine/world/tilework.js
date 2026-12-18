@@ -27,7 +27,7 @@ export function makeBuilder() {
   /* flat ground, by kind (no texture) */
   const BASE = [hex('#716f69'), hex('#7d8261')];                                       // paved lots · yards
   const USE = [hex('#6c6a65'), hex('#7b8160')];
-  const AREA = [hex('#47474a'), hex('#5f7f45'), hex('#a09d94'), hex('#8a7a62'), hex('#4f7f9a'), hex('#c9a48c'), hex('#9a5240')];   // (run 9: 6 red brick pavers)   // parking · green · concrete · bare · water · (run 8b) tan-pink brick pavers
+  const CONCD = hex('#c9c6bd'), AREA = [hex('#47474a'), hex('#5f7f45'), hex('#a09d94'), hex('#8a7a62'), hex('#4f7f9a'), hex('#c9a48c'), hex('#9a5240'), hex('#c4c1b8'), hex('#c49a84'), hex('#e2e0da')];   // (run 9: 7 pale gravel, 8 salmon paving, 9 white rock)   // (run 9: 6 red brick pavers)   // parking · green · concrete · bare · water · (run 8b) tan-pink brick pavers
   /* the paved ribbons wear the hotel place's asphalt (#363636): street as it is, a service way and a runway lighter */
   const RIB = [[1, 1, 1], [1.34, 1.34, 1.32], [3.4, 3.4, 3.3], [3.1, 2.25, 1.85]];   // (run 8: 3 a drive in tan-pink brick pavers — a drives row's `surface`)
   /* painted lines: 0 yellow · 1 white · 2 white, broken 12 ft in 48 (fast roads) · 3 a crosswalk's bars · 4 yellow, broken likewise
@@ -242,7 +242,7 @@ export function makeBuilder() {
         moved = false;
         for (let i = 0; i + 1 < p.length / 2; i++) if ((E[2 * i + 2] - E[2 * i]) * (p[2 * i + 2] - p[2 * i]) + (E[2 * i + 3] - E[2 * i + 1]) * (p[2 * i + 3] - p[2 * i + 1]) < -1e-9) { const x = (E[2 * i] + E[2 * i + 2]) / 2, z = (E[2 * i + 1] + E[2 * i + 3]) / 2; E[2 * i] = E[2 * i + 2] = x; E[2 * i + 1] = E[2 * i + 3] = z; moved = true; }
       }
-      if (r[1] === 3 || r[1] === 4) ribbon(flat, L, R, Y.service, AREA[r[1] === 3 ? 5 : 6], ox, oz, 4);   // (run 9: 4 red brick pavers)             // (run 8b) a drive in tan-pink brick pavers, about as light as the walk: its own colour, not the asphalt's
+      if (r[1] >= 3 && r[1] <= 5) ribbon(flat, L, R, Y.service, r[1] === 5 ? CONCD : AREA[r[1] === 3 ? 5 : 6], ox, oz, 4);   // (run 9: 5 a concrete drive, light)   // (run 9: 4 red brick pavers)             // (run 8b) a drive in tan-pink brick pavers, about as light as the walk: its own colour, not the asphalt's
       else ribbon(road, L, R, r[1] === 0 ? Y.street : Y.service, RIB[r[1]], ox, oz, 4);
     }
     /* the streets (a place's data/streets.py). Strips: [kind, then for each point four numbers in centimetres] — the left

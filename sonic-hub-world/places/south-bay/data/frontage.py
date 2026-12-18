@@ -47,6 +47,7 @@ CLOSE_KIND = {'block wall': 0, 'chain link': 1, 'steel pickets': 2, 'board fence
 CLOSE_COL = [None, 'tan stucco', 'pinkish tan', 'black', 'white', 'light tan wood', 'dark brown wood', 'cream', 'brick red', 'tan block', 'pale teal', 'red-tipped', 'dark green', 'pinkish tan stucco', 'slate blue']   # (… and its colour: tilework.js CLOSE_COL, the same order; shades GUESSED from the words)
 PART_BIT = {'carports': 64, 'stair': 128, 'canopy': 256, 'ramp': 512}
 MAKE_BIT = {'garages': 1, 'board band': 2, 'two bands': 4, 'battens': 8, 'stone panels': 16, 'brick arches': 32, 'canopies': 64, 'portico': 128, 'eave': 256, 'ridge across': 512, 'deck rail': 1024, 'stairs': 2048, 'ramp at': 4096, 'metal panels': 8192, 'tall mansard': 16384, 'wood panel': 32768, 'recessed balconies': 65536, 'craftsman porch': 131072, 'tile skirt': 262144, 'glass wall': 524288, 'siding': 1048576, 'solar': 2097152, 'three-colour panels': 4194304}
+LOT_GROUND = {'lawn': 1, 'bed': 3, 'paving': 2, 'asphalt': 0, 'gravel': 7, 'salmon paving': 8, 'white rock': 9}   # (run 9: a lot's ground SEEN — the tiles' `a` kinds: 0 asphalt 1 green 2 concrete 3 bare 7 pale gravel 8 salmon paving 9 white rock)
 PITCHED = ('hipped', 'gabled', 'skillion', 'pyramidal')                # (run 5: a row's pitched roof gets its eave — the conductor 18:08: "with an eave overhang of about 0.5 m")
 EAVE_M = 0.5   # (run 4, sides) a front's MAKE a building's row may name — one builder each in tilework.js, reused by every row that names it (bx[17]; its numbers bx[18–23])   # (round 9, sides) a building's front parts a row may name (tile bx flags; tilework.js draws them)                 # (round 9, sides) 0: the rows added in round 9 left out
 LAT0, LON0 = 33.92290, -118.39500
@@ -836,9 +837,9 @@ class Frontage:
             parts = []
             if bed > 0: parts.append((quad(0, L, 0, bed), 3))
             rest = quad(0, L, bed, d) if bed < d else None
-            gk = {'lawn': 1, 'bed': 3, 'paving': 2}.get(row.get('ground', 'lawn'), 1)
+            gk = LOT_GROUND.get(row.get('ground', 'lawn'), 1)
             if rest is not None and row.get('ground_at'):                              # (run 4: another ground along part of the front — a paved court beside a lawn — between two seen places)
-                zs = sorted((min(fr(f_), fr(t_)) * L, max(fr(f_), fr(t_)) * L, {'lawn': 1, 'bed': 3, 'paving': 2}[g_]) for f_, t_, g_ in row['ground_at'])
+                zs = sorted((min(fr(f_), fr(t_)) * L, max(fr(f_), fr(t_)) * L, LOT_GROUND[g_]) for f_, t_, g_ in row['ground_at'])
                 s_ = 0.0
                 for z0, z1, g_ in zs:
                     if z0 - s_ > 0.05: parts.append((quad(s_, z0, bed, d), gk))
