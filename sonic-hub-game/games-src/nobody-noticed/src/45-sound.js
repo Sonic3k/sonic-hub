@@ -5,7 +5,7 @@ const Sound = (() => {
   function ready() {
     if (!on) return null;
     if (!ac) { const C = window.AudioContext || window.webkitAudioContext; if (!C) return null; ac = new C(); out = ac.createGain(); out.gain.value = 0.5; out.connect(ac.destination); hush = ac.createBuffer(1, ac.sampleRate * 1.5, ac.sampleRate); const d = hush.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; }
-    if (ac.state === 'suspended') ac.resume().catch(() => {}); return ac;
+    if (ac.state !== 'running') ac.resume().catch(() => {}); return ac;   // asleep, or on an iPhone 'interrupted': by a call, or the screen going dark
   }
   /** noise through a filter, shaped: from → to Hz over `len` seconds */
   function air(at, len, from, to, q, gain, type = 'bandpass') { const s = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain(); s.buffer = hush; s.loop = true; f.type = type; f.Q.value = q; f.frequency.setValueAtTime(from, at); f.frequency.exponentialRampToValueAtTime(to, at + len); g.gain.setValueAtTime(0, at); g.gain.linearRampToValueAtTime(gain, at + Math.min(0.02, len * 0.2)); g.gain.exponentialRampToValueAtTime(0.0008, at + len); s.connect(f).connect(g).connect(out); s.start(at, Math.random()); s.stop(at + len + 0.02); }
