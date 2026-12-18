@@ -3250,6 +3250,7 @@ for _q in SIDES.get('drives', ()):                                              
     if _q.get('surface') and _q.get('box'): DRIVE_PAVE_BOX.append((tuple(_q['box']), _q['surface']))   # (run 8b) every service way of a lot's box in that surface
     if _q.get('surface') and _q.get('court'): DRIVE_COURTS.append((_q['court'], _q['surface']))        # (run 8b) … and a court seen paved (tiles `a` kind 5)
     if _q.get('way') and _q.get('surface'): DRIVE_SURFACE[str(_q['way'])] = _q['surface']   # (run 8, sides) a drive's paving SEEN: the way drawn in it (tiles `r` kind 3: brick pavers — tilework.js)
+    if _q.get('way') and _q.get('way_w'): SERVICE_HW[str(_q['way'])] = float(_q['way_w']) / 2   # (run 9) the drive's own width SEEN (m): the service way laid that wide, not by its kind's default
     if _q.get('way') and not _q.get('width'): continue
     if not _q.get('way') and not _q.get('at'): continue                            # (run 9: a row that only paves a court)
     if _q.get('way'):
