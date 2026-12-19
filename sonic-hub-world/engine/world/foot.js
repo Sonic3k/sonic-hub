@@ -310,7 +310,9 @@ export function setupFoot(o) {
     setYear(y) { if (!here || !here.place.meta.years) return; const Y = here.place.meta.years; here.year = Math.min(Y.to, Math.max(Y.from, y)); if (here.live.setYear) here.live.setYear(here.year); renderer.shadowMap.needsUpdate = true; },
     /* for the tools */
     state,
-    walks: () => sites.filter(s => s.walk && s.walk.area).map(s => ({ id: s.id, name: s.name || null, area: s.walk.area, solids: s.shared ? s.shared.solids.length : 0, floor: !!s.walk.floor })),
+    walks: () => sites.filter(s => s.walk && s.walk.area).map(s => ({ id: s.id, name: s.name || null, area: s.walk.area, solids: s.shared ? s.shared.solids.length : 0, floor: !!s.walk.floor, outs: s.walk.outs || null, streets: s.walk.streets || null })),
+    /** (run 10, for the checks) a site's floor and solids, by its id */
+    walkSite: id => { const s = sites.find(q => q.id === id); return s && s.walk ? { floor: s.walk.floor || null, solids: s.shared ? s.shared.solids : [] } : null; },
     doors: () => interiors.map(it => ({ id: it.id, name: it.name || it.place.meta.title, door: it.door, out: it.out || null, open: open(it), from: it.from || null, to: it.to || null, of: it.of || null, hours: Object.keys(it.place.light.hours), cua: (it.place.views.cua || it.place.views[it.place.start] || Object.values(it.place.views)[0]).pose, exit: !!(it.place.views.cua) })),
     inside: () => (here ? { id: here.it.id, title: here.place.meta.title, hour: here.hour, year: here.year, builtMs: here.builtMs, pose: nav.getPose(), dots: here.dots.map(d => ({ id: d.id, pos: d.pos, r: d.r })), solids: here.shared.solids.length, bounds: here.place.bounds || null, floor: !!here.place.floor, speed: here.place.speed || null, views: Object.entries(here.place.views).map(([k, v]) => [k, v.pose]),
       meshes: (() => { let n = 0; here.sceneI.traverse(x => { if (x.isMesh) n++; }); return n; })() } : null),

@@ -544,6 +544,50 @@ const footHelpers = () => {
     if (a.car) ok(`on foot · ${w.id}: his own car stands in his way`, a.carBoxes > 0 && a.car.min > a.held.R - 0.002 && a.car.moved > 1, `straight at it from 4.2 m: stopped ${a.car.min.toFixed(3)} m from it after ${a.car.moved.toFixed(2)} m`);
     ok(`on foot · ${w.id}: a frame stays under the world's ceiling`, a.cost.calls <= CEIL.calls && a.cost.tris <= CEIL.tris, `${a.cost.calls} calls, ${Math.round(a.cost.tris / 1000)}k triangles`);
   }
+  /* (run 10) a walk area JOINS UP, and its ways out reach the street — over every site that has a walk area. The checks
+     above walk a 20 cm grid, which stepped over a 15 cm gap between the Amie entry's last piece and Amie's walk (the
+     round-9 re-lay of the front made it, and a 3.3 m one at the north drive's mouth): these take the pieces themselves.
+     a. one piece for a walker: pieces join where they touch along a span at least his body's width (2 × radius); every
+        piece of the area joined to every other through such joins;
+     b. from where he stands at arrival he reaches, by walking (a 5 cm grid over the area, round what is solid at his
+        height, up and down no more than the walker steps), the public walk of each street the site lists (`streets`);
+     c. out of each way out the site lists (`outs`), straight on with the key held, he arrives on that street's walk and
+        goes on to its kerb. A site that lists no streets or ways out: told, not failed. */
+  for (const w of W0.walks) {
+    const j = await page.evaluate(async w => {
+      const W = window.__world, T = window.__t, R = W.walker().radius, A = w.area, n = A.length, out = { n, R };
+      const comp = A.map((_, i) => i), find = i => (comp[i] === i ? i : (comp[i] = find(comp[i])));
+      for (let i = 0; i < n; i++) for (let k = i + 1; k < n; k++) { const a = A[i], b = A[k], ox = Math.min(a[2], b[2]) - Math.max(a[0], b[0]), oz = Math.min(a[3], b[3]) - Math.max(a[1], b[1]);
+        if (Math.min(ox, oz) >= -0.005 && Math.max(ox, oz) >= 2 * R) comp[find(i)] = find(k); }
+      const groups = {}; A.forEach((_, i) => (groups[find(i)] ||= []).push(i)); out.groups = Object.values(groups).sort((p, q) => q.length - p.length);
+      if (!w.streets && !w.outs) return out;
+      await T.arrive(w); const f0 = W.foot(), S = W.walkSite(w.id), F = S.floor || (() => 0.12), sol = S.solids.filter(s => s.y1 - s.y0 >= 0.02);
+      // b: the 5 cm grid
+      const C = 0.05, x0 = Math.min(...A.map(a => a[0])), z0 = Math.min(...A.map(a => a[1])), nx = Math.ceil((Math.max(...A.map(a => a[2])) - x0) / C) + 1, nz = Math.ceil((Math.max(...A.map(a => a[3])) - z0) / C) + 1;
+      const inA = (x, z) => A.some(a => x >= a[0] && x <= a[2] && z >= a[1] && z <= a[3]);
+      const fl = new Float32Array(nx * nz).fill(NaN);
+      for (let jj = 0; jj < nz; jj++) for (let i = 0; i < nx; i++) { const x = x0 + i * C, z = z0 + jj * C; if (!inA(x, z)) continue; const f = F(x, z, 0);
+        if (sol.some(s => s.y0 < f + 1.45 && s.y1 > f + 0.3 && x > s.x0 - R && x < s.x1 + R && z > s.z0 - R && z < s.z1 + R)) continue; fl[jj * nx + i] = f; }
+      const ci = (x, z) => Math.round((x - x0) / C) + Math.round((z - z0) / C) * nx, seen = new Uint8Array(nx * nz);
+      let s0 = ci(f0.x, f0.z); if (Number.isNaN(fl[s0])) { for (let d = 1; d < 8 && Number.isNaN(fl[s0]); d++) for (const [di, dj] of [[d, 0], [-d, 0], [0, d], [0, -d]]) { const k = s0 + di + dj * nx; if (!Number.isNaN(fl[k])) { s0 = k; break; } } }
+      const q = [s0]; seen[s0] = 1;
+      while (q.length) { const k = q.pop(), i = k % nx, jj = (k - i) / nx, f = fl[k]; for (const [di, dj] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const a = i + di, b = jj + dj; if (a < 0 || b < 0 || a >= nx || b >= nz) continue; const m = b * nx + a, g = fl[m]; if (seen[m] || Number.isNaN(g) || g > f + 0.5 || g < f - 0.6) continue; seen[m] = 1; q.push(m); } }
+      out.reach = Object.entries(w.streets || {}).map(([st, P]) => { let got = 0, all = 0; for (const p of P.pieces) { const a = A[p]; for (let x = a[0]; x <= a[2]; x += 0.5) for (let z = a[1]; z <= a[3]; z += 0.5) { const k = ci(x, z); if (Number.isNaN(fl[k])) continue; all++; if (seen[k]) got++; } } return [st, got, all]; });
+      // c: out of each way out, key held
+      out.outs = (w.outs || []).map(o => { W.footTo(o.from[0], o.from[1], o.heading, -4); const tr = T.run(['KeyW'], 1800), e = tr[tr.length - 1], P = (w.streets || {})[o.street];
+        const on = P ? P.pieces.find(p => { const a = A[p]; return e[0] >= a[0] - 1e-6 && e[0] <= a[2] + 1e-6 && e[2] >= a[1] - 1e-6 && e[2] <= a[3] + 1e-6; }) : undefined;
+        const kerb = on === undefined ? null : (P.road === 'w' ? e[0] - A[on][0] : P.road === 'e' ? A[on][2] - e[0] : P.road === 'n' ? e[2] - A[on][1] : A[on][3] - e[2]);
+        return { id: o.id, end: [+e[0].toFixed(2), +e[2].toFixed(2)], on: on !== undefined, kerb: kerb === null ? null : +kerb.toFixed(3) }; });
+      return out;
+    }, w);
+    ok(`on foot · ${w.id}: its area is one piece for a walker — every piece joined to the rest along at least his body's width (${(2 * j.R).toFixed(2)} m)`, j.groups.length === 1,
+      `${j.n} pieces in ${j.groups.length} group(s)${j.groups.length > 1 ? ': ' + j.groups.map(g => '[' + g.join(', ') + ']').join(' ') : ''}`);
+    if (!j.reach) { ok(`on foot · ${w.id}: (it lists no street and no way out: not asked whether he reaches a street)`, true, 'told'); continue; }
+    ok(`on foot · ${w.id}: from where he stands at arrival he walks to the public walk of each street it fronts`, j.reach.every(([, got, all]) => all > 0 && got === all),
+      j.reach.map(([st, got, all]) => `${st}: ${got} of ${all} points of its walk`).join(' · '));
+    ok(`on foot · ${w.id}: out of each way out, straight on with the key held, he arrives on the street's walk and goes on to its kerb`, j.outs.length > 0 && j.outs.every(o => o.on && o.kerb !== null && o.kerb < j.R + 0.05),
+      j.outs.map(o => `${o.id}: ends (${o.end.join(', ')}), ${o.on ? `on the walk, ${o.kerb.toFixed(2)} m from the kerb` : 'NOT on the walk'}`).join(' · '));
+  }
   /* the doors */
   for (const d of W0.doors) {
     const pre = await page.evaluate(async ([d, hours]) => {
