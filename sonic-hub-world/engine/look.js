@@ -137,7 +137,7 @@ export function setupLook(renderer, scene, camera) {
   const lamps = [], lit = [], stand = new Map(), swapped = [], size = new THREE.Vector2();
   const env = { value: null }, envTint = { value: new THREE.Color() };   // the hour's surroundings, as the stand-ins read them
   const fills = [], kept = [], tint = new THREE.Color(1, 1, 1);          // the lights that fill the shade (sky, ambient) · their own colours · the look's lean
-  const info = { calls: 0, triangles: 0 };
+  const info = { calls: 0, triangles: 0, passes: 0, total: 0, targets: [] };   // the place's own draw (calls, triangles) · how many times a frame is drawn into · its calls in all · the buffers it uses
   const hdr = renderer.extensions.has('EXT_color_buffer_float') || renderer.extensions.has('EXT_color_buffer_half_float');
 
   const quad = new THREE.Mesh(new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute([-1, -1, 0, 3, -1, 0, -1, 3, 0], 3)), null);
@@ -194,8 +194,10 @@ uniform float uSoft; uniform vec3 uEnvTint; uniform sampler2D uEnv;
     if (!s) {
       const t = new THREE.MeshToonMaterial({ gradientMap: steps }); t.color = m.color; t.emissive = m.emissive; t.userData = m.userData; t.name = m.name;
       s = { mat: t, soft: { value: 0 }, seen: -1, ver: -1, sig: -1 };
-      t.onBeforeCompile = sh => program(sh, s);
-      t.customProgramCacheKey = () => 'look' + envH;
+      // a material with a program of its own (a plant's wind, a lit garage's daylight) keeps it: its own changes first, then the look's
+      const own = m.onBeforeCompile !== THREE.Material.prototype.onBeforeCompile ? m.onBeforeCompile : null;
+      t.onBeforeCompile = own ? (sh, r) => { own.call(m, sh, r); program(sh, s); } : sh => program(sh, s);
+      t.customProgramCacheKey = own ? () => 'look' + envH + '|' + m.customProgramCacheKey() : () => 'look' + envH;
       stand.set(m, s);
     }
     const t = s.mat;
@@ -216,14 +218,17 @@ uniform float uSoft; uniform vec3 uEnvTint; uniform sampler2D uEnv;
   }
   function swapIn(all) {
     frameNo++; swapped.length = 0; dense = Math.log2(Math.max(1, renderer.getPixelRatio()));
+    sun = null; lamps.length = fills.length = 0;       // the lights of what is drawn now (a page may draw more than one scene: a world, its cabin, a place behind a door)
     const e = scene.environment && scene.environment.mapping === THREE.CubeUVReflectionMapping ? scene.environment : null, h = e ? e.image.height : 0;
     env.value = e; envTint.value.copy(tint).multiplyScalar(e ? scene.environmentIntensity ?? 1 : 0);
     if (h && h !== envH) { envH = h; for (const s of stand.values()) s.mat.needsUpdate = true; }   // a map of another size is laid out otherwise
     scene[all ? 'traverse' : 'traverseVisible'](o => {
+      if (o.isLight) { if (o.isDirectionalLight) sun = o; else if (o.isPointLight || o.isSpotLight) lamps.push(o); else if (o.isHemisphereLight || o.isAmbientLight) fills.push(o); return; }
       const m = o.material; if (!m) return;
       if (Array.isArray(m)) { if (m.some(x => x.isMeshStandardMaterial)) { swapped.push(o, m); o.material = m.map(x => (x.isMeshStandardMaterial ? standIn(x) : x)); } }
       else if (m.isMeshStandardMaterial) { swapped.push(o, m); o.material = standIn(m); }
     });
+    while (kept.length < fills.length * 2) kept.push(new THREE.Color());
   }
   function swapOut() { for (let i = 0; i < swapped.length; i += 2) swapped[i].material = swapped[i + 1]; swapped.length = 0; }
 
@@ -231,9 +236,6 @@ uniform float uSoft; uniform vec3 uEnvTint; uniform sampler2D uEnv;
   function use(L) {
     P = L ? SET[L.id] : null;
     if (!L) return;
-    lamps.length = fills.length = 0;
-    scene.traverse(o => { if (o.isDirectionalLight) sun = o; else if (o.isPointLight || o.isSpotLight) lamps.push(o); else if (o.isHemisphereLight || o.isAmbientLight) fills.push(o); });
-    while (kept.length < fills.length * 2) kept.push(new THREE.Color());
     tint.set(P.shade); tint.multiplyScalar(1 / (0.2126 * tint.r + 0.7152 * tint.g + 0.0722 * tint.b));
     if (steps) steps.dispose();
     // the steps as the strip three reads by how a surface faces a light (from turned away to turned toward): flat,
@@ -261,16 +263,18 @@ uniform float uSoft; uniform vec3 uEnvTint; uniform sampler2D uEnv;
     cur = next; use(cur);
   }
 
-  /* the place with the stand-ins and the look's light, into the buffer: drawn, or (make) only its programs built */
-  function place(make) {
+  /* the place with the stand-ins and the look's light, into the buffer: drawn, or (make) only its programs built.
+     over: drawn over what the buffer holds, its depth cleared (a car's cabin over the street) */
+  function place(make, over) {
     renderer.getDrawingBufferSize(size);
     if (size.x !== W || size.y !== H) buffers(size.x, size.y);
+    renderer.setRenderTarget(rt);
+    if (over) renderer.clearDepth(); else if (!renderer.autoClear) renderer.clear();   // (a page that clears by itself, as a place's does, clears it in render)
+    swapIn(!!make);                    // what is hidden now (another year's furniture) gets its programs too; the lights are those of what is drawn
     const si = sun ? sun.intensity : 0, sr = sun ? sun.shadow.radius : 0;
     if (sun) { sun.intensity = si * P.sun; sun.shadow.radius = sr * P.shadow; }
     for (let i = 0; i < lamps.length; i++) { lit[i] = lamps[i].intensity; lamps[i].intensity *= P.lamp; }
     for (let i = 0; i < fills.length; i++) { const f = fills[i]; kept[i * 2].copy(f.color); f.color.multiply(tint); if (f.groundColor) { kept[i * 2 + 1].copy(f.groundColor); f.groundColor.multiply(tint); } }
-    swapIn(!!make);                    // what is hidden now (another year's furniture) gets its programs too
-    renderer.setRenderTarget(rt);
     const made = make ? make(scene, camera) : renderer.render(scene, camera);
     swapOut();
     if (sun) { sun.intensity = si; sun.shadow.radius = sr; }
@@ -281,14 +285,16 @@ uniform float uSoft; uniform vec3 uEnvTint; uniform sampler2D uEnv;
 
   /** Has the card build every program a frame drawn this way needs (id of no look: the plain way), so that the first
       such frame does not wait for them. now: they are built before this returns. Otherwise the page goes on, drawn
-      as it was, and the promise tells when they are there (at once, on a card that cannot build them on the side). */
-  function prepare(id, now) {
+      as it was, and the promise tells when they are there (at once, on a card that cannot build them on the side).
+      also: [{ scene, camera }] drawn over it as render's `over` is (a car's cabin): their programs too. */
+  function prepare(id, now, also = []) {
     const L = LOOKS.find(l => l.id === id) || null, wait = [];
     const make = (sc, cam) => (now ? renderer.compile(sc, cam) : renderer.compileAsync(sc, cam));
-    if (!L) { renderer.setRenderTarget(null); wait.push(make(scene, camera)); }
+    if (!L) { renderer.setRenderTarget(null); wait.push(make(scene, camera)); for (const a of also) wait.push(make(a.scene, a.camera)); }
     else {
       use(L);
       wait.push(place(make));
+      for (const a of also) wait.push(beside(a, () => place(make, true)));
       const fine = renderer.getPixelRatio() >= 1.75;
       for (const [m, to] of [[bright, gA], [blur, gA2], [draw, fine ? null : out], [smooth, null]]) {
         if (m === smooth && fine) continue;
@@ -300,11 +306,16 @@ uniform float uSoft; uniform vec3 uEnvTint; uniform sampler2D uEnv;
     return now ? null : Promise.all(wait);
   }
 
-  /** draws one frame in the look that is on */
-  function render() {
+  /* runs fn with another scene and camera as the look's (they are put back after) */
+  function beside(a, fn) { const s0 = scene, c0 = camera, ac = renderer.autoClear; scene = a.scene; camera = a.camera; renderer.autoClear = false; try { return fn(); } finally { scene = s0; camera = c0; renderer.autoClear = ac; } }
+  /** draws one frame in the look that is on. over: { scene, camera } drawn over the place before the lines are found,
+      its depth cleared (a car's cabin over the street: it gets its lines too) */
+  function render(over) {
     renderer.info.autoReset = false; renderer.info.reset();
     place(null);
+    if (over) beside(over, () => place(null, true));
     info.calls = renderer.info.render.calls; info.triangles = renderer.info.render.triangles;
+    info.passes = (over ? 2 : 1) + 5 + (renderer.getPixelRatio() < 1.75 ? 2 : 1);
     // the glow: what is bright, a quarter of the size, blurred; then blurred again at an eighth
     bright.uniforms.tSrc.value = rt.texture; bright.uniforms.uExposure.value = renderer.toneMappingExposure; run(bright, gA);
     const bu = blur.uniforms;
@@ -318,8 +329,11 @@ uniform float uSoft; uniform vec3 uEnvTint; uniform sampler2D uEnv;
     u.uFocal.value = 0.5 * H / Math.tan(camera.fov * Math.PI / 360);
     u.uWidth.value = Math.max(1, P.width * dpr);
     if (dpr < 1.75) { run(draw, out); run(smooth, null); } else run(draw, null);
+    info.total = renderer.info.render.calls; info.targets = [[W, H, 'colour+depth'], ...(dpr < 1.75 ? [[W, H]] : []), [gA.width, gA.height], [gA2.width, gA2.height], [gB.width, gB.height], [gB2.width, gB2.height]];
     renderer.info.autoReset = true;
   }
 
-  return { get id() { return cur ? cur.id : ''; }, get on() { return !!cur; }, set, prepare, render, info };
+  /** the scene and camera the look draws from now on (a page that draws more than one: a world on foot, from the car, a place behind a door) */
+  function view(sc, cam) { scene = sc; camera = cam; }
+  return { get id() { return cur ? cur.id : ''; }, get on() { return !!cur; }, set, prepare, render, view, info };
 }

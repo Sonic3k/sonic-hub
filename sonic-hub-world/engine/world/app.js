@@ -28,6 +28,7 @@ import * as THREE from 'three';
 import { plantTime, plantCover } from '../plants.js';
 import { setAniso } from '../tex.js';
 import { setupLight } from '../light.js';
+import { setupLook, LOOKS, PLAIN } from '../look.js';
 import { setupTiles, signalState, setYellows } from './tiles.js';
 import { setupDrive, readRoute } from './drive.js';
 import { buildCarBody } from './carbody.js';
@@ -115,6 +116,7 @@ async function start(world) {
   });
   const light = setupLight(renderer, scene, world.light);
   const tiles = setupTiles(scene, { base: base + 'tiles/', index, ...world.paving(), onError: (k, e) => console.warn('tile', k, e) });
+  const look = setupLook(renderer, scene, camera);                               // another way of drawing the same world (engine/look.js; README: Looks)
 
   /* ── the car, its cabin, the screen ── */
   const drive = setupDrive(), st = drive.state;
@@ -285,6 +287,7 @@ async function start(world) {
     inside: () => (walker.mode === 'inside' && walker.it ? { of: walker.it.of } : null), leave: () => walker.leave(), spot: () => hereSpot,
     enter: id => { if (walker.mode === 'foot') return walker.enter(id); const p = placeOf(here); return p ? new Promise(done => fadeThen(() => { standAt(p, hereSpot); done(); })).then(() => walker.enter(id, true)) : null; },
     onOpen: v => { woke = performance.now(); $('b-where').setAttribute('aria-expanded', v); if (v) closeMarks(); },
+    look: () => look.id,
   });
   function skip() {                                                              // straight there: the page fades and the car is at the end of its route
     const R = drive.route; if (!R || st.phase === 'arrived') return;
@@ -455,6 +458,7 @@ async function start(world) {
     hud(false); unit.tick();
   }
   function draw() {
+    if (look.on && !over) { drawLook(); return; }
     if (walker.mode === 'inside') { walker.draw(); return; }
     if (over) {
       const half = over.span / 2, fog = scene.fog; topCam.left = -half; topCam.right = half; topCam.top = half / camera.aspect; topCam.bottom = -half / camera.aspect; topCam.updateProjectionMatrix();
@@ -467,6 +471,27 @@ async function start(world) {
     renderer.clear(); renderer.render(scene, camera);
     if (view === 'cabin') { renderer.clearDepth(); renderer.render(cabin.scene, cabin.camera); }
   }
+  /* the same frames in a look (the plan from above, a tool's, is always drawn plainly): what is drawn, from where */
+  function lookView() {
+    if (walker.mode === 'inside') look.view(walker.scene(), walker.cam);
+    else if (free) { freeCam.aspect = camera.aspect; freeCam.fov = free.fov || 55; freeCam.updateProjectionMatrix(); freeCam.position.set(...free.eye); freeCam.lookAt(...free.at); look.view(scene, freeCam); }
+    else look.view(scene, walker.mode === 'foot' ? walker.cam : camera);
+    return !walker.mode && !free && view === 'cabin' ? cabin : null;           // (the cabin is drawn over the street, its depth cleared, as plainly)
+  }
+  function drawLook() { const over = lookView(); look.render(over); }
+  /** the look buttons under the hours, as a place's (engine/ui.js): a tap has the card build the look's programs while
+      the page goes on, and turns when they are there (the last tap wins); now (the page opening, a tool): at once.
+      The address keeps it (?look=), and so does every link the panel makes to another page */
+  let asked = 0;
+  function setLook(id, now) {
+    const L = LOOKS.some(l => l.id === id) ? id : '';
+    for (const l of [PLAIN, ...LOOKS]) { const b = $('l-' + (l.id || 'plain')); if (b) b.setAttribute('aria-pressed', String(l.id === L)); }
+    try { const u = new URL(location.href); if (L) u.searchParams.set('look', L); else u.searchParams.delete('look'); history.replaceState(null, '', u); } catch { /* the address stays as it was */ }
+    const n = ++asked, turn = () => { if (n === asked) { look.set(L); woke = performance.now(); panel.refresh(); } }, cab = lookView();
+    if (now) { look.prepare(L, true, cab ? [cab] : []); turn(); } else look.prepare(L, false, cab ? [cab] : []).then(turn);
+  }
+  for (const l of [PLAIN, ...LOOKS]) { const b = document.createElement('button'); b.type = 'button'; b.id = 'l-' + (l.id || 'plain'); b.textContent = l.label; b.title = l.say; b.setAttribute('aria-pressed', 'false'); b.addEventListener('click', () => setLook(l.id)); $('looks').append(b); }
+  setLook(Q.get('look') ?? document.documentElement.dataset.look ?? '', true);   // the look to open in: ?look=hoat-hinh, or the page's own (<html data-look>)
   function frame(now) {
     requestAnimationFrame(frame);
     if (document.hidden || paused) { last = now; return; }
@@ -503,6 +528,9 @@ async function start(world) {
     car: () => ({ ...st }), eye: () => [eyeWorld.x, eyeWorld.y, eyeWorld.z], clock: () => clock,
     settled: (reach = 1) => tiles.settled(eyeWorld.x, eyeWorld.z, reach), settledWithin: (r = LIFT_NEAR) => tiles.settledWithin(eyeWorld.x, eyeWorld.z, r), tiles: () => tiles.stats(),
     info: () => ({ calls: renderer.info.render.calls, tris: renderer.info.render.triangles, dpr, geoms: renderer.info.memory.geometries, tex: renderer.info.memory.textures, programs: renderer.info.programs.length, exposure: renderer.toneMappingExposure }),
+    /** the look: setLook(id) at once (as a page opened with ?look= does), lookId(); lookCost() what the last frame drawn in it had —
+        { calls, tris: the world's (and cabin's) own draw, passes: times the frame was drawn into, total: its calls in all, targets: [w, h] each } */
+    setLook: id => setLook(id, true), lookId: () => look.id, lookCost: () => ({ ...look.info, tris: look.info.triangles, targets: look.info.targets.slice() }),
     /** one frame's cost, the two passes told apart */
     /* What a frame costs here: the world's own pass, the cabin's, and — counted apart — the sun's shadow when it is due
        (the light follows the eye in steps: once a step the world is drawn into the shadow map as well, and a measure
