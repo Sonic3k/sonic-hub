@@ -35,7 +35,12 @@ const SET = {
     edge: 0.02,                 // two steps do not meet in a hard edge: this much of the strip, to each side, leads from one to the next
     sun: 0.92, lamp: 0.55,      // so a light reaches surfaces it would hardly touch: each gives less (the sun's shadows still cut it off)
     shadow: 0.45,               // the sun's shadows, drawn crisper
+    lean: 0.25,                 // a surface turned from the sun lies in its own shadow: its shadow is read this many metres out along its normal,
+                                // so that it is so for certain (read at the surface itself, it came out lit and unlit in stripes: a carport's ceiling)
     shade: '#d8cbf3',           // the light of the sky and of the surroundings leans toward this colour (its hue only: no brighter, no darker)
+    sheen: 0.025,               // what a surface's sheen gave back of its surroundings (about this much: a dielectric's, more at a slant) stays, flat and in
+                                // the surroundings' colour, not in the surface's: a black dashboard or a black car stays a dark grey under the sky,
+                                // not a hole. A coat (car paint, glass: clearcoat) adds 0.04 of its own; a metal has its colour already
     soft: 1.25,                 // surfaces that repeat (carpet, wood, plaster) read from a smaller copy of their picture: less grain
                                 // (as many levels down as this, counted on a screen of ordinary pixels)
     width: 1.35,                // half the width of a line, in CSS pixels
@@ -135,7 +140,7 @@ export function setupLook(renderer, scene, camera) {
   let rt = null, out, gA, gA2, gB, gB2, W = 0, H = 0;
   let sun = null, steps = null, frameNo = 0, dense = 0, envH = 0;   // dense: how many times a screen pixel halves a CSS pixel
   const lamps = [], lit = [], stand = new Map(), swapped = [], size = new THREE.Vector2();
-  const env = { value: null }, envTint = { value: new THREE.Color() };   // the hour's surroundings, as the stand-ins read them
+  const env = { value: null }, envTint = { value: new THREE.Color() }, sunDir = { value: new THREE.Vector3(0, 1, 0) }, lean = { value: 0 };   // the hour's surroundings, as the stand-ins read them
   const fills = [], kept = [], tint = new THREE.Color(1, 1, 1);          // the lights that fill the shade (sky, ambient) · their own colours · the look's lean
   const info = { calls: 0, triangles: 0, passes: 0, total: 0, targets: [] };   // the place's own draw (calls, triangles) · how many times a frame is drawn into · its calls in all · the buffers it uses
   const hdr = renderer.extensions.has('EXT_color_buffer_float') || renderer.extensions.has('EXT_color_buffer_half_float');
@@ -175,17 +180,20 @@ export function setupLook(renderer, scene, camera) {
      (the map is three's blurred cube laid out flat; the three numbers say how, for a map `envH` high) */
   function program(sh, s) {
     const h = envH || 1024, top = Math.log2(h) - 2;
-    sh.uniforms.uSoft = s.soft; sh.uniforms.uEnv = env; sh.uniforms.uEnvTint = envTint;
+    sh.uniforms.uSoft = s.soft; sh.uniforms.uSheen = s.sheen; sh.uniforms.uEnv = env; sh.uniforms.uEnvTint = envTint; sh.uniforms.uSunDir = sunDir; sh.uniforms.uLean = lean;
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nuniform vec3 uSunDir; uniform float uLean;')
+      .replace('#include <shadowmap_vertex>', THREE.ShaderChunk.shadowmap_vertex.replace('shadowWorldNormal * directionalLightShadows[ i ].shadowNormalBias', '(shadowWorldNormal * (directionalLightShadows[ i ].shadowNormalBias + (dot(shadowWorldNormal, uSunDir) < 0.0 ? uLean : 0.0)))'));
     sh.fragmentShader = sh.fragmentShader
       .replace('#include <map_pars_fragment>', `#include <map_pars_fragment>
-uniform float uSoft; uniform vec3 uEnvTint; uniform sampler2D uEnv;
+uniform float uSoft, uSheen; uniform vec3 uEnvTint; uniform sampler2D uEnv;
 #define ENVMAP_TYPE_CUBE_UV
 #define CUBEUV_TEXEL_WIDTH ${(1 / (3 * Math.max(2 ** top, 112))).toFixed(10)}
 #define CUBEUV_TEXEL_HEIGHT ${(1 / h).toFixed(10)}
 #define CUBEUV_MAX_MIP ${top.toFixed(1)}
 #include <cube_uv_reflection_fragment>`)
       .replace('#include <map_fragment>', '#ifdef USE_MAP\n\tdiffuseColor *= texture2D( map, vMapUv, uSoft );\n#endif')
-      .replace('#include <lights_fragment_maps>', '#include <lights_fragment_maps>\n\tirradiance += PI * textureCubeUV( uEnv, inverseTransformDirection( geometryNormal, viewMatrix ), 1.0 ).rgb * uEnvTint;');
+      .replace('#include <lights_fragment_maps>', '#include <lights_fragment_maps>\n\tvec3 envLight = PI * textureCubeUV( uEnv, inverseTransformDirection( geometryNormal, viewMatrix ), 1.0 ).rgb * uEnvTint;\n\tirradiance += envLight;')
+      .replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\n\treflectedLight.indirectDiffuse += uSheen * envLight;');
   }
 
   /** the toon material that stands in for a lit one: the same colours (the very objects) and pictures, three steps of light */
@@ -193,7 +201,7 @@ uniform float uSoft; uniform vec3 uEnvTint; uniform sampler2D uEnv;
     let s = stand.get(m);
     if (!s) {
       const t = new THREE.MeshToonMaterial({ gradientMap: steps }); t.color = m.color; t.emissive = m.emissive; t.userData = m.userData; t.name = m.name;
-      s = { mat: t, soft: { value: 0 }, seen: -1, ver: -1, sig: -1 };
+      s = { mat: t, soft: { value: 0 }, sheen: { value: 0 }, seen: -1, ver: -1, sig: -1 };
       // a material with a program of its own (a plant's wind, a lit garage's daylight) keeps it: its own changes first, then the look's
       const own = m.onBeforeCompile !== THREE.Material.prototype.onBeforeCompile ? m.onBeforeCompile : null;
       t.onBeforeCompile = own ? (sh, r) => { own.call(m, sh, r); program(sh, s); } : sh => program(sh, s);
@@ -213,6 +221,7 @@ uniform float uSoft; uniform vec3 uEnvTint; uniform sampler2D uEnv;
     }
     t.map = m.map; t.emissiveMap = m.emissiveMap; t.alphaMap = m.alphaMap; t.emissiveIntensity = m.emissiveIntensity; t.opacity = m.opacity; t.visible = m.visible;
     // a surface that repeats loses its grain; a picture (a print, a label, a screen) keeps every line
+    s.sheen.value = P.sheen * (1 - (m.metalness || 0)) + 0.04 * (m.clearcoat || 0);
     s.soft.value = m.map && m.map.wrapS === THREE.RepeatWrapping && m.alphaTest === 0 ? P.soft + dense : 0;
     return t;
   }
@@ -272,7 +281,8 @@ uniform float uSoft; uniform vec3 uEnvTint; uniform sampler2D uEnv;
     if (over) renderer.clearDepth(); else if (!renderer.autoClear) renderer.clear();   // (a page that clears by itself, as a place's does, clears it in render)
     swapIn(!!make);                    // what is hidden now (another year's furniture) gets its programs too; the lights are those of what is drawn
     const si = sun ? sun.intensity : 0, sr = sun ? sun.shadow.radius : 0;
-    if (sun) { sun.intensity = si * P.sun; sun.shadow.radius = sr * P.shadow; }
+    if (sun) { sun.intensity = si * P.sun; sun.shadow.radius = sr * P.shadow; sun.updateMatrixWorld(); sun.target.updateMatrixWorld(); sunDir.value.setFromMatrixPosition(sun.matrixWorld).sub(sunDir.value.clone().setFromMatrixPosition(sun.target.matrixWorld)).normalize(); }
+    lean.value = P.lean;
     for (let i = 0; i < lamps.length; i++) { lit[i] = lamps[i].intensity; lamps[i].intensity *= P.lamp; }
     for (let i = 0; i < fills.length; i++) { const f = fills[i]; kept[i * 2].copy(f.color); f.color.multiply(tint); if (f.groundColor) { kept[i * 2 + 1].copy(f.groundColor); f.groundColor.multiply(tint); } }
     const made = make ? make(scene, camera) : renderer.render(scene, camera);
