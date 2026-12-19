@@ -59,6 +59,22 @@ if (FR && !A.front.done) {
   A.entry.rail[0][0] = st[0];
   for (const q of A.fronts.walks) if (q[1] === A.entry.landing[1] && q[3] === A.entry.landing[3]) { q[0] = A.entry.landing[0]; q[2] = A.entry.landing[2]; }   // (the landing's own walk: what is left before the steps)
   A.front.tread = (st[2] - st[0]) / A.entry.steps.n;                                // (≥ 0.28 m, or the steps do not fit: told, not squeezed)
+  /* (run 10) the public walks along the house, from the kerb to the row's walk back, in pieces of 4 m overlapping 0.5 m
+     (each to the narrowest walk back over its length); then each way out of the site carried onto them: to the walk's
+     back + OUT_LAP (more than a walker's width), or a drive's across the walk to the kerb */
+  const OUT_LAP = 0.5, PUB = 4.0;
+  A.walk.streets = {};                                                             // (for the checks: which pieces are a street's public walk, and on which side its roadway lies)
+  for (const p of A.walk.public || []) for (let s = p.along[0]; s < p.along[1] - 0.01; s += PUB - 0.5) {
+    const e = Math.min(p.along[1], s + PUB), m = [s, (s + e) / 2, e], st = (A.walk.streets[p.street] ||= { road: p.street === 'amie' ? 'w' : 's', pieces: [] });
+    st.pieces.push(A.walk.area.length);
+    if (p.street === 'amie') A.walk.area.push([Math.max(...m.map(kerbX)), s, Math.min(...m.map(walkBackAmie)), e]);
+    else A.walk.area.push([s, Math.max(...m.map(walkBackEmerald)), e, FR.emerald.kerb]);
+  }
+  for (const o of A.walk.outs || []) {
+    const b = A.walk.area[o.piece], zm = (b[1] + b[3]) / 2, xm = (b[0] + b[2]) / 2;
+    if (o.street === 'amie') b[0] = Math.min(b[0], o.to === 'kerb' ? kerbX(zm) : walkBackAmie(zm) - OUT_LAP);
+    else b[3] = Math.max(b[3], o.to === 'kerb' ? FR.emerald.kerb : walkBackEmerald(xm) + OUT_LAP);
+  }
 }
 
 const C = c => new THREE.Color(c), dk = (c, f) => C(c).multiplyScalar(f);
@@ -402,7 +418,8 @@ export function buildAmie({ scene, shared }) {
     solids.push({ x0: Math.min(a[0], b[0]) - 0.1, x1: Math.max(a[0], b[0]) + 0.1, y0: 0, y1: h, z0: Math.min(a[1], b[1]) - 0.1, z1: Math.max(a[1], b[1]) + 0.1 });
   };
   for (const f of A.fences) fence(f.line[0], f.line[1], f.h, f.kind);
-  for (const g of A.gates) { const [a, b] = g.line; fence(a, b, 1.85, 'iron'); const [t0, t1] = g.leaf, p = t => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t], q0 = p(t0), q1 = p(t1); metal.bar([q0[0], 0.12, q0[1]], [q1[0], 0.12, q1[1]], 0.07, C('#1e2022')); metal.bar([q0[0], 1.0, q0[1]], [q1[0], 1.0, q1[1]], 0.05, C('#1e2022')); }
+  for (const g of A.gates) { const [a, b0] = g.line, b = g.open ? [a[0] + Math.hypot(b0[0] - a[0], b0[1] - a[1]), a[1]] : b0; fence(a, b, 1.85, 'iron');   // (run 10: an open gate swung in against the drive's side, from its hinge at a)
+    const [t0, t1] = g.leaf, p = t => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t], q0 = p(t0), q1 = p(t1); metal.bar([q0[0], 0.12, q0[1]], [q1[0], 0.12, q1[1]], 0.07, C('#1e2022')); metal.bar([q0[0], 1.0, q0[1]], [q1[0], 1.0, q1[1]], 0.05, C('#1e2022')); }
 
   /* ── what grows: the court's big trees and the garden's palms, shrubs, palms along Emerald ── */
   A.trees.forEach(([kind, x, z, h, r, tint], i) => { const y = amieFloor(x, z) + 0.02; plants.push(kind === 'palm' ? palmAt({ h, seed: 500 + i, at: [x, y, z] }) : treeAt(kind, { h, r, tint, seed: 500 + i, at: [x, y, z] })); });   // (run 4: a tree's own tint where amie.json gives one)
