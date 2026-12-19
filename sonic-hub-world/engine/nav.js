@@ -91,7 +91,8 @@ export function setupNav(camera, dom, solids, hooks = {}, opts = {}) {
   }
   /* an area of rectangles (and outlines with holes, see inPiece): the walker's middle stays in one of them (none given:
      anywhere inside the bounds) */
-  const inArea = (x, z) => { if (!area) return true; for (const a of area) if (inPiece(a, x, z)) return true; return false; };
+  let inside = opts.inside || null;                                               // (run 10: or a test of its own — the walk zone: engine/world/zone.js)
+  const inArea = (x, z) => { if (inside) return inside(x, z); if (!area) return true; for (const a of area) if (inPiece(a, x, z)) return true; return false; };
   function resolve(p) {
     for (let it = 0; it < 3; it++) {
       for (const s of around(p.x, p.z)) {
@@ -104,11 +105,21 @@ export function setupNav(camera, dom, solids, hooks = {}, opts = {}) {
     }
     p.x = clamp(p.x, bounds.x0, bounds.x1); p.z = clamp(p.z, bounds.z0, bounds.z1);
   }
+  /** (run 10) still within his radius of a solid after being pushed out of them (wedged between two: a post and his car):
+      the step is not taken */
+  function squeezed(p) {
+    for (const s of around(p.x, p.z)) {
+      if (!(s.y0 < feet + 1.45 && s.y1 > feet + 0.3)) continue;
+      const dx = Math.max(s.x0 - p.x, 0, p.x - s.x1), dz = Math.max(s.z0 - p.z, 0, p.z - s.z1);
+      if (dx * dx + dz * dz < (R - 0.002) * (R - 0.002)) return true;
+    }
+    return false;
+  }
   /** one small step; on a place with floors, a step that would climb a wall or drop off an edge is not taken */
   function stepTo(x, z) {
     const ox = pos.x, oz = pos.z;
     pos.x = x; pos.z = z; resolve(pos);
-    if (!inArea(pos.x, pos.z)) { pos.x = ox; pos.z = oz; return false; }
+    if (!inArea(pos.x, pos.z) || squeezed(pos)) { pos.x = ox; pos.z = oz; return false; }
     if (!floorAt) return true;
     const f = floorAt(pos.x, pos.z, feet);
     if (f > feet + 0.5 || f < feet - 0.6) { pos.x = ox; pos.z = oz; return false; }
@@ -259,7 +270,7 @@ export function setupNav(camera, dom, solids, hooks = {}, opts = {}) {
     /** another place to walk in (a world's one walker): its solids, and whichever of bounds, area, floor, speed, tapRange it has */
     setWorld(o = {}) {
       cancelAuto(); fly = null; file(o.solids || []); extra = o.extra || [];
-      bounds = o.bounds || WIDE; area = o.area || null; floorAt = o.floor || null; walk = o.speed || SPEED; tapRange = o.tapRange || 9;
+      bounds = o.bounds || WIDE; area = o.area || null; inside = o.inside || null; floorAt = o.floor || null; walk = o.speed || SPEED; tapRange = o.tapRange || 9;
       settle();
     },
     /** the solids that come and go (his own car, standing where this drive ended) */
