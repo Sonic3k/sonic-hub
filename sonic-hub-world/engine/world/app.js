@@ -165,7 +165,7 @@ async function start(world) {
   }
   /* on foot round a site that lets him walk, and through its doors into a place and back (foot.js): one walker for the page */
   const walker = setupFoot({
-    renderer, canvas, scene, sites, interiors: world.interiors || [], car: myCar, el: $, hours: meta.hours, zone: zoneData,
+    renderer, canvas, scene, sites, interiors: world.interiors || [], car: myCar, el: $, hours: meta.hours, zone: zoneData, scooter: () => wayOfKind(REG.id, when, 'scooter'),
     hour: () => hourId.v, year: () => year(), doorOpen: it => insideOpen(it, when), fade: fadeThen, getIn: () => getIn(), worldHour: () => worldHour(),
     onMode(m) { if (m === 'inside') { $('arrive').classList.remove('on'); here = (walker.it && walker.it.of) || here; } setView(m); woke = performance.now(); panel.refresh(); },
   });
@@ -315,6 +315,7 @@ async function start(world) {
   function minis() {
     const atWheel = view === 'cabin' || view === 'road', R = drive.route, moving = R && running && st.phase === 'driving';
     $('f-car').hidden = !(view === 'foot' && myCar.visible); $('f-out').hidden = view !== 'inside';
+    { const rd = walker.rideable(); $('f-ride').hidden = !(view === 'foot' && rd); if (rd) $('f-ride').textContent = rd.on ? 'Đi bộ' : 'Scooter'; }   // (run 10: on and off the scooter, out in the walk zone with a scooter of his on the date)
     $('f-down').hidden = !(atWheel && carNow() && !(moving && st.v > 0.3) && !document.documentElement.classList.contains('intro'));
     $('b-ff').hidden = $('b-marks').hidden = !(atWheel && moving);
     if ($('b-ff').hidden) closeMarks();
@@ -386,7 +387,7 @@ async function start(world) {
     if (R.park && !already) fadeThen(() => { if (drive.route === R && st.phase === 'arrived') { toFoot(R.park); writeAt(); } });   // (unless another route was taken meanwhile)
     const w = R.park && walker.walkAt(R.park.eye[0], R.park.eye[1]), doors = w ? walker.doorsNear(R.park.eye[0], R.park.eye[1], 120) : [];
     $('arrive-t').textContent = (R.home && info.toPlace === 'anza-20606' ? 'Về tới ' : 'Đã tới ') + (p ? p.short : R.to.split(' · ')[0]);
-    $('arrive-b').textContent = (R.note ? R.note + ' ' : '') + (w ? 'Ở đây đi bộ được: kéo để nhìn quanh, chạm xuống đất để đi tới' + (doors.length ? '; chấm sáng trên cửa là lối vào. ' : '. ') : '') + (R.park ? 'Chạm vào xe để lên lại.' : '');
+    $('arrive-b').textContent = (R.note ? R.note + ' ' : '') + (w ? 'Ở đây đi bộ được: kéo để nhìn quanh, bấm vào chỗ muốn tới' + (doors.length ? '; chấm sáng trên cửa là lối vào. ' : '. ') : '') + (R.park ? 'Chạm vào xe để lên lại.' : '');
     $('arrive').classList.add('on'); panel.refresh();
   }
 
@@ -408,6 +409,7 @@ async function start(world) {
   $('go-again').addEventListener('click', () => { const R = drive.route; if (R) driveRoute(R.id); });
   $('b-skip').addEventListener('click', skip);
   $('f-car').addEventListener('click', getIn); $('f-out').addEventListener('click', () => walker.leave());
+  $('f-ride').addEventListener('click', () => { walker.ride(!(walker.rideable() || {}).on); minis(); hud(true); });
   $('arrive').querySelector('.slip').addEventListener('pointerdown', e => { if (walker.mode === 'foot' && walker.state().walk && !e.target.closest('button, a')) $('arrive').classList.remove('on'); });   // (on foot the slip lies where the left thumb walks: a touch puts it away)
   addEventListener('keydown', e => { if (e.target.closest && e.target.closest('input, select')) return; if (walker.mode) { woke = performance.now(); return; }   /* (on foot the keys are the walker's) */ keys.add(e.key.toLowerCase()); if (e.key === 'v') setView(view === 'cabin' ? 'road' : 'cabin'); if (e.key === 't') setAuto(!st.auto); if (e.key === 'm') unit.open(!unit.state.open, 'music'); woke = performance.now(); });
   addEventListener('keyup', e => keys.delete(e.key.toLowerCase()));
