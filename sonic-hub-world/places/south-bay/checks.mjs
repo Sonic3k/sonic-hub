@@ -654,6 +654,39 @@ const footHelpers = () => {
       Z.ground.map(([x, z, y, fr]) => `(${x}, ${z}) ${y} m${fr ? '' : ' (the zone shut there: the site\'s own)'}`).join(' · '));
     ok('walk zone: the tiles round him are in place where the walk ends (they stream as for the car)', Z.settled, Z.settled ? 'settled' : 'NOT settled');
     ok('walk zone: at its edge he is held, unseen, inside it', Z.edge.every(e => e[4]), Z.edge.map(([x, z, ex, ez, held]) => `from (${x}, ${z}) out: stopped at (${ex}, ${ez}), ${held ? 'inside all the way' : 'OUT of it'}`).join(' · '));
+    /* (run 10, part 3) THE SCOOTER: out in the zone, one control ("Scooter" / "Đi bộ", the atlas's way `scooter` — its
+       speed and times are data); on it the same ways at 40 km/h, ridden with the key held and steered leg by leg, braking
+       before each turn; never into an outline, never out of the zone; the line says what he is on, in his words. Not up
+       on a site's floor or its steps (the court of the Amie house: no control); off it again with the same control. */
+    const SC = await page.evaluate(async legs => {
+      const W = window.__world, T = window.__t, el = document.getElementById('f-ride'), say = () => document.getElementById('say').textContent, out = { legs: [], trace: [], vmax: 0 };
+      W.footTo(4262.6, 8953.0, 0, -4); await T.settle(); W.step(1 / 60); out.court = { shown: !el.hidden };   // (on the Amie court, a metre up)
+      W.footTo(legs[0][1][0], legs[0][1][1], 270, -4); W.step(1 / 60); W.step(1 / 60);
+      out.before = { shown: !el.hidden, text: el.textContent, say: say(), way: (W.atlas().ways.find(w => w.kind === 'scooter') || {}).id || null };
+      el.click(); W.step(1 / 60); out.on = { text: el.textContent, say: say(), riding: W.walker().cam && document.getElementById('f-ride').textContent };
+      for (const [name, from, to] of legs) {
+        let p = T.at(); const h = Math.atan2(to[0] - p[0], -(to[1] - p[2])) * 180 / Math.PI; W.walker().setPose(p[0], p[1], p[2], h, -4); el.textContent === 'Đi bộ' || el.click();
+        let best = 1e9, n = 0, held = true; T.key('KeyW', true);
+        while (n++ < 60 * 400) {
+          W.step(1 / 60); const q = T.at(), d = Math.hypot(q[0] - to[0], q[2] - to[1]), v = (W.foot().riding || {}).v || 0; out.vmax = Math.max(out.vmax, v);
+          if (n % 6 === 0) out.trace.push([+q[0].toFixed(2), +q[2].toFixed(2), W.zoneHas(q[0], q[2])]);
+          if (held && d < v * v / (2 * 6.0) + 0.8) { T.key('KeyW', false); T.key('KeyS', true); held = false; }
+          if (!held && v < 0.05) break; if (held && d > best + 3) break; best = Math.min(best, d);
+        }
+        T.key('KeyW', false); T.key('KeyS', false); W.step(1 / 60); const e = T.at();
+        out.legs.push([name, +Math.hypot(e[0] - to[0], e[2] - to[1]).toFixed(2), +(n / 60).toFixed(1)]);
+      }
+      el.click(); W.step(1 / 60); out.off = { text: el.textContent, say: say() };
+      return out;
+    }, legs.slice(0, 6).map((l, i) => (i === 0 ? ['from the drive\'s mouth out across Amie\'s walk', [4235.0, 8921.2], l[2]] : l)));
+    const sp = []; let sl = null; for (const q of SC.trace) if (!sl || Math.hypot(q[0] - sl[0], q[1] - sl[1]) >= 1) { sp.push(q); sl = q; }
+    const sIn = sp.filter(q => inside(q) >= 0), sOut = sp.filter(q => !q[2]);
+    ok('scooter: out in the walk zone one control gets him on it — "Scooter", then "Đi bộ" to get off — its way in the atlas; not on the Amie court a metre up', SC.before.shown && SC.before.text === 'Scooter' && SC.on.text === 'Đi bộ' && SC.off.text === 'Scooter' && SC.before.way === 'scooter' && !SC.court.shown,
+      `on the street: "${SC.before.text}" → "${SC.on.text}" → "${SC.off.text}"; the atlas's way: ${SC.before.way}; on the court: ${SC.court.shown ? 'SHOWN' : 'not shown'}`);
+    ok('scooter: on it the same ways at 40 km/h, out of the drive to Garnet, across Amie, down to Emerald, west past Hawthorne to the Anza alley', SC.legs.every(([, d]) => d < 3.0) && Math.abs(SC.vmax * 3.6 - 40) < 1,
+      `top speed ${(SC.vmax * 3.6).toFixed(1)} km/h; ` + SC.legs.map(([n, d, t]) => `${n}: ${d < 3 ? 'there' : 'STOPPED ' + d + ' m off'} in ${t} s`).join(' · '));
+    ok('scooter: never into a building\'s outline, never out of the zone (every metre)', sIn.length === 0 && sOut.length === 0 && sp.length > 1200, `${sp.length} points; in an outline ${sIn.length}, out of the zone ${sOut.length}`);
+    ok('the line says how he goes, in his words and no more: "Đi bộ · bấm vào chỗ muốn tới", on the scooter "Scooter · bấm vào chỗ muốn tới"', SC.before.say === 'Đi bộ · bấm vào chỗ muốn tới' && SC.on.say === 'Scooter · bấm vào chỗ muốn tới' && SC.off.say === 'Đi bộ · bấm vào chỗ muốn tới', `"${SC.before.say}" · "${SC.on.say}" · "${SC.off.say}"`);
   }
   /* the doors */
   for (const d of W0.doors) {
