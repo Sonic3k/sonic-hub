@@ -38,8 +38,8 @@ const SET = {
     lean: 0.25,                 // a surface turned from the sun lies in its own shadow: its shadow is read this many metres out along its normal,
                                 // so that it is so for certain (read at the surface itself, it came out lit and unlit in stripes: a carport's ceiling)
     shade: '#d8cbf3',           // the light of the sky and of the surroundings leans toward this colour (its hue only: no brighter, no darker)
-    sheen: 0.025,               // what a surface's sheen gave back of its surroundings (about this much: a dielectric's, more at a slant) stays, flat and in
-                                // the surroundings' colour, not in the surface's: a black dashboard or a black car stays a dark grey under the sky,
+    sheen: 0.025,               // what a surface's sheen gave back of the light on it (about this much: a dielectric's, more at a slant) stays, flat,
+                                // as a share of the light added to its colour: a black dashboard or a black car stays a dark grey in the light,
                                 // not a hole. A coat (car paint, glass: clearcoat) adds 0.04 of its own; a metal has its colour already
     soft: 1.25,                 // surfaces that repeat (carpet, wood, plaster) read from a smaller copy of their picture: less grain
                                 // (as many levels down as this, counted on a screen of ordinary pixels)
@@ -192,8 +192,8 @@ uniform float uSoft, uSheen; uniform vec3 uEnvTint; uniform sampler2D uEnv;
 #define CUBEUV_MAX_MIP ${top.toFixed(1)}
 #include <cube_uv_reflection_fragment>`)
       .replace('#include <map_fragment>', '#ifdef USE_MAP\n\tdiffuseColor *= texture2D( map, vMapUv, uSoft );\n#endif')
-      .replace('#include <lights_fragment_maps>', '#include <lights_fragment_maps>\n\tvec3 envLight = PI * textureCubeUV( uEnv, inverseTransformDirection( geometryNormal, viewMatrix ), 1.0 ).rgb * uEnvTint;\n\tirradiance += envLight;')
-      .replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\n\treflectedLight.indirectDiffuse += uSheen * envLight;');
+      .replace('#include <alphamap_fragment>', 'diffuseColor.rgb += uSheen * ( 1.0 - diffuseColor.rgb );\n#include <alphamap_fragment>')
+      .replace('#include <lights_fragment_maps>', '#include <lights_fragment_maps>\n\tirradiance += PI * textureCubeUV( uEnv, inverseTransformDirection( geometryNormal, viewMatrix ), 1.0 ).rgb * uEnvTint;');
   }
 
   /** the toon material that stands in for a lit one: the same colours (the very objects) and pictures, three steps of light */
