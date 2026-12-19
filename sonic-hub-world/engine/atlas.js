@@ -151,7 +151,7 @@ export function sayWay(w) {
 }
 /** the lines of "Lúc khác" about the ways: one per way his then other than on foot, or that there is none */
 export function sayWays(regionId, when, A = ATLAS) {
-  const ws = waysAt(regionId, when, A).filter(w => w.kind !== 'foot');
+  const ws = waysAt(regionId, when, A).filter(w => w.kind !== 'foot' && w.kind !== 'scooter');   // (run 10: the scooter is his feet made fast, out in the walk zone: not a way of its own here)
   return ws.length ? ws.map(sayWay) : ['Lúc này chưa có xe: đi bộ'];
 }
 /** "3,2 km" · "450 m" */
