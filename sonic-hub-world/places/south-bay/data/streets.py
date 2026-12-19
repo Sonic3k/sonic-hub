@@ -77,7 +77,7 @@ QUIET = ('residential', 'living_street', 'unclassified')
 NOKERB = ('motorway', 'motorway_link', 'trunk_link')
 STREET, STREET_BOX, GUTTER, WALK, LAWN, APRON, MEDIAN, MEDIAN_GREEN, MEDIAN_MULCH = range(9)    # bands and outlines
 PAINT_ROWS = []                                        # (run 4, sides) frontage_seen.json `paint` rows a junction's paint reads — `stop` (a limit line's place, its lanes, the word's distance), `figure` (an arrow, the word STOP), `mark` (a line) — set by world.py before layout
-STRIP_KIND = {'grass': LAWN, 'grasses': 9, 'earth': 10, 'red pavers': 11, 'dry grass': 12, 'paved': 13}   # (run 5: 13 the strip paved as the walk is — the walk at the kerb, tree wells in it)   # (run 4, sides) what a strip between kerb and walk is (a walks row's strip_kind): the tiles' `ks` kind — tilework.js draws each
+STRIP_KIND = {'grass': LAWN, 'grasses': 9, 'earth': 10, 'red pavers': 11, 'dry grass': 12, 'paved': 13, 'slabs': 14}   # (run 9: 14 grass with white stepping slabs laid slantwise)   # (run 5: 13 the strip paved as the walk is — the walk at the kerb, tree wells in it)   # (run 4, sides) what a strip between kerb and walk is (a walks row's strip_kind): the tiles' `ks` kind — tilework.js draws each
 STRIP_NAMES = {v: k for k, v in STRIP_KIND.items()}
 def proj_span(r, a, b):
     """(run 4) the part of road r's line between the projections of points a and b: (from, to) along it"""
@@ -1792,7 +1792,7 @@ def layout(W, roads, service, drives=(), median_w=None, islands=None, crosswalks
                     gs = (r.get('strip') or {}).get(s, 0.0)
                     if not low and gs > 0 and len(bands) and bsrc[-1] == ri:          # (round 9, sides) the grass strip, from the kerb gs m in, laid on the walk's strip (the apron across a drive is concrete through it)
                         sk = (r.get('strip_kind') or {}).get(s)                        # (run 4: its kind, and where along it another — each piece its own)
-                        zones = [(a_, b_, STRIP_KIND[k_]) for (a_, b_), k_ in ((proj_span(r, f_, t_), k_) for f_, t_, k_ in (sk[1] if sk else ())) if b_ - a_ > 0.3]
+                        zones = [(a_, b_, STRIP_KIND[k_.split('/')[0]] + (32 if k_.endswith('/round') else 0)) for (a_, b_), k_ in ((proj_span(r, f_, t_), k_) for f_, t_, k_ in (sk[1] if sk else ())) if b_ - a_ > 0.3]
                         for q0, q1, _ in pieces(p0, p1, [(a_, b_) for a_, b_, _ in zones]):
                             kd = next((k_ for a_, b_, k_ in zones if a_ <= (q0 + q1) / 2 <= b_), STRIP_KIND[sk[0]] if sk else LAWN)
                             nb = len(bands); band(LAWN, r, q0, q1, lambda d: s * hws(r, d, s), lambda d: s * (hws(r, d, s) + gs), flip=s < 0)
@@ -2062,7 +2062,7 @@ def layout(W, roads, service, drives=(), median_w=None, islands=None, crosswalks
             if len(run) > 1: kept.append((kd, run))
         PARKWAYS[:] = kept; audit['grass strips m'] = round(sum(lens([(p[2], p[3]) for p in q])[-1] for _, q in kept), 1)
         for kd, q in kept:
-            if kd != LAWN: audit['strips between kerb and walk, not grass (%s) m' % STRIP_NAMES[kd]] += round(lens([(p[2], p[3]) for p in q])[-1], 1)
+            if kd != LAWN: audit['strips between kerb and walk, not grass (%s) m' % (STRIP_NAMES[kd & 31] + (', round ends' if kd & 32 else ''))] += round(lens([(p[2], p[3]) for p in q])[-1], 1)
     return dict(bands=RW['bands'], polys=polys, parkways=PARKWAYS, corners=RW['corners'], walks=RW['walks'], marks=marks, figures=RW['figures'], poles=poles, signs=signs, medians=medians, junctions=junctions, jat=jat, legat=legat, sides=sides, msrc=msrc, audit=audit, use=use, hwf=hwf, steps=steps, car_clear=RW['car_clear'], on_bed=on_bed, bedless=bedless)
 
 def stretch_audit(roads, jnode_of):

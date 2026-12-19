@@ -40,13 +40,14 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 SEEN = json.load(open(os.path.join(HERE, 'frontage_seen.json')))
 SIDES_ON = os.environ.get('SIDES_ROWS', '1') == '1'
 POLE_KIND = {'one crossarm': 2, 'two crossarms': 4}                     # (run 4, sides) a `poles` row's kind (the tiles' `pw` kinds: tilework.js)
-THING_KIND = {'parking sign': 0, 'speed limit': 1, 'hydrant': 2, 'cabinet': 3, 'mailbox': 4, 'name board': 5, 'pedestal': 6, 'pole sign': 7, 'street light': 8, 'pier': 9, 'monument': 10, 'kerb inlet': 11, 'chimney': 12, 'screen': 13}   # (run 4, sides) a `things` row's kind (the tiles' `sk`: tilework.js)
-THING_R = {'parking sign': 0.05, 'speed limit': 0.05, 'hydrant': 0.2, 'cabinet': 0.5, 'mailbox': 0.3, 'name board': 0.2, 'pedestal': 0.2, 'pole sign': 0.15, 'street light': 0.15, 'pier': 0.25, 'monument': 0.3, 'kerb inlet': 0.0, 'chimney': 0.0, 'screen': 0.0}   # (… the room each needs: the clearance tests' radius, m)
-THING_COL = [None, 'grey-green', 'pale', 'white', 'blue', 'cream', 'dark', 'grey', 'sea green', 'tan brick', 'tan block', 'brick red', 'brown tan', 'tan stone', 'tan stucco', 'grey siding', 'dark brown wood']   # (… and its colour: tilework.js SKCOL, the same order; shades GUESSED from the words)
+THING_KIND = {'parking sign': 0, 'speed limit': 1, 'hydrant': 2, 'cabinet': 3, 'mailbox': 4, 'name board': 5, 'pedestal': 6, 'pole sign': 7, 'street light': 8, 'pier': 9, 'monument': 10, 'kerb inlet': 11, 'chimney': 12, 'screen': 13, 'wall text': 14, 'disc': 15, 'cover': 16, 'bollard': 17, 'name post': 18, 'warning sign': 19, 'arbor': 20, 'dormer': 21}   # (run 4, sides) a `things` row's kind (the tiles' `sk`: tilework.js)
+THING_R = {'parking sign': 0.05, 'speed limit': 0.05, 'hydrant': 0.2, 'cabinet': 0.5, 'mailbox': 0.3, 'name board': 0.2, 'pedestal': 0.2, 'pole sign': 0.15, 'street light': 0.15, 'pier': 0.25, 'monument': 0.3, 'kerb inlet': 0.0, 'chimney': 0.0, 'screen': 0.0, 'wall text': 0.0, 'disc': 0.0, 'cover': 0.0, 'bollard': 0.1, 'name post': 0.05, 'warning sign': 0.05, 'arbor': 0.4, 'dormer': 0.0}   # (… the room each needs: the clearance tests' radius, m)
+THING_COL = [None, 'grey-green', 'pale', 'white', 'blue', 'cream', 'dark', 'grey', 'sea green', 'tan brick', 'tan block', 'brick red', 'brown tan', 'tan stone', 'tan stucco', 'grey siding', 'dark brown wood', 'yellow', 'street green']   # (… and its colour: tilework.js SKCOL, the same order; shades GUESSED from the words)
 CLOSE_KIND = {'block wall': 0, 'chain link': 1, 'steel pickets': 2, 'board fence': 3, 'hedge': 4, 'ivy wall': 5, 'white pickets': 6, 'stucco wall': 7, 'split-face wall': 8, 'breeze block': 9, 'cable rail': 10, 'screened chain link': 11}   # (run 4, sides) what a `closes` row may be (the tiles' `bl` kinds: tilework.js)
 CLOSE_COL = [None, 'tan stucco', 'pinkish tan', 'black', 'white', 'light tan wood', 'dark brown wood', 'cream', 'brick red', 'tan block', 'pale teal', 'red-tipped', 'dark green', 'pinkish tan stucco', 'slate blue']   # (… and its colour: tilework.js CLOSE_COL, the same order; shades GUESSED from the words)
 PART_BIT = {'carports': 64, 'stair': 128, 'canopy': 256, 'ramp': 512}
 MAKE_BIT = {'garages': 1, 'board band': 2, 'two bands': 4, 'battens': 8, 'stone panels': 16, 'brick arches': 32, 'canopies': 64, 'portico': 128, 'eave': 256, 'ridge across': 512, 'deck rail': 1024, 'stairs': 2048, 'ramp at': 4096, 'metal panels': 8192, 'tall mansard': 16384, 'wood panel': 32768, 'recessed balconies': 65536, 'craftsman porch': 131072, 'tile skirt': 262144, 'glass wall': 524288, 'siding': 1048576, 'solar': 2097152, 'three-colour panels': 4194304}
+LOT_GROUND = {'lawn': 1, 'bed': 3, 'paving': 2, 'asphalt': 0, 'gravel': 7, 'salmon paving': 8, 'white rock': 9}   # (run 9: a lot's ground SEEN — the tiles' `a` kinds: 0 asphalt 1 green 2 concrete 3 bare 7 pale gravel 8 salmon paving 9 white rock)
 PITCHED = ('hipped', 'gabled', 'skillion', 'pyramidal')                # (run 5: a row's pitched roof gets its eave — the conductor 18:08: "with an eave overhang of about 0.5 m")
 EAVE_M = 0.5   # (run 4, sides) a front's MAKE a building's row may name — one builder each in tilework.js, reused by every row that names it (bx[17]; its numbers bx[18–23])   # (round 9, sides) a building's front parts a row may name (tile bx flags; tilework.js draws them)                 # (round 9, sides) 0: the rows added in round 9 left out
 LAT0, LON0 = 33.92290, -118.39500
@@ -344,7 +345,8 @@ class Frontage:
         if row.get('door') is False: r['no_door'] = True                                # (run 5: no door at the front — a garage range's)
         if row.get('faces'): r['faces'] = row['faces']
         if row.get('pitch'): r['pitch_deg'] = float(row['pitch'])                     # (run 8b: the roof's pitch SEEN, degrees)
-        if row.get('chimneys') or row.get('screen'): r['parts_seen'] = {'chimneys': row.get('chimneys', ()), 'screen': row.get('screen')}   # (run 8: chimneys and a screen a row gives — frontage.py building_parts)
+        if row.get('chimneys') or row.get('screen') or row.get('wall_text') or row.get('discs') or row.get('dormers'): r['parts_seen'] = {'chimneys': row.get('chimneys', ()), 'screen': row.get('screen'), 'wall_text': row.get('wall_text', ()), 'discs': row.get('discs', ()), 'dormers': row.get('dormers', ())}   # (run 9: + plain text and round discs on a face, dormers on a slope)
+        if row.get('skirt'): r['skirt'] = row['skirt']                                 # (run 9: a tile skirt's depth per side {w, e, n, s} m)   # (run 8: chimneys and a screen a row gives — frontage.py building_parts)
         if row.get('make') or row.get('roof') in PITCHED or row.get('solar'):                              # (run 4: the front's make and its numbers: accent colours, a count, an eave's overhang, a place on another face; run 5: a pitched roof's eave)
             r['make'] = sum(MAKE_BIT[m] for m in row.get('make', ()) if m in MAKE_BIT) | (4096 if row.get('ramp_at') else 0) | (256 if row.get('roof') in PITCHED else 0) | (MAKE_BIT['solar'] if row.get('solar') else 0)
             r['accent'] = col(row['accent']) if row.get('accent') else -1; r['accent2'] = col(row['accent2']) if row.get('accent2') else -1
@@ -501,7 +503,8 @@ class Frontage:
                                 d_ = math.hypot(a_[0] + (b_[0] - a_[0]) * t_ - r['ramp_at'][0], a_[1] + (b_[1] - a_[1]) * t_ - r['ramp_at'][1])
                                 if best_ is None or d_ < best_[0]: best_ = (d_, i_, t_ * L_)
                             re_, rs_ = best_[1], int(round(best_[2] * 10))
-                        bx[-1:-1] = [r['make'], r['accent'], r['accent2'], re_, rs_, int(round(r['eave_m'] * 10)), r['make_n']]
+                        sk_ = r.get('skirt') or {}; dm_ = lambda k_: max(0, min(99, int(round(float(sk_.get(k_, r['eave_m'])) * 10))))
+                        bx[-1:-1] = [r['make'], r['accent'], r['accent2'], re_, rs_, int(round(r['eave_m'] * 10)), r['make_n'], ((dm_('w') * 100 + dm_('e')) * 100 + dm_('n')) * 100 + dm_('s') if sk_ else 0]   # (run 9: a tile skirt's depth per side, dm, packed w e n s; 0: the eave's all round)
                     r['front'] = fe
                     bs = self.boards(r) if r['kind'] not in (0, 9, 14, 8) else []       # (a home's name is no board; a canopy carries none)
                     if bs:
@@ -539,7 +542,7 @@ class Frontage:
                 if w_: bad += 1; badc += incor(x, z); miss('pole %d' % q[0], x, z, w_)
             for q in t.get('sk', []):                                            # (run 4, sides) a row's small things, by the same test
                 x, z = ox + q[1] / 10, oz + q[2] / 10
-                if q[0] in (THING_KIND['kerb inlet'], THING_KIND['chimney'], THING_KIND['screen']): continue   # (run 7: in the kerb's face by its nature; run 8: a building's own parts)
+                if q[0] in (THING_KIND['kerb inlet'], THING_KIND['chimney'], THING_KIND['screen'], THING_KIND['wall text'], THING_KIND['disc'], THING_KIND['cover'], THING_KIND['dormer']): continue   # (run 7: in the kerb's face by its nature; run 8: a building's own parts)
                 w_ = G.why(x, z, list(THING_R.values())[q[0]])
                 if w_: bad += 1; badc += incor(x, z); miss('small thing %d' % q[0], x, z, w_)
             for q in t.get('bs', []):
@@ -712,7 +715,7 @@ class Frontage:
             A['wire spans · map'] += 1; A['wire spans · corridor'] += incor(mx, mz)
         # (run 4, sides) the small things a row stands where they were SEEN (`things`): a sign's post, a hydrant, a cabinet, a mailbox, a name board
         for q in (SEEN.get('things', ()) if SIDES_ON else ()):
-            r_ = THING_R[q['kind']]; x2, z2, why = (q['at'][0], q['at'][1], None) if q['kind'] == 'kerb inlet' else G.settle(q['at'][0], q['at'][1], r_ + 0.05)   # (run 7: a kerb inlet is the kerb's own: where the row says)
+            r_ = THING_R[q['kind']]; x2, z2, why = (q['at'][0], q['at'][1], None) if q['kind'] in ('kerb inlet', 'cover') else G.settle(q['at'][0], q['at'][1], r_ + 0.05)   # (run 9: a cover lies in the roadway or the walk by its nature)   # (run 7: a kerb inlet is the kerb's own: where the row says)
             if why: A['small things a row stands: no room near their point (left out) · map'] += 1; continue
             if math.hypot(x2 - q['at'][0], z2 - q['at'][1]) > 0.05: A['small things a row stands: moved clear of the roadway or the walk · map'] += 1
             ij, t = tile(x2, z2)
@@ -834,9 +837,9 @@ class Frontage:
             parts = []
             if bed > 0: parts.append((quad(0, L, 0, bed), 3))
             rest = quad(0, L, bed, d) if bed < d else None
-            gk = {'lawn': 1, 'bed': 3, 'paving': 2}.get(row.get('ground', 'lawn'), 1)
+            gk = LOT_GROUND.get(row.get('ground', 'lawn'), 1)
             if rest is not None and row.get('ground_at'):                              # (run 4: another ground along part of the front — a paved court beside a lawn — between two seen places)
-                zs = sorted((min(fr(f_), fr(t_)) * L, max(fr(f_), fr(t_)) * L, {'lawn': 1, 'bed': 3, 'paving': 2}[g_]) for f_, t_, g_ in row['ground_at'])
+                zs = sorted((min(fr(f_), fr(t_)) * L, max(fr(f_), fr(t_)) * L, LOT_GROUND[g_]) for f_, t_, g_ in row['ground_at'])
                 s_ = 0.0
                 for z0, z1, g_ in zs:
                     if z0 - s_ > 0.05: parts.append((quad(s_, z0, bed, d), gk))
@@ -867,17 +870,36 @@ class Frontage:
         """(run 8, sides) the parts a building row gives that stand on its walls: `chimneys` [{at [x, z] on the face, w, d m on
         plan, rise m above the walls' top, colour}] and a `screen` {from, to (points on the face), h m, colour, gate (a dark
         gate under it, m wide)} — the tiles' small things kind 12 and 13 (tilework.js), one builder each for any row"""
+        fam = {}                                                                 # (run 9) a row cut into pieces gives each body the same parts: a part belongs to ONE body, the one of its building nearest its point (else a chimney came twice, once at each body's height)
+        for r in self.rows:
+            if r.get('parts_seen') and r.get('built'): fam.setdefault(str(r['id']).split('#')[0], []).append(r)
+        def mine(r, p):
+            b_ = fam[str(r['id']).split('#')[0]]
+            return len(b_) == 1 or min(b_, key=lambda o: o['g'].distance(SPoint(p[0], p[1]))) is r
         for r in self.rows:
             ps = r.get('parts_seen')
             if not ps or not r.get('built'): continue
             h = r.get('h_seen') or r.get('h_row') or r['h']
             for c in ps['chimneys'] or ():
+                if not mine(r, c['at']): continue
                 x, z = c['at']; i, j = int(math.floor(x / T)), int(math.floor(z / T)); t = tiles.get((i, j))
                 if t is None: continue
                 t.setdefault('sk', []).append([THING_KIND['chimney'], int(round((x - i * T) * 10)), int(round((z - j * T) * 10)), 0, int(round((h + float(c.get('rise', 1.5))) * 100)), int(round(float(c.get('w', 0.9)) * 100)), '%d' % int(round(float(c.get('d', 0.6)) * 100)), THING_COL.index(c.get('colour'))])
                 A['building parts a row gives: chimneys · map'] += 1
+            def put_(kind, x, z, fa, hcm, wcm, txt, col):
+                i, j = int(math.floor(x / T)), int(math.floor(z / T)); t = tiles.get((i, j))
+                if t is not None: t.setdefault('sk', []).append([THING_KIND[kind], int(round((x - i * T) * 10)), int(round((z - j * T) * 10)), int(round(fa)), int(round(hcm)), int(round(wcm)), txt, THING_COL.index(col)]); A['building parts a row gives: %s · map' % kind] += 1
+            for w_ in ps.get('wall_text') or ():                                 # (run 9) plain letters on a face: `at` on the face, `facing` the face's outward way (deg), `y` m up, `size` m, `colour`
+                if not mine(r, w_['at']): continue
+                put_('wall text', w_['at'][0], w_['at'][1], w_.get('facing', 0), float(w_.get('y', 3.0)) * 100, float(w_.get('size', 0.4)) * 100, '|'.join(plain_text(l_) for l_ in w_['text'].split('|')), w_.get('colour'))
+            for d_ in ps.get('discs') or ():                                     # (run 9) a round disc on a face (a round window, a vent, a name plate): `at`, `facing`, `y`, `r`, `colour`
+                if not mine(r, d_['at']): continue
+                put_('disc', d_['at'][0], d_['at'][1], d_.get('facing', 0), float(d_.get('y', 3.0)) * 100, float(d_.get('r', 0.35)) * 200, '', d_.get('colour'))
+            for d_ in ps.get('dormers') or ():                                   # (run 9) a small gabled dormer on a slope: `at` (its foot on the slope), `facing` (down the slope), `w` m; it stands from the walls' top
+                if not mine(r, d_['at']): continue
+                put_('dormer', d_['at'][0], d_['at'][1], d_.get('facing', 90), (h + float(d_.get('up', 0.4))) * 100, float(d_.get('w', 1.4)) * 100, '', d_.get('colour'))
             sc = ps.get('screen')
-            if sc:
+            if sc and mine(r, ((sc['from'][0] + sc['to'][0]) / 2, (sc['from'][1] + sc['to'][1]) / 2)):
                 (ax, az), (bx, bz) = sc['from'], sc['to']; x, z = (ax + bx) / 2, (az + bz) / 2; i, j = int(math.floor(x / T)), int(math.floor(z / T)); t = tiles.get((i, j))
                 if t is None: continue
                 t.setdefault('sk', []).append([THING_KIND['screen'], int(round((x - i * T) * 10)), int(round((z - j * T) * 10)), int(round(math.degrees(math.atan2(bz - az, bx - ax)))), int(round(float(sc['h']) * 100)), int(round(math.hypot(bx - ax, bz - az) * 100)), '%d' % int(round(float(sc.get('gate', 0)) * 100)), THING_COL.index(sc.get('colour'))])

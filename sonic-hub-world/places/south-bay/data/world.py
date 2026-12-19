@@ -1732,11 +1732,11 @@ def build(W, bounds):
         return on
     if SHEET[1] is None:
         for court, sf in DRIVE_COURTS:                                                 # (run 8b, sides) a court a drives row saw paved: an area of its surface (tiles `a` kind 5, under the ways)
-            if sf == 'brick pavers': area('a', [5], [tuple(q) for q in court]); counts['courts paved as a row says'] += 1
+            if sf in ('brick pavers', 'red pavers', 'concrete'): area('a', [{'brick pavers': 5, 'red pavers': 6, 'concrete': 2}[sf]], [tuple(q) for q in court]); counts['courts paved as a row says'] += 1   # (run 9: concrete courts, tiles `a` kind 2)   # (run 9: red brick pavers, tiles `a` kind 6)
     for sv in service:
         if sv['esa']: continue
         pv = DRIVE_SURFACE.get(str(sv['id'])) or next((sf for (bx0, bx1, bz0, bz1), sf in DRIVE_PAVE_BOX if all(bx0 <= x_ <= bx1 and bz0 <= z_ <= bz1 for x_, z_ in sv['p'])), None)
-        lines('r', [int(round(sv['hw'] * 10)), 3 if pv == 'brick pavers' else 1], rdp(sv['p'], 0.3)); counts['service'] += 1; counts['drives paved as a row says'] += 1 if pv else 0
+        lines('r', [int(round(sv['hw'] * 10)), 3 if pv == 'brick pavers' else 4 if pv == 'red pavers' else 5 if pv == 'concrete' else 1], rdp(sv['p'], 0.3)); counts['service'] += 1; counts['drives paved as a row says'] += 1 if pv else 0
         if sv['kind'] != 'parking_aisle' or sv['id'] in SITE_AISLES: continue
         # stalls on both sides of a lot's aisle, nose in; a little over half of them taken (a working morning)
         p = sv['p']; cl = lens(p)
@@ -3221,8 +3221,8 @@ STREET_TREES_NONE = []                                                          
 for _q in SIDES.get('street_trees', ()):
     if SIDES_ON and _q.get('none'): STREET_TREES_NONE.append((_q['street'], tuple(_q['box']), _q.get('side'))); continue
     if SIDES_ON: STREET_TREES.setdefault(_q['street'], []).append((tuple(_q['box']) if _q.get('box') else (None, None, None, None), _q.get('side'), _q))
-TREE_KINDS = {'fig': 0, 'round': 1, 'gum': 2, 'upright': 3, 'cypress': 4, 'flowering': 5, 'pine': 6, 'umbrella': 7, 'lollipop': 8, 'glossy': 9, 'weeping': 10, 'pollard': 11}   # (the forms a row may name: engine/plants.js TREE_KINDS)
-TREE_UNIT_H = {0: 2.14, 1: 2.9, 2: 5.1, 3: 3.4, 4: 4.4, 5: 1.9, 6: 5.0, 7: 2.2, 8: 3.33, 9: 2.4, 10: 2.6, 11: 2.0}   # (run 4, sides) each form's height in units of its crown's radius (engine/plants.js UNIT): a row's height h → the tiles' size h / this
+TREE_KINDS = {'fig': 0, 'round': 1, 'gum': 2, 'upright': 3, 'cypress': 4, 'flowering': 5, 'pine': 6, 'umbrella': 7, 'lollipop': 8, 'glossy': 9, 'weeping': 10, 'pollard': 11, 'shrub': 12}   # (the forms a row may name: engine/plants.js TREE_KINDS)
+TREE_UNIT_H = {0: 2.14, 1: 2.9, 2: 5.1, 3: 3.4, 4: 4.4, 5: 1.9, 6: 5.0, 7: 2.2, 8: 3.33, 9: 2.4, 10: 2.6, 11: 2.0, 12: 2.0}   # (run 4, sides) each form's height in units of its crown's radius (engine/plants.js UNIT): a row's height h → the tiles' size h / this
 TREE_TINTS = {'dark glossy': 6, 'dark': 7}                                          # (run 4, sides) a tree row's own crown tint (tiles.js TREE_TINT 6, 7)
 PALM_KINDS = {'palm': 0, 'fan palm': 0, 'queen palm': 1}                            # (run 4, sides) the palms' forms (engine/plants.js PALM_KINDS)
 TREES_ROWS = [q for q in SIDES.get('trees', ()) if SIDES_ON]                       # (run 4, sides) frontage_seen.json `trees`: a tree or palm of a lot, by kind, place and height, each with its source — it stands where the row says
@@ -3250,7 +3250,9 @@ for _q in SIDES.get('drives', ()):                                              
     if _q.get('surface') and _q.get('box'): DRIVE_PAVE_BOX.append((tuple(_q['box']), _q['surface']))   # (run 8b) every service way of a lot's box in that surface
     if _q.get('surface') and _q.get('court'): DRIVE_COURTS.append((_q['court'], _q['surface']))        # (run 8b) … and a court seen paved (tiles `a` kind 5)
     if _q.get('way') and _q.get('surface'): DRIVE_SURFACE[str(_q['way'])] = _q['surface']   # (run 8, sides) a drive's paving SEEN: the way drawn in it (tiles `r` kind 3: brick pavers — tilework.js)
+    if _q.get('way') and _q.get('way_w'): SERVICE_HW[str(_q['way'])] = float(_q['way_w']) / 2   # (run 9) the drive's own width SEEN (m): the service way laid that wide, not by its kind's default
     if _q.get('way') and not _q.get('width'): continue
+    if not _q.get('way') and not _q.get('at'): continue                            # (run 9: a row that only paves a court)
     if _q.get('way'):
         DRIVE_W[_q['way']] = _q['width']
         for _k, (_n, _p, _w) in enumerate(DRIVES):                                 # (… and a way in the DRIVES list already, by its point: its width the row's)
