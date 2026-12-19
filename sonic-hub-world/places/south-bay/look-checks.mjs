@@ -141,6 +141,22 @@ const PLACES = {
     rows.map(r => `${r.name} ${r.look.total}/${r.plain.calls} = ${(r.look.total / r.plain.calls).toFixed(2)}×`).join(' · '));
   ok('no error the whole way', !logs.length, logs.slice(0, 5).join(' | '));
 }
+/* ── on a telephone, upright and on its side: the look's buttons under the hours, clear of the name and of the street's line ── */
+for (const [w, h] of [[390, 844], [360, 740], [844, 390], [667, 375]]) {
+  const { page, logs, ctx } = await open({ width: w, height: h, dpr: 2, mobile: true, query: '?look=' + LOOK });
+  const r = await page.evaluate(async () => {
+    const W = window.__world; document.getElementById('go').click(); await W.route('amie-hueoi'); W.go(); for (let k = 0; k < 40; k++) W.step(0.05); W.draw();
+    const box = id => { const e = document.getElementById(id), b = e.getBoundingClientRect(); return b.width && b.height ? [b.left, b.top, b.right, b.bottom] : null; };
+    const inner = id => { const e = document.getElementById(id), rs = [...e.children].filter(c => getComputedStyle(c).display !== 'none' && !c.hidden).map(c => c.getBoundingClientRect()).filter(b => b.width); return rs.length ? [Math.min(...rs.map(b => b.left)), Math.min(...rs.map(b => b.top)), Math.max(...rs.map(b => b.right)), Math.max(...rs.map(b => b.bottom))] : null; };
+    const street = document.getElementById('street'), sr = document.createRange(); sr.selectNodeContents(street); const sb = sr.getBoundingClientRect();
+    return { looks: box('looks'), hours: box('hours'), name: box('name'), street: street.textContent ? [sb.left, sb.top, sb.right, sb.bottom] : null, say: inner('say-row'), w: innerWidth };
+  });
+  const hit = (a, b) => a && b && a[0] < b[2] && a[2] > b[0] && a[1] < b[3] && a[3] > b[1];
+  const under = r.looks && r.hours && r.looks[1] >= r.hours[3] - 0.5 && Math.abs(r.looks[2] - r.hours[2]) < 1.5;
+  ok(`telephone ${w} × ${h}: the look's buttons stand under the hours, clear of the name, the street's name and the line under it`, under && !hit(r.looks, r.name) && !hit(r.looks, r.street) && !hit(r.looks, r.say) && r.looks[2] <= r.w && !logs.length,
+    `looks ${r.looks ? r.looks.map(Math.round).join(',') : '—'}; street ${r.street ? r.street.map(Math.round).join(',') : '—'}; line ${r.say ? r.say.map(Math.round).join(',') : '—'}`);
+  await ctx.close();
+}
 await browser.close();
 const bad = results.filter(r => !r).length;
 console.log(bad ? `${bad} of ${results.length} checks FAILED` : `all ${results.length} checks passed`);
