@@ -723,9 +723,9 @@ on the TV wall); the neighbours' houses.
 
 ## anza-20606: what it rests on
 
-- His photographs taken inside the flat, nothing measured: above all the series taken from low down all over it on
-  5/2/2022 (`usa/2022.02.05-anh-ben-chup`, IMG_0305–0328, and its continuation IMG_0332–0370, which the library files
-  under `2019.08.31-san-francisco-2019` with a date of 1/9/2019 although it shows the Tết branches of 2022); the Tết
+- His photographs taken inside the flat: above all the series taken from low down all over it on
+  5/2/2022 (`usa/2022.02.05-anh-ben-chup`, IMG_0305–0328, and its continuation IMG_0332–0370, which the library once filed
+  under `2019.08.31-san-francisco-2019`); the Tết
   and birthday pictures of 1–2/2022 (the dining room, the kitchen, the fish tank); his room in 4–7/2021 and the piano's
   arrival on 23/5/2021; the rooms emptied on the night of 30–31/3/2022 and the door from outside the next day. Sizes are
   carried from things of known size (a 36 × 80 in door, risers of 7⅝ in, an 8 ft ceiling, the 1.33 m piano) and from
@@ -738,7 +738,13 @@ on the TV wall); the neighbours' houses.
   (`checks.mjs` disposes it the way `engine/world/foot.js` does and compares).
 - `places/anza-20606/EVIDENCE.md` gives the picture behind each wall, window, door and piece of furniture and lists
   what is guessed: the shut little room under the landing, the kitchen's south run and sink, the front bedroom (not
-  his: shut, not built), the toilet's place, his room as in 2021 for every year, what shows through the glass.
+  his: shut, not built), the toilet's place, his room before 2021, what shows through the front glass.
+- **His room is data**: `things.js` has a row for every thing (where, its years, its photographs, how its place was found, what is
+  a guess), `room.js` one function per kind of thing. It was solved from twelve of his photographs at once, to the scale of what he
+  measured himself on 26/3/2022; `standpoints.js` keeps where each picture was taken from, and
+  `node places/anza-20606/standpoints.mjs <out dir> [ids] [look]` renders the built room from there, to be held against the
+  photograph. To move or add a thing: its row; a new kind: a function in `KINDS`. Three states by the year (2019–2020, 2021, 2022).
+  What moves: the match on the screen of 2021, the slats of the blinds (only while he is upstairs at the back).
 ## pho-hue-oi: what it rests on
 
 The dining room of Phở Huế Ơi, 4051 Inglewood Ave #101, Redondo Beach, as he sat in it on 14/8/2021: a place entered

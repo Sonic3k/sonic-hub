@@ -14,7 +14,7 @@ const nc = { cast: false }, k = () => M.plain('#17171a', 0.5), tube = () => M.pl
 /* ── soft shapes ── */
 const noise = seed => { const G = rng(seed), a = Array.from({ length: 7 }, () => [2 + G() * 9, 2 + G() * 9, G() * 6.3, 0.4 + G() * 0.6]); return (u, v) => a.reduce((s, [x, y, p, w]) => s + Math.sin(u * x + v * y + p) * w, 0) / 4; };
 /** creases: long thin folds that run a way of their own across a cloth */
-const creases = (seed, n) => { const G = rng(seed), L = Array.from({ length: n }, () => ({ x: G(), y: G(), a: G() * 3.14, l: 0.12 + G() * 0.34, w: 0.010 + G() * 0.016, h: 0.5 + G() * 0.7 })); return (u, v) => { let s = 0; for (const c of L) { const dx = u - c.x, dy = v - c.y, t = dx * Math.cos(c.a) + dy * Math.sin(c.a), q = -dx * Math.sin(c.a) + dy * Math.cos(c.a) + 0.05 * Math.sin(t * 9); s += c.h * Math.exp(-(t * t) / (c.l * c.l) - (q * q) / (c.w * c.w)); } return s; }; };
+const creases = (seed, n) => { const G = rng(seed), L = Array.from({ length: n }, () => ({ x: G(), y: G(), a: G() * 3.14, l: 0.12 + G() * 0.34, w: 0.016 + G() * 0.020, h: 0.5 + G() * 0.8 })); return (u, v) => { let s = 0; for (const c of L) { const dx = u - c.x, dy = v - c.y, t = dx * Math.cos(c.a) + dy * Math.sin(c.a), q = -dx * Math.sin(c.a) + dy * Math.cos(c.a) + 0.05 * Math.sin(t * 9); s += c.h * Math.exp(-(t * t) / (c.l * c.l) - (q * q) / (c.w * c.w)); } return s; }; };
 /** a box with round edges whose top (and sides) are pushed about by `bump(u, v)` metres: a mattress in its sheet, a pillow */
 function softBox(b, mat, w, h, d, { r = 0.05, nx = 40, nz = 52, bump = () => 0, pinch = 0 } = {}) {
   const pos = [], idx = [], ring = 7;
@@ -158,7 +158,7 @@ const KINDS = {
     // the arm: up and out towards the desk's chair (south-west), the shade looking down and out
     const j = 1.185, A = [0, j, 0], B1 = [-0.07, j + 0.10, 0.05], C = [-0.17, j + 0.175, 0.105];
     b.cyl(d, 0, j - 0.03, 0, 0.019, 0.06, { seg: 10, cast: false }); b.bar(d, ...A, ...B1, 0.012, { round: true }); b.bar(d, ...B1, ...C, 0.012, { round: true });
-    b.push(C[0], C[1], C[2], 0); b.sphere(d, -0.012, 0.004, 0.008, 0.028, { seg: 10, cast: false }); b.cyl(d, -0.012, 0.004, 0.008, 0.026, 0.05, { rz: 128, ry: 32, seg: 12, cast: false }); b.cyl(x.shade, -0.045, -0.02, 0.028, 0.03, 0.115, { r2: 0.068, rz: 128, ry: 32, seg: 18, cast: false, open: true }); b.sphere(x.shade, -0.085, -0.052, 0.052, 0.03, { seg: 10, cast: false }); b.pop();
+    b.push(C[0], C[1], C[2], 0); b.sphere(d, -0.012, 0.004, 0.008, 0.028, { seg: 10, cast: false }); b.cyl(d, -0.012, 0.004, 0.008, 0.026, 0.05, { rz: 128, ry: -32, seg: 12, cast: false }); b.cyl(x.shade, -0.045, -0.02, 0.028, 0.03, 0.115, { r2: 0.068, rz: 128, ry: -32, seg: 18, cast: false, open: true }); b.sphere(x.shade, -0.085, -0.052, 0.052, 0.03, { seg: 10, cast: false }); b.pop();
     // its flex, down to the outlet in the east wall
     b.bar(tube(), 0, 0.02, 0, 0.06, 0.012, 0.03, 0.006, { round: true, cast: false }); b.bar(tube(), 0.06, 0.012, 0.03, 0.138, 0.29, 0.02, 0.006, { round: true, cast: false });
   },

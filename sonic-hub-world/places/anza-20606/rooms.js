@@ -1,6 +1,6 @@
 /* What stood in the flat, room by room, as his photographs show it (EVIDENCE.md says which picture each thing is from).
-   The ground floor is as it was lived in through 2021 and early 2022, without the boxes of the last weeks; upstairs his
-   room is the room of spring and summer 2021 — the desk, the mattress on the floor, and from 23 May 2021 the piano. */
+   The ground floor is as it was lived in through 2021 and early 2022, without the boxes of the last weeks; his own
+   room upstairs is room.js, from the rows of things.js. */
 import * as THREE from 'three';
 import { M } from '../../engine/tex.js';
 import { part } from '../../engine/kit.js';
