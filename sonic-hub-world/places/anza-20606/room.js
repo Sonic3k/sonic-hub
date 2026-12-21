@@ -49,12 +49,20 @@ function heap(b, mat, w, h, d, seed, { n = 30, folds = 0.35, rim = 0.12 } = {}) 
 
 /* ── pictures drawn by code ── */
 /** a thin sheet as it lies after a night: its colour, with long soft folds, each a lit side and a shaded one (IMG_6681, 6682, 9528) */
-const sheetTex = (colour, seed) => canvasTex(320, 400, (g, w, h) => {
-  const c = new THREE.Color(colour).convertLinearToSRGB(), im = g.createImageData(w, h), n1 = noise(seed), n2 = noise(seed + 1), G = rng(seed + 2);
+const FW = 176, FH = 220, folds = new Map();
+/** how light the cloth is at each point of a fold pattern; numbers only, worked out once per pattern and shared by the sheets of every colour */
+function foldField(seed) {
+  if (folds.has(seed)) return folds.get(seed);
+  const n1 = noise(seed), n2 = noise(seed + 1), G = rng(seed + 2), out = new Float32Array(FW * FH);
   // folds fan out from a few pulled places; each family bends with the noise and fades out
-  const fam = Array.from({ length: 6 }, () => ({ x: G(), y: G(), a: G() * 6.28, k: 26 + G() * 34, m: noise(seed + Math.floor(G() * 90)) }));
-  const H = (u, v) => { let s = 0.5 * n1(u, v); for (const f of fam) { const dx = u - f.x, dy = (v - f.y) * 1.25, r = Math.hypot(dx, dy), t = (dx * Math.cos(f.a) + dy * Math.sin(f.a)) * f.k + 5 * n2(u * 0.6, v * 0.6) + 2 * f.m(u, v), e = Math.exp(-r * r * 9) * Math.max(0, 0.4 + f.m(v, u)); s += e * (1 - Math.abs(Math.sin(t))) ** 2 * 0.55; } return s; };
-  for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) { const u = i / w, v = j / h, d = (H(u + 0.004, v + 0.003) - H(u - 0.004, v - 0.003)) * 1.5, k = Math.max(0.62, Math.min(1.42, 1 + d)), q = (j * w + i) * 4; im.data[q] = c.r * 255 * k; im.data[q + 1] = c.g * 255 * k; im.data[q + 2] = c.b * 255 * k; im.data[q + 3] = 255; }
+  const fam = Array.from({ length: 6 }, () => { const a = G(), b = G(), t = G() * 6.28; return { x: a, y: b, c: Math.cos(t), s: Math.sin(t), k: 26 + G() * 34, m: noise(seed + Math.floor(G() * 90)) }; });
+  const H = (u, v) => { let s = 0.5 * n1(u, v); const warp = 5 * n2(u * 0.6, v * 0.6); for (const f of fam) { const dx = u - f.x, dy = (v - f.y) * 1.25, e = Math.exp(-(dx * dx + dy * dy) * 9); if (e < 0.02) continue; s += e * Math.max(0, 0.4 + f.m(v, u)) * (1 - Math.abs(Math.sin((dx * f.c + dy * f.s) * f.k + warp + 2 * f.m(u, v)))) ** 2 * 0.55; } return s; };
+  for (let j = 0; j < FH; j++) for (let i = 0; i < FW; i++) { const u = i / FW, v = j / FH; out[j * FW + i] = Math.max(0.62, Math.min(1.42, 1 + (H(u + 0.004, v + 0.003) - H(u - 0.004, v - 0.003)) * 1.5)); }
+  folds.set(seed, out); return out;
+}
+const sheetTex = (colour, seed) => canvasTex(FW, FH, (g, w, h) => {
+  const c = new THREE.Color(colour).convertLinearToSRGB(), im = g.createImageData(w, h), F = foldField(seed);
+  for (let i = 0; i < F.length; i++) { const k = F[i], q = i * 4; im.data[q] = c.r * 255 * k; im.data[q + 1] = c.g * 255 * k; im.data[q + 2] = c.b * 255 * k; im.data[q + 3] = 255; }
   g.putImageData(im, 0, 0);
 }, { repeat: false });
 const redwood = painted => canvasTex(768, 512, (g, w, h) => {
