@@ -69,7 +69,7 @@ async function start(world) {
     for (const [id, b] of Object.entries(baked.places || {})) for (const sp of b.spots || []) if (sp.walk) { const area = walkRects(sp), p = placeOf(id);
       world.sites.push({ id: 'walk-' + id + '-' + sp.id, name: (p ? p.short || p.name : id) + ' · ' + sp.name, at: sp.foot.slice(0, 2), reach: 0, build: () => ({}), walk: { area, floor: () => 0.12 } }); } } } catch { /* none baked */ }
   // (run 10) the walk zone, if the world has one (world/zone.json: the place's data/walkzone.py): out of doors he walks anywhere in it
-  let zoneData = null; try { const r = await fetch(base + 'zone.json'); if (r.ok) zoneData = makeZone(await r.json()); } catch { /* none */ }
+  let zoneData = null; if (world.zone) try { const r = await fetch(base + 'zone.json'); if (r.ok) zoneData = makeZone(await r.json()); } catch { /* none */ }   // (asked for only where the place says it has one: a world without it — Cebu — must not log a 404)
   // routes.json lists the routes; each is in a file of its own (routes/<id>.json), read when it is first taken
   /* the region of the atlas this world is, and the moment: one DATE for the session (?at= as Sonic Hub writes it, read
      in full: the region's own day), the year derived from it */
