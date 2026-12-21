@@ -9,6 +9,7 @@
 // (claude/chuan-dung-the-gioi-3d.md: 460 draw calls, 1.2 M triangles in view; 160 MB of streamed ground).
 // Run from the module's folder after a build: node places/south-bay/checks.mjs
 import { launch, open as openPage } from '../../tools/lib.mjs';
+import { SWEEP, tally, linesOf } from '../../tools/walksweep.mjs';
 
 const PLACE = 'south-bay';
 const CEIL = { calls: 460, tris: 1.2e6, cabinCalls: 60, mb: 160, held: 49 };
@@ -687,6 +688,48 @@ const footHelpers = () => {
       `top speed ${(SC.vmax * 3.6).toFixed(1)} km/h; ` + SC.legs.map(([n, d, t]) => `${n}: ${d < 3 ? 'there' : 'STOPPED ' + d + ' m off'} in ${t} s`).join(' · '));
     ok('scooter: never into a building\'s outline, never out of the zone (every metre)', sIn.length === 0 && sOut.length === 0 && sp.length > 1200, `${sp.length} points; in an outline ${sIn.length}, out of the zone ${sOut.length}`);
     ok('the line says how he goes, in his words and no more: "Đi bộ · bấm vào chỗ muốn tới", on the scooter "Scooter · bấm vào chỗ muốn tới"', SC.before.say === 'Đi bộ · bấm vào chỗ muốn tới' && SC.on.say === 'Scooter · bấm vào chỗ muốn tới' && SC.off.say === 'Đi bộ · bấm vào chỗ muốn tới', `"${SC.before.say}" · "${SC.on.say}" · "${SC.off.say}"`);
+    /* (A1) WHAT IS DRAWN SOLID STOPS HIM, on foot and on the scooter: three known places of each kind, walked straight at from
+       two metres off, the key held — measured against what is DRAWN there (tools/walksweep.mjs: the meshes' own triangles),
+       never the walker's solids. Broad things (a wall, a fence, a hedge, a car's flank) he stands before; slim ones (a trunk,
+       a palm, a pole, a post, a cabinet, a hydrant) he comes up against and goes round, on past them. His body never enters
+       either. Then a sample of the zone's sweep: every other line of 50 m on foot, every third on the scooter, each way —
+       into nothing drawn, stopped by nothing unseen, never wedged with a way open within a metre. */
+    const STAND = {
+      'block wall': [[3974.5, 9004.37, 180], [4228.53, 8640.2, 270], [3720.51, 9051.92, 181]], 'stucco wall': [[4101.1, 9024.46, 180], [4069.16, 9030.15, 90], [4030.99, 9024.51, 180]],
+      'chain link': [[3945.8, 8325, 90], [3940.5, 8482, 180], [2725, 8805.2, 180]], 'steel pickets': [[3919.4, 9001.47, 180], [3202.74, 9024.88, 180], [3159.3, 9024.78, 180]],
+      'board fence': [[4089.5, 8601.4, 180], [4063.5, 8606.23, 0], [3763.7, 9024.62, 180]], hedge: [[4125, 9003.95, 180], [3899.95, 9024.45, 180], [3860, 9023.45, 180]],
+      'parked car': [[4218.92, 8952.6, 90], [4218.9, 9074.9, 90], [4215.38, 9103.2, 270]] };
+    const ROUND = {
+      'tree trunk': [[4175.8, 9027, 90], [4224.3, 8924.8, 180], [4269, 9026.4, 180]], palm: [[3892.92, 8804.79, 180], [3932.52, 8804.79, 180], [4005.2, 8804.8, 180]],
+      'power pole': [[4225.86, 9001.85, 254], [4212.55, 8894.9, 270], [3922.66, 9029, 90]], 'street light': [[3849.72, 8982, 90], [3831.8, 8912.88, 0], [3793.96, 8891.52, 180]],
+      'signal pole': [[3827.96, 9002.1, 90], [3794.04, 9030.38, 272], [3630.07, 9419.66, 86]], 'stop sign post': [[4226.53, 8826.56, 269], [4207.47, 8805.6, 90], [4289.18, 8806.04, 65]],
+      'cabinet|pedestal': [[4212.25, 8779, 270], [4158.5, 9011.45, 0], [3850, 9009.4, 0]], hydrant: [[4212.03, 9031.7, 270], [3669.83, 9009.4, 270], [4065, 9011.4, 0]] };
+    await page.evaluate(SWEEP);
+    const met = await page.evaluate(async ([stand, round]) => {
+      const W = window.__world, S = window.__sweep, T = window.__t, button = document.getElementById('f-ride'), out = [], R = W.walker().radius;
+      for (const ride of [false, true]) for (const [set, on] of [[stand, false], [round, true]]) for (const [kind, spots] of Object.entries(set)) for (const [x, z, h] of spots) {
+        W.footTo(x, z, h, -4); await S.settle(x, z); W.footTo(x, z, h, -4); W.step(1 / 60); if (ride) { button.click(); W.step(1 / 60); }
+        const a = h * Math.PI / 180, ux = Math.sin(a), uz = -Math.cos(a), tr = T.run(['KeyW'], ride ? 200 : 210); let near = 9, what = null, far = 0;
+        for (const q of tr) { const f = (q[0] - x) * ux + (q[2] - z) * uz; far = Math.max(far, f); if (f > 4.5) continue; const d = S.drawn(q[0], q[2], W.walker().feet, 0.4); if (d.d < near) { near = d.d; what = d.what(); } }
+        const e = tr[tr.length - 1], end = S.drawn(e[0] + ux * 0.1, e[2] + uz * 0.1, W.walker().feet, 0.4).d;
+        out.push({ ride, kind, x, z, near: +near.toFixed(3), what, far: +far.toFixed(2), riding: !!W.foot().riding, ok: near > R - 0.03 && near < R + 0.05 && !!what && kind.split('|').includes(what) && (!!W.foot().riding === ride) && (on ? far > 3.2 : far < 3.2 && end < R) });
+        if (ride) { button.click(); W.step(1 / 60); }
+      }
+      return out;
+    }, [STAND, ROUND]);
+    for (const ride of [false, true]) { const m = met.filter(q => q.ride === ride), bad = m.filter(q => !q.ok);
+      ok(`${ride ? 'scooter' : 'walk zone'}: what is drawn solid stops him — ${Object.keys(STAND).join(', ')}: he stands before it; ${Object.keys(ROUND).join(', ').replace(/\|/g, ' / ')}: he goes round it; three places each, his body in none`, m.length === 45 && bad.length === 0,
+        bad.length ? bad.map(q => `${q.kind} (${q.x}, ${q.z}): nearest ${q.near} m to ${q.what}, ${q.far} m on`).join(' · ') : `${m.length} places; nearest to what is drawn ${Math.min(...m.map(q => q.near)).toFixed(3)} m from his middle (his body ${0.19})`); }
+    const all = linesOf(zb), swept = {};
+    for (const [how, ride, every] of [['on foot', false, 2], ['on the scooter', true, 3]]) {
+      const done = []; for (let k = 0; k < all.length; k += every) done.push(await page.evaluate(l => window.__sweep.line(l), { ...all[k], ride }));
+      const t = swept[how] = tally(done);
+      ok(`walk zone, the machine's walk ${how}: ${t.lines} straight lines across it, ${t.km.toFixed(1)} km — into nothing drawn solid, stopped by nothing unseen, never wedged where a way lies open within a metre`, t.km > (ride ? 15 : 25) && t.passes === 0 && t.unseen.length === 0 && t.wedged.length === 0 && t.stops > 100,
+        `through ${t.passes} ${JSON.stringify(t.through)}, unseen ${t.unseen.length}, wedged ${t.wedged.length}${[...t.unseen, ...t.wedged].slice(0, 4).map(q => ` (${q.x}, ${q.z})`).join('')}; stopped by what is drawn ${t.stops}; the edge ${t.edge}, water ${t.water}, a drop ${t.drop}, gates open over a way ${t.gates}; a step ${(t.ms / t.steps).toFixed(3)} ms`);
+    }
+    // a gate over a way is open, and no way is walled off: each fence the tiles draw across a drive or a walk (the page's list) is walked through
+    const gates = await page.evaluate(async () => { const W = window.__world, out = []; W.footTo(4150, 9009, 90, 0); await window.__sweep.settle(4150, 9009); const L = W.openings().filter(o => o.m > 2 && W.zoneHas(o.x, o.z)); for (const o of L) { let best = 0; for (const h of [0, 180]) { const s = h ? 1 : -1; W.footTo(o.x, o.z - s * 1.5, h, -4); const p = window.__t.at(); if (Math.hypot(p[0] - o.x, p[2] - o.z + s * 1.5) > 0.3) continue; const e = window.__t.run(['KeyW'], 110).at(-1); best = Math.max(best, (e[2] - o.z) * s); } out.push([+o.x.toFixed(1), +o.z.toFixed(1), +o.m.toFixed(1), +best.toFixed(2)]); } return out; });
+    ok('walk zone: a fence drawn across a drive is a gate, and a gate is open: he walks through each (the fences either side stand)', gates.length >= 4 && gates.every(g => g[3] > 0.8), gates.map(g => `(${g[0]}, ${g[1]}) ${g[2]} m: ${g[3]} m past it`).join(' · '));
   }
   /* the doors */
   for (const d of W0.doors) {

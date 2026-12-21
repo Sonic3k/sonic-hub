@@ -1238,7 +1238,7 @@ export function makeBuilder() {
        0 a parking sign's post, 1 a SPEED LIMIT sign, 2 a fire hydrant, 3 a utility cabinet, 4 a mailbox, 5 a name board on two posts, 6 a low pedestal, 7 a pole sign, 9 a closing's pier. Plain
        shapes and plain letters; no emblem. */
     const SKCOL = [null, hex('#6f7f72'), hex('#d9d8d0'), hex('#f0efe8'), hex('#2d4a7a'), hex('#e9e1cc'), hex('#2b2b2b'), hex('#7a7d78'), hex('#3f6f6a'), hex('#b8986e'), hex('#c4ae88'), hex('#8c3f2e'), hex('#b8946a'), hex('#b5a38a'), hex('#d2b48c'), hex('#8e9294'), hex('#4b3527'), hex('#e3b32a'), hex('#2f6b3a')];   // (… 17 yellow, 18 street-sign green: run 9)   // (run 8: 14 tan stucco, 15 grey siding, 16 dark brown wood)   // (… 10 tan block, 11 brick red, 12 brown tan, 13 tan stone: run 7)   // (… 9 tan brick: run 6, a closing's piers)
-    KIND = 3;
+    KIND = 3;   // (A1: h and w are metres from the line below on; the kinds of run 9 — 14 … 18, 20, 21 — divided by a hundred once more, and stood a hundredth as high: street-name blades lay on the pavement, wall letters were 3 mm)
     for (const q of t.sk || []) {
       const k = q[0], x = q[1] / 10, z = q[2] / 10, a = q[3] * Math.PI / 180, h = q[4] / 100, w = q[5] / 100, txt = q[6] || '', C = SKCOL[q[7]] || null, fx = Math.cos(a), fz = Math.sin(a), side = a + Math.PI / 2;
       if (k === 0) { metal.box(x, z, side, 0.025, 0.025, 0, 2.4, METAL.post); metal.box(x, z, side, 0.15, 0.012, 1.9, 2.35, SIGNW); }
@@ -1250,31 +1250,31 @@ export function makeBuilder() {
       else if (k === 3 || k === 6) { conc.box(x, z, side, w / 2 || 0.5, k === 6 ? 0.15 : 0.25, 0, h || 1.1, C || SKCOL[1]); }
       else if (k === 4) { metal.box(x, z, side, 0.26, 0.24, 0, 0.35, METAL.post); metal.box(x, z, side, 0.26, 0.24, 0.35, 1.15, C || SKCOL[4]); }
       else if (k === 14) {                                                            // (run 9) plain letters on a face (a building row's `wall_text`): h the middle's height (cm), w the letters' height (cm); a = the face's outward way
-        const lines_ = txt.split('|'), lh = (w || 40) / 100, col = C || LETTER_DARK;
-        lines_.forEach((tl, i) => letters(tl, [x + fx * 0.04, z + fz * 0.04], [fx, fz], h / 100 - i * lh * 1.4, lh, tl.length * lh * 0.9 + 0.2, col));
+        const lines_ = txt.split('|'), lh = w || 0.4, col = C || LETTER_DARK;
+        lines_.forEach((tl, i) => letters(tl, [x + fx * 0.04, z + fz * 0.04], [fx, fz], h - i * lh * 1.4, lh, tl.length * lh * 0.9 + 0.2, col));
       }
       else if (k === 15) {                                                            // (run 9) a round disc on a face (a round window, a vent, a plate): centre h cm up, w its diameter (cm)
-        const rr = (w || 70) / 200, yc = h / 100, ux = -fz, uz = fx, col = C || [0.06, 0.07, 0.08];
+        const rr = (w || 0.7) / 2, yc = h, ux = -fz, uz = fx, col = C || [0.06, 0.07, 0.08];
         for (let j = 0; j < 10; j++) { const a0 = 2 * Math.PI * j / 10, a1 = 2 * Math.PI * (j + 1) / 10; tri2(flat, [x + fx * 0.05, yc, z + fz * 0.05], [x + fx * 0.05 + ux * rr * Math.cos(a0), yc + rr * Math.sin(a0), z + fz * 0.05 + uz * rr * Math.cos(a0)], [x + fx * 0.05 + ux * rr * Math.cos(a1), yc + rr * Math.sin(a1), z + fz * 0.05 + uz * rr * Math.cos(a1)], col); }
       }
       else if (k === 16) {                                                            // (run 9) a round utility cover flush in the roadway, the walk or a strip (a square concrete collar when w > 120)
-        const rr = 0.35, col = [0.22, 0.22, 0.22]; if (w > 120) flat.box(x, z, 0, w / 200, w / 200, 0, 0.012, [0.62, 0.62, 0.6]);
+        const rr = 0.35, col = [0.22, 0.22, 0.22]; if (w > 1.2) flat.box(x, z, 0, w / 2, w / 2, 0, 0.012, [0.62, 0.62, 0.6]);
         for (let j = 0; j < 8; j++) { const a0 = 2 * Math.PI * j / 8, a1 = 2 * Math.PI * (j + 1) / 8; flat.up(0.016, col, [x, z, x + rr * Math.cos(a0), z + rr * Math.sin(a0), x + rr * Math.cos(a1), z + rr * Math.sin(a1)], 0, 0, 1); }
       }
-      else if (k === 17) { const B_ = C || [0.9, 0.9, 0.88]; metal.box(x, z, a, 0.08, 0.08, 0, (h || 100) / 100, B_); metal.box(x, z, a, 0.085, 0.085, 0, 0.15, SKCOL[17]); }   // (run 9) a BOLLARD: a short post, a yellow foot
+      else if (k === 17) { const B_ = C || [0.9, 0.9, 0.88]; metal.box(x, z, a, 0.08, 0.08, 0, h || 1, B_); metal.box(x, z, a, 0.085, 0.085, 0, 0.15, SKCOL[17]); }   // (run 9) a BOLLARD: a short post, a yellow foot
       else if (k === 18) {                                                            // (run 9) a STREET-NAME POST: a slim post, two green blades crossing at its top, their names in pale letters
-        const top = (h || 300) / 100; metal.box(x, z, 0, 0.03, 0.03, 0, top + 0.3, METAL.post); const nm = txt.split('|');
+        const top = h || 3; metal.box(x, z, 0, 0.03, 0.03, 0, top + 0.3, METAL.post); const nm = txt.split('|');
         [0, Math.PI / 2].forEach((r, i) => { metal.box(x, z, r, 0.45, 0.01, top + i * 0.18, top + 0.15 + i * 0.18, SKCOL[18]); if (nm[i]) for (const sd of [1, -1]) letters(nm[i], [x - Math.sin(r) * 0.015 * sd, z + Math.cos(r) * 0.015 * sd], [-Math.sin(r) * sd, Math.cos(r) * sd], top + 0.075 + i * 0.18, 0.09, 0.85, LETTER_LIGHT); });
       }
       else if (k === 19) { metal.box(x, z, side, 0.03, 0.03, 0, 2.6, METAL.post); const yc = 2.2; for (const sd of [1, -1]) both([[x + fx * 0.03 * sd, yc + 0.38, z + fz * 0.03 * sd], [x + fx * 0.03 * sd - fz * 0.38, yc, z + fz * 0.03 * sd + fx * 0.38], [x + fx * 0.03 * sd + fz * 0.38, yc, z + fz * 0.03 * sd - fx * 0.38]], SKCOL[17]), both([[x + fx * 0.03 * sd, yc - 0.38, z + fz * 0.03 * sd], [x + fx * 0.03 * sd - fz * 0.38, yc, z + fz * 0.03 * sd + fx * 0.38], [x + fx * 0.03 * sd + fz * 0.38, yc, z + fz * 0.03 * sd - fx * 0.38]], SKCOL[17]); }   // (run 9) a yellow diamond WARNING SIGN on a post
       else if (k === 20) {                                                            // (run 9) an entry ARBOR: two white posts each side, a beam across, slats over it; `facing` along the path, w its width (cm)
-        const hw2 = (w || 140) / 200, W_ = C || [0.94, 0.94, 0.92], ux = -fz, uz = fx;
+        const hw2 = (w || 1.4) / 2, W_ = C || [0.94, 0.94, 0.92], ux = -fz, uz = fx;
         for (const e of [-1, 1]) for (const d of [-0.3, 0.3]) metal.box(x + ux * hw2 * e + fx * d, z + uz * hw2 * e + fz * d, a, 0.05, 0.05, 0, 2.3, W_);
         for (const d of [-0.3, 0.3]) metal.box(x + fx * d, z + fz * d, a + Math.PI / 2, hw2 + 0.25, 0.04, 2.2, 2.32, W_);
         for (let q = -2; q <= 2; q++) metal.box(x + ux * hw2 * q / 2.2, z + uz * hw2 * q / 2.2, a, 0.5, 0.03, 2.32, 2.38, W_);
       }
       else if (k === 21) {                                                            // (run 9) a small gabled DORMER on a slope: from h (cm: the walls' top) up 1.2 m, w wide, its face down the slope (a)
-        const y0 = h / 100, hw2 = (w || 140) / 200, ux = -fz, uz = fx, WC = C || [0.9, 0.86, 0.78], RC = [0.42, 0.2, 0.14];
+        const y0 = h, hw2 = (w || 1.4) / 2, ux = -fz, uz = fx, WC = C || [0.9, 0.86, 0.78], RC = [0.42, 0.2, 0.14];
         conc.box(x - fx * 0.5, z - fz * 0.5, side, hw2, 0.6, y0, y0 + 1.0, WC); flat.box(x + fx * 0.11, z + fz * 0.11, side, hw2 * 0.6, 0.01, y0 + 0.3, y0 + 0.85, GLASS);
         const fr = [x + fx * 0.1, z + fz * 0.1], bk = [x - fx * 1.1, z - fz * 1.1];
         both([[fr[0] - ux * (hw2 + 0.1), y0 + 1.0, fr[1] - uz * (hw2 + 0.1)], [fr[0] + ux * (hw2 + 0.1), y0 + 1.0, fr[1] + uz * (hw2 + 0.1)], [fr[0], y0 + 1.5, fr[1]]], WC);
