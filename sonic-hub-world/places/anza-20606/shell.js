@@ -17,20 +17,20 @@ const popcornTex = () => canvasTex(512, 512, (g, w, h) => {
   g.fillStyle = '#d9d5cb'; g.fillRect(0, 0, w, h); const R = rng(97);
   for (let i = 0; i < 9000; i++) { const x = R() * w, y = R() * h, r = 1.1 + R() * 2.6; g.fillStyle = 'rgba(112,104,92,0.34)'; g.beginPath(); g.arc(x + r * 0.45, y + r * 0.5, r, 0, 7); g.fill(); g.fillStyle = `rgba(247,244,236,${0.55 + R() * 0.4})`; g.beginPath(); g.arc(x, y, r * 0.88, 0, 7); g.fill(); }
 });
-const plaster = () => canvasTex(256, 256, (g, w, h) => { g.fillStyle = '#dcdad6'; g.fillRect(0, 0, w, h); const R = rng(7); for (let i = 0; i < 260; i++) { g.fillStyle = R() < 0.5 ? 'rgba(255,255,255,0.05)' : 'rgba(110,108,112,0.035)'; g.beginPath(); g.ellipse(R() * w, R() * h, 6 + R() * 24, 3 + R() * 12, R() * 3, 0, 7); g.fill(); } });
+const plaster = () => canvasTex(256, 256, (g, w, h) => { g.fillStyle = '#c6c5c5'; g.fillRect(0, 0, w, h); const R = rng(7); for (let i = 0; i < 120; i++) { g.fillStyle = R() < 0.5 ? 'rgba(255,255,255,0.03)' : 'rgba(110,108,112,0.012)'; g.beginPath(); g.ellipse(R() * w, R() * h, 6 + R() * 24, 3 + R() * 12, R() * 3, 0, 7); g.fill(); } });
 const plasterBump = () => canvasTex(512, 512, (g, w, h) => {
   g.fillStyle = '#777'; g.fillRect(0, 0, w, h); const R = rng(31);
-  for (let i = 0; i < 5200; i++) { const x = R() * w, y = R() * h, a = 1.2 + R() * 4.6, v = 118 + Math.round(R() * 110); g.fillStyle = `rgba(${v},${v},${v},0.55)`; g.beginPath(); g.ellipse(x, y, a, a * (0.35 + R() * 0.5), R() * 3.1, 0, 7); g.fill(); }
+  for (let i = 0; i < 15000; i++) { const x = R() * w, y = R() * h, a = 0.8 + R() * 2.0, v = 96 + Math.round(R() * 130); g.fillStyle = `rgba(${v},${v},${v},0.6)`; g.beginPath(); g.ellipse(x, y, a, a * (0.35 + R() * 0.5), R() * 3.1, 0, 7); g.fill(); }
 });
 /** boards 0.18 m wide and 1.2 m long, along U (2.4 × 1.44 m to a repeat), each with its own shade and arches of grain */
 const greyPlanks = () => canvasTex(1024, 1024, (g, w, h) => {
   const R = rng(2206), rows = 8, bh = h / rows, bl = w / 2;
   for (let r = 0; r < rows; r++) for (let k = -1; k < 2; k++) {
-    const x0 = k * bl + ((r * 0.37) % 1) * bl, y0 = r * bh, f = (R() - 0.5) * 16, c = [131 + f, 121 + f, 109 + f * 0.9];
+    const x0 = k * bl + ((r * 0.37) % 1) * bl, y0 = r * bh, f = (R() - 0.5) * 16, c = [152 + f, 142 + f, 130 + f * 0.9];
     g.save(); g.beginPath(); g.rect(x0, y0, bl, bh); g.clip();
     g.fillStyle = `rgb(${c.map(Math.round)})`; g.fillRect(x0, y0, bl, bh);
     for (let i = 0; i < 46; i++) { const y = y0 + R() * bh; g.strokeStyle = R() < 0.6 ? `rgba(70,60,50,${0.05 + R() * 0.13})` : `rgba(206,198,186,${0.05 + R() * 0.1})`; g.lineWidth = 0.6 + R() * 1.7; g.beginPath(); g.moveTo(x0, y); g.bezierCurveTo(x0 + bl * 0.3, y + (R() - 0.5) * 9, x0 + bl * 0.7, y + (R() - 0.5) * 9, x0 + bl, y + (R() - 0.5) * 6); g.stroke(); }
-    if (R() < 0.62) { const cx = x0 + bl * (0.2 + R() * 0.6), cy = y0 + bh * (0.35 + R() * 0.3), dirn = R() < 0.5 ? 1 : -1; for (let i = 1; i < 9; i++) { g.strokeStyle = `rgba(62,52,42,${0.26 - i * 0.018})`; g.lineWidth = 1.5; g.beginPath(); g.moveTo(cx - dirn * i * 30, cy - i * 5.2); g.quadraticCurveTo(cx + dirn * (24 + i * 17), cy, cx - dirn * i * 30, cy + i * 5.2); g.stroke(); } }
+    if (R() < 0.62) { const cx = x0 + bl * (0.2 + R() * 0.6), cy = y0 + bh * (0.35 + R() * 0.3), dirn = R() < 0.5 ? 1 : -1; for (let i = 1; i < 9; i++) { g.strokeStyle = `rgba(58,48,38,${0.42 - i * 0.03})`; g.lineWidth = 1.5; g.beginPath(); g.moveTo(cx - dirn * i * 30, cy - i * 5.2); g.quadraticCurveTo(cx + dirn * (24 + i * 17), cy, cx - dirn * i * 30, cy + i * 5.2); g.stroke(); } }
     g.restore(); g.fillStyle = 'rgba(38,30,24,0.6)'; g.fillRect(x0, y0, 1.3, bh); g.fillRect(x0, y0, bl, 1.3);
   }
 }, { aniso: 16 });
@@ -48,8 +48,9 @@ export function mats() {
     tile: M.whiteTile(),                                               // white tiles of a foot, grey joints (IMG_8986, IMG_9860)
     bathTile: std({ map: M.whiteTile().map, color: '#f1e6d2', roughness: 0.4 }),
     grey: std({ map: greyPlanks(), roughness: 0.55 }),                  // his room's floor and the landing: wide grey-brown boards, the grain in tall arches (IMG_9884, IMG_6681, IMG_7548)
-    plaster: std({ map: plaster(), bumpMap: plasterBump(), bumpScale: 0.9, roughness: 0.93 }),   // his room's walls: a cool white, trowelled rough (IMG_6961, IMG_7353, IMG_9884)
+    plaster: std({ map: plaster(), bumpMap: plasterBump(), bumpScale: 0.6, roughness: 0.93 }),   // his room's walls: a cool white, trowelled rough (IMG_6961, IMG_7353, IMG_9884)
     popcorn: std({ map: popcornTex(), roughness: 1 }),
+    across: ['#cfd3d6', '#e9ecee', '#7d9bb0', '#b3c6d2'].map(c => { const q = new THREE.MeshBasicMaterial({ color: c }); q.userData.day = new THREE.Color(c); q.userData.noCast = true; return q; }),   // the building across the yard: how bright it stands behind the blinds is the hour's (room.js, setHour) — lit as the sun lights it, not as the room is
     white: M.plain('#f2f0ea', 0.55), trim: M.plain('#f4f3ee', 0.5), carpet: M.plain('#8d877c', 0.98), rail: M.plain('#efede4', 0.5),
     red: M.plain('#a8472f', 0.6), brass: M.plain('#c7a352', 0.3, 0.9), steel: M.plain('#c4c7c9', 0.35, 0.9), alu: M.plain('#b9bcbd', 0.4, 0.7),
     blind: M.plain('#efede6', 0.75), frost: std({ color: '#eef1ef', roughness: 0.9, transparent: true, opacity: 0.86 }),
@@ -88,8 +89,8 @@ export function buildShell(b) {
   b.box(m.grey, 0, UP - 0.012, 0, S.x0, UP, D, GL); b.box(m.grey, S.x0, UP - 0.012, S.z1, W, UP, P.BATH.z0, GL);
   b.box(m.bathTile, P.BATH.x0, UP - 0.012, P.BATH.z0, W, UP + 0.002, D, TL);
   b.box(m.white, S.x0 - 0.02, H, 0, S.x0, UP, S.z1, {});                 // the floor's edge along the well
-  b.quad(m.ceil, '-y', W / 2, TOP, P.ROOM.z0 / 2, W, P.ROOM.z0, { uv: [1.2, 1.2], cast: false }); b.quad(m.ceil, '-y', (P.ROOM.x1 + W) / 2, TOP, (P.ROOM.z0 + D) / 2, W - P.ROOM.x1, D - P.ROOM.z0, { uv: [1.2, 1.2], cast: false });
-  b.quad(m.popcorn, '-y', P.ROOM.x1 / 2, TOP, (P.ROOM.z0 + D) / 2, P.ROOM.x1, D - P.ROOM.z0, { uv: [1.1, 1.1], cast: false });
+  b.quad(m.ceil, '-y', W / 2, TOP - 0.004, P.ROOM.z0 / 2, W, P.ROOM.z0, { uv: [1.2, 1.2], cast: false }); b.quad(m.ceil, '-y', (P.ROOM.x1 + W) / 2, TOP - 0.004, (P.ROOM.z0 + D) / 2, W - P.ROOM.x1, D - P.ROOM.z0, { uv: [1.2, 1.2], cast: false });
+  b.quad(m.popcorn, '-y', P.ROOM.x1 / 2, TOP - 0.004, (P.ROOM.z0 + D) / 2, P.ROOM.x1, D - P.ROOM.z0, { uv: [1.1, 1.1], cast: false });
   b.box(m.white, -T, TOP, -T, W + T, TOP + 0.2, D + T, {});              // (the roof's underside closed, so that no sky shows at a seam)
 
   /* ── the ground floor's walls ── */
@@ -179,11 +180,11 @@ export function buildShell(b) {
   casing(b, 'z', R.door.z0, R.door.z1, R.door.y1, R.x1, R.x1 + P.PART, m.trim, 0.03, 0.014, 0.07);
   b.box(m.white, R.x1 - 0.74, 0.01, R.door.z0 - 0.006, R.x1 - 0.01, 2.02, R.door.z0 + 0.03, { solid: true });                        // his door, swung in against the north wall
   b.cyl(m.steel, R.x1 - 0.68, 0.92, R.door.z0 + 0.03, 0.012, 0.05, { rx: 90, seg: 8, cast: false }); b.sphere(m.steel, R.x1 - 0.68, 0.92, R.door.z0 + 0.085, 0.028, { seg: 12, cast: false });
-  switchPlate(b, R.x1 - 0.008, R.switch[1], R.switch[0], '-x');                                                                        // the switch between the door and the piano (IMG_7355)
+  b.box(M.plain('#f3f1ea', 0.45), R.x1 - 0.006, R.switch[1] - 0.057, R.switch[0] - 0.035, R.x1, R.switch[1] + 0.057, R.switch[0] + 0.035, { cast: false }); b.box(M.plain('#e9e7df', 0.4), R.x1 - 0.016, R.switch[1] - 0.004, R.switch[0] - 0.005, R.x1 - 0.006, R.switch[1] + 0.014, R.switch[0] + 0.005, { cast: false });                                                                        // the switch between the door and the piano (IMG_7355)
   casing(b, 'x', BA.door.x0, BA.door.x1, BA.door.y1, BA.z0 - P.PART, BA.z0, m.trim, 0.03, 0.014, 0.07);
   b.box(m.white, BA.x0 + 0.01, 0.01, BA.z0 + 0.03, BA.x0 + 0.05, 2.02, BA.z0 + 0.72, {});
   // his window and the bathroom's
-  windowFrame(b, 'x', R.window.x0, R.window.x1, R.window.y0, R.window.y1, D + T - 0.035, { mull: 1, t: 0.03, d: 0.05, mat: M.plain('#8f8b82', 0.45, 0.7) });   // bronze-grey aluminium, set in the wall's outer half; the blinds hang in the recess before it (rooms.js: they turn with the hour)
+  windowFrame(b, 'x', R.window.x0, R.window.x1, R.window.y0, R.window.y1, D + T - 0.035, { mull: 1, t: 0.03, d: 0.05, mat: M.plain('#a19e97', 0.5) });   // bronze-grey aluminium, set in the wall's outer half; the blinds hang in the recess before it (rooms.js: they turn with the hour)
   windowFrame(b, 'x', BA.window.x0, BA.window.x1, BA.window.y0, BA.window.y1, D + T / 2, { mull: 1, t: 0.035, mat: m.alu, glass: false });
   b.box(m.frost, BA.window.x0 + 0.03, BA.window.y0 + 0.03, D + T / 2 - 0.004, BA.window.x1 - 0.03, BA.window.y1 - 0.03, D + T / 2 + 0.004, { cast: false });
   // the wall heater's louvred front in his east wall (IMG_9884), the outlets under the window
@@ -208,7 +209,7 @@ export function buildShell(b) {
   b.box(deck, -9, -0.16, D + T, W + 12, -0.04, D + 16, { cast: false });
   b.box(M.plain('#8a7a66', 0.95), -3, 0, D + 2.6, W + 3, 1.8, D + 2.68, {});                                                         // a fence across the yard behind the sliding door — GUESSED
   { // the next building (The Anza North), as his window shows it: pale plaster, two windows with blinds, a small vent (IMG_8697, IMG_8698)
-    const A = P.ROOM.across, st = M.plain('#d3d2cc', 0.95), fr = M.plain('#eceae4', 0.6), gl = M.plain('#8fa9bb', 0.2), sl = M.plain('#b9c6cd', 0.6), y0 = UP + A.y0, y1 = UP + A.y1;
+    const A = P.ROOM.across, st = m.across[0], fr = m.across[1], gl = m.across[2], sl = m.across[3], y0 = UP + A.y0, y1 = UP + A.y1;
     b.box(st, -9, 0, A.z, W + 12, UP + 5.6, A.z + 0.3, {}); b.box(shingle, -9, UP + 5.5, A.z - 0.5, W + 12, UP + 5.7, A.z + 0.4, {});
     for (const [x0, x1] of A.windows) { b.box(fr, x0 - 0.07, y0 - 0.07, A.z - 0.04, x1 + 0.07, y1 + 0.07, A.z, { cast: false }); b.box(gl, x0, y0, A.z - 0.05, x1, y1, A.z - 0.04, { cast: false }); b.box(fr, (x0 + x1) / 2 - 0.03, y0, A.z - 0.06, (x0 + x1) / 2 + 0.03, y1, A.z - 0.04, { cast: false }); for (let x = x0 + 0.06; x < x1 - 0.05; x += 0.11) b.box(sl, x, y0 + 0.02, A.z - 0.055, x + 0.075, y1 - 0.02, A.z - 0.05, { cast: false }); }
     b.box(M.plain('#b7b3a8', 0.7), A.vent[0] - 0.16, UP + A.vent[1] - 0.06, A.z - 0.02, A.vent[0] + 0.16, UP + A.vent[1] + 0.06, A.z, { cast: false }); }

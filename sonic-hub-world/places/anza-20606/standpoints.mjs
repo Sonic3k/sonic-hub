@@ -23,8 +23,8 @@ for (const up of [false, true]) {
       W.setYear(s.year); W.setHour(s.hour); W.setFov(fov);
       const live = W.live(); if (live.bare) live.bare(!!s.bare);
       W.setPose(...s.pose.slice(0, 5));
-      sc.onBeforeRender = (r, q, c) => { if (c !== cam) return; c.rotation.z = s.pose[5] * Math.PI / 180 * -1; c.updateMatrixWorld(true); };
-      const dots = []; sc.traverse(o => { if (o.isSprite && o.visible) { dots.push(o); } }); for (const d of dots) d.material.opacity = 0;
+      sc.onBeforeRender = (r, q, c) => { if (c !== cam) return; c.rotation.z = s.pose[5] * Math.PI / 180; c.updateMatrixWorld(true); };
+      const dots = []; sc.traverse(o => { if (o.isSprite) { dots.push(o); } }); for (const d of dots) d.material.opacity = 0;
       W.renderOnce(); W.renderOnce();
       const u = document.getElementById('scene').toDataURL('image/png'); for (const d of dots) d.material.opacity = 1; return u;
     }, [s, fov]);

@@ -49,6 +49,26 @@ if (place) {
   ok('the years: 2019 to 2022, opening on 2021', M.years.from === 2019 && M.years.to === 2022 && M.years.start === 2021);
 }
 
+/* ── his room (worker C1, December 2026): the rows of things.js, the room as it was solved, his own measures ── */
+let TH, SP;
+try {
+  TH = await import('./things.js'); SP = (await import('./standpoints.js')).STANDPOINTS;
+  const T = TH.THINGS, R = P.ROOM, bad = [], ids = new Set();
+  for (const t of T) {
+    if (ids.has(t.id)) bad.push(`${t.id} twice`); ids.add(t.id);
+    if (!/IMG_\d{4}/.test(t.seen || '') && !t.guess) bad.push(`${t.id}: no photograph and not marked a guess`);
+    if (!['solve', 'ray', 'own', 'eye'].includes(t.src)) bad.push(`${t.id}: how was its place found?`);
+    if (t.kind !== 'closetInside' && !(t.at[0] >= R.x0 && t.at[0] <= R.x1 && t.at[1] >= R.z0 && t.at[1] <= R.z1)) bad.push(`${t.id}: outside the room`);
+  }
+  const guessed = T.filter(t => t.guess).length;
+  ok('his room: every row names its photograph (or is marked a guess), says how its place was found, and lies in the room', bad.length === 0 && T.length >= 80, bad.join(' | ') || `${T.length} rows; ${guessed} carry a guess; places: ${['own', 'solve', 'ray', 'eye'].map(s => s + ' ' + T.filter(t => t.src === s).length).join(', ')}`);
+  const near = (a, b, e = 0.011) => Math.abs(a - b) <= e, K = TH.DESK, L = TH.TABLE, dr = T.find(t => t.id === 'drawers');
+  ok('his room: what he measured himself on 26/3/2022 is as he measured it — desk 1.06 × 0.76, low table 1.19 × 0.80, drawers 0.30', near(K.z1 - K.z0, 1.06) && near(K.x1 - K.x0, 0.76) && near(L.z1 - L.z0, 1.19) && near(L.x1 - L.x0, 0.80) && near(dr.size[0], 0.30), `desk ${r2(K.z1 - K.z0)} × ${r2(K.x1 - K.x0)}, table ${r2(L.z1 - L.z0)} × ${r2(L.x1 - L.x0)}, drawers ${dr.size[0]}`);
+  ok('his room: 2.96 × 3.43 m as solved from twelve photographs, the window 1.76 × 0.87 m with its sill at 1.18 m, the closet 1.79 m wide (±3 cm)', near(R.x1 - R.x0, 2.96, 0.03) && near(R.z1 - R.z0, 3.43, 0.03) && near(R.window.x1 - R.window.x0, 1.763, 0.03) && near(R.window.y1 - R.window.y0, 0.869, 0.03) && near(R.window.y0, 1.183, 0.03) && near(R.closet.x1 - R.closet.x0, 1.789, 0.03), `${r2(R.x1 - R.x0)} × ${r2(R.z1 - R.z0)}`);
+  const out = SP.filter(s => !(s.pose[0] > R.x0 && s.pose[0] < R.x1 && s.pose[2] > R.z0 && s.pose[2] < R.z1 && s.pose[1] > P.UP + 0.3 && s.pose[1] < P.UP + 1.9)).map(s => s.id);
+  ok('his room: every standpoint of his photographs lies inside the room, between a sitting and a standing eye', out.length === 0 && SP.length >= 18, out.join(', ') || `${SP.length} standpoints, ${SP.filter(s => s.from === 'solve').length} from the one solve`);
+} catch (e) { ok('his room: the rows can be read', false, String(e.message).split('\n')[0]); }
+
 /* ── in the browser ── */
 const browser = await launch();
 const open = (vp, more = {}) => openPage(browser, { ...vp, place: PLACE, ...more });
@@ -186,6 +206,44 @@ try {
   }
   ok('the three hours draw three different rooms: day bright, evening warmer and dimmer, night lit by the lamps', lum.sang > 60 && lum.chieu > 50 && lum.toi > 25 && lum.toi < lum.sang, JSON.stringify(lum));
   ok('a frame from every view at every hour stays under a place\'s ceiling (300 calls, 0.9 M triangles)', worst.calls <= 300 && worst.maxTris <= 900000, `at most ${worst.calls} calls (${worst.at}), ${worst.maxTris} triangles`);
+  /* ── his room: each thing stands where its row says; the lamps, the blinds and the screen; the standpoints ── */
+  {
+    const w = await page.evaluate(() => window.__world.live().room.where), off = [];
+    for (const t of TH.THINGS) {
+      const b = w[t.id]; if (!b) { off.push(`${t.id}: not drawn`); continue; }
+      const y = P.UP + (t.y ?? 0), e = 0.03; if (t.kind === 'closetInside') continue;
+      if (t.at[0] < b[0] - e || t.at[0] > b[3] + e || t.at[1] < b[2] - e || t.at[1] > b[5] + e) if (t.kind !== 'jacket') off.push(`${t.id}: its middle is not where the row says`);
+      if (t.kind !== 'jacket' && t.kind !== 'piano' && t.kind !== 'charger' && Math.abs(b[1] - y) > 0.012) off.push(`${t.id}: its foot at ${r2(b[1] - P.UP)}, not ${r2(y - P.UP)}`);
+      if (b[0] < P.ROOM.x0 - 0.02 || b[3] > P.ROOM.x1 + 0.02 || b[2] < P.ROOM.z0 - 0.02 || b[5] > P.ROOM.z1 + 0.02) off.push(`${t.id}: through a wall (${b.map(r2)})`);
+      if (t.solid && t.size && !((t.turn ?? 0) % 90) && t.kind !== 'piano') { const q = (t.turn ?? 0) % 180 ? [t.size[2], t.size[1], t.size[0]] : t.size; if (Math.abs(b[3] - b[0] - q[0]) > 0.035 || Math.abs(b[4] - b[1] - q[1]) > 0.035 || Math.abs(b[5] - b[2] - q[2]) > 0.035) off.push(`${t.id}: ${r2(b[3] - b[0])} × ${r2(b[4] - b[1])} × ${r2(b[5] - b[2])}, row ${q}`); }
+    }
+    for (const t of TH.LIVING) { const b = w[t.id]; if (!b || t.at[0] < b[0] - 0.03 || t.at[0] > b[3] + 0.03 || t.at[1] < b[2] - 0.03 || t.at[1] > b[5] + 0.03 || b[0] < -0.02 || b[2] < 0) off.push(`${t.id} (living room): ${b && b.map(r2)}`); }
+    ok(`his room: each of the ${TH.THINGS.length} things stands where its row says, on what it stands on, the big ones as big as measured, none through a wall`, off.length === 0, off.slice(0, 8).join(' | '));
+    const pk = w.piano, dk = w.desk;
+    ok('his room: the piano ends where the desk begins, its keys 0.77 m up', pk[5] <= dk[2] + 0.02 && dk[2] - pk[5] < 0.05 && Math.abs(TH.PIANO.key - 0.774) < 0.005, `piano to z ${r2(pk[5])}, desk from ${r2(dk[2])}`);
+    const seenBy = await page.evaluate(() => { const W = window.__world, sc = W.scene(), out = {}; for (const y of [2019, 2020, 2021, 2022]) { W.setYear(y); out[y] = sc.children.filter(o => o.name && /^(room |piano)/.test(o.name) && o.visible).map(o => o.name); } W.setYear(2021); return out; });
+    const want = y => new Set(TH.THINGS.filter(t => TH.shown(t, y)).map(t => (t.id === 'piano' ? 'piano' : 'room ' + (t.years ?? [2019, 2022]).join('–'))));
+    ok('his room: three states by the year, each showing its own rows and no other', [2019, 2020, 2021, 2022].every(y => { const s = want(y); return seenBy[y].length === s.size && seenBy[y].every(n => s.has(n)); }), JSON.stringify(seenBy));
+    const glow = await page.evaluate(() => { const W = window.__world, p = W.live().room.parts, o = {}; for (const h of ['sang', 'chieu', 'toi']) { W.setHour(h); o[h] = [p.bowl.emissiveIntensity, p.shade.emissiveIntensity]; } return o; });
+    ok('his room: by day the floor lamp is off, late in the afternoon its small shade burns (IMG_8697), at night both (IMG_6960)', !glow.sang[0] && !glow.sang[1] && !glow.chieu[0] && glow.chieu[1] > 0.5 && glow.toi[0] > 0.5 && glow.toi[1] > 0.5, JSON.stringify(glow));
+    const mv = await page.evaluate(() => { const W = window.__world, p = W.live().room.parts, snap = () => [...p.blinds.instanceMatrix.array], run = () => { const a = snap(), v = p.screen.version; for (let i = 0; i < 40; i++) W.step(0.05); const b = snap(); return { slats: Math.max(...a.map((q, i) => Math.abs(q - b[i]))), screen: p.screen.version - v }; };
+      W.setYear(2021); W.setHour('chieu'); W.goto('phong-toi'); const up = run(); W.goto('phong-khach'); run(); const down = run(); W.setYear(2022); W.goto('phong-toi'); const y22 = run(); W.setYear(2021); return { up, down, y22 }; });
+    ok('his room: in it the slats stir (by less than 4°) and the match on the screen of 2021 goes on, at most 9 pictures a second; from downstairs nothing is redrawn', mv.up.slats > 0.002 && mv.up.slats < 0.07 && mv.up.screen >= 10 && mv.up.screen <= 18 && mv.down.slats === 0 && mv.down.screen === 0 && mv.y22.screen === 0, JSON.stringify(mv));
+    /* the standpoints: a picture from each, in both looks — neither black nor burnt, and something in it */
+    const flat = [];
+    for (const look of ['', 'hoat-hinh']) for (const s of SP) {
+      const q = await page.evaluate(([s, look]) => {
+        const W = window.__world; W.setLook(look); W.setYear(s.year); W.setHour(s.hour); W.live().bare(!!s.bare); W.setFov(s.up ? 67 : 53); W.setPose(...s.pose.slice(0, 5)); W.renderOnce();
+        const src = document.getElementById('scene'), c = document.createElement('canvas'); c.width = 120; c.height = 75; const g = c.getContext('2d'); g.drawImage(src, 0, 0, 120, 75); const d = g.getImageData(0, 0, 120, 75).data; let m = 0, k = 0, w = 0, v = 0; const n = d.length / 4, l = [];
+        for (let i = 0; i < d.length; i += 4) { const y = 0.2126 * d[i] + 0.7152 * d[i + 1] + 0.0722 * d[i + 2]; l.push(y); m += y / n; if (y < 6) k++; if (y > 250) w++; } for (const y of l) v += (y - m) ** 2 / n; W.live().bare(false);
+        return { m: Math.round(m), black: k / n, white: w / n, sd: Math.round(Math.sqrt(v)) };
+      }, [s, look]);
+      if (q.m < 30 || q.m > 225 || q.black > 0.12 || q.white > 0.12 || q.sd < 10) flat.push(`${s.id}${look ? ' (' + look + ')' : ''}: mean ${q.m}, black ${r2(q.black * 100)} %, white ${r2(q.white * 100)} %, spread ${q.sd}`);
+    }
+    await page.evaluate(() => { const W = window.__world; W.setLook(''); W.setYear(2021); W.setHour('sang'); });
+    ok(`his room: a picture from each of the ${SP.length} standpoints in both looks, none black (≤ 12 % of it under 6/255), none burnt (≤ 12 % over 250), none empty`, flat.length === 0, flat.join(' | '));
+  }
+
   ok('no errors on the page', logs.length === 0, logs.join(' | '));
   await ctx.close();
 } catch (e) { ok('browser run completed', false, String(e.message).split('\n')[0]); }
