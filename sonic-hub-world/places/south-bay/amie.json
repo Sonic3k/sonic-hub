@@ -1077,7 +1077,8 @@
     0.0,
     1.0
    ],
-   "src": "the map: a gate node (8314156110) on the private way 894502997 along the north wing; that this lane is there at all is GUESSED (the drive from Amie that Street View shows is the one further north, open, no gate)"
+   "open": true,
+   "src": "the map: a gate node (8314156110) on the private way 894502997 along the north wing; that this lane is there at all is GUESSED (the drive from Amie that Street View shows is the one further north, open, no gate) | run 10: `open` — drawn swung in against the drive's north side, so that he walks out of the drive as a car drives out (GUESSED: its leaf open)"
   }
  ],
  "fences": [
@@ -1498,21 +1499,18 @@
     9004.4,
     4255.1,
     9008.3
-   ],
-   [
-    4223.3,
-    8919.4,
-    4224.9,
-    9009.8
-   ],
-   [
-    4223.3,
-    9008.2,
-    4304.5,
-    9009.8
    ]
   ],
-  "src": "where he may go on foot: the lot, the drive along the north, the walk along the east wing, the three ways in, the court round the pool and the small house, the public walks of Amie Ave and Emerald St along the house (their lines: the tiles' as baked with Amie Ave 12.3 m and Emerald St 12.9 m kerb to kerb — the walks x 4223.2…4225.0 and z 9008.1…9009.9)"
+  "public": [
+   {"street": "amie", "along": [8919.4, 9009.8]},
+   {"street": "emerald", "along": [4223.3, 4304.5]}
+  ],
+  "outs": [
+   {"id": "the front entry", "piece": 15, "street": "amie", "to": "walk", "from": [4230.5, 8942.6], "heading": 270},
+   {"id": "the north drive", "piece": 1, "street": "amie", "to": "kerb", "from": [4250.0, 8921.2], "heading": 270},
+   {"id": "the passage to Emerald", "piece": 19, "street": "emerald", "to": "walk", "from": [4253.8, 8996.0], "heading": 180}
+  ],
+  "src": "where he may go on foot: the lot, the drive along the north, the walk along the east wing, the three ways in, the court round the pool and the small house; the public walks of Amie Ave and Emerald St along the house (run 10: `public` — laid by amie.js from the kerb and the row's walk back, in pieces of 4 m, no longer typed here: the round-9 re-lay of the front had left the entry 0.15 m short of the walk). `outs` (run 10): each way out of the site — its piece of this area is carried by amie.js onto the public walk by its walk's back + 0.5 m (`walk`: more than a walker's width, 2 × 0.19 m), or across the walk and the strip to the kerb (`kerb`: a drive — he walks out as the car drives out); `from`/`heading`: where checks.mjs walks out of it with the key held"
  },
  "corner": {
   "box": [

@@ -21,7 +21,7 @@
    shadow map and surroundings — except what the world itself still wears (the drawn pictures of engine/tex.js are
    shared). The hour goes with him both ways; a place that lacks one of the world's hours takes the nearest of its own. */
 import * as THREE from 'three';
-import { setupNav, EYE, R as BODY, nearestInPiece } from '../nav.js';
+import { setupNav, EYE, R as BODY, nearestInPiece, inPiece } from '../nav.js';
 import { setupLight } from '../light.js';
 import { canvasTex } from '../tex.js';
 
@@ -101,7 +101,7 @@ export function setupFoot(o) {
   const ray2 = new THREE.Raycaster();
   const nav = setupNav(cam, canvas, [], {
     onTap(ray) { return mode === 'inside' ? tapInside(ray) : tapOutside(ray); },
-    onWalk(p) { mark.position.set(p.x, nav.feet + (mode === 'foot' && !(out.site && out.site.walk.floor) ? 0.14 : 0.012), p.z); mark.material.opacity = 0.85; mark.visible = true; },   // (out of doors with no floor given: clear of a walk's 12 cm)
+    onWalk(p) { mark.position.set(p.x, nav.feet + (mode === 'foot' && !out.zone && !(out.site && out.site.walk.floor) ? 0.14 : 0.012), p.z); mark.material.opacity = 0.85; mark.visible = true; },   // (out of doors with no floor given: clear of a walk's 12 cm)
     onStick(s, on) { if (on && cardId) closeCard();   /* (a card is read standing: the thumb on the stick puts it away) */ if (!stickEl) return; stickEl.style.display = on ? 'block' : 'none'; if (on) { stickEl.style.left = s.ox + 'px'; stickEl.style.top = s.oy + 'px'; knob.style.transform = `translate(${s.x * 46}px, ${s.y * 46}px)`; } },
     onTouch() { if (mode === 'foot' && out && out.walk) $('arrive').classList.remove('on'); },   // the slip about the arrival lies where the left thumb walks
   }, { active: () => mode !== null && !swapping });
@@ -117,8 +117,18 @@ export function setupFoot(o) {
   function walkAt(x, z) {
     let best = null;
     for (const s of sites) { if (!s.walk || !s.walk.area || !s.walk.area.length) continue; const n = nearestIn(s.walk.area, x, z); if (n.d < 4 && (!best || n.d < best.n.d)) best = { site: s, n }; }
-    return best ? { site: best.site, x: best.n.x, z: best.n.z } : null;
+    if (!best && zone && zone.free(x, z)) return { site: null, x, z, zone: true };   // (run 10: out in the walk zone, on ground a person may stand on — a site's area within 4 m still takes him, as before)
+    return best ? { site: best.site, x: best.n.x, z: best.n.z, zone: !!(zone && zone.has(best.n.x, best.n.z)) } : null;
   }
+  /* (run 10) THE WALK ZONE (engine/world/zone.js): inside it he walks anywhere a person could out of doors; the sites in it
+     keep their own area, floor and solids and join it — he steps from one into the other with no fade and no wall */
+  const zone = o.zone || null, zoneSites = zone ? sites.filter(s => s.walk && s.walk.area && s.walk.area.length && s.walk.area.some(a => Array.isArray(a) && zone.has((a[0] + a[2]) / 2, (a[1] + a[3]) / 2))) : [];
+  const siteAt = (x, z) => { for (const s of zoneSites) for (const a of s.walk.area) if (inPiece(a, x, z)) return s; return null; };
+  const zoneWorld = () => ({
+    solids: zoneSites.flatMap(s => (s.shared ? s.shared.solids : [])), extra: carSolids(), tapRange: 30,
+    inside: (x, z) => !!siteAt(x, z) || zone.free(x, z),
+    floor: (x, z, y) => { const s = siteAt(x, z); return s ? (s.walk.floor ? s.walk.floor(x, z, y) : 0) : zone.floor(x, z); },
+  });
   function lens() {
     cam.aspect = aspect;
     if (mode === 'inside') { cam.near = here.place.near || 0.05; cam.far = here.place.far || 700; cam.fov = Math.min(92, Math.max(52, 2 * Math.atan(Math.tan(rad(40)) / aspect) * 180 / Math.PI)); }
@@ -128,11 +138,12 @@ export function setupFoot(o) {
 
   /** he stands at (x, z), looking that way (a heading: degrees clockwise from north): walking, if a site has an area there */
   function standAt(x, z, heading = 0, pitch = -4, ground = 0) {
-    const w = walkAt(x, z), s = w && w.site;
+    nav.setRide(null);                                                                // (run 10: put somewhere, he is on foot)
+    const w = walkAt(x, z), s = w && w.site, inZone = !!(w && w.zone && (!s || zoneSites.includes(s)));
     if (w) { x = w.x; z = w.z; }
-    nav.setWorld(s ? { solids: s.shared ? s.shared.solids : [], area: s.walk.area, floor: s.walk.floor, speed: s.walk.speed, tapRange: s.walk.tapRange || 30, extra: carSolids() }
+    nav.setWorld(inZone ? zoneWorld() : s ? { solids: s.shared ? s.shared.solids : [], area: s.walk.area, floor: s.walk.floor, speed: s.walk.speed, tapRange: s.walk.tapRange || 30, extra: carSolids() }
       : { solids: [], area: [[x, z, x, z]], extra: [], tapRange: 0.01 });                    // (no area: he stands where he is put, and a tap on the ground is no walk)
-    out = { site: s || null, walk: !!s };
+    out = { site: s || null, walk: !!s || inZone, zone: inZone };
     mode = 'foot'; lens();
     nav.setPose(x, (s && s.walk.floor ? s.walk.floor(x, z, ground) : ground) + EYE, z, heading, pitch);   // (ground: where no site's floor covers the point, the car's own — a deck — or the street's)
     scene.add(mark); mark.material.opacity = 0; mark.visible = false; outDots.visible = true; closeCard(); cam.updateMatrixWorld();
@@ -143,7 +154,7 @@ export function setupFoot(o) {
   /** back at the wheel (or wherever the page takes him): the walker's hands are let go */
   function off() {
     if (mode === 'inside') quit();
-    mode = null; out = null; nav.letGo(); outDots.visible = false; mark.material.opacity = 0; mark.visible = false; closeCard(); if (stickEl) stickEl.style.display = 'none';
+    mode = null; out = null; nav.letGo(); nav.setRide(null); outDots.visible = false; mark.material.opacity = 0; mark.visible = false; closeCard(); if (stickEl) stickEl.style.display = 'none';
   }
 
   /* ── taps ── */
@@ -244,6 +255,7 @@ export function setupFoot(o) {
   function enter(id, now) {
     const it = interiors.find(i => i.id === id);
     if (!it || swapping || mode === 'inside' || !open(it)) return Promise.resolve(false);
+    nav.setRide(null);                                                                // (run 10: not inside a place on it)
     if (now) { build(it); return Promise.resolve(true); }
     swapping = true; nav.letGo();
     return new Promise(done => o.fade(() => { swapping = false; build(it); done(true); }));
@@ -290,7 +302,7 @@ export function setupFoot(o) {
     renderer.clear(); renderer.render(mode === 'inside' ? here.sceneI : scene, cam); return true;
   }
 
-  const state = () => (mode === 'foot' ? { x: nav.pos.x, y: nav.pos.y, z: nav.pos.z, yaw: rad(nav.heading - 90), pitch: rad(nav.pitch), heading: nav.heading, feet: nav.feet, car: car.visible, site: out.site ? out.site.id : null, walk: out.walk } : null);
+  const state = () => (mode === 'foot' ? { x: nav.pos.x, y: nav.pos.y, z: nav.pos.z, yaw: rad(nav.heading - 90), pitch: rad(nav.pitch), heading: nav.heading, feet: nav.feet, car: car.visible, site: out.site ? out.site.id : null, walk: out.walk, zone: !!out.zone, riding: nav.riding } : null);
   return {
     get mode() { return mode; }, get busy() { return !!mode && (nav.busy || swapping || performance.now() - lastMove < 300); }, get swapping() { return swapping; },
     cam, nav, stand, standAt, off, enter, leave, touch, update, draw, walkAt, closeCard,
@@ -300,7 +312,7 @@ export function setupFoot(o) {
     /** where he is, for the line under the name: [the place, what his hands can do] */
     line() {
       if (mode === 'inside') return [here.it.name || here.place.meta.title, 'Chấm sáng ở cửa là lối ra'];
-      if (mode === 'foot') return [out.site && out.site.name ? out.site.name : null, out.walk ? 'Đi bộ · chạm xuống đất để đi tới' : 'Đứng cạnh xe · kéo để nhìn quanh'];
+      if (mode === 'foot') return [out.site && out.site.name ? out.site.name : null, out.walk ? (nav.riding ? 'Scooter · bấm vào chỗ muốn tới' : 'Đi bộ · bấm vào chỗ muốn tới') : 'Đứng cạnh xe · kéo để nhìn quanh'];   // (run 10: his words, one short line)
       return [null, ''];
     },
     doorsNear(x, z, r = DOOR_REACH) { return interiors.filter(it => open(it) && Math.hypot(it.door[0] - x, it.door[2] - z) < r); },
@@ -310,11 +322,26 @@ export function setupFoot(o) {
     setYear(y) { if (!here || !here.place.meta.years) return; const Y = here.place.meta.years; here.year = Math.min(Y.to, Math.max(Y.from, y)); if (here.live.setYear) here.live.setYear(here.year); renderer.shadowMap.needsUpdate = true; },
     /* for the tools */
     state,
-    walks: () => sites.filter(s => s.walk && s.walk.area).map(s => ({ id: s.id, name: s.name || null, area: s.walk.area, solids: s.shared ? s.shared.solids.length : 0, floor: !!s.walk.floor })),
+    walks: () => sites.filter(s => s.walk && s.walk.area).map(s => ({ id: s.id, name: s.name || null, area: s.walk.area, solids: s.shared ? s.shared.solids.length : 0, floor: !!s.walk.floor, outs: s.walk.outs || null, streets: s.walk.streets || null })),
+    /** (run 10, for the checks) a site's floor and solids, by its id */
+    walkSite: id => { const s = sites.find(q => q.id === id); return s && s.walk ? { floor: s.walk.floor || null, solids: s.shared ? s.shared.solids : [] } : null; },
     doors: () => interiors.map(it => ({ id: it.id, name: it.name || it.place.meta.title, door: it.door, out: it.out || null, open: open(it), from: it.from || null, to: it.to || null, of: it.of || null, hours: Object.keys(it.place.light.hours), cua: (it.place.views.cua || it.place.views[it.place.start] || Object.values(it.place.views)[0]).pose, exit: !!(it.place.views.cua) })),
     inside: () => (here ? { id: here.it.id, title: here.place.meta.title, hour: here.hour, year: here.year, builtMs: here.builtMs, pose: nav.getPose(), dots: here.dots.map(d => ({ id: d.id, pos: d.pos, r: d.r })), solids: here.shared.solids.length, bounds: here.place.bounds || null, floor: !!here.place.floor, speed: here.place.speed || null, views: Object.entries(here.place.views).map(([k, v]) => [k, v.pose]),
       meshes: (() => { let n = 0; here.sceneI.traverse(x => { if (x.isMesh) n++; }); return n; })() } : null),
-    solids: () => (mode === 'inside' ? here.shared.solids : [...((out && out.site && out.site.shared && out.site.shared.solids) || []), ...carSolids()]),
+    solids: () => (mode === 'inside' ? here.shared.solids : out && out.zone ? [...zoneSites.flatMap(s => (s.shared ? s.shared.solids : [])), ...carSolids()] : [...((out && out.site && out.site.shared && out.site.shared.solids) || []), ...carSolids()]),
+    /** (run 10) the scooter: may he get on it here (out in the walk zone, a scooter of his on the date) — { on, max } — or null */
+    rideable() { const w = o.scooter && o.scooter(), p = nav.pos; return mode === 'foot' && out && out.zone && w && (nav.riding || zone.free(p.x, p.z) || nav.feet < 0.2) ? { on: !!nav.riding, max: (w.kmh || 40) / 3.6, way: w.id } : null; },   // (not up on a site's floor or its steps)
+    /** on (true) or off: on it, the zone's ground only — not a site's floors above the street, its steps or a place */
+    ride(on) {
+      const r = this.rideable(); if (!r) { nav.setRide(null); return false; }
+      if (on) { const W = zoneWorld(), inner = W.inside; W.inside = (x, z) => zone.free(x, z) || (inner(x, z) && W.floor(x, z) < 0.2); W.tapRange = 80; const p = nav.pos; nav.setWorld(W); nav.setRide(r.max); }
+      else { nav.setRide(null); nav.setWorld(zoneWorld()); }
+      return true;
+    },
+    get riding() { return nav.riding; },
+    /** (run 10, for the checks) the walk zone: may his middle stand at (x, z) out there, the ground's height, whether he is in it now */
+    zone: () => (zone ? { on: !!(out && out.zone), counts: zone.counts, tiles: zone.tiles, ring: zone.ring, sites: zoneSites.map(s => s.id) } : null),
+    zoneFree: (x, z) => !!zone && zone.free(x, z), zoneHas: (x, z) => !!zone && zone.has(x, z), zoneFloor: (x, z) => (zone ? zone.floor(x, z) : null),
     hot: () => (mode === 'inside' ? here.dots : [...doorDots, ...siteDots]).map(d => ({ id: d.id, pos: d.pos, r: d.r, shown: d.s.visible })),
     card: () => (cardId ? { id: cardId, title: $('card-t').textContent } : null),
     project(x, y, z) { cam.updateMatrixWorld(); const v = tmp.set(x, y, z).project(cam), r = canvas.getBoundingClientRect(); return [r.left + (v.x + 1) / 2 * r.width, r.top + (1 - v.y) / 2 * r.height, v.z]; },

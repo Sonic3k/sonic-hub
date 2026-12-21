@@ -91,7 +91,8 @@ export function setupNav(camera, dom, solids, hooks = {}, opts = {}) {
   }
   /* an area of rectangles (and outlines with holes, see inPiece): the walker's middle stays in one of them (none given:
      anywhere inside the bounds) */
-  const inArea = (x, z) => { if (!area) return true; for (const a of area) if (inPiece(a, x, z)) return true; return false; };
+  let inside = opts.inside || null;                                               // (run 10: or a test of its own — the walk zone: engine/world/zone.js)
+  const inArea = (x, z) => { if (inside) return inside(x, z); if (!area) return true; for (const a of area) if (inPiece(a, x, z)) return true; return false; };
   function resolve(p) {
     for (let it = 0; it < 3; it++) {
       for (const s of around(p.x, p.z)) {
@@ -104,11 +105,41 @@ export function setupNav(camera, dom, solids, hooks = {}, opts = {}) {
     }
     p.x = clamp(p.x, bounds.x0, bounds.x1); p.z = clamp(p.z, bounds.z0, bounds.z1);
   }
+  /* (run 10) ON THE SCOOTER: the same hands — forward/back (W S, the stick up/down) are throttle and brake, left/right (A D,
+     the stick across) steer it round a curve no tighter than RIDE_R, so it turns as a ride does, not a slide; a press on
+     the ground rides there, steering towards it and slowing to stop at it. Bumping into what stands stops it. */
+  let ride = null;
+  const RIDE_R = 3.5, RIDE_ACC = 3.0, RIDE_BRAKE = 6.0, RIDE_COAST = 1.5;
+  function rideStep(dt, f, s) {
+    const r = ride; let want = 0, steer = s;
+    if (f || s) { target = null; want = f > 0 ? r.max * Math.min(1, f) : 0; if (f < 0) r.v = Math.max(0, r.v - RIDE_BRAKE * dt); }
+    else if (target) {
+      const dx = target.x - pos.x, dz = target.z - pos.z, d = Math.hypot(dx, dz);
+      if (d < 0.6) { target = null; } else {
+        const to = Math.atan2(dx, -dz) * 180 / Math.PI; let dh = ((to - heading) % 360 + 540) % 360 - 180;
+        steer = Math.max(-1, Math.min(1, dh / 25)); want = Math.min(r.max, Math.sqrt(2 * RIDE_BRAKE * 0.6 * Math.max(0, d - 0.5)), Math.abs(dh) > 70 ? 2.5 : r.max);
+      }
+    }
+    if (want > r.v) r.v = Math.min(want, r.v + RIDE_ACC * dt); else if (!(f < 0)) r.v = Math.max(want, r.v - (target ? RIDE_BRAKE : RIDE_COAST) * dt);
+    const yaw = Math.min(120, (Math.max(r.v, 1.2) / RIDE_R) * 180 / Math.PI) * steer;   // (degrees a second: the curve's radius held at RIDE_R, a walking pace's turn when it stands)
+    heading += yaw * dt;
+    if (r.v > 0.01) { const h = rad(heading), bx = pos.x, bz = pos.z, k = r.v * dt; move(Math.sin(h) * k, -Math.cos(h) * k); if (Math.hypot(pos.x - bx, pos.z - bz) < k * 0.5) { r.v = 0; if (target) { stall += dt; if (stall > 0.35) target = null; } } else stall = 0; }
+  }
+  /** (run 10) still within his radius of a solid after being pushed out of them (wedged between two: a post and his car):
+      the step is not taken */
+  function squeezed(p) {
+    for (const s of around(p.x, p.z)) {
+      if (!(s.y0 < feet + 1.45 && s.y1 > feet + 0.3)) continue;
+      const dx = Math.max(s.x0 - p.x, 0, p.x - s.x1), dz = Math.max(s.z0 - p.z, 0, p.z - s.z1);
+      if (dx * dx + dz * dz < (R - 0.002) * (R - 0.002)) return true;
+    }
+    return false;
+  }
   /** one small step; on a place with floors, a step that would climb a wall or drop off an edge is not taken */
   function stepTo(x, z) {
     const ox = pos.x, oz = pos.z;
     pos.x = x; pos.z = z; resolve(pos);
-    if (!inArea(pos.x, pos.z)) { pos.x = ox; pos.z = oz; return false; }
+    if (!inArea(pos.x, pos.z) || squeezed(pos)) { pos.x = ox; pos.z = oz; return false; }
     if (!floorAt) return true;
     const f = floorAt(pos.x, pos.z, feet);
     if (f > feet + 0.5 || f < feet - 0.6) { pos.x = ox; pos.z = oz; return false; }
@@ -237,8 +268,9 @@ export function setupNav(camera, dom, solids, hooks = {}, opts = {}) {
       // Shift hurries; a thumb held hard against the rim of the stick breaks into a jog after a moment
       if (stick.id !== null && Math.hypot(stick.x, stick.y) > 0.92) stick.hold += dt; else stick.hold = 0;
       const pace = keys.has('ShiftLeft') || keys.has('ShiftRight') ? 2.6 : 1 + Math.min(1.3, Math.max(0, stick.hold - 0.8));
-      const moving = f || s || target;
-      if (f || s) { target = null; const k = walk * pace * dt; move((Math.sin(h) * f + Math.cos(h) * s) * k, (-Math.cos(h) * f + Math.sin(h) * s) * k); }
+      const moving = f || s || target || (ride && ride.v > 0.05);
+      if (ride) rideStep(dt, f, s);
+      else if (f || s) { target = null; const k = walk * pace * dt; move((Math.sin(h) * f + Math.cos(h) * s) * k, (-Math.cos(h) * f + Math.sin(h) * s) * k); }
       else if (target) {
         const dx = target.x - pos.x, dz = target.z - pos.z, d = Math.hypot(dx, dz);
         if (d < 0.12) target = null;
@@ -253,15 +285,18 @@ export function setupNav(camera, dom, solids, hooks = {}, opts = {}) {
   return {
     update, pos,
     get heading() { return heading; }, get pitch() { return pitch; }, get feet() { return feet; },
-    get busy() { return !!(tour || fly || target || stick.id !== null || look.id !== null || keys.size); },
+    get busy() { return !!(tour || fly || target || stick.id !== null || look.id !== null || keys.size || (ride && ride.v > 0.05)); },
     get touring() { return !!tour; },
     setPose(x, y, z, h, p) { cancelAuto(); fly = null; pos.set(x, y, z); heading = h; pitch = p; settle(); apply(); },
     /** another place to walk in (a world's one walker): its solids, and whichever of bounds, area, floor, speed, tapRange it has */
     setWorld(o = {}) {
       cancelAuto(); fly = null; file(o.solids || []); extra = o.extra || [];
-      bounds = o.bounds || WIDE; area = o.area || null; floorAt = o.floor || null; walk = o.speed || SPEED; tapRange = o.tapRange || 9;
+      bounds = o.bounds || WIDE; area = o.area || null; inside = o.inside || null; floorAt = o.floor || null; walk = o.speed || SPEED; tapRange = o.tapRange || 9;
       settle();
     },
+    /** (run 10) get on the scooter (max: its top speed, m/s) or off it (null) */
+    setRide(max) { ride = max ? { v: 0, max } : null; target = null; },
+    get riding() { return ride ? { v: ride.v, max: ride.max } : null; },
     /** the solids that come and go (his own car, standing where this drive ended) */
     setExtra(list) { extra = list || []; },
     /** hands off: whatever was held, pushed or walked towards is let go (the page took the walker's turn away) */
