@@ -139,6 +139,29 @@ const PLACES = {
   for (const r of rows) console.log(`  ${r.name}: plain ${r.plain.calls} calls, ${(r.plain.tris / 1e6).toFixed(2)} M tris, 1 pass${r.name === 'amie-stall' ? '' : ' + the cabin'} · look ${r.look.total} calls (${r.look.calls} the scene's), ${(r.look.tris / 1e6).toFixed(2)} M tris, ${r.look.passes} passes, buffers ${r.look.targets.map(t => t.slice(0, 2).join('×') + (t[2] ? ' ' + t[2] : '')).join(', ')}`);
   ok('a frame in the look costs at most 1.5 × the plain frame\'s calls, at the three places (the triangles the same)', rows.every(r => r.look.total <= 1.5 * r.plain.calls && Math.abs(r.look.tris - r.plain.tris) <= 0.02 * r.plain.tris),
     rows.map(r => `${r.name} ${r.look.total}/${r.plain.calls} = ${(r.look.total / r.plain.calls).toFixed(2)}×`).join(' · '));
+  /* ── (A1) the power lines are lines: from Emerald's roadway towards the poles at x 4091 … 4168, each of the four wires on the
+     crossarms between two poles, followed along its own curve (tilework.js: the arms, the sag) a pixel at a time: the picture
+     with the wires and the one without differ there all the way — never a gap. (Drawn as thin as they are, they broke into dashes.) ── */
+  const wire = await page.evaluate(async id => {
+    const W = window.__world, wait = ms => new Promise(f => setTimeout(f, ms)), eye = [4075, 1.6, 9018], look = [4150, 8, 9006];
+    W.setLook(id); W.setHour('sang'); await W.route('amie-hueoi'); W.at(0); W.from(eye, look, 55); for (let k = 0; k < 6; k++) { W.step(1 / 60); await wait(20); } for (let k = 0; k < 200 && !W.settled(2); k++) { W.step(1 / 60); await wait(50); } W.step(1 / 60);
+    const cv = document.getElementById('scene'), c2 = document.createElement('canvas'), g = c2.getContext('2d', { willReadFrequently: true }); c2.width = cv.width; c2.height = cv.height;
+    const grab = () => { W.draw(); g.drawImage(cv, 0, 0); return g.getImageData(0, 0, c2.width, c2.height).data; };
+    const ws = []; W.scene().traverse(o => { if (o.name === 'wires') ws.push(o); });
+    const on = grab().slice(); for (const w of ws) w.visible = false; const off = grab().slice(); for (const w of ws) w.visible = true;
+    const w = cv.width, h = cv.height, dif = (x, y) => { let m = 0; for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) { const q = 4 * ((y + j) * w + x + i); m = Math.max(m, Math.abs(on[q] - off[q]) + Math.abs(on[q + 1] - off[q + 1]) + Math.abs(on[q + 2] - off[q + 2])); } return m; };
+    const f = [0, 1, 2].map(k => look[k] - eye[k]), fl = Math.hypot(...f), F = f.map(v => v / fl), Rl = Math.hypot(F[0], F[2]), R = [-F[2] / Rl, 0, F[0] / Rl], U = [-F[1] * F[0] / Rl, Rl, -F[1] * F[2] / Rl], K = h / 2 / Math.tan(55 * Math.PI / 360);
+    const px = P => { const d = P.map((v, k) => v - eye[k]), z = d[0] * F[0] + d[1] * F[1] + d[2] * F[2]; return [w / 2 + (d[0] * R[0] + d[2] * R[2]) / z * K, h / 2 - (d[0] * U[0] + d[1] * U[1] + d[2] * U[2]) / z * K, z]; };
+    const out = [];
+    for (const [x0, z0, x1, z1, a, b] of [[4090.9, 9008.9, 4129.5, 9009.1, 0.06, 0.6]]) for (const [o, y0] of [[-1.05, 11.35], [1.05, 11.35], [-0.9, 10.05], [0.9, 10.05]]) {
+      const L = Math.hypot(x1 - x0, z1 - z0), nx = -(z1 - z0) / L, nz = (x1 - x0) / L, sag = Math.max(0.3, 0.025 * L); let n = 0, miss = 0, run = 0, gap = 0, last = null, thin = 9;
+      for (let t = a; t <= b; t += 0.0005) { const u = Math.max(4, Math.min(12, Math.round(L / 12))), i = Math.min(u - 1, Math.floor(t * u)), y = q => y0 - sag * 4 * q * (1 - q), Y = y(i / u) + (y((i + 1) / u) - y(i / u)) * (t * u - i), p = px([x0 + (x1 - x0) * t + nx * o, Y, z0 + (z1 - z0) * t + nz * o]), X = Math.round(p[0] - 0.5), V = Math.round(p[1] - 0.5);
+        if (last && last[0] === X && last[1] === V) continue; last = [X, V]; if (X < 2 || V < 2 || X > w - 3 || V > h - 3) continue; n++; thin = Math.min(thin, 0.05 * K / p[2]); if (dif(X, V) < 40) { miss++; gap = Math.max(gap, ++run); } else run = 0; }
+      out.push({ n, miss, gap, thin: +thin.toFixed(2) });
+    }
+    W.from(null); return { wires: ws.length, out };
+  }, LOOK);
+  ok('the power lines are unbroken lines in the look: four wires over Emerald followed pixel by pixel, thinner than a pixel as they stand, none with a gap', wire.wires > 0 && wire.out.length === 4 && wire.out.every(o => o.n > 40 && o.miss === 0 && o.thin < 1), wire.out.map(o => `${o.n} px, ${o.miss} missed (longest gap ${o.gap}), ${o.thin} px thick at the thinnest`).join(' · '));
   ok('no error the whole way', !logs.length, logs.slice(0, 5).join(' | '));
 }
 /* ── on a telephone, upright and on its side: the look's buttons under the hours, clear of the name and of the street's line ── */

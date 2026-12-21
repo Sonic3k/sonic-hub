@@ -4,7 +4,7 @@
    One shape for all: a box along its own way, its corners rounded by `rad` (a trunk is a box of no size, rounded).
    Ten numbers each, local to the tile: kind, x, z, cos, sin (of its long way), half length, half width, rad, foot, top.
    A tile's are filed in cells of 4 m the first time a walker comes near them: a world that is only driven files none. */
-const W = 10, CELL = 4, T = 500, OVER = 12, NC = (T + 2 * OVER) / CELL, REACH = 0.4;   // (OVER: how far past its tile's edge a solid is still felt — a car, a wall that stands over it)
+const W = 10, CELL = 4, T = 500, OVER = 60, NC = (T + 2 * OVER) / CELL, REACH = 0.4;   // (OVER: how far past its tile's edge a solid is still felt: a fence is filed with the tile its line begins in and may run 57 m on)
 export const SOLID_KINDS = ['', 'wall or fence', 'post or sign', 'cabinet or hydrant', "a building's part", 'power pole', 'parked car', 'tree trunk', 'palm', 'open roof\'s post', 'pier or cushion', "a site's"];
 const BAND = [0.3, 1.45];
 export function makeSolids() {

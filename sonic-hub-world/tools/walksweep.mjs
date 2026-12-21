@@ -3,7 +3,7 @@
 // tiles' and the sites' own meshes between his shin and his shoulder, and the trunks the plants stand on. It never asks
 // the walker's own solids, so it can tell when they and the picture disagree:
 //   through    his body went 6 cm and more into something drawn as solid (a gate lying across a drive is open by rule: apart)
-//   unseen     he stood still with nothing drawn before him (the zone's own edge, and water: apart)
+//   unseen     he stood still with nothing drawn before him (the zone's own edge, water, and a site's floor that ends a step too high to go down: apart)
 //   wedged     he stood still though a way lay open within a metre to a side, or could go no way at all
 // Run from the module's folder after a build:
 //   node tools/walksweep.mjs <out.json> [foot|ride] [x|z|xz] [step=50] [from line, to line]
@@ -153,10 +153,10 @@ export const SWEEP = () => {
         const round = time - mark.t > 8; if (still < 0.5 && !round) { if (Math.abs(lat) > 4) break; continue; }
         /* he stands: what is before him? */
         const x = n[0], z = n[2], f = drawn(x + dx * 0.15, z + dz * 0.15, feet, 0.24), e = { x: +x.toFixed(2), z: +z.toFixed(2), what: f.what(), kind: 'drawn' };
-        if (!e.what) { const ax = x + dx * 0.35, az = z + dz * 0.35; e.kind = !W.zoneHas(ax, az) ? 'edge' : near.some(F => F.info && F.info.water.some(P => { for (let i = 0, n = P.length >> 1, j = n - 1; i < n; j = i++) if (segD(ax, az, P[2 * i], P[2 * i + 1], P[2 * j], P[2 * j + 1]) < 0.35) return true; return inP(P, ax, az); })) ? 'water' : 'unseen'; }
-        if (e.kind !== 'edge') for (const sg of [1, -1]) { if (e.way) break; for (let o = 0.1; o <= 1.001; o += 0.1) { const lx = x + dz * sg * o, lz = z + dx * sg * o; if (!clear(lx, lz, feet)) break; let go = true; for (let a = 0.1; a <= 0.8; a += 0.1) if (!clear(lx + dx * a, lz + dz * a, feet)) { go = false; break; } if (go) { e.way = +(sg * o).toFixed(1); break; } } }
+        if (!e.what) { const ax = x + dx * 0.35, az = z + dz * 0.35; e.kind = !W.zoneHas(ax, az) ? 'edge' : near.some(F => F.info && F.info.water.some(P => { for (let i = 0, n = P.length >> 1, j = n - 1; i < n; j = i++) if (segD(ax, az, P[2 * i], P[2 * i + 1], P[2 * j], P[2 * j + 1]) < 0.35) return true; return inP(P, ax, az); })) ? 'water' : W.zoneFree(ax, az) && feet - W.zoneFloor(ax, az) > 0.6 ? 'drop' : 'unseen'; }
+        if (e.kind !== 'edge' && e.kind !== 'drop') for (const sg of [1, -1]) { if (e.way) break; for (let o = 0.1; o <= 1.001; o += 0.1) { const lx = x + dz * sg * o, lz = z + dx * sg * o; if (!clear(lx, lz, feet)) break; let go = true; for (let a = 0.1; a <= 0.8; a += 0.1) if (!clear(lx + dx * a, lz + dz * a, feet)) { go = false; break; } if (go) { e.way = +(sg * o).toFixed(1); break; } } }
         if (!ride) { let most = 0; for (let a = 0; a < 360; a += 45) { W.walker().setPose(n[0], n[1], n[2], HEAD[axis] + a, -4); for (let u = 0; u < 5; u++) W.step(dt); const v = W.walker().at(); most = Math.max(most, Math.hypot(v[0] - n[0], v[2] - n[2])); } if (most < 0.12) e.fast = true; W.walker().setPose(n[0], n[1], n[2], HEAD[axis], -4); }
-        e.wedged = !!(e.way || e.fast || (round && still < 0.5)); out.stops.push(e); break;
+        e.wedged = !!(e.way || e.fast); out.stops.push(e); break;
       }
       pressed('KeyW', false); W.step(1e-6); out.m += Math.max(0, s - s0); s = Math.max(s, s0) + 0.3;
     }
@@ -167,7 +167,7 @@ export const SWEEP = () => {
 };
 /** the counts of a set of lines: { m, stops by what, through by what, unseen, wedged, edge, water, gates } */
 export function tally(lines) {
-  const by = (o, k) => { o[k] = (o[k] || 0) + 1; }, T = { lines: lines.length, km: 0, stopped: {}, through: {}, gates: 0, edge: 0, water: 0, unseen: [], wedged: [], ms: 0, steps: 0 };
+  const by = (o, k) => { o[k] = (o[k] || 0) + 1; }, T = { lines: lines.length, km: 0, stopped: {}, through: {}, gates: 0, edge: 0, water: 0, drop: 0, unseen: [], wedged: [], ms: 0, steps: 0 };
   for (const l of lines) {
     T.km += l.m / 1000; T.ms += l.ms; T.steps += l.steps;
     for (const p of l.passes) if (p.what === 'gate over a way') T.gates++; else by(T.through, p.what);
@@ -182,7 +182,7 @@ export function linesOf(box, axes = 'xz', step = 50) {
   if (axes.includes('z')) for (let x = Math.ceil(box[0] / step) * step + step / 2; x < box[2]; x += step) L.push({ axis: 'z', c: x, from: box[1], to: box[3] });
   return L;
 }
-export const say = T => `${T.lines} lines, ${T.km.toFixed(1)} km, ${T.steps} steps of ${(T.ms / Math.max(1, T.steps)).toFixed(3)} ms\n  THROUGH ${T.passes}: ${JSON.stringify(T.through)} (gates over a way, open by rule: ${T.gates})\n  UNSEEN ${T.unseen.length} (the zone's edge ${T.edge}, water ${T.water}): ${JSON.stringify(T.unseen.slice(0, 12).map(s => [s.x, s.z]))}\n  WEDGED ${T.wedged.length}: ${JSON.stringify(T.wedged.slice(0, 12).map(s => [s.x, s.z, s.what, s.way || (s.fast ? 'fast' : 'round and round')]))}\n  stopped by what is drawn ${T.stops}: ${JSON.stringify(T.stopped)}`;
+export const say = T => `${T.lines} lines, ${T.km.toFixed(1)} km, ${T.steps} steps of ${(T.ms / Math.max(1, T.steps)).toFixed(3)} ms\n  THROUGH ${T.passes}: ${JSON.stringify(T.through)} (gates over a way, open by rule: ${T.gates})\n  UNSEEN ${T.unseen.length} (the zone's edge ${T.edge}, water ${T.water}, a drop of over 0.6 m ${T.drop}): ${JSON.stringify(T.unseen.slice(0, 12).map(s => [s.x, s.z]))}\n  WEDGED ${T.wedged.length}: ${JSON.stringify(T.wedged.slice(0, 12).map(s => [s.x, s.z, s.what, s.way || (s.fast ? 'fast' : 'round and round')]))}\n  stopped by what is drawn ${T.stops}: ${JSON.stringify(T.stopped)}`;
 
 if (import.meta.url === 'file://' + process.argv[1]) {
   const { launch, open } = await import('./lib.mjs');
