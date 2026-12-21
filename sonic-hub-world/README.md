@@ -639,6 +639,23 @@ the plain picture without a setting per place; `tools/lookcheck.mjs` holds every
 to getting its own materials and its plain picture back. A tap on a look's button has the card build that look's
 programs on the side while the page goes on, and turns when they are there.
 
+Stand-ins keep what a material does in a program of its own (`onBeforeCompile`: a plant's wind and its leaves lit through,
+the garage's daylight): its changes are made first, then the look's. What a surface's sheen gave back of the light on it
+(about 2.5 %; a coat — car paint, glass — 4 % more) is kept as a share of every light added to its colour, so a black
+dashboard or a black car reads as a dark grey, not a hole; a surface turned from the sun reads its shadow a quarter of a
+metre out along its normal, so it lies in its own shadow for certain instead of in stripes of it.
+
+A world's page has the same two buttons under the hours and the same `?look=` (engine/world/app.js). Everything it draws
+goes through the look: the tiles' ground, roads, paint, buildings, trees, palms and cars, the sites, his car, and the
+cabin, drawn over the street into the look's buffer with its depth cleared, so it gets its lines too; on foot, from a
+tool's eye (`from`), and inside a place behind a door (the place's own scene) alike. Only the plan from above (`over`, a
+tool's, orthographic) is drawn plainly. The look reads the lights of whatever it draws each frame. The choice holds
+through a jump, a door and back out, and the panel's links to other pages carry it. Off, the world page draws exactly as
+before. `places/south-bay/look-checks.mjs` holds the world to it: it opens, drives and walks in the look; every lit
+material drawn is drawn by its stand-in, the plants with their wind; nothing turns black; the buttons, a jump, a door, the
+links; and a frame in the look costs at most 1.5 × the plain one's calls (the look adds its passes over the screen,
+about 7 calls, to the scene's own; the triangles are the same).
+
 A new look is an entry in `LOOKS` and its settings in `SET` (and, if it draws lines or light another way, its own
 pass). A page can be made to open in a look when its address names none: `<html data-look="hoat-hinh">`.
 

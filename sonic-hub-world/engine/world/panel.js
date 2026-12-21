@@ -117,8 +117,9 @@ export function setupPanel(o) {
   /** a place of another region: its region's page at that place, or (a region with no outdoors yet) its inside's own page — at this moment */
   function linkTo(r, p, w) {
     const t = nearestTime(p, w), at = encodeURIComponent(o.moment(t && !holds(t, w) ? firstDay(t.from) : w));
-    if (r.page && standable(p)) return `/places/${r.page}?at=${at}&to=${p.id}`;
-    const i = (p.inside || [])[0]; return i ? `/places/${i.scene}?at=${at}` : null;
+    const lk = o.look && o.look() ? '&look=' + encodeURIComponent(o.look()) : '';   // (the look he sees in goes with him)
+    if (r.page && standable(p)) return `/places/${r.page}?at=${at}&to=${p.id}${lk}`;
+    const i = (p.inside || [])[0]; return i ? `/places/${i.scene}?at=${at}${lk}` : null;
   }
 
   /* ── Ký ức ── */
