@@ -157,6 +157,27 @@ for (const [w, h] of [[390, 844], [360, 740], [844, 390], [667, 375]]) {
     `looks ${r.looks ? r.looks.map(Math.round).join(',') : '—'}; street ${r.street ? r.street.map(Math.round).join(',') : '—'}; line ${r.say ? r.say.map(Math.round).join(',') : '—'}`);
   await ctx.close();
 }
+/* ── on foot out in the walk zone, with the scooter's button and the line under the street's name (run 10), upright and wide ── */
+for (const [w, h, dpr] of [[390, 844, 2], [1280, 720, 1]]) {
+  const { page, logs, ctx } = await open({ width: w, height: h, dpr, mobile: w < 900, query: '?look=' + LOOK + '&at=2019-06-15T09:00' });
+  await page.evaluate(AUDIT);
+  const r = await page.evaluate(async () => {
+    const W = window.__world, wait = ms => new Promise(f => setTimeout(f, ms)), out = {};
+    document.getElementById('go').click(); await W.goTo('amie-20710'); for (let k = 0; k < 40 && W.mode() !== 'foot'; k++) await wait(100);
+    let p = null; for (let rr = 4; rr < 60 && !p; rr += 2) for (let a = 0; a < 6.28 && !p; a += 0.3) { const x = 4290 + rr * Math.cos(a), z = 9016 + rr * Math.sin(a); if (W.zoneFree(x, z)) p = [x, z]; }
+    W.footTo(p[0], p[1], 270, -4); for (let i = 0; i < 300 && !W.settled(2); i++) { W.step(0); await wait(50); } W.step(1 / 60); W.draw(); document.getElementById('arrive').classList.remove('on');
+    const box = id => { const e = document.getElementById(id); if (!e || e.hidden) return null; const b = e.getBoundingClientRect(); return b.width && b.height ? [b.left, b.top, b.right, b.bottom] : null; };
+    const street = document.getElementById('street'), sr = document.createRange(); sr.selectNodeContents(street); const sb = sr.getBoundingClientRect();
+    const read = () => ({ looks: box('looks'), name: box('name'), street: street.textContent ? [sb.left, sb.top, sb.right, sb.bottom] : null, say: box('say'), ride: box('f-ride'), car: box('f-car'), rideWord: document.getElementById('f-ride').textContent });
+    out.walk = read(); document.getElementById('f-ride').click(); W.step(1 / 60); W.draw(); out.ride = read(); out.drawn = window.__audit([W.scene()], () => W.draw()); out.look = W.lookId(); out.mode = W.mode();
+    return out;
+  });
+  const hit = (a, b) => a && b && a[0] < b[2] && a[2] > b[0] && a[1] < b[3] && a[3] > b[1];
+  const clear = q => !!q.ride && !!q.looks && ['name', 'street', 'say', 'ride', 'car'].every(k => !hit(q.looks, q[k])) && !hit(q.ride, q.name);
+  ok(`${w} × ${h}, on foot in the walk zone: the scooter's button, the line under the street's name and the look's buttons keep clear of one another, walking and riding; on the scooter the frame is still drawn the toon way`, clear(r.walk) && clear(r.ride) && r.walk.rideWord === 'Scooter' && r.ride.rideWord === 'Đi bộ' && r.look === LOOK && r.mode === 'foot' && r.drawn.toon > 20 && !r.drawn.plain.length && !logs.length,
+    `looks ${r.walk.looks ? r.walk.looks.map(Math.round).join(',') : '—'}; Scooter ${r.walk.ride ? r.walk.ride.map(Math.round).join(',') : '—'}; line ${r.walk.say ? r.walk.say.map(Math.round).join(',') : '—'}; ${r.drawn.toon} drawn the toon way, ${r.drawn.plain.length} plain; ${logs.slice(0, 2).join(' | ')}`);
+  await ctx.close();
+}
 await browser.close();
 const bad = results.filter(r => !r).length;
 console.log(bad ? `${bad} of ${results.length} checks FAILED` : `all ${results.length} checks passed`);
