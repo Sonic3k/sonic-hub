@@ -73,6 +73,7 @@ const garageWalk = { area: [[+(GX - 13).toFixed(2), +(G.z0 + 0.45 + 0.3).toFixed
 const walkOnly = (id, name, area) => ({ id, name, at: [(area[0][0] + area[0][2]) / 2, (area[0][1] + area[0][3]) / 2], reach: 0, build: () => ({}), walk: { area, floor: () => 0.12 } });
 
 export default {
+  zone: true,                                                                     // (run 10) this world has a walk zone: world/zone.json (data/walkzone.py); engine/world/app.js fetches it only when a place says so
   meta,
   far: 1500,
   /* the sky and sun of the hotel place: the same mornings and evenings over the same streets */
@@ -97,7 +98,7 @@ export default {
        from afar; windows, rails, the pool, the cars under the carports and the lamps only from within 450 m. He can
        walk there: from the stall through the house to the court and its pool, and along the two streets; its floor stands
        a metre over the street (amieFloor: the steps between) */
-    { id: 'amie-20710', name: 'Emerald Victoria · 20710 Amie Ave', at: [4270, 8960], reach: 1100, build: o => buildAmie(o), walk: { area: AM.walk.area, floor: amieFloor },
+    { id: 'amie-20710', name: 'Emerald Victoria · 20710 Amie Ave', at: [4270, 8960], reach: 1100, build: o => buildAmie(o), walk: { area: AM.walk.area, floor: amieFloor, outs: AM.walk.outs, streets: AM.walk.streets },   // (run 10: its ways out and the streets' walks, for the checks)
       near: { at: [4270, 8960], reach: 450, far: /^amie (ground|walls|trees)/ } },
     /* the centre of shops on Inglewood Ave (Vons, Phở Huế Ơi): its ground, its buildings and its trees show from a kilometre
        off; the painted stalls, the cars in them, the lamps, the tables and the frames of the glass only from within 320 m */

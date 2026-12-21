@@ -806,3 +806,31 @@ What was SEEN and not built, built now — no new looks (facts from notes/w9-see
 - Guessed in run 9 (marked in each src): the strip and walk of Amie's west side south of Emerald (2.0, 1.6), the
   across-street places of D1's things on the strip's line, the shades of the new colours, chimney rises, sizes of
   the new small things where not said.
+
+## 13. Run 10 (run10-walk.md, 19/12 12:50; branch ai/w12-walk from main 88933007) — he could not walk out of the home
+### Part 1 — out of the Amie home
+- Found (the conductor's probes): the front entry's last piece stopped 0.15 m short of Amie's walk (the round-9 re-lay
+  `tb` moved the walk piece, not the entry's); the north drive's piece began 3.3 m short of the walk — always had: the
+  drive's gate (map node 8314156110 on the private way 894502997, its lane GUESSED) was a solid fence across it.
+- One rule (amie.js, amie.json walk.outs): each way out's piece is carried onto the public walk to the row's walk back
+  + 0.5 m (more than 2 × the walker's 0.19 m), a drive's across walk and strip to the kerb; the public walks are laid from
+  kerbX and walkBack in 4 m pieces (amie.json walk.public; no hand x). The gate is drawn open, swung in (GUESSED).
+- New checks over every site with a walk area: one piece for a walker (joins along ≥ 0.38 m); from arrival to each
+  listed street's walk (5 cm grid, floors and solids); out of each listed way out, key held, to the kerb. Found elsewhere:
+  anza-2019's passage piece began 0.1 m short of the court strip (z 8830.0 / 8829.9) — fixed in its own commit, told.
+### Part 2 — the walk zone
+- data/walkzone.py → world/zone.json (run it after a bake: the check compares the tiles' fingerprint). The four streets
+  by name from the map, 18 m outward; the block = landuse way 1374528216 "Best Plaza" (holds In-N-Out). 2075 × 1460 m,
+  2.66 km². Shut: 1969 tile outlines + the Amie and Anza hand-built outlines, 53 rows' closings that are walls or fences
+  (hedges and gates open), water; grown by his radius. Ground: walk/strip/corner 0.12, median 0.15, apron 0.04, else
+  -0.02. NOT solid: the map's own walls/fences and the guessed backs-of-homes fences (the brief lists rows' closings).
+- engine: nav takes an `inside` test; foot.js puts him in the zone when he stands in it; the sites in it join with
+  their own area, floor and solids; a step that leaves him wedged within his radius of a solid is not taken.
+- The generic "held inside the area" check of a site counts the zone's free ground as his too for a site in the zone.
+### Part 3 — the scooter; Part 4 — the line
+- atlas way `scooter` (kmh 40; 2019-03…2022-12 south-bay, GUESSED; none in 2015; not listed as a way of its own in
+  "Lúc khác"). One control "Scooter" / "Đi bộ" (not on a site's floor above the street, its steps or inside). Riding:
+  throttle/brake on forward/back, steering on a curve ≥ 3.5 m, a press rides there and stops. 180 s along Emerald from
+  Amie: 1606 m to the zone's edge.
+- The line: "Đi bộ · bấm vào chỗ muốn tới" / "Scooter · bấm vào chỗ muốn tới"; the arrival slip's "chạm xuống đất để đi
+  tới" became "bấm vào chỗ muốn tới". The arrival-heading change and the longer banner were dropped (the brief).

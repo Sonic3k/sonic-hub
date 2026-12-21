@@ -7,6 +7,10 @@
   ],
   "ways": [
     { "id": "foot", "kind": "foot", "name": "Đi bộ", "say": "đi bộ" },
+    { "id": "scooter", "kind": "scooter", "name": "Scooter", "say": "scooter", "kmh": 40,
+      "times": [
+        { "from": "2019-03", "to": "2022-12", "regions": ["south-bay"], "guess": "anh dặn (south-bay-de-bai 25/11): ngoài đường đi nhanh tốc độ scooter, 40 km/h; xe scooter thật có từ khi nào chưa rõ — tạm cho có suốt những năm có Camry (2019–2022); năm 2015 không có" }
+      ] },
     { "id": "camry-2014", "kind": "car", "name": "Camry 2014 đen", "say": "Camry đen", "model": "camry",
       "times": [
         { "from": "2019-10", "to": "2022-12", "regions": ["south-bay"] },

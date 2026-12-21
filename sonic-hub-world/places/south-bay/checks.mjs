@@ -503,12 +503,12 @@ const footHelpers = () => {
         const d = Math.min(5, len - 1); out.run = run; out.tapTo = [run.p0[0] + (run.p1[0] - run.p0[0]) * d / len, run.p0[1] + (run.p1[1] - run.p0[1]) * d / len];
       }
       // hurrying every way from the middle of each rectangle: held in the area, and off every solid by the walker's radius
-      let worstOut = 0, worstIn = 9, steps = 0;
+      let worstOut = 0, worstIn = 9, steps = 0; const zoned = !!(W.zone() && W.zone().sites.includes(w.id));
       for (const r of w.area.slice(0, 6)) {
         const cx = (r[0] + r[2]) / 2, cz = (r[1] + r[3]) / 2; if (hard.some(s => T.gap(cx, cz, s) < R + 0.05)) continue;
         for (let h = 0; h < 360; h += 45) {
           W.footTo(cx, cz, h, -4);
-          for (const q of T.run(['KeyW', 'ShiftLeft'], 300)) { steps++; if (!T.inArea(w.area, q[0], q[2])) worstOut = Math.max(worstOut, 1); for (const s of hard) worstIn = Math.min(worstIn, T.gap(q[0], q[2], s)); }
+          for (const q of T.run(['KeyW', 'ShiftLeft'], 300)) { steps++; if (!T.inArea(w.area, q[0], q[2]) && !(zoned && W.zoneFree(q[0], q[2]))) worstOut = Math.max(worstOut, 1);   /* (run 10: a site in the walk zone joins it — out of its area he is on the zone's free ground, or he is out) */ for (const s of hard) worstIn = Math.min(worstIn, T.gap(q[0], q[2], s)); }
         }
       }
       out.held = { steps, worstOut, nearest: worstIn, R };
@@ -543,6 +543,150 @@ const footHelpers = () => {
       a.wall ? `${a.wall.gap.toFixed(3)} m from it at the end, never nearer than ${a.wall.min.toFixed(3)} m` : `no solid to walk at inside the area (${a.solids} solids)`);
     if (a.car) ok(`on foot · ${w.id}: his own car stands in his way`, a.carBoxes > 0 && a.car.min > a.held.R - 0.002 && a.car.moved > 1, `straight at it from 4.2 m: stopped ${a.car.min.toFixed(3)} m from it after ${a.car.moved.toFixed(2)} m`);
     ok(`on foot · ${w.id}: a frame stays under the world's ceiling`, a.cost.calls <= CEIL.calls && a.cost.tris <= CEIL.tris, `${a.cost.calls} calls, ${Math.round(a.cost.tris / 1000)}k triangles`);
+  }
+  /* (run 10) a walk area JOINS UP, and its ways out reach the street — over every site that has a walk area. The checks
+     above walk a 20 cm grid, which stepped over a 15 cm gap between the Amie entry's last piece and Amie's walk (the
+     round-9 re-lay of the front made it, and a 3.3 m one at the north drive's mouth): these take the pieces themselves.
+     a. one piece for a walker: pieces join where they touch along a span at least his body's width (2 × radius); every
+        piece of the area joined to every other through such joins;
+     b. from where he stands at arrival he reaches, by walking (a 5 cm grid over the area, round what is solid at his
+        height, up and down no more than the walker steps), the public walk of each street the site lists (`streets`);
+     c. out of each way out the site lists (`outs`), straight on with the key held, he arrives on that street's walk and
+        goes on to its kerb. A site that lists no streets or ways out: told, not failed. */
+  for (const w of W0.walks) {
+    const j = await page.evaluate(async w => {
+      const W = window.__world, T = window.__t, R = W.walker().radius, A = w.area, n = A.length, out = { n, R };
+      const comp = A.map((_, i) => i), find = i => (comp[i] === i ? i : (comp[i] = find(comp[i])));
+      for (let i = 0; i < n; i++) for (let k = i + 1; k < n; k++) { const a = A[i], b = A[k], ox = Math.min(a[2], b[2]) - Math.max(a[0], b[0]), oz = Math.min(a[3], b[3]) - Math.max(a[1], b[1]);
+        if (Math.min(ox, oz) >= -0.005 && Math.max(ox, oz) >= 2 * R) comp[find(i)] = find(k); }
+      const groups = {}; A.forEach((_, i) => (groups[find(i)] ||= []).push(i)); out.groups = Object.values(groups).sort((p, q) => q.length - p.length);
+      if (!w.streets && !w.outs) return out;
+      await T.arrive(w); const f0 = W.foot(), S = W.walkSite(w.id), F = S.floor || (() => 0.12), sol = S.solids.filter(s => s.y1 - s.y0 >= 0.02);
+      // b: the 5 cm grid
+      const C = 0.05, x0 = Math.min(...A.map(a => a[0])), z0 = Math.min(...A.map(a => a[1])), nx = Math.ceil((Math.max(...A.map(a => a[2])) - x0) / C) + 1, nz = Math.ceil((Math.max(...A.map(a => a[3])) - z0) / C) + 1;
+      const inA = (x, z) => A.some(a => x >= a[0] && x <= a[2] && z >= a[1] && z <= a[3]);
+      const fl = new Float32Array(nx * nz).fill(NaN);
+      for (let jj = 0; jj < nz; jj++) for (let i = 0; i < nx; i++) { const x = x0 + i * C, z = z0 + jj * C; if (!inA(x, z)) continue; const f = F(x, z, 0);
+        if (sol.some(s => s.y0 < f + 1.45 && s.y1 > f + 0.3 && x > s.x0 - R && x < s.x1 + R && z > s.z0 - R && z < s.z1 + R)) continue; fl[jj * nx + i] = f; }
+      const ci = (x, z) => Math.round((x - x0) / C) + Math.round((z - z0) / C) * nx, seen = new Uint8Array(nx * nz);
+      let s0 = ci(f0.x, f0.z); if (Number.isNaN(fl[s0])) { for (let d = 1; d < 8 && Number.isNaN(fl[s0]); d++) for (const [di, dj] of [[d, 0], [-d, 0], [0, d], [0, -d]]) { const k = s0 + di + dj * nx; if (!Number.isNaN(fl[k])) { s0 = k; break; } } }
+      const q = [s0]; seen[s0] = 1;
+      while (q.length) { const k = q.pop(), i = k % nx, jj = (k - i) / nx, f = fl[k]; for (const [di, dj] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const a = i + di, b = jj + dj; if (a < 0 || b < 0 || a >= nx || b >= nz) continue; const m = b * nx + a, g = fl[m]; if (seen[m] || Number.isNaN(g) || g > f + 0.5 || g < f - 0.6) continue; seen[m] = 1; q.push(m); } }
+      out.reach = Object.entries(w.streets || {}).map(([st, P]) => { let got = 0, all = 0; for (const p of P.pieces) { const a = A[p]; for (let x = a[0]; x <= a[2]; x += 0.5) for (let z = a[1]; z <= a[3]; z += 0.5) { const k = ci(x, z); if (Number.isNaN(fl[k])) continue; all++; if (seen[k]) got++; } } return [st, got, all]; });
+      // c: out of each way out, key held
+      out.outs = (w.outs || []).map(o => { W.footTo(o.from[0], o.from[1], o.heading, -4); const tr = T.run(['KeyW'], 1800), P = (w.streets || {})[o.street];
+        const onAt = q => (P ? P.pieces.find(p => { const a = A[p]; return q[0] >= a[0] - 1e-6 && q[0] <= a[2] + 1e-6 && q[2] >= a[1] - 1e-6 && q[2] <= a[3] + 1e-6; }) : undefined);
+        let e = tr[tr.length - 1]; for (let k = tr.length - 1; k >= 0; k--) if (onAt(tr[k]) !== undefined) { e = tr[k]; break; }   // (run 10: in the walk zone he goes on across the street — the last of him on its walk)
+        const on = onAt(e);
+        const kerb = on === undefined ? null : (P.road === 'w' ? e[0] - A[on][0] : P.road === 'e' ? A[on][2] - e[0] : P.road === 'n' ? e[2] - A[on][1] : A[on][3] - e[2]);
+        return { id: o.id, end: [+e[0].toFixed(2), +e[2].toFixed(2)], on: on !== undefined, kerb: kerb === null ? null : +kerb.toFixed(3) }; });
+      return out;
+    }, w);
+    ok(`on foot · ${w.id}: its area is one piece for a walker — every piece joined to the rest along at least his body's width (${(2 * j.R).toFixed(2)} m)`, j.groups.length === 1,
+      `${j.n} pieces in ${j.groups.length} group(s)${j.groups.length > 1 ? ': ' + j.groups.map(g => '[' + g.join(', ') + ']').join(' ') : ''}`);
+    if (!j.reach) { ok(`on foot · ${w.id}: (it lists no street and no way out: not asked whether he reaches a street)`, true, 'told'); continue; }
+    ok(`on foot · ${w.id}: from where he stands at arrival he walks to the public walk of each street it fronts`, j.reach.every(([, got, all]) => all > 0 && got === all),
+      j.reach.map(([st, got, all]) => `${st}: ${got} of ${all} points of its walk`).join(' · '));
+    ok(`on foot · ${w.id}: out of each way out, straight on with the key held, he arrives on the street's walk and goes on to its kerb`, j.outs.length > 0 && j.outs.every(o => o.on && o.kerb !== null && o.kerb < j.R + 0.05),
+      j.outs.map(o => `${o.id}: ends (${o.end.join(', ')}), ${o.on ? `on the walk, ${o.kerb.toFixed(2)} m from the kerb` : 'NOT on the walk'}`).join(' · '));
+  }
+  /* (run 10, part 2) THE WALK ZONE (world/zone.json, data/walkzone.py): from the Amie stall he walks — the key held, and by
+     presses on the ground — out of the north drive, north up Amie's east walk to Garnet, across Amie, down its west walk to
+     Emerald, west along Emerald past Hawthorne to the Anza alley and up it to the house's back gate; on all of it his middle
+     never enters a building's outline (the tiles' own, unbuffered, and the hand-built sites': every metre of the way), the
+     tiles stream round him, and he stands on what is drawn. At the zone's edge he is held. The zone was written from the
+     tiles as they are (its fingerprint). */
+  {
+    const ZJ = JSON.parse(AT_FS.readFileSync(new URL('./world/zone.json', import.meta.url))), crypto = await import('crypto'), fp = crypto.createHash('sha1');
+    const TD = new URL('./world/tiles/', import.meta.url), outl = [];
+    const zx = ZJ.ring.filter((_, i) => i % 2 === 0), zz = ZJ.ring.filter((_, i) => i % 2 === 1), zb = [Math.min(...zx), Math.min(...zz), Math.max(...zx), Math.max(...zz)];
+    for (const f of ZJ.tile_list) {
+      const [ti, tj] = f.slice(0, -5).split('_').map(Number);
+      const raw = AT_FS.readFileSync(new URL(f, TD)); fp.update(Buffer.concat([Buffer.from(f), raw]));
+      for (const b of JSON.parse(raw).b || []) { const P = []; for (let k = 2; k + 1 < b.length; k += 2) P.push([ti * 500 + b[k] / 10, tj * 500 + b[k + 1] / 10]); if (P.length >= 3) outl.push(P); }
+    }
+    const AMJ = JSON.parse(AT_FS.readFileSync(new URL('./amie.json', import.meta.url))), AZJ = JSON.parse(AT_FS.readFileSync(new URL('./anza.json', import.meta.url)));
+    outl.push(AMJ.building.outer, AZJ.house.outline);
+    const ob = outl.map(P => [Math.min(...P.map(p => p[0])), Math.min(...P.map(p => p[1])), Math.max(...P.map(p => p[0])), Math.max(...P.map(p => p[1]))]);
+    const inPoly = ([x, z], P) => { let c = false; for (let i = 0, j = P.length - 1; i < P.length; j = i++) { const [xi, zi] = P[i], [xj, zj] = P[j]; if ((zi > z) !== (zj > z) && x < (xj - xi) * (z - zi) / ((zj - zi) || 1e-9) + xi) c = !c; } return c; };
+    const inside = p => outl.findIndex((P, i) => p[0] > ob[i][0] && p[0] < ob[i][2] && p[1] > ob[i][1] && p[1] < ob[i][3] && inPoly(p, P));
+    ok('walk zone: written from the tiles as they are (its fingerprint), the zone the map gives — its four streets and the shops\' block', fp.digest('hex') === ZJ.tiles && ZJ.block && ZJ.counts.buildings > 1000,
+      `${(zb[2] - zb[0]).toFixed(0)} × ${(zb[3] - zb[1]).toFixed(0)} m, x ${zb[0].toFixed(0)}…${zb[2].toFixed(0)}, z ${zb[1].toFixed(0)}…${zb[3].toFixed(0)}; the block: ${ZJ.block ? ZJ.block.name + ' (way ' + ZJ.block.way + ')' : 'NONE'}; ${ZJ.counts.buildings} outlines, ${ZJ.counts.closings} closings (${ZJ.counts.wall_pieces} pieces), ${ZJ.counts.cells} cells of ${ZJ.cell} m`);
+    const legs = [['out of the north drive', [4250.0, 8921.2], [4224.9, 8921.2]], ['north up Amie\'s east walk to Garnet', null, [4224.9, 8822.0]], ['across Amie', null, [4209.0, 8822.0]],
+      ['down Amie\'s west walk to Emerald', null, [4209.0, 9008.4]], ['west along Emerald to Hawthorne', null, [3826.0, 9008.4]], ['on along Emerald to the Anza alley', null, [3112.5, 9008.4]], ['up the alley to the house\'s back gate', null, [3112.5, 8846.0]]];
+    const Z = await page.evaluate(async legs => {
+      const W = window.__world, T = window.__t, w = W.walks().find(x => x.id === 'amie-20710'); await T.arrive(w);
+      const f0 = W.foot(), out = { start: [f0.x, f0.z], site: f0.site, legs: [], trace: [], feet: [] };
+      for (const [name, from, to] of legs) {
+        if (from) W.footTo(from[0], from[1], 0, -4);
+        const p = T.at(), d = Math.hypot(to[0] - p[0], to[1] - p[2]), h = Math.atan2(to[0] - p[0], -(to[1] - p[2])) * 180 / Math.PI;
+        W.walker().setPose(p[0], p[1], p[2], h, -4); const n = Math.ceil(d / 1.75 * 60) + 30, tr = T.run(['KeyW'], n);
+        let e = tr[tr.length - 1]; for (const q of tr) if (Math.hypot(q[0] - to[0], q[2] - to[1]) < Math.hypot(e[0] - to[0], e[2] - to[1])) e = q;
+        W.walker().setPose(e[0], e[1], e[2], h, -4);
+        for (const q of tr) { out.trace.push([+q[0].toFixed(2), +q[2].toFixed(2)]); }
+        out.legs.push([name, +Math.hypot(e[0] - to[0], e[2] - to[1]).toFixed(2), +d.toFixed(1)]);
+      }
+      // where he stands: on Amie's east walk, in the roadway, on the Amie site's court
+      out.ground = [[4224.9, 8960], [4216.8, 8960], [4262.6, 8960.0]].map(([x, z]) => [x, z, W.zoneFloor(x, z), W.zoneFree(x, z)]);
+      await T.settle(); out.settled = W.settled(1);
+      // the zone's edge: walking south out of it from Torrance's far walk, and west past Victor
+      out.edge = [[3500, 9440, 180], [2630, 8800, 270]].map(([x, z, h]) => { W.footTo(x, z, h, -4); const tr = T.run(['KeyW'], 1200), e = tr[tr.length - 1]; return [x, z, +e[0].toFixed(2), +e[2].toFixed(2), tr.every(q => W.zoneHas(q[0], q[2]))]; });
+      out.zone = W.zone();
+      return out;
+    }, legs);
+    // the presses, each in turn: the mouse on the ground ahead, then he walks there
+    const tapRes = [];
+    await page.evaluate(async () => { const W = window.__world, T = window.__t; W.footTo(4209.0, 8900, 0, -10); await T.settle(); document.getElementById('arrive').classList.remove('on'); });
+    for (let k = 0; k < 3; k++) {
+      const t0 = await page.evaluate(() => { const W = window.__world, T = window.__t, p = T.at(), s = W.walker().project(p[0], 0.12, p[2] - 8); return { from: [p[0], p[2]], s }; });
+      await page.mouse.click(t0.s[0], t0.s[1]);
+      const t1 = await page.evaluate(() => { const W = window.__world, T = window.__t; let n = 0; W.step(1 / 60); while (W.walker().busy && n++ < 900) W.step(1 / 60); const p = T.at(); return [p[0], p[2]]; });
+      tapRes.push(+Math.hypot(t1[0] - t0.from[0], t1[1] - t0.from[1]).toFixed(2));
+    }
+    const pts = []; let last = null; for (const q of Z.trace) if (!last || Math.hypot(q[0] - last[0], q[1] - last[1]) >= 1) { pts.push(q); last = q; }
+    const intoB = pts.map(p => [p, inside(p)]).filter(([, i]) => i >= 0);
+    ok('walk zone: from the Amie stall he walks out of the drive, up Amie to Garnet, across it, down to Emerald, west past Hawthorne and up the Anza alley to its back gate — the key held', Z.site === 'amie-20710' && Z.legs.every(([, d]) => d < 1.0),
+      Z.legs.map(([n, d, L]) => `${n} (${L} m): ${d < 1 ? 'there' : 'STOPPED ' + d + ' m short'}`).join(' · '));
+    ok('walk zone: on all that way his middle never enters a building\'s outline (every metre of it)', intoB.length === 0 && pts.length > 1500,
+      `${pts.length} points a metre apart; inside an outline: ${intoB.length}${intoB.length ? ' (' + intoB.slice(0, 4).map(([p]) => p.join(', ')).join('; ') + ')' : ''}`);
+    ok('walk zone: a press on the ground ahead and he walks there (three in turn, up Amie\'s west walk)', tapRes.every(d => d > 6), tapRes.map(d => d + ' m').join(', '));
+    ok('walk zone: he stands on what is drawn — the walk at the kerb\'s height, the roadway, the site\'s own court is the site\'s', Math.abs(Z.ground[0][2] - 0.12) < 0.01 && Math.abs(Z.ground[1][2] + 0.02) < 0.01 && !Z.ground[2][3],
+      Z.ground.map(([x, z, y, fr]) => `(${x}, ${z}) ${y} m${fr ? '' : ' (the zone shut there: the site\'s own)'}`).join(' · '));
+    ok('walk zone: the tiles round him are in place where the walk ends (they stream as for the car)', Z.settled, Z.settled ? 'settled' : 'NOT settled');
+    ok('walk zone: at its edge he is held, unseen, inside it', Z.edge.every(e => e[4]), Z.edge.map(([x, z, ex, ez, held]) => `from (${x}, ${z}) out: stopped at (${ex}, ${ez}), ${held ? 'inside all the way' : 'OUT of it'}`).join(' · '));
+    /* (run 10, part 3) THE SCOOTER: out in the zone, one control ("Scooter" / "Đi bộ", the atlas's way `scooter` — its
+       speed and times are data); on it the same ways at 40 km/h, ridden with the key held and steered leg by leg, braking
+       before each turn; never into an outline, never out of the zone; the line says what he is on, in his words. Not up
+       on a site's floor or its steps (the court of the Amie house: no control); off it again with the same control. */
+    const SC = await page.evaluate(async legs => {
+      const W = window.__world, T = window.__t, el = document.getElementById('f-ride'), say = () => document.getElementById('say').textContent, out = { legs: [], trace: [], vmax: 0 };
+      W.footTo(4262.6, 8953.0, 0, -4); await T.settle(); W.step(1 / 60); out.court = { shown: !el.hidden };   // (on the Amie court, a metre up)
+      W.footTo(legs[0][1][0], legs[0][1][1], 270, -4); W.step(1 / 60); W.step(1 / 60);
+      out.before = { shown: !el.hidden, text: el.textContent, say: say(), way: (W.atlas().ways.find(w => w.kind === 'scooter') || {}).id || null };
+      el.click(); W.step(1 / 60); out.on = { text: el.textContent, say: say(), riding: W.walker().cam && document.getElementById('f-ride').textContent };
+      for (const [name, from, to] of legs) {
+        let p = T.at(); const h = Math.atan2(to[0] - p[0], -(to[1] - p[2])) * 180 / Math.PI; W.walker().setPose(p[0], p[1], p[2], h, -4); el.textContent === 'Đi bộ' || el.click();
+        let best = 1e9, n = 0, held = true; T.key('KeyW', true);
+        while (n++ < 60 * 400) {
+          W.step(1 / 60); const q = T.at(), d = Math.hypot(q[0] - to[0], q[2] - to[1]), v = (W.foot().riding || {}).v || 0; out.vmax = Math.max(out.vmax, v);
+          if (n % 6 === 0) out.trace.push([+q[0].toFixed(2), +q[2].toFixed(2), W.zoneHas(q[0], q[2])]);
+          if (held && d < v * v / (2 * 6.0) + 0.8) { T.key('KeyW', false); T.key('KeyS', true); held = false; }
+          if (!held && v < 0.05) break; if (held && d > best + 3) break; best = Math.min(best, d);
+        }
+        T.key('KeyW', false); T.key('KeyS', false); W.step(1 / 60); const e = T.at();
+        out.legs.push([name, +Math.hypot(e[0] - to[0], e[2] - to[1]).toFixed(2), +(n / 60).toFixed(1)]);
+      }
+      el.click(); W.step(1 / 60); out.off = { text: el.textContent, say: say() };
+      return out;
+    }, legs.slice(0, 6).map((l, i) => (i === 0 ? ['from the drive\'s mouth out across Amie\'s walk', [4235.0, 8921.2], l[2]] : l)));
+    const sp = []; let sl = null; for (const q of SC.trace) if (!sl || Math.hypot(q[0] - sl[0], q[1] - sl[1]) >= 1) { sp.push(q); sl = q; }
+    const sIn = sp.filter(q => inside(q) >= 0), sOut = sp.filter(q => !q[2]);
+    ok('scooter: out in the walk zone one control gets him on it — "Scooter", then "Đi bộ" to get off — its way in the atlas; not on the Amie court a metre up', SC.before.shown && SC.before.text === 'Scooter' && SC.on.text === 'Đi bộ' && SC.off.text === 'Scooter' && SC.before.way === 'scooter' && !SC.court.shown,
+      `on the street: "${SC.before.text}" → "${SC.on.text}" → "${SC.off.text}"; the atlas's way: ${SC.before.way}; on the court: ${SC.court.shown ? 'SHOWN' : 'not shown'}`);
+    ok('scooter: on it the same ways at 40 km/h, out of the drive to Garnet, across Amie, down to Emerald, west past Hawthorne to the Anza alley', SC.legs.every(([, d]) => d < 3.0) && Math.abs(SC.vmax * 3.6 - 40) < 1,
+      `top speed ${(SC.vmax * 3.6).toFixed(1)} km/h; ` + SC.legs.map(([n, d, t]) => `${n}: ${d < 3 ? 'there' : 'STOPPED ' + d + ' m off'} in ${t} s`).join(' · '));
+    ok('scooter: never into a building\'s outline, never out of the zone (every metre)', sIn.length === 0 && sOut.length === 0 && sp.length > 1200, `${sp.length} points; in an outline ${sIn.length}, out of the zone ${sOut.length}`);
+    ok('the line says how he goes, in his words and no more: "Đi bộ · bấm vào chỗ muốn tới", on the scooter "Scooter · bấm vào chỗ muốn tới"', SC.before.say === 'Đi bộ · bấm vào chỗ muốn tới' && SC.on.say === 'Scooter · bấm vào chỗ muốn tới' && SC.off.say === 'Đi bộ · bấm vào chỗ muốn tới', `"${SC.before.say}" · "${SC.on.say}" · "${SC.off.say}"`);
   }
   /* the doors */
   for (const d of W0.doors) {
