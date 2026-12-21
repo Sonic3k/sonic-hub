@@ -26,27 +26,27 @@ const light = {
     // the flush dome inside the front door; the fan's bowl over the table; the kitchen's (GUESSED); the dome over the
     // stair's head; his floor lamp; the bathroom's (GUESSED)
     living: [4.3, H - 0.2, 1.4, 9], dining: [P.FAN[0], H - 0.5, P.FAN[1], 8],
-    kitchen: [4.55, H - 0.15, 8.5, 5.5], landing: [4.9, UP + H - 0.2, 5.5, 6.5], room: [2.6, UP + 1.6, D - 0.45, 6.5], bath: [4.3, UP + 2.0, 8.9, 3.8],
+    kitchen: [4.55, H - 0.15, 8.5, 5.5], landing: [4.9, UP + H - 0.2, 5.5, 6.5], room: [2.72, UP + 1.98, 8.62, 6.0], bath: [4.3, UP + 2.0, 8.9, 3.8],
   },
   hours: {
     sang: {
       sky: { top: '#7f9fc4', mid: '#b9c7d3', horizon: '#dfe2e0', ground: '#7d7a72', sun: '#fff6e0', glow: '#fff2d8', stars: 0, clouds: [0.5, '#eef0f0', '#a8adb2'] },
       sun: ['#fff1dc', 2.8], hemi: ['#d5e0ea', '#9a8f80', 1.05], room: ['#e9e6df', '#dcd8cf', '#7f7468', '#ffffff'], env: 0.5, exposure: 0.9,
-      lamps: { living: ['#eef3ff', 1.6], dining: ['#fff6e8', 2.2], kitchen: ['#eef3ff', 1.0], landing: ['#eef3ff', 1.2], room: ['#eef3ff', 1.6], bath: ['#fff6e8', 0.6] },
+      lamps: { living: ['#eef3ff', 1.6], dining: ['#fff6e8', 2.2], kitchen: ['#eef3ff', 1.0], landing: ['#eef3ff', 1.2], room: ['#eef3ff', 0.7], bath: ['#fff6e8', 0.6] },
       lit: false,
     },
     chieu: {
       dir: SUN.chieu,
       sky: { top: '#5f87c2', mid: '#b8b6c4', horizon: '#ffcf9e', ground: '#6a5f55', sun: '#fff0c8', glow: '#ffa45a', stars: 0, clouds: [0.28, '#ffe1c2', '#9a8f99'] },
       sun: ['#ffb871', 3.2], hemi: ['#c2c9dc', '#a08a74', 0.8], room: ['#e3d9cc', '#d8c8b4', '#6b5d50', '#ffcf98'], env: 0.45, exposure: 1.04,
-      lamps: { living: ['#ffe2bf', 1.8], dining: ['#ffd9a8', 2.6], kitchen: ['#ffe9cf', 1.1], landing: ['#ffe2bf', 1.2], room: ['#ffd9a8', 1.6], bath: ['#ffe9cf', 0.5] },
+      lamps: { living: ['#ffe2bf', 1.8], dining: ['#ffd9a8', 2.6], kitchen: ['#ffe9cf', 1.1], landing: ['#ffe2bf', 1.2], room: ['#ffd9a8', 0.8], bath: ['#ffe9cf', 0.5] },
       lit: false,
     },
     toi: {
       dir: SUN.toi,
       sky: { top: '#0b1226', mid: '#1d2439', horizon: '#57443f', ground: '#0c0b0d', sun: '#000000', glow: '#000000', stars: 0.55, clouds: [0.25, '#3a3540', '#16151c'] },
       sun: ['#9fb4ff', 0.12], hemi: ['#34405e', '#1c1814', 0.4], room: ['#3a3530', '#2e2a26', '#1f1a15', '#ffc788'], env: 0.12, exposure: 1.12,
-      lamps: { living: ['#fff1d6', 12], dining: ['#fff3da', 9], kitchen: ['#f2f6ff', 7], landing: ['#fff1d6', 7], room: ['#ffe6bf', 9], bath: ['#fff4e2', 4.5] },
+      lamps: { living: ['#fff1d6', 12], dining: ['#fff3da', 9], kitchen: ['#f2f6ff', 7], landing: ['#fff1d6', 7], room: ['#ffe9c8', 3.4], bath: ['#fff4e2', 4.5] },
       lit: true,
     },
   },
@@ -120,13 +120,14 @@ export default {
     return {
       setYear(y) {
         year = y;
-        up.piano.visible = y >= PIANO_FROM;
-        if (up.pianoSolid) { up.pianoSolid.y1 = y >= PIANO_FROM ? UP + 0.9 : -1; up.pianoSolid.y0 = y >= PIANO_FROM ? UP : -2; }
+        up.setYear(y);
         tet.visible = y >= TET;
       },
-      setHour(hour) { setClock(...(TIME[hour] || TIME.chieu)); if (ctx.water) ctx.water.emissiveIntensity = hour === 'toi' ? 1.2 : 0.35; },
+      setHour(hour) { setClock(...(TIME[hour] || TIME.chieu)); up.setHour(hour); if (ctx.water) ctx.water.emissiveIntensity = hour === 'toi' ? 1.2 : 0.35; },
       /** a bright dot was touched: the piano plays (from its year on); what comes back goes to the card as `extra` */
       touch(id) { if (id === 'piano' && year >= PIANO_FROM) { chord(); return ++chords; } return undefined; },
+      animate(dt, t, cam) { up.animate(dt, t, cam); },
+      bare: up.bare,
     };
   },
 };
