@@ -30,10 +30,10 @@ function softBox(b, mat, w, h, d, { r = 0.05, nx = 40, nz = 52, bump = () => 0, 
     pos.push(x, Math.max(0, y), z);
   }
   for (let j = 0; j < NZ; j++) for (let i = 0; i < NX; i++) { const a = j * (NX + 1) + i, c = a + NX + 1; idx.push(a, c, a + 1, a + 1, c, c + 1); }
-  sheet(b, mat, pos, idx);
+  const uv = []; for (let i = 0; i < pos.length; i += 3) uv.push(pos[i] / w + 0.5, pos[i + 2] / d + 0.5); sheet(b, mat, pos, idx, { uv });
 }
 function sheet(b, mat, pos, idx, o = {}) {
-  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(new Float32Array(pos.length / 3 * 2), 2)); g.setIndex(idx); g.computeVertexNormals(); b.geo(mat, g, o);
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(o.uv ?? new Float32Array(pos.length / 3 * 2), 2)); g.setIndex(idx); g.computeVertexNormals(); b.geo(mat, g, o);
 }
 /** a pile of cloth: a low dome with folds */
 function heap(b, mat, w, h, d, seed, { n = 30, folds = 0.35, rim = 0.12 } = {}) {
@@ -48,6 +48,15 @@ function heap(b, mat, w, h, d, seed, { n = 30, folds = 0.35, rim = 0.12 } = {}) 
 }
 
 /* ── pictures drawn by code ── */
+/** a thin sheet as it lies after a night: its colour, with long soft folds, each a lit side and a shaded one (IMG_6681, 6682, 9528) */
+const sheetTex = (colour, seed) => canvasTex(320, 400, (g, w, h) => {
+  const c = new THREE.Color(colour).convertLinearToSRGB(), im = g.createImageData(w, h), n1 = noise(seed), n2 = noise(seed + 1), G = rng(seed + 2);
+  // folds fan out from a few pulled places; each family bends with the noise and fades out
+  const fam = Array.from({ length: 6 }, () => ({ x: G(), y: G(), a: G() * 6.28, k: 26 + G() * 34, m: noise(seed + Math.floor(G() * 90)) }));
+  const H = (u, v) => { let s = 0.5 * n1(u, v); for (const f of fam) { const dx = u - f.x, dy = (v - f.y) * 1.25, r = Math.hypot(dx, dy), t = (dx * Math.cos(f.a) + dy * Math.sin(f.a)) * f.k + 5 * n2(u * 0.6, v * 0.6) + 2 * f.m(u, v), e = Math.exp(-r * r * 9) * Math.max(0, 0.4 + f.m(v, u)); s += e * (1 - Math.abs(Math.sin(t))) ** 2 * 0.55; } return s; };
+  for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) { const u = i / w, v = j / h, d = (H(u + 0.004, v + 0.003) - H(u - 0.004, v - 0.003)) * 1.5, k = Math.max(0.62, Math.min(1.42, 1 + d)), q = (j * w + i) * 4; im.data[q] = c.r * 255 * k; im.data[q + 1] = c.g * 255 * k; im.data[q + 2] = c.b * 255 * k; im.data[q + 3] = 255; }
+  g.putImageData(im, 0, 0);
+}, { repeat: false });
 const redwood = painted => canvasTex(768, 512, (g, w, h) => {
   g.fillStyle = '#7a2c15'; g.fillRect(0, 0, w, h); const G = rng(12);
   for (let i = 0; i < 130; i++) { const y = G() * h; g.strokeStyle = G() < 0.6 ? `rgba(38,6,4,${0.05 + G() * 0.16})` : `rgba(186,84,44,${0.05 + G() * 0.13})`; g.lineWidth = 0.8 + G() * 2.6; g.beginPath(); g.moveTo(0, y); g.bezierCurveTo(w * 0.3, y + (G() - 0.5) * 46, w * 0.7, y + (G() - 0.5) * 46, w, y + (G() - 0.5) * 20); g.stroke(); }
@@ -109,9 +118,9 @@ const KINDS = {
     b.box(gold, -w / 2 + 0.004, h - 0.07, -d / 2 + 0.004, w / 2 - 0.004, h - 0.062, d / 2 - 0.004, nc);
     for (const sx of [-1, 1]) for (const sz of [-1, 1]) { const lx = sx * (w / 2 - 0.055), lz = sz * (d / 2 - 0.055); b.box(red, lx - 0.036, 0.07, lz - 0.036, lx + 0.036, h - 0.07, lz + 0.036, {}); b.box(red, lx - 0.03, 0.045, lz - 0.03, lx + 0.03, 0.07, lz + 0.03, nc); b.box(red, lx - 0.04, 0, lz - 0.04, lx + 0.04, 0.045, lz + 0.04, nc); }
   },
-  mattress(b, t) {
-    const [w, h, d] = t.size, c = creases(t.colour.length + 17, 34), c2 = creases(29, 16), f = noise(8), m = M.plain(t.colour, 0.95);
-    softBox(b, m, w, h, d, { r: 0.05, nx: 64, nz: 84, bump: (u, v) => 0.006 * f(u * 0.7, v * 0.7) + 0.012 * c(u, v) + 0.009 * c2(v, u) });
+  mattress(b, t, x) {
+    const [w, h, d] = t.size, c = creases(t.colour.length + 17, 34), c2 = creases(29, 16), f = noise(8), m = x.once('sheet' + t.colour, () => new THREE.MeshStandardMaterial({ map: sheetTex(t.colour, 40), roughness: 0.92 }));
+    softBox(b, m, w, h, d, { r: 0.05, nx: 64, nz: 84, bump: (u, v) => Math.min(0.028, 0.005 * f(u * 0.7, v * 0.7) + 0.011 * c(u, v) + 0.008 * c2(v, u)) });
   },
   pillow(b, t) { const [w, h, d] = t.size, f = noise(21), c = creases(33, 6); softBox(b, M.plain(t.colour, 0.95), w, h, d, { r: h * 0.48, nx: 26, nz: 20, pinch: 0.12, bump: (u, v) => 0.008 * f(u, v) + 0.006 * c(u, v) }); },
   /** a fleece blanket left as it fell: two heaps and a tongue over the bed's edge side */
@@ -218,7 +227,7 @@ const KINDS = {
   paperRoll(b) { b.cyl(M.plain('#f1efe8', 0.95), 0, 0, 0, 0.052, 0.1, { seg: 18 }); b.cyl(M.plain('#a88d66', 0.9), 0, 0.1, 0, 0.02, 0.0006, { seg: 12, cast: false }); },
   /** the black desk lamp: a round foot, a thick bent neck, a flat oval head. Leans towards +z */
   gooseLamp(b) { const m = M.plain('#1a1a1c', 0.5); b.cyl(m, 0, 0, 0, 0.09, 0.02, { r2: 0.082, seg: 22 }); const q = [[0, 0.02, -0.03], [0, 0.17, -0.05], [0, 0.27, -0.03], [0, 0.335, 0.03], [0, 0.355, 0.09]]; for (let i = 0; i < q.length - 1; i++) { b.bar(m, ...q[i], ...q[i + 1], 0.026, { round: true, seg: 10 }); b.sphere(m, ...q[i + 1], 0.013, { seg: 8, cast: false }); } b.sphere(m, 0, 0.35, 0.18, 0.1, { sx: 0.62, sy: 0.24, sz: 1.15, seg: 16 }); },
-  floorSheet(b, t) { const [w, h, d] = t.size, c = creases(61, 26), f = noise(14); const n = 44, m = 48, pos = [], idx = []; for (let j = 0; j <= m; j++) for (let i = 0; i <= n; i++) { const u = i / n, v = j / m; pos.push((u - 0.5) * w * (1 + 0.05 * Math.sin(v * 5)) + 0.02 * Math.sin(v * 9), 0.004 + h * 0.5 * Math.max(0, f(u, v)) + 0.013 * c(u, v), (v - 0.5) * d + 0.035 * Math.sin(u * 4 + 1)); } for (let j = 0; j < m; j++) for (let i = 0; i < n; i++) { const a = j * (n + 1) + i, q = a + n + 1; idx.push(a, q, a + 1, a + 1, q, q + 1); } sheet(b, M.plain(t.colour, 0.95), pos, idx, nc); },
+  floorSheet(b, t, x) { const [w, h, d] = t.size, c = creases(61, 26), f = noise(14); const n = 44, m = 48, pos = [], idx = []; for (let j = 0; j <= m; j++) for (let i = 0; i <= n; i++) { const u = i / n, v = j / m; pos.push((u - 0.5) * w * (1 + 0.05 * Math.sin(v * 5)) + 0.02 * Math.sin(v * 9), 0.004 + h * 0.5 * Math.max(0, f(u, v)) + 0.013 * c(u, v), (v - 0.5) * d + 0.035 * Math.sin(u * 4 + 1)); } for (let j = 0; j < m; j++) for (let i = 0; i < n; i++) { const a = j * (n + 1) + i, q = a + n + 1; idx.push(a, q, a + 1, a + 1, q, q + 1); } const uv = []; for (let i = 0; i < pos.length; i += 3) uv.push(pos[i] / w + 0.5, pos[i + 2] / d + 0.5); sheet(b, x.once('sheet' + t.colour, () => new THREE.MeshStandardMaterial({ map: sheetTex(t.colour, 61), roughness: 0.92 })), pos, idx, { ...nc, uv }); },
   /** a plastic carrier bag that stands by itself, its handles up */
   shopBag(b, t) {
     const [w, h, d] = t.size, m = M.plain(t.colour, 0.55), f = noise(t.id.length + 2), n = 26, q = 9, pos = [], idx = [], back = [];

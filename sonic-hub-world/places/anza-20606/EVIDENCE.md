@@ -10,7 +10,7 @@ tells the story picture by picture and lists what is guessed. People in the pict
 
 | set | date (library) | what it gives |
 |---|---|---|
-| `usa/2022.02.05-anh-ben-chup`, IMG_0305–0328 | 5/2/2022 14:14–14:24 | taken from low down all over the flat: his room's floor, the stair from its head (IMG_0315–0317, the treads counted), the landing, the front room's shut door, the sun on the slider's blinds (IMG_0323–0328) |
+| `usa/2022.02.05-anh-ben-chup`, IMG_0305–0328 | 5/2/2022 14:14–14:24 | taken from low down all over the flat: the other bedroom (IMG_0305–0314, see the corrections below), the stair from its head (IMG_0315–0317, the treads counted), the landing, the front room's shut door, the sun on the slider's blinds (IMG_0323–0328) |
 | `2019.08.31-san-francisco-2019/by-a-dinh`, IMG_0332–0370 | the library says 1/9/2019 08:00–10:54 | **the same series**: numbered straight on from IMG_0328, the same low camera, and the Tết branches of 2022 stand in the dining room (IMG_0332) — so 5/2/2022, filed in another album under a wrong date. The stair from the side (IMG_0333), the TV table (IMG_0334), under the flight (IMG_0335), the planks (IMG_0336), the sofa under the window (IMG_0338–0339), the stair from its foot (IMG_0361), the front door open on the pool court (IMG_0363, IMG_0365, IMG_0369) |
 | `usa/2022.01.30-tet-holiday` | 30/1–6/2/2022 | the dining room from the living room (IMG_8986, 8987, 8989), the clock (IMG_9003), the kitchen from the table (IMG_9210, 9215, 9224, 9228) |
 | `usa/2022.02.08-sinh-nhat` | 8/2/2022 | the kitchen's corner, the refrigerator, the fish tank (IMG_9276, 9279) |
