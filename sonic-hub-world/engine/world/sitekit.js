@@ -2,6 +2,13 @@
    places/south-bay/anza.js, which still carries its own copy). */
 import * as THREE from 'three';
 
+/** the solids of a thing that runs from a to b, `half` thick to each side: boxes square to the map, as many as it takes for a
+    run that stands aslant to be no thicker than 3 cm more than it is drawn (one box round the Anza alley's wall, 156 m long and
+    a degree out of true, stood 1.1 m wide in the alley: he was held by nothing he could see) */
+export function solidsAlong(a, b, half, y0, y1) {
+  const dx = b[0] - a[0], dz = b[1] - a[1], n = Math.max(1, Math.ceil(Math.min(Math.abs(dx), Math.abs(dz)) / 0.03));
+  return Array.from({ length: n }, (_, k) => { const p = [a[0] + dx * k / n, a[1] + dz * k / n], q = [a[0] + dx * (k + 1) / n, a[1] + dz * (k + 1) / n]; return { x0: Math.min(p[0], q[0]) - half, x1: Math.max(p[0], q[0]) + half, y0, y1, z0: Math.min(p[1], q[1]) - half, z1: Math.max(p[1], q[1]) + half }; });
+}
 /** a growing mesh: quads with a colour each (anticlockwise seen from the side they face); uv from the world, one
     repeat of the texture every `s` metres, unless the quad brings its own */
 export function Acc(s = 2) {

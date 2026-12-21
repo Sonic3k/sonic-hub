@@ -22,7 +22,7 @@ import { canvasTex, rng } from '../../engine/tex.js';
 import { X, concTex, stuccoTex } from '../esa-el-segundo-2015/mat.js';
 import { carGeo, CAR_COLOURS } from '../../engine/world/tiles.js';
 import { plantMaterial, treeAt, palmAt, shrubAt, hedgeBox, mergePlants } from '../../engine/plants.js';
-import { Acc } from '../../engine/world/sitekit.js';
+import { Acc, solidsAlong } from '../../engine/world/sitekit.js';
 import A from './amie.json';
 import SIDES from './data/frontage_walks.json';                                 // (run 6: the bake's projection of the rows file's `walks`, without the notes — frontage.py walks_projection)
 
@@ -346,7 +346,7 @@ export function buildAmie({ scene, shared }) {
     const y0 = 0.45, FC = C(colour);
     boards.slab(a[0], a[1], b[0], b[1], y0, FT, 0.05, FC, 1, 1);
     wood.slab(a[0], a[1], b[0], b[1], FT, FT + 0.06, 0.1, dk(colour, 0.8));
-    solids.push({ x0: Math.min(a[0], b[0]) - 0.06, x1: Math.max(a[0], b[0]) + 0.06, y0: 0, y1: FT, z0: Math.min(a[1], b[1]) - 0.06, z1: Math.max(a[1], b[1]) + 0.06 });
+    solids.push(...solidsAlong(a, b, 0.06, 0, FT));
   }
   for (const [x0, z0, x1, z1] of [A.entry.landing, ...A.fronts.walks]) conc.poly([[x0, z0], [x1, z0], [x1, z1], [x0, z1]], 0.125, dk('#e8d6b4', 1));   // (tan, as Street View has the walk up to the steps)
 
@@ -415,7 +415,7 @@ export function buildAmie({ scene, shared }) {
   const fence = (a, b, h, kind) => {
     if (kind === 'block') { walls.slab(a[0], a[1], b[0], b[1], 0, h, 0.2, dk('#cfc6b4', 1)); }
     else { railRun(a, b, 0.06, h - 0.06, C('#1e2022')); const L = Math.hypot(b[0] - a[0], b[1] - a[1]); for (let t = 0; t <= L + 0.01; t += Math.max(2.4, L / Math.max(1, Math.round(L / 2.4)))) metal.post(a[0] + (b[0] - a[0]) * t / L, a[1] + (b[1] - a[1]) * t / L, 0.035, 0.035, 0, h + 0.05, C('#1e2022'), 6); }
-    solids.push({ x0: Math.min(a[0], b[0]) - 0.1, x1: Math.max(a[0], b[0]) + 0.1, y0: 0, y1: h, z0: Math.min(a[1], b[1]) - 0.1, z1: Math.max(a[1], b[1]) + 0.1 });
+    solids.push(...solidsAlong(a, b, 0.1, 0, h));
   };
   for (const f of A.fences) fence(f.line[0], f.line[1], f.h, f.kind);
   for (const g of A.gates) { const [a, b0] = g.line, b = g.open ? [a[0] + Math.hypot(b0[0] - a[0], b0[1] - a[1]), a[1]] : b0; fence(a, b, 1.85, 'iron');   // (run 10: an open gate swung in against the drive's side, from its hinge at a)
