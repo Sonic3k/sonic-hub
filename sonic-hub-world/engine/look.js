@@ -35,7 +35,7 @@ const SET = {
     edge: 0.02,                 // two steps do not meet in a hard edge: this much of the strip, to each side, leads from one to the next
     sun: 0.92, lamp: 0.55,      // so a light reaches surfaces it would hardly touch: each gives less (the sun's shadows still cut it off)
     shadow: 0.45,               // the sun's shadows, drawn crisper
-    thin: 1.0,                  // a wire (a material marked thin) is never drawn thinner than this many of the frame's pixels: the frame is not
+    thin: 1.5,                  // a wire (a material marked thin) is never drawn thinner than this many of the frame's pixels (at 1 a slanting wire was whole but beaded): the frame is not
                                 // multisampled, and what is thinner than a pixel is hit by some of them and missed by others — it broke into dashes
     lean: 0.25,                 // a surface turned from the sun lies in its own shadow: its shadow is read this many metres out along its normal,
                                 // so that it is so for certain (read at the surface itself, it came out lit and unlit in stripes: a carport's ceiling)
