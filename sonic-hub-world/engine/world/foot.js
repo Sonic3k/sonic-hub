@@ -244,7 +244,7 @@ export function setupFoot(o) {
     here = { it, place, sceneI, live, light, lamps, dots, ctx, shared, hour: ctx.hour, year: Y ? (wy != null ? Math.min(Y.to, Math.max(Y.from, wy)) : Y.start) : null, clock: 0, builtMs: 0, from: mode === 'foot' ? nav.getPose() : null };
     if (Y && live.setYear) live.setYear(here.year);
     mode = 'inside'; applyHour(o.hour());
-    nav.setWorld({ solids: shared.solids, bounds: place.bounds, floor: place.floor, speed: place.speed, tapRange: place.tapRange });
+    nav.setWorld({ solids: shared.solids, bounds: place.bounds, floor: place.floor, speed: place.speed, tapRange: place.tapRange, still: !!place.meta.still });
     const v = place.views.cua || place.views[place.start] || Object.values(place.views)[0];
     lens(); nav.setPose(...v.pose);
     sceneI.add(mark); mark.material.opacity = 0; mark.visible = false; outDots.visible = false; closeCard(); if (stickEl) stickEl.style.display = 'none';

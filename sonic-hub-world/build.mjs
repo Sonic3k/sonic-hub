@@ -67,6 +67,10 @@ async function buildPlace(id, tpls) {
     hours: meta.hours.map((h, i) => `<button type="button" id="h-${esc(h.id)}" aria-pressed="${i === 0}">${esc(h.label)}</button>`).join(''),
     hours_hidden: meta.hours.length > 1 ? '' : ' hidden',
     years: yearsSlip(Y),
+    // (a seat, `still`: nothing is said of walking, and the button that closes the slip says that it closes it)
+    keys: meta.still ? 'Kéo để nhìn quanh, hoặc dùng phím mũi tên.' : 'Kéo để nhìn quanh, chạm sàn để đi tới, hoặc dùng phím mũi tên.',
+    hint: meta.still ? 'Kéo để nhìn quanh · chạm chấm sáng để xem' : 'Kéo để nhìn quanh · chạm sàn để đi tới · ngón trái đẩy để đi · chạm chấm sáng để xem',
+    walk: meta.still ? 'Đóng' : 'Tự đi',
   }).replace('/*__BUNDLE__*/', () => js);
   fs.writeFileSync(at('dist', 'places', `${id}.html`), html);
   console.log(`dist/places/${id}.html`, (html.length / 1024).toFixed(1) + ' KB');
