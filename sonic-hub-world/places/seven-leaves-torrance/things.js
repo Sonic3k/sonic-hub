@@ -40,7 +40,7 @@ export const THINGS = [
   { id: 'paper-2', kind: 'paper', ...Z, at: [2.93, 5.24], y: TOP, turn: 28, size: [0.28, 0.003, 0.20], colour: '#f1d9b8', src: 'ray', seen: 'IMG_6897: two notices on the table (not copied out)' },
   { id: 'paper-3', kind: 'paper', ...Z, at: [2.86, 5.31], y: TOP + 0.004, turn: 14, size: [0.28, 0.003, 0.20], colour: '#dfe6ee', src: 'ray', seen: 'IMG_6897' },
   { id: 'stand-red', kind: 'stand', ...Z, at: [3.59, 5.35], y: TOP, turn: 4, size: [0.095, 0.15, 0.05], colour: '#99505f', src: 'ray', seen: 'IMG_6897: a red card in a clear stand (its words not copied out)' },
-  { id: 'cup', kind: 'cup', ...Z, at: [4.08, 5.32], y: TOP, src: 'eye', seen: 'IMG_6898: his cup' },
+  { id: 'cup', kind: 'cup', ...Z, at: [4.08, 5.56], y: TOP, src: 'eye', seen: 'IMG_6898: his cup' },
 ];
 export const CHANGES = changesOf(THINGS);
 /** the date each year opens on: the widest picture of its state */

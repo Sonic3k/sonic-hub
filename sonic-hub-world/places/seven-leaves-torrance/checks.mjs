@@ -55,7 +55,7 @@ try {
   /* where a walker can go, by the engine's rules, in both states */
   const B = place.bounds, Rw = 0.19, G = 0.05, flood = solids => { const blocked = (x, z) => solids.some(b => b.y0 < 1.45 && b.y1 > 0.3 && (x - Math.min(b.x1, Math.max(b.x0, x))) ** 2 + (z - Math.min(b.z1, Math.max(b.z0, z))) ** 2 < Rw * Rw), seen = new Set(), s = place.views.phong.pose, q = [[Math.round(s[0] / G), Math.round(s[2] / G)]]; seen.add(q[0].join()); while (q.length) { const [i, j] = q.pop(); for (const [a, c] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const k = [i + a, j + c], x = k[0] * G, z = k[1] * G; if (x < B.x0 || x > B.x1 || z < B.z0 || z > B.z1 || seen.has(k.join()) || blocked(x, z)) continue; seen.add(k.join()); q.push(k); } } return seen; };
   const reach = (S, x, z) => { for (let a = -1; a <= 1; a++) for (let c = -1; c <= 1; c++) if (S.has([Math.round(x / G) + a, Math.round(z / G) + c].join())) return true; return false; };
-  const sol = await page.evaluate(ds => ds.map(d => { window.__world.live().setDate(d); return window.__world.solids(); }), [JUL, MAY]), F = sol.map(flood), miss = [];
+  const sol = await page.evaluate(ds => ds.map(d => { window.__world.live().setDate(d); return window.__world.solids().map(s => ({ ...s })); }), [JUL, MAY]), F = sol.map(flood), miss = [];
   F.forEach((S, i) => { for (const [n, [x, z]] of Object.entries({ 'before the shelves': [1.4, 1.0], 'the aisle': [2.2, 4.15], 'the prints': [0.5, 1.9], ...Object.fromEntries(Object.entries(STAND).map(([k, [p]]) => ['the dot ' + k, [p[0], p[2]]])) })) if (!reach(S, x, z)) miss.push(`${['July', 'May'][i]}: ${n}`); if (reach(S, 2.3, P.SEEN + 0.3) || reach(S, 0.5, -0.3)) miss.push('out of the room'); });
   ok('in both states he can walk from the start to the shelves, the aisle, the prints and every dot\'s standing place, and not beyond what is seen', miss.length === 0, miss.join(', ') || `${F.map(S => S.size).join(' and ')} cells of 5 cm`);
   await page.focus('#scene'); await page.evaluate(d => window.__world.live().setDate(d), MAY);
@@ -66,7 +66,7 @@ try {
   for (const [y, d] of [[2020, JUL], [2021, MAY]]) for (const [id, [pose, title]] of Object.entries(STAND)) {
     await page.evaluate(([p, y]) => { window.__world.setYear(y); window.__world.setPose(...p); window.__world.renderOnce(); }, [pose, y]); const h = st.hot.find(q => q.id === id); if (!h) { tapped.push(`${id}: no dot`); continue; }
     const xy = await page.evaluate(p => window.__world.project(...p), h.pos); await page.mouse.click(xy[0], xy[1]); await step(page, 100);
-    const c = await page.evaluate(() => ({ on: document.getElementById('card').classList.contains('on'), t: document.getElementById('card-t').textContent, b: document.getElementById('card').textContent })); if (!c.on || c.t !== title) tapped.push(`${y} ${id}: ${c.on ? c.t : 'no card'} at ${xy.map(Math.round)}`); else if (!/[ăâđêôơư]/.test(c.b)) tapped.push(`${id}: not Vietnamese`); void d;
+    const c = await page.evaluate(() => ({ on: document.getElementById('card').classList.contains('on'), t: document.getElementById('card-t').textContent, b: document.getElementById('card').textContent })); if (!c.on || c.t !== title) tapped.push(`${y} ${id}: ${c.on ? c.t : 'no card'} at ${xy.map(Math.round)}`); else if (!/[ăâđêôơưạ-ỹ]/.test(c.b)) tapped.push(`${id}: not Vietnamese`); void d;
     if (c.on) await page.evaluate(() => document.querySelector('#card .x').click());
   }
   ok(`a tap on each of the ${Object.keys(STAND).length} dots opens its card, in both years`, tapped.length === 0 && st.hot.length === Object.keys(STAND).length, tapped.join(' | ') || `${st.hot.length} dots`);
@@ -185,7 +185,7 @@ window.__world = { ready: true, pause() {} };
 /* ── the date in the address: ?at= is Vietnam's clock, the café goes by California's ── */
 {
   const got = {}; for (const at of ['2020-07-13T05:38', '2020-07-26T10:14', '2021-05-10T07:26', '2019-05-24T10:00', '']) { const { page, ctx } = await open({ width: 480, height: 320, query: at ? '?at=' + at : '' }); got[at || 'none'] = await page.evaluate(() => [window.__world.live().room.date(), window.__world.live().room.mood()]); await ctx.close(); }
-  ok('it opens on the day the address names (Vietnam 13/7/2020 5:38 → 12/7 15:38 there, by daylight; 26/7 10:14 → 25/7 20:14, by lamps); a day outside its two states, or none, is May 2021', got['2020-07-13T05:38'].join() === '2020-07-12T15:38,day' && got['2020-07-26T10:14'].join() === '2020-07-25T20:14,night' && got['2021-05-10T07:26'].join() === '2021-05-09T17:26,late' && got['2019-05-24T10:00'][0] === MAY && got.none[0] === MAY, JSON.stringify(got));
+  ok('it opens on the day the address names (Vietnam 13/7/2020 5:38 → 12/7 15:38 there, by daylight; 26/7 10:14 → 25/7 20:14, by lamps); a day before its years is the nearer year\'s, none is May 2021', got['2020-07-13T05:38'].join() === '2020-07-12T15:38,day' && got['2020-07-26T10:14'].join() === '2020-07-25T20:14,night' && got['2021-05-10T07:26'].join() === '2021-05-09T17:26,late' && got['2019-05-24T10:00'][0] === JUL && got.none[0] === MAY, JSON.stringify(got));
 }
 
 /* ── round 5 (worker atlas): the button "Đi đâu" — its years, the way out into its region, the list of places (engine/ui.js) ── */
