@@ -56,19 +56,23 @@ export const FAN = [1.75, 8.10];
    built. */
 export const LANDING = { x0: 3.07, x1: W, z0: STAIR.z1, z1: 7.30, strip: { x0: 3.95, x1: STAIR.x0, z0: 2.90 } };
 export const FRONT_ROOM_DOOR = { x0: 4.02, x1: 4.78, z: 2.90 };
-/* His room, at the back (the pictures of 25/4/2021, 23/5/2021, 12/7/2021 with his things; the emptied room on the last
-   night, IMG_9882–9886, 31/3/2022, from which its width and its window are taken: the far wall is 1.217 times the
-   ceiling's height wide → 2.97 m; the window 1.77 × 0.90 m, its sill 1.13 m up, 0.81 m from the east wall and 0.39 m
-   from the west). Its depth is less sure: the piano's wall holds, from the window, the lamp, the piano (1.33 m), a
-   light switch and the door → about 3.6 m. A wall heater's louvred front is let into the east wall 1.40…1.69 m from
-   the window wall, 0.17…0.74 m up (IMG_9884). The closet with white sliding doors is on the north wall, west of a
-   metre of plain wall (IMG_7353, IMG_7355, IMG_6681). */
+/* His room, at the back. Measured in December 2026 by one solve over twelve of his photographs together (EVIDENCE.md,
+   "His room, solved"): 2.96 m wide, 3.43 m from the window wall to the closet's wall (3.60 before: that was read off the
+   piano's wall alone, ±0.3), 2.44 m high; the window 1.76 × 0.87 m, 0.82 m from the east wall, its sill 1.18 m up. The
+   scale rests on what he measured himself with his phone on 26/3/2022 (IMG_9802–9806: the desk 1.06 × 0.76 m, the low table 1.19 × 0.80 m)
+   and on the piano's 52 white keys (1.222 m). The door is in the east wall at its north end, knob south, hinges north;
+   the closet with two white sliding doors in the north wall, 1.79 m of it, 0.43 m from the west wall. */
 export const ROOM = {
-  x0: 0, x1: 2.97, z0: 6.20, z1: D,
-  window: { x0: 0.39, x1: 2.16, y0: 1.13, y1: 2.03 },
-  door: { z0: 6.25, z1: 7.01, y1: 2.03 },                             // in the east wall at its north end; knob south, hinges north (IMG_7355)
-  closet: { x0: 0.45, x1: 1.95, z0: 5.60, y1: 2.03 },
-  heater: { z0: 8.11, z1: 8.40, y0: 0.17, y1: 0.74 },
+  x0: 0, x1: 2.97, z0: 6.37, z1: D,
+  window: { x0: 0.39, x1: 2.16, y0: 1.18, y1: 2.05 },
+  door: { z0: 6.39, z1: 7.15, y1: 2.03 },
+  closet: { x0: 0.43, x1: 2.22, z0: 5.60, y1: 2.00, join: 1.35, open: [0.43, 1.075] },   // join: where the two doors meet when shut (IMG_6681); open: the part left open on 12/7/2021 (IMG_7353)
+  heater: { z0: 7.94, z1: 8.22, y0: 0.26, y1: 0.74 },                  // the wall heater's louvred front, in the east wall behind the piano
+  switch: [7.44, 1.27],                                                // z, y on the east wall
+  outlets: { south: [[1.12, 0.32]], east: [[8.62, 0.30]], west: [[8.20, 0.32], [7.78, 0.34]] },   // along the wall, up
+  /* the building across the yard: its wall and two windows seen through his (IMG_8697, IMG_8698: two standpoints 0.24 m
+     apart, so its distance is ±1 m); x and heights over HIS floor */
+  across: { z: 17.6, windows: [[0.88, 2.99], [-2.67, -1.05]], y0: 2.46, y1: 3.28, vent: [2.36, 0.87] },
 };
 /* The bathroom (IMG_7412, 16/7/2021, from its door looking at the window): the tub with sliding glass doors on the left,
    a vanity with a white tiled top, an oval basin and oak doors on the right, a frosted sliding window over a towel rail
@@ -98,6 +102,6 @@ export const VIEWS = {
   'bep': { name: 'Bếp', pose: [3.6, E, 8.7, 55, -8] },
   'cau-thang': { name: 'Cầu thang', pose: [5.3, UP + E, 4.9, 358, -24] },
   'phong-toi': { name: 'Phòng của tôi', pose: [1.05, UP + E, 6.8, 140, -8] },
-  'dan-piano': { name: 'Đàn piano', pose: [1.55, UP + E, 8.55, 86, -14] },
+  'dan-piano': { name: 'Đàn piano', pose: [1.6, UP + E, 8.45, 78, -20] },
   'nha-tam': { name: 'Nhà tắm', pose: [4.3, UP + E, 7.75, 176, -10] },
 };

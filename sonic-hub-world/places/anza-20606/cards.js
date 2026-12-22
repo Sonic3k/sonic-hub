@@ -17,7 +17,7 @@ export const notes = {
   title: 'Chỗ nào là thật, chỗ nào là đoán',
   body: [
     ['p', 'Căn số 19 ở 20606 Anza Ave, Torrance — nhà phố hai tầng trong dãy "Anza Townhomes" (xây năm 1963, 26 căn quây quanh một sân có bể bơi). Anh ở đây từ khoảng tháng 9/2019 tới ngày 30/3/2022.'],
-    ['p', 'Không có số đo nào cả: mọi kích thước đều suy ra từ ảnh anh chụp trong nhà, đối chiếu với khung nhà trên bản đồ (OpenStreetMap). Nhiều nhất là loạt ảnh chụp từ sát sàn khắp nhà chiều 5/2/2022 (usa → 2022.02.05; mấy chục tấm cùng loạt nằm ở album khác, thư viện ghi nhầm ngày 1/9/2019 — trong ảnh có cành cây Tết 2022). Rồi ảnh Tết 2022, ảnh ngày đàn về (23/5/2021), ảnh phòng anh 4–7/2021, và mấy tấm căn phòng trống đêm 30–31/3/2022 trước khi dọn đi.'],
+    ['p', 'Căn nhà không có số đo nào: kích thước suy ra từ ảnh anh chụp trong nhà, đối chiếu với khung nhà trên bản đồ (OpenStreetMap). Nhiều nhất là loạt ảnh chụp từ sát sàn khắp nhà chiều 5/2/2022 (usa → 2022.02.05). Rồi ảnh Tết 2022, ảnh ngày đàn về (23/5/2021), ảnh phòng anh 4–12/2021 và 3/2022, và mấy tấm căn phòng trống đêm 30–31/3/2022 trước khi dọn đi.'],
     ['p', 'Thước đo là những thứ có cỡ chuẩn: cửa ra vào 36 × 80 inch, bậc cầu thang 7⅝ inch, trần 8 feet, chiếc đàn 1,33 m. Bề rộng căn 5,95 m tính từ khối nhà trên bản đồ chia bốn căn; sâu 10,1 m theo khối nhà.'],
     ['p', 'Những chỗ đoán:'],
     ['ul', [
@@ -27,9 +27,11 @@ export const notes = {
       'Bếp: dãy tủ phía bắc (bếp ga, lò vi sóng) và tủ lạnh theo ảnh; dãy phía nam và chỗ bồn rửa là đoán. Đèn bếp là đoán.',
       'Phòng ngủ phía trước không phải của anh: cửa để đóng, bên trong không dựng.',
       'Nhà tắm theo một tấm ảnh 7/2021; chỗ đặt bồn cầu và đèn gương là đoán. Gian tủ giữa nhà tắm và phòng anh là đoán.',
-      'Phòng anh dựng như mùa xuân–hè 2021 (đệm trên sàn, bàn đen dưới cửa sổ, từ 23/5/2021 có đàn) cho mọi năm; năm 2019–2020 chưa có ảnh nào chụp phòng anh, chỉ có đàn là bỏ đi.',
+      'Phòng anh: tính chung từ mười hai tấm ảnh một lúc, thước là bàn máy tính và chiếc bàn đỏ thấp anh tự đo hôm 26/3/2022 — rộng 2,96 m, sâu 3,43 m. Đồ trong phòng theo ngày của ảnh, 14 lúc từ 2019 tới 31/3/2022; chọn một năm thì hiện lúc cuối của năm đó.',
+      'Năm 2019–2020 chỉ có ảnh chiếc bàn đỏ, hộc nhựa và góc bàn máy tính; và mấy đoạn quay 3/2020; chỗ đặt đệm, gối và cái áo trên ghế là đoán. Nửa đông tủ quần áo chưa ảnh nào thấy. Rèm lay nhẹ là đoán.',
+      'Giữa hai ngày có ảnh thì đồ giữ như lần thấy gần nhất. Chữ trên giấy, bìa, màn hình không chép lại; buổi hòa nhạc trên laptop (3/2020) và trận bóng (6/2021) là hình vẽ.',
       'Phòng khách và phòng ăn theo cách bày năm 2021 – đầu 2022, không có thùng đồ của mấy tuần cuối. Cành cây Tết chỉ đặt cho năm 2022.',
-      'Ngoài cửa sổ: sân, bể bơi và dãy nhà đối diện chỉ là khối đơn giản; phía sau cửa kính lùa là đoán.',
+      'Ngoài cửa sổ: sân, bể bơi và dãy nhà đối diện chỉ là khối đơn giản; phía sau cửa kính lùa là đoán. Nhà bên kia sân sau dựng theo ảnh chụp qua cửa sổ phòng anh.',
       'Nắng: cùng mặt trời với cả vùng South Bay (sáng từ đông-đông nam, chiều xuống thấp ở phía tây).',
     ]],
   ],
@@ -39,7 +41,8 @@ export const notes = {
 export const sayYear = year => ({ 2019: 'dọn vào khoảng tháng 9/2019', 2020: 'năm 2020', 2021: 'đàn piano về ngày 23/5/2021', 2022: 'Tết Nhâm Dần · dọn đi ngày 30/3/2022' }[year] || '');
 
 /** what opens when a bright dot is touched: { title, body } — body: ['p', text, class?], ['ul', [items]], ['a', text, address] */
-export function card(id, { year = 2021, hour = 'chieu', extra } = {}) {
+export function card(id, { year = 2021, hour = 'chieu', extra, date = null } = {}) {
+  const piano = date ? date >= '2021-05-23' : year >= PIANO_FROM;        // (his room goes by the date: things.js)
   switch (id) {
     case 'ra-ngoai': return { title: 'Cửa ra sân', body: [
       ['p', 'Cửa chính quay về phía bắc, mở ra lối đi lát sỏi rửa dọc dãy nhà và sân chung có bể bơi. Bên ngoài: cánh cửa sơn đỏ đất nung gắn số 19 bằng kim loại, đèn lồng treo tường, nút chuông, một bụi cây cắt tròn dưới cửa sổ.'],
@@ -73,15 +76,15 @@ export function card(id, { year = 2021, hour = 'chieu', extra } = {}) {
     case 'desk': {
       const M = momentOf(year, hour);
       return { title: 'Bàn máy tính', body: [
-        ['p', 'Bàn chân chữ A sơn đen kê dưới cửa sổ phòng anh: màn hình, laptop, hai loa nhỏ, tấm lót chuột đỏ; ghế đẩu gỗ sẫm. Đèn cây đứng ở góc bên cạnh.'],
-        ['p', 'Theo ảnh 23/5/2021 và 11/6/2021. Màn hình ở đây chỉ là hình vẽ phỏng theo.', 'dim'],
+        ['p', 'Bàn chân chữ A sơn đen kê ở góc phòng, sát tường đông và tường cửa sổ, dài 1,06 m, sâu 0,76 m như anh đo: màn hình ở góc, laptop, tấm lót chuột đỏ; ghế gỗ sẫm quay lưng về phía giường. Đèn cây đứng giữa bàn và đàn.'],
+        ['p', 'Theo ảnh 23/5, 7/6, 11/6 và 23/12/2021. Màn hình ở đây chỉ là hình vẽ phỏng theo.', 'dim'],
         ['a', `Mở máy tính lúc ${M.say}`, pcAt(M.at)],
         ['a', `Mở điện thoại lúc ${M.say}`, phoneAt(M.at)],
       ] };
     }
-    case 'piano': return year >= PIANO_FROM
-      ? { title: 'Đàn piano', body: [['p', 'Đàn piano điện màu đen trên chân gấp chữ X, kê dọc tường đông phòng anh, trước đàn là chiếc ghế gỗ sẫm. Đàn về ngày 23/5/2021.'], ['p', extra ? 'Mỗi lần chạm là một hợp âm.' : 'Theo ảnh 23/5/2021.', 'dim']] }
-      : { title: 'Chỗ kê đàn', body: [['p', 'Đàn piano về ngày 23/5/2021; năm này góc ấy còn trống.']] };
+    case 'piano': return piano
+      ? { title: 'Đàn piano', body: [['p', 'Đàn piano điện màu đen trên chân gấp, kê dọc tường đông phòng anh, trước đàn là chiếc ghế gỗ sẫm. Đàn về ngày 23/5/2021.'], ['p', extra ? 'Mỗi lần chạm là một hợp âm.' : 'Theo ảnh 23/5/2021.', 'dim']] }
+      : { title: 'Chỗ kê đàn', body: [['p', 'Đàn piano về ngày 23/5/2021; lúc này góc ấy còn trống.']] };
     case 'bath': return { title: 'Nhà tắm', body: [
       ['p', 'Bồn tắm có cửa kính lùa bên trái, bên phải là bệ rửa mặt lát gạch trắng, chậu bầu dục, cánh tủ gỗ sồi; giữa là ô cửa sổ kính mờ và thanh treo khăn; sàn gạch màu kem.'],
       ['p', 'Theo ảnh 16/7/2021. Chỗ bồn cầu là đoán.', 'dim'],
