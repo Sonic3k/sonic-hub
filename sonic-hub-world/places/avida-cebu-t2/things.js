@@ -32,12 +32,14 @@ function shadeTex() {
 }
 const ROW = [[0.75, 1], [0.5, 0.75], [0.25, 0.5], [0, 0.25]];   // strong … faint (v runs up the picture)
 
-/** the wicker of the basket under the desk · 12 cm */
+/** the wicker of the basket under the desk: close rows of split reed twisted in pairs, each stitch on the slant, half a stitch on from the row above · 12 cm */
 function wickerTex() {
-  return canvasTex(128, 128, (g, w, h) => {
-    g.fillStyle = '#54402f'; g.fillRect(0, 0, w, h); const R = rng(6);
-    for (let y = 0; y < h; y += 8) for (let x = 0; x < w; x += 16) { const o = (y / 8) % 2 ? 8 : 0; const gr = g.createLinearGradient(x + o, y, x + o + 14, y); gr.addColorStop(0, '#6b503a'); gr.addColorStop(0.5, '#a48265'); gr.addColorStop(1, '#6b503a'); g.fillStyle = gr; g.fillRect((x + o) % w, y + 1, 14, 6); }
-    for (let i = 0; i < 300; i++) { g.fillStyle = `rgba(0,0,0,${(R() * 0.15).toFixed(2)})`; g.fillRect(R() * w, R() * h, 2, 2); }
+  return canvasTex(384, 384, (g, w, h) => {
+    g.fillStyle = '#33241a'; g.fillRect(0, 0, w, h); const R = rng(6), rows = 24, dy = h / rows, n = 14, dx = w / n;
+    for (let r = 0; r < rows; r++) { const tone = 0.86 + 0.24 * R(); for (let k = 0; k < n; k++) {
+      const x = (k + (r % 2 ? 0.5 : 0)) * dx, y = (r + 0.5) * dy, l = tone * (0.82 + 0.36 * R()), c = (q, a = 1) => `rgba(${Math.min(255, q[0] * l) | 0},${Math.min(255, q[1] * l) | 0},${Math.min(255, q[2] * l) | 0},${a})`;
+      for (const o of [0, -w]) { g.save(); g.translate(x + o + dx * 0.5, y); g.rotate(-0.3); const q = g.createLinearGradient(0, -dy * 0.46, 0, dy * 0.5); q.addColorStop(0, c([124, 92, 68])); q.addColorStop(0.38, c([186, 148, 117])); q.addColorStop(1, c([84, 60, 44])); g.fillStyle = q; g.beginPath(); g.ellipse(0, 0, dx * 0.54, dy * 0.45, 0, 0, 7); g.fill(); g.restore(); }
+    } }
   });
 }
 
@@ -60,7 +62,7 @@ function mats(now) {
     /* metal and plastic */
     chrome: M.plain('#cfcac0', 0.28, 0.9), silver: M.plain('#a4a9ad', 0.36, 0.5), greyMetal: M.plain('#9a9ea1', 0.35, 0.5), steelDull: M.plain('#85898b', 0.45, 0.6), frame: M.plain('#7a838a', 0.34, 0.35), lidGrey: M.plain('#c2c4c6', 0.42, 0.75), silverBox: M.plain('#c4c6c9', 0.45, 0.12), orange: M.plain('#d9652a', 0.5),
     black: M.plain('#27272a', 0.34), dark: M.plain('#303034', 0.6), blackPlastic: M.plain('#2e3134', 0.5), enamel: std({ color: '#1b1b1e', roughness: 0.2, shine: 1.5 }), plastic: byDay(std({ color: '#a3967b', roughness: 0.42 }), 1.61, 1.67, 1.92), bin: byDay(std({ color: '#3b3b3e', roughness: 0.42 }), 0.47, 0.47, 0.49), white: M.plain('#e9e8e3', 0.4), desk: M.plain('#d8d8d5', 0.4),
-    liner: std({ color: '#2b2c2f', roughness: 0.2, side: THREE.DoubleSide, normalMap: cloth.film.normalMap, normalScale: new THREE.Vector2(1.2, 1.2) }), zip: M.plain('#1f232a', 0.45), navyPipe: M.plain('#232b3a', 0.5), tagWhite: std({ color: '#d3d1ca', roughness: 0.7, side: THREE.DoubleSide }), tagRed: std({ color: '#8d1834', roughness: 0.6, side: THREE.DoubleSide }), beige: M.plain('#c4a988', 0.6), beigeDark: M.plain('#8f7355', 0.7), ringGrey: M.plain('#a9a9ab', 0.45, 0.2), brass: M.plain('#c9b06a', 0.4, 0.5), caseBlack: M.plain('#1c1e24', 0.8), blackBoard: M.plain('#232427', 0.8), pages: M.plain('#e4e2da', 0.8), bookBlue: M.plain('#27466e', 0.45), bookCover: M.plain('#2b2a33', 0.35), blueDull: M.plain('#1c3f66', 0.6),
+    liner: std({ color: '#2b2c2f', roughness: 0.2, side: THREE.DoubleSide, normalMap: cloth.film.normalMap, normalScale: new THREE.Vector2(0.55, 0.55) }), zip: M.plain('#1f232a', 0.45), navyPipe: M.plain('#232b3a', 0.5), tagWhite: std({ color: '#d3d1ca', roughness: 0.7, side: THREE.DoubleSide }), tagRed: std({ color: '#8d1834', roughness: 0.6, side: THREE.DoubleSide }), beige: M.plain('#c4a988', 0.6), beigeDark: M.plain('#8f7355', 0.7), ringGrey: M.plain('#a9a9ab', 0.45, 0.2), brass: M.plain('#c9b06a', 0.4, 0.5), caseBlack: M.plain('#1c1e24', 0.8), blackBoard: M.plain('#232427', 0.8), pages: M.plain('#e4e2da', 0.8), bookBlue: M.plain('#27466e', 0.45), bookCover: M.plain('#2b2a33', 0.35), blueDull: M.plain('#1c3f66', 0.6),
     cream: std({ color: '#ddd1bd', roughness: 0.85 }),
     packRib: M.plain('#6d6668', 0.9), packDark: M.plain('#5a5557', 0.85), packMesh: M.plain('#b4b8c0', 0.85), packLabel: M.plain('#6f7b92', 0.7), packSlate: M.plain('#4a5b62', 0.85), slot: M.plain('#6d6555', 0.9), tagOrange: std({ color: '#d98a3e', roughness: 0.6, side: THREE.DoubleSide }), strapBlue: M.plain('#2f57c9', 0.6), greenPack: M.plain('#93a06a', 0.5), webbing: M.plain('#5b5a63', 0.75), strapBlack: M.plain('#1f2125', 0.8),
     /* what he worked with */

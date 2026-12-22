@@ -114,10 +114,16 @@ function packGreen(b, m, at) {
     const pouch = (s, t) => { const z = g * (s * 2 - 1) * 0.062, y = 0.006 + 0.17 * t, k = Math.max(0, (t - 0.32) / 0.68); return side(g, z, y, 0.0018 + 0.02 * k * k * (3 - 2 * k) * (1 - Math.abs(s * 2 - 1) ** 2.6)); };
     cloth(b, m.packB, pouch, 18, 16, { U: 2.5, V: 3.4 }); line(m.nylonBlack, 0.0034, Array.from({ length: 13 }, (_, k) => pouch(k / 12, 1))); cloth(b, m.nylonBlack, (s, t) => { const p = pouch(s, 1), q = side(g, g * (s * 2 - 1) * 0.062, 0.17); return p.map((v, i) => v + (q[i] - v) * t - (i === 1 ? 0.004 : 0)); }, 18, 2, { U: 2, V: 0.4 });
   });
-  /* its handle, the paper strip round it, both its ends out: one over the head towards the bed, one standing up behind */
+  /* its handle, the airline's paper strip round it: in November both its ends out, one over the head towards the bed, one standing up behind; by March worn down to a flap that lay over the head (IMG_2815) */
   const hz = 0.1 + lean * 0.45; ribbon(b, m.strapBlack, [[-0.038, 0.428, hz - 0.012], [-0.035, 0.452, hz - 0.002], [-0.016, 0.469, hz], [0.016, 0.469, hz], [0.035, 0.452, hz - 0.002], [0.038, 0.428, hz - 0.012]], 0.018, [0, 0.45, 1], { th: 0.006, seg: 26 });
-  cloth(b, m.tagWhite, (s, t) => { const a = s * 5.4 + 0.3, r = 0.0085 + 0.0025 * s; return [0.012 + (t - 0.5) * 0.048, 0.4675 + Math.cos(a) * r, hz - Math.sin(a) * r]; }, 18, 2);
-  cloth(b, m.tagWhite, (s, t) => [0.004 + 0.084 * s + 0.004 * t, 0.4775 - 0.052 * s ** 1.7 + 0.0022 * Math.sin(s * 7) + 0.004 * t * (1 - t), hz + 0.004 - (0.056 + 0.008 * s) * t - 0.01 * s], 14, 4); cloth(b, m.tagWhite, (s, t) => [0.008 - 0.05 * s, 0.476 + 0.022 * s - 0.018 * s * s, hz - 0.012 - 0.048 * t + 0.012 * s], 8, 3);
+  if (at.straps) {
+    cloth(b, m.tagWhite, (s, t) => { const a = s * 5.4 + 0.3, r = 0.0085 + 0.0025 * s; return [0.012 + (t - 0.5) * 0.048, 0.4675 + Math.cos(a) * r, hz - Math.sin(a) * r]; }, 18, 2);
+    cloth(b, m.tagWhite, (s, t) => [0.004 + 0.084 * s + 0.004 * t, 0.4775 - 0.052 * s ** 1.7 + 0.0022 * Math.sin(s * 7) + 0.004 * t * (1 - t), hz + 0.004 - (0.056 + 0.008 * s) * t - 0.01 * s], 14, 4); cloth(b, m.tagWhite, (s, t) => [0.008 - 0.05 * s, 0.476 + 0.022 * s - 0.018 * s * s, hz - 0.012 - 0.048 * t + 0.012 * s], 8, 3);
+  } else {
+    /* (its four corners out of the picture, taken for a strip 54 mm wide; doubled, its long creases across it) */
+    const Q = [[0.0047, 0.4855, 0.1218], [-0.0096, 0.4665, 0.0718], [0.0434, 0.4515, 0.0673], [0.0496, 0.463, 0.1176]], flap = (s, t, up) => [0, 1, 2].map(k => (Q[0][k] * (1 - t) + Q[1][k] * t) * (1 - s) + (Q[3][k] * (1 - t) + Q[2][k] * t) * s + (k === 1 ? up + 0.0042 * Math.sin(Math.PI * s) + 0.0011 * Math.sin(t * 17) + 0.0016 * Math.sin(t * 6 + 1) * (1 - s) : 0));
+    cloth(b, m.tagWhite, (s, t) => flap(s, t, 0.0016 * (1 - s) + 0.0005), 10, 16); cloth(b, m.tagWhite, (s, t) => flap(s, t, -0.0016 * (1 - s) - 0.0005), 10, 16); cloth(b, m.tagWhite, (s, t) => { const a = -Math.PI / 2 - s * Math.PI, p = flap(0, t, 0); return [p[0] + Math.cos(a) * 0.004, p[1] + Math.sin(a) * 0.0021, p[2]]; }, 8, 8);
+  }
   if (at.straps) {
     /* the evening he came it stood with its back to the room (IMG_4521, IMG_4522, IMG_4523): a pad of mesh, two broad slate straps bowed out from it, narrower towards their buckles by the floor */
     soft(b, m.packSlate, -0.105, 0.05, 0.068, 0.105, 0.36, 0.098, { r: 0.012, lean: [0, -0.024], step: 0.03, uv: [0.05, 0.05], seed: 36, wobble: 0.004 });
@@ -131,8 +137,10 @@ function packGreen(b, m, at) {
   b.pop(); b.solid(at.x - 0.135, 0, at.z - 0.13, at.x + 0.135, 0.45, at.z + 0.13);
   const web = (pts, up = [0, 1, 0.05], w = 0.024) => ribbon(b, m.strapBlack, pts, w, up, { th: 0.0022, step: 0.012 });
   if (!at.straps) {
-    /* the ends of its straps, come out from behind at the corner by the bed: one in a flat loop on the floor, a narrow one standing off the pack's foot (IMG_2815) */
-    web([[2.776, 0.012, 2.315], [2.74, 0.006, 2.297], [2.707, 0.004, 2.293], [2.685, 0.004, 2.317], [2.681, 0.004, 2.351], [2.698, 0.004, 2.379], [2.734, 0.004, 2.391], [2.766, 0.006, 2.386]]); web([[2.727, 0.108, 2.301], [2.707, 0.085, 2.318], [2.706, 0.062, 2.329], [2.719, 0.036, 2.336], [2.742, 0.018, 2.339]], [0.3, 0.2, 1], 0.007); return;
+    /* the ends of its straps, come out from behind at the corner by the bed: one stood on its edge on the floor in a long loop, a narrow one standing off the pack's foot (IMG_2815, point by point by its camera) */
+    const loop = [[2.79, 2.392], [2.768, 2.377], [2.7475, 2.356], [2.7274, 2.3345], [2.712, 2.3235], [2.6985, 2.3255], [2.686, 2.3405], [2.6795, 2.3545], [2.679, 2.3705], [2.6845, 2.388], [2.693, 2.405], [2.7045, 2.417], [2.722, 2.4265], [2.744, 2.431]];
+    ribbon(b, m.strapBlack, loop.map(([x, z], k) => [x, 0.0135 + 0.0012 * Math.sin(k * 1.7), z]), 0.024, loop.map((p, k) => { const q = loop[Math.max(0, k - 1)], r = loop[Math.min(loop.length - 1, k + 1)], l = Math.hypot(r[0] - q[0], r[1] - q[1]); return [-(r[1] - q[1]) / l, 0.22 * Math.sin(k * 0.9), (r[0] - q[0]) / l]; }), { th: 0.0022, step: 0.008 });
+    web([[2.735, 0.128, 2.322], [2.71, 0.12, 2.35], [2.7015, 0.106, 2.357], [2.7005, 0.09, 2.3465], [2.7045, 0.066, 2.332], [2.7142, 0.042, 2.319], [2.7275, 0.022, 2.3115], [2.75, 0.012, 2.312]], [0.55, 0.35, 0.6], 0.0085); return;
   }
   /* what hangs from the buckles, the loose ends out over the floor: where each was on the morning of 22/11 (IMG_4538, IMG_4539), and the evening he came */
   if (at.h < 10) { web([[2.98, 0.03, 2.37], [2.972, 0.012, 2.385], [2.945, 0.006, 2.41], [2.905, 0.0055, 2.447], [2.862, 0.005, 2.478], [2.832, 0.005, 2.494]]); web([[2.725, 0.03, 2.355], [2.735, 0.012, 2.385], [2.752, 0.006, 2.42], [2.775, 0.012, 2.435], [2.787, 0.03, 2.425], [2.783, 0.045, 2.4], [2.765, 0.05, 2.385]], [0.5, 0.2, 1], 0.02); web([[2.722, 0.02, 2.35], [2.7, 0.008, 2.352], [2.675, 0.0055, 2.359], [2.643, 0.005, 2.37]]); return; }

@@ -147,7 +147,14 @@ export function socks(b, m, C) {
 
 /** on the floor by the pack: a milky bag, crumpled; the lead that comes down by the table's leg, a switch in it, its end in a loop (IMG_2815) */
 export function floorLate(b, m) {
-  sack(b, m.bagFloor, 2.775, 0, 2.485, 0.1, 0.074, 0.1, 72, { n: 84, cast: false, fold: 0.5, fine: 0.35 });
+  /* a bag of thin milky plastic, let fall: a tail lying folded on the floor towards the bed, from there it rises to where it leans at the plastic chair's leg. Section by section out of the picture: its near foot on
+     the floor, its ridge, its far foot */
+  const S = [[2.6645, 2.482, 2.668, 0.012, 2.468, 2.672, 2.455], [2.669, 2.503, 2.684, 0.031, 2.462, 2.694, 2.424], [2.6815, 2.52, 2.7045, 0.047, 2.463, 2.717, 2.41], [2.7045, 2.529, 2.7265, 0.071, 2.474, 2.744, 2.41], [2.735, 2.5405, 2.7545, 0.093, 2.493, 2.772, 2.418], [2.7645, 2.55, 2.784, 0.1215, 2.496, 2.803, 2.425], [2.795, 2.545, 2.813, 0.13, 2.492, 2.83, 2.428], [2.822, 2.522, 2.842, 0.124, 2.479, 2.856, 2.425], [2.85, 2.498, 2.873, 0.092, 2.4665, 2.883, 2.425], [2.876, 2.478, 2.897, 0.058, 2.452, 2.905, 2.428]];
+  const N = [72, 83, 94, 105].map(k => perlin(k)), ridge = v => 1 - 2.6 * Math.abs(v), row = (k, u) => { const x = u * (S.length - 1), i = Math.min(S.length - 2, Math.floor(x)), f = x - i, g = j => S[Math.max(0, Math.min(S.length - 1, j))][k], p = g(i - 1), q = g(i), r = g(i + 1), w = g(i + 2); return 0.5 * (2 * q + (r - p) * f + (2 * p - 5 * q + 4 * r - w) * f * f + (3 * q - p - 3 * r + w) * f * f * f); };
+  cloth(b, m.bagFloor, (s, t) => {
+    const g = k => row(k, s), near = t < 0.6, u = near ? t / 0.6 : 1 - (t - 0.6) / 0.4 * 0.86, e = Math.min(1, s * 14 + 0.12) * Math.min(1, (1 - s) * 10 + 0.25), tail = Math.exp(-((s / 0.3) ** 2)), up = Math.pow(Math.sin(u * Math.PI / 2), near ? 0.82 : 0.7), out = 1 - Math.pow(u, near ? 1.45 : 1.7);
+    const f = 0.0062 * ridge(N[0](s * 2.6 + t * 1.2, t * 1.7)) + 0.0042 * (0.5 + 0.9 * tail) * ridge(N[1](s * 6 - t * 1.5, t * 3.2 + 4)) + 0.0021 * (0.35 + 1.4 * tail) * ridge(N[2](s * 13, t * 7 + 2)), x = g(2) + (g(near ? 0 : 5) - g(2)) * out, z = g(4) + (g(near ? 1 : 6) - g(4)) * out;
+    return [x - 0.55 * f * e * (near ? 1 : -1) * 0.4, Math.max(0.0012, g(3) * up + f * e * Math.sin(Math.PI * Math.min(1, u * 0.9 + 0.08)) * 0.8), z + 0.85 * f * e * (near ? 1 : -1) * Math.sin(Math.PI * Math.min(1, u + 0.1))]; }, 96, 44, { U: 1.6, V: 1.1, cast: false, flip: true });
   lead(b, m, [[2.79, 0.6, 2.86], [2.782, 0.45, 2.8], [2.772, 0.3, 2.74], [2.766, 0.19, 2.69], [2.772, 0.11, 2.65], [2.788, 0.05, 2.625], [2.803, 0.0085, 2.632]], 0.0021); lead(b, m, [[2.83, 0.2, 2.62], [2.81, 0.09, 2.585], [2.792, 0.02, 2.575], [2.799, 0.0065, 2.598], [2.805, 0.0075, 2.631]], 0.0019);
   b.push(2.806, 0, 2.666, 90); rbox(b, m.black, -0.037, 0.0005, -0.0105, 0.037, 0.0165, 0.0105, 0.005, { seg: 3 }); b.pop(); lead(b, m, [[2.807, 0.006, 2.702], [2.804, 0.003, 2.735], [2.798, 0.003, 2.762], [2.784, 0.003, 2.794], [2.767, 0.003, 2.811], [2.756, 0.003, 2.798], [2.762, 0.003, 2.76], [2.782, 0.004, 2.72], [2.8, 0.006, 2.701]], 0.0017);
 }

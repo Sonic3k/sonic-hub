@@ -69,7 +69,7 @@ export const MAT = { x0: 2.166, x1: 2.445, z0: 5.61, z1: 6.08 };
    the television on its arm; the white plastic chair pushed under the oval table's end; the oval table he worked at,
    the bin under it; the black folding chair at the table; the black chair by the wardrobe (`h`: where a chair faces) */
 export const STAND = { x0: 2.955, x1: 3.186, z0: 0.03, z1: 0.32, h: 0.829 };
-export const DESK = { x0: 2.755, x1: W - 0.01, z0: 0.775, z1: 2.03, h: 0.613 };
+export const DESK = { x0: 2.757, x1: 3.176, z0: 0.775, z1: 2.03, h: 0.613, turn: 1.35 };
 export const TV = { x: 3.073, z: 1.37, y: 1.124, w: 0.77, h: 0.434, turn: 1.38, tilt: -0.65 };
 export const TABLE = { x0: 2.592, x1: 3.192, z0: 2.661, z1: 3.589, h: 0.768, sag: 0.236 };
 export const FOLD = { x: 2.198, z: 3.089, h: 95 };
