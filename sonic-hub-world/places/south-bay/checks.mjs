@@ -1764,6 +1764,37 @@ if (process.env.PART === 'foot') {     // (PART=foot with ROUTES=none: the telep
     `in: ${A.door.id} (${A.door.year}); out at ${A.door.back.map(v => v.toFixed(2)).join(', ')} for ${A.door.out.join(', ')}; 2019: ${A.door.open19 ? 'OPEN' : 'no door'}`);
   ok('atlas · while the panel is open on foot nothing of the world steps', A.still.open === 0 && A.still.shut > 0.1, `${A.still.open} s of the world's clock in ${A.still.nOpen} frames (0.6 s at least) with it open, ${A.still.shut} s in ${A.still.nShut} frames with it shut`);
 
+  /* the tab Ký ức (C7): the hub's events of the year; one that was at a built place says where and has "Tới đó" */
+  {
+    const { memoriesOf, memoryDay } = await import('../../engine/memories.js'), { whenOf } = await import('../../engine/atlas.js'), placeOf = id => ATL.places.find(p => p.id === id), here = memoriesOf('south-bay'), inOnly = m => !(placeOf(m.place).spots || []).length && placeOf(m.place).id !== 'gardena-2112';
+    const ev = memoriesOf('south-bay').find(m => m.hub === 'event' && m.place === 'pho-hue-oi'), hot = memoriesOf('south-bay').find(m => m.hub === 'event' && m.place === 'extended-stay'), cafe = memoriesOf('south-bay').find(m => m.place === 'seven-leaves-torrance');
+    const { page, logs } = await open({ width: 390, height: 844 }, true, { query: '?at=2021-06-10T08:00' }); let asked = 0; const other = [];
+    await page.route(/angels-islands-api/, r => { const u = r.request().url(); if (/\/api\/events$/.test(u)) { asked++; return r.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify([{ id: ev.id, title: 'Sự kiện thử A', kind: 'TRIP', startAt: '2021-08-14T00:00:00', summary: 'KHÔNG ĐƯỢC HIỆN' }, { id: '00000000-0000-0000-0000-000000000001', title: 'Sự kiện thử B', kind: 'OTHER', startAt: '2021-07-03T00:00:00' }]) }); } other.push(u); return r.abort(); });
+    await page.evaluate(() => { document.getElementById('go').click(); const W = window.__world; W.pause(true); W.panel(true, 'near'); W.panel(true, 'time'); }); const before = asked;
+    await page.evaluate(() => window.__world.panel(true, 'memories')); await page.waitForFunction(() => document.querySelectorAll('#panel .go-mem').length > 0, null, { timeout: 20000 });
+    const read = () => page.evaluate(() => ({ lead: document.querySelector('#panel .go-lead').textContent, text: document.querySelector('#panel .go-body').textContent, buttons: [...document.querySelectorAll('#panel .go-body button, #panel .go-body .go-btn')].map(b => b.textContent), rows: [...document.querySelectorAll('#panel .go-body .go-row')].map(li => ({ m: li.dataset.memory || null, name: li.querySelector('b').textContent, line: li.querySelector('.go-mem span').textContent, href: li.querySelector('.go-mem').getAttribute('href'), act: [...li.querySelectorAll('.go-btn')].map(b => [b.textContent, b.tagName]) })) }));
+    const L = await read(); await page.evaluate(() => { const W = window.__world; W.panel(false); W.panel(true, 'memories'); W.panel(true, 'near'); W.panel(true, 'memories'); });
+    const A = L.rows.find(r => r.name === 'Sự kiện thử A'), B = L.rows.find(r => r.name === 'Sự kiện thử B');
+    ok('Ký ức: an event that was at a place says it and has "Tới đó"; one that is tied to none stays the link to the hub it was', !!A && A.m === ev.id && A.line.includes('Phở Huế Ơi') && A.act.length === 1 && A.act[0][0] === 'Tới đó' && !!B && !B.m && B.act.length === 0 && [A, B].every(r => /\/memories\/events\/[0-9a-f-]{36}$/.test(r.href)), JSON.stringify([A, B]));
+    const others = here.filter(m => m.hub !== 'event' && memoryDay(m).startsWith('2021')), shown = L.rows.filter(r => r.m && r.m !== ev.id);
+    ok('Ký ức: a tied episode or album that no event tells is a row by its place\'s name and its day, with "Tới đó" and its link; the rows stand by date', others.length > 0 && others.every(m => { const r = shown.find(q => q.m === m.id); return r && r.name === placeOf(m.place).short && r.line === memoryDay(m).split('-').reverse().join('/') && r.act.length === 1 && r.act[0][0] === 'Tới đó'; }) && L.rows.map(r => r.line.slice(0, 10).split('/').reverse().join('-')).every((d, i, a) => !i || a[i - 1] <= d), JSON.stringify(shown).slice(0, 400));
+    ok('Ký ức: the line over the list is true and has no new word; the only buttons are "Ngẫu nhiên" and "Tới đó"; nothing of an event but its title, kind and day is shown', L.lead === 'Bấm để mở trong Sonic Hub' && L.buttons.every(b => b === 'Ngẫu nhiên' || b === 'Tới đó') && !L.text.includes('KHÔNG ĐƯỢC HIỆN'), L.lead);
+    ok('Ký ức: the hub is asked for the list once, and only when the tab is opened; nothing else is asked of it', before === 0 && asked === 1 && other.length === 0, `before ${before}, after ${asked}; other ${other.slice(0, 2).join(' ')}`);
+    const land = async tap => { await page.evaluate(tap); await page.waitForTimeout(1500); return page.evaluate(() => { const W = window.__world; return { mode: W.mode(), here: W.atlas().here, when: W.when(), hour: W.moment(), open: W.panelState().open, pressed: [...document.querySelectorAll('#hours button')].filter(b => b.getAttribute('aria-pressed') === 'true').map(b => b.id) }; }); };
+    const a = await land(`document.querySelector('#panel [data-memory="${ev.id}"] .go-btn').click()`);
+    ok('Ký ức: "Tới đó" puts him at that place on that day, in that part of the day (14/8/2021 14:36: before 16:00, the morning\'s light)', a.mode === 'foot' && a.here === 'pho-hue-oi' && a.when === '2021-08-14' && whenOf(ev.at, -14).hour === 14 && a.pressed.join() === 'h-sang' && !a.open, JSON.stringify(a));
+    await page.evaluate(() => { const W = window.__world; W.setYear(2015); W.panel(true, 'memories'); });
+    const h = await land(`document.querySelector('#panel [data-memory="${hot.id}"] .go-btn, #panel .go-body .go-acts .go-btn').click()`), tied15 = here.filter(m => m.place === 'extended-stay');
+    ok('Ký ức: in 2015 the same, at the hotel, on a day of a memory of that place', h.mode === 'foot' && h.here === 'extended-stay' && tied15.some(m => memoryDay(m) === h.when), JSON.stringify(h));
+    // an inside-only place: its own page, at that very moment
+    await page.evaluate(() => { const W = window.__world; W.setYear(2020); W.panel(true, 'memories'); }); const C = (await read()).rows.find(r => r.m === cafe.id);
+    ok('Ký ức: a memory at a place that is only its inside is listed there too', !!cafe && !!C && C.name === '7 Leaves Cafe', JSON.stringify(C));
+    // Ngẫu nhiên: one of the tied ones, whichever the dice say
+    const spots = here.filter(m => !inOnly(m)), out = [];
+    for (const q of [0, 0.34, 0.67, 0.999]) { const want = here[Math.floor(q * here.length)]; if (inOnly(want)) continue; await page.evaluate(q => { const W = window.__world; W.panel(true, 'memories'); window.__r = Math.random; Math.random = () => q; }, q); const g = await land(`document.querySelector('#panel .go-rand').click(); Math.random = window.__r`); out.push([want.place, memoryDay(want), g.here, g.when]); }
+    ok('Ký ức: "Ngẫu nhiên" lands at a memory that was at a place, on its day', spots.length > 0 && out.length >= 2 && out.every(o => o[0] === o[2] && o[1] === o[3]), JSON.stringify(out));
+    ok('Ký ức: no errors', logs.length === 0, logs.slice(0, 3).join(' | ')); await page.context().close();
+  }
   /* fast-forward: 500 m at a time down the long way home, then every checkpoint of the route */
   const J = await page.evaluate(async JUMP => {
     const W = window.__world, D = W.drive(), st = D.state; await W.route('att-anza-1a'); W.go(); W.setView('cabin'); for (let k = 0; k < 60; k++) W.step(0.05);
@@ -1825,7 +1856,7 @@ if (process.env.PART === 'foot') {     // (PART=foot with ROUTES=none: the telep
    offered only when a way of its kind is his then. And the helpers' own test on a made-up atlas (tools/atlas-test.mjs). ── */
 {
   const { runAtlasTest } = await import('../../tools/atlas-test.mjs'), AH = await import('../../engine/atlas.js');
-  const T = runAtlasTest();
+  const T = await runAtlasTest();
   ok(`moment · the atlas's helpers on a made-up atlas (tools/atlas-test.mjs): ${T.total} cases`, T.failed.length === 0 && T.total >= 20, T.failed.length ? 'NOT: ' + T.failed.map(f => f.name).join(' · ') : `${T.pass}/${T.total}`);
   const look = () => {
     const W = window.__world, A = W.atlas(); W.panel(true, 'time');
