@@ -112,6 +112,8 @@ export function makeTraffic(o = {}) {
   const idm = (v, g, u) => { const want = GAP + Math.max(0, v * HEADWAY + v * (v - u) / (2 * Math.sqrt(PULL * BRAKE))); return -PULL * (want / Math.max(0.1, g)) ** 2; };
 
   function zips(l, q) { return l.cls > 2 && q.to.cls > 2 && l.kind !== 1 && l.kind !== 2; }
+  /** seconds for d metres, from the speed v, pulling away up to w */
+  const takes = (d, v, w) => { if (d <= 0) return 0; if (v >= w) return d / v; const t = (w - v) / 1.4, e = (v + w) / 2 * t; return e < d ? t + (d - e) / w : (Math.sqrt(v * v + 2.8 * d) - v) / 1.4; };
   /** may car c, `to` metres short of the line its lane ends at, go on over it by the way q? */
   function mayGo(c, l, q, to) {
     const zip = zips(l, q);
@@ -124,14 +126,14 @@ export function makeTraffic(o = {}) {
     if (!zip) for (const h of q.held) if (h !== c && h.way[h.k] !== q.to) { if (first === undefined || first.v < 3) { const room = (first ? first.s - first.half : q.to.len) - 2 * c.half - 2.5 - q.held.size * 7; if (room < 0) return false; } }
     if (!l.J) return true; meets(l.J); const mine = rank(q), v = Math.max(c.v, 3.5);
     for (const m of q.meet) {
-      const O = m.way; if (zip && zips(O.from, O)) continue; const other = rank(O), t0 = (to + m.a0) / v, t1 = (to + m.a1 + 2 * c.half + 1) / Math.max(v, Math.min(q.v, c.v + 3));
+      const O = m.way; if (zip && zips(O.from, O)) continue; const other = rank(O), t0 = takes(to + m.a0, c.v, q.v), t1 = takes(to + m.a1 + 2 * c.half + 1, c.v, q.v);
       for (const h of O.held) { if (h === c || (m.merge && mine > other)) continue; const s = h.way[h.k] === O ? h.s : h.way[h.k] === O.from ? h.s - O.from.len : O.len + h.s; if (s - h.half < m.b1 + 1 && !(m.merge && s > m.b0 && h.v > 2 && s - h.half > 4)) return false; }   // (someone is on it, or bound to be)
       if (O.from.kind === 1 && signalState(O.from.sig, O.from.group, time) === 0) continue;
       for (const { c: h, to: d } of O.near) {
         if (h === c) continue; if (other < mine || (other === mine && !(h.since && (!c.since || h.since < c.since || (h.since === c.since && h.id < c.id))) )) { if (other !== mine || mine !== 3) continue; if (d > to) continue; }
         if (other === mine && mine < 3 && !h.since) continue;
         if (O.from.kind === 2 && !h.halted && other <= mine) continue;
-        const u = Math.max(h.v, 1), a = (d + m.b0) / u, b = (d + m.b1 + 2 * h.half) / u; if (h.v < 0.5 && d > 3 && other > mine) continue; if (a < t1 + 1.6 && b > t0 - 1.0) return false;
+        const a = takes(d + m.b0, h.v, Math.max(O.v, h.v)), b = takes(d + m.b1 + 2 * h.half, h.v, Math.max(O.v, h.v)); if (h.v < 0.5 && d > 3 && other > mine) continue; if (a < t1 + 1.6 && b > t0 - 1.0) return false;
       }
     }
     return true;
@@ -208,7 +210,7 @@ export function makeTraffic(o = {}) {
     around(); const most = Math.min(MOST, wanted * hour); if (!near.length) return;
     for (let n = 0; n < tries && cars.length < most; n++) {
       const r = R() * near[near.length - 1][1]; let lo = 0, hi = near.length - 1; while (lo < hi) { const m = (lo + hi) >> 1; if (near[m][1] < r) lo = m + 1; else hi = m; } const l = near[lo][0]; if (only && !only.has(l.key)) continue; const s = 4 + R() * (l.len - 8); at(l, s, p0);
-      if (Math.hypot(p0.x - eye.x, p0.z - eye.z) > OUT || (!any && seen(p0.x, p0.z)) || (any && hims.some(h => Math.hypot(p0.x - h.x, p0.z - h.z) < 22))) continue; let v = l.v * (0.8 + R() * 0.15); if (l.J) { if (l.hold === undefined) meets(l.J); v = Math.min(v, Math.sqrt(2 * 1.6 * Math.max(0, l.len - s - 5 - (l.hold || 0)))); }
+      if (Math.hypot(p0.x - eye.x, p0.z - eye.z) > OUT || (!any && seen(p0.x, p0.z)) || (any && hims.some(h => Math.hypot(p0.x - h.x, p0.z - h.z) < 22))) continue; let v = l.v * (0.8 + R() * 0.15); if (l.J) { if (l.hold === undefined) meets(l.J); if (l.kind && s > l.len - (l.hold || 0) - 4) continue; v = Math.min(v, Math.sqrt(2 * 1.6 * Math.max(0, l.len - s - 5 - (l.hold || 0)))); }
       let free = true; for (const c of cars) if (Math.abs(c.x - p0.x) < 70 && Math.abs(c.z - p0.z) < 70 && Math.abs(c.y - p0.y) < 3 && Math.hypot(c.x - p0.x, c.z - p0.z) < 9 + 1.8 * Math.max(v, c.v) && Math.cos(c.a - p0.a) > 0.5 && Math.abs(-(c.x - p0.x) * Math.sin(p0.a) + (c.z - p0.z) * Math.cos(p0.a)) < 3) { free = false; break; } if (!free) continue; for (const c of l.cars) { const g = c.s - s; if (g > 0 ? g < 9 + 1.8 * v : -g < 9 + 1.8 * c.v) { free = false; break; } } if (!free) continue; for (const j of joins(l)) for (const c of j.cars) if (c.s + l.len - s < 9 + 1.8 * v) free = false; if (!free) continue;
       const c = put(l, s, v); if (c) { l.cars.push(c); used.add(l); l.cars.sort((a, b) => a.s - b.s); }
     }
