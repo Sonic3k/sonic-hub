@@ -7,13 +7,14 @@
    by the black chair (IMG_4538, IMG_4539). What stands beside it by the wardrobe is a folding chair, folded (furniture.js).
    Numbers from plan.js. */
 import * as P from './plan.js';
-import { rbox, soft, tube, ribbon, lathe, plate, cloth, waves } from './shapes.js';
+import { rbox, soft, tube, ribbon, lathe, plate, cloth, shell, waves } from './shapes.js';
 
 const { BED } = P;
 /** the mattress as a block: what the sheet is drawn over */
 export const MATTRESS = { x0: BED.x0 + 0.01, x1: BED.x1 - 0.012, z0: BED.z0 + 0.01, z1: BED.z1 - 0.008, y0: BED.base - 0.004, y1: BED.top, r: 0.02 };
 
-export function buildBed(b, m) {
+/** now: the phase the room is in (phases.js) */
+export function buildBed(b, m, now) {
   const { x0, x1, z0, z1, base: B } = BED, xf = x1 - 0.092, yr = 0.234, Q = [0.1458, 0.146];
   /* the frame over the pull-out bed, on both long sides: a padded rail, at the foot a post down to the floor all of a piece with it, their edges round, the opening's
      corner a little round too; the cream cotton quilted in standing bricks (IMG_4538, IMG_4539) */
@@ -36,6 +37,26 @@ export function buildBed(b, m) {
   tube(b, m.cream, [[1.202, 0.192, z1 - 0.0285], [1.19, 0.174, z1 - 0.0275], [1.172, 0.145, z1 - 0.0275], [1.164, 0.104, z1 - 0.0275], [1.168, 0.07, z1 - 0.0275], [1.182, 0.034, z1 - 0.0285]], 0.0022, { smooth: true, radial: 6 });
   const W1 = waves(31, 6), W2 = waves(47, 6); cloth(b, m.film, (s, t) => { const x = x0 + 0.01 + s * (x1 - x0 - 0.02), a = Math.min(1, t / 0.45) * Math.PI / 2, n = 0.0022 + 0.0016 * (W1(x * 5, t * 1.5) + W2(x * 13, t * 3)), r = 0.02 + n; return t < 0.45 ? [x, B - 0.02 + Math.cos(a) * r, z1 - 0.02 + Math.sin(a) * r] : [x, B - 0.02 - (t - 0.45) / 0.55 * 0.062, z1 + n]; }, 150, 9, { U: 7, V: 0.5, cast: false });
 
+  if (now.laptopBag) laptopBag(b, m);
+  if (now.bed === 'made') towels(b, m);
+}
+
+/* two bath towels, cream, laid folded before the pillows (IMG_4522, IMG_4526, IMG_4527): the nearer one flat, folded in two, four grey lines woven along it; the other thicker, folded over once more, the turns of its cloth
+   open towards the room */
+function towels(b, m) {
+  /* (a strip of terry led to and fro over itself: `n` layers `dy` apart, `w` wide; W: how it lies, no towel being flat) */
+  const lay = (x, z, turn, w, l, n, dy, th, seed, stripes) => {
+    const W1 = waves(seed, 5), W2 = waves(seed + 7, 6), r = dy / 2, L = n * w + (n - 1) * Math.PI * r, at = q => { let k = 0, d = q; while (k < n - 1 && d > w + Math.PI * r) { d -= w + Math.PI * r; k++; } const s = k % 2 ? -1 : 1, y = th / 2 + k * dy; if (d <= w) return [s * (d - w / 2), y, k]; const a = (d - w) / r; return [s * (w / 2 + Math.sin(a) * r), y + r - Math.cos(a) * r, k + a / Math.PI]; };
+    const put = (q, v, up = 0) => { const [u, y, k] = at(q), e = v * l * (1 - 0.016 * k) + 0.004 * Math.sin(k * 2.1 + 1), h = y / (n * dy); return [u + 0.0045 * W1(e * 5, k * 0.7) + 0.003 * k, Math.max(th / 2 + 0.0004, y + (0.0042 * W1(u * 3.4 + 2, e * 2.6) + 0.0022 * W2(u * 8, e * 7)) * h + 0.0045 * h * (1 - (2 * u / w) ** 2) - 0.004 * h * Math.abs(v * 2) ** 5) + up, e + 0.0045 * W2(u * 4, k * 0.9 + 3)]; };
+    b.push(x, BED.top + 0.0058, z, turn); shell(b, m.terry, (s, t) => put(s * L, t - 0.5), th, 34 * n, 30, { rim: 0.02, even: true, uv: [0.1, 0.1] });
+    for (const u of stripes || []) { const k = n - 1, q = k * (w + Math.PI * r) + ((k % 2 ? -1 : 1) * u + 0.5) * w; cloth(b, m.terryLine, (s, t) => put(q + (s - 0.5) * 0.0045 * (k % 2 ? 1 : -1), (t - 0.5) * 0.985, th / 2 + 0.0008), 1, 44); }
+    b.pop();
+  };
+  lay(0.945, 1.487, 25, 0.265, 0.345, 2, 0.0215, 0.0195, 5, [-0.2, -0.155, -0.11, -0.065]); lay(0.925, 1.02, 15.5, 0.172, 0.365, 3, 0.0265, 0.0215, 12);
+}
+
+function laptopBag(b, m) {
+  const { z1 } = BED;
   /* the laptop bag stands before it (measured on IMG_4538 and IMG_4539): soft black nylon, its lower corners round, a pocket over most of its front under a zip, two darker bands of
      webbing down the front, a round grip on two lugs, a ring at its right end */
   b.push(1.002, 0, z1 + 0.168, -6);
