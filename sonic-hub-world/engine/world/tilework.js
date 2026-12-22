@@ -471,7 +471,10 @@ export function makeBuilder() {
           // (freeway, round 7) in three strips: the left shoulder, the lanes, the right shoulder — the lanes concrete (or
           // asphalt where the map says: f[1] bit 1), the shoulders dark asphalt (SEEN.md D, F; data/freeway.json)
           const u0 = S[i] / 4.57, u1 = S[j] / 4.57, V = o => (o + tw / 2) / 3.66;
-          const strip = (oi0, oj0, oi1, oj1, c) => { if (oi1 - oi0 < 0.02 && oj1 - oj0 < 0.02) return; const A = at(i, oi0), B = at(j, oj0), C = at(j, Math.max(oj0, oj1)), D = at(i, Math.max(oi0, oi1));
+          // (B1) a deck's surface reaches 1 cm past its two ends: cut at a tile's edge, each half finds its end's direction from its own rounded
+          // numbers, and 9 m out from the middle the two ends lay 0.04–0.17 mm apart — a crack right across I-405, and a wheel's ray fell through it
+          const past = (k, o) => { const q = at(k, o), e = k === 0 ? -0.01 : k === n - 1 ? 0.01 : 0; return [q[0] + RZ[k] * e, q[1] - RX[k] * e]; };
+          const strip = (oi0, oj0, oi1, oj1, c) => { if (oi1 - oi0 < 0.02 && oj1 - oj0 < 0.02) return; const A = past(i, oi0), B = past(j, oj0), C = past(j, Math.max(oj0, oj1)), D = past(i, Math.max(oi0, oi1));
             quad(conc, [A[0], H[i], A[1]], [B[0], H[j], B[1]], [C[0], H[j], C[1]], [D[0], H[i], D[1]], 0, 1, 0, c, [u0, V(oi0), u1, V(oj0), u1, V(Math.max(oj0, oj1)), u0, V(Math.max(oi0, oi1))]); };
           if (kind < 2) {
             const li = Math.max(-WL[i], Math.min(WR[i], -tw / 2 + LL[i])), lj = Math.max(-WL[j], Math.min(WR[j], -tw / 2 + LL[j])), ri = Math.max(li, Math.min(WR[i], tw / 2 - LR[i])), rj = Math.max(lj, Math.min(WR[j], tw / 2 - LR[j]));

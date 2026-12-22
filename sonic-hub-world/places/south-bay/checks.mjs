@@ -208,6 +208,22 @@ const FEEL = JSON.parse(AT_FS.readFileSync(new URL('../../tools/route-feel.json'
   else ok(`${id}: the route keeps to the ground, and so does the car`, kerb.decks === 0, `${kerb.decks} points above the ground`);
   }
 
+  { // (B1) a deck cut at a tile's edge is one deck: over I-405 north of El Segundo Blvd (tiles 4_0 and 4_-1, the seam from (2431.2, 2.7) across) rays 0.02 mm apart, 0.6 mm either way,
+    // at seven places across the road — none falls between the two (before: a crack of 0.04–0.17 mm; the wheel's ray at 9044 m of gardena-2112-att fell through it)
+    const seam = await page.evaluate(async () => {
+      const W = window.__world, T = await import('https://cdnjs.cloudflare.com/ajax/libs/three.js/0.170.0/three.module.min.js'), ray = new T.Raycaster(), down = new T.Vector3(0, -1, 0);
+      const near = W.routes().map(r => r.id).find(id => id === 'gardena-2112-att') || 'att-hueoi'; W.route(near); const st = W.drive().state;
+      for (const s of [9000, 9044]) { W.at(s); for (let w = 0; w < 200 && !W.settled(1); w++) await new Promise(f => setTimeout(f, 50)); W.step(1e-6); }
+      const fx = 0.196116, fz = -0.980581, y = st.y + 1.5, P = (u, v) => [2431.2 + fx * u - fz * v, 2.7 + fz * u + fx * v], decks = new Set();
+      const hit = (u, v, o, deep) => { const [x, z] = P(u, v); ray.set(new T.Vector3(x, y, z), down); ray.far = 1.7; return ray.intersectObjects(o, deep).filter(h => h.object.name === 'conc'); };
+      // (both tiles in place first: the ground streams as the car comes by)
+      for (let w = 0; w < 40 && decks.size < 2; w++) { W.at([9030, 9060, 9044][w % 3]); W.step(1e-6); await new Promise(f => setTimeout(f, 500)); W.step(1e-6); decks.clear(); const tiles = W.scene().children.filter(c => c.name === 'tiles'); for (const u of [-.5, .5]) for (const h of hit(u, 9, tiles, true)) decks.add(h.object); }
+      const O = [...decks]; let n = 0, miss = 0; for (const v of [2, 4, 6, 8, 9.17, 11, 13]) for (let k = -30; k <= 30; k++) { n++; if (!hit(k * 2e-5, v, O, false).length) miss++; }
+      return { n, miss, decks: O.length };
+    });
+    ok("a freeway's deck cut at a tile's edge is one deck: no ray falls between its two halves", seam.decks === 2 && seam.n > 400 && seam.miss === 0, `${seam.n} rays across the seam, ${seam.miss} through it; ${seam.decks} tiles' decks`);
+  }
+
   /* home: at the end of a route home the page fades, the car stands parked (none is driven: he asked for that,
      27/11/2026), he stands by it looking at it; a tap on it and he is back at the wheel. Behind the building, at
      Spencer St by Earl St, at Emerald St by the park — the same three for either way home. */
