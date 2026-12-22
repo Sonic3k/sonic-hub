@@ -11,6 +11,7 @@ export const SEAT = [-0.06, COUNTER + 0.39, 0.475];
 export const BELT = { h: 0.09, w: 0.125, XL: -0.452, ZF: -0.06, ZB: -1.87, R: 0.14, C: [-0.312, -0.20], x1: 1.25, pitch: 0.115 };
 /** what the belt was measured to do: metres a second; the place of its first thing when his clip begins (19:32:06) */
 export const RUN = { v: 0.0819, s0: -0.152, begins: '2022-04-16T19:32:06' };
+export const FAR = { z: -1.80, y: 0.082, wall: -3.2, x1: 2.6 };                                                    // the far side, and the wall across
 const Q = BELT.R * Math.PI / 2, C = BELT.C, LEFT = C[1] - (BELT.ZB + BELT.R);
 /** the belt's path: from the far right, along the far side, down the left, past him: s → [x, z, the way it runs, degrees clockwise from away] */
 export function along(s) {
@@ -20,12 +21,11 @@ export function along(s) {
   u -= LEFT; if (u < Q) { const a = u / BELT.R; return [C[0] - Math.cos(a) * BELT.R, C[1] - LEFT - Math.sin(a) * BELT.R, 180 + a * 180 / Math.PI]; }
   u -= Q; return [C[0] + u, BELT.ZB, 270];
 }
-export const ENDS = [C[0] - 2 * Q - LEFT - (BELT.x1 + 0.2 - C[0]), BELT.x1];
+export const ENDS = [C[0] - 2 * Q - LEFT - (FAR.x1 - 0.1 - C[0]), BELT.x1];
 /* what stands round it, heights from the counter's top */
 export const CABINET = { x: -0.655, z: -0.215, back: -1.55, body: 0.175, sill: 0.27, top: 0.50, left: -1.5 };       // the glass case at his left: its foot found on four pictures to a centimetre
 export const RAIL = { x: -0.376, z: -0.147 }, STEEL = { x: -0.569, r: 0.215, c: [-0.354, -0.21], front: 0.005 };        // the rail inside the belt; the steel front and its round corner
 export const DISC = { c: [-0.354, -0.21], r: 0.13 };
-export const FAR = { z: -1.80, y: 0.082, wall: -3.2 };
 export const BOX = { x0: 0.432, x1: 1.0, z0: -0.625, z1: -0.31, y0: -0.07, y1: 0.138 };                             // the steel machine with the pierced sides at his right
 export const TOP = { x0: -1.5, x1: 1.4, z1: 0.36 };                                                               // the wooden counter; its near edge is a GUESS
 export const PLAN = [{ x0: -1.1, z0: -1.94, x1: 1.1, z1: 0 }, { x0: -1.1, z0: 0, x1: 1.1, z1: 0.8 }];
