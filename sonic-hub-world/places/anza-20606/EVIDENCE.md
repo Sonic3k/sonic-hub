@@ -139,17 +139,18 @@ on 26–27/3/2022 (IMG_9807, 1.19 × 0.74 m) usually was — it is not built.
 | ceiling fan with its light | IMG_8986, IMG_8989 | all |
 | fish tank on a pale cupboard at the kitchen's corner | IMG_8986, IMG_9210, IMG_9279 | all |
 | Tết branches in a tall glass vase on the bench, red envelopes | IMG_8989, IMG_9003, IMG_0332 | 2022 |
-| his room: 149 rows in `things.js` | each row names its own | by date, below |
+| his room: 175 rows in `things.js` | each row names its own | by date, below |
 | the living room's west side: a desk with shelves, a second floor lamp, a calendar and loose sheets on the wall, black drawers, a striped mat | IMG_7645, 7800, 9532 (`LIVING` in `things.js`) | 2021–2022 |
 
 ### His room by date (22/12/2026, second round)
 
 Every row of `things.js` has the dates it stood there (`from`, `to`; a day, or a day and an hour), so that each photograph finds
-the room of its own moment. It comes to 14 states: since 9/2019 · 23/3/2020 · 25/4/2021 (the night he came back) · 23/5/2021 by day (the
-piano laid on the low table) · the same evening (on its legs) · 7/6 · 12/7 · 15/8 · 15/12/2021 · 23/12/2021 from 15:34 (a jacket changed chairs between
+the room of its own moment. It comes to 15 states: since 9/2019 · 23/3/2020 · 25/4/2021 (the night he came back) · 23/5/2021 by day (the
+piano laid on the low table) · the same evening (on its legs) · 7/6 · 12/7 · 15/8 · 7/11 (a lit tablet on the music rest in the evenings: the clips IMG_8386, 8503, 8511) · 15/12/2021 · 23/12/2021 from 15:34 (a jacket changed chairs between
 IMG_8697 and IMG_8698) · 23/1/2022 · 13/3 · 26/3 · 31/3/2022 (empty but for the lamp). `?at=` opens it on its moment; a year picked
 on the page shows that year's last state (2022: 30/3, not the emptied room). Between two dated pictures a thing is kept as last seen: that is an assumption.
-Which bulbs burned and how the blinds hung that night: `NIGHTS`, same file.
+Which bulbs burned and how the blinds hung that night: `NIGHTS`, same file — with how
+strong each light is in that state, set on the tones of its photograph, and for the evening of 23/5/2021 the blue window of dusk (IMG_6960, 6961: 19:44).
 
 **His clips taken in the room** (looked at for the room only): IMG_3814, 3817, 3819, 3820, 3821 (22–23/3/2020, iphone-2020: a concert on the black laptop, the pale
 laptop, the speaker, its red light) · IMG_6844, 6845 (5/5/2021, iphone-2021: laptop and speaker) · IMG_6959 (23/5/2021 17:24, piano: the whole room by day) · IMG_6983 (25/5/2021), 8362, 8370,
@@ -182,5 +183,5 @@ place's one shadow map while it burns; at 18:20 and 21:30 the sun gives this fla
 ## Measured in the built place (checks.mjs)
 
 Ground floor 5.75 × 9.80 m wall to wall, his room 2.97 × 3.43 m; the door's middle at world x 3056.06, its face at
-z 8835.71; both floors reached from the door by the walker's own rules; a frame at most 194 draw calls and 73 k
+z 8835.71; both floors reached from the door by the walker's own rules; a frame at most 198 draw calls and 77 k
 triangles; the same picture after a dispose and a second build.
