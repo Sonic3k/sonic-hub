@@ -8,7 +8,7 @@
    Numbers from plan.js. */
 import * as THREE from 'three';
 import * as P from './plan.js';
-import { rbox, soft, tube, lathe, slab, cloth, card, waves, hexa, shell, plate, perlin } from './shapes.js';
+import { rbox, soft, tube, lathe, slab, cloth, card, waves, hexa, shell, plate, perlin, sheet } from './shapes.js';
 import { M } from '../../engine/tex.js';
 import { PRINTS } from './tech.js';
 
@@ -29,8 +29,8 @@ function wardrobe(b, m, scene) {
   const { x0, x1, z0, z1, h, drawers: [d0, d1, d2] } = WR, zm = (z0 + z1) / 2, t = 0.018, fx = x1 - t, A = WOOD.front + WOOD.side;
   const paint = (x, y, z, k) => [(k === 0 ? Math.min(WOOD.front, Math.max(0, z1 - z)) : k === 2 ? WOOD.front + 0.001 + Math.min(WOOD.side - 0.002, Math.max(0, x - x0)) : 0.02 + Math.max(0, x - x0)) / A, Math.max(0.002, y) / WOOD.h], own = { paint }, along = { uv: [1, 1], grain: 'z' };
   /* the box: its two sides to the floor, between them the plinth, a finger's breadth farther back than the sides are */
-  rbox(b, m.wardrobe, x0, d0 + 0.002, z0 + 0.016, fx - 0.001, h, z1 - 0.016, 0.001, own); for (const [a, c] of [[z0, z0 + 0.0175], [z1 - 0.0175, z1]]) rbox(b, m.wardrobe, x0, 0, a, fx - 0.001, h, c, 0.0012, own);
-  rbox(b, m.walnut, x0 + 0.02, 0, z0 + 0.0175, x1 - 0.042, d0 + 0.004, z1 - 0.0175, 0.001, along); b.solid(LEFT, 0, z0, x1, h, z1);
+  rbox(b, m.wardrobe, x0, d0 + 0.002, z0 + 0.016, fx - 0.001, h, z1 - 0.016, 0.001, own); for (const [a, c] of [[z0, z0 + 0.0175], [z1 - 0.0175, z1]]) rbox(b, m.wardrobe, x0, 0, a, fx + 0.0002, h, c, 0.0004, own);
+  rbox(b, m.walnut, x0 + 0.02, 0, z0 + 0.0175, x1 - 0.03, d0 + 0.004, z1 - 0.0175, 0.001, along); b.solid(LEFT, 0, z0, x1, h, z1);
   rbox(b, m.walnut, x0 - 0.004, h, z0 - 0.021, x1 + 0.023, h + 0.034, z1 + 0.019, 0.0165, { ...along, seg: 4 });
   for (const [za, zb, ya] of [[z0 + 0.001, zm - 0.001, d2 + 0.0022], [zm + 0.001, z1 - 0.001, d2 + 0.0008]]) rbox(b, m.wardrobe, fx, ya, za, x1, h - 0.004, zb, 0.0015, own);
   for (const [ya, yb, y] of [[d0, d1 - 0.0008, 0.247], [d1 + 0.0008, d2 - 0.0008, 0.483]]) {
@@ -362,23 +362,28 @@ function foldedChair(b, m) {
   plate(b, m.enamel, seat(0.185, 0.305, 0.722, 0.085, 0.03), 'z', zf - 0.006, zf + 0.014, { bevel: 0.005, lean }); plate(b, m.vinyl, seat(0.176, 0.314, 0.713, 0.08, 0.026), 'z', zf + 0.012, zf + 0.036, { bevel: 0.009, lean, uv: [0.4, 0.4] });
 }
 
-/* the black chair with silver legs: a thin moulded seat turned down at the front, the rear legs running up into the
-   back, whose sheet has a slot each side where the tubes show (IMG_4526, IMG_4539) */
+/* the black chair with silver legs, measured in IMG_4539 (its two sides agree to a few millimetres) and set beside IMG_4522, IMG_4526 and IMG_4527: the rear tubes run straight from the floor to a hand's breadth over the
+   seat, leaning forward, and bend back there into the back; the seat one moulded sheet, a little higher in front, a flange down its sides, its front rolled down between the front legs, a cast bracket under each rear corner; the
+   back one sheet too, hollowed, drawn round the tubes at its sides, a slot let into it from each side with the tube bare in it */
 function blackChair(b, m, C) {
   b.push(C.x, 0, C.z, C.h);
-  const S = m.silver, w = 0.188;
+  const S = m.silver, B = m.blackPlastic, w = 0.196, post = y => y < 0.527 ? 0.222 - 0.0825 * y : 0.1785 + (y - 0.527) * 0.25;
   for (const s of [-1, 1]) {
-    tube(b, S, [[s * w, 0.012, -0.2], [s * w, 0.408, -0.185]], 0.0115, { caps: false, seg: 1, radial: 12 });
-    tube(b, S, [[s * w, 0.012, 0.215], [s * w, 0.41, 0.18], [s * w * 0.99, 0.752, 0.23]], 0.0115, { bend: 0.16, radial: 12, step: 0.02 });
-    tube(b, S, [[s * w, 0.402, -0.186], [s * w, 0.402, 0.178]], 0.0085, { caps: false, seg: 1 });
-    for (const z of [-0.2, 0.215]) b.cyl(m.dark, s * w, 0, z, 0.013, 0.014, { seg: 12 });
+    tube(b, S, [[s * w, 0.004, -0.2215], [s * w, 0.42, -0.1935]], 0.0115, { caps: false, seg: 1, radial: 14 });
+    tube(b, S, [[s * w, 0.004, 0.2217], [s * w, 0.527, 0.1785], [s * w, 0.758, post(0.758)]], 0.0115, { bend: 0.032, radial: 14, step: 0.02, caps: false });
+    tube(b, B, [[s * w, 0.7535, post(0.7535)], [s * w, 0.7625, post(0.7625)]], 0.0142, { seg: 1, radial: 16, flat: 0.12 });          // (the sleeve shut at its head)
+    for (const z of [-0.2218, 0.222]) b.cyl(m.dark, s * w, 0, z, 0.0108, 0.0045, { seg: 14 });
+    rbox(b, S, s * w - (s > 0 ? 0.034 : -0.006), 0.4, 0.142, s * w + (s > 0 ? -0.006 : 0.034), 0.423, 0.184, 0.005, { seg: 2 });
   }
-  for (const z of [-0.16, 0.14]) tube(b, S, [[-w, 0.402, z], [w, 0.402, z]], 0.0075, { caps: false, seg: 1 });
-  shell(b, m.blackPlastic, (u, t) => { const s = u * 2 - 1, f = t < 0.16 ? Math.pow((0.16 - t) / 0.16, 1.7) : 0, z = -0.222 + t * 0.415; return [s * 0.205, 0.43 - 0.045 * f - 0.008 * (1 - s * s) * Math.sin(Math.PI * Math.min(1, t * 1.1)) + 0.006 * Math.pow(t, 6) - 0.006 * Math.pow(Math.abs(s), 8), z + 0.012 * f]; }, 0.009, 18, 22, { rim: 0.035 });
+  /* the seat: along it (from behind, over the front and down), across it (up one flange, over, down the other) */
+  const HW = 0.2, FL = 0.019, r = 0.008, R = 0.042, path = q => { if (q < 0.336) { const z = 0.176 - q, k = q / 0.336; return [z, 0.4295 + 0.0755 * q * (1 - 0.1 * k), 0, 1]; } const a = Math.min(Math.PI / 2, (q - 0.336) / R), d = Math.max(0, q - 0.336 - R * Math.PI / 2), y0 = 0.4295 + 0.0755 * 0.336 * 0.9; return [-0.16 - R * Math.sin(a), y0 - R * (1 - Math.cos(a)) - d, -Math.sin(a), Math.cos(a)]; };
+  const over = q => { const t = Math.abs(q) - (HW - r), g = Math.sign(q); if (t <= 0) return [q, 0]; const a = Math.min(Math.PI / 2, t / r); return [g * (HW - r + r * Math.sin(a)), r * (1 - Math.cos(a)) + Math.max(0, t - r * Math.PI / 2)]; }, end = HW - r + r * Math.PI / 2 + FL - r;
+  const half = [0.05, 0.1, 0.145, 0.175, HW - r, HW - r + 0.0042, HW - r + 0.0084, HW - r + r * Math.PI / 2, HW - r + r * Math.PI / 2 + 0.005, end], us = [...half.map(k => -k).reverse(), 0, ...half], vs = [0, 0.004, 0.03, 0.07, 0.115, 0.16, 0.205, 0.25, 0.29, 0.318, 0.336, ...[1, 2, 3, 4, 5, 6].map(k => 0.336 + R * Math.PI / 12 * k), 0.336 + R * Math.PI / 2 + 0.0105];
+  sheet(b, B, (u, v) => { const [z, y, nz, ny] = path(v), [x, d] = over(u), k = d + 0.0055 * (1 - (x / HW) ** 2) * Math.min(1, v / 0.06, Math.max(0, (0.37 - v) / 0.12)); return [x, y - ny * k, z - nz * k]; }, 0.0038, us, vs);
   b.solid(-0.16, 0, -0.17, 0.16, 0.77, 0.18);
-  /* the back in one sheet bent round from tube to tube, a slot let in from each side with the tube bare in it */
-  const back = (s, y) => [s * 0.202, y, 0.2 + (y - 0.41) * 0.145 + 0.02 * (1 - s * s) - 0.012], piece = (s0, s1, y0, y1, nu, th = 0.008) => shell(b, m.blackPlastic, (u, t) => back(s0 + (s1 - s0) * u, y0 + (y1 - y0) * t), th, nu, 4, { rim: 0.05, even: true });
-  piece(-1, 1, 0.7, 0.772, 18); piece(-1, 1, 0.592, 0.668, 18); piece(-0.6, 0.6, 0.666, 0.702, 10);
-  for (const s of [-1, 1]) for (const [y0, y1] of [[0.701, 0.771], [0.593, 0.667]]) tube(b, m.blackPlastic, [[s * w * 0.992, y0, 0.18 + (y0 - 0.41) * 0.145], [s * w * 0.99, y1, 0.18 + (y1 - 0.41) * 0.145]], 0.0145, { caps: false, seg: 1, radial: 12 });
+  /* the back: across it as far as the tubes and round them, up it from edge to edge; the slots' inner corners round */
+  const q0 = 0.1945, Y0 = 0.604, Y1 = 0.7645, N0 = 0.667, N1 = 0.704, XS = 0.128, rn = 0.009, rs = 0.0146, ys = [Y0, Y0 + 0.003, 0.622, 0.642, 0.658, N0, ...[0.0012, 0.0035, 0.007, 0.0105].map(k => N0 + k), (N0 + N1) / 2, ...[0.0105, 0.007, 0.0035, 0.0012].map(k => N1 - k), N1, 0.713, 0.73, 0.748, Y1 - 0.003, Y1], xh = [0.03, 0.06, 0.09, 0.112, XS, XS + rn + 0.004, 0.158, 0.176, q0, ...[1, 2, 3, 4, 5, 6, 7, 8].map(k => q0 + rs * k * 0.5)], xs = [...xh.map(k => -k).reverse(), 0, ...xh];
+  sheet(b, B, (u, y) => { const a = Math.abs(u), g = Math.sign(u), z = post(y); if (a <= q0) { const k = Math.min(1, a / 0.186); return [u, y, z - rs + 0.035 * (1 - k * k) ** 1.25]; } const t = (a - q0) / rs; return [g * (q0 + rs * Math.sin(t)), y, z - rs * Math.cos(t)]; }, 0.0042, xs, ys,
+    { keep: (u, y) => !(Math.abs(u) > XS && y > N0 && y < N1), at: (u, y) => { if (y < N0 || y > N1 || Math.abs(Math.abs(u) - XS) > 1e-6) return [u, y]; const d = Math.min(y - N0, N1 - y); return [Math.sign(u) * (XS + (d < rn ? rn - Math.sqrt(rn * rn - (rn - d) ** 2) : 0)), y]; } });
   b.pop();
 }

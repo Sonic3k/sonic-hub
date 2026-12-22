@@ -89,8 +89,8 @@ export function mats(now) {
     scratch: M.plain('#8f8471', 0.7), lampMetal: std({ map: brushedTex(), roughness: 0.5, shine: 0.7 }), wicker: M.plain('#c5ac93', 0.7), phone: M.plain('#3b302a', 0.45), hall: (() => { const c = new THREE.MeshBasicMaterial({ map: hallTex(), toneMapped: false }); c.userData.noBake = c.userData.noCast = c.userData.noRecv = true; return c; })(), chip: M.plain('#efece4', 0.9), mark: (() => { const c = std({ map: markTex(), transparent: true, depthWrite: false, roughness: 0.6, shine: 0.3 }); c.userData.noBake = true; c.userData.noCast = true; c.userData.order = 1; return c; })(),
     braid: (() => { const t = braidTex(); return std({ map: t.map, normalMap: t.normal, roughness: 0.98, shine: 0 }); })(),
   });
-  /* the evening he came the telephone took the walls darker beside the floor and the bed than on any other day (IMG_4523, IMG_4526, IMG_4527: all three by a fifth) */
-  if (!now.lamp) for (const k of ['wall', 'ceil', 'matt']) { const c = M_[k].color; c.setRGB(c.r * 0.79, c.g * 0.79, c.b * 0.83); }
+  /* the evening he came the telephone took the walls darker beside the floor and the bed than on any other day (IMG_4523, IMG_4526 and IMG_4527 by a fifth, IMG_4522 not at all) */
+  if (!now.lamp) for (const k of ['wall', 'ceil', 'matt']) { const c = M_[k].color; c.setRGB(c.r * 0.86, c.g * 0.87, c.b * 0.87); }
   return M_;
 }
 
@@ -223,6 +223,9 @@ function buildAC(b, m, plugged) {
   const x0 = AC.x0 + 0.075, x1 = AC.x1 - 0.028, y0 = AC.y0 + 0.018, y1 = AC.y1 - 0.03, zf = 0.07;
   rbox(b, m.acBody, x0, y0, 0.0, x1, y1, zf, 0.012, { seg: 3 });
   card(b, m.acFace, x1 - x0 - 0.016, y1 - y0 - 0.016, (x0 + x1) / 2, (y0 + y1) / 2, zf + 0.0012);
+  /* a socket in the middle of its plate, over the worktop's end by the wardrobe (IMG_4527) */
+  { const [y, z] = P.COOK_OUTLET, x = LEFT; rbox(b, m.white, x - 0.001, y - 0.0365, z - 0.0665, x + 0.008, y + 0.0365, z + 0.0665, 0.0025); rbox(b, m.white, x + 0.0072, y - 0.0215, z - 0.0215, x + 0.0088, y + 0.0215, z + 0.0225, 0.0008, { cast: false });
+    for (const [h, q] of [[0.008, 0.0145], [-0.008, 0.0145], [0, 0.002]]) rbox(b, m.gap, x + 0.0082, y + h - 0.0017, z + q - 0.0036, x + 0.0091, y + h + 0.0017, z + q + 0.0036, 0.0008, { cast: false }); }
   const [ox, oy] = OUTLET;
   rbox(b, m.white, ox - 0.056, oy - 0.035, 0, ox + 0.056, oy + 0.035, 0.007, 0.0025);
   if (!plugged) {

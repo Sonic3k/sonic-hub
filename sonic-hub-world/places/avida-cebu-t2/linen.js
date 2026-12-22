@@ -56,18 +56,19 @@ export function surface(q, o = {}) {
   return g;
 }
 
-/** what the bed's cloth is made of, once its pictures have come: { creaseTex: the fitted sheet's creases, rumpleTex: small faint folds, heapTex: the pieces that are out of the photographs (only for the bed as he left it), madeTex: the creases of the sheet over all (only for the bed made up) } — see hangLinen */
-export function linenMats(C, m, { creaseTex, rumpleTex, heapTex, madeTex }) {
+/** what the bed's cloth is made of, once its pictures have come: { creaseTex: the fitted sheet's creases, rumpleTex: small faint folds, heapTex: the pieces that are out of the photographs (only for the bed as he left it), madeTex: the creases of the sheet over all (only for the bed made up), caseTex: a pillowcase's gathers (for all beds but the one he left) } — see hangLinen */
+export function linenMats(C, m, { creaseTex, rumpleTex, heapTex, madeTex, caseTex }) {
   const both = THREE.DoubleSide, std = o => new THREE.MeshStandardMaterial(o), map = m.sheet.map.clone(), folds = (k, x, y) => { const c = m.sheet.clone(), t = c.normalMap = rumpleTex.clone(); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(x, y); t.needsUpdate = true; c.normalScale.set(k, k); return c; };
   map.repeat.set((C.crease[1] - C.crease[0]) / 0.6, (C.crease[3] - C.crease[2]) / 0.6); creaseTex.anisotropy = rumpleTex.anisotropy = map.anisotropy; rumpleTex.wrapS = rumpleTex.wrapT = THREE.RepeatWrapping;
-  const crease = std({ map, normalMap: creaseTex, roughness: 0.66, side: both }), smooth = folds(0.24, 1, 1); crease.userData.shine = 3; smooth.userData.shine = 0.6; let over = null;
+  const crease = std({ map, normalMap: creaseTex, roughness: 0.66, side: both }); crease.userData.shine = 3; let over = null, cased = null;
   if (madeTex) { const t = m.sheet.map.clone(); t.repeat.set(OVER[0] / 0.6, OVER[1] / 0.6); madeTex.anisotropy = map.anisotropy; over = std({ map: t, normalMap: madeTex, roughness: 0.7, side: both }); over.userData.shine = 0.8; }
-  if (!heapTex) return { crease, smooth, over };
+  if (caseTex) { const t = m.sheet.map.clone(); t.repeat.set(0.7 / 0.6, 0.48 / 0.6); caseTex.anisotropy = map.anisotropy; cased = std({ map: t, normalMap: caseTex, roughness: 0.7, side: both }); cased.userData.shine = 0.6; }
+  if (!heapTex) return { crease, cased, over };
   const slept = m.sheet.clone(); slept.userData.day = [1.02, 0.94, 0.9]; slept.normalMap = rumpleTex; slept.normalScale.set(0.26, 0.26);
   const crumpled = std({ map: heapTex, roughness: 0.72, side: both }), [, , tw, th] = C.seen.towel, [sw, sh] = C.seen.size, pressed = {}, loops = m.terry.normalMap.clone(); crumpled.userData.shine = 0.3; crumpled.userData.fade = [0.332, 0.509, 0.76]; loops.repeat.set(10 * sw / tw, 7 * sh / th); loops.needsUpdate = true;
   const towelled = std({ map: heapTex, normalMap: loops, normalScale: new THREE.Vector2(0.55, 0.55), roughness: 0.98, side: both }); towelled.userData.shine = 0.2; towelled.userData.through = 0.02; towelled.userData.fade = [0.913, 0.767, 0.687];
   for (const [k, n, wide, deep] of [['left', 'left', 0.56, 0.75], ['back', 'pillow_top2', 0.8, 0.48]]) { const c = pressed[k] = crumpled.clone(), t = c.normalMap = rumpleTex.clone(), [, , pw, ph] = C.seen[n]; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(wide / 0.6 * sw / pw, deep / 0.6 * sh / ph); t.needsUpdate = true; c.normalScale.set(0.16, 0.16); }
-  return { crease, crumpled, slept, towelled, pressed, smooth };
+  return { crease, crumpled, slept, towelled, pressed };
 }
 
 /** the bed as he left it on the morning of 22/11/2020 */
@@ -81,13 +82,17 @@ function asSlept(S, C, m, { crumpled, slept, towelled, pressed }, put) {
 }
 /** the bed as it was made up for him: the top sheet over all of it, hanging down at the foot and on both sides, its corners in points; four pillows at its head, two and two (IMG_4521, IMG_4522, IMG_4526, IMG_4527). In the last weeks
  *  (`bed`: 'pale') two on the pale sheet, slept on: no picture has that bed's head */
-function asMade(S, m, { smooth, over }, put, bed) {
-  if (bed === 'made') { const q = S.over, k = q.hem, at = (i, j) => [i / q.nu, 1 - j / q.nv]; put(surface(q, { keep: i => i >= k, at }), over, 'linen over'); put(surface(q, { keep: i => i < k, at: (i, j) => [i / k, j * OVER[1] / q.nv / 0.1] }), m.tucks, 'linen over hem'); }
-  for (const n of bed === 'made' ? ['p0', 'p1', 'p2', 'p3'] : ['q0', 'q1']) for (const f of ['top', 'bot']) { const p = S[`${n}_${f}`], k = p.hem ?? p.nu, o = { flip: f === 'bot', h: 0.015 }; put(surface(p, { ...o, keep: i => i < k }), smooth, 'linen pillow'); if (k < p.nu) put(surface(p, { ...o, keep: i => i >= k, at: (i, j) => [(i - k) * 0.015 / 0.1, j * 0.015 / 0.1] }), m.tucks, 'linen pillow hem'); }
+function asMade(S, m, { cased, over }, put, bed) {
+  if (bed === 'made') {
+    const q = S.over, k = q.hem; put(surface(q, { keep: i => i >= k, at: (i, j) => [i / q.nu, 1 - j / q.nv] }), over, 'linen over'); put(surface(q, { keep: i => i < k, at: (i, j) => [i / k, j * OVER[1] / q.nv / 0.1] }), m.tucks, 'linen over hem');
+    for (const f of [S.foot, S.foot_far]) put(surface(f, { at: (i, j) => [(f.at0[0] + i / f.fine) / q.nu, 1 - (f.at0[1] + j / f.fine) / q.nv] }), over, 'linen over corner');          // (its two corners at the foot, in finer folds: pieces of their own)
+  }
+  /* (each case with one picture over it, its gathers along the seams: across it from its closed end, up it from seam to seam) */
+  for (const n of bed === 'made' ? ['p0', 'p1', 'p2', 'p3'] : ['q0', 'q1']) for (const f of ['top', 'bot']) { const p = S[`${n}_${f}`], k = p.hem ?? p.nu, h = p.h ?? 0.015, o = { flip: f === 'bot' }; put(surface(p, { ...o, keep: i => i < k, at: (i, j) => [i / k, j / p.nv] }), cased, 'linen pillow'); if (k < p.nu) put(surface(p, { ...o, keep: i => i >= k, at: (i, j) => [(i - k) * h / 0.1, j * h / 0.1] }), m.tucks, 'linen pillow hem'); }
 }
 
 /** the real cloth, made into meshes. `M`, what it is made of: crease (the fitted sheet's cotton, its own creases on it), crumpled (the top sheet's and the pillows' that are out of the photographs, their folds on it), pressed (the two pillows' on the left, small faint folds
- *  under those), towelled (the towel's), slept (the other pillow's, small faint folds), smooth (the bed made up). `bed`: as he left it on the morning of 22/11 ('slept'), made up as he found it ('made': the top sheet over it, four pillows — `L`, made.bin), or with the pale sheet of the last weeks
+ *  under those), towelled (the towel's), slept (the other pillow's, small faint folds), cased (the pillows of the bed made up), over (the sheet over that bed). `bed`: as he left it on the morning of 22/11 ('slept'), made up as he found it ('made': the top sheet over it, four pillows — `L`, made.bin), or with the pale sheet of the last weeks
  *  ('pale'). Gives { meshes: [for the room], washing: { tee, shorts, a, b: [its front, its back] } (about their hangers) } */
 export function hangLinen(C, m, M, bed, L) {
   const S = C.sheets, out = [], put = (g, mat, name) => { const k = new THREE.Mesh(g, mat); k.name = name; Object.assign(k.userData, g.userData); k.castShadow = k.receiveShadow = true; k.matrixAutoUpdate = false; out.push(k); return k; };

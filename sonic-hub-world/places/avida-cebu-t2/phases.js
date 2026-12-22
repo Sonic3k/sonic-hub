@@ -7,7 +7,7 @@
                what they do not show stands as in the first days
      cuoi      the last weeks: 28/1 (IMG_5007), 25 and 26/2 (IMG_5050, IMG_5056), 3/3 (IMG_2815), 4/3 (IMG_5116 to IMG_5124)
 
-   A chair: { x, z, h }, h the way the builder turns (at 0 its front looks to the window). tableOff: how far from its place in the first days (plan.js) the oval table stood, and how far turned. tv: how the television stood on its arm, where that is not as in plan.js. basket: the wicker one under the desk (true: pushed in, as in the first days; 'out': drawn out, as in March). */
+   A chair: { x, z, h }, h the way the builder turns (at 0 its front looks to the window). tableOff: how far from its place in the first days (plan.js) the oval table stood, and how far turned. tv: how the television stood on its arm, where that is not as in plan.js. basket: the wicker one under the desk (true: pushed in, as in the first days; 'out': drawn out, as in March). hob: where the black cooker lay by itself the first evening (else it is where the rice cooker stands on it: kitchen.js). */
 import { MONO, FOLD, CHAIR, BIN, CASE } from './plan.js';
 
 const days = {
@@ -20,7 +20,7 @@ export const PHASE = {
      leaf of the counter hanging; the door behind him still ajar; the lamp over the bed not lit, the air conditioner's plug out of its socket; nothing yet on the black stand) */
   'toi-dau': {
     ...days, tableOff: [0.004, -0.013, -0.6], mono: { x: 2.888, z: 2.811, h: 174.4 }, fold: { x: 2.87, z: 3.791, h: 269.6 }, chair: { x: 0.938, z: 2.389, h: 186.8 }, bin: [2.81, 3.05], pack: { x: 2.762, z: 2.2, h: 15.4, straps: true }, case: { x: 2.952, z: 4.322, h: -79.4 },
-    desk: 'bare', table: 'bare', food: null, basket: false, leaf: false, ajar: true, lamp: false, plugged: false, stand: false, laptopBag: false, bed: 'made',
+    desk: 'bare', table: 'bare', food: null, basket: false, leaf: false, ajar: true, lamp: false, plugged: false, stand: false, laptopBag: false, bed: 'made', hob: { x: 0.303, z: 3.428, h: 4.3 },
   },
   'ngay-dau': days,
   'nam-moi': { ...days, table: 'winter', food: 'quesadilla' },

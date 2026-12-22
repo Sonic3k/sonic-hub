@@ -29,6 +29,8 @@ export const WIN = { x0: 1.577, x1: 2.756, y0: 0.298, y1: 2.109, transom: 0.893,
 /* the window air conditioner (a Kolin, two dials) in the wall left of the window, under the soffit; its socket below */
 export const AC = { x0: 0.433, x1: 1.101, y0: 1.689, y1: 2.104 };
 export const OUTLET = [1.068, 1.397];
+/* the socket over the worktop's end by the wardrobe (IMG_4527): how high, how far from the window */
+export const COOK_OUTLET = [1.0995, 3.3645];
 export const SWITCH = [0.875, 1.303];                                       // on the left wall just past the column: z, y
 /* the beige curtains on a chrome rod from the air conditioner to the right wall, gathered at both sides of the window:
    for each, where it hangs from (x0…x1 at the rod) and how far it spreads at the floor */

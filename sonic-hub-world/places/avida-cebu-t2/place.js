@@ -104,12 +104,12 @@ export default {
     let gone = false, stir = null, still = 0; const at = f => new URL(`../world/avida-cebu-t2/${f}`, location.href).href, bytes = f => fetch(at(f)).then(r => { if (!r.ok) throw new Error(`${f}: ${r.status}`); return r.arrayBuffer(); });
     const loaded = (async () => {
       const picture = (f, wanted = true) => (wanted ? new THREE.TextureLoader().loadAsync(at(f)) : null), slept = now.bed === 'slept', L = slept ? null : bytes('made.bin').then(readCloth);
-      const [C, laid, ...T] = await Promise.all([bytes('cloth.bin').then(readCloth), L, picture('crease.webp'), picture('seat.webp'), picture('rumple.webp'), picture('wardrobe.webp'), picture('bag.webp', now.desk === 'full'), picture('heap.webp', slept), picture('made.webp', now.bed === 'made')]);
+      const [C, laid, ...T] = await Promise.all([bytes('cloth.bin').then(readCloth), L, picture('crease.webp'), picture('seat.webp'), picture('rumple.webp'), picture('wardrobe.webp'), picture('bag.webp', now.desk === 'full'), picture('heap.webp', slept), picture('made.webp', now.bed === 'made'), picture('case.webp', !slept)]);
       if (gone) { for (const t of T) if (t) t.dispose(); return false; }
-      const [creaseTex, seatTex, rumpleTex, woodTex, bagTex, heapTex, madeTex] = T, { m, plain } = life, aniso = m.sheet.map.anisotropy; for (const [t, n] of [[woodTex, 16], [bagTex, 8], [heapTex, 16]]) if (t) { t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = n; }
+      const [creaseTex, seatTex, rumpleTex, woodTex, bagTex, heapTex, madeTex, caseTex] = T, { m, plain } = life, aniso = m.sheet.map.anisotropy; for (const [t, n] of [[woodTex, 16], [bagTex, 8], [heapTex, 16]]) if (t) { t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = n; }
       m.wardrobe.map = woodTex; m.wardrobe.needsUpdate = true; if (bagTex) { m.bagMilk.map = bagTex; m.bagMilk.opacity = 0.8; m.bagMilk.needsUpdate = true; }
       if (m.vinylSeat.normalMap) m.vinylSeat.normalMap.dispose(); seatTex.anisotropy = aniso; m.vinylSeat.normalMap = seatTex; m.vinylSeat.normalScale.set(0.62, 0.62);
-      const linen = hangLinen(C, m, linenMats(C, m, { creaseTex, rumpleTex, heapTex, madeTex }), now.bed, laid);
+      const linen = hangLinen(C, m, linenMats(C, m, { creaseTex, rumpleTex, heapTex, madeTex, caseTex }), now.bed, laid);
       for (const o of [...plain.children]) { plain.remove(o); o.geometry.dispose(); } scene.remove(plain);
       for (const o of linen.meshes) scene.add(o); life.dress(linen.washing, rumpleTex); stir = linen.stir;
       renderer.shadowMap.needsUpdate = true; return true;
