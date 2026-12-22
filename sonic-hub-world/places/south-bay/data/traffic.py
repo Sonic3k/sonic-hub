@@ -169,6 +169,15 @@ def lanes(roads, S, height, stats=None):
             if c:
                 d, ln = min(c, key=lambda q: q[0])
                 if d < 9.0: ln.next.append((q, 0)); q.came += 1
+    # a short piece nothing leads into (mostly those inside a crossing of two divided streets, where the ways over the crossing run): nobody drives there
+    while True:
+        out = {id(ln) for ln in L if not ln.came and ln.cls < 3 and ln.L < 45}
+        if not out: break
+        stats['short pieces nothing leads into'] += len(out)
+        for ln in L:
+            if id(ln) in out:
+                for q, _ in ln.next: q.came -= 1
+        L = [ln for ln in L if id(ln) not in out]
     return merges(hooks(tapers(L, stats), stats), stats)
 
 def against(L, room=2.9):
@@ -238,7 +247,7 @@ def room_for(L):
         for q, _ in ln.next:
             if ln.cls < 3 and q.cls < 3: continue
             (x, z, _), h = ln.at(ln.L); (a, b, _), h1 = q.at(0.0); off = abs(-(a - x) * math.sin(h) + (b - z) * math.cos(h)); d = math.hypot(a - x, b - z)
-            if abs(wrap(h1 - h)) > math.radians(25) or off < 0.3: continue
+            if abs(wrap(h1 - h)) > math.radians(50) or off < 0.3: continue
             need = 1.8 * min(ln.v, q.v) * math.sqrt(min(off, 9.0)) - d
             if need <= 1: continue
             k = min(need * 0.6, 0.45 * ln.L)
