@@ -5,13 +5,16 @@ same piece of cloth (heap.c: patches compared at every height; the heights of ne
     python3 heap.py <folder with the photographs> <cams.json>     → build/heap.npz: `heap` and `pillow`, their points, `heap_seen`, `pillow_seen`, what the photographs show on them, and `heap_square`, `pillow_square`, how squarely IMG_4537 looked at each point (light, not yet
                                                                    cloth: ../light/pack.py takes the room's light off it once that is known → ../../world/heap.webp)
 
+(After corner.py: the sheet's left end lies on the pillow that makes.)
+
 The rows of each go from its crest, as IMG_4537 sees it, down to its foot on the bed, its columns from the left to the right. What IMG_4537 does not have: the sheet's left end, a hand's breadth and a half,
-comes from the other two (its outline) and its colour from IMG_4539; the far side of both, which no picture shows, goes on from the crest down to the bed in a plain curve (GUESSED), and so does what of the
+comes from IMG_4539, its outline and its colour; the far side of both, which no picture shows, goes on from the crest down to the bed in a plain curve (GUESSED), and so does what of the
 pillow the sheet hides. The photographs are not in the repository."""
 import ctypes, json, os, subprocess, sys, time
 import cv2, numpy as np
 import scipy.sparse as sp, scipy.sparse.linalg as spl
 from scipy import ndimage as nd
+from scipy.interpolate import LinearNDInterpolator
 
 HERE = os.path.dirname(os.path.abspath(__file__)); BUILD = os.path.join(HERE, 'build'); os.makedirs(BUILD, exist_ok=True); BED, EDGE = .5345, .716; NAMES = '4537', '4538', '4539'
 # their outlines in each picture (the lens taken out), read off enlargements of them
@@ -21,7 +24,8 @@ M39 = np.array([(425, 1101), (428, 1093), (436, 1087), (446, 1081), (471, 1070.5
 P37 = np.array([(233, 79.5), (238, 70), (252, 60), (277.5, 48), (302.5, 38), (327.5, 28.6), (350, 22.6), (370, 19.4), (395, 16.6), (420, 15), (440, 14.4), (457.5, 15.2), (473.8, 18.6), (495, 19.6), (525, 21), (555, 23.5), (577.5, 26.6), (600, 33), (620, 40), (645, 48), (667.5, 57.6), (683, 66), (680, 85), (674.5, 88.8), (667, 102.5), (655, 119), (642, 119), (615, 113.5), (587, 110.7), (556, 113.5), (504.5, 115.9), (470, 117.5), (440, 117), (430, 119.5), (422, 121), (412, 117), (395, 112.5), (370, 108.5), (340, 105), (326, 103.5), (318, 95), (291, 89), (241, 82.5)], float) + [0, 1130]          # (the pillow, as far as the sheet leaves it to be seen)
 P38 = np.array([(212, 1006), (230, 1001), (250, 998), (270, 993.4), (290, 991), (310, 990.4), (330, 992), (350, 993.4), (370, 996), (390, 1000), (410, 1005), (428, 1011), (448, 1020), (460, 1027), (474.4, 1033), (473, 1048.6), (456, 1049), (430, 1048.5), (410, 1046), (390, 1040), (380, 1037), (350, 1037), (320, 1035.5), (290, 1035), (276, 1032), (240, 1028), (230, 1019), (216, 1008)], float)
 P39 = np.array([(630, 1066.7), (645, 1063.3), (665, 1060), (675, 1057), (700, 1055.3), (720, 1056.3), (745, 1058.3), (766.7, 1060.8), (786.7, 1066.7), (803, 1074), (820, 1082.5), (832.5, 1089), (832, 1101.7), (811.7, 1101), (786.7, 1100.5), (770, 1097), (755, 1091.5), (728, 1091.3), (700, 1091), (686.7, 1090.8), (676.7, 1088), (648, 1085.8), (638, 1077)], float)
-LEFT = -169, 1333, .085                                                 # its left end, in IMG_4537's frame but outside it, and how high it lies there (IMG_4538 and IMG_4539)
+# its left end, out of IMG_4537's frame, as IMG_4539 has it: its upper line and its lower one, from the tip that lies on the left pillow's flank to where IMG_4537 takes over (the last stretch of the lower one is behind the folded corner)
+TIP = np.array([(425, 1101), (428, 1093), (436, 1087), (446, 1081), (471, 1070.5), (495, 1067)], float), np.array([(425, 1101), (430, 1114.4), (436, 1122.4), (445, 1126.8), (455, 1131.4), (463, 1135.6), (475, 1144.4), (487.4, 1153.2)], float)
 BACK, STEP = 9, 4.5                                                     # rows behind the crest; points of the picture a column
 
 fp = lambda a: a.ctypes.data_as(ctypes.POINTER(ctypes.c_float)); own = lambda a, t=np.float32: np.ascontiguousarray(np.asarray(a).astype(t)); real = lambda *v: [ctypes.c_float(q) for q in v]
@@ -97,29 +101,47 @@ def edges(p):
     i, j = p[:, 0].argmin(), p[:, 0].argmax(); q = np.roll(p, -i, 0); j = (j - i) % len(p); low = q[j:] if q[-1, 0] == q[0, 0] else np.concatenate([q[j:], q[:1]]); return q[:j + 1], low[::-1]          # (where the picture's own edge cuts it, the two do not meet)
 
 
-def sheet(V, U, W, e, shape, rows, left=None, lies=True):
-    """the heights as a sheet: columns from its left end to its right, rows down from behind the crest to under its foot; and where in IMG_4537 each point is seen. left: it goes on out of the picture there;
+def tip(V, P0, n, C):
+    """the end of the sheet that IMG_4537 cuts off, in n columns up to the first one it has (P0). Its upper line is where the lines of sight through it in IMG_4539 meet the upright plane from the top of P0 to the tip, which lies on the left pillow's flank (corner.py), its
+    lower line where they meet the one from the tip to P0's foot; between the two the cloth goes as it does in P0, the smaller the nearer the tip, and nowhere into the pillow"""
+    line = lambda q: (lambda L: lambda t: np.stack([np.interp(t * L[-1], L, q[:, k]) for k in (0, 1)], -1))(np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(q, axis=0), axis=1))])); ends = [np.stack(V[2].at(P0[k]), -1) for k in (0, -1)]; f = np.linspace(0, 1, n, endpoint=False) ** .85
+    q = C['left'][4:, 4:-3].astype(float); uv = np.stack(V[2].at(q), -1); from_ = LinearNDInterpolator(uv.reshape(-1, 2), (q[..., 1] - BED).ravel(), fill_value=0); w = TIP[0][0]; point = on(V[2], V[2].rays(w[:1], w[1:]), from_(w[None]) + .006)[0]
+    def cut(q, z, a, b): p = line(np.concatenate([q[:-1], [z]]))(f); d = V[2].rays(p[:, 0], p[:, 1]); m = np.array([(b - a)[2], 0, (a - b)[0]]); return V[2].p + d * (((a - V[2].p) @ m) / (d @ m))[:, None]
+    c, b = cut(TIP[0], ends[0], point, P0[0]), cut(TIP[1], ends[1], point, P0[-1]); print('its left end: the tip at', point.round(3), 'its upper line', (c[::7, 1] - BED).round(3), 'its lower', (b[::7, 1] - BED).round(3)); t = np.linspace(0, 1, len(P0))[:, None]; own_ = P0 - (P0[0] + (P0[-1] - P0[0]) * t)
+    P = c + (b - c) * t[..., None] + own_[:, None] * (np.linalg.norm(b - c, axis=1) / np.linalg.norm(P0[-1] - P0[0]))[None, :, None]; at_ = np.stack(V[2].at(P), -1); e = np.maximum(P[..., 1] - BED, np.maximum(np.nan_to_num(from_(at_)) + .004, .002)); e = np.maximum(nd.gaussian_filter(e, (1, 1), mode='nearest'), e); return on(V[2], V[2].rays(at_[..., 0], at_[..., 1]), e)
+
+
+def sheet(V, U, W, e, shape, rows, corner=None, lies=True):
+    """the heights as a sheet: columns from its left end to its right, rows down from behind the crest to under its foot; and where in IMG_4537 each point is seen (left of 0: not at all). corner: what lies by its left end, on which it goes on out of the picture;
     lies: its foot is on the bed (the pillow's is behind the sheet's crest: it goes on down behind that)"""
     a, b = edges(shape); x0, x1 = a[0, 0], a[-1, 0] - 1; us = np.linspace(x0, x1, int((x1 - x0) / STEP) + 1); t = np.linspace(0, 1, rows + 1); s = lambda x: x * x * (3 - 2 * x)
-    if left: us = np.concatenate([np.linspace(left[0], 0, int(-left[0] / STEP) + 1)[:-1], us]); a, b = a[a[:, 0] >= 0], b[b[:, 0] >= 0]
     top, foot = np.interp(us, a[:, 0], a[:, 1]), np.interp(us, b[:, 0], b[:, 1])
-    if left: r = np.minimum(1, np.abs(us) / -left[0]); top = np.where(us >= 0, top, left[1] - (left[1] - a[0, 1]) * np.sqrt(1 - r ** 2.2)); foot = np.where(us >= 0, foot, np.interp(us, [left[0], -130, -89, -50, 0], [left[1], 1366, 1398, 1440, b[0, 1]])); foot = np.where((us > -60) & (us < 40), nd.convolve1d(foot, np.ones(5) / 5, mode='nearest'), foot)
     # (a point inside its outline, so that nothing of what is behind it comes along)
     top, foot = np.minimum(top + 1.5, foot), np.maximum(foot - .8, np.minimum(top + 1.5, foot)); v = top + (foot - top) * t[:, None]; u = np.broadcast_to(us, v.shape); h = nd.map_coordinates(e, [np.interp(v, W, np.arange(len(W))), np.interp(np.maximum(u, x0), U, np.arange(len(U)))], order=1, mode='nearest')
     if lies: h = h - np.maximum(h[-1] - .003, 0) * s(np.clip((t[:, None] - .55) / .45, 0, 1))
-    h = np.maximum(h, .002)
-    if left: e0 = h[:, int(np.argmin(np.abs(us)))]; ec = np.interp(us, [left[0], -120, -68, 0], [left[2], .135, .165, e0[0]]); ef = np.interp(us, [left[0], -89, 0], [left[2], .015, e0[-1]]); h = np.where(us < 0, ef + (e0 - e0[-1])[:, None] * (ec - ef) / (e0[0] - e0[-1]), h)
-    P = on(V[0], V[0].rays(u, v), h); away = P[0] - V[0].p; away[:, 1] = 0; away /= np.linalg.norm(away, axis=1, keepdims=True); back = []; f = np.linspace(1, 0, BACK, endpoint=False)[:, None, None]
+    P = on(V[0], V[0].rays(u, v), np.maximum(h, .002)); more = 0
+    if corner is not None: more = 38; P = np.concatenate([tip(V, P[:, 0], more, corner), P], 1); P[:, more - 6:more + 6] = nd.gaussian_filter1d(P, 1.5, axis=1)[:, more - 6:more + 6]; us = np.concatenate([np.arange(-more, 0) * STEP, us]); v = np.concatenate([np.repeat(v[:, :1], more, 1), v], 1)
+    away = P[0] - V[0].p; away[:, 1] = 0; away /= np.linalg.norm(away, axis=1, keepdims=True); back = []; f = np.linspace(1, 0, BACK, endpoint=False)[:, None, None]
     H = P[0, :, 1] - BED + .004; far = .035 + (.5 if lies else .8) * H; far = np.minimum(far, np.maximum(.02, (P[0, :, 2] - EDGE) / np.maximum(-away[:, 2], .3)))          # (no farther than the mattress goes)
+    if more: far[:more] *= np.linspace(.35, 1, more)
     for q in f[:, 0, 0]: back.append(P[0] + away * (far * np.sin(q * np.pi / 2))[:, None] - np.array([0, 1, 0]) * (H * (1 - np.cos(q * np.pi / 2)))[:, None])
-    back = np.array(back); back = nd.gaussian_filter1d(back, 2.0, axis=1) * f + back * (1 - f); under = P[-1] + (away * .018 if lies else np.where(us > x1 - 45, 1, 0)[:, None] * [-.07, 0, .01] + np.where(us > x1 - 45, 0, 1)[:, None] * away * -.05); under[:, 1] = BED - .007; return np.concatenate([back, P, under[None]]), us, v
+    back = np.array(back); back = nd.gaussian_filter1d(back, 2.0, axis=1) * f + back * (1 - f); under = P[-1] + (away * .018 if lies else np.where(us > x1 - 45, 1, 0)[:, None] * [-.07, 0, .01] + np.where(us > x1 - 45, 0, 1)[:, None] * away * -.05); under[:, 1] = BED - .007
+    if more: under[:more] = P[-1, :more] + away[:more] * .03 - np.array([0, .012, 0])          # (it lies on the pillow there, not on the bed)
+    return np.concatenate([back, P, under[None]]), us, v
 
 
-def seen(V, Q, us, v, k=4):
-    """what the photographs show on the sheet, k points a cell each way, as light: IMG_4537, at its left end IMG_4539 made as light as it; behind the crest what is before it, turned round"""
-    lin = lambda im: np.where(im <= 10.31, im / 255 / 12.92, ((np.maximum(im, 0) / 255 + .055) / 1.055) ** 2.4); fine = lambda a: nd.zoom(a, ((a.shape[0] - 1) * k / a.shape[0], (a.shape[1] - 1) * k / a.shape[1], *[1] * (a.ndim - 2)), order=1, mode='nearest', grid_mode=False)
+def fine(a, k=4):
+    """a grid's own values at every point of its picture, k a cell each way, from its first point to its last"""
+    return nd.zoom(a, ((a.shape[0] - 1) * k / a.shape[0], (a.shape[1] - 1) * k / a.shape[1], *[1] * (a.ndim - 2)), order=1, mode='nearest', grid_mode=False)
+
+
+def seen(V, Q, us, v, before=None, k=4):
+    """what the photographs show on the sheet, k points a cell each way, as light: IMG_4537, at its left end IMG_4539 made as light as it (less what stands `before` it there: that takes what is beside it); behind the crest what is before it, turned round"""
+    lin = lambda im: np.where(im <= 10.31, im / 255 / 12.92, ((np.maximum(im, 0) / 255 + .055) / 1.055) ** 2.4)
     P = fine(Q[BACK:-1]); u, w = fine(np.broadcast_to(us, v.shape).copy()), fine(v); near = lin(cv2.remap(V[0].im, own(u), own(w), cv2.INTER_LANCZOS4, borderMode=cv2.BORDER_REPLICATE).astype(np.float64)); a, b = V[2].at(P); far = lin(cv2.remap(V[2].im, own(a), own(b), cv2.INTER_CUBIC, borderMode=cv2.BORDER_REPLICATE).astype(np.float64))
     q = near
+    if before is not None:
+        m = np.zeros(V[2].grey.shape, np.uint8); cv2.fillPoly(m, [np.round(np.array(q) * 16).astype(int) for q in before], 255, cv2.LINE_AA, 4); m = cv2.dilate(m, np.ones((5, 5), np.uint8)); hid = cv2.remap(m, own(a), own(b), cv2.INTER_LINEAR) > 20; far = far[tuple(nd.distance_transform_edt(hid, sampling=(1, 3), return_indices=True)[1])]; w = cv2.GaussianBlur(hid.astype(np.float64), (0, 0), 2)[..., None]; far = far * (1 - w) + cv2.GaussianBlur(far, (0, 0), 7) * w
     if us[0] < 0: both = (u > 8) & (u < 190); gain = np.median(near[both], 0) / np.median(far[both], 0); print('IMG_4539 beside IMG_4537:', gain.round(2)); t = np.clip((u - 3) / 30, 0, 1)[..., None]; q = near * t + far * gain * (1 - t)
     n = BACK * k; back = q[1:n + 1][::-1]; mean = q.mean((0, 1)); f = np.linspace(1, 0, n, endpoint=False)[:, None, None] ** .7; back = cv2.GaussianBlur(back, (0, 0), 2) * (1 - f) + mean * f; return np.concatenate([back, q, np.repeat(q[-1:], k, 0)]), n
 
@@ -127,6 +149,8 @@ def seen(V, Q, us, v, k=4):
 if __name__ == '__main__':
     so = os.path.join(BUILD, 'heap.so'); subprocess.run(['gcc', '-O3', '-march=native', '-ffast-math', '-fopenmp', '-shared', '-fPIC', '-o', so, os.path.join(HERE, 'heap.c'), '-lm'], check=True); LIB = ctypes.CDLL(so); t0 = time.time()
     C = json.load(open(sys.argv[2])); V = [View(sys.argv[1], C['IMG_' + n], n) for n in NAMES]; out = {}
-    for name, own_, others, box, most, right, rows, left in (('heap', M37, (M38, M39), (6, 1030, 1200, 1508), .276, (955, 1021), 64, LEFT), ('pillow', P37, (P38, P39), (222, 700, 1136, 1262), .24, None, 30, None)):
-        U, W, e = heights(V, own_, others, box, most, right); Q, us, v = sheet(V, U, W, e, own_, rows, left, name == 'heap'); T, n = seen(V, Q, us, v); N = np.cross(np.gradient(Q, axis=1), np.gradient(Q, axis=0)); D = Q - V[0].p; out[name + '_square'] = (np.abs((N * D).sum(-1)) / (np.linalg.norm(N, axis=2) * np.linalg.norm(D, axis=2) + 1e-12)).astype(np.float32); print(name, Q.shape, 'its picture', T.shape, '· %.0f s' % (time.time() - t0)); out[name] = Q.astype(np.float32); out[name + '_seen'] = T.astype(np.float32)
+    from corner import CUFF, CUFF_IN
+    corner = np.load(os.path.join(BUILD, 'corner.npz')); folded = [q['top'] + q['foot'][::-1] for q in (CUFF, CUFF_IN)]
+    for name, own_, others, box, most, right, rows in (('heap', M37, (M38, M39), (6, 1030, 1200, 1508), .276, (955, 1021), 64), ('pillow', P37, (P38, P39), (222, 700, 1136, 1262), .24, None, 30)):
+        U, W, e = heights(V, own_, others, box, most, right); Q, us, v = sheet(V, U, W, e, own_, rows, corner if name == 'heap' else None, name == 'heap'); T, n = seen(V, Q, us, v, folded if name == 'heap' else None); N = np.cross(np.gradient(Q, axis=1), np.gradient(Q, axis=0)); D = Q - V[0].p; out[name + '_square'] = (np.abs((N * D).sum(-1)) / (np.linalg.norm(N, axis=2) * np.linalg.norm(D, axis=2) + 1e-12)).astype(np.float32); print(name, Q.shape, 'its picture', T.shape, '· %.0f s' % (time.time() - t0)); out[name] = Q.astype(np.float32); out[name + '_seen'] = T.astype(np.float32)
     np.savez_compressed(os.path.join(BUILD, 'heap.npz'), back=np.int32(n), **out)

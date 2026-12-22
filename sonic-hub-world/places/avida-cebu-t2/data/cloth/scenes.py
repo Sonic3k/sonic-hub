@@ -19,6 +19,7 @@ NONE = ([], np.zeros((0, 3)), np.zeros((0, 3)))
 
 def save(name, **q): np.savez_compressed(f'{OUT}/{name}.npz', **{k: np.asarray(v, np.float32) for k, v in q.items()})
 def load(name): return dict(np.load(f'{OUT}/{name}.npz'))
+BACK = np.array([-.05, 0, -.035])                                     # (how far the pillow at the back lies from where it was let fall: IMG_4537 to IMG_4539)
 
 
 def laid(p):
