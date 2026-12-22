@@ -93,6 +93,13 @@ def lanes(roads, S, height, stats=None):
                     else: end_at[r['nd'][-1 if fwd else 0]].append(ln)
                     if inn is not None: leaving[id(inn['j'])].append((ln, inn, len(mine)))
                     else: start_at[r['nd'][0 if fwd else -1]].append(ln)
+    # a freeway's innermost lane that lies on the other direction's (the map's two lines nearer to one another than their lanes are wide): nobody drives there
+    shut = against(L); stats['freeway lanes lying on the other direction\'s'] = len(shut); L = [ln for ln in L if id(ln) not in shut]
+    for d in (arriving, leaving):
+        for k in d: d[k] = [q for q in d[k] if id(q[0]) not in shut]
+    for k in [k for k in arriving if not arriving[k]]: del arriving[k]
+    for d in (start_at, end_at):
+        for k in d: d[k] = [q for q in d[k] if id(q) not in shut]
     # the crossings: every turn a lane may make
     for jk, arr in arriving.items():
         J = arr[0][1]['j']; big = max(CLS[l['r']['cls']] if l['r']['cls'] in CLS else 0 for l in J['legs']); by = collections.defaultdict(list)
@@ -164,7 +171,20 @@ def lanes(roads, S, height, stats=None):
                 if d < 9.0: ln.next.append((q, 0)); q.came += 1
     return merges(hooks(tapers(L, stats), stats), stats)
 
-def clear_of(L, ln, at_end, most=140.0, room=3.1):
+def against(L, room=2.9):
+    G = collections.defaultdict(list); out = set(); F = [ln for ln in L if ln.cls >= 3]
+    for q in F:
+        n = max(1, int(q.L / 5.0))
+        for k in range(n + 1): (x, z, y), h = q.at(q.L * k / n); G[(int(x // 6), int(z // 6))].append((q, x, z, y, h))
+    for ln in F:
+        n = max(1, int(ln.L / 10.0)); bad = 0
+        for k in range(n + 1):
+            (x, z, y), h = ln.at(ln.L * k / n)
+            if any(abs(wrap(h1 - h)) > math.radians(140) and abs(y1 - y) < 2.5 and abs(-(a - x) * math.sin(h) + (b - z) * math.cos(h)) < room and math.hypot(a - x, b - z) < 6 for i in (-1, 0, 1) for j in (-1, 0, 1) for _, a, b, y1, h1 in G.get((int(x // 6) + i, int(z // 6) + j), ())): bad += 1
+        if bad > 0.08 * (n + 1): out.add(id(ln))
+    return out
+
+def clear_of(L, ln, at_end, most=140.0, room=3.1, any_way=False):
     """how far back from its end (on from its beginning) a lane first has another's edge clear of its own: what lies beside it there is where it is going"""
     G = clear_of.G
     if G is None:
@@ -181,7 +201,7 @@ def clear_of(L, ln, at_end, most=140.0, room=3.1):
                 for q, a, b in G.get((int(x // 20) + i, int(z // 20) + j), ()):
                     if q is ln or (q.road == ln.road): continue
                     L2 = (b[0] - a[0]) ** 2 + (b[1] - a[1]) ** 2 or 1e-9; t = max(0.0, min(1.0, ((x - a[0]) * (b[0] - a[0]) + (z - a[1]) * (b[1] - a[1])) / L2))
-                    if math.hypot(a[0] + (b[0] - a[0]) * t - x, a[1] + (b[1] - a[1]) * t - z) < room and abs(a[2] + (b[2] - a[2]) * t - y) < 2.5 and abs(wrap(math.atan2(b[1] - a[1], b[0] - a[0]) - h)) < math.radians(40): free = False
+                    if math.hypot(a[0] + (b[0] - a[0]) * t - x, a[1] + (b[1] - a[1]) * t - z) < room and abs(a[2] + (b[2] - a[2]) * t - y) < 2.5 and (any_way or abs(wrap(math.atan2(b[1] - a[1], b[0] - a[0]) - h)) < math.radians(40)): free = False
         if free: return d
         d += 4.0
     return None
@@ -206,10 +226,25 @@ def merges(L, stats):
                     if d: q.p = q.cut(d, q.L); q.cl = lens([(p[0], p[1]) for p in q.p]); stats['ramps begun where they lie clear'] += 1
                     q.came = -1
     for ln in L:                                                                     # (a ramp that gives way waits where it still lies clear of what it joins)
-        if ln.cls >= 3 and ln.kind == 3:
-            d = clear_of(L, ln, True)
+        if ln.cls == 3 and ln.J or ln.cls >= 3 and ln.kind == 3:
+            d = clear_of(L, ln, True, any_way=ln.kind != 0) if ln.kind else None
             if d: ln.p = ln.cut(0.0, ln.L - d); ln.cl = lens([(p[0], p[1]) for p in ln.p]); stats['ramps cut back to where they lie clear'] += 1
+    room_for(L)
     return L
+
+def room_for(L):
+    """on a freeway and its ramps, to one side of itself: as long as the speed asks (the S of a change of lane, the push sideways 2 m/s²)"""
+    for ln in L:
+        for q, _ in ln.next:
+            if ln.cls < 3 and q.cls < 3: continue
+            (x, z, _), h = ln.at(ln.L); (a, b, _), h1 = q.at(0.0); off = abs(-(a - x) * math.sin(h) + (b - z) * math.cos(h)); d = math.hypot(a - x, b - z)
+            if abs(wrap(h1 - h)) > math.radians(25) or off < 0.3: continue
+            need = 1.8 * min(ln.v, q.v) * math.sqrt(min(off, 9.0)) - d
+            if need <= 1: continue
+            k = min(need * 0.6, 0.45 * ln.L)
+            if len(ln.next) == 1 or ln.cls == 4: ln.p = ln.cut(0.0, ln.L - k); ln.cl = lens([(p[0], p[1]) for p in ln.p]); need -= k
+            k = min(max(0.0, need), 0.4 * q.L)
+            if k > 1: q.p = q.cut(k, q.L); q.cl = lens([(p[0], p[1]) for p in q.p])
 
 def norm(t): return 'left' if t in ('left', 'reverse', 'slight_left', 'sharp_left') else 'right' if t in ('right', 'slight_right', 'sharp_right') else 'through' if t == 'through' else None
 
