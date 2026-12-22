@@ -331,7 +331,8 @@ export function setupFoot(o) {
     line() {
       if (mode === 'inside') return [here.it.name || here.place.meta.title, 'Chấm sáng ở cửa là lối ra'];
       const said = s => (s && ((s.walk && s.walk.nameAt ? s.walk.nameAt(nav.feet) : s.name) || (o.nameOf && o.nameOf(s)))) || null;   // (a site's name; one without its own: the atlas's for the place there)
-      if (mode === 'foot') return [(out.zone && said(siteAt(nav.pos.x, nav.pos.z))) || said(out.site), out.walk ? (nav.riding ? 'Scooter · bấm vào chỗ muốn tới' : 'Đi bộ · bấm vào chỗ muốn tới') : 'Đứng cạnh xe · kéo để nhìn quanh'];   // (run 10: his words, one short line)
+      if (mode === 'foot' && out.zone) out.last = siteAt(nav.pos.x, nav.pos.z) || out.last;                         // (between sites: the last he was in — the conductor, 22/12)
+      if (mode === 'foot') return [said(out.last) || said(out.site), out.walk ? (nav.riding ? 'Scooter · bấm vào chỗ muốn tới' : 'Đi bộ · bấm vào chỗ muốn tới') : 'Đứng cạnh xe · kéo để nhìn quanh'];   // (run 10: his words, one short line)
       return [null, ''];
     },
     doorsNear(x, z, r = DOOR_REACH) { return interiors.filter(it => open(it) && Math.hypot(it.door[0] - x, it.door[2] - z) < r); },

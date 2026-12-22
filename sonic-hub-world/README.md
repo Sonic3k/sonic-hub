@@ -647,7 +647,7 @@ way, and anything over a street or a walk, is cut at the way's edge; every box b
 trunk at its waist's thickness; a parked car by its shape; and what a site draws outside its own walk area. A site whose floors lie one over another (the parking structure) gives its
 walk area a `floor(x, z, y)` that picks by his height, and `wheels: true` where the scooter may go up. The line
 above the picture names the site whose own area his feet are in (its `name`, or the atlas's for the place it belongs to);
-between sites the place he chose. A new kind of
+between sites the last one he was in, and before any the place he chose. A new kind of
 thing drawn with the builder's `box` while `KIND` is set is solid with no more work. The walker goes round what he meets
 where a way lies open within 1.1 m (`engine/nav.js`: goRound). `tools/walksweep.mjs` measures all of it against the
 drawn triangles; `tools/walkflood.mjs` floods the zone from a street and says what of it he cannot get to;

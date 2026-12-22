@@ -747,7 +747,7 @@ const footHelpers = () => {
     ok('walk zone: where a fence\'s end lay over a way it is cut at the way\'s edge — nothing is drawn there, and he walks there', G.cuts.length >= 4 && G.cuts.every(c => c.ok), G.cuts.map(c => `(${c.x}, ${c.z}) ${c.m} m cut: nearest drawn ${c.d} m`).join(' · '));
     /* (A2e) the line above the picture says where he IS, by the same rule: from the Amie home to the Anza house */
     { const r = await page.evaluate(ROUTE, { zone: 'anza', from: [4250, 8921.2], to: [3091.15, 8844.85] }), names = r.found ? r.said.map(q => q[0]) : [];
-      ok('walk zone, the line above the picture: from the Amie home to the Anza house on foot it says the one while he is there and the other when he has come', r.found && r.end < 1 && names[0] === 'Emerald Victoria · 20710 Amie Ave' && names[names.length - 1] === 'Sau nhà 20606 Anza', r.found ? `${r.m} m; ` + r.said.map(q => `"${q[0]}" from (${q[1]}, ${q[2]})`).join(' → ') : 'NO WAY'); }
+      ok('walk zone, the line above the picture: from the Amie home to the Anza house on foot it says the one until he is at the next, and between them the last he was in, never one before it', r.found && r.end < 1 && names.join('|') === 'Emerald Victoria · 20710 Amie Ave|Emerald St|Sau nhà 20606 Anza', r.found ? `${r.m} m; ` + r.said.map(q => `"${q[0]}" from (${q[1]}, ${q[2]})`).join(' → ') : 'NO WAY'); }
     /* (A1e) THE FLOOD (tools/walkflood.mjs): the whole zone from a point of Hawthorne and Emerald, as he steps, in cells of 0.25 m */
     const F = await page.evaluate(FLOOD, { seed: SEEDS.anza.split(',').map(Number) }), W4 = ['roadway', 'walk', 'corner', 'apron'];
     ok('walk zone: every place the page puts him — the spots of the atlas, his homes\' ways out, the doors — lies in the one region of the zone he can walk all of', F.points.length >= 8 && F.points.every(p => p.main), F.points.map(p => `${p.what} (${p.x}, ${p.z}) ${p.main ? 'in' : 'CUT OFF'}`).join(' · ') + `; the region ${F.main} m²`);
@@ -903,9 +903,9 @@ for (const [name, vp] of [['upright', { width: 390, height: 743 }], ['on its sid
     ok(`El Segundo, his walk ${ride ? 'on the scooter' : 'on foot'}: from the hotel's door to ${name}, along the sidewalks, never standing still for a second`, r.found && r.m > 1000 && r.missed === 0 && r.still < 1 && r.end < 1 && (r.on.walk + r.on.crossing) / r.m > 0.8,
       r.found ? `${r.m} m in ${(r.s / 60).toFixed(1)} minutes; ${r.on.walk} m on sidewalks and corners, ${r.on.crossing} on painted crossings, ${r.on.road} on roadway, ${r.on.other} on the hotel's lot and other ground; longest standstill ${r.still} s; ends ${r.end} m from it` : 'NO WAY');
   }
-  /* (A2e) the line above the picture says where he IS: the site whose own area his feet are in; between sites the place he chose, as before */
-  { const [a, , f] = walked, last = r => r.said[r.said.length - 1][0], first = r => r.said[0][0];
-    ok('El Segundo, the line above the picture: it leaves the hotel with the hotel\'s name, and says where he is when he is there — the strip of Nash before the DirecTV building, the FPT office', first(a) === 'Extended Stay America' && last(a) === 'N Nash St' && first(f) === 'Extended Stay America' && last(f) === 'FPT USA', [a, f].map(r => r.said.map(q => `"${q[0]}" from (${q[1]}, ${q[2]})`).join(' → ')).join(' · ')); }
+  /* (A2e) the line above the picture says where he IS: the site whose own area his feet are in; between sites the last he was in */
+  { const [a, , f] = walked;
+    ok('El Segundo, the line above the picture: it leaves the hotel with the hotel\'s name, keeps it between sites as the last he was in, and says where he is when he is there — the strip of Nash before the DirecTV building, the FPT office', a.said.map(q => q[0]).join('|') === 'Extended Stay America|N Nash St' && f.said.map(q => q[0]).join('|') === 'Extended Stay America|FPT USA', [a, f].map(r => r.said.map(q => `"${q[0]}" from (${q[1]}, ${q[2]})`).join(' → ')).join(' · ')); }
   /* the structure: from the mouth on Nash up its runs to his stall, on what is drawn */
   const up = await page.evaluate(async ([stall]) => {
     const W = window.__world, T = window.__t, button = document.getElementById('f-ride'), out = [];
