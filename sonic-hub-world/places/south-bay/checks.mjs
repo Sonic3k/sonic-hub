@@ -754,6 +754,8 @@ const footHelpers = () => {
       W4.map(k => `${k} ${F.ways[k].m2} m²: ${F.ways[k].main} in it, ${F.ways[k].gate} behind a gate, ${F.ways[k].held} under something that stands there, ${F.ways[k].lost} cut off`).join(' · ') + `; pockets of 4 m² and more: ${F.pockets.length}, ${Math.round(F.pockets.reduce((a, p) => a + p.m2, 0))} m²`);
     ok('the tiles no walk zone touches note no solids', await page.evaluate(n => { const s = window.__world.tileSolids().stats(); return s.n > 10000 && s.tiles <= n && window.__world.tiles().live > 0; }, new Set(rdj('./world/zones.json').flatMap(z => z.tile_list)).size));
   }
+  /* (A2e) what the sweep and the flood held — the drawn triangles of the tiles, some hundreds of MB — is given back before the page goes on (a run died of it, 22/12) */
+  { const cdp = await page.context().newCDPSession(page); await page.evaluate(() => { window.__sweep = null; }); await cdp.send('HeapProfiler.collectGarbage'); await cdp.detach(); }
   /* the doors */
   for (const d of W0.doors) {
     const pre = await page.evaluate(async ([d, hours]) => {
