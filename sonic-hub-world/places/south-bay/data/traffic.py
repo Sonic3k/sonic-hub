@@ -80,7 +80,9 @@ def lanes(roads, S, height, stats=None):
                 return l['stopd'] if arrives and l.get('stopd') is not None else pave
             for fwd in ((True,) if r['oneway'] and not r.get('rev') else (False,) if r['oneway'] else (True, False)):
                 a, b = d0 + edge(l0, not fwd), d1 - edge(l1, fwd)
-                if b - a < 3.0: stats['stretches too short for a lane'] += 1; continue
+                if b - a < 3.0:                                                      # (all of it within its crossings' paving: a short piece in the middle, so that the way goes on)
+                    if l0 is not None and l1 is not None and l0['j'] is l1['j'] or d1 - d0 < 1.0: stats['stretches too short for a lane'] += 1; continue
+                    m = min(max((a + b) / 2, d0 + min(1.5, (d1 - d0) / 2)), d1 - min(1.5, (d1 - d0) / 2)); k = min(1.5, (d1 - d0) / 2 - 0.05); a, b = m - k, m + k; stats['short pieces within the paving'] += 1
                 P = sub(r['p'], r['cl'], a, b); y = lambda d: height(r['hp'], d) if r.get('hp') else 0.0
                 cp = lens(P); P3 = [(q[0], q[1]) for q in P]; hs = [y(a + c) for c in cp]
                 if r.get('hp'):                                                      # (a deck's height bends between the map's points)
@@ -164,7 +166,7 @@ def lanes(roads, S, height, stats=None):
                 q = [q for q in starts if q not in Q and any(ok(e, q) for e in E)]; Q += q; e = [e for e in left if any(ok(e, q) for q in Q)]; E += e; left = [k for k in left if k not in e]
                 if not q and not e: break
             if Q: onto(E, Q, stats)
-    return merges(alone(hooks(tapers(alone(L, stats, 2), stats), stats), stats, 4), stats)
+    return merges(alone(hooks(tapers(chained(alone(L, stats, 2), stats), stats), stats), stats, 4), stats)
 
 def abreast(G, x, z, h, end):
     """the lanes of the roads that meet at a point, from left to right, each with where it stands across the way: the greatest road where it lies, a ramp drawn to its middle beside it"""
@@ -194,6 +196,19 @@ def onto(E, Q, stats):
     for j, (_, q) in enumerate(O):
         if j in J: continue
         k = min(range(len(J)), key=lambda k: (abs(J[k] - j), k)); I[k][1].next.append((q, 0 if q.road == O[J[k]][1].road else 1 if j > J[k] else -1)); q.came += 1
+
+def chained(L, stats):
+    """a lane that goes on as one other and that one alone from it, straight on in its line: one lane (the map cuts a street into many ways; what bends to one side needs the length)"""
+    into = collections.Counter(id(q) for ln in L for q, _ in ln.next); gone = set()
+    for ln in L:
+        if id(ln) in gone: continue
+        while len(ln.next) == 1 and not ln.J:
+            q = ln.next[0][0]
+            if q is ln or into[id(q)] != 1 or q.cls != ln.cls or abs(q.v - ln.v) > 0.5 or id(q) in gone: break
+            (x, z, _), h = ln.at(ln.L); (a, b, _), h1 = q.at(0.0); off = abs(-(a - x) * math.sin(h) + (b - z) * math.cos(h)); on = (a - x) * math.cos(h) + (b - z) * math.sin(h)
+            if off > 0.3 or on < -0.3 or on > 12 or abs(wrap(h1 - h)) > math.radians(12): break
+            P = ln.p + (q.p if on > 0.05 else q.p[1:]); ln.p = P; ln.cl = lens([(p[0], p[1]) for p in P]); ln.next = q.next; ln.J, ln.kind, ln.sig, ln.group, ln.end = q.J, q.kind, q.sig, q.group, q.end; gone.add(id(q)); stats['pieces joined into one lane'] += 1
+    return [ln for ln in L if id(ln) not in gone]
 
 def alone(L, stats, most):
     """without the short pieces nothing leads into (mostly those inside a crossing of two divided streets, where the ways over the crossing run): nobody drives there"""
@@ -370,7 +385,7 @@ def hooks(L, stats):
 
 def rows(L):
     """→ {(i, j): [row, …]}: each lane in the tile its first point lies in"""
-    L = [ln for ln in L if ln.L >= 2.0]; live = {id(ln) for ln in L}; out = collections.defaultdict(list)
+    L = [ln for ln in L if ln.L >= 0.5]; live = {id(ln) for ln in L}; out = collections.defaultdict(list)
     for k, ln in enumerate(L): ln.id = k + 1
     for ln in L:
         P = thin(ln.p); i, j = int(P[0][0] // T), int(P[0][1] // T); q = [(int(round((x - i * T) * 100)), int(round((z - j * T) * 100)), int(round(y * 100))) for x, z, y in P]; up = any(p[2] for p in q)

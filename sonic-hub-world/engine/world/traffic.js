@@ -168,11 +168,13 @@ export function makeTraffic(o = {}) {
     const most = Math.min(90, c.v * c.v / 4 + c.v * 2.5 + 12), far = most + 6 + (him.ahead && him.ahead.length ? Math.hypot(him.ahead[him.ahead.length - 1][0] - him.x, him.ahead[him.ahead.length - 1][1] - him.z) : 0); if ((him.x - c.x) ** 2 + (him.z - c.z) ** 2 > far * far || Math.abs((him.y || 0) - c.y) > 3) return null;
     const C = circles(him), still = him.v < 0.3 && !him.foot; let k = c.k, s = c.s, d = 0, best = null;
     const along0 = (him.x - c.x) * Math.cos(c.a) + (him.z - c.z) * Math.sin(c.a), with_ = Math.cos(him.a - c.a) > 0.85 && !him.foot;   // (side by side, the one way: who is in front has the way, the other falls in behind — he the same, aheadOf)
-    for (; d < most; d += 1, s += 1) {
+    const far_ = with_ && along0 > 0 ? Math.max(most, 140) : most;
+    for (; d < far_; d += 1, s += 1) {
       while (s > c.way[k].len) { s -= c.way[k].len; if (++k >= c.way.length) return best; } at(c.way[k], s, p2); const ax = Math.cos(p2.a), az = Math.sin(p2.a), side = c.wide / 2 + (him.foot ? 0.55 : still ? 0.12 : 0.3);
       for (const [x, z, r] of C) { const along = (x - p2.x) * ax + (z - p2.z) * az, off = Math.abs(-(x - p2.x) * az + (z - p2.z) * ax + 0); if (Math.abs(along) < 0.8 && off < side + r) { if (d < c.half - 1 && along < 0) continue; const u = him.v * Math.max(0, Math.cos(him.a - p2.a)); return { g: d + along - r - c.half, u }; } }
-      if (d > c.half && !(with_ && along0 < 0)) for (const [x, z, t] of him.ahead || []) {                      // where he will be: whoever is there first goes
-        if ((x - p2.x) ** 2 + (z - p2.z) ** 2 > (side + him.wide / 2) ** 2) continue; const mine = (d - c.half) / Math.max(1.5, c.v); if (with_ || (t <= mine + 0.6 && t > mine - 3.2)) { if (!best) { const u = him.v * Math.max(0, Math.cos(him.a - p2.a)); best = { g: d - 1.2 - c.half - him.half, u }; } break; }
+      if (d > c.half && !(with_ && along0 < 0)) for (const [x, z, t] of (c.stood > 2 && him.v < 0.2 ? null : him.ahead) || []) {                      // where he will be: whoever is there first goes
+        if ((x - p2.x) ** 2 + (z - p2.z) ** 2 > (side + him.wide / 2) ** 2) continue; const mine = (d - c.half) / Math.max(1.5, c.v); if (with_) return { g: Math.max(2.5, along0 - c.half - him.half), u: him.v, soft: true };   // (he will come into its lane: it falls back behind him now)
+        if (t <= mine + 0.6 && t > mine - 3.2) { if (!best) { const u = him.v * Math.max(0, Math.cos(him.a - p2.a)); best = { g: d - 2.4 - c.half - him.half, u }; } break; }
       }
       if (best) return best;
     }
@@ -190,8 +192,8 @@ export function makeTraffic(o = {}) {
         if (hit !== null) { if (d < half - 1 && hit < 0) continue; const g = d + hit - half; if (!best || g < best.g) best = { g, v: Math.max(0, c.v * Math.cos(c.a - a)), id: c.id }; break; }
       }
       // its way crosses his further on: whoever is there first goes
-      if (c.v > 0.4) { let k = c.k, s = c.s, q = 0; const go = Math.min(70, c.v * 5); for (let d = 0; d < go; d += 1.5, s += 1.5) { while (s > c.way[k].len) { s -= c.way[k].len; if (++k >= c.way.length) { q = 1; break; } } if (q) break; if (!c.way[k].lane || k > c.k) { const w = c.way[k]; if (w.lane === false && c.go !== w && c.way[c.k] !== w) break; } at(c.way[k], s, p2); if (d < c.half) continue; let met = false;
-        for (const [x, z, a, e] of path) { if (e < half || (x - p2.x) ** 2 + (z - p2.z) ** 2 > ((wide + c.wide) / 2 + 0.3) ** 2) continue; met = true; const mine = (e - half) / Math.max(1.5, v), its = (d - c.half) / c.v, side = Math.cos(c.a - path[0][2]) > 0.85, front = (c.x - x0) * Math.cos(path[0][2]) + (c.z - z0) * Math.sin(path[0][2]) >= 0; if (side ? front && its < mine + 1.5 && its > mine - 3.2 : its < mine - 0.6 && its > mine - 3.2) { const g = e - 1.2 - half - c.half; if (!best || g < best.g) best = { g, v: Math.max(0, c.v * Math.cos(p2.a - a)), id: c.id, cross: true }; } break; }
+      if (c.v > 0.4) { let k = c.k, s = c.s, q = 0; const go = Math.min(Math.cos(c.a - path[0][2]) > 0.85 ? 140 : 70, c.v * 5); for (let d = 0; d < go; d += 1.5, s += 1.5) { while (s > c.way[k].len) { s -= c.way[k].len; if (++k >= c.way.length) { q = 1; break; } } if (q) break; if (!c.way[k].lane || k > c.k) { const w = c.way[k]; if (w.lane === false && c.go !== w && c.way[c.k] !== w) break; } at(c.way[k], s, p2); if (d < c.half) continue; let met = false;
+        for (const [x, z, a, e] of path) { if (e < half || (x - p2.x) ** 2 + (z - p2.z) ** 2 > ((wide + c.wide) / 2 + 0.3) ** 2) continue; met = true; const mine = (e - half) / Math.max(1.5, v), its = (d - c.half) / c.v, side = Math.cos(c.a - path[0][2]) > 0.85, front = (c.x - x0) * Math.cos(path[0][2]) + (c.z - z0) * Math.sin(path[0][2]) >= 0; if (side ? front && its < mine + 1.5 && its > mine - 3.2 : its < mine - 0.6 && its > mine - 3.2) { const g = side ? Math.max(1.5, (c.x - x0) * Math.cos(path[0][2]) + (c.z - z0) * Math.sin(path[0][2]) - half - c.half) : e - 1.2 - half - c.half; if (!best || g < best.g) best = { g, v: Math.max(0, c.v * Math.cos(p2.a - a)), id: c.id, cross: true }; } break; }
         if (met) break; } }
     }
     return best;
@@ -254,7 +256,7 @@ export function makeTraffic(o = {}) {
       if (c.way[c.way.length - 1].lane && !joins(c.way[c.way.length - 1]).length && d < look) { const e = PULL + idm(c.v, Math.max(0.1, d - c.half), 0); if (e < a) { a = e; c.why = 'end'; } }
       if (lead) { const e = PULL * (1 - (c.v / Math.max(0.5, q.v)) ** 4) + idm(c.v, lead[0], lead[1]); if (e < a) { a = e; c.why = 'next'; } }
       if ((c.id + tick) % 4 === 0) c.body = bodily(c); else if (c.body) c.body.g -= (c.v - c.body.u) * dt; if (c.body) { const e = PULL + idm(c.v, Math.max(0.1, c.body.g), c.body.u); if (e < a) { a = e; c.why = 'body'; } }
-      const h = meetsHim(c); if (h) { const e = PULL + idm(c.v, Math.max(0.1, h.g), h.u); if (e < a) { a = e; c.why = 'he'; } } c.forHim = !!h;
+      const h = meetsHim(c); if (h) { const e = Math.max(h.soft ? -3 : -99, PULL + idm(c.v, Math.max(0.1, h.g), h.u)); if (e < a) { a = e; c.why = 'he'; } } c.forHim = !!h;
       a = Math.max(-HARD, Math.min(PULL, a)); const most = (a < c.acc ? 9 : 3) * dt; c.acc += Math.max(-most, Math.min(most, a - c.acc)); if (a < -3.4 && c.acc > a) c.acc = a;
     }
     for (const c of cars) {
