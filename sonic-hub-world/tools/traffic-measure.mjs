@@ -1,6 +1,6 @@
 // What the other cars do, measured from outside: their bodies as boxes, step by step, against one another, against him and against the
 // lights. The checks of a world (places/<world>/checks.mjs) and tools/traffic-bench.mjs read the same numbers.
-import { signalState } from '../engine/world/signals.js';
+import { signalState, untilGreen } from '../engine/world/signals.js';
 import { CAR_SHAPES } from '../engine/world/carsizes.js';
 
 /** how far two boxes { x, z, a, half, wide } stand in one another, metres (0: apart) */
@@ -22,7 +22,8 @@ export function measure() {
       const q = c.way[c.k]; if (c.v < 0.1) m.standing += dt; else m.moving += dt;
       if (w) {
         const acc = (c.v - w.v) / dt; if (acc < -0.05) { m.slow++; m.brake.push(-acc); if (-acc > m.hard) m.hard = -acc; }
-        if (w.q !== q && w.q.lane && w.q.kind === 1 && !q.lane) { const s = signalState(w.q.sig, w.q.group, time - dt); if (s === 0 && w.to < 0.01 + c.half) m.reds.push([+time.toFixed(1), +c.x.toFixed(1), +c.z.toFixed(1), c.id]); }
+        const over = q.lane && q.kind === 1 ? [q, q.len - c.s - c.half] : w.q.lane && w.q.kind === 1 && w.q !== q ? [w.q, -1] : null;      // (its nose over the painted line)
+        if (over && over[1] <= 0 && (w.q === over[0] ? w.to - c.half > 0 : true) && !(w.q !== over[0] && !w.q.lane && c.k > 0 && c.way[c.k - 1] !== w.q)) { const s = signalState(over[0].sig, over[0].group, time - dt); if (s === 0 && untilGreen(over[0].sig, over[0].group, time - dt) < 34.4) m.reds.push([+time.toFixed(1), +c.x.toFixed(1), +c.z.toFixed(1), c.id]); }
       } else if (seen && m.t > 2 && seen(c.x, c.z)) m.appear.push([+time.toFixed(1), +c.x.toFixed(1), +c.z.toFixed(1)]);
       if (q.lane) {
         const front = q.cars.find(h => h.s > c.s); if (front && front !== c) { const g = front.s - c.s - front.half - c.half; if (c.v < 0.05 && front.v < 0.05 && c.stood > 1 && c.stood < 1.1) m.stopGap.push(+g.toFixed(2)); if (c.v > 5) m.headway.push((g) / c.v); }

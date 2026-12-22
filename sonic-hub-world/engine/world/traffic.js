@@ -14,7 +14,7 @@
 
    They come and go OUT OF HIS SIGHT: further than FAR metres, or behind him. How many: by the road's class and the hour (PER_KM,
    HOUR: GUESSED — nobody counted his streets). */
-import { signalState, untilRed } from './signals.js';
+import { signalState, untilStop } from './signals.js';
 import { CAR_SHAPES, kindOf } from './carsizes.js';
 
 const GAP = 2.0, HEADWAY = 1.35, PULL = 1.6, BRAKE = 2.2, HARD = 5.0, LINE = 0.7, SIDE = 2.0;      // m, s, m/s² …: standing gap, time gap, pulling away, easy braking, the most, short of the line, sideways in a bend
@@ -119,7 +119,8 @@ export function makeTraffic(o = {}) {
     const zip = zips(l, q);
     if (zip) { /* two lanes into one at speed: nobody waits at a line there, they fall in one behind the other (step) */ } else if (l.kind === 1) {
       const s = signalState(l.sig, l.group, time); if (s === 0) return false;
-      if (s === 1) { if (c.yellow === undefined) c.yellow = c.v * c.v / (2 * Math.max(0.1, to - LINE)) > 2.9 && to <= c.v * untilRed(l.sig, l.group, time); if (!c.yellow) return false; } else c.yellow = undefined;
+      if (s === 1) { if (c.yellow === undefined) c.yellow = c.v * c.v / (2 * Math.max(0.1, to - LINE)) > 2.9 && to + (l.hold || 0) <= c.v * untilStop(l.sig, l.group, time); if (!c.yellow) return false; } else c.yellow = undefined;
+      if (l.hold > 2 && takes(to + l.hold, c.v, l.v) > untilStop(l.sig, l.group, time)) return false;   // (it waits well short of the painted line: only if it is over that in time)
     } else if (l.kind === 2 && !c.halted) return false;
     // is there room for it beyond: it does not stand in the crossing
     const first = zip ? undefined : q.to.cars[0]; if (first && first !== c && first.v < 3) { if (first.s - first.half < 2 * c.half + 2.5) return false; }
