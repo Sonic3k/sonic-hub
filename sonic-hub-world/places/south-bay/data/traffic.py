@@ -110,7 +110,7 @@ def lanes(roads, S, height, stats=None):
             ln.J = J['sig'] + 1; h0 = ln.at(ln.L)[1]; ways = []
             for key, outs in by.items():
                 o = outs[0][1]
-                if o is l or (o['ri'] == l['ri'] and o['k'] == l['k']) or o is l.get('pairL') or o is l.get('pairR'): continue
+                if o is l or o is l.get('pairL') or o is l.get('pairR'): continue
                 q0, h1 = outs[0][0].at(min(2.0, outs[0][0].L)); far = math.atan2(q0[1] - ln.p[-1][1], q0[0] - ln.p[-1][0]); w = wrap(h1 - h0)
                 if abs(w) > math.radians(150) or abs(wrap(far - h0)) > math.radians(110): continue
                 same = o['r']['name'] and o['r']['name'] == l['r']['name']; ways.append([w, 0 if abs(w) < math.radians(50 if same else 32) else (1 if w > 0 else -1), outs, same])
@@ -135,7 +135,10 @@ def lanes(roads, S, height, stats=None):
                 elif t < 0: ln.next.append((outs[0 if ln.idx == 0 or m == 1 else min(m - 1, ln.idx)][0], -1)); stats['left turns'] += 1
                 else: ln.next.append((outs[m - 1 - min(m - 1, max(0, n - 1 - ln.idx))][0], 1)); stats['right turns'] += 1
             if not ln.next and ways and not any(e[0] is ln for v in on_to.values() for e in v):                                                 # (its painted turn leads nowhere here: it goes the way nearest to that)
-                want = -1 if 'left' in said and 'through' not in said else 1 if 'right' in said and 'through' not in said else 0; q = min(ways, key=lambda q: abs(q[1] - want)); ln.next.append((q[2][0 if q[1] < 0 else -1][0], q[1])); stats['lanes whose painted turn leads nowhere'] += 1
+                want = -1 if 'left' in said and 'through' not in said else 1 if 'right' in said and 'through' not in said else 0; q = min(ways, key=lambda q: abs(q[1] - want))
+                if q[1] == 0: on_to[id(q[2][0][1])].append((ln, q[2]))
+                else: ln.next.append((q[2][0 if q[1] < 0 else -1][0], q[1]))
+                stats['lanes whose painted turn leads nowhere'] += 1
         for v in on_to.values():                                                     # (straight on, all of an arm's lanes at once: each into the one before it, none across another; more than there are, some two into one)
             outs = v[0][1]; (x, z, _), h = outs[0][0].at(0.0); side = lambda p: -(p[0] - x) * math.sin(h) + (p[1] - z) * math.cos(h); legs_ = collections.defaultdict(list)
             for k, (ln, _) in enumerate(v): legs_[id(ln.end)].append((ln.idx, side(ln.p[-1]), k))
@@ -153,32 +156,50 @@ def lanes(roads, S, height, stats=None):
         for q, _ in ln.next: q.came += 1
     # where a street goes on as another of the map's ways
     for nd, ends in end_at.items():
-        starts = start_at.get(nd, [])
-        for ln in ends:
-            (x, z, _), h0 = ln.at(ln.L); c = []
-            for q in starts:
-                if q.road == ln.road and q.fwd != ln.fwd: continue
-                (a, b, _), h1 = q.at(0.0)
-                if abs(wrap(h1 - h0)) > math.radians(60): continue
-                c.append((abs(-(a - x) * math.sin(h0) + (b - z) * math.cos(h0)), q))
-            if not c: continue
-            c.sort(key=lambda q: q[0]); ln.next.append((c[0][1], 0)); c[0][1].came += 1
-        for q in starts:
-            if q.came: continue
-            (a, b, _), h1 = q.at(0.0); c = [(math.hypot(ln.p[-1][0] - a, ln.p[-1][1] - b), ln) for ln in ends if not (q.road == ln.road and q.fwd != ln.fwd) and abs(wrap(ln.at(ln.L)[1] - h1)) < math.radians(60)]
-            if c:
-                d, ln = min(c, key=lambda q: q[0])
-                if d < 9.0: ln.next.append((q, 0)); q.came += 1
-    # a short piece nothing leads into (mostly those inside a crossing of two divided streets, where the ways over the crossing run): nobody drives there
+        starts = start_at.get(nd, []); ok = lambda e, q: not (q.road == e.road and q.fwd != e.fwd) and abs(wrap(q.at(0.0)[1] - e.at(e.L)[1])) < math.radians(60); left = list(ends)
+        while left:                                                                  # (those that can lead into one another, all at once: a street's two directions are two such)
+            E, Q = [left.pop()], []
+            while True:
+                q = [q for q in starts if q not in Q and any(ok(e, q) for e in E)]; Q += q; e = [e for e in left if any(ok(e, q) for q in Q)]; E += e; left = [k for k in left if k not in e]
+                if not q and not e: break
+            if Q: onto(E, Q, stats)
+    return merges(alone(hooks(tapers(alone(L, stats, 2), stats), stats), stats, 4), stats)
+
+def abreast(G, x, z, h, end):
+    """the lanes of the roads that meet at a point, from left to right, each with where it stands across the way: the greatest road where it lies, a ramp drawn to its middle beside it"""
+    side = lambda p: -(p[0] - x) * math.sin(h) + (p[1] - z) * math.cos(h); by = collections.defaultdict(list)
+    for ln in G: by[ln.road].append(ln)
+    far = lambda ln: side(ln.at(ln.L - min(40.0, ln.L) if end else min(40.0, ln.L))[0]); arms = [sorted(v, key=lambda q: q.idx) for v in by.values()]; main = max(arms, key=lambda v: (v[0].cls, len(v)))
+    P = [(side(ln.p[-1 if end else 0]), ln) for ln in main]; m = sum(far(q) for q in main) / len(main); rest = sorted((v for v in arms if v is not main), key=lambda v: abs(sum(far(q) for q in v) / len(v) - m))
+    for v in rest:
+        if sum(far(q) for q in v) / len(v) > m: k = P[-1][0]; P += [(k + 3.6 * (i + 1), ln) for i, ln in enumerate(v)]
+        else: k = P[0][0]; P = [(k - 3.6 * (len(v) - i), ln) for i, ln in enumerate(v)] + P
+    return P
+
+def onto(E, Q, stats):
+    """lanes that end where others begin, no crossing between: each into the one before it, none across another; more than there are, some two into one; fewer, a new one off the one beside it"""
+    ref = max(E, key=lambda e: e.cls); (x, z, _), h = ref.at(ref.L); I = abreast(E, x, z, h, True); O = abreast(Q, x, z, h, False); best = {-1: (0.0, [])}
+    if len(I) == len(O): J = list(range(len(I)))
+    else:
+        for s, _ in I:
+            nx = {}
+            for last, (c, pl) in best.items():
+                for j in range(max(0, last), len(O)):
+                    cc = c + abs(O[j][0] - s) + (30.0 if j == last else 0.0)
+                    if j not in nx or cc < nx[j][0]: nx[j] = (cc, pl + [j])
+            best = nx
+        J = min(best.values(), key=lambda e: e[0])[1]
+    for (_, e), j in zip(I, J): e.next.append((O[j][1], 0)); O[j][1].came += 1
+    for j, (_, q) in enumerate(O):
+        if j in J: continue
+        k = min(range(len(J)), key=lambda k: (abs(J[k] - j), k)); I[k][1].next.append((q, 0 if q.road == O[J[k]][1].road else 1 if j > J[k] else -1)); q.came += 1
+
+def alone(L, stats, most):
+    """without the short pieces nothing leads into (mostly those inside a crossing of two divided streets, where the ways over the crossing run): nobody drives there"""
     while True:
-        out = {id(ln) for ln in L if not ln.came and ln.cls < 3 and ln.L < 45}
-        if not out: break
-        stats['short pieces nothing leads into'] += len(out)
-        for ln in L:
-            if id(ln) in out:
-                for q, _ in ln.next: q.came -= 1
-        L = [ln for ln in L if id(ln) not in out]
-    return merges(hooks(tapers(L, stats), stats), stats)
+        into = {id(q) for ln in L for q, _ in ln.next}; out = {id(ln) for ln in L if id(ln) not in into and ln.cls <= most and ln.L < 45}
+        if not out: return L
+        stats['short pieces nothing leads into'] += len(out); L = [ln for ln in L if id(ln) not in out]
 
 def against(L, room=2.9):
     G = collections.defaultdict(list); out = set(); F = [ln for ln in L if ln.cls >= 3]
