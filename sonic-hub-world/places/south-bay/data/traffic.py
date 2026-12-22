@@ -261,6 +261,16 @@ def merges(L, stats):
             d = clear_of(L, ln, True, any_way=ln.kind != 0)
             if d: ln.p = ln.cut(0.0, ln.L - d); ln.cl = lens([(p[0], p[1]) for p in ln.p]); stats['ramps cut back to where they lie clear'] += 1
     room_for(L)
+    into = collections.defaultdict(list)                                             # (those that run into one at speed end side by side: the one that lay clear furthest back says where)
+    for ln in L:
+        for q, _ in ln.next:
+            if ln.cls >= 3 and q.cls >= 3 and ln.kind in (0, 3): into[id(q)].append((ln, q))
+    for v in into.values():
+        if len(v) < 2: continue
+        q = v[0][1]; gone = lambda ln: math.hypot(ln.p[-1][0] - q.p[0][0], ln.p[-1][1] - q.p[0][1]); D = max(gone(ln) for ln, _ in v)
+        for ln, _ in v:
+            k = min(D - gone(ln), 0.8 * ln.L, ln.L - 4.0)
+            if k > 3: ln.p = ln.cut(0.0, ln.L - k); ln.cl = lens([(p[0], p[1]) for p in ln.p]); stats['lanes cut back beside the one they are joined by'] += 1
     return L
 
 def room_for(L):
