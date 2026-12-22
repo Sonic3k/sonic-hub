@@ -5,7 +5,7 @@
 // (checks.mjs walks his ways of 2015 with it)
 import fs from 'fs';
 
-/** in the page → { found, m, s, still, on: { walk, crossing, road, other } (metres), pts, end } */
+/** in the page → { found, m, s, still, said, on: { walk, crossing, road, other } (metres), pts, end } */
 export const ROUTE = async ({ zone, from, to, ride = false, C = 0.25, go = true }) => {
   const W = window.__world, T = 500, wait = ms => new Promise(f => setTimeout(f, ms)), settle = async () => { for (let k = 0; k < 1200 && !W.settled(1); k++) { W.step(1e-6); await wait(15); } };
   await W.loadZones(zone);
@@ -47,7 +47,7 @@ export const ROUTE = async ({ zone, from, to, ride = false, C = 0.25, go = true 
   const pts = legs.map(k => [+X((k / nz) | 0).toFixed(2), +Z(k % nz).toFixed(2)]), len = pts.slice(1).reduce((s, p, i) => s + Math.hypot(p[0] - pts[i][0], p[1] - pts[i][1]), 0);
   const out = { found, way: Math.round(len), pts }; if (!go) return out;
   /* he goes */
-  const key = (code, on) => dispatchEvent(new KeyboardEvent(on ? 'keydown' : 'keyup', { code, key: code.slice(-1).toLowerCase(), bubbles: true })), dt = 1 / 60, on = [0, 0, 0, 0], NM = ['other', 'walk', 'crossing', 'road'], trace = [];
+  const key = (code, on) => dispatchEvent(new KeyboardEvent(on ? 'keydown' : 'keyup', { code, key: code.slice(-1).toLowerCase(), bubbles: true })), dt = 1 / 60, on = [0, 0, 0, 0], NM = ['other', 'walk', 'crossing', 'road'], trace = [], said = [], hear = () => { const t = document.getElementById('street').textContent; if (!said.length || said[said.length - 1][0] !== t) { const a = W.walker().at(); said.push([t, +a[0].toFixed(1), +a[2].toFixed(1)]); } };   // (said: the line above the picture, each time it changes, and where)
   W.footTo(pts[0][0], pts[0][1], 0, -4); W.step(dt); const button = document.getElementById('f-ride'); let s = 0, m = 0, still = 0, most = 0, where = null, off = 0, last = null, stops = 0;
   const seat = () => { if (ride && !W.foot().riding && !button.hidden) { button.click(); W.step(1e-6); } };
   for (let k = 1; k < pts.length; k++) {
@@ -57,14 +57,15 @@ export const ROUTE = async ({ zone, from, to, ride = false, C = 0.25, go = true 
       if (d < best - 0.02) { best = d; stale = 0; } else if (++stale > 60 * 8) break;
       if (n === 0) { const r = v; W.walker().setPose(a[0], a[1], a[2], h, -4); void r; } else if (Math.abs(((h - a[3]) % 360 + 540) % 360 - 180) > 1.5) W.walker().setPose(a[0], a[1], a[2], h, -4);
       seat(); const turn = nx_ ? Math.abs(((Math.atan2(nx_[0] - p[0], -(nx_[1] - p[1])) * 180 / Math.PI - h) % 360 + 540) % 360 - 180) : 180, vEnd = turn > 60 ? 1.5 : turn > 25 ? 3 : 8, slow = ride && v > vEnd && d < (v * v - vEnd * vEnd) / 12 + 0.6;
-      key('KeyW', !slow); key('KeyS', slow); W.step(dt); s += dt; const b = W.walker().at(), L = Math.hypot(b[0] - a[0], b[2] - a[2]); m += L; on[kind[cell([b[0], b[2]])]] += L;
+      key('KeyW', !slow); key('KeyS', slow); W.step(dt); hear(); s += dt; const b = W.walker().at(), L = Math.hypot(b[0] - a[0], b[2] - a[2]); m += L; on[kind[cell([b[0], b[2]])]] += L;
       if (L < 0.2 * 1.75 * dt) { still += dt; if (still > most) { most = still; where = [+b[0].toFixed(1), +b[2].toFixed(1)]; } if (Math.abs(still - 1) < dt / 2) stops++; } else still = 0;
       if (!last || Math.hypot(b[0] - last[0], b[2] - last[1]) > 25) { last = [b[0], b[2]]; trace.push([+b[0].toFixed(1), +b[2].toFixed(1), Math.round(b[3])]); key('KeyW', false); key('KeyS', false); await settle(); }
     }
     { const a = W.walker().at(), d = Math.hypot(p[0] - a[0], p[1] - a[2]); if (d > 1.5) { off++; } }
   }
   key('KeyW', false); key('KeyS', false); W.step(dt); if (ride && W.foot().riding) { button.click(); W.step(1e-6); }
-  const e = W.walker().at(); return { ...out, m: Math.round(m), s: Math.round(s), still: +most.toFixed(2), where, stops, missed: off, on: Object.fromEntries(on.map((v, i) => [NM[i], Math.round(v)])), end: +Math.hypot(e[0] - to[0], e[2] - to[1]).toFixed(2), trace };
+  for (let k = 0; k < 20; k++) W.step(dt); hear();
+  const e = W.walker().at(); return { ...out, said, m: Math.round(m), s: Math.round(s), still: +most.toFixed(2), where, stops, missed: off, on: Object.fromEntries(on.map((v, i) => [NM[i], Math.round(v)])), end: +Math.hypot(e[0] - to[0], e[2] - to[1]).toFixed(2), trace };
 };
 
 if (import.meta.url === 'file://' + process.argv[1]) {

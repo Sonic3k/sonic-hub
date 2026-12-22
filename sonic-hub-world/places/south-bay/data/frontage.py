@@ -566,7 +566,7 @@ class Frontage:
         self.audit.update(A)
         self.by_kind = dict(map={KINDS[k]: v for k, v in sorted(kinds_m.items())}, corridor={KINDS[k]: v for k, v in sorted(kinds_c.items())})
         self.write_table(); write_walks()
-        return dict(audit={k: v for k, v in sorted(self.audit.items())}, kinds=self.by_kind, detail_m=DETAIL_M, standing_at=self.where, **({'heights_disagree': self.disagree} if self.disagree else {}))
+        return dict(audit={k: v for k, v in sorted(self.audit.items())}, kinds=self.by_kind, detail_m=DETAIL_M, standing_at=self.where, fronts=dict(laid=self.fronts_laid, beside_the_middle=self.front_moved, cut_by_a_drive=self.front_cut), **({'heights_disagree': self.disagree} if self.disagree else {}))
 
     def before(self):
         """the same audits by the rule before round 7 (world.py bkind, and the page's roof: hipped only over a house's
@@ -806,7 +806,7 @@ class Frontage:
         stuff: wood, iron, chain link, picket; h m}: along the walk's back, open at the path and the drive. Areas go into
         the tiles' `a` (1 green, 2 concrete, 3 bare: a bed), closes into `bl` (laid and tested as the map's barriers). No
         row: nothing."""
-        rows = SEEN.get('lots') or {}
+        rows = SEEN.get('lots') or {}; self.front_moved, self.front_cut, self.fronts_laid = [], [], []
         if not rows: return
         from shapely.geometry import box as sbox
         for r in self.rows:
@@ -818,10 +818,21 @@ class Frontage:
             if L < 2: A['lot fronts: rows whose building has no front edge (left out)'] += 1; continue
             ux, uz = (b[0] - a[0]) / L, (b[1] - a[1]) / L; ox, oz = uz, -ux
             if r['g'].contains(SPoint((a[0] + b[0]) / 2 + ox * 0.3, (a[1] + b[1]) / 2 + oz * 0.3)): ox, oz = -ox, -oz
-            m = ((a[0] + b[0]) / 2, (a[1] + b[1]) / 2); ray = SLine([m, (m[0] + ox * 40, m[1] + oz * 40)]); d = None
-            for i in (G.wt.query(ray) if G.wt else ()):
-                x_ = G.walks[i][0].intersection(ray)
-                if not x_.is_empty: dd = SPoint(m).distance(x_); d = dd if d is None or dd < d else d
+            def walk_from(u_):                                                      # how far the walk's back is, straight out from the point u_ (0…1) of the front
+                m = (a[0] + (b[0] - a[0]) * u_, a[1] + (b[1] - a[1]) * u_); ray = SLine([m, (m[0] + ox * 40, m[1] + oz * 40)]); d_ = None
+                for i in (G.wt.query(ray) if G.wt else ()):
+                    x_ = G.walks[i][0].intersection(ray)
+                    if not x_.is_empty: dd = SPoint(m).distance(x_); d_ = dd if d_ is None or dd < d_ else d_
+                if d_ is not None and d_ > 0.6:                                      # (B0c: a walk beyond a street's roadway is the other side's)
+                    way_ = SLine([m, (m[0] + ox * d_, m[1] + oz * d_)])
+                    if any(i not in G.drives and G.roads[i].intersection(way_).length > 1.0 for i in G.rt.query(way_)): return None
+                return d_
+            # (B0c) from the middle; where a drive opens there (no walk straight out on this side of the street), from the point
+            # nearest the middle that finds one — both ways, by tenths
+            d = walk_from(0.5)
+            if d is None:
+                got = [(u_, walk_from(u_)) for k_ in (0.1, 0.2, 0.3, 0.4) for u_ in (0.5 - k_, 0.5 + k_)]; got = [q_ for q_ in got if q_[1] is not None and q_[1] >= 0.6]
+                if got: d = got[0][1]; A['lot fronts: rows whose walk is found beside the middle (a drive opens there)'] += 1; self.front_moved.append([str(r['id']), round(got[0][0], 1), round(d, 1)])
             if d is None or d < 0.6: A['lot fronts: rows with no walk before the front (left out)'] += 1; continue
             d -= 0.05
             P = lambda s_, o_: (a[0] + ux * s_ + ox * o_, a[1] + uz * s_ + oz * o_)
@@ -847,6 +858,11 @@ class Frontage:
                 if L - s_ > 0.05: parts.append((quad(s_, L, bed, d), gk))
             elif rest is not None: parts.append((rest, gk))
             out = [(g_.difference(taken) if taken is not None else g_, k_) for g_, k_ in parts] + [(c[0], c[1]) for c in cuts]
+            # (B0c) the ground before a front is cut where the map's drives and lots' aisles cross it: a bed ends at the drive
+            drv = [G.roads[i] for i in G.rt.query(whole) if i in G.drives and G.roads[i].intersection(whole).area > 0.3]
+            if drv:
+                drv = unary_union(drv); out = [(g_.difference(drv).buffer(-0.1, join_style=2).buffer(0.1, join_style=2), k_) for g_, k_ in out]   # (… and no sliver thinner than 0.2 m left beside it)
+                A['lot fronts: rows cut by a drive of the map'] += 1; self.front_cut.append([str(r['id']), round(drv.intersection(whole).area, 1)])
             for g_, k_ in out:
                 for p_ in (list(g_.geoms) if hasattr(g_, 'geoms') else [g_]):
                     if p_.is_empty or p_.area < 0.05: continue
@@ -864,7 +880,7 @@ class Frontage:
                 for o0, o1 in sorted(opens) + [(L, L)]:
                     if o0 - s0 > 0.5: self.lay_line(tiles, [P(s0, d - 0.3), P(min(o0, L), d - 0.3)], k, float(cl.get('h', 1.0)), G, incor, A, 'lot fronts')
                     s0 = max(s0, o1)
-            A['lot fronts: rows laid · map'] += 1
+            A['lot fronts: rows laid · map'] += 1; self.fronts_laid.append(str(r['id']))
 
     def building_parts(self, tiles, A):
         """(run 8, sides) the parts a building row gives that stand on its walls: `chimneys` [{at [x, z] on the face, w, d m on
@@ -1061,7 +1077,7 @@ class Ground:
     paving where streets meet o, the paved ribbons r 0/1), decks (f, at any height — a thing under a deck is not placed
     by these builders), walks (k 3: kerb edge A, back edge B)"""
     def __init__(self, tiles):
-        roads, decks, walks = [], [], []
+        roads, decks, walks, drives = [], [], [], set()
         def quads(A, B):
             out = []
             for i in range(len(A) - 1):
@@ -1091,7 +1107,9 @@ class Ground:
                 P = [(ox + r[2 + 2 * i] / 10, oz + r[3 + 2 * i] / 10) for i in range((len(r) - 2) >> 1)]
                 if len(P) >= 2:
                     g = SLine(P).buffer(r[0] / 10, cap_style=2)
-                    if g.area > 0.01: roads.append(g)
+                    if g.area > 0.01:
+                        roads.append(g)
+                        if r[1] == 1: drives.add(len(roads) - 1)                # (B0c: a drive or a lot's aisle — crossed on foot, no street)
             for fs in t.get('f', []):
                 n = (len(fs) - 6) >> 2
                 if n < 2: continue
@@ -1100,7 +1118,7 @@ class Ground:
                 for i in range(n - 1):
                     seg = SLine([(X[i], Z[i]), (X[i + 1], Z[i + 1])])
                     if seg.length > 0.01: decks.append(seg.buffer((wl + wr) / 2 + 0.5, cap_style=2))
-        self.roads, self.decks, self.walks = roads, decks, walks
+        self.roads, self.decks, self.walks, self.drives = roads, decks, walks, drives
         self.rt = STRtree(roads) if roads else None; self.dt = STRtree(decks) if decks else None; self.wt = STRtree([w[0] for w in walks]) if walks else None
     def why(self, x, z, r, walk=True):
         """why a thing of radius r may not stand at (x, z): on or within 0.45 m + r of a roadway (AASHTO's 1.5 ft from the

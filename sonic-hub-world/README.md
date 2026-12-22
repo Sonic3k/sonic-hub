@@ -16,10 +16,12 @@ sonic-hub-world/
     ui.js  page.html     the slips over the picture (year, hour, rooms, cards) and the page they sit in
     eras.js  hub.js      the hub's eras (paper and ink by year) · the hub's address and how it names a moment
     sound.js
+    room.js  dates.js    a room of his shown by date: the kinds of his things, lamps, blinds, keys (anza-20606, gardena-2112) · which rows a date has
   places/
     van-bao-507/         flat 507, Vạn Bảo, 2005–2012 (the first place)
     esa-el-segundo-2015/ his studio at Extended Stay America, El Segundo, onsite 8–9/2015, and the streets around it
     anza-20606/          his flat, number 19 at 20606 Anza Ave, Torrance, 2019–2022 (also entered from the South Bay world)
+    gardena-2112/        his room at 2112 W 157th St, Gardena, 30/3–29/12/2022: that room only (also entered from the South Bay world)
   site/                  the list of places (index.html), favicon
   tools/                 photographs and checks, through headless Chrome
   build.mjs
@@ -197,6 +199,26 @@ load, and what a frame may cost is checked.
   few instanced ones, and dropped 1.5 km on. A tile's base ground is one square, or, where an open cut passes, `h`:
   that square with the cuts taken out, as triangles (x, z in decimetres from the tile's corner); a structure's point
   (`f`) may lie below 0, its flag bit 24 saying it is covered (a tunnel) and bit 25 that a portal stands there.
+- **Baking the South Bay world.** From `places/south-bay/data`; about 33 min on one core, 1.6 GB, and Node must be there
+  (the routes are driven by `tools/route-feel.mjs`). The versions matter and are in `requirements.txt`: with another
+  shapely the bake runs but is not the same bytes. Use an environment of its own:
+
+      python3 -m venv <venv> && <venv>/bin/python -m pip install -r requirements.txt
+      python3 fetch.py                                      # the map: each box of blocks.txt not yet in osm/ (or put a kept copy of the 52 files there)
+      <venv>/bin/python -u world.py ../world osm/*.osm      # tiles, routes, index, places
+      <venv>/bin/python walkzone.py osm/*.osm               # then the walk zone, read off those tiles
+
+  Whatever folder it writes to, `world.py` also rewrites `frontage_table.csv.gz`, `frontage_walks.json` and
+  `../../esa-el-segundo-2015/streets.js` beside it. The map changes daily: a world is the same bytes only from the same files.
+  A road the map calls a freeway's ramp, and is a street, is held to its class by a row in `road_class.json`.
+- **The census: nothing is lost without a word.** The bake counts what it laid (metres of line and kerb, m² of walk and
+  planted ground, trees, lamps, lot fronts…) per tile, per named street in it, and per 50 m in the walk zone:
+  `data/census.json`. `node tools/census.mjs falls` sets it against the last accepted world's (`census-base.json`) and names
+  every kind that fell; each fall must have its cause and source in `census-falls.json`, or `places/south-bay/checks.mjs`
+  fails. Once a world is accepted and before the next work, `node tools/census.mjs accept` makes it the base. If the walk
+  zone's cells change, count again after `walkzone.py`: `node tools/census.mjs write places/south-bay/world
+  places/south-bay/data/census.json`. `python3 tools/probe-rebase.py --from <commit>` compares two worlds' routes, seen
+  rows and zone.
 - **Streets.** One set of rules lays out every street of a world, the way California lays its streets out
   (`places/<id>/data/streets.py`; the rules are at its head): the lanes of each road from the map's `lanes` and
   `turn:lanes` — and one width per stretch: the ways of a two-way street that go on one into the next (also across a
@@ -241,7 +263,7 @@ load, and what a frame may cost is checked.
   `MEDIAN_W` (by stretch), `MEDIANS` (a median's bed and what stands in it: Continental's bark mulch and figs),
   `WALKS` (a walk's width where a photograph shows it, by stretch and side). The script counts what must never be — a limit line inside a crosswalk, a corner whose outline crosses
   itself, a centre line that steps between two ways — and the checks hold the tiles to it.
-  **The roadway comes first** (`roadway_first` at the end of streets.py; the bake needs shapely: `pip install shapely`):
+  **The roadway comes first** (`roadway_first` at the end of streets.py; the bake needs shapely: Baking, above):
   nothing that is not roadway lies on a roadway of its own layer — no walk, kerb, apron, median or island, no corner of a
   walk, no yellow pad, no painted figure of another street, no parked car (a lot's or a kerb's) on a crossing or on
   another street's roadway. The roadway is every street's paving (less the strip a median stands in from a roadway's
@@ -336,7 +358,7 @@ load, and what a frame may cost is checked.
   hammerhead, as I-105's over Imperial Highway's median), or straddles what is below — a column each side within
   14 m of the deck's edges, its cap 5.1 m clear — and a span with no free ground at all is left longer, listed in
   `index.json` (`long_spans`). No car is parked round a column. The bake uses `shapely` for the paving
-  (`pip install shapely`); the page gets nothing new.
+  (Baking, above); the page gets nothing new.
   How a deck meets the ground, by rule: a deck is drawn as a bridge (fascia, soffit 1.6 m under it, piers) only
   where it is over 4 m up and is a bridge, or lies over paving, where no fill can stand; lower it stands on fill held
   by walls, and where the two meet, or a bridge ends, an abutment closes the space under the soffit (left out where
@@ -620,7 +642,9 @@ notes as it draws it (`engine/world/solids.js`; only the tiles a zone touches no
 thick as it is drawn — lying over a drive for half its length or more it is a gate, drawn shut and shut; a mere end over a
 way, and anything over a street or a walk, is cut at the way's edge; every box between shin and shoulder (posts, poles, cabinets, a building's posts and stairs); a
 trunk at its waist's thickness; a parked car by its shape; and what a site draws outside its own walk area. A site whose floors lie one over another (the parking structure) gives its
-walk area a `floor(x, z, y)` that picks by his height, and `wheels: true` where the scooter may go up. A new kind of
+walk area a `floor(x, z, y)` that picks by his height, and `wheels: true` where the scooter may go up. The line
+above the picture names the site whose own area his feet are in (its `name`, or the atlas's for the place it belongs to);
+between sites the place he chose. A new kind of
 thing drawn with the builder's `box` while `KIND` is set is solid with no more work. The walker goes round what he meets
 where a way lies open within 1.1 m (`engine/nav.js`: goRound). `tools/walksweep.mjs` measures all of it against the
 drawn triangles; `tools/walkflood.mjs` floods the zone from a street and says what of it he cannot get to;
@@ -764,6 +788,15 @@ on the TV wall); the neighbours' houses.
   first, else the last state of the year picked; 15 states. Its lights are its own (`room.js`: `LIGHT`), because which bulb burns hangs on the date; the
   one shadow map goes to the lamp's small shade while it burns. What moves: the picture on a screen (3/2020, 6/2021), the piano's keys when touched, the slats
   of the blinds (only while he is upstairs at the back).
+
+## gardena-2112: what it rests on
+
+His room of 30/3–29/12/2022, solved from six of his photographs at once to the scale of the furniture he had measured himself; built the way his room at
+Anza is and with the same functions (`engine/room.js`: a kind of thing is one function, used by both; a kind only one of them has is in that place's `room.js`).
+Nothing else of the house is built, nor its outside: the bright dot in the world stands at the walk's edge by the kerb where the car is. Its axes are the
+room's own. `things.js` has the rows, their dates (12) and `NIGHTS` (bulbs, blind, fan by date); `EVIDENCE.md` lists pictures and guesses;
+`PLACE=gardena-2112 node tools/standpoints.mjs <out dir> [ids] [look]` renders it from where he took each. A change to `engine/room.js` asks for the checks of BOTH places.
+
 ## pho-hue-oi: what it rests on
 
 The dining room of Phở Huế Ơi, 4051 Inglewood Ave #101, Redondo Beach, as he sat in it on 14/8/2021: a place entered
@@ -823,7 +856,7 @@ Tower 2's lobby door, and a page of its own. It rests on his pictures inside it 
 corridor's mouth, and from the window end back towards the kitchenette and the door), 20 and 22/11 (the right wall, the
 window, the room by day from the bed's foot, the table and the right side), and the later ones of the table, the lamp
 and the window — and on his pictures and films out of the window. Nothing was measured in the flat: the
-room's 3.2 m by 5.3 m, its 2.5 m ceiling, the corridor to the door and where every piece stands were measured from
+room's 3.2 m by 5.2 m, its 2.5 m ceiling, the corridor to the door and where every piece stands were measured from
 the pictures — each one's camera from the room's straight lines, one room fitted to the corners they share, the
 kitchen counter's 0.87 m for the scale — and checked by drawing the room from each of those cameras over the picture.
 `places/avida-cebu-t2/EVIDENCE.md` goes through it part by part. Built in `room.js` (the shell, the window, the lights)

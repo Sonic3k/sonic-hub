@@ -184,13 +184,14 @@ function foldParts(b, m, seat) {
   tube(b, F, [[-w, 0.02, zy(0.02)], [-w, 0.47, zy(0.47)], [-w * 0.985, 0.772, zy(0.772)], [w * 0.985, 0.772, zy(0.772)], [w, 0.47, zy(0.47)], [w, 0.02, zy(0.02)]], R, { bend: [0.18, 0.15, 0.15, 0.18], step: 0.016, radial: 12, caps: false });
   for (const s of [-1, 1]) {
     tube(b, F, [[s * (w - 0.024), 0.02, 0.215], [s * (w - 0.024), 0.475, 0.12]], 0.0115, { seg: 2, radial: 10 });
-    for (const z of [zy(0), 0.219]) b.cyl(m.dark, s * (z < 0 ? w : w - 0.024), 0, z, 0.0165, 0.032, { seg: 14, r2: 0.0145 });
+    /* the rubber shoes, in line with the legs, a knob at the foot */
+    for (const at of [y => [s * w, y, zy(y)], y => [s * (w - 0.024), y, 0.215 - (y - 0.02) / 0.455 * 0.095]]) tube(b, m.dark, [at(0.013), at(0.022), at(0.046)], 0.0168, { bend: 0.001, seg: 6, radial: 14, taper: t => 1 - 0.14 * Math.min(1, t * 2.5) });
     rbox(b, F, s * (w - 0.013) - 0.004, 0.405, 0.055, s * (w - 0.013) + 0.004, 0.432, 0.125, 0.002, { rx: -28 }); b.cyl(m.black, s * (w + 0.0135), 0.455, 0.106, 0.0065, 0.006, { rz: s * -90, seg: 10 });
   }
   tube(b, F, [[-w, 0.17, zy(0.17)], [w, 0.17, zy(0.17)]], 0.007, { caps: false, seg: 1 }); tube(b, F, [[-w + 0.024, 0.2, 0.182], [w - 0.024, 0.2, 0.182]], 0.007, { caps: false, seg: 1 });
   /* the back: from tube to tube, its top under the bend, hollowed for a back to lean in */
-  const back = (off, w2) => (u, t) => { const s = u * 2 - 1, top = 0.77 - 0.1 * Math.pow(Math.max(0, (Math.abs(s) - 0.42) / 0.58), 2.2), bot = 0.632 - 0.052 * s * s, y = bot + (top - bot) * t; return [s * w * w2, y, zy(y) + 0.026 * (1 - s * s) + off]; };
-  shell(b, m.vinylBack, back(-0.004, 0.99), 0.022, 24, 10, { rim: 0.09, uv: [0.4, 0.4] }); shell(b, m.black, back(0.0085, 0.985), 0.004, 20, 8, { rim: 0.03 });   // (the pad before; behind it a plain black plate: IMG_4532)
+  const back = (off, w2) => (u, t) => { const s = u * 2 - 1, top = 0.77 - 0.1 * Math.pow(Math.max(0, (Math.abs(s) - 0.42) / 0.58), 2.2), bot = 0.632 - 0.052 * s * s, y = bot + (top - bot) * t, dent = (at, wd) => Math.exp(-Math.pow((s - at) / wd, 2)); return [s * w * w2, y, zy(y) + 0.026 * (1 - s * s) + off + (off < 0 ? 0.0024 * dent(0.24 + 0.16 * t * t, 0.06) * (1 - 0.8 * t) - 0.0013 * dent(0.36 + 0.16 * t * t, 0.08) * (1 - 0.7 * t) + 0.0014 * dent(-0.3 - 0.2 * t, 0.07) * t : 0)]; };          // (creased down its middle by many backs)
+  shell(b, m.vinylBack, back(-0.004, 0.99), 0.022, 60, 12, { rim: 0.09, uv: [0.4, 0.4] }); shell(b, m.black, back(0.0085, 0.985), 0.004, 20, 8, { rim: 0.03 });   // (the pad before; behind it a plain black plate: IMG_4532)
   return zy;
 }
 function foldingChair(b, m, C) {
@@ -200,7 +201,7 @@ function foldingChair(b, m, C) {
   const D = (g, z0, z1, r, rb) => { const p = [], arc = (cx, cz, a0, a1, q) => { for (let k = 0; k <= 7; k++) { const a = a0 + (a1 - a0) * k / 7; p.push([cx + Math.cos(a) * q, cz + Math.sin(a) * q]); } }; arc(-g + r, z0 + r, Math.PI, Math.PI * 1.5, r); arc(g - r, z0 + r, Math.PI * 1.5, Math.PI * 2, r); arc(g - rb, z1 - rb, 0, Math.PI / 2, rb); arc(-g + rb, z1 - rb, Math.PI / 2, Math.PI, rb); return p; };
   slab(b, m.black, D(0.19, -0.23, 0.155, 0.07, 0.035), 0.374, 0.414, { bevel: 0.007, bseg: 3 });
   const pw = waves(63, 7);
-  soft(b, m.vinyl, -0.182, 0.4, -0.224, 0.182, 0.432, 0.149, { r: 0.012, crown: 0.009, step: 0.02, ny: 4, uv: [0.4, 0.4], fn: (x, y, z) => { const q = Math.max(0, Math.hypot(Math.max(0, Math.abs(x) - 0.115), Math.max(0, -z - 0.12)) - 0.065), l = Math.hypot(Math.max(0, Math.abs(x) - 0.115), Math.max(0, -z - 0.12)) || 1; return [x - Math.sign(x) * q * Math.max(0, Math.abs(x) - 0.115) / l, y + (y > 0 ? 0.0022 * pw(x * 9, z * 9) : 0), z + q * Math.max(0, -z - 0.12) / l]; } });
+  soft(b, m.vinylSeat, -0.182, 0.4, -0.224, 0.182, 0.432, 0.149, { r: 0.012, crown: 0.006, step: 0.02, ny: 4, uv: [0.4, 0.4], uvOff: [0.5, 0.5], fn: (x, y, z) => { const q = Math.max(0, Math.hypot(Math.max(0, Math.abs(x) - 0.115), Math.max(0, -z - 0.12)) - 0.065), l = Math.hypot(Math.max(0, Math.abs(x) - 0.115), Math.max(0, -z - 0.12)) || 1; return [x - Math.sign(x) * q * Math.max(0, Math.abs(x) - 0.115) / l, y + (y > 0 ? 0.0022 * pw(x * 9, z * 9) : 0), z + q * Math.max(0, -z - 0.12) / l]; } });
   b.solid(-0.2, 0, -0.21, 0.2, 0.77, 0.22);
   b.pop();
 }

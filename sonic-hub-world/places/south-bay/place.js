@@ -25,11 +25,12 @@ import HUEOI from './hueoi.json';
 import G from './garage.json';
 import AZ from './anza.json';
 import anza20606 from '../anza-20606/place.js';
+import gardena2112 from '../gardena-2112/place.js';
 import phoHueOi from '../pho-hue-oi/place.js';
 import { placesOf } from '../../engine/atlas.js';
 
 /* the scenes an inside of this region may be: an ordinary place each (README: "What a place is") */
-const SCENES = { 'anza-20606': anza20606, 'pho-hue-oi': phoHueOi, 'esa-el-segundo-2015': esa };
+const SCENES = { 'anza-20606': anza20606, 'gardena-2112': gardena2112, 'pho-hue-oi': phoHueOi, 'esa-el-segundo-2015': esa };
 
 /* rectangles less holes: each rectangle a hole touches is cut into what lies round it (pieces thinner than 30 cm go) */
 function cut(rects, holes) {
@@ -66,7 +67,7 @@ function hotelWalk() {
 }
 /* the parking structure (A2: whole, from the mouths on Nash up the runs to his stall on the third floor and on): what is drawn there
    is what he walks — garage.js walkFloor and walkSolids; the height he stands at says which of its floors he is on */
-const garageWalk = { area: [[G.x0, G.z0, G.x1, G.zc - 0.5], [G.x0, G.zc - 0.5, G.x1, G.zc + 0.5], [G.x0, G.zc + 0.5, G.x1, G.z1]], floor: walkFloor, wheels: true, nameAt: y => `Nhà để xe 940 N Nash · tầng ${Math.round(y / G.floor) + 1}` };
+const garageWalk = { area: [[G.x0, G.z0, G.x1, G.zc - 0.5], [G.x0, G.zc - 0.5, G.x1, G.zc + 0.5], [G.x0, G.zc + 0.5, G.x1, G.z1]], floor: walkFloor, wheels: true, nameAt: y => (Math.round(y / G.floor) + 1 === G.park.level ? 'Nhà để xe 940 N Nash · tầng 3' : null) };   // (nameAt: its name is its third floor's; on the others the atlas's for the place)
 /* a piece of a street's walk where a spot stands on it (the walk 0.12 m over the street, as the tiles lay it): no site
    builds anything there; the entry only says where he may go on foot (no draw call) */
 const walkOnly = (id, name, area) => ({ id, name, at: [(area[0][0] + area[0][2]) / 2, (area[0][1] + area[0][3]) / 2], reach: 0, build: () => ({}), walk: { area, floor: () => 0.12 } });
@@ -106,7 +107,7 @@ export default {
     /* pieces of the streets' walks where a spot of the atlas stands (the walk's band as the tiles lay it, measured there):
        by the parking structure on Nash St (on foot in 2015), and at the two kerbs by home where he parked */
     walkOnly('walk-nash', 'N Nash St', [[701.6, -800.0, 702.7, -780.0]]),
-    walkOnly('walk-parkview', 'Parkview Dr N', [[891.5, -485.0, 892.9, -465.0]]),   // (A2: before the FPT office; its walk x 891.3…893.1 on the tiles)
+    walkOnly('walk-parkview', null, [[891.5, -485.0, 892.9, -465.0]]),   // (A2: before the FPT office; its walk x 891.3…893.1 on the tiles)
     walkOnly('walk-spencer', 'Spencer St', [[3364.0, 8623.1, 3388.0, 8624.4]]),
     walkOnly('walk-emerald', 'Emerald St', [[3281.0, 9007.85, 3305.0, 9009.15]]),
   ],

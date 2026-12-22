@@ -1,9 +1,9 @@
 {
- "note": "The walk zones of the South Bay world, one row each (walkzone.py writes world/zones.json and world/zones/<id>.json from them). edges: the four streets that bound it, by the map's names; out: metres past each street's line, so that its far walk is inside; shops: a block taken in as well, by the building the map names in it; sites: the outlines of buildings built by hand (file, then the keys to the outline).",
+ "note": "The walk zones of the South Bay world, one row each (walkzone.py writes world/zones.json and world/zones/<id>.json from them). edges: the four streets that bound it, by the map's names; out: metres past each street's line, so that its far walk is inside; shops: a block taken in as well, by the shop the map names in it that stands nearest to the crossing `at` (none within `near` metres: the script stops); sites: the outlines of buildings built by hand (file, then the keys to the outline).",
  "zones": [
   { "id": "anza", "name": "quanh Anza", "out": 18,
     "edges": { "north": ["Del Amo Boulevard"], "south": ["Torrance Boulevard"], "west": ["Victor Street"], "east": ["Madrona Avenue"] },
-    "shops": "In-N-Out Burger",
+    "shops": { "name": "In-N-Out Burger", "at": ["Hawthorne Boulevard", "Del Amo Boulevard"], "near": 300 },
     "sites": [["amie.json", "building", "outer"], ["anza.json", "house", "outline"]],
     "src": "read: the owner's own frame (Project doc south-bay-mo-rong-ca-vung.md, 25/11) and the shops' block at Hawthorne and Del Amo with In-N-Out" },
   { "id": "el-segundo", "name": "El Segundo 2015", "out": 18,

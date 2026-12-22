@@ -168,7 +168,8 @@ async function start(world) {
   }
   /* on foot round a site that lets him walk, and through its doors into a place and back (foot.js): one walker for the page */
   const walker = setupFoot({
-    renderer, canvas, scene, sites, interiors: world.interiors || [], car: myCar, el: $, hours: meta.hours, zone: zones, solids: tiles.solids, scooter: () => wayOfKind(REG.id, when, 'scooter'),
+    renderer, canvas, scene, sites, interiors: world.interiors || [], car: myCar, el: $, hours: meta.hours, zone: zones, solids: tiles.solids,
+    nameOf: s => { const p = placesOf(REG.id).find(q => q.site === s.id) || placesOf(REG.id).find(q => q.spots.some(k => s.walk.area.some(a => Array.isArray(a) && k.foot[0] >= a[0] && k.foot[0] <= a[2] && k.foot[1] >= a[1] && k.foot[1] <= a[3]))); return p ? p.short : null; },   // (A2e: the atlas's name for the place a site belongs to) scooter: () => wayOfKind(REG.id, when, 'scooter'),
     hour: () => hourId.v, year: () => year(), doorOpen: it => insideOpen(it, when), fade: fadeThen, getIn: () => getIn(), worldHour: () => worldHour(),
     onMode(m) { if (m === 'inside') { $('arrive').classList.remove('on'); here = (walker.it && walker.it.of) || here; } setView(m); woke = performance.now(); panel.refresh(); },
   });

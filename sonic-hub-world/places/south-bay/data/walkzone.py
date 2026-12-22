@@ -20,7 +20,8 @@ roadway and the rest -0.02 (the tiles' own heights: engine/world/tilework.js Y).
 
 The zone's edge comes from the map: the four streets by name (each street's own line, so the edge follows them where
 they bend), taken 18 m outward so that a boundary street's far walk is inside; the shops' block is the map's landuse
-polygon that holds the In-N-Out building. Written in cells of 50 m: in each, what is closed (blocked: outlines grown by the
+polygon that holds the In-N-Out building at that corner — the one nearest to where the two streets cross (the map has several
+of the name, and their order in the files says nothing); none within 300 m of it: the script stops. Written in cells of 50 m: in each, what is closed (blocked: outlines grown by the
 walker's radius, so his middle may go to the edge) and what is raised, as outlines in decimetres from the cell's corner.
 It is read off the BAKED tiles: run it again after a bake (checks.mjs compares the tiles' fingerprint it records)."""
 import json, os, re, sys, glob, math, hashlib
@@ -34,7 +35,7 @@ T, CELL, R = 500.0, 50.0, 0.19
 LAT0, LON0 = 33.92290, -118.39500                                                    # (world.py's projection)
 KX = math.cos(math.radians(LAT0)) * 111320.0; KZ = 110574.0
 ZONES = json.load(open(os.path.join(HERE, 'walkzones.json')))['zones']
-NAMES = {n for z in ZONES for e in z['edges'].values() for n in e} | {z['shops'] for z in ZONES if z.get('shops')}
+NAMES = {n for z in ZONES for e in z['edges'].values() for n in e} | {n for z in ZONES if z.get('shops') for n in (z['shops']['name'], *z['shops']['at'])}
 WORLD = os.path.join(HERE, '..', 'world')
 HEAD = 2.2                                                                          # what a walker needs over him
 
@@ -82,14 +83,19 @@ def zone_outline(row, nodes, ways):
             P = [(P[0][0], -F)] + P + [(P[-1][0], F), (far, F), (far, -F)]
         return Polygon(P).buffer(0)
     Z = side('north').intersection(side('south')).intersection(side('west')).intersection(side('east'))
-    shop = next((Polygon([nodes[x] for x in nd if x in nodes]) for wid, tg, nd in ways if SHOPS and tg.get('name') == SHOPS), None)
-    block = None
-    if shop is not None:
-        for wid, tg, nd in ways:
-            if tg.get('landuse') in ('retail', 'commercial') and len(nd) > 3:
-                g = Polygon([nodes[x] for x in nd if x in nodes]).buffer(0)
-                if g.contains(shop.centroid): block = (wid, tg.get('name'), g); break
-    if block: Z = unary_union([Z, block[2].buffer(OUT, join_style=2)])
+    block = None; S = row.get('shops')                                                  # (the shop, the crossing it stands at, how near)
+    if S:
+        poly = lambda nd: Polygon([nodes[x] for x in nd if x in nodes]).buffer(0)
+        street = lambda n: unary_union([LineString([nodes[x] for x in nd if x in nodes]) for _, tg, nd in ways if tg.get('name') == n and 'highway' in tg and sum(x in nodes for x in nd) >= 2])
+        corner = street(S['at'][0]).intersection(street(S['at'][1])).centroid
+        shops = sorted((poly(nd).distance(corner), wid, poly(nd)) for wid, tg, nd in ways if tg.get('name') == S['name'] and len(nd) > 3)
+        if corner.is_empty: raise SystemExit('walk zone: %s and %s do not cross in the files given' % tuple(S['at']))
+        if not shops or shops[0][0] > S['near']: raise SystemExit('walk zone: no %s within %.0f m of %s / %s (nearest: %s)' % (S['name'], S['near'], *S['at'], ['%s at %.0f m' % (w, d) for d, w, _ in shops[:1]]))
+        # (of the landuse polygons that hold it, the smallest: a block, not a district drawn over it)
+        held = sorted((poly(nd).area, wid, tg.get('name'), poly(nd)) for wid, tg, nd in ways if tg.get('landuse') in ('retail', 'commercial') and len(nd) > 3 and poly(nd).contains(shops[0][2].centroid))
+        if not held: raise SystemExit('walk zone: no retail or commercial landuse holds %s (way %s)' % (S['name'], shops[0][1]))
+        block = held[0][1:]
+        Z = unary_union([Z, block[2].buffer(OUT, join_style=2)])
     Z = Z if Z.geom_type == 'Polygon' else max(Z.geoms, key=lambda g: g.area)
     return Z.simplify(0.5), block
 
