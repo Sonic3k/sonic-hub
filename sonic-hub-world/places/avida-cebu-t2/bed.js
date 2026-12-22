@@ -35,7 +35,7 @@ export function buildBed(b, m) {
      (IMG_4538, IMG_4539) */
   tube(b, m.cream, [[1.202, 0.192, z1 - 0.0285], [1.19, 0.174, z1 - 0.0275], [1.172, 0.145, z1 - 0.0275], [1.164, 0.104, z1 - 0.0275], [1.168, 0.07, z1 - 0.0275], [1.182, 0.034, z1 - 0.0285]], 0.0022, { smooth: true, radial: 6 });
   const W1 = waves(31, 6), W2 = waves(47, 6); cloth(b, m.film, (s, t) => { const x = x0 + 0.01 + s * (x1 - x0 - 0.02), a = Math.min(1, t / 0.45) * Math.PI / 2, n = 0.0022 + 0.0016 * (W1(x * 5, t * 1.5) + W2(x * 13, t * 3)), r = 0.02 + n; return t < 0.45 ? [x, B - 0.02 + Math.cos(a) * r, z1 - 0.02 + Math.sin(a) * r] : [x, B - 0.02 - (t - 0.45) / 0.55 * 0.062, z1 + n]; }, 150, 9, { U: 7, V: 0.5, cast: false });
-  towel(b, m);
+  towel(b, m); cuff(b, m);
 
   /* the laptop bag stands before it (measured on IMG_4538 and IMG_4539): soft black nylon, its lower corners round, a pocket over most of its front under a zip, two darker bands of
      webbing down the front, a round grip on two lugs, a ring at its right end */
@@ -52,6 +52,13 @@ export function buildBed(b, m) {
   tube(b, m.nylonBlack, [[-0.121, 0.308, zf(0.31) - 0.007], [-0.099, 0.346, zf(0.34) - 0.006], [-0.056, 0.365, zf(0.36) - 0.004], [0.01, 0.37, zf(0.36)], [0.056, 0.365, zf(0.36) - 0.004], [0.099, 0.346, zf(0.34) - 0.006], [0.121, 0.308, zf(0.31) - 0.007]], 0.0068, { smooth: true, radial: 8 });
   const ring = []; for (let k = 0; k < 16; k++) { const t = k / 16 * Math.PI * 2; ring.push([hw + 0.004 + Math.sin(t) * 0.004, 0.2 + Math.cos(t) * 0.01, 0.004]); } tube(b, m.steelDull, ring, 0.0013, { smooth: true, closed: true, seg: 28, radial: 6 });
   b.pop(); b.solid(0.78, 0, z1 + 0.11, 1.23, 0.3, z1 + 0.23);
+}
+
+/** a hemmed corner of the top sheet that lies by itself between the left pillow and the crumpled rest, folded over like a cuff, the tucks of its hem inside (IMG_4539, and the edge of IMG_4538) */
+function cuff(b, m) {
+  const L = 0.165, ax = [-0.9, -0.436], O = [0.846, 1.584], y0 = MATTRESS.y1 + 0.0015, wv = waves(83, 8);
+  const at = (s, t, d) => { const a = s * Math.PI * 2, k = 1 - 0.8 * t ** 2.6, hh = 0.0265 * k + 0.004, hd = 0.021 * k + 0.003, q = t * (L - 0.02 * Math.sin(a)) + 0.012 * (1 - t) * Math.cos(a), r = 1 + 0.07 * wv(s * 4, t * 3), c = Math.cos(a) * (hd - d) * r, h = hh + Math.sin(a) * (hh - d) * r; return [O[0] + ax[0] * q - ax[1] * c, Math.max(y0 + d, y0 + h), O[1] + ax[1] * q + ax[0] * c]; };
+  cloth(b, m.sheet, (s, t) => at(s, t, 0), 34, 16, { U: 0.25, V: 0.28, flip: true }); cloth(b, m.tucks, (s, t) => at(s, t * 0.8, 0.0022), 34, 12, { U: 1.4, V: 1.3 });
 }
 
 /** a small towel, thick, folded in half and in half again, its fold towards the foot of the room, its open ends looking to the window's side one over the other like lips; loose

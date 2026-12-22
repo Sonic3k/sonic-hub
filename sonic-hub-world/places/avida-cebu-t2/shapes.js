@@ -270,7 +270,7 @@ export function cloth(b, mat, fn, nu, nv, o = {}) {
   const pos = new Float32Array((nu + 1) * (nv + 1) * 3), uv = new Float32Array((nu + 1) * (nv + 1) * 2), idx = [];
   for (let j = 0; j <= nv; j++) for (let i = 0; i <= nu; i++) {
     const k = j * (nu + 1) + i, p = fn(i / nu, j / nv);
-    pos[k * 3] = p[0]; pos[k * 3 + 1] = p[1]; pos[k * 3 + 2] = p[2]; uv[k * 2] = i / nu * (o.U ?? 1); uv[k * 2 + 1] = j / nv * (o.V ?? 1);
+    pos[k * 3] = p[0]; pos[k * 3 + 1] = p[1]; pos[k * 3 + 2] = p[2]; const q = o.uvAt ? o.uvAt(i / nu, j / nv) : null; uv[k * 2] = q ? q[0] : i / nu * (o.U ?? 1); uv[k * 2 + 1] = q ? q[1] : j / nv * (o.V ?? 1);
   }
   for (let j = 0; j < nv; j++) for (let i = 0; i < nu; i++) { const a = j * (nu + 1) + i, c = a + nu + 1; if (o.flip) idx.push(a, a + 1, c, a + 1, c + 1, c); else idx.push(a, c, a + 1, a + 1, c, c + 1); }
   const g = new THREE.BufferGeometry();
