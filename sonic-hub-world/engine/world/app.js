@@ -292,7 +292,8 @@ async function start(world) {
     skip: () => skip(), marks: () => openMarks(),
     driving: () => (drive.route && running && st.phase === 'driving' ? { place: routes.get(drive.route.id).toPlace, to: (placeOf(routes.get(drive.route.id).toPlace) || {}).short || drive.route.to.split(' · ')[0], left: drive.route.length - st.s } : null),
     routesTo, goNow: (id, spot, d) => goTo(id, { spot, when: d }),
-    goAt: (id, at) => { const w = whenOf(at, meta.tz || 0); return goTo(id, w ? { when: w.when, hour: hourOf(w.hour) } : { when: at }); },   // (a moment without a clock time keeps the part of the day he is in) drive: id => driveRoute(id), moment,
+    /* (a moment without a clock time keeps the part of the day he is in) */
+    goAt: (id, at) => { const w = whenOf(at, meta.tz || 0); return goTo(id, w ? { when: w.when, hour: hourOf(w.hour) } : { when: at }); }, drive: id => driveRoute(id), moment,
     inside: () => (walker.mode === 'inside' && walker.it ? { of: walker.it.of } : null), leave: () => walker.leave(), spot: () => hereSpot,
     enter: id => { if (walker.mode === 'foot') return walker.enter(id); const p = placeOf(here); return p ? new Promise(done => fadeThen(() => { standAt(p, hereSpot); done(); })).then(() => walker.enter(id, true)) : null; },
     onOpen: v => { woke = performance.now(); $('b-where').setAttribute('aria-expanded', v); if (v) closeMarks(); },

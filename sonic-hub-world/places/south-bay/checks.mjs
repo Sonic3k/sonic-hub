@@ -1793,6 +1793,10 @@ if (process.env.PART === 'foot') {     // (PART=foot with ROUTES=none: the telep
     const spots = here.filter(m => !inOnly(m)), out = [];
     for (const q of [0, 0.34, 0.67, 0.999]) { const want = here[Math.floor(q * here.length)]; if (inOnly(want)) continue; await page.evaluate(q => { const W = window.__world; W.panel(true, 'memories'); window.__r = Math.random; Math.random = () => q; }, q); const g = await land(`document.querySelector('#panel .go-rand').click(); Math.random = window.__r`); out.push([want.place, memoryDay(want), g.here, g.when]); }
     ok('Ký ức: "Ngẫu nhiên" lands at a memory that was at a place, on its day', spots.length > 0 && out.length >= 2 && out.every(o => o[0] === o[2] && o[1] === o[3]), JSON.stringify(out));
+    // … and at a place that is only its inside it opens that page at the very moment (the café's album; the page itself is not fetched here)
+    let went = null; await page.route(/\/places\/seven-leaves-torrance\?/, r => { went = r.request().url(); return r.abort(); });
+    await page.evaluate(q => { const W = window.__world; W.panel(true, 'memories'); const was = Math.random; Math.random = () => q; document.querySelector('#panel .go-rand').click(); Math.random = was; }, (here.indexOf(cafe) + 0.5) / here.length); await page.waitForTimeout(800);
+    ok('Ký ức: "Ngẫu nhiên" at a place that is only its inside opens its own page at the memory\'s moment', !!went && new URL(went).searchParams.get('at') === cafe.at, went);
     ok('Ký ức: no errors', logs.length === 0, logs.slice(0, 3).join(' | ')); await page.context().close();
   }
   /* fast-forward: 500 m at a time down the long way home, then every checkpoint of the route */

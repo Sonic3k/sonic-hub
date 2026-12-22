@@ -212,7 +212,7 @@ export function setupPanel(o) {
     },
     refresh() { if (S.open) render(); else head(); },
     /** what the rows say, for the checks: [{ id, name, here, dim, buttons: [words] }] */
-    rows: () => [...body.querySelectorAll('.go-row')].map(li => ({ id: li.dataset.place || null, name: li.querySelector('.go-name b').textContent, here: (li.querySelector('.go-badge') || {}).textContent === 'đang ở đây', dim: li.classList.contains('dim'), buttons: [...li.querySelectorAll('.go-acts .go-btn')].map(x => x.textContent), badge: (li.querySelector('.go-badge') || {}).textContent || '', note: (li.querySelector('.go-note') || {}).textContent || '' })),
+    rows: () => [...body.querySelectorAll('.go-row')].map(li => ({ id: li.dataset.place || null, name: li.querySelector('.go-name b, .go-mem b').textContent, here: (li.querySelector('.go-badge') || {}).textContent === 'đang ở đây', dim: li.classList.contains('dim'), buttons: [...li.querySelectorAll('.go-acts .go-btn')].map(x => x.textContent), badge: (li.querySelector('.go-badge') || {}).textContent || '', note: (li.querySelector('.go-note') || {}).textContent || '' })),
   };
   return api;
 }
