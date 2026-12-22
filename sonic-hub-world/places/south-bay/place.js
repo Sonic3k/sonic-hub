@@ -16,7 +16,7 @@ import { X, concTex } from '../esa-el-segundo-2015/mat.js';
 import * as HP from '../esa-el-segundo-2015/plan.js';
 import { API } from '../../engine/hub.js';
 import music from './music.js';
-import { buildGarage } from './garage.js';
+import { buildGarage, walkFloor } from './garage.js';
 import { buildAnza } from './anza.js';
 import { buildAmie, amieFloor } from './amie.js';
 import AM from './amie.json';
@@ -65,16 +65,15 @@ function hotelWalk() {
   }
   return { area: cut(area, holes), floor: (x, z, y) => HP.floorAt(x, z, y), holes };
 }
-/* the parking structure's third floor round his stall (garage.json: park), flat at its own height: the stall's row and
-   the aisle, and the row across it, from the north face to the columns down the middle */
-const GY = (G.park.level - 1) * G.floor, GX = G.x0 + G.grid * G.park.bay + 0.4 + G.stallW * (G.park.stall + 0.5);
-const garageWalk = { area: [[+(GX - 13).toFixed(2), +(G.z0 + 0.45 + 0.3).toFixed(2), +(GX + 13).toFixed(2), +(G.zc - 0.45 - 0.3).toFixed(2)]], floor: () => GY };   // (a walker's width clear of the columns on the face and down the middle)
+/* the parking structure (A2: whole, from the mouths on Nash up the runs to his stall on the third floor and on): what is drawn there
+   is what he walks — garage.js walkFloor and walkSolids; the height he stands at says which of its floors he is on */
+const garageWalk = { area: [[G.x0, G.z0, G.x1, G.zc - 0.5], [G.x0, G.zc - 0.5, G.x1, G.zc + 0.5], [G.x0, G.zc + 0.5, G.x1, G.z1]], floor: walkFloor, wheels: true, nameAt: y => (Math.round(y / G.floor) + 1 === G.park.level ? 'Nhà để xe 940 N Nash · tầng 3' : null) };   // (nameAt: its name is its third floor's; on the others the atlas's for the place)
 /* a piece of a street's walk where a spot stands on it (the walk 0.12 m over the street, as the tiles lay it): no site
    builds anything there; the entry only says where he may go on foot (no draw call) */
 const walkOnly = (id, name, area) => ({ id, name, at: [(area[0][0] + area[0][2]) / 2, (area[0][1] + area[0][3]) / 2], reach: 0, build: () => ({}), walk: { area, floor: () => 0.12 } });
 
 export default {
-  zone: true,                                                                     // (run 10) this world has a walk zone: world/zone.json (data/walkzone.py); engine/world/app.js fetches it only when a place says so
+  zones: true,                                                                    // (run 10) this world has a walk zone: world/zones.json, a list (data/walkzone.py); engine/world/app.js fetches it only when a place says so
   meta,
   far: 1500,
   /* the sky and sun of the hotel place: the same mornings and evenings over the same streets */
@@ -108,6 +107,7 @@ export default {
     /* pieces of the streets' walks where a spot of the atlas stands (the walk's band as the tiles lay it, measured there):
        by the parking structure on Nash St (on foot in 2015), and at the two kerbs by home where he parked */
     walkOnly('walk-nash', 'N Nash St', [[701.6, -800.0, 702.7, -780.0]]),
+    walkOnly('walk-parkview', null, [[891.5, -485.0, 892.9, -465.0]]),   // (A2: before the FPT office; its walk x 891.3…893.1 on the tiles)
     walkOnly('walk-spencer', 'Spencer St', [[3364.0, 8623.1, 3388.0, 8624.4]]),
     walkOnly('walk-emerald', 'Emerald St', [[3281.0, 9007.85, 3305.0, 9009.15]]),
   ],
