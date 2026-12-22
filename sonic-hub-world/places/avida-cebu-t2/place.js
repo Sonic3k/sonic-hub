@@ -9,12 +9,13 @@ import * as THREE from 'three';
 import { Builder } from '../../engine/kit.js';
 import meta from './meta.js';
 import * as P from './plan.js';
+import { PHASE, FIRST } from './phases.js';
 import { mats, buildShell, buildDoor } from './room.js';
 import { buildThings } from './things.js';
 import { buildView, FRAME, FOG } from './view.js';
 import { buildOutlook } from './outlook.js';
-import { createLight, BURN } from './lit.js';
-import { readCloth, hangLinen } from './linen.js';
+import { createLight } from './lit.js';
+import { readCloth, linenMats, hangLinen } from './linen.js';
 import { card, notes, sayYear } from './cards.js';
 
 const { W, H, DK, DD, WIN, DOOR, TABLE, TV, BED, LAMP, FLUSH, KITCHEN } = P;
@@ -53,6 +54,10 @@ const light = {
   },
 };
 
+/** the same in a phase whose lamp of woven shades did not burn (the evening he came: phases.js) */
+const lightIn = now => (now.lamp ? light : { ...light, hours: Object.fromEntries(Object.entries(light.hours).map(([k, h]) => [k, { ...h, lamps: { ...h.lamps, tran: [h.lamps.tran[0], 0], den: [h.lamps.den[0], h.lamps.den[1] * 1.35] } }])) });
+const phaseOf = id => (PHASE[id] ? id : FIRST);
+
 /* The tour: in at the door, down the corridor into the room and to the window, out of it, the bed, the table he worked
    at, the television, the kitchenette, back to the door. */
 const V = P.VIEWS;
@@ -80,13 +85,13 @@ export default {
   /* the camera reaches the city's far edge (some 4 km off); its near plane a little out, for the depth of what is far */
   near: 0.08, far: 5000,
   speed: 1.3, tapRange: 7,
-  light, tour, card, notes, sayYear,
+  light, lightOf: id => lightIn(PHASE[phaseOf(id)]), tour, card, notes, sayYear,
 
-  /** Builds the studio and its view into the scene (and again after the world disposed it: nothing kept between builds). */
-  build({ scene, shared, ctx, renderer }) {
-    const m = mats(), b = new Builder(shared);
-    buildShell(b, m, ctx, scene);
-    const life = buildThings(b, scene, shared), door = buildDoor(m, scene, ctx);
+  /** Builds the studio as it stood in a phase of his stay (meta.js, phases.js) and its view into the scene (and again after the world disposed it: nothing kept between builds). */
+  build({ scene, shared, ctx, renderer, phase }) {
+    const id = phaseOf(phase), now = PHASE[id], light = lightIn(now), m = mats(now), b = new Builder(shared);
+    buildShell(b, m, ctx, scene, now);
+    const life = buildThings(b, scene, shared, now); buildDoor(m, scene, ctx, now.ajar);
     b.build(scene);
     /* the bright dots: the door out, the window, his table, the television, the bed, the kitchenette */
     ctx.hot.push({ id: 'ra-ngoai', pos: [(DOOR.x0 + DOOR.x1) / 2, 1.45, DD - 0.08], r: 0.5 });
@@ -98,22 +103,25 @@ export default {
     /* what comes after (world/avida-cebu-t2/, beside the page): the cloth as it fell. Until it is here its stand-ins lie there */
     let gone = false, stir = null, still = 0; const at = f => new URL(`../world/avida-cebu-t2/${f}`, location.href).href, bytes = f => fetch(at(f)).then(r => { if (!r.ok) throw new Error(`${f}: ${r.status}`); return r.arrayBuffer(); });
     const loaded = (async () => {
-      const picture = f => new THREE.TextureLoader().loadAsync(at(f)), [C, creaseTex, seatTex, rumpleTex, woodTex, bagTex, heapTex] = await Promise.all([bytes('cloth.bin').then(readCloth), picture('crease.webp'), picture('seat.webp'), picture('rumple.webp'), picture('wardrobe.webp'), picture('bag.webp'), picture('heap.webp')]);
-      if (gone) { for (const t of [creaseTex, seatTex, rumpleTex, woodTex, bagTex, heapTex]) t.dispose(); return false; }
-      const { m, plain } = life, map = m.sheet.map.clone(); woodTex.colorSpace = THREE.SRGBColorSpace; woodTex.anisotropy = 16; m.wardrobe.map = woodTex; m.wardrobe.needsUpdate = true; bagTex.colorSpace = THREE.SRGBColorSpace; bagTex.anisotropy = 8; m.bagMilk.map = bagTex; m.bagMilk.opacity = 0.8; m.bagMilk.needsUpdate = true; if (m.vinylSeat.normalMap) m.vinylSeat.normalMap.dispose(); seatTex.anisotropy = map.anisotropy; m.vinylSeat.normalMap = seatTex; m.vinylSeat.normalScale.set(0.62, 0.62); map.repeat.set((C.crease[1] - C.crease[0]) / 0.6, (C.crease[3] - C.crease[2]) / 0.6); creaseTex.anisotropy = map.anisotropy;
-      const crease = new THREE.MeshStandardMaterial({ map, normalMap: creaseTex, roughness: 0.66, side: THREE.DoubleSide }), crumpled = new THREE.MeshStandardMaterial({ map: heapTex, roughness: 0.72, side: THREE.DoubleSide }), slept = m.sheet.clone(); heapTex.colorSpace = THREE.SRGBColorSpace; heapTex.anisotropy = 16; crumpled.userData.shine = 0.3; crumpled.userData.fade = [0.332, 0.509, 0.76]; const [, , tw, th] = C.seen.towel, [sw, sh] = C.seen.size, pressed = {}; const loops = m.terry.normalMap.clone(), towelled = new THREE.MeshStandardMaterial({ map: heapTex, normalMap: loops, normalScale: new THREE.Vector2(0.55, 0.55), roughness: 0.98, side: THREE.DoubleSide }); loops.repeat.set(10 * sw / tw, 7 * sh / th); loops.needsUpdate = true; for (const [k, n, wide, deep] of [['left', 'left', 0.56, 0.75], ['back', 'pillow_top2', 0.8, 0.48]]) { const c = pressed[k] = crumpled.clone(), t = c.normalMap = rumpleTex.clone(), [, , pw, ph] = C.seen[n]; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(wide / 0.6 * sw / pw, deep / 0.6 * sh / ph); t.needsUpdate = true; c.normalScale.set(0.16, 0.16); } towelled.userData.shine = 0.2; towelled.userData.through = 0.02; towelled.userData.fade = [0.913, 0.767, 0.687]; crease.userData.shine = 3; slept.userData.day = [1.02, 0.94, 0.9]; rumpleTex.wrapS = rumpleTex.wrapT = THREE.RepeatWrapping; rumpleTex.anisotropy = map.anisotropy; slept.normalMap = rumpleTex; slept.normalScale.set(0.26, 0.26); const linen = hangLinen(C, m, crease, crumpled, slept, towelled, pressed);
+      const picture = (f, wanted = true) => (wanted ? new THREE.TextureLoader().loadAsync(at(f)) : null), slept = now.bed === 'slept', L = slept ? null : bytes('made.bin').then(readCloth);
+      const [C, laid, ...T] = await Promise.all([bytes('cloth.bin').then(readCloth), L, picture('crease.webp'), picture('seat.webp'), picture('rumple.webp'), picture('wardrobe.webp'), picture('bag.webp', now.desk === 'full'), picture('heap.webp', slept), picture('made.webp', now.bed === 'made')]);
+      if (gone) { for (const t of T) if (t) t.dispose(); return false; }
+      const [creaseTex, seatTex, rumpleTex, woodTex, bagTex, heapTex, madeTex] = T, { m, plain } = life, aniso = m.sheet.map.anisotropy; for (const [t, n] of [[woodTex, 16], [bagTex, 8], [heapTex, 16]]) if (t) { t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = n; }
+      m.wardrobe.map = woodTex; m.wardrobe.needsUpdate = true; if (bagTex) { m.bagMilk.map = bagTex; m.bagMilk.opacity = 0.8; m.bagMilk.needsUpdate = true; }
+      if (m.vinylSeat.normalMap) m.vinylSeat.normalMap.dispose(); seatTex.anisotropy = aniso; m.vinylSeat.normalMap = seatTex; m.vinylSeat.normalScale.set(0.62, 0.62);
+      const linen = hangLinen(C, m, linenMats(C, m, { creaseTex, rumpleTex, heapTex, madeTex }), now.bed, laid);
       for (const o of [...plain.children]) { plain.remove(o); o.geometry.dispose(); } scene.remove(plain);
       for (const o of linen.meshes) scene.add(o); life.dress(linen.washing, rumpleTex); stir = linen.stir;
       renderer.shadowMap.needsUpdate = true; return true;
     })().catch(e => { if (!gone) console.warn('the room\'s cloth did not come:', e && e.message || e); return false; });
     /* what is outside: his own pictures in the plain look; in the animated one (or if they do not come) the drawn city, built when it is first
        asked for. The room's own light (lit.js) is the plain look's too: with it the painted shadows at the furniture's feet go */
-    const out = buildOutlook(scene, [WIN.mid, P.E, 0], at), painted = scene.children.filter(o => o.material === life.m.shade), lit = createLight(scene, renderer, at); let view = null, sky = null, mirror = false, failed = false;
+    const out = buildOutlook(scene, [WIN.mid, P.E, 0], at), painted = scene.children.filter(o => o.material === life.m.shade), lit = createLight(scene, renderer, f => at(`${id}/${f}`), now); let view = null, sky = null, mirror = false, failed = false;
     const cityHour = () => view.setHour(hour, (light.hours[hour] && light.hours[hour].dir) || light.sun), city = () => { if (!view) { view = buildView(scene, (c, k, base, day) => ctx.lampMat(c, k, base, day)); view.group = scene.getObjectByName('view'); view.group.traverse(o => { const l = o.material && o.material.userData.lamp; if (l) o.material.emissiveIntensity = light.hours[hour].lit ? l.k : l.day; }); cityHour(); } return view; };
     const show = () => {
       const plain = !scene.userData.look, on = out.ready && plain, own = lit.on && plain, drawn = !plain || failed; lit.film(own); out.mesh.visible = on; if (drawn) city(); if (view) view.group.visible = view.hills.visible = drawn && !on;
       sky = sky || scene.getObjectByName('sky'); if (sky) sky.visible = !on; for (const o of painted) o.visible = !own;
-      if (own && mirror && (out.shown === hour || failed)) { mirror = false; const dots = [], strength = BURN[hour].parts || BURN[hour].out; lit.reflect(() => { scene.traverse(o => { if (o.isSprite && o.visible) { dots.push(o); o.visible = false; } }); out.bright(...(strength.of ? [strength] : strength)); }, () => { for (const o of dots) o.visible = true; out.bright(); }, out.ready ? out.mesh.material.map : null); }
+      if (own && mirror && (out.shown === hour || failed)) { mirror = false; const dots = [], burns = lit.burns[hour], strength = burns.parts || burns.out; lit.reflect(() => { scene.traverse(o => { if (o.isSprite && o.visible) { dots.push(o); o.visible = false; } }); out.bright(...(strength.of ? [strength] : strength)); }, () => { for (const o of dots) o.visible = true; out.bright(); }, out.ready ? out.mesh.material.map : null); }
     };
     /* a camera that has the bright window large in its picture darkens the room (IMG_4537 beside IMG_4538 and IMG_4539, one minute, one room): how much of
        the picture the window takes, how far the room goes down for it, and how far it comes up when the window is not in the picture at all (IMG_4532); slowly, or at once where the eye has jumped */
@@ -128,10 +136,12 @@ export default {
     };
     let hour = ctx.hour, seen = null;
     const lamps = loaded.then(() => lit.load(scene.children.filter(o => !/^(view|view hills|outlook|sky)$/.test(o.name)), hour)).then(ok => { mirror = ok; return ok; }).catch(e => { if (!gone) console.warn('the room\'s light did not come:', e && e.message || e); return false; });
-    const setHour = id => { hour = id; if (view) cityHour(); life.setHour(id); door.setHour(id); seen = Promise.all([out.setHour(id).then(ok => { if (!ok && !gone && hour === id && !out.ready) failed = true; }), lit.setHour(id).then(ok => { if (ok) mirror = true; })]); };
+    const setHour = id => { hour = id; if (view) cityHour(); life.setHour(id); seen = Promise.all([out.setHour(id).then(ok => { if (!ok && !gone && hour === id && !out.ready) failed = true; }), lit.setHour(id).then(ok => { if (ok) mirror = true; })]); };
     setHour(hour);
     return {
-      loaded, setHour, lit, city,
+      loaded, setHour, lit, city, phase: id,
+      /** a touch on the table at night, about New Year: the coffee of one evening, the chess of another (tech.js) */
+      touch(id) { const r = id === 'ban' && life.turn ? life.turn() : undefined; if (r) renderer.shadowMap.needsUpdate = true; return r; },
       /** when everything the hour now shown needs is here (for the tools) */
       async settled() { const ok = await loaded; await lamps; let s; do { s = seen; await s; } while (s !== seen); return ok; },
       animate(dt, clock, cam) { show(); if (cam) { if (view) view.animate(cam); out.animate(cam); expose(dt, cam); } life.animate(dt); if (stir) stir(still += Math.min(dt, 0.1)); },

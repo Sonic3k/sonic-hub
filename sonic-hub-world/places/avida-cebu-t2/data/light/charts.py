@@ -3,15 +3,22 @@ texels lying on that plane, so that its light can be kept finely. What is not fl
 
 A chart: its corner `o`, its two directions `u`, `v` (unit vectors) and normal `n`, its size in texels `w` × `h` of `s` metres each, where it lies
 in the picture `x`, `y`. The page finds a vertex's chart by the same numbers (lit.js)."""
-import json, os, subprocess
+import json, os, subprocess, sys
 import numpy as np
 
-HERE = os.path.dirname(os.path.abspath(__file__)); B = os.path.join(HERE, 'build')
+HERE = os.path.dirname(os.path.abspath(__file__)); PLACE = os.path.abspath(os.path.join(HERE, '..', '..'))
+PHASES = json.loads(subprocess.check_output(['node', '--input-type=module', '-e', f"import {{ PHASE }} from 'file://{PLACE}/phases.js'; console.log(JSON.stringify(PHASE))"]))
+PHASE = next((a for a in sys.argv[1:] if a in PHASES), 'ngay-dau'); B = os.path.join(HERE, 'build', PHASE)          # (which stretch of his stay: the first argument of bake.py and pack.py)
 
 
 def burn():
-    """what burns at each hour, as the page has it (lit.js: BURN)"""
-    return json.loads(subprocess.check_output(['node', '-e', "const s = require('fs').readFileSync(process.argv[1], 'utf8').match(/export const BURN = (\\{[\\s\\S]*?\\n\\});/)[1]; console.log(JSON.stringify(eval('(' + s + ')')))", os.path.join(HERE, '..', '..', 'lit.js')]))
+    """what burns at each hour in this phase, as the page has it (lit.js: BURN, burnsIn; the first evening has only its night: meta.js)"""
+    q, now = json.loads(subprocess.check_output(['node', '-e', "const s = require('fs').readFileSync(process.argv[1], 'utf8').match(/export const BURN = (\\{[\\s\\S]*?\\n\\});/)[1]; console.log(JSON.stringify(eval('(' + s + ')')))", os.path.join(HERE, '..', '..', 'lit.js')])), PHASES[PHASE]
+    for h in q.values(): h['lamps'] = {l: k for l, k in h['lamps'].items() if (l != 'den-may' or now['lamp']) and (l != 'hanh-lang' or now['ajar'])}
+    return q
+
+
+HOURS = ('toi',) if PHASE == 'toi-dau' else ('sang', 'chieu', 'toi')
 
 
 def room():

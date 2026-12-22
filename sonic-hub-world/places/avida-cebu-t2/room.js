@@ -45,7 +45,7 @@ function layFloor(b, m) {
 
 /** the air conditioner's face (a Kolin of two dials): slats over two thirds of it, their right end on a curve; the
  *  outlet's louvres over the dark on the right, the dials under them (IMG_4537, IMG_4538) */
-function acTex() {
+function acTex(shut) {
   return canvasTex(768, 512, (g, w, h) => {
     g.fillStyle = '#ece7db'; g.fillRect(0, 0, w, h);
     const gx = 26, gy = 36, gb = h - 62, edge = y => { const t = (y - gy) / (gb - gy); return w * 0.635 - 46 * Math.sin(Math.PI * Math.min(1, t * 1.05)); };
@@ -59,15 +59,16 @@ function acTex() {
     for (let k = 1; k < 10; k++) { const y = vy + vh * k / 10; g.fillStyle = '#d6d2c5'; g.fillRect(vx + 4, y - 4, vw - 8, 5); g.fillStyle = 'rgba(255,255,255,0.35)'; g.fillRect(vx + 4, y - 4, vw - 8, 1.6); }
     g.fillStyle = 'rgba(120,140,170,0.16)'; for (let k = 1; k < 7; k++) g.fillRect(vx + vw * k / 7, vy + 4, 3, vh - 8);
     const px = w * 0.725, py = h * 0.68, pw = w * 0.215, ph = h * 0.2;
-    g.fillStyle = '#a9aeb0'; g.beginPath(); g.roundRect(px, py, pw, ph, 8); g.fill(); g.fillStyle = '#1d2024'; g.fillRect(px + pw * 0.6, py + 8, 28, 16);
-    for (const f of [0.27, 0.74]) { const cx = px + pw * f, cy = py + ph * 0.62; g.fillStyle = '#5c6063'; g.beginPath(); g.arc(cx, cy, 29, 0, 7); g.fill(); g.fillStyle = '#ddd9cd'; g.beginPath(); g.arc(cx, cy, 24, 0, 7); g.fill(); g.fillStyle = '#b8b3a6'; g.fillRect(cx - 5, cy - 23, 10, 46); }
-    g.fillStyle = '#4b4943'; g.font = 'bold 27px sans-serif'; g.fillText('kolin', 40, h - 18);
+    if (shut) { g.strokeStyle = 'rgba(120,114,102,0.55)'; g.lineWidth = 2.5; g.strokeRect(w * 0.688, h * 0.645, w * 0.285, h * 0.275); g.fillStyle = 'rgba(255,255,255,0.14)'; g.fillRect(w * 0.69, h * 0.648, w * 0.28, 5); }          // (the lid shut over its dials: IMG_4526)
+    else { g.fillStyle = '#a9aeb0'; g.beginPath(); g.roundRect(px, py, pw, ph, 8); g.fill(); g.fillStyle = '#1d2024'; g.fillRect(px + pw * 0.6, py + 8, 28, 16);
+    for (const f of [0.27, 0.74]) { const cx = px + pw * f, cy = py + ph * 0.62; g.fillStyle = '#5c6063'; g.beginPath(); g.arc(cx, cy, 29, 0, 7); g.fill(); g.fillStyle = '#ddd9cd'; g.beginPath(); g.arc(cx, cy, 24, 0, 7); g.fill(); g.fillStyle = '#b8b3a6'; g.fillRect(cx - 5, cy - 23, 10, 46); } }
+    g.fillStyle = '#4b4943'; for (const [x, t] of [[40, 26], [58, 17], [77, 26], [89, 17], [100, 17]]) g.fillRect(x, h - 18 - t, x === 58 ? 14 : 6, t);          // (its maker's name, as strokes)
     g.strokeStyle = 'rgba(90,84,72,0.5)'; g.lineWidth = 4; g.strokeRect(2, 2, w - 4, h - 4);
   }, { repeat: false });
 }
 
 /** the materials of one build */
-export function mats() {
+export function mats(now) {
   /* dull: how rough it is to one who stands before it (its roughness is what one sees along it); shine: how much of what is round it a surface mirrors, beside what smooth plastic would (lit.js); a painted wall has only a trace of gloss
      over its plaster (IMG_4538: the window lies in the right wall as one soft patch, its edges still there), a ceiling none */
   const std = ({ shine = 1, dull = 0, ...o }) => { const c = new THREE.MeshStandardMaterial(o); if (shine !== 1) c.userData.shine = shine; if (dull) c.userData.dull = dull; return c; }, n = s => new THREE.Vector2(s, s);
@@ -82,7 +83,7 @@ export function mats() {
     wall: std({ color: '#d8d0bf', roughness: 0.18, dull: 0.6, shine: 0.32, normalMap: peel, normalScale: n(0.18) }), ceil: std({ color: '#e5e2d9', roughness: 0.95, shine: 0 }), matt: std({ color: '#dad3c6', roughness: 0.6, shine: 0, normalMap: peel, normalScale: n(0.26) }), floor, under: M.plain('#8a7a60', 0.9),
     trim: M.plain('#a69d8c', 0.55), frame: M.plain('#b1b4b6', 0.38, 0.55), frameDark: M.plain('#3d4042', 0.5, 0.2), latch: M.plain('#b4b6b7', 0.35, 0.4),
     glass: (() => { const c = std({ color: '#000000', roughness: 0.02, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }); c.userData.noBake = true; return c; })(),          // (a pane only adds what it mirrors: at night the room stands in it, IMG_4527)
-    acFace: std({ map: acTex(), roughness: 0.5 }), acBody: M.plain('#e2ddcf', 0.5), sleeve: M.plain('#cfc6b3', 0.6),
+    acFace: std({ map: acTex(!now.plugged), roughness: 0.5 }), acBody: M.plain('#e2ddcf', 0.5), sleeve: M.plain('#cfc6b3', 0.6),
     rod: std({ color: '#e0e2e3', roughness: 0.2, metalness: 0.9, shine: 1.6 }), crystal: (() => { const c = std({ color: '#e6ecea', roughness: 0.05, transparent: true, opacity: 0.3, depthWrite: false }); c.userData.noBake = c.userData.noCast = true; return c; })(), gap: M.plain('#8d8779', 0.7), bracket: M.plain('#8f9294', 0.35, 0.8),
     door: std({ color: '#dcd5c7', roughness: 0.5, shine: 0.3 }), leaf: std({ color: '#dcd5c7', roughness: 0.42, shine: 0.6, normalMap: leafTex() }), steel: M.plain('#b7b4ac', 0.28, 0.9), white: M.plain('#ece8dd', 0.45), cord: M.plain('#d8d3c6', 0.55), lead: M.plain('#a9a598', 0.6), black: M.plain('#29292b', 0.5),
     lampMetal: std({ map: brushedTex(), roughness: 0.5, shine: 0.7 }), wicker: M.plain('#c5ac93', 0.7), phone: M.plain('#3b302a', 0.45), hall: (() => { const c = new THREE.MeshBasicMaterial({ map: hallTex(), toneMapped: false }); c.userData.noBake = c.userData.noCast = c.userData.noRecv = true; return c; })(), chip: M.plain('#efece4', 0.9), mark: (() => { const c = std({ map: markTex(), transparent: true, depthWrite: false, roughness: 0.6, shine: 0.3 }); c.userData.noBake = true; c.userData.noCast = true; c.userData.order = 1; return c; })(),
@@ -144,7 +145,7 @@ function markTex() {
 }
 
 /** the shell */
-export function buildShell(b, m, ctx, scene) {
+export function buildShell(b, m, ctx, scene, now) {
   const U = { uv: [0.5, 0.5], uvw: true }, o = { solid: true, ...U };
   /* the floor (its boards across the room), the ceilings */
   layFloor(b, m); b.box(m.under, -T, -0.1, -T, W + T, -0.0015, DD + T);
@@ -171,7 +172,7 @@ export function buildShell(b, m, ctx, scene) {
   /* two scratches on the same wall over the television's near end, seen along it (IMG_4538); a thread of cobweb on the ceiling where that wall meets it (IMG_4532) */
   for (const p of [[[W, 1.551, 2.666], [W, 1.552, 2.711]], [[W, 1.565, 2.794], [W, 1.569, 2.837]]]) tube(b, m.trim, p, 0.0006, { seg: 1, radial: 5, cast: false }); tube(b, m.trim, [[W - 0.008, H - 0.0004, 4.532], [W - 0.06, H - 0.0008, 4.538], [W - 0.106, H - 0.0002, 4.542]], 0.0011, { smooth: true, seg: 4, radial: 4, cast: false });
   buildWindow(b, m);
-  buildAC(b, m);
+  buildAC(b, m, now.plugged);
   /* the switch by the column; the door phone on the right wall before the door, its dark handset hung on it (IMG_4523) */
   { const [z, y] = SWITCH; const x = LEFT; rbox(b, m.white, x - 0.002, y - 0.064, z - 0.036, x + 0.0095, y + 0.064, z + 0.036, 0.003); b.box(m.gap, x + 0.009, y - 0.0385, z - 0.0225, x + 0.0098, y + 0.0385, z + 0.0225, { cast: false }); rbox(b, m.white, x + 0.009, y - 0.0372, z - 0.0212, x + 0.0122, y + 0.0372, z + 0.0212, 0.0015); }
   { const z = DD - 0.36; rbox(b, m.white, W - 0.026, 1.375, z - 0.045, W, 1.592, z + 0.045, 0.006); soft(b, m.phone, W - 0.066, 1.428, z - 0.024, W - 0.03, 1.586, z + 0.024, { r: 0.014, step: 0.02, ny: 8, fn: (x, y, q) => [x - 0.007 * Math.cos(y / 0.079 * 1.4), y, q] }); rbox(b, m.white, W - 0.052, 1.378, z - 0.03, W - 0.02, 1.432, z + 0.03, 0.008); }
@@ -186,7 +187,7 @@ export function buildShell(b, m, ctx, scene) {
     b.cyl(m.rod, bx, ry - 0.0115, rz, 0.0098, 0.0355, { seg: 16 }); b.cyl(m.rod, bx, ry + 0.024, rz, 0.0017, 0.017, { seg: 8 });
   }
   buildCorridor(b, m);
-  buildLights(b, m, ctx, scene);
+  buildLights(b, m, ctx, scene, now.lamp);
 }
 
 /* the window: an aluminium frame near the wall's inner face — two tall lights over one low one across the whole width,
@@ -214,13 +215,23 @@ function buildWindow(b, m) {
 /* the air conditioner in its opening: the painted board round it, the unit standing out, its face; under it the socket plate, a square plug in
    it, a short thick lead out of that to a socket hanging in the air, and into this the unit's own thin cord, its slack in a bunch of narrow loops
    (IMG_4537) */
-function buildAC(b, m) {
+function buildAC(b, m, plugged) {
   rbox(b, m.sleeve, AC.x0, AC.y0, -0.02, AC.x1, AC.y1, 0.012, 0.002);
   const x0 = AC.x0 + 0.075, x1 = AC.x1 - 0.028, y0 = AC.y0 + 0.018, y1 = AC.y1 - 0.03, zf = 0.07;
   rbox(b, m.acBody, x0, y0, 0.0, x1, y1, zf, 0.012, { seg: 3 });
   card(b, m.acFace, x1 - x0 - 0.016, y1 - y0 - 0.016, (x0 + x1) / 2, (y0 + y1) / 2, zf + 0.0012);
   const [ox, oy] = OUTLET;
   rbox(b, m.white, ox - 0.056, oy - 0.035, 0, ox + 0.056, oy + 0.035, 0.007, 0.0025);
+  if (!plugged) {
+    /* the evening he came: the socket empty, its three holes; the cord straight down past it from the unit's side, into three turns laid on one another, a bit of tape under them, the plug at its end in the air (IMG_4526) */
+    for (const [x, y] of [[-0.007, 0.0075], [0.006, 0.0075], [-0.001, -0.006]]) rbox(b, m.gap, ox - 0.015 + x - 0.0018, oy + y - 0.0035, 0.0066, ox - 0.015 + x + 0.0018, oy + y + 0.0035, 0.0073, 0.0008, { cast: false });
+    const p = [[x1 - 0.004, 1.792, 0.045], [x1 + 0.006, 1.777, 0.04], [x1 + 0.017, 1.746, 0.03], [x1 + 0.021, 1.699, 0.014], [x1 + 0.019, 1.579, 0.012], [x1 + 0.016, 1.404, 0.0125], [x1 + 0.022, 1.343, 0.012]], cx = 1.112, cy = 1.268;
+    for (let k = 0; k <= 34; k++) { const a = Math.PI * 0.78 + k / 12 * Math.PI * 2, r = 1 + 0.06 * Math.sin(k * 0.52 + 1); p.push([cx + Math.cos(a) * 0.043 * r + 0.003 * Math.sin(k * 1.3), cy + Math.sin(a) * 0.05 * r, 0.0095 + 0.0032 * (k / 12)]); }
+    p.push([1.075, 1.222, 0.018], [1.073, 1.206, 0.0145], [1.077, 1.157, 0.013], [1.083, 1.112, 0.012], [1.093, 1.055, 0.013], [1.098, 1.004, 0.016]);
+    tube(b, m.cord, p, 0.0042, { smooth: true, seg: 260, radial: 7 }); rbox(b, m.white, 1.05, 1.106, 0.008, 1.077, 1.12, 0.0165, 0.002, { rz: 18 });
+    b.push(1.086, 0.966, 0.02, 0); rbox(b, m.lead, -0.02, -0.022, -0.012, 0.018, 0.02, 0.012, 0.007, { rz: -16, seg: 3 }); b.cyl(m.lead, 0.0095, 0.02, 0, 0.0068, 0.022, { rz: -14, seg: 12 }); for (const [y, z] of [[0.008, -0.004], [-0.006, 0.004]]) b.box(m.steel, -0.034, y, z - 0.003, -0.018, y + 0.0016, z + 0.003, { cast: false }); b.pop();
+    return;
+  }
   rbox(b, m.cord, ox - 0.025, oy - 0.017, 0.007, ox + 0.014, oy + 0.017, 0.034, 0.003); b.box(m.gap, ox - 0.0258, oy - 0.0178, 0.0068, ox + 0.0148, oy + 0.0178, 0.0076, { cast: false });
   for (let k = 0; k < 3; k++) b.cyl(m.cord, ox + 0.014 + k * 0.0045, oy, 0.021, 0.0078 - k * 0.0008, 0.0034, { rz: -90, seg: 12 });
   tube(b, m.lead, [[ox + 0.016, oy, 0.021], [ox + 0.034, oy - 0.001, 0.022], [ox + 0.054, oy - 0.011, 0.024], [ox + 0.071, oy - 0.036, 0.025], [ox + 0.079, oy - 0.067, 0.024], [ox + 0.075, oy - 0.084, 0.022]], 0.0046, { smooth: true, seg: 34, radial: 9 });
@@ -247,10 +258,9 @@ function buildCorridor(b, m) {
   { const g = new THREE.PlaneGeometry(MAT.x1 - MAT.x0, MAT.z1 - MAT.z0, 14, 22), p = g.attributes.position, w = waves(5, 5); g.rotateX(-Math.PI / 2); for (let i = 0; i < p.count; i++) { const e = Math.min((MAT.x1 - MAT.x0) / 2 - Math.abs(p.getX(i)), (MAT.z1 - MAT.z0) / 2 - Math.abs(p.getZ(i))); p.setY(i, e < 1e-4 ? 0.0006 : 0.0085 + 0.0012 * w(p.getX(i) * 14, p.getZ(i) * 14)); p.setX(i, p.getX(i) + 0.002 * w(p.getZ(i) * 30, 3)); } g.computeVertexNormals(); g.translate((MAT.x0 + MAT.x1) / 2, 0, (MAT.z0 + MAT.z1) / 2); b.geo(m.braid, g, { cast: false }); }
 }
 
-/** the door out, by the hour: shut by day; at night a hand's breadth ajar, as it stood the evening he came, the orange light of the house's
- *  corridor behind it (IMG_4523). Two groups, as the leaf of the counter's table is (kitchen.js); what lies in the gap for the light to come
- *  from is for data/light alone and never drawn */
-export function buildDoor(m, scene, ctx) {
+/** the door out: shut, or (`open`) a hand's breadth ajar, as it stood the evening he came, the orange light of the house's corridor behind it (IMG_4523); what lies in the gap
+ *  for the light to come from is for data/light alone and never drawn */
+export function buildDoor(m, scene, ctx, open) {
   const w = DOOR.x1 - DOOR.x0 - 0.006, steel = m.steel, a = DOOR.ajar * Math.PI / 180, y = DOOR.h;
   /* the leaf, its hinge at the origin, −x across, −z into the room */
   const leaf = b => {
@@ -259,22 +269,21 @@ export function buildDoor(m, scene, ctx) {
     b.cyl(steel, -w + 0.06, 1.09, -0.04, 0.028, 0.016, { rx: -90, seg: 20 }); b.box(steel, -w + 0.056, 1.075, -0.066, -w + 0.064, 1.105, -0.055, { cast: false });
     for (const y of [0.18, 1.04, 1.47, 1.89]) rbox(b, steel, -0.006, y - 0.045, -0.046, 0.01, y + 0.045, -0.03, 0.003);
   };
-  const shut = part(scene, null, b => { b.push(DOOR.x1, 0, DD, 0); leaf(b); b.pop(); }, 'by day');
-  const ajar = part(scene, null, b => {
+  if (!open) { part(scene, null, b => { b.push(DOOR.x1, 0, DD, 0); leaf(b); b.pop(); }, 'the door'); return; }
+  part(scene, null, b => {
     b.push(DOOR.x1, 0, DD, DOOR.ajar); leaf(b); b.pop();
     /* what the gap lets one see: the house's corridor, a wall with mouldings a step behind the door, lit orange */
     const g = new THREE.PlaneGeometry(3.4, 2.5); g.rotateY(Math.PI); g.translate(2.4, 1.25, DD + 1.35); b.geo(m.hall, g, { cast: false, recv: false });
     const flat = (w, d, u0, u1, v0, v1, put) => { const q = new THREE.PlaneGeometry(w, d), uv = q.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setXY(i, u0 + (u1 - u0) * uv.getX(i), v0 + (v1 - v0) * uv.getY(i)); put(q); b.geo(m.hall, q, { cast: false, recv: false }); };
     flat(3.4, 1.27, 0, 1, 0.02, 0.07, q => q.rotateX(-Math.PI / 2).translate(2.4, 0.0015, DD + 0.715));                     // its floor; the frame's side and head in that light
     flat(T, y, 0.01, 0.03, 0.8, 0.55, q => q.rotateY(Math.PI / 2).translate(DOOR.x0 - 0.0485, y / 2, DD + T / 2)); flat(1.02, T, 0.4, 0.5, 0.95, 0.99, q => q.rotateX(Math.PI / 2).translate((DOOR.x0 + DOOR.x1) / 2, DOOR.h + 0.0485, DD + T / 2));
-  }, 'at night');
+  }, 'the door');
   const fx = DOOR.x1 - w * Math.cos(a), fz = DD - w * Math.sin(a), glow = ctx.lampMat('#ff9a4a', 1, 0.95, 0); glow.userData.light = 'hanh-lang';
   const gap = part(scene, null, b => {
     const tri = (...p) => { const g = new THREE.BufferGeometry(), n = p.length / 3; g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(new Float32Array(n * 2), 2)); g.computeVertexNormals(); b.geo(glow, g, { cast: false }); };
     tri(fx, 0, fz, DOOR.x0, 0, DD, DOOR.x0, y, DD, fx, 0, fz, DOOR.x0, y, DD, fx, y, fz);      // the upright opening between the leaf's edge and the frame, towards the corridor's wall
     tri(DOOR.x1, y, DD - 0.002, fx, y, fz, DOOR.x0, y, DD - 0.002);                             // and the wedge over the leaf, up
   }, 'light only'); gap.visible = false;
-  return { setHour(id) { const night = id === 'toi'; ajar.visible = night; shut.visible = !night; } };
 }
 
 /* the lamp, as IMG_4824 has it from right below: a round rose on the ceiling, three rods down from it, and no hub — three flat bars bent in an S lie
@@ -287,10 +296,10 @@ export function buildDoor(m, scene, ctx) {
    others the same, turned by 120° */
 const LONG = [[-0.008, -0.058], [0.02, -0.032], [0.045, -0.006], [0.064, 0.02], [0.076, 0.046], [0.08, 0.074], [0.075, 0.108], [0.062, 0.14], [0.049, 0.17], [0.0445, 0.2], [0.046, 0.228], [0.0515, 0.252], [0.062, 0.27], [0.079, 0.283], [0.1, 0.29], [0.122, 0.294], [0.146, 0.291]];
 const HOOK = [[-0.084, 0.039], [-0.115, 0.058], [-0.1405, 0.0745], [-0.162, 0.091], [-0.176, 0.11], [-0.182, 0.128], [-0.179, 0.143], [-0.169, 0.152], [-0.152, 0.154], [-0.138, 0.147], [-0.128, 0.132], [-0.118, 0.12], [-0.105, 0.115], [-0.092, 0.117], [-0.08, 0.1255]];
-function buildLights(b, m, ctx, scene) {
+function buildLights(b, m, ctx, scene, burns) {
   const [cx, cz] = LAMP;
-  const glass = ctx.lampMat('#ffe2b8', 1.15, 0.86, 0), bulb = ctx.lampMat('#ffe9c8', 3.2, 0.95, 0), cool = ctx.lampMat('#e6f0ff', 1.8, 0.95, 0), cold = ctx.lampMat('#eef4ff', 5, 0.95, 0);
-  glass.userData.light = bulb.userData.light = 'den-may'; cool.userData.light = cold.userData.light = 'den-tron'; cold.userData.strength = 14; glass.side = THREE.DoubleSide; glass.color.set('#f1ede4'); bulb.color.set('#f4f1ea');
+  const glass = ctx.lampMat('#ffe2b8', burns ? 1.15 : 0, 0.86, 0), bulb = ctx.lampMat('#ffe9c8', burns ? 3.2 : 0, 0.95, 0), cool = ctx.lampMat('#e6f0ff', 1.8, 0.95, 0), cold = ctx.lampMat('#eef4ff', 5, 0.95, 0);
+  if (burns) glass.userData.light = bulb.userData.light = 'den-may'; cool.userData.light = cold.userData.light = 'den-tron'; cold.userData.strength = 14; glass.side = THREE.DoubleSide; glass.color.set('#f1ede4'); bulb.color.set('#f4f1ea');
   const by = (dx, dz) => H - LAMP_Y - 0.0187 * dx - 0.0049 * dz, turned = ([x, z], k) => { const a = k * Math.PI * 2 / 3, c = Math.cos(a), s = Math.sin(a); return [x * c - z * s, x * s + z * c]; }, over = (p, k, up = 0) => { const [x, z] = turned(p, k); return [cx + x, by(x, z) + up, cz + z]; };
   lathe(b, m.lampMetal, [[0.001, 0], [0.071, 0], [0.0745, -0.004], [0.0745, -0.031], [0.071, -0.036], [0.066, -0.037], [0.001, -0.037]], cx, H, cz, { seg: 40 });
   for (let k = 0; k < 3; k++) {

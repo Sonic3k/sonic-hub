@@ -15,7 +15,6 @@ import * as THREE from 'three';
 import * as P from './plan.js';
 import { rbox, soft, tube, lathe, slab, card, cloth, hexa, normalTex, atlasUV, named } from './shapes.js';
 import { M, canvasTex, rng } from '../../engine/tex.js';
-import { part } from '../../engine/kit.js';
 import { PRINTS } from './tech.js';
 
 const { DK, KITCHEN: K } = P;
@@ -33,15 +32,16 @@ function basketTex() {
   });
 }
 
-/** the table leaf at the counter's end: it hung down the evening he came (IMG_4523, IMG_4527), and stood up on its bracket, a table by the
- *  counter, on the morning of 22/11 (IMG_4539). So it is up by day and towards evening and hangs at night: two groups, the hour shows one */
-export function buildLeaf(scene, shared) {
-  const wood = M.plain('#242523', 0.42), steel = M.plain('#c9cbcc', 0.28, 0.9), rx = K.retX, fx = rx - 0.012, y = K.top - 0.01, [z0, z1] = K.leaf, z = (z0 + z1) / 2, far = rx + 0.56;
-  const down = part(scene, null, b => { rbox(b, wood, rx + 0.003, 0.199, z0, rx + 0.046, 0.808, z1, 0.004); rbox(b, steel, fx, 0.3, z1 - 0.06, fx + 0.012, 0.7, z1 - 0.035, 0.002); }, 'at night');
-  const up = part(scene, null, b => { rbox(b, wood, rx + 0.022, y - 0.044, z0, far, y, z1, 0.004, { rz: -1.5 }); for (const s of [-0.17, 0.17]) { rbox(b, steel, rx + 0.03, y - 0.052, z + s - 0.01, rx + 0.4, y - 0.0445, z + s + 0.01, 0.002); tube(b, steel, [[fx + 0.006, 0.5, z + s], [rx + 0.37, y - 0.055, z + s]], 0.007, { seg: 1, radial: 8 }); } }, 'by day');
-  const solid = { x0: rx, x1: far, z0, z1, y0: y - 0.052, y1: y }; shared.solids.push(solid);
-  return { setHour(id) { const hangs = id === 'toi'; down.visible = hangs; up.visible = !hangs; solid.y0 = hangs ? 0 : y - 0.052; solid.y1 = hangs ? 0.05 : y; } };          // (hanging, it is in nobody's way: a hand's breadth off the counter)
+/** the table leaf at the counter's end: it hung down the evening he came (IMG_4523, IMG_4527); from the first days on it stood up on its bracket, a table by the
+ *  counter (IMG_4535, 21/11; IMG_4539, 22/11; IMG_5119 to IMG_5121, 4/3) */
+export const LEAF = { x0: K.retX + 0.022, x1: K.retX + 0.56, y: K.top - 0.01, z0: K.leaf[0], z1: K.leaf[1] };
+export function buildLeaf(b, up) {
+  const wood = M.plain('#242523', 0.42), steel = M.plain('#c9cbcc', 0.28, 0.9), rx = K.retX, fx = rx - 0.012, { y, z0, z1, x1: far } = LEAF, z = (z0 + z1) / 2;
+  if (!up) { rbox(b, wood, rx + 0.003, 0.199, z0, rx + 0.046, 0.808, z1, 0.004); rbox(b, steel, fx, 0.3, z1 - 0.06, fx + 0.012, 0.7, z1 - 0.035, 0.002); return; }          // (hanging, it is in nobody's way: a hand's breadth off the counter)
+  rbox(b, wood, rx + 0.022, y - 0.044, z0, far, y, z1, 0.004, { rz: -1.5 }); for (const s of [-0.17, 0.17]) { rbox(b, steel, rx + 0.03, y - 0.052, z + s - 0.01, rx + 0.4, y - 0.0445, z + s + 0.01, 0.002); tube(b, steel, [[fx + 0.006, 0.5, z + s], [rx + 0.37, y - 0.055, z + s]], 0.007, { seg: 1, radial: 8 }); }
+  b.solid(rx, y - 0.052, z0, far, y, z1);
 }
+const std_ = o => new THREE.MeshStandardMaterial(o);
 
 /** the round magnet on the fridge's door, a ribbon across it wider than it is (IMG_4523) · 6.6 cm */
 function badge(b, prints, x, y, z) {
@@ -51,8 +51,9 @@ function badge(b, prints, x, y, z) {
   atlasUV(g, PRINTS.fridge); g.rotateY(Math.PI); g.translate(x, y, z); b.geo(prints, g, { cast: false });
 }
 
-export function buildKitchen(b, prints) {
-  const std = o => new THREE.MeshStandardMaterial(o);
+/** now.food: what stood by the sink in the phase the room is in (phases.js) */
+export function buildKitchen(b, prints, now) {
+  const std = std_;
   const pebble = normalTex(128, (g, w, h) => { const R = rng(33); for (let i = 0; i < 1500; i++) { g.fillStyle = `rgba(${R() < 0.5 ? '255,255,255' : '0,0,0'},0.45)`; g.beginPath(); g.arc(R() * w, R() * h, 0.8 + R() * 1.4, 0, 7); g.fill(); } }, 1.0, { blur: 1 });
   const m = named({
     white: M.plain('#f1ede5', 0.4), kick: M.plain('#c6ba9a', 0.55), side: M.plain('#cbc6b2', 0.6), gap: M.plain('#6d675c', 0.8), counter: std({ color: '#161718', roughness: 0.09 }), slope: std({ color: '#222324', roughness: 0.36, normalMap: pebble, normalScale: new THREE.Vector2(0.35, 0.35) }), edge: M.plain('#e9e4d8', 0.45),
@@ -60,7 +61,7 @@ export function buildKitchen(b, prints) {
     fridge: M.plain('#6a6965', 0.34, 0.4), fridgeSide: M.plain('#3a3b3a', 0.5, 0.2), fridgeTrim: M.plain('#8d8f8d', 0.32, 0.6), grip: M.plain('#232424', 0.5), hood: M.plain('#242528', 0.32, 0.2), hoodFace: std({ color: '#3c3e41', roughness: 0.16, metalness: 0.4 }),
     basket: std({ map: basketTex(), roughness: 0.42 }), basketRim: M.plain('#1b77ab', 0.42), pan: M.plain('#28282a', 0.3), turq: M.plain('#62c4c6', 0.28), pot: M.plain('#c3c5c6', 0.24, 0.85), green: M.plain('#8fb82a', 0.45), block: M.wood('#b07a42', 0.5, 3),
     knife: M.plain('#262626', 0.38), kettle: M.plain('#242426', 0.22, 0.1), rice: M.plain('#dfe0df', 0.3), grey: M.plain('#8e8f8c', 0.4), glass: M.plain('#0c0c0d', 0.12), plate: M.plain('#f3f3f0', 0.28),
-    cord: M.plain('#262626', 0.6), foam: M.plain('#f4f3ee', 0.85), rice2: M.plain('#f2efe6', 0.9), egg: M.plain('#f6f0dc', 0.6), yolk: M.plain('#f2b632', 0.5), meat: M.plain('#5a2a17', 0.7),
+    cord: M.plain('#262626', 0.6), foam: M.plain('#f4f3ee', 0.85), rice2: M.plain('#f2efe6', 0.9), egg: M.plain('#f6f0dc', 0.6), yolk: M.plain('#f2b632', 0.5), meat: M.plain('#5a2a17', 0.7), meatPale: M.plain('#a98a68', 0.75),
     cup: M.plain('#ece8de', 0.6), soup: M.plain('#b5562a', 0.3), soap: M.plain('#1f6fb8', 0.2), soapCap: M.plain('#e9e9e6', 0.4), sponge: M.plain('#e3d420', 0.9), spongeBlue: M.plain('#2a7f9c', 0.9), wash: M.plain('#4a4392', 0.25), washLabel: M.plain('#3b2d6a', 0.4), washPale: M.plain('#d9cfe9', 0.5),
     tissue: M.plain('#f4f3ef', 0.95), pet: std({ color: '#dfe9ee', roughness: 0.08, transparent: true, opacity: 0.3, depthWrite: false }), bag: std({ color: '#f3f5f6', roughness: 0.4, transparent: true, opacity: 0.72, side: THREE.DoubleSide }), petCap: M.plain('#2e58b8', 0.4),
     clearBag: (() => { const c = std({ color: '#f2f4f6', roughness: 0.25, transparent: true, opacity: 0.45, depthWrite: false, side: THREE.DoubleSide }); c.userData.noCast = true; c.userData.order = 2; c.userData.noBake = true; return c; })(),
@@ -130,12 +131,14 @@ export function buildKitchen(b, prints) {
   lathe(b, m.steel, [[0.001, 0.016], [0.02, 0.015], [0.026, 0.008], [0.029, 0.0]], 0.0, 0.003, tz, { seg: 20 }); b.cyl(m.steel, 0.0, 0.012, tz, 0.0145, 0.066, { seg: 16 });
   tube(b, m.steel, [[0.0, 0.07, tz], [0.0, 0.24, tz], [0.004, 0.292, tz - 0.02], [0.012, 0.302, tz - 0.055], [0.018, 0.272, tz - 0.082], [0.02, 0.236, tz - 0.088]], 0.0088, { smooth: true, seg: 30, radial: 12 }); b.cyl(m.steel, 0.02, 0.205, tz - 0.088, 0.0125, 0.034, { seg: 14 });
   tube(b, m.steel, [[0.0, 0.055, tz], [0.036, 0.072, tz + 0.002], [0.064, 0.084, tz + 0.004]], 0.0055, { radial: 8 });
+  if (now.food) {          // (the evening he came none of it was there yet: IMG_4523)
   /* on its ledge: the violet hand wash, the yellow sponge by the tap, the blue dish soap behind it */
   soft(b, m.wash, 0.115, 0.004, id + 0.022, 0.19, 0.155, id + 0.07, { r: 0.018, step: 0.016, ny: 7, fn: (x, y, z) => [x * (1 - 0.32 * Math.pow(Math.max(0, y / 0.0755), 3)), y, z * (1 - 0.2 * Math.pow(Math.max(0, y / 0.0755), 3))] });
   rbox(b, m.washLabel, 0.126, 0.055, id + 0.0208, 0.179, 0.118, id + 0.024, 0.001); b.sphere(m.washPale, 0.152, 0.074, id + 0.0212, 0.012, { sz: 0.12, seg: 10 }); b.box(m.washPale, 0.134, 0.1, id + 0.0203, 0.171, 0.108, id + 0.0212, { cast: false });
   b.cyl(m.soapCap, 0.152, 0.152, id + 0.046, 0.012, 0.022, { seg: 14 }); tube(b, m.soapCap, [[0.152, 0.17, id + 0.046], [0.152, 0.193, id + 0.046], [0.152, 0.193, id + 0.018]], 0.0052, { bend: 0.006, radial: 8 });
   rbox(b, m.spongeBlue, -0.098, 0.005, tz - 0.026, -0.022, 0.012, tz + 0.022, 0.003); rbox(b, m.sponge, -0.098, 0.012, tz - 0.026, -0.022, 0.038, tz + 0.022, 0.005);
   soft(b, m.soap, -0.185, 0, tz + 0.026, -0.115, 0.165, tz + 0.066, { r: 0.016, step: 0.02, ny: 6, fn: (x, y, z) => [x * (1 - 0.3 * Math.max(0, y / 0.08 - 0.5)), y, z] }); b.cyl(m.soapCap, -0.15, 0.162, tz + 0.046, 0.011, 0.024, { seg: 12 });
+  }
 
   /* the corner behind the tap: the blue basket set across it, its sides slotted, in it a black pan, a steel pot on its
      side and a turquoise pan upside down; the green board standing behind it from wall to wall */
@@ -181,6 +184,7 @@ export function buildKitchen(b, prints) {
   /* (the cooker under it: a flat black glass on a black body, a steel edge round it) */
   rbox(b, m.pan, wx + 0.02, top, K.cook[0] + 0.02, 0.38, top + 0.014, K.cook[1] - 0.02, 0.004); rbox(b, m.steel, wx + 0.008, top + 0.012, K.cook[0], 0.396, top + 0.024, K.cook[1], 0.003); rbox(b, m.glass, wx + 0.01, top + 0.024, K.cook[0] + 0.002, 0.394, iy, K.cook[1] - 0.002, 0.005);
 
+  if (now.food === 'lunch') {
   /* his lunch by the sink, on its left as one stands before it (IMG_4549): the foam box open in its white bag, the meat, the
      egg over it, the rice; the cup of soup under its clear lid before the basin; behind, the big bottle of water, the
      white bowl, a tissue crumpled up */
@@ -198,10 +202,15 @@ export function buildKitchen(b, prints) {
   b.pop();
   const [qx, qz] = turn(S.x, S.z, S.ry, -0.03, -0.248);
   lathe(b, m.cup, [[0.001, 0], [0.043, 0], [0.045, 0.003], [0.056, 0.082], [0.059, 0.085], [0.055, 0.086], [0.052, 0.078]], qx, top, qz, { seg: 34 }); lathe(b, m.soup, [[0.0525, 0.078], [0.03, 0.0784], [0.001, 0.0785]], qx, top, qz, { seg: 30, cast: false }); lathe(b, m.pet, [[0.06, 0.083], [0.058, 0.087], [0.05, 0.092], [0.034, 0.093], [0.03, 0.09], [0.001, 0.089]], qx, top, qz, { seg: 30, cast: false });
+  }
+  if (now.food) {
   const [vx, vz] = turn(S.x, S.z, S.ry, 0.47, 0.055), [ox, oz] = turn(S.x, S.z, S.ry, 0.315, 0.12);
   lathe(b, m.pet, [[0.001, 0.002], [0.07, 0.002], [0.082, 0.012], [0.084, 0.03], [0.079, 0.036], [0.084, 0.044], [0.084, 0.09], [0.079, 0.096], [0.084, 0.104], [0.084, 0.23], [0.074, 0.262], [0.036, 0.296], [0.022, 0.302], [0.022, 0.32]], vx, top, vz, { seg: 36, cast: false }); lathe(b, prints, [[0.0846, 0.112], [0.0846, 0.216]], vx, top, vz, { seg: 36, atlas: PRINTS.water, ry: 150 }); b.cyl(m.petCap, vx, top + 0.312, vz, 0.026, 0.024, { seg: 22 });
   lathe(b, m.plate, [[0.001, 0.004], [0.03, 0.004], [0.032, 0.0], [0.036, 0.0], [0.04, 0.008], [0.06, 0.024], [0.0655, 0.036], [0.0655, 0.056], [0.0635, 0.058], [0.061, 0.054], [0.058, 0.03], [0.034, 0.013], [0.001, 0.011]], ox, top, oz, { seg: 36 });
   soft(b, m.tissue, ox - 0.03, top, oz - 0.125, ox + 0.035, top + 0.026, oz - 0.075, { r: 0.012, wobble: 0.017, seed: 71, step: 0.009, ny: 5, ry: slant });
+  }
+  if (now.food === 'quesadilla') quesadilla(b, m, S, top, slant);
+  if (now.food === 'congee') congee(b, m, S, top, slant);
 
   /* ── over the counters ── the cupboards' carcasses, the doors a hair apart, the grey-beige end towards the window */
   const [u0, u1] = K.upper, wz2 = DK - K.upperD, [d0, d1, d2, nx1] = K.doors, F = K.fridge, ux1 = K.upperX, [czU, cxU] = K.cornerUpper, dz0 = wz2, my = 1.832;
@@ -236,4 +245,35 @@ export function buildKitchen(b, prints) {
   for (const s of [-1, 1]) { const c = s < 0 ? F.x0 + 0.075 : F.x1 - 0.085; b.sphere(m.grip, c, 0.545, fz0 + 0.006, 0.07, { sx: 1, sy: 0.17, sz: 0.12, seg: 20 }); }
   badge(b, prints, F.x0 + 0.06, 0.745, fz0 - 0.0012); b.box(m.fridgeTrim, F.x0 + 0.21, 0.742, fz0 - 0.0008, F.x0 + 0.265, 0.753, fz0, { cast: false });
   for (const x of [F.x0 + 0.04, F.x1 - 0.04]) b.cyl(m.dark, x, 0, fz0 + 0.07, 0.015, 0.03, { seg: 8 });
+}
+
+/* 6/12, half past seven in the evening (IMG_4599 to IMG_4602): a flat box of brown board by the sink, its lid printed with what was in it, three small boxes to tick, a number in thick pen
+   across a corner, a strip of white tape over its side. (The shop's name is left out. Which way it lay is GUESSED: the picture has the sink's edge, the bowl and the bottle beside it) */
+const lidTex = () => canvasTex(640, 320, (g, w, h) => {
+  g.fillStyle = '#b8936a'; g.fillRect(0, 0, w, h); const R = rng(61); for (let i = 0; i < 5200; i++) { g.fillStyle = `rgba(${R() < 0.5 ? '104,74,44' : '226,196,156'},${(R() * 0.13).toFixed(3)})`; g.fillRect(R() * w, R() * h, 1 + R() * 4, 1); }
+  g.fillStyle = '#2a221c'; g.font = 'bold 86px Georgia, serif'; g.save(); g.translate(28, h - 74); g.scale(0.86, 1.25); g.fillText('Quesadilla', 0, 0); g.restore();
+  g.font = '19px sans-serif'; for (const [k, t] of ['Steak', 'Chicken', 'Cheese'].entries()) { g.lineWidth = 2; g.strokeStyle = '#2a221c'; g.strokeRect(40 + k * 118, h - 44, 13, 13); g.fillText(t, 60 + k * 118, h - 31); }
+  g.lineCap = 'round'; g.lineWidth = 5; g.beginPath(); g.moveTo(158, h - 40); g.lineTo(166, h - 30); g.lineTo(196, h - 66); g.stroke(); g.lineWidth = 8; g.beginPath(); g.moveTo(520, 40); g.lineTo(498, 92); g.moveTo(544, 44); g.lineTo(520, 96); g.moveTo(490, 62); g.lineTo(552, 60); g.moveTo(560, 52); g.quadraticCurveTo(594, 34, 588, 62); g.lineTo(562, 92); g.lineTo(598, 90); g.stroke();
+}, { repeat: false });
+function quesadilla(b, m, S, top, slant) {
+  const lid = std_({ map: lidTex(), roughness: 0.85 }), board = M.plain('#b08a60', 0.88), [x, z] = turn(S.x, S.z, S.ry, 0.36, -0.05); lid.name = 'lid';
+  b.push(x, top, z, slant + 24); rbox(b, m.plate, -0.14, 0, -0.07, 0.14, 0.03, 0.07, 0.002); rbox(b, board, -0.143, 0.012, -0.0735, 0.143, 0.0415, 0.0735, 0.0025); card(b, lid, 0.284, 0.145, 0, 0.0419, 0, { rx: -90 });
+  rbox(b, m.tissue, 0.03, 0.006, -0.0745, 0.062, 0.0424, -0.05, 0.0008); b.pop();
+}
+
+/* 15/2, a quarter past seven in the evening (IMG_5030): a bowl of brown paper with chicken congee, an egg's yolk, spring onion and flakes of fried dough on it, on the bag it came in; behind it its clear
+   lid, a fork wrapped in a paper napkin, the top of a paper bag */
+function congee(b, m, S, top, slant) {
+  const kraft = M.plain('#b48d62', 0.85), white = M.plain('#e9e5d8', 0.45), [x, z] = turn(S.x, S.z, S.ry, 0.36, -0.12), R = rng(91), flake = std_({ color: '#c79a5c', roughness: 0.4, side: THREE.DoubleSide }); flake.name = 'flake';
+  b.push(x, top, z, slant - 12);
+  cloth(b, m.bag, (s, t) => { const a = s * Math.PI * 2, w = 1 + 0.12 * Math.sin(a * 4 + 1) + 0.09 * Math.sin(a * 9) + 0.06 * Math.sin(a * 21 + 5 * t), r = 0.052 + 0.082 * t * w; return [Math.cos(a) * r, 0.0025 + 0.026 * Math.pow(Math.sin(Math.PI * Math.min(1, t * 1.02)), 0.7) * w * (0.6 + 0.4 * Math.sin(a * 6 + 2)) ** 2, Math.sin(a) * r]; }, 72, 9);
+  lathe(b, kraft, [[0.001, 0.004], [0.056, 0.004], [0.058, 0.002], [0.079, 0.074], [0.083, 0.077], [0.083, 0.081], [0.079, 0.082], [0.0765, 0.078], [0.071, 0.058]], 0, 0, 0, { seg: 44 }); lathe(b, white, [[0.0725, 0.0615], [0.05, 0.063], [0.025, 0.0634], [0.001, 0.0632]], 0, 0, 0, { seg: 36, cast: false });
+  for (let k = 0; k < 9; k++) { const a = 2.2 + R() * 1.9, r = 0.012 + R() * 0.044; soft(b, k % 3 ? m.plate : m.meatPale, Math.cos(a) * r - 0.014, 0.0615, Math.sin(a) * r - 0.0045, Math.cos(a) * r + 0.014, 0.068 + R() * 0.006, Math.sin(a) * r + 0.0045, { r: 0.0022, step: 0.008, ny: 2, wobble: 0.0022, seed: 70 + k, ry: R() * 180 }); }
+  for (let k = 0; k < 26; k++) { const a = -1.1 + R() * 1.9, r = 0.01 + R() * 0.052, h = 0.064 + R() * 0.011, c = R() * 6.28, l = 0.012 + R() * 0.012, w = 0.007; cloth(b, flake, (s, t) => { const u = (s - 0.5) * l, v = (t - 0.5) * w; return [Math.cos(a) * r + Math.cos(c) * u - Math.sin(c) * v, h + 0.0035 * Math.sin(s * 5 + k), Math.sin(a) * r + Math.sin(c) * u + Math.cos(c) * v]; }, 5, 1, { cast: false }); }
+  for (let k = 0; k < 22; k++) { const a = 4.1 + R() * 1.1, r = 0.022 + R() * 0.034; b.cyl(m.green, Math.cos(a) * r, 0.0635 + R() * 0.004, Math.sin(a) * r, 0.0022, 0.003, { seg: 7, rx: R() * 80, cast: false }); }
+  b.sphere(m.yolk, 0.012, 0.0635, -0.047, 0.0135, { sy: 0.36, seg: 16, cast: false });
+  b.push(0.125, 0, 0.075, 20); lathe(b, m.pet, [[0.083, 0.0], [0.084, 0.006], [0.078, 0.008], [0.07, 0.02], [0.05, 0.023], [0.001, 0.0235]], 0, 0.002, 0, { seg: 40, cast: false }); b.pop();
+  b.push(-0.035, 0, 0.135, 8); rbox(b, m.tissue, -0.085, 0.002, -0.02, 0.05, 0.0105, 0.02, 0.004); rbox(b, m.soapCap, 0.05, 0.004, -0.0065, 0.098, 0.007, 0.0065, 0.001); b.pop();
+  soft(b, M.plain('#b99670', 0.9), -0.06, 0.0, 0.165, 0.07, 0.066, 0.215, { r: 0.012, pinch: 0.5, wobble: 0.014, seed: 83, step: 0.016, ny: 6, ry: 14 });
+  b.pop();
 }

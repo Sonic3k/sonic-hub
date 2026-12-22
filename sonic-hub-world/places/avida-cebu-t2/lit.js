@@ -25,6 +25,9 @@ export const BURN = {
   toi: { lamps: { 'den-may': [5.7, 4.3, 2.8], 'den-tron': [72, 85, 95], 'hanh-lang': [8, 3.6, 1.1], dem: [60, 62, 80] }, out: [[18, 22, 37], [1, 1, 1, 1, 1, 1]], glass: [1.6, 1.6, 1.7, 1], flat: 0.2, mid: 1 },
 };
 
+/** what burns at each hour in a phase (now: phases.js): the lamp of woven shades did not the evening he came; the corridor's light comes in only where the door stands ajar */
+export const burnsIn = now => Object.fromEntries(Object.entries(BURN).map(([h, b]) => [h, { ...b, lamps: Object.fromEntries(Object.entries(b.lamps).filter(([l]) => (l !== 'den-may' || now.lamp) && (l !== 'hanh-lang' || now.ajar))) }]));
+
 /* ── the picture of one lamp's light, read ── */
 async function pixels(url) {
   const r = await fetch(url); if (!r.ok) throw new Error(`${url}: ${r.status}`);
@@ -202,7 +205,8 @@ const FILM = 'vec3 CustomToneMapping( vec3 color ) { color *= toneMappingExposur
 /** three's own lighting, only where the room's is not there yet */
 const BEGIN = (() => { const s = CH.lights_fragment_begin, a = s.indexOf('#if ( NUM_POINT_LIGHTS > 0 )'), b = s.indexOf('#if defined( RE_IndirectDiffuse )'); if (a < 0 || b < 0) return null; return s.slice(0, a) + 'if (uLit < 0.5) {\n' + s.slice(a, b) + '}\n' + s.slice(b); })();
 
-export function createLight(scene, renderer, at) {
+export function createLight(scene, renderer, at, now) {
+  const burns = burnsIn(now);
   if (!CH.tonemapping_pars_fragment.includes(FILM)) CH.tonemapping_pars_fragment = CH.tonemapping_pars_fragment.replace(/vec3 CustomToneMapping\s*\(\s*vec3 color\s*\)\s*\{[^}]*\}/, FILM);
   const plainFilm = renderer.toneMapping;
   const U = { uLit: { value: 0 }, uMirror: { value: 0 }, uFlat: { value: 0 }, uMid: { value: 1 }, uRef: { value: 1 }, uSheen: { value: new THREE.Vector3(1, 1, 1) }, uHour: { value: new THREE.Vector3(1, 0, 0) }, tChart: { value: null }, tRoom: { value: null }, tView: { value: null }, uView: { value: new THREE.Vector4() }, uDeck: { value: new THREE.Vector4(2.7805, TABLE.h + 0.0184, 3.0455, 0) }, uBed0: { value: new THREE.Vector3(BED.x0, 0, BED.z0) }, uBed1: { value: new THREE.Vector3(BED.x1 - 0.05, BED.top - 0.05, BED.z1) }, uWin: { value: new THREE.Vector4(WIN.x0 + 0.056, WIN.x1 - WIN.frame, WIN.y0 + WIN.frame, WIN.y1 - 0.035) }, uBars: { value: new THREE.Vector4(WIN.mid - 0.0165, WIN.transom, 0.036, 0.0445) }, tAirR: { value: null }, tAirG: { value: null }, tAirB: { value: null }, uAir0: { value: new THREE.Vector3() }, uAirS: { value: new THREE.Vector3() }, uEye0: { value: new THREE.Vector3(2.38, 1.24, 2.62) }, uBox0: { value: new THREE.Vector3(LEFT, 0, 0) }, uBox1: { value: new THREE.Vector3(W, H, DK) } };
@@ -292,7 +296,7 @@ export function createLight(scene, renderer, at) {
   /** an hour's light: its lamps read (or remembered) and added up */
   async function sum(id) {
     if (sums[id]) return sums[id];
-    const B = BURN[id], names = Object.keys(B.lamps), [tones, ...px] = await Promise.all([layer('colour'), ...names.map(layer)]); if (gone) return null; const [W, H] = info.size, V = info.vol, [nx, ny, nz] = V.n, y1 = V.y, out = new Float32Array(W * y1 * 3), R = new Float32Array(nx * ny * nz * 4), G = new Float32Array(R.length), Bl = new Float32Array(R.length), t = new Float32Array(256), of = (n, st) => Math.ceil((n - 1) / st) + 1;
+    const B = burns[id], names = Object.keys(B.lamps), [tones, ...px] = await Promise.all([layer('colour'), ...names.map(layer)]); if (gone) return null; const [W, H] = info.size, V = info.vol, [nx, ny, nz] = V.n, y1 = V.y, out = new Float32Array(W * y1 * 3), R = new Float32Array(nx * ny * nz * 4), G = new Float32Array(R.length), Bl = new Float32Array(R.length), t = new Float32Array(256), of = (n, st) => Math.ceil((n - 1) / st) + 1;
     for (let L = 0; L < names.length; L++) {
       await breath(); if (gone) return null; const n = names[L], p = px[L], k = B.lamps[n], S = Object.values(info.sheets); let at0 = 0;
       let lo2 = 0, hi2 = 0; const read = i => { let lo, hi; [lo, hi, lo2, hi2] = info.range[n][i]; const m = Math.sqrt(-lo) / (Math.sqrt(-lo) + Math.sqrt(hi)); for (let b = 0; b < 256; b++) { const q = b / 255; t[b] = Math.pow(2, q < m ? lo * Math.pow(1 - q / m, 1.25) : hi * Math.pow((q - m) / (1 - m), 1.25)); } };          // (its steps are finest round 1: data/light/pack.py: byte)
@@ -323,7 +327,7 @@ export function createLight(scene, renderer, at) {
 
   /* the hour's sums put on the card */
   function show(s, id) {
-    U.uFlat.value = BURN[id].flat; U.uMid.value = BURN[id].mid; U.uSheen.value.set(...(BURN[id].sheen || [1, 1, 1])); U.uHour.value.set(id === 'sang' ? 1 : 0, id === 'chieu' ? 1 : 0, id === 'toi' ? 1 : 0);
+    U.uFlat.value = burns[id].flat; U.uMid.value = burns[id].mid; U.uSheen.value.set(...(burns[id].sheen || [1, 1, 1])); U.uHour.value.set(id === 'sang' ? 1 : 0, id === 'chieu' ? 1 : 0, id === 'toi' ? 1 : 0);
     const [W] = info.size, V = info.vol, [nx, ny, nz] = V.n;
     if (!chart) {
       chart = new THREE.DataTexture(s.chart, W, V.y, THREE.RGBAFormat, THREE.HalfFloatType); chart.minFilter = chart.magFilter = THREE.LinearFilter; chart.generateMipmaps = false; chart.flipY = false; U.tChart.value = chart;
@@ -336,6 +340,7 @@ export function createLight(scene, renderer, at) {
   }
 
   return {
+    burns,
     U, pieces, get on() { return U.uLit.value > 0.5; },
     /** the telephone's way of drawing light, or the engine's (the animated look has only that) */
     film(on) { const t = on ? THREE.CustomToneMapping : plainFilm; if (renderer.toneMapping !== t) renderer.toneMapping = t; },
@@ -352,11 +357,11 @@ export function createLight(scene, renderer, at) {
       if (gone) return false; for (const [o, m0, m] of laid) { if (m0 !== m && !olds.has(m0)) olds.set(m0, 1); o.material = m; } U.uLit.value = 1; return true;
     },
     /** an hour with other lamps burning (for the tools: one lamp by itself beside a photograph) */
-    burn(id, b) { BURN[id] = { ...BURN[id], ...b }; delete sums[id]; return this.setHour(id); },
+    burn(id, b) { burns[id] = { ...burns[id], ...b }; delete sums[id]; return this.setHour(id); },
     async setHour(id) { hour = id; if (!laid) return false; const s = await sum(id); if (gone || !s || hour !== id) return false; show(s, id); return true; },
     /** the room drawn from its middle, for what is shiny; `hide`/`back`: what must not be in it; `view`: the picture of what is outside */
     reflect(hide, back, view) {
-      U.tView.value = view || null; U.uView.value.set(...(view ? BURN[hour].glass : [0, 0, 0, 1])); U.uDeck.value.setW(hour === 'toi' ? 0 : 1);
+      U.tView.value = view || null; U.uView.value.set(...(view ? burns[hour].glass : [0, 0, 0, 1])); U.uDeck.value.setW(hour === 'toi' || !/^(first|winter)$/.test(now.table) ? 0 : 1);
       const old = renderer.getRenderTarget(), was = renderer.toneMapping; if (!cube) cube = new THREE.WebGLCubeRenderTarget(256, { type: THREE.HalfFloatType, generateMipmaps: false }); hide();
       const cam = new THREE.CubeCamera(0.05, 2000, cube); cam.position.copy(U.uEye0.value); U.uMirror.value = 0; renderer.toneMapping = THREE.NoToneMapping; cam.updateMatrixWorld(true); cam.update(renderer, scene); renderer.toneMapping = was; back();
       const pm = new THREE.PMREMGenerator(renderer), rt = pm.fromCubemap(cube.texture); pm.dispose(); if (mirror) mirror.dispose(); mirror = rt; U.tRoom.value = rt.texture; U.uMirror.value = 1; renderer.setRenderTarget(old);

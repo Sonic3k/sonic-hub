@@ -10,12 +10,15 @@ import * as THREE from 'three';
 import * as P from './plan.js';
 import { rbox, soft, tube, lathe, slab, cloth, card, waves, hexa, shell, plate } from './shapes.js';
 import { M } from '../../engine/tex.js';
+import { PRINTS } from './tech.js';
 
-const { W, LEFT, SHELF, CASE, WARDROBE: WR, DESK, TABLE, STAND, FOLD, MONO, CHAIR, BIN } = P;
+const { W, LEFT, SHELF, CASE, WARDROBE: WR, DESK, TABLE, STAND } = P;
 
-export function buildFurniture(b, m, scene) {
-  wardrobe(b, m, scene); shelf(b, m); suitcase(b, m); stand(b, m); desk(b, m); basket(b, m); table(b, m); bin(b, m);
-  monobloc(b, m, MONO); foldingChair(b, m, FOLD); foldedChair(b, m); blackChair(b, m, CHAIR);
+/** now: what stood where in the phase the room is in (phases.js) */
+export function buildFurniture(b, m, scene, now) {
+  wardrobe(b, m, scene); shelf(b, m); stand(b, m, now.stand); desk(b, m); basket(b, m); table(b, m); bin(b, m, now.bin);
+  { const { x, z, h } = now.case; b.push(x, 0, z, h); b.push(-(CASE.x0 + CASE.x1) / 2, 0, -(CASE.z0 + CASE.z1) / 2); suitcase(b, m); b.pop(); b.pop(); }
+  monobloc(b, m, now.mono); foldingChair(b, m, now.fold); foldedChair(b, m); blackChair(b, m, now.chair);
 }
 
 /* the wardrobe by the left wall: two doors over two drawers, its sides down to the floor, between them a plinth set back; a rounded cornice on top; two handles side by
@@ -58,9 +61,11 @@ function shelf(b, m) {
   b.pop();
 }
 
-/* his suitcase on its wheels beside the shelf, as IMG_4537 and IMG_4538 have it: navy cloth over a frame, its front one pouch with round upper corners and a piped edge,
-   a flap over the upper part of it that hangs over a deep fold, a small plate of metal low on the right; on its top a white label by the front edge, the grip with the airline's paper
-   wound round it in two loops; a crimson ribbon at the far corner, a crimson strap down its right side */
+/* his suitcase on its wheels, its front as IMG_4537 and IMG_4538 have it: navy cloth over a frame, one pouch over the front with round upper corners and a piped edge,
+   a flap over the upper part of it that hangs over a deep fold, a small plate of metal low on the right; its top as it was right before him the evening he came (IMG_4521, IMG_4522 and
+   IMG_4526 at once): a panel between two seams, on it the grip, broad where it is sewn down and narrow in the hand, the airline's paper wound round it, its end with the bar code standing
+   out to the front; behind it the lid over the pull handle, a zip round it; a small red label, a white one by the front edge; ribs of the zips by which it can be let out; a crimson
+   ribbon at the far corner, a crimson strap down its right side. (Its own frame is CASE's, as it stood by the window) */
 function suitcase(b, m) {
   const C = CASE, cx = (C.x0 + C.x1) / 2, y0 = 0.06, zf = C.z1, o = { uv: [0.04, 0.04] };
   soft(b, m.navy, C.x0, y0, C.z0, C.x1, C.h, zf, { ...o, r: 0.042, bulge: 0.01, crown: 0.01, step: 0.03, wobble: 0.002, seed: 4 });
@@ -76,13 +81,23 @@ function suitcase(b, m) {
   rbox(b, m.steelDull, 1.11, 0.64, zf + 0.018, 1.16, 0.65, zf + 0.0245, 0.0025, { seg: 2 });
   /* the piping round its back, the grip on two lugs, the pull handle's end in its cup, the wheels */
   const zm = (C.z0 + zf) / 2 + 0.012, T = C.h + 0.008; { const p = [[C.x1, 0.1, C.z0 + 0.05], [C.x1, C.h - 0.03, C.z0 + 0.05], [C.x1 - 0.03, C.h + 0.001, C.z0 + 0.05], [C.x0 + 0.03, C.h + 0.001, C.z0 + 0.05], [C.x0, C.h - 0.03, C.z0 + 0.05], [C.x0, 0.1, C.z0 + 0.05]]; tube(b, m.navyPipe, p, 0.0032, { bend: 0.03, caps: false, radial: 6, step: 0.025 }); }
-  tube(b, m.navyPipe, [[cx - 0.105, T - 0.004, zm], [cx - 0.07, T + 0.02, zm], [cx - 0.03, T + 0.031, zm], [cx + 0.04, T + 0.031, zm], [cx + 0.075, T + 0.02, zm], [cx + 0.11, T - 0.004, zm]], 0.0095, { smooth: true, seg: 26, radial: 9 });
-  rbox(b, m.black, cx - 0.12, C.h - 0.006, C.z0 + 0.016, cx + 0.12, C.h + 0.016, C.z0 + 0.046, 0.009);
+  { const x0 = 0.918, x1 = 1.112, zg = 0.166, wide = u => 0.0185 + 0.066 * Math.pow(Math.abs(u * 2 - 1), 3.2), high = u => T - 0.0035 + 0.036 * Math.pow(Math.max(0, 1 - Math.pow(Math.abs(u * 2 - 1), 2.4)), 0.8), on = (u, v) => [x0 + (x1 - x0) * u, high(u) + 0.002 * (1 - (v * 2 - 1) ** 2), zg + (v - 0.5) * wide(u)];
+    shell(b, m.navy, (s, t) => on(s, t), 0.0055, 34, 8, { rim: 0.05, uv: [0.04, 0.04] }); for (const v of [0, 1]) tube(b, m.navyPipe, Array.from({ length: 25 }, (_, k) => { const p = on(k / 24, v); p[1] += 0.0006; return p; }), 0.0026, { smooth: true, caps: false, radial: 6 });
+    for (const z of [0.122, 0.21]) tube(b, m.navyPipe, [[0.86, T - 0.0066, z], [0.93, T - 0.0036, z], [1.03, T - 0.0024, z], [1.13, T - 0.0036, z], [1.185, T - 0.006, z]], 0.0021, { smooth: true, caps: false, radial: 6 });
+    /* the lid over the pull handle, a little proud, its zip in a long U and the zip's tab */
+    soft(b, m.navy, 0.845, C.h - 0.012, 0.0585, 1.1, C.h + 0.0085, 0.0985, { r: 0.0085, step: 0.02, ny: 3, uv: [0.04, 0.04], fn: (x, y, z) => [x, y - 0.011 * Math.max(0, -z / 0.02) ** 2.5, z] });
+    tube(b, m.zip, [[0.828, T - 0.0165, 0.058], [0.86, T - 0.0085, 0.074], [0.9, T - 0.0025, 0.0925], [0.956, T - 0.001, 0.101], [1.03, T - 0.0008, 0.102], [1.078, T - 0.001, 0.1], [1.102, T - 0.002, 0.091], [1.108, T - 0.005, 0.076], [1.1, T - 0.0105, 0.0635], [1.05, T - 0.015, 0.057], [0.95, T - 0.016, 0.056], [0.86, T - 0.0165, 0.0565]], 0.0034, { smooth: true, seg: 70, radial: 7 });
+    rbox(b, m.steelDull, 1.074, T + 0.0005, 0.1, 1.098, T + 0.004, 0.1075, 0.0015, { ry: 24 });
+    /* the zips along the front edge by which it can be let out */
+    for (const [z, y, r] of [[0.2765, T - 0.0062, 0.0036], [0.2875, T - 0.0104, 0.0041], [0.2985, T - 0.0172, 0.0044]]) tube(b, m.zip, [[C.x0 + 0.045, y - 0.012, z], [C.x0 + 0.1, y, z], [C.x1 - 0.1, y, z], [C.x1 - 0.045, y - 0.012, z]], r, { smooth: true, caps: false, radial: 6, seg: 40 }); }
   for (const x of [C.x0 + 0.06, C.x1 - 0.06]) for (const z of [C.z0 + 0.05, zf - 0.05]) { rbox(b, m.black, x - 0.024, 0.04, z - 0.024, x + 0.024, y0 + 0.012, z + 0.024, 0.008); b.cyl(m.black, x - 0.011, 0.021, z, 0.021, 0.022, { rz: -90, seg: 14 }); }
   /* the label; the airline's paper: a loop close round the grip, its two ends stuck together standing up behind it */
-  rbox(b, m.tagWhite, 0.876, T - 0.002, 0.208, 0.932, T + 0.0035, 0.242, 0.001, { ry: -9 }); card(b, m.packLabel, 0.03, 0.0022, 0.9, T + 0.0042, 0.222, { rx: -90, ry: 9 }); card(b, m.packLabel, 0.036, 0.0022, 0.902, T + 0.0042, 0.23, { rx: -90, ry: 9 });
-  cloth(b, m.tagWhite, (s, t) => { const a = s * Math.PI * 1.9 - 0.9; return [0.926 + t * 0.05 + 0.004 * Math.sin(a), T + 0.028 + Math.sin(a) * 0.018, zm + Math.cos(a) * 0.017]; }, 22, 2);
-  cloth(b, m.tagWhite, (s, t) => [0.962 + t * 0.05 + 0.012 * s, T + 0.034 + s * 0.042, zm - 0.016 - s * 0.034 + 0.006 * Math.sin(s * 5)], 8, 2); cloth(b, m.tagWhite, (s, t) => [0.965 + t * 0.045 + 0.004 * s, T + 0.032 + s * 0.036, zm - 0.022 - s * 0.04], 6, 2);
+  rbox(b, m.tagWhite, 0.904, T - 0.0035, 0.2285, 0.965, T + 0.0005, 0.2605, 0.001, { ry: -6 }); b.push(0.9345, T + 0.0009, 0.2445, 6); card(b, m.prints, 0.052, 0.02, 0, 0, 0.002, { rx: -90, atlas: PRINTS.bars }); b.pop();
+  rbox(b, m.tagRed, 0.825, T - 0.0055, 0.1495, 0.855, T - 0.0018, 0.1735, 0.0012); for (const [x, l] of [[0.833, 0.014], [0.84, 0.016], [0.847, 0.012]]) b.box(m.tagWhite, x - 0.0018, T - 0.0019, 0.1615 - l / 2, x + 0.0018, T - 0.0013, 0.1615 + l / 2, { cast: false });
+  { const print = { atlas: PRINTS.bars }, gx = 1.012, gz = 0.166, gy = T + 0.0305;                          // (once and a half round the grip, then out to the front, flat, a hand's breadth)
+    cloth(b, m.tagWhite, (s, t) => { const a = -2.4 + s * 6.6, r = 0.0145 + 0.0055 * s; return [gx + t * 0.052 + 0.003 * Math.sin(a * 1.3), gy + Math.sin(a) * r * 0.86, gz + Math.cos(a) * r]; }, 34, 2);
+    const tail = (s, t) => [gx + 0.004 + t * 0.052 + 0.014 * s, gy + 0.017 + 0.012 * Math.sin(s * 2.1) + 0.012 * t - 0.004 * s, gz - 0.012 + s * 0.086 + 0.004 * Math.sin(t * 3)];
+    cloth(b, m.prints, tail, 12, 3, { ...print }); cloth(b, m.tagWhite, (s, t) => { const p = tail(s, t); p[1] -= 0.0007; return p; }, 12, 3); }
   /* the ribbon, the strap */
   cloth(b, m.tagRed, (s, t) => { const a = s * Math.PI; return [1.138 + s * 0.042 + 0.004 * t, T - 0.004 + Math.sin(a) * 0.03 * (1 - 0.3 * t), 0.15 + t * 0.03 + 0.008 * Math.cos(a)]; }, 14, 2); cloth(b, m.tagWhite, (s, t) => [1.136 + s * 0.036, T + 0.002 + 0.006 * Math.sin(s * 3.1), 0.176 + t * 0.012], 6, 1);
   cloth(b, m.tagRed, (s, t) => [C.x1 + 0.004 + 0.016 * s * s + 0.004 * Math.sin(s * 5), 0.765 - s * 0.185, 0.095 - 0.02 * s + (t - 0.5) * (0.012 + 0.016 * s)], 14, 2);
@@ -90,13 +105,13 @@ function suitcase(b, m) {
 
 /* the black stand in the corner by the curtain, measured in the same pictures: a board of it shut in front (a small hole by its right edge), under that an open place with two
    books lying in it, shut again below; on top a black hard case with round corners, its two halves met in a beige zip, a gold cord over it, and a blue pouch behind */
-function stand(b, m) {
+function stand(b, m, full) {
   const { x0, x1, z0, z1, h } = STAND, t = 0.016;
   for (const x of [x0, x1 - t]) rbox(b, m.blackBoard, x, 0, z0, x + t, h, z1, 0.0015);
   b.box(m.blackBoard, x0 + t, 0, z0, x1 - t, h - t, z0 + 0.008); rbox(b, m.blackBoard, x0, h - t, z0, x1, h, z1, 0.0015);
   rbox(b, m.blackBoard, x0 + 0.002, 0.599, z1 - t, x1 - 0.002, h - 0.001, z1 + 0.001, 0.0015); b.cyl(m.dark, 3.12, 0.672, z1 + 0.0005, 0.0045, 0.0014, { rx: 90, seg: 14, cast: false }); b.cyl(m.greyMetal, 3.12, 0.672, z1 + 0.0012, 0.0024, 0.0009, { rx: 90, seg: 10, cast: false });
   rbox(b, m.blackBoard, x0 + t, 0.471, z0 + 0.008, x1 - t, 0.511, z1 - 0.002, 0.0015); rbox(b, m.blackBoard, x0 + 0.002, 0.03, z1 - t, x1 - 0.002, 0.47, z1 + 0.001, 0.0015);
-  b.solid(x0, 0, z0, x1, h, z1);
+  b.solid(x0, 0, z0, x1, h, z1); if (!full) return;                                       // (the evening he came there was nothing on it: IMG_4522, IMG_4526)
   for (const [xa, za, y, th, ry, cover] of [[3.041, 0.156, 0.511, 0.015, 1, m.bookBlue], [3.035, 0.158, 0.5265, 0.0185, -1.5, m.bookCover]]) { b.push(xa, y, za, ry); rbox(b, m.pages, 0.002, 0.0012, 0.002, 0.13, th - 0.0012, 0.14, 0.0008); rbox(b, cover, 0, th - 0.0014, 0, 0.132, th, 0.143, 0.0005); rbox(b, m.pages, 0, 0, 0, 0.132, 0.0013, 0.143, 0.0005); rbox(b, m.pages, 0, 0, 0.1412, 0.132, th, 0.143, 0.0006); b.pop(); }
   const half = (y0, y1) => slab(b, m.caseBlack, round4(2.905, 0.035, 3.157, 0.31, 0.034), y0, y1, { bevel: 0.0085, bseg: 3 });
   half(h, h + 0.0145); half(h + 0.0265, h + 0.052); slab(b, m.beige, round4(2.9065, 0.0365, 3.1555, 0.3085, 0.033), h + 0.0135, h + 0.0275, { bevel: 0.002 });
@@ -162,8 +177,8 @@ function table(b, m) {
 
 /* the bin under the table: black, straight-sided and a little wider at its head, two rings to carry it by, its bag turned down
    over the rim in small creases (IMG_4538, IMG_4539) */
-function bin(b, m) {
-  const [x, z] = BIN, r0 = 0.082, r1 = 0.097, h = 0.243;
+function bin(b, m, [x, z]) {
+  const r0 = 0.082, r1 = 0.097, h = 0.243;
   lathe(b, m.black, [[0.001, 0.0], [r0 - 0.006, 0.0], [r0, 0.006], [r1, h], [r1 - 0.004, h], [r0 - 0.005, 0.012], [0.001, 0.012]], x, 0, z, { seg: 40 });
   /* its two rings to carry it by, one on each side, thin and pale, each hanging from a lug under the rim (IMG_4532 has one, IMG_4539 the other) */
   for (const s of [-1, 1]) { const dx = 0.66 * s, dz = 0.751 * s, R = r1 - 0.003, p = []; for (let j = 0; j < 20; j++) { const t = j / 20 * Math.PI * 2, u = Math.sin(t) * 0.032; p.push([x + dx * (R + 0.006 - 0.1 * (0.032 - 0.032 * Math.cos(t)) * 0.4) - dz * u, 0.176 + Math.cos(t) * 0.032, z + dz * (R + 0.006 - 0.1 * (0.032 - 0.032 * Math.cos(t)) * 0.4) + dx * u]); } tube(b, m.ringGrey, p, 0.0022, { smooth: true, closed: true, seg: 48, radial: 7 }); b.sphere(m.black, x + dx * (R + 0.003), 0.209, z + dz * (R + 0.003), 0.0085, { seg: 10 }); }
@@ -187,8 +202,8 @@ function monobloc(b, m, C) {
   b.push(C.x, 0, C.z, C.h);
   const Q = m.plastic, sy = 0.43, re = 0.02, pw = (v, e) => Math.sign(v) * Math.pow(Math.abs(v), e);
   b.solid(-0.245, 0, -0.225, 0.245, 0.77, 0.27);
-  /* the seat's edge, seen from above: wide at its front and drawn in towards its back by nearly half, its corners round, its rear side bowed out a little (the legs' places read off IMG_4538 and IMG_4539); by its length, from the middle of the rear round by the left */
-  const ring = [], N = 480; for (let k = 0; k <= N; k++) { const a = Math.PI / 2 + k / N * Math.PI * 2, c = pw(Math.cos(a), 0.22), q = pw(Math.sin(a), 0.22), z = q > 0 ? q * 0.186 + 0.01 * (1 - c * c) : q * 0.213; ring.push([c * (0.175 - 0.39 * Math.max(-0.2, Math.min(0.186, z))), z]); }
+  /* the seat's edge, seen from above: wider at its front than at its back by a third, its corners round, its rear side bowed out a little (its front seen from before it in IMG_4521 and IMG_4526: 38 cm; the rear legs in IMG_4538); by its length, from the middle of the rear round by the left */
+  const ring = [], N = 480; for (let k = 0; k <= N; k++) { const a = Math.PI / 2 + k / N * Math.PI * 2, c = pw(Math.cos(a), 0.22), q = pw(Math.sin(a), 0.22), z = q > 0 ? q * 0.186 + 0.01 * (1 - c * c) : q * 0.213; ring.push([c * (0.163 - 0.147 * Math.max(-0.2, Math.min(0.186, z))), z]); }
   const len = [0]; for (let k = 1; k <= N; k++) len.push(len[k - 1] + Math.hypot(ring[k][0] - ring[k - 1][0], ring[k][1] - ring[k - 1][1])); const L = len[N];
   const edge = s => { let d = ((s % 1) + 1) % 1 * L, i = 0, j = N; while (j - i > 1) { const h = (i + j) >> 1; if (len[h] <= d) i = h; else j = h; } const f = (d - len[i]) / Math.max(1e-9, len[j] - len[i]), p = ring[i], q = ring[j], tx = q[0] - p[0], tz = q[1] - p[1], n = Math.hypot(tx, tz) || 1; return [p[0] + tx * f, p[1] + tz * f, tz / n, -tx / n]; };
   const corner = [[-1, 1], [-1, -1], [1, -1], [1, 1]].map(([x, z]) => { let best = 0, most = -9; for (let k = 0; k <= N; k++) { const v = ring[k][0] * x / 0.2 + ring[k][1] * z / 0.2; if (v > most) { most = v; best = len[k] / L; } } return best; });
@@ -202,6 +217,12 @@ function monobloc(b, m, C) {
   /* the seat: hollowed, a low rim before its edge, round over it into the skirt */
   const seat = (u, t) => { const [x, z, nx, nz] = edge(u), f = 1 - re / 0.2; if (t < 0.76) { const k = 0.02 + (f - 0.02) * t / 0.76, r = k / f; return [x * k, sy - 0.02 * (1 - r ** 2.6) + 0.0025 * Math.exp(-(((r - 0.93) / 0.05) ** 2)) - 0.012 * Math.max(0, -z * k / 0.2 - 0.62) ** 1.4, z * k]; } const a = (t - 0.76) / 0.24 * Math.PI / 2, y = sy - 0.012 * Math.max(0, -z * f / 0.2 - 0.62) ** 1.4 * (1 - (t - 0.76) / 0.24); return [x * f + (x - x * f) * Math.sin(a), y - re * (1 - Math.cos(a)), z * f + (z - z * f) * Math.sin(a)]; };
   cloth(b, Q, seat, 96, 25, { flip: true }); b.cyl(Q, 0, sy - 0.0212, 0, 0.006, 0.0012, { seg: 10 });
+  /* five rows of five square holes in it, a raised lip round each; on the skirt before it the maker's plate (IMG_4521, IMG_4526) */
+  for (let i = -2; i <= 2; i++) for (let j = 0; j < 5; j++) {
+    const z = -0.15 + j * 0.046, x = i * (0.0505 - 0.0022 * j), r = Math.min(1, Math.hypot(Math.abs(x) / (0.163 - 0.147 * z), Math.abs(z) / 0.2) / 0.9), y = sy - 0.02 * (1 - r ** 2.6), e = 0.0062;
+    b.box(m.dark, x - e, y - 0.001, z - e, x + e, y + 0.0006, z + e, { cast: false }); for (const [a, c, w, d] of [[0, -e - 0.0007, e + 0.0014, 0.0007], [0, e + 0.0007, e + 0.0014, 0.0007], [-e - 0.0007, 0, 0.0007, e], [e + 0.0007, 0, 0.0007, e]]) b.box(Q, x + a - w, y - 0.002, z + c - d, x + a + w, y + 0.0016, z + c + d, { cast: false });
+  }
+  rbox(b, Q, 0.018, sy - 0.066, -0.2175, 0.074, sy - 0.05, -0.2135, 0.0015, { cast: false });
   /* the back on its curve: x across, y up; the arch between two bows, the splat */
   /* (at its foot it is bent round the seat's rear corners, so that each post stands on the seat's side; its crest curls back: IMG_4532) */
   const bow = (x, y) => { const k = (y - 0.41) / 0.362, low = Math.max(0, 1 - (y - 0.41) / 0.2), h = x / (0.2 * (1 - 0.3 * Math.pow(low, 1.4))); return [x, y, 0.19 + 0.088 * k - (0.026 + 0.03 * k + 0.044 * Math.pow(low, 1.3)) * h * h + 0.034 * Math.max(0, (y - 0.7) / 0.07) ** 2.2]; };

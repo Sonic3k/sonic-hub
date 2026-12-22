@@ -1,0 +1,31 @@
+/* The studio in the four stretches of his stay between which it looked otherwise (meta.js: `phases`): where what was moved about stood in each, and what was there. Data only; the things
+   are made elsewhere (furniture.js, tech.js, life.js, kitchen.js, linen.js), each asked for by the phase it is in.
+
+     toi-dau   the evening he came, 19/11/2020, 18:58 to 19:01: IMG_4521, 4522, 4523, 4526, 4527 (their cameras are known: every place below was fitted to three or four of them)
+     ngay-dau  the first days: the morning of 22/11 (IMG_4537 to IMG_4539), 20/11 (IMG_4532), 21/11 (IMG_4535), 23/11 (IMG_4547 to IMG_4549)
+     nam-moi   December and January: 6/12 (IMG_4599), 12/12 (IMG_4609), 21/12 (IMG_4640 to IMG_4648), 18/1 (IMG_4816), 27/1 (IMG_4824). No picture shows the whole room in them:
+               what they do not show stands as in the first days
+     cuoi      the last weeks: 28/1 (IMG_5007), 25 and 26/2 (IMG_5050, IMG_5056), 3/3 (IMG_2815), 4/3 (IMG_5116 to IMG_5124)
+
+   A chair: { x, z, h }, h the way the builder turns (at 0 its front looks to the window). */
+import { MONO, FOLD, CHAIR, BIN, CASE } from './plan.js';
+
+const days = {
+  mono: MONO, fold: FOLD, chair: CHAIR, bin: BIN, case: { x: (CASE.x0 + CASE.x1) / 2, z: (CASE.z0 + CASE.z1) / 2, h: 0 },
+  pack: { x: 2.92, z: 2.23, h: 258 }, desk: 'full', table: 'first', food: 'lunch',
+  leaf: true, ajar: false, lamp: true, plugged: true, stand: true, laptopBag: true, washing: false, bed: 'slept',
+};
+export const PHASE = {
+  /* (the chair of silver tubes stands before the bed, its back to it; the other folding chair open by the right wall beyond the table, and against its seat his suitcase, just set down; the
+     leaf of the counter hanging; the door behind him still ajar; the lamp over the bed not lit, the air conditioner's plug out of its socket; nothing yet on the black stand) */
+  'toi-dau': {
+    ...days, mono: { x: 2.872, z: 2.677, h: 174 }, fold: { x: 2.87, z: 3.791, h: 269.6 }, chair: { x: 0.938, z: 2.389, h: 186.8 }, bin: [2.81, 3.05], pack: { x: 2.762, z: 2.2, h: 15.4, straps: true }, case: { x: 2.952, z: 4.322, h: -79.4 },
+    desk: 'bare', table: 'bare', food: null, leaf: false, ajar: true, lamp: false, plugged: false, stand: false, laptopBag: false, bed: 'made',
+  },
+  'ngay-dau': days,
+  'nam-moi': { ...days, table: 'winter', food: 'quesadilla' },
+  /* (the places of the chairs, the bin and the pack: out of IMG_2815, by its own camera; what it does not show stands as in the first days) */
+  'cuoi': { ...days, mono: { x: 2.947, z: 2.666, h: 186 }, fold: { x: 2.38, z: 3.1, h: 93 }, bin: [2.935, 3.553], table: 'late', desk: 'late', food: 'congee', washing: true, bed: 'pale' },
+};
+/** the phase a place is built in when nobody says which (the tools, a world that has no days) */
+export const FIRST = 'ngay-dau';

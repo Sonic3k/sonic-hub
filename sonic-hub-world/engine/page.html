@@ -65,7 +65,16 @@ button { cursor: pointer; }
 #year::-moz-range-thumb { width: 16px; height: 22px; background: var(--ink); border: 0; border-radius: 0; }
 #ticks { display: flex; justify-content: space-between; font-size: 10px; color: var(--text2); font-variant-numeric: tabular-nums; margin: -3px 2px 0; }
 #ticks span { cursor: pointer; padding: 5px 5px 4px; margin: -5px -5px -4px; }
+/* the phases of its days, in place of the years */
+#phase-of { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; margin: 0 0 5px; font-size: 12px; color: var(--text2); white-space: nowrap; }
+#years #phase-out { font-size: 16px; overflow: hidden; text-overflow: ellipsis; }
+#phases { display: flex; margin-bottom: 3px; }
+#phases button { flex: 1 1 0; min-width: 0; min-height: 32px; padding: 0 4px; border: 1px solid var(--rule); background: var(--wash); font-size: 13px; font-weight: 600; color: var(--text2); font-variant-numeric: tabular-nums; white-space: nowrap; }
+#phases button + button { border-left: 0; }
+#phases button[aria-pressed="true"] { background: var(--ink); border-color: var(--ink); color: var(--on); }
+#hours button[aria-disabled="true"] { opacity: .5; }
 @media (pointer: coarse) {
+  #phases button { min-height: 40px; }
   #looks button { min-height: 40px; }
   #year { height: 34px; }
   #year::-webkit-slider-thumb { width: 24px; height: 28px; margin-top: -13px; }
@@ -86,6 +95,7 @@ button { cursor: pointer; }
 #go-sheet h3 { margin: 12px 0 6px; font-size: 13px; font-weight: 600; color: var(--text2); }
 #go-years { display: flex; flex-wrap: wrap; gap: 6px; }
 #go-years button { min-height: 44px; min-width: 60px; padding: 0 10px; border: 1px solid var(--rule); background: var(--wash); font-weight: 600; font-variant-numeric: tabular-nums; }
+#go-years small { display: block; font-weight: 400; font-size: 11px; opacity: .85; }
 #go-years button[aria-pressed="true"] { background: var(--ink); border-color: var(--ink); color: var(--on); }
 #go-links { display: flex; flex-direction: column; gap: 6px; margin-top: 12px; }
 #go-links a { display: flex; align-items: center; min-height: 44px; padding: 0 12px; border: 1px solid var(--rule); background: var(--wash); color: var(--text); font-weight: 600; text-decoration: none; }

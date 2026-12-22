@@ -7,10 +7,11 @@
    the plastic chair (IMG_4532). Numbers from plan.js. */
 import * as THREE from 'three';
 import * as P from './plan.js';
-import { Builder } from '../../engine/kit.js';
+import { Builder, part } from '../../engine/kit.js';
 import { M } from '../../engine/tex.js';
 import { rbox, soft, tube, ribbon, lathe, cloth, waves, card, slab, plate } from './shapes.js';
 import { PRINTS, SCREENS } from './tech.js';
+import { mask, smoothie, papers, deskLate, socks, floorLate, counterLate, bedLate } from './moments.js';
 import { washingMats } from './cloths.js';
 
 const { W, ROD, DESK, MONO, WASHING } = P;
@@ -67,12 +68,13 @@ function packGrey(b, m) {
 
 /* the other: grey-green, taller than it is wide, in upright panels with their seams bound: a black wedge let into the middle of its front, a round black pocket low
    on it, black zips up both sides and over its head, mesh at its sides, the airline's paper tag round its handle (IMG_2815, IMG_4532) */
-function packGreen(b, m) {
-  b.push(2.92, 0, 2.23, 258);
+function packGreen(b, m, at) {
+  b.push(at.x, 0, at.z, at.h);
   /* (its two bodies are remembered as they are laid down, so that what is sewn on them can be set on their very skin: `f`) */
   const skin = [], own = b.geo; b.geo = (mat, g, o) => { skin.push((g.index ? g.toNonIndexed() : g).attributes.position.array.slice()); return own.call(b, mat, g, o); };
-  soft(b, m.packB, -0.15, 0.004, -0.09, 0.15, 0.44, 0.09, { r: 0.075, bulge: 0.06, crown: 0.025, lean: [0, 0.05], step: 0.04, wobble: 0.007, seed: 31, uv: [0.05, 0.05], fn: (x, y, z) => [x * (1 - 0.2 * Math.max(0, y / 0.22) ** 2), y, z] });
-  soft(b, m.packB, -0.115, 0.02, -0.15, 0.115, 0.27, -0.06, { r: 0.045, pinch: 0.28, lean: [0, 0.035], step: 0.035, wobble: 0.004, seed: 32, uv: [0.05, 0.05] });
+  const lean = at.straps ? -0.6 : 1;          // (against the desk's end behind it, or away from it)
+  soft(b, m.packB, -0.15, 0.004, -0.09, 0.15, 0.44, 0.09, { r: 0.075, bulge: 0.06, crown: 0.025, lean: [0, 0.05 * lean], step: 0.04, wobble: 0.007, seed: 31, uv: [0.05, 0.05], fn: (x, y, z) => [x * (1 - 0.2 * Math.max(0, y / 0.22) ** 2), y, z] });
+  soft(b, m.packB, -0.115, 0.02, -0.15, 0.115, 0.27, -0.06, { r: 0.045, pinch: 0.28, lean: [0, 0.035 * lean], step: 0.035, wobble: 0.004, seed: 32, uv: [0.05, 0.05] });
   delete b.geo;
   const f = (x, y, up = 0) => { let z = 9; for (const p of skin) for (let i = 0; i < p.length; i += 9) { const ax = p[i] - x, ay = p[i + 1] - y, bx = p[i + 3] - x, by = p[i + 4] - y, cx = p[i + 6] - x, cy = p[i + 7] - y, u = bx * cy - by * cx, v = cx * ay - cy * ax, w = ax * by - ay * bx, d = u + v + w; if (Math.abs(d) < 1e-12 || u / d < 0 || v / d < 0 || w / d < 0) continue; z = Math.min(z, (p[i + 2] * u + p[i + 5] * v + p[i + 8] * w) / d); } return [x, y, (z > 8 ? 0 : z) - up]; };
   const line = (mat, r, up, pts) => { const c = new THREE.CatmullRomCurve3(pts.map(([x, y]) => new THREE.Vector3(x, y, 0)), false, 'centripetal'), q = []; for (let k = 0; k <= 30; k++) { const v = c.getPoint(k / 30); q.push(f(v.x, v.y, up)); } tube(b, mat, q, r, { smooth: true, radial: 6, seg: 60 }); };
@@ -88,18 +90,36 @@ function packGreen(b, m) {
   for (const x of [-1, 1]) { soft(b, m.packB, Math.min(x * 0.128, x * 0.168), 0.012, -0.06, Math.max(x * 0.128, x * 0.168), 0.19, 0.07, { r: 0.016, step: 0.03, uv: [0.05, 0.05], wobble: 0.003, seed: 33 + x }); soft(b, m.nylonBlack, Math.min(x * 0.13, x * 0.171), 0.176, -0.063, Math.max(x * 0.13, x * 0.171), 0.196, 0.073, { r: 0.008, step: 0.03, uv: [0.05, 0.05] }); }
   tube(b, m.webbing, [[-0.04, 0.45, 0.045], [-0.025, 0.492, 0.05], [0.025, 0.492, 0.05], [0.04, 0.45, 0.045]], 0.007, { smooth: true, radial: 8 });
   cloth(b, m.tagWhite, (s, t) => { const a = s * 5.2 - 1.2, r = 0.024 + 0.02 * s; return [0.01 + (t - 0.5) * 0.045 - 0.012 * s, 0.49 + Math.sin(a) * r, 0.05 + Math.cos(a) * r]; }, 20, 2); cloth(b, m.tagWhite, (s, t) => [0.03 + s * 0.1, 0.505 - s * s * 0.05 + 0.012 * Math.sin(s * 5), 0.03 - 0.02 * s + (t - 0.5) * 0.045], 9, 2);
-  ribbon(b, m.webbing, [[-0.13, 0.1, 0.09], [-0.17, 0.02, 0.05], [-0.21, 0.005, -0.03], [-0.2, 0.004, -0.12]], 0.024, [0, 1, 0.1], { th: 0.0022 });
-  b.pop(); b.solid(2.78, 0, 2.085, 3.06, 0.44, 2.385);
+  if (!at.straps) ribbon(b, m.webbing, [[-0.13, 0.1, 0.09], [-0.17, 0.02, 0.05], [-0.21, 0.005, -0.03], [-0.2, 0.004, -0.12]], 0.024, [0, 1, 0.1], { th: 0.0022 });
+  else {
+    /* the evening he came it stood with its back to the room (IMG_4521, IMG_4522, IMG_4523): a pad of mesh, two broad slate straps bowed out from it, narrower towards their buckles by the floor */
+    soft(b, m.packSlate, -0.105, 0.05, 0.068, 0.105, 0.36, 0.098, { r: 0.012, lean: [0, -0.024], step: 0.03, uv: [0.05, 0.05], seed: 36, wobble: 0.004 });
+    for (const s of [-1, 1]) {
+      const path = [[s * 0.045, 0.415, 0.052], [s * 0.056, 0.4, 0.094], [s * 0.07, 0.33, 0.126], [s * 0.078, 0.24, 0.143], [s * 0.088, 0.15, 0.152], [s * 0.112, 0.075, 0.158], [s * 0.128, 0.042, 0.159]], out = [s * 0.25, 0.12, 1];
+      ribbon(b, m.packSlate, path, 0.066, out, { th: 0.014, seg: 30 }); const c = new THREE.CatmullRomCurve3(path.map(p => new THREE.Vector3(...p)), false, 'centripetal'), edge = d => Array.from({ length: 16 }, (_, k) => { const p = c.getPointAt(0.06 + 0.9 * k / 15); return [p.x + d, p.y, p.z + 0.0065 - d * s * 0.25]; });
+      for (const d of [-0.031, 0.031]) tube(b, m.webbing, edge(d), 0.0028, { smooth: true, radial: 5, seg: 34 });
+      rbox(b, m.black, s * 0.129 - 0.021, 0.014, 0.146, s * 0.129 + 0.021, 0.046, 0.168, 0.005); rbox(b, m.webbing, s * 0.12 - 0.017, 0.044, 0.1505, s * 0.12 + 0.017, 0.064, 0.166, 0.004);
+    }
+  }
+  b.pop(); const [cx, cz] = [at.x + 0.002, at.z + 0.005]; b.solid(cx - 0.14, 0, cz - 0.15, cx + 0.14, 0.44, cz + 0.15);
+  if (!at.straps) return;
+  /* what hangs from the buckles: a loop each, the loose ends out over the floor, where each was that evening */
+  const web = (pts, up = [0, 1, 0.05]) => ribbon(b, m.webbing, pts, 0.024, up, { th: 0.0022, step: 0.012 });
+  web([[2.592, 0.045, 2.33], [2.566, 0.085, 2.325], [2.554, 0.128, 2.315], [2.572, 0.15, 2.3], [2.6, 0.13, 2.295], [2.612, 0.09, 2.31]], [0.2, 0.1, 1]); web([[2.59, 0.022, 2.335], [2.566, 0.011, 2.37], [2.52, 0.0065, 2.425], [2.468, 0.0085, 2.474], [2.408, 0.006, 2.536]]);
+  web([[2.846, 0.045, 2.392], [2.886, 0.075, 2.41], [2.927, 0.118, 2.42], [2.92, 0.158, 2.405], [2.88, 0.15, 2.39], [2.856, 0.1, 2.388]], [0.1, 0.1, 1]); web([[2.835, 0.02, 2.396], [2.79, 0.009, 2.424], [2.74, 0.006, 2.447], [2.69, 0.0085, 2.46], [2.645, 0.006, 2.474]]);
 }
 
-export function buildLife(b, m, scene, shared) {
+/** now: the phase the room is in (phases.js) */
+export function buildLife(b, m, scene, shared, now) {
   /* ── his washing on the rod (groups of their own: they move), as it hung there on 25 and 26/2/2021 (IMG_5050, IMG_5056): black shorts
      in front of a teal T-shirt, two small things farther along; an empty hanger or two (IMG_5007). By day, on 22/11/2020, there
      was nothing on it (IMG_4537). The clothes themselves are cloth that was let fall (linen.js): they come after ── */
   const white = M.plain('#f2f2ef', 0.4, 0.3), black = M.plain('#1c1c1e', 0.42, 0.2);
-  const on = {}, hangers = Object.entries(WASHING).map(([k, q]) => (on[k] = hung(scene, shared, k === 'b' || k === 'spare' ? black : white, [q.x, ROD.z], 0.034, q.ry * Math.PI / 180)));
+  const on = {}, hangers = Object.entries(now.washing ? WASHING : {}).map(([k, q]) => (on[k] = hung(scene, shared, k === 'b' || k === 'spare' ? black : white, [q.x, ROD.z], 0.034, q.ry * Math.PI / 180)));
 
-  packGrey(b, m); packGreen(b, m);
+  packGrey(b, m); packGreen(b, m, now.pack);
+  if (now.desk === 'bare') { deskBare(b, m); return still(hangers, on); }
+  if (now.desk === 'late') { deskLate(b, m, (x, z) => router(b, m, x, z, true, [[0.067, -0.0455], [0.066, 0.0455]])); socks(b, m, now.mono); floorLate(b, m); counterLate(b, m); bedLate(b, m); return still(hangers, on); }
 
   const dy = DESK.h, lead = (pts, r = 0.0024, c = m.cable) => tube(b, c, pts, r, { smooth: true, step: 0.012, radial: 6 });
   /* ── the carrier bag, measured on IMG_4538 and IMG_4539: thin milky film, as wide as a hand is long, its head drawn over to the left where its two handles stand up
@@ -116,10 +136,7 @@ export function buildLife(b, m, scene, shared) {
     for (const s of [-1, 1]) cloth(b, m.bagMilk, (u, t) => { const h = 1 + 335.6 * t, l = line(h, left), r = line(h, right), e = u * 2 - 1, z = line(h, mid) + s * (line(h, deep) * Math.pow(Math.max(0, 1 - Math.pow(Math.abs(e), 2.7)), 1 / 2.7) + 0.005 * (1 - e * e) * wv(u * 4 + s, t * 4)), k = (z - EYE[2]) / (Z - EYE[2]); return [EYE[0] + (X0 + (l + (r - l) * u) / 1000 - EYE[0]) * k, Math.max(dy + 0.001, EYE[1] + (Y0 + h / 1000 - EYE[1]) * k), z]; }, 28, 38, { flip: s > 0, uvAt: (u, t) => { const h = 1 + 335.6 * t, l = line(h, left), r = line(h, right); return [(l + (r - l) * u) / 250, h / 345]; } }); }
   /* ── the packet, yellow, lying on the router's end, puffed and torn open; the router: black, finned, its two flat aerials ── */
   soft(b, m.prints2, 2.992, dy + 0.022, 1.45, 3.162, dy + 0.044, 1.57, { r: 0.006, pinch: 0.75, wobble: 0.011, seed: 8, ry: 9, step: 0.011, ny: 4, rx: 27, atlas: PRINTS.snack });
-  const rx = 3.062, rz = 1.345;
-  rbox(b, m.black, rx - 0.078, dy + 0.004, rz - 0.055, rx + 0.075, dy + 0.034, rz + 0.055, 0.006); for (let k = 0; k < 15; k++) b.box(m.blackPlastic, rx - 0.068 + k * 0.0095, dy + 0.034, rz + 0.012, rx - 0.064 + k * 0.0095, dy + 0.037, rz + 0.052, { cast: false });
-  card(b, m.screens, 0.06, 0.007, rx - 0.0755, dy + 0.018, rz, { ry: -90, atlas: SCREENS.router });
-  for (const [x, z] of [[3.126, 1.31], [3.111, 1.43]]) { b.cyl(m.dark, x, dy + 0.012, z, 0.006, 0.02, { seg: 10 }); plate(b, m.dark, [[x - 0.007, dy + 0.024], [x + 0.007, dy + 0.024], [x + 0.0072, dy + 0.181], [x - 0.0072, dy + 0.189]], 'z', z - 0.0035, z + 0.0035, { bevel: 0.0012 }); }          // (both seen in IMG_4538, one behind the other)
+  router(b, m, 3.062, 1.345);
   /* ── the bottle: clear, ribbed, its label blue and white with a mountain, a blue cap; half full ── */
   const wx = 3.105, wz = 1.02;
   lathe(b, m.bottle, [[0.001, 0.002], [0.024, 0.0], [0.0285, 0.006], [0.0298, 0.02], [0.028, 0.026], [0.0298, 0.033], [0.028, 0.04], [0.0298, 0.047], [0.0298, 0.054], [0.028, 0.061], [0.0298, 0.068], [0.0298, 0.09], [0.0285, 0.094], [0.0285, 0.136], [0.0298, 0.14], [0.027, 0.15], [0.018, 0.162], [0.0128, 0.167], [0.0128, 0.176]], wx, dy, wz, { seg: 30, cast: false });
@@ -154,16 +171,42 @@ export function buildLife(b, m, scene, shared) {
   /* ── on the plastic chair's seat a heap of black lead, its plug ── */
   { const p = [], cx = MONO.x + 0.01, cz = MONO.z + 0.03; for (let k = 0; k <= 64; k++) { const a = k / 64 * Math.PI * 2 * 3.6 + 0.4, r = 0.062 + 0.018 * Math.sin(k * 0.83) + 0.008 * Math.sin(k * 2.1); p.push([cx + Math.cos(a) * r * 1.3 + 0.016 * Math.sin(k * 0.31), 0.4185 + 0.036 * Math.abs(Math.sin(k * 0.77)) * (0.4 + 0.6 * (k / 64)) + 0.02 * r * r * 40, cz + Math.sin(a) * r * 0.85]); } tube(b, m.cable, p, 0.0046, { smooth: true, seg: 330, radial: 7 }); rbox(b, m.dark, cx - 0.045, 0.415, cz - 0.03, cx + 0.03, 0.443, cz + 0.025, 0.005, { ry: 30 }); }
 
-  /* the washing stirs: a slow swing of a degree or two each, out of step */
+  /* the first Saturday evening, a cup of mango smoothie on the counter's leaf; before Christmas, his papers */
+  const cup = now.table === 'first' && part(scene, null, q => smoothie(q, m), 'at night'); if (now.table === 'winter') papers(b, m, now.fold);
+  return { ...still(hangers, on), setHour(id) { if (cup) cup.visible = id === 'toi'; } };
+}
+
+/** the washing: its clothes, when they have come (linen.js), and how it stirs: a slow swing of a degree or two each, out of step */
+function still(hangers, on) {
   let t = 0;
   return {
-    /** the clothes, when they have come (linen.js: two faces each), on their hangers; `folds`: the small folds of what has dried (the top sheet's) */
-    dress(w, folds) { const mats = washingMats(folds); for (const [k, gs] of Object.entries(w)) gs.forEach((g, i) => { const q = new THREE.Mesh(g, mats[k][i]); q.name = 'washing'; Object.assign(q.userData, g.userData); q.castShadow = q.receiveShadow = true; on[k].add(q); }); },
-    hangers,
-    setHour(id) { for (const h of hangers) h.visible = id !== 'sang'; },
+    /** the clothes (two faces each) on their hangers; `folds`: the small folds of what has dried (the top sheet's) */
+    dress(w, folds) { if (!hangers.length) return; const mats = washingMats(folds); for (const [k, gs] of Object.entries(w)) gs.forEach((g, i) => { const q = new THREE.Mesh(g, mats[k][i]); q.name = 'washing'; Object.assign(q.userData, g.userData); q.castShadow = q.receiveShadow = true; on[k].add(q); }); },
     animate(dt) {
       t += Math.min(dt, 0.1);
       hangers.forEach((g, i) => { const k = i < 2 ? 0 : i, a = k ? 1 : 0.4; g.rotation.z = a * (0.014 * Math.sin(t * 0.9 + k * 1.7) + 0.005 * Math.sin(t * 2.3 + k)); g.rotation.x = a * 0.014 * Math.sin(t * 0.7 + k * 2.1); });          // (shorts and shirt lean on each other and on the pane: they stir together, and little)
     },
   };
+}
+
+/** the router: black, finned, its lights along one side, two flat aerials; turned as it stood (its middle at x, z) */
+function router(b, m, x, z, turned, up = [[0.08, 0.058], [0.087, -0.052]]) {
+  const y = DESK.h; b.push(x, y, z, turned ? 90 : 0);
+  rbox(b, m.black, -0.078, 0.004, -0.055, 0.075, 0.034, 0.055, 0.006); for (let k = 0; k < 15; k++) b.box(m.blackPlastic, -0.068 + k * 0.0095, 0.034, 0.012, -0.064 + k * 0.0095, 0.037, 0.052, { cast: false });
+  if (!turned) card(b, m.screens, 0.06, 0.007, -0.0755, 0.018, 0, { ry: -90, atlas: SCREENS.router }); b.pop();
+  for (const [ax, az] of turned ? up.map(([u, v]) => [x + u, z + v]) : [[x + 0.064, z - 0.035], [x + 0.049, z + 0.085]]) { b.cyl(m.dark, ax, y + 0.012, az, 0.006, 0.02, { seg: 10 }); plate(b, m.dark, [[ax - 0.007, y + 0.024], [ax + 0.007, y + 0.024], [ax + 0.0072, y + 0.181], [ax - 0.0072, y + 0.189]], 'z', az - 0.0035, az + 0.0035, { bevel: 0.0012 }); }          // (both seen in IMG_4538, one behind the other)
+}
+
+/* the white desk the evening he came (IMG_4522, IMG_4526, IMG_4527): the flat's own router, a round white button on its front, a remote control and the end of another behind it; his mask, just taken off,
+   lying aslant before it; by the wall the black block of an adapter, at the near end a white strip of sockets, their leads down behind */
+function deskBare(b, m) {
+  const y = DESK.h, lead = (pts, r = 0.0024, c = m.cable) => tube(b, c, pts, r, { smooth: true, step: 0.012, radial: 6 });
+  router(b, m, 3.042, 1.432, true); b.cyl(m.leadWhite, 3.0925, y + 0.0185, 1.5095, 0.0085, 0.004, { rx: 90, seg: 18, cast: false }); for (let k = 0; k < 8; k++) b.box(m.blackPlastic, 2.99, y + 0.0075 + k * 0.0032, 1.5085, 3.078, y + 0.0088 + k * 0.0032, 1.5108, { cast: false });
+  b.push(3.082, y, 1.147, -5); rbox(b, m.black, -0.083, 0.002, -0.022, 0.083, 0.018, 0.022, 0.006, { seg: 3 }); for (let i = 0; i < 11; i++) for (let j = 0; j < 3; j++) if ((i * 7 + j * 5) % 9) rbox(b, (i + j) % 4 ? m.greyMetal : m.leadWhite, -0.071 + i * 0.0128, 0.0175, -0.013 + j * 0.0105, -0.0645 + i * 0.0128, 0.0196, -0.008 + j * 0.0105, 0.0009, { cast: false }); b.pop();
+  b.push(3.162, y, 1.246, 82); rbox(b, m.black, -0.045, 0.002, -0.02, 0.05, 0.016, 0.02, 0.006, { seg: 3 }); b.pop();
+  /* the mask: two pleats, its far end up on the router's edge, a soft wire over its nose, a loop at each end */
+  mask(b, m, y, [2.935, 1.488], [3.043, 1.812], m.maskBlue, (u, v) => 0.006 + 0.026 * Math.sin(Math.PI * Math.min(1, Math.max(0, u * 0.9 + 0.08))) * (0.75 + 0.25 * Math.cos(v * 40)) + 0.004 * Math.sin(u * 9 + 1));
+  /* the adapter and the strip, the leads */
+  rbox(b, m.black, 3.108, y, 1.772, 3.172, y + 0.034, 1.886, 0.006, { seg: 3, ry: 3 }); rbox(b, m.leadWhite, 3.046, y, 1.956, 3.142, y + 0.028, 2.0, 0.004, { ry: -4 }); for (const x of [3.066, 3.094, 3.122]) for (const z of [1.971, 1.984]) b.box(m.dark, x - 0.0032, y + 0.0278, z - 0.0008, x + 0.0032, y + 0.0284, z + 0.0008, { cast: false });
+  lead([[3.09, y + 0.014, 1.36], [3.13, y + 0.012, 1.4], [3.16, y + 0.004, 1.52], [3.178, y + 0.004, 1.66], [3.16, y + 0.012, 1.77]]); lead([[3.1, y + 0.012, 1.505], [3.145, y + 0.006, 1.58], [3.176, y + 0.004, 1.7], [3.182, y + 0.004, 1.92], [3.186, y + 0.02, 2.036], [3.19, y - 0.1, 2.05], [3.19, 0.34, 2.12]]); lead([[3.142, y + 0.014, 1.98], [3.17, y + 0.02, 1.99], [3.186, y + 0.006, 2.036], [3.188, y - 0.16, 2.05], [3.19, 0.3, 2.3], [3.19, 0.3, 2.5]], 0.0032, m.leadWhite);
 }

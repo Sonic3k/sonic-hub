@@ -8,7 +8,9 @@ const el = (tag, text, cls) => { const e = document.createElement(tag); if (text
 
 export function setupUI(place, api) {
   const meta = place.meta, Y = meta.years || null, hours = meta.hours;
-  const state = { year: Y ? Y.start : null, hour: hours[0].id, look: '', open: null, cardId: null };
+  const PH = meta.phases || null, phaseOf = id => PH.find(p => p.id === id) || PH[0];      // (stretches of days between which the place looked otherwise: a button each, in place of the years)
+  const state = { year: Y ? Y.start : null, hour: hours[0].id, look: '', open: null, cardId: null, phase: PH ? api.phase() : null };
+  let wish = null;                                                                       // (the hour he had picked before a phase came that has only some hours)
   const root = document.documentElement;
   // how far the bottom bar reaches up (one row or two, fat slider or thin): the cards and the labels sit just above it
   const bar = $('bottom'), fit = () => root.style.setProperty('--bar', Math.round(innerHeight - bar.getBoundingClientRect().top + 8) + 'px');
@@ -29,7 +31,7 @@ export function setupUI(place, api) {
     }
     open('card');
   }
-  function showCard(id, extra) { const d = place.card ? place.card(id, { year: state.year, hour: state.hour, extra }) : null; if (d) { fill(d); state.cardId = id; } }
+  function showCard(id, extra) { const d = place.card ? place.card(id, { year: state.year, hour: state.hour, phase: state.phase, extra }) : null; if (d) { fill(d); state.cardId = id; } }
   document.querySelectorAll('[data-close]').forEach(x => x.addEventListener('click', () => close(x.dataset.close)));
 
   // rooms
@@ -44,7 +46,7 @@ export function setupUI(place, api) {
      "Nơi chốn" (the list). The atlas says which place this scene is the inside of. */
   const owner = ATLAS.places.find(p => (p.inside || []).some(i => i.scene === meta.id)) || null, REG = owner && regionOf(owner.region);
   const linked = /^https?:$/.test(location.protocol) && /\/places\//.test(location.pathname);
-  /** the moment as Sonic Hub writes it (engine/atlas.js: momentFor): this year at the place's first day in it (else
+  /** the moment as Sonic Hub writes it (engine/atlas.js: momentFor): this year at the place's first day in it (or that very day, for a phase; else
       setYear's rule in its region), the hour's own clock (Vietnam's): the one its button says, or `clock` where the button names none */
   function momentAt(y) {
     const h = hours.find(x => x.id === state.hour), local = /(\d{1,2}):(\d\d)/.exec((h && (h.clock || h.label)) || '');
@@ -52,11 +54,12 @@ export function setupUI(place, api) {
   }
   function goSheet() {
     const ys = $('go-years'); ys.innerHTML = '';
-    if (Y) for (let y = Y.from; y <= Y.to; y++) { const b = el('button', String(y)); b.type = 'button'; b.setAttribute('aria-pressed', String(y === state.year)); b.addEventListener('click', () => { setYear(y); goSheet(); }); ys.append(b); }
+    if (PH) for (const p of PH) { const b = el('button', p.name); b.type = 'button'; b.append(el('small', p.label)); b.setAttribute('aria-pressed', String(p.id === state.phase)); b.addEventListener('click', () => { setPhase(p.id); goSheet(); }); ys.append(b); }
+    else if (Y) for (let y = Y.from; y <= Y.to; y++) { const b = el('button', String(y)); b.type = 'button'; b.setAttribute('aria-pressed', String(y === state.year)); b.addEventListener('click', () => { setYear(y); goSheet(); }); ys.append(b); }
     else ys.append(el('p', String(meta.years ? meta.years.from : ''), 'dim'));
     const L = $('go-links'); L.innerHTML = '';
     const link = (text, href, main, note) => { const a = el('a'); a.append(el('span', text)); if (note) a.lastChild.append(el('small', note)); if (href && linked) a.href = href; else { a.setAttribute('aria-disabled', 'true'); a.style.opacity = '.6'; a.lastChild.append(el('small', 'chỉ có trên trang chính')); } if (main) a.className = 'main'; L.append(a); };
-    if (REG && REG.page) link('Ra vùng', `/places/${REG.page}?at=${encodeURIComponent(momentAt(state.year || yearOf(REG.start)))}&to=${owner.id}`, true, insideOnly(owner) ? REG.short : `${REG.short} · ${owner.short}`);
+    if (REG && REG.page) link('Ra vùng', `/places/${REG.page}?at=${encodeURIComponent(momentAt(PH ? phaseOf(state.phase).from : state.year || yearOf(REG.start)))}&to=${owner.id}`, true, insideOnly(owner) ? REG.short : `${REG.short} · ${owner.short}`);
     link('Nơi chốn', '/', !(REG && REG.page), 'danh sách các nơi');
   }
   if ($('b-go')) $('b-go').addEventListener('click', () => (state.open === 'go-sheet' ? close() : open('go-sheet')));
@@ -79,10 +82,29 @@ export function setupUI(place, api) {
     document.querySelectorAll('#ticks span').forEach(t => t.addEventListener('click', () => setYear(+t.dataset.y)));
   }
 
+  // the phase of its days
+  const may = h => !PH || !phaseOf(state.phase).hours || phaseOf(state.phase).hours.includes(h);
+  function pressHour(id) { state.hour = id; for (const x of hours) { const b = $('h-' + x.id); b.setAttribute('aria-pressed', String(x.id === id)); b.setAttribute('aria-disabled', String(!may(x.id))); } }
+  /** shows the place as it was in a phase (engine/app.js builds it anew, in the dark); silent: at once, for the page opening and the tools */
+  function setPhase(id, silent) {
+    if (!PH) return null; const p = phaseOf(id); state.phase = p.id; state.year = +p.from.slice(0, 4);
+    for (const b of document.querySelectorAll('#phases button')) b.setAttribute('aria-pressed', String(b.dataset.phase === p.id));
+    $('phase-out').textContent = p.name; root.dataset.era = eraOf(state.year).key; $('where').textContent = `${meta.sub.replace(/ · \d{4}–\d{4}$/, '')} · ${p.label}`;
+    if (!may(state.hour)) { wish = state.hour; pressHour(p.hours[0]); } else { pressHour(wish && may(wish) ? wish : state.hour); if (may(wish)) wish = null; }
+    if (state.cardId) showCard(state.cardId);
+    if (silent) return api.setPhase(p.id);
+    try { localStorage.setItem(`world:${meta.id}:phase`, p.id); const u = new URL(location.href); u.searchParams.set('at', momentAt(p.from)); history.replaceState(null, '', u); } catch { /* a convenience only */ }
+    if (api.phase() === p.id) return null;
+    speak([el('b', p.name), document.createTextNode(` · ${p.label}${p.say ? ` · ${p.say}` : ''}`)], 5200);
+    fade.classList.add('on'); return new Promise(done => setTimeout(async () => { await api.setPhase(p.id); requestAnimationFrame(() => { fade.classList.remove('on'); done(); }); }, 230));
+  }
+  document.querySelectorAll('#phases button').forEach(b => b.addEventListener('click', () => { close(); setPhase(b.dataset.phase); }));
+
   // hour
   function setHour(id, silent) {
+    if (!may(id)) { const p = phaseOf(state.phase); if (!silent) { speak([el('b', p.name), document.createTextNode(` · ${p.why || p.label}`)], 3600); return; } wish = id; id = p.hours[0]; } else wish = null;
     const h = hours.find(x => x.id === id); if (!h) return;
-    state.hour = id; for (const x of hours) $('h-' + x.id).setAttribute('aria-pressed', String(x.id === id));
+    pressHour(id);
     api.setHour(id);
     if (!silent) speak([el('b', h.name), document.createTextNode(h.say ? ` · ${h.say}` : '')], 2800);
     if (state.cardId) showCard(state.cardId);
@@ -127,5 +149,5 @@ export function setupUI(place, api) {
 
   let y0 = Y ? Y.start : null;
   if (Y) try { const s = +localStorage.getItem(`world:${meta.id}:year`); if (s >= Y.from && s <= Y.to) y0 = s; } catch { /* no storage */ }
-  return { state, setYear, setHour, setLook, showCard, close, label, speak, tourState, onStick, hideIntro, cut, blink, year0: y0, ready() { $('load').remove(); for (const b of $('go').children) b.disabled = false; $('fail').style.display = 'none'; }, notes: () => place.notes && fill(place.notes) };
+  return { state, setYear, setPhase, setHour, setLook, showCard, close, label, speak, tourState, onStick, hideIntro, cut, blink, year0: y0, ready() { $('load').remove(); for (const b of $('go').children) b.disabled = false; $('fail').style.display = 'none'; }, notes: () => place.notes && fill(place.notes) };
 }

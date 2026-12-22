@@ -12,10 +12,11 @@ import { buildFurniture, WOOD } from './furniture.js';
 import { buildTech, printsTex, screensTex, deckTex } from './tech.js';
 import { plainLinen } from './linen.js';
 import { buildLife } from './life.js';
+import { momentMats } from './moments.js';
 import { buildKitchen, buildLeaf } from './kitchen.js';
 import { contact, named, normalTex } from './shapes.js';
 
-const { W, DK, DD, BED, SHELF, CASE, WARDROBE: WR, DESK, TABLE, KITCHEN: K, CORR, BIN, FOLD, MONO, CHAIR } = P;
+const { W, DK, DD, BED, SHELF, CASE, WARDROBE: WR, DESK, TABLE, KITCHEN: K, CORR } = P;
 
 /** the soft dark under things: four rows of a round fade, each fainter than the last (the strength of a decal is the
  *  row it takes) */
@@ -40,16 +41,17 @@ function wickerTex() {
   });
 }
 
-function mats() {
+function mats(now) {
   const std = ({ shine, low, ...o }) => { const c = new THREE.MeshStandardMaterial(o); if (shine !== undefined) c.userData.shine = shine; if (low) c.userData.low = low; return c; };          // (shine, low: lit.js)
   const shade = new THREE.MeshBasicMaterial({ map: shadeTex(), color: '#1e140c', transparent: true, depthWrite: false, side: THREE.DoubleSide });
   shade.userData.noCast = true; shade.userData.noRecv = true; shade.userData.order = 1; shade.userData.noBake = true;
-  const screens = new THREE.MeshBasicMaterial({ map: screensTex(), toneMapped: false }); screens.userData.noCast = true;
+  const screens = new THREE.MeshBasicMaterial({ map: screensTex(now), toneMapped: false }); screens.userData.noCast = true;
   /* the laptop's deck: dark grey, the keys lit blue from under */
   const deck = std({ map: deckTex(false), emissiveMap: deckTex(true), emissive: '#ffffff', emissiveIntensity: 0.9, roughness: 0.5 });
   const prints = printsTex(), wood = walnutTex(), grain = poresTex(), grain2 = grain.clone(), n = s => new THREE.Vector2(s, s); grain.repeat.set(2, 2); grain.rotation = Math.PI / 2; grain2.repeat.set((WOOD.front + WOOD.side) * 4, WOOD.h * 2);          // (his wardrobe's own wood comes after the page: place.js)
+  const cloth = clothMats(cloths(now.bed === 'pale')), film = o => { const c = cloth.film.clone(); c.name = ''; c.setValues(o); c.userData.clear = true; return c; };
   return named({
-    ...clothMats(cloths()), shade, screens, deck,
+    ...cloth, shade, screens, deck, ...momentMats(std, film, cloth.knit),
     prints: std({ map: prints, roughness: 0.55 }), prints2: std({ map: prints, roughness: 0.28 }), padCloth: std({ map: prints, roughness: 0.75, shine: 0.6 }), wicker: std({ map: wickerTex(), roughness: 0.85 }), wickerRim: M.plain('#4f3521', 0.8),
     /* wood */
     walnut: std({ map: wood, normalMap: grain, normalScale: n(0.22), roughness: 0.5, shine: 2.3 }), wardrobe: (() => { const c = std({ map: wood, normalMap: grain2, normalScale: n(0.22), roughness: 0.5, shine: 2.3 }); c.userData.night = 0.6; return c; })(), shadeEdge: M.plain('#0c0a08', 0.9), honey: std({ map: honeyTex(), roughness: 0.62, shine: 0.3 }), honeyBack: std({ color: '#745233', roughness: 0.8, shine: 0.2 }), top: (() => { const c = std({ map: espressoTex(), roughnessMap: poredTex(), roughness: 1, shine: 1.3 }); c.userData.low = 0.4; return c; })(),
@@ -99,30 +101,30 @@ function espressoTex() {
 const poredTex = () => { const t = canvasTex(512, 512, (g, w, h) => { g.fillStyle = '#6b6b6b'; g.fillRect(0, 0, w, h); const R = rng(27); for (let i = 0; i < 1000; i++) { const big = i < 400, x = R() * w, y = R() * h, l = big ? 18 + R() * 46 : 10 + R() * 26, a = big ? 0.1 + R() * 0.16 : 0.06 + R() * 0.1; for (const o of [0, -w]) { const q = g.createLinearGradient(x + o, 0, x + o + l, 0); q.addColorStop(0, 'rgba(255,255,255,0)'); q.addColorStop(0.3, `rgba(255,255,255,${a.toFixed(2)})`); q.addColorStop(0.7, `rgba(255,255,255,${a.toFixed(2)})`); q.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = q; g.fillRect(x + o, y, l, big ? 1.8 : 1.2); } } }, { linear: true, aniso: 16 }); t.repeat.set(4, 4); return t; };
 
 /** the dark where things stand: under each, along the walls' feet */
-function shadows(b, m) {
+function shadows(b, m, now) {
   const f = (x0, z0, x1, z1, pad, row) => contact(b, m.shade, x0, z0, x1, z1, pad, ROW[row]);
   f(BED.x0 + 0.04, BED.z0 + 0.04, BED.x1 - 0.04, BED.z1 - 0.04, 0.13, 0);
   f(0, WR.z0 + 0.02, WR.x1 - 0.03, WR.z1 - 0.02, 0.09, 0);
   f(0, K.ret + 0.02, K.retX - 0.04, DK, 0.06, 2); f(0, DK - K.depth + 0.04, K.run - 0.02, DK, 0.06, 2);
   f(K.fridge.x0 + 0.02, DK - K.fridge.d + 0.02, K.fridge.x1 - 0.02, DK, 0.07, 0);
-  f(SHELF.x - 0.09, SHELF.z - 0.13, SHELF.x + 0.09, SHELF.z + 0.13, 0.07, 1); f(CASE.x0 + 0.03, CASE.z0 + 0.03, CASE.x1 - 0.03, CASE.z1 - 0.03, 0.07, 1);
+  f(SHELF.x - 0.09, SHELF.z - 0.13, SHELF.x + 0.09, SHELF.z + 0.13, 0.07, 1);
+  { const { x, z, h } = now.case, a = h * Math.PI / 180, u = (CASE.x1 - CASE.x0) / 2 - 0.03, v = (CASE.z1 - CASE.z0) / 2 - 0.03, w = Math.abs(Math.cos(a)) * u + Math.abs(Math.sin(a)) * v, d = Math.abs(Math.sin(a)) * u + Math.abs(Math.cos(a)) * v; f(x - w, z - d, x + w, z + d, 0.07, 1); }
   f(P.STAND.x0 + 0.02, P.STAND.z0 + 0.02, W, P.STAND.z1 - 0.02, 0.06, 1);
   f(DESK.x0 + 0.03, DESK.z0 + 0.03, DESK.x1 - 0.02, DESK.z1 - 0.03, 0.12, 2);
   f(TABLE.x0 + 0.06, TABLE.z0 + 0.2, TABLE.x1 - 0.04, TABLE.z1 - 0.2, 0.16, 2);
-  f(BIN[0] - 0.08, BIN[1] - 0.08, BIN[0] + 0.08, BIN[1] + 0.08, 0.07, 0);
-  for (const [x, z, r] of [[FOLD.x, FOLD.z, 0.18], [MONO.x, MONO.z, 0.2], [CHAIR.x, CHAIR.z, 0.17]]) f(x - r, z - r, x + r, z + r, 0.1, 2);
+  { const [x, z] = now.bin; f(x - 0.08, z - 0.08, x + 0.08, z + 0.08, 0.07, 0); }
+  for (const [{ x, z }, r] of [[now.fold, 0.18], [now.mono, 0.2], [now.chair, 0.17]]) f(x - r, z - r, x + r, z + r, 0.1, 2);
   /* along the walls' feet, faint */
   for (const [x0, z0, x1, z1] of [[0, P.COL.z1, 0, DK], [W, 0, W, DD], [P.COL.x1, 0, W, 0], [0, DK, CORR.x0, DK], [CORR.x0, DK, CORR.x0, DD], [CORR.x0, DD, W, DD]]) f(x0, z0, x1, z1, 0.1, 3);
 }
 
-/** builds them all; hands back what moves (the shirts on the rod), the materials, and the stand-ins for the cloth that is still to
+/** builds them all as they stood in a phase (now: phases.js); hands back what moves (the shirts on the rod), what a touch on the table changes, the materials, and the stand-ins for the cloth that is still to
  *  come (linen.js) */
-export function buildThings(b, scene, shared) {
-  const m = mats();
-  buildKitchen(b, m.prints); buildBed(b, m); buildFurniture(b, m, scene); const tech = buildTech(b, m, scene);
+export function buildThings(b, scene, shared, now) {
+  const m = mats(now);
+  buildKitchen(b, m.prints, now); buildLeaf(b, now.leaf); buildBed(b, m, now); buildFurniture(b, m, scene, now); const tech = buildTech(b, m, scene, now);
   const plain = new THREE.Group(); plain.name = 'linen stand-ins'; { const s = new Builder(shared); plainLinen(s, m); s.build(plain); } scene.add(plain);
-  const life = buildLife(b, m, scene, shared);
-  shadows(b, m);
-  const leaf = buildLeaf(scene, shared);
-  return { ...life, setHour(id) { life.setHour(id); leaf.setHour(id); tech.setHour(id); }, m, plain };
+  const life = buildLife(b, m, scene, shared, now);
+  shadows(b, m, now);
+  return { ...life, setHour(id) { if (life.setHour) life.setHour(id); tech.setHour(id); }, turn: tech.turn, m, plain };
 }

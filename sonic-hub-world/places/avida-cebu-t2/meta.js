@@ -10,6 +10,14 @@ export default {
   /* he came in on 19/11/2020 (his pictures from the plane, the room that evening) and left on 6/3/2021 (in the lift with
      his luggage at 11:02, at the airport at 13:37); it opens in 2021 as the world does */
   years: { from: 2020, to: 2021, start: 2021 },
+  /* what stood in the room changed over the stay; his pictures say when, in four stretches: the evening he came (IMG_4521 to IMG_4527, 18:58 to 19:01), the first days (20 to 25/11), December and
+     January (6/12 to 27/1), the last weeks (28/1 to 5/3). The atlas has the same four as the times of the place (atlas/atlas.json): a day picks one. `hours`: the evening he came had no morning */
+  phases: [
+    { id: 'toi-dau', from: '2020-11-19', to: '2020-11-19', tick: '19/11', label: 'tối 19/11/2020', name: 'Tối mới đến', say: 'giường trải sẵn, vali còn dựng cạnh bàn', hours: ['toi'], why: '18:58 tối 19/11/2020 anh mới vào căn này' },
+    { id: 'ngay-dau', from: '2020-11-20', to: '2020-11-30', tick: 'cuối 11', label: '20–30/11/2020', name: 'Những ngày đầu', say: 'chăn gối như sáng 22/11, hai chiếc laptop thay nhau trên bàn' },
+    { id: 'nam-moi', from: '2020-12-01', to: '2021-01-27', tick: '12–1', label: '12/2020–1/2021', name: 'Qua năm mới', say: 'cà phê trước laptop, cờ vua lúc 2 giờ sáng' },
+    { id: 'cuoi', from: '2021-01-28', to: '2021-03-06', tick: '2–3', label: '28/1–6/3/2021', name: 'Những tuần cuối', say: 'đồ phơi trước cửa sổ, bàn trắng đầy đồ' },
+  ],
   /* Cebu's clock stood an hour ahead of Vietnam's */
   tz: 1,
   /* the Cebu world's three hours, same ids and hours (he walks in from that world with its hour) */

@@ -10,12 +10,13 @@ import * as P from './plan.js';
 import { rbox, tube, lathe, card, cloth, soft, slab, hexa, plate } from './shapes.js';
 import { canvasTex, rng } from '../../engine/tex.js';
 import { part } from '../../engine/kit.js';
+import { tissueRoll, lenovo, coffee, tableLate, lockScreen, lockWords, whitePage, chessCall } from './tables.js';
 
 const { W, DESK, TABLE, TV } = P;
 
 /* where each print and screen sits on its sheet (pixels of a 1024 × 1024 sheet; turned into UVs below) */
-const PRINT = { pad: [0, 0, 640, 480], label: [512, 928, 1024, 1024], kraft: [640, 0, 1024, 256], receipt: [640, 256, 896, 640], micro: [0, 480, 640, 768], water: [896, 256, 1024, 384], keys: [896, 512, 1024, 640], tea: [512, 768, 656, 928], box: [0, 768, 512, 1024], snack: [656, 648, 912, 912], fridge: [896, 384, 1024, 512] };
-const SCREEN = { laptop: [0, 0, 1024, 576], phone: [0, 592, 208, 1008], router: [224, 600, 352, 616], game: [384, 592, 896, 880] };
+const PRINT = { pad: [0, 0, 640, 480], label: [512, 928, 1024, 1024], kraft: [640, 0, 1024, 256], receipt: [640, 256, 896, 640], micro: [0, 480, 640, 768], water: [896, 256, 1024, 384], keys: [896, 512, 1024, 640], tea: [512, 768, 656, 928], box: [0, 768, 512, 1024], snack: [656, 648, 912, 912], fridge: [896, 384, 1024, 512], bars: [916, 644, 1024, 924] };
+const SCREEN = { laptop: [0, 0, 1024, 576], phone: [0, 592, 208, 1008], router: [224, 600, 352, 616], think: [224, 624, 928, 1020] };
 const uvOf = ([x0, y0, x1, y1], S = 1024) => [x0 / S, 1 - y1 / S, x1 / S, 1 - y0 / S];
 export const PRINTS = Object.fromEntries(Object.entries(PRINT).map(([k, v]) => [k, uvOf(v)]));
 export const SCREENS = Object.fromEntries(Object.entries(SCREEN).map(([k, v]) => [k, uvOf(v)]));
@@ -29,6 +30,8 @@ const KEYS = [
   [['Esc', 1], ...Array.from({ length: 12 }, (_, i) => ['F' + (i + 1), 0.86]), ['Home', 0.92], ['End', 0.92], ['Ins', 0.92], ['Del', 0.92]],
 ];
 const GLYPHS = [...new Set(KEYS.flat().map(k => k[0]).filter(Boolean))];
+/** what has been drawn in a part of the sheet, a little out of focus */
+const soften = (g, r, px) => { g.filter = `blur(${px}px)`; g.drawImage(g.canvas, r[0], r[1], r[2] - r[0], r[3] - r[1], 0, 0, r[2] - r[0], r[3] - r[1]); g.filter = 'none'; };
 const into = (g, r, f) => { g.save(); g.beginPath(); g.rect(r[0], r[1], r[2] - r[0], r[3] - r[1]); g.clip(); g.translate(r[0], r[1]); f(r[2] - r[0], r[3] - r[1]); g.restore(); };
 
 /** the sheet of prints */
@@ -49,25 +52,25 @@ export function printsTex() {
       g.fillStyle = 'rgba(150,150,140,0.6)'; g.beginPath(); g.arc(58, h - 96, 7, 0.3, 5.6); g.lineWidth = 2; g.strokeStyle = g.fillStyle; g.stroke(); for (let k = 0; k < 8; k++) g.fillRect(82 + k * 17, h - 103, 6 + (k * 5) % 4, 2.4 + (k % 3) * 4); g.strokeStyle = 'rgba(176,118,84,0.75)'; g.lineWidth = 3; g.beginPath(); for (let k = 0; k <= 60; k++) g.lineTo(186 + k * 1.75, h - 62 + Math.sin(k * 0.95) * 6 * (k < 8 ? 1.6 : 1) - k * 0.05); g.stroke();
       g.strokeStyle = '#0d0b0a'; g.lineWidth = 14; g.strokeRect(4, 4, w - 8, h - 8); g.setLineDash([5, 4]); g.strokeStyle = 'rgba(120,110,100,0.35)'; g.lineWidth = 2; g.strokeRect(11, 11, w - 22, h - 22); g.setLineDash([]);
     });
-    /* the cup's band: black on the milky coffee, the shop's name in white on two lines (IMG_4609) */
-    into(g, PRINT.label, (w, h) => { g.fillStyle = '#cfa987'; g.fillRect(0, 0, w, h); g.fillStyle = '#151413'; g.fillRect(w * 0.29, 4, w * 0.42, h - 8); g.fillStyle = '#f4f1ea'; g.textAlign = 'center'; g.font = 'bold 31px sans-serif'; g.fillText('BÁNH MÌ', w / 2, h * 0.45); g.fillText('KITCHEN', w / 2, h * 0.86); });
-    /* the café's napkin: brown paper, its name in dark brown round a sprig (IMG_4547) */
+    /* the cup's patch: black, a loaf drawn in one line, a bar, two lines of white letters (IMG_4609 has a shop's own name there; not these words) */
+    into(g, PRINT.label, (w, h) => { g.fillStyle = '#121313'; g.fillRect(0, 0, w, h); g.strokeStyle = g.fillStyle = '#cfc8ba'; g.lineWidth = 3; g.lineCap = 'round'; g.beginPath(); g.ellipse(w * 0.125, h * 0.5, w * 0.085, h * 0.2, -0.25, 0, 7); g.stroke(); for (let k = -1; k <= 1; k++) { g.beginPath(); g.moveTo(w * (0.125 + k * 0.045) - 5, h * 0.42); g.quadraticCurveTo(w * (0.125 + k * 0.045) + 5, h * 0.46, w * (0.125 + k * 0.045) + 1, h * 0.58); g.stroke(); } g.fillRect(w * 0.255, h * 0.14, 3, h * 0.72); g.font = `bold ${Math.round(h * 0.36)}px sans-serif`; g.fillText('BÁNH MÌ', w * 0.29, h * 0.46, w * 0.68); g.fillText('CÀ PHÊ', w * 0.29, h * 0.86, w * 0.6); });
+    /* the café's napkin: brown paper, a line of dark brown letters round a sprig (IMG_4547) */
     into(g, PRINT.kraft, (w, h) => {
       g.fillStyle = '#b28a5e'; g.fillRect(0, 0, w, h);
       for (let i = 0; i < 3800; i++) { g.fillStyle = `rgba(${R() < 0.5 ? '92,62,34' : '232,204,166'},${(R() * 0.16).toFixed(3)})`; g.fillRect(R() * w, R() * h, 1 + R() * 3, 1); }
-      g.save(); g.translate(w * 0.46, h * 0.56); g.rotate(-0.5); g.fillStyle = '#5a2c1c'; g.textAlign = 'center'; g.font = 'bold 48px serif'; g.fillText('Beanleaf', 0, 16); for (const [a, l] of [[-0.6, 26], [0.1, 30], [0.8, 24]]) { g.save(); g.translate(20, -34); g.rotate(a); g.beginPath(); g.ellipse(0, -l * 0.6, l * 0.28, l * 0.6, 0, 0, 7); g.fill(); g.restore(); } g.restore();
+      g.save(); g.translate(w * 0.46, h * 0.56); g.rotate(-0.5); g.fillStyle = '#5a2c1c'; g.textAlign = 'center'; g.font = 'bold 36px serif'; g.fillText('coffee & tea', 0, 14); for (const [a, l] of [[-0.6, 26], [0.1, 30], [0.8, 24]]) { g.save(); g.translate(20, -34); g.rotate(a); g.beginPath(); g.ellipse(0, -l * 0.6, l * 0.28, l * 0.6, 0, 0, 7); g.fill(); g.restore(); } g.restore();
       g.strokeStyle = 'rgba(80,50,25,0.35)'; g.lineWidth = 2; g.beginPath(); g.moveTo(0, h * 0.3); g.lineTo(w, h * 0.2); g.stroke();
     });
     /* a till's long slip: grey print, line under line, a bar code at its head */
     into(g, PRINT.receipt, (w, h) => { g.fillStyle = '#dedcd6'; g.fillRect(0, 0, w, h); for (let i = 0; i < 900; i++) { g.fillStyle = `rgba(${R() < 0.5 ? '120,118,112' : '255,255,252'},${(R() * 0.1).toFixed(3)})`; g.fillRect(R() * w, R() * h, 3 + R() * 9, 1 + R() * 2); }
       for (let y = 44; y < h - 8; y += 6.2) { if (R() < 0.12) continue; let x = R() < 0.25 ? 46 : 14; g.fillStyle = `rgba(74,74,80,${(0.42 + R() * 0.22).toFixed(2)})`; const end = R() < 0.35 ? w * 0.5 : w - 66; while (x < end) { const l = 5 + R() * 22; g.fillRect(x, y, l, 2.6); x += l + 4; } if (R() < 0.7) g.fillRect(w - 50, y, 36, 2.6); }
       for (let x = 60; x < w - 60;) { const l = 1 + R() * 3.4; g.fillStyle = 'rgba(40,40,46,0.75)'; g.fillRect(x, 10, l, 22); x += l + 1 + R() * 3; } });
-    /* the microwave's front: a black door, its window, the panel with the two dials' white marks, the maker's name (IMG_4523) */
+    /* the microwave's front: a black door, its window, the panel with the two dials' white marks, the maker's name as pale strokes (IMG_4523) */
     into(g, PRINT.micro, (w, h) => {
       g.fillStyle = '#0b0b0c'; g.fillRect(0, 0, w, h);
       g.fillStyle = '#1b1c1e'; g.beginPath(); g.roundRect(w * 0.17, h * 0.26, w * 0.46, h * 0.44, 6); g.fill(); g.fillStyle = 'rgba(150,160,166,0.12)'; g.fillRect(w * 0.18, h * 0.28, w * 0.44, h * 0.14);
       const gr = g.createLinearGradient(w * 0.7, 0, w * 0.74, 0); gr.addColorStop(0, '#2c2d2f'); gr.addColorStop(0.5, '#8b8d90'); gr.addColorStop(1, '#191a1b'); g.fillStyle = gr; g.fillRect(w * 0.7, h * 0.05, w * 0.035, h * 0.9);
-      g.fillStyle = '#d8d8d4'; g.font = 'italic bold 19px sans-serif'; g.fillText('Hanabishi', w * 0.38, h * 0.88);
+      g.fillStyle = '#d8d8d4'; for (let k = 0; k < 9; k++) { g.save(); g.translate(w * 0.38 + k * 9.6, h * 0.88); g.transform(1, 0, -0.22, 1, 0, 0); g.fillRect(0, -(9 + (k * 7 % 3) * 2), 2.6, 9 + (k * 7 % 3) * 2); if (k % 2) g.fillRect(0, -5, 6, 2.4); g.restore(); }
       for (const y of [0.36, 0.68]) { const cx = w * 0.87, cy = h * y; g.strokeStyle = '#d9d9d6'; g.lineWidth = 2; for (let k = 0; k < 13; k++) { const a = -2.4 + k / 12 * 4.8 - Math.PI / 2; g.beginPath(); g.moveTo(cx + Math.cos(a) * 34, cy + Math.sin(a) * 34); g.lineTo(cx + Math.cos(a) * 41, cy + Math.sin(a) * 41); g.stroke(); } g.fillStyle = '#26272a'; g.beginPath(); g.arc(cx, cy, 27, 0, 7); g.fill(); g.strokeStyle = '#55575a'; g.stroke(); g.fillStyle = '#e4e4e0'; g.fillRect(cx - 2, cy - 25, 4, 15); }
       g.fillStyle = '#b9bab8'; g.font = '11px sans-serif'; g.fillText('POWER', w * 0.835, h * 0.17); g.fillText('TIMER', w * 0.84, h * 0.93);
     });
@@ -83,6 +86,8 @@ export function printsTex() {
       g.save(); g.translate(w * 0.43, h * 0.52); g.rotate(0.05); g.fillStyle = '#d9cdb4'; g.fillRect(-w * 0.27, -h * 0.3, w * 0.44, h * 0.62); g.fillStyle = '#d8b13a'; g.fillRect(w * 0.12, -h * 0.3, w * 0.09, h * 0.62); g.fillStyle = '#6b3f22'; g.beginPath(); g.ellipse(-w * 0.17, h * 0.02, w * 0.06, h * 0.12, -0.5, 0, 7); g.fill(); g.fillStyle = '#7d6a4e'; for (let k = 0; k < 7; k++) g.fillRect(-w * 0.06, -h * 0.2 + k * h * 0.06, w * (0.1 + R() * 0.06), 5); g.restore();
       g.strokeStyle = '#231a10'; g.lineCap = 'round'; g.lineWidth = 9; for (let k = 0; k < 6; k++) { const y = h * (0.16 + k * 0.12); g.beginPath(); g.moveTo(w * 0.8, y); g.quadraticCurveTo(w * (0.86 + R() * 0.05), y - 14, w * (0.88 + R() * 0.05), y + 20); g.stroke(); }
     });
+    /* a label's or a luggage strip's bar code: white, dark bars across it, some lines of small print (no letters) */
+    into(g, PRINT.bars, (w, h) => { g.fillStyle = '#e6e5e1'; g.fillRect(0, 0, w, h); g.fillStyle = '#3a3b40'; for (let y = 16; y < h * 0.62;) { const l = 2 + (R() * 3 | 0) * 2; g.fillRect(12, y, w - 24, l); y += l + 2 + R() * 5; } g.fillStyle = 'rgba(60,62,70,0.6)'; for (let y = h * 0.7; y < h - 12; y += 11) g.fillRect(14, y, (w - 28) * (0.4 + R() * 0.6), 4); });
     into(g, PRINT.fridge, (w, h) => {                                                         // (a round magnet: a grey tower before blue, a dull red ribbon across, pale below)
       const gr = g.createLinearGradient(0, h * 0.1, 0, h * 0.5); gr.addColorStop(0, '#3c5478'); gr.addColorStop(1, '#8fa9cc'); g.fillStyle = gr; g.fillRect(0, 0, w, h * 0.5); g.fillStyle = '#c4c8c0'; g.fillRect(0, h * 0.5, w, h * 0.5);
       g.fillStyle = '#e6ecf4'; for (const [x, y, r] of [[0.7, 0.36, 0.07], [0.27, 0.4, 0.06], [0.78, 0.42, 0.06]]) { g.beginPath(); g.ellipse(w * x, h * y, w * r * 1.5, h * r * 0.6, 0, 0, 7); g.fill(); }
@@ -119,17 +124,19 @@ export function deckTex(lit) {
       g.fillStyle = '#26282a'; g.fillRect(110, 10, w - 220, 40); g.fillStyle = '#3fd0a4'; g.fillRect(w * 0.72, 22, 92, 20);
       g.strokeStyle = 'rgba(12,12,13,0.8)'; g.lineWidth = 3; g.beginPath(); g.roundRect(292, 452, 312, 214, 8); g.stroke(); g.fillStyle = '#303233'; g.fill();
       g.fillStyle = '#ececea'; g.fillRect(70, 560, 40, 40); g.fillStyle = '#2f7fd0'; g.beginPath(); g.roundRect(62, 622, 58, 48, 5); g.fill(); g.fillStyle = '#dfe9f4'; g.fillRect(68, 628, 46, 26); g.fillStyle = '#6fb52c'; g.fillRect(132, 622, 52, 22); g.fillStyle = '#191a1b'; g.fillRect(132, 644, 52, 26);
-      g.fillStyle = '#17181a'; g.fillRect(742, 584, 188, 24); g.fillStyle = '#f0f0ee'; g.font = 'bold 15px sans-serif'; g.fillText('IdeaPad L340 Gaming', 752, 601); g.fillStyle = '#c4c9cd'; g.fillRect(742, 608, 188, 60); g.strokeStyle = '#4b5055'; g.lineWidth = 2.5; for (const x of [776, 836, 896]) { g.beginPath(); g.arc(x, 632, 13, 0, 7); g.stroke(); g.fillStyle = '#5a6066'; g.fillRect(x - 17, 652, 34, 4); }
-      g.fillStyle = '#1f8fd6'; g.fillRect(944, 610, 34, 80); g.save(); g.translate(967, 682); g.rotate(-Math.PI / 2); g.fillStyle = '#eef6fc'; g.font = 'bold 17px sans-serif'; g.fillText('Lenovo', 0, 0); g.restore();
+      g.fillStyle = '#17181a'; g.fillRect(742, 584, 188, 24); g.fillStyle = '#f0f0ee'; for (let k = 0; k < 17; k++) if (k !== 7 && k !== 12) g.fillRect(752 + k * 9.6, 592, 6.5, k % 3 ? 7 : 10); g.fillStyle = '#c4c9cd'; g.fillRect(742, 608, 188, 60); g.strokeStyle = '#4b5055'; g.lineWidth = 2.5; for (const x of [776, 836, 896]) { g.beginPath(); g.arc(x, 632, 13, 0, 7); g.stroke(); g.fillStyle = '#5a6066'; g.fillRect(x - 17, 652, 34, 4); }
+      g.fillStyle = '#1f8fd6'; g.fillRect(944, 610, 34, 80); g.save(); g.translate(967, 682); g.rotate(-Math.PI / 2); g.fillStyle = '#eef6fc'; for (let k = 0; k < 6; k++) g.fillRect(4 + k * 10, -12, 6.5, k ? 8 : 12); g.restore();
     }
   }, { repeat: false });
 }
 
 /** the sheet of screens */
-export function screensTex() {
+export function screensTex(now) {
   return canvasTex(1024, 1024, (g) => {
     g.fillStyle = '#000'; g.fillRect(0, 0, 1024, 1024);
-    /* the desktop: near black, two columns of icons with their names, the bar along the bottom with its search box */
+    if (now.table === 'winter') { into(g, SCREEN.laptop, (w, h) => { lockScreen(g, w, h); soften(g, SCREEN.laptop, 1.6); lockWords(g, w, h); }); into(g, SCREEN.think, (w, h) => chessCall(g, w, h)); }
+    else if (now.table === 'late') into(g, SCREEN.laptop, (w, h) => whitePage(g, w, h));
+    else          // the desktop: near black, two columns of icons with their names, the bar along the bottom with its search box
     into(g, SCREEN.laptop, (w, h) => {
       const gr = g.createRadialGradient(w * 0.7, h * 0.85, 40, w * 0.6, h * 0.6, w * 0.7); gr.addColorStop(0, '#14121f'); gr.addColorStop(0.5, '#0a0a0e'); gr.addColorStop(1, '#070708'); g.fillStyle = gr; g.fillRect(0, 0, w, h);
       const icons = [['#dfe6ea', '#4a90c9'], ['#9ed04b', '#f3f3ee'], ['#c5282b', '#f6e9e9'], ['#18a5e8', '#ffffff'], ['#f07422', '#6a3bc0'], ['#f2c61f', '#4a3a08'], ['#e8483b', '#4cae50'], ['#7a8894', '#2f6fc0'], ['#eef0f2', '#8b939b'], null, ['#1b86d8', '#46c98d'], null, ['#c2442f', '#f1b13b'], null, ['#2d6fd0', '#e8e8e8'], null];
@@ -139,9 +146,11 @@ export function screensTex() {
       ['#e9edf0', '#cfd6db', '#2f9be0', '#f0c65a', '#f4f4f0', '#2b7fd8'].forEach((c, i) => { g.fillStyle = c; g.fillRect(268 + i * 32, h - 20, 14, 14); }); g.fillStyle = 'rgba(235,238,241,0.9)'; g.font = '10px sans-serif'; g.fillText('10:39', w - 74, h - 15); g.fillText('23/11/2020', w - 88, h - 4);
     });
     /* the phone: a video call, somebody in red against a pale wall, a small picture in the corner (IMG_2815; no likeness) */
-    into(g, SCREEN.phone, (w, h) => { const gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, '#cfd3d2'); gr.addColorStop(1, '#a9a49a'); g.fillStyle = gr; g.fillRect(0, 0, w, h); g.fillStyle = '#231b18'; g.beginPath(); g.ellipse(w * 0.5, h * 0.52, 50, 74, 0, 0, 7); g.fill(); g.fillStyle = '#d3a88e'; g.beginPath(); g.ellipse(w * 0.5, h * 0.52, 31, 41, 0, 0, 7); g.fill(); g.fillStyle = '#a3262b'; g.beginPath(); g.ellipse(w * 0.5, h * 0.92, 92, 96, 0, 0, 7); g.fill(); g.fillStyle = '#3a3532'; g.fillRect(w - 62, 34, 46, 78); g.fillStyle = '#14181c'; g.beginPath(); g.roundRect(w * 0.28, -6, w * 0.44, 24, 10); g.fill(); });
+    into(g, SCREEN.phone, (w, h) => {
+      const gr = g.createLinearGradient(0, 0, w, h); gr.addColorStop(0, '#d6d8d6'); gr.addColorStop(1, '#a59f95'); g.fillStyle = gr; g.fillRect(0, 0, w, h); g.fillStyle = '#8f8a82'; g.fillRect(0, h * 0.3, w * 0.22, h); const e = (c, x, y, a, b) => { g.fillStyle = c; g.beginPath(); g.ellipse(w * x, h * y, a, b, 0, 0, 7); g.fill(); };
+      e('#8a2529', 0.52, 0.98, 104, 118); e('#7a2024', 0.36, 1.0, 40, 96); e('#c59a80', 0.51, 0.7, 20, 34); e('#231b18', 0.5, 0.51, 47, 66); e('#cfa389', 0.51, 0.55, 33, 45); e('#231b18', 0.5, 0.42, 40, 25); soften(g, SCREEN.phone, 9); g.fillStyle = '#3a3532'; g.fillRect(w - 62, 34, 46, 78); g.fillStyle = '#c9a48c'; g.beginPath(); g.ellipse(w - 39, 76, 9, 12, 0, 0, 7); g.fill(); soften(g, SCREEN.phone, 2.5); g.fillStyle = '#14181c'; g.beginPath(); g.roundRect(w * 0.28, -6, w * 0.44, 24, 10); g.fill(); g.fillStyle = 'rgba(255,255,255,0.9)'; g.fillRect(w * 0.34, h - 10, w * 0.32, 4);
+    });
     into(g, SCREEN.router, (w, h) => { for (let i = 0; i < 6; i++) { g.fillStyle = i < 4 ? '#58d36a' : '#2f8be8'; g.fillRect(6 + i * 20, 4, 8, h - 8); } });
-    into(g, SCREEN.game, (w, h) => { g.fillStyle = '#08090b'; g.fillRect(0, 0, w, h); });
   }, { repeat: false });
 }
 
@@ -163,17 +172,23 @@ function speaker(b, m, x, y, z, turn) {
   b.pop();
 }
 
-/** the things on the table: by day and towards evening as on the morning of 22/11 (IMG_4538, IMG_4539); at night as on his nights there (IMG_4547, IMG_4609, IMG_2815) */
-export function buildTech(b, m, scene) {
-  const day = part(scene, null, q => tableByDay(q, m), 'by day'), night = part(scene, null, q => tableAtNight(q, m), 'at night');
-  table(b, m); wall(b, m);
-  return { setHour(id) { const n = id === 'toi'; night.visible = n; day.visible = !n; } };
+/** the things on the table, by the phase (now.table: phases.js; tables.js has those of the other seasons): in the first days the morning of 22/11 by day (IMG_4538, IMG_4539) and that of 23/11 at night, its laptop's keys
+    lit (IMG_4547, IMG_4548); in December and January the ThinkPad, and at night the Lenovo with the coffee of 12/12 (IMG_4609) — a touch on the table, and it is two in the morning of 18/1 (IMG_4816) */
+export function buildTech(b, m, scene, now) {
+  wall(b, m, now); const K = now.table, still = { setHour() {} };
+  if (K === 'bare') { tissueRoll(b, m, 2.903, 3.084, TABLE.h, 200); tissueRoll(b, m, 2.898, 2.997, TABLE.h, 150); return still; }
+  if (K === 'late') { tableLate(b, m, { speaker, mouse, SCREENS, lead }); return still; }
+  const winter = K === 'winter', day = part(scene, null, q => tableByDay(q, m, winter), 'by day'), night = part(scene, null, q => (winter ? tableOfDecember(q, m) : tableAtNight(q, m)), 'at night');
+  const call = winter && part(scene, null, q => { q.push(2.7805, TABLE.h, 3.0455, 90); lidOf(q, m, true); q.pop(); speakerOn(q, m); }, 'the call'); let hour = 'sang', chess = false;
+  const show = () => { const n = hour === 'toi' && !(winter && chess); night.visible = n; day.visible = !n; if (call) call.visible = hour === 'toi' && chess; };
+  table(b, m, winter);
+  return { setHour(id) { hour = id; show(); }, turn: winter ? () => { if (hour !== 'toi') return undefined; chess = !chess; show(); return chess ? 'chess' : 'coffee'; } : null };
 }
 
 const lead = (b, m, pts, r = 0.0024, c = m.cable) => tube(b, c, pts, r, { smooth: true, step: 0.012, radial: 6 });
 
-/** at any hour: the two speakers either side behind the laptop, the right one's red light; the pad and the blue mouse at his right hand */
-function table(b, m) {
+/** at any hour: the two speakers either side behind the laptop, the right one's red light; the pad and the blue mouse at his right hand (`bare`: no pad and mouse in IMG_4816: farther right than the picture goes) */
+function table(b, m, winter) {
   const th = TABLE.h, px = 2.7565, pz = 3.3555;
   speaker(b, m, 3.0029, th, 2.7372, 16); speaker(b, m, 2.981, th, 3.289, -1.6);
   /* (the pad: thin cloth, its corners round, a stitched edge standing up all round it, its two ends no longer quite flat) */
@@ -213,14 +228,20 @@ function thinkpad(b, m, x, y, z) {
   slab(b, m.sticker, roundRect(-0.1665, 0.0955, -0.1485, 0.1125, 0.001), h - 0.0002, h + 0.0002, { bevel: 0.0001, bseg: 1 }); b.cyl(m.greyMetal, 0.1625, h - 0.0008, -0.0845, 0.0058, 0.0014, { seg: 20, cast: false }); rbox(b, m.leadGrey, 0.158, h - 0.0002, 0.004, 0.169, h + 0.0002, 0.0065, 0.0001);
   /* the hinge, round, nearly as long as the keyboard; the lid */
   b.cyl(m.hinge, -0.157, h - 0.004, -0.1192, 0.0072, 0.297, { rz: -90, seg: 20 });
-  b.push(0, 0.0105, -hd - 0.0012); b.stack[b.stack.length - 1].multiply(new THREE.Matrix4().makeRotationX(-11.6 * Math.PI / 180)); const L = 0.2455;
+  lidOf(b, m, false);
+  b.pop();
+}
+/** its lid, in the laptop's own frame; `call`: only the picture on its screen */
+function lidOf(b, m, call) {
+  const hw = 0.181, hd = 0.1232, L = 0.2455; b.push(0, 0.0105, -hd - 0.0012); b.stack[b.stack.length - 1].multiply(new THREE.Matrix4().makeRotationX(-11.6 * Math.PI / 180));
+  if (call) { card(b, m.screens, 0.346, 0.1946, 0, 0.0305 + 0.1006, 0.0009, { atlas: SCREENS.think }); b.pop(); return; }
   rbox(b, m.shell, -hw, 0, -0.0058, hw, L, -0.0008, 0.0024, { seg: 3 }); rbox(b, m.deckGrey, -hw + 0.0008, 0.0008, -0.0012, hw - 0.0008, L - 0.0008, 0, 0.0005);
   card(b, m.tvGlass, 0.35, 0.2012, 0, 0.0305 + 0.1006, 0.0004); for (const q of [-0.004, 0.006]) b.sphere(m.black, q, L - 0.0062, 0.0002, 0.0016, { sz: 0.3, seg: 10, cast: false });
-  b.pop(); b.pop();
+  b.pop();
 }
 
-/** the morning of 22/11: the ThinkPad, its power and one more lead, a small outside disk on a short one, a till's long slip, the speakers' plugs, a bottle of tea */
-function tableByDay(b, m) {
+/** the morning of 22/11: the ThinkPad, its power and one more lead, a small outside disk on a short one, a till's long slip, the speakers' plugs, a bottle of tea (`winter`: without that slip and that bottle) */
+function tableByDay(b, m, winter) {
   const th = TABLE.h, go = (...a) => lead(b, m, ...a);
   thinkpad(b, m, 2.7805, th, 3.0455);
   go([[2.99, th + 0.003, 2.8], [2.923, th + 0.006, 2.782], [2.877, th + 0.012, 2.765], [2.851, th + 0.014, 2.714], [2.806, th + 0.014, 2.701], [2.779, th + 0.012, 2.73], [2.768, th + 0.0105, 2.772], [2.773, th + 0.0105, 2.808]], 0.0027); rbox(b, m.silver, 2.7695, th + 0.0075, 2.806, 2.7785, th + 0.0135, 2.842, 0.0015); rbox(b, m.black, 2.7705, th + 0.0082, 2.842, 2.7775, th + 0.0128, 2.866, 0.0012);
@@ -232,7 +253,7 @@ function tableByDay(b, m) {
   b.push(2.987, th, 3.3745, 14); slab(b, m.diskGrey, roundRect(-0.0475, -0.0252, 0.0475, 0.0252, 0.011, 6), 0.0004, 0.0092, { bevel: 0.0024, bseg: 3 }); slab(b, m.diskEye, roundRect(0.0225, 0.0065, 0.0415, 0.0172, 0.0052, 5), 0.0085, 0.0095, { bevel: 0.0002, bseg: 1, cast: false }); slab(b, m.tagRed, roundRect(0.0245, 0.0083, 0.0395, 0.0154, 0.0034, 5), 0.0094, 0.0096, { cast: false }); rbox(b, m.leadGrey, -0.004, 0.0091, -0.009, -0.0024, 0.0095, 0.004, 0.0001);
   rbox(b, m.black, -0.0725, 0.0012, -0.0052, -0.0515, 0.0078, 0.0052, 0.0018); rbox(b, m.silver, -0.0525, 0.0025, -0.0042, -0.046, 0.0058, 0.0042, 0.001); b.pop();
   /* the till's slip, longer than the table is deep there, its end up a little */
-  cloth(b, m.prints, (s, t) => { const x = 2.8885 + t * 0.262, z = 3.3985 + t * 0.0345, a = s * 0.0845; return [x - a * 0.27 * (1 - t), th + 0.0009 + 0.0035 * Math.pow(Math.max(0, 1 - t / 0.13), 2) * (0.4 + 0.6 * s) + 0.0016 * Math.sin(t * 9 + s * 1.4) ** 2, z + a * (1 - 0.02 * t)]; }, 8, 30, { atlas: PRINTS.receipt, flip: true });
+  if (!winter) cloth(b, m.prints, (s, t) => { const x = 2.8885 + t * 0.262, z = 3.3985 + t * 0.0345, a = s * 0.0845; return [x - a * 0.27 * (1 - t), th + 0.0009 + 0.0035 * Math.pow(Math.max(0, 1 - t / 0.13), 2) * (0.4 + 0.6 * s) + 0.0016 * Math.sin(t * 9 + s * 1.4) ** 2, z + a * (1 - 0.02 * t)]; }, 8, 30, { atlas: PRINTS.receipt, flip: true });
   /* the speakers' leads: two plugs, pale green and olive, loops of thin black wire behind the right one, one from the left */
   for (const [c, x0, z0, x1, z1] of [[m.jackPale, 3.077, 3.155, 3.106, 3.173], [m.jackOlive, 3.061, 3.196, 3.087, 3.21]]) { const a = Math.atan2(z1 - z0, x1 - x0) * 180 / Math.PI, l = Math.hypot(x1 - x0, z1 - z0); b.push((x0 + x1) / 2, th, (z0 + z1) / 2, a); rbox(b, c, -l / 2, 0.0006, -0.0058, l / 2, 0.0108, 0.0058, 0.0028, { seg: 2 }); b.cyl(m.silver, l / 2 + 0.003, 0.0055, 0, 0.0018, 0.007, { rz: 90, seg: 8 }); b.pop(); }
   go([[3.045, th + 0.006, 3.14], [3.115, th + 0.003, 3.078], [3.146, th + 0.005, 3.037], [3.172, th + 0.008, 2.994], [3.189, th + 0.014, 2.95], [3.183, th + 0.009, 2.93], [3.13, th + 0.004, 2.93], [3.06, th + 0.003, 2.95]], 0.0016);
@@ -241,26 +262,18 @@ function tableByDay(b, m) {
   go([[3.03, th + 0.012, 3.255], [3.063, th + 0.008, 3.242], [3.087, th + 0.0055, 3.221], [3.115, th + 0.003, 3.209], [3.127, th + 0.003, 3.221], [3.15, th + 0.003, 3.23], [3.18, th + 0.003, 3.25]], 0.0022); go([[3.087, th + 0.0055, 3.21], [3.094, th + 0.003, 3.22], [3.106, th + 0.003, 3.231], [3.139, th + 0.0045, 3.224], [3.165, th + 0.003, 3.21]], 0.0018);
   go([[3.0, th + 0.006, 2.88], [3.035, th + 0.007, 2.887], [3.044, th + 0.007, 2.897], [3.036, th + 0.005, 2.93], [2.999, th + 0.004, 3.003], [2.998, th + 0.004, 3.022], [3.04, th + 0.004, 3.016], [3.08, th + 0.004, 3.03], [3.09, th + 0.004, 3.08]], 0.0028); go([[3.03, th + 0.02, 2.77], [3.073, th + 0.016, 2.79], [3.085, th + 0.007, 2.812], [3.109, th + 0.003, 2.842], [3.14, th + 0.003, 2.9], [3.15, th + 0.003, 2.98]], 0.0018);
   /* the bottle: its label, a neck of clear green, a white cap (only its edge is in the picture) */
+  if (winter) return;
   const bx = 3.103, bz = 3.387, body = [[0.001, 0.002], [0.024, 0.0005], [0.0305, 0.004], [0.0318, 0.012], [0.0312, 0.02], [0.0318, 0.03], [0.0318, 0.118], [0.031, 0.13], [0.026, 0.152], [0.0165, 0.178], [0.0132, 0.188], [0.0132, 0.2]]; lathe(b, m.teaGreen, body, bx, th, bz, { seg: 28 }); lathe(b, m.prints2, [[0.0322, 0.029], [0.0322, 0.119]], bx, th, bz, { seg: 28, atlas: PRINTS.tea, ry: 40 }); lathe(b, m.leadWhite, [[0.0146, 0.196], [0.0148, 0.198], [0.0148, 0.211], [0.0138, 0.2125], [0.001, 0.2128]], bx, th, bz, { seg: 20 });
 }
 
-/** his nights at the table: the Lenovo with its keys lit, the iced coffee, the café's napkin, the tissue, the phone on its stand */
+/** the right speaker's red light: it is on (IMG_4609, IMG_4816) */
+const speakerOn = (b, m) => { b.push(2.981, TABLE.h, 3.289, 88.4); b.sphere(m.red, -0.014, 0.032, 0.0335, 0.0026, { seg: 8, cast: false }); b.pop(); };
+
+/** the night of 23/11: the Lenovo with its keys lit, a till's slip, the café's napkin and spoon (IMG_4547, IMG_4548) */
 function tableAtNight(b, m) {
-  const T = TABLE, th = T.h, go = (...a) => lead(b, m, ...a);
-  b.push(2.981, th, 3.289, 88.4); b.sphere(m.red, -0.014, 0.032, 0.0335, 0.0026, { seg: 8, cast: false }); b.pop();          // (the right speaker is on: its red light)
+  const T = TABLE, th = T.h, go = (...a) => lead(b, m, ...a); speakerOn(b, m);
   b.push((T.x0 + T.x1) / 2 - 2.785, 0, (T.z0 + T.z1) / 2 - 3.18, 0);                       // (what stands on the table was set down about its middle at 2.785, 3.18)
-  /* ── the laptop, open towards where he sat (facing the wall), in a frame of its own: x across, z towards him ── */
-  const kx = 2.672, kz = 3.09, lw = 0.181, ld = 0.127;
-  b.push(kx, th, kz, 90);
-  rbox(b, m.laptop, -lw, 0.003, -ld, lw, 0.0205, ld, 0.006, { seg: 3 });
-  card(b, m.deck, 2 * lw - 0.01, 2 * ld - 0.012, 0, 0.0209, 0.001, { rx: -90 });
-  for (const s of [-1, 1]) for (const t of [-1, 1]) b.cyl(m.black, s * 0.15, 0, t * 0.1, 0.008, 0.004, { seg: 10 });
-  const lean = 17, L = 0.243, ca = Math.cos(lean * Math.PI / 180), sa = Math.sin(lean * Math.PI / 180), hy = 0.018, hz = -ld + 0.004, on = (v, d) => [hy + ca * v - sa * d * -1 * 0, hz - sa * v + ca * d];
-  const [ly, lz] = on(L / 2, 0); rbox(b, m.laptop, -lw, ly - L / 2, lz - 0.0035, lw, ly + L / 2, lz + 0.0035, 0.0033, { rx: -lean, seg: 3 });
-  const [by, bz] = on(L / 2 + 0.002, 0.0039); card(b, m.bezel, 2 * lw - 0.006, L - 0.008, 0, by + sa * 0.0039, bz, { rx: -lean });
-  const [sy, sz] = on(L / 2 + 0.008, 0.0044); card(b, m.screens, 0.342, 0.1935, 0, sy + sa * 0.0044, sz, { rx: -lean, atlas: SCREENS.laptop });
-  b.cyl(m.laptop, -0.13, hy - 0.002, hz, 0.0065, 0.26, { rz: -90, seg: 12 });
-  b.pop();
+  lenovo(b, m, m.screens, SCREENS.laptop, 2.672, 3.09);
   /* ── the leads ── */
   go([[2.94, th + 0.01, 2.9], [2.985, th + 0.004, 2.96], [2.93, th + 0.003, 3.0], [2.86, th + 0.003, 2.93], [2.79, th + 0.003, 2.86], [2.7, th + 0.004, 2.855], [2.67, th + 0.011, 2.885], [2.67, th + 0.011, 2.902]]);
   go([[2.94, th + 0.01, 3.38], [3.0, th + 0.004, 3.33], [2.99, th + 0.012, 3.22], [2.95, th + 0.004, 3.16], [3.01, th + 0.016, 3.12], [2.97, th + 0.004, 3.05], [2.98, th + 0.004, 2.96]]);
@@ -268,28 +281,25 @@ function tableAtNight(b, m) {
   lathe(b, m.cable, [[0.001, 0], [0.007, 0.002], [0.007, 0.026], [0.001, 0.028]], 2.83, th + 0.014, 2.832, { rx: 90, ry: -60, seg: 10 });
   b.cyl(m.jackGreen, 2.67, th + 0.0115, 2.878, 0.0042, 0.024, { rx: 90, seg: 10 }); b.cyl(m.jackRed, 2.745, th + 0.0115, 2.874, 0.006, 0.006, { rx: 90, seg: 10 });
   go([[2.8, th + 0.004, 3.29], [2.82, th + 0.004, 3.34], [2.8, th + 0.004, 3.45], [2.86, th + 0.004, 3.5]], 0.0026); rbox(b, m.black, 2.79, th, 3.262, 2.812, th + 0.009, 3.3, 0.003, { ry: -14 }); rbox(b, m.silver, 2.782, th + 0.002, 3.244, 2.796, th + 0.007, 3.263, 0.001, { ry: -14 });
-  /* ── the coffee: a clear cup of milky iced coffee, its band, its lid, a black straw (IMG_4609) ── */
-  const cx = 2.665, cz = 2.83;
-  lathe(b, m.coffee, [[0.001, 0], [0.028, 0], [0.03, 0.004], [0.0425, 0.122], [0.001, 0.123]], cx, th, cz, { seg: 28 });
-  lathe(b, m.prints, [[0.0338, 0.026], [0.0412, 0.096]], cx, th, cz, { seg: 28, atlas: PRINTS.label, ry: -90 });
-  lathe(b, m.lid, [[0.0435, 0.117], [0.0465, 0.12], [0.0465, 0.127], [0.043, 0.13], [0.04, 0.131], [0.036, 0.15], [0.02, 0.158], [0.001, 0.159]], cx, th, cz, { seg: 28 });
-  tube(b, m.black, [[cx + 0.002, th + 0.15, cz], [cx + 0.014, th + 0.245, cz - 0.022]], 0.0036, { caps: false, seg: 1, radial: 8 });
   /* the receipt, the café's brown napkin over it, a white plastic spoon (IMG_4547) */
   cloth(b, m.prints, (s, t) => [2.805 + t * 0.17, th + 0.0015 + 0.004 * Math.sin(t * 5) * (1 - s), 3.475 + s * 0.1 - t * 0.012], 5, 8, { atlas: PRINTS.receipt, flip: true });
   cloth(b, m.prints, (s, t) => { const a = 0.45, u = (s - 0.5) * 0.165, v = (0.5 - t) * 0.115; return [2.875 + u * Math.cos(a) - v * Math.sin(a), th + 0.004 + 0.012 * Math.pow(s, 2) * Math.sin(t * 3.1) + 0.003 * Math.sin(s * 7), 3.505 + u * Math.sin(a) + v * Math.cos(a)]; }, 9, 7, { atlas: PRINTS.kraft, flip: true });
   tube(b, m.spoon, [[2.825, th + 0.011, 3.487], [2.875, th + 0.013, 3.512], [2.925, th + 0.012, 3.53]], 0.003, { smooth: true, radial: 6 }); b.sphere(m.spoon, 2.805, th + 0.0115, 3.478, 0.018, { sx: 1.25, sy: 0.22, sz: 0.8, seg: 12 });
-  /* the roll of tissue, its paper printed with small waves (IMG_4526) */
-  lathe(b, m.tissue, [[0.019, 0], [0.053, 0], [0.0555, 0.003], [0.0555, 0.099], [0.053, 0.102], [0.019, 0.102], [0.019, 0.0]], 3.0, th, 3.14, { seg: 30 }); lathe(b, m.kraft, [[0.019, 0.001], [0.019, 0.101], [0.0175, 0.101], [0.0175, 0.001]], 3.0, th, 3.14, { seg: 18 });
-  cloth(b, m.tissue, (s, t) => [3.0 - 0.0557 - 0.004 * t * t, th + 0.101 - t * 0.14 + (t > 0.72 ? (t - 0.72) * 0.14 : 0), 3.14 - 0.03 + (s - 0.5) * 0.001 - 0.02 + s * 0.1 * 0], 1, 1);
-  /* the phone on its little stand beside the screen (IMG_2815) */
-  const qx = 2.815, qz = 3.305;
-  for (const s of [-0.026, 0.026]) tube(b, m.black, [[qx + 0.055, th + 0.003, qz + s], [qx - 0.012, th + 0.003, qz + s], [qx + 0.02, th + 0.075, qz + s]], 0.003, { bend: 0.008 });
-  rbox(b, m.phone, qx + 0.003, th + 0.008, qz - 0.036, qx + 0.011, th + 0.152, qz + 0.036, 0.0038, { rz: -20, seg: 3 }); card(b, m.screens, 0.066, 0.137, qx + 0.0028, th + 0.0815, qz, { rx: -20, ry: 90, atlas: SCREENS.phone });
   b.pop();
 }
 
+/** the evening of 12/12: the Lenovo, locked, a coast on its screen; before it the coffee, the ring its wet foot left beside it (IMG_4609) */
+function tableOfDecember(b, m) {
+  const th = TABLE.h, go = (...a) => lead(b, m, ...a), kx = 2.846, kz = 3.02; speakerOn(b, m); lenovo(b, m, m.screens, SCREENS.laptop, kx, kz); coffee(b, m, m.prints, PRINTS.label, 2.652, 3.055, 78);
+  /* (its power at the back, the speakers' lead at its left side, a mouse's small plug; where they went is not in the picture) */
+  go([[2.972, th + 0.01, 2.9], [2.995, th + 0.008, 2.885], [3.03, th + 0.004, 2.86], [3.08, th + 0.004, 2.84], [3.15, th + 0.004, 2.85], [3.182, th - 0.02, 2.88], [3.188, 0.6, 2.92], [3.188, 0.33, 2.98]], 0.0032); lathe(b, m.cable, [[0.001, 0], [0.007, 0.002], [0.007, 0.026], [0.001, 0.028]], 3.04, th + 0.0075, 2.857, { rx: 90, ry: -72, seg: 10 });
+  go([[2.8, th + 0.0095, 2.826], [2.803, th + 0.008, 2.802], [2.83, th + 0.004, 2.775], [2.88, th + 0.003, 2.768], [2.94, th + 0.004, 2.8]], 0.0022); b.cyl(m.jackPale, 2.8, th + 0.0098, 2.828, 0.0044, 0.024, { rx: 90, seg: 10 });
+  go([[3.06, th + 0.004, 3.24], [3.09, th + 0.004, 3.18], [3.06, th + 0.01, 3.12], [3.1, th + 0.004, 3.08], [3.15, th + 0.005, 3.12], [3.17, th + 0.004, 3.2], [3.13, th + 0.004, 3.26], [3.16, th + 0.004, 3.33]], 0.0021);
+  cloth(b, m.film, (s, t) => { const a = s * 5.4 + 0.3, r = 0.0325 + 0.0016 * t; return [2.6935 + Math.cos(a) * r, th + 0.0007, 3.1 + Math.sin(a) * r]; }, 40, 1);
+}
+
 /** on the wall: the sockets under the table with what is plugged in, the television on its arm */
-function wall(b, m) {
+function wall(b, m, now) {
   const go = (...a) => lead(b, m, ...a);
   /* the socket on the wall under the table, a plug in it and the black block of a charger on that, the leads down to the floor (IMG_4538); a second one like it
      towards the desk (IMG_4532) */
