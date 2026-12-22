@@ -142,7 +142,7 @@ function start(place) {
     if (nav.busy) woke = now;
     const idle = now - woke > 600;
     if (idle && now - last < 38) return;
-    const raw = (now - last) / 1000, dt = Math.min(0.05, raw); last = now;
+    const raw = (now - last) / 1000, dt = Math.min(0.05, Math.max(0, raw)); last = now;
     nav.update(dt); animate(dt);
     light.follow(camera.position);   // a place bigger than one shadow box takes the box along
     draw();
