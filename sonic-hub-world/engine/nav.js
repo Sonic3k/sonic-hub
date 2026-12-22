@@ -127,7 +127,7 @@ export function setupNav(camera, dom, solids, hooks = {}, opts = {}) {
     if (want > r.v) r.v = Math.min(want, r.v + RIDE_ACC * dt); else if (!(f < 0)) r.v = Math.max(want, r.v - (target ? RIDE_BRAKE : RIDE_COAST) * dt);
     const yaw = Math.min(120, (Math.max(r.v, 1.2) / RIDE_R) * 180 / Math.PI) * steer;   // (degrees a second: the curve's radius held at RIDE_R, a walking pace's turn when it stands)
     heading += yaw * dt;
-    if (r.v > 0.01) { const h = rad(heading), bx = pos.x, bz = pos.z, k = r.v * dt; move(Math.sin(h) * k, -Math.cos(h) * k); if (Math.hypot(pos.x - bx, pos.z - bz) < k * 0.5) { r.v = 0; if (target) { stall += dt; if (stall > 0.35) target = null; } } else stall = 0; }
+    if (r.v > 0.01) { const h = rad(heading), bx = pos.x, bz = pos.z, k = r.v * dt; least = Math.min(0.03, 1.2 * dt); move(Math.sin(h) * k, -Math.cos(h) * k); least = 0; if (Math.hypot(pos.x - bx, pos.z - bz) < k * 0.5) { r.v = 0; if (target) { stall += dt; if (stall > 0.35) target = null; } } else stall = 0; }
   }
   /** (run 10) still within his radius of a solid after being pushed out of them (wedged between two: a post and his car):
       the step is not taken — unless (A1) it takes him less deep than he was: put down inside something, he can walk out */
@@ -156,7 +156,7 @@ export function setupNav(camera, dom, solids, hooks = {}, opts = {}) {
      he can get to sideways and go on from? Then he goes that way, the nearer side first, and holds to that side until he
      is past. None (a wall, a fence, a car's flank): he stands — or, met at a slant, slides along it. */
   const AROUND = 1.1;
-  let side = 0, past = 0, blockedAt = null;
+  let side = 0, past = 0, blockedAt = null, least = 0;   // (least: A2 — stopped on the scooter by what he met, he pushes it round at a walk's pace, not from nothing again at every step)
   const stand = { x: 0, z: 0 };
   /** could he stand at (x, z)? */
   function standable(x, z) { stand.x = x; stand.z = z; if (!inArea(x, z) || squeezed(stand)) return false; if (!floorAt) return true; const f = floorAt(x, z, feet); return f <= feet + 0.5 && f >= feet - 0.6; }
@@ -176,7 +176,7 @@ export function setupNav(camera, dom, solids, hooks = {}, opts = {}) {
     const ok = stepTo(ox + sx, oz + sz), on = ok ? (pos.x - ox) * ux + (pos.z - oz) * uz : 0;
     if (on > 0.5 * l) { if (side && (past += on) > 0.6) side = 0; return; }
     past = 0; if (!side) side = wayRound(ux, uz);
-    if (side) { const ax = pos.x - uz * side * l, az = pos.z + ux * side * l; if (stepTo(ax, az) || stepTo(ax - ux * l, az - uz * l)) return; side = 0; }   // (A2: or a hair back with it: the face he follows leans towards him)
+    if (side) { const q = Math.max(l, least), ax = pos.x - uz * side * q, az = pos.z + ux * side * q; if (stepTo(ax, az) || stepTo(ax - ux * q, az - uz * q)) return; side = 0; }   // (A2: or a hair back with it: the face he follows leans towards him)
     if (ok) return;                                                                   // (pushed back by what he met, or along it: he has slid as far as it lets him)
     // against what holds him by area and not by a push (a building's outline): along it, the least turn that gets him on
     for (const a of [0.26, 0.52, 0.79, 1.05, 1.31]) { const c = Math.cos(a), s = Math.sin(a); for (const g of [1, -1]) { const k = c * l; if (stepTo(pos.x + (ux * c - uz * s * g) * k, pos.z + (uz * c + ux * s * g) * k)) return; } }

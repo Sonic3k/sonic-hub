@@ -819,7 +819,7 @@ What was SEEN and not built, built now — no new looks (facts from notes/w9-see
   listed street's walk (5 cm grid, floors and solids); out of each listed way out, key held, to the kerb. Found elsewhere:
   anza-2019's passage piece began 0.1 m short of the court strip (z 8830.0 / 8829.9) — fixed in its own commit, told.
 ### Part 2 — the walk zone
-- data/walkzone.py → world/zone.json (run it after a bake: the check compares the tiles' fingerprint). The four streets
+- data/walkzone.py → world/zone.json (since A2: world/zones.json and world/zones/anza.json, a row of data/walkzones.json; run it after a bake: the check compares the tiles' fingerprint). The four streets
   by name from the map, 18 m outward; the block = landuse way 1374528216 "Best Plaza" (holds In-N-Out). 2075 × 1460 m,
   2.66 km². Shut: 1969 tile outlines + the Amie and Anza hand-built outlines, 53 rows' closings that are walls or fences
   (hedges and gates open), water; grown by his radius. Ground: walk/strip/corner 0.12, median 0.15, apron 0.04, else

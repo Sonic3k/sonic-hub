@@ -42,10 +42,10 @@ function walkSolids() {
   const { x0, x1, z0, z1, zc } = G, T = G.tower, W = 0.25, HI = 1.1, S = [], put = (a, b, c, d, y0, y1) => S.push({ x0: a, x1: c, z0: b, z1: d, y0, y1 }), roof = lvl(G.levels + 1), top = lvl(G.open + 1);
   for (const tx of [x0, x1 - T]) for (const tz of [z0, z1 - T]) put(tx - 0.3, tz, tx + T, tz + T, 0, roof);
   for (let k = 0; k * G.grid <= x1 - x0 + 0.01; k++) { const x = x0 + k * G.grid; for (const [a, b] of [[z0 - 0.12, z0 + 0.45], [zc - 0.45, zc + 0.45], [z1 - 0.45, z1 + 0.12]]) put(x - 0.3, a, x + 0.3, b, 0, top); }
-  for (let k = 1; k <= G.open; k++) { const y = lvl(k); put(x0 + T, z0, x1 - T, z0 + W, y - 0.45, y + HI + (k === 1 ? 0.45 : 0)); put(x1 - W, z0 + T, x1, z1 - T, y - 0.45, y + HI + (k === 1 ? 0.45 : 0)); if (k > 1) put(x0, z0 + T, x0 + W, z1 - T, y - 0.45, y + HI); }
+  for (let k = 1; k <= G.open; k++) { const y = lvl(k), t = k === 1 ? 0.04 : W, h = HI + (k === 1 ? 0.45 : 0); /* (the ground floor's low wall: one face, 1.55 m) */ put(x0 + T, z0, x1 - T, z0 + t, y - 0.45, y + h); put(x1 - t, z0 + T, x1, z1 - T, y - 0.45, y + h); if (k > 1) put(x0, z0 + T, x0 + W, z1 - T, y - 0.45, y + HI); }
   put(x0 + T, z1 - W, x1 - T, z1, lvl(G.open) - 0.45, lvl(G.open) + HI);
   for (let k = 1; k < G.open; k++) for (let x = k === 1 ? x0 + 8 : x0 + T; x < x1 - T - 0.01; x += 2) { const b = Math.min(x + 2, x1 - T); put(x, z1 - W, b, z1, slopeY(x, k) - 0.45, slopeY(x, k) + HI); }
-  for (let x = G.rampW; x < x1 - 0.01; x += 2) { const b = Math.min(x1, x + 2), y = slopeY(x, 1) - 0.3; if (y > 0.3) put(x, zc + 0.18, b, zc + 0.22, 0, y); }
+  for (let x = G.rampW; x < x1 - 0.01; x += 2) { const b = Math.min(x1, x + 2), y = slopeY(b, 1); if (y > 0.36) put(x, zc, b, zc + 0.22, 0, y); }   // (the wall under it, and its slab's edge a hand before the wall)
   for (let k = 1; k <= 3; k++) { const a = G.rampW + 2, b = G.rampE - 2; if (k > 1) put(a, zc - 0.5, b, zc - 0.3, lvl(k), lvl(k) + HI); if (k < 3) for (let x = a; x < b - 0.01; x += 2) put(x, zc + 0.3, Math.min(b, x + 2), zc + 0.5, slopeY(x, k), slopeY(x, k) + HI); }
   return S;
 }
