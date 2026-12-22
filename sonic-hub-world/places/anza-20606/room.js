@@ -457,7 +457,8 @@ export function buildRoom(b, ctx, scene, shared, renderer) {
     play() { if (!keys.here) return false; played = now; return true; },
     door(shut) { doorOpen.visible = !shut; doorShut.visible = !!shut; if (renderer) renderer.shadowMap.needsUpdate = true; },
     animate(dt, t, cam) {
-      t = Math.max(0, t); now = t;                                               // (the engine's clock can start a little below nought: its first frame may carry a time from before the building) if (!cam || cam.position.y < UP + 0.2 || cam.position.z < 5.6 || cam.position.x > 3.4) return;
+      t = Math.max(0, t); now = t;                                               // (the engine's clock can start a little below nought: its first frame may carry a time from before the building)
+      if (!cam || cam.position.y < UP + 0.2 || cam.position.z < 5.6 || cam.position.x > 3.4) return;
       blinds.set(...hang, t); if (moving() && Math.floor(t * 8) !== last) { last = Math.floor(t * 8); paint(t); }
       if (keys.here && t - played < 2.2) { CHORD.forEach((k2, i) => { const q = t - played - i * 0.11; keys.down[k2] = q < 0 ? 0 : q < 0.05 ? q / 0.05 : q < 1.0 ? 1 : Math.max(0, 1 - (q - 1.0) / 0.12); }); keys.lay(); }
     },
