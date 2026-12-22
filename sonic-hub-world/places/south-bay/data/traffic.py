@@ -113,7 +113,7 @@ def lanes(roads, S, height, stats=None):
                 if o is l or o is l.get('pairL') or o is l.get('pairR'): continue
                 q0, h1 = outs[0][0].at(min(2.0, outs[0][0].L)); far = math.atan2(q0[1] - ln.p[-1][1], q0[0] - ln.p[-1][0]); w = wrap(h1 - h0)
                 if abs(w) > math.radians(150) or abs(wrap(far - h0)) > math.radians(110): continue
-                same = o['r']['name'] and o['r']['name'] == l['r']['name']; ways.append([w, 0 if abs(w) < math.radians(50 if same else 32) else (1 if w > 0 else -1), outs, same])
+                same = o['r']['name'] and o['r']['name'] == l['r']['name']; ways.append([w, 0 if abs(w) < math.radians(75 if min(CLS[o['r']['cls']], ln.cls) >= 3 else 50 if same else 32) else (1 if w > 0 else -1), outs, same])
             on = [q for q in ways if q[1] == 0]
             if len(on) > 1:                                                          # (two ways on: the straightest is on, the others turns)
                 on.sort(key=lambda q: (not q[3], abs(q[0])))
@@ -142,6 +142,7 @@ def lanes(roads, S, height, stats=None):
         for v in on_to.values():                                                     # (straight on, all of an arm's lanes at once: each into the one before it, none across another; more than there are, some two into one)
             outs = v[0][1]; (x, z, _), h = outs[0][0].at(0.0); side = lambda p: -(p[0] - x) * math.sin(h) + (p[1] - z) * math.cos(h); legs_ = collections.defaultdict(list)
             for k, (ln, _) in enumerate(v): legs_[id(ln.end)].append((ln.idx, side(ln.p[-1]), k))
+            if len(legs_) > 1 and any(ln.cls == 3 for ln, _ in v) and outs[0][0].cls >= 3: onto([ln for ln, _ in v], [q[0] for q in outs], stats); continue   # (a ramp the map draws into the middle of what it joins)
             mid = {a: sum(e[1] for e in b) / len(b) for a, b in legs_.items()}; O = [side(q[0].p[0]) for q in outs]; shift = (sum(O) / len(O) - sum(mid.values())) if len(legs_) == 1 else 0.0   # (an arm that comes in askew: its lanes in their own order, set over by what the crossing is askew)
             I = [(e[1] + shift, e[2]) for a in sorted(legs_, key=lambda a: mid[a]) for e in sorted(legs_[a])]; best = {-1: (0.0, [])}
             for s, k in I:
@@ -256,8 +257,8 @@ def merges(L, stats):
                     if d: q.p = q.cut(d, q.L); q.cl = lens([(p[0], p[1]) for p in q.p]); stats['ramps begun where they lie clear'] += 1
                     q.came = -1
     for ln in L:                                                                     # (a ramp that gives way waits where it still lies clear of what it joins)
-        if ln.cls == 3 and ln.J or ln.cls >= 3 and ln.kind == 3:
-            d = clear_of(L, ln, True, any_way=ln.kind != 0) if ln.kind else None
+        if ln.cls >= 3 and ln.J:
+            d = clear_of(L, ln, True, any_way=ln.kind != 0)
             if d: ln.p = ln.cut(0.0, ln.L - d); ln.cl = lens([(p[0], p[1]) for p in ln.p]); stats['ramps cut back to where they lie clear'] += 1
     room_for(L)
     return L
