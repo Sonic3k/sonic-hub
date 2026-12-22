@@ -122,12 +122,15 @@ export function setupFoot(o) {
   }
   /* (run 10) THE WALK ZONE (engine/world/zone.js): inside it he walks anywhere a person could out of doors; the sites in it
      keep their own area, floor and solids and join it — he steps from one into the other with no fade and no wall */
-  const zone = o.zone || null, zoneSites = zone ? sites.filter(s => s.walk && s.walk.area && s.walk.area.length && s.walk.area.some(a => Array.isArray(a) && zone.has((a[0] + a[2]) / 2, (a[1] + a[3]) / 2))) : [];
+  const zone = o.zone || null, zoneSites = [];
+  if (zone) for (const s of sites) if (s.walk && s.walk.area && s.walk.area.length) for (const a of s.walk.area) { const q = Array.isArray(a) && zone.at((a[0] + a[2]) / 2, (a[1] + a[3]) / 2); if (q) { zoneSites.push(Object.assign(s, { zoneId: q.id })); break; } }   // (A2: which of the zones a site joins)
+  const sitesOf = id => zoneSites.filter(s => s.zoneId === id);
+  let zid = null;                                                                // the zone he is in
   const siteAt = (x, z) => { for (const s of zoneSites) for (const a of s.walk.area) if (inPiece(a, x, z)) return s; return null; };
-  let drawnSites = !o.solids;
-  const zoneWorld = () => { if (!drawnSites) { drawnSites = true; for (const s of zoneSites) o.solids.addSite(s.group, (x, z) => s.walk.area.some(a => inPiece(a, x, z))); } return zoneOf(); };   // (A1: once, the first time he is out there)
+  const drawnSites = new Set();
+  const zoneWorld = () => { if (o.solids && !drawnSites.has(zid)) { drawnSites.add(zid); for (const s of sitesOf(zid)) o.solids.addSite(s.group, (x, z) => s.walk.area.some(a => inPiece(a, x, z))); } return zoneOf(); };   // (A1: once, the first time he is out there)
   const zoneOf = () => ({
-    solids: zoneSites.flatMap(s => (s.shared ? s.shared.solids : [])), extra: carSolids(), tapRange: 30, turned: o.solids || null,                         // (A1: and what the tiles draw, engine/world/solids.js)
+    solids: sitesOf(zid).flatMap(s => (s.shared ? s.shared.solids : [])), extra: carSolids(), tapRange: 30, turned: o.solids || null,                         // (A1: and what the tiles draw, engine/world/solids.js)
     inside: (x, z) => !!siteAt(x, z) || zone.free(x, z),
     floor: (x, z, y) => { const s = siteAt(x, z); return s ? (s.walk.floor ? s.walk.floor(x, z, y) : 0) : Math.max(zone.floor(x, z), (o.solids && o.solids.rise(x, z)) ?? -1); },
   });
@@ -138,11 +141,20 @@ export function setupFoot(o) {
     cam.updateProjectionMatrix();
   }
 
+  /** (A2) he was put where a zone's ground is still to come: when it is there, and he still stands there on foot, it takes him */
+  function awaitGround(x, z) {
+    const q = zone && zone.at(x, z); if (!q || q.loaded) return;
+    zone.load(q.id).then(() => {
+      if (!q.loaded || mode !== 'foot' || !out || out.zone) return; const p = nav.pos, w = walkAt(p.x, p.z); if (zone.at(p.x, p.z) !== q || !w || !w.zone) return;
+      zid = q.id; nav.setWorld(zoneWorld()); out = { site: w.site || null, walk: true, zone: true };
+    });
+  }
   /** he stands at (x, z), looking that way (a heading: degrees clockwise from north): walking, if a site has an area there */
   function standAt(x, z, heading = 0, pitch = -4, ground = 0) {
     nav.setRide(null);                                                                // (run 10: put somewhere, he is on foot)
     const w = walkAt(x, z), s = w && w.site, inZone = !!(w && w.zone && (!s || zoneSites.includes(s)));
     if (w) { x = w.x; z = w.z; }
+    if (inZone) zid = (zone.at(x, z) || { id: s && s.zoneId }).id; else awaitGround(x, z);
     nav.setWorld(inZone ? zoneWorld() : s ? { solids: s.shared ? s.shared.solids : [], area: s.walk.area, floor: s.walk.floor, speed: s.walk.speed, tapRange: s.walk.tapRange || 30, extra: carSolids() }
       : { solids: [], area: [[x, z, x, z]], extra: [], tapRange: 0.01 });                    // (no area: he stands where he is put, and a tap on the ground is no walk)
     out = { site: s || null, walk: !!s || inZone, zone: inZone };
@@ -330,7 +342,7 @@ export function setupFoot(o) {
     doors: () => interiors.map(it => ({ id: it.id, name: it.name || it.place.meta.title, door: it.door, out: it.out || null, open: open(it), from: it.from || null, to: it.to || null, of: it.of || null, hours: Object.keys(it.place.light.hours), cua: (it.place.views.cua || it.place.views[it.place.start] || Object.values(it.place.views)[0]).pose, exit: !!(it.place.views.cua) })),
     inside: () => (here ? { id: here.it.id, title: here.place.meta.title, hour: here.hour, year: here.year, builtMs: here.builtMs, pose: nav.getPose(), dots: here.dots.map(d => ({ id: d.id, pos: d.pos, r: d.r })), solids: here.shared.solids.length, bounds: here.place.bounds || null, floor: !!here.place.floor, speed: here.place.speed || null, views: Object.entries(here.place.views).map(([k, v]) => [k, v.pose]),
       meshes: (() => { let n = 0; here.sceneI.traverse(x => { if (x.isMesh) n++; }); return n; })() } : null),
-    solids: () => (mode === 'inside' ? here.shared.solids : out && out.zone ? [...zoneSites.flatMap(s => (s.shared ? s.shared.solids : [])), ...carSolids()] : [...((out && out.site && out.site.shared && out.site.shared.solids) || []), ...carSolids()]),
+    solids: () => (mode === 'inside' ? here.shared.solids : out && out.zone ? [...sitesOf(zid).flatMap(s => (s.shared ? s.shared.solids : [])), ...carSolids()] : [...((out && out.site && out.site.shared && out.site.shared.solids) || []), ...carSolids()]),
     /** (run 10) the scooter: may he get on it here (out in the walk zone, a scooter of his on the date) — { on, max } — or null */
     rideable() { const w = o.scooter && o.scooter(), p = nav.pos; return mode === 'foot' && out && out.zone && w && (nav.riding || zone.free(p.x, p.z) || nav.feet < 0.2) ? { on: !!nav.riding, max: (w.kmh || 40) / 3.6, way: w.id } : null; },   // (not up on a site's floor or its steps)
     /** on (true) or off: on it, the zone's ground only — not a site's floors above the street, its steps or a place */
@@ -342,7 +354,8 @@ export function setupFoot(o) {
     },
     get riding() { return nav.riding; },
     /** (run 10, for the checks) the walk zone: may his middle stand at (x, z) out there, the ground's height, whether he is in it now */
-    zone: () => (zone ? { on: !!(out && out.zone), counts: zone.counts, tiles: zone.tiles, ring: zone.ring, sites: zoneSites.map(s => s.id) } : null),
+    /** (A2) of one zone by its id, else of the one he is in, else of the first whose ground is there */
+    zone: id => { const q = zone && (zone.list.find(z => z.id === (id || zid)) || zone.list.find(z => z.loaded) || zone.list[0]); return q ? { id: q.id, on: !!(out && out.zone && zid === q.id), loaded: !!q.loaded, ...q.loaded, ring: q.ring, sites: sitesOf(q.id).map(s => s.id) } : null; },
     zoneFree: (x, z) => !!zone && zone.free(x, z), standable: (x, z) => nav.standable(x, z), zoneHas: (x, z) => !!zone && zone.has(x, z), zoneFloor: (x, z) => (zone ? zone.floor(x, z) : null),
     hot: () => (mode === 'inside' ? here.dots : [...doorDots, ...siteDots]).map(d => ({ id: d.id, pos: d.pos, r: d.r, shown: d.s.visible })),
     card: () => (cardId ? { id: cardId, title: $('card-t').textContent } : null),

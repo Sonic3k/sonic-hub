@@ -73,7 +73,7 @@ const garageWalk = { area: [[+(GX - 13).toFixed(2), +(G.z0 + 0.45 + 0.3).toFixed
 const walkOnly = (id, name, area) => ({ id, name, at: [(area[0][0] + area[0][2]) / 2, (area[0][1] + area[0][3]) / 2], reach: 0, build: () => ({}), walk: { area, floor: () => 0.12 } });
 
 export default {
-  zone: true,                                                                     // (run 10) this world has a walk zone: world/zone.json (data/walkzone.py); engine/world/app.js fetches it only when a place says so
+  zones: true,                                                                    // (run 10) this world has a walk zone: world/zones.json, a list (data/walkzone.py); engine/world/app.js fetches it only when a place says so
   meta,
   far: 1500,
   /* the sky and sun of the hotel place: the same mornings and evenings over the same streets */

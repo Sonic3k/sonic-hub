@@ -1,0 +1,14 @@
+{
+ "note": "The walk zones of the South Bay world, one row each (walkzone.py writes world/zones.json and world/zones/<id>.json from them). edges: the four streets that bound it, by the map's names; out: metres past each street's line, so that its far walk is inside; shops: a block taken in as well, by the building the map names in it; sites: the outlines of buildings built by hand (file, then the keys to the outline).",
+ "zones": [
+  { "id": "anza", "name": "quanh Anza", "out": 18,
+    "edges": { "north": ["Del Amo Boulevard"], "south": ["Torrance Boulevard"], "west": ["Victor Street"], "east": ["Madrona Avenue"] },
+    "shops": "In-N-Out Burger",
+    "sites": [["amie.json", "building", "outer"], ["anza.json", "house", "outline"]],
+    "src": "read: the owner's own frame (Project doc south-bay-mo-rong-ca-vung.md, 25/11) and the shops' block at Hawthorne and Del Amo with In-N-Out" },
+  { "id": "el-segundo", "name": "El Segundo 2015", "out": 18,
+    "edges": { "north": ["Imperial Highway"], "south": ["East Grand Avenue"], "west": ["North Pacific Coast Highway"], "east": ["North Douglas Street"] },
+    "sites": [["../esa-el-segundo-2015/osm.js", "BUILDINGS"], ["garage.json"]],
+    "src": "read: his walks of 2015 (Project doc south-bay-de-bai.md, 25/11: from Extended Stay to the DirecTV building, or to the FPT office); guess: the frame — the four through streets round both walks" }
+ ]
+}

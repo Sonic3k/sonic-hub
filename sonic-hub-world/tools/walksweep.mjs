@@ -6,7 +6,7 @@
 //   unseen     he stood still with nothing drawn before him (the zone's own edge, water, and a site's floor that ends a step too high to go down: apart)
 //   wedged     he stood still though a way lay open within a metre to a side, or could go no way at all
 // Run from the module's folder after a build:
-//   node tools/walksweep.mjs <out.json> [foot|ride] [x|z|xz] [step=50] [from line, to line]
+//   node tools/walksweep.mjs <out.json> [foot|ride] [x|z|xz] [step=50] [zone=anza] [from line, to line]
 // places/south-bay/checks.mjs runs a sample of the same (SAMPLE below), held to 0 / 0 / 0.
 import fs from 'fs';
 
@@ -82,10 +82,9 @@ export const SWEEP = () => {
     const rail = new Set(), plain = grp.children.find(m => m.name === 'plain'), Q = 10;
     if (plain) { const v = plain.geometry.attributes.position.array; for (let k = 0; k + 8 < v.length; k += 9) { const lo = Math.min(v[k + 1], v[k + 4], v[k + 7]), hi = Math.max(v[k + 1], v[k + 4], v[k + 7]); if (lo < 0.3 || hi > 3 || hi - lo < 0.035 || hi - lo > 0.065) continue; let far = 0, a = 0, b = 3; for (const [p, q] of [[0, 3], [3, 6], [0, 6]]) { const d = Math.hypot(v[k + p] - v[k + q], v[k + p + 2] - v[k + q + 2]); if (d > far) { far = d; a = p; b = q; } } for (let s = 0, m = Math.ceil(far / 0.05); s <= m; s++) rail.add(Math.round((v[k + a] + (v[k + b] - v[k + a]) * s / m) * Q) + ',' + Math.round((v[k + a + 2] + (v[k + b + 2] - v[k + a + 2]) * s / m) * Q)); } }
     for (const w of t.bl || []) if ([1, 2, 6, 10].includes(w[0] & 15)) { const y0 = (w[0] >> 10) / 10, y1 = y0 + (w[1] % 1000) / 10; if (y1 <= 0.36) continue; for (let q = 2; q + 3 < w.length; q += 2) { const ax = w[q] / 10, az = w[q + 1] / 10, dx = w[q + 2] / 10 - ax, dz = w[q + 3] / 10 - az, m = Math.ceil(Math.hypot(dx, dz) / 0.1); for (let s = 0; s < m; s++) { if (!rail.has(Math.round((ax + dx * (s + 0.5) / m) * Q) + ',' + Math.round((az + dz * (s + 0.5) / m) * Q))) continue; const x0 = i * T + ax + dx * s / m, z0 = j * T + az + dz * s / m, x1 = i * T + ax + dx * (s + 1) / m, z1 = j * T + az + dz * (s + 1) / m; F.add([x0, y0, z0, x1, y0, z1, x1, y1, z1], ''); F.add([x0, y0, z0, x1, y1, z1, x0, y1, z0], ''); } } }
-    const root = W.scene().getObjectByName('tiles'), kinds = root.children.filter(m => /^near trees /.test(m.name));
     for (const p of t.p || []) if (p[0] === 0) {                                     // a tree's trunk: the first ring's radius of its own drawn shape, on a square of that size
-      const sp = Math.min(15, Math.max(0, p[3] | 0)), g = kinds[sp] && kinds[sp].geometry; if (!g) continue;
-      if (!pools[sp]) { const q = g.attributes.position.array; let r = 0; if (/shrub/.test(kinds[sp].name)) r = 0.6; else for (let v = 0; v < 6; v++) r = Math.max(r, Math.hypot(q[3 * v], q[3 * v + 2])); pools[sp] = r; }
+      const sp = Math.min(12, Math.max(0, p[3] | 0)), g = W.treeShape(sp);
+      if (!pools[sp]) { const q = g.attributes.position.array; let r = 0; if (sp === 12) r = 0.6; else for (let v = 0; v < 6; v++) r = Math.max(r, Math.hypot(q[3 * v], q[3 * v + 2])); pools[sp] = r; }
       const s = p[4] / 10, r = pools[sp] * s * 0.8, x = i * T + p[1] / 10, z = j * T + p[2] / 10, n = 8;
       for (let v = 0; v < n; v++) { const a0 = v / n * 6.2832, a1 = (v + 1) / n * 6.2832; F.add([x + r * Math.cos(a0), 0, z + r * Math.sin(a0), x + r * Math.cos(a1), 0, z + r * Math.sin(a1), x + r * Math.cos(a0), 2, z + r * Math.sin(a0)], 'tree trunk'); }
     }
@@ -188,11 +187,11 @@ export function linesOf(box, axes = 'xz', step = 50) {
 export const say = T => `${T.lines} lines, ${T.km.toFixed(1)} km, ${T.steps} steps of ${(T.ms / Math.max(1, T.steps)).toFixed(3)} ms\n  THROUGH ${T.passes}: ${JSON.stringify(T.through)}\n  UNSEEN ${T.unseen.length} (the zone's edge ${T.edge}, water ${T.water}, a drop of over 0.6 m ${T.drop}): ${JSON.stringify(T.unseen.slice(0, 12).map(s => [s.x, s.z]))}\n  WEDGED ${T.wedged.length}: ${JSON.stringify(T.wedged.slice(0, 12).map(s => [s.x, s.z, s.what, s.way || (s.fast ? 'fast' : 'round and round')]))}\n  stopped by what is drawn ${T.stops}: ${JSON.stringify(T.stopped)}`;
 
 if (import.meta.url === 'file://' + process.argv[1]) {
-  const { launch, open } = await import('./lib.mjs');
-  const [out, how = 'foot', axes = 'xz', step = '50', a = '0', b = '999'] = process.argv.slice(2), browser = await launch();
-  const { page, logs } = await open(browser, { width: 320, height: 240, mobile: false, place: 'south-bay', query: '?to=amie-20710&at=2019-06-15T09:00' });
+  const { launch, open } = await import('./lib.mjs'), { ZONES_AT } = await import('./walkflood.mjs');
+  const [out, how = 'foot', axes = 'xz', step = '50', zone = 'anza', a = '0', b = '999'] = process.argv.slice(2), browser = await launch();
+  const { page, logs } = await open(browser, { width: 320, height: 240, mobile: false, place: 'south-bay', query: ZONES_AT[zone] });
   await page.evaluate(SWEEP);
-  const ring = await page.evaluate(() => window.__world.zone().ring), xs = ring.filter((_, i) => i % 2 === 0), zs = ring.filter((_, i) => i % 2);
+  const ring = await page.evaluate(z => window.__world.zone(z).ring, zone), xs = ring.filter((_, i) => i % 2 === 0), zs = ring.filter((_, i) => i % 2);
   const L = linesOf([Math.min(...xs), Math.min(...zs), Math.max(...xs), Math.max(...zs)], axes, +step).slice(+a, +b), done = [];
   for (const l of L) { const r = await page.evaluate(l => window.__sweep.line(l), { ...l, ride: how === 'ride' }); done.push(r); fs.writeFileSync(out, JSON.stringify(done)); console.log(`${l.axis} ${l.c}: ${r.m.toFixed(0)} m, ${r.passes.length} through, ${r.stops.length} stops`); }
   console.log(`${how}: ` + say(tally(done))); console.log('page errors:', logs.length, logs.slice(0, 3).join(' | ')); await browser.close(); console.log('SWEEP DONE');
