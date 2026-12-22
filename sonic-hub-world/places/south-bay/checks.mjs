@@ -338,7 +338,8 @@ if (process.env.PART === 'routes' || ARRIVALS) {
   const rd = f => JSON.parse(AT_FS.readFileSync(new URL(f, import.meta.url))), DRV = rd('./data/driving.json'), RJ = rd('./world/routes.json'), IX = rd('./world/index.json');
   const BK = AT_FS.existsSync(new URL('./world/places.json', import.meta.url)) ? rd('./world/places.json') : { places: {} };
   const PL = ATL.places.filter(p => p.region === 'south-bay' && p.level >= 1).map(p => ({ ...p, spots: (p.spots && p.spots.length ? p.spots : (BK.places[p.id] || {}).spots) || [] }));
-  ok('places · every place of the atlas at level 1 or more has a spot (the atlas\'s or the bake\'s)', PL.every(p => p.spots.length > 0), PL.map(p => `${p.id}: ${p.spots.map(s => s.id).join(', ') || 'NONE'}`).join(' · '));
+  const { insideOnly } = await import('../../engine/atlas.js');   // (a place that is only its inside for now: no spot and no point, so none can be asked of it; with a point it must have its spot like the rest)
+  ok('places · every place of the atlas at level 1 or more has a spot (the atlas\'s or the bake\'s), but one that is only its inside for now', PL.every(p => p.spots.length > 0 || insideOnly(p)) && PL.filter(p => p.spots.length).length >= 6, PL.map(p => `${p.id}: ${p.spots.map(s => s.id).join(', ') || (insideOnly(p) ? 'only its inside' : 'NONE')}`).join(' · '));
   const cars = PL.filter(p => p.spots.some(s => s.car)), pairs = [];
   for (const f of cars) for (const t of cars) if (f !== t) for (const sp of t.spots.filter(s => s.car)) pairs.push([f.id, t.id, sp.id]);
   const has = ([f, t, sp]) => RJ.some(r => r.fromPlace === f && r.toPlace === t && r.toSpot === sp) || (IX.held || []).some(h => h.fromPlace === f && h.toPlace === t && h.toSpot === sp && h.why && h.why.length);
@@ -1638,12 +1639,14 @@ if (process.env.PART === 'foot') {     // (PART=foot with ROUTES=none: the telep
   const JUMP = { acc: 3.0, sideJerk: 3.0, secs: 5 }, WORDS = /^(Lái tới|Tới ngay|Tới nơi|Mốc|Sang năm \d{4} ở đó|Vào .+|Ra ngoài|Sang .+)$/;
   const { page, logs } = await open({ width: 390, height: 844 }, true);
   await page.evaluate(footHelpers);
-  const A = await page.evaluate(async () => {
+  const { insideOnly } = await import('../../engine/atlas.js'), INNER0 = ATL.places.filter(p => p.region === 'south-bay' && insideOnly(p)).map(p => ({ id: p.id, scene: p.inside[0].scene }));
+  const A = await page.evaluate(async inner => {
     const W = window.__world, T = window.__t, out = {}; await W.loadAll();
     document.getElementById('go').click(); for (let k = 0; k < 60; k++) W.step(0.05);
     W.panel(true, 'near'); const S = W.panelState();
     out.tabs = [...document.querySelectorAll('#panel [data-tab]')].map(b => b.textContent);
     out.rows = S.rows; out.built = W.atlas().places.filter(p => p.level >= 1).map(p => p.id); W.panel(false);
+    out.inner = inner.map(q => ({ ...q, buttons: (out.rows.find(r => r.id === q.id) || { buttons: [] }).buttons, links: [] })); { const was = W.when(); for (const d of ['2020-07-20', '2021-05-10']) { W.setWhen(d); W.panel(true, 'near'); for (const q of out.inner) { const a = document.querySelector(`#panel .go-row[data-place="${q.id}"] a.go-btn`); if (a) q.links.push(a.getAttribute('href')); } W.panel(false); } W.setWhen(was); }
     // never shut in: from each state the one button opens the panel, and it offers a way on (a button in a row; years to go to)
     const states = {
       'in the car, driving': async () => { W.route('esa-att'); W.go(); for (let k = 0; k < 100; k++) W.step(0.05); },
@@ -1692,9 +1695,10 @@ if (process.env.PART === 'foot') {     // (PART=foot with ROUTES=none: the telep
     W.panel(false); const nShut = await frames(6, 0), c2 = W.clock(); W.pause(true);
     out.still = { open: +(c1 - c0).toFixed(3), shut: +(c2 - c1).toFixed(3), nOpen, nShut };
     return out;
-  });
-  const ids = A.rows.map(r => r.id), words = A.rows.flatMap(r => r.buttons);
-  ok('atlas · the panel: four tabs in their order, one row a place (each built place once), the words fixed', A.tabs.join('|') === 'Quanh đây|Lúc khác|Vùng khác|Ký ức' && new Set(ids).size === ids.length && A.built.every(id => ids.includes(id)) && ids.length === A.built.length && words.every(w => WORDS.test(w)),
+  }, INNER0);
+  const ids = A.rows.map(r => r.id), INNER = INNER0.map(q => q.id);
+  ok('atlas · a place that is only its inside has one button, "Tới đó", to its inside\'s own page on the visit nearest to the moment', INNER.length === A.inner.length && A.inner.every(q => q.buttons.join() === 'Tới đó' && q.links.length === 2 && q.links.every(h => h.startsWith(`/places/${q.scene}?at=`)) && q.links[0].includes('2020-07') && q.links[1].includes('2021-05')), JSON.stringify(A.inner));
+  ok('atlas · the panel: four tabs in their order, one row a place (each built place once), the words fixed', A.tabs.join('|') === 'Quanh đây|Lúc khác|Vùng khác|Ký ức' && new Set(ids).size === ids.length && A.built.every(id => ids.includes(id)) && ids.length === A.built.length && A.rows.every(r => r.buttons.every(w => (INNER.includes(r.id) ? w === 'Tới đó' : WORDS.test(w)))),
     `${A.tabs.join(' · ')}; rows: ${A.rows.map(r => `${r.name}${r.badge ? ' [' + r.badge + ']' : ''} (${r.buttons.join(', ') || '—'})`).join(' · ')}`);
   ok('atlas · never shut in: from the cabin, on foot, inside each scene and on foot in 2015 the one button opens the panel and it offers a way on', A.ways.length === 6 && A.ways.every(w => w.button && w.open && w.ways > 0 && w.years >= 2),
     A.ways.map(w => `${w.name}: ${w.open ? 'open' : 'SHUT'}, ${w.ways} ways, ${w.years} years`).join(' · '));

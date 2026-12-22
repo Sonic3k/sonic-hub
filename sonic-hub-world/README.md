@@ -22,7 +22,7 @@ sonic-hub-world/
     esa-el-segundo-2015/ his studio at Extended Stay America, El Segundo, onsite 8–9/2015, and the streets around it
     anza-20606/          his flat, number 19 at 20606 Anza Ave, Torrance, 2019–2022 (also entered from the South Bay world)
     gardena-2112/        his room at 2112 W 157th St, Gardena, 30/3–29/12/2022: that room only (also entered from the South Bay world)
-    seven-leaves-torrance/  the seating room of a tea café in Torrance, July 2020 and May 2021 (a page of its own: no row in the atlas yet)
+    seven-leaves-torrance/  the seating room of a tea café in Torrance, July 2020 and May 2021 (only its inside for now: reached by its own page)
   site/                  the list of places (index.html), favicon
   tools/                 photographs and checks, through headless Chrome
   build.mjs
@@ -116,7 +116,9 @@ optionally last, the atlas (so `tools/atlas-test.mjs` runs them on a made-up one
 
 - **Adding a place**: one entry in `places` with its times and a spot (the spot's numbers from what is built — a route's
   end, a site's plan — never by eye); or, at level 1, its point (`at`) and `street` and no spot: the bake finds its kerb.
-  Level 0 is allowed with no spot: it is listed under *Chưa dựng*.
+  Level 0 is allowed with no spot: it is listed under *Chưa dựng*. A place built **only inside**, of which it is not yet said where it stands, has neither spot nor
+  `at` (level 3, its `inside` with `door: null`, `out: null`): the panel's row and the list lead to the inside's own page (*Tới đó*, *Vào thẳng*). Once it has a point the
+  bake gives it a kerb, and it is a place like the others.
 - **Adding a time**: one entry in its `times`. The panel's *Lúc khác* shows it as a row, the list page shows it.
 - **Adding an inside**: build the scene as an ordinary place that keeps the contract of a place entered from a world
   (`views.cua`, a dot `ra-ngoai`, the world's three hours), list it in the region's `SCENES` (its `place.js`: which
@@ -796,8 +798,9 @@ room's own. `things.js` has the rows, their dates (12) and `NIGHTS` (bulbs, blin
 
 Six of his photographs of three days (12/7/2020, 25/7/2020, 9/5/2021), five of them solved together; the scale is the ceiling's grid, taken as 2 by 4 feet. The
 room ends where his pictures end: beyond `SEEN` (plan.js) there is a plain wall and nothing else, and nobody walks there. Rows with dates in `things.js`, its own kinds in
-`room.js`, the light of each picture in `LIGHT`. It has the hours his pictures have, afternoon and evening. It is not in the atlas: nothing links to its page, and a world's door into it would also need
-a dot `ra-ngoai` and a view `cua`, which it has not, since no picture shows the way in. `EVIDENCE.md` lists pictures and guesses; the café's name is one of them.
+`room.js`, the light of each picture in `LIGHT`. It has the hours his pictures have, afternoon and evening. In the atlas it is a
+place that is **only its inside** for now (`insideOnly`: no spot, no point `at`): the list and the panel lead to its own page. No picture shows the way in, so `cua` is
+where he stood for his own first picture (half a metre back: chairs stand there in May 2021), and `ra-ngoai` a guess on the plain wall. `EVIDENCE.md` lists pictures and guesses; the café's name is one of them.
 
 ## pho-hue-oi: what it rests on
 
