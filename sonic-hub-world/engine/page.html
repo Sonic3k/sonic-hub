@@ -138,7 +138,7 @@ button { cursor: pointer; }
 </style>
 </head>
 <body>
-<canvas id="scene" tabindex="0" aria-label="{{aria}} Kéo để nhìn quanh, chạm sàn để đi tới, hoặc dùng phím mũi tên."></canvas>
+<canvas id="scene" tabindex="0" aria-label="{{aria}} {{keys}}"></canvas>
 <div id="fade"></div>
 
 <header id="top">
@@ -187,9 +187,9 @@ button { cursor: pointer; }
     <h2>{{title}}</h2>
     <p class="sub">{{sub_span}}</p>
     <p>{{intro}}</p>
-    <p class="dim" style="color:var(--text2);font-size:13px;margin:0">Kéo để nhìn quanh · chạm sàn để đi tới · ngón trái đẩy để đi · chạm chấm sáng để xem</p>
+    <p class="dim" style="color:var(--text2);font-size:13px;margin:0">{{hint}}</p>
     <p id="load" role="status">Đang dựng…</p>
-    <div class="go" id="go"><button type="button" class="act main" id="go-tour" disabled>Tham quan tự động</button><button type="button" class="act" id="go-walk" disabled>Tự đi</button><button type="button" class="act" id="go-notes" disabled>Chỗ nào là đoán</button></div>
+    <div class="go" id="go"><button type="button" class="act main" id="go-tour" disabled>Tham quan tự động</button><button type="button" class="act" id="go-walk" disabled>{{walk}}</button><button type="button" class="act" id="go-notes" disabled>Chỗ nào là đoán</button></div>
     <a class="back" href="/" hidden>← Các nơi khác</a>
   </div>
 </div>

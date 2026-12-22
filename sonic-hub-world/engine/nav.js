@@ -11,7 +11,10 @@
    into) keeps ONE walker and tells it what it walks in: `active()` says whether the hands are the walker's just now
    (off, it hears nothing); `area` holds it inside a union of rectangles (or of outlines with holes: inPiece below); `setWorld()` hands it another set of solids,
    bounds, area, floor and pace; `setExtra()` the few solids that come and go (a parked car). A place's page uses none
-   of these and walks as it always did. */
+   of these and walks as it always did.
+
+   SITTING (`still`): a place that is a seat (its meta says `still: true`). He looks round — the drag, both thumbs, the arrows and Q E —
+   and touches what is there; nothing takes him off the spot: no stick, no step, no wheel, no tap on the floor. */
 import * as THREE from 'three';
 
 /* A tap is a finger down for less than TAP_MS — by the events' own clocks (e.timeStamp: when the finger went down and
@@ -112,7 +115,7 @@ export function setupNav(camera, dom, solids, hooks = {}, opts = {}) {
   /* (run 10) ON THE SCOOTER: the same hands — forward/back (W S, the stick up/down) are throttle and brake, left/right (A D,
      the stick across) steer it round a curve no tighter than RIDE_R, so it turns as a ride does, not a slide; a press on
      the ground rides there, steering towards it and slowing to stop at it. Bumping into what stands stops it. */
-  let ride = null;
+  let ride = null, still = !!opts.still;                                         // (still: he sits: README, `still`)
   const RIDE_R = 3.5, RIDE_ACC = 3.0, RIDE_BRAKE = 6.0, RIDE_COAST = 1.5;
   function rideStep(dt, f, s) {
     const r = ride; let want = 0, steer = s;
@@ -204,7 +207,7 @@ export function setupNav(camera, dom, solids, hooks = {}, opts = {}) {
   /** after a jump (a tour, a room picked from the list): which floor the walker now stands on */
   const settle = () => { feet = floorAt ? floorAt(pos.x, pos.z, pos.y - EYE) : 0; };
 
-  const isStickZone = e => e.pointerType === 'touch' && e.clientX < dom.clientWidth * 0.42 && e.clientY > dom.clientHeight * 0.38;
+  const isStickZone = e => !still && e.pointerType === 'touch' && e.clientX < dom.clientWidth * 0.42 && e.clientY > dom.clientHeight * 0.38;
   dom.addEventListener('pointerdown', e => {
     if (!on()) return;
     if (e.pointerType === 'mouse' && e.button !== 0) return;
@@ -239,7 +242,7 @@ export function setupNav(camera, dom, solids, hooks = {}, opts = {}) {
     }
   };
   dom.addEventListener('pointerup', up); dom.addEventListener('pointercancel', up);
-  dom.addEventListener('wheel', e => { if (!on()) return; cancelAuto(); const h = rad(heading), s = -Math.sign(e.deltaY) * 0.35; move(Math.sin(h) * s, -Math.cos(h) * s); e.preventDefault(); }, { passive: false });
+  dom.addEventListener('wheel', e => { if (!on()) return; if (still) { e.preventDefault(); return; } cancelAuto(); const h = rad(heading), s = -Math.sign(e.deltaY) * 0.35; move(Math.sin(h) * s, -Math.cos(h) * s); e.preventDefault(); }, { passive: false });
   dom.addEventListener('contextmenu', e => { if (on()) e.preventDefault(); });
   addEventListener('keydown', e => {
     if (!on() || e.ctrlKey || e.metaKey || e.altKey) return;
@@ -257,6 +260,7 @@ export function setupNav(camera, dom, solids, hooks = {}, opts = {}) {
     camera.updateMatrixWorld();   // the tap is aimed from where the camera is now, not from the last picture drawn
     ray.setFromCamera(ndc, camera);
     if (hooks.onTap && hooks.onTap(ray)) return;
+    if (still) return;
     floorPlane.constant = -feet;  // the floor the walker stands on
     if (ray.ray.direction.y < -0.04 && ray.ray.intersectPlane(floorPlane, hit)) {
       const d = Math.hypot(hit.x - pos.x, hit.z - pos.z);
@@ -300,7 +304,7 @@ export function setupNav(camera, dom, solids, hooks = {}, opts = {}) {
       if (keys.has('KeyW') || keys.has('ArrowUp')) f += 1; if (keys.has('KeyS') || keys.has('ArrowDown')) f -= 1;
       if (keys.has('KeyD')) s += 1; if (keys.has('KeyA')) s -= 1;
       if (keys.has('ArrowLeft') || keys.has('KeyQ')) turn -= 1; if (keys.has('ArrowRight') || keys.has('KeyE')) turn += 1;
-      f -= stick.y; s += stick.x * 0.8;
+      f -= stick.y; s += stick.x * 0.8; if (still) f = s = 0;
       heading += turn * 95 * dt;
       // Shift hurries; a thumb held hard against the rim of the stick breaks into a jog after a moment
       if (stick.id !== null && Math.hypot(stick.x, stick.y) > 0.92) stick.hold += dt; else stick.hold = 0;
@@ -328,7 +332,7 @@ export function setupNav(camera, dom, solids, hooks = {}, opts = {}) {
     /** another place to walk in (a world's one walker): its solids, and whichever of bounds, area, floor, speed, tapRange it has */
     setWorld(o = {}) {
       cancelAuto(); fly = null; file(o.solids || []); extra = o.extra || [];
-      bounds = o.bounds || WIDE; area = o.area || null; inside = o.inside || null; turned = o.turned || null; side = 0; blockedAt = null; floorAt = o.floor || null; walk = o.speed || SPEED; tapRange = o.tapRange || 9;
+      bounds = o.bounds || WIDE; area = o.area || null; inside = o.inside || null; turned = o.turned || null; side = 0; blockedAt = null; floorAt = o.floor || null; walk = o.speed || SPEED; tapRange = o.tapRange || 9; still = !!o.still;
       settle();
     },
     /** (run 10) get on the scooter (max: its top speed, m/s) or off it (null) */

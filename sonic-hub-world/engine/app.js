@@ -72,7 +72,7 @@ function start(place) {
     onLabel: name => ui && ui.label(name),
     onTouch: () => { if (ui) ui.hideIntro(); },
     onCut: () => ui && ui.blink(),
-  }, { start: first.pose, bounds: place.bounds, floor: place.floor, speed: place.speed, tapRange: place.tapRange });
+  }, { start: first.pose, bounds: place.bounds, floor: place.floor, speed: place.speed, tapRange: place.tapRange, still: !!meta.still });
 
   /** a bright dot was touched: the place may act on it (switch the TV, play a chord), then its card opens */
   function touch(id) { const extra = live.touch ? live.touch(id) : undefined; ui.showCard(id, extra); }
