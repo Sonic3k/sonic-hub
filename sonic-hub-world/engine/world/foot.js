@@ -124,10 +124,12 @@ export function setupFoot(o) {
      keep their own area, floor and solids and join it — he steps from one into the other with no fade and no wall */
   const zone = o.zone || null, zoneSites = zone ? sites.filter(s => s.walk && s.walk.area && s.walk.area.length && s.walk.area.some(a => Array.isArray(a) && zone.has((a[0] + a[2]) / 2, (a[1] + a[3]) / 2))) : [];
   const siteAt = (x, z) => { for (const s of zoneSites) for (const a of s.walk.area) if (inPiece(a, x, z)) return s; return null; };
-  const zoneWorld = () => ({
-    solids: zoneSites.flatMap(s => (s.shared ? s.shared.solids : [])), extra: carSolids(), tapRange: 30,
+  let drawnSites = !o.solids;
+  const zoneWorld = () => { if (!drawnSites) { drawnSites = true; for (const s of zoneSites) o.solids.addSite(s.group, (x, z) => s.walk.area.some(a => inPiece(a, x, z))); } return zoneOf(); };   // (A1: once, the first time he is out there)
+  const zoneOf = () => ({
+    solids: zoneSites.flatMap(s => (s.shared ? s.shared.solids : [])), extra: carSolids(), tapRange: 30, turned: o.solids || null,                         // (A1: and what the tiles draw, engine/world/solids.js)
     inside: (x, z) => !!siteAt(x, z) || zone.free(x, z),
-    floor: (x, z, y) => { const s = siteAt(x, z); return s ? (s.walk.floor ? s.walk.floor(x, z, y) : 0) : zone.floor(x, z); },
+    floor: (x, z, y) => { const s = siteAt(x, z); return s ? (s.walk.floor ? s.walk.floor(x, z, y) : 0) : Math.max(zone.floor(x, z), (o.solids && o.solids.rise(x, z)) ?? -1); },
   });
   function lens() {
     cam.aspect = aspect;
@@ -341,7 +343,7 @@ export function setupFoot(o) {
     get riding() { return nav.riding; },
     /** (run 10, for the checks) the walk zone: may his middle stand at (x, z) out there, the ground's height, whether he is in it now */
     zone: () => (zone ? { on: !!(out && out.zone), counts: zone.counts, tiles: zone.tiles, ring: zone.ring, sites: zoneSites.map(s => s.id) } : null),
-    zoneFree: (x, z) => !!zone && zone.free(x, z), zoneHas: (x, z) => !!zone && zone.has(x, z), zoneFloor: (x, z) => (zone ? zone.floor(x, z) : null),
+    zoneFree: (x, z) => !!zone && zone.free(x, z), standable: (x, z) => nav.standable(x, z), zoneHas: (x, z) => !!zone && zone.has(x, z), zoneFloor: (x, z) => (zone ? zone.floor(x, z) : null),
     hot: () => (mode === 'inside' ? here.dots : [...doorDots, ...siteDots]).map(d => ({ id: d.id, pos: d.pos, r: d.r, shown: d.s.visible })),
     card: () => (cardId ? { id: cardId, title: $('card-t').textContent } : null),
     project(x, y, z) { cam.updateMatrixWorld(); const v = tmp.set(x, y, z).project(cam), r = canvas.getBoundingClientRect(); return [r.left + (v.x + 1) / 2 * r.width, r.top + (1 - v.y) / 2 * r.height, v.z]; },

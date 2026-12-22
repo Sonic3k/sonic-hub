@@ -20,6 +20,7 @@ import * as THREE from 'three';
 import { canvasTex, rng } from '../../engine/tex.js';
 import { X, concTex, stuccoTex } from '../esa-el-segundo-2015/mat.js';
 import { carGeo, CAR_COLOURS } from '../../engine/world/tiles.js';
+import { solidsAlong } from '../../engine/world/sitekit.js';
 import { plantMaterial, treeAt, shrubAt, hedgeBox, mergePlants } from '../../engine/plants.js';
 import { buildHome, brickTex, sidingTex, shingleTex } from './anza-home.js';
 import A from './anza.json';
@@ -172,7 +173,7 @@ export function buildAnza({ scene, shared, ctx }) {
   for (let i = 0; i + 1 < al.wall.length; i++) {
     const [ax, az] = al.wall[i], [bx, bz] = al.wall[i + 1], L = Math.hypot(bx - ax, bz - az);
     block.slab(ax, az, bx, bz, -0.05, al.wallH, 0.2, dk('#ffffff', 1), 1.6, 0.8, run);
-    solids.push({ x0: Math.min(ax, bx) - 0.12, x1: Math.max(ax, bx) + 0.12, y0: 0, y1: al.wallH, z0: Math.min(az, bz) - 0.12, z1: Math.max(az, bz) + 0.12 });
+    solids.push(...solidsAlong([ax, az], [bx, bz], 0.12, 0, al.wallH));
     block.slab(ax, az, bx, bz, al.wallH, al.wallH + 0.07, 0.27, dk('#ffffff', 1.04), 1.6, 0.8, run);
     run += L;
   }
