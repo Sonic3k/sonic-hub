@@ -138,15 +138,20 @@ export const wayOfKind = (regionId, when, kind, A = ATLAS) => waysAt(regionId, w
 
 /* ── how it is said ── */
 export const LEVEL = ['chưa dựng', 'sơ bộ', 'làm kỹ', 'có nội thất'];
-/** "8–9/2015", "9/2019–3/2022", "2019–2022", "2015" */
+/** "8–9/2015", "9/2019–3/2022", "2019–2022", "2015" (or its own words, `say`, where months are too coarse: "tối 19/11/2020") */
 export function sayTime(t) {
+  if (t.say) return t.say;
   const a = dateOf(t.from), b = dateOf(t.to);
   if (!a.m || !b.m) return a.y === b.y ? String(a.y) : `${a.y}–${b.y}`;
   if (a.y === b.y) return a.m === b.m ? `${a.m}/${a.y}` : `${a.m}–${b.m}/${a.y}`;
   return `${a.m}/${a.y}–${b.m}/${b.y}`;
 }
-/** all the times of a place in one line, each said once (two visits in one month: "7/2020", not twice) */
-export const sayTimes = p => [...new Set(timesOf(p).map(sayTime))].join(', ');
+/** a place's times with those that follow each other day upon day joined into one: a stay told in several stretches is one stay */
+export function staysOf(p) {
+  const out = []; for (const t of timesOf(p)) { const l = out[out.length - 1]; if (l && dayN(t.from) <= dayN(lastDay(l.to)) + 1) l.to = lastDay(t.to) > lastDay(l.to) ? t.to : l.to; else out.push({ from: t.from, to: t.to, ...(t.say ? { say: t.say } : {}) }); if (l && l === out[out.length - 1]) delete l.say; } return out;
+}
+/** all the times of a place in one line, each said once (two visits in one month: "7/2020", not twice; a stay in several stretches once, from its first day to its last) */
+export const sayTimes = p => [...new Set(staysOf(p).map(sayTime))].join(', ');
 /** a date as the page says it: "4/2019" (its month, when it has one), "2019" */
 export const sayWhen = s => { const { y, m } = dateOf(s); return m ? `${m}/${y}` : String(y); };
 /** one line for a way his on that date: "Camry đen · 3–9/2019 (đoán)"; a kind with no driver says so */

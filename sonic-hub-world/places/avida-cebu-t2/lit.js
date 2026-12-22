@@ -11,7 +11,8 @@ import * as THREE from 'three';
 import { W, H, DK, LEFT, WIN, BED, TABLE } from './plan.js';
 import { SPAN, LAID } from './outlook.js';
 
-/* which lamps burn at an hour, how strongly and of what colour: the lamp of woven shades warm, the round light cold (IMG_2815, IMG_4824); by day
+/* which lamps burn at an hour, how strongly and of what colour: the lamp of woven shades warm, the round light cold and much the weaker (how much of each there is on the walls, the ceiling and the floor of IMG_2815 and IMG_4824: solved from the two
+   lamps drawn one by one from where those were taken); by day
    nothing but the window (IMG_4537 to IMG_4539). `out`: what is outside as those that mirror it see it — its strength, and how much of it each part has
    (data/light/bake.py: MUCH), and how much whiter its low sky and its right side are than the telephone drew them; `glass`: the same for a smooth dark pane, which has the
    picture itself in it, its dark end lifted as far as that of the window is from deep in the room (IMG_4538: the trees in the television's screen are as light as those in the window); `flat`: how far the camera evens out light and dark, about `mid`; `sheen`: the colour of what a thing that lies flat mirrors of the window.
@@ -22,8 +23,13 @@ import { SPAN, LAID } from './outlook.js';
 export const BURN = {
   sang: { lamps: { sang: [43.4, 38.5, 32.4] }, parts: { of: [[0.016, 0.019, 0.059, 0.099, 0.249, 0.435], [0.079, 0.255, 1.158, 0.45, 0.611, 2.084], [0.126, 0.22, 0.335, 0.707, 1.354, 0.895]], hue: [[1.04, 1, 0.9], [1.01, 1, 0.98], [0.82, 0.99, 1.3]], seen: [[1.05, 1, 0.9], [1.02, 1, 0.96], [0.62, 1, 1.72]], k: 40 }, sheen: [0.68, 1, 1.42], glass: [3.2, 3, 2.5, 0.44], flat: 0.12, mid: 1 },
   chieu: { lamps: { chieu: [43, 43, 45], 'den-may': [3.3, 2.18, 1.16] }, out: [[43, 43, 45], [2, 2.8, 2.8, 2.8, 1, 1]], sheen: [0.9, 1, 1.12], glass: [2.4, 2.4, 2.4, 0.8], flat: 0.2, mid: 1 },
-  toi: { lamps: { 'den-may': [5.7, 4.3, 2.8], 'den-tron': [72, 85, 95], 'hanh-lang': [8, 3.6, 1.1], dem: [60, 62, 80] }, out: [[18, 22, 37], [1, 1, 1, 1, 1, 1]], glass: [1.6, 1.6, 1.7, 1], flat: 0.2, mid: 1 },
+  toi: { lamps: { 'den-may': [28, 16.2, 7], 'den-tron': [15, 35, 48], 'hanh-lang': [8, 3.6, 1.1], dem: [40, 42, 54] }, out: [[18, 22, 37], [1, 1, 1, 1, 1, 1]], glass: [1.6, 1.6, 1.7, 1], flat: 0.2, mid: 0.85, toe: 0.006, vivid: 1.05 },
 };
+
+/* the evening he came: only the round light burned, and the telephone took it for white (IMG_4521, IMG_4522, IMG_4526, IMG_4527). `toe`: what is darker than that it let go black; `vivid`: how much more colour it gave to what has any */
+const ONE_LAMP = { lamps: { 'den-tron': [106, 111, 113], 'hanh-lang': [9.5, 4.3, 1.2], dem: [30, 31, 40] }, out: [[9, 11, 18], [1, 1, 1, 1, 1, 1]], glass: [0.8, 0.8, 0.85, 1], flat: 0.2, mid: 1, toe: 0.02, vivid: 1.12 };
+/** what burns at each hour in a phase (now: phases.js): the lamp of woven shades did not the evening he came; the corridor's light comes in only where the door stands ajar */
+export const burnsIn = now => Object.fromEntries(Object.entries(BURN).map(([h, b]) => [h, h === 'toi' && !now.lamp ? { ...ONE_LAMP } : { ...b, lamps: Object.fromEntries(Object.entries(b.lamps).filter(([l]) => l !== 'hanh-lang' || now.ajar)) }]));
 
 /* ── the picture of one lamp's light, read ── */
 async function pixels(url) {
@@ -83,7 +89,7 @@ vLitB = aLitB;
 #endif
 `;
 const FRAG_HEAD = `
-uniform float uLit, uMirror, uFlat, uMid, uRef; uniform vec3 uSheen, uHour; uniform sampler2D tChart, tRoom; uniform highp sampler3D tAirR, tAirG, tAirB; uniform vec3 uAir0, uAirS, uEye0, uBox0, uBox1;
+uniform float uLit, uMirror, uFlat, uMid, uRef, uToe, uVivid; uniform vec3 uSheen, uHour; uniform sampler2D tChart, tRoom; uniform highp sampler3D tAirR, tAirG, tAirB; uniform vec3 uAir0, uAirS, uEye0, uBox0, uBox1;
 varying vec3 vRoomP;
 #ifdef LIT_CHART
 varying vec3 vChart;
@@ -195,6 +201,10 @@ if (uLit > 0.5) {
 #endif
 }
 `;
+/* the picture's own hand on it: what is very dark let go, what has a colour given a little more of it */
+const FRAG_END = `
+if (uLit > 0.5) { float l = dot(outgoingLight, vec3(0.3, 0.5, 0.2)); outgoingLight = max(vec3(0.0), mix(vec3(l), outgoingLight, uVivid)) * (l * l + 1e-9) / (l * l + uToe * uToe + 1e-9); }
+`;
 const CH = THREE.ShaderChunk;
 /* how light becomes a picture: as his telephone did it, read off the walls, the ceiling and the bed in IMG_4538 and IMG_4539 beside the light worked out for them — no hard
    fall into black at the dark end (what is black in the room keeps its shape), the colour of a dim thing kept, a long soft end where it is bright, over all of it the faint veil a lens lays on a picture with a window in it, and a trace of its grain (which also hides the steps between one grey and the next on a wide wall) */
@@ -202,10 +212,11 @@ const FILM = 'vec3 CustomToneMapping( vec3 color ) { color *= toneMappingExposur
 /** three's own lighting, only where the room's is not there yet */
 const BEGIN = (() => { const s = CH.lights_fragment_begin, a = s.indexOf('#if ( NUM_POINT_LIGHTS > 0 )'), b = s.indexOf('#if defined( RE_IndirectDiffuse )'); if (a < 0 || b < 0) return null; return s.slice(0, a) + 'if (uLit < 0.5) {\n' + s.slice(a, b) + '}\n' + s.slice(b); })();
 
-export function createLight(scene, renderer, at) {
+export function createLight(scene, renderer, at, now) {
+  const burns = burnsIn(now);
   if (!CH.tonemapping_pars_fragment.includes(FILM)) CH.tonemapping_pars_fragment = CH.tonemapping_pars_fragment.replace(/vec3 CustomToneMapping\s*\(\s*vec3 color\s*\)\s*\{[^}]*\}/, FILM);
   const plainFilm = renderer.toneMapping;
-  const U = { uLit: { value: 0 }, uMirror: { value: 0 }, uFlat: { value: 0 }, uMid: { value: 1 }, uRef: { value: 1 }, uSheen: { value: new THREE.Vector3(1, 1, 1) }, uHour: { value: new THREE.Vector3(1, 0, 0) }, tChart: { value: null }, tRoom: { value: null }, tView: { value: null }, uView: { value: new THREE.Vector4() }, uDeck: { value: new THREE.Vector4(2.7805, TABLE.h + 0.0184, 3.0455, 0) }, uBed0: { value: new THREE.Vector3(BED.x0, 0, BED.z0) }, uBed1: { value: new THREE.Vector3(BED.x1 - 0.05, BED.top - 0.05, BED.z1) }, uWin: { value: new THREE.Vector4(WIN.x0 + 0.056, WIN.x1 - WIN.frame, WIN.y0 + WIN.frame, WIN.y1 - 0.035) }, uBars: { value: new THREE.Vector4(WIN.mid - 0.0165, WIN.transom, 0.036, 0.0445) }, tAirR: { value: null }, tAirG: { value: null }, tAirB: { value: null }, uAir0: { value: new THREE.Vector3() }, uAirS: { value: new THREE.Vector3() }, uEye0: { value: new THREE.Vector3(2.38, 1.24, 2.62) }, uBox0: { value: new THREE.Vector3(LEFT, 0, 0) }, uBox1: { value: new THREE.Vector3(W, H, DK) } };
+  const U = { uLit: { value: 0 }, uMirror: { value: 0 }, uFlat: { value: 0 }, uMid: { value: 1 }, uRef: { value: 1 }, uToe: { value: 0 }, uVivid: { value: 1 }, uSheen: { value: new THREE.Vector3(1, 1, 1) }, uHour: { value: new THREE.Vector3(1, 0, 0) }, tChart: { value: null }, tRoom: { value: null }, tView: { value: null }, uView: { value: new THREE.Vector4() }, uDeck: { value: new THREE.Vector4(2.7805, TABLE.h + 0.0184, 3.0455, 0) }, uBed0: { value: new THREE.Vector3(BED.x0, 0, BED.z0) }, uBed1: { value: new THREE.Vector3(BED.x1 - 0.05, BED.top - 0.05, BED.z1) }, uWin: { value: new THREE.Vector4(WIN.x0 + 0.056, WIN.x1 - WIN.frame, WIN.y0 + WIN.frame, WIN.y1 - 0.035) }, uBars: { value: new THREE.Vector4(WIN.mid - 0.0165, WIN.transom, 0.036, 0.0445) }, tAirR: { value: null }, tAirG: { value: null }, tAirB: { value: null }, uAir0: { value: new THREE.Vector3() }, uAirS: { value: new THREE.Vector3() }, uEye0: { value: new THREE.Vector3(2.38, 1.24, 2.62) }, uBox0: { value: new THREE.Vector3(LEFT, 0, 0) }, uBox1: { value: new THREE.Vector3(W, H, DK) } };
   let info = null, opened = null, gone = false, air = null, chart = null, mirror = null, cube = null, hour = null, laid = null, by = null; const layers = {}, sums = {}, cloths = [], made = [], olds = new Map();
   const layer = n => layers[n] || (layers[n] = pixels(at(`light-${n}.webp`)));
 
@@ -218,7 +229,7 @@ export function createLight(scene, renderer, at) {
       if (/#define TOON/.test(s.fragmentShader) || !/USE_ENVMAP|ENVMAP|envmap_physical/.test(s.fragmentShader)) return;          // (the animated look draws the same things its own way)
       Object.assign(s.uniforms, U);
       s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\n' + defs + VERT_HEAD).replace('#include <project_vertex>', '#include <project_vertex>\n' + VERT_BODY);
-      s.fragmentShader = s.fragmentShader.replace('#include <clipping_planes_pars_fragment>', '#include <clipping_planes_pars_fragment>\n' + defs + FRAG_HEAD).replace('#include <lights_fragment_begin>', BEGIN).replace('#include <lights_fragment_maps>', 'if (uLit < 0.5) {\n' + CH.lights_fragment_maps + '\n}\n' + FRAG_LIT);
+      s.fragmentShader = s.fragmentShader.replace('#include <clipping_planes_pars_fragment>', '#include <clipping_planes_pars_fragment>\n' + defs + FRAG_HEAD).replace('#include <lights_fragment_begin>', BEGIN).replace('#include <lights_fragment_maps>', 'if (uLit < 0.5) {\n' + CH.lights_fragment_maps + '\n}\n' + FRAG_LIT).replace('#include <opaque_fragment>', FRAG_END + '#include <opaque_fragment>');
     };
     m.customProgramCacheKey = () => `lit ${kind}${flip ? 1 : 0} ${shine} ${night} ${through} ${glass ? 1 : 0}${thin ? 1 : 0}${fade ? fade.join() : ''}${open ? 1 : 0} ${m.userData.low || 0} ${m.userData.dull || 0} ${day ? day.join() : ''}`; m.needsUpdate = true; return m;
   }
@@ -292,7 +303,7 @@ export function createLight(scene, renderer, at) {
   /** an hour's light: its lamps read (or remembered) and added up */
   async function sum(id) {
     if (sums[id]) return sums[id];
-    const B = BURN[id], names = Object.keys(B.lamps), [tones, ...px] = await Promise.all([layer('colour'), ...names.map(layer)]); if (gone) return null; const [W, H] = info.size, V = info.vol, [nx, ny, nz] = V.n, y1 = V.y, out = new Float32Array(W * y1 * 3), R = new Float32Array(nx * ny * nz * 4), G = new Float32Array(R.length), Bl = new Float32Array(R.length), t = new Float32Array(256), of = (n, st) => Math.ceil((n - 1) / st) + 1;
+    const B = burns[id], names = Object.keys(B.lamps), [tones, ...px] = await Promise.all([layer('colour'), ...names.map(layer)]); if (gone) return null; const [W, H] = info.size, V = info.vol, [nx, ny, nz] = V.n, y1 = V.y, out = new Float32Array(W * y1 * 3), R = new Float32Array(nx * ny * nz * 4), G = new Float32Array(R.length), Bl = new Float32Array(R.length), t = new Float32Array(256), of = (n, st) => Math.ceil((n - 1) / st) + 1;
     for (let L = 0; L < names.length; L++) {
       await breath(); if (gone) return null; const n = names[L], p = px[L], k = B.lamps[n], S = Object.values(info.sheets); let at0 = 0;
       let lo2 = 0, hi2 = 0; const read = i => { let lo, hi; [lo, hi, lo2, hi2] = info.range[n][i]; const m = Math.sqrt(-lo) / (Math.sqrt(-lo) + Math.sqrt(hi)); for (let b = 0; b < 256; b++) { const q = b / 255; t[b] = Math.pow(2, q < m ? lo * Math.pow(1 - q / m, 1.25) : hi * Math.pow((q - m) / (1 - m), 1.25)); } };          // (its steps are finest round 1: data/light/pack.py: byte)
@@ -323,7 +334,7 @@ export function createLight(scene, renderer, at) {
 
   /* the hour's sums put on the card */
   function show(s, id) {
-    U.uFlat.value = BURN[id].flat; U.uMid.value = BURN[id].mid; U.uSheen.value.set(...(BURN[id].sheen || [1, 1, 1])); U.uHour.value.set(id === 'sang' ? 1 : 0, id === 'chieu' ? 1 : 0, id === 'toi' ? 1 : 0);
+    U.uFlat.value = burns[id].flat; U.uMid.value = burns[id].mid; U.uToe.value = burns[id].toe || 0; U.uVivid.value = burns[id].vivid || 1; U.uSheen.value.set(...(burns[id].sheen || [1, 1, 1])); U.uHour.value.set(id === 'sang' ? 1 : 0, id === 'chieu' ? 1 : 0, id === 'toi' ? 1 : 0);
     const [W] = info.size, V = info.vol, [nx, ny, nz] = V.n;
     if (!chart) {
       chart = new THREE.DataTexture(s.chart, W, V.y, THREE.RGBAFormat, THREE.HalfFloatType); chart.minFilter = chart.magFilter = THREE.LinearFilter; chart.generateMipmaps = false; chart.flipY = false; U.tChart.value = chart;
@@ -336,6 +347,7 @@ export function createLight(scene, renderer, at) {
   }
 
   return {
+    burns,
     U, pieces, get on() { return U.uLit.value > 0.5; },
     /** the telephone's way of drawing light, or the engine's (the animated look has only that) */
     film(on) { const t = on ? THREE.CustomToneMapping : plainFilm; if (renderer.toneMapping !== t) renderer.toneMapping = t; },
@@ -352,11 +364,11 @@ export function createLight(scene, renderer, at) {
       if (gone) return false; for (const [o, m0, m] of laid) { if (m0 !== m && !olds.has(m0)) olds.set(m0, 1); o.material = m; } U.uLit.value = 1; return true;
     },
     /** an hour with other lamps burning (for the tools: one lamp by itself beside a photograph) */
-    burn(id, b) { BURN[id] = { ...BURN[id], ...b }; delete sums[id]; return this.setHour(id); },
+    burn(id, b) { burns[id] = { ...burns[id], ...b }; delete sums[id]; return this.setHour(id); },
     async setHour(id) { hour = id; if (!laid) return false; const s = await sum(id); if (gone || !s || hour !== id) return false; show(s, id); return true; },
     /** the room drawn from its middle, for what is shiny; `hide`/`back`: what must not be in it; `view`: the picture of what is outside */
     reflect(hide, back, view) {
-      U.tView.value = view || null; U.uView.value.set(...(view ? BURN[hour].glass : [0, 0, 0, 1])); U.uDeck.value.setW(hour === 'toi' ? 0 : 1);
+      U.tView.value = view || null; U.uView.value.set(...(view ? burns[hour].glass : [0, 0, 0, 1])); U.uDeck.value.setW(hour === 'toi' || !/^(first|winter)$/.test(now.table) ? 0 : 1);
       const old = renderer.getRenderTarget(), was = renderer.toneMapping; if (!cube) cube = new THREE.WebGLCubeRenderTarget(256, { type: THREE.HalfFloatType, generateMipmaps: false }); hide();
       const cam = new THREE.CubeCamera(0.05, 2000, cube); cam.position.copy(U.uEye0.value); U.uMirror.value = 0; renderer.toneMapping = THREE.NoToneMapping; cam.updateMatrixWorld(true); cam.update(renderer, scene); renderer.toneMapping = was; back();
       const pm = new THREE.PMREMGenerator(renderer), rt = pm.fromCubemap(cube.texture); pm.dispose(); if (mirror) mirror.dispose(); mirror = rt; U.tRoom.value = rt.texture; U.uMirror.value = 1; renderer.setRenderTarget(old);

@@ -1,7 +1,7 @@
-/* The studio as the light sees it: every triangle of the built room with its colour, for bake.py. Run from sonic-hub-world after a
-   build (node build.mjs):   node places/avida-cebu-t2/data/light/export.mjs   → data/light/build/{room.json, room.bin}
+/* The studio as the light sees it, as it stood in one phase of his stay (phases.js): every triangle of the built room with its colour, for bake.py. Run from sonic-hub-world after a
+   build (node build.mjs):   node places/avida-cebu-t2/data/light/export.mjs [phase]   → data/light/build/<phase>/{room.json, room.bin}
 
-   Taken off the page itself, in the evening (his washing on the rod), so that what is lit is what is shown. Left out: what is outside,
+   Taken off the page itself, so that what is lit is what is shown. Left out: what is outside,
    what light goes through (glass, thin plastic) and the painted shadows. A triangle has its nine numbers, a colour (its material's, its
    picture's where the triangle lies on it, its own) and a mark: which lamp it is part of (its colour then says how strongly it shines), whether it is washing, whether it stands so by day alone or at
    night alone (the table's leaf put up or hanging, the door shut or ajar). What is called `light only` is never drawn: it stands in the light's way, or shines, for this alone. The sheets of cloth are
@@ -10,14 +10,14 @@ import fs from 'fs';
 import path from 'path';
 import { launch, open } from '../../../../tools/lib.mjs';
 
-const OUT = path.join(path.dirname(new URL(import.meta.url).pathname), 'build'); fs.mkdirSync(OUT, { recursive: true });
+const PHASE = process.argv[2] || 'ngay-dau', OUT = path.join(path.dirname(new URL(import.meta.url).pathname), 'build', PHASE); fs.mkdirSync(OUT, { recursive: true });
 const browser = await launch(), { page, logs } = await open(browser, { width: 320, height: 240, place: 'avida-cebu-t2', query: '?nobake' });
-const r = await page.evaluate(async () => {
-  const w = window.__world; w.setHour('chieu'); const L = w.live(); if (L.settled) await L.settled(); w.renderOnce();
+const r = await page.evaluate(async phase => {
+  const w = window.__world; await w.setPhase(phase); if (w.phase() !== phase) throw new Error('no such phase: ' + phase); w.setHour(phase === 'toi-dau' ? 'toi' : 'chieu'); const L = w.live(); if (L.settled) await L.settled(); w.renderOnce();
   const scene = w.scene(), lin = c => (c <= 0.04045 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4)), N = 64, cv = document.createElement('canvas'); cv.width = cv.height = N; const g = cv.getContext('2d', { willReadFrequently: true }), small = new Map();
   /* a picture, small: its colour at (u, v) */
   const pic = t => { if (!t || !t.image) return null; let p = small.get(t.uuid); if (!p) { g.clearRect(0, 0, N, N); g.imageSmoothingQuality = 'high'; let im = t.image, W = im.width, H = im.height; const c2 = document.createElement('canvas'); while (W > N * 2) { W = Math.max(N, W >> 1); H = Math.max(N, H >> 1); const c3 = document.createElement('canvas'); c3.width = W; c3.height = H; const g3 = c3.getContext('2d'); g3.imageSmoothingQuality = 'high'; g3.drawImage(im, 0, 0, W, H); im = c3; } g.drawImage(im, 0, 0, N, N); p = g.getImageData(0, 0, N, N).data.slice(); small.set(t.uuid, p); } return p; };
-  const LAMP = { 'den-may': 1, 'den-tron': 3, 'hanh-lang': 4 }, tri = [], col = [], tag = [], sheets = [], skip = o => { for (let p = o; p; p = p.parent) if (/^(view|outlook|sky|view hills)$/.test(p.name)) return true; return false; };
+  const LAMP = { 'den-may': 1, 'den-tron': 3, 'hanh-lang': 4 }, tri = [], col = [], tag = [], sheets = [], skip = o => { for (let p = o; p; p = p.parent) if (/^(view|outlook|sky|view hills|the call)$/.test(p.name)) return true; return false; };          // (the call: the picture on a screen that is dark most of the night: tech.js)
   scene.traverse(o => { if (o.name === 'linen curtain') { o.matrix.identity(); o.matrixWorldNeedsUpdate = true; } }); scene.updateMatrixWorld(true);          // (the curtains as they hang at rest)
   const V = o => o.elements;
   scene.traverse(o => {
@@ -49,7 +49,7 @@ const r = await page.evaluate(async () => {
   const things = [], TP = [], TN = [], TI = []; { let at0 = 0, first = 0; for (const [o, key] of L.lit.pieces(scene.children.filter(c => !/^(view|view hills|outlook|sky)$/.test(c.name)))) { const p = o.geometry.attributes.position.array, q = o.geometry.attributes.normal.array, ix = o.geometry.index.array, e = V(o.matrixWorld), n = p.length / 3; for (let i = 0; i < n; i++) { const [x, y, z] = [p[i * 3], p[i * 3 + 1], p[i * 3 + 2]], [a, b, c] = [q[i * 3], q[i * 3 + 1], q[i * 3 + 2]]; TP.push(e[0] * x + e[4] * y + e[8] * z + e[12], e[1] * x + e[5] * y + e[9] * z + e[13], e[2] * x + e[6] * y + e[10] * z + e[14]); TN.push(e[0] * a + e[4] * b + e[8] * c, e[1] * a + e[5] * b + e[9] * c, e[2] * a + e[6] * b + e[10] * c); } for (let k = 0; k < ix.length; k++) TI.push(ix[k] + at0); things.push([key, at0, n]); at0 += n; } }
   const b64 = a => { const u = new Uint8Array(a.buffer, a.byteOffset, a.byteLength); let s = ''; for (let i = 0; i < u.length; i += 0x8000) s += String.fromCharCode.apply(null, u.subarray(i, i + 0x8000)); return btoa(s); };
   return { things, TP: b64(Float32Array.from(TP)), TN: b64(Float32Array.from(TN)), TI: b64(Uint32Array.from(TI)), n: tag.length, tri: b64(Float32Array.from(tri)), col: b64(Float32Array.from(col)), tag: b64(Uint8Array.from(tag)), sheets: sheets.map(s => ({ ...s, P: b64(Float32Array.from(s.P)), Q: b64(Float32Array.from(s.Q)), ix: b64(Uint32Array.from(s.ix)) })) };
-});
+}, PHASE);
 if (logs.length) console.log(logs.slice(0, 5).join('\n'));
 await browser.close();
 const buf = s => Buffer.from(s, 'base64'), parts = [], head = { n: r.n, at: {}, sheets: [] }; let o = 0; const put = (k, b) => { head.at[k] = [o, b.length]; parts.push(b); o += b.length; };
@@ -57,4 +57,4 @@ put('tri', buf(r.tri)); put('col', buf(r.col)); put('tag', buf(r.tag)); while (o
 r.sheets.forEach((s, i) => { put(`P${i}`, buf(s.P)); put(`Q${i}`, buf(s.Q)); put(`I${i}`, buf(s.ix)); head.sheets.push({ name: s.name, nu: s.nu, nv: s.nv, first: s.first, count: s.count }); });
 put('TP', buf(r.TP)); put('TN', buf(r.TN)); put('TI', buf(r.TI)); head.things = r.things;
 fs.writeFileSync(path.join(OUT, 'room.bin'), Buffer.concat(parts)); fs.writeFileSync(path.join(OUT, 'room.json'), JSON.stringify(head));
-console.log(r.n, 'triangles ·', head.sheets.length, 'pieces of cloth ·', [...new Set(head.sheets.map(s => s.name))].length, 'sheets ·', r.things.length, 'other things of', r.things.reduce((s, t) => s + t[2], 0), 'points ·', (o / 1048576).toFixed(1), 'MB');
+console.log(PHASE, '·', r.n, 'triangles ·', head.sheets.length, 'pieces of cloth ·', [...new Set(head.sheets.map(s => s.name))].length, 'sheets ·', r.things.length, 'other things of', r.things.reduce((s, t) => s + t[2], 0), 'points ·', (o / 1048576).toFixed(1), 'MB');
