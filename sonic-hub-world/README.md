@@ -16,10 +16,12 @@ sonic-hub-world/
     ui.js  page.html     the slips over the picture (year, hour, rooms, cards) and the page they sit in
     eras.js  hub.js      the hub's eras (paper and ink by year) · the hub's address and how it names a moment
     sound.js
+    room.js  dates.js    a room of his shown by date: the kinds of his things, lamps, blinds, keys (anza-20606, gardena-2112) · which rows a date has
   places/
     van-bao-507/         flat 507, Vạn Bảo, 2005–2012 (the first place)
     esa-el-segundo-2015/ his studio at Extended Stay America, El Segundo, onsite 8–9/2015, and the streets around it
     anza-20606/          his flat, number 19 at 20606 Anza Ave, Torrance, 2019–2022 (also entered from the South Bay world)
+    gardena-2112/        his room at 2112 W 157th St, Gardena, 30/3–29/12/2022: that room only (also entered from the South Bay world)
   site/                  the list of places (index.html), favicon
   tools/                 photographs and checks, through headless Chrome
   build.mjs
@@ -767,6 +769,15 @@ on the TV wall); the neighbours' houses.
   first, else the last state of the year picked; 15 states. Its lights are its own (`room.js`: `LIGHT`), because which bulb burns hangs on the date; the
   one shadow map goes to the lamp's small shade while it burns. What moves: the picture on a screen (3/2020, 6/2021), the piano's keys when touched, the slats
   of the blinds (only while he is upstairs at the back).
+
+## gardena-2112: what it rests on
+
+His room of 30/3–29/12/2022, solved from six of his photographs at once to the scale of the furniture he had measured himself; built the way his room at
+Anza is and with the same functions (`engine/room.js`: a kind of thing is one function, used by both; a kind only one of them has is in that place's `room.js`).
+Nothing else of the house is built, nor its outside: the bright dot in the world stands at the walk's edge by the kerb where the car is. Its axes are the
+room's own. `things.js` has the rows, their dates (12) and `NIGHTS` (bulbs, blind, fan by date); `EVIDENCE.md` lists pictures and guesses;
+`PLACE=gardena-2112 node tools/standpoints.mjs <out dir> [ids] [look]` renders it from where he took each. A change to `engine/room.js` asks for the checks of BOTH places.
+
 ## pho-hue-oi: what it rests on
 
 The dining room of Phở Huế Ơi, 4051 Inglewood Ave #101, Redondo Beach, as he sat in it on 14/8/2021: a place entered

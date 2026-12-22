@@ -13,6 +13,7 @@
           'eye' (set beside things that were measured)
    seen   the photographs · guess  what of the row no photograph shows (such a row says so; nothing is left unmarked)  */
 import { ROOM as R, D } from './plan.js';
+import { there, changesOf } from '../../engine/dates.js';
 
 export const DESK = { x0: 2.14, x1: 2.90, z0: 8.595, z1: 9.655, h: 0.85 };       // his own measure, 26/3/2022: 1.06 × 0.76 m (IMG_9802, IMG_9803); its place and height: solve
 export const TABLE = { x0: 0, x1: 0.80, z0: 6.69, z1: 7.88, h: 0.29 };          // his own measure: 1.19 × 0.80 m (IMG_9804, IMG_9805); place and height: solve
@@ -234,10 +235,9 @@ export const LIVING = [
   { id: 'drawers-black', kind: 'blackDrawers', from: '2021', to: '2022-03-31', at: [0.24, 5.08], turn: 270, size: [0.62, 0.58, 0.42], src: 'eye', seen: 'IMG_7645, 9532', solid: true },
   { id: 'mat-tiles', kind: 'stripedMat', from: '2021', to: '2022-03-31', at: [1.72, 5.92], turn: 4, size: [0.62, 0.012, 0.95], src: 'eye', seen: 'IMG_0332, 9532' },
 ];
-/** is a row there at a moment ('2021-07-12', '2021-05-23T19:44')? */
-export const there = (t, at) => (!t.from || at >= t.from) && (!t.to || at < t.to);
+export { there };
 /** the moments at which something in the room changes, in order: between two of them it is one state */
-export const CHANGES = [...new Set(THINGS.flatMap(t => [t.from, t.to]).filter(Boolean))].sort();
+export const CHANGES = changesOf(THINGS);
 /** what a year shows when no date is asked for: its last state (2022: the last day he lived there, not the emptied room) */
 export const dateOfYear = y => (y >= 2022 ? '2022-03-30' : `${y}-12-31`);
 /** level: how strong each light is in that state against room.js's own, set on the tones of its photograph (reports: C1f); at: where the fill stands then · dusk: the blue

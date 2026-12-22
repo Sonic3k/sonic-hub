@@ -25,11 +25,12 @@ import HUEOI from './hueoi.json';
 import G from './garage.json';
 import AZ from './anza.json';
 import anza20606 from '../anza-20606/place.js';
+import gardena2112 from '../gardena-2112/place.js';
 import phoHueOi from '../pho-hue-oi/place.js';
 import { placesOf } from '../../engine/atlas.js';
 
 /* the scenes an inside of this region may be: an ordinary place each (README: "What a place is") */
-const SCENES = { 'anza-20606': anza20606, 'pho-hue-oi': phoHueOi, 'esa-el-segundo-2015': esa };
+const SCENES = { 'anza-20606': anza20606, 'gardena-2112': gardena2112, 'pho-hue-oi': phoHueOi, 'esa-el-segundo-2015': esa };
 
 /* rectangles less holes: each rectangle a hole touches is cut into what lies round it (pieces thinner than 30 cm go) */
 function cut(rects, holes) {
