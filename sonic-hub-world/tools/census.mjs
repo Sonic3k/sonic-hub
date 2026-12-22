@@ -2,7 +2,7 @@
 // without a word. One measure, used by the bake (world.py writes it), by hand and by places/south-bay/checks.mjs.
 //
 //   node tools/census.mjs write <world dir> <out.json>            the census of a world's tiles
-//   node tools/census.mjs falls [<base.json> <new.json>]          every fall from one to the other, each with its cause if one is written
+//   node tools/census.mjs falls [<base.json> <new.json>]          every fall from one to the other, each with its cause if one is written; then every gain, for information
 //   node tools/census.mjs accept                                  (once a world is ACCEPTED, before the next work) the census becomes the base, the falls' notes are emptied
 //
 // In places/south-bay/data/: census.json (the committed world's), census-base.json (the last accepted world's, to which it
@@ -154,6 +154,9 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
     for (const [f, n] of J.noted) console.log(`noted   ${f.grain} ${f.at} · ${f.kind}: ${f.was} → ${f.now} — ${n.cause} [${n.source}]`);
     for (const f of J.bare) console.log(`NO CAUSE ${f.grain} ${f.at} · ${f.kind}: ${f.was} → ${f.now} (${f.where})${f.grain === 'lot front' ? ' — ' + (await lotName(...f.at.split(', ').map(Number)) || 'no seen row') : ''}${f.note ? ' — ' + f.note : ''}`);
     for (const n of J.stale) console.log(`(no such fall any more: ${n.grain} ${n.at} · ${n.kind})`);
+    const G = falls(read(b || FILES.census), read(a || FILES.base));                  // (B1) the other way round: what there is MORE of, by the same measure — told, never judged
+    for (const g of G) console.log(`more    ${g.grain} ${g.at} · ${g.kind}: ${g.now} → ${g.was} (${g.where})`);
+    console.log(`${G.length} gains (no cause asked)`);
     console.log(`${F.length} falls, ${J.noted.length} with a cause, ${J.bare.length} without`); process.exit(J.bare.length ? 1 : 0);
   } else { console.log('node tools/census.mjs write <world dir> <out.json> | falls [<base> <new>] | accept'); process.exit(2); }
 }
