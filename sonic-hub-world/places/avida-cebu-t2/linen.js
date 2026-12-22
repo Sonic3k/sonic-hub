@@ -54,8 +54,8 @@ export function surface(q, o = {}) {
   return g;
 }
 
-/** the real cloth, made into meshes (`crease`: the fitted sheet's cotton, its own creases on it; `crumpled`: the top sheet's, its folds on it; `slept`: the pillows', small faint folds): { meshes: [for the room], washing: { tee, shorts, a, b: [its front, its back] } (about their hangers) } */
-export function hangLinen(C, m, crease, crumpled, slept) {
+/** the real cloth, made into meshes (`crease`: the fitted sheet's cotton, its own creases on it; `crumpled`: the top sheet's and the pillows' that are out of the photographs, their folds on it; `pressed`: the left pillow's, small faint folds under those; `towelled`: the towel's; `slept`: the other pillow's, small faint folds): { meshes: [for the room], washing: { tee, shorts, a, b: [its front, its back] } (about their hangers) } */
+export function hangLinen(C, m, crease, crumpled, slept, towelled, pressed) {
   const S = C.sheets, out = [], put = (g, mat, name) => { const k = new THREE.Mesh(g, mat); k.name = name; Object.assign(k.userData, g.userData); k.castShadow = k.receiveShadow = true; k.matrixAutoUpdate = false; out.push(k); return k; };
   for (const [n, q] of Object.entries(S)) q.name = n;
   /* the fitted sheet: its top with his creases on it, and its sides, over whose edges they go on (their picture has the sides folded up round the top) */
@@ -63,10 +63,11 @@ export function hangLinen(C, m, crease, crumpled, slept) {
   const at = (i, j) => { const k = (j * W + i) * 3, d = Math.max(0, MATTRESS.y1 + 0.002 - q.pos[k + 1]), x = q.pos[k] + (i < cu ? -d : i > q.nu - cu ? d : 0), z = q.pos[k + 2] + (j < cv ? -d : j > q.nv - cv ? d : 0); return [(x - x0) / (x1 - x0), 1 - (z - z0) / (z1 - z0)]; };
   put(surface(q, { keep: flat, at }), crease, 'linen sheet top').userData.fine = true;                                   // (its light is kept finer than its points: every crease of it)
   put(surface(q, { keep: (i, j) => !flat(i, j), at }), crease, 'linen sheet sides');
-  /* the top sheet, crumpled as he left it, and the pillow behind it: their shape and what is on them are out of the photographs (data/cloth/heap.py) */
-  for (const [n, name] of [['heap', 'linen heap'], ['pillow', 'linen pillow behind']]) { const q = S[n], [x, y, w, h] = C.seen[n], [W, H] = C.seen.size; put(surface(q, { at: (i, j) => [(x + i / q.nu * w) / W, 1 - (y + j / q.nv * h) / H] }), crumpled, name); }
-  /* the pillows: the case, its open end with the same tucks */
-  for (const n of [0, 2]) for (const f of ['top', 'bot']) { const p = S[`pillow_${f}${n}`], k = 48, o = { flip: f === 'bot' }; put(surface(p, { ...o, keep: i => i < k, h: 0.015 }), slept, 'linen pillow'); put(surface(p, { ...o, keep: i => i >= k, at: (i, j) => [(i - k) * 0.015 / 0.1, j * 0.015 / 0.1] }), m.tucks, 'linen pillow hem'); }
+  /* what is out of the photographs, shape and picture (data/cloth/heap.py, corner.py): the top sheet, crumpled as he left it, and the pillow behind it; the left pillow, a folded corner of the sheet and his towel */
+  for (const [n, name, mat] of [['heap', 'linen heap', crumpled], ['pillow', 'linen pillow behind', crumpled], ['left', 'linen pillow left', pressed], ['cuff', 'linen corner', crumpled], ['cuff_in', 'linen corner', crumpled], ['towel', 'linen towel', towelled]]) { const q = S[n], [x, y, w, h] = C.seen[n], [W, H] = C.seen.size; put(surface(q, { at: (i, j) => [(x + 0.5 + i / q.nu * (w - 1)) / W, 1 - (y + 0.5 + j / q.nv * (h - 1)) / H] }), mat, name); }
+  put(surface(S.left_under, { h: 0.02 }), slept, 'linen pillow left');
+  /* the pillow behind the left one: the case, its open end with the same tucks */
+  for (const f of ['top', 'bot']) { const p = S[`pillow_${f}2`], k = 48, o = { flip: f === 'bot' }; put(surface(p, { ...o, keep: i => i < k, h: 0.015 }), slept, 'linen pillow'); put(surface(p, { ...o, keep: i => i >= k, at: (i, j) => [(i - k) * 0.015 / 0.1, j * 0.015 / 0.1] }), m.tucks, 'linen pillow hem'); }
   for (const f of ['left', 'right']) put(surface(S[`curtain_${f}`], { h: 0.0125, uv: [0.12, 0.059], flip: true }), m.curtain, 'linen curtain');
   /* the seam of the curtains' double head, a hand's breadth under it (IMG_4537) */
   for (const f of ['left', 'right']) { const q = S[`curtain_${f}`], w = q.nu + 1, p = Array.from({ length: w }, (_, i) => new THREE.Vector3().fromArray(q.pos, (4 * w + i) * 3)); const k = put(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(p, false, 'centripetal'), 160, 0.0011, 4), m.seam, 'linen curtain seam'); k.castShadow = false; }
