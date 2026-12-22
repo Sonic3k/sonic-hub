@@ -7,12 +7,16 @@ all frames of a film turned at once until every match agrees, about a tenth of a
 room and the city together):
   · noon, 22/11/2020: IMG_4540, from 8° left of … to 68° right of straight out; left of it the evening's IMG_4552 in noon's colours
   · dusk, 24/11/2020: IMG_4552, the evening with the piece of rainbow (−17° … 37°); right of it IMG_4540 in dusk's colours
-  · night, 19/11/2020: IMG_4524 (2° … 65°) and the film of the same evening, IMG_4525; left of them New Year's night, IMG_4725, and Christmas, IMG_4705
+  · night, 19/11/2020, all of it the evening he came: IMG_4524 (6° … 57°), and beside it, on both sides, his film of the same evening, IMG_4525 — those of its
+    frames in which he held the telephone nearly still (46 of 441), one on the other, which shows as much as a photograph: the lit building site with its two
+    cranes (−13° … −9° as one sees it from the door, and so it stands in IMG_4526 and IMG_4527, taken inside the room), the unfinished tower in the woods, the
+    hills' lights, and on the right the second and the third tower of Avida Riala
   · all round these the wide film of 24/11, IMG_4564 (−56° … 80°): the hills, the unfinished tower in the woods, the third tower of Avida Riala,
     the car park under the window — averaged over its frames, and brought to each hour's colours by a small net that learns them where both
-    the film and the hour's own picture show the same thing
+    the film and the hour's own picture show the same thing (no lamps by day: the film was made at dusk)
 GUESSED: the leaves of the woods left of −16° (the film has them black: their light and dark is the film's, their leaves are pieces of the same wood in
-IMG_4552, taken at the same height in the picture), the noon sky left of 14° (its clouds are IMG_4540's own, again), everything left of −56°."""
+IMG_4552, taken at the same height in the picture), the noon sky left of 14° (its clouds are IMG_4540's own, again), everything left of −56°; at night the lights left of −46° (the
+film's own, from elsewhere in it), the dark of the woods, everything right of 79°."""
 import json, os, subprocess, tempfile
 import cv2, numpy as np
 from scipy import ndimage as nd
@@ -56,12 +60,17 @@ def film(n):
 
 
 def stitched(F, every):
-    """one picture of a film: a sharp frame every so many degrees, one exposure for all, each pixel from the frame it lies deepest in"""
+    """one picture of a film: a sharp frame every so many degrees"""
     P = []; a, top = min(q[5] for q in F), max(q[5] for q in F)
     while a <= top + every:
         c = [q for q in F if abs(q[5] - a) <= every * .6]; b = max(c, key=lambda q: q[4] - abs(q[5] - a) * .4) if c else None
         if b and not any(b[0] == p[0] for p in P): P.append(b)
         a += every
+    return joined(P)
+
+
+def joined(P):
+    """pictures laid beside and over each other, in one exposure, each pixel from the one it lies deepest in"""
     n = len(P); A, B = [np.ones(n) * .3], [np.zeros(3)]
     for i in range(n):
         for j in range(i + 1, n):
@@ -97,6 +106,23 @@ def averaged(F, ref, k0):
     return np.where(N[..., None] > .05, S / np.maximum(N, .05)[..., None], ref).astype(np.float32), N
 
 
+def still(n):
+    """the frames of a film in which the telephone was held nearly still (cams.json: `still`, a set for each way it looked: degrees it turned from this frame to the next, how it
+    was turned), one on the other: [(number, picture, where, how far in)]"""
+    subprocess.check_call(['ffmpeg', '-v', 'error', '-y', '-i', f'{HUB}/vid/IMG_{n}.MP4', '-q:v', '2', f'{TMP}/{n}s_%03d.jpg']); out = []
+    for i, q in enumerate(CAMS['films'][n]['still']):
+        S, N, E = np.zeros((H, W, 3), np.float32), np.zeros((H, W), np.float32), np.zeros((H, W), np.float32)
+        for k, (v, *M) in q.items(): p, there, e = lay(cv2.imread(f'{TMP}/{n}s_{int(k):03d}.jpg').astype(np.float32), M, CAMS['films'][n]['focal']); w = there / (v * v + .003); S += p * w[..., None]; N += w; E = np.maximum(E, e)
+        out.append((i, S / np.maximum(N, 1e-6)[..., None], N > .5 * N.max(), E))
+    return out
+
+
+def moved(p, table):
+    """a picture put right by what was measured: at these bearings its things lie so many degrees too far to the right, and too high"""
+    a, r, u = np.array(table, np.float32).T; r, u = np.interp(az, a, r), np.interp(az, a, u); x = np.tile((col + r * PPD).astype(np.float32), (H, 1)); y = (np.arange(H, dtype=np.float32)[:, None] - (u * PPD)[None]).astype(np.float32)
+    return cv2.remap(p, x, y, cv2.INTER_CUBIC, borderMode=cv2.BORDER_REPLICATE)
+
+
 # ── one hour's colours from another's ──────────────────────────────────────────────────────────────────────────────────
 def look(p): a = np.sqrt(np.clip(p, 0, 255) / 255); return np.concatenate([a, cv2.GaussianBlur(a, (0, 0), 5), cv2.GaussianBlur(a, (0, 0), 22), EL[..., None] / 30], 2)
 
@@ -130,7 +156,13 @@ def foliage(sharp, seed=0, P=58, every=26):
 
 if __name__ == '__main__':
     ph = {n: lay(cv2.imread(f'{HUB}/big/IMG_{n}.jpg'), CAMS['photos'][n], CAMS['focal'], .55) for n in ('4540', '4552', '4524')}; K = {n: q[1] for n, q in ph.items()}; P = {n: filled(q[0], q[1]) for n, q in ph.items()}; D = {n: rim(q[1], 1.4 * PPD) for n, q in ph.items()}; noon, dusk, night = P['4540'], P['4552'], P['4524']
-    F = film('4564'); B, kB = stitched(F, 9); B, n = averaged(F, B, kB); kB = kB & (n > .3); B = filled(B, kB, 8); print('the wide film laid')
+    F = film('4564'); B, kB = stitched(F, 9); B, n = averaged(F, B, kB); kB = kB & (n > .3); B = filled(B, kB, 8)
+    # (against the photographs and the night's film it lies a little off, more the farther left; its lamps are out)
+    slip = ((-66, -.85, .24), (-38, -.83, .24), (-31, -.75, .24), (-26, -.65, .18), (-17, -.54, .12), (-13, -.48, .06), (-7, -.45, .03), (2, -.36, .03), (8, -.26, 0), (14, -.1, -.03), (20, .03, 0), (30, .06, .03), (38, .18, .06), (46, .3, .06), (54, .4, .03), (62, .47, .03), (84, .5, .03))
+    B, kB = moved(B, slip), moved(kB.astype(np.float32), slip) > .5; lum = luma(B); lamps = (lum - cv2.medianBlur(np.clip(lum, 0, 255).astype(np.uint8), 15).astype(np.float32) > np.maximum(9, lum * .16)) & (AZ < -12) & (EL < 6)
+    n = cv2.connectedComponentsWithStats(cv2.dilate(lamps.astype(np.uint8), np.ones((3, 3)))); lamps = np.isin(n[1], 1 + np.flatnonzero(n[2][1:, 4] < 170)); B = cv2.inpaint(np.clip(B, 0, 255).astype(np.uint8), cv2.dilate(lamps.astype(np.uint8), np.ones((5, 5))), 4, cv2.INPAINT_TELEA).astype(np.float32); print('the wide film laid')
+
+    wide = np.where(col < X(-51.8), back(col, X(-51.8), X(-40.2)), col); beside = lambda d: np.clip(col + int(round(d * PPD)), 0, W - 1)      # (left of what the film has: itself, to and fro; itself, from so many degrees beside)
 
     # ── the land by day: the film in noon's and in dusk's colours, each of the two pictures in the other's ──
     land = EL < -1.2; BN = recoloured(B, noon, K['4540'] & kB & land & (EL > -44), 14); BD = recoloured(B, dusk, K['4552'] & kB & land & (EL > -36), 14); two = K['4540'] & K['4552'] & land & (EL > -37); DN = recoloured(dusk, noon, two, 14); ND = recoloured(noon, dusk, two, 21)
@@ -151,9 +183,10 @@ if __name__ == '__main__':
 
     def ground(left, mid, right, far, at, leaves):
         s = np.maximum(step(AZ + np.maximum(-EL - 33, 0) * .55, *at), step(-EL, 34.4, 35.8) * step(AZ, 9.2, 11.5)); m = melt(left, mid, step(AZ, -16.4, -13.8) * np.where(EL < -20, step(D['4552'], .15, 1), 1)); m = melt(m, right, s * np.where(EL < -30, step(D['4540'], .15, 1), 1)); m = melt(m, far, step(AZ, 64.6, 66.2), 4)
-        return mix(m[:, np.where(col < X(-55), back(col, X(-55), X(-22)), col)], leaves, step(-AZ, 49, 53) * step(-EL, 16, 19))
+        t = melt(m[:, beside(22)], m[:, beside(11)], step(AZ, -62.6, -61.2), 4); m = melt(m[:, wide], t, step(-EL, .2, 1.8) * (1 - step(AZ, -52, -50.6)), 4)      # (the hills to and fro, the houses and the woods from beside)
+        return mix(m, leaves, step(-AZ, 49, 53) * step(-EL, 16, 19))
     GN = ground(wood(haze(soft(BN, .85) * 1.12, DN), DN, 1.05), DN, noon, soft(BN, .8) * 1.05, (13.2, 16.2), foliage(DN, 5)); GD = ground(wood(haze(soft(BD, .9) * 1.02, dusk), dusk, 1.), dusk, ND, soft(BD, .85), (33.2, 36.0), foliage(dusk, 5) * .95)
-    hill = hill[np.where(col < X(-55), back(col, X(-55), X(-22)), col)]; under = step(-(EL - hill[None]), -.14, .14); print('the land by day')
+    hill = hill[wide]; under = step(-(EL - hill[None]), -.14, .14); print('the land by day')
 
     # ── the noon sky: the picture's own from 14° on; its clouds once more to the left, the plain blue overhead ──
     es = np.arange(1, 20, 1.); blue = np.stack([np.interp(el[::-1], es, [np.percentile(noon[Y(e + .5):Y(e - .5), X(16):X(41)][..., c], (62, 22, 14)[c]) for e in es])[::-1] for c in range(3)], 1); blue = cv2.GaussianBlur(blue.astype(np.float32)[:, None], (1, 151), 40)[:, 0]; blue = mix(blue, np.array([146, 86, 34], np.float32), step(el, 15, 44)); SN = np.repeat(blue[:, None], W, 1).astype(np.float32)
@@ -175,24 +208,26 @@ if __name__ == '__main__':
         return o / w
     SD = melt(melt(toned(-52, -14, -15, 8), toned(14, 40, 14, 35), step(AZ, 8, 26), 7), dusk, step(D['4552'], .1, 1) * (EL > .5), 7); print('the skies by day')
 
-    # ── night ──
+    # ── night: the photograph, and on both sides of it the film of the same evening in the photograph's tones ──
     c = cv2.GaussianBlur(np.median(night[Y(18.5):Y(1.0), X(10):X(24)], axis=1).astype(np.float32), (1, 61), 14); ST = np.repeat(np.stack([np.interp(np.arange(H), np.arange(Y(18.5), Y(1.0)), c[:, q]) for q in range(3)], 1)[:, None], W, 1).astype(np.float32); ST += cv2.resize(np.random.default_rng(1).normal(0, 1, (H // 2, W // 2, 1)).astype(np.float32), (W, H))[..., None] * .9
-    ST = melt(ST, night, step(D['4524'], .1, 1) * step(AZ, 6, 12) * (EL > 0)); kT = K['4524']; lit = {}
-    for n, every, to, least in (('4525', 5, 90, .95), ('4725', 7, 33, .85), ('4705', 6, 38, .85)):
-        p, k = stitched(film(n), every)
-        if n == '4525': i = np.clip(np.round(col - int(round(.97 * PPD)) * step(az, 53.5, 57.)).astype(int), 0, W - 1); p, k = p[:, i], k[:, i]                       # (its far right end lies a degree off)
-        p = filled(p, k, 4); q = recoloured(p, night, kT & k & (EL < -.5) & (AZ < to), 90 if n == '4525' else 6); l = luma(p); lit[n] = np.maximum(q, p * np.clip((l - cv2.GaussianBlur(l, (0, 0), 10) - 28) / 60, 0, 1)[..., None] * least), step(rim(k, 1.4 * PPD), .1, 1)     # (its lights as bright as the film has them)
-    dark = foliage(dusk, 3) * np.array([.085, .075, .06], np.float32) * 1.6 + np.array([5, 3, 2.5], np.float32); G = recoloured(B, night, kT & kB & (EL < -1) & (EL > -44), 6) * .55; G = mix(G, dark, (1 - step(cv2.GaussianBlur(luma(B), (0, 0), 2.5), 48, 76)) * step(-EL, 5, 8.5) * .9); T2, e2 = lit['4525']; T7, e7 = lit['4725']; T5, e5 = lit['4705']
-    G = melt(G, T7, e7 * (1 - step(AZ, 12, 15)) * (1 - step(-EL, 29, 33))); G = melt(G, T5, e5 * step(-EL, 27, 30) * step(AZ, -9, -4) * (1 - step(AZ, 12, 15))); G = melt(G, night, step(D['4524'], .1, 1) * step(AZ + np.maximum(-EL - 20, 0) * .12, 3.4, 6.0)); G = melt(G, T2, step(e2, .2, 1) * step(AZ, 57.0, 57.7), 3)
-    G = melt(G[:, np.where(col < X(-41), np.minimum(col + X(-18) - X(-41.5), W - 1), col)], G, step(AZ, -42.6, -40.6), 4); G = mix(G, dark, step(-EL, 8.5, 10.5) * (1 - step(-EL, 30, 34)) * (1 - step(AZ, -32, -29))); print('the night')
+    ST = melt(ST, night, step(D['4524'], .1, 1) * step(AZ, 6, 12) * (EL > 0)); kT = K['4524']; P = still('4525'); (T1, k1), (T2, k2) = joined(P[:3]), joined(P[3:]); crisp = lambda p: np.clip(p + (p - cv2.GaussianBlur(p, (0, 0), 1.1)) * .5, 0, 255).astype(np.float32)
+    T0 = T1; T1 = T0[:, beside(49.3)]
+    for d, a0 in ((38.8, -62.3), (6.4, -51.8), (0, -45.6)): T1 = melt(T1, T0[:, beside(d)], step(AZ, a0, a0 + .9), 4)                            # (left of the film: its own lights again)
+    k1 = np.where(AZ < -45.4, EL > -8.3, k1); q = T2[:, np.where(col > X(79.3), back(col, X(72.5), X(79.3)), col)]; T2 = mix(q, cv2.GaussianBlur(q, (0, 0), 16) * .35, step(AZ, 78.9, 80.2)); k2 = k2 | (AZ > 79)
+    g = np.array([1.04, .93, 1.], np.float32); T1 = crisp(np.interp(T1 * (g + (1 - g) * (luma(T1)[..., None] / 255) ** 2), (0, 6, 9, 12, 16, 22, 30, 45, 70, 105, 150, 200, 235, 255), (0, .8, 3, 8, 15, 23, 34, 50, 70, 90, 120, 168, 215, 250)))              # (read off where both show the same)
+    T2 = crisp(np.interp(T2, (0, 5, 8, 11, 15, 20, 28, 40, 60, 90, 130, 180, 220, 255), (0, 1.2, 4.5, 11, 17, 26, 35, 50, 74, 92, 112, 150, 196, 242))); e1, e2 = rim(k1, 1.6 * PPD), rim(k2, 1.6 * PPD)
+    dark = (foliage(dusk, 3) * np.array([.085, .075, .06], np.float32) * 1.6 + np.array([5, 3, 2.5], np.float32)) * (.55 * step(-EL, 1, 10))[..., None]
+    G = melt(dark, T1, step(e1, .05, 1)); G = melt(G, night, step(D['4524'], .1, 1) * step(AZ + np.maximum(-EL - 20, 0) * .12, 6.2, 8.2)); G = np.maximum(melt(G, T2, step(e2, .1, .8) * step(AZ, 57.0, 57.7), 3), dark); print('the night')
 
     # ── together; what stands up into the sky over it: the towers and cranes of IMG_4540 by how little blue they have, the third tower by its outline ──
     up = cv2.GaussianBlur((np.clip((52 - noon[..., 0] + noon[..., 2]) / 26 + .5, 0, 1) * step(AZ, 42.2, 43.0) * (EL > -.5) * np.clip(rim(K['4540'], .5 * PPD) * 1.2, 0, 1)).astype(np.float32), (0, 0), .6); third = np.zeros((H, W), np.uint8)
     cv2.fillPoly(third, [np.array([[(a - A0) * PPD * 8, (E1 - e) * PPD * 8] for a, e in ((67.2, -4), (67.2, 5.55), (69.0, 5.6), (69.0, 6.3), (71.4, 6.4), (78.2, 6.05), (78.25, 5.35), (78.65, 5.3), (78.65, -4))]).round().astype(np.int32)], 255, cv2.LINE_AA, shift=3); third = cv2.GaussianBlur(third.astype(np.float32) / 255, (0, 0), .7) * (EL > .1)
     for h, S, L in (('sang', SN, GN), ('chieu', SD, GD), ('toi', ST, G)):
+        if h != 'toi': n = int(.7 * PPD); L = mix(L, np.vstack([L[n:], L[-n:]]), step(EL - hill[None], -.8, -.5) * (1 - step(AZ, -17, -14)))                     # (no light rim where the hills meet the film's sky)
         o = mix(S, L, under)
-        if h == 'toi': o = mix(o, night, step(rim(kT, 1.4 * PPD), 0, .4) * step(AZ, 40, 41.5) * (1 - step(AZ, 57.0, 57.6) * (EL < 9)) * (EL > .2)); o = mix(o, T2, step(e2, .2, 1) * step(AZ, 57.0, 57.6) * (EL > .2) * (EL < 9) * step(cv2.GaussianBlur(luma(T2), (0, 0), 1.5), 18, 34))
+        if h == 'toi': o = mix(o, night, step(rim(kT, 1.4 * PPD), 0, .4) * step(AZ, 40, 41.5) * (1 - step(AZ, 57.0, 57.6) * (EL < 9)) * (EL > .2)); o = mix(o, T2, step(e2, .1, .8) * step(AZ, 57.0, 57.6) * (1 - step(AZ, 78.4, 78.7)) * (EL > .2) * (EL < 9) * step(cv2.GaussianBlur(cv2.morphologyEx(luma(T2), cv2.MORPH_CLOSE, np.ones((9, 9))), (0, 0), .7), 24, 42))
         else: o = mix(o, noon if h == 'sang' else ND, up)
-        o = mix(o, {'sang': BN * 1.03, 'chieu': BD, 'toi': T2}[h], third).astype(np.float32)
+        if h != 'toi': o = mix(o, {'sang': BN * 1.03, 'chieu': BD}[h], third)
+        o = o.astype(np.float32)
         if h != 'toi': o = mix(o, o + (o - cv2.GaussianBlur(o, (0, 0), 2.2)) * .9, np.clip(1 - step(AZ, -17, -14) + step(AZ, 65, 67), 0, 1) * (EL < hill[None] + .4) * (1 - step(-EL, 12, 20) * (AZ < -45)))      # (the film is softer than the pictures)
         f = os.path.join(OUT, f'view-{h}.webp'); cv2.imwrite(f, np.clip(o, 0, 255).astype(np.uint8), [cv2.IMWRITE_WEBP_QUALITY, 84]); print(h, os.path.getsize(f) // 1024, 'KB')
