@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """The lanes the other cars drive (A3): every lane of the streets and freeways as the bake lays them, from one crossing to the next.
 
-    world.py calls lanes(roads, S, height) once the streets are laid, and writes each tile's own (`tr`), after everything else.
+    world.py calls lanes(roads, S, height) once everything is laid, and writes each tile's own (`tr`).
     python3 traffic.py <roads.pkl> <world dir>    the same over a built world's tiles (the roads kept by a tool), no bake
 
 What a lane IS comes from the plan the streets are painted by (streets.py: lane_offsets — which lanes a road has, where their
@@ -411,9 +411,13 @@ def whole(D):
 if __name__ == '__main__':
     import pickle, heights as HT
     roads, S = whole(pickle.load(open(sys.argv[1], 'rb'))); st = collections.Counter(); L = lanes(roads, S, HT.height, st); R = rows(L); n = b = 0; world = sys.argv[2]
+    ix = json.load(open(os.path.join(world, 'index.json'))) if os.path.exists(os.path.join(world, 'index.json')) else None; size = {}
     for f in sorted(glob.glob(os.path.join(world, 'tiles', '*.json'))):
-        t = json.load(open(f)); t.pop('tr', None); r = R.get((t['i'], t['j']))
+        old = open(f).read(); t = json.loads(old); t.pop('tr', None); r = R.get((t['i'], t['j']))
         if r: t['tr'] = r; n += len(r); b += len(json.dumps(r, separators=(',', ':')))
-        body = json.dumps(t, separators=(',', ':'))
-        if body != open(f).read(): open(f, 'w').write(body)
+        head = ('v', 'i', 'j', 'g'); body = json.dumps({**{k: t[k] for k in head}, **{k: t[k] for k in sorted(t) if k not in head}}, separators=(',', ':')); size[(t['i'], t['j'])] = len(body)      # (byte for byte as world.py writes it)
+        if body != old: open(f, 'w').write(body)
+    if ix:
+        for q in ix['tiles']: q[2] = size[(q[0], q[1])]
+        json.dump(ix, open(os.path.join(world, 'index.json'), 'w'), separators=(',', ':'))
     print('%d lanes, %.0f km; %d of them in the tiles, %d kB' % (len(L), sum(l.L for l in L) / 1000, n, b // 1024), dict(st), {c: round(sum(l.L for l in L if l.cls == c) / 1000) for c in range(5)}, 'dead ends:', sum(1 for l in L if not l.next))
