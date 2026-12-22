@@ -692,7 +692,8 @@ keeps out of that curve (`toneMapped: false`) come out a shade softer. The outli
 depth: no second drawing of the place, a few passes over the screen. The surroundings an hour paints for
 reflections (`light.js`) light a stand-in the way they light a matt surface, which keeps a look about as bright as
 the plain picture without a setting per place; `tools/lookcheck.mjs` holds every place to that at every hour, and
-to getting its own materials and its plain picture back; it holds the place's clock meanwhile (`__world.hold`), so that what moves by itself is not taken for the look's doing. A tap on a look's button has the card build that look's
+to getting its own materials and its plain picture back; it holds the place's clock meanwhile (`__world.hold`), so that what moves by itself is not taken for the look's doing, and looks for the
+look's outlines in the place's other rooms too when the one it opens on has few to add. A tap on a look's button has the card build that look's
 programs on the side while the page goes on, and turns when they are there.
 
 Stand-ins keep what a material does in a program of its own (`onBeforeCompile`: a plant's wind and its leaves lit through,
