@@ -45,9 +45,9 @@ export function setupUI(place, api) {
   const owner = ATLAS.places.find(p => (p.inside || []).some(i => i.scene === meta.id)) || null, REG = owner && regionOf(owner.region);
   const linked = /^https?:$/.test(location.protocol) && /\/places\//.test(location.pathname);
   /** the moment as Sonic Hub writes it (engine/atlas.js: momentFor): this year at the place's first day in it (else
-      setYear's rule in its region), the hour's own clock (Vietnam's) */
+      setYear's rule in its region), the hour's own clock (Vietnam's): the one its button says, or `clock` where the button names none */
   function momentAt(y) {
-    const h = hours.find(x => x.id === state.hour), local = /(\d{1,2}):(\d\d)/.exec((h && h.label) || '');
+    const h = hours.find(x => x.id === state.hour), local = /(\d{1,2}):(\d\d)/.exec((h && (h.clock || h.label)) || '');
     return momentFor(owner, y, local ? +local[1] : (h && h.from) || 12, local ? +local[2] : 0, meta.tz || 0);
   }
   function goSheet() {

@@ -221,6 +221,13 @@ window.__world = { ready: true, pause() {} };
   ok(`atlas helpers on a made-up atlas: ${T.total} cases`, T.failed.length === 0 && T.total >= 20, T.failed.length ? 'NOT: ' + T.failed.map(f => f.name).join(' · ') : `${T.pass}/${T.total}`);
 }
 
+/* ── the way out by "Đi đâu": into his region on the same day and in the same part of it ── */
+if (OWNED) {
+  const { whenOf } = await import('../../engine/atlas.js'), got = {}; for (const [y, h] of [[2020, 'chieu'], [2021, 'chieu'], [2021, 'toi']]) { const { page, ctx } = await open({ width: 390, height: 844, mobile: true }); await page.goto(`http://world.test/places/${PLACE}.html`); await page.waitForFunction(() => window.__world && window.__world.ready, null, { timeout: 120000 }); got[`${y} ${h}`] = await page.evaluate(([y, h]) => { const W = window.__world; W.hideIntro(); W.setYear(y); W.setHour(h); document.getElementById('b-go').click(); return document.querySelector('#go-links a').getAttribute('href'); }, [y, h]); await ctx.close(); }
+  const t = k => whenOf(new URL(got[k] || '/?at=', 'http://x').searchParams.get('at'), -14) || {};
+  ok('Ra vùng: an afternoon there is an afternoon in the world (from 16:00), an evening an evening (from 20:00), in the same year', Object.keys(got).every(k => got[k] && (t(k).when.startsWith(k.slice(0, 4)) && (k.endsWith('toi') ? t(k).hour >= 20 : t(k).hour >= 16 && t(k).hour < 20))), JSON.stringify(got));
+}
+
 const failed = results.filter(r => r[0] === 'FAIL').length;
 console.log(failed ? `${PLACE}: ${failed} FAILED` : `${PLACE}: all ${results.length} passed`);
 await browser.close();
