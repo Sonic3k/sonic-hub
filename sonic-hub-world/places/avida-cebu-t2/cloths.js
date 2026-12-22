@@ -104,7 +104,7 @@ export function clothMats(t) {
     pack: std({ color: '#4b4b50', normalMap: t.weaveN, normalScale: n(0.5), roughness: 0.8 }), packB: std({ color: '#424d50', normalMap: t.weaveN, normalScale: n(0.5), roughness: 0.78 }), nylonBlack: std({ color: '#25313a', normalMap: t.weaveN, normalScale: n(0.45), roughness: 0.72 }),
     knit: std({ color: '#2b2c30', normalMap: t.knitN, normalScale: n(0.7), roughness: 0.92 }),
     vinyl: std({ map: t.vinylC, normalMap: t.pebbleN, normalScale: n(0.5), roughness: 0.36 }), vinylSeat: gloss(std({ map: t.vinylC, normalMap: t.seatN, normalScale: n(0.8), roughness: 0.27 }), 0.6), vinylBack: gloss(std({ color: '#ffffff', map: t.vinylBackC, normalMap: t.pebbleN, normalScale: n(0.3), roughness: 0.32 }), 5),          // (backs shine where many backs have leant: IMG_4539)
-    terry: thick(std({ color: '#f3ebe4', normalMap: t.terryN, normalScale: n(1), roughness: 0.98, side: both }), 0.02),
+    terry: thick(std({ color: '#f5e3d8', normalMap: t.terryN, normalScale: n(1), roughness: 0.98, side: both }), 0.02),
     film: clear({ color: '#f6f8f8', roughness: 0.14, opacity: 0.075, normalScale: n(1.5) }), bagBand: std({ color: '#1f1e25', normalMap: t.weaveN, normalScale: n(0.4), roughness: 0.8 }), bagMilk: thin(clear({ color: '#fbfcff', roughness: 0.32, opacity: 0.4, normalMap: null })), blueBag: clear({ color: '#d6e2ea', roughness: 0.1, opacity: 0.26, normalScale: n(2) }),
   };
 }
