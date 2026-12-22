@@ -37,7 +37,7 @@ const greyPlanks = () => canvasTex(768, 460, (g, w, h) => {
     const cy = (v - b.c + 0.5 * bend) * 3.4, f = cy * cy * 1.5 + b.d * (u - b.x) * 5.5;                       // the flame of the wood: tone that opens along the board
     k += b.k * Math.sin(f * 7) * Math.exp(-((u - b.x) ** 2) * 9 - cy * cy * 0.8);
     const jz = Math.min(v, 1 - v) * bw, jx = Math.min(u, 1 - u) * 1.22; k *= 1 - 0.17 * Math.max(0, 1 - jz / 0.0024) - 0.17 * Math.max(0, 1 - jx / 0.0032);
-    const o = (j * w + i) * 4; im.data[o] = 168 * k; im.data[o + 1] = 159 * k; im.data[o + 2] = 147 * k; im.data[o + 3] = 255;
+    const o = (j * w + i) * 4; im.data[o] = 168 * k; im.data[o + 1] = 159 * k; im.data[o + 2] = 157 * k; im.data[o + 3] = 255;
   }
   g.putImageData(im, 0, 0);
 }, { aniso: 16 });

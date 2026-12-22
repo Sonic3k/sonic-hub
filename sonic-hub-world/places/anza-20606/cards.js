@@ -27,7 +27,7 @@ export const notes = {
       'Bếp: dãy tủ phía bắc (bếp ga, lò vi sóng) và tủ lạnh theo ảnh; dãy phía nam và chỗ bồn rửa là đoán. Đèn bếp là đoán.',
       'Phòng ngủ phía trước không phải của anh: cửa để đóng, bên trong không dựng.',
       'Nhà tắm theo một tấm ảnh 7/2021; chỗ đặt bồn cầu và đèn gương là đoán. Gian tủ giữa nhà tắm và phòng anh là đoán.',
-      'Phòng anh: tính chung từ mười hai tấm ảnh một lúc, thước là bàn máy tính và chiếc bàn đỏ thấp anh tự đo hôm 26/3/2022 — rộng 2,96 m, sâu 3,43 m. Đồ trong phòng theo ngày của ảnh, 14 lúc từ 2019 tới 31/3/2022; chọn một năm thì hiện lúc cuối của năm đó.',
+      'Phòng anh: tính chung từ mười hai tấm ảnh một lúc, thước là bàn máy tính và chiếc bàn đỏ thấp anh tự đo hôm 26/3/2022 — rộng 2,96 m, sâu 3,43 m. Đồ trong phòng theo ngày của ảnh, 15 lúc từ 2019 tới 31/3/2022; chọn một năm thì hiện lúc cuối của năm đó.',
       'Năm 2019–2020 chỉ có ảnh chiếc bàn đỏ, hộc nhựa và góc bàn máy tính; và mấy đoạn quay 3/2020; chỗ đặt đệm, gối và cái áo trên ghế là đoán. Nửa đông tủ quần áo chưa ảnh nào thấy. Rèm lay nhẹ là đoán.',
       'Giữa hai ngày có ảnh thì đồ giữ như lần thấy gần nhất. Chữ trên giấy, bìa, màn hình không chép lại; buổi hòa nhạc trên laptop (3/2020) và trận bóng (6/2021) là hình vẽ.',
       'Phòng khách và phòng ăn theo cách bày năm 2021 – đầu 2022, không có thùng đồ của mấy tuần cuối. Cành cây Tết chỉ đặt cho năm 2022.',

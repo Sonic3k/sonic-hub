@@ -744,7 +744,7 @@ on the TV wall); the neighbours' houses.
   measured himself on 26/3/2022; `standpoints.js` keeps where each picture was taken from, and
   `node places/anza-20606/standpoints.mjs <out dir> [ids] [look]` renders the built room from there, to be held against the
   photograph. To move or add a thing: its row; a new kind: a function in `KINDS`. It is shown at a date (`setDate`): the address's `?at=`
-  first, else the last state of the year picked; 14 states. Its lights are its own (`room.js`: `LIGHT`), because which bulb burns hangs on the date; the
+  first, else the last state of the year picked; 15 states. Its lights are its own (`room.js`: `LIGHT`), because which bulb burns hangs on the date; the
   one shadow map goes to the lamp's small shade while it burns. What moves: the picture on a screen (3/2020, 6/2021), the piano's keys when touched, the slats
   of the blinds (only while he is upstairs at the back).
 ## pho-hue-oi: what it rests on
