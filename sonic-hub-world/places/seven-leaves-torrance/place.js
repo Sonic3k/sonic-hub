@@ -1,5 +1,5 @@
-/* The back room of a tea café in Torrance, July 2020 and May 2021: the place as the engine sees it. A place of its own page; no world leads into it yet
-   (README: "seven-leaves-torrance"). Its axes are the room's own (plan.js); which way it looks is not known, so there is no sun in it. */
+/* The back room of a tea café in Torrance, July 2020 and May 2021: the place as the engine sees it. A place of its own page, an inside of the atlas's
+   South Bay with no door in the world yet (README: "seven-leaves-torrance"). Its axes are the room's own (plan.js); which way it looks is not known, so there is no sun in it. */
 import { Builder } from '../../engine/kit.js';
 import meta from './meta.js';
 import * as P from './plan.js';
@@ -34,7 +34,7 @@ function asked() {
 let now = DAY[2021];
 
 export default {
-  meta, views: P.VIEWS, start: 'phong',
+  meta, views: P.VIEWS, start: 'cua',
   bounds: { x0: 0.2, x1: W - 0.2, z0: 0.2, z1: SEEN }, speed: 1.2, tapRange: 6, light, tour, notes, sayYear, card: (id, o) => card(id, { ...o, date: now }),
   build({ scene, shared, ctx, renderer }) {
     const b = new Builder(shared), room = buildRoom({ b, ctx, scene, shared, renderer }); b.build(scene); let first = true;

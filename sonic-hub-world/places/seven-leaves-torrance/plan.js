@@ -20,7 +20,10 @@ export const RAILS = { y: 2.40, runs: [[1.61, 0.76, 3.95, 0.76], [3.95, 0.76, 3.
 export const FLOOR_SEAM = 3.58;
 export const PLAN = [{ x0: 0, z0: 0, x1: W, z1: SEEN }];
 const E = 1.52;
+/* He comes in standing where he stood for his own first picture here (IMG_3950, 12/7/2020: x 2.97, z 3.74), looking the way he looked: the rule for an inside whose
+   door no picture shows. In May 2021 chairs stand on that spot, so it is 46 cm straight back, where he has room in both states. */
 export const VIEWS = {
+  'cua': { name: 'Chỗ anh đứng chụp', pose: [2.97, E, 4.20, 86, 4] },
   'phong': { name: 'Cả phòng', pose: [0.32, E, 4.32, 62, -3] },
   'cho-ngoi': { name: 'Chỗ ngồi', pose: [3.72, 1.12, 6.1, 334, 0] },
   'ke-sach': { name: 'Kệ sách', pose: [1.5, E, 4.2, 14, -6] },

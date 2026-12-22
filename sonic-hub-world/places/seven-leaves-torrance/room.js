@@ -16,8 +16,8 @@ const step = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))
 /** thin bricks, 0.19 m by a course of 0.067 m, no two of one tone, in wide grey joints; the same drawing gives the relief */
 const BRICK = { w: 1.52, h: 0.804 };
 const brickTex = bump => canvasTex(1024, 540, (g, w, h) => {
-  const G = rng(31), cw = w / 8, ch = h / 12; g.fillStyle = bump ? '#3c3c3c' : '#777b80'; g.fillRect(0, 0, w, h); if (!bump) for (let i = 0; i < 2600; i++) { g.fillStyle = `rgba(${G() < 0.5 ? '60,62,66' : '190,192,194'},0.18)`; g.fillRect(G() * w, G() * h, 3, 2); }
-  const C = [[196, 166, 114], [186, 156, 108], [206, 178, 126], [168, 144, 106], [142, 124, 99], [158, 135, 100], [124, 109, 92]];
+  const G = rng(31), cw = w / 8, ch = h / 12; g.fillStyle = bump ? '#3c3c3c' : '#7f8896'; g.fillRect(0, 0, w, h); if (!bump) for (let i = 0; i < 2600; i++) { g.fillStyle = `rgba(${G() < 0.5 ? '60,62,66' : '190,192,194'},0.18)`; g.fillRect(G() * w, G() * h, 3, 2); }
+  const C = [[208, 176, 124], [198, 166, 116], [216, 186, 136], [178, 156, 122], [148, 138, 126], [170, 148, 112], [128, 123, 120]];
   for (let j = 0; j < 12; j++) for (let i = 0; i < 8; i++) {
     const x = (i + (j % 2) / 2) * cw + 5 + G() * 3, y = j * ch + 4 + G() * 1.6, bw = cw - 11 - G() * 5, bh = ch - 9 - G() * 2.4, c = C[Math.floor(G() ** 1.25 * 7)], k = 0.9 + G() * 0.18, r = () => (G() - 0.5) * 3.4;
     for (const dx of x + bw > w ? [0, -w] : [0]) { g.beginPath(); g.moveTo(x + dx + 3, y + 1); g.lineTo(x + dx + bw * 0.4, y + 1.2); g.lineTo(x + dx + bw - 3, y + 0.8); g.lineTo(x + dx + bw, y + 4); g.lineTo(x + dx + bw - 0.8, y + bh - 3); g.lineTo(x + dx + bw - 5, y + bh); g.lineTo(x + dx + bw * 0.5, y + bh - 0.8); g.lineTo(x + dx + 4, y + bh); g.lineTo(x + dx, y + bh - 4); g.closePath(); g.fillStyle = bump ? '#c8c8c8' : css(c.map(v => v * k)); g.fill(); }
@@ -155,11 +155,11 @@ function shell(b, S) {
 
 /* ── the light of each picture ──
    day: 12/7/2020 15:38, no lamp lit, grey light from the unseen front · night: 25/7/2020 20:14, every lamp lit · late: 9/5/2021 17:26, the lamps lit and daylight besides.
-   shade: how bright the cloth of the lamps is · round: the round lights · lamp, down: what they give · front: the daylight of the unseen front, set behind the plain wall so that the wall itself shows no light of a window · sky, ground: the light all round */
+   edge: how dark the walls fall off under the ceiling · glow: what the lamps throw back off the pale shelves (9/5/2021, where his are golden) · shade: how bright the cloth of the lamps is · round: the round lights · lamp, down: what they give · front: the daylight of the unseen front, set behind the plain wall so that the wall itself shows no light of a window · sky, ground: the light all round */
 export const LIGHT = {
-  day: { shade: ['#dfe3e6', 0.16], round: ['#8d8d88', 0.25], lamp: 0, down: 0, front: ['#e6eef6', 24], sky: ['#d3dae0', 1.1], ground: '#b9b8b4', env: 0.5, sun: 0.4, exposure: 1 },
-  night: { shade: ['#ffe8c2', 1.25], round: ['#fff6e2', 2.2], lamp: 2.6, down: 1.0, front: ['#fff0d6', 4], sky: ['#cfc3a8', 0.95], ground: '#e2d6bb', env: 0.22, sun: 0.5, exposure: 1 },
-  late: { shade: ['#ffd68a', 0.95], round: ['#fff0cf', 2.0], lamp: 2.5, down: 0.7, front: ['#dfe9f8', 16], sky: ['#c8ccd0', 0.75], ground: '#8f8c84', env: 0.32, sun: 0.4, exposure: 1 },
+  day: { edge: 0, glow: 0, shade: ['#dfe3e6', 0.16], round: ['#8d8d88', 0.25], lamp: 0, down: 0, front: ['#e6eef6', 24], sky: ['#d3dae0', 1.1], ground: '#b9b8b4', env: 0.5, sun: 0.4, exposure: 1 },
+  night: { edge: 0.48, glow: 0, shade: ['#ffe8c2', 1.25], round: ['#fff6e2', 2.2], lamp: 2.6, down: 1.0, front: ['#fff0d6', 4], sky: ['#cfc3a8', 0.95], ground: '#e2d6bb', env: 0.22, sun: 0.5, exposure: 1 },
+  late: { edge: 0.03, glow: 1.4, shade: ['#ffd68a', 0.95], round: ['#fff0cf', 2.0], lamp: 1.9, down: 0.9, front: ['#cfe0fb', 30], sky: ['#c6cedb', 0.75], ground: '#77746d', env: 0.32, sun: 0.4, exposure: 1 },
 };
 
 export function buildRoom({ b, ctx, scene, shared, renderer }) {
@@ -181,17 +181,20 @@ export function buildRoom({ b, ctx, scene, shared, renderer }) {
   for (const [key, rows] of spans) { const from = shared.solids.length, g = part(scene, shared, q => { for (const t of rows) { q.push(t.at[0], t.y ?? 0, t.at[1], t.turn ?? 0); const box = [9, 9, 9, -9, -9, -9], put = q.geo; q.geo = function (m, h, o) { put.call(this, m, h, o); const a = h.attributes.position.array; for (let i = 0; i < a.length; i += 3) for (let k = 0; k < 3; k++) { box[k] = Math.min(box[k], a[i + k]); box[k + 3] = Math.max(box[k + 3], a[i + k]); } return this; }; KINDS[t.kind](q, t, x); delete q.geo; where[t.id] = box; contact(q, t); if (t.solid) q.solid(-t.size[0] / 2, 0, -t.size[2] / 2, t.size[0] / 2, t.size[1], t.size[2] / 2); q.pop(); } }, 'room ' + key); groups.push({ g, rows, so: shared.solids.slice(from).map(s => ({ s, y0: s.y0, y1: s.y1 })) }); }
   // a tone where the walls meet the ceiling, the floor and each other
   { const m = once('edge', () => { const t = canvasTex(4, 64, (g, w, h) => { const q = g.createLinearGradient(0, h, 0, 0); for (let i = 0; i <= 8; i++) q.addColorStop(i / 8, `rgba(14,11,8,${0.34 * (1 - i / 8) ** 2})`); g.clearRect(0, 0, w, h); g.fillStyle = q; g.fillRect(0, 0, w, h); }, { repeat: false }), k = new THREE.MeshBasicMaterial({ map: t, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 }); k.userData.noCast = true; k.userData.order = 1; return k; }), o = { cast: false, recv: false }, e = 0.3; b.quad(m, '+x', 0.004, e / 2, L / 2, L, e, o); b.quad(m, '-x', W - 0.004, e / 2, L / 2, L, e, o); b.quad(m, '-z', W / 2, e / 2, L - 0.004, W, e, o); }
+  // and under the ceiling, over the shelves and the door: how far it darkens is the hour's (LIGHT: edge)
+  const brow = new THREE.MeshBasicMaterial({ map: canvasTex(4, 64, (g, w, h) => { const q = g.createLinearGradient(0, 0, 0, h); for (let i = 0; i <= 8; i++) q.addColorStop(i / 8, `rgba(20,16,10,${(1 - i / 8) ** 1.3})`); g.clearRect(0, 0, w, h); g.fillStyle = q; g.fillRect(0, 0, w, h); }, { repeat: false }), transparent: true, opacity: 0, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 }); brow.userData.noCast = true; brow.userData.order = 1;
+  { const o = { cast: false, recv: false }, e = 1.5; b.quad(brow, '+z', W / 2, H - e / 2, 0.004, W, e, o); b.quad(brow, '+x', 0.004, H - e / 2, L / 2, L, e, o); }
 
   /* the lights */
   const point = (r, px, py, pz) => { const l = new THREE.PointLight('#ffffff', 0, r, 2); l.position.set(px, py, pz); scene.add(l); return l; };
-  const lamps = LAMPS.map(([lx, lz]) => point(6, lx, 1.72, lz)), downs = ROUNDS.map(([rx, rz]) => { const l = new THREE.SpotLight('#ffeccb', 0, 5, 1.05, 0.9, 2); l.position.set(rx, H - 0.03, rz); l.target.position.set(rx, 0, rz); scene.add(l, l.target); return l; }), front = point(16, W / 2, 1.9, L + 1.1);
+  const lamps = LAMPS.map(([lx, lz]) => point(6, lx, 1.72, lz)), downs = ROUNDS.map(([rx, rz]) => { const l = new THREE.SpotLight('#ffeccb', 0, 5, 1.05, 0.9, 2); l.position.set(rx, H - 0.03, rz); l.target.position.set(rx, 0, rz); scene.add(l, l.target); return l; }), front = point(16, W / 2, 1.9, L + 1.1), glow = point(3.2, 2.7, 1.75, 1.25); glow.color.set('#ffc36b');
   let date = THINGS[0].to, hour = 'chieu', sun = null, hemi = null;
   const mood = () => { const m = MOODS.find(q => there(q, date)) ?? MOODS[MOODS.length - 1]; return m[hour] ?? m.chieu; };
   const settle = () => {
-    const q = LIGHT[mood()]; cloth.color.set(q.lamp ? '#4a4438' : '#e9e6de'); cloth.emissive.set(q.shade[0]); cloth.emissiveIntensity = q.shade[1]; disc.emissive.set(q.round[0]); disc.emissiveIntensity = q.round[1]; for (const l of lamps) { l.color.set(q === LIGHT.late ? '#ffc87e' : '#ffe9c6'); l.intensity = q.lamp; } for (const l of downs) l.intensity = q.down * 4; front.color.set(q.front[0]); front.intensity = q.front[1];
+    const q = LIGHT[mood()]; cloth.color.set(q.lamp ? '#4a4438' : '#e9e6de'); cloth.emissive.set(q.shade[0]); cloth.emissiveIntensity = q.shade[1]; disc.emissive.set(q.round[0]); disc.emissiveIntensity = q.round[1]; for (const l of lamps) { l.color.set(q === LIGHT.late ? '#ffc87e' : '#ffe9c6'); l.intensity = q.lamp; } for (const l of downs) l.intensity = q.down * 4; front.color.set(q.front[0]); front.intensity = q.front[1]; glow.intensity = q.glow; brow.opacity = q.edge;
     if (!sun) scene.traverse(o => { if (o.isDirectionalLight) sun = o; else if (o.isHemisphereLight) hemi = o; }); if (sun) sun.intensity = q.sun; if (hemi) { hemi.color.set(q.sky[0]); hemi.intensity = q.sky[1]; hemi.groundColor.set(q.ground); scene.environmentIntensity = q.env; } if (renderer) { renderer.toneMappingExposure = q.exposure; renderer.shadowMap.needsUpdate = true; }
   };
-  ctx.hot.push({ id: 'ke', pos: [2.9, 1.3, 0.3], r: 0.4 }, { id: 'bang', pos: [W - 0.06, 1.7, 3.6], r: 0.4 }, { id: 'ban', pos: [2.2, 0.98, 2.62], r: 0.35 }, { id: 'tranh', pos: [0.05, 1.58, 1.89], r: 0.35 }, { id: 'cho-ngoi', pos: [3.62, 0.95, 5.2], r: 0.3 });
+  ctx.hot.push({ id: 'ra-ngoai', pos: [0.85, 1.2, L - 0.05], r: 0.5 }, { id: 'ke', pos: [2.9, 1.3, 0.3], r: 0.4 }, { id: 'bang', pos: [W - 0.06, 1.7, 3.6], r: 0.4 }, { id: 'ban', pos: [2.2, 0.98, 2.62], r: 0.35 }, { id: 'tranh', pos: [0.05, 1.58, 1.89], r: 0.35 }, { id: 'cho-ngoi', pos: [3.62, 0.95, 5.2], r: 0.3 });
   return {
     setDate(d) { date = d; for (const { g, rows, so } of groups) { const v = there(rows[0], d); g.visible = v; for (const q of so) { q.s.y0 = v ? q.y0 : -2; q.s.y1 = v ? q.y1 : -1; } } settle(); },
     setHour(h) { hour = h; settle(); }, date: () => date, mood, where, parts: { cloth, disc, lamps, downs, front },
