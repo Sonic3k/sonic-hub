@@ -8,7 +8,7 @@
    Numbers from plan.js. */
 import * as THREE from 'three';
 import * as P from './plan.js';
-import { rbox, soft, tube, lathe, slab, cloth, card, waves, hexa, shell, plate } from './shapes.js';
+import { rbox, soft, tube, lathe, slab, cloth, card, waves, hexa, shell, plate, perlin } from './shapes.js';
 import { M } from '../../engine/tex.js';
 import { PRINTS } from './tech.js';
 
@@ -16,7 +16,7 @@ const { W, LEFT, SHELF, CASE, WARDROBE: WR, DESK, TABLE, STAND } = P;
 
 /** now: what stood where in the phase the room is in (phases.js) */
 export function buildFurniture(b, m, scene, now) {
-  wardrobe(b, m, scene); shelf(b, m); stand(b, m, now.stand); desk(b, m); basket(b, m); table(b, m); bin(b, m, now.bin);
+  wardrobe(b, m, scene); shelf(b, m); stand(b, m, now.stand); desk(b, m); if (now.basket) basket(b, m, now); { const cx = (TABLE.x0 + TABLE.x1) / 2, cz = (TABLE.z0 + TABLE.z1) / 2, [dx, dz, a = 0] = now.tableOff; b.push(cx + dx, 0, cz + dz, a); b.push(-cx, 0, -cz, 0); table(b, m); b.pop(); b.pop(); } bin(b, m, now.bin, now.table === 'late' ? -0.77 : 0);
   { const { x, z, h } = now.case; b.push(x, 0, z, h); b.push(-(CASE.x0 + CASE.x1) / 2, 0, -(CASE.z0 + CASE.z1) / 2); suitcase(b, m); b.pop(); b.pop(); }
   monobloc(b, m, now.mono); foldingChair(b, m, now.fold); foldedChair(b, m); blackChair(b, m, now.chair);
 }
@@ -70,6 +70,12 @@ function suitcase(b, m) {
   const C = CASE, cx = (C.x0 + C.x1) / 2, y0 = 0.06, zf = C.z1, o = { uv: [0.04, 0.04] };
   soft(b, m.navy, C.x0, y0, C.z0, C.x1, C.h, zf, { ...o, r: 0.042, bulge: 0.01, crown: 0.01, step: 0.03, wobble: 0.002, seed: 4 });
   b.solid(C.x0, 0, C.z0, C.x1, C.h, C.z1);
+  /* its two narrow sides: black cloth in a frame of piping, their upper corners round (IMG_4522, IMG_4526) */
+  for (const s of [-1, 1]) {
+    const x = s < 0 ? C.x0 : C.x1, ya = 0.1, yb = C.h - 0.026, za = C.z0 + 0.012, zb = zf - 0.012, hy = (yb - ya) / 2, hz = (zb - za) / 2, R = 0.062;
+    soft(b, m.caseBlack, Math.min(x - s * 0.02, x + s * 0.0065), ya, za, Math.max(x - s * 0.02, x + s * 0.0065), yb, zb, { r: 0.009, step: 0.026, ny: 22, wobble: 0.0018, seed: 16 + s, uv: [0.04, 0.04], fn: (u, y, z) => { const dy = Math.abs(y) - (hy - R), dz = Math.abs(z) - (hz - R); if (dy > 0 && dz > 0) { const l = Math.hypot(dy, dz), k = Math.max(dy, dz) / l; y = Math.sign(y) * (hy - R + dy * k); z = Math.sign(z) * (hz - R + dz * k); } return [u, y, z]; } });
+    const p = []; for (const [cy, cz, a0] of [[yb - R, zb - R, 0], [yb - R, za + R, 90], [ya + R, za + R, 180], [ya + R, zb - R, 270]]) for (let k = 0; k <= 6; k++) { const a = (a0 + k * 15) * Math.PI / 180; p.push([x + s * 0.0045, cy + Math.sin(a) * (R + 0.003), cz + Math.cos(a) * (R + 0.003)]); } tube(b, m.navyPipe, p, 0.0036, { smooth: true, closed: true, seg: 150, radial: 7 });
+  }
   /* the pouch: its upper corners round, the flap, the fold under it pulled in at its right end, the lower part, a seam across it */
   const xa = C.x0 + 0.016, xb = C.x1 - 0.018, R = 0.05, hx = (xb - xa) / 2, head = (hh, sag = 0) => (x, y, z) => { const dx = Math.abs(x) - (hx - R), dy = y - (hh - R); if (dx > 0 && dy > 0) { const L = Math.hypot(dx, dy), k = Math.max(dx, dy) / L; x = Math.sign(x) * (hx - R + dx * k); y = hh - R + dy * k; } if (sag && z > 0) z += sag * Math.sin(x * 23 + 1) * Math.cos(y * 40); return [x, y, z]; };
   soft(b, m.navy, xa, 0.725, zf - 0.05, xb, 0.8, zf + 0.03, { ...o, r: 0.022, bulge: 0.01, step: 0.022, ny: 8, wobble: 0.002, seed: 9, fn: head(0.0375, 0.0025) });
@@ -89,7 +95,9 @@ function suitcase(b, m) {
     tube(b, m.zip, [[0.828, T - 0.0165, 0.058], [0.86, T - 0.0085, 0.074], [0.9, T - 0.0025, 0.0925], [0.956, T - 0.001, 0.101], [1.03, T - 0.0008, 0.102], [1.078, T - 0.001, 0.1], [1.102, T - 0.002, 0.091], [1.108, T - 0.005, 0.076], [1.1, T - 0.0105, 0.0635], [1.05, T - 0.015, 0.057], [0.95, T - 0.016, 0.056], [0.86, T - 0.0165, 0.0565]], 0.0034, { smooth: true, seg: 70, radial: 7 });
     rbox(b, m.steelDull, 1.074, T + 0.0005, 0.1, 1.098, T + 0.004, 0.1075, 0.0015, { ry: 24 });
     /* the zips along the front edge by which it can be let out */
-    for (const [z, y, r] of [[0.2765, T - 0.0062, 0.0036], [0.2875, T - 0.0104, 0.0041], [0.2985, T - 0.0172, 0.0044]]) tube(b, m.zip, [[C.x0 + 0.045, y - 0.012, z], [C.x0 + 0.1, y, z], [C.x1 - 0.1, y, z], [C.x1 - 0.045, y - 0.012, z]], r, { smooth: true, caps: false, radial: 6, seg: 40 }); }
+    for (const [z, y, r] of [[0.2765, T - 0.0062, 0.0036], [0.2875, T - 0.0104, 0.0041], [0.2985, T - 0.0172, 0.0044]]) tube(b, m.zip, [[C.x0 - 0.0005, 0.14, z], [C.x0 - 0.0005, 0.5, z], [C.x0 - 0.0005, C.h - 0.055, z], [C.x0 + 0.0125, C.h - 0.012, z], [C.x0 + 0.05, y - 0.001, z], [C.x0 + 0.1, y, z], [C.x1 - 0.1, y, z], [C.x1 - 0.05, y - 0.001, z], [C.x1 - 0.0125, C.h - 0.012, z], [C.x1 + 0.0005, C.h - 0.055, z], [C.x1 + 0.0005, 0.5, z], [C.x1 + 0.0005, 0.14, z]], r, { smooth: true, caps: false, radial: 6, seg: 130 });
+    /* (under the grip the cloth is let in, dark: a hole on either side of it) */
+    for (const s of [-1, 1]) cloth(b, m.caseBlack, (u, t) => { const a = u * Math.PI, w = 0.0085 + 0.026 * Math.sin(a) ** 0.7; return [0.94 + 0.15 * u, T - 0.0016 + 0.0004 * t, 0.166 + s * (0.0125 + t * w)]; }, 18, 3, { flip: s > 0, cast: false }); }
   for (const x of [C.x0 + 0.06, C.x1 - 0.06]) for (const z of [C.z0 + 0.05, zf - 0.05]) { rbox(b, m.black, x - 0.024, 0.04, z - 0.024, x + 0.024, y0 + 0.012, z + 0.024, 0.008); b.cyl(m.black, x - 0.011, 0.021, z, 0.021, 0.022, { rz: -90, seg: 14 }); }
   /* the label; the airline's paper: a loop close round the grip, its two ends stuck together standing up behind it */
   rbox(b, m.tagWhite, 0.904, T - 0.0035, 0.2285, 0.965, T + 0.0005, 0.2605, 0.001, { ry: -6 }); b.push(0.9345, T + 0.0009, 0.2445, 6); card(b, m.prints, 0.052, 0.02, 0, 0, 0.002, { rx: -90, atlas: PRINTS.bars }); b.pop();
@@ -97,7 +105,7 @@ function suitcase(b, m) {
   { const print = { atlas: PRINTS.bars }, gx = 1.012, gz = 0.166, gy = T + 0.0305;                          // (once and a half round the grip, then out to the front, flat, a hand's breadth)
     cloth(b, m.tagWhite, (s, t) => { const a = -2.4 + s * 6.6, r = 0.0145 + 0.0055 * s; return [gx + t * 0.052 + 0.003 * Math.sin(a * 1.3), gy + Math.sin(a) * r * 0.86, gz + Math.cos(a) * r]; }, 34, 2);
     const tail = (s, t) => [gx + 0.004 + t * 0.052 + 0.014 * s, gy + 0.017 + 0.012 * Math.sin(s * 2.1) + 0.012 * t - 0.004 * s, gz - 0.012 + s * 0.086 + 0.004 * Math.sin(t * 3)];
-    cloth(b, m.prints, tail, 12, 3, { ...print }); cloth(b, m.tagWhite, (s, t) => { const p = tail(s, t); p[1] -= 0.0007; return p; }, 12, 3); }
+    cloth(b, m.prints, tail, 12, 3, { ...print, flip: true }); cloth(b, m.tagWhite, (s, t) => { const p = tail(s, t); p[1] -= 0.0007; return p; }, 12, 3); }
   /* the ribbon, the strap */
   cloth(b, m.tagRed, (s, t) => { const a = s * Math.PI; return [1.138 + s * 0.042 + 0.004 * t, T - 0.004 + Math.sin(a) * 0.03 * (1 - 0.3 * t), 0.15 + t * 0.03 + 0.008 * Math.cos(a)]; }, 14, 2); cloth(b, m.tagWhite, (s, t) => [1.136 + s * 0.036, T + 0.002 + 0.006 * Math.sin(s * 3.1), 0.176 + t * 0.012], 6, 1);
   cloth(b, m.tagRed, (s, t) => [C.x1 + 0.004 + 0.016 * s * s + 0.004 * Math.sin(s * 5), 0.765 - s * 0.185, 0.095 - 0.02 * s + (t - 0.5) * (0.012 + 0.016 * s)], 14, 2);
@@ -138,13 +146,17 @@ function desk(b, m) {
 }
 
 /* the wicker basket on the floor under the desk's near half, blue things in it (IMG_4532, IMG_2815) */
-function basket(b, m) {
-  const D = DESK, x0 = D.x0 + 0.04, x1 = D.x0 + 0.38, z0 = 1.745, z1 = D.z1 - 0.045, h = 0.33;
-  const wall = (ax, az, bx, bz) => hexa(b, m.wicker, [[ax, h, az], [bx, h, bz], [bx + (bz - az) * 0.03, h, bz - (bx - ax) * 0.03], [ax + (bz - az) * 0.03, h, az - (bx - ax) * 0.03]], [[ax, 0, az], [bx, 0, bz], [bx + (bz - az) * 0.03, 0, bz - (bx - ax) * 0.03], [ax + (bz - az) * 0.03, 0, az - (bx - ax) * 0.03]], { uv: [0.12, 0.12] });
-  wall(x0, z0, x0, z1); wall(x0, z1, x1, z1); wall(x1, z1, x1, z0); wall(x1, z0, x0, z0);
+function basket(b, m, now) {
+  const D = DESK, late = now.basket === 'low', x0 = late ? 2.773 : D.x0 + 0.04, x1 = late ? 2.99 : D.x0 + 0.38, z0 = late ? 1.557 : 1.745, z1 = late ? 1.849 : D.z1 - 0.045, h = late ? 0.2 : 0.33, f = late ? 0.012 : 0;
+  /* (f: how far it opens out towards its rim; in March the lower one, a slot for the hand through each long side: IMG_2815) */
+  const wall = (ax, az, bx, bz, lo, hi) => { const nx = Math.sign(bz - az), nz = -Math.sign(bx - ax), L = Math.hypot(bx - ax, bz - az), ux = (bx - ax) / L, uz = (bz - az) / L, at = (l, y, o) => { const e = f * y / h, k = l === 0 ? -e : l === L ? e : 0; return [ax + ux * (l + k) + nx * (o - e), y, az + uz * (l + k) + nz * (o - e)]; };
+    const piece = (l0, l1, y0, y1) => hexa(b, m.wicker, [at(l0, y1, 0), at(l1, y1, 0), at(l1, y1, 0.009), at(l0, y1, 0.009)], [at(l0, y0, 0), at(l1, y0, 0), at(l1, y0, 0.009), at(l0, y0, 0.009)], { uv: [0.12, 0.12] });
+    if (!late || L < 0.25) return piece(0, L, lo, hi); const s0 = L / 2 - 0.055, s1 = L / 2 + 0.055; piece(0, L, 0, 0.145); piece(0, L, 0.172, hi); piece(0, s0, 0.145, 0.172); piece(s1, L, 0.145, 0.172); };
+  wall(x0, z0, x0, z1, 0, h); wall(x0, z1, x1, z1, 0, h); wall(x1, z1, x1, z0, 0, h); wall(x1, z0, x0, z0, 0, h);
   b.box(m.wicker, x0, 0.004, z0, x1, 0.014, z1, { uv: [0.12, 0.12] });
-  tube(b, m.wickerRim, [[x0, h, (z0 + z1) / 2], [x0, h, z1], [x1, h, z1], [x1, h, z0], [x0, h, z0], [x0, h, (z0 + z1) / 2]], 0.009, { bend: 0.02, caps: false, radial: 7 });
-  soft(b, M.plain('#2a57a8', 0.5), x0 + 0.03, 0.05, z0 + 0.04, x1 - 0.08, 0.2, z1 - 0.13, { r: 0.03, wobble: 0.016, seed: 4, step: 0.03, ny: 4 }); soft(b, M.plain('#23262c', 0.7), x0 + 0.1, 0.03, z1 - 0.16, x1 - 0.03, 0.17, z1 - 0.03, { r: 0.03, wobble: 0.01, seed: 6, step: 0.03, ny: 4 });
+  tube(b, m.wickerRim, [[x0 - f, h, (z0 + z1) / 2], [x0 - f, h, z1 + f], [x1 + f, h, z1 + f], [x1 + f, h, z0 - f], [x0 - f, h, z0 - f], [x0 - f, h, (z0 + z1) / 2]], 0.009, { bend: 0.02, caps: false, radial: 7 });
+  if (late) { rbox(b, m.blueDull, 2.836, 0.05, 1.675, 2.906, 0.232, 1.828, 0.006, { rz: 7 }); soft(b, M.plain('#23262c', 0.7), 2.792, 0.03, 1.575, 2.955, 0.12, 1.685, { r: 0.03, wobble: 0.01, seed: 6, step: 0.03, ny: 4 }); }
+  else { soft(b, M.plain('#2a57a8', 0.5), x0 + 0.03, 0.05, z0 + 0.04, x1 - 0.08, 0.2, z1 - 0.13, { r: 0.03, wobble: 0.016, seed: 4, step: 0.03, ny: 4 }); soft(b, M.plain('#23262c', 0.7), x0 + 0.1, 0.03, z1 - 0.16, x1 - 0.03, 0.17, z1 - 0.03, { r: 0.03, wobble: 0.01, seed: 6, step: 0.03, ny: 4 }); }
   b.solid(x0, 0, z0, x1, h, z1);
 }
 
@@ -158,37 +170,43 @@ function table(b, m) {
   for (let k = 0; k <= 36; k++) { const a = q * (1 - k / 18); pts.push([cx + R * Math.sin(a), z1 - R + R * Math.cos(a)]); }
   slab(b, m.top, pts, th - 0.026, th, { bevel: 0.01, bseg: 4, uv: [1, 1], grain: 'z' });
   b.solid(x0, 0, z0, x1, th, z1);
-  const zf = [z0 + 0.27, z1 - 0.13], xa = x0 + 0.075, xb = x1 - 0.062, tr = 0.0135, ys = 0.594, yt = th - 0.026 - tr;
+  /* (its two frames: where IMG_4532, from the side, and IMG_2815 have them under the top) */
+  const zf = [z0 + 0.18, z1 - 0.168], xa = x0 + 0.066, xb = x1 - 0.08, tr = 0.0135, ys = 0.608, yt = th - 0.026 - tr;
   for (const z of zf) {
-    tube(b, m.silver, [[xa, 0.01, z], [xa + 0.012, yt, z], [xb - 0.012, yt, z], [xb, 0.01, z]], tr, { bend: 0.085, caps: false, step: 0.018, radial: 12 });
-    for (const x of [xa, xb]) { b.cyl(m.black, x, 0, z, tr + 0.0025, 0.022, { seg: 12 }); b.sphere(m.chrome, x + (x < cx ? 1 : -1) * 0.01 + (x < cx ? -1 : 1) * (tr + 0.0005), ys, z, 0.0055, { sx: 0.6, seg: 10, cast: false }); }
+    tube(b, m.frame, [[xa, 0.01, z], [xa + 0.012, yt, z], [xb - 0.012, yt, z], [xb, 0.01, z]], tr, { bend: 0.085, caps: false, step: 0.018, radial: 12 });
+    for (const x of [xa, xb]) { b.cyl(m.frame, x, 0, z, tr + 0.0008, 0.012, { seg: 14 }); const o = z === zf[1] ? 1 : -1; for (const y of [ys, 0.152, 0.084]) { b.cyl(m.frame, x + (x < cx ? 0.004 : -0.004), y, z + o * (tr - 0.0006), 0.0062, 0.0016, { rx: 90, seg: 14, cast: false }); b.sphere(m.chrome, x + (x < cx ? 0.004 : -0.004), y, z + o * (tr + 0.001), 0.0032, { sz: 0.5, seg: 10, cast: false }); } }          // (each rail's screw shows on the leg, in a small dish: IMG_4521, IMG_4538)
   }
-  for (const x of [xa + 0.003, xb - 0.003]) tube(b, m.silver, [[x, ys, zf[0]], [x, ys, zf[1]]], 0.0095, { caps: false, seg: 1, radial: 12 });
-  for (let k = -2; k <= 2; k++) { const z = (zf[0] + zf[1]) / 2 + k * 0.069; tube(b, m.silver, [[xa + 0.004, ys + 0.004, z], [xb - 0.004, ys + 0.004, z]], 0.006, { caps: false, seg: 1, radial: 10 }); }
+  for (const x of [xa + 0.003, xb - 0.003]) tube(b, m.frame, [[x, ys, zf[0]], [x, ys, zf[1]]], 0.0095, { caps: false, seg: 14, radial: 12 });
+  for (let k = -2; k <= 2; k++) { const z = (zf[0] + zf[1]) / 2 + k * 0.069; tube(b, m.frame, [[xa + 0.004, ys + 0.004, z], [xb - 0.004, ys + 0.004, z]], 0.006, { caps: false, seg: 10, radial: 10 }); }
   for (const x of [xa + 0.002, xb - 0.002]) {
-    for (const y of [0.063, 0.141]) tube(b, m.silver, [[x, y, zf[0]], [x, y, zf[1]]], 0.0095, { caps: false, seg: 1, radial: 12 });
-    { const zc = (zf[0] + zf[1]) / 2, p = []; for (let j = 0; j < 16; j++) { const a = j / 16 * Math.PI * 2; p.push([x, 0.102 + Math.sin(a) * 0.0275, zc + Math.cos(a) * 0.045]); } tube(b, m.chrome, p, 0.003, { smooth: true, closed: true, seg: 34, radial: 7 }); }
-    for (const z of [zf[0] + 0.045, zf[1] - 0.045]) tube(b, m.chrome, [[x, 0.066, z], [x, 0.138, z]], 0.0026, { caps: false, seg: 1, radial: 7 });
+    for (const y of [0.084, 0.152]) tube(b, m.frame, [[x, y, zf[0]], [x, y, zf[1]]], 0.0095, { caps: false, seg: 14, radial: 12 });
+    { const zc = (zf[0] + zf[1]) / 2, p = []; for (let j = 0; j < 16; j++) { const a = j / 16 * Math.PI * 2; p.push([x, 0.118 + Math.sin(a) * 0.0235, zc + Math.cos(a) * 0.045]); } tube(b, m.chrome, p, 0.003, { smooth: true, closed: true, seg: 34, radial: 7 }); }
+    for (const z of [zf[0] + 0.045, zf[1] - 0.045]) tube(b, m.chrome, [[x, 0.086, z], [x, 0.15, z]], 0.0026, { caps: false, seg: 1, radial: 7 });
   }
-  const bz0 = zf[0] + 0.1, bz1 = bz0 + 0.265;
-  rbox(b, m.silverBox, xa + 0.05, ys + 0.0105, bz0, xb - 0.07, ys + 0.116, bz1, 0.004); rbox(b, m.orange, xa + 0.0485, ys + 0.099, bz0 + 0.003, xa + 0.052, ys + 0.105, bz1 - 0.003, 0.001); rbox(b, m.orange, xa + 0.053, ys + 0.099, bz1 - 0.002, xb - 0.073, ys + 0.105, bz1 + 0.0015, 0.001);
+  const bz0 = z0 + 0.33, bz1 = bz0 + 0.235, bx = xa + 0.4;
+  rbox(b, m.silverBox, xa + 0.05, ys + 0.0105, bz0, bx, ys + 0.116, bz1, 0.004); rbox(b, m.orange, xa + 0.0485, ys + 0.099, bz0 + 0.003, xa + 0.052, ys + 0.105, bz1 - 0.003, 0.001); rbox(b, m.orange, xa + 0.053, ys + 0.099, bz1 - 0.002, bx - 0.003, ys + 0.105, bz1 + 0.0015, 0.001);
   b.cyl(m.dark, xa + 0.05, ys + 0.06, bz0 + 0.05, 0.013, 0.0016, { rz: 90, seg: 16 }); rbox(b, m.tagWhite, xa + 0.0485, ys + 0.03, bz1 - 0.06, xa + 0.051, ys + 0.055, bz1 - 0.04, 0.001);
 }
 
 /* the bin under the table: black, straight-sided and a little wider at its head, two rings to carry it by, its bag turned down
    over the rim in small creases (IMG_4538, IMG_4539) */
-function bin(b, m, [x, z]) {
+function bin(b, m, [x, z], slid = 0) {
   const r0 = 0.082, r1 = 0.097, h = 0.243;
-  lathe(b, m.black, [[0.001, 0.0], [r0 - 0.006, 0.0], [r0, 0.006], [r1, h], [r1 - 0.004, h], [r0 - 0.005, 0.012], [0.001, 0.012]], x, 0, z, { seg: 40 });
+  const up = k => [r0 + (r1 - r0) * k, 0.006 + (h - 0.006) * k]; lathe(b, m.bin, [[0.001, 0.0], [r0 - 0.006, 0.0], up(0), up(0.12), up(0.26), up(0.42), up(0.58), up(0.72), up(0.84), up(0.93), up(1), [r1 - 0.004, h], [r0 - 0.005, 0.012], [0.001, 0.012]], x, 0, z, { seg: 40 });
   /* its two rings to carry it by, one on each side, thin and pale, each hanging from a lug under the rim (IMG_4532 has one, IMG_4539 the other) */
   for (const s of [-1, 1]) { const dx = 0.66 * s, dz = 0.751 * s, R = r1 - 0.003, p = []; for (let j = 0; j < 20; j++) { const t = j / 20 * Math.PI * 2, u = Math.sin(t) * 0.032; p.push([x + dx * (R + 0.006 - 0.1 * (0.032 - 0.032 * Math.cos(t)) * 0.4) - dz * u, 0.176 + Math.cos(t) * 0.032, z + dz * (R + 0.006 - 0.1 * (0.032 - 0.032 * Math.cos(t)) * 0.4) + dx * u]); } tube(b, m.ringGrey, p, 0.0022, { smooth: true, closed: true, seg: 48, radial: 7 }); b.sphere(m.black, x + dx * (R + 0.003), 0.209, z + dz * (R + 0.003), 0.0085, { seg: 10 }); }
-  const wv = waves(91, 7), wv2 = waves(17, 9), wv3 = waves(5, 9);
+  /* its bag: thin black film in sharp creases, hanging slack inside and drawn over the rim, its hem low here and high there; in March it had slid off the rim on the far side (IMG_4538, IMG_4539, IMG_2815) */
+  const K = [31, 47, 59, 83].map(q => perlin(q)), sharp = v => 1 - 2.7 * Math.abs(v), nu = 200, inner = 20;
   cloth(b, m.liner, (s, t) => {
-    const a = s * Math.PI * 2, c = Math.cos(a), q = Math.sin(a), f = wv(c * 1.4 + t * 0.5, q * 1.4), f2 = wv2(c * 4.5 + t, q * 4.5 - t), f3 = wv3(c * 9, q * 9 + t * 2);
-    if (t < 0.45) { const u = t / 0.45; return [x + c * (r1 - 0.012 - 0.02 * (1 - u) + 0.006 * f * (1 - u) + 0.0025 * f2), 0.08 + u * (h - 0.076), z + q * (r1 - 0.012 - 0.02 * (1 - u) + 0.006 * f * (1 - u) + 0.0025 * f2)]; }   // down inside it
-    const u = (t - 0.45) / 0.55, th = Math.min(1, u * 4) * Math.PI, over = Math.max(0, u - 0.25) / 0.75, r = r1 - 0.012 + 0.0085 * (1 - Math.cos(th)) + (0.0035 * f2 + 0.0022 * f3) * Math.min(1, u * 3) + 0.004 * over * (1 + f);
-    return [x + c * r, h + 0.004 + 0.0055 * Math.sin(th) - over * (0.05 + 0.026 * f + 0.008 * f2), z + q * r];
-  }, 150, 26, { flip: true });
+    const a = s * Math.PI * 2, c = Math.cos(a), q = Math.sin(a), j = Math.round(t * 36), off = slid ? Math.max(0, Math.min(1, (1.3 - Math.abs(((a - slid + 9.42478) % 6.28319) - 3.14159)) / 0.55)) : 0, k = off * off * (3 - 2 * off);
+    const f = (i, u, v) => K[i](c * u + 3, q * u + v), top = h + 0.0045 - 0.042 * k, cut = 0.012 + 0.009 * k;
+    if (j <= inner) {
+      const v = j / inner, y = 0.05 + (top - 0.05) * v, in1 = Math.sin(Math.PI * Math.min(1, v * 1.02)) * (0.011 + 0.012 * Math.max(0, f(0, 1.1, v * 0.9))), e = 0.0055 * sharp(f(1, 3.1, v * 2.2)) + 0.0035 * sharp(f(2, 6.2, v * 4.5 + s * 3)) + 0.0016 * sharp(f(3, 13, v * 9)), r = r1 - cut - 0.013 * (1 - y / h) - in1 - (e + 0.004) * Math.min(1, (1 - v) * 7 + 0.18);
+      return [x + c * r, y + 0.006 * f(0, 2.4, v * 2) * v, z + q * r]; }
+    const u = (j - inner) / (36 - inner), th = Math.min(1, u * 3) * Math.PI, over = Math.max(0, u - 0.33) / 0.67, r = r1 - 0.012 + 0.0078 * (1 - Math.cos(th)) + over * (0.0032 * sharp(f(1, 3.4, over * 1.3 + 7)) + 0.0022 * sharp(f(2, 7, over * 2.4 + 5)) + 0.004) + 0.0012 * sharp(f(3, 15, u * 5)) * Math.min(1, u * 5);
+    const y = h + 0.0045 + 0.0055 * Math.sin(th) + 0.0014 * sharp(f(2, 8, 1)) * Math.sin(th) - over * (0.034 + 0.03 * f(0, 1.3, 4) + 0.012 * f(1, 4, 6));
+    const rk = r1 - cut - 0.004 - 0.002 * u, yk = top - 0.004 * u; return [x + c * (r + (rk - r) * k), y + (yk - y) * k, z + q * (r + (rk - r) * k)];
+  }, nu, 36, { flip: true, U: 3, V: 1.2 });
   soft(b, m.orange, x - 0.06, 0.13, z + 0.02, x - 0.028, 0.142, z + 0.05, { r: 0.004, step: 0.01, ny: 3, wobble: 0.006, seed: 3, rz: 24, ry: 30 });          // (an orange wrapper in it)
   b.solid(x - r1, 0, z - r1, x + r1, h + 0.01, z + r1);
 }
@@ -200,37 +218,45 @@ function bin(b, m, [x, z]) {
    middle and a long opening each side of it (IMG_4526, IMG_4532, IMG_2815) */
 function monobloc(b, m, C) {
   b.push(C.x, 0, C.z, C.h);
-  const Q = m.plastic, sy = 0.43, re = 0.02, pw = (v, e) => Math.sign(v) * Math.pow(Math.abs(v), e);
-  b.solid(-0.245, 0, -0.225, 0.245, 0.77, 0.27);
-  /* the seat's edge, seen from above: wider at its front than at its back by a third, its corners round, its rear side bowed out a little (its front seen from before it in IMG_4521 and IMG_4526: 38 cm; the rear legs in IMG_4538); by its length, from the middle of the rear round by the left */
-  const ring = [], N = 480; for (let k = 0; k <= N; k++) { const a = Math.PI / 2 + k / N * Math.PI * 2, c = pw(Math.cos(a), 0.22), q = pw(Math.sin(a), 0.22), z = q > 0 ? q * 0.186 + 0.01 * (1 - c * c) : q * 0.213; ring.push([c * (0.163 - 0.147 * Math.max(-0.2, Math.min(0.186, z))), z]); }
-  const len = [0]; for (let k = 1; k <= N; k++) len.push(len[k - 1] + Math.hypot(ring[k][0] - ring[k - 1][0], ring[k][1] - ring[k - 1][1])); const L = len[N];
+  const Q = m.plastic, sy = 0.433, re = 0.018;
+  b.solid(-0.2, 0, -0.19, 0.2, 0.78, 0.28);
+  /* the seat's edge, seen from above: wider at its front than at its back by a third, its corners round; by its length, from the middle of the rear round by the left. (Its sizes, its legs' and its back's: fitted to
+     thirty-odd edges in six pictures at once, IMG_4521, 4526, 4532, 4538, 4539 and 2815, to a few millimetres: EVIDENCE.md) */
+  const zf = 0.154, zr = 0.2013, hf = 0.1905, hr = 0.1317, ring = [[0, zr]], mid = [];
+  { const V = [[-hr, zr], [-hf, -zf], [hf, -zf], [hr, zr]], U = (a, c) => { const l = Math.hypot(c[0] - a[0], c[1] - a[1]); return [(c[0] - a[0]) / l, (c[1] - a[1]) / l]; }, go = (x, z, n) => { const [px, pz] = ring[ring.length - 1]; for (let k = 1; k <= n; k++) ring.push([px + (x - px) * k / n, pz + (z - pz) * k / n]); };
+    V.forEach((v, k) => { const p = k ? V[k - 1] : [0, zr], q = k < 3 ? V[k + 1] : [0, zr], a = U(v, p), c = U(v, q), r = 0.054, half = Math.acos(a[0] * c[0] + a[1] * c[1]) / 2, l = r / Math.tan(half), m0 = [a[0] + c[0], a[1] + c[1]], lm = Math.hypot(...m0), o = [v[0] + m0[0] / lm * r / Math.sin(half), v[1] + m0[1] / lm * r / Math.sin(half)];
+      const s0 = [v[0] + a[0] * l, v[1] + a[1] * l], s1 = [v[0] + c[0] * l, v[1] + c[1] * l], a0 = Math.atan2(s0[1] - o[1], s0[0] - o[0]); let da = Math.atan2(s1[1] - o[1], s1[0] - o[0]) - a0; if (da > Math.PI) da -= 2 * Math.PI; if (da < -Math.PI) da += 2 * Math.PI;
+      go(...s0, 20); for (let e = 1; e <= 24; e++) { ring.push([o[0] + r * Math.cos(a0 + da * e / 24), o[1] + r * Math.sin(a0 + da * e / 24)]); if (e === 12) mid.push(ring.length - 1); } }); go(0, zr, 20); }
+  const N = ring.length - 1, len = [0]; for (let k = 1; k <= N; k++) len.push(len[k - 1] + Math.hypot(ring[k][0] - ring[k - 1][0], ring[k][1] - ring[k - 1][1])); const L = len[N];
   const edge = s => { let d = ((s % 1) + 1) % 1 * L, i = 0, j = N; while (j - i > 1) { const h = (i + j) >> 1; if (len[h] <= d) i = h; else j = h; } const f = (d - len[i]) / Math.max(1e-9, len[j] - len[i]), p = ring[i], q = ring[j], tx = q[0] - p[0], tz = q[1] - p[1], n = Math.hypot(tx, tz) || 1; return [p[0] + tx * f, p[1] + tz * f, tz / n, -tx / n]; };
-  const corner = [[-1, 1], [-1, -1], [1, -1], [1, 1]].map(([x, z]) => { let best = 0, most = -9; for (let k = 0; k <= N; k++) { const v = ring[k][0] * x / 0.2 + ring[k][1] * z / 0.2; if (v > most) { most = v; best = len[k] / L; } } return best; });
-  /* the skirt and the legs, one sheet round the seat: how far down it goes at each place along the edge */
-  const w0 = 0.056, w1 = 0.027, ra = 0.05, hem = sy - 0.062, out = (y, d) => 0.013 * Math.pow(Math.max(0, (sy - re - y) / sy), 1.15) * (1 - 0.25 * Math.min(1, d / 0.1));
-  const near = s => { let d = 9; for (const c of corner) { const q = Math.abs(((s - c) % 1 + 1.5) % 1 - 0.5) * L; if (q < d) d = q; } return d; };
-  const low = d => (d >= w0 + ra ? hem : d >= w0 ? hem - ra * (1 - Math.sqrt(Math.max(0, 1 - ((w0 + ra - d) / ra) ** 2))) : d > w1 ? (hem - ra) * Math.pow((d - w1) / (w0 - w1), 0.92) : 0);
-  const at = [0]; for (let k = 0; k < 4; k++) { const c = corner[k]; for (const d of [-w0 - ra, -w0 - ra * 0.72, -w0 - ra * 0.45, -w0 - ra * 0.22, -w0 - ra * 0.07, -w0, -w0 + 0.006, -w0 + 0.0125, -w0 + 0.019, -w1, -w1 * 0.66, -w1 * 0.33, 0, w1 * 0.33, w1 * 0.66, w1, w0 - 0.019, w0 - 0.0125, w0 - 0.006, w0, w0 + ra * 0.07, w0 + ra * 0.22, w0 + ra * 0.45, w0 + ra * 0.72, w0 + ra]) at.push(c + d / L); const e = k < 3 ? corner[k + 1] - (w0 + ra) / L : 1, f = c + (w0 + ra) / L; for (let q = 1; q < 4; q++) at.push(f + (e - f) * q / 4); } at.push(1);
+  const corner = mid.map(k => len[k] / L);          // (the middles of its corners: behind left, before left, before right, behind right)
+  /* the skirt and the legs, one sheet round the seat. A leg goes round its corner: how far along the edge either side of the corner's middle, at its head and on the floor (before that middle, after it, going round); how far its foot stands out */
+  const hem = 0.376, ra = 0.032, REAR = [0.0457, 0.0304], BACK = [0.0586, 0.0173], SIDE = [0.0345, 0.0099], FORE = [0.0427, 0.0295], LEG = [[REAR, BACK, -0.0064, 0.0257], [SIDE, FORE, -0.0071, -0.0315], [FORE, SIDE, 0.0071, -0.0315], [BACK, REAR, 0.0064, 0.0257]];
+  const near = s => { let k = 0, d = 9; corner.forEach((c, i) => { const q = (((s - c) % 1 + 1.5) % 1 - 0.5) * L; if (Math.abs(q) < Math.abs(d)) { d = q; k = i; } }); return [k, d]; }, wide = w => w[1] + (w[0] - w[1]) * (hem - ra) / hem;
+  const low = (d, [k0, w1]) => { const w0 = wide([k0, w1]); return d >= w0 + ra ? hem : d >= w0 ? hem - ra * (1 - Math.sqrt(Math.max(0, 1 - ((w0 + ra - d) / ra) ** 2))) : d > w1 ? (hem - ra) * Math.pow((d - w1) / (w0 - w1), 0.96) : 0; };
+  const at = [0]; for (let k = 0; k < 4; k++) { const c = corner[k], ds = w => { const w0 = wide(w), w1 = w[1]; return [w1 * 0.33, w1 * 0.66, w1, w1 + (w0 - w1) * 0.2, w1 + (w0 - w1) * 0.45, w1 + (w0 - w1) * 0.7, w1 + (w0 - w1) * 0.88, w0, w0 + ra * 0.07, w0 + ra * 0.22, w0 + ra * 0.45, w0 + ra * 0.72, w0 + ra]; }, B0 = ds(LEG[k][0]), A0 = ds(LEG[k][1]);
+    for (const d of B0.slice().reverse()) at.push(c - d / L); at.push(c); for (const d of A0) at.push(c + d / L); const e = k < 3 ? corner[k + 1] - (wide(LEG[k + 1][0]) + ra) / L : 1, f = c + A0[A0.length - 1] / L; for (let q = 1; q < 4; q++) at.push(f + (e - f) * q / 4); } at.push(1);
   const M = at.length - 1, along = u => { const x = Math.min(M - 1e-6, Math.max(0, u) * M), i = Math.floor(x); return at[i] + (at[i + 1] - at[i]) * (x - i); };
-  shell(b, Q, (u, t) => { const s = along(u), [x, z, nx, nz] = edge(s), d = near(s), y = sy - re + (low(d) - sy + re) * t, o = out(y, d) - 0.0022; return [x + nx * o, y, z + nz * o]; }, 0.0045, M, 12, { rim: 0.002, even: true });
+  shell(b, Q, (u, t) => { const s = along(u), [x, z, nx, nz] = edge(s), [k, d] = near(s), G = LEG[k], y = sy - re + (low(Math.abs(d), d < 0 ? G[0] : G[1]) - sy + re) * t, f = Math.max(0, (hem - y) / hem), o = -0.0022; return [x + nx * o + G[2] * f, y, z + nz * o + G[3] * f]; }, 0.0045, M, 12, { rim: 0.002, even: true });
   /* the seat: hollowed, a low rim before its edge, round over it into the skirt */
-  const seat = (u, t) => { const [x, z, nx, nz] = edge(u), f = 1 - re / 0.2; if (t < 0.76) { const k = 0.02 + (f - 0.02) * t / 0.76, r = k / f; return [x * k, sy - 0.02 * (1 - r ** 2.6) + 0.0025 * Math.exp(-(((r - 0.93) / 0.05) ** 2)) - 0.012 * Math.max(0, -z * k / 0.2 - 0.62) ** 1.4, z * k]; } const a = (t - 0.76) / 0.24 * Math.PI / 2, y = sy - 0.012 * Math.max(0, -z * f / 0.2 - 0.62) ** 1.4 * (1 - (t - 0.76) / 0.24); return [x * f + (x - x * f) * Math.sin(a), y - re * (1 - Math.cos(a)), z * f + (z - z * f) * Math.sin(a)]; };
-  cloth(b, Q, seat, 96, 25, { flip: true }); b.cyl(Q, 0, sy - 0.0212, 0, 0.006, 0.0012, { seg: 10 });
+  const zc = 0.024, seat = (u, t) => { const [x, z] = edge(u), f = 1 - re / 0.17, Z = z - zc; if (t < 0.76) { const k = 0.02 + (f - 0.02) * t / 0.76, r = k / f; return [x * k, sy - 0.02 * (1 - r ** 2.6) + 0.0025 * Math.exp(-(((r - 0.93) / 0.05) ** 2)), zc + Z * k]; } const a = (t - 0.76) / 0.24 * Math.PI / 2; return [x * (f + (1 - f) * Math.sin(a)), sy - re * (1 - Math.cos(a)), zc + Z * (f + (1 - f) * Math.sin(a))]; };
+  cloth(b, Q, seat, 120, 25, { flip: true }); b.cyl(Q, 0, sy - 0.0212, zc, 0.006, 0.0012, { seg: 10 });
   /* five rows of five square holes in it, a raised lip round each; on the skirt before it the maker's plate (IMG_4521, IMG_4526) */
   for (let i = -2; i <= 2; i++) for (let j = 0; j < 5; j++) {
-    const z = -0.15 + j * 0.046, x = i * (0.0505 - 0.0022 * j), r = Math.min(1, Math.hypot(Math.abs(x) / (0.163 - 0.147 * z), Math.abs(z) / 0.2) / 0.9), y = sy - 0.02 * (1 - r ** 2.6), e = 0.0062;
+    const z = -0.105 + j * 0.046, x = i * (0.0495 - 0.002 * j), r = Math.min(1, Math.hypot(x / (0.165 - 0.165 * z), (z - zc) / 0.178) / 0.894), y = sy - 0.02 * (1 - r ** 2.6), e = 0.0062;
     b.box(m.dark, x - e, y - 0.001, z - e, x + e, y + 0.0006, z + e, { cast: false }); for (const [a, c, w, d] of [[0, -e - 0.0007, e + 0.0014, 0.0007], [0, e + 0.0007, e + 0.0014, 0.0007], [-e - 0.0007, 0, 0.0007, e], [e + 0.0007, 0, 0.0007, e]]) b.box(Q, x + a - w, y - 0.002, z + c - d, x + a + w, y + 0.0016, z + c + d, { cast: false });
   }
-  rbox(b, Q, 0.018, sy - 0.066, -0.2175, 0.074, sy - 0.05, -0.2135, 0.0015, { cast: false });
+  rbox(b, Q, 0.018, hem + 0.012, -zf - 0.003, 0.074, hem + 0.029, -zf + 0.002, 0.0015, { cast: false });
   /* the back on its curve: x across, y up; the arch between two bows, the splat */
   /* (at its foot it is bent round the seat's rear corners, so that each post stands on the seat's side; its crest curls back: IMG_4532) */
-  const bow = (x, y) => { const k = (y - 0.41) / 0.362, low = Math.max(0, 1 - (y - 0.41) / 0.2), h = x / (0.2 * (1 - 0.3 * Math.pow(low, 1.4))); return [x, y, 0.19 + 0.088 * k - (0.026 + 0.03 * k + 0.044 * Math.pow(low, 1.3)) * h * h + 0.034 * Math.max(0, (y - 0.7) / 0.07) ** 2.2]; };
-  const arch = (u, w, h, cx, cy) => { const v = 1 - Math.abs(u * 2 - 1), s = u < 0.5 ? 1 : -1, q = v < 0.56 ? [w, (h - cy) * v / 0.56] : v < 0.86 ? (e => [w - cx + cx * Math.cos(e), h - cy + cy * Math.sin(e)])((v - 0.56) / 0.3 * Math.PI / 2) : [(w - cx) * (1 - v) / 0.14, h], y = 0.41 + q[1]; return [s * q[0] * (1 - 0.3 * Math.pow(Math.max(0, 1 - (y - 0.41) / 0.2), 1.4)), y]; };                                          // (its posts drawn in at their foot, to the seat)
+  const bow = (x, y) => { const k = (y - 0.41) / 0.378, low = Math.max(0, 1 - (y - 0.41) / 0.2), h = x / (0.2 * (1 - 0.24 * Math.pow(low, 1.4))); return [x, y, 0.127 + 0.1205 * k + 0.05 * Math.pow(low, 1.6) - (0.026 + 0.03 * k + 0.09 * Math.pow(low, 1.4)) * h * h + 0.034 * Math.max(0, (y - 0.716) / 0.07) ** 2.2]; };
+  const arch = (u, w, h, cx, cy) => { const v = 1 - Math.abs(u * 2 - 1), s = u < 0.5 ? 1 : -1, q = v < 0.56 ? [w, (h - cy) * v / 0.56] : v < 0.86 ? (e => [w - cx + cx * Math.cos(e), h - cy + cy * Math.sin(e)])((v - 0.56) / 0.3 * Math.PI / 2) : [(w - cx) * (1 - v) / 0.14, h], y = 0.41 + q[1]; return [s * q[0] * (1 - 0.24 * Math.pow(Math.max(0, 1 - (y - 0.41) / 0.2), 1.4)), y]; };                                          // (its posts drawn in at their foot, to the seat)
   const foot = y => Math.max(0, (0.475 - y) / 0.065) ** 2;                                // (at their feet the posts and the splat widen into one another, so that each opening ends round)
-  shell(b, Q, (u, t) => { const [xi, yi] = arch(u, 0.132, 0.262, 0.05, 0.06), [xo, yo] = arch(u, 0.187, 0.362, 0.055, 0.075), side = u < 0.5 ? 1 : -1, y = yi + (yo - yi) * t - 0.006 * foot(yi), xa = xi - side * 0.03 * foot(yi), xb = xo + side * 0.004 * foot(yo), p = bow(xa + (xb - xa) * t, y); p[2] += (0.008 * (1 - t) - 0.04 * t * t) * Math.max(0, (0.505 - yo) / 0.095) ** 2; return p; }, 0.0085, 64, 8, { rim: 0.09, even: true });          // (at their feet they widen forward, into the seat's rim)
+  shell(b, Q, (u, t) => { const [xi, yi] = arch(u, 0.155, 0.3015, 0.052, 0.075), [xo, yo] = arch(u, 0.198, 0.376, 0.0785, 0.0825), side = u < 0.5 ? 1 : -1, y = yi + (yo - yi) * t - 0.006 * foot(yi), xa = xi - side * 0.03 * foot(yi), xb = xo + side * 0.004 * foot(yo), p = bow(xa + (xb - xa) * t, y); p[2] += (0.008 * (1 - t) - 0.04 * t * t) * Math.max(0, (0.505 - yo) / 0.095) ** 2; return p; }, 0.0085, 64, 8, { rim: 0.09, even: true });          // (at their feet they widen forward, into the seat's rim)
   shell(b, Q, (u, t) => { const x = (u * 2 - 1) * 0.117, h = 0.434 + 0.03 * Math.min(1.4, Math.abs((Math.abs(x) - 0.068) / 0.03)) ** 4 * (Math.abs(x) < 0.1 && Math.abs(x) > 0.036 ? 1 : 0.75), p = bow(x, 0.398 + (h - 0.398) * t); p[2] -= 0.0004; return p; }, 0.0078, 44, 5, { rim: 0.06, even: true });
-  shell(b, Q, (u, t) => { const y = 0.405 + 0.277 * t, w = 0.036 + 0.042 * Math.max(0, (y - 0.617) / 0.06) ** 2 + 0.022 * Math.max(0, (0.47 - y) / 0.06) ** 2, x = (u * 2 - 1) * w, p = bow(x, y); p[2] += 0.0013 * Math.cos(x * 330) * Math.min(1, Math.max(0, (0.642 - y) / 0.05)) + 0.0006; return p; }, 0.0075, 22, 16, { rim: 0.05, even: true });
+  shell(b, Q, (u, t) => { const y = 0.405 + 0.3125 * t, w = 0.0435 + 0.0265 * Math.max(0, (y - 0.6915) / 0.02) ** 2.4 + 0.022 * Math.max(0, (0.47 - y) / 0.06) ** 2, x = (u * 2 - 1) * w, p = bow(x, y); p[2] += 0.0013 * Math.cos(x * 330) * Math.min(1, Math.max(0, (0.655 - y) / 0.05)) + 0.0006; return p; }, 0.0075, 22, 18, { rim: 0.05, even: true });
+  /* (two long slots down the splat, closing on one another towards the seat: IMG_4532, IMG_2815) */
+  for (const g of [-1, 1]) for (const f of [-1, 1]) cloth(b, m.slot, (s, t) => { const y = 0.468 + 0.2 * t, e = 0.0018 * Math.min(1, 14 * Math.min(t, 1 - t)) ** 0.5, x = g * (0.0155 + 0.0105 * t) + (s * 2 - 1) * e, p = bow(x, y); p[2] += 0.0006 + 0.0013 * Math.cos(x * 330) * Math.min(1, Math.max(0, (0.655 - y) / 0.05)) + f * 0.0042; return p; }, 1, 14, { flip: f > 0, cast: false });
   b.pop();
 }
 

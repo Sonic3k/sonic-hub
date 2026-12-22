@@ -7,7 +7,7 @@
    by the black chair (IMG_4538, IMG_4539). What stands beside it by the wardrobe is a folding chair, folded (furniture.js).
    Numbers from plan.js. */
 import * as P from './plan.js';
-import { rbox, soft, tube, ribbon, lathe, plate, cloth, waves } from './shapes.js';
+import { rbox, soft, tube, ribbon, lathe, plate, cloth, shell, waves } from './shapes.js';
 
 const { BED } = P;
 /** the mattress as a block: what the sheet is drawn over */
@@ -41,19 +41,18 @@ export function buildBed(b, m, now) {
   if (now.bed === 'made') towels(b, m);
 }
 
-/* two bath towels, cream, folded and laid before the pillows (IMG_4522, IMG_4526, IMG_4527): the nearer one flat, in two, four grey lines woven along it; the other, thicker, folded once more, its end open towards the room */
+/* two bath towels, cream, laid folded before the pillows (IMG_4522, IMG_4526, IMG_4527): the nearer one flat, folded in two, four grey lines woven along it; the other thicker, folded over once more, the turns of its cloth
+   open towards the room */
 function towels(b, m) {
-  const y = BED.top + 0.0055, lay = (x, z, turn, w, l, parts, stripes) => {
-    b.push(x, y, z, turn); let up = 0;
-    parts.forEach(([th, x0, x1, z0, z1, seed], k) => {
-      const W = waves(seed, 5), d = (u, v) => 0.0032 * W(u * 4, v * 3) + 0.0022 * W(u * 9 + 3, v * 8), cy = up + th / 2; up += th * 0.93;
-      soft(b, m.terry, x0 * w, cy - th / 2, z0 * l, x1 * w, cy + th / 2, z1 * l, { r: th * 0.5, step: 0.016, nx: 22, nz: 30, ny: 5, uv: [0.1, 0.1], fn: (u, v, q) => [u + 0.004 * W(q * 5, 7), v + (v > 0 ? d(u, q) : 0.35 * d(u, q)), q + 0.004 * W(u * 6, 3)] });
-      if (k === parts.length - 1 && stripes) for (const u of stripes) cloth(b, m.terryLine, (s, t) => { const px = u * w + (s - 0.5) * 0.0042, pz = (t - 0.5) * (z1 - z0) * l * 0.955 + (z0 + z1) / 2 * l, mx = (x0 + x1) / 2 * w, mz = (z0 + z1) / 2 * l, e = 1 - Math.pow(Math.abs(t * 2 - 1), 14); return [px + 0.004 * W((pz - mz) * 5, 7), cy + th / 2 * (0.35 + 0.65 * e) + d(px - mx, pz - mz) + 0.0009, pz + 0.004 * W((px - mx) * 6, 3)]; }, 1, 40);
-    });
+  /* (a strip of terry led to and fro over itself: `n` layers `dy` apart, `w` wide; W: how it lies, no towel being flat) */
+  const lay = (x, z, turn, w, l, n, dy, th, seed, stripes) => {
+    const W1 = waves(seed, 5), W2 = waves(seed + 7, 6), r = dy / 2, L = n * w + (n - 1) * Math.PI * r, at = q => { let k = 0, d = q; while (k < n - 1 && d > w + Math.PI * r) { d -= w + Math.PI * r; k++; } const s = k % 2 ? -1 : 1, y = th / 2 + k * dy; if (d <= w) return [s * (d - w / 2), y, k]; const a = (d - w) / r; return [s * (w / 2 + Math.sin(a) * r), y + r - Math.cos(a) * r, k + a / Math.PI]; };
+    const put = (q, v, up = 0) => { const [u, y, k] = at(q), e = v * l * (1 - 0.016 * k) + 0.004 * Math.sin(k * 2.1 + 1), h = y / (n * dy); return [u + 0.0045 * W1(e * 5, k * 0.7) + 0.003 * k, Math.max(th / 2 + 0.0004, y + (0.0042 * W1(u * 3.4 + 2, e * 2.6) + 0.0022 * W2(u * 8, e * 7)) * h + 0.0045 * h * (1 - (2 * u / w) ** 2) - 0.004 * h * Math.abs(v * 2) ** 5) + up, e + 0.0045 * W2(u * 4, k * 0.9 + 3)]; };
+    b.push(x, BED.top + 0.0058, z, turn); shell(b, m.terry, (s, t) => put(s * L, t - 0.5), th, 34 * n, 30, { rim: 0.02, even: true, uv: [0.1, 0.1] });
+    for (const u of stripes || []) { const k = n - 1, q = k * (w + Math.PI * r) + ((k % 2 ? -1 : 1) * u + 0.5) * w; cloth(b, m.terryLine, (s, t) => put(q + (s - 0.5) * 0.0045 * (k % 2 ? 1 : -1), (t - 0.5) * 0.985, th / 2 + 0.0008), 1, 44); }
     b.pop();
   };
-  lay(0.945, 1.487, 25, 0.27, 0.35, [[0.021, -0.5, 0.5, -0.5, 0.5, 5], [0.023, -0.5, 0.485, -0.49, 0.49, 8]], [-0.2, -0.155, -0.11, -0.065]);
-  lay(0.925, 1.02, 15.5, 0.175, 0.37, [[0.024, -0.5, 0.52, -0.5, 0.5, 12], [0.026, -0.5, 0.47, -0.47, 0.49, 15], [0.024, -0.46, 0.4, -0.45, 0.42, 19]]);
+  lay(0.945, 1.487, 25, 0.265, 0.345, 2, 0.0215, 0.0195, 5, [-0.2, -0.155, -0.11, -0.065]); lay(0.925, 1.02, 15.5, 0.172, 0.365, 3, 0.0265, 0.0215, 12);
 }
 
 function laptopBag(b, m) {

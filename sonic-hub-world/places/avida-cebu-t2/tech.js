@@ -174,14 +174,16 @@ function speaker(b, m, x, y, z, turn) {
 
 /** the things on the table, by the phase (now.table: phases.js; tables.js has those of the other seasons): in the first days the morning of 22/11 by day (IMG_4538, IMG_4539) and that of 23/11 at night, its laptop's keys
     lit (IMG_4547, IMG_4548); in December and January the ThinkPad, and at night the Lenovo with the coffee of 12/12 (IMG_4609) — a touch on the table, and it is two in the morning of 18/1 (IMG_4816) */
+/* what stands on the table was laid down about its middle at 2.8945, 3.082 (out of IMG_4538 and IMG_4539), before its height and length were found better (EVIDENCE.md): it moves with that middle */
+const SET = [(TABLE.x0 + TABLE.x1) / 2 - 2.8945, 0, (TABLE.z0 + TABLE.z1) / 2 - 3.082, 0], about = (b, f) => { b.push(...SET); f(); b.pop(); };
 export function buildTech(b, m, scene, now) {
   wall(b, m, now); const K = now.table, still = { setHour() {} };
-  if (K === 'bare') { tissueRoll(b, m, 2.903, 3.084, TABLE.h, 200); tissueRoll(b, m, 2.898, 2.997, TABLE.h, 150); return still; }
+  if (K === 'bare') { tissueRoll(b, m, 2.901, 3.128, TABLE.h, 200); tissueRoll(b, m, 2.896, 3.043, TABLE.h, 150); return still; }
   if (K === 'late') { tableLate(b, m, { speaker, mouse, SCREENS, lead }); return still; }
-  const winter = K === 'winter', day = part(scene, null, q => tableByDay(q, m, winter), 'by day'), night = part(scene, null, q => (winter ? tableOfDecember(q, m) : tableAtNight(q, m)), 'at night');
-  const call = winter && part(scene, null, q => { q.push(2.7805, TABLE.h, 3.0455, 90); lidOf(q, m, true); q.pop(); speakerOn(q, m); }, 'the call'); let hour = 'sang', chess = false;
+  const winter = K === 'winter', day = part(scene, null, q => about(q, () => tableByDay(q, m, winter)), 'by day'), night = part(scene, null, q => (winter ? about(q, () => tableOfDecember(q, m)) : tableAtNight(q, m)), 'at night');
+  const call = winter && part(scene, null, q => about(q, () => { q.push(2.7805, TABLE.h, 3.0455, 90); lidOf(q, m, true); q.pop(); speakerOn(q, m); }), 'the call'); let hour = 'sang', chess = false;
   const show = () => { const n = hour === 'toi' && !(winter && chess); night.visible = n; day.visible = !n; if (call) call.visible = hour === 'toi' && chess; };
-  table(b, m, winter);
+  about(b, () => table(b, m, winter));
   return { setHour(id) { hour = id; show(); }, turn: winter ? () => { if (hour !== 'toi') return undefined; chess = !chess; show(); return chess ? 'chess' : 'coffee'; } : null };
 }
 
@@ -271,7 +273,7 @@ const speakerOn = (b, m) => { b.push(2.981, TABLE.h, 3.289, 88.4); b.sphere(m.re
 
 /** the night of 23/11: the Lenovo with its keys lit, a till's slip, the café's napkin and spoon (IMG_4547, IMG_4548) */
 function tableAtNight(b, m) {
-  const T = TABLE, th = T.h, go = (...a) => lead(b, m, ...a); speakerOn(b, m);
+  const T = TABLE, th = T.h, go = (...a) => lead(b, m, ...a); about(b, () => speakerOn(b, m));
   b.push((T.x0 + T.x1) / 2 - 2.785, 0, (T.z0 + T.z1) / 2 - 3.18, 0);                       // (what stands on the table was set down about its middle at 2.785, 3.18)
   lenovo(b, m, m.screens, SCREENS.laptop, 2.672, 3.09);
   /* ── the leads ── */
@@ -304,14 +306,24 @@ function wall(b, m, now) {
   /* the socket on the wall under the table, a plug in it and the black block of a charger on that, the leads down to the floor (IMG_4538); a second one like it
      towards the desk (IMG_4532) */
   for (const z of [2.892, 2.511]) rbox(b, m.white, W - 0.008, 0.256, z, W, 0.32, z + 0.123, 0.003);
-  rbox(b, m.black, W - 0.045, 0.268, 2.968, W - 0.007, 0.308, 3.003, 0.006); rbox(b, m.black, W - 0.115, 0.271, 2.903, W - 0.06, 0.324, 2.958, 0.007); rbox(b, m.black, W - 0.062, 0.281, 2.918, W - 0.007, 0.311, 2.946, 0.004);
-  go([[W - 0.085, 0.274, 2.935], [W - 0.082, 0.2, 2.94], [W - 0.09, 0.12, 2.94], [W - 0.075, 0.03, 3.0], [W - 0.09, 0.006, 3.08], [W - 0.2, 0.005, 3.22], [W - 0.1, 0.005, 3.36], [W - 0.06, 0.006, 3.24], [W - 0.12, 0.03, 3.18]], 0.0032); rbox(b, m.charger, W - 0.17, 0, 3.12, W - 0.11, 0.03, 3.24, 0.006, { ry: 24 });
+  if (now.table === 'bare') for (const z of [2.922, 2.985]) for (const [y, r] of [[0.298, 0.0026], [0.279, 0.0032]]) b.cyl(m.dark, W - 0.0086, y, z, r, 0.0012, { rz: 90, seg: 10, cast: false });
+  else {
+    /* (the nearer block small and close to the plate, the other bigger, beside it and farther out, a turn of its lead over its shoulder: both out of IMG_4538, that one out of IMG_4539 as well) */
+    rbox(b, m.black, W - 0.042, 0.262, 2.962, W - 0.007, 0.318, 3.004, 0.005); rbox(b, m.black, W - 0.092, 0.247, 2.908, W - 0.04, 0.327, 2.962, 0.006); rbox(b, m.black, W - 0.045, 0.27, 2.916, W - 0.007, 0.304, 2.948, 0.004);
+    go([[W - 0.05, 0.262, 2.966], [W - 0.046, 0.3, 2.972], [W - 0.05, 0.337, 2.962], [W - 0.053, 0.345, 2.944], [W - 0.054, 0.336, 2.93]], 0.0032);
+  }
+  if (now.table === 'late') { go([[W - 0.05, 0.268, 2.995], [W - 0.05, 0.2, 3.02], [W - 0.07, 0.11, 3.1], [W - 0.1, 0.03, 3.16], [W - 0.108, 0.004, 3.2], [W - 0.107, 0.004, 3.242], [W - 0.112, 0.004, 3.291], [W - 0.108, 0.004, 3.332], [W - 0.097, 0.004, 3.36], [W - 0.096, 0.004, 3.396], [W - 0.102, 0.004, 3.427], [W - 0.095, 0.006, 3.449], [W - 0.064, 0.004, 3.456], [W - 0.036, 0.004, 3.467], [W - 0.021, 0.005, 3.485], [W - 0.016, 0.03, 3.52], [W - 0.022, 0.07, 3.54], [W - 0.02, 0.15, 3.57], [W - 0.012, 0.32, 3.6]], 0.0021);
+    go([[W - 0.114, 0.0045, 3.436], [W - 0.126, 0.0045, 3.443], [W - 0.137, 0.0045, 3.432], [W - 0.14, 0.0045, 3.413]], 0.003); rbox(b, m.black, W - 0.144, 0.001, 3.392, W - 0.126, 0.0105, 3.418, 0.003, { ry: 22 }); rbox(b, m.steelDull, W - 0.135, 0.003, 3.376, W - 0.126, 0.0085, 3.394, 0.0008, { ry: 22 }); }
+  else if (now.table !== 'bare') {
+    /* a lead from the adapters straight down; a thinner one that comes along the wall from the table's near end down to the floor; its slack in a flat loop by the table's foot (IMG_4538, IMG_4539) */
+    go([[W - 0.05, 0.262, 2.99], [W - 0.05, 0.237, 3.012], [W - 0.05, 0.141, 2.99], [W - 0.05, 0.094, 2.986], [W - 0.05, 0.045, 3.03], [W - 0.053, 0.006, 3.066], [W - 0.079, 0.003, 3.086], [W - 0.105, 0.003, 3.138], [W - 0.132, 0.003, 3.154], [W - 0.151, 0.003, 3.124], [W - 0.142, 0.003, 3.078], [W - 0.1, 0.003, 3.009], [W - 0.065, 0.003, 2.976], [W - 0.03, 0.003, 2.985], [W - 0.012, 0.004, 3.05], [W - 0.004, 0.015, 3.014], [W - 0.004, 0.072, 3.029], [W - 0.004, 0.134, 3.083], [W - 0.004, 0.168, 3.088], [W - 0.004, 0.242, 3.146], [W - 0.004, 0.326, 3.207], [W - 0.004, 0.5, 3.33], [W - 0.004, 0.74, 3.43]], 0.0017);
+  }
   /* ── the television: the thin silver frame round its dark glass, the black body behind it, as deep at its foot as at the middle and cut away
      towards its head; it stands out from the wall on a black arm of two bars between two pins, with a hand's breadth of wall to be seen behind
      it; its leads down to the desk (IMG_4526, IMG_4538, IMG_4539) ── */
   const mz = TV.z - 0.01, my = TV.y + 0.021; rbox(b, m.black, W - 0.007, my - 0.071, mz - 0.024, W, my + 0.042, mz + 0.024, 0.002); for (const y of [-0.058, 0.03]) b.cyl(m.greyMetal, W - 0.009, my + y, mz, 0.005, 0.002, { rz: 90, seg: 10, cast: false });
   b.push(TV.x, TV.y, TV.z, 90 - TV.turn); b.stack[b.stack.length - 1].multiply(new THREE.Matrix4().makeRotationZ(TV.tilt * Math.PI / 180));          // (it hangs a finger lower on the side of the table)
-  const w2 = TV.w / 2, h2 = TV.h / 2, d1 = -0.057;
+  const w2 = TV.w / 2, h2 = TV.h / 2, d1 = -0.047;
   plate(b, m.tvBack, [[-0.005, h2 - 0.0015], [-0.014, h2 - 0.0015], [d1, h2 - 0.068], [d1, -h2 + 0.052], [d1 + 0.005, -h2 + 0.048], [d1 + 0.005, -h2 + 0.0015], [-0.005, -h2 + 0.0015]], 'x', -w2 + 0.0015, w2 - 0.0015, { bevel: 0.0015 });
   for (const [xa, ya, xb, yb] of [[-w2, h2 - 0.014, w2, h2], [-w2, -h2, w2, -h2 + 0.021], [-w2, -h2, -w2 + 0.015, h2], [w2 - 0.015, -h2, w2, h2]]) rbox(b, m.tvFrame, xa, ya, -0.007, xb, yb, 0, 0.0025, { seg: 2 });
   card(b, m.tvGlass, TV.w - 0.028, TV.h - 0.033, 0, 0.0035, -0.0035); b.cyl(m.greyMetal, 0, -h2 + 0.0105, 0.0002, 0.0055, 0.0008, { rx: 90, seg: 14, cast: false });

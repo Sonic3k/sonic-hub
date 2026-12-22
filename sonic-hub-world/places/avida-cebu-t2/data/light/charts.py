@@ -13,7 +13,8 @@ PHASE = next((a for a in sys.argv[1:] if a in PHASES), 'ngay-dau'); B = os.path.
 
 def burn():
     """what burns at each hour in this phase, as the page has it (lit.js: BURN, burnsIn; the first evening has only its night: meta.js)"""
-    q, now = json.loads(subprocess.check_output(['node', '-e', "const s = require('fs').readFileSync(process.argv[1], 'utf8').match(/export const BURN = (\\{[\\s\\S]*?\\n\\});/)[1]; console.log(JSON.stringify(eval('(' + s + ')')))", os.path.join(HERE, '..', '..', 'lit.js')])), PHASES[PHASE]
+    q, one = json.loads(subprocess.check_output(['node', '-e', "const s = require('fs').readFileSync(process.argv[1], 'utf8'); console.log(JSON.stringify([/export const BURN = (\\{[\\s\\S]*?\\n\\});/, /\\nconst ONE_LAMP = (\\{.*\\});/].map(r => eval('(' + s.match(r)[1] + ')'))))", os.path.join(HERE, '..', '..', 'lit.js')])); now = PHASES[PHASE]
+    if not now['lamp']: q['toi'] = one
     for h in q.values(): h['lamps'] = {l: k for l, k in h['lamps'].items() if (l != 'den-may' or now['lamp']) and (l != 'hanh-lang' or now['ajar'])}
     return q
 

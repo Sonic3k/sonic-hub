@@ -58,7 +58,7 @@ export function buildKitchen(b, prints, now) {
   const m = named({
     white: M.plain('#f1ede5', 0.4), kick: M.plain('#c6ba9a', 0.55), side: M.plain('#cbc6b2', 0.6), gap: M.plain('#6d675c', 0.8), counter: std({ color: '#161718', roughness: 0.09 }), slope: std({ color: '#222324', roughness: 0.36, normalMap: pebble, normalScale: new THREE.Vector2(0.35, 0.35) }), edge: M.plain('#e9e4d8', 0.45),
     alu: M.plain('#a4a8aa', 0.35, 0.6), aluLight: M.plain('#dcdedd', 0.35, 0.4), steel: M.plain('#c9cbcc', 0.28, 0.9), sink: M.plain('#b7babb', 0.3, 0.75), sinkWall: M.plain('#8b8f91', 0.32, 0.7), dark: M.plain('#2a2c2d', 0.35, 0.5),
-    fridge: M.plain('#6a6965', 0.34, 0.4), fridgeSide: M.plain('#3a3b3a', 0.5, 0.2), fridgeTrim: M.plain('#8d8f8d', 0.32, 0.6), grip: M.plain('#232424', 0.5), hood: M.plain('#242528', 0.32, 0.2), hoodFace: std({ color: '#3c3e41', roughness: 0.16, metalness: 0.4 }),
+    fridge: M.plain('#6a6965', 0.34, 0.4), fridgeSide: M.plain('#3a3b3a', 0.5, 0.2), fridgeTrim: M.plain('#8d8f8d', 0.32, 0.6), fridgeTop: M.plain('#9a9c9e', 0.4, 0.2), grip: M.plain('#232424', 0.5), hood: M.plain('#242528', 0.32, 0.2), hoodFace: std({ color: '#3c3e41', roughness: 0.16, metalness: 0.4 }),
     basket: std({ map: basketTex(), roughness: 0.42 }), basketRim: M.plain('#1b77ab', 0.42), pan: M.plain('#28282a', 0.3), turq: M.plain('#62c4c6', 0.28), pot: M.plain('#c3c5c6', 0.24, 0.85), green: M.plain('#8fb82a', 0.45), block: M.wood('#b07a42', 0.5, 3),
     knife: M.plain('#262626', 0.38), kettle: M.plain('#242426', 0.22, 0.1), rice: M.plain('#dfe0df', 0.3), grey: M.plain('#8e8f8c', 0.4), glass: M.plain('#0c0c0d', 0.12), plate: M.plain('#f3f3f0', 0.28),
     cord: M.plain('#262626', 0.6), foam: M.plain('#f4f3ee', 0.85), rice2: M.plain('#f2efe6', 0.9), egg: M.plain('#f6f0dc', 0.6), yolk: M.plain('#f2b632', 0.5), meat: M.plain('#5a2a17', 0.7), meatPale: M.plain('#a98a68', 0.75),
@@ -240,7 +240,7 @@ export function buildKitchen(b, prints, now) {
   /* the fridge of two doors, its worktop grey, a bright strip between the doors with a scooped grip each side, the mountain's
      sticker, the maker's small name, little feet */
   const fz0 = DK - F.d;
-  rbox(b, m.fridgeSide, F.x0 + 0.004, 0.02, fz0 + 0.045, F.x1 - 0.004, F.h - 0.02, DK - 0.04, 0.004, { solid: true }); rbox(b, m.fridgeTrim, F.x0 + 0.002, F.h - 0.022, fz0 + 0.02, F.x1 - 0.002, F.h, DK - 0.04, 0.005);
+  rbox(b, m.fridgeSide, F.x0 + 0.004, 0.02, fz0 + 0.045, F.x1 - 0.004, F.h - 0.02, DK - 0.04, 0.004, { solid: true }); rbox(b, m.fridgeTop, F.x0 + 0.002, F.h - 0.022, fz0 + 0.02, F.x1 - 0.002, F.h, DK - 0.04, 0.005);
   rbox(b, m.fridge, F.x0, 0.574, fz0, F.x1, F.h - 0.024, fz0 + 0.044, 0.005, { seg: 3 }); rbox(b, m.fridge, F.x0, 0.03, fz0, F.x1, 0.538, fz0 + 0.044, 0.005, { seg: 3 }); rbox(b, m.fridgeTrim, F.x0 + 0.001, 0.54, fz0 + 0.004, F.x1 - 0.001, 0.572, fz0 + 0.042, 0.003);
   for (const s of [-1, 1]) { const c = s < 0 ? F.x0 + 0.075 : F.x1 - 0.085; b.sphere(m.grip, c, 0.545, fz0 + 0.006, 0.07, { sx: 1, sy: 0.17, sz: 0.12, seg: 20 }); }
   badge(b, prints, F.x0 + 0.06, 0.745, fz0 - 0.0012); b.box(m.fridgeTrim, F.x0 + 0.21, 0.742, fz0 - 0.0008, F.x0 + 0.265, 0.753, fz0, { cast: false });

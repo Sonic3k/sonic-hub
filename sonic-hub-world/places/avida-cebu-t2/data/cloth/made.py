@@ -11,8 +11,8 @@ import cv2, numpy as np
 from cloth import Cloth, distances, look, smooth
 from scenes import HERE, NOW, load, save, tris
 
-BED = dict(x0=.18, x1=2.082, z0=.695, z1=2.076, top=.5345); H = .0125; HEAD, SIDE = .585, .392          # (plan.js: BED; where the sheet begins, towards the pillows and towards the window)
-LX, LZ, FOLD, TUCKS = 1.8, 1.9875, .415, .1                                                    # how long and wide it is; how far it lies double; how deep its hem of tucks is
+BED = dict(x0=.18, x1=2.082, z0=.695, z1=2.076, top=.5345); H = .0125; HEAD, SIDE = .585, .386          # (plan.js: BED; where the sheet begins, towards the pillows and towards the window)
+LX, LZ, FOLD, TUCKS = 1.8125, 2.0, .415, .1                                                    # how long and wide it is; how far it lies double; how deep its hem of tucks is
 
 
 # ── the pillows: a pad in each, its case loose round it ────────────────────────────────────────────────────────────────────────
@@ -102,7 +102,7 @@ def pack():
     from wrinkle import over as carried
     Pk.head.clear(); Pk.body.clear(); q = load('over')['over'].astype(np.float64); C = np.load(os.path.join(HERE, 'build', 'creases.npz')); X0, X1, Z0, Z1, R_ = C['box']; T, x0, x1, z0, z1 = carried(C['height'], (X0, X1, Z0, Z1), R_, .34)
     px = .00175; W, Hh = int(round(LX / px)), int(round(LZ / px)); xx, zz = np.meshgrid(HEAD + (np.arange(W) + .5) * px, SIDE + (np.arange(Hh) + .5) * px); at = lambda m, x, z: cv2.remap(m, ((x - x0) / R_ - .5).astype(np.float32), ((z - z0) / R_ - .5).astype(np.float32), cv2.INTER_LINEAR, borderMode=cv2.BORDER_CONSTANT)
-    t = at(T, xx, zz); step = lambda v, a, b: np.clip((v - a) / (b - a), 0, 1) ** 2 * (3 - 2 * np.clip((v - a) / (b - a), 0, 1)); line = HEAD + FOLD + .006 * np.sin(zz * 5.1 + 1) + .016 * (zz - 1.4)
+    t = 2.2 * at(T, xx, zz); step = lambda v, a, b: np.clip((v - a) / (b - a), 0, 1) ** 2 * (3 - 2 * np.clip((v - a) / (b - a), 0, 1)); line = HEAD + FOLD + .006 * np.sin(zz * 5.1 + 1) + .016 * (zz - 1.4)
     t = t + .0026 * (1 - step(xx, line - .002, line + .0025)) + .0009 * np.exp(-((xx - line + .004) / .004) ** 2)                                          # (double as far as that line: IMG_4522, IMG_4526)
     soft = cv2.GaussianBlur(t.astype(np.float32), (0, 0), .0075 / px); rest = (t - soft * .85) * 1.25; gy, gx = np.gradient(rest, px); n = np.stack([-gx, gy, np.ones_like(gx)], -1); n /= np.linalg.norm(n, axis=2, keepdims=True)
     cv2.imwrite(os.path.join(Pk.OUT, 'made.webp'), np.clip(np.round((n * .5 + .5) * 255), 0, 255).astype(np.uint8)[..., ::-1], [cv2.IMWRITE_WEBP_QUALITY, 86])

@@ -11,7 +11,7 @@ import { MATTRESS } from './bed.js';
 
 const { CURTAINS, ROD, BED } = P;
 /* the sheet over all, laid flat: how long and how wide (data/cloth/made.py: LX, LZ) */
-const OVER = [1.8, 1.9875];
+const OVER = [1.8125, 2];
 
 /** the stand-ins: the mattress in its sheet, the pillows, the curtains as waves of cloth */
 export function plainLinen(b, m) {
