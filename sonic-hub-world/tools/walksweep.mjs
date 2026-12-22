@@ -55,7 +55,7 @@ export const SWEEP = () => {
     };
     /** (A2e) all in: packed — the lists of a tile's drawn triangles took a gigabyte of the page, half its things in arrays of arrays */
     F.seal = () => {
-      F.tri = Float32Array.from(F.tri); let n = 0; for (const c of F.cells.values()) n += c.length; F.at = new Map(); F.from = new Int32Array(F.cells.size + 1); F.ids = new Int32Array(n); let q = 0, o = 0;
+      F.tri = Float64Array.from(F.tri); let n = 0; for (const c of F.cells.values()) n += c.length; F.at = new Map(); F.from = new Int32Array(F.cells.size + 1); F.ids = new Int32Array(n); let q = 0, o = 0;
       for (const [k, c] of F.cells) { F.at.set(k, q); F.ids.set(c, o); o += c.length; F.from[++q] = o; } F.cells = null; F.add = null; return F;
     };
     return F;
