@@ -1934,7 +1934,7 @@ def meta_v(q):
     """(xsec) a leg's speed, m/s: its first way's"""
     sg = q.get('segs') or []; return sg[0]['rec'].get('v', 15.0) if sg and sg[0].get('kind') == 'r' else 10.0
 
-def lane_plan(los, Ls, before, after, change=100.0, near_cost=None):
+def lane_plan(los, Ls, before, after, change=100.0, near_cost=None, sooner=False):
     """Which lane a car keeps on each piece of a street (the pieces differ in their lanes): [(the lane it comes into the
     piece in, the lane it leaves it in)], a lane being its metres to the right of the centre line. Of all plans the one
     that moves the car sideways least, given that it ends in the lane its next turn is made from (the left one for a
@@ -1950,7 +1950,7 @@ def lane_plan(los, Ls, before, after, change=100.0, near_cost=None):
             if j == 0:
                 near = lo[-1] if before > 0 else lo[0] if before < 0 else None
                 c, pl = ((near_cost or (1.2 if before > 0 else 0.3)) * abs(e - near) if near is not None and (Ls[0] >= 60 or near_cost) else 0.0), []
-            else: c, pl = min(((c + abs(x - e), pl) for x, (c, pl) in best.items()), key=lambda t: t[0])
+            else: c, pl = min(((c + abs(x - e) * (1.0 + (0.02 * j if sooner else 0.0)), pl) for x, (c, pl) in best.items()), key=lambda t: t[0])   # (B1, `sooner`: before a turn from a bay the map cuts up, of two plans alike the one that moves over sooner)
             for x in lo:
                 if x != e and Ls[j] < change: continue
                 cc = c + (abs(x - e) + 0.5 if x != e else 0.0)
@@ -2545,6 +2545,14 @@ def route(W, roads, service, S, spec):
             s = segs[-1]; c0 = lens(s['p'])
             segs[-1:] = [dict(s, p=sub(s['p'], c0, 0, c0[-1] - 70)), dict(s, p=sub(s['p'], c0, c0[-1] - 70, c0[-1]), to=to)] if c0[-1] > 95 else [dict(s, to=to)]
         else: segs[-1] = dict(segs[-1], to=to)
+        # (B1) a turn bay the map cuts into several ways is one bay: its lanes are the car's from where they begin, not on the last
+        # piece only (La Cienega from Imperial: 61 m of bay, the last piece 16 m — the car crossed three lanes at the limit line)
+        bay_ = False
+        for j_ in range(len(segs) - 2, -1, -1):
+            r_, n_ = segs[j_], segs[j_ + 1]
+            if not to or r_['kind'] != 'r' or n_['kind'] != 'r' or n_.get('to') != to or sum(lens(s_['p'])[-1] for s_ in segs[j_ + 1:]) > 120.0: break
+            if fwy[k] or not any(len(ST.lane_offsets(q_['rec'], q_['fwd'], to)) > len(ST.lane_offsets(q_['rec'], q_['fwd'], None)) for q_ in (r_,)): break
+            segs[j_] = dict(r_, to=to); bay_ = True
         los = [[1.3] if s['kind'] == 's' else ST.lane_offsets(s['rec'], s['fwd'], s.get('to')) for s in segs]; Ls = [lens(s['p'])[-1] for s in segs]
         pin = {}                                                                   # past an island in the middle lane the car keeps to a lane beside it: index in pts → the lane there
         runs_ = split_runs(W, segs, at_end) if not fwy[k] else []; mids = [0.0] * len(segs)   # (B1: each piece's lanes counted from the street's middle: how far right of it the roadway's line lies)
@@ -2558,7 +2566,7 @@ def route(W, roads, service, S, spec):
             tot = sum(Ls[j0:j1 + 1]); a_ = 0.0
             for j in range(j0, j1 + 1): mids[j] = h0 + (h1 - h0) * (a_ + Ls[j] / 2) / tot; a_ += Ls[j]
         if shape: los = [[o + m_ for o in lo] for lo, m_ in zip(los, mids)]
-        plan_ = lane_plan(los, Ls, before, after, 40.0 if fwy[k] else 100.0, 3.0 if fwy[k] and k and fjoin[k - 1] else None)
+        plan_ = lane_plan(los, Ls, before, after, 40.0 if fwy[k] else 100.0, 3.0 if fwy[k] and k and fjoin[k - 1] else None, sooner=bay_)
         if LANE_HINT[0] is not None and fwy[k]:                                     # (the bench only, data/bench.py: on a ramp the lanes the whole route kept — by their number, read off the last bake's line)
             def hinted(s, lo, e, keep):
                 P_ = s['p']; c_ = lens(P_); d_ = min(c_[-1] * 0.5, 15.0); (x_, z_), i_ = at(P_, c_, d_ if e == 0 else c_[-1] - d_)
