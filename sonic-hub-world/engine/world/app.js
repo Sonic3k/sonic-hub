@@ -298,8 +298,8 @@ async function start(world) {
   }
   /** the page's own title says the moment he is in, to the month ("South Bay · 4/2019") */
   function title() { const h = document.querySelector('#name h1'), t = `${REG.short || meta.title} · ${sayWhen(when.slice(0, 7))}`; if (h) h.textContent = t; document.title = t; subLine(); }
-  /** under the title: the address of the place he is at, else the region's name */
-  function subLine() { const sub = document.querySelector('#name p'), p = placeOf(here), t = p ? p.address : REG.name; if (sub && sub.textContent !== t) sub.textContent = t; }
+  /** under the title: the address of the spot he was put at, if it has its own, else of the place he is at, else the region's name */
+  function subLine() { const sub = document.querySelector('#name p'), p = placeOf(here), sp = p && (p.spots || []).find(s => s.id === hereSpot), t = p ? (sp && sp.address) || p.address : REG.name; if (sub && sub.textContent !== t) sub.textContent = t; }
   /** the address keeps the moment, and the place he stands at (a deep link: README "Addresses") */
   function writeAt() {
     try {
