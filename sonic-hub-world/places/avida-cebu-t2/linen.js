@@ -9,7 +9,9 @@ import * as P from './plan.js';
 import { soft, cloth } from './shapes.js';
 import { MATTRESS } from './bed.js';
 
-const { CURTAINS, ROD } = P;
+const { CURTAINS, ROD, BED } = P;
+/* the sheet over all, laid flat: how long and how wide (data/cloth/made.py: LX, LZ) */
+const OVER = [1.8125, 2];
 
 /** the stand-ins: the mattress in its sheet, the pillows, the curtains as waves of cloth */
 export function plainLinen(b, m) {
@@ -20,7 +22,7 @@ export function plainLinen(b, m) {
   for (const C of CURTAINS) cloth(b, m.curtain, (s, t) => { const y = ROD.y + 0.03 - t * (ROD.y + 0.02), k = Math.pow(t, 2.2), x0 = C.top[0] + (C.foot[0] - C.top[0]) * k, x1 = C.top[1] + (C.foot[1] - C.top[1]) * k; return [x0 + (x1 - x0) * s, y, ROD.z + (0.045 + 0.03 * k) * Math.sin(s * Math.PI * 9) + 0.05 * k]; }, 72, 14, { U: 11, V: 17 });
 }
 
-/** cloth.bin read back (data/cloth/pack.py says how it is written): { crease: [x0, x1, z0, z1], corner: [cells over an edge, along x and along z], sheets: { name: { nu, nv, pos, ok } } } */
+/** cloth.bin (or made.bin) read back (data/cloth/pack.py says how it is written): { crease: [x0, x1, z0, z1], corner: [cells over an edge, along x and along z], sheets: { name: { nu, nv, pos, ok } } } */
 export async function readCloth(buf) {
   const v = new DataView(buf); if (String.fromCharCode(v.getUint8(0), v.getUint8(1), v.getUint8(2), v.getUint8(3)) !== 'CLTH') throw new Error('not cloth.bin');
   const n = v.getUint32(4, true), head = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 8, n)));
@@ -33,7 +35,7 @@ export async function readCloth(buf) {
       for (let i = 0; i < N; i++) { let d = raw[lo + i] | (raw[hi + i] << 8); if (d & 0x8000) d -= 65536; const x = i % W, L = x ? g[i - 1] : 0, U = i >= W ? g[i - W] : 0, D = x && i >= W ? g[i - W - 1] : 0; g[i] = d + L + U - D; pos[i * 3 + k] = h.at[k] + g[i] * head.step; }
     }
     o += 6 * N; let ok = null; if (h.holes) { ok = raw.subarray(o, o + N); o += N; }
-    out[name] = { nu: h.nu, nv: h.nv, pos, ok };
+    out[name] = { ...h, pos, ok };
   }
   return { crease: head.crease, corner: head.corner, seen: head.seen, sheets: out };
 }
@@ -54,21 +56,49 @@ export function surface(q, o = {}) {
   return g;
 }
 
-/** the real cloth, made into meshes (`crease`: the fitted sheet's cotton, its own creases on it; `crumpled`: the top sheet's and the pillows' that are out of the photographs, their folds on it; `pressed`: the two pillows' on the left, small faint folds under those; `towelled`: the towel's; `slept`: the other pillow's, small faint folds): { meshes: [for the room], washing: { tee, shorts, a, b: [its front, its back] } (about their hangers) } */
-export function hangLinen(C, m, crease, crumpled, slept, towelled, pressed) {
-  const S = C.sheets, out = [], put = (g, mat, name) => { const k = new THREE.Mesh(g, mat); k.name = name; Object.assign(k.userData, g.userData); k.castShadow = k.receiveShadow = true; k.matrixAutoUpdate = false; out.push(k); return k; };
-  for (const [n, q] of Object.entries(S)) q.name = n;
-  /* the fitted sheet: its top with his creases on it, and its sides, over whose edges they go on (their picture has the sides folded up round the top) */
-  const q = S.sheet, W = q.nu + 1, [cu, cv] = C.corner, [x0, x1, z0, z1] = C.crease, flat = (i, j) => i >= cu && i < q.nu - cu && j >= cv && j < q.nv - cv;
-  const at = (i, j) => { const k = (j * W + i) * 3, d = Math.max(0, MATTRESS.y1 + 0.002 - q.pos[k + 1]), x = q.pos[k] + (i < cu ? -d : i > q.nu - cu ? d : 0), z = q.pos[k + 2] + (j < cv ? -d : j > q.nv - cv ? d : 0); return [(x - x0) / (x1 - x0), 1 - (z - z0) / (z1 - z0)]; };
-  put(surface(q, { keep: flat, at }), crease, 'linen sheet top').userData.fine = true;                                   // (its light is kept finer than its points: every crease of it)
-  put(surface(q, { keep: (i, j) => !flat(i, j), at }), crease, 'linen sheet sides');
+/** what the bed's cloth is made of, once its pictures have come: { creaseTex: the fitted sheet's creases, rumpleTex: small faint folds, heapTex: the pieces that are out of the photographs (only for the bed as he left it), madeTex: the creases of the sheet over all (only for the bed made up) } — see hangLinen */
+export function linenMats(C, m, { creaseTex, rumpleTex, heapTex, madeTex }) {
+  const both = THREE.DoubleSide, std = o => new THREE.MeshStandardMaterial(o), map = m.sheet.map.clone(), folds = (k, x, y) => { const c = m.sheet.clone(), t = c.normalMap = rumpleTex.clone(); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(x, y); t.needsUpdate = true; c.normalScale.set(k, k); return c; };
+  map.repeat.set((C.crease[1] - C.crease[0]) / 0.6, (C.crease[3] - C.crease[2]) / 0.6); creaseTex.anisotropy = rumpleTex.anisotropy = map.anisotropy; rumpleTex.wrapS = rumpleTex.wrapT = THREE.RepeatWrapping;
+  const crease = std({ map, normalMap: creaseTex, roughness: 0.66, side: both }), smooth = folds(0.24, 1, 1); crease.userData.shine = 3; smooth.userData.shine = 0.6; let over = null;
+  if (madeTex) { const t = m.sheet.map.clone(); t.repeat.set(OVER[0] / 0.6, OVER[1] / 0.6); madeTex.anisotropy = map.anisotropy; over = std({ map: t, normalMap: madeTex, roughness: 0.7, side: both }); over.userData.shine = 0.8; }
+  if (!heapTex) return { crease, smooth, over };
+  const slept = m.sheet.clone(); slept.userData.day = [1.02, 0.94, 0.9]; slept.normalMap = rumpleTex; slept.normalScale.set(0.26, 0.26);
+  const crumpled = std({ map: heapTex, roughness: 0.72, side: both }), [, , tw, th] = C.seen.towel, [sw, sh] = C.seen.size, pressed = {}, loops = m.terry.normalMap.clone(); crumpled.userData.shine = 0.3; crumpled.userData.fade = [0.332, 0.509, 0.76]; loops.repeat.set(10 * sw / tw, 7 * sh / th); loops.needsUpdate = true;
+  const towelled = std({ map: heapTex, normalMap: loops, normalScale: new THREE.Vector2(0.55, 0.55), roughness: 0.98, side: both }); towelled.userData.shine = 0.2; towelled.userData.through = 0.02; towelled.userData.fade = [0.913, 0.767, 0.687];
+  for (const [k, n, wide, deep] of [['left', 'left', 0.56, 0.75], ['back', 'pillow_top2', 0.8, 0.48]]) { const c = pressed[k] = crumpled.clone(), t = c.normalMap = rumpleTex.clone(), [, , pw, ph] = C.seen[n]; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(wide / 0.6 * sw / pw, deep / 0.6 * sh / ph); t.needsUpdate = true; c.normalScale.set(0.16, 0.16); }
+  return { crease, crumpled, slept, towelled, pressed, smooth };
+}
+
+/** the bed as he left it on the morning of 22/11/2020 */
+function asSlept(S, C, m, { crumpled, slept, towelled, pressed }, put) {
   /* what is out of the photographs, shape and picture (data/cloth/heap.py, corner.py): the top sheet, crumpled as he left it, and the pillow behind it; the left pillow, a folded corner of the sheet and his towel */
   const seen = n => { const q = S[n], [x, y, w, h] = C.seen[n], [W, H] = C.seen.size; return (i, j) => [(x + 0.5 + i / q.nu * (w - 1)) / W, 1 - (y + 0.5 + j / q.nv * (h - 1)) / H]; };
   for (const [n, name, mat] of [['heap', 'linen heap', crumpled], ['pillow', 'linen pillow behind', crumpled], ['left', 'linen pillow left', pressed.left], ['cuff', 'linen corner', crumpled], ['cuff_in', 'linen corner', crumpled], ['towel', 'linen towel', towelled]]) put(surface(S[n], { at: seen(n) }), mat, name);
   put(surface(S.left_under, { h: 0.02 }), slept, 'linen pillow left');
   /* the pillow behind the left one: the case, on top what the photograph shows of it, its open end with the same tucks */
   for (const f of ['top', 'bot']) { const p = S[`pillow_${f}2`], k = 48, o = { flip: f === 'bot' }, top = f === 'top'; put(surface(p, { ...o, keep: i => i < k, h: 0.015, at: top ? seen('pillow_top2') : null }), top ? pressed.back : slept, 'linen pillow'); put(surface(p, { ...o, keep: i => i >= k, at: (i, j) => [(i - k) * 0.015 / 0.1, j * 0.015 / 0.1] }), m.tucks, 'linen pillow hem'); }
+}
+/** the bed as it was made up for him: the top sheet over all of it, hanging down at the foot and on both sides, its corners in points; four pillows at its head, two and two (IMG_4521, IMG_4522, IMG_4526, IMG_4527). In the last weeks
+ *  (`bed`: 'pale') two on the pale sheet, slept on: no picture has that bed's head */
+function asMade(S, m, { smooth, over }, put, bed) {
+  if (bed === 'made') { const q = S.over, k = q.hem, at = (i, j) => [i / q.nu, 1 - j / q.nv]; put(surface(q, { keep: i => i >= k, at }), over, 'linen over'); put(surface(q, { keep: i => i < k, at: (i, j) => [i / k, j * OVER[1] / q.nv / 0.1] }), m.tucks, 'linen over hem'); }
+  for (const n of bed === 'made' ? ['p0', 'p1', 'p2', 'p3'] : ['q0', 'q1']) for (const f of ['top', 'bot']) { const p = S[`${n}_${f}`], k = p.hem ?? p.nu, o = { flip: f === 'bot', h: 0.015 }; put(surface(p, { ...o, keep: i => i < k }), smooth, 'linen pillow'); if (k < p.nu) put(surface(p, { ...o, keep: i => i >= k, at: (i, j) => [(i - k) * 0.015 / 0.1, j * 0.015 / 0.1] }), m.tucks, 'linen pillow hem'); }
+}
+
+/** the real cloth, made into meshes. `M`, what it is made of: crease (the fitted sheet's cotton, its own creases on it), crumpled (the top sheet's and the pillows' that are out of the photographs, their folds on it), pressed (the two pillows' on the left, small faint folds
+ *  under those), towelled (the towel's), slept (the other pillow's, small faint folds), smooth (the bed made up). `bed`: as he left it on the morning of 22/11 ('slept'), made up as he found it ('made': the top sheet over it, four pillows — `L`, made.bin), or with the pale sheet of the last weeks
+ *  ('pale'). Gives { meshes: [for the room], washing: { tee, shorts, a, b: [its front, its back] } (about their hangers) } */
+export function hangLinen(C, m, M, bed, L) {
+  const S = C.sheets, out = [], put = (g, mat, name) => { const k = new THREE.Mesh(g, mat); k.name = name; Object.assign(k.userData, g.userData); k.castShadow = k.receiveShadow = true; k.matrixAutoUpdate = false; out.push(k); return k; };
+  for (const T of [S, L && L.sheets]) for (const [n, q] of Object.entries(T || {})) q.name = n;
+  /* the fitted sheet: its top with his creases on it, and its sides, over whose edges they go on (their picture has the sides folded up round the top) */
+  if (bed === 'made') for (let i = 0, p = S.sheet.pos; i < p.length; i += 3) { p[i] = Math.min(p[i], BED.x1 - 0.012); p[i + 1] -= 0.0055; p[i + 2] = Math.min(Math.max(p[i + 2], BED.z0 + 0.012), BED.z1 - 0.008); }          // (pressed flat under the sheet over it: none of its creases comes through)
+  const q = S.sheet, W = q.nu + 1, [cu, cv] = C.corner, [x0, x1, z0, z1] = C.crease, flat = (i, j) => i >= cu && i < q.nu - cu && j >= cv && j < q.nv - cv;
+  const at = (i, j) => { const k = (j * W + i) * 3, d = Math.max(0, MATTRESS.y1 + 0.002 - q.pos[k + 1]), x = q.pos[k] + (i < cu ? -d : i > q.nu - cu ? d : 0), z = q.pos[k + 2] + (j < cv ? -d : j > q.nv - cv ? d : 0); return [(x - x0) / (x1 - x0), 1 - (z - z0) / (z1 - z0)]; };
+  put(surface(q, { keep: flat, at }), M.crease, 'linen sheet top').userData.fine = true;                                   // (its light is kept finer than its points: every crease of it)
+  put(surface(q, { keep: (i, j) => !flat(i, j), at }), M.crease, 'linen sheet sides');
+  if (bed === 'slept') asSlept(S, C, m, M, put); else asMade(L.sheets, m, M, put, bed);
   for (const f of ['left', 'right']) put(surface(S[`curtain_${f}`], { h: 0.0125, uv: [0.12, 0.059], flip: true }), m.curtain, 'linen curtain');
   /* the seam of the curtains' double head, a hand's breadth under it (IMG_4537) */
   for (const f of ['left', 'right']) { const q = S[`curtain_${f}`], w = q.nu + 1, p = Array.from({ length: w }, (_, i) => new THREE.Vector3().fromArray(q.pos, (4 * w + i) * 3)); const k = put(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(p, false, 'centripetal'), 160, 0.0011, 4), m.seam, 'linen curtain seam'); k.castShadow = false; }

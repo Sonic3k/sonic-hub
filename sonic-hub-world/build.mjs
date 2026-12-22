@@ -23,6 +23,11 @@ const THREE_URL = 'https://cdnjs.cloudflare.com/ajax/libs/three.js/0.170.0/three
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const fill = (tpl, vars) => tpl.replace(/\{\{(\w+)\}\}/g, (m, k) => { if (!(k in vars)) throw new Error(`the template asks for {{${k}}}, which nothing provides`); return vars[k]; });
 
+/** a place whose days fall into phases (meta.phases): a button for each, in place of the years */
+const phasesSlip = PH => `<div id="years" class="slip">
+    <p id="phase-of"><span>Giai đoạn</span><output id="phase-out">${esc(PH[0].name)}</output></p>
+    <div id="phases" role="group" aria-label="Giai đoạn">${PH.map(p => `<button type="button" data-phase="${esc(p.id)}" aria-pressed="false" title="${esc(`${p.name} · ${p.label}`)}">${esc(p.tick)}</button>`).join('')}</div>
+  </div>`;
 /** the years under the slider: every year when they fit, else only the two ends */
 function yearsSlip(Y) {
   if (!Y || Y.to <= Y.from) return '';
@@ -66,7 +71,7 @@ async function buildPlace(id, tpls) {
     intro: esc(meta.intro), aria: esc(meta.aria || meta.title + '.'),
     hours: meta.hours.map((h, i) => `<button type="button" id="h-${esc(h.id)}" aria-pressed="${i === 0}">${esc(h.label)}</button>`).join(''),
     hours_hidden: meta.hours.length > 1 ? '' : ' hidden',
-    years: yearsSlip(Y),
+    years: meta.phases ? phasesSlip(meta.phases) : yearsSlip(Y),
     // (a seat, `still`: nothing is said of walking, and the button that closes the slip says that it closes it)
     keys: meta.still ? 'Kéo để nhìn quanh, hoặc dùng phím mũi tên.' : 'Kéo để nhìn quanh, chạm sàn để đi tới, hoặc dùng phím mũi tên.',
     hint: meta.still ? 'Kéo để nhìn quanh · chạm chấm sáng để xem' : 'Kéo để nhìn quanh · chạm sàn để đi tới · ngón trái đẩy để đi · chạm chấm sáng để xem',
@@ -100,7 +105,7 @@ function card(p, R) {
   const goTo = R.page && p.level >= 1 && (p.spots || []).length && d ? `/places/${R.page}?at=${encodeURIComponent(momentFor(p, d, 9, 47, tz))}&to=${p.id}` : null;
   const sy = scene && scene.years && y != null ? Math.max(scene.years.from, Math.min(scene.years.to, y)) : y;   // (the scene's own years hold its page)
   const enter = scene && d ? `${scene.path}?at=${encodeURIComponent(momentFor(p, sy === y ? d : sy, 9, 47, tz))}` : null;
-  const what = (p.times || []).map(t => t.what).filter((v, i, a) => a.indexOf(v) === i).join('; ');
+  const what = p.what || (p.times || []).map(t => t.what).filter((v, i, a) => a.indexOf(v) === i).join('; ');
   return `<li class="place${p.level < 1 ? ' unbuilt' : ''}" style="--c:${era.ink};--p:${era.paper}">
       <span class="face">${planSvg(scene && scene.plan)}<span class="yrs">${esc(yearsOfPlace(p))}</span><b>${esc(p.short || p.name)}</b></span>
       <span class="body">
