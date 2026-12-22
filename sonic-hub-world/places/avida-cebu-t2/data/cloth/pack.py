@@ -8,7 +8,7 @@ difference from what its left, upper and upper-left neighbours foretell (int16, 
 `holes`: a sheet not whole says, after its points, which are there (a byte each)."""
 import json, os, struct, zlib
 import cv2, numpy as np
-from scenes import NOW, HERE, laid, load
+from scenes import BACK, NOW, HERE, laid, load
 import wrinkle as Wr
 
 ROD = 2.055, .055                                           # the rod's height and how far from the wall (plan.js)
@@ -47,8 +47,11 @@ if __name__ == '__main__':
         p = laid(p); h = p[..., 1] - NOW['y1']; y = p[..., 1] + .0045 * np.exp(-np.maximum(h, 0) / .025) * np.clip((h + .03) / .03, 0, 1); p[..., 1] = np.maximum(y, creased(p[..., 0], p[..., 2]) + .0012 + .15 * np.clip(h, 0, .03)); return p
     # what lies where the photographs have it: the crumpled top sheet and the pillow behind it (heap.py), the left pillow, the folded corner and the towel (corner.py); where on their picture each is (`seen`: heap.webp's size, then from the left, from the top, how wide, how high)
     H_, C_ = load('heap'), load('corner'); size = lambda f, n: f[n + '_seen'].shape[1::-1]; seen, x_, y_ = {'heap': [0, 0, *size(H_, 'heap')]}, 0, H_['heap_seen'].shape[0] + 4
-    for f, n_ in ((H_, 'pillow'), (C_, 'left'), (C_, 'towel'), (C_, 'cuff')): seen[n_] = [x_, y_, *size(f, n_)]; x_ += size(f, n_)[0] + 4
-    seen['cuff_in'] = [seen['cuff'][0], y_ + seen['cuff'][3] + 4, *size(C_, 'cuff_in')]; seen['size'] = [max(q[0] + q[2] for q in seen.values()), max(q[1] + q[3] for q in seen.values())]
+    for f, n_, under in ((H_, 'pillow', None), (C_, 'left', None), (C_, 'pillow_top2', 'towel'), (C_, 'cuff', 'cuff_in')):          # (side by side, or two in a column)
+        seen[n_] = [x_, y_, *size(f, n_)]
+        if under: seen[under] = [x_, y_ + seen[n_][3] + 4, *size(f, under)]
+        x_ += seen[n_][2] + 4
+    seen['size'] = [max(q[0] + q[2] for q in seen.values()), max(q[1] + q[3] for q in seen.values())]
     over = lambda p: np.maximum(p[..., 1], np.nan_to_num(creased(p[..., 0], p[..., 2]), nan=0) + .0012)
     for n_ in ('heap', 'pillow'): p = H_[n_].astype(np.float64); p[:-1, :, 1] = over(p[:-1]); put(n_, p)
     for n_ in ('left', 'left_under', 'cuff', 'cuff_in', 'towel'): p = C_[n_].astype(np.float64); p[..., 1] = over(p) + (.0008 if n_ in ('left', 'cuff') else 0); put(n_, p)
@@ -57,7 +60,7 @@ if __name__ == '__main__':
     old = cv2.imread(pic)
     if old is None or old.shape != plain.shape: cv2.imwrite(pic, plain, [cv2.IMWRITE_WEBP_QUALITY, 90]); print('heap.webp: another size, plain cloth on it until ../light/pack.py has made it')
     for n_, p in sorted(load('pillows').items()):
-        if n_[-1] == '2': put('pillow_' + n_, lie(p + [-.05, 0, -.035]))
+        if n_[-1] == '2': put('pillow_' + n_, lie(p + BACK))
     for n_, p in load('curtains').items():                                                 # (they were hung on a rod 2 m up, 7 cm from the wall: brought nearer to it, what lies on the wall stays on it)
         z = p[..., 2]; put('curtain_' + n_, np.stack([p[..., 0], p[..., 1] * ROD[0] / 2.0, np.where(z < .07, z * ROD[1] / .07, z + ROD[1] - .07)], -1))
     for n_, p in load('washing').items(): put('wash_' + n_, p)

@@ -1,15 +1,16 @@
 """The corner of his bed by the wall, on the morning of 22/11/2020: the left pillow, a hemmed corner of the top sheet that lies there by itself, and his towel, folded. Only IMG_4539 shows them whole, so
 how high each point of them lies cannot be found as the crumpled sheet's was (heap.py). But where a thing meets the bed, the line of sight meets the bed; the pillow is one of 51 × 66 cm in a case whose hem is a
 hand wide, and with its edges put on their lines of sight at the heights below its mouth comes out 51 cm wide, its side 65 cm long and its hem 10 cm deep all along; and cloth between its edges bends no more
-than it must. What the picture shows is then laid on them, as on the crumpled sheet.
+than it must. What the picture shows is then laid on them, as on the crumpled sheet, and on what is to be seen of the third pillow, behind, whose shape is scenes.py's.
 
     python3 corner.py <folder with the photographs> <cams.json>     → build/corner.npz: for each its points, `…_seen`, what the photograph shows on it, `…_ok`, where it shows it at all, `…_square`, how squarely it looked at it
 
-Run before heap.py, whose sheet has its left end on this pillow. GUESSED: the sides that look away from him (towards the wall, the window, and down)."""
+Run after scenes.py and before heap.py, whose sheet has its left end on this pillow. GUESSED: the sides that look away from him (towards the wall, the window, and down)."""
 import json, os, sys
 import cv2, numpy as np
 from scipy.interpolate import PchipInterpolator, RBFInterpolator
 from heap import BED, BUILD, NAMES, View, fine, on, own
+from scenes import BACK, laid, load
 
 # points of IMG_4539 (the lens taken out), and how high over the bed each lies
 MOUTH = [(243, 1151.6, .004), (255, 1153, .006), (275, 1156, .006), (295, 1159.2, .006), (315, 1162.4, .006), (335, 1166, .006), (355, 1168.2, .006), (375, 1168.2, .007)]          # the case's open end, from the wall to the room
@@ -22,6 +23,7 @@ SIDE = [(375, 1140.6, .08), (389, 1146.4, .055), (403, 1151.2, .033), (415, 1153
 SIDE_ = [(.677, 1.545, .012), (.670, 1.49, .012), (.660, 1.43, .012), (.650, 1.36, .02), (.650, 1.28, .035), (.655, 1.21, .055)]                   # then along the bed
 PILLOW = [(243, 1152), (255, 1122.5), (262, 1118), (269, 1114.5), (289, 1105.5), (315, 1095.5), (335, 1086.5), (355, 1076.5), (375, 1072.5), (378, 1069.5), (383, 1067), (396, 1070.5), (415, 1077.5), (435, 1084.5), (426, 1092), (423.5, 1101), (429, 1114), (440, 1122.5), (450, 1127),
           (447, 1138), (439, 1143), (431, 1147), (424, 1152), (423, 1155), (414, 1160), (400, 1157), (389, 1161), (378, 1167), (374, 1168), (355, 1168), (315, 1162.5), (275, 1156)]          # what is to be seen of it
+BEHIND = [(396, 1071), (403, 1068), (415, 1062), (423, 1056), (430, 1052), (437, 1050.4), (455, 1051), (475, 1052), (495, 1053.4), (515, 1054.6), (537, 1056), (552, 1059), (560, 1063.4), (540, 1065.4), (500, 1065.4), (471, 1070), (446, 1080.4), (436, 1085.6), (415, 1077.4)]          # and of the one behind it
 # the hemmed corner: round at its closed end, its mouth open towards the room: over it (a line of sight for each step), its lip, and the far lip of the mouth with the tucks of the hem inside
 CUFF = dict(top=[(440, 1150), (445, 1141), (453, 1135), (463, 1132), (473, 1133), (481, 1136), (488.6, 1141)], foot=[(440, 1150), (443, 1152.5), (451, 1157), (457.4, 1158), (463, 1153), (471, 1151), (477, 1146), (483, 1142.2), (488.6, 1141)],
             e=[(440, 1150, .012), (445, 1141, .036), (453, 1135, .046), (463, 1132, .05), (473, 1133, .05), (481, 1136, .047), (488.6, 1141, .04), (443, 1152.5, .004), (451, 1157, .003), (457.4, 1158, .003), (463, 1153, .013), (471, 1151, .021), (477, 1146, .032), (483, 1142.2, .037), (458, 1146, .036), (468, 1142, .044)])
@@ -33,6 +35,7 @@ TOWEL = dict(top=[(339, 1176), (342, 1171), (347, 1169), (363, 1167.6), (375, 11
                 (343, 1173, .028), (355, 1179, .029), (370, 1183, .031), (385, 1186, .033), (400, 1188, .035), (415, 1190, .036), (424, 1191, .037), (347, 1169, .031), (363, 1167.6, .030), (375, 1168, .028), (380, 1163, .041), (388, 1159, .048), (396, 1157, .052), (402, 1159, .051), (415, 1162, .047), (435, 1163, .046), (455, 1164, .046), (473, 1166, .047), (483, 1169, .044), (487.4, 1174, .039),
                 (370, 1175, .036), (388, 1168, .048), (390, 1178, .042), (410, 1172, .048), (410, 1181, .043), (430, 1170, .048), (430, 1180, .044), (450, 1169, .048), (437, 1184, .042), (445, 1181, .043), (454, 1176, .046), (470, 1174, .046), (484, 1177, .038), (432, 1193, .024), (445, 1192, .017), (460, 1190, .017), (475, 1189, .018), (490, 1187, .018), (500, 1186, .017), (450, 1184, .031), (470, 1181, .033), (486, 1180.6, .031)])
 NS, HEM, BODY, BELLY = 61, 9, 37, .045                                              # points across the pillow, along its hem, along the rest; how far it bellies up
+LEFT = np.s_[4:, 4:4 + NS]                                                   # (of the pillow's grid: its upper side alone)
 ease = lambda x: (lambda c: c * c * (3 - 2 * c))(np.clip(x, 0, 1)); A = lambda *q: np.array(q, float)
 
 
@@ -42,7 +45,7 @@ def along(P, n):
 
 
 def pillow(V):
-    """the pillow's upper side as a grid: rows from the mouth of its case to its closed end and down behind that, columns from under its side by the wall to under the one towards the room"""
+    """the pillow's upper side as a grid: rows from down behind its closed end to the mouth of its case, columns from under its side by the wall to under the one towards the room (LEFT: which of them are on top of it)"""
     met = lambda q: [on(V, V.rays(A(u), A(v)), A(e))[0] for u, v, e in q]; laid = lambda q: [A(x, BED + e, z) for x, z, e in q]; mouth, seam, side = along(met(MOUTH), NS), along(met(SEAM), NS), along(met(SIDE) + laid(SIDE_), BODY); hw, hf = [q[2] for q in WALL], [q[2] for q in FAR] + [.09, .055]
     s, t = np.meshgrid(np.linspace(0, 1, NS), np.linspace(0, 1, BODY)); a, b = s[..., None], t[..., None]; near = a ** 5                      # (the ear is its side's alone)
     for turn in range(8):                                              # (what bellies up stands over the edges: they are let down until the outline is the picture's)
@@ -57,7 +60,7 @@ def pillow(V):
     # its side by the wall, down to the bed; under the one towards the room; and behind its closed end, down on the pillow there
     a = (np.arange(4, 0, -1) / 4 * np.pi / 2)[None, :, None]; L = P[:, :1]; left = L + A(-.97, 0, -.23) * .02 * np.sin(a) - A(0, 1, 0) * (np.maximum(L[..., 1:2] - BED - .006, 0) * (1 - np.cos(a)))
     R = P[:, -1:]; a = np.array([.4, .75, 1])[None, :, None]; right = R - A(.055, 0, 0) * a - A(0, 1, 0) * (np.maximum(R[..., 1:2] - BED - .005, 0) * a ** .7); P = np.concatenate([left, P, right], 1)
-    E = P[-1:]; a = (np.arange(1, 5) / 4 * np.pi / 2)[:, None, None]; back = E + A(.22, 0, -.975) * .022 * np.sin(a) - A(0, 1, 0) * (np.maximum(np.minimum(E[..., 1:2] - BED - .006, .075), 0) * (1 - np.cos(a))); return np.concatenate([P, back]), (4, NS, HEM + BODY)
+    E = P[-1:]; a = (np.arange(1, 5) / 4 * np.pi / 2)[:, None, None]; back = E + A(.22, 0, -.975) * .022 * np.sin(a) - A(0, 1, 0) * (np.maximum(np.minimum(E[..., 1:2] - BED - .006, .075), 0) * (1 - np.cos(a))); return np.concatenate([P, back])[::-1]
 
 
 def relief(V, top, foot, e, nx, ny, back, d):
@@ -76,10 +79,11 @@ def seen(V, P, inside):
 
 
 if __name__ == '__main__':
-    C = json.load(open(sys.argv[2])); V = View(sys.argv[1], C['IMG_' + NAMES[2]], NAMES[2]); out = {}; P, (i0, n, m) = pillow(V); w = lambda a: np.linalg.norm(np.diff(a, axis=0), axis=1).sum(); q = P[:m, i0:i0 + n]
+    C = json.load(open(sys.argv[2])); V = View(sys.argv[1], C['IMG_' + NAMES[2]], NAMES[2]); out = {}; P = pillow(V); w = lambda a: np.linalg.norm(np.diff(a, axis=0), axis=1).sum(); q = P[LEFT][::-1]; n = NS
     print('the pillow: its mouth %.1f cm, its side by the wall %.1f, along its middle %.1f, its hem %.1f; %.1f cm high' % tuple(100 * v for v in (w(q[0]), w(q[:, 0]), w(q[:, n // 2]), w(q[:HEM + 1, n // 2]), q[..., 1].max() - BED)))
     lower = np.array([x for x in ((.150, 1.648), (.30, 1.688), (.46, 1.736), (.60, 1.768), (.641, 1.766), (.663, 1.70), (.690, 1.655), (.668, 1.58), (.655, 1.50))]); s, t = np.meshgrid(np.linspace(0, 1, 25), np.linspace(0, 1, 9)); front = np.array([np.interp(s[0], np.linspace(0, 1, 5), lower[:5, k]) for k in (0, 1)]).T; edge = np.array([np.interp(t[:, 0], np.linspace(0, 1, 5), lower[4:, k]) for k in (0, 1)]).T
     u = front[None] + (edge - edge[0])[:, None] * s[..., None] ** 2 + A(.05, -.27) * t[..., None] * (1 - s[..., None] ** 2); out['left_under'] = np.stack([u[..., 0], np.full(s.shape, BED + .0035), u[..., 1]], -1).astype(np.float32)
     for name, P, inside in [('left', P, PILLOW)] + [(k, relief(V, q['top'], q['foot'], q['e'], *g)[0], q['top'] + q['foot'][::-1]) for k, q, g in (('cuff', CUFF, (25, 13, 5, [(440, .09), (489, .09)])), ('cuff_in', CUFF_IN, (21, 9, 0, None)), ('towel', TOWEL, (49, 21, 5, [(339, .03), (363, .05), (376, .065), (384, .045), (396, .03), (503, .03)])))]:
         out[name] = P.astype(np.float32); out[name + '_seen'], out[name + '_ok'], out[name + '_square'] = seen(V, P, inside); print(name, P.shape, 'its picture', out[name + '_seen'].shape, 'seen of it: %d %%' % (100 * out[name + '_ok'].mean()))
+    out['pillow_top2_seen'], out['pillow_top2_ok'], out['pillow_top2_square'] = seen(V, laid(load('pillows')['top2'] + BACK), BEHIND); print('of the pillow behind them, let fall by scenes.py: %d %%' % (100 * out['pillow_top2_ok'].mean()))
     np.savez_compressed(os.path.join(BUILD, 'corner.npz'), **out)
