@@ -2344,6 +2344,15 @@ def whole_ways(segs):
 
 STRAY_AT = [None]                                                                  # (for a look at it: the worst stray, then every stretch over 1.2 m)
 
+def crossed(W, n, name):
+    """(B1) does a street of another name meet the street `name` at the node n (its links and service ways aside)?"""
+    if not hasattr(W, 'names_at'):
+        W.names_at = collections.defaultdict(set)
+        for tg, nd in W.ways.values():
+            if tg.get('highway') in ROAD and not tg['highway'].endswith('_link'):
+                for n_ in nd: W.names_at[n_].add(tg.get('name') or '')
+    return bool(W.names_at.get(n, set()) - {name or ''})
+
 KERB_ROOM = 1.5                                                                  # m from the car's middle to a kerb: its wheels' 0.8, some 0.2 that the axle runs inside the line in a bend, half a metre (GUESSED)
 KERB_KEPT = []                                                                    # (B1: where a route's line was moved off a kerb: (x, z, how much, m))
 SPLIT_SEEN = []                                                                   # (B1: the splits the routes' lines were straightened at: (x, z, how far the slant was taken out, m) — for the count)
@@ -2551,7 +2560,9 @@ def route(W, roads, service, S, spec):
         for j_ in range(len(segs) - 2, -1, -1):
             r_, n_ = segs[j_], segs[j_ + 1]
             if not to or r_['kind'] != 'r' or n_['kind'] != 'r' or n_.get('to') != to or sum(lens(s_['p'])[-1] for s_ in segs[j_ + 1:]) > 120.0: break
-            if fwy[k] or not any(len(ST.lane_offsets(q_['rec'], q_['fwd'], to)) > len(ST.lane_offsets(q_['rec'], q_['fwd'], None)) for q_ in (r_,)): break
+            if to == 'left' and any(c == 'c' for c, _ in r_['rec']['prof']): break         # (a middle lane both directions turn from is no bay: into it for the last 70 m only, above — taken for one, the car kept to it for 200 m and more, round its islands, against the traffic)
+            if fwy[k] or len(ST.lane_offsets(r_['rec'], r_['fwd'], to)) <= len(ST.lane_offsets(r_['rec'], r_['fwd'], None)): break
+            if any(n0_ != segs[-1]['nd'][-1] and crossed(W, n0_, r_['rec']['name']) for s_ in segs[j_ + 1:] for n0_ in s_['nd']): break   # (a bay ends at its own crossing: past one, the lanes on that side are the other direction's)
             segs[j_] = dict(r_, to=to); bay_ = True
         los = [[1.3] if s['kind'] == 's' else ST.lane_offsets(s['rec'], s['fwd'], s.get('to')) for s in segs]; Ls = [lens(s['p'])[-1] for s in segs]
         pin = {}                                                                   # past an island in the middle lane the car keeps to a lane beside it: index in pts → the lane there
