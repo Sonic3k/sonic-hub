@@ -9,6 +9,8 @@
 // (claude/chuan-dung-the-gioi-3d.md: 460 draw calls, 1.2 M triangles in view; 160 MB of streamed ground).
 // Run from the module's folder after a build: node places/south-bay/checks.mjs
 import { launch, open as openPage } from '../../tools/lib.mjs';
+import { SWEEP, tally, linesOf } from '../../tools/walksweep.mjs';
+import { FLOOD, rowOf } from '../../tools/walkflood.mjs';
 
 const PLACE = 'south-bay';
 const CEIL = { calls: 460, tris: 1.2e6, cabinCalls: 60, mb: 160, held: 49 };
@@ -611,7 +613,7 @@ const footHelpers = () => {
     const inPoly = ([x, z], P) => { let c = false; for (let i = 0, j = P.length - 1; i < P.length; j = i++) { const [xi, zi] = P[i], [xj, zj] = P[j]; if ((zi > z) !== (zj > z) && x < (xj - xi) * (z - zi) / ((zj - zi) || 1e-9) + xi) c = !c; } return c; };
     const inside = p => outl.findIndex((P, i) => p[0] > ob[i][0] && p[0] < ob[i][2] && p[1] > ob[i][1] && p[1] < ob[i][3] && inPoly(p, P));
     ok('walk zone: written from the tiles as they are (its fingerprint), the zone the map gives — its four streets and the shops\' block', fp.digest('hex') === ZJ.tiles && ZJ.block && ZJ.counts.buildings > 1000,
-      `${(zb[2] - zb[0]).toFixed(0)} × ${(zb[3] - zb[1]).toFixed(0)} m, x ${zb[0].toFixed(0)}…${zb[2].toFixed(0)}, z ${zb[1].toFixed(0)}…${zb[3].toFixed(0)}; the block: ${ZJ.block ? ZJ.block.name + ' (way ' + ZJ.block.way + ')' : 'NONE'}; ${ZJ.counts.buildings} outlines, ${ZJ.counts.closings} closings (${ZJ.counts.wall_pieces} pieces), ${ZJ.counts.cells} cells of ${ZJ.cell} m`);
+      `${(zb[2] - zb[0]).toFixed(0)} × ${(zb[3] - zb[1]).toFixed(0)} m, x ${zb[0].toFixed(0)}…${zb[2].toFixed(0)}, z ${zb[1].toFixed(0)}…${zb[3].toFixed(0)}; the block: ${ZJ.block ? ZJ.block.name + ' (way ' + ZJ.block.way + ')' : 'NONE'}; ${ZJ.counts.buildings} outlines, ${ZJ.counts.open_roofs} open roofs on posts left open, ${ZJ.counts.cells} cells of ${ZJ.cell} m`);
     const legs = [['out of the north drive', [4250.0, 8921.2], [4224.9, 8921.2]], ['north up Amie\'s east walk to Garnet', null, [4224.9, 8822.0]], ['across Amie', null, [4209.0, 8822.0]],
       ['down Amie\'s west walk to Emerald', null, [4209.0, 9008.4]], ['west along Emerald to Hawthorne', null, [3826.0, 9008.4]], ['on along Emerald to the Anza alley', null, [3112.5, 9008.4]], ['up the alley to the house\'s back gate', null, [3112.5, 8846.0]]];
     const Z = await page.evaluate(async legs => {
@@ -687,6 +689,66 @@ const footHelpers = () => {
       `top speed ${(SC.vmax * 3.6).toFixed(1)} km/h; ` + SC.legs.map(([n, d, t]) => `${n}: ${d < 3 ? 'there' : 'STOPPED ' + d + ' m off'} in ${t} s`).join(' · '));
     ok('scooter: never into a building\'s outline, never out of the zone (every metre)', sIn.length === 0 && sOut.length === 0 && sp.length > 1200, `${sp.length} points; in an outline ${sIn.length}, out of the zone ${sOut.length}`);
     ok('the line says how he goes, in his words and no more: "Đi bộ · bấm vào chỗ muốn tới", on the scooter "Scooter · bấm vào chỗ muốn tới"', SC.before.say === 'Đi bộ · bấm vào chỗ muốn tới' && SC.on.say === 'Scooter · bấm vào chỗ muốn tới' && SC.off.say === 'Đi bộ · bấm vào chỗ muốn tới', `"${SC.before.say}" · "${SC.on.say}" · "${SC.off.say}"`);
+    /* (A1) WHAT IS DRAWN SOLID STOPS HIM, on foot and on the scooter: three known places of each kind, walked straight at from
+       two metres off, the key held — measured against what is DRAWN there (tools/walksweep.mjs: the meshes' own triangles),
+       never the walker's solids. Broad things (a wall, a fence, a hedge, a car's flank) he stands before; slim ones (a trunk,
+       a palm, a pole, a post, a cabinet, a hydrant) he comes up against and goes round, on past them. His body never enters
+       either. Then a sample of the zone's sweep: every other line of 50 m on foot, every third on the scooter, each way —
+       into nothing drawn, stopped by nothing unseen, never wedged with a way open within a metre. */
+    const STAND = {
+      'block wall': [[3974.5, 9004.37, 180], [4228.53, 8640.2, 270], [3720.51, 9051.92, 181]], 'stucco wall': [[4101.1, 9024.46, 180], [4069.16, 9030.15, 90], [4030.99, 9024.51, 180]],
+      'chain link': [[3945.8, 8325, 90], [3940.5, 8482, 180], [2725, 8805.2, 180]], 'steel pickets': [[3919.4, 9001.47, 180], [3879.2, 9030.6, 0], [3032.95, 9026.9, 180]],
+      'board fence': [[4209.6, 8783.9, 270], [4063.5, 8606.23, 0], [3763.7, 9024.62, 180]], hedge: [[4125, 9003.95, 180], [3899.95, 9024.45, 180], [3860, 9023.45, 180]],
+      'parked car': [[4219.2, 8944.6, 90], [4218.9, 9074.9, 90], [4215.38, 9103.2, 270]] };
+    const ROUND = {
+      'tree trunk': [[4175.8, 9027, 90], [4224.3, 8924.8, 180], [4269, 9026.4, 180]], palm: [[3892.92, 8804.79, 180], [3932.52, 8804.79, 180], [4005.2, 8804.8, 180]],
+      'power pole': [[4225.86, 9001.85, 254], [4212.55, 8895.8, 270], [3922.66, 9029, 90]], 'street light': [[3849.72, 8982, 90], [3831.8, 8912.88, 0], [3793.96, 8891.52, 180]],
+      'signal pole': [[3827.96, 9002.1, 90], [3794.04, 9030.38, 272], [3630.07, 9419.66, 86]], 'stop sign post': [[4226.53, 8826.56, 269], [4207.47, 8805.6, 90], [4289.18, 8806.04, 65]],
+      'cabinet|pedestal': [[4212.25, 8779, 270], [4158.5, 9011.45, 0], [3850, 9009.4, 0]], hydrant: [[4212.03, 9031.7, 270], [3669.83, 9009.4, 270], [4065, 9011.4, 0]] };
+    await page.evaluate(SWEEP);
+    const met = await page.evaluate(async ([stand, round]) => {
+      const W = window.__world, S = window.__sweep, T = window.__t, button = document.getElementById('f-ride'), out = [], R = W.walker().radius;
+      for (const ride of [false, true]) for (const [set, on] of [[stand, false], [round, true]]) for (const [kind, spots] of Object.entries(set)) for (const [x, z, h] of spots) {
+        W.footTo(x, z, h, -4); await S.settle(x, z); W.footTo(x, z, h, -4); W.step(1 / 60); if (ride) { button.click(); W.step(1 / 60); }
+        const a = h * Math.PI / 180, ux = Math.sin(a), uz = -Math.cos(a), tr = T.run(['KeyW'], ride ? 200 : 210); let near = 9, what = null, far = 0;
+        for (const q of tr) { const f = (q[0] - x) * ux + (q[2] - z) * uz; far = Math.max(far, f); if (f > 4.5) continue; const d = S.drawn(q[0], q[2], W.walker().feet, 0.4); if (d.d < near) { near = d.d; what = d.what(); } }
+        const e = tr[tr.length - 1], end = S.drawn(e[0] + ux * 0.1, e[2] + uz * 0.1, W.walker().feet, 0.4).d;
+        out.push({ ride, kind, x, z, near: +near.toFixed(3), what, far: +far.toFixed(2), riding: !!W.foot().riding, ok: near > R - 0.03 && near < R + 0.05 && !!what && kind.split('|').includes(what) && (!!W.foot().riding === ride) && (on ? far > 3.2 : far < 3.2 && end < R) });
+        if (ride) { button.click(); W.step(1 / 60); }
+      }
+      return out;
+    }, [STAND, ROUND]);
+    for (const ride of [false, true]) { const m = met.filter(q => q.ride === ride), bad = m.filter(q => !q.ok);
+      ok(`${ride ? 'scooter' : 'walk zone'}: what is drawn solid stops him — ${Object.keys(STAND).join(', ')}: he stands before it; ${Object.keys(ROUND).join(', ').replace(/\|/g, ' / ')}: he goes round it; three places each, his body in none`, m.length === 45 && bad.length === 0,
+        bad.length ? bad.map(q => `${q.kind} (${q.x}, ${q.z}): nearest ${q.near} m to ${q.what}, ${q.far} m on`).join(' · ') : `${m.length} places; nearest to what is drawn ${Math.min(...m.map(q => q.near)).toFixed(3)} m from his middle (his body ${0.19})`); }
+    const all = linesOf(zb), swept = {};
+    for (const [how, ride, every] of [['on foot', false, 2], ['on the scooter', true, 3]]) {
+      const done = []; for (let k = 0; k < all.length; k += every) done.push(await page.evaluate(l => window.__sweep.line(l), { ...all[k], ride }));
+      const t = swept[how] = tally(done);
+      ok(`walk zone, the machine's walk ${how}: ${t.lines} straight lines across it, ${t.km.toFixed(1)} km — into nothing drawn solid, stopped by nothing unseen, never wedged where a way lies open within a metre`, t.km > (ride ? 15 : 25) && t.passes === 0 && t.unseen.length === 0 && t.wedged.length === 0 && t.stops > 100,
+        `through ${t.passes} ${JSON.stringify(t.through)}, unseen ${t.unseen.length}, wedged ${t.wedged.length}${[...t.unseen, ...t.wedged].slice(0, 4).map(q => ` (${q.x}, ${q.z})`).join('')}; stopped by what is drawn ${t.stops}; the edge ${t.edge}, water ${t.water}, a drop ${t.drop}; a step ${(t.ms / t.steps).toFixed(3)} ms`);
+    }
+    /* (A1e) what is drawn is what is walked: a gate drawn shut across a drive stops him, on foot and on the scooter, and each
+       is a row's that says a gate stands there; where a fence's end lay over a way nothing is drawn and he walks */
+    const closes = JSON.parse(AT_FS.readFileSync(new URL('./data/frontage_seen.json', import.meta.url))).closes;
+    const G = await page.evaluate(async () => {
+      const W = window.__world, S = window.__sweep, T = window.__t, button = document.getElementById('f-ride'), out = { gates: [], cuts: [] }; W.footTo(4150, 9009, 90, 0); await S.settle(4150, 9009);
+      const gs = W.gates().filter(g => W.zoneHas((g.x0 + g.x1) / 2, (g.z0 + g.z1) / 2)), cs = W.cuts().filter(c => W.zoneHas(c.x, c.z));
+      for (const g of gs) { const x = (g.x0 + g.x1) / 2, z = (g.z0 + g.z1) / 2, l = Math.hypot(g.x1 - g.x0, g.z1 - g.z0), ux = -(g.z1 - g.z0) / l, uz = (g.x1 - g.x0) / l;
+        for (const ride of [false, true]) for (const s of [1, -1]) { const h = Math.atan2(ux * s, -uz * s) * 180 / Math.PI; W.footTo(x - ux * s * 2, z - uz * s * 2, h, -4); await S.hold(x, z); if (ride) { button.click(); W.step(1 / 60); }
+          const e = T.run(['KeyW'], 200).at(-1), end = (e[0] - x) * ux * s + (e[2] - z) * uz * s, d = S.drawn(e[0] + ux * s * 0.12, e[2] + uz * s * 0.12, W.walker().feet, 0.4), riding = !!W.foot().riding; if (ride) { button.click(); W.step(1 / 60); }
+          out.gates.push({ x0: g.x0, z0: g.z0, x1: g.x1, z1: g.z1, l: +l.toFixed(1), ride, end: +end.toFixed(2), what: d.what(), ok: end < -0.19 && end > -0.35 && d.d < 0.19 && riding === ride }); } }
+      for (const c of cs) { W.footTo(c.x, c.z, 0, 0); await S.settle(c.x, c.z); const d = S.drawn(c.x, c.z, W.zoneFloor(c.x, c.z), 1); out.cuts.push({ x: +c.x.toFixed(1), z: +c.z.toFixed(1), m: +c.m.toFixed(2), d: +d.d.toFixed(2), ok: d.d > 0 && d.d >= c.m / 2 - 0.03 /* (E5: the probe has the rails' own ends; a post is drawn 2 cm into the way) */ && (c.m < 0.5 || W.standable(c.x, c.z)) }); }
+      return out; });
+    ok('walk zone: a gate drawn shut across a drive is shut — from both sides, on foot and on the scooter, he stands before it; each is a row that says a gate stands there', G.gates.length >= 16 && G.gates.every(g => g.ok && g.what === 'gate over a way' && /gate/i.test(rowOf(g, closes) || '')),
+      G.gates.filter(g => !g.ride).map(g => `(${((g.x0 + g.x1) / 2).toFixed(1)}, ${g.z0.toFixed(1)}) ${g.l} m: stands ${-g.end} m from it (${g.what})`).join(' · '));
+    ok('walk zone: where a fence\'s end lay over a way it is cut at the way\'s edge — nothing is drawn there, and he walks there', G.cuts.length >= 4 && G.cuts.every(c => c.ok), G.cuts.map(c => `(${c.x}, ${c.z}) ${c.m} m cut: nearest drawn ${c.d} m`).join(' · '));
+    /* (A1e) THE FLOOD (tools/walkflood.mjs): the whole zone from a point of Hawthorne and Emerald, as he steps, in cells of 0.25 m */
+    const F = await page.evaluate(FLOOD, { seed: [3725, 9012] }), W4 = ['roadway', 'walk', 'corner', 'apron'];
+    ok('walk zone: every place the page puts him — the spots of the atlas, his homes\' ways out, the doors — lies in the one region of the zone he can walk all of', F.points.length >= 8 && F.points.every(p => p.main), F.points.map(p => `${p.what} (${p.x}, ${p.z}) ${p.main ? 'in' : 'CUT OFF'}`).join(' · ') + `; the region ${F.main} m²`);
+    ok('walk zone: no roadway, walk, corner or drive\'s apron the tiles lay is cut off from it, but behind a gate drawn shut', W4.every(k => F.ways[k] && F.ways[k].m2 > 3000 && F.ways[k].lost === 0) && F.main > 1.6e6,
+      W4.map(k => `${k} ${F.ways[k].m2} m²: ${F.ways[k].main} in it, ${F.ways[k].gate} behind a gate, ${F.ways[k].held} under something that stands there, ${F.ways[k].lost} cut off`).join(' · ') + `; pockets of 4 m² and more: ${F.pockets.length}, ${Math.round(F.pockets.reduce((a, p) => a + p.m2, 0))} m²`);
+    ok('the tiles no walk zone touches note no solids', await page.evaluate(n => { const s = window.__world.tileSolids().stats(); return s.n > 10000 && s.tiles <= n && window.__world.tiles().live > 0; }, ZJ.tile_list.length));
   }
   /* the doors */
   for (const d of W0.doors) {
@@ -1014,6 +1076,16 @@ if (process.env.PART === 'foot') {     // (PART=foot with ROUTES=none: the telep
       const SJ = JSON.parse(fs.readFileSync(new URL('./data/frontage_seen.json', import.meta.url))), none = (SJ.street_trees || []).filter(r => r.none && r.box);
       const inB = (x, z, b) => x >= b[0] && x <= b[1] && z >= b[2] && z <= b[3], left = none.map(r => SEEN4.p.filter(([ty, x, z]) => ty <= 1 && inB(x, z, r.box)).length);
       ok('where a row says no street tree was seen, none stands', left.every(n => n === 0), none.map((r, i) => `${r.street} ${r.side} x ${r.box[0]}…${r.box[1]}: ${left[i]}`).join(' · ') || 'no such row');
+    }
+    { // (B0c) THE CENSUS (tools/census.mjs): what the committed world holds, counted from its tiles, against the last accepted world's (data/census-base.json):
+      // whatever fell has its cause and its source written (data/census-falls.json), down to the figure it fell to — or this fails. So nothing he had is lost without a word
+      const CN = await import('../../tools/census.mjs'), now = CN.census(decodeURIComponent(new URL('./world', import.meta.url).pathname)), kept = CN.read(CN.FILES.census), base = CN.read(CN.FILES.base), notes = CN.read(CN.FILES.falls).falls;
+      const off = ['tiles', 'streets', 'cells'].flatMap(g => [...new Set([...Object.keys(now[g]), ...Object.keys(kept[g])])].filter(k => JSON.stringify(now[g][k]) !== JSON.stringify(kept[g][k])).map(k => `${g} ${k}`));
+      ok('census: data/census.json is the count of the tiles as they are', off.length === 0 && JSON.stringify(now.fronts) === JSON.stringify(kept.fronts), `${Object.keys(now.tiles).length} tiles, ${Object.keys(now.streets).length} streets by tile, ${Object.keys(now.cells).length} cells of the walk zone${off.length ? '; differ: ' + off.slice(0, 5).join(', ') : ''}`);
+      const F = CN.falls(base, now), J = CN.judge(F, notes);
+      ok('census: whatever fell since the last accepted world has its cause and source written (data/census-falls.json)', J.bare.length === 0, `${F.length} falls, ${J.noted.length} with a cause${J.bare.length ? '; WITHOUT: ' + J.bare.slice(0, 8).map(f => `${f.grain} ${f.at} · ${f.kind} ${f.was} → ${f.now}`).join(' · ') : ''}`);
+      const RC = CN.read(decodeURIComponent(new URL('./data/road_class.json', import.meta.url).pathname)).rows, RA = CN.read(decodeURIComponent(new URL('./world/index.json', import.meta.url).pathname)).road_class || {};
+      ok('the roads whose class a row holds (data/road_class.json) were laid by it: each found in the map as the row says', RC.length > 0 && RC.every(q => q.src && (RA.held || []).includes(q.way)) && !(RA['out of date'] || []).length && !(RA['not in the map'] || []).length, `${(RA.held || []).length} of ${RC.length} rows`);
     }
     { // (run 6, sides) the page reads the rows file through the bake's projection (frontage.py walks_projection → data/frontage_walks.json): the two agree
       // key for key, and the built page does not carry the rows file — its own note is not in dist/places/south-bay.html, and no module of the engine or of

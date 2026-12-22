@@ -4,18 +4,22 @@ Del Amo Blvd with In-N-Out. Inside it he walks anywhere outdoors; what stops him
 
   · the tiles' buildings (their outlines, `b`), and the hand-built sites' own (amie.json building.outer, anza.json
     house.outline — the sites keep their own floors and solids, and join the zone where their walk areas lie);
-  · the rows' closings that are walls or fences (frontage_seen.json `closes`, as the tiles lay them: `bl`) — a hedge, a
-    gate and a gap are open;
   · water (the tiles' areas of kind 4).
+
+(A1) Walls, fences, hedges, trunks, poles, posts, cabinets and parked cars are NOT here: the page takes them from the same
+tile it draws them from, as it draws them (engine/world/solids.js), so they can never differ from the picture. An open roof
+on posts (a building of kind 8: a canopy, a carport) is not closed either: its posts are solids, under it he walks.
 
 and where he stands is what is drawn: a walk, a strip or a corner at the kerb's 0.12, a median 0.15, an apron 0.04, the
 roadway and the rest -0.02 (the tiles' own heights: engine/world/tilework.js Y).
 
     python3 walkzone.py <the map's .osm files …>    -> ../world/zone.json
+    python3 walkzone.py                              the tiles alone changed (a bake): the edge as the last zone.json has it
 
 The zone's edge comes from the map: the four streets by name (each street's own line, so the edge follows them where
 they bend), taken 18 m outward so that a boundary street's far walk is inside; the shops' block is the map's landuse
-polygon that holds the In-N-Out building. Written in cells of 50 m: in each, what is closed (blocked: outlines grown by the
+polygon that holds the In-N-Out building at that corner — the one nearest to where the two streets cross (the map has several
+of the name, and their order in the files says nothing); none within 300 m of it: the script stops. Written in cells of 50 m: in each, what is closed (blocked: outlines grown by the
 walker's radius, so his middle may go to the edge) and what is raised, as outlines in decimetres from the cell's corner.
 It is read off the BAKED tiles: run it again after a bake (checks.mjs compares the tiles' fingerprint it records)."""
 import json, os, sys, glob, math, hashlib
@@ -29,11 +33,7 @@ T, CELL, R, OUT = 500.0, 50.0, 0.19, 18.0
 LAT0, LON0 = 33.92290, -118.39500                                                    # (world.py's projection)
 KX = math.cos(math.radians(LAT0)) * 111320.0; KZ = 110574.0
 EDGES = {'north': 'Del Amo Boulevard', 'south': 'Torrance Boulevard', 'west': 'Victor Street', 'east': 'Madrona Avenue'}
-SHOPS = 'In-N-Out Burger'
-CK = {'block wall': 0, 'chain link': 1, 'steel pickets': 2, 'board fence': 3, 'hedge': 4, 'ivy wall': 5, 'white pickets': 6, 'stucco wall': 7, 'split-face wall': 8, 'breeze block': 9, 'cable rail': 10, 'screened chain link': 11}
-OPEN_KINDS = {'hedge'}
-SD = {'n': (0, -1), 's': (0, 1), 'e': (1, 0), 'w': (-1, 0)}
-
+SHOPS, CORNER, SHOPS_NEAR = 'In-N-Out Burger', ('Hawthorne Boulevard', 'Del Amo Boulevard'), 300.0           # (the shop, the crossing it stands at, how near)
 
 def read_map(files):
     nodes, ways = {}, []
@@ -42,7 +42,7 @@ def read_map(files):
             if el.tag == 'node': nodes[el.get('id')] = ((float(el.get('lon')) - LON0) * KX, -(float(el.get('lat')) - LAT0) * KZ)
             elif el.tag == 'way':
                 tg = {g.get('k'): g.get('v') for g in el.findall('tag')}
-                if tg.get('name') in EDGES.values() and 'highway' in tg or tg.get('name') == SHOPS or tg.get('landuse') in ('retail', 'commercial'):
+                if tg.get('name') in (*EDGES.values(), *CORNER) and 'highway' in tg or tg.get('name') == SHOPS or tg.get('landuse') in ('retail', 'commercial'):
                     ways.append((el.get('id'), tg, [x.get('ref') for x in el.findall('nd')]))
                 el.clear()
     return nodes, ways
@@ -78,14 +78,17 @@ def zone_outline(nodes, ways):
             P = [(P[0][0], -F)] + P + [(P[-1][0], F), (far, F), (far, -F)]
         return Polygon(P).buffer(0)
     Z = side('north').intersection(side('south')).intersection(side('west')).intersection(side('east'))
-    shop = next((Polygon([nodes[x] for x in nd if x in nodes]) for wid, tg, nd in ways if tg.get('name') == SHOPS), None)
-    block = None
-    if shop is not None:
-        for wid, tg, nd in ways:
-            if tg.get('landuse') in ('retail', 'commercial') and len(nd) > 3:
-                g = Polygon([nodes[x] for x in nd if x in nodes]).buffer(0)
-                if g.contains(shop.centroid): block = (wid, tg.get('name'), g); break
-    if block: Z = unary_union([Z, block[2].buffer(OUT, join_style=2)])
+    poly = lambda nd: Polygon([nodes[x] for x in nd if x in nodes]).buffer(0)
+    street = lambda n: unary_union([LineString([nodes[x] for x in nd if x in nodes]) for _, tg, nd in ways if tg.get('name') == n and 'highway' in tg and sum(x in nodes for x in nd) >= 2])
+    corner = street(CORNER[0]).intersection(street(CORNER[1])).centroid
+    shops = sorted((poly(nd).distance(corner), wid, poly(nd)) for wid, tg, nd in ways if tg.get('name') == SHOPS and len(nd) > 3)
+    if corner.is_empty: raise SystemExit('walk zone: %s and %s do not cross in the files given' % CORNER)
+    if not shops or shops[0][0] > SHOPS_NEAR: raise SystemExit('walk zone: no %s within %.0f m of %s / %s (nearest: %s)' % (SHOPS, SHOPS_NEAR, *CORNER, ['%s at %.0f m' % (w, d) for d, w, _ in shops[:1]]))
+    # (of the landuse polygons that hold it, the smallest: a block, not a district drawn over it)
+    held = sorted((poly(nd).area, wid, tg.get('name'), poly(nd)) for wid, tg, nd in ways if tg.get('landuse') in ('retail', 'commercial') and len(nd) > 3 and poly(nd).contains(shops[0][2].centroid))
+    if not held: raise SystemExit('walk zone: no retail or commercial landuse holds %s (way %s)' % (SHOPS, shops[0][1]))
+    block = held[0][1:]
+    Z = unary_union([Z, block[2].buffer(OUT, join_style=2)])
     Z = Z if Z.geom_type == 'Polygon' else max(Z.geoms, key=lambda g: g.area)
     return Z.simplify(0.5), block
 
@@ -112,13 +115,12 @@ def quads(k, ox, oz):
 
 
 def main(osm):
-    nodes, ways = read_map(osm)
-    Z, block = zone_outline(nodes, ways)
+    if osm: Z, block = zone_outline(*read_map(osm))
+    else:
+        o = json.load(open(os.path.join(HERE, '..', 'world', 'zone.json'))); r = o['ring']
+        Z = Polygon(list(zip(r[::2], r[1::2]))).buffer(0); block = (o['block']['way'], o['block']['name']) if o['block'] else None
     bx = [math.floor(v / CELL) * CELL for v in Z.bounds[:2]] + [math.ceil(v / CELL) * CELL for v in Z.bounds[2:]]
-    shut, raised, apron, fp = [], {0.12: [], 0.15: []}, [], hashlib.sha1()
-    SJ = json.load(open(os.path.join(HERE, 'frontage_seen.json')))
-    rows = [q for q in SJ.get('closes', []) if q.get('kind') not in OPEN_KINDS and not (q.get('line') and 'gate' in q.get('src', '').lower())]
-    bls = []
+    roofs, shut, raised, apron, fp = 0, [], {0.12: [], 0.15: []}, [], hashlib.sha1()
     TL = tiles_in(bx)
     for i, j, f in TL:
         raw = open(f, 'rb').read(); fp.update(os.path.basename(f).encode() + raw); t = json.loads(raw); ox, oz = i * T, j * T
@@ -126,14 +128,13 @@ def main(osm):
             pts = [(ox + b[k] / 10, oz + b[k + 1] / 10) for k in range(2, len(b) - 1, 2)]
             if len(pts) >= 3:
                 g = Polygon(pts); g = g if g.is_valid else g.buffer(0)
-                if g.area > 0.5 and g.intersects(Z): shut.append(g)
+                if g.area > 0.5 and g.intersects(Z):
+                    if b[1] == 8: roofs += 1                                          # (an open roof on posts: not closed)
+                    else: shut.append(g)
         for a in t.get('a', []):
             if a[0] == 4:
                 g = Polygon([(ox + a[k] / 10, oz + a[k + 1] / 10) for k in range(1, len(a) - 1, 2)]).buffer(0)
                 if g.intersects(Z): shut.append(g)
-        for w in t.get('bl', []):
-            P = [(ox + w[k] / 10, oz + w[k + 1] / 10) for k in range(2, len(w) - 1, 2)]
-            for a, b in zip(P, P[1:]): bls.append((w[0] & 15, a, b))
         for k in t.get('k', []):
             if k[0] == 3: raised[0.12] += quads(k, ox, oz)
             elif k[0] in (6, 7, 8): raised[0.15] += quads(k, ox, oz)
@@ -150,23 +151,7 @@ def main(osm):
         o = json.load(open(os.path.join(HERE, '..', fn)))
         for k in path: o = o[k]
         shut.append(Polygon(o).buffer(0))
-    # the rows' closings as the tiles lay them: a row with given points as given; one from–to, the pieces of its kind the
-    # tiles laid behind its line along its length (the nearest such line: checks.mjs measures them so)
-    walls, nrow = [], 0
-    for q in rows:
-        k = CK[q['kind']]
-        if q.get('line'): walls.append(LineString(q['line'])); nrow += 1; continue
-        (fx, fz), (tx, tz) = q['from'], q['to']; L = math.hypot(tx - fx, tz - fz)
-        if L < 0.1: continue
-        ux, uz = (tx - fx) / L, (tz - fz) / L; nx, nz = SD[q['side']]; got = []
-        for kk, a, b in bls:
-            if kk != k: continue
-            t0 = (a[0] - fx) * ux + (a[1] - fz) * uz; t1 = (b[0] - fx) * ux + (b[1] - fz) * uz; o0 = (a[0] - fx) * nx + (a[1] - fz) * nz
-            if 0 < o0 < 25 and min(t0, t1) > -1 and max(t0, t1) < L + 1: got.append((o0, a, b))
-        if got:
-            m = min(g[0] for g in got); walls += [LineString([a, b]) for o0, a, b in got if o0 < m + 0.6]; nrow += 1
-    shut += [w.buffer(0.1, cap_style=2) for w in walls]
-    SH = unary_union([g.buffer(R + 0.02, join_style=2, mitre_limit=2) for g in shut]).intersection(Z)
+    SH = unary_union([g.buffer(R + 0.02, join_style=2, mitre_limit=2) for g in shut]).intersection(Z.buffer(1.0))   # (a metre past the edge: no sliver of a building left open along it by the rounding)
     RA = {y: unary_union(v).buffer(0.03).buffer(-0.03) for y, v in raised.items() if v}
     AP = unary_union(apron) if apron else Polygon()
     def rings(g, cx, cz):
@@ -195,7 +180,7 @@ def main(osm):
     out = dict(src=__doc__.split('\n\n')[0].replace('\n', ' '), cell=CELL, R=R, ground=-0.02,
                ring=[round(v, 1) for x, z in list(Z.exterior.coords)[:-1] for v in (x, z)],
                block=dict(way=block[0], name=block[1]) if block else None, tiles=fp.hexdigest(), tile_list=[os.path.basename(f) for _, _, f in TL],
-               counts=dict(buildings=len(shut) - len(walls), closings=nrow, wall_pieces=len(walls), cells=len(cells)), cells=cells)
+               counts=dict(buildings=len(shut), open_roofs=roofs, cells=len(cells)), cells=cells)
     json.dump(out, open(os.path.join(HERE, '..', 'world', 'zone.json'), 'w'), separators=(',', ':'))
     print('zone %.0f x %.0f m, %.2f km2; bounds %s; block %s; %s' % (Z.bounds[2] - Z.bounds[0], Z.bounds[3] - Z.bounds[1], Z.area / 1e6, [round(v) for v in Z.bounds], out['block'], out['counts']))
 

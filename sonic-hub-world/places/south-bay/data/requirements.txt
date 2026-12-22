@@ -1,0 +1,7 @@
+# What the South Bay bake (world.py, walkzone.py) runs with; how: README.md, "Baking the South Bay world".
+# shapely is held to this version: main's tiles are its triangulation (GEOS 3.14.1) — 2.1.2 cuts some painted shapes
+# (the tiles' `fp`) into other triangles, and a bake is then no longer the same bytes. numpy and scipy (the heights'
+# linear programme) are the versions the world of 22/12/2026 was baked with, on Python 3.13; no other was tried.
+shapely==2.2.0
+numpy==2.5.3
+scipy==1.18.1

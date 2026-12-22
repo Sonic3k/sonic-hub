@@ -35,6 +35,8 @@ const SET = {
     edge: 0.02,                 // two steps do not meet in a hard edge: this much of the strip, to each side, leads from one to the next
     sun: 0.92, lamp: 0.55,      // so a light reaches surfaces it would hardly touch: each gives less (the sun's shadows still cut it off)
     shadow: 0.45,               // the sun's shadows, drawn crisper
+    thin: 1.5,                  // a wire (a material marked thin) is never drawn thinner than this many of the frame's pixels (at 1 a slanting wire was whole but beaded): the frame is not
+                                // multisampled, and what is thinner than a pixel is hit by some of them and missed by others — it broke into dashes
     lean: 0.25,                 // a surface turned from the sun lies in its own shadow: its shadow is read this many metres out along its normal,
                                 // so that it is so for certain (read at the surface itself, it came out lit and unlit in stripes: a carport's ceiling)
     shade: '#d8cbf3',           // the light of the sky and of the surroundings leans toward this colour (its hue only: no brighter, no darker)
@@ -140,7 +142,7 @@ export function setupLook(renderer, scene, camera) {
   let rt = null, out, gA, gA2, gB, gB2, W = 0, H = 0;
   let sun = null, steps = null, frameNo = 0, dense = 0, envH = 0;   // dense: how many times a screen pixel halves a CSS pixel
   const lamps = [], lit = [], stand = new Map(), swapped = [], size = new THREE.Vector2();
-  const env = { value: null }, envTint = { value: new THREE.Color() }, sunDir = { value: new THREE.Vector3(0, 1, 0) }, lean = { value: 0 };   // the hour's surroundings, as the stand-ins read them
+  const env = { value: null }, envTint = { value: new THREE.Color() }, sunDir = { value: new THREE.Vector3(0, 1, 0) }, lean = { value: 0 }, thin = { value: new THREE.Vector3() };   // the hour's surroundings, as the stand-ins read them
   const fills = [], kept = [], tint = new THREE.Color(1, 1, 1);          // the lights that fill the shade (sky, ambient) · their own colours · the look's lean
   const info = { calls: 0, triangles: 0, passes: 0, total: 0, targets: [] };   // the place's own draw (calls, triangles) · how many times a frame is drawn into · its calls in all · the buffers it uses
   const hdr = renderer.extensions.has('EXT_color_buffer_float') || renderer.extensions.has('EXT_color_buffer_half_float');
@@ -178,7 +180,18 @@ export function setupLook(renderer, scene, camera) {
   /* what a stand-in's program has that three's toon program has not: its picture read `uSoft` levels down its chain
      of smaller copies, and the light of the surroundings on a matt surface, read as three's own lit materials read it
      (the map is three's blurred cube laid out flat; the three numbers say how, for a map `envH` high) */
-  function program(sh, s) {
+  function program(sh, s, half = 0) {
+    if (half) {                                                                       // a wire: laid flat to the screen along its own way, as thick as it is or `thin` pixels, whichever is more
+      sh.uniforms.uThin = thin;
+      sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 wire; uniform vec3 uThin;')
+        .replace('#include <project_vertex>', `#include <project_vertex>
+  {
+    mat4 pm = projectionMatrix * modelViewMatrix; vec4 wc = pm * vec4(transformed - vec3(0.0, wire.w * ${half.toFixed(4)}, 0.0), 1.0), wd = pm * vec4(wire.xyz, 0.0);
+    vec2 on = (wd.xy * wc.w - wc.xy * wd.w) * uThin.xy; on /= max(length(on), 1e-6);
+    float px = max(uThin.z, ${half.toFixed(4)} * projectionMatrix[1][1] * uThin.y / max(wc.w, 0.05));   // (its thickness on the screen: half × the lens × the height)
+    gl_Position = wc; gl_Position.xy += vec2(-on.y, on.x) * wire.w * px / uThin.xy * wc.w;
+  }`);
+    }
     const h = envH || 1024, top = Math.log2(h) - 2;
     sh.uniforms.uSoft = s.soft; sh.uniforms.uSheen = s.sheen; sh.uniforms.uEnv = env; sh.uniforms.uEnvTint = envTint; sh.uniforms.uSunDir = sunDir; sh.uniforms.uLean = lean;
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nuniform vec3 uSunDir; uniform float uLean;')
@@ -204,8 +217,8 @@ uniform float uSoft, uSheen; uniform vec3 uEnvTint; uniform sampler2D uEnv;
       s = { mat: t, soft: { value: 0 }, sheen: { value: 0 }, seen: -1, ver: -1, sig: -1 };
       // a material with a program of its own (a plant's wind, a lit garage's daylight) keeps it: its own changes first, then the look's
       const own = m.onBeforeCompile !== THREE.Material.prototype.onBeforeCompile ? m.onBeforeCompile : null;
-      t.onBeforeCompile = own ? (sh, r) => { own.call(m, sh, r); program(sh, s); } : sh => program(sh, s);
-      t.customProgramCacheKey = own ? () => 'look' + envH + '|' + m.customProgramCacheKey() : () => 'look' + envH;
+      t.onBeforeCompile = own ? (sh, r) => { own.call(m, sh, r); program(sh, s, m.userData.thin); } : sh => program(sh, s, m.userData.thin);
+      t.customProgramCacheKey = own ? () => 'look' + envH + '|' + m.customProgramCacheKey() : () => 'look' + envH + (m.userData.thin ? 'thin' + m.userData.thin : '');
       stand.set(m, s);
     }
     const t = s.mat;
@@ -277,7 +290,7 @@ uniform float uSoft, uSheen; uniform vec3 uEnvTint; uniform sampler2D uEnv;
   function place(make, over) {
     renderer.getDrawingBufferSize(size);
     if (size.x !== W || size.y !== H) buffers(size.x, size.y);
-    renderer.setRenderTarget(rt);
+    renderer.setRenderTarget(rt); thin.value.set(size.x, size.y, P.thin);
     if (over) renderer.clearDepth(); else if (!renderer.autoClear) renderer.clear();   // (a page that clears by itself, as a place's does, clears it in render)
     swapIn(!!make);                    // what is hidden now (another year's furniture) gets its programs too; the lights are those of what is drawn
     const si = sun ? sun.intensity : 0, sr = sun ? sun.shadow.radius : 0;

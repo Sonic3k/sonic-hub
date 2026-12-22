@@ -93,8 +93,12 @@ export function setupNav(camera, dom, solids, hooks = {}, opts = {}) {
      anywhere inside the bounds) */
   let inside = opts.inside || null;                                               // (run 10: or a test of its own — the walk zone: engine/world/zone.js)
   const inArea = (x, z) => { if (inside) return inside(x, z); if (!area) return true; for (const a of area) if (inPiece(a, x, z)) return true; return false; };
+  /* (A1) in the walk zone: `turned` — solids that stand at any angle and come with the ground (engine/world/solids.js) — and
+     with them the walker finds his way ROUND what he walks into (goRound below); a place without them walks as it did */
+  let turned = opts.turned || null;
   function resolve(p) {
     for (let it = 0; it < 3; it++) {
+      if (turned) turned.push(p, feet, R);
       for (const s of around(p.x, p.z)) {
         if (!(s.y0 < feet + 1.45 && s.y1 > feet + 0.3)) continue;      // between shin and shoulder of a walker standing here
         const cx = clamp(p.x, s.x0, s.x1), cz = clamp(p.z, s.z0, s.z1), dx = p.x - cx, dz = p.z - cz, d2 = dx * dx + dz * dz;
@@ -126,27 +130,60 @@ export function setupNav(camera, dom, solids, hooks = {}, opts = {}) {
     if (r.v > 0.01) { const h = rad(heading), bx = pos.x, bz = pos.z, k = r.v * dt; move(Math.sin(h) * k, -Math.cos(h) * k); if (Math.hypot(pos.x - bx, pos.z - bz) < k * 0.5) { r.v = 0; if (target) { stall += dt; if (stall > 0.35) target = null; } } else stall = 0; }
   }
   /** (run 10) still within his radius of a solid after being pushed out of them (wedged between two: a post and his car):
-      the step is not taken */
+      the step is not taken — unless (A1) it takes him less deep than he was: put down inside something, he can walk out */
   function squeezed(p) {
+    let m = turned ? turned.depth(p.x, p.z, feet, R) : 0;
     for (const s of around(p.x, p.z)) {
       if (!(s.y0 < feet + 1.45 && s.y1 > feet + 0.3)) continue;
       const dx = Math.max(s.x0 - p.x, 0, p.x - s.x1), dz = Math.max(s.z0 - p.z, 0, p.z - s.z1);
-      if (dx * dx + dz * dz < (R - 0.002) * (R - 0.002)) return true;
+      if (dx * dx + dz * dz < R * R) m = Math.max(m, R - Math.sqrt(dx * dx + dz * dz));
     }
-    return false;
+    return m > 0.002 ? m : 0;
   }
   /** one small step; on a place with floors, a step that would climb a wall or drop off an edge is not taken */
   function stepTo(x, z) {
     const ox = pos.x, oz = pos.z;
     pos.x = x; pos.z = z; resolve(pos);
-    if (!inArea(pos.x, pos.z) || squeezed(pos)) { pos.x = ox; pos.z = oz; return false; }
+    const deep = inArea(pos.x, pos.z) ? squeezed(pos) : 9;
+    if (deep) { const nx = pos.x, nz = pos.z; pos.x = ox; pos.z = oz; if (deep === 9 || !(deep < squeezed(pos) - 1e-4)) return false; pos.x = nx; pos.z = nz; }
     if (!floorAt) return true;
     const f = floorAt(pos.x, pos.z, feet);
     if (f > feet + 0.5 || f < feet - 0.6) { pos.x = ox; pos.z = oz; return false; }
     feet = f; return true;
   }
+  /* (A1) ROUND WHAT HE WALKS INTO. Headed straight at a post, a trunk or a car's corner he would stand there with the way
+     open beside him. So where a step brings him less than half of itself on: is there, within AROUND to one side, a place
+     he can get to sideways and go on from? Then he goes that way, the nearer side first, and holds to that side until he
+     is past. None (a wall, a fence, a car's flank): he stands — or, met at a slant, slides along it. */
+  const AROUND = 1.1;
+  let side = 0, past = 0, blockedAt = null;
+  const stand = { x: 0, z: 0 };
+  /** could he stand at (x, z)? */
+  function standable(x, z) { stand.x = x; stand.z = z; if (!inArea(x, z) || squeezed(stand)) return false; if (!floorAt) return true; const f = floorAt(x, z, feet); return f <= feet + 0.5 && f >= feet - 0.6; }
+  function wayRound(ux, uz) {
+    if (blockedAt && Math.hypot(blockedAt[0] - pos.x, blockedAt[1] - pos.z) < 0.01 && blockedAt[2] * ux + blockedAt[3] * uz > 0.999) return 0;
+    const shut = [false, false];
+    for (let o = 0.04; o <= AROUND + 1e-6; o += 0.04) for (const k of side < 0 ? [1, 0] : [0, 1]) {
+      if (shut[k]) continue; const g = k ? -1 : 1, x = pos.x - uz * g * o, z = pos.z + ux * g * o;
+      if (!standable(x, z)) { shut[k] = true; continue; }
+      let on = true; for (let a = 0.1; a <= 0.61 && on; a += 0.1) on = standable(x + ux * a, z + uz * a);
+      if (on) return g;
+    }
+    blockedAt = [pos.x, pos.z, ux, uz]; return 0;
+  }
+  function goRound(sx, sz) {
+    const l = Math.hypot(sx, sz) || 1e-9, ux = sx / l, uz = sz / l, ox = pos.x, oz = pos.z;
+    const ok = stepTo(ox + sx, oz + sz), on = ok ? (pos.x - ox) * ux + (pos.z - oz) * uz : 0;
+    if (on > 0.5 * l) { if (side && (past += on) > 0.6) side = 0; return; }
+    past = 0; if (!side) side = wayRound(ux, uz);
+    if (side) { if (stepTo(pos.x - uz * side * l, pos.z + ux * side * l)) return; side = 0; }
+    if (ok) return;                                                                   // (pushed back by what he met, or along it: he has slid as far as it lets him)
+    // against what holds him by area and not by a push (a building's outline): along it, the least turn that gets him on
+    for (const a of [0.26, 0.52, 0.79, 1.05, 1.31]) { const c = Math.cos(a), s = Math.sin(a); for (const g of [1, -1]) { const k = c * l; if (stepTo(pos.x + (ux * c - uz * s * g) * k, pos.z + (uz * c + ux * s * g) * k)) return; } }
+  }
   function move(dx, dz) {
     const n = Math.max(1, Math.ceil(Math.hypot(dx, dz) / 0.06));
+    if (turned) { for (let i = 0; i < n; i++) goRound(dx / n, dz / n); return; }
     for (let i = 0; i < n; i++) {
       const sx = dx / n, sz = dz / n;
       // blocked straight on: slide along the edge, one axis at a time
@@ -291,7 +328,7 @@ export function setupNav(camera, dom, solids, hooks = {}, opts = {}) {
     /** another place to walk in (a world's one walker): its solids, and whichever of bounds, area, floor, speed, tapRange it has */
     setWorld(o = {}) {
       cancelAuto(); fly = null; file(o.solids || []); extra = o.extra || [];
-      bounds = o.bounds || WIDE; area = o.area || null; inside = o.inside || null; floorAt = o.floor || null; walk = o.speed || SPEED; tapRange = o.tapRange || 9;
+      bounds = o.bounds || WIDE; area = o.area || null; inside = o.inside || null; turned = o.turned || null; side = 0; blockedAt = null; floorAt = o.floor || null; walk = o.speed || SPEED; tapRange = o.tapRange || 9;
       settle();
     },
     /** (run 10) get on the scooter (max: its top speed, m/s) or off it (null) */
@@ -303,6 +340,10 @@ export function setupNav(camera, dom, solids, hooks = {}, opts = {}) {
     letGo() { cancelAuto(); keys.clear(); if (stick.id !== null) { stick.id = null; stick.x = stick.y = 0; stick.hold = 0; hooks.onStick && hooks.onStick(stick, false); } look.id = null; },
     /** what stands in the walker's way round a point (for a page's checks) */
     solidsNear(x, z) { return [...around(x, z)]; },
+    /** (A1) could he stand at (x, z), as the walker itself tests it */
+    standable,
+    /** (A1e) from ground at height y beside it, could he step to (x, z)? the height he stands at there, or null */
+    reach(x, z, y) { const was = feet; feet = y; const f = standable(x, z) ? (floorAt ? floorAt(x, z, y) : 0) : null; feet = was; return f; },
     getPose() { return [+pos.x.toFixed(2), +pos.y.toFixed(2), +pos.z.toFixed(2), Math.round(((heading % 360) + 360) % 360), Math.round(pitch)]; },
     startTour, stopTour: cancelAuto,
   };
