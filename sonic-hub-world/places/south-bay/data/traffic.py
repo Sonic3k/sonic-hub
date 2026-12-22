@@ -408,6 +408,11 @@ def whole(D):
     for l in legat.values(): l['j'] = D['J'][l['j']]; l['r'] = D['roads'][l['ri']]; l['pairL'] = legat.get(l['pairL']); l['pairR'] = legat.get(l['pairR'])
     return D['roads'], dict(legat=legat, junctions=D['J'])
 
+def clear(world):
+    """what of the lanes lies on a walk, a median, a building, a line of parked cars as the tiles draw them: struck out (tools/traffic-clear.mjs, which lays them as the page does)"""
+    import subprocess
+    print(subprocess.run(['node', os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', '..', 'tools', 'traffic-clear.mjs'), world], capture_output=True, text=True, check=True).stdout.strip(), flush=True)
+
 if __name__ == '__main__':
     import pickle, heights as HT
     roads, S = whole(pickle.load(open(sys.argv[1], 'rb'))); st = collections.Counter(); L = lanes(roads, S, HT.height, st); R = rows(L); n = b = 0; world = sys.argv[2]
@@ -420,4 +425,4 @@ if __name__ == '__main__':
     if ix:
         for q in ix['tiles']: q[2] = size[(q[0], q[1])]
         json.dump(ix, open(os.path.join(world, 'index.json'), 'w'), separators=(',', ':'))
-    print('%d lanes, %.0f km; %d of them in the tiles, %d kB' % (len(L), sum(l.L for l in L) / 1000, n, b // 1024), dict(st), {c: round(sum(l.L for l in L if l.cls == c) / 1000) for c in range(5)}, 'dead ends:', sum(1 for l in L if not l.next))
+    print('%d lanes, %.0f km; %d of them in the tiles, %d kB' % (len(L), sum(l.L for l in L) / 1000, n, b // 1024), dict(st), {c: round(sum(l.L for l in L if l.cls == c) / 1000) for c in range(5)}, 'dead ends:', sum(1 for l in L if not l.next)); clear(world)
