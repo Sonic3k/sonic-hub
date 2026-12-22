@@ -175,14 +175,15 @@ export function tube(b, mat, pts, r, o = {}) {
   const curve = Array.isArray(pts) ? (o.smooth ? new THREE.CatmullRomCurve3(pts.map(p => new THREE.Vector3(...p)), !!o.closed, 'centripetal') : bentPath(pts, o.bend ?? 0.03)) : pts;
   const len = curve.getLength(), seg = o.seg ?? clamp(Math.ceil(len / (o.step ?? 0.02)), 2, 160), rad = o.radial ?? (r > 0.01 ? 10 : 7);
   const g = new THREE.TubeGeometry(curve, seg, r, rad, !!o.closed);
-  if (o.r2 !== undefined) {                                                              // tapered: each ring drawn in towards its centre
+  const thin = o.taper || (o.r2 !== undefined ? t => (r + (o.r2 - r) * t) / r : () => 1), flat = o.flat ?? 1;
+  if (o.r2 !== undefined || o.taper || flat !== 1) {                                      // tapered: each ring drawn in towards its centre; a flat bar: lower than it is wide
     const p = g.attributes.position, per = rad + 1, c = new THREE.Vector3();
-    for (let k = 0; k <= seg; k++) { const t = k / seg, s = (r + (o.r2 - r) * t) / r; curve.getPointAt(Math.min(1, t), c); for (let j = 0; j < per; j++) { const i = k * per + j; p.setXYZ(i, c.x + (p.getX(i) - c.x) * s, c.y + (p.getY(i) - c.y) * s, c.z + (p.getZ(i) - c.z) * s); } }
+    for (let k = 0; k <= seg; k++) { const t = k / seg, s = thin(t); curve.getPointAt(Math.min(1, t), c); for (let j = 0; j < per; j++) { const i = k * per + j; p.setXYZ(i, c.x + (p.getX(i) - c.x) * s, c.y + (p.getY(i) - c.y) * s * flat, c.z + (p.getZ(i) - c.z) * s); } }
     g.computeVertexNormals();
   }
   if (o.caps !== false && !o.closed) {                                                   // round ends
     const a = curve.getPointAt(0), z = curve.getPointAt(1);
-    add(b, mat, new THREE.SphereGeometry(r, rad, 5).translate(a.x, a.y, a.z), o); add(b, mat, new THREE.SphereGeometry(o.r2 ?? r, rad, 5).translate(z.x, z.y, z.z), o);
+    for (const [q, t] of [[a, 0], [z, 1]]) add(b, mat, new THREE.SphereGeometry(r * thin(t), rad, 5).scale(1, flat, 1).translate(q.x, q.y, q.z), o);
   }
   return add(b, mat, g, o);
 }
@@ -207,6 +208,9 @@ export function ribbon(b, mat, pts, w, up = [0, 1, 0], o = {}) {
 /** a turned thing: a profile [[radius, height], …] spun about the upright through (x, y, z); o.sx/o.sz to squash it,
  *  o.arc [from, length] degrees for a part of a turn (a curved panel), o.rx/o.rz/o.ry to lay it down */
 export function lathe(b, mat, prof, x, y, z, o = {}) {
+  /* a solid turned from axis to axis, and a cap drawn from its middle down to its rim, show their outside whichever end the outline was begun from */
+  const n = prof.length, from = prof[0][0] < 0.002, to = prof[n - 1][0] < 0.002; let a = from && !to ? prof[n - 1][1] - prof[0][1] : 0; if (from && to) for (let i = 1; i < n; i++) a += prof[i - 1][0] * prof[i][1] - prof[i][0] * prof[i - 1][1];
+  if (a < 0) prof = prof.slice().reverse();
   const arc = o.arc ? [o.arc[0] * D, o.arc[1] * D] : [0, Math.PI * 2];
   const g = new THREE.LatheGeometry(prof.map(([r, h]) => new THREE.Vector2(Math.max(r, 1e-4), h)), o.seg ?? 24, arc[0], arc[1]);
   if (o.sx || o.sz) g.scale(o.sx ?? 1, 1, o.sz ?? 1);
