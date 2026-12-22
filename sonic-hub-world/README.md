@@ -883,13 +883,13 @@ Five things come after the page is up, from `world/` (some 4 MB; the build copie
 they are there — or if they never come — the room stands with plain stand-ins, the drawn city and the engine's own lamps:
 
 - **The cloth** (`cloth.bin`, `heap.webp`, `crease.webp`, `rumple.webp`, `seat.webp`; `linen.js`). The top sheet as he had thrown it back and the pillow behind it are rebuilt from three photographs of one
-  minute, shape and colour: `python3 data/cloth/heap.py <folder with the photographs> <cams.json>` (`heap.c`, compiled by it; under a minute), whose picture the light's packing finishes (`data/light/pack.py`: `cotton` takes the morning's
-  light off it: the fine creases stay in the picture, what is broad goes back into that morning's light; `userData.fade` in `lit.js`: at other hours the folds are drawn less, in the cotton's own colour). The other two pillows, the curtains on their rings and his washing on the rod are cloth that was let fall and pulled about in the measured room; the fitted
+  minute, shape and colour, the left pillow, a folded corner of the sheet and his towel from one of them: `python3 data/cloth/corner.py <folder with the photographs> <cams.json>`, then `heap.py` with the same (`heap.c`, compiled by it; under a minute), whose picture the light's packing finishes (`data/light/pack.py`: `cotton` takes the morning's
+  light off it: the fine creases stay in the picture, what is broad goes back into that morning's light; `userData.fade` in `lit.js`: at other hours the folds are drawn less, in the cotton's own colour). The pillow at the back, the curtains on their rings and his washing on the rod are cloth that was let fall and pulled about in the measured room; the fitted
   sheet is drawn tight over the mattress.
   `data/cloth`: `python3 scenes.py [pillows sheet curtains washing]` (`cloth.c`, compiled by it: threads as distance
   constraints in many small steps, contact with the room and with itself), then
   `python3 pack.py`. The creases on the fitted sheet and in the folding chair's seat are read off his photographs (`wrinkle.py`,
-  `seat.py`, which need them), the small folds of the pillows and the washing made up (`rumple.py`). By day nothing hangs on the rod (IMG_4537);
+  `seat.py`, which need them), the smallest folds of the pillows and the washing made up after their kind (`rumple.py`). By day nothing hangs on the rod (IMG_4537);
   towards evening and at night black shorts, a teal T-shirt and two small things do (IMG_5050, IMG_5056).
 - **The carrier bag's film** (`bag.webp`): its outline and its creases out of IMG_4538, laid by the same lines of sight on two sheets (`life.js`): `python3 data/bag/bag.py <folder with the photographs> <cams.json>`.
 - **The wardrobe's wood** (`wardrobe.webp`): its front and its side out of the first evening's pictures, each put straight by its camera, the handles and what
@@ -907,7 +907,7 @@ they are there — or if they never come — the room stands with plain stand-in
   (`userData.glass`: the television, the laptop asleep) the window itself with his picture of the city in it, the laptop also its own keys. By day the camera takes the room
   darker where the window is large in its picture, and lighter where it is not in it at all, as his telephone did (`place.js`: `expose`). In `data/light`, after any change to what
   stands in the room: `node build.mjs`, then from here `node places/avida-cebu-t2/data/light/export.mjs`, then there `python3 bake.py`
-  (`light.c`, compiled by it; some fifteen minutes on two cores; `bake.py quick` for a coarse look, `bake.py bed` when only the creases of the fitted sheet have changed, `bake.py straight` when only a lamp's or the window's own light has: two minutes) and `python3 pack.py`, then `node build.mjs` again. A material says with
+  (`light.c`, compiled by it; some fifteen minutes on two cores; `bake.py quick` for a coarse look, `bake.py bed` when only the creases of the fitted sheet have changed, `bake.py straight` when only a lamp's or the window's own light has: two minutes) and `python3 pack.py` (`flat.json`: how the morning's light on the fitted sheet differs in the photographs from what was worked out, measured by `flat.py`), then `node build.mjs` again. A material says with
   `userData.shine` how much it mirrors beside smooth plastic (`night`: at night, else no more than plastic does), with `dull` how rough it is to one who stands before it (paint: along a wall one sees the
   window lie in it), with `low` that what it mirrors is drawn out towards one (a floor), with `thin` that light comes through it from behind as from before (the bag's film, the bottle); `userData.noBake` keeps it out of the light's way. A mesh with
   `userData.near` is a skin over a flat part and has that part's light (the wardrobe's warped door). The animated look keeps

@@ -41,7 +41,7 @@ function wickerTex() {
 }
 
 function mats() {
-  const std = ({ shine, ...o }) => { const c = new THREE.MeshStandardMaterial(o); if (shine !== undefined) c.userData.shine = shine; return c; };          // (shine: lit.js)
+  const std = ({ shine, low, ...o }) => { const c = new THREE.MeshStandardMaterial(o); if (shine !== undefined) c.userData.shine = shine; if (low) c.userData.low = low; return c; };          // (shine, low: lit.js)
   const shade = new THREE.MeshBasicMaterial({ map: shadeTex(), color: '#1e140c', transparent: true, depthWrite: false, side: THREE.DoubleSide });
   shade.userData.noCast = true; shade.userData.noRecv = true; shade.userData.order = 1; shade.userData.noBake = true;
   const screens = new THREE.MeshBasicMaterial({ map: screensTex(), toneMapped: false }); screens.userData.noCast = true;
@@ -63,7 +63,7 @@ function mats() {
     laptop: M.plain('#2c2e30', 0.42, 0.2), bezel: M.plain('#141416', 0.4), blue: std({ color: '#2a4390', roughness: 0.34, side: THREE.DoubleSide }), mouseGrey: std({ color: '#2f3b52', roughness: 0.55, side: THREE.DoubleSide }), red: M.glow('#ff2a1a', 1.4),
     cable: M.plain('#232325', 0.42), leadGrey: M.plain('#8b8c90', 0.6), leadWhite: M.plain('#d9d8d3', 0.45), jackGreen: M.plain('#3fa34d', 0.5), jackRed: M.plain('#c8302c', 0.5), charger: M.plain('#3a3a3a', 0.6),
     coffee: M.plain('#b98f6c', 0.25), lid: std({ color: '#f0eee9', roughness: 0.12, transparent: true, opacity: 0.55 }), kraft: M.plain('#b48a5c', 0.9), spoon: M.plain('#f4f4f2', 0.35), tissue: std({ color: '#eeede8', roughness: 0.95, side: THREE.DoubleSide }),
-    shell: M.plain('#1f2022', 0.5), deckGrey: M.plain('#4a4e53', 0.44), well: M.plain('#1a1b1d', 0.6), key: M.plain('#1f2022', 0.4), pad: M.plain('#45494e', 0.42), pointRed: M.plain('#b3202a', 0.6), sticker: M.plain('#4d5a6c', 0.3), hinge: M.plain('#8c8f92', 0.32, 0.6), diskGrey: M.plain('#2c2f35', 0.5), diskEye: M.plain('#c4342c', 0.5), jackPale: M.plain('#8fa183', 0.5), jackOlive: M.plain('#8d8b68', 0.5), teaGreen: std({ color: '#5fae3c', roughness: 0.16 }),
+    shell: M.plain('#1f2022', 0.5), deckGrey: std({ color: '#53575d', roughness: 0.47, shine: 0.72, low: 0.35 }), well: M.plain('#33363a', 0.6), key: M.plain('#1f2022', 0.4), pad: std({ color: '#4d5157', roughness: 0.42, shine: 0.62, low: 0.35 }), pointRed: M.plain('#b3202a', 0.6), sticker: M.plain('#4d5a6c', 0.3), hinge: M.plain('#8c8f92', 0.32, 0.6), diskGrey: M.plain('#2c2f35', 0.5), diskEye: M.plain('#c4342c', 0.5), jackPale: M.plain('#8fa183', 0.5), jackOlive: M.plain('#8d8b68', 0.5), teaGreen: std({ color: '#5fae3c', roughness: 0.16 }),
     phone: M.plain('#1d1e21', 0.3, 0.4), tvFrame: M.plain('#a3a6a9', 0.4, 0.4), tvBack: M.plain('#2b2b2f', 0.5), tvGlass: (() => { const c = std({ color: '#0a0b0c', roughness: 0.06 }); c.userData.glass = true; return c; })(),
     bottle: (() => { const c = std({ color: '#eef3f6', roughness: 0.06, transparent: true, opacity: 0.54, depthWrite: false }); c.userData.clear = true; c.userData.noCast = true; c.userData.order = 2; c.userData.noBake = true; return c; })(), cap: M.plain('#2b5fc4', 0.4),
     boxBlue: M.plain('#1f2f55', 0.85), joyBlue: M.plain('#1aa6c4', 0.42), joyRed: M.plain('#e8443c', 0.42), strapRed: M.plain('#b3262a', 0.5), cordRed: M.plain('#8b1a2c', 0.55), bandRed: std({ color: '#f0432a', roughness: 0.9, shine: 0.1 }), leaflet: M.plain('#b9827a', 0.6), paper: M.plain('#e8ebee', 0.85), paperBlue: M.plain('#7f9fc6', 0.85), foil: M.plain('#aab0b2', 0.3, 0.4),

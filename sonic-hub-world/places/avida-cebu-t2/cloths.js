@@ -93,17 +93,18 @@ export function cloths() {
 export function clothMats(t) {
   /* through: how much of the light on its back comes through a cloth (lit.js); cotton some, a lined curtain or a towel next to none */
   const std = o => new THREE.MeshStandardMaterial(o), n = s => new THREE.Vector2(s, s), both = THREE.DoubleSide, thick = (m, k) => { m.userData.through = k; return m; }, gloss = (m, k) => { m.userData.shine = k; return m; };          // (gloss: lit.js)
+  const day = (m, ...k) => { m.userData.day = k; return m; };          // (how much lighter by day than under the lamps, red, green, blue: IMG_4538, IMG_4539 beside IMG_4521, IMG_4527 · lit.js)
   const thin = m => { m.userData.clear = true; return m; };          // (lit from behind as from before: lit.js)
   const clear = o => { const m = std({ transparent: true, depthWrite: false, side: both, normalMap: t.crackleN, ...o }); m.userData.noCast = true; m.userData.order = 2; m.userData.noBake = true; return m; };
   return {
     sheet: std({ map: t.sheet, normalMap: t.sheetN, normalScale: n(1.1), roughness: 0.82, side: both }),
     tucks: std({ map: t.tucks, normalMap: t.tucksN, normalScale: n(1.3), roughness: 0.85, side: both }),
-    brick: std({ map: t.brickC, normalMap: t.brickN, normalScale: n(0.5), roughness: 0.55 }), channel: gloss(std({ map: t.chanC, normalMap: t.chanN, normalScale: n(0.55), roughness: 0.42 }), 4),
+    brick: day(std({ map: t.brickC, normalMap: t.brickN, normalScale: n(0.27), roughness: 0.5 }), 1.4, 1.25, 1.05), channel: day(gloss(std({ map: t.chanC, normalMap: t.chanN, normalScale: n(0.55), roughness: 0.42 }), 4), 1.1, 1.15, 1.3),
     curtain: thick(std({ map: t.curtain, normalMap: t.curtainN, normalScale: n(0.22), roughness: 0.72, side: both }), 0.006), seam: std({ color: '#93866b', roughness: 0.8 }), eyelet: std({ color: '#c6c8ca', roughness: 0.24, metalness: 0.85 }), hole: std({ color: '#2b251d', roughness: 0.95, side: both }),
     navy: std({ color: '#2c343e', normalMap: t.weaveN, normalScale: n(0.5), roughness: 0.78 }),
     pack: std({ color: '#4b4b50', normalMap: t.weaveN, normalScale: n(0.5), roughness: 0.8 }), packB: std({ color: '#424d50', normalMap: t.weaveN, normalScale: n(0.5), roughness: 0.78 }), nylonBlack: std({ color: '#25313a', normalMap: t.weaveN, normalScale: n(0.45), roughness: 0.72 }),
     knit: std({ color: '#2b2c30', normalMap: t.knitN, normalScale: n(0.7), roughness: 0.92 }),
-    vinyl: std({ map: t.vinylC, normalMap: t.pebbleN, normalScale: n(0.5), roughness: 0.36 }), vinylSeat: gloss(std({ map: t.vinylC, normalMap: t.seatN, normalScale: n(0.8), roughness: 0.27 }), 0.6), vinylBack: gloss(std({ color: '#ffffff', map: t.vinylBackC, normalMap: t.pebbleN, normalScale: n(0.3), roughness: 0.32 }), 5),          // (backs shine where many backs have leant: IMG_4539)
+    vinyl: std({ map: t.vinylC, normalMap: t.pebbleN, normalScale: n(0.5), roughness: 0.36 }), vinylSeat: gloss(std({ map: t.vinylC, normalMap: t.seatN, normalScale: n(0.8), roughness: 0.27 }), 0.6), vinylBack: day(gloss(std({ color: '#ffffff', map: t.vinylBackC, normalMap: t.pebbleN, normalScale: n(0.3), roughness: 0.32 }), 5), 3.4, 3.3, 3.2),          // (backs shine where many backs have leant: IMG_4539)
     terry: thick(std({ color: '#f5e3d8', normalMap: t.terryN, normalScale: n(1), roughness: 0.98, side: both }), 0.02),
     film: clear({ color: '#f6f8f8', roughness: 0.14, opacity: 0.075, normalScale: n(1.5) }), bagBand: std({ color: '#1f1e25', normalMap: t.weaveN, normalScale: n(0.4), roughness: 0.8 }), bagMilk: thin(clear({ color: '#fbfcff', roughness: 0.32, opacity: 0.4, normalMap: null })), blueBag: clear({ color: '#d6e2ea', roughness: 0.1, opacity: 0.26, normalScale: n(2) }),
   };
