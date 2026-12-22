@@ -195,7 +195,10 @@ def pack():
     q[J0 + 1:, I0 + 1:] = np.nan; q[:nv - J0, I0 + 1:] = np.nan; Pk.put('over', q); Pk.head['over']['hem'] = int(round(TUCKS / H))
     for name, p, j in (('foot', foot, J0), ('foot_far', far, 0)): Pk.put(name, p); Pk.head[name].update(at0=[I0, j], fine=4)
     for name in ('stacks', 'pair'):
-        s = load(name)
+        s = {k: np.array(v) for k, v in load(name).items()}
+        for k in [k[:-3] for k in s if k.endswith('_top')]:          # (the two faces meet in their seams — the solver keeps them a cloth's thickness apart, and one would see in between them — and part only at the case's open end)
+            t, u = s[k + 'top'], s[k + 'bot']
+            for e in (np.s_[0, :], np.s_[-1, :], np.s_[:, 0]): t[e] = u[e] = (t[e] + u[e]) / 2
         for k in sorted(s):
             if k not in ('hem', 'h'): Pk.put(k, s[k].astype(np.float64)); Pk.head[k].update(hem=int(s['hem']), h=float(s['h']))
     js = json.dumps(dict(step=Pk.STEP, sheets=Pk.head), separators=(',', ':')).encode(); z = zlib.compress(b''.join(Pk.body), 9)
