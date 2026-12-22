@@ -36,6 +36,7 @@ import { setupCabin } from './camry.js';
 import { setupHeadUnit } from './headunit.js';
 import { setupFoot } from './foot.js';
 import { makeZones } from './zone.js';
+import { makeTraffic } from './traffic.js';
 import { setupPanel } from './panel.js';
 import { ATLAS, withBaked, walkRects, place as placeOf, placesOf, activeAt, waysAt, wayOfKind, insideOpen, standable, headingToA, km, yearOf, yearsOf, firstDay, whenOf, atOf, dayForYear, startOf, sayWhen } from '../atlas.js';
 import { TAP_MS, heldMs } from '../nav.js';
@@ -106,7 +107,7 @@ async function start(world) {
   /* ── the sites: the places built by hand, each in its own group ── */
   const lampMats = [], lampCache = new Map();
   const hourOf = h => { const hs = [...meta.hours].sort((a, b) => (a.from ?? 0) - (b.from ?? 0)); let pick = hs[hs.length - 1]; for (const x of hs) if (h >= (x.from ?? 0)) pick = x; return pick.id; };
-  const hourId = { v: askedAt ? hourOf(askedAt.hour) : (world.start && world.start.hour) || meta.hours[0].id };
+  let night = false; const hourId = { v: askedAt ? hourOf(askedAt.hour) : (world.start && world.start.hour) || meta.hours[0].id };
   const sites = world.sites.map(s => {
     const group = new THREE.Group(); group.name = 'site ' + s.id; scene.add(group);
     const shared = { solids: [] };
@@ -121,6 +122,29 @@ async function start(world) {
   const light = setupLight(renderer, scene, world.light);
   const tiles = setupTiles(scene, { base: base + 'tiles/', index, zoneTiles: zones ? zones.tileKeys : [], ...world.paving(), onError: (k, e) => console.warn('tile', k, e) });
   const look = setupLook(renderer, scene, camera);                               // another way of drawing the same world (engine/look.js; README: Looks)
+
+  /* (A3) the other cars, where the world's tiles hold its lanes (traffic.js drives them, fleet.js draws them). They keep clear of him:
+     his car, moving or parked, and he on foot or on the scooter; and his own car keeps clear of them */
+  const traffic = world.traffic ? makeTraffic({ tile: index.tile }) : null, T_ = { eye: null, fresh: 0, look: -1, foot: null };
+  /** his car's way from here: [[x, z, heading, metres ahead of its middle], …] */
+  function hisWay() {
+    const R = drive.route; if (!R || !running || st.phase !== 'driving') return []; const out = [], most = Math.min(120, 24 + st.v * 3 + st.v * st.v / 3), nx = -Math.sin(st.heading), nz = Math.cos(st.heading); let i = 0, j = R.n - 1; while (i < j) { const m = (i + j) >> 1; if (R.s[m] < st.s) i = m + 1; else j = m; }
+    for (let d = 0, k = i; k < R.n; k++) { d = R.s[k] - st.s; if (d > most) break; if (out.length && d - out[out.length - 1][3] < 1) continue; const off = st.lat * Math.max(0, 1 - d / 30); out.push([R.x[k] + Math.cos(R.hd[k]) * 1.3875 + nx * off, R.z[k] + Math.sin(R.hd[k]) * 1.3875 + nz * off, R.hd[k], d]); }
+    return out;
+  }
+  function others(dt) {
+    if (clock - T_.look > 0.4 || T_.look > clock) { T_.look = clock; const now = new Set(); T_.came = new Set(); for (const [key, i, j, tr] of tiles.lanes()) { now.add(key); if (!traffic.has(key)) { traffic.addTile(key, i, j, tr); T_.came.add(key); } } for (const key of traffic.keys()) if (!now.has(key)) traffic.dropTile(key); } else T_.came = null;
+    const jumped = !T_.eye || Math.hypot(eyeWorld.x - T_.eye[0], eyeWorld.z - T_.eye[1]) > 60; T_.eye = [eyeWorld.x, eyeWorld.z]; if (jumped) T_.fresh = clock;
+    const cam = walker.mode === 'foot' ? walker.cam : camera, half = Math.atan(Math.tan(cam.fov * Math.PI / 360) * cam.aspect) + 0.2, dl = Math.hypot(dirWorld.x, dirWorld.z) || 1, him = [], way = walker.mode ? [] : hisWay();
+    if (!walker.mode) him.push({ x: st.x, z: st.z, y: st.y, a: st.heading, v: st.v, half: 2.42, wide: 1.83, ahead: way.filter(p => p[3] > 2 && p[3] < Math.min(st.v * 5 + 6, (st.room ?? 1e9) + 1)).map(p => [p[0], p[1], Math.max(0, p[3] - 2.42) / Math.max(1.5, st.v)]) });
+    else {
+      if (myCar.visible) him.push({ x: myCar.position.x, z: myCar.position.z, y: myCar.position.y, a: -myCar.rotation.y, v: 0, half: 2.42, wide: 1.83 });
+      const f = walker.state(); if (f) { const w = T_.foot, vx = w && dt > 0 ? (f.x - w[0]) / dt : 0, vz = w && dt > 0 ? (f.z - w[1]) / dt : 0, v = Math.hypot(vx, vz); T_.foot = [f.x, f.z]; him.push({ x: f.x, z: f.z, y: f.feet, a: Math.atan2(vz, vx), v: v < 14 ? v : 0, half: 0.3, wide: 0.6, foot: true, ahead: v > 0.3 && v < 14 ? [0.5, 1, 1.5, 2].map(t => [f.x + vx * t, f.z + vz * t, t]) : [] }); }
+    }
+    traffic.step(dt, clock, { him, eye: { x: eyeWorld.x, z: eyeWorld.z, dx: dirWorld.x / dl, dz: dirWorld.z / dl, cos: over || free ? -2 : Math.cos(Math.min(Math.PI, half)) }, hour: hourId.v, came: clock - T_.fresh < 15 ? T_.came : null }, jumped);
+    input.lead = way.length ? traffic.aheadOf(way, st.v, 2.42, 1.83, st.y) : null;
+    tiles.fleet.drive(traffic.cars, eyeWorld, night, clock);
+  }
 
   /* ── the car, its cabin, the screen ── */
   const drive = setupDrive(), st = drive.state;
@@ -170,7 +194,7 @@ async function start(world) {
   const walker = setupFoot({
     renderer, canvas, scene, sites, interiors: world.interiors || [], car: myCar, el: $, hours: meta.hours, zone: zones, solids: tiles.solids,
     nameOf: s => { const p = placesOf(REG.id).find(q => q.site === s.id) || placesOf(REG.id).find(q => q.spots.some(k => s.walk.area.some(a => Array.isArray(a) && k.foot[0] >= a[0] && k.foot[0] <= a[2] && k.foot[1] >= a[1] && k.foot[1] <= a[3]))); return p ? p.short : null; },   /* (A2e: the atlas's name for the place a site belongs to) */
-    scooter: () => wayOfKind(REG.id, when, 'scooter'),
+    scooter: () => wayOfKind(REG.id, when, 'scooter'), others: traffic ? (x, z) => traffic.cars.filter(c => Math.hypot(c.x - x, c.z - z) < 16) : null,
     hour: () => hourId.v, year: () => year(), doorOpen: it => insideOpen(it, when), fade: fadeThen, getIn: () => getIn(), worldHour: () => worldHour(),
     onMode(m) { if (m === 'inside') { $('arrive').classList.remove('on'); here = (walker.it && walker.it.of) || here; } setView(m); woke = performance.now(); panel.refresh(); },
   });
@@ -340,7 +364,7 @@ async function start(world) {
     const id = hourId.v; light.setHour(id); const lit = light.lit(id);
     for (const m of lampMats) m.emissiveIntensity = lit ? m.userData.lamp.k : m.userData.lamp.day;
     for (const s of sites) if (s.live.setHour) s.live.setHour(id);
-    tiles.setNight(lit); beams.intensity = lit ? 260 : 0; cabin.setEnv(scene.environment, scene.environmentIntensity);
+    night = lit; tiles.setNight(lit); beams.intensity = lit ? 260 : 0; cabin.setEnv(scene.environment, scene.environmentIntensity);
     renderer.shadowMap.needsUpdate = true;
   }
 
@@ -457,7 +481,7 @@ async function start(world) {
     cabin.update(st, dt, sunCar, hr, held);
     if (walker.mode === 'foot') { walker.update(dt, clock); if (zones) zones.near(eyeWorld.x, eyeWorld.z, 300); }   // (a zone's ground is fetched when he is on foot by it: a drive past asks for none)
     pose(dt);
-    tiles.update(eyeWorld.x, eyeWorld.z, clock);
+    tiles.update(eyeWorld.x, eyeWorld.z, clock); if (traffic) others(dt);
     for (const sI of sites) {
       const d = Math.hypot(eyeWorld.x - sI.at[0], eyeWorld.z - sI.at[1]); sI.group.visible = d < sI.reach;
       if (sI.near) { const on = Math.hypot(eyeWorld.x - sI.near.at[0], eyeWorld.z - sI.near.at[1]) < sI.near.reach; if (on !== sI.fineOn) { sI.fineOn = on; for (const c of sI.fine) c.visible = on; renderer.shadowMap.needsUpdate = true; } }
@@ -537,7 +561,7 @@ async function start(world) {
     /** put the car this far along its route, standing still */
     at: s => { st.s = Math.max(0, Math.min(drive.route.length, s)); st.v = 0; drive.update(1e-6, clock, input); pose(0); },
     car: () => ({ ...st }), eye: () => [eyeWorld.x, eyeWorld.y, eyeWorld.z], clock: () => clock,
-    settled: (reach = 1) => tiles.settled(eyeWorld.x, eyeWorld.z, reach), settledWithin: (r = LIFT_NEAR) => tiles.settledWithin(eyeWorld.x, eyeWorld.z, r), tiles: () => tiles.stats(),
+    traffic: () => traffic, lead: () => input.lead || null, settled: (reach = 1) => tiles.settled(eyeWorld.x, eyeWorld.z, reach), settledWithin: (r = LIFT_NEAR) => tiles.settledWithin(eyeWorld.x, eyeWorld.z, r), tiles: () => tiles.stats(),
     info: () => ({ calls: renderer.info.render.calls, tris: renderer.info.render.triangles, dpr, geoms: renderer.info.memory.geometries, tex: renderer.info.memory.textures, programs: renderer.info.programs.length, exposure: renderer.toneMappingExposure }),
     /** the look: setLook(id) at once (as a page opened with ?look= does), lookId(); lookCost() what the last frame drawn in it had —
         { calls, tris: the world's (and cabin's) own draw, passes: times the frame was drawn into, total: its calls in all, targets: [w, h] each } */

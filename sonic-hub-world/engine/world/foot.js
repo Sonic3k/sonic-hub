@@ -113,6 +113,8 @@ export function setupFoot(o) {
     for (const t of [-1.5, -0.75, 0, 0.75, 1.5]) { const x = car.position.x + c * t, z = car.position.z + s * t; list.push({ x0: x - hw, x1: x + hw, z0: z - hw, z1: z + hw, y0: car.position.y, y1: car.position.y + 1.45, car: true }); }
     return list;
   }
+  /** (A3) another car as he meets it, the same way: { x, z, y, a, half, wide } */
+  const boxes = c => { const l = [], h = c.wide / 2, n = 5, r = c.half - h; for (let k = 0; k < n; k++) { const t = -r + 2 * r * k / (n - 1), x = c.x + Math.cos(c.a) * t, z = c.z + Math.sin(c.a) * t; l.push({ x0: x - h, x1: x + h, z0: z - h, z1: z + h, y0: c.y, y1: c.y + 1.5, car: true }); } return l; };
   /** the site he may walk round at (x, z) — also when he stands just beside its area — and the point to stand at */
   function walkAt(x, z) {
     let best = null;
@@ -305,6 +307,7 @@ export function setupFoot(o) {
   function update(dt, clock = 0) {
     if (!mode) return;
     const bx = nav.pos.x, bz = nav.pos.z;
+    if (mode === 'foot' && out.walk && o.others) { const near = o.others(nav.pos.x, nav.pos.z); if (near.length || out.met) nav.setExtra([...carSolids(), ...near.flatMap(boxes)]); out.met = near.length; }   // (A3: a moving car is as solid as one that stands)
     nav.update(dt); cam.updateMatrixWorld();
     if (Math.hypot(nav.pos.x - bx, nav.pos.z - bz) > 1e-4) { lastMove = performance.now(); if (cardId) closeCard(); }   // a card is read standing: it closes when he walks on
     if (mark.material.opacity > 0) { mark.material.opacity = Math.max(0, mark.material.opacity - dt * 1.3); mark.visible = mark.material.opacity > 0; }

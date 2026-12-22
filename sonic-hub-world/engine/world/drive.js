@@ -21,6 +21,9 @@ function stopRoom(v, a, A) {
   if (v1 <= 0) { let t = 0, x = 0, u = v, q = a; while (u > 0 && t < 5) { x += u * 0.01; u += q * 0.01; q = Math.max(-A, q - J_BRAKE * 0.01); t += 0.01; } return x; }
   return v * tr + a * tr * tr / 2 - J_BRAKE * tr * tr * tr / 6 + v1 * v1 / (2 * A);
 }
+/** (A3) the most he drives behind a car g metres before his bumper that goes at u: he stops 2.1 m from it, follows 1.4 s behind it,
+    and slows for it as he slows for a line */
+const behind = ({ g, v: u }, v) => { const room = g - 2.1; return room <= 0.02 ? Math.max(0, Math.min(u, v) - 0.6 - (room < 0 ? 0.6 : 0)) : Math.min(Math.sqrt(u * u + 2 * A_EASE * 0.9 * room), Math.max(0, u + (room - 1.4 * u) / 1.6 + (u < 1 ? 0.25 : 0))); };
 const OPEN = 120;                                 // m: a rise in the speed the foot can reach that is narrower than this is not taken (gas, then brake again)
 
 /** route: what routes.json holds for one route → the same, ready for use */
@@ -148,9 +151,10 @@ export function setupDrive() {
           }
           if (d > -NOSE && c.at < stopAt) { stopAt = c.at; why = 'red'; }   // (not yet over the line: it stays behind it)
         }
-        const room = stopAt - st.s, free = want;
+        const room = stopAt - st.s, free = want; st.room = why === 'end' || why === 'red' || why === 'stop' || why === 'gate' ? room : 1e9;
         if (room < 160) want = Math.min(want, Math.sqrt(Math.max(0, 2 * A_EASE * 0.92 * Math.max(0, room - 0.35))));
         want = Math.max(want, floor);
+        if (input.lead) want = Math.min(want, behind(input.lead, st.v));                // (A3: another car in the way: its distance and its speed)
         // let go below the profile (it stood, or the line ahead held it down and now does not): the profile from here
         const holding = want < free - 0.3 || st.v < 0.05;
         if (held && !holding && st.v < free - 0.5) hold = holdFrom(st.s, st.v);
@@ -174,6 +178,7 @@ export function setupDrive() {
         const a = gas * (2.4 - st.v * 0.045) - brake * 5.2 - (0.12 + st.v * 0.012) - (gas || st.v > 0.4 ? 0 : 2);
         st.acc += (a - st.acc) * Math.min(1, dt * 6); st.v = Math.max(0, Math.min(31, st.v + st.acc * dt));
         const reach = 0.34 / (1 + st.v * 0.07), aim = (input.steer || 0) * reach;       // how far the nose may swing off the lane's own line
+        if (input.lead) { const most = Math.sqrt(2 * 6.5 * Math.max(0, input.lead.g - 0.8)) + input.lead.v; if (st.v > most) { st.v = Math.max(most, st.v - 7.5 * dt); st.acc = Math.min(st.acc, -4); } if (input.lead.g < 0.5) st.v = Math.min(st.v, input.lead.v); }   // (A3: with his own foot on it: the car brakes itself before it would touch another)
         st.dev += (aim - st.dev) * Math.min(1, dt * 3.2);
         st.lat += st.v * Math.sin(st.dev) * dt;
         const lo = at(R.lo, f), hi = at(R.hi, f);
