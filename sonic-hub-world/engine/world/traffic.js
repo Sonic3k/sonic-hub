@@ -178,7 +178,7 @@ export function makeTraffic(o = {}) {
       while (s > c.way[k].len) { s -= c.way[k].len; if (++k >= c.way.length) return best; } at(c.way[k], s, p2); const away = off_(bb, p2.x, p2.z); if (away > 5) { const j = Math.floor(away) - 4; d += j; s += j; continue; }   // (nowhere near him: on by so much at once)
       const ax = Math.cos(p2.a), az = Math.sin(p2.a), side = c.wide / 2 + (him.foot ? 0.55 : still ? 0.12 : 0.3);
       for (const [x, z, r] of C) { const along = (x - p2.x) * ax + (z - p2.z) * az, off = Math.abs(-(x - p2.x) * az + (z - p2.z) * ax + 0); if (Math.abs(along) < 0.8 && off < side + r) { if (d < c.half - 1 && along < 0) continue; const u = him.v * Math.max(0, Math.cos(him.a - p2.a)); return { g: d + along - r - c.half, u }; } }
-      if (d > c.half && !(with_ && along0 < 0)) for (const [x, z, t] of (c.stood > 2 && him.v < 0.2 ? null : him.ahead) || []) {                      // where he will be: whoever is there first goes
+      if (d > c.half && !(with_ && along0 < 0)) for (const [x, z, t] of (him.v < 0.3 && (c.stood > 2 || c.first > time) ? (c.first = Math.max(c.first || 0, time + 3), null) : him.ahead) || []) {                      // where he will be: whoever is there first goes
         if ((x - p2.x) ** 2 + (z - p2.z) ** 2 > (side + him.wide / 2) ** 2) continue; const mine = (d - c.half) / Math.max(1.5, c.v); if (with_) return { g: Math.max(2.5, along0 - c.half - him.half), u: him.v, soft: true };   // (he will come into its lane: it falls back behind him now)
         if (t <= mine + 0.6 && t > mine - 3.2) { if (!best) { const u = him.v * Math.max(0, Math.cos(him.a - p2.a)); best = { g: d - 2.4 - c.half - him.half, u }; } break; }
       }
