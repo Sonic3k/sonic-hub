@@ -71,11 +71,12 @@ export function mats() {
   /* dull: how rough it is to one who stands before it (its roughness is what one sees along it); shine: how much of what is round it a surface mirrors, beside what smooth plastic would (lit.js); a painted wall has only a trace of gloss
      over its plaster (IMG_4538: the window lies in the right wall as one soft patch, its edges still there), a ceiling none */
   const std = ({ shine = 1, dull = 0, ...o }) => { const c = new THREE.MeshStandardMaterial(o); if (shine !== 1) c.userData.shine = shine; if (dull) c.userData.dull = dull; return c; }, n = s => new THREE.Vector2(s, s);
-  /* plaster under a roller: small soft bumps · 0.5 m */
+  /* plaster under a roller: bumps of a few millimetres, wider than high, and the long faint tracks of the roller, which draw the window's gleam out in streaks (IMG_4538 at its right edge) · 0.36 m */
   const peel = normalTex(512, (g, w, h) => {
     const R = rng(9);
-    for (let i = 0; i < 3600; i++) { const x = R() * w, y = R() * h, r = 1.6 + R() * 3.4; g.fillStyle = `rgba(${R() < 0.5 ? '255,255,255' : '0,0,0'},${(0.1 + R() * 0.22).toFixed(2)})`; for (const dx of [0, w, -w]) for (const dy of [0, h, -h]) { if (x + dx < -8 || x + dx > w + 8 || y + dy < -8 || y + dy > h + 8) continue; g.beginPath(); g.ellipse(x + dx, y + dy, r * 1.5, r, R() * 3, 0, 7); g.fill(); } }
-  }, 1.5, { blur: 2 });
+    for (let i = 0; i < 46; i++) { const x = R() * w, y = R() * h, a = 7 + R() * 13, l = 110 + R() * 190, c = R() < 0.5 ? '255,255,255' : '0,0,0', s = 0.12 + R() * 0.2; for (const dx of [0, w, -w]) for (const dy of [0, h, -h]) { g.save(); g.translate(x + dx, y + dy); g.scale(a, l); const q = g.createRadialGradient(0, 0, 0, 0, 0, 1); q.addColorStop(0, `rgba(${c},${s.toFixed(2)})`); q.addColorStop(1, `rgba(${c},0)`); g.fillStyle = q; g.fillRect(-1, -1, 2, 2); g.restore(); } }
+    for (let i = 0; i < 15000; i++) { const x = R() * w, y = R() * h, r = 0.7 + R() * 1.1; const tilt = (R() - 0.5) * 0.7; g.fillStyle = `rgba(${R() < 0.5 ? '255,255,255' : '0,0,0'},${(0.1 + R() * 0.22).toFixed(2)})`; for (const dx of [0, w, -w]) for (const dy of [0, h, -h]) { if (x + dx < -8 || x + dx > w + 8 || y + dy < -8 || y + dy > h + 8) continue; g.beginPath(); g.ellipse(x + dx, y + dy, r * 2, r, tilt, 0, 7); g.fill(); } }
+  }, 1.5, { blur: 1 }); peel.repeat.set(1.4, 1.4);
   const floor = std({ map: vinylTex(), vertexColors: true, roughness: 0.4, shine: 1.25 }); floor.userData.low = 0.5;
   return named({
     wall: std({ color: '#d8d0bf', roughness: 0.18, dull: 0.6, shine: 0.32, normalMap: peel, normalScale: n(0.18) }), ceil: std({ color: '#e5e2d9', roughness: 0.95, shine: 0 }), matt: std({ color: '#dad3c6', roughness: 0.6, shine: 0, normalMap: peel, normalScale: n(0.26) }), floor, under: M.plain('#8a7a60', 0.9),
@@ -192,8 +193,8 @@ function buildWindow(b, m) {
   const f = WIN.frame, fl = 0.022, ft = 0.018, z0 = -0.135, z1 = -0.05, mx = WIN.mid, ty = WIN.transom, r = 0.004;          // (of the frame a hand's breadth shows below and on the right, a finger's on the left and at its head)
   const fr = (x0, y0, x1, y1, a = z0, c = z1) => rbox(b, m.frame, x0, y0, a, x1, y1, c, r, { seg: 1 });
   fr(WIN.x0, WIN.y0, WIN.x1, WIN.y0 + f); fr(WIN.x0, WIN.y1 - ft, WIN.x1, WIN.y1);
-  fr(WIN.x0, WIN.y0, WIN.x0 + fl, WIN.y1); fr(WIN.x1 - f, WIN.y0, WIN.x1, WIN.y1);
-  fr(mx - 0.028, ty, mx + 0.028, WIN.y1); fr(WIN.x0, ty - 0.036, WIN.x1, ty + 0.036);
+  const up = z1 - 0.0008; fr(WIN.x0, WIN.y0, WIN.x0 + fl, WIN.y1, z0, up); fr(WIN.x1 - f, WIN.y0, WIN.x1, WIN.y1, z0, up);          // (the upright bars a hair behind the level ones: where two cross only one is seen)
+  fr(mx - 0.028, ty, mx + 0.028, WIN.y1, z0, up); fr(WIN.x0, ty - 0.036, WIN.x1, ty + 0.036);
   /* the opening light's sash, proud of the frame, a dark gap round it, its latch on the right */
   const s = 0.031, x0 = WIN.x0 + fl + 0.003, x1 = mx - 0.03, y0 = ty + 0.039, y1 = WIN.y1 - ft - 0.003, a = -0.09, c = z1 + 0.012;
   for (const q of [[WIN.x0 + fl, ty + 0.036, x0 + 0.002, WIN.y1 - ft], [x1 - 0.002, ty + 0.036, mx - 0.028, WIN.y1 - ft], [WIN.x0 + fl, ty + 0.036, mx - 0.028, y0 + 0.002], [WIN.x0 + fl, y1 - 0.002, mx - 0.028, WIN.y1 - ft]]) b.box(m.frameDark, q[0], q[1], -0.105, q[2], q[3], -0.065, { cast: false });

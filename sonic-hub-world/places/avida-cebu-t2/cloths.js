@@ -93,6 +93,7 @@ export function cloths() {
 export function clothMats(t) {
   /* through: how much of the light on its back comes through a cloth (lit.js); cotton some, a lined curtain or a towel next to none */
   const std = o => new THREE.MeshStandardMaterial(o), n = s => new THREE.Vector2(s, s), both = THREE.DoubleSide, thick = (m, k) => { m.userData.through = k; return m; }, gloss = (m, k) => { m.userData.shine = k; return m; };          // (gloss: lit.js)
+  const thin = m => { m.userData.thin = true; return m; };          // (lit from behind as from before: lit.js)
   const clear = o => { const m = std({ transparent: true, depthWrite: false, side: both, normalMap: t.crackleN, ...o }); m.userData.noCast = true; m.userData.order = 2; m.userData.noBake = true; return m; };
   return {
     sheet: std({ map: t.sheet, normalMap: t.sheetN, normalScale: n(1.1), roughness: 0.82, side: both }),
@@ -104,7 +105,7 @@ export function clothMats(t) {
     knit: std({ color: '#2b2c30', normalMap: t.knitN, normalScale: n(0.7), roughness: 0.92 }),
     vinyl: std({ map: t.vinylC, normalMap: t.pebbleN, normalScale: n(0.5), roughness: 0.36 }), vinylSeat: gloss(std({ map: t.vinylC, normalMap: t.seatN, normalScale: n(0.8), roughness: 0.27 }), 0.6), vinylBack: gloss(std({ color: '#ffffff', map: t.vinylBackC, normalMap: t.pebbleN, normalScale: n(0.3), roughness: 0.32 }), 5),          // (backs shine where many backs have leant: IMG_4539)
     terry: thick(std({ color: '#f3ebe4', normalMap: t.terryN, normalScale: n(1), roughness: 0.98, side: both }), 0.02),
-    film: clear({ color: '#f6f8f8', roughness: 0.14, opacity: 0.075, normalScale: n(1.5) }), bagBand: std({ color: '#1f1e25', normalMap: t.weaveN, normalScale: n(0.4), roughness: 0.8 }), bagMilk: clear({ color: '#f4f5f8', roughness: 0.3, opacity: 0.4, normalScale: n(1.3) }), blueBag: clear({ color: '#d6e2ea', roughness: 0.1, opacity: 0.26, normalScale: n(2) }),
+    film: clear({ color: '#f6f8f8', roughness: 0.14, opacity: 0.075, normalScale: n(1.5) }), bagBand: std({ color: '#1f1e25', normalMap: t.weaveN, normalScale: n(0.4), roughness: 0.8 }), bagMilk: thin(clear({ color: '#fbfcff', roughness: 0.32, opacity: 0.4, normalMap: null })), blueBag: clear({ color: '#d6e2ea', roughness: 0.1, opacity: 0.26, normalScale: n(2) }),
   };
 }
 
@@ -136,6 +137,6 @@ export function washingMats(folds) {
     const R = rng(seed); for (const c of blots) for (let i = 0; i < 9; i++) { const x = R() * 224, y = R() * 128; g.fillStyle = c; g.beginPath(); for (let k = 0; k < 9; k++) { const a = k / 9 * 6.283, r = 5 + 9 * Math.abs(Math.sin(i * 7.1 + k * 2.3 + x)); g.lineTo(x + Math.cos(a) * r * 1.5, y + Math.sin(a) * r); } g.fill(); }
     g.fillStyle = 'rgba(0,0,0,0.35)'; g.fillRect(0, 0, 224, Y(0.032)); seam([[-0.19, 0.033], [0.19, 0.033]], 'rgba(0,0,0,0.6)', thread); g.fillStyle = thread; g.fillRect(0, 124, 224, 1.5); g.fillStyle = 'rgba(0,0,0,0.25)'; g.fillRect(0, 118, 224, 1);
   }, seed);
-  return { tee: [make(tee(true), 0.2, 1.25, 0.42), make(tee(false), 0.2, 1.25, 0.42)], shorts: [make(shorts(true), 0.01, 0.8, 0.3, { roughness: 0.86 }), make(shorts(false), 0.01, 0.8, 0.3, { roughness: 0.86 })],
+  return { tee: [make(tee(true), 0.2, 1.25, 0.24), make(tee(false), 0.2, 1.25, 0.24)], shorts: [make(shorts(true), 0.01, 0.8, 0.1, { roughness: 0.86 }), make(shorts(false), 0.01, 0.8, 0.1, { roughness: 0.86 })],
     a: [small('#483c35', ['#2d2824', '#5e5248', '#39312c', '#6b5f52'], 'rgba(168,156,140,0.7)', 52)].flatMap(t => { const c = make(t, 0.08, 0.7, 0.3); return [c, c]; }), b: [small('#151518', [], 'rgba(120,120,126,0.6)', 53)].flatMap(t => { const c = make(t, 0.02, 0.6, 0.3); return [c, c]; }) };
 }

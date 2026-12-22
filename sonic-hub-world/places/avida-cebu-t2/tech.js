@@ -42,7 +42,7 @@ export function printsTex() {
       g.lineCap = 'round';
       /* (scrollwork the width of a thumb: olive discs and leaves printed thin, dark spirals drawn in them; thickest in the far right corner, a second lot below it) */
       const spot = () => { if (R() < 0.68) return [w * (0.6 + 0.38 * Math.pow(R(), 0.8)), h * 0.42 * Math.pow(R(), 1.1)]; const a = R() * 6.28, r = Math.sqrt(R()); return [w * (0.71 + 0.13 * r * Math.cos(a)), h * (0.5 + 0.15 * r * Math.sin(a))]; };
-      for (let i = 0; i < 74; i++) { const [x, y] = spot(), r = 11 + R() * 21, near = Math.min(1, Math.max(0.25, 1.15 - Math.hypot((x / w - 0.86) / 0.34, (y / h - 0.16) / 0.42) * 0.7)); g.fillStyle = `rgba(${104 + R() * 18 | 0},${108 + R() * 18 | 0},${50 + R() * 12 | 0},${(near * (0.2 + R() * 0.26)).toFixed(3)})`; g.beginPath(); g.ellipse(x, y, r, r * (0.75 + R() * 0.25), R() * 3, 0, 7); g.fill(); for (let k = 0; k < 2; k++) { const a = R() * 6.28; g.beginPath(); g.ellipse(x + Math.cos(a) * r * 1.25, y + Math.sin(a) * r * 1.25, r * 0.55, r * 0.2, a + 0.9, 0, 7); g.fill(); } }
+      for (let i = 0; i < 74; i++) { const [x, y] = spot(), r = 11 + R() * 21, near = Math.min(1, Math.max(0.25, 1.15 - Math.hypot((x / w - 0.86) / 0.34, (y / h - 0.16) / 0.42) * 0.7)); g.fillStyle = `rgba(${116 + R() * 18 | 0},${122 + R() * 18 | 0},${58 + R() * 12 | 0},${(near * (0.26 + R() * 0.3)).toFixed(3)})`; g.beginPath(); g.ellipse(x, y, r, r * (0.75 + R() * 0.25), R() * 3, 0, 7); g.fill(); for (let k = 0; k < 2; k++) { const a = R() * 6.28; g.beginPath(); g.ellipse(x + Math.cos(a) * r * 1.25, y + Math.sin(a) * r * 1.25, r * 0.55, r * 0.2, a + 0.9, 0, 7); g.fill(); } }
       for (let i = 0; i < 46; i++) { const [x, y] = spot(), r = 10 + R() * 17, a0 = R() * 6.28, dir = R() < 0.5 ? 1 : -1, n = 40; g.strokeStyle = `rgba(22,22,14,${(0.5 + R() * 0.35).toFixed(2)})`; g.lineWidth = 1.8 + R() * 1.6; g.beginPath(); for (let k = 0; k <= n; k++) { const t = k / n, q = r * (1.15 - 0.95 * t), a = a0 + dir * t * 8.2; g.lineTo(x + Math.cos(a) * q, y + Math.sin(a) * q); } g.stroke(); }
       for (let i = 0; i < 4200; i++) { g.fillStyle = `rgba(24,20,17,${(R() * 0.34).toFixed(2)})`; g.fillRect(w * (0.5 + 0.5 * R()), h * 0.72 * R(), 2, 1.6); }
       /* (its maker's name, too small to read in either picture: a row of pale marks, an orange flourish under it) */
@@ -175,8 +175,10 @@ const lead = (b, m, pts, r = 0.0024, c = m.cable) => tube(b, c, pts, r, { smooth
 function table(b, m) {
   const th = TABLE.h, px = 2.7565, pz = 3.3555;
   speaker(b, m, 3.0029, th, 2.7372, 16); speaker(b, m, 2.981, th, 3.289, -1.6);
-  const pad = roundRect(px - 0.0965, pz - 0.122, px + 0.0965, pz + 0.122, 0.008); slab(b, m.black, pad, th, th + 0.003, { bevel: 0.0011, bseg: 2 });
-  card(b, m.prints, 0.242, 0.191, px, th + 0.0033, pz, { rx: -90, ry: 90, atlas: PRINTS.pad });
+  /* (the pad: thin cloth, its corners round, a stitched edge standing up all round it, its two ends no longer quite flat) */
+  const hx = 0.0955, hz = 0.121, lift = (x, z) => 0.0016 + 0.0036 * Math.max(0, x / hx) ** 6 * (0.6 + 0.4 * z / hz) + 0.0022 * Math.max(0, z / hz) ** 8 * Math.max(0, -x / hx) ** 2, R = 0.011;
+  cloth(b, m.padCloth, (s, t) => { let x = (t * 2 - 1) * hx, z = (s * 2 - 1) * hz; const dx = Math.abs(x) - (hx - R), dz = Math.abs(z) - (hz - R); if (dx > 0 && dz > 0) { const l = Math.hypot(dx, dz), k = Math.max(dx, dz) / l; x = Math.sign(x) * (hx - R + dx * k); z = Math.sign(z) * (hz - R + dz * k); } return [px + x, th + 0.0008 + lift(x, z), pz + z]; }, 36, 30, { atlas: PRINTS.pad, flip: true });
+  tube(b, m.knit, roundRect(-hx, -hz, hx, hz, R, 6).flatMap(([x, z], i, a) => { const [u, w] = a[(i + 1) % a.length], l = Math.hypot(u - x, w - z), n = l > 0.05 ? 5 : 1; return Array.from({ length: n }, (_, k) => [x + (u - x) * k / n, z + (w - z) * k / n]); }).map(([x, z]) => [px + x, th + 0.0004 + lift(x, z), pz + z]), 0.0017, { smooth: true, closed: true, seg: 150, radial: 7 });
   mouse(b, m, 2.7395, th + 0.0032, 3.3395, 86);
 }
 
@@ -312,9 +314,9 @@ function wall(b, m) {
 /* the blue mouse, long and high-shouldered, grey along its flank, a dark wheel (a Logitech of the M330 kind) */
 function mouse(b, m, x, y, z, turn = 90) {
   b.push(x, y, z, turn);                                                                   // (its front towards −z of its own frame; v: −1 its front, 1 where the palm lies)
-  const L = 0.0565, at = (a, v, d = 0) => { const q = v - 0.22, e = Math.sqrt(Math.max(0, 1 - Math.pow(Math.abs(v), 7))), h = 0.043 * (q < 0 ? 1 - 0.62 * Math.pow(-q / 1.22, 1.75) : 1 - 0.72 * Math.pow(q / 0.78, 2.5)) * e, w = (0.0335 + 0.0042 * v - 0.0022 * Math.cos(v * 2.6)) * e, c = Math.cos(a), s = Math.sin(a), waist = c < 0 ? 1 - 0.12 * Math.exp(-(((v + 0.1) / 0.45) ** 2)) * Math.min(1, s * 2) : 1; return [Math.sign(c) * Math.pow(Math.abs(c), 0.72) * w * waist + c * d, 0.0035 + Math.pow(s, 0.82) * h + s * d, v * L]; };
+  const L = 0.053, S = 0.94, at = (a, v, d = 0) => { const q = v - 0.22, e = Math.sqrt(Math.max(0, 1 - Math.pow(Math.abs(v), v < 0 ? 7 : 4.5))), low = v > 0.62 ? 0.0095 * (1 - Math.sqrt(Math.max(0, 1 - ((v - 0.62) / 0.38) ** 2))) : 0, h = (0.043 * (q < 0 ? 1 - 0.62 * Math.pow(-q / 1.22, 1.75) : 1 - 0.62 * Math.pow(q / 0.78, 1.45)) - low) * (v < 0 ? e : Math.sqrt(Math.max(0, 1 - Math.max(0, (v - 0.8) / 0.2) ** 2))), w = S * (0.0335 + 0.0042 * v - 0.0022 * Math.cos(v * 2.6)) * e, c = Math.cos(a), s = Math.sin(a), waist = c < 0 ? 1 - 0.12 * Math.exp(-(((v + 0.1) / 0.45) ** 2)) * Math.min(1, s * 2) : 1; return [Math.sign(c) * Math.pow(Math.abs(c), 0.72) * w * waist + c * d, 0.0035 + (low + Math.pow(s, 0.82) * h) * S + s * d, v * L]; };          // (its tail slopes down in one line and ends in an edge a finger's breadth above the pad: IMG_4538, IMG_4539)
   cloth(b, m.blue, (s, t) => at(Math.PI * s, t * 2 - 1), 30, 34, { flip: true });
   for (const [a0, a1, v0, v1] of [[0.012, 0.15, -0.9, 0.34], [0.988, 0.8, -0.74, 0.62]]) cloth(b, m.mouseGrey, (s, t) => at(Math.PI * (a0 + (a1 - a0) * s * Math.pow(Math.sin(Math.PI * Math.min(1, Math.max(0, t * 0.96 + 0.02))), 0.55)), v0 + (v1 - v0) * t, 0.0004), 8, 26, { flip: a0 < 0.5 });          // (grey where the thumb and the ring finger hold it)
-  b.cyl(m.black, -0.0035, 0.0268, -0.0335, 0.0088, 0.007, { rz: -90, seg: 18 }); for (const v of [-0.94]) cloth(b, m.bezel, (s, t) => { const p = at(Math.PI * 0.5 + (s - 0.5) * 0.05, v + t * 0.62, 0.0004); return p; }, 2, 14, { flip: true });
+  b.cyl(m.black, -0.0033, 0.0252, -0.0315, 0.0083, 0.0066, { rz: -90, seg: 18 }); for (const v of [-0.94]) cloth(b, m.bezel, (s, t) => { const p = at(Math.PI * 0.5 + (s - 0.5) * 0.05, v + t * 0.62, 0.0004); return p; }, 2, 14, { flip: true });
   b.pop();
 }

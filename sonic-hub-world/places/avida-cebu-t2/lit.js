@@ -8,21 +8,21 @@
    middle. Until the light is here, and in the animated look, the engine's own lamps light the room (engine/light.js).
    Nothing is made when this file is read. */
 import * as THREE from 'three';
-import { W, H, DK, LEFT, WIN } from './plan.js';
+import { W, H, DK, LEFT, WIN, BED, TABLE } from './plan.js';
 import { SPAN, LAID } from './outlook.js';
 
 /* which lamps burn at an hour, how strongly and of what colour: the lamp of woven shades warm, the round light cold (IMG_2815, IMG_4824); by day
    nothing but the window (IMG_4537 to IMG_4539). `out`: what is outside as those that mirror it see it — its strength, and how much of it each part has
    (data/light/bake.py: MUCH), and how much whiter its low sky and its right side are than the telephone drew them; `glass`: the same for a smooth dark pane, which has the
-   picture itself in it (the camera does not burn out what is dimmed by the glass); `flat`: how far the camera evens out light and dark, about `mid`; `sheen`: the colour of what a thing that lies flat mirrors of the window.
+   picture itself in it, its dark end lifted as far as that of the window is from deep in the room (IMG_4538: the trees in the television's screen are as light as those in the window); `flat`: how far the camera evens out light and dark, about `mid`; `sheen`: the colour of what a thing that lies flat mirrors of the window.
    `parts` (the morning): how bright what is outside was in truth, which no picture of it says, a camera that takes the town leaving the sky as dark as that: the land, the sky up to 15° and
    the sky above, each from far left to far right (parted at −45°, −22°, 0°, 22° and 45°), solved from what the walls, the ceiling, the floor and the bed got of each in IMG_4537 to IMG_4539
    (each part by itself through data/light, then the sum that fits the photographs best: some fifteen hundred places); `hue` their colours as light, `seen` the same where they are mirrored (the floor and the table
    have the blue of the high sky in them), `k` their strength there */
 export const BURN = {
-  sang: { lamps: { sang: [43.4, 38.5, 32.4] }, parts: { of: [[0.016, 0.019, 0.059, 0.099, 0.249, 0.435], [0.079, 0.255, 1.158, 0.45, 0.611, 2.084], [0.126, 0.22, 0.335, 0.707, 1.354, 0.895]], hue: [[1.04, 1, 0.9], [1.01, 1, 0.98], [0.82, 0.99, 1.3]], seen: [[1.05, 1, 0.9], [1.02, 1, 0.96], [0.62, 1, 1.72]], k: 40 }, sheen: [0.68, 1, 1.42], glass: [2.6, 2.6, 2.7], flat: 0.12, mid: 1 },
-  chieu: { lamps: { chieu: [43, 43, 45], 'den-may': [3.3, 2.18, 1.16] }, out: [[43, 43, 45], [2, 2.8, 2.8, 2.8, 1, 1]], sheen: [0.9, 1, 1.12], glass: [2.4, 2.4, 2.4], flat: 0.2, mid: 1 },
-  toi: { lamps: { 'den-may': [5.7, 4.3, 2.8], 'den-tron': [72, 85, 95], 'hanh-lang': [8, 4.4, 1.7], dem: [60, 62, 80] }, out: [[18, 22, 37], [1, 1, 1, 1, 1, 1]], glass: [1.6, 1.6, 1.7], flat: 0.2, mid: 1 },
+  sang: { lamps: { sang: [43.4, 38.5, 32.4] }, parts: { of: [[0.016, 0.019, 0.059, 0.099, 0.249, 0.435], [0.079, 0.255, 1.158, 0.45, 0.611, 2.084], [0.126, 0.22, 0.335, 0.707, 1.354, 0.895]], hue: [[1.04, 1, 0.9], [1.01, 1, 0.98], [0.82, 0.99, 1.3]], seen: [[1.05, 1, 0.9], [1.02, 1, 0.96], [0.62, 1, 1.72]], k: 40 }, sheen: [0.68, 1, 1.42], glass: [3.2, 3, 2.5, 0.44], flat: 0.12, mid: 1 },
+  chieu: { lamps: { chieu: [43, 43, 45], 'den-may': [3.3, 2.18, 1.16] }, out: [[43, 43, 45], [2, 2.8, 2.8, 2.8, 1, 1]], sheen: [0.9, 1, 1.12], glass: [2.4, 2.4, 2.4, 0.8], flat: 0.2, mid: 1 },
+  toi: { lamps: { 'den-may': [5.7, 4.3, 2.8], 'den-tron': [72, 85, 95], 'hanh-lang': [8, 3.6, 1.1], dem: [60, 62, 80] }, out: [[18, 22, 37], [1, 1, 1, 1, 1, 1]], glass: [1.6, 1.6, 1.7, 1], flat: 0.2, mid: 1 },
 };
 
 /* ── the picture of one lamp's light, read ── */
@@ -111,16 +111,29 @@ vec3 smoothChart(vec2 uv) {
 }
 #endif
 #ifdef LIT_GLASS
-uniform sampler2D tView; uniform vec3 uView; uniform vec4 uWin, uBars;
+uniform sampler2D tView; uniform vec4 uView, uWin, uBars, uDeck; uniform vec3 uBed0, uBed1;
 #endif
+#ifdef LIT_GLASS
+/* (how far off the bed is along d, or nothing) */
+float bedAt(vec3 p, vec3 d) { vec3 a = (uBed0 - p) / d, b = (uBed1 - p) / d, n = min(a, b), f = max(a, b); float t0 = max(max(n.x, n.y), n.z), t1 = min(min(f.x, f.y), f.z); return t1 > max(t0, 0.0) ? t0 : -1.0; }
+vec3 mirrored(vec3 p, vec3 d, float rough) { vec3 a = (uBox1 - p) / d, b = (uBox0 - p) / d, m = max(a, b); float t = max(min(min(m.x, m.y), m.z), 0.0), k = bedAt(p, d); vec3 h = p + d * (k > 0.0 ? k : t); if (k <= 0.0 && h.z < 0.02 && h.y < ${WIN.y0.toFixed(3)}) h.xy = vec2(max(h.x, ${(BED.x1 + 0.17).toFixed(3)}), max(h.y, 0.15)); return textureCubeUV(tRoom, normalize(h - uEye0), rough).rgb; }          // (where the bed is not in the way of what is mirrored, it is not to be there: from the middle of the room it hides the foot of the window's wall, which is taken from beside it)
+/* the laptop's own keys in its dark screen, and the blue mouse beside them (IMG_4538); uDeck: where the middle of its deck is, by day */
+vec4 deckIn(vec3 p, vec3 d) {
+  if (uDeck.w < 0.5 || d.y > -1e-3) return vec4(0.0); vec3 h = p + d * ((uDeck.y - p.y) / d.y); vec2 l = vec2(uDeck.z - h.z, h.x - uDeck.x), e = fwidth(l) + 1e-5;
+  vec2 o = smoothstep(vec2(0.181, 0.1232) + e, vec2(0.181, 0.1232) - e, abs(l)), k = (l - vec2(-0.156, -0.0967)) / vec2(0.01993, 0.0192), g = abs(fract(k) - 0.5), w = e / vec2(0.01993, 0.0192) + 0.02, f = smoothstep(0.43 + w, 0.43 - w, g), i = smoothstep(vec2(0.1533, 0.0635) + e, vec2(0.1533, 0.0635) - e, abs(l - vec2(-0.007, -0.031)));
+  vec3 c = mix(vec3(0.1, 0.112, 0.135), mix(vec3(0.012), vec3(0.15, 0.168, 0.2), f.x * f.y), i.x * i.y); float a = o.x * o.y; vec2 q = (l - vec2(-0.294, -0.041)) / vec2(0.033, 0.055); float r = 1.0 - smoothstep(0.8, 1.05, length(q)); return vec4(mix(c, vec3(0.05, 0.1, 0.36), r), max(a, r));
+}
+#else
 vec3 mirrored(vec3 p, vec3 d, float rough) { vec3 a = (uBox1 - p) / d, b = (uBox0 - p) / d, m = max(a, b); float t = max(min(min(m.x, m.y), m.z), 0.0); return textureCubeUV(tRoom, normalize(p + d * t - uEye0), rough).rgb; }
+#endif
 #ifdef LIT_GLASS
 /* the same in a smooth dark pane, where a picture's own sharpness shows: the window with its bars where it hangs in the wall, and through it his picture
    of the city by the way one looks (IMG_4538: the roofs in the television's screen); w: how much of what is mirrored it is */
 vec4 windowIn(vec3 p, vec3 d) {
-  if (d.z > -1e-3 || uView.x <= 0.0) return vec4(0.0); vec2 h = (p - d * (p.z / d.z)).xy, e = fwidth(h) + 1e-4; float a = degrees(atan(d.x, -d.z)), up = degrees(asin(clamp(d.y / length(d), -1.0, 1.0)));
+  if (d.z > -1e-3 || uView.x <= 0.0 || bedAt(p, d) > 0.0) return vec4(0.0); vec2 h = (p - d * (p.z / d.z)).xy, e = fwidth(h) + 1e-4; float a = degrees(atan(d.x, -d.z)), up = degrees(asin(clamp(d.y / length(d), -1.0, 1.0)));
   vec2 s = smoothstep(uWin.xz - e, uWin.xz + e, h) * smoothstep(-uWin.yw - e, -uWin.yw + e, -h); float bar = max(smoothstep(-uBars.z - e.y, -uBars.z + e.y, -abs(h.y - uBars.y)), smoothstep(-uBars.w - e.x, -uBars.w + e.x, -abs(h.x - uBars.x)) * step(uBars.y, h.y));
-  return vec4(mix(texture2D(tView, vec2(((a + ${LAID.turn.toFixed(3)}) * ${LAID.k.toFixed(5)} - (${SPAN.a0.toFixed(1)})) / ${(SPAN.a1 - SPAN.a0).toFixed(1)}, ((up + ${LAID.tilt.toFixed(3)} * cos(radians(a))) * ${LAID.k.toFixed(5)} - (${SPAN.e0.toFixed(1)})) / ${(SPAN.e1 - SPAN.e0).toFixed(1)})).rgb * uView, uView * 0.05, bar), s.x * s.y);
+  vec3 c = max(texture2D(tView, vec2(((a + ${LAID.turn.toFixed(3)}) * ${LAID.k.toFixed(5)} - (${SPAN.a0.toFixed(1)})) / ${(SPAN.a1 - SPAN.a0).toFixed(1)}, ((up + ${LAID.tilt.toFixed(3)} * cos(radians(a))) * ${LAID.k.toFixed(5)} - (${SPAN.e0.toFixed(1)})) / ${(SPAN.e1 - SPAN.e0).toFixed(1)})).rgb, vec3(1e-4)); c = mix(pow(c, vec3(uView.w)), c * pow(dot(c, vec3(0.3, 0.5, 0.2)), uView.w - 1.0), 0.6);
+  return vec4(mix(c, vec3(0.05), bar) * uView.rgb, s.x * s.y);
 }
 #endif
 `;
@@ -129,6 +142,9 @@ if (uLit > 0.5) {
   vec3 nW = inverseTransformDirection(normal, viewMatrix), nG = inverseTransformDirection(nonPerturbedNormal, viewMatrix), q = (vRoomP + nG * 0.045 - uAir0) * uAirS;
   vec4 aR = texture(tAirR, q), aG = texture(tAirG, q), aB = texture(tAirB, q);
   vec3 air = vec3(litBy(aR, nW), litBy(aG, nW), litBy(aB, nW)), own = air;
+#ifdef LIT_THIN                                                                       // (clear film and a bottle: the light from behind comes through)
+  own = air = max(air, 0.85 * vec3(litBy(aR, -nW), litBy(aG, -nW), litBy(aB, -nW)));
+#endif
 #ifdef LIT_OPEN
   own *= vOpen;
 #endif
@@ -166,7 +182,7 @@ if (uLit > 0.5) {
   vec2 fab = DFGApprox(normal, geometryViewDir, material.roughness); float gloss = mix(LIT_SHINE, LIT_NIGHT, uHour.z), gleam = gloss > 1.0 ? (gloss * 0.04 * fab.x + fab.y) / (0.04 * fab.x + fab.y) : gloss;          // (a gloss above plastic's is one seen from before it: along a surface all of them mirror alike)
   radiance *= uMirror * gleam * seen * even * mix(vec3(1.0), uSheen, smoothstep(0.5, 0.9, nG.y) * smoothstep(0.0, 0.35, -rW.z));          // (what lies flat has the sky in it, and by day that is blue: IMG_4538, IMG_4539)
 #ifdef LIT_GLASS
-  { vec4 w = windowIn(vRoomP, inverseTransformDirection(reflect(-geometryViewDir, normal), viewMatrix)); radiance = mix(radiance, w.rgb, w.w); }
+  { vec3 r = inverseTransformDirection(reflect(-geometryViewDir, normal), viewMatrix); vec4 w = windowIn(vRoomP, r), k = deckIn(vRoomP, r); radiance = mix(mix(radiance, w.rgb, w.w), k.rgb, k.w); }
 #endif
 }
 `;
@@ -180,14 +196,14 @@ const BEGIN = (() => { const s = CH.lights_fragment_begin, a = s.indexOf('#if ( 
 export function createLight(scene, renderer, at) {
   if (!CH.tonemapping_pars_fragment.includes(FILM)) CH.tonemapping_pars_fragment = CH.tonemapping_pars_fragment.replace(/vec3 CustomToneMapping\s*\(\s*vec3 color\s*\)\s*\{[^}]*\}/, FILM);
   const plainFilm = renderer.toneMapping;
-  const U = { uLit: { value: 0 }, uMirror: { value: 0 }, uFlat: { value: 0 }, uMid: { value: 1 }, uRef: { value: 1 }, uSheen: { value: new THREE.Vector3(1, 1, 1) }, uHour: { value: new THREE.Vector3(1, 0, 0) }, tChart: { value: null }, tRoom: { value: null }, tView: { value: null }, uView: { value: new THREE.Vector3() }, uWin: { value: new THREE.Vector4(WIN.x0 + 0.056, WIN.x1 - WIN.frame, WIN.y0 + WIN.frame, WIN.y1 - 0.035) }, uBars: { value: new THREE.Vector4(WIN.mid - 0.0165, WIN.transom, 0.036, 0.0445) }, tAirR: { value: null }, tAirG: { value: null }, tAirB: { value: null }, uAir0: { value: new THREE.Vector3() }, uAirS: { value: new THREE.Vector3() }, uEye0: { value: new THREE.Vector3(1.85, 1.3, 2.7) }, uBox0: { value: new THREE.Vector3(LEFT, 0, 0) }, uBox1: { value: new THREE.Vector3(W, H, DK) } };
+  const U = { uLit: { value: 0 }, uMirror: { value: 0 }, uFlat: { value: 0 }, uMid: { value: 1 }, uRef: { value: 1 }, uSheen: { value: new THREE.Vector3(1, 1, 1) }, uHour: { value: new THREE.Vector3(1, 0, 0) }, tChart: { value: null }, tRoom: { value: null }, tView: { value: null }, uView: { value: new THREE.Vector4() }, uDeck: { value: new THREE.Vector4(2.7805, TABLE.h + 0.0184, 3.0455, 0) }, uBed0: { value: new THREE.Vector3(BED.x0, 0, BED.z0) }, uBed1: { value: new THREE.Vector3(BED.x1 - 0.05, BED.top - 0.05, BED.z1) }, uWin: { value: new THREE.Vector4(WIN.x0 + 0.056, WIN.x1 - WIN.frame, WIN.y0 + WIN.frame, WIN.y1 - 0.035) }, uBars: { value: new THREE.Vector4(WIN.mid - 0.0165, WIN.transom, 0.036, 0.0445) }, tAirR: { value: null }, tAirG: { value: null }, tAirB: { value: null }, uAir0: { value: new THREE.Vector3() }, uAirS: { value: new THREE.Vector3() }, uEye0: { value: new THREE.Vector3(2.38, 1.24, 2.62) }, uBox0: { value: new THREE.Vector3(LEFT, 0, 0) }, uBox1: { value: new THREE.Vector3(W, H, DK) } };
   let info = null, opened = null, gone = false, air = null, chart = null, mirror = null, cube = null, hour = null, laid = null, by = null; const layers = {}, sums = {}, cloths = [], made = [], olds = new Map();
   const layer = n => layers[n] || (layers[n] = pixels(at(`light-${n}.webp`)));
 
   /** a material taught the room's light. `shine`, `night`: how much it mirrors beside smooth plastic, by day (when what shines has the window in it, brighter than the picture
       of the room can hold it) and at night (no more than plastic, unless it says so: the wardrobe in IMG_4521 to IMG_4527 beside IMG_4539). kind: '' (the air's alone), 'chart', 'fine' (the top of the sheet), 'cloth', 'back' (cloth light comes through) */
   function teach(m, kind, flip, open) {
-    const own = m.onBeforeCompile !== THREE.Material.prototype.onBeforeCompile ? m.onBeforeCompile : null, shine = m.userData.shine ?? 1, through = m.userData.through ?? 0.12, glass = !!m.userData.glass, night = m.userData.night ?? Math.min(shine, 1), defs = `#define LIT_SHINE ${(+shine).toFixed(4)}\n#define LIT_NIGHT ${(+night).toFixed(4)}\n` + (glass ? '#define LIT_GLASS\n' : '') + (m.userData.low ? `#define LIT_LOW ${(+m.userData.low).toFixed(3)}\n` : '') + (m.userData.dull ? `#define LIT_DULL ${(+m.userData.dull).toFixed(3)}\n` : '') + (open ? '#define LIT_OPEN\n' : '') + (kind === 'chart' || kind === 'fine' ? '#define LIT_CHART\n' + (kind === 'fine' ? '#define LIT_FINE\n' : '') : kind ? '#define LIT_CLOTH\n' : '') + (kind === 'back' ? `#define LIT_BACK ${(+through).toFixed(4)}\n#define LIT_FRONT ${flip ? 'false' : 'true'}\n` : '');
+    const own = m.onBeforeCompile !== THREE.Material.prototype.onBeforeCompile ? m.onBeforeCompile : null, shine = m.userData.shine ?? 1, through = m.userData.through ?? 0.12, glass = !!m.userData.glass, thin = !!m.userData.thin, night = m.userData.night ?? Math.min(shine, 1), defs = `#define LIT_SHINE ${(+shine).toFixed(4)}\n#define LIT_NIGHT ${(+night).toFixed(4)}\n` + (glass ? '#define LIT_GLASS\n' : '') + (thin ? '#define LIT_THIN\n' : '') + (m.userData.low ? `#define LIT_LOW ${(+m.userData.low).toFixed(3)}\n` : '') + (m.userData.dull ? `#define LIT_DULL ${(+m.userData.dull).toFixed(3)}\n` : '') + (open ? '#define LIT_OPEN\n' : '') + (kind === 'chart' || kind === 'fine' ? '#define LIT_CHART\n' + (kind === 'fine' ? '#define LIT_FINE\n' : '') : kind ? '#define LIT_CLOTH\n' : '') + (kind === 'back' ? `#define LIT_BACK ${(+through).toFixed(4)}\n#define LIT_FRONT ${flip ? 'false' : 'true'}\n` : '');
     m.onBeforeCompile = (s, r) => {
       if (own) own.call(m, s, r);
       if (/#define TOON/.test(s.fragmentShader) || !/USE_ENVMAP|ENVMAP|envmap_physical/.test(s.fragmentShader)) return;          // (the animated look draws the same things its own way)
@@ -195,7 +211,7 @@ export function createLight(scene, renderer, at) {
       s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\n' + defs + VERT_HEAD).replace('#include <project_vertex>', '#include <project_vertex>\n' + VERT_BODY);
       s.fragmentShader = s.fragmentShader.replace('#include <clipping_planes_pars_fragment>', '#include <clipping_planes_pars_fragment>\n' + defs + FRAG_HEAD).replace('#include <lights_fragment_begin>', BEGIN).replace('#include <lights_fragment_maps>', 'if (uLit < 0.5) {\n' + CH.lights_fragment_maps + '\n}\n' + FRAG_LIT);
     };
-    m.customProgramCacheKey = () => `lit ${kind}${flip ? 1 : 0} ${shine} ${night} ${through} ${glass ? 1 : 0}${open ? 1 : 0} ${m.userData.low || 0} ${m.userData.dull || 0}`; m.needsUpdate = true; return m;
+    m.customProgramCacheKey = () => `lit ${kind}${flip ? 1 : 0} ${shine} ${night} ${through} ${glass ? 1 : 0}${thin ? 1 : 0}${open ? 1 : 0} ${m.userData.low || 0} ${m.userData.dull || 0}`; m.needsUpdate = true; return m;
   }
 
   /** (`near`: a skin that bends away from a flat part by no more than that, and has its light) */
@@ -331,7 +347,7 @@ export function createLight(scene, renderer, at) {
     async setHour(id) { hour = id; if (!laid) return false; const s = await sum(id); if (gone || !s || hour !== id) return false; show(s, id); return true; },
     /** the room drawn from its middle, for what is shiny; `hide`/`back`: what must not be in it; `view`: the picture of what is outside */
     reflect(hide, back, view) {
-      U.tView.value = view || null; U.uView.value.set(...(view ? BURN[hour].glass : [0, 0, 0]));
+      U.tView.value = view || null; U.uView.value.set(...(view ? BURN[hour].glass : [0, 0, 0, 1])); U.uDeck.value.setW(hour === 'toi' ? 0 : 1);
       const old = renderer.getRenderTarget(), was = renderer.toneMapping; if (!cube) cube = new THREE.WebGLCubeRenderTarget(256, { type: THREE.HalfFloatType, generateMipmaps: false }); hide();
       const cam = new THREE.CubeCamera(0.05, 2000, cube); cam.position.copy(U.uEye0.value); U.uMirror.value = 0; renderer.toneMapping = THREE.NoToneMapping; cam.updateMatrixWorld(true); cam.update(renderer, scene); renderer.toneMapping = was; back();
       const pm = new THREE.PMREMGenerator(renderer), rt = pm.fromCubemap(cube.texture); pm.dispose(); if (mirror) mirror.dispose(); mirror = rt; U.tRoom.value = rt.texture; U.uMirror.value = 1; renderer.setRenderTarget(old);
