@@ -148,11 +148,11 @@ export const OPENS = '2022-05-30T15:07';
 /** which bulbs burn, [the lamp's bowl, its small shade, the ceiling fan's light], how the window's blind hangs (how far down, 0–1; its slats' turn, 0 flat) and
     whether the fan turns, where a photograph shows it; else by the hour (room.js) */
 export const NIGHTS = [
-  { from: '2022-04-09T12', to: '2022-04-09T18', chieu: { bulbs: [0, 0, 0], blinds: [18, 0.62], fan: 0, level: { sun: 0, fill: 0.7, sky: 0.8 } }, seen: 'IMG_9955 (13:36): no sun in the room yet' },
-  { to: '2022-04-29', toi: { bulbs: [0, 0, 1], blinds: [14, 0.62], fan: 1, level: { fill: 3 } }, seen: 'IMG_9957 (9/4, 20:40), the clips IMG_9949–9951: the fan turning under its own light; the blind two thirds down' },
+  { from: '2022-04-09T12', to: '2022-04-09T18', chieu: { bulbs: [0, 0, 0], blinds: [18, 0.62], fan: 0, level: { sun: 0, fill: 0.95, sky: 0.8, env: 0.6, tint: '#dff0f4' } }, seen: 'IMG_9955 (13:36): no sun in the room yet' },
+  { to: '2022-04-29', toi: { bulbs: [0, 0, 1], blinds: [14, 0.62], fan: 1, level: { fill: 7.4, top: 0.115, at: [1.6, 1.1, 1.6], tint: '#fff6ea' } }, seen: 'IMG_9957 (9/4, 20:40), the clips IMG_9949–9951: the fan turning under its own light; the blind two thirds down' },
   { from: '2022-05-08', to: '2022-05-09', toi: { bulbs: [0, 0, 1], blinds: [80, 0.06], fan: 0, level: { fill: 7, top: 0.7, sky: 1.5, at: [2.3, 1.75, 0.5] } }, seen: 'IMG_0276 (8/5, 21:05): the ceiling light in the window\'s glass, the room bright' },
-  { from: '2022-04-29', to: '2022-05-29', toi: { bulbs: [0, 0, 1], blinds: [80, 0.06], fan: 0, level: { fill: 5, top: 0.3, at: [0.75, 1.6, 2.3] } }, chieu: { bulbs: [0, 0, 0], blinds: [80, 0.06], fan: 0 }, seen: 'IMG_0194 (29/4, 0:50): the blind drawn up, the cords hanging still' },
-  { from: '2022-05-29', to: '2022-05-30', chieu: { bulbs: [0, 0, 0], blinds: [80, 0.08], fan: 0, level: { sun: 0, fill: 0.72, sky: 0.55 } }, seen: 'IMG_0438, the clip IMG_0439 (18:05–18:13): the blind drawn up' },
+  { from: '2022-04-29', to: '2022-05-29', toi: { bulbs: [0, 0, 1], blinds: [80, 0.06], fan: 0, level: { fill: 22, top: 0.1, env: 0.42, at: [2.9, 1.8, 0.55] } }, chieu: { bulbs: [0, 0, 0], blinds: [80, 0.06], fan: 0 }, seen: 'IMG_0194 (29/4, 0:50): the blind drawn up, the cords hanging still' },
+  { from: '2022-05-29', to: '2022-05-30', chieu: { bulbs: [0, 0, 0], blinds: [80, 0.08], fan: 0, level: { sun: 0, fill: 0.38, sky: 1.9, env: 0.24, at: [2.35, 0.8, 1.2], tint: '#fff0e2', skyTint: '#f0eeea', floorTint: '#7a6046' } }, seen: 'IMG_0438, the clip IMG_0439 (18:05–18:13): the blind drawn up' },
   { from: '2022-12-04', to: '2022-12-05', toi: { bulbs: [0, 0, 1], blinds: [62, 0.62], fan: 0, level: { fill: 3, sky: 1.3 } }, seen: 'the clips IMG_1263–1288 (4/12, evening): an even, pale light over the wall and the door, no lamp near; that it is the ceiling light is a guess' },
   { from: '2022-05-30', to: '2022-05-31', chieu: { bulbs: [0, 0, 0], blinds: [18, 0.62], fan: 0 }, seen: 'IMG_0442, 0443 (15:07): the blind two thirds down, the sun under it on the bed' },
 ];

@@ -423,10 +423,10 @@ export function datedRoom(cfg) {
     bowl.position.set(lx, UP + 1.93, lz); bowl.color.set(LIGHT.bowl.colour); bowl.intensity = up * LIGHT.bowl[k2] * lv('bowl');
     glow.position.set(lx - 0.24, UP + 1.33, lz + 0.14); glow.color.set(LIGHT.glow.colour); glow.intensity = small * LIGHT.glow[k2] * lv('glow');
     spot.position.set(lx - 0.255, UP + 1.30, lz + 0.155); spot.target.position.set(lx - 1.15, UP + 0.62, lz + 0.55); spot.target.updateMatrixWorld(); spot.color.set(LIGHT.shade.colour); spot.intensity = small * LIGHT.shade[k2] * lv('shade');
-    const fa = V.at ?? F[2]; fill.position.set(fa[0], UP + fa[1], fa[2]); fill.color.set(F[0]); fill.intensity = F[1] * lv('fill');
+    const fa = V.at ?? F[2]; fill.position.set(fa[0], UP + fa[1], fa[2]); fill.color.set(V.tint ?? F[0]); fill.intensity = F[1] * lv('fill');
     pane.color.set(dusk ? dusk.window[0] : '#ffffff'); pane.intensity = dusk ? dusk.window[1] : 0; blinds.material.emissive.set(dusk ? dusk.slats : '#000000'); blinds.material.color.set(dusk ? dusk.cloth : '#e6e5e1');
     if (!sun) scene.traverse(o => { if (o.isDirectionalLight) sun = o; else if (o.isHemisphereLight) hemi = o; });
-    if (hemi && base) { hemi.intensity = base[0] * lv('sky'); scene.environmentIntensity = base[1] * lv('sky'); if (sun) sun.intensity = base[2] * lv('sun'); }
+    if (hemi && base) { hemi.intensity = base[0] * lv('sky'); hemi.color.copy(base[3]); if (V.skyTint) hemi.color.set(V.skyTint); hemi.groundColor.copy(base[4]); if (V.floorTint) hemi.groundColor.set(V.floorTint); scene.environmentIntensity = base[1] * (V.env ?? lv('sky')); if (sun) sun.intensity = base[2] * lv('sun'); }
     if (sun) { sun.castShadow = !small; spot.castShadow = !!small; }
     if (renderer) renderer.shadowMap.needsUpdate = true;
     cfg.outside(dusk ? dusk.out : null, hour);
@@ -437,7 +437,7 @@ export function datedRoom(cfg) {
   return {
     /** the room as it was at a moment ('2021-07-12', '2021-05-23T19:44') */
     setDate(d) { date = d; for (const { g, rows, so } of groups) { const v = there(rows[0], d); g.visible = v; for (const q of so) { q.s.y0 = v ? q.y0 : -2; q.s.y1 = v ? q.y1 : -1; } } keys.at(d); pianos.visible = keys.here; settle(); },
-    setHour(h) { hour = h; if (!hemi) scene.traverse(o => { if (o.isHemisphereLight) hemi = o; else if (o.isDirectionalLight) sun = o; }); if (hemi) base = [hemi.intensity, scene.environmentIntensity, sun ? sun.intensity : 0]; settle(); },   // (the engine has just set the hour's own: a state's `sky` is a share of that)
+    setHour(h) { hour = h; if (!hemi) scene.traverse(o => { if (o.isHemisphereLight) hemi = o; else if (o.isDirectionalLight) sun = o; }); if (hemi) base = [hemi.intensity, scene.environmentIntensity, sun ? sun.intensity : 0, hemi.color.clone(), hemi.groundColor.clone()]; settle(); },   // (the engine has just set the hour's own: a state's `sky` is a share of that; `env` a share for the room's own glow alone; `tint`, `skyTint`, `floorTint` colours of the fill, of the light from above and of what the floor throws back)
     /** the chord a touch plays: its keys go down and come up; true when there is a piano to play */
     play() { if (!keys.here) return false; played = now; return true; },
     animate(dt, t, cam) {
