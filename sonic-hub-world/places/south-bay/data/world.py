@@ -2344,14 +2344,19 @@ def whole_ways(segs):
 
 STRAY_AT = [None]                                                                  # (for a look at it: the worst stray, then every stretch over 1.2 m)
 
+def bare(name):
+    """(B1) a street's name without the side of town the map puts before it on some of its ways: "South Inglewood Avenue"
+    becomes "Inglewood Avenue" at the point where it splits, and is one street"""
+    return re.sub(r'^(North|South|East|West) (?=\S+ \S)', '', name or '')
+
 def crossed(W, n, name):
     """(B1) does a street of another name meet the street `name` at the node n (its links and service ways aside)?"""
     if not hasattr(W, 'names_at'):
         W.names_at = collections.defaultdict(set)
         for tg, nd in W.ways.values():
             if tg.get('highway') in ROAD and not tg['highway'].endswith('_link'):
-                for n_ in nd: W.names_at[n_].add(tg.get('name') or '')
-    return bool(W.names_at.get(n, set()) - {name or ''})
+                for n_ in nd: W.names_at[n_].add(bare(tg.get('name')))
+    return bool(W.names_at.get(n, set()) - {bare(name)})
 
 KERB_ROOM = 1.5                                                                  # m from the car's middle to a kerb: its wheels' 0.8, some 0.2 that the axle runs inside the line in a bend, half a metre (GUESSED)
 KERB_KEPT = []                                                                    # (B1: where a route's line was moved off a kerb: (x, z, how much, m))
@@ -2367,12 +2372,12 @@ def split_runs(W, segs, at_end):
     the piece after is)]"""
     def twin(n, name, rid, start):
         e = -1 if start else 0                                                       # (where ours begins the other ends)
-        two = [q for q in at_end[n] if q['oneway'] and q['name'] == name and q['id'] != rid and q['nd'][e] == n and not q['cls'].endswith('_link') and q['cls'] != 'motorway']
-        if len(two) != 1 or not any(not q['oneway'] and q['name'] == name for q in at_end[n]): return None
+        two = [q for q in at_end[n] if q['oneway'] and bare(q['name']) == name and q['id'] != rid and q['nd'][e] == n and not q['cls'].endswith('_link') and q['cls'] != 'motorway']
+        if len(two) != 1 or not any(not q['oneway'] and bare(q['name']) == name for q in at_end[n]): return None
         q, out, seen = two[0], [], set(); L = 0.0
         while q is not None and q['id'] not in seen and L < 120.0:
             seen.add(q['id']); p = q['p'][::-1] if start else list(q['p']); out += p if not out else p[1:]; L = lens(out)[-1]; m = q['nd'][0 if start else -1]
-            nx = [o for o in at_end[m] if o['oneway'] and o['name'] == name and o['nd'][e] == m and o['id'] not in seen and o['id'] != rid and not o['cls'].endswith('_link')]; q = nx[0] if len(nx) == 1 else None
+            nx = [o for o in at_end[m] if o['oneway'] and bare(o['name']) == name and o['nd'][e] == m and o['id'] not in seen and o['id'] != rid and not o['cls'].endswith('_link')]; q = nx[0] if len(nx) == 1 else None
         return out
     one = [s['kind'] == 'r' and s['rec']['oneway'] and s['rec']['name'] and s['rec']['cls'] not in ('motorway', 'motorway_link', 'trunk', 'trunk_link') and not s['rec']['cls'].endswith('_link') for s in segs]
     runs, j = [], 0
@@ -2380,7 +2385,7 @@ def split_runs(W, segs, at_end):
         if not one[j]: j += 1; continue
         k = j
         while k + 1 < len(segs) and one[k + 1]: k += 1
-        t0, t1 = twin(segs[j]['nd'][0], segs[j]['rec']['name'], segs[j]['rec']['id'], True), twin(segs[k]['nd'][-1], segs[k]['rec']['name'], segs[k]['rec']['id'], False)
+        t0, t1 = twin(segs[j]['nd'][0], bare(segs[j]['rec']['name']), segs[j]['rec']['id'], True), twin(segs[k]['nd'][-1], bare(segs[k]['rec']['name']), segs[k]['rec']['id'], False)
         if t0 or t1: runs.append((j, k, t0, t1, j > 0 and segs[j - 1]['kind'] == 'r', k + 1 < len(segs) and segs[k + 1]['kind'] == 'r'))
         j = k + 1
     return runs
@@ -2429,11 +2434,11 @@ def route(W, roads, service, S, spec):
     def near_split(q):                                                             # is this a roadway of a pair that begins or ends where the pair meets the undivided street
         r_ = q['rec']
         if not r_['oneway'] or not r_['name'] or r_['cls'].endswith('_link') or r_['cls'] == 'motorway': return False
-        return any(any(not o['oneway'] and o['name'] == r_['name'] for o in at_end[n_]) and sum(1 for o in at_end[n_] if o['oneway'] and o['name'] == r_['name'] and not o['cls'].endswith('_link')) == 2 for n_ in (r_['nd'][0], r_['nd'][-1]))
+        return any(any(not o['oneway'] and bare(o['name']) == bare(r_['name']) for o in at_end[n_]) and sum(1 for o in at_end[n_] if o['oneway'] and bare(o['name']) == bare(r_['name']) and not o['cls'].endswith('_link')) == 2 for n_ in (r_['nd'][0], r_['nd'][-1]))
     for q in parts:
         if merged and q['kind'] == 'r' and merged[-1]['kind'] == 'r' and way_of(merged[-1]['segs'][-1]['rec']['id']) == way_of(q['rec']['id']) and merged[-1]['segs'][-1]['nd'][-1] == q['nd'][0]:
             merged[-1]['segs'].append(q); continue
-        if merged and q['kind'] == 'r' and merged[-1]['kind'] == 'r' and merged[-1]['rec']['name'] == q['rec']['name'] and q['rec']['name']:
+        if merged and q['kind'] == 'r' and merged[-1]['kind'] == 'r' and bare(merged[-1]['segs'][-1]['rec']['name']) == bare(q['rec']['name']) and q['rec']['name']:
             m = merged[-1]; a = unit(m['p'][-1][0] - m['p'][-2][0], m['p'][-1][1] - m['p'][-2][1]); b = unit(q['p'][1][0] - q['p'][0][0], q['p'][1][1] - q['p'][0][1])
             if a[0] * b[0] + a[1] * b[1] > (0.7 if near_split(m['segs'][-1]) or near_split(q) else 0.9): m['segs'].append(q); continue   # (B1: near a split the map's slant is no turn — split_runs)
         q['segs'] = [q]; merged.append(q)
@@ -2485,7 +2490,7 @@ def route(W, roads, service, S, spec):
     def hin(q): return unit(q['manual'][1][0] - q['manual'][0][0], q['manual'][1][1] - q['manual'][0][1]) if 'manual' in q else heading_in(q)
     def hout(q): return unit(q['manual'][-1][0] - q['manual'][-2][0], q['manual'][-1][1] - q['manual'][-2][1]) if 'manual' in q else heading_out(q)
     turns = []
-    def street(q, end): return '' if 'manual' in q or q['segs'][end]['kind'] != 'r' else (q['segs'][end]['rec']['name'] or '')
+    def street(q, end): return '' if 'manual' in q or q['segs'][end]['kind'] != 'r' else bare(q['segs'][end]['rec']['name'])
     for k in range(len(seq) - 1):
         a, b = hout(seq[k]), hin(seq[k + 1]); c = a[0] * b[1] - a[1] * b[0]; d = a[0] * b[0] + a[1] * b[1]
         same = street(seq[k], -1) and street(seq[k], -1) == street(seq[k + 1], 0)   # (the same street bending at a junction is gone along, not turned into: a turn there only past 60°)
