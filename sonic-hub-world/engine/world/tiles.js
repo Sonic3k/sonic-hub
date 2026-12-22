@@ -4,6 +4,7 @@
 import * as THREE from 'three';
 import { plantMaterial, plantTime, treeUnit, treeFarUnit, palmHead, TREE_KINDS, TREE_BLOB, TREE_FAR, PALM_KINDS } from '../plants.js';
 import { makeBuilder } from './tilework.js';
+import { makeSolids } from './solids.js';
 
 const T = 500;
 // the signals' timing is a module of its own (signals.js: no three.js), so that the car's driving (drive.js) runs off the
@@ -208,6 +209,7 @@ export function setupTiles(scene, o) {
   const M = {
     flat: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.92 }),      // the ground's flat colours, the roofs, poles and posts: one mesh a square
     road: Object.assign(o.road.clone(), { vertexColors: true }),
+    wire: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.92 }),      // the wires between the poles: as `flat`, told apart so that a look can keep them lines (engine/look.js: thin)
     marks: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.75, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }),
     conc: Object.assign(o.walk.clone(), { vertexColors: true }),
     walls: new THREE.MeshStandardMaterial({ vertexColors: true, map: sheet, emissiveMap: sheetLit, emissive: '#ffffff', emissiveIntensity: 0, roughness: 0.86 }),
@@ -220,6 +222,7 @@ export function setupTiles(scene, o) {
     car: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.42, metalness: 0.25 }),
   };
   for (const k of ['road', 'marks']) M[k].userData.noCast = true;
+  M.wire.userData.thin = 0.025;                                                        // (half a wire's thickness, as tilework.js draws it)
   const G = { treeHi: treeFarUnit(26), treeLo: treeFarUnit(14), palm: palmGeo(), carHi: carGeo(true), carLo: carShape(0, false), carNear: [0, 1, 2, 3].map(k => carShape(k, true)), lamp: new THREE.CircleGeometry(0.108, 10), stop: new THREE.PlaneGeometry(0.76, 0.76), glow: new THREE.PlaneGeometry(0.62, 0.3).rotateX(Math.PI / 2), tlamp: new THREE.BoxGeometry(1.2, 0.1, 0.22) };
   const TREE_TINT = ['#ffffff', '#e6f0d8', '#f2ead0', '#d8ecd8', '#fff4d6', '#e0e6c8', '#8d9a88', '#7f8a78'].map(c => new THREE.Color(c));   // (run 4: 6, 7 a row's dark glossy / dark crown — SEEN-9 B2's big street trees)
   /* Near the eye a tree is drawn leaf by leaf and a palm gets its head of leaves (engine/plants.js): one pool of
@@ -228,6 +231,29 @@ export function setupTiles(scene, o) {
   const NEAR = 105, POOL = 240, ZERO = new THREE.Matrix4().makeScale(0, 0, 0), BLOBS = TREE_KINDS.map(k => TREE_BLOB[k]), FAR = TREE_KINDS.map(k => new THREE.Color(...TREE_FAR[k]));
   const pool = (geo, name) => { const m = new THREE.InstancedMesh(geo, plantMaterial(), POOL); m.count = 0; m.visible = false; m.frustumCulled = false; m.castShadow = true; m.receiveShadow = false; m.matrixAutoUpdate = false; m.name = name; root.add(m); return m; };
   const nearTrees = TREE_KINDS.map((k, i) => pool(treeUnit(k, 3 + i * 4), 'near trees ' + k)), nearPalms = PALM_KINDS.map((k, i) => pool(palmHead(2, i), 'near palms ' + k));   // (run 4: a pool a palm kind)
+  /* (A1) what stops a walker: the builder's list (tilework.js: `solid`), and from the lists drawn here the trunks, the palms
+     and the cars. A trunk's thickness at his waist is read off the drawn shape itself: a tree's first two rings of points
+     are its trunk's foot and top (a clipped shrub has none: its ball, two thirds of its crown) */
+  const solids = makeSolids(), WAIST = 0.9;
+  const TRUNK = nearTrees.map((m, i) => {
+    if (TREE_KINDS[i] === 'shrub') return null;
+    const p = m.geometry.attributes.position; let n = 1; while (Math.hypot(p.getX(n) - p.getX(0), p.getY(n) - p.getY(0), p.getZ(n) - p.getZ(0)) > 1e-5) n++; n++;   // (a ring ends on the point it began with)
+   
+    const ring = o => { let x = 0, z = 0, r = 0; for (let k = 0; k < n - 1; k++) { x += p.getX(o + k) / (n - 1); z += p.getZ(o + k) / (n - 1); } for (let k = 0; k < n - 1; k++) r = Math.max(r, Math.hypot(p.getX(o + k) - x, p.getZ(o + k) - z)); return [x, p.getY(o), z, r]; };
+    return [ring(0), ring(n)];
+  });
+  function solidsOf(d) {
+    const tr = d.trees, pa = d.palms, cr = d.cars, n0 = d.solid.length, a = new Float32Array(n0 + (tr.length / 6 + pa.length / 6 + cr.length / 4) * 10); a.set(d.solid); let o = n0;
+    const put = (...v) => { a.set(v, o); o += 10; };
+    for (let k = 0; k < tr.length; k += 6) {
+      const t = TRUNK[(tr[k + 5] >> 4) & 15], s = tr[k + 2], c = Math.cos(tr[k + 3]), w = Math.sin(tr[k + 3]); if (!t) { put(7, tr[k], tr[k + 1], 1, 0, 0, 0, 0.66 * s, 0, 1.8 * s); continue; }
+      const f = Math.min(1, WAIST / Math.max(0.1, t[1][1] * s * tr[k + 4])), x = (t[0][0] + (t[1][0] - t[0][0]) * f) * s, z = (t[0][2] + (t[1][2] - t[0][2]) * f) * s;
+      put(7, tr[k] + x * c + z * w, tr[k + 1] - x * w + z * c, 1, 0, 0, 0, (t[0][3] + (t[1][3] - t[0][3]) * f) * s, 0, 3);
+    }
+    for (let k = 0; k < pa.length; k += 6) { const l = Math.sin(pa[k + 4] * 0.08) * WAIST; put(8, pa[k] - l * Math.cos(pa[k + 3]), pa[k + 1] + l * Math.sin(pa[k + 3]), 1, 0, 0, 0, 0.235, 0, pa[k + 2]); }
+    for (let k = 0; k < cr.length; k += 4) { const [Ln, Wd, , , roof] = CAR_SHAPES[carKindAt(cr[k], cr[k + 1])]; put(6, cr[k], cr[k + 1], Math.cos(cr[k + 2]), Math.sin(cr[k + 2]), Ln / 2, Wd / 2, 0, 0, roof); }
+    return a;
+  }
   const nearAt = { x: 1e9, z: 1e9, dirty: false, trees: 0, palms: 0 }, top = new THREE.Vector3();
   function refreshNear(x, z) {
     nearAt.x = x; nearAt.z = z; nearAt.dirty = false; const n = TREE_KINDS.map(() => 0), np = PALM_KINDS.map(() => 0);
@@ -264,15 +290,16 @@ export function setupTiles(scene, o) {
   /* the builder: in a Worker where the browser allows one made from the page's own text */
   let worker = null, direct = null; const waiting = new Map(); let seq = 0;
   if (!own) try {
-    const src = `const B = (${makeBuilder.toString()})(); onmessage = e => { try { const r = B.build(JSON.parse(e.data.text)); postMessage({ id: e.data.id, tile: r.tile }, r.transfer); } catch (err) { postMessage({ id: e.data.id, error: String(err && err.stack || err) }); } };`;
+    const src = `const B = (${makeBuilder.toString()})(); onmessage = e => { try { const r = B.build(JSON.parse(e.data.text), e.data.zone); postMessage({ id: e.data.id, tile: r.tile }, r.transfer); } catch (err) { postMessage({ id: e.data.id, error: String(err && err.stack || err) }); } };`;
     worker = new Worker(URL.createObjectURL(new Blob([src], { type: 'text/javascript' })));
     worker.onmessage = e => { const f = waiting.get(e.data.id); waiting.delete(e.data.id); if (f) f(e.data); };
     worker.onerror = () => { worker = null; direct = makeBuilder(); for (const f of waiting.values()) f({ error: 'worker' }); waiting.clear(); };
   } catch { worker = null; }
   if (!worker) direct = makeBuilder();
-  const buildOff = text => new Promise((res, rej) => {
-    if (worker) { const id = ++seq; waiting.set(id, m => (m.error ? rej(new Error(m.error)) : res(m.tile))); worker.postMessage({ id, text }); }
-    else { try { res(direct.build(JSON.parse(text)).tile); } catch (e) { rej(e); } }
+  const zoned = new Set(o.zoneTiles || []);                                            // (A1e: the tiles a walk zone touches — only they note solids)
+  const buildOff = (text, zone) => new Promise((res, rej) => {
+    if (worker) { const id = ++seq; waiting.set(id, m => (m.error ? rej(new Error(m.error)) : res(m.tile))); worker.postMessage({ id, text, zone }); }
+    else { try { res(direct.build(JSON.parse(text), zone).tile); } catch (e) { rej(e); } }
   });
 
   const tiles = new Map();          // key → { state: 'loading' | 'built' | 'live' | 'failed', i, j, data, group, … }
@@ -371,6 +398,7 @@ export function setupTiles(scene, o) {
     t.bytes = 0;
     add('plain', M.flat, true, true); add('road', M.road, false, true, true); t.marks = add('marks', M.marks, false, true);
     add('conc', M.conc, true, true, true); add('walls', M.walls, true, true, true);
+    { const w = add('wires', M.wire, true, true); if (w) { w.geometry.setAttribute('wire', new THREE.BufferAttribute(d.wires.way, 4)); t.bytes += d.wires.way.byteLength; } }
     const inst = (geo, mat, n, each, cast) => { if (!n) return null; const m = new THREE.InstancedMesh(geo, mat, n); for (let k = 0; k < n; k++) { each(k); dummy.updateMatrix(); m.setMatrixAt(k, dummy.matrix); } m.castShadow = cast; m.receiveShadow = false; m.matrixAutoUpdate = false; m.frustumCulled = true; m.computeBoundingSphere(); grp.add(m); return m; };
     const tr = d.trees, nt = tr.length / 6;                                        // each: x, z, its crown's radius, its turn, how squat it is, its tint (0…15) + 16 × its kind
     t.treeAt = k => { const s = tr[6 * k + 2], B = BLOBS[(tr[6 * k + 5] >> 4) & 15]; dummy.position.set(tr[6 * k], 0, tr[6 * k + 1]); dummy.scale.set(s * B[0], s * tr[6 * k + 4] * B[1], s * B[2]); dummy.rotation.set(0, tr[6 * k + 3], 0); };
@@ -380,7 +408,7 @@ export function setupTiles(scene, o) {
     t.palmAt = k => { dummy.position.set(pa[6 * k], 0, pa[6 * k + 1]); dummy.scale.set(1, pa[6 * k + 2], 1); dummy.rotation.set(0, pa[6 * k + 3], pa[6 * k + 4] * 0.08); };
     t.palms = inst(G.palm, M.palm, np, t.palmAt, true);
     if (t.palms) { t.palms.name = 'palms'; t.palmData = pa; }
-    nearAt.dirty = true;
+    nearAt.dirty = true; if (zoned.has(t.i + '_' + t.j)) solids.set(t.i, t.j, solidsOf(d)); t.gates = d.gates; t.cuts = d.cuts;
     const cr = d.cars, nc = cr.length / 4, carAt = k => { dummy.position.set(cr[4 * k], 0, cr[4 * k + 1]); dummy.scale.set(1, 1, 1); dummy.rotation.set(0, -Math.PI / 2 - cr[4 * k + 2], 0); };
     t.cars = inst(G.carLo, M.car, nc, carAt, false);
     if (t.cars) { for (let k = 0; k < nc; k++) t.cars.setColorAt(k, CAR_TINT[cr[4 * k + 3] % CAR_TINT.length]); t.cars.name = 'parked cars'; }
@@ -417,7 +445,7 @@ export function setupTiles(scene, o) {
   }
   function drop(key, t) {
     if (t.group) { root.remove(t.group); t.group.traverse(m => { if (m.isMesh && m.geometry && !Object.values(G).includes(m.geometry)) m.geometry.dispose(); if (m.isInstancedMesh) m.dispose(); }); st.live--; st.tris -= t.tris; st.bytes -= t.bytes; st.dropped++; }
-    letFacesGo(t.faces); t.faces = null;
+    letFacesGo(t.faces); t.faces = null; solids.drop(t.i, t.j);
     t.state = 'gone'; tiles.delete(key); nearAt.dirty = true;
   }
   const built = (t, data) => { t.data = data; t.state = 'built'; ready.push(t); st.built++; st.msSum += data.ms; st.msMax = Math.max(st.msMax, data.ms); };
@@ -426,7 +454,7 @@ export function setupTiles(scene, o) {
     const t = { state: 'loading', i, j }; tiles.set(key, t);
     if (own) { try { built(t, direct.build(own[key]).tile); } catch (e) { t.state = 'failed'; st.failed++; if (o.onError) o.onError(key, e); else throw e; } return; }
     fetch(o.base + key + '.json').then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.text(); })
-      .then(text => { st.fetched++; if (t.state !== 'loading') return null; return buildOff(text); })
+      .then(text => { st.fetched++; if (t.state !== 'loading') return null; return buildOff(text, zoned.has(key)); })
       .then(data => { if (data && t.state === 'loading') built(t, data); })
       .catch(e => { t.state = 'failed'; st.failed++; if (o.onError) o.onError(key, e); });
   }
@@ -485,6 +513,9 @@ export function setupTiles(scene, o) {
     setNight(v) { night = v; M.walls.emissiveIntensity = v ? 0.5 : 0; for (const t of tiles.values()) if (t.glow) t.glow.visible = v; },
     near: () => ({ trees: nearAt.trees, palms: nearAt.palms }),
     stats: () => ({ ...st, msAvg: st.built ? +(st.msSum / st.built).toFixed(1) : 0, waiting: ready.length, held: tiles.size, mb: +(st.bytes / 1048576).toFixed(1), worker: !!worker, signFaces: FACES.size, signFaceMB: +(faceBytes / 1048576).toFixed(2) }),
-    materials: M, root,
+    materials: M, root, solids,
+    /** (A1e) of the squares held: the gates drawn shut over a drive [{ x0, z0, x1, z1, kind }], and where a fence was cut at a way's edge [{ x, z, m, kind }] */
+    gates: () => { const out = []; for (const t of tiles.values()) for (let k = 0, g = t.gates || []; k < g.length; k += 5) out.push({ x0: t.i * T + g[k], z0: t.j * T + g[k + 1], x1: t.i * T + g[k + 2], z1: t.j * T + g[k + 3], kind: g[k + 4] }); return out; },
+    cuts: () => { const out = []; for (const t of tiles.values()) for (let k = 0, g = t.cuts || []; k < g.length; k += 4) out.push({ x: t.i * T + g[k], z: t.j * T + g[k + 1], m: g[k + 2], kind: g[k + 3] }); return out; },
   };
 }
