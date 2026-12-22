@@ -206,6 +206,7 @@ def hooks(L, stats):
     jn = 200000
     for ln in list(L):
         if into[id(ln)] == 0 and ln.start is None and ln.cls >= 3:
+            b = None
             for d in (0.0, 15.0, 30.0, 45.0, 60.0):                                  # (a ramp the map draws from the freeway's middle: from where it lies beside the outer lane)
                 if ln.L - d < 25: break
                 (x, z, y), h = ln.at(d); b = beside(x, z, y, h, ln, 4)
@@ -219,6 +220,7 @@ def hooks(L, stats):
             into[id(ln)] += 1; stats['ramps left for'] += 1
     for ln in list(L):
         if not ln.next and ln.end is None and ln.cls >= 3:
+            b = None
             for d in (0.0, 15.0, 30.0, 45.0, 60.0):
                 if ln.L - d < 25: break
                 (x, z, y), h = ln.at(ln.L - d); b = beside(x, z, y, h, ln, 4)

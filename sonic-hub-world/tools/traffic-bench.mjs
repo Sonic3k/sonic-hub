@@ -14,7 +14,7 @@ import { measure } from './traffic-measure.mjs';
 
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'places');
 export function world(place = 'south-bay') {
-  const dir = path.join(ROOT, place, 'world'), index = JSON.parse(fs.readFileSync(path.join(dir, 'index.json'))), T = index.tile, have = new Set(index.tiles.map(t => t[0] + '_' + t[1])), held = new Map(); setYellows(index.yellow);
+  const dir = process.env.TRAFFIC_WORLD || path.join(ROOT, place, 'world'), index = JSON.parse(fs.readFileSync(path.join(dir, 'index.json'))), T = index.tile, have = new Set(index.tiles.map(t => t[0] + '_' + t[1])), held = new Map(); setYellows(index.yellow);
   const tile = k => { if (!held.has(k)) held.set(k, JSON.parse(fs.readFileSync(path.join(dir, 'tiles', k + '.json')))); return held.get(k); };
   return { dir, T, have, tile, route: id => readRoute(JSON.parse(fs.readFileSync(path.join(dir, 'routes', id + '.json')))), routes: JSON.parse(fs.readFileSync(path.join(dir, 'routes.json'))),
     /** the squares round a point put into the traffic, those far off taken out, as the page holds them */
