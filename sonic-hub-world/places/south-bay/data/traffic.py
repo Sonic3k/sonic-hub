@@ -245,9 +245,21 @@ def rows(L):
         out[(i, j)].append(row)
     return out
 
+KEEP = ('id', 'p', 'cl', 'nd', 'cls', 'name', 'oneway', 'rev', 'w', 'hw', 'v', 'hp', 'prof', 'lws', 'park', 'inset', 'mw', 'sw', 'sh')
+def plain(roads, S):
+    """what lanes() reads of the bake's roads and crossings, with no loops in it: to be kept in a file (and whole() makes it what it was)"""
+    key = lambda l: None if l is None else (l['ri'], l['k'], l['sgn'])
+    return dict(roads=[{k: r[k] for k in KEEP if k in r} for r in roads], J=[dict(sig=j['sig'], signal=j['signal'], legs=[key(l) for l in j['legs']]) for j in S['junctions']],
+                legs=[dict(ri=l['ri'], k=l['k'], sgn=l['sgn'], at=k, j=l['j']['ctl'], pairL=key(l['pairL']), pairR=key(l['pairR']), **{q: l.get(q) for q in ('stop', 'stopd', 'pave', 'cut', 'mouthL', 'mouthR')}) for k, l in S['legat'].items()])
+def whole(D):
+    legat = {l['at']: l for l in D['legs']}
+    for j in D['J']: j['legs'] = [legat[k] for k in j['legs']]
+    for l in legat.values(): l['j'] = D['J'][l['j']]; l['r'] = D['roads'][l['ri']]; l['pairL'] = legat.get(l['pairL']); l['pairR'] = legat.get(l['pairR'])
+    return D['roads'], dict(legat=legat, junctions=D['J'])
+
 if __name__ == '__main__':
     import pickle, heights as HT
-    D = pickle.load(open(sys.argv[1], 'rb')); st = collections.Counter(); L = lanes(D['roads'], D['S'], HT.height, st); R = rows(L); n = b = 0; world = sys.argv[2]
+    roads, S = whole(pickle.load(open(sys.argv[1], 'rb'))); st = collections.Counter(); L = lanes(roads, S, HT.height, st); R = rows(L); n = b = 0; world = sys.argv[2]
     for f in sorted(glob.glob(os.path.join(world, 'tiles', '*.json'))):
         t = json.load(open(f)); t.pop('tr', None); r = R.get((t['i'], t['j']))
         if r: t['tr'] = r; n += len(r); b += len(json.dumps(r, separators=(',', ':')))
