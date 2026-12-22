@@ -1095,6 +1095,26 @@ if (process.env.PART === 'foot') {     // (PART=foot with ROUTES=none: the telep
       }
       ok('where a street splits into two roadways, or they join again, the car goes straight on: it does not swing out and back', SP.length >= 10 && n > 20 && worst[0] <= 30, `${SP.length} splits, passed ${n} times; the most ${worst[0].toFixed(1)}° (${worst[1]})`);
     }
+    { // (B1) no two of his ways run against each other in one lane: where two routes pass in opposite directions on one level, the cars' middles are 2 m apart or more
+      // (away from their turns, 45 m either side, and from their ends, 60 m). Before: 0.7 m at Inglewood Ave and Ripley Ave; 0.6 m at E Maple Ave while a middle lane was taken for a turn bay
+      const G = new Map(), all = [];
+      for (const q of JSON.parse(fs.readFileSync(new URL('./world/routes.json', import.meta.url)))) {
+        const r = JSON.parse(fs.readFileSync(new URL(`./world/routes/${q.id}.json`, import.meta.url))), N = r.pts.length >> 1, X = i => r.pts[2 * i] / 1000, Z = i => r.pts[2 * i + 1] / 1000, S = [0], H = [];
+        for (let i = 1; i < N; i++) { S.push(S[i - 1] + Math.hypot(X(i) - X(i - 1), Z(i) - Z(i - 1))); H.push(Math.atan2(Z(i) - Z(i - 1), X(i) - X(i - 1))); }
+        const bend = (a, b) => { const d = Math.abs(H[a] - H[b]) % (2 * Math.PI); return d > Math.PI ? 2 * Math.PI - d : d; };
+        for (let i = 0, lo = 0, hi = 0; i < N - 1; i += 2) {
+          while (S[i] - S[lo] > 45) lo++; while (hi < N - 2 && S[hi] - S[i] < 45) hi++;
+          if (S[i] < 60 || S[N - 1] - S[i] < 60 || bend(i, lo) > .5 || bend(i, hi) > .5) continue;
+          const p = [X(i), Z(i), Math.cos(H[i]), Math.sin(H[i]), q.id, (r.y ? r.y[i] : 0) / 1000], k = `${Math.floor(p[0] / 6)},${Math.floor(p[1] / 6)}`; all.push(p); if (!G.has(k)) G.set(k, []); G.get(k).push(p);
+        }
+      }
+      let least = [1e9, ''], met = 0;
+      for (const [x, z, ux, uz, id, y] of all) for (let a = -1; a < 2; a++) for (let b = -1; b < 2; b++) for (const q of G.get(`${Math.floor(x / 6) + a},${Math.floor(z / 6) + b}`) || []) {
+        if (id >= q[4] || ux * q[2] + uz * q[3] > -.95 || Math.abs(y - q[5]) > 2 || Math.abs((q[0] - x) * ux + (q[1] - z) * uz) > 1.5) continue;
+        met++; const d = Math.abs((q[1] - z) * ux - (q[0] - x) * uz); if (d < least[0]) least = [d, `${id} and ${q[4]} at (${Math.round(x)}, ${Math.round(z)})`];
+      }
+      ok('no two of his ways run against each other in one lane: passing in opposite directions the cars\' middles are 2 m apart or more', met > 1000 && least[0] >= 2, `${met} meetings; the least ${least[0].toFixed(2)} m (${least[1]})`);
+    }
     { // (B0c) THE CENSUS (tools/census.mjs): what the committed world holds, counted from its tiles, against the last accepted world's (data/census-base.json):
       // whatever fell has its cause and its source written (data/census-falls.json), down to the figure it fell to — or this fails. So nothing he had is lost without a word
       const CN = await import('../../tools/census.mjs'), now = CN.census(decodeURIComponent(new URL('./world', import.meta.url).pathname)), kept = CN.read(CN.FILES.census), base = CN.read(CN.FILES.base), notes = CN.read(CN.FILES.falls).falls;
