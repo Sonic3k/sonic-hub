@@ -1639,14 +1639,14 @@ if (process.env.PART === 'foot') {     // (PART=foot with ROUTES=none: the telep
   const JUMP = { acc: 3.0, sideJerk: 3.0, secs: 5 }, WORDS = /^(Lái tới|Tới ngay|Tới nơi|Mốc|Sang năm \d{4} ở đó|Vào .+|Ra ngoài|Sang .+)$/;
   const { page, logs } = await open({ width: 390, height: 844 }, true);
   await page.evaluate(footHelpers);
-  const { insideOnly } = await import('../../engine/atlas.js'), INNER0 = ATL.places.filter(p => p.region === 'south-bay' && insideOnly(p)).map(p => ({ id: p.id, scene: p.inside[0].scene }));
+  const { insideOnly } = await import('../../engine/atlas.js'), INNER0 = ATL.places.filter(p => p.region === 'south-bay' && insideOnly(p)).map(p => ({ id: p.id, scene: p.inside[0].scene, visits: [p.times[0], p.times[p.times.length - 1]].map(t => t.from) }));   // (its first visit and its last: asked for two days after each)
   const A = await page.evaluate(async inner => {
     const W = window.__world, T = window.__t, out = {}; await W.loadAll();
     document.getElementById('go').click(); for (let k = 0; k < 60; k++) W.step(0.05);
     W.panel(true, 'near'); const S = W.panelState();
     out.tabs = [...document.querySelectorAll('#panel [data-tab]')].map(b => b.textContent);
     out.rows = S.rows; out.built = W.atlas().places.filter(p => p.level >= 1).map(p => p.id); W.panel(false);
-    out.inner = inner.map(q => ({ ...q, buttons: (out.rows.find(r => r.id === q.id) || { buttons: [] }).buttons, links: [] })); { const was = W.when(); for (const d of ['2020-07-20', '2021-05-10']) { W.setWhen(d); W.panel(true, 'near'); for (const q of out.inner) { const a = document.querySelector(`#panel .go-row[data-place="${q.id}"] a.go-btn`); if (a) q.links.push(a.getAttribute('href')); } W.panel(false); } W.setWhen(was); }
+    out.inner = inner.map(q => ({ ...q, buttons: (out.rows.find(r => r.id === q.id) || { buttons: [] }).buttons, links: [] })); { const was = W.when(); for (const q of out.inner) for (const v of q.visits) { W.setWhen(new Date(Date.parse(v) + 2 * 864e5).toISOString().slice(0, 10)); W.panel(true, 'near'); { const a = document.querySelector(`#panel .go-row[data-place="${q.id}"] a.go-btn`); if (a) q.links.push(a.getAttribute('href')); } W.panel(false); } W.setWhen(was); }
     // never shut in: from each state the one button opens the panel, and it offers a way on (a button in a row; years to go to)
     const states = {
       'in the car, driving': async () => { W.route('esa-att'); W.go(); for (let k = 0; k < 100; k++) W.step(0.05); },
@@ -1697,7 +1697,7 @@ if (process.env.PART === 'foot') {     // (PART=foot with ROUTES=none: the telep
     return out;
   }, INNER0);
   const ids = A.rows.map(r => r.id), INNER = INNER0.map(q => q.id);
-  ok('atlas · a place that is only its inside has one button, "Tới đó", to its inside\'s own page on the visit nearest to the moment', INNER.length === A.inner.length && A.inner.every(q => q.buttons.join() === 'Tới đó' && q.links.length === 2 && q.links.every(h => h.startsWith(`/places/${q.scene}?at=`)) && q.links[0].includes('2020-07') && q.links[1].includes('2021-05')), JSON.stringify(A.inner));
+  ok('atlas · a place that is only its inside has one button, "Tới đó", to its inside\'s own page on the visit nearest to the moment', INNER.length === A.inner.length && INNER.includes('seven-leaves-torrance') && A.inner.every(q => q.buttons.join() === 'Tới đó' && q.links.length === 2 && q.links.every(h => h.startsWith(`/places/${q.scene}?at=`)) && q.links.every((h, i) => h.includes(`?at=${q.visits[i].slice(0, 7)}`))), JSON.stringify(A.inner));
   ok('atlas · the panel: four tabs in their order, one row a place (each built place once), the words fixed', A.tabs.join('|') === 'Quanh đây|Lúc khác|Vùng khác|Ký ức' && new Set(ids).size === ids.length && A.built.every(id => ids.includes(id)) && ids.length === A.built.length && A.rows.every(r => r.buttons.every(w => (INNER.includes(r.id) ? w === 'Tới đó' : WORDS.test(w)))),
     `${A.tabs.join(' · ')}; rows: ${A.rows.map(r => `${r.name}${r.badge ? ' [' + r.badge + ']' : ''} (${r.buttons.join(', ') || '—'})`).join(' · ')}`);
   ok('atlas · never shut in: from the cabin, on foot, inside each scene and on foot in 2015 the one button opens the panel and it offers a way on', A.ways.length === 6 && A.ways.every(w => w.button && w.open && w.ways > 0 && w.years >= 2),
