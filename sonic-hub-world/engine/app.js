@@ -6,13 +6,16 @@ import { setupLight } from './light.js';
 import { setupLook, LOOKS, PLAIN } from './look.js';
 import { setupNav } from './nav.js';
 import { setupUI } from './ui.js';
+import { giveBack } from './kit.js';
+import { phaseAt } from './dates.js';
+import { whenOf } from './atlas.js';
 import { readMoment } from './hub.js';
 
 /** Let the page show its first slip ("Đang dựng…") before the building, which keeps the browser busy for a moment, begins. */
 export function run(place) { requestAnimationFrame(() => setTimeout(() => start(place), 20)); }
 
 function start(place) {
-  const meta = place.meta, Y = meta.years || null;
+  const meta = place.meta, Y = meta.years || null, PH = meta.phases || null;
   const canvas = document.getElementById('scene');
   let renderer;
   try { renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' }); }
@@ -38,26 +41,39 @@ function start(place) {
     },
   };
 
-  const live = place.build({ scene, shared, ctx, renderer }) || {};
-  const light = setupLight(renderer, scene, place.light);
+  /* the place itself, its lights and the bright dots on what can be touched. A place with `phases` (stretches of days between which it looked otherwise) stands here as it was
+     in one of them, and is built anew for another (stand): what it was made of is given back to the card first, and the page's own things in the scene stay */
+  const own = new Set(), dotTex = canvasTex(64, 64, (g, w) => { g.clearRect(0, 0, w, w); const r = g.createRadialGradient(32, 32, 2, 32, 32, 30); r.addColorStop(0, 'rgba(255,255,255,1)'); r.addColorStop(0.3, 'rgba(255,255,255,0.95)'); r.addColorStop(0.36, 'rgba(255,255,255,0.28)'); r.addColorStop(0.7, 'rgba(255,255,255,0.22)'); r.addColorStop(0.78, 'rgba(255,255,255,0.9)'); r.addColorStop(0.86, 'rgba(255,255,255,0)'); g.fillStyle = r; g.fillRect(0, 0, w, w); }, { repeat: false });
+  let live = null, light = null, dots = [], phase = null;
+  function stand(id) {
+    phase = PH ? id : null;
+    if (live) {
+      light.dispose(); if (live.dispose) live.dispose(); const roots = scene.children.filter(o => !own.has(o)); for (const o of roots) scene.remove(o); giveBack(roots, new Set([dotTex]));
+      ctx.hot.length = 0; ctx.clocks.length = 0; ctx.spots = {}; shared.solids.length = 0; lampMats.length = 0; lampCache.clear();
+    }
+    live = place.build({ scene, shared, ctx, renderer, phase }) || {};
+    light = setupLight(renderer, scene, (place.lightOf && phase && place.lightOf(phase)) || place.light);
+    dots = ctx.hot.map(h => {
+      const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: dotTex, transparent: true, depthWrite: false, toneMapped: false, opacity: 0.9 }));
+      s.position.set(h.pos[0], h.pos[1], h.pos[2]); s.scale.setScalar(0.085); s.renderOrder = 20; scene.add(s);
+      return { ...h, src: h, s, v: new THREE.Vector3(h.pos[0], h.pos[1], h.pos[2]) };
+    });
+  }
+  /* the moment asked for in the address: its day says which phase the place stands in first; else the one this visitor left it in, else the place's own first */
+  const asked0 = whenOf(new URLSearchParams(location.search).get('at'), meta.tz || 0), left = (() => { try { return localStorage.getItem(`world:${meta.id}:phase`); } catch { return null; } })();
+  stand(PH && (asked0 ? phaseAt(PH, asked0.when) : PH.find(p => p.id === left) || PH.find(p => p.id === meta.start) || PH[0]).id);
   const look = setupLook(renderer, scene, camera);            // another way of drawing the same place (engine/look.js)
   const draw = () => { if (look.on) look.render(); else renderer.render(scene, camera); };
 
-  /* ── the bright dots on what can be touched ── */
-  const dotTex = canvasTex(64, 64, (g, w) => { g.clearRect(0, 0, w, w); const r = g.createRadialGradient(32, 32, 2, 32, 32, 30); r.addColorStop(0, 'rgba(255,255,255,1)'); r.addColorStop(0.3, 'rgba(255,255,255,0.95)'); r.addColorStop(0.36, 'rgba(255,255,255,0.28)'); r.addColorStop(0.7, 'rgba(255,255,255,0.22)'); r.addColorStop(0.78, 'rgba(255,255,255,0.9)'); r.addColorStop(0.86, 'rgba(255,255,255,0)'); g.fillStyle = r; g.fillRect(0, 0, w, w); }, { repeat: false });
-  const dots = ctx.hot.map(h => {
-    const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: dotTex, transparent: true, depthWrite: false, toneMapped: false, opacity: 0.9 }));
-    s.position.set(h.pos[0], h.pos[1], h.pos[2]); s.scale.setScalar(0.085); s.renderOrder = 20; scene.add(s);
-    return { ...h, src: h, s, v: new THREE.Vector3(h.pos[0], h.pos[1], h.pos[2]) };
-  });
   /* a place may move one of its dots, or put it away, when the year changes: it writes `pos` or `off` on the one it handed in */
   const follow = d => { if (d.src.pos !== d.pos) { d.pos = d.src.pos; d.v.set(...d.pos); d.s.position.set(...d.pos); } return !d.src.off; };
   const walkMark = new THREE.Mesh(new THREE.RingGeometry(0.1, 0.13, 28).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: 0, depthWrite: false }));
-  walkMark.position.y = 0.012; walkMark.renderOrder = 19; scene.add(walkMark);
+  walkMark.position.y = 0.012; walkMark.renderOrder = 19; scene.add(walkMark); own.add(walkMark);
 
   /* ── wiring ── */
   let ui, woke = performance.now(), asked = 0;   // woke: the last moment something asked for a fresh picture · asked: looks asked for so far
-  const first = place.views[place.start] || Object.values(place.views)[0];
+  const at0 = new URLSearchParams(location.search).get('at'), named = place.arrive && readMoment(at0, meta.tz || 0);   // (come at a moment, not to look the place over: he stands where he stood)
+  const first = place.views[named ? place.arrive : place.start] || place.views[place.start] || Object.values(place.views)[0];
   const nav = setupNav(camera, canvas, shared.solids, {
     onTap(ray) {
       let best = null, bd = 1e9;
@@ -89,6 +105,13 @@ function start(place) {
   /* which room the address names: #bep opens in the kitchen, and picking a room writes its name there */
   const viewOfHash = () => { const k = decodeURIComponent(location.hash.slice(1)); return place.views[k] ? k : null; };
   ui = setupUI(place, {
+    phase: () => phase,
+    /** the place as it was in another phase of its days: built anew where he stands (or, where something stands there now, at its start); resolves when all of it has come. wait: whether the caller waits in the dark */
+    async setPhase(id) {
+      if (id === phase) return; const was = nav.getPose(), at = look.id; stand(id); nav.setWorld({ solids: shared.solids, extra: live.extra, bounds: place.bounds, floor: place.floor, speed: place.speed, tapRange: place.tapRange, still: !!meta.still });
+      if (nav.standable(was[0], was[2])) nav.setPose(...was); else nav.setPose(...first.pose);
+      applyHour(ui.state.hour); if (at) look.prepare(at, true); woke = performance.now(); if (live.settled) await Promise.race([live.settled(), new Promise(r => setTimeout(r, 6000))]); renderer.shadowMap.needsUpdate = true;
+    },
     setYear(y) { if (live.setYear) live.setYear(y); renderer.shadowMap.needsUpdate = true; },
     setHour: applyHour,
     looks: [PLAIN, ...LOOKS],
@@ -119,8 +142,8 @@ function start(place) {
   /* The moment to open on. ?at=2007-06-15T18:05 is how Sonic Hub names a moment (/pc?at=…, /phone?at=…): the year
      picks the machines (kept inside the years this place has), the hour of the clock picks the hour of the day.
      Without it: the year this visitor left it on, or the place's own. */
-  const want = readMoment(new URLSearchParams(location.search).get('at'), meta.tz || 0);
-  if (Y) ui.setYear(want ? Math.min(Y.to, Math.max(Y.from, want.year)) : ui.year0, true);
+  const want = readMoment(at0, meta.tz || 0);
+  if (PH) ui.setPhase(phase, true); else if (Y) ui.setYear(want ? Math.min(Y.to, Math.max(Y.from, want.year)) : ui.year0, true);
   const hourOf = h => { const hs = [...meta.hours].sort((a, b) => (a.from ?? 0) - (b.from ?? 0)); let pick = hs[hs.length - 1]; for (const x of hs) if (h >= (x.from ?? 0)) pick = x; return pick.id; };
   ui.setHour(want && meta.hours.length > 1 ? hourOf(want.hour) : meta.hours[0].id, true);
   { const k = viewOfHash(); if (k) nav.setPose(...place.views[k].pose); }
@@ -128,9 +151,10 @@ function start(place) {
      also has the card build the programs of whichever way the place is drawn first */
   ui.setLook(new URLSearchParams(location.search).get('look') ?? document.documentElement.dataset.look ?? '', true);
 
-  let last = performance.now(), clock = 0, slow = 0, frames = 0, paused = false;
+  let last = performance.now(), clock = 0, slow = 0, frames = 0, paused = false, held = false;
   canvas.addEventListener('pointerdown', () => { woke = performance.now(); });
   function animate(dt) {
+    if (held) dt = 0;                                          // (the place's clock is held: all that moves by itself stands as it stood)
     clock += dt;
     if (live.animate) live.animate(dt, clock, camera);
     light.tick(dt);
@@ -174,7 +198,7 @@ function start(place) {
     /** a lens for tools/shot.mjs: the vertical field of view in degrees (a resize puts the engine's own back) */
     setFov: deg => { camera.fov = deg; camera.updateProjectionMatrix(); },
     goto: name => { const v = place.views[name]; if (v) nav.setPose(...v.pose); },
-    setHour: h => ui.setHour(h, true), setYear: y => ui.setYear(y, true), setLook: id => ui.setLook(id, true), look: () => look.id,
+    setHour: h => ui.setHour(h, true), setYear: y => ui.setYear(y, true), setPhase: id => ui.setPhase(id, true), phase: () => phase, setLook: id => ui.setLook(id, true), look: () => look.id,
     hideIntro: () => ui.hideIntro(), card: id => touch(id), tour: () => place.tour && nav.startTour(place.tour),
     renderOnce: () => { nav.update(0); animate(0.016); light.follow(camera.position); draw(); },
     hot: () => dots.filter(follow).map(d => ({ id: d.id, pos: d.pos, r: d.r })),
@@ -183,6 +207,8 @@ function start(place) {
     texMB: () => { const seen = new Set(); let n = 0; scene.traverse(o => { for (const m of [].concat(o.material || [])) for (const k of ['map', 'emissiveMap', 'alphaMap', 'bumpMap', 'normalMap', 'roughnessMap']) { const t = m[k]; if (t && t.image && !seen.has(t.source.uuid)) { seen.add(t.source.uuid);          /* (one picture laid on twice is on the card once) */ n += t.image.width * t.image.height * 4 * 4 / 3; } } }); return [seen.size, +(n / 1048576).toFixed(1)]; },
     info: () => ({ calls: (look.on ? look.info : renderer.info.render).calls, tris: (look.on ? look.info : renderer.info.render).triangles, solids: shared.solids.length, pose: nav.getPose(), dpr, geoms: renderer.info.memory.geometries, tex: renderer.info.memory.textures, programs: renderer.info.programs.length }),
     pose: () => nav.getPose(), pause: v => { paused = v; },
+    /** hold the place's clock (true) or let it go (false): what moves by itself stands still while the pictures go on being drawn; for a tool that compares two of them */
+    hold: v => { held = !!v; },
     scene: () => scene, camera: () => camera,                // for a tool that has to look inside (which part draws this pixel?)
     live: () => live,                                        // what the place handed back when it was built (a place's own checks ask it things)
     step: dt => { nav.update(dt); animate(dt); onward(dt); }, touring: () => nav.touring, solids: () => shared.solids, tourKeys: place.tour || [],

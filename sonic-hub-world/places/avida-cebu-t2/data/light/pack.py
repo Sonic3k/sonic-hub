@@ -1,4 +1,4 @@
-"""build/light.npz into what the page fetches: ../../world/light.json (where everything lies), light-<layer>.webp, one picture a layer, and
+"""python3 pack.py <phase>: build/<phase>/light.npz into what the page fetches, all of it in ../../world/<phase>/: light.json (where everything lies), light-<layer>.webp, one picture a layer, and
 light-colour.webp for all of them; and open.bin, for all that is neither flat nor cloth.
 
 In a layer's picture, from the top: the charts; the sheets of cloth, point by point, with their back face beside the front (the fitted sheet has
@@ -20,9 +20,9 @@ import json, os, sys, zlib
 import cv2, numpy as np
 from PIL import Image
 from scipy import ndimage as nd
-from charts import B, burn, room
+from charts import B, HOURS, PHASE, burn, room
 
-W, Q, STEP = 1024, 93, (12, 4, 24, 4); OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'world')
+W, Q, STEP = 1024, 93, (12, 4, 24, 4); WORLD = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'world'); OUT = os.path.join(WORLD, PHASE); os.makedirs(OUT, exist_ok=True)
 LAYERS = ['sang', 'chieu', 'den-may', 'den-tron', 'hanh-lang', 'dem']; z = np.load(os.path.join(B, 'light.npz')); NL = len(LAYERS); C3 = NL * 3
 D_, G_, DV, GV = [z[k].astype(np.float32) for k in ('D', 'G', 'DV', 'GV')]; at, ch, bad, badV, sh, names, H = z['at'], z['ch'], z['bad'], z['badV'], z['sh'], [str(n) for n in z['names']], int(z['H']); VN = (42, 32, 89)
 lum = lambda e: e @ np.array([.3, .5, .2], np.float32)
@@ -70,7 +70,7 @@ def grow(im, ok):
     _, ix = nd.distance_transform_edt(~ok, return_indices=True); return im[tuple(ix)]
 
 
-COTTON, TERRY = (.332, .509, .760), (.913, .767, .687); CLOTH = os.path.join(B, '..', '..', 'cloth', 'build'); SEEN = {}
+COTTON, TERRY = (.332, .509, .760), (.913, .767, .687); CLOTH = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'cloth', 'build'); SEEN = {}
 # what is shown as the photographs have it (../cloth/heap.py, ../cloth/corner.py): the cloth's own colour (cloths.js) and how far the photographs have this piece from it (red, green, blue: more is less of it); up to how broad what is drawn on it is a crease and not light (points of the picture)
 OWN = dict(heap=(COTTON, (1, 1, 1), 14), pillow=(COTTON, (.86, 1, 1.1), 14), left=(COTTON, (.94, 1, 1.08), 12), cuff=(COTTON, (.96, 1, 1.08), 9), cuff_in=(COTTON, (.96, 1, 1.08), 9), towel=(TERRY, (1, 1, 1), 6), pillow_top2=(COTTON, (.95, 1, 1.1), 12))
 
@@ -86,10 +86,10 @@ def cotton(what, e):
     q = f[what + '_square']; t = np.clip((cv2.resize(blur(q, 3.) if q.shape[0] < h else q, (w, h), interpolation=cv2.INTER_LINEAR) - .1) / .28, 0, 1); fine = (r - lo) * on * (.35 + .65 * t * t * (3 - 2 * t))                                                       # (what the telephone saw edge on is drawn out there: from elsewhere little is to be made of it)
     top = np.log(.96 / max(cloth)); fine = np.where(fine > 0, top * np.tanh(fine / top), np.maximum(fine, np.log(.12))); q = np.clip(np.array(cloth) * np.exp(fine)[..., None] * np.exp(np.clip((k - klo) * (on * np.clip(lum(x) / .03, 0, 1))[..., None], -.35, .35)), 0, .96)
     q = np.where(q <= .0031308, q * 12.92, 1.055 * np.maximum(q, 1e-9) ** (1 / 2.4) - .055); SEEN[what] = q; far = np.clip(blur(on, broad_ * .5) * 1.3 - .15, 0, 1); more = np.exp(np.clip(lo * far, *np.log([.22, 2.6])))[..., None] * np.exp(np.clip(klo * far[..., None], -.5, .5)); print('  ', what, w, '×', h, 'from', np.exp(np.percentile(fine[sure], [2, 50, 98])).round(2), 'of its cloth; light', np.percentile(lum(more)[sure], [2, 50, 98]).round(2), 'colour', [(a[sure] / lum(a[sure])[:, None]).mean(0).round(2).tolist()])
-    if len(SEEN) == len(OWN):
+    if len(SEEN) == len(OWN) and PHASE == 'ngay-dau':                                         # (one picture for all phases that have this bedding, off the light of the morning it is of)
         at = json.load(open(os.path.join(CLOTH, 'seen.json'))); W_, H_ = at.pop('size'); im, got = np.zeros((H_, W_, 3)), np.zeros((H_, W_), bool)
         for n_, (x0, y0, w_, h_) in at.items(): im[y0:y0 + h_, x0:x0 + w_] = SEEN[n_]; got[y0:y0 + h_, x0:x0 + w_] = True
-        o = os.path.join(OUT, 'heap.webp'); im = np.where((nd.distance_transform_edt(~got) < 5)[..., None], grow(im, got), SEEN['left'].mean((0, 1))); Image.fromarray(np.round(im * 255).astype(np.uint8)).save(o, quality=90, method=6, use_sharp_yuv=True); print('   heap.webp', W_, '×', H_, '·', os.path.getsize(o) // 1024, 'KB')
+        o = os.path.join(WORLD, 'heap.webp'); im = np.where((nd.distance_transform_edt(~got) < 5)[..., None], grow(im, got), SEEN['left'].mean((0, 1))); Image.fromarray(np.round(im * 255).astype(np.uint8)).save(o, quality=90, method=6, use_sharp_yuv=True); print('   heap.webp', W_, '×', H_, '·', os.path.getsize(o) // 1024, 'KB')
     return cv2.remap(more.astype(np.float32), *[q.astype(np.float32) for q in np.meshgrid(np.arange(e.shape[1]) / (e.shape[1] - 1) * w - .5, np.arange(e.shape[0]) / (e.shape[0] - 1) * h - .5)], cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE)
 
 
@@ -112,7 +112,9 @@ for n, (o, c, nu, nv) in sorted(zip(names, sh), key=lambda q: -q[1][3]):
 y1 = y0 + y + row; y1 += y1 % 2; per = W // (VN[0] + 2); rows = -(-VN[2] // per); th = VN[1] + 2; HT = y1 + rows * th * 2; ok_ = z['ok']; oks = dict(zip(names, np.split(ok_, np.cumsum([c for _, c, _, _ in sh])[:-1])))
 meta = dict(size=[W, int(HT)], charts=[[round(float(v), 4) for v in (*c[:9], *c[9:12], c[12], c[13], c[14])] + [int(v) for v in c[15:19]] for c in ch], fine=len(ch) - 1, sheets={n: [*map(int, place[n]), int(nu), int(nv), int(both(n))] for n, (_, _, nu, nv) in zip(names, sh)}, vol=dict(at=[-.04, .03, -.12], h=.08, n=VN, y=int(y1), dy=int(rows * th), per=per), range={})
 vok = (badV <= .3).reshape(VN[2], VN[1], VN[0]); tot = 0; TONES = []; AIR = {}
+NEED = [n for n in LAYERS if any(n in burn()[h]['lamps'] for h in HOURS)]          # (only the lamps that burn at some hour of this phase)
 for L, name in enumerate(LAYERS):
+    if name not in NEED: continue
     hues = []; im = np.zeros((HT, W, 3), np.float32); have = np.zeros((HT, W), bool); ranges = []; eD, eG = D_[:, L * 3:L * 3 + 3], G_[:, L * 3:L * 3 + 3]
 
     def coded(parts, step=STEP[0]):      # [(what, where it is good, x, y)]: what is broad in it to the coarse grid, the rest on one range of their own
@@ -126,6 +128,7 @@ for L, name in enumerate(LAYERS):
     for i, ((o, w, h), c) in enumerate(zip(at, ch)):                                      # (the last is the top of the fitted sheet: its creases are not grain)
         fine = i == len(ch) - 1
         qD, qG = eD[o:o + w * h].reshape(h, w, 3), eG[o:o + w * h].reshape(h, w, 3); b = bad[o:o + w * h].reshape(h, w); ok = (b >= 0) & (b <= .45); ok = ok if ok.any() else np.ones_like(ok); e = calm(qD, ok, *((1, .07) if fine else (2, .14))) + calm(still(qG, ok), ok, *((3, .1) if fine else (4, .4)))
+        if not fine: e = calm(e, ok, 2, .11)          # (where the straight light runs out its last texels are ragged, a twentieth part of what is there: too little to see but on a bare wall)
         if fine and name == 'sang': e = e * flat(np.stack(np.broadcast_arrays(c[0] + np.arange(w) * c[13], c[1], c[2] + np.arange(h)[:, None] * c[14]), -1)).astype(np.float32)
         coded([(e, ok, int(c[15]), int(c[16]))], STEP[2 if fine else 0])
     for n, (o, c, nu, nv) in zip(names, sh):
@@ -154,8 +157,8 @@ for L, name in enumerate(LAYERS):
     for k in range(VN[2]):
         x, y = (k % per) * (VN[0] + 2), y1 + dy + k // per * th; q = np.clip(np.round((D[k] * .5 + .5) * 255), 0, 255).astype(np.uint8); im8[y:y + th, x:x + VN[0] + 2] = cv2.copyMakeBorder(q, 0, 2, 0, 2, cv2.BORDER_REPLICATE)
     f = os.path.join(OUT, f'light-{name}.webp'); Image.fromarray(im8).save(f, quality=Q, method=6, use_sharp_yuv=True); meta['range'][name] = ranges; back_ = cv2.imread(f)[..., ::-1].astype(np.float32) - im8; m_ = back_[:y1][have[:y1]]; lm_ = m_ @ np.array([.3, .5, .2]); print('  read back: brightness off by %.2f steps' % lm_.std(), end=' · '); tot += os.path.getsize(f); print(name, os.path.getsize(f) // 1024, 'KB')
-T = np.stack(TONES); lo, hi = np.percentile(T, .1, axis=1), np.percentile(T, 99.9, axis=1); hi = np.maximum(hi, lo + .25); lo[:, 2], hi[:, 2] = 0, 1; t8 = np.round(np.clip((T - lo[:, None]) / (hi - lo)[:, None], 0, 1) * 255).astype(np.uint8); meta['tone'] = {n: [round(float(v), 3) for v in (lo[k, 0], hi[k, 0], lo[k, 1], hi[k, 1])] for k, n in enumerate(LAYERS)}; meta['step'] = STEP; n = T.shape[1]; CW = 512; hh = -(-n // CW); c8 = np.zeros((NL * hh, CW, 3), np.uint8)
-for k in range(NL): c8[k * hh:k * hh + hh].reshape(-1, 3)[:n] = t8[k]
+T = np.stack(TONES); lo, hi = np.percentile(T, .1, axis=1), np.percentile(T, 99.9, axis=1); hi = np.maximum(hi, lo + .25); lo[:, 2], hi[:, 2] = 0, 1; t8 = np.round(np.clip((T - lo[:, None]) / (hi - lo)[:, None], 0, 1) * 255).astype(np.uint8); meta['tone'] = {n: [round(float(v), 3) for v in (lo[k, 0], hi[k, 0], lo[k, 1], hi[k, 1])] for k, n in enumerate(NEED)}; meta['step'] = STEP; n = T.shape[1]; CW = 512; hh = -(-n // CW); c8 = np.zeros((len(NEED) * hh, CW, 3), np.uint8)
+for k in range(len(NEED)): c8[k * hh:k * hh + hh].reshape(-1, 3)[:n] = t8[k]
 f = os.path.join(OUT, 'light-colour.webp'); Image.fromarray(c8).save(f, lossless=True, quality=100, method=6); assert (np.array(Image.open(f).convert('RGB')) == c8).all(); meta['nTone'] = [n, hh]; tot += os.path.getsize(f); print('colours', n, 'points a layer ·', os.path.getsize(f) // 1024, 'KB')
 
 def things():
@@ -163,6 +166,7 @@ def things():
     room(); T = room.things; P, N, I_ = T['P'], T['N'], T['I'].astype(np.int64); n = len(P); BURN = burn()
     q = ((P + N * .045 - np.array(meta['vol']['at'])) / meta['vol']['h'])[:, ::-1].T; at_ = lambda g: nd.map_coordinates(g, q, order=1, mode='nearest'); ok = (z['badT'] >= 0) & (z['badT'] <= .45); e = np.concatenate([I_[:, [0, 1]], I_[:, [1, 2]], I_[:, [2, 0]]]); e = np.unique(np.sort(e, 1), axis=0); e = e[(e[:, 0] != e[:, 1])]; a, b = np.concatenate([e[:, 0], e[:, 1]]), np.concatenate([e[:, 1], e[:, 0]]); like = np.clip(((N[a] * N[b]).sum(1) - .6) / .4, 0, 1); out = []
     for h in ('sang', 'chieu', 'toi'):
+        if h not in HOURS: out.append(np.zeros(n, np.uint8)); continue
         E, S, V = np.zeros(n, np.float32), 0, 0
         for L, k in BURN[h]['lamps'].items():
             i = LAYERS.index(L) * 3; k = np.array(k, np.float32); E += lum((z['TD'][:, i:i + 3] + z['TG'][:, i:i + 3]) * k); A0, D = AIR[L]; S = S + A0 * k; V = V + (A0 * k)[..., None] * D[..., None, :]

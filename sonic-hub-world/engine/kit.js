@@ -232,3 +232,21 @@ export function part(parent, shared, fn, name, survey = null) {
   parent.add(g);
   return g;
 }
+
+const SLOTS = ['map', 'emissiveMap', 'alphaMap', 'bumpMap', 'normalMap', 'roughnessMap', 'metalnessMap', 'aoMap', 'lightMap', 'envMap', 'clearcoatMap', 'clearcoatNormalMap', 'transmissionMap', 'specularMap'];
+const matsOf = o => (o.material ? [].concat(o.material) : []);
+/** what the things under `root` are made of: every geometry, material and picture */
+export function wornBy(root, into = new Set()) {
+  root.traverse(x => { if (x.geometry) into.add(x.geometry); for (const m of matsOf(x)) { into.add(m); for (const k of SLOTS) if (m[k]) into.add(m[k]); } }); return into;
+}
+/** Gives what a place was made of back to the card (it is left, or built anew): everything under `roots` that is not in `keep` */
+export function giveBack(roots, keep = new Set()) {
+  const gone = new Set();
+  for (const root of roots) root.traverse(x => {
+    if (x.geometry && !keep.has(x.geometry) && !gone.has(x.geometry)) { gone.add(x.geometry); x.geometry.dispose(); }
+    for (const m of matsOf(x)) { if (keep.has(m) || gone.has(m)) continue; gone.add(m); for (const k of SLOTS) { const t = m[k]; if (t && t.isTexture && !keep.has(t) && !gone.has(t)) { gone.add(t); t.dispose(); } } m.dispose(); }
+    if (x.isInstancedMesh || x.isSkinnedMesh) x.dispose && x.dispose();
+    if (x.isLight && x.dispose) x.dispose();
+  });
+  return gone;
+}

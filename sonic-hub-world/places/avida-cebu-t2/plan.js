@@ -29,6 +29,8 @@ export const WIN = { x0: 1.577, x1: 2.756, y0: 0.298, y1: 2.109, transom: 0.893,
 /* the window air conditioner (a Kolin, two dials) in the wall left of the window, under the soffit; its socket below */
 export const AC = { x0: 0.433, x1: 1.101, y0: 1.689, y1: 2.104 };
 export const OUTLET = [1.068, 1.397];
+/* the socket over the worktop's end by the wardrobe (IMG_4527): how high, how far from the window */
+export const COOK_OUTLET = [1.0995, 3.3645];
 export const SWITCH = [0.875, 1.303];                                       // on the left wall just past the column: z, y
 /* the beige curtains on a chrome rod from the air conditioner to the right wall, gathered at both sides of the window:
    for each, where it hangs from (x0…x1 at the rod) and how far it spreads at the floor */
@@ -69,12 +71,12 @@ export const MAT = { x0: 2.166, x1: 2.445, z0: 5.61, z1: 6.08 };
    the television on its arm; the white plastic chair pushed under the oval table's end; the oval table he worked at,
    the bin under it; the black folding chair at the table; the black chair by the wardrobe (`h`: where a chair faces) */
 export const STAND = { x0: 2.955, x1: 3.186, z0: 0.03, z1: 0.32, h: 0.829 };
-export const DESK = { x0: 2.755, x1: W - 0.01, z0: 0.775, z1: 2.03, h: 0.613 };
+export const DESK = { x0: 2.757, x1: 3.176, z0: 0.775, z1: 2.03, h: 0.613, turn: 1.35 };
 export const TV = { x: 3.073, z: 1.37, y: 1.124, w: 0.77, h: 0.434, turn: 1.38, tilt: -0.65 };
-export const TABLE = { x0: 2.592, x1: W - 0.003, z0: 2.604, z1: 3.56, h: 0.753, sag: 0.25 };
+export const TABLE = { x0: 2.592, x1: 3.192, z0: 2.661, z1: 3.589, h: 0.768, sag: 0.236 };
 export const FOLD = { x: 2.198, z: 3.089, h: 95 };
-export const MONO = { x: 2.948, z: 2.66, h: 178 };
-export const CHAIR = { x: 1.2, z: 3.133, h: 209.8 };
+export const MONO = { x: 2.919, z: 2.704, h: 190.7 };
+export const CHAIR = { x: 1.209, z: 3.129, h: 209.6 };
 export const BIN = [2.988, 2.995];
 
 /* where the walker may stand (short of the door, which stands ajar at night: the way out is the bright dot on it) */

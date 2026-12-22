@@ -10,6 +10,7 @@ const browser = await launch();
 const { page, logs } = await open(browser, { width: 480, height: 300 });
 const out = await page.evaluate(async () => {
   const H = window.__world, $ = id => document.getElementById(id); H.hideIntro();
+  if (H.hold) H.hold(true);   // (the place's clock stands still between two pictures: a belt or a curtain that moved on is not the look's doing)
   const canvas = $('scene'), c2 = document.createElement('canvas'), g = c2.getContext('2d', { willReadFrequently: true });
   // the picture as the screen gets it (read in the same turn it was drawn), as brightness per pixel
   const grab = () => {

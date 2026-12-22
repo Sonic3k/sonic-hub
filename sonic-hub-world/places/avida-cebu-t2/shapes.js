@@ -163,6 +163,43 @@ export function shell(b, mat, fn, th, nu, nv, o = {}) {
   return add(b, mat, g, o);
 }
 
+/** a thin sheet bent to a shape: fn(u, v) → [x, y, z], points on the lines `us` and `vs`, only the cells `o.keep(u, v)` lets through (asked at their middle), `th` thick, its edges square. Its normals are the
+ *  shape's own, so that it stays smooth wherever something is cut out of it; o.at(u, v) moves a point of the lines (for the round corners of what is cut out) */
+export function sheet(b, mat, fn, th, us, vs, o = {}) {
+  const V = (u, v) => new THREE.Vector3(...fn(u, v)), e = 1e-4, W = us.length, H = vs.length, P = [], N = [], pos = [], nor = [], idx = [], c = new THREE.Vector3(), q = new THREE.Vector3();
+  for (const v0 of vs) for (const u0 of us) { const [u, v] = o.at ? o.at(u0, v0) : [u0, v0]; P.push(V(u, v)); N.push(V(u + e, v).sub(V(u - e, v)).cross(V(u, v + e).sub(V(u, v - e))).normalize()); }
+  const there = (i, j) => i >= 0 && j >= 0 && i < W - 1 && j < H - 1 && (!o.keep || o.keep((us[i] + us[i + 1]) / 2, (vs[j] + vs[j + 1]) / 2)), n = P.length;
+  for (const s of [1, -1]) P.forEach((p, k) => { q.copy(p).addScaledVector(N[k], s * th / 2); pos.push(q.x, q.y, q.z); nor.push(N[k].x * s, N[k].y * s, N[k].z * s); });
+  for (let j = 0; j < H - 1; j++) for (let i = 0; i < W - 1; i++) {
+    if (!there(i, j)) continue; const k = [j * W + i, j * W + i + 1, (j + 1) * W + i + 1, (j + 1) * W + i]; idx.push(k[0], k[1], k[2], k[0], k[2], k[3], n + k[0], n + k[2], n + k[1], n + k[0], n + k[3], n + k[2]); c.set(0, 0, 0); for (const f of k) c.addScaledVector(P[f], 0.25);
+    [[0, -1], [1, 0], [0, 1], [-1, 0]].forEach(([di, dj], f) => {
+      if (there(i + di, j + dj)) return; const a = k[f], d = k[(f + 1) % 4], out = P[d].clone().sub(P[a]).cross(N[a]).normalize(); if (out.dot(q.copy(P[a]).sub(c)) < 0) out.negate(); const m = pos.length / 3;
+      for (const [t, s] of [[a, 1], [d, 1], [d, -1], [a, -1]]) { q.copy(P[t]).addScaledVector(N[t], s * th / 2); pos.push(q.x, q.y, q.z); nor.push(out.x, out.y, out.z); }
+      const A = new THREE.Vector3().fromArray(pos, m * 3), B = new THREE.Vector3().fromArray(pos, m * 3 + 3), C = new THREE.Vector3().fromArray(pos, m * 3 + 6); B.sub(A).cross(C.sub(A)).dot(out) > 0 ? idx.push(m, m + 1, m + 2, m, m + 2, m + 3) : idx.push(m, m + 2, m + 1, m, m + 3, m + 2);
+    });
+  }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); g.setIndex(idx);
+  planarUV(g, o.uv ? o.uv[0] : 1, o.uv ? o.uv[1] : 1, o.grain); return add(b, mat, g, o);
+}
+
+/** the lines of a grid from a to c: a `step` apart, closer within `r` of its two ends, where it is rounded off */
+export function lines(a, c, step, r) {
+  const f = [0, 0.08, 0.3, 0.62, 1], n = Math.max(1, Math.round((c - a - 2 * r) / step)); return [...f.map(k => a + k * r), ...Array.from({ length: n - 1 }, (_, i) => a + r + (c - a - 2 * r) * (i + 1) / n), ...f.map(k => c - k * r).reverse()];
+}
+
+/** something upholstered, seen from its front: the cells of the lines xs × ys that `o.keep(x, y)` lets through, at z, rounded off over `r` at their edges and going back to `back` (dir 1: it looks towards +z, -1: towards -z).
+ *  Gives z(x, y), how far out its front stands there; o.on: such a function of another one, to lay this on that, a little over it */
+export function padded(b, mat, xs, ys, z, back, r, dir = 1, o = {}) {
+  const W = xs.length, H = ys.length, there = (i, j) => i >= 0 && j >= 0 && i < W - 1 && j < H - 1 && (!o.keep || o.keep((xs[i] + xs[i + 1]) / 2, (ys[j] + ys[j + 1]) / 2)), edge = [], pos = [], uv = [], idx = [], [tu, tv] = o.uv ?? [1, 1], [ou, ov] = o.uvOff ?? [0, 0];
+  for (let j = 0; j < H - 1; j++) for (let i = 0; i < W - 1; i++) if (there(i, j)) { if (!there(i, j - 1)) edge.push([xs[i], ys[j], xs[i + 1], ys[j], 0, -1]); if (!there(i, j + 1)) edge.push([xs[i], ys[j + 1], xs[i + 1], ys[j + 1], 0, 1]); if (!there(i - 1, j)) edge.push([xs[i], ys[j], xs[i], ys[j + 1], -1, 0]); if (!there(i + 1, j)) edge.push([xs[i + 1], ys[j], xs[i + 1], ys[j + 1], 1, 0]); }
+  const at = o.on || ((x, y) => { let d = r; for (const [x0, y0, x1, y1] of edge) d = Math.min(d, Math.hypot(Math.max(x0 - x, 0, x - x1), Math.max(y0 - y, 0, y - y1))); return z - dir * (r - Math.sqrt(Math.max(0, r * r - (r - d) ** 2))); }), up = o.on ? dir * (o.over ?? 0.0016) : 0;
+  for (const y of ys) for (const x of xs) { pos.push(x, y, at(x, y) + up); uv.push(x / tu + ou, y / tv + ov); }
+  for (let j = 0; j < H - 1; j++) for (let i = 0; i < W - 1; i++) if (there(i, j)) { const a = j * W + i, c = a + W; dir > 0 ? idx.push(a, a + 1, c + 1, a, c + 1, c) : idx.push(a, c + 1, a + 1, a, c, c + 1); }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(idx); g.computeVertexNormals(); add(b, mat, g, o);
+  const wp = [], wn = [], wu = [], wi = []; for (const [x0, y0, x1, y1, nx, ny] of edge) { const m = wp.length / 3, z0 = at(x0, y0) + up, z1 = at(x1, y1) + up, zb = o.on ? null : back; for (const [x, y, q] of [[x0, y0, z0], [x1, y1, z1], [x1, y1, zb ?? z1 - up * 1.4], [x0, y0, zb ?? z0 - up * 1.4]]) { wp.push(x, y, q); wn.push(nx, ny, 0); wu.push((nx ? q : x) / tu + ou, (ny ? q : y) / tv + ov); } ((x1 - x0) * ny - (y1 - y0) * nx) * dir < 0 ? wi.push(m, m + 2, m + 1, m, m + 3, m + 2) : wi.push(m, m + 1, m + 2, m, m + 2, m + 3); }
+  const w = new THREE.BufferGeometry(); w.setAttribute('position', new THREE.Float32BufferAttribute(wp, 3)); w.setAttribute('normal', new THREE.Float32BufferAttribute(wn, 3)); w.setAttribute('uv', new THREE.Float32BufferAttribute(wu, 2)); w.setIndex(wi); add(b, mat, w, o); return at;
+}
+
 /** a path through points with its corners bent round (radius `bend`), as a curve */
 export function bentPath(pts, bend = 0.03) {
   const V = pts.map(p => new THREE.Vector3(...p)), path = new THREE.CurvePath();
@@ -183,7 +220,8 @@ export function bentPath(pts, bend = 0.03) {
  *  o.r2 its radius at the far end; o.caps false for open ends */
 export function tube(b, mat, pts, r, o = {}) {
   const curve = Array.isArray(pts) ? (o.smooth ? new THREE.CatmullRomCurve3(pts.map(p => new THREE.Vector3(...p)), !!o.closed, 'centripetal') : bentPath(pts, o.bend ?? 0.03)) : pts;
-  const len = curve.getLength(), seg = o.seg ?? clamp(Math.ceil(len / (o.step ?? 0.02)), 2, 160), rad = o.radial ?? (r > 0.01 ? 10 : 7);
+  /* (a ring of points at least every 7 cm, however straight it runs: it is at its points that the light falls on a thin thing, and its two ends are often inside another) */
+  const len = curve.getLength(), seg = o.seg ? Math.max(o.seg, Math.ceil(len / 0.07)) : clamp(Math.ceil(len / (o.step ?? 0.02)), 2, 160), rad = o.radial ?? (r > 0.01 ? 10 : 7);
   const g = new THREE.TubeGeometry(curve, seg, r, rad, !!o.closed);
   const thin = o.taper || (o.r2 !== undefined ? t => (r + (o.r2 - r) * t) / r : () => 1), flat = o.flat ?? 1;
   if (o.r2 !== undefined || o.taper || flat !== 1) {                                      // tapered: each ring drawn in towards its centre; a flat bar: lower than it is wide

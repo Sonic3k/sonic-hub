@@ -171,8 +171,12 @@
     {
       "id": "avida-towers-cebu", "region": "cebu", "name": "Avida Towers Cebu · tháp 2", "short": "Avida Towers Cebu", "address": "I. Villa St, Cebu IT Park, Cebu City",
       "kind": "nhà", "level": 3, "site": "cebu-itpark",
+      "what": "ở, căn studio tầng 23 tháp 2 — đợt onsite",
       "times": [
-        { "from": "2020-11-19", "to": "2021-03-06", "what": "ở, căn studio tầng 23 tháp 2 — đợt onsite", "guess": "ngày tới theo ảnh trên máy bay và ảnh căn hộ tối 19/11/2020; ngày đi theo ảnh trong thang máy với vali và ở sân bay sáng 6/3/2021" }
+        { "from": "2020-11-19", "to": "2020-11-19", "say": "tối 19/11/2020", "what": "tối mới đến, căn studio tầng 23 tháp 2", "guess": "ngày tới theo ảnh trên máy bay và ảnh căn hộ tối 19/11/2020" },
+        { "from": "2020-11-20", "to": "2020-11-30", "say": "20–30/11/2020", "what": "những ngày đầu, căn studio tầng 23" },
+        { "from": "2020-12-01", "to": "2021-01-27", "what": "qua năm mới, căn studio tầng 23" },
+        { "from": "2021-01-28", "to": "2021-03-06", "say": "28/1–6/3/2021", "what": "những tuần cuối, căn studio tầng 23", "guess": "ngày đi theo ảnh trong thang máy với vali và ở sân bay sáng 6/3/2021" }
       ],
       "spots": [
         { "id": "sanh-thap-2", "name": "trước sảnh tháp 2", "foot": [78.41, -149.82, 24.5], "car": null,
