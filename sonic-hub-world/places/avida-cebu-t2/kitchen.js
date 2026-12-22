@@ -5,7 +5,7 @@
    with a pale edge under it on the straight runs, a thick rounded black edge on the slant, and an aluminium strip along
    the walls. Over it: a cupboard with the microwave on an open shelf under its one short door, two tall doors, one on
    the slant, one on the left wall, and a cupboard of two doors a little proud over the slim black hood, whose front
-   slopes. The little dark grey fridge of two doors stands at the end of the run, a mountain's sticker on it. On the counters
+   slopes; above them the wall itself goes on to the ceiling. The little dark grey fridge of two doors stands at the end of the run, a round magnet on it. On the counters
    what he had there: a blue basket in the corner behind the tap with a steel pot, a black pan and a turquoise one in
    it, a green board standing behind it across the corner, the knife block, the black kettle, the white rice cooker by a
    black cooker; and round the sink what one noon's picture shows (IMG_4549, 23/11): his lunch from outside at its left —
@@ -13,7 +13,7 @@
    white bowl, the violet hand wash, a yellow sponge, the blue dish soap. Numbers from plan.js. */
 import * as THREE from 'three';
 import * as P from './plan.js';
-import { rbox, soft, tube, lathe, slab, card, cloth, hexa, normalTex } from './shapes.js';
+import { rbox, soft, tube, lathe, slab, card, cloth, hexa, normalTex, atlasUV } from './shapes.js';
 import { M, canvasTex, rng } from '../../engine/tex.js';
 import { part } from '../../engine/kit.js';
 import { PRINTS } from './tech.js';
@@ -36,11 +36,19 @@ function basketTex() {
 /** the table leaf at the counter's end: it hung down the evening he came (IMG_4523, IMG_4527), and stood up on its bracket, a table by the
  *  counter, on the morning of 22/11 (IMG_4539). So it is up by day and towards evening and hangs at night: two groups, the hour shows one */
 export function buildLeaf(scene, shared) {
-  const wood = M.plain('#242523', 0.42), steel = M.plain('#c9cbcc', 0.28, 0.9), rx = K.retX, fx = rx - 0.012, y = K.top - 0.014, [z0, z1] = K.leaf, z = (z0 + z1) / 2, far = rx + 0.605;
-  const down = part(scene, null, b => { rbox(b, wood, rx + 0.006, 0.235, z0, rx + 0.05, 0.818, z1, 0.004); rbox(b, steel, fx, 0.17, z1 - 0.06, fx + 0.012, 0.6, z1 - 0.035, 0.002); }, 'leaf down');
-  const up = part(scene, null, b => { rbox(b, wood, rx + 0.022, y - 0.044, z0, far, y, z1, 0.004); for (const s of [-0.19, 0.19]) { rbox(b, steel, rx + 0.03, y - 0.052, z + s - 0.01, rx + 0.4, y - 0.0445, z + s + 0.01, 0.002); tube(b, steel, [[fx + 0.006, 0.5, z + s], [rx + 0.37, y - 0.055, z + s]], 0.007, { seg: 1, radial: 8 }); } }, 'leaf up');
+  const wood = M.plain('#242523', 0.42), steel = M.plain('#c9cbcc', 0.28, 0.9), rx = K.retX, fx = rx - 0.012, y = K.top - 0.01, [z0, z1] = K.leaf, z = (z0 + z1) / 2, far = rx + 0.56;
+  const down = part(scene, null, b => { rbox(b, wood, rx + 0.003, 0.223, z0, rx + 0.046, 0.808, z1, 0.004); rbox(b, steel, fx, 0.3, z1 - 0.06, fx + 0.012, 0.7, z1 - 0.035, 0.002); }, 'at night');
+  const up = part(scene, null, b => { rbox(b, wood, rx + 0.022, y - 0.044, z0, far, y, z1, 0.004, { rz: -1.5 }); for (const s of [-0.17, 0.17]) { rbox(b, steel, rx + 0.03, y - 0.052, z + s - 0.01, rx + 0.4, y - 0.0445, z + s + 0.01, 0.002); tube(b, steel, [[fx + 0.006, 0.5, z + s], [rx + 0.37, y - 0.055, z + s]], 0.007, { seg: 1, radial: 8 }); } }, 'by day');
   const solid = { x0: rx, x1: far, z0, z1, y0: y - 0.052, y1: y }; shared.solids.push(solid);
   return { setHour(id) { const hangs = id === 'toi'; down.visible = hangs; up.visible = !hangs; solid.y0 = hangs ? 0 : y - 0.052; solid.y1 = hangs ? 0.05 : y; } };          // (hanging, it is in nobody's way: a hand's breadth off the counter)
+}
+
+/** the round magnet on the fridge's door, a ribbon across it wider than it is (IMG_4523) · 6.6 cm */
+function badge(b, prints, x, y, z) {
+  const R = 0.031, w = 0.036, y0 = -0.0045, y1 = 0.0035, s = new THREE.Shape(), a0 = Math.asin(y0 / R), a1 = Math.asin(y1 / R);
+  s.moveTo(w, y1); s.lineTo(R * Math.cos(a1), y1); s.absarc(0, 0, R, a1, Math.PI - a1, false); s.lineTo(-w, y1); s.lineTo(-w, y0); s.lineTo(-R * Math.cos(a0), y0); s.absarc(0, 0, R, Math.PI - a0, Math.PI * 2 + a0, false); s.lineTo(w, y0); s.closePath();
+  const g = new THREE.ShapeGeometry(s, 20), p = g.attributes.position, uv = g.attributes.uv; for (let i = 0; i < p.count; i++) uv.setXY(i, 0.5 + p.getX(i) / 0.074, 0.5 + p.getY(i) / 0.074);
+  atlasUV(g, PRINTS.fridge); g.rotateY(Math.PI); g.translate(x, y, z); b.geo(prints, g, { cast: false });
 }
 
 export function buildKitchen(b, prints) {
@@ -57,7 +65,7 @@ export function buildKitchen(b, prints) {
     tissue: M.plain('#f4f3ef', 0.95), pet: std({ color: '#dfe9ee', roughness: 0.08, transparent: true, opacity: 0.3, depthWrite: false }), bag: std({ color: '#f3f5f6', roughness: 0.4, transparent: true, opacity: 0.72, side: THREE.DoubleSide }), petCap: M.plain('#2e58b8', 0.4),
     clearBag: (() => { const c = std({ color: '#f2f4f6', roughness: 0.25, transparent: true, opacity: 0.45, depthWrite: false, side: THREE.DoubleSide }); c.userData.noCast = true; c.userData.order = 2; c.userData.noBake = true; return c; })(),
   };
-  const top = K.top, d = K.depth, rx = K.retX, rz = K.ret, [cz, cx] = K.slant, ck = K.kick, dt = 0.018, th = 0.038;
+  const top = K.top, d = K.depth, wx = K.wall, rx = K.retX, rz = K.ret, [cz, cx] = K.slant, ck = K.kick, dt = 0.018, th = 0.038;
   const fz = DK - d + 0.012, fx = rx - 0.012;                                             // the faces of the doors: on the end run, on the return
   /** an upright prism over a footprint of (x, z) points, from y0 to y1 */
   const prism = (mat, pts, y0, y1, o = {}) => {
@@ -76,26 +84,26 @@ export function buildKitchen(b, prints) {
   b.box(m.gap, 0.002, 0.004, rz + 0.012, fx - dt, top - th, cz);
   prism(m.gap, [[0.002, cz], [fx - dt, cz], [cx - 0.004, fz + dt], [cx, DK], [0.002, DK]], 0.004, top - th);
   b.box(m.gap, cx, 0.004, fz + dt, K.run - 0.012, top - th, DK);
-  rbox(b, m.side, 0, 0, rz, fx, top - th, rz + 0.016, 0.001); rbox(b, m.side, K.run - 0.016, 0, fz, K.run, top - th, DK, 0.001);
+  b.box(m.side, 0, 0, rz, fx - dt, top - th, rz + 0.016); b.box(m.side, K.run - 0.016, 0, fz + dt, K.run, top - th, DK);
   b.solid(0, 0, rz, rx, top, DK); b.solid(0, 0, DK - d, K.run, top, DK);
   /* the end run: a drawer over a door, the kickboard */
-  rbox(b, m.white, cx + 0.003, K.drawer + 0.002, fz, K.run - 0.002, ty, fz + dt, 0.0015); rbox(b, m.white, cx + 0.003, ck + 0.002, fz, K.run - 0.002, K.drawer - 0.002, fz + dt, 0.0015);
+  rbox(b, m.white, cx + 0.001, K.drawer + 0.002, fz, K.run - 0.002, ty, fz + dt, 0.0015); rbox(b, m.white, cx + 0.001, ck + 0.002, fz, K.run - 0.002, K.drawer - 0.002, fz + dt, 0.0015);
   rbox(b, m.kick, cx + 0.002, 0.002, fz + 0.004, K.run - 0.002, ck - 0.001, fz + 0.018, 0.001);
-  bar([1.21, 0.76, fz], [1.372, 0.76, fz], [0, 0, -0.032]); bar([cx + 0.032, 0.495, fz], [cx + 0.032, 0.65, fz], [0, 0, -0.032]);
+  bar([1.274, 0.725, fz], [1.426, 0.725, fz], [0, 0, -0.032]); bar([cx + 0.036, 0.45, fz], [cx + 0.036, 0.6, fz], [0, 0, -0.032]);
   /* the slant: two doors side by side, their handles together */
   const A = [fx, cz], C = [cx, fz], sl = Math.hypot(C[0] - A[0], C[1] - A[1]), slant = Math.atan2(C[1] - A[1], C[0] - A[0]) / D, ux = Math.cos(slant * D), uz = Math.sin(slant * D);
   b.push(A[0], 0, A[1], slant);                                                            // local x along the slant from the return, local −z out into the room
-  rbox(b, m.white, 0.004, ck + 0.002, 0, sl / 2 - 0.0015, ty, dt, 0.0015); rbox(b, m.white, sl / 2 + 0.0015, ck + 0.002, 0, sl - 0.004, ty, dt, 0.0015);
-  rbox(b, m.kick, 0.002, 0.002, 0.004, sl - 0.002, ck - 0.001, 0.018, 0.001);
+  rbox(b, m.white, 0.001, ck + 0.002, 0, sl / 2 - 0.001, ty, dt, 0.0015); rbox(b, m.white, sl / 2 + 0.001, ck + 0.002, 0, sl - 0.001, ty, dt, 0.0015);
+  rbox(b, m.kick, 0.0, 0.002, 0.004, sl + 0.002, ck - 0.001, 0.018, 0.001);
   for (const s of [-0.036, 0.036]) bar([sl / 2 + s, 0.62, 0], [sl / 2 + s, 0.785, 0], [0, 0, -0.032]);
   b.pop();
   /* the return: two narrow doors, then the plain panel down to the floor, on it the hinges of the leaf (buildLeaf) */
-  const zs = (K.leaf[1] + cz) / 2;
-  rbox(b, m.white, fx - dt, ck + 0.002, zs + 0.0015, fx, ty, cz - 0.003, 0.0015); rbox(b, m.white, fx - dt, ck + 0.002, K.leaf[1] + 0.003, fx, ty, zs - 0.0015, 0.0015);
-  rbox(b, m.kick, fx - 0.018, 0.002, K.leaf[1] + 0.002, fx - 0.004, ck - 0.001, cz - 0.002, 0.001);
-  rbox(b, m.white, fx - dt, 0.002, rz + 0.002, fx, ty, K.leaf[1] - 0.001, 0.0015);
-  for (const s of [-0.034, 0.034]) bar([fx, 0.625, zs + s], [fx, 0.785, zs + s], [0.032, 0, 0]);
-  for (const z of [K.leaf[0] + 0.045, K.leaf[1] - 0.07]) { rbox(b, m.steel, rx - 0.012, top - 0.062, z - 0.018, rx + 0.012, top - 0.04, z + 0.018, 0.002); }
+  const zs = (K.panel + cz) / 2;
+  rbox(b, m.white, fx - dt, ck + 0.002, zs + 0.001, fx, ty, cz - 0.001, 0.0015); rbox(b, m.white, fx - dt, ck + 0.002, K.panel + 0.003, fx, ty, zs - 0.0015, 0.0015);
+  rbox(b, m.kick, fx - 0.018, 0.002, K.panel + 0.002, fx - 0.004, ck - 0.001, cz - 0.002, 0.001);
+  rbox(b, m.white, fx - dt, 0.002, rz + 0.002, fx, ty, K.panel - 0.001, 0.0015);
+  for (const s of [-0.041, 0.041]) bar([fx, 0.626, zs + s], [fx, 0.78, zs + s], [0.032, 0, 0]);
+  for (const z of [K.leaf[0] + 0.04, K.leaf[1] - 0.04]) { rbox(b, m.steel, rx - 0.012, top - 0.062, z - 0.018, rx + 0.012, top - 0.04, z + 0.018, 0.002); }
 
   /* the top: on the straight runs polished black with the pale board under it; on the slant matt and pebbled, with a thick
      round nose; a hole for the sink; the aluminium strip along the walls */
@@ -106,8 +114,8 @@ export function buildKitchen(b, prints) {
   slab(b, m.slope, [[0, cz + 0.001], [rx, cz + 0.001], [cx - 0.001, DK - d], [cx - 0.001, DK], [0, DK]], top - 0.012, top - 0.0005, { holes: [hole], uv: [0.06, 0.06] });
   rbox(b, m.edge, fx - 0.03, top - th, rz + 0.001, rx - 0.003, top - 0.0125, cz, 0.002); rbox(b, m.edge, cx, top - th, DK - d + 0.003, K.run + 0.002, top - 0.0125, fz + 0.03, 0.002); rbox(b, m.edge, 0, top - th, rz + 0.001, fx, top - 0.0125, rz + 0.02, 0.002);
   tube(b, m.slope, [[rx - 0.001, top - 0.02, cz + 0.001], [cx - 0.002, top - 0.02, DK - d + 0.001]], 0.0195, { seg: 1, radial: 16 });
-  rbox(b, m.alu, 0, top, rz + 0.01, 0.014, top + 0.032, DK, 0.002); rbox(b, m.alu, 0, top, DK - 0.014, K.run, top + 0.032, DK, 0.002);
-  b.box(m.aluLight, 0.0142, top + 0.004, rz + 0.01, 0.0148, top + 0.011, DK - 0.014, { cast: false }); b.box(m.aluLight, 1.09, top + 0.001, DK - 0.03, K.run, top + 0.024, DK - 0.0135, { cast: false });
+  rbox(b, m.alu, wx, top, rz + 0.01, wx + 0.014, top + 0.032, DK, 0.002); rbox(b, m.alu, 0, top, DK - 0.014, K.run, top + 0.032, DK, 0.002);
+  b.box(m.aluLight, wx + 0.0142, top + 0.004, rz + 0.01, wx + 0.0148, top + 0.011, DK - 0.014, { cast: false }); b.box(m.aluLight, 1.1, top + 0.001, DK - 0.03, K.run, top + 0.024, DK - 0.0135, { cast: false });
 
   /* the sink: a steel sheet round a basin with round corners, a ledge behind it for the tap; the tap with its swan's
      neck, a plain lever (local: x along the slant towards the end wall, z into the corner) */
@@ -117,7 +125,7 @@ export function buildKitchen(b, prints) {
   slab(b, m.sink, rr(iw + 0.035, id + 0.075, 0.03, 0.04), 0.0, 0.0032, { holes: [wall.slice().reverse()], bevel: 0.0013 });
   cloth(b, m.sinkWall, (s, t) => { const k = Math.round(s * n) % n, w = wall[k], e = floor[k], a = Math.pow(t, 3.2); return [w[0] + (e[0] - w[0]) * a, 0.002 - deep * (1 - Math.pow(1 - t, 1.35)), w[1] + (e[1] - w[1]) * a]; }, n, 9, {});
   slab(b, m.sinkWall, floor, -deep - 0.003, -deep + 0.0012, {});
-  lathe(b, m.steel, [[0.001, 0.0015], [0.03, 0.0015], [0.034, 0.004], [0.052, 0.005], [0.055, 0.002]], 0.05, -deep + 0.001, -0.08, { seg: 24 }); b.cyl(m.dark, 0.05, -deep + 0.0028, -0.08, 0.028, 0.0008, { seg: 18, cast: false });
+  lathe(b, m.steel, [[0.055, 0.002], [0.052, 0.005], [0.034, 0.004], [0.03, 0.0015], [0.001, 0.0015]], 0.05, -deep + 0.001, -0.08, { seg: 24 }); b.cyl(m.dark, 0.05, -deep + 0.0028, -0.08, 0.028, 0.0008, { seg: 18, cast: false });
   const tz = id + 0.072;
   lathe(b, m.steel, [[0.001, 0.016], [0.02, 0.015], [0.026, 0.008], [0.029, 0.0]], 0.0, 0.003, tz, { seg: 20 }); b.cyl(m.steel, 0.0, 0.012, tz, 0.0145, 0.066, { seg: 16 });
   tube(b, m.steel, [[0.0, 0.07, tz], [0.0, 0.24, tz], [0.004, 0.292, tz - 0.02], [0.012, 0.302, tz - 0.055], [0.018, 0.272, tz - 0.082], [0.02, 0.236, tz - 0.088]], 0.0088, { smooth: true, seg: 30, radial: 12 }); b.cyl(m.steel, 0.02, 0.205, tz - 0.088, 0.0125, 0.034, { seg: 14 });
@@ -132,7 +140,7 @@ export function buildKitchen(b, prints) {
   /* the corner behind the tap: the blue basket set across it, its sides slotted, in it a black pan, a steel pot on its
      side and a turquoise pan upside down; the green board standing behind it from wall to wall */
   b.pop();
-  const [Bx, Bz] = turn(S.x, S.z, S.ry, 0.0, 0.565);
+  const [Bx, Bz] = turn(S.x, S.z, S.ry, -0.06, 0.55);
   b.push(Bx, top, Bz, slant);
   const bw = 0.2, bd = 0.118, bh = 0.115, tp = (x, z, y) => [x * (0.9 + 0.1 * y / bh), 0.004 + y, z * (0.86 + 0.14 * y / bh)];
   for (const [ax, az, ex, ez, u] of [[-bw, -bd, bw, -bd, 1.33], [bw, -bd, bw, bd, 0.78], [bw, bd, -bw, bd, 1.33], [-bw, bd, -bw, -bd, 0.78]]) for (const k of [1, 0.982]) cloth(b, m.basket, (s, t) => { const p = tp(ax + (ex - ax) * s, az + (ez - az) * s, t * bh); return [p[0] * k, p[1], p[2] * k]; }, 6, 1, { U: u, flip: k === 1 });
@@ -144,7 +152,7 @@ export function buildKitchen(b, prints) {
   b.pop();
   {
     /* the board, its slot near its head; both its edges on the walls */
-    const gap = 0.115, s2 = gap * (Math.abs(ux / uz) + Math.abs(uz / ux)) / 2, bc = [0 + s2 * ux * 1.0, DK - s2 * uz], hw = 0.118, H2 = 0.325, r = 0.02;
+    const gap = 0.115, s2 = gap * (Math.abs(ux / uz) + Math.abs(uz / ux)) / 2, bc = [wx + s2 * ux, DK - s2 * uz], hw = 0.118, H2 = 0.325, r = 0.02;
     b.push(bc[0] + 0.02, top, bc[1] - 0.012, slant);
     const sh = new THREE.Shape(); sh.moveTo(-hw + r, 0); sh.lineTo(hw - r, 0); sh.quadraticCurveTo(hw, 0, hw, r); sh.lineTo(hw, H2 - r); sh.quadraticCurveTo(hw, H2, hw - r, H2); sh.lineTo(-hw + r, H2); sh.quadraticCurveTo(-hw, H2, -hw, H2 - r); sh.lineTo(-hw, r); sh.quadraticCurveTo(-hw, 0, -hw + r, 0);
     const sl2 = new THREE.Path(), sy = H2 - 0.045, sw = 0.05, sr = 0.0125; sl2.absarc(-sw, sy, sr, Math.PI / 2, Math.PI * 1.5, false); sl2.absarc(sw, sy, sr, -Math.PI / 2, Math.PI / 2, false); sl2.closePath(); sh.holes.push(sl2);
@@ -152,26 +160,26 @@ export function buildKitchen(b, prints) {
     b.pop();
   }
   /* the knife block, wider at its foot, its knives' handles standing out of it; */
-  b.push(0.115, top, 4.735, 84);
+  b.push(wx + 0.09, top, 4.77, 84);
   { const g = new THREE.BoxGeometry(0.1, 0.2, 0.13, 1, 1, 1), p = g.attributes.position; for (let i = 0; i < p.count; i++) { const k = (p.getY(i) + 0.1) / 0.2; p.setXYZ(i, p.getX(i) * (1.16 - 0.3 * k), p.getY(i) + 0.1 + (p.getZ(i) < 0 ? -0.02 * k : 0.012 * k), p.getZ(i) * (1.05 - 0.25 * k) + 0.02 * k); } g.computeVertexNormals(); b.geo(m.block, g); }
   for (const [x, z, l, w] of [[-0.03, -0.022, 0.125, 0.016], [-0.009, -0.024, 0.13, 0.017], [0.012, -0.022, 0.13, 0.016], [0.031, -0.018, 0.12, 0.014], [-0.02, 0.022, 0.12, 0.014], [0.002, 0.024, 0.125, 0.015], [0.024, 0.024, 0.11, 0.014]]) { rbox(b, m.knife, x - w / 2, 0.185, z - 0.009 + 0.012, x + w / 2, 0.195 + l, z + 0.009 + 0.012, 0.005, { rx: 5 }); b.cyl(m.steel, x, 0.198 + l * 0.35, z + 0.0015, 0.0022, 0.002, { rx: -90, seg: 8, cast: false }); }
   b.pop();
 
   /* the black kettle on its stand, spout towards the corner, its lead in a coil; the white rice cooker, its black rim, the
      panel on its front; the black cooker at the counter's end */
-  const kx = 0.27, kz = 4.0;
+  const kx = 0.285, kz = 3.985;
   lathe(b, m.kettle, [[0.001, 0], [0.083, 0], [0.085, 0.014], [0.001, 0.016]], kx, top, kz, { seg: 30 });
   lathe(b, m.kettle, [[0.001, 0.016], [0.076, 0.016], [0.079, 0.026], [0.072, 0.12], [0.067, 0.2], [0.064, 0.216], [0.052, 0.236], [0.03, 0.246], [0.001, 0.249]], kx, top, kz, { seg: 32 });
   { const g = new THREE.ConeGeometry(0.03, 0.075, 4, 1); g.rotateZ(Math.PI); g.rotateY(Math.PI / 4); g.translate(0, 0.176, 0.055); b.push(kx, top, kz, 0); b.geo(m.kettle, g); b.pop(); }
   tube(b, m.kettle, [[kx + 0.012, top + 0.226, kz - 0.05], [kx + 0.012, top + 0.232, kz - 0.095], [kx + 0.012, top + 0.19, kz - 0.118], [kx + 0.012, top + 0.1, kz - 0.112], [kx + 0.012, top + 0.045, kz - 0.078]], 0.0125, { smooth: true, seg: 22, radial: 10 });
-  tube(b, m.cord, [[kx - 0.07, top + 0.006, kz + 0.04], [kx + 0.03, top + 0.004, kz + 0.115], [kx + 0.12, top + 0.004, kz + 0.1], [kx + 0.13, top + 0.004, kz + 0.05], [kx + 0.09, top + 0.01, kz + 0.07], [kx + 0.14, top + 0.004, kz + 0.115], [kx + 0.02, top + 0.004, kz + 0.16], [kx - 0.16, top + 0.004, kz + 0.17], [0.02, top + 0.05, kz + 0.14]], 0.0034, { smooth: true, seg: 60, radial: 6 });
-  const ix = 0.23, iz = 3.79;
-  lathe(b, m.rice, [[0.001, 0.008], [0.1, 0.008], [0.113, 0.02], [0.118, 0.06], [0.118, 0.158], [0.116, 0.164], [0.001, 0.166]], ix, top, iz, { seg: 36 });
-  lathe(b, m.pan, [[0.1165, 0.158], [0.121, 0.162], [0.12, 0.172], [0.112, 0.173]], ix, top, iz, { seg: 36 }); lathe(b, m.glass, [[0.113, 0.171], [0.1, 0.186], [0.06, 0.2], [0.001, 0.206]], ix, top, iz, { seg: 32 });
-  lathe(b, m.pan, [[0.001, 0.028], [0.011, 0.028], [0.014, 0.018], [0.01, 0.004], [0.012, 0]], ix, top + 0.203, iz, { seg: 16 }); for (const z of [-1, 1]) rbox(b, m.rice, ix - 0.032, top + 0.118, iz + z * 0.117 - 0.012, ix + 0.032, top + 0.132, iz + z * 0.117 + 0.022 * z + 0.0, 0.006);
-  rbox(b, m.grey, ix + 0.112, top + 0.04, iz + 0.004, ix + 0.128, top + 0.115, iz + 0.05, 0.007, { ry: 12 }); b.cyl(m.pan, ix + 0.1275, top + 0.088, iz + 0.03, 0.0095, 0.003, { rz: -90, seg: 12, cast: false }); rbox(b, m.pan, ix + 0.127, top + 0.052, iz + 0.02, ix + 0.1305, top + 0.072, iz + 0.04, 0.002, { ry: 12 });
-  rbox(b, m.glass, 0.1, top + 0.012, K.cook[0], 0.5, top + 0.05, K.cook[1] - 0.045, 0.006); rbox(b, m.pan, 0.13, top, K.cook[0] + 0.03, 0.47, top + 0.013, K.cook[1] - 0.07, 0.004);
-  for (const r of [0.082, 0.09]) lathe(b, m.grey, [[r, 0], [r + 0.0016, 0]], 0.28, top + 0.0504, (K.cook[0] + K.cook[1] - 0.045) / 2, { seg: 40, cast: false });
+  tube(b, m.cord, [[kx - 0.07, top + 0.006, kz + 0.04], [kx + 0.03, top + 0.004, kz + 0.115], [kx + 0.12, top + 0.004, kz + 0.1], [kx + 0.13, top + 0.004, kz + 0.05], [kx + 0.09, top + 0.01, kz + 0.07], [kx + 0.14, top + 0.004, kz + 0.115], [kx + 0.02, top + 0.004, kz + 0.16], [kx - 0.13, top + 0.004, kz + 0.17], [wx + 0.02, top + 0.05, kz + 0.14]], 0.0034, { smooth: true, seg: 60, radial: 6 });
+  const ix = 0.262, iz = 3.7, iy = top + 0.045, q = ([r, h]) => [r * 0.966, h * 0.885], jar = (mat, prof, o = {}) => lathe(b, mat, prof.map(q), ix, iy, iz, { seg: 36, ...o });
+  jar(m.rice, [[0.001, 0.008], [0.1, 0.008], [0.113, 0.02], [0.118, 0.06], [0.118, 0.158], [0.116, 0.164], [0.001, 0.166]]);
+  jar(m.pan, [[0.1165, 0.158], [0.121, 0.162], [0.12, 0.172], [0.112, 0.173]]); jar(m.glass, [[0.113, 0.171], [0.1, 0.186], [0.06, 0.2], [0.001, 0.206]], { seg: 32 }); jar(m.pan, [[0.001, 0.231], [0.011, 0.231], [0.014, 0.221], [0.01, 0.207], [0.012, 0.203]], { seg: 16 });
+  for (const z of [-1, 1]) rbox(b, m.rice, ix - 0.032, iy + 0.105, iz + z * 0.113 - 0.012, ix + 0.032, iy + 0.118, iz + z * 0.113 + 0.022 * z, 0.006);
+  b.push(ix, iy, iz, 4); rbox(b, m.grey, 0.107, 0.035, -0.023, 0.123, 0.101, 0.023, 0.007); b.cyl(m.pan, 0.1225, 0.078, 0.003, 0.0095, 0.003, { rz: -90, seg: 12, cast: false }); rbox(b, m.pan, 0.122, 0.046, -0.007, 0.1255, 0.064, 0.013, 0.002); b.pop();
+  /* (the cooker under it: a flat black glass on a black body, a steel edge round it) */
+  rbox(b, m.pan, wx + 0.02, top, K.cook[0] + 0.02, 0.33, top + 0.014, K.cook[1] - 0.02, 0.004); rbox(b, m.steel, wx + 0.008, top + 0.012, K.cook[0], 0.346, top + 0.024, K.cook[1], 0.003); rbox(b, m.glass, wx + 0.01, top + 0.024, K.cook[0] + 0.002, 0.344, iy, K.cook[1] - 0.002, 0.005);
 
   /* his lunch by the sink, on its left as one stands before it (IMG_4549): the foam box open in its white bag, the meat, the
      egg over it, the rice; the cup of soup under its clear lid before the basin; behind, the big bottle of water, the
@@ -190,42 +198,42 @@ export function buildKitchen(b, prints) {
   b.pop();
   const [qx, qz] = turn(S.x, S.z, S.ry, -0.03, -0.248);
   lathe(b, m.cup, [[0.001, 0], [0.043, 0], [0.045, 0.003], [0.056, 0.082], [0.059, 0.085], [0.055, 0.086], [0.052, 0.078]], qx, top, qz, { seg: 34 }); lathe(b, m.soup, [[0.0525, 0.078], [0.03, 0.0784], [0.001, 0.0785]], qx, top, qz, { seg: 30, cast: false }); lathe(b, m.pet, [[0.06, 0.083], [0.058, 0.087], [0.05, 0.092], [0.034, 0.093], [0.03, 0.09], [0.001, 0.089]], qx, top, qz, { seg: 30, cast: false });
-  const [wx, wz] = turn(S.x, S.z, S.ry, 0.47, 0.055), [ox, oz] = turn(S.x, S.z, S.ry, 0.315, 0.12);
-  lathe(b, m.pet, [[0.001, 0.002], [0.07, 0.002], [0.082, 0.012], [0.084, 0.03], [0.079, 0.036], [0.084, 0.044], [0.084, 0.09], [0.079, 0.096], [0.084, 0.104], [0.084, 0.23], [0.074, 0.262], [0.036, 0.296], [0.022, 0.302], [0.022, 0.32]], wx, top, wz, { seg: 36, cast: false }); lathe(b, prints, [[0.0846, 0.112], [0.0846, 0.216]], wx, top, wz, { seg: 36, atlas: PRINTS.water, ry: 150 }); b.cyl(m.petCap, wx, top + 0.312, wz, 0.026, 0.024, { seg: 22 });
+  const [vx, vz] = turn(S.x, S.z, S.ry, 0.47, 0.055), [ox, oz] = turn(S.x, S.z, S.ry, 0.315, 0.12);
+  lathe(b, m.pet, [[0.001, 0.002], [0.07, 0.002], [0.082, 0.012], [0.084, 0.03], [0.079, 0.036], [0.084, 0.044], [0.084, 0.09], [0.079, 0.096], [0.084, 0.104], [0.084, 0.23], [0.074, 0.262], [0.036, 0.296], [0.022, 0.302], [0.022, 0.32]], vx, top, vz, { seg: 36, cast: false }); lathe(b, prints, [[0.0846, 0.112], [0.0846, 0.216]], vx, top, vz, { seg: 36, atlas: PRINTS.water, ry: 150 }); b.cyl(m.petCap, vx, top + 0.312, vz, 0.026, 0.024, { seg: 22 });
   lathe(b, m.plate, [[0.001, 0.004], [0.03, 0.004], [0.032, 0.0], [0.036, 0.0], [0.04, 0.008], [0.06, 0.024], [0.0655, 0.036], [0.0655, 0.056], [0.0635, 0.058], [0.061, 0.054], [0.058, 0.03], [0.034, 0.013], [0.001, 0.011]], ox, top, oz, { seg: 36 });
   soft(b, m.tissue, ox - 0.03, top, oz - 0.125, ox + 0.035, top + 0.026, oz - 0.075, { r: 0.012, wobble: 0.017, seed: 71, step: 0.009, ny: 5, ry: slant });
 
   /* ── over the counters ── the cupboards' carcasses, the doors a hair apart, the grey-beige end towards the window */
-  const [u0, u1] = K.upper, wz2 = DK - K.upperD, [d0, d1, d2] = K.doors, F = K.fridge, nx1 = 2.062, ux1 = K.upperD, [czU, cxU] = K.cornerUpper, dz0 = wz2, my = 1.84;
+  const [u0, u1] = K.upper, wz2 = DK - K.upperD, [d0, d1, d2, nx1] = K.doors, F = K.fridge, ux1 = K.upperX, [czU, cxU] = K.cornerUpper, dz0 = wz2, my = 1.814;
   b.box(m.gap, d0, u0 + 0.003, wz2 + dt, d2, u1 - 0.003, DK); prism(m.gap, [[0, czU], [ux1 - dt, czU], [cxU, wz2 + dt], [cxU, DK], [0, DK]], u0 + 0.003, u1 - 0.003); b.box(m.gap, 0, u0 + 0.003, K.leftSplit, ux1 - dt, u1 - 0.003, czU);
   const under = [[0, K.leftSplit], [ux1, K.leftSplit], [ux1, czU], [cxU, wz2], [d2, wz2], [d2, DK], [0, DK]]; prism(m.white, under, u0, u0 + 0.012); prism(m.white, under, u1 - 0.012, u1);
-  rbox(b, m.white, d1 + 0.0015, u0 + 0.002, dz0, d2 - 0.002, u1 - 0.002, dz0 + dt, 0.0015); rbox(b, m.white, d0 + 0.002, u0 + 0.002, dz0, d1 - 0.0015, u1 - 0.002, dz0 + dt, 0.0015);
+  rbox(b, m.white, d1 + 0.0008, u0 + 0.002, dz0, d2 - 0.0008, u1 - 0.002, dz0 + dt, 0.0015); rbox(b, m.white, d0 + 0.0008, u0 + 0.002, dz0, d1 - 0.0008, u1 - 0.002, dz0 + dt, 0.0015);
   const ua = [ux1, czU], ub = [cxU, wz2], ul = Math.hypot(ub[0] - ua[0], ub[1] - ua[1]), ur = Math.atan2(ub[1] - ua[1], ub[0] - ua[0]) / D;
-  b.push(ua[0], 0, ua[1], ur); rbox(b, m.white, 0.004, u0 + 0.002, 0, ul - 0.004, u1 - 0.002, dt, 0.0015); bar([ul - 0.05, u0 + 0.045, 0], [ul - 0.05, u0 + 0.21, 0], [0, 0, -0.032]); b.pop();
-  rbox(b, m.white, ux1 - dt, u0 + 0.002, K.leftSplit + 0.004, ux1, u1 - 0.002, czU - 0.003, 0.0015);
-  bar([d2 - 0.055, u0 + 0.005, dz0], [d2 - 0.055, u0 + 0.18, dz0], [0, 0, -0.032]); bar([d0 + 0.038, u0 + 0.045, dz0], [d0 + 0.038, u0 + 0.205, dz0], [0, 0, -0.032]); bar([ux1, u0 + 0.05, K.leftSplit + 0.085], [ux1, u0 + 0.205, K.leftSplit + 0.085], [0.032, 0, 0]);
+  b.push(ua[0], 0, ua[1], ur); rbox(b, m.white, 0.0008, u0 + 0.002, 0, ul - 0.0008, u1 - 0.002, dt, 0.0015); bar([ul - 0.034, u0 + 0.012, 0], [ul - 0.034, u0 + 0.196, 0], [0, 0, -0.032]); b.pop();
+  rbox(b, m.white, ux1 - dt, u0 + 0.002, K.leftSplit + 0.003, ux1, u1 - 0.002, czU - 0.0008, 0.0015);
+  bar([d2 - 0.042, u0 + 0.005, dz0], [d2 - 0.042, u0 + 0.188, dz0], [0, 0, -0.032]); bar([d0 + 0.05, u0 + 0.029, dz0], [d0 + 0.05, u0 + 0.188, dz0], [0, 0, -0.032]); bar([ux1, u0 + 0.042, K.leftSplit + 0.046], [ux1, u0 + 0.208, K.leftSplit + 0.046], [0.032, 0, 0]);
   /* the cupboard over the hood: two doors, a little higher and prouder than the rest */
-  const h0 = 1.6, h1 = 2.24, hx = ux1 + 0.018, hm = (K.leftUpper + K.leftSplit) / 2;
+  const [h0, h1] = K.hood, hx = ux1 + 0.012, hm = K.hoodDoors;
   b.box(m.gap, 0, h0 + 0.002, K.leftUpper + 0.016, hx - dt, h1 - 0.012, K.leftSplit - 0.002); rbox(b, m.side, 0, h0, K.leftUpper, hx - dt - 0.001, h1, K.leftUpper + 0.016, 0.001); rbox(b, m.side, 0, h0, K.leftSplit - 0.016, hx - dt - 0.001, h1, K.leftSplit, 0.001); b.box(m.white, 0, h1 - 0.014, K.leftUpper, hx - dt, h1, K.leftSplit);
   rbox(b, m.white, hx - dt, h0 + 0.002, K.leftUpper + 0.001, hx, h1 - 0.001, hm - 0.0015, 0.0015); rbox(b, m.white, hx - dt, h0 + 0.002, hm + 0.0015, hx, h1 - 0.001, K.leftSplit - 0.002, 0.0015);
-  for (const s of [-0.036, 0.036]) bar([hx, h0 + 0.03, hm + s], [hx, h0 + 0.2, hm + s], [0.032, 0, 0]);
+  for (const s of [-0.041, 0.041]) bar([hx, h0 + 0.037, hm + s], [hx, h0 + 0.198, hm + s], [0.032, 0, 0]);
   /* the hood: black, its front a long slope with a dark glass and its switches, a round lip */
-  { const z0 = K.leftUpper + 0.004, z1 = K.leftSplit - 0.02, prof = [[0, 1.44], [0.47, 1.44], [0.49, 1.452], [0.49, 1.47], [0.36, 1.592], [0.0, 1.598]], g = new THREE.ExtrudeGeometry(new THREE.Shape(prof.map(([x, y]) => new THREE.Vector2(x, y))), { depth: z1 - z0, bevelEnabled: true, bevelThickness: 0.002, bevelSize: 0.002, bevelOffset: -0.002, bevelSegments: 2 }); g.translate(0, 0, z0); b.geo(m.hood, g);
-    const a = Math.atan2(1.592 - 1.47, 0.36 - 0.49), nx = Math.sin(a), ny = -Math.cos(a), L = Math.hypot(0.13, 0.122), on = (t, k) => [0.49 + (0.36 - 0.49) * t + Math.abs(nx) * k, 1.47 + (1.592 - 1.47) * t + Math.abs(ny) * k];
+  { const z0 = K.leftUpper + 0.004, z1 = K.leftSplit - 0.02, prof = [[0, 1.402], [0.51, 1.402], [0.53, 1.414], [0.53, 1.434], [0.37, 1.544], [0.0, 1.547]], g = new THREE.ExtrudeGeometry(new THREE.Shape(prof.map(([x, y]) => new THREE.Vector2(x, y))), { depth: z1 - z0, bevelEnabled: true, bevelThickness: 0.002, bevelSize: 0.002, bevelOffset: -0.002, bevelSegments: 2 }); g.translate(0, 0, z0); b.geo(m.hood, g);
+    const a = Math.atan2(1.544 - 1.434, 0.37 - 0.53), nx = Math.sin(a), ny = -Math.cos(a), L = Math.hypot(0.16, 0.11), on = (t, k) => [0.53 + (0.37 - 0.53) * t + Math.abs(nx) * k, 1.434 + (1.544 - 1.434) * t + Math.abs(ny) * k];
     const face = (mat, za, zb, ta, tb, k) => { const p = on((ta + tb) / 2, k), g2 = new THREE.PlaneGeometry(zb - za, L * (tb - ta)); g2.rotateX(-Math.PI / 2 + Math.PI / 2 - 0); g2.rotateY(Math.PI / 2); const q = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(1, 0, 0), new THREE.Vector3(Math.abs(nx), Math.abs(ny), 0).normalize()); g2.applyQuaternion(q); g2.translate(p[0], p[1], (za + zb) / 2); b.geo(mat, g2, { cast: false }); };
     face(m.hoodFace, z0 + 0.012, z1 - 0.012, 0.04, 0.97, 0.0012); face(m.glass, z0 + 0.2, z1 - 0.13, 0.55, 0.8, 0.002); face(m.pan, z0 + 0.16, z1 - 0.09, 0.2, 0.48, 0.002); face(m.grip, (z0 + z1) / 2 - 0.02, (z0 + z1) / 2 + 0.03, 0.3, 0.42, 0.0032); }
 
   /* the microwave on its shelf under the short door, its front a print; its lead down the wall to behind the fridge */
-  rbox(b, m.white, d2 + 0.002, my, dz0, nx1 - 0.002, u1 - 0.002, dz0 + dt, 0.0015); b.box(m.gap, d2 + 0.004, my + 0.012, dz0 + dt, nx1 - 0.004, u1 - 0.003, DK); bar([d2 + 0.034, my + 0.012, dz0], [d2 + 0.034, my + 0.2, dz0], [0, 0, -0.032]);
-  for (const [xa, xb, ya, yb] of [[d2, nx1, u0 - 0.018, u0 + 0.002], [d2, d2 + 0.016, u0, my], [nx1 - 0.016, nx1, u0, u1], [d2, nx1, my - 0.002, my + 0.014]]) rbox(b, m.white, xa, ya, dz0 + 0.002, xb, yb, DK, 0.001); b.box(m.gap, d2 + 0.01, u0, DK - 0.012, nx1 - 0.01, my, DK);
-  rbox(b, m.fridgeSide, d2 + 0.035, u0 + 0.012, dz0 + 0.03, nx1 - 0.05, my - 0.028, DK - 0.03, 0.006); card(b, prints, nx1 - d2 - 0.092, my - u0 - 0.048, (d2 + 0.035 + nx1 - 0.05) / 2, (u0 + 0.012 + my - 0.028) / 2, dz0 + 0.0285, { ry: 180, atlas: PRINTS.micro });
-  tube(b, m.cord, [[1.665, u0 - 0.016, DK - 0.06], [1.66, u0 - 0.1, DK - 0.012], [1.69, 1.3, DK - 0.008], [1.715, 1.12, DK - 0.01], [1.735, 0.98, DK - 0.02], [1.7, 0.89, DK - 0.05], [1.65, 0.86, DK - 0.12], [1.61, F.h + 0.012, DK - 0.2], [1.63, F.h + 0.01, DK - 0.3], [1.66, F.h + 0.006, DK - 0.2], [1.7, F.h + 0.004, DK - 0.06]], 0.0034, { smooth: true, seg: 90, radial: 6 });
+  rbox(b, m.white, d2 + 0.0008, my, dz0, nx1 - 0.001, u1 - 0.002, dz0 + dt, 0.0015); b.box(m.gap, d2 + 0.004, my + 0.012, dz0 + dt, nx1 - 0.004, u1 - 0.003, DK); bar([d2 + 0.045, my + 0.005, dz0], [d2 + 0.045, my + 0.188, dz0], [0, 0, -0.032]);
+  for (const [xa, xb, ya, yb] of [[d2, nx1, u0, u0 + 0.016], [d2, d2 + 0.016, u0, my], [nx1 - 0.016, nx1, u0, u1], [d2, nx1, my - 0.002, my + 0.014]]) rbox(b, m.white, xa, ya, dz0 + 0.002, xb, yb, DK, 0.001); b.box(m.gap, d2 + 0.01, u0 + 0.01, DK - 0.012, nx1 - 0.01, my, DK);
+  rbox(b, m.fridgeSide, d2 + 0.028, u0 + 0.025, dz0 + 0.02, nx1 - 0.052, my - 0.04, DK - 0.03, 0.006); card(b, prints, nx1 - d2 - 0.087, my - u0 - 0.072, (d2 + 0.028 + nx1 - 0.052) / 2, (u0 + 0.025 + my - 0.04) / 2, dz0 + 0.0185, { ry: 180, atlas: PRINTS.micro });
+  tube(b, m.cord, [[1.665, u0 - 0.016, DK - 0.06], [1.66, u0 - 0.1, DK - 0.012], [1.69, 1.3, DK - 0.008], [1.715, 1.12, DK - 0.01], [1.735, 0.98, DK - 0.02], [1.7, 0.89, DK - 0.05], [1.7, 0.85, DK - 0.12], [1.68, F.h + 0.012, DK - 0.24], [1.7, F.h + 0.01, DK - 0.36], [1.73, F.h + 0.006, DK - 0.24], [1.75, F.h + 0.004, DK - 0.12]], 0.0034, { smooth: true, seg: 90, radial: 6 });
   /* the fridge of two doors, its worktop grey, a bright strip between the doors with a scooped grip each side, the mountain's
      sticker, the maker's small name, little feet */
   const fz0 = DK - F.d;
   rbox(b, m.fridgeSide, F.x0 + 0.004, 0.02, fz0 + 0.045, F.x1 - 0.004, F.h - 0.02, DK - 0.04, 0.004, { solid: true }); rbox(b, m.fridgeTrim, F.x0 + 0.002, F.h - 0.022, fz0 + 0.02, F.x1 - 0.002, F.h, DK - 0.04, 0.005);
-  rbox(b, m.fridge, F.x0, 0.562, fz0, F.x1, F.h - 0.024, fz0 + 0.044, 0.005, { seg: 3 }); rbox(b, m.fridge, F.x0, 0.03, fz0, F.x1, 0.532, fz0 + 0.044, 0.005, { seg: 3 }); rbox(b, m.fridgeTrim, F.x0 + 0.001, 0.534, fz0 + 0.004, F.x1 - 0.001, 0.56, fz0 + 0.042, 0.003);
-  for (const s of [-1, 1]) { const c = s < 0 ? F.x0 + 0.075 : F.x1 - 0.085; b.sphere(m.grip, c, 0.536, fz0 + 0.006, 0.07, { sx: 1, sy: 0.17, sz: 0.12, seg: 20 }); }
-  card(b, prints, 0.062, 0.062, F.x0 + 0.075, 0.755, fz0 - 0.0006, { ry: 180, atlas: PRINTS.fridge }); b.box(m.fridgeTrim, 1.785, 0.756, fz0 - 0.0008, 1.84, 0.768, fz0, { cast: false });
+  rbox(b, m.fridge, F.x0, 0.574, fz0, F.x1, F.h - 0.024, fz0 + 0.044, 0.005, { seg: 3 }); rbox(b, m.fridge, F.x0, 0.03, fz0, F.x1, 0.538, fz0 + 0.044, 0.005, { seg: 3 }); rbox(b, m.fridgeTrim, F.x0 + 0.001, 0.54, fz0 + 0.004, F.x1 - 0.001, 0.572, fz0 + 0.042, 0.003);
+  for (const s of [-1, 1]) { const c = s < 0 ? F.x0 + 0.075 : F.x1 - 0.085; b.sphere(m.grip, c, 0.545, fz0 + 0.006, 0.07, { sx: 1, sy: 0.17, sz: 0.12, seg: 20 }); }
+  badge(b, prints, F.x0 + 0.06, 0.745, fz0 - 0.0012); b.box(m.fridgeTrim, 1.86, 0.742, fz0 - 0.0008, 1.915, 0.753, fz0, { cast: false });
   for (const x of [F.x0 + 0.04, F.x1 - 0.04]) b.cyl(m.dark, x, 0, fz0 + 0.07, 0.015, 0.03, { seg: 8 });
 }

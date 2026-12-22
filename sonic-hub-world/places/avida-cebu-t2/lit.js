@@ -14,7 +14,7 @@ import * as THREE from 'three';
 export const BURN = {
   sang: { lamps: { sang: [41, 39.5, 39] }, out: [[36, 39, 46], [1, 7, 0.6, 6, 0.3, 4], 0.6], flat: 0.12, mid: 1 },
   chieu: { lamps: { chieu: [43, 43, 45], 'den-may': [3.3, 2.18, 1.16] }, out: [[43, 43, 45], [2, 2.8, 2.8, 2.8, 1, 1]], flat: 0.2, mid: 1 },
-  toi: { lamps: { 'den-may': [5.5, 3.6, 1.9], 'den-tron': [42, 51, 64], 'hanh-lang': [60, 37, 16], dem: [50, 50, 65] }, out: [[12, 15, 25], [1, 1, 1, 1, 1, 1]], flat: 0.2, mid: 1 },
+  toi: { lamps: { 'den-may': [5.5, 3.6, 1.9], 'den-tron': [42, 51, 64], 'hanh-lang': [3.6, 2, 0.8], dem: [50, 50, 65] }, out: [[12, 15, 25], [1, 1, 1, 1, 1, 1]], flat: 0.2, mid: 1 },
 };
 
 /* ── the picture of one lamp's light, read ── */
@@ -117,7 +117,7 @@ const CH = THREE.ShaderChunk;
 const BEGIN = (() => { const s = CH.lights_fragment_begin, a = s.indexOf('#if ( NUM_POINT_LIGHTS > 0 )'), b = s.indexOf('#if defined( RE_IndirectDiffuse )'); if (a < 0 || b < 0) return null; return s.slice(0, a) + 'if (uLit < 0.5) {\n' + s.slice(a, b) + '}\n' + s.slice(b); })();
 
 export function createLight(scene, renderer, at) {
-  const U = { uLit: { value: 0 }, uMirror: { value: 0 }, uFlat: { value: 0 }, uMid: { value: 1 }, uRef: { value: 1 }, tChart: { value: null }, tRoom: { value: null }, tAirR: { value: null }, tAirG: { value: null }, tAirB: { value: null }, uAir0: { value: new THREE.Vector3() }, uAirS: { value: new THREE.Vector3() }, uEye0: { value: new THREE.Vector3(1.85, 1.3, 2.7) }, uBox0: { value: new THREE.Vector3(0, 0, 0) }, uBox1: { value: new THREE.Vector3(3.2, 2.5, 5.3) } };
+  const U = { uLit: { value: 0 }, uMirror: { value: 0 }, uFlat: { value: 0 }, uMid: { value: 1 }, uRef: { value: 1 }, tChart: { value: null }, tRoom: { value: null }, tAirR: { value: null }, tAirG: { value: null }, tAirB: { value: null }, uAir0: { value: new THREE.Vector3() }, uAirS: { value: new THREE.Vector3() }, uEye0: { value: new THREE.Vector3(1.85, 1.3, 2.7) }, uBox0: { value: new THREE.Vector3(0, 0, 0) }, uBox1: { value: new THREE.Vector3(3.2, 2.5, 5.22) } };
   let info = null, gone = false, air = null, chart = null, mirror = null, cube = null, hour = null, laid = null, by = null; const layers = {}, sums = {}, cloths = [], made = [], olds = new Map();
   const layer = n => layers[n] || (layers[n] = pixels(at(`light-${n}.webp`)));
 

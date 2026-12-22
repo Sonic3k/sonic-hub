@@ -806,7 +806,7 @@ Tower 2's lobby door, and a page of its own. It rests on his pictures inside it 
 corridor's mouth, and from the window end back towards the kitchenette and the door), 20 and 22/11 (the right wall, the
 window, the room by day from the bed's foot, the table and the right side), and the later ones of the table, the lamp
 and the window — and on his pictures and films out of the window. Nothing was measured in the flat: the
-room's 3.2 m by 5.3 m, its 2.5 m ceiling, the corridor to the door and where every piece stands were measured from
+room's 3.2 m by 5.2 m, its 2.5 m ceiling, the corridor to the door and where every piece stands were measured from
 the pictures — each one's camera from the room's straight lines, one room fitted to the corners they share, the
 kitchen counter's 0.87 m for the scale — and checked by drawing the room from each of those cameras over the picture.
 `places/avida-cebu-t2/EVIDENCE.md` goes through it part by part. Built in `room.js` (the shell, the window, the lights)

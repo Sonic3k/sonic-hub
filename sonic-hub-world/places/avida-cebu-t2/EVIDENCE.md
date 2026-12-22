@@ -4,7 +4,8 @@ First built on 10 December 2026; rebuilt on 16 December from a measurement of hi
 room too long, the bed turned the wrong way and most of the furniture in the wrong places; its things remade on 17
 December in their real shapes; gone over once more on 22 December, picture by picture: everything set to a second, finer
 measurement, the sheets, the towel, the curtains and his washing made of cloth that was let fall, what is seen from the
-window put together from his own pictures and films, and the light of the room worked out from its window and its lamps.
+window put together from his own pictures and films, and the light of the room worked out from its window and its lamps;
+and, the same day, the kitchenette's end, the corridor and the lamp once more, from IMG_4523 and IMG_4824 together.
 Numbers are **metres in the room's own frame**: x to the right as one faces the window (0 at the left wall), z from the window wall
 into the room, y up from the floor (`plan.js`). The window looks out at 22.4° on the compass; `view.json` (`frame`)
 carries the room to the Cebu world and back.
@@ -25,7 +26,7 @@ Cebu's own).
 | Lunch by the sink: a foam box of rice, egg and meat in its bag, a cup of soup, the dish soap, a sponge, a small white bowl | IMG_4549, 23/11 12:49 |
 | An iced coffee from Bánh Mì Kitchen in front of the laptop | IMG_4609, 12/12 20:05 |
 | The ThinkPad between the speakers, chess online at 2 in the morning | IMG_4816, 18/1/2021 02:01 |
-| The lamp of woven shades lit, the round light by the kitchenette | IMG_4824, 27/1/2021 |
+| Straight up from the bed: the lamp of woven shades lit, how its bars run; the round light by the kitchenette, a bent square of glass, its rays over the ceiling; the smoke alarm; the top of the wall over the cupboards and, beyond it, of the wall with the door | IMG_4824, 27/1/2021 00:33 |
 | The window at night, at dawn and at dusk, shirts drying on hangers on the curtain rod | IMG_5007 (28/1), IMG_5050 (25/2), IMG_5056 (26/2/2021) |
 | The table again: the laptop, a video call on the phone on its stand, a hard disk; behind it the plastic chair (socks drying on its back), the desk piled up, the wicker basket, the backpack | IMG_2815, 3/3/2021 03:33 (iPhone 6s) |
 | Out of the window: the night he came, a picture and a film; Avida Riala, its cranes and the town at noon; the evening with the piece of rainbow, a picture and two films, one of them through the wide lens; Christmas; New Year's night | IMG_4524, IMG_4525 (19/11/2020), IMG_4540 (22/11), IMG_4552, IMG_4554, IMG_4564 (24/11), IMG_4705 (25/12), IMG_4725 (1/1/2021 00:04) |
@@ -48,8 +49,8 @@ Nothing was measured in the flat. The numbers come from six of his pictures (IMG
    bed's foot, the cupboards' plinths, the fridge, the window wall's foot — were clicked in every picture they show in,
    and one set of numbers (the room and the cameras together) was fitted to all of them by least squares; most points
    land within 10 px of where they were clicked.
-3. **The scale.** The kitchen counter's top at 0.87 m sets it; the door comes out 2.13 m high, the little fridge
-   0.82 m and the wall cupboards' bottom 1.52 m from the floor, as such things are.
+3. **The scale.** The kitchen counter's top at 0.86 m sets it; the door comes out 2.09 m high and 0.92 m wide, the little
+   fridge 0.82 m and the wall cupboards' bottom 1.49 m from the floor, as such things are.
 4. **Checked by eye.** The room was drawn from each of the six cameras and laid beside the photograph: the wardrobe, the
    bed, the black chair, the window, the air conditioner, the column, the table, the door and the kitchenette fall where
    the pictures have them.
@@ -58,13 +59,22 @@ Nothing was measured in the flat. The numbers come from six of his pictures (IMG
    cameras, and moved until its edges lay on theirs; IMG_4537, whose camera had been the least sure (the bed had seemed 40 cm
    nearer the door in it), now agrees with the others. The window's panes were solved from IMG_4537, IMG_4538 and IMG_4539 at
    once: the three agree on every edge to a centimetre.
+6. **The kitchenette's end and the corridor (22 December).** They rest on two pictures, taken from the two ends of the room:
+   IMG_4523 and, straight up, IMG_4824. Sixty points and edges of the two (the tops of the walls, the beam, every cupboard, the
+   counter, the hanging leaf, the fridge, the door, the round light, the sprinkler) were fitted at once, with the wardrobe,
+   the counter's end and the bed where the other pictures have them; nearly all fall within 3 px. It put right what one
+   picture alone had hidden: nothing juts out over the cupboards — what shows there is the wall itself, a cupboard's depth
+   behind their doors; the corridor has no lower ceiling and no lamp; the wall is 8 cm and the door 20 cm nearer than was thought.
+7. **The lamp.** Its six shades, the ends of its arms and its rose were found in IMG_4538, IMG_4539, IMG_4526, IMG_4527 and
+   IMG_4824 and solved together: each shade to 2 px in all five. The bars, seen from right below in IMG_4824, laid on their
+   plane and turned by a third and two thirds, fall on one another: one shape, three times.
 
 What the pictures show well holds to a few centimetres, the rest to some 10.
 
 ## The room
 
-- **Size** [measured from the pictures]: 3.2 m wide, 5.3 m from the window wall to the kitchenette's wall, the ceiling
-  at 2.5 m; a corridor 1.1 m wide along the right wall goes on 1.55 m to the door out, its ceiling at 2.35 m.
+- **Size** [measured from the pictures]: 3.2 m wide, 5.22 m from the window wall to the kitchenette's wall, the ceiling
+  at 2.5 m; a corridor 1.07 m wide along the right wall goes on 1.5 m to the door out, under the same ceiling.
 - **The window wall** [IMG_4527, IMG_4537, IMG_4538, IMG_4539]: in the left corner a column (0.2 × 0.25 m); the soffit
   across the wall from it, 0.43 m deep, its underside at 2.08 m; the window 1.2 m wide from 1.6 m, its sill at 0.27 m and
   its head under the soffit, two tall lights over one low one across the whole width (the transom at 0.87 m), the left tall
@@ -77,8 +87,8 @@ What the pictures show well holds to a few centimetres, the rest to some 10.
   between it and the wardrobe the second folding chair, folded, on its feet and leaning on the wardrobe's side: a leg, a
   strip of its back and of its seat look out past the wardrobe, before the bed [IMG_4527, IMG_4539]; the wardrobe, 0.56
   m deep, from 2.32 to 3.1 m, 1.78 m high [IMG_4521, IMG_4523, IMG_4527]; the kitchenette's return from there to the
-  corner, 0.67 m deep, at its end the black table leaf: it hung down the evening he came [IMG_4523, IMG_4527] and stood
-  up, a table 0.6 m out from the counter, on the morning of 22/11 [IMG_4539] — so it is up by day and towards evening,
+  corner, 0.69 m deep, the wall behind it 9 cm further in than the bedroom part's [IMG_4523], at its end the black table leaf: it hung down the evening he came [IMG_4523, IMG_4527] and stood
+  up, a table 0.56 m out from the counter, its outer edge hanging a little, on the morning of 22/11 [IMG_4539] — so it is up by day and towards evening,
   and hangs at night. The beam along the wall's head, 0.35 m deep, its end showing as a box over the column [IMG_4527,
   IMG_4539].
 - **Between the bed and the window**: the narrow shelf of honey wood, 0.9 m high, two compartments, turned towards the
@@ -89,11 +99,18 @@ What the pictures show well holds to a few centimetres, the rest to some 10.
   side to the wall, the wire shelf just under it), the bin under it [IMG_4522, IMG_4527, IMG_4532, IMG_4538, IMG_4539,
   IMG_2815]. The black folding chair at the table and the black chair by the wardrobe stand as on 22/11/2020.
 - **The kitchenette** [IMG_4523]: back along the left wall a cupboard and the one behind the leaf; the corner cupboard
-  with its two doors on the slant and the sink over it; along the end wall a cupboard of a drawer over a door to 1.54 m;
-  then the fridge (1.56–2.05 m) and the corridor. Wall cupboards over both runs from 1.53 to 2.2 m, the microwave on an
-  open shelf over the fridge, a soffit box over them with the smoke alarm, the slim hood over the cooker on the return.
-- **The lights** [IMG_4521, IMG_4824]: the lamp of six woven shades at (1.65, 1.46), three on long arms and three on short
-  ones; a round light at (1.63, 4.1) by the kitchenette; one in the corridor (its glow in IMG_4523).
+  with its two doors on the slant and the sink over it; along the end wall a cupboard of a drawer over a door to 1.61 m;
+  then the fridge (1.65–2.11 m, a round magnet on its door) and the corridor. Wall cupboards over both runs from 1.49 to 2.15 m, the
+  microwave on an open shelf over the fridge, over them the wall itself with a sprinkler on it, the slim hood on the return, the
+  cupboard over it a little higher and prouder; under it a flat black cooker with the rice cooker standing on it.
+- **The corridor** [IMG_4523]: at its end the door out, cream, four panels, four hinges on its right, a lever and a deadbolt; the evening
+  he came it stood some 20° ajar, the orange light of the house's corridor in the gap — so it stands at night here, and is shut
+  by day; on the right wall before it the door phone; on the floor by the left wall a braided mat; a sprinkler under the ceiling.
+- **The lights** [IMG_4521, IMG_4824]: the lamp of six woven shades at (1.62, 1.4): three flat bars bent in an S, each butted against
+  the side of the next so that they make a triangle under the rose, three rods down to its corners; each bar carries one shade
+  and sends out a shorter arm, hooked round, with another; one shade has lost its glass. It hangs a little crooked, the side by the bed higher.
+  A round light at (1.62, 3.99) by the kitchenette: a square of bent glass under a white pan, held by clips, its bulb to one side; the smoke
+  alarm at (1.62, 3.17) between the two.
 - **The floor** [IMG_4537 to IMG_4539]: pale boards with a fine grain, laid across the room; a brown scrape on
   them, 17 cm long, at (1.43, 3.73) [IMG_4523, IMG_4526, IMG_4539].
 - **What lay about** — each from the picture that shows it, so the room holds at once things of different days (from
@@ -139,8 +156,9 @@ hour's colours. In the animated look the city drawn from the map stands there in
 
 ## Guessed
 
-- The bathroom: in no picture. It must lie behind the kitchenette's wall, and its door on the corridor's left wall —
-  drawn shut there, nothing behind it.
+- The bathroom: in no picture. It must lie behind the kitchenette's wall, and its door on the corridor's left wall, by the mat —
+  drawn shut there, nothing behind it. What shows of the house's corridor through the gap of the door: a strip a few centimetres
+  wide in IMG_4523.
 - Which flat of Tower 2's north-north-east face is his (near its east end); the storeys' height (2.9 m) and so the
   window's 67 m over the ground.
 - Of the view: the leaves of the woods left of 16° to the left (the evening film has them black), the noon sky left of 14° to
