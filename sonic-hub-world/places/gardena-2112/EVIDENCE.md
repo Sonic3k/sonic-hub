@@ -64,7 +64,7 @@ down at a touch. Nothing else in his clips moves by itself, so nothing else does
 - The things of 31/3, and the low table of 29/4–28/5, are set by eye (20–30 cm); so are the parcels of 7/10, the coats, the notebook.
 - How long the plywood stayed bare: the new boards are first seen on 29/4.
 - **From June to December no picture shows the whole room.** It is kept as on 30/5, but for what the piano clips, the parcels, the coats and the monitor show.
-- The lamp's bowl and small shade at night after 29/5: only the clips of 4/12 show the room lit, and not by which bulb.
+- Which lamps burn at night after 29/5 (set: the lamp's bowl and small shade). The clips of 4/12 show an even pale light, taken here for the ceiling's.
 - The inside of the closet behind its mirrored doors; prints and lettering on bags and boxes are left out.
 
 ## What no photograph can settle
