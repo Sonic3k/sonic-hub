@@ -681,7 +681,7 @@ keeps out of that curve (`toneMapped: false`) come out a shade softer. The outli
 depth: no second drawing of the place, a few passes over the screen. The surroundings an hour paints for
 reflections (`light.js`) light a stand-in the way they light a matt surface, which keeps a look about as bright as
 the plain picture without a setting per place; `tools/lookcheck.mjs` holds every place to that at every hour, and
-to getting its own materials and its plain picture back. A tap on a look's button has the card build that look's
+to getting its own materials and its plain picture back; it holds the place's clock meanwhile (`__world.hold`), so that what moves by itself is not taken for the look's doing. A tap on a look's button has the card build that look's
 programs on the side while the page goes on, and turns when they are there.
 
 Stand-ins keep what a material does in a program of its own (`onBeforeCompile`: a plant's wind and its leaves lit through,
@@ -806,8 +806,8 @@ room's own. `things.js` has the rows, their dates (12) and `NIGHTS` (bulbs, blin
 Six of his photographs of three days (12/7/2020, 25/7/2020, 9/5/2021), five of them solved together; the scale is the ceiling's grid, taken as 2 by 4 feet. The
 room ends where his pictures end: beyond `SEEN` (plan.js) there is a plain wall and nothing else, and nobody walks there. Rows with dates in `things.js`, its own kinds in
 `room.js`, the light of each picture in `LIGHT`. It has the hours his pictures have, afternoon and evening. In the atlas it is a
-place that is **only its inside** for now (`insideOnly`: no spot, no point `at`): the list and the panel lead to its own page. No picture shows the way in, so `cua` is
-where he stood for his own first picture (half a metre back: chairs stand there in May 2021), and `ra-ngoai` a guess on the plain wall. `EVIDENCE.md` lists pictures and guesses; the café's name is one of them.
+place that is **only its inside** for now (`insideOnly`: no spot, no point `at`): the list and the panel lead to its own page. No picture shows the way in, so its own page opens on the whole
+room (`start: 'phong'`); come at a moment (`?at=`, as "Tới đó" does) he stands at `cua` (`arrive`), where he stood for his own first picture (half a metre back: chairs stand there in May 2021); `ra-ngoai` a guess on the plain wall. `EVIDENCE.md` lists pictures and guesses; the café's name is one of them.
 
 ## sushi-sumo-gardena: what it rests on
 

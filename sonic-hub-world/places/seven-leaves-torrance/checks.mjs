@@ -35,7 +35,7 @@ try {
 }
 {
   const c = place.views.cua.pose, h = SP.find(s => s.id === 'IMG_3950').pose;
-  ok('he comes in where he stood for his own first picture (IMG_3950), looking as he looked, no more than half a metre straight back', place.start === 'cua' && near(c[0], h[0]) && c[2] >= h[2] && c[2] - h[2] <= 0.5 && Math.abs(c[3] - h[3]) <= 1 && Math.abs(c[4] - h[4]) <= 1, `${JSON.stringify(c)} for ${JSON.stringify(h.slice(0, 5))}`);
+  ok('come at a moment or by a door he stands where he stood for his own first picture (IMG_3950), looking as he looked, no more than half a metre straight back; the café\'s own page opens on the whole room', place.arrive === 'cua' && place.start === 'phong' && near(c[0], h[0]) && c[2] >= h[2] && c[2] - h[2] <= 0.5 && Math.abs(c[3] - h[3]) <= 1 && Math.abs(c[4] - h[4]) <= 1, `${JSON.stringify(c)} for ${JSON.stringify(h.slice(0, 5))}`);
 }
 const STAND = {            // where he stands to touch each bright dot → the card's title
   'ra-ngoai': [[0.5, 1.52, 5.0, 172, -8], 'Lối ra'],
@@ -49,7 +49,7 @@ try {
   const { page, ctx, logs } = await open({ width: 960, height: 600 });
   await page.evaluate(() => window.__world.hideIntro());
   const st = await page.evaluate(() => ({ hot: window.__world.hot(), solids: window.__world.solids(), pose: window.__world.pose(), date: window.__world.live().room.date() }));
-  ok('it opens on May 2021, where he comes in', st.date === MAY && Math.hypot(st.pose[0] - place.views.cua.pose[0], st.pose[2] - place.views.cua.pose[2]) < 0.01, `${st.date} ${JSON.stringify(st.pose)}`);
+  ok('it opens on May 2021, on the whole room', st.date === MAY && Math.hypot(st.pose[0] - place.views.phong.pose[0], st.pose[2] - place.views.phong.pose[2]) < 0.01 && st.pose[3] === place.views.phong.pose[3], `${st.date} ${JSON.stringify(st.pose)}`);
   const ra = st.hot.find(h => h.id === 'ra-ngoai');
   ok('a dot `ra-ngoai`, r 0.5, on the plain wall of the unseen front', !!ra && ra.r === 0.5 && ra.pos[2] > P.SEEN && ra.pos[2] <= P.L && ra.pos[0] > 0 && ra.pos[0] < P.W, ra && JSON.stringify(ra.pos));
   const cast = (x, y, z, ax, sgn) => { let best = Infinity; for (const b of st.solids) { if (!(b.y0 <= y && b.y1 >= y)) continue; if (ax === 'x') { if (!(b.z0 <= z && b.z1 >= z)) continue; const f = sgn > 0 ? b.x0 - x : x - b.x1; if (f >= -1e-6 && f < best) best = f; } else { if (!(b.x0 <= x && b.x1 >= x)) continue; const f = sgn > 0 ? b.z0 - z : z - b.z1; if (f >= -1e-6 && f < best) best = f; } } return best; };
@@ -226,6 +226,13 @@ if (OWNED) {
   const { whenOf } = await import('../../engine/atlas.js'), got = {}; for (const [y, h] of [[2020, 'chieu'], [2021, 'chieu'], [2021, 'toi']]) { const { page, ctx } = await open({ width: 390, height: 844, mobile: true }); await page.goto(`http://world.test/places/${PLACE}.html`); await page.waitForFunction(() => window.__world && window.__world.ready, null, { timeout: 120000 }); got[`${y} ${h}`] = await page.evaluate(([y, h]) => { const W = window.__world; W.hideIntro(); W.setYear(y); W.setHour(h); document.getElementById('b-go').click(); return document.querySelector('#go-links a').getAttribute('href'); }, [y, h]); await ctx.close(); }
   const t = k => whenOf(new URL(got[k] || '/?at=', 'http://x').searchParams.get('at'), -14) || {};
   ok('Ra vùng: an afternoon there is an afternoon in the world (from 16:00), an evening an evening (from 20:00), in the same year', Object.keys(got).every(k => got[k] && (t(k).when.startsWith(k.slice(0, 4)) && (k.endsWith('toi') ? t(k).hour >= 20 : t(k).hour >= 16 && t(k).hour < 20))), JSON.stringify(got));
+}
+
+/* ── come at a moment (the address of "Tới đó") he stands where he stood; a room named after # still opens there ── */
+{
+  const got = {}, V = place.views, is = (p, v) => Math.hypot(p[0] - v.pose[0], p[2] - v.pose[2]) < 0.01 && p[3] === v.pose[3];
+  for (const [k, more] of Object.entries({ jul12: { query: '?at=2020-07-13T05:38' }, jul25: { query: '?at=2020-07-26T10:14' }, may: { query: '?at=2021-05-10T07:26' }, room: { query: '?at=2021-05-10T07:26', hash: '#ke-sach' }, none: {}, broken: { query: '?at=x' } })) { const { page, ctx } = await open({ width: 480, height: 320 }, more); got[k] = await page.evaluate(() => window.__world.pose()); await ctx.close(); }
+  ok('come at a moment of a visit he stands where he stood; without one, or with none that can be read, the page opens on the whole room; a view named in the address comes first', ['jul12', 'jul25', 'may'].every(k => is(got[k], V.cua)) && is(got.room, V['ke-sach']) && is(got.none, V.phong) && is(got.broken, V.phong), JSON.stringify(got));
 }
 
 const failed = results.filter(r => r[0] === 'FAIL').length;
