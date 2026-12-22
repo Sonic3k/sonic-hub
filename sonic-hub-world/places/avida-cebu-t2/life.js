@@ -2,8 +2,8 @@
    early morning and in the evening (IMG_5050 of 25/2/2021, IMG_5056 of 26/2), stirring a little in the air; the grey backpack with its blue edges against the window end of the desk, its loose straps on the floor
    (IMG_4537), the other one, grey-green, an airline's tag on its handle, between the desk and the plastic chair (IMG_4532,
    IMG_2815); on the desk what lay there on 22/11 (IMG_4538): the thin carrier bag with a box in it standing on
-   its handles, a yellow packet, a bottle of water, the router with its two flat aerials, the red and blue controllers of
-   his Switch and their straps, the black power brick in its coil of lead, a letter over the edge; a heap of black lead on
+   its handles, a yellow packet, a bottle of water, the router with its two flat aerials, his Switch in its dock, its red and blue controllers
+   and their straps, the black power brick in its coil of lead, a letter over the edge; a heap of black lead on
    the plastic chair (IMG_4532). Numbers from plan.js. */
 import * as THREE from 'three';
 import * as P from './plan.js';
@@ -27,47 +27,68 @@ function hung(scene, shared, wire, at, zH = 0.034, ry = 0) {
 }
 
 /* the grey backpack: its padded back and straps towards the room, leaning with its head on the desk's window end; the
-   straps edged in bright blue; the webbing of its belt and buckles trailing on the floor (IMG_4537) */
+   straps dark, pale mesh let into their lower half with a flash of bright blue along its inner side; the webbing of its belt and buckles trailing
+   on the floor (IMG_4537) */
 function packGrey(b, m) {
   /* its own frame: x across it, z from its padded back (−z) to its pockets; the back towards the room and the bed */
-  b.push(2.83, 0, 0.6, 283);
+  b.push(2.845, 0, 0.64, 283);
   const L = 0.13, H = 0.5, at = (x, y, z) => [x, y, z + L * (y / H)];
-  soft(b, m.pack, -0.155, 0.004, -0.085, 0.155, H, 0.1, { r: 0.07, bulge: 0.05, crown: 0.02, lean: [0, L], step: 0.04, wobble: 0.007, seed: 21, uv: [0.05, 0.05], fn: (x, y, z) => [x * (1 - 0.14 * Math.max(0, y / 0.25) ** 2), y, z] });
-  soft(b, m.pack, -0.125, 0.03, 0.06, 0.125, 0.31, 0.165, { r: 0.045, pinch: 0.25, lean: [0, L * 0.55], step: 0.04, wobble: 0.004, seed: 23, uv: [0.05, 0.05] });
+  soft(b, m.pack, -0.138, 0.004, -0.085, 0.138, H, 0.1, { r: 0.07, bulge: 0.05, crown: 0.02, lean: [0, L], step: 0.04, wobble: 0.007, seed: 21, uv: [0.05, 0.05], fn: (x, y, z) => [x * (1 - 0.14 * Math.max(0, y / 0.25) ** 2), y, z] });
+  soft(b, m.pack, -0.112, 0.03, 0.06, 0.112, 0.31, 0.165, { r: 0.045, pinch: 0.25, lean: [0, L * 0.55], step: 0.04, wobble: 0.004, seed: 23, uv: [0.05, 0.05] });
   /* the ribbed foam of its back */
-  for (let k = 0; k < 9; k++) { const x = -0.1 + k * 0.025; tube(b, m.packRib, [at(x * 0.7, 0.44, -0.088), at(x, 0.32, -0.1), at(x * 1.05, 0.18, -0.1), at(x * 0.95, 0.05, -0.088)], 0.0085, { smooth: true, seg: 14, radial: 7 }); }
-  /* the straps: grey pads with blue edges, broad at the shoulder, webbing below */
+  for (const s of [-1, 1]) for (let k = 0; k < 4; k++) { const x = s * (0.026 + k * 0.0245), u = k / 3; tube(b, m.packRib, [at(x * 0.42, 0.462 - 0.012 * k, -0.086), at(x * 0.72, 0.37, -0.099), at(x * 1.0, 0.255, -0.104), at(x * 1.08, 0.15 + 0.02 * u, -0.1), at(x * 1.0, 0.1 + 0.035 * u, -0.09)], 0.0118, { smooth: true, seg: 18, radial: 8 }); }
+  soft(b, m.packSlate, -0.108, 0.058, -0.101, 0.108, 0.108, -0.078, { r: 0.009, lean: [0, 0.012], step: 0.03, uv: [0.05, 0.05], seed: 24, wobble: 0.003 });
+  /* the straps, webbing below */
   for (const s of [-1, 1]) {
-    const path = [at(s * 0.035, 0.485, -0.07), at(s * 0.06, 0.45, -0.125), at(s * 0.082, 0.35, -0.155), at(s * 0.095, 0.24, -0.16), at(s * 0.1, 0.14, -0.145)], out = [s * 0.35, 0.1, -1];
-    ribbon(b, m.packRib, path, 0.058, out, { th: 0.014, seg: 26 });
-    for (const e of [-1, 1]) ribbon(b, m.strapBlue, path.map(([x, y, z]) => [x + e * 0.029, y, z - 0.004 + e * s * 0.006]), 0.013, out, { th: 0.016, seg: 26 });
-    rbox(b, m.greyMetal, s * 0.088 - 0.017, 0.27, -0.1, s * 0.088 + 0.017, 0.33, -0.0885, 0.003, { rx: 8 });
-    rbox(b, m.black, s * 0.1 - 0.018, 0.115, -0.128, s * 0.1 + 0.018, 0.145, -0.112, 0.004);
-    ribbon(b, m.webbing, [at(s * 0.1, 0.13, -0.145), at(s * 0.112, 0.07, -0.15), at(s * 0.12, 0.03, -0.1)], 0.024, out, { th: 0.002 });
+    const path = [at(s * 0.03, 0.485, -0.07), at(s * 0.052, 0.45, -0.125), at(s * 0.068, 0.35, -0.155), at(s * 0.077, 0.24, -0.16), at(s * 0.08, 0.14, -0.145)], out = [s * 0.35, 0.1, -1];
+    const c = new THREE.CatmullRomCurve3(path.map(p => new THREE.Vector3(...p)), false, 'centripetal'), bit = (a, z, dx, dz, w = () => dx) => Array.from({ length: 8 }, (_, k) => { const f = a + (z - a) * k / 7, p = c.getPointAt(f); const d = w(k / 7); return [p.x + d, p.y, p.z + dz + d * s * 0.35]; });
+    ribbon(b, m.packDark, path, 0.056, out, { th: 0.013, seg: 26 });
+    /* (a black band of rubber across it, a blue patch, the pale mesh with the blue along its inner side, a blue tip over the buckle) */
+    ribbon(b, m.black, bit(0.3, 0.345, 0, -0.002), 0.052, out, { th: 0.013, seg: 4 }); ribbon(b, m.packMesh, bit(0.36, 0.42, s * 0.006, -0.0036), 0.036, out, { th: 0.012, seg: 4 }); ribbon(b, m.strapBlue, bit(0.4, 0.5, -s * 0.004, -0.0044), 0.036, out, { th: 0.012, seg: 5 });
+    ribbon(b, m.packMesh, bit(0.47, 0.84, s * 0.005, -0.0038), 0.038, out, { th: 0.012, seg: 16 }); ribbon(b, m.strapBlue, bit(0.46, 0.86, 0, -0.0046, t => -s * (0.0145 - 0.003 * t)), 0.0125, out, { th: 0.012, seg: 16 }); ribbon(b, m.strapBlue, bit(0.8, 1.0, 0, -0.0042), 0.036, out, { th: 0.012, seg: 8 });
+    rbox(b, m.black, s * 0.08 - 0.02, 0.108, -0.13, s * 0.08 + 0.02, 0.142, -0.108, 0.005); rbox(b, m.black, s * 0.08 - 0.012, 0.09, -0.128, s * 0.08 + 0.012, 0.112, -0.112, 0.004);
+    ribbon(b, m.webbing, [at(s * 0.08, 0.13, -0.145), at(s * 0.09, 0.07, -0.15), at(s * 0.096, 0.03, -0.1)], 0.024, out, { th: 0.002 });
   }
-  tube(b, m.webbing, [at(-0.05, 0.485, -0.02), at(-0.03, 0.53, -0.03), at(0.03, 0.53, -0.03), at(0.05, 0.485, -0.02)], 0.007, { smooth: true, radial: 8 });
+  tube(b, m.webbing, [at(-0.045, 0.485, -0.02), at(-0.028, 0.53, -0.03), at(0.028, 0.53, -0.03), at(0.045, 0.485, -0.02)], 0.007, { smooth: true, radial: 8 });
+  /* a tag, white and orange, on its head */
+  cloth(b, m.tagWhite, (s, t) => at(-0.05 + s * 0.045, 0.49 - t * 0.045, -0.115 - 0.02 * t + 0.006 * Math.sin(s * 4)), 5, 4, { flip: true }); cloth(b, m.tagOrange, (s, t) => at(-0.044 + s * 0.03, 0.478 - t * 0.022, -0.119 - 0.02 * t + 0.006 * Math.sin(s * 3 + 0.4)), 4, 3, { flip: true });
   b.pop();
   /* the loose ends on the floor */
   const flat = (pts, w = 0.024) => ribbon(b, m.webbing, pts, w, [0, 1, 0.02], { th: 0.0022, step: 0.012 });
-  flat([[2.7, 0.1, 0.62], [2.665, 0.035, 0.63], [2.62, 0.006, 0.64], [2.55, 0.004, 0.655]]);
-  flat([[2.71, 0.11, 0.7], [2.68, 0.03, 0.74], [2.63, 0.006, 0.79], [2.56, 0.004, 0.86]]);
-  flat([[2.72, 0.09, 0.72], [2.7, 0.02, 0.77], [2.66, 0.02, 0.78], [2.61, 0.005, 0.755], [2.57, 0.006, 0.735]]);
-  flat([[2.76, 0.12, 0.76], [2.745, 0.03, 0.81], [2.715, 0.006, 0.87], [2.67, 0.004, 0.93]]);
-  flat([[2.79, 0.1, 0.77], [2.785, 0.02, 0.83], [2.775, 0.005, 0.9], [2.768, 0.004, 0.97]]);
-  b.solid(2.68, 0, 0.42, 2.94, 0.5, 0.79);
+  flat([[2.69, 0.105, 0.575], [2.683, 0.05, 0.56], [2.668, 0.012, 0.535], [2.64, 0.006, 0.527], [2.605, 0.008, 0.541]]);
+  flat([[2.7, 0.1, 0.6], [2.7, 0.055, 0.622], [2.678, 0.016, 0.65], [2.616, 0.006, 0.698], [2.511, 0.007, 0.801]]);
+  flat([[2.705, 0.095, 0.655], [2.688, 0.05, 0.69], [2.66, 0.014, 0.724], [2.628, 0.008, 0.71], [2.618, 0.012, 0.65], [2.614, 0.018, 0.618]]);
+  flat([[2.71, 0.1, 0.725], [2.716, 0.05, 0.77], [2.69, 0.012, 0.81], [2.65, 0.006, 0.846], [2.606, 0.008, 0.878]]);
+  flat([[2.715, 0.085, 0.72], [2.71, 0.035, 0.775], [2.692, 0.008, 0.83], [2.67, 0.005, 0.905], [2.648, 0.007, 0.976]]);
+  flat([[2.8, 0.1, 0.72], [2.814, 0.05, 0.735], [2.8, 0.012, 0.765], [2.765, 0.006, 0.785], [2.735, 0.02, 0.77]]);
+  b.solid(2.69, 0, 0.47, 2.95, 0.5, 0.79);
 }
 
-/* the other: grey-green, taller than it is wide, black mesh at its sides, the airline's white tag round its handle */
+/* the other: grey-green, taller than it is wide, in upright panels with their seams bound: a black wedge let into the middle of its front, a round black pocket low
+   on it, black zips up both sides and over its head, mesh at its sides, the airline's paper tag round its handle (IMG_2815, IMG_4532) */
 function packGreen(b, m) {
-  b.push(2.88, 0, 2.225, 78);
+  b.push(2.92, 0, 2.23, 258);
+  /* (its two bodies are remembered as they are laid down, so that what is sewn on them can be set on their very skin: `f`) */
+  const skin = [], own = b.geo; b.geo = (mat, g, o) => { skin.push((g.index ? g.toNonIndexed() : g).attributes.position.array.slice()); return own.call(b, mat, g, o); };
   soft(b, m.packB, -0.15, 0.004, -0.09, 0.15, 0.44, 0.09, { r: 0.075, bulge: 0.06, crown: 0.025, lean: [0, 0.05], step: 0.04, wobble: 0.007, seed: 31, uv: [0.05, 0.05], fn: (x, y, z) => [x * (1 - 0.2 * Math.max(0, y / 0.22) ** 2), y, z] });
   soft(b, m.packB, -0.115, 0.02, -0.15, 0.115, 0.27, -0.06, { r: 0.045, pinch: 0.28, lean: [0, 0.035], step: 0.035, wobble: 0.004, seed: 32, uv: [0.05, 0.05] });
-  soft(b, m.nylonBlack, -0.165, 0.02, -0.05, -0.135, 0.2, 0.06, { r: 0.013, step: 0.03, uv: [0.05, 0.05] }); soft(b, m.nylonBlack, 0.135, 0.02, -0.05, 0.165, 0.2, 0.06, { r: 0.013, step: 0.03, uv: [0.05, 0.05] });
-  tube(b, m.zip, [[-0.115, 0.19, -0.105], [-0.09, 0.335, -0.07], [0, 0.385, -0.05], [0.09, 0.335, -0.07], [0.115, 0.19, -0.105]], 0.0032, { smooth: true, radial: 6, seg: 24 }); tube(b, m.zip, [[-0.1, 0.24, -0.135], [0, 0.262, -0.142], [0.1, 0.24, -0.135]], 0.003, { smooth: true, radial: 6 });
+  delete b.geo;
+  const f = (x, y, up = 0) => { let z = 9; for (const p of skin) for (let i = 0; i < p.length; i += 9) { const ax = p[i] - x, ay = p[i + 1] - y, bx = p[i + 3] - x, by = p[i + 4] - y, cx = p[i + 6] - x, cy = p[i + 7] - y, u = bx * cy - by * cx, v = cx * ay - cy * ax, w = ax * by - ay * bx, d = u + v + w; if (Math.abs(d) < 1e-12 || u / d < 0 || v / d < 0 || w / d < 0) continue; z = Math.min(z, (p[i + 2] * u + p[i + 5] * v + p[i + 8] * w) / d); } return [x, y, (z > 8 ? 0 : z) - up]; };
+  const line = (mat, r, up, pts) => { const c = new THREE.CatmullRomCurve3(pts.map(([x, y]) => new THREE.Vector3(x, y, 0)), false, 'centripetal'), q = []; for (let k = 0; k <= 30; k++) { const v = c.getPoint(k / 30); q.push(f(v.x, v.y, up)); } tube(b, mat, q, r, { smooth: true, radial: 6, seg: 60 }); };
+  /* a zip up each side and round under the head; the seams of the middle panel; the wedge, the round pocket and its zip; the big pocket's own zip */
+  line(m.zip, 0.0038, 0.0012, [[-0.126, 0.06], [-0.128, 0.2], [-0.12, 0.31], [-0.092, 0.385], [-0.045, 0.418], [0, 0.424], [0.045, 0.418], [0.092, 0.385], [0.12, 0.31], [0.128, 0.2], [0.126, 0.06]]);
+  for (const x of [-1, 1]) line(m.webbing, 0.0015, 0.0003, [[x * 0.07, 0.03], [x * 0.075, 0.14], [x * 0.071, 0.26], [x * 0.064, 0.34], [x * 0.05, 0.4]]);
+  { const wedge = (s, t) => { const w = 0.043 * (t < 0.28 ? Math.sqrt(Math.max(0, 1 - (1 - t / 0.28) ** 2)) : 1 - ((t - 0.28) / 0.72) ** 1.35), y = 0.272 + 0.128 * t; return [(s * 2 - 1) * w + 0.004 + 0.05 * t, y]; };
+    cloth(b, m.nylonBlack, (s, t) => f(...wedge(s, t), 0.0016), 10, 22, { U: 1, V: 2 });
+    line(m.zip, 0.0016, 0.0016, [...Array.from({ length: 12 }, (_, k) => wedge(0, 1 - k / 11.5)), ...Array.from({ length: 12 }, (_, k) => wedge(1, 0.04 + k / 11.5))].map(([x, y]) => [x, y])); }
+  cloth(b, m.nylonBlack, (s, t) => { const a = s * Math.PI * 2; return f(-0.012 + Math.cos(a) * 0.048 * t, 0.125 + Math.sin(a) * 0.07 * t, 0.002 + 0.004 * (1 - t ** 3)); }, 30, 6, { flip: true });
+  line(m.zip, 0.0022, 0.0022, Array.from({ length: 13 }, (_, k) => [-0.012 + Math.cos(k / 6 * Math.PI) * 0.048, 0.125 + Math.sin(k / 6 * Math.PI) * 0.07]));
+  line(m.zip, 0.0028, 0.001, [[-0.098, 0.215], [-0.06, 0.243], [0, 0.25], [0.06, 0.243], [0.098, 0.215]]);
+  for (const x of [-1, 1]) { soft(b, m.packB, Math.min(x * 0.128, x * 0.168), 0.012, -0.06, Math.max(x * 0.128, x * 0.168), 0.19, 0.07, { r: 0.016, step: 0.03, uv: [0.05, 0.05], wobble: 0.003, seed: 33 + x }); soft(b, m.nylonBlack, Math.min(x * 0.13, x * 0.171), 0.176, -0.063, Math.max(x * 0.13, x * 0.171), 0.196, 0.073, { r: 0.008, step: 0.03, uv: [0.05, 0.05] }); }
   tube(b, m.webbing, [[-0.04, 0.45, 0.045], [-0.025, 0.492, 0.05], [0.025, 0.492, 0.05], [0.04, 0.45, 0.045]], 0.007, { smooth: true, radial: 8 });
-  cloth(b, m.tagWhite, (s, t) => { const a = s * 5.2 - 1.2, r = 0.024 + 0.02 * s; return [-0.01 + (t - 0.5) * 0.045 + 0.012 * s, 0.49 + Math.sin(a) * r, 0.05 + Math.cos(a) * r]; }, 20, 2); cloth(b, m.tagWhite, (s, t) => [-0.03 - s * 0.1, 0.505 - s * s * 0.05 + 0.012 * Math.sin(s * 5), 0.03 - 0.02 * s + (t - 0.5) * 0.045], 9, 2);
+  cloth(b, m.tagWhite, (s, t) => { const a = s * 5.2 - 1.2, r = 0.024 + 0.02 * s; return [0.01 + (t - 0.5) * 0.045 - 0.012 * s, 0.49 + Math.sin(a) * r, 0.05 + Math.cos(a) * r]; }, 20, 2); cloth(b, m.tagWhite, (s, t) => [0.03 + s * 0.1, 0.505 - s * s * 0.05 + 0.012 * Math.sin(s * 5), 0.03 - 0.02 * s + (t - 0.5) * 0.045], 9, 2);
   ribbon(b, m.webbing, [[-0.13, 0.1, 0.09], [-0.17, 0.02, 0.05], [-0.21, 0.005, -0.03], [-0.2, 0.004, -0.12]], 0.024, [0, 1, 0.1], { th: 0.0022 });
-  b.pop(); b.solid(2.74, 0, 2.08, 3.02, 0.44, 2.38);
+  b.pop(); b.solid(2.78, 0, 2.085, 3.06, 0.44, 2.385);
 }
 
 export function buildLife(b, m, scene, shared) {
@@ -80,44 +101,56 @@ export function buildLife(b, m, scene, shared) {
   packGrey(b, m); packGreen(b, m);
 
   const dy = DESK.h, lead = (pts, r = 0.0024, c = m.cable) => tube(b, c, pts, r, { smooth: true, step: 0.012, radial: 6 });
-  /* ── the carrier bag: thin clear plastic, puffed at its foot, gathered, its two handles standing up and met; the box
-     in it, blue and black with yellow letters, some lead ── */
-  const gx = 2.79, gz = 1.62;
-  b.push(gx, dy, gz, 14);
-  rbox(b, m.boxBlue, -0.07, 0.004, -0.02, 0.075, 0.062, 0.045, 0.002); card(b, m.prints, 0.145, 0.058, 0.0025, 0.033, 0.0458, { atlas: PRINTS.box }); card(b, m.prints, 0.065, 0.058, -0.0708, 0.033, 0.0125, { ry: -90, atlas: PRINTS.box });
-  lead([[-0.05, 0.07, 0.0], [0.0, 0.1, 0.03], [0.05, 0.075, -0.01], [0.0, 0.09, -0.04], [-0.05, 0.075, 0.0], [0.02, 0.105, 0.0], [0.06, 0.08, 0.02]], 0.0022);
-  soft(b, m.dark, -0.05, 0.062, -0.03, 0.0, 0.082, 0.02, { r: 0.008, step: 0.02, ny: 3 });
-  const wv = waves(33, 8), wv2 = waves(71, 9);
-  cloth(b, m.clearBag, (s, t) => { const a = s * Math.PI * 2, c = Math.cos(a), q = Math.sin(a), r = Math.pow(Math.pow(Math.abs(c), 3) + Math.pow(Math.abs(q), 3), -1 / 3), k = t < 0.12 ? 0.86 + t : t < 0.7 ? 0.98 + 0.04 * Math.sin((t - 0.12) * 5) : 1.0 - (t - 0.7) * 1.1, w = 0.009 * wv(c * 2 + t, q * 2 - t) + 0.006 * wv2(c * 4, q * 4 + t * 3); return [c * r * 0.098 * k + c * w, 0.002 + t * 0.155 + 0.006 * wv(q * 2, c * 2) * t, q * r * 0.076 * k + q * w]; }, 64, 16, { U: 2, V: 1 });
-  for (const [s, top] of [[-1, 0.262], [1, 0.258]]) for (const z of [-0.02, 0.018]) cloth(b, m.clearBag, (u, t) => { const x0 = s * (0.088 - 0.03 * u), x1 = -0.018 + s * (0.018 - 0.012 * u), k = t * t * (3 - 2 * t), w = 0.006 * wv(t * 3 + s, u * 3 + z * 40); return [x0 + (x1 - x0) * Math.pow(k, 0.8) + s * 0.022 * Math.sin(Math.PI * t) + w, 0.135 + (top - 0.135) * (1 - Math.pow(1 - t, 1.6)) - 0.022 * u * (1 - t), z * (1.7 - 1.3 * t) + 0.02 * (u - 0.5) * (1 - t) + w]; }, 5, 14, { U: 0.4, V: 1 });
+  /* ── the carrier bag, measured on IMG_4538 and IMG_4539: thin milky film, as wide as a hand is long, its head drawn over to the left where its two handles stand up
+     and meet; in it a flat box, dark red and blue with yellow letters, some lead; a red print on its far side ── */
+  b.push(2.875, dy, 1.53, 3);
+  rbox(b, m.boxBlue, -0.075, 0.002, -0.05, 0.073, 0.044, 0.055, 0.002); card(b, m.prints, 0.148, 0.042, -0.001, 0.023, 0.0558, { atlas: PRINTS.box });
   b.pop();
+  lead([[2.8, dy + 0.052, 1.5], [2.83, dy + 0.075, 1.5], [2.86, dy + 0.05, 1.47], [2.88, dy + 0.072, 1.5], [2.91, dy + 0.05, 1.5], [2.88, dy + 0.066, 1.45], [2.84, dy + 0.05, 1.44], [2.82, dy + 0.07, 1.47]], 0.002);
+  soft(b, m.dark, 2.815, dy + 0.045, 1.47, 2.86, dy + 0.062, 1.51, { r: 0.007, step: 0.02, ny: 3 });
+  { const wv = waves(33, 8), wv2 = waves(71, 11), at = (q, k) => { const y = [0, 0.012, 0.05, 0.11, 0.165, 0.2], v = [[2.872, 1.507, 0.104, 0.128], [2.872, 1.506, 0.113, 0.136], [2.87, 1.502, 0.113, 0.128], [2.858, 1.492, 0.095, 0.1], [2.846, 1.474, 0.072, 0.055], [2.838, 1.462, 0.058, 0.03]]; let i = 0; while (i < 4 && q > y[i + 1]) i++; const u = (q - y[i]) / (y[i + 1] - y[i]), e = u * u * (3 - 2 * u); return v[i][k] + (v[i + 1][k] - v[i][k]) * e; };
+    cloth(b, m.bagMilk, (s, t) => { const a = s * Math.PI * 2, c = Math.cos(a), q = Math.sin(a), h = 0.2 * t, e = Math.pow(Math.pow(Math.abs(c), 2.7) + Math.pow(Math.abs(q), 2.7), -1 / 2.7), f = 0.006 * wv(c * 2.3 + t, q * 2.3 - t) + 0.0045 * wv2(c * 5, q * 5 + t * 3) + 0.004 * t * Math.sin(a * 17 + 5 * wv(t * 2, c)); return [at(h, 0) + c * e * at(h, 2) + c * f, dy + 0.0015 + h + 0.008 * t * wv(q * 2, c * 2), at(h, 1) + q * e * at(h, 3) + q * f]; }, 96, 26, { U: 2, V: 2 });
+    /* its handles: a strand up each side, pleated, both going over into one loop */
+    for (const [z, k] of [[-0.014, 0], [0.014, 1]]) cloth(b, m.bagMilk, (u, t) => { const a = Math.PI * t, sn = Math.sin(a), x = 2.838 - 0.041 * Math.cos(a) - 0.013 * sn, y = dy + 0.168 + 0.109 * Math.pow(sn, 0.62), w = 0.03 - 0.014 * sn, f = 0.004 * wv(t * 4 + k, u * 5) + 0.003 * Math.sin(u * 19 + t * 3); return [x + Math.cos(a) * (u - 0.5) * w * 0.7 + f, y - sn * (u - 0.35) * w * 0.9, 1.457 + z * (1.3 - sn) + (u - 0.5) * w * 0.8 + f]; }, 8, 26, { U: 0.4, V: 1.4 }); }
   /* ── the packet, yellow, lying on the router's end, puffed and torn open; the router: black, finned, its two flat aerials ── */
-  soft(b, m.prints2, 2.925, dy + 0.012, 1.44, 3.075, dy + 0.052, 1.63, { r: 0.01, pinch: 0.7, wobble: 0.007, seed: 8, ry: 24, step: 0.016, ny: 4, rx: -4, atlas: PRINTS.snack });
-  const rx = 3.03, rz = 1.335;
-  rbox(b, m.black, rx - 0.075, dy + 0.004, rz - 0.055, rx + 0.075, dy + 0.034, rz + 0.055, 0.006); for (let k = 0; k < 15; k++) b.box(m.blackPlastic, rx - 0.068 + k * 0.0095, dy + 0.034, rz + 0.012, rx - 0.064 + k * 0.0095, dy + 0.037, rz + 0.052, { cast: false });
+  soft(b, m.prints2, 2.992, dy + 0.022, 1.45, 3.162, dy + 0.044, 1.57, { r: 0.006, pinch: 0.75, wobble: 0.011, seed: 8, ry: 9, step: 0.011, ny: 4, rx: 27, atlas: PRINTS.snack });
+  const rx = 3.062, rz = 1.345;
+  rbox(b, m.black, rx - 0.078, dy + 0.004, rz - 0.055, rx + 0.075, dy + 0.034, rz + 0.055, 0.006); for (let k = 0; k < 15; k++) b.box(m.blackPlastic, rx - 0.068 + k * 0.0095, dy + 0.034, rz + 0.012, rx - 0.064 + k * 0.0095, dy + 0.037, rz + 0.052, { cast: false });
   card(b, m.screens, 0.06, 0.007, rx - 0.0755, dy + 0.018, rz, { ry: -90, atlas: SCREENS.router });
-  for (const [x, z, l] of [[rx + 0.06, rz + 0.058, 0.17], [rx + 0.068, rz + 0.004, 0.18]]) { b.cyl(m.black, x, dy + 0.012, z, 0.006, 0.02, { seg: 10 }); rbox(b, m.black, x - 0.004, dy + 0.026, z - 0.011, x + 0.004, dy + 0.026 + l, z + 0.011, 0.003); }
+  for (const [x, z, l] of [[rx + 0.061, rz - 0.04, 0.158], [rx + 0.08, rz - 0.012, 0.135]]) { b.cyl(m.black, x, dy + 0.012, z, 0.006, 0.02, { seg: 10 }); rbox(b, m.black, x - 0.004, dy + 0.026, z - 0.011, x + 0.004, dy + 0.026 + l, z + 0.011, 0.003); }
   /* ── the bottle: clear, ribbed, its label blue and white with a mountain, a blue cap; half full ── */
-  const wx = 3.035, wz = 1.205;
-  lathe(b, m.bottle, [[0.001, 0.002], [0.026, 0.0], [0.031, 0.006], [0.0325, 0.02], [0.0305, 0.028], [0.0325, 0.036], [0.0305, 0.044], [0.0325, 0.052], [0.0325, 0.06], [0.0305, 0.068], [0.0325, 0.076], [0.0325, 0.1], [0.031, 0.104], [0.031, 0.142], [0.0325, 0.146], [0.03, 0.162], [0.02, 0.182], [0.0135, 0.19], [0.0135, 0.204]], wx, dy, wz, { seg: 30, cast: false });
-  lathe(b, m.prints, [[0.0316, 0.105], [0.0316, 0.141]], wx, dy, wz, { seg: 30, atlas: PRINTS.water, ry: -60 }); b.cyl(m.cap, wx, dy + 0.198, wz, 0.0155, 0.02, { seg: 20 });
+  const wx = 3.105, wz = 1.02;
+  lathe(b, m.bottle, [[0.001, 0.002], [0.024, 0.0], [0.0285, 0.006], [0.0298, 0.02], [0.028, 0.026], [0.0298, 0.033], [0.028, 0.04], [0.0298, 0.047], [0.0298, 0.054], [0.028, 0.061], [0.0298, 0.068], [0.0298, 0.09], [0.0285, 0.094], [0.0285, 0.136], [0.0298, 0.14], [0.027, 0.15], [0.018, 0.162], [0.0128, 0.167], [0.0128, 0.176]], wx, dy, wz, { seg: 30, cast: false });
+  lathe(b, m.prints, [[0.0291, 0.097], [0.0291, 0.134]], wx, dy, wz, { seg: 30, atlas: PRINTS.water, ry: -60 }); b.cyl(m.cap, wx, dy + 0.169, wz, 0.0148, 0.018, { seg: 20 });
+
   /* ── the controllers: blue and red, each a rounded bar with its stick and four buttons; the red straps ── */
   const joy = (x, z, ry, mat, up) => { b.push(x, dy, z, ry); rbox(b, mat, -0.0175, 0.001, -0.051, 0.0175, 0.015, 0.051, 0.0065, { seg: 3 }); b.cyl(m.black, 0, 0.0145, up ? -0.024 : 0.012, 0.0085, 0.005, { seg: 14 }); b.cyl(m.dark, 0, 0.019, up ? -0.024 : 0.012, 0.0065, 0.0025, { seg: 14 }); for (const [a, c] of [[0, 0.0085], [0, -0.0085], [0.0085, 0], [-0.0085, 0]]) b.cyl(m.dark, a, 0.0148, (up ? 0.012 : -0.022) + c, 0.0034, 0.0022, { seg: 8 }); b.pop(); };
-  joy(2.83, 1.775, 62, m.joyBlue, true); joy(3.005, 1.7, 118, m.joyRed, false);
-  tube(b, m.strapRed, [[2.735, dy + 0.004, 1.905], [2.72, dy + 0.012, 1.86], [2.755, dy + 0.02, 1.835], [2.8, dy + 0.014, 1.86], [2.79, dy + 0.004, 1.905], [2.75, dy + 0.008, 1.925], [2.735, dy + 0.004, 1.905]], 0.0042, { smooth: true, seg: 40, radial: 6 }); soft(b, m.strapRed, 2.8, dy + 0.002, 1.875, 2.88, dy + 0.012, 1.9, { r: 0.004, ry: -14, step: 0.02, ny: 3 });
+  joy(2.876, 1.688, 157, m.joyBlue, true); joy(3.079, 1.64, 165, m.joyRed, false);
+  /* (a bright red strap, flat, in four loose turns and a tail: IMG_4538) */
+  { const p = []; for (let k = 0; k <= 60; k++) { const a = k / 60 * Math.PI * 2 * 3.6 + 2.2, g = 1 + 0.12 * Math.sin(k * 0.9); p.push([2.788 + Math.cos(a) * 0.026 * g + 0.004 * Math.sin(k * 0.37), dy + 0.006 + 0.0042 * (k / 60 * 3.6), 1.797 + Math.sin(a) * 0.052 * g]); } p.push([2.812, dy + 0.02, 1.86], [2.835, dy + 0.013, 1.885], [2.868, dy + 0.007, 1.873], [2.885, dy + 0.005, 1.848]);
+    ribbon(b, m.bandRed, p, 0.0125, [0.15, 1, 0.1], { th: 0.0022, seg: 190 }); }
   /* ── the power brick, its lead in a coil; white leads; the adapters by the wall ── */
-  rbox(b, m.dark, 2.89, dy, 1.79, 2.965, dy + 0.03, 1.88, 0.005, { ry: 24, seg: 3 });
-  { const p = []; for (let k = 0; k <= 74; k++) { const a = k / 74 * Math.PI * 2 * 4.3, r = 0.036 + 0.006 * Math.sin(k * 1.7) + 0.004 * Math.sin(k * 0.6); p.push([2.835 + Math.cos(a) * r * 1.25, dy + 0.004 + 0.0035 * (k % 17) / 3 + 0.006 * (k / 74), 1.835 + Math.sin(a) * r * 0.8]); } tube(b, m.cable, [[2.92, dy + 0.012, 1.835], ...p, [2.94, dy + 0.004, 1.76], [3.06, dy + 0.004, 1.72], [W - 0.03, dy + 0.004, 1.78]], 0.0021, { smooth: true, seg: 300, radial: 5 }); }
-  lead([[2.77, dy + 0.003, 1.985], [2.74, dy + 0.003, 1.9], [2.8, dy + 0.014, 1.8], [2.93, dy + 0.012, 1.735], [3.06, dy + 0.006, 1.745], [3.07, dy + 0.006, 1.83], [2.98, dy + 0.034, 1.85], [3.08, dy + 0.012, 1.9]], 0.0019, m.leadWhite); lead([[3.0, dy + 0.004, 1.95], [2.93, dy + 0.004, 1.93], [2.9, dy + 0.004, 1.98], [2.97, dy + 0.004, 2.005], [3.05, dy + 0.004, 1.985], [3.1, dy + 0.014, 1.95]], 0.0019, m.leadWhite);
-  rbox(b, m.dark, 3.09, dy, 1.9, 3.135, dy + 0.042, 1.945, 0.004); rbox(b, m.leadWhite, 3.075, dy, 1.955, 3.115, dy + 0.028, 1.995, 0.005); rbox(b, m.black, 2.985, dy, 1.86, 3.07, dy + 0.018, 1.892, 0.004, { ry: 8 }); rbox(b, m.black, W - 0.055, dy, 1.86, W - 0.014, dy + 0.034, 2.02, 0.004);
-  lead([[3.11, dy + 0.02, 1.945], [3.15, dy + 0.05, 1.99], [3.17, dy + 0.0, 2.05], [3.17, 0.3, 2.07], [3.15, 0.02, 2.12], [3.12, 0.005, 2.45], [3.16, 0.2, 2.86], [3.17, 0.3, 2.92]], 0.0032);
+  rbox(b, m.dark, 2.942, dy, 1.69, 3.006, dy + 0.031, 1.82, 0.006, { ry: 9, seg: 3 });
+  { const p = []; for (let k = 0; k <= 74; k++) { const a = k / 74 * Math.PI * 2 * 4.3, r = 0.056 + 0.008 * Math.sin(k * 1.7) + 0.005 * Math.sin(k * 0.6); p.push([2.878 + Math.cos(a) * r * 0.92, dy + 0.004 + 0.0035 * (k % 17) / 3 + 0.006 * (k / 74), 1.795 + Math.sin(a) * r * 1.4]); } tube(b, m.cable, [[2.965, dy + 0.012, 1.745], ...p, [2.99, dy + 0.004, 1.67], [3.09, dy + 0.004, 1.64], [W - 0.03, dy + 0.004, 1.7]], 0.0021, { smooth: true, seg: 300, radial: 5 }); }
+  lead([[2.83, dy + 0.003, 1.92], [2.8, dy + 0.003, 1.85], [2.85, dy + 0.014, 1.72], [2.96, dy + 0.012, 1.655], [3.08, dy + 0.018, 1.665], [3.09, dy + 0.006, 1.76], [3.01, dy + 0.034, 1.775], [3.1, dy + 0.012, 1.84]], 0.0019, m.leadWhite); lead([[3.02, dy + 0.004, 1.88], [2.95, dy + 0.004, 1.86], [2.92, dy + 0.004, 1.92], [2.99, dy + 0.004, 1.945], [3.07, dy + 0.004, 1.925], [3.11, dy + 0.014, 1.885]], 0.0019, m.leadWhite);
+  /* (by the wall at the desk's near end, as IMG_4532 has them: a black block of two sockets, a white one beyond it with a square plug standing up in it and a round one, a white charger, its lead in a loop) */
+  rbox(b, m.black, 3.135, dy, 1.872, 3.178, dy + 0.031, 1.952, 0.005, { seg: 2 }); for (const z of [1.898, 1.924]) b.cyl(m.leadWhite, 3.1345, dy + 0.016, z, 0.0032, 0.001, { rz: 90, seg: 8, cast: false }); rbox(b, m.leadWhite, 3.128, dy, 1.954, 3.182, dy + 0.027, 2.0, 0.004); rbox(b, m.dark, 3.13, dy + 0.027, 1.956, 3.17, dy + 0.068, 1.99, 0.004); b.cyl(m.dark, 3.126, dy + 0.013, 1.992, 0.011, 0.028, { rz: 90, seg: 14 });
+  rbox(b, m.leadWhite, 3.035, dy, 1.812, 3.06, dy + 0.024, 1.85, 0.005, { ry: -8 }); rbox(b, m.black, 3.02, dy, 1.79, 3.105, dy + 0.018, 1.822, 0.004, { ry: 8 });
+  lead([[3.15, dy + 0.06, 1.985], [3.165, dy + 0.066, 2.005], [3.178, dy + 0.02, 2.036], [3.182, 0.56, 2.062], [3.182, 0.48, 2.093], [3.182, 0.418, 2.13], [3.18, 0.345, 2.22], [3.18, 0.316, 2.325], [3.18, 0.32, 2.4], [3.172, 0.337, 2.45], [3.13, 0.36, 2.53], [3.05, 0.41, 2.6], [2.985, 0.435, 2.645]], 0.0036);
+  cloth(b, m.tagWhite, (s, t) => { const a = s * 5.6; return [3.158 + Math.cos(a) * 0.006 - 0.02 * Math.max(0, s - 0.7), dy + 0.066 + Math.sin(a) * 0.006 + 0.004 * t, 1.99 + t * 0.022]; }, 14, 2);
+  /* under it: a lead down the wall, a thick one from the window end's sockets slantwise to the floor; over the front edge a braided one, black and white, hanging to the floor */
+  lead([[3.19, dy - 0.03, 1.945], [3.192, 0.52, 1.952], [3.188, 0.476, 1.968], [3.192, 0.38, 2.0], [3.188, 0.282, 1.962], [3.18, 0.16, 1.94], [3.16, 0.02, 1.95], [3.05, 0.006, 1.97]], 0.0026); lead([[3.192, 0.56, 1.48], [3.19, 0.474, 1.564], [3.19, 0.4, 1.625], [3.19, 0.324, 1.685]], 0.0042);
+  { const p = [[2.9, dy + 0.004, 1.76], [2.82, dy + 0.004, 1.772], [2.77, dy + 0.004, 1.778], [2.752, dy + 0.0, 1.784], [2.748, dy - 0.04, 1.77], [2.747, 0.507, 1.757], [2.747, 0.41, 1.752], [2.746, 0.26, 1.746], [2.744, 0.1, 1.75], [2.73, 0.008, 1.77], [2.7, 0.005, 1.86]]; tube(b, m.leadGrey, p, 0.0021, { smooth: true, step: 0.012, radial: 6 }); const c = new THREE.CatmullRomCurve3(p.map(q => new THREE.Vector3(...q)), false, 'centripetal'); for (let k = 0; k < 62; k++) { const u = 0.13 + k * 0.0132, q = c.getPointAt(u), g = c.getTangentAt(u).multiplyScalar(0.0031); tube(b, m.cable, [[q.x - g.x, q.y - g.y, q.z - g.z], [q.x + g.x, q.y + g.y, q.z + g.z]], 0.00225, { seg: 1, radial: 6, caps: false }); } }
   /* ── a letter sticking out over the front edge, a red lead hanging down the window end, some foil and paper ── */
-  slab(b, m.paper, [[2.635, 1.295], [2.8, 1.27], [2.815, 1.385], [2.65, 1.41]], dy + 0.001, dy + 0.0022, {}); slab(b, m.paperBlue, [[2.65, 1.31], [2.79, 1.29], [2.795, 1.325], [2.655, 1.345]], dy + 0.0023, dy + 0.0026, {});
-  lead([[2.93, dy + 0.004, 0.99], [2.84, dy + 0.004, 0.95], [2.76, dy + 0.004, 0.9], [2.715, dy + 0.002, 0.855], [2.695, dy - 0.035, 0.835], [2.7, dy - 0.055, 0.83], [2.72, dy - 0.03, 0.825], [2.75, dy + 0.003, 0.87], [2.83, dy + 0.004, 0.915], [2.92, dy + 0.004, 0.94]], 0.0022, m.strapRed); rbox(b, m.strapRed, 2.92, dy, 0.925, 2.955, dy + 0.012, 1.0, 0.003);
-  soft(b, m.foil, 2.95, dy, 1.02, 3.09, dy + 0.045, 1.12, { r: 0.016, wobble: 0.02, seed: 41, step: 0.013, ny: 5, ry: 12 }); lead([[2.88, dy + 0.004, 1.06], [2.95, dy + 0.012, 1.0], [3.05, dy + 0.02, 1.02], [3.1, dy + 0.004, 1.1], [3.15, dy + 0.004, 1.2]], 0.0026);
+  slab(b, m.paper, [[2.703, 1.062], [2.91, 1.05], [2.926, 1.38], [2.72, 1.392]], dy + 0.001, dy + 0.0022, {}); slab(b, m.paper, [[2.757, 0.74], [2.965, 0.76], [2.945, 1.05], [2.738, 1.03]], dy + 0.0004, dy + 0.0009, {}); slab(b, m.paperBlue, [[2.73, 1.09], [2.88, 1.082], [2.882, 1.12], [2.732, 1.128]], dy + 0.0023, dy + 0.0026, {});
+  lead([[2.862, dy + 0.005, 0.906], [2.828, dy + 0.004, 0.872], [2.808, dy + 0.004, 0.846], [2.775, dy + 0.004, 0.833], [2.752, dy + 0.004, 0.85], [2.728, dy + 0.0, 0.88], [2.7, dy - 0.012, 0.915], [2.681, dy - 0.021, 0.936], [2.676, dy - 0.022, 0.943], [2.684, dy - 0.02, 0.946], [2.712, dy - 0.007, 0.927], [2.742, dy + 0.004, 0.906], [2.771, dy + 0.004, 0.877], [2.79, dy + 0.004, 0.868], [2.808, dy + 0.004, 0.879], [2.862, dy + 0.005, 0.914]], 0.0013, m.cordRed);
+  rbox(b, m.bandRed, 2.832, dy + 0.001, 0.884, 2.93, dy + 0.012, 0.902, 0.003, { ry: 21 }); slab(b, m.leaflet, [[2.86, 0.8], [2.985, 0.795], [2.99, 0.875], [2.866, 0.882]], dy + 0.001, dy + 0.0022, {});
+  /* the console in its dock at the back, before the black stand (IMG_4538, IMG_4539): a black box, open at its head, the glass of the console standing a finger out of it */
+  rbox(b, m.black, 2.97, dy, 0.823, 3.143, dy + 0.104, 0.838, 0.004, { seg: 2 }); rbox(b, m.black, 2.97, dy, 0.856, 3.143, dy + 0.104, 0.875, 0.004, { seg: 2 }); for (const x of [2.97, 3.131]) rbox(b, m.black, x, dy, 0.83, x + 0.012, dy + 0.1, 0.87, 0.003); rbox(b, m.phone, 2.9715, dy + 0.012, 0.8405, 3.1415, dy + 0.116, 0.8535, 0.003, { seg: 2 });
+  soft(b, m.foil, 2.985, dy, 0.925, 3.085, dy + 0.045, 1.0, { r: 0.016, wobble: 0.02, seed: 41, step: 0.013, ny: 5, ry: 12 }); lead([[2.93, dy + 0.004, 0.92], [2.99, dy + 0.012, 0.86], [3.07, dy + 0.02, 0.88], [3.12, dy + 0.004, 0.95], [3.165, dy + 0.004, 1.05]], 0.0026);
 
   /* ── on the plastic chair's seat a heap of black lead, its plug ── */
-  { const p = [], cx = MONO.x + 0.01, cz = MONO.z + 0.03; for (let k = 0; k <= 64; k++) { const a = k / 64 * Math.PI * 2 * 3.6 + 0.4, r = 0.062 + 0.018 * Math.sin(k * 0.83) + 0.008 * Math.sin(k * 2.1); p.push([cx + Math.cos(a) * r * 1.3 + 0.016 * Math.sin(k * 0.31), 0.43 + 0.034 * Math.abs(Math.sin(k * 0.77)) * (0.4 + 0.6 * (k / 64)), cz + Math.sin(a) * r * 0.85]); } tube(b, m.cable, p, 0.0046, { smooth: true, seg: 330, radial: 7 }); rbox(b, m.dark, cx - 0.045, 0.424, cz - 0.03, cx + 0.03, 0.452, cz + 0.025, 0.005, { ry: 30 }); }
+  { const p = [], cx = MONO.x + 0.01, cz = MONO.z + 0.03; for (let k = 0; k <= 64; k++) { const a = k / 64 * Math.PI * 2 * 3.6 + 0.4, r = 0.062 + 0.018 * Math.sin(k * 0.83) + 0.008 * Math.sin(k * 2.1); p.push([cx + Math.cos(a) * r * 1.3 + 0.016 * Math.sin(k * 0.31), 0.4185 + 0.036 * Math.abs(Math.sin(k * 0.77)) * (0.4 + 0.6 * (k / 64)) + 0.02 * r * r * 40, cz + Math.sin(a) * r * 0.85]); } tube(b, m.cable, p, 0.0046, { smooth: true, seg: 330, radial: 7 }); rbox(b, m.dark, cx - 0.045, 0.415, cz - 0.03, cx + 0.03, 0.443, cz + 0.025, 0.005, { ry: 30 }); }
 
   /* the washing stirs: a slow swing of a degree or two each, out of step */
   let t = 0;

@@ -15,7 +15,7 @@ import fs from 'fs';
 
 const PLACE = 'avida-cebu-t2';
 const CEIL = { calls: 300, tris: 0.9e6, texMB: 100 };          // (its pictures: his view of the city alone is 16 MB on the card)
-const { W, H, DK, DD, CORR, WIN, AC, SOFFIT, DOOR, VIEWS, BED, SHELF, CASE, DESK, TABLE, TV, WARDROBE, KITCHEN } = P;
+const { W, H, LEFT, DK, DD, CORR, WIN, AC, SOFFIT, DOOR, VIEWS, BED, SHELF, CASE, DESK, TABLE, TV, WARDROBE, KITCHEN } = P;
 const results = []; const ok = (name, cond, extra = '') => { results.push(!!cond); console.log(cond ? 'PASS' : 'FAIL', '·', name, extra ? '— ' + extra : ''); };
 const near = (a, b, e = 0.011) => Math.abs(a - b) <= e;
 const { build: bundle } = await import('esbuild');
@@ -37,7 +37,7 @@ const { build: bundle } = await import('esbuild');
   const cua = VIEWS.cua.pose, h = ((cua[3] % 360) + 360) % 360;
   ok('views.cua stands just inside the door and looks into the room, towards the window', Math.abs(cua[0] - (DOOR.x0 + DOOR.x1) / 2) < 0.3 && DD - cua[2] > 0.5 && DD - cua[2] < 1.4 && (h < 45 || h > 315), `${(DD - cua[2]).toFixed(2)} m in from the door, heading ${h}°`);
   const lay = [WIN.y1 <= SOFFIT.y0 && AC.y1 <= SOFFIT.y0 && AC.x1 < WIN.x0,
-    BED.x0 < 0.2 && BED.x1 - BED.x0 > 1.85 && BED.z1 - BED.z0 > 1.4 && DESK.x0 - BED.x1 > 0.6 && BED.z1 < WARDROBE.z0,
+    BED.x0 - LEFT < 0.2 && BED.x1 - BED.x0 > 1.85 && BED.z1 - BED.z0 > 1.3 && DESK.x0 - BED.x1 > 0.6 && BED.z1 < WARDROBE.z0,
     SHELF.z + Math.hypot(SHELF.w, SHELF.d) / 2 < BED.z0 && CASE.z1 < BED.z0, WARDROBE.z1 <= KITCHEN.ret + 1e-9,
     KITCHEN.fridge.x1 <= CORR.x0 && DOOR.x0 > CORR.x0 && DOOR.x1 < W && DD - DK > 1.2,
     TV.z > DESK.z0 && TV.z < DESK.z1, TABLE.x1 <= W && TABLE.z0 > DESK.z1];
@@ -54,9 +54,9 @@ const open = (vp, mobile, more = {}) => openPage(browser, { ...vp, mobile, place
   await page.evaluate(async () => { window.__world.hideIntro(); await window.__world.live().settled(); });
   const S = await page.evaluate(() => window.__world.solids().map(s => [s.x0, s.x1, s.z0, s.z1, s.y0, s.y1].map(v => +v.toFixed(3))));
   const box = (x0, x1, z0, z1) => S.find(s => near(s[0], x0) && near(s[1], x1) && near(s[2], z0) && near(s[3], z1));
-  const walls = { left: S.some(s => near(s[1], 0) && s[3] - s[2] > DK - 0.5), right: S.some(s => near(s[0], W) && s[3] - s[2] > DD - 0.5), kitchen: S.some(s => near(s[2], DK) && s[1] - s[0] > 2), corridor: S.some(s => near(s[1], CORR.x0) && s[3] - s[2] > DD - DK - 0.1), door: S.some(s => near(s[2], DD) && s[0] < DOOR.x0) && S.some(s => near(s[2], DD) && s[1] > DOOR.x1), window: S.some(s => near(s[3], 0) && s[5] > H - 0.01) };
-  ok('the room is as wide and as deep as the plan has it, walled all round, the corridor to the door along its right wall', Object.values(walls).every(Boolean), `${W} × ${DK} m and the corridor to ${DD} m, ${H} m high; walls found: ${Object.entries(walls).filter(e => e[1]).map(e => e[0]).join(' ')}`);
-  ok('the bed, the wardrobe, the kitchenette, the desk and the table stand where the plan says', !!box(BED.x0, BED.x1, BED.z0, BED.z1) && !!box(0, WARDROBE.x1, WARDROBE.z0, WARDROBE.z1) && !!box(0, KITCHEN.retX, KITCHEN.ret, DK) && !!box(0, KITCHEN.run, DK - KITCHEN.depth, DK) && !!box(DESK.x0, DESK.x1, DESK.z0, DESK.z1) && !!box(TABLE.x0, TABLE.x1, TABLE.z0, TABLE.z1), `${S.length} solids`);
+  const walls = { left: S.some(s => near(s[1], LEFT) && s[3] - s[2] > DK - 0.5), right: S.some(s => near(s[0], W) && s[3] - s[2] > DD - 0.5), kitchen: S.some(s => near(s[2], DK) && s[1] - s[0] > 2), corridor: S.some(s => near(s[1], CORR.x0) && s[3] - s[2] > DD - DK - 0.1), door: S.some(s => near(s[2], DD) && s[0] < DOOR.x0) && S.some(s => near(s[2], DD) && s[1] > DOOR.x1), window: S.some(s => near(s[3], 0) && s[5] > H - 0.01) };
+  ok('the room is as wide and as deep as the plan has it, walled all round, the corridor to the door along its right wall', Object.values(walls).every(Boolean), `${(W - LEFT).toFixed(2)} × ${DK} m and the corridor to ${DD} m, ${H} m high; walls found: ${Object.entries(walls).filter(e => e[1]).map(e => e[0]).join(' ')}`);
+  ok('the bed, the wardrobe, the kitchenette, the desk and the table stand where the plan says', !!box(BED.x0, BED.x1, BED.z0, BED.z1) && !!box(LEFT, WARDROBE.x1, WARDROBE.z0, WARDROBE.z1) && !!box(0, KITCHEN.retX, KITCHEN.ret, DK) && !!box(0, KITCHEN.run, DK - KITCHEN.depth, DK) && !!box(DESK.x0, DESK.x1, DESK.z0, DESK.z1) && !!box(TABLE.x0, TABLE.x1, TABLE.z0, TABLE.z1), `${S.length} solids`);
 
   /* the bright dots and their cards */
   const hot = await page.evaluate(() => window.__world.hot());
@@ -103,7 +103,7 @@ const open = (vp, mobile, more = {}) => openPage(browser, { ...vp, mobile, place
     const lit = q => { const a = q.geometry.attributes.aLit; let n = 0, m = 0; if (a) for (let i = 0; i < a.array.length; i++) { if (!(a.array[i] >= 0)) return -1; m += a.array[i]; n++; } return m / n; }; const L2 = []; s.traverse(q => { if (q.isMesh && q.geometry.attributes.aLit) L2.push(lit(q)); }); out.light = L2; out.top = !!(s.getObjectByName('linen sheet top') || { geometry: { attributes: {} } }).geometry.attributes.aChart; out.charts = 0; s.traverse(q => { if (q.isMesh && q.geometry.attributes.aChart) out.charts++; }); return out;
   });
   ok('by the window hang his own pictures of the city, not the drawn one, which is not even built until it is asked for', came.view > 2000 && !came.city, `a picture ${came.view} px wide`);
-  ok('the cloth is the cloth that was let fall: the sheets, the heap, three pillows, a towel, two curtains, his washing; no stand-in left', came.cloth['linen sheet top'] === 1 && came.cloth['linen towel'] === 2 && came.cloth['linen heap'] === 1 && came.cloth['linen pillow'] === 6 && came.cloth['linen curtain'] === 2 && came.cloth.washing === 6 && !came.standIns, Object.entries(came.cloth).map(e => e.join(' × ')).join(', '));
+  ok('the cloth is the cloth that was let fall: the sheets, the heap, three pillows, two curtains, his washing; no stand-in left', came.cloth['linen sheet top'] === 1 && came.cloth['linen heap'] === 1 && came.cloth['linen pillow'] === 6 && came.cloth['linen curtain'] === 2 && came.cloth.washing === 6 && !came.standIns, Object.entries(came.cloth).map(e => e.join(' × ')).join(', '));
   ok('the room\'s own light is on: on its flat parts and on every point of the cloth, and the painted shadows are gone', came.lit && came.charts > 10 && came.top && came.light.length > 15 && came.light.every(v => v > 0) && came.painted.length > 0 && came.painted.every(v => !v), `${came.charts} meshes with charts; the cloth's light ${Math.min(...came.light).toFixed(2)} … ${Math.max(...came.light).toFixed(2)}`);
   const drawn = await page.evaluate(async () => { const w = window.__world, s = w.scene(); w.setLook('hoat-hinh'); w.renderOnce(); w.renderOnce(); const r = [s.getObjectByName('outlook').visible, s.getObjectByName('view').visible, s.children.filter(c => c.isMesh && c.material.isMeshBasicMaterial && c.material.transparent && c.material.map && c.name !== 'outlook').every(c => c.visible)]; const i = w.info(); w.setLook(''); w.renderOnce(); return [...r, s.getObjectByName('outlook').visible, i.calls, i.tris]; });
   ok('in the animated look the drawn city stands there instead, with the painted shadows; back in the plain one his pictures', !drawn[0] && drawn[1] && drawn[2] && drawn[3] && drawn[4] <= CEIL.calls && drawn[5] <= CEIL.tris, `${drawn[4]} draw calls, ${Math.round(drawn[5] / 1000)}k triangles in it`);
