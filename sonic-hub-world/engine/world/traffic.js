@@ -74,7 +74,8 @@ export function makeTraffic(o = {}) {
     let c = cross.get(J); if (c && (c.stamp === stamp || c.whole)) return c; const ways = []; let whole = true; for (const l of at_.get(J) || []) { if (joins(l).length < l.next.length) whole = false; } for (const l of at_.get(J) || []) for (const q of joins(l)) { ways.push(q); q.meet = []; }
     for (let a = 0; a < ways.length; a++) for (let b = a + 1; b < ways.length; b++) {
       const A = ways[a], B = ways[b]; if (A.from === B.from) continue; let f0 = null, f1 = null, g0 = null, g1 = null;
-      for (let s = 0; s <= A.len; s += 1) { at(A, s, p0); for (let u = 0; u <= B.len; u += 1) { at(B, u, p1); if ((p0.x - p1.x) ** 2 + (p0.z - p1.z) ** 2 < 5.3 && Math.abs(p0.y - p1.y) < 3) { if (f0 === null) f0 = s; f1 = s; g0 = g0 === null ? u : Math.min(g0, u); g1 = g1 === null ? u : Math.max(g1, u); } } }
+      const both = zips(A.from, A) && zips(B.from, B), step = both ? 2 : 1, back = (W, s, o) => (s >= 0 ? at(W, s, o) : at(W.from, W.from.len + s, o)), a_ = both ? -Math.min(70, Math.floor(A.from.len)) : 0, b_ = both ? -Math.min(70, Math.floor(B.from.len)) : 0;   // (at speed: also where the lanes themselves lie on one another before their ends)
+      for (let s = a_; s <= A.len; s += step) { back(A, s, p0); for (let u = b_; u <= B.len; u += step) { back(B, u, p1); if ((p0.x - p1.x) ** 2 + (p0.z - p1.z) ** 2 < 5.3 && Math.abs(p0.y - p1.y) < 3) { if (f0 === null) f0 = s; f1 = s; g0 = g0 === null ? u : Math.min(g0, u); g1 = g1 === null ? u : Math.max(g1, u); } } }
       if (f0 !== null) { const merge = A.to === B.to; A.meet.push({ way: B, a0: f0, a1: f1, b0: g0, b1: g1, merge }); B.meet.push({ way: A, a0: g0, a1: g1, b0: f0, b1: f1, merge }); }
     }
     /* where a lane's line leaves who waits at it in another's way (a ramp's end beside a street's): he waits further back */
@@ -110,7 +111,7 @@ export function makeTraffic(o = {}) {
   /** Intelligent Driver Model: the push for a gap g (m) to one ahead at speed u */
   const idm = (v, g, u) => { const want = GAP + Math.max(0, v * HEADWAY + v * (v - u) / (2 * Math.sqrt(PULL * BRAKE))); return -PULL * (want / Math.max(0.1, g)) ** 2; };
 
-  const zips = (l, q) => l.cls > 2 && q.to.cls > 2 && l.kind !== 1 && l.kind !== 2;
+  function zips(l, q) { return l.cls > 2 && q.to.cls > 2 && l.kind !== 1 && l.kind !== 2; }
   /** may car c, `to` metres short of the line its lane ends at, go on over it by the way q? */
   function mayGo(c, l, q, to) {
     const zip = zips(l, q);
@@ -141,7 +142,7 @@ export function makeTraffic(o = {}) {
   function file() { grid.clear(); for (const c of cars) { const k = Math.floor(c.x / CELL) * 65536 + Math.floor(c.z / CELL); let g = grid.get(k); if (!g) grid.set(k, g = []); g.push(c); } }
   /** → { h, g: metres free before c's bumper, u: h's speed along c's way } or null */
   function bodily(c) {
-    const reach = Math.min(48, c.v * c.v / 5 + c.v * 1.5 + 9), n = Math.ceil(reach / CELL), gx = Math.floor(c.x / CELL), gz = Math.floor(c.z / CELL), ca = Math.cos(c.a), sa = Math.sin(c.a), q = c.way[c.k]; let best = null;
+    const reach = Math.min(96, c.v * c.v / 7 + c.v * 1.2 + 9), n = Math.ceil(reach / CELL), gx = Math.floor(c.x / CELL), gz = Math.floor(c.z / CELL), ca = Math.cos(c.a), sa = Math.sin(c.a), q = c.way[c.k]; let best = null;
     for (let i = -n; i <= n; i++) for (let j = -n; j <= n; j++) for (const h of grid.get((gx + i) * 65536 + gz + j) || []) {
       if (h === c || h.way[h.k] === q || Math.abs(h.y - c.y) > 2.5) continue; const dx = h.x - c.x, dz = h.z - c.z, f = dx * ca + dz * sa, l = -dx * sa + dz * ca; if (f < -2 || f > reach + 4 || Math.abs(l) > 5 + f * 0.75) continue;
       const ha = Math.cos(h.a), hs = Math.sin(h.a), near = (c.wide + h.wide) / 2 + (c.stood > 5 ? 0.02 : 0.12 + 0.6 * Math.abs(ha * sa - hs * ca)); let hit = null;
@@ -238,7 +239,7 @@ export function makeTraffic(o = {}) {
         if (!lead) { for (const h of w.cars) if (h !== c && (k > c.k || h.s > c.s || (h.s === c.s && h.id > c.id))) { lead = [d + h.s - h.half - c.half, h.v]; break; } }
         if (w.lane && !lead) for (const j of joins(w)) if (j !== c.way[k + 1]) for (const h of j.cars) if (h !== c && beside(h, j, c.way[k + 1])) { const g = d + w.len + h.s - h.half - c.half; if (!lead || g < lead[0]) lead = [g, h.v]; }   // (one turning off the same lane, its tail still in it)
         if (!w.lane && w.J) { meets(w.J); const zip = zips(w.from, w); for (const m of w.meet || []) if (m.merge || (zip && zips(m.way.from, m.way))) { const mine = d + m.a1; if (mine < 0) continue; for (const h of m.way.held) if (h !== c) { const O = m.way, q = h.way[h.k]; fall(mine, m.b1 - (q === O ? h.s : q === O.from ? h.s - O.from.len : O.len + h.s), h, d + m.a0); } if (zip) for (const { c: h, to } of m.way.near) if (h !== c) fall(mine, to + h.half + (m.way.from.hold || 0) + m.b1, h, d + m.a0); }   // (another coming into the same lane beside it: the one nearer goes first, the other falls in behind)
-          function fall(mine, its, h, there) { if (its < -h.half - 2 || h.lets.has(c.id)) return; if (c.stood > 2 && h.stood > 2 && c.lets.has(h.id) && !(c.body && c.body.h === h) && (c.id < h.id || (h.body && h.body.h === c))) { c.lets.delete(h.id); h.lets.add(c.id); return; } if (!c.lets.has(h.id)) { const p = mine / Math.max(c.v, 3), u = its / Math.max(h.v, 3), first = Math.abs(mine - its) > 9 && (mine > its) === (p > u - 1) ? mine - its : p - u; if (first < 0 || (first === 0 && h.id > c.id)) return; if (Math.abs(mine - its) < 25) c.lets.add(h.id); } const g = mine - its - h.half - c.half; if (g > 2) { const e = Math.max(-BRAKE, idm(c.v, g, h.v) + PULL * (1 - (c.v / Math.max(0.5, q.v)) ** 4)); if (!lead && g < 6 + c.v) { if (e < a) { a = e; c.why = 'merge'; } } } else { let e = h.v < c.v + 1 ? -2 : -0.6; const r = there - c.half; if (r > 0) e = Math.min(e, PULL + idm(c.v, r + GAP, Math.min(h.v, Math.max(0, c.v - 2)))); if (e < a) { a = e; c.why = 'merge'; } } } }
+          function fall(mine, its, h, there) { if (its < -h.half - 2 || h.lets.has(c.id)) return; if (c.stood > 2 && h.stood > 2 && c.lets.has(h.id) && !(c.body && c.body.h === h) && (c.id < h.id || (h.body && h.body.h === c))) { c.lets.delete(h.id); h.lets.add(c.id); return; } if (!c.lets.has(h.id)) { if (c.stood > 4 && h.stood < 1 && its > h.v * h.v / 3.4 + 12) { h.lets.add(c.id); return; } const p = mine / Math.max(c.v, 3), u = its / Math.max(h.v, 3), first = Math.abs(mine - its) > 9 && (mine > its) === (p > u - 1) ? mine - its : p - u; if (first < 0 || (first === 0 && h.id > c.id)) return; if (Math.abs(mine - its) < 25) c.lets.add(h.id); } const g = mine - its - h.half - c.half; if (g > 2) { const e = Math.max(-BRAKE, idm(c.v, g, h.v) + PULL * (1 - (c.v / Math.max(0.5, q.v)) ** 4)); if (!lead && g < 6 + c.v) { if (e < a) { a = e; c.why = 'merge'; } } } else { let e = h.v < c.v + 1 ? -2 : -0.6; const r = there - c.half; if (r > 0) e = Math.min(e, PULL + idm(c.v, r + GAP, Math.min(h.v, Math.max(0, c.v - 2)))); if (e < a) { a = e; c.why = 'merge'; } } } }
         d += w.len;
       }
       if (c.gate) {
