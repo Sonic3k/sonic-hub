@@ -49,11 +49,11 @@ export function sheet(b, mat, pos, idx, o = {}) {
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(o.uv ?? new Float32Array(pos.length / 3 * 2), 2)); g.setIndex(idx); g.computeVertexNormals(); b.geo(mat, g, o);
 }
 /** a pile of cloth: a low dome with folds */
-export function heap(b, mat, w, h, d, seed, { n = 30, folds = 0.35, rim = 0.12 } = {}) {
-  const f = noise(seed), c = drape(seed + 5, 8, 1), pos = [0, 0, 0], idx = [], m = 12; pos.length = 0;
+export function heap(b, mat, w, h, d, seed, { n = 30, folds = 0.35, rim = 0.12, m = 12, crease = 0 } = {}) {
+  const f = noise(seed), c = drape(seed + 5, 8, 1), g = crease && noise(seed + 41), q3 = crease && noise(seed + 17), pos = [], idx = [];
   for (let j = 0; j <= m; j++) for (let i = 0; i <= n; i++) {
     const a = i / n * Math.PI * 2, t = j / m, e = 1 + rim * Math.sin(a * 3 + seed) + rim * 0.7 * Math.sin(a * 5 + seed * 2), x = Math.cos(a) * t * e, z = Math.sin(a) * t * e;
-    const y = Math.sqrt(Math.max(0, 1 - t ** 3)) * (1 + folds * f(x * 0.8, z * 0.8) + 14 * folds * c(x * 0.5 + 0.5, z * 0.5 + 0.5));
+    const y = Math.sqrt(Math.max(0, 1 - t ** 3)) * (1 + folds * f(x * 0.8, z * 0.8) + 14 * folds * c(x * 0.5 + 0.5, z * 0.5 + 0.5)) - (crease ? crease * (Math.sqrt(0.02 + g(x * 1.1 + z * 0.5, z * 1.0) ** 2) + 0.3 * Math.sqrt(0.03 + q3(x * 2.0, z * 1.7 - x * 0.5) ** 2)) * Math.min(1, 2.4 * (1 - t) + 0.25) : 0);
     pos.push(x * w / 2, Math.max(0.002, h * y * 0.85), z * d / 2);
   }
   for (let j = 0; j < m; j++) for (let i = 0; i < n; i++) { const a = j * (n + 1) + i, q = a + n + 1; idx.push(a, a + 1, q, a + 1, q + 1, q); }
@@ -181,9 +181,9 @@ export const KINDS = {
   pillow(b, t) { const [w, h, d] = t.size, f = noise(21), c = drape(33, 5, 1); softBox(b, M.plain(t.colour, 0.95), w, h, d, { r: h * 0.48, nx: 26, nz: 20, pinch: 0.12, bump: (u, v) => 0.012 * f(u, v) + 0.9 * c(u, v) }); },
   /** a fleece blanket left as it fell: two heaps and a tongue over the bed's edge side */
   blanket(b, t) {
-    const [w, h, d] = t.size, m = M.plain(t.colour, 0.98), m2 = M.plain('#aa9b82', 0.98); heap(b, m, w, h, d * 0.72, 4, { folds: 0.62, n: 56, rim: 0.16 }); b.push(0.13, 0, d * 0.27, 24); heap(b, m2, w * 0.8, h * 0.74, d * 0.5, 11, { folds: 0.7, n: 48, rim: 0.18 }); b.pop(); b.push(-0.08, 0, -d * 0.3, -18); heap(b, m2, w * 0.7, h * 0.6, d * 0.44, 15, { folds: 0.7, n: 48, rim: 0.18 }); b.pop();
+    const [w, h, d] = t.size, under = t.under ?? '#aa9b82', m = M.plain(t.colour, 0.98), m2 = M.plain(under, 0.98); heap(b, m, w, h, d * 0.72, 4, { folds: 0.62, n: t.crease ? 88 : 56, m: t.crease ? 34 : 12, crease: t.crease ?? 0, rim: 0.16 }); b.push(0.13, 0, d * 0.27, 24); heap(b, m2, w * 0.8, h * 0.74, d * 0.5, 11, { folds: 0.7, n: t.crease ? 72 : 48, m: t.crease ? 28 : 12, crease: t.crease ?? 0, rim: 0.18 }); b.pop(); b.push(-0.08, 0, -d * 0.3, -18); heap(b, m2, w * 0.7, h * 0.6, d * 0.44, 15, { folds: 0.7, n: t.crease ? 72 : 48, m: t.crease ? 28 : 12, crease: t.crease ?? 0, rim: 0.18 }); b.pop();
   },
-  heap(b, t) { const [w, h, d] = t.size; heap(b, M.plain(t.colour, 0.96), w, h, d, t.id.length, { folds: 0.6, rim: 0.2 }); },
+  heap(b, t) { const [w, h, d] = t.size; heap(b, M.plain(t.colour, 0.96), w, h, d, t.id.length, { folds: 0.6, rim: 0.2, crease: t.crease ?? 0, n: t.crease ? 80 : 30, m: t.crease ? 30 : 12 }); },
   /** three clear drawers in a white frame, their fronts bowed */
   plasticDrawers(b, t) {
     const [w, h, d] = t.size, f = M.plain('#eeeeec', 0.45), cl = M.glass('#dfe6e8', 0.42), n = 3, s = (h - 0.05) / n;
@@ -400,7 +400,7 @@ export function datedRoom(cfg) {
   /* the things, a group per stretch of dates: a stretch's group is shown or not as a whole, and its solids with it */
   const spans = new Map(); for (const t of THINGS) { const key = `${t.from ?? ''}…${t.to ?? ''}`; if (!spans.has(key)) spans.set(key, []); spans.get(key).push(t); }
   const where = {}, groups = [], pianos = new THREE.Group(); pianos.name = 'piano'; scene.add(pianos);
-  const make = (rows, name, up = UP, parent = scene) => { const from = shared.solids.length; const g = part(parent, shared, q => { q.push(0, up, 0, 0, true); for (const t of rows) { q.push(t.at[0], t.y ?? 0, t.at[1], t.turn ?? 0); const box = [9, 9, 9, -9, -9, -9]; q.geo = function (mat, g, o) { Builder.prototype.geo.call(this, mat, g, o); const a = g.attributes.position.array; for (let i = 0; i < a.length; i += 3) for (let k = 0; k < 3; k++) { box[k] = Math.min(box[k], a[i + k]); box[k + 3] = Math.max(box[k + 3], a[i + k]); } return this; }; ALL[t.kind](q, t, x); delete q.geo; where[t.id] = box; if (t.solid) { const [w, h, d] = t.size ?? [0.42, 0.95, 0.44]; if (t.kind === 'piano') { q.solid(-w / 2 - 0.08, 0, -d / 2, 0.32, 0.86, d / 2); } else q.solid(-w / 2, 0, -d / 2, w / 2, h, d / 2); } q.pop(); if (up) contact(q, x, t, box, frame); } q.pop(); }, name); const so = shared.solids.slice(from).map(s => ({ s, y0: s.y0, y1: s.y1 })); groups.push({ g, rows, so }); return g; };
+  const make = (rows, name, up = UP, parent = scene) => { const from = shared.solids.length; const g = part(parent, shared, q => { q.push(0, up, 0, 0, true); for (const t of rows) { q.push(t.at[0], t.y ?? 0, t.at[1], t.turn ?? 0); const box = [9, 9, 9, -9, -9, -9]; q.geo = function (mat, g, o) { Builder.prototype.geo.call(this, mat, g, o); const a = g.attributes.position.array; for (let i = 0; i < a.length; i += 3) for (let k = 0; k < 3; k++) { box[k] = Math.min(box[k], a[i + k]); box[k + 3] = Math.max(box[k + 3], a[i + k]); } return this; }; ALL[t.kind](q, t, x); delete q.geo; where[t.id] = box; if (t.solid) { const [w, h, d] = t.size ?? [0.42, 0.95, 0.44]; if (t.kind === 'piano') { q.solid(-w / 2 - 0.08, 0, -d / 2, 0.32, 0.86, d / 2); } else q.solid(-w / 2, 0, -d / 2, w / 2, h, d / 2); } q.pop(); if (up === UP) contact(q, x, t, box, frame); } q.pop(); }, name); const so = shared.solids.slice(from).map(s => ({ s, y0: s.y0, y1: s.y1 })); groups.push({ g, rows, so }); return g; };
   for (const [key, rows] of spans) { const p = rows.filter(t => t.kind === 'piano'), rest = rows.filter(t => t.kind !== 'piano'); if (rest.length) make(rest, 'room ' + key); if (p.length) make(p, 'piano ' + key, UP, pianos); }
   for (const [rows, y, name] of cfg.more ?? []) make(rows, name, y);
   const keys = keyboard(x.keyRows); scene.add(blinds, keys.white, keys.black);

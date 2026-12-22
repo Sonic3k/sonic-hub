@@ -19,7 +19,7 @@ const light = {
   hours: {
     sang: { dir: SUN.sang, sky: { top: '#7f9fc4', mid: '#b9c7d3', horizon: '#dfe2e0', ground: '#7d7a72', sun: '#fff6e0', glow: '#fff2d8', stars: 0, clouds: [0.5, '#eef0f0', '#a8adb2'] }, sun: ['#fff1dc', 1.6], hemi: ['#d2dbe4', '#bcb6aa', 0.72], room: ['#d9d6cd', '#cfcbc0', '#7d7a74', '#eef4fa'], env: 0.36, exposure: 0.95, lamps: {}, lit: false },
     chieu: { dir: SUN.chieu, sky: { top: '#6f98cb', mid: '#b4c8da', horizon: '#e4e8e8', ground: '#8d8a82', sun: '#fff8e6', glow: '#fff4dc', stars: 0, clouds: [0.2, '#f6f6f4', '#b4b9be'] }, sun: ['#fff3dd', 6.5], hemi: ['#dfe4e6', '#dedad0', 0.95], room: ['#e4e2da', '#dcd9cf', '#8a8780', '#ffffff'], env: 0.5, exposure: 1.0, lamps: {}, lit: false },
-    toi: { dir: SUN.toi, sky: { top: '#0b1226', mid: '#1d2439', horizon: '#57443f', ground: '#0c0b0d', sun: '#000000', glow: '#000000', stars: 0.55, clouds: [0.25, '#3a3540', '#16151c'] }, sun: ['#9fb4ff', 0], hemi: ['#4c4a4e', '#3a352d', 0.6], room: ['#3a3530', '#2e2a26', '#1f1a15', '#ffc788'], env: 0.12, exposure: 1.1, lamps: {}, lit: true },
+    toi: { dir: SUN.toi, sky: { top: '#0b1226', mid: '#1d2439', horizon: '#57443f', ground: '#0c0b0d', sun: '#000000', glow: '#000000', stars: 0.55, clouds: [0.25, '#3a3540', '#16151c'] }, sun: ['#9fb4ff', 0], hemi: ['#55524f', '#5a5144', 0.7], room: ['#3a3530', '#2e2a26', '#1f1a15', '#ffc788'], env: 0.12, exposure: 1.1, lamps: {}, lit: true },
   },
 };
 
