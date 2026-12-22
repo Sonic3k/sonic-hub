@@ -163,6 +163,9 @@ export function makeTraffic(o = {}) {
   /* ── he ── */
   let hims = [];                                                                     // his car, he on foot: each { x, z, y, a, v, half, wide, foot, ahead: [[x, z, seconds], …] }
   const circles = h => (h.foot ? [[h.x, h.z, 0.3]] : [-1.5, 0, 1.5].map(d => [h.x + Math.cos(h.a) * d, h.z + Math.sin(h.a) * d, h.wide / 2]));
+  /** a box round points [[x, z, …], …]; how far a point is from it */
+  function box(P, b = [1e9, 1e9, -1e9, -1e9]) { for (const p of P) { if (p[0] < b[0]) b[0] = p[0]; if (p[0] > b[2]) b[2] = p[0]; if (p[1] < b[1]) b[1] = p[1]; if (p[1] > b[3]) b[3] = p[1]; } return b; }
+  const off_ = (b, x, z) => Math.hypot(Math.max(b[0] - x, 0, x - b[2]), Math.max(b[1] - z, 0, z - b[3]));
   /** how far ahead on its way car c first meets him → { g: metres free, u: his speed along it } or null */
   function meetsHim(c) { let b = null; for (const h of hims) { const m = meetsOne(c, h); if (m && (!b || m.g < b.g)) b = m; } return b; }
   function meetsOne(c, him) {
@@ -170,8 +173,10 @@ export function makeTraffic(o = {}) {
     const C = circles(him), still = him.v < 0.3 && !him.foot; let k = c.k, s = c.s, d = 0, best = null;
     const along0 = (him.x - c.x) * Math.cos(c.a) + (him.z - c.z) * Math.sin(c.a), with_ = Math.cos(him.a - c.a) > 0.85 && !him.foot;   // (side by side, the one way: who is in front has the way, the other falls in behind — he the same, aheadOf)
     const far_ = with_ && along0 > 0 ? Math.max(most, 140) : most;
+    const bb = him.bb || (him.bb = box(him.ahead || [], box(C)));
     for (; d < far_; d += 1, s += 1) {
-      while (s > c.way[k].len) { s -= c.way[k].len; if (++k >= c.way.length) return best; } at(c.way[k], s, p2); const ax = Math.cos(p2.a), az = Math.sin(p2.a), side = c.wide / 2 + (him.foot ? 0.55 : still ? 0.12 : 0.3);
+      while (s > c.way[k].len) { s -= c.way[k].len; if (++k >= c.way.length) return best; } at(c.way[k], s, p2); const away = off_(bb, p2.x, p2.z); if (away > 5) { const j = Math.floor(away) - 4; d += j; s += j; continue; }   // (nowhere near him: on by so much at once)
+      const ax = Math.cos(p2.a), az = Math.sin(p2.a), side = c.wide / 2 + (him.foot ? 0.55 : still ? 0.12 : 0.3);
       for (const [x, z, r] of C) { const along = (x - p2.x) * ax + (z - p2.z) * az, off = Math.abs(-(x - p2.x) * az + (z - p2.z) * ax + 0); if (Math.abs(along) < 0.8 && off < side + r) { if (d < c.half - 1 && along < 0) continue; const u = him.v * Math.max(0, Math.cos(him.a - p2.a)); return { g: d + along - r - c.half, u }; } }
       if (d > c.half && !(with_ && along0 < 0)) for (const [x, z, t] of (c.stood > 2 && him.v < 0.2 ? null : him.ahead) || []) {                      // where he will be: whoever is there first goes
         if ((x - p2.x) ** 2 + (z - p2.z) ** 2 > (side + him.wide / 2) ** 2) continue; const mine = (d - c.half) / Math.max(1.5, c.v); if (with_) return { g: Math.max(2.5, along0 - c.half - him.half), u: him.v, soft: true };   // (he will come into its lane: it falls back behind him now)
@@ -183,17 +188,17 @@ export function makeTraffic(o = {}) {
   }
   /** for his own car: along the points of its path [[x, z, a, metres from its middle], …] the first car in its way → { g: metres free before his bumper, v: its speed along his way, id } or null */
   function aheadOf(path, v, half, wide, y = 0) {
-    let best = null; if (!path.length) return null; const [x0, z0] = path[0], last = path[path.length - 1], reach = last[3] + 12;
+    let best = null; if (!path.length) return null; const [x0, z0] = path[0], last = path[path.length - 1], reach = last[3] + 12, bb = box(path);
     for (const c of cars) {
       if ((c.x - x0) ** 2 + (c.z - z0) ** 2 > (reach + 60) ** 2 || Math.abs(c.y - y) > 3) continue;
-      const ca = Math.cos(c.a), sa = Math.sin(c.a);
-      for (const [x, z, a, d] of path) {
+      const ca = Math.cos(c.a), sa = Math.sin(c.a), away = off_(bb, c.x, c.z);
+      if (away < 6) for (const [x, z, a, d] of path) {
         if (best && d - half >= best.g + 3) break; const ax = Math.cos(a), az = Math.sin(a); let hit = null;
         for (const e of [-c.half + 0.9, 0, c.half - 0.9]) { const px = c.x + ca * e, pz = c.z + sa * e, along = (px - x) * ax + (pz - z) * az, off = Math.abs(-(px - x) * az + (pz - z) * ax); if (Math.abs(along) < 0.8 && off < (wide + c.wide) / 2 + 0.25) hit = Math.min(hit ?? 1e9, along - 0.9); }
         if (hit !== null) { if (d < half - 1 && hit < 0) continue; const g = d + hit - half; if (!best || g < best.g) best = { g, v: Math.max(0, c.v * Math.cos(c.a - a)), id: c.id }; break; }
       }
       // its way crosses his further on: whoever is there first goes
-      if (c.v > 0.4) { let k = c.k, s = c.s, q = 0; const go = Math.min(Math.cos(c.a - path[0][2]) > 0.85 ? 140 : 70, c.v * 5); for (let d = 0; d < go; d += 1.5, s += 1.5) { while (s > c.way[k].len) { s -= c.way[k].len; if (++k >= c.way.length) { q = 1; break; } } if (q) break; if (!c.way[k].lane || k > c.k) { const w = c.way[k]; if (w.lane === false && c.go !== w && c.way[c.k] !== w) break; } at(c.way[k], s, p2); if (d < c.half) continue; let met = false;
+      if (c.v > 0.4) { let k = c.k, s = c.s, q = 0; const go = Math.min(Math.cos(c.a - path[0][2]) > 0.85 ? 140 : 70, c.v * 5); for (let d = 0; d < go; d += 1.5, s += 1.5) { while (s > c.way[k].len) { s -= c.way[k].len; if (++k >= c.way.length) { q = 1; break; } } if (q) break; if (!c.way[k].lane || k > c.k) { const w = c.way[k]; if (w.lane === false && c.go !== w && c.way[c.k] !== w) break; } at(c.way[k], s, p2); if (d < c.half) continue; const w_ = off_(bb, p2.x, p2.z); if (w_ > 5) { const j = Math.floor(w_) - 4; d += j; s += j; continue; } let met = false;
         for (const [x, z, a, e] of path) { if (e < half || (x - p2.x) ** 2 + (z - p2.z) ** 2 > ((wide + c.wide) / 2 + 0.3) ** 2) continue; met = true; const mine = (e - half) / Math.max(1.5, v), its = (d - c.half) / c.v, side = Math.cos(c.a - path[0][2]) > 0.85, front = (c.x - x0) * Math.cos(path[0][2]) + (c.z - z0) * Math.sin(path[0][2]) >= 0; if (side ? front && its < mine + 1.5 && its > mine - 3.2 : its < mine - 0.6 && its > mine - 3.2) { const g = side ? Math.max(1.5, (c.x - x0) * Math.cos(path[0][2]) + (c.z - z0) * Math.sin(path[0][2]) - half - c.half) : e - 1.2 - half - c.half; if (!best || g < best.g) best = { g, v: Math.max(0, c.v * Math.cos(p2.a - a)), id: c.id, cross: true }; } break; }
         if (met) break; } }
     }
