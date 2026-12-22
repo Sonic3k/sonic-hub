@@ -628,11 +628,24 @@ load, and what a frame may cost is checked.
   picture cannot show a twitch: what moves is checked as a series in time.
   `tools/worldfeel.mjs` prints those figures for one drive; `tools/worldshot.mjs` photographs a world along a route;
   `tools/worldtop.mjs` photographs it from straight above (a plan of any spot, cut at any height: the way to see
-  what the streets are); `tools/worldfree.mjs` from any point towards any other; `places/<id>/data/plot.py` draws
+  what the streets are); `tools/worldfree.mjs` from any point towards any other;
+  `tools/stations.mjs <list.json> <outdir> [hour]` photographs a list of stations, 512 × 384 each — from an eye towards a
+  point, or from above — in the plain picture or (`LOOK=hoat-hinh`) the cartoon look; `tools/walksweep.mjs` walks a walk
+  zone by machine, on foot or on the scooter, and says of every stop and pass what drawn thing it was; `places/<id>/data/plot.py` draws
   the data as a map.
 
-Not there yet: walking in the open world beyond a site's own area (a walker stopped by the tiles' buildings and
-kerbs) and the scooter, other cars on the road (the hotel's
+**A walk zone** (`zone: true` on the world; its data `world/zone.json`, written by the place's `data/walkzone.py`, run again
+after a bake — with no map file it keeps the zone's edge): out of doors he walks and rides the scooter anywhere in it.
+Closed in the data are buildings and water only. Everything else that is drawn solid stops him by what the tile's builder
+notes as it draws it (`engine/world/solids.js`; only the tiles a zone touches note any): a wall or fence by its piece, as
+thick as it is drawn — lying over a drive for half its length or more it is a gate, drawn shut and shut; a mere end over a
+way, and anything over a street or a walk, is cut at the way's edge; every box between shin and shoulder (posts, poles, cabinets, a building's posts and stairs); a
+trunk at its waist's thickness; a parked car by its shape; and what a site draws outside its own walk area. A new kind of
+thing drawn with the builder's `box` while `KIND` is set is solid with no more work. The walker goes round what he meets
+where a way lies open within 1.1 m (`engine/nav.js`: goRound). `tools/walksweep.mjs` measures all of it against the
+drawn triangles; `tools/walkflood.mjs` floods the zone from a street and says what of it he cannot get to.
+
+Not there yet: other cars on the road (the hotel's
 own page has a few, see Sites), more routes and sites, scenes far away (Point Vicente, Orange County), the layers of
 years. Of the streets: corners are left pointed at forks and gores (the script counts them), a one-way roadway widened for turn pockets is laid symmetric about the map's line and can reach into the other roadway (63 such stretches), and an acute
 corner between walks of two widths keeps a straight back edge. Of the parking structure: how its floors climb is guessed, its fourth to eleventh
