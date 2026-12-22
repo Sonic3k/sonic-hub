@@ -76,6 +76,9 @@ export function hangLinen(C, m, crease, rumpled, slept) {
     for (let e = 0; e < 6; e++) { const i = Math.round((0.05 + e * 0.9 / 5) * q.nu), p = at(i, 2), n = at(i + 1, 2).sub(at(i - 1, 2)).cross(at(i, 3).sub(at(i, 1))).normalize(); rings.push(new THREE.Matrix4().compose(p, new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 0, 1), n), new THREE.Vector3(1, 1, 1))); }
   }
   const R = new THREE.InstancedMesh(new THREE.TorusGeometry(0.0205, 0.0036, 7, 20), m.eyelet, rings.length); rings.forEach((t, i) => R.setMatrixAt(i, t)); R.name = 'linen eyelets'; R.castShadow = R.receiveShadow = true; R.matrixAutoUpdate = false; R.frustumCulled = false; out.push(R);
+  const O = new THREE.InstancedMesh(new THREE.CircleGeometry(0.0195, 18), m.hole, rings.length); rings.forEach((t, i) => O.setMatrixAt(i, t)); O.name = 'linen eyelet holes'; O.receiveShadow = true; O.matrixAutoUpdate = false; O.frustumCulled = false; out.push(O);          // (the dark one sees through them)
   const wash = (n, h) => (S[`wash_${n}`] ? [surface(S[`wash_${n}`], { h, uv: [0.14, 0.14] })] : ['front', 'back'].map(f => surface(S[`wash_${n}_${f}`], { h, uv: [0.05, 0.05], flip: f === 'front' })));
-  return { meshes: out, washing: { tee: wash('tee', 0.0135), shorts: wash('shorts', 0.0135), small_a: wash('small_a', 0.0125), small_b: wash('small_b', 0.0125) } };
+  /* the curtains stir a little in the air of the room: each swings from its rod, a finger's breadth at the floor, slowly and out of step with the other */
+  const hung = out.filter(o => o.name === 'linen curtain'), stir = (o, i, t) => { const e = o.matrix.elements, a = 0.0024 * Math.sin(t * 0.61 + i * 2.2) + 0.0014 * Math.sin(t * 1.13 + i), c = 0.0015 * Math.sin(t * 0.47 + i * 1.3 + 1); e[4] = c; e[6] = a; e[12] = -c * ROD.y; e[14] = -a * ROD.y + Math.abs(a) * 0.4; o.matrixWorldNeedsUpdate = true; };
+  return { meshes: out, stir(t) { hung.forEach((o, i) => stir(o, i, t)); }, washing: { tee: wash('tee', 0.0135), shorts: wash('shorts', 0.0135), small_a: wash('small_a', 0.0125), small_b: wash('small_b', 0.0125) } };
 }

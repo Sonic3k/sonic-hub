@@ -9,40 +9,45 @@ import * as THREE from 'three';
 import { M, canvasTex, rng } from '../../engine/tex.js';
 import * as P from './plan.js';
 import { part } from '../../engine/kit.js';
-import { rbox, soft, tube, lathe, card, normalTex, plate, hexa, named } from './shapes.js';
+import { rbox, soft, tube, lathe, card, normalTex, plate, hexa, named, waves } from './shapes.js';
 
 const { W, H, LEFT, DK, DD, WALL: T, CORR, COL, BEAM, BOX, SOFFIT, WIN, AC, OUTLET, SWITCH, ROD, DOOR, BATH, MAT, LAMP, LAMP_Y, SHADES, FLUSH, ALARM, KITCHEN: K } = P;
 
-/** the floor: vinyl boards 18 cm wide and 92 cm long laid ACROSS the room (seen from above, his pictures put straight:
- *  IMG_4526, IMG_4527, IMG_4539), their ends staggered, their tones a little apart, a grain along them as fine as
- *  linen; the joints hardly show · 1.84 m (x) × 1.44 m (z) */
+/* the floor: vinyl boards 18.5 cm wide and 94 cm long laid ACROSS the room, each row's ends half a board on from the last (seen from above, five of his pictures put
+   straight and laid on one another: IMG_4521 to IMG_4527): `z` where a row begins, `x` where a board begins in it and in the next. `tone`: how much lighter or darker (in hundredths)
+   each board is than the rest, read off the same pictures, from the fourth row by the bed's foot (−3) to the tenth: three boards a row, null where none of them shows it */
+const BOARDS = { w: 0.1852, l: 0.937, z: 2.806, x: [0.863, 1.327], first: -3, tone: [[-1,-7,-5], [0,-10,-4], [1,-1,-5], [8,4,-8], [1,8,-5], [0,7,-5], [0,-2,6], [null,6,-6], [2,-1,3], [null,3,-6], [3,6,null], [null,3,6], [5,-4,null]] };
+
+/** eight boards of it, one under the other: a grain along them as fine as linen, ends and sides hardly showing · 0.937 m (x) × 8 boards */
 function vinylTex() {
   return canvasTex(1024, 1024, (g, w, h) => {
-    const R = rng(77), n = 8, bh = h / n, bl = w / 2, base = [193, 174, 147];
+    const n = 8, bh = h / n, base = [189, 163, 126];
     for (let i = 0; i < n; i++) {
-      const off = [0.12, 0.62, 0.35, 0.87, 0.5, 0.05, 0.72, 0.28][i] * bl;
-      for (let k = -1; k < 3; k++) {
-        const x0 = off + k * bl, Q = rng(100 + i * 7 + ((k + 2) % 2) * 3), f = 1 + (Q() - 0.5) * 0.095, warm = (Q() - 0.5) * 6;
-        g.save(); g.beginPath(); g.rect(x0, i * bh, bl, bh); g.clip();
-        g.fillStyle = `rgb(${base[0] * f + warm | 0},${base[1] * f | 0},${base[2] * f - warm | 0})`; g.fillRect(x0, i * bh, bl, bh);
-        for (let q = 0; q < 3; q++) { const y = i * bh + Q() * bh, hh = 24 + Q() * 40, gr = g.createLinearGradient(0, y, 0, y + hh), c = Q() < 0.5 ? '120,90,50' : '255,240,210', a = 0.02 + Q() * 0.025; gr.addColorStop(0, `rgba(${c},0)`); gr.addColorStop(0.5, `rgba(${c},${a})`); gr.addColorStop(1, `rgba(${c},0)`); g.fillStyle = gr; g.fillRect(x0, y, bl, hh); }
-        for (let q = 0; q < 2600; q++) {                                                 // the grain: flecks a centimetre or a few long and as thin as a thread, close as linen (IMG_4523, IMG_4526)
-          const d = Q() < 0.56; g.fillStyle = `rgba(${d ? '112,84,48' : '250,234,202'},${(0.035 + Q() * 0.075).toFixed(3)})`; g.fillRect(x0 - 20 + Q() * bl, i * bh + Q() * bh, 3 + Q() * Q() * 34, 0.8 + Q() * 0.5);
-        }
-        g.fillStyle = 'rgba(80,58,30,0.16)'; g.fillRect(x0, i * bh, 1.1, bh);
-        g.restore();
-      }
-      g.fillStyle = 'rgba(80,58,30,0.15)'; g.fillRect(0, i * bh, w, 1.1);
+      const Q = rng(100 + i * 7), y0 = i * bh; g.save(); g.beginPath(); g.rect(0, y0, w, bh); g.clip(); g.fillStyle = `rgb(${base})`; g.fillRect(0, y0, w, bh);
+      for (let q = 0; q < 7; q++) { const x = Q() * w, y = y0 + Q() * bh, rx = 90 + Q() * 260, c = Q() < 0.5 ? '96,74,40' : '255,238,200', a = 0.03 + Q() * 0.035; g.save(); g.translate(x, y); g.scale(rx, 14 + Q() * 34); const gr = g.createRadialGradient(0, 0, 0, 0, 0, 1); gr.addColorStop(0, `rgba(${c},${a})`); gr.addColorStop(1, `rgba(${c},0)`); g.fillStyle = gr; g.fillRect(-1, -1, 2, 2); g.restore(); }          // (paler and darker clouds in a board)
+      for (let q = 0; q < 2100; q++) { const d = Q() < 0.56, l = 3 + Q() * Q() * 34, x = -20 + Q() * (w + 20); g.fillStyle = `rgba(${d ? '104,78,42' : '250,232,194'},${(0.03 + Q() * 0.07).toFixed(3)})`; g.fillRect(x, y0 + Q() * bh, l, 0.8 + Q() * 0.5); }          // the grain: flecks as thin as a thread, close as linen (IMG_4523, IMG_4526)
+      for (let q = 0; q < 210; q++) { const d = Q() < 0.6, l = 60 + Q() * 330; g.fillStyle = `rgba(${d ? '100,76,40' : '252,236,202'},${(0.03 + Q() * 0.06).toFixed(3)})`; g.fillRect(-60 + Q() * (w + 60), y0 + Q() * bh, l, 0.9 + Q() * 1.1); }          // and longer lines in it
+      g.fillStyle = 'rgba(80,58,30,0.17)'; g.fillRect(0, y0, 1.2, bh); g.fillStyle = 'rgba(80,58,30,0.16)'; g.fillRect(0, y0, w, 1.2); g.fillStyle = 'rgba(255,240,210,0.07)'; g.fillRect(0, y0 + bh - 1.2, w, 1.2);
+      g.restore();
     }
-    for (let i = 0; i < 26; i++) { g.fillStyle = `rgba(110,84,50,${(0.02 + R() * 0.03).toFixed(3)})`; g.beginPath(); g.ellipse(R() * w, R() * h, 20 + R() * 70, 8 + R() * 24, R() * 3, 0, 7); g.fill(); }
   }, { aniso: 16 });
+}
+/** the boards themselves, each with its own tone */
+function layFloor(b, m) {
+  const { w, l, z, x, first, tone } = BOARDS, R = rng(61), P = [], N = [], U = [], C = [], I = [];
+  for (let r = Math.floor((-T - z) / w); z + r * w < DD + T; r++) for (let c = -2; c < 4; c++) {
+    const x0 = Math.max(-T, x[r & 1] + c * l), x1 = Math.min(W + T, x[r & 1] + (c + 1) * l), q = R(), q2 = R(), q3 = R(), seen = (tone[r - first] || [])[c + 1], f = Math.exp((seen ?? (q + q2 + q3 - 1.55) * 9) / 100); if (x1 <= x0) continue;
+    const k = Math.floor(R() * 8), turn = R() < 0.5, u = X => { const t = (X - x[r & 1]) / l - c; return turn ? 1 - t : t; }, v0 = (k + 0.004) / 8, v1 = (k + 0.996) / 8, o = P.length / 3, warm = (R() - 0.5) * 0.012;
+    P.push(x0, 0, z + r * w, x1, 0, z + r * w, x0, 0, z + (r + 1) * w, x1, 0, z + (r + 1) * w); U.push(u(x0), v1, u(x1), v1, u(x0), v0, u(x1), v0); for (let i = 0; i < 4; i++) { N.push(0, 1, 0); C.push(f * (1 + warm), f, f * (1 - warm)); } I.push(o, o + 2, o + 1, o + 1, o + 2, o + 3);
+  }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); g.setAttribute('color', new THREE.Float32BufferAttribute(C, 3)); g.setIndex(I); b.geo(m.floor, g, { cast: false });
 }
 
 /** the air conditioner's face (a Kolin of two dials): slats over two thirds of it, their right end on a curve; the
  *  outlet's louvres over the dark on the right, the dials under them (IMG_4537, IMG_4538) */
 function acTex() {
   return canvasTex(768, 512, (g, w, h) => {
-    g.fillStyle = '#e4dfd1'; g.fillRect(0, 0, w, h);
+    g.fillStyle = '#ece7db'; g.fillRect(0, 0, w, h);
     const gx = 26, gy = 36, gb = h - 62, edge = y => { const t = (y - gy) / (gb - gy); return w * 0.635 - 46 * Math.sin(Math.PI * Math.min(1, t * 1.05)); };
     for (let y = gy; y < gb; y += 14) {
       const e = edge(y);
@@ -63,24 +68,24 @@ function acTex() {
 
 /** the materials of one build */
 export function mats() {
-  /* shine: how much of what is round it a surface mirrors, beside what smooth plastic would (lit.js); a painted wall has only a trace of gloss
+  /* dull: how rough it is to one who stands before it (its roughness is what one sees along it); shine: how much of what is round it a surface mirrors, beside what smooth plastic would (lit.js); a painted wall has only a trace of gloss
      over its plaster (IMG_4538: the window lies in the right wall as one soft patch, its edges still there), a ceiling none */
-  const std = ({ shine = 1, ...o }) => { const c = new THREE.MeshStandardMaterial(o); if (shine !== 1) c.userData.shine = shine; return c; }, n = s => new THREE.Vector2(s, s);
+  const std = ({ shine = 1, dull = 0, ...o }) => { const c = new THREE.MeshStandardMaterial(o); if (shine !== 1) c.userData.shine = shine; if (dull) c.userData.dull = dull; return c; }, n = s => new THREE.Vector2(s, s);
   /* plaster under a roller: small soft bumps · 0.5 m */
   const peel = normalTex(512, (g, w, h) => {
     const R = rng(9);
     for (let i = 0; i < 3600; i++) { const x = R() * w, y = R() * h, r = 1.6 + R() * 3.4; g.fillStyle = `rgba(${R() < 0.5 ? '255,255,255' : '0,0,0'},${(0.1 + R() * 0.22).toFixed(2)})`; for (const dx of [0, w, -w]) for (const dy of [0, h, -h]) { if (x + dx < -8 || x + dx > w + 8 || y + dy < -8 || y + dy > h + 8) continue; g.beginPath(); g.ellipse(x + dx, y + dy, r * 1.5, r, R() * 3, 0, 7); g.fill(); } }
   }, 1.5, { blur: 2 });
-  const floor = std({ map: vinylTex(), roughness: 0.4, shine: 0.95 }); floor.userData.low = 0.5;
+  const floor = std({ map: vinylTex(), vertexColors: true, roughness: 0.4, shine: 1.25 }); floor.userData.low = 0.5;
   return named({
-    wall: std({ color: '#d8d0bf', roughness: 0.27, shine: 0.13, normalMap: peel, normalScale: n(0.26) }), ceil: std({ color: '#efecdf', roughness: 0.95, shine: 0 }), matt: std({ color: '#d8d0bf', roughness: 0.6, shine: 0, normalMap: peel, normalScale: n(0.26) }), floor,
-    trim: M.plain('#a69d8c', 0.55), frame: M.plain('#a9abaa', 0.38, 0.55), frameDark: M.plain('#3d4042', 0.5, 0.2), latch: M.plain('#b4b6b7', 0.35, 0.4),
+    wall: std({ color: '#d8d0bf', roughness: 0.18, dull: 0.6, shine: 0.32, normalMap: peel, normalScale: n(0.18) }), ceil: std({ color: '#e5e2d9', roughness: 0.95, shine: 0 }), matt: std({ color: '#dad3c6', roughness: 0.6, shine: 0, normalMap: peel, normalScale: n(0.26) }), floor, under: M.plain('#8a7a60', 0.9),
+    trim: M.plain('#a69d8c', 0.55), frame: M.plain('#b1b4b6', 0.38, 0.55), frameDark: M.plain('#3d4042', 0.5, 0.2), latch: M.plain('#b4b6b7', 0.35, 0.4),
     glass: (() => { const c = std({ color: '#000000', roughness: 0.02, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }); c.userData.noBake = true; return c; })(),          // (a pane only adds what it mirrors: at night the room stands in it, IMG_4527)
     acFace: std({ map: acTex(), roughness: 0.5 }), acBody: M.plain('#e2ddcf', 0.5), sleeve: M.plain('#cfc6b3', 0.6),
-    rod: M.plain('#d3d5d6', 0.18, 0.95), crystal: (() => { const c = std({ color: '#e6ecea', roughness: 0.05, transparent: true, opacity: 0.3, depthWrite: false }); c.userData.noBake = c.userData.noCast = true; return c; })(), gap: M.plain('#8d8779', 0.7), bracket: M.plain('#8f9294', 0.35, 0.8),
-    door: std({ color: '#e4ddcd', roughness: 0.5, shine: 0.3 }), steel: M.plain('#b7b4ac', 0.28, 0.9), white: M.plain('#ece8dd', 0.45), cord: M.plain('#d8d3c6', 0.55), lead: M.plain('#a9a598', 0.6), black: M.plain('#29292b', 0.5),
+    rod: std({ color: '#e0e2e3', roughness: 0.2, metalness: 0.9, shine: 1.6 }), crystal: (() => { const c = std({ color: '#e6ecea', roughness: 0.05, transparent: true, opacity: 0.3, depthWrite: false }); c.userData.noBake = c.userData.noCast = true; return c; })(), gap: M.plain('#8d8779', 0.7), bracket: M.plain('#8f9294', 0.35, 0.8),
+    door: std({ color: '#dcd5c7', roughness: 0.5, shine: 0.3 }), leaf: std({ color: '#dcd5c7', roughness: 0.42, shine: 0.6, normalMap: leafTex() }), steel: M.plain('#b7b4ac', 0.28, 0.9), white: M.plain('#ece8dd', 0.45), cord: M.plain('#d8d3c6', 0.55), lead: M.plain('#a9a598', 0.6), black: M.plain('#29292b', 0.5),
     lampMetal: std({ map: brushedTex(), roughness: 0.5, shine: 0.7 }), wicker: M.plain('#c5ac93', 0.7), phone: M.plain('#3b302a', 0.45), hall: (() => { const c = new THREE.MeshBasicMaterial({ map: hallTex(), toneMapped: false }); c.userData.noBake = c.userData.noCast = c.userData.noRecv = true; return c; })(), chip: M.plain('#efece4', 0.9), mark: (() => { const c = std({ map: markTex(), transparent: true, depthWrite: false, roughness: 0.6, shine: 0.3 }); c.userData.noBake = true; c.userData.noCast = true; c.userData.order = 1; return c; })(),
-    mat1: M.plain('#8d7f6c', 0.98), mat2: M.plain('#4d443a', 0.98),
+    braid: (() => { const t = braidTex(); return std({ map: t.map, normalMap: t.normal, roughness: 0.98, shine: 0 }); })(),
   });
 }
 
@@ -100,6 +105,29 @@ function hallTex() {
   }, { repeat: false });
 }
 
+/** the way out's leaf, pressed in one piece: four panels let into it with a slope a thumb wide all round, the upper two rising towards the middle in an S (IMG_4523: they hardly show but
+ *  where a slope looks at the light) · the whole leaf */
+function leafTex() {
+  const w = DOOR.x1 - DOOR.x0 - 0.006, X = 512, Y = 1152, px = x => (x + w) / w * X, py = y => (1 - y / DOOR.h) * Y, deep = 17;
+  return normalTex(X, g => {
+    g.fillStyle = 'rgb(192,192,192)'; g.fillRect(0, 0, X, Y);
+    for (const s of [-1, 1]) for (const low of [false, true]) for (let d = 0; d <= deep; d++) {
+      const e = d / X * w - 0.012, p = -0.472 + s * (0.055 + e), q = -0.472 + s * (0.31 - e), c = Math.round(192 - 128 * Math.sin(d / deep * Math.PI / 2)); g.fillStyle = `rgb(${c},${c},${c})`; g.beginPath();
+      if (low) for (const [x, y] of [[p, 0.257 + e], [p, 0.856 - e], [q, 0.856 - e], [q, 0.257 + e]]) g.lineTo(px(x), py(y));
+      else { g.lineTo(px(p), py(1.085 + e)); for (let k = 0; k <= 16; k++) { const t = k / 16, a = Math.max(0, Math.min(1, (t - 0.22) / 0.62)); g.lineTo(px(p + (q - p) * t), py(1.93 - e - 0.1 * a * a * (3 - 2 * a) + 0.012 * Math.sin(Math.PI * Math.min(1, t * 3)))); } g.lineTo(px(q), py(1.085 + e)); }
+      g.closePath(); g.fill();
+    }
+  }, 3.2, { h: Y, blur: 1 });
+}
+/** the braided mat: rows of slanting stitches across it, grey-white and brown strips mixed, at both ends a row dark and light by turns (IMG_4523) · the whole mat; as colour and as relief */
+function braidTex() {
+  const X = 256, Y = 440, rows = 30, draw = (g, col) => {
+    const R = rng(23); g.fillStyle = col ? '#4a3a2e' : '#303030'; g.fillRect(0, 0, X, Y); const hh = Y / rows;
+    for (let r = 0; r < rows; r++) { const end = r === 0 || r === rows - 1, n = end ? 16 : 21, dir = r & 1 ? 1 : -1; for (let k = -1; k <= n; k++) { const q = R(), c = end ? (k & 1 ? '#3b2b22' : '#c9bfb2') : q < 0.46 ? '#b8ada0' : q < 0.62 ? '#d2c8bb' : q < 0.86 ? '#84705d' : '#54402f', l = R(); g.save(); g.translate((k + 0.5 + (r & 1) * 0.3) * X / n, (r + 0.5) * hh); g.rotate(dir * (end ? 0.35 : 0.75)); g.fillStyle = col ? c : `rgb(${200 + l * 40 | 0},${200 + l * 40 | 0},${200 + l * 40 | 0})`; g.beginPath(); g.ellipse(0, 0, X / n * (end ? 0.42 : 0.6), hh * (end ? 0.62 : 0.4), 0, 0, 7); g.fill(); if (col) { g.strokeStyle = 'rgba(40,28,20,0.4)'; g.lineWidth = 1; g.stroke(); } g.restore(); } }
+  };
+  return { map: canvasTex(X, Y, g => draw(g, true), { repeat: false, aniso: 8 }), normal: normalTex(X, g => draw(g, false), 2.2, { h: Y, blur: 1 }) };
+}
+
 /** a mark somebody left on the floor by the kitchenette, brown, long as a hand (IMG_4523, IMG_4526) · 0.17 × 0.055 m */
 function markTex() {
   return canvasTex(192, 64, (g, w, h) => {
@@ -113,7 +141,7 @@ function markTex() {
 export function buildShell(b, m, ctx, scene) {
   const U = { uv: [0.5, 0.5], uvw: true }, o = { solid: true, ...U };
   /* the floor (its boards across the room), the ceilings */
-  b.box(m.floor, -T, -0.1, -T, W + T, 0, DD + T, { uv: [1.84, 1.44], uvw: true });
+  layFloor(b, m); b.box(m.under, -T, -0.1, -T, W + T, -0.0015, DD + T);
   { const g = new THREE.PlaneGeometry(0.17, 0.055); g.rotateX(-Math.PI / 2); g.rotateY(-1.17); g.translate(1.535, 0.0012, 3.842); b.geo(m.mark, g, { cast: false }); }
   b.box(m.ceil, -T, H, -T, W + T, H + 0.12, DD + T);
   /* the walls: left, right, the window wall round its opening, the kitchenette's wall, the corridor's left wall and its
@@ -207,8 +235,8 @@ function buildCorridor(b, m) {
   rbox(b, m.door, bx - 0.02, 0.006, BATH.z0, bx + 0.012, BATH.h, BATH.z1, 0.002);
   rbox(b, m.door, bx, BATH.h, BATH.z0 - 0.05, bx + 0.022, BATH.h + 0.05, BATH.z1 + 0.05, 0.003); for (const z of [BATH.z0 - 0.05, BATH.z1]) rbox(b, m.door, bx, 0, z, bx + 0.022, BATH.h, z + 0.05, 0.003);
   b.cyl(m.steel, bx + 0.012, 1.0, BATH.z1 - 0.07, 0.028, 0.012, { rz: -90, seg: 18 }); tube(b, m.steel, [[bx + 0.02, 1.0, BATH.z1 - 0.07], [bx + 0.055, 1.0, BATH.z1 - 0.07], [bx + 0.055, 0.985, BATH.z1 - 0.185]], 0.008, { bend: 0.012 });
-  /* the mat: braids side by side, dark and light */
-  const n = 13; for (let k = 0; k < n; k++) { const x = MAT.x0 + (MAT.x1 - MAT.x0) * (k + 0.5) / n; for (let j = 0; j < 14; j++) { const z = MAT.z0 + (MAT.z1 - MAT.z0) * (j + 0.5) / 14; b.sphere((j + k * 2) % 5 < 2 ? m.mat2 : m.mat1, x, 0.006, z, 0.02, { sx: 0.72, sy: 0.4, sz: 1.05, seg: 7, seg2: 4 }); } }
+  /* the mat: pale and brown strips braided across it, dark and light by turns at its ends */
+  { const g = new THREE.PlaneGeometry(MAT.x1 - MAT.x0, MAT.z1 - MAT.z0, 14, 22), p = g.attributes.position, w = waves(5, 5); g.rotateX(-Math.PI / 2); for (let i = 0; i < p.count; i++) { const e = Math.min((MAT.x1 - MAT.x0) / 2 - Math.abs(p.getX(i)), (MAT.z1 - MAT.z0) / 2 - Math.abs(p.getZ(i))); p.setY(i, e < 1e-4 ? 0.0006 : 0.0085 + 0.0012 * w(p.getX(i) * 14, p.getZ(i) * 14)); p.setX(i, p.getX(i) + 0.002 * w(p.getZ(i) * 30, 3)); } g.computeVertexNormals(); g.translate((MAT.x0 + MAT.x1) / 2, 0, (MAT.z0 + MAT.z1) / 2); b.geo(m.braid, g, { cast: false }); }
 }
 
 /** the door out, by the hour: shut by day; at night a hand's breadth ajar, as it stood the evening he came, the orange light of the house's
@@ -218,15 +246,7 @@ export function buildDoor(m, scene, ctx) {
   const w = DOOR.x1 - DOOR.x0 - 0.006, steel = m.steel, a = DOOR.ajar * Math.PI / 180, y = DOOR.h;
   /* the leaf, its hinge at the origin, −x across, −z into the room */
   const leaf = b => {
-    rbox(b, m.door, -w, 0.006, -0.04, 0, DOOR.h, 0, 0.003);
-    /* the panels' mouldings: a raised line round each, the upper ones rising to the middle in an arch */
-    const line = pts => tube(b, m.door, [...pts, pts[0], pts[1]], 0.007, { bend: 0.0001, caps: false, step: 0.04, radial: 6 }), xm = -0.472, z = -0.041;
-    for (const s of [-1, 1]) {
-      /* (p: its side by the middle of the door, q: its side by the edge; the head falls from the one to the other in an S) */
-      const p = xm + s * 0.055, q = xm + s * 0.31, up = [];
-      for (let k = 0; k <= 16; k++) { const t = k / 16, x = p + (q - p) * t, e = Math.max(0, Math.min(1, (t - 0.22) / 0.62)); up.push([x, 1.93 - 0.1 * e * e * (3 - 2 * e) + 0.012 * Math.sin(Math.PI * Math.min(1, t * 3)), z]); }
-      line([[p, 1.085, z], ...up, [q, 1.085, z]]); line([[p, 0.257, z], [p, 0.856, z], [q, 0.856, z], [q, 0.257, z]]);
-    }
+    rbox(b, m.leaf, -w, 0.006, -0.04, 0, DOOR.h, 0, 0.003, { paint: (x, y, z, k) => (k === 2 && z < -0.02 ? [Math.min(1, Math.max(0, (x + w) / w)), Math.min(1, y / DOOR.h)] : [0.004, 0.004]) });          // (its panels are pressed into it: leafTex)
     b.cyl(steel, -w + 0.06, 0.99, -0.04, 0.032, 0.012, { rx: -90, seg: 20 }); tube(b, steel, [[-w + 0.06, 0.99, -0.05], [-w + 0.06, 0.99, -0.085], [-w + 0.185, 0.968, -0.085]], 0.0085, { bend: 0.014 });
     b.cyl(steel, -w + 0.06, 1.09, -0.04, 0.028, 0.016, { rx: -90, seg: 20 }); b.box(steel, -w + 0.056, 1.075, -0.066, -w + 0.064, 1.105, -0.055, { cast: false });
     for (const y of [0.18, 1.04, 1.47, 1.89]) rbox(b, steel, -0.006, y - 0.045, -0.046, 0.01, y + 0.045, -0.03, 0.003);

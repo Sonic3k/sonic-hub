@@ -18,10 +18,10 @@ const r = await page.evaluate(async () => {
   /* a picture, small: its colour at (u, v) */
   const pic = t => { if (!t || !t.image) return null; let p = small.get(t.uuid); if (!p) { g.clearRect(0, 0, N, N); g.imageSmoothingQuality = 'high'; let im = t.image, W = im.width, H = im.height; const c2 = document.createElement('canvas'); while (W > N * 2) { W = Math.max(N, W >> 1); H = Math.max(N, H >> 1); const c3 = document.createElement('canvas'); c3.width = W; c3.height = H; const g3 = c3.getContext('2d'); g3.imageSmoothingQuality = 'high'; g3.drawImage(im, 0, 0, W, H); im = c3; } g.drawImage(im, 0, 0, N, N); p = g.getImageData(0, 0, N, N).data.slice(); small.set(t.uuid, p); } return p; };
   const LAMP = { 'den-may': 1, 'den-tron': 3, 'hanh-lang': 4 }, tri = [], col = [], tag = [], sheets = [], skip = o => { for (let p = o; p; p = p.parent) if (/^(view|outlook|sky|view hills)$/.test(p.name)) return true; return false; };
-  scene.updateMatrixWorld(true);
+  scene.traverse(o => { if (o.name === 'linen curtain') { o.matrix.identity(); o.matrixWorldNeedsUpdate = true; } }); scene.updateMatrixWorld(true);          // (the curtains as they hang at rest)
   const V = o => o.elements;
   scene.traverse(o => {
-    if (!o.isMesh || !o.visible || skip(o)) return; const m = o.material; if (Array.isArray(m) || !m) return;
+    if (!o.isMesh || !o.visible || skip(o) || o.userData.near) return; const m = o.material; if (Array.isArray(m) || !m) return;
     const screen = m.isMeshBasicMaterial && m.map && !m.transparent && m.toneMapped === false && !o.isSprite;
     if (!(m.isMeshStandardMaterial || screen) || m.userData.noBake || (m.transparent && m.opacity < 0.7) || (o.geometry.type === 'RingGeometry')) return;
     const p = o.geometry.attributes.position.array, idx = o.geometry.index ? o.geometry.index.array : null, n = idx ? idx.length : p.length / 3, uv = o.geometry.attributes.uv ? o.geometry.attributes.uv.array : null, vc = m.vertexColors && o.geometry.attributes.color ? o.geometry.attributes.color.array : null;

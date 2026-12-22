@@ -47,7 +47,9 @@ export const BED = { x0: 0.18, x1: 2.082, z0: 0.695, z1: 2.076, base: 0.322, top
 export const SHELF = { x: 0.521, z: 0.184, w: 0.31, d: 0.146, h: 0.925, mid: 0.697, turn: -57.2 };
 export const CASE = { x0: 0.736, x1: 1.222, z0: 0.045, z1: 0.31, h: 0.83 };
 /* along the left wall after the bed: the dark wardrobe (two doors over two drawers), then the kitchenette's return */
-export const WARDROBE = { x1: 0.612, z0: 2.488, z1: 3.27, h: 1.785 };
+/* (its doors' and drawers' joints, and the very lines of its wood, measured with IMG_4521 to IMG_4527 put straight and laid on one another: they agree to a millimetre; it stands
+   a hand's breadth less than that off the wall) */
+export const WARDROBE = { x0: 0.166, x1: 0.598, z0: 2.5, z1: 3.284, h: 1.785, drawers: [0.119, 0.3525, 0.587] };
 /* the kitchenette in an L (IMG_4523): base cupboards under a black top back along the left wall from the corner
    (`retX` deep, from z `ret`), a cupboard on the corner with its doors on the slant (from `slant[0]` on the return's
    front to `slant[1]` on the end run's), one more along the end wall to `run`; the little dark grey fridge after it,

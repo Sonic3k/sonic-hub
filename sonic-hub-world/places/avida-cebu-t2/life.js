@@ -51,7 +51,7 @@ function packGrey(b, m) {
   }
   tube(b, m.webbing, [at(-0.045, 0.485, -0.02), at(-0.028, 0.53, -0.03), at(0.028, 0.53, -0.03), at(0.045, 0.485, -0.02)], 0.007, { smooth: true, radial: 8 });
   /* a tag, white and orange, on its head */
-  cloth(b, m.tagWhite, (s, t) => at(-0.05 + s * 0.045, 0.49 - t * 0.045, -0.115 - 0.02 * t + 0.006 * Math.sin(s * 4)), 5, 4); cloth(b, m.tagOrange, (s, t) => at(-0.044 + s * 0.03, 0.478 - t * 0.022, -0.119 - 0.02 * t + 0.006 * Math.sin(s * 3 + 0.4)), 4, 3);
+  cloth(b, m.tagWhite, (s, t) => at(-0.05 + s * 0.045, 0.49 - t * 0.045, -0.115 - 0.02 * t + 0.006 * Math.sin(s * 4)), 5, 4, { flip: true }); cloth(b, m.tagOrange, (s, t) => at(-0.044 + s * 0.03, 0.478 - t * 0.022, -0.119 - 0.02 * t + 0.006 * Math.sin(s * 3 + 0.4)), 4, 3, { flip: true });
   b.pop();
   /* the loose ends on the floor */
   const flat = (pts, w = 0.024) => ribbon(b, m.webbing, pts, w, [0, 1, 0.02], { th: 0.0022, step: 0.012 });

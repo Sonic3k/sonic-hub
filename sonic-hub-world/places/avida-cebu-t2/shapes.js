@@ -35,6 +35,13 @@ export function atlasUV(g, r) {
   return g;
 }
 
+/** UVs by where each point stands and which way it looks: paint(x, y, z, k) → [u, v], k the axis (0 x, 1 y, 2 z) it looks along (for a thing whose picture is its own: his wardrobe's wood) */
+export function painted(g, paint) {
+  const p = g.attributes.position, n = g.attributes.normal, uv = new Float32Array(p.count * 2);
+  for (let i = 0; i < p.count; i++) { const a = Math.abs(n.getX(i)), b = Math.abs(n.getY(i)), c = Math.abs(n.getZ(i)), q = paint(p.getX(i), p.getY(i), p.getZ(i), a >= b && a >= c ? 0 : b >= c ? 1 : 2); uv[i * 2] = q[0]; uv[i * 2 + 1] = q[1]; }
+  g.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); return g;
+}
+
 /** hands a geometry to the builder; a material that takes vertex colours (shaded in its hollows) gets white where a
  *  geometry brings none */
 function add(b, mat, g, o) {
@@ -85,7 +92,7 @@ export function rbox(b, mat, x0, y0, z0, x1, y1, z1, r, o = {}) {
   const w = x1 - x0, h = y1 - y0, d = z1 - z0;
   const g = roundedBox(w, h, d, Math.max(1e-4, Math.min(r, w / 2, h / 2, d / 2) - 1e-5), o.seg ?? 2);
   if (o.uv) planarUV(g, o.uv[0], o.uv[1], o.grain, o.uvOff); else if (o.atlas) atlasUV(g, o.atlas);
-  put(g, (x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2, o);
+  put(g, (x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2, o); if (o.paint) painted(g, o.paint);
   if (o.solid && !b.noSolid) b.solid(x0, y0, z0, x1, y1, z1);
   return add(b, mat, g, o);
 }

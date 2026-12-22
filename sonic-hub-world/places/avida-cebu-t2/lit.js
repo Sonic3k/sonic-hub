@@ -14,14 +14,15 @@ import { SPAN, LAID } from './outlook.js';
 /* which lamps burn at an hour, how strongly and of what colour: the lamp of woven shades warm, the round light cold (IMG_2815, IMG_4824); by day
    nothing but the window (IMG_4537 to IMG_4539). `out`: what is outside as those that mirror it see it — its strength, and how much of it each part has
    (data/light/bake.py: MUCH), and how much whiter its low sky and its right side are than the telephone drew them; `glass`: the same for a smooth dark pane, which has the
-   picture itself in it (the camera does not burn out what is dimmed by the glass); `flat`: how far the camera evens out light and dark, about `mid`.
+   picture itself in it (the camera does not burn out what is dimmed by the glass); `flat`: how far the camera evens out light and dark, about `mid`; `sheen`: the colour of what a thing that lies flat mirrors of the window.
    `parts` (the morning): how bright what is outside was in truth, which no picture of it says, a camera that takes the town leaving the sky as dark as that: the land, the sky up to 15° and
    the sky above, each from far left to far right (parted at −45°, −22°, 0°, 22° and 45°), solved from what the walls, the ceiling, the floor and the bed got of each in IMG_4537 to IMG_4539
-   (each part by itself through data/light, then the sum that fits the photographs best: some fifteen hundred places); `hue` their colours, `k` their strength where they are mirrored */
+   (each part by itself through data/light, then the sum that fits the photographs best: some fifteen hundred places); `hue` their colours as light, `seen` the same where they are mirrored (the floor and the table
+   have the blue of the high sky in them), `k` their strength there */
 export const BURN = {
-  sang: { lamps: { sang: [40, 40, 40] }, parts: { of: [[0.016, 0.019, 0.059, 0.099, 0.249, 0.435], [0.079, 0.255, 1.158, 0.45, 0.611, 2.084], [0.126, 0.22, 0.335, 0.707, 1.354, 0.895]], hue: [[1.04, 1, 0.9], [1.01, 1, 0.98], [0.82, 0.99, 1.3]], k: 40 }, glass: [2.6, 2.6, 2.7], flat: 0.12, mid: 1 },
-  chieu: { lamps: { chieu: [43, 43, 45], 'den-may': [3.3, 2.18, 1.16] }, out: [[43, 43, 45], [2, 2.8, 2.8, 2.8, 1, 1]], glass: [2.4, 2.4, 2.4], flat: 0.2, mid: 1 },
-  toi: { lamps: { 'den-may': [3.3, 2.45, 1.55], 'den-tron': [44, 54, 70], 'hanh-lang': [3.6, 2, 0.8], dem: [50, 50, 65] }, out: [[12, 15, 25], [1, 1, 1, 1, 1, 1]], glass: [1.6, 1.6, 1.7], flat: 0.2, mid: 1 },
+  sang: { lamps: { sang: [43.4, 38.5, 32.4] }, parts: { of: [[0.016, 0.019, 0.059, 0.099, 0.249, 0.435], [0.079, 0.255, 1.158, 0.45, 0.611, 2.084], [0.126, 0.22, 0.335, 0.707, 1.354, 0.895]], hue: [[1.04, 1, 0.9], [1.01, 1, 0.98], [0.82, 0.99, 1.3]], seen: [[1.05, 1, 0.9], [1.02, 1, 0.96], [0.62, 1, 1.72]], k: 40 }, sheen: [0.68, 1, 1.42], glass: [2.6, 2.6, 2.7], flat: 0.12, mid: 1 },
+  chieu: { lamps: { chieu: [43, 43, 45], 'den-may': [3.3, 2.18, 1.16] }, out: [[43, 43, 45], [2, 2.8, 2.8, 2.8, 1, 1]], sheen: [0.9, 1, 1.12], glass: [2.4, 2.4, 2.4], flat: 0.2, mid: 1 },
+  toi: { lamps: { 'den-may': [5.7, 4.3, 2.8], 'den-tron': [72, 85, 95], 'hanh-lang': [8, 4.4, 1.7], dem: [60, 62, 80] }, out: [[18, 22, 37], [1, 1, 1, 1, 1, 1]], glass: [1.6, 1.6, 1.7], flat: 0.2, mid: 1 },
 };
 
 /* ── the picture of one lamp's light, read ── */
@@ -82,7 +83,7 @@ vLitB = aLitB;
 #endif
 `;
 const FRAG_HEAD = `
-uniform float uLit, uMirror, uFlat, uMid, uRef; uniform sampler2D tChart, tRoom; uniform highp sampler3D tAirR, tAirG, tAirB; uniform vec3 uAir0, uAirS, uEye0, uBox0, uBox1;
+uniform float uLit, uMirror, uFlat, uMid, uRef; uniform vec3 uSheen; uniform sampler2D tChart, tRoom; uniform highp sampler3D tAirR, tAirG, tAirB; uniform vec3 uAir0, uAirS, uEye0, uBox0, uBox1;
 varying vec3 vRoomP;
 #ifdef LIT_CHART
 varying vec3 vChart;
@@ -150,16 +151,19 @@ if (uLit > 0.5) {
 #endif
   float bright = dot(own, vec3(0.3, 0.5, 0.2)), even = pow(max(dot(vec3(litBy(aR, nG), litBy(aG, nG), litBy(aB, nG)), vec3(0.3, 0.5, 0.2)), 2e-3) / uMid, -uFlat);          // (by the light round about, so that folds and the dark under things keep theirs)
   irradiance = own * even; iblIrradiance = vec3(0.0);
-  vec3 rW = inverseTransformDirection(reflect(-geometryViewDir, normal), viewMatrix);
+  vec3 rW = inverseTransformDirection(reflect(-geometryViewDir, normal), viewMatrix); float sleek = material.roughness;
+#ifdef LIT_DULL                                                                       // (paint with a trace of gloss: along it one sees the window lie in it, from before it nothing: IMG_4538 beside IMG_4532)
+  sleek = mix(sleek, LIT_DULL, smoothstep(0.35, 0.8, dot(normal, geometryViewDir)));
+#endif
 #ifndef LIT_LOW
-  rW = normalize(mix(rW, nW, material.roughness * material.roughness));
+  rW = normalize(mix(rW, nW, sleek * sleek));
 #endif
   float seen = clamp(bright / uRef, 0.0, 1.1);                                        // (in a dark corner there is less to mirror than in the middle)
-  radiance = mirrored(vRoomP, rW, material.roughness);
+  radiance = mirrored(vRoomP, rW, sleek);
 #ifdef LIT_LOW                                                                        // (what a dull floor mirrors is drawn out towards one: it looks lower than a mirror would)
   radiance = mix(radiance, mirrored(vRoomP, normalize(rW - nW * dot(rW, nW) * LIT_LOW), material.roughness), 0.5);
 #endif
-  radiance *= uMirror * LIT_SHINE * seen * even;
+  radiance *= uMirror * LIT_SHINE * seen * even * mix(vec3(1.0), uSheen, smoothstep(0.5, 0.9, nG.y) * smoothstep(0.0, 0.35, -rW.z));          // (what lies flat has the sky in it, and by day that is blue: IMG_4538, IMG_4539)
 #ifdef LIT_GLASS
   { vec4 w = windowIn(vRoomP, inverseTransformDirection(reflect(-geometryViewDir, normal), viewMatrix)); radiance = mix(radiance, w.rgb, w.w); }
 #endif
@@ -167,21 +171,21 @@ if (uLit > 0.5) {
 `;
 const CH = THREE.ShaderChunk;
 /* how light becomes a picture: as his telephone did it, read off the walls, the ceiling and the bed in IMG_4538 and IMG_4539 beside the light worked out for them — no hard
-   fall into black at the dark end (what is black in the room keeps its shape), the colour of a dim thing kept, a long soft end where it is bright, over all of it the faint veil a lens lays on a picture with a window in it */
-const FILM = 'vec3 CustomToneMapping( vec3 color ) { color *= toneMappingExposure; vec3 x = color * ( 2.25 * pow( max( dot( color, vec3( 0.3, 0.5, 0.2 ) ), 1e-6 ), 0.3 ) ); return clamp( x / ( 1.0 + 0.8 * x ) + 0.0013, 0.0, 1.0 ); }';
+   fall into black at the dark end (what is black in the room keeps its shape), the colour of a dim thing kept, a long soft end where it is bright, over all of it the faint veil a lens lays on a picture with a window in it, and a trace of its grain (which also hides the steps between one grey and the next on a wide wall) */
+const FILM = 'vec3 CustomToneMapping( vec3 color ) { color *= toneMappingExposure; vec3 x = color * ( 2.25 * pow( max( dot( color, vec3( 0.3, 0.5, 0.2 ) ), 1e-6 ), 0.3 ) ); x = x / ( 1.0 + 0.8 * x ) + 0.002; float n = fract( sin( dot( gl_FragCoord.xy, vec2( 12.9898, 78.233 ) ) ) * 43758.5453 ) - 0.5; return clamp( x * ( 1.0 + 0.034 * n ) + 0.0006 * n, 0.0, 1.0 ); }';
 /** three's own lighting, only where the room's is not there yet */
 const BEGIN = (() => { const s = CH.lights_fragment_begin, a = s.indexOf('#if ( NUM_POINT_LIGHTS > 0 )'), b = s.indexOf('#if defined( RE_IndirectDiffuse )'); if (a < 0 || b < 0) return null; return s.slice(0, a) + 'if (uLit < 0.5) {\n' + s.slice(a, b) + '}\n' + s.slice(b); })();
 
 export function createLight(scene, renderer, at) {
   if (!CH.tonemapping_pars_fragment.includes(FILM)) CH.tonemapping_pars_fragment = CH.tonemapping_pars_fragment.replace(/vec3 CustomToneMapping\s*\(\s*vec3 color\s*\)\s*\{[^}]*\}/, FILM);
   const plainFilm = renderer.toneMapping;
-  const U = { uLit: { value: 0 }, uMirror: { value: 0 }, uFlat: { value: 0 }, uMid: { value: 1 }, uRef: { value: 1 }, uHour: { value: new THREE.Vector3(1, 0, 0) }, tChart: { value: null }, tRoom: { value: null }, tView: { value: null }, uView: { value: new THREE.Vector3() }, uWin: { value: new THREE.Vector4(WIN.x0 + 0.056, WIN.x1 - WIN.frame, WIN.y0 + WIN.frame, WIN.y1 - 0.035) }, uBars: { value: new THREE.Vector4(WIN.mid - 0.0165, WIN.transom, 0.036, 0.0445) }, tAirR: { value: null }, tAirG: { value: null }, tAirB: { value: null }, uAir0: { value: new THREE.Vector3() }, uAirS: { value: new THREE.Vector3() }, uEye0: { value: new THREE.Vector3(1.85, 1.3, 2.7) }, uBox0: { value: new THREE.Vector3(LEFT, 0, 0) }, uBox1: { value: new THREE.Vector3(W, H, DK) } };
+  const U = { uLit: { value: 0 }, uMirror: { value: 0 }, uFlat: { value: 0 }, uMid: { value: 1 }, uRef: { value: 1 }, uSheen: { value: new THREE.Vector3(1, 1, 1) }, uHour: { value: new THREE.Vector3(1, 0, 0) }, tChart: { value: null }, tRoom: { value: null }, tView: { value: null }, uView: { value: new THREE.Vector3() }, uWin: { value: new THREE.Vector4(WIN.x0 + 0.056, WIN.x1 - WIN.frame, WIN.y0 + WIN.frame, WIN.y1 - 0.035) }, uBars: { value: new THREE.Vector4(WIN.mid - 0.0165, WIN.transom, 0.036, 0.0445) }, tAirR: { value: null }, tAirG: { value: null }, tAirB: { value: null }, uAir0: { value: new THREE.Vector3() }, uAirS: { value: new THREE.Vector3() }, uEye0: { value: new THREE.Vector3(1.85, 1.3, 2.7) }, uBox0: { value: new THREE.Vector3(LEFT, 0, 0) }, uBox1: { value: new THREE.Vector3(W, H, DK) } };
   let info = null, opened = null, gone = false, air = null, chart = null, mirror = null, cube = null, hour = null, laid = null, by = null; const layers = {}, sums = {}, cloths = [], made = [], olds = new Map();
   const layer = n => layers[n] || (layers[n] = pixels(at(`light-${n}.webp`)));
 
   /** a material taught the room's light. kind: '' (the air's alone), 'chart', 'fine' (the top of the sheet), 'cloth', 'back' (cloth light comes through) */
   function teach(m, kind, flip, open) {
-    const own = m.onBeforeCompile !== THREE.Material.prototype.onBeforeCompile ? m.onBeforeCompile : null, shine = m.userData.shine ?? 1, through = m.userData.through ?? 0.12, glass = !!m.userData.glass, defs = `#define LIT_SHINE ${(+shine).toFixed(4)}\n` + (glass ? '#define LIT_GLASS\n' : '') + (m.userData.low ? `#define LIT_LOW ${(+m.userData.low).toFixed(3)}\n` : '') + (open ? '#define LIT_OPEN\n' : '') + (kind === 'chart' || kind === 'fine' ? '#define LIT_CHART\n' + (kind === 'fine' ? '#define LIT_FINE\n' : '') : kind ? '#define LIT_CLOTH\n' : '') + (kind === 'back' ? `#define LIT_BACK ${(+through).toFixed(4)}\n#define LIT_FRONT ${flip ? 'false' : 'true'}\n` : '');
+    const own = m.onBeforeCompile !== THREE.Material.prototype.onBeforeCompile ? m.onBeforeCompile : null, shine = m.userData.shine ?? 1, through = m.userData.through ?? 0.12, glass = !!m.userData.glass, defs = `#define LIT_SHINE ${(+shine).toFixed(4)}\n` + (glass ? '#define LIT_GLASS\n' : '') + (m.userData.low ? `#define LIT_LOW ${(+m.userData.low).toFixed(3)}\n` : '') + (m.userData.dull ? `#define LIT_DULL ${(+m.userData.dull).toFixed(3)}\n` : '') + (open ? '#define LIT_OPEN\n' : '') + (kind === 'chart' || kind === 'fine' ? '#define LIT_CHART\n' + (kind === 'fine' ? '#define LIT_FINE\n' : '') : kind ? '#define LIT_CLOTH\n' : '') + (kind === 'back' ? `#define LIT_BACK ${(+through).toFixed(4)}\n#define LIT_FRONT ${flip ? 'false' : 'true'}\n` : '');
     m.onBeforeCompile = (s, r) => {
       if (own) own.call(m, s, r);
       if (/#define TOON/.test(s.fragmentShader) || !/USE_ENVMAP|ENVMAP|envmap_physical/.test(s.fragmentShader)) return;          // (the animated look draws the same things its own way)
@@ -189,27 +193,28 @@ export function createLight(scene, renderer, at) {
       s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\n' + defs + VERT_HEAD).replace('#include <project_vertex>', '#include <project_vertex>\n' + VERT_BODY);
       s.fragmentShader = s.fragmentShader.replace('#include <clipping_planes_pars_fragment>', '#include <clipping_planes_pars_fragment>\n' + defs + FRAG_HEAD).replace('#include <lights_fragment_begin>', BEGIN).replace('#include <lights_fragment_maps>', 'if (uLit < 0.5) {\n' + CH.lights_fragment_maps + '\n}\n' + FRAG_LIT);
     };
-    m.customProgramCacheKey = () => `lit ${kind}${flip ? 1 : 0} ${shine} ${through} ${glass ? 1 : 0}${open ? 1 : 0} ${m.userData.low || 0}`; m.needsUpdate = true; return m;
+    m.customProgramCacheKey = () => `lit ${kind}${flip ? 1 : 0} ${shine} ${through} ${glass ? 1 : 0}${open ? 1 : 0} ${m.userData.low || 0} ${m.userData.dull || 0}`; m.needsUpdate = true; return m;
   }
 
+  /** (`near`: a skin that bends away from a flat part by no more than that, and has its light) */
   /** where the flat parts of a mesh lie in the charts' picture: for each point its place there and 1, for what lies on no chart 0. A
       triangle lies on the chart of its plane that it shares the most of */
-  function chartsOf(g) {
+  function chartsOf(g, near) {
     const C = info.charts, [W, H] = [info.size[0], info.vol.y], p = g.attributes.position.array, n = g.attributes.normal.array, ix = g.index.array, N = p.length / 3, a = new Float32Array(N * 3), of = new Int16Array(N).fill(-1); let any = false;
     if (!by) { by = [[], [], [], [], [], [], []]; C.forEach((c, k) => { if (k === info.fine) return; const ax = [9, 10, 11].findIndex(i => Math.abs(c[i]) > 0.99999); by[ax < 0 ? 6 : ax * 2 + (c[9 + ax] < 0 ? 1 : 0)].push(k); }); }
-    const U3 = [0, 0, 0], V3 = [0, 0, 0];
-    for (let k = 0; k < ix.length; k += 3) {
+    const sum = near ? new Map() : null; let only = -1;                                       // (a skin lies on one chart, the one it shares the most of: found in a first round)
+    for (let turn = near ? 0 : 1; turn < 2; turn++) { if (turn && near) { let m = 0; for (const [q, v] of sum) if (v > m) { m = v; only = q; } if (only < 0) return null; } for (let k = 0; k < ix.length; k += 3) {
       const i0 = ix[k], i1 = ix[k + 1], i2 = ix[k + 2], nx = n[i0 * 3], ny = n[i0 * 3 + 1], nz = n[i0 * 3 + 2];
-      if (nx * n[i1 * 3] + ny * n[i1 * 3 + 1] + nz * n[i1 * 3 + 2] < 0.9998 || nx * n[i2 * 3] + ny * n[i2 * 3 + 1] + nz * n[i2 * 3 + 2] < 0.9998) continue;
-      const ax = Math.abs(nx) > 0.9999 ? 0 : Math.abs(ny) > 0.9999 ? 1 : Math.abs(nz) > 0.9999 ? 2 : -1, list = ax < 0 ? by[6] : by[ax * 2 + ((ax === 0 ? nx : ax === 1 ? ny : nz) < 0 ? 1 : 0)]; let best = -1, most = 0;
+      if (!near && nx * n[i1 * 3] + ny * n[i1 * 3 + 1] + nz * n[i1 * 3 + 2] < 0.9998 || nx * n[i2 * 3] + ny * n[i2 * 3 + 1] + nz * n[i2 * 3 + 2] < 0.9998) continue;
+      const sure = near ? 0.9 : 0.9999, ax = Math.abs(nx) > sure ? 0 : Math.abs(ny) > sure ? 1 : Math.abs(nz) > sure ? 2 : -1, list = ax < 0 ? by[6] : by[ax * 2 + ((ax === 0 ? nx : ax === 1 ? ny : nz) < 0 ? 1 : 0)]; let best = -1, most = 0;
       for (const q of list) {
-        const c = C[q]; if (ax < 0 && c[9] * nx + c[10] * ny + c[11] * nz < 0.9998) continue; if (Math.abs(c[9] * p[i0 * 3] + c[10] * p[i0 * 3 + 1] + c[11] * p[i0 * 3 + 2] - c[12]) > 0.0024) continue;
+        if (only >= 0 && q !== only) continue; const c = C[q]; if (ax < 0 && c[9] * nx + c[10] * ny + c[11] * nz < 0.9998) continue; if (Math.abs(c[9] * p[i0 * 3] + c[10] * p[i0 * 3 + 1] + c[11] * p[i0 * 3 + 2] - c[12]) > (near || 0.0024)) continue;
         let u0 = 1e9, u1 = -1e9, v0 = 1e9, v1 = -1e9; for (const i of [i0, i1, i2]) { const x = p[i * 3] - c[0], y = p[i * 3 + 1] - c[1], z = p[i * 3 + 2] - c[2], u = x * c[3] + y * c[4] + z * c[5], v = x * c[6] + y * c[7] + z * c[8]; if (u < u0) u0 = u; if (u > u1) u1 = u; if (v < v0) v0 = v; if (v > v1) v1 = v; }
-        const w = Math.min(u1, (c[17] - 1) * c[13] + 0.03) - Math.max(u0, -0.03), h = Math.min(v1, (c[18] - 1) * c[14] + 0.03) - Math.max(v0, -0.03); if (w > 0 && h > 0 && w * h > most) { most = w * h; best = q; }
+        const w = Math.min(u1, (c[17] - 1) * c[13] + 0.03) - Math.max(u0, -0.03), h = Math.min(v1, (c[18] - 1) * c[14] + 0.03) - Math.max(v0, -0.03); if (w > 0 && h > 0 && !turn) sum.set(q, (sum.get(q) || 0) + w * h); if (w > 0 && h > 0 && w * h > most) { most = w * h; best = q; }
       }
-      if (best < 0) continue; if (of[i0] >= 0 && of[i0] !== best || of[i1] >= 0 && of[i1] !== best || of[i2] >= 0 && of[i2] !== best) continue;
+      if (best < 0 || !turn) continue; if (of[i0] >= 0 && of[i0] !== best || of[i1] >= 0 && of[i1] !== best || of[i2] >= 0 && of[i2] !== best) continue;
       const c = C[best]; any = true; for (const i of [i0, i1, i2]) { of[i] = best; const x = p[i * 3] - c[0], y = p[i * 3 + 1] - c[1], z = p[i * 3 + 2] - c[2]; a[i * 3] = (c[15] + 0.5 + (x * c[3] + y * c[4] + z * c[5]) / c[13]) / W; a[i * 3 + 1] = (c[16] + 0.5 + (x * c[6] + y * c[7] + z * c[8]) / c[14]) / H; a[i * 3 + 2] = 1; }
-    }
+    } }
     if (!any) return null;
     /* the rounded edge next to a flat part shares some of its points: the others are laid on the same chart's plane, marked as not on it */
     for (let k = 0; k < ix.length; k += 3) { const q = Math.max(of[ix[k]], of[ix[k + 1]], of[ix[k + 2]]); if (q < 0) continue; const c = C[q]; for (const i of [ix[k], ix[k + 1], ix[k + 2]]) if (of[i] < 0 && !a[i * 3]) { const x = p[i * 3] - c[0], y = p[i * 3 + 1] - c[1], z = p[i * 3 + 2] - c[2]; a[i * 3] = (c[15] + 0.5 + (x * c[3] + y * c[4] + z * c[5]) / c[13]) / W; a[i * 3 + 1] = (c[16] + 0.5 + (x * c[6] + y * c[7] + z * c[8]) / c[14]) / H; } }
@@ -229,7 +234,7 @@ export function createLight(scene, renderer, at) {
       much of the light in the air comes to it) */
   function pieces(roots) {
     const out = []; for (const r of roots) r.traverse(o => {
-      const g = o.geometry, m = o.material; if (!o.isMesh || !m || !m.isMeshStandardMaterial || !g.index || o.isInstancedMesh || o.userData.sheet || m.userData.lamp || m.transparent || m.userData.noBake || o.name === 'washing' || (o.parent && o.parent.name === 'hanger')) return;
+      const g = o.geometry, m = o.material; if (!o.isMesh || !m || !m.isMeshStandardMaterial || !g.index || o.isInstancedMesh || o.userData.sheet || o.userData.near || m.userData.lamp || m.transparent || m.userData.noBake || o.name === 'washing' || (o.parent && o.parent.name === 'hanger')) return;
       const p = g.attributes.position.array, n = p.length / 3; out.push([o, `${o.parent ? o.parent.name : ''}|${m.name || `${m.roughness}/${m.metalness}`}|${n}|${[0, 1, 2, p.length - 3, p.length - 2, p.length - 1].map(i => Math.round(p[i] * 1000)).join(' ')}`]);
     }); return out;
   }
@@ -245,7 +250,7 @@ export function createLight(scene, renderer, at) {
       if (!o.isMesh || !o.material || !o.material.isMeshStandardMaterial) return; let kind = ''; const g = o.geometry, S = o.userData.sheet && info.sheets[o.userData.sheet];
       if (S && o.userData.fine) { kind = 'fine'; g.setAttribute('aChart', new THREE.BufferAttribute(onSheet(g), 3)); g.setAttribute('aRim', new THREE.BufferAttribute(rimOf(g, S[2], S[3]), 1)); g.setAttribute('aLit', new THREE.BufferAttribute(new Float32Array((S[2] + 1) * (S[3] + 1) * 3), 3)); cloths.push([S, g]); }
       else if (S) { kind = S[4] ? 'back' : 'cloth'; const n = (S[2] + 1) * (S[3] + 1); g.setAttribute('aLit', new THREE.BufferAttribute(new Float32Array(n * 3), 3)); if (S[4]) g.setAttribute('aLitB', new THREE.BufferAttribute(new Float32Array(n * 3), 3)); cloths.push([S, g]); }
-      else if (!o.isInstancedMesh && g.index && !o.material.userData.lamp && !o.material.transparent && !(o.parent && o.parent.name === 'hanger')) { const c = chartsOf(g); if (c) { g.setAttribute('aChart', new THREE.BufferAttribute(c, 3)); kind = 'chart'; } }
+      else if (!o.isInstancedMesh && g.index && !o.material.userData.lamp && !o.material.transparent && !(o.parent && o.parent.name === 'hanger')) { const c = chartsOf(g, o.userData.near); if (c) { g.setAttribute('aChart', new THREE.BufferAttribute(c, 3)); kind = 'chart'; } }
       const at0 = open.get(o); if (at0 !== undefined) { const N = opened.length / 3, n = g.attributes.position.count, a = new Uint8Array(n * 4); for (let i = 0; i < n; i++) { a[i * 4] = opened[at0 + i]; a[i * 4 + 1] = opened[N + at0 + i]; a[i * 4 + 2] = opened[2 * N + at0 + i]; } g.setAttribute('aOpen', new THREE.BufferAttribute(a, 4, true)); }
       laid.push([o, o.material, get(o.material, kind, false, at0 !== undefined)]);
     });
@@ -263,7 +268,7 @@ export function createLight(scene, renderer, at) {
     const B = BURN[id], names = Object.keys(B.lamps), [tones, ...px] = await Promise.all([layer('colour'), ...names.map(layer)]); if (gone) return null; const [W, H] = info.size, V = info.vol, [nx, ny, nz] = V.n, y1 = V.y, out = new Float32Array(W * y1 * 3), R = new Float32Array(nx * ny * nz * 4), G = new Float32Array(R.length), Bl = new Float32Array(R.length), t = new Float32Array(256), of = (n, st) => Math.ceil((n - 1) / st) + 1;
     for (let L = 0; L < names.length; L++) {
       await breath(); if (gone) return null; const n = names[L], p = px[L], k = B.lamps[n], S = Object.values(info.sheets); let at0 = 0;
-      let lo2 = 0, hi2 = 0; const read = i => { let lo, hi; [lo, hi, lo2, hi2] = info.range[n][i]; for (let b = 0; b < 256; b++) t[b] = Math.pow(2, lo + (hi - lo) * b / 255); };
+      let lo2 = 0, hi2 = 0; const read = i => { let lo, hi; [lo, hi, lo2, hi2] = info.range[n][i]; const m = Math.sqrt(-lo) / (Math.sqrt(-lo) + Math.sqrt(hi)); for (let b = 0; b < 256; b++) { const q = b / 255; t[b] = Math.pow(2, q < m ? lo * Math.pow(1 - q / m, 1.25) : hi * Math.pow((q - m) / (1 - m), 1.25)); } };          // (its steps are finest round 1: data/light/pack.py: byte)
       /* a piece w × h at x0, y0, with the `e` texels round it (which the card mixes in at its edge): the light of the four grid points round it, mixed, and how much brighter or darker it is there */
       const take = (x0, y0, w, h2, st, e) => {
         const gw = of(w, st), gh = of(h2, st), q = broad(tones, n, at0, gw * gh, k, lo2, hi2), row = new Float32Array(gw * 3), I = new Int16Array(w + 2 * e), F = new Float32Array(w + 2 * e); at0 += gw * gh;
@@ -291,7 +296,7 @@ export function createLight(scene, renderer, at) {
 
   /* the hour's sums put on the card */
   function show(s, id) {
-    U.uFlat.value = BURN[id].flat; U.uMid.value = BURN[id].mid; U.uHour.value.set(id === 'sang' ? 1 : 0, id === 'chieu' ? 1 : 0, id === 'toi' ? 1 : 0);
+    U.uFlat.value = BURN[id].flat; U.uMid.value = BURN[id].mid; U.uSheen.value.set(...(BURN[id].sheen || [1, 1, 1])); U.uHour.value.set(id === 'sang' ? 1 : 0, id === 'chieu' ? 1 : 0, id === 'toi' ? 1 : 0);
     const [W] = info.size, V = info.vol, [nx, ny, nz] = V.n;
     if (!chart) {
       chart = new THREE.DataTexture(s.chart, W, V.y, THREE.RGBAFormat, THREE.HalfFloatType); chart.minFilter = chart.magFilter = THREE.LinearFilter; chart.generateMipmaps = false; chart.flipY = false; U.tChart.value = chart;

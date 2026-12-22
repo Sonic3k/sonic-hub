@@ -7,7 +7,8 @@ measurement, the sheets, the towel, the curtains and his washing made of cloth t
 window put together from his own pictures and films, and the light of the room worked out from its window and its lamps;
 and, the same day, the kitchenette's end, the corridor and the lamp once more, from IMG_4523 and IMG_4824 together; and,
 that day again, the whole room a third time, its cameras all solved at once, after which everything in it was moved to where
-the pictures now put it, and what stands by the window and on the desk was remade from close by.
+the pictures now put it, and what stands by the window and on the desk was remade from close by; and last the wardrobe, the floor, the colours of everything
+and the way it shines, from seven pictures laid beside the room drawn from their own cameras, material by material.
 Numbers are **metres in the room's own frame**: x to the right as one faces the window (0 is where the left wall was first thought
 to be; it stands at 0.13), z from the window wall into the room, y up from the floor (`plan.js`). The window looks out at 22.4° on the compass; `view.json` (`frame`)
 carries the room to the Cebu world and back.
@@ -72,6 +73,17 @@ Nothing was measured in the flat. The numbers come from ten of his pictures (IMG
 7. **The lamp.** Its six shades, the ends of its arms and its rose were found in IMG_4538, IMG_4539, IMG_4526, IMG_4527 and
    IMG_4824 and solved together: each shade to 2 px in all five. The bars, seen from right below in IMG_4824, laid on their
    plane and turned by a third and two thirds, fall on one another: one shape, three times.
+8. **Flat things, put straight.** With its camera known, a flat part of the room can be taken out of a picture as if seen square on.
+   The wardrobe's front came so out of five pictures, its side out of two, the floor out of five; laid on one another by the lines of
+   the wood they agree to half a millimetre (the middle place of each). That put the wardrobe's joints right by 3 cm, showed that it
+   stands not quite 4 cm off the wall, and that its left door hangs a finger's breadth proud at its upper corner: from the window the
+   split between the doors is a black wedge, from the corridor there is none. Its wood in the room is its own
+   (`data/wood/wardrobe.py`).
+9. **Colours, and how things shine.** Seven of the pictures (IMG_4521, 4523, 4526 and 4527 of the first evening, IMG_4537, 4538 and 4539
+   of the 22nd) were laid beside the room drawn from their own cameras in their own light, and each material's colour set to what the
+   seven ask for together, each picture's exposure and tint of white found at the same time: the morning alone had made everything too
+   grey, the evening alone too yellow. How much a wall shines came from what of the window lies in it: hardly anything as one stands
+   before it, a broad pale streak as one looks along it.
 
 The room's edges hold to a centimetre or two, the furniture to two or three, the small things to about five. The floor comes out up to
 2 cm uneven from one end of the room to the other: that much the cameras still lean.
@@ -97,8 +109,8 @@ The room's edges hold to a centimetre or two, the furniture to two or three, the
   under it; its foot in channels 7 cm wide; the fitted sheet's hem loose there, down over the base by the near corner, standing two or three
   centimetres clear of it farther on [IMG_4526, IMG_4538, IMG_4539];
   between it and the wardrobe the second folding chair, folded, on its feet and leaning on the wardrobe's side: a leg, a
-  strip of its back and of its seat look out past the wardrobe, before the bed [IMG_4527, IMG_4539]; the wardrobe, 0.48
-  m deep, from 2.49 to 3.27 m, 1.79 m high [IMG_4521, IMG_4523, IMG_4527]; the kitchenette's return from there to the
+  strip of its back and of its seat look out past the wardrobe, before the bed [IMG_4527, IMG_4539]; the wardrobe, 0.43
+  m deep and 3.5 cm off the wall, from 2.5 to 3.28 m, 1.79 m high, its doors down to 0.587 m over two drawers, its sides down to the floor and the plinth between them set back [IMG_4521 to IMG_4527]; the kitchenette's return from there to the
   corner, 0.61 m deep [IMG_4523], at its end the black table leaf: it hung down the evening he came [IMG_4523, IMG_4527] and stood
   up, a table 0.56 m out from the counter, its outer edge hanging a little, on the morning of 22/11 [IMG_4539] — so it is up by day and towards evening,
   and hangs at night. The beam along the wall's head, its end showing as a box over the column [IMG_4527, IMG_4539].
@@ -119,15 +131,16 @@ The room's edges hold to a centimetre or two, the furniture to two or three, the
   then the fridge (1.69–2.15 m, a round magnet on its door) and the corridor. Wall cupboards over both runs from 1.51 to 2.16 m, the
   microwave on an open shelf over the fridge, over them the wall itself with a sprinkler on it, the slim hood on the return, the
   cupboard over it a little higher and prouder; under it a flat black cooker with the rice cooker standing on it.
-- **The corridor** [IMG_4523]: at its end the door out, cream, four panels, four hinges on its right, a lever and a deadbolt; the evening
+- **The corridor** [IMG_4523]: at its end the door out, cream, its four panels pressed into it so shallow that they hardly show, four hinges on its right, a lever and a deadbolt; the evening
   he came it stood some 20° ajar, the orange light of the house's corridor in the gap — so it stands at night here, and is shut
-  by day; on the right wall before it the door phone; on the floor by the left wall a braided mat; a sprinkler under the ceiling.
+  by day; on the right wall before it the door phone; on the floor by the left wall a mat braided of pale and brown strips, dark and light by turns at its ends; a sprinkler under the ceiling.
 - **The lights** [IMG_4521, IMG_4824]: the lamp of six woven shades at (1.64, 1.47): three flat bars bent in an S, each butted against
   the side of the next so that they make a triangle under the rose, three rods down to its corners; each bar carries one shade
   and sends out a shorter arm, hooked round, with another; one shade has lost its glass. It hangs a little crooked, the side by the bed higher.
   A round light at (1.65, 4.18) by the kitchenette: a square of bent glass under a white pan, held by clips, its bulb to one side; the smoke
   alarm at (1.64, 3.36) between the two.
-- **The floor** [IMG_4537 to IMG_4539]: pale boards with a fine grain, laid across the room; a brown scrape on
+- **The floor** [IMG_4521 to IMG_4527, IMG_4537 to IMG_4539]: golden boards with a grain as fine as linen, 18.5 cm wide and 94 cm long, laid across the room, each row half a board on
+  from the last. How much lighter or darker each board is than the rest is read off five of the pictures, for the 34 boards they show (`data/wood/boards.py`); the others are GUESSED; a brown scrape on
   them, 17 cm long, at (1.54, 3.84) [IMG_4523, IMG_4526, IMG_4539].
 - **What lay about** — each from the picture that shows it, so the room holds at once things of different days (from
   the evening he came to the week he left): on the counters the dish rack, the knife block, a green board, the kettle,
@@ -174,11 +187,12 @@ photographs: how much light each part of the view gives was solved from what the
 IMG_4537, IMG_4538 and IMG_4539. Those three were taken within minutes, and in the first, where the window is large in the
 picture, the telephone has the room half as light as in the other two: so does the page's camera, by day. The round light is cold white, the lamp of woven shades warm [IMG_2815, IMG_4824].
 
-The colours were taken the same way: the room drawn from the cameras of IMG_4537, IMG_4538 and IMG_4539, each thing's own part of the picture found by the
-computer, and its mean colour there laid beside the mean colour of the same part of the photograph. The walls' paint, the ceiling, the floor, the curtains, the
-sheets, the bed's base, the little shelf, the suitcase and the wardrobe were corrected until they agreed (the walls' red to green now 1.08 beside the photographs' 1.09, their blue to green
-0.9 beside 0.87); so was the way light becomes a picture (`lit.js`: `FILM`), which had let everything black in the room fall into one black. What the window shows from deep in the
-room is as light and pale as it is in those pictures, and turns clearer as one walks up to it.
+The colours were taken the same way (9, above): the room drawn from the cameras of seven pictures, each thing's own part of the picture found by the
+computer, and its mean colour there laid beside the mean colour of the same part of the photograph; so was the way light becomes a picture (`lit.js`: `FILM`),
+which had let everything black in the room fall into one black. How much light goes on from wall to wall was tried against them too: five of the seven ask for
+the share worked out, to a fifth, two for less (0.7 and 0.5 of it). What the window shows from deep in the room is as light and pale as it is in those pictures, and turns clearer as one
+walks up to it. Where the window is not in the picture at all the page's camera lets in some more light by day, as his telephone did. The lamps of the evening are
+set between what IMG_4521 to IMG_4527 ask for and what IMG_4824 does, by eye: the telephone balanced each of those pictures for itself.
 
 ## What is seen from the window
 

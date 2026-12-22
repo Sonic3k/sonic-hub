@@ -10,7 +10,8 @@ It is kept apart, in light-colour.webp, at every twelfth texel of a chart (`step
 of its ways), layer after layer, piece after piece, row after row: how red (the red byte) and how blue (the green one) it is beside its brightness, as logarithms
 from `tone`'s [lo, hi, lo, hi], and its brightness (the blue byte), as a logarithm from [lo2, hi2]. The layer's picture has, in grey, how much brighter or darker each texel
 is than those points round it say, as a logarithm from [lo, hi]: light.json's `range` has [lo, hi, lo2, hi2] for each layer and each piece (the charts, the
-sheets, the air, in the order they are listed). A byte `b` stands for 2^(lo + (hi − lo) · b / 255).
+sheets, the air, in the order they are listed). A byte stands for 2^r, r between lo and hi and 0 — as light as what is round it, which most of a wall is — somewhere
+between them, its steps finest there (`byte`; lit.js: read).
 
 open.bin: the page lights a chair or a cup by the grid in the air, which knows nothing of what is nearer than its points lie apart. For every point of every such
 thing (`things`: its name in lit.js: pieces, and the first of its points) it has a byte for each hour, b: 2 (b / 255)² times as much light as the grid says comes to it. The three
@@ -36,6 +37,11 @@ def calm(e, ok, rounds=3, sr=.16):
             M = np.float32([[1, 0, dx * s], [0, 1, dy * s]]); sz = (e.shape[1], e.shape[0]); mv = lambda a: cv2.warpAffine(a, M, sz, flags=cv2.INTER_NEAREST, borderMode=cv2.BORDER_CONSTANT); q, ql, qw = mv(e), mv(l), mv(w0); r = g * qw * np.exp(-((ql - l) / sr) ** 2); S += q * r[..., None]; Wt += r
         e = np.where(Wt[..., None] > 0, S / np.maximum(Wt, 1e-9)[..., None], e)
     return e
+
+
+def byte(r, lo, hi):
+    """[lo, hi] on 0…1, its steps finest round 0 and coarse where it is dark or glaring: steps of a hundredth part on a bare wall would be seen"""
+    m = np.sqrt(-lo) / (np.sqrt(-lo) + np.sqrt(hi)); return np.where(r < 0, m * (1 - (np.clip(r, lo, 0) / lo) ** .8), m + (1 - m) * (np.clip(r, 0, hi) / hi) ** .8)
 
 
 def still(e, ok):
@@ -80,8 +86,8 @@ for L, name in enumerate(LAYERS):
         B_ = [broad(q, ok, step) for q, ok, _, _ in parts]; lo2, hi2 = min(b[..., 0].min() for b in B_), max(b[..., 0].max() for b in B_); hi2 = max(hi2, lo2 + .1); R_ = []
         for (q, ok, _, _), b in zip(parts, B_):
             b[..., 0] = lo2 + np.round((b[..., 0] - lo2) / (hi2 - lo2) * 255) / 255 * (hi2 - lo2); (j0, j1, f), (i0, i1, g) = [between(n, step) for n in q.shape[:2]]; m = 2 ** b[..., 0]; m = m[j0] * (1 - f)[:, None] + m[j1] * f[:, None]; R_.append(np.clip(np.log2(np.maximum(lum(q), 1e-12) / (m[:, i0] * (1 - g) + m[:, i1] * g)), -7, 4)); put_nodes(b, lo2, hi2)
-        v = np.concatenate([r[ok] for r, (_, ok, _, _) in zip(R_, parts)]) if any(ok.any() for _, ok, _, _ in parts) else np.zeros(1); lo, hi = np.percentile(v, .02), np.percentile(v, 99.98); hi = max(hi, lo + .1); ranges.append([round(float(t), 4) for t in (lo, hi, lo2, hi2)])
-        for r, (q, ok, x, y) in zip(R_, parts): h, w = r.shape; im[y:y + h, x:x + w] = grow(np.clip((r - lo) / (hi - lo), 0, 1), ok)[..., None]; have[y:y + h, x:x + w] = True
+        v = np.concatenate([r[ok] for r, (_, ok, _, _) in zip(R_, parts)]) if any(ok.any() for _, ok, _, _ in parts) else np.zeros(1); lo, hi = np.percentile(v, .02), np.percentile(v, 99.98); lo, hi = min(max(round(float(lo), 4), -5.), -.05), max(round(float(hi), 4), .05); ranges.append([lo, hi, *(round(float(t), 4) for t in (lo2, hi2))])
+        for r, (q, ok, x, y) in zip(R_, parts): h, w = r.shape; im[y:y + h, x:x + w] = grow(byte(r, lo, hi), ok)[..., None]; have[y:y + h, x:x + w] = True
 
     def put_nodes(b, lo2, hi2): hues.append(np.concatenate([b[..., 1:], ((b[..., 0] - lo2) / (hi2 - lo2))[..., None]], -1).reshape(-1, 3))
     for i, ((o, w, h), c) in enumerate(zip(at, ch)):                                      # (the last is the top of the fitted sheet: its creases are not grain)
@@ -92,8 +98,9 @@ for L, name in enumerate(LAYERS):
         for f in range(2 if both(n) else 1):                                          # (cloth that is pressed on something, or tucked into it, takes the light of what is free beside it)
             qD, qG = [k[o + f:o + 2 * c:2].reshape(nv + 1, nu + 1, 3) for k in (eD, eG)]; b = bad[o + f:o + 2 * c:2].reshape(nv + 1, nu + 1); ok = oks[n].reshape(nv + 1, nu + 1) & (b >= 0) & (b <= .45); ok = ok if ok.any() else oks[n].reshape(nv + 1, nu + 1); e = calm(qD, ok, 1, .16) + calm(still(qG, ok), ok, 2, .4)
             if n.startswith('wash'): w = ok.astype(np.float32); e = cv2.GaussianBlur(e * w[..., None], (0, 0), 1.6) / np.maximum(cv2.GaussianBlur(w, (0, 0), 1.6), 1e-3)[..., None]          # (it sways: no sharp shadows on it)
-            if n.startswith('curtain'):                                                 # (its folds are not shut as tight as its points say: in IMG_4537 the deepest is a third as bright as what is round it, and goes over into it softly)
-                w = ok.astype(np.float32); round_ = lambda sx, sy: cv2.GaussianBlur(e * w[..., None], (0, 0), sigmaX=sx, sigmaY=sy) / np.maximum(cv2.GaussianBlur(w, (0, 0), sigmaX=sx, sigmaY=sy), 1e-3)[..., None]; far = round_(14, 6); l = lum(e)[..., None]; t = .46 * lum(far)[..., None]; e = np.where(l < 2 * t, far / np.maximum(lum(far)[..., None], 1e-9) * (t + l * l / np.maximum(4 * t, 1e-9)), e)
+            if n.startswith('curtain') or n == 'heap':                                  # (its folds are not shut as tight as its points say: in IMG_4537 the deepest of a curtain is a third as bright as what is round it, and goes over into it softly; the top sheet's, of thinner cotton, half as bright)
+                deep, reach = (.46, (14, 6)) if n != 'heap' else (.5, (10, 10))
+                w = ok.astype(np.float32); round_ = lambda sx, sy: cv2.GaussianBlur(e * w[..., None], (0, 0), sigmaX=sx, sigmaY=sy) / np.maximum(cv2.GaussianBlur(w, (0, 0), sigmaX=sx, sigmaY=sy), 1e-3)[..., None]; far = round_(*reach); l = lum(e)[..., None]; t = deep * lum(far)[..., None]; e = np.where(l < 2 * t, far / np.maximum(lum(far)[..., None], 1e-9) * (t + l * l / np.maximum(4 * t, 1e-9)), e)
             parts.append((e, ok, x + f * (nu + 3), y))
         coded(parts, STEP[1])
     aD, aG = [k[:, L * 12:L * 12 + 12].reshape(VN[2], VN[1], VN[0], 3, 4) for k in (DV, GV)]; l = lum(aG[..., 0]) * vok; m = nd.median_filter(l, 3); a = aD + aG * np.where((l > 1.25 * m) & (m > 0), 1.05 * m / np.maximum(l, 1e-12), 1)[..., None, None]; wv = vok.astype(np.float32); a[~vok] = 0
@@ -102,8 +109,8 @@ for L, name in enumerate(LAYERS):
     st = STEP[3]; sm2 = lambda g: nd.gaussian_filter(g, st * .5, mode='nearest'); m = np.log2(np.maximum(sm2(l), 1e-12))[np.ix_(*[nodes(k, st) for k in l.shape])]; c = np.log2(np.clip(np.stack([sm2(A0[..., k]) for k in (0, 2)], -1) / np.maximum(sm2(l), 1e-12)[..., None], 2 ** -7, 3.3))[np.ix_(*[nodes(k, st) for k in l.shape])]
     lo2, hi2 = float(m.min()), max(float(m.max()), float(m.min()) + .1); m = lo2 + np.round((m - lo2) / (hi2 - lo2) * 255) / 255 * (hi2 - lo2); q = 2 ** m
     for ax in range(3): i0, i1, f = between(l.shape[ax], st); f = f.reshape([-1 if k == ax else 1 for k in range(3)]); q = np.take(q, i0, ax) * (1 - f) + np.take(q, i1, ax) * f
-    r = np.clip(np.log2(np.maximum(l, 1e-12) / q), -7, 4); lo, hi = np.percentile(r, .02), np.percentile(r, 99.98); hi = max(hi, lo + .1); ranges.append([round(float(t), 4) for t in (lo, hi, lo2, hi2)]); hues.append(np.concatenate([c, ((m - lo2) / (hi2 - lo2))[..., None]], -1).reshape(-1, 3))
-    for k in range(VN[2]): x, y = (k % per) * (VN[0] + 2), y1 + k // per * th; im[y:y + VN[1], x:x + VN[0]] = np.clip((r[k] - lo) / (hi - lo), 0, 1)[..., None]; have[y:y + VN[1], x:x + VN[0]] = True
+    r = np.clip(np.log2(np.maximum(l, 1e-12) / q), -7, 4); lo, hi = np.percentile(r, .02), np.percentile(r, 99.98); lo, hi = min(max(round(float(lo), 4), -5.), -.05), max(round(float(hi), 4), .05); ranges.append([lo, hi, *(round(float(t), 4) for t in (lo2, hi2))]); hues.append(np.concatenate([c, ((m - lo2) / (hi2 - lo2))[..., None]], -1).reshape(-1, 3))
+    for k in range(VN[2]): x, y = (k % per) * (VN[0] + 2), y1 + k // per * th; im[y:y + VN[1], x:x + VN[0]] = byte(r[k], lo, hi)[..., None]; have[y:y + VN[1], x:x + VN[0]] = True
     TONES.append(np.concatenate(hues))
     im8 = np.round(grow(im, have) * 255).astype(np.uint8)
     dy = rows * th

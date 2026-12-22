@@ -818,7 +818,7 @@ floor, normal maps for the weave and the quilting (`cloths.js`). Every thing in 
 in at least one of his pictures; things of different days stand there together (EVIDENCE.md says which picture holds
 which).
 
-Three things come after the page is up, from `world/` (some 3 MB; the build copies it to `dist/world/avida-cebu-t2/`). Until
+Four things come after the page is up, from `world/` (some 4 MB; the build copies it to `dist/world/avida-cebu-t2/`). Until
 they are there — or if they never come — the room stands with plain stand-ins, the drawn city and the engine's own lamps:
 
 - **The cloth** (`cloth.bin`, `crease.webp`, `rumple.webp`, `seat.webp`; `linen.js`). The pillows, the top sheet in its heap, the
@@ -829,6 +829,9 @@ they are there — or if they never come — the room stands with plain stand-in
   `python3 pack.py`. The creases on the fitted sheet and in the folding chair's seat are read off his photographs (`wrinkle.py`,
   `seat.py`, which need them), the top sheet's small folds made up (`rumple.py`). By day nothing hangs on the rod (IMG_4537);
   towards evening and at night black shorts, a teal T-shirt and two small things do (IMG_5050, IMG_5056).
+- **The wardrobe's wood** (`wardrobe.webp`): its front and its side out of the first evening's pictures, each put straight by its camera, the handles and what
+  stands before it left out, the light taken off, all laid on one another by the lines of the wood: `python3 data/wood/wardrobe.py <folder with the photographs>
+  <cams.json>`. `data/wood/boards.py` reads off the same pictures how light each board of the floor is (the table in `room.js`: `BOARDS`).
 - **What the window looks out on** (`view-sang|chieu|toi.webp`; `outlook.js`), in the plain look: his own pictures and films from
   that window, laid where their cameras pointed and brought to the three hours' colours: `HUB=<folder with them>
   python3 data/view/view.py` (`cams.json`: the cameras). **These are his photographs, public with the repository and the page**, as is the one in
@@ -839,10 +842,12 @@ they are there — or if they never come — the room stands with plain stand-in
   air for all the rest (`open.bin`: how much of what the grid says comes to each point of a chair or a cup), worked out beforehand by following rays from surface to surface. The page adds up the lamps that burn at the hour (`BURN`) and
   lays the sum on the materials; what is shiny mirrors the room, drawn once an hour from its middle, and dark glass
   (`userData.glass`: the television) the window itself and his picture of the city through it. By day the camera takes the room
-  darker where the window is large in its picture, as his telephone did (`place.js`: `expose`). In `data/light`, after any change to what
+  darker where the window is large in its picture, and lighter where it is not in it at all, as his telephone did (`place.js`: `expose`). In `data/light`, after any change to what
   stands in the room: `node build.mjs`, then from here `node places/avida-cebu-t2/data/light/export.mjs`, then there `python3 bake.py`
   (`light.c`, compiled by it; some fifteen minutes on two cores; `bake.py quick` for a coarse look, `bake.py bed` when only the creases of the fitted sheet have changed, `bake.py straight` when only a lamp's or the window's own light has: two minutes) and `python3 pack.py`, then `node build.mjs` again. A material says with
-  `userData.shine` how much it mirrors beside smooth plastic; `userData.noBake` keeps it out of the light's way. The animated look keeps
+  `userData.shine` how much it mirrors beside smooth plastic, with `dull` how rough it is to one who stands before it (paint: along a wall one sees the
+  window lie in it), with `low` that what it mirrors is drawn out towards one (a floor); `userData.noBake` keeps it out of the light's way. A mesh with
+  `userData.near` is a skin over a flat part and has that part's light (the wardrobe's warped door). The animated look keeps
   the engine's lamps and the painted shadows at the furniture's feet.
 
 - **Its frame.** x to the right as one faces the window, z from the window wall into the room; the window looks out at

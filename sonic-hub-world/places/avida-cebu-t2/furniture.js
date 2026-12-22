@@ -13,26 +13,35 @@ import { M } from '../../engine/tex.js';
 
 const { W, LEFT, SHELF, CASE, WARDROBE: WR, DESK, TABLE, STAND, FOLD, MONO, CHAIR, BIN } = P;
 
-export function buildFurniture(b, m) {
-  wardrobe(b, m); shelf(b, m); suitcase(b, m); stand(b, m); desk(b, m); basket(b, m); table(b, m); bin(b, m);
+export function buildFurniture(b, m, scene) {
+  wardrobe(b, m, scene); shelf(b, m); suitcase(b, m); stand(b, m); desk(b, m); basket(b, m); table(b, m); bin(b, m);
   monobloc(b, m, MONO); foldingChair(b, m, FOLD); foldedChair(b, m); blackChair(b, m, CHAIR);
 }
 
-/* the wardrobe against the left wall: two doors over two drawers on a plinth, a rounded cornice on top, two handles
-   side by side at the split, bows standing out from the doors, another across each drawer */
-function wardrobe(b, m) {
-  const x0 = LEFT + 0.004, x1 = WR.x1, z0 = WR.z0, z1 = WR.z1, zm = (z0 + z1) / 2, t = 0.018, fx = x1 - t, wood = { uv: [1, 1], grain: 'y' };
-  rbox(b, m.walnut, x0, 0.062, z0, fx - 0.001, WR.h, z1, 0.003, wood);
-  b.solid(x0, 0, z0, x1, WR.h, z1);
-  rbox(b, m.walnut, x0, 0, z0 + 0.004, fx - 0.006, 0.063, z1 - 0.004, 0.003, wood);
-  rbox(b, m.walnut, x0, WR.h, z0 - 0.018, x1 + 0.022, WR.h + 0.034, z1 + 0.018, 0.0165, { uv: [1, 1], grain: 'z', seg: 4 });
-  for (const [za, zb, off] of [[z0 + 0.002, zm - 0.0015, 0.13], [zm + 0.0015, z1 - 0.002, 0.57]]) rbox(b, m.walnut, fx, 0.619, za, x1, WR.h - 0.004, zb, 0.002, { ...wood, uvOff: [off, off] });
-  for (const [ya, yb, off, y] of [[0.075, 0.346, 0.3, 0.252], [0.35, 0.615, 0.7, 0.481]]) {
-    rbox(b, m.walnut, fx, ya, z0 + 0.002, x1, yb, z1 - 0.002, 0.002, { ...wood, uvOff: [off, off] });
-    const zc = zm + 0.075;                                                               // a bow standing out from the drawer
+/* the wardrobe by the left wall: two doors over two drawers, its sides down to the floor, between them a plinth set back; a rounded cornice on top; two handles side by
+   side at the split, bows standing out from the doors, another across each drawer. The door on the kitchenette's side hangs a little proud at its upper corner: seen from the window the
+   split is a black wedge (IMG_4523), from the other side there is none (IMG_4527). Its wood is its own: world/avida-cebu-t2/wardrobe.webp, out of the pictures (data/wood) */
+export const WOOD = { front: 0.784, side: 0.433, h: 1.785 };                              // what the picture shows: the front from the kitchenette's side to the bed's, the kitchenette's side from the back; metres
+function wardrobe(b, m, scene) {
+  const { x0, x1, z0, z1, h, drawers: [d0, d1, d2] } = WR, zm = (z0 + z1) / 2, t = 0.018, fx = x1 - t, A = WOOD.front + WOOD.side;
+  const paint = (x, y, z, k) => [(k === 0 ? Math.min(WOOD.front, Math.max(0, z1 - z)) : k === 2 ? WOOD.front + 0.001 + Math.min(WOOD.side - 0.002, Math.max(0, x - x0)) : 0.02 + Math.max(0, x - x0)) / A, Math.max(0.002, y) / WOOD.h], own = { paint }, along = { uv: [1, 1], grain: 'z' };
+  /* the box: its two sides to the floor, between them the plinth, a finger's breadth farther back than the sides are */
+  rbox(b, m.wardrobe, x0, d0 + 0.002, z0 + 0.016, fx - 0.001, h, z1 - 0.016, 0.001, own); for (const [a, c] of [[z0, z0 + 0.0175], [z1 - 0.0175, z1]]) rbox(b, m.wardrobe, x0, 0, a, fx - 0.001, h, c, 0.0012, own);
+  rbox(b, m.walnut, x0 + 0.02, 0, z0 + 0.0175, x1 - 0.042, d0 + 0.004, z1 - 0.0175, 0.001, along); b.solid(LEFT, 0, z0, x1, h, z1);
+  rbox(b, m.walnut, x0 - 0.004, h, z0 - 0.021, x1 + 0.023, h + 0.034, z1 + 0.019, 0.0165, { ...along, seg: 4 });
+  for (const [za, zb, ya] of [[z0 + 0.001, zm - 0.001, d2 + 0.0022], [zm + 0.001, z1 - 0.001, d2 + 0.0008]]) rbox(b, m.wardrobe, fx, ya, za, x1, h - 0.004, zb, 0.0015, own);
+  for (const [ya, yb, y] of [[d0, d1 - 0.0008, 0.247], [d1 + 0.0008, d2 - 0.0008, 0.483]]) {
+    rbox(b, m.wardrobe, fx, ya, z0 + 0.001, x1, yb, z1 - 0.001, 0.0015, own);
+    const zc = zm + 0.052;                                                               // a bow standing out from the drawer
     tube(b, m.chrome, Array.from({ length: 9 }, (_, k) => { const t = k / 8 * 2 - 1; return [x1 - 0.002 + 0.03 * Math.pow(1 - t * t, 0.8), y - 0.004 * (1 - t * t), zc + 0.056 * t]; }), 0.0052, { smooth: true, seg: 22, radial: 9 });
   }
-  for (const s of [-1, 1]) tube(b, m.chrome, Array.from({ length: 11 }, (_, k) => { const t = k / 10 * 2 - 1; return [x1 - 0.002 + 0.032 * Math.pow(1 - t * t, 0.8), 1.412 + 0.06 * t, zm + s * 0.024 + s * 0.004 * (1 - t * t)]; }), 0.0056, { smooth: true, seg: 26, radial: 9 });
+  for (const s of [-1, 1]) tube(b, m.chrome, Array.from({ length: 11 }, (_, k) => { const t = k / 10 * 2 - 1; return [x1 - 0.002 + 0.032 * Math.pow(1 - t * t, 0.8), 1.413 + 0.056 * t, zm + s * 0.024 + s * 0.004 * (1 - t * t)]; }), 0.0056, { smooth: true, seg: 26, radial: 9 });
+  b.cyl(m.brass, x0 + 0.011, 1.186, z1, 0.0055, 0.0016, { rx: 90, seg: 12, cast: false });          // (the cap of a screw at the back of its side: IMG_4527)
+  /* the door that stands proud: over its flat front a skin that bends out towards the split, more the higher (its light is the flat front's: lit.js, `near`), and its edge, in the dark */
+  const NZ = 10, NY = 16, P = [], N = [], U = [], I = [], ya = d2 + 0.0008, yb = h - 0.004, wide = 0.26, out = (s, y) => 0.0008 + (0.001 + 0.0125 * Math.pow(Math.max(0, y - ya) / (yb - ya), 1.15)) * s * s;
+  for (let j = 0; j <= NY; j++) for (let i = 0; i <= NZ; i++) { const s = i / NZ, y = ya + (yb - ya) * j / NY, z = zm + 0.001 + wide * (1 - s), e = 1e-3, dz = (out(Math.min(1, s + e), y) - out(Math.max(0, s - e), y)) / ((Math.min(1, s + e) - Math.max(0, s - e)) * -wide), dy = (out(s, y + e) - out(s, y - e)) / (2 * e), L = Math.hypot(1, dy, dz); P.push(x1 + (i ? out(s, y) : 0.0002), y, z); N.push(1 / L, -dy / L, -dz / L); U.push(...paint(x1, y, z, 0)); if (i < NZ && j < NY) { const a = j * (NZ + 1) + i, c = a + NZ + 1; I.push(a, a + 1, c, a + 1, c + 1, c); } }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); g.setIndex(I); const o = new THREE.Mesh(g, m.wardrobe); o.name = 'door ajar'; o.userData.near = 0.016; o.receiveShadow = true; scene.add(o);
+  const top = x1 + out(1, yb), low = x1 + out(1, ya); hexa(b, m.shadeEdge, [[x1 - 0.001, yb, zm + 0.0016], [top - 0.0004, yb, zm + 0.0016], [top - 0.0004, yb, zm + 0.0009], [x1 - 0.001, yb, zm + 0.0009]], [[x1 - 0.001, ya, zm + 0.0016], [low - 0.0004, ya, zm + 0.0016], [low - 0.0004, ya, zm + 0.0009], [x1 - 0.001, ya, zm + 0.0009]]);
 }
 
 /* the small shelf of orange-brown board, two openings, stood askew in the corner so that it faces the bed's foot
@@ -83,8 +92,8 @@ function suitcase(b, m) {
    books lying in it, shut again below; on top a black hard case with round corners, its two halves met in a beige zip, a gold cord over it, and a blue pouch behind */
 function stand(b, m) {
   const { x0, x1, z0, z1, h } = STAND, t = 0.016;
-  for (const x of [x0, x1 - t]) rbox(b, m.black, x, 0, z0, x + t, h, z1, 0.0015);
-  b.box(m.black, x0 + t, 0, z0, x1 - t, h - t, z0 + 0.008); rbox(b, m.black, x0, h - t, z0, x1, h, z1, 0.0015);
+  for (const x of [x0, x1 - t]) rbox(b, m.blackBoard, x, 0, z0, x + t, h, z1, 0.0015);
+  b.box(m.blackBoard, x0 + t, 0, z0, x1 - t, h - t, z0 + 0.008); rbox(b, m.blackBoard, x0, h - t, z0, x1, h, z1, 0.0015);
   rbox(b, m.blackBoard, x0 + 0.002, 0.599, z1 - t, x1 - 0.002, h - 0.001, z1 + 0.001, 0.0015); b.cyl(m.dark, 3.12, 0.672, z1 + 0.0005, 0.0045, 0.0014, { rx: 90, seg: 14, cast: false }); b.cyl(m.greyMetal, 3.12, 0.672, z1 + 0.0012, 0.0024, 0.0009, { rx: 90, seg: 10, cast: false });
   rbox(b, m.blackBoard, x0 + t, 0.471, z0 + 0.008, x1 - t, 0.511, z1 - 0.002, 0.0015); rbox(b, m.blackBoard, x0 + 0.002, 0.03, z1 - t, x1 - 0.002, 0.47, z1 + 0.001, 0.0015);
   b.solid(x0, 0, z0, x1, h, z1);
@@ -194,11 +203,12 @@ function monobloc(b, m, C) {
   const seat = (u, t) => { const [x, z, nx, nz] = edge(u), f = 1 - re / 0.2; if (t < 0.76) { const k = 0.02 + (f - 0.02) * t / 0.76, r = k / f; return [x * k, sy - 0.02 * (1 - r ** 2.6) + 0.0025 * Math.exp(-(((r - 0.93) / 0.05) ** 2)) - 0.012 * Math.max(0, -z * k / 0.2 - 0.62) ** 1.4, z * k]; } const a = (t - 0.76) / 0.24 * Math.PI / 2, y = sy - 0.012 * Math.max(0, -z * f / 0.2 - 0.62) ** 1.4 * (1 - (t - 0.76) / 0.24); return [x * f + (x - x * f) * Math.sin(a), y - re * (1 - Math.cos(a)), z * f + (z - z * f) * Math.sin(a)]; };
   cloth(b, Q, seat, 96, 25, { flip: true }); b.cyl(Q, 0, sy - 0.0212, 0, 0.006, 0.0012, { seg: 10 });
   /* the back on its curve: x across, y up; the arch between two bows, the splat */
-  const bow = (x, y) => { const k = (y - 0.41) / 0.362, h = x / 0.2; return [x, y, 0.19 + 0.088 * k - (0.026 + 0.03 * k) * h * h + 0.016 * Math.max(0, (y - 0.705) / 0.065) ** 2]; };
+  /* (at its foot it is bent round the seat's rear corners, so that each post stands on the seat's side; its crest curls back: IMG_4532) */
+  const bow = (x, y) => { const k = (y - 0.41) / 0.362, low = Math.max(0, 1 - (y - 0.41) / 0.2), h = x / (0.2 * (1 - 0.3 * Math.pow(low, 1.4))); return [x, y, 0.19 + 0.088 * k - (0.026 + 0.03 * k + 0.044 * Math.pow(low, 1.3)) * h * h + 0.034 * Math.max(0, (y - 0.7) / 0.07) ** 2.2]; };
   const arch = (a, w, h) => { const y = 0.41 + h * pw(Math.sin(a), 0.76); return [w * pw(Math.cos(a), 0.76) * (1 - 0.3 * Math.pow(Math.max(0, 1 - (y - 0.41) / 0.2), 1.4)), y]; };                                          // (its posts drawn in at their foot, to the seat)
   const foot = y => Math.max(0, (0.475 - y) / 0.065) ** 2;                                // (at their feet the posts and the splat widen into one another, so that each opening ends round)
-  shell(b, Q, (u, t) => { const a = Math.PI * u, [xi, yi] = arch(a, 0.132, 0.262), [xo, yo] = arch(a, 0.187, 0.362), side = Math.sign(Math.cos(a)), y = yi + (yo - yi) * t - 0.006 * foot(yi), xa = xi - side * 0.03 * foot(yi), xb = xo - side * 0.021 * foot(yo), p = bow(xa + (xb - xa) * t, y); p[2] += 0.004 * foot(yi) * t; return p; }, 0.0085, 64, 8, { rim: 0.09, even: true });
-  shell(b, Q, (u, t) => { const x = (u * 2 - 1) * 0.128, h = 0.434 + 0.03 * Math.min(1.4, Math.abs((Math.abs(x) - 0.068) / 0.03)) ** 4 * (Math.abs(x) < 0.1 && Math.abs(x) > 0.036 ? 1 : 0.75), p = bow(x, 0.398 + (h - 0.398) * t); p[2] -= 0.0004; return p; }, 0.0078, 44, 5, { rim: 0.06, even: true });
+  shell(b, Q, (u, t) => { const a = Math.PI * u, [xi, yi] = arch(a, 0.132, 0.262), [xo, yo] = arch(a, 0.187, 0.362), side = Math.sign(Math.cos(a)), y = yi + (yo - yi) * t - 0.006 * foot(yi), xa = xi - side * 0.03 * foot(yi), xb = xo + side * 0.004 * foot(yo), p = bow(xa + (xb - xa) * t, y); p[2] += (0.008 * (1 - t) - 0.04 * t * t) * Math.max(0, (0.505 - yo) / 0.095) ** 2; return p; }, 0.0085, 64, 8, { rim: 0.09, even: true });          // (at their feet they widen forward, into the seat's rim)
+  shell(b, Q, (u, t) => { const x = (u * 2 - 1) * 0.117, h = 0.434 + 0.03 * Math.min(1.4, Math.abs((Math.abs(x) - 0.068) / 0.03)) ** 4 * (Math.abs(x) < 0.1 && Math.abs(x) > 0.036 ? 1 : 0.75), p = bow(x, 0.398 + (h - 0.398) * t); p[2] -= 0.0004; return p; }, 0.0078, 44, 5, { rim: 0.06, even: true });
   shell(b, Q, (u, t) => { const y = 0.405 + 0.277 * t, w = 0.036 + 0.042 * Math.max(0, (y - 0.617) / 0.06) ** 2 + 0.022 * Math.max(0, (0.47 - y) / 0.06) ** 2, x = (u * 2 - 1) * w, p = bow(x, y); p[2] += 0.0013 * Math.cos(x * 330) * Math.min(1, Math.max(0, (0.642 - y) / 0.05)) + 0.0006; return p; }, 0.0075, 22, 16, { rim: 0.05, even: true });
   b.pop();
 }
@@ -207,7 +217,7 @@ function monobloc(b, m, C) {
    seat and round over the back, leaning all the way; the rear legs, a little splayed, end just behind it with a round cap over the seat, a short flat bar tying
    each to the tube; a cross bar low between each pair; a dished back of vinyl in a black steel tray within the tube's bend, a padded seat in a steel rim */
 function foldParts(b, m) {
-  const F = m.black, R = 0.0122, wy = y => 0.214 - 0.0155 * y, zy = y => -0.2105 + 0.606 * y, rw = y => 0.2177 - 0.0277 * y, rz = y => 0.2218 - 0.1853 * y, T = 0.774;
+  const F = m.enamel, R = 0.0122, wy = y => 0.214 - 0.0155 * y, zy = y => -0.2105 + 0.606 * y, rw = y => 0.2177 - 0.0277 * y, rz = y => 0.2218 - 0.1853 * y, T = 0.774;
   tube(b, F, [[-wy(0.02), 0.02, zy(0.02)], [-wy(T), T, zy(T)], [wy(T), T, zy(T)], [wy(0.02), 0.02, zy(0.02)]], R, { bend: 0.13, step: 0.016, radial: 12, caps: false });
   for (const s of [-1, 1]) {
     tube(b, F, [[s * rw(0.02), 0.02, rz(0.02)], [s * rw(0.507), 0.507, rz(0.507)]], 0.0115, { seg: 2, radial: 12 });
@@ -232,7 +242,7 @@ function foldingChair(b, m, C) {
      and creased (its creases off IMG_4538: data/cloth/seat.py) */
   const D = (g, z0, z1, r, rb) => { const p = [], arc = (cx, cz, a0, a1, q) => { for (let k = 0; k <= 7; k++) { const a = a0 + (a1 - a0) * k / 7; p.push([cx + Math.cos(a) * q, cz + Math.sin(a) * q]); } }; arc(-g + r, z0 + r, Math.PI, Math.PI * 1.5, r); arc(g - r, z0 + r, Math.PI * 1.5, Math.PI * 2, r); arc(g - rb, z1 - rb, 0, Math.PI / 2, rb); arc(-g + rb, z1 - rb, Math.PI / 2, Math.PI, rb); return p; };
   b.push(-0.0062, 0.421, -0.0045, -1.6); b.stack[b.stack.length - 1].multiply(new THREE.Matrix4().makeRotationX(6.5 * Math.PI / 180));
-  slab(b, m.black, D(0.187, -0.193, 0.192, 0.07, 0.035), -0.044, -0.004, { bevel: 0.007, bseg: 3 });
+  slab(b, m.enamel, D(0.187, -0.193, 0.192, 0.07, 0.035), -0.044, -0.004, { bevel: 0.007, bseg: 3 });
   const pw = waves(63, 7);
   soft(b, m.vinylSeat, -0.1785, -0.018, -0.185, 0.1785, 0.009, 0.185, { r: 0.011, crown: 0.005, step: 0.02, ny: 4, uv: [0.4, 0.4], uvOff: [0.5, 0.5], fn: (x, y, z) => { const q = Math.max(0, Math.hypot(Math.max(0, Math.abs(x) - 0.115), Math.max(0, -z - 0.12)) - 0.065), l = Math.hypot(Math.max(0, Math.abs(x) - 0.115), Math.max(0, -z - 0.12)) || 1; return [x - Math.sign(x) * q * Math.max(0, Math.abs(x) - 0.115) / l, y + (y > 0 ? 0.0016 * pw(x * 9, z * 9) : 0), z + q * Math.max(0, -z - 0.12) / l]; } });
   b.pop();
@@ -244,14 +254,14 @@ function foldingChair(b, m, C) {
    strip of its back and of its seat look out past the wardrobe (IMG_4527, IMG_4539, which give the same heights: its bend at 0.95 m, the pad's foot at
    0.72, the seat's round front just under it, turned up, the seat's hinge at 0.31, the two rails at 0.21 and 0.17) */
 function foldedChair(b, m) {
-  const xc = 0.402, zf = 2.352, lean = 0.1, w = 0.205, F = m.black, at = (u, y, d = 0) => [xc + u, y, zf + lean * y + d];
+  const xc = 0.402, zf = 2.352, lean = 0.1, w = 0.205, F = m.enamel, at = (u, y, d = 0) => [xc + u, y, zf + lean * y + d];
   tube(b, F, [at(-w, 0.02), at(-w, 0.95), at(w, 0.95), at(w, 0.02)], 0.0125, { bend: 0.15, step: 0.018, radial: 12, caps: false });
   for (const s of [-1, 1]) { tube(b, F, [at(s * (w - 0.026), 0.04, -0.02), at(s * (w - 0.026), 0.5, -0.02)], 0.0115, { seg: 1, radial: 10 }); for (const [u, d] of [[w, 0], [w - 0.026, -0.02]]) b.cyl(m.dark, ...at(s * u, 0, d), 0.0165, 0.032, { seg: 14, r2: 0.0145 }); b.cyl(m.black, ...at(s * (w + 0.007), 0.47, 0.002), 0.0065, 0.006, { rz: s * -90, seg: 10 }); }
   tube(b, F, [at(-w, 0.212), at(w, 0.212)], 0.007, { caps: false, seg: 1 }); tube(b, F, [at(-w + 0.026, 0.172, -0.02), at(w - 0.026, 0.172, -0.02)], 0.007, { caps: false, seg: 1 });
   /* its back: a sheet of vinyl in the bend, hollowed; the seat: a steel rim round at its front, now its head, the pad on it */
   shell(b, m.vinyl, (u, t) => { const s = u * 2 - 1, top = 0.945 - 0.1 * Math.pow(Math.max(0, (Math.abs(s) - 0.42) / 0.58), 2.2), bot = 0.745 - 0.024 * s * s, y = bot + (top - bot) * t, q = at(s * w * 0.985, y); q[2] -= 0.02 * (1 - s * s); return q; }, 0.018, 20, 10, { rim: 0.09, uv: [0.4, 0.4] });
   const seat = (g, y0, y1, r, rb) => { const p = [], arc = (cx, cy, a0, q) => { for (let k = 0; k <= 7; k++) { const a = a0 + Math.PI / 2 * k / 7; p.push([xc + cx + Math.cos(a) * q, cy + Math.sin(a) * q]); } }; arc(g - r, y1 - r, 0, r); arc(-g + r, y1 - r, Math.PI / 2, r); arc(-g + rb, y0 + rb, Math.PI, rb); arc(g - rb, y0 + rb, Math.PI * 1.5, rb); return p; };
-  plate(b, m.black, seat(0.185, 0.305, 0.722, 0.085, 0.03), 'z', zf - 0.006, zf + 0.014, { bevel: 0.005, lean }); plate(b, m.vinyl, seat(0.176, 0.314, 0.713, 0.08, 0.026), 'z', zf + 0.012, zf + 0.036, { bevel: 0.009, lean, uv: [0.4, 0.4] });
+  plate(b, m.enamel, seat(0.185, 0.305, 0.722, 0.085, 0.03), 'z', zf - 0.006, zf + 0.014, { bevel: 0.005, lean }); plate(b, m.vinyl, seat(0.176, 0.314, 0.713, 0.08, 0.026), 'z', zf + 0.012, zf + 0.036, { bevel: 0.009, lean, uv: [0.4, 0.4] });
 }
 
 /* the black chair with silver legs: a thin moulded seat turned down at the front, the rear legs running up into the
