@@ -54,7 +54,7 @@
     {
       "id": "fpt-usa", "region": "south-bay", "name": "Văn phòng FPT USA", "short": "FPT USA", "address": "801 Parkview Dr N, El Segundo",
       "kind": "chỗ làm", "level": 1, "site": null,
-      "guess": "chỗ này là đoán, anh chưa xác nhận. read: danh sách văn phòng của FPT ghi văn phòng California ở 801 Parkview Drive North, Suite 100, El Segundo; read: tin của FPT ngày 13/11/2014 — văn phòng Los Angeles 500 m² mở ngày 11/11/2014 cho các dự án DirecTV. Văn phòng năm 2015 có đúng là chỗ này không thì chưa biết",
+      "guess": "chỗ này là đoán, anh chưa xác nhận. read: danh sách văn phòng của FPT ghi văn phòng California ở 801 Parkview Drive North, Suite 100, El Segundo; read: tin của FPT ngày 13/11/2014 — văn phòng Los Angeles 500 m² mở ngày 11/11/2014 cho các dự án DirecTV; read: cụm ảnh của anh ngày 29/12/2022 ở Nash St & Maple Ave (33.92740 N, 118.38680 W; ghi trong south-bay-de-bai), cách chỗ đứng trước toà này khoảng 137 m, cách tường gần nhất 109 m — cùng ngày anh chụp khu AT&T; hợp với chỗ này nhưng không chứng minh được. Văn phòng năm 2015 có đúng là chỗ này không thì chưa biết",
       "times": [{ "from": "2015-08", "to": "2015-09", "what": "văn phòng FPT USA — đi bộ từ khách sạn", "guess": "những ngày nào anh tới đây chưa rõ; lấy đợt onsite 2015" }],
       "spots": [
         { "id": "truoc-cua", "name": "trước toà nhà", "foot": [892.2, -475.0, 270], "car": null,
