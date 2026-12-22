@@ -22,6 +22,7 @@ sonic-hub-world/
     esa-el-segundo-2015/ his studio at Extended Stay America, El Segundo, onsite 8–9/2015, and the streets around it
     anza-20606/          his flat, number 19 at 20606 Anza Ave, Torrance, 2019–2022 (also entered from the South Bay world)
     gardena-2112/        his room at 2112 W 157th St, Gardena, 30/3–29/12/2022: that room only (also entered from the South Bay world)
+    seven-leaves-torrance/  the seating room of a tea café in Torrance, July 2020 and May 2021 (a page of its own: no row in the atlas yet)
   site/                  the list of places (index.html), favicon
   tools/                 photographs and checks, through headless Chrome
   build.mjs
@@ -796,6 +797,13 @@ Anza is and with the same functions (`engine/room.js`: a kind of thing is one fu
 Nothing else of the house is built, nor its outside: the bright dot in the world stands at the walk's edge by the kerb where the car is. Its axes are the
 room's own. `things.js` has the rows, their dates (12) and `NIGHTS` (bulbs, blind, fan by date); `EVIDENCE.md` lists pictures and guesses;
 `PLACE=gardena-2112 node tools/standpoints.mjs <out dir> [ids] [look]` renders it from where he took each. A change to `engine/room.js` asks for the checks of BOTH places.
+
+## seven-leaves-torrance: what it rests on
+
+Six of his photographs of three days (12/7/2020, 25/7/2020, 9/5/2021), five of them solved together; the scale is the ceiling's grid, taken as 2 by 4 feet. The
+room ends where his pictures end: beyond `SEEN` (plan.js) there is a plain wall and nothing else, and nobody walks there. Rows with dates in `things.js`, its own kinds in
+`room.js`, the light of each picture in `LIGHT`. It has the hours his pictures have, afternoon and evening. It is not in the atlas: nothing links to its page, and a world's door into it would also need
+a dot `ra-ngoai` and a view `cua`, which it has not, since no picture shows the way in. `EVIDENCE.md` lists pictures and guesses; the café's name is one of them.
 
 ## pho-hue-oi: what it rests on
 
