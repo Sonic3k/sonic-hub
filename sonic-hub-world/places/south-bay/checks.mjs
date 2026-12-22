@@ -488,7 +488,7 @@ const footHelpers = () => {
     const a = await page.evaluate(async ([w, F]) => {
       const W = window.__world, T = window.__t, by = await T.arrive(w), f0 = W.foot(), R = W.walker().radius, _f = (T.feet = f0 ? f0.feet : 0), out = { by, site: f0 && f0.site, walk: f0 && f0.walk, eye0: f0 && f0.y - f0.feet, said: document.getElementById('arrive-b').textContent, line: [document.getElementById('street').textContent, document.getElementById('say').textContent], view: document.documentElement.dataset.view };
       // what a frame costs there, looking every way
-      out.cost = { calls: 0, tris: 0 }; for (let h = 0; h < 360; h += 45) { W.footTo(f0.x, f0.z, h, -4); W.step(1 / 60); W.draw(); const i = W.info(); out.cost.calls = Math.max(out.cost.calls, i.calls); out.cost.tris = Math.max(out.cost.tris, i.tris); }
+      out.cost = { calls: 0, tris: 0 }; for (let h = 0; h < 360; h += 45) { W.footTo(f0.x, f0.z, h, -4, T.feet); W.step(1 / 60); W.draw(); const i = W.info(); out.cost.calls = Math.max(out.cost.calls, i.calls); out.cost.tris = Math.max(out.cost.tris, i.tris); }
       const solids = W.walker().solids(), hard = solids.filter(s => T.blocks(s));
       out.solids = solids.length; out.carBoxes = solids.filter(s => s.car).length;
       // the area is one piece: from where he stands his feet can take him into every rectangle of it, and to every door that lets out into it
@@ -498,9 +498,9 @@ const footHelpers = () => {
       const run = T.freeRun(w.area, solids, 8) || T.freeRun(w.area, solids, 4);
       if (run) {
         const len = Math.hypot(run.p1[0] - run.p0[0], run.p1[1] - run.p0[1]);
-        W.footTo(run.p0[0], run.p0[1], run.heading, -4); const p = T.at(), n1 = Math.floor((len - 0.6) / F.pace * 60), tr = T.run(['KeyW'], n1);
+        W.footTo(run.p0[0], run.p0[1], run.heading, -4, T.feet); const p = T.at(), n1 = Math.floor((len - 0.6) / F.pace * 60), tr = T.run(['KeyW'], n1);
         out.pace = Math.hypot(tr[n1 - 1][0] - p[0], tr[n1 - 1][2] - p[2]) / (n1 / 60);
-        W.footTo(run.p0[0], run.p0[1], run.heading, -4); const n2 = Math.floor((len - 0.6) / (F.pace * F.hurry) * 60), tr2 = T.run(['KeyW', 'ShiftLeft'], n2);
+        W.footTo(run.p0[0], run.p0[1], run.heading, -4, T.feet); const n2 = Math.floor((len - 0.6) / (F.pace * F.hurry) * 60), tr2 = T.run(['KeyW', 'ShiftLeft'], n2);
         out.hurry = Math.hypot(tr2[n2 - 1][0] - p[0], tr2[n2 - 1][2] - p[2]) / (n2 / 60);
         const ys = [p, ...tr, ...tr2].map(q => q[1]); out.eye = [Math.min(...ys), Math.max(...ys)]; out.bob = Math.max(...tr.map((q, i) => (i ? Math.abs(q[1] - tr[i - 1][1]) : 0)));
         const d = Math.min(5, len - 1); out.run = run; out.tapTo = [run.p0[0] + (run.p1[0] - run.p0[0]) * d / len, run.p0[1] + (run.p1[1] - run.p0[1]) * d / len];
@@ -510,20 +510,20 @@ const footHelpers = () => {
       for (const r of w.area.slice(0, 6)) {
         const cx = (r[0] + r[2]) / 2, cz = (r[1] + r[3]) / 2; if (hard.some(s => T.gap(cx, cz, s) < R + 0.05)) continue;
         for (let h = 0; h < 360; h += 45) {
-          W.footTo(cx, cz, h, -4);
+          W.footTo(cx, cz, h, -4, T.feet);
           for (const q of T.run(['KeyW', 'ShiftLeft'], 300)) { steps++; if (!T.inArea(w.area, q[0], q[2]) && !(zoned && W.zoneFree(q[0], q[2]))) worstOut = Math.max(worstOut, 1);   /* (run 10: a site in the walk zone joins it — out of its area he is on the zone's free ground, or he is out) */ for (const s of hard) worstIn = Math.min(worstIn, T.gap(q[0], q[2], s)); }
         }
       }
       out.held = { steps, worstOut, nearest: worstIn, R };
       // straight at a solid for five seconds: stopped at it, outside it
       const wall = T.wallRun(w.area, solids, R);
-      if (wall) { W.footTo(wall.from[0], wall.from[1], wall.heading, -4); const tr = T.run(['KeyW'], 300), q = tr[tr.length - 1]; out.wall = { gap: T.gap(q[0], q[2], wall.solid), min: Math.min(...tr.map(q => T.gap(q[0], q[2], wall.solid))), from: wall.from }; }
+      if (wall) { W.footTo(wall.from[0], wall.from[1], wall.heading, -4, T.feet); const tr = T.run(['KeyW'], 300), q = tr[tr.length - 1]; out.wall = { gap: T.gap(q[0], q[2], wall.solid), min: Math.min(...tr.map(q => T.gap(q[0], q[2], wall.solid))), from: wall.from }; }
       // and at his own car, if it stands in reach
       const car = W.myCar();
       if (car.visible && solids.some(s => s.car)) {
         const boxes = solids.filter(s => s.car); let best = null;
         for (let h = 0; h < 360; h += 30) { const fx = car.position.x + Math.sin(h * Math.PI / 180) * 4.2, fz = car.position.z - Math.cos(h * Math.PI / 180) * 4.2; if (T.inArea(w.area, fx, fz, 0) && hard.every(s => T.gap(fx, fz, s) > R + 0.05)) { best = [fx, fz, (h + 180) % 360]; break; } }
-        if (best) { W.footTo(best[0], best[1], best[2], -4); const tr = T.run(['KeyW'], 300); out.car = { min: Math.min(...tr.map(q => Math.min(...boxes.map(s => T.gap(q[0], q[2], s))))), moved: Math.hypot(tr[299][0] - best[0], tr[299][2] - best[1]) }; }
+        if (best) { W.footTo(best[0], best[1], best[2], -4, T.feet); const tr = T.run(['KeyW'], 300); out.car = { min: Math.min(...tr.map(q => Math.min(...boxes.map(s => T.gap(q[0], q[2], s))))), moved: Math.hypot(tr[299][0] - best[0], tr[299][2] - best[1]) }; }
       }
       return out;
     }, [w, FOOT]);
@@ -534,7 +534,7 @@ const footHelpers = () => {
     ok(`on foot · ${w.id}: a place's pace, the eye ${FOOT.eye} m over the ground and still`, a.pace > FOOT.pace * 0.97 && a.pace < FOOT.pace * 1.03 && a.hurry > FOOT.pace * FOOT.hurry * 0.95 && a.hurry < FOOT.pace * FOOT.hurry * 1.03 && a.eye && a.eye[1] - a.eye[0] < 0.01 && a.bob < 0.01,
       a.pace ? `${a.pace.toFixed(2)} m/s walking, ${a.hurry.toFixed(2)} m/s hurrying; the eye between ${a.eye[0].toFixed(3)} and ${a.eye[1].toFixed(3)} m, ${(a.bob * 1000).toFixed(1)} mm from one frame to the next at most` : 'no free stretch of 4 m found in its area');
     if (a.run) {                                                                   // a tap on the ground some metres ahead: walked to
-      const at = await page.evaluate(([run, to]) => { const W = window.__world; document.getElementById('arrive').classList.remove('on'); W.footTo(run.p0[0], run.p0[1], run.heading, -4); W.step(1 / 60); W.draw(); return W.walker().project(to[0], W.foot().feet, to[1]); }, [a.run, a.tapTo]);
+      const at = await page.evaluate(([run, to]) => { const W = window.__world; document.getElementById('arrive').classList.remove('on'); W.footTo(run.p0[0], run.p0[1], run.heading, -4, T.feet); W.step(1 / 60); W.draw(); return W.walker().project(to[0], W.foot().feet, to[1]); }, [a.run, a.tapTo]);
       await page.mouse.click(at[0], at[1]);
       const t = await page.evaluate(async to => { const W = window.__world, T = window.__t; let n = 0; W.step(1 / 60); while (W.walker().busy && n++ < 900) W.step(1 / 60); const q = T.at(); return { d: Math.hypot(q[0] - to[0], q[2] - to[1]), s: n / 60 }; }, a.tapTo);
       ok(`on foot · ${w.id}: a tap on the ground and he walks there`, t.d < 0.15, `${t.d.toFixed(2)} m from where the tap fell, after ${t.s.toFixed(1)} s`);

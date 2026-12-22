@@ -66,7 +66,7 @@ function hotelWalk() {
 }
 /* the parking structure (A2: whole, from the mouths on Nash up the runs to his stall on the third floor and on): what is drawn there
    is what he walks — garage.js walkFloor and walkSolids; the height he stands at says which of its floors he is on */
-const garageWalk = { area: [[G.x0, G.z0, G.x1, G.z1]], floor: walkFloor, wheels: true, nameAt: y => `Nhà để xe 940 N Nash · tầng ${Math.round(y / G.floor) + 1}` };
+const garageWalk = { area: [[G.x0, G.z0, G.x1, G.zc - 0.5], [G.x0, G.zc - 0.5, G.x1, G.zc + 0.5], [G.x0, G.zc + 0.5, G.x1, G.z1]], floor: walkFloor, wheels: true, nameAt: y => `Nhà để xe 940 N Nash · tầng ${Math.round(y / G.floor) + 1}` };
 /* a piece of a street's walk where a spot stands on it (the walk 0.12 m over the street, as the tiles lay it): no site
    builds anything there; the entry only says where he may go on foot (no draw call) */
 const walkOnly = (id, name, area) => ({ id, name, at: [(area[0][0] + area[0][2]) / 2, (area[0][1] + area[0][3]) / 2], reach: 0, build: () => ({}), walk: { area, floor: () => 0.12 } });

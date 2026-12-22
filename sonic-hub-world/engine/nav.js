@@ -162,13 +162,13 @@ export function setupNav(camera, dom, solids, hooks = {}, opts = {}) {
   function standable(x, z) { stand.x = x; stand.z = z; if (!inArea(x, z) || squeezed(stand)) return false; if (!floorAt) return true; const f = floorAt(x, z, feet); return f <= feet + 0.5 && f >= feet - 0.6; }
   function wayRound(ux, uz) {
     if (blockedAt && Math.hypot(blockedAt[0] - pos.x, blockedAt[1] - pos.z) < 0.01 && blockedAt[2] * ux + blockedAt[3] * uz > 0.999) return 0;
-    const shut = [false, false];
+    for (const back of [0.08, 0]) { const shut = [false, false];                         // (from a hand's breadth back: beside a wall that stands a little aslant the way to the side is not in it; else from where he stands: between two cars there is no room to step back)
     for (let o = 0.04; o <= AROUND + 1e-6; o += 0.04) for (const k of side < 0 ? [1, 0] : [0, 1]) {
-      if (shut[k]) continue; const g = k ? -1 : 1, x = pos.x - uz * g * o - ux * 0.08, z = pos.z + ux * g * o - uz * 0.08;   // (from a hand's breadth back: beside a wall that stands a little aslant the way to the side is not in it)
+      if (shut[k]) continue; const g = k ? -1 : 1, x = pos.x - uz * g * o - ux * back, z = pos.z + ux * g * o - uz * back;
       if (!standable(x, z)) { shut[k] = true; continue; }
       let on = true; for (let a = 0.1; a <= 0.71 && on; a += 0.1) on = standable(x + ux * a, z + uz * a);
       if (on) return g;
-    }
+    } }
     blockedAt = [pos.x, pos.z, ux, uz]; return 0;
   }
   function goRound(sx, sz) {
