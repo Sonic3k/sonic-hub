@@ -231,11 +231,13 @@ try {
     const glow = await page.evaluate(() => { const W = window.__world, p = W.live().room.parts, o = {}; W.setYear(2021); for (const h of ['sang', 'chieu', 'toi']) { W.setHour(h); o[h] = [p.bowl.emissiveIntensity, p.shade.emissiveIntensity]; } return o; });
     const own = await page.evaluate(sp => { const W = window.__world, L = W.live(), p = L.room.parts; return sp.map(s => { W.setYear(s.year); W.setHour(s.hour); L.setDate(s.taken); W.renderOnce(); return [s.id, p.bowl.emissiveIntensity > 0, p.shade.emissiveIntensity > 0, p.spot.castShadow, p.sun().castShadow]; }); }, SP), lampOf = id => own.find(o => o[0] === id).slice(1, 3).join();
     ok('his room: one shadow map at any time — the small shade\'s while it burns, the sun\'s when it does not; and the bulbs burn as in the photographs (6682 and 8697 the small shade, 6960 and 9770 the bowl, 9884 both)', own.every(o => o[3] !== o[4] && o[3] === o[2]) && lampOf('IMG_6682') === 'false,true' && lampOf('IMG_8697') === 'false,true' && lampOf('IMG_6960') === 'true,false' && lampOf('IMG_9770') === 'true,false' && lampOf('IMG_9884') === 'true,true', own.map(o => o[0].slice(4) + (o[1] ? ' bowl' : '') + (o[2] ? ' shade' : '')).join(' · '));
-    ok('his room: by day the floor lamp is off, late in the afternoon its small shade burns (IMG_8697), at night both (IMG_6960)', !glow.sang[0] && !glow.sang[1] && !glow.chieu[0] && glow.chieu[1] > 0.5 && glow.toi[0] > 0.5 && glow.toi[1] > 0.5, JSON.stringify(glow));
+    ok('his room: by day the floor lamp is off, late in the afternoon its small shade burns (IMG_8697), at night both (IMG_9884)', !glow.sang[0] && !glow.sang[1] && !glow.chieu[0] && glow.chieu[1] > 0.5 && glow.toi[0] > 0.5 && glow.toi[1] > 0.5, JSON.stringify(glow));
     const mv = await page.evaluate(() => { const W = window.__world, L = W.live(), p = L.room.parts, snap = () => [...p.blinds.instanceMatrix.array], run = () => { const a = snap(), v = p.screen.version; for (let i = 0; i < 40; i++) W.step(0.05); const b = snap(); return { slats: Math.max(...a.map((q, i) => Math.abs(q - b[i]))), screen: p.screen.version - v }; }, at = d => { W.setYear(+d.slice(0, 4)); W.setHour('chieu'); L.setDate(d); W.goto('phong-toi'); return run(); };
       const june = at('2021-06-11'), concert = at('2020-03-23'), winter = at('2021-12-23T15:36'); L.setDate('2021-06-11'); W.goto('phong-khach'); run(); const down = run(); W.goto('phong-toi');
       const k2 = p.keys, y = () => Math.max(...k2.down); L.touch('piano'); let low = 0; for (let i = 0; i < 16; i++) { W.step(0.05); low = Math.max(low, k2.down.filter(v => v > 0.9).length); } for (let i = 0; i < 40; i++) W.step(0.05); const up = y(); L.setDate('2021-04-25'); const none = L.touch('piano'); W.setYear(2021); return { june, concert, winter, down, low, up, none: none === undefined }; });
     ok('his room: what moves — the slats stir by less than 4°; the match of June 2021 and the concert of March 2020 go on, at most 9 pictures a second; the dark screens of December do not; from downstairs nothing is redrawn', [mv.june, mv.concert, mv.winter].every(o => o.slats > 0.001 && o.slats < 0.07) && [mv.june, mv.concert].every(o => o.screen >= 10 && o.screen <= 18) && mv.winter.screen === 0 && mv.down.slats === 0 && mv.down.screen === 0, JSON.stringify(mv));
+    const early = await page.evaluate(() => { const W = window.__world, L = W.live(); try { for (const d of ['2020-03-23', '2021-06-11']) { L.setDate(d); L.animate(0.016, -3.2, { position: { x: 1.5, y: 4.2, z: 8 } }); L.setDate(d); } return ''; } catch (e) { return String(e.message); } finally { W.setYear(2021); } });
+    ok('his room: a clock that starts below nought (the first frame after a long build) stops no picture', early === '', early);
     ok('his room: a touch on the piano sends down the five keys of its chord, and they come up again; before the piano came there is nothing to play', mv.low === 5 && mv.up === 0 && mv.none, `${mv.low} keys down at once`);
     /* the standpoints: a picture from each, in both looks — neither black nor burnt, and something in it */
     const flat = [];
@@ -330,6 +332,12 @@ window.__world = { ready: true, pause() {} };
   ok('no errors on the rebuild page', logs.length === 0, logs.join(' | '));
   await ctx.close();
 } catch (e) { ok('rebuild run completed', false, String(e.message).split('\n')[0]); }
+
+/* ── his room by the date in the address: ?at= is Vietnam's clock, his room goes by California's ── */
+{
+  const got = {}; for (const at of ['2021-04-26T12:49', '2021-05-24T07:30', '2021-05-24T10:00', '']) { const { page, ctx } = await open({ width: 480, height: 320, query: at ? '?at=' + at : '' }); got[at || 'none'] = await page.evaluate(() => { const L = window.__world.live(), a = L.room.date(); window.__world.setYear(2020); window.__world.setYear(2021); return [a, L.room.date()]; }); await ctx.close(); }
+  ok('his room opens on the day the address names (Vietnam 26/4/2021 12:49 → 25/4 22:49 there; the piano on the table at 17:30, on its legs at 20:00); a year picked after that shows its last state', got['2021-04-26T12:49'][0] === '2021-04-25T22:49' && got['2021-05-24T07:30'][0] === '2021-05-23T17:30' && got['2021-05-24T10:00'][0] === '2021-05-23T20:00' && got.none[0] === '2021-12-31' && Object.values(got).every(g => g[1] === '2021-12-31'), JSON.stringify(got));
+}
 
 /* ── round 5 (worker atlas): the button "Đi đâu" — its years, the way out into its region, the list of places (engine/ui.js) ── */
 {

@@ -739,12 +739,14 @@ on the TV wall); the neighbours' houses.
 - `places/anza-20606/EVIDENCE.md` gives the picture behind each wall, window, door and piece of furniture and lists
   what is guessed: the shut little room under the landing, the kitchen's south run and sink, the front bedroom (not
   his: shut, not built), the toilet's place, his room before 2021, what shows through the front glass.
-- **His room is data**: `things.js` has a row for every thing (where, its years, its photographs, how its place was found, what is
+- **His room is data**: `things.js` has a row for every thing (where, from which date to which, its photographs, how its place was found, what is
   a guess), `room.js` one function per kind of thing. It was solved from twelve of his photographs at once, to the scale of what he
   measured himself on 26/3/2022; `standpoints.js` keeps where each picture was taken from, and
   `node places/anza-20606/standpoints.mjs <out dir> [ids] [look]` renders the built room from there, to be held against the
-  photograph. To move or add a thing: its row; a new kind: a function in `KINDS`. Three states by the year (2019–2020, 2021, 2022).
-  What moves: the match on the screen of 2021, the slats of the blinds (only while he is upstairs at the back).
+  photograph. To move or add a thing: its row; a new kind: a function in `KINDS`. It is shown at a date (`setDate`): the address's `?at=`
+  first, else the last state of the year picked; 14 states. Its lights are its own (`room.js`: `LIGHT`), because which bulb burns hangs on the date; the
+  one shadow map goes to the lamp's small shade while it burns. What moves: the picture on a screen (3/2020, 6/2021), the piano's keys when touched, the slats
+  of the blinds (only while he is upstairs at the back).
 ## pho-hue-oi: what it rests on
 
 The dining room of Phở Huế Ơi, 4051 Inglewood Ave #101, Redondo Beach, as he sat in it on 14/8/2021: a place entered

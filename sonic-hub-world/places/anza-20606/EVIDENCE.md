@@ -73,7 +73,7 @@ of November; of it only IMG_9532 was fitted anew (its window and corner within 2
 
 The room whole in 2019–2020 (only the table, the drawers and the desk's corner are seen: the bed's place, the pillow and
 the jacket on the chair are guesses then); the closet's east half; what stood behind the shut door's side of the north
-wall; the east wall behind the piano above 1.3 m; whether the window stood open (the slats' slight stir is a guess); the
+wall; the east wall behind the piano above 1.3 m; whether the window stood open; the
 morning's light at 9:45 (no picture between 6 and 10 o'clock that shows the window); where the inlaid panel he measured
 on 26–27/3/2022 (IMG_9807, 1.19 × 0.74 m) usually was — it is not built.
 
@@ -139,13 +139,28 @@ on 26–27/3/2022 (IMG_9807, 1.19 × 0.74 m) usually was — it is not built.
 | ceiling fan with its light | IMG_8986, IMG_8989 | all |
 | fish tank on a pale cupboard at the kitchen's corner | IMG_8986, IMG_9210, IMG_9279 | all |
 | Tết branches in a tall glass vase on the bench, red envelopes | IMG_8989, IMG_9003, IMG_0332 | 2022 |
-| his room: 91 rows in `things.js` | each row names its own | three states: 2019–2020, spring and summer 2021, the last winter |
+| his room: 149 rows in `things.js` | each row names its own | by date, below |
 | the living room's west side: a desk with shelves, a second floor lamp, a calendar and loose sheets on the wall, black drawers, a striped mat | IMG_7645, 7800, 9532 (`LIVING` in `things.js`) | 2021–2022 |
 
-The state "2021" brings together 25/4 (the green sheet), 23/5 (piano, booklet, the orange jacket on the desk's chair) and
-12/7 (the table's things, the open closet, the floor): on none of those days did all of it stand so at once — on 25/4 the big suitcase stood
-before the shut closet and the table held a screen and the black lamp; on 12/7 the sheet was grey and the jacket on the
-piano's chair. The state "2022" likewise brings together 15/12/2021, 23/12/2021, 13/3 and 26/3/2022. The living and dining rooms are as lived in through 2021 and early 2022, without
+### His room by date (22/12/2026, second round)
+
+Every row of `things.js` has the dates it stood there (`from`, `to`; a day, or a day and an hour), so that each photograph finds
+the room of its own moment. It comes to 14 states: since 9/2019 · 23/3/2020 · 25/4/2021 (the night he came back) · 23/5/2021 by day (the
+piano laid on the low table) · the same evening (on its legs) · 7/6 · 12/7 · 15/8 · 15/12/2021 · 23/12/2021 from 15:34 (a jacket changed chairs between
+IMG_8697 and IMG_8698) · 23/1/2022 · 13/3 · 26/3 · 31/3/2022 (empty but for the lamp). `?at=` opens it on its moment; a year picked
+on the page shows that year's last state (2022: 30/3, not the emptied room). Between two dated pictures a thing is kept as last seen: that is an assumption.
+Which bulbs burned and how the blinds hung that night: `NIGHTS`, same file.
+
+**His clips taken in the room** (looked at for the room only): IMG_3814, 3817, 3819, 3820, 3821 (22–23/3/2020, iphone-2020: a concert on the black laptop, the pale
+laptop, the speaker, its red light) · IMG_6844, 6845 (5/5/2021, iphone-2021: laptop and speaker) · IMG_6959 (23/5/2021 17:24, piano: the whole room by day) · IMG_6983 (25/5/2021), 8362, 8370,
+8374, 8386, 8395 (11/2021), 8503, 8511 (29/11/2021), 8721 (24/12/2021), 9362 (18/2/2022) (piano: its keys played) · IMG_7654 (9/8/2021), 7806, 7807 (15/8/2021), 7921 (30/8/2021 0:15: the whole room by the small
+shade's light), 8879 (23/1/2022) (iphone-2021, iphone-2022). What moves in them besides people and the camera: the picture on a screen, and the piano's keys. The blinds do not
+visibly move in any: their slight stir is a GUESS.
+
+**The floor**, from IMG_9884 and 9885 seen from straight above: laminate boards 0.183 m wide (joints at z 7.603, 7.785, 7.97, 8.334), laid east–west, 18.7 of them over the 3.43 m from the closet
+to the window; one end joint at x 1.97; their length (1.22 m) is GUESSED.
+
+The living and dining rooms are as lived in through 2021 and early 2022, without
 the boxes of the last weeks. Pieces other places will want (the floor lamp, the ceiling fan, the dome light, the bar
 stool, vertical blinds) are in `engine/furn.js`, in a block of their own at its end.
 
@@ -161,10 +176,11 @@ fence behind the slider is GUESSED.
 The South Bay world's sun (places/south-bay takes the hotel's): 9:47 at 119°, 36° up; 18:20 at 263°, 8° up. Lamps where
 the pictures show fittings: the dome inside the front door (IMG_0363), the fan's bowl, the dome over the stair's head
 (IMG_0361), his floor lamp — its small shade alone late in the afternoon (IMG_8697, 15:32), bowl and shade at night (IMG_6960,
-IMG_9884) — and one soft light in the middle of his room for what its walls and ceiling give back; the kitchen's and the bathroom's are GUESSED.
+IMG_9884) — each lit as the photograph of that date has it, the small shade throwing the shadows of IMG_6682, 8697 and the clip 7921 (it has the
+place's one shadow map while it burns; at 18:20 and 21:30 the sun gives this flat no light); one soft light for what the walls give back; the kitchen's and the bathroom's are GUESSED.
 
 ## Measured in the built place (checks.mjs)
 
 Ground floor 5.75 × 9.80 m wall to wall, his room 2.97 × 3.43 m; the door's middle at world x 3056.06, its face at
-z 8835.71; both floors reached from the door by the walker's own rules; a frame at most 129 draw calls and 65 k
+z 8835.71; both floors reached from the door by the walker's own rules; a frame at most 194 draw calls and 73 k
 triangles; the same picture after a dispose and a second build.

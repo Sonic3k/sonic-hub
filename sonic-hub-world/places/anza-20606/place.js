@@ -105,7 +105,7 @@ export default {
   bounds: { x0: 0.2, x1: W - 0.2, z0: 0.2, z1: D - 0.2 },
   floor: P.floor,
   speed: 1.4, tapRange: 8,
-  light, tour, card, notes, sayYear,
+  light, tour, card: (id, o) => card(id, { ...o, date: now }), notes, sayYear,
 
   /** Builds the flat into the scene (and again after the world disposed it: nothing is kept from one build to the next). */
   build({ scene, shared, ctx, renderer }) {

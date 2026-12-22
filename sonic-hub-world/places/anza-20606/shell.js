@@ -51,7 +51,6 @@ export function mats() {
   MAT = {
     wall: M.paint('#e3e0d9'),                                          // white going grey in the shade (every picture)
     ceil: std({ map: popcorn, roughness: 1 }),
-    plank: std({ map: planksTex('#7f7468'), roughness: 0.5 }),         // grey-brown wood-look planks with a strong grain (IMG_0336, IMG_9884)
     tile: M.whiteTile(),                                               // white tiles of a foot, grey joints (IMG_8986, IMG_9860)
     bathTile: std({ map: M.whiteTile().map, color: '#f1e6d2', roughness: 0.4 }),
     grey: std({ map: greyPlanks(), roughness: 0.62 }),                  // his room's floor and the landing: wide grey-brown boards, the grain in tall arches (IMG_9884, IMG_6681, IMG_7548)
@@ -86,10 +85,10 @@ function outlet(b, x, y, z, axis) {
 
 export function buildShell(b) {
   const m = mats(), wall = makeWall(H), paint = m.wall, S = P.STAIR, B = P.BLOCK, K = P.KITCHEN;
-  const PL = { uv: [2.2, 2.2], grain: 'z' }, GL = { uv: [2.44, 1.464], uvw: true }, TL = { uv: [1.22, 1.22], uvw: true };
+  const GL = { uv: [2.44, 1.464], uvw: true }, TL = { uv: [1.22, 1.22], uvw: true };
 
   /* ── floors ── */
-  b.box(m.plank, 0, -0.03, 0, W, 0, P.TILE_Z, PL);
+  b.box(m.grey, 0, -0.03, 0, W, 0, P.TILE_Z, { uv: [2.44, 1.464], uvw: true, grain: 'z' });   // the same laminate as upstairs (IMG_7645, 9532); which way its boards run here is by eye
   b.box(m.tile, 0, -0.03, P.TILE_Z, W, 0, D, TL);
   const up = [[0, 0, S.x0, D], [S.x0, S.z1, W, D]];                    // the upper floor: everything but the stair's well
   for (const [x0, z0, x1, z1] of up) { b.box(m.white, x0, H + 0.005, z0, x1, UP - 0.012, z1, {}); b.quad(m.ceil, '-y', (x0 + x1) / 2, H, (z0 + z1) / 2, x1 - x0, z1 - z0, { uv: [1.2, 1.2], cast: false }); }

@@ -429,7 +429,7 @@ export function buildRoom(b, ctx, scene, shared, renderer) {
 
   ctx.hot.push({ id: 'desk', pos: [2.60, UP + 1.12, 9.42], r: 0.35 }, { id: 'piano', pos: [PIANO.x0 + 0.12, UP + 0.95, (PIANO.z0 + PIANO.z1) / 2], r: 0.35 });
 
-  let date = '2021-12-31', hour = 'chieu', hang = [66, 0.18, 0], last = -1, played = -9, now = 0, sun = null;
+  let date = '2021-12-31', hour = 'chieu', hang = [66, 0.18, 0], last = -1, played = -1e9, now = 0, sun = null;
   const moving = () => { const t = THINGS.find(t => (t.screen === 'match' || t.screen === 'concert') && there(t, date)); return t ? t.screen : null; };
   const paint = t => { const m = moving(); if (!m) return; if (m === 'match') match(g2, cv.width, cv.height, t); else { concert(g2, cv.width, cv.height, t); const c = washAt(t); wash.color.setRGB(c[0] / 255, c[1] / 255, c[2] / 255, THREE.SRGBColorSpace).multiplyScalar(hour === 'toi' ? 0.10 : 0.05); } tex.needsUpdate = true; };
   /** everything that hangs on the date and the hour together: bulbs, blinds, screens, who owns the shadow map */
@@ -457,7 +457,7 @@ export function buildRoom(b, ctx, scene, shared, renderer) {
     play() { if (!keys.here) return false; played = now; return true; },
     door(shut) { doorOpen.visible = !shut; doorShut.visible = !!shut; if (renderer) renderer.shadowMap.needsUpdate = true; },
     animate(dt, t, cam) {
-      now = t; if (!cam || cam.position.y < UP + 0.2 || cam.position.z < 5.6 || cam.position.x > 3.4) return;
+      t = Math.max(0, t); now = t;                                               // (the engine's clock can start a little below nought: its first frame may carry a time from before the building) if (!cam || cam.position.y < UP + 0.2 || cam.position.z < 5.6 || cam.position.x > 3.4) return;
       blinds.set(...hang, t); if (moving() && Math.floor(t * 8) !== last) { last = Math.floor(t * 8); paint(t); }
       if (keys.here && t - played < 2.2) { CHORD.forEach((k2, i) => { const q = t - played - i * 0.11; keys.down[k2] = q < 0 ? 0 : q < 0.05 ? q / 0.05 : q < 1.0 ? 1 : Math.max(0, 1 - (q - 1.0) / 0.12); }); keys.lay(); }
     },
