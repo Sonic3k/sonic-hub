@@ -17,7 +17,7 @@ export default {
     { id: 'chieu', from: 16, label: 'Chiều 18:20', name: 'Chiều, 18:20', say: 'đi làm về, nắng xuống thấp phía tây' },
     { id: 'toi', from: 20, label: 'Tối 21:30', name: 'Tối, 21:30', say: 'đèn trần, quạt trần, đèn cây trên phòng' },
   ],
-  intro: 'Căn số 19 của dãy Anza Townhomes ở Torrance, nơi anh ở từ khoảng tháng 9/2019 tới 30/3/2022: phòng khách, cầu thang, bàn ăn, bếp ở tầng dưới; phòng anh ở tầng trên, có bàn máy tính và từ tháng 5/2021 có đàn piano. Dựng lại từ ảnh anh chụp trong nhà; không có số đo nào, mọi kích thước đều suy ra từ ảnh.',
+  intro: 'Căn số 19 của dãy Anza Townhomes ở Torrance, nơi anh ở từ khoảng tháng 9/2019 tới 30/3/2022: phòng khách, cầu thang, bàn ăn, bếp ở tầng dưới; phòng anh ở tầng trên, có bàn máy tính và từ tháng 5/2021 có đàn piano. Dựng lại từ ảnh anh chụp trong nhà, kích thước suy ra từ ảnh; bàn máy tính và bàn đỏ thấp theo số anh tự đo.',
   blurb: 'Nhà phố hai tầng quay ra sân bể bơi: phòng khách có tivi và sofa dưới cửa sổ, cầu thang thảm xám, bàn ăn gỗ thông dưới quạt trần, bể cá ở góc bếp; trên lầu là phòng anh với bàn máy tính và đàn piano.',
   aria: 'Căn nhà ở 20606 Anza Ave, Torrance, những năm 2019–2022, dựng 3D.',
   /* its rooms as rectangles on the ground (metres; x east, z south), drawn as the plan on its card */
