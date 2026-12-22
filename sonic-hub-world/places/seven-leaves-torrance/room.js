@@ -155,11 +155,11 @@ function shell(b, S) {
 
 /* ── the light of each picture ──
    day: 12/7/2020 15:38, no lamp lit, grey light from the unseen front · night: 25/7/2020 20:14, every lamp lit · late: 9/5/2021 17:26, the lamps lit and daylight besides.
-   shade: how bright the cloth of the lamps is · round: the round lights · lamp, down: what they give · front: the daylight, thrown in from beyond SEEN · sky, ground: the light all round */
+   shade: how bright the cloth of the lamps is · round: the round lights · lamp, down: what they give · front: the daylight of the unseen front, set behind the plain wall so that the wall itself shows no light of a window · sky, ground: the light all round */
 export const LIGHT = {
-  day: { shade: ['#dfe3e6', 0.16], round: ['#8d8d88', 0.25], lamp: 0, down: 0, front: ['#e6eef6', 15], sky: ['#d3dae0', 1.1], ground: '#b9b8b4', env: 0.5, sun: 0.4, exposure: 1 },
-  night: { shade: ['#ffe8c2', 1.25], round: ['#fff6e2', 2.2], lamp: 2.6, down: 1.0, front: ['#fff0d6', 2.5], sky: ['#cfc3a8', 0.95], ground: '#e2d6bb', env: 0.22, sun: 0.5, exposure: 1 },
-  late: { shade: ['#ffd68a', 0.95], round: ['#fff0cf', 2.0], lamp: 2.5, down: 0.7, front: ['#dfe9f8', 9], sky: ['#c8ccd0', 0.75], ground: '#8f8c84', env: 0.32, sun: 0.4, exposure: 1 },
+  day: { shade: ['#dfe3e6', 0.16], round: ['#8d8d88', 0.25], lamp: 0, down: 0, front: ['#e6eef6', 24], sky: ['#d3dae0', 1.1], ground: '#b9b8b4', env: 0.5, sun: 0.4, exposure: 1 },
+  night: { shade: ['#ffe8c2', 1.25], round: ['#fff6e2', 2.2], lamp: 2.6, down: 1.0, front: ['#fff0d6', 4], sky: ['#cfc3a8', 0.95], ground: '#e2d6bb', env: 0.22, sun: 0.5, exposure: 1 },
+  late: { shade: ['#ffd68a', 0.95], round: ['#fff0cf', 2.0], lamp: 2.5, down: 0.7, front: ['#dfe9f8', 16], sky: ['#c8ccd0', 0.75], ground: '#8f8c84', env: 0.32, sun: 0.4, exposure: 1 },
 };
 
 export function buildRoom({ b, ctx, scene, shared, renderer }) {
@@ -176,7 +176,7 @@ export function buildRoom({ b, ctx, scene, shared, renderer }) {
   const spans = new Map(); for (const t of THINGS) { const k = `${t.from ?? ''}…${t.to ?? ''}`; if (!spans.has(k)) spans.set(k, []); spans.get(k).push(t); }
   const soft = once('soft', () => canvasTex(128, 128, (g, w, h) => { const im = g.createImageData(w, h); for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) { const d = Math.max(0, Math.hypot(Math.max(0, Math.abs(i / 63.5 - 1) - 0.45), Math.max(0, Math.abs(j / 63.5 - 1) - 0.45)) / 0.55), o = (j * w + i) * 4; im.data[o] = 16; im.data[o + 1] = 12; im.data[o + 2] = 9; im.data[o + 3] = 255 * Math.max(0, 1 - d) ** 1.6; } g.putImageData(im, 0, 0); }, { repeat: false }));
   const shadow = a => once('sh' + a, () => { const m = new THREE.MeshBasicMaterial({ map: soft, transparent: true, opacity: a, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 }); m.userData.noCast = true; m.userData.order = 1; return m; });
-  const contact = (q, t) => { const o = { cast: false, recv: false }, y = 0.0025; if (t.kind === 'table') { q.quad(shadow(0.5), '+y', 0, y, 0, t.size[0] * 1.06, t.size[2] * 1.2, o); for (const s of [-1, 1]) q.quad(shadow(0.55), '+y', s * t.size[0] * 0.3, y + 0.0006, 0, 0.26, t.size[2] * 0.9, o); } else if (t.kind === 'chair' && !t.up) { q.quad(shadow(0.36), '+y', 0, y + 0.0004, 0, 0.62, 0.62, o); for (const a of [-1, 1]) for (const c of [-1, 1]) q.quad(shadow(0.45), '+y', a * 0.206, y + 0.001, c * 0.201, 0.09, 0.09, o); } else if (t.kind === 'chair') q.quad(shadow(0.42), '+y', 0, 0.0016, -0.01, 0.54, 0.5, o); else if (t.size && t.y) q.quad(shadow(0.35), '+y', 0, 0.0008, 0, t.size[0] * 1.35, t.size[2] * 1.5, o); };
+  const contact = (q, t) => { const o = { cast: false, recv: false }, y = 0.0025; if (t.kind === 'table') { q.quad(shadow(0.5), '+y', 0, y, 0, t.size[0] * 1.06, t.size[2] * 1.2, o); for (const s of [-1, 1]) q.quad(shadow(0.55), '+y', s * t.size[0] * 0.3, y + 0.0006, 0, 0.26, t.size[2] * 0.9, o); } else if (t.kind === 'chair' && !t.up) { q.quad(shadow(0.36), '+y', 0, y + 0.0004, 0, 0.62, 0.62, o); for (const a of [-1, 1]) for (const c of [-1, 1]) q.quad(shadow(0.45), '+y', a * 0.206, y + 0.001, c * 0.201, 0.09, 0.09, o); } else if (t.kind === 'chair') q.quad(shadow(0.42), '+y', 0, 0.0016, -0.01, 0.54, 0.5, o); else if (t.size && t.y && t.kind !== 'paper') q.quad(shadow(0.35), '+y', 0, 0.0008, 0, t.size[0] * 1.35, t.size[2] * 1.5, o); };
   const where = {}, groups = [];
   for (const [key, rows] of spans) { const from = shared.solids.length, g = part(scene, shared, q => { for (const t of rows) { q.push(t.at[0], t.y ?? 0, t.at[1], t.turn ?? 0); const box = [9, 9, 9, -9, -9, -9], put = q.geo; q.geo = function (m, h, o) { put.call(this, m, h, o); const a = h.attributes.position.array; for (let i = 0; i < a.length; i += 3) for (let k = 0; k < 3; k++) { box[k] = Math.min(box[k], a[i + k]); box[k + 3] = Math.max(box[k + 3], a[i + k]); } return this; }; KINDS[t.kind](q, t, x); delete q.geo; where[t.id] = box; contact(q, t); if (t.solid) q.solid(-t.size[0] / 2, 0, -t.size[2] / 2, t.size[0] / 2, t.size[1], t.size[2] / 2); q.pop(); } }, 'room ' + key); groups.push({ g, rows, so: shared.solids.slice(from).map(s => ({ s, y0: s.y0, y1: s.y1 })) }); }
   // a tone where the walls meet the ceiling, the floor and each other
@@ -184,7 +184,7 @@ export function buildRoom({ b, ctx, scene, shared, renderer }) {
 
   /* the lights */
   const point = (r, px, py, pz) => { const l = new THREE.PointLight('#ffffff', 0, r, 2); l.position.set(px, py, pz); scene.add(l); return l; };
-  const lamps = LAMPS.map(([lx, lz]) => point(6, lx, 1.72, lz)), downs = ROUNDS.map(([rx, rz]) => { const l = new THREE.SpotLight('#ffeccb', 0, 5, 1.05, 0.9, 2); l.position.set(rx, H - 0.03, rz); l.target.position.set(rx, 0, rz); scene.add(l, l.target); return l; }), front = point(14, W / 2, 1.75, L - 0.35);
+  const lamps = LAMPS.map(([lx, lz]) => point(6, lx, 1.72, lz)), downs = ROUNDS.map(([rx, rz]) => { const l = new THREE.SpotLight('#ffeccb', 0, 5, 1.05, 0.9, 2); l.position.set(rx, H - 0.03, rz); l.target.position.set(rx, 0, rz); scene.add(l, l.target); return l; }), front = point(16, W / 2, 1.9, L + 1.1);
   let date = THINGS[0].to, hour = 'chieu', sun = null, hemi = null;
   const mood = () => { const m = MOODS.find(q => there(q, date)) ?? MOODS[MOODS.length - 1]; return m[hour] ?? m.chieu; };
   const settle = () => {

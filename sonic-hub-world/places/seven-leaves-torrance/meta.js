@@ -4,7 +4,7 @@ import { PLAN } from './plan.js';
 export default {
   id: 'seven-leaves-torrance',
   title: '7 Leaves Cafe · Torrance',
-  sub: 'quán trà ở Torrance · 2020–2021',
+  sub: 'quán trà ở Torrance',
   kind: 'Quán trà',
   where: '18547 S Western Ave, Torrance, California',
   years: { from: 2020, to: 2021, start: 2021 },
