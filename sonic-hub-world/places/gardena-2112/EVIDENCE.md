@@ -77,4 +77,39 @@ The wall opposite the piano below the bed's height; what the room looked like on
 ## Where the house stands on the map
 
 The atlas's point for this address is marked a guess. The positions his own pictures state put the home about 548 m west and 133 m south of it (some 560 m).
-Nothing in this folder depends on it: the room has its own axes.
+Nothing in this folder depends on it: the room has its own axes. (W 157th St runs some 30 m north of that centre; the point is to be moved with the next bake.)
+
+## The outside of the home: what his pictures show (nothing of it is built)
+
+Looked for on 22/12/2026, before anything is built. Searched: every picture and clip of 30/3–29/12/2022 in his US albums that states no position, and every one whose
+stated position lies within 310 m of the home. Metres below are east (E) and north (N) of the middle of his home's own pictures (33.88762 N, 118.31620 W); a position is good to some
+5–10 m. Directions were settled by the sun and the moon at the minute of the picture, because the compass bearings beside the car proved wrong by about half a turn.
+
+**His own front, his front door and the way from the street to it are in none of them.**
+
+| picture | taken | where · looking | what it could settle |
+|---|---|---|---|
+| IMG_0334–0340 | 15/5/2022 21:39–21:44 | on a front lawn on the south side, very near his · south-east (the moon at 132°, 20° up) | the NEXT building to the east, by the house number 2108 on its corner: one storey, almost flat roof with a pale fascia, cream stucco, a corner of white windows with a lamp over them, a raised block planter with a clipped hedge, a blank wall with one small high window, lawn, a pine. Behind it a two-storey stucco building with a stone chimney and a wall of climbing leaves. At night: shapes good, colours poor |
+| clips IMG_0343, 0344 | 15/5 21:47–21:48 | not placed · south-east | a block wall with trees behind it |
+| IMG_0345–0350 | 15/5 21:58–22:03 | not placed | the edge of a roof, a fence with panels, wires overhead: too little to place |
+| IMG_1361–1364 | 20/12/2022 12:51–12:52 | in the car, E 37–41 N 24–28 | nothing more than the next row |
+| IMG_1365–1371 | 20/12 12:53–12:55 | round the car, E 32–44 N 25–27 · east and west | **where his car stood that day**: at the SOUTH kerb, nose to the east, some 45 m east of his room. The kerb, its gutter, the strip of grass, the walk; bins, a hydrant, a lamp post. Eastward a block wall, then a store. Across the street a two-storey tan building with tall windows, then a white one with balconies, then one with an orange tiled roof front |
+| IMG_1372 | 20/12 12:56 | from the north side, E 34 N 32 · south | **the south side's fronts, square on, by day**: the two-storey tan building numbered 2102, trees, then the two-storey building with the stone chimney behind a clipped hedge and a tree; red kerb before it. It ends before 2108 |
+| IMG_3088 | 29/12 17:48 | E 151 N 27 · west | the street at dusk far east of his home: parked cars, trees, a store's lot on the south side |
+| IMG_0196, 0197 | 29/4 18:50 | the south walk · east | a tall flowering shrub at the walk, a tree, the orange tiled roof across the street |
+| IMG_0198–0201 | 29/4 18:50–18:51 | the south kerb · west and north-west (the sun at 282°, 8° up) | the street's width, the south kerb and grass, the row of jacarandas opposite |
+| IMG_0202–0207 | 29/4 18:51–18:53 | the south side · north | **the north side, square on**: two-storey tan building, cypresses, jacarandas |
+| IMG_0208–0224 | 29/4 18:54–18:57 | low down on the north walk · east and west | the north walk, the grass strips |
+| IMG_0229–0233 | 2/5 13:07–13:08 | the street · the north side, eastward | the same building's side and its trees by day |
+| IMG_1197 (with 0438, 0194) | 8/11 15:15 | from his own window · west | the side yard: a two-storey neighbour in pale stucco close by, one window level with his, another above it with bars, a vent |
+| IMG_0159 | 23/4 14:16 | not placed | a notice on a white door (not transcribed): the home has a laundry shared with others, so it is one dwelling of several |
+| IMG_0831 | 23/6 18:38 | – | a map's screen at the moment of arriving (not transcribed): only the owner should say what it holds |
+
+Not used: IMG_0244–0266 and the clip 0262 (3/5: a street of single houses, not this one as far as can be seen), the clip 0185 (28/4: a block wall by a store, not placed), IMG_9894 and 9895 (31/3: his door at Anza).
+
+**Can a front and a way to his door be built honestly from these? No.** The nearest thing seen is the building next door (2108), one corner of it, at night. That his own is of the same row and kind is
+likely (one storey fits the ceiling and the light in his room) and is a guess. Which side his door is on, how many doors there are, the path, the drive: nothing shows them.
+
+**What could be built honestly:** the kerb, grass and walk; his car at the south kerb on 20/12; the fronts of 2102 and of the building with the chimney; the north side opposite; one corner of 2108; the grey wall west of his window.
+
+**What would settle the rest:** the street's own pictures of 2112 (any year near 2022), or the owner's word on two things: which door was his, and how one walked to it from the street.
