@@ -143,6 +143,9 @@ from shapely.strtree import STRtree
 from shapely.ops import unary_union as shapely_union
 
 # ── reading ────────────────────────────────────────────────────────────────────────────────────────────────────────
+ROAD_CLASS = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'road_class.json')))['rows']   # (B0c) roads the map calls a freeway's ramp (or a freeway) that are streets: by way id, each with its source
+CLASS_AUDIT = {'held': [], 'out of date': [], 'not in the map': []}                 # (index.json `road_class`)
+
 class World:
     def __init__(self, files):
         self.nodes, self.ntag, self.ways, self.rels = {}, {}, {}, {}
@@ -159,6 +162,11 @@ class World:
                 tg = {g.get('k'): g.get('v') for g in r.findall('tag')}
                 if tg.get('type') == 'multipolygon' and 'building' in tg:
                     self.rels[r.get('id')] = (tg, [m.get('ref') for m in r.findall('member') if m.get('type') == 'way' and m.get('role') in ('outer', '')])
+        for q in ROAD_CLASS:                                                        # (B0c: a road's class held by a row of data against the map's, before anything is made of the roads)
+            tg, nd = self.ways.get(q['way'], ({}, []))
+            if tg.get('highway') == q['map']: self.ways[q['way']] = (dict(tg, highway=q['class']), nd); CLASS_AUDIT['held'].append(q['way'])
+            elif tg: CLASS_AUDIT['out of date'].append([q['way'], q['map'], tg.get('highway')]); print(' road_class.json: way %s is `%s` in the map now, not `%s`: its row is out of date, not used' % (q['way'], tg.get('highway'), q['map']), flush=True)
+            else: CLASS_AUDIT['not in the map'].append(q['way'])
         self.xz = {i: ((lo - LON0) * KX, -(la - LAT0) * KZ) for i, (la, lo) in self.nodes.items()}
         self.eased = self.curve()
     def pts(self, nd): return [self.xz[n] for n in nd if n in self.xz]
@@ -4554,6 +4562,20 @@ def audit(r, walls=None, down=None, felt=None):
         if hit: why.append('the path crosses a parapet %d time(s) (at %s)' % (len(hit), ', '.join('%.0f m (%.0f, %.0f)' % q for q in hit[:4])))
     if felt is not None: why += felt['why']                                       # (how it drives — the page's own driving against the checks' limits, feel(); it took the place of an estimate of the slope's push here, the same kind)
     return why
+def census(W, out):
+    """(B0c) what this bake laid, counted (tools/census.mjs: the one measure the checks use too) → census.json beside this
+    script, with the named streets' lines it is counted along (census-streets.json); and what fell against the base, said aloud"""
+    lines = collections.defaultdict(list)
+    for wid, (tg, nd) in sorted(W.ways.items()):
+        if tg.get('highway') in ROAD and tg.get('name') and tg.get('area') != 'yes':
+            p = [(int(round(x)), int(round(z))) for x, z in W.pts([n for n in nd if '~' not in n])]; p = [q for k, q in enumerate(p) if k == 0 or q != p[k - 1]]
+            if len(p) > 1: lines[tg['name']].append([v for q in p for v in q])
+    with open(os.path.join(HERE, 'census-streets.json'), 'w', encoding='utf-8') as f:
+        f.write('{"note": "Written by the bake (world.py census): the named streets\' lines, metres, x and z in turn; read by tools/census.mjs. Map data (c) OpenStreetMap contributors, ODbL.",\n"streets": {\n' + ',\n'.join(json.dumps(k, ensure_ascii=False) + ': ' + json.dumps(v, separators=(',', ':')) for k, v in sorted(lines.items())) + '\n}}\n')
+    tool = os.path.join(HERE, '..', '..', '..', 'tools', 'census.mjs')
+    for a in (['write', out, os.path.join(HERE, 'census.json')], ['falls']):
+        r = subprocess.run(['node', tool, *a], capture_output=True, text=True); print(' ' + r.stdout.strip().replace('\n', '\n '), r.stderr.strip()[:400], flush=True)
+        if a[0] == 'write' and r.returncode: raise SystemExit('the census failed')
 def main():
     out = sys.argv[1]; W = World(sys.argv[2:])
     # The tiles this run makes: El Segundo's square as before (x −1000…2000, z −2000…1000), and every tile within 1 km of
@@ -4744,8 +4766,9 @@ def main():
         json.dump(dict(note='Written by places/south-bay/data/world.py: do not edit. The spots the bake found for the atlas\'s places at level 1 (a point and its times, no spot): at the kerb of its street (world.py kerb_spot). The shape of an atlas spot.',
                        places={pid: dict(spots=[{k: v for k, v in sp.items() if k != 'kerb'} for sp in sps]) for pid, sps in found.items()}, unplaced=unplaced), f, ensure_ascii=False, indent=1)
     with open(os.path.join(out, 'index.json'), 'w') as f:
-        json.dump(dict(v=1, tile=T, origin=[LAT0, LON0], bounds=bounds, tiles=index, held=HELD_ROUTES, route_audit=ROUTE_AUDIT, feel={k: {q: v['m'][q] for q in FEEL_KEYS} for k, v in sorted(FELT.items())}, signals=S['audit']['signals'], counts={k: round(v) for k, v in counts.items()}, long_spans=LONG_SPANS, steps=STEPS, decks={k: dict(n=len(DK._places(v)), at=[list(q[0]) + [q[1]] for q in DK._places(v)]) for k, v in DECK_AUDIT.items()}, abutments_out=ABUT_OUT, over_walk=OVER_WALK, fill_open=FILL_OPEN, fill_through=FILL_THROUGH, rail_starts=RAIL_STARTS, edge_audit=EDGE_AUDIT, edge_open=EDGE_OPEN, ends_open=ENDS_OPEN, cuts=CUT_AUDIT, street_audit=STREET_AUDIT, frontage=FRONT_AUDIT, standing=STANDING, yellow=YELLOW, streets={k: round(v) for k, v in sorted(S['audit'].items())}, terminals=TERMINALS, xsec_probe=xsec_probe(tiles), xsec=XSEC_AUDIT, xsec_steps=XSEC_STEPS, terminal_paving=TERM_AUDIT, terminals_whole=TERM_WHOLE, terminal_paving_at=TERM_PLACES, paint=PAINT_AUDIT), f, separators=(',', ':'))
+        json.dump(dict(v=1, tile=T, origin=[LAT0, LON0], bounds=bounds, tiles=index, held=HELD_ROUTES, route_audit=ROUTE_AUDIT, feel={k: {q: v['m'][q] for q in FEEL_KEYS} for k, v in sorted(FELT.items())}, signals=S['audit']['signals'], counts={k: round(v) for k, v in counts.items()}, long_spans=LONG_SPANS, steps=STEPS, decks={k: dict(n=len(DK._places(v)), at=[list(q[0]) + [q[1]] for q in DK._places(v)]) for k, v in DECK_AUDIT.items()}, abutments_out=ABUT_OUT, over_walk=OVER_WALK, fill_open=FILL_OPEN, fill_through=FILL_THROUGH, rail_starts=RAIL_STARTS, edge_audit=EDGE_AUDIT, edge_open=EDGE_OPEN, ends_open=ENDS_OPEN, cuts=CUT_AUDIT, street_audit=STREET_AUDIT, frontage=FRONT_AUDIT, standing=STANDING, yellow=YELLOW, streets={k: round(v) for k, v in sorted(S['audit'].items())}, terminals=TERMINALS, xsec_probe=xsec_probe(tiles), xsec=XSEC_AUDIT, xsec_steps=XSEC_STEPS, terminal_paving=TERM_AUDIT, terminals_whole=TERM_WHOLE, terminal_paving_at=TERM_PLACES, paint=PAINT_AUDIT, road_class=CLASS_AUDIT), f, separators=(',', ':'))
     print(len(index), 'tiles,', total // 1024, 'kB;', dict(counts))
+    census(W, out)
     print(' the hotel place\'s own streets: %d squares, %d kB; its cars\' lanes:' % (len(place), len(body) // 1024), ['%d m at %.1f m/s, stops %s' % (len(l['p']) - 2, l['v'], l['stops']) for l in lanes])
     print(' roads eased into curves: %d (of their points %d moved, %.2f m at most; %d added)' % W.eased)
     print(' streets:', dict(sorted(S['audit'].items())))

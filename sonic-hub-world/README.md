@@ -199,6 +199,26 @@ load, and what a frame may cost is checked.
   few instanced ones, and dropped 1.5 km on. A tile's base ground is one square, or, where an open cut passes, `h`:
   that square with the cuts taken out, as triangles (x, z in decimetres from the tile's corner); a structure's point
   (`f`) may lie below 0, its flag bit 24 saying it is covered (a tunnel) and bit 25 that a portal stands there.
+- **Baking the South Bay world.** From `places/south-bay/data`; about 33 min on one core, 1.6 GB, and Node must be there
+  (the routes are driven by `tools/route-feel.mjs`). The versions matter and are in `requirements.txt`: with another
+  shapely the bake runs but is not the same bytes. Use an environment of its own:
+
+      python3 -m venv <venv> && <venv>/bin/python -m pip install -r requirements.txt
+      python3 fetch.py                                      # the map: each box of blocks.txt not yet in osm/ (or put a kept copy of the 52 files there)
+      <venv>/bin/python -u world.py ../world osm/*.osm      # tiles, routes, index, places
+      <venv>/bin/python walkzone.py osm/*.osm               # then the walk zone, read off those tiles
+
+  Whatever folder it writes to, `world.py` also rewrites `frontage_table.csv.gz`, `frontage_walks.json` and
+  `../../esa-el-segundo-2015/streets.js` beside it. The map changes daily: a world is the same bytes only from the same files.
+  A road the map calls a freeway's ramp, and is a street, is held to its class by a row in `road_class.json`.
+- **The census: nothing is lost without a word.** The bake counts what it laid (metres of line and kerb, m² of walk and
+  planted ground, trees, lamps, lot fronts…) per tile, per named street in it, and per 50 m in the walk zone:
+  `data/census.json`. `node tools/census.mjs falls` sets it against the last accepted world's (`census-base.json`) and names
+  every kind that fell; each fall must have its cause and source in `census-falls.json`, or `places/south-bay/checks.mjs`
+  fails. Once a world is accepted and before the next work, `node tools/census.mjs accept` makes it the base. If the walk
+  zone's cells change, count again after `walkzone.py`: `node tools/census.mjs write places/south-bay/world
+  places/south-bay/data/census.json`. `python3 tools/probe-rebase.py --from <commit>` compares two worlds' routes, seen
+  rows and zone.
 - **Streets.** One set of rules lays out every street of a world, the way California lays its streets out
   (`places/<id>/data/streets.py`; the rules are at its head): the lanes of each road from the map's `lanes` and
   `turn:lanes` — and one width per stretch: the ways of a two-way street that go on one into the next (also across a
@@ -243,7 +263,7 @@ load, and what a frame may cost is checked.
   `MEDIAN_W` (by stretch), `MEDIANS` (a median's bed and what stands in it: Continental's bark mulch and figs),
   `WALKS` (a walk's width where a photograph shows it, by stretch and side). The script counts what must never be — a limit line inside a crosswalk, a corner whose outline crosses
   itself, a centre line that steps between two ways — and the checks hold the tiles to it.
-  **The roadway comes first** (`roadway_first` at the end of streets.py; the bake needs shapely: `pip install shapely`):
+  **The roadway comes first** (`roadway_first` at the end of streets.py; the bake needs shapely: Baking, above):
   nothing that is not roadway lies on a roadway of its own layer — no walk, kerb, apron, median or island, no corner of a
   walk, no yellow pad, no painted figure of another street, no parked car (a lot's or a kerb's) on a crossing or on
   another street's roadway. The roadway is every street's paving (less the strip a median stands in from a roadway's
@@ -338,7 +358,7 @@ load, and what a frame may cost is checked.
   hammerhead, as I-105's over Imperial Highway's median), or straddles what is below — a column each side within
   14 m of the deck's edges, its cap 5.1 m clear — and a span with no free ground at all is left longer, listed in
   `index.json` (`long_spans`). No car is parked round a column. The bake uses `shapely` for the paving
-  (`pip install shapely`); the page gets nothing new.
+  (Baking, above); the page gets nothing new.
   How a deck meets the ground, by rule: a deck is drawn as a bridge (fascia, soffit 1.6 m under it, piers) only
   where it is over 4 m up and is a bridge, or lies over paving, where no fill can stand; lower it stands on fill held
   by walls, and where the two meet, or a bridge ends, an abutment closes the space under the soffit (left out where
