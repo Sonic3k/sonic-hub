@@ -821,22 +821,22 @@ which).
 Three things come after the page is up, from `world/` (some 3 MB; the build copies it to `dist/world/avida-cebu-t2/`). Until
 they are there — or if they never come — the room stands with plain stand-ins, the drawn city and the engine's own lamps:
 
-- **The cloth** (`cloth.bin`, `crease.webp`, `seat.webp`; `linen.js`). The pillows, the top sheet in its heap, the towel, the
+- **The cloth** (`cloth.bin`, `crease.webp`, `rumple.webp`, `seat.webp`; `linen.js`). The pillows, the top sheet in its heap, the
   curtains on their rings and his washing on the rod are cloth that was let fall and pulled about in the measured room; the fitted
   sheet is drawn tight over the mattress.
-  `data/cloth`: `python3 scenes.py [pillows sheet heap curtains washing towel]` (`cloth.c`, compiled by it: threads as distance
+  `data/cloth`: `python3 scenes.py [pillows sheet heap curtains washing]` (`cloth.c`, compiled by it: threads as distance
   constraints in many small steps, contact with the room and with itself; the heap takes some ten minutes), then
   `python3 pack.py`. The creases on the fitted sheet and in the folding chair's seat are read off his photographs (`wrinkle.py`,
-  `seat.py`, which need them). By day nothing hangs on the rod (IMG_4537);
+  `seat.py`, which need them), the top sheet's small folds made up (`rumple.py`). By day nothing hangs on the rod (IMG_4537);
   towards evening and at night black shorts, a teal T-shirt and two small things do (IMG_5050, IMG_5056).
 - **What the window looks out on** (`view-sang|chieu|toi.webp`; `outlook.js`), in the plain look: his own pictures and films from
   that window, laid where their cameras pointed and brought to the three hours' colours: `HUB=<folder with them>
   python3 data/view/view.py` (`cams.json`: the cameras). **These are his photographs, public with the repository and the page**, as is the one in
   `places/van-bao-507/photos.js`; they carry no camera data. In the animated look the city drawn from the map stands there
   instead (`view.js`), built only when it is asked for.
-- **The room's own light** (`light.json`, `light-<lamp>.webp`, `light-colour.webp`; `lit.js`), in the plain look: what each lamp, and the
+- **The room's own light** (`light.json`, `light-<lamp>.webp`, `light-colour.webp`, `open.bin`; `lit.js`), in the plain look: what each lamp, and the
   window at each hour, gives to the flat parts of the room (its charts), to every point of the cloth and to a grid in the
-  air for all the rest, worked out beforehand by following rays from surface to surface. The page adds up the lamps that burn at the hour (`BURN`) and
+  air for all the rest (`open.bin`: how much of what the grid says comes to each point of a chair or a cup), worked out beforehand by following rays from surface to surface. The page adds up the lamps that burn at the hour (`BURN`) and
   lays the sum on the materials; what is shiny mirrors the room, drawn once an hour from its middle, and dark glass
   (`userData.glass`: the television) the window itself and his picture of the city through it. By day the camera takes the room
   darker where the window is large in its picture, as his telephone did (`place.js`: `expose`). In `data/light`, after any change to what

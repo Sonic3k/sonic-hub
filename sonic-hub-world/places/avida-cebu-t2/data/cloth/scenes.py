@@ -1,6 +1,6 @@
 """The studio's cloth as he left it, made by letting it fall and pushing it about (cloth.py, cloth.c):
 
-    python3 scenes.py [pillows sheet heap curtains washing towel]     each scene's grids of points → build/<scene>.npz
+    python3 scenes.py [pillows sheet heap curtains washing]     each scene's grids of points → build/<scene>.npz
     python3 pack.py                                             all of them → ../../world/cloth.bin (what linen.js reads)
 
 What each is after, from his pictures (EVIDENCE.md): the pillows, the top sheet in a heap and the fitted sheet (which is not let fall: it is
@@ -276,27 +276,6 @@ def washing():
     out = {}; tee(out); shorts(out); small(out); save('washing', **out)
 
 
-# ── the towel at the bed's edge on the room's side, folded over any way (IMG_4537, IMG_4539) ───────────────────────────────────
-def towel(h=.0105):
-    W, q, cx, cz, turn = .345, .215, .757, 1.755, np.radians(27); y1, d = .008, .0150; R, r = 1.5 * d, .5 * d; parts = np.cumsum([0, q - R, np.pi * R, q - R - r, np.pi * r, q - R - r, np.pi * r, q - R])
-    L = parts[-1]; nu, nv = int(round(W / h)), int(round(L / h)); BY = BED['y1'] + .006; S = Cloth(thick=.0102, skin=.004, near=.024, mu=.75, muS=.6, sub=20, damp=1.4)
-
-    def lay(u, v):                                      # folded in half and in half again: the outer half goes round the inner one at its front
-        k = np.clip(np.searchsorted(parts, v, side='right') - 1, 0, 6); f = v - parts[k]; a, b, F = f / R, f / r, q - R; z4 = [f, F + R * np.sin(a), F - f, r - r * np.sin(b), r + f, F + r * np.sin(b), F - f]
-        y4 = [0 * f, R - R * np.cos(a), 0 * f + 3 * d, 3 * d - r + r * np.cos(b), 0 * f + 2 * d, 2 * d - r + r * np.cos(b), 0 * f + d]; z = np.choose(k, z4) - q / 2; y = np.choose(k, y4)
-        x = (u - W / 2) * np.where((k > 1) & (k < 5), .96, 1) + np.where(k > 3, .008, 0) + np.where(k == 2, -.012, 0); y = BY + y1 + y + .003 * np.sin(u * 31 + k * 2.1) + .002 * np.sin(v * 27 + u * 19)
-        return np.stack([cx + x * np.cos(turn) - z * np.sin(turn), y, cz + x * np.sin(turn) + z * np.cos(turn)], -1)
-    k = S.add(nu, nv, h, h, lay, bend=220, press=2.6, shear=2.2, bend4=1000); S.block((BED['x0'], .2, BED['z0'], BED['x1'], BY, BED['z1']), .05); S.ready(); ix = S.sheets[k]['ix']; R = np.random.default_rng(8)
-    tugs = [(.12 + .09 * i, R.integers(3, nv - 3), R.integers(3, nu - 3), R.uniform(-1, 1), R.uniform(-1, 1)) for i in range(9)]
-
-    def each(t):                                        # (a hand that pushes it together here and there)
-        I, T = [], []
-        for t0, j, i, a, b in tugs:
-            if t0 <= t < t0 + .16: c = ix[j - 2:j + 3, i - 2:i + 3].ravel(); I.append(c); T.append(S.x[c] + np.array([a * .016, .003, b * .010]))
-        S.setHolds(np.concatenate(I), np.concatenate(T), np.full((sum(map(len, I)), 3), .02)) if I else S.setHolds(*NONE)
-    S.run(1.5, each); S.setHolds(*NONE); S.run(.4); S.S.damp = 9; S.run(.6); q = smooth(S.at(k), 1); q[..., 1] = BY + (q[..., 1] - BY) * 1.22; save('towel', towel=q)
-
-
 if __name__ == '__main__':
-    for name in sys.argv[1:] or ['pillows', 'sheet', 'heap', 'curtains', 'washing', 'towel']:
+    for name in sys.argv[1:] or ['pillows', 'sheet', 'heap', 'curtains', 'washing']:
         t = time.time(); globals()[name](); print(name, f'{time.time() - t:.0f} s', {k: v.shape for k, v in load(name).items()}, flush=True)

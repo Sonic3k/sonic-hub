@@ -41,8 +41,8 @@ export function printsTex() {
       for (let i = 0; i < 9000; i++) { g.fillStyle = `rgba(${R() < 0.5 ? '0,0,0' : '120,100,85'},${(R() * 0.16).toFixed(3)})`; g.fillRect(R() * w, R() * h, 2, 1.4); }
       g.lineCap = 'round';
 /* (scrolls: arms that roll themselves up and thin out, leaves along their backs, thickest in the far right corner) */
-      const arm = (x, y, a, r0, turn, k) => { const n = 46; let r = r0, X = x, Y = y; for (let i = 0; i < n; i++) { const t = i / n, x1 = X + Math.cos(a) * r0 * 0.115, y1 = Y + Math.sin(a) * r0 * 0.115; g.strokeStyle = `rgba(${92 + 26 * t | 0},${108 + 22 * t | 0},38,${(k * (0.62 - 0.3 * t)).toFixed(2)})`; g.lineWidth = r0 * 0.2 * (1 - 0.72 * t); g.beginPath(); g.moveTo(X, Y); g.lineTo(x1, y1); g.stroke(); if (i % 9 === 4) { g.fillStyle = g.strokeStyle; g.beginPath(); g.ellipse(X - Math.sin(a) * r0 * 0.2 * Math.sign(turn), Y + Math.cos(a) * r0 * 0.2 * Math.sign(turn), r0 * 0.24, r0 * 0.09, a - 0.9 * Math.sign(turn), 0, 7); g.fill(); } X = x1; Y = y1; a += turn * (0.05 + 0.17 * t); } };
-      for (let i = 0; i < 44; i++) { const x = w * (0.55 + 0.45 * Math.pow(R(), 0.8)), y = h * 0.66 * R(), near = Math.min(1, 0.25 + 1.1 * (x / w - 0.5) + 0.5 * (1 - y / h / 0.66)); arm(x, y, R() * 6.28, 34 + R() * 50, R() < 0.5 ? 1 : -1, 0.35 + 0.65 * near); }
+      const arm = (x, y, a, r0, turn, k) => { const n = 54; let X = x, Y = y; for (let i = 0; i < n; i++) { const t = i / n, l = r0 * 0.1 * (1 - 0.55 * t), x1 = X + Math.cos(a) * l, y1 = Y + Math.sin(a) * l; g.strokeStyle = `rgba(${74 + 14 * t | 0},${86 + 12 * t | 0},${36 - 6 * t | 0},${(k * (0.85 - 0.35 * t)).toFixed(2)})`; g.lineWidth = r0 * (0.27 - 0.2 * t); g.beginPath(); g.moveTo(X, Y); g.lineTo(x1, y1); g.stroke(); if (i % 11 === 6 && t < 0.7) { g.fillStyle = g.strokeStyle; g.beginPath(); g.ellipse(X - Math.sin(a) * r0 * 0.27 * -Math.sign(turn), Y + Math.cos(a) * r0 * 0.27 * -Math.sign(turn), r0 * 0.26, r0 * 0.1, a + 0.8 * Math.sign(turn), 0, 7); g.fill(); } X = x1; Y = y1; a += turn * (0.012 + 0.3 * t * t); } };
+      for (let i = 0; i < 34; i++) { const x = w * (0.52 + 0.48 * Math.pow(R(), 0.75)), y = h * 0.68 * Math.pow(R(), 1.25), near = Math.min(1, 0.1 + 1.25 * (x / w - 0.5) + 0.55 * (1 - y / h / 0.68)); arm(x, y, R() * 6.28, 40 + R() * 52, R() < 0.5 ? 1 : -1, 0.22 + 0.5 * near); }
       for (let i = 0; i < 5200; i++) { g.fillStyle = `rgba(24,20,17,${(R() * 0.4).toFixed(2)})`; g.fillRect(w * (0.5 + 0.5 * R()), h * 0.72 * R(), 2, 1.6); }
       g.fillStyle = 'rgba(122,120,62,0.75)'; g.font = 'bold 22px monospace'; g.fillText('R A Z E R', 50, h - 88); g.fillStyle = 'rgba(150,122,98,0.85)'; g.font = 'italic bold 27px serif'; g.fillText('Goliathus', 178, h - 58);
       g.strokeStyle = '#0d0b0a'; g.lineWidth = 14; g.strokeRect(4, 4, w - 8, h - 8); g.setLineDash([5, 4]); g.strokeStyle = 'rgba(120,110,100,0.35)'; g.lineWidth = 2; g.strokeRect(11, 11, w - 22, h - 22); g.setLineDash([]);
@@ -145,7 +145,7 @@ export function screensTex() {
 /** one of the speakers: a drop in plan, round towards him and drawn to an edge at its back, a column of black cloth cut square at both ends and
     leaning back, a grey lid with a thin bright rim, on a silver foot of the same outline, that on a flat silver ring. x, z: the middle of the
     column's foot; turn: how far its back is turned from the wall (IMG_4538, IMG_4539: both agree within a pixel) */
-function speaker(b, m, x, y, z, turn, led) {
+function speaker(b, m, x, y, z, turn) {
   b.push(x, y, z, 90 + turn);                                                             // its face towards −x (him)
   const drop = (a, k = 1) => [k * 0.0534 * Math.sin(a) * Math.pow(Math.abs(Math.sin(a / 2)), 1.37), -k * 0.0383 * Math.cos(a)], S = 0.154, y0 = 0.0196, H = 0.2348;
   const at = (a, v, k = 1, d = 0) => { const [px, pz] = drop(a, k); return [px, y0 + H * v + pz * S + d, pz - 0.0361 * v]; };
@@ -157,7 +157,6 @@ function speaker(b, m, x, y, z, turn, led) {
   const foot = [[1.0, -0.0004], [1.0, -0.0034], [0.88, -0.0085], [0.8, -0.014]];
   cloth(b, m.silver, (s, t) => { const q = t * (foot.length - 1), i = Math.min(foot.length - 2, q | 0), u = q - i, k = foot[i][0] + (foot[i + 1][0] - foot[i][0]) * u, d = foot[i][1] + (foot[i + 1][1] - foot[i][1]) * u, p = at(s * Math.PI * 2, 0, k, d); p[1] = Math.max(0.0015, p[1]); return p; }, 56, 6, {});
   lathe(b, m.silver, [[0.0465, 0], [0.0588, 0], [0.0588, 0.0086], [0.058, 0.0095], [0.0473, 0.0095], [0.0465, 0.0086], [0.0465, 0]], -0.003, 0, -0.033, { seg: 56 });
-  if (led) b.sphere(m.red, -0.014, 0.032, 0.0335, 0.0026, { seg: 8, cast: false });
   b.pop();
 }
 
@@ -173,7 +172,7 @@ const lead = (b, m, pts, r = 0.0024, c = m.cable) => tube(b, c, pts, r, { smooth
 /** at any hour: the two speakers either side behind the laptop, the right one's red light; the pad and the blue mouse at his right hand */
 function table(b, m) {
   const th = TABLE.h, px = 2.7565, pz = 3.3555;
-  speaker(b, m, 3.0029, th, 2.7372, 16, false); speaker(b, m, 2.981, th, 3.289, -1.6, true);
+  speaker(b, m, 3.0029, th, 2.7372, 16); speaker(b, m, 2.981, th, 3.289, -1.6);
   const pad = roundRect(px - 0.0965, pz - 0.122, px + 0.0965, pz + 0.122, 0.008); slab(b, m.black, pad, th, th + 0.003, { bevel: 0.0011, bseg: 2 });
   card(b, m.prints, 0.242, 0.191, px, th + 0.0033, pz, { rx: -90, ry: 90, atlas: PRINTS.pad });
   mouse(b, m, 2.7395, th + 0.0032, 3.3395, 86);
@@ -243,6 +242,7 @@ function tableByDay(b, m) {
 /** his nights at the table: the Lenovo with its keys lit, the iced coffee, the café's napkin, the tissue, the phone on its stand */
 function tableAtNight(b, m) {
   const T = TABLE, th = T.h, go = (...a) => lead(b, m, ...a);
+  b.push(2.981, th, 3.289, 88.4); b.sphere(m.red, -0.014, 0.032, 0.0335, 0.0026, { seg: 8, cast: false }); b.pop();          // (the right speaker is on: its red light)
   b.push((T.x0 + T.x1) / 2 - 2.785, 0, (T.z0 + T.z1) / 2 - 3.18, 0);                       // (what stands on the table was set down about its middle at 2.785, 3.18)
   /* ── the laptop, open towards where he sat (facing the wall), in a frame of its own: x across, z towards him ── */
   const kx = 2.672, kz = 3.09, lw = 0.181, ld = 0.127;
@@ -312,7 +312,7 @@ function mouse(b, m, x, y, z, turn = 90) {
   b.push(x, y, z, turn);                                                                   // (its front towards −z of its own frame; v: −1 its front, 1 where the palm lies)
   const L = 0.0565, at = (a, v, d = 0) => { const q = v - 0.22, e = Math.sqrt(Math.max(0, 1 - Math.pow(Math.abs(v), 7))), h = 0.043 * (q < 0 ? 1 - 0.62 * Math.pow(-q / 1.22, 1.75) : 1 - 0.72 * Math.pow(q / 0.78, 2.5)) * e, w = (0.0335 + 0.0042 * v - 0.0022 * Math.cos(v * 2.6)) * e, c = Math.cos(a), s = Math.sin(a), waist = c < 0 ? 1 - 0.12 * Math.exp(-(((v + 0.1) / 0.45) ** 2)) * Math.min(1, s * 2) : 1; return [Math.sign(c) * Math.pow(Math.abs(c), 0.72) * w * waist + c * d, 0.0035 + Math.pow(s, 0.82) * h + s * d, v * L]; };
   cloth(b, m.blue, (s, t) => at(Math.PI * s, t * 2 - 1), 30, 34, { flip: false });
-  cloth(b, m.mouseGrey, (s, t) => at(Math.PI * (0.012 + 0.2 * s * (1 - 0.5 * t)), t * 0.95 - 0.93, 0.0005), 8, 16, { flip: false }); cloth(b, m.mouseGrey, (s, t) => at(Math.PI * (0.79 + 0.2 * s), t * 1.35 - 0.72, 0.0005), 8, 18, { flip: false });
+  for (const [a0, a1, v0, v1] of [[0.012, 0.15, -0.9, 0.34], [0.988, 0.8, -0.74, 0.62]]) cloth(b, m.mouseGrey, (s, t) => at(Math.PI * (a0 + (a1 - a0) * s * Math.pow(Math.sin(Math.PI * Math.min(1, Math.max(0, t * 0.96 + 0.02))), 0.55)), v0 + (v1 - v0) * t, 0.0004), 8, 26, { flip: a0 > 0.5 });          // (grey where the thumb and the ring finger hold it)
   b.cyl(m.black, -0.0035, 0.0268, -0.0335, 0.0088, 0.007, { rz: -90, seg: 18 }); for (const v of [-0.94]) cloth(b, m.bezel, (s, t) => { const p = at(Math.PI * 0.5 + (s - 0.5) * 0.05, v + t * 0.62, 0.0004); return p; }, 2, 14, { flip: false });
   b.pop();
 }

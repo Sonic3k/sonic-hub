@@ -71,9 +71,9 @@ export function mats() {
     const R = rng(9);
     for (let i = 0; i < 3600; i++) { const x = R() * w, y = R() * h, r = 1.6 + R() * 3.4; g.fillStyle = `rgba(${R() < 0.5 ? '255,255,255' : '0,0,0'},${(0.1 + R() * 0.22).toFixed(2)})`; for (const dx of [0, w, -w]) for (const dy of [0, h, -h]) { if (x + dx < -8 || x + dx > w + 8 || y + dy < -8 || y + dy > h + 8) continue; g.beginPath(); g.ellipse(x + dx, y + dy, r * 1.5, r, R() * 3, 0, 7); g.fill(); } }
   }, 1.5, { blur: 2 });
-  const floor = std({ map: vinylTex(), roughness: 0.4, shine: 0.95 });
+  const floor = std({ map: vinylTex(), roughness: 0.4, shine: 0.95 }); floor.userData.low = 0.5;
   return named({
-    wall: std({ color: '#d8d0c1', roughness: 0.19, shine: 0.1, normalMap: peel, normalScale: n(0.26) }), ceil: std({ color: '#efecdf', roughness: 0.95, shine: 0 }), matt: std({ color: '#d8d0c1', roughness: 0.6, shine: 0, normalMap: peel, normalScale: n(0.26) }), floor,
+    wall: std({ color: '#d8d0bf', roughness: 0.27, shine: 0.13, normalMap: peel, normalScale: n(0.26) }), ceil: std({ color: '#efecdf', roughness: 0.95, shine: 0 }), matt: std({ color: '#d8d0bf', roughness: 0.6, shine: 0, normalMap: peel, normalScale: n(0.26) }), floor,
     trim: M.plain('#a69d8c', 0.55), frame: M.plain('#a9abaa', 0.38, 0.55), frameDark: M.plain('#3d4042', 0.5, 0.2), latch: M.plain('#b4b6b7', 0.35, 0.4),
     glass: (() => { const c = std({ color: '#000000', roughness: 0.02, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }); c.userData.noBake = true; return c; })(),          // (a pane only adds what it mirrors: at night the room stands in it, IMG_4527)
     acFace: std({ map: acTex(), roughness: 0.5 }), acBody: M.plain('#e2ddcf', 0.5), sleeve: M.plain('#cfc6b3', 0.6),

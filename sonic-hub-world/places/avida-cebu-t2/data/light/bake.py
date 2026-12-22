@@ -8,7 +8,7 @@ the charts (charts.py), on both faces of every point of the cloth, and round eve
 the room hands on (light.c). The page adds up the lamps that burn."""
 import ctypes as C, json, os, subprocess, sys, time
 import cv2, numpy as np
-from charts import B, HERE, charts, lay, room
+from charts import B, HERE, burn, charts, lay, room
 
 F, I = np.float32, np.int32; fp, ip, bp = C.POINTER(C.c_float), C.POINTER(C.c_int32), C.POINTER(C.c_uint8); NL, C3 = 6, 18
 W_, DK, DD, H_ = 3.2, 5.375, 6.86, 2.52; WIN = (1.577, 2.756, .298, 2.109, -.2); SPAN = (-66.99, 79.26, -53.7, 41.85)            # plan.js; outlook.js (SPAN as LAID has it lie)
@@ -54,26 +54,25 @@ for s in sheets:
     if s['name'] == 'sheet': r = slice(s['first'], s['first'] + s['count']); rough[r] = flat(s['I'].astype(np.int64), s).all(1); blue = alb[s['first']]
 tri = np.concatenate([np.where(rough[:, None, None], 0, tri), topT]); alb = np.concatenate([alb, np.broadcast_to(blue, (len(topT), 3))]); tag = np.concatenate([tag, np.zeros(len(topT), np.uint8)]); lamp, washing, two = tag & 15, (tag & 16) > 0, (tag & 32) > 0; n = np.cross(tri[:, 1] - tri[:, 0], tri[:, 2] - tri[:, 0]); A = np.linalg.norm(n, axis=1); nor = n / np.maximum(A, 1e-12)[:, None]; A = A / 2
 leaf = [np.flatnonzero((tag & k > 0) & (A > 1e-10)) for k in (64, 128)]; solid = np.flatnonzero((lamp == 0) & ~washing & (tag < 64) & (A > 1e-10)); wash = np.flatnonzero(washing & (A > 1e-10)); shine = np.flatnonzero((lamp > 0) & (lamp != 2) & (A > 1e-10)); screens = lamp == 5
-solid = np.concatenate([solid, np.flatnonzero(screens & (A > 1e-10))])                       # (a screen is in the way as well)
+solid = np.concatenate([solid, np.flatnonzero(screens & (tag < 64) & (A > 1e-10))])          # (a screen is in the way as well)
 R = Room(); R.room = lib.plant(f(tri[solid]), len(solid)); o = len(solid); solid = np.concatenate([solid, *leaf]); R.leaf[:] = [lib.plant(f(tri[k]), len(k)) for k in leaf]; R.leafAt[:] = [o, o + len(leaf[0])]          # (what stands so by day, what at night: the table's leaf, the door)
-R.wash = lib.plant(f(tri[wash]), len(wash)); R.ntri = len(solid); T, al = tri[solid], np.clip(alb[solid] * 1.2, .004, .9).astype(F)          # (paint gives back a little more than the page's colours say: the photographs' corners are lighter for it)
+R.wash = lib.plant(f(tri[wash]), len(wash)); R.ntri = len(solid); T, al = tri[solid], np.clip(alb[solid], .004, .9).astype(F)
 R.tri, R.alb, R.nor = f(T), f(al), f(nor[solid]); two8 = two[solid].astype(np.uint8); keep.append(two8); R.two = two8.ctypes.data_as(bp)
 R.win[:] = WIN; R.glass = .86
-MUCH = dict(sang=(1., 7., .6, 6., .3, 3.5), chieu=(2., 2.8, 2.8, 2.8, 1., 1.)); SIDES = dict(sang=(.75, 2.), chieu=(0., 0.))           # as in lit.js: BURN
+BURN = burn(); PARTS = BURN['sang']['parts']; MUCH = BURN['chieu']['out'][1]
 
 
 def outside(h):
-    """what stands outside, as light. A telephone draws the sky as dark as the land, and bluer than it lights a room: how bright each part of it was beside
-    its picture was solved from what the walls, the ceiling and the bed got of it in IMG_4537 to IMG_4539 (each part by itself through this program, then
-    the sum that fits the photographs best): the sky at its foot, 20° up and high up; all of it from 60° on the right, where cloud and white towers stand
-    in the sun; the land, and the land on the right. SIDES: how much dimmer it is again far on the left (from the wall by the television in those pictures), how
-    much brighter where the morning's sun stands, far on the right (from the wall by the column). Its light is all but white"""
+    """what stands outside, as light. In the morning: how bright each part of it was, solved from the photographs (lit.js: BURN, `parts`: a telephone draws the sky as dark as the
+    land), the parts going over into one another. Towards evening his picture, the sky two or three times as bright as it is there; at night the picture"""
+    step = lambda lo, hi, v: (lambda t: t * t * (3 - 2 * t))(np.clip((v - lo) / (hi - lo), 0, 1)); H, W = 392, 600; e = SPAN[3] - (np.arange(H) + .5) / H * (SPAN[3] - SPAN[2]); a = SPAN[0] + (np.arange(W) + .5) / W * (SPAN[1] - SPAN[0])
+    if h == 'sang':
+        low, high = step(0, 1.6, e), step(11, 19, e); q = [np.ones(W), *(step(c - 4, c + 4, a) for c in (-45, -22, 0, 22, 45)), np.zeros(W)]; w = np.stack([q[i] - q[i + 1] for i in range(6)])
+        return sum(((row[:, None] * (np.array(of) @ w)[None])[..., None] * np.array(hue)) for row, of, hue in zip((1 - low, low - high, high), PARTS['of'], PARTS['hue']))
     p = cv2.imread(os.path.join(HERE, '..', '..', 'world', f'view-{h}.webp')).astype(F)[..., ::-1] / 255; l = np.where(p <= .04045, p / 12.92, ((p + .055) / 1.055) ** 2.4)
     if h == 'toi': return cv2.GaussianBlur(l, (0, 0), 96)                                      # (a town's small lights, spread over six degrees: a few rays find them all)
-    l = l * (1 + 2.2 * np.clip((l.min(2, keepdims=True) - .72) / .28, 0, 1)); Y = (l @ np.array([.3, .5, .2], F))[..., None]; step = lambda v: np.clip(v, 0, 1) ** 2 * (3 - 2 * np.clip(v, 0, 1))      # (what the camera burnt out was brighter than it says)
-    e = SPAN[3] - (np.arange(l.shape[0]) + .5) / l.shape[0] * (SPAN[3] - SPAN[2]); a = SPAN[0] + (np.arange(l.shape[1]) + .5) / l.shape[1] * (SPAN[1] - SPAN[0]); up, right = step((e - .6) / 1.6)[:, None], np.clip((a - 30) / 30, 0, 1)[None]; m = MUCH[h]
-    w = (up * (np.interp(e, [4, 20, 36], m[:3])[:, None] * (1 - right) + m[3] * right) + (1 - up) * (m[4] * (1 - right) + m[5] * right))[..., None] * ((1 - SIDES[h][0] * np.clip((-a - 22) / 24, 0, 1)) * (1 + SIDES[h][1] * (np.clip((a - 56) / 14, 0, 1) + 1.5 * np.clip((a - 70) / 12, 0, 1))))[None, :, None]
-    return Y * w * [.97, .995, 1.04] if h == 'sang' else (Y + (l - Y) * .6) * w
+    l = cv2.resize(l * (1 + 2.2 * np.clip((l.min(2, keepdims=True) - .72) / .28, 0, 1)), (W, H), interpolation=cv2.INTER_AREA); Y = (l @ np.array([.3, .5, .2], F))[..., None]; right = np.clip((a - 30) / 30, 0, 1)[None]; up = step(.6, 2.2, e)[:, None]; m = MUCH           # (what the camera burnt out was brighter than it says)
+    return (Y + (l - Y) * .6) * (up * (np.interp(e, [4, 20, 36], m[:3])[:, None] * (1 - right) + m[3] * right) + (1 - up) * (m[4] * (1 - right) + m[5] * right))[..., None]
 
 
 for k, h in enumerate(('sang', 'chieu', 'toi')): R.sky[k] = f(cv2.resize(outside(h).astype(F), (252, 164), interpolation=cv2.INTER_AREA)); R.sw, R.sh = 252, 164
@@ -108,7 +107,7 @@ name = os.path.join(B, 'light.npz'); bed, again = 'bed' in sys.argv, 'straight' 
 if old is not None:                                                                                            # (the same pieces as before, to a hair)
     assert len(kept) == len(old['ch']) - 1 and all(q['n'] @ c[9:12] > .9999 and abs(q['d'] - c[12]) < .001 for q, c in zip(kept, old['ch'])), 'more than the bed has changed: a whole run is needed'
     for q, c in zip(kept, old['ch']): q['lo'] = np.array([c[:3] @ c[3:6], c[:3] @ c[6:9]]); q['hi'] = q['lo'] + c[13:15] * (c[17:19] - 1)
-top = dict(n=np.array([0., 1, 0]), d=TOP, u=np.array([1., 0, 0]), v=np.array([0., 0, 1]), lo=np.array([CREASE[0], CREASE[2]]), hi=np.array([CREASE[1], CREASE[3]]), area=1., tris=np.arange(n0, len(tri)), step=(CREASE[1] - CREASE[0]) / (topP.shape[1] - 1.001) / (1.9 if quick else 1))
+top = dict(n=np.array([0., 1, 0]), d=TOP, u=np.array([1., 0, 0]), v=np.array([0., 0, 1]), lo=np.array([CREASE[0], CREASE[2]]), hi=np.array([CREASE[1], CREASE[3]]), area=1., tris=np.arange(n0, len(tri)), size=topP.shape[1::-1])
 Ch = kept + [top]; HT = lay(Ch, 1024, 1.9 if quick else 1.); assert (top['w'], top['h']) == topP.shape[1::-1], (top['w'], top['h'], topP.shape); say(len(Ch), 'charts seen, picture 1024 ×', HT, '·', sum(q['w'] * q['h'] for q in Ch), 'texels')
 
 # ── the points: the charts' texels, the cloth's points (its two faces side by side), the air's ──────────────────────────────────────
@@ -174,4 +173,12 @@ for r, m in enumerate(rounds):
     if r: fill(E, bad); AV = fillV(AV, badV)
     lib.gather(C.byref(R), ptr(E), ptr(AV), f(P), f(N), len(P), m, 100 + r, ptr(G), ptr(bad)); bad[t0:NT][~topOk.ravel()] = 1.; lib.gatherVol(C.byref(R), ptr(E), ptr(AV), f(PV), NV, max(m // 2, 48), 200 + r, ptr(GV), ptr(badV)); keep[-3:] = []
     fl = [k for k, q in enumerate(Ch) if q['n'][1] > .99 and abs(q['d']) < .01][0]; o, w, h = at[fl]; say('round', r, m, 'rays · floor', (D + G)[o:o + w * h].reshape(-1, NL, 3).mean((0, 2)).round(4).tolist())
-np.savez(name, D=D, G=G, bad=bad, DV=DV, GV=GV, badV=badV, NT=NT, at=np.array(at), ch=np.array([[*q['o'], *q['u'], *q['v'], *q['n'], q['d'], *q['s'], q['x'], q['y'], q['w'], q['h']] for q in Ch]), H=HT, names=np.array(list(Sh)), sh=np.array([[s['at'], s['n'], s['nu'], s['nv']] for s in Sh.values()]), ok=np.concatenate([s['ok'] for s in Sh.values()])); say('done')
+# ── every other thing's points: what comes to each, straight and handed on (the page has the air's light for them, on a grid of eight centimetres; what each point gets beside that: pack.py) ──
+Th = room.things; Pt = (Th['P'] + Th['N'] * .002).astype(F); Nt = np.ascontiguousarray(Th['N'], F); TD, TG, badT = np.empty((len(Pt), C3), F), np.empty((len(Pt), C3), F), np.empty(len(Pt), F)
+if bed: TD[:], TG[:], badT[:] = old['TD'], old['TG'], old['badT']
+else:
+    lib.direct(C.byref(R), f(Pt), f(Nt), len(Pt), 6 if quick else 14, max(2, nb // 2), per, 41, ptr(TD)); E, AV = D + G, DV + GV; fill(E, bad); AV = fillV(AV, badV)
+    if again: TG[:], badT[:] = old['TG'], old['badT']
+    else: lib.gather(C.byref(R), ptr(E), ptr(AV), f(Pt), f(Nt), len(Pt), 64 if quick else 256, 301, ptr(TG), ptr(badT))
+    keep[-4:] = []; say(len(Pt), 'points of', len(Th['names']), 'other things')
+np.savez(name, TD=TD, TG=TG, badT=badT, D=D, G=G, bad=bad, DV=DV, GV=GV, badV=badV, NT=NT, at=np.array(at), ch=np.array([[*q['o'], *q['u'], *q['v'], *q['n'], q['d'], *q['s'], q['x'], q['y'], q['w'], q['h']] for q in Ch]), H=HT, names=np.array(list(Sh)), sh=np.array([[s['at'], s['n'], s['nu'], s['nv']] for s in Sh.values()]), ok=np.concatenate([s['ok'] for s in Sh.values()])); say('done')

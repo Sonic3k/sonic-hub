@@ -135,27 +135,36 @@ The room's edges hold to a centimetre or two, the furniture to two or three, the
   heap and a folded towel, as on the morning of 22/11 [IMG_4537, IMG_4539], before it the laptop bag [IMG_4538, IMG_4539]; on the desk the milky
   carrier bag with a box in it, a bottle of water, a yellow packet, the router, the console in its dock and its controllers, a bright red
   strap, the leads and plugs [IMG_4532, IMG_4538]; under it the big bag of clear plastic and the wicker basket, by it the
-  backpack, its straps on the floor [IMG_4532, IMG_4537, IMG_2815]; on the table the laptop, the speakers, the mouse on its
-  pad, the paper bag and receipt [IMG_4547], the iced coffee [IMG_4609], a roll of tissue [IMG_4522], the phone on its stand
-  [IMG_2815], the grey box on the bars under it [IMG_4532]; on the curtain rod, towards evening and at night, black shorts drying
+  backpack, its straps on the floor [IMG_4532, IMG_4537, IMG_2815]; on the bars under the table the grey box [IMG_4532]; on the curtain rod, towards evening and at night, black shorts drying
   in front of a teal T-shirt and two small things farther along, on wire hangers, and an empty hanger [IMG_5007, IMG_5050,
   IMG_5056]; by day nothing hangs there [IMG_4537].
 
+- **The table** has two faces, because he had two laptops on it. By day and towards evening it is the morning of 22/11, laid flat out of
+  IMG_4538 and IMG_4539 (both pictures put on the level of its top agree to half a centimetre): the ThinkPad, asleep, the window in its
+  dark glass, its keys a standard keyboard's 19 mm apart; its power lead and one more with a ferrite bead and a red tie; a small outside disk with a
+  red eye, on a short lead from its side; a long slip from a till; the pale green and the olive plug of the speakers and their loops of wire;
+  the green edge of a bottle. At night it is his nights there: the Lenovo with its keys lit, a café's napkin, its receipt and a spoon [IMG_4547], the
+  iced coffee [IMG_4609], a roll of tissue [IMG_4522], the phone on its stand [IMG_2815], the right speaker's red light. At any hour the two
+  speakers, the blue mouse and its pad with the green scrolls.
+- **The towel** on the bed [IMG_4537, IMG_4539]: small and thick, folded in half and in half again, 34 by 21 cm, its round fold towards the foot of
+  the room.
+
 ## The cloth
 
-The three pillows in their cases, the top sheet, the towel, the two curtains and the washing are not
+The three pillows in their cases, the top sheet, the two curtains and the washing are not
 drawn: they are sheets of thread that were let fall in the measured room (`data/cloth`: a cloth program in C, its scenes
 in Python) and pulled the way the pictures have them. (The fitted sheet is drawn tight over the mattress, whose edges are as
 sharp as IMG_4537 has them, but for its loose hem at the foot.) Where things lie on the bed comes from IMG_4537 and IMG_4539
 together, taken from two sides of it a moment apart: what is seen in both — the ends and the folds of the top sheet, the
 hem with its tucks, the pillows' ends — was found in the room from the two lines of sight, which pass each other within
-a centimetre or two; the pillows' outlines and the towel's corners were then brought to lie on theirs. So: one pillow at
+a centimetre or two; the pillows' outlines were then brought to lie on theirs. So: one pillow at
 the head with its open end towards the room, two by the window side; the top sheet thrown back against them, puffed up
-at the pillows and gathered into a tail that reaches the bed's foot; the towel folded in half and in half again. Each
+at the pillows and gathered into a tail that reaches the bed's foot. Each
 curtain hangs on its rings, opening downwards as far as its two edges do in IMG_4537 and IMG_4538; the shorts and the
 T-shirt as in IMG_5050 and IMG_5056. The creases on top of the fitted sheet are his own: read off the light they catch
 in IMG_4537 and IMG_4539 (`wrinkle.py`), which, laid on the bed, put each of them in the same place, and so are those down its
 side at the foot, off IMG_4538 and IMG_4539; over the mattress's other edges they go on for a hand's breadth, as they do in IMG_4537. So are the creases in the folding chair's seat, off IMG_4538 (`seat.py`).
+The small folds all over the top sheet are not: the pictures show their kind, not each of them (`rumple.py`).
 
 ## The light
 
@@ -163,9 +172,13 @@ What each lamp, and the window at each hour, gives to every surface of the room 
 from surface to surface (`data/light`); the page adds up what burns at the hour. The daylight was weighed against his
 photographs: how much light each part of the view gives was solved from what the walls, the ceiling and the bed get of it in
 IMG_4537, IMG_4538 and IMG_4539. Those three were taken within minutes, and in the first, where the window is large in the
-picture, the telephone has the room half as light as in the other two: so does the page's camera, by day. The round light is cold white, the lamp of woven shades warm [IMG_2815, IMG_4824]; how light
-or dark the walls, the sheets and the floor are was compared under the round light alone, as in IMG_4521, IMG_4523 and
-IMG_4527, the evening he came.
+picture, the telephone has the room half as light as in the other two: so does the page's camera, by day. The round light is cold white, the lamp of woven shades warm [IMG_2815, IMG_4824].
+
+The colours were taken the same way: the room drawn from the cameras of IMG_4537, IMG_4538 and IMG_4539, each thing's own part of the picture found by the
+computer, and its mean colour there laid beside the mean colour of the same part of the photograph. The walls' paint, the ceiling, the floor, the curtains, the
+sheets, the bed's base, the little shelf, the suitcase and the wardrobe were corrected until they agreed (the walls' red to green now 1.08 beside the photographs' 1.09, their blue to green
+0.9 beside 0.87); so was the way light becomes a picture (`lit.js`: `FILM`), which had let everything black in the room fall into one black. What the window shows from deep in the
+room is as light and pale as it is in those pictures, and turns clearer as one walks up to it.
 
 ## What is seen from the window
 
@@ -187,7 +200,7 @@ stood, each house is in the same pane as in his picture, two pixels off. In the 
 - The drawn city's frame is anchored 0.2 m left of where the window's middle was first thought to be (`site.py`: `WX`); it
   does not show in what lies 50 m and more away.
 - The small things where his pictures are not sharp (what is in the big plastic bag, what the grey box is, the books' covers, the back of the
-  backpack); that the black box with a sliver of glass over it at the back of the desk is the console in its dock (its size and the controllers
+  backpack, what was in the green bottle, of which IMG_4538 has a finger's breadth); the small folds of the top sheet; that the black box with a sliver of glass over it at the back of the desk is the console in its dock (its size and the controllers
   before it say so); the creases of the fitted sheet where the heap and the pillows hide it; that the things of different days stood there
   together.
 - The drawn city: the roofs on the land the map calls residential and the trees over the yards are painted where the map has

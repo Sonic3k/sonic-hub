@@ -98,10 +98,10 @@ export default {
     /* what comes after (world/avida-cebu-t2/, beside the page): the cloth as it fell. Until it is here its stand-ins lie there */
     let gone = false; const at = f => new URL(`../world/avida-cebu-t2/${f}`, location.href).href, bytes = f => fetch(at(f)).then(r => { if (!r.ok) throw new Error(`${f}: ${r.status}`); return r.arrayBuffer(); });
     const loaded = (async () => {
-      const picture = f => new THREE.TextureLoader().loadAsync(at(f)), [C, creaseTex, seatTex] = await Promise.all([bytes('cloth.bin').then(readCloth), picture('crease.webp'), picture('seat.webp')]);
-      if (gone) { creaseTex.dispose(); seatTex.dispose(); return false; }
-      const { m, plain } = life, map = m.sheet.map.clone(); if (m.vinylSeat.normalMap) m.vinylSeat.normalMap.dispose(); seatTex.anisotropy = map.anisotropy; m.vinylSeat.normalMap = seatTex; m.vinylSeat.normalScale.set(0.9, 0.9); map.repeat.set((C.crease[1] - C.crease[0]) / 0.6, (C.crease[3] - C.crease[2]) / 0.6); creaseTex.anisotropy = map.anisotropy;
-      const crease = new THREE.MeshStandardMaterial({ map, normalMap: creaseTex, roughness: 0.82, side: THREE.DoubleSide }), small = creaseTex.clone(); small.wrapS = small.wrapT = THREE.RepeatWrapping; small.repeat.set(0.6 / (C.crease[1] - C.crease[0]), 0.6 / (C.crease[3] - C.crease[2])); small.needsUpdate = true; const rumpled = m.sheet.clone(); rumpled.normalMap = small; rumpled.normalScale.set(0.8, 0.8); const linen = hangLinen(C, m, crease, rumpled);
+      const picture = f => new THREE.TextureLoader().loadAsync(at(f)), [C, creaseTex, seatTex, rumpleTex] = await Promise.all([bytes('cloth.bin').then(readCloth), picture('crease.webp'), picture('seat.webp'), picture('rumple.webp')]);
+      if (gone) { for (const t of [creaseTex, seatTex, rumpleTex]) t.dispose(); return false; }
+      const { m, plain } = life, map = m.sheet.map.clone(); if (m.vinylSeat.normalMap) m.vinylSeat.normalMap.dispose(); seatTex.anisotropy = map.anisotropy; m.vinylSeat.normalMap = seatTex; m.vinylSeat.normalScale.set(0.42, 0.42); map.repeat.set((C.crease[1] - C.crease[0]) / 0.6, (C.crease[3] - C.crease[2]) / 0.6); creaseTex.anisotropy = map.anisotropy;
+      const crease = new THREE.MeshStandardMaterial({ map, normalMap: creaseTex, roughness: 0.82, side: THREE.DoubleSide }), rumpled = m.sheet.clone(), slept = m.sheet.clone(); rumpleTex.wrapS = rumpleTex.wrapT = THREE.RepeatWrapping; rumpleTex.anisotropy = map.anisotropy; rumpled.normalMap = slept.normalMap = rumpleTex; rumpled.normalScale.set(0.62, 0.62); slept.normalScale.set(0.26, 0.26); const linen = hangLinen(C, m, crease, rumpled, slept);
       for (const o of [...plain.children]) { plain.remove(o); o.geometry.dispose(); } scene.remove(plain);
       for (const o of linen.meshes) scene.add(o); life.dress(linen.washing);
       renderer.shadowMap.needsUpdate = true; return true;
@@ -113,11 +113,11 @@ export default {
     const show = () => {
       const plain = !scene.userData.look, on = out.ready && plain, own = lit.on && plain, drawn = !plain || failed; lit.film(own); out.mesh.visible = on; if (drawn) city(); if (view) view.group.visible = view.hills.visible = drawn && !on;
       sky = sky || scene.getObjectByName('sky'); if (sky) sky.visible = !on; for (const o of painted) o.visible = !own;
-      if (own && mirror && (out.shown === hour || failed)) { mirror = false; const dots = [], strength = BURN[hour].out; lit.reflect(() => { scene.traverse(o => { if (o.isSprite && o.visible) { dots.push(o); o.visible = false; } }); out.bright(...strength); }, () => { for (const o of dots) o.visible = true; out.bright(); }, out.ready ? out.mesh.material.map : null); }
+      if (own && mirror && (out.shown === hour || failed)) { mirror = false; const dots = [], strength = BURN[hour].parts || BURN[hour].out; lit.reflect(() => { scene.traverse(o => { if (o.isSprite && o.visible) { dots.push(o); o.visible = false; } }); out.bright(...(strength.of ? [strength] : strength)); }, () => { for (const o of dots) o.visible = true; out.bright(); }, out.ready ? out.mesh.material.map : null); }
     };
     /* a camera that has the bright window large in its picture darkens the room (IMG_4537 beside IMG_4538 and IMG_4539, one minute, one room): how much of
        the picture the window takes, how far the room goes down for it; slowly, or at once where the eye has jumped */
-    const DIM = { sang: 0.57, chieu: 0.7, toi: 1 }, was = { p: new THREE.Vector3(1e3, 0, 0), d: new THREE.Vector3(), k: 1 }, to = new THREE.Vector3(), dir_ = new THREE.Vector3();
+    const DIM = { sang: 0.62, chieu: 0.7, toi: 1 }, was = { p: new THREE.Vector3(1e3, 0, 0), d: new THREE.Vector3(), k: 1 }, to = new THREE.Vector3(), dir_ = new THREE.Vector3();
     const expose = (dt, cam) => {
       cam.getWorldDirection(dir_); let k = 1;
       if (lit.on && !scene.userData.look) {

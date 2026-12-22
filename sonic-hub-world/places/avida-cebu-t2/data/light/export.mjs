@@ -5,7 +5,7 @@
    what light goes through (glass, thin plastic) and the painted shadows. A triangle has its nine numbers, a colour (its material's, its
    picture's where the triangle lies on it, its own) and a mark: which lamp it is part of (its colour then says how strongly it shines), whether it is washing, whether it stands so by day alone or at
    night alone (the table's leaf put up or hanging, the door shut or ajar). What is called `light only` is never drawn: it stands in the light's way, or shines, for this alone. The sheets of cloth are
-   written point by point as well: their light is kept for each point. */
+   written point by point as well: their light is kept for each point; and so is every other thing, for how much light comes to each of its points. */
 import fs from 'fs';
 import path from 'path';
 import { launch, open } from '../../../../tools/lib.mjs';
@@ -45,13 +45,16 @@ const r = await page.evaluate(async () => {
       }
     }
   });
+  /* every other thing's points, the way each looks, and how they hang together: how much light comes to each is kept as well (lit.js: pieces) */
+  const things = [], TP = [], TN = [], TI = []; { let at0 = 0, first = 0; for (const [o, key] of L.lit.pieces(scene.children.filter(c => !/^(view|view hills|outlook|sky)$/.test(c.name)))) { const p = o.geometry.attributes.position.array, q = o.geometry.attributes.normal.array, ix = o.geometry.index.array, e = V(o.matrixWorld), n = p.length / 3; for (let i = 0; i < n; i++) { const [x, y, z] = [p[i * 3], p[i * 3 + 1], p[i * 3 + 2]], [a, b, c] = [q[i * 3], q[i * 3 + 1], q[i * 3 + 2]]; TP.push(e[0] * x + e[4] * y + e[8] * z + e[12], e[1] * x + e[5] * y + e[9] * z + e[13], e[2] * x + e[6] * y + e[10] * z + e[14]); TN.push(e[0] * a + e[4] * b + e[8] * c, e[1] * a + e[5] * b + e[9] * c, e[2] * a + e[6] * b + e[10] * c); } for (let k = 0; k < ix.length; k++) TI.push(ix[k] + at0); things.push([key, at0, n]); at0 += n; } }
   const b64 = a => { const u = new Uint8Array(a.buffer, a.byteOffset, a.byteLength); let s = ''; for (let i = 0; i < u.length; i += 0x8000) s += String.fromCharCode.apply(null, u.subarray(i, i + 0x8000)); return btoa(s); };
-  return { n: tag.length, tri: b64(Float32Array.from(tri)), col: b64(Float32Array.from(col)), tag: b64(Uint8Array.from(tag)), sheets: sheets.map(s => ({ ...s, P: b64(Float32Array.from(s.P)), Q: b64(Float32Array.from(s.Q)), ix: b64(Uint32Array.from(s.ix)) })) };
+  return { things, TP: b64(Float32Array.from(TP)), TN: b64(Float32Array.from(TN)), TI: b64(Uint32Array.from(TI)), n: tag.length, tri: b64(Float32Array.from(tri)), col: b64(Float32Array.from(col)), tag: b64(Uint8Array.from(tag)), sheets: sheets.map(s => ({ ...s, P: b64(Float32Array.from(s.P)), Q: b64(Float32Array.from(s.Q)), ix: b64(Uint32Array.from(s.ix)) })) };
 });
 if (logs.length) console.log(logs.slice(0, 5).join('\n'));
 await browser.close();
 const buf = s => Buffer.from(s, 'base64'), parts = [], head = { n: r.n, at: {}, sheets: [] }; let o = 0; const put = (k, b) => { head.at[k] = [o, b.length]; parts.push(b); o += b.length; };
 put('tri', buf(r.tri)); put('col', buf(r.col)); put('tag', buf(r.tag)); while (o % 4) { parts.push(Buffer.alloc(1)); o++; }
 r.sheets.forEach((s, i) => { put(`P${i}`, buf(s.P)); put(`Q${i}`, buf(s.Q)); put(`I${i}`, buf(s.ix)); head.sheets.push({ name: s.name, nu: s.nu, nv: s.nv, first: s.first, count: s.count }); });
+put('TP', buf(r.TP)); put('TN', buf(r.TN)); put('TI', buf(r.TI)); head.things = r.things;
 fs.writeFileSync(path.join(OUT, 'room.bin'), Buffer.concat(parts)); fs.writeFileSync(path.join(OUT, 'room.json'), JSON.stringify(head));
-console.log(r.n, 'triangles ·', head.sheets.length, 'pieces of cloth ·', [...new Set(head.sheets.map(s => s.name))].length, 'sheets ·', (o / 1048576).toFixed(1), 'MB');
+console.log(r.n, 'triangles ·', head.sheets.length, 'pieces of cloth ·', [...new Set(head.sheets.map(s => s.name))].length, 'sheets ·', r.things.length, 'other things of', r.things.reduce((s, t) => s + t[2], 0), 'points ·', (o / 1048576).toFixed(1), 'MB');

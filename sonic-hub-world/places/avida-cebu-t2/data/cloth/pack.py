@@ -54,8 +54,6 @@ if __name__ == '__main__':
     for n_, p in load('curtains').items():                                                 # (they were hung on a rod 2 m up, 7 cm from the wall: brought nearer to it, what lies on the wall stays on it)
         z = p[..., 2]; put('curtain_' + n_, np.stack([p[..., 0], p[..., 1] * ROD[0] / 2.0, np.where(z < .07, z * ROD[1] / .07, z + ROD[1] - .07)], -1))
     for n_, p in load('washing').items(): put('wash_' + n_, p)
-    tw = load('towel')['towel']; c = tw.reshape(-1, 3).mean(0); d = np.array([np.cos(np.radians(24)), 0, np.sin(np.radians(24))]); tw = tw + ((tw - c) @ d)[..., None] * d * .12 + [.02, 0, .045]
-    put('towel', lie(tw))
     js = json.dumps(dict(step=STEP, crease=box, top=[round(float(v), 4) for v in W['box'][:4]], corner=[cu, cv], sheets=head), separators=(',', ':')).encode(); z_ = zlib.compress(b''.join(body), 9)
     with open(os.path.join(OUT, 'cloth.bin'), 'wb') as f: f.write(b'CLTH' + struct.pack('<I', len(js)) + js + z_)
     print('cloth.bin', os.path.getsize(os.path.join(OUT, 'cloth.bin')) // 1024, 'KB ·', sum((v['nu'] + 1) * (v['nv'] + 1) for v in head.values()), 'points · crease.webp', os.path.getsize(os.path.join(OUT, 'crease.webp')) // 1024, 'KB')

@@ -17,7 +17,6 @@ export function plainLinen(b, m) {
   soft(b, m.sheet, M.x0, M.y0, M.z0, M.x1, M.y1, M.z1, { r: M.r, uv: [0.6, 0.6], step: 0.08, ny: 5 });
   const pillow = (cx, cz, ry, y, w = 0.46, d = 0.7, h = 0.17) => soft(b, m.sheet, cx - w / 2, y, cz - d / 2, cx + w / 2, y + h, cz + d / 2, { r: 0.08, pinch: 0.7, ry, uv: [0.6, 0.6], step: 0.05, ny: 6 });
   pillow(0.53, 1.48, 14, M.y1 - 0.02); pillow(0.5, 0.96, 90, M.y1 - 0.02); pillow(1.21, 0.93, 118, M.y1 - 0.02);
-  soft(b, m.terry, 0.6, M.y1 + 0.004, 1.73, 0.99, M.y1 + 0.04, 1.89, { r: 0.014, ry: -27, crown: 0.006, wobble: 0.007, seed: 12, step: 0.022, ny: 4, uv: [0.05, 0.05] });
   for (const C of CURTAINS) cloth(b, m.curtain, (s, t) => { const y = ROD.y + 0.03 - t * (ROD.y + 0.02), k = Math.pow(t, 2.2), x0 = C.top[0] + (C.foot[0] - C.top[0]) * k, x1 = C.top[1] + (C.foot[1] - C.top[1]) * k; return [x0 + (x1 - x0) * s, y, ROD.z + (0.045 + 0.03 * k) * Math.sin(s * Math.PI * 9) + 0.05 * k]; }, 72, 14, { U: 11, V: 17 });
 }
 
@@ -55,8 +54,8 @@ export function surface(q, o = {}) {
   return g;
 }
 
-/** the real cloth, made into meshes (`crease`: the fitted sheet's cotton, its own creases on it; `rumpled`: the same creases over and over, for the rest of the cotton): { meshes: [for the room], washing: { tee, shorts, small_a, small_b: [geometries] } (about their hangers) } */
-export function hangLinen(C, m, crease, rumpled) {
+/** the real cloth, made into meshes (`crease`: the fitted sheet's cotton, its own creases on it; `rumpled`: the top sheet's, small folds over all of it; `slept`: the pillows', the same but fainter): { meshes: [for the room], washing: { tee, shorts, small_a, small_b: [geometries] } (about their hangers) } */
+export function hangLinen(C, m, crease, rumpled, slept) {
   const S = C.sheets, out = [], put = (g, mat, name) => { const k = new THREE.Mesh(g, mat); k.name = name; Object.assign(k.userData, g.userData); k.castShadow = k.receiveShadow = true; k.matrixAutoUpdate = false; out.push(k); return k; };
   for (const [n, q] of Object.entries(S)) q.name = n;
   /* the fitted sheet: its top with his creases on it, and its sides, over whose edges they go on (their picture has the sides folded up round the top) */
@@ -67,10 +66,7 @@ export function hangLinen(C, m, crease, rumpled) {
   /* the top sheet; where a corner of its head end looks out of the heap, the band of tucks sewn along that end (IMG_4537) */
   const H = S.heap, hh = 0.0066, hem = 13; const band = (i, j) => j >= H.nv - hem && i * hh > 0.93 && i * hh < 1.14; put(surface(H, { h: hh, keep: (i, j) => !band(i, j) }), rumpled, 'linen heap'); put(surface(H, { keep: band, at: (i, j) => [(j - H.nv + hem) * hh / 0.1, i * hh / 0.1] }), m.tucks, 'linen heap hem');
   /* the pillows: the case, its open end with the same tucks */
-  for (let n = 0; n < 3; n++) for (const f of ['top', 'bot']) { const p = S[`pillow_${f}${n}`], k = 48, o = { flip: f === 'bot' }; put(surface(p, { ...o, keep: i => i < k, h: 0.015 }), rumpled, 'linen pillow'); put(surface(p, { ...o, keep: i => i >= k, at: (i, j) => [(i - k) * 0.015 / 0.1, j * 0.015 / 0.1] }), m.tucks, 'linen pillow hem'); }
-  /* the towel is thick: its two faces 7 mm apart, coming together at its edges (each keeps its own light: two sheets) */
-  const T = S.towel, tw = T.nu + 1, tn = surface(T, {}).attributes.normal.array;
-  for (const [side, name] of [[1, 'towel'], [-1, 'towel under']]) { const pos = Float32Array.from(T.pos, (v, k) => { const i = (k / 3 | 0) % tw, j = (k / 3 | 0) / tw | 0; return i && j && i < T.nu && j < T.nv ? v + side * 0.0035 * tn[k] : v; }); put(surface({ ...T, pos, name }, { h: 0.0105, uv: [0.05, 0.05] }), m.terry, 'linen towel'); }
+  for (let n = 0; n < 3; n++) for (const f of ['top', 'bot']) { const p = S[`pillow_${f}${n}`], k = 48, o = { flip: f === 'bot' }; put(surface(p, { ...o, keep: i => i < k, h: 0.015 }), slept, 'linen pillow'); put(surface(p, { ...o, keep: i => i >= k, at: (i, j) => [(i - k) * 0.015 / 0.1, j * 0.015 / 0.1] }), m.tucks, 'linen pillow hem'); }
   for (const f of ['left', 'right']) put(surface(S[`curtain_${f}`], { h: 0.0125, uv: [0.12, 0.059], flip: true }), m.curtain, 'linen curtain');
   /* the seam of the curtains' double head, a hand's breadth under it (IMG_4537) */
   for (const f of ['left', 'right']) { const q = S[`curtain_${f}`], w = q.nu + 1, p = Array.from({ length: w }, (_, i) => new THREE.Vector3().fromArray(q.pos, (4 * w + i) * 3)); const k = put(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(p, false, 'centripetal'), 160, 0.0011, 4), m.seam, 'linen curtain seam'); k.castShadow = false; }

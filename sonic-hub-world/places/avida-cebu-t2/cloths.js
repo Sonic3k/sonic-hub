@@ -42,7 +42,7 @@ export function cloths() {
   const BR = [[0, 0.356], [0.5, 0.856]], bricks = (w, h, f) => { for (const [u, v] of BR) for (const k of [0, 1]) f(u * w, h * (1 - v - k), (u + 0.5) * w, h * (2 - v - k)); }, S4 = (g, w, h, seed, n) => { const S = rng(seed); for (let i = 0; i < n; i++) { g.fillStyle = `rgba(${S() < 0.5 ? '110,90,60' : '255,255,250'},${(S() * 0.07).toFixed(3)})`; g.fillRect(S() * w, S() * h, 2, 1.4); } };
   const brickC = canvasTex(512, 512, (g, w, h) => {
     g.fillStyle = '#d1cbc5'; g.fillRect(0, 0, w, h);
-    bricks(w, h, (x0, y0, x1, y1) => { g.strokeStyle = 'rgba(104,86,62,0.08)'; g.lineWidth = 12; g.strokeRect(x0, y0, x1 - x0, y1 - y0); g.strokeStyle = 'rgba(104,86,62,0.15)'; g.lineWidth = 4; g.strokeRect(x0, y0, x1 - x0, y1 - y0); });
+    bricks(w, h, (x0, y0, x1, y1) => { g.strokeStyle = 'rgba(104,86,62,0.05)'; g.lineWidth = 14; g.strokeRect(x0, y0, x1 - x0, y1 - y0); g.strokeStyle = 'rgba(104,86,62,0.09)'; g.lineWidth = 3; g.strokeRect(x0, y0, x1 - x0, y1 - y0); });
     S4(g, w, h, 8, 9000);
   });
   /* (each brick a cushion: flat over most of it, rounding down within a finger's breadth of its seams) */
@@ -53,7 +53,7 @@ export function cloths() {
   }, 3, { blur: 2 });
   const chanC = canvasTex(256, 256, (g, w, h) => {
     g.fillStyle = '#ddd8d2'; g.fillRect(0, 0, w, h); const n = 5;
-    for (let k = 0; k <= n; k++) { const x = k * w / n, gr = g.createLinearGradient(x - 9, 0, x + 9, 0); gr.addColorStop(0, 'rgba(104,86,62,0)'); gr.addColorStop(0.5, 'rgba(104,86,62,0.36)'); gr.addColorStop(1, 'rgba(104,86,62,0)'); g.fillStyle = gr; g.fillRect(x - 9, 0, 18, h); }
+    for (let k = 0; k <= n; k++) { const x = k * w / n, gr = g.createLinearGradient(x - 9, 0, x + 9, 0); gr.addColorStop(0, 'rgba(104,86,62,0)'); gr.addColorStop(0.5, 'rgba(104,86,62,0.17)'); gr.addColorStop(1, 'rgba(104,86,62,0)'); g.fillStyle = gr; g.fillRect(x - 9, 0, 18, h); }
     S4(g, w, h, 18, 2600);
   });
   const chanN = normalTex(256, (g, w, h) => { const n = 5, L = w / n; for (let x = 0; x < w; x++) { const q = x % L, e = Math.min(1, Math.min(q, L - q) / 14), t = 1 - (1 - e) * (1 - e), v = 40 + 200 * t | 0; g.fillStyle = `rgb(${v},${v},${v})`; g.fillRect(x, 0, 1, h); } }, 2.6);
@@ -98,14 +98,14 @@ export function clothMats(t) {
   return {
     sheet: std({ map: t.sheet, normalMap: t.sheetN, normalScale: n(1.1), roughness: 0.82, side: both }),
     tucks: std({ map: t.tucks, normalMap: t.tucksN, normalScale: n(1.3), roughness: 0.85, side: both }),
-    brick: std({ map: t.brickC, normalMap: t.brickN, normalScale: n(0.6), roughness: 0.92 }), channel: std({ map: t.chanC, normalMap: t.chanN, normalScale: n(0.8), roughness: 0.92 }),
+    brick: std({ map: t.brickC, normalMap: t.brickN, normalScale: n(0.5), roughness: 0.55 }), channel: std({ map: t.chanC, normalMap: t.chanN, normalScale: n(0.55), roughness: 0.92 }),
     curtain: thick(std({ map: t.curtain, normalMap: t.curtainN, normalScale: n(0.22), roughness: 0.72, side: both }), 0.006), seam: std({ color: '#766953', roughness: 0.8 }), eyelet: std({ color: '#b9bbbd', roughness: 0.28, metalness: 0.85 }),
     navy: std({ color: '#2c343e', normalMap: t.weaveN, normalScale: n(0.5), roughness: 0.78 }),
-    pack: std({ color: '#4b4b50', normalMap: t.weaveN, normalScale: n(0.5), roughness: 0.8 }), packB: std({ color: '#424d50', normalMap: t.weaveN, normalScale: n(0.5), roughness: 0.78 }), nylonBlack: std({ color: '#282f32', normalMap: t.weaveN, normalScale: n(0.45), roughness: 0.72 }),
+    pack: std({ color: '#4b4b50', normalMap: t.weaveN, normalScale: n(0.5), roughness: 0.8 }), packB: std({ color: '#424d50', normalMap: t.weaveN, normalScale: n(0.5), roughness: 0.78 }), nylonBlack: std({ color: '#25313a', normalMap: t.weaveN, normalScale: n(0.45), roughness: 0.72 }),
     knit: std({ color: '#2b2c2f', normalMap: t.knitN, normalScale: n(0.7), roughness: 0.92 }),
     vinyl: std({ map: t.vinylC, normalMap: t.pebbleN, normalScale: n(0.5), roughness: 0.36 }), vinylSeat: gloss(std({ map: t.vinylC, normalMap: t.seatN, normalScale: n(0.8), roughness: 0.34 }), 0.75), vinylBack: gloss(std({ color: '#ffffff', map: t.vinylBackC, normalMap: t.pebbleN, normalScale: n(0.3), roughness: 0.34 }), 3.4),          // (backs shine where many backs have leant: IMG_4539)
-    terry: thick(std({ color: '#f0eaeb', normalMap: t.terryN, normalScale: n(1), roughness: 0.98, side: both }), 0.02),
+    terry: thick(std({ color: '#eee1dc', normalMap: t.terryN, normalScale: n(1), roughness: 0.98, side: both }), 0.02),
     camoTex: t.camo,
-    bagMilk: clear({ color: '#f4f5f8', roughness: 0.3, opacity: 0.4, normalScale: n(1.3) }), blueBag: clear({ color: '#d6e2ea', roughness: 0.1, opacity: 0.26, normalScale: n(2) }),
+    film: clear({ color: '#f6f8f8', roughness: 0.14, opacity: 0.075, normalScale: n(1.5) }), bagBand: std({ color: '#1f1e25', normalMap: t.weaveN, normalScale: n(0.4), roughness: 0.8 }), bagMilk: clear({ color: '#f4f5f8', roughness: 0.3, opacity: 0.4, normalScale: n(1.3) }), blueBag: clear({ color: '#d6e2ea', roughness: 0.1, opacity: 0.26, normalScale: n(2) }),
   };
 }

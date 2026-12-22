@@ -1,6 +1,6 @@
 """The creases on his fitted sheet, read off his own pictures of the morning of 22/11/2020: IMG_4537 and IMG_4539 laid back on the
 mattress's top, 0.533 m up (their cameras: EVIDENCE.md; there, and at no other height, the two lay each crease in the same place), and IMG_4538 and IMG_4539 on
-its side at the foot; the light they catch turned into slopes (the cloth is brighter where it leans to the window), the slopes into heights. Where the heap, the pillows and the towel hide the bed the same cotton is carried on,
+its side at the foot; the light they catch turned into slopes (the cloth is brighter where it leans to the window), the slopes into heights. Where the heap, the pillows and the towel on it hide the bed the same cotton is carried on,
 fainter, from pieces of the part that shows (GUESSED).
 
     python3 wrinkle.py <folder with the photographs> <cams.json>     → build/wrinkle.npz
