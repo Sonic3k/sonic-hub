@@ -805,30 +805,52 @@ His studio on the 23rd storey of Tower 2, from 19 November 2020 to 6 March 2021:
 Tower 2's lobby door, and a page of its own. It rests on his pictures inside it — the evening he came (19/11: from the
 corridor's mouth, and from the window end back towards the kitchenette and the door), 20 and 22/11 (the right wall, the
 window, the room by day from the bed's foot, the table and the right side), and the later ones of the table, the lamp
-and the window — and on his pictures out of the window (Avida Riala and its cranes at noon on 22/11, the clouds of
-24/11, the rain at dusk on 25/11, the rainbow, the night with the cranes' lamps). Nothing was measured in the flat: the
-room's 3.2 m by 5.3 m, its 2.5 m ceiling, the corridor to the door and where every piece stands were measured from six
-of the pictures — each one's camera from the room's straight lines, one room fitted to the corners they share, the
-kitchen counter's 0.87 m for the scale — and checked by drawing the room from each of those cameras beside the picture.
+and the window — and on his pictures and films out of the window. Nothing was measured in the flat: the
+room's 3.2 m by 5.3 m, its 2.5 m ceiling, the corridor to the door and where every piece stands were measured from
+the pictures — each one's camera from the room's straight lines, one room fitted to the corners they share, the
+kitchen counter's 0.87 m for the scale — and checked by drawing the room from each of those cameras over the picture.
 `places/avida-cebu-t2/EVIDENCE.md` goes through it part by part. Built in `room.js` (the shell, the window, the lights)
 and `things.js` — the kitchenette (`kitchen.js`), the bed (`bed.js`), the furniture (`furniture.js`), what he worked with
-(`tech.js`) and what he left about (`life.js`: the shirts drying on the rod sway a little) — all from `plan.js`, and all
-made of `shapes.js`: boxes with rounded edges, soft things that swell and pinch (a mattress, a pillow, a seat's pad),
-tubes bent along a path, turned and bevelled shapes, cloth (the top sheet's crumpled heap, a hanging shirt), the soft
-dark where things meet the floor, normal maps for the weave and the quilting (`cloths.js`). Every thing in the room is
+(`tech.js`) and what he left about (`life.js`) — all from `plan.js`, and all made of `shapes.js`: boxes with rounded edges,
+soft things that swell and pinch, tubes bent along a path, turned and bevelled shapes, the soft dark where things meet the
+floor, normal maps for the weave and the quilting (`cloths.js`). Every thing in the room is
 in at least one of his pictures; things of different days stand there together (EVIDENCE.md says which picture holds
-which). A daylight lamp outside the window (`ngay`) gives the room its light from the window by day.
+which).
+
+Three things come after the page is up, from `world/` (some 3 MB; the build copies it to `dist/world/avida-cebu-t2/`). Until
+they are there — or if they never come — the room stands with plain stand-ins, the drawn city and the engine's own lamps:
+
+- **The cloth** (`cloth.bin`, `crease.webp`; `linen.js`). The fitted sheet, the pillows, the top sheet in its heap, the towel, the
+  curtains on their rings and his washing on the rod are cloth that was let fall and pulled about in the measured room.
+  `data/cloth`: `python3 scenes.py [pillows sheet heap curtains washing towel]` (`cloth.c`, compiled by it: threads as distance
+  constraints in many small steps, contact with the room and with itself; the heap takes some ten minutes), then
+  `python3 pack.py`. The creases on the fitted sheet are read off his photographs (`wrinkle.py`, which needs them). By day nothing hangs on the rod (IMG_4537);
+  towards evening and at night black shorts, a teal T-shirt and two small things do (IMG_5050, IMG_5056).
+- **What the window looks out on** (`view-sang|chieu|toi.webp`; `outlook.js`), in the plain look: his own pictures and films from
+  that window, laid where their cameras pointed and brought to the three hours' colours: `HUB=<folder with them>
+  python3 data/view/view.py` (`cams.json`: the cameras). **These are his photographs, public with the repository and the page**, as is the one in
+  `places/van-bao-507/photos.js`; they carry no camera data. In the animated look the city drawn from the map stands there
+  instead (`view.js`), built only when it is asked for.
+- **The room's own light** (`light.json`, `light-<lamp>.webp`, `light-colour.webp`; `lit.js`), in the plain look: what each lamp, and the
+  window at each hour, gives to the flat parts of the room (its charts), to every point of the cloth and to a grid in the
+  air for all the rest, worked out beforehand by following rays from surface to surface. The page adds up the lamps that burn at the hour (`BURN`) and
+  lays the sum on the materials; what is shiny mirrors the room, drawn once an hour from its middle. In `data/light`, after any change to what
+  stands in the room: `node build.mjs`, then from here `node places/avida-cebu-t2/data/light/export.mjs`, then there `python3 bake.py`
+  (`light.c`, compiled by it; some eleven minutes on two cores; `bake.py quick` for a coarse look, `bake.py bed` when only the creases of the fitted sheet have changed, `bake.py straight` when only a lamp's or the window's own light has: two minutes) and `python3 pack.py`, then `node build.mjs` again. A material says with
+  `userData.shine` how much it mirrors beside smooth plastic; `userData.noBake` keeps it out of the light's way. The animated look keeps
+  the engine's lamps and the painted shadows at the furniture's feet.
 
 - **Its frame.** x to the right as one faces the window, z from the window wall into the room; the window looks out at
   22.4° (Tower 2's face on the map, and the light in his pictures: no sun comes in, morning or evening). `view.json`
-  (written by `places/cebu/data/site.py`) carries the room to the world: what the window looks out on is the world's
+  (written by `places/cebu/data/site.py`) carries the room to the world: the drawn city outside is the world's
   own map, turned into the room's frame — every building in front of it as it stood in 2021, the streets, greens and
   lots painted on a ground of the Terrarium heights, the map's trees, Avida Riala's cranes, the hills beyond. The roofs
   packed on the land the map calls residential and the trees over the yards are painted, not mapped (GUESSED, every
   one: his pictures show the houses, the map draws few).
 - **The contract of a place entered from a world** (`checks.mjs`): the world's three hours (sang 7:45, chiều 17:30, tối
   19:30) and its sun turned by the window's bearing, `views.cua` just inside the door, the dot `ra-ngoai` on it,
-  nothing made when the module is read, and the same picture when it is built again after its scene was disposed of.
+  nothing made when the module is read, and the same picture when it is built again after its scene was disposed of. What
+  `build` returns has `settled()`: when everything the hour shown needs has come (the checks wait for it).
 - **Guessed**: which flat of the face is his; the bathroom (in no picture: its door is drawn shut on the corridor's left
   wall, nothing behind it); the small things where the pictures are not sharp; the colours of the city outside, its
   roofs and its yards' trees.
