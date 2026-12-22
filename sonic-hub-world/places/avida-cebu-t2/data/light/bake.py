@@ -11,7 +11,7 @@ import cv2, numpy as np
 from charts import B, HERE, charts, lay, room
 
 F, I = np.float32, np.int32; fp, ip, bp = C.POINTER(C.c_float), C.POINTER(C.c_int32), C.POINTER(C.c_uint8); NL, C3 = 6, 18
-W_, DK, DD, H_ = 3.2, 5.22, 6.72, 2.5; WIN = (1.6, 2.8, .27, 2.08, -.2); SPAN = (-66., 84., -54., 44.)            # plan.js, outlook.js
+W_, DK, DD, H_ = 3.2, 5.375, 6.86, 2.52; WIN = (1.577, 2.756, .298, 2.109, -.2); SPAN = (-66.99, 79.26, -53.7, 41.85)            # plan.js; outlook.js (SPAN as LAID has it lie)
 VH = .08; VO = (-.04, .03, -.12); VN = (42, 32, 89)
 quick = 'quick' in sys.argv
 
@@ -32,20 +32,26 @@ def bedtop():
     """the top of the fitted sheet with every crease of it (../../world/crease.webp), as fine as they are: its light is kept like a floor's, on points 4 mm apart,
     each looking the way the cloth does there"""
     from scipy.interpolate import CloughTocher2DInterpolator
-    Y = TOP - .004; s = next(q for q in sheets if q['name'] == 'sheet'); p = s['P'][(np.linalg.norm(s['Q'], axis=1) > .5) & (s['P'][:, 1] > Y - .02)]; x0, x1, z0, z1 = CREASE; w, h = [int(round(v / FINE)) + 1 for v in (x1 - x0, z1 - z0)]; xx, zz = np.meshgrid(np.linspace(x0, x1, w), np.linspace(z0, z1, h))
+    s = next(q for q in sheets if q['name'] == 'sheet'); mine = np.arange(len(s['P'])); mine = mine[flat(mine, s, 3)]; p = s['P'][mine]; x0, x1, z0, z1 = CREASE; w, h = [int(round(v / FINE)) + 1 for v in (x1 - x0, z1 - z0)]; xx, zz = np.meshgrid(np.linspace(x0, x1, w), np.linspace(z0, z1, h))
     # the slopes back into heights; in the picture are the creases less 0.85 of what is broad in them, which is in the sheet's own points (../cloth/pack.py): taken out of those and put back whole
-    c = cv2.imread(os.path.join(HERE, '..', '..', 'world', 'crease.webp'))[..., ::-1].astype(float) / 127.5 - 1; gx, gz = -c[..., 0] / c[..., 2], c[..., 1] / c[..., 2]; H, W = gx.shape; r = (x1 - x0) / W; fx, fz = np.meshgrid(np.fft.fftfreq(W, r) * 2 * np.pi, np.fft.fftfreq(H, r) * 2 * np.pi); k = fx ** 2 + fz ** 2; k0 = np.where(k > 0, k, 1)
-    full = (-1j * fx * np.fft.fft2(gx) - 1j * fz * np.fft.fft2(gz)) / k0 * (k > 0); g = np.exp(-k * .0075 ** 2 / 2); full = full / (1 - .85 * g); at_ = lambda F_, x, z: cv2.remap(np.real(np.fft.ifft2(F_)).astype(F), ((x - x0) / r - .5).astype(F).reshape(-1, 1) if x.ndim == 1 else ((x - x0) / r - .5).astype(F), ((z - z0) / r - .5).astype(F).reshape(-1, 1) if z.ndim == 1 else ((z - z0) / r - .5).astype(F), cv2.INTER_CUBIC, borderMode=cv2.BORDER_REPLICATE)
-    top = lambda x, z: np.clip((np.minimum(np.minimum(x - .13, 2. - x), np.minimum(z - .46, 1.952 - z)) - .012) / .05, 0, 1)                                                       # (../cloth/scenes.py: BED)
-    y = CloughTocher2DInterpolator(p[:, [0, 2]], p[:, 1] - at_(full * g, p[:, 0], p[:, 2])[:, 0] * top(p[:, 0], p[:, 2]))(xx, zz) + at_(full, xx, zz) * top(xx, zz)
-    ok = np.isfinite(y) & (np.nan_to_num(y) > Y - .004); y = np.where(ok, y, TOP); gy, gx = np.gradient(y, (z1 - z0) / (h - 1), (x1 - x0) / (w - 1)); N = np.stack([-gx, np.ones_like(gx), -gy], -1); N /= np.linalg.norm(N, axis=2, keepdims=True); P = np.stack([xx, y, zz], -1)
+    c = cv2.imread(os.path.join(HERE, '..', '..', 'world', 'crease.webp'))[..., ::-1].astype(float) / 127.5 - 1; gx, gz = -c[..., 0] / c[..., 2], c[..., 1] / c[..., 2]; H, W = gx.shape; r = (PIC[1] - PIC[0]) / W; fx, fz = np.meshgrid(np.fft.fftfreq(W, r) * 2 * np.pi, np.fft.fftfreq(H, r) * 2 * np.pi); k = fx ** 2 + fz ** 2; k0 = np.where(k > 0, k, 1)
+    full = (-1j * fx * np.fft.fft2(gx) - 1j * fz * np.fft.fft2(gz)) / k0 * (k > 0); g = np.exp(-k * .0075 ** 2 / 2); full = full / (1 - .85 * g); at_ = lambda F_, x, z: cv2.remap(np.real(np.fft.ifft2(F_)).astype(F), ((x - PIC[0]) / r - .5).astype(F).reshape(-1, 1) if x.ndim == 1 else ((x - PIC[0]) / r - .5).astype(F), ((z - PIC[2]) / r - .5).astype(F).reshape(-1, 1) if z.ndim == 1 else ((z - PIC[2]) / r - .5).astype(F), cv2.INTER_CUBIC, borderMode=cv2.BORDER_REPLICATE)
+    y = CloughTocher2DInterpolator(p[:, [0, 2]], p[:, 1] - at_(full * g, p[:, 0], p[:, 2])[:, 0])(xx, zz) + at_(full, xx, zz); e = p[flat(mine, s)]; lo, hi = e.min(0) - .002, e.max(0) + .002
+    ok = np.isfinite(y) & (xx > lo[0]) & (xx < hi[0]) & (zz > lo[2]) & (zz < hi[2]); y = np.where(ok, y, TOP); gy, gx = np.gradient(y, (z1 - z0) / (h - 1), (x1 - x0) / (w - 1)); N = np.stack([-gx, np.ones_like(gx), -gy], -1); N /= np.linalg.norm(N, axis=2, keepdims=True); P = np.stack([xx, y, zz], -1)
     a, b, c, d = P[:-1, :-1], P[:-1, 1:], P[1:, 1:], P[1:, :-1]; q = ok[:-1, :-1] & ok[:-1, 1:] & ok[1:, 1:] & ok[1:, :-1]; return P, N, ok, np.concatenate([np.stack([a, d, b], 2)[q], np.stack([b, d, c], 2)[q]]).astype(F)
 
 
-raw = open(os.path.join(HERE, '..', '..', 'world', 'cloth.bin'), 'rb').read(); TOP = .495; CREASE, FINE = json.loads(raw[8:8 + int.from_bytes(raw[4:8], 'little')])['crease'], .008 if quick else .004
+raw = open(os.path.join(HERE, '..', '..', 'world', 'cloth.bin'), 'rb').read(); TOP = .532; cloth_ = json.loads(raw[8:8 + int.from_bytes(raw[4:8], 'little')]); PIC, CREASE, CORNER, FINE = cloth_['crease'], cloth_['top'], cloth_['corner'], .008 if quick else .004
+
+
+def flat(k, s, more=0):
+    """which of the fitted sheet's points (by number) lie on its top, short of where it goes over the edges (`more`: that many rows farther out as well)"""
+    i, j = k % (s['nu'] + 1), k // (s['nu'] + 1); a, b = CORNER[0] - more, CORNER[1] - more; return (i >= a) & (i <= s['nu'] - a) & (j >= b) & (j <= s['nv'] - b)
+
+
 tri, alb, tag, sheets = room(); n0 = len(tri); topP, topN, topOk, topT = bedtop(); rough = np.zeros(n0, bool)
 for s in sheets:
-    if s['name'] == 'sheet': r = slice(s['first'], s['first'] + s['count']); rough[r] = tri[r][..., 1].min(1) > TOP - .0039; blue = alb[s['first']]
+    if s['name'] == 'sheet': r = slice(s['first'], s['first'] + s['count']); rough[r] = flat(s['I'].astype(np.int64), s).all(1); blue = alb[s['first']]
 tri = np.concatenate([np.where(rough[:, None, None], 0, tri), topT]); alb = np.concatenate([alb, np.broadcast_to(blue, (len(topT), 3))]); tag = np.concatenate([tag, np.zeros(len(topT), np.uint8)]); lamp, washing, two = tag & 15, (tag & 16) > 0, (tag & 32) > 0; n = np.cross(tri[:, 1] - tri[:, 0], tri[:, 2] - tri[:, 0]); A = np.linalg.norm(n, axis=1); nor = n / np.maximum(A, 1e-12)[:, None]; A = A / 2
 leaf = [np.flatnonzero((tag & k > 0) & (A > 1e-10)) for k in (64, 128)]; solid = np.flatnonzero((lamp == 0) & ~washing & (tag < 64) & (A > 1e-10)); wash = np.flatnonzero(washing & (A > 1e-10)); shine = np.flatnonzero((lamp > 0) & (lamp != 2) & (A > 1e-10)); screens = lamp == 5
 solid = np.concatenate([solid, np.flatnonzero(screens & (A > 1e-10))])                       # (a screen is in the way as well)
@@ -53,20 +59,21 @@ R = Room(); R.room = lib.plant(f(tri[solid]), len(solid)); o = len(solid); solid
 R.wash = lib.plant(f(tri[wash]), len(wash)); R.ntri = len(solid); T, al = tri[solid], np.clip(alb[solid] * 1.2, .004, .9).astype(F)          # (paint gives back a little more than the page's colours say: the photographs' corners are lighter for it)
 R.tri, R.alb, R.nor = f(T), f(al), f(nor[solid]); two8 = two[solid].astype(np.uint8); keep.append(two8); R.two = two8.ctypes.data_as(bp)
 R.win[:] = WIN; R.glass = .86
-MUCH = dict(sang=(1., 7., .6, 6., .3, 4.), chieu=(2., 2.8, 2.8, 2.8, 1., 1.))           # as in lit.js: BURN
+MUCH = dict(sang=(1., 7., .6, 6., .3, 3.5), chieu=(2., 2.8, 2.8, 2.8, 1., 1.)); SIDES = dict(sang=(.75, 2.), chieu=(0., 0.))           # as in lit.js: BURN
 
 
 def outside(h):
     """what stands outside, as light. A telephone draws the sky as dark as the land, and bluer than it lights a room: how bright each part of it was beside
     its picture was solved from what the walls, the ceiling and the bed got of it in IMG_4537 to IMG_4539 (each part by itself through this program, then
     the sum that fits the photographs best): the sky at its foot, 20° up and high up; all of it from 60° on the right, where cloud and white towers stand
-    in the sun; the land, and the land on the right. Its light is all but white"""
+    in the sun; the land, and the land on the right. SIDES: how much dimmer it is again far on the left (from the wall by the television in those pictures), how
+    much brighter where the morning's sun stands, far on the right (from the wall by the column). Its light is all but white"""
     p = cv2.imread(os.path.join(HERE, '..', '..', 'world', f'view-{h}.webp')).astype(F)[..., ::-1] / 255; l = np.where(p <= .04045, p / 12.92, ((p + .055) / 1.055) ** 2.4)
     if h == 'toi': return cv2.GaussianBlur(l, (0, 0), 96)                                      # (a town's small lights, spread over six degrees: a few rays find them all)
     l = l * (1 + 2.2 * np.clip((l.min(2, keepdims=True) - .72) / .28, 0, 1)); Y = (l @ np.array([.3, .5, .2], F))[..., None]; step = lambda v: np.clip(v, 0, 1) ** 2 * (3 - 2 * np.clip(v, 0, 1))      # (what the camera burnt out was brighter than it says)
     e = SPAN[3] - (np.arange(l.shape[0]) + .5) / l.shape[0] * (SPAN[3] - SPAN[2]); a = SPAN[0] + (np.arange(l.shape[1]) + .5) / l.shape[1] * (SPAN[1] - SPAN[0]); up, right = step((e - .6) / 1.6)[:, None], np.clip((a - 30) / 30, 0, 1)[None]; m = MUCH[h]
-    w = (up * (np.interp(e, [4, 20, 36], m[:3])[:, None] * (1 - right) + m[3] * right) + (1 - up) * (m[4] * (1 - right) + m[5] * right))[..., None]
-    return Y * w * [.92, .98, 1.1] if h == 'sang' else (Y + (l - Y) * .6) * w
+    w = (up * (np.interp(e, [4, 20, 36], m[:3])[:, None] * (1 - right) + m[3] * right) + (1 - up) * (m[4] * (1 - right) + m[5] * right))[..., None] * ((1 - SIDES[h][0] * np.clip((-a - 22) / 24, 0, 1)) * (1 + SIDES[h][1] * (np.clip((a - 56) / 14, 0, 1) + 1.5 * np.clip((a - 70) / 12, 0, 1))))[None, :, None]
+    return Y * w * [.97, .995, 1.04] if h == 'sang' else (Y + (l - Y) * .6) * w
 
 
 for k, h in enumerate(('sang', 'chieu', 'toi')): R.sky[k] = f(cv2.resize(outside(h).astype(F), (252, 164), interpolation=cv2.INTER_AREA)); R.sw, R.sh = 252, 164
@@ -123,7 +130,7 @@ R.kind, R.ref = i(kind[solid]), i(ref[solid]); R.ch, R.chAt = f(np.array([[*q['o
 R.vo[:] = VO; R.vh = VH; R.vx, R.vy, R.vz = VN; kk, jj, ii = np.mgrid[0:VN[2], 0:VN[1], 0:VN[0]]; PV = np.stack([VO[0] + ii * VH, VO[1] + jj * VH, VO[2] + kk * VH], -1).reshape(-1, 3).astype(F); NV = len(PV); say(len(P), 'points on surfaces,', NV, 'in the air')
 
 # ── straight light, then the light handed on ─────────────────────────────────────────────────────────────────────────────────────
-per = i(np.array([0, 0, 24, 24, 12, 12]) if quick else np.array([0, 0, 60, 60, 56, 24])); nw, nb = (6, 2) if quick else (12, 6)
+per = i(np.array([0, 0, 24, 24, 12, 12]) if quick else np.array([0, 0, 200, 80, 56, 24])); nw, nb = (6, 2) if quick else (16, 6)
 D, DV = np.empty((len(P), C3), F), np.empty((NV, C3 * 4), F); ptr = lambda a: a.ctypes.data_as(fp)
 t0 = at[-1][0]
 if bed: assert old['at'].tolist() == [list(q) for q in at] and len(old['D']) == len(P); D[:], DV[:] = old['D'], old['DV']

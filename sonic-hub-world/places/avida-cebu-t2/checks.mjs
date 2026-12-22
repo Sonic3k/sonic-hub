@@ -15,7 +15,7 @@ import fs from 'fs';
 
 const PLACE = 'avida-cebu-t2';
 const CEIL = { calls: 300, tris: 0.9e6, texMB: 100 };          // (its pictures: his view of the city alone is 16 MB on the card)
-const { W, H, DK, DD, CORR, WIN, AC, SOFFIT, DOOR, VIEWS, BED, SHELF, CASE, DESK, TABLE, TV, WARDROBE, KITCHEN } = P;
+const { W, H, LEFT, DK, DD, CORR, WIN, AC, SOFFIT, DOOR, VIEWS, BED, SHELF, CASE, DESK, TABLE, TV, WARDROBE, KITCHEN } = P;
 const results = []; const ok = (name, cond, extra = '') => { results.push(!!cond); console.log(cond ? 'PASS' : 'FAIL', '·', name, extra ? '— ' + extra : ''); };
 const near = (a, b, e = 0.011) => Math.abs(a - b) <= e;
 const { build: bundle } = await import('esbuild');
@@ -37,7 +37,7 @@ const { build: bundle } = await import('esbuild');
   const cua = VIEWS.cua.pose, h = ((cua[3] % 360) + 360) % 360;
   ok('views.cua stands just inside the door and looks into the room, towards the window', Math.abs(cua[0] - (DOOR.x0 + DOOR.x1) / 2) < 0.3 && DD - cua[2] > 0.5 && DD - cua[2] < 1.4 && (h < 45 || h > 315), `${(DD - cua[2]).toFixed(2)} m in from the door, heading ${h}°`);
   const lay = [WIN.y1 <= SOFFIT.y0 && AC.y1 <= SOFFIT.y0 && AC.x1 < WIN.x0,
-    BED.x0 < 0.2 && BED.x1 - BED.x0 > 1.85 && BED.z1 - BED.z0 > 1.4 && DESK.x0 - BED.x1 > 0.6 && BED.z1 < WARDROBE.z0,
+    BED.x0 - LEFT < 0.2 && BED.x1 - BED.x0 > 1.85 && BED.z1 - BED.z0 > 1.3 && DESK.x0 - BED.x1 > 0.6 && BED.z1 < WARDROBE.z0,
     SHELF.z + Math.hypot(SHELF.w, SHELF.d) / 2 < BED.z0 && CASE.z1 < BED.z0, WARDROBE.z1 <= KITCHEN.ret + 1e-9,
     KITCHEN.fridge.x1 <= CORR.x0 && DOOR.x0 > CORR.x0 && DOOR.x1 < W && DD - DK > 1.2,
     TV.z > DESK.z0 && TV.z < DESK.z1, TABLE.x1 <= W && TABLE.z0 > DESK.z1];

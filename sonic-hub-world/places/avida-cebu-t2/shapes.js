@@ -10,6 +10,9 @@ import { canvasTex, rng } from '../../engine/tex.js';
 const D = Math.PI / 180, clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const AX = ['x', 'y', 'z'];
 
+/** a list of materials, each told its own name (for whoever looks into the scene) */
+export const named = o => { for (const [k, m] of Object.entries(o)) if (m && m.isMaterial && !m.name) m.name = k; return o; };
+
 /** UVs in metres from each vertex's place and normal: on each face the picture's U runs along `grain` (a world axis)
  *  where the face has it, else along the face's first axis (z on a face looking along x, x on the others); tu × tv
  *  metres a repeat, `off` added after */
@@ -220,6 +223,14 @@ export function lathe(b, mat, prof, x, y, z, o = {}) {
   return add(b, mat, g, o);
 }
 
+/** the faces of a cut board that bend round smoothly made smooth to look at: at each corner the faces that meet there at less than `deg` share their light */
+function rounded(g, deg = 32) {
+  g.computeVertexNormals(); const p = g.attributes.position, n = g.attributes.normal, at = new Map(), lim = Math.cos(deg * D), key = i => `${Math.round(p.getX(i) * 2e4)},${Math.round(p.getY(i) * 2e4)},${Math.round(p.getZ(i) * 2e4)}`, F = [];
+  for (let i = 0; i < p.count; i += 3) { const a = [p.getX(i + 1) - p.getX(i), p.getY(i + 1) - p.getY(i), p.getZ(i + 1) - p.getZ(i)], c = [p.getX(i + 2) - p.getX(i), p.getY(i + 2) - p.getY(i), p.getZ(i + 2) - p.getZ(i)], q = [a[1] * c[2] - a[2] * c[1], a[2] * c[0] - a[0] * c[2], a[0] * c[1] - a[1] * c[0]], l = Math.hypot(...q) || 1; F.push([q[0] / l, q[1] / l, q[2] / l, l]); for (let k = 0; k < 3; k++) { const s = key(i + k); (at.get(s) || at.set(s, []).get(s)).push(F.length - 1); } }
+  for (let i = 0; i < p.count; i++) { const f = F[(i / 3) | 0]; let x = 0, y = 0, z = 0; for (const k of at.get(key(i))) { const q = F[k]; if (q[0] * f[0] + q[1] * f[1] + q[2] * f[2] > lim) { x += q[0] * q[3]; y += q[1] * q[3]; z += q[2] * q[3]; } } const l = Math.hypot(x, y, z) || 1; n.setXYZ(i, x / l, y / l, z / l); }
+  return g;
+}
+
 /** a flat shape (points [x, z] seen from above, with holes) cut from a board from y0 to y1, its edges bevelled by
  *  o.bevel */
 export function slab(b, mat, pts, y0, y1, o = {}) {
@@ -227,14 +238,14 @@ export function slab(b, mat, pts, y0, y1, o = {}) {
   for (const hole of o.holes || []) sh.holes.push(new THREE.Path(hole.map(([x, z]) => new THREE.Vector2(x, -z))));
   const bv = Math.min(o.bevel ?? 0, (y1 - y0) / 2 - 1e-4), t = y1 - y0;
   const g = new THREE.ExtrudeGeometry(sh, { depth: Math.max(1e-4, t - 2 * bv), bevelEnabled: bv > 0, bevelThickness: bv, bevelSize: bv, bevelOffset: -bv, bevelSegments: o.bseg ?? 3, curveSegments: o.curve ?? 24 });
-  g.rotateX(-Math.PI / 2); g.translate(0, y0 + bv, 0);
+  g.rotateX(-Math.PI / 2); g.translate(0, y0 + bv, 0); if (!g.index) rounded(g);
   if (o.uv) planarUV(g, o.uv[0], o.uv[1], o.grain);
   return add(b, mat, g, o);
 }
 
 /** an upright shape (points [a, y]) cut from a board: axis 'z' — its face looks along z, a along x, the board from
  *  z = c0 to c1; axis 'x' — its face looks along x, a along z, from x = c0 to c1; bevelled by o.bevel; o.lean: how far it moves along
- *  z for every metre up */
+ *  z for every metre up; o.round: its bevel smooth to look at, faces that meet at less than so many degrees sharing their light */
 export function plate(b, mat, pts, axis, c0, c1, o = {}) {
   const sh = new THREE.Shape(pts.map(([a, y]) => new THREE.Vector2(a, y)));
   for (const hole of o.holes || []) sh.holes.push(new THREE.Path(hole.map(([a, y]) => new THREE.Vector2(a, y))));
@@ -242,7 +253,7 @@ export function plate(b, mat, pts, axis, c0, c1, o = {}) {
   const g = new THREE.ExtrudeGeometry(sh, { depth: Math.max(1e-4, c1 - c0 - 2 * bv), bevelEnabled: bv > 0, bevelThickness: bv, bevelSize: bv, bevelOffset: -bv, bevelSegments: o.bseg ?? 2, curveSegments: o.curve ?? 16 });
   if (axis === 'x') { g.translate(0, 0, -c1 + bv); g.rotateY(-Math.PI / 2); } else g.translate(0, 0, c0 + bv);
   if (o.lean) { const p = g.attributes.position; for (let i = 0; i < p.count; i++) p.setZ(i, p.getZ(i) + o.lean * p.getY(i)); }
-  if (o.uv) planarUV(g, o.uv[0], o.uv[1], o.grain);
+  if (o.round) rounded(g, o.round); if (o.uv) planarUV(g, o.uv[0], o.uv[1], o.grain, o.uvOff);
   return add(b, mat, g, o);
 }
 

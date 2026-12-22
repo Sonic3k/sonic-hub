@@ -98,10 +98,10 @@ export default {
     /* what comes after (world/avida-cebu-t2/, beside the page): the cloth as it fell. Until it is here its stand-ins lie there */
     let gone = false; const at = f => new URL(`../world/avida-cebu-t2/${f}`, location.href).href, bytes = f => fetch(at(f)).then(r => { if (!r.ok) throw new Error(`${f}: ${r.status}`); return r.arrayBuffer(); });
     const loaded = (async () => {
-      const [C, creaseTex] = await Promise.all([bytes('cloth.bin').then(readCloth), new THREE.TextureLoader().loadAsync(at('crease.webp'))]);
-      if (gone) { creaseTex.dispose(); return false; }
-      const { m, plain } = life, map = m.sheet.map.clone(); map.repeat.set((C.crease[1] - C.crease[0]) / 0.6, (C.crease[3] - C.crease[2]) / 0.6); creaseTex.anisotropy = map.anisotropy;
-      const crease = new THREE.MeshStandardMaterial({ map, normalMap: creaseTex, roughness: 0.82, side: THREE.DoubleSide }), linen = hangLinen(C, m, crease);
+      const picture = f => new THREE.TextureLoader().loadAsync(at(f)), [C, creaseTex, seatTex] = await Promise.all([bytes('cloth.bin').then(readCloth), picture('crease.webp'), picture('seat.webp')]);
+      if (gone) { creaseTex.dispose(); seatTex.dispose(); return false; }
+      const { m, plain } = life, map = m.sheet.map.clone(); if (m.vinylSeat.normalMap) m.vinylSeat.normalMap.dispose(); seatTex.anisotropy = map.anisotropy; m.vinylSeat.normalMap = seatTex; m.vinylSeat.normalScale.set(0.9, 0.9); map.repeat.set((C.crease[1] - C.crease[0]) / 0.6, (C.crease[3] - C.crease[2]) / 0.6); creaseTex.anisotropy = map.anisotropy;
+      const crease = new THREE.MeshStandardMaterial({ map, normalMap: creaseTex, roughness: 0.82, side: THREE.DoubleSide }), small = creaseTex.clone(); small.wrapS = small.wrapT = THREE.RepeatWrapping; small.repeat.set(0.6 / (C.crease[1] - C.crease[0]), 0.6 / (C.crease[3] - C.crease[2])); small.needsUpdate = true; const rumpled = m.sheet.clone(); rumpled.normalMap = small; rumpled.normalScale.set(0.8, 0.8); const linen = hangLinen(C, m, crease, rumpled);
       for (const o of [...plain.children]) { plain.remove(o); o.geometry.dispose(); } scene.remove(plain);
       for (const o of linen.meshes) scene.add(o); life.dress(linen.washing);
       renderer.shadowMap.needsUpdate = true; return true;
@@ -111,9 +111,20 @@ export default {
     const out = buildOutlook(scene, [WIN.mid, P.E, 0], at), painted = scene.children.filter(o => o.material === life.m.shade), lit = createLight(scene, renderer, at); let view = null, sky = null, mirror = false, failed = false;
     const cityHour = () => view.setHour(hour, (light.hours[hour] && light.hours[hour].dir) || light.sun), city = () => { if (!view) { view = buildView(scene, (c, k, base, day) => ctx.lampMat(c, k, base, day)); view.group = scene.getObjectByName('view'); view.group.traverse(o => { const l = o.material && o.material.userData.lamp; if (l) o.material.emissiveIntensity = light.hours[hour].lit ? l.k : l.day; }); cityHour(); } return view; };
     const show = () => {
-      const plain = !scene.userData.look, on = out.ready && plain, own = lit.on && plain, drawn = !plain || failed; out.mesh.visible = on; if (drawn) city(); if (view) view.group.visible = view.hills.visible = drawn && !on;
+      const plain = !scene.userData.look, on = out.ready && plain, own = lit.on && plain, drawn = !plain || failed; lit.film(own); out.mesh.visible = on; if (drawn) city(); if (view) view.group.visible = view.hills.visible = drawn && !on;
       sky = sky || scene.getObjectByName('sky'); if (sky) sky.visible = !on; for (const o of painted) o.visible = !own;
-      if (own && mirror && (out.shown === hour || failed)) { mirror = false; const dots = [], strength = BURN[hour].out; lit.reflect(() => { scene.traverse(o => { if (o.isSprite && o.visible) { dots.push(o); o.visible = false; } }); out.bright(...strength); }, () => { for (const o of dots) o.visible = true; out.bright(); }); }
+      if (own && mirror && (out.shown === hour || failed)) { mirror = false; const dots = [], strength = BURN[hour].out; lit.reflect(() => { scene.traverse(o => { if (o.isSprite && o.visible) { dots.push(o); o.visible = false; } }); out.bright(...strength); }, () => { for (const o of dots) o.visible = true; out.bright(); }, out.ready ? out.mesh.material.map : null); }
+    };
+    /* a camera that has the bright window large in its picture darkens the room (IMG_4537 beside IMG_4538 and IMG_4539, one minute, one room): how much of
+       the picture the window takes, how far the room goes down for it; slowly, or at once where the eye has jumped */
+    const DIM = { sang: 0.57, chieu: 0.7, toi: 1 }, was = { p: new THREE.Vector3(1e3, 0, 0), d: new THREE.Vector3(), k: 1 }, to = new THREE.Vector3(), dir_ = new THREE.Vector3();
+    const expose = (dt, cam) => {
+      cam.getWorldDirection(dir_); let k = 1;
+      if (lit.on && !scene.userData.look) {
+        to.set((WIN.x0 + WIN.x1) / 2, (WIN.y0 + WIN.y1) / 2, 0).sub(cam.position); const d2 = Math.max(0.35, to.lengthSq()), v = Math.tan(cam.fov * Math.PI / 360), share = (WIN.x1 - WIN.x0) * (WIN.y1 - WIN.y0) * Math.max(0, cam.position.z) / Math.pow(d2, 1.5) / (4 * v * v * cam.aspect), off = to.normalize().dot(dir_);
+        k = 1 + ((DIM[hour] ?? 1) - 1) * THREE.MathUtils.smoothstep(share, 0.085, 0.17) * THREE.MathUtils.smoothstep(off, 0.72, 0.93);
+      }
+      const jump = was.p.distanceToSquared(cam.position) > 0.2 || was.d.dot(dir_) < 0.9; was.k = jump ? k : was.k + (k - was.k) * (1 - Math.exp(-dt * 2.4)); was.p.copy(cam.position); was.d.copy(dir_); renderer.toneMappingExposure = light.hours[hour].exposure * was.k;
     };
     let hour = ctx.hour, seen = null;
     const lamps = loaded.then(() => lit.load(scene.children.filter(o => !/^(view|view hills|outlook|sky)$/.test(o.name)), hour)).then(ok => { mirror = ok; return ok; }).catch(e => { if (!gone) console.warn('the room\'s light did not come:', e && e.message || e); return false; });
@@ -123,7 +134,7 @@ export default {
       loaded, setHour, lit, city,
       /** when everything the hour now shown needs is here (for the tools) */
       async settled() { const ok = await loaded; await lamps; let s; do { s = seen; await s; } while (s !== seen); return ok; },
-      animate(dt, clock, cam) { show(); if (cam) { if (view) view.animate(cam); out.animate(cam); } life.animate(dt); },
+      animate(dt, clock, cam) { show(); if (cam) { if (view) view.animate(cam); out.animate(cam); expose(dt, cam); } life.animate(dt); },
       dispose() { gone = true; if (view) view.dispose(); out.dispose(); lit.dispose(); },
     };
   },
