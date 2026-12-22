@@ -699,10 +699,10 @@ const footHelpers = () => {
       'block wall': [[3974.5, 9004.37, 180], [4228.53, 8640.2, 270], [3720.51, 9051.92, 181]], 'stucco wall': [[4101.1, 9024.46, 180], [4069.16, 9030.15, 90], [4030.99, 9024.51, 180]],
       'chain link': [[3945.8, 8325, 90], [3940.5, 8482, 180], [2725, 8805.2, 180]], 'steel pickets': [[3919.4, 9001.47, 180], [3879.2, 9030.6, 0], [3032.95, 9026.9, 180]],
       'board fence': [[4209.6, 8783.9, 270], [4063.5, 8606.23, 0], [3763.7, 9024.62, 180]], hedge: [[4125, 9003.95, 180], [3899.95, 9024.45, 180], [3860, 9023.45, 180]],
-      'parked car': [[4218.92, 8952.6, 90], [4218.9, 9074.9, 90], [4215.38, 9103.2, 270]] };
+      'parked car': [[4219.2, 8944.6, 90], [4218.9, 9074.9, 90], [4215.38, 9103.2, 270]] };
     const ROUND = {
       'tree trunk': [[4175.8, 9027, 90], [4224.3, 8924.8, 180], [4269, 9026.4, 180]], palm: [[3892.92, 8804.79, 180], [3932.52, 8804.79, 180], [4005.2, 8804.8, 180]],
-      'power pole': [[4225.86, 9001.85, 254], [4212.55, 8894.9, 270], [3922.66, 9029, 90]], 'street light': [[3849.72, 8982, 90], [3831.8, 8912.88, 0], [3793.96, 8891.52, 180]],
+      'power pole': [[4225.86, 9001.85, 254], [4212.55, 8895.8, 270], [3922.66, 9029, 90]], 'street light': [[3849.72, 8982, 90], [3831.8, 8912.88, 0], [3793.96, 8891.52, 180]],
       'signal pole': [[3827.96, 9002.1, 90], [3794.04, 9030.38, 272], [3630.07, 9419.66, 86]], 'stop sign post': [[4226.53, 8826.56, 269], [4207.47, 8805.6, 90], [4289.18, 8806.04, 65]],
       'cabinet|pedestal': [[4212.25, 8779, 270], [4158.5, 9011.45, 0], [3850, 9009.4, 0]], hydrant: [[4212.03, 9031.7, 270], [3669.83, 9009.4, 270], [4065, 9011.4, 0]] };
     await page.evaluate(SWEEP);
@@ -738,7 +738,7 @@ const footHelpers = () => {
         for (const ride of [false, true]) for (const s of [1, -1]) { const h = Math.atan2(ux * s, -uz * s) * 180 / Math.PI; W.footTo(x - ux * s * 2, z - uz * s * 2, h, -4); await S.hold(x, z); if (ride) { button.click(); W.step(1 / 60); }
           const e = T.run(['KeyW'], 200).at(-1), end = (e[0] - x) * ux * s + (e[2] - z) * uz * s, d = S.drawn(e[0] + ux * s * 0.12, e[2] + uz * s * 0.12, W.walker().feet, 0.4), riding = !!W.foot().riding; if (ride) { button.click(); W.step(1 / 60); }
           out.gates.push({ x0: g.x0, z0: g.z0, x1: g.x1, z1: g.z1, l: +l.toFixed(1), ride, end: +end.toFixed(2), what: d.what(), ok: end < -0.19 && end > -0.35 && d.d < 0.19 && riding === ride }); } }
-      for (const c of cs) { W.footTo(c.x, c.z, 0, 0); await S.settle(c.x, c.z); const d = S.drawn(c.x, c.z, W.zoneFloor(c.x, c.z), 1); out.cuts.push({ x: +c.x.toFixed(1), z: +c.z.toFixed(1), m: +c.m.toFixed(2), d: +d.d.toFixed(2), ok: d.d > 0 && d.d >= c.m / 2 - 0.06 /* the probe follows a far fence in steps of 10 cm */ && (c.m < 0.5 || W.standable(c.x, c.z)) }); }
+      for (const c of cs) { W.footTo(c.x, c.z, 0, 0); await S.settle(c.x, c.z); const d = S.drawn(c.x, c.z, W.zoneFloor(c.x, c.z), 1); out.cuts.push({ x: +c.x.toFixed(1), z: +c.z.toFixed(1), m: +c.m.toFixed(2), d: +d.d.toFixed(2), ok: d.d > 0 && d.d >= c.m / 2 - 0.03 /* (E5: the probe has the rails' own ends; a post is drawn 2 cm into the way) */ && (c.m < 0.5 || W.standable(c.x, c.z)) }); }
       return out; });
     ok('walk zone: a gate drawn shut across a drive is shut — from both sides, on foot and on the scooter, he stands before it; each is a row that says a gate stands there', G.gates.length >= 16 && G.gates.every(g => g.ok && g.what === 'gate over a way' && /gate/i.test(rowOf(g, closes) || '')),
       G.gates.filter(g => !g.ride).map(g => `(${((g.x0 + g.x1) / 2).toFixed(1)}, ${g.z0.toFixed(1)}) ${g.l} m: stands ${-g.end} m from it (${g.what})`).join(' · '));
