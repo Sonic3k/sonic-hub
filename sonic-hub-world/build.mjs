@@ -1,6 +1,7 @@
 // Builds the site into dist/:
 //   places/<id>.html   one self-contained page per place (its script inline; three.js comes from the CDN)
-//   world/<id>/…       the data a world loads as the eye moves (places/<id>/world/, written by its data/world.py);
+//   world/<id>/…       the data a place fetches once its page is up (places/<id>/world/): what a world loads as the eye
+//                      moves (written by its data/world.py), a room's cloth and light (places/avida-cebu-t2)
 //                      a world is a place whose meta says engine: 'world' (engine/world/app.js runs it)
 //   index.html         the list of places
 //   places.json        the same list as data, for Sonic Hub's Portal (served with CORS, see Caddyfile)
@@ -48,7 +49,7 @@ async function buildPlace(id, tpls) {
   const meta = (await import(pathToFileURL(at('places', id, 'meta.js')).href)).default;
   if (meta.id !== id) throw new Error(`places/${id}/meta.js says its id is "${meta.id}"`);
   const world = meta.engine === 'world', tpl = world ? tpls.world : tpls.place;
-  if (world && fs.existsSync(at('places', id, 'world'))) fs.cpSync(at('places', id, 'world'), at('dist', 'world', id), { recursive: true });
+  if (fs.existsSync(at('places', id, 'world'))) fs.cpSync(at('places', id, 'world'), at('dist', 'world', id), { recursive: true });
   const r = await build({
     stdin: { contents: `import place from './places/${id}/place.js';\nimport { run } from './engine/${world ? 'world/' : ''}app.js';\nrun(place);\n`, resolveDir: root, loader: 'js' },
     bundle: true, format: 'esm', external: ['three'], minify: min, write: false, target: 'es2020', legalComments: 'none',

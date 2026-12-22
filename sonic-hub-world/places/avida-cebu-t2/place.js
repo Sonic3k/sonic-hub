@@ -1,15 +1,20 @@
 /* His studio on the 23rd storey of Avida Towers Cebu, Tower 2 — 19 November 2020 to 6 March 2021: the place as the
    engine sees it — where things are (plan.js), how it is lit at the Cebu world's three hours, the tour, how it is
    built (room.js: the shell; things.js: the kitchenette, the bed, the furniture, what he worked with and what says he
-   lived there, made of the shapes in shapes.js), and what the window looks out on (view.js). It is
+   lived there, made of the shapes in shapes.js), and what comes after the page: the cloth (linen.js), what the window
+   looks out on (outlook.js: his own pictures; view.js: the city drawn from the map), the room's own light (lit.js). It is
    a place of its own (its own page) and a place entered from the world (by Tower 2's lobby door on I. Villa Street):
    see the README's contract "Adding an inside". Nothing is made when this file is read. */
+import * as THREE from 'three';
 import { Builder } from '../../engine/kit.js';
 import meta from './meta.js';
 import * as P from './plan.js';
 import { mats, buildShell } from './room.js';
 import { buildThings } from './things.js';
 import { buildView, FRAME, FOG } from './view.js';
+import { buildOutlook } from './outlook.js';
+import { createLight, BURN } from './lit.js';
+import { readCloth, hangLinen } from './linen.js';
 import { card, notes, sayYear } from './cards.js';
 
 const { W, H, DK, DD, CORR, WIN, DOOR, TABLE, TV, BED, LAMP, FLUSH, KITCHEN } = P;
@@ -78,12 +83,11 @@ export default {
   light, tour, card, notes, sayYear,
 
   /** Builds the studio and its view into the scene (and again after the world disposed it: nothing kept between builds). */
-  build({ scene, shared, ctx }) {
+  build({ scene, shared, ctx, renderer }) {
     const m = mats(), b = new Builder(shared);
     buildShell(b, m, ctx);
     const life = buildThings(b, scene, shared);
     b.build(scene);
-    const view = buildView(scene, (c, k, base, day) => ctx.lampMat(c, k, base, day));
     /* the bright dots: the door out, the window, his table, the television, the bed, the kitchenette */
     ctx.hot.push({ id: 'ra-ngoai', pos: [(DOOR.x0 + DOOR.x1) / 2, 1.45, DD - 0.08], r: 0.5 });
     ctx.hot.push({ id: 'cua-so', pos: [WIN.mid, 1.65, 0.3], r: 0.35 });
@@ -91,13 +95,36 @@ export default {
     ctx.hot.push({ id: 'tivi', pos: [W - 0.32, TV.y, TV.z], r: 0.3 });
     ctx.hot.push({ id: 'giuong', pos: [(BED.x0 + BED.x1) / 2 + 0.2, 0.85, (BED.z0 + BED.z1) / 2], r: 0.35 });
     ctx.hot.push({ id: 'bep', pos: [0.5, KITCHEN.top + 0.35, DK - 0.55], r: 0.3 });
-    let hour = ctx.hour;
-    const setHour = id => { hour = id; view.setHour(id, (light.hours[id] && light.hours[id].dir) || light.sun); life.setHour(id); };
+    /* what comes after (world/avida-cebu-t2/, beside the page): the cloth as it fell. Until it is here its stand-ins lie there */
+    let gone = false; const at = f => new URL(`../world/avida-cebu-t2/${f}`, location.href).href, bytes = f => fetch(at(f)).then(r => { if (!r.ok) throw new Error(`${f}: ${r.status}`); return r.arrayBuffer(); });
+    const loaded = (async () => {
+      const [C, creaseTex] = await Promise.all([bytes('cloth.bin').then(readCloth), new THREE.TextureLoader().loadAsync(at('crease.webp'))]);
+      if (gone) { creaseTex.dispose(); return false; }
+      const { m, plain } = life, map = m.sheet.map.clone(); map.repeat.set((C.crease[1] - C.crease[0]) / 0.6, (C.crease[3] - C.crease[2]) / 0.6); creaseTex.anisotropy = map.anisotropy;
+      const crease = new THREE.MeshStandardMaterial({ map, normalMap: creaseTex, roughness: 0.82, side: THREE.DoubleSide }), linen = hangLinen(C, m, crease);
+      for (const o of [...plain.children]) { plain.remove(o); o.geometry.dispose(); } scene.remove(plain);
+      for (const o of linen.meshes) scene.add(o); life.dress(linen.washing);
+      renderer.shadowMap.needsUpdate = true; return true;
+    })().catch(e => { if (!gone) console.warn('the room\'s cloth did not come:', e && e.message || e); return false; });
+    /* what is outside: his own pictures in the plain look; in the animated one (or if they do not come) the drawn city, built when it is first
+       asked for. The room's own light (lit.js) is the plain look's too: with it the painted shadows at the furniture's feet go */
+    const out = buildOutlook(scene, [WIN.mid, P.E, 0], at), painted = scene.children.filter(o => o.material === life.m.shade), lit = createLight(scene, renderer, at); let view = null, sky = null, mirror = false, failed = false;
+    const cityHour = () => view.setHour(hour, (light.hours[hour] && light.hours[hour].dir) || light.sun), city = () => { if (!view) { view = buildView(scene, (c, k, base, day) => ctx.lampMat(c, k, base, day)); view.group = scene.getObjectByName('view'); view.group.traverse(o => { const l = o.material && o.material.userData.lamp; if (l) o.material.emissiveIntensity = light.hours[hour].lit ? l.k : l.day; }); cityHour(); } return view; };
+    const show = () => {
+      const plain = !scene.userData.look, on = out.ready && plain, own = lit.on && plain, drawn = !plain || failed; out.mesh.visible = on; if (drawn) city(); if (view) view.group.visible = view.hills.visible = drawn && !on;
+      sky = sky || scene.getObjectByName('sky'); if (sky) sky.visible = !on; for (const o of painted) o.visible = !own;
+      if (own && mirror && (out.shown === hour || failed)) { mirror = false; const dots = [], strength = BURN[hour].out; lit.reflect(() => { scene.traverse(o => { if (o.isSprite && o.visible) { dots.push(o); o.visible = false; } }); out.bright(...strength); }, () => { for (const o of dots) o.visible = true; out.bright(); }); }
+    };
+    let hour = ctx.hour, seen = null;
+    const lamps = loaded.then(() => lit.load(scene.children.filter(o => !/^(view|view hills|outlook|sky)$/.test(o.name)), hour)).then(ok => { mirror = ok; return ok; }).catch(e => { if (!gone) console.warn('the room\'s light did not come:', e && e.message || e); return false; });
+    const setHour = id => { hour = id; if (view) cityHour(); life.setHour(id); seen = Promise.all([out.setHour(id).then(ok => { if (!ok && !gone && hour === id && !out.ready) failed = true; }), lit.setHour(id).then(ok => { if (ok) mirror = true; })]); };
     setHour(hour);
     return {
-      setHour,
-      animate(dt, clock, cam) { if (cam) view.animate(cam); life.animate(dt); },
-      dispose() { view.dispose(); },
+      loaded, setHour, lit, city,
+      /** when everything the hour now shown needs is here (for the tools) */
+      async settled() { const ok = await loaded; await lamps; let s; do { s = seen; await s; } while (s !== seen); return ok; },
+      animate(dt, clock, cam) { show(); if (cam) { if (view) view.animate(cam); out.animate(cam); } life.animate(dt); },
+      dispose() { gone = true; if (view) view.dispose(); out.dispose(); lit.dispose(); },
     };
   },
 };
