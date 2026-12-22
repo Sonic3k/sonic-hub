@@ -146,15 +146,15 @@ The room's edges hold to a centimetre or two, the furniture to two or three, the
   the evening he came to the week he left): on the counters the dish rack, the knife block, a green board, the kettle,
   the rice cooker [IMG_4523] and the lunch of 23/11 by the sink [IMG_4549]; on the bed the top sheet thrown back in a
   heap and a folded towel, as on the morning of 22/11 [IMG_4537, IMG_4539], before it the laptop bag [IMG_4538, IMG_4539]; on the desk the milky
-  carrier bag with a box in it, a bottle of water, a yellow packet, the router, the console in its dock and its controllers, a bright red
-  strap, the leads and plugs [IMG_4532, IMG_4538]; under it the big bag of clear plastic and the wicker basket, by it the
+  carrier bag with a box in it — its outline, the hole of its handles and every crease of its film out of IMG_4538 (`data/bag`) — a bottle of water, a yellow packet, the router and its two flat
+  aerials, one behind the other, the console in its dock and its controllers, a bright red strap, the leads and plugs, one of them standing out over the desk's edge before it hangs down [IMG_4532, IMG_4538, IMG_4539]; under it the big bag of clear plastic and the wicker basket, by it the
   backpack, its straps on the floor [IMG_4532, IMG_4537, IMG_2815]; on the bars under the table the grey box [IMG_4532]; on the curtain rod, towards evening and at night, black shorts drying
-  in front of a teal T-shirt and two small things farther along, on wire hangers, and an empty hanger [IMG_5007, IMG_5050,
-  IMG_5056]; by day nothing hangs there [IMG_4537].
+  in front of a teal T-shirt and two pairs of briefs farther along, on wire hangers, and an empty hanger [IMG_5007, IMG_5050,
+  IMG_5056]; by day nothing hangs there [IMG_4537]. On the right wall two scratches [IMG_4538] and a white chip [IMG_4532, IMG_4527], where it meets the ceiling a thread of cobweb [IMG_4532].
 
 - **The table** has two faces, because he had two laptops on it. By day and towards evening it is the morning of 22/11, laid flat out of
-  IMG_4538 and IMG_4539 (both pictures put on the level of its top agree to half a centimetre): the ThinkPad, asleep, the window in its
-  dark glass, its keys a standard keyboard's 19 mm apart; its power lead and one more with a ferrite bead and a red tie; a small outside disk with a
+  IMG_4538 and IMG_4539 (both pictures put on the level of its top agree to half a centimetre): the ThinkPad, asleep, in its
+  dark glass the window, its own keys and the mouse, its keys a standard keyboard's 19 mm apart; its power lead and one more with a ferrite bead and a red tie; a small outside disk with a
   red eye, on a short lead from its side; a long slip from a till; the pale green and the olive plug of the speakers and their loops of wire;
   the green edge of a bottle. At night it is his nights there: the Lenovo with its keys lit, a café's napkin, its receipt and a spoon [IMG_4547], the
   iced coffee [IMG_4609], a roll of tissue [IMG_4522], the phone on its stand [IMG_2815], the right speaker's red light. At any hour the two
@@ -164,20 +164,24 @@ The room's edges hold to a centimetre or two, the furniture to two or three, the
 
 ## The cloth
 
-The three pillows in their cases, the top sheet, the two curtains and the washing are not
-drawn: they are sheets of thread that were let fall in the measured room (`data/cloth`: a cloth program in C, its scenes
-in Python) and pulled the way the pictures have them. (The fitted sheet is drawn tight over the mattress, whose edges are as
-sharp as IMG_4537 has them, but for its loose hem at the foot.) Where things lie on the bed comes from IMG_4537 and IMG_4539
-together, taken from two sides of it a moment apart: what is seen in both — the ends and the folds of the top sheet, the
-hem with its tucks, the pillows' ends — was found in the room from the two lines of sight, which pass each other within
-a centimetre or two; the pillows' outlines were then brought to lie on theirs. So: one pillow at
-the head with its open end towards the room, two by the window side; the top sheet thrown back against them, puffed up
-at the pillows and gathered into a tail that reaches the bed's foot. Each
-curtain hangs on its rings, opening downwards as far as its two edges do in IMG_4537 and IMG_4538; the shorts and the
-T-shirt as in IMG_5050 and IMG_5056. The creases on top of the fitted sheet are his own: read off the light they catch
+**The top sheet as he had thrown it back, and the pillow behind it**, are not made after the pictures but out of them. IMG_4537, IMG_4538 and IMG_4539 were
+taken within a minute from three places, and nobody touched the bed in between: so each fold is in all three. Through every point of the sheet in the nearest, IMG_4537, goes a line of sight; how high over the
+bed it meets the cloth is where the other two show the same piece of cloth (`data/cloth/heap.py`). Proof: IMG_4537 laid on the shape found and looked at from where IMG_4538 and IMG_4539 were
+taken gives those two pictures again, fold for fold. The colour is the photographs' own as well, with the light of that morning — worked out for the same shape — divided out of it, so that in the evening the
+lamps light the folds and not the morning. The sheet's left end, a hand's breadth and a half that IMG_4537 cuts off, has its outline from the other two and its colour from IMG_4539.
+
+The two other pillows in their cases, the two curtains and the washing are sheets of thread that were let fall in the measured room (`data/cloth`: a cloth program in C, its scenes
+in Python) and pulled the way the pictures have them: one pillow at the head with its open end towards the room, the other behind it by the window side. (The fitted sheet is drawn tight over the
+mattress, whose edges are as sharp as IMG_4537 has them, but for its loose hem at the foot.) Each
+curtain hangs on its rings, opening downwards as far as its two edges do in IMG_4537 and IMG_4538. The creases on top of the fitted sheet are his own: read off the light they catch
 in IMG_4537 and IMG_4539 (`wrinkle.py`), which, laid on the bed, put each of them in the same place, and so are those down its
 side at the foot, off IMG_4538 and IMG_4539; over the mattress's other edges they go on for a hand's breadth, as they do in IMG_4537. So are the creases in the folding chair's seat, off IMG_4538 (`seat.py`).
-The small folds all over the top sheet are not: the pictures show their kind, not each of them (`rumple.py`).
+The small folds of the two pillows and of the washing are not: the pictures show their kind, not each of them (`rumple.py`). Beside the left pillow lies a hemmed corner of the top sheet by itself, folded over like a cuff [IMG_4539].
+
+**The washing.** Where he stood for IMG_5050 (0.90, 0.97, 1.20) and for IMG_5056 (1.28, 1.04, 0.68) was found from the window's bars; the points of the clothes that are in both — the ends of the hems, a cuff, the
+top of the gap between the legs — were then met in the room from the two. They say: the hangers are turned some 45° on the rod, since the rod is nearer to the panes than half a hanger is wide; the T-shirt leans on
+the glass with its tail open, one can look into it from below; the shorts hang before it, their hem a hand's breadth higher, three bright studs on them; farther along two pairs of briefs, one spotted brown and
+grey, one black.
 
 ## The light
 
@@ -217,8 +221,9 @@ stood, each house is in the same pane as in his picture, two pixels off. In the 
 - The drawn city's frame is anchored 0.2 m left of where the window's middle was first thought to be (`site.py`: `WX`); it
   does not show in what lies 50 m and more away.
 - The small things where his pictures are not sharp (what is in the big plastic bag, what the grey box is, the books' covers, the back of the
-  backpack, what was in the green bottle, of which IMG_4538 has a finger's breadth); the small folds of the top sheet; that the black box with a sliver of glass over it at the back of the desk is the console in its dock (its size and the controllers
-  before it say so); the creases of the fitted sheet where the heap and the pillows hide it; that the things of different days stood there
+  backpack, what was in the green bottle, of which IMG_4538 has a finger's breadth); the far side of the crumpled sheet and of the pillow behind it, and what of the pillow the sheet hides; the small folds of the two other pillows; of the washing what
+  the dark hides in both pictures: the shoulders, the waistband, the exact cut of the two small pieces; that the black box with a sliver of glass over it at the back of the desk is the console in its dock (its size and the controllers
+  before it say so); the creases of the fitted sheet where the sheet and the pillows on it hide it; that the things of different days stood there
   together.
 - The drawn city: the roofs on the land the map calls residential and the trees over the yards are painted where the map has
   none (his pictures show them packed there); the walls' colours where the map gives none; where the cranes stand on

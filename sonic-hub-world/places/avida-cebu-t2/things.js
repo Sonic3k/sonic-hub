@@ -92,7 +92,7 @@ function honeyTex() {
 function espressoTex() {
   return canvasTex(1024, 512, (g, w, h) => {
     const R = rng(34); g.fillStyle = '#1f1e20'; g.fillRect(0, 0, w, h);
-    for (let i = 0; i < 2600; i++) { const y = R() * h, x = R() * w, l = 14 + R() * 120; g.strokeStyle = `rgba(${R() < 0.5 ? '9,8,9' : '84,82,86'},${(0.06 + R() * 0.2).toFixed(3)})`; g.lineWidth = 0.6 + R() * 1.2; g.beginPath(); g.moveTo(x, y); g.lineTo(x + l, y + (R() - 0.5) * 3); g.stroke(); }
+    for (let i = 0; i < 2600; i++) { const y = R() * h, x = R() * w, l = 14 + R() * 120; g.strokeStyle = `rgba(${R() < 0.5 ? '9,8,9' : '84,82,86'},${(0.02 + R() * 0.07).toFixed(3)})`; g.lineWidth = 0.6 + R() * 1.2; g.beginPath(); g.moveTo(x, y); g.lineTo(x + l, y + (R() - 0.5) * 3); g.stroke(); }
   }, { aniso: 16 });
 }
 /** the short pores pressed into that table's board, dull in its sheen: dark specks where the window lies in it, pale ones beside that (IMG_4539) · 0.25 m */
