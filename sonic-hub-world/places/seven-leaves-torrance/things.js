@@ -18,8 +18,8 @@ export const THINGS = [
   up('up-1a', 1.13, 2.29, 205, 'ray', 'IMG_3986'), up('up-1b', 1.58, 2.30, 184, 'ray', 'IMG_3985, 3986'), up('up-1c', 2.00, 2.30, 178, 'ray', 'IMG_3951, 3985, 3986'), up('up-1d', 2.42, 2.29, 182, 'ray', 'IMG_3951, 3985, 3986'), up('up-1e', 2.90, 2.27, 176, 'ray', 'IMG_3951, 3985, 3986'),
   up('up-1f', 1.98, 2.92, 4, 'ray', 'IMG_3985, 3986'), up('up-1g', 2.42, 2.93, 357, 'ray', 'IMG_3951, 3985, 3986'), up('up-1h', 2.90, 2.93, 3, 'ray', 'IMG_3951, 3985, 3986'), up('up-1i', 3.40, 2.93, 358, 'ray', 'IMG_3985, 3986'),
   up('up-2a', 1.12, 4.74, 183, 'ray', 'IMG_3986'), up('up-2b', 1.60, 4.73, 177, 'ray', 'IMG_3986'), up('up-2c', 2.21, 4.73, 181, 'ray', 'IMG_3985, 3986'), up('up-2d', 2.64, 4.73, 184, 'ray', 'IMG_3985, 3986'), up('up-2e', 3.10, 4.73, 178, 'eye', 'IMG_3986'),
-  chair('floor-1', A, 1.33, 3.18, 156, 'ray', 'IMG_3986: the one chair left standing at the table’s end'),
-  chair('floor-2', { to: '2020-07-25' }, 3.80, 3.14, 128, 'eye', 'IMG_3951: by the table’s end; gone on 25/7 (IMG_3985)'),
+  chair('floor-1', A, 1.36, 3.20, 203, 'ray', 'IMG_3986: the one chair left standing at the table’s end'),
+  chair('floor-2', { to: '2020-07-25' }, 3.66, 3.12, 143, 'eye', 'IMG_3951: by the table’s end; gone on 25/7 (IMG_3985)'),
   chair('floor-3', A, 4.02, 2.30, 92, 'eye', 'IMG_3951, 3985, 3986: its back beyond the table'),
   chair('floor-4', A, 4.16, 5.30, 95, 'eye', 'IMG_3986: at the far end of the second table'),
   chair('floor-5', A, 4.05, 6.02, 140, 'eye', 'IMG_3986: at the picture’s edge', { guess: 'where exactly' }),
@@ -33,14 +33,14 @@ export const THINGS = [
   { id: 'table-2-may', kind: 'table', ...Z, at: [3.21, 5.45], size: SIZE, tone: 'dark', src: 'ray', seen: 'IMG_6897, 6898', solid: true },
   chair('may-1a', Z, 1.80, 2.52, 4, 'ray', 'IMG_6897'), chair('may-1b', Z, 2.41, 2.50, 357, 'ray', 'IMG_6897'), chair('may-1c', Z, 3.06, 2.50, 2, 'ray', 'IMG_6897'),
   chair('may-1d', Z, 2.13, 3.62, 172, 'ray', 'IMG_6897'), chair('may-1e', Z, 2.72, 3.62, 184, 'ray', 'IMG_6897'), chair('may-1f', Z, 3.26, 3.63, 179, 'ray', 'IMG_6897'), chair('may-1g', Z, 3.80, 3.64, 181, 'ray', 'IMG_6897'),
-  chair('may-2a', Z, 2.10, 4.80, 3, 'ray', 'IMG_6897'), chair('may-2b', Z, 2.59, 4.80, 358, 'ray', 'IMG_6897'), chair('may-2c', Z, 3.13, 4.80, 2, 'ray', 'IMG_6897'), chair('may-2d', Z, 3.78, 4.80, 359, 'ray', 'IMG_6897'),
+  chair('may-2a', Z, 2.12, 4.95, 3, 'ray', 'IMG_6897'), chair('may-2b', Z, 2.61, 4.95, 358, 'ray', 'IMG_6897'), chair('may-2c', Z, 3.14, 4.95, 2, 'ray', 'IMG_6897'), chair('may-2d', Z, 3.78, 4.95, 359, 'ray', 'IMG_6897'),
   { id: 'stand-white', kind: 'stand', ...Z, at: [2.12, 3.26], y: TOP, turn: 12, size: [0.10, 0.17, 0.05], colour: '#eef0ee', src: 'ray', seen: 'IMG_6897: a small white card standing' },
   { id: 'card', kind: 'tent', ...Z, at: [3.26, 3.34], y: TOP, turn: 4, size: [0.20, 0.06, 0.08], colour: '#f2f0ec', src: 'ray', seen: 'IMG_6897' },
   { id: 'paper-1', kind: 'paper', ...Z, at: [2.52, 3.20], y: TOP, turn: 30, size: [0.21, 0.003, 0.28], colour: '#f0eeea', src: 'ray', seen: 'IMG_6897' },
   { id: 'paper-2', kind: 'paper', ...Z, at: [2.93, 5.24], y: TOP, turn: 28, size: [0.28, 0.003, 0.20], colour: '#f1d9b8', src: 'ray', seen: 'IMG_6897: two notices on the table (not copied out)' },
   { id: 'paper-3', kind: 'paper', ...Z, at: [2.86, 5.31], y: TOP + 0.004, turn: 14, size: [0.28, 0.003, 0.20], colour: '#dfe6ee', src: 'ray', seen: 'IMG_6897' },
-  { id: 'stand-red', kind: 'stand', ...Z, at: [3.62, 5.36], y: TOP, turn: 4, size: [0.105, 0.165, 0.06], colour: '#a8455a', src: 'ray', seen: 'IMG_6897: a red card in a clear stand (its words not copied out)' },
-  { id: 'cup', kind: 'cup', ...Z, at: [4.06, 5.62], y: TOP, src: 'eye', seen: 'IMG_6898: his cup' },
+  { id: 'stand-red', kind: 'stand', ...Z, at: [3.59, 5.35], y: TOP, turn: 4, size: [0.095, 0.15, 0.05], colour: '#99505f', src: 'ray', seen: 'IMG_6897: a red card in a clear stand (its words not copied out)' },
+  { id: 'cup', kind: 'cup', ...Z, at: [4.08, 5.32], y: TOP, src: 'eye', seen: 'IMG_6898: his cup' },
 ];
 export const CHANGES = changesOf(THINGS);
 /** the date each year opens on: the widest picture of its state */

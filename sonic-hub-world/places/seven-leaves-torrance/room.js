@@ -8,42 +8,43 @@ import { THINGS, MOODS, there } from './things.js';
 
 const { W, H, L, T, GRID, SHELF, DOOR, PRINTS, BOARDS, LAMPS, SHADE, ROUNDS, SQUARES, RAILS } = P, nc = { cast: false }, std = o => new THREE.MeshStandardMaterial(o), black = () => M.plain('#19191a', 0.6), CHAIR_H = 0.47;
 const mix = (a, b, t) => a.map((v, i) => v + (b[i] - v) * t), css = (c, a = 1) => `rgba(${c.map(Math.round)},${a})`;
-/** a smooth field of blots, −1…1 */
-const field = seed => { const G = rng(seed), w = Array.from({ length: 9 }, () => [(G() - 0.5) * 9, (G() - 0.5) * 9, G() * 6.3]); return (x, y) => { let s = 0; for (const [a, b, c] of w) s += Math.sin(a * x + b * y + c + 1.3 * Math.sin(b * x * 0.6 - a * y * 0.5)); return s / 4.5; }; };
+/** cloudy noise, about 0…1: a grid of chances smoothed and laid over itself finer and finer (x, y in metres times a frequency) */
+const cloud = (seed, oct = 5) => { const G = rng(seed), N = 64, v = Float32Array.from({ length: N * N }, () => G()), at = (x, y) => { const i = Math.floor(x), j = Math.floor(y), u = x - i, w = y - j, a = u * u * (3 - 2 * u), b = w * w * (3 - 2 * w), q = (p, r) => v[((r % N + N) % N) * N + (p % N + N) % N]; return (q(i, j) * (1 - a) + q(i + 1, j) * a) * (1 - b) + (q(i, j + 1) * (1 - a) + q(i + 1, j + 1) * a) * b; }; return (x, y) => { let s = 0, k = 0.5, t = 0; for (let o = 0; o < oct; o++) { s += k * at(x + o * 17.3, y + o * 9.1); t += k; k *= 0.56; x *= 2.07; y *= 2.07; } return s / t; }; };
+const step = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 
 /* ── surfaces ── */
 /** thin bricks, 0.19 m by a course of 0.067 m, no two of one tone, in wide grey joints; the same drawing gives the relief */
 const BRICK = { w: 1.52, h: 0.804 };
 const brickTex = bump => canvasTex(1024, 540, (g, w, h) => {
-  const G = rng(31), cw = w / 8, ch = h / 12; g.fillStyle = bump ? '#3c3c3c' : '#74777a'; g.fillRect(0, 0, w, h); if (!bump) for (let i = 0; i < 2600; i++) { g.fillStyle = `rgba(${G() < 0.5 ? '60,62,66' : '190,192,194'},0.18)`; g.fillRect(G() * w, G() * h, 3, 2); }
-  const C = [[176, 148, 104], [166, 138, 98], [184, 158, 114], [152, 129, 97], [134, 116, 93], [146, 124, 95], [122, 107, 90]];
+  const G = rng(31), cw = w / 8, ch = h / 12; g.fillStyle = bump ? '#3c3c3c' : '#777b80'; g.fillRect(0, 0, w, h); if (!bump) for (let i = 0; i < 2600; i++) { g.fillStyle = `rgba(${G() < 0.5 ? '60,62,66' : '190,192,194'},0.18)`; g.fillRect(G() * w, G() * h, 3, 2); }
+  const C = [[196, 166, 114], [186, 156, 108], [206, 178, 126], [168, 144, 106], [142, 124, 99], [158, 135, 100], [124, 109, 92]];
   for (let j = 0; j < 12; j++) for (let i = 0; i < 8; i++) {
     const x = (i + (j % 2) / 2) * cw + 5 + G() * 3, y = j * ch + 4 + G() * 1.6, bw = cw - 11 - G() * 5, bh = ch - 9 - G() * 2.4, c = C[Math.floor(G() ** 1.25 * 7)], k = 0.9 + G() * 0.18, r = () => (G() - 0.5) * 3.4;
     for (const dx of x + bw > w ? [0, -w] : [0]) { g.beginPath(); g.moveTo(x + dx + 3, y + 1); g.lineTo(x + dx + bw * 0.4, y + 1.2); g.lineTo(x + dx + bw - 3, y + 0.8); g.lineTo(x + dx + bw, y + 4); g.lineTo(x + dx + bw - 0.8, y + bh - 3); g.lineTo(x + dx + bw - 5, y + bh); g.lineTo(x + dx + bw * 0.5, y + bh - 0.8); g.lineTo(x + dx + 4, y + bh); g.lineTo(x + dx, y + bh - 4); g.closePath(); g.fillStyle = bump ? '#c8c8c8' : css(c.map(v => v * k)); g.fill(); }
-    for (let q = 0; q < 16; q++) { const px = x + 4 + G() * (bw - 10), py = y + 3 + G() * (bh - 6); g.fillStyle = bump ? `rgba(${G() < 0.5 ? '90,90,90' : '235,235,235'},0.4)` : `rgba(${G() < 0.55 ? '70,58,44' : '228,204,160'},${0.1 + G() * 0.16})`; g.fillRect(px % w, py, 2 + G() * 11, 1 + G() * 4); } void r;
+    g.strokeStyle = bump ? 'rgba(90,90,90,0.6)' : 'rgba(58,46,34,0.38)'; g.lineWidth = 1.6; g.beginPath(); g.moveTo(x + 2, y + bh - 1); g.lineTo(x + bw - 3, y + bh - 1); g.lineTo(x + bw - 1, y + 4); g.stroke(); for (let q = 0; q < 34; q++) { const px = x + 4 + G() * (bw - 10), py = y + 3 + G() * (bh - 6); g.fillStyle = bump ? `rgba(${G() < 0.5 ? '90,90,90' : '235,235,235'},0.4)` : `rgba(${G() < 0.55 ? '70,58,44' : '228,204,160'},${0.1 + G() * 0.16})`; g.fillRect(px % w, py, 2 + G() * 11, 1 + G() * 4); } void r;
   }
 });
 /** the ceiling in one piece: grey-brown tiles of 2 by 4 feet pitted all over, the metal grid between them painted the same */
 const ceilTex = () => canvasTex(1024, 1512, (g, w, h) => {
-  const G = rng(7), px = w / W, pz = h / L; g.fillStyle = '#6f6a5f'; g.fillRect(0, 0, w, h);
+  const G = rng(7), px = w / W, pz = h / L; g.fillStyle = '#7b776d'; g.fillRect(0, 0, w, h);
   const xs = [], zs = []; for (let x = GRID.x - 4 * GRID.w; x < W; x += GRID.w) xs.push(x); for (let z = GRID.z - 2 * GRID.l; z < L; z += GRID.l) zs.push(z);
   for (const x of xs) for (const z of zs) { g.fillStyle = `rgba(${G() < 0.5 ? '0,0,0' : '255,250,235'},${G() * 0.045})`; g.fillRect(x * px, z * pz, GRID.w * px, GRID.l * pz); }
-  for (let i = 0; i < 46000; i++) { g.fillStyle = `rgba(${G() < 0.72 ? '34,31,26' : '150,144,130'},${0.12 + G() * 0.24})`; g.fillRect(G() * w, G() * h, 1 + G() * 2.2, 1 + G() * 1.4); }
-  g.fillStyle = '#79746a'; for (const x of xs) g.fillRect(x * px - 2.4, 0, 4.8, h); for (const z of zs) g.fillRect(0, z * pz - 2.4, w, 4.8); g.fillStyle = 'rgba(20,18,14,0.55)'; for (const x of xs) g.fillRect(x * px + 2.4, 0, 1.3, h); for (const z of zs) g.fillRect(0, z * pz + 2.4, w, 1.3);
+  for (let i = 0; i < 90000; i++) { g.fillStyle = `rgba(${G() < 0.7 ? '40,37,31' : '176,170,156'},${0.06 + G() * 0.16})`; g.fillRect(G() * w, G() * h, 0.7 + G() * 1.5, 0.7 + G() * 0.9); }
+  g.fillStyle = '#848075'; for (const x of xs) g.fillRect(x * px - 2.4, 0, 4.8, h); for (const z of zs) g.fillRect(0, z * pz - 2.4, w, 4.8); g.fillStyle = 'rgba(20,18,14,0.55)'; for (const x of xs) g.fillRect(x * px + 2.4, 0, 1.3, h); for (const z of zs) g.fillRect(0, z * pz + 2.4, w, 1.3);
 }, { repeat: false });
 /** the bare concrete floor in one piece: dark, stained and scraped up to the seam, paler beyond it */
 const floorTex = () => canvasTex(1024, 1512, (g, w, h) => {
-  const im = g.createImageData(w, h), a = field(3), b = field(8), c = field(21), G = rng(5);
+  const im = g.createImageData(w, h), a = cloud(3), b = cloud(8), c = cloud(21, 4), G = rng(5);
   for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) {
-    const x = i / w * W, z = j / h * L, seam = P.FLOOR_SEAM + 0.05 * a(x * 0.8, 4), t = Math.max(0, Math.min(1, (z - seam) / 0.03)), n = a(x * 0.55, z * 0.55), m = b(x * 1.7, z * 1.7), f = c(x * 5, z * 5);
-    const blot = Math.max(0, Math.min(1, 0.5 + 1.25 * n + 1.0 * m + 0.55 * f)), old = mix([134, 124, 104], [58, 54, 46], blot), pale = mix([168, 158, 134], [128, 119, 98], Math.max(0, Math.min(1, 0.4 + 0.9 * m + 0.7 * f)) * 0.8), k = 0.97 + G() * 0.06 - (Math.abs(z - seam) < 0.012 ? 0.2 : 0), col = mix(old, pale, t), o = (j * w + i) * 4;
+    const x = i / w * W, z = j / h * L, seam = P.FLOOR_SEAM + 0.10 * (a(x * 1.3, 4) - 0.5), t = step(seam - 0.015, seam + 0.015, z), n = a(x * 1.1, z * 1.1), m = b(x * 3.1 + n, z * 2.4), f = c(x * 11, z * 11), scr = c(x * 3 + 40, z * 26);
+    const dark = step(0.44, 0.60, 0.62 * n + 0.38 * m), scab = step(0.60, 0.70, 0.5 * m + 0.5 * f), old = mix(mix([124, 116, 98], [70, 66, 57], dark), [44, 41, 36], scab * 0.65), pale = mix([160, 151, 131], [126, 118, 101], step(0.40, 0.66, 0.6 * n + 0.4 * f)), k = 0.86 + 0.22 * f + 0.08 * (scr - 0.5) + (G() - 0.5) * 0.05 - (Math.abs(z - seam) < 0.011 ? 0.2 : 0), col = mix(old, pale, t), o = (j * w + i) * 4;
     for (let q = 0; q < 3; q++) im.data[o + q] = col[q] * k; im.data[o + 3] = 255;
   }
   g.putImageData(im, 0, 0); for (let i = 0; i < 150; i++) { const x = G() * w, y = G() * h, r = 1 + G() ** 3 * 7; g.fillStyle = `rgba(40,36,30,${0.12 + G() * 0.3})`; g.beginPath(); g.ellipse(x, y, r * (1 + G()), r * 0.6, G() * 3, 0, 7); g.fill(); }
 }, { repeat: false });
 /** a table top of five boards the long way, a board across at one end */
 const topTex = (tone, seed) => canvasTex(2048, 720, (g, w, h) => {
-  const G = rng(seed), base = tone === 'pale' ? [126, 107, 84] : [74, 55, 41]; g.fillStyle = css(base); g.fillRect(0, 0, w, h);
+  const G = rng(seed), base = tone === 'pale' ? [116, 100, 81] : [66, 55, 44]; g.fillStyle = css(base); g.fillRect(0, 0, w, h);
   const board = (x, y, bw, bh, across) => { const k = 0.9 + G() * 0.18; g.save(); g.beginPath(); g.rect(x, y, bw, bh); g.clip(); g.fillStyle = css(base.map(v => v * k)); g.fillRect(x, y, bw, bh); for (let i = 0; i < (across ? 200 : 420); i++) { g.strokeStyle = G() < 0.62 ? `rgba(30,20,12,${0.04 + G() * 0.12})` : `rgba(240,220,190,${0.04 + G() * 0.08})`; g.lineWidth = 0.4 + G() * 0.9; g.beginPath(); if (across) { const q = x + G() * bw; g.moveTo(q, y); g.bezierCurveTo(q + (G() - 0.5) * 9, y + bh * 0.3, q + (G() - 0.5) * 9, y + bh * 0.7, q, y + bh); } else { const q = y + G() * bh, u = x - 60 + G() * bw, l = 60 + G() * 300; g.moveTo(u, q); g.bezierCurveTo(u + l * 0.3, q + (G() - 0.5) * 5, u + l * 0.7, q + (G() - 0.5) * 5, u + l, q); } g.stroke(); } g.restore(); };
   const e = tone === 'pale' ? 0.19 * w : 0.355 * w, x0 = tone === 'pale' ? 0 : w - e; board(x0, 0, e, h, false); for (let i = 0; i < 5; i++) board(tone === 'pale' ? e : 0, i * h / 5, w - e, h / 5, false);
   g.fillStyle = 'rgba(18,12,8,0.7)'; for (let i = 1; i < 5; i++) g.fillRect(0, i * h / 5 - 1.2, w, 2.4); g.fillRect(tone === 'pale' ? e - 2 : w - e - 2, 0, 4, h); for (let i = 0; i < 26; i++) { g.fillStyle = 'rgba(236,222,200,0.2)'; g.fillRect(G() * w, G() * h, 1 + G() * 5, 1); }
@@ -73,20 +74,20 @@ const print = n => plateTex(320, 416, (g, w, h) => {
 /* ── the kinds of thing ── */
 const mesh = (b, m, pos, idx, o = {}) => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(o.uv ?? new Float32Array(pos.length / 3 * 2), 2)); g.setIndex(idx); g.computeVertexNormals(); b.geo(m, g, o); };
 /** the shell of a chair from the front edge of its seat up to the top of its back: [z, y, half the width] */
-const SHELL = [[0.215, 0.422, 0.13], [0.212, 0.436, 0.175], [0.19, 0.447, 0.205], [0.13, 0.448, 0.222], [0.04, 0.440, 0.230], [-0.06, 0.437, 0.232], [-0.14, 0.446, 0.230], [-0.195, 0.475, 0.226], [-0.225, 0.525, 0.216], [-0.242, 0.595, 0.202], [-0.254, 0.670, 0.178], [-0.262, 0.735, 0.143], [-0.266, 0.774, 0.105], [-0.268, 0.795, 0.062], [-0.268, 0.802, 0.02]];
-const LEATHER = '#6a4128';
+const SHELL = [[0.215, 0.422, 0.13], [0.212, 0.436, 0.175], [0.19, 0.447, 0.205], [0.13, 0.448, 0.222], [0.04, 0.440, 0.230], [-0.06, 0.437, 0.232], [-0.14, 0.446, 0.230], [-0.195, 0.475, 0.226], [-0.225, 0.525, 0.216], [-0.242, 0.595, 0.202], [-0.254, 0.670, 0.178], [-0.262, 0.735, 0.143], [-0.265, 0.766, 0.108], [-0.267, 0.782, 0.066], [-0.267, 0.787, 0.02]];
+const LEATHER = '#64442e';
 export const KINDS = {
   /** a one-piece chair in brown leather, black beneath, on four splayed legs of pale wood. `up`: turned over, its seat on a table top */
   chair(b, t) {
-    const f = t.up ? (x, y, z) => [x, CHAIR_H - y, -z] : (x, y, z) => [x, y, z], n = 12, R = SHELL.length, top = [], und = [], iT = [], iB = [], iK = [], hide = M.plain(t.tone ?? LEATHER, 0.55), wood = M.plain('#c9a878', 0.6);
-    for (let j = 0; j < R; j++) { const [z, y, w] = SHELL[j], back = Math.max(0, Math.min(1, (y - 0.46) / 0.1)); for (let i = 0; i <= n; i++) { const u = i / n * 2 - 1, c = Math.abs(u) ** 2.4, X = u * w, Y = y + (1 - back) * 0.034 * c, Z = z + back * 0.062 * c; top.push(...f(X, Y, Z)); und.push(...f(X * 0.985, Y - (1 - back) * 0.02, Z - back * 0.018)); } }
+    const f = t.up ? (x, y, z) => [x, CHAIR_H - y, -z] : (x, y, z) => [x, y, z], n = 12, R = SHELL.length, top = [], und = [], iT = [], iB = [], iK = [], hide = M.plain(t.tone ?? LEATHER, 0.55), wood = M.plain('#b8946a', 0.6);
+    for (let j = 0; j < R; j++) { const [z, y, w] = SHELL[j], back = Math.max(0, Math.min(1, (y - 0.46) / 0.1)); for (let i = 0; i <= n; i++) { const u = i / n * 2 - 1, c = Math.abs(u) ** 2.4 * Math.min(1, w / 0.2) ** 2, X = u * w, Y = y + (1 - back) * 0.034 * c, Z = z + back * 0.062 * c; top.push(...f(X, Y, Z)); und.push(...f(X * 0.985, Y - (1 - back) * 0.02, Z - back * 0.018)); } }
     for (let j = 0; j < R - 1; j++) for (let i = 0; i < n; i++) { const a = j * (n + 1) + i, q = a + n + 1; iT.push(a, a + 1, q, a + 1, q + 1, q); (j < 6 && i > 0 && i < n - 1 ? iK : iB).push(a, q, a + 1, a + 1, q, q + 1); }
     mesh(b, hide, top, iT); mesh(b, hide, und.slice(), iB); mesh(b, M.plain('#1b1a1b', 0.9), und.slice(), iK);
     const bar = (p, q, w, o) => b.bar(wood, ...f(...p), ...f(...q), w, o); for (const sx of [-1, 1]) for (const sz of [-1, 1]) { bar([sx * 0.115, 0.418, sz * 0.11], [sx * 0.205, 0.006, sz * 0.2], 0.026, { round: true, seg: 8 }); b.bar(M.plain('#222', 0.7), ...f(sx * 0.2055, 0.008, sz * 0.2005), ...f(sx * 0.2065, 0, sz * 0.2015), 0.024, { round: true, seg: 8, cast: false }); } bar([-0.135, 0.414, -0.13], [0.135, 0.414, 0.13], 0.03, { t2: 0.018, cast: false }); bar([-0.135, 0.414, 0.13], [0.135, 0.414, -0.13], 0.03, { t2: 0.018, cast: false });
   },
   /** a long table: a thick top of boards on two turned posts painted grey-blue, a foot under each, a rail between */
   table(b, t, x) {
-    const [w, h, d] = t.size, m = x.once('top' + t.tone, () => std({ map: topTex(t.tone, t.tone === 'pale' ? 12 : 40), roughness: t.tone === 'pale' ? 0.62 : 0.42 })), edge = M.plain(t.tone === 'pale' ? '#8d887b' : '#4a3a2c', 0.6), post = M.plain(t.tone === 'pale' ? '#5b696c' : '#3a3632', 0.6);
+    const [w, h, d] = t.size, m = x.once('top' + t.tone, () => std({ map: topTex(t.tone, t.tone === 'pale' ? 12 : 40), roughness: t.tone === 'pale' ? 0.62 : 0.42 })), edge = M.plain(t.tone === 'pale' ? '#8d887b' : '#4a3a2c', 0.6), post = M.plain(t.tone === 'pale' ? '#4b4e4b' : '#35322f', 0.6);
     b.box(edge, -w / 2, h - 0.052, -d / 2, w / 2, h - 0.001, d / 2, {}); b.quad(m, '+y', 0, h, 0, w, d, nc);
     for (const s of [-1, 1]) { b.push(s * w * 0.3, 0, 0); b.box(post, -0.06, 0, -d * 0.36, 0.06, 0.07, d * 0.36, {}); b.box(post, -0.05, h - 0.115, -d * 0.38, 0.05, h - 0.052, d * 0.38, {}); b.box(post, -0.10, 0.07, -0.10, 0.10, 0.17, 0.10, {}); b.cyl(post, 0, 0.17, 0, 0.055, 0.1, { r2: 0.085, seg: 16 }); b.cyl(post, 0, 0.27, 0, 0.085, 0.14, { r2: 0.065, seg: 16 }); b.cyl(post, 0, 0.41, 0, 0.065, 0.1, { r2: 0.085, seg: 16 }); b.box(post, -0.09, 0.51, -0.09, 0.09, h - 0.115, 0.09, {}); b.pop(); }
     b.box(post, -w * 0.3, 0.17, -0.025, w * 0.3, 0.25, 0.025, {});
@@ -118,7 +119,7 @@ export const KINDS = {
   tent(b, t) { const [w, h, d] = t.size; for (const s of [-1, 1]) b.rbox(M.plain(t.colour, 0.8), 0, h / 2, s * d * 0.24, w, h * 1.1, 0.002, 0, { rx: s * -32, cast: false }); },
   paper(b, t) { const [w, h, d] = t.size; b.box(M.plain(t.colour, 0.9), -w / 2, 0.0005, -d / 2, w / 2, h, d / 2, nc); },
   /** his cup: a tall clear one, a pale plain sleeve, tea with milk and ice */
-  cup(b) { b.cyl(M.plain('#b79b78', 0.35), 0, 0.004, 0, 0.030, 0.128, { r2: 0.043, seg: 24 }); b.cyl(M.plain('#e9e4da', 0.6), 0, 0.132, 0, 0.0432, 0.018, { r2: 0.045, seg: 24, cast: false }); b.cyl(M.plain('#f0f2f3', 0.6), 0, 0.034, 0, 0.0348, 0.070, { r2: 0.0418, seg: 24, open: true, cast: false }); b.cyl(M.glass('#eef2f3', 0.3), 0, 0, 0, 0.032, 0.16, { r2: 0.0475, seg: 24, cast: false }); b.cyl(M.glass('#f4f6f6', 0.5), 0, 0.16, 0, 0.050, 0.006, { seg: 24, cast: false }); for (let i = 0; i < 6; i++) b.rbox(M.plain('#d9c9b2', 0.3), Math.cos(i * 1.05) * 0.024, 0.146, Math.sin(i * 1.05) * 0.024, 0.017, 0.013, 0.015, i * 40, nc); },
+  cup(b) { b.cyl(M.plain('#bfa889', 0.35), 0, 0.004, 0, 0.030, 0.128, { r2: 0.043, seg: 32 }); b.cyl(M.plain('#cbbca2', 0.6), 0, 0.132, 0, 0.0432, 0.016, { r2: 0.045, seg: 32, cast: false }); for (let i = 0; i < 9; i++) { const a = i * 2.3; b.rbox(M.plain('#8d765c', 0.5), Math.cos(a) * 0.0405, 0.112 + (i % 4) * 0.008, Math.sin(a) * 0.0415, 0.003, 0.010, 0.004, a * 57, { rz: 24, cast: false }); }; b.cyl(M.plain('#dfe3e6', 0.6), 0, 0.034, 0, 0.0348, 0.070, { r2: 0.0418, seg: 24, open: true, cast: false }); b.cyl(M.glass('#eef2f3', 0.3), 0, 0, 0, 0.032, 0.16, { r2: 0.0475, seg: 24, cast: false }); b.cyl(M.glass('#f4f6f6', 0.5), 0, 0.16, 0, 0.050, 0.006, { seg: 24, cast: false }); },
 };
 /** s flat pile · b standing · l leaning · f a book facing out · p plant · n letter board · c coffee pot · v vase · m mug · r roll; then its colours */
 const INK = { r: '#8f3a3c', p: '#a9606a', b: '#345878', d: '#26272c', y: '#b39a45', o: '#ab6a40', w: '#d3d0c6', g: '#5f7466', t: '#3a7480', n: '#6f553f', k: '#4a4238', c: '#d8c6a4', s: '#b9b9b4' };
@@ -156,19 +157,19 @@ function shell(b, S) {
    day: 12/7/2020 15:38, no lamp lit, grey light from the unseen front · night: 25/7/2020 20:14, every lamp lit · late: 9/5/2021 17:26, the lamps lit and daylight besides.
    shade: how bright the cloth of the lamps is · round: the round lights · lamp, down: what they give · front: the daylight, thrown in from beyond SEEN · sky, ground: the light all round */
 export const LIGHT = {
-  day: { shade: ['#dfe3e6', 0.16], round: ['#8d8d88', 0.25], lamp: 0, down: 0, front: ['#e6eef6', 16], sky: ['#cfd6dc', 1.0], ground: '#8a857c', env: 0.5, sun: 0.5, exposure: 1 },
-  night: { shade: ['#ffedcb', 1.25], round: ['#fff4dc', 2.2], lamp: 2.0, down: 1.2, front: ['#ffe6bf', 3], sky: ['#cdb990', 0.8], ground: '#d6c298', env: 0.2, sun: 0.8, exposure: 1 },
-  late: { shade: ['#ffd68a', 0.95], round: ['#fff0cf', 2.0], lamp: 1.9, down: 0.7, front: ['#e6eef8', 8], sky: ['#c4c6c6', 0.75], ground: '#a09682', env: 0.4, sun: 0.5, exposure: 1 },
+  day: { shade: ['#dfe3e6', 0.16], round: ['#8d8d88', 0.25], lamp: 0, down: 0, front: ['#e6eef6', 15], sky: ['#d3dae0', 1.1], ground: '#b9b8b4', env: 0.5, sun: 0.4, exposure: 1 },
+  night: { shade: ['#ffe8c2', 1.25], round: ['#fff6e2', 2.2], lamp: 2.6, down: 1.0, front: ['#fff0d6', 2.5], sky: ['#cfc3a8', 0.95], ground: '#e2d6bb', env: 0.22, sun: 0.5, exposure: 1 },
+  late: { shade: ['#ffd68a', 0.95], round: ['#fff0cf', 2.0], lamp: 2.5, down: 0.7, front: ['#dfe9f8', 9], sky: ['#c8ccd0', 0.75], ground: '#8f8c84', env: 0.32, sun: 0.4, exposure: 1 },
 };
 
 export function buildRoom({ b, ctx, scene, shared, renderer }) {
   const bag = new Map(), once = (k, f) => { if (!bag.has(k)) bag.set(k, f()); return bag.get(k); }, x = { once };
-  const S = { grey: std({ color: '#a9abac', roughness: 0.92 }), brick: std({ map: brickTex(false), bumpMap: brickTex(true), bumpScale: 2.2, roughness: 0.92 }), birch: M.wood('#d6c3a0', 0.25, 5), ceil: std({ map: ceilTex(), roughness: 1 }), floor: std({ map: floorTex(), roughness: 0.7 }) };
+  const S = { grey: std({ color: '#a9abac', roughness: 0.92 }), brick: std({ map: brickTex(false), bumpMap: brickTex(true), bumpScale: 2.2, roughness: 0.92 }), birch: M.wood('#d8c194', 0.25, 5), ceil: std({ map: ceilTex(), roughness: 1 }), floor: std({ map: floorTex(), roughness: 0.7 }) };
   shell(b, S);
   /* lamps: a brass plate, a black cord, a four-sided shade of white cloth wider below, a pale disc inside; round lights in the ceiling */
   const cloth = std({ color: '#e9e6de', roughness: 0.9, side: THREE.DoubleSide, emissive: '#ffffff', emissiveIntensity: 0, emissiveMap: canvasTex(128, 128, (g, w, h) => { for (let i = 0; i < w; i++) for (let j = 0; j < h; j += 2) { const u = Math.abs(i / (w - 1) * 2 - 1), v = j / h, k = (0.97 - 0.10 * (1 - u) * 0 - 0.13 * u ** 4) * (0.66 + 0.34 * Math.sin(Math.min(1, 0.25 + v * 0.95) * 1.57)); g.fillStyle = `rgb(${255 * k | 0},${255 * k * (0.93 + 0.07 * v) | 0},${255 * k * (0.80 + 0.2 * v) | 0})`; g.fillRect(i, j, 1, 2); } }) }), disc = std({ color: '#d9d7d0', roughness: 0.7, emissive: '#ffffff', emissiveIntensity: 0 }); cloth.userData.noCast = disc.userData.noCast = true;
   LAMPS.forEach(([lx, lz], i) => { b.push(lx, 0, lz, [24, 31, 18, 27][i]); b.cyl(M.plain('#b08d4e', 0.35, 0.7), 0, H - 0.022, 0, 0.065, 0.022, { seg: 24, cast: false }); b.bar(black(), 0, SHADE.y1 - 0.02, 0, 0, H - 0.02, 0, 0.006, nc); b.cyl(M.plain('#b08d4e', 0.35, 0.7), 0, SHADE.y1, 0, 0.012, 0.05, { seg: 10, cast: false });
-    const m = 40, R = 6, pos = [], idx = [], uv = []; for (let j = 0; j <= R; j++) { const s = SHADE.a + (SHADE.b - SHADE.a) * j / R, y = SHADE.y0 + (SHADE.y1 - SHADE.y0) * j / R; for (let q = 0; q <= m; q++) { const a = q / m * 6.2832, c = Math.cos(a), e = Math.sin(a), r = 1 / (Math.abs(c) ** 7 + Math.abs(e) ** 7) ** (1 / 7); pos.push(c * r * s / 2, y, e * r * s / 2); uv.push(q / m * 4, j / R); } } for (let j = 0; j < R; j++) for (let q = 0; q < m; q++) { const a = j * (m + 1) + q, c = a + 1; idx.push(a, a + m + 1, c, c, a + m + 1, c + m + 1); } mesh(b, cloth, pos, idx, { ...nc, uv }); b.box(cloth, -SHADE.b / 2, SHADE.y1 - 0.004, -SHADE.b / 2, SHADE.b / 2, SHADE.y1, SHADE.b / 2, nc); b.pop(); });
+    const m = 40, R = 6, pos = [], idx = [], uv = []; for (let j = 0; j <= R; j++) { const s = SHADE.a + (SHADE.b - SHADE.a) * j / R, y = SHADE.y0 + (SHADE.y1 - SHADE.y0) * j / R; for (let q = 0; q <= m; q++) { const a = q / m * 6.2832, c = Math.cos(a), e = Math.sin(a), r = 1 / (Math.abs(c) ** 7 + Math.abs(e) ** 7) ** (1 / 7); pos.push(c * r * s / 2, y, e * r * s / 2); uv.push(q / m * 4 + 0.5, j / R); } } for (let j = 0; j < R; j++) for (let q = 0; q < m; q++) { const a = j * (m + 1) + q, c = a + 1; idx.push(a, a + m + 1, c, c, a + m + 1, c + m + 1); } mesh(b, cloth, pos, idx, { ...nc, uv }); b.box(cloth, -SHADE.b * 0.44, SHADE.y1 - 0.004, -SHADE.b * 0.44, SHADE.b * 0.44, SHADE.y1 - 0.001, SHADE.b * 0.44, nc); b.pop(); });
   for (const [rx, rz] of ROUNDS) { b.cyl(M.plain('#d5d1c4', 0.6), rx, H - 0.012, rz, 0.098, 0.012, { seg: 28, cast: false }); b.cyl(disc, rx, H - 0.016, rz, 0.078, 0.006, { seg: 28, cast: false }); }
 
   /* the things: a group per stretch of dates, shown or not as a whole with its solids; under each the soft dark it throws where it stands */
@@ -187,7 +188,7 @@ export function buildRoom({ b, ctx, scene, shared, renderer }) {
   let date = THINGS[0].to, hour = 'chieu', sun = null, hemi = null;
   const mood = () => { const m = MOODS.find(q => there(q, date)) ?? MOODS[MOODS.length - 1]; return m[hour] ?? m.chieu; };
   const settle = () => {
-    const q = LIGHT[mood()]; cloth.color.set(q.lamp ? '#4a4438' : '#e9e6de'); cloth.emissive.set(q.shade[0]); cloth.emissiveIntensity = q.shade[1]; disc.emissive.set(q.round[0]); disc.emissiveIntensity = q.round[1]; for (const l of lamps) { l.color.set(q === LIGHT.late ? '#ffc873' : '#ffe2b0'); l.intensity = q.lamp; } for (const l of downs) l.intensity = q.down * 4; front.color.set(q.front[0]); front.intensity = q.front[1];
+    const q = LIGHT[mood()]; cloth.color.set(q.lamp ? '#4a4438' : '#e9e6de'); cloth.emissive.set(q.shade[0]); cloth.emissiveIntensity = q.shade[1]; disc.emissive.set(q.round[0]); disc.emissiveIntensity = q.round[1]; for (const l of lamps) { l.color.set(q === LIGHT.late ? '#ffc87e' : '#ffe9c6'); l.intensity = q.lamp; } for (const l of downs) l.intensity = q.down * 4; front.color.set(q.front[0]); front.intensity = q.front[1];
     if (!sun) scene.traverse(o => { if (o.isDirectionalLight) sun = o; else if (o.isHemisphereLight) hemi = o; }); if (sun) sun.intensity = q.sun; if (hemi) { hemi.color.set(q.sky[0]); hemi.intensity = q.sky[1]; hemi.groundColor.set(q.ground); scene.environmentIntensity = q.env; } if (renderer) { renderer.toneMappingExposure = q.exposure; renderer.shadowMap.needsUpdate = true; }
   };
   ctx.hot.push({ id: 'ke', pos: [2.9, 1.3, 0.3], r: 0.4 }, { id: 'bang', pos: [W - 0.06, 1.7, 3.6], r: 0.4 }, { id: 'ban', pos: [2.2, 0.98, 2.62], r: 0.35 }, { id: 'tranh', pos: [0.05, 1.58, 1.89], r: 0.35 }, { id: 'cho-ngoi', pos: [3.62, 0.95, 5.2], r: 0.3 });
