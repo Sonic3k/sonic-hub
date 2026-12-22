@@ -70,7 +70,8 @@ function start(place) {
 
   /* ── wiring ── */
   let ui, woke = performance.now(), asked = 0;   // woke: the last moment something asked for a fresh picture · asked: looks asked for so far
-  const first = place.views[place.start] || Object.values(place.views)[0];
+  const at0 = new URLSearchParams(location.search).get('at'), named = place.arrive && readMoment(at0, meta.tz || 0);   // (come at a moment, not to look the place over: he stands where he stood)
+  const first = place.views[named ? place.arrive : place.start] || place.views[place.start] || Object.values(place.views)[0];
   const nav = setupNav(camera, canvas, shared.solids, {
     onTap(ray) {
       let best = null, bd = 1e9;
@@ -104,7 +105,7 @@ function start(place) {
     phase: () => phase,
     /** the place as it was in another phase of its days: built anew where he stands (or, where something stands there now, at its start); resolves when all of it has come. wait: whether the caller waits in the dark */
     async setPhase(id) {
-      if (id === phase) return; const was = nav.getPose(), at = look.id; stand(id); nav.setWorld({ solids: shared.solids, bounds: place.bounds, floor: place.floor, speed: place.speed, tapRange: place.tapRange });
+      if (id === phase) return; const was = nav.getPose(), at = look.id; stand(id); nav.setWorld({ solids: shared.solids, bounds: place.bounds, floor: place.floor, speed: place.speed, tapRange: place.tapRange, still: !!meta.still });
       if (nav.standable(was[0], was[2])) nav.setPose(...was); else nav.setPose(...first.pose);
       applyHour(ui.state.hour); if (at) look.prepare(at, true); woke = performance.now(); if (live.settled) await Promise.race([live.settled(), new Promise(r => setTimeout(r, 6000))]); renderer.shadowMap.needsUpdate = true;
     },
@@ -138,7 +139,7 @@ function start(place) {
   /* The moment to open on. ?at=2007-06-15T18:05 is how Sonic Hub names a moment (/pc?at=…, /phone?at=…): the year
      picks the machines (kept inside the years this place has), the hour of the clock picks the hour of the day.
      Without it: the year this visitor left it on, or the place's own. */
-  const want = readMoment(new URLSearchParams(location.search).get('at'), meta.tz || 0);
+  const want = readMoment(at0, meta.tz || 0);
   if (PH) ui.setPhase(phase, true); else if (Y) ui.setYear(want ? Math.min(Y.to, Math.max(Y.from, want.year)) : ui.year0, true);
   const hourOf = h => { const hs = [...meta.hours].sort((a, b) => (a.from ?? 0) - (b.from ?? 0)); let pick = hs[hs.length - 1]; for (const x of hs) if (h >= (x.from ?? 0)) pick = x; return pick.id; };
   ui.setHour(want && meta.hours.length > 1 ? hourOf(want.hour) : meta.hours[0].id, true);
@@ -147,9 +148,10 @@ function start(place) {
      also has the card build the programs of whichever way the place is drawn first */
   ui.setLook(new URLSearchParams(location.search).get('look') ?? document.documentElement.dataset.look ?? '', true);
 
-  let last = performance.now(), clock = 0, slow = 0, frames = 0, paused = false;
+  let last = performance.now(), clock = 0, slow = 0, frames = 0, paused = false, held = false;
   canvas.addEventListener('pointerdown', () => { woke = performance.now(); });
   function animate(dt) {
+    if (held) dt = 0;                                          // (the place's clock is held: all that moves by itself stands as it stood)
     clock += dt;
     if (live.animate) live.animate(dt, clock, camera);
     light.tick(dt);
@@ -191,6 +193,8 @@ function start(place) {
     texMB: () => { const seen = new Set(); let n = 0; scene.traverse(o => { for (const m of [].concat(o.material || [])) for (const k of ['map', 'emissiveMap', 'alphaMap', 'bumpMap', 'normalMap', 'roughnessMap']) { const t = m[k]; if (t && t.image && !seen.has(t.source.uuid)) { seen.add(t.source.uuid);          /* (one picture laid on twice is on the card once) */ n += t.image.width * t.image.height * 4 * 4 / 3; } } }); return [seen.size, +(n / 1048576).toFixed(1)]; },
     info: () => ({ calls: (look.on ? look.info : renderer.info.render).calls, tris: (look.on ? look.info : renderer.info.render).triangles, solids: shared.solids.length, pose: nav.getPose(), dpr, geoms: renderer.info.memory.geometries, tex: renderer.info.memory.textures, programs: renderer.info.programs.length }),
     pose: () => nav.getPose(), pause: v => { paused = v; },
+    /** hold the place's clock (true) or let it go (false): what moves by itself stands still while the pictures go on being drawn; for a tool that compares two of them */
+    hold: v => { held = !!v; },
     scene: () => scene, camera: () => camera,                // for a tool that has to look inside (which part draws this pixel?)
     live: () => live,                                        // what the place handed back when it was built (a place's own checks ask it things)
     step: dt => { nav.update(dt); animate(dt); }, touring: () => nav.touring, solids: () => shared.solids, tourKeys: place.tour || [],

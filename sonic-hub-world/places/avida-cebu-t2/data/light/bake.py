@@ -8,7 +8,7 @@ the charts (charts.py), on both faces of every point of the cloth, and round eve
 the room hands on (light.c). The page adds up the lamps that burn."""
 import ctypes as C, json, os, subprocess, sys, time
 import cv2, numpy as np
-from charts import B, HERE, burn, charts, lay, room
+from charts import B, HERE, HOURS, burn, charts, lay, room
 
 F, I = np.float32, np.int32; fp, ip, bp = C.POINTER(C.c_float), C.POINTER(C.c_int32), C.POINTER(C.c_uint8); NL, C3 = 6, 18
 W_, DK, DD, H_ = 3.2, 5.375, 6.86, 2.52; WIN = (1.577, 2.756, .298, 2.109, -.2); SPAN = (-66.99, 79.26, -53.7, 41.85)            # plan.js; outlook.js (SPAN as LAID has it lie)
@@ -78,6 +78,7 @@ def outside(h):
 for k, h in enumerate(('sang', 'chieu', 'toi')): R.sky[k] = f(cv2.resize(outside(h).astype(F), (252, 164), interpolation=cv2.INTER_AREA)); R.sw, R.sh = 252, 164
 R.sa0, R.sa1, R.se0, R.se1 = SPAN
 layer = np.array([0, 2, 0, 3, 4, 5]); L_ = np.array([0, 5.0, 0, 1.0, 1.0, .55]); E_ = alb[shine] * L_[lamp[shine], None]                                                # (a lamp's own colour is how strongly it shines beside its other parts: export.mjs)
+E_[(lamp[shine] == 1) & (nor[shine][:, 1] > .25)] *= .3                                        # (the head of a tube of glass, behind its bulb, is much the darker)
 R.nem = len(shine); R.em, R.emN, R.emL, R.emA, R.emLay = f(tri[shine]), f(nor[shine]), f(E_), f(A[shine]), i(layer[lamp[shine]])
 c = tri[lamp == 2].mean(1); g = []                                                             # the six bulbs, each in its tube of glass but one
 for q in c:
@@ -138,6 +139,8 @@ if bed: lib.direct(C.byref(R), f(P[t0:NT]), f(N[t0:NT]), NT - t0, 16, nb, per, 1
 else: lib.directVol(C.byref(R), f(PV), NV, nw, max(2, nb // 2), per, 12, ptr(DV))
 if not bed:                                                                                                       # (the gap of the door lies close to the walls it lights: asked for that light alone many times more)
     q = np.flatnonzero((P[:, 2] > 4.9) & (np.arange(len(P)) < NT)); more = i(np.array([0, 0, 1, 1, 40 if quick else 500, 1])); e = np.empty((len(q), C3), F); lib.direct(C.byref(R), f(P[q]), f(N[q]), len(q), 1, 1, more, 29, ptr(e)); D[q, 12:15] = e[:, 12:15]
+    if any('den-may' in BURN[h]['lamps'] for h in HOURS):                          # (the ceiling over the lamp of woven shades: through the cane each point sees another bit of glass, which leaves clouds; asked many times more)
+        q = np.flatnonzero((N[:, 1] < -.99) & (P[:, 1] > H_ - .03) & (np.arange(len(P)) < NT)); more = i(np.array([0, 0, 60 if quick else 1500, 1, 1, 1])); e = np.empty((len(q), C3), F); lib.direct(C.byref(R), f(P[q]), f(N[q]), len(q), 1, 4 if quick else 60, more, 31, ptr(e)); D[q, 6:9] = e[:, 6:9]; say(len(q), 'points of the ceiling')
 say('straight light')
 fl = [k for k, q in enumerate(Ch) if q['n'][1] > .99 and abs(q['d']) < .01][0]; o, w, h = at[fl]; R.most[:] = [float(v) for v in D[o:o + w * h].reshape(-1, NL, 3).mean((0, 2)) * 14]
 
