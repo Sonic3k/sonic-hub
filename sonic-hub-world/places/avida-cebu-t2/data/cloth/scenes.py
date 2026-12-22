@@ -1,22 +1,31 @@
 """The studio's cloth as he left it, made by letting it fall and pushing it about (cloth.py, cloth.c):
 
-    python3 scenes.py [pillows sheet heap curtains washing towel]     each scene's grids of points → build/<scene>.npz
+    python3 scenes.py [pillows sheet heap curtains washing]     each scene's grids of points → build/<scene>.npz
     python3 pack.py                                             all of them → ../../world/cloth.bin (what linen.js reads)
 
-What each is after, from his pictures (EVIDENCE.md): the pillows, the top sheet in a heap and the fitted sheet on the morning
-of 22/11/2020 (IMG_4537 to IMG_4539: where each lies was measured on them), the curtains drawn aside the same morning, the
+What each is after, from his pictures (EVIDENCE.md): the pillows, the top sheet in a heap and the fitted sheet (which is not let fall: it is
+drawn tight over the mattress) on the morning of 22/11/2020 (IMG_4537 to IMG_4539: where each lies was measured on them), the curtains drawn aside the same morning, the
 washing on its hangers (IMG_5007, IMG_5050, IMG_5056). Metres, the room's own frame (../../plan.js)."""
 import os, sys, time
 import numpy as np
 from cloth import Cloth, distances, look, smooth
 
 HERE = os.path.dirname(os.path.abspath(__file__)); OUT = os.path.join(HERE, 'build'); os.makedirs(OUT, exist_ok=True)
-BED = dict(x0=0.13, x1=2.0, z0=0.46, z1=1.952, y0=0.288, y1=0.495)      # the mattress (bed.js: MATTRESS)
+BED = dict(x0=0.13, x1=2.0, z0=0.46, z1=1.952, y0=0.288, y1=0.495)      # the mattress as it was first measured: the scenes were let fall on this one
+NOW = dict(x0=0.19, x1=2.07, z0=0.705, z1=2.068, y0=0.318, y1=0.532)    # the mattress as it lies since the cameras were solved better (EVIDENCE.md; bed.js: MATTRESS)
 NONE = ([], np.zeros((0, 3)), np.zeros((0, 3)))
 
 
 def save(name, **q): np.savez_compressed(f'{OUT}/{name}.npz', **{k: np.asarray(v, np.float32) for k, v in q.items()})
 def load(name): return dict(np.load(f'{OUT}/{name}.npz'))
+
+
+def laid(p):
+    """a place on the scenes' bed → the same place on the bed as it lies now (what lies on it goes along: a tenth narrower across it)"""
+    p = np.array(p, float); q = p.copy(); X, Z = (0, 2) if p.shape[-1] == 3 else (0, 1)
+    for k, a, b in ((X, 'x0', 'x1'), (Z, 'z0', 'z1')): q[..., k] = NOW[a] + (p[..., k] - BED[a]) * (NOW[b] - NOW[a]) / (BED[b] - BED[a])
+    if p.shape[-1] == 3: q[..., 1] = p[..., 1] - BED['y1'] + NOW['y1']
+    return q
 
 
 def tris(q, flip=False):
@@ -117,56 +126,67 @@ def heap(h=float(os.environ.get('H', .0066)), seed=9, n=17):
 
 # ── the fitted sheet: one piece from under the mattress over it to under the other side, its corners cut out and sewn, a little too
 #    big for it, so that it sags in folds down the sides (the creases on its top are his own: wrinkle.py) ────────────────────────
-def sheet(h=.016):
-    X0, X1, Z0, Z1, Y0, Y1 = [BED[k] for k in ('x0', 'x1', 'z0', 'z1', 'y0', 'y1')]; r = .05; more = 1.02; Lx, Lz, D = X1 - X0, Z1 - Z0, Y1 - Y0 - .006
+def ticks(L, D, r, step=.0155):
+    """along one way over the mattress: how far from its middle each row of points lies on the cloth, and the way it goes over the edge — flat, round it (r), down
+    its side (D), a little way in under it → the place across, the height under the top"""
+    f = L / 2 - r; flat = np.linspace(-f, f, int(round(2 * f / step)) + 1); arc = np.linspace(0, np.pi / 2, 5)[1:]; down = np.linspace(0, D - r, int(round((D - r) / step)) + 1)[1:]; turn = np.linspace(0, 1, 4)[1:]
+    x = np.concatenate([f + r * np.sin(arc), np.full(len(down), L / 2), L / 2 - .026 * turn]); y = np.concatenate([-r + r * np.cos(arc), -r - down, -D - .006 * np.sin(turn * np.pi / 2)]); return np.concatenate([-x[::-1], flat, x]), np.concatenate([y[::-1], 0 * flat, y]), len(x)
 
-    def arc(a, L):
-        s = np.sign(a); a = np.abs(a); f = L / 2 - r; q = r * np.pi / 2; x = np.where(a < f, a, np.where(a < f + q, f + r * np.sin(np.clip(a - f, 0, q) / r), L / 2)); y = np.where(a < f, 0, np.where(a < f + q, -(r - r * np.cos(np.clip(a - f, 0, q) / r)), -(r + a - f - q))); return s * x, y
-    nu, nv = int(round((Lx + 2 * D + .02) / h)), int(round((Lz + 2 * D + .02) / h)); hu, hv = (Lx - 2 * r + np.pi * r + 2 * (D - r)) / nu, (Lz - 2 * r + np.pi * r + 2 * (D - r)) / nv; Tu, Tv = nu * hu / 2, nv * hv / 2
-    cu, cv = int(round((Tu - (Lx / 2 - r + r * np.pi / 4)) / hu)), int(round((Tv - (Lz / 2 - r + r * np.pi / 4)) / hv))
 
-    def lay(u, v):
-        x, ya = arc(u - Tu, Lx + .012); z, yb = arc(v - Tv, Lz + .012); return np.stack([(X0 + X1) / 2 + x, Y1 + .006 + np.minimum(ya, yb), (Z0 + Z1) / 2 + z], -1)
-
-    def mask(u, v): i, j = np.round(u / hu).astype(int), np.round(v / hv).astype(int); return ~(((i < cu) | (i > nu - cu)) & ((j < cv) | (j > nv - cv)))
-    S = Cloth(thick=h, skin=.004, near=2.4 * h, mu=.45, muS=.4, sub=22, damp=1.5); k = S.add(nu, nv, hu, hv, lay, bend=40, press=3, shear=2, mask=mask, slack=more, bend4=120); ix, ok = S.sheets[k]['ix'], S.sheets[k]['ok']
-    for su in (0, 1):
-        for sv in (0, 1):
-            i0, j0 = cu if su == 0 else nu - cu, cv if sv == 0 else nv - cv
-            for q in range(1, min(cu, cv) + 1): S.sew([ix[j0 - q if sv == 0 else j0 + q, i0]], [ix[j0, i0 - q if su == 0 else i0 + q]])
-    S.block((X0, Y0 - .1, Z0, X1, Y1, Z1), r); S.ready()
-    edge = np.concatenate([ix[0][ok[0]], ix[-1][ok[-1]], ix[1:-1, 0][ok[1:-1, 0]], ix[1:-1, -1][ok[1:-1, -1]]]); at = S.x[edge].copy(); hold = lambda t: S.setHolds(edge, at, np.full((len(edge), 3), .5))
-    S.run(2.2, hold); S.S.damp = 8; S.run(.6, hold); q = S.at(k); q[~ok] = np.nan; save('sheet', sheet=q)
+def sheet(r=.017, rc=.036):
+    """the fitted sheet, drawn tight: the mattress's own edges show through it, all but sharp (IMG_4537), its corners round as a fist, each gathered a little towards its foot by the elastic"""
+    X0, X1, Z0, Z1, Y0, Y1 = [NOW[k] for k in ('x0', 'x1', 'z0', 'z1', 'y0', 'y1')]; Lx, Lz, D = X1 - X0 + .012, Z1 - Z0 + .012, Y1 - Y0 + .004
+    a, ya, cu = ticks(Lx, D, r); b, yb, cv = ticks(Lz, D, r); x, z = np.meshgrid(a, b); y = np.minimum(*np.meshgrid(ya, yb)); nu, nv = len(a) - 1, len(b) - 1; ii, jj = np.meshgrid(np.arange(nu + 1), np.arange(nv + 1))
+    ok = ~(((ii < cu) | (ii > nu - cu)) & ((jj < cv) | (jj > nv - cv)))
+    # the strips over two edges that meet are cut on the slant: each row reaches as far along as it lies out
+    sx, sz = (ii < cu) | (ii > nu - cu), (jj < cv) | (jj > nv - cv); end = lambda t, L: np.sign(t) * np.clip((np.abs(t) - (L / 2 - .13)) / (.13 - r), 0, 1) ** 2; x, z = x + np.where(sz & ~sx, (np.abs(z) - Lz / 2 + r) * end(x, Lx), 0), z + np.where(sx & ~sz, (np.abs(x) - Lx / 2 + r) * end(z, Lz), 0)
+    # seen from above the corners are quarter rounds: the square at each is drawn in to one, its diagonal the seam
+    dx, dz = np.abs(x) - (Lx / 2 - rc), np.abs(z) - (Lz / 2 - rc); k = (dx > 0) & (dz > 0); m, n = np.maximum(dx, dz), np.minimum(dx, dz); t = np.pi / 4 * n / np.maximum(m, 1e-9); p, q = m * np.cos(t), m * np.sin(t); wide = dx >= dz
+    x = np.where(k, np.sign(x) * (Lx / 2 - rc + np.where(wide, p, q)), x); z = np.where(k, np.sign(z) * (Lz / 2 - rc + np.where(wide, q, p)), z)
+    # the sides: out a finger's breadth at half their height, the gathers by the corners, a few soft folds slanting down (GUESSED but for the long side by the table: IMG_4537)
+    side = np.clip((-y - r) / (D - r), 0, 1); along = np.where(sx, z, x); far = np.where(sx, Lz / 2 - np.abs(z), Lx / 2 - np.abs(x)); R = np.random.default_rng(4); w = np.zeros_like(x)
+    for _ in range(16): c, l, sl, h_ = R.uniform(-1, 1), R.uniform(.05, .13), R.uniform(-.9, .9), R.uniform(-.0022, .0026); w += h_ * np.exp(-((along - c - sl * y * R.choice([-1, 1]) * .8) / l) ** 2)
+    w = w * np.sin(np.pi * np.clip(side, 0, 1)) ** .7 + .0045 * np.sin(np.pi * side) + .0028 * np.sin(far * 170) * np.exp(-far / .07) * side ** 1.5 * (far > .012)
+    x, z = x + np.where(sx, np.sign(x) * w, 0), z + np.where(sz & ~sx, np.sign(z) * w, 0)
+    # at the foot it is loose: its hem comes down over the base by the corner that stands in the room, and hangs clear of it, a finger or two out, in ragged folds, along the rest (IMG_4538 and
+    # IMG_4539, which see it from two sides: the hem's height and how far it stands out come out of the two together)
+    zz = (Z0 + Z1) / 2 + z; ft = (ii > nu - cu) & ok; near = lambda d: np.clip(far / d, 0, 1) ** 2 * (3 - 2 * np.clip(far / d, 0, 1))
+    hem = np.interp(zz, [.7, .85, 1.0, 1.15, 1.3, 1.6, 1.75, 1.9, 2.0, 2.07], [.335, .342, .345, .343, .338, .336, .322, .303, .3, .305]); wide = np.interp(zz, [.7, .9, 1.1, 1.25, 1.45, 1.65, 1.8, 1.95, 2.07], [.002, .006, .012, .024, .028, .022, .012, .008, .006])
+    frill = np.sin(zz * 41 + 1.7 * np.sin(zz * 13)) * .6 + np.sin(zz * 73 + 2.3 * np.sin(zz * 17 + 1)) * .4; hem = hem + (.0045 * frill + .002 * np.sin(zz * 131)) * near(.08); D1 = D + (Y1 + .002 - hem - D) * near(.05)
+    y = np.where(ft, np.where(-y > r, -(r + side * (D1 - r)), y), y); x = x + np.where(ft, (wide * side ** 1.7 + .0062 * frill * side ** 2.2) * near(.07), 0)
+    q = np.stack([(X0 + X1) / 2 + x, Y1 + .002 + y, (Z0 + Z1) / 2 + z], -1); q[~ok] = np.nan; save('sheet', sheet=q, corner=[cu, cv])
 
 
 # ── the curtains on their rod: eight eyelets each, the cloth going through them to and fro; the foot drawn aside and let lie ───
 def curtains():
-    """each on its eight rings, pushed together beside the window; from the rings down the folds open, as far as his pictures have them (`out`: how high,
-    from where to where its two edges are there, on IMG_4537 and IMG_4538)"""
+    """each on its six rings, pushed together beside the window: three folds stand out into the room; from the rings down they open, as far as his pictures have
+    them (`out`: how high, from where to where its two edges are there, on IMG_4537 and IMG_4538 at once; `drag`: how far, low down, all but its window edge is pulled out into the room:
+    the right one's hem lies slantwise on the floor, its far end by the backpack)"""
     from scipy.optimize import brentq
-    RY, RZ, W, Hc, E, m = 2.0, .1, 1.22, 2.036, 8, .06; gap = (W - 2 * m) / (E - 1); t = np.linspace(0, np.pi, 60)
-    CU = [dict(rings=np.linspace(1.452, 1.578, E), out=[(1.95, 1.43, 1.595), (1.4, 1.38, 1.64), (.9, 1.33, 1.67), (.4, 1.285, 1.672), (.02, 1.255, 1.675)]),
-          dict(rings=2.78 + np.array([0, .034, .058, .078, .096, .113, .129, .145]), out=[(1.95, 2.755, 2.94), (1.4, 2.744, 2.955), (.9, 2.732, 2.98), (.4, 2.702, 3.035), (.02, 2.655, 3.085)])]
-    S = Cloth(thick=.011, skin=.004, near=.05, mu=.6, muS=.25, sub=24, damp=1.2); C = []
+    RY, RZ, W, Hc, E, m = 2.0, .07, 1.0, 2.018, 6, .05; gap = (W - 2 * m) / (E - 1); t = np.linspace(0, np.pi, 60)
+    CU = [dict(rings=np.array([1.411, 1.442, 1.502, 1.527, 1.538, 1.557]), low=[.05, .32, .355, .63, .645, .95], drag=[(0, 0), (2, 0)], out=[(1.95, 1.4, 1.567), (1.75, 1.385, 1.589), (1.51, 1.36, 1.626), (1.265, 1.34, 1.645), (1.02, 1.318, 1.661), (.78, 1.295, 1.668), (.535, 1.268, 1.671), (.02, 1.252, 1.675)]),
+          dict(rings=np.array([2.821, 2.853, 2.875, 2.892, 2.902, 2.917]), low=[.08, .47, .5, .74, .76, .96], drag=[(0, .27), (.1, .21), (.3, .115), (.6, .045), (.9, 0), (2, 0)], out=[(1.95, 2.785, 2.925), (1.75, 2.776, 2.927), (1.51, 2.768, 2.928), (1.265, 2.755, 2.93), (1.02, 2.738, 2.935), (.78, 2.726, 2.938), (.535, 2.716, 2.938), (.29, 2.699, 2.938), (.1, 2.655, 2.938), (.02, 2.625, 2.938)])]
+    S = Cloth(thick=.009, skin=.004, near=.05, mu=.6, muS=.25, sub=24, damp=1.2); C = []
     for c in CU:
-        nu = nv = 96; hu, hv = W / nu, Hc / nv; X, out = c['rings'], np.array(c['out'])[::-1]; turn = 1 if c is CU[0] else -1; shape = []      # the way from ring to ring: out into the room, back to the wall
+        nu, nv = 80, 112; hu, hv = W / nu, Hc / nv; X, out = c['rings'], np.array(c['out'])[::-1]; shape = []      # the way from ring to ring: out into the room, back to the wall
         for e in range(E - 1):
-            dx = X[e + 1] - X[e]; long = lambda a: np.hypot(np.diff(dx * t / np.pi), np.diff(a * np.sin(t) ** .8)).sum(); amp = brentq(lambda a: long(a) - gap * .985, .01, .2); px, pz = dx * t / np.pi, amp * np.sin(t) ** .8; sl = np.concatenate([[0], np.cumsum(np.hypot(np.diff(px), np.diff(pz)))]); shape.append((sl * gap / sl[-1], px, pz))
+            dx = X[e + 1] - X[e]; k = .8 if e % 2 == 0 else .35; long = lambda a: np.hypot(np.diff(dx * t / np.pi), np.diff(a * np.sin(t) ** k)).sum(); amp = brentq(lambda a: long(a) - gap * .985, .01, .3); px, pz = dx * t / np.pi, amp * np.sin(t) ** k; sl = np.concatenate([[0], np.cumsum(np.hypot(np.diff(px), np.diff(pz)))]); shape.append((sl * gap / sl[-1], px, pz))
 
         def edges(y): return np.interp(y, out[:, 0], out[:, 1]), np.interp(y, out[:, 0], out[:, 2])
 
-        def lay(u, v, X=X, shape=shape, turn=turn, edges=edges):          # (the breadth next the window, its hem, hangs almost flat; the rest stays gathered)
+        def lay(u, v, X=X, shape=shape, edges=edges, low=c['low'], drag=np.array(c['drag'])):          # (what stands back has no more room than there is to the wall; `low`: where each ring's place comes to between the two edges, low down: the folds in front close up)
             k = np.clip(np.floor((u - m) / gap), -1, E - 1).astype(int); x, z = np.zeros_like(u), np.zeros_like(u)
-            for e, (sl, px, pz) in enumerate(shape): w = k == e; q = u[w] - m - e * gap; x[w] = X[e] + np.interp(q, sl, px); z[w] = turn * (1 if e % 2 == 0 else -1) * np.interp(q, sl, pz)
-            w = k < 0; x[w] = X[0] - (m - u[w]) * .5; z[w] = -turn * (m - u[w]) * .8; w = k >= E - 1; last = u[w] - m - (E - 1) * gap; x[w] = X[-1] + last * .5; z[w] = turn * (1 if (E - 1) % 2 == 0 else -1) * last * .8
-            y = RY + .035 - v * .995; a, b = edges(y); f = np.clip(v / .3, 0, 1); lo, hi = X[0] - .03, X[-1] + .03; g = (x - lo) / (hi - lo); w = np.clip(v / 1.3, 0, 1); near = np.interp(g, [0, .66, 1], [0, .42, 1]) if turn > 0 else np.interp(g, [0, .36, 1], [0, .56, 1]); q = a + (b - a) * (g + (near - g) * w); return np.stack([x + (q - x) * f, y, np.maximum(RZ + z, .014)], -1)
+            for e, (sl, px, pz) in enumerate(shape): w = k == e; q = u[w] - m - e * gap; x[w] = X[e] + np.interp(q, sl, px); z[w] = (1 if e % 2 == 0 else -1) * np.interp(q, sl, pz)
+            w = k < 0; x[w] = X[0] - (m - u[w]) * .5; z[w] = -(m - u[w]) * .8; w = k >= E - 1; last = u[w] - m - (E - 1) * gap; x[w] = X[-1] + last * .5; z[w] = -last * .8
+            y = RY + .035 - v * .995; a, b = edges(y); f = np.clip(v / .3, 0, 1); lo, hi = X[0] - .03, X[-1] + .03; g = (x - lo) / (hi - lo); g += (np.interp(g, [0, *((X - lo) / (hi - lo)), 1], [0, *low, 1]) - g) * np.clip(v / 1.1, 0, 1); q = a + (b - a) * g; w = np.clip(g / .35, 0, 1); return np.stack([x + (q - x) * f, y, np.maximum(RZ + z * np.where(z > 0, 1 - .25 * np.clip(v, 0, 1), 1) + np.interp(y, drag[:, 0], drag[:, 1]) * w * w * (3 - 2 * w), .014)], -1)
         k = S.add(nu, nv, hu, hv, lay, bend=30, press=2.5, shear=2.4, bend4=90); ix = S.sheets[k]['ix']; j = int(round(.035 / hv)); H = []
         for e in range(E):
-            i = int(round((m + e * gap) / hu)); s = turn * (1 if e % 2 == 0 else -1); H += [(ix[j, i + d], (X[e], RY, RZ + s * d * hu), (1, 1, 1)) for d in (-1, 0, 1)]
+            i = int(round((m + e * gap) / hu)); s = 1 if e % 2 == 0 else -1; H += [(ix[j, i + d], (X[e], RY, RZ + s * d * hu), (1, 1, 1)) for d in (-1, 0, 1)]
         for col in (0, 1, 2, nu - 2, nu - 1, nu):
             for row in range(0, 2 * j + 2, 2): H.append((ix[row, col], S.X[-1].reshape(nv + 1, nu + 1, 3)[row, col], (.3, .3, .3)))
         G = [(ix[row, i], S.X[-1].reshape(nv + 1, nu + 1, 3)[row, i]) for row in range(12, nv + 1, 12) for i in range(0, nu + 1, 4)]; C.append((k, H, G))
-    S.block((-1, -1, -1, 4.2, 3, 0), .002); S.block((.73, 0, .04, 1.225, .8, .32), .03); S.block((.12, 0, .45, 2.02, .55, 1.97), .03); S.block((3.2, -1, -1, 4, 3, 3), .002); S.ready()
+        if c['drag'][0][1]: H += [(ix[row, i], S.X[-1].reshape(nv + 1, nu + 1, 3)[row, i], (w_, w_ / 4, w_)) for row, w_ in ((nv, .12), (nv - 8, .03)) for i in range(0, nu + 1, 4)]          # (its hem lies where it was drawn to)
+    S.block((-1, -1, -1, 4.2, 3, 0), .002); S.block((.73, 0, .04, 1.232, .84, .34), .02); S.block((.19, 0, .705, 2.08, .53, 2.07), .03); S.block((2.957, 0, .02, 3.19, .9, .34), .012); S.block((3.2, -1, -1, 4, 3, 3), .002); S.ready()
 
     def each(t):
         S.setHolds(*zip(*[q for _, H, G in C for q in H + [(i, p, (.0035 if t < 2.4 else .0012, 0, 0)) for i, p in G]]))
@@ -256,27 +276,6 @@ def washing():
     out = {}; tee(out); shorts(out); small(out); save('washing', **out)
 
 
-# ── the towel at the bed's edge on the room's side, folded over any way (IMG_4537, IMG_4539) ───────────────────────────────────
-def towel(h=.0105):
-    W, q, cx, cz, turn = .345, .215, .757, 1.755, np.radians(27); y1, d = .008, .0150; R, r = 1.5 * d, .5 * d; parts = np.cumsum([0, q - R, np.pi * R, q - R - r, np.pi * r, q - R - r, np.pi * r, q - R])
-    L = parts[-1]; nu, nv = int(round(W / h)), int(round(L / h)); BY = BED['y1'] + .006; S = Cloth(thick=.0102, skin=.004, near=.024, mu=.75, muS=.6, sub=20, damp=1.4)
-
-    def lay(u, v):                                      # folded in half and in half again: the outer half goes round the inner one at its front
-        k = np.clip(np.searchsorted(parts, v, side='right') - 1, 0, 6); f = v - parts[k]; a, b, F = f / R, f / r, q - R; z4 = [f, F + R * np.sin(a), F - f, r - r * np.sin(b), r + f, F + r * np.sin(b), F - f]
-        y4 = [0 * f, R - R * np.cos(a), 0 * f + 3 * d, 3 * d - r + r * np.cos(b), 0 * f + 2 * d, 2 * d - r + r * np.cos(b), 0 * f + d]; z = np.choose(k, z4) - q / 2; y = np.choose(k, y4)
-        x = (u - W / 2) * np.where((k > 1) & (k < 5), .96, 1) + np.where(k > 3, .008, 0) + np.where(k == 2, -.012, 0); y = BY + y1 + y + .003 * np.sin(u * 31 + k * 2.1) + .002 * np.sin(v * 27 + u * 19)
-        return np.stack([cx + x * np.cos(turn) - z * np.sin(turn), y, cz + x * np.sin(turn) + z * np.cos(turn)], -1)
-    k = S.add(nu, nv, h, h, lay, bend=220, press=2.6, shear=2.2, bend4=1000); S.block((BED['x0'], .2, BED['z0'], BED['x1'], BY, BED['z1']), .05); S.ready(); ix = S.sheets[k]['ix']; R = np.random.default_rng(8)
-    tugs = [(.12 + .09 * i, R.integers(3, nv - 3), R.integers(3, nu - 3), R.uniform(-1, 1), R.uniform(-1, 1)) for i in range(9)]
-
-    def each(t):                                        # (a hand that pushes it together here and there)
-        I, T = [], []
-        for t0, j, i, a, b in tugs:
-            if t0 <= t < t0 + .16: c = ix[j - 2:j + 3, i - 2:i + 3].ravel(); I.append(c); T.append(S.x[c] + np.array([a * .016, .003, b * .010]))
-        S.setHolds(np.concatenate(I), np.concatenate(T), np.full((sum(map(len, I)), 3), .02)) if I else S.setHolds(*NONE)
-    S.run(1.5, each); S.setHolds(*NONE); S.run(.4); S.S.damp = 9; S.run(.6); q = smooth(S.at(k), 1); q[..., 1] = BY + (q[..., 1] - BY) * 1.22; save('towel', towel=q)
-
-
 if __name__ == '__main__':
-    for name in sys.argv[1:] or ['pillows', 'sheet', 'heap', 'curtains', 'washing', 'towel']:
+    for name in sys.argv[1:] or ['pillows', 'sheet', 'heap', 'curtains', 'washing']:
         t = time.time(); globals()[name](); print(name, f'{time.time() - t:.0f} s', {k: v.shape for k, v in load(name).items()}, flush=True)

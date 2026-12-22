@@ -3,15 +3,21 @@ texels lying on that plane, so that its light can be kept finely. What is not fl
 
 A chart: its corner `o`, its two directions `u`, `v` (unit vectors) and normal `n`, its size in texels `w` × `h` of `s` metres each, where it lies
 in the picture `x`, `y`. The page finds a vertex's chart by the same numbers (lit.js)."""
-import json, os
+import json, os, subprocess
 import numpy as np
 
 HERE = os.path.dirname(os.path.abspath(__file__)); B = os.path.join(HERE, 'build')
 
 
+def burn():
+    """what burns at each hour, as the page has it (lit.js: BURN)"""
+    return json.loads(subprocess.check_output(['node', '-e', "const s = require('fs').readFileSync(process.argv[1], 'utf8').match(/export const BURN = (\\{[\\s\\S]*?\\n\\});/)[1]; console.log(JSON.stringify(eval('(' + s + ')')))", os.path.join(HERE, '..', '..', 'lit.js')]))
+
+
 def room():
     h = json.load(open(f'{B}/room.json')); raw = open(f'{B}/room.bin', 'rb').read(); g = lambda k, t: np.frombuffer(raw, t, h['at'][k][1] // np.dtype(t).itemsize, h['at'][k][0])
     s = [dict(q, P=g(f'P{i}', np.float32).reshape(-1, 3), Q=g(f'Q{i}', np.float32).reshape(-1, 3), I=g(f'I{i}', np.uint32).reshape(-1, 3)) for i, q in enumerate(h['sheets'])]
+    s_ = dict(P=g('TP', np.float32).reshape(-1, 3), N=g('TN', np.float32).reshape(-1, 3), I=g('TI', np.uint32).reshape(-1, 3), names=h['things']) if 'things' in h else None; room.things = s_
     return g('tri', np.float32).reshape(-1, 3, 3), g('col', np.float32).reshape(-1, 3), g('tag', np.uint8), s
 
 
@@ -56,7 +62,7 @@ def lay(C, W=1024, fine=1.):
     """texel sizes (floors and tops finer than ceilings), then everything into a picture W wide, row by row"""
     for c in C:
         up = c['n'][1]; big = c['area'] > 1.5; s = c.get('step', .0135 if up > .9 else .026 if up < -.9 and big else .019 if big else .0125) * fine
-        m = c['hi'] - c['lo']; c['w'], c['h'] = [int(np.clip(np.ceil(q / s) + 1, 3, 500)) for q in m]; c['s'] = [float(m[0] / (c['w'] - 1)), float(m[1] / (c['h'] - 1))]          # the outermost texels' centres lie on the edges
+        m = c['hi'] - c['lo']; c['w'], c['h'] = c.get('size') or [int(np.clip(np.ceil(q / s) + 1, 3, 500)) for q in m]; c['s'] = [float(m[0] / (c['w'] - 1)), float(m[1] / (c['h'] - 1))]          # the outermost texels' centres lie on the edges
     x = y = row = 0; cell = lambda q: (q + 2 + 7) // 8 * 8                                     # (whole blocks of eight, a texel to spare on every side: what packs the picture works in such blocks)
     for c in sorted(C, key=lambda c: (-cell(c['h']), -c['w'])):
         if x + cell(c['w']) > W: x = 0; y += row; row = 0
