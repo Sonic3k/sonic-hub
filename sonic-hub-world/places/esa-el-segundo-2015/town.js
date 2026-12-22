@@ -137,6 +137,7 @@ export function buildTown(scene, shared, ctx) {
   const blds = part(scene, shared, b => {
     for (const [id, h, kind, name, fl] of BUILDINGS) {
       if (name === 'In-N-Out Burger') { innOut(b, fl, h); continue; }
+      if (kind === 'roof') { canopy(b, fl, h); continue; }
       const k = kindOf(kind, h, name);
       if (kind === 'house' || kind === 'residential' || (kind === 'apartments' && h < 9)) { house(b, fl, h); continue; }
       prism(b, fl, h, k);
@@ -268,6 +269,12 @@ function octagonPad(b, ctx) {
   for (let i = 0; i < 8; i++) { const a = (i + 1) / 8 * Math.PI * 2, d = r * Math.cos(Math.PI / 8) + 0.02; b.quad(M.plain('#20292e', 0.12, 0.3), '+z', cx + Math.cos(a) * d, 1.75, cz + Math.sin(a) * d, i % 2 ? 4.2 : 2.4, 2.6, { ry: a * 180 / Math.PI - 90, cast: false }); }
 }
 /* ── the Hacienda Hotel across Sepulveda: a long block of five floors and a taller middle ── */
+/** what the map calls a roof: open on its four posts, not a walled block (one, on Sepulveda north of Mariposa, stood across the sidewalk) */
+function canopy(b, fl, h) {
+  const p = pts(fl), xs = p.map(q => q[0]), zs = p.map(q => q[1]), x0 = Math.min(...xs), x1 = Math.max(...xs), z0 = Math.min(...zs), z1 = Math.max(...zs), wall = X.stucco('#d9d3c4', 9), dx = Math.min(1.8, (x1 - x0) / 4), dz = Math.min(1.2, (z1 - z0) / 4);
+  b.box(wall, x0, h - 0.45, z0, x1, h, z1, { uv: [2, 2], uvw: true });
+  for (const x of [x0 + dx, x1 - dx]) for (const z of [z0 + dz, z1 - dz]) b.box(M.plain('#8a8d90', 0.5, 0.6), x - 0.12, 0, z - 0.12, x + 0.12, h - 0.45, z + 0.12, { solid: true });
+}
 function hacienda(b) {
   prism(b, [-199, -70, -152, -70, -152, 64, -199, 64], 17.5, 'hotel');
   prism(b, [-188, -30, -160, -30, -160, 20, -188, 20], 26.0, 'hotel');
@@ -309,7 +316,7 @@ function viaduct(b, ctx) {
       const z = z0 > -93.2 && z0 < -65.2 ? (z0 < -79.2 ? -93.2 : -65.2) : z0;
       b.rbox(conc, x, (deckY - 3.6) / 2, z, 1.7, deckY - 3.6, 1.5, hd, {});                    // the pier, its hammerhead
       b.rbox(conc, x, deckY - 3.0, z, 4.4, 1.3, 1.9, hd, {});
-      b.solid(x - 1, 0, z - 1, x + 1, 6, z + 1);
+      b.solid(x - 1, 0, z - 1, x + 1, 6, z + 1); b.solids.push({ x0: x - 0.6, x1: x + 0.6, z0: z - 0.55, z1: z + 0.55, y0: 0, y1: 6, core: true });   // (core: its inside, hollow as drawn: in the walk zone no ground)
     }
     // the track: a plinth and a rail each side, the overhead wire on poles
     for (const side of [-0.72, 0.72]) { ribbon(b, dark, offsetLine(p, side), 0.5, deckY + 0.12); ribbon(b, steel, offsetLine(p, side), 0.08, deckY + 0.28); }
