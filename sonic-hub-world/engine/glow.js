@@ -1,0 +1,196 @@
+/* Shapes and light made beforehand. A place may keep what stands in it, and how light falls on every part of it, in
+   files of its own (dist/world/<id>/, written by the place's data/ scripts) instead of building them in the page:
+
+     <name>.glow          the shapes: gzip of 'GLOW', the length of a JSON head, the head, the numbers (see read())
+     <name>-<hour>.webp   the light on the flat parts at an hour: light over pi, coded as
+                          log2(1 + light / scale * (2 ^ RANGE - 1)) / RANGE: every step is the same few hundredths
+     <name>-<hour>.glow   the light on the corners of everything too small for a chart, coded alike
+     <picture>.webp       what the surfaces wear
+
+   The light was followed from surface to surface (sun, sky, lamps, and what each wall gives on to the next), so nothing
+   in the page lights these shapes: their materials are ordinary MeshStandardMaterials that take the light written down
+   for them in place of the engine's lamps, and mirror the room they stand in (a picture of it from its middle, drawn
+   once an hour) as far as light reaches them. The animated look stands in for them as for any other (engine/look.js:
+   a stand-in runs a material's own changes too). Nothing is made when this file is read. */
+import * as THREE from 'three';
+
+export const RANGE = 16;
+const PAD = 'GLOW';
+
+async function open(url) {
+  const r = await fetch(url); if (!r.ok) throw new Error(`${url}: ${r.status}`);
+  const b = new Uint8Array(await r.arrayBuffer());
+  if (b[0] !== 0x1f || b[1] !== 0x8b) return b.buffer;                              // (a server that unpacked it on the way)
+  return new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
+}
+/** the head and the numbers of a .glow file */
+function read(buf) {
+  const d = new DataView(buf); for (let i = 0; i < 4; i++) if (d.getUint8(i) !== PAD.charCodeAt(i)) throw new Error('not a glow file');
+  const n = d.getUint32(4, true), head = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 8, n)));
+  return { head, buf, at: 8 + n };
+}
+
+/** numbers written down as the step from each to the next, one component after the other, one byte after the other (they
+    pack to half that way): back to themselves. n things of c numbers each, of the kind T */
+export function unstep(buf, off, T, n, c) {
+  const B = T.BYTES_PER_ELEMENT, s = new Uint8Array(buf, off, n * c * B), a = new T(n * c);
+  for (let k = 0; k < c; k++) {
+    const b0 = k * B * n, b1 = B > 1 ? b0 + n : -1, b2 = B > 2 ? b0 + 2 * n : -1; let v = 0;
+    for (let i = 0; i < n; i++) { let z = s[b0 + i]; if (b1 >= 0) z |= s[b1 + i] << 8; if (b2 >= 0) z = (z | s[b2 + i] << 16 | s[b2 + n + i] << 24) >>> 0; v = (v + ((z >>> 1) ^ -(z & 1))) | 0; a[i * c + k] = v; }
+  }
+  return a;
+}
+
+/* ── what the materials learn ── */
+const V_HEAD = `
+attribute vec2 aLm; attribute vec3 aVl; varying vec2 vLm; varying vec3 vVl; varying vec3 vWp;
+#ifdef GLOW_SWAY
+attribute float aSway; uniform float uTime; uniform vec4 uSway;
+#endif
+`;
+const V_BODY = `
+vLm = aLm; vVl = aVl;
+#ifdef GLOW_SWAY
+{ vec3 q = (modelMatrix * vec4(transformed, 1.0)).xyz; float a = dot(q, vec3(1.7, 0.6, 2.3)) * uSway.w;
+  transformed += uSway.xyz * aSway * vec3(sin(uTime * 1.1 + a) + 0.45 * sin(uTime * 2.7 + a * 1.9), 0.5 * sin(uTime * 1.9 + a * 1.3), sin(uTime * 0.9 + a * 1.1 + 1.3) + 0.4 * sin(uTime * 3.1 + a * 2.3)); }
+#endif
+vWp = (modelMatrix * vec4(transformed, 1.0)).xyz;
+`;
+const F_HEAD = `
+uniform sampler2D tGlow; uniform float uGlow, uGlowRef, uMirror; uniform vec3 uEye0, uBox0, uBox1;
+varying vec2 vLm; varying vec3 vVl; varying vec3 vWp;
+vec3 glowHere() {
+  vec3 q = vLm.x > 0.9999 ? vVl : texture2D(tGlow, vLm).rgb; vec2 h = fract(gl_FragCoord.xy * vec2(0.06711056, 0.00583715));
+  q += (fract(52.9829189 * fract(h.x + h.y)) - 0.5) / 255.0;                      // the steps of what is written down, broken up
+  return (exp2(max(q, 0.0) * ${RANGE.toFixed(1)}) - 1.0) * uGlow;
+}
+`;
+const F_BODY = `
+{
+  vec3 gl = glowHere();
+#ifdef TOON
+  { float l = max(max(gl.r, gl.g), max(gl.b, 1e-4)), e = log2(l) * 1.4, f = floor(e), s = (f + smoothstep(0.35, 0.65, e - f)) / 1.4; gl *= mix(1.0, exp2(s) / l, 0.75); }
+#endif
+  irradiance = gl * PI; reflectedLight.directDiffuse = vec3(0.0); reflectedLight.directSpecular = vec3(0.0);
+#if defined( RE_IndirectSpecular )
+  iblIrradiance = vec3(0.0);
+  #if defined( USE_ENVMAP ) && defined( ENVMAP_TYPE_CUBE_UV )
+  { // the room it stands in, seen from this very point and not from the middle its picture was drawn from
+    vec3 rv = reflect(-geometryViewDir, geometryNormal); rv = normalize(mix(rv, geometryNormal, material.roughness * material.roughness)); rv = inverseTransformDirection(rv, viewMatrix);
+    if (uBox1.x > uBox0.x) { vec3 a = (uBox1 - vWp) / rv, b = (uBox0 - vWp) / rv, m = max(a, b); float t = max(min(min(m.x, m.y), m.z), 0.0); rv = vWp + rv * t - uEye0; }
+    float lit = dot(gl, vec3(0.30, 0.59, 0.11));
+    radiance = textureCubeUV(envMap, rv, material.roughness).rgb * envMapIntensity * uMirror * mix(clamp(lit / uGlowRef, 0.0, 1.0), 1.0, 0.25 * (1.0 - material.roughness));
+  }
+  #endif
+#endif
+}
+#include <lights_fragment_end>`;
+
+/* how light becomes a picture: the curve read off a telephone's photographs for the Cebu flat (places/avida-cebu-t2/lit.js,
+   which says how) — no hard fall into black, the colour of a dim thing kept, a long soft end where it is bright, a trace of
+   grain. The animated look keeps the engine's own. */
+const CH = THREE.ShaderChunk, FILM = 'vec3 CustomToneMapping( vec3 color ) { color *= toneMappingExposure; vec3 x = color * ( 2.25 * pow( max( dot( color, vec3( 0.3, 0.5, 0.2 ) ), 1e-6 ), 0.3 ) ); x = x / ( 1.0 + 0.8 * x ) + 0.002; float n = fract( sin( dot( gl_FragCoord.xy, vec2( 12.9898, 78.233 ) ) ) * 43758.5453 ) - 0.5; return clamp( x * ( 1.0 + 0.034 * n ) + 0.0006 * n, 0.0, 1.0 ); }';
+let plainFilm = null;
+export function film(renderer, on) {
+  if (!CH.tonemapping_pars_fragment.includes(FILM)) CH.tonemapping_pars_fragment = CH.tonemapping_pars_fragment.replace(/vec3 CustomToneMapping\s*\(\s*vec3 color\s*\)\s*\{[^}]*\}/, FILM);
+  if (plainFilm === null) plainFilm = renderer.toneMapping;
+  const t = on ? THREE.CustomToneMapping : plainFilm; if (renderer.toneMapping !== t) renderer.toneMapping = t;
+}
+
+const loaders = { tex: null };
+function picture(url, { srgb = true, repeat = true, aniso = 8, flip = true } = {}) {
+  loaders.tex = loaders.tex || new THREE.TextureLoader();
+  return new Promise((ok, no) => loaders.tex.load(url, t => { t.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace; if (repeat) t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = aniso; t.flipY = flip; t.needsUpdate = true; ok(t); }, undefined, () => no(new Error(url))));
+}
+
+/** the address of a place's files as this page finds them (../world/<id>/ beside the site's pages, or under the page itself) */
+export function filesOf(id) { return /\/places\//.test(location.pathname) || /\/places$/.test(location.pathname) ? new URL(`../world/${id}/`, location.href).href : new URL(`world/${id}/`, location.href).href; }
+
+/** Opens <base><name>.glow. Gives { group, head, nodes, setHour(id), settled(), tick(dt, clock), mirror(renderer, scene), dispose() };
+    nothing shows until its shapes and the light of the hour asked for are both there. o: { hour, aniso, pictures: base of the pictures, only(mesh), quiet: leave it to the place to show it } */
+export function glow(base, name, o = {}) {
+  const group = new THREE.Group(); group.name = 'glow ' + name; group.visible = false; group.matrixAutoUpdate = false;
+  const U = { tGlow: { value: null }, uGlow: { value: 1 }, uTime: { value: 0 } }, zones = new Map(), mats = [], meshes = [], nodes = [], pics = new Map(), lights = new Map(), geos = [];
+  let head = null, hour = o.hour || null, dead = false, shown = null, eyes = null;
+  const zoneOf = id => { if (!zones.has(id)) zones.set(id, { uMirror: { value: 1 }, uGlowRef: { value: 0.35 }, uEye0: { value: new THREE.Vector3() }, uBox0: { value: new THREE.Vector3(1, 1, 1) }, uBox1: { value: new THREE.Vector3(0, 0, 0) }, env: null, mats: [] }); return zones.get(id); };
+  const pic = (f, opt) => { const k = f + JSON.stringify(opt); if (!pics.has(k)) pics.set(k, picture((o.pictures || base) + f + '.webp', { aniso: o.aniso || 8, ...opt })); return pics.get(k); };
+
+  function material(d, zone) {
+    const m = new THREE.MeshStandardMaterial({ roughness: d.rough ?? 0.6, metalness: d.metal ?? 0, side: d.two ? THREE.DoubleSide : THREE.FrontSide }), z = zoneOf(zone);
+    m.name = d.id; m.color.setRGB(...(d.color || [1, 1, 1])); if (d.emi) { m.emissive.setRGB(...d.emi); m.emissiveIntensity = 1; }
+    if (d.alpha === 'cut') m.alphaTest = 0.5; else if (d.alpha === 'blend' || d.opacity != null) { m.transparent = true; m.opacity = d.opacity ?? 1; m.depthWrite = !!d.depth; }
+    m.envMapIntensity = d.shine ?? 1; m.vertexColors = !!d.tint; m.userData.glow = d; if (d.lamp) m.userData.lampGlow = d.lamp;
+    if (d.offset) { m.polygonOffset = true; m.polygonOffsetFactor = -d.offset; m.polygonOffsetUnits = -d.offset; }
+    m.onBeforeCompile = sh => {
+      Object.assign(sh.uniforms, U, { uMirror: z.uMirror, uGlowRef: z.uGlowRef, uEye0: z.uEye0, uBox0: z.uBox0, uBox1: z.uBox1 }); if (d.sway) sh.uniforms.uSway = { value: new THREE.Vector4(...d.sway) };
+      const def = d.sway ? '#define GLOW_SWAY\n' : '';
+      sh.vertexShader = def + sh.vertexShader.replace('#include <common>', '#include <common>' + V_HEAD).replace('#include <begin_vertex>', '#include <begin_vertex>' + V_BODY);
+      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>' + F_HEAD).replace('#include <lights_fragment_end>', F_BODY)
+        .replace('#include <color_fragment>', '#if defined( USE_COLOR )\ndiffuseColor.rgb *= vColor * vColor;\n#endif');              // a tint is written down as its root, so that dark ones keep their steps
+    };
+    m.customProgramCacheKey = () => 'glow' + (d.sway ? 's' : ''); mats.push(m); z.mats.push(m); return m;
+  }
+  async function build() {
+    const { head: h, buf, at } = read(await open(base + name + '.glow')); if (dead) return; head = h;
+    const made = new Map(), of = (q, k, T, c, n = q.nv) => (q.z || '').includes(k) ? unstep(buf, at + q[k], T, n, c) : new T(buf, at + q[k], n * c);
+    for (const n of h.nodes) { const g = new THREE.Group(); g.name = n.name; g.position.set(...n.at); g.userData.node = n; group.add(g); nodes.push(g); }
+    for (const q of h.meshes) {
+      if (o.only && !o.only(q, h)) continue;
+      const g = new THREE.BufferGeometry(), P = new Float32Array(q.nv * 3), p = of(q, 'p', Uint16Array, 3), [x0, y0, z0, x1, y1, z1] = q.box, s = [(x1 - x0) / 65535, (y1 - y0) / 65535, (z1 - z0) / 65535];
+      for (let i = 0; i < P.length; i += 3) { P[i] = x0 + p[i] * s[0]; P[i + 1] = y0 + p[i + 1] * s[1]; P[i + 2] = z0 + p[i + 2] * s[2]; }
+      const uv = new Float32Array(q.nv * 2), u = of(q, 'u', Uint16Array, 2), [u0, v0, u1, v1] = q.uvb; for (let i = 0; i < uv.length; i += 2) { uv[i] = u0 + u[i] / 65535 * (u1 - u0); uv[i + 1] = v0 + u[i + 1] / 65535 * (v1 - v0); }
+      g.setAttribute('position', new THREE.BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.BufferAttribute(of(q, 'n', Int8Array, 4), 4, true)); g.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
+      g.setAttribute('aLm', new THREE.BufferAttribute(of(q, 'l', Uint16Array, 2), 2, true)); g.setAttribute('aVl', new THREE.BufferAttribute(new Uint8Array(q.nv * 3), 3, true));
+      if (q.k != null) g.setAttribute('color', new THREE.BufferAttribute(of(q, 'k', Uint8Array, 3), 3, true)); if (q.w != null) g.setAttribute('aSway', new THREE.BufferAttribute(of(q, 'w', Uint8Array, 1), 1, true));
+      g.setIndex(new THREE.BufferAttribute(of(q, 'i', q.nv > 65535 ? Uint32Array : Uint16Array, 1, q.ni), 1)); g.computeBoundingSphere(); g.computeBoundingBox(); geos.push(g);
+      const key = q.mat + '|' + (q.zone || ''); if (!made.has(key)) made.set(key, material(h.mats[q.mat], q.zone || ''));
+      const m = new THREE.Mesh(g, made.get(key)); m.name = `${name} ${h.mats[q.mat].id}`; m.userData.q = q; m.matrixAutoUpdate = q.node >= 0; m.castShadow = m.receiveShadow = false; if (h.mats[q.mat].alpha === 'blend' || h.mats[q.mat].opacity != null) m.renderOrder = 2;
+      (q.node >= 0 ? nodes[q.node] : group).add(m); meshes.push(m);
+    }
+    for (const z of h.zones || []) { const q = zoneOf(z.id); q.uEye0.value.set(...z.eye); q.uBox0.value.set(...z.lo); q.uBox1.value.set(...z.hi); }
+    await Promise.all(mats.map(async m => {
+      const d = m.userData.glow, t = d.tile || [1, 1], w = [];
+      const set = (slot, f, srgb) => { if (f) w.push(pic(f, { srgb, repeat: !d.clamp }).then(x => { let y = x; if (t[0] !== 1 || t[1] !== 1) { y = x.clone(); y.repeat.set(1 / t[0], 1 / t[1]); y.needsUpdate = true; geos.push(y); } m[slot] = y; }).catch(e => console.warn('glow', e.message))); };
+      set('map', d.map, true); set('normalMap', d.nmap, false); set('roughnessMap', d.rmap, false); set('emissiveMap', d.emap, true); if (d.nmap) m.normalScale.set(d.nk ?? 1, d.nk ?? 1);
+      await Promise.all(w); m.needsUpdate = true;
+    }));
+  }
+  const built = build();
+  /** the light on the corners, three numbers each: green, and red and blue as what they are away from it */
+  function corners(v) {
+    if (!v.head.steps) return new Uint8Array(v.buf, v.at); const n = head.nv, a = unstep(v.buf, v.at, Uint8Array, n, 3);
+    for (let i = 0; i < a.length; i += 3) { a[i] += a[i + 1]; a[i + 2] += a[i + 1]; } return a;
+  }
+  function lightOf(id) {
+    if (!lights.has(id)) lights.set(id, built.then(() => Promise.all([picture(base + name + '-' + id + '.webp', { srgb: false, repeat: false, aniso: 1, flip: false }), open(base + name + '-' + id + '.glow').then(read)])).then(([page, v]) => { page.generateMipmaps = false; page.minFilter = THREE.LinearFilter; return { page, v, on: corners(v) }; }));
+    return lights.get(id);
+  }
+  let wait = Promise.resolve();
+  function setHour(id) {
+    hour = id; if (shown === id) return Promise.resolve();
+    wait = lightOf(id).then(({ page, v, on }) => {
+      if (dead || hour !== id) return; const h = v.head; U.tGlow.value = page; U.uGlow.value = h.scale / (2 ** RANGE - 1); for (const [n, z] of zones) z.uGlowRef.value = (h.refs && h.refs[n]) || h.ref; shown = id; eyes = h.eye || null;
+      for (const m of meshes) { const q = m.userData.q, a = m.geometry.attributes.aVl; a.array.set(on.subarray(q.v0 * 3, (q.v0 + q.nv) * 3)); a.needsUpdate = true; }
+      for (const m of mats) { const d = m.userData.glow; if (d.lamp) { const k = (h.lamps || {})[d.lamp] ?? 0; m.emissiveIntensity = k; } }
+      if (!o.quiet) group.visible = true; if (o.onHour) o.onHour(id, h);
+    });
+    return wait;
+  }
+  if (hour) setHour(hour);
+  return {
+    group, nodes, get head() { return head; }, get hour() { return shown; }, /** how open a camera is in each room, as the hour's light says */ get eyes() { return eyes; }, meshes, mats, zones, setHour, settled: () => wait, built,
+    /** the light of another hour, fetched ahead of its time */
+    ahead: id => lightOf(id).catch(() => {}),
+    tick(dt) { U.uTime.value += dt; },
+    /** each zone's surroundings: the room as it is now, drawn from its middle (after an hour's light has come). hide: what should not be in the picture */
+    mirror(renderer, scene, hide = []) {
+      const pm = new THREE.PMREMGenerator(renderer), was = hide.map(x => x.visible), tone = renderer.toneMapping, sh = renderer.shadowMap.autoUpdate; hide.forEach(x => { x.visible = false; }); renderer.toneMapping = THREE.NoToneMapping;
+      for (const [id, z] of zones) {
+        if (!(z.uBox1.value.x > z.uBox0.value.x)) continue; const cube = new THREE.WebGLCubeRenderTarget(256, { type: THREE.HalfFloatType, generateMipmaps: false }), cam = new THREE.CubeCamera(0.05, 400, cube); cam.position.copy(z.uEye0.value); const k = z.uMirror.value; z.uMirror.value = 0.6; cam.update(renderer, scene); z.uMirror.value = k;
+        const rt = pm.fromCubemap(cube.texture); if (z.env) z.env.dispose(); z.env = rt; for (const m of z.mats) { m.envMap = rt.texture; m.needsUpdate = true; } cube.dispose();
+      }
+      hide.forEach((x, i) => { x.visible = was[i]; }); renderer.toneMapping = tone; renderer.shadowMap.autoUpdate = sh; pm.dispose();
+    },
+    dispose() { dead = true; for (const g of geos) g.dispose(); for (const m of mats) m.dispose(); for (const z of zones.values()) if (z.env) z.env.dispose(); for (const p of pics.values()) p.then(t => t.dispose(), () => {}); for (const l of lights.values()) l.then(x => x.page.dispose(), () => {}); group.removeFromParent(); },
+  };
+}

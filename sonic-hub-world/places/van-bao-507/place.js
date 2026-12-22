@@ -1,134 +1,160 @@
-/* Flat 507, the family home at Vạn Bảo, as it stood between 2005 and 2012 — rebuilt from the walk-through videos of
-   June 2013 kept in Sonic Hub, with the machines of each year from the hub's desk. This file is the place as the
-   engine sees it: where things are (plan.js), how it is lit, the walk of the tour, and how it is built. */
-import { Builder } from '../../engine/kit.js';
+/* Flat 507, the family home at Vạn Bảo, as it stood between 2005 and 2013 — drawn after the walk-through videos of June
+   2013 and the photographs of those years kept in Sonic Hub, with the machines of each year from the hub's desk. This file
+   is the place as the engine sees it. The rooms themselves were made beforehand (dist/world/van-bao-507/: the shapes of a
+   set, and how light fell in it at each hour, followed from wall to wall — engine/glow.js reads them); here is only what
+   comes and goes: which set a year is shown in, the screens, what moves, how the eye opens in a dark room.
+   What is seen from its windows, its balconies and its gate is the estate's own (places/ha-noi/round.js): the gallery
+   before the gate and everything out to the skyline. It is a place of its own and the inside behind 507's gate in the
+   world of the estate (places/ha-noi): there that world lends what it already holds, and the gate leads back out. */
+import * as THREE from 'three';
 import { chord } from '../../engine/sound.js';
+import { glow, filesOf, film } from '../../engine/glow.js';
 import meta from './meta.js';
 import * as P from './plan.js';
-import { buildShell, buildDoors } from './shell.js';
-import { buildLiving, buildKitchen, buildOutsideRooms } from './rooms_a.js';
-import { buildBigRoom, buildParents } from './rooms_b.js';
-import { buildEra, PIANO_FROM } from './era.js';
-import { buildOutside } from './outside.js';
-import { buildLife } from './life.js';
-import { card, notes, sayYear } from './cards.js';
+import { SOLIDS } from './solids.js';
+import { SET, OVER, PIANO_FROM, screensOf } from './era.js';
+import { liven } from './life.js';
+import { card, notes, sayYear, OUT } from './cards.js';
+import { SKY, sunDir } from '../ha-noi/sky.js';
+import { around } from '../ha-noi/round.js';
 
-/* Two moments of a day: "chieu" — a June afternoon about half an hour before sunset, the sun low in the west and
-   coming in through the balcony door, as on the 2013 video — and "toi", nine in the evening, the lamps and screens on. */
-const E = P.EAST;        // the big room stands this much further east than its first numbers (see plan.js)
-/* Everything in this file is in REAL metres. Where a position is still known by its place on the drawing's grid (the
-   rooms south of the living room, and heights above 1.5 m), D(x, y, z) puts it through the survey of plan.js. */
-const D = (x, y, z) => [x, P.sy(y), P.sz(z)];
+/* Nothing in the rooms is lit by the engine's own lamps: this is the sky outside, and how open the eye is to begin with. */
+const none = { hemi: ['#ffffff', '#b8b0a0', 0.9], room: ['#f4efe6', '#e6d9c8', '#bba894', '#ffffff'], env: 0.4, exposure: 1, lamps: {} };
 const light = {
-  sun: [1, -0.135, -0.05],                                   // from the west, 8° above the horizon, drifting a little north
-  shadow: { center: [5.4, 1.45, -1.3], left: -11.8, right: 11.8, top: 3.6, bottom: -3.4, near: 6, far: 64 },   // the flat and the near half of the gallery
-  lamps: { living: [3.4, 2.28, 1.4, 9], kitchen: [...D(2.75, 2.55, 5.8), 7.5], bath: [...D(0.62, 2.5, 6.6), 4.5], nook: [...D(4.7 + E, 2.45, 5.9), 6.5], big: [...D(8.5 + E, 2.5, 5.7), 8.5], parents: [8.1, 2.28, 1.4, 8], gallery: [...D(0.9, 2.55, -3.2), 9], screen: [...D(4.25 + E, 1.05, 4.3), 2.6] },
-  hours: {
-    chieu: {
-      sky: { top: '#5d86c4', mid: '#c9b9c0', horizon: '#ffc98f', ground: '#6a6058', sun: '#fff1c8', glow: '#ff9a4a', stars: 0 },
-      sun: ['#ffb066', 5.2], hemi: ['#c3cee4', '#b9a998', 0.7], room: ['#f4efe6', '#e6d9c8', '#bba894', '#ffd9a8'], env: 0.5, exposure: 1.0,
-      // window bounce and the lamps that are off
-      lamps: { living: ['#ffd7a8', 3.2], kitchen: ['#ffd9b0', 2.4], bath: ['#ffe2c0', 0.9], nook: ['#e9eefc', 1.6], big: ['#dfe8ff', 4.2], parents: ['#e8edff', 3.4], gallery: ['#fff1d8', 1.2], screen: ['#bcd2ff', 0.25] },
-      lit: false,
-    },
-    toi: {
-      sky: { top: '#0a1024', mid: '#141a33', horizon: '#3a2c3a', ground: '#0b0b10', sun: '#000000', glow: '#000000', stars: 1 },
-      sun: ['#8fa6ff', 0], hemi: ['#28335c', '#0e0c0c', 0.25], room: ['#3a3530', '#2c2824', '#241a14', '#ffcf9a'], env: 0.1, exposure: 1.08,
-      lamps: { living: ['#ffcf9a', 20], kitchen: ['#f2f5ff', 9], bath: ['#fff0dc', 4], nook: ['#eef3ff', 13], big: ['#eef3ff', 16], parents: ['#fff0dc', 13], gallery: ['#ffd9a0', 5], screen: ['#a9c4ff', 1.4] },
-      lit: true,
-    },
-  },
+  sun: sunDir('chieu'), outdoor: true, shadow: { center: [5, 1, 3], left: -1, right: 1, top: 1, bottom: -1, near: 1, far: 4 }, lamps: {},
+  hours: Object.fromEntries(Object.entries(SKY).map(([id, h]) => [id, { ...none, dir: sunDir(id), ...h }])),
 };
 
-/* The walk the tour takes, in the order of the 2013 video: his corner, the big room, living room, kitchen, loggia,
-   the parents' room and out through its door to the balcony over the street, then the gallery and back in by the front door.
+/* The walk the tour takes, in the order of the 2013 video: his corner, the big room, the living room, the kitchen, the
+   loggia, the parents' room and their balcony, back to the front door.
    A key is { p: [x, y, z], h: heading, pitch, t: seconds to get there, cut?: jump instead of walking, label? }. */
-const tour = [
-  { p: D(4.8 + E, 1.22, 4.52), h: 266, pitch: -14, t: 0.01, cut: true, label: 'Góc máy tính' },
-  { p: D(4.8 + E, 1.22, 4.52), h: 266, pitch: -14, t: 3.2 },
-  { p: D(4.95 + E, 1.5, 5.3), h: 214, pitch: -18, t: 3.4 },
-  { p: D(5.1 + E, 1.5, 6.3), h: 168, pitch: -6, t: 3.4 },
-  { p: D(5.05 + E, 1.5, 6.1), h: 118, pitch: 8, t: 3.0 },
-  { p: D(5.2 + E, 1.52, 4.42), h: 75, pitch: 0, t: 3.0 },
-  { p: D(6.5 + E, 1.52, 4.42), h: 100, pitch: -4, t: 3.0, label: 'Phòng lớn' },
-  { p: D(7.6 + E, 1.52, 4.7), h: 100, pitch: -6, t: 3.0 },
-  { p: D(8.85 + E, 1.52, 5.3), h: 18, pitch: -5, t: 3.6 },
-  { p: D(8.85 + E, 1.52, 5.4), h: 214, pitch: -12, t: 3.6 },
-  { p: D(7.6 + E, 1.52, 4.7), h: 262, pitch: -3, t: 3.2 },
-  { p: D(6.0 + E, 1.52, 4.42), h: 280, pitch: -2, t: 2.6 },
-  { p: [5.72, 1.52, 3.62], h: 330, pitch: 0, t: 2.4 },                        // to his door, between the pushed-in chair and the open leaf
-  { p: [5.61, 1.52, 3.0], h: 350, pitch: -2, t: 1.6 },
-  { p: [5.58, 1.52, 2.36], h: 292, pitch: -2, t: 1.8 },                       // the lobby
-  { p: [4.3, 1.52, 2.2], h: 296, pitch: -5, t: 3.0, label: 'Phòng khách' },
-  { p: [2.75, 1.52, 2.1], h: 72, pitch: -2, t: 4.0 },
-  { p: [2.35, 1.52, 2.0], h: 238, pitch: -4, t: 4.0 },
-  { p: [2.75, 1.52, 2.5], h: 178, pitch: -6, t: 3.0 },
-  { p: D(2.95, 1.52, 4.5), h: 172, pitch: -10, t: 3.2, label: 'Bếp' },
-  { p: D(2.2, 1.52, 4.3), h: 252, pitch: -8, t: 2.6, label: 'Chỗ giặt, nhà tắm' },
-  { p: D(0.94, 1.52, 4.62), h: 188, pitch: -7, t: 3.4 },                     // in the alcove, before the bathroom door
-  { p: D(2.3, 1.52, 4.35), h: 140, pitch: -6, t: 3.2 },
-  { p: D(3.07, 1.52, 5.6), h: 184, pitch: -5, t: 2.6 },                      // between the table's end and the counter
-  { p: D(3.05, 1.52, 6.9), h: 196, pitch: -4, t: 2.4 },
-  { p: D(2.6, 1.52, 7.7), h: 182, pitch: -4, t: 2.0 },
-  { p: D(2.6, 1.52, 8.98), h: 110, pitch: -6, t: 2.8, label: 'Lô gia' },     // out between the two leaves
-  { p: D(4.2, 1.52, 8.98), h: 92, pitch: -8, t: 3.2 },
-  { p: D(5.0, 1.52, 8.98), h: 150, pitch: -14, t: 3.0 },
-  { p: D(4.9, 1.52, 8.98), h: 262, pitch: -5, t: 3.4 },
-  { p: D(2.62, 1.52, 8.98), h: 286, pitch: -6, t: 3.6 },                     // the rack at the west end
-  { p: D(2.6, 1.52, 7.6), h: 355, pitch: -4, t: 2.6 },
-  { p: D(3.05, 1.52, 6.7), h: 356, pitch: -4, t: 2.0 },
-  { p: D(3.05, 1.52, 5.5), h: 352, pitch: -4, t: 2.0 },
-  { p: D(2.75, 1.52, 4.0), h: 2, pitch: -3, t: 3.2 },
-  { p: [2.8, 1.52, 2.55], h: 40, pitch: -2, t: 2.0 },
-  { p: [4.3, 1.52, 2.3], h: 82, pitch: -2, t: 2.6 },
-  { p: [5.58, 1.52, 2.36], h: 88, pitch: -4, t: 2.4, label: 'Phòng bố mẹ' },
-  { p: [6.5, 1.52, 2.42], h: 44, pitch: -8, t: 2.6 },
-  { p: [8.62, 1.52, 2.46], h: 20, pitch: -10, t: 3.6 },
-  { p: [8.8, 1.52, 1.4], h: 86, pitch: -3, t: 2.6 },
-  { p: [9.72, 1.52, 1.2], h: 62, pitch: -4, t: 2.4 },
-  { p: [9.97, 1.52, 0.56], h: 88, pitch: -4, t: 2.0 },                        // at the door
-  { p: [10.9, 1.52, 0.55], h: 100, pitch: -10, t: 2.6, label: 'Ban công nhìn xuống phố' },
-  { p: [10.92, 1.52, 0.72], h: 152, pitch: -24, t: 3.6 },
-  { p: [0.95, 1.52, -9.0], h: 180, pitch: -3, t: 0.01, cut: true, label: 'Hành lang tầng 5' },
-  { p: [0.95, 1.52, -6.2], h: 178, pitch: -3, t: 4.2 },
-  { p: [0.82, 1.52, -3.6], h: 255, pitch: -9, t: 4.0 },
-  { p: [0.95, 1.52, -2.2], h: 184, pitch: -2, t: 3.4 },
-  { p: [0.98, 1.52, -0.7], h: 180, pitch: -3, t: 2.8 },
-  { p: [0.96, 1.52, 0.62], h: 150, pitch: -3, t: 2.8, label: 'Về nhà' },
-  { p: [0.82, 1.52, 1.8], h: 100, pitch: -4, t: 2.4 },
-  { p: [1.1, 1.52, 2.05], h: 62, pitch: -4, t: 1.6 },
+const E = 1.52, tour = [
+  { p: [5.5, 1.32, 3.68], h: 270, pitch: -20, t: 0.01, cut: true, label: 'Góc máy tính' },
+  { p: [5.5, 1.32, 3.68], h: 270, pitch: -20, t: 3.0 },
+  { p: [5.7, E, 4.2], h: 222, pitch: -20, t: 3.4 },
+  { p: [5.72, E, 4.7], h: 172, pitch: -6, t: 3.4 },
+  { p: [5.78, E, 4.0], h: 60, pitch: -2, t: 3.2 },
+  { p: [6.45, E, 3.55], h: 92, pitch: -6, t: 2.8, label: 'Phòng lớn' },
+  { p: [7.5, E, 3.66], h: 98, pitch: -8, t: 2.8 },
+  { p: [7.98, E, 3.9], h: 84, pitch: -8, t: 1.4 },
+  { p: [8.6, E, 4.5], h: 32, pitch: -6, t: 2.8 },
+  { p: [8.55, E, 4.6], h: 160, pitch: -10, t: 3.6 },
+  { p: [8.5, E, 4.4], h: 276, pitch: -6, t: 3.6 },
+  { p: [7.98, E, 3.9], h: 280, pitch: -6, t: 1.6 },
+  { p: [6.9, E, 3.55], h: 284, pitch: -4, t: 2.2 },
+  { p: [5.9, E, 3.4], h: 330, pitch: -2, t: 2.4 },
+  { p: [5.9, E, 2.5], h: 296, pitch: -3, t: 2.4 },
+  { p: [4.7, E, 2.2], h: 300, pitch: -5, t: 3.0, label: 'Phòng khách' },
+  { p: [2.6, E, 1.85], h: 76, pitch: -5, t: 4.4 },
+  { p: [1.05, E, 1.95], h: 66, pitch: -5, t: 3.2 },
+  { p: [0.9, E, 1.75], h: 176, pitch: -8, t: 3.2 },
+  { p: [3.0, E, 2.2], h: 176, pitch: -7, t: 4.2 },
+  { p: [3.1, E, 3.55], h: 150, pitch: -14, t: 3.2, label: 'Bếp' },
+  { p: [2.2, E, 3.42], h: 262, pitch: -12, t: 3.2, label: 'Chỗ giặt, nhà tắm' },
+  { p: [1.0, E, 3.9], h: 196, pitch: -10, t: 2.8 },
+  { p: [1.9, E, 3.42], h: 104, pitch: -8, t: 2.2 },
+  { p: [2.78, E, 3.44], h: 146, pitch: -8, t: 1.8 },
+  { p: [3.12, E, 4.4], h: 180, pitch: -6, t: 2.2 },
+  { p: [2.86, E, 5.7], h: 180, pitch: -5, t: 2.6 },
+  { p: [2.86, E, 6.8], h: 110, pitch: -8, t: 2.6, label: 'Lô gia' },
+  { p: [3.6, E, 6.95], h: 176, pitch: -8, t: 3.4 },
+  { p: [2.9, E, 6.85], h: 262, pitch: -8, t: 3.2 },
+  { p: [2.86, E, 5.7], h: 0, pitch: -5, t: 3.0 },
+  { p: [3.1, E, 4.2], h: 356, pitch: -4, t: 2.6 },
+  { p: [3.1, E, 2.3], h: 60, pitch: -4, t: 3.0 },
+  { p: [5.0, E, 2.35], h: 92, pitch: -4, t: 3.0 },
+  { p: [6.0, E, 2.36], h: 90, pitch: -5, t: 2.2, label: 'Phòng bố mẹ' },
+  { p: [6.95, E, 2.36], h: 52, pitch: -10, t: 2.6 },
+  { p: [8.2, E, 2.3], h: 290, pitch: -14, t: 3.6 },
+  { p: [8.22, E, 1.62], h: 44, pitch: -8, t: 2.6 },
+  { p: [8.9, E, 1.44], h: 72, pitch: -6, t: 2.0 },
+  { p: [9.92, E, 1.26], h: 84, pitch: -6, t: 2.4 },
+  { p: [10.04, E, 0.45], h: 62, pitch: -6, t: 2.2 },
+  { p: [10.86, E, 0.5], h: 104, pitch: -14, t: 2.4, label: 'Ban công nhìn xuống phố' },
+  { p: [10.86, E, 0.7], h: 150, pitch: -24, t: 3.6 },
+  { p: [10.04, E, 0.45], h: 258, pitch: -5, t: 3.0 },
+  { p: [9.92, E, 1.3], h: 268, pitch: -6, t: 2.2 },
+  { p: [0.95, E, 1.45], h: 326, pitch: -5, t: 0.01, cut: true, label: 'Cửa ra' },
+  { p: [0.75, E, 0.75], h: 356, pitch: -5, t: 3.0 },
 ];
 
+/** which room a spot is in: the names the light's files use */
+const ROOM = [['living', -0.22, 0, 6.35, 2.95], ['parents', 5.56, 0, 10.4, 2.95], ['kitchen', 1.6, 2.93, 4.28, 6.3], ['wet', -0.2, 2.93, 1.62, 6.3], ['corner', 4.28, 2.93, 6.5, 6.3], ['big', 6.5, 2.93, 11.6, 6.3], ['loggia', 1.5, 6.2, 5.3, 7.6], ['west', -1.4, -0.1, -0.1, 3.0], ['cage', 10.3, -0.1, 11.9, 2.95]];
+let kept = null;                                   // rooms fetched ahead of a visit: { id, hour, g }
+const roomAt = (x, z) => (ROOM.find(r => x >= r[1] && x < r[3] && z >= r[2] && z < r[4]) || ROOM[0])[0];
+
 export default {
-  meta,
-  views: P.VIEWS,
-  start: 'phong-khach',
-  /* how far the walker may go: the flat, its balconies and loggia, the gallery as far as the stairs */
-  bounds: { x0: -1.14, x1: 10.56 + E, z0: -12.0, z1: P.sz(9.27) },
+  meta, views: P.VIEWS, start: 'phong-khach',
+  /* how far the walker may go: the flat, its balconies and its loggia */
+  bounds: { x0: -1.0, x1: 11.2, z0: 0.12, z1: 7.2 }, near: 0.06, far: 1400, speed: 1.35, tapRange: 8,
+  /* the strip of floor before the front door, faced from inside: walked at, it lets him out (engine/world/foot.js; on the flat's own page: engine/app.js) */
+  gate: [0.2, 0.1, 1.12, 0.34, 0, 0], onward: OUT,
   light, tour, card, notes, sayYear,
 
-  /** Builds the flat into the scene. `w` is what the engine lends: { scene, shared (the solids), ctx (what rooms hand
-   *  back: bright dots, spots for the machines, lamp shades), renderer }. Returns what the engine may ask of it later. */
-  build({ scene, shared, ctx }) {
-    const b = new Builder(shared, P.SURVEY);            // what is laid down on the drawing's grid lands where it was measured (plan.js)
-    b.shell = true; buildShell(b, scene, shared); b.shell = false;
-    buildLiving(b, ctx); buildKitchen(b, ctx); buildOutsideRooms(b, ctx);
-    buildBigRoom(b, ctx); buildParents(b, ctx);
-    b.build(scene);
-    buildDoors(scene, shared);
-    const era = buildEra(scene, shared, ctx), outside = buildOutside(scene, ctx), life = buildLife(scene, ctx);
+  /** the rooms of a year fetched ahead of a visit (the world of the estate, when he comes near the gate) */
+  ahead({ hour, year = meta.years.start }) { const id = 'flat-' + (SET[year] || '2013'); if (kept && (kept.id !== id || kept.hour !== hour)) { kept.g.dispose(); kept = null; } if (!kept) kept = { id, hour, g: glow(filesOf('van-bao-507'), id, { hour, quiet: true }) }; },
+
+  /** Builds the flat into the scene (and again after the world disposed it: nothing is kept between builds). */
+  build({ scene, shared, ctx, renderer }) {
+    const base = filesOf('van-bao-507'), sets = new Map(), extra = [], box = ([x0, y0, z0, x1, y1, z1]) => ({ x0, y0, z0, x1, y1, z1 });
+    shared.solids.push(...SOLIDS.home.map(box));
+    const dots = Object.entries(P.DOTS).map(([id, [x, y, z, r]]) => { const h = { id: id === 'door507' && ctx.entered ? 'ra-ngoai' : id, pos: [x, y, z], r }; ctx.hot.push(h); return [id, h, h.pos]; });
+    film(renderer, true);
+    const R = around({ hour: ctx.hour, names: ['fifth', 'far'] }); scene.add(R.root);
+    let gone = false, street = false, hour = ctx.hour, year = meta.years.start, tv = false, now = null, seen = Promise.resolve(), stale = false, eye = 1;
+    const tvMat = [];
+    /** a year's set of rooms (or what is laid over it): asked for once, kept while it may be wanted again */
+    function open(id) {
+      let s = sets.get(id); if (s) return s;
+      s = { id, g: kept && kept.id === id ? kept.g : glow(base, id, { hour, quiet: true }), life: null }; if (kept && kept.g === s.g) kept = null; sets.set(id, s); s.g.group.visible = false; scene.add(s.g.group);
+      s.ready = s.g.built.then(() => { if (gone) return; s.life = liven(s.g); dress(s); });
+      return s;
+    }
+    /** the screens of the year */
+    function dress(s) {
+      const pic = screensOf(year); for (const m of s.g.mats) {
+        const id = m.userData.glow.id; if ((id === 'screen' || id === 'screenpar') && pic[id]) { m.map = pic[id]; m.emissiveMap = pic[id]; m.needsUpdate = true; } if (id === 'calendar' && pic.calendar) { m.map = pic.calendar; m.needsUpdate = true; }
+        if (id === 'tvglass') { if (!m.userData.off) m.userData.off = m.color.clone(); m.emissiveMap = pic.tv; m.emissive.set(tv ? '#ffffff' : '#000000'); m.emissiveIntensity = 1.1; m.needsUpdate = true; if (!tvMat.includes(m)) tvMat.push(m); }
+      }
+    }
+    /** where things stand in a set: the dots that go with them, and what stops the walker */
+    function settle(set) {
+      const of = P.DOTS_OF[set] || {}; for (const [id, h, pos] of dots) { h.off = of[id] === null; h.pos = of[id] || pos; }
+      extra.splice(0, extra.length, ...(SOLIDS[set] || []).map(box));
+    }
+    const setOf = y => 'flat-' + (SET[y] || '2013');
+    function show() {
+      const of = year, s = open(setOf(of)), all = [s, ...(OVER[of] || []).map(open)]; R.setYear(of);
+      seen = Promise.all([...all.flatMap(o => [o.ready, o.g.ahead(hour)]), now && R.ahead(hour)]).then(() => { R.setHour(hour); return Promise.all(all.map(o => o.g.setHour(hour))); }).then(() => {
+        if (gone || year !== of) return; for (const o of sets.values()) o.g.group.visible = all.includes(o);
+        now = s; for (const o of all) dress(o); s.life.setYear(of); s.life.setClocks(...(meta.hours.find(h => h.id === hour).clock)); settle(SET[of] || '2013'); stale = true; if (!street) { street = true; R.more('xe').catch(() => {}); }
+        for (const o of [...sets.values()]) if (sets.size > 3 && !all.includes(o)) { o.g.dispose(); sets.delete(o.id); }
+      }).catch(e => { if (!gone) console.warn('the rooms did not come:', e && e.message || e); });
+      return seen;
+    }
+    settle(SET[year]);
+    show();
+    /* a camera carried from the bright balcony into the kitchen takes a moment to see: how open it is in each room, toward each wind, comes with the light */
+    const d = new THREE.Vector3(), was = { x: 1e9, z: 0 };
+    function open_(dt, cam) {
+      const e = now && now.g.eyes && now.g.eyes[roomAt(cam.position.x, cam.position.z)]; if (!e) return; cam.getWorldDirection(d); const n = Math.hypot(d.x, d.z) || 1, x = d.x / n, z = d.z / n, w = [Math.max(0, -z) ** 2, Math.max(0, x) ** 2, Math.max(0, z) ** 2, Math.max(0, -x) ** 2], k = Math.exp(w.reduce((a, v, i) => a + v * Math.log(e[i]), 0));
+      const jump = Math.hypot(cam.position.x - was.x, cam.position.z - was.z) > 0.6; eye = jump ? k : eye * Math.pow(k / eye, 1 - Math.exp(-dt * 2.2)); was.x = cam.position.x; was.z = cam.position.z; renderer.toneMappingExposure = eye;
+    }
     return {
-      setYear: y => era.setYear(y),
-      setHour(hour) {
-        const night = hour === 'toi';
-        era.setHour(hour); outside.setHour(hour);
-        if (ctx.water) ctx.water.emissiveIntensity = night ? 1.5 : 0.5;
-        life.setClocks(night ? 21 : 18, night ? 0 : 5);
-        if (night !== era.state.tv) era.setTv(night);      // the television is on in the evening
-      },
+      loaded: seen, get set() { return now; }, round: R, extra, get waiting() { return !now; },
+      async settled() { let s; do { s = seen; await s; await R.ready(); } while (s !== seen); return !!now; },
+      /* (the slider run through the years: only the year it rests on is fetched) */
+      setYear(y) { year = y; if (!now || now.id === setOf(y)) show(); else seen = new Promise(r => setTimeout(r, 200)).then(() => (gone || year !== y ? null : show())); },
+      setHour(id) { if (id === 'toi' !== tv) { tv = id === 'toi'; } if (id === hour && now) return; hour = id; show(); },
       /** a bright dot was touched; what comes back goes to the card as `extra` */
-      touch(id) { if (id === 'tv') return era.toggleTv(); if (id === 'piano' && era.state.year >= PIANO_FROM) chord(); return undefined; },
-      animate: (dt, clock) => life.animate(dt, clock),
+      touch(id) { if (id === 'tv') { tv = !tv; for (const m of tvMat) m.emissive.set(tv ? '#ffffff' : '#000000'); return tv; } if (id === 'piano' && year >= PIANO_FROM) chord(); return undefined; },
+
+      animate(dt, clock, cam) {
+        film(renderer, !scene.userData.look); R.tick(dt); if (!now) return; now.g.tick(dt); now.life.animate(dt, { fan1: 7, fan2: 5, fan3: 4 });
+        if (stale && cam) { stale = false; const dots = scene.children.filter(o => o.isSprite || o.isMesh && o.renderOrder >= 19); now.g.mirror(renderer, scene, dots); }
+        if (cam) open_(dt, cam);
+      },
+      dispose() { gone = true; if (!ctx.entered) film(renderer, false); for (const s of sets.values()) s.g.dispose(); sets.clear(); R.dispose(); },
     };
   },
 };

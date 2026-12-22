@@ -1,64 +1,76 @@
 /* What this place says: the cards behind the bright dots, the word that goes with a year, and the list of what is
    real and what is guessed. Everything said here is either read off the archive (and says where), or marked as a guess. */
-import { YEARS, WALL, atOf, PIANO_FROM } from './era.js';
+import { YEARS, WALL, SET, AFTER, atOf, PIANO_FROM } from './era.js';
 import { pcAt, phoneAt } from '../../engine/hub.js';
+
+/** the gallery before the gate, in the world of the estate, at the same moment (a page of its own: places/ha-noi) */
+export const OUT = ({ year, hour }) => `ha-noi?at=${year}-06-09T${{ sang: '07:45', chieu: '18:05', toi: '21:00' }[hour] || '18:05'}&to=van-bao-507&spot=cua-507`;
 
 export const notes = {
   title: 'Chỗ nào là thật, chỗ nào là đoán',
   body: [
-    ['p', 'Mặt bằng, đồ đạc và chỗ đặt của chúng theo hai video quay nhà tháng 6/2013 (Hydrocity → [2013.06] Van Bao Home), mấy tấm ảnh chụp ở nhà ngày 22/9/2012, một tấm 25/5/2013, hai tấm Tết 2009 (bể cá, tượng Di Lặc) và phóng sự về onthi.com quay ở phòng lớn ngày 23/4/2008.'],
-    ['p', 'Đã rà lại theo từng khung hình: bể cá nằm trên tường phía bếp; sau mảng tường đó là chỗ giặt có bồn rửa và máy giặt, cửa nhà tắm mở từ đấy; hai cửa phòng ngủ mở ra một hốc nhỏ ở cuối phòng khách; mặt nam của bếp và phòng lớn là một đường thẳng; lô gia treo ngoài bếp, chạy sang đông tới sát cửa sổ phòng lớn, và ô cửa sổ ấy bị dãy tủ (chỗ hốc bàn học) chia đôi.'],
-    ['p', 'Đo lại ngày 18/11/2026 bằng những vật đã biết cỡ có trong ảnh và video — bóng tuýp 1,2 m trên tường phòng khách, bình nước 19 lít, bệ bếp, gạch lát bếp 50 cm: dải phía bắc (phòng khách, hốc cửa, phòng bố mẹ, hai ban công) chỉ sâu 2,8 m chứ không phải 3,5 m như bản vẽ đầu; phòng khách dài 5,25 m. Bếp thì rộng hơn bản vẽ đầu: 2,75 m (chiếc tủ lạnh sâu 75 cm đứng sát tường tây mà mặt trước còn cách tường đông 2 m), nên chỗ giặt và nhà tắm chỉ còn 1,25 m. Các phòng cộng lại vẫn khoảng 76 m² (bản vẽ đầu: 84).'],
-    ['p', 'Máy tính, điện thoại và ngày tháng của chúng lấy từ mục Máy tính của Sonic Hub.'],
-    ['p', 'Những chỗ đoán:'],
+    ['p', 'Căn nhà dựng theo hai đoạn phim anh quay chiều 9/6/2013 (MVI_3109 trong nhà, MVI_3110 ngoài hành lang) và ảnh chụp ở nhà từ 2008 tới 2014. Chỗ đứng của máy quay trong từng khung hình được tính cùng lúc với kích thước các phòng, rồi cảnh dựng được đặt cạnh chính khung hình đó để so.'],
+    ['p', 'Đồ đạc bày theo từng thời, kéo thanh năm để đổi:'],
     ['ul', [
-      'Kích thước: phòng khách, bếp, chỗ giặt, nhà tắm đo theo hình (lệch chừng 10–25 cm); phòng lớn, chiều dài phòng bố mẹ và độ sâu lô gia vẫn là ước.',
-      'Trần cao khoảng 2,65 m: hai cách đo cho 2,5–2,65 m và 2,6–2,8 m, chưa có số đo thật.',
-      'Phòng bố mẹ: tường phía đông có cửa ra ban công ở sát góc bắc, rồi tới ô cửa sổ ba cánh có bậu; ban công ấy — phần còn lại sau khi sửa nhà — quây lồng sắt (video 3:52–4:31). Trong video 6/2013 cửa bị rèm che kín, ghế và quạt đứng chắn phía trước; ở đây cửa để mở, đồ đạc xếp gọn lại cho có lối ra. Cửa rộng bao nhiêu, mở vào hay mở ra, ban công sâu bao nhiêu (đặt 1 m) là ước.',
-      'Cửa bếp ra lô gia: ô cửa rộng chừng 1 m, cách tường đông 95 cm (hết bệ bếp rồi một mảng gạch trắng), hai cánh kính mở ra phía lô gia. Số cánh và kiểu cánh là ước — trong video chỉ thấy một cánh dựng nghiêng ở mép đông.',
-      'Nhà tắm: bề ngang 1,25 m là phần còn lại sau khi đo bếp; chỗ đặt bồn cầu, cửa sổ, bình nóng lạnh theo video 2:27.',
-      'Trước 2009 chỉ có phóng sự tháng 4/2008 (quay trong phòng lớn); phần còn lại của 2005–2008 dựng theo những năm sau.',
-      'Đàn piano đặt từ 2009 (ảnh sớm nhất 9/2009); tháng 4/2008 chỗ đó còn là bàn học.',
-      'Tủ lạnh: chiếc hai cửa đứng đầu bếp như ảnh 9/2012, đặt cho mọi năm. Góc bếp phía tây cạnh cửa lô gia — chỗ chiếc tủ lạnh lớn của năm 2013 — để trống.',
-      'Mảng tường dày giữa bếp và phòng lớn, và độ sâu của hốc trước hai cửa phòng ngủ (70 cm).',
-      'Nhà giữ nguyên bài trí của 2013 cho cả 2005–2012; chỉ máy móc và tờ lịch đổi theo năm.',
-      'Chiếc máy Win XP cũ đặt ở bàn phòng bố mẹ trong 2006–2008.',
-      'Tivi: loại đèn hình đến 2009, màn hình phẳng từ 2010.',
-      'Màn hình máy tính, tivi, điện thoại là hình vẽ phỏng theo; riêng 2011–2012 là đúng tấm ảnh xe buýt 27 đặt làm hình nền.',
-      'Tên gọi "phòng bố mẹ" và phía nào của phòng lớn là của ai.',
-      'Hướng nắng: đặt theo vệt nắng chiều in song cửa lên tường tivi trong video.',
-      'Nhà hàng xóm ngoài cửa sổ chỉ là kiểu phố quanh đó, không phải từng căn thật.',
+      '2005–2008: theo phóng sự truyền hình về onthi.com, quay ở nhà ngày 23/4/2008. Ba năm đầu không có ảnh trong nhà nên bày như 2008.',
+      '2009: theo ảnh Tết (27/1) và ảnh ngày 20/9.',
+      '2010–2012: theo ảnh 22/9/2012, máy Fujitsu theo ảnh chụp tháng 1/2011.',
+      '2013: theo hai đoạn phim 9/6 và ảnh 25/5.',
     ]],
+    ['p', 'Món nào ảnh của thời ấy không chụp tới thì để như năm 2013.'],
+    ['p', 'Tường, gạch, cửa, vải, mặt đồ gỗ phần lớn cắt từ chính các khung hình và ảnh ấy. Ánh sáng tính theo đường đi thật của nắng 9/6 ở Hà Nội, phản từ tường này sang tường kia, nên góc nào tối trong phim thì ở đây cũng tối.'],
+    ['p', 'Đã sửa so với bản cũ:'],
+    ['ul', [
+      'Dãy phòng phía nam (phòng lớn, bếp) sâu 3,1 m, không phải 4,4 m.',
+      'Nhà quay chếch 28° so với hướng bắc: đo theo bốn ô nắng cửa ban công in lên tường tivi lúc 18:05, khớp với hình dãy nhà trên bản đồ.',
+      'Dãy nhà là khu tập thể 32 Vạn Bảo; bản cũ đặt nhầm sang nhà khác.',
+      'Cảnh ngoài cửa sổ là đúng những căn nhà quanh đó, dựng một lần theo năm 2013 (riêng tháp Lotte cao dần theo năm). Đi qua cửa 507 là ra hành lang, xuống được sân và phố.',
+    ]],
+    ['p', 'Những chỗ còn đoán:'],
+    ['ul', [
+      'Chỗ phim không quay tới: gầm bàn, trong tủ, sau cánh cửa, góc trong cùng của nhà tắm.',
+      'Kích thước còn lệch vài phân; riêng nhà tắm và chỗ giặt có thể lệch tới 10–15 cm.',
+      'Cửa phòng lớn trong phim đang khép; ở đây để mở cho đi lại được.',
+      'Đèn buổi tối và nắng buổi sáng: không có ảnh chụp đúng giờ đó, tính ra từ chỗ đặt đèn và hướng nắng.',
+      'Năm đổi tivi sang màn phẳng (ở đây: 2010), năm đổi tủ lạnh (ở đây: 2013), năm tượng Di Lặc chuyển từ bàn góc sang kệ tivi (ở đây: 2013).',
+      'Chiếc máy Win XP năm 2005 không có ảnh nào: vẽ theo kiểu máy văn phòng thời đó. Từ 2006 nó để đâu cũng không rõ.',
+      'Màn hình máy tính, tivi, điện thoại là hình vẽ phỏng theo; riêng 2011–2012 là đúng tấm ảnh xe buýt 27 đặt làm hình nền.',
+    ]],
+    ['p', 'Ngày tháng của máy tính và điện thoại lấy từ mục Máy tính của Sonic Hub.', 'dim'],
   ],
 };
 
 /** the line shown when the year changes */
-export const sayYear = year => { const Y = YEARS[year]; return `${Y.pc.name}, ${Y.pc.os}${Y.phone ? ' · Nokia' : ''}`; };
+export const sayYear = year => { const Y = YEARS[year]; return `${Y.pc.name}, ${Y.pc.os}${Y.phone ? ' · Nokia' : ''} · phòng bày theo ${AFTER[SET[year]]}`; };
 
-/** what opens when a bright dot is touched: { title, body } — body is a list of ['p', text, class?], ['ul', [items]], ['a', text, address] */
+/** what opens when a bright dot is touched: { title, body } — body is a list of ['p', text, class?], ['ul', [items]], ['a', text, address, 'here'?] */
 export function card(id, { year, hour, extra }) {
   const Y = YEARS[year], at = atOf(year, hour), when = `${hour === 'toi' ? '21:00' : '18:05'} ngày 15/6/${year}`;
   switch (id) {
     case 'pc': {
       const b = [['p', `${Y.pc.name} — ${Y.pc.model}.`], ['p', `${Y.pc.os} · ${Y.pc.web} · ${Y.pc.ym}`], ['p', `Dùng: ${Y.pc.used}.`, 'dim'],
-        ['p', year >= 2011 ? `Hình nền: ${WALL[year]} — trên màn hình ở đây là đúng tấm ảnh đó.` : `Hình nền ghi trong mục Máy tính: ${WALL[year]}. Màn hình ở đây chỉ là hình vẽ phỏng theo.`, 'dim'],
+        ...(Y.pc.key === 'fmv' ? [['p', 'Vỏ máy vẽ theo ảnh chụp chiếc Fujitsu này tháng 1/2011.', 'dim']] : Y.pc.key === 'xp' ? [['p', 'Không có ảnh của máy này: hình dáng ở đây là đoán.', 'dim']] : []),
+        ['p', year >= 2011 && year <= 2012 ? `Hình nền: ${WALL[year]} — trên màn hình ở đây là đúng tấm ảnh đó.` : `Hình nền ghi trong mục Máy tính: ${WALL[year]}. Màn hình ở đây chỉ là hình vẽ phỏng theo.`, 'dim'],
         ['a', `Bật máy tính này lúc ${when}`, pcAt(at)]];
       if (Y.phone) b.push(['p', 'Trên bàn còn chiếc Nokia (Series 40), dùng từ 2006 đến giữa 2015.', 'dim'], ['a', `Bật điện thoại lúc ${when}`, phoneAt(at)]);
       else b.push(['p', 'Năm 2005 chưa có điện thoại riêng.', 'dim']);
       return { title: 'Góc máy tính', body: b };
     }
-    case 'tv': return { title: 'Tivi', body: [['p', extra ? 'Đang bật.' : 'Đang tắt.'], ['p', year <= 2009 ? 'Loại đèn hình. Năm đổi sang màn hình phẳng là đoán (ở đây: 2010).' : 'Màn hình phẳng, như trong ảnh 9/2012 và video 2013. Năm đổi là đoán (ở đây: 2010).', 'dim'], ['p', 'Mỗi lần chạm là bật hoặc tắt.', 'dim']] };
+    case 'tv': return { title: 'Tivi', body: [['p', extra ? 'Đang bật.' : 'Đang tắt.'], ['p', year <= 2009 ? 'Tivi đèn hình vỏ bạc, thấy trong phóng sự quay ở nhà ngày 23/4/2008. Năm đổi sang màn hình phẳng là đoán (ở đây: 2010).' : 'Màn hình phẳng, như trong ảnh 22/9/2012 và phim 9/6/2013.', 'dim']] };
     case 'piano': return year >= PIANO_FROM
-      ? { title: 'Đàn piano', body: [['p', 'Đàn đứng màu đen, phủ khăn ren, kê sát tường dưới mấy tầng giá sách.'], ['p', 'Mỗi lần chạm là một hợp âm. Đàn có trong ảnh từ tháng 9/2009; năm đàn về (2009) là đoán.', 'dim']] }
-      : { title: 'Bàn học', body: [['p', 'Trước khi có đàn piano, góc này là bàn học cạnh cửa sổ, dưới mấy tầng giá sách treo tường.'], ['p', 'Phóng sự truyền hình về onthi.com quay ngay tại bàn này ngày 23/4/2008 (2007-2017 → onthi.com → onthi_vcd.mp4).', 'dim']] };
-    case 'fish': return { title: 'Bể cá', body: [['p', 'Bể treo tường, khung gỗ như khung tranh, trên mảng tường ốp đá phía bếp, sát góc ban công. Dưới là chiếc tủ thấp.'], ['p', 'Vị trí theo video 6/2013 (phút 3:23). Ảnh mùng 2 Tết 2009 (Family → 2009 → Nha): cành đào cắm ngay trước bể.', 'dim']] };
-    case 'dilac': return { title: 'Tượng Di Lặc', body: [['p', 'Tượng gỗ nhỏ nâng thỏi vàng qua đầu, đứng trên kệ tivi, cạnh màn hình.'], ['p', 'Có trong ảnh Tết 2009, ảnh 22/9/2012 và video 2013.', 'dim']] };
-    case 'door507': return { title: 'Cửa căn 507', body: [['p', 'Cửa gỗ hai cánh sát góc nhà: cánh nhỏ đóng im, cánh lớn có tay nắm; ngoài là cửa sắt song dọc gắn biển số 507.'], ['p', 'Theo video tháng 6/2013 (4:52–5:01).', 'dim']] };
-    case 'gallery': return { title: 'Hành lang tầng 5', body: [['p', 'Hành lang chung lát gạch bông, lan can bê tông nan đứng; 507 là căn cuối dãy.'], ['p', 'Đi dọc hành lang, qua mấy căn bên cạnh là tới cầu thang.', 'dim']] };
+      ? { title: 'Đàn piano', body: [['p', 'Đàn đứng Yamaha màu đen, phủ khăn gấm màu kem, kê sát tường phía bắc của phòng lớn.'], ...(year === 2009 ? [['p', 'Năm ấy cạnh cửa sổ còn cây đàn điện trên chân gỗ gập.']] : []), ['p', 'Mỗi lần chạm là một hợp âm. Đàn có trong ảnh từ 20/9/2009; năm đàn về là đoán theo ảnh đó.', 'dim']] }
+      : { title: 'Bàn học', body: [['p', 'Trước khi có đàn piano, góc này là bàn học gỗ màu mật ong cạnh cửa sổ, có đèn bàn xám và ba chiếc ghế.'], ['p', 'Phóng sự truyền hình về onthi.com quay ngay tại bàn này ngày 23/4/2008.', 'dim']] };
+    case 'fish': return { title: 'Bể cá', body: [['p', 'Bể treo khung gỗ gụ như khung tranh, trên mảng tường ốp đá chồng, sát cửa ban công. Trong ảnh Tết 2009 bể còn trồng cây thuỷ sinh, cạnh cành đào.'], ['p', 'Phim MVI_3109 phút 3:23; ảnh 27/1/2009.', 'dim']] };
+    case 'dilac': return { title: 'Tượng Di Lặc', body: [['p', year >= 2013 ? 'Tượng gỗ nâng thỏi vàng qua đầu, đứng cạnh tivi.' : 'Tượng gỗ nâng thỏi vàng qua đầu, đứng trên bàn kính ở góc nhà gần cửa ra vào, cạnh lọ hoa và điện thoại.'], ['p', 'Ở bàn góc theo ảnh Tết 2009, ở kệ tivi theo phim 9/6/2013. Ảnh 22/9/2012 chụp kệ tivi chưa có tượng.', 'dim']] };
+    case 'fridge': return { title: 'Tủ lạnh', body: [['p', year >= 2013 ? 'Tủ to màu xám, kê sát tường phía tây của bếp.' : 'Tủ hai cánh màu bạc ở ngay đầu bếp, cánh trên dán nam châm, trên nóc để đồ.'], ['p', year >= 2013 ? 'Theo phim 9/6/2013. Trước đó là chiếc màu bạc ở đầu bếp, còn thấy trong ảnh 22/9/2012.' : 'Theo ảnh 22/9/2012. Tới phim 9/6/2013 đã là chiếc khác, to hơn, kê ở phía đối diện.', 'dim']] };
+    case 'door507': return { title: 'Cửa căn 507', body: [['p', 'Cửa gỗ hai cánh, ngoài là cửa sắt kéo song mảnh gắn biển số xanh 507, trên có gương bát quái.'], ['a', 'Ra hành lang tầng 5', OUT({ year, hour }), 'here'], ['p', 'Đi thẳng tới cửa cũng ra được. Ngoài đó là khu tập thể 32 Vạn Bảo: hành lang, cầu thang, sân, ngõ và phố.', 'dim']] };
     case 'globe': return { title: 'Quả địa cầu', body: [['p', 'Đặt trên nóc dãy tủ ngăn đôi phòng lớn, nên đứng bên nào cũng thấy.']] };
     case 'books': return { title: 'Giá sách', body: [['p', 'Giá sách kín tường, từ cửa phòng tới cây đàn.']] };
-    case 'window': return { title: 'Cửa sổ phòng lớn', body: [['p', 'Ô cửa sổ phía nam bị dãy tủ đứng chắn giữa, ngay chỗ hốc bàn học: bên góc máy tính thấy hai cánh, bên kia dãy tủ thấy hai cánh nữa.'], ['p', 'Song trắng. Nhìn ra mái ngói đỏ của mấy nhà thấp phía dưới.', 'dim']] };
+    case 'window': return { title: 'Cửa sổ phòng lớn', body: [['p', 'Dãy tủ đứng chia đôi ô cửa sổ phía nam: bên góc máy tính thấy hai cánh, bên kia thấy hai cánh nữa.'], ['p', 'Nhìn ra là mấy căn biệt thự mái ngói đỏ phía nam, tháp Lotte phía tây nam từ 2011.', 'dim']] };
     case 'phone': return { title: 'Điện thoại bàn', body: [['p', 'Máy bàn màu kem trên tủ đầu giường.']] };
+    case 'altar': return { title: 'Bàn thờ', body: [['p', 'Tấm giá ở góc tường, trên tủ kính, có lọ hoa khô.'], ['p', 'Theo ảnh 22/9/2012 và phim 2013.', 'dim']] };
+    case 'wash': return { title: 'Lô gia', body: [['p', 'Quần áo phơi trên dây, cây cảnh đặt dọc lan can; đứng đây thấy mái ngói vảy đỏ của nhà hàng xóm phía nam.'], ['p', 'Phim MVI_3109 phút 2:35–3:00.', 'dim']] };
+    case 'street': return { title: 'Phố Vạn Bảo', body: [['p', 'Dãy nhà ống đối diện, từ số 37 tới số 49. Mặt nhà 41 tới 49 nắn thẳng từ mấy tấm ảnh anh chụp qua chính khung sắt này hôm mưa 13/7/2010, số 37 và 39 từ phim 9/6/2013.'], ['p', 'IMG_3831–3834; MVI_3109 phút 4:22–4:34.', 'dim']] };
     default: return null;
   }
 }

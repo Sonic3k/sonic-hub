@@ -48,8 +48,10 @@ function start(place) {
   const dots = ctx.hot.map(h => {
     const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: dotTex, transparent: true, depthWrite: false, toneMapped: false, opacity: 0.9 }));
     s.position.set(h.pos[0], h.pos[1], h.pos[2]); s.scale.setScalar(0.085); s.renderOrder = 20; scene.add(s);
-    return { ...h, s, v: new THREE.Vector3(h.pos[0], h.pos[1], h.pos[2]) };
+    return { ...h, src: h, s, v: new THREE.Vector3(h.pos[0], h.pos[1], h.pos[2]) };
   });
+  /* a place may move one of its dots, or put it away, when the year changes: it writes `pos` or `off` on the one it handed in */
+  const follow = d => { if (d.src.pos !== d.pos) { d.pos = d.src.pos; d.v.set(...d.pos); d.s.position.set(...d.pos); } return !d.src.off; };
   const walkMark = new THREE.Mesh(new THREE.RingGeometry(0.1, 0.13, 28).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: 0, depthWrite: false }));
   walkMark.position.y = 0.012; walkMark.renderOrder = 19; scene.add(walkMark);
 
@@ -60,7 +62,7 @@ function start(place) {
     onTap(ray) {
       let best = null, bd = 1e9;
       for (const d of dots) {
-        const t = d.v.clone().sub(ray.ray.origin).dot(ray.ray.direction); if (t < 0.2 || t > 6.5) continue;
+        if (d.src.off) continue; const t = d.v.clone().sub(ray.ray.origin).dot(ray.ray.direction); if (t < 0.2 || t > 6.5) continue;
         const miss = ray.ray.distanceToPoint(d.v); if (miss < Math.min(d.r, 0.16 + t * 0.07) && t < bd) { bd = t; best = d; }
       }
       if (!best) return false;
@@ -73,6 +75,7 @@ function start(place) {
     onTouch: () => { if (ui) ui.hideIntro(); },
     onCut: () => ui && ui.blink(),
   }, { start: first.pose, bounds: place.bounds, floor: place.floor, speed: place.speed, tapRange: place.tapRange });
+  if (live.extra) nav.setExtra(live.extra);                 // solids that come and go with the year: a list the place keeps and refills
 
   /** a bright dot was touched: the place may act on it (switch the TV, play a chord), then its card opens */
   function touch(id) { const extra = live.touch ? live.touch(id) : undefined; ui.showCard(id, extra); }
@@ -132,9 +135,19 @@ function start(place) {
     if (live.animate) live.animate(dt, clock, camera);
     light.tick(dt);
     const pulse = 0.085 + Math.sin(clock * 2.4) * 0.008;
-    for (const d of dots) { const dist = d.v.distanceTo(camera.position); d.s.visible = dist < 7.5; d.s.scale.setScalar(pulse * Math.min(1.5, 0.55 + dist * 0.2)); }
+    for (const d of dots) { const on = follow(d), dist = d.v.distanceTo(camera.position); d.s.visible = on && dist < 7.5; d.s.scale.setScalar(pulse * Math.min(1.5, 0.55 + dist * 0.2)); }
     if (walkMark.material.opacity > 0) walkMark.material.opacity = Math.max(0, walkMark.material.opacity - dt * 1.3);
   }
+  /* a door that leads on to another page of these places (place.gate: the strip of floor before it, as engine/world/foot.js
+     has it; place.onward({ year, hour }): that page's address): walked at for a moment, faced, it opens */
+  let pushed = 0, gone = false;
+  function onward(dt) {
+    const g = place.gate, p = nav.pos; if (!g || !place.onward || gone) return;
+    const at = nav.walking && !nav.touring && p.x >= g[0] && p.x <= g[2] && p.z >= g[1] && p.z <= g[3] && Math.abs((((nav.heading - g[4]) % 360) + 540) % 360 - 180) < 55;
+    pushed = at ? pushed + dt : 0; if (pushed < 0.2 || !/^https?:$/.test(location.protocol) || !/\/places\//.test(location.pathname)) return;
+    gone = true; nav.letGo(); ui.cut(() => { location.href = place.onward({ year: ui.state.year, hour: ctx.hour }); });
+  }
+  addEventListener('pageshow', () => { gone = false; pushed = 0; });              // (back again by the browser's own button: the page may be as it was left)
   function frame(now) {
     requestAnimationFrame(frame);
     if (document.hidden || paused) { last = now; return; }
@@ -143,7 +156,7 @@ function start(place) {
     const idle = now - woke > 600;
     if (idle && now - last < 38) return;
     const raw = (now - last) / 1000, dt = Math.min(0.05, Math.max(0, raw)); last = now;
-    nav.update(dt); animate(dt);
+    nav.update(dt); animate(dt); onward(dt);
     light.follow(camera.position);   // a place bigger than one shadow box takes the box along
     draw();
     // a phone that cannot keep up gets a slightly softer picture, not a slower walk
@@ -163,7 +176,7 @@ function start(place) {
     setHour: h => ui.setHour(h, true), setYear: y => ui.setYear(y, true), setLook: id => ui.setLook(id, true), look: () => look.id,
     hideIntro: () => ui.hideIntro(), card: id => touch(id), tour: () => place.tour && nav.startTour(place.tour),
     renderOnce: () => { nav.update(0); animate(0.016); light.follow(camera.position); draw(); },
-    hot: () => dots.map(d => ({ id: d.id, pos: d.pos, r: d.r })),
+    hot: () => dots.filter(follow).map(d => ({ id: d.id, pos: d.pos, r: d.r })),
     project: (x, y, z) => { camera.updateMatrixWorld(); const v = new THREE.Vector3(x, y, z).project(camera), r = canvas.getBoundingClientRect(); return [r.left + (v.x + 1) / 2 * r.width, r.top + (1 - v.y) / 2 * r.height, v.z]; },
     texKeys,
     texMB: () => { const seen = new Set(); let n = 0; scene.traverse(o => { for (const m of [].concat(o.material || [])) for (const k of ['map', 'emissiveMap', 'alphaMap', 'bumpMap', 'normalMap', 'roughnessMap']) { const t = m[k]; if (t && t.image && !seen.has(t.uuid)) { seen.add(t.uuid); n += t.image.width * t.image.height * 4 * 4 / 3; } } }); return [seen.size, +(n / 1048576).toFixed(1)]; },

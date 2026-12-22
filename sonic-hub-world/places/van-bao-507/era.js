@@ -2,13 +2,12 @@
    15 June of each year): the big office tower with Windows XP until autumn 2005, the Fujitsu FMV from 10/2005 to
    9/2008 (the old tower still in the house), the HP Pavilion after that — Vista, then Windows 7 from 2010 —
    and a Nokia from 2006. Where the old tower stood once the Fujitsu came, and when the flat TV replaced the tube,
-   nobody wrote down: those two are guesses, and the page says so. */
-import * as THREE from 'three';
-import { M, canvasTex, plateTex, rng } from '../../engine/tex.js';
-import { part } from '../../engine/kit.js';
+   nobody wrote down: those two are guesses, and the page says so.
+   The rooms themselves are kept as sets (dist/world/van-bao-507/flat-<set>.glow), each drawn after the pictures of its
+   time: the television crew's of April 2008, his own of 2009, of September 2012 and of June 2013. A year without
+   pictures of its own is shown in the nearest set. What is on the screens is drawn here, year by year. */
+import { canvasTex, rng } from '../../engine/tex.js';
 import { BUS27 } from './photos.js';
-import { desk, chair } from '../../engine/furn.js';
-import { piano, pianoStool } from './rooms_b.js';
 
 const XP = { os: 'Windows XP', web: 'Internet Explorer 6' };
 export const YEARS = {
@@ -20,11 +19,16 @@ export const YEARS = {
   2010: { pc: { key: 'hp', name: 'HP Pavilion', model: 'laptop', os: 'Windows 7', web: 'Firefox', ym: 'Yahoo! Messenger 9', used: '9/2008 – 2014' }, phone: 'b', tv: 'lcd' },
   2011: { pc: { key: 'hp', name: 'HP Pavilion', model: 'laptop', os: 'Windows 7', web: 'Firefox', ym: 'Yahoo! Messenger 10', used: '9/2008 – 2014' }, phone: 'b', tv: 'lcd' },
   2012: { pc: { key: 'hp', name: 'HP Pavilion', model: 'laptop', os: 'Windows 7', web: 'Chrome', ym: 'Yahoo! Messenger 11', used: '9/2008 – 2014' }, phone: 'b', tv: 'lcd' },
+  2013: { pc: { key: 'hp', name: 'HP Pavilion', model: 'laptop', os: 'Windows 7', web: 'Chrome', ym: 'Yahoo! Messenger 11', used: '9/2008 – 2014' }, phone: 'b', tv: 'lcd' },
 };
+/** the set of rooms each year is shown in, what is laid over it that year, and what each set was drawn after */
+export const SET = { 2005: '2008', 2006: '2008', 2007: '2008', 2008: '2008', 2009: '2009', 2010: '2012', 2011: '2012', 2012: '2012', 2013: '2013' };
+export const OVER = { 2005: ['desk-2005'] };          // the machine he had before the Fujitsu (the set's own steps aside: a part of kind `only`, life.js)
+export const AFTER = { 2008: 'phóng sự 23/4/2008', 2009: 'ảnh Tết và tháng 9/2009', 2012: 'ảnh 22/9/2012', 2013: 'phim 9/6/2013' };
 /** the wallpaper the hub's desk records for 15 June of the year, and whether the screen here shows it or a stand-in */
 export const WALL = {
   2005: 'ảnh Stonehenge có sẵn của Windows XP', 2006: 'đồi cỏ Bliss của Windows XP', 2007: 'nền trò Bejeweled 2 (trái đất nhìn từ quỹ đạo)', 2008: 'ảnh vịnh hẹp Geiranger',
-  2009: 'rừng cây có sẵn của Windows Vista', 2010: 'nền mặc định của Windows 7', 2011: 'ảnh xe buýt 27 tự chụp', 2012: 'ảnh xe buýt 27 tự chụp',
+  2009: 'rừng cây có sẵn của Windows Vista', 2010: 'nền mặc định của Windows 7', 2011: 'ảnh xe buýt 27 tự chụp', 2012: 'ảnh xe buýt 27 tự chụp', 2013: 'nền mặc định của Windows 7',
 };
 /** the moment a card's links to the hub open on: 15 June of the year, at the hour being shown */
 export const PIANO_FROM = 2009;      // the first year the piano stands in the big room
@@ -116,25 +120,6 @@ function tvScreen() {
     g.fillStyle = 'rgba(255,255,255,0.85)'; g.font = '700 14px Arial, sans-serif'; g.textAlign = 'right'; g.fillText('19:00', w - 12, 18);
   }, { repeat: false });
 }
-function keysTex(dark) {
-  return canvasTex(512, 192, (g, w, h) => {
-    g.fillStyle = dark ? '#151517' : '#ddd5c0'; g.fillRect(0, 0, w, h);
-    const key = (x, y, kw, kh) => { g.fillStyle = dark ? '#232327' : '#efe9d8'; g.fillRect(x, y, kw - 2.5, kh - 2.5); g.fillStyle = dark ? 'rgba(255,255,255,0.5)' : 'rgba(40,40,40,0.55)'; g.fillRect(x + 3, y + 3, 4, 5); };
-    for (let r = 0; r < 6; r++) { const kh = r === 0 ? 20 : 27, y = 8 + (r === 0 ? 0 : 26 + (r - 1) * 27); let x = 8; const n = r === 5 ? 9 : 14; for (let i = 0; i < n; i++) { const kw = r === 5 && i === 3 ? 150 : (i === n - 1 ? 42 - r * 2 : (i === 0 ? 24 + r * 5 : 24)); if (x + kw > 372) break; key(x, y, kw, kh); x += kw; } }
-    for (let r = 0; r < 3; r++) for (let c = 0; c < 3; c++) key(380 + c * 24, 8 + 26 + r * 27, 24, 27);
-    for (let r = 0; r < 5; r++) for (let c = 0; c < 4; c++) if (!dark) key(456 - 48 + 8 + c * 24 + 4, 8 + 26 + r * 27, 24, 27);
-  }, { repeat: false });
-}
-function laptopDeck() {
-  return canvasTex(512, 352, (g, w, h) => {
-    g.fillStyle = '#0c0c0e'; g.fillRect(0, 0, w, h);
-    g.strokeStyle = 'rgba(255,255,255,0.10)'; g.lineWidth = 1.2; for (const [x, y, r] of [[70, 290, 26], [108, 316, 15], [52, 322, 10], [150, 300, 20], [176, 330, 9], [420, 318, 12]]) { g.beginPath(); g.arc(x, y, r, 0, 7); g.stroke(); g.beginPath(); g.arc(x, y, r * 0.55, 0, 7); g.stroke(); }
-    g.fillStyle = '#1b1b1f'; g.fillRect(26, 22, w - 52, 206);
-    for (let r = 0; r < 6; r++) { let x = 30; const kh = r === 0 ? 22 : 34, y = 26 + (r === 0 ? 0 : 24 + (r - 1) * 35); const n = r === 5 ? 10 : 15; for (let i = 0; i < n; i++) { const kw = r === 5 && i === 3 ? 160 : (i === 0 ? 30 + r * 6 : 30); if (x + kw > w - 28) break; g.fillStyle = '#2a2a30'; g.fillRect(x, y, kw - 3, kh - 3); g.fillStyle = 'rgba(255,255,255,0.55)'; g.fillRect(x + 4, y + 4, 5, 6); x += kw; } }
-    const tp = g.createLinearGradient(0, 252, 0, 330); tp.addColorStop(0, '#9a9da2'); tp.addColorStop(1, '#6f7278'); g.fillStyle = tp; g.fillRect(196, 250, 120, 66); g.fillStyle = '#c9ccd0'; g.fillRect(196, 320, 58, 14); g.fillRect(258, 320, 58, 14);
-    g.fillStyle = '#3a6fd8'; g.fillRect(430, 252, 22, 16); g.fillStyle = '#4fa0e0'; g.fillRect(456, 252, 22, 16);
-  }, { repeat: false });
-}
 function calendarTex(year) {
   return canvasTex(384, 512, (g, w, h) => {
     g.fillStyle = '#1c2a24'; g.fillRect(0, 0, w, h);
@@ -155,161 +140,14 @@ function calendarTex(year) {
   }, { repeat: false });
 }
 
-/* ── the machines ────────────────────────────────────────────────────── */
-const cream = () => M.plain('#e4dcc8', 0.55), creamDk = () => M.plain('#cdc5ae', 0.6), blk = () => M.plain('#121214', 0.4), gloss = () => M.plain('#0b0b0d', 0.14);
-const screenQuad = (b, mat, x, y, z, w, h, rx = 0) => b.geo(mat, new THREE.PlaneGeometry(w, h).rotateX(rx * Math.PI / 180).translate(x, y, z), { cast: false, recv: false });
-
-function keyboard(b, x, z, dark) {
-  const m = dark ? blk() : cream();
-  b.box(m, x, 0, z, x + 0.45, 0.02, z + 0.165, {}); b.box(m, x, 0.018, z, x + 0.45, 0.03, z + 0.03, {});
-  b.geo(new THREE.MeshStandardMaterial({ map: keysTex(dark), roughness: 0.6 }), new THREE.PlaneGeometry(0.44, 0.15).rotateX(-Math.PI / 2 + 0.06).translate(x + 0.225, 0.0245, z + 0.09), { cast: false });
-}
-function crt(b, x, z, scr, size = 0.4) {
-  const c = cream(), s = size;
-  b.box(c, x - s / 2, 0.06, z - s * 0.12, x + s / 2, 0.06 + s * 0.92, z + s * 0.14, {});            // the front
-  b.box(c, x - s * 0.42, 0.1, z - s * 0.72, x + s * 0.42, s * 0.9, z - s * 0.12, {}); b.box(creamDk(), x - s * 0.3, 0.14, z - s * 0.95, x + s * 0.3, s * 0.78, z - s * 0.72, {});
-  b.cyl(c, x, 0, z - s * 0.2, s * 0.3, 0.06, { seg: 18, r2: s * 0.22 });
-  b.box(M.plain('#0a0c10', 0.2), x - s * 0.42, 0.06 + s * 0.14, z + s * 0.14, x + s * 0.42, 0.06 + s * 0.86, z + s * 0.146, { cast: false });
-  screenQuad(b, scr, x, 0.06 + s * 0.5, z + s * 0.149, s * 0.8, s * 0.6);
-  b.box(M.glow('#58e06a', 1.2), x + s * 0.36, 0.06 + s * 0.05, z + s * 0.14, x + s * 0.39, 0.06 + s * 0.075, z + s * 0.143, { cast: false });
-}
-function tower(b, x0, y, z0, w = 0.19, h = 0.43, d = 0.45) {
-  const c = cream();
-  b.box(c, x0, y, z0, x0 + w, y + h, z0 + d, {});
-  for (let i = 0; i < 3; i++) b.box(creamDk(), x0 + 0.015, y + h - 0.06 - i * 0.05, z0 + d, x0 + w - 0.015, y + h - 0.02 - i * 0.05, z0 + d + 0.004, { cast: false });
-  b.box(M.plain('#1c1c1f', 0.4), x0 + 0.03, y + h - 0.2, z0 + d, x0 + w - 0.03, y + h - 0.185, z0 + d + 0.005, { cast: false });
-  b.cyl(M.plain('#b9b4a2', 0.4), x0 + w / 2, y + h * 0.42, z0 + d, 0.018, 0.006, { rx: 90, seg: 12 }); b.box(M.glow('#58e06a', 1.2), x0 + w / 2 - 0.03, y + h * 0.33, z0 + d, x0 + w / 2 - 0.018, y + h * 0.34, z0 + d + 0.003, { cast: false });
-  for (let i = 0; i < 6; i++) b.box(creamDk(), x0 + 0.03, y + 0.04 + i * 0.016, z0 + d, x0 + w - 0.03, y + 0.046 + i * 0.016, z0 + d + 0.003, { cast: false });
-}
-const mouse = (b, x, z, dark) => b.sphere(dark ? gloss() : cream(), x, 0.014, z, 0.5, { sx: 0.06, sy: 0.036, sz: 0.105, seg: 12 });
-function speakers(b, xs, z, h = 0.17) { for (const x of xs) { b.box(blk(), x, 0, z, x + 0.07, h, z + 0.085, {}); b.cyl(M.plain('#2c2c30', 0.6), x + 0.035, h * 0.3, z + 0.085, 0.024, 0.004, { rx: 90, seg: 12 }); b.cyl(M.plain('#2c2c30', 0.6), x + 0.035, h * 0.72, z + 0.085, 0.016, 0.004, { rx: 90, seg: 12 }); } }
-function powerStrip(b, x, z) { b.box(blk(), x, 0, z, x + 0.06, 0.035, z + 0.3, {}); b.box(M.glow('#ff3a20', 1.3), x + 0.02, 0.035, z + 0.27, x + 0.04, 0.038, z + 0.29, { cast: false }); b.box(M.plain('#f1efe8', 0.5), x - 0.02, 0.035, z + 0.06, x + 0.07, 0.085, z + 0.14, {}); b.box(blk(), x + 0.005, 0.035, z + 0.17, x + 0.055, 0.075, z + 0.23, {}); }
-
-function nokia(b, x, z, ry, kind, scr) {
-  b.push(x, 0, z, ry);
-  const body = kind === 'a' ? M.plain('#5f6f86', 0.4) : M.plain('#c9ccd0', 0.3, 0.6), w = 0.046, l = kind === 'a' ? 0.104 : 0.11;
-  b.box(body, 0, 0, 0, w, 0.014, l, {}); b.box(blk(), 0.004, 0.014, 0.004, w - 0.004, 0.0155, l - 0.004, { cast: false });
-  b.geo(scr, new THREE.PlaneGeometry(w - 0.012, kind === 'a' ? 0.03 : 0.044).rotateX(-Math.PI / 2).translate(w / 2, 0.0162, kind === 'a' ? 0.03 : 0.034), { cast: false });
-  for (let r = 0; r < 4; r++) for (let c = 0; c < 3; c++) b.box(M.plain(kind === 'a' ? '#c9d2e0' : '#2a2a2e', 0.5), 0.007 + c * 0.0112, 0.0155, l - 0.05 + r * 0.011, 0.0162 + c * 0.0112, 0.0165, l - 0.042 + r * 0.011, { cast: false });
-  b.pop();
-}
-function phoneScreen(kind) {
-  return canvasTex(64, 64, (g, w, h) => { const bg = g.createLinearGradient(0, 0, 0, h); bg.addColorStop(0, kind === 'a' ? '#6fa8ff' : '#3a7fe8'); bg.addColorStop(1, '#0f3fa0'); g.fillStyle = bg; g.fillRect(0, 0, w, h); g.fillStyle = '#fff'; g.font = '700 16px Arial'; g.textAlign = 'center'; g.fillText('21:00', w / 2, 30); g.fillRect(4, 4, 10, 4); g.fillRect(w - 16, 4, 12, 4); g.fillRect(8, h - 10, 16, 3); g.fillRect(w - 24, h - 10, 16, 3); }, { repeat: false });
-}
-
-/** Builds every variant once, hidden, and shows the ones of the chosen year. */
-export function buildEra(scene, shared, ctx) {
-  const noSolid = { solids: [] };
-  const screens = new Map();
-  const scr = (key, make) => { let m = screens.get(key); if (!m) { m = new THREE.MeshBasicMaterial({ map: make(), toneMapped: false }); m.userData.noCast = true; m.userData.screen = true; screens.set(key, m); } return m; };
-  const groups = {};
-  const mk = (name, spotM, fn) => { groups[name] = part(scene, noSolid, b => { b.pushM(spotM); fn(b); b.pop(); }, name); groups[name].visible = false; };
-  const D = ctx.spots.nookDesk, F = ctx.spots.nookFloor, PD = ctx.spots.parDesk;
-  
-
-  /* his desk — 2005: the old tower and its tube monitor */
-  mk('nook-xp', D, b => {
-    crt(b, 0.46, 0.27, scr('xp-plain', () => xpScreen('plain', '9:00 PM')), 0.4);
-    tower(b, 0.82, 0, 0.06, 0.19, 0.43, 0.44); keyboard(b, 0.22, 0.385, false); mouse(b, 0.745, 0.47, false); speakers(b, [0.12], 0.12); powerStrip(b, 1.03, 0.1);
-  });
-  /* 2006–2008: the Fujitsu FMV, as on his photograph of it: the flat cream screen with its own speakers in the chin,
-     two small black speakers beside it, the Mitsumi-style keyboard, a cream mouse, the black power strip at the right */
-  mk('nook-fmv', D, b => {
-    const c = cream();
-    b.box(c, 0.39, 0, 0.13, 0.65, 0.022, 0.33, {}); b.box(c, 0.44, 0.02, 0.2, 0.6, 0.035, 0.31, {}); b.box(c, 0.47, 0.02, 0.17, 0.57, 0.13, 0.215, {});
-    b.box(c, 0.335, 0.105, 0.2, 0.705, 0.455, 0.255, {}); b.box(creamDk(), 0.37, 0.14, 0.12, 0.67, 0.42, 0.2, {});
-    b.box(M.plain('#0a0c10', 0.2), 0.36, 0.19, 0.255, 0.68, 0.44, 0.258, { cast: false });
-    screenQuad(b, scr('xp-space', () => xpScreen('space', '9:00 PM')), 0.52, 0.315, 0.2595, 0.305, 0.232);
-    for (const x of [0.355, 0.615]) for (let i = 0; i < 9; i++) for (let j = 0; j < 3; j++) b.box(creamDk(), x + i * 0.008, 0.125 + j * 0.012, 0.255, x + i * 0.008 + 0.004, 0.131 + j * 0.012, 0.2565, { cast: false });
-    b.box(M.plain('#3a4a8a', 0.4), 0.5, 0.128, 0.255, 0.54, 0.15, 0.257, { cast: false }); b.box(M.glow('#58e06a', 1.2), 0.47, 0.135, 0.255, 0.478, 0.142, 0.2572, { cast: false });
-    for (const x of [0.56, 0.58]) b.cyl(M.plain('#b9b4a2', 0.4), x, 0.139, 0.255, 0.006, 0.003, { rx: 90, seg: 8 });
-    speakers(b, [0.235, 0.725], 0.14, 0.165); keyboard(b, 0.2, 0.37, false); mouse(b, 0.78, 0.46, false); powerStrip(b, 1.0, 0.16);
-    b.box(M.plain('#f1efe8', 0.5), 0.86, 0, 0.1, 0.99, 0.045, 0.19, {});
-  });
-  mk('nook-fmv-case', F, b => { tower(b, 0.06, 0.0, 0.08, 0.1, 0.34, 0.4); });
-  /* 2009–2012: the HP Pavilion — black, glossy, the pale swirls pressed into its deck — between two tall black speakers */
-  mk('nook-hp', D, b => {
-    b.box(gloss(), 0.32, 0, 0.2, 0.68, 0.026, 0.445, {}); b.box(M.plain('#b9bcc0', 0.3, 0.7), 0.318, 0.004, 0.198, 0.682, 0.01, 0.447, { cast: false });
-    b.geo(new THREE.MeshStandardMaterial({ map: laptopDeck(), roughness: 0.22 }), new THREE.PlaneGeometry(0.36, 0.245).rotateX(-Math.PI / 2).translate(0.5, 0.0265, 0.3225), { cast: false });
-    b.rbox(gloss(), 0.5, 0.026 + 0.116, 0.2 - 0.037, 0.36, 0.244, 0.008, 0, { rx: -18 });
-    b.cyl(blk(), 0.34, 0.012, 0.2, 0.012, 0.32, { rz: -90, seg: 8 });
-    speakers(b, [0.16, 0.775], 0.1, 0.2); b.box(M.plain('#2a6fd0', 0.6), 0.72, 0, 0.36, 0.95, 0.004, 0.545, { cast: false }); mouse(b, 0.83, 0.45, true);
-  });
-  mk('nook-hp-vista', D, b => screenQuad(b, scr('vista', () => sevenScreen(true, '9:00 PM', 'Firefox')), 0.5, 0.026 + 0.118, 0.2 - 0.0325, 0.322, 0.2, -18));
-  mk('nook-hp-7', D, b => screenQuad(b, scr('seven', () => sevenScreen(false, '9:00 PM', 'Firefox')), 0.5, 0.026 + 0.118, 0.2 - 0.0325, 0.322, 0.2, -18));
-  /* 2011–2012: the desk records his own photograph of bus 27 as the wallpaper — the one picture here that is not drawn */
-  mk('nook-hp-7b', D, b => screenQuad(b, scr('seven-bus', () => sevenScreen(false, '9:00 PM', 'Chrome', BUS27)), 0.5, 0.026 + 0.118, 0.2 - 0.0325, 0.322, 0.2, -18));
-  mk('nook-2010', D, b => {            // the router and the pocket drives came with the last years
-    b.box(M.plain('#f1f0ec', 0.4), 0.8, 0, 0.08, 1.0, 0.032, 0.21, {}); for (const x of [0.83, 0.97]) b.bar(blk(), x, 0.02, 0.085, x, 0.19, 0.07, 0.01, { round: true });
-    for (let i = 0; i < 5; i++) b.box(M.glow('#58e06a', 1.1), 0.83 + i * 0.025, 0.012, 0.21, 0.836 + i * 0.025, 0.018, 0.2105, { cast: false });
-    b.box(blk(), 0.05, 0, 0.36, 0.17, 0.018, 0.53, {}); b.rbox(blk(), 0.2, 0.012, 0.47, 0.085, 0.016, 0.13, 8, {}); b.rbox(M.plain('#3a55b8', 0.5), 1.02, 0.01, 0.34, 0.08, 0.02, 0.125, -12, {});
-  });
-  /* the phone and the music player, lying on the desk */
-  const ph = k => scr('phone-' + k, () => phoneScreen(k));
-  mk('phone-a', D, b => nokia(b, 0.25, 0.56 - 0.13, 14, 'a', ph('a')));
-  mk('phone-b', D, b => nokia(b, 0.235, 0.56 - 0.135, 10, 'b', ph('b')));
-  mk('player', D, b => { b.rbox(M.plain('#c9ccd0', 0.3, 0.7), 0.3, 0.007, 0.52, 0.09, 0.014, 0.028, -8, {}); b.rbox(M.plain('#8fa0a8', 0.3), 0.292, 0.0145, 0.52, 0.04, 0.001, 0.016, -8, { cast: false }); });
-  /* the calendar over the desk: the year, June and July as they fell */
-  const cal = new THREE.Mesh(new THREE.PlaneGeometry(0.4, 0.533), new THREE.MeshStandardMaterial({ roughness: 0.8 }));
-  cal.applyMatrix4(ctx.spots.calendar); cal.receiveShadow = true; scene.add(cal);
-  const calTex = new Map();
-
-  /* the television: the tube set until 2009, the flat one after (the year of the change is a guess) */
-  const tvOn = scr('tv-on', tvScreen), tvOff = M.solid('#07080a', 0.12);
-  const tvScreens = [];
-  mk('tv-crt', ctx.tvSpot, b => {
-    const s = M.plain('#565a60', 0.45, 0.3), w = 0.62, h = 0.5;
-    b.box(s, -w / 2, 0.02, -0.12, w / 2, h, 0.05, {}); b.box(blk(), -w * 0.44, 0.06, -0.36, w * 0.44, h - 0.05, -0.12, {}); b.box(s, -w / 2, 0, -0.1, w / 2, 0.03, 0.04, {});
-    b.box(M.plain('#2a2c30', 0.4), -w / 2 + 0.03, 0.09, 0.05, w / 2 - 0.03, h - 0.03, 0.053, { cast: false });
-    for (let i = 0; i < 5; i++) b.cyl(M.plain('#8a8d92', 0.4), -0.16 + i * 0.04, 0.05, 0.05, 0.008, 0.004, { rx: 90, seg: 8 });
-    b.box(M.glow('#ff3a20', 1.2), 0.2, 0.045, 0.05, 0.212, 0.055, 0.0525, { cast: false });
-  });
-  mk('tv-lcd', ctx.tvSpot, b => {
-    // 0.73 wide and 0.44 high on a short foot: measured on the photograph of 22/9/2012 (a 32-inch set)
-    b.box(gloss(), -0.365, 0.03, -0.02, 0.365, 0.47, 0.025, {}); b.box(gloss(), -0.2, 0, -0.1, 0.2, 0.014, 0.1, {}); b.box(gloss(), -0.04, 0.012, -0.03, 0.04, 0.05, 0.0, {});
-    b.box(M.plain('#b9bcc0', 0.3, 0.7), -0.365, 0.03, 0.025, 0.365, 0.048, 0.027, { cast: false });
-  });
-  const mkTv = (name, w, h, y, z) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), tvOff); m.position.set(0, y, z); const g = new THREE.Group(); g.applyMatrix4(ctx.tvSpot); g.add(m); scene.add(g); g.visible = false; groups[name] = g; tvScreens.push(m); };
-  mkTv('tv-crt-s', 0.5, 0.375, 0.275, 0.0545); mkTv('tv-lcd-s', 0.7, 0.394, 0.258, 0.0265);
-
-  /* the parents' desk: the old tower once the Fujitsu had his desk (a guess), a flat monitor later (it is there in 2013) */
-  mk('par-xp', PD, b => { crt(b, 0.42, 0.27, scr('xp-plain', () => xpScreen('plain', '9:00 PM')), 0.4); tower(b, 0.8, 0, 0.05, 0.19, 0.43, 0.44); keyboard(b, 0.19, 0.385, false); mouse(b, 0.72, 0.47, false); });
-  mk('par-lcd', PD, b => {
-    b.box(gloss(), 0.2, 0.1, 0.2, 0.64, 0.42, 0.225, {}); b.box(gloss(), 0.33, 0, 0.14, 0.51, 0.012, 0.3, {}); b.box(gloss(), 0.4, 0.01, 0.19, 0.44, 0.14, 0.21, {});
-    screenQuad(b, scr('seven-par', () => sevenScreen(false, '9:00 PM', 'Chrome')), 0.42, 0.265, 0.2265, 0.41, 0.28);
-    speakers(b, [0.1, 0.67], 0.14, 0.16); keyboard(b, 0.19, 0.385, true); mouse(b, 0.72, 0.47, true);
-  });
-  mk('par-empty', PD, b => { b.box(M.plain('#f3f1ea', 0.8), 0.3, 0, 0.2, 0.52, 0.03, 0.42, {}); b.box(M.books(3, 'mixed'), 0.56, 0, 0.08, 0.86, 0.2, 0.26, { uv: [0.5, 0.2], cast: false }); });
-
-  const state = { year: 2007, tv: false };
-  /* the big room's north-east corner: a study desk until 2008 (the reportage about onthi.com was filmed at it on
-     23/4/2008), the piano after (it is in the photographs from September 2009; the year it came is a guess) */
-  mk('ne-desk', ctx.spots.neCorner, b => {
-    const w = M.wood('#8a4a2a', 0.6), ch = M.wood('#7a3a1c', 0.6);
-    desk(b, 1.3, 0.75, 0.6, { mat: w, ped: 0.36 });
-    b.cyl(M.plain('#e9e6dc', 0.4), 0.2, 0.75, 0.16, 0.07, 0.015, { seg: 12 }); b.bar(M.plain('#c9ccd0', 0.3, 0.8), 0.2, 0.76, 0.16, 0.27, 1.12, 0.2, 0.01, { round: true }); b.box(M.plain('#f3f1e6', 0.5), 0.2, 1.1, 0.14, 0.5, 1.14, 0.26, {});
-    b.box(M.books(4, 'school'), 0.72, 0.75, 0.06, 1.24, 0.98, 0.24, { uv: [0.6, 0.23], cast: false });
-    b.box(M.plain('#f6f4ec', 0.9), 0.46, 0.75, 0.3, 0.76, 0.765, 0.52, { cast: false }); b.box(M.plain('#3a6fd8', 0.6), 0.82, 0.75, 0.34, 0.835, 0.757, 0.48, { cast: false });
-    for (const x of [0.66, 1.22]) { b.push(x, 0, 1.24, 180); chair(b, { mat: ch }); b.pop(); }
-  });
-  mk('piano', ctx.spots.neCorner, b => { piano(b); b.push(0.38, 0, 0.85, 0); pianoStool(b); b.pop(); });
-
-  function setYear(y) {
-    const Y = YEARS[y]; if (!Y) return;
-    state.year = y;
-    const on = n => { if (groups[n]) groups[n].visible = true; };
-    for (const g of Object.values(groups)) g.visible = false;
-    if (Y.pc.key === 'xp') on('nook-xp');
-    if (Y.pc.key === 'fmv') { on('nook-fmv'); on('nook-fmv-case'); }
-    if (Y.pc.key === 'hp') { on('nook-hp'); on(Y.pc.os === 'Windows Vista' ? 'nook-hp-vista' : y >= 2011 ? 'nook-hp-7b' : 'nook-hp-7'); if (y >= 2010) on('nook-2010'); }
-    if (Y.phone) on('phone-' + Y.phone); if (y >= 2007) on('player');
-    on('tv-' + Y.tv); on('tv-' + Y.tv + '-s');
-    on(y <= 2005 ? 'par-empty' : y <= 2008 ? 'par-xp' : 'par-lcd');
-    on(y >= PIANO_FROM ? 'piano' : 'ne-desk');
-    let t = calTex.get(y); if (!t) calTex.set(y, t = calendarTex(y)); cal.material.map = t; cal.material.needsUpdate = true;
-  }
-  function setTv(on) { state.tv = on; for (const m of tvScreens) m.material = on ? tvOn : tvOff; }
-  /** screens are a little dimmer by day */
-  function setHour(hour) { const k = hour === 'toi' ? 1 : 0.82; for (const m of screens.values()) m.color.setScalar(k); }
-  return { setYear, setTv, setHour, state, toggleTv: () => { setTv(!state.tv); return state.tv; } };
+/* ── what each screen in a set shows ─────────────────────────────────── */
+const made = new Map(), once = (key, make) => { let t = made.get(key); if (!t) made.set(key, t = make()); return t; };
+/** pictures for the glowing faces of a set: { material's name: texture } */
+export function screensOf(year) {
+  const Y = YEARS[year] || YEARS[2013], o = {};
+  o.screen = Y.pc.key === 'xp' ? once('xp-plain', () => xpScreen('plain', '9:00 PM')) : Y.pc.key === 'fmv' ? once('xp-space', () => xpScreen('space', '9:00 PM'))
+    : Y.pc.os === 'Windows Vista' ? once('vista', () => sevenScreen(true, '9:00 PM', 'Firefox')) : year === 2011 || year === 2012 ? once('seven-bus', () => sevenScreen(false, '9:00 PM', 'Chrome', BUS27)) : year >= 2013 ? null : once('seven', () => sevenScreen(false, '9:00 PM', 'Firefox'));
+  o.screenpar = year <= 2008 ? once('xp-plain', () => xpScreen('plain', '9:00 PM')) : once('seven-par', () => sevenScreen(false, '9:00 PM', 'Chrome'));
+  o.calendar = once('cal' + year, () => calendarTex(year)); o.tv = once('tv', tvScreen);
+  return o;
 }

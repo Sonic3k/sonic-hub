@@ -22,8 +22,9 @@ export function setupUI(place, api) {
   function open(which) { close(); $(which).classList.add('on'); state.open = which; if (which === 'rooms') $('b-rooms').setAttribute('aria-expanded', 'true'); if (which === 'go-sheet') { $('b-go').setAttribute('aria-expanded', 'true'); goSheet(); } }
   function fill(data) {
     $('card-t').textContent = data.title; const b = $('card-b'); b.innerHTML = '';
-    for (const [tag, text, more] of data.body) {
+    for (const [tag, text, more, how] of data.body) {                               // (a link: `how` 'here' — another page of these places, opened in this one's stead)
       if (tag === 'ul') { const u = el('ul'); for (const t of text) u.append(el('li', t)); b.append(u); }
+      else if (tag === 'a' && how === 'here') { const a = el('a'); a.href = more; a.append(text); b.append(a); }
       else if (tag === 'a') { const a = el('a'); a.href = more; a.target = '_blank'; a.rel = 'noopener'; a.append(text, el('small', more.replace(/^https:\/\//, ''))); b.append(a); }
       else b.append(el('p', text, more));
     }

@@ -324,6 +324,8 @@ export function setupNav(camera, dom, solids, hooks = {}, opts = {}) {
     get heading() { return heading; }, get pitch() { return pitch; }, get feet() { return feet; },
     get busy() { return !!(tour || fly || target || stick.id !== null || look.id !== null || keys.size || (ride && ride.v > 0.05)); },
     get touring() { return !!tour; },
+    /** is he being walked just now: a key, the stick or a tap's mark (looking round is not walking) */
+    get walking() { return !!(target || stick.x || stick.y || ['KeyW', 'KeyA', 'KeyS', 'KeyD', 'ArrowUp', 'ArrowDown'].some(k => keys.has(k))); },
     setPose(x, y, z, h, p) { cancelAuto(); fly = null; pos.set(x, y, z); heading = h; pitch = p; settle(); apply(); },
     /** another place to walk in (a world's one walker): its solids, and whichever of bounds, area, floor, speed, tapRange it has */
     setWorld(o = {}) {
