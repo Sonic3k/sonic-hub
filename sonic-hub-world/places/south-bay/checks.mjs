@@ -1015,6 +1015,24 @@ if (process.env.PART === 'foot') {     // (PART=foot with ROUTES=none: the telep
       const inB = (x, z, b) => x >= b[0] && x <= b[1] && z >= b[2] && z <= b[3], left = none.map(r => SEEN4.p.filter(([ty, x, z]) => ty <= 1 && inB(x, z, r.box)).length);
       ok('where a row says no street tree was seen, none stands', left.every(n => n === 0), none.map((r, i) => `${r.street} ${r.side} x ${r.box[0]}…${r.box[1]}: ${left[i]}`).join(' · ') || 'no such row');
     }
+    { // (B1) every way between two of his places can be driven; and where a street splits into a pair of roadways (or a pair joins again) the car goes straight on:
+      // over 50 m either side of the split its heading turns back and forth by no more than 30° beyond what the street itself turns (before the rule: 309° at
+      // W Imperial Hwy, 57° at La Cienega Blvd; the most now is Prairie Ave's own S-bend, 24°)
+      const IX1 = JSON.parse(fs.readFileSync(new URL('./world/index.json', import.meta.url))), RL = JSON.parse(fs.readFileSync(new URL('./world/routes.json', import.meta.url))), SP = (IX1.route_lines || {}).splits || [];
+      ok('no way between two of his places is held back', (IX1.held || []).length === 0 && RL.length > 0, `${RL.length} offered, ${(IX1.held || []).length} held${(IX1.held || []).map(h => ' · ' + h.id).join('')}`);
+      let worst = [0, ''], n = 0;
+      for (const q of RL) {
+        const r = JSON.parse(fs.readFileSync(new URL(`./world/routes/${q.id}.json`, import.meta.url))), N = r.pts.length >> 1;
+        for (const [x, z] of SP) {
+          let j = 0, d = 1e9; for (let i = 0; i < N; i++) { const e = Math.hypot(r.pts[2 * i] / 1000 - x, r.pts[2 * i + 1] / 1000 - z); if (e < d) { d = e; j = i; } }
+          if (d > 14) continue;
+          const a = Math.max(0, j - 100), b = Math.min(N - 1, j + 100); let tv = 0, last = r.hd[a], end = r.hd[a]; for (let i = a + 4; i <= b; i += 4) { tv += Math.abs(r.hd[i] - last); last = end = r.hd[i]; }
+          const net = Math.abs(end - r.hd[a]) / 1e5 * 180 / Math.PI, sw = tv / 1e5 * 180 / Math.PI - net; if (net > 30) continue;      // (a turn at the crossing: its own checks)
+          n++; if (sw > worst[0]) worst = [sw, `${q.id} at (${x}, ${z})`];
+        }
+      }
+      ok('where a street splits into two roadways, or they join again, the car goes straight on: it does not swing out and back', SP.length >= 10 && n > 20 && worst[0] <= 30, `${SP.length} splits, passed ${n} times; the most ${worst[0].toFixed(1)}° (${worst[1]})`);
+    }
     { // (B0c) THE CENSUS (tools/census.mjs): what the committed world holds, counted from its tiles, against the last accepted world's (data/census-base.json):
       // whatever fell has its cause and its source written (data/census-falls.json), down to the figure it fell to — or this fails. So nothing he had is lost without a word
       const CN = await import('../../tools/census.mjs'), now = CN.census(decodeURIComponent(new URL('./world', import.meta.url).pathname)), kept = CN.read(CN.FILES.census), base = CN.read(CN.FILES.base), notes = CN.read(CN.FILES.falls).falls;
