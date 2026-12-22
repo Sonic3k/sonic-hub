@@ -111,7 +111,7 @@ export function setupUI(place, api) {
   // intro
   const hideIntro = () => { $('intro').classList.add('off'); root.classList.remove('intro'); };
   $('go-tour').addEventListener('click', () => { hideIntro(); api.startTour(); });
-  $('go-walk').addEventListener('click', () => { hideIntro(); speak([document.createTextNode('Kéo để nhìn quanh · chạm sàn để đi tới')], 4200); });
+  $('go-walk').addEventListener('click', () => { hideIntro(); speak([document.createTextNode(meta.still ? 'Kéo để nhìn quanh' : 'Kéo để nhìn quanh · chạm sàn để đi tới')], 4200); });
   $('go-notes').addEventListener('click', () => { hideIntro(); if (place.notes) fill(place.notes); });
   if (!place.tour) { $('go-tour').hidden = true; bt.hidden = true; }
   if (!place.notes) $('go-notes').hidden = true;

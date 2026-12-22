@@ -23,6 +23,7 @@ sonic-hub-world/
     anza-20606/          his flat, number 19 at 20606 Anza Ave, Torrance, 2019–2022 (also entered from the South Bay world)
     gardena-2112/        his room at 2112 W 157th St, Gardena, 30/3–29/12/2022: that room only (also entered from the South Bay world)
     seven-leaves-torrance/  the seating room of a tea café in Torrance, July 2020 and May 2021 (only its inside for now: reached by its own page)
+    sushi-sumo-gardena/  one seat at a conveyor sushi counter in Gardena, the evening of 16/4/2022: he looks round, the belt runs (only its inside; a seat: `still`)
   site/                  the list of places (index.html), favicon
   tools/                 photographs and checks, through headless Chrome
   build.mjs
@@ -801,6 +802,19 @@ room ends where his pictures end: beyond `SEEN` (plan.js) there is a plain wall 
 `room.js`, the light of each picture in `LIGHT`. It has the hours his pictures have, afternoon and evening. In the atlas it is a
 place that is **only its inside** for now (`insideOnly`: no spot, no point `at`): the list and the panel lead to its own page. No picture shows the way in, so `cua` is
 where he stood for his own first picture (half a metre back: chairs stand there in May 2021), and `ra-ngoai` a guess on the plain wall. `EVIDENCE.md` lists pictures and guesses; the café's name is one of them.
+
+## sushi-sumo-gardena: what it rests on
+
+Three of his photographs and a clip of nine seconds, all taken from one seat on the evening of 16/4/2022, solved together (three pictures, four frames). The belt runs as the clip has it:
+8.2 cm a second, 23 things in their order, 14 cm from one to the next on the mean (`RUN` in `plan.js`, `BELT_ROW` in `things.js`); after the 23 the row begins again, a guess. `?at=`, to the
+second, sets the belt where it stood then. What none of the pictures shows is dark: a shell round the seat, clear only inside their frames (`outside` in `room.js`, from `standpoints.js`).
+In the atlas it is only its inside, as the café is. The restaurant's name and address are guesses. `EVIDENCE.md` has the measures and the rest of the guesses.
+
+### A place that is a seat
+
+`still: true` in a place's `meta.js`: he sits and does not walk. The keys and a drag turn his head; W and S, the wheel, the left thumb's ring and a tap on the floor do nothing; the bright dots
+work as everywhere. The slip on opening then says how to look round and offers "Đóng" in place of "Tự đi" (`build.mjs`); the same holds when the place is entered from a world (`engine/world/foot.js`).
+Its `bounds` are the one point of the seat, and every view in `views` stands there. `places/sushi-sumo-gardena/checks.mjs` holds the engine to it, and to walking where a place does not say so.
 
 ## pho-hue-oi: what it rests on
 
