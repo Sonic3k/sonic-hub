@@ -124,7 +124,8 @@ def decks(t, ox, oz):
         for a, b in zip(P, P[1:]):
             L = math.hypot(b[0] - a[0], b[1] - a[1]); hi, lo = max(a[2], b[2]), min(a[2], b[2])
             if L < 0.01 or hi < 0.05 or lo < -0.05: continue
-            nx, nz = -(b[1] - a[1]) / L, (b[0] - a[0]) / L; wl, wr = f[2] / 10 + 0.45, f[3] / 10 + 0.45
+            nx, nz = -(b[1] - a[1]) / L, (b[0] - a[0]) / L; A, B = int(a[3]), int(b[3])
+            wl, wr = (f[2 + s] / 10 + (0.45 if lo < 1.6 and (A >> s & B >> s & 1 or A >> 28 + s & 1) else 0.0) for s in (0, 1))   # (a rail overhangs its wall: in his way only where it is low)
             g = Polygon([(a[0] - nx * wl, a[1] - nz * wl), (b[0] - nx * wl, b[1] - nz * wl), (b[0] + nx * wr, b[1] + nz * wr), (a[0] + nx * wr, a[1] + nz * wr)])
             if lo < 0.5: foot.append(g)
             elif not (int(a[3]) & 32 and int(b[3]) & 32) or lo < HEAD: body.append(g)
@@ -158,6 +159,12 @@ def zone(row, nodes, ways, old):
             elif k[0] in (6, 7, 8): raised[0.15] += quads(k, ox, oz)
             elif k[0] == 5: apron.extend(quads(k, ox, oz))
         for k in t.get('ks', []): raised[0.12] += quads(k, ox, oz)
+        for c in t.get('w', []):                                                       # (what of a walk or a median lay on a roadway and was cut to it: drawn as high as the rest of it)
+            at = 2 + 2 * c[1]; n = (len(c) - at) >> 1; x = z = 0; pts = []
+            for q in range(n): x += c[at + 2 * q]; z += c[at + 2 * q + 1]; pts.append((ox + x / 100, oz + z / 100))
+            if n < 3: continue
+            g = Polygon(pts); g = g if g.is_valid else g.buffer(0)
+            if g.area > 1e-3: (apron if c[0] == 5 else raised[0.12] if c[0] == 3 else raised[0.15]).append(g)
         for c in t.get('c', []):
             n = (len(c) - 1) >> 1; x = z = 0; pts = []
             for q in range(n): x += c[1 + 2 * q]; z += c[2 + 2 * q]; pts.append((ox + x / 100, oz + z / 100))
