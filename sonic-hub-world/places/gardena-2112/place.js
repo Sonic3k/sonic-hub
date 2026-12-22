@@ -24,8 +24,8 @@ const light = {
 };
 
 const tour = [
-  { p: [2.98, E, 0.72], h: 218, pitch: -10, t: 0.01, cut: true, label: 'Cửa phòng' },
-  { p: [2.98, E, 0.72], h: 226, pitch: -10, t: 2.6 },
+  { p: [2.94, E, 0.62], h: 218, pitch: -10, t: 0.01, cut: true, label: 'Cửa phòng' },
+  { p: [2.94, E, 0.62], h: 226, pitch: -10, t: 2.6 },
   { p: [1.9, E, 1.0], h: 170, pitch: -12, t: 3.0, label: 'Cả phòng' },
   { p: [1.95, E, 2.15], h: 135, pitch: -20, t: 3.0, label: 'Bàn máy tính' },
   { p: [2.2, E, 1.35], h: 100, pitch: -24, t: 2.8, label: 'Đàn piano' },
