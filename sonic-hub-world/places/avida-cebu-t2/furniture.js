@@ -30,7 +30,7 @@ function wardrobe(b, m, scene) {
   const paint = (x, y, z, k) => [(k === 0 ? Math.min(WOOD.front, Math.max(0, z1 - z)) : k === 2 ? WOOD.front + 0.001 + Math.min(WOOD.side - 0.002, Math.max(0, x - x0)) : 0.02 + Math.max(0, x - x0)) / A, Math.max(0.002, y) / WOOD.h], own = { paint }, along = { uv: [1, 1], grain: 'z' };
   /* the box: its two sides to the floor, between them the plinth, a finger's breadth farther back than the sides are */
   rbox(b, m.wardrobe, x0, d0 + 0.002, z0 + 0.016, fx - 0.001, h, z1 - 0.016, 0.001, own); for (const [a, c] of [[z0, z0 + 0.0175], [z1 - 0.0175, z1]]) rbox(b, m.wardrobe, x0, 0, a, fx + 0.0002, h, c, 0.0004, own);
-  rbox(b, m.walnut, x0 + 0.02, 0, z0 + 0.0175, x1 - 0.03, d0 + 0.004, z1 - 0.0175, 0.001, along); b.solid(LEFT, 0, z0, x1, h, z1);
+  rbox(b, m.wardrobe, x0 + 0.02, 0, z0 + 0.0175, x1 - 0.029, d0 + 0.004, z1 - 0.0175, 0.001, own); b.solid(LEFT, 0, z0, x1, h, z1);
   rbox(b, m.walnut, x0 - 0.004, h, z0 - 0.021, x1 + 0.023, h + 0.034, z1 + 0.019, 0.0165, { ...along, seg: 4 });
   for (const [za, zb, ya] of [[z0 + 0.001, zm - 0.001, d2 + 0.0022], [zm + 0.001, z1 - 0.001, d2 + 0.0008]]) rbox(b, m.wardrobe, fx, ya, za, x1, h - 0.004, zb, 0.0015, own);
   for (const [ya, yb, y] of [[d0, d1 - 0.0008, 0.247], [d1 + 0.0008, d2 - 0.0008, 0.483]]) {
@@ -73,8 +73,8 @@ function suitcase(b, m) {
   /* its two narrow sides: black cloth in a frame of piping, their upper corners round (IMG_4522, IMG_4526) */
   for (const s of [-1, 1]) {
     const x = s < 0 ? C.x0 : C.x1, ya = 0.1, yb = C.h - 0.026, za = C.z0 + 0.012, zb = zf - 0.012, hy = (yb - ya) / 2, hz = (zb - za) / 2, R = 0.062;
-    soft(b, m.caseBlack, Math.min(x - s * 0.02, x + s * 0.0065), ya, za, Math.max(x - s * 0.02, x + s * 0.0065), yb, zb, { r: 0.009, step: 0.026, ny: 22, wobble: 0.0018, seed: 16 + s, uv: [0.04, 0.04], fn: (u, y, z) => { const dy = Math.abs(y) - (hy - R), dz = Math.abs(z) - (hz - R); if (dy > 0 && dz > 0) { const l = Math.hypot(dy, dz), k = Math.max(dy, dz) / l; y = Math.sign(y) * (hy - R + dy * k); z = Math.sign(z) * (hz - R + dz * k); } return [u, y, z]; } });
-    const p = []; for (const [cy, cz, a0] of [[yb - R, zb - R, 0], [yb - R, za + R, 90], [ya + R, za + R, 180], [ya + R, zb - R, 270]]) for (let k = 0; k <= 6; k++) { const a = (a0 + k * 15) * Math.PI / 180; p.push([x + s * 0.0045, cy + Math.sin(a) * (R + 0.003), cz + Math.cos(a) * (R + 0.003)]); } tube(b, m.navyPipe, p, 0.0036, { smooth: true, closed: true, seg: 150, radial: 7 });
+    soft(b, m.caseBlack, Math.min(x - s * 0.02, x + s * 0.0095), ya, za, Math.max(x - s * 0.02, x + s * 0.0095), yb, zb, { r: 0.009, step: 0.026, ny: 22, wobble: 0.0018, seed: 16 + s, uv: [0.04, 0.04], fn: (u, y, z) => { const dy = Math.abs(y) - (hy - R), dz = Math.abs(z) - (hz - R); if (dy > 0 && dz > 0) { const l = Math.hypot(dy, dz), k = Math.max(dy, dz) / l; y = Math.sign(y) * (hy - R + dy * k); z = Math.sign(z) * (hz - R + dz * k); } return [u, y, z]; } });
+    const p = []; for (const [cy, cz, a0] of [[yb - R, zb - R, 0], [yb - R, za + R, 90], [ya + R, za + R, 180], [ya + R, zb - R, 270]]) for (let k = 0; k <= 6; k++) { const a = (a0 + k * 15) * Math.PI / 180; p.push([x + s * 0.0085, cy + Math.sin(a) * (R + 0.0012), cz + Math.cos(a) * (R + 0.0012)]); } tube(b, m.navyPipe, p, 0.0036, { smooth: true, closed: true, seg: 150, radial: 7 });
   }
   /* the pouch: its upper corners round, the flap, the fold under it pulled in at its right end, the lower part, a seam across it */
   const xa = C.x0 + 0.016, xb = C.x1 - 0.018, R = 0.05, hx = (xb - xa) / 2, head = (hh, sag = 0) => (x, y, z) => { const dx = Math.abs(x) - (hx - R), dy = y - (hh - R); if (dx > 0 && dy > 0) { const L = Math.hypot(dx, dy), k = Math.max(dx, dy) / L; x = Math.sign(x) * (hx - R + dx * k); y = hh - R + dy * k; } if (sag && z > 0) z += sag * Math.sin(x * 23 + 1) * Math.cos(y * 40); return [x, y, z]; };
@@ -108,7 +108,7 @@ function suitcase(b, m) {
     cloth(b, m.prints, tail, 12, 3, { ...print, flip: true }); cloth(b, m.tagWhite, (s, t) => { const p = tail(s, t); p[1] -= 0.0007; return p; }, 12, 3); }
   /* the ribbon, the strap */
   cloth(b, m.tagRed, (s, t) => { const a = s * Math.PI; return [1.138 + s * 0.042 + 0.004 * t, T - 0.004 + Math.sin(a) * 0.03 * (1 - 0.3 * t), 0.15 + t * 0.03 + 0.008 * Math.cos(a)]; }, 14, 2); cloth(b, m.tagWhite, (s, t) => [1.136 + s * 0.036, T + 0.002 + 0.006 * Math.sin(s * 3.1), 0.176 + t * 0.012], 6, 1);
-  cloth(b, m.tagRed, (s, t) => [C.x1 + 0.004 + 0.016 * s * s + 0.004 * Math.sin(s * 5), 0.765 - s * 0.185, 0.095 - 0.02 * s + (t - 0.5) * (0.012 + 0.016 * s)], 14, 2);
+  cloth(b, m.tagRed, (s, t) => [C.x1 + 0.0145 + 0.018 * s * s + 0.004 * Math.sin(s * 5), 0.765 - s * 0.185, 0.095 - 0.02 * s + (t - 0.5) * (0.012 + 0.016 * s)], 14, 2);
 }
 
 /* the black stand in the corner by the curtain, measured in the same pictures: a board of it shut in front (a small hole by its right edge), under that an open place with two

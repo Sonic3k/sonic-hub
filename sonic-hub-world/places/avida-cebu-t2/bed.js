@@ -37,9 +37,7 @@ export function buildBed(b, m, now) {
   { const W = waves(91, 5); for (const [x, w, h] of [[1.563, 0.03, 0.016], [1.652, 0.02, 0.01], [1.758, 0.052, 0.02]]) cloth(b, m.film, (s, t) => [x + (s - 0.5) * w * (1 - 0.3 * t), 0.03 - t * h, z1 - 0.034 + 0.008 * W(s * 3 + x * 9, t * 2.5)], 8, 5, { U: 0.4, V: 0.3, cast: false }); }
   for (const x of [x0 + 0.12, (x0 + xf) / 2, xf - 0.12]) for (const z of [z1 - 0.085, z0 + 0.085]) lathe(b, m.black, [[0.001, -0.006], [0.012, -0.006], [0.013, 0], [0.012, 0.006], [0.001, 0.006]], x, 0.013, z, { seg: 14, rz: 90 });
   b.solid(x0, 0, z0, x1, BED.top, z1);
-  /* a cord of its own cotton let into the pull-out bed's front, by the laptop bag; the clear film the base came in, still on its long side: it glints along the rail
-     (IMG_4538, IMG_4539) */
-  tube(b, m.brick, [[1.202, 0.196], [1.19, 0.174], [1.172, 0.145], [1.164, 0.104], [1.168, 0.07], [1.182, 0.036]].map(([x, y]) => [x, y, pull[0](x, y) + 0.0002]), 0.0022, { smooth: true, radial: 6, cast: false });
+  /* the clear film the base came in, still on its long side: it glints along the rail (IMG_4538, IMG_4539) */
   const W1 = waves(31, 6), W2 = waves(47, 6); cloth(b, m.film, (s, t) => { const x = x0 + 0.01 + s * (x1 - x0 - 0.02), a = Math.min(1, t / 0.45) * Math.PI / 2, n = 0.0022 + 0.0016 * (W1(x * 5, t * 1.5) + W2(x * 13, t * 3)), r = 0.02 + n; return t < 0.45 ? [x, B - 0.02 + Math.cos(a) * r, z1 - 0.02 + Math.sin(a) * r] : [x, B - 0.02 - (t - 0.45) / 0.55 * 0.062, z1 + n]; }, 150, 9, { U: 7, V: 0.5, cast: false });
 
   if (now.laptopBag) laptopBag(b, m);

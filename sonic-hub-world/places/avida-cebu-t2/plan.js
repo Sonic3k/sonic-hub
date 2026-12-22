@@ -76,7 +76,7 @@ export const TV = { x: 3.073, z: 1.37, y: 1.124, w: 0.77, h: 0.434, turn: 1.38, 
 export const TABLE = { x0: 2.592, x1: 3.192, z0: 2.661, z1: 3.589, h: 0.768, sag: 0.236 };
 export const FOLD = { x: 2.198, z: 3.089, h: 95 };
 export const MONO = { x: 2.919, z: 2.704, h: 190.7 };
-export const CHAIR = { x: 1.2, z: 3.133, h: 209.8 };
+export const CHAIR = { x: 1.209, z: 3.129, h: 209.6 };
 export const BIN = [2.988, 2.995];
 
 /* where the walker may stand (short of the door, which stands ajar at night: the way out is the bright dot on it) */

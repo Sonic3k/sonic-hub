@@ -161,12 +161,12 @@ def sides():
 WAYS = [((2.050, SIDE + LZ), (2.050, .224, 2.0900)), ((2.150, SIDE + LZ), (2.112, .212, 2.0985)), ((2.250, SIDE + LZ), (2.068, .172, 2.0885)), ((HEAD + LX, SIDE + LZ), (2.137, .094, 2.0775)), ((HEAD + LX, 2.316), (2.0985, .152, 2.047)), ((HEAD + LX, 2.246), (2.138, .187, 2.014)), ((HEAD + LX, 2.165), (2.093, .212, 1.984)), ((HEAD + LX, 2.050), (2.0915, .2225, 1.930))]
 
 
-def folded(q, K=4):
-    """that corner of the sheet q in points K times as close, laid in its folds as the pictures have them, its other two edges the sheet's own → (the piece, from which column and row of the sheet on it is)"""
+def folded(q, K=4, peak=.0035):
+    """that corner of the sheet q in points K times as close, laid in its folds as the pictures have them, its other two edges the sheet's own (`peak`: how far it stands up where the folds meet) → (the piece, from which column and row of the sheet on it is)"""
     from scipy.ndimage import map_coordinates
     from scipy.interpolate import PchipInterpolator
     nv, nu = q.shape[0] - 1, q.shape[1] - 1; C = np.array([BED['x1'], BED['z1']]); X1, Z1 = HEAD + LX, SIDE + LZ; I0, J0 = int(round((C[0] - .10 - HEAD) / H)), int(round((C[1] - .10 - SIDE) / H)); u, v = np.meshgrid(I0 + np.arange(K * (nu - I0) + 1) / K, J0 + np.arange(K * (nv - J0) + 1) / K)
-    S = np.stack([map_coordinates(q[..., k], [v, u], order=1, mode='nearest') for k in range(3)], -1); top = np.array([C[0] + .0025, BED['top'] + .0035, C[1] + .0025]); X, Z = HEAD + u * H - C[0], SIDE + v * H - C[1]; a, b = X1 - C[0], Z1 - C[1]
+    S = np.stack([map_coordinates(q[..., k], [v, u], order=1, mode='nearest') for k in range(3)], -1); top = np.array([C[0] + .0025, BED['top'] + peak, C[1] + .0025]); X, Z = HEAD + u * H - C[0], SIDE + v * H - C[1]; a, b = X1 - C[0], Z1 - C[1]
     along = lambda x, z: np.where(z / b >= x / a, C[0] + x - WAYS[0][0][0], (X1 - WAYS[0][0][0]) + b - z); s = np.array([along(np.array(p[0] - C[0]), np.array(p[1] - C[1])) for p, _ in WAYS], float); T = np.array([t for _, t in WAYS]); fine = np.linspace(0, s[-1], 900); hem = np.stack([PchipInterpolator(s, T[:, k])(fine) for k in range(3)], -1)
     hem = np.stack([np.interp(fine, fine, cv2.GaussianBlur(hem[:, k:k + 1].astype(np.float32), (0, 0), 7)[:, 0]) for k in range(3)], -1); hem[:3], hem[-3:] = T[0], T[-1]
     g = np.maximum(np.maximum(X / a, Z / b), 1e-6); t = along(X / g, Z / g); inside = (g > 1e-5) & (np.maximum(X / a, Z / b) > 0) & (t >= 0) & (t <= s[-1]); at = lambda t_, g_: top + g_[..., None] * (np.stack([np.interp(t_, fine, hem[:, k]) for k in range(3)], -1) - top)
@@ -175,7 +175,7 @@ def folded(q, K=4):
     for t0, (cx, cz) in ((0., (WAYS[0][0][0] - C[0], b)), (s[-1], (a, WAYS[-1][0][1] - C[1]))):
         gg = np.linspace(0, 1, 60); e = at(np.full(60, t0), gg) - np.stack([map_coordinates(q[..., k], [(C[1] + cz * gg - SIDE) / H, (C[0] + cx * gg - HEAD) / H], order=1, mode='nearest') for k in range(3)], -1); r = (X * cx + Z * cz) / (cx * cx + cz * cz); off = np.hypot(X - cx * r, Z - cz * r); w = np.exp(-(off / .028) ** 2) * np.clip((r + .12) / .12, 0, 1)
         edge = np.clip(np.minimum(u - I0, v - J0) * H / .03, 0, 1); P = P + np.where(inside[..., None], 0, np.stack([np.interp(np.clip(r, 0, 1), gg, e[:, k]) for k in range(3)], -1) * (w * edge)[..., None])
-    G = lambda m, s_: cv2.GaussianBlur(m.astype(np.float32), (0, 0), s_, borderType=cv2.BORDER_REPLICATE); keep = np.clip(np.minimum(u - I0, v - J0) * 1.0, 0, 1)[..., None]; P = P * (1 - keep) + np.dstack([G(P[..., k], 1.3) for k in range(3)]) * keep
+    G = lambda m, s_: cv2.GaussianBlur(m.astype(np.float32), (0, 0), s_, borderType=cv2.BORDER_REPLICATE); keep = np.clip(np.minimum(u - I0, v - J0) * 1.0, 0, 1)[..., None]; P = P * (1 - keep) + np.dstack([G(P[..., k], 1.7) for k in range(3)]) * keep
     return P, I0, J0
 
 
@@ -191,7 +191,7 @@ def pack():
     soft = cv2.GaussianBlur(t.astype(np.float32), (0, 0), .0075 / px); rest = (t - soft * .85) * 1.25; gy, gx = np.gradient(rest, px); n = np.stack([-gx, gy, np.ones_like(gx)], -1); n /= np.linalg.norm(n, axis=2, keepdims=True)
     cv2.imwrite(os.path.join(Pk.OUT, 'made.webp'), np.clip(np.round((n * .5 + .5) * 255), 0, 255).astype(np.uint8)[..., ::-1], [cv2.IMWRITE_WEBP_QUALITY, 86])
     jj, ii = np.mgrid[0:q.shape[0], 0:q.shape[1]]; u, v = ii * H / px, jj * H / px; add = cv2.remap(soft, (u - .5).astype(np.float32), (v - .5).astype(np.float32), cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE) * .85; nn = np.cross(np.gradient(q, axis=0), np.gradient(q, axis=1)); nn /= np.linalg.norm(nn, axis=2, keepdims=True) + 1e-12
-    q = q + nn * add[..., None]; mid = BED['z0'] + BED['z1']; other = q[::-1].copy(); other[..., 2] = mid - other[..., 2]; foot, I0, J0 = folded(q); far, _, _ = folded(other); far = far[::-1].copy(); far[..., 2] = mid - far[..., 2]; nv = q.shape[0] - 1          # (the corner on the window's side falls as that one does: of it IMG_4521 and IMG_4522 have no more than the tip)
+    q = q + nn * add[..., None]; mid = BED['z0'] + BED['z1']; other = q[::-1].copy(); other[..., 2] = mid - other[..., 2]; foot, I0, J0 = folded(q); far, _, _ = folded(other, peak=-.007); far = far[::-1].copy(); far[..., 2] = mid - far[..., 2]; nv = q.shape[0] - 1          # (the corner on the window's side falls as that one does: of it IMG_4521 and IMG_4522 have no more than the tip)
     q[J0 + 1:, I0 + 1:] = np.nan; q[:nv - J0, I0 + 1:] = np.nan; Pk.put('over', q); Pk.head['over']['hem'] = int(round(TUCKS / H))
     for name, p, j in (('foot', foot, J0), ('foot_far', far, 0)): Pk.put(name, p); Pk.head[name].update(at0=[I0, j], fine=4)
     for name in ('stacks', 'pair'):

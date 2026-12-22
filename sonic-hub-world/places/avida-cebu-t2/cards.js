@@ -33,7 +33,7 @@ const DESK = {
     p('Tivi hôm đó được kéo ra khỏi tường thêm vài phân.', 'small')],
 };
 const BED_ = {
-  'toi-dau': [p('Giường trải sẵn đón khách: ga xanh phủ kín, thả xuống quanh chân giường, hai gối cùng màu, hai khăn tắm màu kem gấp đặt trước gối. Giường 1,37 × 1,9 m, đầu quay về tường trái, không có thành giường.'),
+  'toi-dau': [p('Giường trải sẵn đón khách: ga xanh phủ kín, thả xuống quanh chân giường, bốn gối cùng màu chồng hai lớp, trước gối là hai khăn tắm trắng ngà, một chiếc gấp ba, một chiếc cuộn tròn. Giường 1,37 × 1,9 m, đầu quay về tường trái, không có thành giường.'),
     p('Theo ba tấm ảnh tối 19/11/2020. Nếp gấp còn hằn trên ga đọc từ chính tấm ảnh chụp dọc mặt giường.', 'small')],
   'ngay-dau': [p('Giường đệm 1,37 × 1,9 m, đầu quay về tường trái, không có thành giường: đệm trên bệ bọc vải kem chần ô, bên dưới có giường kéo; ga và vỏ gối xanh nhạt. Ở khe giữa giường và tủ quần áo có chiếc ghế gấp đen thứ hai gập lại, dựng tựa vào hông tủ. Giữa giường và cửa sổ là cái kệ gỗ hai ngăn chèn chéo cạnh cột và vali xanh đen của anh; cặp laptop đen dựng dưới sàn, trước giường.'),
     p('Ga trên bị hất về phía cửa sổ, phồng lên cạnh gối rồi dồn thành một dải dọc giường, khăn gấp để ở mép giường, như trưa 22/11/2020. Ga, gối, khăn, rèm và quần áo phơi là vải thả rơi bằng mô phỏng theo dáng trong ảnh; nếp nhăn trên mặt ga và ở phía chân giường đọc từ chính ánh sáng trong ba tấm ảnh hôm đó.', 'small')],
@@ -43,7 +43,7 @@ const BED_ = {
     p('Mấy tấm 4/3 chụp sát nên chỗ đặt áo và hộp trên giường, cả đầu giường bên gối, là đoán.', 'small')],
 };
 const KITCHEN_ = {
-  'toi-dau': [p('Bếp chữ L tủ trắng mặt đen ở cuối phòng, tối mới tới chưa có gì: chậu rửa ở góc, giá úp bát xanh, hộp dao và thớt xanh lá, ấm đun và nồi cơm điện, tủ lạnh nhỏ hai cửa, lò vi sóng trên kệ hở. Tấm bàn gập màu đen ở đầu bàn bếp còn buông xuống.'),
+  'toi-dau': [p('Bếp chữ L tủ trắng mặt đen ở cuối phòng, tối mới tới chưa có gì: chậu rửa ở góc, giá úp bát xanh, hộp dao và thớt xanh lá, ấm đun và nồi cơm điện, tủ lạnh nhỏ hai cửa, lò vi sóng trên kệ hở. Bếp từ để riêng ở đầu quầy sát tủ quần áo, dây quấn lại trên mặt kính. Tấm bàn gập màu đen ở đầu quầy còn buông xuống.'),
     p('Theo ảnh 18:59 tối 19/11/2020 chụp ngược từ cửa sổ về phía cửa, cửa ra vẫn còn hé.', 'small')],
   'ngay-dau': [p('Bếp chữ L tủ trắng mặt đen ở cuối phòng: chậu rửa ở góc, giá úp bát xanh, hộp dao và thớt xanh lá, ấm đun và nồi cơm điện, bếp từ dưới máy hút mùi; tủ lạnh nhỏ hai cửa màu xám đậm, lò vi sóng trên kệ hở phía trên. Tấm bàn gập màu đen ở đầu bàn bếp: ban ngày dựng lên thành bàn như trưa 22/11/2020, buổi tối buông xuống như tối anh mới đến.'),
     p('Cạnh chậu rửa là bữa trưa mua về ngày 23/11: hộp xốp cơm trứng, ly canh. Ly sinh tố xoài là tối thứ bảy 21/11.', 'small')],

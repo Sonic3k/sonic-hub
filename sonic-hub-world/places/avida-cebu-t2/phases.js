@@ -19,7 +19,7 @@ export const PHASE = {
   /* (the chair of silver tubes stands before the bed, its back to it; the other folding chair open by the right wall beyond the table, and against its seat his suitcase, just set down; the
      leaf of the counter hanging; the door behind him still ajar; the lamp over the bed not lit, the air conditioner's plug out of its socket; nothing yet on the black stand) */
   'toi-dau': {
-    ...days, tableOff: [0.004, -0.013, -0.6], mono: { x: 2.888, z: 2.811, h: 174.4 }, fold: { x: 2.87, z: 3.791, h: 269.6 }, chair: { x: 0.938, z: 2.389, h: 186.8 }, bin: [2.81, 3.05], pack: { x: 2.762, z: 2.2, h: 15.4, straps: true }, case: { x: 2.952, z: 4.322, h: -79.4 },
+    ...days, tableOff: [0.004, -0.013, -0.6], mono: { x: 2.888, z: 2.811, h: 174.4 }, fold: { x: 2.87, z: 3.791, h: 269.6 }, chair: { x: 0.929, z: 2.368, h: 187 }, bin: [2.81, 3.05], pack: { x: 2.762, z: 2.2, h: 15.4, straps: true }, case: { x: 2.952, z: 4.322, h: -79.4 },
     desk: 'bare', table: 'bare', food: null, basket: false, leaf: false, ajar: true, lamp: false, plugged: false, stand: false, laptopBag: false, bed: 'made', hob: { x: 0.303, z: 3.428, h: 4.3 },
   },
   'ngay-dau': days,

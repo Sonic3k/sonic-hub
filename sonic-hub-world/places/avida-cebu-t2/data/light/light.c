@@ -105,7 +105,7 @@ static inline void skyAt(const Room *R, int k, v3 d, float *c) {
   for (int k = 0; k < R->nbulb; k++) for (int i = 0; i < nb; i++) { \
     const float *B = R->bulb + k * 5; v3 q = { B[0] + (rf(&s) - .5f) * .036f, B[1] + (rf(&s) - .5f) * .06f, B[2] + (rf(&s) - .5f) * .036f }; v3 dv = sub(q, p); float r2 = dot(dv, dv); v3 w = mul(dv, 1.f / sqrtf(r2)); if (!FACES(w)) continue; \
     if (B[3] > 0) { float dx = p.x - q.x, dy = p.y - q.y, dz = p.z - q.z, ox = q.x - B[0], oz = q.z - B[2], A = dx * dx + dz * dz, Bq = ox * dx + oz * dz, Cq = ox * ox + oz * oz - B[3] * B[3], D = Bq * Bq - A * Cq; float tt = A > 1e-12f ? (-Bq + sqrtf(fmaxf(D, 0))) / A : 9.f; if (tt < 1 && q.y + dy * tt > B[4]) continue; if (dy > 0) continue; } \
-    if (blocked(R->room, p, q) || blocked(R->leaf[1], p, q) || (R->wash && blocked(R->wash, p, q))) continue; float g = R->bulbL / nb / fmaxf(r2, .0009f); static const float c[3] = { 1, 1, 1 }; { const int L = 2; const float K = g; __VA_ARGS__ } }
+    if (blocked(R->room, p, q) || blocked(R->leaf[1], p, q) || (R->wash && blocked(R->wash, p, q))) continue; float g = R->bulbL / nb / fmaxf(r2, .0009f); if (B[3] <= 0) { float t = -w.y; t = t < 0 ? 0 : t > .85f ? 1 : t / .85f; g *= 1 - .93f * t * t * (3 - 2 * t); }          /* (such a bulb shines forwards: round the bare one the ceiling is no brighter than elsewhere, IMG_4824) */ static const float c[3] = { 1, 1, 1 }; { const int L = 2; const float K = g; __VA_ARGS__ } }
 
 /* which shining triangles a point asks: each layer's own share, chosen by how large and bright they are */
 static int choose(const Room *R, uint32_t *s, const int *per, int32_t *pick, float *pw) {

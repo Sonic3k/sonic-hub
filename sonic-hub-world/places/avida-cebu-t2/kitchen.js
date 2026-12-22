@@ -38,10 +38,9 @@ export const LEAF = { x0: K.retX + 0.022, x1: K.retX + 0.56, y: K.top - 0.01, z0
 export function buildLeaf(b, up) {
   const wood = M.plain('#242523', 0.42), steel = M.plain('#c9cbcc', 0.28, 0.9), rx = K.retX, fx = rx - 0.012, { y, z0, z1, x1: far } = LEAF, z = (z0 + z1) / 2;
   if (!up) {                                                                               // (hanging, it is in nobody's way: a hand's breadth off the counter)
-    const black = M.plain('#17191d', 0.42), pale = M.plain('#efece4', 0.45), slot = M.plain('#1c1a18', 0.8), scuff = M.plain('#54534f', 0.8), face = rx + 0.0463;
+    const black = M.plain('#17191d', 0.42), scuff = M.plain('#54534f', 0.8), face = rx + 0.0463;
     rbox(b, black, rx + 0.003, 0.199, z0, rx + 0.046, 0.808, z1, 0.004);
-    /* the two white hinge blocks it hangs from, under the worktop's edge, a slot in each; the scratches on it, most of them running one way (IMG_4521, IMG_4527) */
-    for (const q of [3.71, 3.358]) { rbox(b, pale, rx - 0.02, 0.804, q - 0.017, rx + 0.013, 0.8225, q + 0.017, 0.002); b.box(slot, rx + 0.0125, 0.8145, q - 0.0085, rx + 0.0134, 0.8205, q + 0.0085, { cast: false }); }
+    /* the scratches on it, most of them running one way (IMG_4521, IMG_4527) */
     for (const [a, h, c, k, r] of [[3.655, 0.585, 3.612, 0.628, 0.0007], [3.6, 0.6, 3.578, 0.618, 0.0011], [3.607, 0.607, 3.59, 0.622, 0.0009], [3.572, 0.588, 3.56, 0.6, 0.0008], [3.628, 0.497, 3.6, 0.511, 0.0017], [3.618, 0.488, 3.606, 0.495, 0.0014], [3.664, 0.478, 3.655, 0.486, 0.0012], [3.628, 0.452, 3.605, 0.466, 0.0008], [3.635, 0.628, 3.627, 0.638, 0.0007], [3.618, 0.783, 3.616, 0.785, 0.0016], [3.43, 0.667, 3.4285, 0.669, 0.0014]]) tube(b, scuff, [[face - 0.0002, h, a], [face - 0.0002, k, c]], r * 0.8, { seg: 1, radial: 5, flat: 1, cast: false });
     return;
   }
@@ -111,7 +110,7 @@ export function buildKitchen(b, prints, now) {
   rbox(b, m.kickPale, fx - 0.018, 0.002, K.panel + 0.002, fx - 0.004, ck - 0.001, cz - 0.002, 0.001);          // (this one paler than the other two: IMG_4523)
   rbox(b, m.white, fx - dt, 0.002, rz + 0.002, fx, ty, K.panel - 0.001, 0.0015);
   for (const s of [-0.041, 0.041]) bar([fx, 0.631, zs + s], [fx, 0.785, zs + s], [0.032, 0, 0]);
-  for (const z of [K.leaf[0] + 0.04, K.leaf[1] - 0.04]) { rbox(b, m.steel, rx - 0.012, top - 0.062, z - 0.018, rx + 0.012, top - 0.04, z + 0.018, 0.002); }
+  for (const q of [3.71, 3.358]) { rbox(b, m.edge, rx - 0.02, 0.804, q - 0.017, rx + 0.013, 0.8225, q + 0.017, 0.002); b.box(m.pan, rx + 0.0125, 0.8145, q - 0.0085, rx + 0.0134, 0.8205, q + 0.0085, { cast: false }); }          // (the two white blocks the leaf hangs from, under the worktop's edge, a slot in each: IMG_4521, IMG_4527)
 
   /* the top: on the straight runs polished black with the pale board under it; on the slant matt and pebbled, with a thick
      round nose; a hole for the sink; the aluminium strip along the walls */

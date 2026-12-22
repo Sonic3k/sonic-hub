@@ -62,7 +62,7 @@ export function linenMats(C, m, { creaseTex, rumpleTex, heapTex, madeTex, caseTe
   map.repeat.set((C.crease[1] - C.crease[0]) / 0.6, (C.crease[3] - C.crease[2]) / 0.6); creaseTex.anisotropy = rumpleTex.anisotropy = map.anisotropy; rumpleTex.wrapS = rumpleTex.wrapT = THREE.RepeatWrapping;
   const crease = std({ map, normalMap: creaseTex, roughness: 0.66, side: both }); crease.userData.shine = 3; let over = null, cased = null;
   if (madeTex) { const t = m.sheet.map.clone(); t.repeat.set(OVER[0] / 0.6, OVER[1] / 0.6); madeTex.anisotropy = map.anisotropy; over = std({ map: t, normalMap: madeTex, roughness: 0.7, side: both }); over.userData.shine = 0.8; }
-  if (caseTex) { const t = m.sheet.map.clone(); t.repeat.set(0.7 / 0.6, 0.48 / 0.6); caseTex.anisotropy = map.anisotropy; cased = std({ map: t, normalMap: caseTex, roughness: 0.7, side: both }); cased.userData.shine = 0.6; }
+  if (caseTex) { const t = m.sheet.map.clone(); t.repeat.set(0.7 / 0.6, 0.48 / 0.6); caseTex.anisotropy = map.anisotropy; cased = std({ map: t, normalMap: caseTex, normalScale: new THREE.Vector2(1.35, 1.35), roughness: 0.7, side: both }); cased.userData.shine = 0.6; }
   if (!heapTex) return { crease, cased, over };
   const slept = m.sheet.clone(); slept.userData.day = [1.02, 0.94, 0.9]; slept.normalMap = rumpleTex; slept.normalScale.set(0.26, 0.26);
   const crumpled = std({ map: heapTex, roughness: 0.72, side: both }), [, , tw, th] = C.seen.towel, [sw, sh] = C.seen.size, pressed = {}, loops = m.terry.normalMap.clone(); crumpled.userData.shine = 0.3; crumpled.userData.fade = [0.332, 0.509, 0.76]; loops.repeat.set(10 * sw / tw, 7 * sh / th); loops.needsUpdate = true;

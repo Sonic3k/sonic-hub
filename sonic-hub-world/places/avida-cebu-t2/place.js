@@ -125,15 +125,15 @@ export default {
     };
     /* a camera that has the bright window large in its picture darkens the room (IMG_4537 beside IMG_4538 and IMG_4539, one minute, one room): how much of
        the picture the window takes, how far the room goes down for it, and how far it comes up when the window is not in the picture at all (IMG_4532); slowly, or at once where the eye has jumped */
-    const GLARE = [0.62, 0.24], DIM = { sang: 0.56, chieu: 0.7, toi: 1 }, LIFT = { sang: 1.42, chieu: 1.36, toi: 1 }, was = { p: new THREE.Vector3(1e3, 0, 0), d: new THREE.Vector3(), k: 1 }, to = new THREE.Vector3(), dir_ = new THREE.Vector3();
+    const GLARE = [0.62, 0.24], DIM = { sang: 0.56, chieu: 0.7, toi: 1 }, LIFT = { sang: 1.85, chieu: 1.5, toi: 1 }, was = { p: new THREE.Vector3(1e3, 0, 0), d: new THREE.Vector3(), k: 1 }, to = new THREE.Vector3(), dir_ = new THREE.Vector3();
     const expose = (dt, cam) => {
       cam.getWorldDirection(dir_); let k = 1;
       if (lit.on && !scene.userData.look) {
         to.set((WIN.x0 + WIN.x1) / 2, (WIN.y0 + WIN.y1) / 2, 0).sub(cam.position); const d2 = Math.max(0.35, to.lengthSq()), v = Math.tan(cam.fov * Math.PI / 360), share = (WIN.x1 - WIN.x0) * (WIN.y1 - WIN.y0) * Math.max(0, cam.position.z) / Math.pow(d2, 1.5) / (4 * v * v * cam.aspect), off = to.normalize().dot(dir_);
         /* (at night a lamp in the picture does it: the round one the evening he came — IMG_4523, towards it, beside IMG_4526, away from it, a minute apart — else the six bulbs of the other, close to: IMG_4824 beside IMG_2815) */
         if (hour === 'toi' && !now.lamp) { to.set(FLUSH[0], H - 0.1, FLUSH[1]).sub(cam.position).normalize(); k = 1 + (GLARE[0] - 1) * THREE.MathUtils.smoothstep(to.dot(dir_), 0.45, 0.86); }
-        else if (hour === 'toi') { to.set(LAMP[0], H - 0.3, LAMP[1]).sub(cam.position); const near = 0.35 / to.lengthSq(); k = 1 + (GLARE[1] - 1) * THREE.MathUtils.smoothstep(near, 0.03, 0.22) * THREE.MathUtils.smoothstep(to.normalize().dot(dir_), 0.5, 0.9); }
-        else k = 1 + ((DIM[hour] ?? 1) - 1) * THREE.MathUtils.smoothstep(share, 0.085, 0.17) * THREE.MathUtils.smoothstep(off, 0.72, 0.93) + ((LIFT[hour] ?? 1) - 1) * (1 - THREE.MathUtils.smoothstep(off, 0.05, 0.75));
+        else if (hour === 'toi') { to.set(LAMP[0], H - 0.3, LAMP[1]).sub(cam.position); const near = 0.35 / to.lengthSq(); k = 1 + (GLARE[1] - 1) * THREE.MathUtils.smoothstep(near, 0.03, 0.17) * THREE.MathUtils.smoothstep(to.normalize().dot(dir_), 0.5, 0.9); }
+        else k = 1 + ((DIM[hour] ?? 1) - 1) * THREE.MathUtils.smoothstep(share, 0.085, 0.17) * THREE.MathUtils.smoothstep(off, 0.72, 0.93) + ((LIFT[hour] ?? 1) - 1) * (1 - THREE.MathUtils.smoothstep(off, 0.25, 0.92));
       }
       const jump = was.p.distanceToSquared(cam.position) > 0.2 || was.d.dot(dir_) < 0.9; was.k = jump ? k : was.k + (k - was.k) * (1 - Math.exp(-dt * 2.4)); was.p.copy(cam.position); was.d.copy(dir_); renderer.toneMappingExposure = light.hours[hour].exposure * was.k;
     };

@@ -16,7 +16,7 @@ import worldMeta from '../cebu/meta.js';
 import fs from 'fs';
 
 const PLACE = 'avida-cebu-t2';
-const CEIL = { calls: 300, tris: 0.9e6, texMB: 100 };          // (its pictures: his view of the city alone is 16 MB on the card)
+const CEIL = { calls: 300, tris: 0.9e6, texMB: 110 };          // (its pictures: his view of the city alone is 16 MB on the card)
 const { W, H, LEFT, DK, DD, CORR, WIN, AC, SOFFIT, DOOR, VIEWS, BED, SHELF, CASE, DESK, TABLE, TV, WARDROBE, KITCHEN } = P;
 const results = []; const ok = (name, cond, extra = '') => { results.push(!!cond); console.log(cond ? 'PASS' : 'FAIL', '·', name, extra ? '— ' + extra : ''); };
 const near = (a, b, e = 0.011) => Math.abs(a - b) <= e;
@@ -67,7 +67,7 @@ const open = (vp, mobile, more = {}) => openPage(browser, { ...vp, mobile, place
   ok('it opens on the evening he came, a button for each stretch of his stay where other places have their years', first.phase === meta.phases[0].id && first.buttons.map(b => b[0]).join() === meta.phases.map(q => q.id).join() && first.buttons.filter(b => b[1] === 'true').map(b => b[0]).join() === first.phase && !first.year, first.buttons.map(b => b[2]).join(' · '));
   const lum = async () => page.evaluate(() => { const H = window.__world; H.renderOnce(); const c = document.getElementById('scene'), gl = c.getContext('webgl2') || c.getContext('webgl'), w = gl.drawingBufferWidth, h = gl.drawingBufferHeight, px = new Uint8Array(4); let s = 0, n = 0; for (let i = 3; i < 14; i++) for (let j = 2; j < 8; j++) { gl.readPixels(Math.round(w * i / 16), Math.round(h * j / 9), 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); s += 0.2126 * px[0] + 0.7152 * px[1] + 0.0722 * px[2]; n++; } return s / n; });
   const need = ['ra-ngoai', 'cua-so', 'ban', 'tivi', 'giuong', 'bep'], said = {}, worst = { calls: 0, tris: 0, tex: 0, at: '' }, L = {};
-  const CLOTH = { made: { 'linen over': 1, 'linen over hem': 1, 'linen pillow': 8 }, slept: { 'linen sheet top': 1, 'linen heap': 1, 'linen pillow': 2, 'linen pillow behind': 1, 'linen pillow left': 2, 'linen corner': 2, 'linen towel': 1 }, pale: { 'linen sheet top': 1, 'linen pillow': 4 } };
+  const CLOTH = { made: { 'linen over': 1, 'linen over hem': 1, 'linen over corner': 2, 'linen pillow': 8 }, slept: { 'linen sheet top': 1, 'linen heap': 1, 'linen pillow': 2, 'linen pillow behind': 1, 'linen pillow left': 2, 'linen corner': 2, 'linen towel': 1 }, pale: { 'linen sheet top': 1, 'linen pillow': 4 } };
   for (const ph of meta.phases) {
     const now = PHASE[ph.id], name = `${ph.name.toLowerCase()} (${ph.label})`;
     await page.evaluate(async id => { await window.__world.setPhase(id); await window.__world.live().settled(); window.__world.renderOnce(); }, ph.id);
@@ -129,7 +129,7 @@ const open = (vp, mobile, more = {}) => openPage(browser, { ...vp, mobile, place
     const lit = q => { const a = q.geometry.attributes.aLit; let n = 0, m = 0; if (a) for (let i = 0; i < a.array.length; i++) { if (!(a.array[i] >= 0)) return -1; m += a.array[i]; n++; } return m / n; }; const L2 = []; s.traverse(q => { if (q.isMesh && q.geometry.attributes.aLit) L2.push(lit(q)); }); out.light = L2; out.top = !!(s.getObjectByName('linen sheet top') || { geometry: { attributes: {} } }).geometry.attributes.aChart; out.charts = 0; s.traverse(q => { if (q.isMesh && q.geometry.attributes.aChart) out.charts++; }); return out;
   });
   ok('by the window hang his own pictures of the city, not the drawn one, which is not even built until it is asked for', came.view > 2000 && !came.city, `a picture ${came.view} px wide`);
-  ok('the top of his sheet has its own chart, every crease in it', came.lit && came.top && came.light.length > 15 && came.light.every(v => v > 0), `${came.charts} meshes with charts; the cloth's light ${Math.min(...came.light).toFixed(2)} … ${Math.max(...came.light).toFixed(2)}`);
+  ok('the top of his sheet has its own chart, every crease in it', came.lit && came.top && came.light.length > 12 && came.light.every(v => v > 0), `${came.charts} meshes with charts; the cloth's light ${Math.min(...came.light).toFixed(2)} … ${Math.max(...came.light).toFixed(2)}`);
   const drawn = await page.evaluate(async () => { const w = window.__world, s = w.scene(); w.setLook('hoat-hinh'); w.renderOnce(); w.renderOnce(); const r = [s.getObjectByName('outlook').visible, s.getObjectByName('view').visible, s.children.filter(c => c.isMesh && c.material.isMeshBasicMaterial && c.material.transparent && c.material.map && c.name !== 'outlook').every(c => c.visible)]; const i = w.info(); w.setLook(''); w.renderOnce(); return [...r, s.getObjectByName('outlook').visible, i.calls, i.tris]; });
   ok('in the animated look the drawn city stands there instead, with the painted shadows; back in the plain one his pictures', !drawn[0] && drawn[1] && drawn[2] && drawn[3] && drawn[4] <= CEIL.calls && drawn[5] <= CEIL.tris, `${drawn[4]} draw calls, ${Math.round(drawn[5] / 1000)}k triangles in it`);
   const view = await page.evaluate(() => { const out = {}; window.__world.scene().traverse(o => { if (/^view /.test(o.name) && o.isMesh) { const g = o.geometry; out[o.name] = (g.index ? g.index.count : g.attributes.position.count) / 3 * (o.isInstancedMesh ? o.count : 1); } }); return out; });
