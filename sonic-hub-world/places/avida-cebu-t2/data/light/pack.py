@@ -70,19 +70,21 @@ def grow(im, ok):
     _, ix = nd.distance_transform_edt(~ok, return_indices=True); return im[tuple(ix)]
 
 
-SEEN = {}
+SEEN, BROAD = {}, 14
 def cotton(what, e, tint=(1, 1, 1), cloth=(.332, .509, .760)):
     """../../world/heap.webp, the own picture of the crumpled top sheet and of the pillow behind it: what the photographs show on them (../cloth/heap.py: `seen`) made light again as it was before the telephone drew it (lit.js: FILM), and
-    divided by the light that falls there in the morning, e, point by point. What is left is the cotton with all of its folds, the finer ones than its points can carry; of what is broad in it, which is as
-    much the light worked out wrongly as the cloth, a part. `cloth`: the cotton's own colour (cloths.js); `tint`: how far the photographs have this piece from it"""
+    divided by the light that falls there in the morning, e, point by point. What is left is the cotton with the folds that are finer than its points can carry, and that goes into the picture; what is broad in it is
+    light, worked out wrongly where the folds are not quite as they were: given back, as how much more of it comes to each point in the morning than e says. `cloth`: the cotton's own colour (cloths.js); `tint`: how far the photographs have this piece from it"""
     f = np.load(os.path.join(B, '..', '..', 'cloth', 'build', 'heap.npz')); y = np.clip(f[what + '_seen'][..., ::-1].astype(np.float64), 1e-5, .97); n = int(f['back']); h, w = y.shape[:2]; x = y / (1 - .8 * y); c = x / (2.25 * (np.maximum(lum(x), 1e-9) / 2.25) ** (.3 / 1.3))[..., None]
-    E = cv2.remap((e * np.array(burn()['sang']['lamps']['sang'], np.float32)).astype(np.float32), *[q.astype(np.float32) for q in np.meshgrid((np.arange(w) + .5) / w * (e.shape[1] - 1), (np.arange(h) + .5) / h * (e.shape[0] - 1))], cv2.INTER_LINEAR); E = np.maximum(E, .15 * np.median(lum(E[n:]))); a = c / E; a /= np.median(a[n:-4].reshape(-1, 3), axis=0) * np.array(tint); C = np.array(cloth); soft_ = lambda q, s: cv2.GaussianBlur(q, (0, 0), s, borderType=cv2.BORDER_REPLICATE)
-    r = np.log(np.maximum(lum(a), 1e-3)); lo = soft_(r, 24); r = .7 * lo + 1.2 * (r - lo); t = np.clip((cv2.resize(soft_(f[what + '_square'], 1.), (w, h), interpolation=cv2.INTER_LINEAR) - .1) / .28, 0, 1); r *= .3 + .7 * t * t * (3 - 2 * t)          # (what the telephone saw edge on is drawn out there: from elsewhere little is to be made of it)
-    r *= np.clip((np.arange(h) - n * .4) / (n * .6), 0, 1)[:, None]; r = np.clip(r, np.log(.14), np.log(1.9)); r = np.where(r > np.log(1.2), np.log(1.2) + .5 * (r - np.log(1.2)), r); k = np.clip(a / np.maximum(lum(a), 1e-3)[..., None], .5, 2) ** .7; k = np.clip(k, .78, 1.25)
-    q = np.clip(C * np.exp(r)[..., None] * k, 0, .96); q = np.where(q <= .0031308, q * 12.92, 1.055 * np.maximum(q, 1e-9) ** (1 / 2.4) - .055); SEEN[what] = q; print('  ', what, w, '×', h, 'from', np.exp(np.percentile(r, [2, 50, 98])).round(2), 'of its cotton')
-    if len(SEEN) < 2: return
-    a, b = SEEN['heap'], SEEN['pillow']; im = np.empty((a.shape[0] + 4 + b.shape[0], max(a.shape[1], b.shape[1]), 3)); im[:] = b.mean((0, 1)); im[:a.shape[0]] = a; im[a.shape[0]:a.shape[0] + 2] = a[-1]; im[a.shape[0] + 2:, :b.shape[1]] = np.concatenate([b[:1]] * 2 + [b]); im[a.shape[0] + 4:, b.shape[1]:b.shape[1] + 4] = b[:, -1:]
-    f = os.path.join(OUT, 'heap.webp'); Image.fromarray(np.round(im * 255).astype(np.uint8)).save(f, quality=90, method=6, use_sharp_yuv=True); print('   heap.webp', im.shape[1], '×', im.shape[0], '·', os.path.getsize(f) // 1024, 'KB')
+    E = cv2.remap((e * np.array(burn()['sang']['lamps']['sang'], np.float32)).astype(np.float32), *[q.astype(np.float32) for q in np.meshgrid((np.arange(w) + .5) / w * (e.shape[1] - 1), (np.arange(h) + .5) / h * (e.shape[0] - 1))], cv2.INTER_LINEAR); E = np.maximum(E, .15 * np.median(lum(E[n:]))); a = c / E; a /= np.median(a[n:-4].reshape(-1, 3), axis=0) * np.array(tint); soft_ = lambda q, s: cv2.GaussianBlur(q, (0, 0), s, borderType=cv2.BORDER_REPLICATE)
+    r = np.log(np.maximum(lum(a), 1e-3)); k = np.log(np.maximum(a, 1e-4)) - r[..., None]; lo, klo = soft_(r, BROAD), soft_(k, BROAD); on = np.clip((np.arange(h) - n * .4) / (n * .6), 0, 1)[:, None]                              # (round its back, where nothing was seen, it goes over into plain cotton)
+    t = np.clip((cv2.resize(soft_(f[what + '_square'], 3.), (w, h), interpolation=cv2.INTER_LINEAR) - .1) / .28, 0, 1); fine = (r - lo) * on * (.35 + .65 * t * t * (3 - 2 * t))                                                       # (what the telephone saw edge on is drawn out there: from elsewhere little is to be made of it)
+    top = np.log(.96 / max(cloth)); fine = np.where(fine > 0, top * np.tanh(fine / top), np.maximum(fine, np.log(.12))); q = np.clip(np.array(cloth) * np.exp(fine)[..., None] * np.exp(np.clip((k - klo) * on[..., None], -.35, .35)), 0, .96)
+    q = np.where(q <= .0031308, q * 12.92, 1.055 * np.maximum(q, 1e-9) ** (1 / 2.4) - .055); SEEN[what] = q; more = np.exp(np.clip(lo * on, *np.log([.22, 2.6])))[..., None] * np.exp(np.clip(klo * on[..., None], -.5, .5)); print('  ', what, w, '×', h, 'from', np.exp(np.percentile(fine, [2, 50, 98])).round(2), 'of its cotton; light', np.percentile(lum(more), [2, 50, 98]).round(2))
+    if len(SEEN) == 2:
+        a, b = SEEN['heap'], SEEN['pillow']; im = np.empty((a.shape[0] + 4 + b.shape[0], max(a.shape[1], b.shape[1]), 3)); im[:] = b.mean((0, 1)); im[:a.shape[0]] = a; im[a.shape[0]:a.shape[0] + 2] = a[-1]; im[a.shape[0] + 2:, :b.shape[1]] = np.concatenate([b[:1]] * 2 + [b]); im[a.shape[0] + 4:, b.shape[1]:b.shape[1] + 4] = b[:, -1:]
+        o = os.path.join(OUT, 'heap.webp'); Image.fromarray(np.round(im * 255).astype(np.uint8)).save(o, quality=90, method=6, use_sharp_yuv=True); print('   heap.webp', im.shape[1], '×', im.shape[0], '·', os.path.getsize(o) // 1024, 'KB')
+    return cv2.remap(more.astype(np.float32), *[q.astype(np.float32) for q in np.meshgrid(np.arange(e.shape[1]) / (e.shape[1] - 1) * w - .5, np.arange(e.shape[0]) / (e.shape[0] - 1) * h - .5)], cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE)
 
 
 # where the sheets lie, under the charts; both their faces, but for the fitted sheet, which shows only one
@@ -116,7 +118,7 @@ for L, name in enumerate(LAYERS):
             if n.startswith('curtain') or n in ('heap', 'pillow'):                                  # (its folds are not shut as tight as its points say: in IMG_4537 the deepest of a curtain is a third as bright as what is round it, and goes over into it softly; the top sheet's, of thinner cotton, half as bright)
                 deep, reach = (.46, (14, 6)) if n.startswith('curtain') else (.5, (10, 10))
                 w = ok.astype(np.float32); round_ = lambda sx, sy: cv2.GaussianBlur(e * w[..., None], (0, 0), sigmaX=sx, sigmaY=sy) / np.maximum(cv2.GaussianBlur(w, (0, 0), sigmaX=sx, sigmaY=sy), 1e-3)[..., None]; far = round_(*reach); l = lum(e)[..., None]; t = deep * lum(far)[..., None]; e = np.where(l < 2 * t, far / np.maximum(lum(far)[..., None], 1e-9) * (t + l * l / np.maximum(4 * t, 1e-9)), e)
-            if n in ('heap', 'pillow') and name == 'sang' and not f: cotton(n, e, (1, 1, 1) if n == 'heap' else (.86, 1, 1.1))
+            if n in ('heap', 'pillow') and name == 'sang' and not f: e = e * cotton(n, e, (1, 1, 1) if n == 'heap' else (.86, 1, 1.1))
             parts.append((e, ok, x + f * (nu + 3), y))
         coded(parts, STEP[1])
     aD, aG = [k[:, L * 12:L * 12 + 12].reshape(VN[2], VN[1], VN[0], 3, 4) for k in (DV, GV)]; l = lum(aG[..., 0]) * vok; m = nd.median_filter(l, 3); a = aD + aG * np.where((l > 1.25 * m) & (m > 0), 1.05 * m / np.maximum(l, 1e-12), 1)[..., None, None]; wv = vok.astype(np.float32); a[~vok] = 0

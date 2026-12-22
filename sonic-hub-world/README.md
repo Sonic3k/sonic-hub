@@ -875,7 +875,7 @@ they are there — or if they never come — the room stands with plain stand-in
 
 - **The cloth** (`cloth.bin`, `heap.webp`, `crease.webp`, `rumple.webp`, `seat.webp`; `linen.js`). The top sheet as he had thrown it back and the pillow behind it are rebuilt from three photographs of one
   minute, shape and colour: `python3 data/cloth/heap.py <folder with the photographs> <cams.json>` (`heap.c`, compiled by it; under a minute), whose picture the light's packing finishes (`data/light/pack.py`: `cotton` takes the morning's
-  light off it). The other two pillows, the curtains on their rings and his washing on the rod are cloth that was let fall and pulled about in the measured room; the fitted
+  light off it: the fine creases stay in the picture, what is broad goes back into that morning's light; `userData.fade` in `lit.js`: at other hours the folds are drawn less, in the cotton's own colour). The other two pillows, the curtains on their rings and his washing on the rod are cloth that was let fall and pulled about in the measured room; the fitted
   sheet is drawn tight over the mattress.
   `data/cloth`: `python3 scenes.py [pillows sheet curtains washing]` (`cloth.c`, compiled by it: threads as distance
   constraints in many small steps, contact with the room and with itself), then

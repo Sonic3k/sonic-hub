@@ -165,8 +165,11 @@ if (uLit > 0.5) {
   #endif
   own *= turn;
 #endif
-#ifdef LIT_FADE                                                                       // (a picture of cloth has some of the light in it that it was taken in: in another light less is seen of it)
-  material.diffuseColor = mix(LIT_FADE, material.diffuseColor, dot(uHour, vec3(1.0, 0.8, 0.55)));
+#ifdef LIT_FADE                                                                       // (a picture of cloth has some of the light in it that it was taken in: in another light its colours are the cloth's alone, and its folds are drawn less)
+  { const vec3 y = vec3(0.3, 0.5, 0.2); material.diffuseColor = mix(LIT_FADE * pow(dot(material.diffuseColor, y) / dot(LIT_FADE, y), dot(uHour, vec3(1.0, 0.6, 0.5))), material.diffuseColor, uHour.x); }
+#endif
+#ifdef LIT_DAY                                                                        // (his sheets: greyer by day, with the sky in their sheen, than under the lamps: IMG_4537 to IMG_4539 beside IMG_4521, IMG_4527)
+  material.diffuseColor *= mix(vec3(1.0), LIT_DAY, uHour.x);
 #endif
   float bright = dot(own, vec3(0.3, 0.5, 0.2)), even = pow(max(dot(vec3(litBy(aR, nG), litBy(aG, nG), litBy(aB, nG)), vec3(0.3, 0.5, 0.2)), 2e-3) / uMid, -uFlat);          // (by the light round about, so that folds and the dark under things keep theirs)
   irradiance = own * even; iblIrradiance = vec3(0.0);
@@ -206,7 +209,7 @@ export function createLight(scene, renderer, at) {
   /** a material taught the room's light. `shine`, `night`: how much it mirrors beside smooth plastic, by day (when what shines has the window in it, brighter than the picture
       of the room can hold it) and at night (no more than plastic, unless it says so: the wardrobe in IMG_4521 to IMG_4527 beside IMG_4539). kind: '' (the air's alone), 'chart', 'fine' (the top of the sheet), 'cloth', 'back' (cloth light comes through) */
   function teach(m, kind, flip, open) {
-    const own = m.onBeforeCompile !== THREE.Material.prototype.onBeforeCompile ? m.onBeforeCompile : null, shine = m.userData.shine ?? 1, through = m.userData.through ?? 0.12, glass = !!m.userData.glass, thin = !!m.userData.thin, fade = m.userData.fade, night = m.userData.night ?? Math.min(shine, 1), defs = `#define LIT_SHINE ${(+shine).toFixed(4)}\n#define LIT_NIGHT ${(+night).toFixed(4)}\n` + (glass ? '#define LIT_GLASS\n' : '') + (thin ? '#define LIT_THIN\n' : '') + (fade ? `#define LIT_FADE vec3(${fade.map(v => (+v).toFixed(3)).join(', ')})\n` : '') + (m.userData.low ? `#define LIT_LOW ${(+m.userData.low).toFixed(3)}\n` : '') + (m.userData.dull ? `#define LIT_DULL ${(+m.userData.dull).toFixed(3)}\n` : '') + (open ? '#define LIT_OPEN\n' : '') + (kind === 'chart' || kind === 'fine' ? '#define LIT_CHART\n' + (kind === 'fine' ? '#define LIT_FINE\n' : '') : kind ? '#define LIT_CLOTH\n' : '') + (kind === 'back' ? `#define LIT_BACK ${(+through).toFixed(4)}\n#define LIT_FRONT ${flip ? 'false' : 'true'}\n` : '');
+    const own = m.onBeforeCompile !== THREE.Material.prototype.onBeforeCompile ? m.onBeforeCompile : null, shine = m.userData.shine ?? 1, through = m.userData.through ?? 0.12, glass = !!m.userData.glass, thin = !!m.userData.clear, fade = m.userData.fade, day = m.userData.day, night = m.userData.night ?? Math.min(shine, 1), defs = `#define LIT_SHINE ${(+shine).toFixed(4)}\n#define LIT_NIGHT ${(+night).toFixed(4)}\n` + (glass ? '#define LIT_GLASS\n' : '') + (thin ? '#define LIT_THIN\n' : '') + (fade ? `#define LIT_FADE vec3(${fade.map(v => (+v).toFixed(3)).join(', ')})\n` : '') + (day ? `#define LIT_DAY vec3(${day.map(v => (+v).toFixed(3)).join(', ')})\n` : '') + (m.userData.low ? `#define LIT_LOW ${(+m.userData.low).toFixed(3)}\n` : '') + (m.userData.dull ? `#define LIT_DULL ${(+m.userData.dull).toFixed(3)}\n` : '') + (open ? '#define LIT_OPEN\n' : '') + (kind === 'chart' || kind === 'fine' ? '#define LIT_CHART\n' + (kind === 'fine' ? '#define LIT_FINE\n' : '') : kind ? '#define LIT_CLOTH\n' : '') + (kind === 'back' ? `#define LIT_BACK ${(+through).toFixed(4)}\n#define LIT_FRONT ${flip ? 'false' : 'true'}\n` : '');
     m.onBeforeCompile = (s, r) => {
       if (own) own.call(m, s, r);
       if (/#define TOON/.test(s.fragmentShader) || !/USE_ENVMAP|ENVMAP|envmap_physical/.test(s.fragmentShader)) return;          // (the animated look draws the same things its own way)
@@ -214,7 +217,7 @@ export function createLight(scene, renderer, at) {
       s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\n' + defs + VERT_HEAD).replace('#include <project_vertex>', '#include <project_vertex>\n' + VERT_BODY);
       s.fragmentShader = s.fragmentShader.replace('#include <clipping_planes_pars_fragment>', '#include <clipping_planes_pars_fragment>\n' + defs + FRAG_HEAD).replace('#include <lights_fragment_begin>', BEGIN).replace('#include <lights_fragment_maps>', 'if (uLit < 0.5) {\n' + CH.lights_fragment_maps + '\n}\n' + FRAG_LIT);
     };
-    m.customProgramCacheKey = () => `lit ${kind}${flip ? 1 : 0} ${shine} ${night} ${through} ${glass ? 1 : 0}${thin ? 1 : 0}${fade ? 1 : 0}${open ? 1 : 0} ${m.userData.low || 0} ${m.userData.dull || 0}`; m.needsUpdate = true; return m;
+    m.customProgramCacheKey = () => `lit ${kind}${flip ? 1 : 0} ${shine} ${night} ${through} ${glass ? 1 : 0}${thin ? 1 : 0}${fade ? 1 : 0}${open ? 1 : 0} ${m.userData.low || 0} ${m.userData.dull || 0} ${day ? day.join() : ''}`; m.needsUpdate = true; return m;
   }
 
   /** (`near`: a skin that bends away from a flat part by no more than that, and has its light) */

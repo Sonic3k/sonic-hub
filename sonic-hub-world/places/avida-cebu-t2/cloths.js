@@ -93,7 +93,7 @@ export function cloths() {
 export function clothMats(t) {
   /* through: how much of the light on its back comes through a cloth (lit.js); cotton some, a lined curtain or a towel next to none */
   const std = o => new THREE.MeshStandardMaterial(o), n = s => new THREE.Vector2(s, s), both = THREE.DoubleSide, thick = (m, k) => { m.userData.through = k; return m; }, gloss = (m, k) => { m.userData.shine = k; return m; };          // (gloss: lit.js)
-  const thin = m => { m.userData.thin = true; return m; };          // (lit from behind as from before: lit.js)
+  const thin = m => { m.userData.clear = true; return m; };          // (lit from behind as from before: lit.js)
   const clear = o => { const m = std({ transparent: true, depthWrite: false, side: both, normalMap: t.crackleN, ...o }); m.userData.noCast = true; m.userData.order = 2; m.userData.noBake = true; return m; };
   return {
     sheet: std({ map: t.sheet, normalMap: t.sheetN, normalScale: n(1.1), roughness: 0.82, side: both }),
@@ -119,7 +119,7 @@ export function washingMats(folds) {
     g.fillStyle = base; g.fillRect(0, 0, w, h); speck(g, w, h, rng(seed), w * h / 34, a); const X = x => (x / W + 0.5) * w, Y = y => y / L * h;
     draw(g, X, Y, (pts, dark, light, by = 1.6) => { const go = (c, d, dash) => { g.strokeStyle = c; g.lineWidth = 1.2; g.setLineDash(dash); g.beginPath(); pts.forEach(([x, y], i) => (i ? g.lineTo(X(x), Y(y) + d) : g.moveTo(X(x), Y(y) + d))); g.stroke(); }; go(dark, 0, []); go(light, by, [3, 2]); g.setLineDash([]); });
   }, { repeat: false, aniso: 8 });
-  const tee = front => piece(512, 480, 0.775, 0.725, '#0f5f68', (g, X, Y, seam) => {
+  const tee = front => piece(400, 374, 0.775, 0.725, '#18625f', (g, X, Y, seam) => {
     const band = (x0, x1, y0, y1, c) => { g.fillStyle = c; g.fillRect(X(x0), Y(y0), X(x1) - X(x0), Y(y1) - Y(y0)); }, d = 'rgba(2,34,44,0.75)', l = 'rgba(92,158,170,0.4)';
     band(-0.26, 0.26, 0.701, 0.725, 'rgba(0,18,26,0.14)'); seam([[-0.26, 0.7], [0.26, 0.7]], d, l);                       // the hem, turned up and sewn
     for (const s of [-1, 1]) { band(Math.min(s * 0.354, s * 0.375), Math.max(s * 0.354, s * 0.375), 0, 0.165, 'rgba(0,18,26,0.14)'); seam([[s * 0.353, 0], [s * 0.353, 0.165]], d, l, 0); seam([[s * 0.25, 0], [s * 0.246, 0.09], [s * 0.25, 0.165]], d, l, 0); }          // the cuffs; the sleeves set in
@@ -137,6 +137,6 @@ export function washingMats(folds) {
     const R = rng(seed); for (const c of blots) for (let i = 0; i < 9; i++) { const x = R() * 224, y = R() * 128; g.fillStyle = c; g.beginPath(); for (let k = 0; k < 9; k++) { const a = k / 9 * 6.283, r = 5 + 9 * Math.abs(Math.sin(i * 7.1 + k * 2.3 + x)); g.lineTo(x + Math.cos(a) * r * 1.5, y + Math.sin(a) * r); } g.fill(); }
     g.fillStyle = 'rgba(0,0,0,0.35)'; g.fillRect(0, 0, 224, Y(0.032)); seam([[-0.19, 0.033], [0.19, 0.033]], 'rgba(0,0,0,0.6)', thread); g.fillStyle = thread; g.fillRect(0, 124, 224, 1.5); g.fillStyle = 'rgba(0,0,0,0.25)'; g.fillRect(0, 118, 224, 1);
   }, seed);
-  return { tee: [make(tee(true), 0.2, 1.25, 0.24), make(tee(false), 0.2, 1.25, 0.24)], shorts: [make(shorts(true), 0.01, 0.8, 0.1, { roughness: 0.86 }), make(shorts(false), 0.01, 0.8, 0.1, { roughness: 0.86 })],
+  return { tee: [make(tee(true), 0.09, 1.25, 0.24), make(tee(false), 0.09, 1.25, 0.24)], shorts: [make(shorts(true), 0.01, 0.8, 0.1, { roughness: 0.86 }), make(shorts(false), 0.01, 0.8, 0.1, { roughness: 0.86 })],
     a: [small('#483c35', ['#2d2824', '#5e5248', '#39312c', '#6b5f52'], 'rgba(168,156,140,0.7)', 52)].flatMap(t => { const c = make(t, 0.08, 0.7, 0.3); return [c, c]; }), b: [small('#151518', [], 'rgba(120,120,126,0.6)', 53)].flatMap(t => { const c = make(t, 0.02, 0.6, 0.3); return [c, c]; }) };
 }

@@ -169,7 +169,7 @@ The room's edges hold to a centimetre or two, the furniture to two or three, the
 taken within a minute from three places, and nobody touched the bed in between: so each fold is in all three. Through every point of the sheet in the nearest, IMG_4537, goes a line of sight; how high over the
 bed it meets the cloth is where the other two show the same piece of cloth (`data/cloth/heap.py`). Proof: IMG_4537 laid on the shape found and looked at from where IMG_4538 and IMG_4539 were
 taken gives those two pictures again, fold for fold. The colour is the photographs' own as well, with the light of that morning — worked out for the same shape — divided out of it, so that in the evening the
-lamps light the folds and not the morning. The sheet's left end, a hand's breadth and a half that IMG_4537 cuts off, has its outline from the other two and its colour from IMG_4539.
+lamps light the folds and not the morning. (By day the sheets are greyer in those three pictures than under the lamps in IMG_4521 and IMG_4527, a tenth less blue-green beside the wall: the sky lies in their sheen; so they are here.) The sheet's left end, a hand's breadth and a half that IMG_4537 cuts off, has its outline from the other two and its colour from IMG_4539.
 
 The two other pillows in their cases, the two curtains and the washing are sheets of thread that were let fall in the measured room (`data/cloth`: a cloth program in C, its scenes
 in Python) and pulled the way the pictures have them: one pillow at the head with its open end towards the room, the other behind it by the window side. (The fitted sheet is drawn tight over the

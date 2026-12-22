@@ -109,7 +109,7 @@ function hallTex() {
 /** the way out's leaf, pressed in one piece: four panels let into it with a slope a thumb wide all round, the upper two rising towards the middle in an S (IMG_4523: they hardly show but
  *  where a slope looks at the light) · the whole leaf */
 function leafTex() {
-  const w = DOOR.x1 - DOOR.x0 - 0.006, X = 512, Y = 1152, px = x => (x + w) / w * X, py = y => (1 - y / DOOR.h) * Y, deep = 17;
+  const w = DOOR.x1 - DOOR.x0 - 0.006, X = 400, Y = 900, px = x => (x + w) / w * X, py = y => (1 - y / DOOR.h) * Y, deep = 13;
   return normalTex(X, g => {
     g.fillStyle = 'rgb(192,192,192)'; g.fillRect(0, 0, X, Y);
     for (const s of [-1, 1]) for (const low of [false, true]) for (let d = 0; d <= deep; d++) {
@@ -118,7 +118,7 @@ function leafTex() {
       else { g.lineTo(px(p), py(1.085 + e)); for (let k = 0; k <= 16; k++) { const t = k / 16, a = Math.max(0, Math.min(1, (t - 0.22) / 0.62)); g.lineTo(px(p + (q - p) * t), py(1.93 - e - 0.1 * a * a * (3 - 2 * a) + 0.012 * Math.sin(Math.PI * Math.min(1, t * 3)))); } g.lineTo(px(q), py(1.085 + e)); }
       g.closePath(); g.fill();
     }
-  }, 3.2, { h: Y, blur: 1 });
+  }, 2.5, { h: Y, blur: 1 });
 }
 /** the braided mat: fine rows of slanting stitches along it, grey-white and brown strips mixed, greyer towards the room, round it a cord twisted of a pale and a dark strip (IMG_4523) · the whole
     mat; as colour and as relief */

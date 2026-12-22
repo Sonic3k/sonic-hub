@@ -95,8 +95,9 @@ export function printsTex() {
 /** the laptop's deck, seen from above (the far edge at the top): dark grey, the keys, the pad, the stickers; and the
  *  light its keys give (IMG_4547) */
 export function deckTex(lit) {
-  return canvasTex(1024, 720, (g, w, h) => {
-    g.fillStyle = lit ? '#000' : '#333536'; g.fillRect(0, 0, w, h); const R = rng(3);
+  const w = 1024, h = 720, k = lit ? 0.625 : 1;                                                          // (a glow has no sharp edges)
+  return canvasTex(w * k, h * k, g => {
+    g.scale(k, k); g.fillStyle = lit ? '#000' : '#333536'; g.fillRect(0, 0, w, h); const R = rng(3);
     if (!lit) { for (let i = 0; i < 6000; i++) { g.fillStyle = `rgba(${R() < 0.5 ? '0,0,0' : '255,255,255'},${(R() * 0.035).toFixed(3)})`; g.fillRect(R() * w, R() * h, 2, 1); } }
     const X0 = 66, X1 = w - 58, Y0 = 74, KH = 56, rows = [
       [['Esc', 1], ...['F1', 'F2', 'F3', 'F4', 'F5', 'F6', 'F7', 'F8', 'F9', 'F10', 'F11', 'F12'].map(k => [k, 0.86]), ['Ins', 0.86], ['Del', 0.86], ['', 1], ['', 1], ['', 1], ['', 1]],
