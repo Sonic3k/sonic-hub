@@ -194,7 +194,7 @@ async function start(world) {
     fadeThen(() => {
       running = false; const P = { x: st.x, z: st.z, a: st.heading, y: st.y };
       const p = placeOf(here), sp = p && p.spots.find(s => s.car && Math.hypot(s.car[0] - P.x, s.car[1] - P.z) < 15);
-      if (sp) { carAt(P.x, P.z, P.a, P.y); walker.standAt(sp.foot[0], sp.foot[1], sp.foot[2], -6); }
+      if (sp) { carAt(P.x, P.z, P.a, P.y); walker.standAt(sp.foot[0], sp.foot[1], sp.foot[2], -6, spotY(sp)); }
       else { const rx = -Math.sin(P.a), rz = Math.cos(P.a); toFoot({ ...P, eye: [P.x + rx * 3.2 - Math.cos(P.a) * 2, P.z + rz * 3.2 - Math.sin(P.a) * 2], at: [P.x, P.z] }); }
       if (drive.route && st.phase !== 'arrived') drive.park(P.x, P.z, P.a, P.y);
       hud(true);
@@ -204,6 +204,8 @@ async function start(world) {
   /* ── going somewhere (the panel, the address, the tools): straight there, or by a baked route from where he is ── */
   /** the spot to stand at: the one asked for, else on a date without a car the first one he walked to, else the first */
   const pickSpot = (p, id) => spotOf(p, id) || (!carNow() && p.spots.find(s => !s.car)) || p.spots[0];
+  /** (A2) which floor a spot is on: its car's (a structure's third, the ground otherwise) */
+  const spotY = sp => (sp.car && sp.car[3]) || 0;
   /** he stands at a place's spot at once (inside a fade, or at the start): on foot, the car beside him when the moment has one */
   function standAt(p, spotId, by) {
     const sp = pickSpot(p, spotId);
@@ -212,7 +214,7 @@ async function start(world) {
     const cs = carNow() && by !== 'foot' ? (sp.car ? sp : p.spots.find(s => s.car)) : null;
     if (cs) { const P = parkOf(p, cs); carAt(P.x, P.z, P.a, P.y); drive.park(P.x, P.z, P.a, P.y); }
     else { myCar.visible = false; drive.park(sp.foot[0], sp.foot[1], headingToA(sp.foot[2]), 0); }
-    here = p.id; hereSpot = sp.id; walker.standAt(sp.foot[0], sp.foot[1], sp.foot[2], -6);
+    here = p.id; hereSpot = sp.id; walker.standAt(sp.foot[0], sp.foot[1], sp.foot[2], -6, spotY(sp));
     pose(0); hud(true); panel.refresh(); writeAt();
   }
   /** goTo(placeId, { spot, by: 'now' | 'drive', via, kind, when, year }) — now: the page fades and he stands there; drive:
@@ -246,10 +248,10 @@ async function start(world) {
       if (!walker.mode) {
         if (quiet) myCar.visible = false;
         else { const p = placeOf(here) || nearestPlace(); fadeThen(() => standAt(p, null, 'foot')); }
-      } else if (hadCar) { const f = walker.state(); myCar.visible = false; walker.standAt(f.x, f.z, f.heading, -6); }
+      } else if (hadCar) { const f = walker.state(); myCar.visible = false; walker.standAt(f.x, f.z, f.heading, -6, f.feet); }
     } else if (walker.mode === 'foot' && !myCar.visible) {                        // a car his then: it stands at the spot of the place he is at
       const p = placeOf(here), sp = p && p.spots.find(s => s.car);
-      if (sp) { const P = parkOf(p, sp), f = walker.state(); carAt(P.x, P.z, P.a, P.y); drive.park(P.x, P.z, P.a, P.y); walker.standAt(f.x, f.z, f.heading, -6); }
+      if (sp) { const P = parkOf(p, sp), f = walker.state(); carAt(P.x, P.z, P.a, P.y); drive.park(P.x, P.z, P.a, P.y); walker.standAt(f.x, f.z, f.heading, -6, f.feet); }
     }
     renderer.shadowMap.needsUpdate = true; hud(true); panel.refresh(); writeAt();
   }
@@ -457,7 +459,7 @@ async function start(world) {
     for (const sI of sites) {
       const d = Math.hypot(eyeWorld.x - sI.at[0], eyeWorld.z - sI.at[1]); sI.group.visible = d < sI.reach;
       if (sI.near) { const on = Math.hypot(eyeWorld.x - sI.near.at[0], eyeWorld.z - sI.near.at[1]) < sI.near.reach; if (on !== sI.fineOn) { sI.fineOn = on; for (const c of sI.fine) c.visible = on; renderer.shadowMap.needsUpdate = true; } }
-      if (sI.group.visible && sI.live.animate) sI.live.animate(dt, clock, proxy);
+      if (sI.group.visible && sI.live.animate) { proxy.onFoot = walker.mode === 'foot'; sI.live.animate(dt, clock, proxy); }
     }
     light.tick(dt); light.follow(eyeWorld);
     if (st.phase === 'arrived' && !arrivedAt) arrivedAt = clock;
@@ -557,7 +559,7 @@ async function start(world) {
         [{ id, area, solids }]; doors(): the doors into places [{ id, door, out }]; enter(id, now) / leave(now) → a promise (now: without
         the fade); inside(): the place he is in { id, hour, pose, dots, builtMs… } or null; mode(): null | 'foot' | 'inside';
         walker(): { pose(), at() (not rounded), setPose(x, y, z, h, p), busy, feet, solids(), hot(), touch(id), card(), project(x, y, z), scene() } */
-    footTo: (x, z, h, p) => { walker.standAt(x, z, h, p); pose(0); }, walks: () => walker.walks(), walkSite: id => walker.walkSite(id), zone: id => walker.zone(id), zones: () => (zones ? zones.list.map(z => ({ id: z.id, loaded: !!z.loaded, box: z.box })) : []), loadZones: (...ids) => Promise.all(zones ? zones.list.filter(z => !ids.length || ids.includes(z.id)).map(z => zones.load(z.id)) : []), zoneFree: (x, z) => walker.zoneFree(x, z), zoneHas: (x, z) => walker.zoneHas(x, z), standable: (x, z) => walker.standable(x, z), tileSolids: () => tiles.solids, treeShape: i => tiles.treeShape(i), gates: () => tiles.gates(), cuts: () => tiles.cuts(), reach: (x, z, y) => walker.nav.reach(x, z, y), zoneFloor: (x, z) => walker.zoneFloor(x, z), doors: () => walker.doors(), mode: () => walker.mode,
+    footTo: (x, z, h, p, y) => { walker.standAt(x, z, h, p, y); pose(0); }, walks: () => walker.walks(), walkSite: id => walker.walkSite(id), zone: id => walker.zone(id), zones: () => (zones ? zones.list.map(z => ({ id: z.id, loaded: !!z.loaded, box: z.box })) : []), loadZones: (...ids) => Promise.all(zones ? zones.list.filter(z => !ids.length || ids.includes(z.id)).map(z => zones.load(z.id)) : []), zoneFree: (x, z) => walker.zoneFree(x, z), zoneHas: (x, z) => walker.zoneHas(x, z), standable: (x, z) => walker.standable(x, z), tileSolids: () => tiles.solids, treeShape: i => tiles.treeShape(i), gates: () => tiles.gates(), cuts: () => tiles.cuts(), reach: (x, z, y) => walker.nav.reach(x, z, y), zoneFloor: (x, z) => walker.zoneFloor(x, z), doors: () => walker.doors(), mode: () => walker.mode,
     enter: (id, now) => walker.enter(id, now), leave: now => walker.leave(now), inside: () => walker.inside(),
     walker: () => ({ pose: () => walker.nav.getPose(), at: () => [walker.nav.pos.x, walker.nav.pos.y, walker.nav.pos.z, walker.nav.heading, walker.nav.pitch], setPose: (...a) => walker.nav.setPose(...a), get busy() { return walker.nav.busy; }, get feet() { return walker.nav.feet; }, solids: () => walker.solids(), hot: () => walker.hot(), touch: id => walker.touch(id), card: () => walker.card(), project: (x, y, z) => walker.project(x, y, z), scene: () => walker.scene(), cam: walker.cam, radius: walker.BODY, eye: walker.EYE }),
     /** what a site built by hand gave back (its live object) */

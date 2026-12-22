@@ -15,10 +15,11 @@ export const FLOOD = async ({ seed, zone = 'anza', C = 0.25 }) => {
   for (let k = 0; k < 1500 && !W.settled(2); k++) { W.step(1e-6); await wait(30); }
   W.footTo(seed[0], seed[1], 0, 0); if (!W.foot().zone) throw new Error('the seed is not in the zone');
   const X = i => x0 + (i + 0.5) * C, Z = j => z0 + (j + 0.5) * C, cell = (x, z) => Math.floor((x - x0) / C) * nz + Math.floor((z - z0) / C), areas = W.walks().flatMap(w => w.area.filter(Array.isArray)), inArea = (x, z) => areas.some(a => x >= a[0] && x <= a[2] && z >= a[1] && z <= a[3]);
-  const L = new Uint8Array(nx * nz), H = new Int16Array(nx * nz), Q = new Int32Array(nx * nz);   // (its region: 1 main, 2 only with the gates away, 3 … pockets, by turns; the height he stands at, cm)
+  const N = nx * nz, up = new Map(), lay = y => (y < 1.5 ? 0 : Math.floor((y + 1) / 2.5));   // (A2: floors one over another — a parking structure's —: what lies higher than 1.5 m is kept apart, storey by storey: up, cell + N × storey → its height, cm)
+  const L = new Uint8Array(N), H = new Int16Array(N), Q = new Int32Array(Math.round(N * 1.1) + 1e6);   // (its region: 1 main, 2 only with the gates away, 3 … pockets, by turns; the height he stands at, cm)
   /** from the cells already in Q[0 … t) on */
-  const flood = (lab, t) => { let h = 0; while (h < t) { const k = Q[h++], i = (k / nz) | 0, j = k % nz, y = H[k] / 100; for (let d = 0; d < 4; d++) { const u = i + (d === 0) - (d === 1), v = j + (d === 2) - (d === 3); if (u < 0 || v < 0 || u >= nx || v >= nz) continue; const m = u * nz + v; if (L[m]) continue; const f = W.reach(X(u), Z(v), y); if (f === null) continue; L[m] = lab; H[m] = Math.round(f * 100); Q[t++] = m; } } return t; };
-  const s = cell(...seed); L[s] = 1; H[s] = Math.round(W.foot().feet * 100); Q[0] = s; const main = flood(1, 1);
+  const flood = (lab, t) => { let h = 0; while (h < t) { const K = Q[h++], k = K % N, i = (k / nz) | 0, j = k % nz, y = (K < N ? H[k] : up.get(K)) / 100; for (let d = 0; d < 4; d++) { const u = i + (d === 0) - (d === 1), v = j + (d === 2) - (d === 3); if (u < 0 || v < 0 || u >= nx || v >= nz) continue; const m = u * nz + v; if (L[m] && y < 1) continue; const f = W.reach(X(u), Z(v), y); if (f === null) continue; const s = lay(f); if (s) { const M = m + s * N; if (!up.has(M)) { up.set(M, Math.round(f * 100)); Q[t++] = M; } continue; } if (L[m]) continue; L[m] = lab; H[m] = Math.round(f * 100); Q[t++] = m; } } return t; };
+  const s = cell(...seed); L[s] = 1; H[s] = Math.round(W.foot().feet * 100); Q[0] = s; const main = flood(1, 1), above = up.size, upMain = new Set(up.keys());
   // the gates taken away: what is reached then and was not before
   const gates = W.gates().filter(g => mine((g.x0 + g.x1) / 2, (g.z0 + g.z1) / 2)).map(g => ({ ...g, m2: 0 })), GATE = 12;
   S.skip(GATE);
@@ -32,8 +33,8 @@ export const FLOOD = async ({ seed, zone = 'anza', C = 0.25 }) => {
   for (let k = 0; k < L.length; k++) { if (L[k]) continue; const x = X((k / nz) | 0), z = Z(k % nz); if (!W.zoneFree(x, z) || inArea(x, z)) continue; const y = W.zoneFloor(x, z), f = W.reach(x, z, y); if (f === null) continue; L[k] = 3; H[k] = Math.round(f * 100); Q[0] = k; const t = flood(3, 1); if (t * C * C < 4) { dust += t * C * C; continue; } let sx = 0, sz = 0; for (let q = 0; q < t; q++) { sx += X((Q[q] / nz) | 0); sz += Z(Q[q] % nz); } pockets.push({ m2: +(t * C * C).toFixed(1), x: +(sx / t).toFixed(1), z: +(sz / t).toFixed(1), at: [+x.toFixed(2), +z.toFixed(2)] }); }
   pockets.sort((a, b) => b.m2 - a.m2);
   // where the page puts him
-  const points = [], put = (what, x, z) => { if (!mine(x, z)) return; W.footTo(x, z, 0, 0); const p = W.walker().at(); let lab = 0; for (let r = 0; r <= 1 && lab !== 1; r++) for (let i = -r; i <= r; i++) for (let j = -r; j <= r; j++) { const l = L[cell(p[0] + i * C, p[2] + j * C)]; if (l === 1 || !lab) lab = l; } points.push({ what, x: +p[0].toFixed(2), z: +p[2].toFixed(2), main: lab === 1, region: lab }); };
-  for (const p of W.atlas().places) for (const q of p.spots) put(`${p.id} · ${q.id}`, q.foot[0], q.foot[1]);
+  const points = [], put = (what, x, z, h = 0) => { if (!mine(x, z)) return; W.footTo(x, z, 0, 0, h); const p = W.walker().at(); let lab = 0; const y = W.walker().feet, s = lay(y); for (let r = 0; r <= 1 && lab !== 1; r++) for (let i = -r; i <= r; i++) for (let j = -r; j <= r; j++) { const c = cell(p[0] + i * C, p[2] + j * C), l = s ? (upMain.has(c + s * N) && Math.abs(up.get(c + s * N) / 100 - y) < 0.6 ? 1 : 0) : L[c]; if (l === 1 || !lab) lab = l; } points.push({ what, x: +p[0].toFixed(2), z: +p[2].toFixed(2), y: +y.toFixed(2), main: lab === 1, region: lab }); };
+  for (const p of W.atlas().places) for (const q of p.spots) put(`${p.id} · ${q.id}`, q.foot[0], q.foot[1], q.car && q.car[3]);
   for (const w of W.walks()) for (const o of w.outs || []) put(`${w.id} · ${o.id}`, o.from[0], o.from[1]);
   for (const d of W.doors()) if (d.out) put(`door ${d.id}`, d.out[0], d.out[1]);
   // what the tiles lay for feet and wheels
@@ -49,7 +50,7 @@ export const FLOOD = async ({ seed, zone = 'anza', C = 0.25 }) => {
     for (const r of t.r || []) { const hw = r[0] / 10; for (let i = 2; i + 3 < r.length; i += 2) { const ax = ox + r[i] / 10, az = oz + r[i + 1] / 10, bx = ox + r[i + 2] / 10, bz = oz + r[i + 3] / 10, l = Math.hypot(bx - ax, bz - az) || 1, u = -(bz - az) / l * hw, v = (bx - ax) / l * hw; svc.push([ax + u, az + v, bx + u, bz + v, bx - u, bz - v, ax - u, az - v]); } } }
   for (const P of svc) over('drive', P);                                            // (after the rest: a drive over a walk is the walk)
   for (const w of Object.values(ways)) for (const k in w) w[k] = Math.round(w[k]);
-  return { main: Math.round(main * C * C), points, ways, lost, pockets, dust: Math.round(dust), gates, cuts: W.cuts().filter(c => mine(c.x, c.z)), s: Math.round((performance.now() - t0) / 1000) };
+  return { main: Math.round((main - above) * C * C), above: Math.round(above * C * C), points, ways, lost, pockets, dust: Math.round(dust), gates, cuts: W.cuts().filter(c => mine(c.x, c.z)), s: Math.round((performance.now() - t0) / 1000) };
 };
 /** the page opened standing in each zone, and a point of a street to flood it from */
 export const ZONES_AT = { anza: '?to=amie-20710&at=2019-06-15T09:00', 'el-segundo': '?to=extended-stay&by=foot&at=2015-09-10T09:00' }, SEEDS = { anza: '3725,9012', 'el-segundo': '600,-79' };

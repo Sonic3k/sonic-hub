@@ -8,7 +8,7 @@
     "src": "read: the owner's own frame (Project doc south-bay-mo-rong-ca-vung.md, 25/11) and the shops' block at Hawthorne and Del Amo with In-N-Out" },
   { "id": "el-segundo", "name": "El Segundo 2015", "out": 18,
     "edges": { "north": ["Imperial Highway"], "south": ["East Grand Avenue"], "west": ["North Pacific Coast Highway"], "east": ["North Douglas Street"] },
-    "sites": [["../esa-el-segundo-2015/osm.js", "BUILDINGS"], ["garage.json"]],
+    "sites": [["../esa-el-segundo-2015/osm.js", "BUILDINGS"]],
     "src": "read: his walks of 2015 (Project doc south-bay-de-bai.md, 25/11: from Extended Stay to the DirecTV building, or to the FPT office); guess: the frame — the four through streets round both walks" }
  ]
 }

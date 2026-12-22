@@ -125,8 +125,9 @@ def decks(t, ox, oz):
             L = math.hypot(b[0] - a[0], b[1] - a[1]); hi, lo = max(a[2], b[2]), min(a[2], b[2])
             if L < 0.01 or hi < 0.05 or lo < -0.05: continue
             nx, nz = -(b[1] - a[1]) / L, (b[0] - a[0]) / L; A, B = int(a[3]), int(b[3])
-            wl, wr = (f[2 + s] / 10 + (0.45 if lo < 1.6 and (A >> s & B >> s & 1 or A >> 28 + s & 1) else 0.0) for s in (0, 1))   # (a rail overhangs its wall: in his way only where it is low)
-            g = Polygon([(a[0] - nx * wl, a[1] - nz * wl), (b[0] - nx * wl, b[1] - nz * wl), (b[0] + nx * wr, b[1] + nz * wr), (a[0] + nx * wr, a[1] + nz * wr)])
+            side = lambda q, s: f[2 + s] / 10 - (q >> 8 + 8 * s & 255) / 10                      # (its edge there: drawn in where the deck tapers)
+            (al, ar), (bl, br) = (tuple(side(q, s) + (0.45 if lo < 1.6 and (A >> s & B >> s & 1 or A >> 28 + s & 1) else 0.0) for s in (0, 1)) for q in (A, B))   # (a rail overhangs its wall: in his way only where it is low)
+            g = Polygon([(a[0] - nx * al, a[1] - nz * al), (b[0] - nx * bl, b[1] - nz * bl), (b[0] + nx * br, b[1] + nz * br), (a[0] + nx * ar, a[1] + nz * ar)]); g = g if g.is_valid else g.buffer(0)
             if lo < 0.5: foot.append(g)
             elif not (int(a[3]) & 32 and int(b[3]) & 32) or lo < HEAD: body.append(g)
     return foot, body

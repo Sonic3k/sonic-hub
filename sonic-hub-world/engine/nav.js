@@ -176,7 +176,7 @@ export function setupNav(camera, dom, solids, hooks = {}, opts = {}) {
     const ok = stepTo(ox + sx, oz + sz), on = ok ? (pos.x - ox) * ux + (pos.z - oz) * uz : 0;
     if (on > 0.5 * l) { if (side && (past += on) > 0.6) side = 0; return; }
     past = 0; if (!side) side = wayRound(ux, uz);
-    if (side) { if (stepTo(pos.x - uz * side * l, pos.z + ux * side * l)) return; side = 0; }
+    if (side) { const ax = pos.x - uz * side * l, az = pos.z + ux * side * l; if (stepTo(ax, az) || stepTo(ax - ux * l, az - uz * l)) return; side = 0; }   // (A2: or a hair back with it: the face he follows leans towards him)
     if (ok) return;                                                                   // (pushed back by what he met, or along it: he has slid as far as it lets him)
     // against what holds him by area and not by a push (a building's outline): along it, the least turn that gets him on
     for (const a of [0.26, 0.52, 0.79, 1.05, 1.31]) { const c = Math.cos(a), s = Math.sin(a); for (const g of [1, -1]) { const k = c * l; if (stepTo(pos.x + (ux * c - uz * s * g) * k, pos.z + (uz * c + ux * s * g) * k)) return; } }

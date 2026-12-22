@@ -316,7 +316,7 @@ function viaduct(b, ctx) {
       const z = z0 > -93.2 && z0 < -65.2 ? (z0 < -79.2 ? -93.2 : -65.2) : z0;
       b.rbox(conc, x, (deckY - 3.6) / 2, z, 1.7, deckY - 3.6, 1.5, hd, {});                    // the pier, its hammerhead
       b.rbox(conc, x, deckY - 3.0, z, 4.4, 1.3, 1.9, hd, {});
-      b.solid(x - 1, 0, z - 1, x + 1, 6, z + 1);
+      b.solid(x - 1, 0, z - 1, x + 1, 6, z + 1); b.solids.push({ x0: x - 0.6, x1: x + 0.6, z0: z - 0.55, z1: z + 0.55, y0: 0, y1: 6, core: true });   // (core: its inside, hollow as drawn: in the walk zone no ground)
     }
     // the track: a plinth and a rail each side, the overhead wire on poles
     for (const side of [-0.72, 0.72]) { ribbon(b, dark, offsetLine(p, side), 0.5, deckY + 0.12); ribbon(b, steel, offsetLine(p, side), 0.08, deckY + 0.28); }

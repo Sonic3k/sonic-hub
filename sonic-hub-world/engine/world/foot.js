@@ -130,8 +130,9 @@ export function setupFoot(o) {
   const drawnSites = new Set();
   const zoneWorld = () => { if (o.solids && !drawnSites.has(zid)) { drawnSites.add(zid); for (const s of sitesOf(zid)) o.solids.addSite(s.group, (x, z) => s.walk.area.some(a => inPiece(a, x, z))); } return zoneOf(); };   // (A1: once, the first time he is out there)
   /** (A2) of a site's own solids those that touch its walk area: they are boxes square to the map, and round a building that stands
-      aslant beyond it one is metres wider than the wall — out there what the site draws stops him (addSite) */
-  const ownSolids = s => !s.shared ? [] : !o.solids ? s.shared.solids : s.ownSolids || (s.ownSolids = s.shared.solids.filter(q => s.walk.area.some(a => { const b = Array.isArray(a) ? a : a.box; return !b || (q.x1 > b[0] - 0.2 && q.x0 < b[2] + 0.2 && q.z1 > b[1] - 0.2 && q.z0 < b[3] + 0.2); })));
+      aslant beyond it one is metres wider than the wall — out there what the site draws stops him (addSite). `core`: the
+      inside of a thing drawn hollow (a pier), within its faces: that is no ground either */
+  const ownSolids = s => !s.shared ? [] : !o.solids ? s.shared.solids : s.ownSolids || (s.ownSolids = s.shared.solids.filter(q => q.core || s.walk.area.some(a => { const b = Array.isArray(a) ? a : a.box; return !b || (q.x1 > b[0] - 0.2 && q.x0 < b[2] + 0.2 && q.z1 > b[1] - 0.2 && q.z0 < b[3] + 0.2); })));
   const zoneOf = () => ({
     solids: sitesOf(zid).flatMap(ownSolids), extra: carSolids(), tapRange: 30, turned: o.solids || null,                         // (A1: and what the tiles draw, engine/world/solids.js)
     inside: (x, z) => !!siteAt(x, z) || zone.free(x, z),
@@ -329,7 +330,7 @@ export function setupFoot(o) {
     /** where he is, for the line under the name: [the place, what his hands can do] */
     line() {
       if (mode === 'inside') return [here.it.name || here.place.meta.title, 'Chấm sáng ở cửa là lối ra'];
-      if (mode === 'foot') return [out.site && out.site.name ? out.site.name : null, out.walk ? (nav.riding ? 'Scooter · bấm vào chỗ muốn tới' : 'Đi bộ · bấm vào chỗ muốn tới') : 'Đứng cạnh xe · kéo để nhìn quanh'];   // (run 10: his words, one short line)
+      if (mode === 'foot') return [out.site && out.site.name ? (out.site.walk.nameAt ? out.site.walk.nameAt(nav.feet) : out.site.name) : null, out.walk ? (nav.riding ? 'Scooter · bấm vào chỗ muốn tới' : 'Đi bộ · bấm vào chỗ muốn tới') : 'Đứng cạnh xe · kéo để nhìn quanh'];   // (run 10: his words, one short line)
       return [null, ''];
     },
     doorsNear(x, z, r = DOOR_REACH) { return interiors.filter(it => open(it) && Math.hypot(it.door[0] - x, it.door[2] - z) < r); },
@@ -339,7 +340,7 @@ export function setupFoot(o) {
     setYear(y) { if (!here || !here.place.meta.years) return; const Y = here.place.meta.years; here.year = Math.min(Y.to, Math.max(Y.from, y)); if (here.live.setYear) here.live.setYear(here.year); renderer.shadowMap.needsUpdate = true; },
     /* for the tools */
     state,
-    walks: () => sites.filter(s => s.walk && s.walk.area).map(s => ({ id: s.id, name: s.name || null, area: s.walk.area, solids: s.shared ? s.shared.solids.length : 0, floor: !!s.walk.floor, outs: s.walk.outs || null, streets: s.walk.streets || null })),
+    walks: () => sites.filter(s => s.walk && s.walk.area).map(s => ({ id: s.id, name: s.name || null, area: s.walk.area, solids: s.shared ? s.shared.solids.length : 0, floor: !!s.walk.floor, wheels: !!s.walk.wheels, outs: s.walk.outs || null, streets: s.walk.streets || null })),
     /** (run 10, for the checks) a site's floor and solids, by its id */
     walkSite: id => { const s = sites.find(q => q.id === id); return s && s.walk ? { floor: s.walk.floor || null, solids: s.shared ? s.shared.solids : [] } : null; },
     doors: () => interiors.map(it => ({ id: it.id, name: it.name || it.place.meta.title, door: it.door, out: it.out || null, open: open(it), from: it.from || null, to: it.to || null, of: it.of || null, hours: Object.keys(it.place.light.hours), cua: (it.place.views.cua || it.place.views[it.place.start] || Object.values(it.place.views)[0]).pose, exit: !!(it.place.views.cua) })),
@@ -351,7 +352,7 @@ export function setupFoot(o) {
     /** on (true) or off: on it, the zone's ground only — not a site's floors above the street, its steps or a place */
     ride(on) {
       const r = this.rideable(); if (!r) { nav.setRide(null); return false; }
-      if (on) { const W = zoneWorld(), inner = W.inside; W.inside = (x, z) => zone.free(x, z) || (inner(x, z) && W.floor(x, z) < 0.2); W.tapRange = 80; const p = nav.pos; nav.setWorld(W); nav.setRide(r.max); }
+      if (on) { const W = zoneWorld(), inner = W.inside; W.inside = (x, z) => zone.free(x, z) || (inner(x, z) && (W.floor(x, z) < 0.2 || !!(siteAt(x, z) || { walk: {} }).walk.wheels));   /* (A2: `wheels` — a site's floors a car drives on, a parking structure's runs) */ W.tapRange = 80; const p = nav.pos; nav.setWorld(W); nav.setRide(r.max); }
       else { nav.setRide(null); nav.setWorld(zoneWorld()); }
       return true;
     },

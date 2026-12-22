@@ -29,6 +29,27 @@ export function floorNear(x, z, y) {
   return best;
 }
 
+/** (A2) the floor under a walker at a height y: of the floors drawn one over another there, the nearest. (The slab under the
+    south bay's first run is walled off: nobody stands there.) */
+export function walkFloor(x, z, y = 0) {
+  let best = null;
+  for (let k = 1; k <= G.open; k++) { const h = z > G.zc && k < G.open ? slopeY(x, k) : lvl(k); if (best === null || Math.abs(h - y) < Math.abs(best - y)) best = h; }
+  return best;
+}
+/** (A2) what stands in a walker's way inside, floor by floor, as the geometry below draws it: the towers, the columns, the guard along
+    every deck's edge, the walls under the first run and round the ground floor, the guards between the bays */
+function walkSolids() {
+  const { x0, x1, z0, z1, zc } = G, T = G.tower, W = 0.25, HI = 1.1, S = [], put = (a, b, c, d, y0, y1) => S.push({ x0: a, x1: c, z0: b, z1: d, y0, y1 }), roof = lvl(G.levels + 1), top = lvl(G.open + 1);
+  for (const tx of [x0, x1 - T]) for (const tz of [z0, z1 - T]) put(tx - 0.3, tz, tx + T, tz + T, 0, roof);
+  for (let k = 0; k * G.grid <= x1 - x0 + 0.01; k++) { const x = x0 + k * G.grid; for (const [a, b] of [[z0 - 0.12, z0 + 0.45], [zc - 0.45, zc + 0.45], [z1 - 0.45, z1 + 0.12]]) put(x - 0.3, a, x + 0.3, b, 0, top); }
+  for (let k = 1; k <= G.open; k++) { const y = lvl(k); put(x0 + T, z0, x1 - T, z0 + W, y - 0.45, y + HI + (k === 1 ? 0.45 : 0)); put(x1 - W, z0 + T, x1, z1 - T, y - 0.45, y + HI + (k === 1 ? 0.45 : 0)); if (k > 1) put(x0, z0 + T, x0 + W, z1 - T, y - 0.45, y + HI); }
+  put(x0 + T, z1 - W, x1 - T, z1, lvl(G.open) - 0.45, lvl(G.open) + HI);
+  for (let k = 1; k < G.open; k++) for (let x = k === 1 ? x0 + 8 : x0 + T; x < x1 - T - 0.01; x += 2) { const b = Math.min(x + 2, x1 - T); put(x, z1 - W, b, z1, slopeY(x, k) - 0.45, slopeY(x, k) + HI); }
+  for (let x = G.rampW; x < x1 - 0.01; x += 2) { const b = Math.min(x1, x + 2), y = slopeY(x, 1) - 0.3; if (y > 0.3) put(x, zc + 0.18, b, zc + 0.22, 0, y); }
+  for (let k = 1; k <= 3; k++) { const a = G.rampW + 2, b = G.rampE - 2; if (k > 1) put(a, zc - 0.5, b, zc - 0.3, lvl(k), lvl(k) + HI); if (k < 3) for (let x = a; x < b - 0.01; x += 2) put(x, zc + 0.3, Math.min(b, x + 2), zc + 0.5, slopeY(x, k), slopeY(x, k) + HI); }
+  return S;
+}
+
 const lin = c => new THREE.Color(c);
 const WHITE = lin('#f1efe9'), FLOOR = lin('#9a968e'), SOFFIT = lin('#b9b6af'), DARK = lin('#1b2228'), LINE = lin('#f4f3ee'), YELLOW = lin('#e2b523'), RED = lin('#c7352b'), MULCH = lin('#6a4e3a');
 
@@ -227,11 +248,11 @@ export function buildGarage({ scene, shared }) {
   cars.computeBoundingSphere();
 
   const lampMat = new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false });
-  /* what a walker meets on its decks (he walks round his stall on the third floor): the cars standing in the stalls, the
-     columns on the faces and down the middle */
+  /* what a walker meets on its decks (A2: all of them, from the mouths on Nash up the runs to his stall on the third
+     floor and on): the cars standing in the stalls, and walkSolids */
   if (shared) {
     for (const [x, y, z] of parked) shared.solids.push({ x0: x - 0.95, x1: x + 0.95, z0: z - 2.42, z1: z + 2.42, y0: y, y1: y + 1.5 });
-    for (const x of cols) for (const [za, zb] of [[z0 - 0.12, z0 + 0.45], [zc - 0.45, zc + 0.45], [z1 - 0.45, z1 + 0.12]]) shared.solids.push({ x0: x - 0.3, x1: x + 0.3, z0: za, z1: zb, y0: 0, y1: top });
+    shared.solids.push(...walkSolids());
   }
   const parts = [shell.mesh(shellMat, 'garage shell'), inside.mesh(insideMat, 'garage shell decks'), flat.mesh(flatMat, 'garage shell glass', false),
     fine.mesh(insideMat, 'garage inside'), marks.mesh(lineMat, 'garage inside lines', false), lamps.mesh(lampMat, 'garage inside lamps', false), signMesh, arms, cars, plants];
@@ -239,11 +260,11 @@ export function buildGarage({ scene, shared }) {
   return {
     setHour(id) { const night = id === 'toi'; hourU.value = night ? 0 : 1; for (const m of [insideMat, lineMat, carMat]) m.emissiveIntensity = night ? 0.55 : 0.2; },   // by night the tubes are all the light there is
     /** the arm of a lane goes up when the car has drawn up to it and stood a moment (the card), and comes down again when
-        the car is through */
+        the car is through (A2: for a car: a man on foot before it raises none) */
     animate(dt, clock, eye) {
       const p = eye.position, still = dt > 0 && Math.hypot(p.x - was.x, p.z - was.z) < 0.4 * dt; was.x = p.x; was.z = p.z; let moved = false;
       lanes.forEach((z, i) => {
-        const at = p.y < 2.5 && Math.abs(p.z - z) < 1.7 && Math.abs(p.x - gx) < 4.4;
+        const at = !eye.onFoot && p.y < 2.5 && Math.abs(p.z - z) < 1.7 && Math.abs(p.x - gx) < 4.4;
         armWait[i] = !at ? 0 : armWait[i] > 0.4 || still ? armWait[i] + dt : 0;         // (once it has opened for the car it stays open while the car passes)
         const want = armWait[i] > 0.4 ? 1 : 0, v = armUp[i] + Math.max(-dt * 1.2, Math.min(dt * 1.2, want - armUp[i])); if (v !== armUp[i]) { armUp[i] = v; moved = true; }
       });

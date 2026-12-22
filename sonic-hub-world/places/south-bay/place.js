@@ -16,7 +16,7 @@ import { X, concTex } from '../esa-el-segundo-2015/mat.js';
 import * as HP from '../esa-el-segundo-2015/plan.js';
 import { API } from '../../engine/hub.js';
 import music from './music.js';
-import { buildGarage } from './garage.js';
+import { buildGarage, walkFloor } from './garage.js';
 import { buildAnza } from './anza.js';
 import { buildAmie, amieFloor } from './amie.js';
 import AM from './amie.json';
@@ -64,10 +64,9 @@ function hotelWalk() {
   }
   return { area: cut(area, holes), floor: (x, z, y) => HP.floorAt(x, z, y), holes };
 }
-/* the parking structure's third floor round his stall (garage.json: park), flat at its own height: the stall's row and
-   the aisle, and the row across it, from the north face to the columns down the middle */
-const GY = (G.park.level - 1) * G.floor, GX = G.x0 + G.grid * G.park.bay + 0.4 + G.stallW * (G.park.stall + 0.5);
-const garageWalk = { area: [[+(GX - 13).toFixed(2), +(G.z0 + 0.45 + 0.3).toFixed(2), +(GX + 13).toFixed(2), +(G.zc - 0.45 - 0.3).toFixed(2)]], floor: () => GY };   // (a walker's width clear of the columns on the face and down the middle)
+/* the parking structure (A2: whole, from the mouths on Nash up the runs to his stall on the third floor and on): what is drawn there
+   is what he walks — garage.js walkFloor and walkSolids; the height he stands at says which of its floors he is on */
+const garageWalk = { area: [[G.x0, G.z0, G.x1, G.z1]], floor: walkFloor, wheels: true, nameAt: y => `Nhà để xe 940 N Nash · tầng ${Math.round(y / G.floor) + 1}` };
 /* a piece of a street's walk where a spot stands on it (the walk 0.12 m over the street, as the tiles lay it): no site
    builds anything there; the entry only says where he may go on foot (no draw call) */
 const walkOnly = (id, name, area) => ({ id, name, at: [(area[0][0] + area[0][2]) / 2, (area[0][1] + area[0][3]) / 2], reach: 0, build: () => ({}), walk: { area, floor: () => 0.12 } });
