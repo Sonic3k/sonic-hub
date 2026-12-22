@@ -45,6 +45,8 @@ Whatever lies outside the frames of those seven pictures: the room behind him an
 clear exactly where one of the pictures looked and closing over the breadth of a hand beyond their edges. So he may look all round, and past what was photographed there is nothing.
 The way out is a dot in that dark, at his right: A GUESS.
 
+Inside the frames, two things are left out and dark: a pale hood high at his right, of which the clip shows only an edge, and whatever stands past the far counter's right end (x = 2.6 m), hidden by people.
+
 ## A seat
 
 His place is one point, the mean of where the three photographs were taken from (they lie within 10 cm of it). `still: true` in `meta.js` (README, "A place that is a seat").
