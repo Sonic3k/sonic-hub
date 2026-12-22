@@ -14,7 +14,7 @@
 import * as THREE from 'three';
 import { canvasTex } from '../../engine/tex.js';
 import { concTex } from '../esa-el-segundo-2015/mat.js';
-import { carGeo, CAR_COLOURS } from '../../engine/world/tiles.js';
+import { carBody, carMaterial, CAR_COLOURS } from '../../engine/world/cars.js';
 import { plantMaterial, treeAt, hedgeBox, mergePlants } from '../../engine/plants.js';
 import G from './garage.json';
 
@@ -109,8 +109,9 @@ function stalls() { const out = []; for (let b = G.stallBays[0]; b <= G.stallBay
    tubes' light, falling on the surface's own colour. */
 const hourU = { value: 1 };
 function lit(m) {
+  const own = m.onBeforeCompile !== THREE.Material.prototype.onBeforeCompile ? m.onBeforeCompile : null; if (own) m.customProgramCacheKey = () => 'car paint in the garage';
   m.onBeforeCompile = s => {
-    s.uniforms.uDay = hourU;
+    if (own) own(s); s.uniforms.uDay = hourU;
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute float day;\nvarying float vDay;').replace('#include <begin_vertex>', '#include <begin_vertex>\n\tvDay = day;');
     s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uDay;\nvarying float vDay;')
       .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n\ttotalEmissiveRadiance *= diffuseColor.rgb;\n\tdiffuseColor.rgb *= mix(1.0, vDay, uDay);');
@@ -242,7 +243,7 @@ export function buildGarage({ scene, shared }) {
 
   /* the cars in the stalls: nose to the wall or to the guard, each on its own floor's slope */
   const carMat = lit(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.42, metalness: 0.25, emissive: TUBES }));
-  const carShape = carGeo(true); carShape.setAttribute('day', new THREE.InstancedBufferAttribute(new Float32Array(parked.map(([x, , z]) => daylight(x, z))), 1));
+  const carShape = carBody(0, 1).clone();   /* (two hundred of them, seen from the aisle) */ carShape.setAttribute('day', new THREE.InstancedBufferAttribute(new Float32Array(parked.map(([x, , z]) => daylight(x, z))), 1));
   const cars = new THREE.InstancedMesh(carShape, carMat, parked.length); cars.name = 'garage cars'; cars.castShadow = false; cars.receiveShadow = true;
   parked.forEach(([x, y, z, dir, tilt, c], i) => { dummy.position.set(x, y, z); dummy.rotation.set(0, dir < 0 ? 0 : Math.PI, dir < 0 ? tilt : -tilt); dummy.updateMatrix(); cars.setMatrixAt(i, dummy.matrix); cars.setColorAt(i, lin(CAR_COLOURS[c])); });   // (leaning with the floor: its east side the higher)
   cars.computeBoundingSphere();

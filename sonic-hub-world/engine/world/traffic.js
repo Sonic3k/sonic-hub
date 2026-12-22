@@ -1,0 +1,222 @@
+/* The other cars (A3): who they are, where they are, what each does next. No three.js here: the page draws what this says (fleet.js),
+   and the checks run it off the page over the world's files (tools/traffic-bench.mjs).
+
+   THE ROADS are the bake's own lanes (a tile's `tr`, written by the place's data/traffic.py from the same lane plan the streets are
+   painted by): each lane from one crossing to the next, its line down the middle of what is painted, its speed, what stands at
+   its end (nothing, a signal, a stop sign, a road that has the way), and the lanes it leads on into. Between a lane and the next a
+   car drives a curve from the one's end to the other's beginning (`join`).
+
+   A CAR follows the car in front (the Intelligent Driver Model, Treiber/Hennecke/Helbing 2000: it leaves GAP metres standing and
+   HEADWAY seconds moving), slows for what comes (a bend, a slower road), stops at a line: at red, at a yellow it can stop for, at
+   a stop sign; and at a crossing goes when no one who has the way is coming and no one is in its way: `mayGo`. HE — his car, or he
+   on foot or on the scooter — is to it like a car: what lies in its way it stops for; where their ways cross, the one who is there
+   first goes, and the other lets him (`meets`; his own car is driven by the same rule: `aheadOf`).
+
+   They come and go OUT OF HIS SIGHT: further than FAR metres, or behind him. How many: by the road's class and the hour (PER_KM,
+   HOUR: GUESSED — nobody counted his streets). */
+import { signalState, untilRed } from './signals.js';
+import { CAR_SHAPES, kindOf } from './carsizes.js';
+
+const GAP = 2.0, HEADWAY = 1.35, PULL = 1.6, BRAKE = 2.2, HARD = 5.0, LINE = 0.7, SIDE = 2.0;      // m, s, m/s² …: standing gap, time gap, pulling away, easy braking, the most, short of the line, sideways in a bend
+export const FAR = 470, OUT = 640, BACK = 90;                                       // metres: beyond FAR a car is some three pixels high; OUT: where they end; BACK: behind him
+/** cars to a kilometre of lane, by class (traffic.py CLS): 0 a home street 1 a collector 2 an arterial 3 a ramp 4 a freeway. GUESSED */
+export const PER_KM = [0.8, 3.5, 7.5, 6, 11];
+export const HOUR = { sang: 1, chieu: 1.1, toi: 0.55 };                             // GUESSED: a working day's morning, afternoon, evening
+export const MOST = 230;
+
+const wrap = a => { while (a > Math.PI) a -= 2 * Math.PI; while (a < -Math.PI) a += 2 * Math.PI; return a; };
+function line(P, Y) { const n = P.length >> 1, cum = new Float32Array(n); for (let i = 1; i < n; i++) cum[i] = cum[i - 1] + Math.hypot(P[2 * i] - P[2 * i - 2], P[2 * i + 1] - P[2 * i - 1]); return { P, Y, n, cum, len: cum[n - 1] }; }
+/** the point s metres along a piece (before its beginning and past its end: run on straight) → o { x, z, y, a } */
+function at(q, s, o) {
+  const { P, Y, cum, n } = q; let lo = 0, hi = n - 2; while (lo < hi) { const m = (lo + hi + 1) >> 1; if (cum[m] <= s) lo = m; else hi = m - 1; }
+  const i = lo, L = cum[i + 1] - cum[i] || 1e-6, t = (s - cum[i]) / L, dx = P[2 * i + 2] - P[2 * i], dz = P[2 * i + 3] - P[2 * i + 1];
+  o.x = P[2 * i] + dx * t; o.z = P[2 * i + 1] + dz * t; o.a = Math.atan2(dz, dx); o.y = Y ? Y[i] + (Y[i + 1] - Y[i]) * Math.max(0, Math.min(1, t)) : 0; return o;
+}
+
+export function makeTraffic(o = {}) {
+  let seed = o.seed ?? 20150910; const R = () => { seed = (seed + 0x6D2B79F5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+  const lanes = new Map(), tiles = new Map(), cross = new Map(), cars = []; let time = 0, serial = 0, stamp = 0;
+  const T = o.tile ?? 500, p0 = {}, p1 = {}, p2 = {};
+
+  /* ── the roads ── */
+  /** a tile's lanes: rows [id, class, v (dm/s), left id, right id, crossing, end's kind, signal, group, how many on, (id, turn) …, has heights, x, z, dx, dz … (cm), (y, dy … cm)] */
+  function addTile(key, i, j, rows) {
+    if (tiles.has(key)) return; const ids = []; stamp++;
+    for (const r of rows) {
+      let k = 0; const id = r[k++], cls = r[k++], v = r[k++] / 10, left = r[k++], right = r[k++], J = r[k++], kind = r[k++], sig = r[k++], group = r[k++], nn = r[k++], next = []; for (let q = 0; q < nn; q++) next.push([r[k++], r[k++]]);
+      const up = r[k++], n = (r.length - k) / (up ? 3 : 2), P = new Float32Array(2 * n), Y = up ? new Float32Array(n) : null; let x = 0, z = 0, y = 0;
+      for (let q = 0; q < n; q++) { x += r[k++]; z += r[k++]; P[2 * q] = i * T + x / 100; P[2 * q + 1] = j * T + z / 100; } if (up) for (let q = 0; q < n; q++) { y += r[k++]; Y[q] = y / 100; }
+      const l = Object.assign(line(P, Y), { id, cls, v, left, right, J, kind, sig, group, next, joins: null, into: [], cars: [], lane: true, key }); lanes.set(id, l); ids.push(id);
+    }
+    tiles.set(key, ids);
+  }
+  function dropTile(key) { const ids = tiles.get(key); if (!ids) return; stamp++; tiles.delete(key); const gone = new Set(ids); for (const id of ids) lanes.delete(id); for (let k = cars.length - 1; k >= 0; k--) if (cars[k].way.some(q => gone.has(q.lane ? q.id : q.to.id) || gone.has(q.lane ? q.id : q.from.id))) cars.splice(k, 1); cross.clear(); for (const l of lanes.values()) { l.joins = null; } }
+  /** the curves a lane leads on by, made when they are first wanted: [{ from, to, turn, … }] */
+  function joins(l) {
+    if (l.joins && l.stamp === stamp) return l.joins; const had = l.joins || []; l.stamp = stamp; l.joins = [];
+    for (const [id, turn] of l.next) {
+      const to = lanes.get(id); if (!to) continue; const old = had.find(q => q.to === to); if (old) { l.joins.push(old); continue; }
+      const a = at(l, l.len, {}), b = at(to, 0, {}), ax = Math.cos(a.a), az = Math.sin(a.a), bx = Math.cos(b.a), bz = Math.sin(b.a), dx = b.x - a.x, dz = b.z - a.z, d = Math.hypot(dx, dz), P = [], Y = l.Y || to.Y ? [] : null;
+      const X = ax * bz - az * bx; let h0 = d / 3, h1 = d / 3; if (Math.abs(X) > 0.2) { const t = (dx * bz - dz * bx) / X, u = (dx * az - dz * ax) / X; if (t > 0 && u < 0) { h0 = 0.56 * t; h1 = -0.56 * u; } else { h0 = h1 = d * 0.45; } }   // (a turn: a quarter's arc, near enough)
+      const n = Math.max(2, Math.min(24, Math.ceil(d / 1.2)));
+      for (let k = 0; k <= n; k++) { const t = k / n, w = 1 - t, c0 = w * w * w, c1 = 3 * w * w * t, c2 = 3 * w * t * t, c3 = t * t * t; P.push(a.x * c0 + (a.x + ax * h0) * c1 + (b.x - bx * h1) * c2 + b.x * c3, a.z * c0 + (a.z + az * h0) * c1 + (b.z - bz * h1) * c2 + b.z * c3); if (Y) Y.push(a.y + (b.y - a.y) * t); }
+      const q = line(Float32Array.from(P), Y && Float32Array.from(Y)); let bend = 0; for (let k = 1; k < n; k++) { const e = wrap(Math.atan2(P[2 * k + 3] - P[2 * k + 1], P[2 * k + 2] - P[2 * k]) - Math.atan2(P[2 * k + 1] - P[2 * k - 1], P[2 * k] - P[2 * k - 2])), L = (q.cum[k + 1] - q.cum[k - 1]) / 2; bend = Math.max(bend, Math.abs(e) / Math.max(0.3, L)); }
+      l.joins.push(Object.assign(q, { from: l, to, turn, J: l.J, v: Math.max(2.5, Math.min(l.v, to.v, Math.sqrt(SIDE / Math.max(1e-3, bend)))), cars: [], held: new Set(), lane: false, meet: null }));
+    }
+    return l.joins;
+  }
+  /** at a crossing: every pair of ways that come within a car's width of one another → each way's list [{ way, at: how far along mine, there: along its }] */
+  function meets(J) {
+    let c = cross.get(J); if (c && c.stamp === stamp) return c; const ways = []; for (const l of lanes.values()) if (l.J === J && l.next.length) for (const q of joins(l)) { ways.push(q); q.meet = []; }
+    for (let a = 0; a < ways.length; a++) for (let b = a + 1; b < ways.length; b++) {
+      const A = ways[a], B = ways[b]; if (A.from === B.from) continue; let f0 = null, f1 = null, g0 = null, g1 = null;
+      for (let s = 0; s <= A.len; s += 1) { at(A, s, p0); for (let u = 0; u <= B.len; u += 1) { at(B, u, p1); if ((p0.x - p1.x) ** 2 + (p0.z - p1.z) ** 2 < 5.3 && Math.abs(p0.y - p1.y) < 3) { if (f0 === null) f0 = s; f1 = s; g0 = g0 === null ? u : Math.min(g0, u); g1 = g1 === null ? u : Math.max(g1, u); } } }
+      if (f0 !== null) { const merge = A.to === B.to; A.meet.push({ way: B, a0: f0, a1: f1, b0: g0, b1: g1, merge }); B.meet.push({ way: A, a0: g0, a1: g1, b0: f0, b1: f1, merge }); }
+    }
+    c = { stamp, ways }; cross.set(J, c); return c;
+  }
+  const rank = q => (q.from.kind === 0 ? 3 : q.from.kind === 1 ? (q.turn < 0 ? 1 : 2) : q.from.kind === 3 ? 1 : 0);   // who has the way: the road that runs on; at a signal straight on and right before left; one that must give way; a stop sign
+
+  /* ── the cars ── */
+  function onward(c, room) {                                                         // its way chosen at least so far ahead
+    let d = c.way[c.k].len - c.s; for (let k = c.k + 1; k < c.way.length; k++) d += c.way[k].len;
+    while (d < room) {
+      const l = c.way[c.way.length - 1]; let q; if (!l.lane) { q = l.to; } else { const js = joins(l).filter(j => !c.shun || !c.shun.has(j.to.id)); if (!js.length) return false; const w = js.map(j => (j.turn === 0 ? 5 : 1) * [0.35, 1, 2, 1.2, 4][j.to.cls]); let r = R() * w.reduce((a, b) => a + b, 0); q = js.find((_, i) => (r -= w[i]) <= 0) || js[0]; }
+      c.way.push(q); d += q.len;
+    }
+    return true;
+  }
+  function pose(c) {
+    const q = c.way[c.k], h = c.half * 0.58, f = c.s + h, r = c.s - h;
+    if (f <= q.len || c.k + 1 >= c.way.length) at(q, f, p0); else at(c.way[c.k + 1], f - q.len, p0);
+    if (r >= 0 || !c.k) at(q, r, p1); else { const w = c.way[c.k - 1]; at(w, w.len + r, p1); }
+    c.x = (p0.x + p1.x) / 2; c.z = (p0.z + p1.z) / 2; c.y = (p0.y + p1.y) / 2; c.a = Math.atan2(p0.z - p1.z, p0.x - p1.x); c.pitch = Math.atan2(p0.y - p1.y, 2 * h);
+    if (c.lat) { c.x -= Math.sin(c.a) * c.lat; c.z += Math.cos(c.a) * c.lat; }
+  }
+  function put(l, s, v) {
+    const u = R(), kind = kindOf(u * 100), S = CAR_SHAPES[kind], c = { id: ++serial, way: [l], k: 0, s, v, acc: 0, kind, colour: Math.floor(R() * 10), half: S[0] / 2, wide: S[1], style: 0.9 + R() * 0.2, x: 0, z: 0, y: 0, a: 0, pitch: 0, lat: 0, brake: false, turn: 0, go: null, yes: null, since: 0, stood: 0, halted: false, born: time };
+    if (!onward(c, 30)) return null; pose(c); cars.push(c); return c;
+  }
+  /** Intelligent Driver Model: the push for a gap g (m) to one ahead at speed u */
+  const idm = (v, g, u) => { const want = GAP + Math.max(0, v * HEADWAY + v * (v - u) / (2 * Math.sqrt(PULL * BRAKE))); return -PULL * (want / Math.max(0.1, g)) ** 2; };
+
+  /** may car c, `to` metres short of the line its lane ends at, go on over it by the way q? */
+  function mayGo(c, l, q, to) {
+    if (l.kind === 1) {
+      const s = signalState(l.sig, l.group, time); if (s === 0) return false;
+      if (s === 1) { if (c.yellow === undefined) c.yellow = c.v * c.v / (2 * Math.max(0.1, to - LINE)) > 2.9 && to <= c.v * untilRed(l.sig, l.group, time); if (!c.yellow) return false; } else c.yellow = undefined;
+    } else if (l.kind === 2 && !c.halted) return false;
+    // is there room for it beyond: it does not stand in the crossing
+    const first = q.to.cars[0]; if (first && first !== c && first.v < 3) { if (first.s - first.half < 2 * c.half + 2.5) return false; }
+    for (const h of q.held) if (h !== c && h.way[h.k] !== q.to) { if (first === undefined || first.v < 3) { const room = (first ? first.s - first.half : q.to.len) - 2 * c.half - 2.5 - q.held.size * 7; if (room < 0) return false; } }
+    if (!l.J) return true; meets(l.J); const mine = rank(q), v = Math.max(c.v, 3.5);
+    for (const m of q.meet) {
+      const O = m.way, other = rank(O), t0 = (to + m.a0) / v, t1 = (to + m.a1 + 2 * c.half + 1) / Math.max(v, Math.min(q.v, c.v + 3));
+      for (const h of O.held) { if (h === c) continue; const s = h.way[h.k] === O ? h.s : h.way[h.k] === O.from ? h.s - O.from.len : O.len + h.s; if (s - h.half < m.b1 + 1 && !(m.merge && s > m.b0 && h.v > 2 && s - h.half > 4)) return false; }   // (someone is on it, or bound to be)
+      if (O.from.kind === 1 && signalState(O.from.sig, O.from.group, time) === 0) continue;
+      for (const h of O.from.cars) {
+        if (h === c || h.way[h.k + 1] !== O) continue; const d = O.from.len - h.s - h.half; if (other < mine || (other === mine && !(h.since && (!c.since || h.since < c.since || (h.since === c.since && h.id < c.id))) )) { if (other !== mine || mine !== 3) continue; if (d > to) continue; }
+        if (other === mine && mine < 3 && !h.since) continue;
+        if (O.from.kind === 2 && !h.halted && other <= mine) continue;
+        const u = Math.max(h.v, 1), a = (d + m.b0) / u, b = (d + m.b1 + 2 * h.half) / u; if (h.v < 0.5 && d > 3 && other > mine) continue; if (a < t1 + 1.6 && b > t0 - 1.0) return false;
+      }
+    }
+    return true;
+  }
+
+  /* ── he ── */
+  let him = null;                                                                    // { x, z, a, v, half, wide, foot, ahead: [[x, z, seconds], …] }
+  const circles = h => (h.foot ? [[h.x, h.z, 0.3]] : [-1.5, 0, 1.5].map(d => [h.x + Math.cos(h.a) * d, h.z + Math.sin(h.a) * d, h.wide / 2]));
+  /** how far ahead on its way car c first meets him → { g: metres free, u: his speed along it } or null */
+  function meetsHim(c) {
+    if (!him || (him.x - c.x) ** 2 + (him.z - c.z) ** 2 > 150 * 150 || Math.abs((him.y || 0) - c.y) > 3) return null;
+    const most = Math.min(90, c.v * c.v / 4 + c.v * 2.5 + 12), C = circles(him), still = him.v < 0.3 && !him.foot; let k = c.k, s = c.s, d = 0, best = null;
+    for (; d < most; d += 1, s += 1) {
+      while (s > c.way[k].len) { s -= c.way[k].len; if (++k >= c.way.length) return best; } at(c.way[k], s, p2); const ax = Math.cos(p2.a), az = Math.sin(p2.a), side = c.wide / 2 + (him.foot ? 0.55 : still ? 0.12 : 0.3);
+      for (const [x, z, r] of C) { const along = (x - p2.x) * ax + (z - p2.z) * az, off = Math.abs(-(x - p2.x) * az + (z - p2.z) * ax + 0); if (Math.abs(along) < 0.8 && off < side + r) { if (d < c.half - 1 && along < 0) continue; const u = him.v * Math.max(0, Math.cos(him.a - p2.a)); return { g: d + along - r - c.half, u }; } }
+      if (d > c.half) for (const [x, z, t] of him.ahead || []) {                      // where he will be: whoever is there first goes
+        if ((x - p2.x) ** 2 + (z - p2.z) ** 2 > (side + him.wide / 2) ** 2) continue; const mine = (d - c.half) / Math.max(1.5, c.v); if (t <= mine + 0.6 && t > mine - 3.2) { if (!best) { const u = him.v * Math.max(0, Math.cos(him.a - p2.a)); best = { g: d - 1.2 - c.half - him.half, u }; } break; }
+      }
+      if (best) return best;
+    }
+    return null;
+  }
+  /** for his own car: along the points of its path [[x, z, a, metres from its middle], …] the first car in its way → { g: metres free before his bumper, v: its speed along his way, id } or null */
+  function aheadOf(path, v, half, wide, y = 0) {
+    let best = null; if (!path.length) return null; const [x0, z0] = path[0], last = path[path.length - 1], reach = last[3] + 12;
+    for (const c of cars) {
+      if ((c.x - x0) ** 2 + (c.z - z0) ** 2 > (reach + 60) ** 2 || Math.abs(c.y - y) > 3) continue;
+      const ca = Math.cos(c.a), sa = Math.sin(c.a);
+      for (const [x, z, a, d] of path) {
+        if (best && d - half >= best.g + 3) break; const ax = Math.cos(a), az = Math.sin(a); let hit = null;
+        for (const e of [-c.half + 0.9, 0, c.half - 0.9]) { const px = c.x + ca * e, pz = c.z + sa * e, along = (px - x) * ax + (pz - z) * az, off = Math.abs(-(px - x) * az + (pz - z) * ax); if (Math.abs(along) < 0.8 && off < (wide + c.wide) / 2 + 0.25) hit = Math.min(hit ?? 1e9, along - 0.9); }
+        if (hit !== null) { if (d < half - 1 && hit < 0) continue; const g = d + hit - half; if (!best || g < best.g) best = { g, v: Math.max(0, c.v * Math.cos(c.a - a)), id: c.id }; break; }
+      }
+      // its way crosses his further on: whoever is there first goes
+      if (c.v > 0.4) { let k = c.k, s = c.s, q = 0; const go = Math.min(70, c.v * 5); for (let d = 0; d < go; d += 1.5, s += 1.5) { while (s > c.way[k].len) { s -= c.way[k].len; if (++k >= c.way.length) { q = 1; break; } } if (q) break; if (!c.way[k].lane || k > c.k) { const w = c.way[k]; if (w.lane === false && c.go !== w && c.way[c.k] !== w) break; } at(c.way[k], s, p2); if (d < c.half) continue; let met = false;
+        for (const [x, z, a, e] of path) { if (e < half || (x - p2.x) ** 2 + (z - p2.z) ** 2 > ((wide + c.wide) / 2 + 0.3) ** 2) continue; met = true; const mine = (e - half) / Math.max(1.5, v), its = (d - c.half) / c.v; if (its < mine - 0.6 && its > mine - 3.2) { const g = e - 1.2 - half - c.half; if (!best || g < best.g) best = { g, v: Math.max(0, c.v * Math.cos(p2.a - a)), id: c.id, cross: true }; } break; }
+        if (met) break; } }
+    }
+    return best;
+  }
+
+  /* ── coming and going ── */
+  let eye = null, hour = 1, wanted = 0, near = [], nearStamp = -1, nearAt = [1e9, 1e9];
+  /** can he see that point: { x, z, dx, dz (where he looks), cos (of half what he sees, a little more) } */
+  function seen(x, z) { if (!eye) return true; const ux = x - eye.x, uz = z - eye.z, d = Math.hypot(ux, uz); if (d > FAR) return false; if (d < BACK) return true; return (ux * eye.dx + uz * eye.dz) / d > eye.cos; }
+  function around() {
+    if (nearStamp === stamp && Math.hypot(eye.x - nearAt[0], eye.z - nearAt[1]) < 25) return; nearStamp = stamp; nearAt = [eye.x, eye.z]; near = []; let sum = 0, want = 0;
+    for (const l of lanes.values()) { const m = l.n >> 1, d = Math.min(Math.hypot(l.P[0] - eye.x, l.P[1] - eye.z), Math.hypot(l.P[2 * m] - eye.x, l.P[2 * m + 1] - eye.z), Math.hypot(l.P[2 * l.n - 2] - eye.x, l.P[2 * l.n - 1] - eye.z)); if (d > OUT || l.len < 14 || !l.next.length) continue; const w = l.len / 1000 * PER_KM[l.cls]; want += w; near.push([l, sum += w]); }
+    wanted = want;
+  }
+  function come(tries, any) {
+    around(); const most = Math.min(MOST, wanted * hour); if (!near.length) return;
+    for (let n = 0; n < tries && cars.length < most; n++) {
+      const r = R() * near[near.length - 1][1]; let lo = 0, hi = near.length - 1; while (lo < hi) { const m = (lo + hi) >> 1; if (near[m][1] < r) lo = m + 1; else hi = m; } const l = near[lo][0], s = 4 + R() * (l.len - 8); at(l, s, p0);
+      if (Math.hypot(p0.x - eye.x, p0.z - eye.z) > OUT || (!any && seen(p0.x, p0.z)) || (any && him && Math.hypot(p0.x - him.x, p0.z - him.z) < 22)) continue; let v = l.v * (0.8 + R() * 0.15); if (l.kind) v = Math.min(v, Math.sqrt(2 * 1.6 * Math.max(0, l.len - s - 5)));
+      let free = true; for (const c of l.cars) { const g = c.s - s; if (g > 0 ? g < 9 + 1.8 * v : -g < 9 + 1.8 * c.v) { free = false; break; } } if (!free) continue; for (const j of joins(l)) for (const c of j.cars) if (c.s + l.len - s < 9 + 1.8 * v) free = false; if (!free) continue;
+      const c = put(l, s, v); if (c) { l.cars.push(c); l.cars.sort((a, b) => a.s - b.s); }
+    }
+  }
+
+  /** who: { him, eye, hour: 'sang' … } · jumped: he was put somewhere else, the page black: the streets are filled at once */
+  function step(dt, now, who, jumped) {
+    time = now; him = who.him; eye = who.eye; hour = HOUR[who.hour] ?? 1; if (!(dt > 0) && !jumped) return; if (!lanes.size) return;
+    if (jumped) { cars.length = 0; for (const l of lanes.values()) l.cars.length = 0; for (const l of lanes.values()) if (l.joins) for (const q of l.joins) { q.cars.length = 0; q.held.clear(); } around(); come(1500, true); }
+    /* who is on what */
+    const on = new Set(); for (const c of cars) { const q = c.way[c.k]; if (!on.has(q)) { on.add(q); q.cars = []; } q.cars.push(c); }
+    for (const l of lanes.values()) { if (!on.has(l)) l.cars.length = 0; if (l.joins) for (const q of l.joins) { if (!on.has(q)) q.cars.length = 0; q.held.clear(); } } for (const q of on) q.cars.sort((a, b) => a.s - b.s);
+    for (const c of cars) { const q = c.way[c.k]; if (!q.lane) q.held.add(c); if (c.go) c.go.held.add(c); if (c.k && !c.way[c.k - 1].lane && c.s < c.half + 1) c.way[c.k - 1].held.add(c); }
+    for (const c of cars) {
+      const q = c.way[c.k], look = Math.max(25, c.v * 3 + c.v * c.v / (2 * 1.8) + 10); onward(c, look); let a = PULL * (1 - (c.v / Math.max(0.5, q.v * (q.lane ? c.style : 1))) ** 4), d = -c.s, lead = null;
+      if (c.v > q.v * 1.02 * (q.lane ? c.style : 1)) a = Math.max(-BRAKE, a);
+      for (let k = c.k; k < c.way.length && d < look; k++) {
+        const w = c.way[k]; if (k > c.k && w.v < c.v) { const g = Math.max(0.5, d - 1); a = Math.min(a, -(c.v * c.v - w.v * w.v) / (2 * g) > -0.9 ? a : -(c.v * c.v - w.v * w.v) / (2 * g)); }
+        if (!lead) { for (const h of w.cars) if (h !== c && (k > c.k || h.s > c.s || (h.s === c.s && h.id > c.id))) { lead = [d + h.s - h.half - c.half, h.v]; break; } }
+        if (w.lane && !lead) for (const j of joins(w)) if (j !== c.way[k + 1]) for (const h of j.cars) if (h !== c && h.s - h.half < 3.5) { const g = d + w.len + h.s - h.half - c.half; if (!lead || g < lead[0]) lead = [g, h.v]; }   // (one turning off the same lane, its tail still in it)
+        if (!w.lane && !lead && k >= c.k) { meets(w.J); for (const m of w.meet || []) if (m.merge) for (const h of m.way.cars) { const mine = w.len - (k === c.k ? c.s : 0), its = m.way.len - h.s; if (its < mine && (k === c.k || c.go === w)) { const g = (k === c.k ? 0 : d + (0)) + mine - its - h.half - c.half; if (!lead || g < lead[0]) lead = [Math.max(0.3, g), h.v]; } } }   // (another coming into the same lane beside it: the one nearer goes first)
+        if (w.lane && w.next.length && (w.kind || w.J)) {
+          const to = d + w.len - c.half, nx = c.way[k + 1]; if (k === c.k && to > -1 && nx && c.go !== nx) {
+            if (w.kind >= 2 && to < 1.6 && c.v < 0.35) { if (!c.since) c.since = time; if (time - c.since > 1.1) c.halted = true; }
+            const ok = to < Math.max(45, c.v * 5) ? mayGo(c, w, nx, Math.max(0, to)) : w.kind === 0;
+            if (ok && to - LINE < c.v * c.v / (2 * 2.6) + c.v * 0.2 + 0.6) { c.go = nx; nx.held.add(c); }
+            if (!ok) { const g = to - LINE + GAP; a = Math.min(a, PULL * (1 - (c.v / Math.max(0.5, w.v)) ** 4) + idm(c.v, Math.max(0.1, g), 0)); if (g < GAP && c.v < 0.3) a = -1; }
+          } else if (k > c.k && (w.kind || w.J) && w !== c.way[c.k]) { const g = to - LINE + GAP; if (w.kind === 2 || (w.kind === 1 && signalState(w.sig, w.group, now) === 0)) a = Math.min(a, PULL + idm(c.v, Math.max(0.1, g), 0)); }
+        }
+        d += w.len;
+      }
+      if (c.way[c.way.length - 1].lane && !joins(c.way[c.way.length - 1]).length && d < look) a = Math.min(a, PULL + idm(c.v, Math.max(0.1, d - c.half), 0));
+      if (lead) a = Math.min(a, PULL * (1 - (c.v / Math.max(0.5, q.v)) ** 4) + idm(c.v, lead[0], lead[1]));
+      const h = meetsHim(c); if (h) a = Math.min(a, PULL + idm(c.v, Math.max(0.1, h.g), h.u)); c.forHim = !!h;
+      a = Math.max(-HARD, Math.min(PULL, a)); const most = (a < c.acc ? 9 : 3) * dt; c.acc += Math.max(-most, Math.min(most, a - c.acc)); if (a < -3.4 && c.acc > a) c.acc = a;
+    }
+    for (const c of cars) {
+      const v = Math.max(0, c.v + c.acc * dt); if (v < 0.02 && c.acc < 0) { c.v = 0; c.acc = Math.max(c.acc, -0.5); } else c.v = v; c.s += c.v * dt; c.brake = c.acc < -0.5 || (c.v < 0.1 && c.acc <= 0.05); c.stood = c.v < 0.1 ? c.stood + dt : 0;
+      while (c.s > c.way[c.k].len && c.k + 1 < c.way.length) { c.s -= c.way[c.k].len; c.k++; if (c.go === c.way[c.k]) c.go = null; c.since = 0; c.halted = false; c.yellow = undefined; if (c.k > 2) { c.way.splice(0, c.k - 1); c.k = 1; } }
+      const nx = c.way[c.k].lane ? c.way[c.k + 1] : c.way[c.k], left = c.way[c.k].lane ? c.way[c.k].len - c.s : 0; c.turn = nx && !nx.lane && nx.turn && left < 45 ? nx.turn : 0; pose(c);
+    }
+    for (let k = cars.length - 1; k >= 0; k--) { const c = cars[k], d = Math.hypot(c.x - eye.x, c.z - eye.z), end = c.way[c.way.length - 1], out = end.lane && !joins(end).length && c.way[c.k] === end && end.len - c.s < 8; if ((d > OUT + 60 || out || c.stood > 150) && !seen(c.x, c.z)) cars.splice(k, 1); }
+    come(8, false);
+  }
+  return { addTile, dropTile, step, cars, lanes, aheadOf, joins, meets, at, has: key => tiles.has(key), keys: () => [...tiles.keys()], stats: () => ({ cars: cars.length, wanted: Math.round(wanted * hour), lanes: lanes.size }) };
+}
