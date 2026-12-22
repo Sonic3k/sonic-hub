@@ -7,10 +7,12 @@
      · Lúc khác — the times of the place he is at, a row each ("Tới lúc đó": that time's first day), the region's years
        as chips (the coarse way), one line per way that is his then;
      · Vùng khác — the other regions and their places, opened at this moment;
-     · Ký ức — the life events of this year from Sonic Hub (dates and titles only), and "Ngẫu nhiên".
+     · Ký ức — the life events of this year from Sonic Hub (dates and titles only), those that were at a built place (atlas/memories.json) with
+       "Tới đó": there, on that day, at that hour; and "Ngẫu nhiên": one of those, at random.
    Everything it says is read from the atlas (engine/atlas.js); what it does is asked of the page through `o`. It is
    HTML over the canvas: it draws nothing in the scene. */
 import { ATLAS, region as regionOf, place as placeOf, placesOf, activeAt, holds, insideOpen, timesOf, nearestTime, firstDay, yearsOf, yearsHere, standable, insideOnly, sayTime, sayTimes, sayWhen, sayWays, whatAt, VERB, LEVEL, km } from '../atlas.js';
+import { memoriesOf, memoryDay } from '../memories.js';
 import { API, HUB } from '../hub.js';
 
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -21,7 +23,7 @@ export const TABS = [['near', 'Quanh đây'], ['time', 'Lúc khác'], ['regions'
  *      when() → "2019-04-10", setWhen(date), year(), setYear(y), here() → place id | null, car() → bool, where() → [x, z],
  *      driving() → { place: id, to: name, left: metres } | null, skip() (Tới nơi), marks() (the route's checkpoints),
  *      routesTo(placeId) → [{ id, kind, spot, via, length }] — the baked routes from where he is to that place (none: no "Lái tới"),
- *      goNow(placeId, spotId?, date?), drive(routeId), inside() → { of: place id } | null, enter(scene), leave(), spot() → the spot id he stands at, moment(date) → '2015-08-17T23:47', pagesOK, onOpen(open) }
+ *      goNow(placeId, spotId?, date?), goAt(placeId, moment) (there, at a moment as the hub writes it: its day and its part of the day), drive(routeId), inside() → { of: place id } | null, enter(scene), leave(), spot() → the spot id he stands at, moment(date) → '2015-08-17T23:47', pagesOK, onOpen(open) }
  */
 export function setupPanel(o) {
   const el = o.el, REG = regionOf(o.regionId);
@@ -124,14 +126,30 @@ export function setupPanel(o) {
   }
 
   /* ── Ký ức ── */
+  /** where a tied memory leads: to its place in this world (null: a button), or the page of a place that is elsewhere or only an inside */
+  function memoryLink(m) {
+    const p = placeOf(m.place); if (p.region === REG.id && standable(p)) return null;
+    const lk = o.look && o.look() ? '&look=' + encodeURIComponent(o.look()) : '', at = encodeURIComponent(m.at), r = regionOf(p.region), i = (p.inside || [])[0];
+    return r.page && standable(p) ? `/places/${r.page}?at=${at}&to=${p.id}${lk}` : `/places/${i.scene}?at=${at}${lk}`;
+  }
   function memories() {
-    const y = year();
+    const y = String(year()), tied = memoriesOf(), day = d => d.split('-').reverse().join('/');
     let list = '';
+    const memo = (href, name, line, m) => {
+      const p = m && placeOf(m.place), to = m && memoryLink(m), act = !m ? '' : !to ? `<button type="button" class="go-btn main" data-do="memory" data-at="${esc(m.at)}" data-place="${p.id}">Tới đó</button>` : o.pagesOK ? `<a class="go-btn main" href="${esc(to)}">Tới đó</a>` : '';
+      return `<li class="go-row"${m ? ` data-memory="${esc(m.id)}"` : ''}><div class="go-line"><div class="go-text"><a class="go-mem" href="${HUB}${href}" target="_blank" rel="noopener"><b>${esc(name)}</b><span>${esc(line)}</span></a>${to && !o.pagesOK ? '<small class="go-note">chỉ có trên trang chính</small>' : ''}</div>${act ? `<div class="go-acts">${act}</div>` : ''}</div></li>`;
+    };
     if (S.events) {
-      const mine = S.events.filter(e => String(e.startAt).slice(0, 4) === String(y)).sort((a, b) => String(a.startAt).localeCompare(String(b.startAt)));
-      list = mine.length ? `<ul class="go-list">${mine.map(e => `<li class="go-row"><a class="go-mem" href="${HUB}/memories/events/${encodeURIComponent(e.id)}" target="_blank" rel="noopener"><b>${esc(e.title)}</b><span>${esc(String(e.startAt).slice(0, 10).split('-').reverse().join('/'))}${e.kind ? ' · ' + esc(String(e.kind).toLowerCase()) : ''}</span></a></li>`).join('')}</ul>` : `<p class="go-note">Năm ${y} chưa có ký ức nào trong Sonic Hub.</p>`;
+      const mine = S.events.filter(e => String(e.startAt).slice(0, 4) === y).map(e => {
+        const m = tied.find(q => q.hub === 'event' && q.id === e.id), d = String(e.startAt).slice(0, 10), kind = e.kind ? ' · ' + String(e.kind).toLowerCase() : '';
+        return [d, memo(`/memories/events/${encodeURIComponent(e.id)}`, e.title, day(d) + kind + (m ? ' · ' + placeOf(m.place).short : ''), m)];
+      });
+      // (an episode or an album that was at a place, and no event says it: by the place's name and the day; its own name stays in the hub)
+      for (const m of tied) if (m.hub !== 'event' && memoryDay(m).slice(0, 4) === y) mine.push([memoryDay(m), memo(m.hub === 'album' ? `/photos/albums/${m.id}` : `/memories/${m.id}`, placeOf(m.place).short, day(memoryDay(m)), m)]);
+      mine.sort((a, b) => a[0].localeCompare(b[0]));
+      list = mine.length ? `<ul class="go-list">${mine.map(x => x[1]).join('')}</ul>` : `<p class="go-note">Năm ${y} chưa có ký ức nào trong Sonic Hub.</p>`;
     } else list = `<p class="go-note">${S.eventsErr ? (o.pagesOK ? 'Chưa tải được ký ức từ Sonic Hub.' : 'Bản xem thử không nối được Sonic Hub') : 'Đang tải ký ức…'}</p>`;
-    return `<p class="go-lead">Ký ức chưa gắn với từng nơi: bấm để mở trong Sonic Hub</p>
+    return `<p class="go-lead">${tied.length ? 'Bấm để mở trong Sonic Hub' : 'Ký ức chưa gắn với từng nơi: bấm để mở trong Sonic Hub'}</p>
       <button type="button" class="go-btn main go-rand" data-do="random">Ngẫu nhiên</button>${list}`;
   }
   function loadEvents() {
@@ -141,8 +159,10 @@ export function setupPanel(o) {
       .then(d => { S.events = (Array.isArray(d) ? d : d.content || []).map(e => ({ id: e.id, title: e.title, kind: e.kind, startAt: e.startAt })); })
       .catch(() => { S.eventsErr = true; }).finally(() => { S.loading = false; if (S.open && S.tab === 'memories') render(); });
   }
-  /** a built place of this region and one of its own times, at random: straight there, on that time's first day */
+  /** one of the memories that were at a place of this region, at random: there, at its moment. A region that has none: one of its built places and one of that place's own times, on its first day */
   function random() {
+    const ms = memoriesOf(REG.id), m = ms[Math.floor(Math.random() * ms.length)];
+    if (m) { const to = memoryLink(m); if (!to) { api.open(false); return o.goAt(m.place, m.at); } if (o.pagesOK) { location.href = to; return; } }
     const ps = placesOf(REG.id).filter(p => standable(p) && (p.times || []).length), p = ps[Math.floor(Math.random() * ps.length)];
     if (!p) return; const ts = timesOf(p), t = ts[Math.floor(Math.random() * ts.length)];
     api.open(false); o.goNow(p.id, null, firstDay(t.from));
@@ -177,6 +197,7 @@ export function setupPanel(o) {
     if (d === 'spot-go') { api.open(false); return o.goNow(pid, b.dataset.spot); }
     if (d === 'skip') { api.open(false); return o.skip(); }
     if (d === 'marks') { api.open(false); return o.marks(); }
+    if (d === 'memory') { api.open(false); return o.goAt(pid, b.dataset.at); }
     if (d === 'random') return random();
   });
   if (o.scrim) o.scrim.addEventListener('pointerdown', e => { e.preventDefault(); api.open(false); });
