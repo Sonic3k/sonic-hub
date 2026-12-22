@@ -37,6 +37,7 @@ import { setupHeadUnit } from './headunit.js';
 import { setupFoot } from './foot.js';
 import { makeZones } from './zone.js';
 import { makeTraffic } from './traffic.js';
+import { carBody, carKindAt } from './cars.js';
 import { setupPanel } from './panel.js';
 import { ATLAS, withBaked, walkRects, place as placeOf, placesOf, activeAt, waysAt, wayOfKind, insideOpen, standable, headingToA, km, yearOf, yearsOf, firstDay, whenOf, atOf, dayForYear, startOf, sayWhen } from '../atlas.js';
 import { TAP_MS, heldMs } from '../nav.js';
@@ -561,7 +562,7 @@ async function start(world) {
     /** put the car this far along its route, standing still */
     at: s => { st.s = Math.max(0, Math.min(drive.route.length, s)); st.v = 0; drive.update(1e-6, clock, input); pose(0); },
     car: () => ({ ...st }), eye: () => [eyeWorld.x, eyeWorld.y, eyeWorld.z], clock: () => clock,
-    traffic: () => traffic, lead: () => input.lead || null, settled: (reach = 1) => tiles.settled(eyeWorld.x, eyeWorld.z, reach), settledWithin: (r = LIFT_NEAR) => tiles.settledWithin(eyeWorld.x, eyeWorld.z, r), tiles: () => tiles.stats(),
+    carShape: (k, lod) => carBody(k, lod), carKindAt, traffic: () => traffic, lead: () => input.lead || null, settled: (reach = 1) => tiles.settled(eyeWorld.x, eyeWorld.z, reach), settledWithin: (r = LIFT_NEAR) => tiles.settledWithin(eyeWorld.x, eyeWorld.z, r), tiles: () => tiles.stats(),
     info: () => ({ calls: renderer.info.render.calls, tris: renderer.info.render.triangles, dpr, geoms: renderer.info.memory.geometries, tex: renderer.info.memory.textures, programs: renderer.info.programs.length, exposure: renderer.toneMappingExposure }),
     /** the look: setLook(id) at once (as a page opened with ?look= does), lookId(); lookCost() what the last frame drawn in it had —
         { calls, tris: the world's (and cabin's) own draw, passes: times the frame was drawn into, total: its calls in all, targets: [w, h] each } */

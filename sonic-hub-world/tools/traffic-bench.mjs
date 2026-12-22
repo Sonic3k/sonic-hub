@@ -1,0 +1,64 @@
+// The other cars, off the page: a world's lanes (its tiles' `tr`), the page's own driving of them (engine/world/traffic.js), his car driven
+// along a route by the page's own driving of it (engine/world/drive.js) or he standing at a point, many minutes in some seconds; and
+// every lane's line laid against what the tiles draw beside it. Nothing depends on a clock: the same seed, the same numbers.
+//   node tools/traffic-bench.mjs route <route id> [minutes] [seed] [hour]     his car along it, again and again
+//   node tools/traffic-bench.mjs stand <x,z> [minutes] [seed] [hour]          he stands there
+//   node tools/traffic-bench.mjs lines                                         no lane over a walk, a median, a building, a parked car
+import fs from 'fs';
+import path from 'path';
+import { fileURLToPath } from 'url';
+import { makeTraffic, FAR, BACK } from '../engine/world/traffic.js';
+import { readRoute, setupDrive } from '../engine/world/drive.js';
+import { setYellows } from '../engine/world/signals.js';
+import { measure } from './traffic-measure.mjs';
+
+const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'places');
+export function world(place = 'south-bay') {
+  const dir = path.join(ROOT, place, 'world'), index = JSON.parse(fs.readFileSync(path.join(dir, 'index.json'))), T = index.tile, have = new Set(index.tiles.map(t => t[0] + '_' + t[1])), held = new Map(); setYellows(index.yellow);
+  const tile = k => { if (!held.has(k)) held.set(k, JSON.parse(fs.readFileSync(path.join(dir, 'tiles', k + '.json')))); return held.get(k); };
+  return { dir, T, have, tile, route: id => readRoute(JSON.parse(fs.readFileSync(path.join(dir, 'routes', id + '.json')))), routes: JSON.parse(fs.readFileSync(path.join(dir, 'routes.json'))),
+    /** the squares round a point put into the traffic, those far off taken out, as the page holds them */
+    around(tr, x, z, keep = 2) { const ci = Math.floor(x / T), cj = Math.floor(z / T), came = new Set(); for (let i = -keep; i <= keep; i++) for (let j = -keep; j <= keep; j++) { const k = (ci + i) + '_' + (cj + j); if (have.has(k) && !tr.has(k) && tile(k).tr) { tr.addTile(k, ci + i, cj + j, tile(k).tr); came.add(k); } } for (const k of tr.keys()) { const [i, j] = k.split('_').map(Number); if (Math.abs(i - ci) > keep + 1 || Math.abs(j - cj) > keep + 1) tr.dropTile(k); } return came; } };
+}
+/** his car's way ahead, as the page gives it (engine/world/app.js hisWay) */
+export function hisWay(R, st) { const out = [], most = Math.min(120, 24 + st.v * 3 + st.v * st.v / 3); let i = 0, j = R.n - 1; while (i < j) { const m = (i + j) >> 1; if (R.s[m] < st.s) i = m + 1; else j = m; } for (let k = i; k < R.n; k++) { const d = R.s[k] - st.s; if (d > most) break; if (out.length && d - out[out.length - 1][3] < 1) continue; out.push([R.x[k] + Math.cos(R.hd[k]) * 1.3875, R.z[k] + Math.sin(R.hd[k]) * 1.3875, R.hd[k], d]); } return out; }
+
+export function run(W, o) {
+  const tr = makeTraffic({ seed: o.seed ?? 1, tile: W.T }), M = measure(), dt = 0.05, D = o.route ? setupDrive() : null, R = o.route ? W.route(o.route) : null, st = D && D.state, out = { drives: 0, held: 0, worstHeld: 0, his: [] }; let t = (o.clock ?? 0), first = true, stood = 0; if (D) { D.setRoute(R); D.go(); if (o.from) D.jump(o.from); }
+  const t0 = performance.now(); let msMax = 0, ms = 0, n = 0, near = 0;
+  for (let k = 0; k < o.minutes * 60 / dt; k++) {
+    t += dt; let him, eye, body = null;
+    if (D) {
+      const way = hisWay(R, st); D.update(dt, t, { lead: tr.aheadOf(way, st.v, 2.42, 1.83, st.y) }); if (st.phase === 'arrived') { out.drives++; D.setRoute(R); D.go(); first = true; }
+      const w2 = way.filter(p => p[3] > 2 && p[3] < Math.min(st.v * 5 + 6, (st.room ?? 1e9) + 1)); him = [{ x: st.x, z: st.z, y: st.y, a: st.heading, v: st.v, half: 2.42, wide: 1.83, ahead: w2.map(p => [p[0], p[1], Math.max(0, p[3] - 2.42) / Math.max(1.5, st.v)]) }]; eye = { x: st.x, z: st.z, dx: Math.cos(st.heading), dz: Math.sin(st.heading), cos: Math.cos(0.85) }; body = { x: st.x, z: st.z, y: st.y, a: st.heading, half: 2.37, wide: 1.73 };
+      stood = st.v < 0.05 && !st.waiting ? stood + dt : 0; if (stood > 0) out.held += dt; if (stood > out.worstHeld) { out.worstHeld = stood; out.heldAt = [Math.round(st.s), +st.x.toFixed(1), +st.z.toFixed(1)]; }
+    } else { const [x, z] = o.at, a = k * dt * 0.1; him = [{ x, z, y: 0.12, a: 0, v: 0, half: 0.3, wide: 0.6, foot: true, ahead: [] }]; eye = { x, z, dx: Math.cos(a), dz: Math.sin(a), cos: Math.cos(0.85) }; }
+    const came = k % 8 === 0 || first ? W.around(tr, eye.x, eye.z) : null, q0 = performance.now(); tr.step(dt, t, { him, eye, hour: o.hour || 'sang', came: null }, first); const q = performance.now() - q0; if (!first) { ms += q; n++; msMax = Math.max(msMax, q); } void came;
+    const seen = first ? null : (x, z) => { const ux = x - eye.x, uz = z - eye.z, d = Math.hypot(ux, uz); return d < FAR - 12 && (d < BACK - 12 || (ux * eye.dx + uz * eye.dz) / d > Math.cos(0.8)); };
+    M.look(tr, dt, t, him, body, seen); near += tr.cars.filter(c => Math.hypot(c.x - eye.x, c.z - eye.z) < 150).length; if (o.each) o.each(tr, t, him, st); first = false;
+  }
+  return { ...M.sum(), ...out, held: Math.round(out.held), near: +(near / (o.minutes * 60 / dt)).toFixed(1), stepMs: +(ms / n).toFixed(3), stepMsMax: +msMax.toFixed(1), s: Math.round((performance.now() - t0) / 1000), stats: tr.stats() };
+}
+
+/** every lane and every curve between two, a car's width of it, against what the tiles draw: { lanes, km, joins, walk, median, building, parked, against } — the last five lists of [x, z, …] */
+export function lines(W) {
+  const tr = makeTraffic({ tile: W.T }), C = 8, G = new Map(), out = { lanes: 0, km: 0, joins: 0, dead: [], walk: [], median: [], building: [], parked: [], points: 0 }, inP = (P, x, z) => { let c = false; for (let i = 0, n = P.length, j = n - 2; i < n; j = i, i += 2) if ((P[i + 1] > z) !== (P[j + 1] > z) && x < P[i] + (z - P[i + 1]) / (P[j + 1] - P[i + 1]) * (P[j] - P[i])) c = !c; return c; };
+  const lay = (what, P) => { let a = 1e9, b = 1e9, c = -1e9, d = -1e9; for (let i = 0; i < P.length; i += 2) { a = Math.min(a, P[i]); c = Math.max(c, P[i]); b = Math.min(b, P[i + 1]); d = Math.max(d, P[i + 1]); } for (let i = Math.floor(a / C); i <= Math.floor(c / C); i++) for (let j = Math.floor(b / C); j <= Math.floor(d / C); j++) { const k = i * 100003 + j; if (!G.has(k)) G.set(k, []); G.get(k).push([what, P]); } };
+  for (const key of W.have) {
+    const t = W.tile(key), ox = t.i * W.T, oz = t.j * W.T; if (t.tr) tr.addTile(key, t.i, t.j, t.tr);
+    for (const k of t.k || []) { const w = k[0] === 3 ? 'walk' : k[0] === 6 || k[0] === 7 ? 'median' : null; if (!w) continue; let x = 0, z = 0, pa = null; for (let i = 1; i + 3 < k.length; i += 4) { x += k[i]; z += k[i + 1]; const q = [ox + x / 100, oz + z / 100, ox + (x + k[i + 2]) / 100, oz + (z + k[i + 3]) / 100]; if (pa) lay(w, [pa[0], pa[1], q[0], q[1], q[2], q[3], pa[2], pa[3]]); pa = q; } }
+    for (const c of t.c || []) { let x = 0, z = 0; const P = []; for (let q = 1; q + 1 < c.length; q += 2) { x += c[q]; z += c[q + 1]; P.push(ox + x / 100, oz + z / 100); } if (P.length > 5) lay('walk', P); }
+    for (const c of t.w || []) { let x = 0, z = 0; const P = []; for (let q = 2 + 2 * c[1]; q + 1 < c.length; q += 2) { x += c[q]; z += c[q + 1]; P.push(ox + x / 100, oz + z / 100); } if (P.length > 5 && c[0] !== 5) lay(c[0] === 3 ? 'walk' : 'median', P); }
+    for (const b of t.b || []) if (b[1] !== 8) lay('building', b.slice(2).map((v, i) => (i % 2 ? oz : ox) + v / 10));
+    for (const p of t.p || []) if (p[0] === 5) { const x = ox + p[1] / 10, z = oz + p[2] / 10, a = p[3] * Math.PI / 180, c = Math.cos(a), s = Math.sin(a), h = 2.3, w = 0.85; lay('parked', [[h, w], [h, -w], [-h, -w], [-h, w]].flatMap(([u, v]) => [x + u * c - v * s, z + u * s + v * c])); }
+  }
+  const o = {}, test = (q, id) => { for (let s = 0; s <= q.len; s += 1) { tr.at(q, s, o); if (o.y > 0.4 || o.y < -0.4) continue; out.points++; for (const e of [-0.85, 0, 0.85]) { const x = o.x - Math.sin(o.a) * e, z = o.z + Math.cos(o.a) * e; for (const [what, P] of G.get(Math.floor(x / C) * 100003 + Math.floor(z / C)) || []) if (inP(P, x, z)) { const L = out[what]; if (!L.length || L[L.length - 1][3] !== id) L.push([+x.toFixed(1), +z.toFixed(1), q.lane ? 'lane' : 'turn ' + q.turn, id, 1]); else L[L.length - 1][4]++; } } } };
+  for (const l of tr.lanes.values()) { out.lanes++; out.km += l.len / 1000; test(l, l.id); const js = tr.joins(l); if (!js.length) out.dead.push([l.id, +l.P[2 * l.n - 2].toFixed(1), +l.P[2 * l.n - 1].toFixed(1), l.cls]); for (const j of js) { out.joins++; test(j, l.id + '>' + j.to.id); } }
+  out.km = Math.round(out.km); return out;
+}
+
+if (import.meta.url === 'file://' + process.argv[1]) {
+  const [what, a, min = '10', seed = '1', hour = 'sang'] = process.argv.slice(2), W = world();
+  if (what === 'lines') { const r = lines(W); console.log(`${r.lanes} lanes, ${r.km} km, ${r.joins} ways on; ${r.dead.length} lead nowhere`); for (const k of ['walk', 'median', 'building', 'parked']) console.log(k, r[k].length, 'lanes or ways,', r[k].reduce((s, q) => s + q[4], 0), 'm', JSON.stringify(r[k].sort((p, q) => q[4] - p[4]).slice(0, 8))); }
+  else console.log(JSON.stringify(run(W, { ...(what === 'route' ? { route: a } : { at: a.split(',').map(Number) }), minutes: +min, seed: +seed, hour })));
+}

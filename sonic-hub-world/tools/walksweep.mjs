@@ -82,7 +82,6 @@ export const SWEEP = () => {
       if (m.name === 'plain' || m.name === 'conc') takeMesh(F, m, '', 0.36, 1.5);
       else if (m.name === 'walls') takeMesh(F, m, 'building', 0.36, 1.5);
       else if (m.name === 'palms') takeMesh(F, m, 'palm', 0.36, 1.5);
-      else if (m.name === 'parked cars near') takeMesh(F, m, 'parked car', 0.36, 1.5);
     }
     // a fence of bars is drawn by its posts and rails (its pickets only near a route): between them it is as closed as it looks,
     // its plane from rail to rail — for as far as its top rail is DRAWN (a piece cut at a way's edge has none there)
@@ -98,6 +97,10 @@ export const SWEEP = () => {
       if (!pools[sp]) { const q = g.attributes.position.array; let r = 0; if (sp === 12) r = 0.6; else for (let v = 0; v < 6; v++) r = Math.max(r, Math.hypot(q[3 * v], q[3 * v + 2])); pools[sp] = r; }
       const s = p[4] / 10, r = pools[sp] * s * 0.8, x = i * T + p[1] / 10, z = j * T + p[2] / 10, n = 8;
       for (let v = 0; v < n; v++) { const a0 = v / n * 6.2832, a1 = (v + 1) / n * 6.2832; F.add([x + r * Math.cos(a0), 0, z + r * Math.sin(a0), x + r * Math.cos(a1), 0, z + r * Math.sin(a1), x + r * Math.cos(a0), 2, z + r * Math.sin(a0)], 'tree trunk'); }
+    }
+    for (const p of t.p || []) if (p[0] === 5) {                                     // (A3) a parked car: the whole one, as it is drawn when he is by it (fleet.js), wherever he is now
+      const x = p[1] / 10, z = p[2] / 10, g = W.carShape(W.carKindAt(x, z)).attributes.position.array, a = -Math.PI / 2 - p[3] * Math.PI / 180, c = Math.cos(a), s = Math.sin(a), q = new Float64Array(9);
+      for (let v = 0; v < g.length; v += 9) { let lo = 1e9, hi = -1e9; for (let u = 0; u < 9; u += 3) { const X = g[v + u], Y = g[v + u + 1], Zz = g[v + u + 2]; q[u] = i * T + x + X * c + Zz * s; q[u + 1] = Y; q[u + 2] = j * T + z - X * s + Zz * c; lo = Math.min(lo, Y); hi = Math.max(hi, Y); } if (hi >= 0.36 && lo <= 1.5) F.add(q, 'parked car'); }
     }
     held.set(k, F.seal()); return F;
   }
