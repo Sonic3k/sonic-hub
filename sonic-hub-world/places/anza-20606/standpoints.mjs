@@ -20,8 +20,7 @@ for (const up of [false, true]) {
     const fov = 2 * Math.atan(h / 2 / (s.mm / DIAG * 1000)) * 180 / Math.PI;
     const url = await page.evaluate(([s, fov]) => {
       const W = window.__world, cam = W.camera(), sc = W.scene();
-      W.setYear(s.year); W.setHour(s.hour); W.setFov(fov);
-      const live = W.live(); if (live.bare) live.bare(!!s.bare);
+      W.setYear(s.year); W.setHour(s.hour); W.live().setDate(s.taken); W.live().door(!!s.shut); W.setFov(fov);
       W.setPose(...s.pose.slice(0, 5));
       sc.onBeforeRender = (r, q, c) => { if (c !== cam) return; c.rotation.z = s.pose[5] * Math.PI / 180; c.updateMatrixWorld(true); };
       const dots = []; sc.traverse(o => { if (o.isSprite) { dots.push(o); } }); for (const d of dots) d.material.opacity = 0;

@@ -58,7 +58,7 @@ try {
     if (ids.has(t.id)) bad.push(`${t.id} twice`); ids.add(t.id);
     if (!/IMG_\d{4}/.test(t.seen || '') && !t.guess) bad.push(`${t.id}: no photograph and not marked a guess`);
     if (!['solve', 'ray', 'own', 'eye'].includes(t.src)) bad.push(`${t.id}: how was its place found?`);
-    if (t.kind !== 'closetInside' && !(t.at[0] >= R.x0 && t.at[0] <= R.x1 && t.at[1] >= R.z0 && t.at[1] <= R.z1)) bad.push(`${t.id}: outside the room`);
+    if (t.kind !== 'closetInside' && t.kind !== 'closetDoors' && !(t.at[0] >= R.x0 && t.at[0] <= R.x1 && t.at[1] >= R.z0 && t.at[1] <= R.z1)) bad.push(`${t.id}: outside the room`);
   }
   const guessed = T.filter(t => t.guess).length;
   ok('his room: every row names its photograph (or is marked a guess), says how its place was found, and lies in the room', bad.length === 0 && T.length >= 80, bad.join(' | ') || `${T.length} rows; ${guessed} carry a guess; places: ${['own', 'solve', 'ray', 'eye'].map(s => s + ' ' + T.filter(t => t.src === s).length).join(', ')}`);
@@ -101,7 +101,7 @@ try {
   const wide = cast(2.0, 1.5, 0.6, 'x', -1) + cast(2.0, 1.5, 0.6, 'x', 1), deep = cast(1.0, 1.5, 3.0, 'z', -1) + cast(1.0, 1.5, 3.0, 'z', 1);
   ok('ground floor: west wall to east wall is W, front wall to back wall is D (through the open living and dining rooms)', Math.abs(wide - P.W) < 0.02 && Math.abs(deep - P.D) < 0.02, `${r2(wide)} × ${r2(deep)} m (plan ${P.W} × ${P.D})`);
   const roomW = cast(0.25, P.UP + 1.5, 8.6, 'x', -1) + cast(0.25, P.UP + 1.5, 8.6, 'x', 1), roomD = cast(0.25, P.UP + 1.5, 8.6, 'z', -1) + cast(0.25, P.UP + 1.5, 8.6, 'z', 1);
-  ok('his room: 2.97 m wide, 3.6 m deep (to the window wall)', Math.abs(roomW - (P.ROOM.x1 - P.ROOM.x0)) < 0.02 && Math.abs(roomD - (P.ROOM.z1 - P.ROOM.z0)) < 0.02, `${r2(roomW)} × ${r2(roomD)} m`);
+  ok(`his room: ${r2(P.ROOM.x1 - P.ROOM.x0)} m wide, ${r2(P.ROOM.z1 - P.ROOM.z0)} m deep (to the window wall)`, Math.abs(roomW - (P.ROOM.x1 - P.ROOM.x0)) < 0.02 && Math.abs(roomD - (P.ROOM.z1 - P.ROOM.z0)) < 0.02, `${r2(roomW)} × ${r2(roomD)} m`);
 
   /* where a walker can go, by the engine's rules (engine/nav.js: radius 0.19; a solid stops him if it reaches between
      0.3 and 1.45 m over his feet; a step may rise 0.5 and drop 0.6; the bounds hold his middle) */
@@ -211,31 +211,39 @@ try {
     const w = await page.evaluate(() => window.__world.live().room.where), off = [];
     for (const t of TH.THINGS) {
       const b = w[t.id]; if (!b) { off.push(`${t.id}: not drawn`); continue; }
-      const y = P.UP + (t.y ?? 0), e = 0.03; if (t.kind === 'closetInside') continue;
+      const y = P.UP + (t.y ?? 0), e = 0.03; if (t.kind === 'closetInside' || t.kind === 'closetDoors') continue;
       if (t.at[0] < b[0] - e || t.at[0] > b[3] + e || t.at[1] < b[2] - e || t.at[1] > b[5] + e) if (t.kind !== 'jacket') off.push(`${t.id}: its middle is not where the row says`);
-      if (t.kind !== 'jacket' && t.kind !== 'piano' && t.kind !== 'charger' && Math.abs(b[1] - y) > 0.012) off.push(`${t.id}: its foot at ${r2(b[1] - P.UP)}, not ${r2(y - P.UP)}`);
+      if (t.kind !== 'jacket' && (t.kind !== 'piano' || t.lying) && t.kind !== 'charger' && Math.abs(b[1] - y) > 0.012) off.push(`${t.id}: its foot at ${r2(b[1] - P.UP)}, not ${r2(y - P.UP)}`);
       if (b[0] < P.ROOM.x0 - 0.02 || b[3] > P.ROOM.x1 + 0.02 || b[2] < P.ROOM.z0 - 0.02 || b[5] > P.ROOM.z1 + 0.02) off.push(`${t.id}: through a wall (${b.map(r2)})`);
-      if (t.solid && t.size && !((t.turn ?? 0) % 90) && t.kind !== 'piano') { const q = (t.turn ?? 0) % 180 ? [t.size[2], t.size[1], t.size[0]] : t.size; if (Math.abs(b[3] - b[0] - q[0]) > 0.035 || Math.abs(b[4] - b[1] - q[1]) > 0.035 || Math.abs(b[5] - b[2] - q[2]) > 0.035) off.push(`${t.id}: ${r2(b[3] - b[0])} × ${r2(b[4] - b[1])} × ${r2(b[5] - b[2])}, row ${q}`); }
+      if (t.solid && t.size && !((t.turn ?? 0) % 90) && t.kind !== 'piano') { const q = (t.turn ?? 0) % 180 ? [t.size[2], t.size[1], t.size[0]] : t.size.map((v, i) => v + (i === 1 ? 0 : t.hang ?? 0)); if (Math.abs(b[3] - b[0] - q[0]) > 0.035 || Math.abs(b[4] - b[1] - q[1]) > 0.035 || Math.abs(b[5] - b[2] - q[2]) > 0.035) off.push(`${t.id}: ${r2(b[3] - b[0])} × ${r2(b[4] - b[1])} × ${r2(b[5] - b[2])}, row ${q}`); }
     }
     for (const t of TH.LIVING) { const b = w[t.id]; if (!b || t.at[0] < b[0] - 0.03 || t.at[0] > b[3] + 0.03 || t.at[1] < b[2] - 0.03 || t.at[1] > b[5] + 0.03 || b[0] < -0.02 || b[2] < 0) off.push(`${t.id} (living room): ${b && b.map(r2)}`); }
     ok(`his room: each of the ${TH.THINGS.length} things stands where its row says, on what it stands on, the big ones as big as measured, none through a wall`, off.length === 0, off.slice(0, 8).join(' | '));
-    const pk = w.piano, dk = w.desk;
-    ok('his room: the piano ends where the desk begins, its keys 0.77 m up', pk[5] <= dk[2] + 0.02 && dk[2] - pk[5] < 0.05 && Math.abs(TH.PIANO.key - 0.774) < 0.005, `piano to z ${r2(pk[5])}, desk from ${r2(dk[2])}`);
-    const seenBy = await page.evaluate(() => { const W = window.__world, sc = W.scene(), out = {}; for (const y of [2019, 2020, 2021, 2022]) { W.setYear(y); out[y] = sc.children.filter(o => o.name && /^(room |piano)/.test(o.name) && o.visible).map(o => o.name); } W.setYear(2021); return out; });
-    const want = y => new Set(TH.THINGS.filter(t => TH.shown(t, y)).map(t => (t.id === 'piano' ? 'piano' : 'room ' + (t.years ?? [2019, 2022]).join('–'))));
-    ok('his room: three states by the year, each showing its own rows and no other', [2019, 2020, 2021, 2022].every(y => { const s = want(y); return seenBy[y].length === s.size && seenBy[y].every(n => s.has(n)); }), JSON.stringify(seenBy));
-    const glow = await page.evaluate(() => { const W = window.__world, p = W.live().room.parts, o = {}; for (const h of ['sang', 'chieu', 'toi']) { W.setHour(h); o[h] = [p.bowl.emissiveIntensity, p.shade.emissiveIntensity]; } return o; });
+    const dk = w.desk, ends = ['piano-may', 'piano-winter'].map(id => w[id][5]);
+    ok('his room: the piano never runs into the desk — against it from May 2021, a hand and a half off it in the winter — and its keys are 0.77 m up', ends[0] <= dk[2] + 0.02 && dk[2] - ends[0] < 0.05 && dk[2] - ends[1] > 0.05 && dk[2] - ends[1] < 0.2 && Math.abs(TH.PIANO.key - 0.774) < 0.005, `piano to z ${ends.map(r2).join(' and ')}, desk from ${r2(dk[2])}`);
+    /* the dates: each moment shows its own rows and no other; a year picked shows that year's last state */
+    const moments = ['2019-10-01', ...TH.CHANGES], seen = await page.evaluate(ds => { const W = window.__world, L = W.live(), sc = W.scene(), on = () => { const a = []; sc.traverse(o => { if (o.name && /^(room |piano )/.test(o.name) && o.visible) a.push(o.name.replace(/^(room|piano) /, '')); }); return [...new Set(a)].sort(); }, out = ds.map(d => { L.setDate(d); return on(); }), years = {}; for (const y of [2019, 2020, 2021, 2022]) { W.setYear(y); years[y] = [L.room.date(), on()]; } return { out, years }; }, moments);
+    const want = d => [...new Set(TH.THINGS.filter(t => TH.there(t, d)).map(t => `${t.from ?? ''}…${t.to ?? ''}`))].sort().join();
+    const wrong = moments.filter((d, i) => seen.out[i].join() !== want(d)), wrongY = Object.entries(seen.years).filter(([y, [d, on]]) => d !== TH.dateOfYear(+y) || on.join() !== want(d)).map(([y]) => y);
+    ok(`his room: ${moments.length} states by date, each showing its own rows and no other; a year picked shows its last (2022: the last he lived in)`, wrong.length === 0 && wrongY.length === 0 && new Set(seen.out.map(o => o.join())).size === moments.length, wrong.concat(wrongY).join(' ') || moments.join(' '));
+    const fits = SP.filter(s => !TH.THINGS.some(t => TH.there(t, s.taken) && t.seen.includes(s.id.slice(4)))).map(s => s.id);
+    ok('his room: at the moment of every photograph a row that names that photograph is standing there', fits.length === 0, fits.join(' ') || `${SP.length} photographs`);
+    const glow = await page.evaluate(() => { const W = window.__world, p = W.live().room.parts, o = {}; W.setYear(2021); for (const h of ['sang', 'chieu', 'toi']) { W.setHour(h); o[h] = [p.bowl.emissiveIntensity, p.shade.emissiveIntensity]; } return o; });
+    const own = await page.evaluate(sp => { const W = window.__world, L = W.live(), p = L.room.parts; return sp.map(s => { W.setYear(s.year); W.setHour(s.hour); L.setDate(s.taken); W.renderOnce(); return [s.id, p.bowl.emissiveIntensity > 0, p.shade.emissiveIntensity > 0, p.spot.castShadow, p.sun().castShadow]; }); }, SP), lampOf = id => own.find(o => o[0] === id).slice(1, 3).join();
+    ok('his room: one shadow map at any time — the small shade\'s while it burns, the sun\'s when it does not; and the bulbs burn as in the photographs (6682 and 8697 the small shade, 6960 and 9770 the bowl, 9884 both)', own.every(o => o[3] !== o[4] && o[3] === o[2]) && lampOf('IMG_6682') === 'false,true' && lampOf('IMG_8697') === 'false,true' && lampOf('IMG_6960') === 'true,false' && lampOf('IMG_9770') === 'true,false' && lampOf('IMG_9884') === 'true,true', own.map(o => o[0].slice(4) + (o[1] ? ' bowl' : '') + (o[2] ? ' shade' : '')).join(' · '));
     ok('his room: by day the floor lamp is off, late in the afternoon its small shade burns (IMG_8697), at night both (IMG_6960)', !glow.sang[0] && !glow.sang[1] && !glow.chieu[0] && glow.chieu[1] > 0.5 && glow.toi[0] > 0.5 && glow.toi[1] > 0.5, JSON.stringify(glow));
-    const mv = await page.evaluate(() => { const W = window.__world, p = W.live().room.parts, snap = () => [...p.blinds.instanceMatrix.array], run = () => { const a = snap(), v = p.screen.version; for (let i = 0; i < 40; i++) W.step(0.05); const b = snap(); return { slats: Math.max(...a.map((q, i) => Math.abs(q - b[i]))), screen: p.screen.version - v }; };
-      W.setYear(2021); W.setHour('chieu'); W.goto('phong-toi'); const up = run(); W.goto('phong-khach'); run(); const down = run(); W.setYear(2022); W.goto('phong-toi'); const y22 = run(); W.setYear(2021); return { up, down, y22 }; });
-    ok('his room: in it the slats stir (by less than 4°) and the match on the screen of 2021 goes on, at most 9 pictures a second; from downstairs nothing is redrawn', mv.up.slats > 0.002 && mv.up.slats < 0.07 && mv.up.screen >= 10 && mv.up.screen <= 18 && mv.down.slats === 0 && mv.down.screen === 0 && mv.y22.screen === 0, JSON.stringify(mv));
+    const mv = await page.evaluate(() => { const W = window.__world, L = W.live(), p = L.room.parts, snap = () => [...p.blinds.instanceMatrix.array], run = () => { const a = snap(), v = p.screen.version; for (let i = 0; i < 40; i++) W.step(0.05); const b = snap(); return { slats: Math.max(...a.map((q, i) => Math.abs(q - b[i]))), screen: p.screen.version - v }; }, at = d => { W.setYear(+d.slice(0, 4)); W.setHour('chieu'); L.setDate(d); W.goto('phong-toi'); return run(); };
+      const june = at('2021-06-11'), concert = at('2020-03-23'), winter = at('2021-12-23T15:36'); L.setDate('2021-06-11'); W.goto('phong-khach'); run(); const down = run(); W.goto('phong-toi');
+      const k2 = p.keys, y = () => Math.max(...k2.down); L.touch('piano'); let low = 0; for (let i = 0; i < 16; i++) { W.step(0.05); low = Math.max(low, k2.down.filter(v => v > 0.9).length); } for (let i = 0; i < 40; i++) W.step(0.05); const up = y(); L.setDate('2021-04-25'); const none = L.touch('piano'); W.setYear(2021); return { june, concert, winter, down, low, up, none: none === undefined }; });
+    ok('his room: what moves — the slats stir by less than 4°; the match of June 2021 and the concert of March 2020 go on, at most 9 pictures a second; the dark screens of December do not; from downstairs nothing is redrawn', [mv.june, mv.concert, mv.winter].every(o => o.slats > 0.001 && o.slats < 0.07) && [mv.june, mv.concert].every(o => o.screen >= 10 && o.screen <= 18) && mv.winter.screen === 0 && mv.down.slats === 0 && mv.down.screen === 0, JSON.stringify(mv));
+    ok('his room: a touch on the piano sends down the five keys of its chord, and they come up again; before the piano came there is nothing to play', mv.low === 5 && mv.up === 0 && mv.none, `${mv.low} keys down at once`);
     /* the standpoints: a picture from each, in both looks — neither black nor burnt, and something in it */
     const flat = [];
     for (const look of ['', 'hoat-hinh']) for (const s of SP) {
       const q = await page.evaluate(([s, look]) => {
-        const W = window.__world; W.setLook(look); W.setYear(s.year); W.setHour(s.hour); W.live().bare(!!s.bare); W.setFov(s.up ? 67 : 53); W.setPose(...s.pose.slice(0, 5)); W.renderOnce();
+        const W = window.__world; W.setLook(look); W.setYear(s.year); W.setHour(s.hour); W.live().setDate(s.taken); W.live().door(!!s.shut); W.setFov(s.up ? 67 : 53); W.setPose(...s.pose.slice(0, 5)); W.renderOnce();
         const src = document.getElementById('scene'), c = document.createElement('canvas'); c.width = 120; c.height = 75; const g = c.getContext('2d'); g.drawImage(src, 0, 0, 120, 75); const d = g.getImageData(0, 0, 120, 75).data; let m = 0, k = 0, w = 0, v = 0; const n = d.length / 4, l = [];
-        for (let i = 0; i < d.length; i += 4) { const y = 0.2126 * d[i] + 0.7152 * d[i + 1] + 0.0722 * d[i + 2]; l.push(y); m += y / n; if (y < 6) k++; if (y > 250) w++; } for (const y of l) v += (y - m) ** 2 / n; W.live().bare(false);
+        for (let i = 0; i < d.length; i += 4) { const y = 0.2126 * d[i] + 0.7152 * d[i + 1] + 0.0722 * d[i + 2]; l.push(y); m += y / n; if (y < 6) k++; if (y > 250) w++; } for (const y of l) v += (y - m) ** 2 / n; W.live().door(false);
         return { m: Math.round(m), black: k / n, white: w / n, sd: Math.round(Math.sqrt(v)) };
       }, [s, look]);
       if (q.m < 30 || q.m > 225 || q.black > 0.12 || q.white > 0.12 || q.sd < 10) flat.push(`${s.id}${look ? ' (' + look + ')' : ''}: mean ${q.m}, black ${r2(q.black * 100)} %, white ${r2(q.white * 100)} %, spread ${q.sd}`);

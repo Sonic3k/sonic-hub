@@ -22,17 +22,24 @@ const plasterBump = () => canvasTex(512, 512, (g, w, h) => {
   g.fillStyle = '#777'; g.fillRect(0, 0, w, h); const R = rng(31);
   for (let i = 0; i < 15000; i++) { const x = R() * w, y = R() * h, a = 0.8 + R() * 2.0, v = 96 + Math.round(R() * 130); g.fillStyle = `rgba(${v},${v},${v},0.6)`; g.beginPath(); g.ellipse(x, y, a, a * (0.35 + R() * 0.5), R() * 3.1, 0, 7); g.fill(); }
 });
-/** boards 0.18 m wide and 1.2 m long, along U (2.4 × 1.44 m to a repeat), each with its own shade and arches of grain */
-const greyPlanks = () => canvasTex(1024, 1024, (g, w, h) => {
-  const R = rng(2206), rows = 8, bh = h / rows, bl = w / 2;
-  for (let r = 0; r < rows; r++) for (let k = -1; k < 2; k++) {
-    const x0 = k * bl + ((r * 0.37) % 1) * bl, y0 = r * bh, f = (R() - 0.5) * 16, c = [152 + f, 142 + f, 130 + f * 0.9];
-    g.save(); g.beginPath(); g.rect(x0, y0, bl, bh); g.clip();
-    g.fillStyle = `rgb(${c.map(Math.round)})`; g.fillRect(x0, y0, bl, bh);
-    for (let i = 0; i < 46; i++) { const y = y0 + R() * bh; g.strokeStyle = R() < 0.6 ? `rgba(70,60,50,${0.05 + R() * 0.13})` : `rgba(206,198,186,${0.05 + R() * 0.1})`; g.lineWidth = 0.6 + R() * 1.7; g.beginPath(); g.moveTo(x0, y); g.bezierCurveTo(x0 + bl * 0.3, y + (R() - 0.5) * 9, x0 + bl * 0.7, y + (R() - 0.5) * 9, x0 + bl, y + (R() - 0.5) * 6); g.stroke(); }
-    if (R() < 0.62) { const cx = x0 + bl * (0.2 + R() * 0.6), cy = y0 + bh * (0.35 + R() * 0.3), dirn = R() < 0.5 ? 1 : -1; for (let i = 1; i < 9; i++) { g.strokeStyle = `rgba(58,48,38,${0.42 - i * 0.03})`; g.lineWidth = 1.5; g.beginPath(); g.moveTo(cx - dirn * i * 30, cy - i * 5.2); g.quadraticCurveTo(cx + dirn * (24 + i * 17), cy, cx - dirn * i * 30, cy + i * 5.2); g.stroke(); } }
-    g.restore(); g.fillStyle = 'rgba(38,30,24,0.6)'; g.fillRect(x0, y0, 1.3, bh); g.fillRect(x0, y0, bl, 1.3);
+/** the laminate of his room and the landing, measured on IMG_9884 seen from straight above: boards 0.183 m wide laid east–west
+    (joints at z 7.603, 7.785, 7.97, 8.334: between 18 and 19 boards from the closet to the window; none across, they run that way), one end
+    joint at x 1.97; 1.22 m long (the usual length — GUESSED: one end joint is all that shows). Grey-brown, the joints hardly darker than the board, the
+    grain a soft change of tone. One repeat: 2 boards by 8 (2.44 × 1.464 m), drawn point by point so that nothing in it is a line */
+const greyPlanks = () => canvasTex(768, 460, (g, w, h) => {
+  const im = g.createImageData(w, h), R = rng(2206), T = 6.28318, rows = 8, bw = 1.464 / rows, J = 0.546, B = [];
+  for (let r = 0; r < rows; r++) for (let k = 0; k < 2; k++) B.push({ tone: (R() - 0.5) * 0.09, p: [R() * T, R() * T, R() * T, R() * T], c: 0.3 + R() * 0.4, k: R() < 0.6 ? 0.055 : 0.015, d: R() < 0.5 ? 1 : -1, x: R() });
+  const start = r => (r === 1 ? 0.75 : (r * 0.43 + 0.2) % 1.22);
+  for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) {
+    const z = (1 - (j + 0.5) / h) * 1.464, x = (i + 0.5) / w * 2.44, rz = z / bw - J, r = ((Math.floor(rz) % rows) + rows) % rows, v = rz - Math.floor(rz), xx = (x - start(r) + 2.44) % 2.44, n = xx < 1.22 ? 0 : 1, u = (xx % 1.22) / 1.22, b = B[r * 2 + n], [a, q, s, e] = b.p;
+    const bend = 0.05 * Math.sin(u * 4 + a) + 0.025 * Math.sin(u * 9 + q), y = v + bend;
+    let k = 1 + b.tone + 0.024 * Math.sin(y * 24 + s + 1.4 * Math.sin(u * 5 + e)) + 0.024 * Math.sin(y * 61 + e + 1.1 * Math.sin(u * 7 + a)) + 0.016 * Math.sin(u * 6 + y * 5 + q);
+    const cy = (v - b.c + 0.5 * bend) * 3.4, f = cy * cy * 1.5 + b.d * (u - b.x) * 5.5;                       // the flame of the wood: tone that opens along the board
+    k += b.k * Math.sin(f * 7) * Math.exp(-((u - b.x) ** 2) * 9 - cy * cy * 0.8);
+    const jz = Math.min(v, 1 - v) * bw, jx = Math.min(u, 1 - u) * 1.22; k *= 1 - 0.17 * Math.max(0, 1 - jz / 0.0024) - 0.17 * Math.max(0, 1 - jx / 0.0032);
+    const o = (j * w + i) * 4; im.data[o] = 168 * k; im.data[o + 1] = 159 * k; im.data[o + 2] = 147 * k; im.data[o + 3] = 255;
   }
+  g.putImageData(im, 0, 0);
 }, { aniso: 16 });
 export function mats() {
   if (MAT) return MAT;
@@ -47,7 +54,7 @@ export function mats() {
     plank: std({ map: planksTex('#7f7468'), roughness: 0.5 }),         // grey-brown wood-look planks with a strong grain (IMG_0336, IMG_9884)
     tile: M.whiteTile(),                                               // white tiles of a foot, grey joints (IMG_8986, IMG_9860)
     bathTile: std({ map: M.whiteTile().map, color: '#f1e6d2', roughness: 0.4 }),
-    grey: std({ map: greyPlanks(), roughness: 0.55 }),                  // his room's floor and the landing: wide grey-brown boards, the grain in tall arches (IMG_9884, IMG_6681, IMG_7548)
+    grey: std({ map: greyPlanks(), roughness: 0.62 }),                  // his room's floor and the landing: wide grey-brown boards, the grain in tall arches (IMG_9884, IMG_6681, IMG_7548)
     plaster: std({ map: plaster(), bumpMap: plasterBump(), bumpScale: 0.6, roughness: 0.93 }),   // his room's walls: a cool white, trowelled rough (IMG_6961, IMG_7353, IMG_9884)
     popcorn: std({ map: popcornTex(), roughness: 1 }),
     across: ['#cfd3d6', '#e9ecee', '#7d9bb0', '#b3c6d2'].map(c => { const q = new THREE.MeshBasicMaterial({ color: c }); q.userData.day = new THREE.Color(c); q.userData.noCast = true; return q; }),   // the building across the yard: how bright it stands behind the blinds is the hour's (room.js, setHour) — lit as the sun lights it, not as the room is
@@ -79,7 +86,7 @@ function outlet(b, x, y, z, axis) {
 
 export function buildShell(b) {
   const m = mats(), wall = makeWall(H), paint = m.wall, S = P.STAIR, B = P.BLOCK, K = P.KITCHEN;
-  const PL = { uv: [2.2, 2.2], grain: 'z' }, GL = { uv: [2.4, 1.44], uvw: true }, TL = { uv: [1.22, 1.22], uvw: true };
+  const PL = { uv: [2.2, 2.2], grain: 'z' }, GL = { uv: [2.44, 1.464], uvw: true }, TL = { uv: [1.22, 1.22], uvw: true };
 
   /* ── floors ── */
   b.box(m.plank, 0, -0.03, 0, W, 0, P.TILE_Z, PL);
@@ -178,8 +185,7 @@ export function buildShell(b) {
   b.box(m.white, fd.x0 + 0.02, 0.01, L.z0 - 0.07, fd.x1 - 0.02, 2.02, L.z0 - 0.03, { solid: true }); casing(b, 'x', fd.x0, fd.x1, 2.03, L.z0 - P.PART, L.z0, m.trim, 0.03, 0.014, 0.07);
   b.sphere(m.steel, fd.x0 + 0.09, 0.98, L.z0 + 0.03, 0.028, { seg: 10, cast: false });
   casing(b, 'z', R.door.z0, R.door.z1, R.door.y1, R.x1, R.x1 + P.PART, m.trim, 0.03, 0.014, 0.07);
-  b.box(m.white, R.x1 - 0.74, 0.01, R.door.z0 - 0.006, R.x1 - 0.01, 2.02, R.door.z0 + 0.03, { solid: true });                        // his door, swung in against the north wall
-  b.cyl(m.steel, R.x1 - 0.68, 0.92, R.door.z0 + 0.03, 0.012, 0.05, { rx: 90, seg: 8, cast: false }); b.sphere(m.steel, R.x1 - 0.68, 0.92, R.door.z0 + 0.085, 0.028, { seg: 12, cast: false });
+  b.solid(R.x1 - 0.74, 0.01, R.door.z0 - 0.006, R.x1 - 0.01, 2.02, R.door.z0 + 0.03);                                               // his door, swung in against the north wall (drawn in room.js)
   b.box(M.plain('#f3f1ea', 0.45), R.x1 - 0.006, R.switch[1] - 0.057, R.switch[0] - 0.035, R.x1, R.switch[1] + 0.057, R.switch[0] + 0.035, { cast: false }); b.box(M.plain('#e9e7df', 0.4), R.x1 - 0.016, R.switch[1] - 0.004, R.switch[0] - 0.005, R.x1 - 0.006, R.switch[1] + 0.014, R.switch[0] + 0.005, { cast: false });                                                                        // the switch between the door and the piano (IMG_7355)
   casing(b, 'x', BA.door.x0, BA.door.x1, BA.door.y1, BA.z0 - P.PART, BA.z0, m.trim, 0.03, 0.014, 0.07);
   b.box(m.white, BA.x0 + 0.01, 0.01, BA.z0 + 0.03, BA.x0 + 0.05, 2.02, BA.z0 + 0.72, {});

@@ -9,6 +9,7 @@ import meta from './meta.js';
 import * as P from './plan.js';
 import { buildShell, freshMats } from './shell.js';
 import { buildLiving, buildDining, buildUpstairs, buildTet } from './rooms.js';
+import { dateOfYear } from './things.js';
 import { card, notes, sayYear, PIANO_FROM, TET } from './cards.js';
 
 const { W, D, H, UP } = P, E = 1.52, U = UP + E;
@@ -24,29 +25,29 @@ const light = {
   shadow: { center: [W / 2, 2.6, D / 2], left: -9, right: 9, top: 9, bottom: -9, near: 1, far: 70, back: 32 },
   lamps: {
     // the flush dome inside the front door; the fan's bowl over the table; the kitchen's (GUESSED); the dome over the
-    // stair's head; his floor lamp's bowl and its small shade, each only when its bulb burns, and what his ceiling gives back of it (in the day: of the window's light); the bathroom's (GUESSED)
+    // stair's head; his own room's lights are room.js's (they hang on the date); the bathroom's (GUESSED)
     living: [4.3, H - 0.2, 1.4, 9], dining: [P.FAN[0], H - 0.5, P.FAN[1], 8],
-    kitchen: [4.55, H - 0.15, 8.5, 5.5], landing: [4.9, UP + H - 0.2, 5.5, 6.5], room: [2.72, UP + 1.98, 8.62, 6.0], roomShade: [2.56, UP + 1.24, 8.78, 2.4], roomBounce: [0.95, UP + 1.5, 8.1, 5.5], bath: [4.3, UP + 2.0, 8.9, 3.8],
+    kitchen: [4.55, H - 0.15, 8.5, 5.5], landing: [4.9, UP + H - 0.2, 5.5, 6.5], bath: [4.3, UP + 2.0, 8.9, 3.8],
   },
   hours: {
     sang: {
       sky: { top: '#7f9fc4', mid: '#b9c7d3', horizon: '#dfe2e0', ground: '#7d7a72', sun: '#fff6e0', glow: '#fff2d8', stars: 0, clouds: [0.5, '#eef0f0', '#a8adb2'] },
       sun: ['#fff1dc', 2.8], hemi: ['#d5e0ea', '#9a8f80', 1.05], room: ['#e9e6df', '#dcd8cf', '#7f7468', '#ffffff'], env: 0.5, exposure: 0.9,
-      lamps: { living: ['#eef3ff', 1.6], dining: ['#fff6e8', 2.2], kitchen: ['#eef3ff', 1.0], landing: ['#eef3ff', 1.2], room: ['#eef3ff', 0], roomShade: ['#ffd9a0', 0], roomBounce: ['#f4f6fb', 2.6], bath: ['#fff6e8', 0.6] },
+      lamps: { living: ['#eef3ff', 1.6], dining: ['#fff6e8', 2.2], kitchen: ['#eef3ff', 1.0], landing: ['#eef3ff', 1.2], bath: ['#fff6e8', 0.6] },
       lit: false,
     },
     chieu: {
       dir: SUN.chieu,
       sky: { top: '#5f87c2', mid: '#b8b6c4', horizon: '#ffcf9e', ground: '#6a5f55', sun: '#fff0c8', glow: '#ffa45a', stars: 0, clouds: [0.28, '#ffe1c2', '#9a8f99'] },
-      sun: ['#ffb871', 3.2], hemi: ['#c2c9dc', '#a08a74', 0.8], room: ['#e3d9cc', '#d8c8b4', '#6b5d50', '#ffcf98'], env: 0.45, exposure: 1.04,
-      lamps: { living: ['#ffe2bf', 1.8], dining: ['#ffd9a8', 2.6], kitchen: ['#ffe9cf', 1.1], landing: ['#ffe2bf', 1.2], room: ['#ffd9a8', 0], roomShade: ['#ffd9a0', 0.55], roomBounce: ['#f1ece8', 1.2], bath: ['#ffe9cf', 0.5] },
+      sun: ['#ffb871', 0], hemi: ['#c2c9dc', '#a08a74', 0.30], room: ['#e3d9cc', '#d8c8b4', '#6b5d50', '#ffcf98'], env: 0.17, exposure: 1.04,
+      lamps: { living: ['#ffe2bf', 6.0], dining: ['#ffd9a8', 6.0], kitchen: ['#ffe9cf', 3.6], landing: ['#ffe2bf', 3.6], bath: ['#ffe9cf', 0.5] },
       lit: false,
     },
     toi: {
       dir: SUN.toi,
       sky: { top: '#0b1226', mid: '#1d2439', horizon: '#57443f', ground: '#0c0b0d', sun: '#000000', glow: '#000000', stars: 0.55, clouds: [0.25, '#3a3540', '#16151c'] },
-      sun: ['#9fb4ff', 0.12], hemi: ['#3c4660', '#241f1a', 0.7], room: ['#3a3530', '#2e2a26', '#1f1a15', '#ffc788'], env: 0.12, exposure: 1.12,
-      lamps: { living: ['#fff1d6', 12], dining: ['#fff3da', 9], kitchen: ['#f2f6ff', 7], landing: ['#fff1d6', 7], room: ['#ffe4be', 2.6], roomShade: ['#ffdca8', 0.5], roomBounce: ['#ffe9cc', 2.0], bath: ['#fff4e2', 4.5] },
+      sun: ['#9fb4ff', 0], hemi: ['#3c4660', '#241f1a', 0.7], room: ['#3a3530', '#2e2a26', '#1f1a15', '#ffc788'], env: 0.12, exposure: 1.12,
+      lamps: { living: ['#fff1d6', 12], dining: ['#fff3da', 9], kitchen: ['#f2f6ff', 7], landing: ['#fff1d6', 7], bath: ['#fff4e2', 4.5] },
       lit: true,
     },
   },
@@ -85,6 +86,16 @@ const tour = [
   { p: [4.95, E, 0.6], h: 0, pitch: 0, t: 1.8, label: 'Cửa ra sân' },
 ];
 
+/* The moment asked for in the address (?at=, Vietnam's clock, as everywhere) read on the flat's own clock, to the minute, when it is of the year
+   shown: his room keeps its things by date (things.js). It counts for the first drawing only; a year picked on the page shows that
+   year's last state. */
+let now = null;
+function asked(y) {
+  const m = typeof location === 'undefined' ? null : /^(\d{4})-(\d\d)-(\d\d)(?:T(\d\d):(\d\d))?/.exec(new URLSearchParams(location.search).get('at') || ''); if (!m) return null;
+  const s = new Date(Date.UTC(+m[1], +m[2] - 1, +m[3], +(m[4] ?? 12), +(m[5] ?? 0)) + (m[4] ? meta.tz * 3600e3 : 0)).toISOString().slice(0, 16);
+  return s.slice(0, 4) === String(y) ? s : null;
+}
+
 export default {
   meta,
   views: P.VIEWS,
@@ -97,11 +108,11 @@ export default {
   light, tour, card, notes, sayYear,
 
   /** Builds the flat into the scene (and again after the world disposed it: nothing is kept from one build to the next). */
-  build({ scene, shared, ctx }) {
+  build({ scene, shared, ctx, renderer }) {
     freshMats();
     const b = new Builder(shared);
     buildShell(b); buildLiving(b, ctx); buildDining(b, ctx);
-    const up = buildUpstairs(b, ctx, scene, shared);
+    const up = buildUpstairs(b, ctx, scene, shared, renderer);
     b.build(scene);
     const tet = buildTet(scene, shared);
 
@@ -116,18 +127,20 @@ export default {
     }
     const setClock = (hh, mm) => { if (hands.length < 2) return; hands[0].rotation.x = -((hh % 12) + mm / 60) / 12 * Math.PI * 2; hands[1].rotation.x = -mm / 60 * Math.PI * 2; };
     const TIME = { sang: [9, 45], chieu: [18, 20], toi: [21, 30] };
-    let year = meta.years.start, chords = 0;
+    let year = meta.years.start, chords = 0, first = true;
     return {
       setYear(y) {
         year = y;
-        up.setYear(y);
+        now = (first && asked(y)) || dateOfYear(y); first = false; up.setDate(now);
         tet.visible = y >= TET;
       },
       setHour(hour) { setClock(...(TIME[hour] || TIME.chieu)); up.setHour(hour); if (ctx.water) ctx.water.emissiveIntensity = hour === 'toi' ? 1.2 : 0.35; },
       /** a bright dot was touched: the piano plays (from its year on); what comes back goes to the card as `extra` */
-      touch(id) { if (id === 'piano' && year >= PIANO_FROM) { chord(); return ++chords; } return undefined; },
+      touch(id) { if (id === 'piano' && up.play()) { chord(); return ++chords; } return undefined; },
       animate(dt, t, cam) { up.animate(dt, t, cam); },
-      bare: up.bare, room: { where: up.where, parts: up.parts },                       // (for the tools and the checks)
+      /** the room at a moment of its own (the standpoints of his photographs, the checks) */
+      setDate(d) { now = d; up.setDate(d); }, door: up.door,
+      room: { where: up.where, parts: up.parts, date: up.date },                       // (for the tools and the checks)
     };
   },
 };

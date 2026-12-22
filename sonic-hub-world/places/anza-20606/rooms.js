@@ -130,7 +130,7 @@ export function buildDining(b, ctx) {
 }
 
 /* ── upstairs ────────────────────────────────────────────────────────────────────────────────────────────────────── */
-export function buildUpstairs(b, ctx, scene, shared) {
+export function buildUpstairs(b, ctx, scene, shared, renderer) {
   const m = mats(), BA = P.BATH;
   b.push(0, UP, 0, 0, true);
   dome(b, ctx, 4.9, H, 5.5);                                                                                                         // over the stair's head (IMG_0361)
@@ -157,7 +157,7 @@ export function buildUpstairs(b, ctx, scene, shared) {
   hot(ctx, 'bath', 4.83, UP + 1.6, D - 0.05, 0.3);
   b.pop();
 
-  return buildRoom(b, ctx, scene, shared);
+  return buildRoom(b, ctx, scene, shared, renderer);
 }
 
 /** Tết of 2022 in the dining area: branches of blossom in a tall glass vase on the bench, hung with red (IMG_8989, IMG_9003) */
