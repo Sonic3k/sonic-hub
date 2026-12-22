@@ -168,6 +168,8 @@ export function buildShell(b, m, ctx, scene) {
   b.box(m.matt, SOFFIT.x0, SOFFIT.y0, 0, W, H, SOFFIT.z1, U);
   /* the paint gone off the right wall over the table, in the shape of a small leaf (IMG_4521, IMG_4532) */
   plate(b, m.chip, [[3.238, 1.871], [3.2475, 1.866], [3.255, 1.86], [3.261, 1.8515], [3.27, 1.849], [3.279, 1.8445], [3.288, 1.838], [3.296, 1.828], [3.304, 1.826], [3.3015, 1.82], [3.292, 1.8195], [3.285, 1.825], [3.276, 1.8305], [3.266, 1.8275], [3.257, 1.829], [3.248, 1.8375], [3.241, 1.848], [3.2365, 1.86]], 'x', W - 0.0012, W + 0.001, { cast: false });
+  /* two scratches on the same wall over the television's near end, seen along it (IMG_4538); a thread of cobweb on the ceiling where that wall meets it (IMG_4532) */
+  for (const p of [[[W, 1.551, 2.666], [W, 1.552, 2.711]], [[W, 1.565, 2.794], [W, 1.569, 2.837]]]) tube(b, m.trim, p, 0.0006, { seg: 1, radial: 5, cast: false }); tube(b, m.trim, [[W - 0.008, H - 0.0004, 4.532], [W - 0.06, H - 0.0008, 4.538], [W - 0.106, H - 0.0002, 4.542]], 0.0011, { smooth: true, seg: 4, radial: 4, cast: false });
   buildWindow(b, m);
   buildAC(b, m);
   /* the switch by the column; the door phone on the right wall before the door, its dark handset hung on it (IMG_4523) */

@@ -32,7 +32,7 @@ function hung(scene, shared, wire, at, zH = 0.034, ry = 0) {
    on the floor (IMG_4537) */
 function packGrey(b, m) {
   /* its own frame: x across it, z from its padded back (−z) to its pockets; the back towards the room and the bed */
-  b.push(2.845, 0, 0.64, 283);
+  b.push(2.845, 0, 0.626, 283);
   const L = 0.13, H = 0.5, at = (x, y, z) => [x, y, z + L * (y / H)];
   soft(b, m.pack, -0.138, 0.004, -0.085, 0.138, H, 0.1, { r: 0.07, bulge: 0.05, crown: 0.02, lean: [0, L], step: 0.04, wobble: 0.007, seed: 21, uv: [0.05, 0.05], fn: (x, y, z) => [x * (1 - 0.14 * Math.max(0, y / 0.25) ** 2), y, z] });
   soft(b, m.pack, -0.112, 0.03, 0.06, 0.112, 0.31, 0.165, { r: 0.045, pinch: 0.25, lean: [0, L * 0.55], step: 0.04, wobble: 0.004, seed: 23, uv: [0.05, 0.05] });

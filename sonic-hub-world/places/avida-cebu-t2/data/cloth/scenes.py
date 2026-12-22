@@ -1,9 +1,10 @@
 """The studio's cloth as he left it, made by letting it fall and pushing it about (cloth.py, cloth.c):
 
-    python3 scenes.py [pillows sheet heap curtains washing]     each scene's grids of points → build/<scene>.npz
+    python3 scenes.py [pillows sheet curtains washing]          each scene's grids of points → build/<scene>.npz
+    python3 heap.py <photographs> <cams.json>                   the crumpled top sheet, out of three photographs → build/heap.npz
     python3 pack.py                                             all of them → ../../world/cloth.bin (what linen.js reads)
 
-What each is after, from his pictures (EVIDENCE.md): the pillows, the top sheet in a heap and the fitted sheet (which is not let fall: it is
+What each is after, from his pictures (EVIDENCE.md): the pillows and the fitted sheet (which is not let fall: it is
 drawn tight over the mattress) on the morning of 22/11/2020 (IMG_4537 to IMG_4539: where each lies was measured on them), the curtains drawn aside the same morning, the
 washing on its hangers (IMG_5007, IMG_5050, IMG_5056). Metres, the room's own frame (../../plan.js)."""
 import os, sys, time
@@ -91,41 +92,6 @@ def under(c, r, g, A=.018, k=11, n=(96, 40)):
     t, far = np.arctan2(z - g[1], x - g[0]), np.hypot(x - g[0], z - g[1]); y = y + A * np.clip((far - .04) / .12, 0, 1) * np.sin(k * t + 1.6 * np.sin(2.3 * t + .7)) * np.clip(y / r[1], 0, 1); y[:, -1] = y[:, 0]; return np.stack([x, c[1] + y, z], -1)
 
 
-def heap(h=float(os.environ.get('H', .0066)), seed=9, n=17):
-    PL = load('pillows'); k = int(round(.72 / PH)); BY = BED['y1']; LU, LV = 1.87, 1.60; nu, nv = int(round(LU / h)), int(round(LV / h)); l = LV / (2 * n)
-    S = Cloth(thick=.84 * h, skin=.0035, near=2.3 * h, mu=.55, muS=.35, sub=26, damp=1.1)
-    S.sdf = distances([np.concatenate([tris(PL[f'top{q}'][:, :k + 1]), tris(PL[f'bot{q}'][:, :k + 1], True)]) for q in range(3)] + [tris(under((.865, BY - .012, 1.165), (.31, .19, .185), (.74, 1.18)), True)], (0, .5, .3), (1.95, .85, 2.05), .01)
-    S.block((BED['x0'], .2, BED['z0'], BED['x1'], BY, BED['z1']), .05); sm = lambda t: np.clip(t, 0, 1) ** 2 * (3 - 2 * np.clip(t, 0, 1)); ZC = lambda x: np.interp(x, [.4, .95, 1.25, 1.5, 1.75, 1.95, 2.05], [1.16, 1.16, 1.12, 1.03, 1.05, .97, .96])
-    S.block((1.27, BY - .02, 1.13, 2.4, 1.2, 2.4), .02); S.block((1.27, BY - .02, .2, 2.4, 1.2, .86), .02); S.block((2.05, 0, .2, 2.6, 1.2, 2.4), .02); S.block((1.12, BY - .02, .2, 1.58, 1.2, .97), .02)      # (four boards that keep the tail together while it falls; then they are taken away)
-
-    def lay(u, v):                       # a curtain lying down: its folds stand close beside each other at the foot, open towards the pillows
-        x = .50 + u * .80; t = sm((x - 1.0) / .27); W = 1.04 * (1 - t) + .25 * t + .02 * np.sin(u * 7); q = v / l; z = np.minimum(W / (2 * n), l * .985); A = np.sqrt(l * l - z * z); tri = np.abs(((q + 1) % 2) - 1); y = np.sin((tri - .5) * np.pi) * .5 + .5
-        up = .02 + .31 * np.exp(-((x - .86) / .34) ** 2) * np.exp(-(((v / LV) - .5) / .36) ** 2) + .05 * (1 - t); return np.stack([x + .012 * np.sin(v * 9), BY + .03 + up + A * y * .92, ZC(x) + (v / LV - .5) * W], -1)
-    S.add(nu, nv, h, h, lay, bend=60, press=2.2, shear=2.2, bend4=320); S.ready(); ix = S.sheets[0]['ix']; R = np.random.default_rng(seed); U, V = np.mgrid[0:nv + 1, 0:nu + 1][::-1]; U, V = U * h, V * h
-    # drawn together: its two edges by the billow in under it, a handful at the left gathered to a knot, the folds of the tail pushed over
-    X0 = S.x.copy(); front = ix[-1, ::3][(U[-1, ::3] < .72)]; back = ix[0, ::3][(U[0, ::3] < .95)]; left = ix[4::7, 2].ravel(); knot = ix[(np.hypot(U - .24, V - .82) < .24)][::4]; hem = ix[::6, -1].ravel(); tail = ix[::4, ::5][(U[::4, ::5] > 1.0)]; loop = ix[-3, ::3][(np.abs(X0[ix[-3, ::3], 0] - 1.75) < .1)]
-
-    def tie(pull, a): c = np.array([.78, BY + .172, 1.18]); p = X0[knot]; pull(knot, S.x[knot] + (c + (p - p.mean(0)) * np.array([.18, .1, .15]) - S.x[knot]) * .10 * a, .06)
-
-    def each(t):
-        I, T, K = [], [], []
-
-        def pull(q, to, k): I.append(q); T.append(np.broadcast_to(to, (len(q), 3))); K.append(np.full((len(q), 3), k))
-        x = S.x
-        if .15 < t < 1.7:
-            a = min(1, (t - .15) / 1.1); p = x[front]; to = p.copy(); to[:, 2] = X0[front][:, 2] + (1.20 + .035 * np.sin(X0[front][:, 0] * 17) - X0[front][:, 2]) * a; to[:, 1] = np.maximum(p[:, 1], BY + .02); pull(front, to, .02)
-            p = x[back]; to = p.copy(); to[:, 2] = X0[back][:, 2] + (np.interp(X0[back][:, 0], [1.1, 1.3], [1.04, 1.0]) + .02 * np.sin(X0[back][:, 0] * 14) - X0[back][:, 2]) * a; pull(back, to, .015)
-            p = x[left]; to = p.copy(); q = (X0[left][:, 2] - 1.17) / .5; to[:, 0] = X0[left][:, 0] + (.05 + .20 * q * q) * a; to[:, 2] = X0[left][:, 2] + (1.17 + .16 * q - X0[left][:, 2]) * a; pull(left, to, .02)
-        if t > .5: tie(pull, min(1, (t - .5) / 1.2))
-        if .35 < t < 1.3: p = x[tail]; w = np.clip((p[:, 1] - BY - .02) / .05, 0, 1); pull(tail, p + np.stack([0 * w, -.004 * w, .012 * w * np.sign(np.sin(U.ravel()[tail - ix[0, 0]] * 2.4 + .8))], 1), .02)
-        if 1.2 < t < 2.0: p = x[hem]; pull(hem, p + np.stack([np.full(len(p), .002), np.zeros(len(p)), (.97 - p[:, 2]) * .05], 1), .02)
-        if t > 8: p = x[loop]; to = p.copy(); to[:, 2] = 1.275; to[:, 1] = BY + .012; pull(loop, to, .04)                      # (a loop of its edge that hangs out of the tail)
-        S.setHolds(np.concatenate(I), np.concatenate(T), np.concatenate(K)) if I else S.setHolds(*NONE)
-    S.run(2.3, each); late = lambda t: each(9); S.run(.3, late); S.S.nbox -= 4; S.run(.8, late); S.setHolds(*NONE); S.run(.3); S.S.damp = 8; S.run(.6); save('heap', heap=smooth(S.at(0), 1))
-
-
-# ── the fitted sheet: one piece from under the mattress over it to under the other side, its corners cut out and sewn, a little too
-#    big for it, so that it sags in folds down the sides (the creases on its top are his own: wrinkle.py) ────────────────────────
 def ticks(L, D, r, step=.0155):
     """along one way over the mattress: how far from its middle each row of points lies on the cloth, and the way it goes over the edge — flat, round it (r), down
     its side (D), a little way in under it → the place across, the height under the top"""
@@ -307,5 +273,5 @@ def washing():
 
 
 if __name__ == '__main__':
-    for name in sys.argv[1:] or ['pillows', 'sheet', 'heap', 'curtains', 'washing']:
+    for name in sys.argv[1:] or ['pillows', 'sheet', 'curtains', 'washing']:
         t = time.time(); globals()[name](); print(name, f'{time.time() - t:.0f} s', {k: v.shape for k, v in load(name).items()}, flush=True)
