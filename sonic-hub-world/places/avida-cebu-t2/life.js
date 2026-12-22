@@ -121,7 +121,7 @@ function packGreen(b, m, at) {
     cloth(b, m.tagWhite, (s, t) => [0.004 + 0.084 * s + 0.004 * t, 0.4775 - 0.052 * s ** 1.7 + 0.0022 * Math.sin(s * 7) + 0.004 * t * (1 - t), hz + 0.004 - (0.056 + 0.008 * s) * t - 0.01 * s], 14, 4); cloth(b, m.tagWhite, (s, t) => [0.008 - 0.05 * s, 0.476 + 0.022 * s - 0.018 * s * s, hz - 0.012 - 0.048 * t + 0.012 * s], 8, 3);
   } else {
     /* (its four corners out of the picture, taken for a strip 54 mm wide; doubled, its long creases across it) */
-    const Q = [[0.0047, 0.4855, 0.1218], [-0.0096, 0.4665, 0.0718], [0.0434, 0.4515, 0.0673], [0.0496, 0.463, 0.1176]], flap = (s, t, up) => [0, 1, 2].map(k => (Q[0][k] * (1 - t) + Q[1][k] * t) * (1 - s) + (Q[3][k] * (1 - t) + Q[2][k] * t) * s + (k === 1 ? up + 0.0042 * Math.sin(Math.PI * s) + 0.0011 * Math.sin(t * 17) + 0.0016 * Math.sin(t * 6 + 1) * (1 - s) : 0));
+    const Q = [[0.0047, 0.4925, 0.1218], [-0.0096, 0.4745, 0.0718], [0.0434, 0.4575, 0.0673], [0.0496, 0.469, 0.1176]], flap = (s, t, up) => [0, 1, 2].map(k => (Q[0][k] * (1 - t) + Q[1][k] * t) * (1 - s) + (Q[3][k] * (1 - t) + Q[2][k] * t) * s + (k === 1 ? up + 0.0042 * Math.sin(Math.PI * s) + 0.0011 * Math.sin(t * 17) + 0.0016 * Math.sin(t * 6 + 1) * (1 - s) : 0));
     cloth(b, m.tagWhite, (s, t) => flap(s, t, 0.0016 * (1 - s) + 0.0005), 10, 16); cloth(b, m.tagWhite, (s, t) => flap(s, t, -0.0016 * (1 - s) - 0.0005), 10, 16); cloth(b, m.tagWhite, (s, t) => { const a = -Math.PI / 2 - s * Math.PI, p = flap(0, t, 0); return [p[0] + Math.cos(a) * 0.004, p[1] + Math.sin(a) * 0.0021, p[2]]; }, 8, 8);
   }
   if (at.straps) {
@@ -138,7 +138,7 @@ function packGreen(b, m, at) {
   const web = (pts, up = [0, 1, 0.05], w = 0.024) => ribbon(b, m.strapBlack, pts, w, up, { th: 0.0022, step: 0.012 });
   if (!at.straps) {
     /* the ends of its straps, come out from behind at the corner by the bed: one stood on its edge on the floor in a long loop, a narrow one standing off the pack's foot (IMG_2815, point by point by its camera) */
-    const loop = [[2.79, 2.392], [2.768, 2.377], [2.7475, 2.356], [2.7274, 2.3345], [2.712, 2.3235], [2.6985, 2.3255], [2.686, 2.3405], [2.6795, 2.3545], [2.679, 2.3705], [2.6845, 2.388], [2.693, 2.405], [2.7045, 2.417], [2.722, 2.4265], [2.744, 2.431]];
+    const loop = [[2.79, 2.392], [2.768, 2.377], [2.7475, 2.356], [2.7274, 2.3345], [2.712, 2.3235], [2.6985, 2.3255], [2.686, 2.3405], [2.6795, 2.3545], [2.679, 2.3705], [2.6845, 2.388], [2.693, 2.405], [2.7045, 2.417], [2.722, 2.4245], [2.744, 2.424], [2.768, 2.418]];
     ribbon(b, m.strapBlack, loop.map(([x, z], k) => [x, 0.0135 + 0.0012 * Math.sin(k * 1.7), z]), 0.024, loop.map((p, k) => { const q = loop[Math.max(0, k - 1)], r = loop[Math.min(loop.length - 1, k + 1)], l = Math.hypot(r[0] - q[0], r[1] - q[1]); return [-(r[1] - q[1]) / l, 0.22 * Math.sin(k * 0.9), (r[0] - q[0]) / l]; }), { th: 0.0022, step: 0.008 });
     web([[2.735, 0.128, 2.322], [2.71, 0.12, 2.35], [2.7015, 0.106, 2.357], [2.7005, 0.09, 2.3465], [2.7045, 0.066, 2.332], [2.7142, 0.042, 2.319], [2.7275, 0.022, 2.3115], [2.75, 0.012, 2.312]], [0.55, 0.35, 0.6], 0.0085); return;
   }

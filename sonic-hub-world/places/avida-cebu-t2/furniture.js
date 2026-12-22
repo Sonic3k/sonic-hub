@@ -208,7 +208,7 @@ function bin(b, m, [x, z], late) {
   const { r0, r1, h } = PAIL;
   const up = k => [r0 + (r1 - r0) * k, 0.006 + (h - 0.006) * k]; lathe(b, m.bin, [[0.001, 0.0], [r0 - 0.006, 0.0], up(0), up(0.12), up(0.26), up(0.42), up(0.58), up(0.72), up(0.84), up(0.93), up(1), [r1 - 0.0035, h], [r1 - 0.0046, h - 0.012], [r1 - 0.0065, h * 0.8], [r1 - 0.0092, h * 0.6], [r0 - 0.0015, h * 0.34], [r0 - 0.005, 0.012], [0.001, 0.012]], x, 0, z, { seg: 48 });
   /* its two rings to carry it by, one on each side, thin and pale, each hanging from a lug under the rim (IMG_4532 has one, IMG_4539 the other; in March the bag hid them) */
-  for (const s of [-1, 1]) { const dx = (late ? -0.85 : 0.66) * s, dz = (late ? 0.527 : 0.751) * s, R = r1 - 0.003, p = []; for (let j = 0; j < 20; j++) { const t = j / 20 * Math.PI * 2, u = Math.sin(t) * 0.032; p.push([x + dx * (R + 0.006 - 0.1 * (0.032 - 0.032 * Math.cos(t)) * 0.4) - dz * u, 0.176 + Math.cos(t) * 0.032, z + dz * (R + 0.006 - 0.1 * (0.032 - 0.032 * Math.cos(t)) * 0.4) + dx * u]); } tube(b, m.ringGrey, p, 0.0022, { smooth: true, closed: true, seg: 48, radial: 7 }); b.sphere(m.black, x + dx * (R + 0.003), 0.209, z + dz * (R + 0.003), 0.0085, { seg: 10 }); }
+  for (const s of [-1, 1]) { const dx = (late ? -0.85 : 0.66) * s, dz = (late ? 0.527 : 0.751) * s, R = r1 - 0.003, p = []; for (let j = 0; j < 20; j++) { const t = j / 20 * Math.PI * 2, u = Math.sin(t) * 0.032; p.push([x + dx * (R + 0.006 - 0.1 * (0.032 - 0.032 * Math.cos(t)) * 0.4) - dz * u, 0.176 + Math.cos(t) * 0.032, z + dz * (R + 0.006 - 0.1 * (0.032 - 0.032 * Math.cos(t)) * 0.4) + dx * u]); } tube(b, m.ringGrey, p, 0.0022, { smooth: true, closed: true, seg: 48, radial: 7 }); b.sphere(m.black, x + dx * (R + 0.006), 0.209, z + dz * (R + 0.006), 0.0076, { seg: 10 }); }
   b.solid(x - r1, 0, z - r1, x + r1, h + 0.01, z + r1);
   if (late) return linerLate(b, m, x, z);
   /* its bag: thin black film in sharp creases, hanging slack inside and drawn over the rim, its hem low here and high there (IMG_4538, IMG_4539) */
@@ -232,31 +232,32 @@ const BAG = {
   hemR: [0.108, 0.105, 0.102, 0.101, 0.101, 0.101, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1, 0.101, 0.102, 0.101, 0.103, 0.105, 0.107, 0.109, 0.11, 0.11],
   hemY: [0.126, 0.112, 0.1, 0.108, 0.14, 0.19, 0.2, 0.2, 0.2, 0.2, 0.2, 0.2, 0.19, 0.166, 0.156, 0.158, 0.16, 0.15, 0.137, 0.135, 0.134],
   head: [0.245, 0.245, 0.245, 0.245, 0.245, 0.239, 0.206, 0.193, 0.184, 0.194, 0.201, 0.222, 0.243, 0.245, 0.245, 0.245, 0.245, 0.245, 0.245, 0.245, 0.245],
-  foldR: [0.09, 0.086, 0.084, 0.08, 0.076, 0.072, 0.06, 0.05, 0.056, 0.07, 0.08, 0.085, 0.088, 0.089, 0.09, 0.091, 0.092, 0.092, 0.093, 0.093, 0.092],
-  foldY: [0.228, 0.226, 0.222, 0.214, 0.206, 0.2, 0.18, 0.168, 0.164, 0.176, 0.184, 0.206, 0.228, 0.232, 0.232, 0.233, 0.234, 0.234, 0.234, 0.232, 0.23],
+  foldR: [0.09, 0.087, 0.083, 0.068, 0.057, 0.051, 0.046, 0.046, 0.055, 0.069, 0.08, 0.085, 0.088, 0.089, 0.09, 0.091, 0.092, 0.092, 0.093, 0.091, 0.09],
+  foldY: [0.23, 0.229, 0.227, 0.224, 0.218, 0.212, 0.203, 0.19, 0.176, 0.178, 0.186, 0.206, 0.228, 0.232, 0.233, 0.234, 0.235, 0.235, 0.235, 0.233, 0.231],
 };
 function linerLate(b, m, x, z) {
   const { r0, r1, h } = PAIL, K = [31, 47, 59, 83, 97].map(q => perlin(q)), sharp = v => 1 - 2.7 * Math.abs(v), A = BAG.at, n = A.length, nu = 264, rows = [20, 26, 34, 56];
   const round = (q, a) => { let i = n - 1; while (i > 0 && A[i] > a) i--; const g = k => q[((k % n) + n) % n], p = k => A[((k % n) + n) % n] + 360 * Math.floor(k / n), t = (a - p(i)) / (p(i + 1) - p(i)), m0 = (g(i + 1) - g(i - 1)) / (p(i + 1) - p(i - 1)) * (p(i + 1) - p(i)), m1 = (g(i + 2) - g(i)) / (p(i + 2) - p(i)) * (p(i + 1) - p(i)), t2 = t * t, t3 = t2 * t; return g(i) * (2 * t3 - 3 * t2 + 1) + m0 * (t3 - 2 * t2 + t) + g(i + 1) * (3 * t2 - 2 * t3) + m1 * (t3 - t2); };
   const ease = t => t * t * (3 - 2 * t), inside = y => r0 + (r1 - r0) * y / h - 0.0062;
-  cloth(b, m.liner, (s, t) => {
-    const deg = s * 360 - 180, a = deg * Math.PI / 180, c = Math.cos(a), q = Math.sin(a), j = Math.round(t * rows[3]), f = (i, u, v) => K[i](c * u + 3, q * u + v), g = k => round(BAG[k], deg);
+  const film = (mat, from, to) => cloth(b, mat, (s, t) => {
+    const deg = s * 360 - 180, a = deg * Math.PI / 180, c = Math.cos(a), q = Math.sin(a), j = from + Math.round(t * (to - from)), f = (i, u, v) => K[i](c * u + 3, q * u + v), g = k => round(BAG[k], deg);
     const head = g('head'), foldR = g('foldR') + 0.004 * f(0, 2.6, 1), foldY = g('foldY') + 0.004 * f(1, 2.2, 3), slid = ease(Math.max(0, Math.min(1, (0.2445 - head) / 0.02))), HR = r1 - 0.0055 + (inside(head) - r1 + 0.0055) * slid;
-    const ear = Math.exp(-(((deg + 142) / 7) ** 2)), near = Math.exp(-(((deg - 150) / 42) ** 2)) + Math.exp(-(((deg + 210) / 42) ** 2)), wall = Math.exp(-(((deg - 25) / 34) ** 2));
+    const lift = (0.0036 * f(0, 2.1, 12) + 0.0011 * f(3, 6, 2)) * (1 - slid), sway = 0.0026 * f(3, 3.1, 4) * (1 - slid), ear = Math.exp(-(((deg + 142) / 7) ** 2)), near = Math.exp(-(((deg - 150) / 42) ** 2)) + Math.exp(-(((deg + 210) / 42) ** 2)), wall = Math.exp(-(((deg - 25) / 34) ** 2));
     let r, y;
     if (j <= rows[0]) {          // (from the dark up to where it folds: hanging slack, in long upright creases on the wall's side)
-      const v = j / rows[0], w = Math.sin(Math.PI * Math.min(1, v * 0.98 + 0.02)); y = 0.05 + (foldY - 0.05) * v; r = 0.062 + (foldR - 0.062) * Math.pow(v, 0.55) - w * (0.006 + 0.012 * Math.max(0, f(0, 1.3, v * 0.9))) - (0.0055 * sharp(f(1, 3.1, v * 1.6)) + 0.003 * sharp(f(2, 6.4, v * 3))) * Math.min(1, (1 - v) * 5 + 0.1) - wall * 0.0045 * sharp(f(4, 9, v * 0.7));
-      r = Math.min(r, inside(y) - 0.001);
+      const v = j / rows[0], w = Math.sin(Math.PI * Math.min(1, v * 0.98 + 0.02)); y = 0.05 + (foldY - 0.05) * v; r = 0.062 + (foldR - 0.062) * Math.pow(v, 0.55) - w * (0.006 + 0.012 * Math.max(0, f(0, 1.3, v * 0.9))) - (0.0055 * sharp(f(1, 3.1, v * 1.6)) + 0.003 * sharp(f(2, 6.4, v * 3)) + wall * 0.0045 * sharp(f(4, 9, v * 0.7))) * Math.min(1, (1 - v) * 5);
+      r = Math.min(r, inside(y) - 0.001) - 0.0006 * v; y -= 0.0012 * v;
     } else if (j <= rows[1]) {          // (from there to its head, on the rim or below it)
-      const v = (j - rows[0]) / (rows[1] - rows[0]), e = ease(v); r = foldR + (HR - foldR) * v; y = foldY + (head - foldY) * (0.25 * v + 0.75 * e * v) + 0.0022 * sharp(f(2, 7, v * 2)) * Math.sin(Math.PI * v) * (1 + near); r = Math.min(r, slid > 0.5 ? inside(y) - 0.0004 : 9);
+      const v = (j - rows[0]) / (rows[1] - rows[0]), e = ease(v); r = foldR + (HR - foldR) * v; y = foldY + (head - foldY) * (0.25 * v + 0.75 * e * v) + 0.0018 * sharp(f(2, 7, v * 2)) * Math.sin(Math.PI * v) * (1 + near) + lift * v * v; r = Math.min(r + sway * v * v, slid > 0.5 ? inside(y) - 0.0004 : 9);
     } else {
       const u = Math.min(1, (j - rows[1]) / (rows[2] - rows[1])), v = Math.max(0, (j - rows[2]) / (rows[3] - rows[2])), belly = g('belly') + 0.0022 * f(0, 2.2, 6), hemY = g('hemY') + 0.007 * f(1, 3.2, 8) + 0.003 * f(2, 8, 2), hemR = g('hemR') + 0.0018 * f(1, 5, 4), crisp = (0.0011 + 0.0038 * near) * Math.exp(-(((v - 0.12) / 0.2) ** 2));
-      if (!v) { const th = u * Math.PI; r = r1 - 0.0055 + 0.0062 * (1 - Math.cos(th)); y = h + 0.003 + 0.0052 * Math.sin(th) + (0.0012 + 0.0022 * near) * sharp(f(2, 8, 1 + u)) * Math.sin(th); }
-      else { const out = r1 + 0.0069, k = v < 0.34 ? ease(v / 0.34) : 1 - ease((v - 0.34) / 0.66); r = (v < 0.34 ? out + (belly - out) * k : hemR + (belly - hemR) * k) + crisp * sharp(f(2, 7.5, v * 4 + 5)) + 0.0016 * sharp(f(1, 3.6, v * 1.7 + 7)) * Math.min(1, v * 6) + 0.0045 * ear * Math.sin(Math.PI * Math.min(1, v * 1.4)); y = h + 0.003 + (hemY - h - 0.003) * v; }
+      if (!v) { const th = u * Math.PI; r = r1 - 0.0055 + 0.0062 * (1 - Math.cos(th)) + sway + 0.003 * near * sharp(f(4, 5.5, 2 + u * 1.5)) * Math.sin(th); y = h + 0.003 + lift + (0.004 + 0.0016 * f(1, 4.4, 9)) * Math.sin(th) + (0.0008 + 0.0042 * near) * sharp(f(2, 6.5, 1 + u)) * Math.sin(th); }
+      else { const out = r1 + 0.0069, k = v < 0.34 ? ease(v / 0.34) : 1 - ease((v - 0.34) / 0.66); r = (v < 0.34 ? out + (belly - out) * k : hemR + (belly - hemR) * k) + crisp * sharp(f(2, 7.5, v * 4 + 5)) + 0.0016 * sharp(f(1, 3.6, v * 1.7 + 7)) * Math.min(1, v * 6) + 0.0045 * ear * Math.sin(Math.PI * Math.min(1, v * 1.4)) + sway * (1 - v) ** 2; y = h + 0.003 + (hemY - h - 0.003) * v + lift * (1 - v) ** 3; }
       const back = inside(head) - 0.0006, k = slid; r += (back - 0.0012 * u - r) * k; y += (head - 0.003 * u - 0.004 * v - y) * k;
     }
     return [x + c * r, y, z + q * r];
-  }, nu, rows[3], { flip: true, U: 3, V: 1.6 });
+  }, nu, to - from, { flip: true, U: 3, V: 1.6 * (to - from) / rows[3] });
+  film(m.linerDeep, 0, rows[0]); film(m.liner, rows[0], rows[3]);          // (what lies under its fold is in the dark)
 }
 
 /* ── the chairs, each in its own frame: the seat over the origin, its back towards +z (so it faces −z before it is

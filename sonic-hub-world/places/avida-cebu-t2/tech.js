@@ -12,7 +12,7 @@ import { canvasTex, rng } from '../../engine/tex.js';
 import { part } from '../../engine/kit.js';
 import { tissueRoll, lenovo, coffee, tableLate, lockScreen, lockWords, whitePage, chessCall } from './tables.js';
 
-const { W, DESK, TABLE, TV } = P;
+const { W, DESK, TABLE } = P;
 
 /* where each print and screen sits on its sheet (pixels of a 1024 × 1024 sheet; turned into UVs below) */
 const PRINT = { pad: [0, 0, 640, 480], label: [512, 928, 1024, 1024], kraft: [640, 0, 1024, 256], receipt: [640, 256, 896, 640], micro: [0, 480, 640, 768], water: [896, 256, 1024, 384], keys: [896, 512, 1024, 640], tea: [512, 768, 656, 928], box: [0, 768, 512, 1024], snack: [656, 648, 912, 912], fridge: [896, 384, 1024, 512], bars: [916, 644, 1024, 924] };
@@ -324,7 +324,8 @@ function wall(b, m, now) {
   /* ── the television: the thin silver frame round its dark glass, the black body behind it, as deep at its foot as at the middle and cut away
      towards its head; it stands out from the wall on a black arm of two bars between two pins, with a hand's breadth of wall to be seen behind
      it; its leads down to the desk (IMG_4526, IMG_4538, IMG_4539) ── */
-  const mz = TV.z - 0.01, my = TV.y + 0.021; rbox(b, m.black, W - 0.007, my - 0.071, mz - 0.024, W, my + 0.042, mz + 0.024, 0.002); for (const y of [-0.058, 0.03]) b.cyl(m.greyMetal, W - 0.009, my + y, mz, 0.005, 0.002, { rz: 90, seg: 10, cast: false });
+  const mz = P.TV.z - 0.01, my = P.TV.y + 0.021, TV = { ...P.TV, ...now.tv };          // (the plate on the wall stays where it is; the arm lets the screen be drawn out and turned: phases.js)
+  rbox(b, m.black, W - 0.007, my - 0.071, mz - 0.024, W, my + 0.042, mz + 0.024, 0.002); for (const y of [-0.058, 0.03]) b.cyl(m.greyMetal, W - 0.009, my + y, mz, 0.005, 0.002, { rz: 90, seg: 10, cast: false });
   b.push(TV.x, TV.y, TV.z, 90 - TV.turn); b.stack[b.stack.length - 1].multiply(new THREE.Matrix4().makeRotationZ(TV.tilt * Math.PI / 180));          // (it hangs a finger lower on the side of the table)
   const w2 = TV.w / 2, h2 = TV.h / 2, d1 = -0.047;
   plate(b, m.tvBack, [[-0.005, h2 - 0.0015], [-0.014, h2 - 0.0015], [d1, h2 - 0.068], [d1, -h2 + 0.052], [d1 + 0.005, -h2 + 0.048], [d1 + 0.005, -h2 + 0.0015], [-0.005, -h2 + 0.0015]], 'x', -w2 + 0.0015, w2 - 0.0015, { bevel: 0.0015 });

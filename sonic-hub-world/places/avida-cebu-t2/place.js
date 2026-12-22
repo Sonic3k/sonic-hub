@@ -92,7 +92,7 @@ export default {
     const id = phaseOf(phase), now = PHASE[id], light = lightIn(now), m = mats(now), b = new Builder(shared);
     buildShell(b, m, ctx, scene, now);
     const life = buildThings(b, scene, shared, now); buildDoor(m, scene, ctx, now.ajar);
-    b.build(scene);
+    b.build(scene); for (const o of scene.children) if (o.material && o.material.name === 'padCloth') o.userData.near = 0.014;          // (the mouse's pad lies so close to the table that it has the table's own light: lit.js)
     /* the bright dots: the door out, the window, his table, the television, the bed, the kitchenette */
     ctx.hot.push({ id: 'ra-ngoai', pos: [(DOOR.x0 + DOOR.x1) / 2, 1.45, DD - 0.08], r: 0.5 });
     ctx.hot.push({ id: 'cua-so', pos: [WIN.mid, 1.65, 0.3], r: 0.35 });

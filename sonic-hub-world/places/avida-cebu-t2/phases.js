@@ -7,7 +7,7 @@
                what they do not show stands as in the first days
      cuoi      the last weeks: 28/1 (IMG_5007), 25 and 26/2 (IMG_5050, IMG_5056), 3/3 (IMG_2815), 4/3 (IMG_5116 to IMG_5124)
 
-   A chair: { x, z, h }, h the way the builder turns (at 0 its front looks to the window). tableOff: how far from its place in the first days (plan.js) the oval table stood, and how far turned. basket: the wicker one under the desk (true: pushed in, as in the first days; 'out': drawn out, as in March). */
+   A chair: { x, z, h }, h the way the builder turns (at 0 its front looks to the window). tableOff: how far from its place in the first days (plan.js) the oval table stood, and how far turned. tv: how the television stood on its arm, where that is not as in plan.js. basket: the wicker one under the desk (true: pushed in, as in the first days; 'out': drawn out, as in March). */
 import { MONO, FOLD, CHAIR, BIN, CASE } from './plan.js';
 
 const days = {
@@ -25,7 +25,7 @@ export const PHASE = {
   'ngay-dau': days,
   'nam-moi': { ...days, table: 'winter', food: 'quesadilla' },
   /* (the places of the chairs, the bin and the pack: out of IMG_2815, by its own camera; what it does not show stands as in the first days) */
-  'cuoi': { ...days, tableOff: [-0.008, 0.204, 1.1], basket: 'out', pack: { x: 2.846, z: 2.262, h: 185 }, mono: { x: 2.987, z: 2.716, h: 180.8 }, fold: { x: 2.363, z: 3.261, h: 93 }, bin: [2.958, 3.709], table: 'late', desk: 'late', food: 'congee', washing: true, bed: 'pale' },
+  'cuoi': { ...days, tableOff: [-0.008, 0.204, 1.1], basket: 'out', pack: { x: 2.846, z: 2.262, h: 185 }, mono: { x: 2.987, z: 2.716, h: 180.8 }, fold: { x: 2.363, z: 3.261, h: 93 }, bin: [2.958, 3.709], tv: { x: 3.028, z: 1.42, y: 1.14, turn: 1.8, tilt: -2.4 }, table: 'late', desk: 'late', food: 'congee', washing: true, bed: 'pale' },
 };
 /** the phase a place is built in when nobody says which (the tools, a world that has no days) */
 export const FIRST = 'ngay-dau';
