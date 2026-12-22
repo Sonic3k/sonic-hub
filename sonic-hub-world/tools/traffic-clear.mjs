@@ -1,11 +1,11 @@
 // After a bake has written the other cars' lanes (places/<place>/data/traffic.py): what lies on something drawn is struck out, so that no
 // car drives there — a way over a crossing that cuts a walk's corner or a median, a lane the map draws through a building, a line of
-// parked cars. Then the lanes that lead nowhere any more, back to the last crossing with another way on. Said, not silent: the counts.
+// parked cars; and a turning lane his own drives' lines cut over the other way. Then the lanes that lead nowhere any more, back to the last crossing with another way on. Said, not silent: the counts.
 //   node tools/traffic-clear.mjs <world dir>
 import fs from 'fs';
 import path from 'path';
 const dir = path.resolve(process.argv[2]); process.env.TRAFFIC_WORLD = dir;
-const { world, lines } = await import('./traffic-bench.mjs');
+const { world, lines, against } = await import('./traffic-bench.mjs');
 const W = world(), R = new Map(), said = {}; let ix = JSON.parse(fs.readFileSync(path.join(dir, 'index.json')));
 for (const k of W.have) { const t = W.tile(k); for (const r of t.tr || []) R.set(r[0], { r, k }); }
 const next = r => { const o = []; for (let q = 0; q < r[9]; q++) o.push([r[10 + 2 * q], r[11 + 2 * q]]); return o; }, setNext = (e, n) => { e.r = [...e.r.slice(0, 9), n.length, ...n.flat(), ...e.r.slice(10 + 2 * e.r[9])]; };
@@ -20,6 +20,7 @@ function begin(id, d) {
   const step = c => P.map((p, m) => p[c] - (m ? P[m - 1][c] : 0)), sx = step(0), sz = step(1); e.r = [...r.slice(0, 10 + 2 * r[9] + 1), ...sx.flatMap((v, m) => [v, sz[m]]), ...(up ? step(2) : [])]; return true;
 }
 for (const what of ['walk', 'median', 'building', 'parked']) for (const q of L[what]) { if (q[2] === 'lane') { if (q[5] === 4 && begin(q[3], q[6] + 3)) { if (!cut.has(q[3])) count('freeway lanes begun past a ' + what); cut.add(q[3]); } else { if (!gone.has(q[3])) count('lanes struck: over a ' + what); gone.add(q[3]); } } else { if (!bad.has(q[3])) count('ways struck: over a ' + what); bad.add(q[3]); } }
+for (const [id] of against(W)) if (!gone.has(id)) { gone.add(id); count('lanes struck: his own drive cuts over them the other way'); }
 const alive = new Map(); for (const [id, e] of R) alive.set(id, next(e.r).filter(n => R.has(n[0])).length > 0);
 for (const id of gone) R.delete(id);
 for (const [id, e] of R) setNext(e, next(e.r).filter(n => !gone.has(n[0]) && !bad.has(id + '>' + n[0])));

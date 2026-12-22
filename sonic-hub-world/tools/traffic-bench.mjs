@@ -32,7 +32,7 @@ export function run(W, o) {
       const way = hisWay(R, st); D.update(dt, t, { lead: tr.aheadOf(way, st.v, 2.42, 1.83, st.y) }); if (st.phase === 'arrived') { out.drives++; D.setRoute(R); D.go(); first = true; }
       const w2 = way.filter(p => p[3] > 2 && p[3] < Math.min(st.v * 5 + 6, (st.room ?? 1e9) + 1)); him = [{ x: st.x, z: st.z, y: st.y, a: st.heading, v: st.v, half: 2.42, wide: 1.83, ahead: w2.map(p => [p[0], p[1], Math.max(0, p[3] - 2.42) / Math.max(1.5, st.v)]) }]; eye = { x: st.x, z: st.z, dx: Math.cos(st.heading), dz: Math.sin(st.heading), cos: Math.cos(0.85) }; body = { x: st.x, z: st.z, y: st.y, a: st.heading, half: 2.37, wide: 1.73 };
       stood = st.v < 0.05 && !st.waiting ? stood + dt : 0; if (stood > 0) out.held += dt; if (stood > out.worstHeld) { out.worstHeld = stood; out.heldAt = [Math.round(st.s), +st.x.toFixed(1), +st.z.toFixed(1)]; }
-    } else { const [x, z] = o.at, a = k * dt * 0.1; him = [{ x, z, y: 0.12, a: 0, v: 0, half: 0.3, wide: 0.6, foot: true, ahead: [] }]; eye = { x, z, dx: Math.cos(a), dz: Math.sin(a), cos: Math.cos(0.85) }; }
+    } else { const [x, z] = o.at, a = k * dt * 0.1; him = [{ x, z, y: 0.12, a: 0, v: 0, half: 0.3, wide: 0.6, foot: true, ahead: [] }]; body = { x, z, y: 0.12, a: 0, half: 0.2, wide: 0.4 }; eye = { x, z, dx: Math.cos(a), dz: Math.sin(a), cos: Math.cos(0.85) }; }
     const came = k % 8 === 0 || first ? W.around(tr, eye.x, eye.z) : null, q0 = performance.now(); tr.step(dt, t, { him, eye, hour: o.hour || 'sang', came: null }, first); const q = performance.now() - q0; if (!first) { ms += q; n++; msMax = Math.max(msMax, q); } void came;
     const seen = first ? null : (x, z) => { const ux = x - eye.x, uz = z - eye.z, d = Math.hypot(ux, uz); return d < FAR - 12 && (d < BACK - 12 || (ux * eye.dx + uz * eye.dz) / d > Math.cos(0.8)); };
     M.look(tr, dt, t, him, body, seen); near += tr.cars.filter(c => Math.hypot(c.x - eye.x, c.z - eye.z) < 150).length; if (o.each) o.each(tr, t, him, st); first = false;
@@ -55,6 +55,14 @@ export function lines(W) {
   const o = {}, test = (q, id) => { for (let s = 0; s <= q.len; s += 1) { tr.at(q, s, o); if (o.y > 0.4 || o.y < -0.4) continue; out.points++; for (const e of [-0.85, 0, 0.85]) { const x = o.x - Math.sin(o.a) * e, z = o.z + Math.cos(o.a) * e; for (const [what, P] of G.get(Math.floor(x / C) * 100003 + Math.floor(z / C)) || []) if (inP(P, x, z)) { const L = out[what]; if (!L.length || L[L.length - 1][3] !== id) L.push([+x.toFixed(1), +z.toFixed(1), q.lane ? 'lane' : 'turn ' + q.turn, id, 1, q.cls ?? q.from.cls, s]); else { L[L.length - 1][4]++; L[L.length - 1][6] = s; } } } } };
   for (const l of tr.lanes.values()) { out.lanes++; out.km += l.len / 1000; test(l, l.id); const js = tr.joins(l); if (!js.length) out.dead.push([l.id, +l.P[2 * l.n - 2].toFixed(1), +l.P[2 * l.n - 1].toFixed(1), l.cls]); for (const j of js) { out.joins++; test(j, l.id + '>' + j.to.id); } }
   out.km = Math.round(out.km); return out;
+}
+
+/** the lanes that lie on one of his drives' lines the other way (his line cuts over a turning lane on its way across): [[id, metres, x, z, route], …], those of `least` metres or more */
+export function against(W, least = 5) {
+  const tr = makeTraffic({ tile: W.T }), G = new Map(), o = {}, H = new Map(), key = (i, j) => i * 100003 + j; for (const k of W.have) { const t = W.tile(k); if (t.tr) tr.addTile(k, t.i, t.j, t.tr); }
+  for (const l of tr.lanes.values()) for (let s = 0; s <= l.len; s += 1) { tr.at(l, s, o); const k = key(Math.floor(o.x / 4), Math.floor(o.z / 4)); if (!G.has(k)) G.set(k, []); G.get(k).push([l.id, o.x, o.z, o.y, o.a, Math.round(s)]); }
+  for (const { id } of W.routes) { const R = W.route(id); for (let i = 0; i < R.n; i += 2) for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) for (const [l, x, z, y, h, s] of G.get(key(Math.floor(R.x[i] / 4) + a, Math.floor(R.z[i] / 4) + b)) || []) { if (Math.hypot(x - R.x[i], z - R.z[i]) > 1.7 || Math.cos(h - R.hd[i]) > -0.5 || Math.abs(y - (R.y ? R.y[i] : 0)) > 2) continue; if (!H.has(l)) H.set(l, [new Set(), +x.toFixed(1), +z.toFixed(1), id]); H.get(l)[0].add(s); } }
+  return [...H].filter(([, v]) => v[0].size >= least).map(([l, v]) => [l, v[0].size, ...v.slice(1)]);
 }
 
 if (import.meta.url === 'file://' + process.argv[1]) {
