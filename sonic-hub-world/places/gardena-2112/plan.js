@@ -19,7 +19,7 @@ export const ROOM = {
 export const ROOMS = [{ x0: 0, z0: 0, x1: W, z1: L }, { x0: ROOM.niche.x0, z0: ROOM.niche.z0, x1: ROOM.niche.x1, z1: 0 }];
 const E = 1.52;
 export const VIEWS = {
-  'cua': { name: 'Cửa phòng', pose: [2.98, E, 0.72, 218, -10] },
+  'cua': { name: 'Cửa phòng', pose: [2.94, E, 0.62, 218, -10] },
   'phong': { name: 'Cả phòng', pose: [1.02, E, 0.32, 160, -12] },
   'ban': { name: 'Bàn máy tính', pose: [1.95, E, 2.15, 135, -20] },
   'dan-piano': { name: 'Đàn piano', pose: [2.2, E, 1.35, 118, -24] },
