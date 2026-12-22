@@ -3,8 +3,8 @@
 
    Taken off the page itself, in the evening (his washing on the rod), so that what is lit is what is shown. Left out: what is outside,
    what light goes through (glass, thin plastic) and the painted shadows. A triangle has its nine numbers, a colour (its material's, its
-   picture's where the triangle lies on it, its own) and a mark: which lamp it is part of, whether it is washing, whether it is the table
-   leaf put up or hanging. The sheets of cloth are
+   picture's where the triangle lies on it, its own) and a mark: which lamp it is part of (its colour then says how strongly it shines), whether it is washing, whether it stands so by day alone or at
+   night alone (the table's leaf put up or hanging, the door shut or ajar). What is called `light only` is never drawn: it stands in the light's way, or shines, for this alone. The sheets of cloth are
    written point by point as well: their light is kept for each point. */
 import fs from 'fs';
 import path from 'path';
@@ -27,7 +27,7 @@ const r = await page.evaluate(async () => {
     const p = o.geometry.attributes.position.array, idx = o.geometry.index ? o.geometry.index.array : null, n = idx ? idx.length : p.length / 3, uv = o.geometry.attributes.uv ? o.geometry.attributes.uv.array : null, vc = m.vertexColors && o.geometry.attributes.color ? o.geometry.attributes.color.array : null;
     const im = pic(m.map), base = m.color, rep = m.map ? m.map.repeat : null, off = m.map ? m.map.offset : null, nm = o.name || '', wash = nm === 'washing' || (o.parent && o.parent.name === 'hanger');
     let t0 = 0; if (LAMP[m.userData.light]) { t0 = LAMP[m.userData.light]; if (t0 === 1 && o.geometry.attributes.position.count && m.side !== 2) t0 = 2; } if (screen) t0 = 5;
-    const leaf = o.parent && o.parent.name === 'leaf up' ? 64 : o.parent && o.parent.name === 'leaf down' ? 128 : 0, flag = t0 | (wash ? 16 : 0) | (m.side === 2 ? 32 : 0) | leaf, one = new Float32Array(16), mats = [];
+    const by = o.parent ? o.parent.name : '', leaf = by === 'by day' ? 64 : by === 'at night' ? 128 : 0, flag = t0 | (wash ? 16 : 0) | (m.side === 2 ? 32 : 0) | leaf, one = new Float32Array(16), mats = [];
     if (o.isInstancedMesh) { for (let i = 0; i < o.count; i++) { const e = o.matrixWorld.clone(), a = o.matrixWorld.clone(); a.fromArray(o.instanceMatrix.array, i * 16); e.multiply(a); mats.push(e.elements.slice()); } } else mats.push(V(o.matrixWorld).slice());
     for (const e of mats) {
       const at = i => [e[0] * p[i * 3] + e[4] * p[i * 3 + 1] + e[8] * p[i * 3 + 2] + e[12], e[1] * p[i * 3] + e[5] * p[i * 3 + 1] + e[9] * p[i * 3 + 2] + e[13], e[2] * p[i * 3] + e[6] * p[i * 3 + 1] + e[10] * p[i * 3 + 2] + e[14]];
@@ -37,7 +37,7 @@ const r = await page.evaluate(async () => {
         let R = base.r, G = base.g, B = base.b;
         if (im && uv) { let u = (uv[a * 2] + uv[b * 2] + uv[c * 2]) / 3 * rep.x + off.x, v = (uv[a * 2 + 1] + uv[b * 2 + 1] + uv[c * 2 + 1]) / 3 * rep.y + off.y; u -= Math.floor(u); v -= Math.floor(v); const q = (Math.min(N - 1, Math.floor((1 - v) * N)) * N + Math.min(N - 1, Math.floor(u * N))) * 4; R *= lin(im[q] / 255); G *= lin(im[q + 1] / 255); B *= lin(im[q + 2] / 255); }
         if (vc) { R *= (vc[a * 3] + vc[b * 3] + vc[c * 3]) / 3; G *= (vc[a * 3 + 1] + vc[b * 3 + 1] + vc[c * 3 + 1]) / 3; B *= (vc[a * 3 + 2] + vc[b * 3 + 2] + vc[c * 3 + 2]) / 3; }
-        const metal = m.metalness || 0; col.push(R * (1 - metal * 0.5), G * (1 - metal * 0.5), B * (1 - metal * 0.5)); tag.push(flag);
+        if (t0 && t0 !== 5) R = G = B = m.userData.strength ?? 1; const metal = t0 ? 0 : m.metalness || 0; col.push(R * (1 - metal * 0.5), G * (1 - metal * 0.5), B * (1 - metal * 0.5)); tag.push(flag);
       }
       if (o.userData.sheet) {
         const nr = o.geometry.attributes.normal.array, W = p.length / 3, P = [], Q = [], ix = []; for (let i = 0; i < W; i++) { P.push(...at(i)); Q.push(e[0] * nr[i * 3] + e[4] * nr[i * 3 + 1] + e[8] * nr[i * 3 + 2], e[1] * nr[i * 3] + e[5] * nr[i * 3 + 1] + e[9] * nr[i * 3 + 2], e[2] * nr[i * 3] + e[6] * nr[i * 3 + 1] + e[10] * nr[i * 3 + 2]); }

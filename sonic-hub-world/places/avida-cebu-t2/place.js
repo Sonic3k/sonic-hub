@@ -9,7 +9,7 @@ import * as THREE from 'three';
 import { Builder } from '../../engine/kit.js';
 import meta from './meta.js';
 import * as P from './plan.js';
-import { mats, buildShell } from './room.js';
+import { mats, buildShell, buildDoor } from './room.js';
 import { buildThings } from './things.js';
 import { buildView, FRAME, FOG } from './view.js';
 import { buildOutlook } from './outlook.js';
@@ -17,7 +17,7 @@ import { createLight, BURN } from './lit.js';
 import { readCloth, hangLinen } from './linen.js';
 import { card, notes, sayYear } from './cards.js';
 
-const { W, H, DK, DD, CORR, WIN, DOOR, TABLE, TV, BED, LAMP, FLUSH, KITCHEN } = P;
+const { W, H, DK, DD, WIN, DOOR, TABLE, TV, BED, LAMP, FLUSH, KITCHEN } = P;
 
 /* The sun over Cebu on 5/3/2021, as the world has it (places/cebu/place.js: SUN — the checks hold the two equal): at 7:45
    at 102°, 25° up; at 17:30 at 263°, 5° up. The room's own north is its window (FRAME.axis, 22.4° on the compass), so
@@ -31,7 +31,7 @@ const light = {
   outdoor: true,
   shadow: { center: [W / 2, 1.5, DD / 2], left: -7, right: 7, top: 7, bottom: -7, near: 1, far: 70, back: 34 },
   /* the lamp of woven shades, the round light by the kitchenette, the corridor's */
-  lamps: { tran: [LAMP[0], H - 0.5, LAMP[1], 8], den: [FLUSH[0], H - 0.15, FLUSH[1], 6], hanh: [2.65, CORR.h - 0.1, 6.05, 3.5], ngay: [(WIN.x0 + WIN.x1) / 2, 1.45, -1.3, 14] },
+  lamps: { tran: [LAMP[0], H - 0.5, LAMP[1], 8], den: [FLUSH[0], H - 0.15, FLUSH[1], 6], hanh: [DOOR.x0 + 0.08, 1.4, DD - 0.32, 3.5], ngay: [(WIN.x0 + WIN.x1) / 2, 1.45, -1.3, 14] },
   hours: {
     sang: {
       sky: { top: '#5f95d6', mid: '#a9c5e1', horizon: '#dfe6ea', ground: '#7d7a72', sun: '#fff6e0', glow: '#fff2d8', stars: 0, clouds: [0.52, '#f7f7f4', '#a6aeb7'] },
@@ -42,13 +42,13 @@ const light = {
       dir: SUN.chieu,
       sky: { top: '#4f7fc0', mid: '#c2b8ba', horizon: '#ffcc94', ground: '#6a5f55', sun: '#fff0c8', glow: '#ff9d4f', stars: 0, clouds: [0.42, '#ffd9b0', '#8f8794'] },
       sun: ['#ffb36a', 3.2], hemi: ['#c4c8da', '#a08a74', 0.6], room: ['#e6dccd', '#dccdb6', '#c9b08a', '#ffcf98'], env: 0.34, exposure: 1.06,
-      fog: FOG.chieu, lamps: { tran: ['#ffe2b8', 1.4], den: ['#f4f6ff', 0], hanh: ['#ffe2b8', 0.4], ngay: ['#ffdcb4', 26] }, lit: false,
+      fog: FOG.chieu, lamps: { tran: ['#ffe2b8', 1.4], den: ['#f4f6ff', 0], hanh: ['#ffe2b8', 0], ngay: ['#ffdcb4', 26] }, lit: false,
     },
     toi: {
       dir: SUN.toi,
       sky: { top: '#0a1124', mid: '#1b2238', horizon: '#5e4a4c', ground: '#0c0b0d', sun: '#000000', glow: '#000000', stars: 0.35, clouds: [0.3, '#3a3540', '#16151c'] },
       sun: ['#9fb4ff', 0.1], hemi: ['#575a64', '#463d31', 0.56], room: ['#3a3530', '#2e2a26', '#1f1a15', '#ffc788'], env: 0.12, exposure: 1.12,
-      fog: FOG.toi, lamps: { tran: ['#ffe2bc', 9], den: ['#eef1ff', 16], hanh: ['#ffe9c8', 2.4], ngay: ['#8090b0', 0] }, lit: true,
+      fog: FOG.toi, lamps: { tran: ['#ffe2bc', 9], den: ['#eef1ff', 16], hanh: ['#ff9a4a', 2], ngay: ['#8090b0', 0] }, lit: true,
     },
   },
 };
@@ -68,8 +68,8 @@ const tour = [
   { p: V.ban.pose.slice(0, 3), h: V.ban.pose[3], pitch: V.ban.pose[4], t: 3.4, label: 'Bàn làm việc' },
   { p: V.tivi.pose.slice(0, 3), h: V.tivi.pose[3], pitch: V.tivi.pose[4], t: 3.0, label: 'Tivi' },
   { p: [1.6, P.E, 3.4], h: 215, pitch: -14, t: 3.4, label: 'Bếp' },
-  { p: [2.62, P.E, 4.9], h: 180, pitch: -4, t: 3.2 },
-  { p: [2.64, P.E, 6.25], h: 180, pitch: -4, t: 2.6, label: 'Cửa ra' },
+  { p: [2.62, P.E, 4.8], h: 180, pitch: -4, t: 3.2 },
+  { p: [2.64, P.E, 6.0], h: 180, pitch: -4, t: 2.6, label: 'Cửa ra' },
 ];
 
 export default {
@@ -85,8 +85,8 @@ export default {
   /** Builds the studio and its view into the scene (and again after the world disposed it: nothing kept between builds). */
   build({ scene, shared, ctx, renderer }) {
     const m = mats(), b = new Builder(shared);
-    buildShell(b, m, ctx);
-    const life = buildThings(b, scene, shared);
+    buildShell(b, m, ctx, scene);
+    const life = buildThings(b, scene, shared), door = buildDoor(m, scene, ctx);
     b.build(scene);
     /* the bright dots: the door out, the window, his table, the television, the bed, the kitchenette */
     ctx.hot.push({ id: 'ra-ngoai', pos: [(DOOR.x0 + DOOR.x1) / 2, 1.45, DD - 0.08], r: 0.5 });
@@ -117,7 +117,7 @@ export default {
     };
     let hour = ctx.hour, seen = null;
     const lamps = loaded.then(() => lit.load(scene.children.filter(o => !/^(view|view hills|outlook|sky)$/.test(o.name)), hour)).then(ok => { mirror = ok; return ok; }).catch(e => { if (!gone) console.warn('the room\'s light did not come:', e && e.message || e); return false; });
-    const setHour = id => { hour = id; if (view) cityHour(); life.setHour(id); seen = Promise.all([out.setHour(id).then(ok => { if (!ok && !gone && hour === id && !out.ready) failed = true; }), lit.setHour(id).then(ok => { if (ok) mirror = true; })]); };
+    const setHour = id => { hour = id; if (view) cityHour(); life.setHour(id); door.setHour(id); seen = Promise.all([out.setHour(id).then(ok => { if (!ok && !gone && hour === id && !out.ready) failed = true; }), lit.setHour(id).then(ok => { if (ok) mirror = true; })]); };
     setHour(hour);
     return {
       loaded, setHour, lit, city,

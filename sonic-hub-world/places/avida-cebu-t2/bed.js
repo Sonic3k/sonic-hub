@@ -16,12 +16,14 @@ export const MATTRESS = { x0: BED.x0 + 0.01, x1: BED.x1 - 0.02, z0: BED.z0 + 0.0
 export function buildBed(b, m) {
   const { x0, x1, z0, z1, base: B } = BED, yr = 0.2, xf = x1 - 0.105;
   /* the rail round, padded, a seam along its head */
-  soft(b, m.cream, x0, yr, z0, xf + 0.03, B, z1, { r: 0.022, bulge: 0.004, step: 0.06, ny: 6, wobble: 0.0012, seed: 5 });
-  tube(b, m.creamSeam, [[x0 + 0.02, B - 0.007, z1 - 0.004], [xf, B - 0.007, z1 - 0.004]], 0.0025, { caps: false, seg: 1, radial: 6 });
-  /* the foot: the panel to the floor, turned round both corners */
-  rbox(b, m.channel, xf, 0.012, z0 - 0.002, x1, B, z1 + 0.002, 0.024, { seg: 4, uv: [0.36, 0.3], uvOff: [0, 0.0] });
+  soft(b, m.cream, x0, yr, z0, x1 - 0.001, B, z1, { r: 0.022, bulge: 0.003, step: 0.06, ny: 6, wobble: 0.0012, seed: 5 });
+  tube(b, m.creamSeam, [[x0 + 0.02, B - 0.007, z1 - 0.004], [x1 - 0.03, B - 0.007, z1 - 0.004]], 0.0025, { caps: false, seg: 1, radial: 6 });
+  /* the foot: a post down to the floor at each corner, all of a piece with the rail over it, and between them the panel quilted in channels */
+  for (const [a, c] of [[z1 - 0.1, z1], [z0, z0 + 0.1]]) rbox(b, m.cream, xf, 0.012, a, x1 - 0.001, yr + 0.03, c, 0.022, { seg: 4 });
+  rbox(b, m.channel, x1 - 0.06, 0.013, z0 + 0.022, x1, B - 0.003, z1 - 0.022, 0.006, { seg: 2, uv: [0.36, 0.3], uvOff: [0, 0.0] });
   for (const z of [z0 + 0.07, z1 - 0.07]) b.cyl(m.black, x1 - 0.05, 0, z, 0.02, 0.014, { seg: 12 });
-  /* in the opening the dark, and the pull-out bed's front in it */
+  /* in the opening the dark, the black edging that shows round the pull-out bed, and that bed's front */
+  for (const [a, c] of [[z1 - 0.05, z1 - 0.013], [z0 + 0.013, z0 + 0.05]]) { b.box(m.nylonBlack, x0 + 0.02, 0.184, a, xf + 0.004, yr + 0.004, c, { cast: false }); b.box(m.nylonBlack, xf - 0.014, 0.04, a, xf + 0.004, yr, c, { cast: false }); }
   b.box(m.dark, x0 + 0.03, 0.05, z0 + 0.09, xf, yr + 0.02, z1 - 0.09, { cast: false });
   rbox(b, m.brick, x0 + 0.02, 0.04, z1 - 0.13, xf - 0.012, 0.187, z1 - 0.028, 0.018, { seg: 4, uv: [0.72, 0.147], uvOff: [0, 0.5] });
   rbox(b, m.brick, x0 + 0.02, 0.04, z0 + 0.028, xf - 0.012, 0.187, z0 + 0.13, 0.018, { seg: 4, uv: [0.72, 0.147], uvOff: [0.3, 0.5] });
