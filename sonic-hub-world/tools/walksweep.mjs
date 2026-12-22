@@ -53,6 +53,11 @@ export const SWEEP = () => {
       const x0 = Math.floor(Math.min(a[0], a[3], a[6]) / C), x1 = Math.floor(Math.max(a[0], a[3], a[6]) / C), z0 = Math.floor(Math.min(a[2], a[5], a[8]) / C), z1 = Math.floor(Math.max(a[2], a[5], a[8]) / C);
       for (let i = x0; i <= x1; i++) for (let j = z0; j <= z1; j++) { const k = key(i, j); let c = F.cells.get(k); if (!c) F.cells.set(k, c = []); c.push(id); }
     };
+    /** (A2e) all in: packed — the lists of a tile's drawn triangles took a gigabyte of the page, half its things in arrays of arrays */
+    F.seal = () => {
+      F.tri = Float32Array.from(F.tri); let n = 0; for (const c of F.cells.values()) n += c.length; F.at = new Map(); F.from = new Int32Array(F.cells.size + 1); F.ids = new Int32Array(n); let q = 0, o = 0;
+      for (const [k, c] of F.cells) { F.at.set(k, q); F.ids.set(c, o); o += c.length; F.from[++q] = o; } F.cells = null; F.add = null; return F;
+    };
     return F;
   }
   function takeMesh(F, m, what, y0, y1, only, mass) {                              // (mass: of a plant only what has no air in it — a hedge's body — by the cell of the leaves' picture it wears)
@@ -94,11 +99,11 @@ export const SWEEP = () => {
       const s = p[4] / 10, r = pools[sp] * s * 0.8, x = i * T + p[1] / 10, z = j * T + p[2] / 10, n = 8;
       for (let v = 0; v < n; v++) { const a0 = v / n * 6.2832, a1 = (v + 1) / n * 6.2832; F.add([x + r * Math.cos(a0), 0, z + r * Math.sin(a0), x + r * Math.cos(a1), 0, z + r * Math.sin(a1), x + r * Math.cos(a0), 2, z + r * Math.sin(a0)], 'tree trunk'); }
     }
-    held.set(k, F); return F;
+    held.set(k, F.seal()); return F;
   }
   function siteOf(g) {
     const F = filer(); g.traverse(m => { if (!m.isMesh || !m.geometry || !m.geometry.attributes.position) return; const mt = [].concat(m.material)[0]; const plants = !!(mt && mt.userData && mt.userData.plants); if (mt && mt.alphaTest > 0 && !plants) return; for (let q = m; q && q !== g; q = q.parent) if (!q.visible && !/fine/.test(q.name)) { if (q.parent !== g) return; } m.updateWorldMatrix(true, false); takeMesh(F, m, g.name + ' · ' + (plants ? 'hedge' : m.name || (m.parent && m.parent.name) || 'part'), 0.36, 6, null, plants); });
-    held.set(g.name, F); return F;
+    held.set(g.name, F.seal()); return F;
   }
   let near = [];
   async function hold(x, z) {
@@ -106,7 +111,7 @@ export const SWEEP = () => {
     for (let i = Math.floor((x - 330) / T); i <= Math.floor((x + 330) / T); i++) for (let j = Math.floor((z - 330) / T); j <= Math.floor((z + 330) / T); j++) {   // (a building is drawn by the tile its middle lies in: the campus's largest reaches 165 m into the next)
       const F = await tileOf(i, j); if (F) near.push(F); }
     for (const g of W.scene().children) if (/^site /.test(g.name) && g.visible) near.push(held.get(g.name) || siteOf(g));
-    if (held.size > 24) for (const k of held.keys()) { if (held.size <= 16) break; if (!near.includes(held.get(k))) held.delete(k); }
+    if (held.size > near.length + 6) for (const k of held.keys()) { if (held.size <= near.length + 3) break; if (!near.includes(held.get(k))) held.delete(k); }
   }
   /** how far what is drawn between LO and HI over his feet lies from (x, z) — looked for within `far` — and what it is */
   const poly = new Float64Array(24);
@@ -114,7 +119,7 @@ export const SWEEP = () => {
     let best = far, F0 = null, id0 = -1; const lo = feet + LO, hi = feet + HI;
     for (const F of near) {
       const i0 = Math.floor((x - far) / C), i1 = Math.floor((x + far) / C), j0 = Math.floor((z - far) / C), j1 = Math.floor((z + far) / C);
-      for (let i = i0; i <= i1; i++) for (let j = j0; j <= j1; j++) for (const id of F.cells.get(key(i, j)) || []) {
+      for (let i = i0; i <= i1; i++) for (let j = j0; j <= j1; j++) { const r = F.at.get(key(i, j)); if (r !== undefined) for (let u = F.from[r]; u < F.from[r + 1]; u++) { const id = F.ids[u];
         const o = 9 * id, t = F.tri; let n = 0;                                          // the triangle cut to the band, seen from above
         for (let q = 0; q < 3; q++) {
           const a = o + 3 * q, b = o + 3 * ((q + 1) % 3), ya = t[a + 1], yb = t[b + 1];
@@ -126,7 +131,7 @@ export const SWEEP = () => {
         for (let q = 0, w = n - 1; q < n; w = q++) { const ax = poly[2 * w], az = poly[2 * w + 1], bx = poly[2 * q], bz = poly[2 * q + 1]; d = Math.min(d, segD(x, z, ax, az, bx, bz)); if ((az > z) !== (bz > z) && x < ax + (z - az) / (bz - az) * (bx - ax)) c = !c; }
         if (c && n > 2) d = 0;
         if (d < best) { best = d; F0 = F; id0 = id; }
-      }
+      } }
     }
     return { d: best, what: () => { if (!F0) return null; const w = F0.what[id0]; if (w) return w; const o = 9 * id0, t = F0.tri; let bx = 0, bz = 0, bd = 1e9; for (let q = 0; q < 3; q++) for (let f = 0; f <= 10; f++) { const a = o + 3 * q, b = o + 3 * ((q + 1) % 3), px = t[a] + (t[b] - t[a]) * f / 10, pz = t[a + 2] + (t[b + 2] - t[a + 2]) * f / 10, dd = Math.hypot(px - x, pz - z); if (dd < bd) { bd = dd; bx = px; bz = pz; } } return nameOf(F0.info, bx, bz); } };
   }
