@@ -109,6 +109,9 @@ export function dayForYear(y, placeId, regionId, A = ATLAS) {
 export function startOf(reg, A = ATLAS) { const r = typeof reg === 'string' ? region(reg, A) : reg; if (r && r.start) return firstDay(r.start); const ys = r ? yearsOf(r, A) : []; return ys.length ? dayForYear(ys[0], null, r.id, A) : null; }
 /** an inside's door is there on that date (an inside with no `from` is always there) */
 export const insideOpen = (i, when) => !i.from || holds(i, when);
+/** a place that is only its inside for now: built, with an inside, and nothing yet that says where in the region it stands (no spot, and no point `at` for the
+    bake to find one from). It is entered by its inside's own page; the day it has a point or a spot it is a place like the others */
+export const insideOnly = p => p.level >= 1 && !(p.spots || []).length && !p.at && (p.inside || []).length > 0;
 /** a place one can stand at: built (level ≥ 1) with a spot */
 export const standable = p => p.level >= 1 && (p.spots || []).length > 0;
 
@@ -142,6 +145,8 @@ export function sayTime(t) {
   if (a.y === b.y) return a.m === b.m ? `${a.m}/${a.y}` : `${a.m}–${b.m}/${a.y}`;
   return `${a.m}/${a.y}–${b.m}/${b.y}`;
 }
+/** all the times of a place in one line, each said once (two visits in one month: "7/2020", not twice) */
+export const sayTimes = p => [...new Set(timesOf(p).map(sayTime))].join(', ');
 /** a date as the page says it: "4/2019" (its month, when it has one), "2019" */
 export const sayWhen = s => { const { y, m } = dateOf(s); return m ? `${m}/${y}` : String(y); };
 /** one line for a way his on that date: "Camry đen · 3–9/2019 (đoán)"; a kind with no driver says so */

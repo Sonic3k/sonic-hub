@@ -1,7 +1,7 @@
 /* The slips of paper over the scene: the year, the hour, the list of rooms, the note that opens when a bright dot is
    touched. The words are the place's (its meta, its cards, its notes); how they are shown is the same everywhere. */
 import { eraOf } from './eras.js';
-import { ATLAS, region as regionOf, momentFor, yearOf } from './atlas.js';
+import { ATLAS, region as regionOf, insideOnly, momentFor, yearOf } from './atlas.js';
 
 const $ = id => document.getElementById(id);
 const el = (tag, text, cls) => { const e = document.createElement(tag); if (text != null) e.textContent = text; if (cls) e.className = cls; return e; };
@@ -56,7 +56,7 @@ export function setupUI(place, api) {
     else ys.append(el('p', String(meta.years ? meta.years.from : ''), 'dim'));
     const L = $('go-links'); L.innerHTML = '';
     const link = (text, href, main, note) => { const a = el('a'); a.append(el('span', text)); if (note) a.lastChild.append(el('small', note)); if (href && linked) a.href = href; else { a.setAttribute('aria-disabled', 'true'); a.style.opacity = '.6'; a.lastChild.append(el('small', 'chỉ có trên trang chính')); } if (main) a.className = 'main'; L.append(a); };
-    if (REG && REG.page) link('Ra vùng', `/places/${REG.page}?at=${encodeURIComponent(momentAt(state.year || yearOf(REG.start)))}&to=${owner.id}`, true, `${REG.short} · ${owner.short}`);
+    if (REG && REG.page) link('Ra vùng', `/places/${REG.page}?at=${encodeURIComponent(momentAt(state.year || yearOf(REG.start)))}&to=${owner.id}`, true, insideOnly(owner) ? REG.short : `${REG.short} · ${owner.short}`);
     link('Nơi chốn', '/', !(REG && REG.page), 'danh sách các nơi');
   }
   if ($('b-go')) $('b-go').addEventListener('click', () => (state.open === 'go-sheet' ? close() : open('go-sheet')));
