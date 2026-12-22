@@ -231,6 +231,15 @@ load, and what a frame may cost is checked.
   zone's cells change, count again after `walkzone.py`: `node tools/census.mjs write places/south-bay/world
   places/south-bay/data/census.json`. `python3 tools/probe-rebase.py --from <commit>` compares two worlds' routes, seen
   rows and zone.
+- **The other cars.** `world.traffic: true` in a world's `place.js` and lanes in its tiles (`tr`), and the page has traffic.
+  The lanes come from the same plan the streets are painted by (`places/south-bay/data/traffic.py`, called by `world.py`; over a
+  built world without a bake: `python3 traffic.py <roads.pkl> ../world`), and what lies on a walk, a median, a building, a parked
+  car or against one of his own drives is struck out (`tools/traffic-clear.mjs`). `engine/world/traffic.js` drives them, and knows
+  no three.js, so the checks run it off the page; `engine/world/fleet.js` draws them; `engine/world/cars.js` is the one set of
+  shapes for moving and parked cars. How many there are (`PER_KM`, `HOUR`) is a guess. When the tiles change, `walkzone.py` after
+  them: the zones carry the tiles' fingerprint.
+  `node places/south-bay/traffic-checks.mjs [off|page]` measures them by themselves (a big job: through the shop's queue);
+  `tools/traffic-bench.mjs route <id> | stand <x,z> | lines` is one measure at a time.
 - **Streets.** One set of rules lays out every street of a world, the way California lays its streets out
   (`places/<id>/data/streets.py`; the rules are at its head): the lanes of each road from the map's `lanes` and
   `turn:lanes` — and one width per stretch: the ways of a two-way street that go on one into the next (also across a
@@ -662,8 +671,7 @@ where a way lies open within 1.1 m (`engine/nav.js`: goRound). `tools/walksweep.
 drawn triangles; `tools/walkflood.mjs` floods the zone from a street and says what of it he cannot get to;
 `tools/walkroute.mjs <zone> <x,z> <x,z> [foot|ride]` finds a way along the drawn sidewalks and crossings and walks it.
 
-Not there yet: other cars on the road (the hotel's
-own page has a few, see Sites), more routes and sites, scenes far away (Point Vicente, Orange County), the layers of
+Not there yet: more routes and sites, scenes far away (Point Vicente, Orange County), the layers of
 years. Of the streets: corners are left pointed at forks and gores (the script counts them), a one-way roadway widened for turn pockets is laid symmetric about the map's line and can reach into the other roadway (63 such stretches), and an acute
 corner between walks of two widths keeps a straight back edge. Of the parking structure: how its floors climb is guessed, its fourth to eleventh
 floors are a shell. Of the plants: one street, one kind by lot where no picture says which; no date palms, pines or
