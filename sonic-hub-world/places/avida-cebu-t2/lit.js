@@ -168,7 +168,7 @@ if (uLit > 0.5) {
 #ifdef LIT_FADE                                                                       // (a picture of cloth has some of the light in it that it was taken in: in another light its colours are the cloth's alone, and its folds are drawn less)
   { const vec3 y = vec3(0.3, 0.5, 0.2); material.diffuseColor = mix(LIT_FADE * pow(dot(material.diffuseColor, y) / dot(LIT_FADE, y), dot(uHour, vec3(1.0, 0.6, 0.5))), material.diffuseColor, uHour.x); }
 #endif
-#ifdef LIT_DAY                                                                        // (his sheets: greyer by day, with the sky in their sheen, than under the lamps: IMG_4537 to IMG_4539 beside IMG_4521, IMG_4527)
+#ifdef LIT_DAY                                                                        // (what the telephone made lighter or greyer by day than under the lamps)
   material.diffuseColor *= mix(vec3(1.0), LIT_DAY, uHour.x);
 #endif
   float bright = dot(own, vec3(0.3, 0.5, 0.2)), even = pow(max(dot(vec3(litBy(aR, nG), litBy(aG, nG), litBy(aB, nG)), vec3(0.3, 0.5, 0.2)), 2e-3) / uMid, -uFlat);          // (by the light round about, so that folds and the dark under things keep theirs)
@@ -184,6 +184,9 @@ if (uLit > 0.5) {
   radiance = mirrored(vRoomP, rW, sleek);
 #ifdef LIT_LOW                                                                        // (what a dull floor mirrors is drawn out towards one: it looks lower than a mirror would)
   radiance = mix(radiance, mirrored(vRoomP, normalize(rW - nW * dot(rW, nW) * LIT_LOW), material.roughness), 0.5);
+#endif
+#ifdef LIT_DULL                                                                       // (towards evening the window's pane is brighter beside the room than by day; on paint that would be a hole of white)
+  radiance *= mix(1.0, 0.45, uHour.y);
 #endif
   vec2 fab = DFGApprox(normal, geometryViewDir, material.roughness); float gloss = mix(LIT_SHINE, LIT_NIGHT, uHour.z), gleam = gloss > 1.0 ? (gloss * 0.04 * fab.x + fab.y) / (0.04 * fab.x + fab.y) : gloss;          // (a gloss above plastic's is one seen from before it: along a surface all of them mirror alike)
   radiance *= uMirror * gleam * seen * even * mix(vec3(1.0), uSheen, smoothstep(0.5, 0.9, nG.y) * smoothstep(0.0, 0.35, -rW.z));          // (what lies flat has the sky in it, and by day that is blue: IMG_4538, IMG_4539)
@@ -217,7 +220,7 @@ export function createLight(scene, renderer, at) {
       s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\n' + defs + VERT_HEAD).replace('#include <project_vertex>', '#include <project_vertex>\n' + VERT_BODY);
       s.fragmentShader = s.fragmentShader.replace('#include <clipping_planes_pars_fragment>', '#include <clipping_planes_pars_fragment>\n' + defs + FRAG_HEAD).replace('#include <lights_fragment_begin>', BEGIN).replace('#include <lights_fragment_maps>', 'if (uLit < 0.5) {\n' + CH.lights_fragment_maps + '\n}\n' + FRAG_LIT);
     };
-    m.customProgramCacheKey = () => `lit ${kind}${flip ? 1 : 0} ${shine} ${night} ${through} ${glass ? 1 : 0}${thin ? 1 : 0}${fade ? 1 : 0}${open ? 1 : 0} ${m.userData.low || 0} ${m.userData.dull || 0} ${day ? day.join() : ''}`; m.needsUpdate = true; return m;
+    m.customProgramCacheKey = () => `lit ${kind}${flip ? 1 : 0} ${shine} ${night} ${through} ${glass ? 1 : 0}${thin ? 1 : 0}${fade ? fade.join() : ''}${open ? 1 : 0} ${m.userData.low || 0} ${m.userData.dull || 0} ${day ? day.join() : ''}`; m.needsUpdate = true; return m;
   }
 
   /** (`near`: a skin that bends away from a flat part by no more than that, and has its light) */
