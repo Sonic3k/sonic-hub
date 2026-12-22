@@ -230,23 +230,28 @@ export function setupTiles(scene, o) {
      a pool is taken out of its square's far ones (its blob shrunk to nothing) until it is far again. */
   const NEAR = 105, POOL = 240, ZERO = new THREE.Matrix4().makeScale(0, 0, 0), BLOBS = TREE_KINDS.map(k => TREE_BLOB[k]), FAR = TREE_KINDS.map(k => new THREE.Color(...TREE_FAR[k]));
   const pool = (geo, name) => { const m = new THREE.InstancedMesh(geo, plantMaterial(), POOL); m.count = 0; m.visible = false; m.frustumCulled = false; m.castShadow = true; m.receiveShadow = false; m.matrixAutoUpdate = false; m.name = name; root.add(m); return m; };
-  const nearTrees = TREE_KINDS.map((k, i) => pool(treeUnit(k, 3 + i * 4), 'near trees ' + k)), nearPalms = PALM_KINDS.map((k, i) => pool(palmHead(2, i), 'near palms ' + k));   // (run 4: a pool a palm kind)
+  /* (A2) a kind's shape and its pool are made when the first of it stands near: a page has a mesh for the kinds its streets have, not
+     for the fifteen there are (the hotel's own page drew five and carried fifteen) */
+  const nearTrees = TREE_KINDS.map(() => null), nearPalms = PALM_KINDS.map(() => null), UNITS = [];
+  const unitOf = i => UNITS[i] || (UNITS[i] = treeUnit(TREE_KINDS[i], 3 + i * 4));
+  const treePool = i => nearTrees[i] || (nearTrees[i] = pool(unitOf(i), 'near trees ' + TREE_KINDS[i])), palmPool = i => nearPalms[i] || (nearPalms[i] = pool(palmHead(2, i), 'near palms ' + PALM_KINDS[i]));   // (run 4: a pool a palm kind)
   /* (A1) what stops a walker: the builder's list (tilework.js: `solid`), and from the lists drawn here the trunks, the palms
      and the cars. A trunk's thickness at his waist is read off the drawn shape itself: a tree's first two rings of points
      are its trunk's foot and top (a clipped shrub has none: its ball, two thirds of its crown) */
   const solids = makeSolids(), WAIST = 0.9;
-  const TRUNK = nearTrees.map((m, i) => {
+  const TRUNKS = [], trunkOf = i => (i in TRUNKS ? TRUNKS[i] : (TRUNKS[i] = readTrunk(i)));
+  function readTrunk(i) {
     if (TREE_KINDS[i] === 'shrub') return null;
-    const p = m.geometry.attributes.position; let n = 1; while (Math.hypot(p.getX(n) - p.getX(0), p.getY(n) - p.getY(0), p.getZ(n) - p.getZ(0)) > 1e-5) n++; n++;   // (a ring ends on the point it began with)
+    const p = unitOf(i).attributes.position; let n = 1; while (Math.hypot(p.getX(n) - p.getX(0), p.getY(n) - p.getY(0), p.getZ(n) - p.getZ(0)) > 1e-5) n++; n++;   // (a ring ends on the point it began with)
    
     const ring = o => { let x = 0, z = 0, r = 0; for (let k = 0; k < n - 1; k++) { x += p.getX(o + k) / (n - 1); z += p.getZ(o + k) / (n - 1); } for (let k = 0; k < n - 1; k++) r = Math.max(r, Math.hypot(p.getX(o + k) - x, p.getZ(o + k) - z)); return [x, p.getY(o), z, r]; };
     return [ring(0), ring(n)];
-  });
+  }
   function solidsOf(d) {
     const tr = d.trees, pa = d.palms, cr = d.cars, n0 = d.solid.length, a = new Float32Array(n0 + (tr.length / 6 + pa.length / 6 + cr.length / 4) * 10); a.set(d.solid); let o = n0;
     const put = (...v) => { a.set(v, o); o += 10; };
     for (let k = 0; k < tr.length; k += 6) {
-      const t = TRUNK[(tr[k + 5] >> 4) & 15], s = tr[k + 2], c = Math.cos(tr[k + 3]), w = Math.sin(tr[k + 3]); if (!t) { put(7, tr[k], tr[k + 1], 1, 0, 0, 0, 0.66 * s, 0, 1.8 * s); continue; }
+      const t = trunkOf((tr[k + 5] >> 4) & 15), s = tr[k + 2], c = Math.cos(tr[k + 3]), w = Math.sin(tr[k + 3]); if (!t) { put(7, tr[k], tr[k + 1], 1, 0, 0, 0, 0.66 * s, 0, 1.8 * s); continue; }
       const f = Math.min(1, WAIST / Math.max(0.1, t[1][1] * s * tr[k + 4])), x = (t[0][0] + (t[1][0] - t[0][0]) * f) * s, z = (t[0][2] + (t[1][2] - t[0][2]) * f) * s;
       put(7, tr[k] + x * c + z * w, tr[k + 1] - x * w + z * c, 1, 0, 0, 0, (t[0][3] + (t[1][3] - t[0][3]) * f) * s, 0, 3);
     }
@@ -266,7 +271,7 @@ export function setupTiles(scene, o) {
           const wx = ox + tr[6 * k], wz = oz + tr[6 * k + 1], sp = (tr[6 * k + 5] >> 4) & 15;
           if (close && (wx - x) ** 2 + (wz - z) ** 2 < NEAR * NEAR && n[sp] < POOL) {
             const s = tr[6 * k + 2]; dummy.position.set(wx, 0, wz); dummy.scale.set(s, s * tr[6 * k + 4], s); dummy.rotation.set(0, tr[6 * k + 3], 0); dummy.updateMatrix();
-            nearTrees[sp].setMatrixAt(n[sp], dummy.matrix); nearTrees[sp].setColorAt(n[sp], TREE_TINT[tr[6 * k + 5] & 15]); n[sp]++; t.trees.setMatrixAt(k, ZERO); hid = true;
+            const P = treePool(sp); P.setMatrixAt(n[sp], dummy.matrix); P.setColorAt(n[sp], TREE_TINT[tr[6 * k + 5] & 15]); n[sp]++; t.trees.setMatrixAt(k, ZERO); hid = true;
           } else { t.treeAt(k); dummy.updateMatrix(); t.trees.setMatrixAt(k, dummy.matrix); }
         }
         t.trees.instanceMatrix.needsUpdate = true; t.hid = hid;
@@ -277,12 +282,12 @@ export function setupTiles(scene, o) {
           const wx = ox + pa[6 * k], wz = oz + pa[6 * k + 1], pk = Math.min(PALM_KINDS.length - 1, pa[6 * k + 5] | 0); if ((wx - x) ** 2 + (wz - z) ** 2 >= NEAR * NEAR || np[pk] >= POOL) continue;
           t.palmAt(k); dummy.updateMatrix(); top.set(0, 1, 0).applyMatrix4(dummy.matrix);                                // where its trunk ends
           const s = 0.9 + ((k * 37) % 26) / 100; dummy.position.set(ox + top.x, top.y, oz + top.z); dummy.scale.set(s, s, s); dummy.rotation.set(0, pa[6 * k + 3] * 2.3, 0); dummy.updateMatrix();
-          nearPalms[pk].setMatrixAt(np[pk]++, dummy.matrix);
+          palmPool(pk).setMatrixAt(np[pk]++, dummy.matrix);
         }
       }
     }
-    nearTrees.forEach((m, i) => { m.count = n[i]; m.visible = n[i] > 0; m.instanceMatrix.needsUpdate = true; if (m.instanceColor) m.instanceColor.needsUpdate = true; });
-    nearPalms.forEach((m, i) => { m.count = np[i]; m.visible = np[i] > 0; m.instanceMatrix.needsUpdate = true; });
+    nearTrees.forEach((m, i) => { if (!m) return; m.count = n[i]; m.visible = n[i] > 0; m.instanceMatrix.needsUpdate = true; if (m.instanceColor) m.instanceColor.needsUpdate = true; });
+    nearPalms.forEach((m, i) => { if (!m) return; m.count = np[i]; m.visible = np[i] > 0; m.instanceMatrix.needsUpdate = true; });
     nearAt.trees = n.reduce((a, b) => a + b, 0); nearAt.palms = np.reduce((a, b) => a + b, 0);
   }
   const CAR_TINT = CAR_COLOURS.map(c => new THREE.Color(c));
@@ -513,7 +518,7 @@ export function setupTiles(scene, o) {
     setNight(v) { night = v; M.walls.emissiveIntensity = v ? 0.5 : 0; for (const t of tiles.values()) if (t.glow) t.glow.visible = v; },
     near: () => ({ trees: nearAt.trees, palms: nearAt.palms }),
     stats: () => ({ ...st, msAvg: st.built ? +(st.msSum / st.built).toFixed(1) : 0, waiting: ready.length, held: tiles.size, mb: +(st.bytes / 1048576).toFixed(1), worker: !!worker, signFaces: FACES.size, signFaceMB: +(faceBytes / 1048576).toFixed(2) }),
-    materials: M, root, solids,
+    materials: M, root, solids, treeShape: unitOf,
     /** (A1e) of the squares held: the gates drawn shut over a drive [{ x0, z0, x1, z1, kind }], and where a fence was cut at a way's edge [{ x, z, m, kind }] */
     gates: () => { const out = []; for (const t of tiles.values()) for (let k = 0, g = t.gates || []; k < g.length; k += 5) out.push({ x0: t.i * T + g[k], z0: t.j * T + g[k + 1], x1: t.i * T + g[k + 2], z1: t.j * T + g[k + 3], kind: g[k + 4] }); return out; },
     cuts: () => { const out = []; for (const t of tiles.values()) for (let k = 0, g = t.cuts || []; k < g.length; k += 4) out.push({ x: t.i * T + g[k], z: t.j * T + g[k + 1], m: g[k + 2], kind: g[k + 3] }); return out; },

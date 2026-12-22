@@ -35,7 +35,7 @@ import { buildCarBody } from './carbody.js';
 import { setupCabin } from './camry.js';
 import { setupHeadUnit } from './headunit.js';
 import { setupFoot } from './foot.js';
-import { makeZone } from './zone.js';
+import { makeZones } from './zone.js';
 import { setupPanel } from './panel.js';
 import { ATLAS, withBaked, walkRects, place as placeOf, placesOf, activeAt, waysAt, wayOfKind, insideOpen, standable, headingToA, km, yearOf, yearsOf, firstDay, whenOf, atOf, dayForYear, startOf, sayWhen } from '../atlas.js';
 import { TAP_MS, heldMs } from '../nav.js';
@@ -69,8 +69,9 @@ async function start(world) {
   try { const r = await fetch(base + 'places.json'); if (r.ok) { const baked = await r.json(); withBaked(baked);
     for (const [id, b] of Object.entries(baked.places || {})) for (const sp of b.spots || []) if (sp.walk) { const area = walkRects(sp), p = placeOf(id);
       world.sites.push({ id: 'walk-' + id + '-' + sp.id, name: (p ? p.short || p.name : id) + ' · ' + sp.name, at: sp.foot.slice(0, 2), reach: 0, build: () => ({}), walk: { area, floor: () => 0.12 } }); } } } catch { /* none baked */ }
-  // (run 10) the walk zone, if the world has one (world/zone.json: the place's data/walkzone.py): out of doors he walks anywhere in it
-  let zoneData = null; if (world.zone) try { const r = await fetch(base + 'zone.json'); if (r.ok) zoneData = makeZone(await r.json()); } catch { /* none */ }   // (asked for only where the place says it has one: a world without it — Cebu — must not log a 404)
+  // (run 10; A2: a list of them) the walk zones, if the world has any (world/zones.json: the place's data/walkzone.py): out of doors
+  // he walks anywhere in them. The list only — asked for where the place says it has one: a world without (Cebu) must not log a 404
+  let zones = null; if (world.zones) try { const r = await fetch(base + 'zones.json'); if (r.ok) zones = makeZones(await r.json(), f => fetch(base + f).then(q => { if (!q.ok) throw new Error('HTTP ' + q.status); return q.json(); })); } catch { /* none */ }
   // routes.json lists the routes; each is in a file of its own (routes/<id>.json), read when it is first taken
   /* the region of the atlas this world is, and the moment: one DATE for the session (?at= as Sonic Hub writes it, read
      in full: the region's own day), the year derived from it */
@@ -118,7 +119,7 @@ async function start(world) {
     return { ...s, group, live, fine, shared, ctx };
   });
   const light = setupLight(renderer, scene, world.light);
-  const tiles = setupTiles(scene, { base: base + 'tiles/', index, zoneTiles: zoneData ? zoneData.tileKeys : [], ...world.paving(), onError: (k, e) => console.warn('tile', k, e) });
+  const tiles = setupTiles(scene, { base: base + 'tiles/', index, zoneTiles: zones ? zones.tileKeys : [], ...world.paving(), onError: (k, e) => console.warn('tile', k, e) });
   const look = setupLook(renderer, scene, camera);                               // another way of drawing the same world (engine/look.js; README: Looks)
 
   /* ── the car, its cabin, the screen ── */
@@ -158,7 +159,7 @@ async function start(world) {
     const t = performance.now() - lifting.t;
     if (t < lifting.min) return;
     const still = paused || document.hidden || walker.mode === 'inside' || (panel.state.open && walker.mode);
-    if (still || t >= LIFT_MAX || (inFrame === true && tiles.settledWithin(eyeWorld.x, eyeWorld.z, LIFT_NEAR))) { const then = lifting.then; lifting = null; $('fade').classList.remove('on'); if (then) then(); }
+    if (still || t >= LIFT_MAX || (inFrame === true && tiles.settledWithin(eyeWorld.x, eyeWorld.z, LIFT_NEAR) && (!zones || walker.mode !== 'foot' || zones.ready(eyeWorld.x, eyeWorld.z)))) { const then = lifting.then; lifting = null; $('fade').classList.remove('on'); if (then) then(); }
   }
   /** fadeThen(fn, { down, min, then }): the black comes down (down ms), fn sets the scene, the black lifts (min ms at the least) and then() runs */
   function fadeThen(fn, { down = 600, min = LIFT_MIN, then } = {}) {
@@ -167,7 +168,9 @@ async function start(world) {
   }
   /* on foot round a site that lets him walk, and through its doors into a place and back (foot.js): one walker for the page */
   const walker = setupFoot({
-    renderer, canvas, scene, sites, interiors: world.interiors || [], car: myCar, el: $, hours: meta.hours, zone: zoneData, solids: tiles.solids, scooter: () => wayOfKind(REG.id, when, 'scooter'),
+    renderer, canvas, scene, sites, interiors: world.interiors || [], car: myCar, el: $, hours: meta.hours, zone: zones, solids: tiles.solids,
+    nameOf: s => { const p = placesOf(REG.id).find(q => q.site === s.id) || placesOf(REG.id).find(q => q.spots.some(k => s.walk.area.some(a => Array.isArray(a) && k.foot[0] >= a[0] && k.foot[0] <= a[2] && k.foot[1] >= a[1] && k.foot[1] <= a[3]))); return p ? p.short : null; },   /* (A2e: the atlas's name for the place a site belongs to) */
+    scooter: () => wayOfKind(REG.id, when, 'scooter'),
     hour: () => hourId.v, year: () => year(), when: () => when, doorOpen: it => insideOpen(it, when), fade: fadeThen, getIn: () => getIn(), worldHour: () => worldHour(),
     onMode(m) { if (m === 'inside') { $('arrive').classList.remove('on'); here = (walker.it && walker.it.of) || here; pressHour(walker.ownHour); } setView(m); woke = performance.now(); panel.refresh(); },
   });
@@ -193,7 +196,7 @@ async function start(world) {
     fadeThen(() => {
       running = false; const P = { x: st.x, z: st.z, a: st.heading, y: st.y };
       const p = placeOf(here), sp = p && p.spots.find(s => s.car && Math.hypot(s.car[0] - P.x, s.car[1] - P.z) < 15);
-      if (sp) { carAt(P.x, P.z, P.a, P.y); walker.standAt(sp.foot[0], sp.foot[1], sp.foot[2], -6); }
+      if (sp) { carAt(P.x, P.z, P.a, P.y); walker.standAt(sp.foot[0], sp.foot[1], sp.foot[2], -6, spotY(sp)); }
       else { const rx = -Math.sin(P.a), rz = Math.cos(P.a); toFoot({ ...P, eye: [P.x + rx * 3.2 - Math.cos(P.a) * 2, P.z + rz * 3.2 - Math.sin(P.a) * 2], at: [P.x, P.z] }); }
       if (drive.route && st.phase !== 'arrived') drive.park(P.x, P.z, P.a, P.y);
       hud(true);
@@ -203,6 +206,8 @@ async function start(world) {
   /* ── going somewhere (the panel, the address, the tools): straight there, or by a baked route from where he is ── */
   /** the spot to stand at: the one asked for, else on a date without a car the first one he walked to, else the first */
   const pickSpot = (p, id) => spotOf(p, id) || (!carNow() && p.spots.find(s => !s.car)) || p.spots[0];
+  /** (A2) which floor a spot is on: its car's (a structure's third, the ground otherwise) */
+  const spotY = sp => (sp.car && sp.car[3]) || 0;
   /** he stands at a place's spot at once (inside a fade, or at the start): on foot, the car beside him when the moment has one */
   function standAt(p, spotId, by) {
     const sp = pickSpot(p, spotId);
@@ -211,7 +216,7 @@ async function start(world) {
     const cs = carNow() && by !== 'foot' ? (sp.car ? sp : p.spots.find(s => s.car)) : null;
     if (cs) { const P = parkOf(p, cs); carAt(P.x, P.z, P.a, P.y); drive.park(P.x, P.z, P.a, P.y); }
     else { myCar.visible = false; drive.park(sp.foot[0], sp.foot[1], headingToA(sp.foot[2]), 0); }
-    here = p.id; hereSpot = sp.id; walker.standAt(sp.foot[0], sp.foot[1], sp.foot[2], -6);
+    here = p.id; hereSpot = sp.id; walker.standAt(sp.foot[0], sp.foot[1], sp.foot[2], -6, spotY(sp));
     pose(0); hud(true); panel.refresh(); writeAt();
   }
   /** goTo(placeId, { spot, by: 'now' | 'drive', via, kind, when, year }) — now: the page fades and he stands there; drive:
@@ -245,10 +250,10 @@ async function start(world) {
       if (!walker.mode) {
         if (quiet) myCar.visible = false;
         else { const p = placeOf(here) || nearestPlace(); fadeThen(() => standAt(p, null, 'foot')); }
-      } else if (hadCar) { const f = walker.state(); myCar.visible = false; walker.standAt(f.x, f.z, f.heading, -6); }
+      } else if (hadCar) { const f = walker.state(); myCar.visible = false; walker.standAt(f.x, f.z, f.heading, -6, f.feet); }
     } else if (walker.mode === 'foot' && !myCar.visible) {                        // a car his then: it stands at the spot of the place he is at
       const p = placeOf(here), sp = p && p.spots.find(s => s.car);
-      if (sp) { const P = parkOf(p, sp), f = walker.state(); carAt(P.x, P.z, P.a, P.y); drive.park(P.x, P.z, P.a, P.y); walker.standAt(f.x, f.z, f.heading, -6); }
+      if (sp) { const P = parkOf(p, sp), f = walker.state(); carAt(P.x, P.z, P.a, P.y); drive.park(P.x, P.z, P.a, P.y); walker.standAt(f.x, f.z, f.heading, -6, f.feet); }
     }
     renderer.shadowMap.needsUpdate = true; hud(true); panel.refresh(); writeAt();
   }
@@ -434,6 +439,7 @@ async function start(world) {
   resize(); setHour(hourId.v); setView('cabin'); if (startRoute) await takeRoute(startRoute, false);
   {
     const to = placeOf(Q.get('to')), startFrom = startRoute ? placeOf(routes.get(startRoute).fromPlace) : null, deep = to && to.region === REG.id && standable(to);
+    if (deep && zones) { const sp = pickSpot(to, Q.get('spot')), z = sp && zones.at(sp.foot[0], sp.foot[1]); if (z) await zones.load(z.id); }   // (he opens the page standing there: on the zone's ground from the first)
     if (deep) { standAt(to, Q.get('spot'), Q.get('by') === 'foot' ? 'foot' : null); document.documentElement.classList.add('deep'); }
     else if (!(carNow() && startFrom && activeAt(startFrom, when))) {             // no car his then, or the start's place is not of then: on foot at the first place of then
       const p = placesOf(REG.id).find(x => standable(x) && activeAt(x, when)) || placesOf(REG.id).find(standable); if (p) standAt(p, null, null);
@@ -450,13 +456,13 @@ async function start(world) {
     const hr = hours[hourId.v], sd = hr.dir || world.light.sun, c = Math.cos(Math.PI / 2 + st.heading), s = Math.sin(Math.PI / 2 + st.heading);
     sunCar.set(sd[0] * c + sd[2] * s, sd[1], -sd[0] * s + sd[2] * c);                    // the sunlight's travel, seen from the car
     cabin.update(st, dt, sunCar, hr, held);
-    if (walker.mode === 'foot') walker.update(dt, clock);
+    if (walker.mode === 'foot') { walker.update(dt, clock); if (zones) zones.near(eyeWorld.x, eyeWorld.z, 300); }   // (a zone's ground is fetched when he is on foot by it: a drive past asks for none)
     pose(dt);
     tiles.update(eyeWorld.x, eyeWorld.z, clock);
     for (const sI of sites) {
       const d = Math.hypot(eyeWorld.x - sI.at[0], eyeWorld.z - sI.at[1]); sI.group.visible = d < sI.reach;
       if (sI.near) { const on = Math.hypot(eyeWorld.x - sI.near.at[0], eyeWorld.z - sI.near.at[1]) < sI.near.reach; if (on !== sI.fineOn) { sI.fineOn = on; for (const c of sI.fine) c.visible = on; renderer.shadowMap.needsUpdate = true; } }
-      if (sI.group.visible && sI.live.animate) sI.live.animate(dt, clock, proxy);
+      if (sI.group.visible && sI.live.animate) { proxy.onFoot = walker.mode === 'foot'; sI.live.animate(dt, clock, proxy); }
     }
     light.tick(dt); light.follow(eyeWorld);
     if (st.phase === 'arrived' && !arrivedAt) arrivedAt = clock;
@@ -556,7 +562,7 @@ async function start(world) {
         [{ id, area, solids }]; doors(): the doors into places [{ id, door, out }]; enter(id, now) / leave(now) → a promise (now: without
         the fade); inside(): the place he is in { id, hour, pose, dots, builtMs… } or null; mode(): null | 'foot' | 'inside';
         walker(): { pose(), at() (not rounded), setPose(x, y, z, h, p), busy, feet, solids(), hot(), touch(id), card(), project(x, y, z), scene() } */
-    footTo: (x, z, h, p) => { walker.standAt(x, z, h, p); pose(0); }, walks: () => walker.walks(), walkSite: id => walker.walkSite(id), zone: () => walker.zone(), zoneFree: (x, z) => walker.zoneFree(x, z), zoneHas: (x, z) => walker.zoneHas(x, z), standable: (x, z) => walker.standable(x, z), tileSolids: () => tiles.solids, gates: () => tiles.gates(), cuts: () => tiles.cuts(), reach: (x, z, y) => walker.nav.reach(x, z, y), zoneFloor: (x, z) => walker.zoneFloor(x, z), doors: () => walker.doors(), mode: () => walker.mode,
+    footTo: (x, z, h, p, y) => { walker.standAt(x, z, h, p, y); pose(0); }, walks: () => walker.walks(), walkSite: id => walker.walkSite(id), zone: id => walker.zone(id), zones: () => (zones ? zones.list.map(z => ({ id: z.id, loaded: !!z.loaded, box: z.box })) : []), loadZones: (...ids) => Promise.all(zones ? zones.list.filter(z => !ids.length || ids.includes(z.id)).map(z => zones.load(z.id)) : []), zoneFree: (x, z) => walker.zoneFree(x, z), zoneHas: (x, z) => walker.zoneHas(x, z), standable: (x, z) => walker.standable(x, z), tileSolids: () => tiles.solids, treeShape: i => tiles.treeShape(i), gates: () => tiles.gates(), cuts: () => tiles.cuts(), reach: (x, z, y) => walker.nav.reach(x, z, y), zoneFloor: (x, z) => walker.zoneFloor(x, z), doors: () => walker.doors(), mode: () => walker.mode,
     enter: (id, now) => walker.enter(id, now), leave: now => walker.leave(now), inside: () => walker.inside(),
     walker: () => ({ pose: () => walker.nav.getPose(), at: () => [walker.nav.pos.x, walker.nav.pos.y, walker.nav.pos.z, walker.nav.heading, walker.nav.pitch], setPose: (...a) => walker.nav.setPose(...a), get busy() { return walker.nav.busy; }, get feet() { return walker.nav.feet; }, solids: () => walker.solids(), hot: () => walker.hot(), touch: id => walker.touch(id), card: () => walker.card(), project: (x, y, z) => walker.project(x, y, z), scene: () => walker.scene(), cam: walker.cam, radius: walker.BODY, eye: walker.EYE }),
     /** what a site built by hand gave back (its live object) */

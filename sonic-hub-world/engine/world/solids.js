@@ -7,6 +7,17 @@
 const W = 10, CELL = 4, T = 500, OVER = 60, NC = (T + 2 * OVER) / CELL, REACH = 0.4;   // (OVER: how far past its tile's edge a solid is still felt: a fence is filed with the tile its line begins in and may run 57 m on)
 export const SOLID_KINDS = ['', 'wall or fence', 'post or sign', 'cabinet or hydrant', "a building's part", 'power pole', 'parked car', 'tree trunk', 'palm', 'open roof\'s post', 'pier or cushion', "a site's", 'gate'];
 const BAND = [0.3, 1.45];
+/** a small thing's shape as boxes, cut across its longer side into pieces of half a metre or so, each as wide as it is there
+    between shin and shoulder: a car's mirrors stand out where they are, not all along it → [[cx, cz, half x, half z, foot, top], …] */
+function slices(g, up) {                                                           // (up: how high its own zero stands)
+  g.computeBoundingBox(); const B = g.boundingBox, alongX = B.max.x - B.min.x > B.max.z - B.min.z, lo = alongX ? B.min.x : B.min.z, len = (alongX ? B.max.x - B.min.x : B.max.z - B.min.z) || 1e-6, n = Math.max(1, Math.round(len / 0.5)), out = Array.from({ length: n }, () => [1e9, -1e9, 1e9, -1e9]);
+  const p = g.attributes.position.array, ix = g.index ? g.index.array : null, N = ix ? ix.length : p.length / 3;
+  for (let k = 0; k + 2 < N; k += 3) for (let q = 0; q < 3; q++) {
+    const a = 3 * (ix ? ix[k + q] : k + q), b = 3 * (ix ? ix[k + (q + 1) % 3] : k + (q + 1) % 3);
+    for (let u = 0; u <= 8; u++) { const x = p[a] + (p[b] - p[a]) * u / 8, y = p[a + 1] + (p[b + 1] - p[a + 1]) * u / 8, z = p[a + 2] + (p[b + 2] - p[a + 2]) * u / 8; if (y + up < BAND[0] - 0.05 || y + up > BAND[1] + 0.05) continue; const o = out[Math.min(n - 1, Math.max(0, Math.floor(((alongX ? x : z) - lo) / len * n)))], v = alongX ? z : x; o[0] = Math.min(o[0], v); o[1] = Math.max(o[1], v); o[2] = Math.min(o[2], y); o[3] = Math.max(o[3], y); }
+  }
+  return out.map((o, i) => { const m = lo + (i + 0.5) / n * len, h = len / n / 2, c = (o[0] + o[1]) / 2, w = (o[1] - o[0]) / 2; return alongX ? [m, c, h, w, o[2], o[3]] : [c, m, w, h, o[2], o[3]]; }).filter(o => o[2] > 0 && o[3] > 0);
+}
 export function makeSolids() {
   let skipped = 0;                                                               // (a kind left out, for the flood: skip())
   const slopes = [], tiles = new Map(), sites = new Map(), LAYERS = [tiles, sites], key = (i, j) => (i + 4096) * 8192 + (j + 4096);
@@ -40,19 +51,29 @@ export function makeSolids() {
         group: the site's; inside(x, z): in its walk area. Read once, off the meshes as they are (leaves pass him by) */
     addSite(group, inside) {
       const per = new Map(), seen = new Set(), H = 0.02, P = new Float64Array(16);
-      const put = (ax, az, bx, bz, y0, y1) => {                                              // a face's foot line, cut where it runs into the walk area
+      const put = (ax, az, bx, bz, y0, y1, all) => {                                              // a face's foot line, cut where it runs into the walk area
         const L = Math.hypot(bx - ax, bz - az), n = Math.max(1, Math.ceil(L / 0.5)), c = L > 1e-6 ? (bx - ax) / L : 1, s = L > 1e-6 ? (bz - az) / L : 0; let from = null;
         for (let k = 0; k <= n; k++) {
-          const out = k < n && !inside(ax + (bx - ax) * (k + 0.5) / n, az + (bz - az) * (k + 0.5) / n);
+          const out = k < n && (all || !inside(ax + (bx - ax) * (k + 0.5) / n, az + (bz - az) * (k + 0.5) / n));
           if (out && from === null) from = k; if (out || from === null) continue;
           const a = L * from / n, b = L * k / n, x = ax + c * (a + b) / 2, z = az + s * (a + b) / 2; from = null;
           const i = Math.floor(x / T), j = Math.floor(z / T), q = key(i, j); if (!per.has(q)) per.set(q, []); per.get(q).push(11, x - i * T, z - j * T, c, s, (b - a) / 2, H, 0, y0, y1);
         }
       };
       group.traverse(m => {
-        const mt = [].concat(m.material || [])[0]; if (!m.isMesh || m.isInstancedMesh || !mt || (mt.userData && mt.userData.plants) || mt.alphaTest > 0) return;   // (its parked cars are instanced: they are its own solids)
+        const mt = [].concat(m.material || [])[0]; if (!m.isMesh || !mt) return; const plants = !!(mt.userData && mt.userData.plants); if (mt.alphaTest > 0 && !plants) return;
+        if (m.isInstancedMesh) {                                                      // (A2) its parked cars: each a box as long and wide as its shape, on its own way — wherever it stands
+          if (plants) return; m.updateWorldMatrix(true, false); const M = m.matrixWorld.clone(), at = new Map();
+          for (let k = 0; k < m.count; k++) {
+            m.getMatrixAt(k, M); M.premultiply(m.matrixWorld); const e = M.elements, s = Math.hypot(e[0], e[2]) || 1, up = Math.round(e[13] * 20) / 20; if (!at.has(up)) at.set(up, slices(m.geometry, up));
+            for (const [cx, cz, hx, hz, a0, a1] of at.get(up)) { const x = e[0] * cx + e[8] * cz + e[12], z = e[2] * cx + e[10] * cz + e[14], y0 = e[13] + a0, y1 = e[13] + a1, i = Math.floor(x / T), j = Math.floor(z / T), q = key(i, j); if (y0 > 1.6 || y1 < 0.28) continue; if (!per.has(q)) per.set(q, []); per.get(q).push(a1 - a0 > 1 ? 6 : 11, x - i * T, z - j * T, e[0] / s, e[2] / s, hx, hz, 0, y0, y1); }
+          }
+          return;
+        }
+        const uv = plants ? m.geometry.attributes.uv.array : null;                      // (A2: of the plants only a hedge's body — the faces that wear the leaves' solid picture —, on its walk area as well)
         m.updateWorldMatrix(true, false); const e = m.matrixWorld.elements, v = m.geometry.attributes.position.array, ix = m.geometry.index ? m.geometry.index.array : null, n = ix ? ix.length : v.length / 3, t = new Float64Array(9);
         for (let k = 0; k + 2 < n; k += 3) {
+          if (uv) { let all = true; for (let q = 0; q < 3; q++) { const o = 2 * (ix ? ix[k + q] : k + q); if (!(uv[o] > 0.249 && uv[o] < 0.501 && uv[o + 1] > 0.499)) all = false; } if (!all) continue; }
           let lo = 1e9, hi = -1e9; for (let q = 0; q < 3; q++) { const o = 3 * (ix ? ix[k + q] : k + q), x = v[o], y = v[o + 1], z = v[o + 2], Y = e[1] * x + e[5] * y + e[9] * z + e[13]; t[3 * q] = e[0] * x + e[4] * y + e[8] * z + e[12]; t[3 * q + 1] = Y; t[3 * q + 2] = e[2] * x + e[6] * y + e[10] * z + e[14]; lo = Math.min(lo, Y); hi = Math.max(hi, Y); }
           if (hi < BAND[0] + 0.02 || lo > BAND[1] - 0.02 || hi - lo < 0.01) continue;
           let c = 0; const add = (x, z) => { P[2 * c] = x; P[2 * c + 1] = z; c++; };
@@ -63,7 +84,7 @@ export function makeSolids() {
           let A = 0, B = 0, far = -1; for (let i = 0; i < c; i++) for (let j = i + 1; j < c; j++) { const d = Math.hypot(P[2 * i] - P[2 * j], P[2 * i + 1] - P[2 * j + 1]); if (d > far) { far = d; A = i; B = j; } }
           const ux = far > 1e-6 ? (P[2 * B] - P[2 * A]) / far : 1, uz = far > 1e-6 ? (P[2 * B + 1] - P[2 * A + 1]) / far : 0; let wide = 0; for (let i = 0; i < c; i++) wide = Math.max(wide, Math.abs(-(P[2 * i] - P[2 * A]) * uz + (P[2 * i + 1] - P[2 * A + 1]) * ux));
           const edges = wide < 0.05 ? [[A, B]] : Array.from({ length: c }, (_, i) => [i, (i + 1) % c]);                                   // (upright: one line; a bank: round what of it is in the band)
-          for (const [i, j] of edges) { const r = [P[2 * i], P[2 * i + 1], P[2 * j], P[2 * j + 1]].map(q => Math.round(q * 20)); if (r[0] > r[2] || (r[0] === r[2] && r[1] > r[3])) r.push(...r.splice(0, 2)); r.push(Math.round(lo * 10), Math.round(hi * 10)); const id = r.join(); if (seen.has(id)) continue; seen.add(id); put(P[2 * i], P[2 * i + 1], P[2 * j], P[2 * j + 1], lo, hi); }
+          for (const [i, j] of edges) { const r = [P[2 * i], P[2 * i + 1], P[2 * j], P[2 * j + 1]].map(q => Math.round(q * 20)); if (r[0] > r[2] || (r[0] === r[2] && r[1] > r[3])) r.push(...r.splice(0, 2)); r.push(Math.round(lo * 10), Math.round(hi * 10)); const id = r.join(); if (seen.has(id)) continue; seen.add(id); put(P[2 * i], P[2 * i + 1], P[2 * j], P[2 * j + 1], lo, hi, plants); }
         }
       });
       for (const [q, l] of per) { const was = sites.get(q), a = new Float32Array((was ? was.a.length : 0) + l.length); if (was) a.set(was.a); a.set(l, was ? was.a.length : 0); sites.set(q, { a, at: null, list: null }); }

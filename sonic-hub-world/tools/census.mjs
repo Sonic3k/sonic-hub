@@ -18,7 +18,7 @@ import path from 'path';
 import { fileURLToPath } from 'url';
 
 const DATA = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'places', 'south-bay', 'data');
-export const FILES = { census: path.join(DATA, 'census.json'), base: path.join(DATA, 'census-base.json'), falls: path.join(DATA, 'census-falls.json'), streets: path.join(DATA, 'census-streets.json'), zone: path.join(DATA, '..', 'world', 'zone.json') };
+export const FILES = { census: path.join(DATA, 'census.json'), base: path.join(DATA, 'census-base.json'), falls: path.join(DATA, 'census-falls.json'), streets: path.join(DATA, 'census-streets.json'), zone: path.join(DATA, '..', 'world', 'zones', 'anza.json') };
 export const SHARE = { tiles: 0.15, streets: 0.15, cells: 0.2 };
 // kind → its floor in a tile (and along a street), in a cell of the walk zone (null: not looked at there)
 export const KINDS = {
