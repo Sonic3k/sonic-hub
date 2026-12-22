@@ -8,7 +8,8 @@ window put together from his own pictures and films, and the light of the room w
 and, the same day, the kitchenette's end, the corridor and the lamp once more, from IMG_4523 and IMG_4824 together; and,
 that day again, the whole room a third time, its cameras all solved at once, after which everything in it was moved to where
 the pictures now put it, and what stands by the window and on the desk was remade from close by; and last the wardrobe, the floor, the colours of everything
-and the way it shines, from seven pictures laid beside the room drawn from their own cameras, material by material.
+and the way it shines, from seven pictures laid beside the room drawn from their own cameras, material by material; and that evening the bed as he had left it,
+rebuilt out of three photographs of one minute, his desk from close by, and the washing before the window.
 Numbers are **metres in the room's own frame**: x to the right as one faces the window (0 is where the left wall was first thought
 to be; it stands at 0.13), z from the window wall into the room, y up from the floor (`plan.js`). The window looks out at 22.4° on the compass; `view.json` (`frame`)
 carries the room to the Cebu world and back.

@@ -49,8 +49,10 @@ if __name__ == '__main__':
     f = load('heap'); at, seen = 0, {}
     for n_ in ('heap', 'pillow'): p = f[n_].astype(np.float64); p[:-1, :, 1] = np.maximum(p[:-1, :, 1], np.nan_to_num(creased(p[:-1, :, 0], p[:-1, :, 2]), nan=0) + .0012); put(n_, p); h_, w_ = f[n_ + '_seen'].shape[:2]; seen[n_] = [0, at, w_, h_]; at += h_ + 4
     seen['size'] = [max(q[2] for q in seen.values()), at - 4]
+    # (the crumpled sheet leans on the left pillow's side and presses it in: IMG_4539)
+    ease = lambda t: (lambda c: c * c * (3 - 2 * c))(np.clip(t, 0, 1)); pressed = lambda p: np.stack([p[..., 0] - .075 * ease((p[..., 0] - .3) / .32) * ease((p[..., 2] - .86) / .3) * (1 - ease((p[..., 2] - 1.38) / .3)), p[..., 1], p[..., 2]], -1)
     for n_, p in sorted(load('pillows').items()):
-        if n_[-1] != '1': put('pillow_' + n_, lie(p + ([-.05, 0, -.035] if n_[-1] == '2' else [0, 0, 0])))
+        if n_[-1] != '1': q = lie(p + ([-.05, 0, -.035] if n_[-1] == '2' else [0, 0, 0])); put('pillow_' + n_, pressed(q) if n_[-1] == '0' else q)
     for n_, p in load('curtains').items():                                                 # (they were hung on a rod 2 m up, 7 cm from the wall: brought nearer to it, what lies on the wall stays on it)
         z = p[..., 2]; put('curtain_' + n_, np.stack([p[..., 0], p[..., 1] * ROD[0] / 2.0, np.where(z < .07, z * ROD[1] / .07, z + ROD[1] - .07)], -1))
     for n_, p in load('washing').items(): put('wash_' + n_, p)

@@ -119,7 +119,7 @@ export function washingMats(folds) {
     g.fillStyle = base; g.fillRect(0, 0, w, h); speck(g, w, h, rng(seed), w * h / 34, a); const X = x => (x / W + 0.5) * w, Y = y => y / L * h;
     draw(g, X, Y, (pts, dark, light, by = 1.6) => { const go = (c, d, dash) => { g.strokeStyle = c; g.lineWidth = 1.2; g.setLineDash(dash); g.beginPath(); pts.forEach(([x, y], i) => (i ? g.lineTo(X(x), Y(y) + d) : g.moveTo(X(x), Y(y) + d))); g.stroke(); }; go(dark, 0, []); go(light, by, [3, 2]); g.setLineDash([]); });
   }, { repeat: false, aniso: 8 });
-  const tee = front => piece(512, 480, 0.775, 0.725, '#10596a', (g, X, Y, seam) => {
+  const tee = front => piece(512, 480, 0.775, 0.725, '#0f5f68', (g, X, Y, seam) => {
     const band = (x0, x1, y0, y1, c) => { g.fillStyle = c; g.fillRect(X(x0), Y(y0), X(x1) - X(x0), Y(y1) - Y(y0)); }, d = 'rgba(2,34,44,0.75)', l = 'rgba(92,158,170,0.4)';
     band(-0.26, 0.26, 0.701, 0.725, 'rgba(0,18,26,0.14)'); seam([[-0.26, 0.7], [0.26, 0.7]], d, l);                       // the hem, turned up and sewn
     for (const s of [-1, 1]) { band(Math.min(s * 0.354, s * 0.375), Math.max(s * 0.354, s * 0.375), 0, 0.165, 'rgba(0,18,26,0.14)'); seam([[s * 0.353, 0], [s * 0.353, 0.165]], d, l, 0); seam([[s * 0.25, 0], [s * 0.246, 0.09], [s * 0.25, 0.165]], d, l, 0); }          // the cuffs; the sleeves set in
