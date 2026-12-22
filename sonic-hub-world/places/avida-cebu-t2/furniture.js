@@ -16,7 +16,7 @@ const { W, LEFT, SHELF, CASE, WARDROBE: WR, DESK, TABLE, STAND } = P, BOARD = 0.
 
 /** now: what stood where in the phase the room is in (phases.js) */
 export function buildFurniture(b, m, scene, now) {
-  wardrobe(b, m, scene); shelf(b, m); stand(b, m, now.stand); desk(b, m); if (now.basket) basket(b, m, now); { const cx = (TABLE.x0 + TABLE.x1) / 2, cz = (TABLE.z0 + TABLE.z1) / 2, [dx, dz, a = 0] = now.tableOff; b.push(cx + dx, 0, cz + dz, a); b.push(-cx, 0, -cz, 0); table(b, m); b.pop(); b.pop(); } bin(b, m, now.bin, now.table === 'late');
+  wardrobe(b, m, scene); shelf(b, m); stand(b, m, now.stand); desk(b, m, now); if (now.basket) basket(b, m, now); { const cx = (TABLE.x0 + TABLE.x1) / 2, cz = (TABLE.z0 + TABLE.z1) / 2, [dx, dz, a = 0] = now.tableOff; b.push(cx + dx, 0, cz + dz, a); b.push(-cx, 0, -cz, 0); table(b, m); b.pop(); b.pop(); } bin(b, m, now.bin, now.table === 'late');
   { const { x, z, h } = now.case; b.push(x, 0, z, h); b.push(-(CASE.x0 + CASE.x1) / 2, 0, -(CASE.z0 + CASE.z1) / 2); suitcase(b, m); b.pop(); b.pop(); }
   monobloc(b, m, now.mono); foldingChair(b, m, now.fold); foldedChair(b, m); blackChair(b, m, now.chair);
 }
@@ -132,7 +132,7 @@ const round4 = (x0, z0, x1, z1, r) => { const p = []; for (const [cx, cz, a0] of
 /* the low white desk under the television: a top of 2 cm; under it boards of 19 mm, one at each end and one between, their front edges a thumb's breadth behind the top's, a strip under the top flush with them;
    low down a board from end to end on a plinth, both farther back still, a big bag of clear plastic on it in the window's half. It stands a little aslant, its near end 3 cm farther out from the wall
    (IMG_2815, IMG_4532, IMG_4537, IMG_4538, each by its own camera: EVIDENCE.md) */
-function desk(b, m) {
+function desk(b, m, now) {
   const { x0, x1, z0, z1, h, turn } = DESK, t = 0.019, ht = h - 0.021, xp = x0 + 0.02, xb = x0 + 0.038, xe = x1 - 0.006, za = z0 + 0.004 + t, ze = z1 - 0.004 - t, zm = 1.692, yb = BOARD, cx = (x0 + x1) / 2, cz = (z0 + z1) / 2;
   b.push(cx, 0, cz, turn); b.push(-cx, 0, -cz);
   rbox(b, m.desk, x0, ht, z0, x1, h, z1, 0.0016);
@@ -142,10 +142,12 @@ function desk(b, m) {
   rbox(b, m.desk, xb, yb - t, za, xe, yb, ze, 0.0012); rbox(b, m.desk, xb, 0, za, xb + 0.016, yb - t, ze, 0.0008);
   b.solid(x0, 0, z0, x1, h, z1);
   /* the big bag of clear plastic on that board, tall and gathered towards its head, standing out over the board's edge; in it dark cloth, a pale green packet low by the window end, a black lead
-     (IMG_4537) */
+     (IMG_4537: the first days; that it was not there yet the evening he came is GUESSED, no picture looks under the desk then) */
+  if (now.basket) {
   soft(b, m.dark, x0 + 0.12, yb + 0.002, z0 + 0.17, x0 + 0.33, 0.265, z0 + 0.44, { r: 0.06, wobble: 0.02, seed: 31, step: 0.04 }); soft(b, m.boxBlue, x0 + 0.09, 0.115, z0 + 0.2, x0 + 0.2, 0.195, z0 + 0.34, { r: 0.03, wobble: 0.012, seed: 33, step: 0.03, ry: 18 }); soft(b, m.greenPack, x0 + 0.075, yb + 0.003, z0 + 0.09, x0 + 0.17, 0.115, z0 + 0.22, { r: 0.014, pinch: 0.4, wobble: 0.008, seed: 34, step: 0.025, ry: -14 });
   tube(b, m.black, [[x0 + 0.09, 0.125, z0 + 0.3], [x0 + 0.075, 0.155, z0 + 0.24], [x0 + 0.09, 0.195, z0 + 0.2], [x0 + 0.14, 0.205, z0 + 0.17]], 0.0035, { smooth: true, radial: 6 });
   const w1 = waves(51, 9), w2 = waves(77, 12); cloth(b, m.blueBag, (s, t) => { const a = s * Math.PI * 2, c = Math.cos(a), q = Math.sin(a), e = Math.pow(Math.pow(Math.abs(c), 2.8) + Math.pow(Math.abs(q), 2.8), -1 / 2.8), k = (0.9 + 0.35 * Math.min(1, t * 5) * (1 - t * 0.2)) * (1 - 0.62 * Math.pow(t, 1.7)), f = 0.014 * w1(c * 2.2 + t, q * 2.2 - t * 1.5) + 0.007 * w2(c * 5, q * 5 + t * 5) + 0.008 * t * Math.sin(a * 13 + 4 * t); return [x0 + 0.2 + c * e * 0.135 * k + c * f, yb + 0.002 + 0.43 * t + 0.012 * w1(q * 2, c * 2) * t, z0 + 0.27 + q * e * 0.165 * k + q * f]; }, 84, 22, { U: 3, V: 3 });
+  }
   b.pop(); b.pop();
 }
 

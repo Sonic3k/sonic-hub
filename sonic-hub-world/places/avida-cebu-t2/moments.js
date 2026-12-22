@@ -80,10 +80,11 @@ export function smoothie(b, m) {
 /* ── 21/12, half past three in the afternoon (IMG_4640 to IMG_4648) ── */
 /** papers laid out to be photographed: a folded account and a slip on the sheet, a form and a stub on the folding chair's black seat (`C`: that chair) */
 export function papers(b, m, C) {
-  const lay = (x, y, z, turn, w, h, k, curl) => { const a = turn * D, c = Math.cos(a), q = Math.sin(a), W = waves(k.length * 7 + 3, 4); cloth(b, m.print, (s, t) => { const u = (s - 0.5) * w, v = (t - 0.5) * h; return [x + c * u - q * v, y + 0.0012 + curl(s, t) + 0.0012 * (1 + W(s * 1.5, t * 1.5)), z + q * u + c * v]; }, 12, 18, { atlas: DOWN(k) }); };
+  const lay = (x, y, z, turn, w, h, k, curl, under = () => 0) => { const a = turn * D, c = Math.cos(a), q = Math.sin(a), W = waves(k.length * 7 + 3, 4); cloth(b, m.print, (s, t) => { const u = (s - 0.5) * w, v = (t - 0.5) * h; const X = x + c * u - q * v, Z = z + q * u + c * v; return [X, y + 0.0012 + curl(s, t) + 0.0012 * (1 + W(s * 1.5, t * 1.5)) + under(X, Z), Z]; }, 12, 18, { atlas: DOWN(k) }); };
   const fold = (s, t) => 0.012 * Math.max(0, 1 - Math.abs(t - 0.405) / 0.2) + 0.009 * Math.max(0, 1 - Math.abs(t - 0.78) / 0.2) + 0.004 * Math.abs(s - 0.5);
   lay(1.53, TOP + 0.002, 1.72, 8, 0.21, 0.297, 'a4', fold); lay(1.72, TOP + 0.002, 1.66, -14, 0.08, 0.28, 'slip', (s, t) => 0.014 * Math.max(0, 1 - Math.abs(t - 0.46) / 0.3));
-  b.push(C.x, 0, C.z, C.h); lay(-0.05, 0.4335, -0.02, 90, 0.1, 0.178, 'form', (s, t) => 0.004 * Math.pow(Math.abs(t - 0.5) * 2, 2)); lay(0.095, 0.4335, 0.02, 84, 0.082, 0.145, 'stub', () => 0.0006); b.pop();
+  const seat = (x, z) => -0.114 * z - 0.005 * Math.min(1, (x / 0.178) ** 2 + (z / 0.185) ** 2);          // (the pad slopes up to its front and falls away to its sides: furniture.js)
+  b.push(C.x, 0, C.z, C.h); lay(-0.05, 0.4362, -0.02, 90, 0.1, 0.178, 'form', (s, t) => 0.004 * Math.pow(Math.abs(t - 0.5) * 2, 2), seat); lay(0.095, 0.4362, 0.02, 84, 0.082, 0.145, 'stub', () => 0.0006, seat); b.pop();
 }
 
 /* ── the last weeks ── */
