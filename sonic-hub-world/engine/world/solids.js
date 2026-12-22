@@ -50,9 +50,16 @@ export function makeSolids() {
         }
       };
       group.traverse(m => {
-        const mt = [].concat(m.material || [])[0]; if (!m.isMesh || m.isInstancedMesh || !mt || (mt.userData && mt.userData.plants) || mt.alphaTest > 0) return;   // (its parked cars are instanced: they are its own solids)
+        const mt = [].concat(m.material || [])[0]; if (!m.isMesh || !mt) return; const plants = !!(mt.userData && mt.userData.plants); if (mt.alphaTest > 0 && !plants) return;
+        if (m.isInstancedMesh) {                                                      // (A2) its parked cars: each a box as long and wide as its shape, on its own way — wherever it stands
+          if (plants) return; if (!m.geometry.boundingBox) m.geometry.computeBoundingBox(); m.updateWorldMatrix(true, false); const B = m.geometry.boundingBox, M = m.matrixWorld.clone(), hl = (B.max.x - B.min.x) / 2, hw = (B.max.z - B.min.z) / 2, cx = (B.max.x + B.min.x) / 2, cz = (B.max.z + B.min.z) / 2;
+          for (let k = 0; k < m.count; k++) { m.getMatrixAt(k, M); M.premultiply(m.matrixWorld); const e = M.elements, s = Math.hypot(e[0], e[2]) || 1, x = e[0] * cx + e[8] * cz + e[12], z = e[2] * cx + e[10] * cz + e[14], y0 = e[13] + B.min.y, y1 = e[13] + B.max.y, i = Math.floor(x / T), j = Math.floor(z / T), q = key(i, j); if (y0 > 1.6 || y1 < 0.28) continue; if (!per.has(q)) per.set(q, []); per.get(q).push(y1 - y0 > 1 ? 6 : 11, x - i * T, z - j * T, e[0] / s, e[2] / s, hl, hw, 0, y0, y1); }
+          return;
+        }
+        const uv = plants ? m.geometry.attributes.uv.array : null;                      // (A2: of the plants only a hedge's body: the faces that wear the leaves' solid picture)
         m.updateWorldMatrix(true, false); const e = m.matrixWorld.elements, v = m.geometry.attributes.position.array, ix = m.geometry.index ? m.geometry.index.array : null, n = ix ? ix.length : v.length / 3, t = new Float64Array(9);
         for (let k = 0; k + 2 < n; k += 3) {
+          if (uv) { let all = true; for (let q = 0; q < 3; q++) { const o = 2 * (ix ? ix[k + q] : k + q); if (!(uv[o] > 0.249 && uv[o] < 0.501 && uv[o + 1] > 0.499)) all = false; } if (!all) continue; }
           let lo = 1e9, hi = -1e9; for (let q = 0; q < 3; q++) { const o = 3 * (ix ? ix[k + q] : k + q), x = v[o], y = v[o + 1], z = v[o + 2], Y = e[1] * x + e[5] * y + e[9] * z + e[13]; t[3 * q] = e[0] * x + e[4] * y + e[8] * z + e[12]; t[3 * q + 1] = Y; t[3 * q + 2] = e[2] * x + e[6] * y + e[10] * z + e[14]; lo = Math.min(lo, Y); hi = Math.max(hi, Y); }
           if (hi < BAND[0] + 0.02 || lo > BAND[1] - 0.02 || hi - lo < 0.01) continue;
           let c = 0; const add = (x, z) => { P[2 * c] = x; P[2 * c + 1] = z; c++; };

@@ -55,11 +55,13 @@ export const SWEEP = () => {
     };
     return F;
   }
-  function takeMesh(F, m, what, y0, y1, only) {
+  function takeMesh(F, m, what, y0, y1, only, mass) {                              // (mass: of a plant only what has no air in it — a hedge's body — by the cell of the leaves' picture it wears)
+    const uv = mass && m.geometry.attributes.uv.array;
     const g = m.geometry, p = g.attributes.position.array, ix = g.index ? g.index.array : null, n = ix ? ix.length : p.length / 3, mats = [], e0 = m.matrixWorld.elements;
     if (m.isInstancedMesh) { const M = m.matrixWorld.clone(); for (let k = 0; k < m.count; k++) { m.getMatrixAt(k, M); M.premultiply(m.matrixWorld); mats.push(M.elements.slice()); } } else mats.push(e0);
     const a = new Float64Array(9);
     for (const e of mats) for (let k = 0; k + 2 < n; k += 3) {
+      if (uv) { let all = true; for (let q = 0; q < 3; q++) { const v = 2 * (ix ? ix[k + q] : k + q); if (!(uv[v] > 0.249 && uv[v] < 0.501 && uv[v + 1] > 0.499)) all = false; } if (!all) continue; }
       let lo = 1e9, hi = -1e9;
       for (let q = 0; q < 3; q++) { const v = 3 * (ix ? ix[k + q] : k + q), x = p[v], y = p[v + 1], z = p[v + 2]; const Y = e[1] * x + e[5] * y + e[9] * z + e[13]; a[3 * q] = e[0] * x + e[4] * y + e[8] * z + e[12]; a[3 * q + 1] = Y; a[3 * q + 2] = e[2] * x + e[6] * y + e[10] * z + e[14]; if (Y < lo) lo = Y; if (Y > hi) hi = Y; }
       if (hi < y0 || lo > y1) continue; if (only && !only(a)) continue; F.add(a, what);
@@ -91,13 +93,14 @@ export const SWEEP = () => {
     held.set(k, F); return F;
   }
   function siteOf(g) {
-    const F = filer(); g.traverse(m => { if (!m.isMesh || !m.geometry || !m.geometry.attributes.position) return; const mt = [].concat(m.material)[0]; if (mt && ((mt.userData && mt.userData.plants) || mt.alphaTest > 0)) return; for (let q = m; q && q !== g; q = q.parent) if (!q.visible && !/fine/.test(q.name)) { if (q.parent !== g) return; } m.updateWorldMatrix(true, false); takeMesh(F, m, g.name + ' · ' + (m.name || (m.parent && m.parent.name) || 'part'), 0.36, 6); });
+    const F = filer(); g.traverse(m => { if (!m.isMesh || !m.geometry || !m.geometry.attributes.position) return; const mt = [].concat(m.material)[0]; const plants = !!(mt && mt.userData && mt.userData.plants); if (mt && mt.alphaTest > 0 && !plants) return; for (let q = m; q && q !== g; q = q.parent) if (!q.visible && !/fine/.test(q.name)) { if (q.parent !== g) return; } m.updateWorldMatrix(true, false); takeMesh(F, m, g.name + ' · ' + (plants ? 'hedge' : m.name || (m.parent && m.parent.name) || 'part'), 0.36, 6, null, plants); });
     held.set(g.name, F); return F;
   }
   let near = [];
   async function hold(x, z) {
     near = [];
-    for (let i = Math.floor((x - 60) / T); i <= Math.floor((x + 60) / T); i++) for (let j = Math.floor((z - 60) / T); j <= Math.floor((z + 60) / T); j++) { const F = await tileOf(i, j); if (F) near.push(F); }
+    for (let i = Math.floor((x - 330) / T); i <= Math.floor((x + 330) / T); i++) for (let j = Math.floor((z - 330) / T); j <= Math.floor((z + 330) / T); j++) {   // (a building is drawn by the tile its middle lies in: the campus's largest reaches 165 m into the next)
+      const F = await tileOf(i, j); if (F) near.push(F); }
     for (const g of W.scene().children) if (/^site /.test(g.name) && g.visible) near.push(held.get(g.name) || siteOf(g));
     if (held.size > 24) for (const k of held.keys()) { if (held.size <= 16) break; if (!near.includes(held.get(k))) held.delete(k); }
   }
@@ -136,7 +139,7 @@ export const SWEEP = () => {
       // the next place on the line a person can stand
       let p = at(s); if (!held0 || Math.hypot(p[0] - held0[0], p[1] - held0[1]) > 45) { W.footTo(p[0], p[1], HEAD[axis], -4); await settle(...p); held0 = p; }
       if (!W.zoneFree(p[0], p[1]) || drawn(p[0], p[1], Math.max(0, W.zoneFloor(p[0], p[1]))).d < R + 0.03 || (W.standable && !W.standable(p[0], p[1]))) { s += 0.25; continue; }
-      W.footTo(p[0], p[1], HEAD[axis], -4); { const a = W.walker().at(); if (Math.hypot(a[0] - p[0], a[2] - p[1]) > 0.02) { W.walker().setPose(p[0], a[1], p[1], HEAD[axis], -4); if (!W.foot().zone) { s += 0.25; continue; } } }   // (near a site he is put on the site's own ground: from there to where the line is)
+      W.footTo(p[0], p[1], HEAD[axis], -4); { const a = W.walker().at(); if (Math.hypot(a[0] - p[0], a[2] - p[1]) > 0.02) { W.walker().setPose(p[0], a[1], p[1], HEAD[axis], -4); } if (!W.foot().zone) { s += 0.25; continue; } }   // (near a site he is put on the site's own ground: from there to where the line is)
       if (ride) { button.click(); if (!W.foot().riding) { W.step(1e-6); button.click(); } }
       let q = W.walker().at(), high = { y: W.walker().feet, x: q[0], z: q[2] }, still = 0, open = null, mark = { s, t: 0 }, time = 0; pressed('KeyW', true); const s0 = s;
       for (;;) {
