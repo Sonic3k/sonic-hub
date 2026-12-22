@@ -614,12 +614,13 @@ load, and what a frame may cost is checked.
 **A walk zone** (`zone: true` on the world; its data `world/zone.json`, written by the place's `data/walkzone.py`, run again
 after a bake — with no map file it keeps the zone's edge): out of doors he walks and rides the scooter anywhere in it.
 Closed in the data are buildings and water only. Everything else that is drawn solid stops him by what the tile's builder
-notes as it draws it (`engine/world/solids.js`): a wall or fence by its piece, as thick as it is drawn, and open where it
-lies over a way (a gate); every box between shin and shoulder (posts, poles, cabinets, a building's posts and stairs); a
+notes as it draws it (`engine/world/solids.js`; only the tiles a zone touches note any): a wall or fence by its piece, as
+thick as it is drawn — lying over a drive for half its length or more it is a gate, drawn shut and shut; a mere end over a
+way, and anything over a street or a walk, is cut at the way's edge; every box between shin and shoulder (posts, poles, cabinets, a building's posts and stairs); a
 trunk at its waist's thickness; a parked car by its shape; and what a site draws outside its own walk area. A new kind of
 thing drawn with the builder's `box` while `KIND` is set is solid with no more work. The walker goes round what he meets
 where a way lies open within 1.1 m (`engine/nav.js`: goRound). `tools/walksweep.mjs` measures all of it against the
-drawn triangles.
+drawn triangles; `tools/walkflood.mjs` floods the zone from a street and says what of it he cannot get to.
 
 Not there yet: other cars on the road (the hotel's
 own page has a few, see Sites), more routes and sites, scenes far away (Point Vicente, Orange County), the layers of

@@ -10,6 +10,7 @@
 // Run from the module's folder after a build: node places/south-bay/checks.mjs
 import { launch, open as openPage } from '../../tools/lib.mjs';
 import { SWEEP, tally, linesOf } from '../../tools/walksweep.mjs';
+import { FLOOD, rowOf } from '../../tools/walkflood.mjs';
 
 const PLACE = 'south-bay';
 const CEIL = { calls: 460, tris: 1.2e6, cabinCalls: 60, mb: 160, held: 49 };
@@ -725,11 +726,29 @@ const footHelpers = () => {
       const done = []; for (let k = 0; k < all.length; k += every) done.push(await page.evaluate(l => window.__sweep.line(l), { ...all[k], ride }));
       const t = swept[how] = tally(done);
       ok(`walk zone, the machine's walk ${how}: ${t.lines} straight lines across it, ${t.km.toFixed(1)} km — into nothing drawn solid, stopped by nothing unseen, never wedged where a way lies open within a metre`, t.km > (ride ? 15 : 25) && t.passes === 0 && t.unseen.length === 0 && t.wedged.length === 0 && t.stops > 100,
-        `through ${t.passes} ${JSON.stringify(t.through)}, unseen ${t.unseen.length}, wedged ${t.wedged.length}${[...t.unseen, ...t.wedged].slice(0, 4).map(q => ` (${q.x}, ${q.z})`).join('')}; stopped by what is drawn ${t.stops}; the edge ${t.edge}, water ${t.water}, a drop ${t.drop}, gates open over a way ${t.gates}; a step ${(t.ms / t.steps).toFixed(3)} ms`);
+        `through ${t.passes} ${JSON.stringify(t.through)}, unseen ${t.unseen.length}, wedged ${t.wedged.length}${[...t.unseen, ...t.wedged].slice(0, 4).map(q => ` (${q.x}, ${q.z})`).join('')}; stopped by what is drawn ${t.stops}; the edge ${t.edge}, water ${t.water}, a drop ${t.drop}; a step ${(t.ms / t.steps).toFixed(3)} ms`);
     }
-    // a gate over a way is open, and no way is walled off: each fence the tiles draw across a drive or a walk (the page's list) is walked through
-    const gates = await page.evaluate(async () => { const W = window.__world, out = []; W.footTo(4150, 9009, 90, 0); await window.__sweep.settle(4150, 9009); const L = W.openings().filter(o => o.m > 2 && W.zoneHas(o.x, o.z)); for (const o of L) { let best = 0; for (const h of [0, 180]) { const s = h ? 1 : -1; W.footTo(o.x, o.z - s * 1.5, h, -4); const p = window.__t.at(); if (Math.hypot(p[0] - o.x, p[2] - o.z + s * 1.5) > 0.3) continue; const e = window.__t.run(['KeyW'], 110).at(-1); best = Math.max(best, (e[2] - o.z) * s); } out.push([+o.x.toFixed(1), +o.z.toFixed(1), +o.m.toFixed(1), +best.toFixed(2)]); } return out; });
-    ok('walk zone: a fence drawn across a drive is a gate, and a gate is open: he walks through each (the fences either side stand)', gates.length >= 4 && gates.every(g => g[3] > 0.8), gates.map(g => `(${g[0]}, ${g[1]}) ${g[2]} m: ${g[3]} m past it`).join(' · '));
+    /* (A1e) what is drawn is what is walked: a gate drawn shut across a drive stops him, on foot and on the scooter, and each
+       is a row's that says a gate stands there; where a fence's end lay over a way nothing is drawn and he walks */
+    const closes = JSON.parse(AT_FS.readFileSync(new URL('./data/frontage_seen.json', import.meta.url))).closes;
+    const G = await page.evaluate(async () => {
+      const W = window.__world, S = window.__sweep, T = window.__t, button = document.getElementById('f-ride'), out = { gates: [], cuts: [] }; W.footTo(4150, 9009, 90, 0); await S.settle(4150, 9009);
+      const gs = W.gates().filter(g => W.zoneHas((g.x0 + g.x1) / 2, (g.z0 + g.z1) / 2)), cs = W.cuts().filter(c => W.zoneHas(c.x, c.z));
+      for (const g of gs) { const x = (g.x0 + g.x1) / 2, z = (g.z0 + g.z1) / 2, l = Math.hypot(g.x1 - g.x0, g.z1 - g.z0), ux = -(g.z1 - g.z0) / l, uz = (g.x1 - g.x0) / l;
+        for (const ride of [false, true]) for (const s of [1, -1]) { const h = Math.atan2(ux * s, -uz * s) * 180 / Math.PI; W.footTo(x - ux * s * 2, z - uz * s * 2, h, -4); await S.hold(x, z); if (ride) { button.click(); W.step(1 / 60); }
+          const e = T.run(['KeyW'], 200).at(-1), end = (e[0] - x) * ux * s + (e[2] - z) * uz * s, d = S.drawn(e[0] + ux * s * 0.12, e[2] + uz * s * 0.12, W.walker().feet, 0.4), riding = !!W.foot().riding; if (ride) { button.click(); W.step(1 / 60); }
+          out.gates.push({ x0: g.x0, z0: g.z0, x1: g.x1, z1: g.z1, l: +l.toFixed(1), ride, end: +end.toFixed(2), what: d.what(), ok: end < -0.19 && end > -0.35 && d.d < 0.19 && riding === ride }); } }
+      for (const c of cs) { W.footTo(c.x, c.z, 0, 0); await S.settle(c.x, c.z); const d = S.drawn(c.x, c.z, W.zoneFloor(c.x, c.z), 1); out.cuts.push({ x: +c.x.toFixed(1), z: +c.z.toFixed(1), m: +c.m.toFixed(2), d: +d.d.toFixed(2), ok: d.d > 0 && d.d >= c.m / 2 - 0.06 /* the probe follows a far fence in steps of 10 cm */ && (c.m < 0.5 || W.standable(c.x, c.z)) }); }
+      return out; });
+    ok('walk zone: a gate drawn shut across a drive is shut — from both sides, on foot and on the scooter, he stands before it; each is a row that says a gate stands there', G.gates.length >= 16 && G.gates.every(g => g.ok && g.what === 'gate over a way' && /gate/i.test(rowOf(g, closes) || '')),
+      G.gates.filter(g => !g.ride).map(g => `(${((g.x0 + g.x1) / 2).toFixed(1)}, ${g.z0.toFixed(1)}) ${g.l} m: stands ${-g.end} m from it (${g.what})`).join(' · '));
+    ok('walk zone: where a fence\'s end lay over a way it is cut at the way\'s edge — nothing is drawn there, and he walks there', G.cuts.length >= 4 && G.cuts.every(c => c.ok), G.cuts.map(c => `(${c.x}, ${c.z}) ${c.m} m cut: nearest drawn ${c.d} m`).join(' · '));
+    /* (A1e) THE FLOOD (tools/walkflood.mjs): the whole zone from a point of Hawthorne and Emerald, as he steps, in cells of 0.25 m */
+    const F = await page.evaluate(FLOOD, { seed: [3725, 9012] }), W4 = ['roadway', 'walk', 'corner', 'apron'];
+    ok('walk zone: every place the page puts him — the spots of the atlas, his homes\' ways out, the doors — lies in the one region of the zone he can walk all of', F.points.length >= 8 && F.points.every(p => p.main), F.points.map(p => `${p.what} (${p.x}, ${p.z}) ${p.main ? 'in' : 'CUT OFF'}`).join(' · ') + `; the region ${F.main} m²`);
+    ok('walk zone: no roadway, walk, corner or drive\'s apron the tiles lay is cut off from it, but behind a gate drawn shut', W4.every(k => F.ways[k] && F.ways[k].m2 > 3000 && F.ways[k].lost === 0) && F.main > 1.6e6,
+      W4.map(k => `${k} ${F.ways[k].m2} m²: ${F.ways[k].main} in it, ${F.ways[k].gate} behind a gate, ${F.ways[k].held} under something that stands there, ${F.ways[k].lost} cut off`).join(' · ') + `; pockets of 4 m² and more: ${F.pockets.length}, ${Math.round(F.pockets.reduce((a, p) => a + p.m2, 0))} m²`);
+    ok('the tiles no walk zone touches note no solids', await page.evaluate(n => { const s = window.__world.tileSolids().stats(); return s.n > 10000 && s.tiles <= n && window.__world.tiles().live > 0; }, ZJ.tile_list.length));
   }
   /* the doors */
   for (const d of W0.doors) {

@@ -342,6 +342,8 @@ export function setupNav(camera, dom, solids, hooks = {}, opts = {}) {
     solidsNear(x, z) { return [...around(x, z)]; },
     /** (A1) could he stand at (x, z), as the walker itself tests it */
     standable,
+    /** (A1e) from ground at height y beside it, could he step to (x, z)? the height he stands at there, or null */
+    reach(x, z, y) { const was = feet; feet = y; const f = standable(x, z) ? (floorAt ? floorAt(x, z, y) : 0) : null; feet = was; return f; },
     getPose() { return [+pos.x.toFixed(2), +pos.y.toFixed(2), +pos.z.toFixed(2), Math.round(((heading % 360) + 360) % 360), Math.round(pitch)]; },
     startTour, stopTour: cancelAuto,
   };

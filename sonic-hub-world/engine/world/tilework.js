@@ -89,8 +89,8 @@ export function makeBuilder() {
 
   /* (A1) what stands in a walker's way: every box drawn between his shin and shoulder while KIND is set is noted here with
      the numbers it is drawn by (engine/world/solids.js: kind, x, z, cos, sin, half length, half width, rounding, foot, top) */
-  let SOLID = [], KIND = 0;
-  const solidBox = (kind, x, z, c, s, hl, hw, rad, y0, y1) => { if (y0 < 1.6 && y1 > 0.28) SOLID.push(kind, x, z, c, s, hl, hw, rad, y0, y1); };
+  let SOLID = [], KIND = 0, ON = false;
+  const solidBox = (kind, x, z, c, s, hl, hw, rad, y0, y1) => { if (ON && y0 < 1.6 && y1 > 0.28) SOLID.push(kind, x, z, c, s, hl, hw, rad, y0, y1); };
 
   /** a growing set of vertices: position, normal (bytes), colour, and uv where asked */
   function Acc(withUv) {
@@ -116,7 +116,7 @@ export function makeBuilder() {
       /** an upright box: centre (x, z), half sizes along its own axes (the long one at angle a), from ya to yb */
       box(x, z, a, hl, hw, ya, yb, c) {
         const cx = Math.cos(a), sx = Math.sin(a), P = [[-hl, -hw], [hl, -hw], [hl, hw], [-hl, hw]].map(([l, w]) => [x + cx * l - sx * w, z + sx * l + cx * w]);
-        if (KIND) solidBox(KIND, x, z, cx, sx, hl, hw, 0, ya, yb);
+        if (ON && KIND) solidBox(KIND, x, z, cx, sx, hl, hw, 0, ya, yb);
         for (let k = 0; k < 4; k++) { const p = P[k], q = P[(k + 1) % 4]; A.wall(q[0], q[1], p[0], p[1], ya, yb, c, 0, 1, 0, 1); }
         for (const i of [0, 3, 2, 0, 2, 1]) A.v(P[i][0], yb, P[i][1], 0, 1, 0, c, 0, 0);
         for (const i of [0, 1, 2, 0, 2, 3]) A.v(P[i][0], ya, P[i][1], 0, -1, 0, c, 0, 0);
@@ -227,10 +227,10 @@ export function makeBuilder() {
   }
 
   /** One tile → { tile: buffers and lists, transfer: their ArrayBuffers }. */
-  function build(t) {
+  function build(t, zone = false) {
     const t0 = now(), ox = t.i * T, oz = t.j * T;
     const flat = Acc(false), road = Acc(true), marks = Acc(false), conc = Acc(true), walls = Acc(true), wires = Acc(false), wireWay = [], roofs = flat, metal = flat;   // roofs, poles and the flat ground share one mesh
-    SOLID = []; KIND = 0; const openings = [];                                          // (openings: where a fence lies over a way — no solid there: [x, z, metres, kind of fence])
+    SOLID = []; ON = zone; KIND = 0; const gates = [], cuts = [];                       // (zone: a walk zone touches this tile — only then are solids noted. gates [x0, z0, x1, z1, kind of fence], cuts [x, z, metres, kind])
     const trees = [], palms = [], lamps = [], stops = [], heads = [], cars = [], blades = [], tlamps = [];
 
     /* the ground: what lies under everything, land use, lots and greens */
@@ -1173,34 +1173,55 @@ export function makeBuilder() {
     // its foot stands (dm: a fence on a retaining wall)
     const CLOSE_COL = [null, '#cdb58f', '#d4b29a', '#202020', '#ecebe4', '#c7aa80', '#4b3527', '#e9dfc6', '#8c3f2e', '#c4ae88', '#8fb5ad', '#33482c', '#2f4a2a', '#e6cdb8', '#5a7088'].map(c => c && hex(c));   // (run 5: 13 a smooth light pinkish-tan stucco — the conductor 18:08)   // (run 4: 11 red-tipped — a dark green body, its top rust-red; 12 dark green, a clipped hedge)
     /* (A1) each piece of a wall or fence stops a walker with the thickness it is drawn by (FENCE_HW, half of it; FENCE_EXT how
-       far it is drawn past its ends) — but not where it lies over a way (a street, a walk, an apron, a drive or a service way
-       of this tile): what is drawn there is a gate, and a gate is open to him (the stretch is noted in `openings`) */
+       far it is drawn past its ends). (A1e) What is drawn is what is walked, where a piece lies over a way of this tile:
+         · over a drive (a service way) for half its length or more it is a GATE, drawn shut, and shut (noted in `gates`);
+         · a wall's or gate's mere end over a drive, and anything over a street, a walk or an apron, is cut at the way's edge —
+           not drawn, no solid (noted in `cuts`).
+       A tile no walk zone touches draws its pieces as they come and notes nothing. */
     const FENCE_HW = [0.13, 0.03, 0.03, 0.03, 0.45, 0.22, 0.03, 0.14, 0.14, 0.13, 0.03, 0.05], FENCE_EXT = [0.1, 0, 0, 0, 0.15, 0.15, 0, 0.08, 0.08, 0.06, 0, 0.03];
-    let WAYS = null;
+    let WAYS = null, NEAR = null;                                                     // (every way of the tile; those near the fence in hand)
     const waysOf = () => {
-      const out = [], put = P => { let x0 = 1e9, z0 = 1e9, x1 = -1e9, z1 = -1e9; for (let i = 0; i < P.length; i += 2) { x0 = Math.min(x0, P[i]); x1 = Math.max(x1, P[i]); z0 = Math.min(z0, P[i + 1]); z1 = Math.max(z1, P[i + 1]); } out.push([x0, z0, x1, z1, P]); };
-      for (const k of t.k || []) { if (k[0] > 5) continue; let x = 0, z = 0, pa = null; for (let i = 1; i + 3 < k.length; i += 4) { x += k[i]; z += k[i + 1]; const q = [x / 100, z / 100, (x + k[i + 2]) / 100, (z + k[i + 3]) / 100]; if (pa) put([pa[0], pa[1], q[0], q[1], q[2], q[3], pa[2], pa[3]]); pa = q; } }
-      for (const c of t.c || []) { let x = 0, z = 0; const P = []; for (let q = 1; q + 1 < c.length; q += 2) { x += c[q]; z += c[q + 1]; P.push(x / 100, z / 100); } if (P.length > 5) put(P); }
-      for (const r of t.r || []) { const hw = r[0] / 10; for (let i = 2; i + 3 < r.length; i += 2) { const ax = r[i] / 10, az = r[i + 1] / 10, bx = r[i + 2] / 10, bz = r[i + 3] / 10, l = Math.hypot(bx - ax, bz - az) || 1, nx = -(bz - az) / l * hw, nz = (bx - ax) / l * hw; put([ax + nx, az + nz, bx + nx, bz + nz, bx - nx, bz - nz, ax - nx, az - nz]); } }
+      const out = [], put = (P, hard) => { let x0 = 1e9, z0 = 1e9, x1 = -1e9, z1 = -1e9; for (let i = 0; i < P.length; i += 2) { x0 = Math.min(x0, P[i]); x1 = Math.max(x1, P[i]); z0 = Math.min(z0, P[i + 1]); z1 = Math.max(z1, P[i + 1]); } out.push([x0, z0, x1, z1, P, hard]); };
+      for (const k of t.k || []) { if (k[0] > 5) continue; let x = 0, z = 0, pa = null; for (let i = 1; i + 3 < k.length; i += 4) { x += k[i]; z += k[i + 1]; const q = [x / 100, z / 100, (x + k[i + 2]) / 100, (z + k[i + 3]) / 100]; if (pa) put([pa[0], pa[1], q[0], q[1], q[2], q[3], pa[2], pa[3]], true); pa = q; } }
+      for (const c of t.c || []) { let x = 0, z = 0; const P = []; for (let q = 1; q + 1 < c.length; q += 2) { x += c[q]; z += c[q + 1]; P.push(x / 100, z / 100); } if (P.length > 5) put(P, true); }
+      for (const r of t.r || []) { const hw = r[0] / 10; for (let i = 2; i + 3 < r.length; i += 2) { const ax = r[i] / 10, az = r[i + 1] / 10, bx = r[i + 2] / 10, bz = r[i + 3] / 10, l = Math.hypot(bx - ax, bz - az) || 1, nx = -(bz - az) / l * hw, nz = (bx - ax) / l * hw; put([ax + nx, az + nz, bx + nx, bz + nz, bx - nx, bz - nz, ax - nx, az - nz], false); } }
       return out;
     };
-    const overWay = (x, z) => { for (const w of WAYS) { if (x < w[0] || z < w[1] || x > w[2] || z > w[3]) continue; const P = w[4]; let c = false; for (let i = 0, n = P.length, j = n - 2; i < n; j = i, i += 2) if ((P[i + 1] > z) !== (P[j + 1] > z) && x < P[i] + (z - P[i + 1]) / (P[j + 1] - P[i + 1]) * (P[j] - P[i])) c = !c; if (c) return true; } return false; };
-    const fencePiece = (k, ax, az, ca, sa, L, y0, y1) => {
-      const ext = FENCE_EXT[k] ?? 0, hw = FENCE_HW[k] ?? 0.03, n = Math.max(1, Math.ceil(L / 0.2)), put = (a, b) => { const m = (a + b) / 2; if (b - a > 0.02) solidBox(1, ax + ca * m, az + sa * m, ca, sa, (b - a) / 2, hw, 0, y0, y1); };
-      if (!WAYS) WAYS = waysOf();
-      let from = -ext, open = 0;
-      for (let i = 0; i < n; i++) if (overWay(ax + ca * L * (i + 0.5) / n, az + sa * L * (i + 0.5) / n)) { put(from, L * i / n); from = L * (i + 1) / n; open += L / n; }
-      put(from, L + ext); if (open > 0) openings.push(ax + ca * L / 2, az + sa * L / 2, open, k);
+    /** 0 over no way · 1 a drive · 2 a street, a walk, an apron */
+    const overWay = (x, z) => { let on = 0; for (const w of NEAR) { if (x < w[0] || z < w[1] || x > w[2] || z > w[3]) continue; const P = w[4]; let c = false; for (let i = 0, n = P.length, j = n - 2; i < n; j = i, i += 2) if ((P[i + 1] > z) !== (P[j + 1] > z) && x < P[i] + (z - P[i + 1]) / (P[j + 1] - P[i + 1]) * (P[j] - P[i])) c = !c; if (c) { if (w[5]) return 2; on = 1; } } return on; };
+    const fencePiece = (k, ax, az, ca, sa, L, y0, y1, gate) => { const e = FENCE_EXT[k] ?? 0; solidBox(gate ? 12 : 1, ax + ca * L / 2, az + sa * L / 2, ca, sa, L / 2 + e, FENCE_HW[k] ?? 0.03, 0, y0, y1); };
+    /** the pieces as they are laid: [a line of the tile's `bl`, which of its pieces are gates] */
+    const laid = () => {
+      if (!zone) return (t.bl || []).map(w => [w, null]);
+      WAYS = waysOf(); const out = [];
+      for (const w of t.bl || []) {
+        { let x0 = 1e9, z0 = 1e9, x1 = -1e9, z1 = -1e9; for (let i = 2; i + 1 < w.length; i += 2) { x0 = Math.min(x0, w[i]); x1 = Math.max(x1, w[i]); z0 = Math.min(z0, w[i + 1]); z1 = Math.max(z1, w[i + 1]); } NEAR = WAYS.filter(q => q[0] <= x1 / 10 && q[2] >= x0 / 10 && q[1] <= z1 / 10 && q[3] >= z0 / 10); if (!NEAR.length) { out.push([w, new Set()]); continue; } }
+        const n = (w.length - 2) >> 1, ext = FENCE_EXT[w[0] & 15] ?? 0; let run = n ? [w[2], w[3]] : [], shut = new Set(), whole = true;
+        const end = () => { if (run.length >= 4) out.push([[w[0], w[1], ...run], shut]); run = []; shut = new Set(); };
+        for (let i = 0; i + 1 < n; i++) {
+          const o = 2 + 2 * i, ax = w[o] / 10, az = w[o + 1] / 10, bx = w[o + 2] / 10, bz = w[o + 3] / 10, L = Math.hypot(bx - ax, bz - az), m = Math.max(1, Math.ceil(L / 0.05)), at = []; let drive = 0, hard = 0;
+          for (let q = 0; q < m; q++) { const v = overWay(ax + (bx - ax) * (q + 0.5) / m, az + (bz - az) * (q + 0.5) / m); at.push(v); if (v === 1) drive++; else if (v) hard++; }
+          const gate = drive >= m / 2; if (gate) { gates.push(ax, az, bx, bz, w[0] & 15); shut.add(run.length / 2 - 1); }
+          if (!hard && (gate || !drive)) { run.push(w[o + 2], w[o + 3]); continue; }
+          whole = false; const P = s => [w[o] + (w[o + 2] - w[o]) * s / L, w[o + 1] + (w[o + 3] - w[o + 1]) * s / L], keep = v => !v || (gate && v === 1);
+          for (let q = 0; q < m; q++) if (!keep(at[q])) { let e = q; while (e + 1 < m && !keep(at[e + 1])) e++; const c = P((q + e + 1) / 2 / m * L); cuts.push(c[0] / 10, c[1] / 10, (e + 1 - q) / m * L, w[0] & 15); q = e; }
+          let from = keep(at[0]) ? 0 : -1; if (from < 0) end();                       // (what is kept of it, a hair's breadth more than its drawn end clear of the way)
+          for (let q = 1; q <= m; q++) { const on = q < m && keep(at[q]); if (on && from < 0) { from = q; run = P(q / m * L + ext + 0.02); if (gate) shut.add(0); } else if (!on && from >= 0 && q < m) { const s1 = q / m * L - ext - 0.02; if (s1 > from / m * L + ext + 0.04) run.push(...P(s1)); else run = []; end(); from = -1; } }
+          if (from >= 0) run.push(w[o + 2], w[o + 3]); else run = [w[o + 2], w[o + 3]];
+        }
+        if (whole) out.push([w, shut]); else end();
+      }
+      return out;
     };
     KIND = 0;                                                                       // (its boxes are drawn as they were; what stops him is the piece, once)
-    for (const w of t.bl || []) {
+    for (const [w, shut] of laid()) {
       const k = w[0] & 15, near = w[0] & 16, ci = (w[0] >> 5) & 31, y0 = (w[0] >> 10) / 10, hgt = (w[1] % 1000) / 10, bci = Math.floor(w[1] / 1000) - 1, n = (w.length - 2) >> 1; if (n < 2) continue;   // (run 8: the thousands of w[1] — a low wall of that colour under a raised fence)
       const Q = line(w, 2), hb = hash(w[2], w[3], 13), CC = CLOSE_COL[ci] || null;
       if (bci >= 0 && y0 > 0) for (let i = 0; i + 1 < n; i++) { const ax = Q[2 * i], az = Q[2 * i + 1], bx = Q[2 * i + 2], bz = Q[2 * i + 3], L = Math.hypot(bx - ax, bz - az); if (L < 0.05) continue; conc.box((ax + bx) / 2, (az + bz) / 2, Math.atan2(bz - az, bx - ax), L / 2 + 0.08, 0.12, 0, y0, CLOSE_COL[bci] || BLOCK); }
       for (let i = 0; i + 1 < n; i++) {
         const ax = Q[2 * i], az = Q[2 * i + 1], bx = Q[2 * i + 2], bz = Q[2 * i + 3], L = Math.hypot(bx - ax, bz - az); if (L < 0.05) continue;
         const cx = (ax + bx) / 2, cz = (az + bz) / 2, a = Math.atan2(bz - az, bx - ax), ca = Math.cos(a), sa = Math.sin(a);
-        fencePiece(k, ax, az, ca, sa, L, bci >= 0 ? 0 : y0, y0 + hgt);
+        if (zone) fencePiece(k, ax, az, ca, sa, L, bci >= 0 ? 0 : y0, y0 + hgt, shut.has(i));
         const bar = (s0, s1, y0, y1, col) => quadV([ax + ca * s0, y0, az + sa * s0], [ax + ca * s1, y0, az + sa * s1], [ax + ca * s1, y1, az + sa * s1], [ax + ca * s0, y1, az + sa * s0], -sa, 0, ca, col);
         if (k === 0) { conc.box(cx, cz, a, L / 2 + 0.1, 0.1, y0, y0 + hgt, CC || BLOCK); conc.box(cx, cz, a, L / 2 + 0.1, 0.13, y0 + hgt, y0 + hgt + 0.08, CC ? CC.map(v => v * 1.08) : BLOCKCAP); }
         else if (k === 7 || k === 8) { const C7 = CC || BLOCK; (k === 7 ? flat : conc).box(cx, cz, a, L / 2 + 0.08, k === 7 ? 0.1 : 0.14, y0, y0 + hgt, C7); if (k === 7) flat.box(cx, cz, a, L / 2 + 0.08, 0.14, y0 + hgt, y0 + hgt + 0.07, C7.map(v => Math.min(1, v * 1.1))); else if (near) for (let y = 0.2; y < hgt - 0.05; y += 0.2) for (const sd of [-1, 1]) { const ox_ = -sa * 0.142 * sd, oz_ = ca * 0.142 * sd; quadV([ax + ox_, y0 + y, az + oz_], [bx + ox_, y0 + y, bz + oz_], [bx + ox_, y0 + y + 0.012, bz + oz_], [ax + ox_, y0 + y + 0.012, az + oz_], 0, 0, 1, C7.map(v => v * 0.72)); } }   // (8: a split-face block's courses near a route)
@@ -1365,11 +1386,11 @@ export function makeBuilder() {
     }
 
     KIND = 0;
-    const out = { i: t.i, j: t.j, buildings: nb, solid: new Float32Array(SOLID), openings: new Float32Array(openings), plain: flat.done(), road: road.done(), marks: marks.done(), conc: conc.done(), walls: walls.done(), wires: Object.assign(wires.done(), { way: new Float32Array(wireWay) }),
+    const out = { i: t.i, j: t.j, buildings: nb, solid: new Float32Array(SOLID), gates: new Float32Array(gates), cuts: new Float32Array(cuts), plain: flat.done(), road: road.done(), marks: marks.done(), conc: conc.done(), walls: walls.done(), wires: Object.assign(wires.done(), { way: new Float32Array(wireWay) }),
       trees: new Float32Array(trees), palms: new Float32Array(palms), lamps: new Float32Array(lamps), stops: new Float32Array(stops), heads: new Float32Array(heads), cars: new Float32Array(cars), blades: new Float32Array(blades), sn: t.sn || [], tlamps: new Float32Array(tlamps), fs: t.fs || [] };   // (fs: the freeway's signs — tiles.js draws them, data/paint.py)
     out.tris = (out.plain.n + out.road.n + out.marks.n + out.conc.n + out.walls.n + out.wires.n) / 3;
     out.ms = now() - t0;
-    const transfer = [out.trees.buffer, out.palms.buffer, out.lamps.buffer, out.stops.buffer, out.heads.buffer, out.cars.buffer, out.blades.buffer, out.tlamps.buffer, out.solid.buffer, out.openings.buffer];
+    const transfer = [out.trees.buffer, out.palms.buffer, out.lamps.buffer, out.stops.buffer, out.heads.buffer, out.cars.buffer, out.blades.buffer, out.tlamps.buffer, out.solid.buffer, out.gates.buffer, out.cuts.buffer];
     for (const k of ['plain', 'road', 'marks', 'conc', 'walls', 'wires']) for (const a of ['pos', 'nor', 'col', 'uv', 'way']) if (out[k][a]) transfer.push(out[k][a].buffer);
     return { tile: out, transfer };
   }

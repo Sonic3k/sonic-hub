@@ -5,9 +5,10 @@
    Ten numbers each, local to the tile: kind, x, z, cos, sin (of its long way), half length, half width, rad, foot, top.
    A tile's are filed in cells of 4 m the first time a walker comes near them: a world that is only driven files none. */
 const W = 10, CELL = 4, T = 500, OVER = 60, NC = (T + 2 * OVER) / CELL, REACH = 0.4;   // (OVER: how far past its tile's edge a solid is still felt: a fence is filed with the tile its line begins in and may run 57 m on)
-export const SOLID_KINDS = ['', 'wall or fence', 'post or sign', 'cabinet or hydrant', "a building's part", 'power pole', 'parked car', 'tree trunk', 'palm', 'open roof\'s post', 'pier or cushion', "a site's"];
+export const SOLID_KINDS = ['', 'wall or fence', 'post or sign', 'cabinet or hydrant', "a building's part", 'power pole', 'parked car', 'tree trunk', 'palm', 'open roof\'s post', 'pier or cushion', "a site's", 'gate'];
 const BAND = [0.3, 1.45];
 export function makeSolids() {
+  let skipped = 0;                                                               // (a kind left out, for the flood: skip())
   const slopes = [], tiles = new Map(), sites = new Map(), LAYERS = [tiles, sites], key = (i, j) => (i + 4096) * 8192 + (j + 4096);
   function grid(t) {
     const a = t.a, n = a.length / W, at = new Uint32Array(NC * NC + 1), span = k => {
@@ -27,7 +28,7 @@ export function makeSolids() {
       for (const layer of LAYERS) {
       const t = layer.get(key(i, j)); if (!t || !t.a.length) continue; if (!t.at) grid(t);
       const u = x - i * T, v = z - j * T, a = t.a, c = Math.min(NC - 1, Math.floor((u + OVER) / CELL)) * NC + Math.min(NC - 1, Math.floor((v + OVER) / CELL));
-      for (let q = t.at[c]; q < t.at[c + 1]; q++) { const o = t.list[q] * W; if (a[o + 8] < feet + 1.45 && a[o + 9] > feet + 0.3) fn(a, o, u - a[o + 1], v - a[o + 2], i * T, j * T); }
+      for (let q = t.at[c]; q < t.at[c + 1]; q++) { const o = t.list[q] * W; if (a[o] !== skipped && a[o + 8] < feet + 1.45 && a[o + 9] > feet + 0.3) fn(a, o, u - a[o + 1], v - a[o + 2], i * T, j * T); }
       }
     }
   }
@@ -92,6 +93,8 @@ export function makeSolids() {
       each(x, z, feet, (a, o, dx, dz) => { const c = a[o + 3], s = a[o + 4], u = Math.abs(dx * c + dz * s) - a[o + 5], v = Math.abs(-dx * s + dz * c) - a[o + 6], d = u > 0 || v > 0 ? Math.hypot(Math.max(0, u), Math.max(0, v)) : Math.max(u, v); m = Math.max(m, a[o + 7] + R - d); });
       return m;
     },
+    /** for the checks: the walker feels every kind but this one (0: all again) */
+    skip(kind) { skipped = kind; },
     /** for the checks: the solids that lie within r of (x, z): [{ kind, x, z, way (rad), hl, hw, rad, y0, y1 }] */
     near(x, z, r) { const out = []; for (const layer of LAYERS) for (const [k, t] of layer) { const i = Math.floor(k / 8192) - 4096, j = k % 8192 - 4096, a = t.a; for (let o = 0; o < a.length; o += W) { const X = i * T + a[o + 1], Z = j * T + a[o + 2]; if (Math.hypot(X - x, Z - z) < r) out.push({ kind: SOLID_KINDS[a[o]], x: X, z: Z, way: Math.atan2(a[o + 4], a[o + 3]), hl: a[o + 5], hw: a[o + 6], rad: a[o + 7], y0: a[o + 8], y1: a[o + 9] }); } } return out; },
     stats() { let n = 0, bytes = 0, filed = 0; const by = {}; for (const layer of LAYERS) for (const t of layer.values()) { n += t.a.length / W; bytes += t.a.byteLength; if (t.at) { filed++; bytes += t.at.byteLength + t.list.byteLength; } for (let o = 0; o < t.a.length; o += W) by[SOLID_KINDS[t.a[o]]] = (by[SOLID_KINDS[t.a[o]]] || 0) + 1; } return { n, kb: Math.round(bytes / 1024), tiles: tiles.size, filed, by }; },

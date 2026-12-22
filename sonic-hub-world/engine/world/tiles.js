@@ -290,15 +290,16 @@ export function setupTiles(scene, o) {
   /* the builder: in a Worker where the browser allows one made from the page's own text */
   let worker = null, direct = null; const waiting = new Map(); let seq = 0;
   if (!own) try {
-    const src = `const B = (${makeBuilder.toString()})(); onmessage = e => { try { const r = B.build(JSON.parse(e.data.text)); postMessage({ id: e.data.id, tile: r.tile }, r.transfer); } catch (err) { postMessage({ id: e.data.id, error: String(err && err.stack || err) }); } };`;
+    const src = `const B = (${makeBuilder.toString()})(); onmessage = e => { try { const r = B.build(JSON.parse(e.data.text), e.data.zone); postMessage({ id: e.data.id, tile: r.tile }, r.transfer); } catch (err) { postMessage({ id: e.data.id, error: String(err && err.stack || err) }); } };`;
     worker = new Worker(URL.createObjectURL(new Blob([src], { type: 'text/javascript' })));
     worker.onmessage = e => { const f = waiting.get(e.data.id); waiting.delete(e.data.id); if (f) f(e.data); };
     worker.onerror = () => { worker = null; direct = makeBuilder(); for (const f of waiting.values()) f({ error: 'worker' }); waiting.clear(); };
   } catch { worker = null; }
   if (!worker) direct = makeBuilder();
-  const buildOff = text => new Promise((res, rej) => {
-    if (worker) { const id = ++seq; waiting.set(id, m => (m.error ? rej(new Error(m.error)) : res(m.tile))); worker.postMessage({ id, text }); }
-    else { try { res(direct.build(JSON.parse(text)).tile); } catch (e) { rej(e); } }
+  const zoned = new Set(o.zoneTiles || []);                                            // (A1e: the tiles a walk zone touches — only they note solids)
+  const buildOff = (text, zone) => new Promise((res, rej) => {
+    if (worker) { const id = ++seq; waiting.set(id, m => (m.error ? rej(new Error(m.error)) : res(m.tile))); worker.postMessage({ id, text, zone }); }
+    else { try { res(direct.build(JSON.parse(text), zone).tile); } catch (e) { rej(e); } }
   });
 
   const tiles = new Map();          // key → { state: 'loading' | 'built' | 'live' | 'failed', i, j, data, group, … }
@@ -407,7 +408,7 @@ export function setupTiles(scene, o) {
     t.palmAt = k => { dummy.position.set(pa[6 * k], 0, pa[6 * k + 1]); dummy.scale.set(1, pa[6 * k + 2], 1); dummy.rotation.set(0, pa[6 * k + 3], pa[6 * k + 4] * 0.08); };
     t.palms = inst(G.palm, M.palm, np, t.palmAt, true);
     if (t.palms) { t.palms.name = 'palms'; t.palmData = pa; }
-    nearAt.dirty = true; solids.set(t.i, t.j, solidsOf(d)); t.openings = d.openings;
+    nearAt.dirty = true; if (zoned.has(t.i + '_' + t.j)) solids.set(t.i, t.j, solidsOf(d)); t.gates = d.gates; t.cuts = d.cuts;
     const cr = d.cars, nc = cr.length / 4, carAt = k => { dummy.position.set(cr[4 * k], 0, cr[4 * k + 1]); dummy.scale.set(1, 1, 1); dummy.rotation.set(0, -Math.PI / 2 - cr[4 * k + 2], 0); };
     t.cars = inst(G.carLo, M.car, nc, carAt, false);
     if (t.cars) { for (let k = 0; k < nc; k++) t.cars.setColorAt(k, CAR_TINT[cr[4 * k + 3] % CAR_TINT.length]); t.cars.name = 'parked cars'; }
@@ -453,7 +454,7 @@ export function setupTiles(scene, o) {
     const t = { state: 'loading', i, j }; tiles.set(key, t);
     if (own) { try { built(t, direct.build(own[key]).tile); } catch (e) { t.state = 'failed'; st.failed++; if (o.onError) o.onError(key, e); else throw e; } return; }
     fetch(o.base + key + '.json').then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.text(); })
-      .then(text => { st.fetched++; if (t.state !== 'loading') return null; return buildOff(text); })
+      .then(text => { st.fetched++; if (t.state !== 'loading') return null; return buildOff(text, zoned.has(key)); })
       .then(data => { if (data && t.state === 'loading') built(t, data); })
       .catch(e => { t.state = 'failed'; st.failed++; if (o.onError) o.onError(key, e); });
   }
@@ -513,7 +514,8 @@ export function setupTiles(scene, o) {
     near: () => ({ trees: nearAt.trees, palms: nearAt.palms }),
     stats: () => ({ ...st, msAvg: st.built ? +(st.msSum / st.built).toFixed(1) : 0, waiting: ready.length, held: tiles.size, mb: +(st.bytes / 1048576).toFixed(1), worker: !!worker, signFaces: FACES.size, signFaceMB: +(faceBytes / 1048576).toFixed(2) }),
     materials: M, root, solids,
-    /** (A1) the fences drawn over a way, where no solid stands: [{ x, z, m, kind }] of the squares held */
-    openings: () => { const out = []; for (const t of tiles.values()) for (let k = 0; t.openings && k < t.openings.length; k += 4) out.push({ x: t.i * T + t.openings[k], z: t.j * T + t.openings[k + 1], m: t.openings[k + 2], kind: t.openings[k + 3] }); return out; },
+    /** (A1e) of the squares held: the gates drawn shut over a drive [{ x0, z0, x1, z1, kind }], and where a fence was cut at a way's edge [{ x, z, m, kind }] */
+    gates: () => { const out = []; for (const t of tiles.values()) for (let k = 0, g = t.gates || []; k < g.length; k += 5) out.push({ x0: t.i * T + g[k], z0: t.j * T + g[k + 1], x1: t.i * T + g[k + 2], z1: t.j * T + g[k + 3], kind: g[k + 4] }); return out; },
+    cuts: () => { const out = []; for (const t of tiles.values()) for (let k = 0, g = t.cuts || []; k < g.length; k += 4) out.push({ x: t.i * T + g[k], z: t.j * T + g[k + 1], m: g[k + 2], kind: g[k + 3] }); return out; },
   };
 }

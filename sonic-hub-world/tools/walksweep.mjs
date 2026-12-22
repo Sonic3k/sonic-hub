@@ -2,7 +2,7 @@
 // foot or on the scooter; and says of every stop and every pass WHAT it was, by what is DRAWN — the triangles of the
 // tiles' and the sites' own meshes between his shin and his shoulder, and the trunks the plants stand on. It never asks
 // the walker's own solids, so it can tell when they and the picture disagree:
-//   through    his body went 6 cm and more into something drawn as solid (a gate lying across a drive is open by rule: apart)
+//   through    his body went 6 cm and more into something drawn as solid (a gate drawn shut is one: A1e)
 //   unseen     he stood still with nothing drawn before him (the zone's own edge, water, and a site's floor that ends a step too high to go down: apart)
 //   wedged     he stood still though a way lay open within a metre to a side, or could go no way at all
 // Run from the module's folder after a build:
@@ -77,8 +77,11 @@ export const SWEEP = () => {
       else if (m.name === 'palms') takeMesh(F, m, 'palm', 0.36, 1.5);
       else if (m.name === 'parked cars near') takeMesh(F, m, 'parked car', 0.36, 1.5);
     }
-    // a fence of bars is drawn by its posts and rails (its pickets only near a route): between them it is as closed as it looks, its plane from rail to rail
-    for (const w of t.bl || []) if ([1, 2, 6, 10].includes(w[0] & 15)) { const y0 = (w[0] >> 10) / 10, y1 = y0 + (w[1] % 1000) / 10; for (let q = 2; q + 3 < w.length; q += 2) { const ax = i * T + w[q] / 10, az = j * T + w[q + 1] / 10, bx = i * T + w[q + 2] / 10, bz = j * T + w[q + 3] / 10; if (y1 > 0.36 && Math.hypot(bx - ax, bz - az) >= 0.05) { F.add([ax, y0, az, bx, y0, bz, bx, y1, bz], ''); F.add([ax, y0, az, bx, y1, bz, ax, y1, az], ''); } } }
+    // a fence of bars is drawn by its posts and rails (its pickets only near a route): between them it is as closed as it looks,
+    // its plane from rail to rail — for as far as its top rail is DRAWN (a piece cut at a way's edge has none there)
+    const rail = new Set(), plain = grp.children.find(m => m.name === 'plain'), Q = 10;
+    if (plain) { const v = plain.geometry.attributes.position.array; for (let k = 0; k + 8 < v.length; k += 9) { const lo = Math.min(v[k + 1], v[k + 4], v[k + 7]), hi = Math.max(v[k + 1], v[k + 4], v[k + 7]); if (lo < 0.3 || hi > 3 || hi - lo < 0.035 || hi - lo > 0.065) continue; let far = 0, a = 0, b = 3; for (const [p, q] of [[0, 3], [3, 6], [0, 6]]) { const d = Math.hypot(v[k + p] - v[k + q], v[k + p + 2] - v[k + q + 2]); if (d > far) { far = d; a = p; b = q; } } for (let s = 0, m = Math.ceil(far / 0.05); s <= m; s++) rail.add(Math.round((v[k + a] + (v[k + b] - v[k + a]) * s / m) * Q) + ',' + Math.round((v[k + a + 2] + (v[k + b + 2] - v[k + a + 2]) * s / m) * Q)); } }
+    for (const w of t.bl || []) if ([1, 2, 6, 10].includes(w[0] & 15)) { const y0 = (w[0] >> 10) / 10, y1 = y0 + (w[1] % 1000) / 10; if (y1 <= 0.36) continue; for (let q = 2; q + 3 < w.length; q += 2) { const ax = w[q] / 10, az = w[q + 1] / 10, dx = w[q + 2] / 10 - ax, dz = w[q + 3] / 10 - az, m = Math.ceil(Math.hypot(dx, dz) / 0.1); for (let s = 0; s < m; s++) { if (!rail.has(Math.round((ax + dx * (s + 0.5) / m) * Q) + ',' + Math.round((az + dz * (s + 0.5) / m) * Q))) continue; const x0 = i * T + ax + dx * s / m, z0 = j * T + az + dz * s / m, x1 = i * T + ax + dx * (s + 1) / m, z1 = j * T + az + dz * (s + 1) / m; F.add([x0, y0, z0, x1, y0, z1, x1, y1, z1], ''); F.add([x0, y0, z0, x1, y1, z1, x0, y1, z0], ''); } } }
     const root = W.scene().getObjectByName('tiles'), kinds = root.children.filter(m => /^near trees /.test(m.name));
     for (const p of t.p || []) if (p[0] === 0) {                                     // a tree's trunk: the first ring's radius of its own drawn shape, on a square of that size
       const sp = Math.min(15, Math.max(0, p[3] | 0)), g = kinds[sp] && kinds[sp].geometry; if (!g) continue;
@@ -167,10 +170,10 @@ export const SWEEP = () => {
 };
 /** the counts of a set of lines: { m, stops by what, through by what, unseen, wedged, edge, water, gates } */
 export function tally(lines) {
-  const by = (o, k) => { o[k] = (o[k] || 0) + 1; }, T = { lines: lines.length, km: 0, stopped: {}, through: {}, gates: 0, edge: 0, water: 0, drop: 0, unseen: [], wedged: [], ms: 0, steps: 0 };
+  const by = (o, k) => { o[k] = (o[k] || 0) + 1; }, T = { lines: lines.length, km: 0, stopped: {}, through: {}, edge: 0, water: 0, drop: 0, unseen: [], wedged: [], ms: 0, steps: 0 };
   for (const l of lines) {
     T.km += l.m / 1000; T.ms += l.ms; T.steps += l.steps;
-    for (const p of l.passes) if (p.what === 'gate over a way') T.gates++; else by(T.through, p.what);
+    for (const p of l.passes) by(T.through, p.what);
     for (const s of l.stops) { if (s.wedged) T.wedged.push(s); if (s.kind === 'drawn') by(T.stopped, s.what); else if (s.kind === 'unseen') T.unseen.push(s); else T[s.kind]++; }
   }
   T.passes = Object.values(T.through).reduce((a, b) => a + b, 0); T.stops = Object.values(T.stopped).reduce((a, b) => a + b, 0);
@@ -182,7 +185,7 @@ export function linesOf(box, axes = 'xz', step = 50) {
   if (axes.includes('z')) for (let x = Math.ceil(box[0] / step) * step + step / 2; x < box[2]; x += step) L.push({ axis: 'z', c: x, from: box[1], to: box[3] });
   return L;
 }
-export const say = T => `${T.lines} lines, ${T.km.toFixed(1)} km, ${T.steps} steps of ${(T.ms / Math.max(1, T.steps)).toFixed(3)} ms\n  THROUGH ${T.passes}: ${JSON.stringify(T.through)} (gates over a way, open by rule: ${T.gates})\n  UNSEEN ${T.unseen.length} (the zone's edge ${T.edge}, water ${T.water}, a drop of over 0.6 m ${T.drop}): ${JSON.stringify(T.unseen.slice(0, 12).map(s => [s.x, s.z]))}\n  WEDGED ${T.wedged.length}: ${JSON.stringify(T.wedged.slice(0, 12).map(s => [s.x, s.z, s.what, s.way || (s.fast ? 'fast' : 'round and round')]))}\n  stopped by what is drawn ${T.stops}: ${JSON.stringify(T.stopped)}`;
+export const say = T => `${T.lines} lines, ${T.km.toFixed(1)} km, ${T.steps} steps of ${(T.ms / Math.max(1, T.steps)).toFixed(3)} ms\n  THROUGH ${T.passes}: ${JSON.stringify(T.through)}\n  UNSEEN ${T.unseen.length} (the zone's edge ${T.edge}, water ${T.water}, a drop of over 0.6 m ${T.drop}): ${JSON.stringify(T.unseen.slice(0, 12).map(s => [s.x, s.z]))}\n  WEDGED ${T.wedged.length}: ${JSON.stringify(T.wedged.slice(0, 12).map(s => [s.x, s.z, s.what, s.way || (s.fast ? 'fast' : 'round and round')]))}\n  stopped by what is drawn ${T.stops}: ${JSON.stringify(T.stopped)}`;
 
 if (import.meta.url === 'file://' + process.argv[1]) {
   const { launch, open } = await import('./lib.mjs');

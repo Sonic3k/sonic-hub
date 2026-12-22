@@ -21,7 +21,7 @@ export function makeZone(Z) {
   const cell = (x, z) => cells.get(Math.floor(x / C) + '_' + Math.floor(z / C));
   const ring = Z.ring, xs = ring.filter((_, i) => i % 2 === 0), zs = ring.filter((_, i) => i % 2 === 1);
   return {
-    ring, box: [Math.min(...xs), Math.min(...zs), Math.max(...xs), Math.max(...zs)], counts: Z.counts, tiles: Z.tiles, ground: Z.ground,
+    ring, box: [Math.min(...xs), Math.min(...zs), Math.max(...xs), Math.max(...zs)], counts: Z.counts, tiles: Z.tiles, tileKeys: (Z.tile_list || []).map(f => f.replace('.json', '')), ground: Z.ground,
     /** inside the zone at all (its edge holds him) */
     has(x, z) { const e = cell(x, z); return !!e && (!e.in || inRings(e.in, x - e.x, z - e.z)); },
     /** may his middle stand here: in the zone and not in what is closed */
