@@ -79,7 +79,7 @@ export function makeTraffic(o = {}) {
       if (f0 !== null) { const merge = A.to === B.to; A.meet.push({ way: B, a0: f0, a1: f1, b0: g0, b1: g1, merge }); B.meet.push({ way: A, a0: g0, a1: g1, b0: f0, b1: f1, merge }); }
     }
     /* where a lane's line leaves who waits at it in another's way (a ramp's end beside a street's): he waits further back */
-    for (const l of at_.get(J) || []) { l.hold = 0; if (!l.kind) continue; for (let s = 0; s < Math.min(70, l.len - 6); s += 1) { at(l, l.len - s, p0); let clear = true; for (const B of ways) { if (B.from === l || Math.abs((B.Y ? B.Y[0] : 0) - p0.y) > 3) continue; for (let u = 0; u <= B.len && clear; u += 1) { at(B, u, p1); if ((p0.x - p1.x) ** 2 + (p0.z - p1.z) ** 2 < 3.9) clear = false; } if (!clear) break; } if (clear) { l.hold = s; break; } l.hold = s; } }
+    for (const l of at_.get(J) || []) { l.hold = 0; if (!l.kind || (l.cls > 2 && l.kind === 3)) continue; for (let s = 0, free = 0; s < Math.min(70, l.len - 6) && free < 6; s += 1) { at(l, l.len - s, p0); let clear = true; for (const B of ways) { if (B.from === l || Math.abs((B.Y ? B.Y[0] : 0) - p0.y) > 3) continue; for (let u = 0; u <= B.len && clear; u += 1) { at(B, u, p1); if ((p0.x - p1.x) ** 2 + (p0.z - p1.z) ** 2 < 4.4) clear = false; } if (!clear) break; } if (clear) free++; else { free = 0; l.hold = s + 1; } } }   // (all of him: a car's length behind his line)
     c = { stamp, ways, whole }; cross.set(J, c); return c;
   }
   const rank = q => (q.from.kind === 0 ? (q.turn < 0 ? 2.5 : 3) : q.from.kind === 1 ? (q.turn < 0 ? 1 : 2) : q.from.kind === 3 ? 1 : 0);   // who has the way: the road that runs on; at a signal straight on and right before left; one that must give way; a stop sign
@@ -227,7 +227,7 @@ export function makeTraffic(o = {}) {
     for (const c of cars) { const q = c.way[c.k]; if (!q.lane) q.held.add(c); if (c.go) hold(c.go, c); if (c.k && !c.way[c.k - 1].lane && c.s < c.half + 1) hold(c.way[c.k - 1], c); }
     /* the next line each comes to that may stop it, and by which way it means to go on there */
     for (const c of cars) {
-      if (c.go && c.way[c.k].lane && c.go.from.kind === 1 && signalState(c.go.from.sig, c.go.from.group, time) === 0) { const to = c.go.from.len - c.s - c.half - (c.go.from.hold || 0); if (c.go.from === c.way[c.k] && to > 0.1 && c.v * c.v / (2 * to) < 2.6) { c.go.held.delete(c); c.go = null; } }   // (held up short of the line till it was red: it stays)
+      if (c.go && c.go.from === c.way[c.k] && !zips(c.go.from, c.go)) { const to = c.go.from.len - c.s - c.half - (c.go.from.hold || 0); if (c.go.from === c.way[c.k] && to > 0.1 && c.v * c.v / (2 * to) < 2.6) { c.go.held.delete(c); c.go = null; } }   // (as long as it can still stop at the line it looks again)
       c.look = Math.max(25, c.v * 3 + c.v * c.v / (2 * 1.8) + 10); onward(c, c.look); c.gate = null; let d = -c.s;
       for (let k = c.k; k < c.way.length - 1 && d < Math.max(c.look, c.v * 6); k++) { const w = c.way[k], nx = c.way[k + 1]; if (w.lane && w.next.length && (w.kind || w.J) && c.go !== nx) { if (w.J && w.hold === undefined) meets(w.J); const to = d + w.len - c.half - (w.hold || 0); if (to > -1 || k > c.k) { c.gate = { c, w, nx, to, k }; nx.near.push(c.gate); used.add(nx); } break; } d += w.len; }
     }
@@ -260,7 +260,7 @@ export function makeTraffic(o = {}) {
       while (c.s > c.way[c.k].len && c.k + 1 < c.way.length) { c.s -= c.way[c.k].len; c.k++; if (c.go === c.way[c.k]) c.go = null; if (c.way[c.k].lane) c.lets.clear(); c.since = 0; c.halted = false; c.yellow = undefined; if (c.k > 2) { c.way.splice(0, c.k - 1); c.k = 1; } }
       const nx = c.way[c.k].lane ? c.way[c.k + 1] : c.way[c.k], left = c.way[c.k].lane ? c.way[c.k].len - c.s : 0; c.turn = nx && !nx.lane && nx.turn && left < 45 ? nx.turn : 0; pose(c);
     }
-    for (let k = cars.length - 1; k >= 0; k--) { const c = cars[k], d = Math.hypot(c.x - eye.x, c.z - eye.z), end = c.way[c.way.length - 1], out = end.lane && !joins(end).length && c.way[c.k] === end && end.len - c.s < 8; if ((d > OUT + 60 || out || c.stood > 150) && !seen(c.x, c.z)) cars.splice(k, 1); }
+    for (let k = cars.length - 1; k >= 0; k--) { const c = cars[k], d = Math.hypot(c.x - eye.x, c.z - eye.z), end = c.way[c.way.length - 1], out = end.lane && !joins(end).length && c.way[c.k] === end && end.len - c.s < 8; if ((d > OUT + 60 || out || c.stood > 130 || (c.v < 0.5 && c.body && c.body.g < -0.6)) && !seen(c.x, c.z)) cars.splice(k, 1); }   // (out of his sight, too: one that stands in another, or will not get away)
     if (who.came && who.came.size) come(who.came.size * 160, true, who.came); come(8, false);
   }
   return { addTile, dropTile, step, cars, lanes, aheadOf, joins, meets, at, has: key => tiles.has(key), keys: () => [...tiles.keys()], stats: () => ({ cars: cars.length, wanted: Math.round(wanted * hour), lanes: lanes.size }) };
