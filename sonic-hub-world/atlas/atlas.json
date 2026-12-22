@@ -96,6 +96,21 @@
       ]
     },
     {
+      "id": "seven-leaves-torrance", "region": "south-bay", "name": "7 Leaves Cafe · Torrance", "short": "7 Leaves Cafe", "address": "18547 S Western Ave, Torrance",
+      "kind": "quán trà", "level": 3, "site": null,
+      "guess": "tên quán theo ly và tấm bảng nhỏ trong ảnh của anh; số nhà theo danh bạ của thành phố Torrance (discovertorrance.com, đọc 22/12/2026): chờ anh xác nhận",
+      "times": [
+        { "from": "2020-07-12", "to": "2020-07-12", "what": "ghé quán, ghế úp trên bàn" },
+        { "from": "2020-07-25", "to": "2020-07-25", "what": "ghé quán buổi tối" },
+        { "from": "2021-05-09", "to": "2021-05-09", "what": "ngồi lại quán" }
+      ],
+      "spots": [],
+      "inside": [
+        { "scene": "seven-leaves-torrance", "name": "Phòng ngồi", "from": "2020-07-12", "to": "2021-05-09", "door": null, "out": null,
+          "guess": "không ảnh nào chụp cửa quán: chưa có cửa vào từ ngoài phố" }
+      ]
+    },
+    {
       "id": "gardena-2112", "region": "south-bay", "name": "2112 W 157th St, Gardena", "short": "2112 W 157th St", "address": "Gardena",
       "kind": "nhà", "level": 1, "site": null, "at": [33.8887871, -118.3103966], "street": "West 157th Street",
       "guess": "chỗ nhà trên W 157th St là đoán: bản đồ không có số nhà nào trên phố này; số 2112 suy từ hai số nhà gần nhất bản đồ có (3728 W 154th St, 1246 W 155th St), rồi lấy chỗ gần nhất trên W 157th St, phía số chẵn (nam)",

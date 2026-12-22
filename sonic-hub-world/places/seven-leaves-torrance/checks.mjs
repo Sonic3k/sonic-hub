@@ -33,7 +33,12 @@ try {
   ok('the hours are those his pictures have, afternoon and evening, and no morning; tz −14; the years 2020 and 2021', M.hours.map(h => h.id).join() === 'chieu,toi' && M.tz === -14 && place.light.hours.toi.lit && !place.light.hours.chieu.lit && M.years.from === 2020 && M.years.to === 2021);
   ok('nobody walks past what the pictures show', place.bounds.z1 <= P.SEEN && P.L > P.SEEN && Object.values(place.views).every(v => v.pose[2] <= P.SEEN));
 }
+{
+  const c = place.views.cua.pose, h = SP.find(s => s.id === 'IMG_3950').pose;
+  ok('he comes in where he stood for his own first picture (IMG_3950), looking as he looked, no more than half a metre straight back', place.start === 'cua' && near(c[0], h[0]) && c[2] >= h[2] && c[2] - h[2] <= 0.5 && Math.abs(c[3] - h[3]) <= 1 && Math.abs(c[4] - h[4]) <= 1, `${JSON.stringify(c)} for ${JSON.stringify(h.slice(0, 5))}`);
+}
 const STAND = {            // where he stands to touch each bright dot → the card's title
+  'ra-ngoai': [[0.5, 1.52, 5.0, 172, -8], 'Lối ra'],
   ke: [[1.4, 1.52, 1.9, 42, -10], 'Kệ sách'], bang: [[1.0, 1.52, 4.1, 80, 0], 'Tường gạch'], ban: [[1.0, 1.52, 4.1, 40, -18], 'Bàn dài'], tranh: [[1.3, 1.52, 1.9, 270, 0], 'Ba bức tranh'], 'cho-ngoi': [[1.0, 1.52, 4.3, 108, -14], 'Bàn phía trong'],
 };
 const browser = await launch();
@@ -44,7 +49,9 @@ try {
   const { page, ctx, logs } = await open({ width: 960, height: 600 });
   await page.evaluate(() => window.__world.hideIntro());
   const st = await page.evaluate(() => ({ hot: window.__world.hot(), solids: window.__world.solids(), pose: window.__world.pose(), date: window.__world.live().room.date() }));
-  ok('it opens on May 2021, in the view of the whole room', st.date === MAY && Math.hypot(st.pose[0] - place.views.phong.pose[0], st.pose[2] - place.views.phong.pose[2]) < 0.01, `${st.date} ${JSON.stringify(st.pose)}`);
+  ok('it opens on May 2021, where he comes in', st.date === MAY && Math.hypot(st.pose[0] - place.views.cua.pose[0], st.pose[2] - place.views.cua.pose[2]) < 0.01, `${st.date} ${JSON.stringify(st.pose)}`);
+  const ra = st.hot.find(h => h.id === 'ra-ngoai');
+  ok('a dot `ra-ngoai`, r 0.5, on the plain wall of the unseen front', !!ra && ra.r === 0.5 && ra.pos[2] > P.SEEN && ra.pos[2] <= P.L && ra.pos[0] > 0 && ra.pos[0] < P.W, ra && JSON.stringify(ra.pos));
   const cast = (x, y, z, ax, sgn) => { let best = Infinity; for (const b of st.solids) { if (!(b.y0 <= y && b.y1 >= y)) continue; if (ax === 'x') { if (!(b.z0 <= z && b.z1 >= z)) continue; const f = sgn > 0 ? b.x0 - x : x - b.x1; if (f >= -1e-6 && f < best) best = f; } else { if (!(b.x0 <= x && b.x1 >= x)) continue; const f = sgn > 0 ? b.z0 - z : z - b.z1; if (f >= -1e-6 && f < best) best = f; } } return best; };
   const wide = cast(2.0, 2.6, 4.2, 'x', -1) + cast(2.0, 2.6, 4.2, 'x', 1), deep = cast(0.5, 2.6, 4.2, 'z', -1) + cast(0.5, 2.6, 4.2, 'z', 1);
   ok('the walls stand where the plan has them', near(wide, P.W, 0.02) && near(deep, P.L, 0.02), `${r2(wide)} × ${r2(deep)} m (seen to ${P.SEEN})`);
@@ -57,11 +64,14 @@ try {
   ok('the plain wall at the end of what is seen shows no window and no burnt spot', wall.every(([m, n]) => m < 215 && n >= 8), JSON.stringify(wall));
 
   /* where a walker can go, by the engine's rules, in both states */
-  const B = place.bounds, Rw = 0.19, G = 0.05, flood = solids => { const blocked = (x, z) => solids.some(b => b.y0 < 1.45 && b.y1 > 0.3 && (x - Math.min(b.x1, Math.max(b.x0, x))) ** 2 + (z - Math.min(b.z1, Math.max(b.z0, z))) ** 2 < Rw * Rw), seen = new Set(), s = place.views.phong.pose, q = [[Math.round(s[0] / G), Math.round(s[2] / G)]]; seen.add(q[0].join()); while (q.length) { const [i, j] = q.pop(); for (const [a, c] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const k = [i + a, j + c], x = k[0] * G, z = k[1] * G; if (x < B.x0 || x > B.x1 || z < B.z0 || z > B.z1 || seen.has(k.join()) || blocked(x, z)) continue; seen.add(k.join()); q.push(k); } } return seen; };
+  const B = place.bounds, Rw = 0.19, G = 0.05, flood = solids => { const blocked = (x, z) => solids.some(b => b.y0 < 1.45 && b.y1 > 0.3 && (x - Math.min(b.x1, Math.max(b.x0, x))) ** 2 + (z - Math.min(b.z1, Math.max(b.z0, z))) ** 2 < Rw * Rw), seen = new Set(), s = place.views.cua.pose, q = [[Math.round(s[0] / G), Math.round(s[2] / G)]]; seen.add(q[0].join()); while (q.length) { const [i, j] = q.pop(); for (const [a, c] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const k = [i + a, j + c], x = k[0] * G, z = k[1] * G; if (x < B.x0 || x > B.x1 || z < B.z0 || z > B.z1 || seen.has(k.join()) || blocked(x, z)) continue; seen.add(k.join()); q.push(k); } } return seen; };
+  const room = (S, p) => S.filter(b => b.y0 < 1.45 && b.y1 > 0.3).reduce((m, b) => Math.min(m, Math.hypot(p[0] - Math.min(b.x1, Math.max(b.x0, p[0])), p[2] - Math.min(b.z1, Math.max(b.z0, p[2])))), 9);
   const reach = (S, x, z) => { for (let a = -1; a <= 1; a++) for (let c = -1; c <= 1; c++) if (S.has([Math.round(x / G) + a, Math.round(z / G) + c].join())) return true; return false; };
   const sol = await page.evaluate(ds => ds.map(d => { window.__world.live().setDate(d); return window.__world.solids().map(s => ({ ...s })); }), [JUL, MAY]), F = sol.map(flood), miss = [];
   F.forEach((S, i) => { for (const [n, [x, z]] of Object.entries({ 'before the shelves': [1.4, 1.0], 'the aisle': [2.2, 4.15], 'the prints': [0.5, 1.9], ...Object.fromEntries(Object.entries(STAND).map(([k, [p]]) => ['the dot ' + k, [p[0], p[2]]])) })) if (!reach(S, x, z)) miss.push(`${['July', 'May'][i]}: ${n}`); if (reach(S, 2.3, P.SEEN + 0.3) || reach(S, 0.5, -0.3)) miss.push('out of the room'); });
   ok('in both states he can walk from the start to the shelves, the aisle, the prints and every dot\'s standing place, and not beyond what is seen', miss.length === 0, miss.join(', ') || `${F.map(S => S.size).join(' and ')} cells of 5 cm`);
+  const free = sol.map(S => r2(room(S, place.views.cua.pose)));
+  ok('where he comes in nothing stands on him, in either state', free.every(d => d >= Rw + 0.05), `${free.join(' and ')} m clear (his body ${Rw})`);
   await page.focus('#scene'); await page.evaluate(d => window.__world.live().setDate(d), MAY);
   const walk = async (pose, ms) => { await page.evaluate(p => window.__world.setPose(...p), pose); await step(page, 100); await page.keyboard.down('KeyW'); await step(page, ms); await page.keyboard.up('KeyW'); await step(page, 100); return page.evaluate(() => window.__world.pose()); };
   const w1 = await walk([0.6, 1.52, 5.0, 180, 0], 3000), w2 = await walk([1.0, 1.52, 4.1, 90, 0], 1500);
@@ -209,6 +219,13 @@ window.__world = { ready: true, pause() {} };
 {
   const { runAtlasTest } = await import('../../tools/atlas-test.mjs'), T = runAtlasTest();
   ok(`atlas helpers on a made-up atlas: ${T.total} cases`, T.failed.length === 0 && T.total >= 20, T.failed.length ? 'NOT: ' + T.failed.map(f => f.name).join(' · ') : `${T.pass}/${T.total}`);
+}
+
+/* ── the way out by "Đi đâu": into his region on the same day and in the same part of it ── */
+if (OWNED) {
+  const { whenOf } = await import('../../engine/atlas.js'), got = {}; for (const [y, h] of [[2020, 'chieu'], [2021, 'chieu'], [2021, 'toi']]) { const { page, ctx } = await open({ width: 390, height: 844, mobile: true }); await page.goto(`http://world.test/places/${PLACE}.html`); await page.waitForFunction(() => window.__world && window.__world.ready, null, { timeout: 120000 }); got[`${y} ${h}`] = await page.evaluate(([y, h]) => { const W = window.__world; W.hideIntro(); W.setYear(y); W.setHour(h); document.getElementById('b-go').click(); return document.querySelector('#go-links a').getAttribute('href'); }, [y, h]); await ctx.close(); }
+  const t = k => whenOf(new URL(got[k] || '/?at=', 'http://x').searchParams.get('at'), -14) || {};
+  ok('Ra vùng: an afternoon there is an afternoon in the world (from 16:00), an evening an evening (from 20:00), in the same year', Object.keys(got).every(k => got[k] && (t(k).when.startsWith(k.slice(0, 4)) && (k.endsWith('toi') ? t(k).hour >= 20 : t(k).hour >= 16 && t(k).hour < 20))), JSON.stringify(got));
 }
 
 const failed = results.filter(r => r[0] === 'FAIL').length;

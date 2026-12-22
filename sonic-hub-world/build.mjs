@@ -12,7 +12,7 @@ import path from 'path';
 import { fileURLToPath, pathToFileURL } from 'url';
 import { eraOf, eraCss } from './engine/eras.js';
 import { HUB } from './engine/hub.js';
-import { ATLAS, withBaked, LEVEL, sayTime, usualWhen, yearOf, yearsOf, momentFor, dateOf, timesOf } from './engine/atlas.js';
+import { ATLAS, withBaked, LEVEL, sayTimes, usualWhen, yearOf, yearsOf, momentFor, dateOf } from './engine/atlas.js';
 
 const root = path.dirname(fileURLToPath(import.meta.url));
 const at = (...p) => path.join(root, ...p);
@@ -89,7 +89,7 @@ places.sort((a, b) => (a.years ? a.years.from : 9999) - (b.years ? b.years.from 
    (the scene's own page, at the same date, or the place's first day in the nearest of the scene's years) */
 const built = new Map(places.map(p => [p.id, p]));
 for (const R of ATLAS.regions) if (R.page) { const f = path.join(root, 'places', R.page, 'world', 'places.json'); if (fs.existsSync(f)) withBaked(JSON.parse(fs.readFileSync(f, 'utf8'))); }   // (the spots a region's bake found: a place at level 1 is reached there too)
-const yearsOfPlace = p => timesOf(p).map(sayTime).join(', ');
+const yearsOfPlace = sayTimes;
 function card(p, R) {
   const scene = (p.inside || []).map(i => built.get(i.scene)).find(Boolean), d = usualWhen(p), y = d ? yearOf(d) : null, era = eraOf(y || 2019);
   const world = R.page && built.get(R.page), tz = world ? (world.tz || 0) : 0;
