@@ -70,11 +70,17 @@ function foldField(seed) {
   for (let j = 0; j < FH; j++) for (let i = 0; i < FW; i++) { const a = j * FW + Math.min(FW - 1, i + 1), b = j * FW + Math.max(0, i - 1), c = Math.min(FH - 1, j + 1) * FW + i, d = Math.max(0, j - 1) * FW + i; out[j * FW + i] = Math.max(0.55, Math.min(1.55, 1 + (z[a] - z[b]) * 74 + (z[c] - z[d]) * 56 + 0.04 * f(i / FW, j / FH))); }
   folds.set(seed, out); return out;
 }
-export const sheetTex = (colour, seed) => canvasTex(FW, FH, (g, w, h) => {
-  const c = new THREE.Color(colour).convertLinearToSRGB(), im = g.createImageData(w, h), F = foldField(seed);
-  for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) { const k = F[(h - 1 - j) * w + i], q = (j * w + i) * 4; im.data[q] = c.r * 255 * k; im.data[q + 1] = c.g * 255 * k; im.data[q + 2] = c.b * 255 * k; im.data[q + 3] = 255; }
+export const sheetTex = (colour, seed, dots) => canvasTex(dots ? 608 : FW, dots ? 760 : FH, (g, w, h) => {
+  const c = new THREE.Color(colour).convertLinearToSRGB(), im = g.createImageData(w, h), F = foldField(seed), soft = dots ? 0.45 : 1;
+  for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) { const k = 1 + (F[Math.floor((h - 1 - j) / h * FH) * FW + Math.floor(i / w * FW)] - 1) * soft, q = (j * w + i) * 4; im.data[q] = c.r * 255 * k; im.data[q + 1] = c.g * 255 * k; im.data[q + 2] = c.b * 255 * k; im.data[q + 3] = 255; }
   g.putImageData(im, 0, 0);
+  if (dots) { g.fillStyle = dots; for (let j = 0; j < 38; j++) for (let i = 0; i < 30; i++) { const x = (i + (j % 2) / 2) * w / 30 + 4, y = (j + 0.5) * h / 38; g.beginPath(); g.moveTo(x - 2.4, y); g.lineTo(x, y - 2.4); g.lineTo(x + 2.4, y); g.lineTo(x, y + 2.4); g.fill(); } }   // a printed sheet: small dark lozenges, 5 cm apart
 }, { repeat: false });
+/** a sprayed ceiling, as in both his rooms: grains a centimetre across that throw small shadows (IMG_9884, IMG_9770) */
+export const popcornTex = () => canvasTex(512, 512, (g, w, h) => {
+  g.fillStyle = '#d9d5cb'; g.fillRect(0, 0, w, h); const R = rng(97);
+  for (let i = 0; i < 9000; i++) { const x = R() * w, y = R() * h, r = 1.1 + R() * 2.6; g.fillStyle = 'rgba(112,104,92,0.34)'; g.beginPath(); g.arc(x + r * 0.45, y + r * 0.5, r, 0, 7); g.fill(); g.fillStyle = `rgba(247,244,236,${0.55 + R() * 0.4})`; g.beginPath(); g.arc(x, y, r * 0.88, 0, 7); g.fill(); }
+});
 /** the low table's top: ONE veneered panel, its figure in long flames down the middle, inside a darker mitred border (IMG_3462) */
 const redwood = painted => canvasTex(768, 512, (g, w, h) => {
   const im = g.createImageData(w, h), n1 = noise(12), n2 = noise(31), e = 54, G = rng(12);
@@ -102,7 +108,7 @@ const page = seed => plateTex(128, 176, (g, w, h) => { const G = rng(seed); g.fi
 const keysOf = () => plateTex(256, 96, (g, w, h) => { g.fillStyle = '#0c0c0e'; g.fillRect(0, 0, w, h); for (let r = 0; r < 6; r++) for (let c = 0; c < 15; c++) { g.fillStyle = '#26262a'; g.fillRect(4 + c * 16.6, 4 + r * 15, 14, 12); } });
 /** a mail program or a page, in bars and blocks: no words */
 const screenTex = kind => plateTex(320, 200, (g, w, h) => {
-  const G = rng(kind === 'mail' ? 3 : 9); g.fillStyle = kind === 'mail' ? '#eef0f4' : '#20242b'; g.fillRect(0, 0, w, h);
+  const G = rng(kind === 'mail' ? 3 : 9); if (kind === 'blank') { g.fillStyle = '#f3ebe8'; g.fillRect(0, 0, w, h); g.fillStyle = '#d9d3d2'; g.fillRect(0, 0, w, 12); g.fillStyle = '#c9a7a2'; g.fillRect(136, 88, 48, 7); g.fillStyle = '#cfcaca'; g.fillRect(112, 106, 96, 6); g.fillStyle = '#26282d'; g.fillRect(0, h - 8, w, 8); return; } g.fillStyle = kind === 'mail' ? '#eef0f4' : '#20242b'; g.fillRect(0, 0, w, h);
   if (kind === 'mail') { g.fillStyle = '#2f62b5'; g.fillRect(0, 0, w, 11); g.fillStyle = '#dfe4ec'; g.fillRect(0, 11, w, 22); g.fillRect(0, 33, 62, h); g.fillStyle = '#8b95a6'; for (let i = 0; i < 14; i++) { g.fillRect(8, 42 + i * 10, 24 + G() * 22, 3); g.fillRect(70, 42 + i * 10, 40 + G() * 34, 3); } g.fillStyle = '#fff'; g.fillRect(150, 38, 162, 146); g.fillStyle = '#6f7785'; for (let i = 0; i < 11; i++) g.fillRect(160, 58 + i * 11, 70 + G() * 74, 3); }
   else { g.fillStyle = '#2d3340'; g.fillRect(0, 0, w, 14); g.fillRect(0, 14, 66, h); for (let i = 0; i < 3; i++) { g.fillStyle = '#343c4b'; g.fillRect(78, 24 + i * 58, 146, 50); g.fillStyle = ['#7c93b8', '#b08a5a', '#6f9a78'][i]; g.fillRect(84, 38 + i * 58, 56, 30); g.fillStyle = '#a9b2c2'; for (let j = 0; j < 3; j++) g.fillRect(146, 40 + i * 58 + j * 8, 34 + G() * 34, 3); } g.fillStyle = '#7f8898'; for (let i = 0; i < 11; i++) { g.fillRect(8, 26 + i * 14, 24 + G() * 26, 3); g.fillRect(236, 26 + i * 14, 30 + G() * 40, 3); } }
   g.fillStyle = '#15181f'; g.fillRect(0, h - 9, w, 9);
@@ -136,6 +142,20 @@ function concert(g, w, h, t) {
   g.fillStyle = '#040306'; for (let i = 0; i < 30; i++) { const x = i / 29 * w; g.beginPath(); g.arc(x, h * 0.95 + 5 * Math.sin(i * 7.7) + 2 * Math.sin(t * 2.2 + i), 9, 0, 7); g.fill(); }
 }
 
+/** a floor of laminate boards, `w` wide and `l` long along z of the place, each with a tone of its own (`spread`): eight side by side by two in length to a repeat
+    ([8 w, 2 l] metres: uv [8 w, 2 l], u across them). rgb: the boards' colour; joint: how much darker a joint is. No lines: tone only */
+export const boardsTex = ({ w: bw, l, rgb, spread = 0.1, joint = 0.3, seed = 77 }) => canvasTex(512, 1024, (g, w, h) => {
+  const im = g.createImageData(w, h), G = rng(seed), T = 6.283, n = 8, B = Array.from({ length: n * 2 }, () => ({ t: (G() - 0.5) * 2 * spread, a: G() * T, b: G() * T, c: G(), f: G() < 0.5 ? 0.05 : 0.015 })), off = Array.from({ length: n }, () => G());
+  for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) {
+    const p = i / w * n, c = Math.floor(p), v = p - c, q0 = (j / h + off[c] / 2) % 1 * 2, e = Math.floor(q0), u = q0 - e, b = B[c * 2 + e], y = v + 0.05 * Math.sin(u * 5 + b.a);
+    let k = 1 + b.t + 0.028 * Math.sin(y * 19 + b.a + 1.3 * Math.sin(u * 6 + b.b)) + 0.022 * Math.sin(y * 47 + b.b) + 0.02 * Math.sin(u * 7 + y * 6 + b.a);
+    const cy = (v - 0.5) * 3, f = cy * cy * 1.5 + (u - b.c) * 6; k += b.f * Math.sin(f * 7) * Math.exp(-((u - b.c) ** 2) * 10 - cy * cy * 0.9);
+    k *= 1 - joint * Math.max(0, 1 - Math.min(v, 1 - v) * bw / 0.0026) - joint * Math.max(0, 1 - Math.min(u, 1 - u) * l / 0.0034);
+    const o = (j * w + i) * 4; for (let m = 0; m < 3; m++) im.data[o + m] = rgb[m] * k; im.data[o + 3] = 255;
+  }
+  g.putImageData(im, 0, 0);
+}, { aniso: 16 });
+
 /* ── the kinds ── */
 export const KINDS = {
   /** a black top on two trestles of steel tube: each an A, its feet 0.4 m apart along the desk, joined by rails */
@@ -155,8 +175,8 @@ export const KINDS = {
     for (const sx of [-1, 1]) for (const sz of [-1, 1]) { const lx = sx * (w / 2 - 0.055), lz = sz * (d / 2 - 0.055); b.box(red, lx - 0.036, 0.07, lz - 0.036, lx + 0.036, h - 0.07, lz + 0.036, {}); b.box(red, lx - 0.03, 0.045, lz - 0.03, lx + 0.03, 0.07, lz + 0.03, nc); b.box(red, lx - 0.04, 0, lz - 0.04, lx + 0.04, 0.045, lz + 0.04, nc); }
   },
   mattress(b, t, x) {
-    const [w, h, d] = t.size, seed = 40, H = drape(seed), f = noise(8), m = x.once('sheet' + t.colour, () => new THREE.MeshStandardMaterial({ map: sheetTex(t.colour, seed), roughness: 0.55 }));
-    softBox(b, m, w, h, d, { r: 0.06, nx: 72, nz: 92, hang: 1.3, bump: (u, v) => 0.005 * f(u * 0.7, v * 0.7) + Math.max(-0.006, Math.min(0.022, H(u, v))) });
+    const [w, h, d] = t.size, seed = 40, H = drape(seed), f = noise(8), m = x.once('sheet' + t.colour + (t.dots ?? ''), () => new THREE.MeshStandardMaterial({ map: sheetTex(t.colour, seed, t.dots), roughness: 0.55 }));
+    softBox(b, m, w, h, d, { r: 0.06, nx: 72, nz: 92, hang: t.fitted ? null : 1.3, bump: (u, v) => 0.005 * f(u * 0.7, v * 0.7) + Math.max(-0.006, Math.min(0.022, H(u, v))) });
   },
   pillow(b, t) { const [w, h, d] = t.size, f = noise(21), c = drape(33, 5, 1); softBox(b, M.plain(t.colour, 0.95), w, h, d, { r: h * 0.48, nx: 26, nz: 20, pinch: 0.12, bump: (u, v) => 0.012 * f(u, v) + 0.9 * c(u, v) }); },
   /** a fleece blanket left as it fell: two heaps and a tongue over the bed's edge side */
@@ -321,10 +341,10 @@ export const KINDS = {
 
 /** the soft dark where a thing stands on a floor or a table, or against a wall. strong: under what touches; soft: round it */
 const contactTex = round => canvasTex(64, 64, (g, w, h) => { const im = g.createImageData(w, h); for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) { const e = v => { const d = Math.min(v, 1 - v) / 0.36; return d >= 1 ? 1 : d * d * (3 - 2 * d); }, q = (j * w + i) * 4, r = round ? Math.max(0, 1 - Math.hypot((i + 0.5) / w - 0.5, (j + 0.5) / h - 0.5) * 2) : 0; im.data[q + 3] = 255 * (round ? r * r * (3 - 2 * r) : e((i + 0.5) / w) * e((j + 0.5) / h)); } g.putImageData(im, 0, 0); }, { repeat: false });
-const LEGS = { trestleDesk: [0.05, 0.02], lacquerTable: [0.055, 0.055], slatChair: [0.03, 0.03], piano: [0.06, 0.30], whiteShelf: [0.01, 0.12], whiteStep: [0.01, 0.12], suitcase: [0.05, 0.05] };
+const LEGS = { trestleDesk: [0.05, 0.02], lowGreyTable: [0.03, 0.03], lacquerTable: [0.055, 0.055], slatChair: [0.03, 0.03], piano: [0.06, 0.30], whiteShelf: [0.01, 0.12], whiteStep: [0.01, 0.12], suitcase: [0.05, 0.05] };
 function contact(q, x, t, box, { UP, x1: X1, z0: Z0, z1: Z1 }) {
   const dark = (a, round) => x.once('contact' + a + !!round, () => { const m = new THREE.MeshBasicMaterial({ map: x.once('contactTex' + !!round, () => contactTex(round)), color: '#120c08', transparent: true, opacity: a, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 }); m.userData.noCast = true; m.userData.noRecv = true; m.userData.order = 1; return m; });
-  const [x0, y0, z0, x1, y1, z1] = box.map((v, i) => (i % 3 === 1 ? v - UP : v)), y = Math.max(0, t.y ?? 0) + 0.0022, w = x1 - x0, d = z1 - z0; if (t.kind === 'jacket' || t.kind === 'closetInside' || t.kind === 'closetDoors' || t.kind === 'charger' || t.kind === 'floorSheet' || t.kind === 'booklet' || y1 - y0 < 0.014 || (t.y ?? 0) === 0.452) return;
+  const [x0, y0, z0, x1, y1, z1] = box.map((v, i) => (i % 3 === 1 ? v - UP : v)), y = Math.max(0, t.y ?? 0) + 0.0022, w = x1 - x0, d = z1 - z0; if (t.kind === 'jacket' || t.kind === 'closetInside' || t.kind === 'closetDoors' || t.kind === 'charger' || t.kind === 'floorSheet' || t.kind === 'booklet' || t.kind === 'coatsOnDoor' || t.kind === 'notebook' || y1 - y0 < 0.014 || (t.y ?? 0) === 0.452) return;
   const o = { cast: false, recv: false }, pad = Math.min(0.13, 0.03 + (y1 - y0) * 0.35), flat = (a, xa, za, xb, zb) => q.quad(dark(a), '+y', (xa + xb) / 2, y, (za + zb) / 2, xb - xa, zb - za, o), L = LEGS[t.kind], floor = !(t.y > 0), leg = (xa, za) => q.quad(dark(0.42, true), '+y', xa, y + 0.0008, za, 0.15, 0.15, o);
   if (t.kind === 'slatChair') { flat(0.24, x0 - 0.04, z0 - 0.04, x1 + 0.04, z1 + 0.04); q.push(t.at[0], 0, t.at[1], t.turn ?? 0); for (const lx of [-0.178, 0.178]) for (const lz of [0.17, -0.245]) leg(lx, lz); q.pop(); }
   else if (L) { flat(0.26, x0 - pad, z0 - pad, x1 + pad, z1 + pad); for (const xa of [x0 + L[0], x1 - L[0]]) for (const za of [z0 + L[1], z1 - L[1]]) leg(xa, za); }
@@ -406,7 +426,7 @@ export function datedRoom(cfg) {
     const fa = V.at ?? F[2]; fill.position.set(fa[0], UP + fa[1], fa[2]); fill.color.set(F[0]); fill.intensity = F[1] * lv('fill');
     pane.color.set(dusk ? dusk.window[0] : '#ffffff'); pane.intensity = dusk ? dusk.window[1] : 0; blinds.material.emissive.set(dusk ? dusk.slats : '#000000'); blinds.material.color.set(dusk ? dusk.cloth : '#e6e5e1');
     if (!sun) scene.traverse(o => { if (o.isDirectionalLight) sun = o; else if (o.isHemisphereLight) hemi = o; });
-    if (hemi && base) { hemi.intensity = base[0] * lv('sky'); scene.environmentIntensity = base[1] * lv('sky'); }
+    if (hemi && base) { hemi.intensity = base[0] * lv('sky'); scene.environmentIntensity = base[1] * lv('sky'); if (sun) sun.intensity = base[2] * lv('sun'); }
     if (sun) { sun.castShadow = !small; spot.castShadow = !!small; }
     if (renderer) renderer.shadowMap.needsUpdate = true;
     cfg.outside(dusk ? dusk.out : null, hour);
@@ -417,7 +437,7 @@ export function datedRoom(cfg) {
   return {
     /** the room as it was at a moment ('2021-07-12', '2021-05-23T19:44') */
     setDate(d) { date = d; for (const { g, rows, so } of groups) { const v = there(rows[0], d); g.visible = v; for (const q of so) { q.s.y0 = v ? q.y0 : -2; q.s.y1 = v ? q.y1 : -1; } } keys.at(d); pianos.visible = keys.here; settle(); },
-    setHour(h) { hour = h; if (!hemi) scene.traverse(o => { if (o.isHemisphereLight) hemi = o; }); if (hemi) base = [hemi.intensity, scene.environmentIntensity]; settle(); },   // (the engine has just set the hour's own: a state's `sky` is a share of that)
+    setHour(h) { hour = h; if (!hemi) scene.traverse(o => { if (o.isHemisphereLight) hemi = o; else if (o.isDirectionalLight) sun = o; }); if (hemi) base = [hemi.intensity, scene.environmentIntensity, sun ? sun.intensity : 0]; settle(); },   // (the engine has just set the hour's own: a state's `sky` is a share of that)
     /** the chord a touch plays: its keys go down and come up; true when there is a piano to play */
     play() { if (!keys.here) return false; played = now; return true; },
     animate(dt, t, cam) {
