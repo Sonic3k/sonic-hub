@@ -10,6 +10,8 @@ that day again, the whole room a third time, its cameras all solved at once, aft
 the pictures now put it, and what stands by the window and on the desk was remade from close by; and last the wardrobe, the floor, the colours of everything
 and the way it shines, from seven pictures laid beside the room drawn from their own cameras, material by material; and that evening the bed as he had left it,
 rebuilt out of three photographs of one minute, his desk from close by, and the washing before the window.
+On 23 December the room was taken apart by days: it stands now as it was in four stretches of his stay, each with only what the pictures of
+those days show (see The four stretches of his stay).
 Numbers are **metres in the room's own frame**: x to the right as one faces the window (0 is where the left wall was first thought
 to be; it stands at 0.13), z from the window wall into the room, y up from the floor (`plan.js`). The window looks out at 22.4° on the compass; `view.json` (`frame`)
 carries the room to the Cebu world and back.
@@ -22,17 +24,22 @@ Cebu's own).
 | What | Pictures |
 |---|---|
 | His flight in to Cebu, the afternoon of 19/11/2020 (the stay begins here; the pictures of October and of 14–15/11 are of Manila) | IMG_4507–4515, 16:52–17:11 |
-| The studio the evening he came, from the corridor's mouth: the counter's end and its hanging black leaf, the wardrobe, the bed (no headboard: the black frame before its corner is a folding chair, folded, by the wardrobe), the black chair, the column and the soffit, the air conditioner, the window with its curtains, the television on its arm, the white desk with the router and a face mask, the oval table with two rolls of tissue, the plastic chair under it, the bin, a backpack, the suitcase against the other folding chair | IMG_4521, IMG_4522, IMG_4526, IMG_4527, 18:58–19:01 |
+| The studio the evening he came, from the corridor's mouth, his luggage just set down: the counter's end and its hanging black leaf, the wardrobe, the bed (no headboard: the black frame before its corner is a folding chair, folded, by the wardrobe), the black chair, the column and the soffit, the air conditioner, the window with its curtains, the television on its arm, the white desk with the router and a face mask, the oval table with two rolls of tissue, the plastic chair under it, the bin, a backpack, the suitcase against the other folding chair | IMG_4521, IMG_4522, IMG_4526, IMG_4527, 18:58–19:01 |
 | From the window end back towards the door: the kitchenette in an L, the fridge, the microwave, the corridor and the door, the wardrobe from its other side | IMG_4523, 18:59 |
 | The right wall from the bed: the television (a grey frame) flat to the wall, the white desk on its legs, a clear plastic bag on it, the backpack and a wicker basket under it; the oval table from its long side — the wire shelf just under its top with a silver box on it, its legs bent in under the top, rails near the floor; the white plastic chair (no arms, its back open in the middle), the black folding chair | IMG_4532, 20/11 09:41 |
 | The room by day: from the bed's foot to the window (the shelf, the suitcase, the Kolin air conditioner, the window's frame, the bed unmade, the top sheet in a heap, the backpack with its blue straps by the desk); from the table (the base set back under the mattress band — a pull-out bed; on the desk the clear bag, a water bottle, a packet of crisps; on the table the mouse pad, a receipt; the bin); from the right side towards the window (the folded chair at the bed's head, a folded cloth on the bed) | IMG_4537, IMG_4538, IMG_4539, 22/11 11:37 |
 | The laptop (a Lenovo IdeaPad L340 Gaming, its keys lit blue), the two tall speakers on their silver feet, the blue Logitech mouse on its Razer pad, a paper bag, its receipt and a plastic spoon | IMG_4547, IMG_4548, 23/11 10:38 |
+| A mango smoothie on the counter's leaf, a Saturday evening | IMG_4535, 21/11 19:41 |
 | Lunch by the sink: a foam box of rice, egg and meat in its bag, a cup of soup, the dish soap, a sponge, a small white bowl | IMG_4549, 23/11 12:49 |
+| A box of quesadilla by the sink | IMG_4599 to IMG_4602, 6/12 19:39 |
 | An iced coffee from Bánh Mì Kitchen in front of the laptop | IMG_4609, 12/12 20:05 |
+| Papers laid out to be photographed, on the sheet and on the black folding chair's seat | IMG_4640 to IMG_4648, 21/12 15:29–15:34 |
 | The ThinkPad between the speakers, chess online at 2 in the morning | IMG_4816, 18/1/2021 02:01 |
 | Straight up from the bed: the lamp of woven shades lit, how its bars run; the round light by the kitchenette, a bent square of glass, its rays over the ceiling; the smoke alarm; the top of the wall over the cupboards and, beyond it, of the wall with the door | IMG_4824, 27/1/2021 00:33 |
 | The window at night, at dawn and at dusk, shirts drying on hangers on the curtain rod | IMG_5007 (28/1), IMG_5050 (25/2), IMG_5056 (26/2/2021) |
+| A bowl of congee by the sink, on the bag it came in | IMG_5030, 15/2 19:22 |
 | The table again: the laptop, a video call on the phone on its stand, a hard disk; behind it the plastic chair (socks drying on its back), the desk piled up, the wicker basket, the backpack | IMG_2815, 3/3/2021 03:33 (iPhone 6s) |
+| On the pale sheet a red T-shirt and a handheld in its case; at the counter's end a red disk on its lead, on the leaf a cup of noodles still in its film | IMG_5116 to IMG_5124, 4/3/2021 13:27–21:07 |
 | Out of the window: the night he came, a picture and a film; Avida Riala, its cranes and the town at noon; the evening with the piece of rainbow, a picture and two films, one of them through the wide lens; Christmas; New Year's night | IMG_4524, IMG_4525 (19/11/2020), IMG_4540 (22/11), IMG_4552, IMG_4554, IMG_4564 (24/11), IMG_4705 (25/12), IMG_4725 (1/1/2021 00:04) |
 | The day he left: in the lift with his luggage, the lobby, the taxi, the airport | IMG_5149–5162, 6/3/2021 11:02–13:37 |
 
@@ -86,6 +93,15 @@ Nothing was measured in the flat. The numbers come from ten of his pictures (IMG
    grey, the evening alone too yellow. How much a wall shines came from what of the window lies in it: hardly anything as one stands
    before it, a broad pale streak as one looks along it.
 
+10. **The picture of March** [IMG_2815], through another telephone's lens (an iPhone 6s, 61.3° on its long side), was solved by itself on the table's outline, the foot of the right wall, the white desk's end
+   and the laptop's own size, with the bend its lens gives a line. Everything on the table that night, on the floor beside it and at the desk's near end stands where that picture's line of sight meets the board or the floor under it.
+11. **The table, the plastic chair, the pack, the desk, the bin, each from all its pictures at once (23 December).** The oval table's height and length did not agree between the evening and the morning by 2 %; 0.768 m high, 0.928 m long and
+   0.6 m deep is the size nearest to all (within 1 to 2 %). The plastic chair was fitted to thirty-odd of its edges in six pictures (IMG_4521, 4526, 4532, 4538, 4539, 2815), one shape in
+   six places: its seat a trapezoid with round corners, 38 cm wide at the front and 26 behind, 43 cm up, to a few millimetres. The green pack's front is out of IMG_2815, its back and side out of IMG_4532 and IMG_4539. The
+   white desk stands aslant by 1.4°: its top's front edge 2.775 m from the left wall at the window's end (IMG_4537), 2.743 at the other (IMG_4538, IMG_2815); its boards are 19 mm thick, their front edges 2 cm behind the
+   top's; one board runs the whole length 7 cm up. The basket on it is one and the same in IMG_4532 (pushed in) and in IMG_2815 (drawn out), 23 cm wide and 20 high in both, which only fits if it stands on
+   that board. The bin is 20 cm across its head and 24 high (IMG_4538, IMG_4539, IMG_2815).
+
 The room's edges hold to a centimetre or two, the furniture to two or three, the small things to about five. The floor comes out up to
 2 cm uneven from one end of the room to the other: that much the cameras still lean.
 
@@ -120,13 +136,13 @@ The room's edges hold to a centimetre or two, the furniture to two or three, the
   over a deep fold, a small metal plate, a white label and the airline's paper round the grip, a crimson strap [IMG_4537, IMG_4538].
 - **The right wall**, from the window: the black stand in the corner (0.23 m wide, 0.83 m high: a board shut before its upper
   part, two books in the open place under it), on it a black hard case with a beige zip and a blue pouch [IMG_4537, IMG_4538,
-  IMG_4539]; the low white desk (0.61 m high, from 0.78 to 2.03 m, a panel under it at 1.7 m) under the television (0.77 × 0.43 m, its
+  IMG_4539]; the low white desk (0.61 m high, from 0.78 to 2.03 m, a panel under it at 1.7 m, a board on a plinth 7 cm up) under the television (0.77 × 0.43 m, its
   middle 1.37 m from the window wall and 1.12 m up), which a short arm holds a hand's breadth off the wall [IMG_4526, IMG_4538, IMG_4539] —
   how it stands to a third of a degree from what its dark screen mirrors in IMG_4538: the edge of the curtain, the window's transom, the roofs beyond;
-  the white plastic chair pushed under the table's end, its seat half as wide behind as before; the oval table (2.6–3.56 m: a top of dark
+  the white plastic chair pushed under the table's end; the oval table (2.66–3.59 m on 22/11: a top of dark
   wood, its long sides straight, its ends arcs, against the wall; two rails under it with five bars across their middle), the bin under it with two thin
-  rings to carry it by [IMG_4522, IMG_4527, IMG_4532, IMG_4538, IMG_4539, IMG_2815]. The black folding chair at the table (its seat higher
-  at the front by 4 cm, IMG_4538 and IMG_4539 at once) and the black chair by the wardrobe stand as on 22/11/2020.
+  rings to carry it by [IMG_4522, IMG_4527, IMG_4532, IMG_4538, IMG_4539, IMG_2815]; the black folding chair at the table (its seat higher
+  at the front by 4 cm, IMG_4538 and IMG_4539 at once) and the black chair by the wardrobe. Where these stood in each stretch: below.
 - **The kitchenette** [IMG_4523, IMG_4824]: back along the left wall a cupboard and the one behind the leaf; the corner cupboard
   with its two doors on the slant and the sink over it; along the end wall a cupboard of a drawer over a door to 1.65 m;
   then the fridge (1.69–2.15 m, a round magnet on its door) and the corridor. Wall cupboards over both runs from 1.51 to 2.16 m, the
@@ -143,25 +159,24 @@ The room's edges hold to a centimetre or two, the furniture to two or three, the
 - **The floor** [IMG_4521 to IMG_4527, IMG_4537 to IMG_4539]: golden boards with a grain as fine as linen, 18.5 cm wide and 94 cm long, laid across the room, each row half a board on
   from the last. How much lighter or darker each board is than the rest is read off five of the pictures, for the 34 boards they show (`data/wood/boards.py`); the others are GUESSED; a brown scrape on
   them, 17 cm long, at (1.54, 3.84) [IMG_4523, IMG_4526, IMG_4539].
-- **What lay about** — each from the picture that shows it, so the room holds at once things of different days (from
-  the evening he came to the week he left): on the counters the dish rack, the knife block, a green board, the kettle,
-  the rice cooker [IMG_4523] and the lunch of 23/11 by the sink [IMG_4549]; on the bed the top sheet thrown back in a
-  heap and a folded towel, as on the morning of 22/11 [IMG_4537, IMG_4539], before it the laptop bag [IMG_4538, IMG_4539]; on the desk the milky
-  carrier bag with a box in it — its outline, the hole of its handles and every crease of its film out of IMG_4538 (`data/bag`) — a bottle of water, a yellow packet, the router and its two flat
-  aerials, one behind the other, the console in its dock and its controllers, a bright red strap, the leads and plugs, one of them standing out over the desk's edge before it hangs down [IMG_4532, IMG_4538, IMG_4539]; under it the big bag of clear plastic and the wicker basket, by it the
-  backpack, its straps on the floor [IMG_4532, IMG_4537, IMG_2815]; on the bars under the table the grey box [IMG_4532]; on the curtain rod, towards evening and at night, black shorts drying
-  in front of a teal T-shirt and two pairs of briefs farther along, on wire hangers, and an empty hanger [IMG_5007, IMG_5050,
-  IMG_5056]; by day nothing hangs there [IMG_4537]. On the right wall two scratches [IMG_4538] and a white chip [IMG_4532, IMG_4527], where it meets the ceiling a thread of cobweb [IMG_4532].
+- On the right wall two scratches [IMG_4538] and a white chip [IMG_4532, IMG_4527], where it meets the ceiling a thread of cobweb [IMG_4532].
 
-- **The table** has two faces, because he had two laptops on it. By day and towards evening it is the morning of 22/11, laid flat out of
-  IMG_4538 and IMG_4539 (both pictures put on the level of its top agree to half a centimetre): the ThinkPad, asleep, in its
-  dark glass the window, its own keys and the mouse, its keys a standard keyboard's 19 mm apart; its power lead and one more with a ferrite bead and a red tie; a small outside disk with a
-  red eye, on a short lead from its side; a long slip from a till; the pale green and the olive plug of the speakers and their loops of wire;
-  the green edge of a bottle. At night it is his nights there: the Lenovo with its keys lit, a café's napkin, its receipt and a spoon [IMG_4547], the
-  iced coffee [IMG_4609], a roll of tissue [IMG_4522], the phone on its stand [IMG_2815], the right speaker's red light. At any hour the two
-  speakers, the blue mouse and its pad with the green scrolls.
-- **The towel** on the bed [IMG_4538, IMG_4539]: small and thick, folded in half and in half again, 36 by 20 cm, its round fold on the bed's edge towards
-  the room; its shape and what is on it out of IMG_4539 (see The cloth).
+## The four stretches of his stay
+
+`meta.js` (`phases`) has their days, `phases.js` what stood where in each. What no picture of a stretch shows stands as in the first days.
+
+| Stretch | Pictures | What it rests on |
+|---|---|---|
+| **The evening he came**, 19/11/2020 | IMG_4521, 4522, 4523, 4526, 4527 (18:58–19:01) | The bed made up: the blue sheet over all of it, hanging down at the foot and on both sides, two pillows on two, two cream towels folded before them. The table bare but for two rolls of tissue, a hand off its later place; the plastic chair pushed in by the window's end; the second folding chair by the right wall beyond the table, open, his suitcase stood against its seat; the black chair before the bed; the green pack between chair and desk, its straps to the room; the bin nearer the window. On the desk the router, a remote, a socket, a face mask. The counter's leaf hanging, the door behind him still ajar, the air conditioner's plug out. Of the lamps only the round one and the corridor's: the lamp over the bed was not lit. Only a night: he came at 18:58 |
+| **The first days**, 20–30/11 | IMG_4537–4539 (22/11 11:37), 4532 (20/11), 4535 (21/11), 4547–4549 (23/11) | The morning of 22/11, laid flat out of IMG_4538 and IMG_4539: the bed as he had left it (see The cloth), the ThinkPad asleep, in its dark glass the window, its power lead with a ferrite bead and a red tie, a small outside disk with a red eye, a long slip from a till, the plugs and loops of the speakers, a green bottle; on the desk the milky carrier bag with a box in it — its outline, the hole of its handles and every crease of its film out of IMG_4538 (`data/bag`) —, a bottle of water, a yellow packet, the console in its dock and its controllers, a bright red strap, leads and plugs; under it the big bag of clear plastic and the basket. On the counter the lunch of 23/11, on the leaf the smoothie of 21/11. At night the Lenovo with its keys lit, a café's napkin, a receipt and a spoon [IMG_4547, taken at 10:38 in the morning: put in the evening here so that both his laptops have their turn] |
+| **About New Year**, 12/2020–27/1/2021 | IMG_4599 (6/12), 4609 (12/12), 4640–4648 (21/12), 4816 (18/1), 4824 (27/1) | None shows the whole room. The quesadilla's box by the sink; at night on the table the iced coffee before the Lenovo's lock screen, or, at a touch, the chess at 2 in the morning on the ThinkPad, square by square off IMG_4816; by day the papers on the sheet and on the chair |
+| **The last weeks**, 28/1–6/3/2021 | IMG_5007 (28/1), 5030 (15/2), 5050 and 5056 (25 and 26/2), 2815 (3/3), 5116–5124 (4/3) | The table as on 3/3 at 03:33, 20 cm farther from the window than in November: the Lenovo with a white page, the phone leaning on the right speaker, the mouse without its pad, a silver disk and a dark one, scissors, a clear ruler, a pen; socks over the plastic chair's back; the pack turned, its front to the room; the bin beyond the table, its bag slid off one side of its rim; a white plastic bag on the floor; the desk under a heap (a grey bag and a clear one, a face mask, tissues, a yellow card, the console with its controllers on); the basket drawn out over its board, a lead in loops on its corner; the television drawn a little out on its arm. The washing on the curtain rod [IMG_5007, IMG_5050, IMG_5056]; the pale sheet with the red T-shirt and the handheld; the congee, the red disk, the cup of noodles |
+
+That the furniture stood in three different places on the three days that show it (19/11, 22/11, 3/3) was measured, day by day, each by its own cameras.
+On 3/3 the television mirrors a drawn curtain: that night it was shut. Here it is open, as on 25 and 26/2, or neither the washing nor the town would be seen.
+
+**The towel** on the bed [IMG_4538, IMG_4539], in the first days: small and thick, folded in half and in half again, 36 by 20 cm, its round fold on the bed's edge towards
+the room; its shape and what is on it out of IMG_4539 (see The cloth).
 
 ## The cloth
 
@@ -184,6 +199,10 @@ in IMG_4537 and IMG_4539 (`wrinkle.py`), which, laid on the bed, put each of the
 side at the foot, off IMG_4538 and IMG_4539; over the mattress's other edges they go on for a hand's breadth, as they do in IMG_4537. So are the creases in the folding chair's seat, off IMG_4538 (`seat.py`).
 The smallest folds of the pillows and of the washing are not: the pictures show their kind, not each of them (`rumple.py`).
 
+**The bed made up, the evening he came** (`data/cloth/made.py`): the four pillows, a pad in each and its case loose round it, and the sheet over the bed were let fall on what lies under them, set where IMG_4521, IMG_4522 and IMG_4526 have their
+edges: the sheet two metres wide, its hem of small tucks towards the pillows, double as far as a hand's breadth past them, 22 cm off the floor at the foot, its corner there falling in two points. The folds pressed into it are read off the light in the
+pictures of that evening, as heights: nothing of the pictures themselves is on it. The two pillows of the last weeks are such a pair, on the first days' sheet in a paler colour: where they lay, and how, no picture shows.
+
 **The washing.** Where he stood for IMG_5050 (0.90, 0.97, 1.20) and for IMG_5056 (1.28, 1.04, 0.68) was found from the window's bars; the points of the clothes that are in both — the ends of the hems, a cuff, the
 top of the gap between the legs — were then met in the room from the two. They say: the hangers are turned some 45° on the rod, since the rod is nearer to the panes than half a hanger is wide; the T-shirt leans on
 the glass with its tail open, one can look into it from below; the shorts hang before it, their hem a hand's breadth higher, three bright studs on them; farther along two pairs of briefs, one spotted brown and
@@ -192,7 +211,8 @@ grey, one black.
 ## The light
 
 What each lamp, and the window at each hour, gives to every surface of the room was worked out beforehand by following rays
-from surface to surface (`data/light`); the page adds up what burns at the hour. The daylight was weighed against his
+from surface to surface (`data/light`), for each stretch of his stay by itself; the page adds up what burns at the hour. The evening he came only the round light and the corridor's burnt, and the telephone made those pictures
+whiter than the later ones: that evening is set beside them, the others beside IMG_4824 and IMG_2815. The daylight was weighed against his
 photographs: how much light each part of the view gives was solved from what the walls, the ceiling and the bed get of it in
 IMG_4537, IMG_4538 and IMG_4539. Those three were taken within minutes, and in the first, where the window is large in the
 picture, the telephone has the room half as light as in the other two: so does the page's camera, by day. The round light is cold white, the lamp of woven shades warm [IMG_2815, IMG_4824].
@@ -229,8 +249,9 @@ stood, each house is in the same pane as in his picture, two pixels off. In the 
 - The small things where his pictures are not sharp (what is in the big plastic bag, what the grey box is, the books' covers, the back of the
   backpack, what was in the green bottle, of which IMG_4538 has a finger's breadth); the far side of the crumpled sheet, of the three pillows and of the towel, and what of the pillows the sheet hides; the smallest folds of the pillows; of the washing what
   the dark hides in both pictures: the shoulders, the waistband, the exact cut of the two small pieces; that the black box with a sliver of glass over it at the back of the desk is the console in its dock (its size and the controllers
-  before it say so); the creases of the fitted sheet where the sheet and the pillows on it hide it; that the things of different days stood there
-  together.
+  before it say so); the creases of the fitted sheet where the sheet and the pillows on it hide it.
+- Of the stretches: that nothing lay under the desk the evening he came; the head of the bed in the last weeks and where on it the T-shirt and the handheld's case lay (its pictures are close ones); how the papers of
+  21/12 lay and which way the quesadilla's box did; how deep the basket is; whatever stands as in the first days because no picture of those days has it.
 - The drawn city: the roofs on the land the map calls residential and the trees over the yards are painted where the map has
   none (his pictures show them packed there); the walls' colours where the map gives none; where the cranes stand on
   Avida Riala's towers.

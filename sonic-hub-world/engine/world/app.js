@@ -171,8 +171,8 @@ async function start(world) {
     renderer, canvas, scene, sites, interiors: world.interiors || [], car: myCar, el: $, hours: meta.hours, zone: zones, solids: tiles.solids,
     nameOf: s => { const p = placesOf(REG.id).find(q => q.site === s.id) || placesOf(REG.id).find(q => q.spots.some(k => s.walk.area.some(a => Array.isArray(a) && k.foot[0] >= a[0] && k.foot[0] <= a[2] && k.foot[1] >= a[1] && k.foot[1] <= a[3]))); return p ? p.short : null; },   /* (A2e: the atlas's name for the place a site belongs to) */
     scooter: () => wayOfKind(REG.id, when, 'scooter'),
-    hour: () => hourId.v, year: () => year(), doorOpen: it => insideOpen(it, when), fade: fadeThen, getIn: () => getIn(), worldHour: () => worldHour(),
-    onMode(m) { if (m === 'inside') { $('arrive').classList.remove('on'); here = (walker.it && walker.it.of) || here; } setView(m); woke = performance.now(); panel.refresh(); },
+    hour: () => hourId.v, year: () => year(), when: () => when, doorOpen: it => insideOpen(it, when), fade: fadeThen, getIn: () => getIn(), worldHour: () => worldHour(),
+    onMode(m) { if (m === 'inside') { $('arrive').classList.remove('on'); here = (walker.it && walker.it.of) || here; pressHour(walker.ownHour); } setView(m); woke = performance.now(); panel.refresh(); },
   });
   function carAt(x, z, a, y = -0.02) { myCar.position.set(x, y, z); myCar.rotation.set(0, -a, 0); myCar.visible = true; }
   function toFoot(P) {
@@ -227,7 +227,7 @@ async function start(world) {
       const r = routesTo(id).find(x => (!o.spot || x.spot === o.spot) && (!o.via || x.via === o.via) && (!o.kind || x.kind === o.kind)); if (!r) return Promise.resolve(false);
       return driveRoute(r.id).then(() => true);
     }
-    return new Promise(done => fadeThen(() => { here = p.id; if (o.when) setWhen(o.when, true); else if (o.year != null && o.year !== year()) setYear(o.year, true); if (o.hour) setHour(o.hour); standAt(p, o.spot, o.foot ? 'foot' : null); done(true); }));
+    return new Promise(done => fadeThen(() => { here = p.id; if (o.when) setWhen(o.when, true); else if (o.year != null && o.year !== year()) setYear(o.year, true); standAt(p, o.spot, o.foot ? 'foot' : null); if (o.hour) { setHour(o.hour); writeAt(); } done(true); }));
   }
   /** the baked routes from where he is to a place: [{ id, kind, spot, via, length }] — a route only when a way of its kind
       is his on the date and the engine drives that kind (none: no such way then, or no route from here) */
@@ -245,7 +245,7 @@ async function start(world) {
     d = firstDay(d); if (d === when && !quiet) { panel.refresh(); return; }
     const hadCar = myCar.visible; when = d; document.documentElement.dataset.era = eraOf(year()).key; title();
     if (walker.mode === 'inside') {                                              // an inside whose door is not there then lets him out
-      const it = walker.it; if (it && !insideOpen(it, when)) walker.leave(); else walker.setYear(year());
+      const it = walker.it; if (it && !insideOpen(it, when)) walker.leave(); else walker.setWhen(when);
     } else if (!carNow()) {                                                       // no car his then: on foot where he is
       if (!walker.mode) {
         if (quiet) myCar.visible = false;
@@ -331,11 +331,12 @@ async function start(world) {
   }
   function setHour(id) {
     if (!world.light.hours[id]) return;
-    hourId.v = id;
-    for (const h of meta.hours) { const b = $('h-' + h.id); if (b) b.setAttribute('aria-pressed', h.id === id); }
-    if (walker.mode === 'inside') { walker.setHour(id); woke = performance.now(); return; }   // inside a place the hour is the place's to show; the world takes it when he is back out
+    pressHour(id);
+    if (walker.mode === 'inside') { walker.setHour(id); pressHour(walker.ownHour); woke = performance.now(); return; }   // inside a place the hour is the place's to show; the world takes it when he is back out
     worldHour();
   }
+  /** the hour it is, on the buttons too (none, or one the world has not: it stays) */
+  function pressHour(id) { if (!id || !world.light.hours[id]) return; hourId.v = id; for (const h of meta.hours) { const b = $('h-' + h.id); if (b) b.setAttribute('aria-pressed', h.id === id); } }
   /** the world's own lights, lamps and windows at the hour it is (also: the renderer made the world's again after a place had it) */
   function worldHour() {
     const id = hourId.v; light.setHour(id); const lit = light.lit(id);

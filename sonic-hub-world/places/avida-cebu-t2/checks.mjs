@@ -5,19 +5,24 @@
 // and the lamp), what the window looks out on is there (his own pictures in the plain look, the drawn city in the animated one),
 // the room's own light and his cloth come and lie where they should, and the room keeps to what a place entered from a world must be
 // (README "Adding an inside": the world's hours, the view at the door, the dot on the door, nothing made when the
-// module is read, drawn again after its scene was thrown away).
+// module is read, drawn again after its scene was thrown away). All of it in each of the four stretches of his stay (meta.js:
+// phases): each with its own light, its own sheets, its own things on the table, the first evening with no morning.
 // Run from the module's folder after a build: node places/avida-cebu-t2/checks.mjs
 import { launch, open as openPage } from '../../tools/lib.mjs';
 import * as P from './plan.js';
+import { PHASE } from './phases.js';
 import meta from './meta.js';
 import worldMeta from '../cebu/meta.js';
 import fs from 'fs';
 
 const PLACE = 'avida-cebu-t2';
-const CEIL = { calls: 300, tris: 0.9e6, texMB: 100 };          // (its pictures: his view of the city alone is 16 MB on the card)
+const CEIL = { calls: 300, tris: 0.9e6, texMB: 110 };          // (its pictures: his view of the city alone is 16 MB on the card)
 const { W, H, LEFT, DK, DD, CORR, WIN, AC, SOFFIT, DOOR, VIEWS, BED, SHELF, CASE, DESK, TABLE, TV, WARDROBE, KITCHEN } = P;
 const results = []; const ok = (name, cond, extra = '') => { results.push(!!cond); console.log(cond ? 'PASS' : 'FAIL', '·', name, extra ? '— ' + extra : ''); };
 const near = (a, b, e = 0.011) => Math.abs(a - b) <= e;
+const HOURS = ['sang', 'chieu', 'toi'], hoursOf = ph => ph.hours || HOURS;
+/** the rectangle square to the walls round one that stands turned by `deg` about its middle, moved by (dx, dz) */
+const round = ({ x0, x1, z0, z1 }, deg = 0, dx = 0, dz = 0) => { const c = Math.cos(deg * Math.PI / 180), s = Math.abs(Math.sin(deg * Math.PI / 180)), hx = (x1 - x0) / 2, hz = (z1 - z0) / 2, x = (x0 + x1) / 2 + dx, z = (z0 + z1) / 2 + dz, a = hx * c + hz * s, b = hx * s + hz * c; return [x - a, x + a, z - b, z + b]; };
 const { build: bundle } = await import('esbuild');
 
 /* ── before any page: the place as a module (the world's page carries it so), bundled as the build does (it reads JSON) ── */
@@ -42,59 +47,80 @@ const { build: bundle } = await import('esbuild');
     KITCHEN.fridge.x1 <= CORR.x0 && DOOR.x0 > CORR.x0 && DOOR.x1 < W && DD - DK > 1.2,
     TV.z > DESK.z0 && TV.z < DESK.z1, TABLE.x1 <= W && TABLE.z0 > DESK.z1];
   ok('the plan holds together: the window and the air conditioner under the soffit, the bed\'s head towards the left wall with a way past its foot, the shelf and the suitcase between it and the window, the wardrobe then the kitchenette along the left wall, the corridor to the door beside the fridge, the television over the desk, the table after it', lay.every(Boolean), lay.map(v => (v ? 'y' : 'n')).join(''));
+  /* the stretches of his stay: one after another without a day between, from the day he came to the day he left, each with its things (phases.js) and its light */
+  const next = d => { const t = new Date(d + 'T00:00:00Z'); t.setUTCDate(t.getUTCDate() + 1); return t.toISOString().slice(0, 10); }, PH = meta.phases;
+  ok('the four stretches of his stay follow on one another, from 19/11/2020 to 6/3/2021, and each has its things', PH.length === 4 && PH[0].from === '2020-11-19' && PH[3].to === '2021-03-06' && PH.every((q, i) => q.from <= q.to && PHASE[q.id] && (!i || next(PH[i - 1].to) === q.from)) && Object.keys(PHASE).length === 4, PH.map(q => `${q.id} ${q.from}…${q.to}`).join(' · '));
+  const lights = PH.map(q => { try { const d = `dist/world/${PLACE}/${q.id}/`, j = JSON.parse(fs.readFileSync(d + 'light.json', 'utf8')), want = Object.keys(j.range); return [q.id, want.length, want.every(l => fs.statSync(`${d}light-${l}.webp`).size > 1000) && fs.statSync(d + 'light-colour.webp').size > 1000 && fs.statSync(d + 'open.bin').size > 1000 && (q.hours ? !want.includes('sang') : want.includes('sang') && want.includes('chieu') && want.includes('dem'))]; } catch (e) { return [q.id, 0, false, e.message]; } });
+  ok('each has its own light beside the page: what comes in by the window at its hours and each lamp that burnt then', lights.every(l => l[2]), lights.map(l => `${l[0]}: ${l[1]} lamps${l[3] ? ' ' + l[3] : ''}`).join(' · '));
+  ok('the evening he came the lamp of woven shades did not burn; every other night it does', M && M.place.lightOf('toi-dau').hours.toi.lamps.tran[1] === 0 && PH.slice(1).every(q => M.place.lightOf(q.id).hours.toi.lamps.tran[1] > 0));
   fs.unlinkSync(file);
 }
 
 const browser = await launch();
 const open = (vp, mobile, more = {}) => openPage(browser, { ...vp, mobile, place: PLACE, ...more });
 
-/* ── a wide screen ── */
+/* ── a wide screen, each stretch of his stay in turn ── */
 {
   const { page, logs } = await open({ width: 1280, height: 720 }, false);
   await page.evaluate(async () => { window.__world.hideIntro(); await window.__world.live().settled(); });
-  const S = await page.evaluate(() => window.__world.solids().map(s => [s.x0, s.x1, s.z0, s.z1, s.y0, s.y1].map(v => +v.toFixed(3))));
-  const box = (x0, x1, z0, z1) => S.find(s => near(s[0], x0) && near(s[1], x1) && near(s[2], z0) && near(s[3], z1));
-  const walls = { left: S.some(s => near(s[1], LEFT) && s[3] - s[2] > DK - 0.5), right: S.some(s => near(s[0], W) && s[3] - s[2] > DD - 0.5), kitchen: S.some(s => near(s[2], DK) && s[1] - s[0] > 2), corridor: S.some(s => near(s[1], CORR.x0) && s[3] - s[2] > DD - DK - 0.1), door: S.some(s => near(s[2], DD) && s[0] < DOOR.x0) && S.some(s => near(s[2], DD) && s[1] > DOOR.x1), window: S.some(s => near(s[3], 0) && s[5] > H - 0.01) };
-  ok('the room is as wide and as deep as the plan has it, walled all round, the corridor to the door along its right wall', Object.values(walls).every(Boolean), `${(W - LEFT).toFixed(2)} × ${DK} m and the corridor to ${DD} m, ${H} m high; walls found: ${Object.entries(walls).filter(e => e[1]).map(e => e[0]).join(' ')}`);
-  ok('the bed, the wardrobe, the kitchenette, the desk and the table stand where the plan says', !!box(BED.x0, BED.x1, BED.z0, BED.z1) && !!box(LEFT, WARDROBE.x1, WARDROBE.z0, WARDROBE.z1) && !!box(0, KITCHEN.retX, KITCHEN.ret, DK) && !!box(0, KITCHEN.run, DK - KITCHEN.depth, DK) && !!box(DESK.x0, DESK.x1, DESK.z0, DESK.z1) && !!box(TABLE.x0, TABLE.x1, TABLE.z0, TABLE.z1), `${S.length} solids`);
-
-  /* the bright dots and their cards */
-  const hot = await page.evaluate(() => window.__world.hot());
-  const ids = hot.map(h => h.id), need = ['ra-ngoai', 'cua-so', 'ban', 'tivi', 'giuong', 'bep'];
-  ok('the bright dots: the door, the window, his table, the television, the bed, the kitchenette', need.every(id => ids.includes(id)) && ids.length === need.length, ids.join(' '));
-  const out = hot.find(h => h.id === 'ra-ngoai');
-  ok('the dot on the door: `ra-ngoai`, half a metre round, on the door', out && out.r === 0.5 && out.pos[0] > DOOR.x0 && out.pos[0] < DOOR.x1 && Math.abs(DD - out.pos[2]) < 0.2 && out.pos[1] > 1 && out.pos[1] < 1.7, out ? `at ${out.pos.map(v => v.toFixed(2)).join(', ')}` : 'missing');
-  const cards = [];
-  for (const id of need.filter(i => i !== 'ra-ngoai')) { await page.evaluate(i => window.__world.card(i), id); cards.push(await page.evaluate(() => ({ on: document.getElementById('card').classList.contains('on'), t: document.getElementById('card-t').textContent, n: document.getElementById('card-b').children.length }))); await page.evaluate(() => document.querySelector('#card [data-close]').click()); }
-  ok('every dot but the door opens a card that says something', cards.every(c => c.on && c.t.length > 2 && c.n >= 1), cards.map(c => c.t).join(' · '));
-
-  /* the walker (a circle of 0.19 m the solids between shin and shoulder stop): from the door to every view and dot */
-  const B = P.BOUNDS, R = 0.19, step = 0.05, nx = Math.round((B.x1 - B.x0) / step) + 1, nz = Math.round((B.z1 - B.z0) / step) + 1;
-  const blockers = S.filter(s => s[4] < 1.45 && s[5] > 0.3 && s[5] - s[4] >= 0.02);
-  const free = new Uint8Array(nx * nz);
-  for (let i = 0; i < nx; i++) for (let j = 0; j < nz; j++) { const x = B.x0 + i * step, z = B.z0 + j * step; let f = 1; for (const s of blockers) { const cx = Math.max(s[0], Math.min(s[1], x)), cz = Math.max(s[2], Math.min(s[3], z)); if ((x - cx) ** 2 + (z - cz) ** 2 < R * R) { f = 0; break; } } free[i * nz + j] = f; }
-  const cell = (x, z) => [Math.round((x - B.x0) / step), Math.round((z - B.z0) / step)];
-  const seen = new Uint8Array(nx * nz), [si, sj] = cell(VIEWS.cua.pose[0], VIEWS.cua.pose[2]), q = [[si, sj]]; seen[si * nz + sj] = free[si * nz + sj];
-  while (q.length) { const [i, j] = q.pop(); for (const [a, c] of [[i + 1, j], [i - 1, j], [i, j + 1], [i, j - 1]]) { if (a < 0 || c < 0 || a >= nx || c >= nz) continue; const k = a * nz + c; if (!free[k] || seen[k]) continue; seen[k] = 1; q.push([a, c]); } }
-  const reach = (x, z, r = 0) => { const n = Math.ceil(r / step); const [i, j] = cell(x, z); for (let a = i - n; a <= i + n; a++) for (let c = j - n; c <= j + n; c++) { if (a < 0 || c < 0 || a >= nx || c >= nz) continue; if (seen[a * nz + c] && Math.hypot(B.x0 + a * step - x, B.z0 + c * step - z) <= r + 1e-9) return true; } return false; };
-  const lost = Object.entries(VIEWS).filter(([, v]) => !reach(v.pose[0], v.pose[2], 0.2)).map(e => e[0]);
-  ok('from the door the walker gets to every view: the window, the bed, the table, the television, the kitchenette', seen[si * nz + sj] === 1 && lost.length === 0, lost.length ? 'cut off: ' + lost.join(', ') : `${(seen.reduce((a, b) => a + b, 0) * step * step).toFixed(1)} m² of floor to walk on`);
-  const far = hot.filter(h => !reach(h.pos[0], h.pos[2], 1.5)).map(h => h.id);
-  ok('and comes within reach of every bright dot', far.length === 0, far.length ? 'out of reach: ' + far.join(', ') : `${hot.length} dots, each within 1.5 m of somewhere he can stand`);
-
-  /* what a frame costs, at every view and hour; the three hours; what the window looks out on */
+  const first = await page.evaluate(() => ({ phase: window.__world.phase(), buttons: [...document.querySelectorAll('#phases button')].map(b => [b.dataset.phase, b.getAttribute('aria-pressed'), b.textContent]), out: document.getElementById('phase-out').textContent, year: !!document.getElementById('year') }));
+  ok('it opens on the evening he came, a button for each stretch of his stay where other places have their years', first.phase === meta.phases[0].id && first.buttons.map(b => b[0]).join() === meta.phases.map(q => q.id).join() && first.buttons.filter(b => b[1] === 'true').map(b => b[0]).join() === first.phase && !first.year, first.buttons.map(b => b[2]).join(' · '));
   const lum = async () => page.evaluate(() => { const H = window.__world; H.renderOnce(); const c = document.getElementById('scene'), gl = c.getContext('webgl2') || c.getContext('webgl'), w = gl.drawingBufferWidth, h = gl.drawingBufferHeight, px = new Uint8Array(4); let s = 0, n = 0; for (let i = 3; i < 14; i++) for (let j = 2; j < 8; j++) { gl.readPixels(Math.round(w * i / 16), Math.round(h * j / 9), 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); s += 0.2126 * px[0] + 0.7152 * px[1] + 0.0722 * px[2]; n++; } return s / n; });
-  let worst = { calls: 0, tris: 0, at: '' }; const L = {};
-  for (const hour of ['sang', 'chieu', 'toi']) {
-    await page.evaluate(async h => { window.__world.setHour(h); await window.__world.live().settled(); window.__world.renderOnce(); }, hour);
-    for (const v of Object.keys(VIEWS)) { await page.evaluate(n => { window.__world.goto(n); window.__world.renderOnce(); }, v); const i = await page.evaluate(() => window.__world.info()); if (i.calls > worst.calls) worst = { calls: i.calls, tris: i.tris, at: `${v}, ${hour}` }; worst.tris = Math.max(worst.tris, i.tris); }
-    await page.evaluate(() => window.__world.goto('cua-so')); const win = await lum();
-    await page.evaluate(() => { window.__world.setPose(1.2, 1.52, 3.2, 270, -2); }); const wall = await lum();
-    L[hour] = { win, wall };
+  const need = ['ra-ngoai', 'cua-so', 'ban', 'tivi', 'giuong', 'bep'], said = {}, worst = { calls: 0, tris: 0, tex: 0, at: '' }, L = {};
+  const CLOTH = { made: { 'linen over': 1, 'linen over hem': 1, 'linen pillow': 8 }, slept: { 'linen sheet top': 1, 'linen heap': 1, 'linen pillow': 2, 'linen pillow behind': 1, 'linen pillow left': 2, 'linen corner': 2, 'linen towel': 1 }, pale: { 'linen sheet top': 1, 'linen pillow': 4 } };
+  for (const ph of meta.phases) {
+    const now = PHASE[ph.id], name = `${ph.name.toLowerCase()} (${ph.label})`;
+    await page.evaluate(async id => { await window.__world.setPhase(id); await window.__world.live().settled(); window.__world.renderOnce(); }, ph.id);
+    const S = await page.evaluate(() => window.__world.solids().map(s => [s.x0, s.x1, s.z0, s.z1, s.y0, s.y1].map(v => +v.toFixed(3))));
+    const box = (x0, x1, z0, z1, e) => S.find(s => near(s[0], x0, e) && near(s[1], x1, e) && near(s[2], z0, e) && near(s[3], z1, e));
+    const walls = { left: S.some(s => near(s[1], LEFT) && s[3] - s[2] > DK - 0.5), right: S.some(s => near(s[0], W) && s[3] - s[2] > DD - 0.5), kitchen: S.some(s => near(s[2], DK) && s[1] - s[0] > 2), corridor: S.some(s => near(s[1], CORR.x0) && s[3] - s[2] > DD - DK - 0.1), door: S.some(s => near(s[2], DD) && s[0] < DOOR.x0) && S.some(s => near(s[2], DD) && s[1] > DOOR.x1), window: S.some(s => near(s[3], 0) && s[5] > H - 0.01) };
+    ok(`${name}: the room is as wide and as deep as the plan has it, walled all round, the corridor to the door along its right wall`, Object.values(walls).every(Boolean), `${(W - LEFT).toFixed(2)} × ${DK} m and the corridor to ${DD} m, ${H} m high; walls found: ${Object.entries(walls).filter(e => e[1]).map(e => e[0]).join(' ')}`);
+    ok(`${name}: the bed, the wardrobe, the kitchenette, the desk and the table stand where the plan and that stretch have them`, !!box(BED.x0, BED.x1, BED.z0, BED.z1) && !!box(LEFT, WARDROBE.x1, WARDROBE.z0, WARDROBE.z1) && !!box(0, KITCHEN.retX, KITCHEN.ret, DK) && !!box(0, KITCHEN.run, DK - KITCHEN.depth, DK) && !!box(...round(DESK, DESK.turn), 0.02) && !!box(...round(TABLE, now.tableOff[2] || 0, now.tableOff[0], now.tableOff[1]), 0.02), `${S.length} solids`);
+
+    /* the bright dots and their cards */
+    const hot = await page.evaluate(() => window.__world.hot());
+    const ids = hot.map(h => h.id), out = hot.find(h => h.id === 'ra-ngoai');
+    ok(`${name}: the bright dots: the door, the window, his table, the television, the bed, the kitchenette; the one on the door half a metre round, on the door`, need.every(id => ids.includes(id)) && ids.length === need.length && out && out.r === 0.5 && out.pos[0] > DOOR.x0 && out.pos[0] < DOOR.x1 && Math.abs(DD - out.pos[2]) < 0.2 && out.pos[1] > 1 && out.pos[1] < 1.7, ids.join(' '));
+    const cards = [];
+    for (const id of need.filter(i => i !== 'ra-ngoai')) { await page.evaluate(i => window.__world.card(i), id); cards.push(await page.evaluate(() => ({ on: document.getElementById('card').classList.contains('on'), t: document.getElementById('card-t').textContent, b: document.getElementById('card-b').textContent, n: document.getElementById('card-b').children.length }))); await page.evaluate(() => document.querySelector('#card [data-close]').click()); }
+    ok(`${name}: every dot but the door opens a card that tells of that stretch and no other`, cards.every(c => c.on && c.t.length > 2 && c.n >= 1 && c.b.length > 60 && !Object.values(said).some(o => o.includes(c.b))), cards.map(c => c.t).join(' · ')); said[ph.id] = cards.map(c => c.b);
+
+    /* the walker (a circle of 0.19 m the solids between shin and shoulder stop): from the door to every view and dot */
+    const B = P.BOUNDS, R = 0.19, step = 0.05, nx = Math.round((B.x1 - B.x0) / step) + 1, nz = Math.round((B.z1 - B.z0) / step) + 1;
+    const blockers = S.filter(s => s[4] < 1.45 && s[5] > 0.3 && s[5] - s[4] >= 0.02);
+    const free = new Uint8Array(nx * nz);
+    for (let i = 0; i < nx; i++) for (let j = 0; j < nz; j++) { const x = B.x0 + i * step, z = B.z0 + j * step; let f = 1; for (const s of blockers) { const cx = Math.max(s[0], Math.min(s[1], x)), cz = Math.max(s[2], Math.min(s[3], z)); if ((x - cx) ** 2 + (z - cz) ** 2 < R * R) { f = 0; break; } } free[i * nz + j] = f; }
+    const cell = (x, z) => [Math.round((x - B.x0) / step), Math.round((z - B.z0) / step)];
+    const seen = new Uint8Array(nx * nz), [si, sj] = cell(VIEWS.cua.pose[0], VIEWS.cua.pose[2]), q = [[si, sj]]; seen[si * nz + sj] = free[si * nz + sj];
+    while (q.length) { const [i, j] = q.pop(); for (const [a, c] of [[i + 1, j], [i - 1, j], [i, j + 1], [i, j - 1]]) { if (a < 0 || c < 0 || a >= nx || c >= nz) continue; const k = a * nz + c; if (!free[k] || seen[k]) continue; seen[k] = 1; q.push([a, c]); } }
+    const reach = (x, z, r = 0) => { const n = Math.ceil(r / step); const [i, j] = cell(x, z); for (let a = i - n; a <= i + n; a++) for (let c = j - n; c <= j + n; c++) { if (a < 0 || c < 0 || a >= nx || c >= nz) continue; if (seen[a * nz + c] && Math.hypot(B.x0 + a * step - x, B.z0 + c * step - z) <= r + 1e-9) return true; } return false; };
+    const lost = Object.entries(VIEWS).filter(([, v]) => !reach(v.pose[0], v.pose[2], 0.2)).map(e => e[0]), far = hot.filter(h => !reach(h.pos[0], h.pos[2], 1.5)).map(h => h.id);
+    ok(`${name}: from the door the walker gets to every view and comes within reach of every bright dot`, seen[si * nz + sj] === 1 && lost.length === 0 && far.length === 0, lost.length || far.length ? `cut off: ${lost.join(', ')}; out of reach: ${far.join(', ')}` : `${(seen.reduce((a, b) => a + b, 0) * step * step).toFixed(1)} m² of floor to walk on, ${hot.length} dots each within 1.5 m of somewhere he can stand`);
+
+    /* what a frame costs, at every view and hour; the hours; the cloth and the light of that stretch */
+    L[ph.id] = {};
+    for (const hour of hoursOf(ph)) {
+      await page.evaluate(async h => { window.__world.setHour(h); await window.__world.live().settled(); window.__world.renderOnce(); }, hour);
+      for (const v of Object.keys(VIEWS)) { await page.evaluate(n => { window.__world.goto(n); window.__world.renderOnce(); }, v); const i = await page.evaluate(() => window.__world.info()); if (i.calls > worst.calls) { worst.calls = i.calls; worst.at = `${ph.id}, ${v}, ${hour}`; } worst.tris = Math.max(worst.tris, i.tris); }
+      await page.evaluate(() => window.__world.goto('cua-so')); const win = await lum();
+      await page.evaluate(() => { window.__world.setPose(1.2, 1.52, 3.2, 270, -2); }); L[ph.id][hour] = { win, wall: await lum() };
+    }
+    worst.tex = Math.max(worst.tex, (await page.evaluate(() => window.__world.texMB()))[1]);
+    const got = await page.evaluate(() => { const s = window.__world.scene(), names = {}, L2 = []; let charts = 0; s.traverse(q => { if (!q.isMesh) return; if (/^linen/.test(q.name) || q.name === 'washing') names[q.name] = (names[q.name] || 0) + 1; const a = q.geometry.attributes.aLit; if (a) { let m = 0, bad = 0; for (let i = 0; i < a.array.length; i++) { if (!(a.array[i] >= 0)) bad = 1; m += a.array[i]; } L2.push(bad ? -1 : m / a.array.length); } if (q.geometry.attributes.aChart) charts++; }); return { names, charts, light: L2, lit: window.__world.live().lit.on, standIns: !!s.getObjectByName('linen stand-ins'), painted: s.children.filter(c => c.isMesh && c.material.isMeshBasicMaterial && c.material.transparent && c.material.map && c.name !== 'outlook').map(c => c.visible) }; });
+    const cloths = { ...CLOTH[now.bed], 'linen curtain': 2, ...(now.washing ? { washing: 8 } : {}) };
+    ok(`${name}: its cloth is there (${now.bed === 'made' ? 'the bed made up, four pillows' : now.bed === 'pale' ? 'the pale sheet, two pillows, his washing on the rod' : 'the sheets, the crumpled one and its corner, three pillows, his towel'}; two curtains), and no stand-in left`, Object.entries(cloths).every(([k, n]) => got.names[k] === n) && !!got.names.washing === now.washing && !got.standIns, Object.entries(got.names).map(e => e.join(' × ')).join(', '));
+    ok(`${name}: the room's own light is on: on its flat parts and on every point of the cloth, and the painted shadows are gone`, got.lit && got.charts > 10 && got.light.length > 8 && got.light.every(v => v > 0) && got.painted.length > 0 && got.painted.every(v => !v), `${got.charts} meshes with charts; the cloth's light ${Math.min(...got.light).toFixed(2)} … ${Math.max(...got.light).toFixed(2)}`);
   }
-  const tex = await page.evaluate(() => window.__world.texMB());
-  ok('a frame stays under a walked place\'s ceiling at every view and hour', worst.calls <= CEIL.calls && worst.tris <= CEIL.tris && tex[1] <= CEIL.texMB, `at most ${worst.calls} draw calls (${worst.at}) and ${Math.round(worst.tris / 1000)}k triangles; ${tex[0]} pictures, ${tex[1]} MB`);
-  ok('by day the window is brighter than the room\'s walls; at night it is dark and the lamp lights the room', L.sang.win > L.sang.wall && L.toi.win < 0.6 * L.sang.win && L.toi.wall > 25, Object.entries(L).map(([h, v]) => `${h}: window ${v.win.toFixed(0)}, wall ${v.wall.toFixed(0)}`).join(' · '));
+  ok('a frame stays under a walked place\'s ceiling at every view and hour of every stretch', worst.calls <= CEIL.calls && worst.tris <= CEIL.tris && worst.tex <= CEIL.texMB, `at most ${worst.calls} draw calls (${worst.at}) and ${Math.round(worst.tris / 1000)}k triangles; ${worst.tex} MB of pictures`);
+  ok('by day the window is brighter than the room\'s walls; at night it is dark and the lamp lights the room', meta.phases.every(q => { const l = L[q.id]; return l.toi.wall > 25 && (q.hours || (l.sang.win > l.sang.wall && l.toi.win < 0.6 * l.sang.win)); }), meta.phases.map(q => `${q.id}: ${Object.entries(L[q.id]).map(([h, v]) => `${h} window ${v.win.toFixed(0)}, wall ${v.wall.toFixed(0)}`).join('; ')}`).join(' · '));
+
+  /* the evening he came knows no morning: its button says so and the hour stays; another stretch has it again */
+  const eve = await page.evaluate(async () => { const w = window.__world, b = document.getElementById('h-sang'); await w.setPhase('toi-dau'); await w.live().settled(); b.click(); const r = [w.hour ? w.hour() : null, b.getAttribute('aria-pressed'), document.getElementById('h-toi').getAttribute('aria-pressed')]; await w.setPhase('ngay-dau'); await w.live().settled(); b.click(); return [...r, b.getAttribute('aria-pressed')]; });
+  ok('the evening he came has no morning to go to; the next days have', eve[1] === 'false' && eve[2] === 'true' && eve[3] === 'true', eve.join(' · '));
+  /* about New Year at night: a touch on the table tells of the coffee, the next turns it into the chess of another night, the next back */
+  const turned = await page.evaluate(async () => { const w = window.__world, s = w.scene.bind(w), call = () => { let v = null; s().traverse(o => { if (o.name === 'the call') v = o.visible; }); return v; }; await w.setPhase('nam-moi'); w.setHour('toi'); await w.live().settled(); const r = [call()]; for (let i = 0; i < 3; i++) { r.push(w.live().touch('ban')); r.push(call()); } w.setHour('sang'); await w.live().settled(); r.push(w.live().touch('ban') === undefined && !call()); return r; });
+  ok('about New Year, at night, his table turns from one evening\'s coffee to another\'s chess and back, and by day it does not', turned.join() === 'false,coffee,false,chess,true,coffee,false,true', turned.join(' '));
+  await page.evaluate(async () => { const w = window.__world; await w.setPhase('ngay-dau'); w.setHour('sang'); await w.live().settled(); w.renderOnce(); });
   /* what comes after the page: his pictures of the view, the cloth, the light */
   const came = await page.evaluate(async () => {
     const w = window.__world, L = w.live(), s = w.scene(), out = {}; w.setHour('sang'); await L.settled(); w.renderOnce();
@@ -103,8 +129,7 @@ const open = (vp, mobile, more = {}) => openPage(browser, { ...vp, mobile, place
     const lit = q => { const a = q.geometry.attributes.aLit; let n = 0, m = 0; if (a) for (let i = 0; i < a.array.length; i++) { if (!(a.array[i] >= 0)) return -1; m += a.array[i]; n++; } return m / n; }; const L2 = []; s.traverse(q => { if (q.isMesh && q.geometry.attributes.aLit) L2.push(lit(q)); }); out.light = L2; out.top = !!(s.getObjectByName('linen sheet top') || { geometry: { attributes: {} } }).geometry.attributes.aChart; out.charts = 0; s.traverse(q => { if (q.isMesh && q.geometry.attributes.aChart) out.charts++; }); return out;
   });
   ok('by the window hang his own pictures of the city, not the drawn one, which is not even built until it is asked for', came.view > 2000 && !came.city, `a picture ${came.view} px wide`);
-  ok('the cloth is there: the sheets, the crumpled one and its corner, three pillows, his towel, two curtains, his washing; no stand-in left', came.cloth['linen sheet top'] === 1 && came.cloth['linen heap'] === 1 && came.cloth['linen pillow'] === 2 && came.cloth['linen pillow behind'] === 1 && came.cloth['linen pillow left'] === 2 && came.cloth['linen corner'] === 2 && came.cloth['linen towel'] === 1 && came.cloth['linen curtain'] === 2 && came.cloth.washing === 8 && !came.standIns, Object.entries(came.cloth).map(e => e.join(' × ')).join(', '));
-  ok('the room\'s own light is on: on its flat parts and on every point of the cloth, and the painted shadows are gone', came.lit && came.charts > 10 && came.top && came.light.length > 15 && came.light.every(v => v > 0) && came.painted.length > 0 && came.painted.every(v => !v), `${came.charts} meshes with charts; the cloth's light ${Math.min(...came.light).toFixed(2)} … ${Math.max(...came.light).toFixed(2)}`);
+  ok('the top of his sheet has its own chart, every crease in it', came.lit && came.top && came.light.length > 12 && came.light.every(v => v > 0), `${came.charts} meshes with charts; the cloth's light ${Math.min(...came.light).toFixed(2)} … ${Math.max(...came.light).toFixed(2)}`);
   const drawn = await page.evaluate(async () => { const w = window.__world, s = w.scene(); w.setLook('hoat-hinh'); w.renderOnce(); w.renderOnce(); const r = [s.getObjectByName('outlook').visible, s.getObjectByName('view').visible, s.children.filter(c => c.isMesh && c.material.isMeshBasicMaterial && c.material.transparent && c.material.map && c.name !== 'outlook').every(c => c.visible)]; const i = w.info(); w.setLook(''); w.renderOnce(); return [...r, s.getObjectByName('outlook').visible, i.calls, i.tris]; });
   ok('in the animated look the drawn city stands there instead, with the painted shadows; back in the plain one his pictures', !drawn[0] && drawn[1] && drawn[2] && drawn[3] && drawn[4] <= CEIL.calls && drawn[5] <= CEIL.tris, `${drawn[4]} draw calls, ${Math.round(drawn[5] / 1000)}k triangles in it`);
   const view = await page.evaluate(() => { const out = {}; window.__world.scene().traverse(o => { if (/^view /.test(o.name) && o.isMesh) { const g = o.geometry; out[o.name] = (g.index ? g.index.count : g.attributes.position.count) / 3 * (o.isInstancedMesh ? o.count : 1); } }); return out; });

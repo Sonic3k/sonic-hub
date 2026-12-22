@@ -1,6 +1,6 @@
-"""The studio's light, worked out once and for all: python3 export.mjs's room in, build/light.npz out (pack.py makes the page's file of it).
+"""The studio's light, worked out once and for all, one phase of his stay at a time (phases.js): export.mjs's room in, build/<phase>/light.npz out (pack.py makes the page's files of it).
 
-    node export.mjs (from sonic-hub-world: see there) · python3 bake.py [quick | bed | straight] · python3 pack.py
+    node export.mjs <phase> (from sonic-hub-world: see there) · python3 bake.py <phase> [quick | bed | straight] · python3 pack.py <phase>
     (bed: only the top of the fitted sheet once more, when nothing but its creases has changed; straight: what comes straight once more, when a lamp or what is outside has)
 
 For each lamp by itself, and for the window at each hour (what is outside it: ../../world/view-*.webp), how much light falls on every point of

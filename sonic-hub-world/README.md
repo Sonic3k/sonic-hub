@@ -154,8 +154,10 @@ A folder under `places/` with two files the build looks for, and whatever else i
 
 **`meta.js`** — data only (the build reads it in Node): `id` (the folder's name), `title`, `sub`, `kind`, `where`,
 `years { from, to, start }` (leave out for a place of one moment), `hours [{ id, from, label, name, say }]`, `intro`,
-`blurb`, `aria`, `plan` (its rooms as rectangles, drawn on its card), and `tz` for a place abroad: the hours its clocks
-stood from Vietnam's (Sonic Hub names moments on Vietnam's clock; `?at=` is then read on the place's own).
+`blurb`, `aria`, `plan` (its rooms as rectangles, drawn on its card), `tz` for a place abroad: the hours its clocks
+stood from Vietnam's (Sonic Hub names moments on Vietnam's clock; `?at=` is then read on the place's own), and `phases` for a place that
+looked otherwise from one stretch of days to the next: `[{ id, from, to, tick, label, name, say, hours?, why? }]`, days, oldest first, none left out
+between them (`tick`: the few letters on its button; `hours`: the only hours it knows, with `why` said when another is asked for).
 
 **`place.js`** — the default export:
 
@@ -169,10 +171,11 @@ export default {
   far, speed, tapRange,                      // optional: camera depth (m), walking pace (m/s), how far a tap may send him
   light: { sun, shadow, lamps, hours, outdoor? },  // see engine/light.js (an hour may bring its own sun: dir)
   tour: [{ p: [x, y, z], h, pitch, t, cut?, label? }, …],                   // optional
-  card(id, { year, hour, extra }) → { title, body } | null,                // what a bright dot opens
+  lightOf(phase) → light,                    // optional: the lights of one of its phases, where they are not `light`
+  card(id, { year, hour, phase, extra }) → { title, body } | null,         // what a bright dot opens
   notes: { title, body },                    // what is real and what is guessed — every place says so
   sayYear(year) → 'a few words',
-  build({ scene, shared, ctx, renderer }) → { setYear(y), setHour(id), touch(id), animate(dt, clock) },
+  build({ scene, shared, ctx, renderer, phase }) → { setYear(y), setHour(id), touch(id), animate(dt, clock) },
 };
 ```
 
@@ -181,6 +184,11 @@ it hands things back through `ctx`: `ctx.hot.push({ id, pos, r })` for a bright 
 for a shade that glows when the hour is lit, `ctx.spots` for places where something changes with the year.
 
 Coordinates: metres; x east, z south, y up. A heading is in degrees clockwise from north.
+
+**A place in phases** (`meta.phases`) is built for one of them at a time, and built anew, in a fade, when another is wanted: `build` is told which, everything else of it is the
+same code (`avida-cebu-t2`: `phases.js` has where each thing stood in each). On its own page a button for each stands where other places have their years; the one he left it
+in is remembered; `?at=<day>` opens the one that day is in. Entered from a world, the world's day says which (`engine/world/foot.js`), and the world's clock goes to an hour the phase knows. Give the atlas the same
+stretches as the place's `times`, so that a day of each can be picked there.
 
 **A place measured after it was drawn.** `new Builder(shared, survey)` takes a survey — `{ y(y), z(z), rigid }`, two
 rising functions from the drawing's grid to the measured place — and puts everything laid down through it: furniture
@@ -895,21 +903,21 @@ Cebu IT Park as he walked it from 19 November 2020 (his pictures from the plane 
 His studio on the 23rd storey of Tower 2, from 19 November 2020 to 6 March 2021: a place entered from the Cebu world by
 Tower 2's lobby door, and a page of its own. It rests on his pictures inside it — the evening he came (19/11: from the
 corridor's mouth, and from the window end back towards the kitchenette and the door), 20 and 22/11 (the right wall, the
-window, the room by day from the bed's foot, the table and the right side), and the later ones of the table, the lamp
-and the window — and on his pictures and films out of the window. Nothing was measured in the flat: the
+window, the room by day from the bed's foot, the table and the right side), and the later ones of the table, the bed, the lamp
+and the window — and on his pictures and films out of the window. It stands in four phases, each with what the pictures of
+those days show: the evening he came, the first days, about New Year, the last weeks (`phases.js`: where what was moved about stood in each). Nothing was measured in the flat: the
 room's 3.07 m by 5.38 m, its 2.52 m ceiling, the corridor to the door and where every piece stands were measured from
 the pictures — nine cameras, their one lens and the room's planes solved together from the room's straight edges and three
 thousand points the pictures share, the kitchen counter's 0.86 m for the scale, then each thing in the pictures that have
 it — and checked by drawing the room from each of those cameras over the picture.
 `places/avida-cebu-t2/EVIDENCE.md` goes through it part by part. Built in `room.js` (the shell, the window, the lights)
 and `things.js` — the kitchenette (`kitchen.js`), the bed (`bed.js`), the furniture (`furniture.js`), what he worked with
-(`tech.js`) and what he left about (`life.js`) — all from `plan.js`, and all made of `shapes.js`: boxes with rounded edges,
+(`tech.js`, `tables.js`) and what he left about (`life.js`, `moments.js`: what only one phase has) — all from `plan.js`, and all made of `shapes.js`: boxes with rounded edges,
 soft things that swell and pinch, tubes bent along a path, turned and bevelled shapes, the soft dark where things meet the
 floor, normal maps for the weave and the quilting (`cloths.js`). Every thing in the room is
-in at least one of his pictures; things of different days stand there together (EVIDENCE.md says which picture holds
-which).
+in at least one of his pictures (EVIDENCE.md says which picture holds which); what no picture of a phase shows stands as in the first days.
 
-Five things come after the page is up, from `world/` (some 4 MB; the build copies it to `dist/world/avida-cebu-t2/`). Until
+Five things come after the page is up, from `world/` (some 4 MB for a phase; the build copies it to `dist/world/avida-cebu-t2/`). Until
 they are there — or if they never come — the room stands with plain stand-ins, the drawn city and the engine's own lamps:
 
 - **The cloth** (`cloth.bin`, `heap.webp`, `crease.webp`, `rumple.webp`, `seat.webp`; `linen.js`). The top sheet as he had thrown it back and the pillow behind it are rebuilt from three photographs of one
@@ -918,9 +926,9 @@ they are there — or if they never come — the room stands with plain stand-in
   sheet is drawn tight over the mattress.
   `data/cloth`: `python3 scenes.py [pillows sheet curtains washing]` (`cloth.c`, compiled by it: threads as distance
   constraints in many small steps, contact with the room and with itself), then
-  `python3 pack.py`. The creases on the fitted sheet and in the folding chair's seat are read off his photographs (`wrinkle.py`,
-  `seat.py`, which need them), the smallest folds of the pillows and the washing made up after their kind (`rumple.py`). By day nothing hangs on the rod (IMG_4537);
-  towards evening and at night black shorts, a teal T-shirt and two small things do (IMG_5050, IMG_5056).
+  `python3 pack.py`. The bed made up, as he found it the evening he came, and the two pillows of the last weeks are let fall by `made.py` (`python3 made.py stacks pair over`, `creases <photographs> <cams.json>`, `pack` →
+  `made.bin`, `made.webp`; fetched in those phases only). The creases on the fitted sheet and in the folding chair's seat are read off his photographs (`wrinkle.py`,
+  `seat.py`, which need them), the smallest folds of the pillows and the washing made up after their kind (`rumple.py`). The washing hangs there in the last weeks only (IMG_5007, IMG_5050, IMG_5056).
 - **The carrier bag's film** (`bag.webp`): its outline and its creases out of IMG_4538, laid by the same lines of sight on two sheets (`life.js`): `python3 data/bag/bag.py <folder with the photographs> <cams.json>`.
 - **The wardrobe's wood** (`wardrobe.webp`): its front and its side out of the first evening's pictures, each put straight by its camera, the handles and what
   stands before it left out, the light taken off, all laid on one another by the lines of the wood: `python3 data/wood/wardrobe.py <folder with the photographs>
@@ -930,14 +938,14 @@ they are there — or if they never come — the room stands with plain stand-in
   python3 data/view/view.py` (`cams.json`: the cameras). **These are his photographs, public with the repository and the page**, as is the one in
   `places/van-bao-507/photos.js`; they carry no camera data. In the animated look the city drawn from the map stands there
   instead (`view.js`), built only when it is asked for.
-- **The room's own light** (`light.json`, `light-<lamp>.webp`, `light-colour.webp`, `open.bin`; `lit.js`), in the plain look: what each lamp, and the
+- **The room's own light** (`<phase>/light.json`, `light-<lamp>.webp`, `light-colour.webp`, `open.bin`: a set for each phase; `lit.js`), in the plain look: what each lamp, and the
   window at each hour, gives to the flat parts of the room (its charts), to every point of the cloth and to a grid in the
   air for all the rest (`open.bin`: how much of what the grid says comes to each point of a chair or a cup), worked out beforehand by following rays from surface to surface. The page adds up the lamps that burn at the hour (`BURN`) and
   lays the sum on the materials; what is shiny mirrors the room, drawn once an hour from beside the table, and dark glass
   (`userData.glass`: the television, the laptop asleep) the window itself with his picture of the city in it, the laptop also its own keys. By day the camera takes the room
   darker where the window is large in its picture, and lighter where it is not in it at all, as his telephone did (`place.js`: `expose`). In `data/light`, after any change to what
-  stands in the room: `node build.mjs`, then from here `node places/avida-cebu-t2/data/light/export.mjs`, then there `python3 bake.py`
-  (`light.c`, compiled by it; some fifteen minutes on two cores; `bake.py quick` for a coarse look, `bake.py bed` when only the creases of the fitted sheet have changed, `bake.py straight` when only a lamp's or the window's own light has: two minutes) and `python3 pack.py` (`flat.json`: how the morning's light on the fitted sheet differs in the photographs from what was worked out, measured by `flat.py`), then `node build.mjs` again. A material says with
+  stands in the room: `node build.mjs`, then for each phase it changes from here `node places/avida-cebu-t2/data/light/export.mjs <phase>`, then there `python3 bake.py <phase>`
+  (`light.c`, compiled by it; some fifteen minutes a phase on two cores; `bake.py quick` for a coarse look, `bake.py bed` when only the creases of the fitted sheet have changed, `bake.py straight` when only a lamp's or the window's own light has: two minutes) and `python3 pack.py <phase>` (of `ngay-dau` it also writes `heap.webp`; `flat.json`: how the morning's light on the fitted sheet differs in the photographs from what was worked out, measured by `flat.py`), then `node build.mjs` again. A material says with
   `userData.shine` how much it mirrors beside smooth plastic (`night`: at night, else no more than plastic does), with `dull` how rough it is to one who stands before it (paint: along a wall one sees the
   window lie in it), with `low` that what it mirrors is drawn out towards one (a floor), with `thin` that light comes through it from behind as from before (the bag's film, the bottle); `userData.noBake` keeps it out of the light's way. A mesh with
   `userData.near` is a skin over a flat part and has that part's light (the wardrobe's warped door). The animated look keeps
@@ -953,7 +961,8 @@ they are there — or if they never come — the room stands with plain stand-in
 - **The contract of a place entered from a world** (`checks.mjs`): the world's three hours (sang 7:45, chiều 17:30, tối
   19:30) and its sun turned by the window's bearing, `views.cua` just inside the door, the dot `ra-ngoai` on it,
   nothing made when the module is read, and the same picture when it is built again after its scene was disposed of. What
-  `build` returns has `settled()`: when everything the hour shown needs has come (the checks wait for it).
+  `build` returns has `settled()`: when everything the hour shown needs has come (the checks wait for it). About New Year, at night, a touch on
+  the table (`touch`) tells of one evening's coffee, the next turns it into another night's chess.
 - **Guessed**: which flat of the face is his; the bathroom (in no picture: its door is drawn shut on the corridor's left
   wall, nothing behind it); the small things where the pictures are not sharp; the colours of the city outside, its
   roofs and its yards' trees.
