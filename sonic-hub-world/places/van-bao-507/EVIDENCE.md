@@ -106,6 +106,8 @@ changed; where the silver refrigerator stood before 2012; a thing the pictures o
 - 1–37 s: the gallery from 507's gate north. Width 1.96 from the wall of the flats to the outer edge; pillars at z −3.1,
   −6.1, −9.25, −13.4; flat 506's door at −4.3…−3.4, its two louvred openings beside. The bars of evening sun on the wall
   end 1.2 and 1.95 m up, as the light worked out for 18:11 has them.
+- At its north end a parapet, and left of it the way into the north wing's gallery, which goes off east into the dark (48–58 s);
+  its far end is not seen.
 - The balustrade of ten slots (z −6.05…−3.41): its outer face is one picture put together out of twelve frames (94–102 s).
 - The stair: two flights a storey, thirteen or fourteen low steps with treads of 0.38 and 0.35 and a strip of cement for a
   bicycle in the middle; the landing at the south end, open to the sky, 1.62 below the floor. The writing desk of light pine left
@@ -156,6 +158,7 @@ the camera, the two bulbs that light the yard and the lane's bend at night (no p
   lays it beside the shapes). Where it and Street View differ, it was followed: it is the nearer in time.
 - The same spot on 23 January 2012 (`IMG_7994`–`7996`): the front of house 51 is laid straight out of the second of them.
 - The boards of the shops say what kind of shop it is; names, telephone numbers and advertisements are left out.
+- **What goes by** (five motorbikes, a bicycle with flowers) is nobody in particular; how many and when is made up.
 - The seven-storey house at the end of lane 49 in Street View does not stand in the film (249–251 s look straight over its
   place), so it is not built.
 

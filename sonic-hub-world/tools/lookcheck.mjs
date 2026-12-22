@@ -36,8 +36,10 @@ const out = await page.evaluate(async () => {
 
   const hours = [...$('hours').children].map(b => b.id.slice(2)), looks = [...$('looks').children].map(b => b.id.slice(2)).filter(id => id !== 'plain');
   const rows = [], bad = [];
+  // a place may fetch what it wears and its hour's light (engine/glow.js): it says when they are there
+  const come = async () => { const L = H.live && H.live(); if (!L) return; if (L.settled) await L.settled(); else if (L.loaded) await L.loaded; };
   for (const look of looks) for (const hour of hours) {
-    H.setHour(hour); H.setLook('');
+    H.setHour(hour); H.setLook(''); await come();
     const own = mats(), plain = grab();
     H.setLook(look);
     const built = H.info().programs, drawn = grab(), after = mats(), late = H.info().programs - built;

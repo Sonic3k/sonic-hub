@@ -8,7 +8,7 @@ let bad = 0;
 for (const id of places) {
   // a world (engine/world) has no tour on foot and one way of being drawn: its own checks are all it has. A folder places/<id>/world
   // alone does not make one (507 keeps its shapes and its light there); avida-cebu-t2, let off until now for having one, still is:
-  // its look check names two things to mend first (a stand-in left on one mesh, three programs built late)
+  // tools/lookcheck.mjs names what to mend there first (its drawn look is much brighter than its plain one)
   const world = (await import(`../places/${id}/meta.js`)).default.engine === 'world' || id === 'avida-cebu-t2';
   for (const script of world ? [`places/${id}/checks.mjs`] : ['tools/tourcheck.mjs', 'tools/lookcheck.mjs', `places/${id}/checks.mjs`]) {
     if (!fs.existsSync(script)) continue;

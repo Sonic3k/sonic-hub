@@ -1,0 +1,36 @@
+# How flat 507 and the estate at 32 Vạn Bảo were made
+
+The files in `../world/` and in `../../ha-noi/world/` come out of these scripts. They read the two films of 9 June 2013, the
+photographs named in `../EVIDENCE.md` and textures cut out of them from a working folder (`/home/claude/vb` in every path here)
+that is **not** in the repository, nor are the map and street pictures that were only measured with. They are kept so that a
+later change starts from the same numbers, in the same order.
+
+| Folder | What it does |
+|---|---|
+| `sfm/` | the films: frames, where the camera stood in each (COLMAP through `pycolmap`), each piece laid into the flat's axes by its walls, tiles and doors, fronts and yard taken out of the frames laid straight |
+| `geo/` | the street: four street panoramas and the photographs of 2010–2012 tied to the block's own corners (`svfit.py`, `p3833.py`, `p5673.py`, `row10*.py`) |
+| `make/` | the shapes, the pictures they wear, the light, the files of the site |
+| `rt/` | the light itself: `glow.c` follows paths through the triangles (sun, sky, lamps), `glow.py` calls it from numpy |
+
+**The shapes** (`make/`, over `kit.py`): the flat is `flatall.py` → `shell`, `living`, `kitchen`, `bedrooms`, `outside` (its
+balconies), `house` and `things` (furniture and small things); a set's year is the argument (`2008`, `2009`, `2012`, `2013`).
+The block, its galleries and its stair are `block32.py`; the yard and the neighbours `quarter.py`; the front of the block
+`eastside.py`, the street `streetside.py`, `shops.py`, `lane34.py`, `vanbao.py`; what goes by on it `xe.py`. Materials:
+`mats.py`; pictures: `tex.py`, `qtex.py`, `row10.py`, `wall51.py`, `boards.py` and others that write into `make/tex/`.
+
+**The light**: `light.py` (the three hours), `glowpack.py` (packs a set, bakes it, writes `.glow` and `.webp`; the format is told in
+`engine/glow.js`).
+
+```
+gcc -O3 -march=native -ffast-math -fopenmp -shared -fPIC glow.c -o libglow.so -L$E -l:libembree4….so.4 -Wl,-rpath,$E -lm   # E: embreex.libs of pip's embreex; Embree 4's headers in rt/include
+pip install embreex pyoidn mapbox_earcut opencv-python numpy
+python3 bake_flat.py 2013 chieu,toi,sang 80 out/world      # a set of the flat: about 25 min on two cores
+python3 bake_desk.py chieu,toi,sang 64 out/world           # the machine of 2005, laid over the set of 2008
+python3 bake_out.py far chieu,toi,sang 48 out/hn           # the estate: far, fifth, lower, home; over an hour for far
+python3 bake_xe.py chieu,toi,sang 64 out/xe                # what goes by on the street
+python3 ship.py; python3 solids_js.py; python3 ship_hn.py  # into the two places' world/, and what stops the walker
+```
+
+One bake at a time: each wants a few gigabytes. **To look before baking**: `seey.py` (the flat in a year), `seefl.py` and
+`seest.py` (gallery, stair), `seeout.py` (outside), `phsee.py` and `qsee.py` (from the very spot of a photograph or a frame,
+to lay beside it).

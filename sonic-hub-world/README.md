@@ -776,9 +776,12 @@ The housing estate at 32 Vạn Bảo as it stood in June 2013: a world on foot (
 tiles), in **flat 507's own axes**, so that the flat is its inside without a change of numbers. EVIDENCE.md of `van-bao-507`
 covers it too.
 
-- **Four sets** (`round.js`), fetched only where they are seen: `fifth` (the fifth floor's gallery, hall and upper flight) and
-  `far` (the block's outside, the yard, the neighbours, the skyline) first, then `home` (507's balconies from outside) and
-  `lower` (floors 4 to 1). The flat's page asks for the first two only. In the world the flat borrows them (`around()`).
+- **Five sets** (`round.js`), fetched only where they are seen: `fifth` (the fifth floor's gallery, hall and upper flight) and
+  `far` (the block's outside, the yard, the neighbours, the skyline) first, then `home` (507's balconies from outside),
+  `lower` (floors 4 to 1) and last `xe`. The flat's page does without `home` and `lower`. In the world the flat borrows what
+  is there (`around()`).
+- **What goes by**: `xe` holds motorbikes with their riders and a bicycle, each a part of kind `ride` with its pace and its lane;
+  `drive()` sends them along the street, round whoever stands in it; by night their lamps are lit.
 - **Walking** (`walk.js`): rectangles and outlines for the ground, `floor(x, z, y)` over the storeys and the flights; what the
   walker cannot pass is `solids.js` (written with the shapes) and the yard's own list.
 - **The door**: `inside[].gate` in the atlas is the strip before 507's gate; walked at, or its dot touched, the page fades and
