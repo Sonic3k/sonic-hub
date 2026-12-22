@@ -1708,7 +1708,7 @@ if (process.env.PART === 'foot') {     // (PART=foot with ROUTES=none: the telep
         ray.set(new Th.Vector3(f.x, f.y, f.z), new Th.Vector3(0, -1, 0)); ray.far = 3;
         const hit = ray.intersectObjects(solid, true).find(h => shown(h.object) && !h.object.isSprite && !h.object.isInstancedMesh);
         out.now.push({ y, place: p.id, spot: sp.id, mode: W.mode(), here: W.atlas().here, walk: !!f && f.walk, inArea: !!(w && f && T.inArea(w.area, f.x, f.z)), ground: hit ? +(hit.point.y - f.feet).toFixed(3) : null,
-          car: car.visible, carDist: car.visible ? +Math.hypot(car.position.x - f.x, car.position.z - f.z).toFixed(2) : null, spotCar: !!sp.car });
+          car: car.visible, placeCar: p.spots.some(q => q.car), carDist: car.visible ? +Math.hypot(car.position.x - f.x, car.position.z - f.z).toFixed(2) : null, spotCar: !!sp.car });
       }
     }
     // the room of 2015: its door at the hotel is there in 2015, in and out again at the same spot; in 2019 it is not there
@@ -1733,7 +1733,7 @@ if (process.env.PART === 'foot') {     // (PART=foot with ROUTES=none: the telep
     `${A.tabs.join(' · ')}; rows: ${A.rows.map(r => `${r.name}${r.badge ? ' [' + r.badge + ']' : ''} (${r.buttons.join(', ') || '—'})`).join(' · ')}`);
   ok('atlas · never shut in: from the cabin, on foot, inside each scene and on foot in 2015 the one button opens the panel and it offers a way on', A.ways.length === 6 && A.ways.every(w => w.button && w.open && w.ways > 0 && w.years >= 2),
     A.ways.map(w => `${w.name}: ${w.open ? 'open' : 'SHUT'}, ${w.ways} ways, ${w.years} years`).join(' · '));
-  const nowBad = A.now.filter(n => !(n.mode === 'foot' && n.walk && n.inArea && n.ground !== null && Math.abs(n.ground) < 0.08 && (n.y === 2015 ? !n.car : n.car && (!n.spotCar || (n.carDist > 2.5 && n.carDist < 8)))));
+  const nowBad = A.now.filter(n => !(n.mode === 'foot' && n.walk && n.inArea && n.ground !== null && Math.abs(n.ground) < 0.08 && (n.y === 2015 || !n.placeCar ? !n.car : /* (A2: a place with no stall of his — the FPT office, walked to — has none beside him in any year) */ n.car && (!n.spotCar || (n.carDist > 2.5 && n.carDist < 8)))));
   ok('atlas · Tới ngay to every spot of every built place: on foot, on the ground, inside the walk area; the car beside him in a year with a car, none in 2015', A.now.length >= 16 && nowBad.length === 0,
     (nowBad.length ? 'NOT: ' + nowBad.map(n => `${n.y} ${n.place}/${n.spot} (${n.mode}, walk ${n.walk}, in area ${n.inArea}, ground ${n.ground}, car ${n.car} ${n.carDist ?? ''})`).join('; ') + ' · ' : '') + `${A.now.length} arrivals; car ${A.now.filter(n => n.y === 2019 && n.spotCar).map(n => n.carDist + ' m').join(', ')} off`);
   ok('atlas · the room of 2015: its door at the hotel is there in 2015 — in, and out again where it lets out; in 2019 it is not there', A.door.open15 && A.door.inn && A.door.id === 'esa-el-segundo-2015' && A.door.year === 2015 && Math.hypot(A.door.back[0] - A.door.out[0], A.door.back[1] - A.door.out[1]) < 0.3 && !A.door.open19 && !A.door.in19,
@@ -1831,7 +1831,7 @@ if (process.env.PART === 'foot') {     // (PART=foot with ROUTES=none: the telep
   });
   const y15 = await page.evaluate(look), back15 = AH.whenOf(y15.at, -14);
   ok('moment · "Tới lúc đó": on 17/8/2015, the address says so, he stands on foot at the hotel (no car is his then), no route offered, "Lúc này chưa có xe: đi bộ"',
-    jumped && y15.when === '2015-08-17' && back15 && back15.when === '2015-08-17' && y15.mode === 'foot' && !y15.carShown && !y15.car && y15.here === 'extended-stay' && Object.values(y15.routes).every(r => !r.length) && y15.waysSaid.join() === 'Lúc này chưa có xe: đi bộ' && y15.ways.map(w => w.kind).join() === 'foot' && y15.title === 'South Bay · 8/2015',
+    jumped && y15.when === '2015-08-17' && back15 && back15.when === '2015-08-17' && y15.mode === 'foot' && !y15.carShown && !y15.car && y15.here === 'extended-stay' && Object.values(y15.routes).every(r => !r.length) && y15.waysSaid.join() === 'Lúc này chưa có xe: đi bộ' && y15.ways.map(w => w.kind).sort().join() === 'foot,scooter' /* (A2: the scooter is a way of going, there in every year of the region: the atlas's row) */ && y15.title === 'South Bay · 8/2015',
     `${y15.when}; address ${y15.at} (his day ${back15 && back15.when}); ${y15.mode}, car ${y15.carShown ? 'SHOWN' : 'none'}; ${y15.waysSaid.join(' / ')}`);
   // setYear's rule
   const sy = await page.evaluate(async () => {

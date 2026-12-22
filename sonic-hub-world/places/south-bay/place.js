@@ -106,6 +106,7 @@ export default {
     /* pieces of the streets' walks where a spot of the atlas stands (the walk's band as the tiles lay it, measured there):
        by the parking structure on Nash St (on foot in 2015), and at the two kerbs by home where he parked */
     walkOnly('walk-nash', 'N Nash St', [[701.6, -800.0, 702.7, -780.0]]),
+    walkOnly('walk-parkview', 'Parkview Dr N', [[891.5, -485.0, 892.9, -465.0]]),   // (A2: before the FPT office; its walk x 891.3…893.1 on the tiles)
     walkOnly('walk-spencer', 'Spencer St', [[3364.0, 8623.1, 3388.0, 8624.4]]),
     walkOnly('walk-emerald', 'Emerald St', [[3281.0, 9007.85, 3305.0, 9009.15]]),
   ],
