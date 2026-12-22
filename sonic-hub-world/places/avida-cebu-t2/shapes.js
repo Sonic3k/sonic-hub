@@ -117,9 +117,39 @@ export function soft(b, mat, x0, y0, z0, x1, y1, z1, o = {}) {
     p.setXYZ(i, x, y, z);
   }
   g.computeVertexNormals();
-  if (o.uv) planarUV(g, o.uv[0], o.uv[1], o.grain, o.uvOff); else planarUV(g, w, d, o.grain);
+  if (o.atlas) { const uv = new Float32Array(p.count * 2); for (let i = 0; i < p.count; i++) { uv[i * 2] = clamp(p.getX(i) / w + 0.5, 0, 1); uv[i * 2 + 1] = clamp(0.5 - p.getZ(i) / d, 0, 1); } g.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); atlasUV(g, o.atlas); }   // (a print stretched over it, seen from above)
+  else if (o.uv) planarUV(g, o.uv[0], o.uv[1], o.grain, o.uvOff); else planarUV(g, w, d, o.grain);
   put(g, (x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2, o);
   if (o.solid && !b.noSolid) b.solid(x0, y0, z0, x1, y1, z1);
+  return add(b, mat, g, o);
+}
+
+/** a six-sided solid by its corners: four of the top [[x, y, z] ×4, going round], four of the bottom under them */
+export function hexa(b, mat, T, B, o = {}) {
+  const P = [], quad = (p, q, r, s) => P.push(...p, ...q, ...r, ...p, ...r, ...s);
+  quad(T[0], T[1], T[2], T[3]); quad(B[3], B[2], B[1], B[0]);
+  for (let i = 0; i < 4; i++) { const j = (i + 1) % 4; quad(T[j], T[i], B[i], B[j]); }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.computeVertexNormals();
+  if (o.uv) planarUV(g, o.uv[0], o.uv[1], o.grain); else g.setAttribute('uv', new THREE.Float32BufferAttribute(new Float32Array(P.length / 3 * 2), 2));
+  return add(b, mat, g, o);
+}
+
+/** a bent sheet with a thickness: fn(s, t) → [x, y, z] its middle, for s, t in 0…1; `th` thick (a number or (s, t) → m),
+ *  its rim closed and rounded a little; nu × nv cells */
+export function shell(b, mat, fn, th, nu, nv, o = {}) {
+  const V = (s, t) => new THREE.Vector3(...fn(s, t)), e = 1e-3, nrm = (s, t) => { const a = V(Math.min(1, s + e), t).sub(V(Math.max(0, s - e), t)), c = V(s, Math.min(1, t + e)).sub(V(s, Math.max(0, t - e))); return a.cross(c).normalize(); };
+  const rim = (s, t) => { const d = Math.min(s, 1 - s, t, 1 - t), k = Math.min(1, d / (o.rim ?? 0.05)); return Math.sqrt(1 - (1 - k) * (1 - k)); };
+  const pos = [], idx = [], W = nu + 1, N = W * (nv + 1);
+  for (const side of [1, -1]) for (let j = 0; j <= nv; j++) for (let i = 0; i <= nu; i++) {
+    const sp = q => 0.5 - 0.5 * Math.cos(Math.PI * q) * (o.even ? 0 : 1) + (o.even ? q - 0.5 : 0), s = sp(i / nu), t = sp(j / nv), h = (typeof th === 'function' ? th(s, t) : th) / 2 * (0.12 + 0.88 * rim(s, t)), p = V(s, t).addScaledVector(nrm(s, t), side * h);
+    pos.push(p.x, p.y, p.z);
+  }
+  const q = (a, c, d, f) => idx.push(a, c, d, a, d, f);
+  for (let j = 0; j < nv; j++) for (let i = 0; i < nu; i++) { const a = j * W + i; q(a, a + 1, a + W + 1, a + W); q(N + a, N + a + W, N + a + W + 1, N + a + 1); }
+  for (let i = 0; i < nu; i++) { q(i + 1, i, N + i, N + i + 1); const a = nv * W + i; q(a, a + 1, N + a + 1, N + a); }
+  for (let j = 0; j < nv; j++) { const a = j * W; q(a, a + W, N + a + W, N + a); const c = a + nu; q(c + W, c, N + c, N + c + W); }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals();
+  planarUV(g, o.uv ? o.uv[0] : 1, o.uv ? o.uv[1] : 1, o.grain);
   return add(b, mat, g, o);
 }
 
@@ -157,6 +187,23 @@ export function tube(b, mat, pts, r, o = {}) {
   return add(b, mat, g, o);
 }
 
+/** a flat ribbon `w` wide along a smooth curve through points; its width lies across the curve, square to `up` there
+ *  (a vector, or one for each point) */
+export function ribbon(b, mat, pts, w, up = [0, 1, 0], o = {}) {
+  const c = new THREE.CatmullRomCurve3(pts.map(p => new THREE.Vector3(...p)), false, 'centripetal'), n = o.seg ?? clamp(Math.ceil(c.getLength() / (o.step ?? 0.015)), 4, 120), per = Array.isArray(up[0]);
+  const P = [], uv = [], idx = [], t = new THREE.Vector3(), q = new THREE.Vector3(), u = new THREE.Vector3(), th = o.th ?? 0.0022;
+  for (let i = 0; i <= n; i++) {
+    const f = i / n, k = f * (pts.length - 1), a = Math.min(pts.length - 2, Math.floor(k)); c.getPoint(f, q); c.getTangent(f, t);
+    if (per) u.set(...up[a]).lerp(new THREE.Vector3(...up[a + 1]), k - a); else u.set(...up);
+    const s = t.clone().cross(u).normalize().multiplyScalar(w / 2), m = s.clone().cross(t).normalize().multiplyScalar(th / 2);
+    for (const [sx, sm] of [[-1, 1], [1, 1], [1, -1], [-1, -1]]) { P.push(q.x + s.x * sx + m.x * sm, q.y + s.y * sx + m.y * sm, q.z + s.z * sx + m.z * sm); uv.push((sx + 1) / 2, f); }
+  }
+  for (let i = 0; i < n; i++) for (let j = 0; j < 4; j++) { const a = i * 4 + j, d = i * 4 + (j + 1) % 4; idx.push(a, d, a + 4, d, d + 4, a + 4); }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(idx);
+  const f2 = g.toNonIndexed(); f2.computeVertexNormals(); g.dispose();
+  return add(b, mat, f2, o);
+}
+
 /** a turned thing: a profile [[radius, height], …] spun about the upright through (x, y, z); o.sx/o.sz to squash it,
  *  o.arc [from, length] degrees for a part of a turn (a curved panel), o.rx/o.rz/o.ry to lay it down */
 export function lathe(b, mat, prof, x, y, z, o = {}) {
@@ -182,13 +229,15 @@ export function slab(b, mat, pts, y0, y1, o = {}) {
 }
 
 /** an upright shape (points [a, y]) cut from a board: axis 'z' — its face looks along z, a along x, the board from
- *  z = c0 to c1; axis 'x' — its face looks along x, a along z, from x = c0 to c1; bevelled by o.bevel */
+ *  z = c0 to c1; axis 'x' — its face looks along x, a along z, from x = c0 to c1; bevelled by o.bevel; o.lean: how far it moves along
+ *  z for every metre up */
 export function plate(b, mat, pts, axis, c0, c1, o = {}) {
   const sh = new THREE.Shape(pts.map(([a, y]) => new THREE.Vector2(a, y)));
   for (const hole of o.holes || []) sh.holes.push(new THREE.Path(hole.map(([a, y]) => new THREE.Vector2(a, y))));
   const bv = Math.min(o.bevel ?? 0, (c1 - c0) / 2 - 1e-4);
   const g = new THREE.ExtrudeGeometry(sh, { depth: Math.max(1e-4, c1 - c0 - 2 * bv), bevelEnabled: bv > 0, bevelThickness: bv, bevelSize: bv, bevelOffset: -bv, bevelSegments: o.bseg ?? 2, curveSegments: o.curve ?? 16 });
   if (axis === 'x') { g.translate(0, 0, -c1 + bv); g.rotateY(-Math.PI / 2); } else g.translate(0, 0, c0 + bv);
+  if (o.lean) { const p = g.attributes.position; for (let i = 0; i < p.count; i++) p.setZ(i, p.getZ(i) + o.lean * p.getY(i)); }
   if (o.uv) planarUV(g, o.uv[0], o.uv[1], o.grain);
   return add(b, mat, g, o);
 }
@@ -250,16 +299,24 @@ export function perlin(seed) {
   };
 }
 
-/** a normal map from a height drawn on a canvas (white high, black low): its slopes, `k` steep */
-export function normalTex(size, drawHeight, k = 2, o = {}) {
-  const c = document.createElement('canvas'); c.width = c.height = size;
-  const g = c.getContext('2d'); g.fillStyle = '#808080'; g.fillRect(0, 0, size, size); drawHeight(g, size, size);
-  const H = g.getImageData(0, 0, size, size).data, out = g.createImageData(size, size), h = (x, y) => H[(((y + size) % size) * size + ((x + size) % size)) * 4] / 255;
-  for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) {
-    const dx = (h(x + 1, y) - h(x - 1, y)) * k, dy = (h(x, y + 1) - h(x, y - 1)) * k, L = Math.hypot(dx, dy, 1), i = (y * size + x) * 4;
-    out.data[i] = (-dx / L * 0.5 + 0.5) * 255; out.data[i + 1] = (dy / L * 0.5 + 0.5) * 255; out.data[i + 2] = (1 / L * 0.5 + 0.5) * 255; out.data[i + 3] = 255;
+/** a normal map from a height drawn on a canvas (white high, black low): its slopes, `k` steep. `h` when it is not square: then it
+ *  repeats along x only; o.blur softens the height first (pixels) */
+export function normalTex(w, drawHeight, k = 2, o = {}) {
+  const h = o.h ?? w, wrap = o.h === undefined, c = document.createElement('canvas'); c.width = w; c.height = h;
+  const g = c.getContext('2d', { willReadFrequently: true }); g.fillStyle = '#808080'; g.fillRect(0, 0, w, h); drawHeight(g, w, h);
+  const px = g.getImageData(0, 0, w, h).data; let H = new Float32Array(w * h), T = new Float32Array(w * h); for (let i = 0; i < w * h; i++) H[i] = px[i * 4] / 255;
+  const yy = wrap ? y => (y + h) % h : y => Math.max(0, Math.min(h - 1, y)), r = o.blur ? Math.max(1, Math.round(o.blur)) : 0;
+  for (let n = 0; n < (r ? 2 : 0); n++) {                                                  // (two running means each way: near enough a soft blur; done by hand, not every browser's canvas can)
+    const d = 2 * r + 1;
+    for (let y = 0; y < h; y++) { let s = 0; for (let x = -r; x <= r; x++) s += H[y * w + (x + w) % w]; for (let x = 0; x < w; x++) { T[y * w + x] = s / d; s += H[y * w + (x + r + 1) % w] - H[y * w + (x - r + w) % w]; } }
+    for (let x = 0; x < w; x++) { let s = 0; for (let y = -r; y <= r; y++) s += T[yy(y) * w + x]; for (let y = 0; y < h; y++) { H[y * w + x] = s / d; s += T[yy(y + r + 1) * w + x] - T[yy(y - r) * w + x]; } }
   }
-  return canvasTex(size, size, gg => gg.putImageData(out, 0, 0), { linear: true, ...o });
+  const out = g.createImageData(w, h);
+  for (let y = 0; y < h; y++) { const u = yy(y - 1) * w, d = yy(y + 1) * w, m = y * w; for (let x = 0; x < w; x++) {
+    const dx = (H[m + (x + 1) % w] - H[m + (x + w - 1) % w]) * k, dy = (H[d + x] - H[u + x]) * k, L = Math.sqrt(dx * dx + dy * dy + 1), i = (m + x) * 4;
+    out.data[i] = (-dx / L * 0.5 + 0.5) * 255; out.data[i + 1] = (dy / L * 0.5 + 0.5) * 255; out.data[i + 2] = (1 / L * 0.5 + 0.5) * 255; out.data[i + 3] = 255;
+  } }
+  return canvasTex(w, h, gg => gg.putImageData(out, 0, 0), { linear: true, ...o });
 }
 
 /** the soft dark under a thing standing on the floor (or along a wall's foot): a rectangle whose edges fade over
