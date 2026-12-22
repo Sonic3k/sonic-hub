@@ -251,6 +251,6 @@ export const NIGHTS = [
   { from: '2021-08-15', to: '2021-12-15', toi: { bulbs: [0, 1], blinds: [40, 0.18, 0] }, seen: 'the clip IMG_7921 (30/8/2021, 0:15): the small shade' },
   { from: '2021-12-15', to: '2022-01-23', chieu: { bulbs: [0, 1], level: { shade: 0.42, glow: 0.42, fill: 0.25, sky: 0.3 } }, seen: 'IMG_8697, 8698' },
   { from: '2022-03-13', to: '2022-03-26', toi: { bulbs: [1, 1], blinds: [8, 0.02, 0], level: { fill: 1.6, glow: 2.4, shade: 1.2 } }, seen: 'IMG_9528 (13/3/2022, 0:04): the table well lit from the room; the blinds as on the 26th' },
-  { from: '2022-03-26', to: '2022-03-31', toi: { bulbs: [1, 0], blinds: [8, 0.02, 0], level: { bowl: 0.13, fill: 0.42, sky: 0.46, at: [0.45, 0.35, 9.0] } }, seen: 'IMG_9770 (26/3/2022, 3:03): the bowl alone, the blinds shut' },
+  { from: '2022-03-26', to: '2022-03-31', toi: { bulbs: [1, 0], blinds: [8, 0.02, 0], level: { bowl: 0.13, fill: 0.6, sky: 0.5, at: [0.45, 0.35, 9.0] } }, seen: 'IMG_9770 (26/3/2022, 3:03): the bowl alone, the blinds shut' },
   { from: '2022-03-31', toi: { bulbs: [1, 1], blinds: [58, 0.29, 0], level: { bowl: 0.36, glow: 0.66, shade: 0.62, fill: 0.04, sky: 0.3 } }, seen: 'IMG_9884, 9885' },
 ];
