@@ -135,9 +135,10 @@ export default {
     settle(SET[year]);
     show();
     /* a camera carried from the bright balcony into the kitchen takes a moment to see: how open it is in each room, toward each wind, comes with the light */
-    const d = new THREE.Vector3(), was = { x: 1e9, z: 0 };
+    const d = new THREE.Vector3(), was = { x: 1e9, z: 0 }; let seenBy = null;
     function open_(dt, cam) {
-      const e = now && now.g.eyes && now.g.eyes[roomAt(cam.position.x, cam.position.z)]; if (!e) return; cam.getWorldDirection(d); const n = Math.hypot(d.x, d.z) || 1, x = d.x / n, z = d.z / n, w = [Math.max(0, -z) ** 2, Math.max(0, x) ** 2, Math.max(0, z) ** 2, Math.max(0, -x) ** 2], k = Math.exp(w.reduce((a, v, i) => a + v * Math.log(e[i]), 0));
+      const all = now && now.g.eyes, e = all && all[roomAt(cam.position.x, cam.position.z)]; if (!e) return; if (all !== seenBy) { seenBy = all; was.x = 1e9; }      // (another hour, another set: seen as it is at once)
+      cam.getWorldDirection(d); const n = Math.hypot(d.x, d.z) || 1, x = d.x / n, z = d.z / n, w = [Math.max(0, -z) ** 2, Math.max(0, x) ** 2, Math.max(0, z) ** 2, Math.max(0, -x) ** 2], k = Math.exp(w.reduce((a, v, i) => a + v * Math.log(e[i]), 0));
       const jump = Math.hypot(cam.position.x - was.x, cam.position.z - was.z) > 0.6; eye = jump ? k : eye * Math.pow(k / eye, 1 - Math.exp(-dt * 2.2)); was.x = cam.position.x; was.z = cam.position.z; renderer.toneMappingExposure = eye;
     }
     return {
@@ -147,7 +148,7 @@ export default {
       setYear(y) { year = y; if (!now || now.id === setOf(y)) show(); else seen = new Promise(r => setTimeout(r, 200)).then(() => (gone || year !== y ? null : show())); },
       setHour(id) { if (id === 'toi' !== tv) { tv = id === 'toi'; } if (id === hour && now) return; hour = id; show(); },
       /** a bright dot was touched; what comes back goes to the card as `extra` */
-      touch(id) { if (id === 'tv') { tv = !tv; for (const m of tvMat) m.emissive.set(tv ? '#ffffff' : '#000000'); return tv; } if (id === 'piano' && year >= PIANO_FROM) chord(); return undefined; },
+      touch(id) { if (id === 'tv') { tv = !tv; for (const m of tvMat) m.emissive.set(tv ? '#ffffff' : '#000000'); return tv; } if (id === 'piano' && SET[year] >= PIANO_FROM) chord(); return undefined; },
 
       animate(dt, clock, cam) {
         film(renderer, !scene.userData.look); R.tick(dt); if (!now) return; now.g.tick(dt); now.life.animate(dt, { fan1: 7, fan2: 5, fan3: 4 });

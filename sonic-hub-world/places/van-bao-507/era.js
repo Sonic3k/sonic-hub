@@ -22,8 +22,8 @@ export const YEARS = {
   2013: { pc: { key: 'hp', name: 'HP Pavilion', model: 'laptop', os: 'Windows 7', web: 'Chrome', ym: 'Yahoo! Messenger 11', used: '9/2008 – 2014' }, phone: 'b', tv: 'lcd' },
 };
 /** the set of rooms each year is shown in, what is laid over it that year, and what each set was drawn after */
-export const SET = { 2005: '2008', 2006: '2008', 2007: '2008', 2008: '2008', 2009: '2009', 2010: '2012', 2011: '2012', 2012: '2012', 2013: '2013' };
-export const OVER = { 2005: ['desk-2005'] };          // the machine he had before the Fujitsu (the set's own steps aside: a part of kind `only`, life.js)
+export const SET = Object.fromEntries(Object.keys(YEARS).map(y => [y, '2013']));      // (the sets of 2008, 2009 and 2012 are being made: data/make/)
+export const OVER = {};          // the machine he had before the Fujitsu (the set's own steps aside: a part of kind `only`, life.js)
 export const AFTER = { 2008: 'phóng sự 23/4/2008', 2009: 'ảnh Tết và tháng 9/2009', 2012: 'ảnh 22/9/2012', 2013: 'phim 9/6/2013' };
 /** the wallpaper the hub's desk records for 15 June of the year, and whether the screen here shows it or a stand-in */
 export const WALL = {

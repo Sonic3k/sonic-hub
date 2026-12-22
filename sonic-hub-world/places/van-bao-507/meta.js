@@ -16,9 +16,9 @@ export default {
     { id: 'toi', from: 19, label: 'Tối 21:00', name: 'Tối, 21:00', say: 'đèn bật, màn hình sáng', clock: [21, 0] },
     { id: 'sang', from: 5, label: 'Sáng 7:45', name: 'Sáng, 7:45', say: 'nắng sớm vào phía phố', clock: [7, 45] },
   ],
-  intro: 'Dựng lại từ hai video quay nhà tháng 6/2013 và ảnh chụp ở nhà từ 2008. Kéo thanh năm để xem đồ đạc từng thời; máy tính và điện thoại đổi đúng ngày tháng ghi ở mục Máy tính. Đi tới cửa là ra hành lang.',
+  intro: 'Dựng lại từ hai video quay nhà tháng 6/2013 và ảnh chụp ở nhà từ 2008. Máy tính và điện thoại đổi theo năm, đúng ngày tháng ghi ở mục Máy tính. Đi tới cửa là ra hành lang.',
   /* for the list of places */
-  blurb: 'Căn hộ tập thể tầng 5, cuối hành lang: phòng khách có bể cá và tượng Di Lặc, góc máy tính, phòng có đàn piano, bếp, lô gia. Đồ đạc, tivi, máy tính đổi theo năm; cửa nhà mở ra hành lang khu tập thể.',
+  blurb: 'Căn hộ tập thể tầng 5, cuối hành lang: phòng khách có bể cá và tượng Di Lặc, góc máy tính, phòng có đàn piano, bếp, lô gia. Máy tính, điện thoại đổi theo năm; cửa nhà mở ra hành lang khu tập thể.',
   aria: 'Căn 507 dựng 3D.',
   /* its rooms as rectangles on the ground (real metres; x east, z south), drawn as the plan on its card */
   plan: [ROOMS.living, ROOMS.lobby, ROOMS.niche, ROOMS.parents, ROOMS.kitchen, ROOMS.big, ROOMS.alcove, ROOMS.bath, ROOMS.loggia, ROOMS.westBalcony, ROOMS.cage],

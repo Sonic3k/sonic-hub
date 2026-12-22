@@ -163,7 +163,8 @@ function start(place) {
     if (!idle) { frames++; if (raw > 0.034) slow++; }
     if (frames >= 90) { if (slow > 55 && dpr > 1) { dpr = Math.max(1, dpr - 0.25); resize(); } frames = slow = 0; }
   }
-  ui.ready();
+  // a place that fetches its rooms (live.waiting, live.loaded) is entered once they stand; after three quarters of a minute in any case
+  if (live.waiting && live.loaded) { let up = false; const lift = () => { if (!up) { up = true; ui.ready(); } }; Promise.resolve(live.loaded).then(lift, lift); setTimeout(lift, 45000); } else ui.ready();
   requestAnimationFrame(frame);
 
   /* for the tools (tools/*.mjs) and for looking around from the console */
@@ -184,7 +185,7 @@ function start(place) {
     pose: () => nav.getPose(), pause: v => { paused = v; },
     scene: () => scene, camera: () => camera,                // for a tool that has to look inside (which part draws this pixel?)
     live: () => live,                                        // what the place handed back when it was built (a place's own checks ask it things)
-    step: dt => { nav.update(dt); animate(dt); }, touring: () => nav.touring, solids: () => shared.solids, tourKeys: place.tour || [],
+    step: dt => { nav.update(dt); animate(dt); onward(dt); }, touring: () => nav.touring, solids: () => shared.solids, tourKeys: place.tour || [],
     state: () => ({ ...ui.state }),
     /** triangles per top-level part of the scene (instances counted), for tools/stats.mjs */
     stats: () => { const out = {}; for (const c of scene.children) { let t = 0, n = 0; c.traverse(o => { if (o.isMesh && o.geometry) { const g = o.geometry; t += (g.index ? g.index.count : g.attributes.position.count) / 3 * (o.isInstancedMesh ? o.count : 1); n++; } }); if (!n) continue; const k = c.name || c.type; out[k] = [(out[k]?.[0] || 0) + Math.round(t), (out[k]?.[1] || 0) + n]; } return out; },

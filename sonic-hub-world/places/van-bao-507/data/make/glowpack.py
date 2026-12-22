@@ -1,6 +1,6 @@
 """From shapes (kit.py) and what they wear to the files a page reads (engine/glow.js): the shapes once, the light once an hour."""
 import sys, os, json, gzip, struct, time, numpy as np, cv2
-sys.path.insert(0, '/home/claude/vb/rt'); from glow import *
+sys.path.insert(0, '/home/claude/vb/rt2'); from glow import *
 from kit import lay
 RANGE = 16.                      # stops from the brightest light a page holds down to its foot: code = log2(1 + light / top * (2^RANGE - 1)) / RANGE
 def code(a, top): return np.log2(1 + np.clip(a / top, 0, 1) * (2 ** RANGE - 1)) / RANGE
@@ -92,6 +92,9 @@ class Place:
         lv = np.isin(np.array([n.split('#')[0] == 'leaves' for n in s.m['mats']])[s.m['M']], [True]); q = np.unique(s.m['T'][lv]) if lv.any() else np.zeros(0, int)
         if len(q) and len(q) % 4 == 0: V[q] = np.repeat(V[q].reshape(-1, 4, 3).mean(1), 4, 0)          # a spray of leaves is one leaf's thickness of light: evened over its four corners, half the noise and half the file
         print(f'  page {t1 - t:.0f} s, cleaned {t2 - t1:.0f} s, corners {time.time() - t2:.0f} s', flush=True); return im, V
+    def again(s, im, V, spp=128, vspp=96, depth=5, seed=2):
+        """a second look with what the first found (glow.c: glow_second): the same light, nearly free of grain"""
+        n, h = s.sc.second(np.maximum(im, 0), np.maximum(V, 0), s.tri, len(s.m['P']), len(s.m['T'])); print(f'  bright spots: {n} in {h} heaps', flush=True); return s.light(spp, vspp, depth, seed)
     def where(s):
         """the real spot, the facing and the material under each lit texel: (row, column), points, normals, names"""
         r, c = np.nonzero(s.tri >= 0); t = s.tri[r, c]; T = s.m['T'][t]; Q = s.LM[T]; best = None

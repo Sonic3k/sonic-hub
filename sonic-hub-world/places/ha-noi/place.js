@@ -25,7 +25,7 @@ function build({ scene, shared, ctx, renderer }) {
   const R = around({ hour: ctx.hour, names: ['fifth', 'far'], own: true }); scene.add(R.root);
   for (const s of solids()) shared.solids.push(s);
   for (const [id, [x, y, z, r]] of Object.entries(DOTS)) ctx.hot.push({ id, pos: [x, y, z], r });
-  let rest = false, eye = 1, asked = false, fetched = false, hour = ctx.hour, year = meta.years.start; const d = new THREE.Vector3(), was = new THREE.Vector3(1e6, 0, 0);
+  let rest = false, seenBy = null, eye = 1, asked = false, fetched = false, hour = ctx.hour, year = meta.years.start; const d = new THREE.Vector3(), was = new THREE.Vector3(1e6, 0, 0);
   R.ready('fifth', 'far').then(() => { rest = true; }, () => {});
   return {
     /** the page keeps its cover on until the first two sets stand (engine/world/app.js) */
@@ -41,7 +41,8 @@ function build({ scene, shared, ctx, renderer }) {
       // near 507's gate its rooms are fetched ahead, so that the door opens on them
       const near = Math.abs(p.y - 1.5) < 1 && p.z > -9 && p.x > -0.5 && p.x < 2; if (rest && near && !fetched) { fetched = true; flat.ahead({ hour, year }); } else if (!near && p.y < -1.5) fetched = false;
       cam.getWorldDirection(d); const k = openness(R.eyes, p, d); if (!k) return;
-      const jump = was.distanceToSquared(p) > 0.6; eye = jump ? k : eye * Math.pow(k / eye, 1 - Math.exp(-dt * 2.0)); was.copy(p); renderer.toneMappingExposure = eye;
+      const jump = was.distanceToSquared(p) > 0.6 || R.eyes !== seenBy; seenBy = R.eyes;                              // (put down elsewhere, or another hour's light: seen as it is at once)
+      eye = jump ? k : eye * Math.pow(k / eye, 1 - Math.exp(-dt * 2.0)); was.copy(p); renderer.toneMappingExposure = eye;
       const top = root(); if (top.userData.openSky) top.userData.openSky(skyFor(hour, eye));
     },
   };

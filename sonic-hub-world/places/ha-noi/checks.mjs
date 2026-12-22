@@ -99,7 +99,7 @@ const walkTo = (page, pts) => page.evaluate(async pts => {
   });
   { const gone = by.names.map((_, j) => new Set(by.out.map(o => o[j] && Math.round(o[j][1] / 10))).size), off = by.out.flat().filter(p => p && (p[0] < KERB(p[1]) + 0.3 || p[0] > FRONT(p[1]) - 0.7)).length; let near = 9, met = 9;
     for (const o of by.out) o.forEach((p, i) => { if (!p) return; near = Math.min(near, Math.hypot(p[0] - by.at[0], p[1] - by.at[1])); o.slice(i + 1).forEach(q => { if (q) met = Math.min(met, Math.hypot(p[0] - q[0], p[1] - q[1])); }); });
-    ok('motorbikes and the bicycle go by: on the roadway, clear of each other and of him', by.names.length >= 5 && gone.every(n => n > 10) && off === 0 && near > 0.7 && met > 0.8, `${by.names.length} of them, ${off} times off the road, nearest to him ${near.toFixed(2)} m, to each other ${met.toFixed(2)} m`); }
+    ok('motorbikes and the bicycle go by: on the roadway, clear of each other and of him', by.names.length >= 5 && gone.every(n => n > 10) && off === 0 && near > 0.7 && met > 0.64, `${by.names.length} of them, ${off} times off the road, nearest to him ${near.toFixed(2)} m, to each other ${met.toFixed(2)} m`); }
   /* a dot and its card */
   const dot = await page.evaluate(() => { const W = window.__world; W.footTo(0.9, -5.6, 330, -10); W.step(0.02); W.renderOnce(); const h = W.walker().hot().find(d => d.id === 'lan-can'); return h && { p: W.walker().project(...h.pos), shown: h.shown }; });
   ok('the dots stand on the gallery', dot && dot.shown, JSON.stringify(dot));

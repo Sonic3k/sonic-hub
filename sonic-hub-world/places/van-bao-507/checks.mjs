@@ -30,13 +30,13 @@ try {
   await page.keyboard.down('ArrowRight'); await wait(page, 800); await page.keyboard.up('ArrowRight'); await wait(page, 200);
   const p4 = await pose(page);
   ok('→ turns', p4[3] !== p3[3], `${p3[3]}° → ${p4[3]}°`);
-  // walls hold: walk into the north wall for a while
-  await page.evaluate(() => window.__world.setPose(4.3, 1.52, 0.9, 0, 0)); await page.keyboard.down('KeyW'); await wait(page, 2500); await page.keyboard.up('KeyW'); await wait(page, 200);
+  // walls hold: walk into the living room's south wall for a while
+  await page.evaluate(() => window.__world.setPose(4.4, 1.52, 2.0, 180, 0)); await page.keyboard.down('KeyW'); await wait(page, 2500); await page.keyboard.up('KeyW'); await wait(page, 200);
   const p5 = await pose(page);
-  ok('a wall stops the walker', p5[2] > 0.15 && p5[2] < 0.8, `z = ${p5[2]}`);
+  ok('a wall stops the walker', p5[2] > 2.5 && p5[2] < 2.75, `z = ${p5[2]}`);
   // rooms list
   await page.click('#b-rooms'); ok('rooms list opens', await page.evaluate(() => document.getElementById('rooms').classList.contains('on')));
-  await page.click('#room-list li:nth-child(4) button'); await page.waitForTimeout(700); await wait(page, 100);
+  await page.click(`#room-list li:nth-child(${Object.keys((await import('./plan.js')).VIEWS).indexOf('bep') + 1}) button`); await page.waitForTimeout(700); await wait(page, 100);
   const p6 = await pose(page);
   ok('"Bếp" takes you to the kitchen', Math.abs(p6[0] - 3.05) < 0.05 && Math.abs(p6[2] - 2.35) < 0.05 && await page.evaluate(() => !document.getElementById('rooms').classList.contains('on')), JSON.stringify(p6));
   // year
@@ -68,7 +68,7 @@ try {
   const st = await page.evaluate(() => ({ s: window.__world.state(), pose: window.__world.pose(), era: document.documentElement.dataset.era, toi: document.getElementById('h-toi').getAttribute('aria-pressed'), where: document.getElementById('where').textContent, back: [...document.querySelectorAll('.back')].every(a => a.hidden) }));
   ok('?at=2010-06-15T21:00 opens on 2010, in the evening', st.s.year === 2010 && st.s.hour === 'toi' && st.toi === 'true' && st.era === '2008' && st.where.endsWith('2010'), JSON.stringify(st.s));
   ok('#bep opens in the kitchen', Math.abs(st.pose[0] - 3.05) < 0.05 && Math.abs(st.pose[2] - 2.35) < 0.05, JSON.stringify(st.pose));
-  ok('a lone copy of the page shows no link back to the list', st.back);
+  ok('served beside the others, the page shows its link back to the list', !st.back);
   await ctx.close();
   const b = await open({ width: 900, height: 560 }, false, { query: '?at=1999-01-01T03:00' });
   const s2 = await b.page.evaluate(() => window.__world.state());
@@ -96,7 +96,8 @@ try {
   /* the year: the set it is shown in, what is laid over it, the dots and the solids that go with it; what a frame costs there */
   await page.evaluate(async () => { const W = window.__world; W.setHour('chieu'); await W.live().settled(); });
   const rooms = {}; let dear = { calls: 0, tris: 0 };
-  for (const y of [2013, 2012, 2009, 2008, 2005]) {
+  const years = [...new Map(Object.entries(SET).map(([y, s]) => [s + (OVER[y] || ''), +y])).values()].sort((a, b) => b - a);   // one year for each set, and for what is laid over it
+  for (const y of years) {
     rooms[y] = await page.evaluate(async ([y, views]) => {
       const W = window.__world, L = W.live(); W.setYear(y); await L.settled(); W.step(0.05); W.renderOnce();
       const at = id => { const h = W.hot().find(h => h.id === id); return h ? h.pos.map(v => +v.toFixed(2)) : null; }, f = L.set.g.nodes.find(n => n.name === 'fmv'); let calls = 0, tris = 0; for (const v of views) { W.goto(v); W.step(0.05); W.renderOnce(); const i = W.info(); calls = Math.max(calls, i.calls); tris = Math.max(tris, i.tris); }
@@ -104,9 +105,9 @@ try {
     }, [y, Object.keys((await import('./plan.js')).VIEWS)]);
     dear = { calls: Math.max(dear.calls, rooms[y].calls), tris: Math.max(dear.tris, rooms[y].tris) };
   }
-  const up = y => rooms[y].up.join('+');
-  ok('each year is shown in its own rooms, the machine of 2005 laid over them', up(2013) === 'flat-2013' && up(2012) === 'flat-2012' && up(2009) === 'flat-2009' && up(2008) === 'flat-2008' && up(2005) === 'desk-2005+flat-2008' && rooms[2008].fmv === true && rooms[2005].fmv === false, [2013, 2012, 2009, 2008, 2005].map(y => `${y}: ${up(y)}`).join(' · '));
-  ok('dots and solids go with the rooms', rooms[2008].dilac === null && rooms[2009].dilac[0] < 2 && rooms[2013].dilac[0] === DOTS.dilac[0] && rooms[2012].fridge[2] < 3.6 && rooms[2013].fridge[2] === DOTS.fridge[2] && Object.values(rooms).every(r => r.solids > 4), JSON.stringify(Object.fromEntries(Object.entries(rooms).map(([y, r]) => [y, [r.dilac, r.fridge, r.solids]]))));
+  const { DOTS_OF } = await import('./plan.js'), { SOLIDS } = await import('./solids.js'), up = y => rooms[y].up.join('+');
+  ok('each year is shown in its own rooms, with what is laid over them', years.every(y => up(y) === [...(OVER[y] || []), 'flat-' + SET[y]].sort().join('+')) && years.every(y => rooms[y].fmv === null || rooms[y].fmv === y >= 2006), years.map(y => `${y}: ${up(y)}`).join(' · '));
+  ok('dots and solids go with the rooms', years.every(y => ['dilac', 'fridge'].every(id => { const w = (DOTS_OF[SET[y]] || {})[id]; return JSON.stringify(rooms[y][id]) === JSON.stringify(w === null ? null : (w || DOTS[id]).slice(0, 3)); }) && rooms[y].solids === SOLIDS[SET[y]].length && rooms[y].solids > 4), JSON.stringify(Object.fromEntries(years.map(y => [y, [rooms[y].dilac, rooms[y].fridge, rooms[y].solids]]))));
   ok('a frame costs what it may in every set of rooms', dear.calls <= 330 && dear.tris <= 1.1e6, `${dear.calls} calls, ${Math.round(dear.tris / 1000)}k triangles`);
   await page.evaluate(async () => { const W = window.__world; W.setYear(2013); W.setHour('toi'); await W.live().settled(); });
   const held = await page.evaluate(() => { const W = window.__world, key = t => window.dispatchEvent(new KeyboardEvent(t, { code: 'KeyW', key: 'w', bubbles: true })), out = []; for (const [x, z, h] of [[3, 2, 0], [8, 1.5, 180], [6, 4.5, 180], [1, 4, 180], [3, 6.8, 180], [10.8, 1.2, 90], [-0.6, 1.6, 270]]) { W.setPose(x, 1.52, z, h, 0); key('keydown'); for (let i = 0; i < 80; i++) W.step(0.05); key('keyup'); const p = W.pose(); out.push([+p[0].toFixed(2), +p[2].toFixed(2)]); } return out; });
@@ -168,7 +169,7 @@ try {
   const { goSheet } = await import('../../tools/gosheet.mjs');
   const { page, logs } = await open({ width: 390, height: 844 }, true);
   const g = await goSheet(page);
-  ok('Đi đâu: the button opens a sheet with its years and Nơi chốn; a year picked there is the page\'s year; it closes', !!g && g.button && g.on && g.fits && g.years.length >= 1 && JSON.stringify(g.links.map(l => l.text)) === JSON.stringify(['Nơi chốn']) && (!g.picked || g.picked[0] === g.picked[1]) && g.shut,
+  ok('Đi đâu: the button opens a sheet with its years, Ra vùng and Nơi chốn; a year picked there is the page\'s year; it closes', !!g && g.button && g.on && g.fits && g.years.length >= 1 && JSON.stringify(g.links.map(l => l.text)) === JSON.stringify(['Ra vùng', 'Nơi chốn']) && (!g.picked || g.picked[0] === g.picked[1]) && g.shut,
     g ? `years ${g.years.join(', ')}; ${g.links.map(l => l.text + (l.href ? ' → ' + l.href : ' (' + l.note + ')')).join(' · ')}` : 'no button');
   ok('Đi đâu: no errors', logs.length === 0, logs.slice(0, 3).join(' | '));
   await page.context().close();

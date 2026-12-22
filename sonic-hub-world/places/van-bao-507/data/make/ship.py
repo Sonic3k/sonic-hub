@@ -1,6 +1,6 @@
 """python3 ship.py: puts the made files of the flat (its sets, what is laid over them) where the site takes them from"""
 import json, gzip, struct, glob, os, shutil
-src = '/home/claude/vb/out/world'; dst = '/home/claude/sonic-hub/sonic-hub-world/places/van-bao-507/world'; os.makedirs(dst, exist_ok=True); need, made = set(), set()
+src = '/home/claude/vb/out/w2'; dst = '/home/claude/sonic-hub/sonic-hub-world/places/van-bao-507/world'; os.makedirs(dst, exist_ok=True); need, made = set(), set()
 for f in sorted(glob.glob(src + '/flat-*') + glob.glob(src + '/desk-*')):
     b = os.path.basename(f)
     if b.endswith('.json'): continue

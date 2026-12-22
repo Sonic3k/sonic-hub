@@ -39,6 +39,30 @@ class Scene:
         tri = s.cover(W, H) if tri is None else tri; o = np.zeros((H, W, 3), np.float32); b = np.zeros((H, W), np.float32)
         many = None if many is None else np.ascontiguousarray(many, np.uint8)
         lib.glow_map(W, H, _p(tri, I32), None if many is None else many.ctypes.data_as(C.c_void_p), spp, depth, threads, C.c_uint32(seed), _p(o, F), _p(b, F)); return o, b, tri
+    def second(s, page, points, tri, nv, nt, above=6., most=60000):
+        """a second look: page (H,W,3) and points (nv,3) are what the first one found, for the first nv corners and nt triangles; tri: what each texel shows. What gives off more than `above` times
+        the middling light is looked at on purpose"""
+        k, H, W = s.k, *page.shape[:2]; c = k['c2'] = {}; c['page'] = _f(page); c['pts'] = _f(points); col = np.zeros((H, W, 3), np.float32); fc = np.zeros((nt, 3), np.float32); tr = np.ascontiguousarray(tri, np.int32); lib.glow_colour(W, H, _p(tr, I32), _p(col, F), nt, _p(fc, F))
+        T, P, LM, fl = k['T'][:nt], k['P'], k['LM'], k['mflag'][k['M'][:nt]]; a, b, d = P[T[:, 0]], P[T[:, 1]], P[T[:, 2]]; cr = np.cross(b - a, d - a); A3 = np.linalg.norm(cr, axis=1) / 2; Nf = cr / np.maximum(A3 * 2, 1e-12)[:, None]; L = LM[T]; on = (L[..., 0] >= 0).all(1); A2 = abs((L[:, 1, 0] - L[:, 0, 0]) * (L[:, 2, 1] - L[:, 0, 1]) - (L[:, 1, 1] - L[:, 0, 1]) * (L[:, 2, 0] - L[:, 0, 0])) / 2; per = A3 / np.maximum(A2, 1e-9)
+        lum = lambda q: q @ np.array([.3, .59, .11], np.float32); good = (fl & (THIN | SKIP | BLIND)) == 0; i = np.flatnonzero(tr.ravel() >= 0); f = tr.ravel()[i]; g = col.reshape(-1, 3)[i] * c['page'].reshape(-1, 3)[i]; ar = np.minimum(per[f], np.percentile(per[on], 99)); l = lum(g); o = np.argsort(l); cs = np.cumsum(ar[o]); mid = l[o][np.searchsorted(cs, cs[-1] / 2)]
+        gv = np.where(~on[:, None], fc * c['pts'][T].mean(1), 0); lv = lum(gv); thr = mid * above
+        while True:
+            q = (l > thr) & good[f]; qv = (lv > thr) & good & ~on & (A3 > 1e-6)
+            if q.sum() + qv.sum() <= most: break
+            thr *= 1.25
+        face = np.concatenate([f[q], np.flatnonzero(qv)]).astype(np.int32); tex = np.concatenate([i[q], np.full(qv.sum(), -1)]).astype(np.int32); give = np.concatenate([g[q], gv[qv]]); area = np.concatenate([ar[q], A3[qv]]); lm = np.concatenate([l[q], lv[qv]]); two = (fl[face] & TWO) > 0
+        if not len(face): lib.glow_second(nv, nt, W, H, _p(c['page'], F), _p(c['pts'], F), 0, *[None] * 10); return 0, 0
+        t = T[face]; m = (a[face] + b[face] + d[face]) / 3; j = tex >= 0; u = np.stack([tex[j] % W + .5, tex[j] // W + .5], 1); q0, q1, q2 = L[face[j], 0], L[face[j], 1], L[face[j], 2]; cr2 = lambda x, y, z: (y[:, 0] - x[:, 0]) * (z[:, 1] - x[:, 1]) - (y[:, 1] - x[:, 1]) * (z[:, 0] - x[:, 0]); Q = cr2(q0, q1, q2); w0, w1 = cr2(q1, q2, u) / Q, cr2(q2, q0, u) / Q; m[j] = a[face[j]] * w0[:, None] + b[face[j]] * w1[:, None] + d[face[j]] * (1 - w0 - w1)[:, None]
+        nf = Nf[face]; cell = .5
+        while True:
+            ax = np.argmax(abs(nf), 1); key = np.concatenate([np.floor(m / cell).astype(int), (ax * 2 + (nf[np.arange(len(nf)), ax] > 0))[:, None], two[:, None]], 1); uq, inv = np.unique(key, axis=0, return_inverse=True); inv = inv.reshape(-1)
+            if len(uq) <= 220: break
+            cell *= 1.2
+        o = np.argsort(inv, kind='stable'); face, tex, give, area, lm, m, nf, two, inv = face[o], tex[o], give[o], area[o], lm[o], m[o], nf[o], two[o], inv[o]; n = len(uq); pw = lm * area; start = np.searchsorted(inv, np.arange(n + 1)); cdf = np.cumsum(pw); base = np.concatenate([[0], cdf])[start[:-1]]; cdf = cdf - base[inv]
+        P_ = np.bincount(inv, pw, n); mid3 = np.stack([np.bincount(inv, pw * m[:, x], n) for x in range(3)], 1) / P_[:, None]; nn = np.stack([np.bincount(inv, pw * nf[:, x], n) for x in range(3)], 1); nn /= np.maximum(np.linalg.norm(nn, axis=1, keepdims=True), 1e-9); R = np.sqrt(np.bincount(inv, pw * ((m - mid3[inv]) ** 2).sum(1), n) / P_) * 1.4 + .05; tw = np.bincount(inv, two, n) > 0
+        c['heaps'] = _f(np.concatenate([mid3, nn, P_[:, None], np.where(tw, -R, R)[:, None]], 1)); c['start'] = np.ascontiguousarray(start, np.int32); c['face'] = np.ascontiguousarray(face, np.int32); c['tex'] = np.ascontiguousarray(tex, np.int32); c['heap'] = np.ascontiguousarray(inv, np.int32); c['give'] = _f(np.concatenate([give, lm[:, None]], 1)); c['area'] = _f(area); c['cdf'] = _f(cdf)
+        op = np.full(W * H, -1, np.int32); j = tex >= 0; op[tex[j]] = np.flatnonzero(j); of = np.full(nt, -1, np.int32); of[face[~j]] = np.flatnonzero(~j); c['op'], c['of'] = op, of
+        lib.glow_second(nv, nt, W, H, _p(c['page'], F), _p(c['pts'], F), n, _p(c['heaps'], F), _p(c['start'], I32), _p(c['face'], I32), _p(c['tex'], I32), _p(c['heap'], I32), _p(c['give'], F), _p(c['area'], F), _p(c['cdf'], F), _p(op, I32), _p(of, I32)); return len(face), n
     def points(s, X, N, spp=64, depth=6, threads=2, seed=1):
         X, N = _f(X), _f(N); o = np.zeros((len(X), 3), np.float32); b = np.zeros(len(X), np.float32)
         lib.glow_points(len(X), _p(X, F), _p(N, F), spp, depth, threads, C.c_uint32(seed), _p(o, F), _p(b, F)); return o, b

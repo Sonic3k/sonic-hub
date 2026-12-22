@@ -4,6 +4,9 @@
      glow_points  the same for single points with normals (small things carry their light on their vertices)
      glow_sh      light from all round at points in the air, as four numbers a colour (moving things)
      glow_image   a picture from a camera with the same light: to lay beside a photograph
+     glow_second  hands in what a first look found (its light map, its points' light): from then on a ray that meets those
+                  shapes again takes the light written there instead of going on, and the bright spots among it (sun on a
+                  floor, a wall beside a lamp) are looked at on purpose, like lamps. A second look is nearly free of grain
    What sends light: the sun (a small disc), a sky (a picture of it, row 0 at the top of the dome), lamps (spheres,
    rectangles, tubes). `portals` are the openings the sky comes in by: rays are sent there on purpose. */
 #include "include/rtcore.h"
@@ -116,9 +119,47 @@ static V straight(V x, V n, Rng *r) {
   }
   return o;
 }
+/* ── the second look ── */
+static inline float cr2_(const float *a, const float *b, const float *c) { return (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]); }
+static int Cv, Ct, Cw, Ch, Nc; static const float *Cm, *Cp;      /* the first look: how many corners and triangles it holds, its page (light over pi), its corners' light */
+static const float *Cc;                                          /* 8 a heap of bright spots: its middle, its facing, its power, its size (below 0: seen from both sides) */
+static const int32_t *Cs, *Bf, *Bx, *Bh, *Bpage, *Bface;         /* where each heap begins; each spot's triangle, its texel (-1: the whole triangle), its heap; which spot a texel, a triangle is */
+static const float *Bl, *Ba, *Bcdf;                              /* each spot's light given off (rgb and how bright), its size in m2, the sum of power up to it within its heap */
+void glow_second(int cv, int ct, int w, int h, const float *page, const float *points, int nc, const float *heaps, const int32_t *start, const int32_t *face, const int32_t *texel_, const int32_t *heap, const float *give, const float *area, const float *cdf, const int32_t *ofPage, const int32_t *ofFace) {
+  Cv = cv; Ct = ct; Cw = w; Ch = h; Cm = page; Cp = points; Nc = nc; Cc = heaps; Cs = start; Bf = face; Bx = texel_; Bh = heap; Bl = give; Ba = area; Bcdf = cdf; Bpage = ofPage; Bface = ofFace;
+}
+/** the light the first look wrote down where a ray met it; spot: which bright spot that is (-1: none) */
+static V written(int f, float u, float v, int *spot) {
+  const uint32_t *t = S.T + 3 * f; float w = 1 - u - v; const float *a = S.LM + 2 * t[0], *b = S.LM + 2 * t[1], *c = S.LM + 2 * t[2];
+  if (a[0] >= 0 && b[0] >= 0 && c[0] >= 0) {
+    float x = w * a[0] + u * b[0] + v * c[0], y = w * a[1] + u * b[1] + v * c[1]; int tx = (int)fminf(Cw - 1, fmaxf(0, x)), ty = (int)fminf(Ch - 1, fmaxf(0, y)); *spot = Nc ? Bpage[ty * Cw + tx] : -1;
+    x = fminf(Cw - 1.001f, fmaxf(0, x - .5f)); y = fminf(Ch - 1.001f, fmaxf(0, y - .5f)); int x0 = (int)x, y0 = (int)y; float fx = x - x0, fy = y - y0; V o = { 0, 0, 0 };
+    for (int j = 0; j < 2; j++) for (int i = 0; i < 2; i++) { const float *p = Cm + 3 * ((y0 + j) * (size_t)Cw + x0 + i); o = add(o, mul(v3(p[0], p[1], p[2]), (i ? fx : 1 - fx) * (j ? fy : 1 - fy))); }
+    return o;
+  }
+  *spot = Nc ? Bface[f] : -1; const float *p = Cp + 3 * t[0], *q = Cp + 3 * t[1], *r = Cp + 3 * t[2]; return v3(w * p[0] + u * q[0] + v * r[0], w * p[1] + u * q[1] + v * r[1], w * p[2] + u * q[2] + v * r[2]);
+}
+/** how much each heap of bright spots may give to x, facing n; their sum */
+static float weigh(V x, V n, float *w) {
+  float s = 0; for (int i = 0; i < Nc; i++) { const float *c = Cc + 8 * i; V d = sub(v3(c[0], c[1], c[2]), x); float D2 = dot(d, d), R = fabsf(c[7]), D = sqrtf(D2) + 1e-6f, cx = dot(n, d) / D, cl = -dot(v3(c[3], c[4], c[5]), d) / D, sl = fminf(1, R / D); if (c[7] < 0) cl = fabsf(cl); cx = fmaxf(0, cx + sl); cl = fmaxf(0, cl + sl); w[i] = c[6] * fminf(1, cx) * fminf(1, cl) / fmaxf(D2, R * R); s += w[i]; }
+  return s;
+}
+/** one bright spot looked at on purpose, weighed against the chance that a ray sent about would have met it. ps: the share of those sent to the portals */
+static V bright(V x, V n, const float *w, float sum, float ps, Rng *r) {
+  V o = { 0, 0, 0 }; if (!(sum > 0)) return o; float u = rnd(r) * sum; int c = 0; while (c < Nc - 1 && u > w[c]) { u -= w[c]; c++; } if (!(w[c] > 0)) return o;
+  int lo = Cs[c], hi = Cs[c + 1] - 1; float pw = Bcdf[hi], g = rnd(r) * pw; while (lo < hi) { int m = (lo + hi) / 2; if (Bcdf[m] < g) lo = m + 1; else hi = m; }
+  int i = lo, f = Bf[i]; const uint32_t *t = S.T + 3 * f; float a, b;
+  if (Bx[i] >= 0) { const float *A = S.LM + 2 * t[0], *B = S.LM + 2 * t[1], *C = S.LM + 2 * t[2]; float p[2] = { Bx[i] % Cw + rnd(r), Bx[i] / Cw + rnd(r) }, Q = cr2_(A, B, C); a = cr2_(B, C, p) / Q; b = cr2_(C, A, p) / Q; a = fmaxf(0, a); b = fmaxf(0, b); float e = fmaxf(0, 1 - a - b), q = a + b + e; a /= q; b /= q; }
+  else { float q = sqrtf(rnd(r)); a = 1 - q; b = q * rnd(r); }
+  V y = add(add(mul(vtx(t[0]), a), mul(vtx(t[1]), b)), mul(vtx(t[2]), 1 - a - b)), d = sub(y, x); float D2 = dot(d, d), D = sqrtf(D2); if (D < .004f) return o; d = mul(d, 1 / D);
+  float cx = dot(n, d), cl = -dot(Ng[f], d); if (S.mflag[S.M[f]] & TWO) cl = fabsf(cl); if (cx <= 1e-4f || cl <= 1e-4f) return o;
+  float pa = w[c] / sum * Bl[4 * i + 3] / pw, pl = pa * D2 / cl, pg = (1 - ps) * cx / PI + (ps > 0 ? ps * portalPdf(x, d) : 0), k = open_(add(x, mul(n, S.near_)), d, D - fmaxf(.006f, S.near_ * 4)); if (k <= 0) return o;
+  return mul(v3(Bl[4 * i], Bl[4 * i + 1], Bl[4 * i + 2]), k * cx / PI / (pl + pg));                                             /* (light over pi, both ways of finding it weighed together) */
+}
 /** light arriving at x (facing n) from all round, over pi: one path. u, w: its first direction's two numbers. in: set when it begins inside something */
 static V around(V x, V n, float u, float w, int depth, Rng *r, int *inside, float *far_) {
-  V sum = straight(x, n, r), T = v3(1, 1, 1); if (inside) *inside = 0; if (far_) *far_ = 1e6f;
+  V sum = straight(x, n, r), T = v3(1, 1, 1); if (inside) *inside = 0; if (far_) *far_ = 1e6f; float hw[Nc + 1], hs = 0; int look = 0;
+  if (Cm && Nc) { hs = weigh(x, n, hw); sum = add(sum, bright(x, n, hw, hs, S.np ? S.pshare : 0, r)); look = 1; }
   for (int k = 0; k < depth; k++) {
     V d; float ps = S.np ? S.pshare : 0; if (!k && ps > 0) { if (u < ps) u = -1; else u = (u - ps) / (1 - ps); } else if (k) { u = rnd(r); w = rnd(r); if (ps > 0) { if (u < ps) u = -1; else u = (u - ps) / (1 - ps); } }
     if (u < 0) { int j = (int)(rnd(r) * S.np); if (j >= S.np) j = S.np - 1; const float *q = S.Q + 9 * j; d = norm(sub(add(v3(q[0], q[1], q[2]), add(mul(v3(q[3], q[4], q[5]), rnd(r)), mul(v3(q[6], q[7], q[8]), rnd(r)))), x)); }
@@ -129,15 +170,19 @@ static V around(V x, V n, float u, float w, int depth, Rng *r, int *inside, floa
     if (!h.hit) { sum = add(sum, had(T, skyAt(d))); break; }
     if (!k && far_) *far_ = h.t;
     int fl = S.mflag[h.m]; if (h.back && !(fl & (TWO | THIN))) { if (!k && inside) *inside = 1; break; }
-    T = had(T, h.alb); n = h.ng;
+    if (Cm && h.hit <= Ct && !(fl & THIN)) {                                       /* back on the shapes of the first look: what it wrote there */
+      int i; V l = had(h.alb, written(h.hit - 1, h.u, h.v, &i)); if (i >= 0 && look && hs > 0) { int c = Bh[i]; float cl = fabsf(dot(Ng[h.hit - 1], d)), pl = hw[c] / hs * Bl[4 * i + 3] / Bcdf[Cs[c + 1] - 1] * h.t * h.t / fmaxf(cl, 1e-4f); l = mul(l, pdf / (pdf + pl)); }
+      sum = add(sum, had(T, l)); break;
+    }
+    look = 0; T = had(T, h.alb); n = h.ng;
     if (fl & THIN) { float t = S.par[4 * h.m]; if (rnd(r) < t) n = mul(n, -1); }
     x = h.p; if (k > 1) { float q = fminf(.95f, maxc(T)); if (rnd(r) > q) break; T = mul(T, 1 / q); }
-    sum = add(sum, had(T, straight(x, n, r)));
+    sum = add(sum, had(T, straight(x, n, r))); if (Cm && Nc && (fl & THIN)) { hs = weigh(x, n, hw); sum = add(sum, had(T, bright(x, n, hw, hs, ps, r))); look = 1; }
   }
   return sum;
 }
 int glow_open(const Scene *s) {
-  S = *s; if (dev) { rtcReleaseScene(rs); rtcReleaseDevice(dev); free(Ng); free(Qa); free(Qn); }
+  S = *s; Cm = NULL; Nc = 0; if (dev) { rtcReleaseScene(rs); rtcReleaseDevice(dev); free(Ng); free(Qa); free(Qn); }
   dev = rtcNewDevice("threads=2"); if (!dev) return -1; rs = rtcNewScene(dev); rtcSetSceneFlags(rs, RTC_SCENE_FLAG_ROBUST); rtcSetSceneBuildQuality(rs, RTC_BUILD_QUALITY_HIGH);
   int keep = 0; Ng = malloc(sizeof(V) * (S.nt + 1)); uint32_t *ix = malloc(12 * (size_t)S.nt + 64);
   for (int f = 0; f < S.nt; f++) { V a = vtx(S.T[3 * f]), b = vtx(S.T[3 * f + 1]), c = vtx(S.T[3 * f + 2]); Ng[f] = norm(cross(sub(b, a), sub(c, a))); int fl = S.mflag[S.M[f]]; for (int k = 0; k < 3; k++) ix[3 * f + k] = (fl & (SKIP | BLIND)) ? S.T[3 * f] : S.T[3 * f + k]; keep += !(fl & (SKIP | BLIND)); }
@@ -180,6 +225,16 @@ void glow_map(int W, int H, const int32_t *tri, const uint8_t *many, int spp0, i
     }
     if (k) sum = mul(sum, 1.f / k); out[3 * i] = sum.x; out[3 * i + 1] = sum.y; out[3 * i + 2] = sum.z; in_[i] = (float)bad / spp;
   }
+}
+/** the colour under each texel (its share of light thrown back), and in the middle of each triangle: what the bright spots are found with */
+void glow_colour(int W, int H, const int32_t *tri, float *page, int nt, float *faces) {
+  #pragma omp parallel for schedule(dynamic, 4096)
+  for (int i = 0; i < W * H; i++) {
+    int f = tri[i]; page[3 * i] = page[3 * i + 1] = page[3 * i + 2] = 0; if (f < 0) continue; int m = S.M[f]; float q[4] = { 1, 1, 1, 1 };
+    if (S.mtex[m] >= 0) { const uint32_t *t = S.T + 3 * f; const float *a = S.LM + 2 * t[0], *b = S.LM + 2 * t[1], *c = S.LM + 2 * t[2]; float A = cr2(a, b, c), p[2] = { i % W + .5f, i / W + .5f }, w = fmaxf(0, cr2(b, c, p) / A), u = fmaxf(0, cr2(c, a, p) / A), v = fmaxf(0, 1 - w - u), z = u + v + w, uv[2]; uvAt(f, u / z, v / z, uv); texel(m, uv[0], uv[1], q); }
+    for (int k = 0; k < 3; k++) page[3 * i + k] = S.alb[3 * m + k] * q[k];
+  }
+  for (int f = 0; f < nt; f++) { int m = S.M[f]; float q[4] = { 1, 1, 1, 1 }, uv[2]; if (S.mtex[m] >= 0) { uvAt(f, 1 / 3.f, 1 / 3.f, uv); texel(m, uv[0], uv[1], q); } for (int k = 0; k < 3; k++) faces[3 * f + k] = S.alb[3 * m + k] * q[k]; }
 }
 void glow_points(int n, const float *X, const float *Nn, int spp, int depth, int threads, uint32_t sd, float *out, float *in_) {
   int g = (int)ceilf(sqrtf((float)spp));

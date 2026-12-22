@@ -17,9 +17,10 @@ import * as THREE from 'three';
 export const RANGE = 16;
 const PAD = 'GLOW';
 
+/** asked for again, twice, after a moment, when the way there fails (a telephone between two masts) */
+async function again(ask) { for (let k = 0; ; k++) { try { return await ask(); } catch (e) { if (k > 1 || (e && e.gone)) throw e; await new Promise(r => setTimeout(r, 900 * 3 ** k)); } } }
 async function open(url) {
-  const r = await fetch(url); if (!r.ok) throw new Error(`${url}: ${r.status}`);
-  const b = new Uint8Array(await r.arrayBuffer());
+  const b = await again(async () => { const r = await fetch(url); if (!r.ok) throw Object.assign(new Error(`${url}: ${r.status}`), { gone: r.status < 500 }); return new Uint8Array(await r.arrayBuffer()); });
   if (b[0] !== 0x1f || b[1] !== 0x8b) return b.buffer;                              // (a server that unpacked it on the way)
   return new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
 }
@@ -100,7 +101,7 @@ export function film(renderer, on) {
 const loaders = { tex: null };
 function picture(url, { srgb = true, repeat = true, aniso = 8, flip = true } = {}) {
   loaders.tex = loaders.tex || new THREE.TextureLoader();
-  return new Promise((ok, no) => loaders.tex.load(url, t => { t.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace; if (repeat) t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = aniso; t.flipY = flip; t.needsUpdate = true; ok(t); }, undefined, () => no(new Error(url))));
+  return again(() => new Promise((ok, no) => loaders.tex.load(url, t => { t.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace; if (repeat) t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = aniso; t.flipY = flip; t.needsUpdate = true; ok(t); }, undefined, () => no(new Error(url)))));
 }
 
 /** the address of a place's files as this page finds them (../world/<id>/ beside the site's pages, or under the page itself) */
