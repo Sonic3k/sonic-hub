@@ -54,7 +54,7 @@ export function setupLight(renderer, scene, cfg) {
   const skyU = { uTop: { value: new THREE.Color() }, uMid: { value: new THREE.Color() }, uHorizon: { value: new THREE.Color() }, uGround: { value: new THREE.Color() }, uSun: { value: new THREE.Color() }, uGlow: { value: new THREE.Color() }, uSunDir: { value: SUN_DIR.clone().negate() }, uStars: { value: 0 },
     uCloud: { value: 0 }, uCloudCol: { value: new THREE.Color('#ffffff') }, uCloudDark: { value: new THREE.Color('#888888') }, uWind: { value: new THREE.Vector2() } };
   const sky = new THREE.Mesh(new THREE.SphereGeometry(300, 32, 16), new THREE.ShaderMaterial({ uniforms: skyU, vertexShader: SKY_VERT, fragmentShader: SKY_FRAG, side: THREE.BackSide, depthWrite: false, depthTest: true }));
-  sky.frustumCulled = false; sky.renderOrder = -10; sky.matrixAutoUpdate = false;
+  sky.name = 'sky'; sky.frustumCulled = false; sky.renderOrder = -10; sky.matrixAutoUpdate = false;
   scene.add(sky);
 
   /* sun: one shadow map over the whole place (or over the part of it the walker is in) */

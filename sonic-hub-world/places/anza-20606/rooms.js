@@ -1,11 +1,12 @@
 /* What stood in the flat, room by room, as his photographs show it (EVIDENCE.md says which picture each thing is from).
-   The ground floor is as it was lived in through 2021 and early 2022, without the boxes of the last weeks; upstairs his
-   room is the room of spring and summer 2021 — the desk, the mattress on the floor, and from 23 May 2021 the piano. */
+   The ground floor is as it was lived in through 2021 and early 2022, without the boxes of the last weeks; his own
+   room upstairs is room.js, from the rows of things.js. */
 import * as THREE from 'three';
-import { M, canvasTex, plateTex } from '../../engine/tex.js';
+import { M } from '../../engine/tex.js';
 import { part } from '../../engine/kit.js';
-import { chair, table, clockFace, wood, torchiere, ceilingFan, domeLight, barStool } from '../../engine/furn.js';
+import { chair, table, clockFace, wood, ceilingFan, domeLight, barStool } from '../../engine/furn.js';
 import { mats } from './shell.js';
+import { buildRoom } from './room.js';
 import * as P from './plan.js';
 
 const { W, D, H, UP } = P;
@@ -16,8 +17,6 @@ const U = { uv: [1, 1] }, G = { uv: [1, 1], grain: 'y' };
 
 /** a round ceiling fitting (IMG_0363, IMG_0365, IMG_0361) */
 const dome = (b, ctx, x, y, z) => { b.push(x, y, z); domeLight(b, ctx.lampMat('#fff1d6', 2.6, 0.92, 0.25)); b.pop(); };
-/** the floor lamp that went with him from room to room (IMG_6960, IMG_9884) */
-const lamp = (b, ctx, x, z) => { b.push(x, 0, z); torchiere(b, ctx.lampMat('#ffe6bf', 2.4, 0.95, 0.2)); b.pop(); };
 
 /* ── the living room ─────────────────────────────────────────────────────────────────────────────────────────────── */
 export function buildLiving(b, ctx) {
@@ -131,45 +130,13 @@ export function buildDining(b, ctx) {
 }
 
 /* ── upstairs ────────────────────────────────────────────────────────────────────────────────────────────────────── */
-export function buildUpstairs(b, ctx, scene, shared) {
-  const m = mats(), R = P.ROOM, BA = P.BATH, S = P.STAIR;
+export function buildUpstairs(b, ctx, scene, shared, renderer) {
+  const m = mats(), BA = P.BATH;
   b.push(0, UP, 0, 0, true);
   dome(b, ctx, 4.9, H, 5.5);                                                                                                         // over the stair's head (IMG_0361)
   hot(ctx, 'front-room', (P.FRONT_ROOM_DOOR.x0 + P.FRONT_ROOM_DOOR.x1) / 2, UP + 1.2, P.LANDING.strip.z0 + 0.04, 0.3);
 
-  /* his room */
-  // the mattress on the floor along the west wall, a green sheet on it (IMG_6682, IMG_6681)
-  const green = M.plain('#566b2c', 0.95);
-  b.box(green, 0.06, 0, 7.82, 1.03, 0.19, 9.74, { solid: true }); b.box(M.plain('#d9d3c6', 0.98), 0.1, 0.19, 8.5, 1.0, 0.25, 9.3, { cast: false }); b.sphere(M.plain('#ebe7dc', 0.98), 0.55, 0.24, 9.5, 0.5, { sx: 0.56, sy: 0.11, sz: 0.34, seg: 12, cast: false });
-  // the black desk under the window, its trestle legs; monitor, laptop, speakers, the red mouse mat (IMG_6960, IMG_7036)
-  const k = M.plain('#17171a', 0.45), dx0 = 1.28, dx1 = 2.48, dz0 = D - 0.62;
-  b.box(k, dx0, 0.72, dz0, dx1, 0.745, D - 0.02, { solid: false }); b.solid(dx0, 0, dz0, dx1, 0.745, D - 0.02);
-  for (const x of [dx0 + 0.08, dx1 - 0.08]) { b.bar(k, x, 0.72, dz0 + 0.3, x, 0, dz0 + 0.04, 0.03, {}); b.bar(k, x, 0.72, dz0 + 0.3, x, 0, D - 0.06, 0.03, {}); b.box(k, x - 0.015, 0.3, dz0 + 0.14, x + 0.015, 0.33, D - 0.16, { cast: false }); }
-  const desk = canvasTex(512, 288, (g, w, h) => { g.fillStyle = '#16324f'; g.fillRect(0, 0, w, h); g.fillStyle = '#f2f3f5'; g.fillRect(40, 30, 300, 200); g.fillStyle = '#d7dbe2'; g.fillRect(40, 30, 300, 22); g.fillStyle = '#3d74c7'; g.fillRect(52, 70, 120, 8); g.fillStyle = '#9aa3b2'; for (let i = 0; i < 9; i++) g.fillRect(52, 92 + i * 14, 180 + (i * 37) % 90, 5); g.fillStyle = '#1f2630'; g.fillRect(0, h - 22, w, 22); }, { repeat: false });
-  const mx = 2.0, mz = D - 0.2;
-  b.box(k, mx - 0.27, 0.83, mz - 0.02, mx + 0.27, 1.17, mz + 0.012, {}); b.quad(M.screen(desk), '-z', mx, 1.0, mz - 0.022, 0.5, 0.3, { cast: false }); b.box(k, mx - 0.02, 0.745, mz, mx + 0.02, 0.85, mz + 0.03, {}); b.box(k, mx - 0.1, 0.745, mz - 0.06, mx + 0.1, 0.757, mz + 0.08, { cast: false });
-  b.box(M.plain('#2a2c30', 0.4), 1.42, 0.745, D - 0.5, 1.76, 0.762, D - 0.27, { cast: false }); b.rbox(M.plain('#2a2c30', 0.4), 1.59, 0.87, D - 0.2, 0.34, 0.23, 0.012, 0, { rx: -18, cast: false });
-  for (const x of [1.82, 2.34]) b.box(k, x, 0.745, D - 0.22, x + 0.07, 0.95, D - 0.14, { cast: false });
-  b.box(M.plain('#c8202a', 0.8), 2.12, 0.745, D - 0.52, 2.36, 0.749, D - 0.32, { cast: false }); b.sphere(M.plain('#2b4f9a', 0.5), 2.24, 0.762, D - 0.42, 0.035, { sy: 0.6, seg: 10, cast: false });
-  hot(ctx, 'desk', mx, UP + 1.0, mz - 0.1, 0.35);
-  // the dark wooden chair at the piano, the dark stool at the desk (IMG_6960)
-  put(b, 'E', 2.02, 8.28, 0.44, 0.44); chair(b, { mat: wood('#5a2f1c', 0.5), w: 0.44, d: 0.44, slats: 4, back: 0.95 }); b.pop();
-  const st = wood('#4a2819', 0.5); b.box(st, 1.62, 0.4, 8.75, 2.02, 0.44, 9.1, U); for (const [x, z] of [[1.63, 8.76], [1.97, 8.76], [1.63, 9.05], [1.97, 9.05]]) b.box(st, x, 0, z, x + 0.04, 0.4, z + 0.04, G); b.solid(1.62, 0, 8.75, 2.02, 0.44, 9.1);
-  lamp(b, ctx, 2.72, D - 0.22);
-  // the low red lacquered table along the west wall, a small screen and a desk lamp on it, plastic drawers in the corner (IMG_6681, IMG_7353, IMG_3462)
-  const lac = M.plain('#6f1d17', 0.25);
-  b.box(lac, 0.06, 0.26, 6.55, 0.78, 0.31, 7.65, {}); b.box(M.plain('#b8862f', 0.5), 0.07, 0.2, 6.56, 0.77, 0.26, 7.64, { cast: false }); for (const [x, z] of [[0.08, 6.57], [0.7, 6.57], [0.08, 7.57], [0.7, 7.57]]) b.box(lac, x, 0, z, x + 0.06, 0.2, z + 0.06, {});
-  b.solid(0.06, 0, 6.55, 0.78, 0.31, 7.65);
-  b.box(k, 0.14, 0.33, 6.75, 0.17, 0.62, 7.2, {}); b.box(M.plain('#0b0c0e', 0.15), 0.171, 0.35, 6.77, 0.174, 0.6, 7.18, { cast: false }); b.cyl(k, 0.3, 0.31, 7.4, 0.07, 0.015, { seg: 12 }); b.bar(k, 0.3, 0.32, 7.4, 0.36, 0.6, 7.36, 0.015, { round: true }); b.sphere(k, 0.4, 0.6, 7.33, 0.06, { sy: 0.5, seg: 10, cast: false });
-  const pl = M.plain('#f1f1ee', 0.5); b.box(pl, 0.05, 0, R.z0 + 0.03, 0.42, 0.62, R.z0 + 0.33, { solid: true }); for (let i = 0; i < 3; i++) b.box(M.glass('#dfe8ea', 0.5), 0.06, 0.03 + i * 0.2, R.z0 + 0.33, 0.41, 0.2 + i * 0.2, R.z0 + 0.336, { cast: false });
-  // the closet: white sliding doors, the east one shut, jackets on the rod, a case on its floor (IMG_7353)
-  const C = R.closet, cz = R.z0 - 0.06;
-  b.box(m.white, (C.x0 + C.x1) / 2 - 0.02, 0.02, cz - 0.012, C.x1 - 0.01, C.y1 - 0.02, cz + 0.012, {}); b.box(m.white, (C.x0 + C.x1) / 2 - 0.1, 0.02, cz - 0.04, C.x1 - 0.1, C.y1 - 0.02, cz - 0.016, {});
-  b.box(m.trim, C.x0, C.y1 - 0.02, R.z0 - P.PART, C.x1, C.y1 + 0.03, R.z0 + 0.012, { cast: false });
-  b.box(m.white, C.x0, 1.7, C.z0, C.x1, 1.72, R.z0 - 0.14, { cast: false }); b.bar(m.steel, C.x0, 1.62, C.z0 + 0.3, C.x1, 1.62, C.z0 + 0.3, 0.025, { round: true });
-  for (let i = 0; i < 6; i++) b.box(M.plain(['#2a5aa8', '#1e2c4a', '#2a5aa8', '#20242a', '#2f66b8', '#6a2530'][i], 0.9), C.x0 + 0.08 + i * 0.1, 0.78 + (i % 2) * 0.08, C.z0 + 0.1, C.x0 + 0.15 + i * 0.1, 1.6, C.z0 + 0.5, { cast: false });
-  b.box(M.plain('#20242a', 0.8), C.x0 + 0.08, 0, C.z0 + 0.08, C.x0 + 0.72, 0.28, C.z0 + 0.5, {}); b.box(M.plain('#e9d24a', 0.8), C.x0 + 0.1, 1.72, C.z0 + 0.06, C.x0 + 0.5, 1.86, C.z0 + 0.4, { cast: false });
-  b.box(M.plain('#1c1d21', 0.7), 1.25, 0, 6.3, 1.72, 0.75, 6.58, { solid: true });                                                    // the big black suitcase standing before it (IMG_6681)
+  /* his room: room.js, from the rows of things.js */
 
   /* the bathroom (IMG_7412) */
   const tub = M.plain('#f3f2ee', 0.25), tx0 = W - BA.tub, tz0 = D - 1.53, oakB = wood('#c79a5c', 0.35), wt = M.whiteTile();
@@ -190,28 +157,7 @@ export function buildUpstairs(b, ctx, scene, shared) {
   hot(ctx, 'bath', 4.83, UP + 1.6, D - 0.05, 0.3);
   b.pop();
 
-  /* the piano: a slim black digital piano on a folding stand along his east wall, from 23 May 2021 (IMG_6960–6962) */
-  let pianoSolid = null;
-  const piano = part(scene, shared, pb => {
-    pb.push(0, UP, 0, 0, true);
-    const pk = M.plain('#141416', 0.4), px = R.x1 - 0.34, pz0 = D - 0.55 - 1.326, pz1 = D - 0.55;
-    pb.box(pk, px, 0.72, pz0, px + 0.295, 0.875, pz1, {}); pb.box(pk, px + 0.16, 0.875, pz0 + 0.34, px + 0.21, 1.1, pz0 + 0.98, { cast: false }); pb.box(M.plain('#f7f7f2', 0.3), px + 0.15, 0.93, pz0 + 0.52, px + 0.156, 1.14, pz0 + 0.68, { cast: false });
-    for (const z of [pz0 + 0.22, pz1 - 0.22]) { pb.bar(pk, px - 0.12, 0, z, px + 0.3, 0.02, z, 0.035, {}); pb.bar(pk, px + 0.02, 0.02, z, px + 0.25, 0.7, z, 0.035, {}); pb.bar(pk, px + 0.25, 0.7, z, px + 0.02, 0.72, z, 0.03, {}); }
-    pb.bar(pk, px + 0.14, 0.36, pz0 + 0.22, px + 0.14, 0.36, pz1 - 0.22, 0.025, {});
-    pb.solid(px - 0.05, 0, pz0, R.x1, 0.9, pz1); pianoSolid = shared.solids[shared.solids.length - 1];
-    pb.pop();
-  }, 'piano');
-  pianoKeys(piano);
-  { const R = P.ROOM, px = R.x1 - 0.34, pz0 = D - 0.55 - 1.326, pz1 = D - 0.55; hot(ctx, 'piano', px + 0.12, UP + 1.0, (pz0 + pz1) / 2, 0.35); }
-  return { piano, pianoSolid };
-}
-
-/** the keys of the piano, a mesh of their own over the merged body (a picture of 88 keys on a strip) */
-export function pianoKeys(group) {
-  const R = P.ROOM, px = R.x1 - 0.34, pz0 = D - 0.55 - 1.326, pz1 = D - 0.55;
-  const keys = plateTex(1024, 64, (g, w, h) => { g.fillStyle = '#f4f3ee'; g.fillRect(0, 0, w, h); const ww = w / 52; g.fillStyle = '#b9b7b0'; for (let i = 1; i < 52; i++) g.fillRect(i * ww - 0.6, 0, 1.2, h); g.fillStyle = '#0c0c0e'; for (let i = 0; i < 51; i++) { const n = (i + 5) % 7; if (n === 1 || n === 4) continue; g.fillRect((i + 1) * ww - ww * 0.3, 0, ww * 0.6, h * 0.62); } });
-  const kq = new THREE.Mesh(new THREE.PlaneGeometry(1.225, 0.14).rotateX(-Math.PI / 2).rotateY(-Math.PI / 2), new THREE.MeshStandardMaterial({ map: keys, roughness: 0.35 }));
-  kq.position.set(px + 0.085, UP + 0.878, (pz0 + pz1) / 2); kq.receiveShadow = true; group.add(kq);
+  return buildRoom(b, ctx, scene, shared, renderer);
 }
 
 /** Tết of 2022 in the dining area: branches of blossom in a tall glass vase on the bench, hung with red (IMG_8989, IMG_9003) */
