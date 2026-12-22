@@ -2438,7 +2438,7 @@ def route(W, roads, service, S, spec):
     for q in parts:
         if merged and q['kind'] == 'r' and merged[-1]['kind'] == 'r' and way_of(merged[-1]['segs'][-1]['rec']['id']) == way_of(q['rec']['id']) and merged[-1]['segs'][-1]['nd'][-1] == q['nd'][0]:
             merged[-1]['segs'].append(q); continue
-        if merged and q['kind'] == 'r' and merged[-1]['kind'] == 'r' and bare(merged[-1]['segs'][-1]['rec']['name']) == bare(q['rec']['name']) and q['rec']['name']:
+        if merged and q['kind'] == 'r' and merged[-1]['kind'] == 'r' and q['rec']['name'] and (merged[-1]['segs'][-1]['rec']['name'] == q['rec']['name'] or bare(merged[-1]['segs'][-1]['rec']['name']) == bare(q['rec']['name']) and (near_split(merged[-1]['segs'][-1]) or near_split(q))):   # (B1: at a split the two names are one street; elsewhere West and East of a street stay two legs)
             m = merged[-1]; a = unit(m['p'][-1][0] - m['p'][-2][0], m['p'][-1][1] - m['p'][-2][1]); b = unit(q['p'][1][0] - q['p'][0][0], q['p'][1][1] - q['p'][0][1])
             if a[0] * b[0] + a[1] * b[1] > (0.7 if near_split(m['segs'][-1]) or near_split(q) else 0.9): m['segs'].append(q); continue   # (B1: near a split the map's slant is no turn — split_runs)
         q['segs'] = [q]; merged.append(q)
@@ -2490,7 +2490,7 @@ def route(W, roads, service, S, spec):
     def hin(q): return unit(q['manual'][1][0] - q['manual'][0][0], q['manual'][1][1] - q['manual'][0][1]) if 'manual' in q else heading_in(q)
     def hout(q): return unit(q['manual'][-1][0] - q['manual'][-2][0], q['manual'][-1][1] - q['manual'][-2][1]) if 'manual' in q else heading_out(q)
     turns = []
-    def street(q, end): return '' if 'manual' in q or q['segs'][end]['kind'] != 'r' else bare(q['segs'][end]['rec']['name'])
+    def street(q, end): return '' if 'manual' in q or q['segs'][end]['kind'] != 'r' else (q['segs'][end]['rec']['name'] or '')
     for k in range(len(seq) - 1):
         a, b = hout(seq[k]), hin(seq[k + 1]); c = a[0] * b[1] - a[1] * b[0]; d = a[0] * b[0] + a[1] * b[1]
         same = street(seq[k], -1) and street(seq[k], -1) == street(seq[k + 1], 0)   # (the same street bending at a junction is gone along, not turned into: a turn there only past 60°)
@@ -3104,8 +3104,13 @@ def route(W, roads, service, S, spec):
             i = j2 + W12
         else: i += 1
     names = []
+    begins = {}                                                                    # (B1: a leg of two names — "South Inglewood Avenue", then "Inglewood Avenue" — shows each from where it begins: leg → [(index, name)])
+    for k, q in enumerate(seq):
+        sg = [s_ for s_ in q.get('segs', []) if s_['kind'] == 'r']; own = [i for i, k_ in enumerate(legi) if k_ == k]
+        if not own or len({shown(s_['rec']) for s_ in sg}) < 2: continue
+        begins[k] = [(own[0], shown(sg[0]['rec']))] + [(min(own, key=lambda i: math.hypot(p[i][0] - b_['p'][0][0], p[i][1] - b_['p'][0][1])), shown(b_['rec'])) for a_, b_ in zip(sg, sg[1:]) if shown(a_['rec']) != shown(b_['rec'])]
     for i, k in enumerate(legi):
-        nm = meta[k].get('name', '')
+        nm = meta[k].get('name', '') if k not in begins else [n_ for i_, n_ in begins[k] if i_ <= i][-1]
         if not names or names[-1][1] != nm: names.append([round(cl[i], 1), nm])
     if spec.get('park') == 'end':                                                  # a drive that ends in its stall by itself (a part drawn by hand: the hotel's aisle, the garage's level 3): the car as it stands there — its middle 1.39 m ahead of the back axle — and he on the way it came, 4.6 m back along the path (6 m behind its middle), looking at it
         hx, hz = math.cos(th[-1]), math.sin(th[-1]); ex = at(p, cl, max(0.0, cl[-1] - 4.6))[0]
