@@ -30,7 +30,7 @@ const out = await page.evaluate(async () => {
     }
     return m;
   };
-  // the share of pixels that are strokes in one picture where the other has none, there or next to it (few in a room full of thin dark things, which has them already: 0.2–0.4%)
+  // the share of pixels that are strokes in one picture where the other has none, there or next to it
   const added = (a, b, w) => { let n = 0; for (let i = w + 1; i < a.length - w - 1; i++) if (a[i] && !(b[i] || b[i - 1] || b[i + 1] || b[i - w] || b[i + w] || b[i - w - 1] || b[i - w + 1] || b[i + w - 1] || b[i + w + 1])) n++; return n / a.length; };
   const apart = (a, b) => { let s = 0, far = 0; for (let i = 0; i < a.l.length; i++) { const d = Math.abs(a.l[i] - b.l[i]); s += d; if (d > 30) far++; } return [s / a.l.length, far / a.l.length]; };
   const mats = () => { const a = []; H.scene().traverse(o => { if (o.material) a.push(o.material); }); return a; };
@@ -46,14 +46,17 @@ const out = await page.evaluate(async () => {
     const built = H.info().programs, drawn = grab(), after = mats(), late = H.info().programs - built;
     H.setLook('');
     const again = grab();
-    const row = { look, hour, plain: +mean(plain).toFixed(1), drawn: +mean(drawn).toFixed(1), lines: +(added(strokes(drawn), strokes(plain), plain.w) * 100).toFixed(2), back: apart(plain, again).map(v => +v.toFixed(3)) };
+    // a room full of thin dark things has strokes already where the look would draw them: then the place's other rooms are asked for its outlines
+    let lines = added(strokes(drawn), strokes(plain), plain.w) * 100;
+    if (lines < 0.5 && H.views) { const was = H.pose(); for (const k of H.views()) { if (lines >= 0.5) break; H.goto(k); const a = grab(); H.setLook(look); const b = grab(); H.setLook(''); lines = Math.max(lines, added(strokes(b), strokes(a), a.w) * 100); } H.setPose(...was); }
+    const row = { look, hour, plain: +mean(plain).toFixed(1), drawn: +mean(drawn).toFixed(1), lines: +lines.toFixed(2), back: apart(plain, again).map(v => +v.toFixed(3)) };
     rows.push(row);
     const say = t => bad.push(`${look} at ${hour}: ${t}`);
     if (H.look() !== '') say('the look is still on after going back to plain');
     if (own.length !== after.length || own.some((m, i) => m !== after[i])) say('a mesh was left with a material that is not its own');
     if (late) say(`${late} program(s) were still to build when the first frame was drawn`);
     if (Math.abs(row.drawn - row.plain) > 0.2 * row.plain) say(`brightness ${row.drawn} against ${row.plain} plain (more than a fifth apart)`);
-    if (row.lines < 0.15) say(`hardly an outline that plain has not (${row.lines}% of pixels)`);
+    if (row.lines < 0.5) say(`hardly an outline that plain has not (${row.lines}% of pixels)`);
     if (row.back[0] > 2 || row.back[1] > 0.01) say(`plain is not the same picture afterwards (mean difference ${row.back[0]}, ${(row.back[1] * 100).toFixed(2)}% of pixels far off)`);
   }
   // the buttons: a tap turns the look on as soon as the card has its programs

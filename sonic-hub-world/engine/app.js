@@ -197,7 +197,7 @@ function start(place) {
     setPose: (x, y, z, h, p) => nav.setPose(x, y, z, h, p),
     /** a lens for tools/shot.mjs: the vertical field of view in degrees (a resize puts the engine's own back) */
     setFov: deg => { camera.fov = deg; camera.updateProjectionMatrix(); },
-    goto: name => { const v = place.views[name]; if (v) nav.setPose(...v.pose); },
+    goto: name => { const v = place.views[name]; if (v) nav.setPose(...v.pose); }, views: () => Object.keys(place.views),
     setHour: h => ui.setHour(h, true), setYear: y => ui.setYear(y, true), setPhase: id => ui.setPhase(id, true), phase: () => phase, setLook: id => ui.setLook(id, true), look: () => look.id,
     hideIntro: () => ui.hideIntro(), card: id => touch(id), tour: () => place.tour && nav.startTour(place.tour),
     renderOnce: () => { nav.update(0); animate(0.016); light.follow(camera.position); draw(); },
