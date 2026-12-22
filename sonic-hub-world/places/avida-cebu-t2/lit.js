@@ -8,7 +8,7 @@
    middle. Until the light is here, and in the animated look, the engine's own lamps light the room (engine/light.js).
    Nothing is made when this file is read. */
 import * as THREE from 'three';
-import { W, H, DK, LEFT, WIN, BED, TABLE } from './plan.js';
+import { W, H, DK, LEFT, WIN, BED, TABLE, LAMP, SHADES, FLUSH } from './plan.js';
 import { SPAN, LAID } from './outlook.js';
 
 /* which lamps burn at an hour, how strongly and of what colour: the lamp of woven shades warm, the round light cold and much the weaker (how much of each there is on the walls, the ceiling and the floor of IMG_2815 and IMG_4824: solved from the two
@@ -21,7 +21,7 @@ import { SPAN, LAID } from './outlook.js';
    (each part by itself through data/light, then the sum that fits the photographs best: some fifteen hundred places); `hue` their colours as light, `seen` the same where they are mirrored (the floor and the table
    have the blue of the high sky in them), `k` their strength there */
 export const BURN = {
-  sang: { lamps: { sang: [43.4, 38.5, 32.4] }, parts: { of: [[0.016, 0.019, 0.059, 0.099, 0.249, 0.435], [0.079, 0.255, 1.158, 0.45, 0.611, 2.084], [0.126, 0.22, 0.335, 0.707, 1.354, 0.895]], hue: [[1.04, 1, 0.9], [1.01, 1, 0.98], [0.82, 0.99, 1.3]], seen: [[1.05, 1, 0.9], [1.02, 1, 0.96], [0.62, 1, 1.72]], k: 40 }, sheen: [0.68, 1, 1.42], glass: [3.2, 3, 2.5, 0.44], flat: 0.12, mid: 1 },
+  sang: { lamps: { sang: [43.4, 38.5, 32.4] }, parts: { of: [[0.016, 0.019, 0.059, 0.099, 0.249, 0.435], [0.079, 0.255, 1.158, 0.45, 0.611, 2.084], [0.126, 0.22, 0.335, 0.707, 1.354, 0.895]], hue: [[1.04, 1, 0.9], [1.01, 1, 0.98], [0.82, 0.99, 1.3]], seen: [[1.05, 1, 0.9], [1.02, 1, 0.96], [0.62, 1, 1.72]], k: 40 }, sheen: [0.68, 1, 1.42], glass: [3.2, 3, 2.5, 0.44], flat: 0.14, mid: 1 },
   chieu: { lamps: { chieu: [43, 43, 45], 'den-may': [3.3, 2.18, 1.16] }, out: [[43, 43, 45], [2, 2.8, 2.8, 2.8, 1, 1]], sheen: [0.9, 1, 1.12], glass: [2.4, 2.4, 2.4, 0.8], flat: 0.2, mid: 1 },
   toi: { lamps: { 'den-may': [28, 16.2, 7], 'den-tron': [15, 35, 48], 'hanh-lang': [8, 3.6, 1.1], dem: [40, 42, 54] }, out: [[18, 22, 37], [1, 1, 1, 1, 1, 1]], glass: [1.6, 1.6, 1.7, 1], flat: 0.2, mid: 0.85, toe: 0.006, vivid: 1.05 },
 };
@@ -89,7 +89,7 @@ vLitB = aLitB;
 #endif
 `;
 const FRAG_HEAD = `
-uniform float uLit, uMirror, uFlat, uMid, uRef, uToe, uVivid; uniform vec3 uSheen, uHour; uniform sampler2D tChart, tRoom; uniform highp sampler3D tAirR, tAirG, tAirB; uniform vec3 uAir0, uAirS, uEye0, uBox0, uBox1;
+uniform float uLit, uMirror, uFlat, uMid, uRef, uToe, uVivid; uniform vec3 uSheen, uHour, uWhite; uniform vec4 uCane; uniform sampler2D tChart, tRoom; uniform highp sampler3D tAirR, tAirG, tAirB; uniform vec3 uAir0, uAirS, uEye0, uBox0, uBox1;
 varying vec3 vRoomP;
 #ifdef LIT_CHART
 varying vec3 vChart;
@@ -143,6 +143,23 @@ vec4 windowIn(vec3 p, vec3 d) {
 }
 #endif
 `;
+const GLINTS = `
+#ifdef LIT_GLINT
+uniform vec4 uBulb[7]; uniform vec3 uBulbC[2];
+/* the lamps in what is shiny. The picture of the room that things mirror has them no brighter than white paint, and they are many times that: here each is a
+   small ball where it hangs (the six shades, brighter from below than from the side but for the one without its glass; the round light), its gleam
+   laid over the rest (what is duller spreads it so wide that the picture of the room has enough of it: the fridge's top in IMG_4521). own: the light that was worked out for this place; where it is less than what the lamps would send there, something stands between */
+vec3 glints(vec3 p, vec3 n, vec3 flat_, vec3 v, float rough, vec3 f0, vec3 own) {
+  float a0 = rough * rough, nv = max(dot(n, v), 0.05); vec3 sum = vec3(0.0), come = vec3(0.0), y = vec3(0.3, 0.5, 0.2);
+  for (int i = 0; i < 7; i++) {
+    vec3 l = uBulb[i].xyz - p; float d2 = dot(l, l), d = sqrt(d2); l /= d; vec3 e = (i < 6 ? uBulbC[0] : uBulbC[1]) * uBulb[i].w * mix(i == 3 ? 1.0 : 0.22, 1.0, smoothstep(0.55, 0.85, l.y)) / d2;
+    float nl = dot(n, l); come += e * max(dot(flat_, l), 0.0); if (nl <= 0.0) continue;
+    float a = min(a0 + 0.025 / d, 1.0), aa = a * a, nh = dot(n, normalize(l + v)), q = nh * nh * (aa - 1.0) + 1.0; sum += e * nl * aa / (3.14159 * q * q) * 0.5 / mix(2.0 * nl * nv, nl + nv, a) * (f0 + (1.0 - f0) * pow(1.0 - max(dot(v, normalize(l + v)), 0.0), 5.0));
+  }
+  return min(sum, vec3(60.0)) * smoothstep(0.4, 0.9, dot(own, y) / max(dot(come, y), 1e-6));
+}
+#endif
+`;
 const FRAG_LIT = `
 if (uLit > 0.5) {
   vec3 nW = inverseTransformDirection(normal, viewMatrix), nG = inverseTransformDirection(nonPerturbedNormal, viewMatrix), q = (vRoomP + nG * 0.045 - uAir0) * uAirS;
@@ -153,6 +170,7 @@ if (uLit > 0.5) {
 #endif
 #ifdef LIT_OPEN
   own *= vOpen;
+  { vec3 d = vRoomP - uCane.xyz; if (uCane.w > 0.0 && dot(d, d) < 0.16) own = max(own, uCane.w * air) * vec3(1.02, 0.87, 0.6); }          // (the cane round the bulbs: some of their light goes through it, and from stick to stick, more golden each time)
 #endif
 #if defined(LIT_CHART) || defined(LIT_CLOTH)
   vec4 aM = (aR + aG + aB) / 3.0; float turn = clamp(litBy(aM, nW) / max(litBy(aM, nG), 1e-5), 0.35, 1.9);
@@ -196,6 +214,10 @@ if (uLit > 0.5) {
 #endif
   vec2 fab = DFGApprox(normal, geometryViewDir, material.roughness); float gloss = mix(LIT_SHINE, LIT_NIGHT, uHour.z), gleam = gloss > 1.0 ? (gloss * 0.04 * fab.x + fab.y) / (0.04 * fab.x + fab.y) : gloss;          // (a gloss above plastic's is one seen from before it: along a surface all of them mirror alike)
   radiance *= uMirror * gleam * seen * even * mix(vec3(1.0), uSheen, smoothstep(0.5, 0.9, nG.y) * smoothstep(0.0, 0.35, -rW.z));          // (what lies flat has the sky in it, and by day that is blue: IMG_4538, IMG_4539)
+#ifdef LIT_GLINT
+  if (uMirror > 0.5 && uBulbC[0].x + uBulbC[1].x > 0.0) reflectedLight.directSpecular +=          // (not while the picture is drawn that things mirror)
+    glints(vRoomP, nW, nG, inverseTransformDirection(geometryViewDir, viewMatrix), material.roughness, material.specularColor, own) * gloss * even * (1.0 - smoothstep(0.24, 0.44, material.roughness));
+#endif
 #ifdef LIT_GLASS
   { vec3 r = inverseTransformDirection(reflect(-geometryViewDir, normal), viewMatrix); vec4 w = windowIn(vRoomP, r), k = deckIn(vRoomP, r); radiance = mix(mix(radiance, w.rgb, w.w), k.rgb, k.w); }
 #endif
@@ -203,7 +225,10 @@ if (uLit > 0.5) {
 `;
 /* the picture's own hand on it: what is very dark let go, what has a colour given a little more of it */
 const FRAG_END = `
-if (uLit > 0.5) { float l = dot(outgoingLight, vec3(0.3, 0.5, 0.2)); outgoingLight = max(vec3(0.0), mix(vec3(l), outgoingLight, uVivid)) * (l * l + 1e-9) / (l * l + uToe * uToe + 1e-9); }
+#ifdef LIT_FILM                                                                       // (clear film: one sees through it, but not through what gleams on it)
+if (uLit > 0.5) diffuseColor.a += (1.0 - diffuseColor.a) * 0.9 * smoothstep(0.25, 1.8, dot(totalSpecular, vec3(0.3, 0.5, 0.2)) / max(dot(totalDiffuse, vec3(0.3, 0.5, 0.2)), 1e-5));
+#endif
+if (uLit > 0.5) { outgoingLight *= uWhite; float l = dot(outgoingLight, vec3(0.3, 0.5, 0.2)); outgoingLight = max(vec3(0.0), mix(vec3(l), outgoingLight, uVivid)) * (l * l + 1e-9) / (l * l + uToe * uToe + 1e-9); }
 `;
 const CH = THREE.ShaderChunk;
 /* how light becomes a picture: as his telephone did it, read off the walls, the ceiling and the bed in IMG_4538 and IMG_4539 beside the light worked out for them — no hard
@@ -216,22 +241,22 @@ export function createLight(scene, renderer, at, now) {
   const burns = burnsIn(now);
   if (!CH.tonemapping_pars_fragment.includes(FILM)) CH.tonemapping_pars_fragment = CH.tonemapping_pars_fragment.replace(/vec3 CustomToneMapping\s*\(\s*vec3 color\s*\)\s*\{[^}]*\}/, FILM);
   const plainFilm = renderer.toneMapping;
-  const U = { uLit: { value: 0 }, uMirror: { value: 0 }, uFlat: { value: 0 }, uMid: { value: 1 }, uRef: { value: 1 }, uToe: { value: 0 }, uVivid: { value: 1 }, uSheen: { value: new THREE.Vector3(1, 1, 1) }, uHour: { value: new THREE.Vector3(1, 0, 0) }, tChart: { value: null }, tRoom: { value: null }, tView: { value: null }, uView: { value: new THREE.Vector4() }, uDeck: { value: new THREE.Vector4(2.7805, TABLE.h + 0.0184, 3.0455, 0) }, uBed0: { value: new THREE.Vector3(BED.x0, 0, BED.z0) }, uBed1: { value: new THREE.Vector3(BED.x1 - 0.05, BED.top - 0.05, BED.z1) }, uWin: { value: new THREE.Vector4(WIN.x0 + 0.056, WIN.x1 - WIN.frame, WIN.y0 + WIN.frame, WIN.y1 - 0.035) }, uBars: { value: new THREE.Vector4(WIN.mid - 0.0165, WIN.transom, 0.036, 0.0445) }, tAirR: { value: null }, tAirG: { value: null }, tAirB: { value: null }, uAir0: { value: new THREE.Vector3() }, uAirS: { value: new THREE.Vector3() }, uEye0: { value: new THREE.Vector3(2.38, 1.24, 2.62) }, uBox0: { value: new THREE.Vector3(LEFT, 0, 0) }, uBox1: { value: new THREE.Vector3(W, H, DK) } };
+  const U = { uLit: { value: 0 }, uMirror: { value: 0 }, uFlat: { value: 0 }, uMid: { value: 1 }, uRef: { value: 1 }, uToe: { value: 0 }, uVivid: { value: 1 }, uSheen: { value: new THREE.Vector3(1, 1, 1) }, uHour: { value: new THREE.Vector3(1, 0, 0) }, uWhite: { value: new THREE.Vector3(1, 1, 1) }, uCane: { value: new THREE.Vector4(LAMP[0], H - 0.21, LAMP[1], 0) }, tChart: { value: null }, tRoom: { value: null }, tView: { value: null }, uView: { value: new THREE.Vector4() }, uDeck: { value: new THREE.Vector4(2.7805, TABLE.h + 0.0184, 3.0455, 0) }, uBed0: { value: new THREE.Vector3(BED.x0, 0, BED.z0) }, uBed1: { value: new THREE.Vector3(BED.x1 - 0.05, BED.top - 0.05, BED.z1) }, uWin: { value: new THREE.Vector4(WIN.x0 + 0.056, WIN.x1 - WIN.frame, WIN.y0 + WIN.frame, WIN.y1 - 0.035) }, uBars: { value: new THREE.Vector4(WIN.mid - 0.0165, WIN.transom, 0.036, 0.0445) }, tAirR: { value: null }, tAirG: { value: null }, tAirB: { value: null }, uAir0: { value: new THREE.Vector3() }, uAirS: { value: new THREE.Vector3() }, uEye0: { value: new THREE.Vector3(2.38, 1.24, 2.62) }, uBox0: { value: new THREE.Vector3(LEFT, 0, 0) }, uBox1: { value: new THREE.Vector3(W, H, DK) }, uBulb: { value: [...SHADES.map(([x, y, z], i) => new THREE.Vector4(LAMP[0] + x, y + 0.03, LAMP[1] + z, i === 3 ? 0.11 : 0.15)), new THREE.Vector4(FLUSH[0] - 0.03, H - 0.115, FLUSH[1], 0.2)] }, uBulbC: { value: [new THREE.Vector3(), new THREE.Vector3()] } };
   let info = null, opened = null, gone = false, air = null, chart = null, mirror = null, cube = null, hour = null, laid = null, by = null; const layers = {}, sums = {}, cloths = [], made = [], olds = new Map();
   const layer = n => layers[n] || (layers[n] = pixels(at(`light-${n}.webp`)));
 
   /** a material taught the room's light. `shine`, `night`: how much it mirrors beside smooth plastic, by day (when what shines has the window in it, brighter than the picture
       of the room can hold it) and at night (no more than plastic, unless it says so: the wardrobe in IMG_4521 to IMG_4527 beside IMG_4539). kind: '' (the air's alone), 'chart', 'fine' (the top of the sheet), 'cloth', 'back' (cloth light comes through) */
   function teach(m, kind, flip, open) {
-    const own = m.onBeforeCompile !== THREE.Material.prototype.onBeforeCompile ? m.onBeforeCompile : null, shine = m.userData.shine ?? 1, through = m.userData.through ?? 0.12, glass = !!m.userData.glass, thin = !!m.userData.clear, fade = m.userData.fade, day = m.userData.day, night = m.userData.night ?? Math.min(shine, 1), defs = `#define LIT_SHINE ${(+shine).toFixed(4)}\n#define LIT_NIGHT ${(+night).toFixed(4)}\n` + (glass ? '#define LIT_GLASS\n' : '') + (thin ? '#define LIT_THIN\n' : '') + (fade ? `#define LIT_FADE vec3(${fade.map(v => (+v).toFixed(3)).join(', ')})\n` : '') + (day ? `#define LIT_DAY vec3(${day.map(v => (+v).toFixed(3)).join(', ')})\n` : '') + (m.userData.low ? `#define LIT_LOW ${(+m.userData.low).toFixed(3)}\n` : '') + (m.userData.dull ? `#define LIT_DULL ${(+m.userData.dull).toFixed(3)}\n` : '') + (open ? '#define LIT_OPEN\n' : '') + (kind === 'chart' || kind === 'fine' ? '#define LIT_CHART\n' + (kind === 'fine' ? '#define LIT_FINE\n' : '') : kind ? '#define LIT_CLOTH\n' : '') + (kind === 'back' ? `#define LIT_BACK ${(+through).toFixed(4)}\n#define LIT_FRONT ${flip ? 'false' : 'true'}\n` : '');
+    const own = m.onBeforeCompile !== THREE.Material.prototype.onBeforeCompile ? m.onBeforeCompile : null, shine = m.userData.shine ?? 1, through = m.userData.through ?? 0.12, glass = !!m.userData.glass, thin = !!m.userData.clear, fade = m.userData.fade, day = m.userData.day, night = m.userData.night ?? Math.min(shine, 1), defs = `#define LIT_SHINE ${(+shine).toFixed(4)}\n#define LIT_NIGHT ${(+night).toFixed(4)}\n` + (glass ? '#define LIT_GLASS\n' : '') + (thin ? '#define LIT_THIN\n' : '') + (m.transparent && !m.userData.lamp && m.opacity < 0.6 ? '#define LIT_FILM\n' : '') + (m.roughness < 0.44 && !m.userData.lamp && m.blending !== THREE.AdditiveBlending ? '#define LIT_GLINT\n' : '') + (fade ? `#define LIT_FADE vec3(${fade.map(v => (+v).toFixed(3)).join(', ')})\n` : '') + (day ? `#define LIT_DAY vec3(${day.map(v => (+v).toFixed(3)).join(', ')})\n` : '') + (m.userData.low ? `#define LIT_LOW ${(+m.userData.low).toFixed(3)}\n` : '') + (m.userData.dull ? `#define LIT_DULL ${(+m.userData.dull).toFixed(3)}\n` : '') + (open ? '#define LIT_OPEN\n' : '') + (kind === 'chart' || kind === 'fine' ? '#define LIT_CHART\n' + (kind === 'fine' ? '#define LIT_FINE\n' : '') : kind ? '#define LIT_CLOTH\n' : '') + (kind === 'back' ? `#define LIT_BACK ${(+through).toFixed(4)}\n#define LIT_FRONT ${flip ? 'false' : 'true'}\n` : '');
     m.onBeforeCompile = (s, r) => {
       if (own) own.call(m, s, r);
       if (/#define TOON/.test(s.fragmentShader) || !/USE_ENVMAP|ENVMAP|envmap_physical/.test(s.fragmentShader)) return;          // (the animated look draws the same things its own way)
       Object.assign(s.uniforms, U);
       s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\n' + defs + VERT_HEAD).replace('#include <project_vertex>', '#include <project_vertex>\n' + VERT_BODY);
-      s.fragmentShader = s.fragmentShader.replace('#include <clipping_planes_pars_fragment>', '#include <clipping_planes_pars_fragment>\n' + defs + FRAG_HEAD).replace('#include <lights_fragment_begin>', BEGIN).replace('#include <lights_fragment_maps>', 'if (uLit < 0.5) {\n' + CH.lights_fragment_maps + '\n}\n' + FRAG_LIT).replace('#include <opaque_fragment>', FRAG_END + '#include <opaque_fragment>');
+      s.fragmentShader = s.fragmentShader.replace('#include <clipping_planes_pars_fragment>', '#include <clipping_planes_pars_fragment>\n' + defs + FRAG_HEAD + GLINTS).replace('#include <lights_fragment_begin>', BEGIN).replace('#include <lights_fragment_maps>', 'if (uLit < 0.5) {\n' + CH.lights_fragment_maps + '\n}\n' + FRAG_LIT).replace('#include <opaque_fragment>', FRAG_END + '#include <opaque_fragment>');
     };
-    m.customProgramCacheKey = () => `lit ${kind}${flip ? 1 : 0} ${shine} ${night} ${through} ${glass ? 1 : 0}${thin ? 1 : 0}${fade ? fade.join() : ''}${open ? 1 : 0} ${m.userData.low || 0} ${m.userData.dull || 0} ${day ? day.join() : ''}`; m.needsUpdate = true; return m;
+    m.customProgramCacheKey = () => `lit ${kind}${flip ? 1 : 0} ${shine} ${night} ${through} ${glass ? 1 : 0}${thin ? 1 : 0}${fade ? fade.join() : ''}${open ? 1 : 0} ${m.userData.low || 0} ${m.userData.dull || 0} ${day ? day.join() : ''} ${/LIT_FILM/.test(defs) ? 'f' : ''}${/LIT_GLINT/.test(defs) ? 'g' : ''}`; m.needsUpdate = true; return m;
   }
 
   /** (`near`: a skin that bends away from a flat part by no more than that, and has its light) */
@@ -334,7 +359,7 @@ export function createLight(scene, renderer, at, now) {
 
   /* the hour's sums put on the card */
   function show(s, id) {
-    U.uFlat.value = burns[id].flat; U.uMid.value = burns[id].mid; U.uToe.value = burns[id].toe || 0; U.uVivid.value = burns[id].vivid || 1; U.uSheen.value.set(...(burns[id].sheen || [1, 1, 1])); U.uHour.value.set(id === 'sang' ? 1 : 0, id === 'chieu' ? 1 : 0, id === 'toi' ? 1 : 0);
+    U.uFlat.value = burns[id].flat; U.uMid.value = burns[id].mid; U.uToe.value = burns[id].toe || 0; U.uVivid.value = burns[id].vivid || 1; U.uSheen.value.set(...(burns[id].sheen || [1, 1, 1])); U.uHour.value.set(id === 'sang' ? 1 : 0, id === 'chieu' ? 1 : 0, id === 'toi' ? 1 : 0); U.uCane.value.w = burns[id].lamps['den-may'] ? 0.16 : 0; ['den-may', 'den-tron'].forEach((l, i) => U.uBulbC.value[i].set(...(burns[id].lamps[l] || [0, 0, 0])));
     const [W] = info.size, V = info.vol, [nx, ny, nz] = V.n;
     if (!chart) {
       chart = new THREE.DataTexture(s.chart, W, V.y, THREE.RGBAFormat, THREE.HalfFloatType); chart.minFilter = chart.magFilter = THREE.LinearFilter; chart.generateMipmaps = false; chart.flipY = false; U.tChart.value = chart;
@@ -370,7 +395,7 @@ export function createLight(scene, renderer, at, now) {
     reflect(hide, back, view) {
       U.tView.value = view || null; U.uView.value.set(...(view ? burns[hour].glass : [0, 0, 0, 1])); U.uDeck.value.setW(hour === 'toi' || !/^(first|winter)$/.test(now.table) ? 0 : 1);
       const old = renderer.getRenderTarget(), was = renderer.toneMapping; if (!cube) cube = new THREE.WebGLCubeRenderTarget(256, { type: THREE.HalfFloatType, generateMipmaps: false }); hide();
-      const cam = new THREE.CubeCamera(0.05, 2000, cube); cam.position.copy(U.uEye0.value); U.uMirror.value = 0; renderer.toneMapping = THREE.NoToneMapping; cam.updateMatrixWorld(true); cam.update(renderer, scene); renderer.toneMapping = was; back();
+      const cam = new THREE.CubeCamera(0.05, 2000, cube); cam.position.copy(U.uEye0.value); U.uMirror.value = 0; U.uWhite.value.set(1, 1, 1); renderer.toneMapping = THREE.NoToneMapping; cam.updateMatrixWorld(true); cam.update(renderer, scene); renderer.toneMapping = was; back();
       const pm = new THREE.PMREMGenerator(renderer), rt = pm.fromCubemap(cube.texture); pm.dispose(); if (mirror) mirror.dispose(); mirror = rt; U.tRoom.value = rt.texture; U.uMirror.value = 1; renderer.setRenderTarget(old);
     },
     dispose() { gone = true; renderer.toneMapping = plainFilm; U.uLit.value = 0; for (const t of [chart, ...(air || []), mirror, cube]) if (t) t.dispose(); for (const m of made) m.dispose(); for (const m of olds.keys()) m.dispose(); },
