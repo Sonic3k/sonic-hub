@@ -39,6 +39,9 @@ and the shelves' foot within 1 cm of the floor.
 The counter, the front with its door and windows, the wall facing the shelves: in none of the six. The room is closed 6.9 m from the shelves by a plain wall in its own grey; where that wall
 stands is a guess, and nothing is on it or before it. Nobody walks further than 6.3 m, where the brick wall leaves the widest picture. Which way the room looks is not known.
 
+**The way in and out are therefore made, not seen.** He comes in standing where he stood for his own first picture (IMG_3950), looking as he looked. That spot is
+exact in x and heading and 46 cm further back: in May 2021 chairs stand on it. The way out is a dot on the plain wall, on the side of the unseen front: A GUESS.
+
 ## Two states
 
 - **July 2020:** 14 chairs turned up on the two tables, a few left standing. One of them, by the brick, is there on 12/7 and gone on 25/7; so are a cable and a pen. A printer and paper napkins are first seen on 25/7.

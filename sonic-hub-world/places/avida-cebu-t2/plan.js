@@ -33,6 +33,8 @@ export const SWITCH = [0.875, 1.303];                                       // o
 /* the beige curtains on a chrome rod from the air conditioner to the right wall, gathered at both sides of the window:
    for each, where it hangs from (x0…x1 at the rod) and how far it spreads at the floor */
 export const ROD = { x0: 1.105, x1: W - 0.017, y: 2.055, z: 0.055 };
+/** his washing on the rod: where each hanger's hook sits, how far it is turned (IMG_5050, IMG_5056: a hanger is wider than the rod is far from the panes; data/cloth/scenes.py: HOOK) */
+export const WASHING = { tee: { x: 1.762, ry: -47 }, shorts: { x: 1.732, ry: -47 }, a: { x: 2.05, ry: -42 }, b: { x: 2.19, ry: -43 }, spare: { x: 2.166, ry: -41 } };
 export const CURTAINS = [{ top: [1.4, 1.567], foot: [1.252, 1.675] }, { top: [2.785, 2.925], foot: [2.625, 2.938] }];
 /* the lamp of six woven shades: its middle, how far under the ceiling its bars lie, and where the foot of each shade hangs (dx, y, dz; long arm
    and short arm by turns, from the one nearest the kitchenette round by the bed) — each solved from the five pictures that have it, IMG_4824
@@ -68,7 +70,7 @@ export const MAT = { x0: 2.166, x1: 2.445, z0: 5.61, z1: 6.08 };
    the bin under it; the black folding chair at the table; the black chair by the wardrobe (`h`: where a chair faces) */
 export const STAND = { x0: 2.955, x1: 3.186, z0: 0.03, z1: 0.32, h: 0.829 };
 export const DESK = { x0: 2.755, x1: W - 0.01, z0: 0.775, z1: 2.03, h: 0.613 };
-export const TV = { x: 3.073, z: 1.37, y: 1.124, w: 0.77, h: 0.434, turn: 0.9, tilt: -0.65 };
+export const TV = { x: 3.073, z: 1.37, y: 1.124, w: 0.77, h: 0.434, turn: 1.38, tilt: -0.65 };
 export const TABLE = { x0: 2.592, x1: W - 0.003, z0: 2.604, z1: 3.56, h: 0.753, sag: 0.25 };
 export const FOLD = { x: 2.198, z: 3.089, h: 95 };
 export const MONO = { x: 2.948, z: 2.66, h: 178 };

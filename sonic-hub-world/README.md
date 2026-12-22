@@ -23,7 +23,8 @@ sonic-hub-world/
     esa-el-segundo-2015/ his studio at Extended Stay America, El Segundo, onsite 8–9/2015, and the streets around it
     anza-20606/          his flat, number 19 at 20606 Anza Ave, Torrance, 2019–2022 (also entered from the South Bay world)
     gardena-2112/        his room at 2112 W 157th St, Gardena, 30/3–29/12/2022: that room only (also entered from the South Bay world)
-    seven-leaves-torrance/  the seating room of a tea café in Torrance, July 2020 and May 2021 (a page of its own: no row in the atlas yet)
+    seven-leaves-torrance/  the seating room of a tea café in Torrance, July 2020 and May 2021 (only its inside for now: reached by its own page)
+    sushi-sumo-gardena/  one seat at a conveyor sushi counter in Gardena, the evening of 16/4/2022: he looks round, the belt runs (only its inside; a seat: `still`)
   site/                  the list of places (index.html), favicon
   tools/                 photographs and checks, through headless Chrome
   build.mjs
@@ -117,7 +118,9 @@ optionally last, the atlas (so `tools/atlas-test.mjs` runs them on a made-up one
 
 - **Adding a place**: one entry in `places` with its times and a spot (the spot's numbers from what is built — a route's
   end, a site's plan — never by eye); or, at level 1, its point (`at`) and `street` and no spot: the bake finds its kerb.
-  Level 0 is allowed with no spot: it is listed under *Chưa dựng*.
+  Level 0 is allowed with no spot: it is listed under *Chưa dựng*. A place built **only inside**, of which it is not yet said where it stands, has neither spot nor
+  `at` (level 3, its `inside` with `door: null`, `out: null`): the panel's row and the list lead to the inside's own page (*Tới đó*, *Vào thẳng*). Once it has a point the
+  bake gives it a kerb, and it is a place like the others.
 - **Adding a time**: one entry in its `times`. The panel's *Lúc khác* shows it as a row, the list page shows it.
 - **Adding an inside**: build the scene as an ordinary place that keeps the contract of a place entered from a world
   (`views.cua`, a dot `ra-ngoai`, the world's three hours), list it in the region's `SCENES` (its `place.js`: which
@@ -637,16 +640,22 @@ load, and what a frame may cost is checked.
   zone by machine, on foot or on the scooter, and says of every stop and pass what drawn thing it was; `places/<id>/data/plot.py` draws
   the data as a map.
 
-**A walk zone** (`zone: true` on the world; its data `world/zone.json`, written by the place's `data/walkzone.py`, run again
-after a bake — with no map file it keeps the zone's edge): out of doors he walks and rides the scooter anywhere in it.
+**The walk zones** (`zones: true` on the world; a list — `data/walkzones.json`, one row each: the streets that bound it, by the
+map's names. The place's `data/walkzone.py` writes `world/zones.json`, the index, and `world/zones/<id>.json`, each zone's
+ground; run again after a bake — with no map file it keeps the zones' edges. The page fetches a zone's ground when he is on
+foot within 300 m of it, and never at the wheel): out of doors he walks and rides the scooter anywhere in one.
 Closed in the data are buildings and water only. Everything else that is drawn solid stops him by what the tile's builder
 notes as it draws it (`engine/world/solids.js`; only the tiles a zone touches note any): a wall or fence by its piece, as
 thick as it is drawn — lying over a drive for half its length or more it is a gate, drawn shut and shut; a mere end over a
 way, and anything over a street or a walk, is cut at the way's edge; every box between shin and shoulder (posts, poles, cabinets, a building's posts and stairs); a
-trunk at its waist's thickness; a parked car by its shape; and what a site draws outside its own walk area. A new kind of
+trunk at its waist's thickness; a parked car by its shape; and what a site draws outside its own walk area. A site whose floors lie one over another (the parking structure) gives its
+walk area a `floor(x, z, y)` that picks by his height, and `wheels: true` where the scooter may go up. The line
+above the picture names the site whose own area his feet are in (its `name`, or the atlas's for the place it belongs to);
+between sites the place he chose. A new kind of
 thing drawn with the builder's `box` while `KIND` is set is solid with no more work. The walker goes round what he meets
 where a way lies open within 1.1 m (`engine/nav.js`: goRound). `tools/walksweep.mjs` measures all of it against the
-drawn triangles; `tools/walkflood.mjs` floods the zone from a street and says what of it he cannot get to.
+drawn triangles; `tools/walkflood.mjs` floods the zone from a street and says what of it he cannot get to;
+`tools/walkroute.mjs <zone> <x,z> <x,z> [foot|ride]` finds a way along the drawn sidewalks and crossings and walks it.
 
 Not there yet: other cars on the road (the hotel's
 own page has a few, see Sites), more routes and sites, scenes far away (Point Vicente, Orange County), the layers of
@@ -820,8 +829,22 @@ room's own. `things.js` has the rows, their dates (12) and `NIGHTS` (bulbs, blin
 
 Six of his photographs of three days (12/7/2020, 25/7/2020, 9/5/2021), five of them solved together; the scale is the ceiling's grid, taken as 2 by 4 feet. The
 room ends where his pictures end: beyond `SEEN` (plan.js) there is a plain wall and nothing else, and nobody walks there. Rows with dates in `things.js`, its own kinds in
-`room.js`, the light of each picture in `LIGHT`. It has the hours his pictures have, afternoon and evening. It is not in the atlas: nothing links to its page, and a world's door into it would also need
-a dot `ra-ngoai` and a view `cua`, which it has not, since no picture shows the way in. `EVIDENCE.md` lists pictures and guesses; the café's name is one of them.
+`room.js`, the light of each picture in `LIGHT`. It has the hours his pictures have, afternoon and evening. In the atlas it is a
+place that is **only its inside** for now (`insideOnly`: no spot, no point `at`): the list and the panel lead to its own page. No picture shows the way in, so `cua` is
+where he stood for his own first picture (half a metre back: chairs stand there in May 2021), and `ra-ngoai` a guess on the plain wall. `EVIDENCE.md` lists pictures and guesses; the café's name is one of them.
+
+## sushi-sumo-gardena: what it rests on
+
+Three of his photographs and a clip of nine seconds, all taken from one seat on the evening of 16/4/2022, solved together (three pictures, four frames). The belt runs as the clip has it:
+8.2 cm a second, 23 things in their order, 14 cm from one to the next on the mean (`RUN` in `plan.js`, `BELT_ROW` in `things.js`); after the 23 the row begins again, a guess. `?at=`, to the
+second, sets the belt where it stood then. What none of the pictures shows is dark: a shell round the seat, clear only inside their frames (`outside` in `room.js`, from `standpoints.js`).
+In the atlas it is only its inside, as the café is. The restaurant's name and address are guesses. `EVIDENCE.md` has the measures and the rest of the guesses.
+
+### A place that is a seat
+
+`still: true` in a place's `meta.js`: he sits and does not walk. The keys and a drag turn his head; W and S, the wheel, the left thumb's ring and a tap on the floor do nothing; the bright dots
+work as everywhere. The slip on opening then says how to look round and offers "Đóng" in place of "Tự đi" (`build.mjs`); the same holds when the place is entered from a world (`engine/world/foot.js`).
+Its `bounds` are the one point of the seat, and every view in `views` stands there. `places/sushi-sumo-gardena/checks.mjs` holds the engine to it, and to walking where a place does not say so.
 
 ## pho-hue-oi: what it rests on
 
@@ -894,17 +917,19 @@ floor, normal maps for the weave and the quilting (`cloths.js`). Every thing in 
 in at least one of his pictures; things of different days stand there together (EVIDENCE.md says which picture holds
 which).
 
-Four things come after the page is up, from `world/` (some 4 MB; the build copies it to `dist/world/avida-cebu-t2/`). Until
+Five things come after the page is up, from `world/` (some 4 MB; the build copies it to `dist/world/avida-cebu-t2/`). Until
 they are there — or if they never come — the room stands with plain stand-ins, the drawn city and the engine's own lamps:
 
-- **The cloth** (`cloth.bin`, `crease.webp`, `rumple.webp`, `seat.webp`; `linen.js`). The pillows, the top sheet in its heap, the
-  curtains on their rings and his washing on the rod are cloth that was let fall and pulled about in the measured room; the fitted
+- **The cloth** (`cloth.bin`, `heap.webp`, `crease.webp`, `rumple.webp`, `seat.webp`; `linen.js`). The top sheet as he had thrown it back and the pillow behind it are rebuilt from three photographs of one
+  minute, shape and colour, the left pillow, a folded corner of the sheet and his towel from one of them: `python3 data/cloth/corner.py <folder with the photographs> <cams.json>`, then `heap.py` with the same (`heap.c`, compiled by it; under a minute), whose picture the light's packing finishes (`data/light/pack.py`: `cotton` takes the morning's
+  light off it: the fine creases stay in the picture, what is broad goes back into that morning's light; `userData.fade` in `lit.js`: at other hours the folds are drawn less, in the cotton's own colour). The pillow at the back, the curtains on their rings and his washing on the rod are cloth that was let fall and pulled about in the measured room; the fitted
   sheet is drawn tight over the mattress.
-  `data/cloth`: `python3 scenes.py [pillows sheet heap curtains washing]` (`cloth.c`, compiled by it: threads as distance
-  constraints in many small steps, contact with the room and with itself; the heap takes some ten minutes), then
+  `data/cloth`: `python3 scenes.py [pillows sheet curtains washing]` (`cloth.c`, compiled by it: threads as distance
+  constraints in many small steps, contact with the room and with itself), then
   `python3 pack.py`. The creases on the fitted sheet and in the folding chair's seat are read off his photographs (`wrinkle.py`,
-  `seat.py`, which need them), the top sheet's small folds made up (`rumple.py`). By day nothing hangs on the rod (IMG_4537);
+  `seat.py`, which need them), the smallest folds of the pillows and the washing made up after their kind (`rumple.py`). By day nothing hangs on the rod (IMG_4537);
   towards evening and at night black shorts, a teal T-shirt and two small things do (IMG_5050, IMG_5056).
+- **The carrier bag's film** (`bag.webp`): its outline and its creases out of IMG_4538, laid by the same lines of sight on two sheets (`life.js`): `python3 data/bag/bag.py <folder with the photographs> <cams.json>`.
 - **The wardrobe's wood** (`wardrobe.webp`): its front and its side out of the first evening's pictures, each put straight by its camera, the handles and what
   stands before it left out, the light taken off, all laid on one another by the lines of the wood: `python3 data/wood/wardrobe.py <folder with the photographs>
   <cams.json>`. `data/wood/boards.py` reads off the same pictures how light each board of the floor is (the table in `room.js`: `BOARDS`).
@@ -916,13 +941,13 @@ they are there — or if they never come — the room stands with plain stand-in
 - **The room's own light** (`light.json`, `light-<lamp>.webp`, `light-colour.webp`, `open.bin`; `lit.js`), in the plain look: what each lamp, and the
   window at each hour, gives to the flat parts of the room (its charts), to every point of the cloth and to a grid in the
   air for all the rest (`open.bin`: how much of what the grid says comes to each point of a chair or a cup), worked out beforehand by following rays from surface to surface. The page adds up the lamps that burn at the hour (`BURN`) and
-  lays the sum on the materials; what is shiny mirrors the room, drawn once an hour from its middle, and dark glass
-  (`userData.glass`: the television) the window itself and his picture of the city through it. By day the camera takes the room
+  lays the sum on the materials; what is shiny mirrors the room, drawn once an hour from beside the table, and dark glass
+  (`userData.glass`: the television, the laptop asleep) the window itself with his picture of the city in it, the laptop also its own keys. By day the camera takes the room
   darker where the window is large in its picture, and lighter where it is not in it at all, as his telephone did (`place.js`: `expose`). In `data/light`, after any change to what
   stands in the room: `node build.mjs`, then from here `node places/avida-cebu-t2/data/light/export.mjs`, then there `python3 bake.py`
-  (`light.c`, compiled by it; some fifteen minutes on two cores; `bake.py quick` for a coarse look, `bake.py bed` when only the creases of the fitted sheet have changed, `bake.py straight` when only a lamp's or the window's own light has: two minutes) and `python3 pack.py`, then `node build.mjs` again. A material says with
+  (`light.c`, compiled by it; some fifteen minutes on two cores; `bake.py quick` for a coarse look, `bake.py bed` when only the creases of the fitted sheet have changed, `bake.py straight` when only a lamp's or the window's own light has: two minutes) and `python3 pack.py` (`flat.json`: how the morning's light on the fitted sheet differs in the photographs from what was worked out, measured by `flat.py`), then `node build.mjs` again. A material says with
   `userData.shine` how much it mirrors beside smooth plastic (`night`: at night, else no more than plastic does), with `dull` how rough it is to one who stands before it (paint: along a wall one sees the
-  window lie in it), with `low` that what it mirrors is drawn out towards one (a floor); `userData.noBake` keeps it out of the light's way. A mesh with
+  window lie in it), with `low` that what it mirrors is drawn out towards one (a floor), with `thin` that light comes through it from behind as from before (the bag's film, the bottle); `userData.noBake` keeps it out of the light's way. A mesh with
   `userData.near` is a skin over a flat part and has that part's light (the wardrobe's warped door). The animated look keeps
   the engine's lamps and the painted shadows at the furniture's feet.
 

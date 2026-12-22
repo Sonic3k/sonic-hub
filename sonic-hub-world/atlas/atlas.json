@@ -9,7 +9,7 @@
     { "id": "foot", "kind": "foot", "name": "Đi bộ", "say": "đi bộ" },
     { "id": "scooter", "kind": "scooter", "name": "Scooter", "say": "scooter", "kmh": 40,
       "times": [
-        { "from": "2019-03", "to": "2022-12", "regions": ["south-bay"], "guess": "anh dặn (south-bay-de-bai 25/11): ngoài đường đi nhanh tốc độ scooter, 40 km/h; xe scooter thật có từ khi nào chưa rõ — tạm cho có suốt những năm có Camry (2019–2022); năm 2015 không có" }
+        { "from": "2015", "to": "2022-12", "regions": ["south-bay"], "src": "read: south-bay-de-bai 25/11 — \"ba chế độ đi lại (ô tô; đi bộ; đi nhanh tốc độ scooter khi ở ngoài đường)\": một cách đi, không phải chiếc xe anh có từ ngày nào, nên có trong mọi năm của vùng; 40 km/h" }
       ] },
     { "id": "camry-2014", "kind": "car", "name": "Camry 2014 đen", "say": "Camry đen", "model": "camry",
       "times": [
@@ -48,6 +48,18 @@
         { "id": "cua-toa-nha", "name": "trước toà nhà (đi bộ)", "foot": [702.15, -790.0, 90], "car": null,
           "guess": "chỗ anh đứng trước toà nhà DirecTV năm 2015 là đoán: lề đường Nash, cạnh nhà để xe",
           "src": "on Nash St's east walk (x 701.5…702.75 at z −790, measured on the tiles), south of the structure's portals, facing it" }
+      ],
+      "sign": { "text": "DIRECTV", "from": "2015", "to": "2015", "src": "read: his own words, \"năm 2015 còn là DirecTV\", \"nay là AT&T\" (south-bay-de-bai 25/11)", "guess": "ngày thay tên trên toà nhà chưa rõ; hàng này để dành cho mục 7 (các lớp năm), chưa vẽ gì theo nó" }
+    },
+    {
+      "id": "fpt-usa", "region": "south-bay", "name": "Văn phòng FPT USA", "short": "FPT USA", "address": "801 Parkview Dr N, El Segundo",
+      "kind": "chỗ làm", "level": 1, "site": null,
+      "guess": "chỗ này là đoán, anh chưa xác nhận. read: danh sách văn phòng của FPT ghi văn phòng California ở 801 Parkview Drive North, Suite 100, El Segundo; read: tin của FPT ngày 13/11/2014 — văn phòng Los Angeles 500 m² mở ngày 11/11/2014 cho các dự án DirecTV; read: cụm ảnh của anh ngày 29/12/2022 ở Nash St & Maple Ave (33.92740 N, 118.38680 W; ghi trong south-bay-de-bai), cách chỗ đứng trước toà này khoảng 137 m, cách tường gần nhất 109 m — cùng ngày anh chụp khu AT&T; hợp với chỗ này nhưng không chứng minh được. Văn phòng năm 2015 có đúng là chỗ này không thì chưa biết",
+      "times": [{ "from": "2015-08", "to": "2015-09", "what": "văn phòng FPT USA — đi bộ từ khách sạn", "guess": "những ngày nào anh tới đây chưa rõ; lấy đợt onsite 2015" }],
+      "spots": [
+        { "id": "truoc-cua", "name": "trước toà nhà", "foot": [892.2, -475.0, 270], "car": null,
+          "guess": "cửa nào của toà nhà là đoán: số 801 lấy nửa phía nam của toà 801–807, đứng trên vỉa hè Parkview nhìn vào",
+          "src": "on the west walk of Parkview Drive North (x 891.3…893.1 on the tiles) before the map's building 801,807 (way 424945921)" }
       ]
     },
     {
@@ -93,6 +105,32 @@
       "inside": [
         { "scene": "pho-hue-oi", "name": "Phở Huế Ơi", "from": "2019", "to": "2022", "door": [3057.35, 1.5, 3201.05], "out": [3057.35, 3202.2, 180],
           "src": "hueoi.json doors[0], written from places/pho-hue-oi/plan.js DOOR_WORLD (the checks hold the two equal)" }
+      ]
+    },
+    {
+      "id": "seven-leaves-torrance", "region": "south-bay", "name": "7 Leaves Cafe · Torrance", "short": "7 Leaves Cafe", "address": "18547 S Western Ave, Torrance",
+      "kind": "quán trà", "level": 3, "site": null,
+      "guess": "tên quán theo ly và tấm bảng nhỏ trong ảnh của anh; số nhà theo danh bạ của thành phố Torrance (discovertorrance.com, đọc 22/12/2026): chờ anh xác nhận",
+      "times": [
+        { "from": "2020-07-12", "to": "2020-07-12", "what": "ghé quán, ghế úp trên bàn" },
+        { "from": "2020-07-25", "to": "2020-07-25", "what": "ghé quán buổi tối" },
+        { "from": "2021-05-09", "to": "2021-05-09", "what": "ngồi lại quán" }
+      ],
+      "spots": [],
+      "inside": [
+        { "scene": "seven-leaves-torrance", "name": "Phòng ngồi", "from": "2020-07-12", "to": "2021-05-09", "door": null, "out": null,
+          "guess": "không ảnh nào chụp cửa quán: chưa có cửa vào từ ngoài phố" }
+      ]
+    },
+    {
+      "id": "sushi-sumo-gardena", "region": "south-bay", "name": "Sushi Sumo · Gardena", "short": "Sushi Sumo", "address": "1831 W Redondo Beach Blvd, Gardena",
+      "kind": "quán ăn", "level": 3, "site": null,
+      "guess": "tên quán theo áo nhân viên trong ảnh của anh; số nhà theo một danh bạ (frankiapp.com, đọc 22/12/2026), khớp với thành phố in trên giấy ở quầy: chờ anh xác nhận",
+      "times": [ { "from": "2022-04-16", "to": "2022-04-16", "what": "ăn sushi băng chuyền" } ],
+      "spots": [],
+      "inside": [
+        { "scene": "sushi-sumo-gardena", "name": "Chỗ ngồi ở quầy", "from": "2022-04-16", "to": "2022-04-16", "door": null, "out": null,
+          "guess": "không ảnh nào chụp cửa quán: chưa có cửa vào từ ngoài phố" }
       ]
     },
     {

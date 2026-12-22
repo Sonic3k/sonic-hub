@@ -9,14 +9,15 @@ import * as THREE from 'three';
 import * as P from './plan.js';
 import { Builder } from '../../engine/kit.js';
 import { M } from '../../engine/tex.js';
-import { rbox, soft, tube, ribbon, lathe, cloth, waves, card, slab } from './shapes.js';
+import { rbox, soft, tube, ribbon, lathe, cloth, waves, card, slab, plate } from './shapes.js';
 import { PRINTS, SCREENS } from './tech.js';
+import { washingMats } from './cloths.js';
 
-const { W, ROD, DESK, MONO } = P;
+const { W, ROD, DESK, MONO, WASHING } = P;
 
 /** a wire hanger hooked on the rod, built about the hook, as a group of its own (it sways); zH: how far out its wire hangs */
 function hung(scene, shared, wire, at, zH = 0.034, ry = 0) {
-  const grp = new THREE.Group(); grp.position.set(at[0], ROD.y, at[1]); grp.rotation.y = ry; grp.name = 'hanger';
+  const grp = new THREE.Group(); grp.position.set(at[0], ROD.y, at[1]); grp.rotation.order = 'YXZ'; grp.rotation.y = ry; grp.name = 'hanger';
   const b = new Builder(shared), yN = -0.075, yS = -0.15, half = 0.19;
   /* a hook over the rod, the wire down to the neck, out along both shoulders and the bar across */
   tube(b, wire, [[0.0, 0.0, -0.012], [0.0, 0.022, -0.012], [0.0, 0.03, 0.0], [0.0, 0.02, 0.012], [0.0, -0.03, 0.022], [0.0, -0.065, zH]], 0.0018, { smooth: true, seg: 14, radial: 5, caps: false });
@@ -31,7 +32,7 @@ function hung(scene, shared, wire, at, zH = 0.034, ry = 0) {
    on the floor (IMG_4537) */
 function packGrey(b, m) {
   /* its own frame: x across it, z from its padded back (−z) to its pockets; the back towards the room and the bed */
-  b.push(2.845, 0, 0.64, 283);
+  b.push(2.845, 0, 0.626, 283);
   const L = 0.13, H = 0.5, at = (x, y, z) => [x, y, z + L * (y / H)];
   soft(b, m.pack, -0.138, 0.004, -0.085, 0.138, H, 0.1, { r: 0.07, bulge: 0.05, crown: 0.02, lean: [0, L], step: 0.04, wobble: 0.007, seed: 21, uv: [0.05, 0.05], fn: (x, y, z) => [x * (1 - 0.14 * Math.max(0, y / 0.25) ** 2), y, z] });
   soft(b, m.pack, -0.112, 0.03, 0.06, 0.112, 0.31, 0.165, { r: 0.045, pinch: 0.25, lean: [0, L * 0.55], step: 0.04, wobble: 0.004, seed: 23, uv: [0.05, 0.05] });
@@ -95,8 +96,8 @@ export function buildLife(b, m, scene, shared) {
   /* ── his washing on the rod (groups of their own: they move), as it hung there on 25 and 26/2/2021 (IMG_5050, IMG_5056): black shorts
      in front of a teal T-shirt, two small things farther along; an empty hanger or two (IMG_5007). By day, on 22/11/2020, there
      was nothing on it (IMG_4537). The clothes themselves are cloth that was let fall (linen.js): they come after ── */
-  const white = M.plain('#f2f2ef', 0.4, 0.3), black = M.plain('#1c1c1e', 0.42, 0.2), cotton = o => { const c = new THREE.MeshStandardMaterial({ roughness: 0.94, side: THREE.DoubleSide, ...o }); c.name = 'washing'; return c; };
-  const hangers = [hung(scene, shared, white, [1.905, ROD.z - 0.035]), hung(scene, shared, white, [1.95, ROD.z + 0.045]), hung(scene, shared, black, [2.345, ROD.z]), hung(scene, shared, black, [2.545, ROD.z], 0.034, 0.1), hung(scene, shared, white, [2.12, ROD.z], 0.034, -0.5)];
+  const white = M.plain('#f2f2ef', 0.4, 0.3), black = M.plain('#1c1c1e', 0.42, 0.2);
+  const on = {}, hangers = Object.entries(WASHING).map(([k, q]) => (on[k] = hung(scene, shared, k === 'b' || k === 'spare' ? black : white, [q.x, ROD.z], 0.034, q.ry * Math.PI / 180)));
 
   packGrey(b, m); packGreen(b, m);
 
@@ -106,18 +107,19 @@ export function buildLife(b, m, scene, shared) {
   b.push(2.875, dy, 1.53, 3);
   rbox(b, m.boxBlue, -0.075, 0.002, -0.05, 0.073, 0.044, 0.055, 0.002); card(b, m.prints, 0.148, 0.042, -0.001, 0.023, 0.0558, { atlas: PRINTS.box });
   b.pop();
-  lead([[2.8, dy + 0.052, 1.5], [2.83, dy + 0.075, 1.5], [2.86, dy + 0.05, 1.47], [2.88, dy + 0.072, 1.5], [2.91, dy + 0.05, 1.5], [2.88, dy + 0.066, 1.45], [2.84, dy + 0.05, 1.44], [2.82, dy + 0.07, 1.47]], 0.002);
-  soft(b, m.dark, 2.815, dy + 0.045, 1.47, 2.86, dy + 0.062, 1.51, { r: 0.007, step: 0.02, ny: 3 });
-  { const wv = waves(33, 8), wv2 = waves(71, 11), at = (q, k) => { const y = [0, 0.012, 0.05, 0.11, 0.165, 0.2], v = [[2.872, 1.507, 0.104, 0.128], [2.872, 1.506, 0.113, 0.136], [2.87, 1.502, 0.113, 0.128], [2.858, 1.492, 0.095, 0.1], [2.846, 1.474, 0.072, 0.055], [2.838, 1.462, 0.058, 0.03]]; let i = 0; while (i < 4 && q > y[i + 1]) i++; const u = (q - y[i]) / (y[i + 1] - y[i]), e = u * u * (3 - 2 * u); return v[i][k] + (v[i + 1][k] - v[i][k]) * e; };
-    cloth(b, m.bagMilk, (s, t) => { const a = s * Math.PI * 2, c = Math.cos(a), q = Math.sin(a), h = 0.2 * t, e = Math.pow(Math.pow(Math.abs(c), 2.7) + Math.pow(Math.abs(q), 2.7), -1 / 2.7), f = 0.006 * wv(c * 2.3 + t, q * 2.3 - t) + 0.0045 * wv2(c * 5, q * 5 + t * 3) + 0.004 * t * Math.sin(a * 17 + 5 * wv(t * 2, c)); return [at(h, 0) + c * e * at(h, 2) + c * f, dy + 0.0015 + h + 0.008 * t * wv(q * 2, c * 2), at(h, 1) + q * e * at(h, 3) + q * f]; }, 96, 26, { U: 2, V: 2 });
-    /* its handles: a strand up each side, pleated, both going over into one loop */
-    for (const [z, k] of [[-0.014, 0], [0.014, 1]]) cloth(b, m.bagMilk, (u, t) => { const a = Math.PI * t, sn = Math.sin(a), x = 2.838 - 0.041 * Math.cos(a) - 0.013 * sn, y = dy + 0.168 + 0.109 * Math.pow(sn, 0.62), w = 0.03 - 0.014 * sn, f = 0.004 * wv(t * 4 + k, u * 5) + 0.003 * Math.sin(u * 19 + t * 3); return [x + Math.cos(a) * (u - 0.5) * w * 0.7 + f, y - sn * (u - 0.35) * w * 0.9, 1.457 + z * (1.3 - sn) + (u - 0.5) * w * 0.8 + f]; }, 8, 26, { U: 0.4, V: 1.4 }); }
+  lead([[2.8, dy + 0.082, 1.5], [2.83, dy + 0.105, 1.5], [2.86, dy + 0.08, 1.47], [2.88, dy + 0.102, 1.5], [2.91, dy + 0.08, 1.5], [2.88, dy + 0.096, 1.45], [2.84, dy + 0.08, 1.44], [2.82, dy + 0.1, 1.47]], 0.002);
+  soft(b, m.dark, 2.815, dy + 0.045, 1.47, 2.86, dy + 0.082, 1.51, { r: 0.007, step: 0.02, ny: 3 });
+  /* (its film: two sheets, the near one and the far one, meeting at its sides; how wide it is at each height and every crease is read off IMG_4538 (data/bag, world/avida-cebu-t2/bag.webp), so each point lies on the line of sight it has there) */
+  { const EYE = [2.523, 1.364, 4.578], X0 = 2.745, Y0 = 0.563, Z = 1.5, wv = waves(33, 8), line = (y, q) => { let i = 0; while (i < q.length - 2 && y > q[i + 1][0]) i++; const [a, u] = q[i], [c, v] = q[i + 1]; return u + (v - u) * Math.min(1, Math.max(0, (y - a) / (c - a))); };
+    const left = [[0, 25], [12, 7.5], [45, 4], [112, 5], [178, 12.5], [228, 24], [291, 35], [324, 45], [333, 52], [336.6, 57]], right = [[0, 225], [12, 241], [45, 242.5], [74, 238], [112, 226], [149, 214], [178, 197.5], [216, 177], [256, 155], [282, 141], [308, 126], [327, 105], [336.6, 80]];          // (millimetres on the plane: from its foot, from its left)
+    const mid = [[0, 1.507], [105, 1.502], [155, 1.492], [210, 1.474], [245, 1.462], [337, 1.457]], deep = [[0, 0.118], [40, 0.128], [95, 0.122], [155, 0.095], [210, 0.05], [245, 0.026], [315, 0.017], [337, 0.004]];
+    for (const s of [-1, 1]) cloth(b, m.bagMilk, (u, t) => { const h = 1 + 335.6 * t, l = line(h, left), r = line(h, right), e = u * 2 - 1, z = line(h, mid) + s * (line(h, deep) * Math.pow(Math.max(0, 1 - Math.pow(Math.abs(e), 2.7)), 1 / 2.7) + 0.005 * (1 - e * e) * wv(u * 4 + s, t * 4)), k = (z - EYE[2]) / (Z - EYE[2]); return [EYE[0] + (X0 + (l + (r - l) * u) / 1000 - EYE[0]) * k, Math.max(dy + 0.001, EYE[1] + (Y0 + h / 1000 - EYE[1]) * k), z]; }, 28, 38, { flip: s > 0, uvAt: (u, t) => { const h = 1 + 335.6 * t, l = line(h, left), r = line(h, right); return [(l + (r - l) * u) / 250, h / 345]; } }); }
   /* ── the packet, yellow, lying on the router's end, puffed and torn open; the router: black, finned, its two flat aerials ── */
   soft(b, m.prints2, 2.992, dy + 0.022, 1.45, 3.162, dy + 0.044, 1.57, { r: 0.006, pinch: 0.75, wobble: 0.011, seed: 8, ry: 9, step: 0.011, ny: 4, rx: 27, atlas: PRINTS.snack });
   const rx = 3.062, rz = 1.345;
   rbox(b, m.black, rx - 0.078, dy + 0.004, rz - 0.055, rx + 0.075, dy + 0.034, rz + 0.055, 0.006); for (let k = 0; k < 15; k++) b.box(m.blackPlastic, rx - 0.068 + k * 0.0095, dy + 0.034, rz + 0.012, rx - 0.064 + k * 0.0095, dy + 0.037, rz + 0.052, { cast: false });
   card(b, m.screens, 0.06, 0.007, rx - 0.0755, dy + 0.018, rz, { ry: -90, atlas: SCREENS.router });
-  for (const [x, z, l] of [[rx + 0.061, rz - 0.04, 0.158], [rx + 0.08, rz - 0.012, 0.135]]) { b.cyl(m.black, x, dy + 0.012, z, 0.006, 0.02, { seg: 10 }); rbox(b, m.black, x - 0.004, dy + 0.026, z - 0.011, x + 0.004, dy + 0.026 + l, z + 0.011, 0.003); }
+  for (const [x, z] of [[3.126, 1.31], [3.111, 1.43]]) { b.cyl(m.dark, x, dy + 0.012, z, 0.006, 0.02, { seg: 10 }); plate(b, m.dark, [[x - 0.007, dy + 0.024], [x + 0.007, dy + 0.024], [x + 0.0072, dy + 0.181], [x - 0.0072, dy + 0.189]], 'z', z - 0.0035, z + 0.0035, { bevel: 0.0012 }); }          // (both seen in IMG_4538, one behind the other)
   /* ── the bottle: clear, ribbed, its label blue and white with a mountain, a blue cap; half full ── */
   const wx = 3.105, wz = 1.02;
   lathe(b, m.bottle, [[0.001, 0.002], [0.024, 0.0], [0.0285, 0.006], [0.0298, 0.02], [0.028, 0.026], [0.0298, 0.033], [0.028, 0.04], [0.0298, 0.047], [0.0298, 0.054], [0.028, 0.061], [0.0298, 0.068], [0.0298, 0.09], [0.0285, 0.094], [0.0285, 0.136], [0.0298, 0.14], [0.027, 0.15], [0.018, 0.162], [0.0128, 0.167], [0.0128, 0.176]], wx, dy, wz, { seg: 30, cast: false });
@@ -138,15 +140,15 @@ export function buildLife(b, m, scene, shared) {
   rbox(b, m.leadWhite, 3.035, dy, 1.812, 3.06, dy + 0.024, 1.85, 0.005, { ry: -8 }); rbox(b, m.black, 3.02, dy, 1.79, 3.105, dy + 0.018, 1.822, 0.004, { ry: 8 });
   lead([[3.15, dy + 0.06, 1.985], [3.165, dy + 0.066, 2.005], [3.178, dy + 0.02, 2.036], [3.182, 0.56, 2.062], [3.182, 0.48, 2.093], [3.182, 0.418, 2.13], [3.18, 0.345, 2.22], [3.18, 0.316, 2.325], [3.18, 0.32, 2.4], [3.172, 0.337, 2.45], [3.13, 0.36, 2.53], [3.05, 0.41, 2.6], [2.985, 0.435, 2.645]], 0.0036);
   cloth(b, m.tagWhite, (s, t) => { const a = s * 5.6; return [3.158 + Math.cos(a) * 0.006 - 0.02 * Math.max(0, s - 0.7), dy + 0.066 + Math.sin(a) * 0.006 + 0.004 * t, 1.99 + t * 0.022]; }, 14, 2);
-  /* under it: a lead down the wall, a thick one from the window end's sockets slantwise to the floor; over the front edge a braided one, black and white, hanging to the floor */
+  /* under it: a lead down the wall, a thick one from the window end's sockets slantwise to the floor; over the front edge a braided one, black and white (IMG_4532), standing out from it before it hangs to the floor (IMG_4538, IMG_4539) */
   lead([[3.19, dy - 0.03, 1.945], [3.192, 0.52, 1.952], [3.188, 0.476, 1.968], [3.192, 0.38, 2.0], [3.188, 0.282, 1.962], [3.18, 0.16, 1.94], [3.16, 0.02, 1.95], [3.05, 0.006, 1.97]], 0.0026); lead([[3.192, 0.56, 1.48], [3.19, 0.474, 1.564], [3.19, 0.4, 1.625], [3.19, 0.324, 1.685]], 0.0042);
-  { const p = [[2.9, dy + 0.004, 1.76], [2.82, dy + 0.004, 1.772], [2.77, dy + 0.004, 1.778], [2.752, dy + 0.0, 1.784], [2.748, dy - 0.04, 1.77], [2.747, 0.507, 1.757], [2.747, 0.41, 1.752], [2.746, 0.26, 1.746], [2.744, 0.1, 1.75], [2.73, 0.008, 1.77], [2.7, 0.005, 1.86]]; tube(b, m.leadGrey, p, 0.0021, { smooth: true, step: 0.012, radial: 6 }); const c = new THREE.CatmullRomCurve3(p.map(q => new THREE.Vector3(...q)), false, 'centripetal'); for (let k = 0; k < 62; k++) { const u = 0.13 + k * 0.0132, q = c.getPointAt(u), g = c.getTangentAt(u).multiplyScalar(0.0031); tube(b, m.cable, [[q.x - g.x, q.y - g.y, q.z - g.z], [q.x + g.x, q.y + g.y, q.z + g.z]], 0.00225, { seg: 1, radial: 6, caps: false }); } }
+  { const p = [[2.9, dy + 0.004, 1.76], [2.83, dy + 0.004, 1.745], [2.785, dy + 0.0035, 1.71], [2.755, dy + 0.001, 1.69], [2.73, dy - 0.022, 1.682], [2.714, dy - 0.055, 1.69], [2.708, 0.49, 1.7], [2.709, 0.38, 1.71], [2.713, 0.24, 1.725], [2.718, 0.1, 1.74], [2.712, 0.008, 1.765], [2.69, 0.005, 1.86]]; tube(b, m.leadGrey, p, 0.0021, { smooth: true, step: 0.012, radial: 6 }); const c = new THREE.CatmullRomCurve3(p.map(q => new THREE.Vector3(...q)), false, 'centripetal'); for (let k = 0; k < 62; k++) { const u = 0.13 + k * 0.0132, q = c.getPointAt(u), g = c.getTangentAt(u).multiplyScalar(0.0031); tube(b, m.cable, [[q.x - g.x, q.y - g.y, q.z - g.z], [q.x + g.x, q.y + g.y, q.z + g.z]], 0.00225, { seg: 1, radial: 6, caps: false }); } }
   /* ── a letter sticking out over the front edge, a red lead hanging down the window end, some foil and paper ── */
   slab(b, m.paper, [[2.703, 1.062], [2.91, 1.05], [2.926, 1.38], [2.72, 1.392]], dy + 0.001, dy + 0.0022, {}); slab(b, m.paper, [[2.757, 0.74], [2.965, 0.76], [2.945, 1.05], [2.738, 1.03]], dy + 0.0004, dy + 0.0009, {}); slab(b, m.paperBlue, [[2.73, 1.09], [2.88, 1.082], [2.882, 1.12], [2.732, 1.128]], dy + 0.0023, dy + 0.0026, {});
   lead([[2.862, dy + 0.005, 0.906], [2.828, dy + 0.004, 0.872], [2.808, dy + 0.004, 0.846], [2.775, dy + 0.004, 0.833], [2.752, dy + 0.004, 0.85], [2.728, dy + 0.0, 0.88], [2.7, dy - 0.012, 0.915], [2.681, dy - 0.021, 0.936], [2.676, dy - 0.022, 0.943], [2.684, dy - 0.02, 0.946], [2.712, dy - 0.007, 0.927], [2.742, dy + 0.004, 0.906], [2.771, dy + 0.004, 0.877], [2.79, dy + 0.004, 0.868], [2.808, dy + 0.004, 0.879], [2.862, dy + 0.005, 0.914]], 0.0013, m.cordRed);
   rbox(b, m.bandRed, 2.832, dy + 0.001, 0.884, 2.93, dy + 0.012, 0.902, 0.003, { ry: 21 }); slab(b, m.leaflet, [[2.86, 0.8], [2.985, 0.795], [2.99, 0.875], [2.866, 0.882]], dy + 0.001, dy + 0.0022, {});
   /* the console in its dock at the back, before the black stand (IMG_4538, IMG_4539): a black box, open at its head, the glass of the console standing a finger out of it */
-  rbox(b, m.black, 2.97, dy, 0.823, 3.143, dy + 0.104, 0.838, 0.004, { seg: 2 }); rbox(b, m.black, 2.97, dy, 0.856, 3.143, dy + 0.104, 0.875, 0.004, { seg: 2 }); for (const x of [2.97, 3.131]) rbox(b, m.black, x, dy, 0.83, x + 0.012, dy + 0.1, 0.87, 0.003); rbox(b, m.phone, 2.9715, dy + 0.012, 0.8405, 3.1415, dy + 0.116, 0.8535, 0.003, { seg: 2 });
+  rbox(b, m.blackBoard, 2.97, dy, 0.823, 3.143, dy + 0.104, 0.838, 0.004, { seg: 2 }); rbox(b, m.blackBoard, 2.97, dy, 0.856, 3.143, dy + 0.104, 0.875, 0.004, { seg: 2 }); for (const x of [2.97, 3.131]) rbox(b, m.blackBoard, x, dy, 0.83, x + 0.012, dy + 0.1, 0.87, 0.003); rbox(b, m.phone, 2.9715, dy + 0.012, 0.8405, 3.1415, dy + 0.116, 0.8535, 0.003, { seg: 2 });
   soft(b, m.foil, 2.985, dy, 0.925, 3.085, dy + 0.045, 1.0, { r: 0.016, wobble: 0.02, seed: 41, step: 0.013, ny: 5, ry: 12 }); lead([[2.93, dy + 0.004, 0.92], [2.99, dy + 0.012, 0.86], [3.07, dy + 0.02, 0.88], [3.12, dy + 0.004, 0.95], [3.165, dy + 0.004, 1.05]], 0.0026);
 
   /* ── on the plastic chair's seat a heap of black lead, its plug ── */
@@ -155,16 +157,13 @@ export function buildLife(b, m, scene, shared) {
   /* the washing stirs: a slow swing of a degree or two each, out of step */
   let t = 0;
   return {
-    /** the clothes, when they have come (linen.js: a list of geometries each), on their hangers */
-    dress(w) {
-      const put = (k, gs, mat) => { for (const g of gs) { const q = new THREE.Mesh(g, mat); q.name = 'washing'; Object.assign(q.userData, g.userData); q.castShadow = q.receiveShadow = true; hangers[k].add(q); } };
-      put(0, w.tee, cotton({ color: '#185c5f' })); put(1, w.shorts, cotton({ color: '#26272c' })); put(2, w.small_a, cotton({ map: m.camoTex })); put(3, w.small_b, cotton({ color: '#28292f' }));
-    },
+    /** the clothes, when they have come (linen.js: two faces each), on their hangers; `folds`: the small folds of what has dried (the top sheet's) */
+    dress(w, folds) { const mats = washingMats(folds); for (const [k, gs] of Object.entries(w)) gs.forEach((g, i) => { const q = new THREE.Mesh(g, mats[k][i]); q.name = 'washing'; Object.assign(q.userData, g.userData); q.castShadow = q.receiveShadow = true; on[k].add(q); }); },
     hangers,
     setHour(id) { for (const h of hangers) h.visible = id !== 'sang'; },
     animate(dt) {
       t += Math.min(dt, 0.1);
-      hangers.forEach((g, i) => { g.rotation.z = 0.016 * Math.sin(t * 0.9 + i * 1.7) + 0.006 * Math.sin(t * 2.3 + i); g.rotation.x = 0.018 * Math.sin(t * 0.7 + i * 2.1) + 0.008; });
+      hangers.forEach((g, i) => { const k = i < 2 ? 0 : i, a = k ? 1 : 0.4; g.rotation.z = a * (0.014 * Math.sin(t * 0.9 + k * 1.7) + 0.005 * Math.sin(t * 2.3 + k)); g.rotation.x = a * 0.014 * Math.sin(t * 0.7 + k * 2.1); });          // (shorts and shirt lean on each other and on the pane: they stir together, and little)
     },
   };
 }

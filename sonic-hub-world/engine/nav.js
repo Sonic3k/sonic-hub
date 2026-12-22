@@ -11,7 +11,10 @@
    into) keeps ONE walker and tells it what it walks in: `active()` says whether the hands are the walker's just now
    (off, it hears nothing); `area` holds it inside a union of rectangles (or of outlines with holes: inPiece below); `setWorld()` hands it another set of solids,
    bounds, area, floor and pace; `setExtra()` the few solids that come and go (a parked car). A place's page uses none
-   of these and walks as it always did. */
+   of these and walks as it always did.
+
+   SITTING (`still`): a place that is a seat (its meta says `still: true`). He looks round — the drag, both thumbs, the arrows and Q E —
+   and touches what is there; nothing takes him off the spot: no stick, no step, no wheel, no tap on the floor. */
 import * as THREE from 'three';
 
 /* A tap is a finger down for less than TAP_MS — by the events' own clocks (e.timeStamp: when the finger went down and
@@ -112,7 +115,7 @@ export function setupNav(camera, dom, solids, hooks = {}, opts = {}) {
   /* (run 10) ON THE SCOOTER: the same hands — forward/back (W S, the stick up/down) are throttle and brake, left/right (A D,
      the stick across) steer it round a curve no tighter than RIDE_R, so it turns as a ride does, not a slide; a press on
      the ground rides there, steering towards it and slowing to stop at it. Bumping into what stands stops it. */
-  let ride = null;
+  let ride = null, still = !!opts.still;                                         // (still: he sits: README, `still`)
   const RIDE_R = 3.5, RIDE_ACC = 3.0, RIDE_BRAKE = 6.0, RIDE_COAST = 1.5;
   function rideStep(dt, f, s) {
     const r = ride; let want = 0, steer = s;
@@ -127,7 +130,7 @@ export function setupNav(camera, dom, solids, hooks = {}, opts = {}) {
     if (want > r.v) r.v = Math.min(want, r.v + RIDE_ACC * dt); else if (!(f < 0)) r.v = Math.max(want, r.v - (target ? RIDE_BRAKE : RIDE_COAST) * dt);
     const yaw = Math.min(120, (Math.max(r.v, 1.2) / RIDE_R) * 180 / Math.PI) * steer;   // (degrees a second: the curve's radius held at RIDE_R, a walking pace's turn when it stands)
     heading += yaw * dt;
-    if (r.v > 0.01) { const h = rad(heading), bx = pos.x, bz = pos.z, k = r.v * dt; move(Math.sin(h) * k, -Math.cos(h) * k); if (Math.hypot(pos.x - bx, pos.z - bz) < k * 0.5) { r.v = 0; if (target) { stall += dt; if (stall > 0.35) target = null; } } else stall = 0; }
+    if (r.v > 0.01) { const h = rad(heading), bx = pos.x, bz = pos.z, k = r.v * dt; least = Math.min(0.03, 1.2 * dt); move(Math.sin(h) * k, -Math.cos(h) * k); least = 0; if (Math.hypot(pos.x - bx, pos.z - bz) < k * 0.5) { r.v = 0; if (target) { stall += dt; if (stall > 0.35) target = null; } } else stall = 0; }
   }
   /** (run 10) still within his radius of a solid after being pushed out of them (wedged between two: a post and his car):
       the step is not taken — unless (A1) it takes him less deep than he was: put down inside something, he can walk out */
@@ -156,19 +159,19 @@ export function setupNav(camera, dom, solids, hooks = {}, opts = {}) {
      he can get to sideways and go on from? Then he goes that way, the nearer side first, and holds to that side until he
      is past. None (a wall, a fence, a car's flank): he stands — or, met at a slant, slides along it. */
   const AROUND = 1.1;
-  let side = 0, past = 0, blockedAt = null;
+  let side = 0, past = 0, blockedAt = null, least = 0;   // (least: A2 — stopped on the scooter by what he met, he pushes it round at a walk's pace, not from nothing again at every step)
   const stand = { x: 0, z: 0 };
   /** could he stand at (x, z)? */
   function standable(x, z) { stand.x = x; stand.z = z; if (!inArea(x, z) || squeezed(stand)) return false; if (!floorAt) return true; const f = floorAt(x, z, feet); return f <= feet + 0.5 && f >= feet - 0.6; }
   function wayRound(ux, uz) {
     if (blockedAt && Math.hypot(blockedAt[0] - pos.x, blockedAt[1] - pos.z) < 0.01 && blockedAt[2] * ux + blockedAt[3] * uz > 0.999) return 0;
-    const shut = [false, false];
+    for (const back of [0.08, 0]) { const shut = [false, false];                         // (from a hand's breadth back: beside a wall that stands a little aslant the way to the side is not in it; else from where he stands: between two cars there is no room to step back)
     for (let o = 0.04; o <= AROUND + 1e-6; o += 0.04) for (const k of side < 0 ? [1, 0] : [0, 1]) {
-      if (shut[k]) continue; const g = k ? -1 : 1, x = pos.x - uz * g * o, z = pos.z + ux * g * o;
+      if (shut[k]) continue; const g = k ? -1 : 1, x = pos.x - uz * g * o - ux * back, z = pos.z + ux * g * o - uz * back;
       if (!standable(x, z)) { shut[k] = true; continue; }
-      let on = true; for (let a = 0.1; a <= 0.61 && on; a += 0.1) on = standable(x + ux * a, z + uz * a);
+      let on = true; for (let a = 0.1; a <= 0.71 && on; a += 0.1) on = standable(x + ux * a, z + uz * a);
       if (on) return g;
-    }
+    } }
     blockedAt = [pos.x, pos.z, ux, uz]; return 0;
   }
   function goRound(sx, sz) {
@@ -176,7 +179,7 @@ export function setupNav(camera, dom, solids, hooks = {}, opts = {}) {
     const ok = stepTo(ox + sx, oz + sz), on = ok ? (pos.x - ox) * ux + (pos.z - oz) * uz : 0;
     if (on > 0.5 * l) { if (side && (past += on) > 0.6) side = 0; return; }
     past = 0; if (!side) side = wayRound(ux, uz);
-    if (side) { if (stepTo(pos.x - uz * side * l, pos.z + ux * side * l)) return; side = 0; }
+    if (side) { const q = Math.max(l, least), ax = pos.x - uz * side * q, az = pos.z + ux * side * q; if (stepTo(ax, az) || stepTo(ax - ux * q, az - uz * q)) return; side = 0; }   // (A2: or a hair back with it: the face he follows leans towards him)
     if (ok) return;                                                                   // (pushed back by what he met, or along it: he has slid as far as it lets him)
     // against what holds him by area and not by a push (a building's outline): along it, the least turn that gets him on
     for (const a of [0.26, 0.52, 0.79, 1.05, 1.31]) { const c = Math.cos(a), s = Math.sin(a); for (const g of [1, -1]) { const k = c * l; if (stepTo(pos.x + (ux * c - uz * s * g) * k, pos.z + (uz * c + ux * s * g) * k)) return; } }
@@ -204,7 +207,7 @@ export function setupNav(camera, dom, solids, hooks = {}, opts = {}) {
   /** after a jump (a tour, a room picked from the list): which floor the walker now stands on */
   const settle = () => { feet = floorAt ? floorAt(pos.x, pos.z, pos.y - EYE) : 0; };
 
-  const isStickZone = e => e.pointerType === 'touch' && e.clientX < dom.clientWidth * 0.42 && e.clientY > dom.clientHeight * 0.38;
+  const isStickZone = e => !still && e.pointerType === 'touch' && e.clientX < dom.clientWidth * 0.42 && e.clientY > dom.clientHeight * 0.38;
   dom.addEventListener('pointerdown', e => {
     if (!on()) return;
     if (e.pointerType === 'mouse' && e.button !== 0) return;
@@ -239,7 +242,7 @@ export function setupNav(camera, dom, solids, hooks = {}, opts = {}) {
     }
   };
   dom.addEventListener('pointerup', up); dom.addEventListener('pointercancel', up);
-  dom.addEventListener('wheel', e => { if (!on()) return; cancelAuto(); const h = rad(heading), s = -Math.sign(e.deltaY) * 0.35; move(Math.sin(h) * s, -Math.cos(h) * s); e.preventDefault(); }, { passive: false });
+  dom.addEventListener('wheel', e => { if (!on()) return; if (still) { e.preventDefault(); return; } cancelAuto(); const h = rad(heading), s = -Math.sign(e.deltaY) * 0.35; move(Math.sin(h) * s, -Math.cos(h) * s); e.preventDefault(); }, { passive: false });
   dom.addEventListener('contextmenu', e => { if (on()) e.preventDefault(); });
   addEventListener('keydown', e => {
     if (!on() || e.ctrlKey || e.metaKey || e.altKey) return;
@@ -257,6 +260,7 @@ export function setupNav(camera, dom, solids, hooks = {}, opts = {}) {
     camera.updateMatrixWorld();   // the tap is aimed from where the camera is now, not from the last picture drawn
     ray.setFromCamera(ndc, camera);
     if (hooks.onTap && hooks.onTap(ray)) return;
+    if (still) return;
     floorPlane.constant = -feet;  // the floor the walker stands on
     if (ray.ray.direction.y < -0.04 && ray.ray.intersectPlane(floorPlane, hit)) {
       const d = Math.hypot(hit.x - pos.x, hit.z - pos.z);
@@ -300,7 +304,7 @@ export function setupNav(camera, dom, solids, hooks = {}, opts = {}) {
       if (keys.has('KeyW') || keys.has('ArrowUp')) f += 1; if (keys.has('KeyS') || keys.has('ArrowDown')) f -= 1;
       if (keys.has('KeyD')) s += 1; if (keys.has('KeyA')) s -= 1;
       if (keys.has('ArrowLeft') || keys.has('KeyQ')) turn -= 1; if (keys.has('ArrowRight') || keys.has('KeyE')) turn += 1;
-      f -= stick.y; s += stick.x * 0.8;
+      f -= stick.y; s += stick.x * 0.8; if (still) f = s = 0;
       heading += turn * 95 * dt;
       // Shift hurries; a thumb held hard against the rim of the stick breaks into a jog after a moment
       if (stick.id !== null && Math.hypot(stick.x, stick.y) > 0.92) stick.hold += dt; else stick.hold = 0;
@@ -330,7 +334,7 @@ export function setupNav(camera, dom, solids, hooks = {}, opts = {}) {
     /** another place to walk in (a world's one walker): its solids, and whichever of bounds, area, floor, speed, tapRange it has */
     setWorld(o = {}) {
       cancelAuto(); fly = null; file(o.solids || []); extra = o.extra || [];
-      bounds = o.bounds || WIDE; area = o.area || null; inside = o.inside || null; turned = o.turned || null; side = 0; blockedAt = null; floorAt = o.floor || null; walk = o.speed || SPEED; tapRange = o.tapRange || 9;
+      bounds = o.bounds || WIDE; area = o.area || null; inside = o.inside || null; turned = o.turned || null; side = 0; blockedAt = null; floorAt = o.floor || null; walk = o.speed || SPEED; tapRange = o.tapRange || 9; still = !!o.still;
       settle();
     },
     /** (run 10) get on the scooter (max: its top speed, m/s) or off it (null) */

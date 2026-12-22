@@ -19,7 +19,7 @@ ok('no route offered there is missing here', not ia - ib, '%d there, %d here; mi
 R = list(csv.reader(gzip.open(P + 'data/frontage_table.csv.gz', 'rt'))); ids = {r[0].split('#')[0] for r in R[2:] if r}; S = json.load(open(P + 'data/frontage_seen.json')); ref = set(S['buildings']) | set(S['lots'])
 ok('every building a seen row names is built', not (ref - ids), '%d ids, missing: %s' % (len(ref), sorted(ref - ids)))
 fr = b['frontage'].get('fronts', {}); ok('every lot a seen row gives a front is laid, or was not laid there either', len(fr.get('laid', [])) >= a['frontage']['audit']['lot fronts: rows laid · map'], '%d laid, %d there; not laid: %s; by the walk beside the middle: %s; cut by a drive: %s' % (len(fr.get('laid', [])), a['frontage']['audit']['lot fronts: rows laid · map'], sorted(set(S['lots']) - set(fr.get('laid', []))), fr.get('beside_the_middle'), fr.get('cut_by_a_drive')))
-Z = json.load(open(P + 'world/zone.json')); ok("the walk zone holds the shops' block", bool(Z['block']), str(Z['block'])); f = hashlib.sha1()
+Z = {**json.load(open(P + 'world/zones.json'))[0], **json.load(open(P + 'world/zones/anza.json'))}; ok("the walk zone holds the shops' block", bool(Z['block']), str(Z['block'])); f = hashlib.sha1()
 for n in Z['tile_list']: f.update(n.encode() + open(P + 'world/tiles/' + n, 'rb').read())
 ok('the zone was written from these tiles', f.hexdigest() == Z['tiles'], Z['tiles'][:12])
 moved = [q for q in S['trees'] if 'B0b, 22/12' in q['src']]

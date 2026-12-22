@@ -2,13 +2,13 @@
 (wrinkle.py) into ../../world/crease.webp, a normal map of it laid flat: its top as seen from above and, round that, its four sides folded up
 (`crease`: from where to where; a point of a side lies as far out as it is down).
 
-cloth.bin: 'CLTH', the length of a JSON head (uint32), the head — { step, sheets: { name: { nu, nv, at: [x, y, z], holes } } } — then the
+cloth.bin: 'CLTH', the length of a JSON head (uint32), the head — { step, seen, sheets: { name: { nu, nv, at: [x, y, z], holes } } } — then the
 numbers, deflated: for each sheet its points in steps of `step` metres from `at`, x then y then z, each number the step's
 difference from what its left, upper and upper-left neighbours foretell (int16, all low bytes first, then all high ones);
 `holes`: a sheet not whole says, after its points, which are there (a byte each)."""
 import json, os, struct, zlib
 import cv2, numpy as np
-from scenes import NOW, HERE, laid, load
+from scenes import BACK, NOW, HERE, laid, load
 import wrinkle as Wr
 
 ROD = 2.055, .055                                           # the rod's height and how far from the wall (plan.js)
@@ -45,15 +45,25 @@ if __name__ == '__main__':
 
     def lie(p):
         p = laid(p); h = p[..., 1] - NOW['y1']; y = p[..., 1] + .0045 * np.exp(-np.maximum(h, 0) / .025) * np.clip((h + .03) / .03, 0, 1); p[..., 1] = np.maximum(y, creased(p[..., 0], p[..., 2]) + .0012 + .15 * np.clip(h, 0, .03)); return p
-    # (the heap and what lies by it, moved to where the pictures have them on the bed as it is now known to lie: the heap's near edge read off IMG_4537 and IMG_4539 laid flat)
-    def heaped(p):
-        p = p.copy(); x, z = p[..., 0], p[..., 2]; at = laid(np.stack([x, z], -1)); by = np.interp(at[..., 0], [.6, .9, 1.1, 1.2, 1.3, 1.4, 1.47, 1.55, 1.62, 1.7, 1.8, 1.9, 2.0, 2.08], [0, -.01, -.045, -.085, -.105, -.105, -.1, -.155, -.12, -.045, -.04, -.1, -.17, -.2])
-        k = np.clip((at[..., 1] - .92) / .45, 0, 1); p[..., 2] = z + by * k * k * (3 - 2 * k); return p
-    put('heap', lie(heaped(load('heap')['heap'])))
-    for n_, p in sorted(load('pillows').items()): put('pillow_' + n_, lie(p + ([-.05, 0, -.035] if n_[-1] == '2' else [0, 0, 0])))
+    # what lies where the photographs have it: the crumpled top sheet and the pillow behind it (heap.py), the left pillow, the folded corner and the towel (corner.py); where on their picture each is (`seen`: heap.webp's size, then from the left, from the top, how wide, how high)
+    H_, C_ = load('heap'), load('corner'); size = lambda f, n: f[n + '_seen'].shape[1::-1]; seen, x_, y_ = {'heap': [0, 0, *size(H_, 'heap')]}, 0, H_['heap_seen'].shape[0] + 4
+    for f, n_, under in ((H_, 'pillow', None), (C_, 'left', None), (C_, 'pillow_top2', 'towel'), (C_, 'cuff', 'cuff_in')):          # (side by side, or two in a column)
+        seen[n_] = [x_, y_, *size(f, n_)]
+        if under: seen[under] = [x_, y_ + seen[n_][3] + 4, *size(f, under)]
+        x_ += seen[n_][2] + 4
+    seen['size'] = [max(q[0] + q[2] for q in seen.values()), max(q[1] + q[3] for q in seen.values())]
+    over = lambda p: np.maximum(p[..., 1], np.nan_to_num(creased(p[..., 0], p[..., 2]), nan=0) + .0012)
+    for n_ in ('heap', 'pillow'): p = H_[n_].astype(np.float64); p[:-1, :, 1] = over(p[:-1]); put(n_, p)
+    for n_ in ('left', 'left_under', 'cuff', 'cuff_in', 'towel'): p = C_[n_].astype(np.float64); p[..., 1] = over(p) + (.0008 if n_ in ('left', 'cuff') else 0); put(n_, p)
+    json.dump(seen, open(os.path.join(HERE, 'build', 'seen.json'), 'w'))
+    pic, plain = os.path.join(OUT, 'heap.webp'), np.zeros((seen['size'][1], seen['size'][0], 3), np.uint8); plain[:] = (225, 188, 154); x_, y_, w_, h_ = seen['towel']; plain[y_:y_ + h_, x_:x_ + w_] = (216, 227, 245)
+    old = cv2.imread(pic)
+    if old is None or old.shape != plain.shape: cv2.imwrite(pic, plain, [cv2.IMWRITE_WEBP_QUALITY, 90]); print('heap.webp: another size, plain cloth on it until ../light/pack.py has made it')
+    for n_, p in sorted(load('pillows').items()):
+        if n_[-1] == '2': put('pillow_' + n_, lie(p + BACK))
     for n_, p in load('curtains').items():                                                 # (they were hung on a rod 2 m up, 7 cm from the wall: brought nearer to it, what lies on the wall stays on it)
         z = p[..., 2]; put('curtain_' + n_, np.stack([p[..., 0], p[..., 1] * ROD[0] / 2.0, np.where(z < .07, z * ROD[1] / .07, z + ROD[1] - .07)], -1))
     for n_, p in load('washing').items(): put('wash_' + n_, p)
-    js = json.dumps(dict(step=STEP, crease=box, top=[round(float(v), 4) for v in W['box'][:4]], corner=[cu, cv], sheets=head), separators=(',', ':')).encode(); z_ = zlib.compress(b''.join(body), 9)
+    js = json.dumps(dict(step=STEP, crease=box, seen=seen, top=[round(float(v), 4) for v in W['box'][:4]], corner=[cu, cv], sheets=head), separators=(',', ':')).encode(); z_ = zlib.compress(b''.join(body), 9)
     with open(os.path.join(OUT, 'cloth.bin'), 'wb') as f: f.write(b'CLTH' + struct.pack('<I', len(js)) + js + z_)
     print('cloth.bin', os.path.getsize(os.path.join(OUT, 'cloth.bin')) // 1024, 'KB ·', sum((v['nu'] + 1) * (v['nv'] + 1) for v in head.values()), 'points · crease.webp', os.path.getsize(os.path.join(OUT, 'crease.webp')) // 1024, 'KB')

@@ -74,7 +74,7 @@ function start(place) {
     onLabel: name => ui && ui.label(name),
     onTouch: () => { if (ui) ui.hideIntro(); },
     onCut: () => ui && ui.blink(),
-  }, { start: first.pose, bounds: place.bounds, floor: place.floor, speed: place.speed, tapRange: place.tapRange });
+  }, { start: first.pose, bounds: place.bounds, floor: place.floor, speed: place.speed, tapRange: place.tapRange, still: !!meta.still });
   if (live.extra) nav.setExtra(live.extra);                 // solids that come and go with the year: a list the place keeps and refills
 
   /** a bright dot was touched: the place may act on it (switch the TV, play a chord), then its card opens */
@@ -179,7 +179,7 @@ function start(place) {
     hot: () => dots.filter(follow).map(d => ({ id: d.id, pos: d.pos, r: d.r })),
     project: (x, y, z) => { camera.updateMatrixWorld(); const v = new THREE.Vector3(x, y, z).project(camera), r = canvas.getBoundingClientRect(); return [r.left + (v.x + 1) / 2 * r.width, r.top + (1 - v.y) / 2 * r.height, v.z]; },
     texKeys,
-    texMB: () => { const seen = new Set(); let n = 0; scene.traverse(o => { for (const m of [].concat(o.material || [])) for (const k of ['map', 'emissiveMap', 'alphaMap', 'bumpMap', 'normalMap', 'roughnessMap']) { const t = m[k]; if (t && t.image && !seen.has(t.uuid)) { seen.add(t.uuid); n += t.image.width * t.image.height * 4 * 4 / 3; } } }); return [seen.size, +(n / 1048576).toFixed(1)]; },
+    texMB: () => { const seen = new Set(); let n = 0; scene.traverse(o => { for (const m of [].concat(o.material || [])) for (const k of ['map', 'emissiveMap', 'alphaMap', 'bumpMap', 'normalMap', 'roughnessMap']) { const t = m[k]; if (t && t.image && !seen.has(t.source.uuid)) { seen.add(t.source.uuid);          /* (one picture laid on twice is on the card once) */ n += t.image.width * t.image.height * 4 * 4 / 3; } } }); return [seen.size, +(n / 1048576).toFixed(1)]; },
     info: () => ({ calls: (look.on ? look.info : renderer.info.render).calls, tris: (look.on ? look.info : renderer.info.render).triangles, solids: shared.solids.length, pose: nav.getPose(), dpr, geoms: renderer.info.memory.geometries, tex: renderer.info.memory.textures, programs: renderer.info.programs.length }),
     pose: () => nav.getPose(), pause: v => { paused = v; },
     scene: () => scene, camera: () => camera,                // for a tool that has to look inside (which part draws this pixel?)
