@@ -86,8 +86,7 @@ export function cloths() {
   /* a thin plastic bag, crackled in facets · 0.25 m */
   const crackleN = normalTex(256, (g, w, h) => { const R = rng(44); for (let i = 0; i < 170; i++) { const x = R() * w, y = R() * h, a = R() * 6.28, l = 20 + R() * 70, v = R() < 0.5 ? 255 : 0; const gr = g.createLinearGradient(x, y, x - Math.sin(a) * 16, y + Math.cos(a) * 16); gr.addColorStop(0, `rgba(${v},${v},${v},0.34)`); gr.addColorStop(1, `rgba(${v},${v},${v},0)`); g.fillStyle = gr; g.beginPath(); g.moveTo(x, y); g.lineTo(x + Math.cos(a) * l, y + Math.sin(a) * l); g.lineTo(x + Math.cos(a + 0.7) * l * 0.7, y + Math.sin(a + 0.7) * l * 0.7); g.closePath(); g.fill(); } }, 3);
   /* the small thing on the rod with its blotches of brown and grey (IMG_5056) · 14 cm */
-  const camo = canvasTex(128, 128, (g, w, h) => { const R = rng(52); g.fillStyle = '#8a7c70'; g.fillRect(0, 0, w, h); for (const c of ['#5d574e', '#b3a594', '#3e3b37', '#75685c', '#a39382']) for (let i = 0; i < 7; i++) { const x = R() * w, y = R() * h; g.fillStyle = c; for (const ox of [-w, 0, w]) for (const oy of [-h, 0, h]) { g.beginPath(); for (let k = 0; k < 9; k++) { const a = k / 9 * 6.283, r = 6 + 11 * Math.abs(Math.sin(i * 7.1 + k * 2.3 + x)); g.lineTo(x + ox + Math.cos(a) * r * 1.5, y + oy + Math.sin(a) * r); } g.fill(); } } });
-  return { sheet, sheetN, tucks, tucksN, brickC, brickN, chanC, chanN, curtain, curtainN, weaveN, knitN, vinylC, vinylBackC, pebbleN, seatN, terryN, crackleN, camo };
+  return { sheet, sheetN, tucks, tucksN, brickC, brickN, chanC, chanN, curtain, curtainN, weaveN, knitN, vinylC, vinylBackC, pebbleN, seatN, terryN, crackleN };
 }
 
 /** the materials of the soft things, from those pictures */
@@ -105,7 +104,38 @@ export function clothMats(t) {
     knit: std({ color: '#2b2c30', normalMap: t.knitN, normalScale: n(0.7), roughness: 0.92 }),
     vinyl: std({ map: t.vinylC, normalMap: t.pebbleN, normalScale: n(0.5), roughness: 0.36 }), vinylSeat: gloss(std({ map: t.vinylC, normalMap: t.seatN, normalScale: n(0.8), roughness: 0.27 }), 0.6), vinylBack: gloss(std({ color: '#ffffff', map: t.vinylBackC, normalMap: t.pebbleN, normalScale: n(0.3), roughness: 0.32 }), 5),          // (backs shine where many backs have leant: IMG_4539)
     terry: thick(std({ color: '#f3ebe4', normalMap: t.terryN, normalScale: n(1), roughness: 0.98, side: both }), 0.02),
-    camoTex: t.camo,
     film: clear({ color: '#f6f8f8', roughness: 0.14, opacity: 0.075, normalScale: n(1.5) }), bagBand: std({ color: '#1f1e25', normalMap: t.weaveN, normalScale: n(0.4), roughness: 0.8 }), bagMilk: clear({ color: '#f4f5f8', roughness: 0.3, opacity: 0.4, normalScale: n(1.3) }), blueBag: clear({ color: '#d6e2ea', roughness: 0.1, opacity: 0.26, normalScale: n(2) }),
   };
+}
+
+/** his washing, each piece cut out flat (as wide and as long as its points lie on it: data/cloth/scenes.py): the teal T-shirt with its sewn hems, the black shorts with their waistband, flap, pockets and three bright
+    studs (IMG_5056), two pairs of briefs, one spotted brown and grey, one black, a pale thread along their legs */
+export function washingMats(folds) {
+  const both = THREE.DoubleSide, make = (map, through, rep, k, more = {}) => { const f = folds.clone(); f.repeat.set(rep, rep); f.needsUpdate = true; const c = new THREE.MeshStandardMaterial({ map, normalMap: f, normalScale: new THREE.Vector2(k, k), roughness: 0.92, side: both, ...more }); c.name = 'washing'; c.userData.through = through; return c; };
+  const speck = (g, w, h, R, n, a) => { for (let i = 0; i < n; i++) { g.fillStyle = R() < 0.5 ? `rgba(0,0,0,${a})` : `rgba(255,255,255,${a * 0.6})`; g.fillRect(R() * w, R() * h, 1 + R() * 2, 1 + R() * 3); } };
+  /** a piece W × L metres on w × h points; draw(g, X, Y, seam): X, Y from metres to points (x from its middle), seam: a line of stitches beside a line of shade */
+  const piece = (w, h, W, L, base, draw, seed, a = 0.045) => canvasTex(w, h, g => {
+    g.fillStyle = base; g.fillRect(0, 0, w, h); speck(g, w, h, rng(seed), w * h / 34, a); const X = x => (x / W + 0.5) * w, Y = y => y / L * h;
+    draw(g, X, Y, (pts, dark, light, by = 1.6) => { const go = (c, d, dash) => { g.strokeStyle = c; g.lineWidth = 1.2; g.setLineDash(dash); g.beginPath(); pts.forEach(([x, y], i) => (i ? g.lineTo(X(x), Y(y) + d) : g.moveTo(X(x), Y(y) + d))); g.stroke(); }; go(dark, 0, []); go(light, by, [3, 2]); g.setLineDash([]); });
+  }, { repeat: false, aniso: 8 });
+  const tee = front => piece(512, 480, 0.775, 0.725, '#10596a', (g, X, Y, seam) => {
+    const band = (x0, x1, y0, y1, c) => { g.fillStyle = c; g.fillRect(X(x0), Y(y0), X(x1) - X(x0), Y(y1) - Y(y0)); }, d = 'rgba(2,34,44,0.75)', l = 'rgba(92,158,170,0.4)';
+    band(-0.26, 0.26, 0.701, 0.725, 'rgba(0,18,26,0.14)'); seam([[-0.26, 0.7], [0.26, 0.7]], d, l);                       // the hem, turned up and sewn
+    for (const s of [-1, 1]) { band(Math.min(s * 0.354, s * 0.375), Math.max(s * 0.354, s * 0.375), 0, 0.165, 'rgba(0,18,26,0.14)'); seam([[s * 0.353, 0], [s * 0.353, 0.165]], d, l, 0); seam([[s * 0.25, 0], [s * 0.246, 0.09], [s * 0.25, 0.165]], d, l, 0); }          // the cuffs; the sleeves set in
+    band(-0.087, 0.087, 0, 0.017, 'rgba(0,18,26,0.18)'); seam([[-0.087, 0.018], [0.087, 0.018]], d, l); if (!front) { g.fillStyle = 'rgba(214,224,224,0.8)'; g.fillRect(X(-0.014), Y(0.02), X(0.014) - X(-0.014), Y(0.045) - Y(0.02)); }          // the collar, the label at its back
+  }, 61);
+  const shorts = front => piece(256, 352, 0.375, 0.525, '#141416', (g, X, Y, seam) => {
+    const d = 'rgba(0,0,0,0.8)', l = 'rgba(104,104,110,0.42)', w = X(0.006) - X(-0.006); g.fillStyle = 'rgba(255,255,255,0.03)'; g.fillRect(0, 0, 256, Y(0.038)); seam([[-0.19, 0.038], [0.19, 0.038]], d, l); seam([[-0.19, 0.5], [0.19, 0.5]], d, l, -2);
+    for (const x of front ? [-0.13, -0.055, 0.055, 0.13] : [-0.12, 0, 0.12]) { g.fillStyle = '#1c1c1f'; g.fillRect(X(x) - w / 2, 0, w, Y(0.046)); g.strokeStyle = 'rgba(0,0,0,0.7)'; g.lineWidth = 1; g.strokeRect(X(x) - w / 2, -2, w, Y(0.046) + 2); }
+    if (front) {
+      seam([[0, 0.038], [0, 0.38]], d, l, 0); seam([[0.03, 0.04], [0.03, 0.16], [0.022, 0.185], [0, 0.2]], 'rgba(0,0,0,0.3)', l, 0); for (const s of [-1, 1]) seam([[s * 0.085, 0.04], [s * 0.1, 0.09], [s * 0.135, 0.135], [s * 0.19, 0.155]], d, l);
+      for (const [x, y] of [[-0.092, 0.254], [0.066, 0.242], [-0.013, 0.348]]) { const r = X(0.0042) - X(0), q = g.createRadialGradient(X(x) - r * 0.3, Y(y) - r * 0.3, 0, X(x), Y(y), r); q.addColorStop(0, '#f4f6f6'); q.addColorStop(0.55, '#a9adb0'); q.addColorStop(1, '#2a2b2d'); g.fillStyle = q; g.beginPath(); g.arc(X(x), Y(y), r, 0, 7); g.fill(); }
+    } else { seam([[-0.19, 0.075], [0, 0.1], [0.19, 0.075]], d, l); for (const s of [-1, 1]) seam([[s * 0.04, 0.115], [s * 0.15, 0.112], [s * 0.152, 0.23], [s * 0.095, 0.255], [s * 0.038, 0.232], [s * 0.04, 0.115]], d, l, 0); }
+  }, 62, 0.07);
+  const small = (base, blots, thread, seed) => piece(224, 128, 0.38, 0.25, base, (g, X, Y, seam) => {
+    const R = rng(seed); for (const c of blots) for (let i = 0; i < 9; i++) { const x = R() * 224, y = R() * 128; g.fillStyle = c; g.beginPath(); for (let k = 0; k < 9; k++) { const a = k / 9 * 6.283, r = 5 + 9 * Math.abs(Math.sin(i * 7.1 + k * 2.3 + x)); g.lineTo(x + Math.cos(a) * r * 1.5, y + Math.sin(a) * r); } g.fill(); }
+    g.fillStyle = 'rgba(0,0,0,0.35)'; g.fillRect(0, 0, 224, Y(0.032)); seam([[-0.19, 0.033], [0.19, 0.033]], 'rgba(0,0,0,0.6)', thread); g.fillStyle = thread; g.fillRect(0, 124, 224, 1.5); g.fillStyle = 'rgba(0,0,0,0.25)'; g.fillRect(0, 118, 224, 1);
+  }, seed);
+  return { tee: [make(tee(true), 0.2, 1.25, 0.42), make(tee(false), 0.2, 1.25, 0.42)], shorts: [make(shorts(true), 0.01, 0.8, 0.3, { roughness: 0.86 }), make(shorts(false), 0.01, 0.8, 0.3, { roughness: 0.86 })],
+    a: [small('#483c35', ['#2d2824', '#5e5248', '#39312c', '#6b5f52'], 'rgba(168,156,140,0.7)', 52)].flatMap(t => { const c = make(t, 0.08, 0.7, 0.3); return [c, c]; }), b: [small('#151518', [], 'rgba(120,120,126,0.6)', 53)].flatMap(t => { const c = make(t, 0.02, 0.6, 0.3); return [c, c]; }) };
 }

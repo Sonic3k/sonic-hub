@@ -11,12 +11,13 @@ import { Builder } from '../../engine/kit.js';
 import { M } from '../../engine/tex.js';
 import { rbox, soft, tube, ribbon, lathe, cloth, waves, card, slab } from './shapes.js';
 import { PRINTS, SCREENS } from './tech.js';
+import { washingMats } from './cloths.js';
 
-const { W, ROD, DESK, MONO } = P;
+const { W, ROD, DESK, MONO, WASHING } = P;
 
 /** a wire hanger hooked on the rod, built about the hook, as a group of its own (it sways); zH: how far out its wire hangs */
 function hung(scene, shared, wire, at, zH = 0.034, ry = 0) {
-  const grp = new THREE.Group(); grp.position.set(at[0], ROD.y, at[1]); grp.rotation.y = ry; grp.name = 'hanger';
+  const grp = new THREE.Group(); grp.position.set(at[0], ROD.y, at[1]); grp.rotation.order = 'YXZ'; grp.rotation.y = ry; grp.name = 'hanger';
   const b = new Builder(shared), yN = -0.075, yS = -0.15, half = 0.19;
   /* a hook over the rod, the wire down to the neck, out along both shoulders and the bar across */
   tube(b, wire, [[0.0, 0.0, -0.012], [0.0, 0.022, -0.012], [0.0, 0.03, 0.0], [0.0, 0.02, 0.012], [0.0, -0.03, 0.022], [0.0, -0.065, zH]], 0.0018, { smooth: true, seg: 14, radial: 5, caps: false });
@@ -95,8 +96,8 @@ export function buildLife(b, m, scene, shared) {
   /* ── his washing on the rod (groups of their own: they move), as it hung there on 25 and 26/2/2021 (IMG_5050, IMG_5056): black shorts
      in front of a teal T-shirt, two small things farther along; an empty hanger or two (IMG_5007). By day, on 22/11/2020, there
      was nothing on it (IMG_4537). The clothes themselves are cloth that was let fall (linen.js): they come after ── */
-  const white = M.plain('#f2f2ef', 0.4, 0.3), black = M.plain('#1c1c1e', 0.42, 0.2), cotton = o => { const c = new THREE.MeshStandardMaterial({ roughness: 0.94, side: THREE.DoubleSide, ...o }); c.name = 'washing'; return c; };
-  const hangers = [hung(scene, shared, white, [1.905, ROD.z - 0.035]), hung(scene, shared, white, [1.95, ROD.z + 0.045]), hung(scene, shared, black, [2.345, ROD.z]), hung(scene, shared, black, [2.545, ROD.z], 0.034, 0.1), hung(scene, shared, white, [2.12, ROD.z], 0.034, -0.5)];
+  const white = M.plain('#f2f2ef', 0.4, 0.3), black = M.plain('#1c1c1e', 0.42, 0.2);
+  const on = {}, hangers = Object.entries(WASHING).map(([k, q]) => (on[k] = hung(scene, shared, k === 'b' || k === 'spare' ? black : white, [q.x, ROD.z], 0.034, q.ry * Math.PI / 180)));
 
   packGrey(b, m); packGreen(b, m);
 
@@ -155,16 +156,13 @@ export function buildLife(b, m, scene, shared) {
   /* the washing stirs: a slow swing of a degree or two each, out of step */
   let t = 0;
   return {
-    /** the clothes, when they have come (linen.js: a list of geometries each), on their hangers */
-    dress(w) {
-      const put = (k, gs, mat) => { for (const g of gs) { const q = new THREE.Mesh(g, mat); q.name = 'washing'; Object.assign(q.userData, g.userData); q.castShadow = q.receiveShadow = true; hangers[k].add(q); } };
-      put(0, w.tee, cotton({ color: '#185c5f' })); put(1, w.shorts, cotton({ color: '#26272c' })); put(2, w.small_a, cotton({ map: m.camoTex })); put(3, w.small_b, cotton({ color: '#28292f' }));
-    },
+    /** the clothes, when they have come (linen.js: two faces each), on their hangers; `folds`: the small folds of what has dried (the top sheet's) */
+    dress(w, folds) { const mats = washingMats(folds); for (const [k, gs] of Object.entries(w)) gs.forEach((g, i) => { const q = new THREE.Mesh(g, mats[k][i]); q.name = 'washing'; Object.assign(q.userData, g.userData); q.castShadow = q.receiveShadow = true; on[k].add(q); }); },
     hangers,
     setHour(id) { for (const h of hangers) h.visible = id !== 'sang'; },
     animate(dt) {
       t += Math.min(dt, 0.1);
-      hangers.forEach((g, i) => { g.rotation.z = 0.016 * Math.sin(t * 0.9 + i * 1.7) + 0.006 * Math.sin(t * 2.3 + i); g.rotation.x = 0.018 * Math.sin(t * 0.7 + i * 2.1) + 0.008; });
+      hangers.forEach((g, i) => { const k = i < 2 ? 0 : i, a = k ? 1 : 0.4; g.rotation.z = a * (0.014 * Math.sin(t * 0.9 + k * 1.7) + 0.005 * Math.sin(t * 2.3 + k)); g.rotation.x = a * 0.014 * Math.sin(t * 0.7 + k * 2.1); });          // (shorts and shirt lean on each other and on the pane: they stir together, and little)
     },
   };
 }

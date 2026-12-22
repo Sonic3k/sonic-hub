@@ -193,87 +193,117 @@ def curtains():
     S.run(3.4, each); S.S.damp = 6; S.run(.8, lambda t: each(9)); save('curtains', left=smooth(S.at(C[0][0]), 1), right=smooth(S.at(C[1][0]), 1))
 
 
-# ── his washing on the rod (IMG_5050, IMG_5056): black shorts in front, a teal T-shirt behind them, two small things farther along;
-# each about its hanger's hook: x across, y up from the rod, z out into the room ─────────────────────────────────────────────────
-ZH, NECK, SLOPE, HALF = .034, -.075, -.15, .19             # the hanger: how far out, the heights of its neck and of its bar, half as wide
+# ── his washing on the rod, as he photographed it from the bed on 25 and 26/2/2021 (IMG_5050, IMG_5056: where he stood for each was worked out from the window's bars, and what is in both of them found in
+# the room): the hangers turned aslant, for they are longer than the rod is far from the panes; black shorts, close behind them a teal T-shirt whose tail leans on the glass and stands open, two pairs of
+# briefs farther along. Everything here in the room's own frame; kept about its hanger's hook (life.js: the same places) ──
+ROD_Y, ROD_Z, PANE = 2.055, .055, -.086
+HOOK = dict(tee=(1.762, -47.), shorts=(1.732, -47.), a=(2.05, -42.), b=(2.19, -43.))      # where on the rod, how far turned
+ZH, NECK, SLOPE, HALF = .034, -.075, -.15, .19             # a hanger: how far before its hook, the heights of its neck and of its bar, half as wide
 
 
-def pull_about(S, sheet, seed, n=7, first=.3):
-    """tugs here and there while it still swings, so that it does not hang like a board"""
-    R = np.random.default_rng(seed); q = S.sheets[sheet]; ok = np.argwhere(q['ok']); pk = [ok[R.integers(len(ok))] for _ in range(n)]; dv = [(R.uniform(-.035, .035), R.uniform(-.02, .03), R.uniform(-.04, .05)) for _ in pk]
+def step(x, a, b): t = np.clip((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t)
+def turned(k): a = np.radians(HOOK[k][1]); return np.cos(a), np.sin(a)
+def world(k, p): (c, s), p = turned(k), np.asarray(p, float); return np.stack([HOOK[k][0] + c * p[..., 0] + s * p[..., 2], ROD_Y + p[..., 1], ROD_Z - s * p[..., 0] + c * p[..., 2]], -1)
+def about(k, q): (c, s), d = turned(k), np.asarray(q, float) - [HOOK[k][0], ROD_Y, ROD_Z]; return np.stack([c * d[..., 0] - s * d[..., 2], d[..., 1], s * d[..., 0] + c * d[..., 2]], -1)
+
+
+def hanger(S, k, r):
+    """its wire, thicker than it is, so that no point of the cloth slips past it"""
+    n, l, m = [tuple(world(k, q)) for q in ((0, NECK, ZH), (-HALF, SLOPE, ZH), (HALF, SLOPE, ZH))]; S.wire(n, l, r); S.wire(n, m, r); S.wire(l, m, r)
+
+
+def window(S):
+    """what the washing leans on: the panes, the bars beside them, the curtain drawn aside"""
+    for x0, x1, z0, z1, r in ((1.3, 3, -1, PANE, .003), (1.3, 1.633, -1, -.04, .004), (2.105, 2.194, -1, -.045, .004), (1.2, 1.572, 0, .12, .02)): S.block((x0, .5, z0, x1, 2.6, z1), r)
+
+
+def line(P, t):
+    """a smooth line through the points P, at the shares t of its length; its length"""
+    P = np.array(P, float); Q = np.vstack([2 * P[0] - P[1], P, 2 * P[-1] - P[-2]]); u = np.linspace(0, 1, 24, endpoint=False)[:, None]
+    F = np.vstack([.5 * (2 * b + (c - a) * u + (2 * a - 5 * b + 4 * c - d) * u ** 2 + (3 * b - a - 3 * c + d) * u ** 3) for a, b, c, d in zip(Q, Q[1:], Q[2:], Q[3:])] + [P[-1:]]); s = np.r_[0, np.cumsum(np.linalg.norm(np.diff(F, axis=0), axis=1))]
+    return np.stack([np.interp(np.asarray(t) * s[-1], s, F[:, k]) for k in range(2)], -1), s[-1]
+
+
+# the T-shirt's hem from above (x, z): along the panes; and by the room, in two deep folds and one wide sweep
+REAR = [(1.657, -.02), (1.648, -.066), (1.70, -.081), (1.80, -.082), (1.885, -.077), (1.942, -.05), (1.966, .0)]
+ROOM = [(1.657, -.02), (1.666, .016), (1.68, .028), (1.694, .008), (1.706, .012), (1.713, .05), (1.732, .078), (1.752, .07), (1.758, .034), (1.768, .002), (1.783, .0), (1.793, .036), (1.812, .076), (1.848, .1), (1.892, .104), (1.936, .082), (1.96, .042), (1.966, .0)]
+
+
+def clothes(out):
+    """the T-shirt on its hanger and the shorts hung by their waist before it, let fall together"""
+    h = .0125; S = Cloth(thick=.0108, skin=.0032, near=.032, mu=.55, muS=.28, sub=24, damp=1.3, floor=-5); ring = ROOM + REAR[::-1][1:]; whole, room = line(ring, [0.])[1], line(ROOM, [0.])[1]
+    # ── the T-shirt: two faces, each with its half of the sleeves, sewn at the shoulders, down the sides and under the arms; slid a little backwards on its hanger, so that its tail hangs lower than its front ──
+    HW, L, ARM, SIDE, CUFF, SLID, END = 31 * h, 58 * h, 13 * h, 20 * h, 30 * h, .046, .185; nu, nv = 62, 58; o = []
+    def head(x, front): a, n = np.abs(x), 7 * h; return np.where(a < n, (.085 if front else .02) * np.sqrt(np.clip(1 - (x / n) ** 2, 0, 1)), (a - n) * .40)          # its upper edge: the neck's curve, then the shoulders falling away
+    for front, kind in ((True, 10.), (False, 12.)):
+        def cut(u, v, f=front): x = u - HW; a, y = np.abs(x), head(x, f); return np.sign(x) * (np.minimum(a, SIDE) + np.maximum(a - SIDE, 0) * (1.25 - .45 * np.clip(v / ARM, 0, 1))), y + v - y * np.clip((v - ARM) / (L - ARM), 0, 1)
+
+        def lay(u, v, f=front, cut=cut):                              # its upper part flat about the hanger (the left sleeve already down, there is no room for it by the window), its lower part going over into the ring of its hem
+            x, y = cut(u, v); a, sg, s = np.abs(x), np.sign(x), 1 if f else -1; e = head(np.full_like(x, END), f); g = step(a, END - .01, END + .07) * (1 - step(v, .55 * ARM, 1.7 * ARM)); th = np.radians(52) * g * (x < 0); dx, dy = a - END, y - e
+            X, Y = np.where(a > END, END + dx * np.cos(th) - np.maximum(dy, 0) * np.sin(th) * .8, a), np.where(a > END, e + dx * np.sin(th) + dy * np.cos(th), y); fall = np.maximum(X - 7 * h, 0) * .40; d = Y - fall - s * SLID
+            T = world('tee', np.stack([sg * X * .975, -.080 - (fall + np.abs(d)) * .985, ZH + np.where(d < 0, -s, s) * np.minimum(.013, .004 + np.abs(d)) * (1 + .9 * g) * np.sqrt(np.clip(1 - (a / .5) ** 2, .1, 1))], -1))
+            q = np.clip(x / SIDE, -1, 1); r = room / 2 + q * whole / 4 if f else room + (whole - room) / 2 - q * whole / 4; first = np.hypot(*np.subtract(ring[1], ring[0])); P = line(ring + ring[1:2], (np.mod(r, whole) / (whole + first)).ravel())[0].reshape(*x.shape, 2); w = step(y, .16, .56) * (v > ARM - 1e-6)
+            return np.stack([T[..., 0] * (1 - w) + P[..., 0] * w, T[..., 1], np.maximum(T[..., 2] * (1 - w) + P[..., 1] * w, PANE + .007)], -1)
+        o.append(S.add(nu, nv, h, h, lay, bend=45, press=5, shear=45, bend4=380, kind=kind, pattern=cut, mask=lambda u, v: (np.abs(u - HW) <= SIDE + 1e-6) | ((np.abs(u - HW) <= CUFF + 1e-6) & (v <= ARM + 1e-6))))
+    A, B = [S.sheets[k] for k in o]; jj, ii = np.mgrid[0:nv + 1, 0:nu + 1]; a, v, e = np.abs(ii * h - HW), jj * h, 1e-6
+    seam = ((jj == 0) & (a > 7 * h - e) & (a <= CUFF + e)) | ((np.abs(v - ARM) < e) & (a >= SIDE - e) & (a <= CUFF + e)) | ((np.abs(a - SIDE) < e) & (v >= ARM - e)); S.sew(A['ix'][seam], B['ix'][seam])
+    # ── the shorts: a waist, two legs, a narrow wedge of nothing between them ──
+    n, ns = 15, 42; HS, LS, CR = n * h, ns * h, 31 * h; wide = lambda v: .178 + .014 * np.clip(v / LS, 0, 1); gap = lambda v: .034 * np.clip((v - CR) / (LS - CR), 0, 1)
+    def cut2(u, v): x = u - HS; q = np.abs(x) / HS; return np.sign(x) * (gap(v) * (q > .01) + q * (wide(v) - gap(v))), v
+    for s, kind in ((1, 20.), (-1, 22.)):
+        def lay2(u, v, s=s):
+            x, y = cut2(u, v); t = np.clip(y / LS, 0, 1); q = np.abs(x) / wide(v); leg = np.where(v > CR, np.sin(np.pi * np.clip((np.abs(x) - gap(v)) / (wide(v) - gap(v)), 0, 1)), np.sqrt(np.clip(1 - q ** 2, 0, 1)))
+            return world('shorts', np.stack([x * .985, SLOPE - y * .985, ZH + .006 + s * (.006 + (.012 + .040 * t) * leg) + .006 * t * np.sin(x * 43 + (0 if s > 0 else 1.8))], -1))
+        o.append(S.add(2 * n, ns, h, h, lay2, bend=60, press=1.8, shear=1.8, bend4=300, kind=kind, pattern=cut2, mask=lambda u, v: (v <= CR + 1e-6) | (np.abs(u - HS) > .5 * h)))
+    C, D = S.sheets[2], S.sheets[3]; jj, ii = np.mgrid[0:ns + 1, 0:2 * n + 1]; a, v = np.abs(ii - n), jj * h; seam = (a == n) | ((a == 1) & (v > CR + 1e-6)) | ((a == 0) & (np.abs(v - CR) < 1e-6)); S.sew(C['ix'][seam], D['ix'][seam])
+    for k in ('tee', 'shorts'): hanger(S, k, .0095)
+    window(S); S.ready()
+    # ── held: the waist by its two ends; the hem gently near its ring, the legs' ends round; the right cuff, when the shirt has settled, drawn down to where it hangs in both pictures ──
+    lay_ = lambda k: np.asarray(S.X[k]).reshape(*S.sheets[k]['ix'].shape, 3); end = (a >= n - 1) & (jj <= 1); I0, T0 = np.concatenate([C['ix'][end], D['ix'][end]]), np.concatenate([lay_(2)[end], lay_(3)[end]])
+    row = lambda k, j: (S.sheets[k]['ix'][j][S.sheets[k]['ok'][j]], lay_(k)[j][S.sheets[k]['ok'][j]]); hem, legs = [[np.concatenate(q) for q in zip(row(a_, j), row(b_, j))] for a_, b_, j in ((0, 1, nv), (2, 3, ns))]
+    m = int(round(ARM / h)) + 1; ph = np.pi * np.arange(m) / (m - 1); (c, s), cuffs = turned('tee'), {}
+    for sg, at in ((1, (1.90, 1.652, .19)), (-1, (1.612, 1.655, -.052))): i = int(round((HW + sg * CUFF) / h)); cuffs[sg] = np.concatenate([A['ix'][:m, i], B['ix'][:m, i]]), np.array(at)
+    round_ = np.concatenate([cuffs[1][1] + np.cos(ph)[:, None] * [.058 * c, .012, -.058 * s] + f * np.sin(ph)[:, None] * .042 * np.array([s, 0, c]) for f in (1, -1)])
 
     def each(t):
-        I_, T_, K_ = [], [], []
-        for k, ((j, i), d) in enumerate(zip(pk, dv)):
-            if first + k * .16 <= t < first + .22 + k * .16: w = np.s_[max(0, j - 1):j + 2, max(0, i - 1):i + 2]; p = q['ix'][w][q['ok'][w]]; I_ += list(p); T_ += [S.x[c] + np.array(d) for c in p]; K_ += [(.01, .01, .01)] * len(p)
-        return I_, T_, K_
-    return each
+        k = .004 if t < .7 else .0012 if t < 1.6 else .0008; ids, to, kk = [I0, hem[0], legs[0]], [T0, hem[1], legs[1]], [np.ones((len(I0), 3)), np.tile([k, 0, k], (len(hem[0]), 1)), np.tile([k * .7, 0, k * .7], (len(legs[0]), 1))]
+        for sg, (i, at) in cuffs.items(): p = S.x[i]; ids.append(i); to.append(round_ if sg > 0 else p + (at - p.mean(0))); kk.append(np.full((len(i), 3), (0 if t < .8 else .0025 if t < 2.4 else .0008) if sg > 0 else .0005))
+        S.setHolds(np.concatenate(ids), np.concatenate(to), np.concatenate(kk))
+    S.run(2.8, each); S.S.damp = 9; S.run(1.0, lambda t: each(9))
+    for k, name, hook in zip(o, ('tee_front', 'tee_back', 'shorts_front', 'shorts_back'), ('tee', 'tee', 'shorts', 'shorts')): q = S.at(k).copy(); q[~S.sheets[k]['ok']] = np.nan; out[name] = about(hook, smooth(q, 1))
 
 
-def tee(out):
-    h, HW, L, ARM, SIDE, CUFF = .0135, 31 * .0135, .70, 13 * .0135, 19 * .0135, 30 * .0135
+def briefs(out, k, wide, side, long, holds, seed, h=.0112):
+    """a pair of briefs on hanger k, held where `holds` says: [(share of the waist from its left end, x, y on the hanger, how far before it)]; `side` deep at the hips, `long` in the middle: the threads run along
+    the cut of the legs, so that they end on whole ones"""
+    n, ns = int(round(wide / 2 / h)), int(round(long / h)); HS, LS = n * h, ns * h; S = Cloth(thick=.0098, skin=.0030, near=.030, mu=.6, muS=.3, sub=24, damp=1.3, floor=-5); o = []; H_ = np.array(holds, float); xs, tx, ty, tz = -HS + 2 * HS * H_[:, 0], H_[:, 1], H_[:, 2], H_[:, 3]
+    def cut(u, v): x = u - HS; return x, v / LS * (side + (long - side) * (1 - step(np.abs(x) / HS, .16, .93)) ** .8)
 
-    def head(x, front):                  # the cloth's upper edge: the neck's curve, then the shoulders falling away
-        a = np.abs(x); n = 6.5 * h; return np.where(a < n, (.085 if front else .02) * np.sqrt(np.clip(1 - (x / n) ** 2, 0, 1)), (a - n) * .40)
-    S = Cloth(thick=.0115, skin=.0035, near=.034, mu=.7, muS=.3, sub=24, damp=1.4, floor=-5); nu, nv = 62, int(round(L / h)); o = []
-    for front, kind in ((True, 10.), (False, 10.5)):
-        # the rows follow the upper edge, so that shoulders, sleeves and cuffs end on whole threads
-        cutout = lambda u, v, f=front: (u - HW, head(u - HW, f) + v - head(u - HW, f) * np.clip((v - ARM) / (L - ARM), 0, 1))
-        mask = lambda u, v: (np.abs(u - HW) <= SIDE + 1e-6) | ((np.abs(u - HW) <= CUFF + 1e-6) & (v <= ARM + 1e-6))
+    def waist(x):                        # its line through the holds, what is slack between them sagging, what is beyond them falling
+        over = np.maximum(xs[0] - x, 0) + np.maximum(x - xs[-1], 0); sag = np.zeros_like(x)
+        for i in range(len(xs) - 1): l = np.hypot(tx[i + 1] - tx[i], ty[i + 1] - ty[i]); sag += np.sin(np.pi * np.clip((x - xs[i]) / (xs[i + 1] - xs[i]), 0, 1)) * np.sqrt(max(0, xs[i + 1] - xs[i] - l) * l * .45)
+        return np.interp(x, xs, tx) + np.sign(x - np.clip(x, xs[0], xs[-1])) * over * .4, np.interp(x, xs, ty) - over * .9 - sag, np.interp(x, xs, tz)
+    for f, kind in ((1, 10.), (-1, 12.)):
+        def lay(u, v, f=f): x, y = cut(u, v); X, Y, Z = waist(x); return world(k, np.stack([X, Y - y * .985, ZH + Z + f * (.007 + .032 * np.sqrt(np.clip(1 - (x / HS) ** 2, 0, 1)) * (1 - (v / LS) ** 3)) + .006 * y / long * np.sin(x * 60 + seed + f)], -1))
+        o.append(S.add(2 * n, ns, h, h, lay, bend=55, press=5, shear=40, bend4=420, kind=kind, pattern=cut))
+    A, B = [S.sheets[q] for q in o]; jj, ii = np.mgrid[0:ns + 1, 0:2 * n + 1]; a = np.abs(ii - n); seam = (a == n) | ((jj == ns) & (a <= .17 * n)); S.sew(A['ix'][seam], B['ix'][seam]); I_, T_ = [], []
+    for q in holds:
+        i = int(round(q[0] * 2 * n)); w = [min(max(i + d, 0), 2 * n) for d in (-1, 0, 1)]
+        for face, f in ((A, 1), (B, -1)): I_.append(face['ix'][0, w]); T_.append(np.stack([world(k, (q[1] + d * h * .9, q[2], ZH + q[3] + f * .006)) for d in (-1, 0, 1)]))
+    I_, T_ = np.concatenate(I_), np.concatenate(T_); hanger(S, k, .006); window(S); S.ready(); R = np.random.default_rng(seed); tugs = [(R.integers(3, ns - 2), R.integers(3, 2 * n - 3), R.uniform(-.03, .03, 3)) for _ in range(5)]
 
-        def lay(u, v, f=front, s=1 if front else -1, c=cutout):   # wider than its hanger: what is too much hangs in folds, deeper towards the hem
-            x, y = c(u, v); t = np.clip((y - .1) / (L - .1), 0, 1); k = np.where(np.abs(x) < SIDE, 1, np.clip(1 - (np.abs(x) - SIDE) / .1, 0, 1)); w = np.clip(1 - (x / .27) ** 2, 0, 1)
-            z = ZH + s * (.014 + .042 * t * np.sqrt(w)) + .030 * t * k * np.sin(x * (31 if f else 25) + (.6 if f else 2.2)) * np.sqrt(w); return np.stack([np.maximum(x * (.985 - .23 * t * k), -.257), -.088 - y * .985, .5 * (z + .062 - np.sqrt((z - .062) ** 2 + .0004))], -1)
-        o.append(S.add(nu, nv, h, h, lay, bend=30, press=1.6, shear=1.8, bend4=150, mask=mask, kind=kind, pattern=cutout))
-    A, B = [S.sheets[k] for k in o]; jj, ii = np.mgrid[0:nv + 1, 0:nu + 1]; a, v = np.abs(ii * h - HW), jj * h; e = 1e-6
-    seam = ((jj == 0) & (a > 6.5 * h - e) & (a <= CUFF + e)) | ((np.abs(v - ARM) < e) & (a >= SIDE - e) & (a <= CUFF + e)) | ((np.abs(a - SIDE) < e) & (v >= ARM - e))
-    S.sew(A['ix'][seam], B['ix'][seam])                                    # its seams: shoulders, under the sleeves, down the sides
-    for q in (((0, NECK, ZH), (-HALF, SLOPE, ZH)), ((0, NECK, ZH), (HALF, SLOPE, ZH)), ((-HALF, SLOPE, ZH), (HALF, SLOPE, ZH))): S.wire(*q, .0035)
-    S.block((-2, -3, -2, -.262, 1, 2), .004); S.block((-.27, -.62, .082, .4, -.09, 2), .01)       # the curtain gathered at the window's side is in its left sleeve's way, the shorts hang before it
-    S.ready(); f = pull_about(S, o[0], 12, 5); S.run(2.4, lambda t: S.setHolds(*[np.asarray(q).reshape(*s_) for q, s_ in zip(f(t), ((-1,), (-1, 3), (-1, 3)))])); S.S.damp = 6; S.setHolds(*NONE); S.run(.8)
-    for k, w in zip(o, ('front', 'back')): q = S.at(k); q[~S.sheets[k]['ok']] = np.nan; out[f'tee_{w}'] = smooth(q, 1)
-
-
-def shorts(out):
-    h, n = .0135, 18; HW, L, CR = n * h, .50, 20 * .0135; nv = int(round(L / h)); wide = lambda v: .208 + .052 * np.clip(v / L, 0, 1); gap = lambda v: .05 * np.clip((v - CR) / (L - CR), 0, 1)
-
-    def cutout(u, v):                    # a waist, two legs falling away from each other, a wedge of nothing between them
-        x = u - HW; a = np.abs(x) / HW; return np.sign(x) * (gap(v) * (a > .01) + a * (wide(v) - gap(v))), v
-    mask = lambda u, v: (v <= CR + 1e-6) | (np.abs(u - HW) > .5 * h)
-    S = Cloth(thick=.0115, skin=.0035, near=.034, mu=.7, muS=.3, sub=24, damp=1.4, floor=-5); o = []
-    for s, kind in ((1, 10.), (-1, 10.5)):
-        def lay(u, v, s=s):
-            x, y = cutout(u, v); t = np.clip(y / L, 0, 1); a = np.abs(x) / wide(v); leg = np.where(v > CR, np.sin(np.pi * np.clip((np.abs(x) - gap(v)) / (wide(v) - gap(v)), 0, 1)), np.sqrt(np.clip(1 - a ** 2, 0, 1)))
-            return np.stack([x * (.99 - .05 * t) + .035 * np.sign(x) * np.clip((v - CR) / (L - CR), 0, 1), -.052 - y * .985, ZH + .012 + s * (.01 + .042 * leg) + .010 * t * np.sin(x * 47 + (0 if s > 0 else 1.8))], -1)
-        o.append(S.add(2 * n, nv, h, h, lay, bend=70, press=1.8, shear=1.8, bend4=320, mask=mask, kind=kind, pattern=cutout))
-    A, B = [S.sheets[k] for k in o]; jj, ii = np.mgrid[0:nv + 1, 0:2 * n + 1]; a, v = np.abs(ii - n), jj * h
-    seam = (a == n) | ((a == 1) & (v > CR + 1e-6)) | ((a == 0) & (np.abs(v - CR) < 1e-6)); S.sew(A['ix'][seam], B['ix'][seam])
-    # hung by the two ends of its waist from the hanger's shoulders
-    end = (a >= n - 1) & (jj <= 1); I0 = np.concatenate([A['ix'][end], B['ix'][end]]); T0 = np.array([S.X[0 if k == 0 else 1][(q['ix'][end] - q['ix'][0, 0])] for k, q in enumerate((A, B))]).reshape(-1, 3)
-    S.ready(); f = pull_about(S, o[0], 4, 5)
-
-    def each(t): I_, T_, K_ = f(t); S.setHolds(list(I0) + list(I_), np.concatenate([T0, np.asarray(T_).reshape(-1, 3)]), np.concatenate([np.ones((len(I0), 3)), np.asarray(K_).reshape(-1, 3)]))
-    S.run(2.4, each); S.S.damp = 6; S.run(.8, lambda t: S.setHolds(I0, T0, np.ones((len(I0), 3))))
-    for k, w in zip(o, ('front', 'back')): q = S.at(k); q[~S.sheets[k]['ok']] = np.nan; out[f'shorts_{w}'] = smooth(q, 1)
-
-
-def small(out):
-    """two small things thrown over their hangers' bars, one end longer than the other"""
-    h = .0125
-    for name, wd, ln, back, seed in (('small_a', .25, .40, .17, 3), ('small_b', .24, .36, .16, 9)):
-        nu, nv = int(round(wd / h)), int(round(ln / h)); r = .011
-
-        def lay(u, v):
-            s = v - back; q = np.pi * r / 2; y = np.where(np.abs(s) < q, SLOPE + r * np.cos(s / r), SLOPE - (np.abs(s) - q)); z = np.where(np.abs(s) < q, r * np.sin(s / r), np.sign(s) * r); x = u - wd / 2; t = np.clip(np.abs(s) / .25, 0, 1)
-            return np.stack([x * (.96 - .16 * t), y, ZH + z + .016 * t * np.sin(x * 36 + seed) * np.sign(s + 1e-9)], -1)
-        S = Cloth(thick=.0105, skin=.0035, near=.032, mu=.9, muS=.6, sub=24, damp=1.4, floor=-5); k = S.add(nu, nv, h, h, lay, bend=34, press=1.6, shear=1.6, bend4=120); S.wire((-HALF, SLOPE, ZH), (HALF, SLOPE, ZH), .003); S.ready(); f = pull_about(S, k, seed, 4, .2); on = S.sheets[k]['ix'][int(round(back / h))]; T0 = S.x[on].copy()
-
-        def each(t): I_, T_, K_ = f(t); S.setHolds(list(on) + list(I_), np.concatenate([T0, np.asarray(T_).reshape(-1, 3)]), np.concatenate([np.full((len(on), 3), .4), np.asarray(K_).reshape(-1, 3)]))
-        S.run(1.8, each); S.S.damp = 6; S.run(.7, lambda t: each(9)); out[name] = smooth(S.at(k), 1)
+    def each(t):
+        ids, to, kk = [I_], [T_], [np.full((len(I_), 3), .02)]
+        for m, (j, i, d) in enumerate(tugs):
+            if .3 + m * .15 <= t < .5 + m * .15: w = A['ix'][j - 1:j + 2, i - 1:i + 2].ravel(); ids.append(w); to.append(S.x[w] + d); kk.append(np.full((len(w), 3), .004))
+        S.setHolds(np.concatenate(ids), np.concatenate(to), np.concatenate(kk))
+    S.run(2.2, each); S.S.damp = 9; S.run(1.0, lambda t: each(9))
+    for q, w in zip(o, ('front', 'back')): out[f'small_{k}_{w}'] = about(k, smooth(S.at(q).copy(), 1))
 
 
 def washing():
-    out = {}; tee(out); shorts(out); small(out); save('washing', **out)
+    out = {}; clothes(out); briefs(out, 'a', .38, .15, .25, [(0., -.140, -.150, 0), (.48, -.004, -.088, .004), (1., .140, -.162, 0)], 3)
+    briefs(out, 'b', .33, .075, .225, [(0., -.120, -.150, 0), (.42, .004, -.092, .004), (.98, .146, -.170, 0)], 9); save('washing', **out)
 
 
 if __name__ == '__main__':

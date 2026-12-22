@@ -33,6 +33,8 @@ export const SWITCH = [0.875, 1.303];                                       // o
 /* the beige curtains on a chrome rod from the air conditioner to the right wall, gathered at both sides of the window:
    for each, where it hangs from (x0…x1 at the rod) and how far it spreads at the floor */
 export const ROD = { x0: 1.105, x1: W - 0.017, y: 2.055, z: 0.055 };
+/** his washing on the rod: where each hanger's hook sits, how far it is turned (IMG_5050, IMG_5056: a hanger is wider than the rod is far from the panes; data/cloth/scenes.py: HOOK) */
+export const WASHING = { tee: { x: 1.762, ry: -47 }, shorts: { x: 1.732, ry: -47 }, a: { x: 2.05, ry: -42 }, b: { x: 2.19, ry: -43 }, spare: { x: 2.166, ry: -41 } };
 export const CURTAINS = [{ top: [1.4, 1.567], foot: [1.252, 1.675] }, { top: [2.785, 2.925], foot: [2.625, 2.938] }];
 /* the lamp of six woven shades: its middle, how far under the ceiling its bars lie, and where the foot of each shade hangs (dx, y, dz; long arm
    and short arm by turns, from the one nearest the kitchenette round by the bed) — each solved from the five pictures that have it, IMG_4824

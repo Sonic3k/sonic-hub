@@ -103,7 +103,7 @@ export default {
       const { m, plain } = life, map = m.sheet.map.clone(); woodTex.colorSpace = THREE.SRGBColorSpace; woodTex.anisotropy = 16; m.wardrobe.map = woodTex; m.wardrobe.needsUpdate = true; if (m.vinylSeat.normalMap) m.vinylSeat.normalMap.dispose(); seatTex.anisotropy = map.anisotropy; m.vinylSeat.normalMap = seatTex; m.vinylSeat.normalScale.set(0.62, 0.62); map.repeat.set((C.crease[1] - C.crease[0]) / 0.6, (C.crease[3] - C.crease[2]) / 0.6); creaseTex.anisotropy = map.anisotropy;
       const crease = new THREE.MeshStandardMaterial({ map, normalMap: creaseTex, roughness: 0.66, side: THREE.DoubleSide }), rumpled = m.sheet.clone(), slept = m.sheet.clone(); crease.userData.shine = 3; rumpleTex.wrapS = rumpleTex.wrapT = THREE.RepeatWrapping; rumpleTex.anisotropy = map.anisotropy; rumpled.normalMap = slept.normalMap = rumpleTex; rumpled.normalScale.set(0.44, 0.44); slept.normalScale.set(0.26, 0.26); const linen = hangLinen(C, m, crease, rumpled, slept);
       for (const o of [...plain.children]) { plain.remove(o); o.geometry.dispose(); } scene.remove(plain);
-      for (const o of linen.meshes) scene.add(o); life.dress(linen.washing); stir = linen.stir;
+      for (const o of linen.meshes) scene.add(o); life.dress(linen.washing, rumpleTex); stir = linen.stir;
       renderer.shadowMap.needsUpdate = true; return true;
     })().catch(e => { if (!gone) console.warn('the room\'s cloth did not come:', e && e.message || e); return false; });
     /* what is outside: his own pictures in the plain look; in the animated one (or if they do not come) the drawn city, built when it is first
