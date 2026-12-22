@@ -151,6 +151,6 @@ export function buildSeat({ b, ctx, scene, shared }) {
   }
   lay(); const dark = darkness(scene); void LEN;
   const lamp = (px, py, pz, c, i, r) => { const l = new THREE.PointLight(c, i, r, 2); l.position.set(px, py, pz); scene.add(l); return l; }; lamp(0.1, Y0 + 1.1, 0.25, '#ffe6c4', 1.1, 4); lamp(0.4, Y0 + 1.2, -2.2, '#fff2e0', 3.2, 5);
-  const [sx, , sz] = SEAT; ctx.hot.push({ id: 'bang', pos: [-0.36, Y0 + 0.13, -0.10], r: 0.12 }, { id: 'ban', pos: [0.045, Y0 + 0.07, 0.14], r: 0.10 }, { id: 'dia', pos: [-0.145, Y0 + 0.27, -0.30], r: 0.12 }, { id: 'ben-kia', pos: [0.03, Y0 + 0.10, FAR.z], r: 0.25 }, { id: 'ra-ngoai', pos: [sx + 1.5, Y0 + 0.35, sz + 0.5], r: 0.5 });
+  const [sx, , sz] = SEAT; ctx.hot.push({ id: 'bang', pos: [-0.36, Y0 + 0.13, -0.10], r: 0.12 }, { id: 'ban', pos: [0.045, Y0 + 0.07, 0.14], r: 0.10 }, { id: 'dia', pos: [-0.145, Y0 + 0.27, -0.30], r: 0.12 }, { id: 'ben-kia', pos: [0.36, Y0 + 0.12, -1.5], r: 0.25 }, { id: 'ra-ngoai', pos: [sx + 1.5, Y0 + 0.35, sz + 0.5], r: 0.5 });
   return { run(dt) { T += dt; lay(); }, setDate(s) { T = s; lay(); }, time: () => T, date: () => T, where, dark, leaves, rides: () => riders.flatMap(({ t, g }) => g.filter(q => q.visible).map(q => ({ id: t.id, s: q.userData.s, at: q.position.toArray() }))) };
 }
