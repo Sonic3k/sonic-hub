@@ -209,7 +209,7 @@ export function setupFoot(o) {
     if (!here) return;
     if (id === 'ra-ngoai') { leave(); return; }
     const extra = here.live.touch ? here.live.touch(id) : undefined;
-    showCard(id, here.place.card ? here.place.card(id, { year: here.year, hour: here.hour, extra }) : null);
+    showCard(id, here.place.card ? here.place.card(id, { year: here.year, hour: here.hour, phase: here.phase ? here.phase.id : null, extra }) : null);
   }
 
   /* ── through a door ── */
@@ -228,7 +228,7 @@ export function setupFoot(o) {
     for (const m of h.lamps) m.emissiveIntensity = lit ? m.userData.lamp.k : m.userData.lamp.day;
     if (h.live.setHour) h.live.setHour(h.hour);
     renderer.shadowMap.needsUpdate = true;
-    if (cardId && cardId !== 'ra-ngoai' && here.place.card) showCard(cardId, here.place.card(cardId, { year: h.year, hour: h.hour }));
+    if (cardId && cardId !== 'ra-ngoai' && here.place.card) showCard(cardId, here.place.card(cardId, { year: h.year, hour: h.hour, phase: h.phase ? h.phase.id : null }));
   }
   function build(it) {
     const t0 = performance.now(), place = it.place, sceneI = new THREE.Scene(), phase = place.meta.phases && o.when ? phaseAt(place.meta.phases, o.when()) : null; sceneI.name = 'place ' + it.id;

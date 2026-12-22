@@ -181,10 +181,10 @@ export function buildTech(b, m, scene, now) {
   if (K === 'bare') { tissueRoll(b, m, 2.901, 3.128, TABLE.h, 200); tissueRoll(b, m, 2.896, 3.043, TABLE.h, 150); return still; }
   if (K === 'late') { tableLate(b, m, { speaker, mouse, SCREENS, lead }); return still; }
   const winter = K === 'winter', day = part(scene, null, q => about(q, () => tableByDay(q, m, winter)), 'by day'), night = part(scene, null, q => (winter ? about(q, () => tableOfDecember(q, m)) : tableAtNight(q, m)), 'at night');
-  const call = winter && part(scene, null, q => about(q, () => { q.push(2.7805, TABLE.h, 3.0455, 90); lidOf(q, m, true); q.pop(); speakerOn(q, m); }), 'the call'); let hour = 'sang', chess = false;
+  const call = winter && part(scene, null, q => about(q, () => { q.push(2.7805, TABLE.h, 3.0455, 90); lidOf(q, m, true); q.pop(); speakerOn(q, m); }), 'the call'); let hour = 'sang', chess = false, told = false;
   const show = () => { const n = hour === 'toi' && !(winter && chess); night.visible = n; day.visible = !n; if (call) call.visible = hour === 'toi' && chess; };
   about(b, () => table(b, m, winter));
-  return { setHour(id) { hour = id; show(); }, turn: winter ? () => { if (hour !== 'toi') return undefined; chess = !chess; show(); return chess ? 'chess' : 'coffee'; } : null };
+  return { setHour(id) { hour = id; show(); }, turn: winter ? () => { if (hour !== 'toi') return undefined; if (told) chess = !chess; told = true; show(); return chess ? 'chess' : 'coffee'; } : null };          // (the first touch tells of what is there, the next turns it)
 }
 
 const lead = (b, m, pts, r = 0.0024, c = m.cable) => tube(b, c, pts, r, { smooth: true, step: 0.012, radial: 6 });

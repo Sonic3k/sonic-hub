@@ -89,7 +89,7 @@ export function setupUI(place, api) {
   function setPhase(id, silent) {
     if (!PH) return null; const p = phaseOf(id); state.phase = p.id; state.year = +p.from.slice(0, 4);
     for (const b of document.querySelectorAll('#phases button')) b.setAttribute('aria-pressed', String(b.dataset.phase === p.id));
-    $('phase-out').textContent = p.name; root.dataset.era = eraOf(state.year).key; $('where').textContent = `${meta.sub.replace(/ · \d{4}–\d{4}$/, '')} · ${p.label}`;
+    $('phase-out').textContent = p.name; root.dataset.era = eraOf(state.year).key; $('where').textContent = `${meta.sub} · ${p.label}`;
     if (!may(state.hour)) { wish = state.hour; pressHour(p.hours[0]); } else { pressHour(wish && may(wish) ? wish : state.hour); if (may(wish)) wish = null; }
     if (state.cardId) showCard(state.cardId);
     if (silent) return api.setPhase(p.id);

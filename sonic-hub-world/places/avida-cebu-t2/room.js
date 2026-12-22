@@ -79,7 +79,7 @@ export function mats(now) {
     for (let i = 0; i < 15000; i++) { const x = R() * w, y = R() * h, r = 0.7 + R() * 1.1; const tilt = (R() - 0.5) * 0.7; g.fillStyle = `rgba(${R() < 0.5 ? '255,255,255' : '0,0,0'},${(0.1 + R() * 0.22).toFixed(2)})`; for (const dx of [0, w, -w]) for (const dy of [0, h, -h]) { if (x + dx < -8 || x + dx > w + 8 || y + dy < -8 || y + dy > h + 8) continue; g.beginPath(); g.ellipse(x + dx, y + dy, r * 2, r, tilt, 0, 7); g.fill(); } }
   }, 1.5, { blur: 1 }); peel.repeat.set(1.4, 1.4);
   const floor = std({ map: vinylTex(), vertexColors: true, roughness: 0.4, shine: 1.25 }); floor.userData.low = 0.5;
-  return named({
+  const M_ = named({
     wall: std({ color: '#d8d0bf', roughness: 0.18, dull: 0.6, shine: 0.32, normalMap: peel, normalScale: n(0.18) }), ceil: std({ color: '#e5e2d9', roughness: 0.95, shine: 0 }), matt: std({ color: '#dad3c6', roughness: 0.6, shine: 0, normalMap: peel, normalScale: n(0.26) }), floor, under: M.plain('#8a7a60', 0.9),
     trim: M.plain('#a69d8c', 0.55), frame: M.plain('#b1b4b6', 0.38, 0.55), frameDark: M.plain('#3d4042', 0.5, 0.2), latch: M.plain('#b4b6b7', 0.35, 0.4),
     glass: (() => { const c = std({ color: '#000000', roughness: 0.02, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }); c.userData.noBake = true; return c; })(),          // (a pane only adds what it mirrors: at night the room stands in it, IMG_4527)
@@ -89,6 +89,9 @@ export function mats(now) {
     scratch: M.plain('#8f8471', 0.7), lampMetal: std({ map: brushedTex(), roughness: 0.5, shine: 0.7 }), wicker: M.plain('#c5ac93', 0.7), phone: M.plain('#3b302a', 0.45), hall: (() => { const c = new THREE.MeshBasicMaterial({ map: hallTex(), toneMapped: false }); c.userData.noBake = c.userData.noCast = c.userData.noRecv = true; return c; })(), chip: M.plain('#efece4', 0.9), mark: (() => { const c = std({ map: markTex(), transparent: true, depthWrite: false, roughness: 0.6, shine: 0.3 }); c.userData.noBake = true; c.userData.noCast = true; c.userData.order = 1; return c; })(),
     braid: (() => { const t = braidTex(); return std({ map: t.map, normalMap: t.normal, roughness: 0.98, shine: 0 }); })(),
   });
+  /* the evening he came the telephone took the walls darker beside the floor and the bed than on any other day (IMG_4523, IMG_4526, IMG_4527: all three by a fifth) */
+  if (!now.lamp) for (const k of ['wall', 'ceil', 'matt']) { const c = M_[k].color; c.setRGB(c.r * 0.79, c.g * 0.79, c.b * 0.83); }
+  return M_;
 }
 
 /** the lamp's paint: cream, brown brushed thinly over it along each bar and round the rose (IMG_4824) · U along the brush */

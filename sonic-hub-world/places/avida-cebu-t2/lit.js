@@ -27,7 +27,7 @@ export const BURN = {
 };
 
 /* the evening he came: only the round light burned, and the telephone took it for white (IMG_4521, IMG_4522, IMG_4526, IMG_4527). `toe`: what is darker than that it let go black; `vivid`: how much more colour it gave to what has any */
-const ONE_LAMP = { lamps: { 'den-tron': [106, 111, 113], 'hanh-lang': [4.6, 2.2, 0.7], dem: [30, 31, 40] }, out: [[9, 11, 18], [1, 1, 1, 1, 1, 1]], glass: [0.8, 0.8, 0.85, 1], flat: 0.2, mid: 1, toe: 0.02, vivid: 1.12 };
+const ONE_LAMP = { lamps: { 'den-tron': [106, 111, 113], 'hanh-lang': [9.5, 4.3, 1.2], dem: [30, 31, 40] }, out: [[9, 11, 18], [1, 1, 1, 1, 1, 1]], glass: [0.8, 0.8, 0.85, 1], flat: 0.2, mid: 1, toe: 0.02, vivid: 1.12 };
 /** what burns at each hour in a phase (now: phases.js): the lamp of woven shades did not the evening he came; the corridor's light comes in only where the door stands ajar */
 export const burnsIn = now => Object.fromEntries(Object.entries(BURN).map(([h, b]) => [h, h === 'toi' && !now.lamp ? { ...ONE_LAMP } : { ...b, lamps: Object.fromEntries(Object.entries(b.lamps).filter(([l]) => l !== 'hanh-lang' || now.ajar)) }]));
 

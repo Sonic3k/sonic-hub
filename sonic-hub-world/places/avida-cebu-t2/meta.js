@@ -4,7 +4,7 @@ import { ROOMS } from './plan.js';
 export default {
   id: 'avida-cebu-t2',
   title: 'Căn studio tầng 23, Avida Towers Cebu',
-  sub: 'tháp 2 · Cebu IT Park · 2020–2021',
+  sub: 'tháp 2 · Cebu IT Park',
   kind: 'Nhà',
   where: 'Avida Towers Cebu, Tower 2, I. Villa St, Cebu IT Park, Philippines',
   /* he came in on 19/11/2020 (his pictures from the plane, the room that evening) and left on 6/3/2021 (in the lift with
@@ -26,8 +26,8 @@ export default {
     { id: 'chieu', from: 16, label: 'Chiều 17:30', name: 'Chiều, 17:30', say: 'nắng chiều phía sau toà, mây hồng ngoài cửa sổ' },
     { id: 'toi', from: 18, label: 'Tối 19:30', name: 'Tối, 19:30', say: 'đèn mây tre trên trần, thành phố lên đèn, đèn đỏ trên cần cẩu' },
   ],
-  intro: 'Căn studio của anh trên tầng 23 tháp 2 Avida Towers Cebu, từ 19/11/2020 tới 6/3/2021: vào cửa là hành lang ngắn dọc tường phải, rồi bếp chữ L tủ trắng với tủ lạnh nhỏ màu đen, tủ quần áo gỗ tối, giường queen đầu áp tường trái, kệ gỗ và vali sát cửa sổ; bên tường phải là bàn trắng thấp dưới cái tivi gắn tường, bàn bầu dục đen anh làm việc với laptop và hai loa. Cửa sổ nhìn ra hướng bắc-đông bắc: Lahug, Apas dưới tán cây, Avida Riala đang lên, núi Cebu ở xa. Dựng lại từ ảnh anh chụp: chỗ từng món đặt theo những góc đo được trên ảnh.',
-  blurb: 'Căn hộ studio trên tầng 23 nhìn xuống Cebu: giường ga xanh đầu áp tường, đèn sáu chao đan, bàn bầu dục đen với laptop và hai loa, bếp chữ L ở cuối phòng, cửa sổ lớn rèm be nhìn ra thành phố và hai cần cẩu của Avida Riala.',
+  intro: 'Căn studio của anh trên tầng 23 tháp 2 Avida Towers Cebu, từ 19/11/2020 tới 6/3/2021, dựng lại ở bốn giai đoạn: tối mới đến, những ngày đầu, quanh năm mới, những tuần cuối. Vào cửa là hành lang ngắn dọc tường phải, rồi bếp chữ L tủ trắng, tủ quần áo gỗ tối, giường đầu quay về tường trái, kệ gỗ sát cửa sổ; bên tường phải là bàn trắng thấp dưới cái tivi gắn tường và chiếc bàn bầu dục đen anh ngồi làm việc. Cửa sổ nhìn ra hướng bắc-đông bắc: Lahug, Apas dưới tán cây, Avida Riala đang lên, núi Cebu ở xa. Từng món đặt theo ảnh của chính những ngày đó.',
+  blurb: 'Căn hộ studio trên tầng 23 nhìn xuống Cebu, ở bốn giai đoạn từ tối mới đến tới những tuần cuối: giường đầu quay vào tường, đèn sáu chao đan, bàn bầu dục đen với laptop và hai loa, bếp chữ L ở cuối phòng, cửa sổ lớn rèm be nhìn ra thành phố và hai cần cẩu của Avida Riala.',
   aria: 'Căn studio tầng 23 tháp 2 Avida Towers Cebu, Philippines, những năm 2020–2021, dựng 3D.',
   /* its rooms as rectangles on the ground (metres; x to the right of the window, z into the room), drawn on its card */
   plan: ROOMS,
