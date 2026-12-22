@@ -1445,7 +1445,8 @@ def build(W, bounds):
                         if w is None:
                             counts['bridges: deck ends not squared: no room for it in the piece'] += 1
                             if XS.ON and r.get('xs'):                                    # (xsec: … and not squared, it still reaches past the joint: bench #42, I-405 north at (3887, 4179), a 2-point piece between two)
-                                k_e = len(row) - 1 if e else 0; row[k_e] = reach_pt(k, i, j, w1, 3.0 + 10 * min(0.4, max(0.0, max(wl, wr) * math.tan(turn) - 0.3))) + row[k_e][2:]   # (B1: … and as much further as its own slant opens at the deck's edge: at (3884, 4183), 2.7° off, a wedge of 0.14 m stood open 10 m out — a wheel with no deck) (xsec5: an end not squared — no room for the point 2 m back — keeps the reach even where a shared row was found: its last segment's own slant squared it, 11° off the other piece's at (4162.7, 4429.6), a fold and a wedge (scratch bake a2))
+                                open_ = max(wl, wr) * math.tan(turn) - 0.3               # (B1: how much further than its reach the slant opens at the deck's edge — only where 0.4 m more closes it: at (4162, 4429), 10° off, it closed nothing and put a step of 0.11 m in the edge)
+                                k_e = len(row) - 1 if e else 0; row[k_e] = reach_pt(k, i, j, w1, 3.0 + (10 * open_ if 0.0 < open_ <= 0.4 else 0.0)) + row[k_e][2:]   # (B1: … and as much further as its own slant opens at the deck's edge: at (3884, 4183), 2.7° off, a wedge of 0.14 m stood open 10 m out — a wheel with no deck) (xsec5: an end not squared — no room for the point 2 m back — keeps the reach even where a shared row was found: its last segment's own slant squared it, 11° off the other piece's at (4162.7, 4429.6), a fold and a wedge (scratch bake a2))
                             continue
                         d = cl[k] - math.hypot(*w) / 10 if e else cl[k] + math.hypot(*w) / 10
                         q = [row[e][0] - w[0], row[e][1] - w[1], int(round((HT.height(r['hp'], d) if r['hp'] else 0.0) * 100)), (row[e][3] & nb_[3] & 255 & ~16) | (row[e][3] & ~255)]   # (its bits those both its neighbours have: each of the two segments then has a parapet, a wall, a bridge, exactly where the one segment had — with the end's bits a ramp's first 2 m stood a parapet each side inside the freeway's lanes)
@@ -4405,6 +4406,7 @@ def terminal_paving(tiles, terms=None, walls=None):
             if bad[k_]: A['terminals with a ' + k_] += 1
     TERM_AUDIT.clear(); TERM_AUDIT.update(A); return dict(A)
 CUT_AUDIT = {}                            # the open cuts' audits over the whole map (index.json `cuts`): each 0
+LIP = 0.08                                # m: how far an outline kept to the decimetre can lie off its true place (7 cm at a corner), and one to spare
 WALL_T = 0.4                              # m: a cut's retaining wall, thick (GUESSED; tilework.js WALL_T)
 def cut_pieces(tiles):
     """the decks the tiles draw below the ground, from their own entries (f) as tilework.js reads them → [(tile, entry
@@ -4525,6 +4527,10 @@ def ground_with_cuts(tiles, roads):
             L = (wl0 + (WALL_T if f0 & f1 & 1 else 0), wl1 + (WALL_T if f0 & f1 & 1 else 0)); R = (wr0 + (WALL_T if f0 & f1 & 2 else 0), wr1 + (WALL_T if f0 & f1 & 2 else 0))
             g = SPolygon([(x0 - rx0 * L[0], z0 - rz0 * L[0]), (x1 - rx1 * L[1], z1 - rz1 * L[1]), (x1 + rx1 * R[1], z1 + rz1 * R[1]), (x0 + rx0 * R[0], z0 + rz0 * R[0])]).buffer(0)
             if not cov and min(d0, d1) < -0.05: polys.append(g)
+            if cov:                                                                # (B1: at a tunnel's mouth the opening goes LIP in under the cover — the page's coping lies over it)
+                l_ = math.hypot(x1 - x0, z1 - z0) or 1.0; ux_, uz_ = (x1 - x0) / l_ * LIP, (z1 - z0) / l_ * LIP
+                for on_, x, z, rx, rz, a_, b_, s_ in (((f0 >> 25) & 1, x0, z0, rx0, rz0, L[0], R[0], 1), ((f1 >> 25) & 1, x1, z1, rx1, rz1, L[1], R[1], -1)):
+                    if on_: polys.append(SPolygon([(x - rx * a_, z - rz * a_), (x + rx * b_, z + rz * b_), (x + rx * b_ + ux_ * s_, z + rz * b_ + uz_ * s_), (x - rx * a_ + ux_ * s_, z - rz * a_ + uz_ * s_)]).buffer(0)); A["a tunnel's mouth: the ground opened in under the cover"] += 1
             decks.append((ij, fi, g))
             for bit, sgn, w0, w1 in ((1, -1, wl0, wl1), (2, 1, wr0, wr1)):               # (a slope's footprint is opened too: the ground gives way to it)
                 if cov or not (f0 >> (47 + bit)) & 1: continue

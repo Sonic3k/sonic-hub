@@ -1694,7 +1694,8 @@ if (process.env.PART === 'foot') {     // (PART=foot with ROUTES=none: the telep
       const segsAt = (x, z, r) => (segs.get(Math.floor(x / 20) + ':' + Math.floor(z / 20)) || []).filter(sg => { const dx = sg.x1 - sg.x0, dz = sg.z1 - sg.z0, L = Math.hypot(dx, dz) || 1, t = Math.max(0, Math.min(1, ((x - sg.x0) * dx + (z - sg.z0) * dz) / (L * L))), o = ((x - sg.x0) * -dz + (z - sg.z0) * dx) / L;
         return o >= -sg.wl - r && o <= sg.wr + r && Math.hypot(sg.x0 + dx * t - x, sg.z0 + dz * t - z) < Math.max(sg.wl, sg.wr) + r && ((x - sg.x0) * dx + (z - sg.z0) * dz) / L > -r && ((x - sg.x0) * dx + (z - sg.z0) * dz) / L < L + r; });   // (every deck of a cut within r of the point: one that is over a covered stretch only where all are)
       const A = [], Bw = [], Cc = [], Dd = []; let n = 0, nCov = 0, rays = 0;
-      for (const R of lines) for (let i = 0; i + 4 < R.y.length; i += 4) { if (R.y[i] >= -500) continue; n++;
+      for (const R of lines) for (let i = 0; i + 4 < R.y.length; i += 1) { if (R.y[i] >= -500) continue; n++;   // (B1: every half metre — at every 2 m a gap of centimetres was met or missed as the points happened to fall: main's own world held 16 such rays)
+       
         const x = R.pts[2 * i] / 1000, z = R.pts[2 * i + 1] / 1000, y = R.y[i] / 1000 - 0.008, hx = R.pts[2 * i + 8] / 1000 - x, hz = R.pts[2 * i + 9] / 1000 - z, hl = Math.hypot(hx, hz) || 1, ux = hx / hl, uz = hz / hl, at = `${R.id} ${(i / 2).toFixed(0)} m (${x.toFixed(0)}, ${z.toFixed(0)})`;
         const sg = segAt(x, z); if (sg && sg.cov) nCov++;
         for (const s of [-0.8, 0.8]) { const w = [x - uz * s, y + 0.5, z + ux * s], h = cast(w, [0, -1, 0], 1.0); if (!h || !h.T.deck || Math.abs(h.t - 0.5) > 0.09) A.push(`${at}: ${h ? (h.T.deck ? `the deck ${(0.5 - h.t).toFixed(2)} m off` : 'not the deck') : 'nothing'} under the ${s < 0 ? 'left' : 'right'} wheel`); }
@@ -1708,7 +1709,7 @@ if (process.env.PART === 'foot') {     // (PART=foot with ROUTES=none: the telep
           if (h && h.T.n[0] * d[0] + h.T.n[1] * d[1] + h.T.n[2] * d[2] > 1e-3) { Dd.push(`${at}: ${hd}° ${el}° up meets a face from behind ${h.t.toFixed(1)} m off at y ${(o[1] + d[1] * h.t).toFixed(2)}`); continue; }
           if (!h && d[1] > 0) { const t0 = (0 - o[1]) / d[1], gx = o[0] + d[0] * t0, gz = o[2] + d[2] * t0, g = segsAt(gx, gz, 0.3); if (g.length && g.every(q => q.cov)) Dd.push(`${at}: ${hd}° ${el}° up leaves through the ground over a covered stretch at (${gx.toFixed(0)}, ${gz.toFixed(0)})`); } } }
       const L = (l, k = 4) => l.length ? `; ${l.length}: ` + l.slice(0, k).join(' · ') : '';
-      ok('bridges: below the ground (a route below −0.5 m, every 2 m) both wheels are on the cut\'s roadway', lines.length > 0 && n > 50 && A.length === 0, `${lines.length} routes, ${n} points below −0.5 m (${nCov} under cover)${L(A)}`);
+      ok('bridges: below the ground (a route below −0.5 m, every 0.5 m) both wheels are on the cut\'s roadway', lines.length > 0 && n > 50 && A.length === 0, `${lines.length} routes, ${n} points below −0.5 m (${nCov} under cover)${L(A)}`);
       ok('bridges: below the ground a wall stands each side within 1.5 m beyond the deck\'s edge', n > 50 && Bw.length === 0, `${n} points${L(Bw)}`);
       ok('bridges: under cover a ceiling is over the car 4.5–7.5 m above the road; in an open cut nothing is over it', n > 50 && nCov > 10 && Cc.length === 0, `${nCov} points under cover, ${n - nCov} in the open${L(Cc)}`);
       ok('bridges: below the ground, from the driver\'s eye, every ray meets a face from its front or leaves through the open top — nothing of the world above seen from below or behind', rays > 1000 && Dd.length === 0, `${rays} rays from ${n} points${L(Dd)}`);
