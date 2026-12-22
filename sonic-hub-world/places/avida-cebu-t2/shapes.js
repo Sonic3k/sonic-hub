@@ -183,7 +183,8 @@ export function bentPath(pts, bend = 0.03) {
  *  o.r2 its radius at the far end; o.caps false for open ends */
 export function tube(b, mat, pts, r, o = {}) {
   const curve = Array.isArray(pts) ? (o.smooth ? new THREE.CatmullRomCurve3(pts.map(p => new THREE.Vector3(...p)), !!o.closed, 'centripetal') : bentPath(pts, o.bend ?? 0.03)) : pts;
-  const len = curve.getLength(), seg = o.seg ?? clamp(Math.ceil(len / (o.step ?? 0.02)), 2, 160), rad = o.radial ?? (r > 0.01 ? 10 : 7);
+  /* (a ring of points at least every 7 cm, however straight it runs: it is at its points that the light falls on a thin thing, and its two ends are often inside another) */
+  const len = curve.getLength(), seg = o.seg ? Math.max(o.seg, Math.ceil(len / 0.07)) : clamp(Math.ceil(len / (o.step ?? 0.02)), 2, 160), rad = o.radial ?? (r > 0.01 ? 10 : 7);
   const g = new THREE.TubeGeometry(curve, seg, r, rad, !!o.closed);
   const thin = o.taper || (o.r2 !== undefined ? t => (r + (o.r2 - r) * t) / r : () => 1), flat = o.flat ?? 1;
   if (o.r2 !== undefined || o.taper || flat !== 1) {                                      // tapered: each ring drawn in towards its centre; a flat bar: lower than it is wide

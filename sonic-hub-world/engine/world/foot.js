@@ -24,6 +24,8 @@ import * as THREE from 'three';
 import { setupNav, EYE, R as BODY, nearestInPiece, inPiece } from '../nav.js';
 import { setupLight } from '../light.js';
 import { canvasTex } from '../tex.js';
+import { wornBy, giveBack } from '../kit.js';
+import { phaseAt } from '../dates.js';
 
 const rad = d => d * Math.PI / 180, deg = r => r * 180 / Math.PI;
 /** the point of an area nearest (x, z), and how far that is (a piece is a rectangle or an outline with holes: nav.js) */
@@ -43,8 +45,6 @@ function crosses(a, b, s) {
   }
   return true;
 }
-const SLOTS = ['map', 'emissiveMap', 'alphaMap', 'bumpMap', 'normalMap', 'roughnessMap', 'metalnessMap', 'aoMap', 'lightMap', 'envMap', 'clearcoatMap', 'clearcoatNormalMap', 'transmissionMap', 'specularMap'];
-const matsOf = o => (o.material ? [].concat(o.material) : []);
 
 const DOOR_SEEN = 80, DOOR_REACH = 60;   // metres: from how far a door's dot shows, and from how far a tap on it takes him in
 
@@ -209,39 +209,40 @@ export function setupFoot(o) {
     if (!here) return;
     if (id === 'ra-ngoai') { leave(); return; }
     const extra = here.live.touch ? here.live.touch(id) : undefined;
-    showCard(id, here.place.card ? here.place.card(id, { year: here.year, hour: here.hour, extra }) : null);
+    showCard(id, here.place.card ? here.place.card(id, { year: here.year, hour: here.hour, phase: here.phase ? here.phase.id : null, extra }) : null);
   }
 
   /* ── through a door ── */
-  /** the place's own hour for one of the world's: the same id, else the latest of its hours that has begun by then */
-  function hourIn(place, id) {
-    if (place.light.hours[id]) return id;
+  /** the place's own hour for one of the world's: the same id, else the latest of its hours that has begun by then (`ph`: the phase of its days it is in, which may know only some of its hours) */
+  function hourIn(place, id, ph) {
+    const has = h => !!place.light.hours[h] && !(ph && ph.hours && !ph.hours.includes(h));
+    if (has(id)) return id;
     const from = h => (h && h.from != null ? h.from : 0), want = from((o.hours || []).find(h => h.id === id));
-    const hs = [...place.meta.hours].filter(h => place.light.hours[h.id]).sort((a, b) => from(a) - from(b)); let got = hs[0];
+    const hs = [...place.meta.hours].filter(h => has(h.id)).sort((a, b) => from(a) - from(b)); let got = hs[0];
     for (const h of hs) if (from(h) <= want) got = h;
     return got ? got.id : Object.keys(place.light.hours)[0];
   }
   function applyHour(id) {
-    const h = here; h.hour = hourIn(h.place, id); h.ctx.hour = h.hour; h.light.setHour(h.hour);
+    const h = here; h.hour = hourIn(h.place, id, h.phase); h.ctx.hour = h.hour; h.light.setHour(h.hour);
     const lit = h.light.lit(h.hour);
     for (const m of h.lamps) m.emissiveIntensity = lit ? m.userData.lamp.k : m.userData.lamp.day;
     if (h.live.setHour) h.live.setHour(h.hour);
     renderer.shadowMap.needsUpdate = true;
-    if (cardId && cardId !== 'ra-ngoai' && here.place.card) showCard(cardId, here.place.card(cardId, { year: h.year, hour: h.hour }));
+    if (cardId && cardId !== 'ra-ngoai' && here.place.card) showCard(cardId, here.place.card(cardId, { year: h.year, hour: h.hour, phase: h.phase ? h.phase.id : null }));
   }
   function build(it) {
-    const t0 = performance.now(), place = it.place, sceneI = new THREE.Scene(); sceneI.name = 'place ' + it.id;
+    const t0 = performance.now(), place = it.place, sceneI = new THREE.Scene(), phase = place.meta.phases && o.when ? phaseAt(place.meta.phases, o.when()) : null; sceneI.name = 'place ' + it.id;
     const shared = { solids: [] }, lamps = [], lampCache = new Map();
     const ctx = {
-      hot: [], spots: {}, clocks: [], hour: hourIn(place, o.hour()), entered: true,   // (entered: built behind a door of a world — a place may add its way out then)
+      hot: [], spots: {}, clocks: [], hour: hourIn(place, o.hour(), phase), entered: true,   // (entered: built behind a door of a world — a place may add its way out then)
       lampMat(c, k = 2, base = 0.9, day = 0) { const key = `${c}|${k}|${base}|${day}`; let m = lampCache.get(key); if (!m) { m = new THREE.MeshStandardMaterial({ color: new THREE.Color(c).multiplyScalar(base), emissive: c, emissiveIntensity: day, roughness: 0.6 }); m.userData.noCast = true; m.userData.lamp = { k, day }; lampCache.set(key, m); lamps.push(m); } return m; },
     };
-    const live = place.build({ scene: sceneI, shared, ctx, renderer }) || {};
-    const light = setupLight(renderer, sceneI, place.light);
+    const live = place.build({ scene: sceneI, shared, ctx, renderer, phase: phase && phase.id }) || {};
+    const light = setupLight(renderer, sceneI, (place.lightOf && phase && place.lightOf(phase.id)) || place.light);
     const dots = ctx.hot.map(h => { const d = dot(h); sceneI.add(d.s); return d; });
     const Y = place.meta.years || null;
     const wy = o.year ? o.year() : null;                                         // the world's year, kept inside the place's own
-    here = { it, place, sceneI, live, light, lamps, dots, ctx, shared, hour: ctx.hour, year: Y ? (wy != null ? Math.min(Y.to, Math.max(Y.from, wy)) : Y.start) : null, clock: 0, builtMs: 0, from: mode === 'foot' ? nav.getPose() : null };
+    here = { it, place, sceneI, live, light, lamps, dots, ctx, shared, phase, hour: ctx.hour, year: Y ? (wy != null ? Math.min(Y.to, Math.max(Y.from, wy)) : Y.start) : null, clock: 0, builtMs: 0, from: mode === 'foot' ? nav.getPose() : null };
     if (Y && live.setYear) live.setYear(here.year);
     mode = 'inside'; applyHour(o.hour());
     nav.setWorld({ solids: shared.solids, bounds: place.bounds, floor: place.floor, speed: place.speed, tapRange: place.tapRange, still: !!place.meta.still });
@@ -252,19 +253,17 @@ export function setupFoot(o) {
     update(0); draw();                                                           // the first picture is made in the dark: its programs are built before the page comes up
     here.builtMs = Math.round(performance.now() - t0);
   }
+  /** the days have moved on to another phase of the place he is in: it is given back and built as it was then, in a fade; he stands where he stood */
+  function turn() {
+    if (swapping) return; swapping = true; nav.letGo();
+    o.fade(() => { swapping = false; if (!here) return; const { it, from } = here, pose = nav.getPose(); quit(); build(it); here.from = from; if (nav.standable(pose[0], pose[2])) { nav.setPose(...pose); update(0); draw(); } });
+  }
   /** gives the place back to the card: everything of its scene that the world does not wear itself */
   function quit() {
     if (!here) return;
-    const h = here, keep = new Set([dotTex, doorTex, mark.geometry, mark.material]);
-    scene.traverse(x => { if (x.geometry) keep.add(x.geometry); for (const m of matsOf(x)) { keep.add(m); for (const k of SLOTS) if (m[k]) keep.add(m[k]); } });
+    const h = here, keep = wornBy(scene, new Set([dotTex, doorTex, mark.geometry, mark.material]));
     scene.add(mark); h.light.dispose();
-    const gone = new Set();
-    h.sceneI.traverse(x => {
-      if (x.geometry && !keep.has(x.geometry) && !gone.has(x.geometry)) { gone.add(x.geometry); x.geometry.dispose(); }
-      for (const m of matsOf(x)) { if (keep.has(m) || gone.has(m)) continue; gone.add(m); for (const k of SLOTS) { const t = m[k]; if (t && t.isTexture && !keep.has(t) && !gone.has(t)) { gone.add(t); t.dispose(); } } m.dispose(); }
-      if (x.isInstancedMesh || x.isSkinnedMesh) x.dispose && x.dispose();
-      if (x.isLight && x.dispose) x.dispose();
-    });
+    const gone = giveBack([h.sceneI], keep);
     for (const m of h.lamps) if (!gone.has(m)) m.dispose();
     if (h.live.dispose) h.live.dispose();
     here = null; closeCard();
@@ -329,7 +328,7 @@ export function setupFoot(o) {
     setHour(id) { if (here) applyHour(id); },
     /** where he is, for the line under the name: [the place, what his hands can do] */
     line() {
-      if (mode === 'inside') return [here.it.name || here.place.meta.title, 'Chấm sáng ở cửa là lối ra'];
+      if (mode === 'inside') return [here.it.name || here.place.meta.title, here.phase ? `${here.phase.name} · chấm sáng ở cửa là lối ra` : 'Chấm sáng ở cửa là lối ra'];
       const said = s => (s && ((s.walk && s.walk.nameAt ? s.walk.nameAt(nav.feet) : s.name) || (o.nameOf && o.nameOf(s)))) || null;   // (a site's name; one without its own: the atlas's for the place there)
       if (mode === 'foot') return [(out.zone && said(siteAt(nav.pos.x, nav.pos.z))) || said(out.site), out.walk ? (nav.riding ? 'Scooter · bấm vào chỗ muốn tới' : 'Đi bộ · bấm vào chỗ muốn tới') : 'Đứng cạnh xe · kéo để nhìn quanh'];   // (run 10: his words, one short line)
       return [null, ''];
@@ -337,15 +336,21 @@ export function setupFoot(o) {
     doorsNear(x, z, r = DOOR_REACH) { return interiors.filter(it => open(it) && Math.hypot(it.door[0] - x, it.door[2] - z) < r); },
     /** the inside he is in (its interior entry), or null */
     get it() { return here ? here.it : null; },
-    /** the year changed while he is inside: the place takes it (within its own years) */
-    setYear(y) { if (!here || !here.place.meta.years) return; const Y = here.place.meta.years; here.year = Math.min(Y.to, Math.max(Y.from, y)); if (here.live.setYear) here.live.setYear(here.year); renderer.shadowMap.needsUpdate = true; },
+    /** the day changed while he is inside: the place takes its year (within its own years), or is built anew when that day is in another phase of it */
+    setWhen(day) {
+      if (!here || !here.place.meta.years) return; const M = here.place.meta, Y = M.years;
+      if (M.phases && phaseAt(M.phases, day) !== here.phase) { turn(); return; }
+      here.year = Math.min(Y.to, Math.max(Y.from, +day.slice(0, 4))); if (here.live.setYear) here.live.setYear(here.year); renderer.shadowMap.needsUpdate = true;
+    },
+    /** the hour of the place he is in when the phase it is in knows only some hours (the evening he came: no morning), or null: the world's clock goes with it */
+    get ownHour() { return here && here.phase && here.phase.hours ? here.hour : null; },
     /* for the tools */
     state,
     walks: () => sites.filter(s => s.walk && s.walk.area).map(s => ({ id: s.id, name: s.name || null, area: s.walk.area, solids: s.shared ? s.shared.solids.length : 0, floor: !!s.walk.floor, wheels: !!s.walk.wheels, outs: s.walk.outs || null, streets: s.walk.streets || null })),
     /** (run 10, for the checks) a site's floor and solids, by its id */
     walkSite: id => { const s = sites.find(q => q.id === id); return s && s.walk ? { floor: s.walk.floor || null, solids: s.shared ? s.shared.solids : [] } : null; },
     doors: () => interiors.map(it => ({ id: it.id, name: it.name || it.place.meta.title, door: it.door, out: it.out || null, open: open(it), from: it.from || null, to: it.to || null, of: it.of || null, hours: Object.keys(it.place.light.hours), cua: (it.place.views.cua || it.place.views[it.place.start] || Object.values(it.place.views)[0]).pose, exit: !!(it.place.views.cua) })),
-    inside: () => (here ? { id: here.it.id, title: here.place.meta.title, hour: here.hour, year: here.year, builtMs: here.builtMs, pose: nav.getPose(), dots: here.dots.map(d => ({ id: d.id, pos: d.pos, r: d.r })), solids: here.shared.solids.length, bounds: here.place.bounds || null, floor: !!here.place.floor, speed: here.place.speed || null, views: Object.entries(here.place.views).map(([k, v]) => [k, v.pose]),
+    inside: () => (here ? { id: here.it.id, title: here.place.meta.title, hour: here.hour, year: here.year, phase: here.phase ? here.phase.id : null, builtMs: here.builtMs, pose: nav.getPose(), dots: here.dots.map(d => ({ id: d.id, pos: d.pos, r: d.r })), solids: here.shared.solids.length, bounds: here.place.bounds || null, floor: !!here.place.floor, speed: here.place.speed || null, views: Object.entries(here.place.views).map(([k, v]) => [k, v.pose]),
       meshes: (() => { let n = 0; here.sceneI.traverse(x => { if (x.isMesh) n++; }); return n; })() } : null),
     solids: () => (mode === 'inside' ? here.shared.solids : out && out.zone ? [...sitesOf(zid).flatMap(ownSolids), ...carSolids()] : [...((out && out.site && out.site.shared && out.site.shared.solids) || []), ...carSolids()]),
     /** (run 10) the scooter: may he get on it here (out in the walk zone, a scooter of his on the date) — { on, max } — or null */
