@@ -17,6 +17,8 @@ const FAKE = {
     { id: 'b', region: 'r', level: 1, spots: [{ id: 's', foot: [0, 0, 0] }], times: [{ from: '2019-09-15', to: '2021-03-30', what: 'b' }, { from: '2015-08-17', to: '2015-09-26', what: 'b15' }],
       inside: [{ scene: 'x', from: '2019-09-15', to: '2019-12' }] },
     { id: 'c', region: 'r', level: 0, spots: [], times: [{ from: '2023', to: '2023', what: 'c' }] },
+    { id: 'e', region: 'r', level: 3, spots: [], times: [{ from: '2020-07-25', to: '2020-07-25', what: 'e2' }, { from: '2020-07-12', to: '2020-07-12', what: 'e1' }, { from: '2021-05-09', to: '2021-05-09', what: 'e3' }],
+      inside: [{ scene: 'y', from: '2020-07-12', to: '2021-05-09', door: null, out: null }] },
     { id: 'd', region: 'q', level: 0, spots: [], times: [{ from: '2010', to: '2011', what: 'd' }] },
   ],
 };
@@ -60,6 +62,11 @@ export function runAtlasTest() {
   ok('a moment: the region\'s day at 9:00, 14 h behind Vietnam → Vietnam 23:00 that day, and read back to the same day', at === '2015-08-17T23:00' && back.when === '2015-08-17' && back.hour === 9, [at, back]);
   ok('a moment for a year: the place\'s first day in it', H.momentFor(b, 2019, 9, 0, 0, FAKE) === '2019-09-15T09:00');
   ok('saying a date', H.sayWhen('2019-04-10') === '4/2019' && H.sayWhen('2019') === '2019');
+  // a place of a region with streets that is only its inside for now (no spot, no point)
+  const e = P('e');
+  ok('only an inside: built, no spot and no point; a place with a spot, with a point for the bake, or not built is not one', H.insideOnly(e) && !H.standable(e) && !H.insideOnly(b) && !H.insideOnly(P('c')) && !H.insideOnly({ ...e, at: [1, 2] }) && !H.insideOnly({ ...e, spots: [{ id: 's' }] }) && !H.insideOnly({ ...e, inside: [] }));
+  ok('its visits are days: there on each of them, not between; the nearest one to a date; two in a month said once', H.activeAt(e, '2020-07-12') && H.activeAt(e, '2020-07-25') && !H.activeAt(e, '2020-07-20') && H.nearestTime(e, '2020-09-01').what === 'e2' && H.nearestTime(e, '2021-03-01').what === 'e3' && H.sayTimes(e) === '7/2020, 5/2021', H.sayTimes(e));
+  ok('its inside is entered at its first day; its years are the region\'s', H.usualWhen(e) === '2020-07-12' && H.insideOpen(e.inside[0], '2020-12-01') && !H.insideOpen(e.inside[0], '2021-05-10') && H.yearsHere(e, FAKE).join() === '2020,2021', H.usualWhen(e));
   return { pass: res.filter(r => r.pass).length, total: res.length, failed: res.filter(r => !r.pass), res };
 }
 

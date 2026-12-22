@@ -10,7 +10,7 @@
      · Ký ức — the life events of this year from Sonic Hub (dates and titles only), and "Ngẫu nhiên".
    Everything it says is read from the atlas (engine/atlas.js); what it does is asked of the page through `o`. It is
    HTML over the canvas: it draws nothing in the scene. */
-import { ATLAS, region as regionOf, place as placeOf, placesOf, activeAt, holds, insideOpen, timesOf, nearestTime, firstDay, yearsOf, yearsHere, standable, sayTime, sayWhen, sayWays, whatAt, VERB, LEVEL, km } from '../atlas.js';
+import { ATLAS, region as regionOf, place as placeOf, placesOf, activeAt, holds, insideOpen, timesOf, nearestTime, firstDay, yearsOf, yearsHere, standable, insideOnly, sayTime, sayTimes, sayWhen, sayWays, whatAt, VERB, LEVEL, km } from '../atlas.js';
 import { API, HUB } from '../hub.js';
 
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -43,9 +43,9 @@ export function setupPanel(o) {
     const w = when(), here = kind === 'here', going = kind === 'going', d = dist(p);
     const standing = !o.driving(), routes = here || going || !standing ? [] : o.routesTo(p.id);
     const meta = [p.kind, p.level === 1 ? LEVEL[1] : null, d != null && !here ? km(d) : null].filter(Boolean).join(' · ');   // (a place the bake has only from the map says so: sơ bộ)
-    const what = kind === 'other' ? timesOf(p).map(sayTime).join(', ') : whatAt(p, w);
+    const what = kind === 'other' ? sayTimes(p) : whatAt(p, w);
     const short = what && what.length <= 34 ? what : '';                      // (what it was then, only if it fits a line: the rest is on "Lúc khác")
-    let acts = '';
+    let acts = '', page = null;
     if (going) acts = `<button type="button" class="go-btn main" data-do="skip">Tới nơi</button><button type="button" class="go-btn" data-do="marks">Mốc</button>`;
     else if (here) {                                                           // he is there: what the place itself has — its door, its other spots
       const inn = o.inside(), door = (p.inside || []).find(i => i.door && insideOpen(i, w));
@@ -53,13 +53,14 @@ export function setupPanel(o) {
       else if (door) acts = `<button type="button" class="go-btn main" data-do="in" data-scene="${door.scene}">Vào ${esc(door.name)}</button>`;
       const at = o.spot(); for (const sp of p.spots) if (sp.id !== at && !(inn && inn.of === p.id)) acts += `<button type="button" class="go-btn small" data-do="spot-go" data-place="${p.id}" data-spot="${sp.id}">Sang ${esc(sp.name)}</button>`;
     }
+    else if (insideOnly(p)) { page = linkTo(REG, p, w); if (page && o.pagesOK) acts = `<a class="go-btn main" href="${page}">Tới đó</a>`; }   // (nowhere to stand in the world yet: its inside's own page, as for a region with no outdoors)
     else if (kind === 'other') { const t = nearestTime(p, w), f = t && firstDay(t.from); if (f) acts = `<button type="button" class="go-btn" data-do="when-go" data-place="${p.id}" data-when="${f}">Sang ${sayWhen(f.slice(0, 7))} ở đó</button>`; }
     else {
       for (const k of [...new Set(routes.map(r => r.kind))]) acts += `<button type="button" class="go-btn main" data-do="drive" data-kind="${k}" data-place="${p.id}">${VERB[k] || 'Đi tới'}</button>`;
       if (standable(p)) acts += `<button type="button" class="go-btn${routes.length ? '' : ' main'}" data-do="now" data-place="${p.id}">Tới ngay</button>`;
     }
     // (the small text belongs only to a row seen while he stands at a place from which no baked route leaves for it)
-    const note = kind === 'now' && standing && o.here() && o.car() && !routes.some(r => r.kind === 'car') && standable(p) ? '<small class="go-note">chưa có tuyến lái từ đây</small>' : '';
+    const note = page && !o.pagesOK ? '<small class="go-note">chỉ có trên trang chính</small>' : kind === 'now' && standing && o.here() && o.car() && !routes.some(r => r.kind === 'car') && standable(p) ? '<small class="go-note">chưa có tuyến lái từ đây</small>' : '';
     let step = '';
     if (S.pick && S.pick.place === p.id) {                                     // "Lái tới" with more than one way or spot: the second step, under the row
       const rs = routes.filter(r => r.kind === S.pick.kind), vias = [...new Set(rs.map(r => r.via))], via = S.pick.via ?? vias[0];
@@ -84,7 +85,7 @@ export function setupPanel(o) {
     return `<ul class="go-list">${first.map(p => row(p, p.id === goingId ? 'going' : 'here')).join('')}${now.map(p => row(p, 'now')).join('')}</ul>
       ${other.length ? `<p class="go-div">Lúc khác</p><ul class="go-list">${other.map(p => row(p, 'other')).join('')}</ul>` : ''}
       ${unbuilt.length ? `<button type="button" class="go-fold" data-do="unbuilt" aria-expanded="${S.unbuilt}">Chưa dựng (${unbuilt.length})</button>
-        ${S.unbuilt ? `<ul class="go-list">${unbuilt.map(p => `<li class="go-row dim"><div class="go-name"><b>${esc(p.short || p.name)}</b></div><div class="go-meta">${esc([p.kind, p.address, timesOf(p).map(sayTime).join(', ')].filter(Boolean).join(' · '))}</div></li>`).join('')}</ul>` : ''}` : ''}`;
+        ${S.unbuilt ? `<ul class="go-list">${unbuilt.map(p => `<li class="go-row dim"><div class="go-name"><b>${esc(p.short || p.name)}</b></div><div class="go-meta">${esc([p.kind, p.address, sayTimes(p)].filter(Boolean).join(' · '))}</div></li>`).join('')}</ul>` : ''}` : ''}`;
   }
 
   /* ── Lúc khác ── first the times of the place he is at, a row each (the one that holds now marked; the others "Tới lúc
@@ -109,7 +110,7 @@ export function setupPanel(o) {
       const ps = placesOf(r.id);
       return `<p class="go-sub">${esc(r.name)}</p><ul class="go-list">${ps.map(p => {
         const href = linkTo(r, p, w);
-        return `<li class="go-row${ok && href ? '' : ' dim'}" data-place="${p.id}"><div class="go-line"><div class="go-text"><div class="go-name"><b>${esc(p.short || p.name)}</b></div><div class="go-meta">${esc([p.kind, timesOf(p).map(sayTime).join(', ')].filter(Boolean).join(' · '))}</div>
+        return `<li class="go-row${ok && href ? '' : ' dim'}" data-place="${p.id}"><div class="go-line"><div class="go-text"><div class="go-name"><b>${esc(p.short || p.name)}</b></div><div class="go-meta">${esc([p.kind, sayTimes(p)].filter(Boolean).join(' · '))}</div>
           ${ok && href ? '' : `<small class="go-note">${href ? 'chỉ có trên trang chính' : 'chưa dựng'}</small>`}</div>${ok && href ? `<div class="go-acts"><a class="go-btn main" href="${href}">Tới đó</a></div>` : ''}</div></li>`;
       }).join('')}</ul>`;
     }).join('') || '<p class="go-note">Chưa có vùng nào khác.</p>';

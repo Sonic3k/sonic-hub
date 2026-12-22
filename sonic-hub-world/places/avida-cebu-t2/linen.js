@@ -16,12 +16,11 @@ export function plainLinen(b, m) {
   const M = MATTRESS;
   soft(b, m.sheet, M.x0, M.y0, M.z0, M.x1, M.y1, M.z1, { r: M.r, uv: [0.6, 0.6], step: 0.08, ny: 5 });
   const pillow = (cx, cz, ry, y, w = 0.46, d = 0.7, h = 0.17) => soft(b, m.sheet, cx - w / 2, y, cz - d / 2, cx + w / 2, y + h, cz + d / 2, { r: 0.08, pinch: 0.7, ry, uv: [0.6, 0.6], step: 0.05, ny: 6 });
-  pillow(0.5, 1.36, 14, M.y1 - 0.02); pillow(0.46, 0.79, 90, M.y1 - 0.02); pillow(1.17, 0.76, 118, M.y1 - 0.02);
-  soft(b, m.terry, 0.55, M.y1 + 0.004, 1.65, 0.94, M.y1 + 0.04, 1.82, { r: 0.014, ry: -27, crown: 0.006, wobble: 0.007, seed: 12, step: 0.022, ny: 4, uv: [0.05, 0.05] });
+  pillow(0.53, 1.48, 14, M.y1 - 0.02); pillow(0.5, 0.96, 90, M.y1 - 0.02); pillow(1.21, 0.93, 118, M.y1 - 0.02);
   for (const C of CURTAINS) cloth(b, m.curtain, (s, t) => { const y = ROD.y + 0.03 - t * (ROD.y + 0.02), k = Math.pow(t, 2.2), x0 = C.top[0] + (C.foot[0] - C.top[0]) * k, x1 = C.top[1] + (C.foot[1] - C.top[1]) * k; return [x0 + (x1 - x0) * s, y, ROD.z + (0.045 + 0.03 * k) * Math.sin(s * Math.PI * 9) + 0.05 * k]; }, 72, 14, { U: 11, V: 17 });
 }
 
-/** cloth.bin read back (data/cloth/pack.py says how it is written): { crease: [x0, x1, z0, z1], sheets: { name: { nu, nv, pos, ok } } } */
+/** cloth.bin read back (data/cloth/pack.py says how it is written): { crease: [x0, x1, z0, z1], corner: [cells over an edge, along x and along z], sheets: { name: { nu, nv, pos, ok } } } */
 export async function readCloth(buf) {
   const v = new DataView(buf); if (String.fromCharCode(v.getUint8(0), v.getUint8(1), v.getUint8(2), v.getUint8(3)) !== 'CLTH') throw new Error('not cloth.bin');
   const n = v.getUint32(4, true), head = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 8, n)));
@@ -36,7 +35,7 @@ export async function readCloth(buf) {
     o += 6 * N; let ok = null; if (h.holes) { ok = raw.subarray(o, o + N); o += N; }
     out[name] = { nu: h.nu, nv: h.nv, pos, ok };
   }
-  return { crease: head.crease, sheets: out };
+  return { crease: head.crease, corner: head.corner, seen: head.seen, sheets: out };
 }
 
 /** a sheet as a surface: its normals smooth over it, its picture laid on by the metre (tu × tv), only the cells `keep(i, j)` lets through;
@@ -55,29 +54,33 @@ export function surface(q, o = {}) {
   return g;
 }
 
-/** the real cloth, made into meshes: { meshes: [for the room], washing: { tee, shorts, small_a, small_b: [geometries] } (about their hangers) } */
-export function hangLinen(C, m, crease) {
+/** the real cloth, made into meshes (`crease`: the fitted sheet's cotton, its own creases on it; `crumpled`: the top sheet's and the pillows' that are out of the photographs, their folds on it; `pressed`: the two pillows' on the left, small faint folds under those; `towelled`: the towel's; `slept`: the other pillow's, small faint folds): { meshes: [for the room], washing: { tee, shorts, a, b: [its front, its back] } (about their hangers) } */
+export function hangLinen(C, m, crease, crumpled, slept, towelled, pressed) {
   const S = C.sheets, out = [], put = (g, mat, name) => { const k = new THREE.Mesh(g, mat); k.name = name; Object.assign(k.userData, g.userData); k.castShadow = k.receiveShadow = true; k.matrixAutoUpdate = false; out.push(k); return k; };
   for (const [n, q] of Object.entries(S)) q.name = n;
-  /* the fitted sheet: its top with his creases on it, its sides */
-  const q = S.sheet, W = q.nu + 1, y = (i, j) => q.pos[(j * W + i) * 3 + 1], [x0, x1, z0, z1] = C.crease;
-  const flat = (i, j) => y(i, j) > MATTRESS.y1 - 0.004 && y(i + 1, j) > MATTRESS.y1 - 0.004 && y(i, j + 1) > MATTRESS.y1 - 0.004 && y(i + 1, j + 1) > MATTRESS.y1 - 0.004 && (!q.ok || (q.ok[j * W + i] && q.ok[(j + 1) * W + i + 1]));
-  put(surface(q, { keep: flat, at: (i, j) => { const k = (j * W + i) * 3; return [(q.pos[k] - x0) / (x1 - x0), 1 - (q.pos[k + 2] - z0) / (z1 - z0)]; } }), crease, 'linen sheet top').userData.fine = true;                                   // (its light is kept finer than its points: every crease of it)
-  put(surface(q, { keep: (i, j) => !flat(i, j), h: 0.016 }), m.sheet, 'linen sheet sides');
-  /* the top sheet; where a corner of its head end looks out of the heap, the band of tucks sewn along that end (IMG_4537) */
-  const H = S.heap, hh = 0.0066, hem = 13; const band = (i, j) => j >= H.nv - hem && i * hh > 0.93 && i * hh < 1.14; put(surface(H, { h: hh, keep: (i, j) => !band(i, j) }), m.sheet, 'linen heap'); put(surface(H, { keep: band, at: (i, j) => [(j - H.nv + hem) * hh / 0.1, i * hh / 0.1] }), m.tucks, 'linen heap hem');
-  /* the pillows: the case, its open end with the same tucks */
-  for (let n = 0; n < 3; n++) for (const f of ['top', 'bot']) { const p = S[`pillow_${f}${n}`], k = 48, o = { flip: f === 'bot' }; put(surface(p, { ...o, keep: i => i < k, h: 0.015 }), m.sheet, 'linen pillow'); put(surface(p, { ...o, keep: i => i >= k, at: (i, j) => [(i - k) * 0.015 / 0.1, j * 0.015 / 0.1] }), m.tucks, 'linen pillow hem'); }
-  /* the towel is thick: its two faces 7 mm apart, coming together at its edges (each keeps its own light: two sheets) */
-  const T = S.towel, tw = T.nu + 1, tn = surface(T, {}).attributes.normal.array;
-  for (const [side, name] of [[1, 'towel'], [-1, 'towel under']]) { const pos = Float32Array.from(T.pos, (v, k) => { const i = (k / 3 | 0) % tw, j = (k / 3 | 0) / tw | 0; return i && j && i < T.nu && j < T.nv ? v + side * 0.0035 * tn[k] : v; }); put(surface({ ...T, pos, name }, { h: 0.0105, uv: [0.05, 0.05] }), m.terry, 'linen towel'); }
-  for (const f of ['left', 'right']) put(surface(S[`curtain_${f}`], { h: 0.0146, uv: [0.12, 0.085], flip: true }), m.curtain, 'linen curtain');
-  /* the curtains' eyelets, a metal ring each, where the rod goes through the cloth (data/cloth/scenes.py: eight, the first 6 cm in, 3.5 cm under its head) */
+  /* the fitted sheet: its top with his creases on it, and its sides, over whose edges they go on (their picture has the sides folded up round the top) */
+  const q = S.sheet, W = q.nu + 1, [cu, cv] = C.corner, [x0, x1, z0, z1] = C.crease, flat = (i, j) => i >= cu && i < q.nu - cu && j >= cv && j < q.nv - cv;
+  const at = (i, j) => { const k = (j * W + i) * 3, d = Math.max(0, MATTRESS.y1 + 0.002 - q.pos[k + 1]), x = q.pos[k] + (i < cu ? -d : i > q.nu - cu ? d : 0), z = q.pos[k + 2] + (j < cv ? -d : j > q.nv - cv ? d : 0); return [(x - x0) / (x1 - x0), 1 - (z - z0) / (z1 - z0)]; };
+  put(surface(q, { keep: flat, at }), crease, 'linen sheet top').userData.fine = true;                                   // (its light is kept finer than its points: every crease of it)
+  put(surface(q, { keep: (i, j) => !flat(i, j), at }), crease, 'linen sheet sides');
+  /* what is out of the photographs, shape and picture (data/cloth/heap.py, corner.py): the top sheet, crumpled as he left it, and the pillow behind it; the left pillow, a folded corner of the sheet and his towel */
+  const seen = n => { const q = S[n], [x, y, w, h] = C.seen[n], [W, H] = C.seen.size; return (i, j) => [(x + 0.5 + i / q.nu * (w - 1)) / W, 1 - (y + 0.5 + j / q.nv * (h - 1)) / H]; };
+  for (const [n, name, mat] of [['heap', 'linen heap', crumpled], ['pillow', 'linen pillow behind', crumpled], ['left', 'linen pillow left', pressed.left], ['cuff', 'linen corner', crumpled], ['cuff_in', 'linen corner', crumpled], ['towel', 'linen towel', towelled]]) put(surface(S[n], { at: seen(n) }), mat, name);
+  put(surface(S.left_under, { h: 0.02 }), slept, 'linen pillow left');
+  /* the pillow behind the left one: the case, on top what the photograph shows of it, its open end with the same tucks */
+  for (const f of ['top', 'bot']) { const p = S[`pillow_${f}2`], k = 48, o = { flip: f === 'bot' }, top = f === 'top'; put(surface(p, { ...o, keep: i => i < k, h: 0.015, at: top ? seen('pillow_top2') : null }), top ? pressed.back : slept, 'linen pillow'); put(surface(p, { ...o, keep: i => i >= k, at: (i, j) => [(i - k) * 0.015 / 0.1, j * 0.015 / 0.1] }), m.tucks, 'linen pillow hem'); }
+  for (const f of ['left', 'right']) put(surface(S[`curtain_${f}`], { h: 0.0125, uv: [0.12, 0.059], flip: true }), m.curtain, 'linen curtain');
+  /* the seam of the curtains' double head, a hand's breadth under it (IMG_4537) */
+  for (const f of ['left', 'right']) { const q = S[`curtain_${f}`], w = q.nu + 1, p = Array.from({ length: w }, (_, i) => new THREE.Vector3().fromArray(q.pos, (4 * w + i) * 3)); const k = put(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(p, false, 'centripetal'), 160, 0.0011, 4), m.seam, 'linen curtain seam'); k.castShadow = false; }
+  /* the curtains' eyelets, a metal ring each, where the rod goes through the cloth (data/cloth/scenes.py: six, the first 5 cm in, 3.5 cm under its head) */
   const rings = []; for (const f of ['left', 'right']) {
     const q = S[`curtain_${f}`], w = q.nu + 1, at = (i, j) => new THREE.Vector3().fromArray(q.pos, (j * w + i) * 3);
-    for (let e = 0; e < 8; e++) { const i = Math.round((0.06 + e * 1.1 / 7) / 1.22 * q.nu), p = at(i, 2), n = at(i + 1, 2).sub(at(i - 1, 2)).cross(at(i, 3).sub(at(i, 1))).normalize(); rings.push(new THREE.Matrix4().compose(p, new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 0, 1), n), new THREE.Vector3(1, 1, 1))); }
+    for (let e = 0; e < 6; e++) { const i = Math.round((0.05 + e * 0.9 / 5) * q.nu), p = at(i, 2), n = at(i + 1, 2).sub(at(i - 1, 2)).cross(at(i, 3).sub(at(i, 1))).normalize(); rings.push(new THREE.Matrix4().compose(p, new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 0, 1), n), new THREE.Vector3(1, 1, 1))); }
   }
   const R = new THREE.InstancedMesh(new THREE.TorusGeometry(0.0205, 0.0036, 7, 20), m.eyelet, rings.length); rings.forEach((t, i) => R.setMatrixAt(i, t)); R.name = 'linen eyelets'; R.castShadow = R.receiveShadow = true; R.matrixAutoUpdate = false; R.frustumCulled = false; out.push(R);
-  const wash = (n, h) => (S[`wash_${n}`] ? [surface(S[`wash_${n}`], { h, uv: [0.14, 0.14] })] : ['front', 'back'].map(f => surface(S[`wash_${n}_${f}`], { h, uv: [0.05, 0.05], flip: f === 'front' })));
-  return { meshes: out, washing: { tee: wash('tee', 0.0135), shorts: wash('shorts', 0.0135), small_a: wash('small_a', 0.0125), small_b: wash('small_b', 0.0125) } };
+  const O = new THREE.InstancedMesh(new THREE.CircleGeometry(0.0195, 18), m.hole, rings.length); rings.forEach((t, i) => O.setMatrixAt(i, t)); O.name = 'linen eyelet holes'; O.receiveShadow = true; O.matrixAutoUpdate = false; O.frustumCulled = false; out.push(O);          // (the dark one sees through them)
+  const wash = n => ['front', 'back'].map(f => { const q = S[`wash_${n}_${f}`]; return surface(q, { flip: f === 'front', at: (i, j) => [i / q.nu, 1 - j / q.nv] }); });          // (each face with its own picture over all of it: cloths.js, washingMats)
+  /* the curtains stir a little in the air of the room: each swings from its rod, a finger's breadth at the floor, slowly and out of step with the other */
+  const hung = out.filter(o => o.name === 'linen curtain'), stir = (o, i, t) => { const e = o.matrix.elements, a = 0.0024 * Math.sin(t * 0.61 + i * 2.2) + 0.0014 * Math.sin(t * 1.13 + i), c = 0.0015 * Math.sin(t * 0.47 + i * 1.3 + 1); e[4] = c; e[6] = a; e[12] = -c * ROD.y; e[14] = -a * ROD.y + Math.abs(a) * 0.4; o.matrixWorldNeedsUpdate = true; };
+  return { meshes: out, stir(t) { hung.forEach((o, i) => stir(o, i, t)); }, washing: { tee: wash('tee'), shorts: wash('shorts'), a: wash('small_a'), b: wash('small_b') } };
 }

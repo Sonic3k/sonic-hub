@@ -191,7 +191,7 @@ for (const [w, h, dpr] of [[390, 844, 2], [1280, 720, 1]]) {
   await page.evaluate(AUDIT);
   const r = await page.evaluate(async () => {
     const W = window.__world, wait = ms => new Promise(f => setTimeout(f, ms)), out = {};
-    document.getElementById('go').click(); await W.goTo('amie-20710'); for (let k = 0; k < 40 && W.mode() !== 'foot'; k++) await wait(100);
+    document.getElementById('go').click(); await W.goTo('amie-20710'); for (let k = 0; k < 40 && W.mode() !== 'foot'; k++) await wait(100);   await W.loadZones();
     let p = null; for (let rr = 4; rr < 60 && !p; rr += 2) for (let a = 0; a < 6.28 && !p; a += 0.3) { const x = 4290 + rr * Math.cos(a), z = 9016 + rr * Math.sin(a); if (W.zoneFree(x, z)) p = [x, z]; }
     W.footTo(p[0], p[1], 270, -4); for (let i = 0; i < 300 && !W.settled(2); i++) { W.step(0); await wait(50); } W.step(1 / 60); W.draw(); document.getElementById('arrive').classList.remove('on');
     const box = id => { const e = document.getElementById(id); if (!e || e.hidden) return null; const b = e.getBoundingClientRect(); return b.width && b.height ? [b.left, b.top, b.right, b.bottom] : null; };

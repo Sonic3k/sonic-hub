@@ -448,7 +448,7 @@ function lowBlock(b, m, x0, z0, x1, z1, face) {
   b.box(m.wall2, x0 + i, 0, z0 + i, x1 - i, eave, z1 - i, { uv: [2, 2], uvw: true, solid: true });
   b.box(m.trim, x0 - 0.02, eave - 0.14, z0 - 0.02, x1 + 0.02, eave + 0.06, z1 + 0.02, { cast: false });
   hipRoof(b, m.roof2, x0 - 0.1, z0 - 0.1, x1 + 0.1, z1 + 0.1, eave + 0.04, 0.36, m.ridge);
-  const door = (x, z, ry) => { b.push(x, 0.02, z, ry); doorLeaf(b, 0.9, DOOR_H, m.door, { rows: [[0.12, 0.72], [0.82, 1.55], [1.65, 1.93]], cols: 2, handle: 'lever' }); b.box(m.trim, -0.07, 0, -0.03, 0, DOOR_H + 0.07, 0.03, { cast: false }); b.box(m.trim, 0.9, 0, -0.03, 0.97, DOOR_H + 0.07, 0.03, { cast: false }); b.box(m.trim, -0.07, DOOR_H, -0.03, 0.97, DOOR_H + 0.07, 0.03, { cast: false }); b.pop(); };
+  const door = (x, z, ry) => { b.push(x, 0.02, z, ry); b.solid(-0.07, 0, -0.08, 0.97, DOOR_H, 0.08); doorLeaf(b, 0.9, DOOR_H, m.door, { rows: [[0.12, 0.72], [0.82, 1.55], [1.65, 1.93]], cols: 2, handle: 'lever' }); b.box(m.trim, -0.07, 0, -0.03, 0, DOOR_H + 0.07, 0.03, { cast: false }); b.box(m.trim, 0.9, 0, -0.03, 0.97, DOOR_H + 0.07, 0.03, { cast: false }); b.box(m.trim, -0.07, DOOR_H, -0.03, 0.97, DOOR_H + 0.07, 0.03, { cast: false }); b.pop(); };
   if (face === 'w') door(x0 + i - 0.02, big ? z0 + 1.6 : (z0 + z1) / 2 + 0.45, 90);
   else if (face === 'n') door((x0 + x1) / 2 - 0.45, z0 + i - 0.02, 0);
   else if (face === 's') door((x0 + x1) / 2 - 0.45, z1 - i + 0.02, 0);
