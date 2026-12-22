@@ -845,7 +845,7 @@ they are there — or if they never come — the room stands with plain stand-in
   darker where the window is large in its picture, and lighter where it is not in it at all, as his telephone did (`place.js`: `expose`). In `data/light`, after any change to what
   stands in the room: `node build.mjs`, then from here `node places/avida-cebu-t2/data/light/export.mjs`, then there `python3 bake.py`
   (`light.c`, compiled by it; some fifteen minutes on two cores; `bake.py quick` for a coarse look, `bake.py bed` when only the creases of the fitted sheet have changed, `bake.py straight` when only a lamp's or the window's own light has: two minutes) and `python3 pack.py`, then `node build.mjs` again. A material says with
-  `userData.shine` how much it mirrors beside smooth plastic, with `dull` how rough it is to one who stands before it (paint: along a wall one sees the
+  `userData.shine` how much it mirrors beside smooth plastic (`night`: at night, else no more than plastic does), with `dull` how rough it is to one who stands before it (paint: along a wall one sees the
   window lie in it), with `low` that what it mirrors is drawn out towards one (a floor); `userData.noBake` keeps it out of the light's way. A mesh with
   `userData.near` is a skin over a flat part and has that part's light (the wardrobe's warped door). The animated look keeps
   the engine's lamps and the painted shadows at the furniture's feet.

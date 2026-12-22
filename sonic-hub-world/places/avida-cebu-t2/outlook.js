@@ -1,7 +1,7 @@
 /* What he saw out of this window: one wide picture for each hour, put together from the pictures and films he took from
    it (data/view/), each laid where its camera pointed — noon of 22/11/2020 (IMG_4540), the evening with the piece of
-   rainbow of 24/11 (IMG_4552 and its film IMG_4554), the night he came, 19/11 (IMG_4524, IMG_4525); what those do not
-   reach comes out of the evening's wide film (IMG_4564) and New Year's night (IMG_4725), in the hour's own colours.
+   rainbow of 24/11 (IMG_4552 and its film IMG_4554), the night he came, 19/11 (IMG_4524 and his film of that evening, IMG_4525); what those do not
+   reach comes out of the evening's wide film (IMG_4564), in the hour's own colours.
    Drawn far off, all round the window's side, as the plain look shows the place; the animated look keeps the drawn city
    (view.js), which is also what stands there until the picture has come. Nothing is made when this file is read. */
 import * as THREE from 'three';

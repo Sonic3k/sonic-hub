@@ -83,7 +83,7 @@ vLitB = aLitB;
 #endif
 `;
 const FRAG_HEAD = `
-uniform float uLit, uMirror, uFlat, uMid, uRef; uniform vec3 uSheen; uniform sampler2D tChart, tRoom; uniform highp sampler3D tAirR, tAirG, tAirB; uniform vec3 uAir0, uAirS, uEye0, uBox0, uBox1;
+uniform float uLit, uMirror, uFlat, uMid, uRef; uniform vec3 uSheen, uHour; uniform sampler2D tChart, tRoom; uniform highp sampler3D tAirR, tAirG, tAirB; uniform vec3 uAir0, uAirS, uEye0, uBox0, uBox1;
 varying vec3 vRoomP;
 #ifdef LIT_CHART
 varying vec3 vChart;
@@ -163,7 +163,8 @@ if (uLit > 0.5) {
 #ifdef LIT_LOW                                                                        // (what a dull floor mirrors is drawn out towards one: it looks lower than a mirror would)
   radiance = mix(radiance, mirrored(vRoomP, normalize(rW - nW * dot(rW, nW) * LIT_LOW), material.roughness), 0.5);
 #endif
-  radiance *= uMirror * LIT_SHINE * seen * even * mix(vec3(1.0), uSheen, smoothstep(0.5, 0.9, nG.y) * smoothstep(0.0, 0.35, -rW.z));          // (what lies flat has the sky in it, and by day that is blue: IMG_4538, IMG_4539)
+  vec2 fab = DFGApprox(normal, geometryViewDir, material.roughness); float gloss = mix(LIT_SHINE, LIT_NIGHT, uHour.z), gleam = gloss > 1.0 ? (gloss * 0.04 * fab.x + fab.y) / (0.04 * fab.x + fab.y) : gloss;          // (a gloss above plastic's is one seen from before it: along a surface all of them mirror alike)
+  radiance *= uMirror * gleam * seen * even * mix(vec3(1.0), uSheen, smoothstep(0.5, 0.9, nG.y) * smoothstep(0.0, 0.35, -rW.z));          // (what lies flat has the sky in it, and by day that is blue: IMG_4538, IMG_4539)
 #ifdef LIT_GLASS
   { vec4 w = windowIn(vRoomP, inverseTransformDirection(reflect(-geometryViewDir, normal), viewMatrix)); radiance = mix(radiance, w.rgb, w.w); }
 #endif
@@ -183,9 +184,10 @@ export function createLight(scene, renderer, at) {
   let info = null, opened = null, gone = false, air = null, chart = null, mirror = null, cube = null, hour = null, laid = null, by = null; const layers = {}, sums = {}, cloths = [], made = [], olds = new Map();
   const layer = n => layers[n] || (layers[n] = pixels(at(`light-${n}.webp`)));
 
-  /** a material taught the room's light. kind: '' (the air's alone), 'chart', 'fine' (the top of the sheet), 'cloth', 'back' (cloth light comes through) */
+  /** a material taught the room's light. `shine`, `night`: how much it mirrors beside smooth plastic, by day (when what shines has the window in it, brighter than the picture
+      of the room can hold it) and at night (no more than plastic, unless it says so: the wardrobe in IMG_4521 to IMG_4527 beside IMG_4539). kind: '' (the air's alone), 'chart', 'fine' (the top of the sheet), 'cloth', 'back' (cloth light comes through) */
   function teach(m, kind, flip, open) {
-    const own = m.onBeforeCompile !== THREE.Material.prototype.onBeforeCompile ? m.onBeforeCompile : null, shine = m.userData.shine ?? 1, through = m.userData.through ?? 0.12, glass = !!m.userData.glass, defs = `#define LIT_SHINE ${(+shine).toFixed(4)}\n` + (glass ? '#define LIT_GLASS\n' : '') + (m.userData.low ? `#define LIT_LOW ${(+m.userData.low).toFixed(3)}\n` : '') + (m.userData.dull ? `#define LIT_DULL ${(+m.userData.dull).toFixed(3)}\n` : '') + (open ? '#define LIT_OPEN\n' : '') + (kind === 'chart' || kind === 'fine' ? '#define LIT_CHART\n' + (kind === 'fine' ? '#define LIT_FINE\n' : '') : kind ? '#define LIT_CLOTH\n' : '') + (kind === 'back' ? `#define LIT_BACK ${(+through).toFixed(4)}\n#define LIT_FRONT ${flip ? 'false' : 'true'}\n` : '');
+    const own = m.onBeforeCompile !== THREE.Material.prototype.onBeforeCompile ? m.onBeforeCompile : null, shine = m.userData.shine ?? 1, through = m.userData.through ?? 0.12, glass = !!m.userData.glass, night = m.userData.night ?? Math.min(shine, 1), defs = `#define LIT_SHINE ${(+shine).toFixed(4)}\n#define LIT_NIGHT ${(+night).toFixed(4)}\n` + (glass ? '#define LIT_GLASS\n' : '') + (m.userData.low ? `#define LIT_LOW ${(+m.userData.low).toFixed(3)}\n` : '') + (m.userData.dull ? `#define LIT_DULL ${(+m.userData.dull).toFixed(3)}\n` : '') + (open ? '#define LIT_OPEN\n' : '') + (kind === 'chart' || kind === 'fine' ? '#define LIT_CHART\n' + (kind === 'fine' ? '#define LIT_FINE\n' : '') : kind ? '#define LIT_CLOTH\n' : '') + (kind === 'back' ? `#define LIT_BACK ${(+through).toFixed(4)}\n#define LIT_FRONT ${flip ? 'false' : 'true'}\n` : '');
     m.onBeforeCompile = (s, r) => {
       if (own) own.call(m, s, r);
       if (/#define TOON/.test(s.fragmentShader) || !/USE_ENVMAP|ENVMAP|envmap_physical/.test(s.fragmentShader)) return;          // (the animated look draws the same things its own way)
@@ -193,7 +195,7 @@ export function createLight(scene, renderer, at) {
       s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\n' + defs + VERT_HEAD).replace('#include <project_vertex>', '#include <project_vertex>\n' + VERT_BODY);
       s.fragmentShader = s.fragmentShader.replace('#include <clipping_planes_pars_fragment>', '#include <clipping_planes_pars_fragment>\n' + defs + FRAG_HEAD).replace('#include <lights_fragment_begin>', BEGIN).replace('#include <lights_fragment_maps>', 'if (uLit < 0.5) {\n' + CH.lights_fragment_maps + '\n}\n' + FRAG_LIT);
     };
-    m.customProgramCacheKey = () => `lit ${kind}${flip ? 1 : 0} ${shine} ${through} ${glass ? 1 : 0}${open ? 1 : 0} ${m.userData.low || 0} ${m.userData.dull || 0}`; m.needsUpdate = true; return m;
+    m.customProgramCacheKey = () => `lit ${kind}${flip ? 1 : 0} ${shine} ${night} ${through} ${glass ? 1 : 0}${open ? 1 : 0} ${m.userData.low || 0} ${m.userData.dull || 0}`; m.needsUpdate = true; return m;
   }
 
   /** (`near`: a skin that bends away from a flat part by no more than that, and has its light) */

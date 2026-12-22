@@ -197,9 +197,11 @@ set between what IMG_4521 to IMG_4527 ask for and what IMG_4824 does, by eye: th
 ## What is seen from the window
 
 His own pictures and films, laid where their cameras pointed (`data/view`): noon of 22/11/2020 [IMG_4540] for the morning,
-the evening with the piece of rainbow of 24/11 [IMG_4552], the night he came, 19/11 [IMG_4524, IMG_4525]; what those do not
-reach comes from the evening's wide film [IMG_4564], New Year's night [IMG_4725] and Christmas [IMG_4705], brought to the
-hour's colours. How the whole of it lies to the room was found from the town in the window of IMG_4537 and IMG_4538 (`outlook.js`: `LAID`): from where he
+the evening with the piece of rainbow of 24/11 [IMG_4552]; what those do not reach comes from the evening's wide film [IMG_4564], brought to the hour's colours.
+The night is all of one evening, the one he came, 19/11: his photograph in the middle [IMG_4524], and on both sides his film of the same evening [IMG_4525], of which 46
+frames, in which he held the telephone nearly still, were turned to a hundredth of a degree against each other and laid one on the other: that shows as much as a photograph.
+So what he had before him that night is there again: the building site lit up white with its two cranes, the bare tower in the woods, the hills' lights, the towers of Avida Riala. It
+was not told where the site stands in his window, and agrees: IMG_4526 and IMG_4527, taken inside the room that evening, have it in the same pane, a fifth of a degree off. How the whole of it lies to the room was found from the town in the window of IMG_4537 and IMG_4538 (`outlook.js`: `LAID`): from where he
 stood, each house is in the same pane as in his picture, two pixels off. In the animated look the city drawn from the map stands there instead.
 
 ## Guessed
@@ -210,7 +212,8 @@ stood, each house is in the same pane as in his picture, two pixels off. In the 
 - Which flat of Tower 2's north-north-east face is his (near its east end); the storeys' height (2.9 m) and so the
   window's 67 m over the ground.
 - Of the view: the leaves of the woods left of 16° to the left (the evening film has them black), the noon sky left of 14° to
-  the right (its clouds are IMG_4540's own, again), everything beyond 56° to the left.
+  the right (its clouds are IMG_4540's own, again), everything beyond 52° to the left; at night the lights left of 46° (the film's own, from elsewhere in it), the dark of
+  the woods, all right of 79°.
 - The drawn city's frame is anchored 0.2 m left of where the window's middle was first thought to be (`site.py`: `WX`); it
   does not show in what lies 50 m and more away.
 - The small things where his pictures are not sharp (what is in the big plastic bag, what the grey box is, the books' covers, the back of the

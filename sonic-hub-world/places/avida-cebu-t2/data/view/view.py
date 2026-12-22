@@ -159,8 +159,10 @@ if __name__ == '__main__':
     F = film('4564'); B, kB = stitched(F, 9); B, n = averaged(F, B, kB); kB = kB & (n > .3); B = filled(B, kB, 8)
     # (against the photographs and the night's film it lies a little off, more the farther left; its lamps are out)
     slip = ((-66, -.85, .24), (-38, -.83, .24), (-31, -.75, .24), (-26, -.65, .18), (-17, -.54, .12), (-13, -.48, .06), (-7, -.45, .03), (2, -.36, .03), (8, -.26, 0), (14, -.1, -.03), (20, .03, 0), (30, .06, .03), (38, .18, .06), (46, .3, .06), (54, .4, .03), (62, .47, .03), (84, .5, .03))
-    B, kB = moved(B, slip), moved(kB.astype(np.float32), slip) > .5; lum = luma(B); lamps = (lum - cv2.medianBlur(np.clip(lum, 0, 255).astype(np.uint8), 11).astype(np.float32) > np.maximum(9, lum * .16)) & (AZ < -12) & (EL < 6)
-    n = cv2.connectedComponentsWithStats(cv2.dilate(lamps.astype(np.uint8), np.ones((3, 3)))); lamps = np.isin(n[1], 1 + np.flatnonzero(n[2][1:, 4] < 130)); B = cv2.inpaint(np.clip(B, 0, 255).astype(np.uint8), cv2.dilate(lamps.astype(np.uint8), np.ones((3, 3))), 4, cv2.INPAINT_TELEA).astype(np.float32); print('the wide film laid')
+    B, kB = moved(B, slip), moved(kB.astype(np.float32), slip) > .5; lum = luma(B); lamps = (lum - cv2.medianBlur(np.clip(lum, 0, 255).astype(np.uint8), 15).astype(np.float32) > np.maximum(9, lum * .16)) & (AZ < -12) & (EL < 6)
+    n = cv2.connectedComponentsWithStats(cv2.dilate(lamps.astype(np.uint8), np.ones((3, 3)))); lamps = np.isin(n[1], 1 + np.flatnonzero(n[2][1:, 4] < 170)); B = cv2.inpaint(np.clip(B, 0, 255).astype(np.uint8), cv2.dilate(lamps.astype(np.uint8), np.ones((5, 5))), 4, cv2.INPAINT_TELEA).astype(np.float32); print('the wide film laid')
+
+    wide = np.where(col < X(-51.8), back(col, X(-51.8), X(-40.2)), col); beside = lambda d: np.clip(col + int(round(d * PPD)), 0, W - 1)      # (left of what the film has: itself, to and fro; itself, from so many degrees beside)
 
     # ── the land by day: the film in noon's and in dusk's colours, each of the two pictures in the other's ──
     land = EL < -1.2; BN = recoloured(B, noon, K['4540'] & kB & land & (EL > -44), 14); BD = recoloured(B, dusk, K['4552'] & kB & land & (EL > -36), 14); two = K['4540'] & K['4552'] & land & (EL > -37); DN = recoloured(dusk, noon, two, 14); ND = recoloured(noon, dusk, two, 21)
@@ -181,9 +183,10 @@ if __name__ == '__main__':
 
     def ground(left, mid, right, far, at, leaves):
         s = np.maximum(step(AZ + np.maximum(-EL - 33, 0) * .55, *at), step(-EL, 34.4, 35.8) * step(AZ, 9.2, 11.5)); m = melt(left, mid, step(AZ, -16.4, -13.8) * np.where(EL < -20, step(D['4552'], .15, 1), 1)); m = melt(m, right, s * np.where(EL < -30, step(D['4540'], .15, 1), 1)); m = melt(m, far, step(AZ, 64.6, 66.2), 4)
-        return mix(m[:, np.where(col < X(-55), back(col, X(-55), X(-22)), col)], leaves, step(-AZ, 49, 53) * step(-EL, 16, 19))
+        t = melt(m[:, beside(22)], m[:, beside(11)], step(AZ, -62.6, -61.2), 4); m = melt(m[:, wide], t, step(-EL, .2, 1.8) * (1 - step(AZ, -52, -50.6)), 4)      # (the hills to and fro, the houses and the woods from beside)
+        return mix(m, leaves, step(-AZ, 49, 53) * step(-EL, 16, 19))
     GN = ground(wood(haze(soft(BN, .85) * 1.12, DN), DN, 1.05), DN, noon, soft(BN, .8) * 1.05, (13.2, 16.2), foliage(DN, 5)); GD = ground(wood(haze(soft(BD, .9) * 1.02, dusk), dusk, 1.), dusk, ND, soft(BD, .85), (33.2, 36.0), foliage(dusk, 5) * .95)
-    hill = hill[np.where(col < X(-55), back(col, X(-55), X(-22)), col)]; under = step(-(EL - hill[None]), -.14, .14); print('the land by day')
+    hill = hill[wide]; under = step(-(EL - hill[None]), -.14, .14); print('the land by day')
 
     # ── the noon sky: the picture's own from 14° on; its clouds once more to the left, the plain blue overhead ──
     es = np.arange(1, 20, 1.); blue = np.stack([np.interp(el[::-1], es, [np.percentile(noon[Y(e + .5):Y(e - .5), X(16):X(41)][..., c], (62, 22, 14)[c]) for e in es])[::-1] for c in range(3)], 1); blue = cv2.GaussianBlur(blue.astype(np.float32)[:, None], (1, 151), 40)[:, 0]; blue = mix(blue, np.array([146, 86, 34], np.float32), step(el, 15, 44)); SN = np.repeat(blue[:, None], W, 1).astype(np.float32)
@@ -208,10 +211,10 @@ if __name__ == '__main__':
     # ── night: the photograph, and on both sides of it the film of the same evening in the photograph's tones ──
     c = cv2.GaussianBlur(np.median(night[Y(18.5):Y(1.0), X(10):X(24)], axis=1).astype(np.float32), (1, 61), 14); ST = np.repeat(np.stack([np.interp(np.arange(H), np.arange(Y(18.5), Y(1.0)), c[:, q]) for q in range(3)], 1)[:, None], W, 1).astype(np.float32); ST += cv2.resize(np.random.default_rng(1).normal(0, 1, (H // 2, W // 2, 1)).astype(np.float32), (W, H))[..., None] * .9
     ST = melt(ST, night, step(D['4524'], .1, 1) * step(AZ, 6, 12) * (EL > 0)); kT = K['4524']; P = still('4525'); (T1, k1), (T2, k2) = joined(P[:3]), joined(P[3:]); crisp = lambda p: np.clip(p + (p - cv2.GaussianBlur(p, (0, 0), 1.1)) * .5, 0, 255).astype(np.float32)
-    T0 = T1; at = lambda d: np.clip(col + int(round(d * PPD)), 0, W - 1); T1 = T0[:, at(49.3)]
-    for d, a0 in ((38.8, -62.3), (6.4, -51.8), (0, -45.6)): T1 = melt(T1, T0[:, at(d)], step(AZ, a0, a0 + .9), 4)                            # (left of the film: its own lights again)
+    T0 = T1; T1 = T0[:, beside(49.3)]
+    for d, a0 in ((38.8, -62.3), (6.4, -51.8), (0, -45.6)): T1 = melt(T1, T0[:, beside(d)], step(AZ, a0, a0 + .9), 4)                            # (left of the film: its own lights again)
     k1 = np.where(AZ < -45.4, EL > -8.3, k1); q = T2[:, np.where(col > X(79.3), back(col, X(72.5), X(79.3)), col)]; T2 = mix(q, cv2.GaussianBlur(q, (0, 0), 16) * .35, step(AZ, 78.9, 80.2)); k2 = k2 | (AZ > 79)
-    T1 = crisp(np.interp(T1 * np.array([1.04, .93, 1.], np.float32), (0, 6, 9, 12, 16, 22, 30, 45, 70, 105, 150, 200, 235, 255), (0, .8, 3, 8, 15, 23, 34, 50, 70, 90, 120, 168, 215, 250)))              # (read off where both show the same)
+    g = np.array([1.04, .93, 1.], np.float32); T1 = crisp(np.interp(T1 * (g + (1 - g) * (luma(T1)[..., None] / 255) ** 2), (0, 6, 9, 12, 16, 22, 30, 45, 70, 105, 150, 200, 235, 255), (0, .8, 3, 8, 15, 23, 34, 50, 70, 90, 120, 168, 215, 250)))              # (read off where both show the same)
     T2 = crisp(np.interp(T2, (0, 5, 8, 11, 15, 20, 28, 40, 60, 90, 130, 180, 220, 255), (0, 1.2, 4.5, 11, 17, 26, 35, 50, 74, 92, 112, 150, 196, 242))); e1, e2 = rim(k1, 1.6 * PPD), rim(k2, 1.6 * PPD)
     dark = (foliage(dusk, 3) * np.array([.085, .075, .06], np.float32) * 1.6 + np.array([5, 3, 2.5], np.float32)) * (.55 * step(-EL, 1, 10))[..., None]
     G = melt(dark, T1, step(e1, .05, 1)); G = melt(G, night, step(D['4524'], .1, 1) * step(AZ + np.maximum(-EL - 20, 0) * .12, 6.2, 8.2)); G = np.maximum(melt(G, T2, step(e2, .1, .8) * step(AZ, 57.0, 57.7), 3), dark); print('the night')
@@ -220,6 +223,7 @@ if __name__ == '__main__':
     up = cv2.GaussianBlur((np.clip((52 - noon[..., 0] + noon[..., 2]) / 26 + .5, 0, 1) * step(AZ, 42.2, 43.0) * (EL > -.5) * np.clip(rim(K['4540'], .5 * PPD) * 1.2, 0, 1)).astype(np.float32), (0, 0), .6); third = np.zeros((H, W), np.uint8)
     cv2.fillPoly(third, [np.array([[(a - A0) * PPD * 8, (E1 - e) * PPD * 8] for a, e in ((67.2, -4), (67.2, 5.55), (69.0, 5.6), (69.0, 6.3), (71.4, 6.4), (78.2, 6.05), (78.25, 5.35), (78.65, 5.3), (78.65, -4))]).round().astype(np.int32)], 255, cv2.LINE_AA, shift=3); third = cv2.GaussianBlur(third.astype(np.float32) / 255, (0, 0), .7) * (EL > .1)
     for h, S, L in (('sang', SN, GN), ('chieu', SD, GD), ('toi', ST, G)):
+        if h != 'toi': n = int(.7 * PPD); L = mix(L, np.vstack([L[n:], L[-n:]]), step(EL - hill[None], -.8, -.5) * (1 - step(AZ, -17, -14)))                     # (no light rim where the hills meet the film's sky)
         o = mix(S, L, under)
         if h == 'toi': o = mix(o, night, step(rim(kT, 1.4 * PPD), 0, .4) * step(AZ, 40, 41.5) * (1 - step(AZ, 57.0, 57.6) * (EL < 9)) * (EL > .2)); o = mix(o, T2, step(e2, .1, .8) * step(AZ, 57.0, 57.6) * (1 - step(AZ, 78.4, 78.7)) * (EL > .2) * (EL < 9) * step(cv2.GaussianBlur(cv2.morphologyEx(luma(T2), cv2.MORPH_CLOSE, np.ones((9, 9))), (0, 0), .7), 24, 42))
         else: o = mix(o, noon if h == 'sang' else ND, up)

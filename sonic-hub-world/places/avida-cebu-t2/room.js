@@ -119,13 +119,18 @@ function leafTex() {
     }
   }, 3.2, { h: Y, blur: 1 });
 }
-/** the braided mat: rows of slanting stitches across it, grey-white and brown strips mixed, at both ends a row dark and light by turns (IMG_4523) · the whole mat; as colour and as relief */
+/** the braided mat: fine rows of slanting stitches along it, grey-white and brown strips mixed, greyer towards the room, round it a cord twisted of a pale and a dark strip (IMG_4523) · the whole
+    mat; as colour and as relief */
 function braidTex() {
-  const X = 256, Y = 440, rows = 30, draw = (g, col) => {
-    const R = rng(23); g.fillStyle = col ? '#4a3a2e' : '#303030'; g.fillRect(0, 0, X, Y); const hh = Y / rows;
-    for (let r = 0; r < rows; r++) { const end = r === 0 || r === rows - 1, n = end ? 16 : 21, dir = r & 1 ? 1 : -1; for (let k = -1; k <= n; k++) { const q = R(), c = end ? (k & 1 ? '#3b2b22' : '#c9bfb2') : q < 0.46 ? '#b8ada0' : q < 0.62 ? '#d2c8bb' : q < 0.86 ? '#84705d' : '#54402f', l = R(); g.save(); g.translate((k + 0.5 + (r & 1) * 0.3) * X / n, (r + 0.5) * hh); g.rotate(dir * (end ? 0.35 : 0.75)); g.fillStyle = col ? c : `rgb(${200 + l * 40 | 0},${200 + l * 40 | 0},${200 + l * 40 | 0})`; g.beginPath(); g.ellipse(0, 0, X / n * (end ? 0.42 : 0.6), hh * (end ? 0.62 : 0.4), 0, 0, 7); g.fill(); if (col) { g.strokeStyle = 'rgba(40,28,20,0.4)'; g.lineWidth = 1; g.stroke(); } g.restore(); } }
+  const X = 384, Y = 640, rows = 46, n = 30, draw = (g, col) => {
+    const R = rng(23), dab = (x, y, a, rx, ry, c, l) => { g.save(); g.translate(x, y); g.rotate(a); g.fillStyle = col ? c : `rgb(${l},${l},${l})`; g.beginPath(); g.ellipse(0, 0, rx, ry, 0, 0, 7); g.fill(); g.restore(); };
+    g.fillStyle = col ? '#5d4c40' : '#383838'; g.fillRect(0, 0, X, Y); const hh = Y / rows;
+    for (let r = 0; r < rows; r++) { const dir = r & 1 ? 1 : -1, strand = R(); for (let k = -1; k <= n; k++) { const q = R() * 0.6 + strand * 0.4, x = (k + 0.5 + (r & 1) * 0.4) * X / n, c = q < 0.34 ? '#d2c4b8' : q < 0.55 ? '#b3a091' : q < 0.72 ? '#8f7664' : q < 0.88 ? '#6f5644' : '#523d2f'; dab(x, (r + 0.5) * hh, dir * 0.62, X / n * 0.56, hh * 0.36, c, 196 + R() * 44 | 0); } }
+    if (col) { const v = g.createLinearGradient(0, 0, X, 0); v.addColorStop(0, 'rgba(178,166,160,0.34)'); v.addColorStop(0.42, 'rgba(178,166,160,0.12)'); v.addColorStop(0.6, 'rgba(120,88,62,0.1)'); v.addColorStop(1, 'rgba(120,88,62,0.14)'); g.fillStyle = v; g.fillRect(0, 0, X, Y); }
+    const w = 13; g.fillStyle = col ? '#46362b' : '#404040'; g.fillRect(0, 0, X, w); g.fillRect(0, Y - w, X, w); g.fillRect(0, 0, w, Y); g.fillRect(X - w, 0, w, Y);
+    for (let k = 0; k < X / 12; k++) for (const y of [w / 2, Y - w / 2]) dab(k * 12 + 6, y, -0.95, 7.4, 3.1, '#d8cbbd', 236); for (let k = 0; k < Y / 12; k++) for (const x of [w / 2, X - w / 2]) dab(x, k * 12 + 6, -0.62, 7.4, 3.1, '#c9bcae', 236);
   };
-  return { map: canvasTex(X, Y, g => draw(g, true), { repeat: false, aniso: 8 }), normal: normalTex(X, g => draw(g, false), 2.2, { h: Y, blur: 1 }) };
+  return { map: canvasTex(X, Y, g => draw(g, true), { repeat: false, aniso: 8 }), normal: normalTex(X, g => draw(g, false), 1.8, { h: Y, blur: 1 }) };
 }
 
 /** a mark somebody left on the floor by the kitchenette, brown, long as a hand (IMG_4523, IMG_4526) · 0.17 × 0.055 m */

@@ -246,7 +246,7 @@ function foldingChair(b, m, C) {
   const pw = waves(63, 7);
   soft(b, m.vinylSeat, -0.1785, -0.018, -0.185, 0.1785, 0.009, 0.185, { r: 0.011, crown: 0.005, step: 0.02, ny: 4, uv: [0.4, 0.4], uvOff: [0.5, 0.5], fn: (x, y, z) => { const q = Math.max(0, Math.hypot(Math.max(0, Math.abs(x) - 0.115), Math.max(0, -z - 0.12)) - 0.065), l = Math.hypot(Math.max(0, Math.abs(x) - 0.115), Math.max(0, -z - 0.12)) || 1; return [x - Math.sign(x) * q * Math.max(0, Math.abs(x) - 0.115) / l, y + (y > 0 ? 0.0016 * pw(x * 9, z * 9) : 0), z + q * Math.max(0, -z - 0.12) / l]; } });
   b.pop();
-  b.solid(-0.22, 0, -0.22, 0.22, 0.77, 0.26);
+  b.solid(-0.16, 0, -0.16, 0.16, 0.77, 0.18);                                              // (less than it is: between the two chairs one goes sideways, brushing past them)
   b.pop();
 }
 
@@ -277,7 +277,7 @@ function blackChair(b, m, C) {
   }
   for (const z of [-0.16, 0.14]) tube(b, S, [[-w, 0.402, z], [w, 0.402, z]], 0.0075, { caps: false, seg: 1 });
   shell(b, m.blackPlastic, (u, t) => { const s = u * 2 - 1, f = t < 0.16 ? Math.pow((0.16 - t) / 0.16, 1.7) : 0, z = -0.222 + t * 0.415; return [s * 0.205, 0.43 - 0.045 * f - 0.008 * (1 - s * s) * Math.sin(Math.PI * Math.min(1, t * 1.1)) + 0.006 * Math.pow(t, 6) - 0.006 * Math.pow(Math.abs(s), 8), z + 0.012 * f]; }, 0.009, 18, 22, { rim: 0.035 });
-  b.solid(-0.21, 0, -0.23, 0.21, 0.77, 0.25);
+  b.solid(-0.16, 0, -0.17, 0.16, 0.77, 0.18);
   /* the back in one sheet bent round from tube to tube, a slot let in from each side with the tube bare in it */
   const back = (s, y) => [s * 0.202, y, 0.2 + (y - 0.41) * 0.145 + 0.02 * (1 - s * s) - 0.012], piece = (s0, s1, y0, y1, nu, th = 0.008) => shell(b, m.blackPlastic, (u, t) => back(s0 + (s1 - s0) * u, y0 + (y1 - y0) * t), th, nu, 4, { rim: 0.05, even: true });
   piece(-1, 1, 0.7, 0.772, 18); piece(-1, 1, 0.592, 0.668, 18); piece(-0.6, 0.6, 0.666, 0.702, 10);
