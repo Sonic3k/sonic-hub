@@ -282,7 +282,7 @@ uniform float uSoft, uSheen; uniform vec3 uEnvTint; uniform sampler2D uEnv;
   function set(id) {
     const next = LOOKS.find(l => l.id === id) || null;
     if (next === cur) return;
-    cur = next; use(cur);
+    cur = next; use(cur); scene.userData.look = cur ? cur.id : '';   // (a place may show something else in a look: a photographed view, a drawn one)
   }
 
   /* the place with the stand-ins and the look's light, into the buffer: drawn, or (make) only its programs built.
@@ -357,6 +357,6 @@ uniform float uSoft, uSheen; uniform vec3 uEnvTint; uniform sampler2D uEnv;
   }
 
   /** the scene and camera the look draws from now on (a page that draws more than one: a world on foot, from the car, a place behind a door) */
-  function view(sc, cam) { scene = sc; camera = cam; }
+  function view(sc, cam) { scene = sc; camera = cam; scene.userData.look = cur ? cur.id : ''; }
   return { get id() { return cur ? cur.id : ''; }, get on() { return !!cur; }, set, prepare, render, view, info };
 }

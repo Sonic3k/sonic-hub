@@ -1077,6 +1077,16 @@ if (process.env.PART === 'foot') {     // (PART=foot with ROUTES=none: the telep
       const inB = (x, z, b) => x >= b[0] && x <= b[1] && z >= b[2] && z <= b[3], left = none.map(r => SEEN4.p.filter(([ty, x, z]) => ty <= 1 && inB(x, z, r.box)).length);
       ok('where a row says no street tree was seen, none stands', left.every(n => n === 0), none.map((r, i) => `${r.street} ${r.side} x ${r.box[0]}…${r.box[1]}: ${left[i]}`).join(' · ') || 'no such row');
     }
+    { // (B0c) THE CENSUS (tools/census.mjs): what the committed world holds, counted from its tiles, against the last accepted world's (data/census-base.json):
+      // whatever fell has its cause and its source written (data/census-falls.json), down to the figure it fell to — or this fails. So nothing he had is lost without a word
+      const CN = await import('../../tools/census.mjs'), now = CN.census(decodeURIComponent(new URL('./world', import.meta.url).pathname)), kept = CN.read(CN.FILES.census), base = CN.read(CN.FILES.base), notes = CN.read(CN.FILES.falls).falls;
+      const off = ['tiles', 'streets', 'cells'].flatMap(g => [...new Set([...Object.keys(now[g]), ...Object.keys(kept[g])])].filter(k => JSON.stringify(now[g][k]) !== JSON.stringify(kept[g][k])).map(k => `${g} ${k}`));
+      ok('census: data/census.json is the count of the tiles as they are', off.length === 0 && JSON.stringify(now.fronts) === JSON.stringify(kept.fronts), `${Object.keys(now.tiles).length} tiles, ${Object.keys(now.streets).length} streets by tile, ${Object.keys(now.cells).length} cells of the walk zone${off.length ? '; differ: ' + off.slice(0, 5).join(', ') : ''}`);
+      const F = CN.falls(base, now), J = CN.judge(F, notes);
+      ok('census: whatever fell since the last accepted world has its cause and source written (data/census-falls.json)', J.bare.length === 0, `${F.length} falls, ${J.noted.length} with a cause${J.bare.length ? '; WITHOUT: ' + J.bare.slice(0, 8).map(f => `${f.grain} ${f.at} · ${f.kind} ${f.was} → ${f.now}`).join(' · ') : ''}`);
+      const RC = CN.read(decodeURIComponent(new URL('./data/road_class.json', import.meta.url).pathname)).rows, RA = CN.read(decodeURIComponent(new URL('./world/index.json', import.meta.url).pathname)).road_class || {};
+      ok('the roads whose class a row holds (data/road_class.json) were laid by it: each found in the map as the row says', RC.length > 0 && RC.every(q => q.src && (RA.held || []).includes(q.way)) && !(RA['out of date'] || []).length && !(RA['not in the map'] || []).length, `${(RA.held || []).length} of ${RC.length} rows`);
+    }
     { // (run 6, sides) the page reads the rows file through the bake's projection (frontage.py walks_projection → data/frontage_walks.json): the two agree
       // key for key, and the built page does not carry the rows file — its own note is not in dist/places/south-bay.html, and no module of the engine or of
       // this place imports data/frontage_seen.json

@@ -18,7 +18,8 @@ roadway and the rest -0.02 (the tiles' own heights: engine/world/tilework.js Y).
 
 The zone's edge comes from the map: the four streets by name (each street's own line, so the edge follows them where
 they bend), taken 18 m outward so that a boundary street's far walk is inside; the shops' block is the map's landuse
-polygon that holds the In-N-Out building. Written in cells of 50 m: in each, what is closed (blocked: outlines grown by the
+polygon that holds the In-N-Out building at that corner — the one nearest to where the two streets cross (the map has several
+of the name, and their order in the files says nothing); none within 300 m of it: the script stops. Written in cells of 50 m: in each, what is closed (blocked: outlines grown by the
 walker's radius, so his middle may go to the edge) and what is raised, as outlines in decimetres from the cell's corner.
 It is read off the BAKED tiles: run it again after a bake (checks.mjs compares the tiles' fingerprint it records)."""
 import json, os, sys, glob, math, hashlib
@@ -32,7 +33,7 @@ T, CELL, R, OUT = 500.0, 50.0, 0.19, 18.0
 LAT0, LON0 = 33.92290, -118.39500                                                    # (world.py's projection)
 KX = math.cos(math.radians(LAT0)) * 111320.0; KZ = 110574.0
 EDGES = {'north': 'Del Amo Boulevard', 'south': 'Torrance Boulevard', 'west': 'Victor Street', 'east': 'Madrona Avenue'}
-SHOPS = 'In-N-Out Burger'
+SHOPS, CORNER, SHOPS_NEAR = 'In-N-Out Burger', ('Hawthorne Boulevard', 'Del Amo Boulevard'), 300.0           # (the shop, the crossing it stands at, how near)
 
 def read_map(files):
     nodes, ways = {}, []
@@ -41,7 +42,7 @@ def read_map(files):
             if el.tag == 'node': nodes[el.get('id')] = ((float(el.get('lon')) - LON0) * KX, -(float(el.get('lat')) - LAT0) * KZ)
             elif el.tag == 'way':
                 tg = {g.get('k'): g.get('v') for g in el.findall('tag')}
-                if tg.get('name') in EDGES.values() and 'highway' in tg or tg.get('name') == SHOPS or tg.get('landuse') in ('retail', 'commercial'):
+                if tg.get('name') in (*EDGES.values(), *CORNER) and 'highway' in tg or tg.get('name') == SHOPS or tg.get('landuse') in ('retail', 'commercial'):
                     ways.append((el.get('id'), tg, [x.get('ref') for x in el.findall('nd')]))
                 el.clear()
     return nodes, ways
@@ -77,14 +78,17 @@ def zone_outline(nodes, ways):
             P = [(P[0][0], -F)] + P + [(P[-1][0], F), (far, F), (far, -F)]
         return Polygon(P).buffer(0)
     Z = side('north').intersection(side('south')).intersection(side('west')).intersection(side('east'))
-    shop = next((Polygon([nodes[x] for x in nd if x in nodes]) for wid, tg, nd in ways if tg.get('name') == SHOPS), None)
-    block = None
-    if shop is not None:
-        for wid, tg, nd in ways:
-            if tg.get('landuse') in ('retail', 'commercial') and len(nd) > 3:
-                g = Polygon([nodes[x] for x in nd if x in nodes]).buffer(0)
-                if g.contains(shop.centroid): block = (wid, tg.get('name'), g); break
-    if block: Z = unary_union([Z, block[2].buffer(OUT, join_style=2)])
+    poly = lambda nd: Polygon([nodes[x] for x in nd if x in nodes]).buffer(0)
+    street = lambda n: unary_union([LineString([nodes[x] for x in nd if x in nodes]) for _, tg, nd in ways if tg.get('name') == n and 'highway' in tg and sum(x in nodes for x in nd) >= 2])
+    corner = street(CORNER[0]).intersection(street(CORNER[1])).centroid
+    shops = sorted((poly(nd).distance(corner), wid, poly(nd)) for wid, tg, nd in ways if tg.get('name') == SHOPS and len(nd) > 3)
+    if corner.is_empty: raise SystemExit('walk zone: %s and %s do not cross in the files given' % CORNER)
+    if not shops or shops[0][0] > SHOPS_NEAR: raise SystemExit('walk zone: no %s within %.0f m of %s / %s (nearest: %s)' % (SHOPS, SHOPS_NEAR, *CORNER, ['%s at %.0f m' % (w, d) for d, w, _ in shops[:1]]))
+    # (of the landuse polygons that hold it, the smallest: a block, not a district drawn over it)
+    held = sorted((poly(nd).area, wid, tg.get('name'), poly(nd)) for wid, tg, nd in ways if tg.get('landuse') in ('retail', 'commercial') and len(nd) > 3 and poly(nd).contains(shops[0][2].centroid))
+    if not held: raise SystemExit('walk zone: no retail or commercial landuse holds %s (way %s)' % (SHOPS, shops[0][1]))
+    block = held[0][1:]
+    Z = unary_union([Z, block[2].buffer(OUT, join_style=2)])
     Z = Z if Z.geom_type == 'Polygon' else max(Z.geoms, key=lambda g: g.area)
     return Z.simplify(0.5), block
 

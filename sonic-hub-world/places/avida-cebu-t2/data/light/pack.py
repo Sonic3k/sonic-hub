@@ -1,0 +1,111 @@
+"""build/light.npz into what the page fetches: ../../world/light.json (where everything lies), light-<layer>.webp, one picture a layer, and
+light-colour.webp for all of them.
+
+In a layer's picture, from the top: the charts; the sheets of cloth, point by point, with their back face beside the front (the fitted sheet has
+only the one); the grid in the air, layer upon layer of it — how much light comes there from all round and, below, where most of it comes from
+(x, y, z as red, green, blue).
+
+What changes slowly from place to place — how bright the light is round about, and what colour — a photograph's packing would turn into steps and stains.
+It is kept apart, in light-colour.webp, at every twelfth texel of a chart (`step`: every fourth point of cloth, every fourth of the air's grid along each
+of its ways), layer after layer, piece after piece, row after row: how red (the red byte) and how blue (the green one) it is beside its brightness, as logarithms
+from `tone`'s [lo, hi, lo, hi], and its brightness (the blue byte), as a logarithm from [lo2, hi2]. The layer's picture has, in grey, how much brighter or darker each texel
+is than those points round it say, as a logarithm from [lo, hi]: light.json's `range` has [lo, hi, lo2, hi2] for each layer and each piece (the charts, the
+sheets, the air, in the order they are listed). A byte `b` stands for 2^(lo + (hi − lo) · b / 255)."""
+import json, os, sys
+import cv2, numpy as np
+from PIL import Image
+from scipy import ndimage as nd
+from charts import B
+
+W, Q, STEP = 1024, 93, (12, 4, 24, 4); OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'world')
+LAYERS = ['sang', 'chieu', 'den-may', 'den-tron', 'hanh-lang', 'dem']; z = np.load(os.path.join(B, 'light.npz')); NL = len(LAYERS); C3 = NL * 3
+D_, G_, DV, GV = [z[k].astype(np.float32) for k in ('D', 'G', 'DV', 'GV')]; at, ch, bad, badV, sh, names, H = z['at'], z['ch'], z['bad'], z['badV'], z['sh'], [str(n) for n in z['names']], int(z['H']); VN = (42, 32, 89)
+lum = lambda e: e @ np.array([.3, .5, .2], np.float32)
+
+
+def calm(e, ok, rounds=3, sr=.16):
+    """the grain of the sampling taken out, edges of shadows left: a filter that only mixes points about as bright; e (h, w, 3), ok (h, w)"""
+    e = np.where(ok[..., None], e, 0); w0 = ok.astype(np.float32)
+    for k in range(rounds):
+        s = 2 ** k; l = np.log(lum(cv2.GaussianBlur(e, (0, 0), .8) if min(e.shape[:2]) > 4 else e) + 1e-6); S = e * w0[..., None] * .4; Wt = w0 * .4
+        for dy, dx, g in ((0, 1, .25), (0, -1, .25), (1, 0, .25), (-1, 0, .25), (1, 1, .12), (1, -1, .12), (-1, 1, .12), (-1, -1, .12)):
+            M = np.float32([[1, 0, dx * s], [0, 1, dy * s]]); sz = (e.shape[1], e.shape[0]); mv = lambda a: cv2.warpAffine(a, M, sz, flags=cv2.INTER_NEAREST, borderMode=cv2.BORDER_CONSTANT); q, ql, qw = mv(e), mv(l), mv(w0); r = g * qw * np.exp(-((ql - l) / sr) ** 2); S += q * r[..., None]; Wt += r
+        e = np.where(Wt[..., None] > 0, S / np.maximum(Wt, 1e-9)[..., None], e)
+    return e
+
+
+def still(e, ok):
+    """light handed on has no sharp edges of its own: a point much brighter than those round it is a ray that happened on a lamp's own patch of ceiling"""
+    if min(e.shape[:2]) < 5: return e
+    l = lum(np.where(ok[..., None], e, 0)).astype(np.float32); m = cv2.medianBlur(l, 5); k = np.where((l > 1.25 * m) & (m > 0), 1.05 * m / np.maximum(l, 1e-12), 1); return e * k[..., None]
+
+
+def nodes(n, st): return np.minimum(np.arange(-(-(n - 1) // st) + 1) * st, n - 1)
+
+
+def between(n, st):
+    """which two points of the coarse grid each place lies between, and how far along (as lit.js reads them)"""
+    x = np.arange(n); g = len(nodes(n, st)); i = np.clip(x // st, 0, max(g - 2, 0)); return i, np.minimum(i + 1, g - 1), ((x - i * st) / np.maximum(1, np.minimum(st, n - 1 - i * st))).astype(np.float32)
+
+
+def broad(e, ok, st):
+    """the light at every `st`-th point, of all the light round about: how bright, how much red and how much blue beside that (logarithms); rows of (w, h) points"""
+    h, w = e.shape[:2]; k = ok.astype(np.float32); s = st * .55; b = lambda a: cv2.GaussianBlur(a, (0, 0), s, borderType=cv2.BORDER_REFLECT_101) if min(h, w) > 2 else a; l = np.where(ok, lum(e), 0).astype(np.float32); d = b(l); m = d / np.maximum(b(k), 1e-6); r = np.dstack([b(np.where(ok, e[..., c], 0).astype(np.float32)) for c in (0, 2)]); far = (b(k) < 1e-4) | (d <= 1e-12)
+    r = np.where(far[..., None], 1, r / np.where(far, 1, d)[..., None]); q = np.dstack([np.maximum(m, 1e-9), r]); q = grow(q, ~far) if (~far).any() else q; q = q[np.ix_(nodes(h, st), nodes(w, st))]; return np.dstack([np.log2(np.maximum(q[..., 0], 1e-9)), np.log2(np.clip(q[..., 1:], 2 ** -7, 3.3))])
+
+
+def grow(im, ok):
+    """what has no light of its own (inside things, between the pieces) takes the nearest that has"""
+    if ok.all() or not ok.any(): return im
+    _, ix = nd.distance_transform_edt(~ok, return_indices=True); return im[tuple(ix)]
+
+
+# where the sheets lie, under the charts; both their faces, but for the fitted sheet, which shows only one
+both = lambda n: n != 'sheet'; place = {}; x = y = row = 0; y0 = H + 2
+for n, (o, c, nu, nv) in sorted(zip(names, sh), key=lambda q: -q[1][3]):
+    w = (nu + 1) * (2 if both(n) else 1) + (2 if both(n) else 0)
+    if x + w + 2 > W: x = 0; y += row; row = 0
+    place[n] = (x, y0 + y); x += w + 2 + (x + w) % 2; row = max(row, nv + 3 + (nv + 1) % 2)
+y1 = y0 + y + row; y1 += y1 % 2; per = W // (VN[0] + 2); rows = -(-VN[2] // per); th = VN[1] + 2; HT = y1 + rows * th * 2; ok_ = z['ok']; oks = dict(zip(names, np.split(ok_, np.cumsum([c for _, c, _, _ in sh])[:-1])))
+meta = dict(size=[W, int(HT)], charts=[[round(float(v), 4) for v in (*c[:9], *c[9:12], c[12], c[13], c[14])] + [int(v) for v in c[15:19]] for c in ch], fine=len(ch) - 1, sheets={n: [*map(int, place[n]), int(nu), int(nv), int(both(n))] for n, (_, _, nu, nv) in zip(names, sh)}, vol=dict(at=[-.04, .03, -.12], h=.08, n=VN, y=int(y1), dy=int(rows * th), per=per), range={})
+vok = (badV <= .3).reshape(VN[2], VN[1], VN[0]); tot = 0; TONES = []
+for L, name in enumerate(LAYERS):
+    hues = []; im = np.zeros((HT, W, 3), np.float32); have = np.zeros((HT, W), bool); ranges = []; eD, eG = D_[:, L * 3:L * 3 + 3], G_[:, L * 3:L * 3 + 3]
+
+    def coded(parts, step=STEP[0]):      # [(what, where it is good, x, y)]: what is broad in it to the coarse grid, the rest on one range of their own
+        B_ = [broad(q, ok, step) for q, ok, _, _ in parts]; lo2, hi2 = min(b[..., 0].min() for b in B_), max(b[..., 0].max() for b in B_); hi2 = max(hi2, lo2 + .1); R_ = []
+        for (q, ok, _, _), b in zip(parts, B_):
+            b[..., 0] = lo2 + np.round((b[..., 0] - lo2) / (hi2 - lo2) * 255) / 255 * (hi2 - lo2); (j0, j1, f), (i0, i1, g) = [between(n, step) for n in q.shape[:2]]; m = 2 ** b[..., 0]; m = m[j0] * (1 - f)[:, None] + m[j1] * f[:, None]; R_.append(np.clip(np.log2(np.maximum(lum(q), 1e-12) / (m[:, i0] * (1 - g) + m[:, i1] * g)), -7, 4)); put_nodes(b, lo2, hi2)
+        v = np.concatenate([r[ok] for r, (_, ok, _, _) in zip(R_, parts)]) if any(ok.any() for _, ok, _, _ in parts) else np.zeros(1); lo, hi = np.percentile(v, .02), np.percentile(v, 99.98); hi = max(hi, lo + .1); ranges.append([round(float(t), 4) for t in (lo, hi, lo2, hi2)])
+        for r, (q, ok, x, y) in zip(R_, parts): h, w = r.shape; im[y:y + h, x:x + w] = grow(np.clip((r - lo) / (hi - lo), 0, 1), ok)[..., None]; have[y:y + h, x:x + w] = True
+
+    def put_nodes(b, lo2, hi2): hues.append(np.concatenate([b[..., 1:], ((b[..., 0] - lo2) / (hi2 - lo2))[..., None]], -1).reshape(-1, 3))
+    for i, ((o, w, h), c) in enumerate(zip(at, ch)):                                      # (the last is the top of the fitted sheet: its creases are not grain)
+        fine = i == len(ch) - 1
+        qD, qG = eD[o:o + w * h].reshape(h, w, 3), eG[o:o + w * h].reshape(h, w, 3); b = bad[o:o + w * h].reshape(h, w); ok = (b >= 0) & (b <= .45); ok = ok if ok.any() else np.ones_like(ok); coded([(calm(qD, ok, *((1, .07) if fine else (2, .14))) + calm(still(qG, ok), ok, *((3, .1) if fine else (4, .4))), ok, int(c[15]), int(c[16]))], STEP[2 if fine else 0])
+    for n, (o, c, nu, nv) in zip(names, sh):
+        x, y = place[n]; parts = []
+        for f in range(2 if both(n) else 1):                                          # (cloth that is pressed on something, or tucked into it, takes the light of what is free beside it)
+            qD, qG = [k[o + f:o + 2 * c:2].reshape(nv + 1, nu + 1, 3) for k in (eD, eG)]; b = bad[o + f:o + 2 * c:2].reshape(nv + 1, nu + 1); ok = oks[n].reshape(nv + 1, nu + 1) & (b >= 0) & (b <= .45); ok = ok if ok.any() else oks[n].reshape(nv + 1, nu + 1); e = calm(qD, ok, 1, .16) + calm(still(qG, ok), ok, 2, .4)
+            if n.startswith('wash'): w = ok.astype(np.float32); e = cv2.GaussianBlur(e * w[..., None], (0, 0), 1.6) / np.maximum(cv2.GaussianBlur(w, (0, 0), 1.6), 1e-3)[..., None]          # (it sways: no sharp shadows on it)
+            if n.startswith('curtain'): w = ok.astype(np.float32); e = np.maximum(e, .3 * cv2.GaussianBlur(e * w[..., None], (0, 0), 5) / np.maximum(cv2.GaussianBlur(w, (0, 0), 5), 1e-3)[..., None])          # (its folds are not shut as tight as its points say)
+            parts.append((e, ok, x + f * (nu + 3), y))
+        coded(parts, STEP[1])
+    aD, aG = [k[:, L * 12:L * 12 + 12].reshape(VN[2], VN[1], VN[0], 3, 4) for k in (DV, GV)]; l = lum(aG[..., 0]) * vok; m = nd.median_filter(l, 3); a = aD + aG * np.where((l > 1.25 * m) & (m > 0), 1.05 * m / np.maximum(l, 1e-12), 1)[..., None, None]; wv = vok.astype(np.float32); a[~vok] = 0
+    k = np.array([1, 2, 1.]) / 4; sm = lambda g: nd.convolve1d(nd.convolve1d(nd.convolve1d(g, k, 0, mode='nearest'), k, 1, mode='nearest'), k, 2, mode='nearest'); wz = sm(wv); a = np.stack([np.stack([sm(a[..., c, d]) for d in range(4)], -1) for c in range(3)], -2) / np.maximum(wz, 1e-3)[..., None, None]; a = grow(a.reshape(*VN[::-1], 12), wz > .12).reshape(*VN[::-1], 3, 4)
+    A0, l = a[..., 0], lum(a[..., 0]); D = np.stack([lum(a[..., d]) for d in (1, 2, 3)], -1) / np.maximum(l, 1e-9)[..., None]
+    st = STEP[3]; sm2 = lambda g: nd.gaussian_filter(g, st * .5, mode='nearest'); m = np.log2(np.maximum(sm2(l), 1e-12))[np.ix_(*[nodes(k, st) for k in l.shape])]; c = np.log2(np.clip(np.stack([sm2(A0[..., k]) for k in (0, 2)], -1) / np.maximum(sm2(l), 1e-12)[..., None], 2 ** -7, 3.3))[np.ix_(*[nodes(k, st) for k in l.shape])]
+    lo2, hi2 = float(m.min()), max(float(m.max()), float(m.min()) + .1); m = lo2 + np.round((m - lo2) / (hi2 - lo2) * 255) / 255 * (hi2 - lo2); q = 2 ** m
+    for ax in range(3): i0, i1, f = between(l.shape[ax], st); f = f.reshape([-1 if k == ax else 1 for k in range(3)]); q = np.take(q, i0, ax) * (1 - f) + np.take(q, i1, ax) * f
+    r = np.clip(np.log2(np.maximum(l, 1e-12) / q), -7, 4); lo, hi = np.percentile(r, .02), np.percentile(r, 99.98); hi = max(hi, lo + .1); ranges.append([round(float(t), 4) for t in (lo, hi, lo2, hi2)]); hues.append(np.concatenate([c, ((m - lo2) / (hi2 - lo2))[..., None]], -1).reshape(-1, 3))
+    for k in range(VN[2]): x, y = (k % per) * (VN[0] + 2), y1 + k // per * th; im[y:y + VN[1], x:x + VN[0]] = np.clip((r[k] - lo) / (hi - lo), 0, 1)[..., None]; have[y:y + VN[1], x:x + VN[0]] = True
+    TONES.append(np.concatenate(hues))
+    im8 = np.round(grow(im, have) * 255).astype(np.uint8)
+    dy = rows * th
+    for k in range(VN[2]):
+        x, y = (k % per) * (VN[0] + 2), y1 + dy + k // per * th; q = np.clip(np.round((D[k] * .5 + .5) * 255), 0, 255).astype(np.uint8); im8[y:y + th, x:x + VN[0] + 2] = cv2.copyMakeBorder(q, 0, 2, 0, 2, cv2.BORDER_REPLICATE)
+    f = os.path.join(OUT, f'light-{name}.webp'); Image.fromarray(im8).save(f, quality=Q, method=6, use_sharp_yuv=True); meta['range'][name] = ranges; back_ = cv2.imread(f)[..., ::-1].astype(np.float32) - im8; m_ = back_[:y1][have[:y1]]; lm_ = m_ @ np.array([.3, .5, .2]); print('  read back: brightness off by %.2f steps' % lm_.std(), end=' · '); tot += os.path.getsize(f); print(name, os.path.getsize(f) // 1024, 'KB')
+T = np.stack(TONES); lo, hi = np.percentile(T, .1, axis=1), np.percentile(T, 99.9, axis=1); hi = np.maximum(hi, lo + .25); lo[:, 2], hi[:, 2] = 0, 1; t8 = np.round(np.clip((T - lo[:, None]) / (hi - lo)[:, None], 0, 1) * 255).astype(np.uint8); meta['tone'] = {n: [round(float(v), 3) for v in (lo[k, 0], hi[k, 0], lo[k, 1], hi[k, 1])] for k, n in enumerate(LAYERS)}; meta['step'] = STEP; n = T.shape[1]; CW = 512; hh = -(-n // CW); c8 = np.zeros((NL * hh, CW, 3), np.uint8)
+for k in range(NL): c8[k * hh:k * hh + hh].reshape(-1, 3)[:n] = t8[k]
+f = os.path.join(OUT, 'light-colour.webp'); Image.fromarray(c8).save(f, lossless=True, quality=100, method=6); assert (np.array(Image.open(f).convert('RGB')) == c8).all(); meta['nTone'] = [n, hh]; tot += os.path.getsize(f); print('colours', n, 'points a layer ·', os.path.getsize(f) // 1024, 'KB')
+js = json.dumps(meta, separators=(',', ':')); open(os.path.join(OUT, 'light.json'), 'w').write(js); print('picture', W, '×', HT, '·', tot // 1024, 'KB and', len(js) // 1024, 'KB of light.json')

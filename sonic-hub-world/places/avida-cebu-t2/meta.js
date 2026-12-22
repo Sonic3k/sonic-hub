@@ -18,8 +18,8 @@ export default {
     { id: 'chieu', from: 16, label: 'Chiều 17:30', name: 'Chiều, 17:30', say: 'nắng chiều phía sau toà, mây hồng ngoài cửa sổ' },
     { id: 'toi', from: 18, label: 'Tối 19:30', name: 'Tối, 19:30', say: 'đèn mây tre trên trần, thành phố lên đèn, đèn đỏ trên cần cẩu' },
   ],
-  intro: 'Căn studio của anh trên tầng 23 tháp 2 Avida Towers Cebu, từ 19/11/2020 tới 6/3/2021: vào cửa là hành lang ngắn dọc tường phải, rồi bếp chữ L tủ trắng với tủ lạnh nhỏ màu đen, tủ quần áo gỗ tối, giường queen đầu áp tường trái, kệ gỗ và vali sát cửa sổ; bên tường phải là bàn trắng dưới cái tivi trên tay xoay, bàn bầu dục đen anh làm việc với laptop và hai loa. Cửa sổ nhìn ra hướng bắc-đông bắc: Lahug, Apas dưới tán cây, Avida Riala đang lên, núi Cebu ở xa. Dựng lại từ ảnh anh chụp: chỗ từng món đặt theo những góc đo được trên ảnh.',
-  blurb: 'Căn hộ studio trên tầng 23 nhìn xuống Cebu: giường ga xanh đầu áp tường, đèn năm chao đan, bàn bầu dục đen với laptop và hai loa, bếp chữ L ở cuối phòng, cửa sổ lớn rèm be nhìn ra thành phố và hai cần cẩu của Avida Riala.',
+  intro: 'Căn studio của anh trên tầng 23 tháp 2 Avida Towers Cebu, từ 19/11/2020 tới 6/3/2021: vào cửa là hành lang ngắn dọc tường phải, rồi bếp chữ L tủ trắng với tủ lạnh nhỏ màu đen, tủ quần áo gỗ tối, giường queen đầu áp tường trái, kệ gỗ và vali sát cửa sổ; bên tường phải là bàn trắng thấp dưới cái tivi gắn tường, bàn bầu dục đen anh làm việc với laptop và hai loa. Cửa sổ nhìn ra hướng bắc-đông bắc: Lahug, Apas dưới tán cây, Avida Riala đang lên, núi Cebu ở xa. Dựng lại từ ảnh anh chụp: chỗ từng món đặt theo những góc đo được trên ảnh.',
+  blurb: 'Căn hộ studio trên tầng 23 nhìn xuống Cebu: giường ga xanh đầu áp tường, đèn sáu chao đan, bàn bầu dục đen với laptop và hai loa, bếp chữ L ở cuối phòng, cửa sổ lớn rèm be nhìn ra thành phố và hai cần cẩu của Avida Riala.',
   aria: 'Căn studio tầng 23 tháp 2 Avida Towers Cebu, Philippines, những năm 2020–2021, dựng 3D.',
   /* its rooms as rectangles on the ground (metres; x to the right of the window, z into the room), drawn on its card */
   plan: ROOMS,

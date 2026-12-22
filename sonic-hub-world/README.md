@@ -197,6 +197,26 @@ load, and what a frame may cost is checked.
   few instanced ones, and dropped 1.5 km on. A tile's base ground is one square, or, where an open cut passes, `h`:
   that square with the cuts taken out, as triangles (x, z in decimetres from the tile's corner); a structure's point
   (`f`) may lie below 0, its flag bit 24 saying it is covered (a tunnel) and bit 25 that a portal stands there.
+- **Baking the South Bay world.** From `places/south-bay/data`; about 33 min on one core, 1.6 GB, and Node must be there
+  (the routes are driven by `tools/route-feel.mjs`). The versions matter and are in `requirements.txt`: with another
+  shapely the bake runs but is not the same bytes. Use an environment of its own:
+
+      python3 -m venv <venv> && <venv>/bin/python -m pip install -r requirements.txt
+      python3 fetch.py                                      # the map: each box of blocks.txt not yet in osm/ (or put a kept copy of the 52 files there)
+      <venv>/bin/python -u world.py ../world osm/*.osm      # tiles, routes, index, places
+      <venv>/bin/python walkzone.py osm/*.osm               # then the walk zone, read off those tiles
+
+  Whatever folder it writes to, `world.py` also rewrites `frontage_table.csv.gz`, `frontage_walks.json` and
+  `../../esa-el-segundo-2015/streets.js` beside it. The map changes daily: a world is the same bytes only from the same files.
+  A road the map calls a freeway's ramp, and is a street, is held to its class by a row in `road_class.json`.
+- **The census: nothing is lost without a word.** The bake counts what it laid (metres of line and kerb, m² of walk and
+  planted ground, trees, lamps, lot fronts…) per tile, per named street in it, and per 50 m in the walk zone:
+  `data/census.json`. `node tools/census.mjs falls` sets it against the last accepted world's (`census-base.json`) and names
+  every kind that fell; each fall must have its cause and source in `census-falls.json`, or `places/south-bay/checks.mjs`
+  fails. Once a world is accepted and before the next work, `node tools/census.mjs accept` makes it the base. If the walk
+  zone's cells change, count again after `walkzone.py`: `node tools/census.mjs write places/south-bay/world
+  places/south-bay/data/census.json`. `python3 tools/probe-rebase.py --from <commit>` compares two worlds' routes, seen
+  rows and zone.
 - **Streets.** One set of rules lays out every street of a world, the way California lays its streets out
   (`places/<id>/data/streets.py`; the rules are at its head): the lanes of each road from the map's `lanes` and
   `turn:lanes` — and one width per stretch: the ways of a two-way street that go on one into the next (also across a
@@ -241,7 +261,7 @@ load, and what a frame may cost is checked.
   `MEDIAN_W` (by stretch), `MEDIANS` (a median's bed and what stands in it: Continental's bark mulch and figs),
   `WALKS` (a walk's width where a photograph shows it, by stretch and side). The script counts what must never be — a limit line inside a crosswalk, a corner whose outline crosses
   itself, a centre line that steps between two ways — and the checks hold the tiles to it.
-  **The roadway comes first** (`roadway_first` at the end of streets.py; the bake needs shapely: `pip install shapely`):
+  **The roadway comes first** (`roadway_first` at the end of streets.py; the bake needs shapely: Baking, above):
   nothing that is not roadway lies on a roadway of its own layer — no walk, kerb, apron, median or island, no corner of a
   walk, no yellow pad, no painted figure of another street, no parked car (a lot's or a kerb's) on a crossing or on
   another street's roadway. The roadway is every street's paving (less the strip a median stands in from a roadway's
@@ -336,7 +356,7 @@ load, and what a frame may cost is checked.
   hammerhead, as I-105's over Imperial Highway's median), or straddles what is below — a column each side within
   14 m of the deck's edges, its cap 5.1 m clear — and a span with no free ground at all is left longer, listed in
   `index.json` (`long_spans`). No car is parked round a column. The bake uses `shapely` for the paving
-  (`pip install shapely`); the page gets nothing new.
+  (Baking, above); the page gets nothing new.
   How a deck meets the ground, by rule: a deck is drawn as a bridge (fascia, soffit 1.6 m under it, piers) only
   where it is over 4 m up and is a bridge, or lies over paving, where no fill can stand; lower it stands on fill held
   by walls, and where the two meet, or a bridge ends, an abutment closes the space under the soffit (left out where
@@ -736,9 +756,9 @@ on the TV wall); the neighbours' houses.
 
 ## anza-20606: what it rests on
 
-- His photographs taken inside the flat, nothing measured: above all the series taken from low down all over it on
-  5/2/2022 (`usa/2022.02.05-anh-ben-chup`, IMG_0305–0328, and its continuation IMG_0332–0370, which the library files
-  under `2019.08.31-san-francisco-2019` with a date of 1/9/2019 although it shows the Tết branches of 2022); the Tết
+- His photographs taken inside the flat: above all the series taken from low down all over it on
+  5/2/2022 (`usa/2022.02.05-anh-ben-chup`, IMG_0305–0328, and its continuation IMG_0332–0370, which the library once filed
+  under `2019.08.31-san-francisco-2019`); the Tết
   and birthday pictures of 1–2/2022 (the dining room, the kitchen, the fish tank); his room in 4–7/2021 and the piano's
   arrival on 23/5/2021; the rooms emptied on the night of 30–31/3/2022 and the door from outside the next day. Sizes are
   carried from things of known size (a 36 × 80 in door, risers of 7⅝ in, an 8 ft ceiling, the 1.33 m piano) and from
@@ -751,7 +771,15 @@ on the TV wall); the neighbours' houses.
   (`checks.mjs` disposes it the way `engine/world/foot.js` does and compares).
 - `places/anza-20606/EVIDENCE.md` gives the picture behind each wall, window, door and piece of furniture and lists
   what is guessed: the shut little room under the landing, the kitchen's south run and sink, the front bedroom (not
-  his: shut, not built), the toilet's place, his room as in 2021 for every year, what shows through the glass.
+  his: shut, not built), the toilet's place, his room before 2021, what shows through the front glass.
+- **His room is data**: `things.js` has a row for every thing (where, from which date to which, its photographs, how its place was found, what is
+  a guess), `room.js` one function per kind of thing. It was solved from twelve of his photographs at once, to the scale of what he
+  measured himself on 26/3/2022; `standpoints.js` keeps where each picture was taken from, and
+  `node places/anza-20606/standpoints.mjs <out dir> [ids] [look]` renders the built room from there, to be held against the
+  photograph. To move or add a thing: its row; a new kind: a function in `KINDS`. It is shown at a date (`setDate`): the address's `?at=`
+  first, else the last state of the year picked; 15 states. Its lights are its own (`room.js`: `LIGHT`), because which bulb burns hangs on the date; the
+  one shadow map goes to the lamp's small shade while it burns. What moves: the picture on a screen (3/2020, 6/2021), the piano's keys when touched, the slats
+  of the blinds (only while he is upstairs at the back).
 ## pho-hue-oi: what it rests on
 
 The dining room of Phở Huế Ơi, 4051 Inglewood Ave #101, Redondo Beach, as he sat in it on 14/8/2021: a place entered
@@ -810,30 +838,52 @@ His studio on the 23rd storey of Tower 2, from 19 November 2020 to 6 March 2021:
 Tower 2's lobby door, and a page of its own. It rests on his pictures inside it — the evening he came (19/11: from the
 corridor's mouth, and from the window end back towards the kitchenette and the door), 20 and 22/11 (the right wall, the
 window, the room by day from the bed's foot, the table and the right side), and the later ones of the table, the lamp
-and the window — and on his pictures out of the window (Avida Riala and its cranes at noon on 22/11, the clouds of
-24/11, the rain at dusk on 25/11, the rainbow, the night with the cranes' lamps). Nothing was measured in the flat: the
-room's 3.2 m by 5.3 m, its 2.5 m ceiling, the corridor to the door and where every piece stands were measured from six
-of the pictures — each one's camera from the room's straight lines, one room fitted to the corners they share, the
-kitchen counter's 0.87 m for the scale — and checked by drawing the room from each of those cameras beside the picture.
+and the window — and on his pictures and films out of the window. Nothing was measured in the flat: the
+room's 3.2 m by 5.2 m, its 2.5 m ceiling, the corridor to the door and where every piece stands were measured from
+the pictures — each one's camera from the room's straight lines, one room fitted to the corners they share, the
+kitchen counter's 0.87 m for the scale — and checked by drawing the room from each of those cameras over the picture.
 `places/avida-cebu-t2/EVIDENCE.md` goes through it part by part. Built in `room.js` (the shell, the window, the lights)
 and `things.js` — the kitchenette (`kitchen.js`), the bed (`bed.js`), the furniture (`furniture.js`), what he worked with
-(`tech.js`) and what he left about (`life.js`: the shirts drying on the rod sway a little) — all from `plan.js`, and all
-made of `shapes.js`: boxes with rounded edges, soft things that swell and pinch (a mattress, a pillow, a seat's pad),
-tubes bent along a path, turned and bevelled shapes, cloth (the top sheet's crumpled heap, a hanging shirt), the soft
-dark where things meet the floor, normal maps for the weave and the quilting (`cloths.js`). Every thing in the room is
+(`tech.js`) and what he left about (`life.js`) — all from `plan.js`, and all made of `shapes.js`: boxes with rounded edges,
+soft things that swell and pinch, tubes bent along a path, turned and bevelled shapes, the soft dark where things meet the
+floor, normal maps for the weave and the quilting (`cloths.js`). Every thing in the room is
 in at least one of his pictures; things of different days stand there together (EVIDENCE.md says which picture holds
-which). A daylight lamp outside the window (`ngay`) gives the room its light from the window by day.
+which).
+
+Three things come after the page is up, from `world/` (some 3 MB; the build copies it to `dist/world/avida-cebu-t2/`). Until
+they are there — or if they never come — the room stands with plain stand-ins, the drawn city and the engine's own lamps:
+
+- **The cloth** (`cloth.bin`, `crease.webp`; `linen.js`). The fitted sheet, the pillows, the top sheet in its heap, the towel, the
+  curtains on their rings and his washing on the rod are cloth that was let fall and pulled about in the measured room.
+  `data/cloth`: `python3 scenes.py [pillows sheet heap curtains washing towel]` (`cloth.c`, compiled by it: threads as distance
+  constraints in many small steps, contact with the room and with itself; the heap takes some ten minutes), then
+  `python3 pack.py`. The creases on the fitted sheet are read off his photographs (`wrinkle.py`, which needs them). By day nothing hangs on the rod (IMG_4537);
+  towards evening and at night black shorts, a teal T-shirt and two small things do (IMG_5050, IMG_5056).
+- **What the window looks out on** (`view-sang|chieu|toi.webp`; `outlook.js`), in the plain look: his own pictures and films from
+  that window, laid where their cameras pointed and brought to the three hours' colours: `HUB=<folder with them>
+  python3 data/view/view.py` (`cams.json`: the cameras). **These are his photographs, public with the repository and the page**, as is the one in
+  `places/van-bao-507/photos.js`; they carry no camera data. In the animated look the city drawn from the map stands there
+  instead (`view.js`), built only when it is asked for.
+- **The room's own light** (`light.json`, `light-<lamp>.webp`, `light-colour.webp`; `lit.js`), in the plain look: what each lamp, and the
+  window at each hour, gives to the flat parts of the room (its charts), to every point of the cloth and to a grid in the
+  air for all the rest, worked out beforehand by following rays from surface to surface. The page adds up the lamps that burn at the hour (`BURN`) and
+  lays the sum on the materials; what is shiny mirrors the room, drawn once an hour from its middle. In `data/light`, after any change to what
+  stands in the room: `node build.mjs`, then from here `node places/avida-cebu-t2/data/light/export.mjs`, then there `python3 bake.py`
+  (`light.c`, compiled by it; some eleven minutes on two cores; `bake.py quick` for a coarse look, `bake.py bed` when only the creases of the fitted sheet have changed, `bake.py straight` when only a lamp's or the window's own light has: two minutes) and `python3 pack.py`, then `node build.mjs` again. A material says with
+  `userData.shine` how much it mirrors beside smooth plastic; `userData.noBake` keeps it out of the light's way. The animated look keeps
+  the engine's lamps and the painted shadows at the furniture's feet.
 
 - **Its frame.** x to the right as one faces the window, z from the window wall into the room; the window looks out at
   22.4° (Tower 2's face on the map, and the light in his pictures: no sun comes in, morning or evening). `view.json`
-  (written by `places/cebu/data/site.py`) carries the room to the world: what the window looks out on is the world's
+  (written by `places/cebu/data/site.py`) carries the room to the world: the drawn city outside is the world's
   own map, turned into the room's frame — every building in front of it as it stood in 2021, the streets, greens and
   lots painted on a ground of the Terrarium heights, the map's trees, Avida Riala's cranes, the hills beyond. The roofs
   packed on the land the map calls residential and the trees over the yards are painted, not mapped (GUESSED, every
   one: his pictures show the houses, the map draws few).
 - **The contract of a place entered from a world** (`checks.mjs`): the world's three hours (sang 7:45, chiều 17:30, tối
   19:30) and its sun turned by the window's bearing, `views.cua` just inside the door, the dot `ra-ngoai` on it,
-  nothing made when the module is read, and the same picture when it is built again after its scene was disposed of.
+  nothing made when the module is read, and the same picture when it is built again after its scene was disposed of. What
+  `build` returns has `settled()`: when everything the hour shown needs has come (the checks wait for it).
 - **Guessed**: which flat of the face is his; the bathroom (in no picture: its door is drawn shut on the corridor's left
   wall, nothing behind it); the small things where the pictures are not sharp; the colours of the city outside, its
   roofs and its yards' trees.

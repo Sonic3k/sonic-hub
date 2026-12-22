@@ -1,15 +1,16 @@
 # anza-20606 — what each part rests on
 
-His flat, number 19 of "Anza Townhomes" at 20606 Anza Ave, Torrance, about September 2019 to 30 March 2022. He never
-measured anything: every size is worked out from his photographs (Sonic Hub's library, albums under `usa/`) and from
-the building's outline on OpenStreetMap (way 442655781). Numbers live in `plan.js`, each with its source; this file
+His flat, number 19 of "Anza Townhomes" at 20606 Anza Ave, Torrance, about September 2019 to 30 March 2022. The
+building was never measured: its sizes are worked out from his photographs (Sonic Hub's library, albums under `usa/`) and from
+its outline on OpenStreetMap (way 442655781). Three pieces of furniture he did measure, with his phone (see "His room,
+solved"). Numbers live in `plan.js`, each with its source; this file
 tells the story picture by picture and lists what is guessed. People in the pictures are not described here.
 
 ## The photographs
 
 | set | date (library) | what it gives |
 |---|---|---|
-| `usa/2022.02.05-anh-ben-chup`, IMG_0305–0328 | 5/2/2022 14:14–14:24 | taken from low down all over the flat: his room's floor, the stair from its head (IMG_0315–0317, the treads counted), the landing, the front room's shut door, the sun on the slider's blinds (IMG_0323–0328) |
+| `usa/2022.02.05-anh-ben-chup`, IMG_0305–0328 | 5/2/2022 14:14–14:24 | taken from low down all over the flat: the other bedroom (IMG_0305–0314, see the corrections below), the stair from its head (IMG_0315–0317, the treads counted), the landing, the front room's shut door, the sun on the slider's blinds (IMG_0323–0328) |
 | `2019.08.31-san-francisco-2019/by-a-dinh`, IMG_0332–0370 | the library says 1/9/2019 08:00–10:54 | **the same series**: numbered straight on from IMG_0328, the same low camera, and the Tết branches of 2022 stand in the dining room (IMG_0332) — so 5/2/2022, filed in another album under a wrong date. The stair from the side (IMG_0333), the TV table (IMG_0334), under the flight (IMG_0335), the planks (IMG_0336), the sofa under the window (IMG_0338–0339), the stair from its foot (IMG_0361), the front door open on the pool court (IMG_0363, IMG_0365, IMG_0369) |
 | `usa/2022.01.30-tet-holiday` | 30/1–6/2/2022 | the dining room from the living room (IMG_8986, 8987, 8989), the clock (IMG_9003), the kitchen from the table (IMG_9210, 9215, 9224, 9228) |
 | `usa/2022.02.08-sinh-nhat` | 8/2/2022 | the kitchen's corner, the refrigerator, the fish tank (IMG_9276, 9279) |
@@ -18,6 +19,63 @@ tells the story picture by picture and lists what is guessed. People in the pict
 | `usa/2022.03.30-chuyen-nha-san-bay` | 30/3–1/4/2022 | the rooms emptied: his room (IMG_9882–9886, the night of 30–31/3: its width and its window measured on these), the dining room (IMG_9859–9860), the stools (IMG_9887); the door from outside with the number 19 (IMG_9894–9895, 31/3); the storage cupboards at the stall (IMG_9907, 1/4) |
 
 Not his flat (dark wood floor, a cream kitchen): IMG_7145 (27/6/2021) and IMG_8976–8978 (30/1/2022) — not used.
+
+**How they are reached.** The library is open to read at the address in `engine/hub.js` (`API`): `/media-files/search?from=…&to=…`
+gives a page of records, each with its file's address. Asked without the flag for people, and only the file's name, date,
+size and address are kept. Pictures are looked at from a scratch folder outside the repo and are never copied into it.
+
+**Corrections of 22/12/2026.** (1) IMG_0305–0314 of 5/2/2022 are NOT his room: that window has over a metre of wall to
+its west and about half a metre to its east, his has 0.39 m and 0.82 m — it is the other bedroom, which was not his (shut, not built).
+(2) The library now has IMG_0332–0370 in the album of 5/2/2022 under their right date.
+
+## His room, solved (22/12/2026)
+
+Twelve pictures were solved together: the same corners, window, outlets, heater, switch, door, desk, table and piano seen in
+each, the lens each file states (13 or 26 mm), one room and twelve cameras as the unknowns. Most points come within 5 px
+of 1100, the worst within 9. The scale rests on **his own measures of 26/3/2022** (IMG_9802–9806, pictures of the furniture
+with the measure drawn over them): desk 1.06 × 0.76 m, low table 1.19 × 0.80 m, drawer unit 0.30 m wide — and on the
+piano's 52 white keys (1.222 m); an 8 ft ceiling was allowed ±4 cm and came out at 2.443 m.
+
+| what | solved | before |
+|---|---|---|
+| width · depth (window wall to closet wall) · height | 2.96 · 3.43 · 2.44 m | 2.97 · 3.60 · 2.44 |
+| window: from the east wall, width, sill, head | 0.82, 1.76, 1.18, 2.05 | 0.81, 1.77, 1.13, 2.03 |
+| closet opening in the north wall | 0.43 … 2.22 m from the west wall | 0.45 … 1.95 |
+| door: its knob side from the window wall | 2.63 m | 2.79 |
+| heater: from the window wall; up | 1.58 … 1.86; 0.26 … 0.74 | 1.40 … 1.69; 0.17 … 0.74 |
+| switch: from the window wall, up · outlets | 2.36, 1.27 · south 1.12 m from the west wall, east 1.18, west 1.60 and 2.02 from the window wall, all 0.30–0.35 up | by eye |
+| building across the yard | wall about 7.8 m from his window (±1 m), two windows 2.46 m over his floor | a plain box at 6 m |
+
+Every thing in the room is a row of `things.js` with its photographs, how its place was found, and what of it is a guess.
+
+### The standpoints (standpoints.js; `node places/anza-20606/standpoints.mjs <out dir>` renders the built room from each)
+
+| picture | taken | what it shows of the room | pose |
+|---|---|---|---|
+| IMG_3462 (3463 the same) | 25/12/2019 16:53 | the low table bare, drawer unit, grey sheet | fitted |
+| IMG_6681, 6682, 6683 | 25/4/2021 22:48 | north-west corner; window wall; table from above | solved, solved, fitted |
+| IMG_6958 | 23/5/2021 17:21 | the table from above with the day's things (the piano laid across it) | fitted |
+| IMG_6960, 6961 (6962 the same) | 23/5/2021 19:44 | piano, lamp, desk, both chairs; piano from in front | solved |
+| IMG_7038 (7016–7021, 7036, 7037 closer) | 11/6/2021 11:47 | the desk and its screens | fitted |
+| IMG_7353, 7354, 7355 (7356 the same) | 12/7/2021 13:29 | table and open closet; chair, shut door, piano | solved |
+| IMG_8655 | 15/12/2021 22:02 | the monitor and the black laptop | by eye |
+| IMG_8697, 8698 | 23/12/2021 15:32 | the whole window side | solved |
+| IMG_9528 | 13/3/2022 00:04 | the low table as a second desk | by eye |
+| IMG_9770 | 26/3/2022 03:03 | from the bed: ceiling, shut door, closet, chairs, lamp | solved |
+| IMG_9884, 9885 (9882, 9883, 9886 the same) | 31/3/2022 00:51 | the room emptied | solved |
+
+Looked at for things only, no standpoint worked out (too close, too dark or blurred): IMG_2636–2657 (9/2019, laptops), 3815, 3954–3974,
+4017–4023 (2020), 6684, 6926, 6991–6994, 7352, 7360–7362, 7548, 7918, 7919, 8220, 8380, 8408–8414, 8429, 8652, 8653, 9544,
+9802–9806, 9817. The rest of the flat (IMG_0315–0370, 7412, 7488, 7644–7648, 7800, 8986–9279, 9529–9534, 9859, 9860) keeps the places
+of November; of it only IMG_9532 was fitted anew (its window and corner within 20 px), for the living room's west side.
+
+### What no photograph settles
+
+The room whole in 2019–2020 (only the table, the drawers and the desk's corner are seen: the bed's place, the pillow and
+the jacket on the chair are guesses then); the closet's east half; what stood behind the shut door's side of the north
+wall; the east wall behind the piano above 1.3 m; whether the window stood open; the
+morning's light at 9:45 (no picture between 6 and 10 o'clock that shows the window); where the inlaid panel he measured
+on 26–27/3/2022 (IMG_9807, 1.19 × 0.74 m) usually was — it is not built.
 
 ## Where it stands, which way it faces
 
@@ -60,11 +118,7 @@ Not his flat (dark wood floor, a cream kitchen): IMG_7145 (27/6/2021) and IMG_89
 - **Landing and strip** (IMG_0315–0317, IMG_0361): the landing at the stair's head, a strip of floor beside the
   flight's upper half; the front bedroom's door at the strip's north end. That room was not his: shut, not built,
   its depth (2.8 m) GUESSED.
-- **His room** (back, x 0…2.97, z 6.20…9.80): the far wall in IMG_9884 is 1.217 times the ceiling's height wide →
-  2.97 m; its window 1.77 × 0.90 m, sill 1.13 m, 0.81 m from the east wall and 0.39 from the west (checked again on
-  IMG_9884 at 900 px: 47 px and 22 px of 174). The wall heater's louvred front in the east wall 1.40…1.69 m from the
-  window wall (IMG_9884). Its depth (3.6 m) rests on what stands along the piano's wall — lamp, piano (1.33 m), switch,
-  door — and is less sure (±0.3 m). The closet with white sliding doors in the north wall (IMG_7353, IMG_7355, IMG_6681);
+- **His room** (back, x 0…2.97, z 6.37…9.80): see "His room, solved". The closet with white sliding doors in the north wall (IMG_7353, IMG_7355, IMG_6681);
   the door in the east wall at its north end, knob south (IMG_7355).
 - **Bathroom** (IMG_7412, from its door): the tub with sliding glass doors on the left, the vanity with a white tiled top,
   an oval basin and oak doors on the right, a frosted sliding window over a towel rail between them, cream tiles;
@@ -85,32 +139,49 @@ Not his flat (dark wood floor, a cream kitchen): IMG_7145 (27/6/2021) and IMG_89
 | ceiling fan with its light | IMG_8986, IMG_8989 | all |
 | fish tank on a pale cupboard at the kitchen's corner | IMG_8986, IMG_9210, IMG_9279 | all |
 | Tết branches in a tall glass vase on the bench, red envelopes | IMG_8989, IMG_9003, IMG_0332 | 2022 |
-| mattress on the floor, green sheet | IMG_6681–6682 | all |
-| black trestle desk under his window: monitor, laptop, speakers, red mouse mat; dark stool | IMG_6960, IMG_7036 | all |
-| floor lamp (bowl and reading arm) | IMG_6960, IMG_9884 | all |
-| digital piano on an X stand along his east wall, dark wooden chair | IMG_6958–6961 | from 2021 |
-| low red lacquered table, a small screen and a lamp on it; plastic drawers | IMG_3462, IMG_6681, IMG_7353 | all |
-| closet: jackets, a case; a big black suitcase before it | IMG_7353, IMG_6681 | all |
+| his room: 175 rows in `things.js` | each row names its own | by date, below |
+| the living room's west side: a desk with shelves, a second floor lamp, a calendar and loose sheets on the wall, black drawers, a striped mat | IMG_7645, 7800, 9532 (`LIVING` in `things.js`) | 2021–2022 |
 
-His room is the room of spring–summer 2021 for every year: no picture shows it whole before April 2021 (GUESSED for
-2019–2020, except that the piano is left out). The living and dining rooms are as lived in through 2021 and early 2022, without
+### His room by date (22/12/2026, second round)
+
+Every row of `things.js` has the dates it stood there (`from`, `to`; a day, or a day and an hour), so that each photograph finds
+the room of its own moment. It comes to 15 states: since 9/2019 · 23/3/2020 · 25/4/2021 (the night he came back) · 23/5/2021 by day (the
+piano laid on the low table) · the same evening (on its legs) · 7/6 · 12/7 · 15/8 · 7/11 (a lit tablet on the music rest in the evenings: the clips IMG_8386, 8503, 8511) · 15/12/2021 · 23/12/2021 from 15:34 (a jacket changed chairs between
+IMG_8697 and IMG_8698) · 23/1/2022 · 13/3 · 26/3 · 31/3/2022 (empty but for the lamp). `?at=` opens it on its moment; a year picked
+on the page shows that year's last state (2022: 30/3, not the emptied room). Between two dated pictures a thing is kept as last seen: that is an assumption.
+Which bulbs burned and how the blinds hung that night: `NIGHTS`, same file — with how
+strong each light is in that state, set on the tones of its photograph, and for the evening of 23/5/2021 the blue window of dusk (IMG_6960, 6961: 19:44).
+
+**His clips taken in the room** (looked at for the room only): IMG_3814, 3817, 3819, 3820, 3821 (22–23/3/2020, iphone-2020: a concert on the black laptop, the pale
+laptop, the speaker, its red light) · IMG_6844, 6845 (5/5/2021, iphone-2021: laptop and speaker) · IMG_6959 (23/5/2021 17:24, piano: the whole room by day) · IMG_6983 (25/5/2021), 8362, 8370,
+8374, 8386, 8395 (11/2021), 8503, 8511 (29/11/2021), 8721 (24/12/2021), 9362 (18/2/2022) (piano: its keys played) · IMG_7654 (9/8/2021), 7806, 7807 (15/8/2021), 7921 (30/8/2021 0:15: the whole room by the small
+shade's light), 8879 (23/1/2022) (iphone-2021, iphone-2022). What moves in them besides people and the camera: the picture on a screen, and the piano's keys. The blinds do not
+visibly move in any: their slight stir is a GUESS.
+
+**The floor**, from IMG_9884 and 9885 seen from straight above: laminate boards 0.183 m wide (joints at z 7.603, 7.785, 7.97, 8.334), laid east–west, 18.7 of them over the 3.43 m from the closet
+to the window; one end joint at x 1.97; their length (1.22 m) is GUESSED.
+
+The living and dining rooms are as lived in through 2021 and early 2022, without
 the boxes of the last weeks. Pieces other places will want (the floor lamp, the ceiling fan, the dome light, the bar
 stool, vertical blinds) are in `engine/furn.js`, in a block of their own at its end.
 
 ## Outside the glass
 
 The pool court to the north (the pool 9.7 × 4.2 m, the north wing across it in peach stucco with teal fascia and red
-doors), a yard and the next building to the south: plain boxes, far, GUESSED beyond what IMG_0365 and IMG_3822 show. The
+doors): plain boxes, GUESSED beyond what IMG_0365 and IMG_3822 show. The yard to the south is GUESSED; the building across it
+is as his window shows it (IMG_8697, 8698: pale plaster, two windows with blinds, a vent), its height GUESSED. The
 fence behind the slider is GUESSED.
 
 ## Light
 
 The South Bay world's sun (places/south-bay takes the hotel's): 9:47 at 119°, 36° up; 18:20 at 263°, 8° up. Lamps where
 the pictures show fittings: the dome inside the front door (IMG_0363), the fan's bowl, the dome over the stair's head
-(IMG_0361), his floor lamp; the kitchen's and the bathroom's are GUESSED.
+(IMG_0361), his floor lamp — its small shade alone late in the afternoon (IMG_8697, 15:32), bowl and shade at night (IMG_6960,
+IMG_9884) — each lit as the photograph of that date has it, the small shade throwing the shadows of IMG_6682, 8697 and the clip 7921 (it has the
+place's one shadow map while it burns; at 18:20 and 21:30 the sun gives this flat no light); one soft light for what the walls give back; the kitchen's and the bathroom's are GUESSED.
 
 ## Measured in the built place (checks.mjs)
 
-Ground floor 5.75 × 9.80 m wall to wall, his room 2.97 × 3.60 m; the door's middle at world x 3056.06, its face at
-z 8835.71; both floors reached from the door by the walker's own rules; a frame at most 64 draw calls and 15 k
+Ground floor 5.75 × 9.80 m wall to wall, his room 2.97 × 3.43 m; the door's middle at world x 3056.06, its face at
+z 8835.71; both floors reached from the door by the walker's own rules; a frame at most 198 draw calls and 77 k
 triangles; the same picture after a dispose and a second build.
