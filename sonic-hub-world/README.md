@@ -208,6 +208,15 @@ load, and what a frame may cost is checked.
 
   Whatever folder it writes to, `world.py` also rewrites `frontage_table.csv.gz`, `frontage_walks.json` and
   `../../esa-el-segundo-2015/streets.js` beside it. The map changes daily: a world is the same bytes only from the same files.
+  A road the map calls a freeway's ramp, and is a street, is held to its class by a row in `road_class.json`.
+- **The census: nothing is lost without a word.** The bake counts what it laid (metres of line and kerb, m² of walk and
+  planted ground, trees, lamps, lot fronts…) per tile, per named street in it, and per 50 m in the walk zone:
+  `data/census.json`. `node tools/census.mjs falls` sets it against the last accepted world's (`census-base.json`) and names
+  every kind that fell; each fall must have its cause and source in `census-falls.json`, or `places/south-bay/checks.mjs`
+  fails. Once a world is accepted and before the next work, `node tools/census.mjs accept` makes it the base. If the walk
+  zone's cells change, count again after `walkzone.py`: `node tools/census.mjs write places/south-bay/world
+  places/south-bay/data/census.json`. `python3 tools/probe-rebase.py --from <commit>` compares two worlds' routes, seen
+  rows and zone.
 - **Streets.** One set of rules lays out every street of a world, the way California lays its streets out
   (`places/<id>/data/streets.py`; the rules are at its head): the lanes of each road from the map's `lanes` and
   `turn:lanes` — and one width per stretch: the ways of a two-way street that go on one into the next (also across a
