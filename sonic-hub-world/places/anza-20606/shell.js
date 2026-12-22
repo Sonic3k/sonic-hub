@@ -2,6 +2,7 @@
    and the back that shows through the glass. Numbers from plan.js; nothing here decides a size. */
 import * as THREE from 'three';
 import { M, canvasTex, planksTex, rng } from '../../engine/tex.js';
+import { popcornTex } from '../../engine/room.js';
 import { makeWall, casing, windowFrame } from '../../engine/walls.js';
 import { switchPlate, verticalBlinds } from '../../engine/furn.js';
 import * as P from './plan.js';
@@ -12,11 +13,6 @@ const { W, D, H, UP, TOP, WALL: T } = P;
 let MAT = null;
 /** forget the materials of the last build (the world disposes a place when he walks out; the next visit draws them anew) */
 export const freshMats = () => { MAT = null; };
-/** the sprayed ceiling of his room: grains a centimetre across that throw small shadows (IMG_9884, IMG_9770) */
-const popcornTex = () => canvasTex(512, 512, (g, w, h) => {
-  g.fillStyle = '#d9d5cb'; g.fillRect(0, 0, w, h); const R = rng(97);
-  for (let i = 0; i < 9000; i++) { const x = R() * w, y = R() * h, r = 1.1 + R() * 2.6; g.fillStyle = 'rgba(112,104,92,0.34)'; g.beginPath(); g.arc(x + r * 0.45, y + r * 0.5, r, 0, 7); g.fill(); g.fillStyle = `rgba(247,244,236,${0.55 + R() * 0.4})`; g.beginPath(); g.arc(x, y, r * 0.88, 0, 7); g.fill(); }
-});
 const plaster = () => canvasTex(256, 256, (g, w, h) => { g.fillStyle = '#c6c5c5'; g.fillRect(0, 0, w, h); const R = rng(7); for (let i = 0; i < 120; i++) { g.fillStyle = R() < 0.5 ? 'rgba(255,255,255,0.03)' : 'rgba(110,108,112,0.012)'; g.beginPath(); g.ellipse(R() * w, R() * h, 6 + R() * 24, 3 + R() * 12, R() * 3, 0, 7); g.fill(); } });
 const plasterBump = () => canvasTex(512, 512, (g, w, h) => {
   g.fillStyle = '#777'; g.fillRect(0, 0, w, h); const R = rng(31);
