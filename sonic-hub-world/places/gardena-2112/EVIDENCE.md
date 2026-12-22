@@ -52,6 +52,9 @@ Every thing is a row of `things.js`: its photographs, how its place was found (`
 carpet is up), 9/4 evening, 29/4 (new boards, two mattresses), 29/5 (his furniture from Anza), 29/5 18:08 (the chair at the piano), 30/5 (bed made up, blanket), 25/7 (notebook),
 7/10 (parcels, that day only), 4/12 (coats on the door), 18/12 (the desk cleared before the monitor). Bulbs, blind and fan by date are `NIGHTS`.
 
+The place opens on 30/5/2022. Entered from the world it shows the world's own day; 30/3, on which the world lands when only "his time there" is asked for, has no picture
+and shows 30/5 too.
+
 ## What moves
 
 The fan turns on the evening of 9/4 (IMG_9957, clips 9949–9951) and hangs still in every later picture. The match on the monitor of 18/12 is drawn, not copied. The piano's keys go

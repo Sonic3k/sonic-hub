@@ -36,11 +36,12 @@ const tour = [
 ];
 
 /* the moment asked for in the address (?at=, Vietnam's clock) read on the room's own, to the minute: his things go by date (things.js). It counts for the first
-   drawing only; without one, and when the year is picked, the room is as in his widest pictures */
+   drawing only; without one, and when the year is picked, the room is as in his widest pictures. 30/3 itself counts as none: it is the day the world lands on
+   when only "his time there" was asked for, and no picture of that day exists (the first is of 31/3) */
 const shift = m => new Date(Date.UTC(+m[1], +m[2] - 1, +m[3], +(m[4] ?? 12), +(m[5] ?? 0)) + (m[4] ? meta.tz * 3600e3 : 0)).toISOString().slice(0, 16);
 function asked() {
   const m = typeof location === 'undefined' ? null : /^(\d{4})-(\d\d)-(\d\d)(?:T(\d\d):(\d\d))?/.exec(new URLSearchParams(location.search).get('at') || ''), s = m && shift(m);
-  return s && s >= '2022-03-30' && s < '2022-12-30' ? s : null;
+  return s && s >= '2022-03-31' && s < '2022-12-30' ? s : null;
 }
 let now = OPENS;
 

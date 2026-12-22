@@ -192,8 +192,8 @@ window.__world = { ready: true, pause() {} };
 
 /* ── the date in the address: ?at= is Vietnam's clock, his room goes by California's ── */
 {
-  const got = {}; for (const at of ['2022-04-10T03:36', '2022-12-19T00:48', '2021-05-24T10:00', '']) { const { page, ctx } = await open({ width: 480, height: 320, query: at ? '?at=' + at : '' }); got[at || 'none'] = await page.evaluate(() => { const L = window.__world.live(), a = L.room.date(); window.__world.setYear(2022); return [a, L.room.date()]; }); await ctx.close(); }
-  ok('it opens on the day the address names (Vietnam 10/4 3:36 → 9/4 13:36 there); a day outside his time, or none, or the year picked, is the opening day', got['2022-04-10T03:36'][0] === '2022-04-09T13:36' && got['2022-12-19T00:48'][0].startsWith('2022-12-18') && got['2021-05-24T10:00'][0] === D8 && got.none[0] === D8 && Object.values(got).every(g => g[1] === D8), JSON.stringify(got));
+  const got = {}; for (const at of ['2022-04-10T03:36', '2022-12-19T00:48', '2022-04-01T11:05', '2022-03-31T11:00', '2021-05-24T10:00', '']) { const { page, ctx } = await open({ width: 480, height: 320, query: at ? '?at=' + at : '' }); got[at || 'none'] = await page.evaluate(() => { const L = window.__world.live(), a = L.room.date(); window.__world.setYear(2022); return [a, L.room.date()]; }); await ctx.close(); }
+  ok('it opens on the day the address names (Vietnam 10/4 3:36 → 9/4 13:36 there); 31/3, the first pictured day, is itself; 30/3 (the world\'s bare "his time there"), a day outside his time, or none, or the year picked, is the opening day', got['2022-04-10T03:36'][0] === '2022-04-09T13:36' && got['2022-12-19T00:48'][0].startsWith('2022-12-18') && got['2022-04-01T11:05'][0] === '2022-03-31T21:05' && got['2022-03-31T11:00'][0] === D8 && got['2021-05-24T10:00'][0] === D8 && got.none[0] === D8 && Object.values(got).every(g => g[1] === D8), JSON.stringify(got));
 }
 
 /* ── round 5 (worker atlas): the button "Đi đâu" — its years, the way out into its region, the list of places (engine/ui.js) ── */
