@@ -4,17 +4,17 @@ def slats(k, w, y0, y1, step=.135, h=.035, d=.03, mat='slat', posts=3, back=-1, 
     """a cage of level bars of angle iron, painted brown, on uprights behind them: in the plane z 0"""
     for y in np.arange(y0, y1 - .01, step): k.box(x0, y, 0, x0 + w, y + .004, d * back, mat, lm=0); k.box(x0, y, 0, x0 + w, y + h, .004 * back, mat, lm=0)
     for x in np.linspace(x0, x0 + w - .035, posts): k.box(x, y0 - .02, d * back, x + .035, y1, (d + .035) * back, mat, lm=0)
-def westbalcony(k, y):
-    x0, z0, x1, z1 = D.BW; H = D.H
-    with k.light(60): floor(k, (x0, z0, -.0, z1), 'decking', y=-.015); ceil(k, (x0 - .1, z0 - .1, x1, z1 + .1), 'concrete', H); face(k, 'W', x1, z0, z1, 'ext', [D.BALC], y0=-.2)
+def westbalcony(k, y, bw=None, lo=.40, hi=2.46, deck='decking', top=None):
+    x0, z0, x1, z1 = bw or D.BW; H = top or D.H
+    with k.light(60): floor(k, (x0, z0, -.0, z1), deck, y=-.015); ceil(k, (x0 - .1, z0 - .1, x1, z1 + .1), 'concrete', H); face(k, 'W', x1, z0, z1, 'ext', [D.BALC], y0=-.2)
     k.box(x0 - .06, -.06, z0, x1, -.018, z1, 'mt#4a3a34', skip='Y', lm=12)
-    with along(k, 'z', x0, s=1): slats(k, z1 - z0, .06, H, posts=3, x0=z0, back=1)
+    with along(k, 'z', x0, s=1): slats(k, z1 - z0, .06, H, posts=3, x0=z0, back=1 if bw is None else -1)      # (seen from the stair the blind hides the uprights, they stand behind the bars)
     for z, s in ((z0, 1), (z1, -1)):
         with along(k, 'x', z, s=s): slats(k, x1 - x0, .06, H, posts=2, x0=x0, back=1)
     # one wide bamboo blind hung outside the bars, two feet short of the floor (3110:78-88); under it a rusted angle iron, dark beams
-    a, b, lo = z0 + .03, z1 - .05, .40
-    UB = np.array([[a, lo], [b, lo], [b, 2.46], [a, 2.46]]); k.quad((x0 - .03, lo, a), (x0 - .03, lo, b), (x0 - .03, 2.46, b), (x0 - .03, 2.46, a), 'bamboo', uv=UB, lm=60); k.quad((x0 - .031, lo, b), (x0 - .031, lo, a), (x0 - .031, 2.46, a), (x0 - .031, 2.46, b), 'bamboo', uv=UB[[1, 0, 3, 2]], lm=60);      # the same gaps from either side k.cyl((x0 - .03, lo, a), (x0 - .03, lo, b), .012, 'mt#8a7a68', n=8)
-    for z in np.linspace(a + .25, b - .25, 5): k.cyl((x0 - .024, lo, z), (x0 - .024, 2.46, z), .0025, 'mt#cdbf9a', n=4, caps=False)
+    a, b = z0 + .03, z1 - .05
+    UB = np.array([[a, lo], [b, lo], [b, hi], [a, hi]]); k.quad((x0 - .03, lo, a), (x0 - .03, lo, b), (x0 - .03, hi, b), (x0 - .03, hi, a), 'bamboo', uv=UB, lm=60); k.quad((x0 - .031, lo, b), (x0 - .031, lo, a), (x0 - .031, hi, a), (x0 - .031, hi, b), 'bamboo', uv=UB[[1, 0, 3, 2]], lm=60);      # the same gaps from either side k.cyl((x0 - .03, lo, a), (x0 - .03, lo, b), .012, 'mt#8a7a68', n=8)
+    for z in np.linspace(a + .25, b - .25, 5): k.cyl((x0 - .024, lo, z), (x0 - .024, hi, z), .0025, 'mt#cdbf9a', n=4, caps=False)
     k.box(x0 - .07, -.075, z0 - .03, x0 - .06, .0, z1 + .03, 'mt#8f4a2c', lm=0); k.box(x0 - .07, -.08, z0 - .03, x1, -.07, z0 - .02, 'mt#5a3026', lm=0); [k.box(x0 - .02, -.18, z, x1, -.08, z + .05, 'mt#4a2824', lm=0) for z in (z0 + .1, (z0 + z1) / 2, z1 - .2)]
     # white boxes of plants along the bars
     g = R(31)

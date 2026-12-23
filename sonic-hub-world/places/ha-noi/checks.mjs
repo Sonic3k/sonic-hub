@@ -61,14 +61,14 @@ const walkTo = (page, pts) => page.evaluate(async pts => {
 
   /* down the stair: two flights and a landing a storey, then the steps into the yard, round the tank, the lane, the street */
   await page.evaluate(() => window.__world.footTo(0.7, -2, 0, -6));
-  const down = await walkTo(page, [[0.7, -10.6], [-2.6, -10.6], [-2.6, -4.0], [-1.0, -3.8], [-1.0, -9.7]]);
-  ok('from 507\'s gate along the gallery, through the hall and down to the fourth floor', down.length === 5 && down[4].d < 0.6 && Math.abs(down[4].feet + 3.2) < 0.05 && Math.abs(down[2].feet + 1.62) < 0.3, JSON.stringify(down.map(q => [q.d, q.feet])));
-  for (const y of [-3.2, -6.4, -9.6]) await page.evaluate(y => { const k = window.__world.walker(); k.setPose(-1, y + 1.52, -10.2, 270, -6); }, y).then(async () => { const r = await walkTo(page, [[-2.6, -10.6], [-2.6, -4.0], [-1.0, -3.8], [-1.0, -9.7]]); ok(`down from the storey at ${y}`, r.length === 4 && r[3].d < 0.6 && Math.abs(r[3].feet - (y - 3.2)) < 0.05, JSON.stringify(r.map(q => [q.d, q.feet]))); });
-  const yard = await walkTo(page, [[-1.0, -11.3], [-3.0, -11.3], [-6.6, -11.3], [-6.7, -4.0], [-6.7, 3.0], [-6.3, 7.4], [-4.6, 10.2], [-1.6, 10.75], [0.4, 10.6], [4, 9.6], [8, 8.8], [16.4, 7.4], [18.7, 7.0], [23.2, 6.6], [23.4, -16]]);
+  const down = await walkTo(page, [[0.7, -11.5], [-2.98, -11.5], [-2.98, -4.7], [-1.2, -4.7], [-1.2, -10.4]]);
+  ok('from 507\'s gate along the gallery, through the hall and down to the fourth floor', down.length === 5 && down[4].d < 0.6 && Math.abs(down[4].feet + 3.2) < 0.05 && Math.abs(down[2].feet + 1.38) < 0.05, JSON.stringify(down.map(q => [q.d, q.feet])));
+  for (const y of [-3.2, -6.4, -9.6]) await page.evaluate(y => { const k = window.__world.walker(); k.setPose(-1.2, y + 1.52, -10.6, 270, -6); }, y).then(async () => { const r = await walkTo(page, [[-1.2, -11.5], [-2.98, -11.5], [-2.98, -4.7], [-1.2, -4.7], [-1.2, -10.4]]); ok(`down from the storey at ${y}`, r.length === 5 && r[4].d < 0.6 && Math.abs(r[4].feet - (y - 3.2)) < 0.05, JSON.stringify(r.map(q => [q.d, q.feet]))); });
+  const yard = await walkTo(page, [[-1.2, -11.7], [-3.2, -11.7], [-6.6, -11.7], [-6.7, -4.0], [-6.7, 3.0], [-6.3, 7.4], [-4.6, 10.2], [-1.6, 10.75], [0.4, 10.6], [4, 9.6], [8, 8.8], [16.4, 7.4], [18.7, 7.0], [23.2, 6.6], [23.4, -16]]);
   ok('out by the steps, across the yard past the water tank, down lane 32 and into Vạn Bảo', yard.length === 15 && yard[14].d < 0.6 && yard[14].feet < -13.2, JSON.stringify(yard.map(q => [q.to, q.d, q.feet])));
   /* nobody goes through the balustrade or the block's walls */
-  const wall = await page.evaluate(() => { const W = window.__world, k = W.walker(), out = []; for (const [x, z, h] of [[0.7, -5, 270], [0.7, -5, 90], [-2.6, -10.5, 270], [-2.2, -3.6, 180]]) { k.setPose(x, z === -3.6 ? 0.12 : 1.52, z, h, 0); window.dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyW', key: 'w', bubbles: true })); for (let i = 0; i < 90; i++) W.step(0.05); window.dispatchEvent(new KeyboardEvent('keyup', { code: 'KeyW', key: 'w', bubbles: true })); const q = k.at(); out.push([+q[0].toFixed(2), +q[2].toFixed(2), +k.feet.toFixed(2)]); } return out; });
-  ok('the balustrade, the flats\' wall, the hall\'s parapet and the landing\'s rail hold him', wall[0][0] > 0 && wall[1][0] < 1.6 && wall[2][0] > -3.4 && wall[3][1] < -3.0, JSON.stringify(wall));
+  const wall = await page.evaluate(() => { const W = window.__world, k = W.walker(), out = []; for (const [x, z, h] of [[0.7, -5, 270], [0.7, -5, 90], [-2.6, -11.6, 270], [-2.2, -3.6, 180]]) { k.setPose(x, z === -3.6 ? 0.12 : 1.52, z, h, 0); window.dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyW', key: 'w', bubbles: true })); for (let i = 0; i < 90; i++) W.step(0.05); window.dispatchEvent(new KeyboardEvent('keyup', { code: 'KeyW', key: 'w', bubbles: true })); const q = k.at(); out.push([+q[0].toFixed(2), +q[2].toFixed(2), +k.feet.toFixed(2)]); } return out; });
+  ok('the balustrade, the flats\' wall, the hall\'s parapet and the landing\'s rail hold him', wall[0][0] > 0 && wall[1][0] < 1.6 && wall[2][0] > -3.85 && wall[3][1] < -3.05, JSON.stringify(wall));
 
   /* 507's gate, walked at: he is inside; the flat borrows the world's own sets; walked at from inside, he is out again */
   await page.evaluate(() => { const W = window.__world; W.footTo(0.68, -3.2, 180, -4); });
@@ -111,7 +111,7 @@ const walkTo = (page, pts) => page.evaluate(async pts => {
 {
   const { page, logs } = await open({ width: 390, height: 844 }, true, { query: '?at=2010-06-09T21:00&to=van-bao-507&spot=cua-507' });
   const s = await page.evaluate(() => { const W = window.__world, f = W.foot(); W.step(0.03); W.renderOnce(); return { year: W.year(), f, hour: document.getElementById('h-toi').getAttribute('aria-pressed'), sw: document.documentElement.scrollWidth, iw: innerWidth, exposure: W.info().exposure }; });
-  ok('the address of the flat\'s front door in the evening of 2010: before 507, his back to it', s.year === 2010 && s.hour === 'true' && Math.abs(s.f.x - 0.7) < 0.05 && Math.abs(s.f.z + 1.5) < 0.05 && s.sw <= s.iw, JSON.stringify(s));
+  ok('the address of the flat\'s front door in the evening of 2010: before 507, his back to it', s.year === 2010 && s.hour === 'true' && Math.abs(s.f.x - 1.0) < 0.05 && Math.abs(s.f.z + 1.18) < 0.05 && s.sw <= s.iw, JSON.stringify(s));
   ok('no errors on the page (telephone)', logs.length === 0, logs.slice(0, 4).join(' | '));
   await page.context().close();
 }

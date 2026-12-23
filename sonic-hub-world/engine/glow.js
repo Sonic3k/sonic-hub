@@ -170,11 +170,11 @@ export function glow(base, name, o = {}) {
     if (!lights.has(id)) lights.set(id, built.then(() => Promise.all([picture(base + name + '-' + id + '.webp', { srgb: false, repeat: false, aniso: 1, flip: false }), open(base + name + '-' + id + '.glow').then(read)])).then(([page, v]) => { page.generateMipmaps = false; page.minFilter = THREE.LinearFilter; return { page, v, on: corners(v) }; }));
     return lights.get(id);
   }
-  let wait = Promise.resolve();
+  let wait = Promise.resolve(), scale = 1, share = 1;
   function setHour(id) {
     hour = id; if (shown === id) return Promise.resolve();
     wait = lightOf(id).then(({ page, v, on }) => {
-      if (dead || hour !== id) return; const h = v.head; U.tGlow.value = page; U.uGlow.value = h.scale / (2 ** RANGE - 1); for (const [n, z] of zones) z.uGlowRef.value = (h.refs && h.refs[n]) || h.ref; shown = id; eyes = h.eye || null; whites = h.white || null;
+      if (dead || hour !== id) return; const h = v.head; U.tGlow.value = page; scale = h.scale / (2 ** RANGE - 1); U.uGlow.value = scale * share; for (const [n, z] of zones) z.uGlowRef.value = (h.refs && h.refs[n]) || h.ref; shown = id; eyes = h.eye || null; whites = h.white || null;
       for (const m of meshes) { const q = m.userData.q, a = m.geometry.attributes.aVl; a.array.set(on.subarray(q.v0 * 3, (q.v0 + q.nv) * 3)); a.needsUpdate = true; }
       for (const m of mats) { const d = m.userData.glow; if (d.lamp) { const k = (h.lamps || {})[d.lamp] ?? 0; m.emissiveIntensity = k; } }
       if (!o.quiet) group.visible = true; if (o.onHour) o.onHour(id, h);
@@ -187,6 +187,8 @@ export function glow(base, name, o = {}) {
     /** the light of another hour, fetched ahead of its time */
     ahead: id => lightOf(id).catch(() => {}),
     tick(dt) { U.uTime.value += dt; },
+    /** how much of its own light it shows (1: all of it) */
+    dim(k) { share = k; U.uGlow.value = scale * share; },
     /** each zone's surroundings: the room as it is now, drawn from its middle (after an hour's light has come). hide: what should not be in the picture */
     mirror(renderer, scene, hide = []) {
       const pm = new THREE.PMREMGenerator(renderer), was = hide.map(x => x.visible), tone = renderer.toneMapping, sh = renderer.shadowMap.autoUpdate; hide.forEach(x => { x.visible = false; }); renderer.toneMapping = THREE.NoToneMapping;

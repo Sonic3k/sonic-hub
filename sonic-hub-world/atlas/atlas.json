@@ -189,8 +189,10 @@
       "spots": [
         { "id": "hanh-lang", "name": "hành lang tầng 5", "foot": [0.72, -6.6, 176], "car": null,
           "src": "places/ha-noi/walk.js: on the fifth floor's gallery, 6 m north of 507's gate, looking at it" },
-        { "id": "cua-507", "name": "trước cửa 507", "foot": [0.7, -1.5, 356], "car": null,
+        { "id": "cua-507", "name": "trước cửa 507", "foot": [1.0, -1.18, 356], "car": null,
           "src": "places/ha-noi/walk.js: 1.25 m north of 507's gate, his back to it, as he comes out" },
+        { "id": "cau-thang", "name": "chiếu nghỉ cầu thang", "foot": [-2.45, -3.6, 354], "car": null,
+          "src": "places/ha-noi/walk.js: the landing between the fifth floor and the fourth, by its rail, looking up the one flight and down the other" },
         { "id": "san", "name": "sân sau", "foot": [-6.6, -3.6, 58], "car": null,
           "src": "places/ha-noi/walk.js: the yard west of the block, looking at the stair and the galleries" },
         { "id": "dau-ngo", "name": "đầu ngõ 32", "foot": [25.7, 10.4, 284], "car": null,
@@ -203,7 +205,7 @@
           "src": "places/ha-noi/walk.js: on the street before the shops at the north wing's foot" }
       ],
       "inside": [
-        { "scene": "van-bao-507", "name": "Căn 507", "from": "2005", "to": "2013", "door": [0.65, 1.2, -0.27], "gate": [0.16, -0.72, 1.14, -0.3, 180, 0], "out": [0.7, -1.5, 356],
+        { "scene": "van-bao-507", "name": "Căn 507", "from": "2005", "to": "2013", "door": [0.99, 1.2, 0.05], "gate": [0.5, -0.4, 1.48, 0.02, 180, 0], "out": [1.0, -1.18, 356],
           "src": "places/van-bao-507/plan.js: the gate at the south end of the fifth floor's gallery; out: 1.25 m north of it" }
       ]
     },
