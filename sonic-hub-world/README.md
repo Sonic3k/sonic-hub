@@ -24,6 +24,7 @@ sonic-hub-world/
     anza-20606/          his flat, number 19 at 20606 Anza Ave, Torrance, 2019–2022 (also entered from the South Bay world)
     gardena-2112/        his room at 2112 W 157th St, Gardena, 30/3–29/12/2022: that room only (also entered from the South Bay world)
     seven-leaves-torrance/  the seating room of a tea café in Torrance, July 2020 and May 2021 (only its inside for now: reached by its own page)
+    manhattan-village/   the hall of a shopping mall in Manhattan Beach, the afternoon of 18/9/2022 (only its inside for now)
     sushi-sumo-gardena/  one seat at a conveyor sushi counter in Gardena, the evening of 16/4/2022: he looks round, the belt runs (only its inside; a seat: `still`)
   site/                  the list of places (index.html), favicon
   tools/                 photographs and checks, through headless Chrome
@@ -876,6 +877,13 @@ room ends where his pictures end: beyond `SEEN` (plan.js) there is a plain wall 
 `room.js`, the light of each picture in `LIGHT`. It has the hours his pictures have, afternoon and evening. In the atlas it is a
 place that is **only its inside** for now (`insideOnly`: no spot, no point `at`): the list and the panel lead to its own page. No picture shows the way in, so its own page opens on the whole
 room (`start: 'phong'`); come at a moment (`?at=`, as "Tới đó" does) he stands at `cua` (`arrive`), where he stood for his own first picture (half a metre back: chairs stand there in May 2021); `ra-ngoai` a guess on the plain wall. `EVIDENCE.md` lists pictures and guesses; the café's name is one of them.
+
+## manhattan-village: what it rests on
+
+Seven of his photographs of 18/9/2022, 15:36 to 15:38, all looking one way down one hall; five of them solved together (`plan.js`: beams, skylights, sides), the other two set in the result. The scale is
+the height of his eye, taken as 1.52 m. `hall.js` builds the shell, the shops' fronts and one function per kind of thing; `things.js` has the rows. No shop's name, sign, picture or article is drawn: a blank
+panel stands in its place, and `checks.mjs` holds it to that. The sun is that minute's, through the skylights; the shadow box walks along (`follow`). In the atlas it is only its inside, as the café is.
+`EVIDENCE.md` has the measures and the guesses (what is behind his first standpoint, the stretch seen only from afar, all that is behind glass).
 
 ## sushi-sumo-gardena: what it rests on
 
