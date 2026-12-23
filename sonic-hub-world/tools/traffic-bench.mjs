@@ -7,7 +7,7 @@
 import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
-import { makeTraffic, FAR, BACK } from '../engine/world/traffic.js';
+import { makeTraffic, FAR, BACK, NEAR2 } from '../engine/world/traffic.js';
 import { readRoute, setupDrive } from '../engine/world/drive.js';
 import { setYellows } from '../engine/world/signals.js';
 import { measure } from './traffic-measure.mjs';
@@ -15,10 +15,10 @@ import { measure } from './traffic-measure.mjs';
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'places');
 export function world(place = 'south-bay') {
   const dir = process.env.TRAFFIC_WORLD || path.join(ROOT, place, 'world'), index = JSON.parse(fs.readFileSync(path.join(dir, 'index.json'))), T = index.tile, have = new Set(index.tiles.map(t => t[0] + '_' + t[1])), held = new Map(); setYellows(index.yellow);
-  const tile = k => JSON.parse(fs.readFileSync(path.join(dir, 'tiles', k + '.json'))), roads = k => { if (!held.has(k)) { const t = tile(k); held.set(k, t.tr ? { i: t.i, j: t.j, tr: t.tr } : { i: t.i, j: t.j }); } return held.get(k); };   // (its lanes are kept, all else of a square is read when asked for: a whole world held is most of a gigabyte)
+  const tile = k => JSON.parse(fs.readFileSync(path.join(dir, 'tiles', k + '.json'))), roads = k => { if (!held.has(k)) { const t = tile(k); held.set(k, t.tr ? { i: t.i, j: t.j, tr: t.tr, tx: t.tx } : { i: t.i, j: t.j }); } return held.get(k); };   // (its lanes are kept, all else of a square is read when asked for: a whole world held is most of a gigabyte)
   return { dir, T, have, tile, roads, route: id => readRoute(JSON.parse(fs.readFileSync(path.join(dir, 'routes', id + '.json')))), routes: JSON.parse(fs.readFileSync(path.join(dir, 'routes.json'))),
     /** the squares round a point put into the traffic, those far off taken out, as the page holds them */
-    around(tr, x, z, keep = 2) { const ci = Math.floor(x / T), cj = Math.floor(z / T), came = new Set(); for (let i = -keep; i <= keep; i++) for (let j = -keep; j <= keep; j++) { const k = (ci + i) + '_' + (cj + j); if (have.has(k) && !tr.has(k) && roads(k).tr) { tr.addTile(k, ci + i, cj + j, roads(k).tr); came.add(k); } } for (const k of tr.keys()) { const [i, j] = k.split('_').map(Number); if (Math.abs(i - ci) > keep + 1 || Math.abs(j - cj) > keep + 1) tr.dropTile(k); } return came; } };
+    around(tr, x, z, keep = 2) { const ci = Math.floor(x / T), cj = Math.floor(z / T), came = new Set(); for (let i = -keep; i <= keep; i++) for (let j = -keep; j <= keep; j++) { const k = (ci + i) + '_' + (cj + j); if (have.has(k) && !tr.has(k) && roads(k).tr) { tr.addTile(k, ci + i, cj + j, roads(k).tr); tr.addLaps(k, roads(k).tx); came.add(k); } } for (const k of tr.keys()) { const [i, j] = k.split('_').map(Number); if (Math.abs(i - ci) > keep + 1 || Math.abs(j - cj) > keep + 1) tr.dropTile(k); } return came; } };
 }
 /** his car's way ahead, as the page gives it (engine/world/app.js hisWay) */
 export function hisWay(R, st) { const out = [], most = Math.min(120, 24 + st.v * 3 + st.v * st.v / 3); let i = 0, j = R.n - 1; while (i < j) { const m = (i + j) >> 1; if (R.s[m] < st.s) i = m + 1; else j = m; } for (let k = i; k < R.n; k++) { const d = R.s[k] - st.s; if (d > most) break; if (out.length && d - out[out.length - 1][3] < 1) continue; out.push([R.x[k] + Math.cos(R.hd[k]) * 1.3875, R.z[k] + Math.sin(R.hd[k]) * 1.3875, R.hd[k], d]); } return out; }
@@ -56,6 +56,19 @@ export function lines(W) {
   const o = {}, test = (q, id) => { for (let s = 0; s <= q.len; s += 1) { tr.at(q, s, o); if (o.y > 0.4 || o.y < -0.4) continue; out.points++; for (const e of [-0.85, 0, 0.85]) { const x = o.x - Math.sin(o.a) * e, z = o.z + Math.cos(o.a) * e; for (const [what, P] of G.get(Math.floor(x / C) * 100003 + Math.floor(z / C)) || []) if (inP(P, x, z)) { const L = out[what]; if (!L.length || L[L.length - 1][3] !== id) L.push([+x.toFixed(1), +z.toFixed(1), q.lane ? 'lane' : 'turn ' + q.turn, id, 1, q.cls ?? q.from.cls, s]); else { L[L.length - 1][4]++; L[L.length - 1][6] = s; } } } } };
   for (const l of tr.lanes.values()) { out.lanes++; out.km += l.len / 1000; test(l, l.id); const js = tr.joins(l); if (!js.length) out.dead.push([l.id, +l.P[2 * l.n - 2].toFixed(1), +l.P[2 * l.n - 1].toFixed(1), l.cls]); for (const j of js) { out.joins++; test(j, l.id + '>' + j.to.id); } }
   out.km = Math.round(out.km); return out;
+}
+
+/** every two pieces (a lane, a way from one into the next) that lie on one another and that the page does not find by itself — two ways of one
+    crossing, two off one lane, a piece and the next —: { square: [[lane, into or 0, from, to (dm along it), lane, into or 0, from, to, the one way?], …] } */
+export function laps(W) {
+  const tr = makeTraffic({ tile: W.T }), P = [], G = new Map(), o = {}, C = 2.5, D = Math.sqrt(NEAR2), H = new Map(), out = {}; for (const k of W.have) { const t = W.roads(k); if (t.tr) tr.addTile(k, t.i, t.j, t.tr); }
+  for (const l of tr.lanes.values()) { P.push(l); for (const q of tr.joins(l)) P.push(q); }
+  P.forEach((q, n) => { for (let s = 0; s <= q.len; s += 1) { tr.at(q, s, o); const k = Math.floor(o.x / C) * 100003 + Math.floor(o.z / C); if (!G.has(k)) G.set(k, []); G.get(k).push([n, o.x, o.z, o.y, o.a, s]); } });
+  const linked = (a, b) => (a.lane !== b.lane ? (a.lane ? b.from === a || b.to === a : a.from === b || a.to === b) : a.lane ? tr.joins(a).some(q => q.to === b) || tr.joins(b).some(q => q.to === a) : a.from === b.from || (a.J && a.J === b.J) || a.to === b.from || b.to === a.from);
+  for (const [k, A] of G) for (const dk of [0, 1, 100002, 100003, 100004]) { const B = G.get(k + dk); if (!B) continue; for (const a of A) for (const b of B) { if (a[0] === b[0] || (!dk && a[0] > b[0])) continue; const d = Math.hypot(a[1] - b[1], a[2] - b[2]); if (d > D || Math.abs(a[3] - b[3]) > 2.5 || linked(P[a[0]], P[b[0]])) continue;
+    const [p, q] = a[0] < b[0] ? [a, b] : [b, a], id = p[0] * 1e6 + q[0]; let e = H.get(id); if (!e) H.set(id, e = [p[0], q[0], 1e9, -1e9, 1e9, -1e9, 0, 0]); e[2] = Math.min(e[2], p[5]); e[3] = Math.max(e[3], p[5]); e[4] = Math.min(e[4], q[5]); e[5] = Math.max(e[5], q[5]); e[6]++; if (Math.cos(p[4] - q[4]) > 0.8) e[7]++; } }
+  for (const [a, b, a0, a1, b0, b1, n, one] of H.values()) { const A = P[a], B = P[b], f = A.lane ? A : A.from; (out[f.key] || (out[f.key] = [])).push([f.id, A.lane ? 0 : A.to.id, Math.round(a0 * 10) - 5, Math.round(a1 * 10) + 5, B.lane ? B.id : B.from.id, B.lane ? 0 : B.to.id, Math.round(b0 * 10) - 5, Math.round(b1 * 10) + 5, one > n / 2 ? 1 : 0]); }
+  return out;
 }
 
 /** the lanes that lie on one of his drives' lines the other way (his line cuts over a turning lane on its way across): [[id, metres, x, z, route], …], those of `least` metres or more */

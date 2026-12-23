@@ -5,7 +5,7 @@
 import fs from 'fs';
 import path from 'path';
 const dir = path.resolve(process.argv[2]); process.env.TRAFFIC_WORLD = dir;
-const { world, lines, against } = await import('./traffic-bench.mjs');
+const { world, lines, against, laps } = await import('./traffic-bench.mjs');
 const W = world(), R = new Map(), said = {}; let ix = JSON.parse(fs.readFileSync(path.join(dir, 'index.json')));
 for (const k of W.have) { const t = W.tile(k); for (const r of t.tr || []) R.set(r[0], { r, k }); }
 const next = r => { const o = []; for (let q = 0; q < r[9]; q++) o.push([r[10 + 2 * q], r[11 + 2 * q]]); return o; }, setNext = (e, n) => { e.r = [...e.r.slice(0, 9), n.length, ...n.flat(), ...e.r.slice(10 + 2 * e.r[9])]; };
@@ -32,4 +32,6 @@ for (let more = true; more;) { more = false; const into = new Set(); for (const 
 let kept = 0, was = 0; const by = new Map(); for (const [id, e] of R) { setNext(e, next(e.r).filter(n => R.has(n[0]))); if (!by.has(e.k)) by.set(e.k, []); by.get(e.k).push(e.r); kept++; }
 for (const q of ix.tiles) { const k = q[0] + '_' + q[1], t = W.tile(k); was += (t.tr || []).length; const rows = by.get(k); if (rows) t.tr = rows.sort((a, b) => a[0] - b[0]); else delete t.tr; const h = ['v', 'i', 'j', 'g'], body = JSON.stringify(Object.fromEntries([...h, ...Object.keys(t).filter(c => !h.includes(c)).sort()].map(c => [c, t[c]]))), f = path.join(dir, 'tiles', k + '.json'); if (body !== fs.readFileSync(f, 'utf8')) fs.writeFileSync(f, body); q[2] = Buffer.byteLength(body); }
 let text = fs.readFileSync(path.join(dir, 'index.json'), 'utf8'); for (const q of ix.tiles) text = text.replace(new RegExp(`\\[${q[0]},${q[1]},\\d+,${q[3]}\\]`), JSON.stringify(q)); fs.writeFileSync(path.join(dir, 'index.json'), text);   // (the sizes alone: the rest as the bake wrote it)
+// and what is left that lies on one another, for the page to keep two cars off it at once (traffic.js: laps)
+{ const W2 = world(), X = laps(W2); let n = 0, text = fs.readFileSync(path.join(dir, 'index.json'), 'utf8'); for (const q of ix.tiles) { const k = q[0] + '_' + q[1], t = W2.tile(k), f = path.join(dir, 'tiles', k + '.json'), was = JSON.stringify(t); delete t.tx; if (X[k]) { t.tx = X[k]; n += X[k].length; } const h = ['v', 'i', 'j', 'g'], body = JSON.stringify(Object.fromEntries([...h, ...Object.keys(t).filter(c => !h.includes(c)).sort()].map(c => [c, t[c]]))); if (body !== was) fs.writeFileSync(f, body); const size = Buffer.byteLength(body); text = text.replace(new RegExp(`\\[${q[0]},${q[1]},\\d+,${q[3]}\\]`), JSON.stringify([q[0], q[1], size, q[3]])); } fs.writeFileSync(path.join(dir, 'index.json'), text); said['pairs that lie on one another'] = n; }
 console.log(`the other cars' lanes: ${was} → ${kept}`, JSON.stringify(said));

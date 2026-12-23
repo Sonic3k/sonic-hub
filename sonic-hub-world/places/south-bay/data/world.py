@@ -58,6 +58,7 @@ TILE (lengths in decimetres, local to the tile's north-west corner; angles in de
                                     3 a crosswalk's bars 4 yellow, broken 12 in 48 5 white, broken 7 ft in 24
                                     6 yellow, broken 7 in 24
   tr [[…]]                          the lanes the other cars drive, from crossing to crossing (traffic.py's head has the row)
+  tx [[…]]                          which of them lie on one another (tools/traffic-bench.mjs laps)
   y  [[kind, x_cm, z_cm, degrees]]  painted figures, read by traffic travelling that way: 0 left arrow 1 through
                                     2 right 3 left + through 4 through + right 5 the word STOP 6 left + right
                                     8 the yellow pad at a corner

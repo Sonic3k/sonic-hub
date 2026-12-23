@@ -418,7 +418,7 @@ if __name__ == '__main__':
     roads, S = whole(pickle.load(open(sys.argv[1], 'rb'))); st = collections.Counter(); L = lanes(roads, S, HT.height, st); R = rows(L); n = b = 0; world = sys.argv[2]
     ix = json.load(open(os.path.join(world, 'index.json'))) if os.path.exists(os.path.join(world, 'index.json')) else None; size = {}
     for f in sorted(glob.glob(os.path.join(world, 'tiles', '*.json'))):
-        old = open(f).read(); t = json.loads(old); t.pop('tr', None); r = R.get((t['i'], t['j']))
+        old = open(f).read(); t = json.loads(old); t.pop('tr', None); t.pop('tx', None); r = R.get((t['i'], t['j']))
         if r: t['tr'] = r; n += len(r); b += len(json.dumps(r, separators=(',', ':')))
         head = ('v', 'i', 'j', 'g'); body = json.dumps({**{k: t[k] for k in head}, **{k: t[k] for k in sorted(t) if k not in head}}, separators=(',', ':')); size[(t['i'], t['j'])] = len(body)      # (byte for byte as world.py writes it)
         if body != old: open(f, 'w').write(body)

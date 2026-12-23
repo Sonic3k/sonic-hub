@@ -134,7 +134,7 @@ async function start(world) {
     return out;
   }
   function others(dt) {
-    if (clock - T_.look > 0.4 || T_.look > clock) { T_.look = clock; const now = new Set(); T_.came = new Set(); for (const [key, i, j, tr] of tiles.lanes()) { now.add(key); if (!traffic.has(key)) { traffic.addTile(key, i, j, tr); T_.came.add(key); } } for (const key of traffic.keys()) if (!now.has(key)) traffic.dropTile(key); } else T_.came = null;
+    if (clock - T_.look > 0.4 || T_.look > clock) { T_.look = clock; const now = new Set(); T_.came = new Set(); for (const [key, i, j, tr, tx] of tiles.lanes()) { now.add(key); if (!traffic.has(key)) { traffic.addTile(key, i, j, tr); traffic.addLaps(key, tx); T_.came.add(key); } } for (const key of traffic.keys()) if (!now.has(key)) traffic.dropTile(key); } else T_.came = null;
     const jumped = !T_.eye || Math.hypot(eyeWorld.x - T_.eye[0], eyeWorld.z - T_.eye[1]) > 60; T_.eye = [eyeWorld.x, eyeWorld.z]; if (jumped) T_.fresh = clock;
     const cam = walker.mode === 'foot' ? walker.cam : camera, half = Math.atan(Math.tan(cam.fov * Math.PI / 360) * cam.aspect) + 0.2, dl = Math.hypot(dirWorld.x, dirWorld.z) || 1, him = [], way = walker.mode ? [] : hisWay();
     if (!walker.mode) him.push({ x: st.x, z: st.z, y: st.y, a: st.heading, v: st.v, half: 2.42, wide: 1.83, ahead: way.filter(p => p[3] > 2 && p[3] < Math.min(st.v * 5 + 6, (st.room ?? 1e9) + 1)).map(p => [p[0], p[1], Math.max(0, p[3] - 2.42) / Math.max(1.5, st.v)]) });

@@ -383,7 +383,7 @@ export function setupTiles(scene, o) {
     // (round 9, sides; A3) in the squares near the eye each parked car its own shape (four instanced meshes); within CARS_NEAR of it the whole car, from the pool the moving ones share (refreshCars); beyond, the one plain shape above
     t.carsNear = [0, 1, 2, 3].map(kind => { const ks = []; for (let k = 0; k < nc; k++) if (carKindAt(cr[4 * k], cr[4 * k + 1]) === kind) ks.push(k);
       const m = inst(G.carMid[kind], M.car, ks.length, q => carAt(ks[q]), true); if (m) { m.userData.ks = ks; m.userData.kind = kind; ks.forEach((k, q) => m.setColorAt(q, CAR_TINT[cr[4 * k + 3] % CAR_TINT.length])); m.name = 'parked cars near'; m.visible = false; } return m; }).filter(Boolean);
-    if (nc) { t.carData = cr; t.carAt = carAt; carsAt.x = 1e9; } t.tr = d.tr || null;
+    if (nc) { t.carData = cr; t.carAt = carAt; carsAt.x = 1e9; } t.tr = d.tr || null; t.tx = d.tx || null;
     const sp = d.stops, ns = sp.length / 4;
     const stops = inst(G.stop, M.stop, ns, k => { dummy.position.set(sp[4 * k], sp[4 * k + 1], sp[4 * k + 2]); dummy.scale.set(1, 1, 1); dummy.rotation.set(0, Math.PI / 2 - sp[4 * k + 3], 0); }, false);
     if (stops) stops.name = 'stop signs';
@@ -486,7 +486,7 @@ export function setupTiles(scene, o) {
     stats: () => ({ ...st, msAvg: st.built ? +(st.msSum / st.built).toFixed(1) : 0, waiting: ready.length, held: tiles.size, mb: +(st.bytes / 1048576).toFixed(1), worker: !!worker, signFaces: FACES.size, signFaceMB: +(faceBytes / 1048576).toFixed(2) }),
     materials: M, root, solids, treeShape: unitOf, fleet,
     /** (A3) the lanes of the squares held: [[key, i, j, tr], …] (traffic.js) */
-    lanes: () => { const out = []; for (const [key, t] of tiles) if (t.state === 'live' && t.tr) out.push([key, t.i, t.j, t.tr]); return out; },
+    lanes: () => { const out = []; for (const [key, t] of tiles) if (t.state === 'live' && t.tr) out.push([key, t.i, t.j, t.tr, t.tx]); return out; },
     /** (A1e) of the squares held: the gates drawn shut over a drive [{ x0, z0, x1, z1, kind }], and where a fence was cut at a way's edge [{ x, z, m, kind }] */
     gates: () => { const out = []; for (const t of tiles.values()) for (let k = 0, g = t.gates || []; k < g.length; k += 5) out.push({ x0: t.i * T + g[k], z0: t.j * T + g[k + 1], x1: t.i * T + g[k + 2], z1: t.j * T + g[k + 3], kind: g[k + 4] }); return out; },
     cuts: () => { const out = []; for (const t of tiles.values()) for (let k = 0, g = t.cuts || []; k < g.length; k += 4) out.push({ x: t.i * T + g[k], z: t.j * T + g[k + 1], m: g[k + 2], kind: g[k + 3] }); return out; },
