@@ -1206,6 +1206,15 @@ if (process.env.PART === 'foot') {     // (PART=foot with ROUTES=none: the telep
       }
       ok('no two of his ways run against each other in one lane: passing in opposite directions the cars\' middles are 2 m apart or more', met > 1000 && least[0] >= 2, `${met} meetings; the least ${least[0].toFixed(2)} m (${least[1]})`);
     }
+    { // (B2) A BUILDING OF THE HOTEL PLACE'S BOX IS DRAWN ONCE: that place builds its own as plain blocks, but one with a row of what was SEEN is the tiles', and
+      // the place leaves out the ids the bake lists (streets.js HELD). So: each id listed has its outline in the tiles, no other of that place's buildings has, and each listed one has a row
+      const OSM = await import('../esa-el-segundo-2015/osm.js'), HELD = (await import('../esa-el-segundo-2015/streets.js')).HELD || [], ROWS = JSON.parse(fs.readFileSync(new URL('./data/frontage_seen.json', import.meta.url))).buildings;
+      const mids = []; for (const f of fs.readdirSync(new URL('./world/tiles/', import.meta.url))) { const [ti, tj] = f.replace('.json', '').split('_').map(Number); if (ti < -1 || ti > 1 || tj < -1 || tj > 0) continue;
+        for (const b of JSON.parse(fs.readFileSync(new URL('./world/tiles/' + f, import.meta.url))).b || []) { let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9; for (let i = 2; i + 1 < b.length; i += 2) { const x = ti * 500 + b[i] / 10, z = tj * 500 + b[i + 1] / 10; x0 = Math.min(x0, x); x1 = Math.max(x1, x); z0 = Math.min(z0, z); z1 = Math.max(z1, z); } mids.push([x0, x1, z0, z1]); } }
+      const inTiles = o => { const X = o.filter((v, i) => !(i % 2)), Z = o.filter((v, i) => i % 2), q = [Math.min(...X), Math.max(...X), Math.min(...Z), Math.max(...Z)]; return mids.some(m => m.every((v, i) => Math.abs(v - q[i]) < 0.8)); };
+      const twice = OSM.BUILDINGS.filter(([id, , , , o]) => !HELD.includes(id) && inTiles(o)).map(b => b[0]), gone = OSM.BUILDINGS.filter(([id, , , , o]) => HELD.includes(id) && !inTiles(o)).map(b => b[0]), bare = HELD.filter(id => !ROWS[id]);
+      ok('the hotel place\'s streets: a building SEEN from the street is drawn once, by the tiles, from its row; the others once, by that place', HELD.length >= 10 && !twice.length && !gone.length && !bare.length, `${HELD.length} of ${OSM.BUILDINGS.length} the tiles'; twice: ${twice.join(', ') || 'none'}; in neither: ${gone.join(', ') || 'none'}; without a row: ${bare.join(', ') || 'none'}`);
+    }
     { // (B0c) THE CENSUS (tools/census.mjs): what the committed world holds, counted from its tiles, against the last accepted world's (data/census-base.json):
       // whatever fell has its cause and its source written (data/census-falls.json), down to the figure it fell to — or this fails. So nothing he had is lost without a word
       const CN = await import('../../tools/census.mjs'), now = CN.census(decodeURIComponent(new URL('./world', import.meta.url).pathname)), kept = CN.read(CN.FILES.census), base = CN.read(CN.FILES.base), notes = CN.read(CN.FILES.falls).falls;

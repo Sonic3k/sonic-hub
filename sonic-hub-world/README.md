@@ -254,6 +254,12 @@ load, and what a frame may cost is checked.
   A turn bay the map cuts into several ways is one bay: the car takes it from where it begins. A middle
   lane both directions turn from is no bay, and a bay ends at its own crossing. No two routes run against each other in one lane
   (`checks.mjs`: 2 m between the cars' middles or more).
+- **A roadside as it was SEEN** (`frontage_seen.json`, B2). Each building, lot, tree, pole, fence and small thing is a row with its
+  source; what nobody saw stays what the map says. A building in the hotel place's box that has a row is built by the tiles, and
+  that place leaves it out (`streets.js` HELD, read by its town.js), in the world and on the 2015 page alike. A building with a row
+  has its detail however far its middle lies from a route. Where a `closes` row says what closes a front, the stretch's guessed
+  wall gives way. Makes added: `parapet band`, `flat wall` (brick, block, tilt-up: no ribs), `window row`. `layers`: what stood
+  there at one time and not at another, written down and not built.
 - **The census: nothing is lost without a word.** The bake counts what it laid (metres of line and kerb, m² of walk and
   planted ground, trees, lamps, lot fronts…) per tile, per named street in it, and per 50 m in the walk zone:
   `data/census.json`. `node tools/census.mjs falls` sets it against the last accepted world's (`census-base.json`) and names

@@ -2,7 +2,62 @@
  "note": "Why something in the committed world is less than in the last accepted one (census-base.json), a row each: grain, place and kind as tools/census.mjs falls prints them, the two figures, the cause, its source (`read:` the map, `seen:` the notes, `rule:` a change of ours). A fall with no row here fails places/south-bay/checks.mjs, and so does one that fell further than its row says. Emptied by `node tools/census.mjs accept` once a world is accepted.",
  "base": "main ac7a21a3 (the world of 23/12/2026, B1)",
  "not_seen": [
-  "NOT SEEN (22/12/2026): Imperial Highway's south side west of Sepulveda Blvd, x -701…-204: the general rule lays a walk there (the map gives its ways no `sidewalk` tag), about 1,280 m2 of walk, 22 palms and 6 lamps more than the world of 19/12/2026 had; nobody has looked at the street. The next look settles it: if there is no walk, the rows of road_class.json say so."
+  "NOT SEEN (22/12/2026): Imperial Highway's south side west of Sepulveda Blvd, x -701…-204: the general rule lays a walk there (the map gives its ways no `sidewalk` tag), about 1,280 m2 of walk, 22 palms and 6 lamps more than the world of 19/12/2026 had; one look since (23:35 the same day, a capture of 9/2025 at x -265): a red kerb, a PAVED PATH and fan palms on a bare bank ARE there, four or five palms in two views; the counts are still not counted."
  ],
- "falls": []
+ "falls": [
+  {
+   "grain": "tile",
+   "at": "0_-1",
+   "kind": "trees",
+   "was": 89,
+   "now": 54,
+   "cause": "the street's own trees on Lairport St and on Mariposa Ave's north side taken out: none stand there; the trees SEEN have rows of their own",
+   "source": "seen: street 7/2015 (SEEN-ES C1–C3, M1, M2, M4)"
+  },
+  {
+   "grain": "tile",
+   "at": "0_-1",
+   "kind": "palms",
+   "was": 55,
+   "now": 40,
+   "cause": "the same: the street rule's palms on Lairport St and Mariposa Ave taken out, the fan palms SEEN on Lairport's west side in rows",
+   "source": "seen: street 7/2015 (SEEN-ES C2, C3)"
+  },
+  {
+   "grain": "tile",
+   "at": "1_-1",
+   "kind": "palms",
+   "was": 100,
+   "now": 45,
+   "cause": "E Maple Ave east of Nash is lined with young broadleaf trees and N Nash St's west side has none: the street rule's palms there gave way; six date palms stand on Nash's east walk",
+   "source": "seen: street 7/2015, 11/2015, 1/2015 (SEEN-ES P2, P3, P6, MN, NS1)"
+  },
+  {
+   "grain": "tile",
+   "at": "1_-2",
+   "kind": "palms",
+   "was": 55,
+   "now": 30,
+   "cause": "N Nash St north of Maple: young broadleaf and drooping-leaved trees on the west side, no palms along the car park and the structure",
+   "source": "seen: street 7/2015 (SEEN-ES N1–N3)"
+  },
+  {
+   "grain": "street",
+   "at": "14_7 · West 157th Street",
+   "kind": "kerb, m",
+   "was": 892,
+   "now": 612,
+   "cause": "nothing is gone: beside a grass strip the kerb's edge is the strip's, and the census counts it there (292 m2 of strip new)",
+   "source": "rule: tools/census.mjs, a strip's kerb"
+  },
+  {
+   "grain": "street",
+   "at": "14_7 · West 157th Street",
+   "kind": "walk, m2",
+   "was": 1489,
+   "now": 1220,
+   "cause": "the walk by his home is 1.5 m wide behind a 1.5 m strip, where the rule laid 1.8 m at the kerb",
+   "source": "seen: street 1/2022 (SEEN-G157 G0)"
+  }
+ ]
 }
