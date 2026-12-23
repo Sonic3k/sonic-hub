@@ -5,7 +5,7 @@ import { X, Z } from './plan.js';
 const s = (id, taken, [E, N, y, h, p, r = 0], mm, from, shows, o = {}) => ({ id, taken, phase: taken.slice(0, 10), pose: [+X(E).toFixed(2), y, +Z(N).toFixed(2), h, p, r], mm, year: +taken.slice(0, 4), hour: 'ngay', from, shows, ...o });
 const A = '2015-08-29T10:43', B = '2022-01-30T', up = { up: true };
 export const STANDPOINTS = [
-  s('IMG_0819', A, [107.7, -4.0, 1.5, 49.8, 4.3], 79.9, 'solve', 'the west lion, the street behind it', { hub: 14 }),
+  s('IMG_0819', A, [107.7, -4.9, 1.5, 49.8, 4.3], 79.9, 'solve', 'the west lion, the street behind it', { hub: 14 }),
   s('IMG_0820', A, [107.6, -0.3, 1.5, 91.9, 7.2, -0.4], 51, 'solve', 'the entry, the hedge, the tall board', { hub: 14 }),
   s('IMG_0821', A, [106.4, -4.0, 1.5, 192.9, 8, 0.2], 25, 'solve', 'the front and the gate over the parked cars', { hub: 14 }),
   s('IMG_8937', B + '13:57', [110.5, -1.5, 1.62, 18.6, -13.3], 26, 'solve', 'trees in pots at the corner of the north tent, the lion', up),

@@ -4,7 +4,7 @@ const t = (id, kind, seen, src, o) => ({ id, kind, seen, src, ...o }), M = '2022
 export const THINGS = [
   t('lion-w', 'lion', 'IMG_0819, 8937', 'map', { at: [117.1, 5.5] }), t('lion-e', 'lion', 'IMG_0820', 'map', { at: [133, 6.2] }),
   t('board', 'board', 'IMG_0820, 8963, 8964', 'solve', { at: [139.4, -3.7] }), t('pole-e', 'pole', 'IMG_0820', 'ray', { at: [140.6, -8.4] }),
-  t('lamp-1', 'lamp', 'IMG_0821', 'solve', { at: [103.7, -9.5] }), t('lamp-2', 'lamp', 'IMG_0821, 8951', 'ray', { at: [103.2, -29.2] }), t('lamp-3', 'lamp', 'IMG_8941', 'eye', { at: [89, -9.5], guess: 'where along the row' }),
+  t('lamp-1', 'lamp', 'IMG_0821', 'solve', { at: [103.7, -9.5] }), t('lamp-2', 'lamp', 'IMG_0821, 8951', 'ray', { at: [103.9, -29.2] }), t('lamp-3', 'lamp', 'IMG_8941', 'eye', { at: [89, -9.5], guess: 'where along the row' }),
   t('topiary-1', 'topiary', 'IMG_0821', 'solve', { at: [101.6, -9.5] }), t('topiary-2', 'topiary', 'IMG_0821', 'ray', { at: [110.8, -29.4] }), t('topiary-3', 'topiary', 'IMG_0821', 'air', { at: [97, -9.5], guess: 'its shape' }),
   t('signals', 'signals', 'IMG_0819, 8937, 8963', 'ray', { at: [136.8, 12.2] }),
   // 29/8/2015
