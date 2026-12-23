@@ -518,7 +518,7 @@ def shift_at(r, d):
     return xs['c'] + m_at(r, d) + (_interp(xs['ds'], xs['aux'], d) if xs.get('aux') else 0.0) + sum(D * (ez(d / Lt) if Lt > 0 else ez((Lr - d) / -Lt)) for D, Lt in xs.get('ease', ()) if Lt)
 
 
-def lane_in(r, d):
+def lane_in(r, d, ends=(0, 1)):
     """(left, right): how far its lanes' edges are drawn in at d along r, metres — a lane added or dropped where r runs on
     end to end from / into a narrower way tapers at 1 : RATIO on its own side (HDM 504.2(3)); with a third way at the
     node only the edge that runs on. THE one description of the lane taper: world.py structure() draws the lanes' edges
@@ -526,7 +526,7 @@ def lane_in(r, d):
     xs = r.get('xs')
     if not xs: return 0.0, 0.0
     Lr = r['cl'][-1]; t = xs['tw'] / 2; out = [0.0, 0.0]
-    for e in (0, 1):
+    for e in ends:
         for qid, keep, third in JIDX.get((r['id'], e), ()):
             q = BY_ID.get(qid)
             if q is None or not q.get('xs'): continue
@@ -590,7 +590,9 @@ def usable(r, d):
     there (a lane dropped), or that begins where it runs on from one (a lane added), tapers at 1 : RATIO on its side
     (world.py DECK_TAPER) and is no lane within its taper"""
     xs = r['xs']; s = shift_at(r, d); n = r['lanes']; dl = dr = 0; Lr = r['cl'][-1]
-    if xs.get('centred'): return s - xs['tw'] / 2 + 0.5 * L, s + xs['tw'] / 2 - 0.5 * L   # (a ramp, centred: every lane, as before)
+    if xs.get('centred'):                                                          # (a ramp, centred: every lane — but B1: no nearer its edge than half a lane from where the edge IS DRAWN where a lane opens: it is not yet where it will be. Where one closes the car is in the lane that goes on)
+        il, ir = lane_in(r, d, (0,)); lo, hi = s - xs['tw'] / 2 + 0.5 * L + il, s + xs['tw'] / 2 - 0.5 * L - ir
+        return (lo, hi) if lo <= hi else ((lo + hi) / 2,) * 2
     for e, far in ((0, d), (1, Lr - d)):
         if (r['id'], e) in NOTAPER: continue
         for qid, keep, third in JIDX.get((r['id'], e), ()):
