@@ -232,6 +232,10 @@ window.__world = { ready: true, pause() {} };
   const g = await goSheet(page);
   ok('Đi đâu: the button opens a sheet with the stretches of its days, Ra vùng and Nơi chốn; one picked there is the page\'s; it closes', !!g && g.button && g.on && g.fits && g.years.length >= 1 && JSON.stringify(g.links.map(l => l.text)) === JSON.stringify(['Ra vùng', 'Nơi chốn']) && (!g.picked || g.picked[0] === g.picked[1]) && g.shut,
     g ? `${g.years.join(', ')}; ${g.links.map(l => l.text + (l.href ? ' → ' + l.href : ' (' + l.note + ')')).join(' · ')}` : 'no button');
+  const { noteContrast } = await import('../../tools/gosheet.mjs'), { ERAS } = await import('../../engine/eras.js');
+  await page.goto(`http://world.test/places/${PLACE}.html`); await page.waitForFunction(() => window.__world && window.__world.ready, null, { timeout: 120000 }); await page.evaluate(() => { const s = document.createElement('style'); s.textContent = '* { transition: none !important; }'; document.head.append(s); });
+  const N = await noteContrast(page, ERAS.map(e => e.key)), low = Object.values(N.notes.reduce((o, n) => { if (!o[n.era] || n.ratio < o[n.era].ratio) o[n.era] = n; return o; }, {}));
+  ok('Đi đâu: every note on the sheet can be read, the one on the main link too, in the colours of every era (4.5 : 1 at least; served, as he gets it)', N.linked && low.length === ERAS.length && N.notes.some(n => /South Bay/.test(n.text)) && low.every(n => n.ratio >= 4.5), low.map(n => `${n.era} ${n.ratio}`).join(' · '));
   ok('Đi đâu: no errors', logs.length === 0, logs.slice(0, 3).join(' | '));
   await page.context().close();
 }
