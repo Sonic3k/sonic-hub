@@ -208,6 +208,22 @@ const FEEL = JSON.parse(AT_FS.readFileSync(new URL('../../tools/route-feel.json'
   else ok(`${id}: the route keeps to the ground, and so does the car`, kerb.decks === 0, `${kerb.decks} points above the ground`);
   }
 
+  { // (B1) a deck cut at a tile's edge is one deck: over I-405 north of El Segundo Blvd (tiles 4_0 and 4_-1, the seam from (2431.2, 2.7) across) rays 0.02 mm apart, 0.6 mm either way,
+    // at seven places across the road — none falls between the two (before: a crack of 0.04–0.17 mm; the wheel's ray at 9044 m of gardena-2112-att fell through it)
+    const seam = await page.evaluate(async () => {
+      const W = window.__world, T = await import('https://cdnjs.cloudflare.com/ajax/libs/three.js/0.170.0/three.module.min.js'), ray = new T.Raycaster(), down = new T.Vector3(0, -1, 0);
+      const near = W.routes().map(r => r.id).find(id => id === 'gardena-2112-att') || 'att-hueoi'; W.route(near); const st = W.drive().state;
+      for (const s of [9000, 9044]) { W.at(s); for (let w = 0; w < 200 && !W.settled(1); w++) await new Promise(f => setTimeout(f, 50)); W.step(1e-6); }
+      const fx = 0.196116, fz = -0.980581, y = st.y + 1.5, P = (u, v) => [2431.2 + fx * u - fz * v, 2.7 + fz * u + fx * v], decks = new Set();
+      const hit = (u, v, o, deep) => { const [x, z] = P(u, v); ray.set(new T.Vector3(x, y, z), down); ray.far = 1.7; return ray.intersectObjects(o, deep).filter(h => h.object.name === 'conc'); };
+      // (both tiles in place first: the ground streams as the car comes by)
+      for (let w = 0; w < 40 && decks.size < 2; w++) { W.at([9030, 9060, 9044][w % 3]); W.step(1e-6); await new Promise(f => setTimeout(f, 500)); W.step(1e-6); decks.clear(); const tiles = W.scene().children.filter(c => c.name === 'tiles'); for (const u of [-.5, .5]) for (const h of hit(u, 9, tiles, true)) decks.add(h.object); }
+      const O = [...decks]; let n = 0, miss = 0; for (const v of [2, 4, 6, 8, 9.17, 11, 13]) for (let k = -30; k <= 30; k++) { n++; if (!hit(k * 2e-5, v, O, false).length) miss++; }
+      return { n, miss, decks: O.length };
+    });
+    ok("a freeway's deck cut at a tile's edge is one deck: no ray falls between its two halves", seam.decks === 2 && seam.n > 400 && seam.miss === 0, `${seam.n} rays across the seam, ${seam.miss} through it; ${seam.decks} tiles' decks`);
+  }
+
   /* home: at the end of a route home the page fades, the car stands parked (none is driven: he asked for that,
      27/11/2026), he stands by it looking at it; a tap on it and he is back at the wheel. Behind the building, at
      Spencer St by Earl St, at Emerald St by the park — the same three for either way home. */
@@ -925,6 +941,25 @@ for (const [name, vp] of [['upright', { width: 390, height: 743 }], ['on its sid
     ok('at the wheel no walk zone\'s ground is fetched, only the list of them', net.length === 1 && net[0] === 'zones.json' && logs.length === 0, net.join(', ')); await page.context().close(); }
 }
 
+{
+  /* his two rooms behind their doors (C8): the world's day says how each stands, in every state its rows give; the panel has their stretches */
+  for (const id of ['anza-20606', 'gardena-2112']) {
+    const TH = await import(`../${id}/things.js`), M = (await import(`../${id}/meta.js`)).default, { phaseAt } = await import('../../engine/dates.js'), T = TH.THINGS, first = id === 'anza-20606' ? '2019-10-01' : '2022-03-31', states = [first, ...new Set(TH.CHANGES.map(c => c.slice(0, 10)))].filter(d => d <= M.phases[M.phases.length - 1].to);
+    const { page, logs } = await open({ width: 390, height: 844 }, true, { query: '?at=2021-06-10T08:00' }); await page.evaluate(() => { document.getElementById('go').click(); window.__world.pause(true); });
+    const got = await page.evaluate(async ([id, days]) => {
+      const W = window.__world, out = [], names = () => { const a = []; W.walker().scene().traverse(o => { if (o.name && /^(room |piano )/.test(o.name) && o.visible) a.push(o.name.replace(/^(room|piano) /, '')); }); return [...new Set(a)].sort().join(); };
+      await W.goTo(id, { when: days[0] }); await W.enter(id, true); let solids = null;
+      for (const d of days) { W.setWhen(d); for (let k = 0; k < 300 && (!W.inside() || document.getElementById('fade').classList.contains('on')); k++) await new Promise(f => setTimeout(f, 50)); await new Promise(f => setTimeout(f, 350)); for (let k = 0; k < 300 && document.getElementById('fade').classList.contains('on'); k++) await new Promise(f => setTimeout(f, 50)); const I = W.inside(); out.push([d, I && I.id, I && I.phase, I ? names() : null, new URLSearchParams(location.search).get('at'), W.moment()]); }
+      await W.leave(true); await W.goTo(id, { when: days[days.length - 2] }); await W.enter(id, true); out.push([days[days.length - 2], W.inside().id, W.inside().phase, names(), '', '']); await W.leave(true);
+      W.panel(true, 'time'); const rows = [...document.querySelectorAll('#panel .go-time .go-name b')].map(b => b.textContent), what = [...new Set([...document.querySelectorAll('#panel .go-time .go-what')].map(b => b.firstChild.textContent))]; await W.goTo('att', { when: '2015-09-01' }); W.panel(true, 'near'); const near = document.querySelector(`#panel .go-row[data-place="${id}"]`).textContent; W.setWhen('2022-12-30'); const late = W.panelState().rows.find(r => r.id === id); W.panel(false); return { out, rows, what, near, late, solids };
+    }, [id, states]);
+    const hour = o => { const m = o[4] ? new Date(Date.parse(o[4] + 'Z') + M.tz * 3600e3).toISOString().slice(0, 16) : o[0] + 'T09:00'; return m; }, floor = d => (id === 'gardena-2112' && d.startsWith('2022-04-09') && d < '2022-04-09T12' ? '2022-04-09T12' : d), want = d => [...new Set(T.filter(t => TH.there(t, d)).map(t => `${t.from ?? ''}…${t.to ?? ''}`))].sort().join();
+    const bad = got.out.filter(o => o[1] !== id || o[2] !== phaseAt(M.phases, o[0]).id || o[3] !== want(floor(hour(o))));
+    ok(`door · ${id}: the world's day says how his room stands: ${states.length} states, one after another while he is inside and once more by the door`, bad.length === 0 && got.out.slice(0, -1).every((o, i, a) => !i || o[3] !== a[i - 1][3]) && logs.length === 0, bad.map(o => o.slice(0, 3).join(' ')).join(' | ') || states.join(' ') + logs.slice(0, 2).join(' '));
+    ok(`panel · ${id}: "Lúc khác" has a row for each stretch, called by its days, with the words the place had; "Quanh đây" says its whole span in one line; from a later day the nearest stretch is offered`, got.rows.join() === M.phases.map(p => p.name).join() && got.what.length === 1 && /^nhà/.test(got.what[0]) && got.near.includes(id === 'anza-20606' ? '9/2019–3/2022' : '3–12/2022') && !got.near.includes(M.phases[1].name) && got.late.buttons.join() === (id === 'anza-20606' ? 'Sang 3/2022 ở đó' : 'Sang 5/2022 ở đó'), JSON.stringify([got.rows, got.what, got.near, got.late && got.late.buttons]));
+    await page.context().close();
+  }
+}
 if (process.env.PART === 'foot') {     // (PART=foot with ROUTES=none: the telephone's block and this one alone — the doors' times are wall-clock here, and are read again on a quiet machine)
   await browser.close(); const bad = results.filter(r => !r).length;
   console.log((bad ? `${bad} of ${results.length} checks FAILED` : `all ${results.length} checks passed`) + ' (PART=foot)'); process.exit(bad ? 1 : 0);
@@ -1133,12 +1168,50 @@ if (process.env.PART === 'foot') {     // (PART=foot with ROUTES=none: the telep
       const inB = (x, z, b) => x >= b[0] && x <= b[1] && z >= b[2] && z <= b[3], left = none.map(r => SEEN4.p.filter(([ty, x, z]) => ty <= 1 && inB(x, z, r.box)).length);
       ok('where a row says no street tree was seen, none stands', left.every(n => n === 0), none.map((r, i) => `${r.street} ${r.side} x ${r.box[0]}…${r.box[1]}: ${left[i]}`).join(' · ') || 'no such row');
     }
+    { // (B1) every way between two of his places can be driven; and where a street splits into a pair of roadways (or a pair joins again) the car goes straight on:
+      // over 50 m either side of the split its heading turns back and forth by no more than 30° beyond what the street itself turns (before the rule: 309° at
+      // W Imperial Hwy, 57° at La Cienega Blvd; the most now is Prairie Ave's own S-bend, 24°)
+      const IX1 = JSON.parse(fs.readFileSync(new URL('./world/index.json', import.meta.url))), RL = JSON.parse(fs.readFileSync(new URL('./world/routes.json', import.meta.url))), SP = (IX1.route_lines || {}).splits || [];
+      ok('no way between two of his places is held back', (IX1.held || []).length === 0 && RL.length > 0, `${RL.length} offered, ${(IX1.held || []).length} held${(IX1.held || []).map(h => ' · ' + h.id).join('')}`);
+      let worst = [0, ''], n = 0;
+      for (const q of RL) {
+        const r = JSON.parse(fs.readFileSync(new URL(`./world/routes/${q.id}.json`, import.meta.url))), N = r.pts.length >> 1;
+        for (const [x, z] of SP) {
+          let j = 0, d = 1e9; for (let i = 0; i < N; i++) { const e = Math.hypot(r.pts[2 * i] / 1000 - x, r.pts[2 * i + 1] / 1000 - z); if (e < d) { d = e; j = i; } }
+          if (d > 14) continue;
+          const a = Math.max(0, j - 100), b = Math.min(N - 1, j + 100); let tv = 0, last = r.hd[a], end = r.hd[a]; for (let i = a + 4; i <= b; i += 4) { tv += Math.abs(r.hd[i] - last); last = end = r.hd[i]; }
+          const net = Math.abs(end - r.hd[a]) / 1e5 * 180 / Math.PI, sw = tv / 1e5 * 180 / Math.PI - net; if (net > 30) continue;      // (a turn at the crossing: its own checks)
+          n++; if (sw > worst[0]) worst = [sw, `${q.id} at (${x}, ${z})`];
+        }
+      }
+      ok('where a street splits into two roadways, or they join again, the car goes straight on: it does not swing out and back', SP.length >= 10 && n > 20 && worst[0] <= 30, `${SP.length} splits, passed ${n} times; the most ${worst[0].toFixed(1)}° (${worst[1]})`);
+    }
+    { // (B1) no two of his ways run against each other in one lane: where two routes pass in opposite directions on one level, the cars' middles are 2 m apart or more
+      // (away from their turns, 45 m either side, and from their ends, 60 m). Before: 0.7 m at Inglewood Ave and Ripley Ave; 0.6 m at E Maple Ave while a middle lane was taken for a turn bay
+      const G = new Map(), all = [];
+      for (const q of JSON.parse(fs.readFileSync(new URL('./world/routes.json', import.meta.url)))) {
+        const r = JSON.parse(fs.readFileSync(new URL(`./world/routes/${q.id}.json`, import.meta.url))), N = r.pts.length >> 1, X = i => r.pts[2 * i] / 1000, Z = i => r.pts[2 * i + 1] / 1000, S = [0], H = [];
+        for (let i = 1; i < N; i++) { S.push(S[i - 1] + Math.hypot(X(i) - X(i - 1), Z(i) - Z(i - 1))); H.push(Math.atan2(Z(i) - Z(i - 1), X(i) - X(i - 1))); }
+        const bend = (a, b) => { const d = Math.abs(H[a] - H[b]) % (2 * Math.PI); return d > Math.PI ? 2 * Math.PI - d : d; };
+        for (let i = 0, lo = 0, hi = 0; i < N - 1; i += 2) {
+          while (S[i] - S[lo] > 45) lo++; while (hi < N - 2 && S[hi] - S[i] < 45) hi++;
+          if (S[i] < 60 || S[N - 1] - S[i] < 60 || bend(i, lo) > .5 || bend(i, hi) > .5) continue;
+          const p = [X(i), Z(i), Math.cos(H[i]), Math.sin(H[i]), q.id, (r.y ? r.y[i] : 0) / 1000], k = `${Math.floor(p[0] / 6)},${Math.floor(p[1] / 6)}`; all.push(p); if (!G.has(k)) G.set(k, []); G.get(k).push(p);
+        }
+      }
+      let least = [1e9, ''], met = 0;
+      for (const [x, z, ux, uz, id, y] of all) for (let a = -1; a < 2; a++) for (let b = -1; b < 2; b++) for (const q of G.get(`${Math.floor(x / 6) + a},${Math.floor(z / 6) + b}`) || []) {
+        if (id >= q[4] || ux * q[2] + uz * q[3] > -.95 || Math.abs(y - q[5]) > 2 || Math.abs((q[0] - x) * ux + (q[1] - z) * uz) > 1.5) continue;
+        met++; const d = Math.abs((q[1] - z) * ux - (q[0] - x) * uz); if (d < least[0]) least = [d, `${id} and ${q[4]} at (${Math.round(x)}, ${Math.round(z)})`];
+      }
+      ok('no two of his ways run against each other in one lane: passing in opposite directions the cars\' middles are 2 m apart or more', met > 1000 && least[0] >= 2, `${met} meetings; the least ${least[0].toFixed(2)} m (${least[1]})`);
+    }
     { // (B0c) THE CENSUS (tools/census.mjs): what the committed world holds, counted from its tiles, against the last accepted world's (data/census-base.json):
       // whatever fell has its cause and its source written (data/census-falls.json), down to the figure it fell to — or this fails. So nothing he had is lost without a word
       const CN = await import('../../tools/census.mjs'), now = CN.census(decodeURIComponent(new URL('./world', import.meta.url).pathname)), kept = CN.read(CN.FILES.census), base = CN.read(CN.FILES.base), notes = CN.read(CN.FILES.falls).falls;
       const off = ['tiles', 'streets', 'cells'].flatMap(g => [...new Set([...Object.keys(now[g]), ...Object.keys(kept[g])])].filter(k => JSON.stringify(now[g][k]) !== JSON.stringify(kept[g][k])).map(k => `${g} ${k}`));
       ok('census: data/census.json is the count of the tiles as they are', off.length === 0 && JSON.stringify(now.fronts) === JSON.stringify(kept.fronts), `${Object.keys(now.tiles).length} tiles, ${Object.keys(now.streets).length} streets by tile, ${Object.keys(now.cells).length} cells of the walk zone${off.length ? '; differ: ' + off.slice(0, 5).join(', ') : ''}`);
-      const F = CN.falls(base, now), J = CN.judge(F, notes);
+      const F = CN.falls(base, now), J = CN.judge(F, notes, now);
       ok('census: whatever fell since the last accepted world has its cause and source written (data/census-falls.json)', J.bare.length === 0, `${F.length} falls, ${J.noted.length} with a cause${J.bare.length ? '; WITHOUT: ' + J.bare.slice(0, 8).map(f => `${f.grain} ${f.at} · ${f.kind} ${f.was} → ${f.now}`).join(' · ') : ''}`);
       const RC = CN.read(decodeURIComponent(new URL('./data/road_class.json', import.meta.url).pathname)).rows, RA = CN.read(decodeURIComponent(new URL('./world/index.json', import.meta.url).pathname)).road_class || {};
       ok('the roads whose class a row holds (data/road_class.json) were laid by it: each found in the map as the row says', RC.length > 0 && RC.every(q => q.src && (RA.held || []).includes(q.way)) && !(RA['out of date'] || []).length && !(RA['not in the map'] || []).length, `${(RA.held || []).length} of ${RC.length} rows`);
@@ -1640,7 +1713,8 @@ if (process.env.PART === 'foot') {     // (PART=foot with ROUTES=none: the telep
       const segsAt = (x, z, r) => (segs.get(Math.floor(x / 20) + ':' + Math.floor(z / 20)) || []).filter(sg => { const dx = sg.x1 - sg.x0, dz = sg.z1 - sg.z0, L = Math.hypot(dx, dz) || 1, t = Math.max(0, Math.min(1, ((x - sg.x0) * dx + (z - sg.z0) * dz) / (L * L))), o = ((x - sg.x0) * -dz + (z - sg.z0) * dx) / L;
         return o >= -sg.wl - r && o <= sg.wr + r && Math.hypot(sg.x0 + dx * t - x, sg.z0 + dz * t - z) < Math.max(sg.wl, sg.wr) + r && ((x - sg.x0) * dx + (z - sg.z0) * dz) / L > -r && ((x - sg.x0) * dx + (z - sg.z0) * dz) / L < L + r; });   // (every deck of a cut within r of the point: one that is over a covered stretch only where all are)
       const A = [], Bw = [], Cc = [], Dd = []; let n = 0, nCov = 0, rays = 0;
-      for (const R of lines) for (let i = 0; i + 4 < R.y.length; i += 4) { if (R.y[i] >= -500) continue; n++;
+      for (const R of lines) for (let i = 0; i + 4 < R.y.length; i += 1) { if (R.y[i] >= -500) continue; n++;   // (B1: every half metre — at every 2 m a gap of centimetres was met or missed as the points happened to fall: main's own world held 16 such rays)
+       
         const x = R.pts[2 * i] / 1000, z = R.pts[2 * i + 1] / 1000, y = R.y[i] / 1000 - 0.008, hx = R.pts[2 * i + 8] / 1000 - x, hz = R.pts[2 * i + 9] / 1000 - z, hl = Math.hypot(hx, hz) || 1, ux = hx / hl, uz = hz / hl, at = `${R.id} ${(i / 2).toFixed(0)} m (${x.toFixed(0)}, ${z.toFixed(0)})`;
         const sg = segAt(x, z); if (sg && sg.cov) nCov++;
         for (const s of [-0.8, 0.8]) { const w = [x - uz * s, y + 0.5, z + ux * s], h = cast(w, [0, -1, 0], 1.0); if (!h || !h.T.deck || Math.abs(h.t - 0.5) > 0.09) A.push(`${at}: ${h ? (h.T.deck ? `the deck ${(0.5 - h.t).toFixed(2)} m off` : 'not the deck') : 'nothing'} under the ${s < 0 ? 'left' : 'right'} wheel`); }
@@ -1654,7 +1728,7 @@ if (process.env.PART === 'foot') {     // (PART=foot with ROUTES=none: the telep
           if (h && h.T.n[0] * d[0] + h.T.n[1] * d[1] + h.T.n[2] * d[2] > 1e-3) { Dd.push(`${at}: ${hd}° ${el}° up meets a face from behind ${h.t.toFixed(1)} m off at y ${(o[1] + d[1] * h.t).toFixed(2)}`); continue; }
           if (!h && d[1] > 0) { const t0 = (0 - o[1]) / d[1], gx = o[0] + d[0] * t0, gz = o[2] + d[2] * t0, g = segsAt(gx, gz, 0.3); if (g.length && g.every(q => q.cov)) Dd.push(`${at}: ${hd}° ${el}° up leaves through the ground over a covered stretch at (${gx.toFixed(0)}, ${gz.toFixed(0)})`); } } }
       const L = (l, k = 4) => l.length ? `; ${l.length}: ` + l.slice(0, k).join(' · ') : '';
-      ok('bridges: below the ground (a route below −0.5 m, every 2 m) both wheels are on the cut\'s roadway', lines.length > 0 && n > 50 && A.length === 0, `${lines.length} routes, ${n} points below −0.5 m (${nCov} under cover)${L(A)}`);
+      ok('bridges: below the ground (a route below −0.5 m, every 0.5 m) both wheels are on the cut\'s roadway', lines.length > 0 && n > 50 && A.length === 0, `${lines.length} routes, ${n} points below −0.5 m (${nCov} under cover)${L(A)}`);
       ok('bridges: below the ground a wall stands each side within 1.5 m beyond the deck\'s edge', n > 50 && Bw.length === 0, `${n} points${L(Bw)}`);
       ok('bridges: under cover a ceiling is over the car 4.5–7.5 m above the road; in an open cut nothing is over it', n > 50 && nCov > 10 && Cc.length === 0, `${nCov} points under cover, ${n - nCov} in the open${L(Cc)}`);
       ok('bridges: below the ground, from the driver\'s eye, every ray meets a face from its front or leaves through the open top — nothing of the world above seen from below or behind', rays > 1000 && Dd.length === 0, `${rays} rays from ${n} points${L(Dd)}`);

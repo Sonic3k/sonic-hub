@@ -77,7 +77,13 @@
       "id": "anza-20606", "region": "south-bay", "name": "20606 Anza Ave", "short": "20606 Anza Ave", "address": "Torrance",
       "kind": "nhà", "level": 3, "site": "anza-2019",
       "times": [
-        { "from": "2019-09", "to": "2022-03-30", "what": "nhà, căn 19", "guess": "tháng dọn tới là suy từ sổ chi tiêu" }
+        { "from": "2019-09", "to": "2021-04-24", "say": "9/2019–24/4/2021", "what": "nhà, căn 19", "guess": "tháng dọn tới là suy từ sổ chi tiêu" },
+        { "from": "2021-04-25", "to": "2021-05-22", "say": "25/4–22/5/2021", "what": "nhà, căn 19" },
+        { "from": "2021-05-23", "to": "2021-07-11", "say": "23/5–11/7/2021", "what": "nhà, căn 19" },
+        { "from": "2021-07-12", "to": "2021-12-14", "say": "12/7–14/12/2021", "what": "nhà, căn 19" },
+        { "from": "2021-12-15", "to": "2022-03-12", "say": "15/12/2021–12/3/2022", "what": "nhà, căn 19" },
+        { "from": "2022-03-13", "to": "2022-03-30", "say": "13–30/3/2022", "what": "nhà, căn 19" },
+        { "from": "2022-03-31", "to": "2022-03-31", "say": "31/3/2022", "what": "nhà, căn 19", "seen": "ảnh của anh 31/3/2022, 00:51: phòng đã dọn trống" }
       ],
       "spots": [
         { "id": "sau-nha", "name": "sau nhà", "foot": [3091.15, 8844.85, 351.3], "car": [3090.15, 8838.35, 0, -0.015],
@@ -88,7 +94,7 @@
           "src": "car: route att-anza-1c park (his photographs of 14/12/2022: by the kerb of Emerald St at the church's grounds); foot: on the walk beside it (z 9007.75…9009.25 on the tiles)" }
       ],
       "inside": [
-        { "scene": "anza-20606", "name": "Căn 19", "from": "2019-09", "to": "2022-03-30", "door": [3056.05, 1.6, 8835.62], "out": [3056.05, 8834.35, 0],
+        { "scene": "anza-20606", "name": "Căn 19", "from": "2019-09", "to": "2022-03-31", "door": [3056.05, 1.6, 8835.62], "out": [3056.05, 8834.35, 0],
           "guess": "căn nào trong bốn căn của dãy là của anh là đoán (căn thứ hai từ phía tây)" }
       ]
     },
@@ -135,11 +141,17 @@
     },
     {
       "id": "gardena-2112", "region": "south-bay", "name": "2112 W 157th St, Gardena", "short": "2112 W 157th St", "address": "Gardena",
-      "kind": "nhà", "level": 1, "site": null, "at": [33.8887871, -118.3103966], "street": "West 157th Street",
-      "guess": "chỗ nhà trên W 157th St là đoán: bản đồ không có số nhà nào trên phố này; số 2112 suy từ hai số nhà gần nhất bản đồ có (3728 W 154th St, 1246 W 155th St), rồi lấy chỗ gần nhất trên W 157th St, phía số chẵn (nam)",
-      "times": [ { "from": "2022-03-30", "to": "2022-12-29", "what": "nhà" } ],
+      "kind": "nhà", "level": 1, "site": null, "at": [33.8876214, -118.316249], "street": "West 157th Street",
+      "guess": "nhà nào trong dãy là đoán (± một nhà): khối 5 căn xây 1960 phía nam W 157th St (bản đồ: way 442240529), nơi tâm các ảnh chụp ở nhà rơi vào. Nguồn, đọc 22/12/2026: 85 ảnh trong 26 ngày (29/8–29/12/2022) có tâm 33.88762 N, 118.31620 W; ảnh của căn phòng cho cùng chỗ ấy; bản đồ (osm/b7_3) có W 157th St cách tâm 30 m về phía bắc, Target (2169 W Redondo Beach Blvd) cách 126 m, Van Ness Ave cách 154 m về phía tây. Bản đồ không có số nhà trên phố này",
+      "times": [
+        { "from": "2022-03-30", "to": "2022-04-08", "say": "30/3–8/4/2022", "what": "nhà" },
+        { "from": "2022-04-09", "to": "2022-04-28", "say": "9–28/4/2022", "what": "nhà" },
+        { "from": "2022-04-29", "to": "2022-05-28", "say": "29/4–28/5/2022", "what": "nhà" },
+        { "from": "2022-05-29", "to": "2022-05-29", "say": "29/5/2022", "what": "nhà" },
+        { "from": "2022-05-30", "to": "2022-12-29", "say": "30/5–29/12/2022", "what": "nhà" }
+      ],
       "inside": [
-        { "scene": "gardena-2112", "name": "Phòng của anh", "from": "2022-03-30", "to": "2022-12-29", "door": [7811.5, 1.5, 3761.0], "out": [7811.5, 3759.6, 0],
+        { "scene": "gardena-2112", "name": "Phòng của anh", "from": "2022-03-30", "to": "2022-12-29", "door": [7270.62, 1.5, 3880.44], "out": [7270.62, 3879.04, 0],
           "guess": "nhà bên ngoài không dựng: điểm sáng đặt ở mép vỉa hè phía nhà, cạnh chỗ đậu xe; phòng thì dựng từ ảnh" }
       ]
     },
