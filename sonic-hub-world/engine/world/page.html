@@ -31,15 +31,15 @@ button { cursor: pointer; }
 
 #top { position: fixed; top: 10px; left: 10px; right: 10px; display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; pointer-events: none; }
 #top > * { pointer-events: auto; }
-#name { padding: 7px 12px 6px; }
+#name { padding: 7px 12px 6px; min-width: 0; }                    /* (it gives way: a long line under the title wraps, it does not push the hours off a telephone's page) */
 #name h1 { margin: 0; font-family: var(--display); font-weight: 800; font-size: 19px; line-height: 1.05; text-transform: uppercase; color: var(--ink); }
-#name p { margin: 1px 0 0; font-size: 12px; color: var(--text2); white-space: nowrap; }
+#name p { margin: 1px 0 0; font-size: 12px; color: var(--text2); }
 #hours { display: flex; }
 #hours button { border: 1px solid var(--rule); background: var(--paper); padding: 8px 11px; font-size: 13px; font-weight: 600; color: var(--text2); min-height: 40px; }
 #hours button + button { border-left: 0; }
 #hours button[aria-pressed="true"] { background: var(--ink); border-color: var(--ink); color: var(--on); }
 /* under the hours: how the world is drawn (as a place's page: engine/page.html) */
-#side { display: flex; flex-direction: column; align-items: flex-end; gap: 6px; }
+#side { display: flex; flex-direction: column; align-items: flex-end; gap: 6px; flex: none; }
 #looks { display: flex; }
 #looks button { border: 1px solid var(--rule); background: var(--paper); padding: 6px 10px; font-size: 12px; font-weight: 600; color: var(--text2); min-height: 34px; }
 #looks button + button { border-left: 0; }
