@@ -16,7 +16,7 @@ export interface MediaFile {
   /** FLASH / AUDIO / VIDEO: the still that stands for the file (also its thumbnailUrl); FLASH: the music that plays with it */
   posterUrl?: string | null; soundtrackUrl?: string | null;
   dateTaken?: string | null; effectiveDate?: string | null; event?: EventDate | null; latitude?: number | null; longitude?: number | null;
-  displayedAddress?: string | null; timezone?: string | null; mediaSource?: string | null; fileExtension?: string | null;
+  displayedAddress?: string | null; locationSource?: string | null; locationDetail?: { accuracyM?: number | null; note?: string | null } | null; timezone?: string | null; mediaSource?: string | null; fileExtension?: string | null;
   persons?: PersonRef[] | null; tags?: TagRef[] | null; takenBy?: PersonRef | null;
   imageDetail?: { cameraMake?: string | null; cameraModel?: string | null; lensModel?: string | null; iso?: number | null; focalLength?: string | number | null; aperture?: string | number | null; shutterSpeed?: string | null } | null;
 }

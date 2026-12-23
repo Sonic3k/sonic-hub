@@ -59,9 +59,14 @@ public class MediaMergeService {
             into.setEvent(from.getEventDate(), from.getEventPrecision(), from.getEventApprox(), from.getEventCollectionId());
         if (Boolean.TRUE.equals(from.getIsFavorite())) into.setIsFavorite(true);
         if (Boolean.TRUE.equals(from.getIsFeatured())) into.setIsFeatured(true);
-        if (into.getLatitude() == null && from.getLatitude() != null && from.getLongitude() != null) {
+        if (!from.lacksCameraPosition() && into.lacksCameraPosition()) {   // the camera's own position beats an estimate
+            into.setCameraPosition(from.getLatitude(), from.getLongitude());
+            if (into.getTimezone() == null) into.setTimezone(from.getTimezone());
+        } else if (into.getLatitude() == null && from.getLatitude() != null && from.getLongitude() != null) {
             into.setLatitude(from.getLatitude());
             into.setLongitude(from.getLongitude());
+            into.setLocationSource(from.getLocationSource());
+            if (from.getLocationDetail() != null) into.getOrCreateLocationDetail().copyFrom(from.getLocationDetail());
             if (into.getTimezone() == null) into.setTimezone(from.getTimezone());
         }
         if (blank(into.getDisplayedAddress()) && !blank(from.getDisplayedAddress())) into.setDisplayedAddress(from.getDisplayedAddress());

@@ -24,7 +24,8 @@ public interface MediaFileRepository extends JpaRepository<MediaFile, UUID> {
     @Query("SELECT m FROM MediaFile m JOIN m.persons p WHERE p.id = :personId ORDER BY m.effectiveDate DESC")
     List<MediaFile> findByPersonId(UUID personId);
 
-    @Query("SELECT m FROM MediaFile m WHERE m.latitude IS NOT NULL AND m.longitude IS NOT NULL")
+    /** For the geocoder. An estimated position came with its place's name: that one stays. */
+    @Query("SELECT m FROM MediaFile m WHERE m.latitude IS NOT NULL AND m.longitude IS NOT NULL AND m.locationSource IS NULL")
     Page<MediaFile> findWithLatLng(Pageable pageable);
 
     @Query("SELECT m FROM MediaFile m WHERE m.latitude IS NOT NULL AND m.longitude IS NOT NULL AND m.locationDetails IS EMPTY")
@@ -73,10 +74,6 @@ public interface MediaFileRepository extends JpaRepository<MediaFile, UUID> {
     @Query(value = "UPDATE media_files SET media_source = NULL WHERE media_source = 'ORIGINAL'", nativeQuery = true)
     int clearOriginalSource();
 
-    @Query("SELECT m FROM MediaFile m WHERE m.latitude IS NOT NULL AND m.longitude IS NOT NULL" +
-           " AND (m.mediaCategory IS NULL OR m.mediaCategory NOT IN (com.sonic.angels.model.entity.MediaFile.MediaCategory.SOCIAL, com.sonic.angels.model.entity.MediaFile.MediaCategory.ASSET)) ORDER BY m.effectiveDate DESC")
-    List<MediaFile> findGeotagged();
-
     @Query("SELECT m FROM MediaFile m WHERE m.storageKey IS NOT NULL AND (SELECT COUNT(t) FROM m.tags t WHERE t.name = 'CLASSIFIED') = 0")
     Page<MediaFile> findUnscanned(Pageable pageable);
 
@@ -110,6 +107,7 @@ public interface MediaFileRepository extends JpaRepository<MediaFile, UUID> {
         " AND (:favorite IS NULL OR m.isFavorite = :favorite)" +
         " AND (:featured IS NULL OR m.isFeatured = :featured)" +
         " AND (:hasGps IS NULL OR (:hasGps = true AND m.latitude IS NOT NULL) OR (:hasGps = false AND m.latitude IS NULL))" +
+        " AND (:hasBox = false OR (m.latitude BETWEEN :south AND :north AND m.longitude BETWEEN :west AND :east))" +
         " AND (:hasPerson = false" +
         "   OR EXISTS (SELECT 1 FROM MediaFile mp JOIN mp.persons pp WHERE mp.id = m.id AND pp.id = :personId)" +
         "   OR EXISTS (SELECT 1 FROM Collection cc JOIN cc.mediaFiles cm JOIN cc.persons cp WHERE cm.id = m.id AND cp.id = :personId))" +
@@ -141,6 +139,11 @@ public interface MediaFileRepository extends JpaRepository<MediaFile, UUID> {
         @Param("favorite") Boolean favorite,
         @Param("featured") Boolean featured,
         @Param("hasGps") Boolean hasGps,
+        @Param("hasBox") boolean hasBox,
+        @Param("south") double south,
+        @Param("west") double west,
+        @Param("north") double north,
+        @Param("east") double east,
         @Param("hasPerson") boolean hasPerson,
         @Param("personId") UUID personId,
         @Param("hasTakenBy") boolean hasTakenBy,
@@ -183,6 +186,11 @@ public interface MediaFileRepository extends JpaRepository<MediaFile, UUID> {
         @Param("favorite") Boolean favorite,
         @Param("featured") Boolean featured,
         @Param("hasGps") Boolean hasGps,
+        @Param("hasBox") boolean hasBox,
+        @Param("south") double south,
+        @Param("west") double west,
+        @Param("north") double north,
+        @Param("east") double east,
         @Param("hasPerson") boolean hasPerson,
         @Param("personId") UUID personId,
         @Param("hasTakenBy") boolean hasTakenBy,

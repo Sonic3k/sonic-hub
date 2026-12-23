@@ -337,7 +337,7 @@ public class MediaFileService {
     @Transactional(readOnly = true)
     public org.springframework.data.domain.Page<MediaFileDto.Response> search(
             String type, String orientation, String category,
-            Boolean favorite, Boolean featured, Boolean hasGps,
+            Boolean favorite, Boolean featured, Boolean hasGps, double[] box,
             UUID personId, UUID takenById, String source, String ext, java.time.LocalDate from, java.time.LocalDate to, boolean vague, UUID collectionId,
             List<UUID> tagIds, List<String> tagNames,
             List<UUID> excludeTagIds, List<String> excludeTagNames,
@@ -364,6 +364,8 @@ public class MediaFileService {
         List<UUID> safeExcludeIds = excludeTagIds != null ? excludeTagIds : List.of();
         List<String> safeExcludeNames = excludeTagNames != null ? excludeTagNames : List.of();
 
+        boolean hasBox = box != null;
+        double south = hasBox ? box[0] : 0, west = hasBox ? box[1] : 0, north = hasBox ? box[2] : 0, east = hasBox ? box[3] : 0;
         boolean hasPerson = personId != null;
         boolean hasTakenBy = takenById != null;
         boolean hasCollection = collectionId != null;
@@ -376,7 +378,7 @@ public class MediaFileService {
 
         if (random) {
             var rows = mediaFileRepository.searchRandom(
-                ft, ori, cat, src, extN, hasFrom, fromDt, hasTo, toDt, vague, favorite, featured, hasGps,
+                ft, ori, cat, src, extN, hasFrom, fromDt, hasTo, toDt, vague, favorite, featured, hasGps, hasBox, south, west, north, east,
                 hasPerson, safePerson, hasTakenBy, safeTakenBy, hasCollection, safeCollection,
                 hasInclude, safeTagIds, safeTagNames,
                 hasExclude, safeExcludeIds, safeExcludeNames,
@@ -402,7 +404,7 @@ public class MediaFileService {
             : org.springframework.data.domain.Sort.by(primary, org.springframework.data.domain.Sort.Order.desc("id"));
 
         return mediaFileRepository.searchSorted(
-                ft, ori, cat, src, extN, hasFrom, fromDt, hasTo, toDt, vague, favorite, featured, hasGps,
+                ft, ori, cat, src, extN, hasFrom, fromDt, hasTo, toDt, vague, favorite, featured, hasGps, hasBox, south, west, north, east,
                 hasPerson, safePerson, hasTakenBy, safeTakenBy, hasCollection, safeCollection,
                 hasInclude, safeTagIds, safeTagNames,
                 hasExclude, safeExcludeIds, safeExcludeNames,
@@ -418,11 +420,6 @@ public class MediaFileService {
     }
 
     private boolean notEmpty(List<?> list) { return list != null && !list.isEmpty(); }
-
-    @Transactional(readOnly = true)
-    public List<MediaFileDto.Response> geotagged(MediaFileDto.Includes inc) {
-        return mediaFileRepository.findGeotagged().stream().map(m -> mapper.toMediaFileResponse(m, inc)).toList();
-    }
 
     public MediaFileDto.Response updateMedia(UUID id, MediaFileDto.UpdateRequest req) {
         MediaFile mf = findById(id);
@@ -643,7 +640,7 @@ public class MediaFileService {
                 // Video GPS can live in a 3GPP/ISO `loci` box (moov/udta) that metadata-extractor never
                 // parses (the MP4 reader only reads udta ©xyz; the QuickTime reader only reads moov/meta).
                 // Parse `loci` ourselves BEFORE main extraction so timezone resolution can use the location.
-                if (moov != null && mediaFile.getLatitude() == null) parseLoci(moov, mediaFile);
+                if (moov != null && mediaFile.lacksCameraPosition()) parseLoci(moov, mediaFile);
             }
             extractMetadataFromStream(file.getInputStream(), mediaFile);
             // Some 3GPP/MOV variants make metadata-extractor bail on the track boxes ("End of data reached"),
@@ -704,8 +701,7 @@ public class MediaFileService {
                 double lon = lonRaw / 65536.0;
                 double lat = latRaw / 65536.0;
                 if (lat >= -90 && lat <= 90 && lon >= -180 && lon <= 180 && !(lat == 0 && lon == 0)) {
-                    mediaFile.setLatitude(lat);
-                    mediaFile.setLongitude(lon);
+                    mediaFile.setCameraPosition(lat, lon);
                 }
                 return;
             }
@@ -881,8 +877,7 @@ public class MediaFileService {
             Date mvhdInstant = null;        // MP4/MOV mvhd is a UTC instant; converted after the zone is known
             GpsDirectory gpsDir = metadata.getFirstDirectoryOfType(GpsDirectory.class);
             if (gpsDir != null && gpsDir.getGeoLocation() != null) {
-                mediaFile.setLatitude(gpsDir.getGeoLocation().getLatitude());
-                mediaFile.setLongitude(gpsDir.getGeoLocation().getLongitude());
+                mediaFile.setCameraPosition(gpsDir.getGeoLocation().getLatitude(), gpsDir.getGeoLocation().getLongitude());
             }
 
             // ── EXIF → MediaImageDetail ──────────────────────────────────────
@@ -951,7 +946,7 @@ public class MediaFileService {
             }
 
             // ── GPS from MP4/MOV (QuickTime metadata) ───────────────────────
-            if (mediaFile.getLatitude() == null) {
+            if (mediaFile.lacksCameraPosition()) {
                 try {
                     for (var dir : metadata.getDirectories()) {
                         if (dir.getClass().getSimpleName().contains("QuickTimeMetadata")) {
@@ -971,8 +966,7 @@ public class MediaFileService {
                                             .compile("([+-]\\d+\\.\\d+)([+-]\\d+\\.\\d+)")
                                             .matcher(cleaned);
                                     if (matcher.find()) {
-                                        mediaFile.setLatitude(Double.parseDouble(matcher.group(1)));
-                                        mediaFile.setLongitude(Double.parseDouble(matcher.group(2)));
+                                        mediaFile.setCameraPosition(Double.parseDouble(matcher.group(1)), Double.parseDouble(matcher.group(2)));
                                     }
                                 }
                             }
@@ -982,14 +976,14 @@ public class MediaFileService {
             }
 
             // MP4 stores GPS in Mp4Directory (©xyz box → Latitude/Longitude doubles), not QuickTimeMetadata
-            if (mediaFile.getLatitude() == null) {
+            if (mediaFile.lacksCameraPosition()) {
                 try {
                     var mp4Geo = metadata.getFirstDirectoryOfType(com.drew.metadata.mp4.Mp4Directory.class);
                     if (mp4Geo != null
                             && mp4Geo.containsTag(com.drew.metadata.mp4.Mp4Directory.TAG_LATITUDE)
                             && mp4Geo.containsTag(com.drew.metadata.mp4.Mp4Directory.TAG_LONGITUDE)) {
-                        mediaFile.setLatitude(mp4Geo.getDoubleObject(com.drew.metadata.mp4.Mp4Directory.TAG_LATITUDE));
-                        mediaFile.setLongitude(mp4Geo.getDoubleObject(com.drew.metadata.mp4.Mp4Directory.TAG_LONGITUDE));
+                        mediaFile.setCameraPosition(mp4Geo.getDoubleObject(com.drew.metadata.mp4.Mp4Directory.TAG_LATITUDE),
+                            mp4Geo.getDoubleObject(com.drew.metadata.mp4.Mp4Directory.TAG_LONGITUDE));
                     }
                 } catch (Exception ignoredMp4Gps) {}
             }
