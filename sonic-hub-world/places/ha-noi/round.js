@@ -65,6 +65,8 @@ export function around({ hour, names = [], own = false }) {
   const me = {
     root, sets, want, get eyes() { return eyes; }, get clock() { return clock; }, get dark() { return at.hour === 'toi'; },
     ready: (...n) => Promise.all((n.length ? n : [...sets.keys()]).map(q => want(q).ready)), more: n => want(n).ready,
+    /** the parts of a set that go by one name, shown or not (`ring`: what stands round the estate's own ground only to fill the view) */
+    show(name, node, on) { const s = sets.get(name); if (s) s.g.group.traverse(o => { if (o.name === node) o.visible = on; }); },
     get waiting() { return [...sets.values()].some(s => !s.g.hour); },
     /** the light of another hour, fetched ahead of its time */
     ahead: id => Promise.all([...sets.values()].map(s => s.g.ahead(id))),
@@ -83,7 +85,7 @@ export function around({ hour, names = [], own = false }) {
 /** the same shapes in another scene: copies that wear the very same numbers and pictures */
 function borrowed(from, names) {
   const root = new THREE.Group(); root.name = 'round (borrowed)'; root.matrixAutoUpdate = false; let gone = false, rides = []; const got = new Set();
-  const take = n => from.want(n).ready.then(() => { if (gone || got.has(n)) return; got.add(n); const s = from.sets.get(n); if (s) { const c = s.g.group.clone(); c.visible = true; root.add(c); if (n === 'xe') rides = ridesOf(c); } });
+  const take = n => from.want(n).ready.then(() => { if (gone || got.has(n)) return; got.add(n); const s = from.sets.get(n); if (s) { const c = s.g.group.clone(); c.visible = true; c.traverse(o => { if (o.name === 'ring') o.visible = true; }); root.add(c); if (n === 'xe') rides = ridesOf(c); } });
   const all = names.map(take);
   return { root, sets: from.sets, get eyes() { return from.eyes; }, ready: () => Promise.all(all), more: take, get waiting() { return got.size < names.length; }, ahead: id => from.ahead(id), setHour: id => from.setHour(id), setYear: y => from.setYear(y), dim: t => from.dim(t), tick(dt) { from.tick(dt); drive(rides, from.clock, dt, null, from.dark); }, dispose() { gone = true; root.removeFromParent(); root.clear(); } };
 }

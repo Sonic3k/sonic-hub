@@ -17,14 +17,14 @@ const BACK = line([-60, -46.6, -34.5, -27.5, -23.4, -17.95, -17.9, -13.4, 5, 9.9
 
 /** the ground he may stand on: rectangles [x0, z0, x1, z1], outlines where a side runs aslant */
 const ring = (...p) => { const xs = p.filter((_, i) => i % 2 === 0), zs = p.filter((_, i) => i % 2); return { rings: [p], box: [Math.min(...xs), Math.min(...zs), Math.max(...xs), Math.max(...zs)] }; };
-const WEST = [44, 40, 37.9, 37.4, 30, 22.9, 22.4, 16, 13, 9.9, 9.2, 5.6, 5.2, 0, -5, -13, -13.6, -17.8, -18.1, -23.4, -27.4, -34], EAST = [-34, -28.5, -24.3, -19.8, -14.1, -11.5, 0, 8, 14.6, 14.7, 24.3, 24.4, 30, 38, 44];
+const WEST = [54, 48, 44, 40, 37.9, 37.4, 30, 22.9, 22.4, 16, 13, 9.9, 9.2, 5.6, 5.2, 0, -5, -13, -13.6, -17.8, -18.1, -23.4, -27.4, -34, -46.6, -60, -69], EAST = [-69, -62, -40.8, -34, -28.5, -24.3, -19.8, -14.1, -11.5, 0, 8, 14.6, 14.7, 24.3, 24.4, 30, 38, 44, 54];
 export const AREA = [
   [-0.28, -14.95, 1.62, Z0 - 0.05], [FX, C4, 1.62, DN[1] + 0.1], [FX, -15.35, -1.45, C4 + 0.1], [-1.45, -14.95, -0.1, -13.3], [-0.2, -14.95, 8.5, -13.4],                       // a gallery, the hall, the gallery of the north wing
   [WX, UP[1] - 0.2, M0, -5.8], [FO + 0.2, -5.95, XO - 0.02, ZL], [M2, DN[1] - 0.2, E1, -5.8],                      // the flight down, the landing, the flight on
   ring(-8.65, -12.75, FO - 0.1, -12.75, FO - 0.1, -9.3, -2.62, -9.3, -2.62, 1.05, -1.6, 1.05, -1.6, 11.8, -4.6, 12.2, -6.4, 9.6, -7.12, 8.0, -7.8, 5.25, -8.28, 2.9, -8.6, 1.0),   // the yard, as the frames laid flat show it: to the old fence, round the water tank, to the bend under the mango
   [FO - 1.3, -12.95, FX + 0.1, -10.67],                                                                    // the steps up to the first floor
   ring(-1.7, 5.95, -0.7, 6.65, 1.3, 6.65, 1.3, 7.75, 5.4, 7.75, 5.4, 6.65, 8.55, 6.65, 8.55, 7.45, 10.15, 7.45, 10.15, 6.65, 12, 6.65, 12, 5.85, 20.1, 5.95, 20.1, 8.15, 18.1, 8.2, 17.6, 9.2, 15, 9.25, 11.4, 9.65, 4, 10.45, 3, 11.8, -1.7, 11.8),   // the lane of number 32, from the bend to its two posts
-  ring(...WEST.flatMap(z => [BACK(z) + 0.5, z]), ...EAST.flatMap(z => [FRONT(z) - (z > 14.6 && z < 24.4 ? -0.4 : 0.55), z])),                                                // the street: both pavements and the roadway, from the café to the hotel
+  ring(...WEST.flatMap(z => [BACK(z) + 0.5, z]), ...EAST.flatMap(z => [FRONT(z) - (z > 14.6 && z < 24.4 ? -0.4 : 0.55), z])),                                                // the street: both pavements and the roadway, up and down to where the city's own begin (streets.js: HOLD)
   [28.2, 17.55, 29.9, 20.1], [29.5, 17.4, 37.6, 23.4], [30.6, 14.95, 37.6, 17.6],                                       // lane 49: in at its gate, the yard behind
 ];
 const inside = (r, x, z) => x >= r[0] && x <= r[2] && z >= r[1] && z <= r[3];

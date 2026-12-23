@@ -122,6 +122,7 @@ export function setupFoot(o) {
     let best = null;
     for (const s of sites) { if (!s.walk || !s.walk.area || !s.walk.area.length) continue; const n = nearestIn(s.walk.area, x, z); if (n.d < 4 && (!best || n.d < best.n.d)) best = { site: s, n }; }
     if (!best && zone && zone.free(x, z)) return { site: null, x, z, zone: true };   // (run 10: out in the walk zone, on ground a person may stand on — a site's area within 4 m still takes him, as before)
+    if (!best && zone && zone.nearest) { const n = zone.nearest(x, z); if (n) return { site: null, x: n[0], z: n[1], zone: true }; }              // (a spot that came to lie against a wall: the open ground beside it)
     return best ? { site: best.site, x: best.n.x, z: best.n.z, zone: !!(zone && zone.has(best.n.x, best.n.z)) } : null;
   }
   /* (run 10) THE WALK ZONE (engine/world/zone.js): inside it he walks anywhere a person could out of doors; the sites in it
@@ -132,29 +133,29 @@ export function setupFoot(o) {
   let zid = null;                                                                // the zone he is in
   const siteAt = (x, z) => { for (const s of zoneSites) for (const a of s.walk.area) if (inPiece(a, x, z)) return s; return null; };
   const drawnSites = new Set();
-  const zoneWorld = () => { if (o.solids && !drawnSites.has(zid)) { drawnSites.add(zid); for (const s of sitesOf(zid)) o.solids.addSite(s.group, (x, z) => s.walk.area.some(a => inPiece(a, x, z))); } return zoneOf(); };   // (A1: once, the first time he is out there)
+  const zoneWorld = () => { if (o.solids && !(zone && zone.own) && !drawnSites.has(zid)) { drawnSites.add(zid); for (const s of sitesOf(zid)) o.solids.addSite(s.group, (x, z) => s.walk.area.some(a => inPiece(a, x, z))); } return zoneOf(); };   // (A1: once, the first time he is out there)
   /** (A2) of a site's own solids those that touch its walk area: they are boxes square to the map, and round a building that stands
       aslant beyond it one is metres wider than the wall — out there what the site draws stops him (addSite). `core`: the
       inside of a thing drawn hollow (a pier), within its faces: that is no ground either */
-  const ownSolids = s => !s.shared ? [] : !o.solids ? s.shared.solids : s.ownSolids || (s.ownSolids = s.shared.solids.filter(q => q.core || s.walk.area.some(a => { const b = Array.isArray(a) ? a : a.box; return !b || (q.x1 > b[0] - 0.2 && q.x0 < b[2] + 0.2 && q.z1 > b[1] - 0.2 && q.z0 < b[3] + 0.2); })));
+  const ownSolids = s => !s.shared ? [] : !o.solids || (zone && zone.own) ? s.shared.solids : s.ownSolids || (s.ownSolids = s.shared.solids.filter(q => q.core || s.walk.area.some(a => { const b = Array.isArray(a) ? a : a.box; return !b || (q.x1 > b[0] - 0.2 && q.x0 < b[2] + 0.2 && q.z1 > b[1] - 0.2 && q.z0 < b[3] + 0.2); })));
   const zoneOf = () => ({
     solids: sitesOf(zid).flatMap(ownSolids), extra: carSolids(), tapRange: 30, turned: o.solids || null,                         // (A1: and what the tiles draw, engine/world/solids.js)
-    inside: (x, z) => !!siteAt(x, z) || zone.free(x, z),
-    floor: (x, z, y) => { const s = siteAt(x, z); return s ? (s.walk.floor ? s.walk.floor(x, z, y) : 0) : Math.max(zone.floor(x, z), (o.solids && o.solids.rise(x, z)) ?? -1); },
+    inside: (x, z) => !!siteAt(x, z) || ((!zone.own || nav.feet < zone.ground + 0.6) && zone.free(x, z)),                // (own: the zone lies at the foot of a site of many floors: nobody walks out into it from up there)
+    floor: (x, z, y) => { const s = siteAt(x, z); return s ? (s.walk.floor ? s.walk.floor(x, z, y) : 0) : Math.max(zone.floor(x, z), (zone.own ? null : o.solids && o.solids.rise(x, z)) ?? -1e6); },
   });
   function lens() {
     cam.aspect = aspect;
     if (mode === 'inside') { cam.near = here.place.near || 0.05; cam.far = here.place.far || 700; cam.fov = Math.min(92, Math.max(52, 2 * Math.atan(Math.tan(rad(40)) / aspect) * 180 / Math.PI)); }
-    else { cam.near = 0.1; cam.far = 1400; cam.fov = Math.min(92, Math.max(62, 2 * Math.atan(Math.tan(rad(37)) / aspect) * 180 / Math.PI)); }   // (upright, wider: the whole car in the picture)
+    else { cam.near = 0.1; cam.far = o.far || 1400; cam.fov = Math.min(92, Math.max(62, 2 * Math.atan(Math.tan(rad(37)) / aspect) * 180 / Math.PI)); }   // (upright, wider: the whole car in the picture)
     cam.updateProjectionMatrix();
   }
 
   /** (A2) he was put where a zone's ground is still to come: when it is there, and he still stands there on foot, it takes him */
   function awaitGround(x, z) {
-    const q = zone && zone.at(x, z); if (!q || q.loaded) return;
+    const q = zone && zone.at(x, z); if (!q || (zone.own ? zone.ready(x, z) && q.loaded : q.loaded)) return;
     zone.load(q.id).then(() => {
       if (!q.loaded || mode !== 'foot' || !out || out.zone) return; const p = nav.pos, w = walkAt(p.x, p.z); if (zone.at(p.x, p.z) !== q || !w || !w.zone) return;
-      zid = q.id; nav.setWorld(zoneWorld()); out = { site: w.site || null, walk: true, zone: true };
+      zid = q.id; nav.setWorld(zoneWorld()); out = { site: w.site || null, walk: true, zone: true }; if (Math.hypot(w.x - p.x, w.z - p.z) > 0.05) nav.setPose(w.x, nav.feet + EYE, w.z, nav.heading, nav.pitch);
     });
   }
   /** he stands at (x, z), looking that way (a heading: degrees clockwise from north): walking, if a site has an area there */
@@ -167,7 +168,7 @@ export function setupFoot(o) {
       : { solids: [], area: [[x, z, x, z]], extra: [], tapRange: 0.01 });                    // (no area: he stands where he is put, and a tap on the ground is no walk)
     out = { site: s || null, walk: !!s || inZone, zone: inZone };
     mode = 'foot'; lens();
-    nav.setPose(x, (s && s.walk.floor ? s.walk.floor(x, z, ground) : ground) + EYE, z, heading, pitch);   // (ground: where no site's floor covers the point, the car's own — a deck — or the street's)
+    nav.setPose(x, (s && s.walk.floor ? s.walk.floor(x, z, ground) : zone && zone.own && !s ? zone.floor(x, z) : ground) + EYE, z, heading, pitch);   // (ground: where no site's floor covers the point, the car's own — a deck — or the street's)
     scene.add(mark); mark.material.opacity = 0; mark.visible = false; outDots.visible = true; closeCard(); cam.updateMatrixWorld();
     o.onMode('foot');
   }
@@ -347,7 +348,7 @@ export function setupFoot(o) {
     line() {
       if (mode === 'inside') return [here.it.name || here.place.meta.title, here.phase ? `${here.phase.name} · chấm sáng ở cửa là lối ra` : 'Chấm sáng ở cửa là lối ra'];
       const said = s => (s && ((s.walk && s.walk.nameAt ? s.walk.nameAt(nav.feet) : s.name) || (o.nameOf && o.nameOf(s)))) || null;   // (a site's name; one without its own: the atlas's for the place there)
-      if (mode === 'foot') return [(out.zone && said(siteAt(nav.pos.x, nav.pos.z))) || said(out.site), out.walk ? (nav.riding ? 'Scooter · bấm vào chỗ muốn tới' : 'Đi bộ · bấm vào chỗ muốn tới') : 'Đứng cạnh xe · kéo để nhìn quanh'];   // (run 10: his words, one short line)
+      if (mode === 'foot') return [(out.zone && (said(siteAt(nav.pos.x, nav.pos.z)) || (zone.nameAt && zone.nameAt(nav.pos.x, nav.pos.z)))) || said(out.site), out.walk ? (nav.riding ? `${(o.scooter && o.scooter() || {}).name || 'Scooter'} · bấm vào chỗ muốn tới` : 'Đi bộ · bấm vào chỗ muốn tới') : 'Đứng cạnh xe · kéo để nhìn quanh'];   // (run 10: his words, one short line)
       return [null, ''];
     },
     doorsNear(x, z, r = DOOR_REACH) { return interiors.filter(it => open(it) && Math.hypot(it.door[0] - x, it.door[2] - z) < r); },
@@ -373,11 +374,11 @@ export function setupFoot(o) {
       meshes: (() => { let n = 0; here.sceneI.traverse(x => { if (x.isMesh) n++; }); return n; })() } : null),
     solids: () => (mode === 'inside' ? here.shared.solids : out && out.zone ? [...sitesOf(zid).flatMap(ownSolids), ...carSolids()] : [...((out && out.site && out.site.shared && out.site.shared.solids) || []), ...carSolids()]),
     /** (run 10) the scooter: may he get on it here (out in the walk zone, a scooter of his on the date) — { on, max } — or null */
-    rideable() { const w = o.scooter && o.scooter(), p = nav.pos; return mode === 'foot' && out && out.zone && w && (nav.riding || zone.free(p.x, p.z) || nav.feet < 0.2) ? { on: !!nav.riding, max: (w.kmh || 40) / 3.6, way: w.id } : null; },   // (not up on a site's floor or its steps)
+    rideable() { const w = o.scooter && o.scooter(), p = nav.pos; return mode === 'foot' && out && out.zone && w && (nav.riding || (zone.free(p.x, p.z) && !zone.own) || nav.feet < (zone.ground ?? 0) + 0.2) ? { on: !!nav.riding, max: (w.kmh || 40) / 3.6, way: w.id, name: w.name } : null; },   // (not up on a site's floor or its steps)
     /** on (true) or off: on it, the zone's ground only — not a site's floors above the street, its steps or a place */
     ride(on) {
       const r = this.rideable(); if (!r) { nav.setRide(null); return false; }
-      if (on) { const W = zoneWorld(), inner = W.inside; W.inside = (x, z) => zone.free(x, z) || (inner(x, z) && (W.floor(x, z) < 0.2 || !!(siteAt(x, z) || { walk: {} }).walk.wheels));   /* (A2: `wheels` — a site's floors a car drives on, a parking structure's runs) */ W.tapRange = 80; const p = nav.pos; nav.setWorld(W); nav.setRide(r.max); }
+      if (on) { const W = zoneWorld(), inner = W.inside; W.inside = (x, z) => zone.free(x, z) || (inner(x, z) && (W.floor(x, z) < (zone.ground ?? 0) + 0.2 || !!(siteAt(x, z) || { walk: {} }).walk.wheels));   /* (A2: `wheels` — a site's floors a car drives on, a parking structure's runs) */ W.tapRange = 80; const p = nav.pos; nav.setWorld(W); nav.setRide(r.max); }
       else { nav.setRide(null); nav.setWorld(zoneWorld()); }
       return true;
     },

@@ -71,7 +71,8 @@ async function start(world) {
       world.sites.push({ id: 'walk-' + id + '-' + sp.id, name: (p ? p.short || p.name : id) + ' · ' + sp.name, at: sp.foot.slice(0, 2), reach: 0, build: () => ({}), walk: { area, floor: () => 0.12 } }); } } } catch { /* none baked */ }
   // (run 10; A2: a list of them) the walk zones, if the world has any (world/zones.json: the place's data/walkzone.py): out of doors
   // he walks anywhere in them. The list only — asked for where the place says it has one: a world without (Cebu) must not log a 404
-  let zones = null; if (world.zones) try { const r = await fetch(base + 'zones.json'); if (r.ok) zones = makeZones(await r.json(), f => fetch(base + f).then(q => { if (!q.ok) throw new Error('HTTP ' + q.status); return q.json(); })); } catch { /* none */ }
+  // — or a world that makes its own ground (streets built as he goes: places/ha-noi/streets.js) hands in the same thing ready made, `own`
+  let zones = null; if (world.zones && world.zones.at) zones = world.zones; else if (world.zones) try { const r = await fetch(base + 'zones.json'); if (r.ok) zones = makeZones(await r.json(), f => fetch(base + f).then(q => { if (!q.ok) throw new Error('HTTP ' + q.status); return q.json(); })); } catch { /* none */ }
   // routes.json lists the routes; each is in a file of its own (routes/<id>.json), read when it is first taken
   /* the region of the atlas this world is, and the moment: one DATE for the session (?at= as Sonic Hub writes it, read
      in full: the region's own day), the year derived from it */
@@ -171,7 +172,7 @@ async function start(world) {
   }
   /* on foot round a site that lets him walk, and through its doors into a place and back (foot.js): one walker for the page */
   const walker = setupFoot({
-    renderer, canvas, scene, sites, interiors: world.interiors || [], car: myCar, el: $, hours: meta.hours, zone: zones, solids: tiles.solids,
+    renderer, canvas, scene, sites, interiors: world.interiors || [], car: myCar, el: $, hours: meta.hours, zone: zones, solids: tiles.solids, far: world.walkFar,
     nameOf: s => { const p = placesOf(REG.id).find(q => q.site === s.id) || placesOf(REG.id).find(q => q.spots.some(k => s.walk.area.some(a => Array.isArray(a) && k.foot[0] >= a[0] && k.foot[0] <= a[2] && k.foot[1] >= a[1] && k.foot[1] <= a[3]))); return p ? p.short : null; },   /* (A2e: the atlas's name for the place a site belongs to) */
     scooter: () => wayOfKind(REG.id, when, 'scooter'),
     hour: () => hourId.v, year: () => year(), when: () => when, doorOpen: it => insideOpen(it, when), fade: fadeThen, getIn: () => getIn(), worldHour: () => worldHour(),
@@ -329,7 +330,7 @@ async function start(world) {
   function minis() {
     const atWheel = view === 'cabin' || view === 'road', R = drive.route, moving = R && running && st.phase === 'driving';
     $('f-car').hidden = !(view === 'foot' && myCar.visible); $('f-out').hidden = view !== 'inside';
-    { const rd = walker.rideable(); $('f-ride').hidden = !(view === 'foot' && rd); if (rd) $('f-ride').textContent = rd.on ? 'Đi bộ' : 'Scooter'; }   // (run 10: on and off the scooter, out in the walk zone with a scooter of his on the date)
+    { const rd = walker.rideable(); $('f-ride').hidden = !(view === 'foot' && rd); if (rd) $('f-ride').textContent = rd.on ? 'Đi bộ' : rd.name || 'Scooter'; }   // (run 10: on and off the scooter, out in the walk zone with a scooter of his on the date)
     $('f-down').hidden = !(atWheel && carNow() && !(moving && st.v > 0.3) && !document.documentElement.classList.contains('intro'));
     $('b-ff').hidden = $('b-marks').hidden = !(atWheel && moving);
     if ($('b-ff').hidden) closeMarks();
@@ -447,7 +448,7 @@ async function start(world) {
   resize(); setHour(hourId.v); setView('cabin'); if (startRoute) await takeRoute(startRoute, false);
   {
     const to = placeOf(Q.get('to')), startFrom = startRoute ? placeOf(routes.get(startRoute).fromPlace) : null, deep = to && to.region === REG.id && standable(to);
-    if (deep && zones) { const sp = pickSpot(to, Q.get('spot')), z = sp && zones.at(sp.foot[0], sp.foot[1]); if (z) await zones.load(z.id); }   // (he opens the page standing there: on the zone's ground from the first)
+    if (deep && zones && !zones.own) { const sp = pickSpot(to, Q.get('spot')), z = sp && zones.at(sp.foot[0], sp.foot[1]); if (z) await zones.load(z.id); }   // (he opens the page standing there: on the zone's ground from the first)
     if (deep) { standAt(to, Q.get('spot'), Q.get('by') === 'foot' ? 'foot' : null); document.documentElement.classList.add('deep'); }
     else if (!(carNow() && startFrom && activeAt(startFrom, when))) {             // no car his then, or the start's place is not of then: on foot at the first place of then
       const p = placesOf(REG.id).find(x => standable(x) && activeAt(x, when)) || placesOf(REG.id).find(standable); if (p) standAt(p, null, null);
@@ -562,7 +563,7 @@ async function start(world) {
       renderer.info.reset(); if (view === 'cabin') { renderer.clearDepth(); renderer.render(cabin.scene, cabin.camera); } const c = read();
       renderer.info.autoReset = true; return { world: w, cabin: c, shadow };
     },
-    scene: () => scene, camera: () => camera, cabin: () => cabin, drive: () => drive, signal: signalState, view: () => view,
+    renderer: () => renderer, scene: () => scene, camera: () => camera, cabin: () => cabin, drive: () => drive, signal: signalState, view: () => view,
     /** the plants: how many trees and palms are drawn leaf by leaf round the eye just now; the wind's clock; the leaf pictures' cover level by level */
     near: () => tiles.near(), plantTime: () => plantTime.value, plantCover,
     /** on foot and through doors (foot.js). foot(): where he stands — { x, y, z, yaw, pitch, heading, feet, car, site, walk } — or null;

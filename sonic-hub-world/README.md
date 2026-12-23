@@ -840,6 +840,42 @@ further south than in the flat's plan (`FLAT` in `walk.js`), and the flat hangs 
   does not burn out behind a dark gallery.
 - Its years are those of the flat; out of doors only the Lotte tower changes with them, the rest stays as of 2013.
 
+### The streets of Hà Nội
+
+Round the estate lies the city, as of June 2013: every street and alley of the map between 20.95 and 21.10 N, 105.74 and 105.89 E (some
+15 by 15 km), seen from outside. `places/ha-noi/data/city/README.md` says what it is made from and how.
+
+| file | what |
+|---|---|
+| `engine/city/city.js` | the city: squares of 200 m round whoever walks there (`reach` 620 m), one material for all houses from afar, the parts of the kit as they are built within `nearReach` (44 m) of the eye, the ground, the eye's rule (`eyeAt`). It knows no town: the region hands in its rules and hours |
+| `engine/city/work.js` | in a Worker: a square's numbers → houses, ground, light, where one may walk |
+| `engine/city/things.js`, `belt.js` | trees, poles and wires; the city beyond the squares (blocks of 50 m, towers) |
+| `engine/city/building.js` | a building of its own on its plot (below) |
+| `places/ha-noi/rules.js`, `rows.js`, `hours.js` | what a kind of house is put together from; streets with habits of their own; what the sky, the sun and the lamps give at the three hours |
+| `places/ha-noi/streets.js` | the city as a site of this region and as the zone he walks in (`own`: `engine/world/foot.js`) |
+| `places/ha-noi/world/city/` | the squares, the kit, the pictures |
+
+- **Light.** Every corner carries four numbers made by the Worker from the heights round it: how much of the sky it sees, how squarely the
+  morning's sun and the evening's reach it, the street lamps. The hour's colours are uniforms, in the scale of the estate's traced light, so that
+  the one runs on into the other.
+- **The estate's ground** is left out of the squares (`HOLD`); what the estate had drawn beyond it only to fill the view (the node `ring` of the set
+  `far`) goes once the streets round it stand. Flat 507, inside, keeps it: it fetches no street.
+- **Walking**: wherever the map has a street, an alley or a square; the net of half metres comes with each square (`walk`). A street's name stands
+  under the page's title.
+
+### A building at its door
+
+A building that is to look like itself, or to be entered, is made apart from the streets, in a module of its own, and stands on its **plot**:
+
+1. **The outside** is an object (its fields: the head of `engine/city/building.js`) in `places/ha-noi/buildings/<id>/index.js`, listed in
+   `places/ha-noi/buildings/index.js`. `ring` is its plot in the region's metres; `node tools/plot.mjs <lat> <lon>` prints the plots the map has at a
+   point, with the street they look on. `make()` builds it of ordinary shapes and materials; `dress()` gives them the city's light, for no lamp of the engine
+   shines here. It is fetched within `reach`; until it stands, and after he has gone, the city's own house fills the plot.
+2. **The inside** is an ordinary place under `places/<id>/` (README: "What a place is"), in the region's `SCENES`.
+3. **The step between them** is the atlas's: the building's entry in `places` with `inside: [{ scene, door, gate, out, from, to }]`, all in the region's
+   metres, the street's ground at y = -13.4. Walked at, the gate fades the page; the street is neither stepped nor drawn while he is inside, and
+   the inside is given back when he leaves. Neither side needs to know the other: two sessions can make them apart.
+
 ## anza-20606: what it rests on
 
 - His photographs taken inside the flat: above all the series taken from low down all over it on
