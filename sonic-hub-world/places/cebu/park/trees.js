@@ -51,7 +51,7 @@ const atlas = () => once('atlas', () => {
   }, { repeat: false }); return t;
 });
 /** the engine's leaves, but what comes through a crown against the light keeps more of its own colour */
-export const through = p => (s, r) => { p.onBeforeCompile(s, r); s.fragmentShader = s.fragmentShader.replace('vec3( 0.4, 0.5, 0.27 )', 'vec3( 0.55, 0.58, 0.47 )'); };
+export const through = p => (s, r) => { (p.userData.own || p.onBeforeCompile)(s, r); s.fragmentShader = s.fragmentShader.replace('vec3( 0.4, 0.5, 0.27 )', 'vec3( 0.55, 0.58, 0.47 )'); };
 export const canopy = () => mk('canopy', () => { const p = plantMaterial(), m = p.clone(); m.color.set('#ffffff'); m.map = atlas(); m.alphaTest = 0.34; m.onBeforeCompile = through(p); m.customProgramCacheKey = () => 'cebu leaves'; m.userData = { ...m.userData, plants: true }; return m; });
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z);

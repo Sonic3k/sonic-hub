@@ -182,6 +182,7 @@ export const P = {
   metal: () => mk('metal', () => std({ vertexColors: true, roughness: 0.34, metalness: 0.45 })),
   /** a pane that gives back the sky, tinted pane by pane; and a shining thing by day (a lit window is a lamp: kit.js) */
   mirror: () => mk('mirror', () => std({ vertexColors: true, roughness: 0.14, metalness: 0.3 })),
+  enamelThin: () => mk('enamelThin', () => std({ vertexColors: true, roughness: 0.3, metalness: 0.25, side: THREE.DoubleSide })),
   enamel: () => mk('enamel', () => std({ vertexColors: true, roughness: 0.3, metalness: 0.25 })),
   /** blades and leaves: both their sides are lit as the side that looks up (a leaf lets the light through) */
   leaf: () => mk('leaf', () => { const m = std({ vertexColors: true, roughness: 0.62, side: THREE.DoubleSide }); m.onBeforeCompile = sh => { sh.fragmentShader = sh.fragmentShader.replace('#include <normal_fragment_begin>', THREE.ShaderChunk.normal_fragment_begin.replace('gl_FrontFacing ? 1.0 : - 1.0', '1.0')); }; m.customProgramCacheKey = () => 'cebu blade'; return m; }),

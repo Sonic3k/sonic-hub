@@ -112,7 +112,9 @@ def north(l,o): a=l.offset_curve(o); return a.interpolate(a.length/2).y<l.interp
 sg=1 if north(V_N,3.0) else -1
 plan['kerbs'].update({'vS2':edge(V_S,-4.3*sg,True,STRIP.buffer(1.5,join_style='mitre').intersection(P))})          # (the house's own kerb: park/yard.js)
 # the opening of the mall's escalators, down to the supermarket (park/mall.js M, HOLE)
-_a=math.atan2(96.6-123.7,183.2-229.9); _H=[19.4,1.7,30.4,5.5]; plan['holes']=[[[round(229.9+x*math.cos(_a)-z*math.sin(_a),2),round(123.7+x*math.sin(_a)+z*math.cos(_a),2)] for x,z in ((_H[0],_H[1]),(_H[2],_H[1]),(_H[2],_H[3]),(_H[0],_H[3]))]]
+_a=math.atan2(96.6-123.7,183.2-229.9); _H=[5.6,1.7,16.6,5.5]; plan['holes']=[[[round(229.9+x*math.cos(_a)-z*math.sin(_a),2),round(123.7+x*math.sin(_a)+z*math.cos(_a),2)] for x,z in ((_H[0],_H[1]),(_H[2],_H[1]),(_H[2],_H[3]),(_H[0],_H[3]))]]
+# the stretch of V. Padriga Street before the mall's front that the park dresses itself (park/padriga.js): none of the tiles' trees, lamps and lines there; in the mall's frame, x from its south-east corner, the street at -z
+plan['clear']=[[[round(229.9+x*math.cos(_a)-z*math.sin(_a),2),round(123.7+x*math.sin(_a)+z*math.cos(_a),2)] for x,z in ((-8,-29.6),(80.5,-29.6),(80.5,-.4),(-8,-.4))]]
 from shapely.geometry.polygon import orient
 plan['medians']=[[[round(x,2),round(z,2)] for x,z in list(orient(g.simplify(.02),-1).exterior.coords)[:-1]] for g in MEDIANS]; plan['palms']=palms; print('median',[round(g.area) for g in MEDIANS],'m2,',len(palms),'palms')
 print('earth',[(round(g.area),len(g.interiors)) for g in earth])

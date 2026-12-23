@@ -16,7 +16,7 @@ const picture = () => TEX || (TEX = canvasTex(1024, 512, (g) => {
   const d = g.getImageData(508, 0, 516, 512); for (let i = 0; i < d.data.length; i += 4) if (d.data[i + 3] < 8) { d.data[i] = 104; d.data[i + 1] = 126; d.data[i + 2] = 58; d.data[i + 3] = 1; } g.putImageData(d, 508, 0);
   { const e = g.getImageData(0, 0, 1024, 512), q = e.data; for (let i = 0; i < q.length; i += 4) { q[i] = q[i] * 1.02; q[i + 1] = q[i + 1] * 0.84; q[i + 2] = q[i + 2] * 1.32; } g.putImageData(e, 0, 0); }                              // (duller than one draws it: IMG_5131, 5134)
 }, { repeat: false }));
-export const clippedMat = () => mk('clipped', () => { const p = plantMaterial(), m = p.clone(); m.color.set('#ffffff'); m.map = picture(); m.alphaTest = 0.4; m.onBeforeCompile = p.onBeforeCompile; m.customProgramCacheKey = () => 'cebu leaves'; m.userData = { ...m.userData, plants: true }; return m; });
+export const clippedMat = () => mk('clipped', () => { const p = plantMaterial(), m = p.clone(); m.color.set('#ffffff'); m.map = picture(); m.alphaTest = 0.4; m.onBeforeCompile = p.userData.own || p.onBeforeCompile; m.customProgramCacheKey = () => 'cebu leaves'; m.userData = { ...m.userData, plants: true }; return m; });
 
 /** a hedge on the outline ring [[x, z], …] from y0 up, h high; o: tint, seed, inset: how far in from its edge its top lies flat (m), swell, sprigs a square metre */
 export function clipped(ring, y0, h, o = {}) {

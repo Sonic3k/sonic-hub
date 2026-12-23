@@ -9,7 +9,8 @@
    What rests on what, and what is guessed: README "cebu: what it rests on". */
 import * as THREE from 'three';
 import meta from './meta.js';
-import { X, concTex } from '../esa-el-segundo-2015/mat.js';
+import { concTex } from '../esa-el-segundo-2015/mat.js';
+import { roadTex } from './park/mat.js';
 import { buildItPark, walk } from './itpark.js';
 import studio from '../avida-cebu-t2/place.js';
 import { placesOf } from '../../engine/atlas.js';
@@ -70,8 +71,8 @@ export default {
      `inside`); here only which module builds each scene */
   interiors: placesOf('cebu').flatMap(p => (p.inside || []).filter(i => i.door && SCENES[i.scene]).map(i => ({
     id: i.scene, place: SCENES[i.scene], door: i.door, out: i.out, name: i.name, from: i.from, to: i.to, of: p.id }))),
-  /* the tiles' streets wear the same asphalt and concrete as South Bay's (the hotel place's own pictures) */
-  paving: () => ({ road: X.asphalt('#3a3a3a', 9), walk: new THREE.MeshStandardMaterial({ map: concTex('#c9c5bb', 4, true), roughness: 0.9 }) }),
+  /* the streets round IT Park are poured concrete, a warm grey (his pictures of I. Villa Street; the satellite's of the others) */
+  paving: () => ({ road: new THREE.MeshStandardMaterial({ map: roadTex(), roughness: 0.93 }), walk: new THREE.MeshStandardMaterial({ map: concTex('#c9c5bb', 4, true), roughness: 0.9 }) }),
   /* no car of his here: no music for the road */
   music: null,
   /* he went on foot: no route; he starts at the first place of the moment (the atlas: Avida Towers Cebu), at half past five */

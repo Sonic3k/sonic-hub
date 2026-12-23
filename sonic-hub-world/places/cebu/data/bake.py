@@ -400,6 +400,7 @@ say('lines', len(LINES), 'zebras', ZEBRAS)
 _plan = json.load(open(os.path.join(HERE, '..', 'park', 'plan.json')))
 OWN = unary_union([Polygon(_plan['ground']).buffer(0), *[Polygon(h) for h in _plan['holes']]]); shapely.prepare(OWN)          # (`holes`: where the ground is open to a floor below it)
 say('left to the park: %.0f m2' % OWN.area)
+CLEAR = unary_union([Polygon(h) for h in _plan.get('clear', [])]); shapely.prepare(CLEAR)          # (`clear`: the tiles' ground, but what stands and is painted on it is the park's own: park/padriga.js)
 def but_own(g): return g.difference(OWN) if OWN.intersects(g) else g
 BUILT = [b for b in BUILT if not OWN.contains(b['poly'].centroid)]          # (the garden's own houses and tents: park/street.js, park/market.js)
 def simple_pieces(g):
@@ -533,12 +534,12 @@ for k, (b, c, cx, cz) in enumerate(recs):
     t['bx'].append([b['shape'], b['pitch'], b['roof'], b['wall'], b['levels'], front.get(k, (0, 0))[1], h32(b['id']) % 65536, flags, 0, 0, 0, 0])
 say('things → tiles')
 for (k, x, z, a, bb) in THINGS:
-    if not (X0 <= x < X1 and Z0 <= z < Z1) or OWN.contains(Point(x, z)): continue
+    if not (X0 <= x < X1 and Z0 <= z < Z1) or OWN.contains(Point(x, z)) or CLEAR.contains(Point(x, z)): continue
     i, j = int(math.floor(x / T)), int(math.floor(z / T))
     tile(i, j)['p'].append([k, int(round((x - i * T) * 10)), int(round((z - j * T) * 10)), int(round(a)), int(bb)])
 say('paint → tiles')
 for kind, w, L in LINES:
-    for q in lines(but_own(L.intersection(WORLD))):
+    for q in lines(but_own(L.intersection(WORLD)).difference(CLEAR)):
         mnx, mnz, mxx, mxz = q.bounds
         for i in range(int(math.floor(mnx / T)), int(math.floor((mxx - 1e-6) / T)) + 1):
             for j in range(int(math.floor(mnz / T)), int(math.floor((mxz - 1e-6) / T)) + 1):

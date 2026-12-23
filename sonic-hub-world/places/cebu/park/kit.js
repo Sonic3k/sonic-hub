@@ -187,7 +187,7 @@ export class Sheet {
   constructor(name, size = 2048) { this.name = name; this.size = size; this.c = document.createElement('canvas'); this.c.width = this.c.height = size; this.g = this.c.getContext('2d'); this.x = 2; this.y = 2; this.row = 0; this.known = new Map(); this.g.fillStyle = '#808080'; this.g.fillRect(0, 0, size, size); }
   /** draws a picture w × h pixels by draw(g, w, h) → where it lies ({ u0, v0, u1, v1, w, h }); the same key is drawn once */
   add(key, w, h, draw) {
-    if (this.known.has(key)) return this.known.get(key); const S = this.size; if (this.x + w + 4 > S) { this.x = 2; this.y += this.row + 6; this.row = 0; } if (this.y + h + 4 > S) { console.warn('sheet ' + this.name + ' is full: ' + key); this.y = 2; }
+    if (this.known.has(key)) return this.known.get(key); const S = this.size; if (this.x + w + 4 > S) { this.x = 2; this.y += this.row + 6; this.row = 0; } if (this.y + h + 4 > S) { console.error('sheet ' + this.name + ' is full: ' + key); this.y = 2; }
     const { g, x, y } = this; g.save(); g.beginPath(); g.rect(x - 1, y - 1, w + 2, h + 2); g.clip(); g.translate(x, y); draw(g, w, h); g.restore(); this.x += w + 6; this.row = Math.max(this.row, h); if (this.t) this.t.needsUpdate = true;
     const r = { u0: (x + 0.5) / S, u1: (x + w - 0.5) / S, v0: 1 - (y + h - 0.5) / S, v1: 1 - (y + 0.5) / S, w, h }; this.known.set(key, r); return r;
   }
