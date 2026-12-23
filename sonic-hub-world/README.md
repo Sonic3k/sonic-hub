@@ -140,7 +140,8 @@ reached by a door); **map markers and fast travel** (the panel's places, *Tới 
 1,700 light reads, six minutes); it is never edited by hand: a correction is a row of `BY_HAND` there, with its reason. Run it again when a place is built, moves or gets pictures.
 
 - **A memory is where its pictures were taken.** `by: 'photograph'`: one of them is a picture the place was built from (its `standpoints.js`, or `PICTURED` in the tool with the minute from its
-  `EVIDENCE.md`). `by: 'position'`: at least three, and half of those with a position, lie within 100 m of the place in its own times. `by: 'name'`: its own place name names the place itself (none
+  `EVIDENCE.md`). `by: 'position'`: at least three, and half of those with a position, lie within 100 m of the place in its own times; only positions the camera wrote count (`locationSource` null): one the hub worked out from the picture is a guess
+  and is left out before anything is counted. `by: 'name'`: its own place name names the place itself (none
   does yet; a town is not a place). That a day falls in a place's times ties nothing: a home's times hold every day he lived there.
 - **The clock.** `at` is Vietnam's, as everywhere; `tz` is what brings it to the place's own. A picture's date in the hub is the clock its camera showed: the telephone's is the place's own, the Canon
   of 2015 stood on Vietnam's (`hub: 14` in `PICTURED`).
