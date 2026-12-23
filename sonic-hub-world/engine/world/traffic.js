@@ -121,11 +121,16 @@ export function makeTraffic(o = {}) {
     c.x = (p0.x + p1.x) / 2; c.z = (p0.z + p1.z) / 2; c.y = (p0.y + p1.y) / 2; c.a = Math.atan2(p0.z - p1.z, p0.x - p1.x); c.pitch = Math.atan2(p0.y - p1.y, 2 * h);
     if (c.lat) { c.x -= Math.sin(c.a) * c.lat; c.z += Math.cos(c.a) * c.lat; }
   }
+  /** do the bodies of a and b lie within m of one another (seen from above)? */
+  function touch(a, b, m) {
+    const dx = b.x - a.x, dz = b.z - a.z; if (Math.abs(b.y - a.y) > 2.5 || dx * dx + dz * dz > (a.half + b.half + m + 1) ** 2 + 4) return false; const ca = Math.cos(a.a), sa = Math.sin(a.a), cb = Math.cos(b.a), sb = Math.sin(b.a), c = Math.abs(ca * cb + sa * sb), s = Math.abs(ca * sb - sa * cb), A = [a.half, a.wide / 2], B = [b.half, b.wide / 2];
+    return Math.abs(dx * ca + dz * sa) < A[0] + m + B[0] * c + B[1] * s && Math.abs(-dx * sa + dz * ca) < A[1] + m + B[0] * s + B[1] * c && Math.abs(dx * cb + dz * sb) < B[0] + m + A[0] * c + A[1] * s && Math.abs(-dx * sb + dz * cb) < B[1] + m + A[0] * s + A[1] * c;
+  }
   function put(l, s, v) {
     const u = R(), kind = kindOf(u * 100), S = CAR_SHAPES[kind], c = { id: ++serial, way: [l], k: 0, s, v, acc: 0, kind, colour: Math.floor(R() * 10), half: S[0] / 2, wide: S[1], style: 0.9 + R() * 0.2, x: 0, z: 0, y: 0, a: 0, pitch: 0, lat: 0, brake: false, turn: 0, go: null, yes: null, since: 0, stood: 0, halted: false, born: time, lets: new Set() };
     if (!onward(c, 30 + v * v / 4)) return null;
     let d = -s; for (const q of c.way) { if (q.lane && q.kind && d + q.len < v * v / 3 + 12) { if (q.J && q.hold === undefined) meets(q.J); const most = Math.sqrt(3.2 * Math.max(0, d + q.len - c.half - 3 - (q.hold || 0))); if (v > most) c.v = v = most; } for (const h of q.cars) if (d + h.s > 0 && d + h.s < 9 + 1.8 * v + Math.max(0, v * v - h.v * h.v) / 3.6) return null; d += q.len; }   // (one that stands or crawls ahead: none comes that could not stop for it)
-    pose(c); if (!clear(c, s, v, true)) return null; cars.push(c); claim(c); return c;
+    pose(c); if (!clear(c, s, v, true) || cars.some(h => touch(c, h, 0.4))) return null; cars.push(c); claim(c); return c;
   }
   /** is car h, on the way j, still in the way of who takes the way q off the same lane? */
   function beside(h, j, q) { if (h.s - h.half < 3.5) return true; if (!q || q.lane || h.s - h.half > q.len) return false; at(j, h.s - h.half, p0); at(q, h.s - h.half, p1); return (p0.x - p1.x) ** 2 + (p0.z - p1.z) ** 2 < 5; }
@@ -311,6 +316,7 @@ export function makeTraffic(o = {}) {
       for (let k = c.k; k < c.way.length - 1 && d < Math.max(c.look, c.v * 6); k++) { const w = c.way[k], nx = c.way[k + 1]; if (w.lane && w.next.length && (w.kind || w.J) && c.go !== nx) { if (w.J && w.hold === undefined) meets(w.J); const to = d + w.len - c.half - (w.hold || 0); if (to > -1 || k > c.k) { c.gate = { c, w, nx, to, k }; nx.near.push(c.gate); used.add(nx); } break; } d += w.len; }
     }
     whoseTurn();
+    for (const c of cars) if (c.stood > 3 && (c.id + tick) % 10 === 0 && !clear(c, c.s + 0.25, 0.5) && c.by.stood > 3 && !gives(c.by, c)) c.give = [c.by.id, time + 10];   // (it stands, and could not go if it would: whoever's road it is goes past it)
     for (const c of cars) {
       const q = c.way[c.k], look = c.look; let a = PULL * (1 - (c.v / Math.max(0.5, q.v * (q.lane ? c.style : 1))) ** 4), d = -c.s, lead = null;
       if (c.v > q.v * 1.02 * (q.lane ? c.style : 1)) a = Math.max(-BRAKE, a); c.why = '';
@@ -333,7 +339,7 @@ export function makeTraffic(o = {}) {
       { const l = c.way[c.k], D = l.lane && l.kind === 1 && c.go ? l.len - c.s - c.half : -1; if (D > 0.3 && l.hold > 2 && signalState(l.sig, l.group, time) === 0 && c.v * c.v / (2 * Math.max(0.1, D - 0.3)) < 2.6) { const e = c.v < 0.3 && D < LINE + 0.6 ? -1 : PULL + idm(c.v, Math.max(0.1, D - LINE + GAP), 0); if (e < a) { a = e; c.why = 'line'; } } }   // (past a line it kept well back, and red before it is over the painted one: it stops at that)
       if (c.way[c.way.length - 1].lane && !joins(c.way[c.way.length - 1]).length && d < look) { const e = PULL + idm(c.v, Math.max(0.1, d - c.half), 0); if (e < a) { a = e; c.why = 'end'; } }
       if (lead) { const e = PULL * (1 - (c.v / Math.max(0.5, q.v)) ** 4) + idm(c.v, lead[0], lead[1]); if (e < a) { a = e; c.why = 'next'; } }
-      if ((c.id + tick) % 4 === 0) c.body = bodily(c); else if (c.body) c.body.g -= (c.v - c.body.u) * dt; if (c.body) { const e = PULL + idm(c.v, Math.max(0.1, c.body.g), c.body.u); if (e < a) { a = e; c.why = 'body'; } }
+      if ((c.id + tick) % 4 === 0) c.body = bodily(c); else if (c.body) c.body.g -= (c.v - c.body.u) * dt; if (c.body && !gives(c.body.h, c)) { const e = PULL + idm(c.v, Math.max(0.1, c.body.g), c.body.u); if (e < a) { a = e; c.why = 'body'; } }
       const h = meetsHim(c); if (h) { const e = Math.max(h.soft ? -h.soft : -99, PULL + idm(c.v, Math.max(0.1, h.g), h.u)); if (e < a) { a = e; c.why = 'he'; } } c.forHim = !!h;
       a = Math.max(-HARD, Math.min(PULL, a)); const most = (a < c.acc ? 9 : 3) * dt; c.acc += Math.max(-most, Math.min(most, a - c.acc)); if (a < -3.4 && c.acc > a) c.acc = a;
     }
