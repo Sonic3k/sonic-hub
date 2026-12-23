@@ -170,8 +170,8 @@ export function setupDrive() {
         } else st.held = 0;
         let a = want > st.v ? Math.min(A_GO, (want - st.v) * 1.6) : Math.max(-A_HARD, (want - st.v) * 3.2);
         if (want < 0.4 && st.v < 1.6) a = Math.max(a, -(0.35 + st.v * 0.9));          // the last metre of a stop: the foot eases off the brake
-        if (after && need < 0.8 && Math.abs(want - st.v) < 0.8 && input.lead.g > 0.9 * st.v + 2) a = Math.max(-0.28, Math.min(0.28, a));   // (behind another at about its speed: the foot rests, it does not hunt)
-        const hard = need > 2.6 ? Math.min(7, need * 1.3) : 0; if (hard) a = Math.min(a, -hard);                                          // (one stops short before him: as hard as that asks)
+        if (after && need < 0.6 && input.lead.g > 0.8 * st.v + 2) a = Math.max(-0.28, Math.min(0.28, a));   // (behind another at about its speed: the foot rests, it does not hunt)
+        const hard = need > 2.8 && !input.lead.cross ? Math.min(7, need * 1.3) : 0; if (hard) a = Math.min(a, -hard);                                          // (one stops short before him: as hard as that asks)
         // a foot does not jump on a pedal: the push grows by so much a second (the brake faster than the throttle)
         const most = (a < st.acc ? (hard ? 14 : J_BRAKE) : J_GO) * dt; st.acc += Math.max(-most, Math.min(most, a - st.acc)); st.v = Math.max(0, st.v + st.acc * dt);
         st.lat += (0 - st.lat) * Math.min(1, dt * 0.9); st.dev += (0 - st.dev) * Math.min(1, dt * 2.5);

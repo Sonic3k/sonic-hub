@@ -119,7 +119,7 @@ export function makeTraffic(o = {}) {
     const zip = zips(l, q);
     if (zip) { /* two lanes into one at speed: nobody waits at a line there, they fall in one behind the other (step) */ } else if (l.kind === 1) {
       const s = signalState(l.sig, l.group, time); if (s === 0) return false;
-      if (s === 1) { if (c.yellow === undefined) c.yellow = c.v * c.v / (2 * Math.max(0.1, to - LINE)) > 2.9 && to + (l.hold || 0) <= c.v * untilStop(l.sig, l.group, time); if (!c.yellow) return false; } else c.yellow = undefined;
+      if (s === 1) { if (c.yellow === undefined) c.yellow = c.v * c.v / (2 * Math.max(0.1, to - LINE)) > 2.9 && to + (l.hold || 0) <= (() => { const h = l.cars.find(h => h.s > c.s), u = Math.min(c.v, h ? h.v : c.v); return (u + Math.min(u, q.v)) / 2; })() * (untilStop(l.sig, l.group, time) - 0.3);   /* (at the speed it will have there: a turn's, or that of the one before it) */ if (!c.yellow) return false; } else c.yellow = undefined;
       if (l.hold > 2 && (takes(to + l.hold, c.v, l.v) > untilStop(l.sig, l.group, time) || l.cars.some(h => h.s > c.s && h.v < 6))) return false;   // (it waits well short of the painted line: only if it is over that in time)
     } else if (l.kind === 2 && !c.halted) return false;
     // is there room for it beyond: it does not stand in the crossing
