@@ -8,7 +8,7 @@ import { measure } from '../../tools/traffic-measure.mjs';
 import { signalState } from '../../engine/world/signals.js';
 
 /* the bar, from the brief: metres, seconds, m/s² */
-export const BAR = { gap: [1.6, 2.6], line: [0.3, 1.2], headway: 1.1, brake99: 3.2, brake: 5.5 };
+export const BAR = { gap: [1.6, 2.6], line: [0.3, 1.2], headway: 1.1, brake99: 3.2, brake: 5.5, held: 90, first: [128, 60] };
 export const DRIVES = [['att-hueoi', 'the freeway'], ['amie-esa-hawthorne', 'the streets'], ['anza-gardena-2112', 'to Gardena']];
 export const CROSSINGS = [['Sepulveda Blvd × Imperial Hwy, its south-east corner', -84.3, -871.1], ['Nash St × Imperial Hwy, the south-east corner', 703.2, -868.5], ['Emerald St × Amie Ave, by his home', 4212, 8989]];
 const MIN = +process.env.MINUTES || 20, SEED = +process.env.SEED || 7;
@@ -30,14 +30,14 @@ export function offPage(ok) {
   const judge = (name, r) => { all.push(r);
     ok(`other cars · ${name}: never a car in his, nor in him`, r.him === 0, `${r.carMinutes} car-minutes in ${r.minutes} min, ${r.near} within 150 m of him on average, ${r.most} at most${r.him ? '; at ' + JSON.stringify(r.himAt) : ''}`);
     ok(`other cars · ${name}: none over a line at red`, r.reds === 0, r.reds ? JSON.stringify(r.redsAt) : `${r.line[3]} stopped at one`);
-    ok(`other cars · ${name}: they stand ${BAR.gap.join('–')} m behind one another and first at the line ${BAR.line.join('–')} m short of it (19 of 20)`, r.gapIn >= 0.95 && r.lineIn >= 0.95 && r.standing[0] >= BAR.gap[0], `gap ${r.standing[0]}…, the middle one ${r.standing[1]} m, ${(r.gapIn * 100).toFixed(1)} % within; at the line ${r.line[0]}…, middle ${r.line[1]} m, ${(r.lineIn * 100).toFixed(1)} % within`);
+    ok(`other cars · ${name}: they stand ${BAR.gap.join('–')} m behind one another and first at the line ${BAR.line.join('–')} m short of it (19 of 20)`, r.gapIn >= 0.95 && r.lineIn >= 0.95 && r.standing[0] >= BAR.gap[0], `gap ${r.standing[0]}…, the middle one ${r.standing[1]} m, ${(r.gapIn * 100).toFixed(1)} % within; at the line ${r.line[0]}…, middle ${r.line[1]} m, ${(r.lineIn * 100).toFixed(1)} % within; of the ${Math.round((1 - r.lineIn) * r.line[3])} further back ${r.lineBack} stood at a line set back for the traffic that crosses before it`);
     ok(`other cars · ${name}: they follow at ${BAR.headway} s or more (99 of 100), brake under ${BAR.brake99} m/s² 99 times of 100 and never over ${BAR.brake}`, r.headway[2] >= BAR.headway && r.brake99 <= BAR.brake99 && r.hardest <= BAR.brake, `${r.headway[2]} s at the hundredth, ${r.headway[1]} at the thousandth; ${r.brake99} m/s², the hardest ${r.hardest}`);
+    ok(`other cars · ${name}: no car's body in another's, ever`, r.pairs === 0, r.pairs ? `${r.pairs} pairs, ${(r.into * 0.05).toFixed(1)} s: ${JSON.stringify(r.intoAt.slice(0, 4))}` : `${r.carMinutes} car-minutes`);
+    ok(`other cars · ${name}: none stands first at a line for more than two rounds of its lights (${BAR.first[0]} s), at a sign ${BAR.first[1]} s`, r.starved === 0, `the longest ${r.firstMax[0]} s at lights, ${r.firstMax[1]} s at a sign${r.starved ? '; ' + JSON.stringify(r.starvedAt) : ''}`);
     ok(`other cars · ${name}: none comes or goes where he sees it`, r.appeared === 0, JSON.stringify(r.appearedAt)); };
   for (const [id, name] of DRIVES) { const r = run(W, { route: id, minutes: MIN, seed: SEED }); judge(`${name} (${id})`, r);
-    ok(`other cars · ${name}: his own car is not held up for good`, r.worstHeld < 90, `stood ${r.held} s for others, the longest ${r.worstHeld.toFixed(1)} s${r.heldAt ? ' at ' + r.heldAt[0] + ' m' : ''}`); }
+    ok(`other cars · ${name}: his own car is not held up for good`, r.worstHeld < BAR.held, `stood ${r.held} s for others, the longest ${r.worstHeld.toFixed(1)} s${r.heldAt ? ' at ' + r.heldAt[0] + ' m' : ''}`); }
   for (const [name, x, z] of CROSSINGS) judge(`standing at ${name}`, run(W, { at: [x, z], minutes: MIN / 2, seed: SEED }));
-  const into = all.reduce((s, r) => s + r.into, 0), min = all.reduce((s, r) => s + r.carMinutes, 0), pairs = all.reduce((s, r) => s + r.pairs, 0);
-  ok('other cars · one in another: rarely, briefly', pairs / min < 1 / 1000, `${pairs} pairs touched, ${(into * 0.05).toFixed(1)} s in all, in ${min} car-minutes: ${all.flatMap(r => r.intoAt.slice(0, 1)).map(q => `(${q[1]}, ${q[2]})`).join(' ')}`);
   ok('other cars · a step of them costs little', all.every(r => r.stepMs < 8), all.map(r => r.stepMs + ' ms').join(', ') + ' on average here');
 }
 
@@ -54,6 +54,13 @@ export async function onPage(ok, open) {
   ok('other cars · on the page they are there, by day and at night, in both looks, and the frame stays under the ceiling', r.shots.length === 12 && r.shots.every(q => q.n > 20 && q.near > 0 && q.calls <= 460 && q.tris <= 1.2e6) && new Set(r.shots.map(q => q.look)).size === 2, `${Math.min(...r.shots.map(q => q.n))}–${Math.max(...r.shots.map(q => q.n))} cars; ${top.calls} calls at most (${top.s} m, ${top.look}, ${top.h}), ${Math.round(tri / 1000)}k triangles`);
   const cost = await page.evaluate(() => { const W = window.__world, root = W.scene().getObjectByName('moving cars'), all = []; W.scene().traverse(o => { if (/^(moving cars|parked cars whole)/.test(o.name)) all.push(o); }); W.draw(); const a = W.cost().world; const was = all.map(o => o.visible); all.forEach(o => { o.visible = false; }); const b = W.cost().world; all.forEach((o, k) => { o.visible = was[k]; }); void root; return { calls: a.calls - b.calls, tris: a.tris - b.tris, kinds: all.length }; });
   ok('other cars · all of them together are some twenty draw calls', cost.kinds >= 8 && cost.calls > 0 && cost.calls <= 24, `${cost.calls} calls, ${Math.round(cost.tris / 1000)}k triangles`);
+  /* (the conductor's fourth ruling on A3) that they keep their lanes' lines is measured once on the page: at a thousand moments of a drive, the four corners of every moving car on a lane */
+  const L = await page.evaluate(async () => {
+    const W = window.__world, T = W.traffic(), o = {}, out = { moments: 0, cars: 0, worst: 0, at: null }; let seed = 9; const R = () => (seed = (seed * 16807) % 2147483647) / 2147483647; W.at(3000); W.step(1 / 60); for (let w = 0; w < 200 && !W.settled(1); w++) await new Promise(f => setTimeout(f, 50)); W.go();
+    while (out.moments < 1000) { for (let k = 1 + Math.floor(R() * 9); k > 0; k--) W.step(1 / 30); out.moments++; if (out.moments % 100 === 0) await new Promise(f => setTimeout(f, 0));
+      for (const c of T.cars) { const q = c.way[c.k]; if (!q.lane || c.v < 0.3 || c.s < c.half || c.s + c.half > q.len) continue; out.cars++; for (const u of [-c.half, c.half]) for (const v of [-c.wide / 2, c.wide / 2]) { const x = c.x + Math.cos(c.a) * u - Math.sin(c.a) * v, z = c.z + Math.sin(c.a) * u + Math.cos(c.a) * v; T.at(q, c.s + u, o); const off = Math.abs(-(x - o.x) * Math.sin(o.a) + (z - o.z) * Math.cos(o.a)); if (off > out.worst) { out.worst = off; out.at = [+c.x.toFixed(1), +c.z.toFixed(1)]; } } } }
+    return out; });
+  ok('other cars · at a thousand moments of a drive every moving car on a lane has its four corners within the lane', L.moments === 1000 && L.cars > 20000 && L.worst < 1.5, `${L.cars} cars looked at; the furthest corner ${L.worst.toFixed(2)} m from its lane's line (half the narrowest lane the streets are laid with: 1.5 m, streets.py POCKET_MIN)`);
   const f = await page.evaluate(async () => {
     const W = window.__world, key = (t, code) => document.dispatchEvent(new KeyboardEvent(t, { code, key: 'w', bubbles: true })), out = { tries: [] }; const into = (c, x, z) => { const dx = x - c.x, dz = z - c.z, u = dx * Math.cos(c.a) + dz * Math.sin(c.a), v = -dx * Math.sin(c.a) + dz * Math.cos(c.a); return Math.min(c.half - Math.abs(u), c.wide / 2 - Math.abs(v)); };
     W.footTo(703.2, -868.5, 0, 0); W.step(1 / 60); for (let w = 0; w < 200 && !W.settled(1); w++) await new Promise(g => setTimeout(g, 50));

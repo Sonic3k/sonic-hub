@@ -92,8 +92,8 @@ export function bodyParts(kind) {
     trim.push(tint(boxAt(s * (hw - 0.5), B.tail - 0.07, -tu - 0.07, s * (hw - 0.1), B.tail + 0.07, -tu + 0.012), '#8e1712'));
     // the wheels: tyre, rim; a dark well inside each arch
     for (const c of B.axle) {
-      const ty = new THREE.CylinderGeometry(B.r, B.r, 0.22, 11); ty.rotateZ(Math.PI / 2); ty.translate(s * (hw - 0.13), B.r, -c); trim.push(tint(ty, '#141414'));
-      const rim = new THREE.CylinderGeometry(B.r * 0.6, B.r * 0.6, 0.232, 7); rim.rotateZ(Math.PI / 2); rim.translate(s * (hw - 0.13), B.r, -c); trim.push(tint(rim, '#a4a6a7'));
+      const ty = new THREE.CylinderGeometry(B.r, B.r, 0.22, 14); ty.rotateZ(Math.PI / 2); ty.translate(s * (hw - 0.13), B.r, -c); trim.push(tint(ty, '#141414'));
+      const rim = new THREE.CylinderGeometry(B.r * 0.6, B.r * 0.6, 0.232, 12); rim.rotateZ(Math.PI / 2); rim.translate(s * (hw - 0.13), B.r, -c); trim.push(tint(rim, '#a4a6a7'));
     }
   }
   for (const c of B.axle) trim.push(tint(boxAt(-hw + 0.26, B.r - 0.05, -c - ar, hw - 0.26, B.r + ar - 0.02, -c + ar), '#0e0e0e'));
@@ -122,7 +122,7 @@ function plainParts(name, wheels) {
   for (const s of [-1, 1]) {
     face(Math.min(s * (hw - 0.62), s * (hw - 0.16)), B.head - 0.06, Math.max(s * (hw - 0.62), s * (hw - 0.16)), B.head + 0.06, -hu - 0.012, '#e6e4dc', false);
     face(Math.min(s * (hw - 0.5), s * (hw - 0.1)), B.tail - 0.07, Math.max(s * (hw - 0.5), s * (hw - 0.1)), B.tail + 0.07, -tu + 0.012, '#8e1712', true);
-    if (wheels) for (const c of B.axle) { const g = new THREE.CircleGeometry(B.r + 0.03, 8); g.rotateY(s * Math.PI / 2); g.translate(s * (hw + 0.012), B.r, -c); trim.push(tint(g, '#141414')); const q = new THREE.CircleGeometry(B.r * 0.6, 6); q.rotateY(s * Math.PI / 2); q.translate(s * (hw + 0.018), B.r, -c); trim.push(tint(q, '#a4a6a7')); }
+    if (wheels) for (const c of B.axle) { const g = new THREE.CircleGeometry(B.r + 0.03, 12); g.rotateY(s * Math.PI / 2); g.translate(s * (hw + 0.012), B.r, -c); trim.push(tint(g, '#141414')); const q = new THREE.CircleGeometry(B.r * 0.6, 10); q.rotateY(s * Math.PI / 2); q.translate(s * (hw + 0.018), B.r, -c); trim.push(tint(q, '#a4a6a7')); }
   }
   if (B.bed) trim.push(tint(boxAt(-hw + 0.12, B.belt - 0.004, -B.bed[1], hw - 0.12, B.belt + 0.006, -B.bed[0]), '#1b1b1b'));
   void gr; return { B, geo: { paint: mergeGeoms(paint), glass: mergeGeoms(glass), trim: mergeGeoms(trim) } };

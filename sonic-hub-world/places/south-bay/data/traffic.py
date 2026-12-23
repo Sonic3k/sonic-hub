@@ -166,7 +166,7 @@ def lanes(roads, S, height, stats=None):
                 q = [q for q in starts if q not in Q and any(ok(e, q) for e in E)]; Q += q; e = [e for e in left if any(ok(e, q) for q in Q)]; E += e; left = [k for k in left if k not in e]
                 if not q and not e: break
             if Q: onto(E, Q, stats)
-    return merges(alone(hooks(tapers(chained(alone(L, stats, 2), stats), stats), stats), stats, 4), stats)
+    return merges(alone(hooks(tapers(boxed(chained(alone(L, stats, 2), stats), stats), stats), stats), stats, 4), stats)
 
 def abreast(G, x, z, h, end):
     """the lanes of the roads that meet at a point, from left to right, each with where it stands across the way: the greatest road where it lies, a ramp drawn to its middle beside it"""
@@ -209,6 +209,32 @@ def chained(L, stats):
             if off > 0.3 or on < -0.3 or on > 12 or abs(wrap(h1 - h)) > math.radians(12): break
             P = ln.p + (q.p if on > 0.05 else q.p[1:]); ln.p = P; ln.cl = lens([(p[0], p[1]) for p in P]); ln.next = q.next; ln.J, ln.kind, ln.sig, ln.group, ln.end = q.J, q.kind, q.sig, q.group, q.end; gone.add(id(q)); stats['pieces joined into one lane'] += 1
     return [ln for ln in L if id(ln) not in gone]
+
+def boxed(L, stats, least=9.0):
+    """two crossings with a piece of street between them too short for a car to stand on: one crossing — nobody stops on such a piece, so no car waits in the
+    one for the other. The ways lead over both at once."""
+    boss = {}
+    def top(j):
+        while boss.get(j, j) != j: j = boss[j]
+        return j
+    while True:
+        into = collections.defaultdict(list)
+        for ln in L:
+            for q, t in ln.next: into[id(q)].append(ln)
+        Q = next((q for q in L if q.cls < 3 and q.L < least and q.J and q.kind != 1 and into[id(q)] and all(p.J and p is not q for p in into[id(q)]) and all(r is not q for r, _ in q.next)), None)
+        if Q is None: break
+        for p in into[id(Q)]:
+            n = []
+            for q, t in p.next:
+                if q is not Q: n.append((q, t)); continue
+                for r, u in Q.next:
+                    if not any(r is e for e, _ in p.next) and not any(r is e for e, _ in n): n.append((r, t if t else u))
+            p.next = n; a, b = top(p.J), top(Q.J)
+            if a != b: boss[max(a, b)] = min(a, b)
+        L = [q for q in L if q is not Q]; stats['pieces between two crossings too short to stand on'] += 1
+    for ln in L:
+        if ln.J: ln.J = top(ln.J)
+    return L
 
 def alone(L, stats, most):
     """without the short pieces nothing leads into (mostly those inside a crossing of two divided streets, where the ways over the crossing run): nobody drives there"""
