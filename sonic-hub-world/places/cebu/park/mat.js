@@ -91,9 +91,9 @@ export const ceilTex = () => once('ceil', () => canvasTex(1024, 1024, (g, w, h) 
   g.fillStyle = 'rgba(120,118,114,0.28)'; for (const [x, y, a, b] of [[0, 340, w, 2], [0, 682, w, 2], [0, 1022, w, 2], [300, 0, 2, 340], [810, 340, 2, 342], [420, 682, 2, 342]]) g.fillRect(x, y, a, b);
 }));
 /** a block paving of small clay-grey pavers, basket or herringbone · 0.8 m */
-export const paverTex = (base = '#8d8478', seed = 6) => once('paver' + base, () => canvasTex(512, 512, (g, w, h) => {
+export const paverTex = (base = '#8d8478', seed = 6, vary = 0.3) => once('paver' + base + vary, () => canvasTex(512, 512, (g, w, h) => {
   const R = rng(seed), c = new THREE.Color(base), s = v => 255 * Math.pow(v, 1 / 2.2), q = w / 8; g.fillStyle = '#4d483f'; g.fillRect(0, 0, w, h);
-  const one = (x, y, a, b) => { const f = 0.84 + R() * 0.3; for (const dx of [-w, 0, w]) for (const dy of [-h, 0, h]) { g.fillStyle = `rgb(${s(c.r) * f | 0},${s(c.g) * f | 0},${s(c.b) * f | 0})`; g.fillRect(x + dx + 1.5, y + dy + 1.5, a - 3, b - 3); } };
+  const one = (x, y, a, b) => { const f = 1 - vary / 2 + R() * vary; for (const dx of [-w, 0, w]) for (const dy of [-h, 0, h]) { g.fillStyle = `rgb(${s(c.r) * f | 0},${s(c.g) * f | 0},${s(c.b) * f | 0})`; g.fillRect(x + dx + 1.5, y + dy + 1.5, a - 3, b - 3); } };
   for (let j = 0; j < 8; j++) for (let i = 0; i < 8; i++) { const k = ((i - j) % 4 + 4) % 4; if (k === 0) one(i * q, j * q, 2 * q, q); else if (k === 2) one(i * q, j * q, q, 2 * q); }
   grain(g, w, h, R, 9000, 0.12);
 }));
@@ -108,6 +108,17 @@ export const hexTex = () => once('hex', () => canvasTex(512, 592, (g, w, h) => {
     g.restore(); g.strokeStyle = 'rgba(28,26,20,0.55)'; g.lineWidth = 2.4; hex(x, y, r); g.stroke();
   }
 }));
+/** grass blocks as they lie before Avida's lobby (IMG_5152 laid flat): octagons 19 cm apart, a square hole on its corner in each and another between every four; earth in the holes, or grass that has grown over them · 0.75 m */
+export const gridTex = (grass = 0) => once('grid' + grass, () => canvasTex(1024, 1024, (g, w, h) => {
+  const R = rng(33 + grass), q = w / 4, dia = (x, y, r) => { g.beginPath(); g.moveTo(x, y - r); g.lineTo(x + r, y); g.lineTo(x, y + r); g.lineTo(x - r, y); g.closePath(); }; g.fillStyle = '#8f8d88'; g.fillRect(0, 0, w, h); blots(g, w, h, R, 50, '60,56,48', 0.16, 20, 110); blots(g, w, h, R, 40, '236,234,226', 0.14, 20, 100); grain(g, w, h, R, 24000, 0.16);
+  g.strokeStyle = 'rgba(48,44,36,0.8)'; g.lineWidth = 5; for (let k = 0; k <= 4; k++) { g.beginPath(); g.moveTo(k * q, 0); g.lineTo(k * q, h); g.moveTo(0, k * q); g.lineTo(w, k * q); g.stroke(); }
+  for (let j = 0; j <= 4; j++) for (let i = 0; i <= 4; i++) for (const o of [0, 0.5]) {
+    const x = (i + o) * q, y = (j + o) * q, r = q * (o ? 0.235 : 0.265), L = rng((i % 4) * 7 + (j % 4) * 31 + o * 50 + 3); g.save(); dia(x, y, r + 3); g.fillStyle = 'rgba(214,212,204,0.5)'; g.fill(); dia(x, y, r); g.clip(); g.fillStyle = L() < grass * 0.8 ? '#4b5429' : '#4d4334'; g.fillRect(x - r, y - r, 2 * r, 2 * r); g.fillStyle = 'rgba(14,12,8,0.45)'; g.beginPath(); g.moveTo(x - r, y); g.lineTo(x, y - r); g.lineTo(x + r, y); g.lineTo(x, y - r * 0.55); g.closePath(); g.fill();
+    for (let b = 0; b < 26; b++) { const m = 0.6 + L() * 0.6; g.fillStyle = `rgba(${132 * m | 0},${112 * m | 0},${84 * m | 0},0.6)`; g.beginPath(); g.arc(x + (L() - 0.5) * 2 * r, y + (L() - 0.5) * 2 * r, 1 + L() * 4, 0, 7); g.fill(); } g.restore(); }
+  if (grass) for (let i = 0; i < 5200 * grass; i++) { const c = (R() * 4 | 0) * q + (R() < 0.5 ? 0 : q / 2), e = (R() * 4 | 0) * q, far = R() < 0.35 ? 1.5 : 0.8, a = R() * 6.28, d = R() * q * 0.3 * far, x = c + Math.cos(a) * d, y = e + (c % q ? q / 2 : 0) + Math.sin(a) * d, m = 0.5 + R() * 0.65, dry = R() < 0.24, t = R() * 6.28, l = 8 + R() * 22; g.strokeStyle = dry ? `rgba(${164 * m | 0},${146 * m | 0},${88 * m | 0},0.85)` : `rgba(${104 * m | 0},${136 * m | 0},${50 * m | 0},0.9)`; g.lineWidth = 1.8 + R() * 1.6; for (const ox of [0, w, -w]) for (const oy of [0, h, -h]) { if (x + ox < -30 || x + ox > w + 30 || y + oy < -30 || y + oy > h + 30) continue; g.beginPath(); g.moveTo(x + ox, y + oy); g.quadraticCurveTo(x + ox + Math.cos(t) * l * 0.5, y + oy + Math.sin(t) * l * 0.5 - 2, x + ox + Math.cos(t) * l, y + oy + Math.sin(t) * l); g.stroke(); } }
+}));
+/** small blue glass tiles, 2.5 cm · 0.4 m */
+export const mosaicTex = () => once('mosaic', () => canvasTex(512, 512, (g, w, h) => { const R = rng(51), n = 16, q = w / n; g.fillStyle = '#2f4a78'; g.fillRect(0, 0, w, h); for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const v = 0.8 + R() * 0.45, k = R() < 0.16 ? [58, 104, 190] : [34, 66, 158]; g.fillStyle = `rgb(${k[0] * v | 0},${k[1] * v | 0},${Math.min(255, k[2] * v) | 0})`; g.fillRect(i * q + 1.5, j * q + 1.5, q - 3, q - 3); g.fillStyle = 'rgba(255,255,255,0.12)'; g.fillRect(i * q + 3, j * q + 3, q * 0.5, q * 0.24); } blots(g, w, h, R, 14, '210,220,230', 0.1, 20, 90); }));
 /** the road: poured concrete, worn by wheels, patched with tar at its joints · 3 m */
 export const roadTex = () => once('road', () => canvasTex(1024, 1024, (g, w, h) => {
   const R = rng(40); g.fillStyle = '#a29e93'; g.fillRect(0, 0, w, h); blots(g, w, h, R, 70, '70,66,58', 0.12, 40, 200); blots(g, w, h, R, 50, '225,220,205', 0.13, 30, 170); grain(g, w, h, R, 30000, 0.13);
@@ -178,6 +189,11 @@ export const P = {
   paleTile: () => mk('paleTile', () => std({ map: bigTileTex('#c9c2b2', 2, 2, 6), roughness: 0.26 })),
   ceil: () => mk('ceil', () => std({ map: ceilTex(), roughness: 0.95 })),
   paver: (c = '#8d8478') => mk('paver' + c, () => std({ ...bumped(paverTex(c), 1.5), roughness: 0.93 })),
+  grid: (grass = 0) => mk('grid' + grass, () => std({ ...bumped(gridTex(grass), 2.4), roughness: 0.96 })),
+  mosaic: () => mk('mosaic', () => std({ map: mosaicTex(), roughness: 0.22 })),
+  calm: c => mk('calm' + c, () => std({ ...bumped(paverTex(c, 7, 0.13), 1.5), roughness: 0.93 })),
+  /** black and white wound round a post: one turn and 12.5 cm a repeat */
+  stripe: () => mk('stripe', () => std({ map: canvasTex(128, 128, (g, w, h) => { g.fillStyle = '#1b1c1e'; g.fillRect(0, 0, w, h); g.fillStyle = '#e9e7df'; for (const o of [-1, 0, 1]) { g.beginPath(); g.moveTo(0, (o + 0.0) * h); g.lineTo(w, (o + 1.0) * h); g.lineTo(w, (o + 1.5) * h); g.lineTo(0, (o + 0.5) * h); g.fill(); } }), roughness: 0.5 })),
   hex: () => mk('hex', () => std({ ...bumped(hexTex(), 2.2), roughness: 0.96 })),
   road: () => mk('road', () => std({ map: roadTex(), vertexColors: true, roughness: 0.93 })),
   tar: () => mk('tar', () => std({ map: tarTex(), vertexColors: true, roughness: 0.92 })),

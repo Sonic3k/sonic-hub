@@ -143,9 +143,9 @@ export function buildItPark({ scene, shared, ctx, renderer }, SUN = null) {
   const late = env.late = (key, k, o) => { if (!night.has(key)) { const m = mk('late ' + key, () => new THREE.MeshStandardMaterial(typeof o === 'function' ? o() : o)); m.userData.noCast = true; night.set(key, { m, k }); } return night.get(key).m; };
   env.pane = (c, k) => late('pane' + c, k, { color: '#66768a', roughness: 0.12, metalness: 0.55, emissive: c, emissiveIntensity: 0 }); env.led = (c, k) => late('led' + c, k, { color: '#dfe1e6', roughness: 0.6, emissive: c, emissiveIntensity: 0 });
   env.hole = late('hole', 2.2, { color: '#6f6b74', roughness: 0.9, emissive: '#f2a24c', emissiveIntensity: 0 });
-  function part(name, at, reach, fn, far = false) {
+  function part(name, at, reach, fn, far = false, only = null) {
     const outer = new THREE.Group(), inner = new THREE.Group(), b = new Park(WS); env.sheet = sheets[/^(pyramid|market|avida|street|houses)/.test(name) ? 'garden' : /^(court|mall|supermarket)/.test(name) ? 'mall' : 'work']; b.casts = /^(fpt|store|tea|lobby|eb2|mall|supermarket|avida shops)/.test(name) ? false : /^(skyline|pyramid|arcade|signs|furniture|avida|market|houses|street)/.test(name) ? true : null; outer.name = 'itpark ' + (far ? 'towers ' : 'fine ') + name; outer.add(inner); scene.add(outer);
-    fn(b, env, inner, WS); for (const m of b.build(inner)) m.name = name; lampList.push(...b.lampList); inner.traverse(o => { if (o.isInstancedMesh) o.updateMatrix(); }); chunks.push({ name, inner, at, reach });
+    fn(b, env, inner, WS); for (const m of b.build(inner)) m.name = name; lampList.push(...b.lampList); inner.traverse(o => { if (o.isInstancedMesh) o.updateMatrix(); }); chunks.push({ name, inner, at, reach, only });
   }
   part('skyline', [-85, -10], 1e9, (b, e, g) => { EB.tower(b, e); TW.flats(b, e, g); TW.ebloc2(b, e); TW.seda(b, e); TW.central(b, e); TW.skyrise4(b, e); AV.podium(b, e); AV.towers(b, e, g, S); ML.shell(b, e); }, true); part('trees', [0, -80], 420, GA.grove); part('ground', [-20, -80], 700, GA.ground);
   part('arcade', [-83, -17], 150, EB.arcade); part('fpt', [-98, -24], 62, EB.fpt); part('store', [-87, -14], 55, EB.store); part('tea', [-72, -7], 55, EB.teaShop); part('lobby', [-70, -5], 90, EB.lobby); part('signs', [-84, -34], 130, GA.signs);
@@ -153,7 +153,7 @@ export function buildItPark({ scene, shared, ctx, renderer }, SUN = null) {
   part('paths', [-15, -80], 150, GA.paths); part('furniture', [-20, -50], 260, GA.furniture); part('undergrowth', [-25, -65], 75, GA.undergrowth);
   for (const [id, u, v] of [['fpt', 9.8, 5.75], ['seven', 31.2, 5.75], ['dakasi', 45.1, 5.75]]) { const [x, z] = ofE(u, v); ctx.hot.push({ id, pos: [x, STREET + 1.55, z], r: 0.4 }); }
   ctx.hot.push({ id: 'pyramid', pos: [-40.9, 1.5, -63.3], r: 0.4 }, { id: 'dog', pos: [-16.9, 1.42, -51.9], r: 0.3 });
-  part('avida front', [40, -168], 110, AV.front); part('avida shops', [84, -156], 70, AV.shopfronts); part('street', [50, -152], 190, ST.street); part('market', [12, -130], 95, SM.market); part('houses', [48, -48], 140, ST.houses);
+  part('avida front', [66, -166], 105, AV.front); part('avida bags', [70, -176], 40, AV.bags, false, 'sang'); part('avida shops', [94, -161], 70, AV.shopfronts); part('street', [50, -152], 190, ST.street); part('market', [12, -130], 95, SM.market); part('houses', [48, -48], 140, ST.houses);
   part('cars', [60, -150], 90, (b, e, g) => cars(g, [...e.streetCars, ...e.villaCars], 'parked cars')); part('court', [156, 26], 115, ML.court); part('mall hall', [213, 104], 62, ML.hall); part('supermarket', [214, 92], 44, ML.supermarket);
   part('deck cars', [60, -160], 130, (b, e, g) => plainCars(g, e.deckCars, 'deck cars'));
   { const by = new Map(), T = 500, so = makeSolids(); for (const q of WS.turned) { const i = Math.floor(q[1] / T), j = Math.floor(q[2] / T), k = i + '_' + j; if (!by.has(k)) by.set(k, [i, j, []]); by.get(k)[2].push(q[0], q[1] - i * T, q[2] - j * T, ...q.slice(3)); } for (const [i, j, l] of by.values()) so.set(i, j, Float32Array.from(l)); walk.turned = so; walk.area.push(...WS.area); }
@@ -171,7 +171,7 @@ export function buildItPark({ scene, shared, ctx, renderer }, SUN = null) {
   for (const g of Object.values(groups)) scene.add(g);
   const acc = {}; const A = k => (acc[k] = acc[k] || Acc());
 
-  { const [x, z] = AV.at(-7.0, 2.9), [u, v] = AV.at(48.2, -4.1); ctx.hot.push({ id: 'sugbo', pos: [1.7, 2.0, -107.2], r: 0.45 }, { id: 'pool', pos: [x, 1.3, z], r: 0.4 }, { id: 'beanleaf', pos: [u, 1.6, v], r: 0.4 }, { id: 'shaka', pos: [70.5, 1.7, -106.9], r: 0.45 }); }
+  { const [x, z] = AV.at(9.6, 3.1), [u, v] = AV.at(51.8, -8.7); ctx.hot.push({ id: 'sugbo', pos: [1.7, 2.0, -107.2], r: 0.45 }, { id: 'pool', pos: [x, 1.5, z], r: 0.4 }, { id: 'beanleaf', pos: [u, 1.6, v], r: 0.4 }, { id: 'shaka', pos: [70.5, 1.7, -106.9], r: 0.45 }); }
   { const [x, z] = ML.ofM(31.4, 1.9), [u, v] = ML.ofM(46, 4.6); ctx.hot.push({ id: 'metro', pos: [x, 1.55, z], r: 0.4 }, { id: 'jigsaw', pos: [u, ML.DEEP + 1.6, v], r: 0.35 }); }
 
   /* Avida Riala: the tower cranes on Tower 4 (topping out) and Tower 5 (its podium) — a mast, the jib and its counter-jib,
@@ -208,7 +208,7 @@ export function buildItPark({ scene, shared, ctx, renderer }, SUN = null) {
     setHour,
     /** the hills stay round the eye, at their angles (scaled about it) */
     animate(dt, clock, cam) {
-      eye.copy(cam.position); let moved = false; for (const c of chunks) { const d = Math.hypot(eye.x - c.at[0], eye.z - c.at[1]), on = d < c.reach + (c.inner.visible ? 6 : 0); if (on !== c.inner.visible) { c.inner.visible = on; moved = true; } } if (moved && renderer) renderer.shadowMap.needsUpdate = true;
+      eye.copy(cam.position); let moved = false; for (const c of chunks) { const d = Math.hypot(eye.x - c.at[0], eye.z - c.at[1]), on = (!c.only || c.only === hour) && d < c.reach + (c.inner.visible ? 6 : 0); if (on !== c.inner.visible) { c.inner.visible = on; moved = true; } } if (moved && renderer) renderer.shadowMap.needsUpdate = true;
       hills.position.set(eye.x * (1 - HILL_SCALE), eye.y * (1 - HILL_SCALE), eye.z * (1 - HILL_SCALE)); hills.scale.setScalar(HILL_SCALE); hills.updateMatrix(); hills.updateMatrixWorld(true); },
     card, parts: () => chunks.map(c => [c.name, c.inner.visible]), lampList, walk: WS,
     dispose() { for (const m of mats) { for (const k of ['map', 'emissiveMap']) if (m[k]) m[k].dispose(); m.dispose(); } },
@@ -240,8 +240,9 @@ function card(id) {
     ['p', 'Chợ đêm ăn uống ngay dưới nhà, bên kia phố I. Villa: cổng vòm xanh đen chữ bóng đèn cam, lều trắng, bàn gỗ, sân lát gạch cỏ. Ảnh anh chụp chiều 5/3/2021, lúc chợ còn khai báo y tế ở cổng.'],
     ['p', 'Chỗ từng dãy lều đo theo ảnh chụp từ trên cao tháng 1/2021. Quầy nào bán gì là đoán, trừ “Kuzina Guadalupe” và quầy trà sữa.', 'small'],
   ] };
-  if (id === 'pool') return { title: 'Hồ phun nước cạnh sảnh', body: [
-    ['p', 'Hồ cong lát gạch xanh ngay lối xe lên sảnh, cọ thân khoanh, bên kia phố là lều Sugbo. Anh chụp chỗ này tối mưa 17/12/2020, và trưa 6/3/2021 ngồi trong sảnh cạnh vali nhìn ra.'],
+  if (id === 'pool') return { title: 'Hồ nước trước sảnh', body: [
+    ['p', 'Hồ hình lưỡi liềm lát gạch xanh ôm mặt sàn bê tông, cọ thân khoanh, lối gạch xám chạy dọc bờ tường vào cửa sảnh. Anh chụp chỗ này tối mưa 17/12/2020, đèn xanh dưới nước; và trưa 6/3/2021, ngồi trong sảnh cạnh vali nhìn ra.'],
+    ['p', 'Hồ, tường, cọ, đèn thấp đo từ năm tấm ảnh ghép lại. Mấy bậc hồ sát toà nhà thấy được một phần, khúc trong cùng là đoán.', 'small'],
   ] };
   if (id === 'beanleaf') return { title: 'Beanleaf · chân tháp 2', body: [
     ['p', 'Quán cà phê, trà sữa ở tầng trệt Avida (mở trong năm 2020 theo bài giới thiệu của sugbo.ph).'],

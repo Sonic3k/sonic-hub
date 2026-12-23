@@ -7,7 +7,7 @@ import { plantMaterial, treeUnit, treeAt, palmHead, palmAt, shrubAt } from '../.
 import { swarm, thing, paint } from './kit.js';
 import { P, mk } from './mat.js';
 import { feathery, broadleaved, spreading, canopy, crown, SIZE } from './trees.js';
-import { clipped, clippedMat, ball } from './hedges.js';
+import { clipped, clippedMat, ball, sphere } from './hedges.js';
 import { height, toE } from './lay.js';
 
 /** the engine's leaves under the park's own light */
@@ -40,6 +40,8 @@ export const travellers = (seed = 1) => once('trav' + seed, () => {
   const R = rng(seed + 70), a = lin('#5b8a3a'), st = lin('#a8b06a'), out = []; for (let i = 0; i < 13; i++) { const an = (i / 12 - 0.5) * 2.5, sx = Math.sin(an), cy = Math.cos(an), L = 1.7 + R() * 0.35, tip = 1.35 + R() * 0.4, z = (R() - 0.5) * 0.12, P0 = [sx * 0.1, 1.0, z], P1 = [sx * L, 1.0 + cy * L, z], pts = Array.from({ length: 8 }, (_, k) => { const t = k / 7; return [P1[0] + sx * tip * t, P1[1] + cy * tip * t - 0.5 * t * t * Math.abs(sx), z + (R() - 0.5) * 0.06 + 0.1 * t * t]; }), l = 0.7 + R() * 0.5;
     out.push({ p: [P0, [(P0[0] + P1[0]) / 2, (P0[1] + P1[1]) / 2, z], P1], w: () => 0.032, s: [cy, -sx, 0], c: st }); out.push({ p: pts, w: t => 0.3 * Math.pow(Math.sin(Math.min(1, t * 1.02 + 0.06) * Math.PI), 0.55) + 0.01, s: [cy * 0.92, -sx * 0.92, 0.38 * (i % 2 ? 1 : -1)], c: a.map(v => v * l * 0.8), c2: a.map(v => v * l * 1.2), fold: 0.12 }); } return strips(out);
 });
+/** upright spears (mother-in-law's tongue): 70 cm */
+export const spearsGeo = (seed = 1) => once('spears' + seed, () => { const R = rng(seed + 90), a = lin('#5f7f4c'), out = []; for (let i = 0; i < 9; i++) { const az = i * 2.39996 + R(), o = 0.03 + R() * 0.09, H = 0.42 + R() * 0.3, ln = 0.05 + R() * 0.12, tw = R() * 6.28, l = 0.7 + R() * 0.5; out.push({ p: Array.from({ length: 6 }, (_, k) => { const t = k / 5; return [Math.cos(az) * (o + ln * t * t), H * t, Math.sin(az) * (o + ln * t * t)]; }), w: t => 0.026 * Math.sin(Math.min(1, 0.32 + t * 0.7) * Math.PI) + 0.003, s: [Math.cos(tw), 0, Math.sin(tw)], c: a.map(v => v * l * 0.7), c2: a.map(v => v * l * 1.25), fold: 0.5 }); } return strips(out); });
 /** a small plant of paddle leaves for a pot or a jar */
 export const paddles = (seed = 1, tint = '#4a7f3a') => once('pad' + seed + tint, () => { const R = rng(seed + 20), a = lin(tint), out = []; for (let i = 0; i < 13; i++) { const az = i * 2.39996 + R(), p = arch(az, 0.24 + R() * 0.16, 0.5 + R() * 0.4, 0.1, 6), l = 0.7 + R() * 0.6, s = [-Math.sin(az), 0, Math.cos(az)]; out.push({ p: p.slice(0, 4), w: () => 0.006, s, c: a.map(v => v * 0.7) }); out.push({ p: p.slice(3), w: t => 0.055 * Math.sin(Math.min(1, t + 0.05) * Math.PI) + 0.002, s, c: a.map(v => v * l), c2: a.map(v => v * l * 1.2), fold: 0.25 }); } return strips(out); });
 
@@ -67,6 +69,15 @@ const royal = (h, slim) => thing(b => {
 });
 /** royal palms (ringed grey trunks, a green shaft under the fronds) and slim foxtails: at [[x, z, h?], …] */
 export function palms(parent, list, name, walk, slim = false) { const h = slim ? 4.2 : 6.6, u = once('royal' + slim, () => royal(h, slim)), R = rng(slim ? 5 : 6); swarm(parent, u, list.map(([x, z, H]) => [x, height(x, z) + 0.05, z, R() * 360, (H || h) / h * (0.95 + R() * 0.1)]), name); if (walk) for (const [x, z] of list) walk.turned.push([8, x, z, 1, 0, 0, 0, slim ? 0.15 : 0.25, height(x, z), height(x, z) + 3]); }
+/** a foxtail as they stand round Avida's pool (IMG_4636, 5152): a slim grey trunk ringed close, a long smooth shaft, green or with a sheath of last year's bark peeling off it, plumes that hang */
+const foxtail = peel => thing(b => {
+  const h = 2.8, r = 0.105, k = paint('#8c867b'), at = t => r * (1.24 - 0.5 * t + 0.16 * Math.sin(t * 3)), prof = Array.from({ length: 13 }, (_, i) => [at(i / 12), h * i / 12]); b.lathe(k, prof, 0, 0, 0, { seg: 14 }); for (let y = 0.09, i = 0; y < h; y += 0.075 + (i++ * 7 % 5) * 0.012) b.cyl(paint(i % 3 ? '#5f594f' : '#6f695e'), 0, y, 0, at(y / h) * 1.035, 0.013, { seg: 14, open: true, cast: false });
+  if (peel) { b.lathe(paint('#c8a98c', 'satin'), [[0.088, h - 0.02], [0.108, h + 0.16], [0.1, h + 0.62], [0.082, h + 1.0]], 0, 0, 0, { seg: 14 }); b.lathe(paint('#5b4636'), [[0.084, h + 0.98], [0.1, h + 1.06], [0.088, h + 1.2], [0.05, h + 1.34], [0, h + 1.36]], 0, 0, 0, { seg: 12 }); for (const [a, l] of [[0.6, 0.55], [2.9, 0.4]]) b.bar(paint('#b8987a', 'cloth'), Math.cos(a) * 0.1, h + 0.95, Math.sin(a) * 0.1, Math.cos(a) * 0.2, h + 0.95 - l, Math.sin(a) * 0.2, 0.07, { t2: 0.006 }); }
+  else { b.lathe(paint('#8fae7c', 'satin'), [[0.08, h - 0.02], [0.105, h + 0.12], [0.1, h + 0.5], [0.078, h + 1.0], [0.05, h + 1.32], [0, h + 1.36]], 0, 0, 0, { seg: 14 }); b.cyl(paint('#4d3b2e'), 0, h + 1.1, 0, 0.085, 0.12, { r2: 0.075, seg: 12 }); }
+  b.put(canopy(), crown(true, peel ? 5 : 3), 0, h + 1.16, 0, 0, 1.2);
+});
+/** foxtails at [[x, z, trunk's height, y of the ground, peeling?], …] */
+export function foxtails(parent, list, name, walk) { const R = rng(12); for (const q of [0, 1]) swarm(parent, once('foxtail' + q, () => foxtail(q)), list.filter(p => !!p[4] === !!q).map(([x, z, h, y]) => [x, y + h - 2.8, z, R() * 360, 1]), name); if (walk) for (const [x, z, , y] of list) walk.turned.push([8, x, z, 1, 0, 0, 0, 0.15, y, y + 3]); }
 /** a fan palm (engine/plants.js palmAt) */
 export const fan = (b, x, z, h, seed = 1) => { b.geo(leaves(), palmAt({ h, seed, at: [x, height(x, z), z], s: 0.8 })); b.post(x, z, 0.24, height(x, z), height(x, z) + 3); };
 
@@ -80,12 +91,18 @@ export const plants = {
   /** clipped greenery on any outline; a round bush */
   mass(b, ring, y, h, o = {}) { b.geo(clippedMat(), clipped(ring, y, h, o)); },
   bush(b, x, y, z, r, tint = '#7d8f3a', seed = 1) { b.put(clippedMat(), ball(r, { tint, seed }), x, y, z, seed * 47); b.post(x, z, r * 0.8, y, y + 2 * r); },
+  /** a clump of long arching leaves; a stand of stiff upright spears, grey-green with yellowish edges */
+  strap(b, x, y, z, ry, s = 1, seed = 0) { b.put(P.leaf(), strapClump(1 + seed % 2, '#6f8f3a'), x, y, z, ry, s * 1.15); },
+  spears(b, x, y, z, ry, s = 0.6) { b.put(P.leaf(), spearsGeo(1 + (ry | 0) % 3), x, y, z, ry, s / 0.7); },
+  /** a ball shorn smooth, as the gardeners keep them before Avida: y its foot */
+  topiary(b, x, y, z, r, tint = '#8a9a4a', seed = 1) { b.put(clippedMat(), sphere(r, { tint, seed }), x, y, z, seed * 47); b.post(x, z, r * 0.85, 0, y + 2 * r); },
   shrub(b, x, y, z, r, tint = '#5d7a35', seed = 1) { b.geo(leaves(), shrubAt({ r, tint, seed, at: [x, y, z] })); },
 };
 let POT = null; const potOf = () => POT || (POT = thing(b => { b.lathe(paint('#dcdad2', 'satin'), [[0.13, 0], [0.19, 0.3], [0.21, 0.32], [0.21, 0.36], [0.18, 0.36], [0.17, 0.3], [0, 0.3]], 0, 0, 0, { seg: 18 }); }));
 
 /** strap-leaved clumps, tufts, fallen leaves: many small things at [[x, z, scale?], …], each on the ground */
 export function clumps(parent, list, name, tint = '#4f7a2e', y = 0.1) { const R = rng(list.length + 3), by = [[], []]; list.forEach(([x, z, s = 1], i) => by[i % 2].push([x, height(x, z) + y, z, R() * 360, [s * (0.85 + R() * 0.3), s * (0.8 + R() * 0.4), s * (0.85 + R() * 0.3)]])); by.forEach((l, k) => swarm(parent, [{ geo: strapClump(1 + k, tint), mat: P.leaf(), cast: false }], l, name)); }
+export const tuftsAt = (parent, at, k = 0, name = 'yard grass') => swarm(parent, [{ geo: tuft(k + 1, ['#6f8238', '#8a8f46', '#5f7a30'][k]), mat: P.leaf(), cast: false }], at, name);
 export function tufts(parent, list, name, y = 0.1) { const R = rng(list.length + 9), by = [[], [], []], C = ['#6f8238', '#7f8a44', '#59702c']; list.forEach(([x, z, s = 1], i) => by[i % 3].push([x, height(x, z) + y, z, R() * 360, s * (0.7 + R() * 0.7)])); by.forEach((l, k) => swarm(parent, [{ geo: tuft(k + 1, C[k]), mat: P.leaf(), cast: false }], l, name)); }
 const deadLeaf = k => once('dead' + k, () => { const c = [lin('#9c7a52'), lin('#b89c6c'), lin('#7a5c3e')][k]; return strips([{ p: [[-0.07, 0.012, 0], [-0.05, 0.006, 0.002], [-0.025, 0.004, 0.003], [0, 0.007, 0.002], [0.025, 0.014, 0], [0.048, 0.024, -0.002], [0.07, 0.036, -0.005]], w: t => 0.03 * Math.pow(Math.sin(Math.min(1, t * 1.02 + 0.02) * Math.PI), 0.75) * (1.12 - 0.4 * t), s: [0, 0, 1], c, c2: c.map(v => v * 1.2), fold: 0.3 }]); });
 export function litter(parent, list, name, y = 0.13) { const R = rng(list.length + 1), by = [[], [], []]; list.forEach(([x, z, s = 1], i) => by[i % 3].push([x, height(x, z) + y, z, R() * 360, s * (0.7 + R() * 0.8)])); by.forEach((l, k) => swarm(parent, [{ geo: deadLeaf(k), mat: P.leaf(), cast: false }], l, name)); }

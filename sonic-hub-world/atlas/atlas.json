@@ -161,12 +161,12 @@
         { "from": "2021-01-28", "to": "2021-03-06", "say": "28/1–6/3/2021", "what": "những tuần cuối, căn studio tầng 23", "guess": "ngày đi theo ảnh trong thang máy với vali và ở sân bay sáng 6/3/2021" }
       ],
       "spots": [
-        { "id": "sanh-thap-2", "name": "trước sảnh tháp 2", "foot": [47.28, -166.73, 59.2], "car": null,
+        { "id": "sanh-thap-2", "name": "trước sảnh tháp 2", "foot": [65.05, -161.83, 24.5], "car": null,
           "guess": "sảnh ở đầu tây dãy nhà đế, cạnh hồ phun nước: suy từ ảnh nhìn qua kính sảnh sáng 6/3/2021; chỗ chính xác của cửa là đoán",
           "src": "itpark.json spots.avida-t2 (data/site.py: on the ramp by the pool, looking at the lobby's door)" }
       ],
       "inside": [
-        { "scene": "avida-cebu-t2", "name": "Căn studio tầng 23", "from": "2020-11-19", "to": "2021-03-06", "door": [58.79, 1.45, -173.41], "out": [57.11, -169.73, 204.5],
+        { "scene": "avida-cebu-t2", "name": "Căn studio tầng 23", "from": "2020-11-19", "to": "2021-03-06", "door": [70.56, 2.03, -173.93], "out": [66.46, -164.92, 204.5],
           "guess": "căn nào trên mặt bắc-đông bắc của tháp 2 là căn của anh là đoán (gần đầu phía đông)",
           "src": "itpark.json door (data/site.py): Tower 2's lobby door behind the podium's face along I. Villa St, at its west end by the pool; out: between the columns before it" }
       ]

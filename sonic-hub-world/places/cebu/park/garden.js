@@ -30,7 +30,7 @@ export function ground(b, env, parent) {
   const [road, tar] = [P.road(), P.tar()], R = rng(8);
   for (const [r, h] of PLAN.earth) b.geo(terrain(), drape(r, WALK - 0.02, { holes: h }), { cast: false });
   ROADS.length = 0; for (const [k, [ring, holes]] of Object.entries(STREETS)) { ROADS.push([ring, holes]); b.geo(k === 'drive' ? tar : road, drape(ring, k === 'parking' ? WALK + 0.01 : 0, { holes, uv: [3, 3], turn: E.deg, tint: (x, z) => 0.94 + 0.1 * Math.sin(x * 0.31 + z * 0.17) * Math.cos(z * 0.23) }), { cast: false }); }
-  const kb = P.conc('#a8a49a', 21, 5), K = PLAN.kerbs, isl = STREETS.padriga[1][0]; kerb(b, kb, K.south); kerb(b, kb, K.east); kerb(b, kb, K.north); for (const k of ['vN1', 'vN2', 'vS1', 'vS2']) kerb(b, kb, K[k]); kerb(b, paint('#54575a'), [...isl, isl[0]], { w: 0.2, h: 0.18 });
+  const kb = P.conc('#a8a49a', 21, 5), K = PLAN.kerbs, isl = STREETS.padriga[1][0]; kerb(b, kb, K.south); kerb(b, kb, K.east); kerb(b, kb, K.north); kerb(b, kb, K.vS2); for (const m of PLAN.medians) kerb(b, kb, [...m, m[0]]); kerb(b, paint('#54575a'), [...isl, isl[0]], { w: 0.2, h: 0.18 });
   /* joints of the poured slabs: across the street every 4.5 m, one along it */
   const jt = paint('#4a4741'); const line = (p, q, w) => { const n = Math.max(1, Math.ceil(Math.hypot(q[0] - p[0], q[1] - p[1]) / 2.6)), pts = Array.from({ length: n + 1 }, (_, i) => ofE(p[0] + (q[0] - p[0]) * i / n, p[1] + (q[1] - p[1]) * i / n)); b.geo(jt, drape(band(pts, w), 0.006), { cast: false }); };
   for (let u = 60; u < 146; u += 4.5) line([u, -12.8], [u, -20], 0.035); line([58, -16.3], [146, -14.4], 0.035); for (const u of [39.5, 44, 53, 57]) line([u, u < 50 ? -12.4 : -10], [u, -20], 0.035);

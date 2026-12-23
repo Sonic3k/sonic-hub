@@ -14,6 +14,9 @@ _g=_u([Polygon(ground).buffer(0),STRIP.buffer(0.02)]).buffer(0); ground=[[round(
 MEDIAN=Polygon(list(V_S.offset_curve(3.0).coords)+list(V_N.offset_curve(-3.0).coords)[::-1]).buffer(0)
 _m2=Polygon(list(V_S.offset_curve(-3.0).coords)+list(V_N.offset_curve(3.0).coords)[::-1]).buffer(0); MEDIAN=min((MEDIAN,_m2),key=lambda g:g.area)          # (between the two carriageways, not round them)
 MEDIAN=MEDIAN.intersection(STRIP)
+# two stretches, a gap between them where the cars turn, right before Avida's pool (the satellite; IMG_4636), their ends rounded
+_g0=Polygon([[45.4,-162],[50.4,-164],[50.9,-145],[45.9,-143]]); _w=Polygon([[-20,-190],[8.6,-190],[8.6,-150],[-20,-150]]); GAP=MEDIAN.intersection(_u([_g0,_w])); GAP=[g for g in (GAP.geoms if hasattr(GAP,'geoms') else [GAP]) if g.area>.5]
+MEDIANS=sorted([g.buffer(-.9).buffer(.9,quad_segs=5) for g in MEDIAN.difference(_u([_g0,_w])).geoms if g.area>5],key=lambda g:g.centroid.x)
 palms=[]
 P=Polygon(ground); print('valid',P.is_valid,'area',round(P.area))
 M=load(); trees=[]
@@ -50,6 +53,10 @@ for k,t in M.ntags.items():
         if MEDIAN.buffer(1.5).contains(Point(x,z)): palms.append([x,z])
         continue
     if P.contains(Point(x,z)): r,h,kd=rule(x,z); trees.append([x,z,r,h,kd])
+# round the market the map leaves trees out; the satellite and his pictures (IMG_4635, 4636, 5135) show them, some taller than the rest
+for x,z,r,h in ((-4.7,-140.1,5,12.5),(1.2,-137.5,6.2,13.5),(-18,-150.9,5.5,16),(-22.9,-131.8,7,15),(-11.7,-124,6.5,13)):
+    k=min(range(len(trees)),key=lambda i:math.hypot(trees[i][0]-x,trees[i][1]-z)); assert math.hypot(trees[k][0]-x,trees[k][1]-z)<1.2,(x,z,trees[k]); trees[k]=trees[k][:2]+[r,h,trees[k][4]]
+trees+=[[38.5,-141.2,6.2,13,'fig'],[47.5,-140.8,5,11.5,'fig'],[36.5,-128,4.6,11,'broad'],[7.5,-136.5,4.5,12.5,'broad'],[25,-127.2,3.8,9.5,'broad'],[-20,-157.5,5.2,15.5,'broad'],[-27,-138,6.4,15,'broad'],[-47,-173,7,14,'broad'],[-52,-181,7.5,15,'broad'],[-44,-189,7,14.5,'broad'],[-55,-164,7.5,15,'broad'],[-50,-158,6,13,'broad']]
 print(len(trees),'trees')
 plan={
  'note':'The hand-built part of IT Park: its outline and what grows on its ground, in the map\'s metres (x east, z south). The trees stand where OpenStreetMap has them (c) OpenStreetMap contributors, ODbL; how wide and tall each is, and where there is grass, stone, litter and bare earth, is read off the aerials of August 2019 and of 9/1/2021 (looked at, not copied).',
@@ -72,22 +79,30 @@ w=lambda l:[W(*p) for p in l]
 streets={'padriga':[w(EAST+SOUTH+[[33.2,-19.3]]+NORTH),[w(ISLAND)]],'drive':[w([[73.6,-13.2],[85.7,-13.1],[85.8,28],[73.5,28]]),[]],'ramp':[w([[33.2,-19.3],[36.8,-20.3],[29.5,-31],[24,-37],[20.6,-43.5],[16.6,-42.2],[19.4,-34.6],[26,-27]]),[]]}
 pk=bandp([W(18.6,-42.8),[-83.6,-64.4],[-87.6,-67.6],[-90.8,-72.7],[-91.5,-78.9],[-89.9,-85.9],[-62.7,-136],[-41.1,-161.5],[-34,-163.5],[-24,-160.5]],2.8)
 streets['parking']=[[[round(x,2),round(z,2)] for x,z in list(pk.exterior.coords)[:-1]],[]]
-for k,l in (('villaS',V_S),('villaN',V_N)): streets[k]=[[[round(x,2),round(z,2)] for x,z in list(l.buffer(3.0,cap_style='flat',join_style='mitre').intersection(STRIP).simplify(.01).exterior.coords)[:-1]],[]]
-RD=unary_union([Polygon(r,hs) for r,hs in streets.values()]).buffer(.01)
+# before Avida the carriageway runs on to the house's own kerb, 6.3 m out from its face (his pictures of 17/12/2020 and the satellite agree: park/yard.js); on the garden's side it is 1.3 m wider than the map's middle line says
+_O=(52.7,-172.5); _t=(60.9/math.hypot(60.9,27.7),27.7/math.hypot(60.9,27.7)); F=lambda s,d:(_O[0]+_t[0]*s-_t[1]*d,_O[1]+_t[1]*s+_t[0]*d)
+WIDE={'villaN':Polygon([F(-75,6.3),F(75,6.3),F(75,14.5),F(-75,14.5)]),'villaS':_u([V_S.offset_curve(o).buffer(.9,cap_style='flat') for o in (3.4,-3.4)])}
+_so=V_S.offset_curve(3.4); _sg=3.4 if _so.interpolate(_so.length/2).y>V_S.interpolate(V_S.length/2).y else -3.4; WIDE['villaS']=V_S.offset_curve(_sg).buffer(.9,cap_style='flat')
+_all=_u([l.buffer(3.0,cap_style='flat',join_style='mitre') for l in (V_S,V_N)]+list(WIDE.values())+[MEDIAN.buffer(.05)]).intersection(STRIP.buffer(1.5,join_style='mitre')).intersection(P).buffer(0)          # both carriageways and what lies between them, less the two stretches of the median
+_all=max(_all.geoms,key=lambda q:q.area) if hasattr(_all,'geoms') else _all
+streets['villa']=[[[round(x,2),round(z,2)] for x,z in list(Polygon(_all.exterior).simplify(.01).exterior.coords)[:-1]],[[[round(x,2),round(z,2)] for x,z in list(g.simplify(.02).exterior.coords)[:-1]] for g in MEDIANS]]
+RD=unary_union([Polygon(r).buffer(0) if k=='villa' else Polygon(r,hs).buffer(0) for k,(r,hs) in streets.items()]).buffer(.01)
 EB3=Polygon(w([[-1.5,17],[72.3,17],[72.3,31.5],[-1.5,31.5]]))
-earth=P.difference(RD).difference(EB3).buffer(0)
+YARD=Polygon([F(-23.2,-.6),F(66.8,-.6),F(66.8,6.34),F(-23.2,6.34)])          # (the ground before Tower 2 is measured and built apart: park/yard.js)
+earth=P.difference(RD).difference(EB3).difference(YARD).buffer(0)
 earth=[g for g in (earth.geoms if hasattr(earth,'geoms') else [earth]) if g.area>.5]
 rr=lambda c:[[round(x,2),round(z,2)] for x,z in list(c)[:-1]]
 plan['streets']=streets; plan['earth']=[[rr(g.simplify(.02).exterior.coords),[rr(i.coords) for i in g.simplify(.02).interiors]] for g in earth]
 plan['kerbs']={'south':w(SOUTH),'north':w(NORTH),'east':w(EAST)}
-def edge(l,o,back):          # a kerb o metres to the left (west to east) of a carriageway's middle, cut to the strip; `back`: listed east to west (the road must lie to its right)
-    q=l.offset_curve(o).intersection(STRIP); c=[[round(x,2),round(z,2)] for x,z in q.coords]; c=c if c[0][0]<c[-1][0] else c[::-1]; return c[::-1] if back else c
+def edge(l,o,back,within=STRIP):          # a kerb o metres to the left (west to east) of a carriageway's middle, cut to the strip; `back`: listed east to west (the road must lie to its right)
+    q=l.offset_curve(o).intersection(within); q=max(q.geoms,key=lambda v:v.length) if hasattr(q,'geoms') else q; c=[[round(x,2),round(z,2)] for x,z in q.coords]; c=c if c[0][0]<c[-1][0] else c[::-1]; return c[::-1] if back else c
 import math as _m
 def north(l,o): a=l.offset_curve(o); return a.interpolate(a.length/2).y<l.interpolate(l.length/2).y
 sg=1 if north(V_N,3.0) else -1
-plan['kerbs'].update({'vN1':edge(V_N,3.0*sg,False),'vN2':edge(V_N,-3.0*sg,True),'vS1':edge(V_S,3.0*sg,False),'vS2':edge(V_S,-3.0*sg,True)})
+plan['kerbs'].update({'vS2':edge(V_S,-4.3*sg,True,STRIP.buffer(1.5,join_style='mitre').intersection(P))})          # (the house's own kerb: park/yard.js)
 # the opening of the mall's escalators, down to the supermarket (park/mall.js M, HOLE)
 _a=math.atan2(96.6-123.7,183.2-229.9); _H=[19.4,1.7,30.4,5.5]; plan['holes']=[[[round(229.9+x*math.cos(_a)-z*math.sin(_a),2),round(123.7+x*math.sin(_a)+z*math.cos(_a),2)] for x,z in ((_H[0],_H[1]),(_H[2],_H[1]),(_H[2],_H[3]),(_H[0],_H[3]))]]
-plan['median']=[[round(x,2),round(z,2)] for x,z in list(MEDIAN.simplify(.02).exterior.coords)[:-1]]; plan['palms']=palms; print('median',round(MEDIAN.area),'m2,',len(palms),'palms')
+from shapely.geometry.polygon import orient
+plan['medians']=[[[round(x,2),round(z,2)] for x,z in list(orient(g.simplify(.02),-1).exterior.coords)[:-1]] for g in MEDIANS]; plan['palms']=palms; print('median',[round(g.area) for g in MEDIANS],'m2,',len(palms),'palms')
 print('earth',[(round(g.area),len(g.interiors)) for g in earth])
 json.dump(plan,open(os.path.join(PARK,'plan.json'),'w'),separators=(',',':')); import os; print(os.path.getsize(os.path.join(PARK,'plan.json')))

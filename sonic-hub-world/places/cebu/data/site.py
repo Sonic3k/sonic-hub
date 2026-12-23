@@ -68,8 +68,8 @@ FLOOR = 2.9                           # a storey of the towers (GUESSED: the usu
 FIRST = 5                             # the first storey of flats, on the podium's roof (GUESSED)
 TOP = 28                              # the towers' last storey (GUESSED: some 24 storeys over the podium, as his pictures show them)
 def storey_y(n): return POD_H + (n - FIRST) * FLOOR
-# the door into Tower 2's lobby: behind the podium's long face along I. Villa Street (its south-south-west side), at its west end, by the
-# ramp and the pool between the podium's halves (his pictures from inside it, 6/3/2021, look out over both: park/avida.js)
+# the door into Tower 2's lobby: behind the podium's long face along I. Villa Street (its south-south-west side), at the end of
+# the brick path along the pool's garden (five of his pictures solved together, 17/12/2020 and 6/3/2021: park/yard.js, whose frame FACE is)
 podP = Polygon(POD); t2c = Polygon(T2).centroid
 best = None
 for k in range(len(POD)):
@@ -82,12 +82,12 @@ for k in range(len(POD)):
     if (t2c.x - px) * nx + (t2c.y - pz) * nz < 0 and (best is None or score < best[0]): best = (score, px, pz, nx, nz, k)
 _, DX, DZ, DNX, DNZ, DOOR_EDGE = best
 _a, _b = POD[DOOR_EDGE], POD[(DOOR_EDGE + 1) % len(POD)]; _w, _e = (_a, _b) if _a[0] < _b[0] else (_b, _a); _l = math.hypot(_e[0] - _w[0], _e[1] - _w[1])
-DOOR_S, DOOR_IN = 5.2, 3.6                                                        # metres along the face from its west end; how deep the lobby's glass stands behind the face
+DOOR_S, DOOR_IN = 15.7, 8.95                                                      # metres along the face from its west end; how deep the lobby's glass stands behind the face
 FACE = lambda s, d: (_w[0] + (_e[0] - _w[0]) / _l * s + DNX * d, _w[1] + (_e[1] - _w[1]) / _l * s + DNZ * d)
 DX, DZ = FACE(DOOR_S, -DOOR_IN)
 DOOR_H = heading_of(DNX, DNZ)                                                     # the way the door looks out
-door = {'at': [round(DX + DNX * 0.25, 2), 1.45, round(DZ + DNZ * 0.25, 2)], 'face': [round(DX, 2), round(DZ, 2)], 'n': [round(DNX, 4), round(DNZ, 4)], 'heading': round(DOOR_H, 1), 'edge': DOOR_EDGE}
-ox_, oz_ = walkable(*FACE(DOOR_S, 0.6), 0.4)
+door = {'at': [round(DX + DNX * 0.25, 2), 2.03, round(DZ + DNZ * 0.25, 2)], 'face': [round(DX, 2), round(DZ, 2)], 'n': [round(DNX, 4), round(DNZ, 4)], 'heading': round(DOOR_H, 1), 'edge': DOOR_EDGE}
+ox_, oz_ = FACE(DOOR_S, 1.2)                                                     # (on the path, just out from under the building)
 door['out'] = [round(ox_, 2), round(oz_, 2), round(DOOR_H, 1)]
 
 # his window: on Tower 2's north-north-east face (the way his pictures look, and the sun's), near its east end — which
@@ -158,7 +158,7 @@ def spot_before(poly_ring, prefer=None, off=7.0):
         if best is None or d < best[0]: best = (d, mx + nx * off, mz + nz * off, mx, mz)
     _, x, z, mx, mz = best; x, z = walkable(x, z)
     return [round(x, 2), round(z, 2), round(heading_of(mx - x, mz - z), 1)]
-fx, fz = walkable(*FACE(-2.5, 7.5))                                             # (on the ramp by the pool, the door and the tower over it in sight)
+fx, fz = FACE(DOOR_S, 4.6)                                                       # (on the path where it leaves the street: the steps and the lobby's glass ahead, the pool behind its wall to the left)
 spots = {
     'avida-t2': [round(fx, 2), round(fz, 2), round(heading_of(DX - fx, DZ - fz), 1)],
     'ebloc3': spot_before(ring(290801489)),
