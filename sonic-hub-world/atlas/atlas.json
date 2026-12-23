@@ -130,7 +130,7 @@
     },
     {
       "id": "manhattan-village", "region": "south-bay", "name": "Manhattan Village", "short": "Manhattan Village", "address": "3200 N Sepulveda Blvd, Manhattan Beach",
-      "kind": "trung tâm mua sắm", "level": 3, "site": null,
+      "kind": "trung tâm mua sắm", "level": 3, "site": null, "at": [33.8986, -118.3937], "street": "Village Circle", "reach": 220, "routes": "homes",
       "times": [
         { "from": "2022-09-18", "to": "2022-09-18", "what": "đi trong trung tâm mua sắm" }
       ],
@@ -138,7 +138,7 @@
       "spots": [],
       "inside": [
         { "scene": "manhattan-village", "name": "Lối đi trong nhà", "from": "2022-09-18", "to": "2022-09-18", "door": null, "out": null,
-          "guess": "không ảnh nào chụp cửa ra vào: chưa có cửa vào từ ngoài phố" }
+          "guess": "không ảnh nào chụp cửa ra vào; xe đỗ ở lề Village Circle, phố có tên gần nhất, không phải trong bãi của khu" }
       ]
     },
     {
@@ -204,33 +204,6 @@
      ],
      "spots": [],
      "inside": []
-    },
-    {
-     "id": "manhattan-village",
-     "region": "south-bay",
-     "name": "Manhattan Village",
-     "short": "Manhattan Village",
-     "address": "Manhattan Beach",
-     "kind": "trung tâm mua sắm",
-     "level": 1,
-     "site": null,
-     "at": [
-      33.8986,
-      -118.3937
-     ],
-     "street": "Village Circle",
-     "routes": "homes",
-     "guess": "bảng ảnh của anh (đọc ngày và số ảnh): tâm một cụm ảnh trong vòng 150 m — anh đã ở quanh đây, không nói được cửa nào; điểm nằm giữa bãi xe của khu, xa phố: xe đỗ ở lề phố gần nhất có tên, không phải trong bãi",
-     "times": [
-      {
-       "from": "2022-09-18",
-       "to": "2022-09-18",
-       "what": "đi chơi, mua sắm"
-      }
-     ],
-     "spots": [],
-     "inside": [],
-     "reach": 220
     },
     {
      "id": "del-amo-fashion-center",
