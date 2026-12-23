@@ -4,7 +4,7 @@
    park.c, bake.py) and kept as a grid of points over the ground, a cell every CELL metres:
      sky    how much of the open sky's light arrives there (what the ground and the walls hand on counted in), and from
             which side: for a face that looks along n it is a + b·n
-     lamp   what the lamps burning in the evening give there, in three colours
+     lamp   what the lamps burning in the evening give there, in three colours, and which share of it burns by day too
      way    from which side that comes, and how much more one side has of it than the other
    A material of the park asks them at the point a step before its face, on the side it looks to: so a wall's two sides
    do not share their light. Until the grid is there (it is fetched once the page stands) everything is as under open sky. */
@@ -35,11 +35,13 @@ const BODY = `#include <lights_fragment_maps>
       vec3 pkt = (clamp(pkq, vec3(0.5), pkm - 0.5) + vec3(0.0, 0.0, uPkN[pki].w)) / uPkDim;
       vec4 pks = texture(uPkSky, pkt); float pkv = clamp((pks.r + dot(pks.gba * 2.0 - 1.0, pkn)) / (0.675 + 0.325 * pkn.y), 0.0, 1.25);
       vec2 pke = smoothstep(vec2(0.0), vec2(5.0), min(pkq.xz, pkm.xz - pkq.xz)); pkv = mix(1.0, pkv, pke.x * pke.y * smoothstep(pkm.y, pkm.y - 2.5, pkq.y));
-      vec3 pkl = texture(uPkLamp, pkt).rgb; pkl *= pkl * 6.0; vec3 pkw = texture(uPkWay, pkt).rgb * 2.0 - 1.0; pkl *= max(0.0, 1.0 + 2.0 * dot(pkw, pkn));
-      irradiance = irradiance * pkv + pkl * (uPkNight + uPkDay) * PI;
+      vec4 pk4 = texture(uPkLamp, pkt); vec3 pkl = pk4.rgb * pk4.rgb * 6.0 * (uPkNight + uPkDay * pk4.a), pkw = texture(uPkWay, pkt).rgb * 2.0 - 1.0; float pkd = min(1.0, length(pkw));
+      irradiance = irradiance * pkv + pkl * max(0.0, 1.0 + 2.0 * dot(pkw, pkn)) * PI;
       iblIrradiance *= pkv;
       #if defined( RE_IndirectSpecular )
-        radiance *= pkv;
+        /* what shines gives the lamps back: a glint towards the side most of their light comes from, a glow from all round */
+        vec3 pkr = inverseTransformDirection(reflect(-geometryViewDir, geometryNormal), viewMatrix); float pkg = min(260.0, 2.0 / max(1e-4, material.roughness * material.roughness * material.roughness * material.roughness) - 2.0 + 1.0);
+        radiance = radiance * pkv + pkl * (0.5 * (1.0 - pkd) + pkd * (pkg + 1.0) * 0.5 * pow(max(0.0, dot(pkw, pkr) / max(pkd, 1e-3)), pkg));
       #endif
       break;
     }
@@ -75,7 +77,7 @@ export function setLight(raw) {
   const n = new DataView(raw.buffer, raw.byteOffset).getUint32(0, true), H = JSON.parse(new TextDecoder().decode(raw.subarray(4, 4 + n))), nx = Math.max(...H.boxes.map(b => b.n[0])), ny = Math.max(...H.boxes.map(b => b.n[1])), nz = H.boxes.reduce((s, b) => s + b.n[2], 0), N = nx * ny * nz; let at = 4 + n;
   const pic = [0, 1, 2].map(() => new Uint8Array(N * 4)), off = []; H.boxes.reduce((s, b) => { off.push(s); return s + b.n[2]; }, 0);
   /* each channel of each grid lies by itself, every number kept as its step from what its neighbours lead one to expect (it packs small) */
-  H.boxes.forEach((b, k) => { const [a, c, d] = b.n; for (const [p, chs] of [[0, 4], [1, 3], [2, 3]]) for (let ch = 0; ch < chs; ch++) { const out = pic[p], v = new Uint8Array(a * c * d); for (let i = 0; i < v.length; i++) { const x = i % a, y = (i / a | 0) % c, W = x ? v[i - 1] : 0, Q = y ? v[i - a] : i >= a * c ? v[i - a * c] : 0, R = x && y ? v[i - a - 1] : x && i >= a * c ? v[i - a * c - 1] : 0, g = !x ? Q : (!y && i < a * c) ? W : Math.max(Math.min(W, Q), Math.min(Math.max(W, Q), W + Q - R)); v[i] = (raw[at++] + g) & 255; } for (let i = 0; i < v.length; i++) { const x = i % a, y = (i / a | 0) % c, z = i / (a * c) | 0; out[((z + off[k]) * ny + y) * nx * 4 + x * 4 + ch] = v[i]; } } });
+  H.boxes.forEach((b, k) => { const [a, c, d] = b.n; for (const [p, chs] of [[0, 4], [1, 4], [2, 3]]) for (let ch = 0; ch < chs; ch++) { const out = pic[p], v = new Uint8Array(a * c * d); for (let i = 0; i < v.length; i++) { const x = i % a, y = (i / a | 0) % c, W = x ? v[i - 1] : 0, Q = y ? v[i - a] : i >= a * c ? v[i - a * c] : 0, R = x && y ? v[i - a - 1] : x && i >= a * c ? v[i - a * c - 1] : 0, g = !x ? Q : (!y && i < a * c) ? W : Math.max(Math.min(W, Q), Math.min(Math.max(W, Q), W + Q - R)); v[i] = (raw[at++] + g) & 255; } for (let i = 0; i < v.length; i++) { const x = i % a, y = (i / a | 0) % c, z = i / (a * c) | 0; out[((z + off[k]) * ny + y) * nx * 4 + x * 4 + ch] = v[i]; } } });
   ['uPkSky', 'uPkLamp', 'uPkWay'].forEach((k, i) => { const t = new THREE.Data3DTexture(pic[i], nx, ny, nz); t.format = THREE.RGBAFormat; t.minFilter = t.magFilter = THREE.LinearFilter; t.needsUpdate = true; U[k].value = t; });
   H.boxes.forEach((b, k) => { U.uPkAt.value[k].set(...b.at, b.cell); U.uPkN.value[k].set(...b.n, off[k]); }); U.uPkDim.value.set(nx, ny, nz); U.uPkOn.value = H.boxes.length;
 }

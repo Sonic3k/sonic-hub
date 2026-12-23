@@ -59,8 +59,8 @@ export class Park extends Builder {
     if (!this.walk) return this; const pts = [[x0, z0], [x1, z0], [x1, z1], [x0, z1]].map(([x, z]) => { _p.set(x, 0, z).applyMatrix4(this.m); return [_p.x, _p.z]; }), xs = pts.map(p => p[0]), zs = pts.map(p => p[1]);
     this.walk.area.push({ rings: [pts.flat()], box: [Math.min(...xs), Math.min(...zs), Math.max(...xs), Math.max(...zs)] }); return this;
   }
-  /** a lamp for the evening's light (data/light): where, colour, how strong (candela or so), which way it is shaded (0 all round, 1 down only) */
-  lamp(x, y, z, c, k, down = 0) { _p.set(x, y, z).applyMatrix4(this.m); _c.set(c); this.lampList.push([_p.x, _p.y, _p.z, _c.r * k, _c.g * k, _c.b * k, down]); return this; }
+  /** a lamp for the evening's light (data/light): where, colour, how strong (candela or so), which way it is shaded (0 all round, 1 down only), whether it burns by day too (a shop's: 1; out of doors: 0) */
+  lamp(x, y, z, c, k, down = 0, day = 1) { _p.set(x, y, z).applyMatrix4(this.m); _c.set(c); this.lampList.push([_p.x, _p.y, _p.z, _c.r * k, _c.g * k, _c.b * k, down, day]); return this; }
 
   /* ── shapes ── */
   /** a box with its edges rounded (r) or cut (a frame, a sofa, a counter) */

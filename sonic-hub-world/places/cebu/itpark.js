@@ -171,7 +171,7 @@ export function buildItPark({ scene, shared, ctx, renderer }, SUN = null) {
   for (const g of Object.values(groups)) scene.add(g);
   const acc = {}; const A = k => (acc[k] = acc[k] || Acc());
 
-  { const [x, z] = AV.at(9.6, 3.1), [u, v] = AV.at(51.8, -8.7); ctx.hot.push({ id: 'sugbo', pos: [1.7, 2.0, -107.2], r: 0.45 }, { id: 'pool', pos: [x, 1.5, z], r: 0.4 }, { id: 'beanleaf', pos: [u, 1.6, v], r: 0.4 }, { id: 'shaka', pos: [70.5, 1.7, -106.9], r: 0.45 }); }
+  { const [x, z] = AV.at(9.6, 3.1), [u, v] = AV.at(51.8, -8.7); ctx.hot.push({ id: 'sugbo', pos: [1.7, 2.0, -107.2], r: 0.45 }, { id: 'pool', pos: [x, 1.5, z], r: 0.4 }, { id: 'beanleaf', pos: [u, 1.6, v], r: 0.4 }, { id: 'shaka', pos: [81.7, 1.75, -118.9], r: 0.45 }); }
   { const [x, z] = ML.ofM(31.4, 1.9), [u, v] = ML.ofM(46, 4.6); ctx.hot.push({ id: 'metro', pos: [x, 1.55, z], r: 0.4 }, { id: 'jigsaw', pos: [u, ML.DEEP + 1.6, v], r: 0.35 }); }
 
   /* Avida Riala: the tower cranes on Tower 4 (topping out) and Tower 5 (its podium) — a mast, the jib and its counter-jib,
@@ -248,9 +248,9 @@ function card(id) {
     ['p', 'Quán cà phê, trà sữa ở tầng trệt Avida (mở trong năm 2020 theo bài giới thiệu của sugbo.ph).'],
     ['p', 'Anh có ghé hay không thì ảnh không cho biết. Bên trong quán là đoán.', 'small'],
   ] };
-  if (id === 'shaka') return { title: 'Quán sàn gỗ bên phố', body: [
-    ['p', 'Quán có sân trên mái, lan can tre viền đèn vàng, sáng rực trong ảnh đêm anh chụp từ sảnh nhìn sang (17/12/2020 và 22/1/2021).'],
-    ['p', 'Biển “Shaka” thấy trong ảnh; bàn ghế và phần sau quán là đoán.', 'small'],
+  if (id === 'shaka') return { title: 'Shakas · quán bên kia đường', body: [
+    ['p', 'Quán có sân gỗ trên cao ngay trước cửa sảnh: lan can que tre giăng đèn vàng, mái rơm trên mấy thân cây, hai bụi chuối rẻ quạt, ván lướt sóng dựng ở cột. Dựng từ bốn tấm anh chụp: đêm 17/12/2020 và 22/1/2021, chiều 5/3/2021 hai tấm.'],
+    ['p', 'Đi cầu thang bên phải lên được sân trên. Phần sâu phía sau, quầy, bàn ghế là đoán; chữ trên biển viết trơn.', 'small'],
   ] };
   if (id === 'metro') return { title: 'Siêu thị Metro · tầng hầm 1', body: [
     ['p', 'Siêu thị lớn gần chỗ ở nhất: tầng hầm 1 của Ayala Malls Central Bloc, mở từ 6/12/2019. Đi thang cuốn bên này xuống.'],

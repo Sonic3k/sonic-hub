@@ -1,9 +1,9 @@
 /* Light in the park, followed: how much of the sky each point of a grid sees and what the lamps of the evening give there, what the
    ground and the walls hand on counted in. gcc -O3 -march=native -ffast-math -fopenmp park.c -lm -o build/park
      park in.bin out.bin nx ny nz x0 y0 z0 cell rays rounds
-   in: int32 triangles, int32 lamps, lamps × (x y z r g b down), then the corners (9 floats), the colours (3), the marks (a byte)
+   in: int32 triangles, int32 lamps, lamps × (x y z r g b down day), then the corners (9 floats), the colours (3), the marks (a byte)
    out: for every point (x runs first, then y, then z) 20 floats: the sky's a, bx, by, bz; the lamps' a, bx, by, bz for r, g, b (12);
-        whether the point stands in the open (1) or inside something (0); 3 spare
+        whether the point stands in the open (1) or inside something (0); what comes straight from the lamps that burn by day, and from all (by their brightness); 1 spare
    A face that looks along n gets a + b·n of what is there. */
 #include <math.h>
 #include <stdint.h>
@@ -70,7 +70,7 @@ static int shoot(v3 o, v3 d, float *tm, uint32_t dice, int any) {
 }
 int main(int c, char **v) {
   FILE *f = fopen(v[1], "rb"); fseek(f, 0, SEEK_END); long len = ftell(f); rewind(f); char *raw = malloc(len + 8); if (fread(raw, 1, len, f) != (size_t)len) return 1; fclose(f);
-  N = ((int32_t *)raw)[0]; int nl = ((int32_t *)raw)[1]; const float *lamp = (float *)(raw + 8); tri = lamp + nl * 7; col = tri + (size_t)N * 9; mark = (uint8_t *)(col + (size_t)N * 3);
+  N = ((int32_t *)raw)[0]; int nl = ((int32_t *)raw)[1]; const float *lamp = (float *)(raw + 8); tri = lamp + nl * 8; col = tri + (size_t)N * 9; mark = (uint8_t *)(col + (size_t)N * 3);
   int nx = atoi(v[3]), ny = atoi(v[4]), nz = atoi(v[5]), M = atoi(v[10]), rounds = atoi(v[11]); float x0 = atof(v[6]), y0 = atof(v[7]), z0 = atof(v[8]), h = atof(v[9]); size_t P = (size_t)nx * ny * nz;
   plant(); fprintf(stderr, "%d triangles, %d boxes, %d lamps, %zu points\n", N, nn, nl, P);
   float *D = calloc(P, 80), *A = calloc(P, 64), *B = calloc(P, 64); int64_t open_ = 0;     /* D: what comes straight; A: all, as known so far (16 floats) */
@@ -81,9 +81,9 @@ int main(int c, char **v) {
       int i = p % nx, j = p / nx % ny, k = p / nx / ny; v3 o = { x0 + (i + .5f) * h, y0 + (j + .5f) * h, z0 + (k + .5f) * h }; float *a = B + p * 16, *q0 = D + p * 20; uint32_t s = hash(p * 7919u + 77); 
       if (!r) {
         /* the lamps, straight */
-        for (int l = 0; l < nl; l++) { const float *L = lamp + l * 7; v3 dv = sub(V(L), o); float r2 = dot(dv, dv), pk = fmaxf(L[3], fmaxf(L[4], L[5])); if (pk < .0025f * r2) continue; r2 = fmaxf(r2, .16f * h * h); v3 w = mul(dv, 1.f / sqrtf(dot(dv, dv) + 1e-9f)); float dn = L[6] > 0 ? (1 - L[6]) + L[6] * 2.f * powf(fmaxf(0, w.y), 1.5f) : 1; if (dn <= 0) continue;
+        for (int l = 0; l < nl; l++) { const float *L = lamp + l * 8; v3 dv = sub(V(L), o); float r2 = dot(dv, dv), pk = fmaxf(L[3], fmaxf(L[4], L[5])); if (pk < .0025f * r2) continue; r2 = fmaxf(r2, .16f * h * h); v3 w = mul(dv, 1.f / sqrtf(dot(dv, dv) + 1e-9f)); float dn = L[6] > 0 ? (1 - L[6]) + L[6] * 2.f * powf(fmaxf(0, w.y), 1.5f) : 1; if (dn <= 0) continue;
           int see = 0; for (int e = 0; e < 4; e++) { v3 oo = { o.x + (rf(&s) - .5f) * h * .5f, o.y + (rf(&s) - .5f) * h * .5f, o.z + (rf(&s) - .5f) * h * .5f }; v3 d2 = sub(V(L), oo); float t = 1 - .12f / sqrtf(dot(d2, d2) + 1e-6f); if (t < .05f) { see++; continue; } if (shoot(oo, d2, &t, rnd(&s), 1) < 0) see++; }
-          float g = dn * see / 4.f / r2; for (int c3 = 0; c3 < 3; c3++) { float *q = q0 + 4 + c3 * 4, I = L[3 + c3] * g; q[0] += I * .25f; q[1] += I * .5f * w.x; q[2] += I * .5f * w.y; q[3] += I * .5f * w.z; } }
+          float g = dn * see / 4.f / r2, br = (L[3] * .3f + L[4] * .5f + L[5] * .2f) * g; q0[17] += br * L[7]; q0[18] += br; for (int c3 = 0; c3 < 3; c3++) { float *q = q0 + 4 + c3 * 4, I = L[3 + c3] * g; q[0] += I * .25f; q[1] += I * .5f * w.x; q[2] += I * .5f * w.y; q[3] += I * .5f * w.z; } }
       }
       float sum[16] = { 0 }, r1 = rf(&s), r2 = rf(&s); int in = 0;
       for (int m = 0; m < M; m++) {
@@ -110,5 +110,5 @@ int main(int c, char **v) {
   /* smoothed: a point takes a share of the six beside it, where nothing stands between them */
   #pragma omp parallel for schedule(dynamic, 256)
   for (size_t p = 0; p < P; p++) { int i = p % nx, j = p / nx % ny, k = p / nx / ny; v3 o = { x0 + (i + .5f) * h, y0 + (j + .5f) * h, z0 + (k + .5f) * h }; float s[16], w = 2; for (int y = 0; y < 16; y++) s[y] = 2 * A[p * 16 + y]; if (D[p * 20 + 16] == 1) for (int e = 0; e < 6; e++) { int d3[3] = { 0 }; d3[e / 2] = e % 2 ? 1 : -1; int a1 = i + d3[0], b1 = j + d3[1], c1 = k + d3[2]; if (a1 < 0 || b1 < 0 || c1 < 0 || a1 >= nx || b1 >= ny || c1 >= nz) continue; size_t q = AT(a1, b1, c1); if (D[q * 20 + 16] != 1) continue; float t = h; v3 d = { d3[0], d3[1], d3[2] }; if (shoot(o, d, &t, 1, 1) >= 0) continue; w += 1; for (int y = 0; y < 16; y++) s[y] += A[q * 16 + y]; } for (int y = 0; y < 16; y++) B[p * 16 + y] = s[y] / w; }
-  f = fopen(v[2], "wb"); for (size_t p = 0; p < P; p++) { float o[20] = { 0 }; memcpy(o, B + p * 16, 64); o[16] = D[p * 20 + 16]; fwrite(o, 4, 20, f); } fclose(f); fprintf(stderr, "%lld points in the open\n", (long long)open_); return 0;
+  f = fopen(v[2], "wb"); for (size_t p = 0; p < P; p++) { float o[20] = { 0 }; memcpy(o, B + p * 16, 64); o[16] = D[p * 20 + 16]; o[17] = D[p * 20 + 17]; o[18] = D[p * 20 + 18]; fwrite(o, 4, 20, f); } fclose(f); fprintf(stderr, "%lld points in the open\n", (long long)open_); return 0;
 }

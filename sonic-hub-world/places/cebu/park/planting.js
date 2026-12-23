@@ -62,13 +62,15 @@ export function trees(parent, list, name, walk) {
   }
 }
 /* ── palms ── */
-const royal = (h, slim) => thing(b => {
+const royal = (h, slim, old = false) => thing(b => {
   const k = paint(slim ? '#8f8c82' : '#a9a598'), g = paint('#6f9450', 'satin'), r = slim ? 0.11 : 0.2, prof = []; for (let i = 0; i <= 14; i++) { const t = i / 14; prof.push([r * (1.25 - 0.45 * t + 0.22 * Math.sin(t * 3)), h * t]); } b.lathe(k, prof, 0, 0, 0, { seg: 12 });
   for (let i = 1; i < h / 0.24; i++) { const y = i * 0.24, t = y / h, q = r * (1.25 - 0.45 * t + 0.22 * Math.sin(t * 3)); b.cyl(paint('#8b877b'), 0, y, 0, q * 1.03, 0.016, { seg: 12, open: true }); } b.lathe(g, [[r * 0.86, h - 0.02], [r * 0.98, h + 0.25], [r * 0.7, h + 0.9], [r * 0.45, h + 1.3], [0, h + 1.35]], 0, 0, 0, { seg: 12 });
   b.put(canopy(), crown(slim), 0, h + (slim ? 0.72 : 1.15), 0);
+  /* last year's leaves, dry, hanging down the trunk (IMG_5132) */
+  if (old) { const R = rng(77), c = lin('#97836d'), out = []; for (let i = 0; i < 9; i++) { const a = i * 2.39996, o = r * 0.8 + R() * 0.08, l = 1.0 + R() * 1.1; out.push({ p: Array.from({ length: 6 }, (_, k) => { const t = k / 5; return [Math.cos(a) * (o + 0.16 * Math.sin(t * 2.6)), h + 0.55 - l * t, Math.sin(a) * (o + 0.16 * Math.sin(t * 2.6))]; }), w: t => 0.11 * (1 - 0.6 * t), s: [-Math.sin(a), 0, Math.cos(a)], c, c2: c.map(v => v * 0.75), fold: 0.4 }); } b.put(P.leaf(), strips(out)); }
 });
-/** royal palms (ringed grey trunks, a green shaft under the fronds) and slim foxtails: at [[x, z, h?], …] */
-export function palms(parent, list, name, walk, slim = false) { const h = slim ? 4.2 : 6.6, u = once('royal' + slim, () => royal(h, slim)), R = rng(slim ? 5 : 6); swarm(parent, u, list.map(([x, z, H]) => [x, height(x, z) + 0.05, z, R() * 360, (H || h) / h * (0.95 + R() * 0.1)]), name); if (walk) for (const [x, z] of list) walk.turned.push([8, x, z, 1, 0, 0, 0, slim ? 0.15 : 0.25, height(x, z), height(x, z) + 3]); }
+/** royal palms (ringed grey trunks, a green shaft under the fronds) and slim foxtails: at [[x, z, h?, last year's leaves on it?], …] */
+export function palms(parent, list, name, walk, slim = false) { const h = slim ? 4.2 : 6.6, u = once('royal' + slim, () => royal(h, slim)), R = rng(slim ? 5 : 6); const turn = list.map(() => R() * 360); swarm(parent, u, list.filter(p => !p[3]).map(([x, z, H]) => [x, height(x, z) + 0.05, z, R() * 360, (H || h) / h * (0.95 + R() * 0.1)]), name); if (list.some(p => p[3])) swarm(parent, once('royal old', () => royal(h, slim, true)), list.filter(p => p[3]).map(([x, z, H], i) => [x, height(x, z) + 0.05, z, turn[i], (H || h) / h]), name); if (walk) for (const [x, z] of list) walk.turned.push([8, x, z, 1, 0, 0, 0, slim ? 0.15 : 0.25, height(x, z), height(x, z) + 3]); }
 /** a foxtail as they stand round Avida's pool (IMG_4636, 5152): a slim grey trunk ringed close, a long smooth shaft, green or with a sheath of last year's bark peeling off it, plumes that hang */
 const foxtail = peel => thing(b => {
   const h = 2.8, r = 0.105, k = paint('#8c867b'), at = t => r * (1.24 - 0.5 * t + 0.16 * Math.sin(t * 3)), prof = Array.from({ length: 13 }, (_, i) => [at(i / 12), h * i / 12]); b.lathe(k, prof, 0, 0, 0, { seg: 14 }); for (let y = 0.09, i = 0; y < h; y += 0.075 + (i++ * 7 % 5) * 0.012) b.cyl(paint(i % 3 ? '#5f594f' : '#6f695e'), 0, y, 0, at(y / h) * 1.035, 0.013, { seg: 14, open: true, cast: false });

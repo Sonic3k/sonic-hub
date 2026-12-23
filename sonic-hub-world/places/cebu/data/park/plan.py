@@ -54,9 +54,9 @@ for k,t in M.ntags.items():
         continue
     if P.contains(Point(x,z)): r,h,kd=rule(x,z); trees.append([x,z,r,h,kd])
 # round the market the map leaves trees out; the satellite and his pictures (IMG_4635, 4636, 5135) show them, some taller than the rest
-for x,z,r,h in ((-4.7,-140.1,5,12.5),(1.2,-137.5,6.2,13.5),(-18,-150.9,5.5,16),(-22.9,-131.8,7,15),(-11.7,-124,6.5,13)):
-    k=min(range(len(trees)),key=lambda i:math.hypot(trees[i][0]-x,trees[i][1]-z)); assert math.hypot(trees[k][0]-x,trees[k][1]-z)<1.2,(x,z,trees[k]); trees[k]=trees[k][:2]+[r,h,trees[k][4]]
-trees+=[[38.5,-141.2,6.2,13,'fig'],[47.5,-140.8,5,11.5,'fig'],[36.5,-128,4.6,11,'broad'],[7.5,-136.5,4.5,12.5,'broad'],[25,-127.2,3.8,9.5,'broad'],[-20,-157.5,5.2,15.5,'broad'],[-27,-138,6.4,15,'broad'],[-47,-173,7,14,'broad'],[-52,-181,7.5,15,'broad'],[-44,-189,7,14.5,'broad'],[-55,-164,7.5,15,'broad'],[-50,-158,6,13,'broad']]
+for x,z,r,h in ((-4.7,-140.1,5,12.5),(1.2,-137.5,6.2,13.5),(-18,-150.9,5.5,16),(-22.9,-131.8,7,15),(-11.7,-124,6.5,13),(45.4,-132.3,6.6,14),(90.3,-116.6,5.6,17.5),(91.9,-107.2,5.8,19.5),(93.1,-98.1,6.2,19)):
+    k=min(range(len(trees)),key=lambda i:math.hypot(trees[i][0]-x,trees[i][1]-z)); assert math.hypot(trees[k][0]-x,trees[k][1]-z)<1.2,(x,z,trees[k]); trees[k]=trees[k][:2]+[r,h,'broad' if x>88 else trees[k][4]]
+trees+=[[38.5,-141.2,6.2,13,'fig'],[46.6,-141.4,5.4,12.5,'fig'],[54.4,-135.5,6.8,16.5,'fig'],[47.2,-103.6,5.2,14,'broad'],[56.6,-89.6,5.4,13,'broad'],[36.5,-128,4.6,11,'broad'],[7.5,-136.5,4.5,12.5,'broad'],[25,-127.2,3.8,9.5,'broad'],[-20,-157.5,5.2,15.5,'broad'],[-27,-138,6.4,15,'broad'],[-47,-173,7,14,'broad'],[-52,-181,7.5,15,'broad'],[-44,-189,7,14.5,'broad'],[-55,-164,7.5,15,'broad'],[-50,-158,6,13,'broad']]
 print(len(trees),'trees')
 plan={
  'note':'The hand-built part of IT Park: its outline and what grows on its ground, in the map\'s metres (x east, z south). The trees stand where OpenStreetMap has them (c) OpenStreetMap contributors, ODbL; how wide and tall each is, and where there is grass, stone, litter and bare earth, is read off the aerials of August 2019 and of 9/1/2021 (looked at, not copied).',

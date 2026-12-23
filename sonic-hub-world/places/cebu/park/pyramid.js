@@ -114,7 +114,7 @@ export function front(b, env, parent, walk) {
     b.floor(-11, -12.1, 11, -10.5, G);
   });
   /* the bed with its lantern (the round of concrete is laid with the paths) */
-  { const [x, z] = [-41.4, -65.9]; for (const q of T.lantern(env.lamp('#ffe0a8', 2.8, 0.95, 0.25))) b.put(q.mat, q.geo, x, G, z, 0, 1.3); b.cyl(P.conc('#cfccc4', 26, 4), x, 0, z, 0.095, 0.72, { seg: 12, uv: 1 }); b.lamp(x, G + 3.0, z, '#ffd89a', 5, 0); b.solid(x - 0.2, 0, z - 0.2, x + 0.2, 2.4, z + 0.2); }
+  { const [x, z] = [-41.4, -65.9]; for (const q of T.lantern(env.lamp('#ffe0a8', 2.8, 0.95, 0.25))) b.put(q.mat, q.geo, x, G, z, 0, 1.3); b.cyl(P.conc('#cfccc4', 26, 4), x, 0, z, 0.095, 0.72, { seg: 12, uv: 1 }); b.lamp(x, G + 3.0, z, '#ffd89a', 5, 0, 0); b.solid(x - 0.2, 0, z - 0.2, x + 0.2, 2.4, z + 0.2); }
   /* a painted block of concrete by the path, a clump of long leaves before the letters */
   { b.push(-36.1, 0, -70.2, 28); b.rounded(P.plaster('#dcdedf', 27, 1), -0.32, 0, -0.32, 0.32, 0.88, 0.32, 0.015, 1, { uv: [2, 2], solid: true }); b.box(paint('#2f3f66'), -0.325, 0.62, -0.325, 0.325, 0.8, 0.325); b.pop(); for (let i = 0; i < 5; i++) env.plants.fern(b, -35 + (i % 3) * 0.35, G, [-62.9 + i * 0.16], 1.5); }
 }
