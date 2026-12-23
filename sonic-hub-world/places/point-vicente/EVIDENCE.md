@@ -20,7 +20,7 @@ file states. The ground under him is the measured one, his eye 1.55 m over it.
 
 | picture | taken (there) | where (m east, north of the tower) | how it came out |
 |---|---|---|---|
-| IMG_3465 | 15:34 | -91, 313 | **solved**, on the garden's round path. The rail's bend, the bin and the picnic table then stand where the map has them |
+| IMG_3465 | 15:34 | -91, 313 | **solved**, on the garden's round path. The map's picnic table helped a little; the bin is placed from this picture, the map has none |
 | IMG_3466, 3467 | 15:35, 15:36 | -112, 303 | **solved**, on the seaward side of the trail, at the rail |
 | IMG_3468, 3470, 3471 | 15:38, 15:39 | -3, 201 | **solved**, at the rail; 196 m from the tower. The sun gives 231.0 degrees, the island's neck the same bearing within a degree |
 | IMG_3474 | 15:42 | 34, 125 | **solved** from the second bluff's tip and the centre's edge: the very end of the mapped trail |
