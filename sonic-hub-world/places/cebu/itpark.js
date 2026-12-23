@@ -34,6 +34,7 @@ import * as ST from './park/street.js';
 import * as ML from './park/mall.js';
 import * as MT from './park/metro.js';
 import { padriga } from './park/padriga.js';
+import { eb2shops } from './park/eb2shops.js';
 import { crowd, gaze, NEAR } from './park/crowd.js';
 import { cars, plainCars } from './park/vehicles.js';
 
@@ -168,7 +169,7 @@ export function buildItPark({ scene, shared, ctx, renderer }, SUN = null) {
   env.hole = late('hole', 2.2, { color: '#6f6b74', roughness: 0.9, emissive: '#f2a24c', emissiveIntensity: 0 });
   /** o: only (the one hour it is there), unless (x, z, y) → true where something always stands before it */
   function part(name, at, reach, fn, far = false, only = null, unless = null) {
-    const outer = new THREE.Group(), inner = new THREE.Group(), b = new Park(WS); env.sheet = sheets[name === 'market' ? 'market' : /^(pyramid|avida|street|houses|bar)/.test(name) ? 'garden' : name === 'court' ? 'mall' : name === 'mall hall' ? 'hall' : name === 'supermarket' ? 'metro' : 'work']; b.casts = /^(fpt|store|tea|lobby|eb2|mall|supermarket|avida shops)/.test(name) ? false : /^(skyline|pyramid|arcade|signs|furniture|avida|market|houses|bar|street)/.test(name) ? true : null; b.dayShare = /^(street|houses|bar)/.test(name) ? 0.18 : name === 'market' ? 0.3 : 1; outer.name = 'itpark ' + (far ? 'towers ' : 'fine ') + name; outer.add(inner); scene.add(outer);
+    const outer = new THREE.Group(), inner = new THREE.Group(), b = new Park(WS); env.sheet = sheets[name === 'market' ? 'market' : /^(pyramid|avida|street|houses|bar)/.test(name) ? 'garden' : /^(court|eb2 shops)$/.test(name) ? 'mall' : name === 'mall hall' ? 'hall' : name === 'supermarket' ? 'metro' : 'work']; b.casts = /^(fpt|store|tea|lobby|eb2|mall|supermarket|avida shops)/.test(name) ? false : /^(skyline|pyramid|arcade|signs|furniture|avida|market|houses|bar|street)/.test(name) ? true : null; b.dayShare = /^(street|houses|bar)/.test(name) ? 0.18 : name === 'market' ? 0.3 : 1; outer.name = 'itpark ' + (far ? 'towers ' : 'fine ') + name; outer.add(inner); scene.add(outer);
     fn(b, env, inner, WS); for (const m of b.build(inner)) m.name = name; { const l = [...b.marks, ...(inner.userData.marks || [])]; if (l.length) inner.add(shades(l)); } lampList.push(...b.lampList); inner.traverse(o => { if (o.isInstancedMesh) o.updateMatrix(); }); /* of a part with many small things only the sheets with the most surface are drawn from far off: [from how many metres, how many of them] */
     const lod = LOD[name]; let fine = null; if (lod) { const l = []; inner.traverse(o => { if (o.isMesh) l.push([surface(o), o]); }); fine = l.sort((p, q) => q[0] - p[0]).slice(lod[1]).map(p => p[1]); } chunks.push({ name, inner, at, reach, only, unless, fine, fineAt: lod && lod[0], fineOn: true, cut: !WHOLE && /^(trees|undergrowth|padriga|court|pyramid garden|furniture)$/.test(name) ? crowd(inner) : null });
   }
@@ -181,7 +182,7 @@ export function buildItPark({ scene, shared, ctx, renderer }, SUN = null) {
   for (const [id, u, v] of [['fpt', 9.8, 5.75], ['seven', 31.2, 5.75], ['dakasi', 45.1, 5.75]]) { const [x, z] = ofE(u, v); ctx.hot.push({ id, pos: [x, STREET + 1.55, z], r: 0.4 }); }
   ctx.hot.push({ id: 'pyramid', pos: [-40.9, 1.5, -63.3], r: 0.4 }, { id: 'dog', pos: [-16.9, 1.42, -51.9], r: 0.3 });
   part('avida front', [66, -166], 105, AV.front, false, null, fenced); part('avida bags', [70, -176], 40, AV.bags, false, 'sang'); part('avida shops', [94, -161], 70, AV.shopfronts, false, null, fenced); part('street', [50, -152], 190, ST.street); part('market', [12, -130], 95, SM.market); part('houses', [48, -48], 140, ST.houses); part('bar', [72, -106], 95, ST.bar, false, null, within);
-  part('cars', [60, -150], 90, (b, e, g) => cars(g, [...e.streetCars, ...e.villaCars], 'parked cars'), false, null, fenced); part('court', [156, 26], 115, ML.court, false, null, atMall); part('mall hall', [213, 104], 62, MT.hall); part('supermarket', [214, 92], 44, MT.supermarket, false, null, upMall); part('padriga', [200, 118], 130, padriga);
+  part('cars', [60, -150], 90, (b, e, g) => cars(g, [...e.streetCars, ...e.villaCars], 'parked cars'), false, null, fenced); part('court', [156, 26], 115, ML.court, false, null, atMall); part('mall hall', [213, 104], 62, MT.hall); part('supermarket', [214, 92], 44, MT.supermarket, false, null, upMall); part('padriga', [200, 118], 130, padriga); part('eb2 shops', [-1, 17], 46, eb2shops);
   part('deck cars', [60, -160], 130, (b, e, g) => plainCars(g, e.deckCars, 'deck cars'), false, null, fenced);
   { const by = new Map(), T = 500, so = makeSolids(); for (const q of WS.turned) { const i = Math.floor(q[1] / T), j = Math.floor(q[2] / T), k = i + '_' + j; if (!by.has(k)) by.set(k, [i, j, []]); by.get(k)[2].push(q[0], q[1] - i * T, q[2] - j * T, ...q.slice(3)); } for (const [i, j, l] of by.values()) so.set(i, j, Float32Array.from(l)); walk.turned = so; walk.area.push(...WS.area); }
   const mats = [], add = (m, name) => { mats.push(m); return m; };

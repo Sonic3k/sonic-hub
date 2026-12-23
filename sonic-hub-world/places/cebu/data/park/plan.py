@@ -113,6 +113,8 @@ sg=1 if north(V_N,3.0) else -1
 plan['kerbs'].update({'vS2':edge(V_S,-4.3*sg,True,STRIP.buffer(1.5,join_style='mitre').intersection(P))})          # (the house's own kerb: park/yard.js)
 # the opening of the mall's escalators, down to the supermarket (park/mall.js M, HOLE)
 _a=math.atan2(96.6-123.7,183.2-229.9); _H=[5.6,1.7,16.6,5.5]; plan['holes']=[[[round(229.9+x*math.cos(_a)-z*math.sin(_a),2),round(123.7+x*math.sin(_a)+z*math.cos(_a),2)] for x,z in ((_H[0],_H[1]),(_H[2],_H[1]),(_H[2],_H[3]),(_H[0],_H[3]))]]
+# behind eBloc 2's glass along V. Padriga Street the shops' floors lie lower than the tiles' flat ground (park/towers.js shops): it is open there, seven metres deep
+_A,_C=(-34.3,.3),(28.1,31); _l=math.hypot(_C[0]-_A[0],_C[1]-_A[1]); _t=((_C[0]-_A[0])/_l,(_C[1]-_A[1])/_l); plan['holes'].append([[round(_A[0]+x*_t[0]-z*_t[1],2),round(_A[1]+x*_t[1]+z*_t[0],2)] for x,z in ((-.2,-.5),(69.6,-.5),(69.6,7.1),(-.2,7.1))])
 # the stretch of V. Padriga Street before the mall's front that the park dresses itself (park/padriga.js): none of the tiles' trees, lamps and lines there; in the mall's frame, x from its south-east corner, the street at -z
 plan['clear']=[[[round(229.9+x*math.cos(_a)-z*math.sin(_a),2),round(123.7+x*math.sin(_a)+z*math.cos(_a),2)] for x,z in ((-8,-29.6),(80.5,-29.6),(80.5,-.4),(-8,-.4))]]
 from shapely.geometry.polygon import orient

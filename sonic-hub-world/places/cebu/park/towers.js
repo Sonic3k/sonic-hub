@@ -10,7 +10,7 @@ import * as THREE from 'three';
 import { rng, canvasTex } from '../../../engine/tex.js';
 import { paint, tone, spread, swarm, thing } from './kit.js';
 import { P, mk } from './mat.js';
-import { STREET } from './lay.js';
+import { STREET, height } from './lay.js';
 
 const area = r => r.reduce((s, p, i) => { const q = r[(i + 1) % r.length]; return s + p[0] * q[1] - q[0] * p[1]; }, 0);
 /** works on each side of an outline in turn, in a frame whose x runs along it and whose fronts look out: fn(number, length) */
@@ -78,17 +78,17 @@ export function flats(b, env, parent) {
 /* ── eBloc 2, as the night pictures from before his door have it (IMG_4820, 4635) and the pyramid's (5139): a white body with great windows, a dark storey set back over it, a dark block with strips of windows at the east corner; the heights fitted over the three pictures, good to a storey ── */
 const EB2 = [[-34.3, 0.3], [28.1, 31], [51.7, 48.3], [45.5, 60.8], [41.7, 58.9], [37.6, 67.3], [28.2, 62.6], [27.2, 64.6], [20.2, 61.2], [17.8, 66], [-35.2, 40], [-32.8, 35.1], [-39.5, 31.7], [-38.6, 29.8], [-47, 25.7]];
 export function ebloc2(b, env) {
-  const R = rng(15), white = P.panelWhite(), dark = P.panelGrey(), uv = [4.2, 6.7], uvD = [6.4, 6.5], rev = paint('#cfd4da', 'satin'), fr = paint('#2b3136', 'satin'), st = skin(env, 'strip'), shine = env.pane('#9fc2ff', 0.6), Y = v => v - STREET, F = 4.9, SH = 4.15, S1 = 57.5, W0 = 52.5, B1 = 61, T1 = 68.2;
+  const R = rng(15), white = P.panelWhite(), dark = P.panelGrey(), uv = [4.2, 6.7], uvD = [6.4, 6.5], rev = paint('#cfd4da', 'satin'), fr = paint('#2b3136', 'satin'), st = skin(env, 'strip'), shine = env.pane('#9fc2ff', 0.6), Y = v => v - STREET, F = 7.3, SH = 4.15, S1 = 57.5, W0 = 52.5, B1 = 61, T1 = 68.2;
   /* a strip of windows at every storey from x0 to x1, those lower than `top`; lit(k): which share of the k-th from above burns in the evening */
   const bands = (x0, x1, top, lit, z = -0.03) => { for (let k = 0, y = S1; y > 9; k++, y -= SH) if (y < top) b.panes(x0, x1, Y(y - 2.15), Y(y), z, Math.max(1, Math.round((x1 - x0) / 1.42)), 1, { t: 0.05, dp: 0.08, frame: fr, glass: '#6f767b', vary: 0.14, R, lit: [lit(k), shine] }); };
   /* the great windows, each through two storeys with a slab between; the upper storey of the highest row burns all along */
   const ROWS = [43.4, 35.1, 26.8, 18.5, 10.2], great = (L, y1, xs, x0 = 0, x1 = L) => { const hs = xs.flatMap(x => ROWS.map(y => [x, Y(y), x + 5.65, Y(y + 5.9)])); b.wall(white, x0, x1, F, Y(y1), 0, hs, { uv, deep: 0.24, reveal: rev }); xs.forEach((x, c) => ROWS.forEach((y, r) => { const p = r === 0 ? 0.96 : [0, 0.12, 0.5, 0.06, 0.2][(r * 2 + c) % 5], o = { t: 0.06, dp: 0.1, glass: '#868a8c', vary: 0.1, R }; b.panes(x, x + 5.65, Y(y + 2.8), Y(y + 5.9), 0.19, 5, 2, { ...o, lit: [p, shine] }); b.panes(x, x + 5.65, Y(y), Y(y + 2.4), 0.19, 5, 2, { ...o, lit: [r === 0 && c === xs.length - 1 ? 0.8 : 0.05, shine] }); b.box(rev, x, Y(y + 2.4), 0.14, x + 5.65, Y(y + 2.8), 0.24, { cast: false }); })); };
   const ring = sides(b, EB2, STREET, (i, L) => {
     if (i === 0) {
-      great(L, W0, [13.2, 21.65, 30.1, 38.55, 47, 55.45], 0, 66.3); b.wall(white, 0, 9, Y(W0), Y(59), 0, [], { uv }); b.push(9, 0, 0, 90); b.wall(white, 0, 6, Y(W0), Y(59), 0, [], { uv }); b.pop(); bands(0.05, 6.3, 58.6, k => [0.1, 0.4, 0, 0.6, 0.1][k % 5]); b.wall(dark, 66.3, L, F, Y(B1), 0, [], { uv: uvD }); bands(66.4, L, B1, k => (k === 0 || k === 2 ? 0.9 : 0.1)); shops(b, env, L);
+      great(L, W0, [13.2, 21.65, 30.1, 38.55, 47, 55.45], 0, 66.3); b.wall(white, 0, 9, Y(W0), Y(59), 0, [], { uv }); b.push(9, 0, 0, 90); b.wall(white, 0, 6, Y(W0), Y(59), 0, [], { uv }); b.pop(); bands(0.05, 6.3, 58.6, k => [0.1, 0.4, 0, 0.6, 0.1][k % 5]); b.wall(dark, 66.3, L, F, Y(B1), 0, [], { uv: uvD }); bands(66.4, L, B1, k => (k === 0 || k === 2 ? 0.9 : 0.1)); shops(b, env, L, F);
       /* over the white part, set back: grey panels, a strip of windows, lit towards the corner */
       b.wall(dark, 9, 66.3, Y(W0), Y(B1), 2.2, [], { uv: uvD }); b.panes(12, 50, Y(54.6), Y(56.6), 2.17, 26, 1, { t: 0.05, frame: fr, glass: '#6f767b', vary: 0.14, R, lit: [0.08, shine] }); b.panes(50, 66, Y(54.6), Y(56.6), 2.17, 11, 1, { t: 0.05, frame: fr, glass: '#6f767b', vary: 0.14, R, lit: [0.92, shine] }); b.box(paint('#8b9196'), 0, Y(W0) - 0.05, 0, 66.3, Y(W0) + 0.05, 30, { cast: false }); b.box(paint('#a5a9ab'), 9, Y(B1) - 0.1, 2.2, 66.3, Y(B1), 30); b.box(paint('#9aa0a3'), 24, Y(B1), 10, 50, Y(B1) + 3.6, 24);
-    } else if (i === 1) { b.wall(dark, 0, L, F, Y(B1 - 1.1), 0, [], { uv: uvD }); b.wall(dark, 0, 8.5, Y(B1 - 1.1), Y(B1), 0, [], { uv: uvD }); bands(0, 8.4, B1, k => [0.95, 0.06, 0.95, 0.9, 0.1, 0.4, 0.1, 0.85, 0.1][k] ?? 0.1); bands(8.6, L, B1, k => [0.72, 0.05, 0.97, 0.04, 0.05, 0.86, 0.12, 0.95, 0.06][k] ?? 0.1); shops(b, env, L, 'east'); }
+    } else if (i === 1) { b.wall(dark, 0, L, F, Y(B1 - 1.1), 0, [], { uv: uvD }); b.wall(dark, 0, 8.5, Y(B1 - 1.1), Y(B1), 0, [], { uv: uvD }); bands(0, 8.4, B1, k => [0.95, 0.06, 0.95, 0.9, 0.1, 0.4, 0.1, 0.85, 0.1][k] ?? 0.1); bands(8.6, L, B1, k => [0.72, 0.05, 0.97, 0.04, 0.05, 0.86, 0.12, 0.95, 0.06][k] ?? 0.1); shops(b, env, L, F, 'east'); }
     else if (i === 14) { great(L, 59, [8.9, 17.3], 0, L - 1.8); b.wall(white, L - 1.8, L, F, Y(59), 0, [], { uv }); bands(L - 1.8, L - 0.05, 58.6, () => 0.1); b.wall(P.panelDark(), 0, L, 0, F, 0.1, [], { uv: [2, 2] }); }
     else { const d = i === 2; b.wall(d ? dark : white, 0, L, F, Y(d ? B1 - 1.1 : 55), 0, [], { uv: d ? uvD : uv }); if (d) bands(0.1, L - 0.4, B1, k => [0.5, 0.05, 0.9, 0.1, 0.05, 0.6, 0.1, 0.8][k] ?? 0.1); else if (L > 12) for (let y = 49.2; y > 9; y -= 2 * SH) b.quad(st, '-z', L / 2, Y(y - 1), -0.03, L - 5, 1.9, { uv: [11.2, 1.9], cast: false }); b.wall(P.conc('#b9b7b0', 33, 3), 0, L, 0, F, 0.02, [], { uv: [3, 3] }); }
   });
@@ -103,12 +103,21 @@ export function hmTower(b, env) {
   const ring = [[59.2, 104.3], [91.6, 123.6], [39.2, 208.6], [6.4, 189.1]], st = skin(env, 'strip'), dk = P.panelDark(), wh = P.panelWhite(), edge = paint('#f1f3f4', 'satin'), top = 63.5; sides(b, ring, 0, (i, L) => { b.quad(dk, '-z', L / 2, top / 2, 0, L, top, { uv: [2.6, 2.6] }); const west = i === 3; if (west) { b.quad(wh, '-z', L - 23, (top + 7) / 2, -0.07, 46, top - 7, { uv: [4.2, 6.7] }); for (const y of [top + 1.1, top + 2.4]) b.box(edge, L - 46, y, -0.1, L, y + 0.12, 0.1, { cast: false }); for (let x = L - 46; x <= L; x += 2.3) b.box(edge, x - 0.05, top, -0.1, x + 0.05, top + 2.4, 0.1, { cast: false }); } for (let y = top - 4.6, k = 0; y > 8; y -= 4.2, k++) b.quad(st, '-z', L / 2, y, -0.1, L - 1.6, 1.9, { uv: [11.2, 1.9], ...from(k + i * 2 + 1), cast: false }); });
   b.slab(paint('#8d9295'), ring, top - 0.1, top);
 }
-/** its ground floor: a deep dark lintel on dark posts, glass between, the shops' names in plain letters (which stood where: the map's of today) */
-function shops(b, env, L, k = '') {
-  const F = 4.9, d = P.panelDark(), gl = env.glass, fr = paint('#2a2e31', 'satin'), S = env.sheet, warm = paint('#e2d3b8'), names = k ? [[4, 12, 'YELLOW CAB', '#f3c21d', '#17191c'], [12, 20, 'STARBUCKS COFFEE', '#1d4b3a', '#ffffff'], [20, 28, '', '#33383d', '#fff']] : [[8, 17, 'BANK', '#1f3c78', '#ffffff'], [17, 26, 'KFC', '#b4262c', '#ffffff'], [26, 35, 'CHATIME', '#5b2b7b', '#ffffff'], [35, 44, 'ARMYNAVY', '#2d3a2b', '#f1e8cf'], [44, 53, 'LIBERTEA', '#b3322e', '#ffffff'], [53, 62, 'PHARMACY', '#e9e9e4', '#1d6b45']];
-  b.box(d, 0, 3.9, -0.5, L, F, 0.4, { uv: [2, 2] }); b.quad(paint('#cfcdc6'), '-y', L / 2, 3.9, 2.2, L, 5, { cast: false }); for (const x of spread(0.6, L - 0.6, 9)) { b.box(d, x - 0.5, 0, -0.4, x + 0.5, 3.9, 0.6, { uv: [2, 2], solid: true }); } b.box(P.shopTile(), 0, 0, -0.6, L, 0.15, 4.4, { uv: [1.2, 1.2] });
-  for (const [x0, x1, t, bg, fg] of names) { if (x1 > L) continue; b.quad(gl, '-z', (x0 + x1) / 2, 2.1, 2.6, x1 - x0, 3.9, { cast: false }); for (const x of spread(x0, x1, 1.5)) b.box(fr, x - 0.03, 0.15, 2.55, x + 0.03, 3.9, 2.65, { cast: false }); b.box(warm, x0, 0.15, 6.9, x1, 3.9, 7); b.box(paint('#c8b79a'), x0 + 0.05, 0.15, 5.6, x1 - 2, 1.2, 6.2); for (const x of spread(x0 + 1, x1 - 1, 2.6)) { b.box(env.lamp('#ffe2b0', 2.2, 0.95, 0.9), x - 0.3, 3.82, 4, x + 0.3, 3.86, 4.6); b.lamp(x, 3.6, 4.2, '#ffd9a0', 7, 0.6); } if (t) b.sign(S, S.board('eb2 ' + t, 420, 60, bg, [[t, 40, fg, '900', 0.52]]), (x0 + x1) / 2, 3.45, 2.5, 4.2, 0.6, 0, { lit: true }); for (const x of [x0, x1]) b.box(warm, x - 0.05, 0.15, 2.6, x + 0.05, 3.9, 7); }
-  b.solid(0, 0, 2.5, L, 4, 2.8);
+/** where eBloc 2's bays stand along a side: [x0, x1, name, its board's colours]; how high the ground lies there over the street before the garden (the street climbs along the building: lay.js height) */
+export const BAYS = { '': [[0, 8, ''], [8, 17, 'BANK', '#1f3c78', '#ffffff'], [17, 26, 'KFC', '#b4262c', '#ffffff'], [26, 35, 'CHATIME', '#5b2b7b', '#ffffff'], [35, 44, 'ARMYNAVY', '#2d3a2b', '#f1e8cf'], [44, 53, 'LIBERTEA', '#b3322e', '#ffffff'], [53, 62, 'PHARMACY', '#e9e9e4', '#1d6b45'], [62, 69.5, '']], east: [[0, 4, ''], [4, 12, 'YELLOW CAB', '#f3c21d', '#17191c'], [12, 20, 'STARBUCKS COFFEE', '#1d4b3a', '#ffffff'], [20, 29.2, '', '#33383d', '#fff']] };
+export const rise = (b, x) => { const e = b.m.elements, z = -1.3; return Math.max(0, height(e[0] * x + e[8] * z + e[12], e[2] * x + e[10] * z + e[14]) - STREET); };
+/** its ground floor: glass between dark posts, the shops' names in plain letters (which stood where: the map's of today), each bay's floor as high as the street before it, a dark lintel over all */
+function shops(b, env, L, F, k = '') {
+  const d = P.panelDark(), gl = env.glass, fr = paint('#2a2e31', 'satin'), S = env.sheet, warm = paint('#e2d3b8');
+  for (const [x0, X1, t, bg, fg] of BAYS[k]) {
+    const x1 = Math.min(L, X1), h = Math.max(rise(b, x0), rise(b, x1)), top = h + 3.9; b.push(0, h, 0, 0);
+    b.box(P.shopTile(), x0, -2.6, -0.6, x1, 0.15, 4.4, { uv: [1.2, 1.2] }); b.box(d, x0, 3.9, -0.5, x1, F - h, 0.4, { uv: [2, 2] }); b.quad(paint('#cfcdc6'), '-y', (x0 + x1) / 2, 3.9, 3.7, x1 - x0, 6.8, { cast: false }); for (const x of [x0, x1]) b.box(warm, x - 0.05, 0.15 - 0.4, 2.6, x + 0.05, 3.9, 7);
+    b.open(x0, -1.2, x1, 2.4); b.floor(x0, -0.6, x1, 2.5, 0.15); if (!bg) { b.box(d, x0, 0, 0.35, x1, 3.9, 0.5, { uv: [2, 2], solid: true }); b.pop(); continue; }
+    b.quad(gl, '-z', (x0 + x1) / 2, 2.1, 2.6, x1 - x0, 3.9, { cast: false }); for (const x of spread(x0, x1, 1.5)) b.box(fr, x - 0.03, 0.15, 2.55, x + 0.03, 3.9, 2.65, { cast: false }); b.box(fr, x0, 2.62, 2.56, x1, 2.68, 2.64, { cast: false }); for (const x of [-0.12, 0.12]) b.box(fr, (x0 + x1) / 2 + x - 0.015, 0.9, 2.48, (x0 + x1) / 2 + x + 0.015, 1.7, 2.52, { cast: false }); b.box(warm, x0, 0.15, 6.9, x1, 3.9, 7);
+    if (k) b.box(paint('#c8b79a'), x0 + 0.05, 0.15, 5.6, x1 - 2, 1.2, 6.2); for (const x of spread(x0 + 1, x1 - 1, 2.6)) { b.box(env.lamp('#ffe2b0', 2.2, 0.95, 0.9), x - 0.3, 3.82, 4, x + 0.3, 3.86, 4.6); b.lamp(x, 2.9, 4.2, '#ffd9a0', k ? 7 : 3.2, 0.6); }
+    if (t) b.sign(S, S.board('eb2 ' + t, 420, 60, bg, [[t, 40, fg, '900', 0.52]]), (x0 + x1) / 2, 3.35, 2.5, 4.2, 0.6, 0, { lit: true }); b.solid(x0, -3, 2.5, x1, 4, 2.8); b.pop();
+  }
+  for (const x of spread(0.6, L - 0.6, 9)) b.box(d, x - 0.5, 0, -0.4, x + 0.5, F - 0.1, 0.6, { uv: [2, 2], solid: true });
 }
 
 /* ── the hotel over the mall: its slab, what is dark and what is white, its window columns, measured off IMG_5131 (the map draws it longer and thinner) ── */
