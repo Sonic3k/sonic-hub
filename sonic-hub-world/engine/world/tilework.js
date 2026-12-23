@@ -904,7 +904,7 @@ export function makeBuilder() {
           continue;
         }
         if (gTex) { walls.wall(bx, bz, ax, az, 0, gTex, c, u1, u0, vG0, vG1); walls.wall(bx, bz, ax, az, gTex, g, c, u1, u0, vG1 - 0.004, vG1 - 0.002); }
-        else if (kind === 4 && X && X.length > 17 && (X[17] & 16777216)) { walls.wall(bx, bz, ax, az, 0, h, c, u1, u0, vP0, vP1); continue; }   // (B2, a row's make 'flat wall') brick, block or a tilt-up's panels: a shed's walls plain, not ribbed metal — its doors and windows are the makes' alone
+        else if (kind === 4 && X && X.length > 17 && (X[17] & 16777216)) { const vF = 1 - (ROWOF[5] * 2 + 1) / ROWS; walls.wall(bx, bz, ax, az, 0, h, c.map(v => v * 1.12), u1, u0, vF - 0.004, vF - 0.002); continue; }   // (B2, a row's make 'flat wall') brick, block or a tilt-up's panels: a shed's walls plain, not ribbed metal — its doors and windows are the makes' alone
         else walls.wall(bx, bz, ax, az, 0, g, c, u1, u0, vG0, floors ? vG1 : vG0 + (vG1 - vG0) * Math.min(1, h / S.g));
         for (let f = 0; f < floors; f++) walls.wall(bx, bz, ax, az, g + f * fh, g + (f + 1) * fh, c, u1, u0, vU0, vU1);
       }

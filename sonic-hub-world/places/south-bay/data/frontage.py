@@ -487,7 +487,7 @@ class Frontage:
                 if c2 and r.get('storeys_changed'): A['storeys guessed again from the walls\' top: %s %d -> %d · corridor' % ((KINDS[r['kind']],) + r['storeys_changed'])] += 1; A['storeys guessed again from the walls\' top (the proportion rule) · corridor'] += 1
                 kinds_m[r['kind']] += 1
                 if c2: kinds_c[r['kind']] += 1
-                detail = bool(cor and cor.contains(SPoint(r['x'], r['z'])))
+                detail = bool(cor and cor.contains(SPoint(r['x'], r['z']))) or (SIDES_ON and (r.get('seen_row') or SEEN.get('buildings', {}).get(str(r['id']))) is not None)   # (B2: … or one SEEN from its street, by a row: a shed 170 m deep has its middle far from the street its front stands on)
                 if detail:
                     bx[7] |= 1; fe, sb = self.front(r); bx[5] = fe; bx[8] = int(round(max(0.0, min(15.0, sb - 2.2)) * 10))
                     if (STOREY_H and r['kind'] in STOREY_H) or r.get('make'):      # (round 9, sides) the door's place (0…1000 along the front, ONE place: the builder draws it, the lot's path meets it), the base and the parapet (dm)
