@@ -171,6 +171,11 @@ public class MediaFileController {
     @GetMapping("/{id}")
     public MediaFileDto.Response findById(@PathVariable UUID id) { return mediaFileService.findDtoById(id); }
 
+    /** What an estimated position rests on. It often quotes messages, so no list and no file carries it: the admin's viewer
+     *  asks for it when it shows such a position; sonic-hub-web never does. */
+    @GetMapping("/{id}/location-note")
+    public Map<String, String> locationNote(@PathVariable UUID id) { return Map.of("note", placeService.note(id)); }
+
     /** The files with these ids, in the order asked (an id that is not there is left out): one request for a set of
      *  photos instead of one request each. At most 200 ids a call; the incl* parameters as on the lists. */
     @GetMapping("/by-ids")

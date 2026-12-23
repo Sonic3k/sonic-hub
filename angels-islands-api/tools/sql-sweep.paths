@@ -13,6 +13,7 @@
 /api/media-files/person/{person}
 /api/media-files/timeline-index
 /api/media-files/by-ids?ids={media}
+/api/media-files/{media}/location-note
 /api/collections
 /api/collections/all
 /api/collections/all?inclMediaCount=true&inclChildrenCount=true&inclTags=true&inclPersons=true

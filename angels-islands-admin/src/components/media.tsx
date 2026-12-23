@@ -1,4 +1,5 @@
 import { useState, useEffect, useCallback } from 'react'
+import { useQuery } from '@tanstack/react-query'
 import { ChevronRight, ChevronLeft, Image, ArrowLeft, Camera, MapPin, FileText, Clock, Film, Info, X, Check, FolderPlus, Heart, ImageIcon, Users, Music, CalendarDays } from 'lucide-react'
 import { mediaApi } from '../api/collections'
 import { usePersons } from '../hooks/usePersons'
@@ -454,7 +455,7 @@ function InfoContent({ media, cameraStr, settingsStr, exif, vid, onChanged }: {
               Estimated from the picture{media.locationDetail?.accuracyM ? `, within about ${media.locationDetail.accuracyM} m` : ''}{media.locationDetail?.confidence ? ` · ${media.locationDetail.confidence}% sure` : ''}
             </p>
           )}
-          {media.locationDetail?.note && <p className="text-white/40 text-xs mt-0.5">{media.locationDetail.note}</p>}
+          {media.locationSource === 'ESTIMATE' && <LocationNote id={media.id} />}
           {media.latitude && media.longitude && (
             <p className="text-white/30 text-[11px] font-mono mt-0.5">
               {media.latitude.toFixed(6)}, {media.longitude.toFixed(6)}
@@ -486,6 +487,12 @@ function InfoContent({ media, cameraStr, settingsStr, exif, vid, onChanged }: {
       )}
     </div>
   )
+}
+
+/** What an estimated position rests on. */
+function LocationNote({ id }: { id: string }) {
+  const { data } = useQuery({ queryKey: ['media', 'location-note', id], queryFn: () => mediaApi.locationNote(id), staleTime: Infinity })
+  return data ? <p className="text-white/40 text-xs mt-0.5">{data}</p> : null
 }
 
 function InfoSection({ icon, title, children }: { icon: React.ReactNode; title: string; children: React.ReactNode }) {

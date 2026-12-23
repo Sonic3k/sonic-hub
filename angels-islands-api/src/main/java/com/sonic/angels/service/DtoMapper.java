@@ -1,6 +1,5 @@
 package com.sonic.angels.service;
 
-import com.sonic.angels.config.AdminAuth;
 import com.sonic.angels.model.dto.*;
 import com.sonic.angels.model.entity.*;
 import java.util.List;
@@ -10,9 +9,8 @@ import org.springframework.stereotype.Service;
 public class DtoMapper {
 
     private final StorageService storageService;
-    private final AdminAuth adminAuth;
 
-    public DtoMapper(StorageService storageService, AdminAuth adminAuth) { this.storageService = storageService; this.adminAuth = adminAuth; }
+    public DtoMapper(StorageService storageService) { this.storageService = storageService; }
 
     /** The picture of a file: itself, or its poster when the file is not an image (a Flash card, a recording; none
      *  without one). */
@@ -137,12 +135,12 @@ public class DtoMapper {
             r.setVideoDetail(d);
         }
 
-        // Place detail: only where there is a position, so a list of files without one asks nothing more. The note (what an
-        // estimate rests on) often quotes his messages: it goes to the admin only.
+        // Place detail: only where there is a position, so a list of files without one asks nothing more. What an estimate
+        // rests on is not part of a file, since it often quotes messages: it has a read of its own (/{id}/location-note).
         if (inc.details() && m.getLatitude() != null && m.getLocationDetail() != null) {
             var l = m.getLocationDetail();
             r.setLocationDetail(new MediaFileDto.LocationDetailDto(l.getPlaceName(), l.getFormattedAddress(), l.getStreet(), l.getDistrict(), l.getCity(),
-                l.getAccuracyM(), l.getConfidence(), adminAuth.isAdminRequest() ? l.getNote() : null));
+                l.getAccuracyM(), l.getConfidence()));
         }
 
         if (m.getMediaSource() != null) r.setMediaSource(m.getMediaSource());

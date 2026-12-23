@@ -78,6 +78,11 @@ public class MediaPlaceService {
             + " WHERE location_source IS NOT NULL AND id = ANY(?)", ps -> ps.setArray(1, ps.getConnection().createArrayOf("uuid", a)));
     }
 
+    /** What the estimate of this file rests on; empty when there is none. */
+    public String note(UUID id) {
+        return jdbc.query("SELECT note FROM media_location_detail WHERE media_file_id = ? AND note IS NOT NULL", (rs, i) -> rs.getString(1), id).stream().findFirst().orElse("");
+    }
+
     /** The map: files taken at the same spot (to about a metre) are one point. Social Media pictures and assets stay out, as in search. */
     public List<Point> points() {
         return jdbc.query("SELECT round(latitude::numeric, 5) AS lat, round(longitude::numeric, 5) AS lon, count(*) AS n,"

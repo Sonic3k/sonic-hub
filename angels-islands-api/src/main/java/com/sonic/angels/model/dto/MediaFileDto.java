@@ -133,9 +133,9 @@ public class MediaFileDto {
         public Set<TagDto.Response> getTags() { return tags; } public void setTags(Set<TagDto.Response> v) { this.tags = v; }
     }
 
-    /** The place of a file. accuracyM, confidence and note belong to an estimated position. */
+    /** The place of a file. accuracyM and confidence belong to an estimated position. */
     public record LocationDetailDto(String placeName, String address, String street, String district, String city,
-                                    Integer accuracyM, Integer confidence, String note) {}
+                                    Integer accuracyM, Integer confidence) {}
 
     public static class ImageDetailDto {
         private String cameraMake; private String cameraModel; private String lensModel;

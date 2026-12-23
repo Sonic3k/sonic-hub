@@ -58,9 +58,9 @@ export interface MediaFileResponse {
   effectiveDate?: string; uploadedAt?: string
   event?: EventDate | null
   latitude?: number; longitude?: number; displayedAddress?: string; timezone?: string
-  /** null = the camera's own position; ESTIMATE = worked out from the picture: locationDetail says how near, how sure and why */
+  /** null = the camera's own position; ESTIMATE = worked out from the picture: locationDetail says how near and how sure, mediaApi.locationNote why */
   locationSource?: 'ESTIMATE' | null
-  locationDetail?: { placeName?: string; address?: string; accuracyM?: number; confidence?: number; note?: string } | null
+  locationDetail?: { placeName?: string; address?: string; accuracyM?: number; confidence?: number } | null
   duration?: number; isAnimated?: boolean; isFavorite?: boolean; isFeatured?: boolean
   persons?: { id: string; name: string; displayName?: string; avatarUrl?: string }[]
   takenBy?: { id: string; name: string; displayName?: string; avatarUrl?: string }

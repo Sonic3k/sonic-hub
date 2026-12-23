@@ -77,6 +77,8 @@ export const mediaApi = {
     api.get<{ content: MediaFileResponse[]; last: boolean; number: number }>('/api/media-files/search', {
       params: { box: [lat - 5.1e-6, lon - 5.1e-6, lat + 5.1e-6, lon + 5.1e-6].map(x => x.toFixed(7)).join(','), size: 60, page, sortDir: 'asc', inclDetails: true, inclPersons: true, inclTags: true },
     }).then(r => r.data),
+  /** What an estimated position rests on (it often quotes messages, so files do not carry it). */
+  locationNote: (id: string) => api.get<{ note: string }>(`/api/media-files/${id}/location-note`).then(r => r.data.note),
   patch: (id: string, data: { caption?: string; isFavorite?: boolean; dateTaken?: string; takenByPersonId?: string; mediaSource?: string; event?: EventDateInput }) =>
     api.patch<MediaFileResponse>(`/api/media-files/${id}`, data).then(r => r.data),
   favoriteBatch: (ids: string[], value: boolean) =>
