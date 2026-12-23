@@ -1,21 +1,47 @@
-/* Cebu IT Park as he walked it in 2020–2021: what the tiles (data/bake.py) do not draw, built by hand on the same
-   ground — every outline and height from itpark.json (data/site.py, from OpenStreetMap; what is guessed is said there):
-     · Avida Towers Cebu, where he lived: the podium of shops and parking decks along I. Villa Street, its two towers of
-       cream walls with a band of terracotta, the white frame on their roofs, the glass door of Tower 2's lobby (the
-       world's door into his studio, places/avida-cebu-t2);
-     · eBloc 3, where he worked (FPT's office on its ground floor), The Pyramid with its glass roof, Sugbo Mercado's white
-       tents, its arch of bulbs and its grass pavers;
-     · the tower cranes on Avida Riala Tower 4 and 5, going up in those months (his pictures from the window);
-     · the hills of Cebu behind the city, drawn far off (hills.json, data/terrain.py): a ring of ground from 1.1 km to
-       25 km, scaled down about the eye so that it lies inside the camera's reach and keeps the angles it is seen at.
-   Nothing is made when this file is read. */
+/* Cebu IT Park as he walked it in 2020–2021: what the tiles (data/bake.py) do not draw, built by hand on ground of its own
+   (park/lay.js: the tiles leave a hole for it). This file puts the parts together and shows each only from as near as it
+   can be made out; the parts are in park/:
+     · ebloc3.js    eBloc 3, where he worked: the tower, the drop-off, the arcade with FPT's front, the 7-Eleven, the
+                    milk-tea shop he took pictures of
+     · pyramid.js   The Pyramid, the shop under it, its garden
+     · garden.js    V. Padriga Street, the bank, Garden Bloc's paths, trees, poles, wires
+     · avida.js     Avida Towers Cebu, where he lived: podium, towers, the shops at its foot; yard.js the ground before Tower 2,
+                    its pool, the way in, the lobby
+     · street.js    I. Villa Street, the garden's low houses; bar.js the bar across from his door
+     · market.js    Sugbo Mercado; mall.js the mall of Central Bloc with its supermarket; towers.js what stands round about
+     · here still   the tower cranes on Avida Riala (itpark.json, data/site.py), the glow about the lamps, and the hills of
+                    Cebu behind the city, drawn far off (hills.json, data/terrain.py): a ring of ground from 1.1 km to 25 km,
+                    scaled down about the eye so that it lies inside the camera's reach and keeps the angles it is seen at.
+   What rests on what: README "cebu: what it rests on". Nothing is made when this file is read. */
 import * as THREE from 'three';
 import { canvasTex, rng } from '../../engine/tex.js';
+import { makeSolids } from '../../engine/world/solids.js';
 import S from './itpark.json';
 import HILLS from './hills.json';
+import { Park, Sheet, makeWalk, shades } from './park/kit.js';
+import { P, mk } from './park/mat.js';
+import { base, ofE, STREET } from './park/lay.js';
+import { lampsAt, loadLight } from './park/light.js';
+import { plants } from './park/planting.js';
+import { plantMaterial } from '../../engine/plants.js';
+import * as EB from './park/ebloc3.js';
+import * as PY from './park/pyramid.js';
+import * as GA from './park/garden.js';
+import * as TW from './park/towers.js';
+import * as AV from './park/avida.js';
+import * as SM from './park/market.js';
+import * as ST from './park/street.js';
+import * as ML from './park/mall.js';
+import * as MT from './park/metro.js';
+import { padriga } from './park/padriga.js';
+import { eb2shops } from './park/eb2shops.js';
+import { crowd, gaze, NEAR } from './park/crowd.js';
+import { cars, plainCars } from './park/vehicles.js';
 
-/** where he may walk round the site: outlines with holes (engine/nav.js inPiece), the walks' height */
-export const walk = { area: S.walk.area, floor: () => 0.12 };
+/** where he may walk round the site: outlines with holes (engine/nav.js inPiece) — the map's, and the shops' floors as they
+    are built —, the ground's height there, and what stops him (filled in while the site is built) */
+const WS = makeWalk();
+export const walk = { area: [...S.walk.area], floor: (x, z, y) => WS.floorAt(x, z, y, base(x, z)), turned: null };
 export const SITE = S;
 
 const pairs = f => { const p = []; for (let i = 0; i + 1 < f.length; i += 2) p.push([f[i], f[i + 1]]); return p; };
@@ -82,78 +108,6 @@ function Acc() {
 }
 
 /* ── the pictures the walls wear (drawn once a build; plain letters, no one's lettering) ────────────────────────── */
-/** a tower's face: two storeys (2 × 2.9 m) and two flats' windows (6 m), cream or terracotta; lit: its windows at night */
-function towerTex(wall, lit, seed) {
-  return canvasTex(256, 256, (g, w, h) => {
-    const R = rng(seed);
-    g.fillStyle = lit ? '#000000' : wall; g.fillRect(0, 0, w, h);
-    if (!lit) { for (let i = 0; i < 900; i++) { g.fillStyle = `rgba(0,0,0,${(R() * 0.05).toFixed(3)})`; g.fillRect(R() * w, R() * h, 2, 2); } }
-    for (let s = 0; s < 2; s++) {
-      const y0 = s * h / 2;
-      if (!lit) { g.fillStyle = 'rgba(0,0,0,0.10)'; g.fillRect(0, y0 + h / 2 - 5, w, 5); }                    // the slab's edge
-      for (const cx of [0.27, 0.73]) {
-        const x = cx * w, ww = w * 0.2, wy = y0 + h / 2 * 0.22, wh = h / 2 * 0.46;
-        if (lit) { const on = R() < 0.48; g.fillStyle = on ? (R() < 0.7 ? '#ffd9a0' : '#e8f0ff') : '#0a0a0a'; g.fillRect(x - ww / 2 + 3, wy + 3, ww - 6, wh - 6); continue; }
-        g.fillStyle = '#f4f3ef'; g.fillRect(x - ww / 2, wy, ww, wh);
-        const gr = g.createLinearGradient(0, wy, 0, wy + wh); gr.addColorStop(0, '#6f8796'); gr.addColorStop(1, '#2f3c45'); g.fillStyle = gr; g.fillRect(x - ww / 2 + 3, wy + 3, ww - 6, wh - 6);
-        g.fillStyle = '#f4f3ef'; g.fillRect(x - 1, wy, 2, wh);
-        g.fillStyle = '#9a9b98'; g.fillRect(x + ww / 2 + 6, wy + wh * 0.62, w * 0.11, wh * 0.36);                  // the box of an air conditioner beside it
-        g.fillStyle = 'rgba(0,0,0,0.18)'; g.fillRect(x - ww / 2, wy + wh, ww + w * 0.13, 4);                        // its ledge
-      }
-    }
-  });
-}
-/** the podium: 8 m of its face, all its height (15 m): shops under a white band, three decks of parking under tan bands */
-function podiumTex(lit) {
-  return canvasTex(256, 512, (g, w, h) => {
-    const y = m => h - m / 15 * h;
-    g.fillStyle = lit ? '#000' : '#e8e4da'; g.fillRect(0, 0, w, h);
-    if (lit) { g.fillStyle = '#ffdca8'; g.fillRect(10, y(3.6), w - 20, y(0.2) - y(3.6)); g.fillStyle = '#8fa0a0'; for (const m of [5.3, 8.8, 12.3]) g.fillRect(0, y(m + 2.2), w, (y(m) - y(m + 2.2)) * 0.25); return; }
-    g.fillStyle = '#28333a'; g.fillRect(8, y(3.8), w - 16, y(0) - y(3.8));                                         // the glass of the shops
-    g.fillStyle = '#c9cfd1'; for (const x of [8, w / 3, 2 * w / 3, w - 12]) g.fillRect(x, y(3.8), 4, y(0) - y(3.8));
-    g.fillStyle = '#f3f1ec'; g.fillRect(0, y(4.6), w, y(3.8) - y(4.6));
-    for (const m of [4.6, 8.1, 11.6]) {
-      g.fillStyle = '#1c1f21'; g.fillRect(0, y(m + 2.4), w, y(m) - y(m + 2.4));                                    // the deck's opening
-      g.fillStyle = '#b48a5e'; g.fillRect(0, y(m + 3.5), w, y(m + 2.4) - y(m + 3.5));                              // its tan band
-      g.fillStyle = '#ddd8ce'; g.fillRect(0, y(m + 2.4), 10, y(m) - y(m + 2.4)); g.fillRect(w - 10, y(m + 2.4), 10, y(m) - y(m + 2.4));
-    }
-    g.fillStyle = '#b48a5e'; g.fillRect(0, 0, w, y(14.1));
-  });
-}
-/** an office tower's face: 6 m, two storeys of 3.8 m — bands of grey-blue glass and pale spandrels */
-function officeTex(lit, seed, glass = '#58707e', band = '#d9dcdb') {
-  return canvasTex(256, 256, (g, w, h) => {
-    const R = rng(seed);
-    g.fillStyle = lit ? '#000' : band; g.fillRect(0, 0, w, h);
-    for (let s = 0; s < 2; s++) {
-      const y0 = s * h / 2 + h / 2 * 0.3, hh = h / 2 * 0.62;
-      if (lit) { for (let k = 0; k < 4; k++) { g.fillStyle = R() < 0.55 ? '#f3f5ff' : '#111'; g.fillRect(k * w / 4 + 2, y0 + 2, w / 4 - 4, hh - 4); } continue; }
-      const gr = g.createLinearGradient(0, y0, 0, y0 + hh); gr.addColorStop(0, glass); gr.addColorStop(1, '#2b3840'); g.fillStyle = gr; g.fillRect(0, y0, w, hh);
-      g.fillStyle = 'rgba(230,232,232,0.8)'; for (let k = 0; k <= 4; k++) g.fillRect(k * w / 4 - 1, y0, 2, hh);
-    }
-  });
-}
-/** a board of plain capitals */
-function signTex(text, { bg = '#1d2226', fg = '#ffffff', w = 1024, h = 128, font = 'bold 84px Arial, Helvetica, sans-serif', bulbs = false } = {}) {
-  return canvasTex(w, h, (g) => {
-    g.clearRect(0, 0, w, h); if (bg) { g.fillStyle = bg; g.fillRect(0, 0, w, h); }
-    g.font = font; g.textAlign = 'center'; g.textBaseline = 'middle';
-    if (!bulbs) { g.fillStyle = fg; g.fillText(text, w / 2, h / 2 + 4); return; }
-    // the letters drawn in bulbs: the text cut into dots where it is filled
-    const c = document.createElement('canvas'); c.width = w; c.height = h; const q = c.getContext('2d'); q.font = font; q.textAlign = 'center'; q.textBaseline = 'middle'; q.fillStyle = '#fff'; q.fillText(text, w / 2, h / 2 + 4);
-    const d = q.getImageData(0, 0, w, h).data, step = 9;
-    for (let y = step / 2; y < h; y += step) for (let x = step / 2; x < w; x += step) if (d[(Math.floor(y) * w + Math.floor(x)) * 4 + 3] > 120) {
-      const r = g.createRadialGradient(x, y, 0.5, x, y, 4.6); r.addColorStop(0, '#fff3c4'); r.addColorStop(0.5, fg); r.addColorStop(1, 'rgba(255,120,40,0)'); g.fillStyle = r; g.beginPath(); g.arc(x, y, 4.6, 0, Math.PI * 2); g.fill();
-    }
-  }, { repeat: false });
-}
-/** grass pavers: a grid of concrete with grass in its holes, 0.6 m a cell */
-const paverTex = () => canvasTex(256, 256, (g, w, h) => {
-  g.fillStyle = '#a7a59c'; g.fillRect(0, 0, w, h); const R = rng(11);
-  for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) { const x = i * w / 4, y = j * h / 4; g.fillStyle = `rgb(${80 + R() * 30},${108 + R() * 30},${60 + R() * 20})`; g.fillRect(x + 10, y + 10, w / 4 - 20, h / 4 - 20); }
-  for (let k = 0; k < 1500; k++) { g.fillStyle = `rgba(0,0,0,${(R() * 0.08).toFixed(3)})`; g.fillRect(R() * w, R() * h, 2, 2); }
-});
-
 /* ── the hills, far off ───────────────────────────────────────────────────────────────────────────────────────────── */
 const HILL_FROM = 1100, HILL_SCALE = 0.05;           // the rings from 1.1 km out; scaled by 1/20 about the eye (25 km → 1.25 km)
 const HAZE = { sang: ['#c9d6dd', '#5c7a4e', '#7f97a6'], chieu: ['#e4cdb4', '#6a6e45', '#a08e86'], toi: ['#1f2333', '#141a1a', '#1b2030'] };   // the air's colour, the land's, the sea's
@@ -186,111 +140,67 @@ function hillsMesh() {
   return m;
 }
 
+/* ── the glow about the lamps of the evening: a soft disc of light round each that stands out of doors, drawn in one go ──── */
+function halos(list) {
+  const pos = [], col = [], size = []; for (const [x, y, z, r, g, b, , day] of list) { const k = Math.max(r, g, b); if (g > r * 1.15 || (day > 0.5 && k < 6)) continue; pos.push(x, y, z); const c = k || 1, f = day > 0.5 ? 0.4 : 1; col.push(r / c * f, g / c * f, b / c * f); size.push(k > 20 ? 2.6 : k > 8 ? 1.7 : k > 3 ? 1.1 : 0.7); }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); g.setAttribute('size', new THREE.Float32BufferAttribute(size, 1));
+  const m = new THREE.ShaderMaterial({ uniforms: { uPx: { value: 900 } }, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
+    vertexShader: 'attribute float size; attribute vec3 color; uniform float uPx; varying vec3 vC; void main(){ vec4 p = modelViewMatrix * vec4(position, 1.0); float d = -p.z; vC = color * smoothstep(260.0, 60.0, d); p.xyz *= 1.0 - 0.25 / max(d, 1.0); gl_Position = projectionMatrix * p; gl_PointSize = min(420.0, size * uPx / max(d, 0.5)); }',
+    fragmentShader: 'varying vec3 vC; void main(){ float r = length(gl_PointCoord - 0.5) * 2.0, a = max(0.0, 1.0 - r); a = a * a * a * 0.34 + exp(-r * r * 90.0) * 0.3; gl_FragColor = vec4(pow(vC, vec3(0.4545)) * a, 1.0); }' });
+  const o = new THREE.Points(g, m); o.name = 'itpark halos'; const px = new THREE.Vector2(); o.onBeforeRender = (r, _, cam) => { m.uniforms.uPx.value = cam.projectionMatrix.elements[5] * r.getDrawingBufferSize(px).y / 2; }; o.frustumCulled = false; o.matrixAutoUpdate = false; o.renderOrder = 6; return o;
+}
+
 /* ── the site ─────────────────────────────────────────────────────────────────────────────────────────────────────── */
+/** the park's lamps come in six kinds, so that what shines alike is drawn in one go: a sign's lit ground, the orange holes, cool tubes, lanterns that burn only in the evening, warm ones that burn a little by day, warm ones that burn all day */
+const glows = ctx => (c, k, b, day) => { const q = new THREE.Color(c); return k < 1.3 && day < 0.9 ? ctx.lampMat('#eef0ea', 0.95, 0.86, 0.3) : q.g < 0.45 ? ctx.lampMat('#f2a24c', 2.3, 0.92, 0.55) : q.b >= q.r * 0.86 ? ctx.lampMat('#eef4ff', 1.6, 0.92, 1.2) : day < 0.4 ? ctx.lampMat('#ffe0a8', 2.8, 0.95, 0.22) : day < 1.2 ? ctx.lampMat('#ffdca4', 2, 0.92, 1) : ctx.lampMat('#ffd08a', 3, 0.98, 2); };
+const WHOLE = /[?&]nolight/.test(typeof location === 'undefined' ? '' : location.search);          // (while the light is being followed everything is there: data/light/export.mjs)
+const LOD = { market: [50, 11], pyramid: [100, 7], houses: [75, 7], bar: [54, 11], 'pyramid garden': [60, 6], 'pyramid front': [70, 6], street: [120, 7], 'avida front': [75, 9], 'avida shops': [42, 5], furniture: [90, 4], court: [75, 12], padriga: [80, 9], arcade: [55, 6], signs: [60, 4], lobby: [45, 5], 'skyline west': [150, 9], 'skyline east': [170, 9], 'skyline avida': [170, 9] };
+/** how much surface a mesh has, all its copies together */
+const surface = o => { const lit = o.material.emissive && !o.material.userData.plants && o.material.emissive.getHex() ? 25 : 1; const p = o.geometry.attributes.position, x = o.geometry.index, n = x ? x.count : p.count, a = [0, 0, 0], b = [0, 0, 0], c = [0, 0, 0], at = (i, v) => { const k = x ? x.getX(i) : i; v[0] = p.getX(k); v[1] = p.getY(k); v[2] = p.getZ(k); }; let s = 0; for (let i = 0; i + 2 < n; i += 3) { at(i, a); at(i + 1, b); at(i + 2, c); const ux = b[0] - a[0], uy = b[1] - a[1], uz = b[2] - a[2], vx = c[0] - a[0], vy = c[1] - a[1], vz = c[2] - a[2]; s += Math.hypot(uy * vz - uz * vy, uz * vx - ux * vz, ux * vy - uy * vx) / 2; } return s * lit * (o.isInstancedMesh ? o.count : 1); };          // (what shines counts for more: small bulbs are seen from far)
 /** builds the site into `scene` (SUN: the world's sunlight at each hour, which lights the hills); returns { setHour(id), animate(dt, clock, eye), card(id), dispose() } */
-export function buildItPark({ scene, shared, ctx }, SUN = null) {
+export function buildItPark({ scene, shared, ctx, renderer }, SUN = null) {
+  /* the city's own trees: their leaves as dull as the park's (which are copies with a program of their own: trees.js `through`), their bark as it is */
+  { const m = plantMaterial(); if (!m.userData.own) { const own = m.userData.own = m.onBeforeCompile; m.onBeforeCompile = (sh, r) => { own(sh, r); sh.fragmentShader = sh.fragmentShader.replace('#include <color_fragment>', '#include <color_fragment>\n\t{ float leafy = smoothstep( 0.02, 0.2, ( diffuseColor.g - max( diffuseColor.r, diffuseColor.b ) ) / max( diffuseColor.g, 0.001 ) ); diffuseColor.rgb = mix( diffuseColor.rgb, mix( vec3( dot( diffuseColor.rgb, vec3( 0.2126, 0.7152, 0.0722 ) ) ), diffuseColor.rgb, 0.72 ) * 0.58, leafy ); }')
+      .replace('#include <alphatest_fragment>', '{ vec2 cbDot = vMapUv * vec2( 2048.0, 1024.0 ); float cbFar = 0.5 * log2( max( max( dot( dFdx( cbDot ), dFdx( cbDot ) ), dot( dFdy( cbDot ), dFdy( cbDot ) ) ), 1.0 ) ), a = diffuseColor.a; diffuseColor.a = mix( smoothstep( alphaTest, alphaTest + fwidth( a ), a ), smoothstep( 0.3, 0.95, a ), smoothstep( 1.4, 3.2, cbFar ) ); if ( diffuseColor.a < 0.02 ) discard; }'); }; m.customProgramCacheKey = () => 'cebu city leaves'; } }
+  /* the parts: each a group of its own, shown when the eye is within `reach` of `at` (the towers: from anywhere) */
+  const chunks = [], lampList = [], sheets = { work: new Sheet('work'), garden: new Sheet('garden'), mall: new Sheet('mall'), market: new Sheet('market'), metro: new Sheet('metro'), hall: new Sheet('hall') }, env = { ctx, sheet: sheets.work, plants, lamp: glows(ctx), glass: P.glass(), glassEdge: P.glassEdge(), frostWarm: P.film('#b9aa9a', 0.8), frostBlue: P.film('#9db1b9', 0.84), frostBand: P.film('#e9edec', 0.6) }, night = new Map();
+  /* what shines only in the evening and by day is what it is: a window pane like the others, a strip of lamps along a white edge */
+  const late = env.late = (key, k, o) => { if (!night.has(key)) { const m = mk('late ' + key, () => new THREE.MeshStandardMaterial(typeof o === 'function' ? o() : o)); m.userData.noCast = true; night.set(key, { m, k }); } return night.get(key).m; };
+  env.pane = (c, k) => late('pane' + c, k, { color: '#84888b', roughness: 0.14, metalness: 0.3, emissive: c, emissiveIntensity: 0 }); env.led = (c, k) => late('led' + c, k, { color: '#dfe1e6', roughness: 0.6, emissive: c, emissiveIntensity: 0 });
+  env.hole = late('hole', 2.2, { color: '#6f6b74', roughness: 0.9, emissive: '#f2a24c', emissiveIntensity: 0 });
+  /** o: only (the one hour it is there), unless (x, z, y) → true where something always stands before it */
+  function part(name, at, reach, fn, far = false, only = null, unless = null) {
+    const outer = new THREE.Group(), inner = new THREE.Group(), b = new Park(WS); env.sheet = sheets[name === 'market' ? 'market' : /^(pyramid|avida|street|houses|bar)/.test(name) ? 'garden' : /^(court|eb2 shops)$/.test(name) ? 'mall' : name === 'mall hall' ? 'hall' : name === 'supermarket' ? 'metro' : 'work']; b.casts = /^(fpt|store|tea|lobby|eb2|mall|supermarket|avida shops)/.test(name) ? false : /^(skyline|pyramid|arcade|signs|furniture|avida|market|houses|bar|street)/.test(name) ? true : null; b.dayShare = /^(street|houses|bar)/.test(name) ? 0.18 : name === 'market' ? 0.3 : 1; outer.name = 'itpark ' + (far ? 'towers ' : 'fine ') + name; outer.add(inner); scene.add(outer);
+    fn(b, env, inner, WS); for (const m of b.build(inner)) m.name = name; { const l = [...b.marks, ...(inner.userData.marks || [])]; if (l.length) inner.add(shades(l)); } lampList.push(...b.lampList); inner.traverse(o => { if (o.isInstancedMesh) o.updateMatrix(); }); /* of a part with many small things only the sheets with the most surface are drawn from far off: [from how many metres, how many of them] */
+    const lod = LOD[name]; let fine = null; if (lod) { const l = []; inner.traverse(o => { if (o.isMesh) l.push([surface(o), o]); }); fine = l.sort((p, q) => q[0] - p[0]).slice(lod[1]).map(p => p[1]); } chunks.push({ name, inner, at, reach, only, unless, fine, fineAt: lod && lod[0], fineOn: true, cut: !WHOLE && /^(trees|undergrowth|padriga|court|pyramid garden|furniture)$/.test(name) ? crowd(inner) : null });
+  }
+  /* (from between the market's tents the boards along the street hide what lies beyond it) */
+  const within = (x, z, y) => { const [s, d] = SM.frame(x, z); return y < 3.2 && s > -4.4 && s < 26 && d > 2.9 && d < 41; }, below = y => y < -1.5, inMall = (x, z, y) => { const [u, v] = ML.toM(x, z); return below(y) || (y < 4.3 && u > -0.5 && u < 54 && v > 1 && v < 46); }, atMall = (x, z, y) => { const [u, v] = ML.toM(x, z); return below(y) || (y < 4.3 && u > -14 && u < 46 && v > -32 && v < 40); }, upMall = (x, z, y) => !inMall(x, z, y), fenced = (x, z, y) => { const [s, d] = SM.frame(x, z); return y < 3.2 && ((s > -4.4 && s < 26 && d > 2.9 && d <= 41) || (s > 1 && s < 32 && d > 41 && d < 75)); };
+  part('skyline west', [-85, -10], 1e9, (b, e, g) => { EB.tower(b, e); TW.flats(b, e, g); TW.ebloc2(b, e); TW.hmTower(b, e); }, true); part('skyline avida', [66, -190], 1e9, (b, e, g) => { AV.podium(b, e); AV.towers(b, e, g, S); }, true); part('skyline east', [190, 40], 1e9, (b, e) => { TW.seda(b, e); TW.central(b, e); TW.skyrise4(b, e); ML.shell(b, e); }, true); part('trees', [0, -80], 420, GA.grove, false, null, inMall); part('ground', [-20, -80], 700, GA.ground);
+  part('arcade', [-83, -17], 150, EB.arcade); part('fpt', [-98, -24], 62, EB.fpt); part('store', [-87, -14], 55, EB.store); part('tea', [-72, -7], 55, EB.teaShop); part('lobby', [-70, -5], 90, EB.lobby); part('signs', [-84, -34], 130, GA.signs);
+  part('pyramid', [-46, -52], 420, PY.pyramid, false, null, atMall); part('pyramid front', [-41, -63], 110, PY.front, false, null, within); part('pyramid garden', [-27, -47], 100, PY.garden);
+  part('paths', [-15, -80], 95, GA.paths); part('furniture', [-20, -50], 260, GA.furniture); part('undergrowth', [-25, -65], 40, GA.undergrowth);
+  for (const [id, u, v] of [['fpt', 9.8, 5.75], ['seven', 31.2, 5.75], ['dakasi', 45.1, 5.75]]) { const [x, z] = ofE(u, v); ctx.hot.push({ id, pos: [x, STREET + 1.55, z], r: 0.4 }); }
+  ctx.hot.push({ id: 'pyramid', pos: [-40.9, 1.5, -63.3], r: 0.4 }, { id: 'dog', pos: [-16.9, 1.42, -51.9], r: 0.3 });
+  part('avida front', [66, -166], 105, AV.front, false, null, fenced); part('avida bags', [70, -176], 40, AV.bags, false, 'sang'); part('avida shops', [94, -161], 70, AV.shopfronts, false, null, fenced); part('street', [50, -152], 190, ST.street); part('market', [12, -130], 95, SM.market); part('houses', [48, -48], 140, ST.houses); part('bar', [72, -106], 95, ST.bar, false, null, within);
+  part('cars', [60, -150], 90, (b, e, g) => cars(g, [...e.streetCars, ...e.villaCars], 'parked cars'), false, null, fenced); part('court', [156, 26], 115, ML.court, false, null, atMall); part('mall hall', [213, 104], 62, MT.hall); part('supermarket', [214, 92], 44, MT.supermarket, false, null, upMall); part('padriga', [200, 118], 130, padriga); part('eb2 shops', [-1, 17], 46, eb2shops);
+  part('deck cars', [60, -160], 130, (b, e, g) => plainCars(g, e.deckCars, 'deck cars'), false, null, fenced);
+  { const by = new Map(), T = 500, so = makeSolids(); for (const q of WS.turned) { const i = Math.floor(q[1] / T), j = Math.floor(q[2] / T), k = i + '_' + j; if (!by.has(k)) by.set(k, [i, j, []]); by.get(k)[2].push(q[0], q[1] - i * T, q[2] - j * T, ...q.slice(3)); } for (const [i, j, l] of by.values()) so.set(i, j, Float32Array.from(l)); walk.turned = so; walk.area.push(...WS.area); }
   const mats = [], add = (m, name) => { mats.push(m); return m; };
   const std = (o) => add(new THREE.MeshStandardMaterial({ roughness: 0.85, ...o }));
-  const cream = towerTex('#ece6d8', false, 3), creamLit = towerTex('#ece6d8', true, 3), terra = towerTex('#b4643e', false, 4), terraLit = towerTex('#b4643e', true, 4);
   const M = {
-    tower: std({ map: cream, emissiveMap: creamLit, emissive: '#ffffff', emissiveIntensity: 0 }),
-    terra: std({ map: terra, emissiveMap: terraLit, emissive: '#ffffff', emissiveIntensity: 0 }),
-    podium: std({ map: podiumTex(false), emissiveMap: podiumTex(true), emissive: '#ffffff', emissiveIntensity: 0 }),
-    office: std({ map: officeTex(false, 7), emissiveMap: officeTex(true, 7), emissive: '#ffffff', emissiveIntensity: 0, roughness: 0.6 }),
-    roof: std({ color: '#b9b6ae' }),
-    white: std({ color: '#f1efe9' }),
-    frame: std({ color: '#f4f3ee', roughness: 0.6 }),
     dark: std({ color: '#25292c', roughness: 0.7 }),
-    glass: add(new THREE.MeshStandardMaterial({ color: '#8fb6c4', roughness: 0.12, metalness: 0.35, transparent: true, opacity: 0.72 })),
-    tent: add(new THREE.MeshStandardMaterial({ color: '#f7f6f2', roughness: 0.9, side: THREE.DoubleSide })),
-    stripe: std({ color: '#c8443a' }),
-    paver: std({ map: paverTex(), roughness: 0.95 }),
     crane: std({ color: '#e9e6dc', roughness: 0.6 }),
     weight: std({ color: '#7b7d7c' }),
   };
-  const lamp = ctx.lampMat('#ffcf8a', 2.2, 0.9, 0), red = ctx.lampMat('#ff3b2a', 3.0, 0.6, 0.6), bulb = ctx.lampMat('#ffd27a', 2.6, 0.95, 0.4);
-  const groups = { towers: new THREE.Group(), fine: new THREE.Group(), cranes: new THREE.Group() };
-  groups.towers.name = 'itpark towers'; groups.fine.name = 'itpark fine'; groups.cranes.name = 'itpark cranes';
+  const red = ctx.lampMat('#ff3b2a', 3.0, 0.6, 0.6);
+  const groups = { cranes: new THREE.Group() };
+  groups.cranes.name = 'itpark cranes';
   for (const g of Object.values(groups)) scene.add(g);
   const acc = {}; const A = k => (acc[k] = acc[k] || Acc());
 
-  /* Avida Towers Cebu: the podium, its roof, the two towers (cream, their recessed faces terracotta: the band his
-     pictures show), the white frames over their roofs */
-  const av = S.avida, pod = pairs(av.podium), ph = av.podiumH, top = ph + (av.top - av.first + 1) * av.floor;
-  A('podium').walls(pod, 0, ph, 8, ph); A('roof').cap(pod, ph, true);
-  for (const key of ['t1', 't2']) {
-    const t = pairs(av[key]);
-    A('tower').walls(t, ph, top, 6, 5.8, (i, L) => L >= 12); A('terra').walls(t, ph, top, 6, 5.8, (i, L) => L < 12);
-    A('roof').cap(t, top, true);
-    // the frame on the roof: posts at its corners, a beam round it 5 m up (his pictures of the towers from below)
-    for (let i = 0; i < t.length; i++) { const a = t[i], b = t[(i + 1) % t.length]; A('frame').bar([a[0], top, a[1]], [a[0], top + 5, a[1]], 0.45); A('frame').bar([a[0], top + 5, a[1]], [b[0], top + 5, b[1]], 0.5); }
-  }
-  /* Tower 2's lobby: a glass door with a canopy over it on the podium's face, the words over it */
-  const D = S.door, [dx, dz] = D.face, [nx, nz] = D.n, tx = -nz, tz = nx, at = (s, o) => [dx + tx * s + nx * o, dz + tz * s + nz * o];
-  { const p0 = at(-1.6, 0.06), p1 = at(1.6, 0.06); A('glassF').quad([p0[0], 0.12, p0[1]], [p1[0], 0.12, p1[1]], [p1[0], 2.6, p1[1]], [p0[0], 2.6, p0[1]], [nx, 0, nz]);
-    const c = at(0, 1.4); A('white').box(c[0], c[1], Math.atan2(tz, tx), 2.4, 1.4, 2.9, 3.15); }
-  const lobbySign = new THREE.Mesh(new THREE.PlaneGeometry(2.6, 0.42), add(new THREE.MeshStandardMaterial({ map: signTex('AVIDA TOWERS CEBU  ·  TOWER 2', { w: 1024, h: 96, font: 'bold 60px Arial, Helvetica, sans-serif' }), roughness: 0.6 })));
-  { const p = at(0, 2.84); lobbySign.position.set(p[0], 3.45, p[1]); lobbySign.rotation.y = Math.atan2(nx, nz); lobbySign.name = 'itpark fine lobby sign'; groups.fine.add(lobbySign); }
-
-  /* eBloc 3, FPT's office on its ground floor: the tower; the board and a canopy on the face the atlas's spot looks at */
-  const eb = pairs(S.ebloc3.ring);
-  A('office').walls(eb, 0, S.ebloc3.h, 6, 7.6); A('roof').cap(eb, S.ebloc3.h, true);
-  const spotE = S.spots.ebloc3;
-  { let best = null; for (let i = 0; i < eb.length; i++) { const a = eb[i], b = eb[(i + 1) % eb.length], m = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], d = Math.hypot(m[0] - spotE[0], m[1] - spotE[1]); if (!best || d < best.d) best = { d, a, b, m }; }
-    const L = Math.hypot(best.b[0] - best.a[0], best.b[1] - best.a[1]), ux = (best.b[0] - best.a[0]) / L, uz = (best.b[1] - best.a[1]) / L, ox = uz, oz = -ux;
-    const board = new THREE.Mesh(new THREE.PlaneGeometry(6.4, 0.9), add(new THREE.MeshStandardMaterial({ map: signTex('FPT SOFTWARE', { bg: '#20262b', w: 1024, h: 144, font: 'bold 92px Arial, Helvetica, sans-serif' }), emissiveMap: signTex('FPT SOFTWARE', { bg: '#000', w: 1024, h: 144, font: 'bold 92px Arial, Helvetica, sans-serif' }), emissive: '#ffffff', emissiveIntensity: 0.15, roughness: 0.6 })));
-    board.position.set(best.m[0] + ox * 0.12, 4.6, best.m[1] + oz * 0.12); board.rotation.y = Math.atan2(ox, oz); board.name = 'itpark fine fpt board'; groups.fine.add(board);
-    M.fptBoard = board.material;
-    A('white').box(best.m[0] + ox * 1.6, best.m[1] + oz * 1.6, Math.atan2(uz, ux), 3.2, 1.6, 3.2, 3.45);
-    ctx.hot.push({ id: 'fpt', pos: [best.m[0] + ox * 1.2, 2.2, best.m[1] + oz * 1.2], r: 0.45 }); }
-
-  /* The Pyramid: white walls with its glass front, the glass pyramid over it, its name on the side the spot looks at */
-  const py = pairs(S.pyramid.ring);
-  { A('white').walls(py, 0, 6.5); A('white').cap(py, 6.5, false);
-    let cx = 0, cz = 0; for (const p of py) { cx += p[0]; cz += p[1]; } cx /= py.length; cz /= py.length;
-    for (let i = 0; i < py.length; i++) { const a = py[i], b = py[(i + 1) % py.length], n = new THREE.Vector3().crossVectors(new THREE.Vector3(b[0] - a[0], 0, b[1] - a[1]), new THREE.Vector3(cx - a[0], 7.5, cz - a[1])).normalize(); if (n.y < 0) n.negate();
-      A('glassP').tri([a[0], 6.5, a[1]], [b[0], 6.5, b[1]], [cx, 14, cz], n.toArray()); A('frame').bar([a[0], 6.5, a[1]], [cx, 14, cz], 0.18); A('frame').bar([a[0], 6.5, a[1]], [b[0], 6.5, b[1]], 0.22); }
-    const sp = S.spots.pyramid; let best = null; for (let i = 0; i < py.length; i++) { const a = py[i], b = py[(i + 1) % py.length], m = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], d = Math.hypot(m[0] - sp[0], m[1] - sp[1]); if (!best || d < best.d) best = { d, a, b, m }; }
-    const L = Math.hypot(best.b[0] - best.a[0], best.b[1] - best.a[1]), ux = (best.b[0] - best.a[0]) / L, uz = (best.b[1] - best.a[1]) / L, ox = uz, oz = -ux;
-    const g0 = [best.m[0] - ux * L * 0.4 + ox * 0.05, best.m[1] - uz * L * 0.4 + oz * 0.05], g1 = [best.m[0] + ux * L * 0.4 + ox * 0.05, best.m[1] + uz * L * 0.4 + oz * 0.05];
-    A('glassF').quad([g0[0], 0.12, g0[1]], [g1[0], 0.12, g1[1]], [g1[0], 3.4, g1[1]], [g0[0], 3.4, g0[1]], [ox, 0, oz]);
-    const name = new THREE.Mesh(new THREE.PlaneGeometry(9, 0.9), add(new THREE.MeshStandardMaterial({ map: signTex('PYRAMID @ IT PARK', { bg: null, fg: '#3a3f44', w: 1024, h: 104, font: 'bold 76px Arial, Helvetica, sans-serif' }), transparent: true, roughness: 0.7 })));
-    name.position.set(best.m[0] + ox * 0.08, 4.8, best.m[1] + oz * 0.08); name.rotation.y = Math.atan2(ox, oz); name.name = 'itpark fine pyramid name'; groups.fine.add(name);
-    const k = pairs(S.pyramid.kiosk); A('white').walls(k, 0, 3.0); A('roof').cap(k, 3.0, true); }
-
-  /* Sugbo Mercado: its grass pavers, the white tents on their posts with a striped counter under each, the toilets'
-     box, the arch of bulbs over the way in, strings of bulbs across */
-  const tents = S.sugbo.tents.map(t => ({ h: t[0], p: pairs(t.slice(1)) }));
-  { const all = tents.flatMap(t => t.p), hull = convexHull(all), grown = grow(hull, 3.5); A('paver').cap(grown, 0.135, true, 1.2);
-    for (const t of tents) {
-      const p = t.p; let cx = 0, cz = 0; for (const q of p) { cx += q[0]; cz += q[1]; } cx /= p.length; cz /= p.length;
-      const eave = 2.5, top = Math.max(eave + 0.8, t.h);
-      for (let i = 0; i < p.length; i++) { const a = p[i], b = p[(i + 1) % p.length]; A('dark').bar([a[0], 0.12, a[1]], [a[0], eave, a[1]], 0.08);
-        A('tent').tri([a[0], eave, a[1]], [b[0], eave, b[1]], [cx, top, cz], [0, 1, 0]);
-        const L = Math.hypot(b[0] - a[0], b[1] - a[1]), ux = (b[0] - a[0]) / L, uz = (b[1] - a[1]) / L;
-        A('tent').quad([a[0], eave - 0.32, a[1]], [b[0], eave - 0.32, b[1]], [b[0], eave, b[1]], [a[0], eave, a[1]], [uz, 0, -ux]);
-        if (i === 0 && L > 2.4) { const m = [(a[0] + b[0]) / 2 - uz * 0.7, (a[1] + b[1]) / 2 + ux * 0.7]; A('stripe').box(m[0], m[1], Math.atan2(uz, ux), Math.min(L / 2 - 0.4, 2.2), 0.35, 0.12, 1.0); }
-      }
-      const lampP = new THREE.Mesh(new THREE.SphereGeometry(0.16, 10, 8), lamp); lampP.position.set(cx, eave - 0.1, cz); lampP.name = 'itpark fine tent lamp'; groups.fine.add(lampP);
-    }
-    const toilet = pairs(S.sugbo.toilet); A('white').walls(toilet, 0, 2.6); A('roof').cap(toilet, 2.6, true);
-    /* the arch: two black posts, a curved black board, SUGBO MERCADO in orange bulbs */
-    const [ax, az, ah] = S.sugbo.arch, a = (ah) * Math.PI / 180, fx = Math.sin(a), fz = -Math.cos(a), sx = -fz, sz = fx;   // f: the way it looks (south), s: across it
-    for (const k of [-1, 1]) A('dark').bar([ax + sx * 3.6 * k, 0.12, az + sz * 3.6 * k], [ax + sx * 3.6 * k, 5.9, az + sz * 3.6 * k], 0.22);
-    const segs = 16, board = new THREE.BufferGeometry(), P = [], U = [], N = [], I = [];
-    for (let i = 0; i <= segs; i++) { const u = i / segs, s = (u - 0.5) * 7.6, y = 5.0 + 0.9 * (1 - (2 * u - 1) ** 2); for (const [dy, v] of [[-0.6, 0], [0.6, 1]]) { P.push(ax + sx * s + fx * 0.2, y + dy, az + sz * s + fz * 0.2); U.push(1 - u, v); N.push(fx, 0, fz); } }
-    for (let i = 0; i < segs; i++) { const p = 2 * i; I.push(p, p + 2, p + 1, p + 1, p + 2, p + 3); }
-    board.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); board.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); board.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); board.setIndex(I);
-    const words = signTex('SUGBO MERCADO', { bg: '#15181c', fg: '#ff8a2a', w: 1024, h: 160, font: 'bold 118px Arial, Helvetica, sans-serif', bulbs: true });
-    const archM = add(new THREE.MeshStandardMaterial({ map: words, emissiveMap: words, emissive: '#ffffff', emissiveIntensity: 0.55, roughness: 0.6, side: THREE.DoubleSide }));
-    const archMesh = new THREE.Mesh(board, archM); archMesh.name = 'itpark fine sugbo arch'; groups.fine.add(archMesh); M.arch = archM;
-    for (let i = 0; i <= segs; i += 2) { const u = i / segs, s = (u - 0.5) * 7.6, y = 5.0 + 0.9 * (1 - (2 * u - 1) ** 2); A('dark').bar([ax + sx * s + fx * 0.32, y - 0.62, az + sz * s + fz * 0.32], [ax + sx * s + fx * 0.32, y + 0.62, az + sz * s + fz * 0.32], 0.06); }
-    // strings of bulbs from the arch over the way in to the far tents (GUESSED: where they hang)
-    const bulbs = [], far = [...tents].sort((p, q) => Math.hypot(q.p[0][0] - ax, q.p[0][1] - az) - Math.hypot(p.p[0][0] - ax, p.p[0][1] - az)).slice(0, 3);
-    for (const t of far) { const e = t.p[0]; for (let k = 1; k < 14; k++) { const f = k / 14; bulbs.push([ax + (e[0] - ax) * f, 5.4 + (2.5 - 5.4) * f - 0.8 * Math.sin(Math.PI * f), az + (e[1] - az) * f]); } }
-    const bm = new THREE.InstancedMesh(new THREE.SphereGeometry(0.07, 8, 6), bulb, bulbs.length); bm.name = 'itpark fine bulbs';
-    const mm = new THREE.Matrix4(); bulbs.forEach((b, i) => { mm.makeTranslation(...b); bm.setMatrixAt(i, mm); }); bm.castShadow = false; groups.fine.add(bm);
-    ctx.hot.push({ id: 'sugbo', pos: [ax + fx * 1.2, 2.0, az + fz * 1.2], r: 0.45 }); }
+  { const [x, z] = AV.at(9.6, 3.1), [u, v] = AV.at(51.8, -8.7); ctx.hot.push({ id: 'sugbo', pos: SM.POSTER, r: 0.45 }, { id: 'pool', pos: [x, 1.5, z], r: 0.4 }, { id: 'beanleaf', pos: [u, 1.6, v], r: 0.4 }, { id: 'shaka', pos: [81.7, 1.75, -118.9], r: 0.45 }); }
+  { const [x, z] = ML.ofM(17.7, 3.6), [u, v] = ML.ofM(MT.JIGSAW[0], MT.JIGSAW[1] + 0.5); const [cx, cz] = ML.ofM(37.4, 6.6), [tx, tz] = [120.9 + 13.7 * 0.8602 - 1.1 * 0.51, 7.3 + 13.7 * 0.51 + 1.1 * 0.8602]; ctx.hot.push({ id: 'metro', pos: [x, 1.55, z], r: 0.4 }, { id: 'jigsaw', pos: [u, ML.DEEP + 1.6, v], r: 0.35 }, { id: 'cafe', pos: [cx, 1.5, cz], r: 0.4 }, { id: 'corte', pos: [tx, 1.6, tz], r: 0.4 }, { id: 'eb2', pos: [-7.9, 0.7, 15.7], r: 0.4 }); }
 
   /* Avida Riala: the tower cranes on Tower 4 (topping out) and Tower 5 (its podium) — a mast, the jib and its counter-jib,
      the counterweight, the cab, a red lamp on the tip */
@@ -308,53 +218,90 @@ export function buildItPark({ scene, shared, ctx }, SUN = null) {
   { const mm = new THREE.Matrix4(); reds.forEach((p, i) => { mm.makeTranslation(...p); redM.setMatrixAt(i, mm); }); groups.cranes.add(redM); }
 
   /* merged meshes, grouped by what shows from afar */
-  const into = { podium: 'towers', tower: 'towers', terra: 'towers', roof: 'towers', frame: 'towers', office: 'towers', white: 'towers', glassP: 'towers', crane: 'cranes', weight: 'cranes', dark: 'fine', tent: 'fine', stripe: 'fine', paver: 'fine', glassF: 'fine' };
-  const matOf = { glassP: M.glass, glassF: M.glass };
-  for (const [k, a] of Object.entries(acc)) { const m = a.mesh(matOf[k] || M[k], 'itpark ' + into[k] + ' ' + k, { cast: k !== 'paver' && k !== 'glassF' }); if (m) { m.updateMatrix(); groups[into[k]].add(m); } }
+  const into = { crane: 'cranes', weight: 'cranes', dark: 'cranes' };
+  for (const [k, a] of Object.entries(acc)) { const m = a.mesh(M[k], 'itpark ' + into[k] + ' ' + k); if (m) { m.updateMatrix(); groups[into[k]].add(m); } }
   // (no solids of its own: the walk area keeps him off every wall — itpark.json, data/site.py)
 
   /* the door's bright dot is the world's (foot.js, from the atlas); the hills */
-  const hills = hillsMesh(); scene.add(hills);
-  const eye = new THREE.Vector3();
-  let hour = ctx.hour;
+  const hills = hillsMesh(); scene.add(hills); const glow = halos(lampList); scene.add(glow);
+  const eye = new THREE.Vector3(), looks = gaze(); let planes = null;
+  let hour = ctx.hour, deep = false;                         // (deep: down in the supermarket, where no hour of the day comes in)
+  /* only the morning's sun throws shadows here: at half past five it reaches no ground, in the evening there is none */
+  const casters = []; for (const c of chunks) c.inner.traverse(o => { if (o.isMesh && o.castShadow) casters.push(o); });
   function setHour(id) {
-    hour = id; const lit = id === 'toi';
-    for (const k of ['tower', 'terra', 'podium', 'office']) M[k].emissiveIntensity = lit ? 1 : 0;
-    M.arch.emissiveIntensity = lit ? 1.7 : 0.55; if (M.fptBoard) M.fptBoard.emissiveIntensity = lit ? 0.9 : 0.15;
+    hour = id; const lit = id === 'toi'; for (const m of casters) m.castShadow = id === 'sang'; if (renderer) renderer.shadowMap.needsUpdate = true;
+    for (const q of Object.values(sheets)) q.litMat.emissiveIntensity = lit ? 1.1 : 0.55; for (const { m, k } of night.values()) m.emissiveIntensity = lit ? k : 0; lampsAt(id, deep); glow.visible = lit;
     hills.userData.paint(id, (SUN && SUN[id]) || [0.4, -0.6, 0.4]);
   }
-  setHour(hour);
+  setHour(hour); if (!/[?&]nolight/.test(location.search)) (async () => { for (const u of ['../world/cebu/light.bin', 'world/cebu/light.bin']) try { await loadLight(new URL(u, location.href).href); if (renderer) renderer.shadowMap.needsUpdate = true; return; } catch { /* the next */ } console.warn('the park: its light was not found'); })();
   return {
     setHour,
     /** the hills stay round the eye, at their angles (scaled about it) */
-    animate(dt, clock, cam) { eye.copy(cam.position); hills.position.set(eye.x * (1 - HILL_SCALE), eye.y * (1 - HILL_SCALE), eye.z * (1 - HILL_SCALE)); hills.scale.setScalar(HILL_SCALE); hills.updateMatrix(); hills.updateMatrixWorld(true); },
-    card,
-    dispose() { for (const m of mats) { for (const k of ['map', 'emissiveMap']) if (m[k]) m[k].dispose(); m.dispose(); } },
+    animate(dt, clock, cam) {
+      eye.copy(cam.position); let moved = false; const anew = looks(cam); if (anew) planes = anew; if (deep !== (eye.y < -1.5)) { deep = !deep; lampsAt(hour, deep); } for (const c of chunks) { const d = Math.hypot(eye.x - c.at[0], eye.z - c.at[1]), on = (!c.only || c.only === hour) && d < c.reach + (c.inner.visible ? 6 : 0) && !(c.unless && c.unless(eye.x, eye.z, eye.y)) && (eye.y > -1.5 || /^(supermarket|mall hall)$/.test(c.name));          // (down in the supermarket nothing of the ground above is seen)
+        const came = on && !c.inner.visible; if (on !== c.inner.visible) { c.inner.visible = on; moved = true; } if (on && c.cut && (anew || came || c.cutAt !== hour)) { c.cutAt = hour; c.cut(planes, eye, hour === 'sang' ? NEAR : 0); } if (on && c.fine) { const f = d < c.fineAt + (c.fineOn ? 4 : 0); if (f !== c.fineOn) { c.fineOn = f; for (const m of c.fine) m.visible = f; } } } if (moved && renderer) renderer.shadowMap.needsUpdate = true;
+      hills.position.set(eye.x * (1 - HILL_SCALE), eye.y * (1 - HILL_SCALE), eye.z * (1 - HILL_SCALE)); hills.scale.setScalar(HILL_SCALE); hills.updateMatrix(); hills.updateMatrixWorld(true); },
+    card, parts: () => chunks.map(c => [c.name, c.inner.visible]), lampList, walk: WS,
+    dispose() { glow.geometry.dispose(); glow.material.dispose(); for (const m of mats) { for (const k of ['map', 'emissiveMap']) if (m[k]) m[k].dispose(); m.dispose(); } },
   };
 }
 
 /** what a bright dot of the site opens */
 function card(id) {
   if (id === 'fpt') return { title: 'FPT Software · eBloc 3', body: [
-    ['p', 'Chỗ làm của anh đợt onsite ở Cebu: văn phòng FPT ở tầng trệt toà eBloc 3, phố Geonzon, trong IT Park, đi bộ vài phút từ Avida.'],
-    ['p', 'Toà nhà theo bản đồ OpenStreetMap (10 tầng, 34 m). Biển chữ, mái che và cửa nào là cửa văn phòng là đoán.', 'small'],
+    ['p', 'Chỗ làm của anh đợt onsite ở Cebu: văn phòng FPT ở tầng trệt toà eBloc 3, sau dãy cột xám, mặt kính dán chữ, tấm băng “Let\'s celebrate”. Dựng theo ảnh anh chụp chiều 5/3/2021 và hai tấm trong tờ chỉ đường của văn phòng.'],
+    ['p', 'Logo và poster thay bằng chữ trơn. Bên trong cửa kính chỉ thấy lờ mờ trong ảnh, nên bàn ghế sâu hơn là đoán.', 'small'],
+  ] };
+  if (id === 'dakasi') return { title: 'Trà sữa Dakasi', body: [
+    ['p', 'Quán trà sữa ngay dưới văn phòng, anh chụp chiều 5/3/2021: hai cánh cửa kính, bảng thực đơn treo, tủ ly mẫu, mảng tường vàng, ghế nhựa trắng đệm gỗ.'],
+    ['p', 'Quán nằm ở ô nào trên hành lang thì ảnh không cho biết, chỗ này là đoán. Logo của quán không vẽ lại.', 'small'],
+  ] };
+  if (id === 'seven') return { title: '7-Eleven · eBloc 3', body: [
+    ['p', 'Cửa hàng cạnh cửa văn phòng, dựng theo tấm ảnh năm 2019 trong tờ chỉ đường: chữ lớn sau kính, băng “Now serving fried chicken”, bàn ghế gỗ ngoài hành lang.'],
+    ['p', 'Hàng trên kệ vẽ chung chung, không theo nhãn thật.', 'small'],
+  ] };
+  if (id === 'pyramid') return { title: 'The Pyramid @ IT Park', body: [
+    ['p', 'Kim tự tháp trắng trong Garden Bloc: phía chữ là Oppa\'s Kitchen và quầy trà D\'Bear, phía vách kính là sân bàn mây đen. Ảnh anh chụp chiều 5/3/2021, đứng dưới tán cây đầu lối đá.'],
+    ['p', 'Mặt trắng, các hàng lỗ và chữ đo theo ảnh; bên trong sau vách kính tối là đoán.', 'small'],
+  ] };
+  if (id === 'dog') return { title: 'Con chó trên bờ tường', body: [
+    ['p', 'Chiều 5/3/2021 nó nằm ngủ trên bờ tường bong sơn, cạnh lối sỏi; tấm trước nó gục đầu, tấm sau nó ngẩng lên nhìn anh.'],
   ] };
   if (id === 'sugbo') return { title: 'Sugbo Mercado', body: [
-    ['p', 'Chợ đêm ăn uống ngay dưới nhà, bên kia phố I. Villa: cổng vòm đen chữ bóng đèn cam, lều trắng, sân lát gạch cỏ. Ảnh anh chụp chiều 6/3/2021, lúc chợ còn khai báo y tế ở cổng.'],
-    ['p', 'Chỗ các lều theo bản đồ; cổng đặt ở phía nam là đoán, dây bóng đèn là đoán.', 'small'],
+    ['p', 'Chợ đêm ăn uống ngay dưới nhà, bên kia phố I. Villa: cổng vòm xanh đen chữ bóng đèn cam, lều trắng, bàn gỗ, sân lát gạch cỏ. Ảnh anh chụp chiều 5/3/2021, lúc chợ còn khai báo y tế ở cổng.'],
+    ['p', 'Chỗ từng dãy lều đo từ hai tấm chụp trên cao (tháng 1/2021) ghép với bốn tấm của anh. Trong ảnh nhận ra được “Kuzina Guadalupe”, quầy trái cây, quầy nướng, quầy salad; các quầy khác bán gì là đoán.', 'small'],
+  ] };
+  if (id === 'pool') return { title: 'Hồ nước trước sảnh', body: [
+    ['p', 'Hồ hình lưỡi liềm lát gạch xanh ôm mặt sàn bê tông, cọ thân khoanh, lối gạch xám chạy dọc bờ tường vào cửa sảnh. Anh chụp chỗ này tối mưa 17/12/2020, đèn xanh dưới nước; và trưa 6/3/2021, ngồi trong sảnh cạnh vali nhìn ra.'],
+    ['p', 'Hồ, tường, cọ, đèn thấp đo từ năm tấm ảnh ghép lại. Mấy bậc hồ sát toà nhà thấy được một phần, khúc trong cùng là đoán.', 'small'],
+  ] };
+  if (id === 'beanleaf') return { title: 'Beanleaf · chân tháp 2', body: [
+    ['p', 'Quán cà phê, trà sữa ở tầng trệt Avida (mở trong năm 2020 theo bài giới thiệu của sugbo.ph).'],
+    ['p', 'Anh có ghé hay không thì ảnh không cho biết. Bên trong quán là đoán.', 'small'],
+  ] };
+  if (id === 'shaka') return { title: 'Shakas · quán bên kia đường', body: [
+    ['p', 'Quán có sân gỗ trên cao ngay trước cửa sảnh: lan can que tre giăng đèn vàng, mái rơm trên mấy thân cây, hai bụi chuối rẻ quạt, ván lướt sóng dựng ở cột. Dựng từ bốn tấm anh chụp: đêm 17/12/2020 và 22/1/2021, chiều 5/3/2021 hai tấm.'],
+    ['p', 'Đi cầu thang bên phải lên được sân trên. Phần sâu phía sau, quầy, bàn ghế là đoán; chữ trên biển viết trơn.', 'small'],
+  ] };
+  if (id === 'metro') return { title: 'Siêu thị Metro · tầng hầm 1', body: [
+    ['p', 'Siêu thị ở tầng hầm 1 của Ayala Malls Central Bloc, mở từ 6/12/2019. Đi thang cuốn này xuống.'],
+    ['p', 'Mái hiên nhô ra trước cửa đặt theo ảnh vệ tinh; thang cuốn sát vách kính, quầy đá, thang máy dựng theo ảnh đường phố 2023–2025. Cửa hàng nào ở ô nào và cách bày bên trong siêu thị là đoán. Bảng “No face mask, no face shield, no entry”, chai rửa tay, dấu chân cách một mét là quy định của mấy tháng đó.', 'small'],
+  ] };
+  if (id === 'corte') return { title: 'Sân giữa Central Bloc', body: [
+    ['p', 'Lối đi trong trung tâm thương mại, hai bên là quán: bãi cỏ, ghế gỗ, vòm sắt dây leo, mái tôn trắng treo thanh giằng. Dựng theo ảnh đường phố 2023–2024.'],
+    ['p', 'A Little Tea, Yi Fang, The Lemon Co., BreadTalk, Burger Joint, Rico\'s Lechon, Bo\'s Coffee đều có trong trung tâm này năm 2020 (Cebu Daily News, The Freeman). Quán nào đứng ô nào là đoán; ô không biết của ai thì để kính dán mờ. Anh có ghé quán nào không thì ảnh không cho biết.', 'small'],
+  ] };
+  if (id === 'eb2') return { title: 'Dãy quán dưới eBloc 2', body: [
+    ['p', 'Toà ngay cạnh eBloc 3, trên đường V. Padriga: gà rán, trà sữa Chatime, ArmyNavy, trà sữa Libertea, nhà thuốc, sau dãy cột xám.'],
+    ['p', 'Tên quán và thứ tự lấy theo bản đồ bây giờ; quán nào mở vào những tháng anh ở đó, và bên trong ra sao, là đoán.', 'small'],
+  ] };
+  if (id === 'cafe') return { title: 'Quán cà phê cạnh cửa', body: [
+    ['p', 'Starbucks Reserve mở ở tầng trệt trung tâm này ngày 20/12/2019, sát cửa phố V. Padriga (SunStar, Cebu Daily News).'],
+    ['p', 'Bàn ghế, quầy và cách bày là đoán; tên viết chữ trơn, không vẽ logo.', 'small'],
+  ] };
+  if (id === 'jigsaw') return { title: 'Kệ tranh ghép hình', body: [
+    ['p', 'Anh từng kể siêu thị gần nhà có bán hộp ghép hình phong cảnh thung lũng Yosemite. Kệ này đặt theo lời kể đó.'],
+    ['p', 'Kệ đứng chỗ nào là đoán, hình trên hộp vẽ mới.', 'small'],
   ] };
   return null;
-}
-
-/* ── small geometry ───────────────────────────────────────────────────────────────────────────────────────────────── */
-function convexHull(pts) {
-  const p = pts.slice().sort((a, b) => a[0] - b[0] || a[1] - b[1]), cr = (o, a, b) => (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]), lo = [], up = [];
-  for (const q of p) { while (lo.length >= 2 && cr(lo[lo.length - 2], lo[lo.length - 1], q) <= 0) lo.pop(); lo.push(q); }
-  for (const q of p.reverse()) { while (up.length >= 2 && cr(up[up.length - 2], up[up.length - 1], q) <= 0) up.pop(); up.push(q); }
-  return lo.slice(0, -1).concat(up.slice(0, -1));
-}
-/** a convex outline pushed out by d */
-function grow(h, d) {
-  let cx = 0, cz = 0; for (const p of h) { cx += p[0]; cz += p[1]; } cx /= h.length; cz /= h.length;
-  return h.map(p => { const dx = p[0] - cx, dz = p[1] - cz, l = Math.hypot(dx, dz) || 1; return [p[0] + dx / l * d, p[1] + dz / l * d]; });
 }

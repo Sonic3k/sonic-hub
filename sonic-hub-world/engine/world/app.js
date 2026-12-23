@@ -121,7 +121,7 @@ async function start(world) {
     return { ...s, group, live, fine, shared, ctx };
   });
   const light = setupLight(renderer, scene, world.light);
-  const tiles = setupTiles(scene, { base: base + 'tiles/', index, zoneTiles: zones ? zones.tileKeys : [], ...world.paving(), onError: (k, e) => console.warn('tile', k, e) });
+  const tiles = setupTiles(scene, { base: base + 'tiles/', index, zoneTiles: zones ? zones.tileKeys : [], flat: world.flat, ...world.paving(), onError: (k, e) => console.warn('tile', k, e) });
   const look = setupLook(renderer, scene, camera);                               // another way of drawing the same world (engine/look.js; README: Looks)
 
   /* (A3) the other cars, where the world's tiles hold its lanes (traffic.js drives them, fleet.js draws them). They keep clear of him:
@@ -234,8 +234,8 @@ async function start(world) {
   /* ── going somewhere (the panel, the address, the tools): straight there, or by a baked route from where he is ── */
   /** the spot to stand at: the one asked for, else on a date without a car the first one he walked to, else the first */
   const pickSpot = (p, id) => spotOf(p, id) || (!carNow() && p.spots.find(s => !s.car)) || p.spots[0];
-  /** (A2) which floor a spot is on: its car's (a structure's third, the ground otherwise) */
-  const spotY = sp => (sp.car && sp.car[3]) || 0;
+  /** (A2) which floor a spot is on: its car's (a structure's third, the ground otherwise), or its own (a basement, on foot) */
+  const spotY = sp => (sp.car && sp.car[3]) || sp.foot[3] || 0;
   /** he stands at a place's spot at once (inside a fade, or at the start): on foot, the car beside him when the moment has one */
   function standAt(p, spotId, by) {
     const sp = pickSpot(p, spotId);
@@ -372,7 +372,8 @@ async function start(world) {
     const id = hourId.v; light.setHour(id); const lit = light.lit(id);
     for (const m of lampMats) m.emissiveIntensity = lit ? m.userData.lamp.k : m.userData.lamp.day;
     for (const s of sites) if (s.live.setHour) s.live.setHour(id);
-    night = lit; tiles.setNight(lit); beams.intensity = lit ? 260 : 0; cabin.setEnv(scene.environment, scene.environmentIntensity);
+    night = lit; tiles.setNight(lit); beams.intensity = lit && routes.size ? 260 : 0;          // (a world without a route has no car of his, and no headlamps)
+    cabin.setEnv(scene.environment, scene.environmentIntensity);
     renderer.shadowMap.needsUpdate = true;
   }
 
@@ -494,7 +495,7 @@ async function start(world) {
     for (const sI of sites) {
       const d = Math.hypot(eyeWorld.x - sI.at[0], eyeWorld.z - sI.at[1]); sI.group.visible = d < sI.reach;
       if (sI.near) { const on = Math.hypot(eyeWorld.x - sI.near.at[0], eyeWorld.z - sI.near.at[1]) < sI.near.reach; if (on !== sI.fineOn) { sI.fineOn = on; for (const c of sI.fine) c.visible = on; renderer.shadowMap.needsUpdate = true; } }
-      if (sI.group.visible && sI.live.animate) { proxy.onFoot = walker.mode === 'foot'; sI.live.animate(dt, clock, proxy); }
+      if (sI.group.visible && sI.live.animate) { const c = walker.mode === 'foot' ? walker.cam : camera; proxy.onFoot = walker.mode === 'foot'; proxy.aspect = innerWidth / Math.max(1, innerHeight); proxy.fov = (free && free.fov) || c.fov; sI.live.animate(dt, clock, proxy); }
     }
     light.tick(dt); light.follow(eyeWorld);
     if (st.phase === 'arrived' && !arrivedAt) arrivedAt = clock;
