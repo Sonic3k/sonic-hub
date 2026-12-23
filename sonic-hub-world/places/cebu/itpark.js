@@ -18,11 +18,12 @@ import { canvasTex, rng } from '../../engine/tex.js';
 import { makeSolids } from '../../engine/world/solids.js';
 import S from './itpark.json';
 import HILLS from './hills.json';
-import { Park, Sheet, makeWalk } from './park/kit.js';
+import { Park, Sheet, makeWalk, shades } from './park/kit.js';
 import { P, mk } from './park/mat.js';
 import { base, ofE, STREET } from './park/lay.js';
 import { lampsAt, loadLight } from './park/light.js';
 import { plants } from './park/planting.js';
+import { plantMaterial } from '../../engine/plants.js';
 import * as EB from './park/ebloc3.js';
 import * as PY from './park/pyramid.js';
 import * as GA from './park/garden.js';
@@ -150,17 +151,18 @@ function halos(list) {
 const glows = ctx => (c, k, b, day) => { const q = new THREE.Color(c); return k < 1.3 && day < 0.9 ? ctx.lampMat('#eef0ea', 0.95, 0.86, 0.3) : q.g < 0.45 ? ctx.lampMat('#f2a24c', 2.3, 0.92, 0.55) : q.b >= q.r * 0.86 ? ctx.lampMat('#eef4ff', 1.6, 0.92, 1.2) : day < 0.4 ? ctx.lampMat('#ffe0a8', 2.8, 0.95, 0.22) : day < 1.2 ? ctx.lampMat('#ffdca4', 2, 0.92, 1) : ctx.lampMat('#ffd08a', 3, 0.98, 2); };
 /** builds the site into `scene` (SUN: the world's sunlight at each hour, which lights the hills); returns { setHour(id), animate(dt, clock, eye), card(id), dispose() } */
 export function buildItPark({ scene, shared, ctx, renderer }, SUN = null) {
+  plantMaterial().color.setRGB(0.8, 0.62, 1.15);                                                                                        // the city's own trees: as dull as the park's (the park's leaves are copies with a white of their own)
   /* the parts: each a group of its own, shown when the eye is within `reach` of `at` (the towers: from anywhere) */
   const chunks = [], lampList = [], sheets = { work: new Sheet('work'), garden: new Sheet('garden'), mall: new Sheet('mall') }, env = { ctx, sheet: sheets.work, plants, lamp: glows(ctx), glass: P.glass(), glassEdge: P.glassEdge(), frostWarm: P.film('#e4cfb6', 0.84), frostBlue: P.film('#b9ccd3', 0.86), frostBand: P.film('#e9edec', 0.6) }, night = new Map();
   /* what shines only in the evening and by day is what it is: a window pane like the others, a strip of lamps along a white edge */
   const late = env.late = (key, k, o) => { if (!night.has(key)) { const m = mk('late ' + key, () => new THREE.MeshStandardMaterial(typeof o === 'function' ? o() : o)); m.userData.noCast = true; night.set(key, { m, k }); } return night.get(key).m; };
-  env.pane = (c, k) => late('pane' + c, k, { color: '#66768a', roughness: 0.12, metalness: 0.55, emissive: c, emissiveIntensity: 0 }); env.led = (c, k) => late('led' + c, k, { color: '#dfe1e6', roughness: 0.6, emissive: c, emissiveIntensity: 0 });
+  env.pane = (c, k) => late('pane' + c, k, { color: '#84888b', roughness: 0.14, metalness: 0.3, emissive: c, emissiveIntensity: 0 }); env.led = (c, k) => late('led' + c, k, { color: '#dfe1e6', roughness: 0.6, emissive: c, emissiveIntensity: 0 });
   env.hole = late('hole', 2.2, { color: '#6f6b74', roughness: 0.9, emissive: '#f2a24c', emissiveIntensity: 0 });
   function part(name, at, reach, fn, far = false, only = null) {
-    const outer = new THREE.Group(), inner = new THREE.Group(), b = new Park(WS); env.sheet = sheets[/^(pyramid|market|avida|street|houses)/.test(name) ? 'garden' : /^(court|mall|supermarket)/.test(name) ? 'mall' : 'work']; b.casts = /^(fpt|store|tea|lobby|eb2|mall|supermarket|avida shops)/.test(name) ? false : /^(skyline|pyramid|arcade|signs|furniture|avida|market|houses|street)/.test(name) ? true : null; outer.name = 'itpark ' + (far ? 'towers ' : 'fine ') + name; outer.add(inner); scene.add(outer);
-    fn(b, env, inner, WS); for (const m of b.build(inner)) m.name = name; lampList.push(...b.lampList); inner.traverse(o => { if (o.isInstancedMesh) o.updateMatrix(); }); chunks.push({ name, inner, at, reach, only });
+    const outer = new THREE.Group(), inner = new THREE.Group(), b = new Park(WS); env.sheet = sheets[/^(pyramid|market|avida|street|houses)/.test(name) ? 'garden' : /^(court|mall|supermarket)/.test(name) ? 'mall' : 'work']; b.casts = /^(fpt|store|tea|lobby|eb2|mall|supermarket|avida shops)/.test(name) ? false : /^(skyline|pyramid|arcade|signs|furniture|avida|market|houses|street)/.test(name) ? true : null; b.dayShare = /^(street|houses)/.test(name) ? 0.18 : name === 'market' ? 0.3 : 1; outer.name = 'itpark ' + (far ? 'towers ' : 'fine ') + name; outer.add(inner); scene.add(outer);
+    fn(b, env, inner, WS); for (const m of b.build(inner)) m.name = name; { const l = [...b.marks, ...(inner.userData.marks || [])]; if (l.length) inner.add(shades(l)); } lampList.push(...b.lampList); inner.traverse(o => { if (o.isInstancedMesh) o.updateMatrix(); }); chunks.push({ name, inner, at, reach, only });
   }
-  part('skyline', [-85, -10], 1e9, (b, e, g) => { EB.tower(b, e); TW.flats(b, e, g); TW.ebloc2(b, e); TW.seda(b, e); TW.central(b, e); TW.skyrise4(b, e); AV.podium(b, e); AV.towers(b, e, g, S); ML.shell(b, e); }, true); part('trees', [0, -80], 420, GA.grove); part('ground', [-20, -80], 700, GA.ground);
+  part('skyline', [-85, -10], 1e9, (b, e, g) => { EB.tower(b, e); TW.flats(b, e, g); TW.ebloc2(b, e); TW.seda(b, e); TW.central(b, e); TW.skyrise4(b, e); TW.hmTower(b, e); AV.podium(b, e); AV.towers(b, e, g, S); ML.shell(b, e); }, true); part('trees', [0, -80], 420, GA.grove); part('ground', [-20, -80], 700, GA.ground);
   part('arcade', [-83, -17], 150, EB.arcade); part('fpt', [-98, -24], 62, EB.fpt); part('store', [-87, -14], 55, EB.store); part('tea', [-72, -7], 55, EB.teaShop); part('lobby', [-70, -5], 90, EB.lobby); part('signs', [-84, -34], 130, GA.signs);
   part('pyramid', [-46, -52], 420, PY.pyramid); part('pyramid front', [-41, -63], 110, PY.front); part('pyramid garden', [-27, -47], 100, PY.garden);
   part('paths', [-15, -80], 150, GA.paths); part('furniture', [-20, -50], 260, GA.furniture); part('undergrowth', [-25, -65], 75, GA.undergrowth);
@@ -210,8 +212,10 @@ export function buildItPark({ scene, shared, ctx, renderer }, SUN = null) {
   const hills = hillsMesh(); scene.add(hills); const glow = halos(lampList); scene.add(glow);
   const eye = new THREE.Vector3();
   let hour = ctx.hour;
+  /* only the morning's sun throws shadows here: at half past five it reaches no ground, in the evening there is none */
+  const casters = []; for (const c of chunks) c.inner.traverse(o => { if (o.isMesh && o.castShadow) casters.push(o); });
   function setHour(id) {
-    hour = id; const lit = id === 'toi';
+    hour = id; const lit = id === 'toi'; for (const m of casters) m.castShadow = id === 'sang'; if (renderer) renderer.shadowMap.needsUpdate = true;
     for (const q of Object.values(sheets)) q.litMat.emissiveIntensity = lit ? 1.1 : 0.55; for (const { m, k } of night.values()) m.emissiveIntensity = lit ? k : 0; lampsAt(id); glow.visible = lit;
     hills.userData.paint(id, (SUN && SUN[id]) || [0.4, -0.6, 0.4]);
   }

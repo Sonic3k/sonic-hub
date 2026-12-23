@@ -36,9 +36,10 @@ export const tallTable = once('tallTable', () => thing(b => {
 }));
 /** black woven chairs and tables of the pyramid's garden */
 export const rattanChair = once('rattanChair', () => thing(b => {
+  /* a high back that leans and curves a little, a woven seat, thin square legs, arms of one bent tube each (IMG_5140, 5141) */
   const m = P.weave(), uv = [0.12, 0.12], leg = paint('#17181b', 'satin');
-  b.rounded(m, -0.24, 0.36, -0.25, 0.24, 0.43, 0.24, 0.02, 2, { uv }); bent(b, m, 0.48, 0.46, 0.035, 6, 4, 1, (x, y, z) => [x, 0.64 + y, 0.225 + (y + 0.23) * 0.16 + z - 0.05 * (1 - (x / 0.24) ** 2)]);
-  for (const s of [-1, 1]) { b.box(leg, s * 0.24 - 0.018, 0, -0.245, s * 0.24 + 0.018, 0.62, -0.21); b.box(leg, s * 0.24 - 0.018, 0, 0.2, s * 0.24 + 0.018, 0.62, 0.235); b.rounded(m, s * 0.245 - 0.03, 0.61, -0.255, s * 0.245 + 0.03, 0.645, 0.26, 0.012, 1, { uv }); }
+  b.rounded(m, -0.23, 0.375, -0.25, 0.23, 0.435, 0.24, 0.02, 2, { uv }); bent(b, m, 0.46, 0.56, 0.032, 6, 6, 1, (x, y, z) => [x * (1 + 0.04 * (y + 0.28)), 0.675 + y, 0.225 + (y + 0.28) * 0.15 + 0.05 * (y + 0.28) * (y + 0.28) + z - 0.045 * (1 - (x / 0.23) ** 2)], { uv });
+  for (const s of [-1, 1]) { b.bar(leg, s * 0.215, 0, -0.235, s * 0.205, 0.39, -0.215, 0.028); b.bar(leg, s * 0.215, 0, 0.25, s * 0.205, 0.42, 0.215, 0.028); b.tube(leg, [[s * 0.222, 0.4, -0.2], [s * 0.255, 0.52, -0.215], [s * 0.268, 0.62, -0.16], [s * 0.27, 0.655, -0.05], [s * 0.265, 0.66, 0.1], [s * 0.235, 0.665, 0.25]], 0.0135, { seg: 6 }); }
 }));
 export const rattanTable = once('rattanTable', () => thing(b => {
   const m = P.weave(), uv = [0.12, 0.12]; b.rounded(m, -0.4, 0.665, -0.4, 0.4, 0.72, 0.4, 0.012, 1, { uv }); b.box(paint('#23262b', 'gloss'), -0.37, 0.72, -0.37, 0.37, 0.727, 0.37);
@@ -64,7 +65,7 @@ const brolly = (r, h, cloth, lip, side) => thing(b => {
 });
 /** a square canopy 2.7 m wide of grey cloth hung from a mast beside it, a small second roof over the vent in its middle; the mast stands at +x */
 export const umbrellaBlack = once('umbrellaBlack', () => thing(b => {
-  const c = paint('#6a7080', 'cloth'), l = paint('#4b505c', 'cloth'), pole = paint('#5b6067', 'satin'), S = 1.35, RIM = 1.98, TOP = 2.5, n = 7;
+  const c = paint('#5a5c62', 'cloth'), l = paint('#2b2c30', 'cloth'), pole = paint('#5b6067', 'satin'), S = 1.35, RIM = 1.98, TOP = 2.5, n = 7;
   const roof = (s0, s1, y0, y1, sag) => { const pos = [], idx = []; for (let q = 0; q < 4; q++) { const at0 = pos.length / 3; for (let j = 0; j <= 4; j++) for (let i = 0; i <= n; i++) { const t = j / 4, u = i / n * 2 - 1, r = s1 + (s0 - s1) * t, a = q * Math.PI / 2, x = u * r, z = -r + sag * 0.5 * (1 - u * u) * t, y = y1 + (y0 - y1) * Math.pow(t, 1.1) - sag * (1 - u * u) * Math.sin(t * Math.PI) * 0.5; pos.push(x * Math.cos(a) - z * Math.sin(a), y, x * Math.sin(a) + z * Math.cos(a)); } const W = n + 1; for (let j = 0; j < 4; j++) for (let i = 0; i < n; i++) { const k = at0 + j * W + i; idx.push(k, k + 1, k + W, k + 1, k + W + 1, k + W); } } const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(new Float32Array(pos.length / 3 * 2), 2)); g.setIndex(idx); g.computeVertexNormals(); return g; };
   b.geo(c, roof(S, 0.36, RIM, TOP - 0.08, 0.07)); b.geo(c, roof(0.46, 0.02, TOP - 0.05, TOP + 0.09, 0.02));
   for (let q = 0; q < 4; q++) { b.push(0, 0, 0, q * 90); const pos = [], idx = []; for (let i = 0; i <= 16; i++) { const u = i / 16 * 2 - 1, z = -S + 0.035 * (1 - u * u) + 0.012 * Math.sin(u * 17); pos.push(u * S, RIM, z, u * S, RIM - 0.2 + 0.012 * Math.sin(u * 9), z - 0.012); } for (let i = 0; i < 16; i++) idx.push(2 * i, 2 * i + 2, 2 * i + 1, 2 * i + 1, 2 * i + 2, 2 * i + 3); const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(new Float32Array(pos.length / 3 * 2), 2)); g.setIndex(idx); g.computeVertexNormals(); b.geo(l, g); b.bar(pole, 0.05, TOP - 0.1, -0.05, S * 0.98, RIM - 0.015, -S * 0.98, 0.016); b.bar(pole, 0, TOP - 0.1, -0.05, 0, RIM - 0.03, -S * 0.96, 0.014); b.pop(); }

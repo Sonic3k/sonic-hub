@@ -124,6 +124,13 @@ export function flags(b, line, w, n, o = {}) {
     }
   }
 }
+/** a floor of great slabs with grass between them, as it lies about the garden's tables (IMG_5140, 5141): within an outline, laid off a corner `at` along the way `deg`, each lu × lv, `gap` between; skip(x, z): not here. → the joints, [x, z] every 6 cm, for the grass */
+export function field(b, o) {
+  const R = rng(o.seed || 9), a = o.deg * Math.PI / 180, U = [Math.cos(a), Math.sin(a)], V = [-U[1], U[0]], mat = P.slab(), out = [], pt = (u, v) => [o.at[0] + U[0] * u + V[0] * v, o.at[1] + U[1] * u + V[1] * v], ok = (x, z) => inRing(o.poly, x, z) && !(o.skip && o.skip(x, z));
+  for (let i = -14; i < 14; i++) for (let j = -14; j < 14; j++) { const [x, z] = pt((i + 0.5) * o.lu, (j + 0.5) * o.lv); if (ok(x, z)) { const f = (0.4 + R() * 0.12), g = slabGeo((o.lu - o.gap) / 2, (o.lv - o.gap) / 2, R), uv = g.attributes.uv, q = g.attributes.color, ou = R(), ov = R(); for (let k = 0; k < uv.count; k++) { uv.setXY(k, uv.getX(k) + ou, uv.getY(k) + ov); q.setXYZ(k, q.getX(k) * f, q.getY(k) * f, q.getZ(k) * f * 0.98); } g.rotateY(-(o.deg + (R() - 0.5) * 1.6) * Math.PI / 180); g.translate(x, height(x, z) + 0.125 + (R() - 0.5) * 0.012, z); b.geo(mat, g, { cast: false }); }
+    for (const [L, along] of [[o.lu, 1], [o.lv, 0]]) for (let s = 0; s < L; s += 0.06) { const q = (R() - 0.5) * o.gap * 0.8, [x, z] = along ? pt(i * o.lu + s, j * o.lv + q) : pt(i * o.lu + q, j * o.lv + s); if (ok(x, z)) out.push([x, z]); } }
+  return out;
+}
 /** the floor a walker has at (x, z): the road's own surface, else the walk's */
 const inRing = (r, x, z) => { let c = false; for (let i = 0, j = r.length - 1; i < r.length; j = i++) if ((r[i][1] > z) !== (r[j][1] > z) && x < (r[j][0] - r[i][0]) * (z - r[i][1]) / (r[j][1] - r[i][1]) + r[i][0]) c = !c; return c; };
 export const within = inRing;

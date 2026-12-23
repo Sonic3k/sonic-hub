@@ -162,13 +162,16 @@
       ],
       "spots": [
         { "id": "sanh-thap-2", "name": "trước sảnh tháp 2", "foot": [65.05, -161.83, 24.5], "car": null,
-          "guess": "sảnh ở đầu tây dãy nhà đế, cạnh hồ phun nước: suy từ ảnh nhìn qua kính sảnh sáng 6/3/2021; chỗ chính xác của cửa là đoán",
-          "src": "itpark.json spots.avida-t2 (data/site.py: on the ramp by the pool, looking at the lobby's door)" }
+          "src": "itpark.json spots.avida-t2: on the brick path by the pool, looking at the lobby's door; path, pool, steps and glass measured off IMG_4635-4637 (17/12/2020) and 5151-5152 (6/3/2021), within 1-2 m on the map (places/cebu/park/yard.js)" },
+        { "id": "cho-xe-don", "name": "chỗ xe đón, nhìn ra phố", "foot": [68.68, -167.58, 171.9], "car": null,
+          "src": "IMG_4635 (17/12/2020, 19:25), its viewpoint solved together with the four other pictures of the ground before the lobby" },
+        { "id": "ben-kia-pho", "name": "bên lề phố, trước quán Shakas", "foot": [77.19, -151.07, 197.3], "car": null,
+          "src": "IMG_4820 (22/1/2021, 21:00), its viewpoint solved off the median's kerb, a street lamp and the bar's deck" }
       ],
       "inside": [
         { "scene": "avida-cebu-t2", "name": "Căn studio tầng 23", "from": "2020-11-19", "to": "2021-03-06", "door": [70.56, 2.03, -173.93], "out": [66.46, -164.92, 204.5],
           "guess": "căn nào trên mặt bắc-đông bắc của tháp 2 là căn của anh là đoán (gần đầu phía đông)",
-          "src": "itpark.json door (data/site.py): Tower 2's lobby door behind the podium's face along I. Villa St, at its west end by the pool; out: between the columns before it" }
+          "src": "itpark.json door (data/site.py), places/cebu/park/yard.js DOOR: the lobby's glass door at the head of the steps, at the end of the brick path; out: on the path before the steps" }
       ]
     },
     {
@@ -192,9 +195,8 @@
         { "from": "2020-11-19", "to": "2021-03", "what": "chợ đêm ăn uống bên kia phố, trước Avida", "guess": "chỉ chắc chiều 5/3/2021 (ảnh cổng chợ); các lần khác là đoán" }
       ],
       "spots": [
-        { "id": "cong-cho", "name": "cổng chợ", "foot": [12.34, -92.47, 0.0], "car": null,
-          "guess": "cổng đặt ở phía nam khu lều là đoán",
-          "src": "itpark.json spots.sugbo (data/site.py: 7 m south of the arch, looking at it)" }
+        { "id": "cong-cho", "name": "cổng chợ, chỗ anh chụp", "foot": [2.2, -102.9, 18.0], "car": null,
+          "src": "IMG_5136 (5/3/2021), its viewpoint set by the arch and by Avida's Tower 1 behind it" }
       ]
     },
     {
@@ -219,7 +221,10 @@
       "spots": [
         { "id": "cua-chinh", "name": "cửa phố V. Padriga, lối xuống siêu thị", "foot": [195.43, 112.37, 30.1], "car": null,
           "guess": "anh đi cửa nào là không rõ; cửa này có thang cuốn xuống siêu thị ở tầng hầm 1",
-          "src": "park/mall.js: 7.5 m before the doors on V. Padriga Street, looking in" }
+          "src": "park/mall.js: 7.5 m before the doors on V. Padriga Street, looking in" },
+        { "id": "san-truoc", "name": "sân dưới khu tháp văn phòng", "foot": [126.0, 3.0, 121.0], "car": null,
+          "guess": "anh có đi lối này hay không là không rõ",
+          "src": "places/cebu/park/mall.js: the court between the mall and the office towers" }
       ]
     }
   ],

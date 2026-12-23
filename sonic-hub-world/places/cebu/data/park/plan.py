@@ -1,3 +1,4 @@
+import numpy as np
 import json, math, sys
 import os; HERE=os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0,os.path.join(HERE,'..')); PARK=os.path.join(HERE,'..','..','park')
 from osmload import load, xz
@@ -38,7 +39,7 @@ def rule(x,z):
     v=-(x-O[0])*s+(z-O[1])*c; u=(x-O[0])*c+(z-O[1])*s
     if -26<v<-17 and 30<u<150: return (5.2 if u<120 else 3.8,10.6 if u<120 else 7,'rain')
     if -13<v<-3 and 40<u<150: return (5.8 if u<100 else 4.8,11.2,'rain')
-    if u<30 and -14<v<0: return (3.7,8.6,'broad')
+    if u<30 and -14<v<0: return (3.9,8.2,'rain')
     if u<34 and v<-13: return (3.6,7.5,'rain')
     if -62<x<-59: return (4.6,8,'broad')
     return (3.6,7,'broad')
@@ -55,14 +56,24 @@ for k,t in M.ntags.items():
     if P.contains(Point(x,z)): r,h,kd=rule(x,z); trees.append([x,z,r,h,kd])
 # round the market the map leaves trees out; the satellite and his pictures (IMG_4635, 4636, 5135) show them, some taller than the rest
 for x,z,r,h in ((-4.7,-140.1,5,12.5),(1.2,-137.5,6.2,13.5),(-18,-150.9,5.5,16),(-22.9,-131.8,7,15),(-11.7,-124,6.5,13),(45.4,-132.3,6.6,14),(90.3,-116.6,5.6,17.5),(91.9,-107.2,5.8,19.5),(93.1,-98.1,6.2,19)):
-    k=min(range(len(trees)),key=lambda i:math.hypot(trees[i][0]-x,trees[i][1]-z)); assert math.hypot(trees[k][0]-x,trees[k][1]-z)<1.2,(x,z,trees[k]); trees[k]=trees[k][:2]+[r,h,'broad' if x>88 else trees[k][4]]
-trees+=[[38.5,-141.2,6.2,13,'fig'],[46.6,-141.4,5.4,12.5,'fig'],[54.4,-135.5,6.8,16.5,'fig'],[47.2,-103.6,5.2,14,'broad'],[56.6,-89.6,5.4,13,'broad'],[36.5,-128,4.6,11,'broad'],[7.5,-136.5,4.5,12.5,'broad'],[25,-127.2,3.8,9.5,'broad'],[-20,-157.5,5.2,15.5,'broad'],[-27,-138,6.4,15,'broad'],[-47,-173,7,14,'broad'],[-52,-181,7.5,15,'broad'],[-44,-189,7,14.5,'broad'],[-55,-164,7.5,15,'broad'],[-50,-158,6,13,'broad']]
-print(len(trees),'trees')
+    k=min(range(len(trees)),key=lambda i:math.hypot(trees[i][0]-x,trees[i][1]-z)); assert math.hypot(trees[k][0]-x,trees[k][1]-z)<1.2,(x,z,trees[k]); trees[k]=trees[k][:2]+[r,h,'tall' if x>88 else trees[k][4]]
+trees+=[[38.5,-141.2,6.2,13,'fig'],[46.6,-141.4,5.4,12.5,'fig'],[54.4,-135.5,4.9,13.9,'fig'],[47.2,-103.6,5.2,14,'broad'],[56.6,-89.6,5.4,13,'broad'],[36.5,-128,4.6,11,'broad'],[7.5,-136.5,4.5,12.5,'broad'],[25,-127.2,3.8,9.5,'broad'],[-20,-157.5,5.2,15.5,'broad'],[-27,-138,6.4,15,'broad'],[-47,-173,7,14,'broad'],[-52,-181,7.5,15,'broad'],[-44,-189,7,14.5,'broad'],[-55,-164,7.5,15,'broad'],[-50,-158,6,13,'broad']]
+# how high they may stand: the line their crowns make against the towers in two pictures, as seen from where he stood (IMG_4635 from Avida's drop-off, IMG_5131 from the street): [the way it is seen, degrees; how high over the eye, degrees]
+SKYLINE=(((68.7,-167.6),((160.7,14.5),(163.9,11.8),(164.8,8),(166.5,8.2),(169.2,7.4),(172.2,6.1),(175.4,5.9),(178.9,5.75),(181.9,5.4),(184,8.2),(187.2,10.3),(188.8,10),(191.2,17.7),(198,25))),((57.3,-163.5),((154.6,8.3),(159.1,9),(163.1,7.9),(164.9,6.8),(170.6,7),(174,6.8),(176.6,6.2))))
+cut=0
+for t in trees:
+    if t[4]=='tall': continue
+    for (ex,ez),line in SKYLINE:
+        d=math.hypot(t[0]-ex,t[1]-ez); br=math.degrees(math.atan2(t[0]-ex,-(t[1]-ez)))%360; w=math.degrees(math.atan2(t[2]*.6,d))
+        if d<48 or br+w<line[0][0] or br-w>line[-1][0]: continue
+        el=min(float(np.interp(q,[p[0] for p in line],[p[1] for p in line])) for q in (br-w,br,br+w)); top=(1.6+(d-t[2]*.4)*math.tan(math.radians(el)))/1.1
+        if t[3]>top: k=max(4.5,top)/t[3]; t[3]=round(t[3]*k,1); t[2]=round(t[2]*max(k,.7),1); cut+=1
+print(len(trees),'trees',cut,'kept under the line of the pictures')
 plan={
  'note':'The hand-built part of IT Park: its outline and what grows on its ground, in the map\'s metres (x east, z south). The trees stand where OpenStreetMap has them (c) OpenStreetMap contributors, ODbL; how wide and tall each is, and where there is grass, stone, litter and bare earth, is read off the aerials of August 2019 and of 9/1/2021 (looked at, not copied).',
  'ground':ground,
  'lawns':[[[[-24,-108],[-17.5,-113],[9,-102.8],[7,-86],[9,-72],[-11,-57],[-31,-62.8],[-34,-66.5],[-15,-84],[-26,-100]],.85],[[[-31,-59.2],[-15,-52.6],[-13.5,-56],[-32,-63.6]],.5],[[[16,-70],[44,-78],[62,-72],[58,-58],[40,-62],[22,-58]],.55],[[[14,-60],[36,-52],[34,-40],[20,-44]],.45],[[W(38,-21),W(79,-21),W(79,-29),W(38,-31)],.9],[[W(-5,-1),W(33,-1),W(33,-20),W(-5,-24)],.8],[[W(80,-21),W(142,-20.6),W(142,-25),W(80,-29)],.85],[[W(50.6,-3.4),W(73,-3.4),W(73,-12.2),W(62,-12.2)],.85],[[W(87,-4.4),W(144,-4.4),W(144,-11),W(87,-11.4)],.7]],
- 'greens':[[-31,-70,5,.85],[-35.5,-64.8,3.2,.9],[-41,-63.9,3.4,.9],[-46.5,-67,3.4,.9],[-50.5,-69.5,3.5,.85],[-31,-77,5,.75],[-28,-85,5,.6],[-44.5,-73.5,2.6,.6],[-28,-47,7,.7],[-22,-46,9,.8],[-19,-39,7,.7],[-33,-37,6,.7],[-37,-33,5,.6],[-49,-37,6,.6],[-22,-52,5,.5],[-5,-46,7,.5],[14,-30,6,.4],[46,-90,8,.3],[-65,-52,6,.4],[-96,-68,9,.7],[-86,-104,7,.7],[-74,-126,8,.6],[-30,-152,8,.35],[-14,-140,5,.4],[60,0,6,.4],[104,-60,8,.35]],
+ 'greens':[[-35.3,-72.0,2.6,.95],[-34.4,-75.4,2.2,.85],[-31,-70,5,.85],[-35.5,-64.8,3.2,.9],[-41,-63.9,3.4,.9],[-46.5,-67,3.4,.9],[-50.5,-69.5,3.5,.85],[-31,-77,5,.75],[-28,-85,5,.6],[-44.5,-73.5,2.6,.6],[-28,-47,7,.7],[-22,-46,9,.8],[-19,-39,7,.7],[-33,-37,6,.7],[-37,-33,5,.6],[-49,-37,6,.6],[-22,-52,5,.5],[-5,-46,7,.5],[14,-30,6,.4],[46,-90,8,.3],[-65,-52,6,.4],[-96,-68,9,.7],[-86,-104,7,.7],[-74,-126,8,.6],[-30,-152,8,.35],[-14,-140,5,.4],[60,0,6,.4],[104,-60,8,.35]],
  'stones':[[[[-33.6,-60.6],[-16.4,-54],[-14.4,-51.2],[-31.2,-57.2]],1],[[[-52.5,-69],[-35,-60],[-33.5,-58],[-51,-67]],1],[[[-13.2,-117.3],[.5,-158.1],[37.6,-141.5],[18.9,-102.6]],.95],[[W(-4.6,-41),W(28,-36),[-69.6,-63.7],[-44,-118],[-60,-128],[-76,-126],[-92,-86]],.28]],
  'litter':[[38,-108,17,.8],[-47,-97,10,.8],[-41,-74,10,.85],[48,-53,9,.6],[70,-18,22,.85],[88,-85,18,.85],[-5,-54,9,.5],[8,-74,7,.5],[24,-20,9,.6],[-22,-131,9,.6]],
  'bare':[[-2,-95,5,.7],[-19,-104,4,.7],[-6,-80,5,.6],[-14,-70,4,.5],[2,-108,4,.5],[30,-66,7,.5],[-60,-90,16,.7],[-70,-110,12,.6],[76,-100,6,.8]],

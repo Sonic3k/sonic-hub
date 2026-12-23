@@ -4,6 +4,7 @@
 import * as THREE from 'three';
 import { paint, thing, swarm } from './kit.js';
 import { P } from './mat.js';
+import { height } from './lay.js';
 import { carShape } from '../../../engine/world/tiles.js';
 
 const once = (() => { const c = new Map(); return (k, f) => { let v = c.get(k); if (!v) c.set(k, v = f()); return v; }; })();
@@ -39,6 +40,6 @@ export const car = k => once('car' + k, () => { const K = KIND[k], [skin, panes]
 })]; });
 const PAINTS = ['#c3c7c9', '#eeeeec', '#2b2e33', '#565c61', '#7e2430', '#3d434a', '#96999a', '#b9b4a6', '#17191c', '#e2e3e2'];
 /** the same seen from far or in the dark of a car deck: the engine's plain shapes */
-export function plainCars(parent, list, name) { const by = [[], [], [], []]; for (const [x, y, z, h, q] of list) by[q < 0.4 ? 0 : q < 0.6 ? 1 : q < 0.88 ? 2 : 3].push([x, y, z, h, 1, PAINTS[Math.floor(q * 977) % PAINTS.length]]); by.forEach((l, k) => { if (l.length) swarm(parent, [{ geo: once('plain' + k, () => carShape(k, true)), mat: P.enamel(), coloured: true, cast: false }], l, name); }); }
+export function plainCars(parent, list, name) { const by = [[], [], [], []]; for (const [x, y, z, h, q] of list) by[q < 0.4 ? 0 : q < 0.6 ? 1 : q < 0.88 ? 2 : 3].push([x, y, z, h, 1, PAINTS[Math.floor(q * 977) % PAINTS.length]]); by.forEach((l, k) => { if (l.length) swarm(parent, [{ geo: once('plain' + k, () => carShape(k, true)), mat: P.enamel(), coloured: true, cast: false }], l, name, { stand: [0.86, 2.1, 0.8] }); }); }
 /** cars at [[x, y, z, the way their nose looks (degrees, 0 north), a number 0…1 that picks the kind and the paint], …] */
-export function cars(parent, list, name) { const by = [[], [], [], []]; for (const [x, y, z, h, q] of list) by[q < 0.4 ? 0 : q < 0.6 ? 1 : q < 0.88 ? 2 : 3].push([x, y, z, h, 1, PAINTS[Math.floor(q * 977) % PAINTS.length]]); by.forEach((l, k) => { if (l.length) swarm(parent, car(k), l, name); }); }
+export function cars(parent, list, name) { const by = [[], [], [], []]; for (const [x, y, z, h, q] of list) by[q < 0.4 ? 0 : q < 0.6 ? 1 : q < 0.88 ? 2 : 3].push([x, y, z, h, 1, PAINTS[Math.floor(q * 977) % PAINTS.length]]); by.forEach((l, k) => { if (l.length) swarm(parent, car(k), l, name, { stand: [0.86, 2.1, 0.85], ground: height }); }); }

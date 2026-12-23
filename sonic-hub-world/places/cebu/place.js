@@ -40,15 +40,16 @@ const light = {
     chieu: {
       dir: SUN.chieu,
       sky: { top: lin(0.108, 0.225, 0.72), mid: lin(0.155, 0.42, 1.35), horizon: lin(0.42, 0.72, 1.35), ground: '#6a675f', sun: '#fff0c8', glow: lin(1.5, 1.3, 1.35), stars: 0 },
-      sun: ['#ffdcb4', 2.2], hemi: ['#f0eeea', '#b9b2a4', 1.95], room: ['#c9bfb6', '#c0b2a4', '#8d8a84', '#ffcf98'], env: 0.32, exposure: 1.06,
+      sun: ['#ffdcb4', 2.2], hemi: ['#e9edf0', '#b9b2a4', 1.95], room: ['#c9bfb6', '#c0b2a4', '#8d8a84', '#ffcf98'], env: 0.32, exposure: 1.06,
       fog: ['#bcd2f0', 260, 1500],
       lamps: {}, lit: false,
     },
+    /* the evening's: an overcast sky the city lights from below, darkest and bluest overhead (IMG_4820, 22/1/2021 at 21:00) */
     toi: {
       dir: SUN.toi,
-      sky: { top: '#0a1124', mid: '#1b2238', horizon: '#5e4a4c', ground: '#0c0b0d', sun: '#000000', glow: '#000000', stars: 0.35, clouds: [0.3, '#3a3540', '#16151c'] },
-      sun: ['#9fb4ff', 0.16], hemi: ['#4a5674', '#2c2620', 1.05], room: ['#2e2a28', '#262220', '#1b1612', '#ffc788'], env: 0.18, exposure: 1.14,
-      fog: ['#1e2030', 160, 1100],
+      sky: { top: '#242a38', mid: '#2a303f', horizon: '#3a3a42', ground: '#0c0b0d', sun: '#000000', glow: '#000000', stars: 0 },
+      sun: ['#9fb4ff', 0.16], hemi: ['#4c586e', '#2e2a24', 1.15], room: ['#2e2a28', '#262220', '#1b1612', '#ffc788'], env: 0.18, exposure: 1.14,
+      fog: ['#2a2e3a', 160, 1100],
       lamps: {}, lit: true,
     },
   },

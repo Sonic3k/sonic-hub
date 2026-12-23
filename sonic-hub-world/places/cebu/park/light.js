@@ -20,11 +20,13 @@ export const U = {
   uPkOn: { value: 0 },                                   // how many there are (0: none yet)
   uPkNight: { value: 0 },                                // how strongly the evening's lamps burn (0: by day)
   uPkDay: { value: 0 },                                  // the shops' lamps by day, a share of the same light
+  uPkSun: { value: new THREE.Vector2(-2, -1) },          // between which heights the low sun begins to reach (what stands lower lies in the shadow of the towers and the hills)
 };
 
 const PARS = `
-uniform highp sampler3D uPkSky, uPkLamp, uPkWay; uniform vec4 uPkAt[${MOST}], uPkN[${MOST}]; uniform vec3 uPkDim; uniform int uPkOn; uniform float uPkNight, uPkDay;
+uniform highp sampler3D uPkSky, uPkLamp, uPkWay; uniform vec4 uPkAt[${MOST}], uPkN[${MOST}]; uniform vec3 uPkDim; uniform int uPkOn; uniform float uPkNight, uPkDay; uniform vec2 uPkSun;
 varying vec3 vPkP; varying vec3 vPkN;`;
+const SUNLIT = THREE.ShaderChunk.lights_fragment_begin.replace('getDirectionalLightInfo( directionalLight, directLight );', 'getDirectionalLightInfo( directionalLight, directLight ); directLight.color *= smoothstep( uPkSun.x, uPkSun.y, vPkP.y );');
 const BODY = `#include <lights_fragment_maps>
 #if defined( RE_IndirectDiffuse )
   { vec3 pkn = normalize(vPkN) * faceDirection;
@@ -61,7 +63,7 @@ export function underPark(m) {
     pkw = instanceMatrix * pkw; pkn = mat3(instanceMatrix) * pkn;
   #endif
   vPkP = (modelMatrix * pkw).xyz; vPkN = mat3(modelMatrix) * pkn; }`);
-    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>' + PARS).replace('#include <lights_fragment_maps>', BODY);
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>' + PARS).replace('#include <lights_fragment_begin>', SUNLIT).replace('#include <lights_fragment_maps>', BODY);
   };
   m.customProgramCacheKey = own ? () => 'park|' + key() : () => 'park';
   return m;
@@ -81,5 +83,5 @@ export function setLight(raw) {
   ['uPkSky', 'uPkLamp', 'uPkWay'].forEach((k, i) => { const t = new THREE.Data3DTexture(pic[i], nx, ny, nz); t.format = THREE.RGBAFormat; t.minFilter = t.magFilter = THREE.LinearFilter; t.needsUpdate = true; U[k].value = t; });
   H.boxes.forEach((b, k) => { U.uPkAt.value[k].set(...b.at, b.cell); U.uPkN.value[k].set(...b.n, off[k]); }); U.uPkDim.value.set(nx, ny, nz); U.uPkOn.value = H.boxes.length;
 }
-/** hour by hour: the evening's lamps burn; by day only those a shop leaves on, a small share */
-export function lampsAt(id) { U.uPkNight.value = id === 'toi' ? 1 : 0; U.uPkDay.value = id === 'toi' ? 0 : id === 'chieu' ? 0.5 : 0.4; }
+/** hour by hour: the evening's lamps burn; by day only those a shop leaves on, a small share; at half past five the sun, 5° up behind I. Villa's towers, reaches only what is high (in none of his pictures of that hour does it lie on the ground) */
+export function lampsAt(id) { if (id === 'chieu') U.uPkSun.value.set(24, 52); else U.uPkSun.value.set(-2, -1); U.uPkNight.value = id === 'toi' ? 1 : 0; U.uPkDay.value = id === 'toi' ? 0 : id === 'chieu' ? 1 : 0.6; }

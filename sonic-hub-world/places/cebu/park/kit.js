@@ -37,7 +37,9 @@ export function makeWalk() {
 }
 
 export class Park extends Builder {
-  constructor(walk) { super(null); this.walk = walk; this.lampList = []; }
+  constructor(walk) { super(null); this.walk = walk; this.lampList = []; this.dayShare = 1; this.marks = []; }
+  /** darkens the ground a thing stands on: hw × hd half its size in the current frame, k how dark, y the ground's height there */
+  contact(x, z, hw, hd, k = 0.5, y = 0, ry = 0) { _p.set(x, y, z).applyMatrix4(this.m); const [c, s] = this.way(), a = Math.atan2(s, c) + ry * D; this.marks.push([_p.x, _p.y, _p.z, a, hw, hd, k]); return this; }
   geo(mat, g, o = {}) { if (this.casts != null && (o.cast !== false) !== this.casts) o = { ...o, cast: this.casts }; if (!mat.isPlain && mat.vertexColors && !g.attributes.color) tint(g, o.tint); return super.geo(mat, g, o); }
   /** works in a frame at (x, y, z) whose x runs `deg` degrees clockwise (seen from above) from east */
   frame(x, z, deg, fn, y = 0) { this.push(x, y, z, deg); fn(this); this.pop(); return this; }
@@ -59,8 +61,8 @@ export class Park extends Builder {
     if (!this.walk) return this; const pts = [[x0, z0], [x1, z0], [x1, z1], [x0, z1]].map(([x, z]) => { _p.set(x, 0, z).applyMatrix4(this.m); return [_p.x, _p.z]; }), xs = pts.map(p => p[0]), zs = pts.map(p => p[1]);
     this.walk.area.push({ rings: [pts.flat()], box: [Math.min(...xs), Math.min(...zs), Math.max(...xs), Math.max(...zs)] }); return this;
   }
-  /** a lamp for the evening's light (data/light): where, colour, how strong (candela or so), which way it is shaded (0 all round, 1 down only), whether it burns by day too (a shop's: 1; out of doors: 0) */
-  lamp(x, y, z, c, k, down = 0, day = 1) { _p.set(x, y, z).applyMatrix4(this.m); _c.set(c); this.lampList.push([_p.x, _p.y, _p.z, _c.r * k, _c.g * k, _c.b * k, down, day]); return this; }
+  /** a lamp for the evening's light (data/light): where, colour, how strong (candela or so), which way it is shaded (0 all round, 1 down only), whether it burns by day too (a shop's: 1; out of doors: 0; left out: as its part has it) */
+  lamp(x, y, z, c, k, down = 0, day = this.dayShare) { _p.set(x, y, z).applyMatrix4(this.m); _c.set(c); this.lampList.push([_p.x, _p.y, _p.z, _c.r * k, _c.g * k, _c.b * k, down, day]); return this; }
 
   /* ── shapes ── */
   /** a box with its edges rounded (r) or cut (a frame, a sofa, a counter) */
@@ -112,7 +114,7 @@ export class Park extends Builder {
     if (gm) this.quad(gm, '-z', (x0 + x1) / 2, (y0 + y1) / 2, z, x1 - x0, y1 - y0, { cast: false });
     else for (let i = 0; i < nx; i++) for (let j = 0; j < ny; j++) {
       const q = R(), lit = o.lit && q < o.lit[0]; if (lit) this.quad(o.lit[1], '-z', x0 + (i + 0.5) * w, y0 + (j + 0.5) * h, z + 0.004, w - 0.01, h - 0.01, { cast: false });
-      else this.quad(tone(o.glass || '#5f7482', 0.78 + 0.44 * R(), 'mirror'), '-z', x0 + (i + 0.5) * w, y0 + (j + 0.5) * h, z, w, h, { cast: false });
+      else this.quad(tone(o.glass || '#5f7482', 1 + (o.vary ?? 0.22) * (2 * R() - 1), 'mirror'), '-z', x0 + (i + 0.5) * w, y0 + (j + 0.5) * h, z, w, h, { cast: false });
     }
     return this;
   }
@@ -200,7 +202,7 @@ export class Sheet {
 }
 
 /* ── the same thing many times ── */
-/** at: [[x, y, z, ry, s, colour?], …] in the map's metres; the parts of a thing (one geometry a material) each an instanced mesh */
+/** at: [[x, y, z, ry, s, colour?], …] in the map's metres; the parts of a thing (one geometry a material) each an instanced mesh; o.stand: [half width, half depth, how dark] of the shade it stands in, o.ground: (x, z) → the ground's height where that is not level */
 export function swarm(parent, parts, at, name = '', o = {}) {
   const M4 = new THREE.Matrix4(), q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0), e = new THREE.Vector3(), v = new THREE.Vector3(), out = []; if (!at.length) return out;
   for (const { geo, mat, cast = true, coloured = false } of parts) {
@@ -208,7 +210,13 @@ export function swarm(parent, parts, at, name = '', o = {}) {
     at.forEach(([x, y, z, ry = 0, s = 1, c], i) => { q.setFromAxisAngle(up, -ry * D); Array.isArray(s) ? v.set(...s) : v.setScalar(s); M4.compose(e.set(x, y, z), q, v); m.setMatrixAt(i, M4); if (coloured) m.setColorAt(i, _c.set(c || '#ffffff')); });
     m.computeBoundingSphere(); m.computeBoundingBox(); m.matrixAutoUpdate = false; if (o.order) m.renderOrder = o.order; parent.add(m); out.push(m);
   }
+  if (o.stand) { const l = parent.userData.marks || (parent.userData.marks = []); for (const [x, y, z, ry = 0, s = 1] of at) { const q = Array.isArray(s) ? s : [s, s, s]; l.push([x, y, z, ry * D, o.stand[0] * q[0], o.stand[1] * q[2], o.stand[2], o.ground]); } }
   return out;
+}
+/** the shade under what stands on the ground, all of a part's in one mesh: soft-edged dark patches laid a hair over the ground */
+export function shades(marks) {
+  const n = marks.length, pos = new Float32Array(n * 12), uv = new Float32Array(n * 8), col = new Float32Array(n * 16), idx = []; marks.forEach(([x, y, z, a, hw, hd, k, g], i) => { const c = Math.cos(a), s = Math.sin(a), w = hw * 1.5 + 0.05, d = hd * 1.5 + 0.05; [[-1, -1], [1, -1], [1, 1], [-1, 1]].forEach(([u, v], j) => { const X = x + c * u * w - s * v * d, Z = z + s * u * w + c * v * d; pos.set([X, (g ? y + g(X, Z) - g(x, z) : y) + 0.007, Z], (i * 4 + j) * 3); uv.set([(u + 1) / 2, (v + 1) / 2], (i * 4 + j) * 2); col.set([0, 0, 0, k], (i * 4 + j) * 4); }); idx.push(i * 4, i * 4 + 2, i * 4 + 1, i * 4, i * 4 + 3, i * 4 + 2); });
+  const q = new THREE.BufferGeometry(); q.setAttribute('position', new THREE.BufferAttribute(pos, 3)); q.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); q.setAttribute('color', new THREE.BufferAttribute(col, 4)); q.setIndex(idx); const m = new THREE.Mesh(q, P.shade()); m.name = 'shade'; m.renderOrder = 1; m.matrixAutoUpdate = false; return m;
 }
 /** builds a thing on its own (at the origin) → its parts, for `swarm` and for setting down with others: fn(b) */
 export function thing(fn) {
