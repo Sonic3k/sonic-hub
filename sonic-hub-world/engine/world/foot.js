@@ -70,8 +70,10 @@ export function setupFoot(o) {
   const dot = (h, more = {}) => {
     const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: more.door ? doorTex : dotTex, transparent: true, depthWrite: false, toneMapped: false, opacity: 0.9, fog: false }));
     s.position.set(h.pos[0], h.pos[1], h.pos[2]); s.scale.setScalar(0.085); s.renderOrder = 20;
-    return { id: h.id, pos: h.pos, r: h.r ?? 0.3, s, v: new THREE.Vector3(h.pos[0], h.pos[1], h.pos[2]), ...more };
+    return { id: h.id, src: h, pos: h.pos, r: h.r ?? 0.3, s, v: new THREE.Vector3(h.pos[0], h.pos[1], h.pos[2]), ...more };
   };
+  /* a place may move one of its dots, or put it away, when the year changes: it writes `pos` or `off` on the one it handed in */
+  const follow = d => { if (d.src.pos !== d.pos) { d.pos = d.src.pos; d.v.set(...d.pos); d.s.position.set(...d.pos); } return !d.src.off; };
   const outDots = new THREE.Group(); outDots.name = 'foot dots'; outDots.visible = false; scene.add(outDots);
   const doorDots = interiors.map(it => dot({ id: 'door:' + it.id, pos: it.door, r: 0.5 }, { door: it }));
   const siteDots = [];
@@ -88,8 +90,9 @@ export function setupFoot(o) {
   function showCard(id, data) {
     if (!cardEl || !data) return false;
     $('card-t').textContent = data.title; const b = $('card-b'); b.innerHTML = '';
-    for (const [tag, text, more] of data.body || []) {
+    for (const [tag, text, more, how] of data.body || []) {
       if (tag === 'ul') { const u = mk('ul'); for (const t of text) u.append(mk('li', t)); b.append(u); }
+      else if (tag === 'a' && how === 'here') { const a = mk('a'); a.href = more; a.append(text); b.append(a); }
       else if (tag === 'a') { const a = mk('a'); a.href = more; a.target = '_blank'; a.rel = 'noopener'; a.append(text, mk('small', more.replace(/^https:\/\//, ''))); b.append(a); }
       else b.append(mk('p', text, more));
     }
@@ -247,7 +250,7 @@ export function setupFoot(o) {
     here = { it, place, sceneI, live, light, lamps, dots, ctx, shared, phase, hour: ctx.hour, year: Y ? (wy != null ? Math.min(Y.to, Math.max(Y.from, wy)) : Y.start) : null, clock: 0, builtMs: 0, from: mode === 'foot' ? nav.getPose() : null };
     if (Y && live.setYear) live.setYear(here.year);
     mode = 'inside'; applyHour(o.hour());
-    nav.setWorld({ solids: shared.solids, bounds: place.bounds, floor: place.floor, speed: place.speed, tapRange: place.tapRange, still: !!place.meta.still });
+    nav.setWorld({ solids: shared.solids, extra: live.extra, bounds: place.bounds, floor: place.floor, speed: place.speed, tapRange: place.tapRange, still: !!place.meta.still });   // (extra: solids that come and go with the year, a list the place keeps and refills)
     const v = place.views.cua || place.views[place.start] || Object.values(place.views)[0];
     lens(); nav.setPose(...v.pose);
     sceneI.add(mark); mark.material.opacity = 0; mark.visible = false; outDots.visible = false; closeCard(); if (stickEl) stickEl.style.display = 'none';
@@ -292,13 +295,25 @@ export function setupFoot(o) {
     return new Promise(done => o.fade(() => { swapping = false; go(); done(true); }));
   }
 
+  /* A door he may simply walk through, its dot untouched: `gate` — the strip of floor before it, [x0, z0, x1, z1, the heading it
+     is faced at, the height of that floor] — the interior's own out of doors (atlas: inside[].gate), the place's behind it
+     (place.gate). He is through once he has kept on towards it for a moment, facing it: standing at a door is not leaving by it. */
+  let pushed = 0;
+  function through(dt) {
+    if (swapping) return;
+    const at = g => g && nav.pos.x >= g[0] && nav.pos.x <= g[2] && nav.pos.z >= g[1] && nav.pos.z <= g[3] && Math.abs((((nav.heading - g[4]) % 360) + 540) % 360 - 180) < 55 && Math.abs(nav.feet - (g[5] || 0)) < 0.6;
+    const it = mode === 'inside' ? (at(here.place.gate) ? here.it : null) : interiors.find(i => i.gate && open(i) && at(i.gate));
+    pushed = it && nav.busy && nav.walking ? pushed + dt : 0;
+    if (pushed > 0.2) { pushed = 0; if (mode === 'inside') leave(); else enter(it.id); }
+  }
+
   /* ── every frame ── */
   const tmp = new THREE.Vector3();
   function pulseDots(list, clock, seen) {
     const pulse = 0.085 + Math.sin(clock * 2.4) * 0.008;
     for (const d of list) {
-      const dist = d.v.distanceTo(cam.position), far = d.door ? DOOR_SEEN : seen;
-      d.s.visible = dist < far && (!d.door || open(d.door));
+      const on = follow(d), dist = d.v.distanceTo(cam.position), far = d.door ? DOOR_SEEN : seen;
+      d.s.visible = on && dist < far && (!d.door || open(d.door));
       // a dot is as big as a place's; a door's is twice that, and from across a lot it keeps the size it has on the screen at five paces
       d.s.scale.setScalar(pulse * (d.door ? 2.2 * Math.max(1, Math.min(9, dist / 4.75)) : Math.min(1.5, 0.55 + dist * 0.2)));
     }
@@ -308,6 +323,7 @@ export function setupFoot(o) {
     const bx = nav.pos.x, bz = nav.pos.z;
     if (mode === 'foot' && out.walk && o.others) { const near = o.others(nav.pos.x, nav.pos.z); if (near.length || out.met) nav.setExtra([...carSolids(), ...near.flatMap(boxes)]); out.met = near.length; }   // (A3: a moving car is as solid as one that stands)
     nav.update(dt); cam.updateMatrixWorld();
+    through(dt); if (!mode) return;
     if (Math.hypot(nav.pos.x - bx, nav.pos.z - bz) > 1e-4) { lastMove = performance.now(); if (cardId) closeCard(); }   // a card is read standing: it closes when he walks on
     if (mark.material.opacity > 0) { mark.material.opacity = Math.max(0, mark.material.opacity - dt * 1.3); mark.visible = mark.material.opacity > 0; }
     if (mode === 'inside') {
@@ -340,6 +356,8 @@ export function setupFoot(o) {
     doorsNear(x, z, r = DOOR_REACH) { return interiors.filter(it => open(it) && Math.hypot(it.door[0] - x, it.door[2] - z) < r); },
     /** the inside he is in (its interior entry), or null */
     get it() { return here ? here.it : null; },
+    /** the place he is in is still fetching what it shows (live.waiting): the page's black waits for it */
+    get waiting() { return !!(here && here.live.waiting); },
     /** the day changed while he is inside: the place takes its year (within its own years), or is built anew when that day is in another phase of it */
     setWhen(day) {
       if (!here || !here.place.meta.years) return; const M = here.place.meta, Y = M.years;
@@ -354,7 +372,7 @@ export function setupFoot(o) {
     /** (run 10, for the checks) a site's floor and solids, by its id */
     walkSite: id => { const s = sites.find(q => q.id === id); return s && s.walk ? { floor: s.walk.floor || null, solids: s.shared ? s.shared.solids : [] } : null; },
     doors: () => interiors.map(it => ({ id: it.id, name: it.name || it.place.meta.title, door: it.door, out: it.out || null, open: open(it), from: it.from || null, to: it.to || null, of: it.of || null, hours: Object.keys(it.place.light.hours), cua: (it.place.views.cua || it.place.views[it.place.start] || Object.values(it.place.views)[0]).pose, exit: !!(it.place.views.cua) })),
-    inside: () => (here ? { id: here.it.id, title: here.place.meta.title, hour: here.hour, year: here.year, phase: here.phase ? here.phase.id : null, builtMs: here.builtMs, pose: nav.getPose(), dots: here.dots.map(d => ({ id: d.id, pos: d.pos, r: d.r })), solids: here.shared.solids.length, bounds: here.place.bounds || null, floor: !!here.place.floor, speed: here.place.speed || null, views: Object.entries(here.place.views).map(([k, v]) => [k, v.pose]),
+    inside: () => (here ? { id: here.it.id, title: here.place.meta.title, hour: here.hour, year: here.year, phase: here.phase ? here.phase.id : null, builtMs: here.builtMs, pose: nav.getPose(), dots: here.dots.filter(follow).map(d => ({ id: d.id, pos: d.pos, r: d.r })), solids: here.shared.solids.length, bounds: here.place.bounds || null, floor: !!here.place.floor, speed: here.place.speed || null, views: Object.entries(here.place.views).map(([k, v]) => [k, v.pose]),
       meshes: (() => { let n = 0; here.sceneI.traverse(x => { if (x.isMesh) n++; }); return n; })() } : null),
     solids: () => (mode === 'inside' ? here.shared.solids : out && out.zone ? [...sitesOf(zid).flatMap(ownSolids), ...carSolids()] : [...((out && out.site && out.site.shared && out.site.shared.solids) || []), ...carSolids()]),
     /** (run 10) the scooter: may he get on it here (out in the walk zone, a scooter of his on the date) — { on, max } — or null */

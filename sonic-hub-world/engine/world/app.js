@@ -178,11 +178,14 @@ async function start(world) {
      black that lasts says it is on its way (page.html: #fade.on span). Where nothing of the world streams it lifts by the
      clock: with the page's frames stopped (the tools), inside a place, on foot with the panel open. */
   const LIFT_MIN = 420, LIFT_MAX = 6000, LIFT_NEAR = 150;
+  /** is he in the dark about something: a site near him, or the place behind the door, may say it is still fetching its shapes and its light (live.waiting) */
+  const waitedFor = () => (walker.mode === 'inside' ? !!walker.waiting : sites.some(s => s.live.waiting && Math.hypot(eyeWorld.x - s.at[0], eyeWorld.z - s.at[1]) < s.reach));
   let lifting = null;                                                            // { t: when the scene was set behind the black, min, then } while it waits to lift
   function liftFade(inFrame) {                                                    // (inFrame: called by a frame that has just stepped — only then is the eye where he now is)
     if (!lifting) return;
     const t = performance.now() - lifting.t;
     if (t < lifting.min) return;
+    if (waitedFor() && t < LIFT_MAX && !paused && !document.hidden) return;        // (what stands there is still being fetched: a site's or an inside's `waiting`)
     const still = paused || document.hidden || walker.mode === 'inside' || (panel.state.open && walker.mode);
     if (still || t >= LIFT_MAX || (inFrame === true && tiles.settledWithin(eyeWorld.x, eyeWorld.z, LIFT_NEAR) && (!zones || walker.mode !== 'foot' || zones.ready(eyeWorld.x, eyeWorld.z)))) { const then = lifting.then; lifting = null; $('fade').classList.remove('on'); if (then) then(); }
   }
@@ -269,6 +272,7 @@ async function start(world) {
   function setWhen(d, quiet) {
     d = firstDay(d); if (d === when && !quiet) { panel.refresh(); return; }
     const hadCar = myCar.visible; when = d; document.documentElement.dataset.era = eraOf(year()).key; title();
+    for (const s of sites) if (s.live.setYear) s.live.setYear(year());             // (a site may show another year's face: a tower not yet built)
     if (walker.mode === 'inside') {                                              // an inside whose door is not there then lets him out
       const it = walker.it; if (it && !insideOpen(it, when)) walker.leave(); else walker.setWhen(when);
     } else if (!carNow()) {                                                       // no car his then: on foot where he is
@@ -463,6 +467,7 @@ async function start(world) {
 
   /* ── the first picture: the place the address names (?to=), else the region's start for the moment's year ── */
   document.documentElement.dataset.era = eraOf(year()).key; title();
+  for (const s of sites) if (s.live.setYear) s.live.setYear(year());
   resize(); setHour(hourId.v); setView('cabin'); if (startRoute) await takeRoute(startRoute, false);
   {
     const to = placeOf(Q.get('to')), startFrom = startRoute ? placeOf(routes.get(startRoute).fromPlace) : null, deep = to && to.region === REG.id && standable(to);
@@ -541,7 +546,7 @@ async function start(world) {
     const raw = Math.max(0, (now - last) / 1000), dt = Math.min(0.05, raw); last = now;   // (a frame's own clock may read earlier than the moment the building ended)
     step(dt); draw();
     if (lifting) liftFade(true);
-    if (!readyAt && tiles.settled(eyeWorld.x, eyeWorld.z, 1)) { readyAt = now; const b = $('go'); b.disabled = false; b.textContent = walker.mode ? 'Bắt đầu' : 'Lên xe'; $('load').hidden = true; if (document.documentElement.classList.contains('deep')) document.documentElement.classList.remove('intro'); hud(true); window.__world.ready = true; document.documentElement.classList.add('ready'); }
+    if (!readyAt && tiles.settled(eyeWorld.x, eyeWorld.z, 1) && !waitedFor()) { readyAt = now; const b = $('go'); b.disabled = false; b.textContent = walker.mode ? 'Bắt đầu' : 'Lên xe'; $('load').hidden = true; if (document.documentElement.classList.contains('deep')) document.documentElement.classList.remove('intro'); hud(true); window.__world.ready = true; document.documentElement.classList.add('ready'); }
     if (!idle) { frames++; if (raw > 0.034) slow++; }
     if (frames >= 90) { if (slow > 55 && dpr > 1) { dpr = Math.max(1, dpr - 0.25); resize(); } frames = slow = 0; }
   }

@@ -18,7 +18,8 @@ sonic-hub-world/
     sound.js
     room.js  dates.js    a room of his shown by date: the kinds of his things, lamps, blinds, keys (anza-20606, gardena-2112) · which rows a date has
   places/
-    van-bao-507/         flat 507, Vạn Bảo, 2005–2012 (the first place)
+    van-bao-507/         flat 507, the family home at 32 Vạn Bảo, 2005–2013 (the first place; also entered from the world of the estate)
+    ha-noi/              the housing estate at 32 Vạn Bảo as a world walked on foot: gallery, stair, yard, lane, street, as of June 2013
     esa-el-segundo-2015/ his studio at Extended Stay America, El Segundo, onsite 8–9/2015, and the streets around it
     anza-20606/          his flat, number 19 at 20606 Anza Ave, Torrance, 2019–2022 (also entered from the South Bay world)
     gardena-2112/        his room at 2112 W 157th St, Gardena, 30/3–29/12/2022: that room only (also entered from the South Bay world)
@@ -55,7 +56,7 @@ time, a door or a way of going is written there once and nowhere else (a site's 
 equal to it by the checks). The code knows kinds of things, never his particulars.
 
 - **Region** (`vùng`): one stretch of outdoors streamed tile by tile — a world (South Bay). Its page is `/places/<page>`;
-  a region without outdoors yet has `page: null` (Hà Nội), its places are reached through their insides' own pages.
+  a region without outdoors yet has `page: null`, its places are reached through their insides' own pages.
 - **Place** (`nơi`): a named point in a region — a home, an office, a restaurant, a hotel. One entry.
 - **Inside** (`sau cửa`): a place's interior, a scene of its own (an ordinary place, README "What a place is"), built
   only when he steps through its door, and given back when he steps out.
@@ -181,7 +182,9 @@ export default {
 
 `build` puts the place into the scene with a `Builder` (engine/kit.js) and registers what is solid. While it builds
 it hands things back through `ctx`: `ctx.hot.push({ id, pos, r })` for a bright dot, `ctx.lampMat(colour, strength)`
-for a shade that glows when the hour is lit, `ctx.spots` for places where something changes with the year.
+for a shade that glows when the hour is lit, `ctx.spots` for places where something changes with the year. A dot handed
+in may be moved or put away later: write `pos` (a new list) or `off` on it. Solids that come and go with the year stand in a
+list of their own, `extra` on what `build` gives back: the place refills it, the walker reads it as it is.
 
 Coordinates: metres; x east, z south, y up. A heading is in degrees clockwise from north.
 
@@ -198,8 +201,8 @@ stretch are there on their own days: 15 and 12 states in all. Behind a door of t
 rising functions from the drawing's grid to the measured place — and puts everything laid down through it: furniture
 built inside a frame (`push`) moves whole with the frame's origin, walls are mapped point by point (`b.shell = true`),
 heights are squeezed. `b.real = true` switches it off for code already written in measured metres; `b.at(x, y, z)` and
-`b.spot(x, y, z)` give real positions to hand back through `ctx`. Flat 507 is built this way since its re-survey
-(`places/van-bao-507/plan.js` tells the story); a place drawn to measure needs none of it.
+`b.spot(x, y, z)` give real positions to hand back through `ctx`. Phở Huế Ơi is built this way (`places/pho-hue-oi/plan.js`);
+a place drawn to measure needs none of it.
 
 ### Adding a place
 
@@ -209,12 +212,12 @@ heights are squeezed. `b.real = true` switches it off for code already written i
 
 Nothing else changes: the list, `places.json` and the door on the hub's Portal pick it up from the build.
 
-### Not built yet
+### The way out
 
 A place's own page has the button *Đi đâu* too: its years, *Ra vùng* (its region's page at this place and this moment,
-when the atlas puts it in a region with outdoors) and *Nơi chốn* (the list). Places stand alone: each is one page. Streets that join them (walking out of the gallery of 507 and down the lane)
-will need places to share one ground and the engine to load a neighbour while you walk — `outside.js` of
-`van-bao-507` is the first sketch of that neighbourhood, seen only from the windows.
+when the atlas puts it in a region with outdoors) and *Nơi chốn* (the list). A place may also have a door that leads on:
+`gate: [x0, z0, x1, z1, heading, height]`, the strip of floor before it, and `onward({ year, hour })`, the address of the page
+behind it. Walked at for a moment, faced, it opens (`engine/app.js`; van-bao-507 → the gallery in `ha-noi`).
 
 ## Worlds
 
@@ -725,7 +728,8 @@ keeps out of that curve (`toneMapped: false`) come out a shade softer. The outli
 depth: no second drawing of the place, a few passes over the screen. The surroundings an hour paints for
 reflections (`light.js`) light a stand-in the way they light a matt surface, which keeps a look about as bright as
 the plain picture without a setting per place; `tools/lookcheck.mjs` holds every place to that at every hour, and
-to getting its own materials and its plain picture back; it holds the place's clock meanwhile (`__world.hold`), so that what moves by itself is not taken for the look's doing. A tap on a look's button has the card build that look's
+to getting its own materials and its plain picture back; it holds the place's clock meanwhile (`__world.hold`), so that what moves by itself is not taken for the look's doing, and looks for the
+look's outlines in the place's other rooms too when the one it opens on has few to add. A tap on a look's button has the card build that look's
 programs on the side while the page goes on, and turns when they are there.
 
 Stand-ins keep what a material does in a program of its own (`onBeforeCompile`: a plant's wind and its leaves lit through,
@@ -794,21 +798,49 @@ checked again on each visit). `sonic-hub-web` finds it at `VITE_WORLD_URL`, or b
 
 ## van-bao-507: what it rests on
 
-- Two walk-through videos of June 2013 in the hub's archive (Hydrocity → [2013.06] Van Bao Home): the flat, and the
-  gallery with the stairs. Photos of 22/9/2012, 25/5/2013 and of Tết 2009 (fish tank, the Di Lặc statue). The TV
-  reportage about onthi.com (2007-2017 → onthi.com → `onthi_vcd.mp4`), filmed in the big room on 23/4/2008.
-  `places/van-bao-507/EVIDENCE.md` goes through the plan part by part: which frame or photograph each wall, door and
-  piece of furniture rests on, how the sizes were measured, what is still a guess. Read it before moving a wall.
+- Two walk-through films of 9 June 2013 in the hub's archive (Hydrocity → [2013.06] Van Bao Home): the flat, and the gallery
+  with the stairs; photographs of the flat from 2008 to 2014. Every room was measured out of them (December 2026): the
+  camera's place in each frame first, then the walls, then the model photographed from the same places and held
+  against the frames. `places/van-bao-507/EVIDENCE.md` has the table of rooms, the north, what each part rests on and what is
+  still a guess. Read it before moving a wall.
+- **Its shapes and its light are files** (`places/van-bao-507/world/`, read by `engine/glow.js`), not code in the page: a set
+  is `flat-<set>.glow` with, for each hour, `flat-<set>-<hour>.glow` and `.webp`. To move a thing: change the maker
+  (`data/make/`), bake, ship. `solids.js` comes with the shapes. The numbers in these files are packed (`steps` in the head:
+  each written as its step from the one before, the bytes of a kind together, then gzip), which halves them.
+- **The eye** opens and balances its white room by room, hour by hour: `eye` and `white` in the head of `flat-<set>-<hour>.glow`;
+  `place.js` eases toward them (`WHITE` in `engine/glow.js`: what all light read there is multiplied by; the estate sets its own).
+- What was set after the light was made, by laying the page beside the film (paints, the blind, the towers in the west, the
+  board over the gallery's end) is in `data/make/refit.py`: `ship.py` and `ship_hn.py` pass every file through it.
+- **It changes with the year**: four sets of what stands about in it (2008, 2009, 2012, 2013: each drawn after the pictures of
+  its time); `era.js` says which one a year is shown in (`SET`) and what is laid over it (`OVER`: the machine of 2005). Dots and
+  solids follow the set (`plan.js`: `DOTS_OF`, `solids.js`). Only the set in view is fetched, once the slider rests.
+- What is seen from its windows, its balconies and its gate is the estate (`places/ha-noi/round.js`, sets `fifth` and `far`).
 - The desk of Sonic Hub (`/api/desk/at`, read for 15 June of each year): PC Win XP until 9/2008, Fujitsu FMV
   10/2005–9/2008, HP Pavilion from 9/2008 (Vista in 2009, Windows 7 from 2010), Nokia Series 40 from 2006, and the
-  wallpapers. One picture in it is real: his own bus-27 photograph, the wallpaper of 2011–2012 (`photos.js`).
+  wallpapers. One picture on the screens is real: his own bus-27 photograph, the wallpaper of 2011–2012 (`photos.js`).
 
-Guesses (the page lists them too, under "Chỗ nào là đoán"): the sizes of the two bedrooms (the living room, kitchen, wet rooms
-and the ceiling height were measured off the pictures in the review of November 2026, to about ±0.3 m, and the south
-side was set right by the owner);
-the 2012–2013 arrangement used for all of 2005–2012 (before 2009 the archive has only the reportage of April 2008, in the big room); the old XP tower on the parents' desk in 2006–2008; the year the flat
-TV replaced the tube set (2010); which room and which side was whose; the compass direction (set from the evening sun
-on the TV wall); the neighbours' houses.
+## ha-noi: what it rests on
+
+The housing estate at 32 Vạn Bảo as it stood in June 2013: a world on foot (`engine: 'world'`, no routes, an empty list of
+tiles), in **flat 507's own axes**, so that the flat is its inside without a change of numbers. EVIDENCE.md of `van-bao-507`
+covers it too.
+
+- **Five sets** (`round.js`), fetched only where they are seen: `fifth` (the fifth floor's gallery, hall and upper flight) and
+  `far` (the block's outside, the yard, the neighbours, the skyline) first, then `home` (507's balconies from outside),
+  `lower` (floors 4 to 1) and last `xe`. The flat's page does without `home` and `lower`. In the world the flat borrows what
+  is there (`around()`).
+- **What goes by**: `xe` holds motorbikes with their riders and a bicycle, each a part of kind `ride` with its pace and its lane;
+  `drive()` sends them along the street, round whoever stands in it; by night their lamps are lit.
+- **Walking** (`walk.js`): rectangles and outlines for the ground, `floor(x, z, y)` over the storeys and the flights; what the
+  walker cannot pass is `solids.js` (written with the shapes) and the yard's own list.
+- **The door**: `inside[].gate` in the atlas is the strip before 507's gate; walked at, or its dot touched, the page fades and
+  he stands inside; the flat's files are fetched ahead once he is on that stretch of gallery. While a site or an inside says
+  `live.waiting`, the engine keeps the black down.
+- **The eye**: how open a camera is, for each part of the way and each wind, comes with the light (`eye`, `box` in
+  `fifth-<hour>.glow`); `place.js` eases toward it. The sky is drawn in the same scale (`sky.gain`, `sky.js`); where the eye is
+  wide open, `scene.userData.openSky(k)` (`engine/light.js`) lets only that much of the sky's own light through, so that it
+  does not burn out behind a dark gallery.
+- Its years are those of the flat; out of doors only the Lotte tower changes with them, the rest stays as of 2013.
 
 ## anza-20606: what it rests on
 

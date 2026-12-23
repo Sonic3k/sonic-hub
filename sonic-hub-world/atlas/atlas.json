@@ -2,7 +2,7 @@
   "note": "The atlas: every region, place, inside, way of going and route of the 3D world, with from when to when each is there. One source for a name, a time, a door: the build (the list page, places.json), the world page (the panel Đi đâu) and the places' own pages read it. A date is YYYY, YYYY-MM or YYYY-MM-DD, the region's own day; a time {from, to} holds on a date that is not before from's first day and not after to's last day. Every question (is this place there, is this door there, is this way his) is asked of the session's DATE, not its year. A region's years are derived from its places' times; its `start` is the date it opens on. `ways` are how he went: each has a kind (foot, car; later motorbike, bus, ride…), its words, a model where it has a body, and the times and regions it was his (no times: always his, as on foot). Coordinates are world metres of the region (x east, z south); a heading is degrees clockwise from north. Field by field, and what to edit to change what: README, section Atlas. Whatever is guessed says so in `guess`, in Vietnamese.",
   "regions": [
     { "id": "south-bay", "name": "South Bay, California", "short": "South Bay", "page": "south-bay", "start": "2019-04" },
-    { "id": "ha-noi", "name": "Hà Nội", "short": "Hà Nội", "page": null, "start": "2007" },
+    { "id": "ha-noi", "name": "Hà Nội", "short": "Hà Nội", "page": "ha-noi", "start": "2013-06-09" },
     { "id": "cebu", "name": "Cebu, Philippines", "short": "Cebu", "page": "cebu", "start": "2021-03-05" }
   ],
   "ways": [
@@ -156,11 +156,29 @@
       ]
     },
     {
-      "id": "van-bao-507", "region": "ha-noi", "name": "Nhà Vạn Bảo · căn 507", "short": "Nhà Vạn Bảo", "address": "Khu tập thể Vạn Bảo, Hà Nội",
-      "kind": "nhà", "level": 3, "site": null,
-      "times": [ { "from": "2005", "to": "2012", "what": "nhà, căn 507 tầng 5" } ],
-      "spots": [],
-      "inside": [ { "scene": "van-bao-507", "name": "Căn 507", "from": "2005", "to": "2012", "door": null, "out": null } ]
+      "id": "van-bao-507", "region": "ha-noi", "name": "Nhà Vạn Bảo · căn 507", "short": "Nhà Vạn Bảo", "address": "Khu tập thể 32 Vạn Bảo, Ba Đình, Hà Nội",
+      "kind": "nhà", "level": 3, "site": "van-bao",
+      "times": [ { "from": "2005", "to": "2013", "what": "nhà, căn 507 tầng 5", "guess": "2005 là sau đợt sửa nhà, 2013 là năm của hai đoạn phim: quãng dựng được theo ảnh, không phải quãng ở" } ],
+      "spots": [
+        { "id": "hanh-lang", "name": "hành lang tầng 5", "foot": [0.72, -6.6, 176], "car": null,
+          "src": "places/ha-noi/walk.js: on the fifth floor's gallery, 6 m north of 507's gate, looking at it" },
+        { "id": "cua-507", "name": "trước cửa 507", "foot": [0.7, -1.5, 356], "car": null,
+          "src": "places/ha-noi/walk.js: 1.25 m north of 507's gate, his back to it, as he comes out" },
+        { "id": "san", "name": "sân sau", "foot": [-6.6, -3.6, 58], "car": null,
+          "src": "places/ha-noi/walk.js: the yard west of the block, looking at the stair and the galleries" },
+        { "id": "dau-ngo", "name": "đầu ngõ 32", "foot": [25.7, 10.4, 284], "car": null,
+          "src": "places/ha-noi/walk.js: across Vạn Bảo from the mouth of lane 32, its two posts and the block behind the trees" },
+        { "id": "pho", "name": "phố Vạn Bảo", "foot": [25.2, 17.6, 322], "car": null,
+          "src": "places/ha-noi/walk.js: on the street by number 49, looking up at the block's front" },
+        { "id": "ngo-49", "name": "đầu ngõ 49", "foot": [25.2, 19.6, 104], "car": null,
+          "src": "places/ha-noi/walk.js: on the street before the gate of lane 49" },
+        { "id": "ca-phe", "name": "quán cà phê số 32", "foot": [23.4, -14.6, 292], "car": null,
+          "src": "places/ha-noi/walk.js: on the street before the shops at the north wing's foot" }
+      ],
+      "inside": [
+        { "scene": "van-bao-507", "name": "Căn 507", "from": "2005", "to": "2013", "door": [0.65, 1.2, -0.27], "gate": [0.16, -0.72, 1.14, -0.3, 180, 0], "out": [0.7, -1.5, 356],
+          "src": "places/van-bao-507/plan.js: the gate at the south end of the fifth floor's gallery; out: 1.25 m north of it" }
+      ]
     },
     {
       "id": "avida-towers-cebu", "region": "cebu", "name": "Avida Towers Cebu · tháp 2", "short": "Avida Towers Cebu", "address": "I. Villa St, Cebu IT Park, Cebu City",

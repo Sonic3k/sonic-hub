@@ -54,6 +54,7 @@ async function buildPlace(id, tpls) {
   const meta = (await import(pathToFileURL(at('places', id, 'meta.js')).href)).default;
   if (meta.id !== id) throw new Error(`places/${id}/meta.js says its id is "${meta.id}"`);
   const world = meta.engine === 'world', tpl = world ? tpls.world : tpls.place;
+  const roads = at('places', id, 'world', 'routes.json'), onFoot = world && fs.existsSync(roads) && !JSON.parse(fs.readFileSync(roads, 'utf8')).length;
   if (fs.existsSync(at('places', id, 'world'))) fs.cpSync(at('places', id, 'world'), at('dist', 'world', id), { recursive: true });
   const r = await build({
     stdin: { contents: `import place from './places/${id}/place.js';\nimport { run } from './engine/${world ? 'world/' : ''}app.js';\nrun(place);\n`, resolveDir: root, loader: 'js' },
@@ -76,6 +77,8 @@ async function buildPlace(id, tpls) {
     keys: meta.still ? 'Kéo để nhìn quanh, hoặc dùng phím mũi tên.' : 'Kéo để nhìn quanh, chạm sàn để đi tới, hoặc dùng phím mũi tên.',
     hint: meta.still ? 'Kéo để nhìn quanh · chạm chấm sáng để xem' : 'Kéo để nhìn quanh · chạm sàn để đi tới · ngón trái đẩy để đi · chạm chấm sáng để xem',
     walk: meta.still ? 'Đóng' : 'Tự đi',
+    // (a world with no route is walked only: how one walks is said there, not how a phone is held at the wheel)
+    how_on: onFoot ? ' class="on"' : '', how: onFoot ? 'Kéo để nhìn quanh · chạm chỗ muốn tới để đi · ngón trái đẩy để đi · chạm chấm sáng để xem' : 'Xoay ngang điện thoại thì nhìn đường rộng hơn; để dọc thì thấy cả vô-lăng lẫn màn hình.',
   }).replace('/*__BUNDLE__*/', () => js);
   fs.writeFileSync(at('dist', 'places', `${id}.html`), html);
   console.log(`dist/places/${id}.html`, (html.length / 1024).toFixed(1) + ' KB');
