@@ -905,7 +905,7 @@ for (const [name, vp] of [['upright', { width: 390, height: 743 }], ['on its sid
   }
   /* (A2e) the line above the picture says where he IS: the site whose own area his feet are in; between sites the place he chose, as before */
   { const [a, , f] = walked, last = r => r.said[r.said.length - 1][0], first = r => r.said[0][0];
-    ok('El Segundo, the line above the picture: it leaves the hotel with the hotel\'s name, and says where he is when he is there — the strip of Nash before the DirecTV building, the FPT office', first(a) === 'Extended Stay America' && last(a) === 'N Nash St' && first(f) === 'Extended Stay America' && last(f) === 'FPT USA', [a, f].map(r => r.said.map(q => `"${q[0]}" from (${q[1]}, ${q[2]})`).join(' → ')).join(' · ')); }
+    ok('El Segundo, the line above the picture: it leaves the hotel with the hotel\'s name, and says where he is when he is there — before the DirecTV building and before the FPT office, each by the atlas\'s own name', first(a) === 'Extended Stay America' && last(a) === ATL.places.find(p => p.id === 'att').short && first(f) === 'Extended Stay America' && last(f) === ATL.places.find(p => p.id === 'fpt-usa').short, [a, f].map(r => r.said.map(q => `"${q[0]}" from (${q[1]}, ${q[2]})`).join(' → ')).join(' · ')); }
   /* the structure: from the mouth on Nash up its runs to his stall, on what is drawn */
   const up = await page.evaluate(async ([stall]) => {
     const W = window.__world, T = window.__t, button = document.getElementById('f-ride'), out = [];
@@ -1842,7 +1842,7 @@ if (process.env.PART === 'foot') {     // (PART=foot with ROUTES=none: the telep
   await page.context().close();
 
   /* the address: a place at a moment (README "Addresses") */
-  for (const [q, want] of [['?at=2021-08-15T04:40&to=pho-hue-oi&spot=truoc-quan', { year: 2021, here: 'pho-hue-oi', car: true, site: 'hueoi-2021' }], ['?at=2015-09-12T23:47&to=att', { year: 2015, here: 'att', car: false, site: 'walk-nash' }]]) {
+  for (const [q, want] of [['?at=2021-08-15T04:40&to=pho-hue-oi&spot=truoc-quan', { year: 2021, here: 'pho-hue-oi', car: true, site: 'hueoi-2021' }], ['?at=2015-09-12T23:47&to=att', { year: 2015, here: 'att', car: false, site: 'walk-imperial' }]]) {
     const { page: pg, logs: lg } = await open({ width: 390, height: 844 }, true, { query: q });
     const r = await pg.evaluate(() => { const W = window.__world, f = W.foot(); return { year: W.year(), here: W.atlas().here, mode: W.mode(), site: f && f.site, car: W.myCar().visible, intro: document.documentElement.classList.contains('intro') && getComputedStyle(document.getElementById('intro')).display !== 'none', at: location.search, era: document.documentElement.dataset.era, title: document.querySelector('#name h1').textContent }; });
     ok(`atlas · the address ${q}: he stands there at that moment`, r.year === want.year && r.here === want.here && r.mode === 'foot' && r.site === want.site && r.car === want.car && !r.intro && /[?&]at=/.test(r.at) && r.title.includes(String(want.year)),

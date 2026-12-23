@@ -45,11 +45,11 @@
       "spots": [
         { "id": "nha-de-xe", "name": "nhà để xe, tầng 3", "foot": [836.91, -775.39, 351.8], "car": [836.06, -781.27, 358.9, 7.6],
           "src": "car: where the drive esa-att ends and the drives from here begin (his stall, garage.json park: level 3, bay 14, stall 1); foot: in the aisle behind it, 6 m off (as routes.json's park.eye)" },
-        { "id": "cua-toa-nha", "name": "trước toà nhà (đi bộ)", "foot": [702.15, -790.0, 90], "car": null,
-          "guess": "chỗ anh đứng trước toà nhà DirecTV năm 2015 là đoán: lề đường Nash, cạnh nhà để xe",
-          "src": "on Nash St's east walk (x 701.5…702.75 at z −790, measured on the tiles), south of the structure's portals, facing it" }
+        { "id": "cua-toa-nha", "name": "trước toà nhà (đi bộ)", "foot": [930.0, -871.6, 110], "car": null,
+          "guess": "cửa nào là đoán; anh đi theo vỉa hè Imperial hay đi qua khuôn viên cũng chưa rõ",
+          "src": "seen: street 7/2015 (SEEN-ES I1, I3): the blue-green glass tower that bore the name DIRECTV; read: the map's way 233388089, DIRECTV - LA2, 2250 E Imperial Hwy, x 950…1027, z −857…−824; on Imperial Hwy's south walk (z −873.1…−870.1 at x 930, measured on the tiles), between the campus drive at x 891 and the tower, looking at it" }
       ],
-      "sign": { "text": "DIRECTV", "from": "2015", "to": "2015", "src": "read: his own words, \"năm 2015 còn là DirecTV\", \"nay là AT&T\" (south-bay-de-bai 25/11)", "guess": "ngày thay tên trên toà nhà chưa rõ; hàng này để dành cho mục 7 (các lớp năm), chưa vẽ gì theo nó" }
+      "sign": { "text": "DIRECTV", "from": "2015", "to": "2015", "src": "read: his own words, \"năm 2015 còn là DirecTV\", \"nay là AT&T\" (south-bay-de-bai 25/11); seen: 7/2015 from the I-105 (SEEN-ES I1): white letters DIRECTV along the top of the north face", "guess": "ngày thay tên trên toà nhà chưa rõ (10/2019 không còn thấy chữ ở khung hình ấy); hàng này để dành cho mục 7 (các lớp năm), chưa vẽ gì theo nó" }
     },
     {
       "id": "fpt-usa", "region": "south-bay", "name": "Văn phòng FPT USA", "short": "FPT USA", "address": "801 Parkview Dr N, El Segundo",
@@ -57,8 +57,8 @@
       "guess": "chỗ này là đoán, anh chưa xác nhận. read: danh sách văn phòng của FPT ghi văn phòng California ở 801 Parkview Drive North, Suite 100, El Segundo; read: tin của FPT ngày 13/11/2014 — văn phòng Los Angeles 500 m² mở ngày 11/11/2014 cho các dự án DirecTV; read: cụm ảnh của anh ngày 29/12/2022 ở Nash St & Maple Ave (33.92740 N, 118.38680 W; ghi trong south-bay-de-bai), cách chỗ đứng trước toà này khoảng 137 m, cách tường gần nhất 109 m — cùng ngày anh chụp khu AT&T; hợp với chỗ này nhưng không chứng minh được. Văn phòng năm 2015 có đúng là chỗ này không thì chưa biết",
       "times": [{ "from": "2015-08", "to": "2015-09", "what": "văn phòng FPT USA — đi bộ từ khách sạn", "guess": "những ngày nào anh tới đây chưa rõ; lấy đợt onsite 2015" }],
       "spots": [
-        { "id": "truoc-cua", "name": "trước toà nhà", "foot": [892.2, -475.0, 270], "car": null,
-          "guess": "cửa nào của toà nhà là đoán: số 801 lấy nửa phía nam của toà 801–807, đứng trên vỉa hè Parkview nhìn vào",
+        { "id": "truoc-cua", "name": "trước toà nhà", "foot": [892.2, -475.0, 200], "car": null,
+          "guess": "cửa nào của toà nhà là đoán: số 801 lấy nửa phía nam của toà 801–807, đứng trên vỉa hè Parkview, nhìn dọc vỉa hè về góc Maple (hướng nhìn cũng là đoán; góc ấy: SEEN-ES P7, 1/2015)",
           "src": "on the west walk of Parkview Drive North (x 891.3…893.1 on the tiles) before the map's building 801,807 (way 424945921)" }
       ]
     },
