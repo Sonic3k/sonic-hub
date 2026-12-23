@@ -136,7 +136,7 @@ export function makeTraffic(o = {}) {
   /** how long a car has been at the line it is at (it may creep there: that is still waiting) */
   const waited = c => (c.came ? time - c.came : 0);
   /** whose turn it is at a crossing: of those who have waited too long at a line that is open to them, with room beyond, the one that has waited longest */
-  const turns = new Map(), LONG = [0, 50, 25, 25];
+  const turns = new Map(), LONG = [0, 32, 18, 18];
   function whoseTurn() {
     turns.clear(); for (const c of cars) { const g = c.gate; if (!g || !c.came || !g.w.J || c.k !== g.k || waited(c) < LONG[g.w.kind || 3] || (g.w.kind === 1 && signalState(g.w.sig, g.w.group, time) !== 2)) continue; const f = g.nx.to.cars[0]; if (f && f.v < 3 && f.s - f.half < 2 * c.half + 2.5) continue; const o = turns.get(g.w.J); if (!o || c.came < o.came || (c.came === o.came && c.id < o.id)) turns.set(g.w.J, c); }
   }
@@ -324,6 +324,7 @@ export function makeTraffic(o = {}) {
       }
       if (c.gate) {
         const { w, nx, to } = c.gate; if (to < 3 && !c.came) c.came = time; if (w.kind >= 2 && to < 1.6 && c.v < 0.35) { if (!c.since) c.since = time; if (time - c.since > 1.1) c.halted = true; }
+        if (waited(c) > 20 && c.k === c.gate.k && to > -0.5 && c.v < 0.3 && /^f/.test(c.no || '')) { const o = joins(w).find(j => j !== nx && j.to.next.length && (w.kind !== 1 || Math.abs(j.turn - nx.turn) < 2) && !(j.to.cars[0] && j.to.cars[0].s - j.to.cars[0].half < 2 * c.half + 4) && !j.held.size); if (o) { c.way.length = c.k + 1; c.way.push(o); onward(c, c.look); c.no = ''; continue; } }   // (the road it means to go into is full, another it may take is not: it takes that)
         const ok = to < Math.max(45, c.v * 5) ? mayGo(c, w, nx, Math.max(0, to)) : w.kind === 0;
         if (ok && to - LINE < c.v * c.v / (2 * 2.6) + c.v * 0.2 + 0.6) { c.go = nx; hold(nx, c); }
         if (!ok) { const g = to - LINE + GAP; { const e = g < GAP && c.v < 0.3 ? -1 : PULL * (1 - (c.v / Math.max(0.5, w.v)) ** 4) + idm(c.v, Math.max(0.1, g), 0); if (e < a) { a = e; c.why = 'line'; } } }
