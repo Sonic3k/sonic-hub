@@ -151,7 +151,7 @@
         { "from": "2022-05-30", "to": "2022-12-29", "say": "30/5–29/12/2022", "what": "nhà" }
       ],
       "inside": [
-        { "scene": "gardena-2112", "name": "Phòng của anh", "from": "2022-03-30", "to": "2022-12-29", "door": [7270.62, 1.5, 3880.44], "out": [7270.62, 3879.04, 0],
+        { "scene": "gardena-2112", "name": "Phòng của anh", "from": "2022-03-30", "to": "2022-12-29", "door": [7270.62, 1.5, 3882.54], "out": [7270.62, 3881.14, 0],
           "guess": "mặt nhà và sân trước dựng theo ảnh phố 1/2022; cửa phòng nằm đâu thì không thấy từ phố: điểm sáng vẫn đặt ở mép vỉa hè phía nhà, cạnh chỗ đậu xe; phòng thì dựng từ ảnh" }
       ]
     },

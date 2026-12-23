@@ -44,9 +44,9 @@ THING_KIND = {'parking sign': 0, 'speed limit': 1, 'hydrant': 2, 'cabinet': 3, '
 THING_R = {'parking sign': 0.05, 'speed limit': 0.05, 'hydrant': 0.2, 'cabinet': 0.5, 'mailbox': 0.3, 'name board': 0.2, 'pedestal': 0.2, 'pole sign': 0.15, 'street light': 0.15, 'pier': 0.25, 'monument': 0.3, 'kerb inlet': 0.0, 'chimney': 0.0, 'screen': 0.0, 'wall text': 0.0, 'disc': 0.0, 'cover': 0.0, 'bollard': 0.1, 'name post': 0.05, 'warning sign': 0.05, 'arbor': 0.4, 'dormer': 0.0}   # (… the room each needs: the clearance tests' radius, m)
 THING_COL = [None, 'grey-green', 'pale', 'white', 'blue', 'cream', 'dark', 'grey', 'sea green', 'tan brick', 'tan block', 'brick red', 'brown tan', 'tan stone', 'tan stucco', 'grey siding', 'dark brown wood', 'yellow', 'street green']   # (… and its colour: tilework.js SKCOL, the same order; shades GUESSED from the words)
 CLOSE_KIND = {'block wall': 0, 'chain link': 1, 'steel pickets': 2, 'board fence': 3, 'hedge': 4, 'ivy wall': 5, 'white pickets': 6, 'stucco wall': 7, 'split-face wall': 8, 'breeze block': 9, 'cable rail': 10, 'screened chain link': 11}   # (run 4, sides) what a `closes` row may be (the tiles' `bl` kinds: tilework.js)
-CLOSE_COL = [None, 'tan stucco', 'pinkish tan', 'black', 'white', 'light tan wood', 'dark brown wood', 'cream', 'brick red', 'tan block', 'pale teal', 'red-tipped', 'dark green', 'pinkish tan stucco', 'slate blue']   # (… and its colour: tilework.js CLOSE_COL, the same order; shades GUESSED from the words)
+CLOSE_COL = [None, 'tan stucco', 'pinkish tan', 'black', 'white', 'light tan wood', 'dark brown wood', 'cream', 'brick red', 'tan block', 'pale teal', 'red-tipped', 'dark green', 'pinkish tan stucco', 'slate blue', 'grey']   # (… and its colour: tilework.js CLOSE_COL, the same order; shades GUESSED from the words)
 PART_BIT = {'carports': 64, 'stair': 128, 'canopy': 256, 'ramp': 512}
-MAKE_BIT = {'garages': 1, 'board band': 2, 'two bands': 4, 'battens': 8, 'stone panels': 16, 'brick arches': 32, 'canopies': 64, 'portico': 128, 'eave': 256, 'ridge across': 512, 'deck rail': 1024, 'stairs': 2048, 'ramp at': 4096, 'metal panels': 8192, 'tall mansard': 16384, 'wood panel': 32768, 'recessed balconies': 65536, 'craftsman porch': 131072, 'tile skirt': 262144, 'glass wall': 524288, 'siding': 1048576, 'solar': 2097152, 'three-colour panels': 4194304}
+MAKE_BIT = {'garages': 1, 'board band': 2, 'two bands': 4, 'battens': 8, 'stone panels': 16, 'brick arches': 32, 'canopies': 64, 'portico': 128, 'eave': 256, 'ridge across': 512, 'deck rail': 1024, 'stairs': 2048, 'ramp at': 4096, 'metal panels': 8192, 'tall mansard': 16384, 'wood panel': 32768, 'recessed balconies': 65536, 'craftsman porch': 131072, 'tile skirt': 262144, 'glass wall': 524288, 'siding': 1048576, 'solar': 2097152, 'three-colour panels': 4194304, 'parapet band': 8388608, 'flat wall': 16777216, 'window row': 33554432}
 LOT_GROUND = {'lawn': 1, 'bed': 3, 'paving': 2, 'asphalt': 0, 'gravel': 7, 'salmon paving': 8, 'white rock': 9}   # (run 9: a lot's ground SEEN — the tiles' `a` kinds: 0 asphalt 1 green 2 concrete 3 bare 7 pale gravel 8 salmon paving 9 white rock)
 PITCHED = ('hipped', 'gabled', 'skillion', 'pyramidal')                # (run 5: a row's pitched roof gets its eave — the conductor 18:08: "with an eave overhang of about 0.5 m")
 EAVE_M = 0.5   # (run 4, sides) a front's MAKE a building's row may name — one builder each in tilework.js, reused by every row that names it (bx[17]; its numbers bx[18–23])   # (round 9, sides) a building's front parts a row may name (tile bx flags; tilework.js draws them)                 # (round 9, sides) 0: the rows added in round 9 left out
@@ -524,9 +524,9 @@ class Frontage:
             for bx in t['bx']: bx.pop()                                          # (the row's index: the bake's own)
         self.pylons(tiles, G, incor, A)
         self.things(tiles, G, incor, A, counts)
-        self.backs(tiles, G, incor, A)
         self.lot_fronts(tiles, G, incor, A)
-        self.closes(tiles, G, incor, A)
+        self.closed = []; self.closes(tiles, G, incor, A)
+        self.backs(tiles, G, incor, A)                                             # (B2: after the closes — where a row says what was SEEN closing a front, the stretch's guessed line gives way)
         self.building_parts(tiles, A)
         self.lawn_audit(tiles, G, A)
         A['buildings · map'] = sum(kinds_m.values()); A['buildings · corridor'] = sum(kinds_c.values())
@@ -1017,6 +1017,7 @@ class Frontage:
             k = CLOSE_KIND[q['kind']] + 32 * CLOSE_COL.index(q.get('colour')) + 1024 * int(round(q.get('base', 0.0) * 10))
             run, last = [], None
             def lay():
+                if len(run) >= 2: self.closed.append(SLine(run))
                 if len(run) >= 2: self.lay_line(tiles, list(run), k, close_h(q), G, incor, A, 'closes'); A['closes: m laid · map'] += round(math.hypot(run[-1][0] - run[0][0], run[-1][1] - run[0][1]), 1)
                 if len(run) >= 2: self.piers(tiles, list(run), q, A, G)
                 run.clear()
@@ -1033,7 +1034,7 @@ class Frontage:
         that turn their backs to it (their nearest street is another) — a wall, a fence or a hedge as seen there, GUESSED;
         not where the map has a barrier within 4 m"""
         W = self.W; KB = {'block wall': 0, 'ivy wall': 5, 'picket fence': 2, 'hedge': 4}
-        mapped = [SLine(W.pts(nd)) for wid, (tg, nd) in W.ways.items() if tg.get('barrier') in ('wall', 'fence', 'hedge', 'retaining_wall') and len(W.pts(nd)) > 1]
+        mapped = [SLine(W.pts(nd)) for wid, (tg, nd) in W.ways.items() if tg.get('barrier') in ('wall', 'fence', 'hedge', 'retaining_wall') and len(W.pts(nd)) > 1] + self.closed
         mt = STRtree(mapped) if mapped else None
         homes = [r for r in self.rows if r.get('built')]
         ht = STRtree([r['g'] for r in homes]) if homes else None
