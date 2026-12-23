@@ -154,6 +154,13 @@ public class MediaFile extends BaseEntity {
     @Column(name = "longitude")
     private Double longitude;
 
+    /** Where latitude / longitude come from. Null = the camera wrote them into the file. {@link #ESTIMATE} = worked out later
+     *  from the picture and what is known of that day; how near and how sure is in the location detail. */
+    @Column(name = "location_source", length = 16)
+    private String locationSource;
+
+    public static final String ESTIMATE = "ESTIMATE";
+
     @Column(name = "displayed_address")
     private String displayedAddress;
 
@@ -353,6 +360,15 @@ public class MediaFile extends BaseEntity {
     public void setLatitude(Double latitude) { this.latitude = latitude; }
     public Double getLongitude() { return longitude; }
     public void setLongitude(Double longitude) { this.longitude = longitude; }
+    public String getLocationSource() { return locationSource; }
+    public void setLocationSource(String locationSource) { this.locationSource = locationSource; }
+    /** No position read from the file itself: none at all, or only an estimate. */
+    public boolean lacksCameraPosition() { return latitude == null || longitude == null || locationSource != null; }
+    /** A position read from the file. It takes the place of an estimate, with the address and detail that came with that. */
+    public void setCameraPosition(double lat, double lon) {
+        if (locationSource != null) { locationSource = null; displayedAddress = null; locationDetails.clear(); }
+        latitude = lat; longitude = lon;
+    }
     public String getDisplayedAddress() { return displayedAddress; }
     public void setDisplayedAddress(String displayedAddress) { this.displayedAddress = displayedAddress; }
     public LocalDateTime getUploadedAt() { return uploadedAt; }
