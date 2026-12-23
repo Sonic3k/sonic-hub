@@ -18,8 +18,8 @@ import { signalState, untilStop } from './signals.js';
 import { CAR_SHAPES, kindOf } from './carsizes.js';
 
 const GAP = 2.0, HEADWAY = 1.35, PULL = 1.6, BRAKE = 2.2, HARD = 5.0, LINE = 0.7, SIDE = 2.0;      // m, s, m/s² …: standing gap, time gap, pulling away, easy braking, the most, short of the line, sideways in a bend
-/** two pieces lie on one another where their lines are nearer than that (m², some 2.4 m: a car's width and what its corners swing out in a bend) */
-export const NEAR2 = 5.8;
+/** two pieces lie on one another where their lines are nearer than that (m², some 2.6 m: a car's width and what its corners swing out in a bend) */
+export const NEAR2 = 6.8;
 const NOW = [0], AHEAD = [0, 0.7, 1.4, 2.1], BODY = [-0.62, 0, 0.62];
 export const FAR = 470, OUT = 640, BACK = 90;                                       // metres: beyond FAR a car is some three pixels high; OUT: where they end; BACK: behind him
 /** cars to a kilometre of lane, by class (traffic.py CLS): 0 a home street 1 a collector 2 an arterial 3 a ramp 4 a freeway. GUESSED */
@@ -216,7 +216,9 @@ export function makeTraffic(o = {}) {
         if (front < m.a0 || tail > m.a1 || !m.way.claims) continue;
         for (const e of m.way.claims) {
           const h = e.c; if (h === c || e.front < m.b0 || e.pos - h.half - ROOM > m.b1) continue;
-          if (m.same) { const f = (m.a1 - m.a0) / Math.max(1, m.b1 - m.b0), there = m.a0 + (e.pos - m.b0) * (e.pos > m.b1 || e.pos < m.b0 ? 1 : f) + (e.pos > m.b1 ? (m.b1 - m.b0) * (f - 1) : 0); if (pos + run + c.half + ROOM <= there + h.run - h.half || there + h.run + h.half + ROOM <= pos + run - c.half) continue; }
+          if (m.same) {                                                              // (how far it is before c, along the way both go: from where they are, for two lines that run into one are not metre for metre alike)
+            const ax = Math.cos(c.a) + Math.cos(h.a), az = Math.sin(c.a) + Math.sin(h.a), n = Math.hypot(ax, az) || 1, ahead = ((h.x - c.x) * ax + (h.z - c.z) * az) / n - (s - c.s);
+            const now = ahead + (s - c.s), apart = c.half + h.half + ROOM; if ((now >= apart && run + apart + ROOM <= ahead + h.run) || (-now >= apart && h.run + apart + ROOM <= run - ahead)) continue; }   // (one behind the other now, and where they would stand: side by side neither goes on into it but who claimed it first)
           c.by = h; return false;
         }
       }
@@ -335,7 +337,7 @@ export function makeTraffic(o = {}) {
     }
     for (const c of cars) {
       { const v = Math.max(0, c.v + c.acc * dt); if (v > 0 && !clear(c, c.s + v * dt, v)) { c.acc = c.v > 0.05 ? -STOP : 0; if (c.v <= 0.05) c.v = 0; c.why = 'claim'; } }
-      const v = Math.max(0, c.v + c.acc * dt); if (v < 0.02 && c.acc < 0) { c.v = 0; c.acc = Math.max(c.acc, -0.5); } else c.v = v; c.s += c.v * dt; c.brake = c.acc < -0.5 || (c.v < 0.1 && c.acc <= 0.05); c.stood = c.v < 0.1 ? c.stood + dt : 0;
+      const v = Math.max(0, c.v + c.acc * dt); if (v < (c.acc < -4 ? 0.003 : 0.02) && c.acc < 0) { c.v = 0; c.acc = Math.max(c.acc, -0.5); } else c.v = v; c.s += c.v * dt; c.brake = c.acc < -0.5 || (c.v < 0.1 && c.acc <= 0.05); c.stood = c.v < 0.1 ? c.stood + dt : 0;
       while (c.s > c.way[c.k].len && c.k + 1 < c.way.length) { c.s -= c.way[c.k].len; c.k++; if (c.go === c.way[c.k]) c.go = null; if (c.way[c.k].lane) c.lets.clear(); c.since = 0; c.came = 0; c.halted = false; c.yellow = undefined; if (c.k > 2) { c.way.splice(0, c.k - 1); c.k = 1; } }
       const nx = c.way[c.k].lane ? c.way[c.k + 1] : c.way[c.k], left = c.way[c.k].lane ? c.way[c.k].len - c.s : 0; c.turn = nx && !nx.lane && nx.turn && left < 45 ? nx.turn : 0; pose(c); claim(c);
     }
