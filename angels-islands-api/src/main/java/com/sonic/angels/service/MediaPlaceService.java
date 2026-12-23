@@ -81,7 +81,8 @@ public class MediaPlaceService {
     /** The map: files taken at the same spot (to about a metre) are one point. Social Media pictures and assets stay out, as in search. */
     public List<Point> points() {
         return jdbc.query("SELECT round(latitude::numeric, 5) AS lat, round(longitude::numeric, 5) AS lon, count(*) AS n,"
-            + " count(location_source) AS est, max(displayed_address) AS name, min(effective_date) AS since, max(effective_date) AS until"
+            + " count(location_source) AS est, max(displayed_address) AS name,"
+            + " min(effective_date) FILTER (WHERE effective_date >= '1900-01-01') AS since, max(effective_date) AS until"
             + " FROM media_files WHERE latitude IS NOT NULL AND longitude IS NOT NULL"
             + " AND (media_category IS NULL OR media_category NOT IN ('SOCIAL', 'ASSET')) GROUP BY 1, 2 ORDER BY n",
             (rs, i) -> new Point(rs.getDouble("lat"), rs.getDouble("lon"), rs.getLong("n"), rs.getLong("est"), rs.getString("name"),

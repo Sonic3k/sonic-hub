@@ -8,12 +8,22 @@ import CollectionPicker from '../components/CollectionPicker'
 import { mediaApi } from '../api/collections'
 import type { MapPoint, MediaFileResponse } from '../types'
 
+/** Half of the photos lie on each side of this value. */
+function middle(points: MapPoint[], of: (p: MapPoint) => number) {
+  const sorted = [...points].sort((a, b) => of(a) - of(b)), half = sorted.reduce((n, p) => n + p.count, 0) / 2
+  let n = 0
+  return of(sorted.find(p => (n += p.count) >= half) ?? sorted[0])
+}
+
+/** Opens on the city that holds most of the photos (one zoom out shows the rest); on all of them where no city does. */
 function FitBounds({ points }: { points: MapPoint[] }) {
   const map = useMap()
   useMemo(() => {
     if (points.length === 0) return
-    if (points.length === 1) map.setView([points[0].lat, points[0].lon], 13)
-    else map.fitBounds(points.map(p => [p.lat, p.lon] as [number, number]), { padding: [40, 40] })
+    if (points.length === 1) { map.setView([points[0].lat, points[0].lon], 13); return }
+    const count = (ps: MapPoint[]) => ps.reduce((n, p) => n + p.count, 0), lat = middle(points, p => p.lat), lon = middle(points, p => p.lon)
+    const city = points.filter(p => Math.abs(p.lat - lat) < 0.06 && Math.abs(p.lon - lon) < 0.06)
+    map.fitBounds((count(city) > count(points) / 2 ? city : points).map(p => [p.lat, p.lon] as [number, number]), { padding: [10, 10] })
   }, [points, map])
   return null
 }
