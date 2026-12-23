@@ -12,6 +12,7 @@ import { launch, open as openPage } from '../../tools/lib.mjs';
 import { SWEEP, tally, linesOf } from '../../tools/walksweep.mjs';
 import { FLOOD, rowOf, ZONES_AT, SEEDS } from '../../tools/walkflood.mjs';
 import { ROUTE } from '../../tools/walkroute.mjs';
+import { straightOf } from '../../tools/route-feel.mjs';
 
 const PLACE = 'south-bay';
 const CEIL = { calls: 460, tris: 1.2e6, cabinCalls: 60, mb: 160, held: 49 };
@@ -52,16 +53,21 @@ const FEEL = JSON.parse(AT_FS.readFileSync(new URL('../../tools/route-feel.json'
   ok('no held route is offered', held.every(h => !routes.some(r => r.id === h.id) && !(listed.some(r => r.id === h.id)) && !fsx.existsSync(new URL(`./world/routes/${h.id}.json`, import.meta.url))), `${held.length} held, none offered`);
   ok('every route says what it joins: places and spots, the way, the stall at its end, where it starts', listed.length === routes.length && listed.every(labelled) && listed.every(named),
     `${listed.length} routes; ${listed.filter(r => !labelled(r) || !named(r)).map(r => r.id).join(', ') || 'all labelled and named by rule'}`);
+  // (B2, the conductor's ruling of 23/12/2026) where the test on a straight street is measured: every route with 400 m of straight in all on all of it, as before; the others on their longest, or named
+  const strs = listed.map(q => [q.id, straightOf(JSON.parse(fsx.readFileSync(new URL(`./world/routes/${q.id}.json`, import.meta.url))).straight)]), few = strs.filter(([, q]) => q.by !== 'all');
+  ok('the test on a straight street: a route with more than 400 m of straight is measured on all of it, one with less on its longest if that has 120 m, no other passes unnamed', FEEL.straight.metres === 400 && FEEL.straight.longestAtLeast === 120
+    && strs.every(([, q]) => q.by === (q.total > 400 ? 'all' : q.longest >= 120 ? 'longest' : 'none') && q.on.length === (q.by === 'all' ? q.on.length : q.by === 'longest' ? 1 : 0)), `${strs.length - few.length} on all their straights${few.map(([i, q]) => ` · ${i}: ${q.by === 'longest' ? 'its longest,' : 'NOT measured: longest'} ${Math.round(q.longest)} m`).join('')}`);
   for (const r of routes) {
     if (!wanted(r.id) || ARRIVALS) continue;
-    const run = await page.evaluate(async ([id, ABOVE, LINE]) => {
+    const str = straightOf(JSON.parse(fsx.readFileSync(new URL(`./world/routes/${r.id}.json`, import.meta.url))).straight);
+    const run = await page.evaluate(async ([id, ABOVE, LINE, strOn]) => {
       const W = window.__world, D = W.drive(); W.route(id); W.setView('cabin');
       const R = D.route, st = D.state, at = (arr, s) => { let i = 0; while (i < R.n - 2 && R.s[i + 1] <= s) i++; return arr[i]; };
       const out = { t: 0, over: 0, lean: 0, redRun: [], stopsMin: {}, waitsRed: 0, top: 0, arrived: false, calls: 0, tris: 0, cabinCalls: 0, worst: '', off: 0, grade: 0, push: 0, pushAt: '', yTop: 0 };
       let gPrev = st.grade;
       // where the street is straight is the map's word, not the path's (routes.json: straight — the lane's own line turns
       // by no more than 0.6° within 20 m either way): what the car does there is what is held to account
-      const onStraight = s => R.straight.some(([a, b]) => s >= a && s <= b);
+      const onStraight = s => strOn.some(([a, b]) => s >= a && s <= b);
       const deg = 180 / Math.PI, feel = { straightM: R.straight.reduce((a, [p, q]) => a + q - p, 0), wheelOnStraight: 0, rollOnStraight: 0, sideOnStraight: 0, yawOnStraight: 0, swings: 0, moving: 0, pedal: 0, jerk: 0, wheelRate: 0, wheelRateFast: 0, sideJerk: 0, sideJerkAt: '' };
       let pSide = 0;
       let wLast = 0, wDir = 0, wBase = 0, aSide = 0, pAcc = 0, pWheel = 0, pHead = st.heading;
@@ -131,14 +137,16 @@ const FEEL = JSON.parse(AT_FS.readFileSync(new URL('../../tools/route-feel.json'
       out.feel = feel; out.events = R.ctl.length + R.turns.length;
       if (G) { gar.arrives = arrives; for (let k = 0; k < 200; k++) W.step(0.05); gar.armEnd = Math.max(...G.arms()); gar.gates = st.gates; gar.yEnd = st.y; gar.head = st.heading; gar.gate = !!gate; out.gar = gar; }
       out.tiles = W.tiles(); out.end = [st.x, st.z]; return out;
-    }, [r.id, FEEL.sideJerkAbove, FEEL.red.line]);
+    }, [r.id, FEEL.sideJerkAbove, FEEL.red.line, str.on]);
     const stops = Object.entries(run.stopsMin);
     ok(`${r.id}: the car arrives by itself`, run.arrived, `${Math.round(run.t)} s for ${Math.round(r.length)} m, at most ${(run.top * 2.237).toFixed(0)} mph; waited at ${run.waitsRed} red light(s)`);
     ok(`${r.id}: never faster than the street allows`, run.over < FEEL.over, `over by at most ${run.over.toFixed(2)} m/s`);
     ok(`${r.id}: no leaning in the bends`, run.lean < FEEL.lean, `${run.lean.toFixed(2)} m/s² sideways at most`);
     const f = run.feel;
-    ok(`${r.id}: on a straight street the car goes straight`, f.straightM > FEEL.straight.metres && f.wheelOnStraight < FEEL.straight.wheel && f.rollOnStraight < FEEL.straight.roll && f.sideOnStraight < FEEL.straight.side && f.yawOnStraight < FEEL.straight.yaw,
-      `${Math.round(f.straightM)} m of straight street: the wheel within ${f.wheelOnStraight.toFixed(1)}° of the middle, the body within ${f.rollOnStraight.toFixed(2)}°, the nose turning ${f.yawOnStraight.toFixed(2)}° a second at most, ${f.sideOnStraight.toFixed(2)} m/s² sideways`);
+    // (B2: a route without 400 m of straight in all is measured on its longest one, or named as not measured: tools/route-feel.mjs straightOf)
+    if (str.by === 'none') console.log(`NOT MEASURED · ${r.id}: on a straight street the car goes straight — not measured: longest straight ${Math.round(str.longest)} m (${FEEL.straight.longestAtLeast} m asked)`);
+    else ok(`${r.id}: on a straight street the car goes straight`, f.wheelOnStraight < FEEL.straight.wheel && f.rollOnStraight < FEEL.straight.roll && f.sideOnStraight < FEEL.straight.side && f.yawOnStraight < FEEL.straight.yaw,
+      `${str.by === 'all' ? Math.round(str.total) : `its longest straight, ${Math.round(str.longest)}`} m of straight street: the wheel within ${f.wheelOnStraight.toFixed(1)}° of the middle, the body within ${f.rollOnStraight.toFixed(2)}°, the nose turning ${f.yawOnStraight.toFixed(2)}° a second at most, ${f.sideOnStraight.toFixed(2)} m/s² sideways`);
     const perMin = f.swings / (f.moving / 60);
     // (the sideways push may grow by 3 m/s³ at most: the brisk end of an ordinary change of lane — a hand sawing at the
     // wheel at speed gives far more; the hotel's streets stay under 1)

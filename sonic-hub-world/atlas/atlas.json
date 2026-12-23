@@ -130,7 +130,7 @@
     },
     {
       "id": "manhattan-village", "region": "south-bay", "name": "Manhattan Village", "short": "Manhattan Village", "address": "3200 N Sepulveda Blvd, Manhattan Beach",
-      "kind": "trung tâm mua sắm", "level": 3, "site": null, "at": [33.8986, -118.3937], "street": "Rosecrans Avenue", "reach": 380, "routes": "homes",
+      "kind": "trung tâm mua sắm", "level": 3, "site": null,
       "times": [
         { "from": "2022-09-18", "to": "2022-09-18", "what": "đi trong trung tâm mua sắm" }
       ],
@@ -138,7 +138,7 @@
       "spots": [],
       "inside": [
         { "scene": "manhattan-village", "name": "Lối đi trong nhà", "from": "2022-09-18", "to": "2022-09-18", "door": null, "out": null,
-          "guess": "không ảnh nào chụp cửa ra vào; xe đỗ ở lề Rosecrans Avenue, phố lớn cạnh khu, không phải trong bãi của khu; điểm sáng vào nhà đặt cạnh chỗ đậu xe" }
+          "guess": "không ảnh nào chụp cửa ra vào: chưa có cửa vào từ ngoài phố" }
       ]
     },
     {
@@ -159,7 +159,7 @@
      "short": "Plaza Tozai",
      "address": "Western Ave & Redondo Beach Blvd, Gardena",
      "kind": "quán ăn",
-     "level": 0, "note": "Cách nhà ở Gardena chừng 900 m; chưa có đường lái.",
+     "level": 1,
      "site": null,
      "at": [
       33.88968,
@@ -186,7 +186,7 @@
      "short": "Van Ness Ave",
      "address": "Gardena",
      "kind": "ghé qua",
-     "level": 0, "note": "Cách nhà ở Gardena chừng 400 m; chưa có đường lái.",
+     "level": 1,
      "site": null,
      "at": [
       33.88838,

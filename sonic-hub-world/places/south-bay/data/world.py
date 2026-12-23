@@ -3694,7 +3694,7 @@ SITE_GROUND = [tuple(a) for a in HUEOI['walk']['area'] + AMIE['walk']['area']] +
 # Mariposa east and west: the ends of those roadways just beyond that place's ground), and the speed they keep (m/s).
 ESA_TRAFFIC = [((-125.6, -279.9), (-116.5, 281.2), 15.0), ((-100.7, 267.9), (-108.5, -335.6), 15.0), ((-309.0, -79.5), (781.4, -80.3), 12.0), ((781.4, -80.3), (-309.0, -79.5), 12.0)]
 ESA_DIR = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'esa-el-segundo-2015'))
-FEEL_KEYS = ('arrived', 'over', 'lean', 'straightM', 'wheelOnStraight', 'rollOnStraight', 'sideOnStraight', 'yawOnStraight', 'perMin', 'wheelRate', 'wheelRateAt', 'sideJerk', 'sideJerkAt', 'pedal', 'events', 'jerk', 'stops', 'redRun', 'reds', 'off', 'gate', 'garGrade', 'garGradeRate', 'yTop', 'grade', 'push', 'pushAt')   # (what index.json `feel` keeps of each route's measures)
+FEEL_KEYS = ('arrived', 'over', 'lean', 'straightM', 'straightBy', 'straightLongest', 'wheelOnStraight', 'rollOnStraight', 'sideOnStraight', 'yawOnStraight', 'perMin', 'wheelRate', 'wheelRateAt', 'sideJerk', 'sideJerkAt', 'pedal', 'events', 'jerk', 'stops', 'redRun', 'reds', 'off', 'gate', 'garGrade', 'garGradeRate', 'yTop', 'grade', 'push', 'pushAt')   # (what index.json `feel` keeps of each route's measures)
 ROUTE_AUDIT, HELD_ROUTES, DECK_AUDIT, FELT = {}, [], {}, {}   # (FELT: each built route's measures as driven, feel())
 CLOSE_L, CLOSE_R = 1 << 26, 1 << 27       # a point's bits (walls): the segment from it to the next has a wall closing its fill on the left, right, where no parapet stands (tilework.js)
 RAIL_L, RAIL_R = 1 << 28, 1 << 29         # a point's bits (parapet): the segment from it to the next has a rail on the left, right — its edge is the outer edge of the decks at its height there (walls_closing_fill; tilework.js)
@@ -4754,7 +4754,11 @@ def feel(routes):
     except FileNotFoundError: raise SystemExit('the routes\' feel: no node to run tools/route-feel.mjs — a route\'s motion is measured with the page\'s own driving, or the bake does not finish')
     finally: os.remove(name); os.remove(yname)
     if out.returncode: raise SystemExit('the routes\' feel: tools/route-feel.mjs failed:\n' + out.stderr)
-    return json.loads(out.stdout)
+    got = json.loads(out.stdout)
+    for i, v in got.items():                                                       # (B2: said by name where the test on a straight street had nothing long enough to measure on: route-feel.mjs straightOf)
+        if v['m'].get('straightBy') == 'none': print(' %s: on a straight street — not measured: longest straight %.0f m' % (i, v['m']['straightLongest']), flush=True)
+        elif v['m'].get('straightBy') == 'longest': print(' %s: on a straight street — measured on its longest straight, %.0f m' % (i, v['m']['straightLongest']), flush=True)
+    return got
 def audit(r, walls=None, down=None, felt=None):
     """what is wrong with a route's line, as the checks measure it → [why, …] (empty: nothing)"""
     why = []

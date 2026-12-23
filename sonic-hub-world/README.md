@@ -617,7 +617,9 @@ load, and what a frame may cost is checked.
   wheel's swings and rate, how fast the sideways push grows, the pedals, the stops, the red lights, the lane, the slope
   in the parking structure and over the freeways), against the limits in `tools/route-feel.json` — the one place the
   checks read them from too. A route that fails is held: built, not offered (`index.json` `held`, with why — for the
-  feel, the measure, its limit and where); `index.json` `feel` keeps each built route's measures. Without node the
+  feel, the measure, its limit and where); `index.json` `feel` keeps each built route's measures. A route
+  with no more than 400 m of straight in all is measured on its longest straight, the bounds the same, if that has 120 m;
+  with less it is named as not measured there (`straightOf`: the conductor's ruling of 23/12/2026, the 120 GUESSED). Without node the
   bake fails; it never skips the measure. The red lights are measured over every start clock, not from 0 alone
   (`reds()`, round 7): a drive is a function of its start clock, and where the car stands (the route's start, a stop
   sign, a gate) it forgets how it came, so the route is driven in runs from each such place to the next, each from
