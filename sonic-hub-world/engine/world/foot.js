@@ -6,8 +6,9 @@
      · round a site that says where he may go — `walk: { area: [[x0, z0, x1, z1], …], floor?, speed?, tapRange? }` on its
        entry in the world's `sites` (world metres; the union of the rectangles — or of outlines with holes,
        `{ rings, box }`, where the ground does not run with the map's axes: Cebu, engine/nav.js inPiece) — he walks: held inside the area, stopped
-       by what the site put into `shared.solids` while it was built and by his own car. Where no site has an area (a
-       kerb) he stands and looks, as before;
+       by what the site put into `shared.solids` while it was built and by his own car — and, where the site brings one
+       (`walk.turned`, set while it is built), by a list of solids that stand at any angle (solids.js): with it he finds his
+       way round what he walks into. Where no site has an area (a kerb) he stands and looks, as before;
      · a tap on the car: back at the wheel;
      · a tap on a door's bright dot — the world's `interiors: [{ id, place, door: [x, y, z], out: [x, z, heading°], name? }]`,
        `place` an ordinary place (README: "What a place is") — and the page fades and he stands inside that place, at its
@@ -159,7 +160,7 @@ export function setupFoot(o) {
     const w = walkAt(x, z), s = w && w.site, inZone = !!(w && w.zone && (!s || zoneSites.includes(s)));
     if (w) { x = w.x; z = w.z; }
     if (inZone) zid = (zone.at(x, z) || { id: s && s.zoneId }).id; else awaitGround(x, z);
-    nav.setWorld(inZone ? zoneWorld() : s ? { solids: s.shared ? s.shared.solids : [], area: s.walk.area, floor: s.walk.floor, speed: s.walk.speed, tapRange: s.walk.tapRange || 30, extra: carSolids() }
+    nav.setWorld(inZone ? zoneWorld() : s ? { solids: s.shared ? s.shared.solids : [], area: s.walk.area, floor: s.walk.floor, speed: s.walk.speed, tapRange: s.walk.tapRange || 30, extra: carSolids(), turned: s.walk.turned || null }
       : { solids: [], area: [[x, z, x, z]], extra: [], tapRange: 0.01 });                    // (no area: he stands where he is put, and a tap on the ground is no walk)
     out = { site: s || null, walk: !!s || inZone, zone: inZone };
     mode = 'foot'; lens();

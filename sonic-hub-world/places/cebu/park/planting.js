@@ -1,0 +1,92 @@
+/* What grows in the park: the trees where the map has them, palms, hedges, strap-leaved beds, ferns, pots, tufts of grass
+   and the leaves that have fallen. The leaves are the engine's (engine/plants.js: sprays on cards, one sheet of drawn
+   pictures, a little wind); the strap leaves, the fans of the travellers' palms and the grass are bent strips made here. */
+import * as THREE from 'three';
+import { rng } from '../../../engine/tex.js';
+import { plantMaterial, treeUnit, treeAt, palmHead, palmAt, shrubAt } from '../../../engine/plants.js';
+import { swarm, thing, paint } from './kit.js';
+import { P, mk } from './mat.js';
+import { feathery, broadleaved, canopy, SIZE } from './trees.js';
+import { clipped, clippedMat, ball } from './hedges.js';
+import { height, toE } from './lay.js';
+
+/** the engine's leaves under the park's own light */
+export const leaves = () => mk('leaves', () => { const p = plantMaterial(), m = p.clone(); m.onBeforeCompile = p.onBeforeCompile; m.customProgramCacheKey = () => 'cebu leaves'; m.userData = { ...m.userData, plants: true }; return m; });
+
+const _c = new THREE.Color(), lin = c => { _c.set(c); return [_c.r, _c.g, _c.b]; };
+/** bent strips as one geometry, each { p: [[x, y, z], …] its middle line, w(t) its half width, s: [x, y, z] the way across, c: [r, g, b] foot, c2 tip, fold: how far its edges stand over its middle } */
+export function strips(list) {
+  const pos = [], col = [], idx = [];
+  for (const L of list) { const n = L.p.length, s0 = pos.length / 3; L.p.forEach((q, i) => { const t = i / (n - 1), w = L.w(t), c = [0, 1, 2].map(k => L.c[k] + ((L.c2 || L.c)[k] - L.c[k]) * t), f = (L.fold || 0) * w; for (const e of [-1, 0, 1]) { pos.push(q[0] + L.s[0] * w * e, q[1] + L.s[1] * w * e + (e ? f : 0), q[2] + L.s[2] * w * e); const m = e ? 1 : 0.82; col.push(c[0] * m, c[1] * m, c[2] * m); } }); for (let i = 0; i + 1 < n; i++) for (const e of [0, 1]) { const a = s0 + i * 3 + e, b = a + 3; idx.push(a, a + 1, b, a + 1, b + 1, b); } }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(new Float32Array(pos.length / 3 * 2), 2)); g.setIndex(idx); g.computeVertexNormals();
+  const N = g.attributes.normal; for (let i = 0; i < N.count; i++) if (N.getY(i) < 0) N.setXYZ(i, -N.getX(i), -N.getY(i), -N.getZ(i)); return g;                              // (lit from above, whichever way a strip was wound)
+}
+const arch = (az, out, up, droop, n = 6, x = 0, z = 0) => Array.from({ length: n + 1 }, (_, i) => { const t = i / n, r = out * (t * 0.45 + t * t * 0.55), y = up * Math.sin(t * Math.PI * 0.62) - droop * t * t * t; return [x + Math.cos(az) * r, Math.max(0.005, y), z + Math.sin(az) * r]; });
+const cache = new Map(), once = (k, f) => { let v = cache.get(k); if (!v) cache.set(k, v = f()); return v; };
+
+/** a clump of strap leaves (spider lily and its kin): h tall, r wide */
+export const strapClump = (seed = 1, tint = '#4f7a2e') => once('strap' + seed + tint, () => { const R = rng(seed), a = lin(tint), n = 26; return strips(Array.from({ length: n }, (_, i) => { const az = i * 2.39996 + R(), k = 0.6 + R() * 0.6, l = 0.62 + R() * 0.5; return { p: arch(az, 0.42 * k, 0.55 * (1.35 - 0.5 * k), 0.24 * k, 6), w: t => 0.022 * (1 - t * t * 0.96), s: [-Math.sin(az), 0, Math.cos(az)], c: a.map(v => v * l * 0.55), c2: a.map(v => v * l * 1.35), fold: 0.5 }; })); });
+/** a tuft of grass */
+export const tuft = (seed = 1, tint = '#6f8238') => once('tuft' + seed + tint, () => {
+  const R = rng(seed + 40), a = lin(tint), pos = [], col = [], idx = []; for (let i = 0; i < 13; i++) { const az = i * 2.39996 + R(), l = 0.6 + R() * 0.7, c = Math.cos(az), s = Math.sin(az), h = 0.05 + R() * 0.06, o = 0.03 + R() * 0.05, x = (R() - 0.5) * 0.13, z = (R() - 0.5) * 0.13, w = 0.0032, k = pos.length / 3; pos.push(x - s * w, 0, z + c * w, x + s * w, 0, z - c * w, x + c * o * 0.4, h * 0.72, z + s * o * 0.4, x + c * o, h * 0.86, z + s * o); for (const f of [0.55, 0.55, 1, 1.35]) col.push(...a.map(v => v * l * f)); idx.push(k, k + 1, k + 2, k, k + 2, k + 3); }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(new Float32Array(pos.length / 3 * 2), 2)); g.setAttribute('normal', new THREE.Float32BufferAttribute(Array.from({ length: pos.length / 3 }, () => [0, 1, 0]).flat(), 3)); g.setIndex(idx); return g;
+});
+/** fronds of a fern: a midrib with leaflets that shorten to its tip */
+export const fernGeo = (seed = 1, tint = '#4c7d33') => once('fern' + seed, () => {
+  const R = rng(seed + 9), a = lin(tint), out = []; for (let i = 0; i < 15; i++) { const az = i * 2.39996 + R(), p = arch(az, 0.5 + R() * 0.16, 0.42 + R() * 0.16, 0.36, 9), l = 0.6 + R() * 0.6, s = [-Math.sin(az), 0, Math.cos(az)], f = [Math.cos(az), 0, Math.sin(az)]; out.push({ p, w: () => 0.004, s, c: a.map(v => v * 0.4) }); for (let k = 1; k < 9; k++) for (const e of [-1, 1]) { const q = p[k], w = 0.11 * Math.sin((k / 9.6) * Math.PI * 0.86 + 0.5); out.push({ p: [q, [q[0] + s[0] * e * w + f[0] * 0.03, q[1] - 0.012, q[2] + s[2] * e * w + f[2] * 0.03]], w: t => 0.017 * (1 - t * 0.85), s: f, c: a.map(v => v * l), c2: a.map(v => v * l * 1.25) }); } } return strips(out);
+});
+/** a travellers' palm: a fan of great leaves in one plane (along x), torn at their edges */
+export const travellers = (seed = 1) => once('trav' + seed, () => {
+  const R = rng(seed + 70), a = lin('#5b8a3a'), st = lin('#a8b06a'), out = []; for (let i = 0; i < 13; i++) { const an = (i / 12 - 0.5) * 2.5, sx = Math.sin(an), cy = Math.cos(an), L = 1.7 + R() * 0.35, tip = 1.35 + R() * 0.4, z = (R() - 0.5) * 0.12, P0 = [sx * 0.1, 1.0, z], P1 = [sx * L, 1.0 + cy * L, z], pts = Array.from({ length: 8 }, (_, k) => { const t = k / 7; return [P1[0] + sx * tip * t, P1[1] + cy * tip * t - 0.5 * t * t * Math.abs(sx), z + (R() - 0.5) * 0.06 + 0.1 * t * t]; }), l = 0.7 + R() * 0.5;
+    out.push({ p: [P0, [(P0[0] + P1[0]) / 2, (P0[1] + P1[1]) / 2, z], P1], w: () => 0.032, s: [cy, -sx, 0], c: st }); out.push({ p: pts, w: t => 0.3 * Math.pow(Math.sin(Math.min(1, t * 1.02 + 0.06) * Math.PI), 0.55) + 0.01, s: [cy * 0.92, -sx * 0.92, 0.38 * (i % 2 ? 1 : -1)], c: a.map(v => v * l * 0.8), c2: a.map(v => v * l * 1.2), fold: 0.12 }); } return strips(out);
+});
+/** a small plant of paddle leaves for a pot or a jar */
+export const paddles = (seed = 1, tint = '#4a7f3a') => once('pad' + seed + tint, () => { const R = rng(seed + 20), a = lin(tint), out = []; for (let i = 0; i < 13; i++) { const az = i * 2.39996 + R(), p = arch(az, 0.24 + R() * 0.16, 0.5 + R() * 0.4, 0.1, 6), l = 0.7 + R() * 0.6, s = [-Math.sin(az), 0, Math.cos(az)]; out.push({ p: p.slice(0, 4), w: () => 0.006, s, c: a.map(v => v * 0.7) }); out.push({ p: p.slice(3), w: t => 0.055 * Math.sin(Math.min(1, t + 0.05) * Math.PI) + 0.002, s, c: a.map(v => v * l), c2: a.map(v => v * l * 1.2), fold: 0.25 }); } return strips(out); });
+
+/* ── the trees ── */
+/** each kind's shape and size as it is drawn (its crown's radius, its height), a few shapes a kind; and what it wears */
+const KIND = {
+  fig: { r: 1, h: 2.14, of: [() => treeUnit('fig', 3)], mat: leaves }, glossy: { r: 1, h: 2.4, of: [() => treeUnit('glossy', 5)], mat: leaves }, round: { r: 1, h: 2.05, of: [() => treeAt('round', { h: 2.05, r: 1, tint: '#5f7f3c', cards: 70, seed: 7 })], mat: leaves },
+  rain: { r: SIZE.rain[0], h: SIZE.rain[1], of: [() => feathery(1), () => feathery(2)], mat: canopy }, broad: { r: SIZE.broad[0], h: SIZE.broad[1], of: [() => broadleaved(1), () => broadleaved(2)], mat: canopy },
+};
+/** the trees of a list [[x, z, r, h, kind], …], instanced by kind and shape, each on the ground under it */
+export function trees(parent, list, name, walk) {
+  const by = new Map(), R = rng(17); list.forEach((t, i) => { const K = KIND[t[4]], k = t[4] + (i % K.of.length); if (!by.has(k)) by.set(k, [K, i % K.of.length, []]); by.get(k)[2].push(t); });
+  const M4 = new THREE.Matrix4(), q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0), p = new THREE.Vector3(), s = new THREE.Vector3();
+  for (const [k, [K, i0, l]] of by) {
+    const m = new THREE.InstancedMesh(once('unit ' + k, K.of[i0]), K.mat(), l.length); m.name = name + ' ' + k; m.castShadow = true; m.receiveShadow = false; m.matrixAutoUpdate = false;
+    l.forEach(([x, z, r, h], i) => { q.setFromAxisAngle(up, R() * 6.283); M4.compose(p.set(x, height(x, z) + 0.03, z), q, s.set(r / K.r, h / K.h, r / K.r)); m.setMatrixAt(i, M4); const f = 0.84 + R() * 0.3; m.setColorAt(i, _c.setRGB(f * (0.96 + R() * 0.1), f, f * (0.9 + R() * 0.1))); if (walk) walk.turned.push([7, x, z, 1, 0, 0, 0, Math.min(0.55, 0.05 + r * 0.04), height(x, z), height(x, z) + 3]); });
+    m.computeBoundingSphere(); m.computeBoundingBox(); parent.add(m);
+  }
+}
+/* ── palms ── */
+const royal = (h, slim) => thing(b => {
+  const k = paint('#a9a598'), g = paint('#5f8a45', 'satin'), r = slim ? 0.12 : 0.2, prof = []; for (let i = 0; i <= 14; i++) { const t = i / 14; prof.push([r * (1.25 - 0.45 * t + 0.22 * Math.sin(t * 3)), h * t]); } b.lathe(k, prof, 0, 0, 0, { seg: 12 });
+  for (let i = 1; i < h / 0.24; i++) { const y = i * 0.24, t = y / h, q = r * (1.25 - 0.45 * t + 0.22 * Math.sin(t * 3)); b.cyl(paint('#8b877b'), 0, y, 0, q * 1.03, 0.016, { seg: 12, open: true }); } b.lathe(g, [[r * 0.86, h - 0.02], [r * 0.98, h + 0.25], [r * 0.7, h + 0.9], [r * 0.45, h + 1.3], [0, h + 1.35]], 0, 0, 0, { seg: 12 });
+  b.put(leaves(), palmHead(slim ? 4 : 2, 1), 0, h + 1.15, 0, 0, slim ? 0.62 : 0.86);
+});
+/** royal palms (ringed grey trunks, a green shaft under the fronds) and slim foxtails: at [[x, z, h?], …] */
+export function palms(parent, list, name, walk, slim = false) { const h = slim ? 4.2 : 6.6, u = once('royal' + slim, () => royal(h, slim)), R = rng(slim ? 5 : 6); swarm(parent, u, list.map(([x, z, H]) => [x, height(x, z) + 0.05, z, R() * 360, (H || h) / h * (0.95 + R() * 0.1)]), name); if (walk) for (const [x, z] of list) walk.turned.push([8, x, z, 1, 0, 0, 0, slim ? 0.15 : 0.25, height(x, z), height(x, z) + 3]); }
+/** a fan palm (engine/plants.js palmAt) */
+export const fan = (b, x, z, h, seed = 1) => { b.geo(leaves(), palmAt({ h, seed, at: [x, height(x, z), z], s: 0.8 })); b.post(x, z, 0.24, height(x, z), height(x, z) + 3); };
+
+/* ── what the park's builders ask for ── */
+export const plants = {
+  fern(b, x, y, zs, size) { zs.forEach((z, i) => b.put(P.leaf(), fernGeo(1 + i % 3), x + ((i * 7) % 5 - 2) * 0.05, y, z, i * 67, size * (0.85 + (i * 3 % 4) * 0.1))); },
+  pot(b, x, y, z, h, seed = 1) { for (const q of potOf()) b.put(q.mat, q.geo, x, y, z); b.put(P.leaf(), paddles(1 + seed % 4), x, y + 0.3, z, seed * 40, h / 1.1); b.post(x, z, 0.2, y, y + 1); },
+  sprig(b, x, y, z, s) { b.put(P.leaf(), paddles(2), x, y, z, 30, s / 0.8); },
+  /** a clipped hedge along x in the current frame */
+  hedge(b, x0, z0, x1, z1, y, h, tint = '#8b9a3c', seed = 3) { const lx = Math.abs(x1 - x0) >= Math.abs(z1 - z0), w = Math.min(Math.abs(x1 - x0), Math.abs(z1 - z0)); b.geo(clippedMat(), clipped(lx ? [[x0, z0], [x1, z0], [x1, z1], [x0, z1]] : [[x0, z0], [x1, z0], [x1, z1], [x0, z1]], y, h, { tint, seed, inset: w * 0.24, long: lx })); b.solid(Math.min(x0, x1), y, Math.min(z0, z1), Math.max(x0, x1), y + h, Math.max(z0, z1)); },
+  /** clipped greenery on any outline; a round bush */
+  mass(b, ring, y, h, o = {}) { b.geo(clippedMat(), clipped(ring, y, h, o)); },
+  bush(b, x, y, z, r, tint = '#7d8f3a', seed = 1) { b.put(clippedMat(), ball(r, { tint, seed }), x, y, z, seed * 47); b.post(x, z, r * 0.8, y, y + 2 * r); },
+  shrub(b, x, y, z, r, tint = '#5d7a35', seed = 1) { b.geo(leaves(), shrubAt({ r, tint, seed, at: [x, y, z] })); },
+};
+let POT = null; const potOf = () => POT || (POT = thing(b => { b.lathe(paint('#dcdad2', 'satin'), [[0.13, 0], [0.19, 0.3], [0.21, 0.32], [0.21, 0.36], [0.18, 0.36], [0.17, 0.3], [0, 0.3]], 0, 0, 0, { seg: 18 }); }));
+
+/** strap-leaved clumps, tufts, fallen leaves: many small things at [[x, z, scale?], …], each on the ground */
+export function clumps(parent, list, name, tint = '#4f7a2e', y = 0.1) { const R = rng(list.length + 3), by = [[], []]; list.forEach(([x, z, s = 1], i) => by[i % 2].push([x, height(x, z) + y, z, R() * 360, [s * (0.85 + R() * 0.3), s * (0.8 + R() * 0.4), s * (0.85 + R() * 0.3)]])); by.forEach((l, k) => swarm(parent, [{ geo: strapClump(1 + k, tint), mat: P.leaf(), cast: false }], l, name)); }
+export function tufts(parent, list, name, y = 0.1) { const R = rng(list.length + 9), by = [[], [], []], C = ['#6f8238', '#7f8a44', '#59702c']; list.forEach(([x, z, s = 1], i) => by[i % 3].push([x, height(x, z) + y, z, R() * 360, s * (0.7 + R() * 0.7)])); by.forEach((l, k) => swarm(parent, [{ geo: tuft(k + 1, C[k]), mat: P.leaf(), cast: false }], l, name)); }
+const deadLeaf = k => once('dead' + k, () => { const c = [lin('#8a5a2c'), lin('#a88448'), lin('#6b4a2c')][k]; return strips([{ p: [[-0.075, 0.006, 0], [-0.03, 0.02, 0.004], [0.02, 0.014, 0], [0.07, 0.03, -0.004]], w: t => 0.042 * Math.sin((t * 0.9 + 0.08) * Math.PI), s: [0, 0, 1], c, c2: c.map(v => v * 1.2), fold: 0.35 }]); });
+export function litter(parent, list, name, y = 0.13) { const R = rng(list.length + 1), by = [[], [], []]; list.forEach(([x, z, s = 1], i) => by[i % 3].push([x, height(x, z) + y, z, R() * 360, s * (0.7 + R() * 0.8)])); by.forEach((l, k) => swarm(parent, [{ geo: deadLeaf(k), mat: P.leaf(), cast: false }], l, name)); }
+export { toE };

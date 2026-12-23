@@ -37,7 +37,7 @@ const light = {
     chieu: {
       dir: SUN.chieu,
       sky: { top: '#4f7fc0', mid: '#c2b8ba', horizon: '#ffcc94', ground: '#6a5f55', sun: '#fff0c8', glow: '#ff9d4f', stars: 0, clouds: [0.42, '#ffd9b0', '#8f8794'] },
-      sun: ['#ffb36a', 3.3], hemi: ['#b9c6df', '#a08a74', 0.82], room: ['#c8b7a6', '#c4a98f', '#6b5d50', '#ffcf98'], env: 0.5, exposure: 1.03,
+      sun: ['#ffb36a', 3.3], hemi: ['#bccae4', '#a08a74', 1.12], room: ['#c8b7a6', '#c4a98f', '#6b5d50', '#ffcf98'], env: 0.62, exposure: 1.03,
       fog: ['#e2c9b1', 220, 1350],
       lamps: {}, lit: false,
     },

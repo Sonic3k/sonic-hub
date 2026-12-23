@@ -1,21 +1,33 @@
-/* Cebu IT Park as he walked it in 2020–2021: what the tiles (data/bake.py) do not draw, built by hand on the same
-   ground — every outline and height from itpark.json (data/site.py, from OpenStreetMap; what is guessed is said there):
-     · Avida Towers Cebu, where he lived: the podium of shops and parking decks along I. Villa Street, its two towers of
-       cream walls with a band of terracotta, the white frame on their roofs, the glass door of Tower 2's lobby (the
-       world's door into his studio, places/avida-cebu-t2);
-     · eBloc 3, where he worked (FPT's office on its ground floor), The Pyramid with its glass roof, Sugbo Mercado's white
-       tents, its arch of bulbs and its grass pavers;
-     · the tower cranes on Avida Riala Tower 4 and 5, going up in those months (his pictures from the window);
-     · the hills of Cebu behind the city, drawn far off (hills.json, data/terrain.py): a ring of ground from 1.1 km to
-       25 km, scaled down about the eye so that it lies inside the camera's reach and keeps the angles it is seen at.
-   Nothing is made when this file is read. */
+/* Cebu IT Park as he walked it in 2020–2021: what the tiles (data/bake.py) do not draw, built by hand on ground of its own
+   (park/lay.js: the tiles leave a hole for it). This file puts the parts together and shows each only from as near as it
+   can be made out; the parts are in park/:
+     · ebloc3.js    eBloc 3, where he worked: the tower, the drop-off, the arcade with FPT's front, the 7-Eleven, the
+                    milk-tea shop he took pictures of
+     · pyramid.js   The Pyramid, the shop under it, its garden
+     · garden.js    V. Padriga Street, the bank, Garden Bloc's paths, trees, poles, wires
+     · here still   Avida Towers Cebu, Sugbo Mercado's tents and its arch, the tower cranes on Avida Riala (outlines and heights
+                    from itpark.json, data/site.py), and the hills of Cebu behind the city, drawn far off (hills.json,
+                    data/terrain.py): a ring of ground from 1.1 km to 25 km, scaled down about the eye so that it lies
+                    inside the camera's reach and keeps the angles it is seen at.
+   What rests on what: README "cebu: what it rests on". Nothing is made when this file is read. */
 import * as THREE from 'three';
 import { canvasTex, rng } from '../../engine/tex.js';
+import { makeSolids } from '../../engine/world/solids.js';
 import S from './itpark.json';
 import HILLS from './hills.json';
+import { Park, Sheet, makeWalk } from './park/kit.js';
+import { P, mk } from './park/mat.js';
+import { base } from './park/lay.js';
+import { lampsAt } from './park/light.js';
+import { plants } from './park/planting.js';
+import * as EB from './park/ebloc3.js';
+import * as PY from './park/pyramid.js';
+import * as GA from './park/garden.js';
 
-/** where he may walk round the site: outlines with holes (engine/nav.js inPiece), the walks' height */
-export const walk = { area: S.walk.area, floor: () => 0.12 };
+/** where he may walk round the site: outlines with holes (engine/nav.js inPiece) — the map's, and the shops' floors as they
+    are built —, the ground's height there, and what stops him (filled in while the site is built) */
+const WS = makeWalk();
+export const walk = { area: [...S.walk.area], floor: (x, z, y) => WS.floorAt(x, z, y, base(x, z)), turned: null };
 export const SITE = S;
 
 const pairs = f => { const p = []; for (let i = 0; i + 1 < f.length; i += 2) p.push([f[i], f[i + 1]]); return p; };
@@ -188,7 +200,22 @@ function hillsMesh() {
 
 /* ── the site ─────────────────────────────────────────────────────────────────────────────────────────────────────── */
 /** builds the site into `scene` (SUN: the world's sunlight at each hour, which lights the hills); returns { setHour(id), animate(dt, clock, eye), card(id), dispose() } */
-export function buildItPark({ scene, shared, ctx }, SUN = null) {
+export function buildItPark({ scene, shared, ctx, renderer }, SUN = null) {
+  /* the parts: each a group of its own, shown when the eye is within `reach` of `at` (the towers: from anywhere) */
+  const chunks = [], lampList = [], sheets = { work: new Sheet('work'), garden: new Sheet('garden') }, env = { ctx, sheet: sheets.work, plants, lamp: (c, k, b, day) => ctx.lampMat(c, k, b, day), glass: P.glass(), glassEdge: P.glassEdge(), frostWarm: P.film('#e4cfb6', 0.84), frostBlue: P.film('#b9ccd3', 0.86), frostBand: P.film('#e9edec', 0.6) }, night = new Map();
+  /* what shines only in the evening and by day is what it is: a window pane like the others, a strip of lamps along a white edge */
+  const late = (key, k, o) => { if (!night.has(key)) { const m = mk('late ' + key, () => new THREE.MeshStandardMaterial(o)); m.userData.noCast = true; night.set(key, { m, k }); } return night.get(key).m; };
+  env.pane = (c, k) => late('pane' + c, k, { color: '#66768a', roughness: 0.12, metalness: 0.55, emissive: c, emissiveIntensity: 0 }); env.led = (c, k) => late('led' + c, k, { color: '#dfe1e6', roughness: 0.6, emissive: c, emissiveIntensity: 0 });
+  env.hole = late('hole', 2.2, { color: '#6f6b74', roughness: 0.9, emissive: '#f2a24c', emissiveIntensity: 0 });
+  function part(name, at, reach, fn, far = false) {
+    const t0 = performance.now(), outer = new THREE.Group(), inner = new THREE.Group(), b = new Park(WS); env.sheet = sheets[/^pyramid|sugbo|avida|street/.test(name) ? 'garden' : 'work']; outer.name = 'itpark ' + (far ? 'towers ' : 'fine ') + name; outer.add(inner); scene.add(outer);
+    fn(b, env, inner, WS); for (const m of b.build(inner)) m.name = name; lampList.push(...b.lampList); inner.traverse(o => { if (o.isInstancedMesh) o.updateMatrix(); }); chunks.push({ name, inner, at, reach }); (window.__parkMs = window.__parkMs || {})[name] = Math.round(performance.now() - t0);
+  }
+  part('ebloc3 tower', [-85, -10], 1e9, EB.tower, true); part('trees', [0, -80], 420, GA.grove); part('ground', [-20, -80], 700, GA.ground);
+  part('arcade', [-83, -17], 150, EB.arcade); part('fpt', [-98, -24], 62, EB.fpt); part('store', [-87, -14], 55, EB.store); part('tea', [-72, -7], 55, EB.teaShop); part('lobby', [-70, -5], 90, EB.lobby); part('signs', [-84, -34], 130, GA.signs);
+  part('pyramid', [-46, -52], 420, PY.pyramid); part('pyramid front', [-41, -63], 110, PY.front); part('pyramid garden', [-27, -47], 100, PY.garden);
+  part('paths', [-15, -80], 150, GA.paths); part('furniture', [-20, -50], 260, GA.furniture); part('undergrowth', [-25, -65], 75, GA.undergrowth);
+  { const by = new Map(), T = 500, so = makeSolids(); for (const q of WS.turned) { const i = Math.floor(q[1] / T), j = Math.floor(q[2] / T), k = i + '_' + j; if (!by.has(k)) by.set(k, [i, j, []]); by.get(k)[2].push(q[0], q[1] - i * T, q[2] - j * T, ...q.slice(3)); } for (const [i, j, l] of by.values()) so.set(i, j, Float32Array.from(l)); walk.turned = so; walk.area.push(...WS.area); }
   const mats = [], add = (m, name) => { mats.push(m); return m; };
   const std = (o) => add(new THREE.MeshStandardMaterial({ roughness: 0.85, ...o }));
   const cream = towerTex('#ece6d8', false, 3), creamLit = towerTex('#ece6d8', true, 3), terra = towerTex('#b4643e', false, 4), terraLit = towerTex('#b4643e', true, 4);
@@ -231,32 +258,6 @@ export function buildItPark({ scene, shared, ctx }, SUN = null) {
     const c = at(0, 1.4); A('white').box(c[0], c[1], Math.atan2(tz, tx), 2.4, 1.4, 2.9, 3.15); }
   const lobbySign = new THREE.Mesh(new THREE.PlaneGeometry(2.6, 0.42), add(new THREE.MeshStandardMaterial({ map: signTex('AVIDA TOWERS CEBU  ·  TOWER 2', { w: 1024, h: 96, font: 'bold 60px Arial, Helvetica, sans-serif' }), roughness: 0.6 })));
   { const p = at(0, 2.84); lobbySign.position.set(p[0], 3.45, p[1]); lobbySign.rotation.y = Math.atan2(nx, nz); lobbySign.name = 'itpark fine lobby sign'; groups.fine.add(lobbySign); }
-
-  /* eBloc 3, FPT's office on its ground floor: the tower; the board and a canopy on the face the atlas's spot looks at */
-  const eb = pairs(S.ebloc3.ring);
-  A('office').walls(eb, 0, S.ebloc3.h, 6, 7.6); A('roof').cap(eb, S.ebloc3.h, true);
-  const spotE = S.spots.ebloc3;
-  { let best = null; for (let i = 0; i < eb.length; i++) { const a = eb[i], b = eb[(i + 1) % eb.length], m = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], d = Math.hypot(m[0] - spotE[0], m[1] - spotE[1]); if (!best || d < best.d) best = { d, a, b, m }; }
-    const L = Math.hypot(best.b[0] - best.a[0], best.b[1] - best.a[1]), ux = (best.b[0] - best.a[0]) / L, uz = (best.b[1] - best.a[1]) / L, ox = uz, oz = -ux;
-    const board = new THREE.Mesh(new THREE.PlaneGeometry(6.4, 0.9), add(new THREE.MeshStandardMaterial({ map: signTex('FPT SOFTWARE', { bg: '#20262b', w: 1024, h: 144, font: 'bold 92px Arial, Helvetica, sans-serif' }), emissiveMap: signTex('FPT SOFTWARE', { bg: '#000', w: 1024, h: 144, font: 'bold 92px Arial, Helvetica, sans-serif' }), emissive: '#ffffff', emissiveIntensity: 0.15, roughness: 0.6 })));
-    board.position.set(best.m[0] + ox * 0.12, 4.6, best.m[1] + oz * 0.12); board.rotation.y = Math.atan2(ox, oz); board.name = 'itpark fine fpt board'; groups.fine.add(board);
-    M.fptBoard = board.material;
-    A('white').box(best.m[0] + ox * 1.6, best.m[1] + oz * 1.6, Math.atan2(uz, ux), 3.2, 1.6, 3.2, 3.45);
-    ctx.hot.push({ id: 'fpt', pos: [best.m[0] + ox * 1.2, 2.2, best.m[1] + oz * 1.2], r: 0.45 }); }
-
-  /* The Pyramid: white walls with its glass front, the glass pyramid over it, its name on the side the spot looks at */
-  const py = pairs(S.pyramid.ring);
-  { A('white').walls(py, 0, 6.5); A('white').cap(py, 6.5, false);
-    let cx = 0, cz = 0; for (const p of py) { cx += p[0]; cz += p[1]; } cx /= py.length; cz /= py.length;
-    for (let i = 0; i < py.length; i++) { const a = py[i], b = py[(i + 1) % py.length], n = new THREE.Vector3().crossVectors(new THREE.Vector3(b[0] - a[0], 0, b[1] - a[1]), new THREE.Vector3(cx - a[0], 7.5, cz - a[1])).normalize(); if (n.y < 0) n.negate();
-      A('glassP').tri([a[0], 6.5, a[1]], [b[0], 6.5, b[1]], [cx, 14, cz], n.toArray()); A('frame').bar([a[0], 6.5, a[1]], [cx, 14, cz], 0.18); A('frame').bar([a[0], 6.5, a[1]], [b[0], 6.5, b[1]], 0.22); }
-    const sp = S.spots.pyramid; let best = null; for (let i = 0; i < py.length; i++) { const a = py[i], b = py[(i + 1) % py.length], m = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], d = Math.hypot(m[0] - sp[0], m[1] - sp[1]); if (!best || d < best.d) best = { d, a, b, m }; }
-    const L = Math.hypot(best.b[0] - best.a[0], best.b[1] - best.a[1]), ux = (best.b[0] - best.a[0]) / L, uz = (best.b[1] - best.a[1]) / L, ox = uz, oz = -ux;
-    const g0 = [best.m[0] - ux * L * 0.4 + ox * 0.05, best.m[1] - uz * L * 0.4 + oz * 0.05], g1 = [best.m[0] + ux * L * 0.4 + ox * 0.05, best.m[1] + uz * L * 0.4 + oz * 0.05];
-    A('glassF').quad([g0[0], 0.12, g0[1]], [g1[0], 0.12, g1[1]], [g1[0], 3.4, g1[1]], [g0[0], 3.4, g0[1]], [ox, 0, oz]);
-    const name = new THREE.Mesh(new THREE.PlaneGeometry(9, 0.9), add(new THREE.MeshStandardMaterial({ map: signTex('PYRAMID @ IT PARK', { bg: null, fg: '#3a3f44', w: 1024, h: 104, font: 'bold 76px Arial, Helvetica, sans-serif' }), transparent: true, roughness: 0.7 })));
-    name.position.set(best.m[0] + ox * 0.08, 4.8, best.m[1] + oz * 0.08); name.rotation.y = Math.atan2(ox, oz); name.name = 'itpark fine pyramid name'; groups.fine.add(name);
-    const k = pairs(S.pyramid.kiosk); A('white').walls(k, 0, 3.0); A('roof').cap(k, 3.0, true); }
 
   /* Sugbo Mercado: its grass pavers, the white tents on their posts with a striped counter under each, the toilets'
      box, the arch of bulbs over the way in, strings of bulbs across */
@@ -320,15 +321,17 @@ export function buildItPark({ scene, shared, ctx }, SUN = null) {
   function setHour(id) {
     hour = id; const lit = id === 'toi';
     for (const k of ['tower', 'terra', 'podium', 'office']) M[k].emissiveIntensity = lit ? 1 : 0;
-    M.arch.emissiveIntensity = lit ? 1.7 : 0.55; if (M.fptBoard) M.fptBoard.emissiveIntensity = lit ? 0.9 : 0.15;
+    M.arch.emissiveIntensity = lit ? 1.7 : 0.55; for (const q of Object.values(sheets)) q.litMat.emissiveIntensity = lit ? 1.1 : 0.55; for (const { m, k } of night.values()) m.emissiveIntensity = lit ? k : 0; lampsAt(id);
     hills.userData.paint(id, (SUN && SUN[id]) || [0.4, -0.6, 0.4]);
   }
   setHour(hour);
   return {
     setHour,
     /** the hills stay round the eye, at their angles (scaled about it) */
-    animate(dt, clock, cam) { eye.copy(cam.position); hills.position.set(eye.x * (1 - HILL_SCALE), eye.y * (1 - HILL_SCALE), eye.z * (1 - HILL_SCALE)); hills.scale.setScalar(HILL_SCALE); hills.updateMatrix(); hills.updateMatrixWorld(true); },
-    card,
+    animate(dt, clock, cam) {
+      eye.copy(cam.position); let moved = false; for (const c of chunks) { const d = Math.hypot(eye.x - c.at[0], eye.z - c.at[1]), on = d < c.reach + (c.inner.visible ? 6 : 0); if (on !== c.inner.visible) { c.inner.visible = on; moved = true; } } if (moved && renderer) renderer.shadowMap.needsUpdate = true;
+      hills.position.set(eye.x * (1 - HILL_SCALE), eye.y * (1 - HILL_SCALE), eye.z * (1 - HILL_SCALE)); hills.scale.setScalar(HILL_SCALE); hills.updateMatrix(); hills.updateMatrixWorld(true); },
+    card, parts: () => chunks.map(c => [c.name, c.inner.visible]), lampList, walk: WS,
     dispose() { for (const m of mats) { for (const k of ['map', 'emissiveMap']) if (m[k]) m[k].dispose(); m.dispose(); } },
   };
 }

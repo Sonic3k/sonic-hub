@@ -394,6 +394,11 @@ for n, t in M.ntags.items():
 say('lines', len(LINES), 'zebras', ZEBRAS)
 
 # ── into tiles ───────────────────────────────────────────────────────────────────────────────────────────────────────
+# the ground the hand-built park lays itself (park/plan.json `ground`: streets, paths, lawns, their own heights): nothing of
+# it is written into the tiles, and the tiles' flat base is opened under it (h). What goes into _baked.pickle for site.py stays whole.
+OWN = Polygon(json.load(open(os.path.join(HERE, '..', 'park', 'plan.json')))['ground']).buffer(0); shapely.prepare(OWN)
+say('left to the park: %.0f m2' % OWN.area)
+def but_own(g): return g.difference(OWN) if OWN.intersects(g) else g
 def simple_pieces(g):
     """polygons without holes: a polygon with a hole is cut across it (by a line through a point of the hole)"""
     out, stack, guard = [], list(polys(g)), 0
@@ -459,7 +464,7 @@ def pieces(g):
             if not cells: continue
             shapely.prepare(part)
             for q in shapely.intersection(part, np.array(cells, dtype=object)):
-                for p in simple_pieces(q): yield i, j, p
+                for p in simple_pieces(but_own(q)): yield i, j, p
 def put_area(key_, g, kind, tol=0.08):
     for i, j, p in pieces(g):
         c = ring_pts(p, tol)
@@ -474,7 +479,7 @@ for wid, L, w, h in footways:
     put_area('a', L.buffer(w / 2, cap_style='round', quad_segs=3).difference(ROAD).difference(BUILDINGS).difference(WALK), 2)
 say('service ways → tiles')
 for wid, L, w, sv in services:
-    for q in lines(L.intersection(WORLD).difference(ROAD).difference(BUILDINGS)):
+    for q in lines(but_own(L.intersection(WORLD).difference(ROAD).difference(BUILDINGS))):
         if q.length < 2: continue
         q = q.simplify(0.1)
         for i, j, sq in [(int(math.floor(q.centroid.x / T)), int(math.floor(q.centroid.y / T)), None)]:
@@ -525,12 +530,12 @@ for k, (b, c, cx, cz) in enumerate(recs):
     t['bx'].append([b['shape'], b['pitch'], b['roof'], b['wall'], b['levels'], front.get(k, (0, 0))[1], h32(b['id']) % 65536, flags, 0, 0, 0, 0])
 say('things → tiles')
 for (k, x, z, a, bb) in THINGS:
-    if not (X0 <= x < X1 and Z0 <= z < Z1): continue
+    if not (X0 <= x < X1 and Z0 <= z < Z1) or OWN.contains(Point(x, z)): continue
     i, j = int(math.floor(x / T)), int(math.floor(z / T))
     tile(i, j)['p'].append([k, int(round((x - i * T) * 10)), int(round((z - j * T) * 10)), int(round(a)), int(bb)])
 say('paint → tiles')
 for kind, w, L in LINES:
-    for q in lines(L.intersection(WORLD)):
+    for q in lines(but_own(L.intersection(WORLD))):
         mnx, mnz, mxx, mxz = q.bounds
         for i in range(int(math.floor(mnx / T)), int(math.floor((mxx - 1e-6) / T)) + 1):
             for j in range(int(math.floor(mnz / T)), int(math.floor((mxz - 1e-6) / T)) + 1):
@@ -539,6 +544,9 @@ for kind, w, L in LINES:
                     s = s.simplify(0.05)
                     tile(i, j)['m'].append([kind, int(round(w * 100))] + [v for (x, z) in s.coords for v in (int(round((x - i * T) * 100)), int(round((z - j * T) * 100)))])
 
+for (i, j), t in tiles.items():
+    sq = box(i * T, j * T, (i + 1) * T, (j + 1) * T)
+    if sq.intersects(OWN): t['h'] = [enc_dm(ring_pts(p, 0), i * T, j * T) for p in simple_pieces(sq.difference(OWN)) if ring_pts(p, 0)]
 # ── write ────────────────────────────────────────────────────────────────────────────────────────────────────────────
 os.makedirs(os.path.join(OUT, 'tiles'), exist_ok=True)
 for f in os.listdir(os.path.join(OUT, 'tiles')): os.remove(os.path.join(OUT, 'tiles', f))

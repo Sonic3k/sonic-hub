@@ -1,0 +1,84 @@
+/* The ground between the office and Avida, and what stands on it out of doors: V. Padriga Street with the turning loop
+   before eBloc 3, its hedge island, the sign and the tenants' pylon; the bank and its steps; Garden Bloc's lawns, trees
+   and paths of concrete slabs; the parking ground at its west side; poles, wires, lamps, benches.
+   The streets and paths are the map's (OpenStreetMap); the loop's kerb, the island, the low wall, the sign and the pylon
+   are placed off the office's picture of the drop-off (their outlines: plan.json). */
+import { rng } from '../../../engine/tex.js';
+import { paint } from './kit.js';
+import { P } from './mat.js';
+import * as T from './things.js';
+import { HB, E, STREET, WALK, ROADS, ofE, height, drape, band, kerb, flags, steps, terrain, within } from './lay.js';
+import { trees, tufts, litter, clumps } from './planting.js';
+import { pole, wire } from './pyramid.js';
+import PLAN from './plan.json';
+
+export const STREETS = PLAN.streets;                                                      // V. Padriga with its loop, the drive behind, the ramp up to the parking ground, its strip of concrete: [outline, holes]
+/* the garden's paths of slabs: [line, width, slabs across, options] */
+const WAYS = [
+  [[[-40.4, -68.7], [-18.7, -114]], 3.9, 5, { from: 1.2, to: 2.2, seed: 4, len: [0.62, 1.3], split: 0.12 }], [[[51.3, -26.4], [-37.6, -67.3]], 2.2, 3, { seed: 5, to: 0.5 }], [[[-44.6, -70.4], [-69.5, -80.6]], 2.2, 3, { seed: 6 }],
+  [[[-16.6, -114.9], [19.3, -99]], 2.2, 3, { from: 1, to: 1.6, seed: 7 }], [[[22, -97.7], [77.8, -70.8], [97.8, -62.2]], 2.2, 3, { from: 1.4, seed: 8 }], [[[-17.4, -116.7], [-4.4, -159.5], [0.6, -168.6]], 2.2, 3, { from: 1.4, seed: 9 }], [[[-43.6, -127.2], [-19.3, -116.1]], 2.2, 3, { to: 1.2, seed: 10 }], [[[-29.5, -24.2], [-12, -55.7]], 1.8, 2, { from: 0.4, to: 1, seed: 11 }],
+  [[[-36.4, -32.6], [-19.2, -42.6]], 1.9, 2, { seed: 12, len: [0.85, 1] }], [[[-25.6, -54.2], [-31.6, -37.4]], 1.9, 2, { seed: 13, len: [0.85, 1], from: 0.4 }], [[[-27.8, -47.6], [-17.8, -45.2]], 2.9, 3, { seed: 14, len: [0.85, 1] }],
+];
+const RINGS = [[-41.4, -65.9, 3.15, 1.5], [-17.9, -115.3, 2.0, 0.55], [20.3, -98.1, 2.1, 0.55]];
+const DAILY = [[24.8, 15.2], [30.5, 7.3], [51.3, -26.4], [77.8, -70.8], [85, -84], [99, -108], [102.2, -112.6]];                         // his way home: from V. Padriga across the garden's corner to I. Villa
+const TOP = [[33, 11], [22.1, 3.4], [-65.1, -43], [-70.4, -46.6]];                                                               // the concrete walk along the top of the bank
+
+export function ground(b, env, parent) {
+  const [road, tar] = [P.road(), P.tar()], R = rng(8);
+  for (const [r, h] of PLAN.earth) b.geo(terrain(), drape(r, WALK - 0.02, { holes: h }), { cast: false });
+  ROADS.length = 0; for (const [k, [ring, holes]] of Object.entries(STREETS)) { ROADS.push([ring, holes]); b.geo(k === 'drive' ? tar : road, drape(ring, k === 'parking' ? WALK + 0.01 : 0, { holes, uv: [3, 3], turn: E.deg, tint: (x, z) => 0.94 + 0.1 * Math.sin(x * 0.31 + z * 0.17) * Math.cos(z * 0.23) }), { cast: false }); }
+  const kb = P.conc('#a8a49a', 21, 5), K = PLAN.kerbs, isl = STREETS.padriga[1][0]; kerb(b, kb, K.south); kerb(b, kb, K.east); kerb(b, kb, K.north); kerb(b, paint('#54575a'), [...isl, isl[0]], { w: 0.2, h: 0.18 });
+  /* joints of the poured slabs: across the street every 4.5 m, one along it */
+  const jt = paint('#4a4741'); const line = (p, q, w) => { const n = Math.max(1, Math.ceil(Math.hypot(q[0] - p[0], q[1] - p[1]) / 2.6)), pts = Array.from({ length: n + 1 }, (_, i) => ofE(p[0] + (q[0] - p[0]) * i / n, p[1] + (q[1] - p[1]) * i / n)); b.geo(jt, drape(band(pts, w), 0.006), { cast: false }); };
+  for (let u = 60; u < 146; u += 4.5) line([u, -12.8], [u, -20], 0.035); line([58, -16.3], [146, -14.4], 0.035); for (const u of [39.5, 44, 53, 57]) line([u, u < 50 ? -12.4 : -10], [u, -20], 0.035);
+  for (const [r, w] of [[band(TOP, 1.6), 0], [band(DAILY, 2.3), 1]]) b.geo(P.conc(w ? '#aaa493' : '#b6b1a4', w ? 22 : 23, 8), drape(r, 0.135, { uv: [1.7, 1.7] }), { cast: false });
+}
+/** the paths, the rings, the steps: laid on the ground, near by */
+export function paths(b, env, parent) {
+  for (const [l, w, n, o] of WAYS) flags(b, l, w, n, { ...o, gap: 0.1, skip: (x, z) => RINGS.some(r => Math.hypot(x - r[0], z - r[1]) < r[2] + 0.2) });
+  for (const [x, z, r, q] of RINGS) { const ring = (R, n) => Array.from({ length: n }, (_, i) => [x + R * Math.cos(i / n * 6.2832), z + R * Math.sin(i / n * 6.2832)]); b.slab(P.conc('#b9b4a6', 24, 7), ring(r, 40), 0.05, 0.145, { holes: [ring(q, 24)], uv: [1.8, 1.8] }); }
+  steps(b, [-32.6, -18.7], [-29.6, -24], 2, 15);
+  for (const [x, z, r] of [[-22.5, -61, 22], [-12, -107, 24], [-1, -103.5, 24], [6.5, -100.1, 24], [20.4, -93.3, 50], [41.7, -123.6, 116]]) { const y = height(x, z) + WALK; b.frame(x, z, r, () => { for (let i = 0; i < 2; i++) for (let j = 0; j < 3; j++) b.box(P.slab(), -0.95 + j * 0.65, -0.03, -0.62 + i * 0.64, -0.34 + j * 0.65, 0.03, -0.02 + i * 0.64, { uv: [1.5, 1.5], cast: false }); const w = P.boards('#7d5c40', 5); b.rounded(w, -0.8, 0.41, -0.22, 0.8, 0.455, 0.22, 0.01, 1, { uv: [1.4, 0.5] }); for (const s of [-0.55, 0.55]) b.rounded(P.conc('#a5a196', 25, 3), s - 0.07, 0, -0.2, s + 0.07, 0.42, 0.2, 0.015, 1, { uv: [1.2, 1.2] }); b.solid(-0.8, 0, -0.25, 0.8, 0.5, 0.25); }, y); }
+}
+
+/* ── before the office: the hedges, the sign, the pylon ── */
+export function signs(b, env, parent) {
+  const S = env.sheet; b.frame(E.x, E.z, E.deg, () => {
+    /* FPT's garden: a clipped hedge along the arcade, another along the loop */
+    env.plants.hedge(b, 2.5, -5.4, 16.8, -3.1, 0.05, 1.05, '#86943a', 4); env.plants.hedge(b, 18.6, -5.7, 31, -3.0, 0.05, 1.15, '#93a03c', 7); env.plants.hedge(b, 56.5, -5.6, 72.5, -4.5, 0.1, 0.8, '#6d8038', 9);
+    b.box(paint('#6d7377', 'metal'), 31.6, 0.02, -3.2, 33.4, 0.135, -2.75); for (let i = 0; i < 18; i++) b.box(paint('#2b2e31'), 31.64 + i * 0.1, 0.136, -3.18, 31.69 + i * 0.1, 0.139, -2.77, { cast: false });
+    /* the sign: a low dark wall, the name in thick letters of teal and blue */
+    b.push(30.4, 0, -12.2, 90); const gr = P.panelDark(); b.box(gr, -4.4, 0, 0.02, 3.4, 1.15, 0.5, { uv: [2, 2], solid: true }); b.box(gr, -4.6, 0, -0.35, 3.6, 0.3, 0.7, { uv: [2, 2] });
+    const f = { font: '900 {} Arial, Helvetica, sans-serif' }; [...'ebloc'].forEach((c, i) => b.words(paint(['#2c9aa8', '#2796b0', '#2390b4', '#1f86b6', '#1c7ab4'][i], 'satin'), c, [2.6, 1.55, 0.72, -0.12, -1.12][i], 0.36, -0.12, 1.02, 0.22, 0, { ...f })); b.words(paint('#1c4f9c', 'satin'), '3', -2.75, 0.34, -0.12, 1.28, 0.24, 0, f); b.pop();
+    /* the pylon of the tenants: names in plain letters */
+    b.push(28, 0, -15.2, 90); const w = 1.7; b.box(gr, -w, 0, -0.3, w, 9.9, 0.42, { uv: [2.2, 2.2], solid: true }); const bd = (k, x0, y0, x1, y1, bg, words, c, sz) => b.sign(S, S.board('pylon ' + k, Math.round((x1 - x0) * 110), Math.round((y1 - y0) * 110), bg, words ? [[words, sz, c, 'bold', 0.5]] : []), (x0 + x1) / 2, (y0 + y1) / 2, -0.315, x1 - x0, y1 - y0, 0, {});
+    bd('a', -1.52, 7.95, 1.52, 9.6, '#3a3d45', 'accenture', '#ffffff', 54); bd('b', -1.52, 6.3, 1.52, 7.85, '#eceff0', 'TECH MAHINDRA', '#b52a3a', 34); for (const [i, y] of [[0, 5.5], [1, 4.7]]) for (const s of [0, 1]) bd('c' + i + s, s ? 0.03 : -1.52, y, s ? 1.52 : -0.03, y + 0.72, '#e7eaeb', null, '#888', 20); bd('k', 0.03, 3.85, 1.52, 4.6, '#c02a30', 'KFC', '#ffffff', 48); bd('f', -1.52, 3.05, -0.03, 3.78, '#20242b', 'FPT Software', '#ffffff', 21); bd('d', -1.52, 3.85, -0.03, 4.6, '#e7eaeb', null, '#888', 20); bd('g', 0.03, 3.05, 1.52, 3.78, '#e7eaeb', null, '#888', 20); b.pop();
+    /* the green rail along the kerb and the red-leaved bushes behind it */
+    const gn = paint('#2f8a5c', 'satin'), line = [[34.2, -7.8], [34.0, -10], [33.9, -12.5], [33.9, -15], [33.4, -17.6]]; for (let i = 0; i + 1 < line.length; i++) { const [p, q] = [line[i], line[i + 1]]; for (const y of [0.42, 0.8]) b.bar(gn, p[0], y, p[1], q[0], y, q[1], 0.032, { round: true, seg: 6 }); b.bar(gn, p[0], 0, p[1], p[0], 0.84, p[1], 0.036, { round: true, seg: 6 }); b.push(p[0], 0, p[1], Math.atan2(q[1] - p[1], q[0] - p[0]) * 180 / Math.PI); b.solid(0, 0, -0.04, Math.hypot(q[0] - p[0], q[1] - p[1]), 0.9, 0.04); b.pop(); }
+    const R = rng(12); for (let i = 0; i < 13; i++) env.plants.shrub(b, 32.9 - R() * 0.9, 0.06, -7.6 - i * 0.78, 0.34 + R() * 0.2, i % 3 ? '#7a2f4c' : '#8f4a5e', i + 2); for (let i = 0; i < 6; i++) env.plants.shrub(b, 26 + R() * 5, 0.06, -8 - R() * 10, 0.4 + R() * 0.25, '#4f6a2c', i + 30);
+    /* the island: one clipped mass of small leaves, yellow-green on top */
+env.plants.mass(b, [[45.4, -6.4], [47.6, -6.7], [48.4, -7.5], [48.1, -8.9], [46.3, -10.5], [43.6, -11.4], [41.9, -10.6], [41.1, -8.9], [42.6, -7.2]], 0.1, 1.42, { tint: '#8f9d3a', seed: 5, inset: 1.5, sprigs: 15 }); b.solid(41.3, 0, -11, 48.3, 1.3, -6.6);
+  }, STREET);
+}
+
+/** the street's furniture: lamps, poles and wires, cars at the kerb and on the parking ground */
+export function furniture(b, env, parent) {
+  const glow = env.lamp('#fff1d6', 3.2, 0.95, 0.1), post = paint('#8f9598', 'metal');
+  for (const [u, s] of [[41, 1], [66, 1], [92, 1], [118, 1]]) { const [x, z] = ofE(u, -20.9), y = height(x, z); b.frame(x, z, E.deg, () => { b.cyl(post, 0, 0, 0, 0.085, 8.2, { r2: 0.05, seg: 10 }); b.cyl(paint('#6f7578'), 0, 0, 0, 0.15, 0.35, { seg: 10 }); b.tube(post, [[0, 8, 0], [0, 8.35, 0.35], [0, 8.42, 1.5]], 0.04, { seg: 7 }); b.rounded(paint('#a7acae', 'satin'), -0.12, 8.36, 1.4, 0.12, 8.44, 2.05, 0.03, 1); b.box(glow, -0.09, 8.35, 1.45, 0.09, 8.362, 2.0); b.lamp(0, 8.3, 1.7, '#fff0d4', 60, 1); b.post(0, 0, 0.16, 0, 3, 5); }, y); }
+  /* the garden's poles and their wires (his pictures of the pyramid, the office's of 2019) */
+  const A = pole(b, -43, -69.5, 8.6, 118), X = pole(b, -9.4, -49.2, 7.8, 40, { box: false }), Cc = pole(b, -17.2, -32.3, 8, 70), B_ = pole(b, -25.4, -34.4, 6.6, 20), D = pole(b, -66.5, -79, 8.2, 118), F = pole(b, -33, -21.5, 7.6, 30, { box: false }), G2 = pole(b, 20, -36, 7.6, 60, { box: false });
+  const run = (p, q, sag) => p.forEach((a, i) => { wire(b, a, q[i], sag * (0.9 + i * 0.12)); if (i === 1) wire(b, [a[0], a[1] - 0.7, a[2]], [q[i][0], q[i][1] - 0.7, q[i][2]], sag * 1.3, 0.017); }); run(A, X, 0.8); run(X, Cc, 0.45); run(Cc, B_, 0.2); run(B_, F, 0.3); run(A, D, 0.55); run(X, G2, 0.7);
+  /* the lanterns by the paths */
+  for (const [x, z] of [[-17.9, -115.3], [20.3, -98.1], [12.5, -96.5], [36, -88.6], [58, -78]]) { for (const q of T.lantern(env.lamp('#ffe0a8', 2.8, 0.95, 0.25))) b.put(q.mat, q.geo, x, height(x, z) + WALK, z); b.lamp(x, 2.45, z, '#ffd89a', 5, 0); b.post(x, z, 0.16, 0, 2.5); }
+}
+/** green things: trees everywhere; tufts, strap leaves and dead leaves only near */
+export function grove(b, env, parent, walk) { trees(parent, PLAN.trees, 'itpark trees', walk); }
+export function undergrowth(b, env, parent) {
+  const R = rng(33), T1 = [], L1 = [], far = (x, z) => Math.hypot(x + 46.4, z + 51.8) < 12.5 || WAYS.some(([l, w]) => near(l, x, z) < w / 2 + 0.05) || near(DAILY, x, z) < 1.3 || near(TOP, x, z) < 0.9 || ROADS.some(([r, h]) => within(r, x, z) && !h.some(q => within(q, x, z)));
+  const inside = (x, z) => PLAN.lawns.some(([r]) => within(r, x, z)); for (let i = 0; i < 15000 && T1.length < 6500; i++) { const x = -75 + R() * 110, z = -114 + R() * 110; if (inside(x, z) && !far(x, z)) T1.push([x, z, 1]); }
+  for (const [l, w] of WAYS) for (let i = 0; i + 1 < l.length; i++) { const L = Math.hypot(l[i + 1][0] - l[i][0], l[i + 1][1] - l[i][1]); for (let s = 0; s < L; s += 0.16) { const t = s / L, d = (R() < 0.5 ? -1 : 1) * (w / 2 + 0.04 + R() * 0.14), dx = (l[i + 1][0] - l[i][0]) / L, dz = (l[i + 1][1] - l[i][1]) / L, x = l[i][0] + (l[i + 1][0] - l[i][0]) * t - dz * d, z = l[i][1] + (l[i + 1][1] - l[i][1]) * t + dx * d; T1.push([x, z, 0.8 + R() * 0.6]); } }
+  tufts(parent, T1.filter(p => within(HB, p[0], p[1])), 'grass'); for (const [x, z, r] of PLAN.trees) { const n = Math.round(r * 2.2); for (let i = 0; i < n; i++) { const a = R() * 6.283, d = Math.sqrt(R()) * r * 1.1, X = x + Math.cos(a) * d, Z = z + Math.sin(a) * d; if (within(HB, X, Z) && Math.hypot(X + 46.4, Z + 51.8) > 12) L1.push([X, Z, 1]); } } for (let i = 0; i < 70; i++) L1.push([-38 + (R() - 0.5) * 9, -77 + (R() - 0.5) * 14, 1 + R() * 0.4]); litter(parent, L1, 'fallen leaves');
+  /* the round bed's strap leaves, beds along the pyramid's foot and the bank, the plants by the letters */
+  const beds = []; for (let i = 0; i < 46; i++) { const a = R() * 6.283, d = 0.22 + Math.sqrt(R()) * 1.12; beds.push([-41.4 + Math.cos(a) * d, -65.9 + Math.sin(a) * d, 0.62 + R() * 0.2]); } for (let u = 52; u < 76; u += 0.55) beds.push([...ofE(u, -30.4 + Math.sin(u) * 0.3), 0.9]); for (let u = 47; u < 78; u += 0.6) beds.push([...ofE(u, -21.3 + (R() - 0.5) * 0.5), 0.75]); clumps(parent, beds, 'strap beds', '#5f8432'); const wh = []; for (let u = 56; u < 68; u += 0.8) wh.push([...ofE(u, -29.2 + (R() - 0.5)), 1.1]); clumps(parent, wh, 'pale beds', '#8a9a72');
+}
+function near(l, x, z) { let m = 1e9; for (let i = 0; i + 1 < l.length; i++) { const [a, b] = [l[i], l[i + 1]], dx = b[0] - a[0], dz = b[1] - a[1], t = Math.max(0, Math.min(1, ((x - a[0]) * dx + (z - a[1]) * dz) / (dx * dx + dz * dz))); m = Math.min(m, Math.hypot(x - a[0] - dx * t, z - a[1] - dz * t)); } return m; }
