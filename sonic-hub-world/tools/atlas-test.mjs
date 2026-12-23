@@ -1,7 +1,10 @@
 // The atlas's helpers (engine/atlas.js) on a made-up atlas, in Node — no browser. Run on its own
 // (`node tools/atlas-test.mjs`, exit 1 on a failure) or by places/<x>/checks.mjs (`runAtlasTest()` → { pass, total, failed }).
 // What is expected is stated here, before anything is measured: the dates and the answers are written by hand.
+import fs from 'fs';
 import * as H from '../engine/atlas.js';
+import { memoriesOf, memoryDay } from '../engine/memories.js';
+import { join as tie, R } from './memories.mjs';
 
 const FAKE = {
   regions: [{ id: 'r', name: 'R', short: 'R', page: 'r', start: '2019-04' }, { id: 'q', name: 'Q', short: 'Q', page: null }],
@@ -23,7 +26,7 @@ const FAKE = {
   ],
 };
 
-export function runAtlasTest() {
+export async function runAtlasTest() {
   const res = [], ok = (name, v, got) => res.push({ name, pass: !!v, got });
   const P = id => H.place(id, FAKE), b = P('b');
   // partial dates at both ends of a time
@@ -67,11 +70,32 @@ export function runAtlasTest() {
   ok('only an inside: built, no spot and no point; a place with a spot, with a point for the bake, or not built is not one', H.insideOnly(e) && !H.standable(e) && !H.insideOnly(b) && !H.insideOnly(P('c')) && !H.insideOnly({ ...e, at: [1, 2] }) && !H.insideOnly({ ...e, spots: [{ id: 's' }] }) && !H.insideOnly({ ...e, inside: [] }));
   ok('its visits are days: there on each of them, not between; the nearest one to a date; two in a month said once', H.activeAt(e, '2020-07-12') && H.activeAt(e, '2020-07-25') && !H.activeAt(e, '2020-07-20') && H.nearestTime(e, '2020-09-01').what === 'e2' && H.nearestTime(e, '2021-03-01').what === 'e3' && H.sayTimes(e) === '7/2020, 5/2021', H.sayTimes(e));
   ok('its inside is entered at its first day; its years are the region\'s', H.usualWhen(e) === '2020-07-12' && H.insideOpen(e.inside[0], '2020-12-01') && !H.insideOpen(e.inside[0], '2021-05-10') && H.yearsHere(e, FAKE).join() === '2020,2021', H.usualWhen(e));
+  // the memories fastened to places: the file as it is (atlas/memories.json), read against the real atlas
+  const raw = fs.readFileSync(new URL('../atlas/memories.json', import.meta.url), 'utf8'), rows = JSON.parse(raw).rows, bad = [], KEYS = ['hub', 'id', 'place', 'at', 'by', 'src', 'tz', 'of', 'outside', 'why'], seen = new Set();
+  for (const m of rows) {
+    const p = H.place(m.place), n = m.id.slice(0, 8), say = t => bad.push(`${m.hub} ${n} at ${m.place}: ${t}`);
+    if (!p || p.level < 1) { say('no such built place'); continue; } if (seen.has(m.id + m.place)) say('twice'); seen.add(m.id + m.place);
+    if (!['event', 'episode', 'album'].includes(m.hub) || !/^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/.test(m.id) || !/^\d{4}-\d\d-\d\d(T\d\d:\d\d)?$/.test(m.at)) say('its id, kind or moment is not one');
+    if (!['photograph', 'position', 'name', 'hand'].includes(m.by) || (m.by === 'hand' ? !m.why : !m.src)) say('it does not say how it was tied');
+    if (!m.outside !== (p.times || []).some(t => H.holds(t, memoryDay(m)))) say(`${memoryDay(m)} against the place's times`);
+    if (m.of && !rows.some(q => q.id === m.of && q.place === m.place && !q.of && memoryDay(q) === memoryDay(m))) say('it leans on a row that does not tell its place and day');
+  }
+  ok('memories: every row names a built place, a moment in one of its times (or says it is not), and how it was tied', rows.length > 0 && bad.length === 0, bad.slice(0, 6).join(' | ') || `${rows.length} rows, ${memoriesOf().length} occasions`);
+  const stray = rows.flatMap(m => Object.entries(m).filter(([k, v]) => !KEYS.includes(k) || (k === 'src' && !/^(\d+ of its pictures: (places\/[a-z0-9-]+\/(EVIDENCE\.md|standpoints\.js)(, )?)+(; \d+ more within \d+ m)?|\d+ of its \d+ positioned pictures within \d+ m|the place its own record names)$/.test(v)) || (k === 'outside' && v !== "its day is not in the place's times")).map(([k]) => `${m.id.slice(0, 8)}: ${k}`));
+  ok('memories: ids, dates and how it was tied, and nothing else: no title, no name, no word of the hub\'s', stray.length === 0 && !/title|persons|summary|"name"/i.test(raw.split('"rows"')[1]), stray.join(' | '));
+  // the join on a made-up hub (the real atlas; the positions are the real spots')
+  const pho = H.place('pho-hue-oi'), hotel = H.place('extended-stay'), ll = (p, dx) => { const f = p.spots[0].foot; return [33.9229 - f[1] / 110574, -118.395 + (f[0] + dx) / (111320 * Math.cos(33.9229 * Math.PI / 180))]; };
+  const pics = { a1: ['2020-05-02T19:00', ...ll(pho, 20)], a2: ['2020-05-02T18:55', ...ll(pho, -30)], a3: ['2020-05-02T19:20', ...ll(pho, 40)], far: ['2020-05-02T12:00', ...ll(pho, R + 60)], h1: ['2020-05-03T09:00', ...ll(hotel, 5)], h2: ['2020-05-03T09:01', ...ll(hotel, 5)], h3: ['2020-05-03T09:02', ...ll(hotel, 5)], bare: ['2020-05-04T10:00', null, null], cam: ['2015-09-22T09:15', null, null], tel: ['2021-08-14T14:38', null, null] };
+  const ev = (id, at, albums, o = {}) => ({ id, at: at + 'T00:00:00', end: null, precision: 'DAY', place: null, albums, ...o });
+  const made = await tie({ events: [ev('e-pho', '2020-05-02', ['A']), ev('e-next', '2020-05-04', ['A', 'B']), ev('e-name', '2020-06-01', [], { place: 'Phở Huế Ơi, Redondo Beach' }), ev('e-town', '2020-06-01', [], { place: 'Torrance, California' }), ev('e-year', '2021-01-01', ['T'], { precision: 'YEAR' })], episodes: [], albums: { A: ['a1', 'a2', 'a3', 'far', 'bare'], B: ['bare'], H: ['h1', 'h2', 'h3'], C: ['cam'], T: ['tel'], TWO: ['a1', 'a2'] }, pics }), got = Object.fromEntries(made.rows.map(r => [r.id, r]));
+  ok(`the join: three pictures within ${R} m tie an event at the first one's moment, on Vietnam's clock; its album leans on it; two pictures, or a neighbour at ${R + 60} m, do not count`, got['e-pho'] && got['e-pho'].place === 'pho-hue-oi' && got['e-pho'].by === 'position' && got['e-pho'].at === '2020-05-03T08:55' && got.A.of === 'e-pho' && !got.TWO, got['e-pho']);
+  ok('the join: a memory of another day, one that only falls in a place\'s times, a town\'s name, a whole year and pictures taken where he no longer stayed are not tied', !got['e-next'] && !got['e-town'] && !got['e-year'] && !got.H && !got.B, Object.keys(got));
+  ok('the join: a picture the place was built from ties by itself, on the clock of its camera (the Canon left on Vietnam\'s: 22/9 9:15 is 21/9 19:15 there); the place\'s own name ties to the day', got.C && got.C.place === 'extended-stay' && got.C.by === 'photograph' && got.C.at === '2015-09-22T09:15' && memoryDay(got.C) === '2015-09-21' && got.T && got.T.place === 'pho-hue-oi' && got['e-name'] && got['e-name'].at === '2020-06-01', [got.C, got.T, got['e-name']]);
   return { pass: res.filter(r => r.pass).length, total: res.length, failed: res.filter(r => !r.pass), res };
 }
 
 if (import.meta.url === `file://${process.argv[1]}`) {
-  const r = runAtlasTest();
+  const r = await runAtlasTest();
   for (const x of r.res) console.log(`${x.pass ? 'PASS' : 'FAIL'}  ${x.name}${x.got !== undefined ? '  — ' + JSON.stringify(x.got) : ''}`);
   console.log(`${r.pass}/${r.total}`); process.exit(r.failed.length ? 1 : 0);
 }

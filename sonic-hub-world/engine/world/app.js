@@ -227,7 +227,7 @@ async function start(world) {
       const r = routesTo(id).find(x => (!o.spot || x.spot === o.spot) && (!o.via || x.via === o.via) && (!o.kind || x.kind === o.kind)); if (!r) return Promise.resolve(false);
       return driveRoute(r.id).then(() => true);
     }
-    return new Promise(done => fadeThen(() => { here = p.id; if (o.when) setWhen(o.when, true); else if (o.year != null && o.year !== year()) setYear(o.year, true); standAt(p, o.spot, o.foot ? 'foot' : null); done(true); }));
+    return new Promise(done => fadeThen(() => { here = p.id; if (o.when) setWhen(o.when, true); else if (o.year != null && o.year !== year()) setYear(o.year, true); standAt(p, o.spot, o.foot ? 'foot' : null); if (o.hour) { setHour(o.hour); writeAt(); } done(true); }));
   }
   /** the baked routes from where he is to a place: [{ id, kind, spot, via, length }] — a route only when a way of its kind
       is his on the date and the engine drives that kind (none: no such way then, or no route from here) */
@@ -291,7 +291,9 @@ async function start(world) {
     when: () => when, setWhen: d => setWhen(d), year, setYear: y => setYear(y), here: () => here, car: carNow, ways: waysNow, where: () => [eyeWorld.x, eyeWorld.z],
     skip: () => skip(), marks: () => openMarks(),
     driving: () => (drive.route && running && st.phase === 'driving' ? { place: routes.get(drive.route.id).toPlace, to: (placeOf(routes.get(drive.route.id).toPlace) || {}).short || drive.route.to.split(' · ')[0], left: drive.route.length - st.s } : null),
-    routesTo, goNow: (id, spot, d) => goTo(id, { spot, when: d }), drive: id => driveRoute(id), moment,
+    routesTo, goNow: (id, spot, d) => goTo(id, { spot, when: d }),
+    /* (a moment without a clock time keeps the part of the day he is in) */
+    goAt: (id, at) => { const w = whenOf(at, meta.tz || 0); return goTo(id, w ? { when: w.when, hour: hourOf(w.hour) } : { when: at }); }, drive: id => driveRoute(id), moment,
     inside: () => (walker.mode === 'inside' && walker.it ? { of: walker.it.of } : null), leave: () => walker.leave(), spot: () => hereSpot,
     enter: id => { if (walker.mode === 'foot') return walker.enter(id); const p = placeOf(here); return p ? new Promise(done => fadeThen(() => { standAt(p, hereSpot); done(); })).then(() => walker.enter(id, true)) : null; },
     onOpen: v => { woke = performance.now(); $('b-where').setAttribute('aria-expanded', v); if (v) closeMarks(); },
