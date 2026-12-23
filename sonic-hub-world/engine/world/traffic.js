@@ -128,13 +128,13 @@ export function makeTraffic(o = {}) {
     if (!l.J) return true; meets(l.J); const mine = rank(q), v = Math.max(c.v, 3.5);
     for (const m of q.meet) {
       const O = m.way; if (zip && zips(O.from, O)) continue; const other = rank(O), t0 = takes(to + m.a0, c.v, q.v), t1 = takes(to + m.a1 + 2 * c.half + 1, c.v, q.v);
-      for (const h of O.held) { if (h === c || (m.merge && mine > other) || (h.stood > 12 && c.stood > 6)) continue;   /* (one that stands there and cannot get away does not keep others from going: what is bodily in the way stops them, bodily()) */ const s = h.way[h.k] === O ? h.s : h.way[h.k] === O.from ? h.s - O.from.len : O.len + h.s; if (s - h.half < m.b1 + 1 && !(m.merge && s > m.b0 && h.v > 2 && s - h.half > 4)) { c.no = 'on it ' + h.id; return false; } }   // (someone is on it, or bound to be)
+      for (const h of O.held) { if (h === c || (m.merge && mine > other) || (h.stood > 12 && c.stood > 6)) continue;   /* (one that stands there and cannot get away does not keep others from going: what is bodily in the way stops them, bodily()) */ const s = h.way[h.k] === O ? h.s : h.way[h.k] === O.from ? h.s - O.from.len : O.len + h.s; if (c.stood > 40 && s + h.half < m.b0 && takes(m.b0 - s - h.half, h.v, O.v) > t1 + 1.2) continue; if (s - h.half < m.b1 + 1 && !(m.merge && s > m.b0 && h.v > 2 && s - h.half > 4)) { c.no = 'on it ' + h.id; return false; } }   // (someone is on it, or bound to be)
       if (O.from.kind === 1 && signalState(O.from.sig, O.from.group, time) === 0) continue;
       for (const { c: h, to: d } of O.near) {
         if (h === c) continue; if (other < mine || (other === mine && !(h.since && (!c.since || h.since < c.since || (h.since === c.since && h.id < c.id))) )) { if (other !== mine || mine !== 3) continue; if (d > to) continue; }
         if (other === mine && mine < 3 && !h.since) continue;
         if (O.from.kind === 2 && !h.halted && other <= mine) continue;
-        const a = takes(d + m.b0, h.v, Math.max(O.v, h.v)), b = takes(d + m.b1 + 2 * h.half, h.v, Math.max(O.v, h.v)); if (h.v < 0.5 && d > 3 && other > mine) continue; if (a < t1 + 1.6 && b > t0 - 1.0) { c.no = 'coming ' + h.id; return false; }
+        const a = takes(d + m.b0, h.v, Math.max(O.v, h.v)), b = takes(d + m.b1 + 2 * h.half, h.v, Math.max(O.v, h.v)); if (h.v < 0.5 && d > 3 && other > mine) continue; if (a < t1 + (c.stood > 60 ? 0.6 : 1.6) && b > t0 - 1.0) { c.no = 'coming ' + h.id; return false; }
       }
     }
     return true;
