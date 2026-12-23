@@ -118,23 +118,23 @@ export function makeTraffic(o = {}) {
   function mayGo(c, l, q, to) {
     const zip = zips(l, q);
     if (zip) { /* two lanes into one at speed: nobody waits at a line there, they fall in one behind the other (step) */ } else if (l.kind === 1) {
-      const s = signalState(l.sig, l.group, time); if (s === 0) return false;
-      if (s === 1) { if (c.yellow === undefined) c.yellow = c.v * c.v / (2 * Math.max(0.1, to - LINE)) > 2.9 && to + (l.hold || 0) <= (() => { const h = l.cars.find(h => h.s > c.s), u = Math.min(c.v, h ? h.v : c.v); return (u + Math.min(u, q.v)) / 2; })() * (untilStop(l.sig, l.group, time) - 0.3);   /* (at the speed it will have there: a turn's, or that of the one before it) */ if (!c.yellow) return false; } else c.yellow = undefined;
-      if (l.hold > 2 && (takes(to + l.hold, c.v, l.v) > untilStop(l.sig, l.group, time) || l.cars.some(h => h.s > c.s && h.v < 6))) return false;   // (it waits well short of the painted line: only if it is over that in time)
-    } else if (l.kind === 2 && !c.halted) return false;
+      const s = signalState(l.sig, l.group, time); if (s === 0) { c.no = 'red'; return false; }
+      if (s === 1) { if (c.yellow === undefined) c.yellow = c.v * c.v / (2 * Math.max(0.1, to - LINE)) > 2.9 && to + (l.hold || 0) <= (() => { const h = l.cars.find(h => h.s > c.s), u = Math.min(c.v, h ? h.v : c.v); return (u + Math.min(u, q.v)) / 2; })() * (untilStop(l.sig, l.group, time) - 0.3);   /* (at the speed it will have there: a turn's, or that of the one before it) */ if (!c.yellow) { c.no = 'yellow'; return false; } } else c.yellow = undefined;
+      if (l.hold > 2 && (takes(to + l.hold, c.v, l.v) > untilStop(l.sig, l.group, time) || l.cars.some(h => h.s > c.s && h.v < 6))) { c.no = 'far line'; return false; }   // (it waits well short of the painted line: only if it is over that in time)
+    } else if (l.kind === 2 && !c.halted) { c.no = 'sign'; return false; }
     // is there room for it beyond: it does not stand in the crossing
-    const first = zip ? undefined : q.to.cars[0]; if (first && first !== c && first.v < 3) { if (first.s - first.half < 2 * c.half + 2.5) return false; }
-    if (!zip) for (const h of q.held) if (h !== c && h.way[h.k] !== q.to) { if (first === undefined || first.v < 3) { const room = (first ? first.s - first.half : q.to.len) - 2 * c.half - 2.5 - q.held.size * 7; if (room < 0) return false; } }
+    const first = zip ? undefined : q.to.cars[0]; if (first && first !== c && first.v < 3) { if (first.s - first.half < 2 * c.half + 2.5) { c.no = 'full'; return false; } }
+    if (!zip) for (const h of q.held) if (h !== c && h.way[h.k] !== q.to) { if (first === undefined || first.v < 3) { const room = (first ? first.s - first.half : q.to.len) - 2 * c.half - 2.5 - q.held.size * 7; if (room < 0) { c.no = 'filling'; return false; } } }
     if (!l.J) return true; meets(l.J); const mine = rank(q), v = Math.max(c.v, 3.5);
     for (const m of q.meet) {
       const O = m.way; if (zip && zips(O.from, O)) continue; const other = rank(O), t0 = takes(to + m.a0, c.v, q.v), t1 = takes(to + m.a1 + 2 * c.half + 1, c.v, q.v);
-      for (const h of O.held) { if (h === c || (m.merge && mine > other) || (h.stood > 12 && c.stood > 6)) continue;   /* (one that stands there and cannot get away does not keep others from going: what is bodily in the way stops them, bodily()) */ const s = h.way[h.k] === O ? h.s : h.way[h.k] === O.from ? h.s - O.from.len : O.len + h.s; if (s - h.half < m.b1 + 1 && !(m.merge && s > m.b0 && h.v > 2 && s - h.half > 4)) return false; }   // (someone is on it, or bound to be)
+      for (const h of O.held) { if (h === c || (m.merge && mine > other) || (h.stood > 12 && c.stood > 6)) continue;   /* (one that stands there and cannot get away does not keep others from going: what is bodily in the way stops them, bodily()) */ const s = h.way[h.k] === O ? h.s : h.way[h.k] === O.from ? h.s - O.from.len : O.len + h.s; if (s - h.half < m.b1 + 1 && !(m.merge && s > m.b0 && h.v > 2 && s - h.half > 4)) { c.no = 'on it ' + h.id; return false; } }   // (someone is on it, or bound to be)
       if (O.from.kind === 1 && signalState(O.from.sig, O.from.group, time) === 0) continue;
       for (const { c: h, to: d } of O.near) {
         if (h === c) continue; if (other < mine || (other === mine && !(h.since && (!c.since || h.since < c.since || (h.since === c.since && h.id < c.id))) )) { if (other !== mine || mine !== 3) continue; if (d > to) continue; }
         if (other === mine && mine < 3 && !h.since) continue;
         if (O.from.kind === 2 && !h.halted && other <= mine) continue;
-        const a = takes(d + m.b0, h.v, Math.max(O.v, h.v)), b = takes(d + m.b1 + 2 * h.half, h.v, Math.max(O.v, h.v)); if (h.v < 0.5 && d > 3 && other > mine) continue; if (a < t1 + 1.6 && b > t0 - 1.0) return false;
+        const a = takes(d + m.b0, h.v, Math.max(O.v, h.v)), b = takes(d + m.b1 + 2 * h.half, h.v, Math.max(O.v, h.v)); if (h.v < 0.5 && d > 3 && other > mine) continue; if (a < t1 + 1.6 && b > t0 - 1.0) { c.no = 'coming ' + h.id; return false; }
       }
     }
     return true;
@@ -198,7 +198,7 @@ export function makeTraffic(o = {}) {
         if (hit !== null) { if (d < half - 1 && hit < 0) continue; const g = d + hit - half; if (!best || g < best.g) best = { g, v: Math.max(0, c.v * Math.cos(c.a - a)), id: c.id }; break; }
       }
       // its way crosses his further on: whoever is there first goes
-      if (c.v > 0.4) { let k = c.k, s = c.s, q = 0; const go = Math.min(Math.cos(c.a - path[0][2]) > 0.85 ? 140 : 70, c.v * 5); for (let d = 0; d < go; d += 1.5, s += 1.5) { while (s > c.way[k].len) { s -= c.way[k].len; if (++k >= c.way.length) { q = 1; break; } } if (q) break; if (!c.way[k].lane || k > c.k) { const w = c.way[k]; if (w.lane === false && c.go !== w && c.way[c.k] !== w) break; } at(c.way[k], s, p2); if (d < c.half) continue; const w_ = off_(bb, p2.x, p2.z); if (w_ > 5) { const j = Math.floor(w_) - 4; d += j; s += j; continue; } let met = false;
+      if (c.v > 0.4) { let k = c.k, s = c.s, q = 0; const go = Math.min(Math.cos(c.a - path[0][2]) > 0.85 ? 140 : 70, c.v * 5); for (let d = 0; d < go; d += 1.5, s += 1.5) { while (s > c.way[k].len) { s -= c.way[k].len; if (++k >= c.way.length) { q = 1; break; } } if (q) break; if (!c.way[k].lane || k > c.k) { const w = c.way[k]; if (w.lane === false && w.from.kind && c.go !== w && c.way[c.k] !== w) break; } at(c.way[k], s, p2); if (d < c.half) continue; const w_ = off_(bb, p2.x, p2.z); if (w_ > 5) { const j = Math.floor(w_) - 4; d += j; s += j; continue; } let met = false;
         for (const [x, z, a, e] of path) { if (e < half || (x - p2.x) ** 2 + (z - p2.z) ** 2 > ((wide + c.wide) / 2 + 0.3) ** 2) continue; met = true; const mine = (e - half) / Math.max(1.5, v), its = (d - c.half) / c.v, side = Math.cos(c.a - path[0][2]) > 0.85, front = (c.x - x0) * Math.cos(path[0][2]) + (c.z - z0) * Math.sin(path[0][2]) >= 0; if (side ? front && its < mine + 1.5 && its > mine - 3.2 : its < mine - 0.6 && its > mine - 3.2) { const g = side ? Math.max(1.5, (c.x - x0) * Math.cos(path[0][2]) + (c.z - z0) * Math.sin(path[0][2]) - half - c.half) : e - 1.2 - half - c.half; if (!best || g < best.g) best = { g, v: Math.max(0, c.v * Math.cos(p2.a - a)), id: c.id, cross: true }; } break; }
         if (met) break; } }
     }
