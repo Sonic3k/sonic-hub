@@ -66,7 +66,7 @@ export function readRoute(r) {
 }
 
 export function setupDrive() {
-  let R = null, i0 = 0, hold = null, held = false;   // hold: { v, until } — the most the car aims at until it is past `until` (see holdFrom)
+  let R = null, i0 = 0, hold = null, held = false, waitFor = 0;   // hold: { v, until } — the most the car aims at until it is past `until` (see holdFrom)
   const st = {
     phase: 'parked',        // parked · driving · arrived
     auto: true, s: 0, v: 0, lat: 0, dev: 0, acc: 0,
@@ -109,7 +109,7 @@ export function setupDrive() {
     return lowS - upS < OPEN ? { v: low, until: lowS } : null;
   }
   function setRoute(route, o = {}) {
-    R = route; i0 = 0; passed.clear(); yellow.clear(); hold = null; held = false;
+    R = route; i0 = 0; passed.clear(); yellow.clear(); hold = null; held = false; waitFor = 0;
     Object.assign(st, { phase: 'parked', s: o.s ?? 0, v: 0, lat: 0, dev: 0, acc: 0, wheel: 0, blink: 0, waiting: '', gear: 'P', held: 0, stops: 0, gates: 0, pitch: 0, roll: 0 });
     place(); st.street = streetAt(st.s); st.progress = 0;
   }
@@ -171,7 +171,10 @@ export function setupDrive() {
         let a = want > st.v ? Math.min(A_GO, (want - st.v) * 1.6) : Math.max(-A_HARD, (want - st.v) * 3.2);
         if (want < 0.4 && st.v < 1.6) a = Math.max(a, -(0.35 + st.v * 0.9));          // the last metre of a stop: the foot eases off the brake
         if (after && need < 0.6 && input.lead.g > 0.8 * st.v + 2) a = Math.max(-0.28, Math.min(0.28, a));   // (behind another at about its speed: the foot rests, it does not hunt)
+        else if (after && input.lead.soft > 1.6 && st.v > 6) a = Math.max(a, -1.2);                                                       // (one beside him in the lane he means to go into, and time enough: he eases off and falls in behind, he does not brake)
+        else if (input.lead && a > 0.28 && st.v > 2 && want - st.v < 1.2 && input.lead.g < 3 * st.v + 10) a = 0.28;                         // (nor does it go to the gas for a little room that opens before him)
         const hard = need > 2.8 && !input.lead.cross ? Math.min(7, need * 1.3) : 0; if (hard) a = Math.min(a, -hard);                                          // (one stops short before him: as hard as that asks)
+        waitFor = st.v < 0.05 && input.lead ? 0.7 : Math.max(0, waitFor - dt); if (waitFor > 0 && st.v < 0.05 && !(input.lead && input.lead.g > 5)) a = Math.min(a, 0);   // (he stood for another: he goes when the way has been open for a moment, or there is a car's length of it)
         // a foot does not jump on a pedal: the push grows by so much a second (the brake faster than the throttle)
         const most = (a < st.acc ? (hard ? 14 : J_BRAKE) : J_GO) * dt; st.acc += Math.max(-most, Math.min(most, a - st.acc)); st.v = Math.max(0, st.v + st.acc * dt);
         st.lat += (0 - st.lat) * Math.min(1, dt * 0.9); st.dev += (0 - st.dev) * Math.min(1, dt * 2.5);
