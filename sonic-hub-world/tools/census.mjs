@@ -2,7 +2,7 @@
 // without a word. One measure, used by the bake (world.py writes it), by hand and by places/south-bay/checks.mjs.
 //
 //   node tools/census.mjs write <world dir> <out.json>            the census of a world's tiles
-//   node tools/census.mjs falls [<base.json> <new.json>]          every fall from one to the other, each with its cause if one is written
+//   node tools/census.mjs falls [<base.json> <new.json>]          every fall from one to the other, each with its cause if one is written; then every gain, for information
 //   node tools/census.mjs accept                                  (once a world is ACCEPTED, before the next work) the census becomes the base, the falls' notes are emptied
 //
 // In places/south-bay/data/: census.json (the committed world's), census-base.json (the last accepted world's, to which it
@@ -132,9 +132,11 @@ export function falls(a, b) {
 }
 
 /** each fall with its note: { noted: [[fall, note]], bare: [fall], stale: [note] } — a note counts for its grain, place and kind, down to the figure it was written for */
-export function judge(F, notes) {
+export function judge(F, notes, b = null) {
   const key = q => [q.grain, q.at, q.kind].join(' | '), N = new Map(notes.map(n => [key(n), n])), noted = [], bare = [], used = new Set();
-  for (const f of F) { const n = N.get(key(f)); if (n && String(n.cause || '').trim() && String(n.source || '').trim() && f.now >= n.now - (f.was >= 50 ? 1 + Math.floor(0.02 * f.was) : 0)) { noted.push([f, n]); used.add(n); } else bare.push({ ...f, note: n ? `its note was written for ${n.was} → ${n.now}, or has no cause or source` : null }); }
+  // (B1) a tile the world no longer builds at all is ONE loss: a note of kind `the whole tile` stands for every kind in it — only while the tile is not there
+  const whole = f => f.now === 0 && b && !b.tiles[f.at.split(' ')[0]] && N.get(['tile', f.at.split(' ')[0], 'the whole tile'].join(' | '));
+  for (const f of F) { const n = N.get(key(f)) || (f.grain === 'tile' || f.grain === 'street' ? whole(f) : null); if (n && String(n.cause || '').trim() && String(n.source || '').trim() && (n.kind === 'the whole tile' || f.now >= n.now - (f.was >= 50 ? 1 + Math.floor(0.02 * f.was) : 0))) { noted.push([f, n]); used.add(n); } else bare.push({ ...f, note: n ? `its note was written for ${n.was} → ${n.now}, or has no cause or source` : null }); }
   return { noted, bare, stale: notes.filter(n => !used.has(n)) };
 }
 export const read = f => JSON.parse(fs.readFileSync(f));
@@ -150,10 +152,13 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
   if (cmd === 'write') { const c = census(a); save(b, c); console.log(`census: ${Object.keys(c.tiles).length} tiles, ${Object.keys(c.streets).length} streets by tile, ${Object.keys(c.cells).length} cells of the walk zone, ${c.fronts.length} lot fronts → ${b}`); }
   else if (cmd === 'accept') { fs.copyFileSync(FILES.census, FILES.base); fs.writeFileSync(FILES.falls, JSON.stringify({ ...read(FILES.falls), falls: [] }, null, 1) + '\n'); console.log('the committed census is the base now; the notes are emptied'); }
   else if (cmd === 'falls') {
-    const F = falls(read(a || FILES.base), read(b || FILES.census)), J = judge(F, read(FILES.falls).falls);
+    const F = falls(read(a || FILES.base), read(b || FILES.census)), J = judge(F, read(FILES.falls).falls, read(b || FILES.census));
     for (const [f, n] of J.noted) console.log(`noted   ${f.grain} ${f.at} · ${f.kind}: ${f.was} → ${f.now} — ${n.cause} [${n.source}]`);
     for (const f of J.bare) console.log(`NO CAUSE ${f.grain} ${f.at} · ${f.kind}: ${f.was} → ${f.now} (${f.where})${f.grain === 'lot front' ? ' — ' + (await lotName(...f.at.split(', ').map(Number)) || 'no seen row') : ''}${f.note ? ' — ' + f.note : ''}`);
     for (const n of J.stale) console.log(`(no such fall any more: ${n.grain} ${n.at} · ${n.kind})`);
+    const G = falls(read(b || FILES.census), read(a || FILES.base));                  // (B1) the other way round: what there is MORE of, by the same measure — told, never judged
+    for (const g of G) console.log(`more    ${g.grain} ${g.at} · ${g.kind}: ${g.now} → ${g.was} (${g.where})`);
+    console.log(`${G.length} gains (no cause asked)`);
     console.log(`${F.length} falls, ${J.noted.length} with a cause, ${J.bare.length} without`); process.exit(J.bare.length ? 1 : 0);
   } else { console.log('node tools/census.mjs write <world dir> <out.json> | falls [<base> <new>] | accept'); process.exit(2); }
 }

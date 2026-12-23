@@ -449,6 +449,7 @@ export function makeBuilder() {
         const s012 = side(p0, p1, p2), facing = (s012[1] > 1e-6 ? s012[0] : side(p0, p2, p3)[0]) >= 0;
         for (const k of facing ? [0, 2, 1, 0, 3, 2] : [0, 1, 2, 0, 2, 3]) { const q = [p0, p1, p2, p3][k]; A.v(q[0], q[1], q[2], nx, ny, nz, c, uv ? uv[2 * k] : 0, uv ? uv[2 * k + 1] : 0); } };
       const up = h => h > 0.25;
+      const LIP = 0.08;                                                              // (B1) the ground's outline is kept to the decimetre: it can hang over the face that ends it across a cut by up to 7 cm, and from the cut its underside showed — a slope's end stands 8 cm out, over the lip (at a tunnel's mouth the bake opens the ground further in: world.py LIP)
       const HEAD = 5.0, GROUND = 0, WALL_T = 0.4;                                    // (a tunnel's ceiling over its road: CLEAR 6.6 less a deck's 1.6 — data/heights.py; the ground's top; a retaining wall's thickness, GUESSED)
       // (bridge: the map's tag; the bake decides what is drawn as one, bit 5)
       // the parapet stands 0.86 m where the deck is a metre up or more; below that it comes down with the deck to nothing
@@ -471,7 +472,10 @@ export function makeBuilder() {
           // (freeway, round 7) in three strips: the left shoulder, the lanes, the right shoulder — the lanes concrete (or
           // asphalt where the map says: f[1] bit 1), the shoulders dark asphalt (SEEN.md D, F; data/freeway.json)
           const u0 = S[i] / 4.57, u1 = S[j] / 4.57, V = o => (o + tw / 2) / 3.66;
-          const strip = (oi0, oj0, oi1, oj1, c) => { if (oi1 - oi0 < 0.02 && oj1 - oj0 < 0.02) return; const A = at(i, oi0), B = at(j, oj0), C = at(j, Math.max(oj0, oj1)), D = at(i, Math.max(oi0, oi1));
+          // (B1) a deck's surface reaches 1 cm past its two ends: cut at a tile's edge, each half finds its end's direction from its own rounded
+          // numbers, and 9 m out from the middle the two ends lay 0.04–0.17 mm apart — a crack right across I-405, and a wheel's ray fell through it
+          const past = (k, o) => { const q = at(k, o), e = k === 0 ? -0.01 : k === n - 1 ? 0.01 : 0; return [q[0] + RZ[k] * e, q[1] - RX[k] * e]; };
+          const strip = (oi0, oj0, oi1, oj1, c) => { if (oi1 - oi0 < 0.02 && oj1 - oj0 < 0.02) return; const A = past(i, oi0), B = past(j, oj0), C = past(j, Math.max(oj0, oj1)), D = past(i, Math.max(oi0, oi1));
             quad(conc, [A[0], H[i], A[1]], [B[0], H[j], B[1]], [C[0], H[j], C[1]], [D[0], H[i], D[1]], 0, 1, 0, c, [u0, V(oi0), u1, V(oj0), u1, V(Math.max(oj0, oj1)), u0, V(Math.max(oi0, oi1))]); };
           if (kind < 2) {
             const li = Math.max(-WL[i], Math.min(WR[i], -tw / 2 + LL[i])), lj = Math.max(-WL[j], Math.min(WR[j], -tw / 2 + LL[j])), ri = Math.max(li, Math.min(WR[i], tw / 2 - LR[i])), rj = Math.max(lj, Math.min(WR[j], tw / 2 - LR[j]));
@@ -551,7 +555,11 @@ export function makeBuilder() {
           const cov = (C[i] & 1) && (C[j] & 1), top = k => cov ? H[k] + HEAD : Math.max(H[k], GROUND), cw = cov ? CONC.dark : CONC.wall;
           const cutSide = (k, bit) => k >= 0 && k + 1 < n && (D[k] < -0.05 || D[k + 1] < -0.05) && !((C[k] & 1) && (C[k + 1] & 1)) && (F[k] & bit) && (F[k + 1] & bit), slopeSide = (k, bit) => cutSide(k, bit) && ((deckBits(f[9 + 4 * k]).slope >> (bit - 1)) & 1);
           // (xsec) a face across an end, each way 5 mm apart (whichever side an eye looks from, it meets the one facing it first): the ends of a slope, its guardrail and a wall's barrier where the next stretch is not the same thing
-          const cap2 = (P, ux, uz, c) => { for (const [d, m] of [[0, 1], [-0.005, -1]]) quad(conc, ...P.map(q => [q[0] + ux * d, q[1], q[2] + uz * d]), ux * m, 0, uz * m, c); };
+          // (B1) … and its rim closed, each face of it turned outward: a ray that passed the edge of the nearer face met the farther one from behind (a barrier's end at (2272, −613))
+          const cap2 = (P, ux, uz, c) => { for (const [d, m] of [[0, 1], [-0.005, -1]]) quad(conc, ...P.map(q => [q[0] + ux * d, q[1], q[2] + uz * d]), ux * m, 0, uz * m, c);
+            const mid = [0, 1, 2].map(a => P.reduce((t, q) => t + q[a], 0) / P.length);
+            P.forEach((p, q_) => { const q = P[(q_ + 1) % P.length], ex = q[0] - p[0], ey = q[1] - p[1], ez = q[2] - p[2]; let nx_ = ey * uz, ny_ = ez * ux - ex * uz, nz_ = -ey * ux; const l = Math.hypot(nx_, ny_, nz_); if (l < 1e-6) return;
+              const sg = ((p[0] + q[0]) / 2 - mid[0]) * nx_ + ((p[1] + q[1]) / 2 - mid[1]) * ny_ + ((p[2] + q[2]) / 2 - mid[2]) * nz_ < 0 ? -1 : 1; quad(conc, p, q, [q[0] - ux * 0.005, q[1], q[2] - uz * 0.005], [p[0] - ux * 0.005, p[1], p[2] - uz * 0.005], nx_ / l * sg, ny_ / l * sg, nz_ / l * sg, c); }); };
           for (const [bit, o, oj, s] of [[1, -WL[i], -WL[j], -1], [2, WR[i], WR[j], 1]]) {
             if (!((F[i] & bit) && (F[j] & bit))) continue;
             const [ax, az] = at(i, o), [bx, bz] = at(j, oj), nx = RX[i] * s, nz = RZ[i] * s;
@@ -565,12 +573,12 @@ export function makeBuilder() {
               // off (the browser's "below the ground … from behind": 1737 rays, bake 10)
               const slopeAt = k => slopeSide(k, bit);
               { const ul = Math.hypot(X[j] - X[i], Z[j] - Z[i]) || 1, ux = (X[j] - X[i]) / ul, uz = (Z[j] - Z[i]) / ul;
-                const cap = (cx, cy, cz, ex, ez, sg) => { for (const [d, m] of [[0, 1], [-0.03, -1]]) { const k = d * sg; const ox_ = ex - cx, oz_ = ez - cz, ol = Math.hypot(ox_, oz_) || 1, fx = ex + ox_ / ol * 0.8, fz = ez + oz_ / ol * 0.8; quad(conc, [cx + ux * k, cy - 0.4, cz + uz * k], [fx + ux * k, GROUND, fz + uz * k], [cx + ux * k, GROUND, cz + uz * k], [cx + ux * k, GROUND, cz + uz * k], ux * sg * m, 0, uz * sg * m, CONC.earth); }
+                const cap = (cx, cy, cz, ex, ez, sg) => { for (const [d, m] of [[LIP, 1], [-0.03, -1]]) { const k = d * sg; const ox_ = ex - cx, oz_ = ez - cz, ol = Math.hypot(ox_, oz_) || 1, fx = ex + ox_ / ol * 0.8, fz = ez + oz_ / ol * 0.8; quad(conc, [cx + ux * k, cy - 0.4, cz + uz * k], [fx + ux * k, GROUND, fz + uz * k], [cx + ux * k, GROUND, cz + uz * k], [cx + ux * k, GROUND, cz + uz * k], ux * sg * m, 0, uz * sg * m, CONC.earth); }
                   // (round 7, the merge) the two faces are the ends of ONE thin solid: its rim closed round the three edges, each rim face
                   // turned outward — a ray that passed the nearer face by less than their 3 cm and met the farther one from behind
                   // (1 of 228096 in the browser: esa-anza-hawthorne-spencer-earl at 3210 m) now meets the rim from its front
                   { const ox_ = ex - cx, oz_ = ez - cz, ol = Math.hypot(ox_, oz_) || 1, hx = ox_ / ol, hz = oz_ / ol, fx = ex + hx * 0.8, fz = ez + hz * 0.8, k1 = -0.03 * sg, Lh = Math.hypot(fx - cx, fz - cz), dv = GROUND - cy + 0.4, nl = Math.hypot(dv, Lh) || 1;
-                    const at0 = (x, y, z) => [x, y, z], at1 = (x, y, z) => [x + ux * k1, y, z + uz * k1], A_ = [cx, cy - 0.4, cz], B_ = [fx, GROUND, fz], C_ = [cx, GROUND, cz];
+                    const at0 = (x, y, z) => [x + ux * LIP * sg, y, z + uz * LIP * sg], at1 = (x, y, z) => [x + ux * k1, y, z + uz * k1], A_ = [cx, cy - 0.4, cz], B_ = [fx, GROUND, fz], C_ = [cx, GROUND, cz];
                     for (const [P, Q, nx_, ny_, nz_] of [[A_, B_, hx * dv / nl, -Lh / nl, hz * dv / nl], [B_, C_, 0, 1, 0], [C_, A_, -hx, 0, -hz]]) quad(conc, at0(...P), at0(...Q), at1(...Q), at1(...P), nx_, ny_, nz_, CONC.earth); } };   // (ONE triangle — no diagonal for a ray to slip through — reaching under the slope's line: a ray grazing the slope's end meets it)   // (a face each way, 3 cm apart — the page's positions are kept to the centimetre —: whichever side an eye looks from, it meets the one facing it first)
                 if (!slopeAt(i - 1) && ei > 0.05) cap(ax, H[i], az, px, pz, 1);
                 if (!slopeAt(j) && ej > 0.05) cap(bx, H[j], bz, qx, qz, -1); }
@@ -587,6 +595,10 @@ export function makeBuilder() {
               for (let c = Math.ceil(S[i] / 1.9) * 1.9; c < S[j]; c += 1.9) { const t = (c - S[i]) / ((S[j] - S[i]) || 1); conc.box(gx0 + (gx1 - gx0) * t + nx * 0.1, gz0 + (gz1 - gz0) * t + nz * 0.1, ang, 0.08, 0.08, H[i] + (H[j] - H[i]) * t, H[i] + (H[j] - H[i]) * t + 0.75, CONC.metal); }
               continue;
             }
+            // (B1) a wall that takes over from a planted slope, or gives way to one, reaches 0.3 m along it: right at the change the side of the cut was the slope's, half a metre further off than a wall may be
+            if (!cov) { const ul = Math.hypot(bx - ax, bz - az) || 1, ex = (bx - ax) / ul * 0.3, ez = (bz - az) / ul * 0.3;
+              if (slopeSide(i - 1, bit)) quad(conc, [ax - ex - nx * 0.01, H[i], az - ez - nz * 0.01], [ax - nx * 0.01, H[i], az - nz * 0.01], [ax - nx * 0.01, top(i), az - nz * 0.01], [ax - ex - nx * 0.01, top(i), az - ez - nz * 0.01], -nx, 0, -nz, cw);
+              if (slopeSide(j, bit)) quad(conc, [bx - nx * 0.01, H[j], bz - nz * 0.01], [bx + ex - nx * 0.01, H[j], bz + ez - nz * 0.01], [bx + ex - nx * 0.01, top(j), bz + ez - nz * 0.01], [bx - nx * 0.01, top(j), bz - nz * 0.01], -nx, 0, -nz, cw); }   // (1 cm nearer the road than the slope's end, which lies in the same plane)
             quad(conc, [ax, H[i], az], [bx, H[j], bz], [bx, top(j), bz], [ax, top(i), az], -nx, 0, -nz, cw, [S[i] / 3, H[i] / 3, S[j] / 3, H[j] / 3, S[j] / 3, top(j) / 3, S[i] / 3, top(i) / 3]);
             if (cov) continue;
             const [cx, cz] = at(i, o + s * WALL_T), [dx, dz] = at(j, oj + s * WALL_T), [ex, ez] = at(i, o + s * 0.23), [gx, gz] = at(j, oj + s * 0.23);
@@ -611,6 +623,8 @@ export function makeBuilder() {
         const fwd = i < n - 1 ? !((C[i] & 1) && (C[i + 1] & 1)) : true, s = fwd ? 1 : -1, tx = RZ[i] * s, tz = -RX[i] * s;
         const [lx, lz] = at(i, -WL[i] - WALL_T), [rx, rz] = at(i, WR[i] + WALL_T);
         quad(conc, [lx, H[i] + HEAD, lz], [rx, H[i] + HEAD, rz], [rx, GROUND, rz], [lx, GROUND, lz], tx, 0, tz, CONC.wall);
+        // (B1) its coping, 0.2 m back over the tunnel: the ground is opened 8 cm in under the cover there (world.py LIP), so that its outline, kept to the decimetre, never hangs out over the face
+        quad(conc, [lx, GROUND, lz], [rx, GROUND, rz], [rx - tx * 0.2, GROUND, rz - tz * 0.2], [lx - tx * 0.2, GROUND, lz - tz * 0.2], 0, 1, 0, CONC.wall);
       }
     }
     /* (world.py rails_on_outer_edges) where a piece's end is open to a drop — no surface at its height goes on from that

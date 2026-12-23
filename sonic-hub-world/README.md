@@ -190,6 +190,10 @@ same code (`avida-cebu-t2`: `phases.js` has where each thing stood in each). On 
 in is remembered; `?at=<day>` opens the one that day is in. Entered from a world, the world's day says which (`engine/world/foot.js`), and the world's clock goes to an hour the phase knows. Give the atlas the same
 stretches as the place's `times`, so that a day of each can be picked there.
 
+**His two rooms by date** (`anza-20606`, `gardena-2112`) keep every thing's own days (`things.js`: `from`, `to`), and use the phases only as buttons: a stretch begins on the day twenty things or more came or
+went (7 at Anza, 5 at Gardena), and is called by its days. `build` is told the stretch, and the room shows the moment in the address when it falls in it (`dayIn` in `place.js`), so the smaller changes inside a
+stretch are there on their own days: 15 and 12 states in all. Behind a door of the world the same goes by the world's day. A new row that moves a big change moves the stretch: the rooms' checks say so.
+
 **A place measured after it was drawn.** `new Builder(shared, survey)` takes a survey — `{ y(y), z(z), rigid }`, two
 rising functions from the drawing's grid to the measured place — and puts everything laid down through it: furniture
 built inside a frame (`push`) moves whole with the frame's origin, walls are mapped point by point (`b.shell = true`),
@@ -239,6 +243,14 @@ load, and what a frame may cost is checked.
   Whatever folder it writes to, `world.py` also rewrites `frontage_table.csv.gz`, `frontage_walks.json` and
   `../../esa-el-segundo-2015/streets.js` beside it. The map changes daily: a world is the same bytes only from the same files.
   A road the map calls a freeway's ramp, and is a street, is held to its class by a row in `road_class.json`.
+- **A route's line where the map's line is no lane** (`world.py` route, B1). At a split — a street parting into a pair of
+  roadways, or a pair joining — the map draws both roadways to one point: `split_runs`/`unslant` take each as it lies further
+  on and count its lanes from the street's middle (`index.json` `route_lines.splits`). A slip road is left for from the lane on
+  its side, where its line has come across to it. A line that easing brought nearer the kerb on its right than KERB_ROOM goes
+  back by what is missing. On a ramp, a lane still opening is driven where it is drawn (`xsec.usable`).
+  A turn bay the map cuts into several ways is one bay: the car takes it from where it begins. A middle
+  lane both directions turn from is no bay, and a bay ends at its own crossing. No two routes run against each other in one lane
+  (`checks.mjs`: 2 m between the cars' middles or more).
 - **The census: nothing is lost without a word.** The bake counts what it laid (metres of line and kerb, m² of walk and
   planted ground, trees, lamps, lot fronts…) per tile, per named street in it, and per 50 m in the walk zone:
   `data/census.json`. `node tools/census.mjs falls` sets it against the last accepted world's (`census-base.json`) and names

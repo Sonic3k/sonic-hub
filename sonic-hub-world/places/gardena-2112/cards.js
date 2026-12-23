@@ -11,7 +11,6 @@ export const notes = { title: 'Chỗ nào là thật, chỗ nào là đoán', bo
   ['p', 'Những chỗ đoán:'],
   ['ul', ['Nhà bên kia sân cách bao xa (đặt 3,5 m), cao bao nhiêu.', 'Hướng tây lệch chừng 15°.', 'Đồ hồi 31/3 và cái bàn đỏ hồi 29/4–28/5 đặt bằng mắt, lệch chừng 20–30 cm.', 'Sàn ván để trơ tới khi nào: sàn mới thấy lần đầu hôm 29/4.', 'Từ tháng 6 tới tháng 12 không có ảnh rộng cả phòng: đồ giữ như hôm 30/5, trừ những thứ các đoạn quay đàn cho thấy.', 'Phần tủ quần áo khuất sau cánh gương.', 'Chữ trên giấy, bìa, màn hình không chép lại; trận bóng là hình vẽ.']],
 ] };
-export const sayYear = () => '30/3 – 29/12/2022';
 
 export function card(id, { hour = 'chieu', date = '2022-05-30', extra } = {}) {
   const lived = date >= LIVED;

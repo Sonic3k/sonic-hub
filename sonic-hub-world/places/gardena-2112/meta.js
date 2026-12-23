@@ -8,6 +8,16 @@ export default {
   kind: 'Nhà',
   where: '2112 W 157th St, Gardena, California',
   years: { from: 2022, to: 2022, start: 2022 },
+  /* the stretches of days between which his room changed much (20 things or more came or went: things.js), a button each. Their names are their days. What changed less inside one is
+     shown on its own day all the same (place.js: dayIn). `start`: the one the page opens on without a moment */
+  start: '2022-05-30',
+  phases: [
+    { id: '2022-03-30', from: '2022-03-30', to: '2022-04-08', tick: '30/3', label: '3–4/2022', name: '30/3–8/4/2022' },
+    { id: '2022-04-09', from: '2022-04-09', to: '2022-04-28', tick: '9/4', label: '4/2022', name: '9–28/4/2022' },
+    { id: '2022-04-29', from: '2022-04-29', to: '2022-05-28', tick: '29/4', label: '4–5/2022', name: '29/4–28/5/2022' },
+    { id: '2022-05-29', from: '2022-05-29', to: '2022-05-29', tick: '29/5', label: '5/2022', name: '29/5/2022' },
+    { id: '2022-05-30', from: '2022-05-30', to: '2022-12-29', tick: '30/5', label: '5–12/2022', name: '30/5–29/12/2022' },
+  ],
   /* Sonic Hub names moments on Vietnam's clock; California's stood 14 hours behind it in summer (15 in winter) */
   tz: -14,
   /* the South Bay world's three hours, same ids and hours; the afternoon is that of his photographs of 30/5/2022 */

@@ -6,7 +6,8 @@ import meta from './meta.js';
 import * as P from './plan.js';
 import { buildRoom } from './room.js';
 import { OPENS } from './things.js';
-import { card, notes, sayYear } from './cards.js';
+import { phaseAt } from '../../engine/dates.js';
+import { card, notes } from './cards.js';
 
 const { W, L, H } = P, E = 1.52;
 /** the way the light travels from a sun at a true bearing and height: this room's +z is the world's west, so a bearing of the world less 90 is one of the room */
@@ -35,25 +36,30 @@ const tour = [
   { p: [2.4, E, 0.9], h: 90, pitch: -6, t: 2.6, label: 'Cửa ra' },
 ];
 
-/* the moment asked for in the address (?at=, Vietnam's clock) read on the room's own, to the minute: his things go by date (things.js). It counts for the first
-   drawing only; without one, and when the year is picked, the room is as in his widest pictures. 30/3 itself counts as none: it is the day the world lands on
-   when only "his time there" was asked for, and no picture of that day exists (the first is of 31/3) */
+/* the moment asked for in the address (?at=, Vietnam's clock) read on the room's own, to the minute: his things go by date (things.js) */
 const shift = m => new Date(Date.UTC(+m[1], +m[2] - 1, +m[3], +(m[4] ?? 12), +(m[5] ?? 0)) + (m[4] ? meta.tz * 3600e3 : 0)).toISOString().slice(0, 16);
 function asked() {
-  const m = typeof location === 'undefined' ? null : /^(\d{4})-(\d\d)-(\d\d)(?:T(\d\d):(\d\d))?/.exec(new URLSearchParams(location.search).get('at') || ''), s = m && shift(m);
-  return s && s >= '2022-03-31' && s < '2022-12-30' ? s : null;
+  const m = typeof location === 'undefined' ? null : /^(\d{4})-(\d\d)-(\d\d)(?:T(\d\d):(\d\d))?/.exec(new URLSearchParams(location.search).get('at') || '');
+  return m ? shift(m) : null;
 }
+/** the day the room shows in a stretch of its days (meta.js: phases): the moment asked for when it falls in that stretch, else the stretch's first pictures. The old carpet was up by noon
+    of 9/4, so that day shows the bare boards from its morning on; the last stretch without a moment is his widest pictures' day */
+const FIRST = { '2022-04-09': '2022-04-09T12', [meta.start]: OPENS };
+const dayIn = id => { const a = asked(), f = FIRST[id] || id; return a && phaseAt(meta.phases, a.slice(0, 10)).id === id && a.slice(0, 10) <= meta.phases[meta.phases.length - 1].to && a.slice(0, 10) >= meta.phases[0].from ? (id === '2022-04-09' && a < f ? f : a) : f; };
 let now = OPENS;
 
 export default {
   meta, views: P.VIEWS, start: 'phong',
   bounds: { x0: 0.2, x1: W - 0.2, z0: P.ROOM.niche.z0 + 0.2, z1: L - 0.2 },
-  speed: 1.2, tapRange: 6, light, tour, notes, sayYear, card: (id, o) => card(id, { ...o, date: now }),
-  build({ scene, shared, ctx, renderer }) {
+  speed: 1.2, tapRange: 6, light, tour, notes, card: (id, o) => card(id, { ...o, date: now }),
+  build({ scene, shared, ctx, renderer, phase }) {
     const b = new Builder(shared), room = buildRoom({ b, ctx, scene, shared, renderer }); b.build(scene); void H;
-    let first = true, chords = 0;
+    let chords = 0;
+    const show = d => { now = d; room.setDate(d); };
+    if (phase) show(dayIn(phase));
     return {
-      setYear() { now = (first && asked()) || OPENS; first = false; room.setDate(now); },
+      /** the opening day (the tools). Behind a door of a world the room goes by the day in the address, which the world writes a moment after the day has moved on */
+      setYear() { if (!phase || !ctx.entered) return show(OPENS); show(dayIn(phase)); queueMicrotask(() => show(dayIn(phase))); },
       setHour(h) { room.setHour(h); },
       touch(id) { if (id === 'piano' && room.play()) { chord(); return ++chords; } return undefined; },
       animate(dt, t, cam) { room.animate(dt, t, cam); },
