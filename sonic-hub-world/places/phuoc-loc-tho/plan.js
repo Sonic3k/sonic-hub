@@ -22,7 +22,7 @@ export const TENTS = [
   { id: 'giua', r: [87, -8.7, 114, -3.6], open: 'n', src: 'eye', seen: 'IMG_8930, 8931, 8934, 8935, 8939, 8940, 8941', guess: 'on which row of stalls it stood: from the light, which falls towards him' },
   { id: 'tay', r: [72.4, -14, 78.4, 1], open: 'e', src: 'eye', seen: 'IMG_8946, 8947, 8948, 8949, 8950', guess: 'its place: from the light and the tall sign seen over it' },
   { id: 'nam', r: [84, -27.4, 114, -21.2], open: 'n', free: 0, src: 'eye', seen: 'IMG_8951, 8952, 8953, 8954, 8955, 8956, 8957, 8958, 8959, 8960, 8961', guess: 'its place: the green roof of the front stands behind its west end (IMG_8951)' },
-  { id: 'dong', r: [133.5, -31, 138.2, -1.9], open: 'w', src: 'ray', seen: 'IMG_8962, 8963, 8964, 8965, 8966' },
+  { id: 'dong', r: [133.5, -31, 137.5, -1.9], open: 'w', src: 'ray', seen: 'IMG_8962, 8963, 8964, 8965, 8966' },
 ];
 /** what stands round about, from the map: outline, height (a guess but for the corner across the street), colour */
 export const AROUND = [
