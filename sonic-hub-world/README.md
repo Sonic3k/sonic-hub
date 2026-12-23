@@ -254,6 +254,8 @@ load, and what a frame may cost is checked.
   its side, where its line has come across to it. A line that easing brought nearer the kerb on its right than KERB_ROOM goes
   back by what is missing; a raised median on its left nearer than MEDIAN_ROOM likewise (`route_lines.off_the_median`: the
   drift into a turn bay begins before the median gives way to it). On a ramp, a lane still opening is driven where it is drawn (`xsec.usable`).
+  No drive turns round on a divided road, out of one roadway and back along the other: it goes round by the next streets
+  (`route_lines.no_turning_round`).
   A turn bay the map cuts into several ways is one bay: the car takes it from where it begins. A middle
   lane both directions turn from is no bay, and a bay ends at its own crossing. No two routes run against each other in one lane
   (`checks.mjs`: 2 m between the cars' middles or more).

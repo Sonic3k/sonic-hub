@@ -2041,6 +2041,7 @@ def via_test(t, rec):
     if t[0] == 'ref': return rec.get('cls') == 'motorway' and rec.get('tg', {}).get('ref') == t[1]
     return rec['id'] == t[1]
 
+TURNED_ROUND = []                                                                # (B2: where a drive would have turned round on a divided road, and goes round by the next streets instead)
 def plan(W, roads, service, a, b, via=None):
     """the cheapest way over roads and service ways between the nodes nearest two points → [(way, node ids in travel order)].
     via: the stages it runs through, in order (via_test); between two stages a ramp may come, or the few metres across a
@@ -2061,7 +2062,29 @@ def plan(W, roads, service, a, b, via=None):
             x, z = W.xz[n]; d = math.hypot(x - p[0], z - p[1])
             if best is None or d < best[0]: best = (d, n)
         return best[1]
-    if via: return staged(g, W, roads, service, snap, a, b, via)
+    if via:
+        # (B2) No route turns round on a divided road — out of one roadway, across its middle and back along the other: the two
+        # lines lie some 12 m apart and a car's own circle (some 11 m) has no room there (from Green Farm Market home, Rosecrans
+        # Avenue: two left turns in 12 m, a wheel over the walk). The way across is taken out for this route and the search made
+        # again: it goes round by the next streets.
+        name_ = {r['id']: r.get('name') for r in roads if r['oneway']}
+        for _ in range(12):
+            legs = staged(g, W, roads, service, snap, a, b, via); back = None
+            E_ = [(way, n_, m_) for way, nd_ in legs for n_, m_ in zip(nd_, nd_[1:])]; h_ = lambda e_: unit(W.xz[e_[2]][0] - W.xz[e_[1]][0], W.xz[e_[2]][1] - W.xz[e_[1]][1])
+            for i in range(len(E_) - 2):
+                nm_ = name_.get(E_[i][0][1]) if E_[i][0][0] == 'r' else None; far_ = 0.0
+                if not nm_: continue
+                for j in range(i + 1, len(E_) - 1):
+                    if E_[j][0][0] == 'r' and name_.get(E_[j][0][1]) == nm_: break         # (still on the roadway, not across it)
+                    far_ += math.hypot(W.xz[E_[j][2]][0] - W.xz[E_[j][1]][0], W.xz[E_[j][2]][1] - W.xz[E_[j][1]][1])
+                    if far_ > 25.0: break
+                    q_ = E_[j + 1]
+                    if q_[0][0] == 'r' and name_.get(q_[0][1]) == nm_ and h_(E_[i])[0] * h_(q_)[0] + h_(E_[i])[1] * h_(q_)[1] < -0.7: back = E_[j]; break
+                if back: break
+            if not back: break
+            g[back[1]] = [e_ for e_ in g[back[1]] if not (e_[0] == back[2] and e_[2] == back[0])]
+            TURNED_ROUND.append(tuple(round(c) for c in W.xz[back[1]]))
+        return legs
     s, e = snap(a), snap(b)
     pq, cost, prev = [(0.0, s)], {s: 0.0}, {}
     while pq:
@@ -5001,7 +5024,7 @@ def main():
                        places={pid: dict(spots=[{k: v for k, v in sp.items() if k != 'kerb'} for sp in sps]) for pid, sps in found.items()}, unplaced=unplaced), f, ensure_ascii=False, indent=1)
     with open(os.path.join(out, 'index.json'), 'w') as f:
         json.dump(dict(v=1, tile=T, origin=[LAT0, LON0], bounds=bounds, tiles=index, held=HELD_ROUTES, route_audit=ROUTE_AUDIT, feel={k: {q: v['m'][q] for q in FEEL_KEYS} for k, v in sorted(FELT.items())}, signals=S['audit']['signals'], counts={k: round(v) for k, v in counts.items()}, long_spans=LONG_SPANS, steps=STEPS, decks={k: dict(n=len(DK._places(v)), at=[list(q[0]) + [q[1]] for q in DK._places(v)]) for k, v in DECK_AUDIT.items()}, abutments_out=ABUT_OUT, over_walk=OVER_WALK, fill_open=FILL_OPEN, fill_through=FILL_THROUGH, rail_starts=RAIL_STARTS, edge_audit=EDGE_AUDIT, edge_open=EDGE_OPEN, ends_open=ENDS_OPEN, cuts=CUT_AUDIT, street_audit=STREET_AUDIT, frontage=FRONT_AUDIT, standing=STANDING, yellow=YELLOW, streets={k: round(v) for k, v in sorted(S['audit'].items())}, terminals=TERMINALS, xsec_probe=xsec_probe(tiles), xsec=XSEC_AUDIT, xsec_steps=XSEC_STEPS, terminal_paving=TERM_AUDIT, terminals_whole=TERM_WHOLE, terminal_paving_at=TERM_PLACES, paint=PAINT_AUDIT, road_class=CLASS_AUDIT,
-                       route_lines=dict(splits=sorted({(x, z) for x, z, _ in SPLIT_SEEN}), off_the_kerb=sorted({(x, z): m for x, z, m in sorted(KERB_KEPT)}.items()), off_the_median=sorted({(x, z): m for x, z, m in sorted(MEDIAN_KEPT)}.items()))), f, separators=(',', ':'))   # (route_lines, B1: where the routes' lines were taken straight through a split, and moved back off a kerb)
+                       route_lines=dict(splits=sorted({(x, z) for x, z, _ in SPLIT_SEEN}), off_the_kerb=sorted({(x, z): m for x, z, m in sorted(KERB_KEPT)}.items()), no_turning_round=sorted(set(TURNED_ROUND)), off_the_median=sorted({(x, z): m for x, z, m in sorted(MEDIAN_KEPT)}.items()))), f, separators=(',', ':'))   # (route_lines, B1: where the routes' lines were taken straight through a split, and moved back off a kerb)
     print(len(index), 'tiles,', total // 1024, 'kB;', dict(counts))
     census(W, out)
     print(' the hotel place\'s own streets: %d squares, %d kB; its cars\' lanes:' % (len(place), len(body) // 1024), ['%d m at %.1f m/s, stops %s' % (len(l['p']) - 2, l['v'], l['stops']) for l in lanes])
