@@ -129,6 +129,19 @@
       ]
     },
     {
+      "id": "manhattan-village", "region": "south-bay", "name": "Manhattan Village", "short": "Manhattan Village", "address": "3200 N Sepulveda Blvd, Manhattan Beach",
+      "kind": "trung tâm mua sắm", "level": 3, "site": null,
+      "times": [
+        { "from": "2022-09-18", "to": "2022-09-18", "what": "đi trong trung tâm mua sắm" }
+      ],
+      "src": "times: the clock of his seven pictures IMG_9190-9196 (18/9/2022 15:36-15:38). name: on the mall's own hoarding in IMG_9190. address: shopmanhattanvillage.com/information and manhattanbeach.gov (read 23/12/2026)",
+      "spots": [],
+      "inside": [
+        { "scene": "manhattan-village", "name": "Lối đi trong nhà", "from": "2022-09-18", "to": "2022-09-18", "door": null, "out": null,
+          "guess": "không ảnh nào chụp cửa ra vào: chưa có cửa vào từ ngoài phố" }
+      ]
+    },
+    {
       "id": "sushi-sumo-gardena", "region": "south-bay", "name": "Sushi Sumo · Gardena", "short": "Sushi Sumo", "address": "1831 W Redondo Beach Blvd, Gardena",
       "kind": "quán ăn", "level": 3, "site": null,
       "guess": "tên quán theo áo nhân viên trong ảnh của anh; số nhà theo một danh bạ (frankiapp.com, đọc 22/12/2026), khớp với thành phố in trên giấy ở quầy: chờ anh xác nhận",
