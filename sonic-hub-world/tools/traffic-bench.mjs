@@ -15,10 +15,10 @@ import { measure } from './traffic-measure.mjs';
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'places');
 export function world(place = 'south-bay') {
   const dir = process.env.TRAFFIC_WORLD || path.join(ROOT, place, 'world'), index = JSON.parse(fs.readFileSync(path.join(dir, 'index.json'))), T = index.tile, have = new Set(index.tiles.map(t => t[0] + '_' + t[1])), held = new Map(); setYellows(index.yellow);
-  const tile = k => { if (!held.has(k)) held.set(k, JSON.parse(fs.readFileSync(path.join(dir, 'tiles', k + '.json')))); return held.get(k); };
-  return { dir, T, have, tile, route: id => readRoute(JSON.parse(fs.readFileSync(path.join(dir, 'routes', id + '.json')))), routes: JSON.parse(fs.readFileSync(path.join(dir, 'routes.json'))),
+  const tile = k => JSON.parse(fs.readFileSync(path.join(dir, 'tiles', k + '.json'))), roads = k => { if (!held.has(k)) { const t = tile(k); held.set(k, t.tr ? { i: t.i, j: t.j, tr: t.tr } : { i: t.i, j: t.j }); } return held.get(k); };   // (its lanes are kept, all else of a square is read when asked for: a whole world held is most of a gigabyte)
+  return { dir, T, have, tile, roads, route: id => readRoute(JSON.parse(fs.readFileSync(path.join(dir, 'routes', id + '.json')))), routes: JSON.parse(fs.readFileSync(path.join(dir, 'routes.json'))),
     /** the squares round a point put into the traffic, those far off taken out, as the page holds them */
-    around(tr, x, z, keep = 2) { const ci = Math.floor(x / T), cj = Math.floor(z / T), came = new Set(); for (let i = -keep; i <= keep; i++) for (let j = -keep; j <= keep; j++) { const k = (ci + i) + '_' + (cj + j); if (have.has(k) && !tr.has(k) && tile(k).tr) { tr.addTile(k, ci + i, cj + j, tile(k).tr); came.add(k); } } for (const k of tr.keys()) { const [i, j] = k.split('_').map(Number); if (Math.abs(i - ci) > keep + 1 || Math.abs(j - cj) > keep + 1) tr.dropTile(k); } return came; } };
+    around(tr, x, z, keep = 2) { const ci = Math.floor(x / T), cj = Math.floor(z / T), came = new Set(); for (let i = -keep; i <= keep; i++) for (let j = -keep; j <= keep; j++) { const k = (ci + i) + '_' + (cj + j); if (have.has(k) && !tr.has(k) && roads(k).tr) { tr.addTile(k, ci + i, cj + j, roads(k).tr); came.add(k); } } for (const k of tr.keys()) { const [i, j] = k.split('_').map(Number); if (Math.abs(i - ci) > keep + 1 || Math.abs(j - cj) > keep + 1) tr.dropTile(k); } return came; } };
 }
 /** his car's way ahead, as the page gives it (engine/world/app.js hisWay) */
 export function hisWay(R, st) { const out = [], most = Math.min(120, 24 + st.v * 3 + st.v * st.v / 3); let i = 0, j = R.n - 1; while (i < j) { const m = (i + j) >> 1; if (R.s[m] < st.s) i = m + 1; else j = m; } for (let k = i; k < R.n; k++) { const d = R.s[k] - st.s; if (d > most) break; if (out.length && d - out[out.length - 1][3] < 1) continue; out.push([R.x[k] + Math.cos(R.hd[k]) * 1.3875, R.z[k] + Math.sin(R.hd[k]) * 1.3875, R.hd[k], d]); } return out; }
@@ -59,7 +59,7 @@ export function lines(W) {
 
 /** the lanes that lie on one of his drives' lines the other way (his line cuts over a turning lane on its way across): [[id, metres, x, z, route], …], those of `least` metres or more */
 export function against(W, least = 5) {
-  const tr = makeTraffic({ tile: W.T }), G = new Map(), o = {}, H = new Map(), key = (i, j) => i * 100003 + j; for (const k of W.have) { const t = W.tile(k); if (t.tr) tr.addTile(k, t.i, t.j, t.tr); }
+  const tr = makeTraffic({ tile: W.T }), G = new Map(), o = {}, H = new Map(), key = (i, j) => i * 100003 + j; for (const k of W.have) { const t = W.roads(k); if (t.tr) tr.addTile(k, t.i, t.j, t.tr); }
   for (const l of tr.lanes.values()) for (let s = 0; s <= l.len; s += 1) { tr.at(l, s, o); const k = key(Math.floor(o.x / 4), Math.floor(o.z / 4)); if (!G.has(k)) G.set(k, []); G.get(k).push([l.id, o.x, o.z, o.y, o.a, Math.round(s)]); }
   for (const { id } of W.routes) { const R = W.route(id); for (let i = 0; i < R.n; i += 2) for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) for (const [l, x, z, y, h, s] of G.get(key(Math.floor(R.x[i] / 4) + a, Math.floor(R.z[i] / 4) + b)) || []) { if (Math.hypot(x - R.x[i], z - R.z[i]) > 1.7 || Math.cos(h - R.hd[i]) > -0.5 || Math.abs(y - (R.y ? R.y[i] : 0)) > 2) continue; if (!H.has(l)) H.set(l, [new Set(), +x.toFixed(1), +z.toFixed(1), id]); H.get(l)[0].add(s); } }
   return [...H].filter(([, v]) => v[0].size >= least).map(([l, v]) => [l, v[0].size, ...v.slice(1)]);

@@ -8,6 +8,7 @@
 // frame never costs more than the ceiling measured on his telephone
 // (claude/chuan-dung-the-gioi-3d.md: 460 draw calls, 1.2 M triangles in view; 160 MB of streamed ground).
 // Run from the module's folder after a build: node places/south-bay/checks.mjs
+import * as CARS from './traffic-checks.mjs';
 import { launch, open as openPage } from '../../tools/lib.mjs';
 import { SWEEP, tally, linesOf } from '../../tools/walksweep.mjs';
 import { FLOOD, rowOf, ZONES_AT, SEEDS } from '../../tools/walkflood.mjs';
@@ -1934,7 +1935,9 @@ if (process.env.PART === 'foot') {     // (PART=foot with ROUTES=none: the telep
   await page.context().close();
 }
 
-await browser.close();
+/* ── the other cars (A3; traffic-checks.mjs): on the page; then, the browser gone, many minutes of them by the machine ── */
+await CARS.onPage(ok, open);
+await browser.close(); CARS.offPage(ok);
 const bad = results.filter(r => !r).length;
 console.log((bad ? `${bad} of ${results.length} checks FAILED` : `all ${results.length} checks passed`) + (ONLY.length ? ` (only the routes ${ONLY.join(', ')} were driven)` : ''));
 process.exit(bad ? 1 : 0);
