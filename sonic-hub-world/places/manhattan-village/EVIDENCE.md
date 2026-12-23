@@ -43,7 +43,7 @@ The sun is computed for the place and the minute (40° up, from 245°), the hall
 - What is behind his first standpoint: a plain wall 1.3 m back, with the way out on it. No picture looks that way.
 - From 28 to 44 m along: seen only from afar. The fronts there are plain; their widths are guesses.
 - Where the third zone of wooden boards begins; the rhythm of the darker rows among the tiles.
-- All that is behind glass: a dim back with shelves of plain shapes. How deep the shops are is not known.
+- All that is behind glass: a dim back out of focus and a few plain blocks. How deep the shops are is not known.
 - The passage to the right after the brick front: its depth. The far wall where the hall opens to the left: drawn plain, its windows roughly where the pictures have lit ones.
 - The rows marked `eye` in `things.js`.
 
