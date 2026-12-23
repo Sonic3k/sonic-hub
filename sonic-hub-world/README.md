@@ -76,7 +76,7 @@ equal to it by the checks). The code knows kinds of things, never his particular
 - **One panel, the same on every screen** (*Đi đâu*, `engine/world/panel.js`): *Quanh đây* (the places of now by
   distance; under *Lúc khác* the others, *Sang m/yyyy ở đó*: their nearest time's first day) · *Lúc khác* (the times of
   the place he is at, a row each — the one that holds marked *đang ở lúc này*, the others *Tới lúc đó*: that time's first
-  day — then the years as chips, then one line per way that is his then) · *Vùng khác* · *Ký ức*.
+  day — then the years as chips, then one line per way that is his then) · *Vùng khác* · *Ký ức* (see Memories).
 
 Dates: a date is `YYYY`, `YYYY-MM` or `YYYY-MM-DD`. A time `{ from, to }` **holds on a day** that is not before `from`'s
 first day and not after `to`'s last day (`"2019-03"` … `"2019-09"` is 1/3/2019 to 30/9/2019). Moving by year
@@ -132,6 +132,22 @@ loaded only when entered); **worldspace and interior cells** (a region is a worl
 reached by a door); **map markers and fast travel** (the panel's places, *Tới ngay*); **data layers (phasing) for time**
 (every place, inside and way says when it is there, asked of a date); **spawn points with addresses (deep links)**
 (`?at=&to=&spot=`); **traversal modes as data with a controller per kind** (`ways`, `DRIVEN`).
+
+### Memories
+
+`atlas/memories.json`: which event, episode or album of Sonic Hub was at which built place, and when. `tools/memories.mjs` writes it from the hub (`NODE_USE_ENV_PROXY=1` behind a proxy; some
+1,700 light reads, six minutes); it is never edited by hand: a correction is a row of `BY_HAND` there, with its reason. Run it again when a place is built, moves or gets pictures.
+
+- **A memory is where its pictures were taken.** `by: 'photograph'`: one of them is a picture the place was built from (its `standpoints.js`, or `PICTURED` in the tool with the minute from its
+  `EVIDENCE.md`). `by: 'position'`: at least three, and half of those with a position, lie within 100 m of the place in its own times. `by: 'name'`: its own place name names the place itself (none
+  does yet; a town is not a place). That a day falls in a place's times ties nothing: a home's times hold every day he lived there.
+- **The clock.** `at` is Vietnam's, as everywhere; `tz` is what brings it to the place's own. A picture's date in the hub is the clock its camera showed: the telephone's is the place's own, the Canon
+  of 2015 stood on Vietnam's (`hub: 14` in `PICTURED`).
+- `of`: the same place and day are already told by that other row (an event before an episode, an episode before an album); the page shows each occasion once. `outside`: its day is not in the place's times.
+- **Ids and dates only.** What a memory is called stays in the hub: the page asks for the events' titles when the tab *Ký ức* is opened; an episode or an album stands there under the place's name.
+
+On the panel's tab *Ký ức* a tied memory has *Tới đó*: he stands at that place on that day, in that part of the day (`goAt`; in another region, or at a place that is only its inside, that page opens at the
+moment). *Ngẫu nhiên* takes one of the region's tied memories; a region without any, one of its places and times.
 
 ## What a place is
 
