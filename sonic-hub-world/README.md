@@ -239,6 +239,14 @@ load, and what a frame may cost is checked.
   Whatever folder it writes to, `world.py` also rewrites `frontage_table.csv.gz`, `frontage_walks.json` and
   `../../esa-el-segundo-2015/streets.js` beside it. The map changes daily: a world is the same bytes only from the same files.
   A road the map calls a freeway's ramp, and is a street, is held to its class by a row in `road_class.json`.
+- **A route's line where the map's line is no lane** (`world.py` route, B1). At a split — a street parting into a pair of
+  roadways, or a pair joining — the map draws both roadways to one point: `split_runs`/`unslant` take each as it lies further
+  on and count its lanes from the street's middle (`index.json` `route_lines.splits`). A slip road is left for from the lane on
+  its side, where its line has come across to it. A line that easing brought nearer the kerb on its right than KERB_ROOM goes
+  back by what is missing. On a ramp, a lane still opening is driven where it is drawn (`xsec.usable`).
+  A turn bay the map cuts into several ways is one bay: the car takes it from where it begins. A middle
+  lane both directions turn from is no bay, and a bay ends at its own crossing. No two routes run against each other in one lane
+  (`checks.mjs`: 2 m between the cars' middles or more).
 - **The census: nothing is lost without a word.** The bake counts what it laid (metres of line and kerb, m² of walk and
   planted ground, trees, lamps, lot fronts…) per tile, per named street in it, and per 50 m in the walk zone:
   `data/census.json`. `node tools/census.mjs falls` sets it against the last accepted world's (`census-base.json`) and names
