@@ -169,13 +169,25 @@ def apart(h, b, middles, name):
         for g, s in ((q, ~w), (m, w)): reindex(b, g, I[s], T)
         h['meshes'].append(m)
     print(name, n_, 'triangles of', len(middles))
+def gaps(h, b, V, paint=(86, 92, 95)):
+    """the sheet behind a roller door's slats (shops.py: shutter): its light was written down too coarsely for gaps of two centimetres and ran from black to white along them. It gets one light, a seventh of what it has on the whole: V as in west()"""
+    n_ = 0
+    for q in [q for q in h['meshes'] if h['mats'][q['mat']]['id'] == 'pl']:
+        K = arr(b, q, 'k', np.uint8, 3).astype(int); w = np.flatnonzero(abs(K - paint).max(1) <= 1)
+        if not len(w): continue
+        L = arr(b, q, 'l', np.uint16, 2); w = w[L[w, 0] < 65500]; w = w[:len(w) // 4 * 4]; Q = w.reshape(-1, 4); n_ += len(Q)
+        for k, (C, f, im) in V.items():
+            H_, W_ = im.shape[:2]
+            for c in Q: u = L[c].astype(float) / 65535 * [W_, H_]; (x0, y0), (x1, y1) = u.min(0), u.max(0); a = im[int(y0):int(np.ceil(y1)) + 1, int(x0):int(np.ceil(x1)) + 1].reshape(-1, 3).astype(float) / 255; l = (2 ** (16 * a) - 1).mean(0) * .15; C[q['v0'] + c] = np.round(np.log2(1 + l) / 16 * 255).astype(C.dtype)
+        L[w] = 65535; b.extend(b'\0' * (-len(b) % 4)); q['l'] = len(b); q['z'] = (q.get('z') or '').replace('l', '') + 'l'; b.extend(steps(L))
+    print('roller doors', n_)
 def estate(src, dst):
     """every set of the estate, each with its hours, from the folders where it was made to where the site takes it from"""
     import os, glob, cv2
     f = {os.path.basename(q): q for d in src for q in glob.glob(d + '/*')}
     for n in sorted({k[:-5] for k in f if k.endswith('.glow') and '-' not in k}):
         h, b = load(f[n + '.glow']); hs = [k for k in ('sang', 'chieu', 'toi') if f'{n}-{k}.glow' in f]; H = {k: load(f[f'{n}-{k}.glow']) for k in hs}; V = {k: (dec(H[k][1], h['nv']), H[k][0]['scale'] / (2 ** 16 - 1), cv2.imread(f[f'{n}-{k}.webp'])[:, :, ::-1]) for k in hs}
-        if n == 'far': V = west(h, b, V); tone(h, b, 'glasswall', lambda P, N: np.ones(len(P), bool), (.40, .54, .64)); import pickle; apart(h, b, pickle.load(open('/home/claude/vb/out/estate.pkl', 'rb'))['ring'], 'ring')      # (the Lotte tower's glass, steel blue against the evening: 3110: 78 s)
+        if n == 'far': V = west(h, b, V); gaps(h, b, V); tone(h, b, 'glasswall', lambda P, N: np.ones(len(P), bool), (.40, .54, .64)); import pickle; apart(h, b, pickle.load(open('/home/claude/vb/out/estate.pkl', 'rb'))['ring'], 'ring')      # (the Lotte tower's glass, steel blue against the evening: 3110: 78 s)
         if n in ('fifth', 'lower'): paint(h, PAINT)
         if n == 'home': split(h, b, 'bamboo', dict(id='bamboow', map='bamboow'), lambda P, N: P[:, 0] < 0); paint(h, dict(PAINT, bamboow=dict(two=False, by=(1.02, .94, 1.06))))
         save(f'{dst}/{n}.glow', h, b)
