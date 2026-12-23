@@ -9,7 +9,7 @@ export default {
   where: '20606 Anza Ave, Torrance, California',
   /* about September 2019 to 31 March 2022, the night the room was emptied */
   years: { from: 2019, to: 2022, start: 2021 },
-  /* the stretches of days between which his room changed much (30 things or more came or went: things.js), a button each. Their names are their days. What changed less inside one is
+  /* the stretches of days between which his room changed much (20 things or more came or went: things.js), a button each. Their names are their days. What changed less inside one is
      shown on its own day all the same (place.js: dayIn). `start`: the one the page opens on without a moment */
   start: '2021-12-15',
   phases: [

@@ -8,7 +8,7 @@ export default {
   kind: 'Nhà',
   where: '2112 W 157th St, Gardena, California',
   years: { from: 2022, to: 2022, start: 2022 },
-  /* the stretches of days between which his room changed much (21 things or more came or went: things.js), a button each. Their names are their days. What changed less inside one is
+  /* the stretches of days between which his room changed much (20 things or more came or went: things.js), a button each. Their names are their days. What changed less inside one is
      shown on its own day all the same (place.js: dayIn). `start`: the one the page opens on without a moment */
   start: '2022-05-30',
   phases: [
