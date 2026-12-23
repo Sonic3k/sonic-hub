@@ -11,7 +11,7 @@ import { signalState } from '../../engine/world/signals.js';
 export const BAR = { gap: [1.6, 2.6], line: [0.3, 1.2], headway: 1.1, brake99: 3.2, brake: 5.5 };
 export const DRIVES = [['att-hueoi', 'the freeway'], ['amie-esa-hawthorne', 'the streets'], ['anza-gardena-2112', 'to Gardena']];
 export const CROSSINGS = [['Sepulveda Blvd × Imperial Hwy, its south-east corner', -84.3, -871.1], ['Nash St × Imperial Hwy, the south-east corner', 703.2, -868.5], ['Emerald St × Amie Ave, by his home', 4212, 8989]];
-const MIN = +process.env.MINUTES || 20;
+const MIN = +process.env.MINUTES || 20, SEED = +process.env.SEED || 7;
 
 export function offPage(ok) {
   /* the measure sees what it is there to see: one car set into another, into his, over a red, too near, braking too hard */
@@ -33,9 +33,9 @@ export function offPage(ok) {
     ok(`other cars · ${name}: they stand ${BAR.gap.join('–')} m behind one another and first at the line ${BAR.line.join('–')} m short of it (19 of 20)`, r.gapIn >= 0.95 && r.lineIn >= 0.95 && r.standing[0] >= BAR.gap[0], `gap ${r.standing[0]}…, the middle one ${r.standing[1]} m, ${(r.gapIn * 100).toFixed(1)} % within; at the line ${r.line[0]}…, middle ${r.line[1]} m, ${(r.lineIn * 100).toFixed(1)} % within`);
     ok(`other cars · ${name}: they follow at ${BAR.headway} s or more (99 of 100), brake under ${BAR.brake99} m/s² 99 times of 100 and never over ${BAR.brake}`, r.headway[2] >= BAR.headway && r.brake99 <= BAR.brake99 && r.hardest <= BAR.brake, `${r.headway[2]} s at the hundredth, ${r.headway[1]} at the thousandth; ${r.brake99} m/s², the hardest ${r.hardest}`);
     ok(`other cars · ${name}: none comes or goes where he sees it`, r.appeared === 0, JSON.stringify(r.appearedAt)); };
-  for (const [id, name] of DRIVES) { const r = run(W, { route: id, minutes: MIN, seed: 7 }); judge(`${name} (${id})`, r);
+  for (const [id, name] of DRIVES) { const r = run(W, { route: id, minutes: MIN, seed: SEED }); judge(`${name} (${id})`, r);
     ok(`other cars · ${name}: his own car is not held up for good`, r.worstHeld < 90, `stood ${r.held} s for others, the longest ${r.worstHeld.toFixed(1)} s${r.heldAt ? ' at ' + r.heldAt[0] + ' m' : ''}`); }
-  for (const [name, x, z] of CROSSINGS) judge(`standing at ${name}`, run(W, { at: [x, z], minutes: MIN / 2, seed: 7 }));
+  for (const [name, x, z] of CROSSINGS) judge(`standing at ${name}`, run(W, { at: [x, z], minutes: MIN / 2, seed: SEED }));
   const into = all.reduce((s, r) => s + r.into, 0), min = all.reduce((s, r) => s + r.carMinutes, 0), pairs = all.reduce((s, r) => s + r.pairs, 0);
   ok('other cars · one in another: rarely, briefly', pairs / min < 1 / 1000, `${pairs} pairs touched, ${(into * 0.05).toFixed(1)} s in all, in ${min} car-minutes: ${all.flatMap(r => r.intoAt.slice(0, 1)).map(q => `(${q[1]}, ${q[2]})`).join(' ')}`);
   ok('other cars · a step of them costs little', all.every(r => r.stepMs < 8), all.map(r => r.stepMs + ' ms').join(', ') + ' on average here');
@@ -56,13 +56,13 @@ export async function onPage(ok, open) {
   ok('other cars · all of them together are some twenty draw calls', cost.kinds >= 8 && cost.calls > 0 && cost.calls <= 24, `${cost.calls} calls, ${Math.round(cost.tris / 1000)}k triangles`);
   const f = await page.evaluate(async () => {
     const W = window.__world, key = (t, code) => document.dispatchEvent(new KeyboardEvent(t, { code, key: 'w', bubbles: true })), out = { tries: [] }; const into = (c, x, z) => { const dx = x - c.x, dz = z - c.z, u = dx * Math.cos(c.a) + dz * Math.sin(c.a), v = -dx * Math.sin(c.a) + dz * Math.cos(c.a); return Math.min(c.half - Math.abs(u), c.wide / 2 - Math.abs(v)); };
-    W.footTo(4212, 8989, 0, 0); W.step(1 / 60); for (let w = 0; w < 200 && !W.settled(1); w++) await new Promise(g => setTimeout(g, 50));
+    W.footTo(703.2, -868.5, 0, 0); W.step(1 / 60); for (let w = 0; w < 200 && !W.settled(1); w++) await new Promise(g => setTimeout(g, 50));
     /* he steps out before one that comes: it stops for him */
-    for (let n = 0; n < 40 * 30 && out.tries.length < 6; n++) { W.step(1 / 30); const w = W.foot(), c = W.traffic().cars.find(q => q.way[q.k].lane && q.v > 5 && q.way[q.k].len - q.s > 40 && Math.hypot(q.x - w.x, q.z - w.z) < 170 && !out.tries.some(t => t.id === q.id)); if (!c) continue;
+    for (let n = 0; n < 180 * 30 && out.tries.length < 6; n++) { W.step(1 / 30); const w = W.foot(), c = W.traffic().cars.find(q => q.way[q.k].lane && q.v > 5 && q.way[q.k].len - q.s > q.v * q.v / 6 + 20 && Math.hypot(q.x - w.x, q.z - w.z) < 40 && (p => Math.hypot(p.x - w.x, p.z - w.z) < 52)(W.traffic().at(q.way[q.k], q.s + q.v * q.v / 6 + 14, {})) &&   /* (under 60 m: further is a jump, and the streets are filled anew) */ !out.tries.some(t => t.id === q.id)); if (!c) continue;
       const d = c.v * c.v / 6 + 14, p = W.traffic().at(c.way[c.k], c.s + d, {}); W.footTo(p.x, p.z, 0, 0); let least = 1e9, deep = -1e9; for (let k = 0; k < 30 * 8; k++) { W.step(1 / 30); const h = W.foot(); if (!W.traffic().cars.includes(c)) break; least = Math.min(least, Math.hypot(c.x - h.x, c.z - h.z) - c.half); deep = Math.max(deep, into(c, h.x, h.z)); if (k > 20 && c.v < 0.05) break; }
       const e = { id: c.id, v: +c.v.toFixed(2), least: +least.toFixed(2), deep: +deep.toFixed(2) };
       if (c.v < 0.05) { const h = W.foot(), a = Math.atan2(c.x - h.x, -(c.z - h.z)) * 180 / Math.PI; W.footTo(h.x, h.z, a, 0); key('keydown', 'KeyW'); let D = -1e9; for (let k = 0; k < 30 * 5; k++) { W.step(1 / 30); const q = W.foot(); D = Math.max(D, into(c, q.x, q.z)); } key('keyup', 'KeyW'); e.pushed = +D.toFixed(2); const q = W.foot(); e.moved = +Math.hypot(q.x - h.x, q.z - h.z).toFixed(2); }
-      out.tries.push(e); W.footTo(4212, 8989, 0, 0); W.step(1 / 60); }
+      out.tries.push(e); W.footTo(703.2, -868.5, 0, 0); W.step(1 / 60); }
     return out; });
   ok('other cars · he steps out before one that comes and it stops for him; he walks at it and his body does not go into it', f.tries.length >= 4 && f.tries.every(t => t.deep < 0) && f.tries.filter(t => t.pushed !== undefined).length >= 3 && f.tries.every(t => t.pushed === undefined || (t.pushed < 0 && t.moved > 0.3)), f.tries.map(t => `${t.least} m short${t.pushed !== undefined ? `, pushed at: ${-t.pushed} m from it` : ''}`).join(' · '));
   const odd = asked.filter(u => !/\/world\/south-bay\/(index|routes|places|zones|tiles\/-?\d+_-?\d+|routes\/[\w-]+|zones\/[\w-]+|solids[\w/-]*)\.json|three\.module|^data:|^blob:/.test(u));
