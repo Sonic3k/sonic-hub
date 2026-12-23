@@ -24,13 +24,14 @@ export function world(place = 'south-bay') {
 export function hisWay(R, st) { const out = [], most = Math.min(120, 24 + st.v * 3 + st.v * st.v / 3); let i = 0, j = R.n - 1; while (i < j) { const m = (i + j) >> 1; if (R.s[m] < st.s) i = m + 1; else j = m; } for (let k = i; k < R.n; k++) { const d = R.s[k] - st.s; if (d > most) break; if (out.length && d - out[out.length - 1][3] < 1) continue; out.push([R.x[k] + Math.cos(R.hd[k]) * 1.3875, R.z[k] + Math.sin(R.hd[k]) * 1.3875, R.hd[k], d]); } return out; }
 
 export function run(W, o) {
-  const tr = makeTraffic({ seed: o.seed ?? 1, tile: W.T }), M = measure(), dt = 0.05, D = o.route ? setupDrive() : null, R = o.route ? W.route(o.route) : null, st = D && D.state, out = { drives: 0, held: 0, worstHeld: 0, his: [] }; let t = (o.clock ?? 0), first = true, stood = 0; if (D) { D.setRoute(R); D.go(); if (o.from) D.jump(o.from); }
+  const tr = makeTraffic({ seed: o.seed ?? 1, tile: W.T }), M = measure(), dt = 0.05, D = o.route ? setupDrive() : null, R = o.route ? W.route(o.route) : null, st = D && D.state, out = { drives: 0, held: 0, worstHeld: 0, his: [], pedal: 0, side_: 0, hisBrake: 0 }; let t = (o.clock ?? 0), first = true, stood = 0; if (D) { D.setRoute(R); D.go(); if (o.from) D.jump(o.from); }
   const t0 = performance.now(); let msMax = 0, ms = 0, n = 0, near = 0;
   for (let k = 0; k < o.minutes * 60 / dt; k++) {
     t += dt; let him, eye, body = null;
     if (D) {
       const way = hisWay(R, st); D.update(dt, t, { lead: tr.aheadOf(way, st.v, 2.42, 1.83, st.y) }); if (st.phase === 'arrived') { out.drives++; D.setRoute(R); D.go(); first = true; }
       const w2 = way.filter(p => p[3] > 2 && p[3] < Math.min(st.v * 5 + 6, (st.room ?? 1e9) + 1)); him = [{ x: st.x, z: st.z, y: st.y, a: st.heading, v: st.v, half: 2.42, wide: 1.83, ahead: w2.map(p => [p[0], p[1], Math.max(0, p[3] - 2.42) / Math.max(1.5, st.v)]) }]; eye = { x: st.x, z: st.z, dx: Math.cos(st.heading), dz: Math.sin(st.heading), cos: Math.cos(0.85) }; body = { x: st.x, z: st.z, y: st.y, a: st.heading, half: 2.37, wide: 1.73 };
+      { const p = st.acc > 0.3 ? 1 : st.acc < -0.3 ? -1 : 0; if (p && p !== out.side_) { if (out.side_) out.pedal++; out.side_ = p; } out.hisBrake = Math.max(out.hisBrake, -st.acc); }
       stood = st.v < 0.05 && !st.waiting ? stood + dt : 0; if (stood > 0) out.held += dt; if (stood > out.worstHeld) { out.worstHeld = stood; out.heldAt = [Math.round(st.s), +st.x.toFixed(1), +st.z.toFixed(1)]; }
     } else { const [x, z] = o.at, a = k * dt * 0.1; him = [{ x, z, y: 0.12, a: 0, v: 0, half: 0.3, wide: 0.6, foot: true, ahead: [] }]; body = { x, z, y: 0.12, a: 0, half: 0.2, wide: 0.4 }; eye = { x, z, dx: Math.cos(a), dz: Math.sin(a), cos: Math.cos(0.85) }; }
     const came = k % 8 === 0 || first ? W.around(tr, eye.x, eye.z) : null, q0 = performance.now(); tr.step(dt, t, { him, eye, hour: o.hour || 'sang', came: null }, first); const q = performance.now() - q0; if (!first) { ms += q; n++; msMax = Math.max(msMax, q); } void came;
