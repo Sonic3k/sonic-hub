@@ -18,7 +18,7 @@ import { E, STREET } from './lay.js';
 
 
 const FOOT = 4.4, LIP = 3.4, Y0 = 0.15, DEEP = 5.4, SHOPS = 1.1;                          // over the street: the cladding's lower edge, the arcade's ceiling, its floor; the shops' line (z of their glass in their own frame, and that frame's shift into the building)
-const GREY = '#2a2e31', FRAME = '#454f55', WHITE = '#e6e8ea', BACK = 0.49;                                  // (the dark block stands half a metre behind the white part's face)
+const GREY = '#2e2e2c', FRAME = '#504f4c', WHITE = '#e6e8ea', BACK = 0.49;                                  // (the dark block stands half a metre behind the white part's face)
 const at = (b, fn, shift = 0) => b.frame(E.x, E.z, E.deg, () => { if (shift) b.push(0, 0, shift); fn(); if (shift) b.pop(); }, STREET);
 
 /* ── the tower ── */
@@ -74,7 +74,7 @@ export function arcade(b, env) {
 }
 /** the canopy over the drop-off: a ring of dark metal panels, box beams across its open middle, held to the front by pipes */
 function canopy(b, env) {
-  const fa = P.panelDark(), beam = paint('#3a4046', 'satin'), beamU = paint('#565d64', 'satin'), x0 = 31.5, x1 = 46.3, z0 = -4.45, y0 = 3.62, y1 = 4.5, w = 1.7, uv = [3.2, 3.2], zi = FRONT;
+  const fa = P.panelDark(), beam = paint('#42413e', 'satin'), beamU = paint('#565d64', 'satin'), x0 = 31.5, x1 = 46.3, z0 = -4.45, y0 = 3.62, y1 = 4.5, w = 1.7, uv = [3.2, 3.2], zi = FRONT;
   b.wall(fa, x0, x1, y0, y1, z0, [], { uv }); b.push(x1, 0, z0, 90); b.wall(fa, 0, 4.45, y0, y1, 0, [], { uv }); b.pop(); b.push(42.9, 0, 0, 90); b.wall(fa, 0, zi, LIP - 0.01, y0 + 0.01, 0, [], { uv }); b.pop(); b.push(x0, 0, zi, -90); b.wall(fa, zi, zi - z0, y0, y1, 0, [], { uv }); b.wall(fa, 0, zi, LIP - 0.01, y0 + 0.01, 0, [], { uv }); b.pop();
   const ring = [[x0, z0], [x1, z0], [x1, 0], [x0, 0]], hole = [[x0 + w, z0 + w], [x1 - w, z0 + w], [x1 - w, -0.35], [x0 + w, -0.35]]; b.slab(fa, ring, y0, y1, { holes: [hole], uv: [1.7, 1.7], bottom: true }); b.quad(fa, '-y', (x0 + x1) / 2, y0, zi / 2, x1 - x0, zi, { uv: [1.7, 1.7] }); b.quad(P.ceil(), '-z', (x0 + x1) / 2, (LIP + y0) / 2 + 0.02, zi - 0.004, x1 - x0, y0 - LIP + 0.06, { uv: [3.6, 3.6] }); for (const [x, z, a, c] of [[(x0 + x1) / 2, z0 + w * 0.5, x1 - x0, 0], [(x0 + x1) / 2, z0 + w, x1 - x0 - 2 * w, 0]]) b.box(paint('#08090a'), x - a / 2, y0 - 0.004, z - 0.012, x + a / 2, y0 + 0.002, z + 0.012, { cast: false });
   for (const x of spread(x0 + w + 1.4, x1 - w - 1.4, 1.75)) { b.box(beam, x - 0.13, y0 + 0.1, z0 + w, x + 0.13, y1 - 0.1, -0.35); b.quad(beamU, '-y', x, y0 + 0.097, (z0 + w - 0.35) / 2, 0.26, 2.4); }

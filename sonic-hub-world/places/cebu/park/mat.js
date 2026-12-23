@@ -190,7 +190,7 @@ export const P = {
   cloth: () => mk('cloth', () => std({ vertexColors: true, roughness: 0.92, side: THREE.DoubleSide })),
   panelWhite: () => mk('panelWhite', () => std({ map: panelsTex('#d9dfe7', '#7a838d', 4, 6, 0.035, 3), roughness: 0.36, metalness: 0.1 })),
   panelGrey: () => mk('panelGrey', () => std({ map: panelsTex('#66747b', '#39434a', 6, 8, 0.1, 5), roughness: 0.55, metalness: 0.04 })),
-  panelDark: () => mk('panelDark', () => std({ map: panelsTex('#4f565f', '#20242a', 2, 4, 0.05, 7), roughness: 0.42, metalness: 0.2 })),
+  panelDark: () => mk('panelDark', () => std({ map: panelsTex('#57554f', '#24231f', 2, 4, 0.05, 7), roughness: 0.46, metalness: 0.08 })),
   panelTan: () => mk('panelTan', () => std({ map: panelsTex('#8f7a62', '#4b4036', 4, 6, 0.14, 8), roughness: 0.6 })),
   panelCream: () => mk('panelCream', () => std({ map: panelsTex('#c9bfa9', '#7a7263', 3, 5, 0.06, 9), roughness: 0.7 })),
   conc: tinted('conc', '#b4b0a4', () => std({ ...bumped(concTex('#b4b0a4', 21, 5), 1.1), vertexColors: true, roughness: 0.94 })),
