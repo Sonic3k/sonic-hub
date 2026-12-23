@@ -55,7 +55,7 @@ export function floor(x, z, y = 0) {
 const box = (x0, z0, x1, z1, h = 2.4, y = GROUND) => ({ x0, x1, z0, z1, y0: y, y1: y + h });
 export function solids() {
   const o = [...SOLIDS.fifth, ...SOLIDS.lower, ...SOLIDS.far].map(([x0, y0, z0, x1, y1, z1]) => ({ x0, y0, z0, x1, y1, z1 }));
-  o.push(box(-0.5, -0.3, 11.75, 6.4, 16.2), box(FO, -13.7, -0.4, -13.5, 0.6), box(FO - 0.05, DN[1] - 0.1, WX, ZL, 1.6), box(FO, ZL - 0.05, XO, ZL + 0.05, 1.5));   // the block's own walls at the ground
+  o.push(box(-0.5, Z0, 11.75, 6.4, 16.2), box(FO, -13.7, -0.4, -13.5, 0.6), box(FO - 0.05, DN[1] - 0.1, WX, ZL, 1.6), box(FO, ZL - 0.05, XO, ZL + 0.05, 1.5));   // the block's own walls at the ground
   o.push(box(FO - 0.1, -13.7, FX + 0.05, -13.0, 2.4), box(FO - 0.1, -10.62, FX + 0.05, DN[1], 2.4), box(-4.05, -3.57, -3.77, -3.05, 2.6));                                      // beside the steps, the corner post
   o.push(box(-2.42, -2.66, -0.13, 0.96, 1.1), box(-1.38, 0.85, -0.13, 5.65, 2.4), box(-2.0, 1.0, -0.95, 1.4, 0.45), box(-2.24, 1.5, -1.68, 2.3, 0.8), box(1.55, 6.3, 5.15, 7.5, 2.9), box(8.75, 6.3, 9.95, 7.25, 0.6));   // the terrace, the lean-to, what stands before them; the lowest loggia, the first floor's steps
   o.push(box(-13.2, -16.5, -4.5, -13.0, 3.0));
