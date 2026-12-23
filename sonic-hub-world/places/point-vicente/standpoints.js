@@ -11,7 +11,7 @@ export const STANDPOINTS = [
   s('IMG_3470', A + 'T15:38', [-3.2, 48.3, -200.7, 202.1, 5.4, -2.3], 26, 'same', 'the same', { tower: [0.187, 0.55] }),
   s('IMG_3471', A + 'T15:39', [-3.2, 48.3, -200.7, 201.6, 5.6, -0.5], 26, 'same', 'the same', { tower: [0.194, 0.5375] }),
   s('IMG_3474', A + 'T15:42', [34, 49.55, -125, 299.4, 3.5, -0.9], 26, 'solve', 'the other way: the second bluff and the open sea'),
-  s('IMG_7170', B + 'T17:57', [-105.6, 42.3, -335.6, 88, 12, 0], 26, 'eye', 'up the broad steps to the centre', { up: true }),
+  s('IMG_7170', B + 'T17:57', [-109.1, 41.70, -335.9, 91, 13, 0], 26, 'eye', 'up the broad steps to the centre', { up: true }),
   s('IMG_7182', B + 'T18:35', [-92.6, 44.34, -321.8, 190.8, 0, 0.5], 26, 'solve', 'the stone wall, the tower over it', { tower: [0.119, 0.442] }),
   s('IMG_7184', B + 'T18:35', [-92.6, 44.34, -321.8, 172.9, -3.7, 0.3], 26, 'same', 'the same, the telephone upright', { up: true, tower: [0.3405, 0.415] }),
   s('IMG_7187', B + 'T18:36', [-92.6, 44.34, -321.8, 188, -1.6, 1.5], 26, 'same', 'the same wall', { tower: [0.164, 0.408] }),
