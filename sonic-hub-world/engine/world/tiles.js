@@ -5,6 +5,7 @@ import * as THREE from 'three';
 import { setupFleet, NEAR as CARS_NEAR } from './fleet.js';
 import { CAR_SHAPES, CAR_COLOURS, carKindAt, carBody, carMaterial } from './cars.js';
 export { CAR_COLOURS };
+export { carShape } from './plaincar.js';           // (Cebu's far cars)
 import { plantMaterial, plantTime, treeUnit, treeFarUnit, palmHead, TREE_KINDS, TREE_BLOB, TREE_FAR, PALM_KINDS } from '../plants.js';
 import { makeBuilder } from './tilework.js';
 import { makeSolids } from './solids.js';
