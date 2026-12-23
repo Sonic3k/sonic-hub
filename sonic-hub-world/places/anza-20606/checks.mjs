@@ -339,13 +339,42 @@ window.__world = { ready: true, pause() {} };
   ok('his room opens on the day the address names (Vietnam 26/4/2021 12:49 → 25/4 22:49 there; the piano on the table at 17:30, on its legs at 20:00); a year picked after that shows its last state', got['2021-04-26T12:49'][0] === '2021-04-25T22:49' && got['2021-05-24T07:30'][0] === '2021-05-23T17:30' && got['2021-05-24T10:00'][0] === '2021-05-23T20:00' && got.none[0] === '2021-12-31' && Object.values(got).every(g => g[1] === '2021-12-31'), JSON.stringify(got));
 }
 
+/* ── the stretches of his days (meta.phases): a button each, named by its days; every state his rows give is shown when its day is asked for ── */
+{
+  const M = place.meta, PH = M.phases, { phaseAt } = await import('../../engine/dates.js'), { atOf } = await import('../../engine/atlas.js'), T = TH.THINGS, day = c => c.slice(0, 10), next = d => new Date(Date.parse(d) + 864e5).toISOString().slice(0, 10);
+  const states = ['2019-10-01', ...TH.CHANGES], on = d => T.filter(t => TH.there(t, d)), size = Object.fromEntries(TH.CHANGES.map((c, i) => { const a = new Set(on(states[i])), b = new Set(on(c)); return [c, [...b].filter(t => !a.has(t)).length + [...a].filter(t => !b.has(t)).length]; }));
+  const big = [...new Set(TH.CHANGES.filter(c => size[c] >= 30).map(day))], row = JSON.parse(fs.readFileSync('atlas/atlas.json', 'utf8')).places.find(p => p.id === PLACE).times;
+  ok('a stretch begins on the day 30 things or more came or went, and on no other; one follows the other without a day between; the atlas has the same, in the same words', PH[0].from === '2019-09-01' && PH.slice(1).map(p => p.from).join() === big.join() && PH.every((p, i) => p.id === p.from && p.from <= p.to && (!i || next(PH[i - 1].to) === p.from)) && row.length === PH.length && PH.every((p, i) => p.from.startsWith(row[i].from) && row[i].to === p.to && row[i].say === p.name), Object.entries(size).map(([c, n]) => c.slice(2) + ': ' + n).join(' · '));
+  ok('a stretch is called by its days and by nothing else', PH.every(p => [p.tick, p.label, p.name].every(s => /^[0-9/–]+$/.test(s)) && !p.say && !p.why), PH.map(p => `${p.tick} (${p.name})`).join(' · '));
+  // each state by the address: a moment inside it, on Vietnam's clock
+  const wrong = [], seen = new Set(), mom = states.map((s, i) => { if (s.length === 4) return s + '-01-01T00:30'; const t = s.length > 10 ? s.slice(0, 16).padEnd(16, ':00') : s + 'T00:30'; return i && s.length > 10 && s.length < 16 ? s + ':30' : t; });
+  for (const [i, m] of mom.entries()) {
+    const at = atOf(day(m), +m.slice(11, 13), +m.slice(14, 16), M.tz), { page, ctx } = await open({ width: 320, height: 200, query: '?at=' + at });
+    const g = await page.evaluate(() => { const W = window.__world, sc = W.scene(), a = []; sc.traverse(o => { if (o.name && /^(room |piano )/.test(o.name) && o.visible) a.push(o.name.replace(/^(room|piano) /, '')); }); return { on: [...new Set(a)].sort().join(), date: W.live().room.date(), phase: W.phase(), pressed: [...document.querySelectorAll('#phases button')].filter(b => b.getAttribute('aria-pressed') === 'true').map(b => b.dataset.phase).join() }; }); await ctx.close();
+    const want = [...new Set(on(m).map(t => `${t.from ?? ''}…${t.to ?? ''}`))].sort().join(); if (g.date !== m || g.on !== want || g.phase !== phaseAt(PH, day(m)).id || g.pressed !== g.phase) wrong.push(`${states[i]} (asked ${m}): ${g.date} in ${g.phase}${g.on !== want ? ', other things' : ''}`); seen.add(g.on);
+  }
+  ok(`each of the ${states.length} states is shown when its day is asked for in the address, in its stretch, with its own rows and no other`, wrong.length === 0 && seen.size === states.length, wrong.join(' | ') || mom.join(' '));
+  // the buttons, on a telephone: they fit, and each shows its stretch's first day
+  for (const width of [390, 360]) {
+    const { page, ctx, logs } = await open({ width, height: 800, mobile: true }); await page.evaluate(() => window.__world.hideIntro());
+    const f = await page.evaluate(() => ({ phase: window.__world.phase(), date: window.__world.live().room.date(), slider: !!document.getElementById('year'), b: [...document.querySelectorAll('#phases button')].map(b => { const r = b.getBoundingClientRect(), g = document.createRange(); g.selectNodeContents(b); const t = g.getBoundingClientRect(); return { t: b.textContent, w: Math.round(r.width * 10) / 10, h: Math.round(r.height), text: Math.round(t.width * 10) / 10, in: r.left >= 0 && r.right <= innerWidth }; }), px: getComputedStyle(document.querySelector('#phases button')).fontSize }));
+    ok(`at ${width} px the ${PH.length} buttons stand in one row where the years were, each word inside its button (13 px letters)`, !f.slider && f.b.length === PH.length && f.b.every(b => b.in && b.text <= b.w - 2 && b.h >= 32) && f.px === '13px', f.b.map(b => `${b.t} ${b.text} of ${b.w}`).join(' · '));
+    if (width === 390) {
+      ok('without a moment it opens as it did: 31/12/2021', f.date === '2021-12-31' && f.phase === M.start, `${f.phase}, ${f.date}`);
+      const got = []; for (const p of PH) { await page.evaluate(id => document.querySelector(`#phases button[data-phase="${id}"]`).click(), p.id); await page.waitForFunction(id => window.__world.phase() === id && !document.getElementById('fade').classList.contains('on'), p.id, { timeout: 60000 }); got.push(await page.evaluate(() => [window.__world.live().room.date().slice(0, 10), document.getElementById('phase-out').textContent, new URLSearchParams(location.search).get('at')])); }
+      ok('a tap on each shows its first day, and says its days', got.every((g, i) => g[0] === PH[i].from && g[1] === PH[i].name && !!g[2]) && logs.length === 0, JSON.stringify(got.map(g => g.slice(0, 2))) + logs.slice(0, 2).join(' '));
+    }
+    await ctx.close();
+  }
+}
+
 /* ── round 5 (worker atlas): the button "Đi đâu" — its years, the way out into its region, the list of places (engine/ui.js) ── */
 {
   const { goSheet } = await import('../../tools/gosheet.mjs');
   const { page, logs } = await open({ width: 390, height: 844, mobile: true });
   const g = await goSheet(page);
-  ok('Đi đâu: the button opens a sheet with its years, Ra vùng and Nơi chốn; a year picked there is the page\'s year; it closes', !!g && g.button && g.on && g.fits && g.years.length >= 1 && JSON.stringify(g.links.map(l => l.text)) === JSON.stringify(['Ra vùng', 'Nơi chốn']) && (!g.picked || g.picked[0] === g.picked[1]) && g.shut,
-    g ? `years ${g.years.join(', ')}; ${g.links.map(l => l.text + (l.href ? ' → ' + l.href : ' (' + l.note + ')')).join(' · ')}` : 'no button');
+  ok('Đi đâu: the button opens a sheet with the stretches of its days, Ra vùng and Nơi chốn; one picked there is the page\'s; it closes', !!g && g.button && g.on && g.fits && g.years.length >= 1 && JSON.stringify(g.links.map(l => l.text)) === JSON.stringify(['Ra vùng', 'Nơi chốn']) && (!g.picked || g.picked[0] === g.picked[1]) && g.shut,
+    g ? `${g.years.join(', ')}; ${g.links.map(l => l.text + (l.href ? ' → ' + l.href : ' (' + l.note + ')')).join(' · ')}` : 'no button');
   ok('Đi đâu: no errors', logs.length === 0, logs.slice(0, 3).join(' | '));
   await page.context().close();
 }

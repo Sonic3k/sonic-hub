@@ -37,9 +37,6 @@ export const notes = {
   ],
 };
 
-/** the line shown when the year changes */
-export const sayYear = year => ({ 2019: 'dọn vào khoảng tháng 9/2019', 2020: 'năm 2020', 2021: 'đàn piano về ngày 23/5/2021', 2022: 'Tết Nhâm Dần · dọn đi ngày 30/3/2022' }[year] || '');
-
 /** what opens when a bright dot is touched: { title, body } — body: ['p', text, class?], ['ul', [items]], ['a', text, address] */
 export function card(id, { year = 2021, hour = 'chieu', extra, date = null } = {}) {
   const piano = date ? date >= '2021-05-23' : year >= PIANO_FROM;        // (his room goes by the date: things.js)
