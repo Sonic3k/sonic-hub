@@ -1,0 +1,190 @@
+"""What was set after the light was worked out, by laying the finished page beside the film and the photographs (pairs.py): how the
+camera balances its white and how far it opens where it looks out, what a few paints are, the blind that hides from one side only.
+Nothing here touches a shape or its light: ship.py and ship_hn.py pass every file through it on its way to the site."""
+import gzip, struct, json, numpy as np
+def load(f): r = gzip.open(f).read(); n = struct.unpack('<I', r[4:8])[0]; return json.loads(r[8:8 + n]), bytearray(r[8 + n:])
+def save(f, h, b): j = json.dumps(h, ensure_ascii=False, separators=(',', ':')).encode(); j += b' ' * (-(8 + len(j)) % 8); open(f, 'wb').write(gzip.compress(b'GLOW' + struct.pack('<I', len(j)) + j + bytes(b), 9, mtime=0))
+def unstep(b, off, T, n, c):
+    B = np.dtype(T).itemsize; s = np.frombuffer(b, np.uint8, n * c * B, off); a = np.zeros((n, c), np.int64)
+    for k in range(c):
+        z = np.zeros(n, np.int64)
+        for i in range(B): z |= s[(k * B + i) * n:(k * B + i + 1) * n].astype(np.int64) << (8 * i)
+        a[:, k] = np.cumsum((z >> 1) ^ -(z & 1))
+    return a.astype(T)
+def arr(b, q, k, T, c, n=None): n = q['nv'] if n is None else n; return unstep(b, q[k], T, n, c) if k in (q.get('z') or '') else np.frombuffer(b, T, n * c, q[k]).reshape(n, c).copy()
+def steps(a):
+    """numbers as the step from each to the next, one byte after the other (engine/glow.js: unstep)"""
+    a = np.asarray(a).reshape(len(a), -1); B = a.dtype.itemsize; m = 1 << (8 * B); o = []
+    for k in range(a.shape[1]): d = np.diff(np.concatenate([[0], a[:, k].astype(np.int64)])); d = (d + m // 2) % m - m // 2; z = ((d << 1) ^ (d >> 63)) & (m - 1); o += [((z >> (8 * i)) & 255).astype(np.uint8).tobytes() for i in range(B)]
+    return b''.join(o)
+def reindex(b, q, I, T): b.extend(b'\0' * (-len(b) % 4)); q['i'] = len(b); q['ni'] = int(I.size); q['z'] = (q.get('z') or '').replace('i', '') + 'i'; b.extend(steps(I.astype(T).reshape(-1, 1)))
+def points(b, q): return arr(b, q, 'p', np.uint16, 3) / 65535 * (np.array(q['box'][3:]) - q['box'][:3]) + q['box'][:3]
+def split(h, b, mat, to, where):
+    """the triangles of a paint for which where(middle, normal) holds get the paint `to`: the corners stay where they are, only who draws them changes"""
+    i0 = next((i for i, m in enumerate(h['mats']) if m['id'] == mat), None)
+    if i0 is None: return
+    h['mats'].append(dict(h['mats'][i0], **to)); i1 = len(h['mats']) - 1
+    for q in [q for q in h['meshes'] if q['mat'] == i0]:
+        T = np.uint32 if q['nv'] > 65535 else np.uint16; I = arr(b, q, 'i', T, 1, q['ni']).reshape(-1, 3); P = points(b, q); N = arr(b, q, 'n', np.int8, 4)[:, :3] / 127.; w = where(P[I].mean(1), N[I].mean(1))
+        if w.all(): q['mat'] = i1; continue
+        if not w.any(): continue
+        n = dict(q, mat=i1)
+        for m, k in ((q, ~w), (n, w)): reindex(b, m, I[k], T)
+        h['meshes'].append(n)
+def drop(h, b, mat, where):
+    """takes the triangles of a paint away for which where(middle, normal) holds"""
+    for q in [q for q in h['meshes'] if h['mats'][q['mat']]['id'] == mat]:
+        T = np.uint32 if q['nv'] > 65535 else np.uint16; I = arr(b, q, 'i', T, 1, q['ni']).reshape(-1, 3); P = points(b, q); N = arr(b, q, 'n', np.int8, 4)[:, :3] / 127.; w = where(P[I].mean(1), N[I].mean(1))
+        if w.any(): reindex(b, q, I[~w], T)
+def paint(h, table):
+    for m in h['mats']:
+        t = table.get(m['id'])
+        if t:
+            t = dict(t); k = t.pop('by', None); m.update(t)
+            if k: m['color'] = [round(float(c) * f, 4) for c, f in zip(m['color'], k)]
+# ───────────── what the camera makes of an hour's light. white: seven tenths of the way back to white from the light on a room's walls (whites.py)
+G = {'sang': dict(living=(1.37, .77), parents=(1.52, .66), corner=(1.24, .89), big=(1.53, .74), kitchen=(1.5, .85), wet=(1.04, .97)),
+     'chieu': dict(living=(1.27, .81), parents=(1.26, .82), corner=(1.05, .91), big=(1.21, .85), kitchen=(1.41, .81), wet=(1.03, .95), west=(1.19, .82)),
+     'toi': dict(living=(1.3, .8), parents=(1.26, .83), corner=(1.07, .88), big=(1.25, .84), kitchen=(1.26, .82), wet=(1.23, .66))}
+OUT = dict(loggia=(1, .65, .62, .65), cage=(.62, .7, .65, 1), west=(.9, 1, .9, 1))      # toward the four winds: standing where one looks out, the film shows the houses, not the bars, at their right brightness
+# cloth and leaves that are held twice, one sheet for each side, each with its own light: drawn from one side each (drawn from both, the two fought for every point, and a curtain showed the dark of its back)
+ONE = dict(two=False); PAINT = dict(goldleaf=ONE, flag=ONE, leafy=ONE, weed=ONE, bamboo=ONE)
+# paints read off the film against the wall beside them (fit_in.py): the laminate is honey, the varnishes redder and quieter, the statue as golden as it stands in the evening sun
+PAINT.update(laminate=dict(by=(1.6, 1.75, 1.6)), mah=dict(by=(1., .66, .8), shine=.7), mahd=dict(by=(1.75, .95, 1.05), shine=.6), trim=dict(by=(1.5, .9, .95), shine=.6), sofawood=dict(by=(.85, .95, 1.1), shine=.7), cab=dict(by=(1.1, .9, .85), shine=.6),
+             bedwood=dict(by=(1.7, 1.7, 1.8), shine=.7), dilac=dict(by=(.84, .62, .4), shine=.7), cushion=dict(by=(1.05, .88, .55)))
+PAINT.update(slat=dict(color=[.42, .37, .30]))      # the bars of the cages: weathered pale grey, as the sun has them at 3110: 9 s and the street side at 3109: 268 s; dark only against the light
+def body(P, N):
+    """what the relief of the statue was backed with, above his shoulders: the film sees the wall between his arms"""
+    return ((abs(P[:, 0] - 5.37) < .1) & (abs(P[:, 2] - 1.6) < .2) & (P[:, 1] > .915)) | ((abs(P[:, 0] - 1.69) < .2) & (abs(P[:, 2] - .27) < .2) & (P[:, 1] > .84))
+def flat(name, h, b, V):
+    split(h, b, 'bamboo', dict(id='bamboow', map='bamboow'), lambda P, N: P[:, 0] < 0); split(h, b, 'bamboo', dict(id='bambooe', color=[.42, .37, .44], opacity=.8), lambda P, N: (P[:, 0] > 10) & (N[:, 0] < 0))      # (the blind before the big window, from the room: dark reeds with the street between them, 3109: 88 s)
+    split(h, b, 'slat', dict(id='slatb', color=[.17, .15, .13]), lambda P, N: (P[:, 0] > 11.4) & (P[:, 2] > 3) & (N[:, 0] < .5)); split(h, b, 'slat', dict(id='slatp', color=[.36, .32, .265]), lambda P, N: (P[:, 0] > 10.4) & (P[:, 2] < 3) & (N[:, 0] < .5))      # (the street side's bars seen from the rooms stand dark against the light, darkest behind the blind: 3109: 88 s, 228 s, 240 s)
+    paint(h, dict(PAINT, bamboow=dict(two=False, by=(1.02, .94, 1.06)), bambooe=ONE)); drop(h, b, 'honey', body); return tin(h, b, V)
+def tin(h, b, V):
+    """the awning over the parents' cage and the big window had been drawn in one sheet, and ran on into the big room a hand below its ceiling: cut to what hangs outside"""
+    for q in [q for q in h['meshes'] if h['mats'][q['mat']]['id'] == 'tinroof' and q['node'] < 0]:
+        P = points(b, q); N = arr(b, q, 'n', np.int8, 4)[:, :3] / 127.; U = arr(b, q, 'u', np.uint16, 2) / 65535 * (np.array(q['uvb'][2:]) - q['uvb'][:2]) + q['uvb'][:2]; w = (P[:, 0] > 10) & (P[:, 1] > 2.4) & (abs(N[:, 1]) > .9)
+        if w.sum() != 8: continue
+        for up in (True, False):
+            i = np.flatnonzero(w & ((N[:, 1] > 0) == up)); B = np.c_[P[i, 0], P[i, 2], np.ones(4)]; W_ = lambda a: np.linalg.lstsq(np.c_[B, P[i, 0] * P[i, 2]], a, rcond=None)[0]; fit = lambda a: (lambda k: lambda x, z: np.array([x, z, 1, x * z]) @ k)(W_(a)); y, uv = fit(P[i, 1:2]), fit(U[i]); l = {k: fit((2. ** (c[q['v0'] + i].astype(float) / 255 * 16) - 1) * s) for k, (c, s, *_) in V.items()}
+            x0, x1, z0, z1 = P[i, 0].min(), P[i, 0].max(), P[i, 2].min(), P[i, 2].max(); Q = []
+            for r in ((x0, z0, x1, 3.0), (11.5, 3.0, x1, z1)): c = [(r[0], r[1]), (r[0], r[3]), (r[2], r[3]), (r[2], r[1])]; c = c if up else c[::-1]; Q.append(([(x, float(y(x, z)[0]), z) for x, z in c], [uv(x, z) for x, z in c], {k: np.array([np.maximum(l[k](x, z), 0) for x, z in c]) for k in V}))
+            W = {k: (c, s) for k, (c, s, *_) in V.items()}; quads(h, b, W, 'tinroof', Q); V = {k: (*W[k], *V[k][2:]) for k in V}
+        T = np.uint16 if q['nv'] <= 65535 else np.uint32; I = arr(b, q, 'i', T, 1, q['ni']).reshape(-1, 3); I = I[~w[I].all(1)]; reindex(b, q, I, T) if len(I) else h['meshes'].remove(q)
+    return V
+def flats(src, dst):
+    """every set of the flat, each with its hours, from the folders where it was made to where the site takes it from"""
+    import os, glob, shutil
+    f = {os.path.basename(q): q for d in src for n in ('flat-*', 'desk-*') for q in glob.glob(f'{d}/{n}')}      # (a later folder's file stands for an earlier one's of the same name)
+    for n in sorted(k[:-5] for k in f if k.endswith('.glow') and k.count('-') == 1):
+        h, b = load(f[n + '.glow']); hs = [k for k in ('sang', 'chieu', 'toi') if f'{n}-{k}.glow' in f]; H = {k: load(f[f'{n}-{k}.glow']) for k in hs}; V = {k: (dec(H[k][1], h['nv']), H[k][0]['scale'] / (2 ** 16 - 1)) for k in hs}; V = flat(n, h, b, V); save(f'{dst}/{n}.glow', h, b)
+        for k in hs: save(f'{dst}/{n}-{k}.glow', flat_hour(n, k, dict(H[k][0])), enc(V[k][0])); shutil.copy(f[f'{n}-{k}.webp'], dst)
+        yield n, h, hs
+def flat_hour(name, hour, h):
+    h['white'] = {n: [round(r ** -.7, 3), 1, round(b ** -.7, 3)] for n, (r, b) in G[hour].items()}
+    if h.get('eye') and hour != 'toi': h['eye'] = {n: [round(v * k, 3) for v, k in zip(e, OUT.get(n, (1, 1, 1, 1)))] for n, e in h['eye'].items()}
+    return h
+# ───────────── the estate's own files: mended after the light was made (the light of what is new is read off the wall it hangs on)
+def enc(a): a = a.astype(np.int16).copy(); a[:, 0] -= a[:, 1]; a[:, 2] -= a[:, 1]; a = a.astype(np.uint8).astype(np.int16); d = np.diff(np.concatenate([np.zeros((1, 3), np.int16), a]), axis=0); d = ((d + 128) % 256) - 128; return (((d << 1) ^ (d >> 15)) & 255).astype(np.uint8).T.tobytes()
+def dec(b, n): a = unstep(b, 0, np.uint8, n, 3).copy(); a[:, 0] += a[:, 1]; a[:, 2] += a[:, 1]; return a
+def quads(h, b, V, mat, Q, tint=(1, 1, 1)):
+    """Q: [(corners (n, 3), uv (n, 2), light {hour: (n, 3)})…], flat pieces of three corners or more, seen from the side their corners go round against the clock; V: {hour: codes}, lengthened alike"""
+    P, N, U, I, L = [], [], [], [], {k: [] for k in V}
+    for p, u, l in Q:
+        p = np.array(p, float); n = np.cross(p[1] - p[0], p[2] - p[0]); n /= np.linalg.norm(n); a = sum(len(x) for x in P); P.append(p); N.append(np.tile(n, (len(p), 1))); U.append(np.array(u, float)); I += [[a, a + i, a + i + 1] for i in range(1, len(p) - 1)]; [L[k].append(np.array(l[k], float)) for k in V]
+    P, N, U = np.concatenate(P), np.concatenate(N), np.concatenate(U); n = len(P); q = dict(mat=next(i for i, m in enumerate(h['mats']) if m['id'] == mat), node=-1, zone='', nv=n, ni=len(I) * 3, v0=h['nv'], z='')
+    lo, hi = P.min(0) - 1e-3, P.max(0) + 1e-3; ul, uh = U.min(0) - 1e-5, U.max(0) + 1e-5; q['box'] = [round(float(x), 5) for x in (*lo, *hi)]; q['uvb'] = [round(float(x), 6) for x in (*ul, *uh)]
+    def put(k, a, c): b.extend(b'\0' * (-len(b) % 8)); q[k] = len(b); b.extend(a.tobytes())
+    put('p', np.round((P - lo) / (hi - lo) * 65535).astype(np.uint16), 3); put('n', np.round(np.c_[N, np.zeros(n)] * 127).astype(np.int8), 4); put('u', np.round((U - ul) / (uh - ul) * 65535).astype(np.uint16), 2); put('l', np.full((n, 2), 65535, np.uint16), 2)
+    if h['mats'][q['mat']].get('tint'): put('k', np.tile(np.round(np.sqrt(np.array(tint, float)) * 255).astype(np.uint8), (n, 1)), 3)
+    put('i', np.array(I, np.uint16), 1); h['meshes'].append(q); h['nv'] += n
+    for k, (a, s) in V.items(): c = np.log2(1 + np.maximum(np.concatenate(L[k]), 0) / s) / 16 * 255; V[k] = (np.concatenate([a, np.round(c).clip(0, 255).astype(np.uint8)]), s)
+def tone(h, b, mat, where, by):
+    """a paint made lighter or darker where where(corners, normals) holds: its tint is written on the corners, as its root"""
+    for q in [q for q in h['meshes'] if h['mats'][q['mat']]['id'] == mat and q.get('k') is not None]:
+        P = points(b, q); N = arr(b, q, 'n', np.int8, 4)[:, :3] / 127.; w = where(P, N)
+        if not w.any(): continue
+        K = arr(b, q, 'k', np.uint8, 3).astype(float); K[w] = np.clip(K[w] * np.sqrt(np.array(by, float)), 0, 255); b.extend(b'\0' * (-len(b) % 4)); q['k'] = len(b); q['z'] = (q.get('z') or '').replace('k', '') + 'k'; b.extend(steps(np.round(K).astype(np.uint8)))
+def light_at(h, b, V, pts, mats, n, tol=.35):
+    """the light written on the nearest flat piece of these paints that faces n, straight behind each point (hours as in V)"""
+    import cv2; n = np.array(n, float); C = []
+    for q in h['meshes']:
+        if h['mats'][q['mat']]['id'] not in mats or q['node'] >= 0: continue
+        P = points(b, q); I = arr(b, q, 'i', np.uint32 if q['nv'] > 65535 else np.uint16, 1, q['ni']).reshape(-1, 3); L = arr(b, q, 'l', np.uint16, 2) / 65535.; A, B, D = P[I[:, 0]], P[I[:, 1]], P[I[:, 2]]; g = np.cross(B - A, D - A); s = np.linalg.norm(g, axis=1); w = (s > 1e-9) & ((g @ n) / np.maximum(s, 1e-12) > .97); C.append((A[w], B[w], D[w], (g[w].T / s[w]).T, L[I[w]], I[w].astype(np.int64) + q['v0']))
+    A, B, D, g, L, I = (np.concatenate([c[i] for c in C]) for i in range(6)); out = {k: np.zeros((len(pts), 3)) for k in V}
+    for j, p in enumerate(pts):
+        d = ((p - A) * g).sum(1); r = p - d[:, None] * g; e = lambda u, v: (np.cross(v - u, r - u) * g).sum(1) >= -1e-6; i = np.where(e(A, B) & e(B, D) & e(D, A) & (abs(d) < tol))[0]
+        if not len(i): out_ = None
+        else: i = i[np.argmin(abs(d[i]))]; out_ = i
+        for k, (a, s, pg) in V.items():
+            if out_ is None: out[k][j] = np.nan; continue
+            uv = np.linalg.lstsq(np.stack([B[i] - A[i], D[i] - A[i]], 1), r[i] - A[i], rcond=None)[0]; w = np.array([1 - uv.sum(), *uv])
+            if L[i][:, 0].max() > .9999: c = w @ a[I[i]]
+            else: x = w @ L[i]; H, W = pg.shape[:2]; c = pg[min(H - 1, int(x[1] * H)), min(W - 1, int(x[0] * W))]
+            out[k][j] = (2. ** (np.asarray(c, float) / 255 * 16) - 1) * s
+    for k in out: m = np.isnan(out[k][:, 0]); out[k][m] = np.median(out[k][~m], 0) if (~m).any() else 1.
+    return out
+def west(h, b, V):
+    """beyond the yard (westside.py): the white and blue block in one whole picture; on the roof of the block of panels its huts and its tank; behind it the towers of Liễu Giai and Kim Mã where the film has them"""
+    S = json.load(open('/home/claude/vb/make/pic/quarter.json')); QW, QH = S['size']; uvq = lambda n, u, v: ((S['at'][n][0] + u * S['at'][n][2]) / QW, 1 - (S['at'][n][1] + v * S['at'][n][3]) / QH); eye = np.array([.55, 1.53, -1.6]); new = []
+    drop(h, b, 'quarter', lambda P, N: (P[:, 2] > -20.75) & (P[:, 2] < -19.9) & (P[:, 0] > -37) & (P[:, 0] < -16) & (N[:, 2] > .9))
+    for a, d, y in ((286, 150, 13.9), (300.5, 170, 16.9), (308, 185, 21.9)):
+        x, z = d * np.sin(np.radians(a)), -d * np.cos(np.radians(a)); near = lambda P, r=19: np.hypot(P[:, 0] - x, P[:, 2] - z) < r; drop(h, b, 'winfar', lambda P, N: near(P)); drop(h, b, 'stucco', lambda P, N: near(P) & (P[:, 1] > y))
+    drop(h, b, 'stucco', lambda P, N: (P[:, 0] > -32.2) & (P[:, 0] < -25.4) & (P[:, 2] > -10) & (P[:, 2] < 1.2) & (P[:, 1] > 2.56) & (P[:, 1] < 3.7))
+    # the plain plaster round the two blocks' pictures, brought down to what the pictures have beside it
+    tone(h, b, 'stucco', lambda P, N: (P[:, 0] > -39) & (P[:, 0] < -15.9) & (P[:, 2] < -20) & (P[:, 2] > -36.6) & (P[:, 1] < 5.3), (.55, .60, .66)); tone(h, b, 'stucco', lambda P, N: (P[:, 0] > -81) & (P[:, 0] < -23.7) & (P[:, 2] < 17.2) & (P[:, 2] > -10.9) & (P[:, 1] < 2.7) & (N[:, 0] > .5), (.72, .70, .70))
+    # the block's picture, on a net so that the evening's shadow falls on it as on the wall behind
+    H = S['poly']['H_south']; U = np.array(H['uv']) * [1, -1] + [0, 1]; W = np.linalg.lstsq(np.c_[U, np.ones(len(U))], np.array(H['X']), rcond=None)[0]; N = np.array(H['n']); X = lambda u, v, o=.05: np.array([u, v, 1]) @ W + N * o; G = []
+    for (u0, u1, m), (v0, v1, k) in (((.0, .93, 12), (.02, .97, 9)),):
+        us, vs = np.linspace(u0, u1, m + 1), np.linspace(v0, v1, k + 1); G += [[(us[i], vs[j + 1]), (us[i + 1], vs[j + 1]), (us[i + 1], vs[j]), (us[i], vs[j])] for i in range(m) for j in range(k)]
+    P = np.array([[X(*c) for c in g] for g in G]); L = light_at(h, b, V, P.reshape(-1, 3), ('stucco',), N); new += [(P[i], [uvq('H_south', *c) for c in g], {k: L[k][i * 4:i * 4 + 4] for k in V}) for i, g in enumerate(G)]
+    L = light_at(h, b, V, np.array([[-24.95, 1.9, -1.4]]), ('stucco', 'quarter'), (.97, 0, -.25), 1.); L = {k: L[k][0] for k in V}; T = S['towers']; off = lambda n, az: -.58 if n == 'W_C' else -1.57 + .0785 * (min(az, 289) - 272)
+    def board(n, D, poly, lift=0., k=1.):
+        """a piece of a picture, set square to the sight line, D metres off or on the upright plane D = (x, z, x, z); lift: rows of the picture it is moved down by"""
+        _, a0, a1, e0, e1 = T[n]; Q = []
+        for u, v in poly:
+            az = a0 + u * (a1 - a0); el = np.radians(e1 - (v + lift) * (e1 - e0) + off(n, az)); s = np.array([np.sin(np.radians(az)), -np.cos(np.radians(az))])
+            if np.ndim(D): p, q = np.array(D[:2], float), np.array(D[2:], float); t = np.linalg.solve(np.stack([s, p - q], 1), p - eye[[0, 2]])[0]
+            else: c = np.radians((a0 + a1) / 2); t = D / (s @ [np.sin(c), -np.cos(c)])
+            Q.append([eye[0] + s[0] * t, eye[1] + np.tan(el) * t, eye[2] + s[1] * t])
+        Q = np.array(Q); uv = [uvq(n, u, v) for u, v in poly]; f = np.cross(Q[1] - Q[0], Q[2] - Q[0]) @ (eye - Q[0]) < 0; o = slice(None, None, -1 if f else 1); new.append((Q[o], uv[o], {k_: np.tile(L[k_] * k, (len(Q), 1)) for k_ in V}))
+    R = lambda u0, v0, u1, v1: [(u0, v1), (u1, v1), (u1, v0), (u0, v0)]
+    [board('W_A', 330, q) for q in ([(.08, .72), (.28, .72), (.28, .105), (.24, .115), (.08, .24)], R(.28, .105, .96, .72), [(.43, .105), (.96, .105), (.96, .092), (.70, .075), (.43, .1)])]; [board('W_A', 330, R(.08, .484, .96, .72), .236 * i) for i in (1, 2, 3)]
+    [board('W_B', 360, q) for q in ([(.03, .88), (.26, .88), (.26, .11), (.2, .13), (.03, .22)], [(.26, .88), (.62, .88), (.62, .155), (.26, .11)], [(.62, .88), (.875, .88), (.875, .03), (.8, .005), (.72, .005), (.62, .03)], [(.875, .88), (.945, .88), (.945, .12), (.875, .14)])]; [board('W_B', 360, R(.03, .46, .945, .78), .42 + .32 * i) for i in (0, 1, 2)]
+    board('W_C', 300, R(.035, .03, .985, .86)); [board('W_C', 300, R(.035, .03, .985, .34), -.31 * i) for i in (1, 2)]; [board('W_C', 300, R(.035, .55, .985, .86), .31 * i) for i in (1, 2)]
+    [board('W_0', 240, R(*q)) for q in ((.02, .62, .99, .99), (.2, .24, .43, .62), (.43, .13, .8, .62), (.8, .29, .955, .62))]; [board('W_0', 240, R(.02, .8, .99, .99), .19 * i) for i in (1, 2, 3)]
+    F = (-24.4, 2.6, -27.8, -10.7); B = (-25.4, 2.6, -28.8, -10.7)
+    [board('W_R', d, q) for d, q in ((B, [(.035, .52), (.325, .52), (.325, .165), (.18, .115), (.11, .108), (.055, .16), (.035, .18)]), (F, [(.325, .5), (.415, .5), (.415, .22), (.39, .19), (.35, .19), (.325, .22)]), (F, R(.4, .255, .535, .52)), (F, R(.385, .236, .56, .262)), (F, [(.54, .62), (.655, .64), (.64, .49), (.56, .46), (.54, .39)]),
+                                         (B, [(.655, .64), (.8, .68), (.8, .46), (.65, .43)]), (B, [(.805, .9), (.96, .92), (.96, .53), (.805, .49)]), (B, [(.6, .41), (.78, .5), (.96, .55), (.96, .397), (.66, .375)]))]
+    W3 = {k: (a, s) for k, (a, s, _) in V.items()}; quads(h, b, W3, 'quarter', new); return {k: (*W3[k], V[k][2]) for k in V}
+def awning(h, b, V):
+    """the board that hangs over the last bay of the gallery and over 507's cage: white underneath on dark beams, rusty tin on top. The film has it from below (3110: 78 s): its outer edge runs level, 2.30 up and 1.6 m out, from
+    z -3.2 to 3.1; the evening's sun says the same, for the patch it leaves on the living room's wall ends 1.61 m up. (Till then it was drawn after the pictures from the air, too far out and too far south.)"""
+    Y = lambda x: 2.31 + (x + 1.65) * .252; X = (-.28, -.9, -1.65); Z = np.linspace(-3.2, 3.1, 7); old = lambda P, N: (P[:, 0] > -2.4) & (P[:, 0] < 1) & (P[:, 1] > 2.15) & (P[:, 1] < 3.5) & (P[:, 2] > -.4) & (P[:, 2] < 6.7)
+    n = np.array([.22, -.975, 0]); y0 = lambda x: 2.70 + (x + 2.35) * .2246; at = lambda mat, m, o: light_at(h, b, V, np.array([[x - .5, y0(x - .5) + o, np.clip(z, .1, 5)] for x in X for z in Z]), (mat,), m, .4); lo, up = at('limewhite', n, -.02), at('tin', -n, .02)
+    drop(h, b, 'tin', old); drop(h, b, 'limewhite', old); drop(h, b, 'mt', lambda P, N: old(P, N) & (P[:, 1] > 2.17)); W = {k: (a, s) for k, (a, s, _) in V.items()}; P = lambda x, z, o=0.: (x, Y(x) + o, z)
+    def sheet(lt, o, down):
+        Q = []
+        for i in range(2):
+            for j in range(6): c = [(i, j), (i, j + 1), (i + 1, j + 1), (i + 1, j)]; c = c[::-1] if down else c; Q.append(([P(X[a], Z[e], o) for a, e in c], [(Z[e], X[a]) for a, e in c], {k: np.array([lt[k][a * 7 + e] for a, e in c]) for k in V}))
+        return Q
+    def fix(q): return [(p if (np.cross(np.subtract(p[1], p[0]), np.subtract(p[2], p[0])) @ m) > 0 else p[::-1], u if (np.cross(np.subtract(p[1], p[0]), np.subtract(p[2], p[0])) @ m) > 0 else u[::-1], l) for p, u, l, m in q]
+    quads(h, b, W, 'tin', fix([(*q, -n) for q in sheet(up, .03, False)]), (.23, .11, .08)); quads(h, b, W, 'limewhite', fix([(*q, n) for q in sheet(lo, 0., True)]), (.80, .73, .62)); dim = {k: np.median(lo[k], 0) for k in V}; bright = {k: np.median(up[k], 0) for k in V}; B = []
+    def bar(a, c, w=.045, t=.05):
+        a, c = np.array(a, float), np.array(c, float); e = (c - a) / np.linalg.norm(c - a); s = np.cross(e, [0, 1., 0]); s /= np.linalg.norm(s); u = np.cross(s, e)
+        for m, r in ((s, u), (-s, u), (-u, s)): o = m * (w / 2 if abs(m @ s) > .5 else t / 2); q = r * (t / 2 if abs(m @ s) > .5 else w / 2); B.append(([a + o - q, c + o - q, c + o + q, a + o + q], [(0, 0)] * 4, {k: np.tile(dim[k] * (.8 if m @ u < -.5 else 1.), (4, 1)) for k in V}, m))
+    [bar(P(x, -3.15, -.05), P(x, 3.05, -.05)) for x in (-.42, -1.17)]; [bar(P(-.3, z, -.035), P(-1.62, z, -.035), .035, .035) for z in (-3.15, -1.55, .05, 1.6, 3.05)]
+    B += [([P(-1.65, Z[j], 0), P(-1.65, Z[j + 1], 0), P(-1.65, Z[j + 1], .045), P(-1.65, Z[j], .045)], [(0, 0)] * 4, {k: np.tile(bright[k] * .5, (4, 1)) for k in V}, np.array([-1., 0, 0])) for j in range(6)]
+    quads(h, b, W, 'mt', fix(B), (.045, .032, .026)); return {k: (*W[k], V[k][2]) for k in V}
+def estate(src, dst):
+    """every set of the estate, each with its hours, from the folders where it was made to where the site takes it from"""
+    import os, glob, cv2
+    f = {os.path.basename(q): q for d in src for q in glob.glob(d + '/*')}
+    for n in sorted({k[:-5] for k in f if k.endswith('.glow') and '-' not in k}):
+        h, b = load(f[n + '.glow']); hs = [k for k in ('sang', 'chieu', 'toi') if f'{n}-{k}.glow' in f]; H = {k: load(f[f'{n}-{k}.glow']) for k in hs}; V = {k: (dec(H[k][1], h['nv']), H[k][0]['scale'] / (2 ** 16 - 1), cv2.imread(f[f'{n}-{k}.webp'])[:, :, ::-1]) for k in hs}
+        if n == 'far': V = awning(h, b, west(h, b, V)); tone(h, b, 'glasswall', lambda P, N: np.ones(len(P), bool), (.40, .54, .64))      # (the Lotte tower's glass, steel blue against the evening: 3110: 78 s)
+        if n in ('fifth', 'lower'): paint(h, PAINT)
+        if n == 'home': split(h, b, 'bamboo', dict(id='bamboow', map='bamboow'), lambda P, N: P[:, 0] < 0); paint(h, dict(PAINT, bamboow=dict(two=False, by=(1.02, .94, 1.06))))
+        save(f'{dst}/{n}.glow', h, b)
+        for k in hs: g = dict(H[k][0]); save(f'{dst}/{n}-{k}.glow', g, enc(V[k][0])); import shutil; shutil.copy(f[f'{n}-{k}.webp'], dst)
+        yield n, h

@@ -16,7 +16,7 @@ import * as THREE from 'three';
 const SKY_VERT = `varying vec3 vDir; void main(){ vDir = normalize(position); vec4 p = modelViewMatrix * vec4(position, 1.0); gl_Position = projectionMatrix * p; gl_Position.z = gl_Position.w; }`;
 const SKY_FRAG = `
 uniform vec3 uTop, uMid, uHorizon, uGround, uSun, uGlow; uniform vec3 uSunDir; uniform float uStars;
-uniform float uCloud; uniform vec3 uCloudCol, uCloudDark; uniform vec2 uWind;
+uniform float uCloud; uniform vec3 uCloudCol, uCloudDark; uniform vec2 uWind; uniform float uOpen;
 varying vec3 vDir;
 float hash(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 float vnoise(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
@@ -43,7 +43,7 @@ void main(){
     c = mix(c, cc, cover * 0.94);
   }
   if (uStars > 0.0) { vec2 g = floor(d.xz / max(t, 0.05) * 60.0); float h = hash(g); c += vec3(0.9, 0.95, 1.0) * step(0.9975, h) * uStars * smoothstep(0.1, 0.5, t); }
-  gl_FragColor = vec4(c, 1.0);
+  gl_FragColor = vec4(c * uOpen, 1.0);
   #include <tonemapping_fragment>
   #include <colorspace_fragment>
 }`;
@@ -52,7 +52,7 @@ export function setupLight(renderer, scene, cfg) {
   const SUN_DIR = new THREE.Vector3(...cfg.sun).normalize();
   /* sky */
   const skyU = { uTop: { value: new THREE.Color() }, uMid: { value: new THREE.Color() }, uHorizon: { value: new THREE.Color() }, uGround: { value: new THREE.Color() }, uSun: { value: new THREE.Color() }, uGlow: { value: new THREE.Color() }, uSunDir: { value: SUN_DIR.clone().negate() }, uStars: { value: 0 },
-    uCloud: { value: 0 }, uCloudCol: { value: new THREE.Color('#ffffff') }, uCloudDark: { value: new THREE.Color('#888888') }, uWind: { value: new THREE.Vector2() } };
+    uCloud: { value: 0 }, uCloudCol: { value: new THREE.Color('#ffffff') }, uCloudDark: { value: new THREE.Color('#888888') }, uWind: { value: new THREE.Vector2() }, uOpen: { value: 1 } };
   const sky = new THREE.Mesh(new THREE.SphereGeometry(300, 32, 16), new THREE.ShaderMaterial({ uniforms: skyU, vertexShader: SKY_VERT, fragmentShader: SKY_FRAG, side: THREE.BackSide, depthWrite: false, depthTest: true }));
   sky.name = 'sky'; sky.frustumCulled = false; sky.renderOrder = -10; sky.matrixAutoUpdate = false;
   scene.add(sky);
@@ -106,20 +106,22 @@ export function setupLight(renderer, scene, cfg) {
   const envs = {}; for (const [id, m] of Object.entries(cfg.hours)) envs[id] = cfg.outdoor ? skyEnvOf(m) : envOf(m.room);
   pm.dispose();
 
-  const state = { hour: Object.keys(cfg.hours)[0] };
+  const state = { hour: Object.keys(cfg.hours)[0] }, haze = new THREE.Color(); let through = 1;
   function setHour(id) {
     const m = cfg.hours[id]; if (!m) return;
-    state.hour = id;
+    state.hour = id; through = 1; skyU.uOpen.value = 1;
     skyU.uTop.value.set(m.sky.top); skyU.uMid.value.set(m.sky.mid); skyU.uHorizon.value.set(m.sky.horizon); skyU.uGround.value.set(m.sky.ground);
     skyU.uSun.value.set(m.sky.sun).multiplyScalar(6); skyU.uGlow.value.set(m.sky.glow); skyU.uStars.value = m.sky.stars;
     const cl = m.sky.clouds; skyU.uCloud.value = cl ? cl[0] : 0; if (cl) { skyU.uCloudCol.value.set(cl[1]); skyU.uCloudDark.value.set(cl[2]); }
+    // (gain: how much brighter than its colours say — a place whose light is written down in a scale of its own, engine/glow.js)
+    const gain = m.sky.gain ?? 1; if (gain !== 1) { for (const k of ['uTop', 'uMid', 'uHorizon', 'uGround', 'uSun', 'uGlow', 'uCloudCol', 'uCloudDark']) skyU[k].value.multiplyScalar(gain); skyU.uStars.value *= gain; }
     sun.color.set(m.sun[0]); sun.intensity = m.sun[1];
     // an hour may bring its own sun (dir: the way its light travels); otherwise the place's
     SUN_DIR.set(...(m.dir || cfg.sun)).normalize(); skyU.uSunDir.value.copy(SUN_DIR).negate();
     sun.position.copy(c).addScaledVector(SUN_DIR, -back); sun.target.position.copy(c);
     hemi.color.set(m.hemi[0]); hemi.groundColor.set(m.hemi[1]); hemi.intensity = m.hemi[2];
     scene.environment = envs[id]; scene.environmentIntensity = m.env;
-    if (scene.fog) { const f = m.fog || ['#ffffff', 1e4, 2e4]; scene.fog.color.set(f[0]); scene.fog.near = f[1]; scene.fog.far = f[2]; }
+    if (scene.fog) { const f = m.fog || ['#ffffff', 1e4, 2e4]; scene.fog.color.set(f[0]).multiplyScalar(gain); scene.fog.near = f[1]; scene.fog.far = f[2]; }
     renderer.toneMappingExposure = m.exposure;
     for (const k in lamps) { const v = m.lamps[k] || ['#ffffff', 0]; lamps[k].color.set(v[0]); lamps[k].intensity = v[1]; }
     renderer.shadowMap.needsUpdate = true;
@@ -135,6 +137,9 @@ export function setupLight(renderer, scene, cfg) {
     sun.position.copy(c).addScaledVector(SUN_DIR, -back); sun.target.position.copy(c);
     renderer.shadowMap.needsUpdate = true; return true;
   }
+  /* how much of the sky's brightness is let through (1: all of it). A place that opens the eye wide in deep shade may draw the
+     sky back a little, as an eye does and a camera does not (places/ha-noi/place.js); the haze follows */
+  scene.userData.openSky = k => { if (scene.fog && through === 1) haze.copy(scene.fog.color); if (Math.abs(k - through) < 0.004 && k !== 1) return; through = k; skyU.uOpen.value = k; if (scene.fog) scene.fog.color.copy(haze).multiplyScalar(k); };
   /** the clouds drift (a few metres a minute, seen from below) */
   function tick(dt) { skyU.uWind.value.x += dt * 0.004; skyU.uWind.value.y += dt * 0.0015; }
   /** gives back what these lights hold on the card, when a place a world's door led into is left again: the sky, the

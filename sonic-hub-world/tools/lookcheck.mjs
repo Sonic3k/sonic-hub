@@ -37,14 +37,19 @@ const out = await page.evaluate(async () => {
 
   const hours = [...$('hours').children].map(b => b.id.slice(2)), looks = [...$('looks').children].map(b => b.id.slice(2)).filter(id => id !== 'plain');
   const rows = [], bad = [];
+  // a place may fetch what it wears and its hour's light (engine/glow.js): it says when they are there
+  const come = async () => { const L = H.live && H.live(); if (!L) return; if (L.settled) await L.settled(); else if (L.loaded) await L.loaded; };
   for (const look of looks) for (const hour of hours) {
-    H.setHour(hour); H.setLook('');
+    H.setHour(hour); H.setLook(''); await come();
     const own = mats(), plain = grab();
     H.setLook(look);
     const built = H.info().programs, drawn = grab(), after = mats(), late = H.info().programs - built;
     H.setLook('');
     const again = grab();
-    const row = { look, hour, plain: +mean(plain).toFixed(1), drawn: +mean(drawn).toFixed(1), lines: +(added(strokes(drawn), strokes(plain), plain.w) * 100).toFixed(2), back: apart(plain, again).map(v => +v.toFixed(3)) };
+    // a room full of thin dark things has strokes already where the look would draw them: then the place's other rooms are asked for its outlines
+    let lines = added(strokes(drawn), strokes(plain), plain.w) * 100;
+    if (lines < 0.5 && H.views) { const was = H.pose(); for (const k of H.views()) { if (lines >= 0.5) break; H.goto(k); const a = grab(); H.setLook(look); const b = grab(); H.setLook(''); lines = Math.max(lines, added(strokes(b), strokes(a), a.w) * 100); } H.setPose(...was); }
+    const row = { look, hour, plain: +mean(plain).toFixed(1), drawn: +mean(drawn).toFixed(1), lines: +lines.toFixed(2), back: apart(plain, again).map(v => +v.toFixed(3)) };
     rows.push(row);
     const say = t => bad.push(`${look} at ${hour}: ${t}`);
     if (H.look() !== '') say('the look is still on after going back to plain');
