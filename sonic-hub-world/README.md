@@ -25,6 +25,7 @@ sonic-hub-world/
     gardena-2112/        his room at 2112 W 157th St, Gardena, 30/3–29/12/2022: that room only (also entered from the South Bay world)
     seven-leaves-torrance/  the seating room of a tea café in Torrance, July 2020 and May 2021 (only its inside for now: reached by its own page)
     manhattan-village/   the hall of a shopping mall in Manhattan Beach, the afternoon of 18/9/2022 (only its inside for now)
+    point-vicente/       the bluff where he watched the lighthouse, Rancho Palos Verdes, 28/12/2019 and 3/7/2021: out of doors, a page of its own
     sushi-sumo-gardena/  one seat at a conveyor sushi counter in Gardena, the evening of 16/4/2022: he looks round, the belt runs (only its inside; a seat: `still`)
   site/                  the list of places (index.html), favicon
   tools/                 photographs and checks, through headless Chrome
@@ -120,7 +121,7 @@ optionally last, the atlas (so `tools/atlas-test.mjs` runs them on a made-up one
 - **Adding a place**: one entry in `places` with its times and a spot (the spot's numbers from what is built — a route's
   end, a site's plan — never by eye); or, at level 1, its point (`at`) and `street` and no spot: the bake finds its kerb.
   Level 0 is allowed with no spot: it is listed under *Chưa dựng*. A place built **only inside**, of which it is not yet said where it stands, has neither spot nor
-  `at` (level 3, its `inside` with `door: null`, `out: null`): the panel's row and the list lead to the inside's own page (*Tới đó*, *Vào thẳng*). Once it has a point the
+  `at` (level 3, its `inside` with `door: null`, `out: null`; `far` keeps the point of a place that lies outside the baked region, for the cut that will lead there): the panel's row and the list lead to the inside's own page (*Tới đó*, *Vào thẳng*). Once it has a point the
   bake gives it a kerb, and it is a place like the others.
 - **Adding a time**: one entry in its `times`. The panel's *Lúc khác* shows it as a row, the list page shows it.
 - **Adding an inside**: build the scene as an ordinary place that keeps the contract of a place entered from a world
@@ -896,6 +897,14 @@ Seven of his photographs of 18/9/2022, 15:36 to 15:38, all looking one way down 
 the height of his eye, taken as 1.52 m. `hall.js` builds the shell, the shops' fronts and one function per kind of thing; `things.js` has the rows. No shop's name, sign, picture or article is drawn: a blank
 panel stands in its place, and `checks.mjs` holds it to that. The sun is that minute's, through the skylights; the shadow box walks along (`follow`). In the atlas it is only its inside, as the café is.
 `EVIDENCE.md` has the measures and the guesses (what is behind his first standpoint, the stretch seen only from afar, all that is behind glass).
+
+## point-vicente: what it rests on
+
+An ordinary place out of doors, not a world: its ground is measured (`relief.js`, the height model of the U.S. Geological Survey, written by `data/relief.py`), its paths, terrace, steps and palms are the
+map's (`plan.js`, in metres east and north of the lighthouse), and where he stood is solved from his pictures on that ground. `land.js` makes the land, the sea (one sheet with its own shader, ending at
+13 km so that its edge stands as low as the round earth's) and what is far at its own distance; `build.js` what stands on it. `floor` says where he may walk: the trail, the garden's paths, the terrace,
+the steps. The two days are `phases` with a sky each (`lightOf`); the page and "Tới đó" put him where he stood that day (`start`, `arrive`). In the atlas it is only its inside, like the mall, with its
+point under `far`: a drive there will end in a cut, not in a road. `EVIDENCE.md` has the measures and the guesses.
 
 ## sushi-sumo-gardena: what it rests on
 

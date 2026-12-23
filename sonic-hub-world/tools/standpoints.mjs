@@ -18,9 +18,10 @@ for (const up of [false, true]) {
   await page.evaluate(() => window.__world.hideIntro());
   for (const s of some) {
     const fov = 2 * Math.atan(h / 2 / (s.mm / DIAG * 1000)) * 180 / Math.PI;
-    const url = await page.evaluate(([s, fov]) => {
+    const url = await page.evaluate(async ([s, fov]) => {
       const W = window.__world, cam = W.camera(), sc = W.scene();
-      W.setYear(s.year); W.setHour(s.hour); W.live().setDate(s.taken); W.live().door(!!s.shut); W.setFov(fov);
+      if (s.phase) await W.setPhase(s.phase); W.setYear(s.year); W.setHour(s.hour);   // (a place whose days have a sky each says which: `phase`)
+      W.live().setDate(s.taken); W.live().door(!!s.shut); W.setFov(fov);
       W.setPose(...s.pose.slice(0, 5));
       sc.onBeforeRender = (r, q, c) => { if (c !== cam) return; c.rotation.z = s.pose[5] * Math.PI / 180; c.updateMatrixWorld(true); };
       const dots = []; sc.traverse(o => { if (o.isSprite) { dots.push(o); } }); for (const d of dots) d.material.opacity = 0;
