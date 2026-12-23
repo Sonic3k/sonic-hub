@@ -3646,27 +3646,57 @@ def kerb_spot(place, roads, S, tiles):
         if q is r or q['bridge']: continue
         for n in set(q['nd']) & nodes: cross.append((r['cl'][r['nd'].index(n)], q.get('hw', 3.0)))
     runs = S['sides'].get((ri, sg), [])
-    ok = lambda d: any(a + CAR_HALF + 0.2 <= d <= b - CAR_HALF - 0.2 for a, b in runs) and all(abs(d - c) >= CAR_HALF + KERB_CLEAR + hw for c, hw in cross)
-    cand = sorted((abs(i * 0.5), d0 + i * 0.5) for i in range(-400, 401)); d = next((d for _, d in cand if 0 <= d <= r['cl'][-1] and ok(d)), None)
-    if d is None: return None, 'no stretch of kerb on its side of %s clear of its crossings within 200 m' % r['name']
-    (bxz, i) = at(r['p'], r['cl'], d); u = unit(r['p'][i + 1][0] - r['p'][i][0], r['p'][i + 1][1] - r['p'][i][1]); rt = (-u[1], u[0])
-    side = max(COMPASS, key=lambda c: COMPASS[c][0] * rt[0] * sg + COMPASS[c][1] * rt[1] * sg)
-    kf = S['hwf'](r, d)                                                            # (the kerb's face, from the way's line: the streets' own)
-    kerb = dict(b=[round(bxz[0], 2), round(bxz[1], 2)], street=r['name'], side=side, words=shown(r), inset=round(r['hw'] - (kf - CAR_SIDE - KERB_GAP), 3))
-    pk = parked(roads, [], dict(park=kerb_park(kerb)['park'], b=tuple(kerb['b'])))
-    _, w = ST.side_of(r, sg); hw = kf
-    hd = lambda dx, dz: round((math.degrees(math.atan2(dz, dx)) + 90) % 360, 1)
-    # he stands on the walk FOOT_BACK m behind the car (on the way it came), looking at it, clear of a tree, a palm, a lamp,
-    # a sign or a signal's pole by FOOT_CLEAR m (the tiles' own points); else the nearest such place further back or nearer
-    nose = COMPASS[NOSE[side]]; fs = 1 if u[0] * nose[0] + u[1] * nose[1] > 0 else -1
-    stuff = []
+    # (B2) the kerb where it is LAID on that side (a roadway with a turn bay lies off its line: Rosecrans Avenue, a metre), and the
+    # walk as the tiles have it: raised for 6 m and more past either end of the car (a drive's apron or a corner ends it) and
+    # under his feet
+    edge = lambda d: sg * ST.laid_edge(r, d, sg)
+    spot0 = at(r['p'], r['cl'], d0)[0]; walks_, aprons_ = [], []
     for (ti, tj), t in tiles.items():
-        if abs(ti * T + 250 - bxz[0]) > 300 or abs(tj * T + 250 - bxz[1]) > 300: continue
-        stuff += [(q[1] / 10 + ti * T, q[2] / 10 + tj * T) for q in t.get('p', []) if q[0] in (0, 1, 2, 4)] + [(q[0] / 10 + ti * T, q[1] / 10 + tj * T) for q in t.get('s', [])]
-    def stand(e):
-        (q, _) = at(r['p'], r['cl'], max(0, min(r['cl'][-1], d - fs * e))); return (q[0] + rt[0] * sg * (hw + w / 2), q[1] + rt[1] * sg * (hw + w / 2))
-    clear = lambda p: all(math.hypot(p[0] - x, p[1] - z) >= FOOT_CLEAR for x, z in stuff)
-    e = next((e for e in [FOOT_BACK + k * 0.5 for k in range(13)] + [FOOT_BACK - k * 0.5 for k in range(1, 7)] if 0 <= d - fs * e <= r['cl'][-1] and clear(stand(e))), FOOT_BACK)
+        ox, oz = ti * T, tj * T
+        if abs(ox + 250 - spot0[0]) > 500 or abs(oz + 250 - spot0[1]) > 500: continue
+        def ring(v, k0):
+            out, x, z = [], 0, 0
+            for q in range(k0, len(v) - 1, 2): x += v[q]; z += v[q + 1]; out.append((ox + x / 100, oz + z / 100))
+            return out
+        for v in t.get('k', []):
+            if v[0] not in (3, 4, 5): continue
+            x = z = 0; A_, B_ = [], []
+            for q in range((len(v) - 1) // 4): x += v[1 + 4 * q]; z += v[2 + 4 * q]; A_.append((ox + x / 100, oz + z / 100)); B_.append((ox + (x + v[3 + 4 * q]) / 100, oz + (z + v[4 + 4 * q]) / 100))
+            if len(A_) > 1: (aprons_ if v[0] == 5 else walks_).append(SPolygon(A_ + B_[::-1]).buffer(0))
+        for v in t.get('w', []):
+            if v[0] in (3, 4, 5) and len(v) > 2 + 2 * v[1] + 5: (aprons_ if v[0] == 5 else walks_).append(SPolygon(ring(v, 2 + 2 * v[1])).buffer(0))
+        for v in t.get('c', []):
+            if len(v) > 6: walks_.append(SPolygon(ring(v, 1)).buffer(0))
+    wtree, atree = STRtree(walks_), STRtree(aprons_)
+    def raised(x, z): q = SPoint(x, z); return any(walks_[int(k_)].distance(q) < 0.03 for k_ in wtree.query(q.buffer(0.03))) and not any(aprons_[int(k_)].contains(q) for k_ in atree.query(q))
+    def off(d, o): (x, z), i_ = at(r['p'], r['cl'], max(0.0, min(r['cl'][-1], d))); u_ = unit(r['p'][i_ + 1][0] - r['p'][i_][0], r['p'][i_ + 1][1] - r['p'][i_][1]); e_ = d - max(0.0, min(r['cl'][-1], d)); return (x + u_[0] * e_ - u_[1] * sg * o, z + u_[1] * e_ + u_[0] * sg * o)   # (past the way's end: straight on)
+    runs_on = lambda d: all(raised(*off(d + s_ * (CAR_HALF + 0.25 * j_), edge(d) + 0.4)) for s_ in (-1, 1) for j_ in range(int((KERB_CLEAR + 0.6) / 0.25) + 1))
+    ok = lambda d: any(a + CAR_HALF + 0.2 <= d <= b - CAR_HALF - 0.2 for a, b in runs) and all(abs(d - c) >= CAR_HALF + KERB_CLEAR + hw for c, hw in cross) and runs_on(d)
+    cand = sorted((abs(i * 0.5), d0 + i * 0.5) for i in range(-400, 401)); e = None
+    for _, d in cand:                                                              # (B2: the first stretch of kerb that has room for the car AND a place for him by it)
+        if not (0 <= d <= r['cl'][-1] and ok(d)): continue
+        (bxz, i) = at(r['p'], r['cl'], d); u = unit(r['p'][i + 1][0] - r['p'][i][0], r['p'][i + 1][1] - r['p'][i][1]); rt = (-u[1], u[0])
+        side = max(COMPASS, key=lambda c: COMPASS[c][0] * rt[0] * sg + COMPASS[c][1] * rt[1] * sg)
+        kf = edge(d)                                                                   # (the kerb's face, from the way's line: the streets' own)
+        kerb = dict(b=[round(bxz[0], 2), round(bxz[1], 2)], street=r['name'], side=side, words=shown(r), inset=round(r['hw'] - (kf - CAR_SIDE - KERB_GAP), 3))
+        pk = parked(roads, [], dict(park=kerb_park(kerb)['park'], b=tuple(kerb['b'])))
+        _, w = ST.side_of(r, sg); hw = kf
+        hd = lambda dx, dz: round((math.degrees(math.atan2(dz, dx)) + 90) % 360, 1)
+        # he stands on the walk FOOT_BACK m behind the car (on the way it came), looking at it, clear of a tree, a palm, a lamp,
+        # a sign or a signal's pole by FOOT_CLEAR m (the tiles' own points); else the nearest such place further back or nearer
+        nose = COMPASS[NOSE[side]]; fs = 1 if u[0] * nose[0] + u[1] * nose[1] > 0 else -1
+        stuff = []
+        for (ti, tj), t in tiles.items():
+            if abs(ti * T + 250 - bxz[0]) > 300 or abs(tj * T + 250 - bxz[1]) > 300: continue
+            stuff += [(q[1] / 10 + ti * T, q[2] / 10 + tj * T) for q in t.get('p', []) if q[0] in (0, 1, 2, 4)] + [(q[0] / 10 + ti * T, q[1] / 10 + tj * T) for q in t.get('s', [])]
+        def stand(e):
+            (q, _) = at(r['p'], r['cl'], max(0, min(r['cl'][-1], d - fs * e))); return (q[0] + rt[0] * sg * (hw + w / 2), q[1] + rt[1] * sg * (hw + w / 2))
+        clear = lambda p: all(math.hypot(p[0] - x, p[1] - z) >= FOOT_CLEAR for x, z in stuff)
+        near_ = lambda e: math.hypot(stand(e)[0] - pk['x'], stand(e)[1] - pk['z']) < 7.6 and all(raised(stand(e)[0] + ex, stand(e)[1] + ez) for ex, ez in ((0, 0), (0.25, 0), (-0.25, 0), (0, 0.25), (0, -0.25)))   # (by his car, and on the walk with both feet)
+        e = next((e for e in [FOOT_BACK + k * 0.5 for k in range(13)] + [FOOT_BACK - k * 0.5 for k in range(1, 7)] if 0 <= d - fs * e <= r['cl'][-1] and near_(e) and clear(stand(e))), None)
+        if e is not None: break
+    else:
+        return None, 'no stretch of kerb on its side of %s clear of its crossings within 200 m' % r['name']
     fx, fz = stand(e); cx, cz = pk['x'], pk['z']
     walk = [at(r['p'], r['cl'], max(0, min(r['cl'][-1], v)))[0] for v in [min(d, d - fs * e) - KERB_WALK + k * 2 for k in range(int((abs(e) + 2 * KERB_WALK) / 2) + 1)]]
     band = lambda o: [(round(x + rt[0] * sg * o, 2), round(z + rt[1] * sg * o, 2)) for x, z in walk]
