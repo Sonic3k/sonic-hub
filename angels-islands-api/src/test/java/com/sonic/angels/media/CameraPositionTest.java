@@ -12,7 +12,7 @@ class CameraPositionTest {
     void replacesAnEstimate() {
         MediaFile m = new MediaFile();
         m.setLatitude(21.03); m.setLongitude(105.81); m.setLocationSource(MediaFile.ESTIMATE); m.setDisplayedAddress("Hồ Gươm");
-        m.getOrCreateLocationDetail().setNote("thấy Tháp Rùa");
+        m.getOrCreateLocationDetail().setAccuracyM(50);
         assertTrue(m.lacksCameraPosition());
         m.setCameraPosition(21.0286, 105.8522);
         assertFalse(m.lacksCameraPosition());
