@@ -58,10 +58,10 @@ export function around({ hour, names = [], own = false }) {
   const lotte = g => { for (const n of g.nodes) if (n.name === 'lotte') { const k = LOTTE[at.year] ?? (at.year > 2013 ? 1 : 0); n.visible = k > 0; n.scale.set(1, Math.max(k, 0.01), 1); n.updateMatrix(); } };
   function want(name) {
     let s = sets.get(name); if (s) return s;
-    const g = glow(base, name, { hour: at.hour, onHour: (id, head) => { if (head.eye) eyes = { by: head.eye, box: head.box }; } });
+    const g = glow(base, name, { hour: at.hour, onHour: (id, head) => { if (head.eye) eyes = { by: head.eye, box: head.box }; g.dim(part(name, id)); } });
     s = { name, g, ready: g.built.then(() => { lotte(g); if (name === 'xe') rides = ridesOf(g.group); }).then(() => g.settled()) }; sets.set(name, s); g.group.name = 'round ' + name; root.add(g.group); s.ready.catch(e => console.warn('round:', name, e && e.message || e)); return s;
   }
-  let eyes = null;
+  let eyes = null, shade = null; const part = (name, id) => ((shade || {})[id] || {})[name] ?? 1;
   const me = {
     root, sets, want, get eyes() { return eyes; }, get clock() { return clock; }, get dark() { return at.hour === 'toi'; },
     ready: (...n) => Promise.all((n.length ? n : [...sets.keys()]).map(q => want(q).ready)), more: n => want(n).ready,
@@ -70,6 +70,8 @@ export function around({ hour, names = [], own = false }) {
     ahead: id => Promise.all([...sets.values()].map(s => s.g.ahead(id))),
     setHour(id) { at.hour = id; return Promise.all([...sets.values()].map(s => s.g.setHour(id))); },
     setYear(y) { at.year = y; for (const s of sets.values()) lotte(s.g); },
+    /** what an inside has it dimmed to, { hour: { set: share } }: its own light was made under a plainer sky than the galleries' (null: as it is) */
+    dim(t) { if (t === shade) return; shade = t; for (const s of sets.values()) s.g.dim(part(s.name, s.g.hour)); },
     /** cam: where he stands, when he is out there himself */
     tick(dt, cam) { clock += dt; for (const s of sets.values()) s.g.tick(dt); drive(rides, clock, dt, cam, at.hour === 'toi'); },
     dispose() { if (held === me) held = null; for (const s of sets.values()) s.g.dispose(); sets.clear(); root.removeFromParent(); },
@@ -83,7 +85,7 @@ function borrowed(from, names) {
   const root = new THREE.Group(); root.name = 'round (borrowed)'; root.matrixAutoUpdate = false; let gone = false, rides = []; const got = new Set();
   const take = n => from.want(n).ready.then(() => { if (gone || got.has(n)) return; got.add(n); const s = from.sets.get(n); if (s) { const c = s.g.group.clone(); c.visible = true; root.add(c); if (n === 'xe') rides = ridesOf(c); } });
   const all = names.map(take);
-  return { root, sets: from.sets, get eyes() { return from.eyes; }, ready: () => Promise.all(all), more: take, get waiting() { return got.size < names.length; }, ahead: id => from.ahead(id), setHour: id => from.setHour(id), setYear: y => from.setYear(y), tick(dt) { from.tick(dt); drive(rides, from.clock, dt, null, from.dark); }, dispose() { gone = true; root.removeFromParent(); root.clear(); } };
+  return { root, sets: from.sets, get eyes() { return from.eyes; }, ready: () => Promise.all(all), more: take, get waiting() { return got.size < names.length; }, ahead: id => from.ahead(id), setHour: id => from.setHour(id), setYear: y => from.setYear(y), dim: t => from.dim(t), tick(dt) { from.tick(dt); drive(rides, from.clock, dt, null, from.dark); }, dispose() { gone = true; root.removeFromParent(); root.clear(); } };
 }
 /** how open the eye is at a spot outside, looking that way: [n, e, s, w] of the box it stands in, mixed by the heading */
 export function openness(eyes, p, d) {

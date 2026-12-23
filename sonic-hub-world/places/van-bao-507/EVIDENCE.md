@@ -46,7 +46,7 @@ television on a carved cabinet with a tiled floor (Feb 2009), the house with the
    brought to the film's evening): twelve megapixels from the very spot, where the film has a few hundred points a front.
 5. The street side was tied down by the four street panoramas: where each was taken was worked out together with the block's
    own corners, the lamp, the posts of lane 32 and the window bars of number 43, which the film shows too (`data/geo/`).
-   That gave the height of a storey (3.16–3.26 between the awnings; the landing in the film lies 1.62 down, half of 3.2),
+   That gave the height of a storey (3.16–3.26 between the awnings),
    the wall, the gate, number 34, the houses to both sides. It also showed the film's view of the row across the street to
    have been set 12 % too small and 4° askew; the row was laid anew (`ME` in `quarter.py`).
 6. The light was followed from surface to surface (sun, sky, lamps) and written down (`engine/glow.js`). The sun is that of
@@ -112,16 +112,55 @@ changed; where the silver refrigerator stood before 2012; a thing the pictures o
 ## The fifth floor's gallery and the stair (film 3110)
 
 - 1–37 s: the gallery from 507's gate north. Width 1.96 from the wall of the flats to the outer edge; pillars at z −3.1,
-  −6.1, −9.25, −13.4; flat 506's door at −4.3…−3.4, its two louvred openings beside. The bars of evening sun on the wall
+  −6.5, −9.7, −13.0; flat 506's door at −4.3…−3.4, its two louvred openings beside. The bars of evening sun on the wall
   end 1.2 and 1.95 m up, as the light worked out for 18:11 has them.
 - At its north end a parapet, and left of it the way into the north wing's gallery, which goes off east into the dark (48–58 s);
   its far end is not seen.
-- The balustrade of ten slots (z −6.05…−3.41): its outer face is one picture put together out of twelve frames (94–102 s).
-- The stair: two flights a storey, thirteen or fourteen low steps with treads of 0.38 and 0.35 and a strip of cement for a
-  bicycle in the middle; the landing at the south end, open to the sky, 1.62 below the floor. The writing desk of light pine left
-  on it is in the film at 75 and 95 s.
-- Storeys 4 to 1 are seen in part (104–216 s): the colours of their walls and floors, the shutters, the shut concertina
-  gates are from there; what is not seen repeats the fifth.
+- The balustrade of ten slots (z −6.27…−3.78): its outer face is one picture put together out of twenty-three frames (94–103 s).
+- The stair (22–28, 40–46, 60, 72–77, 95–109, 133–148 s) was measured by itself, 23 December 2026: it is described by ninety
+  sizes, and those sizes and the cameras of 21 frames were solved together from some 500 corners and edges read off the frames,
+  each frame's skew from the rolling shutter with them (`data/sfm/smodel.py`, `sclick.py`, `sfit.py`, `sfin5.py`). The ruler is the
+  gallery's cement tiles, taken as 0.42 a repeat, as the flat and the block are built. The edges miss by 2 to 6 points of 1280;
+  the sizes are good to about 5 cm, along the lower flight to about 10. Another 160 frames were then hung on the drawn shapes
+  by what they have in common, and the way from the landing into the lower flight, carried from frame to frame, closes within
+  6 cm.
+  - Up from the landing to a floor 13 steps of 10.6 cm with treads of 0.353; on down to the next floor 12 of 15.2 with treads of
+    0.356 (counted in frames 105.2, 135.6 and 139.2). The landing lies 1.38 below the floor, its south edge at z −3.10; the first
+    riser up at −6.08, the first down at −5.84; the flights are 1.45 and 1.43 wide.
+  - The west parapet (0.2 thick, stained ochre) runs up from −5.71 to −9.88, the pierced wall with nine slots and one bar stands
+    outside it; two parapets back to back in the middle, the higher one ending in the wall across the head of the well; one under
+    the gallery from −6.24. All under copings of cement laid by hand.
+  - The stains, chips and patches on these walls are the film's own, laid straight plane by plane (`data/make/stpics.py`,
+    `stpaint.py`). How light each paint is was set by laying the drawing, with its light worked out, beside thirteen frames
+    (`strefit.py`). That also showed the evening's sky round the sun to be brighter and warmer than first drawn (`light.py: west`).
+  - The fourth floor beside it (104–108, 115–134 s): 405's sliding door, the window with red shutters and a yellow grille, the
+    urn, the stove, the broom, the brown board with the days on which each flat washes the stair (Thursdays, 9/5 to 20/6).
+- **507's end of the gallery** was measured with it. At 27–34 s the camera turns once round itself by the iron rail: along its bars,
+  over the post at its end, 507's gate, the corner and the long wall. Those frames, the bars counted and evenly set, and seven frames
+  from the stair (77–83 s) were each solved for cameras and shapes (`data/make/endfit2.py`, `awnfit.py`). The last bay had been drawn
+  32 cm too short, for want of knowing how far from his door the film begins; the two ways put the end wall 20 cm apart, it stands
+  between them. What the frames show there and is drawn after them: the rail of nine long bars and nine short ones, its white
+  post, the slab's peeling edge (laid straight from 78.6 and 81.8 s), the gate of thin uprights with its slotted band, the number at its
+  *west* edge, the iron it slides on running on over the cage, the bagua, the coil of wire, two louvred windows by the corner, the little
+  tin house for burning votive paper, two brooms.
+- The roof ends straight above the landing's post, without eaves (25.2 s), and the sky is open over the landing's south side (77–79 s): a slab
+  had been drawn there.
+- The writing desk of light pine left on the landing is in the film at 75 and 95 s.
+- **The halls of the third and the second floor** (150–176 s, 186–210 s) were each modelled from their own stretch of film, 62 and 105
+  frames (`data/make/halls.py`, `sfm/hallmap.py`, `hallcam.py`): the points agree to 0.8 of a point of 1280, the two models were hung on the
+  stair above and on the repeat of the floor's cement tiles (0.42) to within half a point, and the cameras fall on the shapes to about four.
+  It showed that no two storeys are alike, where the page had one floor four times over:
+  - the hall's north wall stands at z −15.4 on floors 4 to 2 (on the fifth at −13.4, where the kitchen of 505 was let out into it);
+  - third floor: cement tiles in blue and sand, the shut sliding gate beside a dark shutter, the oven of bricks with its pots, a lattice of
+    iron, the pale blue pillar; two bills glued to the stair's wall;
+  - second floor: a sky-blue wall with a sash window of eighteen panes, cream shutters half open over a grille, the folding gate, washing on a
+    line, a round table top against the parapet; behind it two bicycles (a red one, a green one), a ladder, boxes, slats and boards;
+  - each parapet and coping has its own height: those below the fourth floor had been drawn 10 to 25 cm too low (`lips()` in `block32.py`).
+- **The walls of the lower flights** wear what the film has of them, each storey its own (`stl4`, `ste4`, `stl3`, `ste3`). Where the two middle
+  parapets meet, on the landing and in the hall, one rounded head of cement lies over both; the one in the fourth floor's hall has a white
+  sticker on its brow (139–141 s).
+- Faces that had lain in one another, some 22 m² along the stair, flickered as one walked: `twice.py` finds them, none is left that shows.
+- The first floor is seen only from outside: its hall repeats the second's measures.
 
 **Guessed:** the ground floor's back, the flats' insides.
 
@@ -141,9 +180,10 @@ the camera, the two bulbs that light the yard and the lane's bend at night (no p
 - **South** (loggia 173–184 s, stair 72–88 s): the villa with the red tile skirt and the roofed terrace, the white house
   beside it with its brown and white parasol, the long house with the green gable, the cream one, the pale blue one. Each was
   placed from both films.
-- **The board over the last bay of the gallery and over 507's cage** (stair 77–80 s): white underneath on dark beams, its edge level,
-  2.30 up and 1.6 out. The sun bears it out: the patch it leaves on the living room's wall at 2:02 of the first film ends 1.61 up, and
-  followed back along the evening's sun that is this very edge.
+- **The sheet over the last bay of the gallery and over 507's cage** (stair 77–80 s, gallery 33 s): pale underneath on two dark beams with
+  cross pieces, rusty tin on top. It begins at the ceiling's edge, 2.80 up, and its outer edge, 1.5 further out, falls from 2.70 at the
+  landing to 2.43 over the cage. The sun bears it out: the line where its shade ends on the gallery's long wall at 33.8 s is where the
+  light worked out for that minute puts it.
 - **West** (gallery 1–20 s, hall 63–66 s): the big block of panels, over whose roof the sun goes down; the block with blue
   and white balconies; the grey wall; the house with the blue blind.
 - **East**, across Vạn Bảo: numbers 37 and 39 wear pictures out of the first film (249–276 s); 41, 43, 45, 47 and 49 the
