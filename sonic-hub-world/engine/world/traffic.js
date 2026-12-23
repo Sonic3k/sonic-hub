@@ -217,6 +217,16 @@ export function makeTraffic(o = {}) {
   const gives = (c, h) => !!c.give && c.give[0] === h.id && c.give[1] > time;
   function claim(c) { if (c.claims) for (const [w, e] of c.claims) { const i = w.claims.indexOf(e); if (i >= 0) w.claims.splice(i, 1); } c.claims = []; c.run = c.v * c.v / (2 * STOP); reaches(c, c.s, c.v, (w, pos, front) => { const e = { c, pos, front }; (w.claims || (w.claims = [])).push(e); c.claims.push([w, e]); }); }
   function unclaim(c) { if (c.claims) for (const [w, e] of c.claims) { const i = w.claims.indexOf(e); if (i >= 0) w.claims.splice(i, 1); } c.claims = null; }
+  /** c's body once it is at s (its lane's metres, they may run over into the next piece) */
+  function bodyAt(c, s, o) {
+    let k = c.k; while (k + 1 < c.way.length && s > c.way[k].len) s -= c.way[k++].len; const q = c.way[k], h = c.half * 0.58, f = s + h, r = s - h; if (f <= q.len || k + 1 >= c.way.length) at(q, f, p0); else at(c.way[k + 1], f - q.len, p0); if (r >= 0 || !k) at(q, r, p1); else { const w = c.way[k - 1]; at(w, w.len + r, p1); }
+    o.x = (p0.x + p1.x) / 2; o.z = (p0.z + p1.z) / 2; o.y = (p0.y + p1.y) / 2; o.a = Math.atan2(p0.z - p1.z, p0.x - p1.x); o.half = c.half; o.wide = c.wide; return o;
+  }
+  const ghost = {};
+  /** two hold each other fast, each with its nose in what the other must cross: h stands and has given way — may c pass it, at a walk, body by body? h stays where it is while c does */
+  function past(c, h, s, v) {
+    if (h.v > 0 || v > 1.8 || !gives(h, c) || h.stood < 3) return false; const run = v * v / (2 * STOP); for (let d = 0; d <= run + 0.35; d += 0.15) if (touch(bodyAt(c, s + d, ghost), h, 0.12)) return false; h.hush = c.walk = time + 0.3; return true;
+  }
   /** may c be at s going at v? */
   function clear(c, s, v, born) {                                                    // (born: it is not there yet — nor may who comes behind it be too near and too fast to stop for it)
     const run = v * v / (2 * STOP); c.by = null;
@@ -230,7 +240,7 @@ export function makeTraffic(o = {}) {
           if (m.same) {                                                              // (how far it is before c, along the way both go: from where they are, for two lines that run into one are not metre for metre alike)
             const ax = Math.cos(c.a) + Math.cos(h.a), az = Math.sin(c.a) + Math.sin(h.a), n = Math.hypot(ax, az) || 1, ahead = ((h.x - c.x) * ax + (h.z - c.z) * az) / n - (s - c.s);
             const now = ahead + (s - c.s), apart = c.half + h.half + ROOM; if ((now >= apart && run + apart + ROOM <= ahead + h.run) || (-now >= apart && h.run + apart + ROOM <= run - ahead)) continue; }   // (one behind the other now, and where they would stand: side by side neither goes on into it but who claimed it first)
-          c.by = h; return false;
+          if (past(c, h, s, v)) continue; c.by = h; return false;
         }
       }
       return true;
@@ -351,10 +361,11 @@ export function makeTraffic(o = {}) {
       if (lead) { const e = PULL * (1 - (c.v / Math.max(0.5, q.v)) ** 4) + idm(c.v, lead[0], lead[1]); if (e < a) { a = e; c.why = 'next'; } }
       if ((c.id + tick) % 4 === 0) c.body = bodily(c); else if (c.body) c.body.g -= (c.v - c.body.u) * dt; if (c.body && !gives(c.body.h, c)) { const e = PULL + idm(c.v, Math.max(0.1, c.body.g), c.body.u); if (e < a) { a = e; c.why = 'body'; } }
       const h = meetsHim(c); if (h) { const e = Math.max(h.soft ? -h.soft : -99, PULL + idm(c.v, Math.max(0.1, h.g), h.u)); if (e < a) { a = e; c.why = 'he'; } } c.forHim = !!h;
+      if (c.walk > time && c.v > 1.3) a = Math.min(a, 0);
       a = Math.max(-HARD, Math.min(PULL, a)); const most = (a < c.acc ? 9 : 3) * dt; c.acc += Math.max(-most, Math.min(most, a - c.acc)); if (a < -3.4 && c.acc > a) c.acc = a;
     }
     for (const c of cars) {
-      { const v = Math.max(0, c.v + c.acc * dt); if (v > 0 && !clear(c, c.s + v * dt, v)) { c.acc = c.v > 0.05 ? -STOP : 0; if (c.v <= 0.05) c.v = 0; c.why = 'claim'; if (c.stood > 2 && c.by.stood > 2 && !gives(c.by, c)) c.give = [c.by.id, time + 10]; } }
+      { const v = Math.max(0, c.v + c.acc * dt); if (v > 0 && c.hush > time && c.v < 0.05) { c.v = 0; c.acc = 0; c.why = 'claim'; } else if (v > 0 && !clear(c, c.s + v * dt, v)) { c.acc = c.v > 0.05 ? -STOP : 0; if (c.v <= 0.05) c.v = 0; c.why = 'claim'; if (c.stood > 2 && c.by.stood > 2 && !gives(c.by, c)) c.give = [c.by.id, time + 10]; } }
       const v = Math.max(0, c.v + c.acc * dt); if (v < (c.acc < -4 ? 0.003 : 0.02) && c.acc < 0) { c.v = 0; c.acc = Math.max(c.acc, -0.5); } else c.v = v; c.s += c.v * dt; c.brake = c.acc < -0.5 || (c.v < 0.1 && c.acc <= 0.05); c.stood = c.v < 0.1 ? c.stood + dt : 0; c.slow = c.v < 1.5 ? c.slow + dt : c.v > 4 ? 0 : c.slow;
       while (c.s > c.way[c.k].len && c.k + 1 < c.way.length) { c.s -= c.way[c.k].len; c.k++; if (c.go === c.way[c.k]) c.go = null; if (c.way[c.k].lane) c.lets.clear(); c.since = 0; c.came = 0; c.halted = false; c.yellow = undefined; if (c.k > 2) { c.way.splice(0, c.k - 1); c.k = 1; } }
       const nx = c.way[c.k].lane ? c.way[c.k + 1] : c.way[c.k], left = c.way[c.k].lane ? c.way[c.k].len - c.s : 0; c.turn = nx && !nx.lane && nx.turn && left < 45 ? nx.turn : 0; pose(c); claim(c);
