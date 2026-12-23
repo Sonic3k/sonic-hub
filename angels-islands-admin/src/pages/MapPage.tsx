@@ -51,7 +51,6 @@ function PointPhotos({ point, onOpen }: { point: MapPoint; onOpen: (m: MediaFile
       {point.name && <p className="text-[12px] font-medium text-slate-700 leading-snug">{point.name}</p>}
       <p className="text-[10px] text-slate-400 leading-snug mb-1.5">
         {point.count} {point.count === 1 ? 'photo' : 'photos'}{when && ` · ${when}`}
-        {point.estimated > 0 && ` · ${point.estimated === point.count ? 'estimated position' : `${point.estimated} estimated`}`}
       </p>
       <div className="grid grid-cols-3 gap-1 overflow-y-auto content-start" style={{ height: rows * 76 - 4 }}>
         {items.map(m => (

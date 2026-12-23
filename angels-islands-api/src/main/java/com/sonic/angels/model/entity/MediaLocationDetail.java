@@ -32,13 +32,9 @@ public class MediaLocationDetail {
     @Column(name = "place_id") private String placeId;
     @Column(name = "geocoded_at") private java.time.LocalDateTime geocodedAt;
 
-    // Of an estimated position only (MediaFile.locationSource = ESTIMATE)
-    /** The picture was taken within so many metres of the point. */
+    /** Of an estimated position (MediaFile.locationSource = ESTIMATE): the picture was taken within so many metres of the
+     *  point. How the place was found is no part of the library, so there is no field for it. */
     @Column(name = "accuracy_m") private Integer accuracyM;
-    /** How sure that is, 0–100. */
-    @Column(name = "confidence") private Integer confidence;
-    /** What it rests on: the sign in the picture, the message of the day before… */
-    @Column(name = "note", columnDefinition = "TEXT") private String note;
 
     public MediaLocationDetail() {}
 
@@ -47,7 +43,7 @@ public class MediaLocationDetail {
         address = o.address; city = o.city; state = o.state; country = o.country; countryCode = o.countryCode; postalCode = o.postalCode;
         placeName = o.placeName; district = o.district; neighborhood = o.neighborhood; street = o.street; streetNumber = o.streetNumber;
         formattedAddress = o.formattedAddress; placeId = o.placeId; geocodedAt = o.geocodedAt;
-        accuracyM = o.accuracyM; confidence = o.confidence; note = o.note;
+        accuracyM = o.accuracyM;
     }
 
     public UUID getId() { return id; }
@@ -84,8 +80,4 @@ public class MediaLocationDetail {
     public void setGeocodedAt(java.time.LocalDateTime v) { this.geocodedAt = v; }
     public Integer getAccuracyM() { return accuracyM; }
     public void setAccuracyM(Integer v) { this.accuracyM = v; }
-    public Integer getConfidence() { return confidence; }
-    public void setConfidence(Integer v) { this.confidence = v; }
-    public String getNote() { return note; }
-    public void setNote(String v) { this.note = v; }
 }
