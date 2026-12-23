@@ -17,7 +17,7 @@ export default {
   tz: -14,
   hours: [{ id: 'dem', from: 0, label: 'Đêm', name: 'Đêm', say: 'giờ anh chụp ảnh: khoảng 20:00 hôm 12/9/2015, sau nửa đêm hôm 1/1/2020' }],
   intro: 'Bờ nước Shoreline Aquatic Park ở Long Beach: đêm giao thừa 1/1/2020 có pháo hoa, và tối 12/9/2015.',
-  blurb: 'Pháo hoa đêm giao thừa 2020 bên con tàu Queen Mary, nhìn từ công viên ven nước ở Long Beach; và tối 12/9/2015.',
+  blurb: 'Pháo hoa đêm giao thừa 2020 bên con tàu lớn, nhìn từ công viên ven nước ở Long Beach; và tối 12/9/2015.',
   aria: 'Bờ nước Shoreline Aquatic Park ở Long Beach, California, đêm 1/1/2020 và tối 12/9/2015, dựng 3D.',
   plan: null,
 };
