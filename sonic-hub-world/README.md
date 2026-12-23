@@ -816,8 +816,9 @@ checked again on each visit). `sonic-hub-web` finds it at `VITE_WORLD_URL`, or b
   each written as its step from the one before, the bytes of a kind together, then gzip), which halves them.
 - **The eye** opens and balances its white room by room, hour by hour: `eye` and `white` in the head of `flat-<set>-<hour>.glow`;
   `place.js` eases toward them (`WHITE` in `engine/glow.js`: what all light read there is multiplied by; the estate sets its own).
-- What was set after the light was made, by laying the page beside the film (paints, the blind, the towers in the west, the
-  board over the gallery's end) is in `data/make/refit.py`: `ship.py` and `ship_hn.py` pass every file through it.
+- What was set after the light was made, by laying the page beside the film (paints, the blind, the towers in the west) is in
+  `data/make/refit.py`: `ship.py` and `ship_hn.py` pass every file through it. Seen from the rooms, the estate's evening is held at the
+  share the rooms' own light was made for (`OUTLOOK` in `place.js`, `dim()` in `ha-noi/round.js`).
 - **It changes with the year**: four sets of what stands about in it (2008, 2009, 2012, 2013: each drawn after the pictures of
   its time); `era.js` says which one a year is shown in (`SET`) and what is laid over it (`OVER`: the machine of 2005). Dots and
   solids follow the set (`plan.js`: `DOTS_OF`, `solids.js`). Only the set in view is fetched, once the slider rests.
@@ -829,8 +830,9 @@ checked again on each visit). `sonic-hub-web` finds it at `VITE_WORLD_URL`, or b
 ## ha-noi: what it rests on
 
 The housing estate at 32 Vạn Bảo as it stood in June 2013: a world on foot (`engine: 'world'`, no routes, an empty list of
-tiles), in **flat 507's own axes**, so that the flat is its inside without a change of numbers. EVIDENCE.md of `van-bao-507`
-covers it too.
+tiles), in **flat 507's own axes** but for one step: measured from the stair, 507's gate stands 34 cm further east and 32 cm
+further south than in the flat's plan (`FLAT` in `walk.js`), and the flat hangs the estate back by as much. EVIDENCE.md of
+`van-bao-507` covers it too.
 
 - **Five sets** (`round.js`), fetched only where they are seen: `fifth` (the fifth floor's gallery, hall and upper flight) and
   `far` (the block's outside, the yard, the neighbours, the skyline) first, then `home` (507's balconies from outside),
@@ -844,7 +846,8 @@ covers it too.
   he stands inside; the flat's files are fetched ahead once he is on that stretch of gallery. While a site or an inside says
   `live.waiting`, the engine keeps the black down.
 - **The eye**: how open a camera is, for each part of the way and each wind, comes with the light (`eye`, `box` in
-  `fifth-<hour>.glow`); `place.js` eases toward it. The sky is drawn in the same scale (`sky.gain`, `sky.js`); where the eye is
+  `fifth-<hour>.glow`; the rule and what the film says to it: `eyes`, `FILMED` in `bake_out.py`); `place.js` eases toward it, and
+  balances its white as the film did (`BALANCE`). The sky is drawn in the same scale (`sky.gain`, `sky.js`); where the eye is
   wide open, `scene.userData.openSky(k)` (`engine/light.js`) lets only that much of the sky's own light through, so that it
   does not burn out behind a dark gallery.
 - Its years are those of the flat; out of doors only the Lotte tower changes with them, the rest stays as of 2013.
