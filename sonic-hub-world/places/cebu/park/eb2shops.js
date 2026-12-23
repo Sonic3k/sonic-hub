@@ -1,6 +1,7 @@
 /* What is behind the glass along eBloc 2's foot, on the way from his flat to the office: two milk-tea counters, a burger place, a
-   fried-chicken one, a pharmacy. The names and their order are the map's of today; ArmyNavy and Libertea were there from 2017
-   (SunStar); the rest, and everything within, is GUESSED. The building itself, its glass and boards are towers.js's. */
+   fried-chicken one, a pharmacy. The names and their order are the map's of today (ArmyNavy and Libertea give eBloc 2's ground floor
+   as their address too); which of them were open in his months, and everything within, is GUESSED. The building itself, its glass
+   and boards are towers.js's. */
 import { shop } from './mall.js';
 import { STREET } from './lay.js';
 import { rise } from './towers.js';

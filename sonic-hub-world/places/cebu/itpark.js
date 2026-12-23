@@ -199,7 +199,7 @@ export function buildItPark({ scene, shared, ctx, renderer }, SUN = null) {
   const acc = {}; const A = k => (acc[k] = acc[k] || Acc());
 
   { const [x, z] = AV.at(9.6, 3.1), [u, v] = AV.at(51.8, -8.7); ctx.hot.push({ id: 'sugbo', pos: SM.POSTER, r: 0.45 }, { id: 'pool', pos: [x, 1.5, z], r: 0.4 }, { id: 'beanleaf', pos: [u, 1.6, v], r: 0.4 }, { id: 'shaka', pos: [81.7, 1.75, -118.9], r: 0.45 }); }
-  { const [x, z] = ML.ofM(17.7, 3.6), [u, v] = ML.ofM(MT.JIGSAW[0], MT.JIGSAW[1] + 0.5); const [cx, cz] = ML.ofM(37.4, 6.6), [tx, tz] = [120.9 + 13.7 * 0.8602 - 1.1 * 0.51, 7.3 + 13.7 * 0.51 + 1.1 * 0.8602]; ctx.hot.push({ id: 'metro', pos: [x, 1.55, z], r: 0.4 }, { id: 'jigsaw', pos: [u, ML.DEEP + 1.6, v], r: 0.35 }, { id: 'cafe', pos: [cx, 1.5, cz], r: 0.4 }, { id: 'corte', pos: [tx, 1.6, tz], r: 0.4 }); }
+  { const [x, z] = ML.ofM(17.7, 3.6), [u, v] = ML.ofM(MT.JIGSAW[0], MT.JIGSAW[1] + 0.5); const [cx, cz] = ML.ofM(37.4, 6.6), [tx, tz] = [120.9 + 13.7 * 0.8602 - 1.1 * 0.51, 7.3 + 13.7 * 0.51 + 1.1 * 0.8602]; ctx.hot.push({ id: 'metro', pos: [x, 1.55, z], r: 0.4 }, { id: 'jigsaw', pos: [u, ML.DEEP + 1.6, v], r: 0.35 }, { id: 'cafe', pos: [cx, 1.5, cz], r: 0.4 }, { id: 'corte', pos: [tx, 1.6, tz], r: 0.4 }, { id: 'eb2', pos: [-7.9, 0.7, 15.7], r: 0.4 }); }
 
   /* Avida Riala: the tower cranes on Tower 4 (topping out) and Tower 5 (its podium) — a mast, the jib and its counter-jib,
      the counterweight, the cab, a red lamp on the tip */
@@ -289,6 +289,10 @@ function card(id) {
   if (id === 'corte') return { title: 'Sân giữa Central Bloc', body: [
     ['p', 'Lối đi trong trung tâm thương mại, hai bên là quán: bãi cỏ, ghế gỗ, vòm sắt dây leo, mái tôn trắng treo thanh giằng. Dựng theo ảnh đường phố 2023–2024.'],
     ['p', 'A Little Tea, Yi Fang, The Lemon Co., BreadTalk, Burger Joint, Rico\'s Lechon, Bo\'s Coffee đều có trong trung tâm này năm 2020 (Cebu Daily News, The Freeman). Quán nào đứng ô nào là đoán; ô không biết của ai thì để kính dán mờ. Anh có ghé quán nào không thì ảnh không cho biết.', 'small'],
+  ] };
+  if (id === 'eb2') return { title: 'Dãy quán dưới eBloc 2', body: [
+    ['p', 'Toà ngay cạnh eBloc 3, trên đường V. Padriga: gà rán, trà sữa Chatime, ArmyNavy, trà sữa Libertea, nhà thuốc, sau dãy cột xám.'],
+    ['p', 'Tên quán và thứ tự lấy theo bản đồ bây giờ; quán nào mở vào những tháng anh ở đó, và bên trong ra sao, là đoán.', 'small'],
   ] };
   if (id === 'cafe') return { title: 'Quán cà phê cạnh cửa', body: [
     ['p', 'Starbucks Reserve mở ở tầng trệt trung tâm này ngày 20/12/2019, sát cửa phố V. Padriga (SunStar, Cebu Daily News).'],

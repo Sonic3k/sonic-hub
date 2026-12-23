@@ -42,7 +42,7 @@ const BODY = `#include <lights_fragment_maps>
       iblIrradiance *= pkv;
       #if defined( RE_IndirectSpecular )
         /* what shines gives the lamps back: a glint towards the side most of their light comes from, a glow from all round */
-        vec3 pkr = inverseTransformDirection(reflect(-geometryViewDir, geometryNormal), viewMatrix); float pkg = min(260.0, 2.0 / max(1e-4, material.roughness * material.roughness * material.roughness * material.roughness) - 2.0 + 1.0);
+        vec3 pkr = inverseTransformDirection(reflect(-geometryViewDir, geometryNormal), viewMatrix); float pkg = min(70.0, 2.0 / max(1e-4, material.roughness * material.roughness * material.roughness * material.roughness) - 2.0 + 1.0);
         radiance = radiance * pkv + pkl * (0.5 * (1.0 - pkd) + pkd * (pkg + 1.0) * 0.5 * pow(max(0.0, dot(pkw, pkr) / max(pkd, 1e-3)), pkg));
       #endif
       break;

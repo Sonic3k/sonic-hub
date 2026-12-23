@@ -924,7 +924,7 @@ Cebu IT Park as he walked it from 19 November 2020 (his pictures from the plane 
   up); the buildings' looks by name are in `LOOK`. `data/terrain.py` reads the Terrarium heights (zoom 11) into
   `hills.json`: the ground on rings round the park out to 25 km, drawn as the hills behind the city, far off and
   scaled about the eye so that they lie inside the camera's reach at the angles they are seen at.
-- **The park built by hand** (`park/`; `itpark.js` puts the parts together and shows each only from as near as it can be made out, and not where something always stands before it). Its ground — V. Padriga
+- **The park built by hand** (`park/`; `itpark.js` puts the parts together and shows each only from as near as it can be made out, and not where something always stands before it; from far off only a part's largest sheets are drawn, and of what stands in crowds — trees, clumps — only what he looks at: `crowd.js`). Its ground — V. Padriga
   Street, Garden Bloc, I. Villa Street, eBloc 3's and Avida's plots — is its own: `park/plan.json` holds its outline, kerbs, lawns and trees (from the map, `data/park/plan.py`), and the tiles leave a hole for it.
   How a thing was placed: the camera of each of his pictures was solved against what the map and the satellite have (a building's corners, rows of windows, a kerb), then every pane, post and board was read off the
   planes it stands in; pictures that share things were solved together. EXIF gives their order (5/3/2021, 17:27 to 17:36, is one walk).
@@ -938,7 +938,7 @@ Cebu IT Park as he walked it from 19 November 2020 (his pictures from the plane 
   his own IMG_4636, 5135, 5136 and 5137 agree with that to half a metre. The arch, the notices, the table and the rope at the way in are IMG_5136's and 5137's, the side way in by the blue kiosk IMG_5135's.
   · *Avida Towers Cebu* (`avida.js`, `yard.js`): the pool, the brick path, the steps, the lobby, the drop-off, the shops under the podium, his luggage by the chair (mornings only), from IMG_4635–4637, 4820, 5131, 5132,
   5134, 5151 and 5152; Tower 1 stands 3 m further east than the map draws it. *The bar across the street* (`bar.js`): four pictures, two by night. *I. Villa Street* (`street.js`): its median, lamps, palms and hedges.
-  · *The towers round it* (`towers.js`): La Guardia Flats with its galleries, eBloc 2, the Seda hotel, Central Bloc's two office towers, Skyrise 4, HM Tower — outlines from the map,
+  · *The towers round it* (`towers.js`; `eb2shops.js`: the shops at eBloc 2's foot): La Guardia Flats with its galleries, eBloc 2, the Seda hotel, Central Bloc's two office towers, Skyrise 4, HM Tower — outlines from the map,
   their looks from his pictures and from the street pictures named below.
   · *Ayala Malls Central Bloc* (`mall.js`, `metro.js`, `padriga.js`): the shell, the court between its two halves, the hall behind the front on V. Padriga Street, Metro Supermarket on the first basement, and the street before
   it. He has no picture of it. The fronts, court, hall and escalators are after street pictures of 2023–2025, the porch, the crossings, the trees and the median after a satellite picture turned into the front's own frame;
@@ -954,7 +954,7 @@ Cebu IT Park as he walked it from 19 November 2020 (his pictures from the plane 
 - **Looked at, not copied**: pictures on Wikimedia Commons of Garden Bloc, Sugbo Mercado (from the air, January 2021), V. Padriga Street and the mall (2020–2025), satellite pictures of 2019–2026.
 - **Guessed** (each says so where it is set): where in the arcade the milk-tea shop stands; what lies deeper than the glass in FPT's office, the store, the pyramid and the shops under Avida; which stall of the market sells
   what, but for Kuzina Guadalupe, the fruit, the grills and the salads, which are read off pictures; the bar's back; the open restaurants under the garden's trees; which shop stood in which bay of the mall (a bay of which
-  nothing is known has a film over its glass), the coffee house's and the supermarket's plan, where the jigsaw boxes he told of were sold; the sides of eBloc 2, the hotel and the towers his pictures do not show; the podium's
+  nothing is known has a film over its glass) and which of eBloc 2's, named after the map of today, were open in his months, the coffee house's and the supermarket's plan, where the jigsaw boxes he told of were sold; the sides of eBloc 2, the hotel and the towers his pictures do not show; the podium's
   and the storeys' heights where no picture has them; which flat on Tower 2's north face is his; where the cranes stand on the towers; the colours of buildings the map gives none; the hills' colours; the level of the ground
   east of the garden, which really falls a few metres towards the mall.
 - **Its checks** (`checks.mjs`): every square of the box and none too heavy, no routes, every spot of the atlas on
