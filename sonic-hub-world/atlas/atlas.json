@@ -129,6 +129,20 @@
       ]
     },
     {
+      "id": "phuoc-loc-tho", "region": "south-bay", "name": "Phước Lộc Thọ", "short": "Phước Lộc Thọ", "address": "9200 Bolsa Ave, Westminster",
+      "kind": "trung tâm mua sắm", "level": 3, "site": null,
+      "times": [
+        { "from": "2015-08-29", "to": "2015-08-29", "what": "ghé buổi sáng, bãi xe trước toà nhà" },
+        { "from": "2022-01-30", "to": "2022-01-30", "what": "chợ hoa Tết" }
+      ],
+      "src": "times: the clock of his pictures IMG_0819-0821 (29/8/2015 10:43; the camera's stamp stood on Vietnam's clock) and IMG_8930-8966 (30/1/2022 13:53-14:08). name: read on its front in IMG_0821. place: OpenStreetMap; where he stood: solved (places/phuoc-loc-tho/EVIDENCE.md)",
+      "far": { "point": [33.7444, -117.9687], "from": ["extended-stay", "anza-20606"], "note": "outside the baked South Bay, in Orange County: a drive there ends in a cut to this scene. On 29/8/2015 he came from Extended Stay as a passenger, on 30/1/2022 he lived at Anza. `point`: the forecourt; it is not `at`, so that no kerb is looked for" },
+      "spots": [],
+      "inside": [
+        { "scene": "phuoc-loc-tho", "name": "Sân trước", "from": "2015-08-29", "to": "2022-01-30", "door": null, "out": null }
+      ]
+    },
+    {
       "id": "point-vicente", "region": "south-bay", "name": "Point Vicente", "short": "Point Vicente", "address": "Palos Verdes Dr W, Rancho Palos Verdes",
       "kind": "công viên ven biển", "level": 3, "site": null,
       "times": [

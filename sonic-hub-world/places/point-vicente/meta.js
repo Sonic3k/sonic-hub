@@ -6,6 +6,7 @@ export default {
   kind: 'Công viên ven biển',
   where: 'Point Vicente, Rancho Palos Verdes, California',
   years: { from: 2019, to: 2021, start: 2019 },
+  spots: 'Chỗ đứng',
   /* his two days there: the same ground, another sky (place.js: lightOf) */
   start: '2019-12-28',
   phases: [

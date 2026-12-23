@@ -26,6 +26,7 @@ sonic-hub-world/
     seven-leaves-torrance/  the seating room of a tea café in Torrance, July 2020 and May 2021 (only its inside for now: reached by its own page)
     manhattan-village/   the hall of a shopping mall in Manhattan Beach, the afternoon of 18/9/2022 (only its inside for now)
     point-vicente/       the bluff where he watched the lighthouse, Rancho Palos Verdes, 28/12/2019 and 3/7/2021: out of doors, a page of its own
+    phuoc-loc-tho/       the forecourt of Phước Lộc Thọ, Westminster: the car park on 29/8/2015, the flower market of 30/1/2022, a page of its own
     sushi-sumo-gardena/  one seat at a conveyor sushi counter in Gardena, the evening of 16/4/2022: he looks round, the belt runs (only its inside; a seat: `still`)
   site/                  the list of places (index.html), favicon
   tools/                 photographs and checks, through headless Chrome
@@ -905,6 +906,16 @@ map's (`plan.js`, in metres east and north of the lighthouse), and where he stoo
 13 km so that its edge stands as low as the round earth's) and what is far at its own distance; `build.js` what stands on it. `floor` says where he may walk: the trail, the garden's paths, the terrace,
 the steps. The two days are `phases` with a sky each (`lightOf`); the page and "Tới đó" put him where he stood that day (`start`, `arrive`). In the atlas it is only its inside, like the mall, with its
 point under `far`: a drive there will end in a cut, not in a road. `EVIDENCE.md` has the measures and the guesses.
+
+## phuoc-loc-tho: what it rests on
+
+An ordinary place out of doors, flat, of two days (`phases`): `shell.js` makes what they share (the ground with its stalls, the front and the gate, the street and what is beyond it), `market.js` what is the day's
+from the rows of `things.js`: one function per kind, and instances for what comes by the dozen (branches in buckets, orchids, chrysanthemums, lanterns, cars). `plan.js` has the measures: the map's outlines, the
+stalls read off a public-domain aerial picture, heights and his own places solved from his pictures. The one thing written on it is the place's own name (`checks.mjs` holds it to that). In the atlas it is only its
+inside, with its point under `far`, as Point Vicente is. `EVIDENCE.md` says which tents are placed and which are guessed. The Canon of 2015 stood on Vietnam's clock: its standpoints carry `hub: 14`, which
+`tools/memories.mjs` reads.
+
+A place's spots are called rooms unless its `meta.js` says otherwise (`spots: 'Chỗ đứng'`): the button and the list's label take that word (`build.mjs`).
 
 ## sushi-sumo-gardena: what it rests on
 

@@ -7,6 +7,7 @@ export default {
   sub: 'Manhattan Beach',
   kind: 'Trung tâm mua sắm',
   where: '3200 N Sepulveda Blvd, Manhattan Beach, California',
+  spots: 'Chỗ đứng',
   years: { from: 2022, to: 2022, start: 2022 },
   /* Sonic Hub names moments on Vietnam's clock; California's (PDT) stood 14 hours behind */
   tz: -14,
