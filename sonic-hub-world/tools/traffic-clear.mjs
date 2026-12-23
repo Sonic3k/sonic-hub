@@ -22,6 +22,9 @@ function begin(id, d) {
 for (const what of ['walk', 'median', 'building', 'parked']) for (const q of L[what]) { if (q[2] === 'lane') { if (q[5] === 4 && begin(q[3], q[6] + 3)) { if (!cut.has(q[3])) count('freeway lanes begun past a ' + what); cut.add(q[3]); } else { if (!gone.has(q[3])) count('lanes struck: over a ' + what); gone.add(q[3]); } } else { if (!bad.has(q[3])) count('ways struck: over a ' + what); bad.add(q[3]); } }
 for (const [id] of against(W)) if (!gone.has(id)) { gone.add(id); count('lanes struck: his own drive cuts over them the other way'); }
 const alive = new Map(); for (const [id, e] of R) alive.set(id, next(e.r).filter(n => R.has(n[0])).length > 0);
+// a street's blind end: a car that went in could not come out, and would stand there with others behind it (at the edge of the world they go on, out of it)
+const last = e => { const r = e.r; let k = 10 + 2 * r[9]; const up = r[k++], n = (r.length - k) / (up ? 3 : 2), [i, j] = e.k.split('_').map(Number); let x = i * W.T, z = j * W.T; for (let q = 0; q < n; q++) { x += r[k++] / 100; z += r[k++] / 100; } return [x, z]; };
+for (const [id, e] of R) if (!alive.get(id) && !gone.has(id) && e.r[1] < 4) { const [x, z] = last(e); if ([-60, 60].every(a => [-60, 60].every(b => W.have.has(Math.floor((x + a) / W.T) + '_' + Math.floor((z + b) / W.T))))) { gone.add(id); count('lanes struck: a blind end'); } }
 for (const id of gone) R.delete(id);
 for (const [id, e] of R) setNext(e, next(e.r).filter(n => !gone.has(n[0]) && !bad.has(id + '>' + n[0])));
 for (let more = true; more;) { more = false; for (const [id, e] of R) if (alive.get(id) && !next(e.r).some(n => R.has(n[0]))) { R.delete(id); more = true; count('lanes that led only there'); } }

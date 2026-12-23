@@ -147,7 +147,7 @@ export function makeTraffic(o = {}) {
   function bodily(c) {
     const reach = Math.min(96, c.v * c.v / 7 + c.v * 1.2 + 9), n = Math.ceil(reach / CELL), gx = Math.floor(c.x / CELL), gz = Math.floor(c.z / CELL), ca = Math.cos(c.a), sa = Math.sin(c.a), q = c.way[c.k]; let best = null;
     for (let i = -n; i <= n; i++) for (let j = -n; j <= n; j++) for (const h of grid.get((gx + i) * 65536 + gz + j) || []) {
-      if (h === c || h.way[h.k] === q || Math.abs(h.y - c.y) > 2.5) continue; const dx = h.x - c.x, dz = h.z - c.z, f = dx * ca + dz * sa, l = -dx * sa + dz * ca; if (f < -2 || f > reach + 4 || Math.abs(l) > 5 + f * 0.75) continue;
+      if (h === c || h.way[h.k] === q || (c.jam === h.id && c.jamTill > time) || Math.abs(h.y - c.y) > 2.5) continue; const dx = h.x - c.x, dz = h.z - c.z, f = dx * ca + dz * sa, l = -dx * sa + dz * ca; if (f < -2 || f > reach + 4 || Math.abs(l) > 5 + f * 0.75) continue;
       const ha = Math.cos(h.a), hs = Math.sin(h.a), near = (c.wide + h.wide) / 2 + (c.stood > 5 ? 0.02 : 0.12 + 0.6 * Math.abs(ha * sa - hs * ca)); let hit = null;
       for (const t of h.v > 0.6 && !h.lets.has(c.id) ? AHEAD : NOW) {                                      // where it is, and where it will be
         let X = h.x, Z = h.z, A = ha, S = hs; if (t) { let k = h.k, e = h.s + h.v * t; while (k + 1 < h.way.length && e > h.way[k].len) { e -= h.way[k].len; k++; } if (!h.way[k].lane && h.way[k].from.kind && h.go !== h.way[k] && k > h.k) break; at(h.way[k], e, p2); X = p2.x; Z = p2.z; A = Math.cos(p2.a); S = Math.sin(p2.a); }
@@ -263,6 +263,7 @@ export function makeTraffic(o = {}) {
       if (lead) { const e = PULL * (1 - (c.v / Math.max(0.5, q.v)) ** 4) + idm(c.v, lead[0], lead[1]); if (e < a) { a = e; c.why = 'next'; } }
       if ((c.id + tick) % 4 === 0) c.body = bodily(c); else if (c.body) c.body.g -= (c.v - c.body.u) * dt; if (c.body) { const e = PULL + idm(c.v, Math.max(0.1, c.body.g), c.body.u); if (e < a) { a = e; c.why = 'body'; } }
       const h = meetsHim(c); if (h) { const e = Math.max(h.soft ? -h.soft : -99, PULL + idm(c.v, Math.max(0.1, h.g), h.u)); if (e < a) { a = e; c.why = 'he'; } } c.forHim = !!h;
+      if (c.stood > 45 && c.why === 'body' && c.body.h.stood > 20 && c.body.h.body && c.body.h.body.h === c && c.id < c.body.h.id) { c.jam = c.body.h.id; c.jamTill = time + 14; c.body = null; }   // (two that stand in one another's way for good: the one squeezes by)
       a = Math.max(-HARD, Math.min(PULL, a)); const most = (a < c.acc ? 9 : 3) * dt; c.acc += Math.max(-most, Math.min(most, a - c.acc)); if (a < -3.4 && c.acc > a) c.acc = a;
     }
     for (const c of cars) {
