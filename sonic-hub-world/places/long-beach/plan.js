@@ -1,6 +1,6 @@
 /* The waterfront at Shoreline Aquatic Park, Long Beach, as measured (measured.js: the U.S. Geological Survey's ground, OpenStreetMap's outlines) and as solved from his pictures (EVIDENCE.md).
    Places are written [E, N]: metres east and north of the lighthouse; the engine's axes: x = E, z = −N, y = metres in the height model (the water stands at 0.4). */
-import { RELIEF, SHIP, BRIDGE } from './measured.js';
+import { RELIEF, SHIP, BRIDGE, PIERS } from './measured.js';
 
 const got = new Map();
 export function grid(id) { if (!got.has(id)) { const g = RELIEF.find(r => r.id === id), s = atob(g.data), a = new Int16Array(s.length / 2); for (let i = 0; i < a.length; i++) a[i] = s.charCodeAt(2 * i) | (s.charCodeAt(2 * i + 1) << 8); got.set(id, { ...g, data: null, at: (i, j) => a[j * g.w + i] * g.unit }); } return got.get(id); }
@@ -23,22 +23,23 @@ export const shoreAt = (az, el, amber) => (az < 141 ? (amber ? 2100 : 950) : amb
 /** the bridge to the west: the middle of its deck from the park's side to the port's */
 export const SPAN = [[(BRIDGE[0][0] + BRIDGE[1][0]) / 2, (BRIDGE[0][1] + BRIDGE[1][1]) / 2], [-565, -220]];
 
-/* ── lamps: posts of 4.2 m with a round head. `src`: 'ray' along a line of sight of IMG_3541 or 3544, the distance by the post's height there · 'eye' along the path as IMG_1363–1365 and 1369 have them, 30 m apart */
+/* ── lamps: posts of 4.2 m with a round head. `src`: 'ray' along a line of sight of IMG_3541, 3544, 0235 or 1370, the distance by the post's height there · 'eye' along the path as IMG_1363–1365 and 1369 have them, 30 m apart */
 export const LAMPS = [
-  [35.6, 38.6, 'ray'], [-49.2, 32, 'ray'], [-6, 26, 'ray'], [-41, 60, 'ray'], [18, 9, 'ray'], [21, -11, 'ray'], [-14, 20, 'ray'], [-24, 30, 'ray'], [48, 26, 'ray'],
+  [38, 37.5, 'ray'], [-49.2, 32, 'ray'], [-6, 26, 'ray'], [-41, 60, 'ray'], [21, 17.5, 'ray'], [8.5, -3.8, 'ray'], [23, -12, 'ray'], [12, 30.5, 'ray'], [-14, 20, 'ray'], [-24, 30, 'ray'], [48, 26, 'ray'],
   [-236, -1, 'eye'], [-207, -9.6, 'eye'], [-178, -16.5, 'eye'], [-149, -24.5, 'eye'], [-119, -31.5, 'eye'], [-90, -37.5, 'eye'], [-60, -42, 'eye'], [-31, -45, 'eye'], [0, -46, 'eye'], [27, -42, 'eye'], [49, -26, 'eye'], [57, 8, 'eye'],
   [-60, 42, 'eye'], [-95, 24, 'eye'], [-130, 27, 'eye'], [-165, 41, 'eye'], [-190, 62, 'eye'],
 ].map(([E, N, src]) => ({ E, N, src }));
 
 /** where he may walk: the park, but for the water's edge and the tower */
-export function walk(E, N) { if (Math.hypot(E, N) < 3.1) return null; const g = ground(E, N); return g < 3.0 || E < -240 || N > 74 || (N < 0 && g < 3.9 && E < 40) ? null : g + 0.05; }
-export const BOUNDS = { x0: -238, x1: 66, z0: -73, z1: 56 };
+export const DECK = 4.4;
+export function walk(E, N) { if (PIERS.some(p => inside(p, E, N))) return DECK + 0.02; if (Math.hypot(E, N) < 3.1) return null; const g = ground(E, N); return g < 3.0 || E < -240 || N > 74 || (N < 0 && g < 3.9 && E < 40) ? null : g + 0.05; }
+export const BOUNDS = { x0: -238, x1: 66, z0: -73, z1: 72 };
 const at = (E, N, h, p = 0, eye = EYE) => [E, +(ground(E, N) + eye).toFixed(2), -N, h, p];
 export const views = () => ({
   'bo-nuoc': { name: 'Bên bờ nước', pose: at(...STOOD, 147, 5) },
-  'ghe-dong': { name: 'Ghế đá phía đông', pose: at(58.4, 0.5, 270, 6) },
-  'ghe-bac': { name: 'Ghế đá phía bắc', pose: at(-27.6, 49.4, 150, 5) },
+  'ghe-dong': { name: 'Ghế đá phía đông', pose: at(58.6, 0.5, 270, 3, 1.2) },
+  'ghe-bac': { name: 'Ghế đá phía bắc', pose: at(-27.0, 49.0, 154, 5, 1.2) },
   'loi-di': { name: 'Lối đi ven nước', pose: at(-210, -12.5, 146, 2) },
-  'bai-co': { name: 'Bãi cỏ dưới hải đăng', pose: at(-30, -49, 31, 8) },
+  'bai-co': { name: 'Bãi cỏ dưới hải đăng', pose: at(-22, -50, 24, 11) },
   'tren-doi': { name: 'Trên đồi', pose: at(-5, -7, 150, 2) },
 });

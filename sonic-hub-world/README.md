@@ -26,6 +26,7 @@ sonic-hub-world/
     seven-leaves-torrance/  the seating room of a tea café in Torrance, July 2020 and May 2021 (only its inside for now: reached by its own page)
     manhattan-village/   the hall of a shopping mall in Manhattan Beach, the afternoon of 18/9/2022 (only its inside for now)
     point-vicente/       the bluff where he watched the lighthouse, Rancho Palos Verdes, 28/12/2019 and 3/7/2021: out of doors, a page of its own
+    long-beach/          the waterfront at Shoreline Aquatic Park, Long Beach, by night: New Year's night 2020 with its fireworks, and the evening of 12/9/2015: out of doors, a page of its own
     phuoc-loc-tho/       the forecourt of Phước Lộc Thọ, Westminster: the car park on 29/8/2015, the flower market of 30/1/2022, a page of its own
     sushi-sumo-gardena/  one seat at a conveyor sushi counter in Gardena, the evening of 16/4/2022: he looks round, the belt runs (only its inside; a seat: `still`)
   site/                  the list of places (index.html), favicon
@@ -895,6 +896,18 @@ map's (`plan.js`, in metres east and north of the lighthouse), and where he stoo
 13 km so that its edge stands as low as the round earth's) and what is far at its own distance; `build.js` what stands on it. `floor` says where he may walk: the trail, the garden's paths, the terrace,
 the steps. The two days are `phases` with a sky each (`lightOf`); the page and "Tới đó" put him where he stood that day (`start`, `arrive`). In the atlas it is only its inside, like the mall, with its
 point under `far`: a drive there will end in a cut, not in a road. `EVIDENCE.md` has the measures and the guesses.
+
+## long-beach: what it rests on
+
+An ordinary place out of doors, of two nights (`phases`), with one hour. `measured.js` is the U.S. Geological Survey's ground and OpenStreetMap's outlines round the lighthouse, written by `data/measured.py`; `plan.js`
+the ground, the lamps, where he stood and how far things are; `land.js` paints the lamps' light on the ground once (nothing near him is lit by the engine but the benches and the leaves); `build.js` the lighthouse, the
+benches, the liner and the bridge; `fire.js` everything that is a point of light, and the smoke.
+
+- **The fireworks** are the rows of `fireworks.js`: each shell of his three clips by its second, bearing, height, size, colours and kind. One clock (`uT`, a loop of 150.81 s, as long as the clips together) is all that
+  moves: every spark's place is worked out on the card. `live().at(second)` stands at a moment of it.
+- **The water** (`sea.js`) shows a picture of what is over it, drawn each frame by a camera under the water that sees layer 1 only (the liner, the lights, the shells, the smoke, the far land, the sky): 8 calls and
+  28,000 triangles more, and two small passes that draw it out upright. What is new and far must be put on layer 1 (`layers.enable(1)`), or the water will not have it.
+- In the atlas it is only its inside, with its point under `far`, as Point Vicente is. `EVIDENCE.md` says what is measured and what is guessed.
 
 ## phuoc-loc-tho: what it rests on
 
