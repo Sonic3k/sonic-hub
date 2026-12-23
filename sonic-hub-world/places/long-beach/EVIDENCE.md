@@ -43,7 +43,7 @@ IMG_3546-3548 are of the bench again, with a person: not used. IMG_3549-3550 are
   137.9°: behind the liner's stern. The barge itself was not seen: it is drawn as a low dark shape.
 - **How high:** the 88 high shells open at 3.6° to 10.4° over the horizon, half of them over 7.2° (about 150 m). **How wide:** half of them wider than 2.8° from the middle to the edge (about 58 m). 49 low ones, at the
   water, do not climb.
-- **How often:** a high shell every 2.5 s in the first clip (0:01), every 3.1 s in the second (0:03), every 0.7 s in the third (0:19, the end).
+- **How often:** a high shell every 2.5 s in the first clip (0:01), every 3.1 s in the second (0:03), every 0.7 s in the third (0:19; no picture after it shows a shell, so it was probably the end).
 - **The loop is the three clips one after the other: 57.3, 61.1 and 32.5 s, 150.8 in all.** Nothing is invented between them, and what lay between them on that night is not here.
 - Each shell was read by eye from steadied frames, half a second apart in the first clip and closer in the others: its moment within half a second, its place within half a degree. The colours are one of thirteen.
 - **Smoke** drifts to his right at about 0.34° a second, some 7 m/s, as in the first clip. Its shapes are not his pictures'.
