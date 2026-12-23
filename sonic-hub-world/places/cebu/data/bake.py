@@ -48,6 +48,7 @@ def lines(g):
 SITE_WAYS = {952107286, 539906302, 290801490,             # Avida Towers Cebu: the podium, Tower 1, Tower 2
              616350883, 616350884,                         # The Pyramid and its kiosk
              290801489,                                    # eBloc 3 (the FPT office on its ground floor)
+             589129174, 290801488, 1323519298, 1082683046, 1082683047, 156416253, 156416254, 1293810435, 1293810443, 1293810440, 1459704036,   # La Guardia Flats 1, eBloc 2, the Seda hotel, Central Bloc's towers, Skyrise 4 (park/towers.js), the mall (park/mall.js)
              1082682063, 1082682064, 1082682065, 1082682066, 1082682067, 1082682068, 1082682069, 1082682070, 1082682071, 1082682072, 1082682073}   # Sugbo Mercado's tents and stalls
 # buildings as they stood in 2021 (the map is of 2025–2026): (height m, what) — None: not there yet
 Y2021 = {
@@ -394,6 +395,14 @@ for n, t in M.ntags.items():
 say('lines', len(LINES), 'zebras', ZEBRAS)
 
 # ── into tiles ───────────────────────────────────────────────────────────────────────────────────────────────────────
+# the ground the hand-built park lays itself (park/plan.json `ground`: streets, paths, lawns, their own heights): nothing of
+# it is written into the tiles, and the tiles' flat base is opened under it (h). What goes into _baked.pickle for site.py stays whole.
+_plan = json.load(open(os.path.join(HERE, '..', 'park', 'plan.json')))
+OWN = unary_union([Polygon(_plan['ground']).buffer(0), *[Polygon(h) for h in _plan['holes']]]); shapely.prepare(OWN)          # (`holes`: where the ground is open to a floor below it)
+say('left to the park: %.0f m2' % OWN.area)
+CLEAR = unary_union([Polygon(h) for h in _plan.get('clear', [])]); shapely.prepare(CLEAR)          # (`clear`: the tiles' ground, but what stands and is painted on it is the park's own: park/padriga.js)
+def but_own(g): return g.difference(OWN) if OWN.intersects(g) else g
+BUILT = [b for b in BUILT if not OWN.contains(b['poly'].centroid)]          # (the garden's own houses and tents: park/street.js, park/market.js)
 def simple_pieces(g):
     """polygons without holes: a polygon with a hole is cut across it (by a line through a point of the hole)"""
     out, stack, guard = [], list(polys(g)), 0
@@ -459,7 +468,7 @@ def pieces(g):
             if not cells: continue
             shapely.prepare(part)
             for q in shapely.intersection(part, np.array(cells, dtype=object)):
-                for p in simple_pieces(q): yield i, j, p
+                for p in simple_pieces(but_own(q)): yield i, j, p
 def put_area(key_, g, kind, tol=0.08):
     for i, j, p in pieces(g):
         c = ring_pts(p, tol)
@@ -474,7 +483,7 @@ for wid, L, w, h in footways:
     put_area('a', L.buffer(w / 2, cap_style='round', quad_segs=3).difference(ROAD).difference(BUILDINGS).difference(WALK), 2)
 say('service ways → tiles')
 for wid, L, w, sv in services:
-    for q in lines(L.intersection(WORLD).difference(ROAD).difference(BUILDINGS)):
+    for q in lines(but_own(L.intersection(WORLD).difference(ROAD).difference(BUILDINGS))):
         if q.length < 2: continue
         q = q.simplify(0.1)
         for i, j, sq in [(int(math.floor(q.centroid.x / T)), int(math.floor(q.centroid.y / T)), None)]:
@@ -525,12 +534,12 @@ for k, (b, c, cx, cz) in enumerate(recs):
     t['bx'].append([b['shape'], b['pitch'], b['roof'], b['wall'], b['levels'], front.get(k, (0, 0))[1], h32(b['id']) % 65536, flags, 0, 0, 0, 0])
 say('things → tiles')
 for (k, x, z, a, bb) in THINGS:
-    if not (X0 <= x < X1 and Z0 <= z < Z1): continue
+    if not (X0 <= x < X1 and Z0 <= z < Z1) or OWN.contains(Point(x, z)) or CLEAR.contains(Point(x, z)): continue
     i, j = int(math.floor(x / T)), int(math.floor(z / T))
     tile(i, j)['p'].append([k, int(round((x - i * T) * 10)), int(round((z - j * T) * 10)), int(round(a)), int(bb)])
 say('paint → tiles')
 for kind, w, L in LINES:
-    for q in lines(L.intersection(WORLD)):
+    for q in lines(but_own(L.intersection(WORLD)).difference(CLEAR)):
         mnx, mnz, mxx, mxz = q.bounds
         for i in range(int(math.floor(mnx / T)), int(math.floor((mxx - 1e-6) / T)) + 1):
             for j in range(int(math.floor(mnz / T)), int(math.floor((mxz - 1e-6) / T)) + 1):
@@ -539,6 +548,9 @@ for kind, w, L in LINES:
                     s = s.simplify(0.05)
                     tile(i, j)['m'].append([kind, int(round(w * 100))] + [v for (x, z) in s.coords for v in (int(round((x - i * T) * 100)), int(round((z - j * T) * 100)))])
 
+for (i, j), t in tiles.items():
+    sq = box(i * T, j * T, (i + 1) * T, (j + 1) * T)
+    if sq.intersects(OWN): t['h'] = [enc_dm(ring_pts(p, 0), i * T, j * T) for q in polys(sq.difference(OWN)) for p in shapely.constrained_delaunay_triangles(q).geoms if ring_pts(p, 0)]          # (triangles: the page draws each piece as a fan)
 # ── write ────────────────────────────────────────────────────────────────────────────────────────────────────────────
 os.makedirs(os.path.join(OUT, 'tiles'), exist_ok=True)
 for f in os.listdir(os.path.join(OUT, 'tiles')): os.remove(os.path.join(OUT, 'tiles', f))

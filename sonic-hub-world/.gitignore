@@ -14,3 +14,6 @@ places/cebu/data/dem/
 # what the studio's cloth and its light are packed from: written by places/avida-cebu-t2/data/cloth/scenes.py and data/light/bake.py
 places/avida-cebu-t2/data/cloth/build/
 places/avida-cebu-t2/data/light/build/
+
+# the built park as its light is followed (places/cebu/data/light/export.mjs, bake.py)
+places/cebu/data/light/build/

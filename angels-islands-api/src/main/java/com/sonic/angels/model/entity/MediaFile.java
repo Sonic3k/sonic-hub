@@ -155,7 +155,7 @@ public class MediaFile extends BaseEntity {
     private Double longitude;
 
     /** Where latitude / longitude come from. Null = the camera wrote them into the file. {@link #ESTIMATE} = worked out later
-     *  from the picture and what is known of that day; how near and how sure is in the location detail. */
+     *  from the picture and what is known of that day; how near is in the location detail. */
     @Column(name = "location_source", length = 16)
     private String locationSource;
 
