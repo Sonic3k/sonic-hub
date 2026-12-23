@@ -8,7 +8,7 @@
              `follow` (metres): a place bigger than the box moves the box with the walker, in steps of that many metres
      lamps   { name: [x, y, z, reach] }                                    where the fittings are
      outdoor true: what shiny things reflect is the sky of the hour, not a painted room
-     hours   { id: { sky: { top, mid, horizon, ground, sun, glow, stars, clouds?: [cover, colour, shade] }, sun: [colour, strength],
+     hours   { id: { sky: { top, mid, horizon, ground, sun, glow, stars, clouds?: [cover, colour, shade], bands?: 0…1 (the long thin clouds low over the horizon; 1) }, sun: [colour, strength],
                      hemi: [sky, ground, strength], room: [ceiling, wall, floor, window], env, exposure, fog?: [colour, near, far], dir?: the hour's own sun,
                      lamps: { name: [colour, strength] }, lit } }           lit: lamp shades and windows glow */
 import * as THREE from 'three';
@@ -16,7 +16,7 @@ import * as THREE from 'three';
 const SKY_VERT = `varying vec3 vDir; void main(){ vDir = normalize(position); vec4 p = modelViewMatrix * vec4(position, 1.0); gl_Position = projectionMatrix * p; gl_Position.z = gl_Position.w; }`;
 const SKY_FRAG = `
 uniform vec3 uTop, uMid, uHorizon, uGround, uSun, uGlow; uniform vec3 uSunDir; uniform float uStars;
-uniform float uCloud; uniform vec3 uCloudCol, uCloudDark; uniform vec2 uWind; uniform float uOpen;
+uniform float uCloud; uniform vec3 uCloudCol, uCloudDark; uniform vec2 uWind; uniform float uOpen, uBands;
 varying vec3 vDir;
 float hash(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 float vnoise(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
@@ -33,7 +33,7 @@ void main(){
   // a few long clouds near the horizon, lit from below
   float band = smoothstep(0.03, 0.12, t) * smoothstep(0.42, 0.16, t);
   float n = sin(d.x * 9.0 + sin(d.z * 5.0) * 1.7) * sin(t * 46.0 + d.z * 6.0) * 0.5 + 0.5;
-  c = mix(c, c * 0.82 + uGlow * 0.22, band * smoothstep(0.62, 0.9, n) * 0.55);
+  c = mix(c, c * 0.82 + uGlow * 0.22, band * smoothstep(0.62, 0.9, n) * 0.55 * uBands);
   // a deck of cloud overhead (the marine layer of a coastal morning), thinner toward the sun's side
   if (uCloud > 0.0 && t > -0.02) {
     vec2 q = d.xz / (t + 0.14) * 1.35 + uWind;
@@ -52,7 +52,7 @@ export function setupLight(renderer, scene, cfg) {
   const SUN_DIR = new THREE.Vector3(...cfg.sun).normalize();
   /* sky */
   const skyU = { uTop: { value: new THREE.Color() }, uMid: { value: new THREE.Color() }, uHorizon: { value: new THREE.Color() }, uGround: { value: new THREE.Color() }, uSun: { value: new THREE.Color() }, uGlow: { value: new THREE.Color() }, uSunDir: { value: SUN_DIR.clone().negate() }, uStars: { value: 0 },
-    uCloud: { value: 0 }, uCloudCol: { value: new THREE.Color('#ffffff') }, uCloudDark: { value: new THREE.Color('#888888') }, uWind: { value: new THREE.Vector2() }, uOpen: { value: 1 } };
+    uCloud: { value: 0 }, uCloudCol: { value: new THREE.Color('#ffffff') }, uCloudDark: { value: new THREE.Color('#888888') }, uWind: { value: new THREE.Vector2() }, uOpen: { value: 1 }, uBands: { value: 1 } };
   const sky = new THREE.Mesh(new THREE.SphereGeometry(300, 32, 16), new THREE.ShaderMaterial({ uniforms: skyU, vertexShader: SKY_VERT, fragmentShader: SKY_FRAG, side: THREE.BackSide, depthWrite: false, depthTest: true }));
   sky.name = 'sky'; sky.frustumCulled = false; sky.renderOrder = -10; sky.matrixAutoUpdate = false;
   scene.add(sky);
@@ -111,7 +111,7 @@ export function setupLight(renderer, scene, cfg) {
     const m = cfg.hours[id]; if (!m) return;
     state.hour = id; through = 1; skyU.uOpen.value = 1;
     skyU.uTop.value.set(m.sky.top); skyU.uMid.value.set(m.sky.mid); skyU.uHorizon.value.set(m.sky.horizon); skyU.uGround.value.set(m.sky.ground);
-    skyU.uSun.value.set(m.sky.sun).multiplyScalar(6); skyU.uGlow.value.set(m.sky.glow); skyU.uStars.value = m.sky.stars;
+    skyU.uSun.value.set(m.sky.sun).multiplyScalar(6); skyU.uGlow.value.set(m.sky.glow); skyU.uStars.value = m.sky.stars; skyU.uBands.value = m.sky.bands ?? 1;
     const cl = m.sky.clouds; skyU.uCloud.value = cl ? cl[0] : 0; if (cl) { skyU.uCloudCol.value.set(cl[1]); skyU.uCloudDark.value.set(cl[2]); }
     // (gain: how much brighter than its colours say — a place whose light is written down in a scale of its own, engine/glow.js)
     const gain = m.sky.gain ?? 1; if (gain !== 1) { for (const k of ['uTop', 'uMid', 'uHorizon', 'uGround', 'uSun', 'uGlow', 'uCloudCol', 'uCloudDark']) skyU[k].value.multiplyScalar(gain); skyU.uStars.value *= gain; }

@@ -5,6 +5,7 @@ export const THINGS = [
   t('lighthouse', 'lighthouse', [-1, 5], 'IMG_3465, 3466, 3467, 3468, 3470, 3471, 7182, 7184, 7187', 'map', { guess: 'its foot: hidden by the scrub in every picture' }),
   t('flagpole', 'flagpole', [13, -1], 'IMG_3468, 3470, 3471', 'map', { guess: 'no flag is drawn' }),
   t('rail', 'rail', [-92, 296], 'IMG_3465, 3474, 7191', 'map', { guess: 'the distance from post to post: 2.4 m; how it ends to the south' }),
+  t('stakes', 'stakes', [31.6, 129.4], 'IMG_3474: a few pale stakes left of an older fence', 'ray'),
   t('board-1', 'board', [-92.2, 298.4], 'IMG_3465: a slanted board (left blank)', 'ray'),
   t('board-2', 'board', [38.2, 157.6], 'IMG_3472, 3473: the board on the lighthouse (left blank)', 'map', { turn: 60, wide: 2 }),
   t('bin', 'bin', [-84.6, 293.4], 'IMG_3465', 'ray'),

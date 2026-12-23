@@ -129,6 +129,20 @@
       ]
     },
     {
+      "id": "point-vicente", "region": "south-bay", "name": "Point Vicente", "short": "Point Vicente", "address": "Palos Verdes Dr W, Rancho Palos Verdes",
+      "kind": "công viên ven biển", "level": 3, "site": null,
+      "times": [
+        { "from": "2019-12-28", "to": "2019-12-28", "what": "ngắm hải đăng buổi chiều" },
+        { "from": "2021-07-03", "to": "2021-07-03", "what": "ghé lại, đứng ở sân đá" }
+      ],
+      "src": "times: the clock of his pictures IMG_3465-3474 (28/12/2019 15:34-15:42) and IMG_7170-7196 (3/7/2021 17:57-18:43). name: read on the park's own board in IMG_3472. place: solved from the pictures (places/point-vicente/EVIDENCE.md)",
+      "far": { "point": [33.7446, -118.4119], "from": "anza-20606", "note": "outside the baked South Bay, some 20 km south of its origin: a drive there ends in a cut to this scene, not in a road (his words of 25/11). On both days he lived at Anza. `point`: the terrace; it is not `at`, so that no kerb is looked for" },
+      "spots": [],
+      "inside": [
+        { "scene": "point-vicente", "name": "Vách đá", "from": "2019-12-28", "to": "2021-07-03", "door": null, "out": null }
+      ]
+    },
+    {
       "id": "manhattan-village", "region": "south-bay", "name": "Manhattan Village", "short": "Manhattan Village", "address": "3200 N Sepulveda Blvd, Manhattan Beach",
       "kind": "trung tâm mua sắm", "level": 3, "site": null,
       "times": [
