@@ -771,6 +771,10 @@ checked again on each visit). `sonic-hub-web` finds it at `VITE_WORLD_URL`, or b
   is `flat-<set>.glow` with, for each hour, `flat-<set>-<hour>.glow` and `.webp`. To move a thing: change the maker
   (`data/make/`), bake, ship. `solids.js` comes with the shapes. The numbers in these files are packed (`steps` in the head:
   each written as its step from the one before, the bytes of a kind together, then gzip), which halves them.
+- **The eye** opens and balances its white room by room, hour by hour: `eye` and `white` in the head of `flat-<set>-<hour>.glow`;
+  `place.js` eases toward them (`WHITE` in `engine/glow.js`: what all light read there is multiplied by; the estate sets its own).
+- What was set after the light was made, by laying the page beside the film (paints, the blind, the towers in the west, the
+  board over the gallery's end) is in `data/make/refit.py`: `ship.py` and `ship_hn.py` pass every file through it.
 - **It changes with the year**: four sets of what stands about in it (2008, 2009, 2012, 2013: each drawn after the pictures of
   its time); `era.js` says which one a year is shown in (`SET`) and what is laid over it (`OVER`: the machine of 2005). Dots and
   solids follow the set (`plan.js`: `DOTS_OF`, `solids.js`). Only the set in view is fetched, once the slider rests.

@@ -51,6 +51,14 @@ television on a carved cabinet with a tiled floor (Feb 2009), the house with the
    have been set 12 % too small and 4° askew; the row was laid anew (`ME` in `quarter.py`).
 6. The light was followed from surface to surface (sun, sky, lamps) and written down (`engine/glow.js`). The sun is that of
    9 June: at 18:08 at 292.5°, 5.6° up; at 7:45 at 75.5°, 32° up.
+7. **The finished pages were laid beside the film**, from the very places its camera had stood in (`data/make/pairs.py`; 25 frames),
+   and what differed was put right. The tubes lit in the afternoon had a seventh of the light such tubes give: with it the walls
+   are white, as in the film, instead of yellow, and the tube's glow lies on the wall as at 1:50. The page balances its white the
+   way the camera did (seven tenths of the way back to white from the light on a room's walls). The laminate is honey, the varnish
+   redder, the curtains pale gold (`IMG_3068` of 2009 has them in daylight), the cages' bars weathered pale grey, dark against the light.
+   **Cloth lets the light through** (`data/make/after.py`): the brocade is grey green where the wall stands behind it and orange where the
+   evening does (83–86 s, 227–229 s); how much and of which colour was read off the frame against the white chest beside it. The blind outside
+   the big window is a net of dark reeds with the street behind it (88 s). What grain was left on plain walls and ceilings is evened out (`data/rt/even.c`).
 
 **North.** The flat's north is 28° east of the compass's. Four panes of evening sun lie on the living room's east wall at
 2:04 of the first film: they put the sun at 264° of the flat's own circle. The outline on the map says 27.3°. (The first
@@ -133,6 +141,9 @@ the camera, the two bulbs that light the yard and the lane's bend at night (no p
 - **South** (loggia 173–184 s, stair 72–88 s): the villa with the red tile skirt and the roofed terrace, the white house
   beside it with its brown and white parasol, the long house with the green gable, the cream one, the pale blue one. Each was
   placed from both films.
+- **The board over the last bay of the gallery and over 507's cage** (stair 77–80 s): white underneath on dark beams, its edge level,
+  2.30 up and 1.6 out. The sun bears it out: the patch it leaves on the living room's wall at 2:02 of the first film ends 1.61 up, and
+  followed back along the evening's sun that is this very edge.
 - **West** (gallery 1–20 s, hall 63–66 s): the big block of panels, over whose roof the sun goes down; the block with blue
   and white balconies; the grey wall; the house with the blue blind.
 - **East**, across Vạn Bảo: numbers 37 and 39 wear pictures out of the first film (249–276 s); 41, 43, 45, 47 and 49 the
@@ -174,12 +185,18 @@ lane, the lower floors of what closes lane 49, everything beyond z −35 and z 4
   the green canopy, the ochre tower, the tower with the red canopy, the masts: each by its direction and height in both.
 - **South over the roofs** (`IMG_3721`): the low houses, the turning vents and the aerial on number 34, the grey house with the
   glass front and the bare frame on its roof, the towers of Giảng Võ behind.
-- Further out, plain houses to the outline of the map, then the towers of Liễu Giai and Kim Mã by their directions.
+- **The skyline west** (stair film 4.6–7 s, from the gallery's end): the white building with boxes on its roof at 268–273°, the grey office
+  tower at 273–282°, the pale hotel with the green glass strip at 283–291°, the tower with rows of blue windows at 293–301°: each wears
+  its own picture out of the film, at the bearing and height it has there; so do the huts and the steel tank on the roof of the block of panels.
+- Further out, plain houses to the outline of the map, other towers by their directions.
+
+**Guessed:** how much higher the last of these towers goes (the beam over the stair cuts it off in every frame); the lower right of the
+white and blue block, which our own stair hides in the film (painted from the floors above it).
 
 ## How the files are made
 
 `data/make/` holds the scripts, `data/rt/` the light's own program (C, over Embree and Open Image Denoise), `data/sfm/` the
 measuring in the films, `data/geo/` with the map and the street panoramas. They read the films and photographs from a working folder that is not in the repository; they are kept so that a
 later change starts from the same numbers. In short: shapes (`flatall.py` with the year of a set, `block32.py`, `quarter.py`) →
-`bake_flat.py <set>`, `bake_desk.py` and `bake_out.py` → `.glow` and `.webp` files → `ship.py`, `ship_hn.py` into `world/`,
+`bake_flat.py <set>`, `bake_desk.py` and `bake_out.py` → `.glow` and `.webp` files → `ship.py`, `ship_hn.py` (through `refit.py`: what was set after the light was made) into `world/`,
 `solids_js.py` for what stops the walker.

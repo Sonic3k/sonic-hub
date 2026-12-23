@@ -1,11 +1,8 @@
 """python3 ship_hn.py [folders]: puts the estate's sets where the site takes them from, with the pictures they wear and what the walker cannot pass"""
-import json, gzip, struct, glob, os, shutil, sys
+import json, glob, os, shutil, sys, refit
 ONLY = '--solids' in sys.argv; sys.argv = [a for a in sys.argv if a[:2] != '--']; SRC = sys.argv[1:] or ['/home/claude/vb/out/hn', '/home/claude/vb/out/hn2']; place = '/home/claude/sonic-hub/sonic-hub-world/places/ha-noi'; dst = place + '/world'; os.makedirs(dst, exist_ok=True); need = set(); made = set()
-for f in [] if ONLY else sorted({os.path.basename(q): q for d in SRC for q in glob.glob(d + '/*')}.values()):      # (a later folder's file stands for an earlier one's of the same name)
-    b = os.path.basename(f)
-    if b.endswith('.json'): continue
-    shutil.copy(f, dst); made.add(b)
-    if b.endswith('.glow') and '-' not in b: r = gzip.open(f).read(); n = struct.unpack('<I', r[4:8])[0]; h = json.loads(r[8:8 + n]); need |= {m[k] for m in h['mats'] for k in ('map', 'nmap', 'rmap', 'emap') if m.get(k)}
+for n, h in () if ONLY else refit.estate(SRC, dst):      # (a later folder's file stands for an earlier one's of the same name; what was mended after the light was made: refit.py)
+    made |= {f'{n}.glow'} | {f'{n}-{k}.{x}' for k in ('sang', 'chieu', 'toi') for x in ('glow', 'webp')}; need |= {m[k] for m in h['mats'] for k in ('map', 'nmap', 'rmap', 'emap') if m.get(k)}
 for t in sorted(need):
     p = f'/home/claude/vb/make/tex/{t}.webp'; shutil.copy(p, dst) if os.path.exists(p) else print('no picture', t); made.add(t + '.webp')
 for f in [] if ONLY else glob.glob(dst + '/*'):

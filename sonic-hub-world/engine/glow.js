@@ -15,6 +15,10 @@
 import * as THREE from 'three';
 
 export const RANGE = 16;
+/** how the camera balances its white: what all light read here is multiplied by (a place sets it with the hour and the room it is seen from; 1, 1, 1: as it is) */
+export const WHITE = { value: new THREE.Vector3(1, 1, 1) };
+/** no light brighter than this is drawn (only while a room's mirror picture is taken: a patch of sun in it would turn every varnish white) */
+const CAP = { value: 1e6 };
 const PAD = 'GLOW';
 
 /** asked for again, twice, after a moment, when the way there fails (a telephone between two masts) */
@@ -58,7 +62,7 @@ vLm = aLm; vVl = aVl;
 vWp = (modelMatrix * vec4(transformed, 1.0)).xyz;
 `;
 const F_HEAD = `
-uniform sampler2D tGlow; uniform float uGlow, uGlowRef, uMirror; uniform vec3 uEye0, uBox0, uBox1;
+uniform sampler2D tGlow; uniform float uGlow, uGlowRef, uMirror, uCap; uniform vec3 uEye0, uBox0, uBox1, uWhite;
 varying vec2 vLm; varying vec3 vVl; varying vec3 vWp;
 vec3 glowHere() {
   vec3 q = vLm.x > 0.9999 ? vVl : texture2D(tGlow, vLm).rgb; vec2 h = fract(gl_FragCoord.xy * vec2(0.06711056, 0.00583715));
@@ -68,7 +72,7 @@ vec3 glowHere() {
 `;
 const F_BODY = `
 {
-  vec3 gl = glowHere();
+  vec3 gl = min(glowHere() * uWhite, vec3(uCap));
 #ifdef TOON
   { float l = max(max(gl.r, gl.g), max(gl.b, 1e-4)), e = log2(l) * 1.4, f = floor(e), s = (f + smoothstep(0.35, 0.65, e - f)) / 1.4; gl *= mix(1.0, exp2(s) / l, 0.75); }
 #endif
@@ -112,7 +116,7 @@ export function filesOf(id) { return /\/places\//.test(location.pathname) || /\/
 export function glow(base, name, o = {}) {
   const group = new THREE.Group(); group.name = 'glow ' + name; group.visible = false; group.matrixAutoUpdate = false;
   const U = { tGlow: { value: null }, uGlow: { value: 1 }, uTime: { value: 0 } }, zones = new Map(), mats = [], meshes = [], nodes = [], pics = new Map(), lights = new Map(), geos = [];
-  let head = null, hour = o.hour || null, dead = false, shown = null, eyes = null;
+  let head = null, hour = o.hour || null, dead = false, shown = null, eyes = null, whites = null;
   const zoneOf = id => { if (!zones.has(id)) zones.set(id, { uMirror: { value: 1 }, uGlowRef: { value: 0.35 }, uEye0: { value: new THREE.Vector3() }, uBox0: { value: new THREE.Vector3(1, 1, 1) }, uBox1: { value: new THREE.Vector3(0, 0, 0) }, env: null, mats: [] }); return zones.get(id); };
   const pic = (f, opt) => { const k = f + JSON.stringify(opt); if (!pics.has(k)) pics.set(k, picture((o.pictures || base) + f + '.webp', { aniso: o.aniso || 8, ...opt })); return pics.get(k); };
 
@@ -123,7 +127,7 @@ export function glow(base, name, o = {}) {
     m.envMapIntensity = d.shine ?? 1; m.vertexColors = !!d.tint; m.userData.glow = d; if (d.lamp) m.userData.lampGlow = d.lamp;
     if (d.offset) { m.polygonOffset = true; m.polygonOffsetFactor = -d.offset; m.polygonOffsetUnits = -d.offset; }
     m.onBeforeCompile = sh => {
-      Object.assign(sh.uniforms, U, { uMirror: z.uMirror, uGlowRef: z.uGlowRef, uEye0: z.uEye0, uBox0: z.uBox0, uBox1: z.uBox1 }); if (d.sway) sh.uniforms.uSway = { value: new THREE.Vector4(...d.sway) };
+      Object.assign(sh.uniforms, U, { uWhite: WHITE, uCap: CAP, uMirror: z.uMirror, uGlowRef: z.uGlowRef, uEye0: z.uEye0, uBox0: z.uBox0, uBox1: z.uBox1 }); if (d.sway) sh.uniforms.uSway = { value: new THREE.Vector4(...d.sway) };
       const def = d.sway ? '#define GLOW_SWAY\n' : '';
       sh.vertexShader = def + sh.vertexShader.replace('#include <common>', '#include <common>' + V_HEAD).replace('#include <begin_vertex>', '#include <begin_vertex>' + V_BODY);
       sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>' + F_HEAD).replace('#include <lights_fragment_end>', F_BODY)
@@ -170,7 +174,7 @@ export function glow(base, name, o = {}) {
   function setHour(id) {
     hour = id; if (shown === id) return Promise.resolve();
     wait = lightOf(id).then(({ page, v, on }) => {
-      if (dead || hour !== id) return; const h = v.head; U.tGlow.value = page; U.uGlow.value = h.scale / (2 ** RANGE - 1); for (const [n, z] of zones) z.uGlowRef.value = (h.refs && h.refs[n]) || h.ref; shown = id; eyes = h.eye || null;
+      if (dead || hour !== id) return; const h = v.head; U.tGlow.value = page; U.uGlow.value = h.scale / (2 ** RANGE - 1); for (const [n, z] of zones) z.uGlowRef.value = (h.refs && h.refs[n]) || h.ref; shown = id; eyes = h.eye || null; whites = h.white || null;
       for (const m of meshes) { const q = m.userData.q, a = m.geometry.attributes.aVl; a.array.set(on.subarray(q.v0 * 3, (q.v0 + q.nv) * 3)); a.needsUpdate = true; }
       for (const m of mats) { const d = m.userData.glow; if (d.lamp) { const k = (h.lamps || {})[d.lamp] ?? 0; m.emissiveIntensity = k; } }
       if (!o.quiet) group.visible = true; if (o.onHour) o.onHour(id, h);
@@ -179,7 +183,7 @@ export function glow(base, name, o = {}) {
   }
   if (hour) setHour(hour);
   return {
-    group, nodes, get head() { return head; }, get hour() { return shown; }, /** how open a camera is in each room, as the hour's light says */ get eyes() { return eyes; }, meshes, mats, zones, setHour, settled: () => wait, built,
+    group, nodes, get head() { return head; }, get hour() { return shown; }, /** how open a camera is in each room, as the hour's light says */ get eyes() { return eyes; }, /** … and how it balances its white there */ get whites() { return whites; }, meshes, mats, zones, setHour, settled: () => wait, built,
     /** the light of another hour, fetched ahead of its time */
     ahead: id => lightOf(id).catch(() => {}),
     tick(dt) { U.uTime.value += dt; },
@@ -187,7 +191,7 @@ export function glow(base, name, o = {}) {
     mirror(renderer, scene, hide = []) {
       const pm = new THREE.PMREMGenerator(renderer), was = hide.map(x => x.visible), tone = renderer.toneMapping, sh = renderer.shadowMap.autoUpdate; hide.forEach(x => { x.visible = false; }); renderer.toneMapping = THREE.NoToneMapping;
       for (const [id, z] of zones) {
-        if (!(z.uBox1.value.x > z.uBox0.value.x)) continue; const cube = new THREE.WebGLCubeRenderTarget(256, { type: THREE.HalfFloatType, generateMipmaps: false }), cam = new THREE.CubeCamera(0.05, 400, cube); cam.position.copy(z.uEye0.value); const k = z.uMirror.value; z.uMirror.value = 0.6; cam.update(renderer, scene); z.uMirror.value = k;
+        if (!(z.uBox1.value.x > z.uBox0.value.x)) continue; const cube = new THREE.WebGLCubeRenderTarget(256, { type: THREE.HalfFloatType, generateMipmaps: false }), cam = new THREE.CubeCamera(0.05, 400, cube); cam.position.copy(z.uEye0.value); const k = z.uMirror.value; z.uMirror.value = 0.6; CAP.value = 30 * z.uGlowRef.value; cam.update(renderer, scene); CAP.value = 1e6; z.uMirror.value = k;
         const rt = pm.fromCubemap(cube.texture); if (z.env) z.env.dispose(); z.env = rt; for (const m of z.mats) { m.envMap = rt.texture; m.needsUpdate = true; } cube.dispose();
       }
       hide.forEach((x, i) => { x.visible = was[i]; }); renderer.toneMapping = tone; renderer.shadowMap.autoUpdate = sh; pm.dispose();

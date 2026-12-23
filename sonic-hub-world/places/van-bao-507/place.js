@@ -8,7 +8,7 @@
    world of the estate (places/ha-noi): there that world lends what it already holds, and the gate leads back out. */
 import * as THREE from 'three';
 import { chord } from '../../engine/sound.js';
-import { glow, filesOf, film } from '../../engine/glow.js';
+import { glow, filesOf, film, WHITE } from '../../engine/glow.js';
 import meta from './meta.js';
 import * as P from './plan.js';
 import { SOLIDS } from './solids.js';
@@ -139,7 +139,8 @@ export default {
     function open_(dt, cam) {
       const all = now && now.g.eyes, e = all && all[roomAt(cam.position.x, cam.position.z)]; if (!e) return; if (all !== seenBy) { seenBy = all; was.x = 1e9; }      // (another hour, another set: seen as it is at once)
       cam.getWorldDirection(d); const n = Math.hypot(d.x, d.z) || 1, x = d.x / n, z = d.z / n, w = [Math.max(0, -z) ** 2, Math.max(0, x) ** 2, Math.max(0, z) ** 2, Math.max(0, -x) ** 2], k = Math.exp(w.reduce((a, v, i) => a + v * Math.log(e[i]), 0));
-      const jump = Math.hypot(cam.position.x - was.x, cam.position.z - was.z) > 0.6; eye = jump ? k : eye * Math.pow(k / eye, 1 - Math.exp(-dt * 2.2)); was.x = cam.position.x; was.z = cam.position.z; renderer.toneMappingExposure = eye;
+      const jump = Math.hypot(cam.position.x - was.x, cam.position.z - was.z) > 0.6; const w1 = 1 - Math.exp(-dt * 2.2), b = (now.g.whites || {})[roomAt(cam.position.x, cam.position.z)] || [1, 1, 1]; if (jump) WHITE.value.set(...b); else WHITE.value.lerp({ x: b[0], y: b[1], z: b[2] }, w1);
+      eye = jump ? k : eye * Math.pow(k / eye, w1); was.x = cam.position.x; was.z = cam.position.z; renderer.toneMappingExposure = eye;
     }
     return {
       loaded: seen, get set() { return now; }, round: R, extra, get waiting() { return !now; },
@@ -155,7 +156,7 @@ export default {
         if (stale && cam) { stale = false; const dots = scene.children.filter(o => o.isSprite || o.isMesh && o.renderOrder >= 19); now.g.mirror(renderer, scene, dots); }
         if (cam) open_(dt, cam);
       },
-      dispose() { gone = true; if (!ctx.entered) film(renderer, false); for (const s of sets.values()) s.g.dispose(); sets.clear(); R.dispose(); },
+      dispose() { gone = true; WHITE.value.set(1, 1, 1); if (!ctx.entered) film(renderer, false); for (const s of sets.values()) s.g.dispose(); sets.clear(); R.dispose(); },
     };
   },
 };
