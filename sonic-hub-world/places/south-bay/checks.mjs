@@ -358,7 +358,11 @@ if (process.env.PART === 'routes' || ARRIVALS) {
   const { insideOnly } = await import('../../engine/atlas.js');   // (a place that is only its inside for now: no spot and no point, so none can be asked of it; with a point it must have its spot like the rest)
   ok('places · every place of the atlas at level 1 or more has a spot (the atlas\'s or the bake\'s), but one that is only its inside for now', PL.every(p => p.spots.length > 0 || insideOnly(p)) && PL.filter(p => p.spots.length).length >= 6, PL.map(p => `${p.id}: ${p.spots.map(s => s.id).join(', ') || (insideOnly(p) ? 'only its inside' : 'NONE')}`).join(' · '));
   const cars = PL.filter(p => p.spots.some(s => s.car)), pairs = [];
-  for (const f of cars) for (const t of cars) if (f !== t) for (const sp of t.spots.filter(s => s.car)) pairs.push([f.id, t.id, sp.id]);
+  // (B2) a place whose row says `routes: homes` is joined only with the home he lived in at the time (world.py paired): the same rule, asked of the atlas here
+  const day = (d, end) => d.length === 4 ? d + (end ? '-12-31' : '-01-01') : d.length === 7 ? d + (end ? '-31' : '-01') : d, then = (a, b) => a.times.some(p => b.times.some(q => day(p.from) <= day(q.to, 1) && day(q.from) <= day(p.to, 1)));
+  const joined = (a, b) => { if (a.routes !== 'homes' && b.routes !== 'homes') return true; const home = a.routes === 'homes' ? b : a; return ['nhà', 'chỗ ở tạm', 'khách sạn'].includes(home.kind) && home.routes !== 'homes' && then(a, b); };
+  for (const f of cars) for (const t of cars) if (f !== t && joined(f, t)) for (const sp of t.spots.filter(s => s.car)) pairs.push([f.id, t.id, sp.id]);
+  ok('places · a place he went to from home is joined with the home he lived in then, and with no other', RJ.every(r => joined(ATL.places.find(p => p.id === r.fromPlace), ATL.places.find(p => p.id === r.toPlace))), `${PL.filter(p => p.routes === 'homes').length} such places, ${RJ.filter(r => [r.fromPlace, r.toPlace].some(i => ATL.places.find(p => p.id === i).routes === 'homes')).length} routes`);
   const has = ([f, t, sp]) => RJ.some(r => r.fromPlace === f && r.toPlace === t && r.toSpot === sp) || (IX.held || []).some(h => h.fromPlace === f && h.toPlace === t && h.toSpot === sp && h.why && h.why.length);
   const miss = pairs.filter(q => !has(q));
   ok('places · every ordered pair of car spots has a route or is held with why', miss.length === 0, `${pairs.length} pairs, ${RJ.length} routes offered, ${(IX.held || []).length} held${miss.length ? '; MISSING: ' + miss.map(q => q.join('→')).join(', ') : ''}`);

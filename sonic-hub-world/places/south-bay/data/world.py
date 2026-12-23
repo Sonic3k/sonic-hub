@@ -3545,7 +3545,7 @@ def make_routes(places):
         out.append(spec_for(w['from'], w['to'], s, w)); done.add((w['from'], w['to'], s))
     for F in places:                                                               # the quickest streets where he named no way
         for Tp in places:
-            if Tp is F: continue
+            if Tp is F or not paired(F['id'], Tp['id']): continue
             for s in Tp['spots']:
                 if (F['id'], Tp['id'], s) in done: continue
                 st = stages_of(F['leave'].get('stages', [])) + [('any',)] + stages_of(Tp['arrive'][s].get('stages', []))
@@ -3553,6 +3553,18 @@ def make_routes(places):
                 sp['rule'] = 'quickest'; out.append(sp)
     return out
 
+HOME_KINDS = ('nhà', 'chỗ ở tạm', 'khách sạn')
+def lived_then(a, b):
+    """(B2) do the two atlas places share a day (each time's `from` to its `to`; YYYY and YYYY-MM their whole span)?"""
+    lo = lambda d: (d + '-01-01')[:10] if len(d) == 4 else (d + '-01')[:10]; hi = lambda d: (d + '-12-31')[:10] if len(d) == 4 else (d + '-31')[:10]
+    return any(lo(p['from']) <= hi(q['to']) and lo(q['from']) <= hi(p['to']) for p in a['times'] for q in b['times'])
+def paired(f, t):
+    """(B2) a place whose row says `routes: homes` (a shop, a market, a post office he went to from home) is joined only with the home he lived
+    in at the time, so that the list does not grow by the square; checks.mjs reads the same rule"""
+    P = {p['id']: p for p in ATLAS['places']}; a, b = P[f], P[t]
+    if 'homes' not in (a.get('routes'), b.get('routes')): return True
+    home = b if a.get('routes') == 'homes' else a
+    return home.get('kind') in HOME_KINDS and home.get('routes') != 'homes' and lived_then(a, b)
 ROUTES = make_routes(region_places())
 
 # ── a place from one line (atlas level 1: its point `at` [lat, lon], no spot): where the car stands and where he stands ──
@@ -3576,7 +3588,8 @@ def kerb_spot(place, roads, S, tiles):
             d, t = ST.seg_dist(P, r['p'][k], r['p'][k + 1])
             if best is None or d < best[0]: best = (d, ri, k, t)
     if best is None: return None, 'no street%s near its point' % (' named ' + name if name else '')
-    if best[0] > KERB_REACH: return None, 'the map has no%s street within %.0f m of its point (the nearest is %.0f m off): its blocks are not fetched' % (' ' + name if name else '', KERB_REACH, best[0])
+    reach = place.get('reach', KERB_REACH)                                         # (B2: a centre whose point lies in the middle of its car park gives its own)
+    if best[0] > reach: return None, 'the map has no%s street within %.0f m of its point (the nearest is %.0f m off): its blocks are not fetched' % (' ' + name if name else '', reach, best[0])
     _, ri, k, t = best; r = roads[ri]; (ax, az), (bx, bz) = r['p'][k], r['p'][k + 1]; u = unit(bx - ax, bz - az); rt = (-u[1], u[0])
     d0 = r['cl'][k] + t * (r['cl'][k + 1] - r['cl'][k]); sg = 1 if (P[0] - ax) * rt[0] + (P[1] - az) * rt[1] > 0 else -1
     nodes = set(r['nd']); cross = []                                                # where other streets meet it: their kerb from its node
