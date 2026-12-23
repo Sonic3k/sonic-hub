@@ -190,6 +190,10 @@ same code (`avida-cebu-t2`: `phases.js` has where each thing stood in each). On 
 in is remembered; `?at=<day>` opens the one that day is in. Entered from a world, the world's day says which (`engine/world/foot.js`), and the world's clock goes to an hour the phase knows. Give the atlas the same
 stretches as the place's `times`, so that a day of each can be picked there.
 
+**His two rooms by date** (`anza-20606`, `gardena-2112`) keep every thing's own days (`things.js`: `from`, `to`), and use the phases only as buttons: a stretch begins on the day twenty things or more came or
+went (7 at Anza, 5 at Gardena), and is called by its days. `build` is told the stretch, and the room shows the moment in the address when it falls in it (`dayIn` in `place.js`), so the smaller changes inside a
+stretch are there on their own days: 15 and 12 states in all. Behind a door of the world the same goes by the world's day. A new row that moves a big change moves the stretch: the rooms' checks say so.
+
 **A place measured after it was drawn.** `new Builder(shared, survey)` takes a survey — `{ y(y), z(z), rigid }`, two
 rising functions from the drawing's grid to the measured place — and puts everything laid down through it: furniture
 built inside a frame (`push`) moves whole with the frame's origin, walls are mapped point by point (`b.shell = true`),

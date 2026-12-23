@@ -7,8 +7,20 @@ export default {
   sub: 'nhà hai tầng · Torrance · 2019–2022',
   kind: 'Nhà',
   where: '20606 Anza Ave, Torrance, California',
-  /* about September 2019 to 30 March 2022; it opens on 2021, the year of the piano */
+  /* about September 2019 to 31 March 2022, the night the room was emptied */
   years: { from: 2019, to: 2022, start: 2021 },
+  /* the stretches of days between which his room changed much (20 things or more came or went: things.js), a button each. Their names are their days. What changed less inside one is
+     shown on its own day all the same (place.js: dayIn). `start`: the one the page opens on without a moment */
+  start: '2021-12-15',
+  phases: [
+    { id: '2019-09-01', from: '2019-09-01', to: '2021-04-24', tick: '9/19', label: '9/2019–4/2021', name: '9/2019–24/4/2021' },
+    { id: '2021-04-25', from: '2021-04-25', to: '2021-05-22', tick: '4/21', label: '4–5/2021', name: '25/4–22/5/2021' },
+    { id: '2021-05-23', from: '2021-05-23', to: '2021-07-11', tick: '5/21', label: '5–7/2021', name: '23/5–11/7/2021' },
+    { id: '2021-07-12', from: '2021-07-12', to: '2021-12-14', tick: '7/21', label: '7–12/2021', name: '12/7–14/12/2021' },
+    { id: '2021-12-15', from: '2021-12-15', to: '2022-03-12', tick: '12/21', label: '12/2021–3/2022', name: '15/12/2021–12/3/2022' },
+    { id: '2022-03-13', from: '2022-03-13', to: '2022-03-30', tick: '3/22', label: '3/2022', name: '13–30/3/2022' },
+    { id: '2022-03-31', from: '2022-03-31', to: '2022-03-31', tick: '31/3', label: '3/2022', name: '31/3/2022' },
+  ],
   /* Sonic Hub names moments on Vietnam's clock; California's stood 14 hours behind it in summer (15 in winter) */
   tz: -14,
   /* the South Bay world's three hours, same ids and hours (he walks in from that world with its hour) */

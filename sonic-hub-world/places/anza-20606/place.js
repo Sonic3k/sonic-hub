@@ -10,7 +10,8 @@ import * as P from './plan.js';
 import { buildShell, freshMats } from './shell.js';
 import { buildLiving, buildDining, buildUpstairs, buildTet } from './rooms.js';
 import { dateOfYear } from './things.js';
-import { card, notes, sayYear, PIANO_FROM, TET } from './cards.js';
+import { phaseAt } from '../../engine/dates.js';
+import { card, notes, PIANO_FROM, TET } from './cards.js';
 
 const { W, D, H, UP } = P, E = 1.52, U = UP + E;
 
@@ -86,15 +87,14 @@ const tour = [
   { p: [4.95, E, 0.6], h: 0, pitch: 0, t: 1.8, label: 'Cửa ra sân' },
 ];
 
-/* The moment asked for in the address (?at=, Vietnam's clock, as everywhere) read on the flat's own clock, to the minute, when it is of the year
-   shown: his room keeps its things by date (things.js). It counts for the first drawing only; a year picked on the page shows that
-   year's last state. */
+/* The moment asked for in the address (?at=, Vietnam's clock, as everywhere) read on the flat's own clock, to the minute: his room keeps its things by date (things.js) */
 let now = null;
-function asked(y) {
+function asked() {
   const m = typeof location === 'undefined' ? null : /^(\d{4})-(\d\d)-(\d\d)(?:T(\d\d):(\d\d))?/.exec(new URLSearchParams(location.search).get('at') || ''); if (!m) return null;
-  const s = new Date(Date.UTC(+m[1], +m[2] - 1, +m[3], +(m[4] ?? 12), +(m[5] ?? 0)) + (m[4] ? meta.tz * 3600e3 : 0)).toISOString().slice(0, 16);
-  return s.slice(0, 4) === String(y) ? s : null;
+  return new Date(Date.UTC(+m[1], +m[2] - 1, +m[3], +(m[4] ?? 12), +(m[5] ?? 0)) + (m[4] ? meta.tz * 3600e3 : 0)).toISOString().slice(0, 16);
 }
+/** the day his room shows in a stretch of its days (meta.js: phases): the moment asked for when it falls in that stretch, else the stretch's first day (the one the page opens on: the year's last) */
+const dayIn = id => { const a = asked(); return a && phaseAt(meta.phases, a.slice(0, 10)).id === id ? a : id === meta.start ? dateOfYear(+id.slice(0, 4)) : id; };
 
 export default {
   meta,
@@ -105,10 +105,10 @@ export default {
   bounds: { x0: 0.2, x1: W - 0.2, z0: 0.2, z1: D - 0.2 },
   floor: P.floor,
   speed: 1.4, tapRange: 8,
-  light, tour, card: (id, o) => card(id, { ...o, date: now }), notes, sayYear,
+  light, tour, card: (id, o) => card(id, { ...o, ...(now && { year: +now.slice(0, 4), date: now }) }), notes,
 
   /** Builds the flat into the scene (and again after the world disposed it: nothing is kept from one build to the next). */
-  build({ scene, shared, ctx, renderer }) {
+  build({ scene, shared, ctx, renderer, phase }) {
     freshMats();
     const b = new Builder(shared);
     buildShell(b); buildLiving(b, ctx); buildDining(b, ctx);
@@ -127,13 +127,12 @@ export default {
     }
     const setClock = (hh, mm) => { if (hands.length < 2) return; hands[0].rotation.x = -((hh % 12) + mm / 60) / 12 * Math.PI * 2; hands[1].rotation.x = -mm / 60 * Math.PI * 2; };
     const TIME = { sang: [9, 45], chieu: [18, 20], toi: [21, 30] };
-    let year = meta.years.start, chords = 0, first = true;
+    let chords = 0;
+    const show = d => { now = d; up.setDate(d); tet.visible = +d.slice(0, 4) >= TET; };
+    if (phase) show(dayIn(phase));
     return {
-      setYear(y) {
-        year = y;
-        now = (first && asked(y)) || dateOfYear(y); first = false; up.setDate(now);
-        tet.visible = y >= TET;
-      },
+      /** a year's last state (the tools). Behind a door of a world, whose year this is, his room goes by the day in the address, which the world writes a moment after the day has moved on */
+      setYear(y) { if (!phase || !ctx.entered) return show(dateOfYear(y)); show(dayIn(phase)); queueMicrotask(() => show(dayIn(phase))); },
       setHour(hour) { setClock(...(TIME[hour] || TIME.chieu)); up.setHour(hour); if (ctx.water) ctx.water.emissiveIntensity = hour === 'toi' ? 1.2 : 0.35; },
       /** a bright dot was touched: the piano plays (from its year on); what comes back goes to the card as `extra` */
       touch(id) { if (id === 'piano' && up.play()) { chord(); return ++chords; } return undefined; },

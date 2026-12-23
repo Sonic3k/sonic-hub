@@ -941,6 +941,25 @@ for (const [name, vp] of [['upright', { width: 390, height: 743 }], ['on its sid
     ok('at the wheel no walk zone\'s ground is fetched, only the list of them', net.length === 1 && net[0] === 'zones.json' && logs.length === 0, net.join(', ')); await page.context().close(); }
 }
 
+{
+  /* his two rooms behind their doors (C8): the world's day says how each stands, in every state its rows give; the panel has their stretches */
+  for (const id of ['anza-20606', 'gardena-2112']) {
+    const TH = await import(`../${id}/things.js`), M = (await import(`../${id}/meta.js`)).default, { phaseAt } = await import('../../engine/dates.js'), T = TH.THINGS, first = id === 'anza-20606' ? '2019-10-01' : '2022-03-31', states = [first, ...new Set(TH.CHANGES.map(c => c.slice(0, 10)))].filter(d => d <= M.phases[M.phases.length - 1].to);
+    const { page, logs } = await open({ width: 390, height: 844 }, true, { query: '?at=2021-06-10T08:00' }); await page.evaluate(() => { document.getElementById('go').click(); window.__world.pause(true); });
+    const got = await page.evaluate(async ([id, days]) => {
+      const W = window.__world, out = [], names = () => { const a = []; W.walker().scene().traverse(o => { if (o.name && /^(room |piano )/.test(o.name) && o.visible) a.push(o.name.replace(/^(room|piano) /, '')); }); return [...new Set(a)].sort().join(); };
+      await W.goTo(id, { when: days[0] }); await W.enter(id, true); let solids = null;
+      for (const d of days) { W.setWhen(d); for (let k = 0; k < 300 && (!W.inside() || document.getElementById('fade').classList.contains('on')); k++) await new Promise(f => setTimeout(f, 50)); await new Promise(f => setTimeout(f, 350)); for (let k = 0; k < 300 && document.getElementById('fade').classList.contains('on'); k++) await new Promise(f => setTimeout(f, 50)); const I = W.inside(); out.push([d, I && I.id, I && I.phase, I ? names() : null, new URLSearchParams(location.search).get('at'), W.moment()]); }
+      await W.leave(true); await W.goTo(id, { when: days[days.length - 2] }); await W.enter(id, true); out.push([days[days.length - 2], W.inside().id, W.inside().phase, names(), '', '']); await W.leave(true);
+      W.panel(true, 'time'); const rows = [...document.querySelectorAll('#panel .go-time .go-name b')].map(b => b.textContent), what = [...new Set([...document.querySelectorAll('#panel .go-time .go-what')].map(b => b.firstChild.textContent))]; await W.goTo('att', { when: '2015-09-01' }); W.panel(true, 'near'); const near = document.querySelector(`#panel .go-row[data-place="${id}"]`).textContent; W.setWhen('2022-12-30'); const late = W.panelState().rows.find(r => r.id === id); W.panel(false); return { out, rows, what, near, late, solids };
+    }, [id, states]);
+    const hour = o => { const m = o[4] ? new Date(Date.parse(o[4] + 'Z') + M.tz * 3600e3).toISOString().slice(0, 16) : o[0] + 'T09:00'; return m; }, floor = d => (id === 'gardena-2112' && d.startsWith('2022-04-09') && d < '2022-04-09T12' ? '2022-04-09T12' : d), want = d => [...new Set(T.filter(t => TH.there(t, d)).map(t => `${t.from ?? ''}…${t.to ?? ''}`))].sort().join();
+    const bad = got.out.filter(o => o[1] !== id || o[2] !== phaseAt(M.phases, o[0]).id || o[3] !== want(floor(hour(o))));
+    ok(`door · ${id}: the world's day says how his room stands: ${states.length} states, one after another while he is inside and once more by the door`, bad.length === 0 && got.out.slice(0, -1).every((o, i, a) => !i || o[3] !== a[i - 1][3]) && logs.length === 0, bad.map(o => o.slice(0, 3).join(' ')).join(' | ') || states.join(' ') + logs.slice(0, 2).join(' '));
+    ok(`panel · ${id}: "Lúc khác" has a row for each stretch, called by its days, with the words the place had; "Quanh đây" says its whole span in one line; from a later day the nearest stretch is offered`, got.rows.join() === M.phases.map(p => p.name).join() && got.what.length === 1 && /^nhà/.test(got.what[0]) && got.near.includes(id === 'anza-20606' ? '9/2019–3/2022' : '3–12/2022') && !got.near.includes(M.phases[1].name) && got.late.buttons.join() === (id === 'anza-20606' ? 'Sang 3/2022 ở đó' : 'Sang 5/2022 ở đó'), JSON.stringify([got.rows, got.what, got.near, got.late && got.late.buttons]));
+    await page.context().close();
+  }
+}
 if (process.env.PART === 'foot') {     // (PART=foot with ROUTES=none: the telephone's block and this one alone — the doors' times are wall-clock here, and are read again on a quiet machine)
   await browser.close(); const bad = results.filter(r => !r).length;
   console.log((bad ? `${bad} of ${results.length} checks FAILED` : `all ${results.length} checks passed`) + ' (PART=foot)'); process.exit(bad ? 1 : 0);
