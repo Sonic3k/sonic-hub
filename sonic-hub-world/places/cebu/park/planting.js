@@ -6,7 +6,7 @@ import { rng } from '../../../engine/tex.js';
 import { plantMaterial, treeUnit, treeAt, palmHead, palmAt, shrubAt } from '../../../engine/plants.js';
 import { swarm, thing, paint } from './kit.js';
 import { P, mk } from './mat.js';
-import { feathery, broadleaved, spreading, tall, canopy, crown, through, SIZE, open } from './trees.js';
+import { feathery, broadleaved, spreading, tall, canopy, crown, through, SIZE, open, tiered } from './trees.js';
 import { clipped, clippedMat, ball, sphere } from './hedges.js';
 import { height, toE } from './lay.js';
 
@@ -52,6 +52,7 @@ export const paddles = (seed = 1, tint = '#4a7f3a') => once('pad' + seed + tint,
 /** each kind's shape and size as it is drawn (its crown's radius, its height), a few shapes a kind; and what it wears */
 const KIND = {
   fig: { r: SIZE.fig[0], h: SIZE.fig[1], of: [() => spreading(1), () => spreading(2)], mat: canopy }, glossy: { r: SIZE.broad[0], h: SIZE.broad[1], of: [() => broadleaved(3)], mat: canopy }, round: { r: 1, h: 2.05, of: [() => treeAt('round', { h: 2.05, r: 1, tint: '#6b7759', cards: 70, seed: 7 })], mat: leaves },
+  tiered: { r: SIZE.tiered[0], h: SIZE.tiered[1], of: [() => tiered(1), () => tiered(2)], mat: canopy },
   open: { r: SIZE.open[0], h: SIZE.open[1], of: [() => open(1), () => open(2), () => open(3)], mat: canopy },
   tall: { r: SIZE.tall[0], h: SIZE.tall[1], of: [() => tall(1), () => tall(2)], mat: canopy },
   rain: { r: SIZE.rain[0], h: SIZE.rain[1], of: [() => feathery(1), () => feathery(2)], mat: canopy }, broad: { r: SIZE.broad[0], h: SIZE.broad[1], of: [() => broadleaved(1), () => broadleaved(2)], mat: canopy },

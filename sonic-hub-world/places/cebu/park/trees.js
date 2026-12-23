@@ -95,7 +95,9 @@ export const spreading = (seed = 1) => once('spreading' + seed, () => grow({ see
 export const tall = (seed = 1) => once('tall' + seed, () => grow({ seed: seed + 500, h: 18, r: 4.6, first: 1.6, limbs: 5, forks: [5, 1], lean: 0.62, bend: 0.5, trunk: 0.26, leaf: 1, size: 1.15, per: 2, tint: '#9fb3ba', bark: '#6b6155', inner: true, hang: 0.5, fill: 1.25, squash: 0.95, spray: 9, core: 0, reach: [0.14, 0.95] }));
 /** a tree one sees the sky through, as they stand about the market (IMG_5135, 5136): limbs that fork often, leaves in loose bunches along them, ragged at its edge */
 export const open = (seed = 1) => once('open' + seed, () => grow({ seed: seed + 600, h: 12.5, r: 5, first: 2.8, limbs: 6, forks: [4, 1], lean: 0.95, bend: 0.75, trunk: 0.2, leaf: 1, size: 0.66, per: 5, tint: '#8f9b93', bark: '#6d6357', inner: true, hang: 0.55, fill: 1.12, squash: 0.8, spray: 6, core: 0, reach: [0.3, 1.0] }));
-export const SIZE = { open: [5, 12.5], rain: [4.4, 7.6], broad: [7, 10.5], fig: [9, 13], tall: [4.6, 18] };
+/** the small ones of the mall's court (street pictures of 2023–2024): a thin straight trunk, limbs that stand out nearly level in tiers, small leaves in thin layers on them */
+export const tiered = (seed = 1) => once('tiered' + seed, () => grow({ seed: seed + 700, h: 5.4, r: 2.5, first: 1.7, limbs: 6, forks: [3, 2], lean: 1.15, bend: 0.12, trunk: 0.07, leaf: 1, size: 0.5, per: 7, tint: '#a9b79c', bark: '#5f564c', inner: true, reach: [0.12, 0.98] }));
+export const SIZE = { tiered: [2.5, 5.4], open: [5, 12.5], rain: [4.4, 7.6], broad: [7, 10.5], fig: [9, 13], tall: [4.6, 18] };
 
 /** boughs hung where a picture has them: at = points of leaves [x, y, z] (the first is where they leave the tree), on = the one each hangs on */
 export function boughs({ at, on }, o = {}) {
