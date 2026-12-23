@@ -449,12 +449,6 @@ function InfoContent({ media, cameraStr, settingsStr, exif, vid, onChanged }: {
       {(media.latitude || media.displayedAddress) && (
         <InfoSection icon={<MapPin size={15} />} title="Location">
           {media.displayedAddress && <p className="text-white/80 text-sm">{media.displayedAddress}</p>}
-          {media.locationSource === 'ESTIMATE' && (
-            <p className="text-violet-300/80 text-[11px] mt-0.5">
-              Estimated from the picture{media.locationDetail?.accuracyM ? `, within about ${media.locationDetail.accuracyM} m` : ''}{media.locationDetail?.confidence ? ` · ${media.locationDetail.confidence}% sure` : ''}
-            </p>
-          )}
-          {media.locationDetail?.note && <p className="text-white/40 text-xs mt-0.5">{media.locationDetail.note}</p>}
           {media.latitude && media.longitude && (
             <p className="text-white/30 text-[11px] font-mono mt-0.5">
               {media.latitude.toFixed(6)}, {media.longitude.toFixed(6)}
