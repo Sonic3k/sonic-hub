@@ -128,7 +128,7 @@ export function makeTraffic(o = {}) {
     if (!l.J) return true; meets(l.J); const mine = rank(q), v = Math.max(c.v, 3.5);
     for (const m of q.meet) {
       const O = m.way; if (zip && zips(O.from, O)) continue; const other = rank(O), t0 = takes(to + m.a0, c.v, q.v), t1 = takes(to + m.a1 + 2 * c.half + 1, c.v, q.v);
-      for (const h of O.held) { if (h === c || (m.merge && mine > other)) continue; const s = h.way[h.k] === O ? h.s : h.way[h.k] === O.from ? h.s - O.from.len : O.len + h.s; if (s - h.half < m.b1 + 1 && !(m.merge && s > m.b0 && h.v > 2 && s - h.half > 4)) return false; }   // (someone is on it, or bound to be)
+      for (const h of O.held) { if (h === c || (m.merge && mine > other) || (h.stood > 12 && c.stood > 6)) continue;   /* (one that stands there and cannot get away does not keep others from going: what is bodily in the way stops them, bodily()) */ const s = h.way[h.k] === O ? h.s : h.way[h.k] === O.from ? h.s - O.from.len : O.len + h.s; if (s - h.half < m.b1 + 1 && !(m.merge && s > m.b0 && h.v > 2 && s - h.half > 4)) return false; }   // (someone is on it, or bound to be)
       if (O.from.kind === 1 && signalState(O.from.sig, O.from.group, time) === 0) continue;
       for (const { c: h, to: d } of O.near) {
         if (h === c) continue; if (other < mine || (other === mine && !(h.since && (!c.since || h.since < c.since || (h.since === c.since && h.id < c.id))) )) { if (other !== mine || mine !== 3) continue; if (d > to) continue; }
@@ -259,6 +259,7 @@ export function makeTraffic(o = {}) {
         if (ok && to - LINE < c.v * c.v / (2 * 2.6) + c.v * 0.2 + 0.6) { c.go = nx; hold(nx, c); }
         if (!ok) { const g = to - LINE + GAP; { const e = g < GAP && c.v < 0.3 ? -1 : PULL * (1 - (c.v / Math.max(0.5, w.v)) ** 4) + idm(c.v, Math.max(0.1, g), 0); if (e < a) { a = e; c.why = 'line'; } } }
       }
+      { const l = c.way[c.k], D = l.lane && l.kind === 1 && c.go ? l.len - c.s - c.half : -1; if (D > 0.3 && l.hold > 2 && signalState(l.sig, l.group, time) === 0 && c.v * c.v / (2 * Math.max(0.1, D - 0.3)) < 2.6) { const e = c.v < 0.3 && D < LINE + 0.6 ? -1 : PULL + idm(c.v, Math.max(0.1, D - LINE + GAP), 0); if (e < a) { a = e; c.why = 'line'; } } }   // (past a line it kept well back, and red before it is over the painted one: it stops at that)
       if (c.way[c.way.length - 1].lane && !joins(c.way[c.way.length - 1]).length && d < look) { const e = PULL + idm(c.v, Math.max(0.1, d - c.half), 0); if (e < a) { a = e; c.why = 'end'; } }
       if (lead) { const e = PULL * (1 - (c.v / Math.max(0.5, q.v)) ** 4) + idm(c.v, lead[0], lead[1]); if (e < a) { a = e; c.why = 'next'; } }
       if ((c.id + tick) % 4 === 0) c.body = bodily(c); else if (c.body) c.body.g -= (c.v - c.body.u) * dt; if (c.body) { const e = PULL + idm(c.v, Math.max(0.1, c.body.g), c.body.u); if (e < a) { a = e; c.why = 'body'; } }
