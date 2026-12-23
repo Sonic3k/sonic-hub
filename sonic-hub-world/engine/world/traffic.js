@@ -70,7 +70,9 @@ export function makeTraffic(o = {}) {
     if (q.laps && q.lapsAt === stamp) return q.laps; const o = q.far_ ? q.far_.slice() : []; q.lapsAt = stamp;
     if (!q.lane) {
       if (q.J) { meets(q.J); for (const m of q.meet || []) if (m.a1 >= 0 && m.b1 >= 0) o.push({ way: m.way, a0: Math.max(0, m.a0) - 0.5, a1: m.a1 + 0.5, b0: Math.max(0, m.b0) - 0.5, b1: m.b1 + 0.5, same: m.same }); }
-      for (const w of joins(q.from)) if (w !== q) { let e = 0; const most = Math.min(q.len, w.len); for (; e <= most; e += 1) { at(q, e, p0); at(w, e, p1); if ((p0.x - p1.x) ** 2 + (p0.z - p1.z) ** 2 > 6.2) break; } o.push({ way: w, a0: 0, a1: e, b0: 0, b1: e, same: true }); }   // (two ways off one lane, as far as they lie together)
+      for (const w of joins(q.from)) if (w !== q) { let e = 0; const most = Math.min(q.len, w.len); for (; e <= most; e += 1) { at(q, e, p0); at(w, e, p1); if ((p0.x - p1.x) ** 2 + (p0.z - p1.z) ** 2 > 6.2) break; } o.push({ way: w, a0: 0, a1: e, b0: 0, b1: e, same: true });
+        let f0 = null, f1 = 0, g0 = 0, g1 = 0, one = true; for (let s = e + 2; s <= q.len; s += 1) { at(q, s, p0); for (let u = e + 2; u <= w.len; u += 1) { at(w, u, p1); const d2 = (p0.x - p1.x) ** 2 + (p0.z - p1.z) ** 2; if (d2 < NEAR2 && d2 < nearOf(p0.a, p1.a)) { if (f0 === null) { f0 = s; g0 = g1 = u; one = Math.cos(p0.a - p1.a) > 0.8; } f1 = s; g0 = Math.min(g0, u); g1 = Math.max(g1, u); } } }
+        if (f0 !== null) o.push({ way: w, a0: f0 - 0.5, a1: f1 + 0.5, b0: g0 - 0.5, b1: g1 + 0.5, same: one }); }   // (two ways off one lane, as far as they lie together)
     }
     return (q.laps = o);
   }
@@ -140,6 +142,8 @@ export function makeTraffic(o = {}) {
   const idm = (v, g, u) => { const want = GAP + Math.max(0, v * HEADWAY + v * (v - u) / (2 * Math.sqrt(PULL * BRAKE))); return -PULL * (want / Math.max(0.1, g)) ** 2; };
 
   function zips(l, q) { return l.cls > 2 && q.to.cls > 2 && l.kind !== 1 && l.kind !== 2; }
+  /** is there another behind c on its own road, nearer than m? (then c does not wait for one further back than that: the ring would never open) */
+  const tailed = (c, m) => c.way[c.k].cars.some(g => g !== c && g.s < c.s && c.s - g.s < m);
   /** how long a car has been at the line it is at (it may creep there: that is still waiting) */
   const waited = c => (c.came ? time - c.came : 0);
   /** whose turn it is at a crossing: of those who have waited too long at a line that is open to them, with room beyond, the one that has waited longest */
@@ -225,7 +229,8 @@ export function makeTraffic(o = {}) {
   const ghost = {};
   /** two hold each other fast, each with its nose in what the other must cross: h stands and has given way — may c pass it, at a walk, body by body? h stays where it is while c does */
   function past(c, h, s, v) {
-    if (h.v > 0 || v > 1.8 || !gives(h, c) || h.stood < 3) return false; const run = v * v / (2 * STOP); for (let d = 0; d <= run + 0.35; d += 0.15) if (touch(bodyAt(c, s + d, ghost), h, 0.12)) return false; h.hush = c.walk = time + 0.3; return true;
+    if (h.v > 0 || v > 1.8 || !gives(h, c) || h.stood < 3) return false; for (let d = 0; d <= 10; d += 0.2) if (touch(bodyAt(c, s + d, ghost), h, 0.12)) { h.give = null; c.give = [h.id, time + 10]; return false; }   // (the whole way past it, not a part; if it cannot, the other tries)
+    h.hush = c.walk = time + 0.3; return true;
   }
   /** may c be at s going at v? */
   function clear(c, s, v, born) {                                                    // (born: it is not there yet — nor may who comes behind it be too near and too fast to stop for it)
@@ -344,7 +349,7 @@ export function makeTraffic(o = {}) {
         if (w.lane && !lead) for (const j of joins(w)) if (j !== c.way[k + 1]) for (const h of j.cars) if (h !== c && beside(h, j, c.way[k + 1])) { const g = d + w.len + h.s - h.half - c.half; if (!lead || g < lead[0]) lead = [g, h.v]; }   // (one turning off the same lane, its tail still in it)
         if (!w.lane && w.J) { meets(w.J); const zip = zips(w.from, w); for (const m of w.meet || []) if (m.merge || (zip && zips(m.way.from, m.way))) { const mine = d + m.a1; if (mine < 0) continue; for (const h of m.way.held) if (h !== c) { const O = m.way, q = h.way[h.k]; fall(mine, m.b1 - (q === O ? h.s : q === O.from ? h.s - O.from.len : O.len + h.s), h, d + m.a0); } if (zip) for (const { c: h, to } of m.way.near) if (h !== c) fall(mine, to + h.half + (m.way.from.hold || 0) + m.b1, h, d + m.a0); }   // (another coming into the same lane beside it: the one nearer goes first, the other falls in behind)
           function fall(mine, its, h, there) { if (its < -h.half - 2) return;
-             if (c.v < 1.5 && h.v < 1.5 && Math.abs(mine - its) < 14 && Math.abs(c.slow - h.slow) > 10 && !gives(c, h) && !gives(h, c) && !(c.body && c.body.h === h) && !(h.body && h.body.h === c)) { if (c.slow > h.slow) { c.lets.delete(h.id); h.lets.add(c.id); return; } h.lets.delete(c.id); c.lets.add(h.id); }   // (in a queue: one of these, one of those — who has crept there longest)
+             if (c.v < 1.5 && h.v < 1.5 && Math.abs(mine - its) < 14 && Math.abs(c.slow - h.slow) > 10 && !((c.slow > h.slow) === (mine > its) && tailed(mine > its ? h : c, Math.abs(mine - its))) && !gives(c, h) && !gives(h, c) && !(c.body && c.body.h === h) && !(h.body && h.body.h === c)) { if (c.slow > h.slow) { c.lets.delete(h.id); h.lets.add(c.id); return; } h.lets.delete(c.id); c.lets.add(h.id); }   // (in a queue: one of these, one of those — who has crept there longest)
              if (gives(h, c)) { c.lets.delete(h.id); h.lets.add(c.id); return; } if (h.lets.has(c.id) && !gives(c, h)) return; if (c.stood > 2 && h.stood > 2) { const he = gives(c, h) ? true : c.body && c.body.h === h ? true : h.body && h.body.h === c ? false : its < mine || (its === mine && h.id < c.id); if (!he) { c.lets.delete(h.id); h.lets.add(c.id); return; } h.lets.delete(c.id); c.lets.add(h.id); }   // (both stand: the nearer goes, so that no ring of cars waits for itself)
              if (!c.lets.has(h.id)) { if (h.stood < 1 && (c.stood > 4 && its > h.v * h.v / 3.4 + 12 || Math.max(waited(c), c.stood) > 15 && its - (mine - there) > h.v * h.v / 5 + 7)) { h.lets.add(c.id); return; } const p = mine / Math.max(c.v, 3), u = its / Math.max(h.v, 3), first = Math.abs(mine - its) > 9 && (mine > its) === (p > u - 1) ? mine - its : p - u; if (first < 0 || (first === 0 && h.id > c.id)) return; if (Math.abs(mine - its) < 25) c.lets.add(h.id); } const g = mine - its - h.half - c.half; if (g > 2) { const e = Math.max(-BRAKE, idm(c.v, g, h.v) + PULL * (1 - (c.v / Math.max(0.5, q.v)) ** 4)); if (!lead && g < 6 + c.v) { if (e < a) { a = e; c.why = 'merge'; c.whom = h; } } } else { let e = h.v < c.v + 1 ? -2 : -0.6; const r = there - c.half; if (r > 0) e = Math.max(-4, Math.min(e, PULL + idm(c.v, r + GAP, Math.min(h.v, Math.max(0, c.v - 2))))); if (e < a) { a = e; c.why = 'merge'; c.whom = h; } } } }
         d += w.len;
