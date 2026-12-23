@@ -107,7 +107,7 @@ function slabGeo(hl, hw, R) {
 }
 /** rows of slabs along a line: `n` across a path `w` wide, their tops `y` over the walk; some cracked, some a finger lower, earth and grass in the joints */
 export function flags(b, line, w, n, o = {}) {
-  const R = rng(o.seed || 3), gap = o.gap ?? 0.09, sw = w / n, mat = P.slab(), len = o.len || [0.82, 1.25];
+  const R = rng(o.seed || 3), T = o.tone || [1, 0.99, 0.965], gap = o.gap ?? 0.09, sw = w / n, mat = P.slab(), len = o.len || [0.82, 1.25];
   for (let i = 0; i + 1 < line.length; i++) {
     const [ax, az] = line[i], [bx, bz] = line[i + 1], L = Math.hypot(bx - ax, bz - az), dx = (bx - ax) / L, dz = (bz - az) / L, deg = Math.atan2(dz, dx) * 180 / Math.PI; let s = o.from && i === 0 ? o.from : 0; const end = L - (o.to && i === line.length - 2 ? o.to : 0);
     while (s < end - 0.3) {
@@ -117,7 +117,7 @@ export function flags(b, line, w, n, o = {}) {
         for (const [s0, l0] of parts) {
           if (R() < (o.miss || 0)) continue; const c = (k + 0.5) * sw - w / 2, x = ax + dx * (s0 + l0 / 2) - dz * c, z = az + dz * (s0 + l0 / 2) + dx * c; if (o.skip && o.skip(x, z)) continue;
           const y = height(x, z) + (o.y ?? 0.12) + (R() - 0.5) * 0.01, f = 0.86 + R() * 0.26, hw = (sw - gap) / 2, hl = (l0 - gap) / 2; if (hl < 0.05) continue;
-          const g = slabGeo(hl, hw, R); { const uv = g.attributes.uv, ou = R(), ov = R(), q = g.attributes.color; for (let i = 0; i < uv.count; i++) { uv.setXY(i, uv.getX(i) + ou, uv.getY(i) + ov); q.setXYZ(i, q.getX(i) * f, q.getY(i) * f * 0.99, q.getZ(i) * f * 0.965); } } g.rotateY(-(deg + (R() - 0.5) * 1.4) * Math.PI / 180); if (R() < 0.3) g.rotateX((R() - 0.5) * 0.02); g.translate(x, y, z); b.geo(mat, g, { cast: false });
+          const g = slabGeo(hl, hw, R); { const uv = g.attributes.uv, ou = R(), ov = R(), q = g.attributes.color; for (let i = 0; i < uv.count; i++) { uv.setXY(i, uv.getX(i) + ou, uv.getY(i) + ov); q.setXYZ(i, q.getX(i) * f * T[0], q.getY(i) * f * T[1], q.getZ(i) * f * T[2]); } } g.rotateY(-(deg + (R() - 0.5) * 1.4) * Math.PI / 180); if (R() < 0.3) g.rotateX((R() - 0.5) * 0.02); g.translate(x, y, z); b.geo(mat, g, { cast: false });
         }
       }
       s += ln;
@@ -127,7 +127,7 @@ export function flags(b, line, w, n, o = {}) {
 /** a floor of great slabs with grass between them, as it lies about the garden's tables (IMG_5140, 5141): within an outline, laid off a corner `at` along the way `deg`, each lu × lv, `gap` between; skip(x, z): not here. → the joints, [x, z] every 6 cm, for the grass */
 export function field(b, o) {
   const R = rng(o.seed || 9), a = o.deg * Math.PI / 180, U = [Math.cos(a), Math.sin(a)], V = [-U[1], U[0]], mat = P.slab(), out = [], pt = (u, v) => [o.at[0] + U[0] * u + V[0] * v, o.at[1] + U[1] * u + V[1] * v], ok = (x, z) => inRing(o.poly, x, z) && !(o.skip && o.skip(x, z));
-  for (let i = -14; i < 14; i++) for (let j = -14; j < 14; j++) { const [x, z] = pt((i + 0.5) * o.lu, (j + 0.5) * o.lv); if (ok(x, z)) { const f = (0.4 + R() * 0.12), g = slabGeo((o.lu - o.gap) / 2, (o.lv - o.gap) / 2, R), uv = g.attributes.uv, q = g.attributes.color, ou = R(), ov = R(); for (let k = 0; k < uv.count; k++) { uv.setXY(k, uv.getX(k) + ou, uv.getY(k) + ov); q.setXYZ(k, q.getX(k) * f, q.getY(k) * f, q.getZ(k) * f * 0.98); } g.rotateY(-(o.deg + (R() - 0.5) * 1.6) * Math.PI / 180); g.translate(x, height(x, z) + 0.125 + (R() - 0.5) * 0.012, z); b.geo(mat, g, { cast: false }); }
+  for (let i = -14; i < 14; i++) for (let j = -14; j < 14; j++) { const [x, z] = pt((i + 0.5) * o.lu, (j + 0.5) * o.lv); if (ok(x, z)) { const f = (0.4 + R() * 0.12), g = slabGeo((o.lu - o.gap) / 2, (o.lv - o.gap) / 2, R), uv = g.attributes.uv, q = g.attributes.color, ou = R(), ov = R(); for (let k = 0; k < uv.count; k++) { uv.setXY(k, uv.getX(k) + ou, uv.getY(k) + ov); q.setXYZ(k, q.getX(k) * f * 0.8, q.getY(k) * f * 0.87, q.getZ(k) * f); } g.rotateY(-(o.deg + (R() - 0.5) * 1.6) * Math.PI / 180); g.translate(x, height(x, z) + 0.125 + (R() - 0.5) * 0.012, z); b.geo(mat, g, { cast: false }); }
     for (const [L, along] of [[o.lu, 1], [o.lv, 0]]) for (let s = 0; s < L; s += 0.06) { const q = (R() - 0.5) * o.gap * 0.8, [x, z] = along ? pt(i * o.lu + s, j * o.lv + q) : pt(i * o.lu + q, j * o.lv + s); if (ok(x, z)) out.push([x, z]); } }
   return out;
 }

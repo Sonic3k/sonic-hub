@@ -70,6 +70,7 @@ const settle = page => page.evaluate(async () => { const W = window.__world; for
     }
   }
   const t = await page.evaluate(() => window.__world.tiles());
+  { const n = await page.evaluate(() => { let n = 0; window.__world.setHour('toi'); window.__world.scene().traverse(o => { if (o.isSpotLight && o.intensity > 0) n++; }); return n; }); ok('in the evening no headlamps burn: there is no car of his here', n === 0, `${n} burning`); }
   ok('a frame on foot stays under the ceiling at every spot and hour', worst.calls <= CEIL.calls && worst.tris <= CEIL.tris, `at most ${worst.calls} draw calls (${worst.at}) and ${Math.round(worst.tris / 1000)}k triangles; ${t.held} squares held, ${t.mb} MB, a square built in ${t.msAvg} ms`);
 
   /* the door: up to the studio with the hour, and back down where the door lets out */

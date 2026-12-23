@@ -347,7 +347,8 @@ async function start(world) {
     const id = hourId.v; light.setHour(id); const lit = light.lit(id);
     for (const m of lampMats) m.emissiveIntensity = lit ? m.userData.lamp.k : m.userData.lamp.day;
     for (const s of sites) if (s.live.setHour) s.live.setHour(id);
-    tiles.setNight(lit); beams.intensity = lit ? 260 : 0; cabin.setEnv(scene.environment, scene.environmentIntensity);
+    tiles.setNight(lit); beams.intensity = lit && routes.size ? 260 : 0;          // (a world without a route has no car of his, and no headlamps)
+    cabin.setEnv(scene.environment, scene.environmentIntensity);
     renderer.shadowMap.needsUpdate = true;
   }
 

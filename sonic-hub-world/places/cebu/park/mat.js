@@ -194,7 +194,7 @@ export const P = {
   panelTan: () => mk('panelTan', () => std({ map: panelsTex('#8f7a62', '#4b4036', 4, 6, 0.14, 8), roughness: 0.6 })),
   panelCream: () => mk('panelCream', () => std({ map: panelsTex('#c9bfa9', '#7a7263', 3, 5, 0.06, 9), roughness: 0.7 })),
   conc: tinted('conc', '#b4b0a4', () => std({ ...bumped(concTex('#b4b0a4', 21, 5), 1.1), vertexColors: true, roughness: 0.94 })),
-  slab: () => mk('slab', () => std({ ...bumped(concTex('#9b9991', 6, 5), 1.4), vertexColors: true, roughness: 0.95 })),
+  slab: () => mk('slab', () => std({ ...bumped(concTex('#bdb3a0', 6, 5), 1.4), vertexColors: true, roughness: 0.95 })),
   plaster: (c, seed, worn = 1) => (worn > 0.9 ? wornPlaster : plainPlaster)(c),
   /** the shade a thing stands in: black, thinning out to nothing at its edge */
   shade: () => mk('shade', () => { const t = canvasTex(64, 64, (g, w, h) => { const d = g.createImageData(w, h); for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const f = v => { const q = Math.abs(v / 31.5 - 1); return q < 0.45 ? 1 : q >= 1 ? 0 : Math.pow(0.5 + 0.5 * Math.cos((q - 0.45) / 0.55 * Math.PI), 1.3); }, i = (y * w + x) * 4; d.data[i] = d.data[i + 1] = d.data[i + 2] = 255; d.data[i + 3] = 255 * f(x) * f(y); } g.putImageData(d, 0, 0); }, { repeat: false }), m = new THREE.MeshBasicMaterial({ map: t, transparent: true, depthWrite: false, vertexColors: true, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -8 }); m.userData.noCast = true; return m; }),
