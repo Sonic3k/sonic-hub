@@ -8,7 +8,7 @@ import { underPark } from './light.js';
 
 const cache = new Map(), once = (k, f) => { let v = cache.get(k); if (!v) cache.set(k, v = f()); return v; };
 /** a material of the park, made once by its name */
-export const mk = (name, f) => once('m ' + name, () => { const m = f(); m.name = name; return m.isShaderMaterial || m.isMeshBasicMaterial ? m : underPark(m); });
+export const mk = (name, f) => once('m ' + name, () => { const m = f(); m.name = name; if (m.transparent && m.side === THREE.DoubleSide) m.forceSinglePass = true; return m.isShaderMaterial || m.isMeshBasicMaterial ? m : underPark(m); });
 const std = o => new THREE.MeshStandardMaterial({ roughness: 0.9, ...o });
 
 /* ── drawing ── */

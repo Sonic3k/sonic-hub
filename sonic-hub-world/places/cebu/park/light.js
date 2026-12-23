@@ -38,7 +38,7 @@ const BODY = `#include <lights_fragment_maps>
       vec4 pks = texture(uPkSky, pkt); float pkv = clamp((pks.r + dot(pks.gba * 2.0 - 1.0, pkn)) / (0.675 + 0.325 * pkn.y), 0.0, 1.25);
       vec2 pke = smoothstep(vec2(0.0), vec2(5.0), min(pkq.xz, pkm.xz - pkq.xz)); pkv = mix(1.0, pkv, pke.x * pke.y * smoothstep(pkm.y, pkm.y - 2.5, pkq.y));
       vec4 pk4 = texture(uPkLamp, pkt); vec3 pkl = pk4.rgb * pk4.rgb * 6.0 * (uPkNight + uPkDay * pk4.a), pkw = texture(uPkWay, pkt).rgb * 2.0 - 1.0; float pkd = min(1.0, length(pkw));
-      irradiance = irradiance * pkv + pkl * max(0.0, 1.0 + 2.0 * dot(pkw, pkn)) * PI;
+      irradiance = irradiance * pkv + pkl * max(0.42 * smoothstep(-0.3, -0.9, pkn.y), 1.0 + 2.0 * dot(pkw, pkn)) * PI;          // (a ceiling: the grid's point it asks lies under the lamps that hang from it, and would call them behind it)
       iblIrradiance *= pkv;
       #if defined( RE_IndirectSpecular )
         /* what shines gives the lamps back: a glint towards the side most of their light comes from, a glow from all round */
@@ -84,4 +84,4 @@ export function setLight(raw) {
   H.boxes.forEach((b, k) => { U.uPkAt.value[k].set(...b.at, b.cell); U.uPkN.value[k].set(...b.n, off[k]); }); U.uPkDim.value.set(nx, ny, nz); U.uPkOn.value = H.boxes.length;
 }
 /** hour by hour: the evening's lamps burn; by day only those a shop leaves on, a small share; at half past five the sun, 5° up behind I. Villa's towers, reaches only what is high (in none of his pictures of that hour does it lie on the ground) */
-export function lampsAt(id) { if (id === 'chieu') U.uPkSun.value.set(24, 52); else U.uPkSun.value.set(-2, -1); U.uPkNight.value = id === 'toi' ? 1 : 0; U.uPkDay.value = id === 'toi' ? 0 : id === 'chieu' ? 1 : 0.6; }
+export function lampsAt(id, deep = false) { if (id === 'chieu') U.uPkSun.value.set(24, 52); else U.uPkSun.value.set(-2, -1); U.uPkNight.value = id === 'toi' ? 1 : 0; U.uPkDay.value = id === 'toi' ? 0 : id === 'chieu' || deep ? 1 : 0.6; }

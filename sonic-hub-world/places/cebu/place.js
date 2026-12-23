@@ -59,6 +59,7 @@ const light = {
 export default {
   meta,
   far: 1500,
+  flat: 220,          // (he walks here, he never sees the city from above but from his own window: a square's roads and kerbs from no further than this)
   light,
   data: '../world/cebu/',
   sites: [

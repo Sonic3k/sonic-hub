@@ -63,12 +63,12 @@ export function arcade(b, env) {
     b.slab(tile, [...EDGE, [72.4, FRONT + 0.05], [-1, FRONT + 0.05]], -0.2, Y0, { uv: [2.4, 2.4], cast: false }); b.floor(-1, -1.3, 34, FRONT + 0.05, Y0); b.floor(33.9, -5.3, 36.5, FRONT, Y0); b.floor(36, -2.6, 41, FRONT + 0.05, Y0); b.floor(40.5, -0.7, 72.4, FRONT + 0.05, Y0); b.floor(50.4, -3.6, 72.4, 0, Y0); b.open(-1, -3.6, 72.4, FRONT + 0.4);
     for (const [a, c] of [[0, 31.5], [46.3, 72.24]]) b.quad(P.ceil(), '-y', (a + c) / 2, LIP, FRONT / 2, c - a, FRONT, { uv: [3.6, 3.6] }); b.box(band, 22.1, LIP, -0.03, 59.8, FOOT, 0.35, { uv: [2.6, 2.6] }); b.box(band, 0, LIP, BACK - 0.14, 22.1, FOOT, BACK + 0.3, { uv: [2.6, 2.6] }); b.box(dk, 59.8, LIP, -0.03, 72.24, FOOT, 0.35, { uv: [2.4, 2.4] }); 
     for (const x of COLS) { b.rounded(dk, x - 1.12, Y0, 1.4, x, LIP, 2.8, 0.012, 1, { uv: [1.12, 2.6], solid: true }); b.box(paint('#0f1012', 'satin'), x - 1.13, Y0, 1.39, x + 0.01, Y0 + 0.1, 2.81); }
-    for (const x of spread(3, 70, 2.9)) for (const z of [3.7, 5.5]) { if (x > 31 && x < 46.8) continue; b.cyl(paint('#c3c5c6', 'metal'), x, LIP - 0.014, z, 0.095, 0.016, { seg: 14, open: true }); b.cyl(off, x, LIP - 0.009, z, 0.075, 0.006, { seg: 12 }); if (z < 5) b.lamp(x, LIP - 0.05, z, '#ffeccb', 1.6, 1, 0); }
+    for (const x of spread(3, 70, 2.9)) for (const z of [3.7, 5.5]) { if (x > 31 && x < 46.8) continue; b.cyl(paint('#c3c5c6', 'metal'), x, LIP - 0.014, z, 0.095, 0.016, { seg: 14, open: true }); b.cyl(off, x, LIP - 0.009, z, 0.075, 0.006, { seg: 12 }); if (z < 5) b.lamp(x, LIP - 0.05, z, '#ffeccb', 2.4, 1, 0); }
     /* the end by La Guardia: a dark planter of ferns, the brick wall of the plot behind it */
     b.box(paint('#23262a', 'satin'), 0.15, Y0, 2.9, 1.15, 0.95, FRONT, { solid: true }); b.box(P.earth(), 0.22, 0.9, 2.97, 1.08, 0.91, FRONT - 0.07, { uv: [2, 2] }); b.box(P.brick(), -5.4, 0, -20, -5.1, 3.1, 30, { uv: [1, 0.96] }); b.box(paint('#8e8a80'), -5.5, 3.1, -20, -5, 3.2, 30); b.solid(-5.5, 0, -20, -5, 3, 30);
     env.plants.fern(b, 0.65, 0.88, [3.2, 3.8, 4.4, 5, 5.6, 6.1], 0.62);
     /* the low white wall at the canopy's end, the black box lamps by the kerb */
-    b.box(P.plaster('#dfe0e0', 8, 1), 33.95, Y0 - 0.1, -5.2, 34.15, 1.22, -1.0, { uv: [2.4, 2.4], solid: true }); for (const [x, z] of [[36.6, -3.6], [47.2, 0.5], [50.4, -1.5], [40.2, -1.4]]) { for (const q of T.boxLamp(env.lamp('#fff2d8', 1.9, 0.95, 0.3))) b.put(q.mat, q.geo, x, Y0, z, 8); b.post(x, z, 0.14, Y0, 0.8); b.lamp(x, Y0 + 0.35, z, '#ffecc8', 0.7, 0); }
+    b.box(P.plaster('#dfe0e0', 8, 1), 33.95, Y0 - 0.1, -5.2, 34.15, 1.22, -1.0, { uv: [2.4, 2.4], solid: true }); for (const [x, z] of [[36.6, -3.6], [47.2, 0.5], [50.4, -1.5], [40.2, -1.4]]) { for (const q of T.boxLamp(env.lamp('#fff2d8', 1.9, 0.95, 0.3))) b.put(q.mat, q.geo, x, Y0, z, 8); b.post(x, z, 0.14, Y0, 0.8); b.lamp(x, Y0 + 0.35, z, '#ffecc8', 1.7, 0); }
     canopy(b, env);
   });
 }
@@ -79,7 +79,7 @@ function canopy(b, env) {
   const ring = [[x0, z0], [x1, z0], [x1, 0], [x0, 0]], hole = [[x0 + w, z0 + w], [x1 - w, z0 + w], [x1 - w, -0.35], [x0 + w, -0.35]]; b.slab(fa, ring, y0, y1, { holes: [hole], uv: [1.7, 1.7], bottom: true }); b.quad(fa, '-y', (x0 + x1) / 2, y0, zi / 2, x1 - x0, zi, { uv: [1.7, 1.7] }); b.quad(P.ceil(), '-z', (x0 + x1) / 2, (LIP + y0) / 2 + 0.02, zi - 0.004, x1 - x0, y0 - LIP + 0.06, { uv: [3.6, 3.6] }); for (const [x, z, a, c] of [[(x0 + x1) / 2, z0 + w * 0.5, x1 - x0, 0], [(x0 + x1) / 2, z0 + w, x1 - x0 - 2 * w, 0]]) b.box(paint('#08090a'), x - a / 2, y0 - 0.004, z - 0.012, x + a / 2, y0 + 0.002, z + 0.012, { cast: false });
   for (const x of spread(x0 + w + 1.4, x1 - w - 1.4, 1.75)) { b.box(beam, x - 0.13, y0 + 0.1, z0 + w, x + 0.13, y1 - 0.1, -0.35); b.quad(beamU, '-y', x, y0 + 0.097, (z0 + w - 0.35) / 2, 0.26, 2.4); }
   for (const x of [48.4, 41.2, 34]) { const X = Math.min(x1 - 0.6, x - 2.6); b.bar(paint('#a4aab0', 'metal'), x, FOOT + 0.35, -0.02, X, y1 + 0.03, -3.6, 0.11, { round: true }); b.cyl(paint('#a4aab0', 'metal'), x, FOOT + 0.22, -0.03, 0.13, 0.26, { seg: 10 }); }
-  for (const x of spread(x0 + 2.4, x1 - 2.4, 3.3)) { b.cyl(env.lamp('#fff3da', 2.4, 0.95, 0.9), x, y0 - 0.006, z0 + w * 0.5, 0.1, 0.01, { seg: 14 }); b.lamp(x, y0 - 0.05, z0 + w * 0.5, '#fff0d6', 2.4, 1); }
+  for (const x of spread(x0 + 2.4, x1 - 2.4, 3.3)) { b.cyl(env.lamp('#fff3da', 2.4, 0.95, 0.9), x, y0 - 0.006, z0 + w * 0.5, 0.1, 0.01, { seg: 14 }); b.lamp(x, y0 - 0.05, z0 + w * 0.5, '#fff0d6', 7, 1, 0.3); }
 }
 
 /* ── a shop's glass front ── */

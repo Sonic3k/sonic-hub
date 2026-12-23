@@ -34,6 +34,7 @@ import * as ST from './park/street.js';
 import * as ML from './park/mall.js';
 import * as MT from './park/metro.js';
 import { padriga } from './park/padriga.js';
+import { crowd, gaze, NEAR } from './park/crowd.js';
 import { cars, plainCars } from './park/vehicles.js';
 
 /** where he may walk round the site: outlines with holes (engine/nav.js inPiece) — the map's, and the shops' floors as they
@@ -151,6 +152,10 @@ function halos(list) {
 /* ── the site ─────────────────────────────────────────────────────────────────────────────────────────────────────── */
 /** the park's lamps come in six kinds, so that what shines alike is drawn in one go: a sign's lit ground, the orange holes, cool tubes, lanterns that burn only in the evening, warm ones that burn a little by day, warm ones that burn all day */
 const glows = ctx => (c, k, b, day) => { const q = new THREE.Color(c); return k < 1.3 && day < 0.9 ? ctx.lampMat('#eef0ea', 0.95, 0.86, 0.3) : q.g < 0.45 ? ctx.lampMat('#f2a24c', 2.3, 0.92, 0.55) : q.b >= q.r * 0.86 ? ctx.lampMat('#eef4ff', 1.6, 0.92, 1.2) : day < 0.4 ? ctx.lampMat('#ffe0a8', 2.8, 0.95, 0.22) : day < 1.2 ? ctx.lampMat('#ffdca4', 2, 0.92, 1) : ctx.lampMat('#ffd08a', 3, 0.98, 2); };
+const WHOLE = /[?&]nolight/.test(typeof location === 'undefined' ? '' : location.search);          // (while the light is being followed everything is there: data/light/export.mjs)
+const LOD = { market: [50, 11], pyramid: [100, 7], houses: [75, 7], bar: [54, 11], 'pyramid garden': [60, 6], 'pyramid front': [70, 6], street: [120, 7], 'avida front': [75, 9], 'avida shops': [42, 5], furniture: [90, 4], court: [75, 12], padriga: [80, 9], arcade: [55, 6], signs: [60, 4], lobby: [45, 5], 'skyline west': [150, 11], 'skyline east': [170, 11], 'skyline avida': [170, 9] };
+/** how much surface a mesh has, all its copies together */
+const surface = o => { const lit = o.material.emissive && !o.material.userData.plants && o.material.emissive.getHex() ? 25 : 1; const p = o.geometry.attributes.position, x = o.geometry.index, n = x ? x.count : p.count, a = [0, 0, 0], b = [0, 0, 0], c = [0, 0, 0], at = (i, v) => { const k = x ? x.getX(i) : i; v[0] = p.getX(k); v[1] = p.getY(k); v[2] = p.getZ(k); }; let s = 0; for (let i = 0; i + 2 < n; i += 3) { at(i, a); at(i + 1, b); at(i + 2, c); const ux = b[0] - a[0], uy = b[1] - a[1], uz = b[2] - a[2], vx = c[0] - a[0], vy = c[1] - a[1], vz = c[2] - a[2]; s += Math.hypot(uy * vz - uz * vy, uz * vx - ux * vz, ux * vy - uy * vx) / 2; } return s * lit * (o.isInstancedMesh ? o.count : 1); };          // (what shines counts for more: small bulbs are seen from far)
 /** builds the site into `scene` (SUN: the world's sunlight at each hour, which lights the hills); returns { setHour(id), animate(dt, clock, eye), card(id), dispose() } */
 export function buildItPark({ scene, shared, ctx, renderer }, SUN = null) {
   /* the city's own trees: their leaves as dull as the park's (which are copies with a program of their own: trees.js `through`), their bark as it is */
@@ -164,14 +169,15 @@ export function buildItPark({ scene, shared, ctx, renderer }, SUN = null) {
   /** o: only (the one hour it is there), unless (x, z, y) → true where something always stands before it */
   function part(name, at, reach, fn, far = false, only = null, unless = null) {
     const outer = new THREE.Group(), inner = new THREE.Group(), b = new Park(WS); env.sheet = sheets[name === 'market' ? 'market' : /^(pyramid|avida|street|houses|bar)/.test(name) ? 'garden' : name === 'court' ? 'mall' : name === 'mall hall' ? 'hall' : name === 'supermarket' ? 'metro' : 'work']; b.casts = /^(fpt|store|tea|lobby|eb2|mall|supermarket|avida shops)/.test(name) ? false : /^(skyline|pyramid|arcade|signs|furniture|avida|market|houses|bar|street)/.test(name) ? true : null; b.dayShare = /^(street|houses|bar)/.test(name) ? 0.18 : name === 'market' ? 0.3 : 1; outer.name = 'itpark ' + (far ? 'towers ' : 'fine ') + name; outer.add(inner); scene.add(outer);
-    fn(b, env, inner, WS); for (const m of b.build(inner)) m.name = name; { const l = [...b.marks, ...(inner.userData.marks || [])]; if (l.length) inner.add(shades(l)); } lampList.push(...b.lampList); inner.traverse(o => { if (o.isInstancedMesh) o.updateMatrix(); }); chunks.push({ name, inner, at, reach, only, unless });
+    fn(b, env, inner, WS); for (const m of b.build(inner)) m.name = name; { const l = [...b.marks, ...(inner.userData.marks || [])]; if (l.length) inner.add(shades(l)); } lampList.push(...b.lampList); inner.traverse(o => { if (o.isInstancedMesh) o.updateMatrix(); }); /* of a part with many small things only the sheets with the most surface are drawn from far off: [from how many metres, how many of them] */
+    const lod = LOD[name]; let fine = null; if (lod) { const l = []; inner.traverse(o => { if (o.isMesh) l.push([surface(o), o]); }); fine = l.sort((p, q) => q[0] - p[0]).slice(lod[1]).map(p => p[1]); } chunks.push({ name, inner, at, reach, only, unless, fine, fineAt: lod && lod[0], fineOn: true, cut: !WHOLE && /^(trees|undergrowth|padriga|court|pyramid garden|furniture)$/.test(name) ? crowd(inner) : null });
   }
   /* (from between the market's tents the boards along the street hide what lies beyond it) */
   const within = (x, z, y) => { const [s, d] = SM.frame(x, z); return y < 3.2 && s > -4.4 && s < 26 && d > 2.9 && d < 41; }, below = y => y < -1.5, inMall = (x, z, y) => { const [u, v] = ML.toM(x, z); return below(y) || (y < 4.3 && u > -0.5 && u < 54 && v > 1 && v < 46); }, atMall = (x, z, y) => { const [u, v] = ML.toM(x, z); return below(y) || (y < 4.3 && u > -14 && u < 46 && v > -32 && v < 40); }, upMall = (x, z, y) => !inMall(x, z, y), fenced = (x, z, y) => { const [s, d] = SM.frame(x, z); return y < 3.2 && ((s > -4.4 && s < 26 && d > 2.9 && d <= 41) || (s > 1 && s < 32 && d > 41 && d < 75)); };
-  part('skyline', [-85, -10], 1e9, (b, e, g) => { EB.tower(b, e); TW.flats(b, e, g); TW.ebloc2(b, e); TW.seda(b, e); TW.central(b, e); TW.skyrise4(b, e); TW.hmTower(b, e); AV.podium(b, e); AV.towers(b, e, g, S); ML.shell(b, e); }, true); part('trees', [0, -80], 420, GA.grove, false, null, inMall); part('ground', [-20, -80], 700, GA.ground);
+  part('skyline west', [-85, -10], 1e9, (b, e, g) => { EB.tower(b, e); TW.flats(b, e, g); TW.ebloc2(b, e); TW.hmTower(b, e); }, true); part('skyline avida', [66, -190], 1e9, (b, e, g) => { AV.podium(b, e); AV.towers(b, e, g, S); }, true); part('skyline east', [190, 40], 1e9, (b, e) => { TW.seda(b, e); TW.central(b, e); TW.skyrise4(b, e); ML.shell(b, e); }, true); part('trees', [0, -80], 420, GA.grove, false, null, inMall); part('ground', [-20, -80], 700, GA.ground);
   part('arcade', [-83, -17], 150, EB.arcade); part('fpt', [-98, -24], 62, EB.fpt); part('store', [-87, -14], 55, EB.store); part('tea', [-72, -7], 55, EB.teaShop); part('lobby', [-70, -5], 90, EB.lobby); part('signs', [-84, -34], 130, GA.signs);
   part('pyramid', [-46, -52], 420, PY.pyramid, false, null, atMall); part('pyramid front', [-41, -63], 110, PY.front, false, null, within); part('pyramid garden', [-27, -47], 100, PY.garden);
-  part('paths', [-15, -80], 150, GA.paths); part('furniture', [-20, -50], 260, GA.furniture); part('undergrowth', [-25, -65], 40, GA.undergrowth);
+  part('paths', [-15, -80], 95, GA.paths); part('furniture', [-20, -50], 260, GA.furniture); part('undergrowth', [-25, -65], 40, GA.undergrowth);
   for (const [id, u, v] of [['fpt', 9.8, 5.75], ['seven', 31.2, 5.75], ['dakasi', 45.1, 5.75]]) { const [x, z] = ofE(u, v); ctx.hot.push({ id, pos: [x, STREET + 1.55, z], r: 0.4 }); }
   ctx.hot.push({ id: 'pyramid', pos: [-40.9, 1.5, -63.3], r: 0.4 }, { id: 'dog', pos: [-16.9, 1.42, -51.9], r: 0.3 });
   part('avida front', [66, -166], 105, AV.front, false, null, fenced); part('avida bags', [70, -176], 40, AV.bags, false, 'sang'); part('avida shops', [94, -161], 70, AV.shopfronts, false, null, fenced); part('street', [50, -152], 190, ST.street); part('market', [12, -130], 95, SM.market); part('houses', [48, -48], 140, ST.houses); part('bar', [72, -106], 95, ST.bar, false, null, within);
@@ -216,13 +222,13 @@ export function buildItPark({ scene, shared, ctx, renderer }, SUN = null) {
 
   /* the door's bright dot is the world's (foot.js, from the atlas); the hills */
   const hills = hillsMesh(); scene.add(hills); const glow = halos(lampList); scene.add(glow);
-  const eye = new THREE.Vector3();
-  let hour = ctx.hour;
+  const eye = new THREE.Vector3(), looks = gaze(); let planes = null;
+  let hour = ctx.hour, deep = false;                         // (deep: down in the supermarket, where no hour of the day comes in)
   /* only the morning's sun throws shadows here: at half past five it reaches no ground, in the evening there is none */
   const casters = []; for (const c of chunks) c.inner.traverse(o => { if (o.isMesh && o.castShadow) casters.push(o); });
   function setHour(id) {
     hour = id; const lit = id === 'toi'; for (const m of casters) m.castShadow = id === 'sang'; if (renderer) renderer.shadowMap.needsUpdate = true;
-    for (const q of Object.values(sheets)) q.litMat.emissiveIntensity = lit ? 1.1 : 0.55; for (const { m, k } of night.values()) m.emissiveIntensity = lit ? k : 0; lampsAt(id); glow.visible = lit;
+    for (const q of Object.values(sheets)) q.litMat.emissiveIntensity = lit ? 1.1 : 0.55; for (const { m, k } of night.values()) m.emissiveIntensity = lit ? k : 0; lampsAt(id, deep); glow.visible = lit;
     hills.userData.paint(id, (SUN && SUN[id]) || [0.4, -0.6, 0.4]);
   }
   setHour(hour); if (!/[?&]nolight/.test(location.search)) (async () => { for (const u of ['../world/cebu/light.bin', 'world/cebu/light.bin']) try { await loadLight(new URL(u, location.href).href); if (renderer) renderer.shadowMap.needsUpdate = true; return; } catch { /* the next */ } console.warn('the park: its light was not found'); })();
@@ -230,8 +236,8 @@ export function buildItPark({ scene, shared, ctx, renderer }, SUN = null) {
     setHour,
     /** the hills stay round the eye, at their angles (scaled about it) */
     animate(dt, clock, cam) {
-      eye.copy(cam.position); let moved = false; for (const c of chunks) { const d = Math.hypot(eye.x - c.at[0], eye.z - c.at[1]), on = (!c.only || c.only === hour) && d < c.reach + (c.inner.visible ? 6 : 0) && !(c.unless && c.unless(eye.x, eye.z, eye.y)) && (eye.y > -1.5 || /^(supermarket|mall hall)$/.test(c.name));          // (down in the supermarket nothing of the ground above is seen)
-        if (on !== c.inner.visible) { c.inner.visible = on; moved = true; } } if (moved && renderer) renderer.shadowMap.needsUpdate = true;
+      eye.copy(cam.position); let moved = false; const anew = looks(cam); if (anew) planes = anew; if (deep !== (eye.y < -1.5)) { deep = !deep; lampsAt(hour, deep); } for (const c of chunks) { const d = Math.hypot(eye.x - c.at[0], eye.z - c.at[1]), on = (!c.only || c.only === hour) && d < c.reach + (c.inner.visible ? 6 : 0) && !(c.unless && c.unless(eye.x, eye.z, eye.y)) && (eye.y > -1.5 || /^(supermarket|mall hall)$/.test(c.name));          // (down in the supermarket nothing of the ground above is seen)
+        const came = on && !c.inner.visible; if (on !== c.inner.visible) { c.inner.visible = on; moved = true; } if (on && c.cut && (anew || came || c.cutAt !== hour)) { c.cutAt = hour; c.cut(planes, eye, hour === 'sang' ? NEAR : 0); } if (on && c.fine) { const f = d < c.fineAt + (c.fineOn ? 4 : 0); if (f !== c.fineOn) { c.fineOn = f; for (const m of c.fine) m.visible = f; } } } if (moved && renderer) renderer.shadowMap.needsUpdate = true;
       hills.position.set(eye.x * (1 - HILL_SCALE), eye.y * (1 - HILL_SCALE), eye.z * (1 - HILL_SCALE)); hills.scale.setScalar(HILL_SCALE); hills.updateMatrix(); hills.updateMatrixWorld(true); },
     card, parts: () => chunks.map(c => [c.name, c.inner.visible]), lampList, walk: WS,
     dispose() { glow.geometry.dispose(); glow.material.dispose(); for (const m of mats) { for (const k of ['map', 'emissiveMap']) if (m[k]) m[k].dispose(); m.dispose(); } },

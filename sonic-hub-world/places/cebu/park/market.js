@@ -167,7 +167,7 @@ export function market(b, env, parent, walk) {
     b.push(0, 0, -44.34, 0); back(b, env, art, [['plain', 13.1, 16.1], ['small', 16.2, 19.9], ['red', 20, 23.8]]); b.pop(); b.push(0, 0, -44.9, 0); back(b, env, art, [['plain', -3.2, -0.1], ['small', 0, 3.7]]); b.pop();
     env.stripe = C.stripe; arch(b, env, parent); sideWay(b, env, C, parent);
     /* lamps under the great tents: bulbs on their wires */
-    for (let i = 0; i < 4; i++) for (const d of [8.4, 14.6]) b.lamp(0.8 + i * 6.02, 2.7, -d, '#ffd9a0', 15, 0); for (const d of [23.8, 31.6]) b.lamp(8.6, 2.6, -d, '#ffd9a0', 13, 0);
+    for (let i = 0; i < 4; i++) for (const d of [8.4, 14.6]) b.lamp(0.8 + i * 6.02, 2.7, -d, '#ffd9a0', 8.5, 0); for (const d of [23.8, 31.6]) b.lamp(8.6, 2.6, -d, '#ffd9a0', 8, 0);
   });
   /* the tables: eleven across the great tent and five deep, two by seven under the two bays, a dozen under the trees to the west */
   const put = (s, d, r, k) => { const [x, z] = at(s, d), a = TURN + r; sets[k].push([x, G - 0.02, z, a]); if (walk) walk.turned.push([10, x, z, Math.cos(a / D), Math.sin(a / D), 0.78, 0.76, 0, 0, 0.8]); };
@@ -181,5 +181,5 @@ export function market(b, env, parent, walk) {
   /* bulbs over the alleys, under the tents */
   const str = (p, q, s, step) => b.tube(wires, bulbs(w2(...p), w2(...q), s, glowAt, step), 0.007, { seg: 3 }); for (const d of [7.2, 10.2, 13.2, 16.4]) str([-2, d, 2.95], [21.7, d, 2.95], 0.22, 0.95); for (const s of [7.1, 10]) str([s, 20.2, 2.8], [s, 35.3, 2.8], 0.18, 0.9);
   for (const [a, c] of [[[-5, 36.9, 2.5], [-1.6, 40.5, 2.8]], [[-1.4, 35.6, 2.6], [3.2, 42.1, 2.5]], [[3, 35.6, 2.6], [6.2, 42.1, 2.6]], [[5.7, 35.6, 2.8], [9.6, 41.1, 2.4]], [[11.5, 35.6, 2.8], [11.2, 41.6, 2.5]], [[13.5, 35, 2.5], [17.4, 41.5, 2.5]], [[18.9, 35, 2.5], [23.7, 41.5, 2.5]], [[23.7, 36.4, 2.5], [23.8, 41.6, 2.5]], [[-5, 20, 2.5], [-1.6, 24, 2.5]], [[-5, 28, 2.5], [-1.6, 31, 2.5]], [[-2.2, 5.9, 2.8], [-5.1, 6.5, 2.5]], [[18.9, 23, 2.5], [24.9, 28.4, 2.5]], [[21.9, 17.8, 2.9], [25.9, 19.2, 2.5]], [[21.9, 5.8, 2.9], [27.6, 6, 2.5]]]) str(a, c, 0.3, 0.6);
-  const m = new THREE.InstancedMesh(new THREE.SphereGeometry(0.045, 6, 4), warm, glowAt.length), M4 = new THREE.Matrix4(); glowAt.forEach((p, i) => { M4.makeTranslation(...p); m.setMatrixAt(i, M4); if (i % 8 === 0) b.lamp(...p, '#ffc47a', 2.4, 0); }); m.name = 'market bulbs'; m.castShadow = false; m.matrixAutoUpdate = false; m.computeBoundingSphere(); parent.add(m);
+  const m = new THREE.InstancedMesh(new THREE.SphereGeometry(0.045, 6, 4), warm, glowAt.length), M4 = new THREE.Matrix4(); glowAt.forEach((p, i) => { M4.makeTranslation(...p); m.setMatrixAt(i, M4); if (i % 8 === 0) b.lamp(...p, '#ffc47a', 1.7, 0); }); m.name = 'market bulbs'; m.castShadow = false; m.matrixAutoUpdate = false; m.computeBoundingSphere(); parent.add(m);
 }

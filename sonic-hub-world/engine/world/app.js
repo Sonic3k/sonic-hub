@@ -119,7 +119,7 @@ async function start(world) {
     return { ...s, group, live, fine, shared, ctx };
   });
   const light = setupLight(renderer, scene, world.light);
-  const tiles = setupTiles(scene, { base: base + 'tiles/', index, zoneTiles: zones ? zones.tileKeys : [], ...world.paving(), onError: (k, e) => console.warn('tile', k, e) });
+  const tiles = setupTiles(scene, { base: base + 'tiles/', index, zoneTiles: zones ? zones.tileKeys : [], flat: world.flat, ...world.paving(), onError: (k, e) => console.warn('tile', k, e) });
   const look = setupLook(renderer, scene, camera);                               // another way of drawing the same world (engine/look.js; README: Looks)
 
   /* ── the car, its cabin, the screen ── */
@@ -464,7 +464,7 @@ async function start(world) {
     for (const sI of sites) {
       const d = Math.hypot(eyeWorld.x - sI.at[0], eyeWorld.z - sI.at[1]); sI.group.visible = d < sI.reach;
       if (sI.near) { const on = Math.hypot(eyeWorld.x - sI.near.at[0], eyeWorld.z - sI.near.at[1]) < sI.near.reach; if (on !== sI.fineOn) { sI.fineOn = on; for (const c of sI.fine) c.visible = on; renderer.shadowMap.needsUpdate = true; } }
-      if (sI.group.visible && sI.live.animate) { proxy.onFoot = walker.mode === 'foot'; sI.live.animate(dt, clock, proxy); }
+      if (sI.group.visible && sI.live.animate) { const c = walker.mode === 'foot' ? walker.cam : camera; proxy.onFoot = walker.mode === 'foot'; proxy.aspect = innerWidth / Math.max(1, innerHeight); proxy.fov = (free && free.fov) || c.fov; sI.live.animate(dt, clock, proxy); }
     }
     light.tick(dt); light.follow(eyeWorld);
     if (st.phase === 'arrived' && !arrivedAt) arrivedAt = clock;
