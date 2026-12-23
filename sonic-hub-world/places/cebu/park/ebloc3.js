@@ -23,7 +23,7 @@ const at = (b, fn, shift = 0) => b.frame(E.x, E.z, E.deg, () => { if (shift) b.p
 
 /* ── the tower ── */
 export function tower(b, env) {
-  const R = rng(5), white = P.panelWhite(), dark = P.panelGrey(), uvW = [4.2, 6.7], uvD = [6.4, 6.5], rev = paint('#cfd4da', 'satin'), revD = paint('#23292b', 'satin'), lit = [0.16, env.pane('#e8efff', 1.05)], warm = [0.12, env.pane('#ffe3b4', 0.9)];
+  const R = rng(5), white = P.panelWhite(), dark = P.panelGrey(), uvW = [4.2, 6.7], uvD = [6.4, 6.5], rev = paint('#cfd4da', 'satin'), revD = paint('#23292b', 'satin'), lit = [0.16, env.pane('#cfdcf4', 0.5)], warm = [0.12, env.pane('#ffdba4', 0.55)];
   at(b, () => {
     /* the dark block by La Guardia: three columns of small windows, tan louvres in the two highest rows */
     { const cols = [[2.9, 5.5], [10, 12.6], [17, 19.6]], hs = [], tan = []; for (const [a, c] of cols) { for (let k = 0; k < 11; k++) hs.push([a, 47.32 - 4.06 * k, c, 48.6 - 4.06 * k]); for (const [q, r] of [[51.2, 53.1], [55.3, 57.5]]) tan.push([a, q, c, r]); }
@@ -76,7 +76,7 @@ export function arcade(b, env) {
 function canopy(b, env) {
   const fa = P.panelDark(), beam = paint('#3a4046', 'satin'), beamU = paint('#565d64', 'satin'), x0 = 31.5, x1 = 46.3, z0 = -4.45, y0 = 3.62, y1 = 4.5, w = 1.7, uv = [3.2, 3.2], zi = FRONT;
   b.wall(fa, x0, x1, y0, y1, z0, [], { uv }); b.push(x1, 0, z0, 90); b.wall(fa, 0, 4.45, y0, y1, 0, [], { uv }); b.wall(fa, 4.45, zi - z0, LIP - 0.01, y0 + 0.01, 0, [], { uv }); b.pop(); b.push(x0, 0, zi, -90); b.wall(fa, zi, zi - z0, y0, y1, 0, [], { uv }); b.wall(fa, 0, zi, LIP - 0.01, y0 + 0.01, 0, [], { uv }); b.pop();
-  const ring = [[x0, z0], [x1, z0], [x1, 0], [x0, 0]], hole = [[x0 + w, z0 + w], [x1 - w, z0 + w], [x1 - w, -0.35], [x0 + w, -0.35]]; b.slab(fa, ring, y0, y1, { holes: [hole], uv: [1.7, 1.7], bottom: true }); b.quad(fa, '-y', (x0 + x1) / 2, y0, zi / 2, x1 - x0, zi, { uv: [1.7, 1.7] }); for (const [x, z, a, c] of [[(x0 + x1) / 2, z0 + w * 0.5, x1 - x0, 0], [(x0 + x1) / 2, z0 + w, x1 - x0 - 2 * w, 0]]) b.box(paint('#08090a'), x - a / 2, y0 - 0.004, z - 0.012, x + a / 2, y0 + 0.002, z + 0.012, { cast: false });
+  const ring = [[x0, z0], [x1, z0], [x1, 0], [x0, 0]], hole = [[x0 + w, z0 + w], [x1 - w, z0 + w], [x1 - w, -0.35], [x0 + w, -0.35]]; b.slab(fa, ring, y0, y1, { holes: [hole], uv: [1.7, 1.7], bottom: true }); b.quad(fa, '-y', (x0 + x1) / 2, y0, zi / 2, x1 - x0, zi, { uv: [1.7, 1.7] }); b.quad(P.ceil(), '-z', (x0 + x1) / 2, (LIP + y0) / 2 + 0.02, zi - 0.004, x1 - x0, y0 - LIP + 0.06, { uv: [3.6, 3.6] }); for (const [x, z, a, c] of [[(x0 + x1) / 2, z0 + w * 0.5, x1 - x0, 0], [(x0 + x1) / 2, z0 + w, x1 - x0 - 2 * w, 0]]) b.box(paint('#08090a'), x - a / 2, y0 - 0.004, z - 0.012, x + a / 2, y0 + 0.002, z + 0.012, { cast: false });
   for (const x of spread(x0 + w + 1.4, x1 - w - 1.4, 1.75)) { b.box(beam, x - 0.13, y0 + 0.1, z0 + w, x + 0.13, y1 - 0.1, -0.35); b.quad(beamU, '-y', x, y0 + 0.097, (z0 + w - 0.35) / 2, 0.26, 2.4); }
   for (const x of [48.4, 41.2, 34]) { const X = Math.min(x1 - 0.6, x - 2.6); b.bar(paint('#a4aab0', 'metal'), x, FOOT + 0.35, -0.02, X, y1 + 0.03, -3.6, 0.11, { round: true }); b.cyl(paint('#a4aab0', 'metal'), x, FOOT + 0.22, -0.03, 0.13, 0.26, { seg: 10 }); }
   for (const x of spread(x0 + 2.4, x1 - 2.4, 3.3)) { b.cyl(env.lamp('#fff3da', 2.4, 0.95, 0.9), x, y0 - 0.006, z0 + w * 0.5, 0.1, 0.01, { seg: 14 }); b.lamp(x, y0 - 0.05, z0 + w * 0.5, '#fff0d6', 2.4, 1); }
@@ -114,7 +114,7 @@ export function fpt(b, env) {
     const Z1 = 11.6, X0 = 14.5, H = 3.1; b.open(X0 + 0.2, z - 0.5, p0 - 0.1, Z1 - 0.15); b.floor(X0, z, p0, Z1, Y0);
     b.box(P.paleTile(), X0, 0, z + 0.06, p0, Y0 + 0.002, Z1, { uv: [1.2, 1.2] }); b.quad(P.ceil(), '-y', (X0 + p0) / 2, H + Y0, (z + Z1) / 2, p0 - X0, Z1 - z, { uv: [3.6, 3.6] }); b.box(wall, X0 - 0.1, Y0, z + 0.1, X0, H + Y0, Z1, { solid: true }); b.box(wall, p0, Y0, z + 0.07, p0 + 0.1, H + Y0, Z1, { solid: true });
     b.wall(wall, X0, p0, Y0, H + Y0, Z1, [[X0 + 0.7, Y0, X0 + 2.5, Y0 + 2.25]], { deep: 0.1 }); b.solid(X0, Y0, Z1, p0, 3, Z1 + 0.2); b.panes(X0 + 0.7, X0 + 2.5, Y0, Y0 + 2.25, Z1 + 0.06, 2, 1, { frame: fr, glass: blue }); b.quad(env.lamp('#dfeaf5', 0.95, 0.6, 0.5), '-z', X0 + 1.6, Y0 + 1.1, Z1 + 0.6, 1.8, 2.3, { cast: false });
-    b.box(paint('#d9772f'), d0 + 0.15, Y0 + 0.002, z + 0.35, e2 - 0.1, Y0 + 0.014, z + 1.25); b.words(paint('#1f6fb2', 'satin'), 'FPT SOFTWARE', 19.6, Y0 + 1.86, Z1 - 0.03, 0.3, 0.05); b.words(paint('#7b7f83', 'satin'), 'CEBU', 19.6, Y0 + 1.58, Z1 - 0.02, 0.13, 0.03);
+    b.box(paint('#d9772f'), d0 + 0.15, Y0 + 0.002, z + 0.35, e2 - 0.1, Y0 + 0.014, z + 1.25);
     b.rounded(paint('#efe9dc', 'satin'), 18, Y0, Z1 - 1.75, 21.2, Y0 + 1.06, Z1 - 1.2, 0.02, 1, { solid: true }); b.box(P.boards('#7a5236', 5), 17.95, Y0 + 1.06, Z1 - 1.8, 21.25, Y0 + 1.1, Z1 - 1.1, { uv: [1.2, 0.7] }); b.rounded(paint('#1b1d20', 'gloss'), 19, Y0 + 1.1, Z1 - 1.35, 19.55, Y0 + 1.46, Z1 - 1.31, 0.01, 1); b.sign(S, note(2, 'WELCOME'), 20.6, Y0 + 1.25, Z1 - 1.72, 0.2, 0.26);
     for (const [x, dz] of [[21.95, 0.75], [21.3, 0.72], [20.65, 0.74], [20, 0.7]]) for (const q of T.woodChair()) b.put(q.mat, q.geo, x, Y0, z + dz, 0);
     b.rounded(paint('#f0ece2', 'satin'), 21.5, Y0, z + 1.5, 22.5, Y0 + 0.9, z + 2.4, 0.02, 1, { solid: true });                 // the pale cupboard whose back shows through the low panes

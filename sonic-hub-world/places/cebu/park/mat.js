@@ -42,7 +42,7 @@ export const panelsTex = (base, joint, nx, ny, spread, seed) => once(`panels${ba
 /** old concrete: pale, stained, pitted; cracks when asked · 1.6 m */
 export const concTex = (base = '#b9b5a8', seed = 3, cracks = 5) => once('conc' + base + seed, () => canvasTex(512, 512, (g, w, h) => {
   const R = rng(seed); g.fillStyle = base; g.fillRect(0, 0, w, h);
-  blots(g, w, h, R, 60, '255,252,240', 0.1, 20, 110); blots(g, w, h, R, 70, '70,64,52', 0.1, 14, 90); blots(g, w, h, R, 14, '52,58,46', 0.16, 8, 40);
+  blots(g, w, h, R, 60, '255,250,236', 0.05, 30, 130); blots(g, w, h, R, 60, '84,76,60', 0.05, 24, 110); blots(g, w, h, R, 10, '60,62,48', 0.1, 6, 30);
   grain(g, w, h, R, 9000, 0.12); for (let i = 0; i < 260; i++) { g.fillStyle = `rgba(40,38,32,${(0.15 + R() * 0.3).toFixed(2)})`; g.beginPath(); g.arc(R() * w, R() * h, 0.6 + R() * 1.5, 0, 7); g.fill(); }
   for (let i = 0; i < cracks; i++) crack(g, R, R() * w, R() * h, 8 + R() * 22, 0.7 + R() * 0.8, 'rgba(48,44,36,0.55)');
 }));
@@ -74,7 +74,7 @@ export const lawnTex = (seed = 8) => once('lawn' + seed, () => canvasTex(1024, 1
 }));
 /** the garden's earth: trodden, grey-brown, small stones and bits of leaf · 2 m */
 export const earthTex = () => once('earth', () => canvasTex(1024, 1024, (g, w, h) => {
-  const R = rng(12); g.fillStyle = '#7d6c55'; g.fillRect(0, 0, w, h); blots(g, w, h, R, 90, '158,142,116', 0.24, 30, 170); blots(g, w, h, R, 90, '66,54,40', 0.26, 20, 130); grain(g, w, h, R, 26000, 0.2);
+  const R = rng(12); g.fillStyle = '#8f8472'; g.fillRect(0, 0, w, h); blots(g, w, h, R, 90, '172,160,138', 0.2, 30, 170); blots(g, w, h, R, 90, '88,78,64', 0.2, 20, 130); grain(g, w, h, R, 26000, 0.2);
   for (let i = 0; i < 1500; i++) { const v = 90 + R() * 110; g.fillStyle = `rgba(${v | 0},${v * 0.93 | 0},${v * 0.82 | 0},0.7)`; g.beginPath(); g.ellipse(R() * w, R() * h, 1 + R() * 3.4, 1 + R() * 2.4, R() * 3, 0, 7); g.fill(); }
   for (let i = 0; i < 420; i++) { g.save(); g.translate(R() * w, R() * h); g.rotate(R() * 6.28); g.fillStyle = ['rgba(118,82,44,0.75)', 'rgba(150,112,62,0.7)', 'rgba(86,66,42,0.75)', 'rgba(96,104,52,0.6)'][R() * 4 | 0]; g.beginPath(); g.ellipse(0, 0, 4 + R() * 9, 2 + R() * 3.4, 0, 0, 7); g.fill(); g.restore(); }
 }));
@@ -148,6 +148,9 @@ export const meshTex = () => once('mesh', () => canvasTex(256, 256, (g, w, h) =>
 /* the height each picture stands for (light is high): the ones whose relief shows from close by */
 const bumped = (map, k) => ({ map, bumpMap: map, bumpScale: k });
 
+/** one picture for every colour of a stuff: the picture is drawn in its middle colour, and a thing's own colour is laid on its points (so all of it is drawn in one go) */
+const tinted = (key, mid, make) => { const by = new Map(), m = new THREE.Color(mid); return (c = mid) => { let v = by.get(c); if (!v) { const q = new THREE.Color(c); by.set(c, v = { isPlain: true, rgb: [q.r / m.r, q.g / m.g, q.b / m.b], uuid: 'park ' + key, userData: {}, get mat() { return mk(key, make); } }); } return v; }; };
+const plainPlaster = tinted('plaster', '#e6e7ea', () => std({ map: plasterTex('#e6e7ea', 4, 0.5), vertexColors: true, roughness: 0.86 })), wornPlaster = tinted('worn plaster', '#dfe0e2', () => std({ map: plasterTex('#dfe0e2', 11, 1.5), vertexColors: true, roughness: 0.88 }));
 export const P = {
   /** a plain colour is painted on the vertices (kit.js `paint`): these are the shared materials it is filed under */
   matt: () => mk('matt', () => std({ vertexColors: true, roughness: 0.88 })),
@@ -156,16 +159,17 @@ export const P = {
   metal: () => mk('metal', () => std({ vertexColors: true, roughness: 0.34, metalness: 0.45 })),
   /** a pane that gives back the sky, tinted pane by pane; and a shining thing by day (a lit window is a lamp: kit.js) */
   mirror: () => mk('mirror', () => std({ vertexColors: true, roughness: 0.12, metalness: 0.55 })),
+  enamel: () => mk('enamel', () => std({ vertexColors: true, roughness: 0.3, metalness: 0.25 })),
   leaf: () => mk('leaf', () => std({ vertexColors: true, roughness: 0.62, side: THREE.DoubleSide })),
   cloth: () => mk('cloth', () => std({ vertexColors: true, roughness: 0.92, side: THREE.DoubleSide })),
   panelWhite: () => mk('panelWhite', () => std({ map: panelsTex('#d9dfe7', '#7a838d', 4, 6, 0.035, 3), roughness: 0.36, metalness: 0.1 })),
   panelGrey: () => mk('panelGrey', () => std({ map: panelsTex('#55636a', '#2c3438', 6, 8, 0.13, 5), roughness: 0.4, metalness: 0.15 })),
-  panelDark: () => mk('panelDark', () => std({ map: panelsTex('#3b3e47', '#17191d', 2, 4, 0.05, 7), roughness: 0.42, metalness: 0.2 })),
+  panelDark: () => mk('panelDark', () => std({ map: panelsTex('#474c57', '#1d2025', 2, 4, 0.05, 7), roughness: 0.42, metalness: 0.2 })),
   panelTan: () => mk('panelTan', () => std({ map: panelsTex('#8f7a62', '#4b4036', 4, 6, 0.14, 8), roughness: 0.6 })),
   panelCream: () => mk('panelCream', () => std({ map: panelsTex('#c9bfa9', '#7a7263', 3, 5, 0.06, 9), roughness: 0.7 })),
-  conc: (c = '#b9b5a8', seed = 3, cracks = 5) => mk('conc' + c + seed, () => std({ ...bumped(concTex(c, seed, cracks), 1.1), roughness: 0.94 })),
-  slab: () => mk('slab', () => std({ ...bumped(concTex('#b3aea0', 6, 9), 1.4), vertexColors: true, roughness: 0.95 })),
-  plaster: (c = '#e4e4e6', seed = 4, worn = 1) => mk('plaster' + c + seed + worn, () => std({ map: plasterTex(c, seed, worn), roughness: 0.86 })),
+  conc: tinted('conc', '#b4b0a4', () => std({ ...bumped(concTex('#b4b0a4', 21, 5), 1.1), vertexColors: true, roughness: 0.94 })),
+  slab: () => mk('slab', () => std({ ...bumped(concTex('#bdb5a2', 6, 13), 1.4), vertexColors: true, roughness: 0.95 })),
+  plaster: (c, seed, worn = 1) => (worn > 0.9 ? wornPlaster : plainPlaster)(c),
   gravel: () => mk('gravel', () => std({ ...bumped(gravelTex(), 3), roughness: 0.96 })),
   lawn: () => mk('lawn', () => std({ ...bumped(lawnTex(), 2), vertexColors: true, roughness: 0.97 })),
   earth: () => mk('earth', () => std({ ...bumped(earthTex(), 1.6), vertexColors: true, roughness: 0.98 })),
@@ -177,7 +181,7 @@ export const P = {
   hex: () => mk('hex', () => std({ ...bumped(hexTex(), 2.2), roughness: 0.96 })),
   road: () => mk('road', () => std({ map: roadTex(), vertexColors: true, roughness: 0.93 })),
   tar: () => mk('tar', () => std({ map: tarTex(), vertexColors: true, roughness: 0.92 })),
-  boards: (c = '#8a6a48', n = 6) => mk('boards' + c + n, () => std({ map: boardsTex(c, n), roughness: 0.7 })),
+  boards: tinted('boards', '#8a6a48', () => std({ map: boardsTex('#8a6a48', 5), vertexColors: true, roughness: 0.7 })),
   weave: (c = '#26272b') => mk('weave' + c, () => std({ ...bumped(weaveTex(c), 1.2), roughness: 0.55 })),
   brick: (c = '#7a5444') => mk('brick' + c, () => std({ ...bumped(brickTex(c), 1.5), roughness: 0.95 })),
   perfo: () => mk('perfo', () => std({ map: perfoTex(), roughness: 0.5, metalness: 0.2 })),
@@ -189,7 +193,7 @@ export const P = {
   /** the edge of a sheet of glass, seen: greenish; a film stuck on it, warm where the room behind is lit so, or cool; the band at the waist */
   glassEdge: () => mk('glassEdge', () => { const m = std({ color: '#b9d8d2', roughness: 0.05, transparent: true, opacity: 0.2, depthWrite: false }); m.userData.noCast = true; m.userData.order = 3; return m; }),
   film: (c, k) => mk('film' + c + k, () => { const m = std({ color: c, roughness: 0.85, transparent: true, opacity: k, depthWrite: false, side: THREE.DoubleSide }); m.userData.noCast = true; m.userData.order = 4; return m; }),
-  skyGlass: () => mk('skyGlass', () => std({ color: '#41525f', roughness: 0.1, metalness: 0.72 })),
-  blueGlass: () => mk('blueGlass', () => std({ color: '#2f4a6b', roughness: 0.09, metalness: 0.75 })),
-  darkGlass: () => mk('darkGlass', () => std({ color: '#262f36', roughness: 0.12, metalness: 0.6 })),
+  skyGlass: () => mk('skyGlass', () => std({ color: '#53636f', roughness: 0.12, metalness: 0.66 })),
+  blueGlass: () => mk('blueGlass', () => std({ color: '#4d6177', roughness: 0.14, metalness: 0.62 })),
+  darkGlass: () => mk('darkGlass', () => std({ color: '#3a444d', roughness: 0.14, metalness: 0.55 })),
 };

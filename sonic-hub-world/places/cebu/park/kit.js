@@ -27,9 +27,9 @@ export function makeWalk() {
     /** the height underfoot at (x, z) for one whose feet are at y: the highest floor he can step on to, else `base` */
     floorAt(x, z, y, base) {
       let best = base;
-      for (const f of floors) {
+      for (const f of floors) {                                                                        // (deep: below the ground, for one who has gone down to it)
         const dx = x - f.x, dz = z - f.z; if (dx * dx + dz * dz > f.r2) continue; const u = dx * f.c + dz * f.s, v = -dx * f.s + dz * f.c; if (u < f.x0 || u > f.x1 || v < f.z0 || v > f.z1) continue;
-        const h = f.y0 + (f.y1 - f.y0) * (f.along === 'z' ? (v - f.z0) / (f.z1 - f.z0) : (u - f.x0) / (f.x1 - f.x0)); if (f.under ? true : h > best && (y == null || h <= y + 0.55)) best = h;
+        const h = f.y0 + (f.y1 - f.y0) * (f.along === 'z' ? (v - f.z0) / (f.z1 - f.z0) : (u - f.x0) / (f.x1 - f.x0)); if (f.deep) { if (y != null && Math.abs(y - h) < 0.9) return h; continue; } if (f.under ? true : h > best && (y == null || h <= y + 0.55)) best = h;
         if (f.under) return h;
       }
       return best;
@@ -38,7 +38,7 @@ export function makeWalk() {
 
 export class Park extends Builder {
   constructor(walk) { super(null); this.walk = walk; this.lampList = []; }
-  geo(mat, g, o = {}) { if (!mat.isPlain && mat.vertexColors && !g.attributes.color) tint(g, o.tint); return super.geo(mat, g, o); }
+  geo(mat, g, o = {}) { if (this.casts != null && (o.cast !== false) !== this.casts) o = { ...o, cast: this.casts }; if (!mat.isPlain && mat.vertexColors && !g.attributes.color) tint(g, o.tint); return super.geo(mat, g, o); }
   /** works in a frame at (x, y, z) whose x runs `deg` degrees clockwise (seen from above) from east */
   frame(x, z, deg, fn, y = 0) { this.push(x, y, z, deg); fn(this); this.pop(); return this; }
   way() { const e = this.m.elements, l = Math.hypot(e[0], e[2]) || 1; return [e[0] / l, e[2] / l]; }
@@ -52,7 +52,7 @@ export class Park extends Builder {
   /** a floor at a height, or a ramp from y0 to y1 along x (or `along` 'z') */
   floor(x0, z0, x1, z1, y0, y1 = y0, o = {}) {
     if (!this.walk) return this; const [c, s] = this.way(); _p.set(0, 0, 0).applyMatrix4(this.m); const ox = _p.x, oz = _p.z, cy = _p.y, mx = (x0 + x1) / 2, mz = (z0 + z1) / 2;
-    this.walk.floors.push({ x: ox + mx * c - mz * s, z: oz + mx * s + mz * c, c, s, x0: x0 - mx, x1: x1 - mx, z0: z0 - mz, z1: z1 - mz, y0: y0 + cy, y1: y1 + cy, along: o.along || 'x', under: !!o.under, r2: (Math.hypot(x1 - x0, z1 - z0) / 2 + 0.1) ** 2 }); return this;
+    this.walk.floors.push({ x: ox + mx * c - mz * s, z: oz + mx * s + mz * c, c, s, x0: x0 - mx, x1: x1 - mx, z0: z0 - mz, z1: z1 - mz, y0: y0 + cy, y1: y1 + cy, along: o.along || 'x', under: !!o.under, deep: !!o.deep, r2: (Math.hypot(x1 - x0, z1 - z0) / 2 + 0.1) ** 2 }); return this;
   }
   /** ground he may walk on that the map counts as a building's */
   open(x0, z0, x1, z1) {

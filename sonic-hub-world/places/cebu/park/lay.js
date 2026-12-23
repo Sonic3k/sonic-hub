@@ -98,6 +98,13 @@ export const terrain = () => mk('terrain', () => {
 });
 
 /* ── paths of concrete slabs, laid by hand ── */
+/** one slab, its top at 0: the face, its worn paler rim (uneven), the dark sides down into the earth */
+function slabGeo(hl, hw, R) {
+  const P = [], N = [], U = [], C = [], I = [], put = (x, y, z, n, c) => { P.push(x, y, z); N.push(...n); U.push(x / 1.5 + y, z / 1.5 + y); C.push(c, c, c); return P.length / 3 - 1; }, j = () => (R() - 0.5) * 0.022, out = [[-hl + j(), -hw + j()], [j(), -hw + j() * 0.8], [hl + j(), -hw + j()], [hl + j() * 0.8, j()], [hl + j(), hw + j()], [j(), hw + j() * 0.8], [-hl + j(), hw + j()], [-hl + j() * 0.8, j()]], up = [0, 1, 0], n = out.length;
+  const rim = out.map(([x, z]) => put(x, -0.004, z, up, 1.0)), inn = out.map(([x, z]) => put(x - Math.sign(Math.round(x / hl)) * (0.035 + R() * 0.03), 0, z - Math.sign(Math.round(z / hw)) * (0.035 + R() * 0.03), up, 0.93)), mid = put(0, 0, 0, up, 0.94);
+  for (let i = 0; i < n; i++) { const k = (i + 1) % n; I.push(rim[i], inn[i], rim[k], rim[k], inn[i], inn[k], inn[i], mid, inn[k]); const [a, b] = [out[i], out[k]], l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, m = [(b[1] - a[1]) / l, 0, -(b[0] - a[0]) / l], q = [put(a[0], -0.004, a[1], m, 0.62), put(b[0], -0.004, b[1], m, 0.62), put(b[0], -0.05, b[1], m, 0.4), put(a[0], -0.05, a[1], m, 0.4)]; I.push(q[0], q[1], q[2], q[0], q[2], q[3]); }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); g.setAttribute('color', new THREE.Float32BufferAttribute(C, 3)); g.setIndex(I); return g;
+}
 /** rows of slabs along a line: `n` across a path `w` wide, their tops `y` over the walk; some cracked, some a finger lower, earth and grass in the joints */
 export function flags(b, line, w, n, o = {}) {
   const R = rng(o.seed || 3), gap = o.gap ?? 0.09, sw = w / n, mat = P.slab(), len = o.len || [0.82, 1.25];
@@ -109,8 +116,8 @@ export function flags(b, line, w, n, o = {}) {
         const cut = o.split && R() < o.split, parts = cut ? [[s, ln * (0.4 + R() * 0.2)], null] : [[s, ln]]; if (cut) parts[1] = [s + parts[0][1], ln - parts[0][1]];
         for (const [s0, l0] of parts) {
           if (R() < (o.miss || 0)) continue; const c = (k + 0.5) * sw - w / 2, x = ax + dx * (s0 + l0 / 2) - dz * c, z = az + dz * (s0 + l0 / 2) + dx * c; if (o.skip && o.skip(x, z)) continue;
-          const y = height(x, z) + (o.y ?? 0.135) + (R() - 0.5) * 0.012, f = 0.86 + R() * 0.26, hw = (sw - gap) / 2, hl = (l0 - gap) / 2; if (hl < 0.05) continue;
-          const g = new THREE.BoxGeometry(2 * hl, 0.06, 2 * hw), uv = g.attributes.uv, ou = R(), ov = R(), p = g.attributes.position; for (let q = 0; q < uv.count; q++) uv.setXY(q, p.getX(q) / 1.5 + ou, p.getZ(q) / 1.5 + ov + p.getY(q)); g.rotateY(-(deg + (R() - 0.5) * 1.4) * Math.PI / 180); if (R() < 0.3) g.rotateX((R() - 0.5) * 0.02); g.translate(x, y - 0.03, z); tint(g, [f, f * (0.985 + R() * 0.02), f * (0.95 + R() * 0.03)]); b.geo(mat, g, { cast: false });
+          const y = height(x, z) + (o.y ?? 0.12) + (R() - 0.5) * 0.01, f = 0.86 + R() * 0.26, hw = (sw - gap) / 2, hl = (l0 - gap) / 2; if (hl < 0.05) continue;
+          const g = slabGeo(hl, hw, R); { const uv = g.attributes.uv, ou = R(), ov = R(), q = g.attributes.color; for (let i = 0; i < uv.count; i++) { uv.setXY(i, uv.getX(i) + ou, uv.getY(i) + ov); q.setXYZ(i, q.getX(i) * f, q.getY(i) * f * 0.99, q.getZ(i) * f * 0.965); } } g.rotateY(-(deg + (R() - 0.5) * 1.4) * Math.PI / 180); if (R() < 0.3) g.rotateX((R() - 0.5) * 0.02); g.translate(x, y, z); b.geo(mat, g, { cast: false });
         }
       }
       s += ln;

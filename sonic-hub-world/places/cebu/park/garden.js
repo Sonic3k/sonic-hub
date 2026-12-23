@@ -3,6 +3,7 @@
    and paths of concrete slabs; the parking ground at its west side; poles, wires, lamps, benches.
    The streets and paths are the map's (OpenStreetMap); the loop's kerb, the island, the low wall, the sign and the pylon
    are placed off the office's picture of the drop-off (their outlines: plan.json). */
+import * as THREE from 'three';
 import { rng } from '../../../engine/tex.js';
 import { paint } from './kit.js';
 import { P } from './mat.js';
@@ -10,6 +11,8 @@ import * as T from './things.js';
 import { HB, E, STREET, WALK, ROADS, ofE, height, drape, band, kerb, flags, steps, terrain, within } from './lay.js';
 import { trees, tufts, litter, clumps } from './planting.js';
 import { pole, wire } from './pyramid.js';
+import { boughs, canopy } from './trees.js';
+import BOUGHS from './boughs.json';
 import PLAN from './plan.json';
 
 export const STREETS = PLAN.streets;                                                      // V. Padriga with its loop, the drive behind, the ramp up to the parking ground, its strip of concrete: [outline, holes]
@@ -27,7 +30,7 @@ export function ground(b, env, parent) {
   const [road, tar] = [P.road(), P.tar()], R = rng(8);
   for (const [r, h] of PLAN.earth) b.geo(terrain(), drape(r, WALK - 0.02, { holes: h }), { cast: false });
   ROADS.length = 0; for (const [k, [ring, holes]] of Object.entries(STREETS)) { ROADS.push([ring, holes]); b.geo(k === 'drive' ? tar : road, drape(ring, k === 'parking' ? WALK + 0.01 : 0, { holes, uv: [3, 3], turn: E.deg, tint: (x, z) => 0.94 + 0.1 * Math.sin(x * 0.31 + z * 0.17) * Math.cos(z * 0.23) }), { cast: false }); }
-  const kb = P.conc('#a8a49a', 21, 5), K = PLAN.kerbs, isl = STREETS.padriga[1][0]; kerb(b, kb, K.south); kerb(b, kb, K.east); kerb(b, kb, K.north); kerb(b, paint('#54575a'), [...isl, isl[0]], { w: 0.2, h: 0.18 });
+  const kb = P.conc('#a8a49a', 21, 5), K = PLAN.kerbs, isl = STREETS.padriga[1][0]; kerb(b, kb, K.south); kerb(b, kb, K.east); kerb(b, kb, K.north); for (const k of ['vN1', 'vN2', 'vS1', 'vS2']) kerb(b, kb, K[k]); kerb(b, paint('#54575a'), [...isl, isl[0]], { w: 0.2, h: 0.18 });
   /* joints of the poured slabs: across the street every 4.5 m, one along it */
   const jt = paint('#4a4741'); const line = (p, q, w) => { const n = Math.max(1, Math.ceil(Math.hypot(q[0] - p[0], q[1] - p[1]) / 2.6)), pts = Array.from({ length: n + 1 }, (_, i) => ofE(p[0] + (q[0] - p[0]) * i / n, p[1] + (q[1] - p[1]) * i / n)); b.geo(jt, drape(band(pts, w), 0.006), { cast: false }); };
   for (let u = 60; u < 146; u += 4.5) line([u, -12.8], [u, -20], 0.035); line([58, -16.3], [146, -14.4], 0.035); for (const u of [39.5, 44, 53, 57]) line([u, u < 50 ? -12.4 : -10], [u, -20], 0.035);
@@ -45,7 +48,7 @@ export function paths(b, env, parent) {
 export function signs(b, env, parent) {
   const S = env.sheet; b.frame(E.x, E.z, E.deg, () => {
     /* FPT's garden: a clipped hedge along the arcade, another along the loop */
-    env.plants.hedge(b, 2.5, -5.4, 16.8, -3.1, 0.05, 1.05, '#86943a', 4); env.plants.hedge(b, 18.6, -5.7, 31, -3.0, 0.05, 1.15, '#93a03c', 7); env.plants.hedge(b, 56.5, -5.6, 72.5, -4.5, 0.1, 0.8, '#6d8038', 9);
+    env.plants.hedge(b, 2.5, -5.4, 16.8, -3.1, 0.05, 1.05, '#dfe58c', 4); env.plants.hedge(b, 18.6, -5.7, 31, -3.0, 0.05, 1.15, '#ece78e', 7); env.plants.hedge(b, 56.5, -5.6, 72.5, -4.5, 0.1, 0.8, '#bccb74', 9);
     b.box(paint('#6d7377', 'metal'), 31.6, 0.02, -3.2, 33.4, 0.135, -2.75); for (let i = 0; i < 18; i++) b.box(paint('#2b2e31'), 31.64 + i * 0.1, 0.136, -3.18, 31.69 + i * 0.1, 0.139, -2.77, { cast: false });
     /* the sign: a low dark wall, the name in thick letters of teal and blue */
     b.push(30.4, 0, -12.2, 90); const gr = P.panelDark(); b.box(gr, -4.4, 0, 0.02, 3.4, 1.15, 0.5, { uv: [2, 2], solid: true }); b.box(gr, -4.6, 0, -0.35, 3.6, 0.3, 0.7, { uv: [2, 2] });
@@ -57,7 +60,7 @@ export function signs(b, env, parent) {
     const gn = paint('#2f8a5c', 'satin'), line = [[34.2, -7.8], [34.0, -10], [33.9, -12.5], [33.9, -15], [33.4, -17.6]]; for (let i = 0; i + 1 < line.length; i++) { const [p, q] = [line[i], line[i + 1]]; for (const y of [0.42, 0.8]) b.bar(gn, p[0], y, p[1], q[0], y, q[1], 0.032, { round: true, seg: 6 }); b.bar(gn, p[0], 0, p[1], p[0], 0.84, p[1], 0.036, { round: true, seg: 6 }); b.push(p[0], 0, p[1], Math.atan2(q[1] - p[1], q[0] - p[0]) * 180 / Math.PI); b.solid(0, 0, -0.04, Math.hypot(q[0] - p[0], q[1] - p[1]), 0.9, 0.04); b.pop(); }
     const R = rng(12); for (let i = 0; i < 13; i++) env.plants.shrub(b, 32.9 - R() * 0.9, 0.06, -7.6 - i * 0.78, 0.34 + R() * 0.2, i % 3 ? '#7a2f4c' : '#8f4a5e', i + 2); for (let i = 0; i < 6; i++) env.plants.shrub(b, 26 + R() * 5, 0.06, -8 - R() * 10, 0.4 + R() * 0.25, '#4f6a2c', i + 30);
     /* the island: one clipped mass of small leaves, yellow-green on top */
-env.plants.mass(b, [[45.4, -6.4], [47.6, -6.7], [48.4, -7.5], [48.1, -8.9], [46.3, -10.5], [43.6, -11.4], [41.9, -10.6], [41.1, -8.9], [42.6, -7.2]], 0.1, 1.42, { tint: '#8f9d3a', seed: 5, inset: 1.5, sprigs: 15 }); b.solid(41.3, 0, -11, 48.3, 1.3, -6.6);
+    env.plants.mass(b, [[45.4, -6.4], [47.6, -6.7], [48.4, -7.5], [48.1, -8.9], [46.3, -10.5], [43.6, -11.4], [41.9, -10.6], [41.1, -8.9], [42.6, -7.2]], 0.1, 1.42, { tint: '#e2e78c', seed: 5, inset: 1.5, sprigs: 15 }); b.solid(41.3, 0, -11, 48.3, 1.3, -6.6);
   }, STREET);
 }
 
@@ -66,17 +69,17 @@ export function furniture(b, env, parent) {
   const glow = env.lamp('#fff1d6', 3.2, 0.95, 0.1), post = paint('#8f9598', 'metal');
   for (const [u, s] of [[41, 1], [66, 1], [92, 1], [118, 1]]) { const [x, z] = ofE(u, -20.9), y = height(x, z); b.frame(x, z, E.deg, () => { b.cyl(post, 0, 0, 0, 0.085, 8.2, { r2: 0.05, seg: 10 }); b.cyl(paint('#6f7578'), 0, 0, 0, 0.15, 0.35, { seg: 10 }); b.tube(post, [[0, 8, 0], [0, 8.35, 0.35], [0, 8.42, 1.5]], 0.04, { seg: 7 }); b.rounded(paint('#a7acae', 'satin'), -0.12, 8.36, 1.4, 0.12, 8.44, 2.05, 0.03, 1); b.box(glow, -0.09, 8.35, 1.45, 0.09, 8.362, 2.0); b.lamp(0, 8.3, 1.7, '#fff0d4', 60, 1); b.post(0, 0, 0.16, 0, 3, 5); }, y); }
   /* the garden's poles and their wires (his pictures of the pyramid, the office's of 2019) */
-  const A = pole(b, -43, -69.5, 8.6, 118), X = pole(b, -9.4, -49.2, 7.8, 40, { box: false }), Cc = pole(b, -17.2, -32.3, 8, 70), B_ = pole(b, -25.4, -34.4, 6.6, 20), D = pole(b, -66.5, -79, 8.2, 118), F = pole(b, -33, -21.5, 7.6, 30, { box: false }), G2 = pole(b, 20, -36, 7.6, 60, { box: false });
+  const A = pole(b, -41.3, -72.3, 8.6, 118), X = pole(b, -9.4, -49.2, 7.8, 40, { box: false }), Cc = pole(b, -17.2, -32.3, 8, 70), B_ = pole(b, -25.4, -34.4, 6.6, 20), D = pole(b, -66.5, -79, 8.2, 118), F = pole(b, -33, -21.5, 7.6, 30, { box: false }), G2 = pole(b, 20, -36, 7.6, 60, { box: false });
   const run = (p, q, sag) => p.forEach((a, i) => { wire(b, a, q[i], sag * (0.9 + i * 0.12)); if (i === 1) wire(b, [a[0], a[1] - 0.7, a[2]], [q[i][0], q[i][1] - 0.7, q[i][2]], sag * 1.3, 0.017); }); run(A, X, 0.8); run(X, Cc, 0.45); run(Cc, B_, 0.2); run(B_, F, 0.3); run(A, D, 0.55); run(X, G2, 0.7);
   /* the lanterns by the paths */
   for (const [x, z] of [[-17.9, -115.3], [20.3, -98.1], [12.5, -96.5], [36, -88.6], [58, -78]]) { for (const q of T.lantern(env.lamp('#ffe0a8', 2.8, 0.95, 0.25))) b.put(q.mat, q.geo, x, height(x, z) + WALK, z); b.lamp(x, 2.45, z, '#ffd89a', 5, 0); b.post(x, z, 0.16, 0, 2.5); }
 }
 /** green things: trees everywhere; tufts, strap leaves and dead leaves only near */
-export function grove(b, env, parent, walk) { trees(parent, PLAN.trees, 'itpark trees', walk); }
+export function grove(b, env, parent, walk) { trees(parent, PLAN.trees, 'itpark trees', walk); const m = new THREE.Mesh(boughs(BOUGHS), canopy()); m.name = 'itpark boughs over the path'; m.castShadow = true; m.matrixAutoUpdate = false; parent.add(m); }
 export function undergrowth(b, env, parent) {
   const R = rng(33), T1 = [], L1 = [], far = (x, z) => Math.hypot(x + 46.4, z + 51.8) < 12.5 || WAYS.some(([l, w]) => near(l, x, z) < w / 2 + 0.05) || near(DAILY, x, z) < 1.3 || near(TOP, x, z) < 0.9 || ROADS.some(([r, h]) => within(r, x, z) && !h.some(q => within(q, x, z)));
-  const inside = (x, z) => PLAN.lawns.some(([r]) => within(r, x, z)); for (let i = 0; i < 15000 && T1.length < 6500; i++) { const x = -75 + R() * 110, z = -114 + R() * 110; if (inside(x, z) && !far(x, z)) T1.push([x, z, 1]); }
-  for (const [l, w] of WAYS) for (let i = 0; i + 1 < l.length; i++) { const L = Math.hypot(l[i + 1][0] - l[i][0], l[i + 1][1] - l[i][1]); for (let s = 0; s < L; s += 0.16) { const t = s / L, d = (R() < 0.5 ? -1 : 1) * (w / 2 + 0.04 + R() * 0.14), dx = (l[i + 1][0] - l[i][0]) / L, dz = (l[i + 1][1] - l[i][1]) / L, x = l[i][0] + (l[i + 1][0] - l[i][0]) * t - dz * d, z = l[i][1] + (l[i + 1][1] - l[i][1]) * t + dx * d; T1.push([x, z, 0.8 + R() * 0.6]); } }
+  const inside = (x, z) => PLAN.lawns.some(([r]) => within(r, x, z)); for (let i = 0; i < 15000 && T1.length < 4600; i++) { const x = -75 + R() * 110, z = -114 + R() * 110; if (inside(x, z) && !far(x, z)) T1.push([x, z, 1]); }
+  for (const [l, w] of WAYS) for (let i = 0; i + 1 < l.length; i++) { const L = Math.hypot(l[i + 1][0] - l[i][0], l[i + 1][1] - l[i][1]); for (let s = 0; s < L; s += 0.24) { const t = s / L, d = (R() < 0.5 ? -1 : 1) * (w / 2 + 0.04 + R() * 0.14), dx = (l[i + 1][0] - l[i][0]) / L, dz = (l[i + 1][1] - l[i][1]) / L, x = l[i][0] + (l[i + 1][0] - l[i][0]) * t - dz * d, z = l[i][1] + (l[i + 1][1] - l[i][1]) * t + dx * d; if (!PLAN.bare.some(c => Math.hypot(x - c[0], z - c[1]) < c[2])) T1.push([x, z, 0.6 + R() * 0.6]); } }
   tufts(parent, T1.filter(p => within(HB, p[0], p[1])), 'grass'); for (const [x, z, r] of PLAN.trees) { const n = Math.round(r * 2.2); for (let i = 0; i < n; i++) { const a = R() * 6.283, d = Math.sqrt(R()) * r * 1.1, X = x + Math.cos(a) * d, Z = z + Math.sin(a) * d; if (within(HB, X, Z) && Math.hypot(X + 46.4, Z + 51.8) > 12) L1.push([X, Z, 1]); } } for (let i = 0; i < 70; i++) L1.push([-38 + (R() - 0.5) * 9, -77 + (R() - 0.5) * 14, 1 + R() * 0.4]); litter(parent, L1, 'fallen leaves');
   /* the round bed's strap leaves, beds along the pyramid's foot and the bank, the plants by the letters */
   const beds = []; for (let i = 0; i < 46; i++) { const a = R() * 6.283, d = 0.22 + Math.sqrt(R()) * 1.12; beds.push([-41.4 + Math.cos(a) * d, -65.9 + Math.sin(a) * d, 0.62 + R() * 0.2]); } for (let u = 52; u < 76; u += 0.55) beds.push([...ofE(u, -30.4 + Math.sin(u) * 0.3), 0.9]); for (let u = 47; u < 78; u += 0.6) beds.push([...ofE(u, -21.3 + (R() - 0.5) * 0.5), 0.75]); clumps(parent, beds, 'strap beds', '#5f8432'); const wh = []; for (let u = 56; u < 68; u += 0.8) wh.push([...ofE(u, -29.2 + (R() - 0.5)), 1.1]); clumps(parent, wh, 'pale beds', '#8a9a72');

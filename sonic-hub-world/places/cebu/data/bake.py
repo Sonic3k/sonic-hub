@@ -48,6 +48,7 @@ def lines(g):
 SITE_WAYS = {952107286, 539906302, 290801490,             # Avida Towers Cebu: the podium, Tower 1, Tower 2
              616350883, 616350884,                         # The Pyramid and its kiosk
              290801489,                                    # eBloc 3 (the FPT office on its ground floor)
+             589129174, 290801488, 1323519298, 1082683046, 1082683047, 156416253, 156416254, 1293810435, 1293810443, 1293810440, 1459704036,   # La Guardia Flats 1, eBloc 2, the Seda hotel, Central Bloc's towers, Skyrise 4 (park/towers.js), the mall (park/mall.js)
              1082682063, 1082682064, 1082682065, 1082682066, 1082682067, 1082682068, 1082682069, 1082682070, 1082682071, 1082682072, 1082682073}   # Sugbo Mercado's tents and stalls
 # buildings as they stood in 2021 (the map is of 2025–2026): (height m, what) — None: not there yet
 Y2021 = {
@@ -396,9 +397,11 @@ say('lines', len(LINES), 'zebras', ZEBRAS)
 # ── into tiles ───────────────────────────────────────────────────────────────────────────────────────────────────────
 # the ground the hand-built park lays itself (park/plan.json `ground`: streets, paths, lawns, their own heights): nothing of
 # it is written into the tiles, and the tiles' flat base is opened under it (h). What goes into _baked.pickle for site.py stays whole.
-OWN = Polygon(json.load(open(os.path.join(HERE, '..', 'park', 'plan.json')))['ground']).buffer(0); shapely.prepare(OWN)
+_plan = json.load(open(os.path.join(HERE, '..', 'park', 'plan.json')))
+OWN = unary_union([Polygon(_plan['ground']).buffer(0), *[Polygon(h) for h in _plan['holes']]]); shapely.prepare(OWN)          # (`holes`: where the ground is open to a floor below it)
 say('left to the park: %.0f m2' % OWN.area)
 def but_own(g): return g.difference(OWN) if OWN.intersects(g) else g
+BUILT = [b for b in BUILT if not OWN.contains(b['poly'].centroid)]          # (the garden's own houses and tents: park/street.js, park/market.js)
 def simple_pieces(g):
     """polygons without holes: a polygon with a hole is cut across it (by a line through a point of the hole)"""
     out, stack, guard = [], list(polys(g)), 0
@@ -546,7 +549,7 @@ for kind, w, L in LINES:
 
 for (i, j), t in tiles.items():
     sq = box(i * T, j * T, (i + 1) * T, (j + 1) * T)
-    if sq.intersects(OWN): t['h'] = [enc_dm(ring_pts(p, 0), i * T, j * T) for p in simple_pieces(sq.difference(OWN)) if ring_pts(p, 0)]
+    if sq.intersects(OWN): t['h'] = [enc_dm(ring_pts(p, 0), i * T, j * T) for q in polys(sq.difference(OWN)) for p in shapely.constrained_delaunay_triangles(q).geoms if ring_pts(p, 0)]          # (triangles: the page draws each piece as a fan)
 # ── write ────────────────────────────────────────────────────────────────────────────────────────────────────────────
 os.makedirs(os.path.join(OUT, 'tiles'), exist_ok=True)
 for f in os.listdir(os.path.join(OUT, 'tiles')): os.remove(os.path.join(OUT, 'tiles', f))

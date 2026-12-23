@@ -6,7 +6,7 @@ import { rng } from '../../../engine/tex.js';
 import { plantMaterial, treeUnit, treeAt, palmHead, palmAt, shrubAt } from '../../../engine/plants.js';
 import { swarm, thing, paint } from './kit.js';
 import { P, mk } from './mat.js';
-import { feathery, broadleaved, canopy, SIZE } from './trees.js';
+import { feathery, broadleaved, spreading, canopy, crown, SIZE } from './trees.js';
 import { clipped, clippedMat, ball } from './hedges.js';
 import { height, toE } from './lay.js';
 
@@ -25,7 +25,7 @@ const arch = (az, out, up, droop, n = 6, x = 0, z = 0) => Array.from({ length: n
 const cache = new Map(), once = (k, f) => { let v = cache.get(k); if (!v) cache.set(k, v = f()); return v; };
 
 /** a clump of strap leaves (spider lily and its kin): h tall, r wide */
-export const strapClump = (seed = 1, tint = '#4f7a2e') => once('strap' + seed + tint, () => { const R = rng(seed), a = lin(tint), n = 26; return strips(Array.from({ length: n }, (_, i) => { const az = i * 2.39996 + R(), k = 0.6 + R() * 0.6, l = 0.62 + R() * 0.5; return { p: arch(az, 0.42 * k, 0.55 * (1.35 - 0.5 * k), 0.24 * k, 6), w: t => 0.022 * (1 - t * t * 0.96), s: [-Math.sin(az), 0, Math.cos(az)], c: a.map(v => v * l * 0.55), c2: a.map(v => v * l * 1.35), fold: 0.5 }; })); });
+export const strapClump = (seed = 1, tint = '#4f7a2e') => once('strap' + seed + tint, () => { const R = rng(seed), a = lin(tint), n = 20; return strips(Array.from({ length: n }, (_, i) => { const az = i * 2.39996 + R(), k = 0.6 + R() * 0.6, l = 0.62 + R() * 0.5; return { p: arch(az, 0.42 * k, 0.55 * (1.35 - 0.5 * k), 0.24 * k, 4), w: t => 0.024 * (1 - t * t * 0.96), s: [-Math.sin(az), 0, Math.cos(az)], c: a.map(v => v * l * 0.55), c2: a.map(v => v * l * 1.35), fold: 0.5 }; })); });
 /** a tuft of grass */
 export const tuft = (seed = 1, tint = '#6f8238') => once('tuft' + seed + tint, () => {
   const R = rng(seed + 40), a = lin(tint), pos = [], col = [], idx = []; for (let i = 0; i < 13; i++) { const az = i * 2.39996 + R(), l = 0.6 + R() * 0.7, c = Math.cos(az), s = Math.sin(az), h = 0.05 + R() * 0.06, o = 0.03 + R() * 0.05, x = (R() - 0.5) * 0.13, z = (R() - 0.5) * 0.13, w = 0.0032, k = pos.length / 3; pos.push(x - s * w, 0, z + c * w, x + s * w, 0, z - c * w, x + c * o * 0.4, h * 0.72, z + s * o * 0.4, x + c * o, h * 0.86, z + s * o); for (const f of [0.55, 0.55, 1, 1.35]) col.push(...a.map(v => v * l * f)); idx.push(k, k + 1, k + 2, k, k + 2, k + 3); }
@@ -46,7 +46,7 @@ export const paddles = (seed = 1, tint = '#4a7f3a') => once('pad' + seed + tint,
 /* ── the trees ── */
 /** each kind's shape and size as it is drawn (its crown's radius, its height), a few shapes a kind; and what it wears */
 const KIND = {
-  fig: { r: 1, h: 2.14, of: [() => treeUnit('fig', 3)], mat: leaves }, glossy: { r: 1, h: 2.4, of: [() => treeUnit('glossy', 5)], mat: leaves }, round: { r: 1, h: 2.05, of: [() => treeAt('round', { h: 2.05, r: 1, tint: '#5f7f3c', cards: 70, seed: 7 })], mat: leaves },
+  fig: { r: SIZE.fig[0], h: SIZE.fig[1], of: [() => spreading(1), () => spreading(2)], mat: canopy }, glossy: { r: SIZE.broad[0], h: SIZE.broad[1], of: [() => broadleaved(3)], mat: canopy }, round: { r: 1, h: 2.05, of: [() => treeAt('round', { h: 2.05, r: 1, tint: '#5f7f3c', cards: 70, seed: 7 })], mat: leaves },
   rain: { r: SIZE.rain[0], h: SIZE.rain[1], of: [() => feathery(1), () => feathery(2)], mat: canopy }, broad: { r: SIZE.broad[0], h: SIZE.broad[1], of: [() => broadleaved(1), () => broadleaved(2)], mat: canopy },
 };
 /** the trees of a list [[x, z, r, h, kind], …], instanced by kind and shape, each on the ground under it */
@@ -61,9 +61,9 @@ export function trees(parent, list, name, walk) {
 }
 /* ── palms ── */
 const royal = (h, slim) => thing(b => {
-  const k = paint('#a9a598'), g = paint('#5f8a45', 'satin'), r = slim ? 0.12 : 0.2, prof = []; for (let i = 0; i <= 14; i++) { const t = i / 14; prof.push([r * (1.25 - 0.45 * t + 0.22 * Math.sin(t * 3)), h * t]); } b.lathe(k, prof, 0, 0, 0, { seg: 12 });
+  const k = paint(slim ? '#8f8c82' : '#a9a598'), g = paint('#6f9450', 'satin'), r = slim ? 0.11 : 0.2, prof = []; for (let i = 0; i <= 14; i++) { const t = i / 14; prof.push([r * (1.25 - 0.45 * t + 0.22 * Math.sin(t * 3)), h * t]); } b.lathe(k, prof, 0, 0, 0, { seg: 12 });
   for (let i = 1; i < h / 0.24; i++) { const y = i * 0.24, t = y / h, q = r * (1.25 - 0.45 * t + 0.22 * Math.sin(t * 3)); b.cyl(paint('#8b877b'), 0, y, 0, q * 1.03, 0.016, { seg: 12, open: true }); } b.lathe(g, [[r * 0.86, h - 0.02], [r * 0.98, h + 0.25], [r * 0.7, h + 0.9], [r * 0.45, h + 1.3], [0, h + 1.35]], 0, 0, 0, { seg: 12 });
-  b.put(leaves(), palmHead(slim ? 4 : 2, 1), 0, h + 1.15, 0, 0, slim ? 0.62 : 0.86);
+  b.put(canopy(), crown(slim), 0, h + (slim ? 0.72 : 1.15), 0);
 });
 /** royal palms (ringed grey trunks, a green shaft under the fronds) and slim foxtails: at [[x, z, h?], …] */
 export function palms(parent, list, name, walk, slim = false) { const h = slim ? 4.2 : 6.6, u = once('royal' + slim, () => royal(h, slim)), R = rng(slim ? 5 : 6); swarm(parent, u, list.map(([x, z, H]) => [x, height(x, z) + 0.05, z, R() * 360, (H || h) / h * (0.95 + R() * 0.1)]), name); if (walk) for (const [x, z] of list) walk.turned.push([8, x, z, 1, 0, 0, 0, slim ? 0.15 : 0.25, height(x, z), height(x, z) + 3]); }
@@ -87,6 +87,6 @@ let POT = null; const potOf = () => POT || (POT = thing(b => { b.lathe(paint('#d
 /** strap-leaved clumps, tufts, fallen leaves: many small things at [[x, z, scale?], …], each on the ground */
 export function clumps(parent, list, name, tint = '#4f7a2e', y = 0.1) { const R = rng(list.length + 3), by = [[], []]; list.forEach(([x, z, s = 1], i) => by[i % 2].push([x, height(x, z) + y, z, R() * 360, [s * (0.85 + R() * 0.3), s * (0.8 + R() * 0.4), s * (0.85 + R() * 0.3)]])); by.forEach((l, k) => swarm(parent, [{ geo: strapClump(1 + k, tint), mat: P.leaf(), cast: false }], l, name)); }
 export function tufts(parent, list, name, y = 0.1) { const R = rng(list.length + 9), by = [[], [], []], C = ['#6f8238', '#7f8a44', '#59702c']; list.forEach(([x, z, s = 1], i) => by[i % 3].push([x, height(x, z) + y, z, R() * 360, s * (0.7 + R() * 0.7)])); by.forEach((l, k) => swarm(parent, [{ geo: tuft(k + 1, C[k]), mat: P.leaf(), cast: false }], l, name)); }
-const deadLeaf = k => once('dead' + k, () => { const c = [lin('#8a5a2c'), lin('#a88448'), lin('#6b4a2c')][k]; return strips([{ p: [[-0.075, 0.006, 0], [-0.03, 0.02, 0.004], [0.02, 0.014, 0], [0.07, 0.03, -0.004]], w: t => 0.042 * Math.sin((t * 0.9 + 0.08) * Math.PI), s: [0, 0, 1], c, c2: c.map(v => v * 1.2), fold: 0.35 }]); });
+const deadLeaf = k => once('dead' + k, () => { const c = [lin('#9c7a52'), lin('#b89c6c'), lin('#7a5c3e')][k]; return strips([{ p: [[-0.07, 0.012, 0], [-0.05, 0.006, 0.002], [-0.025, 0.004, 0.003], [0, 0.007, 0.002], [0.025, 0.014, 0], [0.048, 0.024, -0.002], [0.07, 0.036, -0.005]], w: t => 0.03 * Math.pow(Math.sin(Math.min(1, t * 1.02 + 0.02) * Math.PI), 0.75) * (1.12 - 0.4 * t), s: [0, 0, 1], c, c2: c.map(v => v * 1.2), fold: 0.3 }]); });
 export function litter(parent, list, name, y = 0.13) { const R = rng(list.length + 1), by = [[], [], []]; list.forEach(([x, z, s = 1], i) => by[i % 3].push([x, height(x, z) + y, z, R() * 360, s * (0.7 + R() * 0.8)])); by.forEach((l, k) => swarm(parent, [{ geo: deadLeaf(k), mat: P.leaf(), cast: false }], l, name)); }
 export { toE };

@@ -11,34 +11,39 @@
 import * as THREE from 'three';
 
 const flat = v => { const t = new THREE.Data3DTexture(new Uint8Array(v), 1, 1, 1); t.format = THREE.RGBAFormat; t.needsUpdate = true; return t; };
-const NONE = { sky: flat([172, 128, 169, 128]), lamp: flat([0, 0, 0, 255]), way: flat([128, 128, 128, 255]) };
+const NONE = { sky: flat([172, 128, 169, 128]), lamp: flat([0, 0, 0, 255]), way: flat([128, 128, 128, 255]) }, MOST = 6;      // (so many stretches of ground, each a grid of its own, side by side in the same three pictures)
 export const U = {
   uPkSky: { value: NONE.sky }, uPkLamp: { value: NONE.lamp }, uPkWay: { value: NONE.way },
-  uPkAt: { value: new THREE.Vector3() }, uPkSize: { value: new THREE.Vector3(1, 1, 1) }, uPkCell: { value: 1 },
-  uPkOn: { value: 0 },                                   // 0: no grid yet
+  uPkAt: { value: Array.from({ length: MOST }, () => new THREE.Vector4(0, 0, 0, 1)) },              // each grid's corner, its cell
+  uPkN: { value: Array.from({ length: MOST }, () => new THREE.Vector4(0, 0, 0, 0)) },               // its points along x, y, z; where it begins in the pictures (along z)
+  uPkDim: { value: new THREE.Vector3(1, 1, 1) },
+  uPkOn: { value: 0 },                                   // how many there are (0: none yet)
   uPkNight: { value: 0 },                                // how strongly the evening's lamps burn (0: by day)
   uPkDay: { value: 0 },                                  // the shops' lamps by day, a share of the same light
 };
 
 const PARS = `
-uniform highp sampler3D uPkSky, uPkLamp, uPkWay; uniform vec3 uPkAt, uPkSize; uniform float uPkCell, uPkOn, uPkNight, uPkDay;
+uniform highp sampler3D uPkSky, uPkLamp, uPkWay; uniform vec4 uPkAt[${MOST}], uPkN[${MOST}]; uniform vec3 uPkDim; uniform int uPkOn; uniform float uPkNight, uPkDay;
 varying vec3 vPkP; varying vec3 vPkN;`;
 const BODY = `#include <lights_fragment_maps>
 #if defined( RE_IndirectDiffuse )
-  if (uPkOn > 0.5) {
-    vec3 pkn = normalize(vPkN) * faceDirection, pkq = (vPkP + pkn * uPkCell * 0.8 - uPkAt) / uPkSize;
-    if (pkq.x > 0.0 && pkq.x < 1.0 && pkq.z > 0.0 && pkq.z < 1.0 && pkq.y < 1.0) {
-      pkq.y = max(pkq.y, 0.0);
-      vec4 pks = texture(uPkSky, pkq); float pkv = clamp((pks.r + dot(pks.gba * 2.0 - 1.0, pkn)) / (0.675 + 0.325 * pkn.y), 0.0, 1.25);
-      vec2 pke = smoothstep(vec2(0.0), vec2(0.04), min(pkq.xz, 1.0 - pkq.xz)); pkv = mix(1.0, pkv, pke.x * pke.y * smoothstep(1.0, 0.82, pkq.y));
-      vec3 pkl = texture(uPkLamp, pkq).rgb; pkl *= pkl * 6.0; vec3 pkw = texture(uPkWay, pkq).rgb * 2.0 - 1.0; pkl *= max(0.0, 1.0 + 2.0 * dot(pkw, pkn));
+  { vec3 pkn = normalize(vPkN) * faceDirection;
+  for (int pki = 0; pki < ${MOST}; pki++) {
+    if (pki >= uPkOn) break;
+    float pkc = uPkAt[pki].w; vec3 pkm = uPkN[pki].xyz, pkq = (vPkP + pkn * pkc * 0.8 - uPkAt[pki].xyz) / pkc;
+    if (pkq.x > 0.0 && pkq.x < pkm.x && pkq.z > 0.0 && pkq.z < pkm.z && pkq.y < pkm.y && pkq.y > -2.0) {
+      vec3 pkt = (clamp(pkq, vec3(0.5), pkm - 0.5) + vec3(0.0, 0.0, uPkN[pki].w)) / uPkDim;
+      vec4 pks = texture(uPkSky, pkt); float pkv = clamp((pks.r + dot(pks.gba * 2.0 - 1.0, pkn)) / (0.675 + 0.325 * pkn.y), 0.0, 1.25);
+      vec2 pke = smoothstep(vec2(0.0), vec2(5.0), min(pkq.xz, pkm.xz - pkq.xz)); pkv = mix(1.0, pkv, pke.x * pke.y * smoothstep(pkm.y, pkm.y - 2.5, pkq.y));
+      vec3 pkl = texture(uPkLamp, pkt).rgb; pkl *= pkl * 6.0; vec3 pkw = texture(uPkWay, pkt).rgb * 2.0 - 1.0; pkl *= max(0.0, 1.0 + 2.0 * dot(pkw, pkn));
       irradiance = irradiance * pkv + pkl * (uPkNight + uPkDay) * PI;
       iblIrradiance *= pkv;
       #if defined( RE_IndirectSpecular )
         radiance *= pkv;
       #endif
+      break;
     }
-  }
+  } }
 #endif`;
 
 /** gives a material the park's light (its own changes to its program, if it has any, are kept) */
@@ -60,18 +65,19 @@ export function underPark(m) {
   return m;
 }
 
-/** takes the grid (data/light/bake.py writes it): a head of numbers in JSON, then the three pictures' bytes, gzipped */
+/** takes the grids (data/light/bake.py writes them): a head of numbers in JSON, then the channels' bytes, gzipped */
 export async function loadLight(url) {
   const r = await fetch(url); if (!r.ok) throw new Error('park light ' + r.status);
   const raw = new Uint8Array(await new Response(r.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer());
   setLight(raw);
 }
 export function setLight(raw) {
-  const n = new DataView(raw.buffer, raw.byteOffset).getUint32(0, true), H = JSON.parse(new TextDecoder().decode(raw.subarray(4, 4 + n))), [nx, ny, nz] = H.n, N = nx * ny * nz; let at = 4 + n;
-  /* each channel lies by itself, every number kept as its step from the one before it (they change little: it packs small) */
-  const take = ch => { const out = new Uint8Array(N * 4).fill(255); for (const c of ch) { let v = 0; for (let i = 0; i < N; i++) { v = (v + raw[at++]) & 255; out[i * 4 + c] = v; } } const t = new THREE.Data3DTexture(out, nx, ny, nz); t.format = THREE.RGBAFormat; t.minFilter = t.magFilter = THREE.LinearFilter; t.needsUpdate = true; return t; };
-  U.uPkSky.value = take([0, 1, 2, 3]); U.uPkLamp.value = take([0, 1, 2]); U.uPkWay.value = take([0, 1, 2]);
-  U.uPkAt.value.fromArray(H.at); U.uPkSize.value.set(nx * H.cell, ny * H.cell, nz * H.cell); U.uPkCell.value = H.cell; U.uPkOn.value = 1;
+  const n = new DataView(raw.buffer, raw.byteOffset).getUint32(0, true), H = JSON.parse(new TextDecoder().decode(raw.subarray(4, 4 + n))), nx = Math.max(...H.boxes.map(b => b.n[0])), ny = Math.max(...H.boxes.map(b => b.n[1])), nz = H.boxes.reduce((s, b) => s + b.n[2], 0), N = nx * ny * nz; let at = 4 + n;
+  const pic = [0, 1, 2].map(() => new Uint8Array(N * 4)), off = []; H.boxes.reduce((s, b) => { off.push(s); return s + b.n[2]; }, 0);
+  /* each channel of each grid lies by itself, every number kept as its step from what its neighbours lead one to expect (it packs small) */
+  H.boxes.forEach((b, k) => { const [a, c, d] = b.n; for (const [p, chs] of [[0, 4], [1, 3], [2, 3]]) for (let ch = 0; ch < chs; ch++) { const out = pic[p], v = new Uint8Array(a * c * d); for (let i = 0; i < v.length; i++) { const x = i % a, y = (i / a | 0) % c, W = x ? v[i - 1] : 0, Q = y ? v[i - a] : i >= a * c ? v[i - a * c] : 0, R = x && y ? v[i - a - 1] : x && i >= a * c ? v[i - a * c - 1] : 0, g = !x ? Q : (!y && i < a * c) ? W : Math.max(Math.min(W, Q), Math.min(Math.max(W, Q), W + Q - R)); v[i] = (raw[at++] + g) & 255; } for (let i = 0; i < v.length; i++) { const x = i % a, y = (i / a | 0) % c, z = i / (a * c) | 0; out[((z + off[k]) * ny + y) * nx * 4 + x * 4 + ch] = v[i]; } } });
+  ['uPkSky', 'uPkLamp', 'uPkWay'].forEach((k, i) => { const t = new THREE.Data3DTexture(pic[i], nx, ny, nz); t.format = THREE.RGBAFormat; t.minFilter = t.magFilter = THREE.LinearFilter; t.needsUpdate = true; U[k].value = t; });
+  H.boxes.forEach((b, k) => { U.uPkAt.value[k].set(...b.at, b.cell); U.uPkN.value[k].set(...b.n, off[k]); }); U.uPkDim.value.set(nx, ny, nz); U.uPkOn.value = H.boxes.length;
 }
 /** hour by hour: the evening's lamps burn; by day only those a shop leaves on, a small share */
-export function lampsAt(id) { U.uPkNight.value = id === 'toi' ? 1 : 0; U.uPkDay.value = id === 'toi' ? 0 : id === 'chieu' ? 0.32 : 0.2; }
+export function lampsAt(id) { U.uPkNight.value = id === 'toi' ? 1 : 0; U.uPkDay.value = id === 'toi' ? 0 : id === 'chieu' ? 0.6 : 0.4; }
