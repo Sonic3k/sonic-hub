@@ -72,7 +72,13 @@ export const SWEEP = () => {
       if (hi < y0 || lo > y1) continue; if (only && !only(a)) continue; F.add(a, what);
     }
   }
-  const pools = {};
+  const pools = {}, carShapes = new Map();
+  /** the triangles of a kind of parked car, in its own axes, filed as a tile's are */
+  function carOf(kind) {
+    if (carShapes.has(kind)) return carShapes.get(kind); const F = filer(), g = W.carShape(kind).attributes.position.array;
+    for (let v = 0; v < g.length; v += 9) { const lo = Math.min(g[v + 1], g[v + 4], g[v + 7]), hi = Math.max(g[v + 1], g[v + 4], g[v + 7]); if (hi >= 0.36 && lo <= 1.5) F.add(g.subarray(v, v + 9), 'parked car'); }
+    carShapes.set(kind, F.seal()); return F;
+  }
   async function tileOf(i, j) {
     const k = i + '_' + j; if (held.has(k)) return held.get(k);
     const grp = W.scene().getObjectByName(`tile ${i} ${j}`); if (!grp) return null;
@@ -98,9 +104,10 @@ export const SWEEP = () => {
       const s = p[4] / 10, r = pools[sp] * s * 0.8, x = i * T + p[1] / 10, z = j * T + p[2] / 10, n = 8;
       for (let v = 0; v < n; v++) { const a0 = v / n * 6.2832, a1 = (v + 1) / n * 6.2832; F.add([x + r * Math.cos(a0), 0, z + r * Math.sin(a0), x + r * Math.cos(a1), 0, z + r * Math.sin(a1), x + r * Math.cos(a0), 2, z + r * Math.sin(a0)], 'tree trunk'); }
     }
-    for (const p of t.p || []) if (p[0] === 5) {                                     // (A3) a parked car: the whole one, as it is drawn when he is by it (fleet.js), wherever he is now
-      const x = p[1] / 10, z = p[2] / 10, g = W.carShape(W.carKindAt(x, z)).attributes.position.array, a = -Math.PI / 2 - p[3] * Math.PI / 180, c = Math.cos(a), s = Math.sin(a), q = new Float64Array(9);
-      for (let v = 0; v < g.length; v += 9) { let lo = 1e9, hi = -1e9; for (let u = 0; u < 9; u += 3) { const X = g[v + u], Y = g[v + u + 1], Zz = g[v + u + 2]; q[u] = i * T + x + X * c + Zz * s; q[u + 1] = Y; q[u + 2] = j * T + z - X * s + Zz * c; lo = Math.min(lo, Y); hi = Math.max(hi, Y); } if (hi >= 0.36 && lo <= 1.5) F.add(q, 'parked car'); }
+    F.cars = new Map();                                                             // (A3) a parked car: the whole one, as it is drawn when he is by it (fleet.js), wherever he is now — (A3e) its kind's triangles held ONCE, for every car of that kind: written out car by car they were most of the page's memory on a long walk
+    for (const p of t.p || []) if (p[0] === 5) {
+      const x = i * T + p[1] / 10, z = j * T + p[2] / 10, a = -Math.PI / 2 - p[3] * Math.PI / 180, q = [x, z, Math.cos(a), Math.sin(a), carOf(W.carKindAt(p[1] / 10, p[2] / 10))];
+      const o = key(Math.floor(x / 4), Math.floor(z / 4)); let l = F.cars.get(o); if (!l) F.cars.set(o, l = []); l.push(q);
     }
     held.set(k, F.seal()); return F;
   }
@@ -120,7 +127,7 @@ export const SWEEP = () => {
   const poly = new Float64Array(24);
   function drawn(x, z, feet, far = 0.4) {
     let best = far, F0 = null, id0 = -1; const lo = feet + LO, hi = feet + HI;
-    for (const F of near) {
+    const look = (F, x, z) => {
       const i0 = Math.floor((x - far) / C), i1 = Math.floor((x + far) / C), j0 = Math.floor((z - far) / C), j1 = Math.floor((z + far) / C);
       for (let i = i0; i <= i1; i++) for (let j = j0; j <= j1; j++) { const r = F.at.get(key(i, j)); if (r !== undefined) for (let u = F.from[r]; u < F.from[r + 1]; u++) { const id = F.ids[u];
         const o = 9 * id, t = F.tri; let n = 0;                                          // the triangle cut to the band, seen from above
@@ -135,6 +142,12 @@ export const SWEEP = () => {
         if (c && n > 2) d = 0;
         if (d < best) { best = d; F0 = F; id0 = id; }
       } }
+    };
+    for (const F of near) {
+      look(F, x, z);
+      if (F.cars) for (let i = Math.floor((x - far) / 4) - 1, n = i + 3; i <= n; i++) for (let j = Math.floor((z - far) / 4) - 1, m = j + 3; j <= m; j++) for (const [cx, cz, c, s, S] of F.cars.get(key(i, j)) || []) {
+        const dx = x - cx, dz = z - cz; if (dx * dx + dz * dz < (far + 4) ** 2) look(S, dx * c - dz * s, dx * s + dz * c);      // (he, in the car's own axes)
+      }
     }
     return { d: best, what: () => { if (!F0) return null; const w = F0.what[id0]; if (w) return w; const o = 9 * id0, t = F0.tri; let bx = 0, bz = 0, bd = 1e9; for (let q = 0; q < 3; q++) for (let f = 0; f <= 10; f++) { const a = o + 3 * q, b = o + 3 * ((q + 1) % 3), px = t[a] + (t[b] - t[a]) * f / 10, pz = t[a + 2] + (t[b + 2] - t[a + 2]) * f / 10, dd = Math.hypot(px - x, pz - z); if (dd < bd) { bd = dd; bx = px; bz = pz; } } return nameOf(F0.info, bx, bz); } };
   }
