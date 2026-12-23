@@ -5,10 +5,13 @@
                     milk-tea shop he took pictures of
      · pyramid.js   The Pyramid, the shop under it, its garden
      · garden.js    V. Padriga Street, the bank, Garden Bloc's paths, trees, poles, wires
-     · here still   Avida Towers Cebu, Sugbo Mercado's tents and its arch, the tower cranes on Avida Riala (outlines and heights
-                    from itpark.json, data/site.py), and the hills of Cebu behind the city, drawn far off (hills.json,
-                    data/terrain.py): a ring of ground from 1.1 km to 25 km, scaled down about the eye so that it lies
-                    inside the camera's reach and keeps the angles it is seen at.
+     · avida.js     Avida Towers Cebu, where he lived: podium, towers, the shops at its foot; yard.js the ground before Tower 2,
+                    its pool, the way in, the lobby
+     · street.js    I. Villa Street, the garden's low houses; bar.js the bar across from his door
+     · market.js    Sugbo Mercado; mall.js the mall of Central Bloc with its supermarket; towers.js what stands round about
+     · here still   the tower cranes on Avida Riala (itpark.json, data/site.py), the glow about the lamps, and the hills of
+                    Cebu behind the city, drawn far off (hills.json, data/terrain.py): a ring of ground from 1.1 km to 25 km,
+                    scaled down about the eye so that it lies inside the camera's reach and keeps the angles it is seen at.
    What rests on what: README "cebu: what it rests on". Nothing is made when this file is read. */
 import * as THREE from 'three';
 import { canvasTex, rng } from '../../engine/tex.js';
@@ -132,6 +135,16 @@ function hillsMesh() {
   return m;
 }
 
+/* ── the glow about the lamps of the evening: a soft disc of light round each that stands out of doors, drawn in one go ──── */
+function halos(list) {
+  const pos = [], col = [], size = []; for (const [x, y, z, r, g, b, , day] of list) { const k = Math.max(r, g, b); if (g > r * 1.15 || (day > 0.5 && k < 6)) continue; pos.push(x, y, z); const c = k || 1, f = day > 0.5 ? 0.4 : 1; col.push(r / c * f, g / c * f, b / c * f); size.push(k > 20 ? 2.6 : k > 8 ? 1.7 : k > 3 ? 1.1 : 0.7); }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); g.setAttribute('size', new THREE.Float32BufferAttribute(size, 1));
+  const m = new THREE.ShaderMaterial({ uniforms: { uPx: { value: 900 } }, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
+    vertexShader: 'attribute float size; attribute vec3 color; uniform float uPx; varying vec3 vC; void main(){ vec4 p = modelViewMatrix * vec4(position, 1.0); float d = -p.z; vC = color * smoothstep(260.0, 60.0, d); p.xyz *= 1.0 - 0.25 / max(d, 1.0); gl_Position = projectionMatrix * p; gl_PointSize = min(420.0, size * uPx / max(d, 0.5)); }',
+    fragmentShader: 'varying vec3 vC; void main(){ float r = length(gl_PointCoord - 0.5) * 2.0, a = max(0.0, 1.0 - r); a = a * a * a * 0.34 + exp(-r * r * 90.0) * 0.3; gl_FragColor = vec4(pow(vC, vec3(0.4545)) * a, 1.0); }' });
+  const o = new THREE.Points(g, m); o.name = 'itpark halos'; const px = new THREE.Vector2(); o.onBeforeRender = (r, _, cam) => { m.uniforms.uPx.value = cam.projectionMatrix.elements[5] * r.getDrawingBufferSize(px).y / 2; }; o.frustumCulled = false; o.matrixAutoUpdate = false; o.renderOrder = 6; return o;
+}
+
 /* ── the site ─────────────────────────────────────────────────────────────────────────────────────────────────────── */
 /** the park's lamps come in six kinds, so that what shines alike is drawn in one go: a sign's lit ground, the orange holes, cool tubes, lanterns that burn only in the evening, warm ones that burn a little by day, warm ones that burn all day */
 const glows = ctx => (c, k, b, day) => { const q = new THREE.Color(c); return k < 1.3 && day < 0.9 ? ctx.lampMat('#eef0ea', 0.95, 0.86, 0.3) : q.g < 0.45 ? ctx.lampMat('#f2a24c', 2.3, 0.92, 0.55) : q.b >= q.r * 0.86 ? ctx.lampMat('#eef4ff', 1.6, 0.92, 1.2) : day < 0.4 ? ctx.lampMat('#ffe0a8', 2.8, 0.95, 0.22) : day < 1.2 ? ctx.lampMat('#ffdca4', 2, 0.92, 1) : ctx.lampMat('#ffd08a', 3, 0.98, 2); };
@@ -160,7 +173,6 @@ export function buildItPark({ scene, shared, ctx, renderer }, SUN = null) {
   const mats = [], add = (m, name) => { mats.push(m); return m; };
   const std = (o) => add(new THREE.MeshStandardMaterial({ roughness: 0.85, ...o }));
   const M = {
-    roof: std({ color: '#b9b6ae' }),
     dark: std({ color: '#25292c', roughness: 0.7 }),
     crane: std({ color: '#e9e6dc', roughness: 0.6 }),
     weight: std({ color: '#7b7d7c' }),
@@ -195,12 +207,12 @@ export function buildItPark({ scene, shared, ctx, renderer }, SUN = null) {
   // (no solids of its own: the walk area keeps him off every wall — itpark.json, data/site.py)
 
   /* the door's bright dot is the world's (foot.js, from the atlas); the hills */
-  const hills = hillsMesh(); scene.add(hills);
+  const hills = hillsMesh(); scene.add(hills); const glow = halos(lampList); scene.add(glow);
   const eye = new THREE.Vector3();
   let hour = ctx.hour;
   function setHour(id) {
     hour = id; const lit = id === 'toi';
-    for (const q of Object.values(sheets)) q.litMat.emissiveIntensity = lit ? 1.1 : 0.55; for (const { m, k } of night.values()) m.emissiveIntensity = lit ? k : 0; lampsAt(id);
+    for (const q of Object.values(sheets)) q.litMat.emissiveIntensity = lit ? 1.1 : 0.55; for (const { m, k } of night.values()) m.emissiveIntensity = lit ? k : 0; lampsAt(id); glow.visible = lit;
     hills.userData.paint(id, (SUN && SUN[id]) || [0.4, -0.6, 0.4]);
   }
   setHour(hour); if (!/[?&]nolight/.test(location.search)) (async () => { for (const u of ['../world/cebu/light.bin', 'world/cebu/light.bin']) try { await loadLight(new URL(u, location.href).href); if (renderer) renderer.shadowMap.needsUpdate = true; return; } catch { /* the next */ } console.warn('the park: its light was not found'); })();
@@ -211,7 +223,7 @@ export function buildItPark({ scene, shared, ctx, renderer }, SUN = null) {
       eye.copy(cam.position); let moved = false; for (const c of chunks) { const d = Math.hypot(eye.x - c.at[0], eye.z - c.at[1]), on = (!c.only || c.only === hour) && d < c.reach + (c.inner.visible ? 6 : 0); if (on !== c.inner.visible) { c.inner.visible = on; moved = true; } } if (moved && renderer) renderer.shadowMap.needsUpdate = true;
       hills.position.set(eye.x * (1 - HILL_SCALE), eye.y * (1 - HILL_SCALE), eye.z * (1 - HILL_SCALE)); hills.scale.setScalar(HILL_SCALE); hills.updateMatrix(); hills.updateMatrixWorld(true); },
     card, parts: () => chunks.map(c => [c.name, c.inner.visible]), lampList, walk: WS,
-    dispose() { for (const m of mats) { for (const k of ['map', 'emissiveMap']) if (m[k]) m[k].dispose(); m.dispose(); } },
+    dispose() { glow.geometry.dispose(); glow.material.dispose(); for (const m of mats) { for (const k of ['map', 'emissiveMap']) if (m[k]) m[k].dispose(); m.dispose(); } },
   };
 }
 

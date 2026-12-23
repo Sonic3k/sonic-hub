@@ -22,6 +22,7 @@ const SCENES = { 'avida-cebu-t2': studio };
 const dir = (az, alt) => { const a = az * Math.PI / 180, e = alt * Math.PI / 180; return [-Math.sin(a) * Math.cos(e), -Math.sin(e), Math.cos(a) * Math.cos(e)]; };
 export const SUN = { sang: dir(102, 25), chieu: dir(263, 5), toi: dir(200, 55) };
 
+const lin = (r, g, b) => new THREE.Color(r, g, b);          // a colour of light, linear, brighter than white if need be
 const light = {
   sun: SUN.sang,
   outdoor: true,
@@ -34,11 +35,13 @@ const light = {
       fog: ['#d3dde3', 220, 1350],
       lamps: {}, lit: false,
     },
+    /* the colours of this sky are those of his pictures of 5/3/2021, 17:27–17:31, taken back through the camera's own way with light:
+       clear and blue to the east over Central Bloc (IMG_5131, 5132), white round the low sun behind eBloc 3 (IMG_5140, 5141) */
     chieu: {
       dir: SUN.chieu,
-      sky: { top: '#6d96cb', mid: '#cfc9cf', horizon: '#ffd6a8', ground: '#6a5f55', sun: '#fff0c8', glow: '#ff9d4f', stars: 0, clouds: [0.42, '#ffd9b0', '#8f8794'] },
-      sun: ['#ffb36a', 3.3], hemi: ['#ced6e4', '#b5aa9c', 1.72], room: ['#c9bfb6', '#c0b2a4', '#857e76', '#ffcf98'], env: 0.8, exposure: 1.06,
-      fog: ['#e2c9b1', 220, 1350],
+      sky: { top: lin(0.108, 0.225, 0.72), mid: lin(0.155, 0.42, 1.35), horizon: lin(0.42, 0.72, 1.35), ground: '#6a675f', sun: '#fff0c8', glow: lin(1.5, 1.3, 1.35), stars: 0 },
+      sun: ['#ffdcb4', 2.2], hemi: ['#f0eeea', '#b9b2a4', 1.95], room: ['#c9bfb6', '#c0b2a4', '#8d8a84', '#ffcf98'], env: 0.32, exposure: 1.06,
+      fog: ['#bcd2f0', 260, 1500],
       lamps: {}, lit: false,
     },
     toi: {

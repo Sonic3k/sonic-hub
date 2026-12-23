@@ -82,4 +82,4 @@ export function setLight(raw) {
   H.boxes.forEach((b, k) => { U.uPkAt.value[k].set(...b.at, b.cell); U.uPkN.value[k].set(...b.n, off[k]); }); U.uPkDim.value.set(nx, ny, nz); U.uPkOn.value = H.boxes.length;
 }
 /** hour by hour: the evening's lamps burn; by day only those a shop leaves on, a small share */
-export function lampsAt(id) { U.uPkNight.value = id === 'toi' ? 1 : 0; U.uPkDay.value = id === 'toi' ? 0 : id === 'chieu' ? 0.6 : 0.4; }
+export function lampsAt(id) { U.uPkNight.value = id === 'toi' ? 1 : 0; U.uPkDay.value = id === 'toi' ? 0 : id === 'chieu' ? 0.5 : 0.4; }

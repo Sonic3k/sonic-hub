@@ -76,7 +76,7 @@ export function flats(b, env, parent) {
 /* ── eBloc 2: how high it stands is measured off IMG_4635 and 4820 (some 69 m) ── */
 const EB2 = [[-34.3, 0.3], [28.1, 31], [51.7, 48.3], [45.5, 60.8], [41.7, 58.9], [37.6, 67.3], [28.2, 62.6], [27.2, 64.6], [20.2, 61.2], [17.8, 66], [-35.2, 40], [-32.8, 35.1], [-39.5, 31.7], [-38.6, 29.8], [-47, 25.7]];
 export function ebloc2(b, env) {
-  const R = rng(15), white = P.panelWhite(), dark = P.panelGrey(), uv = [4.2, 6.7], rev = paint('#cfd4da', 'satin'), st = skin(env, 'strip'), shine = env.pane('#cfdcf4', 0.8), top = 70.8, F = 4.9, rows = [63.6, 55.5, 47.4, 39.3, 31.2, 23.1, 15], on = rows.map((_, k) => [0.7, 0.35, 0.8, 0.12, 0.62, 0.2, 0.45][k]);
+  const R = rng(15), white = P.panelWhite(), dark = P.panelGrey(), uv = [4.2, 6.7], rev = paint('#cfd4da', 'satin'), st = skin(env, 'strip'), shine = env.pane('#a9c4f2', 0.42), top = 70.8, F = 4.9, rows = [63.6, 55.5, 47.4, 39.3, 31.2, 23.1, 15], on = rows.map((_, k) => [0.7, 0.35, 0.8, 0.12, 0.62, 0.2, 0.45][k]);
   const groups = (L, xs) => { const hs = xs.flatMap(x => rows.map(y => [x, y - 5.6, x + 5.65, y])); b.wall(white, 0, L, F, top, 0, hs, { uv, deep: 0.24, reveal: rev }); for (const [a, y0, c, y1] of hs) b.panes(a, c, y0, y1, 0.19, 5, 4, { t: 0.06, dp: 0.1, glass: '#7f90a6', R, lit: [on[rows.indexOf(y1)], shine] }); };
   const corner = (x0, x1) => { b.box(dark, x0, F, -0.12, x1, top, 0.1, { uv: [6.4, 6.5] }); for (let y = 8.1; y < top - 2; y += 5.35) b.quad(st, '-z', (x0 + x1) / 2, y + 0.95, -0.13, x1 - x0 - 0.1, 1.9, { uv: [11.2, 1.9], cast: false }); };        // (the strip of windows that goes round the corner, a storey of panels between: IMG_5139)
   const ring = sides(b, EB2, STREET, (i, L) => {

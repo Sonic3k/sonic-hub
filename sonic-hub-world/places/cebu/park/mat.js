@@ -171,7 +171,7 @@ export const P = {
   gloss: () => mk('gloss', () => std({ vertexColors: true, roughness: 0.18 })),
   metal: () => mk('metal', () => std({ vertexColors: true, roughness: 0.34, metalness: 0.45 })),
   /** a pane that gives back the sky, tinted pane by pane; and a shining thing by day (a lit window is a lamp: kit.js) */
-  mirror: () => mk('mirror', () => std({ vertexColors: true, roughness: 0.12, metalness: 0.55 })),
+  mirror: () => mk('mirror', () => std({ vertexColors: true, roughness: 0.14, metalness: 0.3 })),
   enamel: () => mk('enamel', () => std({ vertexColors: true, roughness: 0.3, metalness: 0.25 })),
   leaf: () => mk('leaf', () => std({ vertexColors: true, roughness: 0.62, side: THREE.DoubleSide })),
   cloth: () => mk('cloth', () => std({ vertexColors: true, roughness: 0.92, side: THREE.DoubleSide })),
