@@ -22,12 +22,9 @@ import java.util.UUID;
 @Service
 public class MediaPlaceService {
 
-    /** A file at a place: how sure that is (0–100) and what it rests on. */
-    public record Photo(UUID id, Integer confidence, String note) {}
-
     /** One place and the files taken within {@code accuracyM} metres of the point. */
     public record Place(Double latitude, Double longitude, Integer accuracyM, String name, String address,
-                        String street, String district, String city, List<Photo> files) {}
+                        String street, String district, String city, List<UUID> files) {}
 
     /** {@code kept}: files left as they were, because the camera's own position is on them or they are not there. */
     public record Result(int updated, List<UUID> kept) {}
@@ -39,7 +36,7 @@ public class MediaPlaceService {
 
     public MediaPlaceService(JdbcTemplate jdbc) { this.jdbc = jdbc; }
 
-    private record Row(Place place, Photo photo) {}
+    private record Row(Place place, UUID file) {}
 
     @Transactional
     public Result estimate(List<Place> places) {
@@ -48,22 +45,22 @@ public class MediaPlaceService {
             if (p.latitude() == null || p.longitude() == null || Math.abs(p.latitude()) > 90 || Math.abs(p.longitude()) > 180)
                 throw new IllegalArgumentException("latitude / longitude missing or out of range: " + p.name());
             if (p.name() == null || p.name().isBlank()) throw new IllegalArgumentException("a place needs a name");
-            for (Photo f : p.files() == null ? List.<Photo>of() : p.files()) if (f.id() != null) rows.add(new Row(p, f));
+            for (UUID f : p.files() == null ? List.<UUID>of() : p.files()) if (f != null) rows.add(new Row(p, f));
         }
         LocalDateTime now = LocalDateTime.now();
         int[] hit = batch("UPDATE media_files SET latitude = ?, longitude = ?, location_source = '" + MediaFile.ESTIMATE + "', displayed_address = ?, updated_at = ?"
             + " WHERE id = ? AND (latitude IS NULL OR longitude IS NULL OR location_source IS NOT NULL)", rows, (ps, r) -> {
                 ps.setDouble(1, r.place().latitude()); ps.setDouble(2, r.place().longitude());
-                ps.setString(3, cut(r.place().name(), 255)); ps.setTimestamp(4, Timestamp.valueOf(now)); ps.setObject(5, r.photo().id());
+                ps.setString(3, cut(r.place().name(), 255)); ps.setTimestamp(4, Timestamp.valueOf(now)); ps.setObject(5, r.file());
             });
         List<Row> done = new ArrayList<>(); List<UUID> kept = new ArrayList<>();
-        for (int i = 0; i < rows.size(); i++) if (hit[i] > 0) done.add(rows.get(i)); else kept.add(rows.get(i).photo().id());
-        batch("DELETE FROM media_location_detail WHERE media_file_id = ?", done, (ps, r) -> ps.setObject(1, r.photo().id()));
-        batch("INSERT INTO media_location_detail (media_file_id, place_name, formatted_address, street, district, city, accuracy_m, confidence, note)"
-            + " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)", done, (ps, r) -> {
-                Place p = r.place(); ps.setObject(1, r.photo().id()); ps.setString(2, cut(p.name(), 255)); ps.setString(3, p.address());
+        for (int i = 0; i < rows.size(); i++) if (hit[i] > 0) done.add(rows.get(i)); else kept.add(rows.get(i).file());
+        batch("DELETE FROM media_location_detail WHERE media_file_id = ?", done, (ps, r) -> ps.setObject(1, r.file()));
+        batch("INSERT INTO media_location_detail (media_file_id, place_name, formatted_address, street, district, city, accuracy_m)"
+            + " VALUES (?, ?, ?, ?, ?, ?, ?)", done, (ps, r) -> {
+                Place p = r.place(); ps.setObject(1, r.file()); ps.setString(2, cut(p.name(), 255)); ps.setString(3, p.address());
                 ps.setString(4, cut(p.street(), 255)); ps.setString(5, cut(p.district(), 255)); ps.setString(6, cut(p.city(), 255));
-                ps.setObject(7, p.accuracyM(), java.sql.Types.INTEGER); ps.setObject(8, r.photo().confidence(), java.sql.Types.INTEGER); ps.setString(9, r.photo().note());
+                ps.setObject(7, p.accuracyM(), java.sql.Types.INTEGER);
             });
         return new Result(done.size(), kept);
     }

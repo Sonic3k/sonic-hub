@@ -7,6 +7,7 @@
 // HOW A MEMORY IS TIED. A memory is where its pictures were taken (an album's own; an event's and an episode's: those of the albums and files linked to it, taken on its own days). A picture is at a place
 //   by 'photograph'  it is one of the pictures the place was built from (its EVIDENCE.md / standpoints.js say so, with the minute): PICTURED below. One is enough;
 //   by 'position'    it carries a position within R of the place, in the place's own times. At least MIN of them, and at least half of the memory's pictures that carry a position.
+//                    Only a position the camera wrote (`locationSource` null). One the hub worked out from the picture (ESTIMATE) is a guess: it counts nowhere here (`measured`);
 //   by 'name'        the memory's own place name names the place itself (its short name, or its street with the number). A town is not a place.
 // An event or an episode is tied by its pictures only if one of them is of its first day, or they are at least PART of those of its days (a linked album may be a telephone's whole year).
 // A memory that merely falls in a place's times is NOT tied: a home's times hold every day he lived there.
@@ -34,6 +35,13 @@ async function get(path) {
   for (let k = 0; ; k++) { try { const r = await fetch(API + path); if (!r.ok) throw new Error(`${r.status} ${path}`); const n = r.headers.get('x-sql-count'), g = path.replace(/[0-9a-f-]{36}/g, '…'); sql[g] = sql[g] || { asked: 0, most: 0 }; sql[g].asked++; sql[g].most = Math.max(sql[g].most, +n || 0); return await r.json(); } catch (e) { if (k > 2) throw e; await new Promise(f => setTimeout(f, 2000)); } }
 }
 const ids = a => (a || []).map(x => (typeof x === 'string' ? x : x.id));
+/** a picture as the join keeps it: [minute, latitude, longitude, where the position is from: null the camera's own, else the hub's word for a worked-out one] */
+export const picture = m => [String(m.effectiveDate || '').slice(0, 16), m.latitude, m.longitude, m.locationSource];
+/** the same pictures with only the positions a camera wrote. One that does not say where its position is from (a hub or a kept reading from before the field) is refused, not trusted */
+export function measured(pics) {
+  let left = 0; const out = {}; for (const [id, m] of Object.entries(pics)) { if (m[1] != null && m[3] === undefined) throw new Error(`picture ${id}: a position that does not say where it is from (locationSource): read the hub again, into a new KEEP folder`); if (m[1] != null && m[3] !== null) { left++; out[id] = [m[0], null, null, m[3]]; } else out[id] = m; }
+  return { pics: out, left };
+}
 /** what the hub says, cut down to what the join needs */
 async function read() {
   const f = KEEP && `${KEEP}/memories-read.json`; if (f && fs.existsSync(f)) return JSON.parse(fs.readFileSync(f, 'utf8'));
@@ -41,7 +49,7 @@ async function read() {
   for (const e of events) { if (!e.hasAlbums) { e.albums = []; continue; } e.albums = ids((await get(`/events/${e.id}`)).albumList); }
   const episodes = (await get(`/persons/${events[0].who}/memory/episodes?inclMedia=true&inclCollections=true`)).filter(e => e.status !== 'DRAFT').map(e => ({ id: e.id, kind: e.kind, at: e.occurredAt, end: e.endAt, precision: e.precision, place: e.place, lat: e.latitude, lon: e.longitude, albums: ids(e.collectionIds || e.collections), files: ids(e.mediaIds || e.media) }));
   const albums = {}, pics = {};
-  for (const c of await get('/collections/all?inclMediaCount=true')) { if (!(c.mediaCount > 0)) continue; albums[c.id] = []; for (const m of await get(`/collections/${c.id}/media`)) { albums[c.id].push(m.id); pics[m.id] = [String(m.effectiveDate || '').slice(0, 16), m.latitude, m.longitude]; } }
+  for (const c of await get('/collections/all?inclMediaCount=true')) { if (!(c.mediaCount > 0)) continue; albums[c.id] = []; for (const m of await get(`/collections/${c.id}/media`)) { albums[c.id].push(m.id); pics[m.id] = picture(m); } }
   const out = { events, episodes, albums, pics }; if (f) fs.writeFileSync(f, JSON.stringify(out)); return out;
 }
 
@@ -51,6 +59,7 @@ const mid = a => [...a].sort((x, y) => x - y)[a.length >> 1];
 const count = a => a.reduce((o, k) => { o[k] = (o[k] || 0) + 1; return o; }, {});
 
 export async function join(H, A = ATLAS) {
+  const { pics, left } = measured(H.pics); H = { ...H, pics };   // (before anything else: no estimate gets past this line)
   const built = A.places.filter(p => p.level >= 1), REG = {}, STAND = [];
   for (const r of A.regions) { const o = r.page && JSON.parse(fs.readFileSync(`places/${r.page}/world/index.json`, 'utf8')).origin; REG[r.id] = { origin: o, tz: r.page ? (await import(`../places/${r.page}/meta.js`)).default.tz || 0 : 0 }; }
   for (const p of built) for (const i of p.inside || []) { const f = `places/${i.scene}/standpoints.js`; if (fs.existsSync(f)) for (const s of (await import(`../${f}`)).STANDPOINTS) if (s.taken) STAND.push({ place: p.id, from: s.taken.slice(0, 16), to: s.taken.slice(0, 16), src: f }); }
@@ -95,12 +104,12 @@ export async function join(H, A = ATLAS) {
   out.sort((a, b) => a.at.localeCompare(b.at) || a.hub.localeCompare(b.hub) || a.id.localeCompare(b.id));
   /* the counts of what is only in a place's times */
   const only = built.map(p => { const inT = d => d && times(p, d), dn = (l) => l.filter(e => span(e) && (e.precision === 'DAY' || e.precision === 'MINUTE') && inT(e.at.slice(0, 10))).length; return { place: p.id, events: dn(H.events), episodes: dn(H.episodes), albums: Object.values(H.albums).filter(f => f.some(x => H.pics[x] && inT(H.pics[x][0].slice(0, 10)))).length }; });
-  return { rows: out, moved, only };
+  return { rows: out, moved, only, left };
 }
 
 if (process.argv[1] && process.argv[1].endsWith('memories.mjs')) {
-  const H = await read(), { rows, moved, only } = await join(H);
-  console.log(`read: ${H.events.length} events, ${H.episodes.length} episodes, ${Object.keys(H.albums).length} albums with pictures, ${Object.keys(H.pics).length} pictures (${Object.values(H.pics).filter(m => m[1] != null).length} with a position)`);
+  const H = await read(), { rows, moved, only, left } = await join(H);
+  console.log(`read: ${H.events.length} events, ${H.episodes.length} episodes, ${Object.keys(H.albums).length} albums with pictures, ${Object.keys(H.pics).length} pictures (${Object.values(H.pics).filter(m => m[1] != null).length - left} with a position of the camera's own; ${left} left out: worked out from the picture)`);
   for (const [k, v] of Object.entries(sql)) console.log(`  ${k}: asked ${v.asked}, at most ${v.most} statements`);
   console.log('a guessed point set right:', moved.join('; ') || 'none'); console.log('tied:', JSON.stringify(count(rows.map(r => `${r.hub} by ${r.by}`))), '· of another row:', rows.filter(r => r.of).length); console.log('at:', JSON.stringify(count(rows.map(r => r.place))));
   console.log('only in a place\'s times (not tied):'); for (const o of only) console.log(`  ${o.place}: ${o.events} events, ${o.episodes} episodes, ${o.albums} albums`);
