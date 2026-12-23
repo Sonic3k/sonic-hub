@@ -23,12 +23,12 @@ const shadow = { center: [-60, 43, -260], left: -34, right: 34, top: 34, bottom:
 const day = (id, H) => ({ sun: from(...SUN[id].chieu), outdoor: true, shadow, lamps: {}, hours: Object.fromEntries(Object.entries(H).map(([h, m]) => [h, { dir: from(...SUN[id][h]), lamps: {}, lit: false, ...m }])) });
 const LIGHTS = {
   '2019-12-28': day('2019-12-28', {
-    chieu: { sky: { top: '#2a5ba4', mid: '#5b93d0', horizon: '#b9d5e6', ground: '#5d7486', sun: '#fff3d8', glow: '#7d7258', stars: 0, bands: 0 }, sun: ['#ffd9a6', 4.2], hemi: ['#b4c9e4', '#9a866a', 1.45], room: ['#b9c6d2', '#a9a294', '#7d705c', '#ffffff'], env: 0.5, exposure: 0.98, fog: ['#bccbd6', 900, 14000] },
-    'hoang-hon': { sky: { top: '#33527f', mid: '#8f8fa6', horizon: '#f6b57c', ground: '#5e5560', sun: '#ffd9a0', glow: '#d9783c', stars: 0, bands: 0.4 }, sun: ['#ff9d5a', 2.3], hemi: ['#9aa3c4', '#8a6a58', 0.85], room: ['#b7a9a8', '#a48f80', '#6d5d50', '#ffcf98'], env: 0.42, exposure: 1.02, fog: ['#d9ab8c', 900, 12000] },
+    chieu: { sky: { top: '#2a5ba4', mid: '#5b93d0', horizon: '#b4d8ef', ground: '#5d7486', sun: '#fff3d8', glow: '#7d7258', stars: 0, bands: 0 }, sun: ['#ffd9a6', 4.2], hemi: ['#b4c9e4', '#9a866a', 1.45], room: ['#b9c6d2', '#a9a294', '#7d705c', '#ffffff'], env: 0.5, exposure: 0.98, fog: ['#bccbd6', 900, 14000] },
+    'hoang-hon': { sky: { top: '#33527f', mid: '#8f8fa6', horizon: '#f6b57c', ground: '#5e5560', sun: '#ffd9a0', glow: '#d9783c', stars: 0, bands: 0.4 }, sun: ['#ff9d5a', 2.9], hemi: ['#a9b0cc', '#96755f', 1.35], room: ['#b7a9a8', '#a48f80', '#6d5d50', '#ffcf98'], env: 0.42, exposure: 1.02, fog: ['#d9ab8c', 900, 12000] },
   }),
   '2021-07-03': day('2021-07-03', {
     chieu: { sky: { top: '#4f86cc', mid: '#86a9cf', horizon: '#c5cfd6', ground: '#6b7a84', sun: '#fff6e2', glow: '#ffeccb', stars: 0, clouds: [0.6, '#f0efec', '#8d97a5'], bands: 0 }, sun: ['#ffe9c8', 2.1], hemi: ['#cfd8e2', '#93826a', 1.35], room: ['#c4c8cb', '#aaa498', '#7d705c', '#ffffff'], env: 0.6, exposure: 1.0, fog: ['#cbd2d5', 700, 12000] },
-    'hoang-hon': { sky: { top: '#5a6a8c', mid: '#a79aa2', horizon: '#eeb48a', ground: '#5e5560', sun: '#ffdcb0', glow: '#ff9d5c', stars: 0, clouds: [0.62, '#e8b79c', '#777485'] }, sun: ['#ffa76a', 1.3], hemi: ['#a8a8bd', '#85695a', 0.95], room: ['#b7a9a8', '#a48f80', '#6d5d50', '#ffcf98'], env: 0.45, exposure: 1.04, fog: ['#cfa98f', 700, 11000] },
+    'hoang-hon': { sky: { top: '#5a6a8c', mid: '#a79aa2', horizon: '#eeb48a', ground: '#5e5560', sun: '#ffdcb0', glow: '#ff9d5c', stars: 0, clouds: [0.62, '#e8b79c', '#777485'] }, sun: ['#ffa76a', 1.6], hemi: ['#b0b0c4', '#8f7363', 1.3], room: ['#b7a9a8', '#a48f80', '#6d5d50', '#ffcf98'], env: 0.45, exposure: 1.04, fog: ['#cfa98f', 700, 11000] },
   }),
 };
 

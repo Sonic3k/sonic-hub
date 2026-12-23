@@ -15,5 +15,5 @@ export const STANDPOINTS = [
   s('IMG_7182', B + 'T18:35', [-92.6, 44.34, -321.8, 190.8, 0, 0.5], 26, 'solve', 'the stone wall, the tower over it', { tower: [0.119, 0.442] }),
   s('IMG_7184', B + 'T18:35', [-92.6, 44.34, -321.8, 172.9, -3.7, 0.3], 26, 'same', 'the same, the telephone upright', { up: true, tower: [0.3405, 0.415] }),
   s('IMG_7187', B + 'T18:36', [-92.6, 44.34, -321.8, 188, -1.6, 1.5], 26, 'same', 'the same wall', { tower: [0.164, 0.408] }),
-  s('IMG_7191', B + 'T18:42', [-97.6, 44.55, -332.2, 293, 2, 0], 26, 'eye', 'from the rail by the steps, the sun behind cloud', { up: true, sun: [0.385, 0.075] }),
+  s('IMG_7191', B + 'T18:42', [-96.2, 44.55, -331.3, 293.4, -13.2, 0], 26, 'eye', 'from the rail by the steps, the sun behind cloud', { up: true, sun: [0.385, 0.075] }),
 ];

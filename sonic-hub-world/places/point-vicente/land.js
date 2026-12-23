@@ -17,7 +17,7 @@ function colour(E, N, h, up, far) {
   let top = mix(C.dry, C.grass, step(0.4, 0.62, big)); if (N > 200 && near(TRAIL, E, N) < 60 && near(FENCE, E, N) > 9) top = mix(top, C.lawn, 0.6);
   let rock = mix(mix(C.rock, C.rock2, step(0.35, 0.7, fbm(E * 0.12, N * 0.12 + h * 0.2))), C.tip, tip); rock = mix(rock, C.pale, step(0.55, 0.75, fbm(E * 0.05 + 9, h * 0.22)) * 0.55); if (h > 34) rock = mix(rock, C.pale, 0.25 * step(34, 39, h));
   const steep = far ? 0 : step(0.68, 0.50, up + (fine - 0.5) * 0.14), slope = step(0.985, 0.93, up);
-  const talus = mix(C.green, C.rock, step(0.46, 0.70, fbm(E * 0.07 + 3, N * 0.07)) * 0.75 + tip * 0.3);
+  const talus = mix(C.green, C.rock, step(0.46, 0.70, fbm(E * 0.07 + 3, N * 0.07)) * (far ? 0.15 : 0.75) + tip * 0.3);
   let c = mix(mix(top, talus, slope), rock, steep);
   c = mix(c, mix(C.stone, C.wet, step(3.2, 1.4, h + fine)), step(7, 4.8, h + (fine - 0.5) * 2) * step(0.55, 0.8, up + 0.1));
   const k = 0.82 + 0.36 * fine; return [c[0] * k, c[1] * k, c[2] * k];
@@ -29,9 +29,9 @@ function sheet(id, finer) {
   const flat = (E, N) => (inside(TERRACE.area, E, N) || near([...TERRACE.area, TERRACE.area[0]], E, N) < 0.55 ? TERRACE.y - 0.35 : inside([STEPS.foot[0], STEPS.head[0], STEPS.head[1], STEPS.foot[1]], E, N) ? 1 : inside(CENTRE, E, N) ? TERRACE.y - 0.4 : null);
   const vert = (i, j) => {
     const k = j * g.w + i; if (at[k] >= 0) return at[k]; const E = g.x + i * S, N = g.n + j * S; let h = g.at(i, j); const a = (x, y) => g.at(Math.max(0, Math.min(g.w - 1, x)), Math.max(0, Math.min(g.h - 1, y)));
-    const nx = (a(i - 1, j) - a(i + 1, j)) / (2 * S), ny = (a(i, j - 1) - a(i, j + 1)) / (2 * S), up = 1 / Math.hypot(nx, ny, 1), c = colour(E, N, h, up, S > 5); let x = E, n = N;
+    const nx = (a(i - 1, j) - a(i + 1, j)) / (2 * S), ny = (a(i, j - 1) - a(i, j + 1)) / (2 * S), up = 1 / Math.hypot(nx, ny, 1), c = colour(E, N, h, up, S >= 5 && h > 46); let x = E, n = N;
     if (id === 'near') { const f = flat(E, N); if (f === 1) h -= 0.9; else if (f !== null) h = Math.min(h, f); }
-    if (S <= 2 && up < 0.8 && h > 1) { const rim = Math.min(1, Math.min(i, j, g.w - 1 - i, g.h - 1 - j) / 4), gully = 1 - 2 * Math.abs(fbm(E * 0.13 + 5, N * 0.13, 2) - 0.5) * 2, d = ((gully - 0.55) * 4.2 + (fbm(E * 0.5 + h * 0.4, N * 0.5 - h * 0.35, 3) - 0.5) * 4.0) * Math.min(1, (0.8 - up) / 0.35) * rim; x += nx * up * d; n += ny * up * d; }   // the rock's own roughness, finer than the model has it: a guess
+    if (S <= 2 && up < 0.8 && h > 1) { const rim = Math.min(1, Math.max(0, Math.min(i, j, g.w - 1 - i, g.h - 1 - j) - (id === 'near' ? 0 : 3)) / 4), gully = 1 - 2 * Math.abs(fbm(E * 0.13 + 5, N * 0.13, 2) - 0.5) * 2, d = ((gully - 0.55) * 4.2 + (fbm(E * 0.5 + h * 0.4, N * 0.5 - h * 0.35, 3) - 0.5) * 4.0) * Math.min(1, (0.8 - up) / 0.35) * rim; x += nx * up * d; n += ny * up * d; }   // the rock's own roughness, finer than the model has it: a guess
     P.push(x, h, -n); K.push(...c); return (at[k] = P.length / 3 - 1);
   };
   for (let j = 0; j < g.h - 1; j++) for (let i = 0; i < g.w - 1; i++) {
@@ -79,19 +79,19 @@ function sea() {
         vec2 g = vec2(0.0); float lost = 0.0; mat2 r = mat2(0.8, -0.6, 0.6, 0.8); vec2 q = p; float L = 46.0;
         for (int i = 0; i < 6; i++) { float A = 0.022 + 0.010 * float(i), k = smoothstep(L * 0.9, L * 0.12, foot); vec3 n = nd(q / L * vec2(1.0, 1.7) + uT * vec2(0.10, 0.34) * (1.0 + float(i) * 0.5)); g += A * k * (n.yz) * vec2(1.0, 1.5); lost += A * A * (1.0 - k); q = r * q; L *= 0.44; }
         vec3 n = normalize(vec3(-g.x, 1.0, -g.y)); float rough = 0.010 + lost * 1.1;
-        float F = 0.02 + 0.98 * pow(1.0 - clamp(dot(n, V), 0.0, 1.0), 5.0); F = min(F, 0.55) * mix(1.0, 0.72, smoothstep(0.0, 0.05, lost));
+        float F = 0.02 + 0.98 * pow(1.0 - clamp(dot(n, V), 0.0, 1.0), 5.0); F = min(F, 0.5) * mix(1.0, 0.5, smoothstep(0.0, 0.010, lost));
         vec3 R = reflect(-V, n); float up = clamp(R.y + rough * 3.0, 0.0, 1.0); vec3 sky = mix(uHor, uSky, smoothstep(0.02, 0.42, up));
         float wide = nd(p / vec2(420.0, 150.0) + 3.0).x; vec3 c = mix(uDeep * (0.82 + 0.36 * wide), sky, F);
         // the sun on the water: how much of it is tilted just so (as the slopes of a sea in a light wind are spread)
-        vec3 H = normalize(uSun + V); vec2 s = H.xz / max(H.y, 0.05) - n.xz / n.y; float gl = exp(-dot(s, s) / (rough * 1.6 + 0.004)) / (rough * 1.6 + 0.004) * 0.055; c += uSunC * min(gl, 6.0) * (0.35 + 0.65 * smoothstep(0.35, 0.75, nd(p / 1.9 + uT * 0.7).x + 0.35 * smoothstep(3.0, 30.0, foot)));
+        vec3 H = normalize(uSun + V); vec2 s = H.xz / max(H.y, 0.05) - n.xz / n.y; float wd = rough * 0.75 + 0.003, gl = exp(-dot(s, s) / wd) / wd * 0.030; c += uSunC * min(gl, 6.0) * (0.35 + 0.65 * smoothstep(0.35, 0.75, nd(p / 1.9 + uT * 0.7).x + 0.35 * smoothstep(3.0, 30.0, foot)));
         vec2 b = (vec2(p.x, -p.y) - uBox.xy) / uBox.zw; if (b.x > 0.0 && b.y > 0.0 && b.x < 1.0 && b.y < 1.0) {
-          float d = texture2D(uShore, b).r * 100.0, e = nd(p / 7.0 + uT * 0.05).x, f2 = nd(p / 1.7 - uT * 0.12).x, wob = nd(p / 31.0).x * 14.0;
+          float d = texture2D(uShore, b).r * 100.0, e = nd(p / 7.0 + uT * 0.05).x, f2 = nd(p / 1.7 - uT * 0.12).x, wob = nd(p / 47.0).x * 11.0;
           float roll = sin((d + wob) / 5.2 + uT * 0.55), crest = smoothstep(0.86, 1.0, roll) * smoothstep(46.0, 16.0, d) * smoothstep(0.35, 0.6, e);
           float wash = smoothstep(11.0, 1.0, d + (e - 0.5) * 18.0 + 2.5 * sin(uT * 0.4 + wob)) * smoothstep(0.30, 0.62, f2 * 0.6 + e * 0.5);
-          c = mix(c, uDeep * 1.5 + vec3(0.02, 0.05, 0.05), smoothstep(40.0, 0.0, d) * 0.35); c = mix(c, uFoam, clamp(max(crest * 0.75, wash), 0.0, 0.92));
+          c = mix(c, uDeep * 1.5 + vec3(0.02, 0.05, 0.05), smoothstep(40.0, 0.0, d) * 0.35); c = mix(c, uFoam, clamp(max(crest * 0.55 * smoothstep(0.45, 0.7, f2), wash), 0.0, 0.92));
           float kelp = smoothstep(0.62, 0.80, nd(p / vec2(38.0, 11.0) + 7.0).x) * smoothstep(24.0, 45.0, d) * smoothstep(99.0, 75.0, d); c = mix(c, vec3(0.13, 0.10, 0.06), kelp * 0.28);
         }
-        c = mix(c, uHor, (1.0 - exp(-dist / 16000.0)) * 0.75);
+        c = mix(c, uHor, (1.0 - exp(-dist / 16000.0)) * 0.55);
         gl_FragColor = vec4(c, 1.0);
         #include <tonemapping_fragment>
         #include <colorspace_fragment>

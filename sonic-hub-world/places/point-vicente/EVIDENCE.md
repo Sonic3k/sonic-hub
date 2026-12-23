@@ -26,7 +26,7 @@ file states. The ground under him is the measured one, his eye 1.55 m over it.
 | IMG_3474 | 15:42 | 34, 125 | **solved** from the second bluff's tip and the centre's edge: the very end of the mapped trail |
 | IMG_7182, 7184, 7187 | 3/7/2021 18:35 | -93, 322 | **solved** from the wall's bend and the tower: 3.3 m behind the terrace's mapped corner |
 | IMG_7170 | 17:57 | -109, 336 | by eye, at the foot of the steps |
-| IMG_7191 | 18:42 | -98, 332 | by eye, at the rail over the garden; the sun gives the heading |
+| IMG_7191 | 18:42 | -96, 331 | by eye, at the rail over the garden; the sun and the horizon give where he looked |
 
 **How sure:** a few metres. The first estimate, from the tower's size alone (C10), said 400, 240 and 390 m; with the measured ground it is 325, 196 and 330 m, and the map's own paths run through
 every one of the places.
