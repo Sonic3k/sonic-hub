@@ -270,7 +270,7 @@ const FEEL = JSON.parse(AT_FS.readFileSync(new URL('../../tools/route-feel.json'
      wind's clock runs with the world's */
   const plants = await page.evaluate(async () => {
     const W = window.__world; await W.route('esa-att'); const out = { spots: [] };   // (a route is loaded when chosen: wait for it)
-    for (const s of [330, 900, 1330]) {                                             // Mariposa under its figs; Nash under its palms
+    for (const s of [1330, 330, 900]) {                                             // (B2: the same three places, in the order of what stands there since the roadside is as it was SEEN: the first of the many trees, the last of the palms — Mariposa's north side and Lairport have no street trees)
       W.at(s); for (let w = 0; w < 120 && (w < 10 || !W.settled(1)); w++) { W.step(1e-6); await new Promise(f => setTimeout(f, 50)); } W.step(0.05); W.step(0.05);   // (the ground streams as the world steps: waited for without a step, nothing came near a spot two squares from the start)
       const near = W.near(), tiles = W.scene().getObjectByName('tiles'), e = W.eye(); let hidden = 0, pooled = 0, far = 0, nearest = 1e9;
       for (const g of tiles.children) {
@@ -1166,6 +1166,10 @@ if (process.env.PART === 'foot') {     // (PART=foot with ROUTES=none: the telep
     { // (run 6, sides) where a street_trees row says `none` (seen, no tree there), the street's own rule stands no tree in its box
       const SJ = JSON.parse(fs.readFileSync(new URL('./data/frontage_seen.json', import.meta.url))), none = (SJ.street_trees || []).filter(r => r.none && r.box);
       const inB = (x, z, b) => x >= b[0] && x <= b[1] && z >= b[2] && z <= b[3], left = none.map(r => SEEN4.p.filter(([ty, x, z]) => ty <= 1 && inB(x, z, r.box)).length);
+      // (B2) … and where it says `rows` (the trees seen there have rows of their own), every tree in its box is one of those rows'
+      const mine = [...(SJ.trees || []).map(q => q.at), ...(SJ.street_trees || []).flatMap(r => (r.at || []).filter(e => e && e.at).map(e => e.at))], byRows = (SJ.street_trees || []).filter(r => r.rows && r.box),
+        extra = byRows.flatMap(r => SEEN4.p.filter(([ty, x, z]) => ty <= 1 && inB(x, z, r.box) && !mine.some(at => Math.hypot(at[0] - x, at[1] - z) <= 2.5)).map(([, x, z]) => `${r.street} (${x.toFixed(0)}, ${z.toFixed(0)})`));
+      ok('where a row says the trees seen have rows of their own, no other tree stands', byRows.length >= 8 && extra.length === 0, `${byRows.length} stretches; other trees: ${extra.slice(0, 8).join(', ') || 'none'}`);
       ok('where a row says no street tree was seen, none stands', left.every(n => n === 0), none.map((r, i) => `${r.street} ${r.side} x ${r.box[0]}…${r.box[1]}: ${left[i]}`).join(' · ') || 'no such row');
     }
     { // (B1) every way between two of his places can be driven; and where a street splits into a pair of roadways (or a pair joins again) the car goes straight on:

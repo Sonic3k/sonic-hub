@@ -3387,9 +3387,9 @@ DRIVES.append(('Emerald Street', (4307.8, 9009.5), 6.4))
 WIDTHS['Amie Avenue'] = [((4150.0, 4290.0, 8600.0, 9450.0), 12.3, 'qbfp')]   # (only the way by the house: other ways of that name lie kilometres north)
 WIDTHS['Emerald Street'] = WIDTHS['Emerald Street'] + [((3810.0, 4330.0, 8990.0, 9040.0), 12.9, 'qbfp')]
 STREET_TREES = {}                                                                  # (round 9, sides) frontage_seen.json `street_trees`: {street: [(box, side, row)]} — a kind (palm, fig, round, gum) and a spacing along the stretch, in the grass strip
-STREET_TREES_NONE = []                                                             # (run 6, sides) street_trees rows with `none`: where it was SEEN that the street's own rule (a tree every so many metres behind the walk, with no data behind it) plants nothing — [(street, box, side)]
+STREET_TREES_NONE = []                                                             # (B2: or `rows` — the trees SEEN there have rows of their own, and the rule adds none) (run 6, sides) street_trees rows with `none`: where it was SEEN that the street's own rule (a tree every so many metres behind the walk, with no data behind it) plants nothing — [(street, box, side)]
 for _q in SIDES.get('street_trees', ()):
-    if SIDES_ON and _q.get('none'): STREET_TREES_NONE.append((_q['street'], tuple(_q['box']), _q.get('side'))); continue
+    if SIDES_ON and (_q.get('none') or _q.get('rows')): STREET_TREES_NONE.append((_q['street'], tuple(_q['box']), _q.get('side'))); continue
     if SIDES_ON: STREET_TREES.setdefault(_q['street'], []).append((tuple(_q['box']) if _q.get('box') else (None, None, None, None), _q.get('side'), _q))
 TREE_KINDS = {'fig': 0, 'round': 1, 'gum': 2, 'upright': 3, 'cypress': 4, 'flowering': 5, 'pine': 6, 'umbrella': 7, 'lollipop': 8, 'glossy': 9, 'weeping': 10, 'pollard': 11, 'shrub': 12}   # (the forms a row may name: engine/plants.js TREE_KINDS)
 TREE_UNIT_H = {0: 2.14, 1: 2.9, 2: 5.1, 3: 3.4, 4: 4.4, 5: 1.9, 6: 5.0, 7: 2.2, 8: 3.33, 9: 2.4, 10: 2.6, 11: 2.0, 12: 2.0}   # (run 4, sides) each form's height in units of its crown's radius (engine/plants.js UNIT): a row's height h → the tiles' size h / this
