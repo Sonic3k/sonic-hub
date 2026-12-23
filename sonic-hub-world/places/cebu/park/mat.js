@@ -65,10 +65,10 @@ export const gravelTex = (dark = 1) => once('gravel' + dark, () => canvasTex(102
 }));
 /** a lawn cut now and then: blades, clover, yellow and thin spots · 1.5 m */
 export const lawnTex = (seed = 8) => once('lawn' + seed, () => canvasTex(1024, 1024, (g, w, h) => {
-  const R = rng(seed); g.fillStyle = '#4c5a2c'; g.fillRect(0, 0, w, h); blots(g, w, h, R, 50, '92,84,46', 0.35, 30, 130); blots(g, w, h, R, 40, '40,58,24', 0.4, 30, 120);
+  const R = rng(seed); g.fillStyle = '#525730'; g.fillRect(0, 0, w, h); blots(g, w, h, R, 50, '96,86,54', 0.35, 30, 130); blots(g, w, h, R, 40, '40,58,24', 0.4, 30, 120);
   for (let layer = 0; layer < 3; layer++) for (let i = 0; i < 9000; i++) {
     const x = R() * w, y = R() * h, a = R() * 6.28, L = 8 + R() * 17, k = 0.55 + layer * 0.2 + R() * 0.25, dry = R() < 0.13;
-    g.strokeStyle = dry ? `rgba(${170 * k | 0},${156 * k | 0},${92 * k | 0},0.8)` : `rgba(${(96 + R() * 34) * k | 0},${(134 + R() * 28) * k | 0},${(48 + R() * 22) * k | 0},0.85)`; g.lineWidth = 1.4 + R() * 1.3;
+    g.strokeStyle = dry ? `rgba(${170 * k | 0},${156 * k | 0},${92 * k | 0},0.8)` : `rgba(${(106 + R() * 38) * k | 0},${(123 + R() * 26) * k | 0},${(64 + R() * 30) * k | 0},0.85)`; g.lineWidth = 1.4 + R() * 1.3;
     g.beginPath(); g.moveTo(x, y); g.quadraticCurveTo(x + Math.cos(a) * L * 0.5, y + Math.sin(a) * L * 0.5 - 3, x + Math.cos(a) * L, y + Math.sin(a) * L); g.stroke();
   }
 }));
@@ -155,6 +155,16 @@ export const brickTex = (base = '#7a5444') => once('brick' + base, () => canvasT
 }));
 /** sheet metal pierced with rows of holes · 0.6 m */
 export const perfoTex = () => once('perfo', () => canvasTex(256, 256, (g, w, h) => { g.fillStyle = '#a9b0ba'; g.fillRect(0, 0, w, h); g.fillStyle = '#2b2f37'; const n = 12, q = w / n; for (let j = 0; j < n; j++) for (let i = 0; i <= n; i++) { g.beginPath(); g.arc((i + (j % 2) / 2) * q, (j + 0.5) * q, q * 0.33, 0, 7); g.fill(); } }));
+/** the white cloth of a market tent: folds that run down from its ridge, the seam along the eave, the edge that hangs under it, what the rain has left on it · 3 m along; up: 0 the foot of the hanging edge, .24 the seam, 1 the ridge */
+export const tentTex = () => once('tent', () => canvasTex(1024, 1024, (g, w, h) => {
+  const R = rng(71), S = h * 0.76, soft = (x0, y0, x1, y1, W, c, a) => { for (const o of [-w, 0, w]) for (let k = 0; k < 5; k++) { g.strokeStyle = `rgba(${c},${a})`; g.lineWidth = W * (1 - k * 0.19); g.beginPath(); g.moveTo(x0 + o, y0); g.quadraticCurveTo((x0 + x1) / 2 + o + (y1 - y0) * 0.03, (y0 + y1) / 2, x1 + o, y1); g.stroke(); } };
+  g.lineCap = 'round'; g.fillStyle = '#e4e5e4'; g.fillRect(0, 0, w, h); blots(g, w, h, R, 40, '150,146,132', 0.09, 40, 190); blots(g, w, h, R, 30, '255,255,255', 0.16, 40, 200);
+  for (let i = 0; i < 64; i++) { const x = R() * w, y0 = R() * S * 0.75, l = (0.15 + R() * 0.5) * S, d = (R() - 0.5) * 190; soft(x, y0, x + d, Math.min(S - 6, y0 + l), 14 + R() * 60, R() < 0.5 ? '92,98,108' : '255,255,255', R() < 0.5 ? 0.008 : 0.014); }
+  for (let i = 0; i < 26; i++) { const x = i / 26 * w + R() * 18, l = 60 + R() * 190; soft(x, S - 4, x + (R() - 0.5) * 60, S - l, 9 + R() * 22, '78,84,96', 0.011); }
+  streaks(g, w, S, R, 46, '116,108,90', 0.06); for (let i = 0; i < 170; i++) { g.fillStyle = `rgba(74,70,60,${(0.08 + R() * 0.16).toFixed(2)})`; g.beginPath(); g.arc(R() * w, R() * S, 0.8 + R() * 2.2, 0, 7); g.fill(); }
+  const q = g.createLinearGradient(0, S, 0, h); q.addColorStop(0, 'rgba(60,66,78,0.16)'); q.addColorStop(0.18, 'rgba(255,255,255,0.1)'); q.addColorStop(1, 'rgba(96,90,78,0.26)'); g.fillStyle = q; g.fillRect(0, S, w, h - S); for (let i = 0; i < 44; i++) { const x = R() * w; soft(x, S + 6 + R() * 40, x + (R() - 0.5) * 70, h, 5 + R() * 17, R() < 0.6 ? '70,74,84' : '255,255,255', 0.02); }
+  for (const [y, a] of [[S, 0.5], [S + 17, 0.2]]) { g.fillStyle = `rgba(74,80,90,${a})`; g.fillRect(0, y - 1.6, w, 3.4); g.fillStyle = 'rgba(255,255,255,0.5)'; g.fillRect(0, y + 2, w, 2); } for (let x = 0; x < w; x += 9) { g.fillStyle = 'rgba(80,84,92,0.24)'; g.fillRect(x, S + 8, 4.5, 1.6); }
+}));
 /** wire mesh, cut out · 0.5 m */
 export const meshTex = () => once('mesh', () => canvasTex(256, 256, (g, w, h) => { g.clearRect(0, 0, w, h); g.strokeStyle = '#d8dad6'; g.lineWidth = 2.6; const n = 10; for (let i = 0; i <= n; i++) { g.beginPath(); g.moveTo(i * w / n, 0); g.lineTo(i * w / n, h); g.moveTo(0, i * h / n); g.lineTo(w, i * h / n); g.stroke(); } }));
 
@@ -173,7 +183,9 @@ export const P = {
   /** a pane that gives back the sky, tinted pane by pane; and a shining thing by day (a lit window is a lamp: kit.js) */
   mirror: () => mk('mirror', () => std({ vertexColors: true, roughness: 0.14, metalness: 0.3 })),
   enamel: () => mk('enamel', () => std({ vertexColors: true, roughness: 0.3, metalness: 0.25 })),
-  leaf: () => mk('leaf', () => std({ vertexColors: true, roughness: 0.62, side: THREE.DoubleSide })),
+  /** blades and leaves: both their sides are lit as the side that looks up (a leaf lets the light through) */
+  leaf: () => mk('leaf', () => { const m = std({ vertexColors: true, roughness: 0.62, side: THREE.DoubleSide }); m.onBeforeCompile = sh => { sh.fragmentShader = sh.fragmentShader.replace('#include <normal_fragment_begin>', THREE.ShaderChunk.normal_fragment_begin.replace('gl_FrontFacing ? 1.0 : - 1.0', '1.0')); }; m.customProgramCacheKey = () => 'cebu blade'; return m; }),
+  tent: () => mk('tent', () => std({ map: tentTex(), vertexColors: true, roughness: 0.68, side: THREE.DoubleSide })),
   cloth: () => mk('cloth', () => std({ vertexColors: true, roughness: 0.92, side: THREE.DoubleSide })),
   panelWhite: () => mk('panelWhite', () => std({ map: panelsTex('#d9dfe7', '#7a838d', 4, 6, 0.035, 3), roughness: 0.36, metalness: 0.1 })),
   panelGrey: () => mk('panelGrey', () => std({ map: panelsTex('#6d7f88', '#39434a', 6, 8, 0.1, 5), roughness: 0.4, metalness: 0.15 })),
@@ -185,12 +197,14 @@ export const P = {
   plaster: (c, seed, worn = 1) => (worn > 0.9 ? wornPlaster : plainPlaster)(c),
   /** the shade a thing stands in: black, thinning out to nothing at its edge */
   shade: () => mk('shade', () => { const t = canvasTex(64, 64, (g, w, h) => { const d = g.createImageData(w, h); for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const f = v => { const q = Math.abs(v / 31.5 - 1); return q < 0.45 ? 1 : q >= 1 ? 0 : Math.pow(0.5 + 0.5 * Math.cos((q - 0.45) / 0.55 * Math.PI), 1.3); }, i = (y * w + x) * 4; d.data[i] = d.data[i + 1] = d.data[i + 2] = 255; d.data[i + 3] = 255 * f(x) * f(y); } g.putImageData(d, 0, 0); }, { repeat: false }), m = new THREE.MeshBasicMaterial({ map: t, transparent: true, depthWrite: false, vertexColors: true, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -8 }); m.userData.noCast = true; return m; }),
+  pebble: () => mk('pebble', () => std({ ...bumped(gravelTex(1.3), 2.2), color: '#f1e6d8', roughness: 0.97 })),
   gravel: () => mk('gravel', () => std({ ...bumped(gravelTex(), 3), roughness: 0.96 })),
   lawn: () => mk('lawn', () => std({ ...bumped(lawnTex(), 2), vertexColors: true, roughness: 0.97 })),
   earth: () => mk('earth', () => std({ ...bumped(earthTex(), 1.6), vertexColors: true, roughness: 0.98 })),
-  bigTile: () => mk('bigTile', () => std({ map: bigTileTex('#807f7c'), roughness: 0.46 })),
+  courtTile: () => mk('courtTile', () => std({ map: bigTileTex('#8d8d8a', 2, 4, 23), roughness: 0.5 })),
+  bigTile: () => mk('bigTile', () => std({ map: bigTileTex('#6f7070'), roughness: 0.36 })),
   shopTile: () => mk('shopTile', () => std({ map: bigTileTex('#5f5c58', 2, 2, 5), roughness: 0.34 })),
-  paleTile: () => mk('paleTile', () => std({ map: bigTileTex('#c9c2b2', 2, 2, 6), roughness: 0.26 })),
+  paleTile: () => mk('paleTile', () => std({ map: bigTileTex('#b9b09e', 2, 2, 6), roughness: 0.17 })),
   ceil: () => mk('ceil', () => std({ map: ceilTex(), roughness: 0.95 })),
   paver: (c = '#8d8478') => mk('paver' + c, () => std({ ...bumped(paverTex(c), 1.5), roughness: 0.93 })),
   grid: (grass = 0) => mk('grid' + grass, () => std({ ...bumped(gridTex(grass), 2.4), roughness: 0.96 })),
@@ -205,7 +219,8 @@ export const P = {
   weave: (c = '#26272b') => mk('weave' + c, () => std({ ...bumped(weaveTex(c), 1.2), roughness: 0.55 })),
   brick: (c = '#7a5444') => mk('brick' + c, () => std({ ...bumped(brickTex(c), 1.5), roughness: 0.95 })),
   perfo: () => mk('perfo', () => std({ map: perfoTex(), roughness: 0.5, metalness: 0.2 })),
-  mesh: () => mk('mesh', () => { const m = std({ map: meshTex(), alphaTest: 0.35, side: THREE.DoubleSide, roughness: 0.6, metalness: 0.4 }); m.userData.noCast = true; return m; }),
+  wire: () => mk('wire', () => { const m = std({ map: meshTex(), color: '#1c1d20', transparent: true, alphaTest: 0.02, depthWrite: false, side: THREE.DoubleSide, roughness: 0.6, metalness: 0.2 }); m.userData.noCast = true; m.userData.order = 2; return m; }),
+  mesh: () => mk('mesh', () => { const m = std({ map: meshTex(), transparent: true, alphaTest: 0.02, depthWrite: false, side: THREE.DoubleSide, roughness: 0.6, metalness: 0.4 }); m.userData.noCast = true; m.userData.order = 2; return m; }),
   /* glass: a shop's clear pane; a frosted one; a dark one that gives back the sky and nothing else */
   glass: () => mk('glass', () => { const m = std({ color: '#cfe0e2', roughness: 0.04, metalness: 0, transparent: true, opacity: 0.13, depthWrite: false }); m.userData.noCast = true; m.userData.order = 3; return m; }),
   smoke: () => mk('smoke', () => { const m = std({ color: '#43475a', roughness: 0.1, metalness: 0.15, transparent: true, opacity: 0.7, depthWrite: false, side: THREE.DoubleSide }); m.userData.noCast = true; m.userData.order = 3; return m; }),

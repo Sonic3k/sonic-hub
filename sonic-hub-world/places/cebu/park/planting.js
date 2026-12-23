@@ -6,7 +6,7 @@ import { rng } from '../../../engine/tex.js';
 import { plantMaterial, treeUnit, treeAt, palmHead, palmAt, shrubAt } from '../../../engine/plants.js';
 import { swarm, thing, paint } from './kit.js';
 import { P, mk } from './mat.js';
-import { feathery, broadleaved, spreading, tall, canopy, crown, through, SIZE } from './trees.js';
+import { feathery, broadleaved, spreading, tall, canopy, crown, through, SIZE, open } from './trees.js';
 import { clipped, clippedMat, ball, sphere } from './hedges.js';
 import { height, toE } from './lay.js';
 
@@ -19,7 +19,7 @@ export function strips(list) {
   const pos = [], col = [], idx = [];
   for (const L of list) { const n = L.p.length, s0 = pos.length / 3; L.p.forEach((q, i) => { const t = i / (n - 1), w = L.w(t), c = [0, 1, 2].map(k => L.c[k] + ((L.c2 || L.c)[k] - L.c[k]) * t), f = (L.fold || 0) * w; for (const e of [-1, 0, 1]) { pos.push(q[0] + L.s[0] * w * e, q[1] + L.s[1] * w * e + (e ? f : 0), q[2] + L.s[2] * w * e); const m = e ? 1 : 0.82; col.push(c[0] * m, c[1] * m, c[2] * m); } }); for (let i = 0; i + 1 < n; i++) for (const e of [0, 1]) { const a = s0 + i * 3 + e, b = a + 3; idx.push(a, a + 1, b, a + 1, b + 1, b); } }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(new Float32Array(pos.length / 3 * 2), 2)); g.setIndex(idx); g.computeVertexNormals();
-  const N = g.attributes.normal; for (let i = 0; i < N.count; i++) if (N.getY(i) < 0) N.setXYZ(i, -N.getX(i), -N.getY(i), -N.getZ(i)); return g;                              // (lit from above, whichever way a strip was wound)
+  const N = g.attributes.normal; for (let i = 0; i < N.count; i++) { const f = N.getY(i) < 0 ? -1 : 1, x = N.getX(i) * f, y = N.getY(i) * f + 0.55, z = N.getZ(i) * f, l = Math.hypot(x, y, z); N.setXYZ(i, x / l, y / l, z / l); } return g;                              // (lit from above, whichever way a strip was wound)
 }
 const arch = (az, out, up, droop, n = 6, x = 0, z = 0) => Array.from({ length: n + 1 }, (_, i) => { const t = i / n, r = out * (t * 0.45 + t * t * 0.55), y = up * Math.sin(t * Math.PI * 0.62) - droop * t * t * t; return [x + Math.cos(az) * r, Math.max(0.005, y), z + Math.sin(az) * r]; });
 const cache = new Map(), once = (k, f) => { let v = cache.get(k); if (!v) cache.set(k, v = f()); return v; };
@@ -51,7 +51,8 @@ export const paddles = (seed = 1, tint = '#4a7f3a') => once('pad' + seed + tint,
 /* ── the trees ── */
 /** each kind's shape and size as it is drawn (its crown's radius, its height), a few shapes a kind; and what it wears */
 const KIND = {
-  fig: { r: SIZE.fig[0], h: SIZE.fig[1], of: [() => spreading(1), () => spreading(2)], mat: canopy }, glossy: { r: SIZE.broad[0], h: SIZE.broad[1], of: [() => broadleaved(3)], mat: canopy }, round: { r: 1, h: 2.05, of: [() => treeAt('round', { h: 2.05, r: 1, tint: '#5f7f3c', cards: 70, seed: 7 })], mat: leaves },
+  fig: { r: SIZE.fig[0], h: SIZE.fig[1], of: [() => spreading(1), () => spreading(2)], mat: canopy }, glossy: { r: SIZE.broad[0], h: SIZE.broad[1], of: [() => broadleaved(3)], mat: canopy }, round: { r: 1, h: 2.05, of: [() => treeAt('round', { h: 2.05, r: 1, tint: '#6b7759', cards: 70, seed: 7 })], mat: leaves },
+  open: { r: SIZE.open[0], h: SIZE.open[1], of: [() => open(1), () => open(2), () => open(3)], mat: canopy },
   tall: { r: SIZE.tall[0], h: SIZE.tall[1], of: [() => tall(1), () => tall(2)], mat: canopy },
   rain: { r: SIZE.rain[0], h: SIZE.rain[1], of: [() => feathery(1), () => feathery(2)], mat: canopy }, broad: { r: SIZE.broad[0], h: SIZE.broad[1], of: [() => broadleaved(1), () => broadleaved(2)], mat: canopy },
 };
@@ -108,8 +109,8 @@ let POT = null; const potOf = () => POT || (POT = thing(b => { b.lathe(paint('#d
 
 /** strap-leaved clumps, tufts, fallen leaves: many small things at [[x, z, scale?], …], each on the ground */
 export function clumps(parent, list, name, tint = '#4f7a2e', y = 0.1) { const R = rng(list.length + 3), by = [[], []]; list.forEach(([x, z, s = 1], i) => by[i % 2].push([x, height(x, z) + y, z, R() * 360, [s * (0.85 + R() * 0.3), s * (0.8 + R() * 0.4), s * (0.85 + R() * 0.3)]])); by.forEach((l, k) => swarm(parent, [{ geo: strapClump(1 + k, tint), mat: P.leaf(), cast: false }], l, name)); }
-export const tuftsAt = (parent, at, k = 0, name = 'yard grass') => swarm(parent, [{ geo: tuft(k + 1, ['#6f8238', '#8a8f46', '#5f7a30'][k]), mat: P.leaf(), cast: false }], at, name);
-export function tufts(parent, list, name, y = 0.1) { const R = rng(list.length + 9), by = [[], [], []], C = ['#6f8238', '#7f8a44', '#59702c']; list.forEach(([x, z, s = 1], i) => by[i % 3].push([x, height(x, z) + y, z, R() * 360, s * (0.7 + R() * 0.7)])); by.forEach((l, k) => swarm(parent, [{ geo: tuft(k + 1, C[k]), mat: P.leaf(), cast: false }], l, name)); }
+export const tuftsAt = (parent, at, k = 0, name = 'yard grass') => swarm(parent, [{ geo: tuft(k + 1, ['#86a03a', '#9aa24c', '#708c34'][k]), mat: P.leaf(), cast: false }], at, name);
+export function tufts(parent, list, name, y = 0.1) { const R = rng(list.length + 9), by = [[], [], []], C = ['#86a03a', '#98a34a', '#6b8a30']; list.forEach(([x, z, s = 1], i) => by[i % 3].push([x, height(x, z) + y, z, R() * 360, s * (0.7 + R() * 0.7)])); by.forEach((l, k) => swarm(parent, [{ geo: tuft(k + 1, C[k]), mat: P.leaf(), cast: false }], l, name)); }
 const deadLeaf = k => once('dead' + k, () => { const c = [lin('#9c7a52'), lin('#b89c6c'), lin('#7a5c3e')][k]; return strips([{ p: [[-0.07, 0.012, 0], [-0.05, 0.006, 0.002], [-0.025, 0.004, 0.003], [0, 0.007, 0.002], [0.025, 0.014, 0], [0.048, 0.024, -0.002], [0.07, 0.036, -0.005]], w: t => 0.03 * Math.pow(Math.sin(Math.min(1, t * 1.02 + 0.02) * Math.PI), 0.75) * (1.12 - 0.4 * t), s: [0, 0, 1], c, c2: c.map(v => v * 1.2), fold: 0.3 }]); });
 export function litter(parent, list, name, y = 0.13) { const R = rng(list.length + 1), by = [[], [], []]; list.forEach(([x, z, s = 1], i) => by[i % 3].push([x, height(x, z) + y, z, R() * 360, s * (0.7 + R() * 0.8)])); by.forEach((l, k) => swarm(parent, [{ geo: deadLeaf(k), mat: P.leaf(), cast: false }], l, name)); }
 /** a dry leaf as long as a hand, cupped and rolled at its edges; three of them */

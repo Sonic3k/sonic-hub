@@ -11,6 +11,7 @@ import * as T from './things.js';
 import { HB, E, STREET, WALK, ROADS, ofE, height, drape, band, kerb, flags, steps, terrain, within, field } from './lay.js';
 import { trees, tufts, litter, clumps, greatLeaves } from './planting.js';
 import { pole, wire } from './pyramid.js';
+import { plainCars } from './vehicles.js';
 import { boughs, canopy } from './trees.js';
 import BOUGHS from './boughs.json';
 import PLAN from './plan.json';
@@ -19,7 +20,7 @@ export const STREETS = PLAN.streets;                                            
 /* the garden's paths of slabs: [line, width, slabs across, options] */
 const WAYS = [
   [[[-40.4, -68.7], [-18.7, -114]], 3.9, 5, { from: 1.2, to: 2.2, seed: 4, len: [0.62, 1.3], split: 0.12 }], [[[51.3, -26.4], [-37.6, -67.3]], 2.2, 3, { seed: 5, to: 0.5 }], [[[-44.6, -70.4], [-69.5, -80.6]], 2.2, 3, { seed: 6 }],
-  [[[-16.6, -114.9], [19.3, -99]], 2.2, 3, { from: 1, to: 1.6, seed: 7 }], [[[22, -97.7], [77.8, -70.8], [97.8, -62.2]], 2.2, 3, { from: 1.4, seed: 8 }], [[[-17.4, -116.7], [-4.4, -159.5], [0.6, -168.6]], 2.2, 3, { from: 1.4, seed: 9 }], [[[-43.6, -127.2], [-19.3, -116.1]], 2.2, 3, { to: 1.2, seed: 10 }], [[[-29.5, -24.2], [-12, -55.7]], 1.8, 2, { from: 0.4, to: 1, seed: 11 }],
+  [[[-16.6, -114.9], [19.3, -99]], 3.8, 4, { from: 1, to: 1.6, seed: 7, len: [0.9, 1.25], split: 0.08, miss: 0.03, skip: (x, z) => { const [s, d] = [(x - 29.75) * -0.9107 - (z + 145.5) * 0.4131, (z + 145.5) * 0.9107 - (x - 29.75) * 0.4131]; return s > 4.9 && s < 11.9 && d > 44; } }], [[[20.9, -98.6], [36.8, -133.5], [43.9, -149]], 3.8, 2, { from: 2.4, seed: 14, len: [1.1, 1.42], split: 0.06 }], [[[22, -97.7], [77.8, -70.8], [97.8, -62.2]], 2.2, 3, { from: 1.4, seed: 8 }], [[[-17.4, -116.7], [-4.4, -159.5], [0.6, -168.6]], 2.2, 3, { from: 1.4, seed: 9 }], [[[-43.6, -127.2], [-19.3, -116.1]], 2.2, 3, { to: 1.2, seed: 10 }], [[[-29.5, -24.2], [-12, -55.7]], 1.8, 2, { from: 0.4, to: 1, seed: 11 }],
   [[[-36.4, -32.6], [-19.2, -42.6]], 1.9, 2, { seed: 12, len: [0.85, 1] }], [[[-28.9, -38.9], [-36.2, -33.4]], 1.9, 2, { seed: 13, len: [0.85, 1] }],
 ];
 const RINGS = [[-41.4, -65.9, 3.15, 1.5], [-17.9, -115.3, 2.0, 0.55], [20.3, -98.1, 2.1, 0.55]];
@@ -40,7 +41,7 @@ export function ground(b, env, parent) {
 }
 /** the paths, the rings, the steps: laid on the ground, near by */
 export function paths(b, env, parent) {
-  for (const [l, w, n, o] of WAYS) flags(b, l, w, n, { ...o, gap: 0.1, skip: (x, z) => RINGS.some(r => Math.hypot(x - r[0], z - r[1]) < r[2] + 0.2) });
+  for (const [l, w, n, o] of WAYS) flags(b, l, w, n, { ...o, gap: 0.1, skip: (x, z) => RINGS.some(r => Math.hypot(x - r[0], z - r[1]) < r[2] + 0.2) || (o.skip && o.skip(x, z)) });
   for (const [x, z, r, q] of RINGS) { const ring = (R, n) => Array.from({ length: n }, (_, i) => [x + R * Math.cos(i / n * 6.2832), z + R * Math.sin(i / n * 6.2832)]); b.slab(P.conc('#b9b4a6', 24, 7), ring(r, 40), 0.05, 0.145, { holes: [ring(q, 24)], uv: [1.8, 1.8] }); }
   env.joints = field(b, SEATS); steps(b, [-32.6, -18.7], [-29.6, -24], 2, 15);
   for (const [x, z, r] of [[-22.5, -61, 22], [-12, -107, 24], [-1, -103.5, 24], [6.5, -100.1, 24], [20.4, -93.3, 50], [41.7, -123.6, 116]]) { const y = height(x, z) + WALK; b.frame(x, z, r, () => { for (let i = 0; i < 2; i++) for (let j = 0; j < 3; j++) b.box(P.slab(), -0.95 + j * 0.65, -0.03, -0.62 + i * 0.64, -0.34 + j * 0.65, 0.03, -0.02 + i * 0.64, { uv: [1.5, 1.5], cast: false }); const w = P.boards('#7d5c40', 5); b.rounded(w, -0.8, 0.41, -0.22, 0.8, 0.455, 0.22, 0.01, 1, { uv: [1.4, 0.5] }); for (const s of [-0.55, 0.55]) b.rounded(P.conc('#a5a196', 25, 3), s - 0.07, 0, -0.2, s + 0.07, 0.42, 0.2, 0.015, 1, { uv: [1.2, 1.2] }); b.solid(-0.8, 0, -0.25, 0.8, 0.5, 0.25); }, y); }
@@ -73,11 +74,17 @@ export function furniture(b, env, parent) {
   /* the garden's poles and their wires (his pictures of the pyramid, the office's of 2019) */
   const A = pole(b, -41.3, -72.3, 5.3, 18, { old: true }), X = pole(b, -9.4, -49.2, 7.8, 40, { box: false }), Cc = pole(b, -17.2, -32.3, 8, 70), B_ = pole(b, -25.4, -34.4, 6.6, 20), D = pole(b, -66.5, -79, 8.2, 118), F = pole(b, -33, -21.5, 7.6, 30, { box: false }), G2 = pole(b, 20, -36, 7.6, 60, { box: false });
   const run = (p, q, sag) => p.forEach((a, i) => { wire(b, a, q[i], sag * (0.9 + i * 0.12), 0.007); if (i === 1) wire(b, [a[0], a[1] - 0.3, a[2]], [q[i][0], q[i][1] - 0.7, q[i][2]], sag * 1.3, 0.011); }); run(A, X, 0.8); run(X, Cc, 0.45); run(Cc, B_, 0.2); run(B_, F, 0.3); run(A, D, 0.55); run(X, G2, 0.7);
+  /* the cars that stood on the parking ground */
+  plainCars(parent, PARKED.map(([x, z, h, q]) => [x, height(x, z) + WALK + 0.01, z, h, q]), 'parking ground'); for (const [x, z, h] of PARKED) b.frame(x, z, h, () => b.solid(-0.85, 0, -2.15, 0.85, 1.5, 2.15));
   /* the lanterns by the paths */
   for (const [x, z] of [[-17.9, -115.3], [20.3, -98.1], [12.5, -96.5], [36, -88.6], [58, -78]]) { for (const q of T.lantern(env.lamp('#ffe0a8', 2.8, 0.95, 0.25))) b.put(q.mat, q.geo, x, height(x, z) + WALK, z); b.lamp(x, 2.45, z, '#ffd89a', 5, 0, 0); b.post(x, z, 0.16, 0, 2.5); }
 }
+/** cars on the parking ground, where the aerial of 9/1/2021 has them, all with their noses to the garden: [x, z, the way they look, kind and colour] */
+const PARKED = [[-83.0, -68.5, 115, 0.62], [-78.8, -72.0, 115, 0.9], [-82.8, -80.2, 115, 0.2], [-66.6, -73.8, 115, 0.3], [-76.0, -96.1, 115, 0.55], [-72.0, -103.7, 115, 0.92], [-70.1, -106.4, 115, 0.95], [-62.1, -103.2, 117, 0.1], [-62.3, -105.5, 117, 0.45], [-60.8, -108.3, 117, 0.89], [-66.5, -112.4, 117, 0.15], [-58.4, -113.2, 117, 0.25], [-57.3, -115.7, 117, 0.5], [-56.3, -118.3, 117, 0.3], [-45.3, -113.8, 117, 0.58], [-43.4, -116.2, 117, 0.42], [-41.3, -118.7, 117, 0.05], [-55.9, -132.4, 117, 0.12], [-43.5, -139.2, 124, 0.47], [-45.4, -142.3, 124, 0.52], [-29.2, -142.3, 124, 0.22], [-25.6, -148.1, 124, 0.33], [-24.6, -150.2, 124, 0.41], [-22.4, -153.3, 124, 0.18], [-32.7, -155.2, 124, 0.28], [-32.1, -157.6, 124, 0.56], [-35.7, -150.3, 124, 0.07], [-34.3, -152.5, 124, 0.36]];
 /** green things: trees everywhere; tufts, strap leaves and dead leaves only near */
-export function grove(b, env, parent, walk) { trees(parent, PLAN.trees, 'itpark trees', walk); const m = new THREE.Mesh(boughs(BOUGHS), canopy()); m.name = 'itpark boughs over the path'; m.castShadow = true; m.matrixAutoUpdate = false; parent.add(m); }
+export function grove(b, env, parent, walk) { trees(parent, PLAN.trees, 'itpark trees', walk); const m = new THREE.Mesh(boughs(BOUGHS), canopy()); m.name = 'itpark boughs over the path'; m.castShadow = true; m.matrixAutoUpdate = false; parent.add(m);
+  /* the twig that hung before him as he looked up at the market's arch (IMG_5136, 5137) */
+  const t = new THREE.Mesh(boughs({ at: [[1.0, 3.5, -101.9], [1.5, 3.35, -103.2], [1.95, 3.1, -104.25], [2.2, 3.0, -104.6], [2.32, 2.76, -104.78], [2.05, 2.66, -104.72], [2.24, 2.5, -104.7], [1.9, 2.88, -104.62], [1.78, 2.6, -104.8], [1.7, 3.2, -104.3]], on: [-1, 0, 1, 2, 3, 3, 5, 2, 7, 1] }, { seed: 12, size: 0.4, per: 2 }), canopy()); t.name = 'itpark twig by the arch'; t.matrixAutoUpdate = false; parent.add(t); }
 export function undergrowth(b, env, parent) {
   const R = rng(33), T1 = [], L1 = [], far = (x, z) => Math.hypot(x + 46.4, z + 51.8) < 12.5 || WAYS.some(([l, w]) => near(l, x, z) < w / 2 + 0.05) || near(DAILY, x, z) < 1.3 || near(TOP, x, z) < 0.9 || ROADS.some(([r, h]) => within(r, x, z) && !h.some(q => within(q, x, z)));
   const inside = (x, z) => PLAN.lawns.some(([r]) => within(r, x, z)); for (let i = 0; i < 15000 && T1.length < 3700; i++) { const x = -75 + R() * 110, z = -114 + R() * 110; if (inside(x, z) && !far(x, z)) T1.push([x, z, 1]); }

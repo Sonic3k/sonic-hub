@@ -9,7 +9,9 @@ import { paint, spread, swarm, thing } from './kit.js';
 import { P, mk } from './mat.js';
 import { band, drape, height, WALK } from './lay.js';
 import { palms } from './planting.js';
-import { bar } from './bar.js';
+import { picnic } from './things.js';
+import { tent } from './market.js';
+export { bar } from './bar.js';
 import PLAN from './plan.json';
 
 const D = 180 / Math.PI, G = 0.12, D2 = (a, b) => Math.hypot(b[0] - a[0], b[1] - a[1]), deg = (a, b) => Math.atan2(b[1] - a[1], b[0] - a[0]) * D, mix = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
@@ -79,7 +81,6 @@ let STOOL = null;
 const plainStool = () => STOOL || (STOOL = thing(b => { const w = paint('#6b4c33', 'satin'); b.box(w, -0.18, 0.46, -0.18, 0.18, 0.5, 0.18, { cast: false }); for (const x of [-1, 1]) for (const z of [-1, 1]) b.box(w, x * 0.15 - 0.018, 0, z * 0.15 - 0.018, x * 0.15 + 0.018, 0.46, z * 0.15 + 0.018, { cast: false }); }));
 export function houses(b, env, parent, walk) {
   env.stools = [];
-  bar(b, env, parent);          // (the bar by the street with its deck: bar.js)
   /* the open restaurants of the garden: Yakski, The Park Social, the house with the red roof, two small ones */
   pavilion(b, env, [[26.2, -30.6], [0.1, -45.3], [-10.4, -26.9], [15.7, -12.2]], { seed: 3, h: 3.4, roof: '#6d4a3a', rib: '#5e4032', name: 'YAKSKI BARBEQUE', bg: '#8a231c', fg: '#ffffff', back: '#d9cfbd', wood: '#8a5f3c' });
   pavilion(b, env, [[78.8, -4.1], [54.2, -17.6], [41.3, 5.6], [66, 19]], { seed: 4, h: 3.5, roof: '#d6d7d4', rib: '#c2c4c2', name: 'THE PARK SOCIAL', bg: '#22362c', fg: '#f0e9d6', back: '#e6e1d4', wood: '#9a7248' });
@@ -87,6 +88,8 @@ export function houses(b, env, parent, walk) {
   pavilion(b, env, [[41.8, -14.5], [32.9, -19], [37.5, -28.2], [46.5, -23.7]], { seed: 6, h: 2.8, roof: '#5f6a5a', back: '#cfc4ac', name: 'THE SOCIAL', bg: '#1d2023', fg: '#f0c33a' }); pavilion(b, env, [[60.5, -53.3], [54.3, -56.5], [48.4, -45.2], [54.7, -42]], { seed: 7, h: 2.8, roof: '#7a6a52', back: '#c9b998', name: 'TAKO TRUCK', bg: '#c0392f', fg: '#ffffff' });
   b.push(29.5, height(29.5, -5) + WALK, -5, 34); b.box(paint('#dcd8cc'), -4, 0, -3, 4, 2.9, 3, { solid: true }); b.box(paint('#8f9496'), -4.4, 2.9, -3.4, 4.4, 3.05, 3.4); b.quad(paint('#5d6a72', 'mirror'), '-z', -1.6, 1.5, -3.01, 2.6, 1.3); b.box(paint('#6a4a34'), 1.4, 0, -3.02, 2.4, 2.1, -3); b.pop(); b.push(-13.3, height(-13, -38) + WALK, -38, 28); b.box(paint('#8a5f3c'), -3.2, 0, -3.6, 3.2, 1.05, 3.6, { solid: true }); for (const x of [-3.1, 3.1]) for (const z of [-3.5, 3.5]) b.box(paint('#4a3a2e'), x - 0.07, 1, z - 0.07, x + 0.07, 2.7, z + 0.07); b.box(paint('#5a4636'), -3.7, 2.7, -4.1, 3.7, 2.86, 4.1); b.pop();
   if (env.stools.length) swarm(parent, plainStool(), env.stools, 'garden stools', { stand: [0.16, 0.16, 0.5] });
-  /* the white roof of cloth over the parking ground's east side */
-  { const c = [[-40, -77.6], [-51.8, -83], [-35.2, -118.6], [-23.4, -113.2]], cl = paint('#e9e7e0', 'cloth'), n = 5; for (let i = 0; i < n; i++) { const p = [mix(c[0], c[3], i / n), mix(c[1], c[2], i / n), mix(c[1], c[2], (i + 1) / n), mix(c[0], c[3], (i + 1) / n)], y = height(...p[0]) + WALK, r = [mix(p[0], p[1], 0.5), mix(p[3], p[2], 0.5)]; for (const q of p) { b.cyl(paint('#c9c9c4', 'satin'), q[0], y, q[1], 0.05, 3.2, { seg: 8 }); b.post(q[0], q[1], 0.12, y, y + 3); } for (const [u, v, w, t] of [[p[0], p[3], r[1], r[0]], [p[2], p[1], r[0], r[1]]]) { const f = [[u[0], y + 3.2, u[1]], [v[0], y + 3.2, v[1]], [w[0], y + 5.6, w[1]], [t[0], y + 5.6, t[1]]]; b.face(cl, f); } } }
+  /* the white roofs of cloth between the garden and the parking ground: five in a row, tables and bulbs under them, a low fence of boards towards the lawn (the aerials; what stands under them is GUESSED) */
+  { const o = [-40, -77.6], A = Math.atan2(-113.2 + 77.6, -23.4 + 40) * D, wood = P.boards('#7d5c40'), y = height(-38, -98) + WALK, tb = []; b.frame(o[0], o[1], A, () => { for (let i = 0; i < 5; i++) tent(b, [[i * 7.86 + 0.06, 0], [i * 7.86 + 7.8, 0], [i * 7.86 + 7.8, -12.9], [i * 7.86 + 0.06, -12.9]], 3.0, 5.1, { ridge: 0.12, edge: 0.3 }); for (let i = 0; i < 20; i++) { if (i === 9 || i === 10) continue; b.box(wood, i * 1.96, 0, -0.06, i * 1.96 + 1.9, 0.95, 0, { uv: [1.2, 0.9] }); } b.solid(0, 0, -0.1, 17.5, 1, 0.05); b.solid(21.6, 0, -0.1, 39.2, 1, 0.05); for (let i = 0; i < 9; i++) for (const z of [-2.4, -6.4, -10.4]) if ((i * 7 - z * 5 | 0) % 6) { b.solid(2 + i * 4.3 - 0.9, 0, z - 0.7, 2 + i * 4.3 + 0.9, 0.9, z + 0.7); const [q, s] = b.way(), m = b.m.elements, x = 2 + i * 4.3; tb.push([m[12] + x * q - z * s, y, m[14] + x * s + z * q, A]); } for (let i = 0; i < 5; i++) for (const z of [-3.5, -9.4]) { b.sphere(env.lamp('#ffd08a', 3, 0.98, 2), i * 7.86 + 3.9, 2.7, z, 0.06, { seg: 8 }); b.cyl(paint('#1c1d1f'), i * 7.86 + 3.9, 2.75, z, 0.006, 1.2, { seg: 4 }); b.lamp(i * 7.86 + 3.9, 2.65, z, '#ffc67c', 8, 0); } }, y); swarm(parent, picnic('#7a5a40', 'park'), tb, 'garden tables', { stand: [0.85, 0.75, 0.5] }); }
+  /* a white booth of the park's guards beside the market */
+  b.push(-22, height(-22, -122.6) + WALK, -122.6, 24); b.box(paint('#dcdad2'), -1.05, 0.1, -1.05, 1.05, 0.95, 1.05, { solid: true }); for (const x of [-1, 1]) for (const z of [-1, 1]) b.box(paint('#e9e7e0'), x * 0.98 - 0.05, 0.9, z * 0.98 - 0.05, x * 0.98 + 0.05, 2.15, z * 0.98 + 0.05); b.box(env.glass, -0.96, 0.95, -0.99, 0.96, 2.1, -0.98, { cast: false }); b.box(paint('#e3e1da'), -1.25, 2.15, -1.25, 1.25, 2.3, 1.25); b.box(paint('#b9b6ae'), -1.15, 0, -1.15, 1.15, 0.1, 1.15); b.pop();
 }

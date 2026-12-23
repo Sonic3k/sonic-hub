@@ -86,7 +86,7 @@ export const terrain = () => mk('terrain', () => {
     Object.assign(sh.uniforms, u);
     sh.fragmentShader = sh.fragmentShader.replace('#include <map_pars_fragment>', '#include <map_pars_fragment>\nuniform sampler2D uSplat, uEarth, uStone; uniform vec4 uSpBox;').replace('#include <map_fragment>', `
   { vec2 gw = vPkP.xz; vec3 sp = texture2D(uSplat, vec2((gw.x - uSpBox.x) / uSpBox.z, 1.0 - (gw.y - uSpBox.y) / uSpBox.w)).rgb;
-    vec3 ga = texture2D(uEarth, gw / 2.1).rgb, gg = texture2D(map, gw / 1.5).rgb, gs = texture2D(uStone, gw / 1.05).rgb;
+    vec3 ga = texture2D(uEarth, gw / 2.1).rgb * vec3(1.05, 0.99, 0.9), gg = texture2D(map, gw / 1.5).rgb, gs = texture2D(uStone, gw / 1.05).rgb;
     float gn = texture2D(uEarth, gw * 0.117).g * 1.5 + texture2D(map, gw * 0.29).g * 1.7 - 0.5, big = texture2D(uEarth, gw * 0.021 + 0.3).g;
     vec3 gl = mix(ga * vec3(0.92, 0.82, 0.68), ga * vec3(1.18, 0.86, 0.55), smoothstep(0.1, 0.3, gn));
     vec3 gc = mix(ga, gl, smoothstep(0.25, 0.7, sp.b + (gn - 0.2) * 0.5) * 0.75);
