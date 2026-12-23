@@ -88,8 +88,11 @@ public class MediaFileDto {
         private LocalDateTime dateTaken; private LocalDateTime fileDateCreated;
         private LocalDateTime fileDateModified; private LocalDateTime effectiveDate; private LocalDateTime uploadedAt;
         private Double latitude; private Double longitude; private String displayedAddress; private String timezone;
+        /** null = the camera's own position; ESTIMATE = worked out from the picture (locationDetail says how sure and why). */
+        private String locationSource;
         private ImageDetailDto imageDetail;
         private VideoDetailDto videoDetail;
+        private LocationDetailDto locationDetail;
         private Set<PersonDto.Summary> persons; private Set<TagDto.Response> tags;
 
         public UUID getId() { return id; } public void setId(UUID v) { this.id = v; }
@@ -122,11 +125,17 @@ public class MediaFileDto {
         public Double getLongitude() { return longitude; } public void setLongitude(Double v) { this.longitude = v; }
         public String getDisplayedAddress() { return displayedAddress; } public void setDisplayedAddress(String v) { this.displayedAddress = v; }
         public String getTimezone() { return timezone; } public void setTimezone(String v) { this.timezone = v; }
+        public String getLocationSource() { return locationSource; } public void setLocationSource(String v) { this.locationSource = v; }
+        public LocationDetailDto getLocationDetail() { return locationDetail; } public void setLocationDetail(LocationDetailDto v) { this.locationDetail = v; }
         public ImageDetailDto getImageDetail() { return imageDetail; } public void setImageDetail(ImageDetailDto v) { this.imageDetail = v; }
         public VideoDetailDto getVideoDetail() { return videoDetail; } public void setVideoDetail(VideoDetailDto v) { this.videoDetail = v; }
         public Set<PersonDto.Summary> getPersons() { return persons; } public void setPersons(Set<PersonDto.Summary> v) { this.persons = v; }
         public Set<TagDto.Response> getTags() { return tags; } public void setTags(Set<TagDto.Response> v) { this.tags = v; }
     }
+
+    /** The place of a file. accuracyM, confidence and note belong to an estimated position. */
+    public record LocationDetailDto(String placeName, String address, String street, String district, String city,
+                                    Integer accuracyM, Integer confidence, String note) {}
 
     public static class ImageDetailDto {
         private String cameraMake; private String cameraModel; private String lensModel;

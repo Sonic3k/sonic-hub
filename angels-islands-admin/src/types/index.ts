@@ -45,6 +45,9 @@ export interface TagResponse { id: string; name: string; color?: string; descrip
 export interface TagRequest { name: string; color?: string; description?: string }
 export interface TagStats { id: string; name: string; color?: string; mediaCount: number; albumCount: number; noteCount: number }
 
+/** One point of the map: the photos taken there, how many of them by estimate, first and last date. */
+export interface MapPoint { lat: number; lon: number; count: number; estimated: number; name?: string | null; from?: string | null; to?: string | null }
+
 export interface MediaFileResponse {
   id: string; fileName: string; fileType: 'IMAGE' | 'VIDEO' | 'FLASH' | 'AUDIO' | 'DOCUMENT'; mediaCategory?: string
   fileSize?: number; width?: number; height?: number; orientation?: string; aspectRatio?: number
@@ -55,6 +58,9 @@ export interface MediaFileResponse {
   effectiveDate?: string; uploadedAt?: string
   event?: EventDate | null
   latitude?: number; longitude?: number; displayedAddress?: string; timezone?: string
+  /** null = the camera's own position; ESTIMATE = worked out from the picture: locationDetail says how near, how sure and why */
+  locationSource?: 'ESTIMATE' | null
+  locationDetail?: { placeName?: string; address?: string; accuracyM?: number; confidence?: number; note?: string } | null
   duration?: number; isAnimated?: boolean; isFavorite?: boolean; isFeatured?: boolean
   persons?: { id: string; name: string; displayName?: string; avatarUrl?: string }[]
   takenBy?: { id: string; name: string; displayName?: string; avatarUrl?: string }
