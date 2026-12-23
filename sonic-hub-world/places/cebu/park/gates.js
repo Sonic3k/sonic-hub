@@ -9,19 +9,13 @@ import { rng } from '../../../engine/tex.js';
 import { paint } from './kit.js';
 import { P } from './mat.js';
 import { plasticChair } from './things.js';
-import { boughs, canopy } from './trees.js';
+import { wild } from './trees.js';
 import { tufts, greatLeaves } from './planting.js';
 import { tent, at, G } from './market.js';
 
 const D = 180 / Math.PI, RY = r => new THREE.Matrix4().makeRotationZ(r);
 /** where the bulbs sit in each letter: across 0…1, up 0…1 */
 const DOTS = { S: [[0.85, 0.85], [0.5, 0.97], [0.15, 0.8], [0.3, 0.55], [0.7, 0.45], [0.85, 0.2], [0.5, 0.03], [0.15, 0.15]], U: [[0.12, 0.97], [0.12, 0.7], [0.12, 0.42], [0.2, 0.15], [0.5, 0.03], [0.8, 0.15], [0.88, 0.42], [0.88, 0.7], [0.88, 0.97]], G: [[0.85, 0.85], [0.5, 0.97], [0.18, 0.8], [0.1, 0.5], [0.18, 0.2], [0.5, 0.03], [0.85, 0.15], [0.88, 0.45], [0.6, 0.45]], B: [[0.14, 0.97], [0.14, 0.66], [0.14, 0.34], [0.14, 0.03], [0.5, 0.97], [0.82, 0.76], [0.5, 0.52], [0.86, 0.26], [0.5, 0.03]], O: [[0.5, 0.97], [0.2, 0.82], [0.1, 0.5], [0.2, 0.18], [0.5, 0.03], [0.8, 0.18], [0.9, 0.5], [0.8, 0.82]], M: [[0.08, 0.03], [0.08, 0.35], [0.08, 0.66], [0.1, 0.97], [0.3, 0.6], [0.5, 0.25], [0.7, 0.6], [0.9, 0.97], [0.92, 0.66], [0.92, 0.35], [0.92, 0.03]], E: [[0.16, 0.97], [0.16, 0.66], [0.16, 0.34], [0.16, 0.03], [0.5, 0.97], [0.84, 0.97], [0.5, 0.5], [0.76, 0.5], [0.5, 0.03], [0.84, 0.03]], R: [[0.14, 0.97], [0.14, 0.66], [0.14, 0.34], [0.14, 0.03], [0.5, 0.97], [0.84, 0.75], [0.5, 0.5], [0.66, 0.26], [0.86, 0.03]], C: [[0.86, 0.82], [0.5, 0.97], [0.18, 0.8], [0.1, 0.5], [0.18, 0.2], [0.5, 0.03], [0.86, 0.18]], A: [[0.08, 0.03], [0.22, 0.35], [0.36, 0.68], [0.5, 0.97], [0.64, 0.68], [0.78, 0.35], [0.92, 0.03], [0.5, 0.3]], D: [[0.14, 0.97], [0.14, 0.66], [0.14, 0.34], [0.14, 0.03], [0.5, 0.95], [0.82, 0.76], [0.9, 0.5], [0.82, 0.24], [0.5, 0.05]] };
-/** a bush left to grow: thin stems, and all over them twigs of small leaves, thicker outside than within */
-function wild(b, x, z, rx, rz, h, seed, n = 74, tint = '#84997a') {
-  const R = rng(seed), pts = [[x, 0.02, z]], on = [-1]; for (let i = 0; i < 6; i++) { const a = i * 1.05 + R(); pts.push([x + Math.cos(a) * rx * 0.35, h * (0.3 + R() * 0.2), z + Math.sin(a) * rz * 0.35]); on.push(0); }
-  for (let i = 0; i < n; i++) { const y = 1 - 2 * (i + 0.5) / n, a = i * 2.39996, q = Math.sqrt(1 - y * y), k = 0.62 + 0.42 * Math.pow(R(), 0.6), P1 = [x + Math.cos(a) * q * rx * k, Math.max(0.16, h * (0.56 + 0.44 * y * k)), z + Math.sin(a) * q * rz * k]; let best = 1, bd = 1e9; for (let c = 1; c < pts.length; c++) { const d = Math.hypot(pts[c][0] - P1[0], pts[c][1] - P1[1], pts[c][2] - P1[2]) + (pts[c][1] > P1[1] ? 0.25 : 0) + (c > 6 ? 0.12 : 0); if (d < bd) { bd = d; best = c; } } pts.push(P1); on.push(best); }
-  b.geo(canopy(), boughs({ at: pts, on }, { seed, size: 0.21, per: 4, tint })); b.contact(x, z, rx * 0.9, rz * 0.9, 0.55, G + 0.02); b.post(x, z, Math.min(rx, rz) * 0.8, 0, h);
-}
 
 /* ── the arch, the gates, the entrance tent ── */
 const PE = 6.26, PW = 11.04, DA = -45.45;                                              // its two posts, and the line they stand on
@@ -43,7 +37,7 @@ export function arch(b, env, parent) {
   /* the letters: thick, orange, lit from within, a dozen bulbs in each; they lean with the ring */
   const face = lm('#f8380a', 1.7, 0.7, 0.8), side = paint('#98300f', 'satin'), bulb = lm('#ffe6bc', 4.4, 1, 3.6), hh = 0.335, font = '900 {} "Arial Black", Arial, Helvetica, sans-serif';
   for (const [c, t, wd] of LETTERS) { const a = a0 + (a1 - a0) * t, [x, y] = q(t, r0 + 0.606 * hB); b.push(x, y, zf, 0); b.pushM(RY(-a)); b.words(side, c, 0, -hh / 2, -0.045, hh, 0.09, 0, { font, width: wd }); b.words(face, c, 0, -hh / 2 + 0.004, -0.094, hh * 0.976, 0.008, 0, { font, width: wd * 0.976 }); for (const [u, v] of DOTS[c]) b.sphere(bulb, -(u - 0.5) * 0.8 * wd, -hh / 2 + hh * (0.12 + v * 0.76), -0.1, 0.0265, { seg: 8, sz: 0.7, cast: false }); b.pop(); b.pop(); }
-  for (const x of [7.6, 8.9, 10.1]) b.lamp(x, 3.95, -0.8, '#ff8a3a', 6, 0, 0.6); b.pop();
+  for (const x of [7.6, 8.9, 10.1]) b.lamp(x, 3.95, -0.8, '#ff8a3a', 6, 0, 0.12); b.pop();
 
   /* gates: a frame of black steel with wire in it; a cloth notice tied to it. x, z its corner, r how it is turned, w × h, the notice [picture, middle x, middle y, w, h] */
   const gate = (x, z, r, w, h, n) => { b.push(x, G, z, r); for (const u of [0.02, w - 0.02]) b.box(blk, u - 0.022, 0.02, -0.022, u + 0.022, h, 0.022); for (const y of [0.05, h * 0.5, h - 0.02]) b.box(blk, 0, y - 0.018, -0.018, w, y + 0.018, 0.018); b.quad(P.wire(), '-z', w / 2, h / 2 + 0.02, 0, w - 0.05, h - 0.08, { uv: [0.62, 0.62], cast: false }); if (n) { b.sign(S, n[0], n[1], n[2], -0.034, n[3], n[4]); b.box(paint('#d8dade', 'cloth'), n[1] - n[3] / 2, n[2] - n[4] / 2, -0.03, n[1] + n[3] / 2, n[2] + n[4] / 2, -0.026, { cast: false }); } b.solid(0, 0, -0.04, w, h, 0.04); b.pop(); };

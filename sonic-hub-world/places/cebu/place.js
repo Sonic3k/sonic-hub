@@ -40,8 +40,8 @@ const light = {
        clear and blue to the east over Central Bloc (IMG_5131, 5132), white round the low sun behind eBloc 3 (IMG_5140, 5141) */
     chieu: {
       dir: SUN.chieu,
-      sky: { top: lin(0.108, 0.225, 0.72), mid: lin(0.155, 0.42, 1.35), horizon: lin(0.42, 0.72, 1.35), ground: '#6a675f', sun: '#fff0c8', glow: lin(1.5, 1.3, 1.35), stars: 0 },
-      sun: ['#ffdcb4', 2.2], hemi: ['#e9edf0', '#b9b2a4', 1.95], room: ['#c9bfb6', '#c0b2a4', '#8d8a84', '#ffcf98'], env: 0.32, exposure: 1.06,
+      sky: { top: lin(0.108, 0.225, 0.72), mid: lin(0.155, 0.42, 1.35), horizon: lin(0.42, 0.72, 1.35), ground: '#6a675f', sun: '#fff0c8', glow: lin(1.12, 1.12, 1.24), stars: 0 },
+      sun: ['#ffdcb4', 1.05], hemi: ['#d4e4f3', '#94918b', 1.95], room: ['#c9bfb6', '#c0b2a4', '#8d8a84', '#ffcf98'], env: 0.32, exposure: 1.06,
       fog: ['#bcd2f0', 260, 1500],
       lamps: {}, lit: false,
     },

@@ -933,7 +933,8 @@ Cebu IT Park as he walked it from 19 November 2020 (his pictures from the plane 
   · *The Pyramid* (`pyramid.js`): the white shell with its vines of holes (traced from his pictures: `vines.json`, `data/park/vines.py`), the bay, the shop under it, the
   letters, the glass faces, the terrace, the flaking wall with the dog on it, the seats as they stood on 5/3/2021 (IMG_5138–5141).
   · *The garden* (`garden.js`, `lay.js`, `planting.js`, `trees.js`, `hedges.js`): the paths of slabs, the round bed, poles and wires, the cars on the parking ground (from an aerial picture of January 2021), the
-  boughs that hang into his picture of the letters (`boughs.json`: where its leaves are, set a few metres before the camera). The trees are kept under the skyline his pictures show.
+  boughs that hang into his picture of the letters (`boughs.json`: where its leaves are, set a few metres before the camera). The leaves that hang before the market's arch are IMG_5136's, one by one. The trees are kept under the skyline his pictures show; their crowns
+  stay see-through from far (`trees.js` `airy`: a spray of leaves a few dots wide lets through as much as there is sky between its leaves), as in all his pictures of them.
   · *Sugbo Mercado* (`market.js`, `gates.js`): its rows of tents, grey blocks and stalls lie as two aerial pictures of January 2021 show them, solved together on the map's tents, the pyramid and the tents' posts;
   his own IMG_4636, 5135, 5136 and 5137 agree with that to half a metre. The arch, the notices, the table and the rope at the way in are IMG_5136's and 5137's, the side way in by the blue kiosk IMG_5135's.
   · *Avida Towers Cebu* (`avida.js`, `yard.js`): the pool, the brick path, the steps, the lobby, the drop-off, the shops under the podium, his luggage by the chair (mornings only), from IMG_4635–4637, 4820, 5131, 5132,
@@ -949,7 +950,9 @@ Cebu IT Park as he walked it from 19 November 2020 (his pictures from the plane 
 - **The park's light** (`park/light.js`; `data/light/`). How much of the sky each spot sees, and what the lamps give there, is followed ray by ray off the
   built park (`export.mjs` takes its triangles off the page, `park.c` follows them, `bake.py` packs them; `boxes.json`: the stretches of ground, a grid of points each) into
   `world/light.bin`, fetched once the page is up. Each point keeps which share of its lamplight comes from lamps that burn by day too (a shop's, a stall's), so that the afternoon has those and the evening all. At half past
-  five the low sun stood behind the towers along I. Villa Street: it reaches no ground there, only what stands above it, and the sky's colours are his pictures' taken back through the camera's own way with light. Small dark
+  five the low sun stood behind the towers along I. Villa Street: it reaches no ground there, only what stands above it, and the sky's colours are his pictures' taken back through the camera's own way with light. The light of that half-hour in
+  the shade (bluer than one would draw it) and the greys and greens it falls on — road, pavers, slabs, crushed stone, tents, ceilings, leaves — are set so that the same spot comes out as his pictures have it (IMG_5131, 5135, 5136, 5140,
+  5143, 5144); the office's arcade, open to one side only, is lifted by a rule of its own (`bake.py` `ROOMS`). Small dark
   patches under tables, pots and posts are drawn on the ground (`kit.js` `shades`). After the park changes: `node build.mjs`, `node places/cebu/data/light/export.mjs`, `python3 places/cebu/data/light/bake.py`.
 - **Looked at, not copied**: pictures on Wikimedia Commons of Garden Bloc, Sugbo Mercado (from the air, January 2021), V. Padriga Street and the mall (2020–2025), satellite pictures of 2019–2026.
 - **Guessed** (each says so where it is set): where in the arcade the milk-tea shop stands; what lies deeper than the glass in FPT's office, the store, the pyramid and the shops under Avida; which stall of the market sells

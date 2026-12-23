@@ -54,8 +54,8 @@ for k,t in M.ntags.items():
         if MEDIAN.buffer(1.5).contains(Point(x,z)): palms.append([x,z])
         continue
     if P.contains(Point(x,z)): r,h,kd=rule(x,z); trees.append([x,z,r,h,kd])
-# round the market the map leaves trees out; the satellite and his pictures (IMG_4635, 4636, 5135) show them, some taller than the rest
-for x,z,r,h in ((-4.7,-140.1,5,12.5),(1.2,-137.5,6.2,13.5),(-18,-150.9,5.5,16),(-22.9,-131.8,7,15),(-11.7,-124,6.5,13),(45.4,-132.3,6.6,14),(90.3,-116.6,5.6,17.5),(91.9,-107.2,5.8,19.5),(93.1,-98.1,6.2,19)):
+# round the market the map leaves trees out; the satellite and his pictures (IMG_4635, 4636, 5135) show them, some taller than the rest; the one beside the arch is slender (nothing of its crown but a twig is in IMG_5136)
+for x,z,r,h in ((0,-101.7,2.4,8.4),(-4.7,-140.1,5,12.5),(1.2,-137.5,6.2,13.5),(-18,-150.9,5.5,16),(-22.9,-131.8,7,15),(-11.7,-124,6.5,13),(45.4,-132.3,6.6,14),(90.3,-116.6,5.6,17.5),(91.9,-107.2,5.8,19.5),(93.1,-98.1,6.2,19)):
     k=min(range(len(trees)),key=lambda i:math.hypot(trees[i][0]-x,trees[i][1]-z)); assert math.hypot(trees[k][0]-x,trees[k][1]-z)<1.2,(x,z,trees[k]); trees[k]=trees[k][:2]+[r,h,'tall' if x>88 else trees[k][4]]
 trees+=[[46.6,-141.4,5.4,12.5,'fig'],[54.4,-135.5,4.9,13.9,'fig'],[47.2,-103.6,5.2,14,'broad'],[56.6,-89.6,5.4,13,'broad'],[32.6,-131.4,6.6,13,'open'],[29.1,-123.3,5.2,11.5,'open'],[25.4,-113.5,4.4,10.5,'open'],[7.5,-136.5,4.7,12.5,'open'],[-20,-157.5,5.2,15.5,'broad'],[-27,-138,6.4,15,'broad'],[-47,-173,7,14,'broad'],[-52,-181,7.5,15,'broad'],[-44,-189,7,14.5,'broad'],[-55,-164,7.5,15,'broad'],[-50,-158,6,13,'broad']]
 # how high they may stand: the line their crowns make against the towers in two pictures, as seen from where he stood (IMG_4635 from Avida's drop-off, IMG_5131 from the street): [the way it is seen, degrees; how high over the eye, degrees]

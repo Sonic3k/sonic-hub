@@ -56,7 +56,7 @@ export const plasterTex = (base = '#e4e4e6', seed = 4, worn = 1) => once('plaste
 export const gravelTex = (dark = 1) => once('gravel' + dark, () => canvasTex(1024, 1024, (g, w, h) => {
   const R = rng(31); g.fillStyle = '#33363a'; g.fillRect(0, 0, w, h);
   for (let layer = 0; layer < 3; layer++) for (let i = 0; i < 2100; i++) {
-    const x = R() * w, y = R() * h, r = (7 + R() * 14) * (layer === 2 ? 0.85 : 1), n = 5 + (R() * 3 | 0), a0 = R() * 6.28, v = (52 + layer * 26 + R() * 46) * dark, pts = Array.from({ length: n }, (_, k) => { const a = a0 + k / n * 6.283, q = r * (0.7 + R() * 0.4); return [Math.cos(a) * q, Math.sin(a) * q * 0.8]; });
+    const x = R() * w, y = R() * h, r = (7 + R() * 14) * (layer === 2 ? 0.85 : 1), n = 5 + (R() * 3 | 0), a0 = R() * 6.28, v = (44 + layer * 22 + R() * 42) * dark, pts = Array.from({ length: n }, (_, k) => { const a = a0 + k / n * 6.283, q = r * (0.7 + R() * 0.4); return [Math.cos(a) * q, Math.sin(a) * q * 0.8]; });
     for (const dx of x < 40 ? [0, w] : x > w - 40 ? [0, -w] : [0]) for (const dy of y < 40 ? [0, h] : y > h - 40 ? [0, -h] : [0]) {
       const p = (o, c) => { g.fillStyle = c; g.beginPath(); pts.forEach(([a, b], k) => g[k ? 'lineTo' : 'moveTo'](x + dx + a + o, y + dy + b + o)); g.closePath(); g.fill(); };
       p(2.6, 'rgba(10,11,13,0.6)'); p(0, `rgb(${v * 0.97 | 0},${v | 0},${v * 1.05 | 0})`); g.save(); g.clip(); g.fillStyle = 'rgba(255,255,255,0.13)'; g.beginPath(); g.ellipse(x + dx - r * 0.3, y + dy - r * 0.35, r * 0.6, r * 0.4, 0.6, 0, 7); g.fill(); g.restore();
@@ -110,7 +110,7 @@ export const hexTex = () => once('hex', () => canvasTex(512, 592, (g, w, h) => {
 }));
 /** grass blocks as they lie before Avida's lobby (IMG_5152 laid flat): octagons 19 cm apart, a square hole on its corner in each and another between every four; earth in the holes, or grass that has grown over them · 0.75 m */
 export const gridTex = (grass = 0) => once('grid' + grass, () => canvasTex(1024, 1024, (g, w, h) => {
-  const R = rng(33 + grass), q = w / 4, dia = (x, y, r) => { g.beginPath(); g.moveTo(x, y - r); g.lineTo(x + r, y); g.lineTo(x, y + r); g.lineTo(x - r, y); g.closePath(); }; g.fillStyle = '#8f8d88'; g.fillRect(0, 0, w, h); blots(g, w, h, R, 50, '60,56,48', 0.16, 20, 110); blots(g, w, h, R, 40, '236,234,226', 0.14, 20, 100); grain(g, w, h, R, 24000, 0.16);
+  const R = rng(33 + grass), q = w / 4, dia = (x, y, r) => { g.beginPath(); g.moveTo(x, y - r); g.lineTo(x + r, y); g.lineTo(x, y + r); g.lineTo(x - r, y); g.closePath(); }; g.fillStyle = '#7f8280'; g.fillRect(0, 0, w, h); blots(g, w, h, R, 50, '60,56,48', 0.16, 20, 110); blots(g, w, h, R, 40, '236,234,226', 0.14, 20, 100); grain(g, w, h, R, 24000, 0.16);
   g.strokeStyle = 'rgba(48,44,36,0.8)'; g.lineWidth = 5; for (let k = 0; k <= 4; k++) { g.beginPath(); g.moveTo(k * q, 0); g.lineTo(k * q, h); g.moveTo(0, k * q); g.lineTo(w, k * q); g.stroke(); }
   for (let j = 0; j <= 4; j++) for (let i = 0; i <= 4; i++) for (const o of [0, 0.5]) {
     const x = (i + o) * q, y = (j + o) * q, r = q * (o ? 0.235 : 0.265), L = rng((i % 4) * 7 + (j % 4) * 31 + o * 50 + 3); g.save(); dia(x, y, r + 3); g.fillStyle = 'rgba(214,212,204,0.5)'; g.fill(); dia(x, y, r); g.clip(); g.fillStyle = L() < grass * 0.8 ? '#4b5429' : '#4d4334'; g.fillRect(x - r, y - r, 2 * r, 2 * r); g.fillStyle = 'rgba(14,12,8,0.45)'; g.beginPath(); g.moveTo(x - r, y); g.lineTo(x, y - r); g.lineTo(x + r, y); g.lineTo(x, y - r * 0.55); g.closePath(); g.fill();
@@ -121,7 +121,7 @@ export const gridTex = (grass = 0) => once('grid' + grass, () => canvasTex(1024,
 export const mosaicTex = () => once('mosaic', () => canvasTex(512, 512, (g, w, h) => { const R = rng(51), n = 16, q = w / n; g.fillStyle = '#2f4a78'; g.fillRect(0, 0, w, h); for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const v = 0.8 + R() * 0.45, k = R() < 0.16 ? [58, 104, 190] : [34, 66, 158]; g.fillStyle = `rgb(${k[0] * v | 0},${k[1] * v | 0},${Math.min(255, k[2] * v) | 0})`; g.fillRect(i * q + 1.5, j * q + 1.5, q - 3, q - 3); g.fillStyle = 'rgba(255,255,255,0.12)'; g.fillRect(i * q + 3, j * q + 3, q * 0.5, q * 0.24); } blots(g, w, h, R, 14, '210,220,230', 0.1, 20, 90); }));
 /** the road: poured concrete, worn by wheels, patched with tar at its joints · 3 m */
 export const roadTex = () => once('road', () => canvasTex(1024, 1024, (g, w, h) => {
-  const R = rng(40); g.fillStyle = '#9b9993'; g.fillRect(0, 0, w, h); blots(g, w, h, R, 36, '70,68,62', 0.05, 90, 260); blots(g, w, h, R, 30, '222,219,208', 0.055, 80, 240); grain(g, w, h, R, 34000, 0.12);
+  const R = rng(40); g.fillStyle = '#a89f92'; g.fillRect(0, 0, w, h); blots(g, w, h, R, 36, '70,68,62', 0.05, 90, 260); blots(g, w, h, R, 30, '222,219,208', 0.055, 80, 240); grain(g, w, h, R, 34000, 0.12);
   /* the broom's lines, drawn across the way while the concrete was soft (IMG_4820) */
   for (let i = 0; i < 300; i++) { const x = R() * w; g.strokeStyle = `rgba(${R() < 0.6 ? '52,50,46' : '226,223,214'},${(0.03 + R() * 0.07).toFixed(3)})`; g.lineWidth = 0.7 + R() * 1.6; const d = (R() - 0.5) * 8; for (const o of [-w, 0, w]) { g.beginPath(); g.moveTo(x + o, 0); g.quadraticCurveTo(x + o + d, h / 2, x + o, h); g.stroke(); } }
   for (let i = 0; i < 260; i++) { g.fillStyle = `rgba(${R() < 0.6 ? '46,44,40' : '216,212,200'},${(0.1 + R() * 0.2).toFixed(2)})`; g.beginPath(); g.arc(R() * w, R() * h, 0.6 + R() * 1.5, 0, 7); g.fill(); }
@@ -158,7 +158,7 @@ export const perfoTex = () => once('perfo', () => canvasTex(256, 256, (g, w, h) 
 /** the white cloth of a market tent: folds that run down from its ridge, the seam along the eave, the edge that hangs under it, what the rain has left on it · 3 m along; up: 0 the foot of the hanging edge, .24 the seam, 1 the ridge */
 export const tentTex = () => once('tent', () => canvasTex(1024, 1024, (g, w, h) => {
   const R = rng(71), S = h * 0.76, soft = (x0, y0, x1, y1, W, c, a) => { for (const o of [-w, 0, w]) for (let k = 0; k < 5; k++) { g.strokeStyle = `rgba(${c},${a})`; g.lineWidth = W * (1 - k * 0.19); g.beginPath(); g.moveTo(x0 + o, y0); g.quadraticCurveTo((x0 + x1) / 2 + o + (y1 - y0) * 0.03, (y0 + y1) / 2, x1 + o, y1); g.stroke(); } };
-  g.lineCap = 'round'; g.fillStyle = '#e4e5e4'; g.fillRect(0, 0, w, h); blots(g, w, h, R, 40, '150,146,132', 0.09, 40, 190); blots(g, w, h, R, 30, '255,255,255', 0.16, 40, 200);
+  g.lineCap = 'round'; g.fillStyle = '#ccd2d9'; g.fillRect(0, 0, w, h); blots(g, w, h, R, 40, '150,146,132', 0.09, 40, 190); blots(g, w, h, R, 30, '255,255,255', 0.16, 40, 200);
   for (let i = 0; i < 64; i++) { const x = R() * w, y0 = R() * S * 0.75, l = (0.15 + R() * 0.5) * S, d = (R() - 0.5) * 190; soft(x, y0, x + d, Math.min(S - 6, y0 + l), 14 + R() * 60, R() < 0.5 ? '92,98,108' : '255,255,255', R() < 0.5 ? 0.008 : 0.014); }
   for (let i = 0; i < 26; i++) { const x = i / 26 * w + R() * 18, l = 60 + R() * 190; soft(x, S - 4, x + (R() - 0.5) * 60, S - l, 9 + R() * 22, '78,84,96', 0.011); }
   streaks(g, w, S, R, 46, '116,108,90', 0.06); for (let i = 0; i < 170; i++) { g.fillStyle = `rgba(74,70,60,${(0.08 + R() * 0.16).toFixed(2)})`; g.beginPath(); g.arc(R() * w, R() * S, 0.8 + R() * 2.2, 0, 7); g.fill(); }
@@ -189,12 +189,12 @@ export const P = {
   tent: () => mk('tent', () => std({ map: tentTex(), vertexColors: true, roughness: 0.68, side: THREE.DoubleSide })),
   cloth: () => mk('cloth', () => std({ vertexColors: true, roughness: 0.92, side: THREE.DoubleSide })),
   panelWhite: () => mk('panelWhite', () => std({ map: panelsTex('#d9dfe7', '#7a838d', 4, 6, 0.035, 3), roughness: 0.36, metalness: 0.1 })),
-  panelGrey: () => mk('panelGrey', () => std({ map: panelsTex('#6d7f88', '#39434a', 6, 8, 0.1, 5), roughness: 0.4, metalness: 0.15 })),
+  panelGrey: () => mk('panelGrey', () => std({ map: panelsTex('#66747b', '#39434a', 6, 8, 0.1, 5), roughness: 0.55, metalness: 0.04 })),
   panelDark: () => mk('panelDark', () => std({ map: panelsTex('#4f565f', '#20242a', 2, 4, 0.05, 7), roughness: 0.42, metalness: 0.2 })),
   panelTan: () => mk('panelTan', () => std({ map: panelsTex('#8f7a62', '#4b4036', 4, 6, 0.14, 8), roughness: 0.6 })),
   panelCream: () => mk('panelCream', () => std({ map: panelsTex('#c9bfa9', '#7a7263', 3, 5, 0.06, 9), roughness: 0.7 })),
   conc: tinted('conc', '#b4b0a4', () => std({ ...bumped(concTex('#b4b0a4', 21, 5), 1.1), vertexColors: true, roughness: 0.94 })),
-  slab: () => mk('slab', () => std({ ...bumped(concTex('#c9bfa9', 6, 5), 1.4), vertexColors: true, roughness: 0.95 })),
+  slab: () => mk('slab', () => std({ ...bumped(concTex('#9b9991', 6, 5), 1.4), vertexColors: true, roughness: 0.95 })),
   plaster: (c, seed, worn = 1) => (worn > 0.9 ? wornPlaster : plainPlaster)(c),
   /** the shade a thing stands in: black, thinning out to nothing at its edge */
   shade: () => mk('shade', () => { const t = canvasTex(64, 64, (g, w, h) => { const d = g.createImageData(w, h); for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const f = v => { const q = Math.abs(v / 31.5 - 1); return q < 0.45 ? 1 : q >= 1 ? 0 : Math.pow(0.5 + 0.5 * Math.cos((q - 0.45) / 0.55 * Math.PI), 1.3); }, i = (y * w + x) * 4; d.data[i] = d.data[i + 1] = d.data[i + 2] = 255; d.data[i + 3] = 255 * f(x) * f(y); } g.putImageData(d, 0, 0); }, { repeat: false }), m = new THREE.MeshBasicMaterial({ map: t, transparent: true, depthWrite: false, vertexColors: true, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -8 }); m.userData.noCast = true; return m; }),
@@ -203,7 +203,7 @@ export const P = {
   lawn: () => mk('lawn', () => std({ ...bumped(lawnTex(), 2), vertexColors: true, roughness: 0.97 })),
   earth: () => mk('earth', () => std({ ...bumped(earthTex(), 1.6), vertexColors: true, roughness: 0.98 })),
   courtTile: () => mk('courtTile', () => std({ map: bigTileTex('#8d8d8a', 2, 4, 23), roughness: 0.5 })),
-  bigTile: () => mk('bigTile', () => std({ map: bigTileTex('#6f7070'), roughness: 0.36 })),
+  bigTile: () => mk('bigTile', () => std({ map: bigTileTex('#a39f92'), roughness: 0.36 })),
   shopTile: () => mk('shopTile', () => std({ map: bigTileTex('#5f5c58', 2, 2, 5), roughness: 0.34 })),
   paleTile: () => mk('paleTile', () => std({ map: bigTileTex('#b9b09e', 2, 2, 6), roughness: 0.17 })),
   ceil: () => mk('ceil', () => std({ map: ceilTex(), roughness: 0.95 })),
@@ -224,7 +224,7 @@ export const P = {
   mesh: () => mk('mesh', () => { const m = std({ map: meshTex(), transparent: true, alphaTest: 0.02, depthWrite: false, side: THREE.DoubleSide, roughness: 0.6, metalness: 0.4 }); m.userData.noCast = true; m.userData.order = 2; return m; }),
   /* glass: a shop's clear pane; a frosted one; a dark one that gives back the sky and nothing else */
   glass: () => mk('glass', () => { const m = std({ color: '#cfe0e2', roughness: 0.04, metalness: 0, transparent: true, opacity: 0.13, depthWrite: false }); m.userData.noCast = true; m.userData.order = 3; return m; }),
-  smoke: () => mk('smoke', () => { const m = std({ color: '#43475a', roughness: 0.1, metalness: 0.15, transparent: true, opacity: 0.7, depthWrite: false, side: THREE.DoubleSide }); m.userData.noCast = true; m.userData.order = 3; return m; }),
+  smoke: () => mk('smoke', () => { const m = std({ color: '#68636b', roughness: 0.26, transparent: true, opacity: 0.72, depthWrite: false, side: THREE.DoubleSide }); m.userData.noCast = true; m.userData.order = 3; return m; }),
   frost: () => mk('frost', () => { const m = std({ color: '#d9e3e4', roughness: 0.7, transparent: true, opacity: 0.8, depthWrite: false }); m.userData.noCast = true; m.userData.order = 3; return m; }),
   /** the edge of a sheet of glass, seen: greenish; a film stuck on it, warm where the room behind is lit so, or cool; the band at the waist */
   glassEdge: () => mk('glassEdge', () => { const m = std({ color: '#b9d8d2', roughness: 0.05, transparent: true, opacity: 0.2, depthWrite: false }); m.userData.noCast = true; m.userData.order = 3; return m; }),

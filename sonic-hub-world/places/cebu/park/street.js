@@ -37,7 +37,7 @@ function strapHedge(b, line, w, h, seed = 1) {
 export function lamp(b, env, x, z, a) {
   b.push(x, G, z, a); const m = paint('#8d9396', 'metal'), dk = paint('#3a3e42', 'satin'), H = 11.3; b.cyl(m, 0, 0, 0, 0.115, H - 0.5, { r2: 0.062, seg: 12 }); b.cyl(paint('#7c8285'), 0, 0, 0, 0.18, 0.3, { seg: 12 }); b.cyl(m, 0, H - 0.72, 0, 0.082, 0.7, { seg: 12 }); b.sphere(m, 0, H + 0.02, 0, 0.07, { seg: 10 }); b.box(paint('#c9ccca', 'satin'), 0.06, 7.0, -0.12, 0.26, 7.34, 0.12);
   for (const s of [-1, 1]) { b.tube(m, [[0, H - 0.95, s * 0.27], [0, H - 0.3, s * 0.27], [0, H - 0.17, s * 0.3], [0, H - 0.08, s * 0.4], [0, H - 0.04, s * 0.55], [0, H + 0.08, s * 1.85]], 0.026, { seg: 8 }); for (const y of [0.62, 0.43, 0.24]) b.bar(m, 0, H - y, 0, 0, H - y, s * 0.27, 0.032, { round: true, seg: 6 });
-    b.push(0, H + 0.085, s * 1.86, s < 0 ? 180 : 0); b.rounded(dk, -0.15, -0.035, 0, 0.15, 0.03, 0.72, 0.03, 2); b.rounded(paint('#8f959a', 'satin'), -0.1, 0.02, 0.02, 0.1, 0.07, 0.42, 0.025, 2); b.cyl(dk, 0, 0.07, 0.2, 0.03, 0.05, { seg: 8 }); b.box(env.late('street lamp', 3.4, { color: '#5b5f63', roughness: 0.5, emissive: '#fff0cf', emissiveIntensity: 0 }), -0.12, -0.045, 0.1, 0.12, -0.034, 0.68); b.pop(); b.lamp(0, H, s * 2.2, '#fff3c6', 25, 1, 0); }
+    b.push(0, H + 0.085, s * 1.86, s < 0 ? 180 : 0); b.rounded(dk, -0.15, -0.035, 0, 0.15, 0.03, 0.72, 0.03, 2); b.rounded(paint('#8f959a', 'satin'), -0.1, 0.02, 0.02, 0.1, 0.07, 0.42, 0.025, 2); b.cyl(dk, 0, 0.07, 0.2, 0.03, 0.05, { seg: 8 }); b.box(env.late('street lamp', 3.4, { color: '#5b5f63', roughness: 0.5, emissive: '#fff0cf', emissiveIntensity: 0 }), -0.12, -0.045, 0.1, 0.12, -0.034, 0.68); b.pop(); b.lamp(0, H, s * 2.2, '#f0f4cf', 25, 1, 0); }
   b.post(0, 0, 0.16, 0, 3, 5); b.pop();
 }
 

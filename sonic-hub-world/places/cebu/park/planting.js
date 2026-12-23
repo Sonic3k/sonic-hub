@@ -10,8 +10,10 @@ import { feathery, broadleaved, spreading, tall, canopy, crown, through, SIZE, o
 import { clipped, clippedMat, ball, sphere } from './hedges.js';
 import { height, toE } from './lay.js';
 
+/** a green drawn towards grey, as his pictures measure it (what is no leaf stays nearly as it is) */
+const dull = own => (sh, r) => { own(sh, r); sh.fragmentShader = sh.fragmentShader.replace('#include <color_fragment>', '#include <color_fragment>\n\t{ float leafy = smoothstep( 0.02, 0.2, ( diffuseColor.g - max( diffuseColor.r, diffuseColor.b ) ) / max( diffuseColor.g, 0.001 ) ); diffuseColor.rgb = mix( diffuseColor.rgb, mix( vec3( dot( diffuseColor.rgb, vec3( 0.2126, 0.7152, 0.0722 ) ) ), diffuseColor.rgb, 0.72 ) * 0.62, leafy ); }'); };
 /** the engine's leaves under the park's own light */
-export const leaves = () => mk('leaves', () => { const p = plantMaterial(), m = p.clone(); m.color.set('#ffffff'); m.onBeforeCompile = through(p); m.customProgramCacheKey = () => 'cebu leaves'; m.userData = { ...m.userData, plants: true }; return m; });
+export const leaves = () => mk('leaves', () => { const p = plantMaterial(), m = p.clone(); m.color.set('#ffffff'); m.onBeforeCompile = dull(through(p)); m.customProgramCacheKey = () => 'cebu leaves, dull'; m.userData = { ...m.userData, plants: true }; return m; });
 
 const _c = new THREE.Color(), lin = c => { _c.set(c); return [_c.r, _c.g, _c.b]; }, green = c => { const [r, g, b] = lin(c); return [r * 0.82, g * 0.66, b * 1.35 + 0.006]; };          // (green: a leaf's colour as his pictures measure them, duller than one draws it)
 /** bent strips as one geometry, each { p: [[x, y, z], …] its middle line, w(t) its half width, s: [x, y, z] the way across, c: [r, g, b] foot, c2 tip, fold: how far its edges stand over its middle } */

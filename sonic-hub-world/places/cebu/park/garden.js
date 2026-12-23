@@ -9,7 +9,7 @@ import { paint } from './kit.js';
 import { P } from './mat.js';
 import * as T from './things.js';
 import { HB, E, STREET, WALK, ROADS, ofE, height, drape, band, kerb, flags, steps, terrain, within, field } from './lay.js';
-import { trees, tufts, litter, clumps, greatLeaves } from './planting.js';
+import { trees, tufts, litter, clumps, greatLeaves, strips } from './planting.js';
 import { pole, wire } from './pyramid.js';
 import { plainCars } from './vehicles.js';
 import { boughs, canopy } from './trees.js';
@@ -83,8 +83,17 @@ export function furniture(b, env, parent) {
 const PARKED = [[-83.0, -68.5, 115, 0.62], [-78.8, -72.0, 115, 0.9], [-82.8, -80.2, 115, 0.2], [-66.6, -73.8, 115, 0.3], [-76.0, -96.1, 115, 0.55], [-72.0, -103.7, 115, 0.92], [-70.1, -106.4, 115, 0.95], [-62.1, -103.2, 117, 0.1], [-62.3, -105.5, 117, 0.45], [-60.8, -108.3, 117, 0.89], [-66.5, -112.4, 117, 0.15], [-58.4, -113.2, 117, 0.25], [-57.3, -115.7, 117, 0.5], [-56.3, -118.3, 117, 0.3], [-45.3, -113.8, 117, 0.58], [-43.4, -116.2, 117, 0.42], [-41.3, -118.7, 117, 0.05], [-55.9, -132.4, 117, 0.12], [-43.5, -139.2, 124, 0.47], [-45.4, -142.3, 124, 0.52], [-29.2, -142.3, 124, 0.22], [-25.6, -148.1, 124, 0.33], [-24.6, -150.2, 124, 0.41], [-22.4, -153.3, 124, 0.18], [-32.7, -155.2, 124, 0.28], [-32.1, -157.6, 124, 0.56], [-35.7, -150.3, 124, 0.07], [-34.3, -152.5, 124, 0.36]];
 /** green things: trees everywhere; tufts, strap leaves and dead leaves only near */
 export function grove(b, env, parent, walk) { trees(parent, PLAN.trees, 'itpark trees', walk); const m = new THREE.Mesh(boughs(BOUGHS), canopy()); m.name = 'itpark boughs over the path'; m.castShadow = true; m.matrixAutoUpdate = false; parent.add(m);
-  /* the twig that hung before him as he looked up at the market's arch (IMG_5136, 5137) */
-  const t = new THREE.Mesh(boughs({ at: [[1.0, 3.5, -101.9], [1.5, 3.35, -103.2], [1.95, 3.1, -104.25], [2.2, 3.0, -104.6], [2.32, 2.76, -104.78], [2.05, 2.66, -104.72], [2.24, 2.5, -104.7], [1.9, 2.88, -104.62], [1.78, 2.6, -104.8], [1.7, 3.2, -104.3]], on: [-1, 0, 1, 2, 3, 3, 5, 2, 7, 1] }, { seed: 12, size: 0.4, per: 2 }), canopy()); t.name = 'itpark twig by the arch'; t.matrixAutoUpdate = false; parent.add(t); }
+  hung(b); }
+/* The leaves that hung before him as he looked up at the market's arch, each where IMG_5136 has it: its foot and its tip (in the picture's own dots, 1536 × 2048), how wide it looks, how far from his eye, how much it is turned
+   away, how much light comes through it. Hearts drawn out to a long tip. */
+const HUNG = [[30, 530, 40, 588, 62, 1.72, 0.3, 0.9], [104, 552, 181, 716, 50, 1.62, 0.7, 0.8], [98, 611, 112, 746, 25, 1.55, 1.05, 1.1], [68, 697, 36, 816, 88, 1.5, 0.2, 1.25], [152, 684, 169, 833, 44, 1.6, 0.6, 0.95], [131, 662, 120, 798, 30, 1.7, 0.95, 0.7], [30, 660, 2, 776, 58, 1.6, 0.35, 0.85], [70, 590, 6, 664, 58, 1.66, 0.4, 0.6], [92, 655, 104, 742, 34, 1.78, 0.7, 1.6], [34, 566, -26, 618, 46, 1.8, 0.5, 0.45], [128, 644, 152, 700, 24, 1.8, 0.8, 1.5], [-12, 640, -44, 760, 60, 1.62, 0.3, 0.8], [-40, 520, -90, 640, 66, 1.7, 0.4, 0.8], [-110, 430, -150, 560, 70, 1.75, 0.3, 1], [-190, 380, -170, 520, 66, 1.8, 0.6, 0.9]];
+const HUNG_STEMS = [[[-420, 60, 2.2], [-260, 250, 1.95], [-120, 400, 1.8], [0, 505, 1.7], [12, 530, 1.7], [33, 566, 1.68], [60, 620, 1.66], [95, 656, 1.64], [112, 676, 1.64]], [[33, 564, 1.68], [53, 580, 1.68], [80, 606, 1.68], [97, 630, 1.68], [100, 652, 1.7]], [[46, 584, 1.67], [74, 570, 1.65], [101, 563, 1.62]], [[72, 626, 1.67], [98, 612, 1.56]], [[92, 660, 1.65], [66, 698, 1.5]], [[112, 676, 1.64], [140, 674, 1.62], [152, 685, 1.6]], [[-120, 400, 1.8], [-112, 432, 1.75]], [[-30, 480, 1.72], [-40, 522, 1.7]]];
+function hung(b) {
+  const a = 8 * Math.PI / 180, e = 10.78 * Math.PI / 180, F = [Math.sin(a) * Math.cos(e), Math.sin(e), -Math.cos(a) * Math.cos(e)], X = [Math.cos(a), 0, Math.sin(a)], U = [-Math.sin(a) * Math.sin(e), Math.cos(e), Math.cos(a) * Math.sin(e)], O = [2.79, 1.84, -102.76], f = 1024 / Math.tan(33.65 * Math.PI / 180), at = (x, y, d) => O.map((o, i) => o + d * (F[i] + X[i] * (x - 768) / f + U[i] * (1024 - y) / f));
+  const OUT = [0.42, 0.86, 1, 0.93, 0.74, 0.5, 0.27, 0.12, 0.05, 0.01], g = [0.058, 0.098, 0.03];
+  b.geo(P.leaf(), strips(HUNG.map(([x0, y0, x1, y1, w, d, turn, l], k) => { const L = Math.hypot(x1 - x0, y1 - y0), c = Math.cos(turn), sx = (y1 - y0) / L, sy = -(x1 - x0) / L, side = k % 2 ? 1 : -1, bow = L / f * d * 0.1; return { p: OUT.map((_, i) => { const t = i / 9, q = at(x0 + (x1 - x0) * t + sx * side * L * 0.05 * Math.sin(t * 3.14), y0 + (y1 - y0) * t, d); return q.map((v, j) => v - F[j] * bow * Math.sin(t * 3.14)); }), w: t => OUT[Math.round(t * 9)] * w / 2 / f * d / c, s: [0, 1, 2].map(i => (X[i] * sx - U[i] * -sy) * c + F[i] * Math.sin(turn) * side), c: g.map(v => v * l * 0.8), c2: g.map((v, i) => v * l * (i === 2 ? 0.9 : 1.25)), fold: 0.12 }; })), { cast: false });
+  for (const [k, l] of HUNG_STEMS.entries()) b.tube(paint('#3d3a33'), l.map(p => at(...p)), k ? 0.0016 : 0.0034, { seg: 5, cast: false });
+}
 export function undergrowth(b, env, parent) {
   const R = rng(33), T1 = [], L1 = [], far = (x, z) => Math.hypot(x + 46.4, z + 51.8) < 12.5 || WAYS.some(([l, w]) => near(l, x, z) < w / 2 + 0.05) || near(DAILY, x, z) < 1.3 || near(TOP, x, z) < 0.9 || ROADS.some(([r, h]) => within(r, x, z) && !h.some(q => within(q, x, z)));
   const inside = (x, z) => PLAN.lawns.some(([r]) => within(r, x, z)); for (let i = 0; i < 15000 && T1.length < 3700; i++) { const x = -75 + R() * 110, z = -114 + R() * 110; if (inside(x, z) && !far(x, z)) T1.push([x, z, 1]); }
