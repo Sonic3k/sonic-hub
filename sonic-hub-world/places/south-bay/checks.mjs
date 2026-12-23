@@ -75,8 +75,17 @@ const FEEL = JSON.parse(AT_FS.readFileSync(new URL('../../tools/route-feel.json'
       const arrives = !!gate && gate.at > R.length / 2;                        // (a route that ends up the structure meets its gate near its end; one from it, near its start — worker feel, round 6: by the gate, not by the id, which a place key with digits did not match)
       const inGarage = () => !gate || (arrives ? st.s > gate.at - 5 : st.s < gate.at + 5);   // (the slope in the structure is its own: the freeways' are checked below)
       const body = [[2.42, 0.915], [2.42, -0.915], [-2.42, 0.915], [-2.42, -0.915], [2.42, 0], [-2.42, 0], [0, 0.915], [0, -0.915], [1.2, 0.915], [1.2, -0.915], [-1.2, 0.915], [-1.2, -0.915]];
+      /* (A3, the conductor's ruling of 23/12) another car is a reason to change pedals, as a signal is: one for each stretch in which the car ahead
+         (W.lead(): what the drive itself follows) is what holds him — the speed the drive allows behind it (engine/world/drive.js `behind`) is
+         under what the road and the next line would let him do, and no more than he does —, and in stop-and-go one for each standstill in it.
+         A stretch is over when no car has held him for 2 s; half a second of it is none */
+      const ahead = { n: 0, on: 0, off: 9, stands: 0, moved: false, open: false }, holds = () => {
+        const L = W.lead(); if (!L) return false; const v = st.v, room = L.g - 2.1, may = room <= 0.02 ? Math.max(0, Math.min(L.v, v) - 0.6 - (room < 0 ? 0.6 : 0)) : Math.min(Math.sqrt(L.v * L.v + 2 * 1.7 * 0.9 * room), Math.max(0, L.v + (room - 1.4 * L.v) / 1.6 + (L.v < 1 ? 0.25 : 0)));
+        return may < Math.min(D.speedAt(st.s), st.room < 160 ? Math.sqrt(2 * 1.7 * 0.92 * Math.max(0, st.room - 0.35)) : 1e9) && may < v + 0.3; };
       for (let k = 0; k < 60000 && !out.arrived; k++) {
         W.step(0.05); out.t += 0.05;
+        if (holds()) { ahead.on += 0.05; ahead.off = 0; if (!ahead.open && ahead.on > 0.5) { ahead.open = true; ahead.n++; ahead.stands = 0; } } else { ahead.off += 0.05; if (ahead.off > 2) { ahead.open = false; ahead.on = 0; } }
+        if (st.v > 1) ahead.moved = true; else if (st.v < 0.05 && ahead.moved) { ahead.moved = false; if (ahead.open && ahead.off === 0 && ++ahead.stands > 1) ahead.n++; }
         if (st.v > 0.5) { const push = st.v * Math.abs(st.grade - gPrev) / 0.05; if (push > out.push) { out.push = push; out.pushAt = `${Math.round(st.s)} m at ${Math.round(st.v * 3.6)} km/h`; } }   // (the push up or down a change of slope gives: speed × how fast the slope turns)
         out.grade = Math.max(out.grade, Math.abs(st.grade)); out.yTop = Math.max(out.yTop, st.y); gPrev = st.grade;
         if (G) {
@@ -129,10 +138,16 @@ const FEEL = JSON.parse(AT_FS.readFileSync(new URL('../../tools/route-feel.json'
         }
         prev = st.s; out.arrived = st.phase === 'arrived';
       }
-      out.feel = feel; out.events = R.ctl.length + R.turns.length;
+      out.feel = feel; out.events = R.ctl.length + R.turns.length; out.ahead = ahead.n;
       if (G) { gar.arrives = arrives; for (let k = 0; k < 200; k++) W.step(0.05); gar.armEnd = Math.max(...G.arms()); gar.gates = st.gates; gar.yEnd = st.y; gar.head = st.heading; gar.gate = !!gate; out.gar = gar; }
       out.tiles = W.tiles(); out.end = [st.x, st.z]; return out;
     }, [r.id, FEEL.sideJerkAbove, FEEL.red.line]);
+    // the same drive on an empty road (its cars taken off, and put on again after): the old sum, as it always was
+    const alone = await page.evaluate(async id => {
+      const W = window.__world, T = W.traffic(); if (!T) return null; const step = T.step, st = W.drive().state, out = { pedal: 0, jerk: 0, cars: 0, arrived: false }; T.step = () => {}; T.cars.length = 0;
+      await W.route(id); W.at(0); W.go(); W.step(1e-6); let side = 0, a = st.acc;
+      for (let k = 0; k < 60000 && !out.arrived; k++) { W.step(0.05); const s = st.acc > 0.3 ? 1 : st.acc < -0.3 ? -1 : 0; if (s && s !== side) { if (side) out.pedal++; side = s; } out.jerk = Math.max(out.jerk, Math.abs(st.acc - a) / 0.05); a = st.acc; out.cars = Math.max(out.cars, T.cars.length); out.arrived = st.phase === 'arrived'; if (k % 2000 === 1999) await new Promise(f => setTimeout(f, 0)); }
+      T.step = step; return out; }, r.id);
     const stops = Object.entries(run.stopsMin);
     ok(`${r.id}: the car arrives by itself`, run.arrived, `${Math.round(run.t)} s for ${Math.round(r.length)} m, at most ${(run.top * 2.237).toFixed(0)} mph; waited at ${run.waitsRed} red light(s)`);
     ok(`${r.id}: never faster than the street allows`, run.over < FEEL.over, `over by at most ${run.over.toFixed(2)} m/s`);
@@ -145,7 +160,8 @@ const FEEL = JSON.parse(AT_FS.readFileSync(new URL('../../tools/route-feel.json'
     // wheel at speed gives far more; the hotel's streets stay under 1)
     ok(`${r.id}: the wheel is turned, not sawn at`, perMin < FEEL.swingsPerMin && f.wheelRate < FEEL.wheelRate && f.sideJerk < FEEL.sideJerk,
       `${f.swings} turns of the wheel's direction (2° and more) in ${Math.round(f.moving)} s of moving: ${perMin.toFixed(1)} a minute; the wheel never faster than ${Math.round(f.wheelRate)}° a second (${Math.round(f.wheelRateFast)}° a second above 18 mph); above it the sideways push grows by ${f.sideJerk.toFixed(2)} m/s³ at most (${f.sideJerkAt})`);
-    ok(`${r.id}: the foot does not hunt between the pedals`, f.pedal <= FEEL.pedal.perEvent * run.events + FEEL.pedal.more && f.jerk < FEEL.jerk, `${f.pedal} changes of pedal for ${run.events} signals, signs and turns; the push never grows faster than ${f.jerk.toFixed(1)} m/s³`);
+    ok(`${r.id}: the foot does not hunt between the pedals`, f.pedal <= FEEL.pedal.perEvent * (run.events + run.ahead) + FEEL.pedal.more && f.jerk < FEEL.jerk, `${f.pedal} changes of pedal for ${run.events} signals, signs and turns and ${run.ahead} cars ahead; the push never grows faster than ${f.jerk.toFixed(1)} m/s³`);
+    if (alone) ok(`${r.id}: with the other cars taken off the road the foot does not hunt either, by the signals, signs and turns alone`, alone.arrived && alone.cars === 0 && alone.pedal <= FEEL.pedal.perEvent * run.events + FEEL.pedal.more && alone.jerk < FEEL.jerk, `${alone.pedal} changes of pedal for ${run.events} signals, signs and turns; the push never grows faster than ${alone.jerk.toFixed(1)} m/s³`);
     ok(`${r.id}: a full stop at every stop sign`, stops.every(([, v]) => v < FEEL.stop), stops.map(([at, v]) => `at ${Math.round(at)} m down to ${v.toFixed(2)} m/s`).join(', ') || 'no stop sign on this route');
     ok(`${r.id}: never over a line on red`, run.redRun.length === 0, run.redRun.join(', '));
     ok(`${r.id}: it keeps to its lane`, run.off < FEEL.lane);
