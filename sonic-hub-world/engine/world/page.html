@@ -118,7 +118,7 @@ button { cursor: pointer; }
 .act:disabled { opacity: .55; cursor: default; }
 #load { margin: 12px 0 0; color: var(--ink); font-size: 13px; font-weight: 600; }
 #turn { display: none; margin: 10px 0 0; font-size: 13px; color: var(--text2); }
-.upright #turn { display: block; }
+.upright #turn, #turn.on { display: block; }
 
 /* the panel Đi đâu (panel.js): a sheet from the bottom, its list scrolling inside it; a tap above it closes it */
 #scrim { position: fixed; inset: 0; display: none; z-index: 8; background: rgba(6,10,14,.28); }
@@ -277,7 +277,7 @@ button { cursor: pointer; }
     <h2>{{title}}</h2>
     <p class="sub">{{sub}}</p>
     <p>{{intro}}</p>
-    <p id="turn">Xoay ngang điện thoại thì nhìn đường rộng hơn; để dọc thì thấy cả vô-lăng lẫn màn hình.</p>
+    <p id="turn"{{how_on}}>{{how}}</p>
     <p id="load" role="status">Đang dựng đường…</p>
     <div class="go"><button type="button" class="act main" id="go" disabled>Đang dựng…</button></div>
   </div>

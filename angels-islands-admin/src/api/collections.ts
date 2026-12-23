@@ -1,6 +1,6 @@
 import api, { stageUploads } from './client'
 import { postStaged } from './stagedUpload'
-import type { CollectionResponse, CollectionRequest, EventDateInput, MediaFileResponse } from '../types'
+import type { CollectionResponse, CollectionRequest, EventDateInput, MapPoint, MediaFileResponse } from '../types'
 
 /** What "Delete collection + photos" would do (nothing is changed by asking). */
 export interface DeletePreview {
@@ -71,6 +71,12 @@ export const uploadApi = {
 }
 
 export const mediaApi = {
+  mapPoints: () => api.get<MapPoint[]>('/api/media-files/map-points').then(r => r.data),
+  /** The photos of one map point (points are rounded to 5 decimals, about a metre). */
+  atPoint: (lat: number, lon: number, page = 0) =>
+    api.get<{ content: MediaFileResponse[]; last: boolean; number: number }>('/api/media-files/search', {
+      params: { box: [lat - 5.1e-6, lon - 5.1e-6, lat + 5.1e-6, lon + 5.1e-6].map(x => x.toFixed(7)).join(','), size: 60, page, sortDir: 'asc', inclDetails: true, inclPersons: true, inclTags: true },
+    }).then(r => r.data),
   patch: (id: string, data: { caption?: string; isFavorite?: boolean; dateTaken?: string; takenByPersonId?: string; mediaSource?: string; event?: EventDateInput }) =>
     api.patch<MediaFileResponse>(`/api/media-files/${id}`, data).then(r => r.data),
   favoriteBatch: (ids: string[], value: boolean) =>

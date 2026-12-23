@@ -1,0 +1,16 @@
+"""the straight picture of the fifth floor's balustrade (sfm/balus.py) as what its west face wears: the evening light evened out, what stood before it or was not seen filled with the like (tex/bal.webp), and bumps for the limewashes"""
+from gwall import *
+def balpic():
+    im = cv2.imread('pic/bal.png').astype(np.float32) / 255; ok = np.load('pic/bal_w.npy') & (im.max(2) > .05); H, W = ok.shape; ppm = 420; px = lambda z, y: (int((z + 8.6) * ppm), int((1.06 - y) * ppm))
+    ok = cv2.erode(ok.astype(np.uint8), np.ones((9, 9), np.uint8)); ok[288:, 1920:2262] = 0; ok[505:, 945:1212] = 0; ok[:, 2288:] = 0; ok[612:] = 0; ok[:30, :950] = 0; ok[:34, 1080:2070] = np.minimum(ok[:34, 1080:2070], 1)
+    # outside the gallery's row nothing but wall: the slots themselves are cut out later, they must not count for the light
+    slot = np.zeros((H, W), np.uint8)
+    for a, b in SLOTS: x0, x1 = px(a, 0)[0], px(b, 0)[0]; slot[px(0, .95)[1]:px(0, -.17)[1], x0 - 3:x1 + 4] = 1; slot[px(0, -.19)[1]:, x0 - 3:x1 + 4] = 1
+    use = (ok > 0) & (slot == 0); l = np.log(lin(im) + .004); k = use.astype(np.float32); s = .42 * ppm; b = cv2.GaussianBlur(l * k[..., None], (0, 0), s) / np.maximum(cv2.GaussianBlur(k, (0, 0), s), 1e-3)[..., None]; far = cv2.GaussianBlur(k, (0, 0), s)[..., None]; med = np.median(l[use], 0); b = (b * far + .03 * med) / (far + .03)
+    e = np.exp(l - b * .93 + med * .93) - .004; t = cv2.imread(OUT + '/greywash.webp').astype(np.float32) / 255; t2 = cv2.imread(OUT + '/limewhite.webp').astype(np.float32) / 255; t = np.tile(cv2.resize(t, (848, 848)), (2, 4, 1))[:H, :W]; t2 = np.tile(cv2.resize(t2, (848, 848)), (2, 4, 1))[:H, :W]; x = np.linspace(0, 1, W)[None, :, None]; g = np.clip((x - .42) * 9, 0, 1); f = np.log(lin(t) + .004) * (1 - g) + np.log(lin(t2) + .004) * g; f = f - np.median(f.reshape(-1, 3), 0); le = np.log(np.maximum(e, 1e-4) + .004); me = np.median(le[use], 0); k4 = cv2.GaussianBlur(k, (0, 0), 46)[..., None]; loc = (cv2.GaussianBlur(np.where(use[..., None], le, 0), (0, 0), 46) + .08 * me) / (k4 + .08); f = np.exp(f + loc) - .004
+    a = cv2.GaussianBlur(cv2.erode((ok > 0).astype(np.uint8), np.ones((15, 15), np.uint8)).astype(np.float32), (0, 0), 5)[..., None]; o = np.maximum(e, 0) * a + np.maximum(f, 0) * (1 - a); u = use & (np.arange(W)[None] > 1100); w = np.median(o[u], 0); T = lin(np.array([202, 214, 221]) / 255); o = o / w * T; o = srgb(np.clip(o, 0, 1)); cv2.imwrite(OUT + '/bal.webp', (o * 255).round().astype(np.uint8), [cv2.IMWRITE_WEBP_QUALITY, 86]); cv2.imwrite('/home/claude/vb/sheets/bal3.jpg', (o * 255).astype(np.uint8), [1, 90])
+SLOTS = [(-5.819, -5.736), (-5.619, -5.529), (-5.400, -5.288), (-5.162, -5.036), (-4.910, -4.810), (-4.683, -4.588), (-4.464, -4.343), (-4.224, -4.110), (-3.995, -3.879), (-3.760, -3.664)]
+def bumps():
+    for n, src, k, s in (('lime_n', 'greywash', 26, 9), ('yellow_n', 'yellowold', 22, 12)):
+        g = cv2.cvtColor(cv2.imread(OUT + f'/{src}.webp'), cv2.COLOR_BGR2GRAY).astype(np.float32) / 255; p = 64; g = np.pad(g, p, mode='wrap'); h = cv2.GaussianBlur(g, (0, 0), 1.1) - cv2.GaussianBlur(g, (0, 0), s); h = h[p:-p, p:-p] + (fbm(1024, 1024, 26, 26, 91, 4) - .5) * .16; save(n, normal(h * k, 1.), 78)
+if __name__ == '__main__': balpic(); bumps()

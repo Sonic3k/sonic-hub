@@ -8,7 +8,8 @@
 /api/media-files/search?size=200
 /api/media-files/search?size=200&inclDetails=true&inclPersons=true&inclTags=true
 /api/media-files/search?size=60&personId={person}
-/api/media-files/geotagged
+/api/media-files/map-points
+/api/media-files/search?box=21.03,105.81,21.04,105.83&size=60&inclDetails=true
 /api/media-files/person/{person}
 /api/media-files/timeline-index
 /api/media-files/by-ids?ids={media}
