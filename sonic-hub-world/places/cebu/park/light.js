@@ -38,7 +38,12 @@ const BODY = `#include <lights_fragment_maps>
       vec4 pks = texture(uPkSky, pkt); float pkv = clamp((pks.r + dot(pks.gba * 2.0 - 1.0, pkn)) / (0.675 + 0.325 * pkn.y), 0.0, 1.25);
       vec2 pke = smoothstep(vec2(0.0), vec2(5.0), min(pkq.xz, pkm.xz - pkq.xz)); pkv = mix(1.0, pkv, pke.x * pke.y * smoothstep(pkm.y, pkm.y - 2.5, pkq.y));
       vec4 pk4 = texture(uPkLamp, pkt); vec3 pkl = pk4.rgb * pk4.rgb * 6.0 * (uPkNight + uPkDay * pk4.a), pkw = texture(uPkWay, pkt).rgb * 2.0 - 1.0; float pkd = min(1.0, length(pkw));
-      irradiance = irradiance * pkv + pkl * max(0.42 * smoothstep(-0.3, -0.9, pkn.y), 1.0 + 2.0 * dot(pkw, pkn)) * PI;          // (a ceiling: the grid's point it asks lies under the lamps that hang from it, and would call them behind it)
+      #ifdef PK_LEAFY
+        float pkf = 1.55 + 0.9 * dot(pkw, pkn);          // (leaves stand every way and let light through: a hedge glows on the side turned from its lamp too, IMG_4637)
+      #else
+        float pkf = max(0.42 * smoothstep(-0.3, -0.9, pkn.y), 1.0 + 2.0 * dot(pkw, pkn));          // (a ceiling: the grid's point it asks lies under the lamps that hang from it, and would call them behind it)
+      #endif
+      irradiance = irradiance * pkv + pkl * pkf * PI;
       iblIrradiance *= pkv;
       #if defined( RE_IndirectSpecular )
         /* what shines gives the lamps back: a glint towards the side most of their light comes from, a glow from all round */
@@ -65,6 +70,7 @@ export function underPark(m) {
   vPkP = (modelMatrix * pkw).xyz; vPkN = mat3(modelMatrix) * pkn; }`);
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>' + PARS).replace('#include <lights_fragment_begin>', SUNLIT).replace('#include <lights_fragment_maps>', BODY);
   };
+  if (m.userData.plants) m.defines = { ...m.defines, PK_LEAFY: '' };
   m.customProgramCacheKey = own ? () => 'park|' + key() : () => 'park';
   return m;
 }

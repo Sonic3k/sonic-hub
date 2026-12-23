@@ -37,7 +37,7 @@ export function arch(b, env, parent) {
   /* the letters: thick, orange, lit from within, a dozen bulbs in each; they lean with the ring */
   const face = lm('#f8380a', 1.7, 0.7, 0.8), side = paint('#98300f', 'satin'), bulb = lm('#ffe6bc', 4.4, 1, 3.6), hh = 0.335, font = '900 {} "Arial Black", Arial, Helvetica, sans-serif';
   for (const [c, t, wd] of LETTERS) { const a = a0 + (a1 - a0) * t, [x, y] = q(t, r0 + 0.606 * hB); b.push(x, y, zf, 0); b.pushM(RY(-a)); b.words(side, c, 0, -hh / 2, -0.045, hh, 0.09, 0, { font, width: wd }); b.words(face, c, 0, -hh / 2 + 0.004, -0.094, hh * 0.976, 0.008, 0, { font, width: wd * 0.976 }); for (const [u, v] of DOTS[c]) b.sphere(bulb, -(u - 0.5) * 0.8 * wd, -hh / 2 + hh * (0.12 + v * 0.76), -0.1, 0.0265, { seg: 8, sz: 0.7, cast: false }); b.pop(); b.pop(); }
-  for (const x of [7.6, 8.9, 10.1]) b.lamp(x, 3.95, -0.8, '#ff8a3a', 6, 0, 0.12); b.pop();
+  for (const x of [7.6, 8.9, 10.1]) b.lamp(x, 3.95, -0.8, '#ffb27a', 4.6, 0, 0.12); b.pop();
 
   /* gates: a frame of black steel with wire in it; a cloth notice tied to it. x, z its corner, r how it is turned, w × h, the notice [picture, middle x, middle y, w, h] */
   const gate = (x, z, r, w, h, n) => { b.push(x, G, z, r); for (const u of [0.02, w - 0.02]) b.box(blk, u - 0.022, 0.02, -0.022, u + 0.022, h, 0.022); for (const y of [0.05, h * 0.5, h - 0.02]) b.box(blk, 0, y - 0.018, -0.018, w, y + 0.018, 0.018); b.quad(P.wire(), '-z', w / 2, h / 2 + 0.02, 0, w - 0.05, h - 0.08, { uv: [0.62, 0.62], cast: false }); if (n) { b.sign(S, n[0], n[1], n[2], -0.034, n[3], n[4]); b.box(paint('#d8dade', 'cloth'), n[1] - n[3] / 2, n[2] - n[4] / 2, -0.03, n[1] + n[3] / 2, n[2] + n[4] / 2, -0.026, { cast: false }); } b.solid(0, 0, -0.04, w, h, 0.04); b.pop(); };
