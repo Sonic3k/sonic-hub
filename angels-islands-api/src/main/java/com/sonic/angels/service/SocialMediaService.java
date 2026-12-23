@@ -184,6 +184,7 @@ public class SocialMediaService {
         c.setTimezone(src.getTimezone());
         c.setLatitude(src.getLatitude());
         c.setLongitude(src.getLongitude());
+        c.setLocationSource(src.getLocationSource());
         c.setDisplayedAddress(src.getDisplayedAddress());
         c.setMediaSource(src.getMediaSource());
         c.setUploadedAt(LocalDateTime.now(com.sonic.angels.util.SocialTime.VN));

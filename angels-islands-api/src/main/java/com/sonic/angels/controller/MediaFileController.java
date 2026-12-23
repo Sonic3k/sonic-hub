@@ -19,17 +19,20 @@ public class MediaFileController {
     private final com.sonic.angels.service.CollectionService collectionService;
     private final com.sonic.angels.service.MediaMergeService mergeService;
     private final com.sonic.angels.repository.MediaFileRepository mediaFileRepository;
+    private final com.sonic.angels.service.MediaPlaceService placeService;
 
     public MediaFileController(MediaFileService mediaFileService,
                                com.sonic.angels.service.GeocodingService geocodingService,
                                com.sonic.angels.service.CollectionService collectionService,
                                com.sonic.angels.service.MediaMergeService mergeService,
-                               com.sonic.angels.repository.MediaFileRepository mediaFileRepository) {
+                               com.sonic.angels.repository.MediaFileRepository mediaFileRepository,
+                               com.sonic.angels.service.MediaPlaceService placeService) {
         this.mediaFileService = mediaFileService;
         this.geocodingService = geocodingService;
         this.collectionService = collectionService;
         this.mergeService = mergeService;
         this.mediaFileRepository = mediaFileRepository;
+        this.placeService = placeService;
     }
 
     public record MergePair(UUID from, UUID into) {}
@@ -102,7 +105,7 @@ public class MediaFileController {
     }
 
     /** Super search — one endpoint for every list need on the web:
-     *  filters (type/orientation/category/favorite/featured/hasGps/person/collection/tags incl+excl/free-text q),
+     *  filters (type/orientation/category/favorite/featured/hasGps/box/person/collection/tags incl+excl/free-text q),
      *  sort or random, paging, and incl* flags for relationship payload. */
     @GetMapping("/search")
     public org.springframework.data.domain.Page<MediaFileDto.Response> search(
@@ -112,6 +115,8 @@ public class MediaFileController {
         @RequestParam(required = false) Boolean favorite,
         @RequestParam(required = false) Boolean featured,
         @RequestParam(required = false) Boolean hasGps,
+        /** taken inside this piece of the map: south,west,north,east in degrees */
+        @RequestParam(required = false) String box,
         @RequestParam(required = false) UUID personId,
         @RequestParam(required = false) UUID takenById,
         @RequestParam(required = false) String source,
@@ -134,19 +139,34 @@ public class MediaFileController {
         @RequestParam(defaultValue = "false") boolean inclDetails,
         @RequestParam(defaultValue = "false") boolean inclPersons,
         @RequestParam(defaultValue = "false") boolean inclTags) {
-        return mediaFileService.search(type, orientation, category, favorite, featured, hasGps,
+        return mediaFileService.search(type, orientation, category, favorite, featured, hasGps, parseBox(box),
             personId, takenById, source, ext, from, to, vague, collectionId, tagIds, tagNames, excludeTagIds, excludeTagNames,
             q, random, page, size, sortBy, sortDir,
             new MediaFileDto.Includes(inclDetails, inclPersons, inclTags));
     }
 
-    @GetMapping("/geotagged")
-    public List<MediaFileDto.Response> geotagged(
-        @RequestParam(defaultValue = "false") boolean inclDetails,
-        @RequestParam(defaultValue = "false") boolean inclPersons,
-        @RequestParam(defaultValue = "false") boolean inclTags) {
-        return mediaFileService.geotagged(new MediaFileDto.Includes(inclDetails, inclPersons, inclTags));
+    private static double[] parseBox(String box) {
+        if (box == null || box.isBlank()) return null;
+        String[] p = box.split(",");
+        try { if (p.length == 4) return new double[] { Double.parseDouble(p[0]), Double.parseDouble(p[1]), Double.parseDouble(p[2]), Double.parseDouble(p[3]) }; }
+        catch (NumberFormatException ignored) {}
+        throw new IllegalArgumentException("box must be south,west,north,east");
     }
+
+    /** The map: its points and how many files each holds, in one statement. The files of a point: /search?box=… */
+    @GetMapping("/map-points")
+    public List<com.sonic.angels.service.MediaPlaceService.Point> mapPoints() { return placeService.points(); }
+
+    /** Put files at places worked out from the pictures (locationSource ESTIMATE). A camera's own position is never replaced:
+     *  such files come back under {@code kept}. Sending a file again replaces its earlier estimate. */
+    @PostMapping("/batch/location")
+    public com.sonic.angels.service.MediaPlaceService.Result estimateLocation(@RequestBody List<com.sonic.angels.service.MediaPlaceService.Place> places) {
+        return placeService.estimate(places);
+    }
+
+    /** Take estimates back; a camera's own position stays. */
+    @DeleteMapping("/batch/location")
+    public Map<String, Integer> clearLocation(@RequestBody List<UUID> ids) { return Map.of("cleared", placeService.clear(ids)); }
 
     @GetMapping("/{id}")
     public MediaFileDto.Response findById(@PathVariable UUID id) { return mediaFileService.findDtoById(id); }
