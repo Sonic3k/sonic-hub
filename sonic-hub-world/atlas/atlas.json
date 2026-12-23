@@ -204,14 +204,20 @@
         { "from": "2021-01-28", "to": "2021-03-06", "say": "28/1–6/3/2021", "what": "những tuần cuối, căn studio tầng 23", "guess": "ngày đi theo ảnh trong thang máy với vali và ở sân bay sáng 6/3/2021" }
       ],
       "spots": [
-        { "id": "sanh-thap-2", "name": "trước sảnh tháp 2", "foot": [78.41, -149.82, 24.5], "car": null,
-          "guess": "cửa nào của dãy nhà đế là sảnh tháp 2 là đoán (giữa mặt phố I. Villa, dưới tháp 2)",
-          "src": "itpark.json spots.avida-t2 (data/site.py: 10 m out from Tower 2's door, on the walk by the kerb, looking at it)" }
+        { "id": "sanh-thap-2", "name": "trước sảnh tháp 2", "foot": [65.05, -161.83, 24.5], "car": null,
+          "src": "itpark.json spots.avida-t2: on the brick path by the pool, looking at the lobby's door; path, pool, steps and glass measured off IMG_4635-4637 (17/12/2020) and 5151-5152 (6/3/2021), within 1-2 m on the map (places/cebu/park/yard.js)" },
+        { "id": "cho-xe-don", "name": "chỗ xe đón, nhìn ra phố", "foot": [68.68, -167.58, 171.9], "car": null,
+          "src": "IMG_4635 (17/12/2020, 19:25), its viewpoint solved together with the four other pictures of the ground before the lobby" },
+        { "id": "ben-kia-pho", "name": "bên lề phố, trước quán Shakas", "foot": [77.19, -151.07, 197.3], "car": null,
+          "src": "IMG_4820 (22/1/2021, 21:00), its viewpoint solved off the median's kerb, a street lamp and the bar's deck" },
+        { "id": "day-quan", "name": "dãy quán dưới chân tháp", "foot": [97.4, -150.0, 24.5], "car": null,
+          "guess": "anh có ghé quán nào ở dãy này không thì ảnh không cho biết",
+          "src": "places/cebu/park/avida.js: before the row of shops on the podium's ground floor, Beanleaf in the middle" }
       ],
       "inside": [
-        { "scene": "avida-cebu-t2", "name": "Căn studio tầng 23", "from": "2020-11-19", "to": "2021-03-06", "door": [82.45, 1.45, -158.69], "out": [81.89, -157.46, 204.5],
+        { "scene": "avida-cebu-t2", "name": "Căn studio tầng 23", "from": "2020-11-19", "to": "2021-03-06", "door": [70.56, 2.03, -173.93], "out": [66.46, -164.92, 204.5],
           "guess": "căn nào trên mặt bắc-đông bắc của tháp 2 là căn của anh là đoán (gần đầu phía đông)",
-          "src": "itpark.json door (data/site.py): Tower 2's lobby door on the podium's face along I. Villa St, under the tower's middle; out: 1.6 m in front of it" }
+          "src": "itpark.json door (data/site.py), places/cebu/park/yard.js DOOR: the lobby's glass door at the head of the steps, at the end of the brick path; out: on the path before the steps" }
       ]
     },
     {
@@ -221,21 +227,24 @@
         { "from": "2020-11-19", "to": "2021-03", "what": "chỗ làm đợt onsite, văn phòng ở tầng trệt", "guess": "suy từ ngày anh tới Cebu (19/11/2020) và ngày anh rời Cebu (6/3/2021)" }
       ],
       "spots": [
-        { "id": "truoc-toa", "name": "trước toà eBloc 3", "foot": [-75.33, -28.27, 206.9], "car": null,
-          "guess": "văn phòng mở cửa ra mặt nào của toà là đoán (mặt gần phố nhất)",
-          "src": "itpark.json spots.ebloc3 (data/site.py: 7 m out from the face nearest a street, looking at it)" }
+        { "id": "truoc-toa", "name": "trước cửa văn phòng", "foot": [-79.23, -26.32, 245.0], "car": null,
+          "src": "where the office's direction sheet was photographed from, looking at the 7-Eleven and FPT's front (its picture solved against park/ebloc3.js)" },
+        { "id": "tra-sua-dakasi", "name": "quán trà sữa Dakasi", "foot": [-71.85, -12.03, 216.2], "car": null,
+          "guess": "quán nằm ở ô nào trên hành lang của toà là đoán",
+          "src": "IMG_5144 (5/3/2021), its viewpoint set before the shop as built (park/ebloc3.js)" }
       ]
     },
     {
       "id": "sugbo-mercado", "region": "cebu", "name": "Sugbo Mercado · IT Park", "short": "Sugbo Mercado", "address": "I. Villa St, Cebu IT Park",
       "kind": "chợ ăn uống", "level": 2, "site": "cebu-itpark",
       "times": [
-        { "from": "2020-11-19", "to": "2021-03", "what": "chợ đêm ăn uống bên kia phố, trước Avida", "guess": "chỉ chắc chiều 6/3/2021 (ảnh cổng chợ); các lần khác là đoán" }
+        { "from": "2020-11-19", "to": "2021-03", "what": "chợ đêm ăn uống bên kia phố, trước Avida", "guess": "chỉ chắc chiều 5/3/2021 (ảnh cổng chợ); các lần khác là đoán" }
       ],
       "spots": [
-        { "id": "cong-cho", "name": "cổng chợ", "foot": [12.34, -92.47, 0.0], "car": null,
-          "guess": "cổng đặt ở phía nam khu lều là đoán",
-          "src": "itpark.json spots.sugbo (data/site.py: 7 m south of the arch, looking at it)" }
+        { "id": "cong-cho", "name": "cổng chợ, chỗ anh chụp", "foot": [2.79, -102.76, 8.0], "car": null,
+          "src": "IMG_5136 (5/3/2021, 17:28), its viewpoint solved off the arch, Avida's Tower 1 and the market's tents (places/cebu/park/gates.js)" },
+        { "id": "loi-ben", "name": "lối bên, góc phố I. Villa", "foot": [40.35, -140.45, 255.5], "car": null,
+          "src": "IMG_5135 (5/3/2021, 17:27), its viewpoint solved off the blue kiosk, La Guardia Flats and eBloc 3 behind it (places/cebu/park/gates.js sideWay)" }
       ]
     },
     {
@@ -245,20 +254,28 @@
         { "from": "2020-11-19", "to": "2021-03", "what": "toà mái kim tự tháp kính giữa IT Park, trên đường đi làm", "guess": "anh có vào trong hay không là không rõ" }
       ],
       "spots": [
-        { "id": "truoc-toa", "name": "trước The Pyramid", "foot": [-54.45, -36.3, 27.2], "car": null,
-          "src": "itpark.json spots.pyramid (data/site.py: 7 m out from the face nearest a street, looking at it)" }
+        { "id": "truoc-toa", "name": "đầu lối đá, chỗ anh chụp", "foot": [-38.0, -77.4, 192.1], "car": null,
+          "src": "IMG_5138 (5/3/2021), its viewpoint solved off the pyramid's edges and eBloc 3's rows of windows" },
+        { "id": "bo-tuong", "name": "bờ tường có con chó", "foot": [-14.2, -52.2, 258.7], "car": null,
+          "src": "IMG_5141 (5/3/2021), its viewpoint solved the same way" }
       ]
     },
     {
       "id": "central-bloc", "region": "cebu", "name": "Ayala Malls Central Bloc", "short": "Central Bloc", "address": "Cebu IT Park",
-      "kind": "trung tâm thương mại", "level": 1, "site": null,
+      "kind": "trung tâm thương mại", "level": 2, "site": "cebu-itpark",
       "times": [
-        { "from": "2020-11-19", "to": "2021-03", "what": "trung tâm thương mại trong IT Park, cạnh chỗ ở", "guess": "anh ghé lúc nào là không rõ" }
+        { "from": "2020-11-19", "to": "2021-03", "what": "trung tâm thương mại trong IT Park, siêu thị ở tầng hầm 1", "guess": "anh ghé lúc nào là không rõ" }
       ],
       "spots": [
-        { "id": "cua-chinh", "name": "trước Central Bloc", "foot": [267.18, 74.26, 300.5], "car": null,
-          "guess": "cửa nào là cửa chính là đoán",
-          "src": "itpark.json spots.central-bloc (data/site.py: 7 m out from the face nearest a street, looking at it)" }
+        { "id": "cua-chinh", "name": "cửa phố V. Padriga", "foot": [205.72, 119.15, 30.1], "car": null,
+          "guess": "anh đi cửa nào là không rõ; cửa này có thang cuốn xuống siêu thị ở tầng hầm 1",
+          "src": "places/cebu/park/metro.js: 9 m before the doors under the porch, looking in" },
+        { "id": "sieu-thi", "name": "siêu thị Metro, tầng hầm 1", "foot": [228.37, 115.18, 5.9, -4.8], "car": null,
+          "guess": "không có ảnh nào của anh trong siêu thị; cách bày là đoán",
+          "src": "places/cebu/park/metro.js: the foot of the escalators, looking at the fruit" },
+        { "id": "san-truoc", "name": "sân giữa, dãy trà sữa", "foot": [126.0, 3.0, 121.0], "car": null,
+          "guess": "anh có đi lối này hay không là không rõ; quán nào đứng ô nào là đoán",
+          "src": "places/cebu/park/mall.js: the court between the mall and the office towers" }
       ]
     }
   ],

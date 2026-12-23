@@ -196,13 +196,14 @@ export const CAR_COLOURS = ['#e9e9e6', '#b9bcc0', '#1b1c1f', '#6d7178', '#243f6e
  * @param scene   where the squares go
  * @param o       { base: the address of the tiles' folder, index: what index.json holds, road, walk: the materials
  *                  the paved ribbons and the sidewalks wear (the hotel place's own, so that streets join without a seam),
- *                  keep: how many squares each way round the eye (2), onError }
+ *                  keep: how many squares each way round the eye (2), flat: how far off roads and kerbs are drawn (any), onError }
  *                or, for a place that carries its few squares with its page (the hotel's own streets, on foot):
  *                { tiles: { 'i_j': the square as data/world.py writes it }, road, walk } — all built at once and held.
  */
 export function setupTiles(scene, o) {
   const own = o.tiles || null;
   const have = new Map((own ? Object.values(own).map(t => [t.i, t.j, 0]) : o.index.tiles).map(([i, j, bytes]) => [i + '_' + j, { i, j, bytes }]));
+  const FLAT = o.flat ?? Infinity;               // from how far off a square's roads and kerbs are drawn (a city seen on foot only: its houses hide them)
   const KEEP = o.keep ?? 2, DROP = own ? Infinity : KEEP + 1;
   const root = new THREE.Group(); root.name = 'tiles'; scene.add(root);
   const sheet = facadeSheet(false), sheetLit = facadeSheet(true);
@@ -401,8 +402,8 @@ export function setupTiles(scene, o) {
     const d = t.data, grp = new THREE.Group(); grp.position.set(t.i * T, 0, t.j * T); grp.name = `tile ${t.i} ${t.j}`; grp.matrixAutoUpdate = false; grp.updateMatrix();
     const add = (key, mat, cast, recv, uv) => { if (!d[key].n) return null; const m = new THREE.Mesh(geoOf(d[key], uv), mat); m.castShadow = cast; m.receiveShadow = recv; m.matrixAutoUpdate = false; m.name = key; grp.add(m); t.bytes += d[key].pos.byteLength + d[key].nor.byteLength + d[key].col.byteLength + (d[key].uv ? d[key].uv.byteLength : 0); return m; };
     t.bytes = 0;
-    add('plain', M.flat, true, true); add('road', M.road, false, true, true); t.marks = add('marks', M.marks, false, true);
-    add('conc', M.conc, true, true, true); add('walls', M.walls, true, true, true);
+    add('plain', M.flat, true, true); t.road = add('road', M.road, false, true, true); t.marks = add('marks', M.marks, false, true);
+    t.conc = add('conc', M.conc, true, true, true); add('walls', M.walls, true, true, true);
     { const w = add('wires', M.wire, true, true); if (w) { w.geometry.setAttribute('wire', new THREE.BufferAttribute(d.wires.way, 4)); t.bytes += d.wires.way.byteLength; } }
     const inst = (geo, mat, n, each, cast) => { if (!n) return null; const m = new THREE.InstancedMesh(geo, mat, n); for (let k = 0; k < n; k++) { each(k); dummy.updateMatrix(); m.setMatrixAt(k, dummy.matrix); } m.castShadow = cast; m.receiveShadow = false; m.matrixAutoUpdate = false; m.frustumCulled = true; m.computeBoundingSphere(); grp.add(m); return m; };
     const tr = d.trees, nt = tr.length / 6;                                        // each: x, z, its crown's radius, its turn, how squat it is, its tint (0…15) + 16 × its kind
@@ -491,9 +492,10 @@ export function setupTiles(scene, o) {
       for (const t of tiles.values()) {
         if (t.state !== 'live') continue;
         const dx = Math.max(t.i * T - x, 0, x - (t.i + 1) * T), dz = Math.max(t.j * T - z, 0, z - (t.j + 1) * T), d = Math.hypot(dx, dz);
-        if (t.marks) t.marks.visible = d < 330;
+        if (t.marks) t.marks.visible = d < Math.min(330, FLAT);
+        if (FLAT < Infinity) { if (t.road) t.road.visible = d < FLAT; if (t.conc) t.conc.visible = d < FLAT; if (t.glow) t.glow.visible = night && d < 1.6 * FLAT; }
         if (t.trees) { const g = d < 140 ? G.treeHi : G.treeLo; if (t.trees.geometry !== g) t.trees.geometry = g; }
-        if (t.cars) { const near = d < 90 && t.carsNear && t.carsNear.length; t.cars.visible = d < 620 && !near; if (t.carsNear) for (const m of t.carsNear) m.visible = !!near; }
+        if (t.cars) { const near = d < 90 && t.carsNear && t.carsNear.length; t.cars.visible = d < Math.min(620, 1.4 * FLAT) && !near; if (t.carsNear) for (const m of t.carsNear) m.visible = !!near; }
         if (t.heads) { t.heads.visible = d < 420; if (sig !== lastSig && d < 420) paintSignals(t); }
       }
       lastSig = sig;

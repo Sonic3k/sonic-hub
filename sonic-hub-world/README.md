@@ -93,7 +93,7 @@ The fields (add one where the work needs it, and say so here):
 | `places[]` | `id`, `region`, `name`, `short` (the panel's bold line and its header), `address`, `kind` (`nhà`, `chỗ làm`, `quán ăn`…), `level` (0 not built · 1 rough, tiles from the map only · 2 its outside built by hand · 3 with an inside), `site` (the world's site that builds it, or `null`) |
 | `places[].times[]` | `from`, `to` (dates), `what` (what it was then, a few words), `guess` (what of it is guessed, in Vietnamese; shown small) |
 | `places[].at`, `.street`, `.note` | a place at level 1 with no spot: its point (`[lat, lon]`, as a map gives it) and the map's name of the street it is on (`note`: why a place waits, in his language); the bake finds its kerb spot (`world/<region>/places.json`, see Worlds: *From place to place*) and its routes |
-| `places[].spots[]` | where one arrives: `id`, `name`, `foot: [x, z, heading]` (where he stands), `car: [x, z, heading, y]` (where the car stands, or `null`: then the place's first spot with a car is used), `guess`, `src` |
+| `places[].spots[]` | where one arrives: `id`, `name`, `foot: [x, z, heading, y]` (where he stands; `y`, the floor's height, only where it is not the ground's), `car: [x, z, heading, y]` (where the car stands, or `null`: then the place's first spot with a car is used), `guess`, `src` |
 | `places[].inside[]` | `scene` (a place's id under `places/`), `name`, `from`, `to` (its door is there on the dates between), `door: [x, y, z]` (its bright dot), `out: [x, z, heading]` (where he stands coming out); `null` for a scene with no outdoors yet |
 | `routes{}` | (the eleven routes made first, for the checks that hold their ends to their spots; the baker writes the same and more into `routes.json` for every route) per baked route: `from`, `to` (places), `spot` (which spot it ends at), `via` (the words he reads: `Inglewood Ave`), `kind` (optional; default `car`) — kept here until the baker writes the same into `routes.json` from the atlas |
 
@@ -933,21 +933,46 @@ Cebu IT Park as he walked it from 19 November 2020 (his pictures from the plane 
   up); the buildings' looks by name are in `LOOK`. `data/terrain.py` reads the Terrarium heights (zoom 11) into
   `hills.json`: the ground on rings round the park out to 25 km, drawn as the hills behind the city, far off and
   scaled about the eye so that they lie inside the camera's reach at the angles they are seen at.
-- **The site** (`itpark.js`, its numbers from `itpark.json`, which `data/site.py` measures from the same map): Avida
-  Towers Cebu — the podium of shops and three parking decks under tan bands along I. Villa Street, its two towers of
-  cream walls with their recessed faces in terracotta and a white frame on their roofs, as his pictures of the street
-  side show them; Tower 2's glass door and canopy (the door into his studio). eBloc 3, where he worked (FPT's board and
-  canopy on its ground floor); The Pyramid with its glass roof; Sugbo Mercado — its white tents where the map has them,
-  its grass pavers, the black arch with SUGBO MERCADO in orange bulbs (his picture of 6/3/2021), strings of bulbs; the
-  cranes on Avida Riala with their red lamps. Where he may walk: all of IT Park and the streets and walks that edge it,
-  outlines with holes for every building, cut to 80 m cells (`walk.area`). Letters are plain capitals: no one's logo.
-- **Guessed** (each says so where it is set): which door of the podium is Tower 2's lobby; the podium's and the storeys'
-  heights (15 m, 2.9 m a storey, the flats from the 5th storey to the 28th); which flat on Tower 2's north face is his;
-  the FPT office's face of eBloc 3; where Sugbo Mercado's arch stands and where its bulbs hang; where the cranes stand
-  on the towers; the colours of buildings the map gives none; the hills' colours.
+- **The park built by hand** (`park/`; `itpark.js` puts the parts together and shows each only from as near as it can be made out, and not where something always stands before it; from far off only a part's largest sheets are drawn, and of what stands in crowds — trees, clumps — only what he looks at: `crowd.js`). Its ground — V. Padriga
+  Street, Garden Bloc, I. Villa Street, eBloc 3's and Avida's plots — is its own: `park/plan.json` holds its outline, kerbs, lawns and trees (from the map, `data/park/plan.py`), and the tiles leave a hole for it.
+  How a thing was placed: the camera of each of his pictures was solved against what the map and the satellite have (a building's corners, rows of windows, a kerb), then every pane, post and board was read off the
+  planes it stands in; pictures that share things were solved together. EXIF gives their order (5/3/2021, 17:27 to 17:36, is one walk).
+  · *eBloc 3* (`ebloc3.js`), where he worked: the tower, the drop-off with its canopy and hedge island, the arcade with FPT's front, the 7-Eleven, the milk-tea shop, the
+  lobby. Measured off his two pictures of FPT's front and of the shop (IMG_5143, 5144) and the two pictures (2019) in the office's own direction sheet. V. Padriga Street lies 2.4 m under the garden.
+  · *The Pyramid* (`pyramid.js`): the white shell with its vines of holes (traced from his pictures: `vines.json`, `data/park/vines.py`), the bay, the shop under it, the
+  letters, the glass faces, the terrace, the flaking wall with the dog on it, the seats as they stood on 5/3/2021 (IMG_5138–5141).
+  · *The garden* (`garden.js`, `lay.js`, `planting.js`, `trees.js`, `hedges.js`): the paths of slabs, the round bed, poles and wires, the cars on the parking ground (from an aerial picture of January 2021), the
+  boughs that hang into his picture of the letters (`boughs.json`: where its leaves are, set a few metres before the camera). The leaves that hang before the market's arch are IMG_5136's, one by one. The trees are kept under the skyline his pictures show; their crowns
+  stay see-through from far (`trees.js` `airy`: a spray of leaves a few dots wide lets through as much as there is sky between its leaves), as in all his pictures of them.
+  · *Sugbo Mercado* (`market.js`, `gates.js`): its rows of tents, grey blocks and stalls lie as two aerial pictures of January 2021 show them, solved together on the map's tents, the pyramid and the tents' posts;
+  his own IMG_4636, 5135, 5136 and 5137 agree with that to half a metre. The arch, the notices, the table and the rope at the way in are IMG_5136's and 5137's, the side way in by the blue kiosk IMG_5135's.
+  · *Avida Towers Cebu* (`avida.js`, `yard.js`): the pool, the brick path, the steps, the lobby, the drop-off, the shops under the podium, his luggage by the chair (mornings only), from IMG_4635–4637, 4820, 5131, 5132,
+  5134, 5151 and 5152; Tower 1 stands 3 m further east than the map draws it. *The bar across the street* (`bar.js`): four pictures, two by night. *I. Villa Street* (`street.js`): its median, lamps, palms and hedges.
+  · *The towers round it* (`towers.js`; `eb2shops.js`: the shops at eBloc 2's foot): La Guardia Flats with its galleries, eBloc 2, the Seda hotel, Central Bloc's two office towers, Skyrise 4, HM Tower — outlines from the map,
+  their looks from his pictures and from the street pictures named below.
+  · *Ayala Malls Central Bloc* (`mall.js`, `metro.js`, `padriga.js`): the shell, the court between its two halves, the hall behind the front on V. Padriga Street, Metro Supermarket on the first basement, and the street before
+  it. He has no picture of it. The fronts, court, hall and escalators are after street pictures of 2023–2025, the porch, the crossings, the trees and the median after a satellite picture turned into the front's own frame;
+  that the supermarket is on basement 1 and which shops the mall had in his months is from the papers (Cebu Daily News, The Freeman, SunStar, 2019–2020), and so are the board that asks for a face shield, the bottle to clean
+  one's hands and the marks a meter apart.
+  · *The cranes on Avida Riala* (`itpark.js`, numbers from `itpark.json`, which `data/site.py` measures from the map).
+  Names stand in plain letters: no one's logo, no packaging, no faces, no number plates, no telephone numbers. Nothing of his pictures is in the page: all of it is drawn.
+- **The park's light** (`park/light.js`; `data/light/`). How much of the sky each spot sees, and what the lamps give there, is followed ray by ray off the
+  built park (`export.mjs` takes its triangles off the page, `park.c` follows them, `bake.py` packs them; `boxes.json`: the stretches of ground, a grid of points each) into
+  `world/light.bin`, fetched once the page is up. Each point keeps which share of its lamplight comes from lamps that burn by day too (a shop's, a stall's), so that the afternoon has those and the evening all. At half past
+  five the low sun stood behind the towers along I. Villa Street: it reaches no ground there, only what stands above it, and the sky's colours are his pictures' taken back through the camera's own way with light. The light of that half-hour in
+  the shade (bluer than one would draw it) and the greys and greens it falls on — road, pavers, slabs, crushed stone, tents, ceilings, leaves — are set so that the same spot comes out as his pictures have it (IMG_5131, 5135, 5136, 5140,
+  5143, 5144); the office's arcade, open to one side only, is lifted by a rule of its own (`bake.py` `ROOMS`). Small dark
+  patches under tables, pots and posts are drawn on the ground (`kit.js` `shades`). After the park changes: `node build.mjs`, `node places/cebu/data/light/export.mjs`, `python3 places/cebu/data/light/bake.py`.
+- **Looked at, not copied**: pictures on Wikimedia Commons of Garden Bloc, Sugbo Mercado (from the air, January 2021), V. Padriga Street and the mall (2020–2025), satellite pictures of 2019–2026.
+- **Guessed** (each says so where it is set): where in the arcade the milk-tea shop stands; what lies deeper than the glass in FPT's office, the store, the pyramid and the shops under Avida; which stall of the market sells
+  what, but for Kuzina Guadalupe, the fruit, the grills and the salads, which are read off pictures; the bar's back; the open restaurants under the garden's trees; which shop stood in which bay of the mall (a bay of which
+  nothing is known has a film over its glass) and which of eBloc 2's, named after the map of today, were open in his months, the coffee house's and the supermarket's plan, where the jigsaw boxes he told of were sold; the sides of eBloc 2, the hotel and the towers his pictures do not show; the podium's
+  and the storeys' heights where no picture has them; which flat on Tower 2's north face is his; where the cranes stand on the towers; the colours of buildings the map gives none; the hills' colours; the level of the ground
+  east of the garden, which really falls a few metres towards the mall.
 - **Its checks** (`checks.mjs`): every square of the box and none too heavy, no routes, every spot of the atlas on
   ground he may walk, Tower 2's door the same in the atlas and the plan, the start on foot at the door in 2021 with no
-  car, walking held to the walk area and stopped by a building's face, a frame's cost at every spot and hour, in
+  car, walking held to the walk area, stopped by FPT's glass and the dog's wall, let in by the shops' doors, up the
+  steps from the street, into the market under its arch and by the side way, up to the bar's deck, through the mall's doors and down its escalator to the supermarket, a frame's cost at every spot and hour, in
   through the door at the world's hour and out where it lets out, the panel, a telephone. `node places/cebu/shots.mjs
   <dir> 1280x720 sang chieu toi` takes the pictures: on foot at each spot, then the studio's views.
 
