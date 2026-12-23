@@ -8,6 +8,8 @@ export const GATE = { at: 95.75, n: -49.8, cols: [104.6, 102.1, 90.4, 88.2], col
 export const NAME = { text: 'PHƯỚC LỘC THỌ', from: 100.9, to: 91.6, y0: 6.78, y1: 7.72 };          // where his picture has it, on the band over the glass
 /** rows of stalls: [E from, E to, N where a car's tail or nose is at the kerb, N of the lane, slant of the lines in metres] */
 export const STALLS = [{ id: 'bac', e0: 78, e1: 111, k: 9.2, l: 4.4, slant: 1.4 }, { id: 'giua-bac', e0: 86, e1: 114, k: -8.7, l: -4.0, slant: 1.6 }, { id: 'giua-nam', e0: 86, e1: 114, k: -10.4, l: -15.2, slant: 0 }, { id: 'nam', e0: 85, e1: 113, k: -27.2, l: -22.0, slant: 0 }];
+/** the stalls that stood empty before him when he took IMG_0821 */
+export const EMPTY = [103.2, 110, -8.7, -4];
 export const EAST = { e: 137.4, l: 132.4, n0: -36, n1: -1.5 };                       // the stalls along the hedge, their lines running east and west
 export const PITCH = 2.65;
 export const LIONS = [[117.1, 5.5], [133, 6.2]];
@@ -19,7 +21,7 @@ export const TENTS = [
   { id: 'bac', r: [77, 3.7, 112.9, 9.7], open: 's', src: 'ray', seen: 'IMG_8937, 8938, 8942, 8943' },
   { id: 'giua', r: [87, -8.7, 114, -3.6], open: 'n', src: 'eye', seen: 'IMG_8930, 8931, 8934, 8935, 8939, 8940, 8941', guess: 'on which row of stalls it stood: from the light, which falls towards him' },
   { id: 'tay', r: [72.4, -14, 78.4, 1], open: 'e', src: 'eye', seen: 'IMG_8946, 8947, 8948, 8949, 8950', guess: 'its place: from the light and the tall sign seen over it' },
-  { id: 'nam', r: [84, -27.4, 114, -21.2], open: 'n', src: 'eye', seen: 'IMG_8951, 8952, 8953, 8954, 8955, 8956, 8957, 8958, 8959, 8960, 8961', guess: 'its place: the green roof of the front stands behind its west end (IMG_8951)' },
+  { id: 'nam', r: [84, -27.4, 114, -21.2], open: 'n', free: 0, src: 'eye', seen: 'IMG_8951, 8952, 8953, 8954, 8955, 8956, 8957, 8958, 8959, 8960, 8961', guess: 'its place: the green roof of the front stands behind its west end (IMG_8951)' },
   { id: 'dong', r: [133.5, -31, 138.2, -1.9], open: 'w', src: 'ray', seen: 'IMG_8962, 8963, 8964, 8965, 8966' },
 ];
 /** what stands round about, from the map: outline, height (a guess but for the corner across the street), colour */
@@ -35,7 +37,7 @@ export const VIEWS = {
   'bai-xe': { name: 'Giữa bãi xe', pose: at(107.3, -2.5, 193, 5) },
   'cong': { name: 'Trước cổng', pose: at(96.5, -34.5, 181, 14) },
   'tuong-da': { name: 'Bên tượng đá', pose: at(110.5, -1.5, 18.6, -4) },
-  'goc-tay': { name: 'Góc phía tây', pose: at(80.9, -17.4, 138, 1) },
+  'goc-tay': { name: 'Góc phía tây', pose: at(82.6, -17.9, 138, -2) },
   'loi-nam': { name: 'Lối phía nam', pose: at(100, -17.6, 176, 0) },
   'loi-vao': { name: 'Lối xe vào', pose: at(130, -13.2, 19.5, 0) },
 };

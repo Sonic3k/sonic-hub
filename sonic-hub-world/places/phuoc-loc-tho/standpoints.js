@@ -13,7 +13,7 @@ export const STANDPOINTS = [
   s('IMG_8941', B + '13:58', [101, -0.6, 1.55, 205, -8], 26, 'eye', 'dark bins of branches in the middle tent, against the light', up),
   s('IMG_8942', B + '13:59', [101.8, -0.8, 1.55, 12, -8], 26, 'eye', 'the red umbrella, branches behind it', up),
   s('IMG_8946', B + '14:00', [83.2, -3.2, 1.55, 283, -9], 26, 'eye', 'the west tent, white and orange buckets', up),
-  s('IMG_8951', B + '14:01', [80.9, -17.4, 1.55, 138, -4], 26, 'eye', 'the corner with the orchids'),
+  s('IMG_8951', B + '14:01', [82.6, -17.9, 1.55, 138, -5], 26, 'eye', 'the corner with the orchids'),
   s('IMG_8952', B + '14:01', [90.2, -17.2, 1.55, 186, -7], 26, 'eye', 'the field of wrapped flowers under the umbrellas'),
   s('IMG_8955', B + '14:02', [99.3, -18.8, 1.55, 158, -10], 26, 'eye', 'silk blossom in buckets, yellow and pink'),
   s('IMG_8957', B + '14:03', [104.8, -18.6, 1.55, 172, -10], 26, 'eye', 'lanterns, little trees in pots'),
