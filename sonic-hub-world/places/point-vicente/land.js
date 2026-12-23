@@ -46,7 +46,7 @@ function sheet(id, finer) {
 /* what the ground's colour wears close to: a grey picture of grit and cracks, laid from above and from the sides */
 const gritTex = () => canvasTex(512, 512, (g, w, h) => { const G = rng(5), im = g.createImageData(w, h), W = 32; const n = (x, y, s) => { const q = W / s, a = (x / 512 * q), b = (y / 512 * q), i = Math.floor(a), j = Math.floor(b), u = a - i, v = b - j, H = (p, r) => hash(((p % q) + q) % q + s * 13, ((r % q) + q) % q + s * 7), uu = u * u * (3 - 2 * u), vv = v * v * (3 - 2 * v); return (H(i, j) * (1 - uu) + H(i + 1, j) * uu) * (1 - vv) + (H(i, j + 1) * (1 - uu) + H(i + 1, j + 1) * uu) * vv; }; for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { let s = 0, a = 0.5; for (const k of [8, 4, 2, 1, 0.5, 0.25]) { s += a * n(x, y, k); a *= 0.62; } const c = 1, v = Math.max(0, Math.min(255, (70 + 150 * (s / 1.24) + (G() - 0.5) * 26) * c)), i = (y * w + x) * 4; im.data[i] = im.data[i + 1] = im.data[i + 2] = v; im.data[i + 3] = 255; } g.putImageData(im, 0, 0); });
 function landMat() {
-  const m = new THREE.MeshStandardMaterial({ map: gritTex(), vertexColors: true, roughness: 0.96 }); m.name = 'land';
+  const m = new THREE.MeshStandardMaterial({ map: gritTex(), vertexColors: true, roughness: 0.96, side: THREE.DoubleSide }); m.name = 'land';   // (both sides: a facet the rock's roughness has folded over is still rock)
   m.onBeforeCompile = s => {
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vLandP; varying vec3 vLandN;').replace('#include <begin_vertex>', '#include <begin_vertex>\n vLandP = position; vLandN = normal;');
     s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vLandP; varying vec3 vLandN;')
@@ -89,7 +89,7 @@ function sea() {
           float roll = sin((d + wob) / 5.2 + uT * 0.55), crest = smoothstep(0.86, 1.0, roll) * smoothstep(46.0, 16.0, d) * smoothstep(0.35, 0.6, e);
           float wash = smoothstep(11.0, 1.0, d + (e - 0.5) * 18.0 + 2.5 * sin(uT * 0.4 + wob)) * smoothstep(0.30, 0.62, f2 * 0.6 + e * 0.5);
           c = mix(c, uDeep * 1.5 + vec3(0.02, 0.05, 0.05), smoothstep(40.0, 0.0, d) * 0.35); c = mix(c, uFoam, clamp(max(crest * 0.55 * smoothstep(0.45, 0.7, f2), wash), 0.0, 0.92));
-          float kelp = smoothstep(0.62, 0.80, nd(p / vec2(38.0, 11.0) + 7.0).x) * smoothstep(24.0, 45.0, d) * smoothstep(99.0, 75.0, d); c = mix(c, vec3(0.13, 0.10, 0.06), kelp * 0.28);
+          float kelp = smoothstep(0.62, 0.80, nd(p / vec2(38.0, 11.0) + 7.0).x) * smoothstep(24.0, 45.0, d) * smoothstep(99.0, 75.0, d); c = mix(c, vec3(0.13, 0.10, 0.06), kelp * 0.10);
         }
         c = mix(c, uHor, (1.0 - exp(-dist / 16000.0)) * 0.55);
         gl_FragColor = vec4(c, 1.0);
