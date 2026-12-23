@@ -34,7 +34,7 @@ function asked() {
 let now = DAY[2021];
 
 export default {
-  meta, views: P.VIEWS, start: 'cua',
+  meta, views: P.VIEWS, start: 'phong', arrive: 'cua',   // (its own page opens on the whole room; come at a moment (?at=: "Tới đó"), or by a door one day, he stands where he stood)
   bounds: { x0: 0.2, x1: W - 0.2, z0: 0.2, z1: SEEN }, speed: 1.2, tapRange: 6, light, tour, notes, sayYear, card: (id, o) => card(id, { ...o, date: now }),
   build({ scene, shared, ctx, renderer }) {
     const b = new Builder(shared), room = buildRoom({ b, ctx, scene, shared, renderer }); b.build(scene); let first = true;

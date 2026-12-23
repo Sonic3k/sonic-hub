@@ -1,15 +1,15 @@
 // Walks from one point of a walk zone to another as a person would: the way is found on the ground he can step on (engine/nav.js:
 // reach), by the drawn walks and the painted crosswalks where there are any — a roadway counts eight times its length, a lot or
 // a lawn three times —, and then he walks it, the key held, on foot or on the scooter, the tiles streaming round him as he goes.
-// Run from the module's folder after a build: node tools/walkroute.mjs <zone> <x,z> <x,z> [foot|ride] [out.json]
+// Run from the module's folder after a build: node tools/walkroute.mjs <zone> <x,z> <x,z> [foot|ride] [out.json] [x,z;x,z;…: by these points, in turn]
 // (checks.mjs walks his ways of 2015 with it)
 import fs from 'fs';
 
 /** in the page → { found, m, s, still, said, on: { walk, crossing, road, other } (metres), pts, end } */
-export const ROUTE = async ({ zone, from, to, ride = false, C = 0.25, go = true }) => {
+export const ROUTE = async ({ zone, from, to, via = [], ride = false, C = 0.25, go = true }) => {
   const W = window.__world, T = 500, wait = ms => new Promise(f => setTimeout(f, ms)), settle = async () => { for (let k = 0; k < 1200 && !W.settled(1); k++) { W.step(1e-6); await wait(15); } };
   await W.loadZones(zone);
-  const pad = 90, x0 = Math.min(from[0], to[0]) - pad, z0 = Math.min(from[1], to[1]) - pad, nx = Math.ceil((Math.max(from[0], to[0]) + pad - x0) / C), nz = Math.ceil((Math.max(from[1], to[1]) + pad - z0) / C), X = i => x0 + (i + 0.5) * C, Z = j => z0 + (j + 0.5) * C;
+  const pad = 90, stopsAt = [from, ...via, to], xs = stopsAt.map(p => p[0]), zs = stopsAt.map(p => p[1]), x0 = Math.min(...xs) - pad, z0 = Math.min(...zs) - pad, nx = Math.ceil((Math.max(...xs) + pad - x0) / C), nz = Math.ceil((Math.max(...zs) + pad - z0) / C), X = i => x0 + (i + 0.5) * C, Z = j => z0 + (j + 0.5) * C;
   /* what each cell is drawn as: 1 a walk, a corner, an apron · 2 a painted crossing · 3 a roadway · 0 the rest */
   const kind = new Uint8Array(nx * nz), COST = [3, 1, 1.1, 8];
   const inP = (P, x, z) => { let c = false; for (let i = 0, n = P.length, j = n - 2; i < n; j = i, i += 2) if ((P[i + 1] > z) !== (P[j + 1] > z) && x < P[i] + (z - P[i + 1]) / (P[j + 1] - P[i + 1]) * (P[j] - P[i])) c = !c; return c; };
@@ -27,11 +27,14 @@ export const ROUTE = async ({ zone, from, to, ride = false, C = 0.25, go = true 
   for (const [v, P] of late) lay(v, P);
   /* the way: A* over the ground he can step on, his height going with him */
   const mid = [(from[0] + to[0]) / 2, (from[1] + to[1]) / 2]; W.footTo(mid[0], mid[1], 0, 0); for (let k = 0; k < 1500 && !W.settled(2); k++) { W.step(1e-6); await wait(20); } W.footTo(from[0], from[1], 0, 0); await settle();
-  const cell = p => Math.floor((p[0] - x0) / C) * nz + Math.floor((p[1] - z0) / C), S = cell(from), E = cell(to), ei = (E / nz) | 0, ej = E % nz;
+  const cell = p => Math.floor((p[0] - x0) / C) * nz + Math.floor((p[1] - z0) / C), path = [], pathG = [], pathH = [];
   const G = new Float32Array(nx * nz).fill(1e9), H = new Float32Array(nx * nz), V = new Int32Array(nx * nz).fill(-1), shut = new Uint8Array(nx * nz), heap = [], F = [];
   const push = (k, f) => { let i = heap.length; heap.push(k); F.push(f); while (i > 0) { const p = (i - 1) >> 1; if (F[p] <= f) break; heap[i] = heap[p]; F[i] = F[p]; i = p; } heap[i] = k; F[i] = f; };
   const pop = () => { const k = heap[0], n = heap.length - 1, k1 = heap.pop(), f1 = F.pop(); if (n > 0) { let i = 0; for (;;) { let c = 2 * i + 1; if (c >= n) break; if (c + 1 < n && F[c + 1] < F[c]) c++; if (F[c] >= f1) break; heap[i] = heap[c]; F[i] = F[c]; i = c; } heap[i] = k1; F[i] = f1; } return k; };
-  G[S] = 0; H[S] = W.foot().feet; push(S, 0); let found = false;
+  let found = true, base = 0;
+  for (let leg = 0; leg + 1 < stopsAt.length && found; leg++) {                      // (from one point to the next, in turn: `via` says which way he goes)
+  const S = cell(stopsAt[leg]), E = cell(stopsAt[leg + 1]), ei = (E / nz) | 0, ej = E % nz, y0 = leg ? pathH[pathH.length - 1] : W.foot().feet;
+  G.fill(1e9); V.fill(-1); shut.fill(0); heap.length = F.length = 0; G[S] = 0; H[S] = y0; push(S, 0); found = false;
   while (heap.length) {
     const k = pop(); if (shut[k]) continue; shut[k] = 1; if (k === E) { found = true; break; } const i = (k / nz) | 0, j = k % nz;
     for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) {
@@ -40,11 +43,12 @@ export const ROUTE = async ({ zone, from, to, ride = false, C = 0.25, go = true 
       G[m] = g; H[m] = f; V[m] = k; push(m, g + Math.hypot(u - ei, v - ej) * C);
     }
   }
-  if (!found) return { found };
-  const path = []; for (let k = E; k !== -1; k = V[k]) path.push(k); path.reverse();
+  if (!found) return { found, leg };
+  const part = []; for (let k = E; k !== -1; k = V[k]) part.push(k); part.reverse(); for (const k of leg ? part.slice(1) : part) { path.push(k); pathG.push(base + G[k]); pathH.push(H[k]); } base += G[E];
+  }
   /* straightened: a stretch is one leg while the straight line is no dearer than the way it replaces, and he can step all along it */
-  const legs = [path[0]]; for (let a = 0; a < path.length - 1;) { let b = a + 1; for (let c = Math.min(path.length - 1, a + 240); c > a + 1; c = a + Math.floor((c - a) * 0.8)) { const p = path[a], q = path[c], px = X((p / nz) | 0), pz = Z(p % nz), qx = X((q / nz) | 0), qz = Z(q % nz), L = Math.hypot(qx - px, qz - pz), n = Math.ceil(L / 0.2); let cost = 0, y = H[p], ok = true; for (let s = 1; s <= n && ok; s++) { const x = px + (qx - px) * s / n, z = pz + (qz - pz) * s / n, f = W.reach(x, z, y); if (f === null) { ok = false; break; } y = f; cost += L / n * COST[kind[cell([x, z])]]; } if (ok && cost <= (G[q] - G[p]) * 1.03 + 0.3) { b = c; break; } } legs.push(path[b]); a = b; }
-  const pts = legs.map(k => [+X((k / nz) | 0).toFixed(2), +Z(k % nz).toFixed(2)]), len = pts.slice(1).reduce((s, p, i) => s + Math.hypot(p[0] - pts[i][0], p[1] - pts[i][1]), 0);
+  const legs = [0]; for (let a = 0; a < path.length - 1;) { let b = a + 1; for (let c = Math.min(path.length - 1, a + 240); c > a + 1; c = a + Math.floor((c - a) * 0.8)) { const p = path[a], q = path[c], px = X((p / nz) | 0), pz = Z(p % nz), qx = X((q / nz) | 0), qz = Z(q % nz), L = Math.hypot(qx - px, qz - pz), n = Math.ceil(L / 0.2); let cost = 0, y = pathH[a], ok = true; for (let s = 1; s <= n && ok; s++) { const x = px + (qx - px) * s / n, z = pz + (qz - pz) * s / n, f = W.reach(x, z, y); if (f === null) { ok = false; break; } y = f; cost += L / n * COST[kind[cell([x, z])]]; } if (ok && cost <= (pathG[c] - pathG[a]) * 1.03 + 0.3) { b = c; break; } } legs.push(b); a = b; }
+  const pts = legs.map(i => path[i]).map(k => [+X((k / nz) | 0).toFixed(2), +Z(k % nz).toFixed(2)]), len = pts.slice(1).reduce((s, p, i) => s + Math.hypot(p[0] - pts[i][0], p[1] - pts[i][1]), 0);
   const out = { found, way: Math.round(len), pts }; if (!go) return out;
   /* he goes */
   const key = (code, on) => dispatchEvent(new KeyboardEvent(on ? 'keydown' : 'keyup', { code, key: code.slice(-1).toLowerCase(), bubbles: true })), dt = 1 / 60, on = [0, 0, 0, 0], NM = ['other', 'walk', 'crossing', 'road'], trace = [], said = [], hear = () => { const t = document.getElementById('street').textContent; if (!said.length || said[said.length - 1][0] !== t) { const a = W.walker().at(); said.push([t, +a[0].toFixed(1), +a[2].toFixed(1)]); } };   // (said: the line above the picture, each time it changes, and where)
@@ -69,7 +73,7 @@ export const ROUTE = async ({ zone, from, to, ride = false, C = 0.25, go = true 
 };
 
 if (import.meta.url === 'file://' + process.argv[1]) {
-  const { launch, open } = await import('./lib.mjs'), { ZONES_AT } = await import('./walkflood.mjs'), [zone, a, b, how = 'foot', out] = process.argv.slice(2), browser = await launch(), P = s => s.split(',').map(Number);
+  const { launch, open } = await import('./lib.mjs'), { ZONES_AT } = await import('./walkflood.mjs'), [zone, a, b, how = 'foot', out, by] = process.argv.slice(2), browser = await launch(), P = s => s.split(',').map(Number);
   const { page, logs } = await open(browser, { width: 320, height: 240, mobile: false, place: 'south-bay', query: ZONES_AT[zone] }); page.setDefaultTimeout(0);
-  const r = await page.evaluate(ROUTE, { zone, from: P(a), to: P(b), ride: how === 'ride' }); if (out) fs.writeFileSync(out, JSON.stringify(r)); const { pts, trace, ...q } = r; console.log(how, JSON.stringify(q), `${(pts || []).length} legs; errors ${logs.length}`); if (r.found) console.log(JSON.stringify(pts)); await browser.close();
+  const r = await page.evaluate(ROUTE, { zone, from: P(a), to: P(b), via: by ? by.split(';').map(P) : [], ride: how === 'ride' }); if (out) fs.writeFileSync(out, JSON.stringify(r)); const { pts, trace, ...q } = r; console.log(how, JSON.stringify(q), `${(pts || []).length} legs; errors ${logs.length}`); if (r.found) console.log(JSON.stringify(pts)); await browser.close();
 }

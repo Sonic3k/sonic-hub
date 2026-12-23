@@ -128,6 +128,7 @@ for L, name in enumerate(LAYERS):
     for i, ((o, w, h), c) in enumerate(zip(at, ch)):                                      # (the last is the top of the fitted sheet: its creases are not grain)
         fine = i == len(ch) - 1
         qD, qG = eD[o:o + w * h].reshape(h, w, 3), eG[o:o + w * h].reshape(h, w, 3); b = bad[o:o + w * h].reshape(h, w); ok = (b >= 0) & (b <= .45); ok = ok if ok.any() else np.ones_like(ok); e = calm(qD, ok, *((1, .07) if fine else (2, .14))) + calm(still(qG, ok), ok, *((3, .1) if fine else (4, .4)))
+        if not fine: e = calm(e, ok, 2, .11)          # (where the straight light runs out its last texels are ragged, a twentieth part of what is there: too little to see but on a bare wall)
         if fine and name == 'sang': e = e * flat(np.stack(np.broadcast_arrays(c[0] + np.arange(w) * c[13], c[1], c[2] + np.arange(h)[:, None] * c[14]), -1)).astype(np.float32)
         coded([(e, ok, int(c[15]), int(c[16]))], STEP[2 if fine else 0])
     for n, (o, c, nu, nv) in zip(names, sh):

@@ -6,8 +6,9 @@
    and let fall by data/cloth (linen.js lays them down). His black laptop bag stands before the base
    by the black chair (IMG_4538, IMG_4539). What stands beside it by the wardrobe is a folding chair, folded (furniture.js).
    Numbers from plan.js. */
+import * as THREE from 'three';
 import * as P from './plan.js';
-import { rbox, soft, tube, ribbon, lathe, plate, cloth, shell, waves } from './shapes.js';
+import { rbox, soft, tube, ribbon, lathe, plate, cloth, shell, waves, padded, lines } from './shapes.js';
 
 const { BED } = P;
 /** the mattress as a block: what the sheet is drawn over */
@@ -18,41 +19,49 @@ export function buildBed(b, m, now) {
   const { x0, x1, z0, z1, base: B } = BED, xf = x1 - 0.092, yr = 0.234, Q = [0.1458, 0.146];
   /* the frame over the pull-out bed, on both long sides: a padded rail, at the foot a post down to the floor all of a piece with it, their edges round, the opening's
      corner a little round too; the cream cotton quilted in standing bricks (IMG_4538, IMG_4539) */
-  for (const [a, c, o] of [[z1 - 0.1, z1, 0.4928], [z0, z0 + 0.1, 0.4928]]) {
-    const p = [[x0, B], [x0, yr]]; for (let k = 0; k <= 5; k++) { const t = Math.PI / 2 * (1 - k / 5); p.push([xf - 0.014 + Math.cos(t) * 0.014, yr - 0.014 + Math.sin(t) * 0.014]); } p.push([xf, 0.004], [x1 - 0.002, 0.004], [x1 - 0.002, B]);
-    plate(b, m.brick, p, 'z', a, c, { bevel: 0.019, bseg: 5, uv: Q, uvOff: [o, 0], round: 50 });
+  const pull = [], X = [...lines(x0, xf, 0.045, 0.019).slice(0, -1), ...lines(xf, x1 - 0.002, 0.03, 0.019)], Y = [...lines(0.004, yr, 0.03, 0.019).slice(0, -1), ...lines(yr, B, 0.03, 0.019)];
+  for (const [z, d] of [[z1, 1], [z0, -1]]) {
+    padded(b, m.brick, X, Y, z, z - d * 0.1, 0.019, d, { keep: (x, y) => y > yr || x > xf, uv: Q, uvOff: [0.536, -0.05] });
+    tube(b, m.brick, [[2.0365, 0.012, z - d * 0.0012], [2.0365, 0.12, z + d * 0.0002], [2.0365, 0.3, z + d * 0.0002]], 0.0021, { smooth: true, radial: 6, step: 0.03, cast: false });          // (the seam up the middle of its post: IMG_4521)
   }
   /* the foot, quilted in channels a hand's breadth wide, all the way up */
   rbox(b, m.channel, x1 - 0.06, 0.006, z0 + 0.03, x1, B, z1 - 0.03, 0.012, { seg: 3, uv: [0.35, 0.33], uvOff: [0.05, 0.0] });
   for (const z of [z0 + 0.07, z1 - 0.07]) b.cyl(m.black, x1 - 0.05, 0, z, 0.02, 0.014, { seg: 12 });
   b.box(m.cream, x0 + 0.02, B - 0.03, z0 + 0.03, x1 - 0.03, B - 0.002, z1 - 0.03, { cast: false });
   /* in the opening the black edging that shows round the pull-out bed, and that bed's front: bricks 7.3 cm wide and twice as high, their cross seams at 5 and at 12.5 cm by turns */
-  for (const [a, c] of [[z1 - 0.055, z1 - 0.022], [z0 + 0.022, z0 + 0.055]]) { b.box(m.nylonBlack, x0 + 0.02, 0.196, a, xf + 0.004, yr + 0.004, c, { cast: false }); b.box(m.nylonBlack, xf - 0.02, 0.012, a, xf + 0.004, 0.2, c, { cast: false }); }
+  for (const [a, c] of [[z1 - 0.055, z1 - 0.022], [z0 + 0.022, z0 + 0.055]]) { b.box(m.pit, x0 + 0.02, 0.196, a, xf + 0.004, yr + 0.004, c, { cast: false }); b.box(m.pit, xf - 0.02, 0.012, a, xf + 0.004, 0.2, c, { cast: false }); }
   b.box(m.dark, x0 + 0.03, 0.03, z0 + 0.09, xf, yr + 0.02, z1 - 0.09, { cast: false });
-  for (const [a, c] of [[z1 - 0.13, z1 - 0.03], [z0 + 0.03, z0 + 0.13]]) rbox(b, m.brick, x0 + 0.02, 0.024, a, xf - 0.012, 0.203, c, 0.014, { seg: 4, uv: Q, uvOff: [0.2428, 0] });
+  for (const [z, d] of [[z1 - 0.031, 1], [z0 + 0.031, -1]]) pull.push(padded(b, m.brick, lines(x0 + 0.02, xf - 0.007, 0.05, 0.026), lines(0.026, 0.206, 0.025, 0.026), z, z - d * 0.1, 0.026, d, { uv: Q, uvOff: [0.2428, -0.05] }));
+  /* at its foot corner a guard of white plastic, a step in it; under it, in the dark, scraps of the clear film it came in (IMG_4521, IMG_4522) */
+  { const e = xf - 0.0072, g = [e - 0.116, e - 0.09, e - 0.062, e - 0.057, e - 0.053, e - 0.04, e - 0.026, ...[0.62, 0.3, 0.08, 0].map(k => e - 0.026 * k)], h = [0.0262, 0.0281, 0.0338, 0.0421, 0.046, 0.056, 0.07, 0.079, 0.083]; padded(b, m.white, g, h, 0, 0, 0, 1, { keep: (x, y) => y < 0.046 || x > e - 0.057, on: pull[0], over: 0.0017 }); }
+  { const W = waves(91, 5); for (const [x, w, h] of [[1.563, 0.03, 0.016], [1.652, 0.02, 0.01], [1.758, 0.052, 0.02]]) cloth(b, m.film, (s, t) => [x + (s - 0.5) * w * (1 - 0.3 * t), 0.03 - t * h, z1 - 0.034 + 0.008 * W(s * 3 + x * 9, t * 2.5)], 8, 5, { U: 0.4, V: 0.3, cast: false }); }
   for (const x of [x0 + 0.12, (x0 + xf) / 2, xf - 0.12]) for (const z of [z1 - 0.085, z0 + 0.085]) lathe(b, m.black, [[0.001, -0.006], [0.012, -0.006], [0.013, 0], [0.012, 0.006], [0.001, 0.006]], x, 0.013, z, { seg: 14, rz: 90 });
   b.solid(x0, 0, z0, x1, BED.top, z1);
-  /* a cord of its own cotton let into the pull-out bed's front, by the laptop bag; the clear film the base came in, still on its long side: it glints along the rail
-     (IMG_4538, IMG_4539) */
-  tube(b, m.cream, [[1.202, 0.192, z1 - 0.0285], [1.19, 0.174, z1 - 0.0275], [1.172, 0.145, z1 - 0.0275], [1.164, 0.104, z1 - 0.0275], [1.168, 0.07, z1 - 0.0275], [1.182, 0.034, z1 - 0.0285]], 0.0022, { smooth: true, radial: 6 });
+  /* the clear film the base came in, still on its long side: it glints along the rail (IMG_4538, IMG_4539) */
   const W1 = waves(31, 6), W2 = waves(47, 6); cloth(b, m.film, (s, t) => { const x = x0 + 0.01 + s * (x1 - x0 - 0.02), a = Math.min(1, t / 0.45) * Math.PI / 2, n = 0.0022 + 0.0016 * (W1(x * 5, t * 1.5) + W2(x * 13, t * 3)), r = 0.02 + n; return t < 0.45 ? [x, B - 0.02 + Math.cos(a) * r, z1 - 0.02 + Math.sin(a) * r] : [x, B - 0.02 - (t - 0.45) / 0.55 * 0.062, z1 + n]; }, 150, 9, { U: 7, V: 0.5, cast: false });
 
   if (now.laptopBag) laptopBag(b, m);
   if (now.bed === 'made') towels(b, m);
 }
 
-/* two bath towels, cream, laid folded before the pillows (IMG_4522, IMG_4526, IMG_4527): the nearer one flat, folded in two, four grey lines woven along it; the other thicker, folded over once more, the turns of its cloth
-   open towards the room */
+/* two bath towels laid before the pillows, measured in IMG_4522 and IMG_4526 at once: the nearer one folded in three (its right third turned in, its left third over that), a little askew, five grey lines woven across its top and two narrow
+   ones at its end; the other rolled up from one end, its turns open towards the room, the last of it lying out flat beside it */
 function towels(b, m) {
-  /* (a strip of terry led to and fro over itself: `n` layers `dy` apart, `w` wide; W: how it lies, no towel being flat) */
-  const lay = (x, z, turn, w, l, n, dy, th, seed, stripes) => {
-    const W1 = waves(seed, 5), W2 = waves(seed + 7, 6), r = dy / 2, L = n * w + (n - 1) * Math.PI * r, at = q => { let k = 0, d = q; while (k < n - 1 && d > w + Math.PI * r) { d -= w + Math.PI * r; k++; } const s = k % 2 ? -1 : 1, y = th / 2 + k * dy; if (d <= w) return [s * (d - w / 2), y, k]; const a = (d - w) / r; return [s * (w / 2 + Math.sin(a) * r), y + r - Math.cos(a) * r, k + a / Math.PI]; };
-    const put = (q, v, up = 0) => { const [u, y, k] = at(q), e = v * l * (1 - 0.016 * k) + 0.004 * Math.sin(k * 2.1 + 1), h = y / (n * dy); return [u + 0.0045 * W1(e * 5, k * 0.7) + 0.003 * k, Math.max(th / 2 + 0.0004, y + (0.0042 * W1(u * 3.4 + 2, e * 2.6) + 0.0022 * W2(u * 8, e * 7)) * h + 0.0045 * h * (1 - (2 * u / w) ** 2) - 0.004 * h * Math.abs(v * 2) ** 5) + up, e + 0.0045 * W2(u * 4, k * 0.9 + 3)]; };
-    b.push(x, BED.top + 0.0058, z, turn); shell(b, m.terry, (s, t) => put(s * L, t - 0.5), th, 34 * n, 30, { rim: 0.02, even: true, uv: [0.1, 0.1] });
-    for (const u of stripes || []) { const k = n - 1, q = k * (w + Math.PI * r) + ((k % 2 ? -1 : 1) * u + 0.5) * w; cloth(b, m.terryLine, (s, t) => put(q + (s - 0.5) * 0.0045 * (k % 2 ? 1 : -1), (t - 0.5) * 0.985, th / 2 + 0.0008), 1, 44); }
-    b.pop();
+  const top = BED.top + 0.0058;
+  /** a strip of terry along a line of points (its way across: right, up), `th` thick, drawn out from o along `ax`; `ri` which way its right lies: gives where a place of it is (how far along the line, how far out, how far off it) */
+  const strip = (pts, o, ri, ax, th, nu, nv, seed, ease = 0) => {
+    const c = new THREE.CatmullRomCurve3(pts.map(([x, y]) => new THREE.Vector3(x, y, 0)), false, 'centripetal'), W1 = waves(seed, 5), W2 = waves(seed + 7, 6), L = Math.hypot(...ax), rl = Math.hypot(...ri);
+    const at = (s, t, off = 0) => { const p = c.getPointAt(Math.min(1, Math.max(0, s))), q = c.getTangentAt(Math.min(1, Math.max(0, s))), e = (t - 0.5) * L, h = p.y / 0.045, u = p.x - q.y * off + 0.004 * W1(e * 5 + s, s * 5) + ease * (s - 0.5) * (t - 0.5), y = p.y + q.x * off + (0.0032 * W1(p.x * 3.4 + 2, e * 2.6) + 0.0018 * W2(p.x * 8, e * 7)) * Math.min(1.2, h), v = t + 0.012 * W2(s * 3 + 5, 0.4) + 0.006 * W1(s * 14, 2);
+      return [o[0] + ri[0] / rl * u + ax[0] * v, top + Math.max(th / 2 + 0.0004, y), o[1] + ri[1] / rl * u + ax[1] * v]; };
+    shell(b, m.towel, at, th, nu, nv, { rim: 0.018, even: true, uv: [0.1, 0.1] }); return at;
   };
-  lay(0.945, 1.487, 25, 0.265, 0.345, 2, 0.0215, 0.0195, 5, [-0.2, -0.155, -0.11, -0.065]); lay(0.925, 1.02, 15.5, 0.172, 0.365, 3, 0.0265, 0.0215, 12);
+  /* the folded one: from its end inside, out to the right, round, back under all of it to the left, round, over all of it to the right */
+  const lay = [[0.072, 0.0215], [0.12, 0.0212], [0.2, 0.0208], [0.226, 0.0195], [0.2345, 0.0132], [0.226, 0.0072], [0.2, 0.0066], [0.12, 0.0066], [0.03, 0.0066], [0.009, 0.0092], [0.0005, 0.0185], [0.0065, 0.0285], [0.026, 0.0348], [0.08, 0.0372], [0.15, 0.0362], [0.223, 0.0345]];
+  const at = strip(lay, [0.905, 1.704], [0.997, -0.072], [-0.152, -0.302], 0.0126, 120, 26, 5), long = [0]; for (let k = 1; k < lay.length; k++) long.push(long[k - 1] + Math.hypot(lay[k][0] - lay[k - 1][0], lay[k][1] - lay[k - 1][1]));
+  const L = long[long.length - 1], over = u => { const i = lay.findIndex(([x], k) => k > 11 && x >= u); return (long[i - 1] + (long[i] - long[i - 1]) * (u - lay[i - 1][0]) / (lay[i][0] - lay[i - 1][0])) / L; };
+  for (const [u, w] of [[0.05, 0.0036], [0.0625, 0.0036], [0.0755, 0.0036], [0.09, 0.0036], [0.104, 0.0036], [0.203, 0.0016], [0.21, 0.0016]]) cloth(b, m.terryLine, (s, t) => at(over(u) + (s - 0.5) * w / L, 0.012 + 0.976 * t, 0.0126 / 2 + 0.0009), 1, 40, { flip: false });
+  /* the rolled one */
+  strip([[0.104, 0.0082], [0.07, 0.008], [0.03, 0.0078], [-0.015, 0.0078], [-0.045, 0.0125], [-0.0605, 0.031], [-0.0625, 0.054], [-0.05, 0.0765], [-0.024, 0.089], [0.008, 0.0905], [0.037, 0.0805], [0.0535, 0.059], [0.05, 0.0385], [0.03, 0.0272], [0.004, 0.0245], [-0.021, 0.0295], [-0.0375, 0.0435], [-0.036, 0.06], [-0.0185, 0.0705], [0.004, 0.0715], [0.0245, 0.063], [0.0305, 0.0495], [0.018, 0.0415], [0, 0.043], [-0.011, 0.051]], [0.915, 1.2], [0.94, 0.342], [0.104, -0.286], 0.0132, 150, 26, 12, 0.03);
 }
 
 function laptopBag(b, m) {

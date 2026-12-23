@@ -104,12 +104,12 @@ export default {
     let gone = false, stir = null, still = 0; const at = f => new URL(`../world/avida-cebu-t2/${f}`, location.href).href, bytes = f => fetch(at(f)).then(r => { if (!r.ok) throw new Error(`${f}: ${r.status}`); return r.arrayBuffer(); });
     const loaded = (async () => {
       const picture = (f, wanted = true) => (wanted ? new THREE.TextureLoader().loadAsync(at(f)) : null), slept = now.bed === 'slept', L = slept ? null : bytes('made.bin').then(readCloth);
-      const [C, laid, ...T] = await Promise.all([bytes('cloth.bin').then(readCloth), L, picture('crease.webp'), picture('seat.webp'), picture('rumple.webp'), picture('wardrobe.webp'), picture('bag.webp', now.desk === 'full'), picture('heap.webp', slept), picture('made.webp', now.bed === 'made')]);
+      const [C, laid, ...T] = await Promise.all([bytes('cloth.bin').then(readCloth), L, picture('crease.webp'), picture('seat.webp'), picture('rumple.webp'), picture('wardrobe.webp'), picture('bag.webp', now.desk === 'full'), picture('heap.webp', slept), picture('made.webp', now.bed === 'made'), picture('case.webp', !slept)]);
       if (gone) { for (const t of T) if (t) t.dispose(); return false; }
-      const [creaseTex, seatTex, rumpleTex, woodTex, bagTex, heapTex, madeTex] = T, { m, plain } = life, aniso = m.sheet.map.anisotropy; for (const [t, n] of [[woodTex, 16], [bagTex, 8], [heapTex, 16]]) if (t) { t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = n; }
+      const [creaseTex, seatTex, rumpleTex, woodTex, bagTex, heapTex, madeTex, caseTex] = T, { m, plain } = life, aniso = m.sheet.map.anisotropy; for (const [t, n] of [[woodTex, 16], [bagTex, 8], [heapTex, 16]]) if (t) { t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = n; }
       m.wardrobe.map = woodTex; m.wardrobe.needsUpdate = true; if (bagTex) { m.bagMilk.map = bagTex; m.bagMilk.opacity = 0.8; m.bagMilk.needsUpdate = true; }
       if (m.vinylSeat.normalMap) m.vinylSeat.normalMap.dispose(); seatTex.anisotropy = aniso; m.vinylSeat.normalMap = seatTex; m.vinylSeat.normalScale.set(0.62, 0.62);
-      const linen = hangLinen(C, m, linenMats(C, m, { creaseTex, rumpleTex, heapTex, madeTex }), now.bed, laid);
+      const linen = hangLinen(C, m, linenMats(C, m, { creaseTex, rumpleTex, heapTex, madeTex, caseTex }), now.bed, laid);
       for (const o of [...plain.children]) { plain.remove(o); o.geometry.dispose(); } scene.remove(plain);
       for (const o of linen.meshes) scene.add(o); life.dress(linen.washing, rumpleTex); stir = linen.stir;
       renderer.shadowMap.needsUpdate = true; return true;
@@ -125,17 +125,17 @@ export default {
     };
     /* a camera that has the bright window large in its picture darkens the room (IMG_4537 beside IMG_4538 and IMG_4539, one minute, one room): how much of
        the picture the window takes, how far the room goes down for it, and how far it comes up when the window is not in the picture at all (IMG_4532); slowly, or at once where the eye has jumped */
-    const GLARE = [0.62, 0.24], DIM = { sang: 0.56, chieu: 0.7, toi: 1 }, LIFT = { sang: 1.42, chieu: 1.36, toi: 1 }, was = { p: new THREE.Vector3(1e3, 0, 0), d: new THREE.Vector3(), k: 1 }, to = new THREE.Vector3(), dir_ = new THREE.Vector3();
+    const GLARE = [0.62, 0.24], DIM = { sang: 0.56, chieu: 0.7, toi: 1 }, LIFT = { sang: 1.85, chieu: 1.5, toi: 1 }, was = { p: new THREE.Vector3(1e3, 0, 0), d: new THREE.Vector3(), k: 1, w: 0 }, to = new THREE.Vector3(), dir_ = new THREE.Vector3();
     const expose = (dt, cam) => {
-      cam.getWorldDirection(dir_); let k = 1;
+      cam.getWorldDirection(dir_); let k = 1, w = 0;
       if (lit.on && !scene.userData.look) {
         to.set((WIN.x0 + WIN.x1) / 2, (WIN.y0 + WIN.y1) / 2, 0).sub(cam.position); const d2 = Math.max(0.35, to.lengthSq()), v = Math.tan(cam.fov * Math.PI / 360), share = (WIN.x1 - WIN.x0) * (WIN.y1 - WIN.y0) * Math.max(0, cam.position.z) / Math.pow(d2, 1.5) / (4 * v * v * cam.aspect), off = to.normalize().dot(dir_);
         /* (at night a lamp in the picture does it: the round one the evening he came — IMG_4523, towards it, beside IMG_4526, away from it, a minute apart — else the six bulbs of the other, close to: IMG_4824 beside IMG_2815) */
         if (hour === 'toi' && !now.lamp) { to.set(FLUSH[0], H - 0.1, FLUSH[1]).sub(cam.position).normalize(); k = 1 + (GLARE[0] - 1) * THREE.MathUtils.smoothstep(to.dot(dir_), 0.45, 0.86); }
-        else if (hour === 'toi') { to.set(LAMP[0], H - 0.3, LAMP[1]).sub(cam.position); const near = 0.35 / to.lengthSq(); k = 1 + (GLARE[1] - 1) * THREE.MathUtils.smoothstep(near, 0.03, 0.22) * THREE.MathUtils.smoothstep(to.normalize().dot(dir_), 0.5, 0.9); }
-        else k = 1 + ((DIM[hour] ?? 1) - 1) * THREE.MathUtils.smoothstep(share, 0.085, 0.17) * THREE.MathUtils.smoothstep(off, 0.72, 0.93) + ((LIFT[hour] ?? 1) - 1) * (1 - THREE.MathUtils.smoothstep(off, 0.05, 0.75));
+        else if (hour === 'toi') { to.set(LAMP[0], H - 0.3, LAMP[1]).sub(cam.position); const near = 0.35 / to.lengthSq(); w = THREE.MathUtils.smoothstep(near, 0.03, 0.17) * THREE.MathUtils.smoothstep(to.normalize().dot(dir_), 0.5, 0.9); k = 1 + (GLARE[1] - 1) * w; }          // (and it takes that lamp for white, more or less: there the round light by the kitchenette is blue)
+        else k = 1 + ((DIM[hour] ?? 1) - 1) * THREE.MathUtils.smoothstep(share, 0.085, 0.17) * THREE.MathUtils.smoothstep(off, 0.72, 0.93) + ((LIFT[hour] ?? 1) - 1) * (1 - THREE.MathUtils.smoothstep(off, 0.25, 0.92));
       }
-      const jump = was.p.distanceToSquared(cam.position) > 0.2 || was.d.dot(dir_) < 0.9; was.k = jump ? k : was.k + (k - was.k) * (1 - Math.exp(-dt * 2.4)); was.p.copy(cam.position); was.d.copy(dir_); renderer.toneMappingExposure = light.hours[hour].exposure * was.k;
+      const jump = was.p.distanceToSquared(cam.position) > 0.2 || was.d.dot(dir_) < 0.9; was.k = jump ? k : was.k + (k - was.k) * (1 - Math.exp(-dt * 2.4)); was.w = jump ? w : was.w + (w - was.w) * (1 - Math.exp(-dt * 2.4)); lit.U.uWhite.value.set(1 - 0.19 * was.w, 1 + 0.03 * was.w, 1 + 0.6 * was.w); was.p.copy(cam.position); was.d.copy(dir_); renderer.toneMappingExposure = light.hours[hour].exposure * was.k;
     };
     let hour = ctx.hour, seen = null;
     const lamps = loaded.then(() => lit.load(scene.children.filter(o => !/^(view|view hills|outlook|sky)$/.test(o.name)), hour)).then(ok => { mirror = ok; return ok; }).catch(e => { if (!gone) console.warn('the room\'s light did not come:', e && e.message || e); return false; });
