@@ -1,36 +1,8 @@
 {
  "note": "Why something in the committed world is less than in the last accepted one (census-base.json), a row each: grain, place and kind as tools/census.mjs falls prints them, the two figures, the cause, its source (`read:` the map, `seen:` the notes, `rule:` a change of ours). A fall with no row here fails places/south-bay/checks.mjs, and so does one that fell further than its row says. Emptied by `node tools/census.mjs accept` once a world is accepted.",
- "base": "main 5ada5719 (the world of 22/12/2026, B0c)",
+ "base": "main ac7a21a3 (the world of 23/12/2026, B1)",
  "not_seen": [
   "NOT SEEN (22/12/2026): Imperial Highway's south side west of Sepulveda Blvd, x -701…-204: the general rule lays a walk there (the map gives its ways no `sidewalk` tag), about 1,280 m2 of walk, 22 palms and 6 lamps more than the world of 19/12/2026 had; nobody has looked at the street. The next look settles it: if there is no walk, the rows of road_class.json say so."
  ],
- "falls": [
-  {
-   "grain": "tile",
-   "at": "17_6",
-   "kind": "the whole tile",
-   "was": 1,
-   "now": 0,
-   "cause": "the place gardena-2112 moved 560 m west on 22/12/2026 (atlas.json `at`: the 85 photographs taken at home centre at 33.88762 N, 118.31620 W): no route comes within 1 km of this tile any more",
-   "source": "read: atlas.json gardena-2112 `guess`, its three readings of 22/12/2026; rule: world.py main (a tile is kept within 1 km of a route)"
-  },
-  {
-   "grain": "tile",
-   "at": "17_7",
-   "kind": "the whole tile",
-   "was": 1,
-   "now": 0,
-   "cause": "the place gardena-2112 moved 560 m west on 22/12/2026 (atlas.json `at`: the 85 photographs taken at home centre at 33.88762 N, 118.31620 W): no route comes within 1 km of this tile any more",
-   "source": "read: atlas.json gardena-2112 `guess`, its three readings of 22/12/2026; rule: world.py main (a tile is kept within 1 km of a route)"
-  },
-  {
-   "grain": "tile",
-   "at": "15_7",
-   "kind": "names on buildings",
-   "was": 2,
-   "now": 0,
-   "cause": "the place gardena-2112 moved 560 m west on 22/12/2026 (atlas.json `at`: the 85 photographs taken at home centre at 33.88762 N, 118.31620 W): the buildings there are further than the detail's reach from a route or a place now, and carry no boards",
-   "source": "read: atlas.json gardena-2112 `guess`, its three readings of 22/12/2026; rule: world.py main (frontage.py: boards within 100 m of a place, 60 m of a route)"
-  }
- ]
+ "falls": []
 }

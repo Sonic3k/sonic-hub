@@ -237,7 +237,7 @@ export function makeBuilder() {
     if (!t.n && t.h) for (const g of t.h) flat.up(Y.base, BASE[t.g ? 1 : 0], g.map(v => v / 10), ox, oz, 1);   // (h: the tile's square with the open cuts taken out of it — world.py ground_with_cuts —, as triangles in decimetres)
     else if (!t.n) flat.up(Y.base, BASE[t.g ? 1 : 0], [0, 0, T, 0, T, T, 0, T], ox, oz, 1);          // (n: nothing under — a place that lays its own ground and takes only the streets)
     for (const u of t.u || []) poly(flat, Y.use, USE[u[0]], u, 1, ox, oz, 1);
-    for (const a of t.a || []) poly(flat, Y.area + (a[0] === 1 ? 0.01 : 0), AREA[a[0]], a, 1, ox, oz, 1);
+    for (const a of t.a || []) poly(flat, a[0] & 16 ? -0.012 : Y.area + (a[0] === 1 ? 0.01 : 0), AREA[a[0] & 15], a, 1, ox, oz, 1);   // (B2: + 16, a lot's front on the ground the hotel place lays under itself: over that place's asphalt, −0.018, under its drives)
 
     /* paved ribbons: service ways, runways */
     for (const r of t.r || []) {

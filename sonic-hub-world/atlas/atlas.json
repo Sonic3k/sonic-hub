@@ -142,7 +142,7 @@
     {
       "id": "gardena-2112", "region": "south-bay", "name": "2112 W 157th St, Gardena", "short": "2112 W 157th St", "address": "Gardena",
       "kind": "nhà", "level": 1, "site": null, "at": [33.8876214, -118.316249], "street": "West 157th Street",
-      "guess": "nhà nào trong dãy là đoán (± một nhà): khối 5 căn xây 1960 phía nam W 157th St (bản đồ: way 442240529), nơi tâm các ảnh chụp ở nhà rơi vào. Nguồn, đọc 22/12/2026: 85 ảnh trong 26 ngày (29/8–29/12/2022) có tâm 33.88762 N, 118.31620 W; ảnh của căn phòng cho cùng chỗ ấy; bản đồ (osm/b7_3) có W 157th St cách tâm 30 m về phía bắc, Target (2169 W Redondo Beach Blvd) cách 126 m, Van Ness Ave cách 154 m về phía tây. Bản đồ không có số nhà trên phố này",
+      "guess": "nhà nào trong dãy: hai cách đọc rời nhau cùng chỉ một khối (bản đồ: way 442240529, khối 5 căn xây 1960 phía nam W 157th St) — nhà mà ảnh phố 1/2022 (xem 22/12/2026) đứng tên số 2112 và tâm các ảnh chụp ở nhà. Còn đoán: cửa phòng ở đâu trong khối, lối từ phố vào cửa. Nguồn, đọc 22/12/2026: 85 ảnh trong 26 ngày (29/8–29/12/2022) có tâm 33.88762 N, 118.31620 W; ảnh của căn phòng cho cùng chỗ ấy; bản đồ (osm/b7_3) có W 157th St cách tâm 30 m về phía bắc, Target (2169 W Redondo Beach Blvd) cách 126 m, Van Ness Ave cách 154 m về phía tây. Bản đồ không có số nhà trên phố này",
       "times": [
         { "from": "2022-03-30", "to": "2022-04-08", "say": "30/3–8/4/2022", "what": "nhà" },
         { "from": "2022-04-09", "to": "2022-04-28", "say": "9–28/4/2022", "what": "nhà" },
@@ -152,7 +152,7 @@
       ],
       "inside": [
         { "scene": "gardena-2112", "name": "Phòng của anh", "from": "2022-03-30", "to": "2022-12-29", "door": [7270.62, 1.5, 3880.44], "out": [7270.62, 3879.04, 0],
-          "guess": "nhà bên ngoài không dựng: điểm sáng đặt ở mép vỉa hè phía nhà, cạnh chỗ đậu xe; phòng thì dựng từ ảnh" }
+          "guess": "mặt nhà và sân trước dựng theo ảnh phố 1/2022; cửa phòng nằm đâu thì không thấy từ phố: điểm sáng vẫn đặt ở mép vỉa hè phía nhà, cạnh chỗ đậu xe; phòng thì dựng từ ảnh" }
       ]
     },
     {

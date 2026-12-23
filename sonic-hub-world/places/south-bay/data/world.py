@@ -1807,7 +1807,10 @@ def build(W, bounds):
         return 3
     def add_building(wid, tg, nd):
         p = W.pts(nd)
-        if len(p) < 4 or not near(p) or W.esa(nd) or tg.get('location') == 'underground' or tg.get('building') in ('no',) or wid in SITE_WAYS: return
+        if W.esa(nd):                                                             # (B2) a building of the hotel place's box is that place's (town.js, a plain block) — but one with a SEEN row is the tiles', from its row, and the place leaves out the ids listed (streets.js HELD): one source, never drawn twice
+            if not SIDES_ON or str(wid) not in SIDES.get('buildings', {}): return
+            HELD_IN_BOX.add(str(wid))
+        if len(p) < 4 or not near(p) or tg.get('location') == 'underground' or tg.get('building') in ('no',) or wid in SITE_WAYS: return
         if wid in CARPORTS:                                                        # the strip on the alley is the site's (its carport, the floor over it)
             X, q = CARPORTS[wid], p[:-1] if p[0] == p[-1] else p; out = []
             for a, b in zip(q, q[1:] + q[:1]):
@@ -3345,6 +3348,7 @@ def garage_ways(G=GARAGE):
         if k == 2: down += arc(xW + ln + R, zS - ln - R, 90, 180, F) + arc(xW + ln + R, zN + ln + R, 180, 270, F)   # round the west end, east along the north bay
     down += [(G['gateX'] + 9.0, G['lanesOut'][0], 0.0), (G['x0'] - 9.3, G['lanesOut'][0], 0.0)]
     return up, down
+HELD_IN_BOX = set()                              # (B2) the map's buildings in the hotel place's box that the tiles build, because a row says what was SEEN there
 ESA_GROUND = (-300.0, -280.0, 800.0, 260.0)   # the ground that place lays under itself (town.js): x0, z0, x1, z1 — its own page shows the streets within it
 ESA_BLOCK = (-95.0, 52.0, -66.4, 132.0)   # the hotel's and the shops' own ground, behind the sidewalks (site.js): nothing of the streets' is planted there
 # The hotel's way in from Mariposa (places/esa-el-segundo-2015/plan.js LOT.drive: x 28.5 … 37.5): the walk drops for it.
@@ -4861,6 +4865,22 @@ def main():
     # the hotel place's streets, for its own page (a module of its own: that page is one file) — and the lanes the cars
     # of that page keep: each a route like the car's own (the lane's line as a car drives it), cut to that place's
     # ground, a point every 2 m; with it the speed they keep and where a car's middle stops for which signal
+    # (B2) … and what the rows of frontage_seen.json lay beside those streets: the buildings the tiles hold there, their boards, the lots'
+    # fronts, closes, poles with their wires and lights, small things — the same on that page as in the world
+    on_ = lambda x, z: ESA_GROUND[0] <= x < ESA_GROUND[2] and ESA_GROUND[1] <= z < ESA_GROUND[3]
+    for (i, j), t in tiles.items():
+        if not (i * T < ESA_GROUND[2] and (i + 1) * T > ESA_GROUND[0] and j * T < ESA_GROUND[3] and (j + 1) * T > ESA_GROUND[1]): continue
+        at_ = lambda x, z: on_(i * T + x / 10, j * T + z / 10); pl_ = place[(i, j)] if (i, j) in place else {}; put_ = lambda k, v: pl_.setdefault(k, []).append(v)
+        for b_, bx_ in zip(t.get('b', []), t.get('bx', [])):
+            n_ = (len(b_) - 2) // 2; cx_, cz_ = i * T + sum(b_[2::2]) / n_ / 10, j * T + sum(b_[3::2]) / n_ / 10
+            if ESA_BOX[0] < cx_ < ESA_BOX[1] and ESA_BOX[2] < cz_ < ESA_BOX[3]: put_('b', b_); put_('bx', bx_)
+        if pl_.get('b') and t.get('nm'): pl_['nm'] = t['nm']
+        for k_, a_ in (('a', 1), ('bl', 2), ('sk', 1), ('pw', 1), ('pl', 1)):
+            for v in t.get(k_, []):
+                if at_(v[a_], v[a_ + 1]): put_(k_, v)
+        for v in t.get('p', []):
+            if v[0] == 3 and at_(v[1], v[2]): put_('p', v)
+        if pl_: place[(i, j)] = pl_
     body = json.dumps({f'{i}_{j}': dict(v=1, i=i, j=j, n=1, **{k: t[k] for k in sorted(t)}) for (i, j), t in sorted(place.items()) if any(t.values())}, separators=(',', ':'))
     lanes = []; G = ESA_GROUND
     for n, (a, b, v) in enumerate(ESA_TRAFFIC):
@@ -4879,6 +4899,8 @@ def main():
                 '   and Mariposa (p: x, z in decimetres every 2 m; v: metres a second; stops: [metres along, junction, group] — where a\n'
                 '   car\'s middle stops while that signal is not green). Map data (c) OpenStreetMap contributors, ODbL. */\n'
                 'export const TILES = ' + body + ';\n'
+                '/* the map\'s buildings of this ground that those tiles build, each from what was SEEN (frontage_seen.json): town.js leaves them out */\n'
+                'export const HELD = ' + json.dumps(sorted(HELD_IN_BOX), separators=(',', ':')) + ';\n'
                 'export const LANES = ' + json.dumps(lanes, separators=(',', ':')) + ';\n'
                 'export const YELLOW = ' + json.dumps(YELLOW, separators=(',', ':')) + ';\n')
     # each route in a file of its own (a page loads the one it drives); routes.json lists them

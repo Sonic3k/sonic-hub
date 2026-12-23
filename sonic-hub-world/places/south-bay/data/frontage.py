@@ -869,7 +869,7 @@ class Frontage:
                     ring_ = list(p_.exterior.coords)[:-1]; cx, cz = p_.representative_point().x, p_.representative_point().y
                     i, j = int(math.floor(cx / T)), int(math.floor(cz / T)); t = tiles.get((i, j))
                     if t is None: continue
-                    t.setdefault('a', []).append([k_] + [v for x, z in ring_ for v in (int(round((x - i * T) * 10)), int(round((z - j * T) * 10)))])
+                    t.setdefault('a', []).append([k_ + (16 if -300 <= cx < 800 and -280 <= cz < 260 else 0)] + [v for x, z in ring_ for v in (int(round((x - i * T) * 10)), int(round((z - j * T) * 10)))])
                     A['lot fronts: areas · map'] += 1
             cl = row.get('close')
             if cl:
