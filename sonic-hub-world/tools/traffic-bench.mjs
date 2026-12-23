@@ -58,6 +58,13 @@ export function lines(W) {
   out.km = Math.round(out.km); return out;
 }
 
+/** the ways of a ramp that cut over two or more lanes of a freeway they do not lead into: [[lane, into, how many], …] (the map ties a ramp to the freeway's one middle line; from the far side it would have to cross all its lanes) */
+export function over(W) {
+  const tr = makeTraffic({ tile: W.T }), J = new Set(), out = []; for (const k of W.have) { const t = W.roads(k); if (t.tr) tr.addTile(k, t.i, t.j, t.tr); } for (const l of tr.lanes.values()) if (l.J) J.add(l.J);
+  for (const j of J) for (const w of tr.meets(j).ways) if (w.from.cls === 3 || w.to.cls === 3) { const n = new Set((w.meet || []).filter(m => !m.merge && m.a1 > 0 && m.way.from.cls === 4 && m.way.to.cls === 4).map(m => m.way.to.id)).size; if (n > 1) out.push([w.from.id, w.to.id, n]); }
+  return out;
+}
+
 /** every two pieces (a lane, a way from one into the next) that lie on one another and that the page does not find by itself — two ways of one
     crossing, two off one lane, a piece and the next —: { square: [[lane, into or 0, from, to (dm along it), lane, into or 0, from, to, the one way?], …] } */
 export function laps(W) {
