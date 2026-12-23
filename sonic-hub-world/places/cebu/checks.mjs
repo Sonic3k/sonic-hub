@@ -41,7 +41,7 @@ const settle = page => page.evaluate(async () => { const W = window.__world; for
   const moved = Math.hypot(w[w.length - 1][0] - w[0][0], w[w.length - 1][1] - w[0][1]), outside = w.filter(p => !inArea(p[0], p[1])).length;
   ok('walking: 6 s with the key held takes him along the walk at a walk, never off the walk area', moved > 3 && moved < 12 && outside === 0, `${moved.toFixed(1)} m; ${outside} of ${w.length} steps outside`);
   /* the spots of the atlas: he is stood there and stays, on ground he may walk (the map's, or a floor of the park's own) */
-  const stood = await page.evaluate(l => l.map(([n, f]) => { const W = window.__world; W.footTo(f[0], f[1], f[2], 0); for (let i = 0; i < 10; i++) W.step(0.05); const p = W.foot(); return [n, +Math.hypot(p.x - f[0], p.z - f[1]).toFixed(2), !!p.walk]; }), PLACES.flatMap(p => p.spots.map(s => [`${p.id}/${s.id}`, s.foot])));
+  const stood = await page.evaluate(l => l.map(([n, f]) => { const W = window.__world; W.footTo(f[0], f[1], f[2], 0, f[3] || 0); for (let i = 0; i < 10; i++) W.step(0.05); const p = W.foot(); return [n, +Math.hypot(p.x - f[0], p.z - f[1]).toFixed(2), !!p.walk]; }), PLACES.flatMap(p => p.spots.map(s => [`${p.id}/${s.id}`, s.foot])));
   const off = stood.filter(q => q[1] > 0.4 || !q[2]); ok('every spot of the atlas in Cebu stands on ground he may walk', PLACES.length >= 5 && off.length === 0, off.length ? 'off: ' + off.map(q => q.join(' ')).join(', ') : stood.map(q => q[0]).join(', '));
   /* the park built by hand: he goes where he could and nowhere else. A line of his: from (x, z) with the key held, turned so, for so long → where he comes to, in the office's own frame (u along its front, v into it) or the map's */
   const go = (x, z, h, sec, y) => page.evaluate(async ([x, z, h, sec, y]) => { const W = window.__world; W.footTo(x, z, h, 0, y); const key = t => window.dispatchEvent(new KeyboardEvent(t, { code: 'KeyW', key: 'w', bubbles: true })); key('keydown'); for (let i = 0; i < sec * 20; i++) W.step(0.05); key('keyup'); for (let i = 0; i < 6; i++) W.step(0.05); const f = W.foot(); return [f.x, f.z, f.y]; }, [x, z, h, sec, y]);
@@ -51,20 +51,20 @@ const settle = page => page.evaluate(async () => { const W = window.__world; for
   { const a = await go(-34.2, -16.2, 32, 9), b = await go(-17.6, -48.4, 20, 5); ok('the garden: up the steps from V. Padriga Street to its level; the low wall with the dog stops him', a[2] > -0.5 && b[1] > -52.4, `from the street to y ${a[2].toFixed(2)} at ${a[0].toFixed(1)}, ${a[1].toFixed(1)}; at the wall z ${b[1].toFixed(2)}`); }
 
   /* before his door: from the pool along the brick path, up the steps, to the lobby's glass; the bar across the street: up its stair to the deck; the market: in under the arch among the tents */
-  { const T = [0.91, 0.414], O = [52.7, -172.5], sd = (x, z) => [(x - O[0]) * T[0] + (z - O[1]) * T[1], -(x - O[0]) * T[1] + (z - O[1]) * T[0]], a = await go(65.05, -161.83, 24.5, 9), [sA, dA] = sd(a[0], a[1]), b = await go(61.3, -110.2, 221.3, 8), c = await go(6.4, -99.5, 352, 8);
-    ok('I. Villa Street: the brick path and the steps lead to the lobby, whose glass stops him; the bar\'s stair leads up to its deck; the market lets him in under its arch', dA < -7 && dA > -9.3 && a[2] > 2.1 && b[2] > 4.4 && c[1] < -106, `at the lobby s ${sA.toFixed(1)}, d ${dA.toFixed(1)}, y ${a[2].toFixed(2)}; on the deck at ${b.map(v => v.toFixed(1))}; in the market at ${c.map(v => v.toFixed(1))}`); }
+  { const T = [0.91, 0.414], O = [52.7, -172.5], sd = (x, z) => [(x - O[0]) * T[0] + (z - O[1]) * T[1], -(x - O[0]) * T[1] + (z - O[1]) * T[0]], a = await go(65.05, -161.83, 24.5, 9), [sA, dA] = sd(a[0], a[1]), b = await go(61.3, -110.2, 221.3, 8), c = await go(2.79, -102.76, 8, 9), c2 = await go(38.2, -141, 255.5, 5);
+    ok('I. Villa Street: the brick path and the steps lead to the lobby, whose glass stops him; the bar\'s stair leads up to its deck; the market lets him in under its arch and by the side way', dA < -7 && dA > -9.3 && a[2] > 2.1 && b[2] > 4.4 && c[1] < -110 && c2[0] < 34, `at the lobby s ${sA.toFixed(1)}, d ${dA.toFixed(1)}, y ${a[2].toFixed(2)}; on the deck at ${b.map(v => v.toFixed(1))}; in the market at ${c.map(v => v.toFixed(1))}, by the side at ${c2.map(v => v.toFixed(1))}`); }
 
   /* the mall: in by the doors on V. Padriga, down the escalator to the supermarket's floor, among its shelves; the tent's rows and the lobby's glass hold him */
   { const M = { x: 229.9, z: 123.7, a: Math.atan2(96.6 - 123.7, 183.2 - 229.9) }, ofM = (u, v) => [M.x + u * Math.cos(M.a) - v * Math.sin(M.a), M.z + u * Math.sin(M.a) + v * Math.cos(M.a)], toM = (x, z) => [(x - M.x) * Math.cos(M.a) + (z - M.z) * Math.sin(M.a), -(x - M.x) * Math.sin(M.a) + (z - M.z) * Math.cos(M.a)], hd = (u, v) => ((Math.atan2(u * Math.cos(M.a) - v * Math.sin(M.a), -(u * Math.sin(M.a) + v * Math.cos(M.a))) * 180 / Math.PI) + 360) % 360;
-    const a = await go(...ofM(35.5, -3), hd(0, 1), 5), A = toM(a[0], a[1]), d = await go(...ofM(31, 2.62), hd(-1, 0), 11), DD = toM(d[0], d[1]), f = await go(...ofM(17, 4), hd(-0.3, 1), 5, -4.8), F = toM(f[0], f[1]);
-    ok('the mall: in by its doors; the escalator takes him down to the supermarket; there he walks on its floor', A[1] > 4 && Math.abs(a[2] - 0.13) < 1.8 && DD[0] < 20 && d[2] < -2.6 && F[1] > 8 && f[2] < -2.6, `in the hall at ${A.map(v => v.toFixed(1))}; from the head of the stair to ${DD.map(v => v.toFixed(1))}, y ${d[2].toFixed(2)}; on below to ${F.map(v => v.toFixed(1))}, y ${f[2].toFixed(2)}`); }
+    const a = await go(...ofM(24.3, -3), hd(0, 1), 5), A = toM(a[0], a[1]), d = await go(...ofM(17.2, 2.62), hd(-1, 0), 11), DD = toM(d[0], d[1]), f = await go(...ofM(5.6, 6.6), hd(0.2, 1), 5, -4.8), F = toM(f[0], f[1]);
+    ok('the mall: in by its doors; the escalator takes him down to the supermarket; there he walks on its floor', A[1] > 4 && Math.abs(a[2] - 0.13) < 1.8 && DD[0] < 8.5 && d[2] < -2.6 && F[1] > 10 && f[2] < -2.6, `in the hall at ${A.map(v => v.toFixed(1))}; from the head of the stair to ${DD.map(v => v.toFixed(1))}, y ${d[2].toFixed(2)}; on below to ${F.map(v => v.toFixed(1))}, y ${f[2].toFixed(2)}`); }
 
   /* what a frame costs, at every spot of the atlas and every hour */
   let worst = { calls: 0, tris: 0, at: '' };
   for (const hour of ['sang', 'chieu', 'toi']) {
     await page.evaluate(h => window.__world.setHour(h), hour);
     for (const p of PLACES) for (const s of p.spots) {
-      await page.evaluate(f => window.__world.footTo(f[0], f[1], f[2], -6), s.foot); await settle(page);
+      await page.evaluate(f => window.__world.footTo(f[0], f[1], f[2], -6, f[3] || 0), s.foot); await settle(page);
       const i = await page.evaluate(() => { const W = window.__world; W.renderOnce(); return W.info(); });
       if (i.calls > worst.calls) worst = { ...worst, calls: i.calls, at: `${p.id}, ${hour}` }; worst.tris = Math.max(worst.tris, i.tris);
     }

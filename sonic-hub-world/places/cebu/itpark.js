@@ -192,7 +192,7 @@ export function buildItPark({ scene, shared, ctx, renderer }, SUN = null) {
   const acc = {}; const A = k => (acc[k] = acc[k] || Acc());
 
   { const [x, z] = AV.at(9.6, 3.1), [u, v] = AV.at(51.8, -8.7); ctx.hot.push({ id: 'sugbo', pos: SM.POSTER, r: 0.45 }, { id: 'pool', pos: [x, 1.5, z], r: 0.4 }, { id: 'beanleaf', pos: [u, 1.6, v], r: 0.4 }, { id: 'shaka', pos: [81.7, 1.75, -118.9], r: 0.45 }); }
-  { const [x, z] = ML.ofM(17.7, 3.6), [u, v] = ML.ofM(MT.JIGSAW[0], MT.JIGSAW[1] + 0.5); ctx.hot.push({ id: 'metro', pos: [x, 1.55, z], r: 0.4 }, { id: 'jigsaw', pos: [u, ML.DEEP + 1.6, v], r: 0.35 }); }
+  { const [x, z] = ML.ofM(17.7, 3.6), [u, v] = ML.ofM(MT.JIGSAW[0], MT.JIGSAW[1] + 0.5); const [cx, cz] = ML.ofM(37.4, 6.6), [tx, tz] = [120.9 + 13.7 * 0.8602 - 1.1 * 0.51, 7.3 + 13.7 * 0.51 + 1.1 * 0.8602]; ctx.hot.push({ id: 'metro', pos: [x, 1.55, z], r: 0.4 }, { id: 'jigsaw', pos: [u, ML.DEEP + 1.6, v], r: 0.35 }, { id: 'cafe', pos: [cx, 1.5, cz], r: 0.4 }, { id: 'corte', pos: [tx, 1.6, tz], r: 0.4 }); }
 
   /* Avida Riala: the tower cranes on Tower 4 (topping out) and Tower 5 (its podium) — a mast, the jib and its counter-jib,
      the counterweight, the cab, a red lamp on the tip */
@@ -261,7 +261,7 @@ function card(id) {
   ] };
   if (id === 'sugbo') return { title: 'Sugbo Mercado', body: [
     ['p', 'Chợ đêm ăn uống ngay dưới nhà, bên kia phố I. Villa: cổng vòm xanh đen chữ bóng đèn cam, lều trắng, bàn gỗ, sân lát gạch cỏ. Ảnh anh chụp chiều 5/3/2021, lúc chợ còn khai báo y tế ở cổng.'],
-    ['p', 'Chỗ từng dãy lều đo theo ảnh chụp từ trên cao tháng 1/2021. Quầy nào bán gì là đoán, trừ “Kuzina Guadalupe” và quầy trà sữa.', 'small'],
+    ['p', 'Chỗ từng dãy lều đo từ hai tấm chụp trên cao (tháng 1/2021) ghép với bốn tấm của anh. Trong ảnh nhận ra được “Kuzina Guadalupe”, quầy trái cây, quầy nướng, quầy salad; các quầy khác bán gì là đoán.', 'small'],
   ] };
   if (id === 'pool') return { title: 'Hồ nước trước sảnh', body: [
     ['p', 'Hồ hình lưỡi liềm lát gạch xanh ôm mặt sàn bê tông, cọ thân khoanh, lối gạch xám chạy dọc bờ tường vào cửa sảnh. Anh chụp chỗ này tối mưa 17/12/2020, đèn xanh dưới nước; và trưa 6/3/2021, ngồi trong sảnh cạnh vali nhìn ra.'],
@@ -276,8 +276,16 @@ function card(id) {
     ['p', 'Đi cầu thang bên phải lên được sân trên. Phần sâu phía sau, quầy, bàn ghế là đoán; chữ trên biển viết trơn.', 'small'],
   ] };
   if (id === 'metro') return { title: 'Siêu thị Metro · tầng hầm 1', body: [
-    ['p', 'Siêu thị lớn gần chỗ ở nhất: tầng hầm 1 của Ayala Malls Central Bloc, mở từ 6/12/2019. Đi thang cuốn bên này xuống.'],
-    ['p', 'Mặt phố, mái che và thang cuốn dựng theo ảnh đường phố các năm 2023–2025. Bên trong siêu thị không có ảnh nào của anh, nên cách bày quầy trái cây, kệ hàng, quầy thu ngân là đoán.', 'small'],
+    ['p', 'Siêu thị ở tầng hầm 1 của Ayala Malls Central Bloc, mở từ 6/12/2019. Đi thang cuốn này xuống.'],
+    ['p', 'Mái hiên nhô ra trước cửa đặt theo ảnh vệ tinh; thang cuốn sát vách kính, quầy đá, thang máy dựng theo ảnh đường phố 2023–2025. Cửa hàng nào ở ô nào và cách bày bên trong siêu thị là đoán. Bảng “No face mask, no face shield, no entry”, chai rửa tay, dấu chân cách một mét là quy định của mấy tháng đó.', 'small'],
+  ] };
+  if (id === 'corte') return { title: 'Sân giữa Central Bloc', body: [
+    ['p', 'Lối đi trong trung tâm thương mại, hai bên là quán: bãi cỏ, ghế gỗ, vòm sắt dây leo, mái tôn trắng treo thanh giằng. Dựng theo ảnh đường phố 2023–2024.'],
+    ['p', 'A Little Tea, Yi Fang, The Lemon Co., BreadTalk, Burger Joint, Rico\'s Lechon, Bo\'s Coffee đều có trong trung tâm này năm 2020 (Cebu Daily News, The Freeman). Quán nào đứng ô nào là đoán; ô không biết của ai thì để kính dán mờ. Anh có ghé quán nào không thì ảnh không cho biết.', 'small'],
+  ] };
+  if (id === 'cafe') return { title: 'Quán cà phê cạnh cửa', body: [
+    ['p', 'Starbucks Reserve mở ở tầng trệt trung tâm này ngày 20/12/2019, sát cửa phố V. Padriga (SunStar, Cebu Daily News).'],
+    ['p', 'Bàn ghế, quầy và cách bày là đoán; tên viết chữ trơn, không vẽ logo.', 'small'],
   ] };
   if (id === 'jigsaw') return { title: 'Kệ tranh ghép hình', body: [
     ['p', 'Anh từng kể siêu thị gần nhà có bán hộp ghép hình phong cảnh thung lũng Yosemite. Kệ này đặt theo lời kể đó.'],
