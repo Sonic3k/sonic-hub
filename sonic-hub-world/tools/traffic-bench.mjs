@@ -7,7 +7,7 @@
 import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
-import { makeTraffic, FAR, BACK, NEAR2 } from '../engine/world/traffic.js';
+import { makeTraffic, FAR, BACK, NEAR2, nearOf } from '../engine/world/traffic.js';
 import { readRoute, setupDrive } from '../engine/world/drive.js';
 import { setYellows } from '../engine/world/signals.js';
 import { measure } from './traffic-measure.mjs';
@@ -65,7 +65,7 @@ export function laps(W) {
   for (const l of tr.lanes.values()) { P.push(l); for (const q of tr.joins(l)) P.push(q); }
   P.forEach((q, n) => { for (let s = 0; s <= q.len; s += 1) { tr.at(q, s, o); const k = Math.floor(o.x / C) * 100003 + Math.floor(o.z / C); if (!G.has(k)) G.set(k, []); G.get(k).push([n, o.x, o.z, o.y, o.a, s]); } });
   const linked = (a, b) => (a.lane !== b.lane ? (a.lane ? b.from === a || b.to === a : a.from === b || a.to === b) : a.lane ? tr.joins(a).some(q => q.to === b) || tr.joins(b).some(q => q.to === a) : a.from === b.from || (a.J && a.J === b.J) || a.to === b.from || b.to === a.from);
-  for (const [k, A] of G) for (const dk of [0, 1, 100002, 100003, 100004]) { const B = G.get(k + dk); if (!B) continue; for (const a of A) for (const b of B) { if (a[0] === b[0] || (!dk && a[0] > b[0])) continue; const d = Math.hypot(a[1] - b[1], a[2] - b[2]); if (d > D || Math.abs(a[3] - b[3]) > 2.5 || linked(P[a[0]], P[b[0]])) continue;
+  for (const [k, A] of G) for (const dk of [0, 1, 100002, 100003, 100004]) { const B = G.get(k + dk); if (!B) continue; for (const a of A) for (const b of B) { if (a[0] === b[0] || (!dk && a[0] > b[0])) continue; const d = Math.hypot(a[1] - b[1], a[2] - b[2]); if (d > D || d * d > nearOf(a[4], b[4]) || Math.abs(a[3] - b[3]) > 2.5 || linked(P[a[0]], P[b[0]])) continue;
     const [p, q] = a[0] < b[0] ? [a, b] : [b, a], id = p[0] * 1e6 + q[0]; let e = H.get(id); if (!e) H.set(id, e = [p[0], q[0], 1e9, -1e9, 1e9, -1e9, 0, 0]); e[2] = Math.min(e[2], p[5]); e[3] = Math.max(e[3], p[5]); e[4] = Math.min(e[4], q[5]); e[5] = Math.max(e[5], q[5]); e[6]++; if (Math.cos(p[4] - q[4]) > 0.8) e[7]++; } }
   for (const [a, b, a0, a1, b0, b1, n, one] of H.values()) { const A = P[a], B = P[b], f = A.lane ? A : A.from; (out[f.key] || (out[f.key] = [])).push([f.id, A.lane ? 0 : A.to.id, Math.round(a0 * 10) - 5, Math.round(a1 * 10) + 5, B.lane ? B.id : B.from.id, B.lane ? 0 : B.to.id, Math.round(b0 * 10) - 5, Math.round(b1 * 10) + 5, one > n / 2 ? 1 : 0]); }
   return out;
