@@ -9,15 +9,16 @@ export default {
   kind: 'Nhà',
   where: 'Khu tập thể Vạn Bảo, Hà Nội',
   /* the years it can be seen in, and the one it opens on */
-  years: { from: 2005, to: 2012, start: 2007 },
+  years: { from: 2005, to: 2013, start: 2013 },
   /* the hours of the day it can be seen at; `from` is the hour of the clock each begins at (for ?at=…) */
   hours: [
-    { id: 'chieu', from: 6, label: 'Chiều 18:05', name: 'Chiều, 18:05', say: 'nắng xiên qua cửa ban công' },
-    { id: 'toi', from: 19, label: 'Tối 21:00', name: 'Tối, 21:00', say: 'đèn bật, màn hình sáng' },
+    { id: 'chieu', from: 15, label: 'Chiều 18:05', name: 'Chiều, 18:05', say: 'nắng xiên qua cửa ban công', clock: [18, 5] },
+    { id: 'toi', from: 19, label: 'Tối 21:00', name: 'Tối, 21:00', say: 'đèn bật, màn hình sáng', clock: [21, 0] },
+    { id: 'sang', from: 5, label: 'Sáng 7:45', name: 'Sáng, 7:45', say: 'nắng sớm vào phía phố', clock: [7, 45] },
   ],
-  intro: 'Dựng lại từ hai video quay nhà tháng 6/2013 và ảnh chụp ở nhà 2009–2013 trong kho Sonic Hub. Máy tính và điện thoại đổi theo năm, đúng ngày tháng ghi ở mục Máy tính.',
+  intro: 'Dựng lại từ hai video quay nhà tháng 6/2013 và ảnh chụp ở nhà từ 2008. Kéo thanh năm để xem đồ đạc từng thời; máy tính và điện thoại đổi đúng ngày tháng ghi ở mục Máy tính. Đi tới cửa là ra hành lang.',
   /* for the list of places */
-  blurb: 'Căn hộ tập thể tầng 5, cuối hành lang: phòng khách có bể cá và tượng Di Lặc, góc máy tính, phòng có đàn piano, bếp, lô gia. Máy tính, điện thoại, tivi đổi theo năm.',
+  blurb: 'Căn hộ tập thể tầng 5, cuối hành lang: phòng khách có bể cá và tượng Di Lặc, góc máy tính, phòng có đàn piano, bếp, lô gia. Đồ đạc, tivi, máy tính đổi theo năm; cửa nhà mở ra hành lang khu tập thể.',
   aria: 'Căn 507 dựng 3D.',
   /* its rooms as rectangles on the ground (real metres; x east, z south), drawn as the plan on its card */
   plan: [ROOMS.living, ROOMS.lobby, ROOMS.niche, ROOMS.parents, ROOMS.kitchen, ROOMS.big, ROOMS.alcove, ROOMS.bath, ROOMS.loggia, ROOMS.westBalcony, ROOMS.cage],

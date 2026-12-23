@@ -1,0 +1,18 @@
+/* The sky over 32 Vạn Bảo at the three hours shown, for the estate's world and for flat 507's own page: one north, one
+   sun. 9 June 2013 (the day of the two films): 7:45 the sun at 75.5°, 32° up; 18:08 at 292.5°, 5.6° up, over the roof of the
+   panel block; 21:00 long set. The building's own north is 28° east of the compass's: the four panes of evening sun on the
+   living room's east wall say so (film 3109 at 2:04), and the block's outline on the map (27.3°). */
+export const NORTH = 28, SUN_AT = { sang: [75.5, 32], chieu: [292.5, 5.6], toi: [228, 50] };
+/** the way light travels, in the flat's axes */
+export const sunDir = id => { const [az, alt] = SUN_AT[id], a = (az - NORTH) * Math.PI / 180, e = alt * Math.PI / 180; return [-Math.sin(a) * Math.cos(e), -Math.sin(e), Math.cos(a) * Math.cos(e)]; };
+/** the light of these pages is written down in a scale of its own (engine/glow.js); a sky's `gain` puts its colours in it —
+    a little under what the light was followed with, as an eye would have it: a camera sees that sky burnt out */
+export const SKY = {
+  sang: { sky: { top: '#5b90d2', mid: '#a5c4e4', horizon: '#e9ebe6', ground: '#8f8a7c', sun: '#fff6e0', glow: '#ffeccc', stars: 0, clouds: [0.46, '#fbfaf6', '#aab2bb'], gain: 10 }, sun: ['#fff1dc', 0], fog: ['#cdd9e4', 60, 3200], lit: false },
+  chieu: { sky: { top: '#5c8fd0', mid: '#a4c2e4', horizon: '#ede9df', ground: '#8f8a82', sun: '#fff6dc', glow: '#d8b07a', stars: 0, clouds: [0.40, '#fffaf0', '#b9bcc6'], gain: 11 }, sun: ['#ffd9a8', 0], fog: ['#d3d6da', 60, 3000], lit: false },
+  toi: { sky: { top: '#0b1124', mid: '#1a2036', horizon: '#54424a', ground: '#0c0b10', sun: '#000000', glow: '#000000', stars: 0, clouds: [0.28, '#3a3444', '#14141e'], gain: 4.5 }, sun: ['#8fa6ff', 0], fog: ['#33303c', 80, 2600], lit: true },
+};
+/** An eye opened wide for the shade under the trees does not see the sky burnt out as a camera does: past the opening that
+    suits the gallery at that hour, what the sky gives is drawn back. e: the exposure; gives how much of it to let through (engine/light.js: openSky) */
+const SUITS = { sang: 0.22, chieu: 0.14, toi: 0.9 };
+export const skyFor = (id, e) => Math.min(1, Math.pow((SUITS[id] || 1) / Math.max(e, 1e-3), 0.72));
