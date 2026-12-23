@@ -141,6 +141,7 @@ import paint as PT
 from shapely.geometry import Polygon as SPolygon, Point as SPoint, LineString as SLine, box as sbox   # (pip install shapely: where a pier may stand)
 from shapely.strtree import STRtree
 from shapely.ops import unary_union as shapely_union
+from shapely.ops import nearest_points as shapely_near
 
 # ── reading ────────────────────────────────────────────────────────────────────────────────────────────────────────
 ROAD_CLASS = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'road_class.json')))['rows']   # (B0c) roads the map calls a freeway's ramp (or a freeway) that are streets: by way id, each with its source
@@ -2364,6 +2365,8 @@ def crossed(W, n, name):
     return bool(W.names_at.get(n, set()) - {bare(name)})
 
 KERB_ROOM = 1.5                                                                  # m from the car's middle to a kerb: its wheels' 0.8, some 0.2 that the axle runs inside the line in a bend, half a metre (GUESSED)
+MEDIAN_ROOM = 1.0                                                                # m from the car's middle to a raised median on its left: its wheels' 0.8 and 0.2 that the axle runs inside the line (GUESSED)
+MEDIAN_KEPT = []                                                                 # (B2: where a route's line was moved off a median: (x, z, how much, m))
 KERB_KEPT = []                                                                    # (B1: where a route's line was moved off a kerb: (x, z, how much, m))
 SPLIT_SEEN = []                                                                   # (B1: the splits the routes' lines were straightened at: (x, z, how far the slant was taken out, m) — for the count)
 def split_runs(W, segs, at_end):
@@ -2699,6 +2702,29 @@ def route(W, roads, service, S, spec):
                 e_ = [max(lack[max(0, i - 9):i + 10]) for i in range(len(lack))]
                 for _ in range(24): e_ = [e_[0]] + [(e_[i - 1] + 2 * e_[i] + e_[i + 1]) / 4 for i in range(1, len(e_) - 1)] + [e_[-1]]
                 N_ = normals(line_k); line_k = [(x - n[0] * v, z - n[1] * v) for (x, z), n, v in zip(line_k, N_, e_)]
+        # (B2) and the same on its left: the drift into a turn bay begins, eased, some metres before the median gives way to the bay
+        # (Artesia Boulevard before Kingsdale Avenue: a wheel on the median's nose). Nearer a raised median than MEDIAN_ROOM the
+        # line is moved back to the right by what is missing, a metre at most, eased as above.
+        if not fwy[k] and any(s_['kind'] == 'r' for s_ in segs):
+            if 'raised_tree' not in S:
+                rs_ = [q_ for kd_, ring_, _r in S['walks'] if kd_ in (ST.MEDIAN, ST.MEDIAN_GREEN, ST.MEDIAN_MULCH) and len(ring_) > 2 for q_ in [SPolygon(ring_).buffer(0)] if not q_.is_empty]
+                S['raised_tree'] = (STRtree(rs_), rs_)
+            tree_, rs_ = S['raised_tree']; lack = [0.0] * len(line_k); D_ = normals(line_k)
+            for i, (x, z) in enumerate(line_k):
+                if i < 8 or i > len(line_k) - 9 or i in apart: continue                            # (the ends are the crossings')
+                pt_ = SPoint(x, z)
+                for h_ in tree_.query(pt_.buffer(MEDIAN_ROOM)):
+                    q_ = rs_[int(h_)]; d_ = q_.distance(pt_)
+                    if d_ >= MEDIAN_ROOM: continue
+                    if d_ > 0.0:
+                        n_ = shapely_near(q_, pt_)[0]
+                        if (n_.x - x) * D_[i][0] + (n_.y - z) * D_[i][1] > 0.0: continue            # (on its right: not this rule's)
+                    lack[i] = max(lack[i], min(1.0, MEDIAN_ROOM - d_))
+            if max(lack) > 0.02:
+                MEDIAN_KEPT.append((round(line_k[lack.index(max(lack))][0]), round(line_k[lack.index(max(lack))][1]), round(max(lack), 2)))
+                e_ = [max(lack[max(0, i - 9):i + 10]) for i in range(len(lack))]
+                for _ in range(24): e_ = [e_[0]] + [(e_[i - 1] + 2 * e_[i] + e_[i + 1]) / 4 for i in range(1, len(e_) - 1)] + [e_[-1]]
+                line_k = [(x + n[0] * v, z + n[1] * v) for (x, z), n, v in zip(line_k, D_, e_)]
         _stage('centre', k, pts); _stage('lane', k, line_k)
         if STAGES[0] is not None: STAGES[0].append(('offs', k, list(offs)))
         if vleg >= 15.0 and len(line_k) > 40:                                      # at 35 mph and more the map's small kinks are eased further (some 8 m either way: a 3° kink at 40 mph pushed the car sideways at 5 m/s³); the ends stay put
@@ -4785,7 +4811,13 @@ def main():
     found, unplaced = {}, []
     for p in ATLAS['places']:
         if p['region'] != REGION or p.get('level', 0) < 1 or p.get('spots') or not p.get('at'): continue
-        sp, why = kerb_spot(p, roads, S, tiles)
+        # (B2: `street` may be a list, in order: the first of them that has a kerb for him within reach)
+        tried = []
+        for nm_ in (p['street'] if isinstance(p.get('street'), list) else [p.get('street')]):
+            sp, why = kerb_spot(dict(p, street=nm_), roads, S, tiles)
+            if sp: break
+            tried.append(why)
+        why = ' · '.join(tried)
         if sp: found[p['id']] = [sp]; print(' place %s: its kerb spot on %s, car %s, he %s' % (p['id'], sp['street'], sp['car'], sp['foot']), flush=True)
         else: unplaced.append(dict(id=p['id'], why=why)); print(' place %s: NO kerb spot:' % p['id'], why, flush=True)
     specs = make_routes(region_places(found)) if found else ROUTES
@@ -4965,7 +4997,7 @@ def main():
                        places={pid: dict(spots=[{k: v for k, v in sp.items() if k != 'kerb'} for sp in sps]) for pid, sps in found.items()}, unplaced=unplaced), f, ensure_ascii=False, indent=1)
     with open(os.path.join(out, 'index.json'), 'w') as f:
         json.dump(dict(v=1, tile=T, origin=[LAT0, LON0], bounds=bounds, tiles=index, held=HELD_ROUTES, route_audit=ROUTE_AUDIT, feel={k: {q: v['m'][q] for q in FEEL_KEYS} for k, v in sorted(FELT.items())}, signals=S['audit']['signals'], counts={k: round(v) for k, v in counts.items()}, long_spans=LONG_SPANS, steps=STEPS, decks={k: dict(n=len(DK._places(v)), at=[list(q[0]) + [q[1]] for q in DK._places(v)]) for k, v in DECK_AUDIT.items()}, abutments_out=ABUT_OUT, over_walk=OVER_WALK, fill_open=FILL_OPEN, fill_through=FILL_THROUGH, rail_starts=RAIL_STARTS, edge_audit=EDGE_AUDIT, edge_open=EDGE_OPEN, ends_open=ENDS_OPEN, cuts=CUT_AUDIT, street_audit=STREET_AUDIT, frontage=FRONT_AUDIT, standing=STANDING, yellow=YELLOW, streets={k: round(v) for k, v in sorted(S['audit'].items())}, terminals=TERMINALS, xsec_probe=xsec_probe(tiles), xsec=XSEC_AUDIT, xsec_steps=XSEC_STEPS, terminal_paving=TERM_AUDIT, terminals_whole=TERM_WHOLE, terminal_paving_at=TERM_PLACES, paint=PAINT_AUDIT, road_class=CLASS_AUDIT,
-                       route_lines=dict(splits=sorted({(x, z) for x, z, _ in SPLIT_SEEN}), off_the_kerb=sorted({(x, z): m for x, z, m in sorted(KERB_KEPT)}.items()))), f, separators=(',', ':'))   # (route_lines, B1: where the routes' lines were taken straight through a split, and moved back off a kerb)
+                       route_lines=dict(splits=sorted({(x, z) for x, z, _ in SPLIT_SEEN}), off_the_kerb=sorted({(x, z): m for x, z, m in sorted(KERB_KEPT)}.items()), off_the_median=sorted({(x, z): m for x, z, m in sorted(MEDIAN_KEPT)}.items()))), f, separators=(',', ':'))   # (route_lines, B1: where the routes' lines were taken straight through a split, and moved back off a kerb)
     print(len(index), 'tiles,', total // 1024, 'kB;', dict(counts))
     census(W, out)
     print(' the hotel place\'s own streets: %d squares, %d kB; its cars\' lanes:' % (len(place), len(body) // 1024), ['%d m at %.1f m/s, stops %s' % (len(l['p']) - 2, l['v'], l['stops']) for l in lanes])
