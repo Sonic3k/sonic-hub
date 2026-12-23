@@ -125,7 +125,7 @@ export function makeTraffic(o = {}) {
     const u = R(), kind = kindOf(u * 100), S = CAR_SHAPES[kind], c = { id: ++serial, way: [l], k: 0, s, v, acc: 0, kind, colour: Math.floor(R() * 10), half: S[0] / 2, wide: S[1], style: 0.9 + R() * 0.2, x: 0, z: 0, y: 0, a: 0, pitch: 0, lat: 0, brake: false, turn: 0, go: null, yes: null, since: 0, stood: 0, halted: false, born: time, lets: new Set() };
     if (!onward(c, 30 + v * v / 4)) return null;
     let d = -s; for (const q of c.way) { if (q.lane && q.kind && d + q.len < v * v / 3 + 12) { if (q.J && q.hold === undefined) meets(q.J); const most = Math.sqrt(3.2 * Math.max(0, d + q.len - c.half - 3 - (q.hold || 0))); if (v > most) c.v = v = most; } for (const h of q.cars) if (d + h.s > 0 && d + h.s < 9 + 1.8 * v + Math.max(0, v * v - h.v * h.v) / 3.6) return null; d += q.len; }   // (one that stands or crawls ahead: none comes that could not stop for it)
-    if (!clear(c, s, v)) return null; pose(c); cars.push(c); claim(c); return c;
+    pose(c); if (!clear(c, s, v, true)) return null; cars.push(c); claim(c); return c;
   }
   /** is car h, on the way j, still in the way of who takes the way q off the same lane? */
   function beside(h, j, q) { if (h.s - h.half < 3.5) return true; if (!q || q.lane || h.s - h.half > q.len) return false; at(j, h.s - h.half, p0); at(q, h.s - h.half, p1); return (p0.x - p1.x) ** 2 + (p0.z - p1.z) ** 2 < 5; }
@@ -158,7 +158,7 @@ export function makeTraffic(o = {}) {
     const mine = rank(q), v = Math.max(c.v, 3.5);
     for (const m of q.meet) {
       const O = m.way; if (zip && zips(O.from, O)) continue; const other = rank(O), t0 = takes(to + m.a0, c.v, q.v), t1 = takes(to + m.a1 + 2 * c.half + 1, c.v, q.v);
-      for (const h of O.held) { if (h === c || (m.merge && mine > other) || (h.stood > 12 && c.stood > 6)) continue;   /* (one that stands there and cannot get away does not keep others from going: what is bodily in the way stops them, bodily()) */ const s = h.way[h.k] === O ? h.s : h.way[h.k] === O.from ? h.s - O.from.len : O.len + h.s; if (waited(c) > 38 && s + h.half < m.b0 && takes(m.b0 - s - h.half, h.v, O.v) > t1 + 1.2) continue; if (s - h.half < m.b1 + 1 && !(m.merge && s > m.b0 && h.v > 2 && s - h.half > 4)) { c.no = 'on it ' + h.id; return false; } }   // (someone is on it, or bound to be)
+      for (const h of O.held) { if (h === c || (m.merge && mine > other) || (h.stood > 12 && c.stood > 6) || (h.stood > 2 && h.body && h.body.h === c)) continue;   /* (one that stands there and cannot get away does not keep others from going: what is bodily in the way stops them, bodily(); nor does one that stands there because of HIM, whose nose is out over a line too near the crossing: he goes, and then it) */ const s = h.way[h.k] === O ? h.s : h.way[h.k] === O.from ? h.s - O.from.len : O.len + h.s; if (waited(c) > 38 && s + h.half < m.b0 && takes(m.b0 - s - h.half, h.v, O.v) > t1 + 1.2) continue; if (s - h.half < m.b1 + 1 && !(m.merge && s > m.b0 && h.v > 2 && s - h.half > 4)) { c.no = 'on it ' + h.id; return false; } }   // (someone is on it, or bound to be)
       if (O.from.kind === 1 && signalState(O.from.sig, O.from.group, time) === 0) continue;
       if (!his) for (const { c: h, to: d } of O.near) {
         if (h === c) continue; if (m.beside) { if (waited(h) > 38 && d < 3 && waited(c) <= 38) { c.no = 'its turn ' + h.id; return false; } if (waited(c) > 38 && waited(h) <= 38) continue; }   // (two lanes side by side whose ways cross: the one that has waited a round goes before those just come)
@@ -208,10 +208,10 @@ export function makeTraffic(o = {}) {
   function claim(c) { if (c.claims) for (const [w, e] of c.claims) { const i = w.claims.indexOf(e); if (i >= 0) w.claims.splice(i, 1); } c.claims = []; c.run = c.v * c.v / (2 * STOP); reaches(c, c.s, c.v, (w, pos, front) => { const e = { c, pos, front }; (w.claims || (w.claims = [])).push(e); c.claims.push([w, e]); }); }
   function unclaim(c) { if (c.claims) for (const [w, e] of c.claims) { const i = w.claims.indexOf(e); if (i >= 0) w.claims.splice(i, 1); } c.claims = null; }
   /** may c be at s going at v? */
-  function clear(c, s, v) {
+  function clear(c, s, v, born) {                                                    // (born: it is not there yet — nor may who comes behind it be too near and too fast to stop for it)
     const run = v * v / (2 * STOP); c.by = null;
     return reaches(c, s, v, (w, pos, front) => {
-      for (const e of w.claims || []) { const h = e.c; if (h === c || e.pos <= pos || h.way[h.k] !== w && !(e.pos > w.len)) continue; if (front > e.pos + h.run - h.half) { c.by = h; return false; } }          // (one before it on its own way)
+      for (const e of w.claims || []) { const h = e.c; if (h === c) continue; if (born && e.pos <= pos && e.front > pos + run - c.half - ROOM) { c.by = h; return false; } if (e.pos <= pos || h.way[h.k] !== w && !(e.pos > w.len)) continue; if (front > e.pos + h.run - h.half) { c.by = h; return false; } }          // (one before it on its own way)
       const tail = pos - c.half - ROOM;
       for (const m of laps(w)) {
         if (front < m.a0 || tail > m.a1 || !m.way.claims) continue;
@@ -326,7 +326,7 @@ export function makeTraffic(o = {}) {
       if (c.gate) {
         const { w, nx, to } = c.gate; if (to < 3 && !c.came) c.came = time; if (w.kind >= 2 && to < 1.6 && c.v < 0.35) { if (!c.since) c.since = time; if (time - c.since > 1.1) c.halted = true; }
         if (waited(c) > 20 && c.k === c.gate.k && to > -0.5 && c.v < 0.3 && /^f/.test(c.no || '')) { const o = joins(w).find(j => j !== nx && j.to.next.length && (w.kind !== 1 || Math.abs(j.turn - nx.turn) < 2) && !(j.to.cars[0] && j.to.cars[0].s - j.to.cars[0].half < 2 * c.half + 4) && !j.held.size); if (o) { c.way.length = c.k + 1; c.way.push(o); onward(c, c.look); c.no = ''; continue; } }   // (the road it means to go into is full, another it may take is not: it takes that)
-        const ok = to < Math.max(45, c.v * 5) ? mayGo(c, w, nx, Math.max(0, to)) : w.kind === 0;
+        const ok = to < Math.max(45, c.v * 5) ? mayGo(c, w, nx, Math.max(0, to)) : w.kind === 0; if (ok) c.no = '';
         if (ok && to - LINE < c.v * c.v / (2 * 2.6) + c.v * 0.2 + 0.6) { c.go = nx; hold(nx, c); }
         if (!ok) { const g = to - LINE + GAP; { const e = g < GAP && c.v < 0.3 ? -1 : PULL * (1 - (c.v / Math.max(0.5, w.v)) ** 4) + idm(c.v, Math.max(0.1, g), 0); if (e < a) { a = e; c.why = 'line'; } } }
       }
