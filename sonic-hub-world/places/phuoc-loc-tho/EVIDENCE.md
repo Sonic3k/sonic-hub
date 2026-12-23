@@ -16,7 +16,7 @@ repo. People in them are not built or described; no shop is named.
 | what | from |
 |---|---|
 | the front's outline, the gate's roof, the two lions, the houses round about, the street | OpenStreetMap (© OpenStreetMap contributors, ODbL), read 24/12/2026 |
-| the rows of stalls, the planted strips, the bricks before the front, the hedge, the crossing, the strip in the middle of the street | read off an undated aerial picture of the U.S. government (USGS National Map, NAIP Plus: public domain). No pixel of it is in the repo |
+| the rows of stalls, the planted strips, the bricks before the front, the hedge, the crossing, the strip in the middle of the street | read off an aerial picture: the service USGSNAIPPlus of The National Map (U.S. Geological Survey, with the U.S. Department of Agriculture), asked 24/12/2026. The day it was taken is not known. Its data are in the public domain; the credit asked for: "Map services and data available from U.S. Geological Survey, National Geospatial Program." It was measured from and never copied: nothing of it is in the repo, in a texture or on the page |
 | flat ground | the height model of the U.S. Geological Survey: within a metre from end to end; laid flat |
 | the heights of the front: eaves 9.4 m, wings' peaks 11.7, band 6.5 to 8.1, gate 11.2 to 13.5 | read off IMG_0821 once its place was solved |
 | the tall board: 5.4 to 9.25 m, on the hedge | IMG_0820, with its shadow in the aerial picture |
