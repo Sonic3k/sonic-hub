@@ -40,9 +40,10 @@ keep 302-476
 546.4-549  4/16   #d8b8a2 g_house       u_bare        t_parapet
 549-558    1/9.6  #d3a955 g_shop        u_wood        t_hip   r=old
 558-560    2/10   #b9d3c6 g_shop        u_win         t_parapet
-560-568    5/21   #c9dcd2 g_glass       u_balus       t_balus b=glass
-568-575    5/22   #d0a182 g_shop        u_balus       t_rail
-575-581.4  6/25   #7fa9c0 g_glass       u_glass       t_parapet b=glass
+560-568    5/21   #c9dcd2 g_glass       u_balus       t_balus @9.6-15.5 b=glass
+# (round the corner, on Phó Đức Chính, seen from here)
+568.8-575.8 5/22  #d0a182 g_shop        u_balus       t_rail    @11.8-21 turn=40
+574.2-580.6 6/25  #7fa9c0 g_glass       u_glass       t_parapet @16.3-26 turn=40 b=glass
 590-599.6  1/9.4  #d7bf86 u_small       u_small       t_parapet
 600-604.6  2/11.2 #9f9f98 g_glass       u_glass,u_cage2 t_parapet b=cafe
 604.6-610  2/8.8  #9ab0ba g_shop        u_glass       t_hip   r=tin
@@ -54,22 +55,25 @@ keep 302-476
 637.6-650  1/8.6  #5f86bf g_glass       u_board       t_parapet b=glass
 650-658    0/4.4  #d9b45a g_gate+g_house -            t_hip   r=clay
 658-677    2/10   #d5a64e g_pho+g_shop+g_shop+g_pho u_board+u_win,u_win t_hip r=clay b=pho
-677-687    0/4    #c8876f g_pho         -             t_hip   r=tin b=pho
+680.9-690.9 0/4   #c8876f g_pho         -             t_hip     @17.5-25.5 turn=65 r=tin b=pho
 side east 8.8
 # the school's wall: seen from afar only, near by the school draws it itself
 clear 4-20 @22
 wall 20-76 w_iron #d9b45c @9.4
 # the school's neighbour, seen over its wall
 134-149    3/14   #dfb55c i_win         i_win         t_hip   @10-60 r=clay around
-# the corner of Quán Thánh: an old school round a yard until 2012, a site in 2013, the new school since
-wall 150-200 w_wall #d9a94e @9 -2012
-152-162    2/11.4 #d9a94e i_win         i_win         t_hip   @12-56 -2012 r=clay around
-162-198    2/11.4 #d9a94e i_gal         i_gal         t_hip   @12-22 -2012 r=clay around
-188-198    2/11.4 #d9a94e i_win         i_win         t_hip   @22-56 -2012 r=clay around
-wall 150-200 w_sheet #5f8f86 @9 h=2.6 2013-2013
-153-198    2/11   #b0ab9f b_foot        b_frame,b_net b_top   @12-54 2013-2013 r=bare around
-wall 150-201 w_wall #d39a3e @9 h=2.6 2014-
-153-200    4/18.6 #e0a446 i_win         u_alu         t_flat  @11.5-56 2014- around
+# the corner of Quán Thánh: an old school on two sides of a yard until 2012 (its walls on Quán Thánh are in that street's file), cleared on 3/11/2013, the new school in use in 9/2014. The house behind the yard stands since 2004
+wall 150-190 w_wall #d9a94e @9 -2012
+152-182    2/11.4 #d9a94e i_gal         i_gal         t_hip   @10.5-18.5 -2012 r=clay around
+182-190.5  2/11.4 #d9a94e i_win         i_win         t_hip   @10.5-48 -2012 r=clay around
+150-160    1/6    #d8bd84 i_win         i_win         t_hip   @24-50 -2003 r=old around
+wall 150-190 w_sheet #5f8f86 @9 h=2.6 2013-2013
+wall 150-190 w_wall #d39a3e @9 h=2.6 2014-
+150-170    2/12   #e3b24e i_win         u_alu         t_hip   @11.5-20 2014- r=clay around
+170-190    4/18.6 #e3b24e i_win         u_alu         t_hip   @11.5-50 2014- r=clay around
+150-160    2/11.5 #d8b066 i_win         i_win         t_hip   @22-45 2004- r=clay around
+150-171    2/11.5 #d8b066 i_win         i_win         t_hip   @46-60 2004-2013 r=clay around
+150-168    2/11.5 #d8b066 i_win         i_win         t_hip   @51.5-62 2014- r=clay around
 keep 246-281
 282-283.3  3/13   #c9b8a4 g_shop        u_balus       t_tin
 283.3-285.5 3/13.4 #a98a68 g_shop       u_balus       t_tin
@@ -95,7 +99,8 @@ wall 436-548 w_sheet #5f86a8 @10 h=2.6 2004-2012
 424-474    28/129 #a9bfc9 o_lobby       u_glass       t_parapet @68-98 2012- around
 wall 444-476 w_hedge #cfcabb @10.5 h=.9 2013-
 wall 482-548 w_hedge #cfcabb @10.5 h=.9 2013-
-wall 550-561 w_old #d3b26a @9
+# (along the lane there, Nguyễn Khắc Nhu)
+wall 538-577 w_old #d3b26a @43 turn=-53
 # the pale blue school
 562-570    2/13.6 #bcd4e2 i_win         i_win         t_parapet @9.4-42 around
 570-598    2/13.6 #c6dbe6 i_gal         i_gal         t_parapet @33-42 around

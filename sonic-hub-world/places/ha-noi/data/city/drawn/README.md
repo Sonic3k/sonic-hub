@@ -19,7 +19,7 @@ None of these pictures is kept in the repository.
 
 | what | how sure |
 |---|---|
-| where a house begins and ends along the street | ± 0.5 m |
+| where a house begins and ends along the street | ± 0.5 m from its neighbours; on the map ± 3 m, up to 7 m where only the pictures of 2014 show it (their places are noted less well) |
 | how far it stands back from the street's middle | ± 3 m: the city's building line, but for the school's walls and what is next to them on Phan Đình Phùng, which were measured (± 0.7 m) |
 | floors, colours, shop or gate or door, balconies, shutters, roofs, of 2014 and 2017 | seen; the nearest part of the kit stands for each |
 | heights | ± 1 m to five floors, ± 3 m above |
@@ -42,7 +42,10 @@ wall 213-232 w_screen #ddc27c @13                  gate 232-236 w_gate #ddc27c @
 
 A house: from-to, floors above the ground one / metres to the eaves, colour, ground floor (a part of the kit for each bay, along the street), upper floors (from the
 second up, the last for all above it; `+` between bays), top; then, where needed, `@from-to` its depth, `2004-` `-2010` `2011-2012` its years, `r=` its roof, `around`: it stands free and
-has a face on every side (and a real roof with four slopes), `b=` what its boards sell. `clear`: what the city guessed there goes and nothing comes (`temples`: but those; `walk`: the walk goes as far as that). The walk goes to the front of whatever stands there. `tree 535 cau-vua 12 @20`.
+has a face on every side (and a real roof with four slopes), `b=` what its boards sell. `clear`: what the city guessed there goes and nothing comes (`@100`: as far as that from the street's middle; `temples`: but those; `walk`: the walk goes as far as that). `dry 296-402 @48-72`: the map's
+water there is of later years, a lawn lies in its place. `turn=40`: it stands round the corner, on another street, its front turned by so many degrees away from this one. The walk goes to the front of whatever stands there. `tree 535 cau-vua 12 @20`.
 The parts and their names: `make/mods.py`.
 
-`python3 make/drawn.py` after any change here, and whenever the squares are packed anew. It says which houses stand in each other.
+A front is read from its own street, by the metre. At a corner that is not enough: `drawn.py` ends a house or a wall where another street's roadway or building line begins, and says by how much.
+
+`python3 make/drawn.py` after any change here, and whenever the squares are packed anew. It says which houses stand in each other or on a roadway.

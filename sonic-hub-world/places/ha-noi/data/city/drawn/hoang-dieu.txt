@@ -22,24 +22,51 @@ wall 167-235 w_iron #cf8f82 @15.5
 167-206    3/13   #d29084 i_win         i_win         t_flat  @22-36 around
 206-224    3/13   #d29084 i_win         i_win         t_flat  @32-46 around
 224-242    3/13   #d29084 i_win         i_win         t_flat  @48-62 around
-# number 18: rows of low houses with brown tiles across the plot on 30/3/2000 and 5/11/2002, the dig open under the sky on 24/5/2004, one long pale roof over it on 22/6/2009 and ever since (when it was put up between the two: a guess)
-293-433    0/3.2  #dfe2e0 h_win         -             t_hip   @22-55 2006- r=pale around
+# number 18, behind its wall, from the air: rows of low houses under brown and red tiles on 30/3/2000 and 5/11/2002; all of it cleared and dug on 24/5/2004, a red roof and some tents beside the dig; two long pale roofs over it on 22/6/2009 and ever since
+# (put up between the two days: a guess), sheds beside them, fewer from 2013 on. From the street one sees the roofs only: heights are guessed
+clear 290-512 @100
+dry 296-402 @48-72
 wall 290-432 w_wall #dcc07a @15.5 h=2.3
 gate 432-437 w_gate #d8c084 @15.5
 wall 437-485 w_wall #dcc07a @15.5 h=2.3
 gate 485-490 w_gate #d8c084 @15.5
 wall 490-510 w_wall #dcc07a @15.5 h=2.3
-296-305    0/4.6  #cdb98c i_win         -             t_hip   @22-56 -2002 r=old around
-311-320    0/4.6  #c9b384 i_win         -             t_hip   @22-56 -2002 r=old around
-326-335    0/4.6  #cdb98c i_win         -             t_hip   @22-56 -2002 r=old around
-341-350    0/4.6  #c9b384 i_win         -             t_hip   @22-56 -2002 r=old around
-356-365    0/4.6  #cdb98c i_win         -             t_hip   @22-56 -2002 r=old around
-371-380    0/4.6  #c9b384 i_win         -             t_hip   @22-56 -2002 r=old around
-386-395    0/4.6  #cdb98c i_win         -             t_hip   @22-56 -2002 r=old around
-401-410    0/4.6  #c9b384 i_win         -             t_hip   @22-56 -2002 r=old around
-416-425    0/4.6  #cdb98c i_win         -             t_hip   @22-56 -2002 r=old around
-431-440    0/4.6  #c9b384 i_win         -             t_hip   @22-56 -2002 r=old around
-456-466    1/7    #c9b384 i_win         i_win         t_hip   @20-34 r=clay
+287.5-295  0/4.6  #cdb98c i_win         -             t_hip   @19-58 -2002 r=old around
+301-307    0/4.6  #c9b384 i_win         -             t_hip   @19-56 -2002 r=clay around
+315-323    0/4.6  #cdb98c i_win         -             t_hip   @19-58 -2002 r=old around
+334-342    0/4.6  #c9b384 i_win         -             t_hip   @19-58 -2002 r=old around
+346-352    0/4.6  #cdb98c i_win         -             t_hip   @20-56 -2002 r=clay around
+357-364    0/4.6  #c9b384 i_win         -             t_hip   @19-58 -2002 r=old around
+378-386    0/4.6  #cdb98c i_win         -             t_hip   @19-58 -2002 r=old around
+391-397    0/4.6  #c9b384 i_win         -             t_hip   @20-56 -2002 r=clay around
+400-408    0/4.6  #cdb98c i_win         -             t_hip   @20-58 -2002 r=old around
+411-419    0/4.6  #c9b384 i_win         -             t_hip   @40-60 -2002 r=old around
+413-427    0/4.6  #cdb98c i_win         -             t_hip   @21-38 -2002 r=clay around
+453-463    0/4.6  #c9b384 i_win         -             t_hip   @41-58 -2002 r=old around
+427-470    0/4.6  #cdb98c i_win         -             t_hip   @60-65 -2002 r=old around
+333-340    0/4.6  #c9b384 i_win         -             t_hip   @67-108 -2002 r=clay around
+343-350    0/4.6  #cdb98c i_win         -             t_hip   @78-108 -2002 r=clay around
+359-366    0/4.6  #c9b384 i_win         -             t_hip   @67-108 -2002 r=clay around
+378-384    0/4.6  #cdb98c i_win         -             t_hip   @67-108 -2002 r=clay around
+388-394    0/4.6  #c9b384 i_win         -             t_hip   @74-106 -2002 r=old around
+400-407    0/4.6  #cdb98c i_win         -             t_hip   @67-105 -2002 r=clay around
+411-417    0/4.6  #c9b384 i_win         -             t_hip   @67-98 -2002 r=old around
+424-432    0/4.6  #cdb98c i_win         -             t_hip   @67-97 -2002 r=clay around
+434-460    0/4.6  #c9b384 i_win         -             t_hip   @87-97 -2002 r=clay around
+436-470    0/4.6  #cdb98c i_win         -             t_hip   @70-78 -2002 r=old around
+462-494    0/4.6  #c9b384 i_win         -             t_hip   @85-96 -2002 r=old around
+300-322    0/4.6  #cdb98c i_win         -             t_hip   @84-96 -2002 r=old around
+373-406    0/4.6  #a9685a h_win         -             t_hip   @79-93 2003-2005 r=clay around
+428-440    0/3.2  #dfe2e0 h_win         -             t_hip   @68-84 2003-2005 r=pale around
+441-456    0/3.4  #dfe2e0 h_win         -             t_hip   @76-97 2003-2005 r=pale around
+457-487    0/3.6  #9fb2c4 h_win         -             t_hip   @83-96 2003-2005 r=sheet around
+293-433    0/3.2  #dfe2e0 h_win         -             t_hip   @19-49 2006- r=pale around
+293-379    0/3.2  #dfe2e0 h_win         -             t_hip   @76-95 2006- r=pale around
+380-433    0/3.2  #dfe2e0 h_win         -             t_hip   @69-95 2006- r=pale around
+333-437    0/3.2  #dfe2e0 h_win         -             t_hip   @96-116 2006- r=pale around
+444-463    0/3.4  #a9b8ac h_win         -             t_hip   @41-57 2006-2015 r=tin around
+466-486    0/3.6  #a9b8ac h_win         -             t_hip   @33-64 2006-2012 r=tin around
+497-513    1/7    #d8c08a i_win         i_win         t_hip   @31-74 2006- r=clay around
 # (536-582: the forecourt of the monument in Bắc Sơn, a building of its own)
 clear 540-582 @70
 wall 600-613 w_wall #d9b763 @15.5

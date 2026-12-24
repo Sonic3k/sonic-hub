@@ -216,6 +216,13 @@ keep 410-480
 530-536    2/12   #d8a940 g_roller      u_bare        t_parapet
 536-538.2  1/10   #d2a23c g_shop        u_win         t_hip   r=clay
 538.2-543.6 3/13.6 #d5e0d2 g_pho        u_arch,u_balus,u_tin t_rail b=pho
+# the school at the corner of Cửa Bắc, its wall on this side (its houses: cua-bac.txt); before it low houses at the east end, seen from the air only
+545-553    1/7.5  #cdb58a g_shop+g_folding u_win      t_hip   -2012 r=clay
+wall 553-602 w_wall #d9a94e @9.3 -2012
+wall 543.6-602 w_sheet #5f8f86 @9.3 h=2.6 2013-2013
+wall 543.6-550 w_wall #d39a3e @9.3 h=2.6 2014-
+gate 550-554.5 w_gate2 #4a5048 @9.3 2014-
+wall 554.5-602 w_wall #d39a3e @9.3 h=2.6 2014-
 622-632    1/10   #d3a03c g_folding+g_shop u_shut     t_hip   r=clay
 632-641    1/10   #d8ab48 g_shop        u_balus       t_hip   r=clay
 641-646    3/14   #c5d6cc g_glass       u_bare,u_win  t_parapet b=glass
