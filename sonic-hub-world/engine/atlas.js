@@ -80,22 +80,25 @@ export const timesOf = p => [...((p && p.times) || [])].sort((a, b) => firstDay(
 export const timeAt = (p, when) => timesOf(p).find(t => holds(t, when)) || null;
 /** a place is "of now" when one of its times holds on the date */
 export const activeAt = (p, when) => !!timeAt(p, when);
-/** what a place was on a date, if it has a time then */
-export const whatAt = (p, when) => { const t = timeAt(p, when); return t ? t.what : ''; };
+/** what a place was on a date: by the time it has then, else by the state it stood in (`stages`) */
+export const whatAt = (p, when) => { const t = timeAt(p, when) || stagesOf(p).find(t => holds(t, when)); return t ? t.what : ''; };
 /** the time of a place nearest to a date (the one that holds; else the fewest days off, the earlier on a tie) */
 export function nearestTime(p, when) {
   let best = null, bd = Infinity; for (const t of timesOf(p)) { const d = distTo(t, when); if (d < bd) { bd = d; best = t; } } return best;
 }
-/** a region that stands whole whatever the date (a city whose streets were all built as of one month): its `stands` { from, to: the years it may be seen in; as: that month; every: something in it was built for each of those years, so each can be gone to, whether he was there then or not }. There the times of a place say when he was
+/** a region that stands whole whatever the date (a city whose streets were all built as of one month): its `stands` { from, to: the years it may be seen in; as: that month }. There the times of a place say when he was
     there, not when the place was, and one may go to it on any date. null: a region of places with their own times */
 export const standsOf = (reg, A = ATLAS) => { const r = typeof reg === 'string' ? region(reg, A) : reg; return (r && r.stands) || null; };
 /** may one go to that place on that date */
 export const openAt = (p, when, A = ATLAS) => !!standsOf(p.region, A) || activeAt(p, when);
-/** the years of a region: every year one of its places has a time in, derived (none listed by hand), within those it may be seen in */
+/** the states a place was built in, where it changes with the date ({ from, to, what }: whole years first in the list, single feasts between them), oldest first */
+export const stagesOf = p => [...((p && p.stages) || [])].sort((a, b) => firstDay(a.from).localeCompare(firstDay(b.from)));
+/** what tells of a place's years: his times there; of one he has no days at (a street drawn as it was from year to year) the states it stood in */
+export const spansOf = p => { const t = timesOf(p); return t.length ? t : stagesOf(p); };
+/** the years of a region: every year one of its places has a time in or was built for (`stages`), derived (none listed by hand), within those it may be seen in */
 export function yearsOf(reg, A = ATLAS) {
   const id = typeof reg === 'string' ? reg : reg && reg.id, st = standsOf(id, A), s = new Set();
-  for (const p of placesOf(id, A)) for (const t of p.times || []) for (const y of yearsOfTime(t)) s.add(y);
-  if (st && st.every) for (let y = +st.from; y <= +st.to; y++) s.add(y);
+  for (const p of placesOf(id, A)) for (const t of [...(p.times || []), ...(p.stages || [])]) for (const y of yearsOfTime(t)) s.add(y);
   return [...s].filter(y => !st || (y >= +st.from && y <= +st.to)).sort((a, b) => a - b);
 }
 /** the years of a region in which a place has a time of its own */
@@ -155,7 +158,7 @@ export function sayTime(t) {
 }
 /** a place's times with those that follow each other day upon day joined into one: a stay told in several stretches is one stay */
 export function staysOf(p) {
-  const out = []; for (const t of timesOf(p)) { const l = out[out.length - 1]; if (l && dayN(t.from) <= dayN(lastDay(l.to)) + 1) l.to = lastDay(t.to) > lastDay(l.to) ? t.to : l.to; else out.push({ from: t.from, to: t.to, ...(t.say ? { say: t.say } : {}) }); if (l && l === out[out.length - 1]) delete l.say; } return out;
+  const out = []; for (const t of spansOf(p)) { const l = out[out.length - 1]; if (l && dayN(t.from) <= dayN(lastDay(l.to)) + 1) l.to = lastDay(t.to) > lastDay(l.to) ? t.to : l.to; else out.push({ from: t.from, to: t.to, ...(t.say ? { say: t.say } : {}) }); if (l && l === out[out.length - 1]) delete l.say; } return out;
 }
 /** all the times of a place in one line, each said once (two visits in one month: "7/2020", not twice; a stay in several stretches once, from its first day to its last) */
 export const sayTimes = p => [...new Set(staysOf(p).map(sayTime))].join(', ');
@@ -179,7 +182,7 @@ export const headingToA = h => (h - 90) * Math.PI / 180;
 export function usualWhen(p) {
   const i = (p.inside || [])[0]; if (i && i.from) return firstDay(i.from);
   const len = t => dayN(lastDay(t.to)) - dayN(t.from);
-  const t = [...(p.times || [])].sort((a, b) => len(b) - len(a))[0]; return t ? firstDay(t.from) : null;
+  const t = [...spansOf(p)].sort((a, b) => len(b) - len(a))[0]; return t ? firstDay(t.from) : null;
 }
 export const usualYear = p => { const w = usualWhen(p); return w ? yearOf(w) : null; };
 /** a moment as Sonic Hub writes it for a place at a date (or, given a year, at the place's first day in it — else

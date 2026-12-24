@@ -22,7 +22,7 @@ ok('one time at one hour is fetched in 7 MB or less', Object.keys(TIMES).every(t
 
 /* ── the atlas: its stretches are the times of the school, its door is there on all of them ── */
 const at = ATLAS.places.find(p => p.id === 'truong-phan-dinh-phung'), door = at && (at.inside || []).find(i => i.scene === PLACE);
-ok('the atlas has the same stretches', !!at && meta.phases.every(p => at.times.some(t => t.from === p.from.slice(0, 7) && t.to === p.to.slice(0, 7))));
+ok('the atlas has the same stretches', !!at && meta.phases.every(p => (at.stages || []).some(t => t.from === p.from.slice(0, 7) && t.to === p.to.slice(0, 7))));
 ok('its door on Cửa Bắc is there from the first of them to the last', !!door && door.from <= meta.phases[0].from.slice(0, 4) && door.to >= meta.phases.at(-1).to.slice(0, 4) && door.gate.length === 6);
 
 /* ── where one may walk: a flood of half metres from the gate, on the plan alone ── */

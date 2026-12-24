@@ -74,9 +74,9 @@ const stand = (page, x, z, a, r = 300) => page.evaluate(async ([x, z, a, r]) => 
   const near = PLACES.find(p => p.id === 'pho-phan-dinh-phung').spots.find(q => q.id === 'cong-cua-bac').foot; await stand(page, ...near);
   const then = await page.evaluate(async () => {
     const W = window.__world, was = W.when(), C = W.site('pho').city, G = W.site('cua-bac'), PLOTS = [[2045.8, -1788], [1919.1, -2277.8], [1874.8, -1376.2], [1585.6, -1818.5]], out = {}; for (let n = 0; n < 900 && G.state !== 'here'; n++) { W.step(0.03); await new Promise(r => setTimeout(r, 10)); }
-    for (const y of [2000, 2004, 2010, 2013, 2017]) { W.setYear(y); W.step(0.05); const h = []; for (const [x, z] of PLOTS) h.push(Math.max(0, ...(await C.ask({ do: 'houses', x, z, r: 0.5 })).filter(q => q.d === 0).map(q => q.h))); out[y] = { h, gate: G.object ? G.object.children.filter(g => g.visible).length : 0, year: C.year }; } W.setWhen(was); return out;
+    for (const y of [2000, 2004, 2010, 2013, 2017, 2018]) { W.setYear(y); W.step(0.05); const h = [], n_ = y < 2001 ? 1 : 2; for (const [x, z] of PLOTS) h.push(Math.max(0, ...(await C.ask({ do: 'houses', x, z, r: 0.5 })).filter(q => q.d === 0).map(q => q.h))); for (let n = 0; n < 900 && G.sets.size !== n_; n++) { W.step(0.03); await new Promise(r => setTimeout(r, 10)); } out[y] = { h, gate: G.sets.size, year: +C.day.slice(0, 4) }; } W.setWhen(was); return out;
   });
-  { const want = { 2000: [5, 0, 4.6, 8], 2004: [5, 0, 0, 8], 2010: [0, 15, 3.2, 8], 2013: [33, 147, 3.2, 0], 2017: [33, 147, 3.2, 44] };
+  { const want = { 2000: [5, 0, 4.6, 8], 2004: [5, 0, 0, 8], 2010: [0, 15, 3.2, 8], 2013: [33, 147, 3.2, 0], 2017: [33, 147, 3.2, 44], 2018: [33, 147, 3.2, 44] };
     ok('four plots of the streets read off photographs hold in each year what stood there: a long low house, a site, an office; a switchyard, a tower; the dig before and under its roof; number 105A', Object.entries(want).every(([y, h]) => then[y].year === +y && h.every((v, i) => Math.abs(v - then[y].h[i]) < 0.06)), JSON.stringify(then));
     ok('the pavilion on the north gate is not there in 2000 and is from 2004 on', then[2000].gate === 1 && then[2004].gate === 2 && then[2017].gate === 2); }
 

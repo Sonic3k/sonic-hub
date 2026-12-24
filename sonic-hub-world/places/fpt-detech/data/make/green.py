@@ -1,0 +1,96 @@
+"""What grows in the school's pots and beds: each leaf a small bent sheet of its own."""
+from parts import *
+def leaves(k, items, mat, nu=6, shape='oval', fold=.18):
+    """items: (base, along, up, length, width, droop) each a leaf: it leaves its base along `along`, its face to `up`, and hangs by droop"""
+    t = np.linspace(0, 1, nu + 1); prof = {'oval': np.sin(np.pi * np.clip(t, .015, .985) ** .8) ** .75, 'strap': np.minimum(1, np.minimum(t * 5 + .25, (1 - t) * 2.2 + .02)), 'drop': np.sin(np.pi * np.clip(t, .02, .98) ** 1.0) ** .6}[shape]; P_, N_, U_, T_ = [], [], [], []; q = 0
+    tri = np.array([t_ for j in range(nu) for i in range(2) for t_ in ([3 * j + i, 3 * j + i + 3, 3 * j + i + 4], [3 * j + i, 3 * j + i + 4, 3 * j + i + 1])])
+    for b, a, u, L, W, dr in items:
+        a = nrm(a); s = nrm(np.cross(a, u)); n = np.cross(s, a); c = np.asarray(b, float) + a * (L * t)[:, None] * np.cos(np.minimum(dr * t, 1.3))[:, None] - n * 0 + np.array([0, -1, 0]) * (L * t * np.sin(np.minimum(dr * t, 1.4)))[:, None]; tg = nrm(np.gradient(c, axis=0)); nn = nrm(np.cross(np.tile(s, (nu + 1, 1)), tg)); w = (W / 2 * prof)[:, None]
+        G = np.stack([c - s * w + nn * w * fold, c, c + s * w + nn * w * fold], 1); Nl = nrm(nn + s * fold * .8), nn, nrm(nn - s * fold * .8); P_.append(G.reshape(-1, 3)); N_.append(np.stack(Nl, 1).reshape(-1, 3)); U_.append(np.stack([np.repeat(t, 3) * .98 + .01, np.tile([.02, .5, .98], nu + 1)], 1)); T_.append(tri + q); q += 3 * (nu + 1)
+    k.add(np.concatenate(P_), np.concatenate(N_), np.concatenate(U_), np.concatenate(T_), mat, lm=0)
+def pot(k, r=.17, h=.30, mat='potw', style='urn', soil=True):
+    """a white pot turned with a foot, its middle on x, z 0; gives back where the soil lies"""
+    pr = dict(urn=[(r * .62, 0), (r * .66, h * .05), (r * .42, h * .16), (r * .44, h * .26), (r * .78, h * .42), (r * .98, h * .66), (r * .86, h * .82), (r * .92, h * .92), (r * 1.04, h * .96), (r * 1.02, h), (r * .88, h), (r * .82, h * .9)], tall=[(r * .72, 0), (r * .74, h * .02), (r * .92, h * .9), (r, h * .92), (r, h), (r * .88, h), (r * .84, h * .93)], bowl=[(r * .5, 0), (r * .55, h * .04), (r * .4, h * .2), (r * .36, h * .45), (r * .5, h * .55), (r * .95, h * .78), (r * 1.05, h * .94), (r * 1.08, h), (r * .95, h), (r * .88, h * .9)], clay=[(r * .7, 0), (r * .96, h * .84), (r * 1.06, h * .85), (r * 1.06, h), (r * .92, h), (r * .88, h * .9)])[style]
+    k.lathe(pr, mat, 26); y = pr[-1][1]; soil and k.disc(pr[-1][0] + .004, y, 'soil', 18); return y
+def dieffenbachia(k, y=.27, seed=1, s=1., n=20):
+    """leaves of yellow and green, big and broad, from a few canes: the old ones low and hanging, the young ones up"""
+    g = R(seed); it = []
+    for c in range(3):
+        a0 = c * 2.1 + g.uniform(0, 1); top = np.array([math.cos(a0) * .075, y + s * g.uniform(.24, .34), math.sin(a0) * .075]); b = np.array([math.cos(a0) * .035, y - .02, math.sin(a0) * .035]); k.tube([b, (b + top) / 2 + g.normal(0, .008, 3), top], .011 * s, 'mt#5f8a3f', n=6, caps=False); m = n // 3 + 1
+        for i in range(m): t = i / m; a = a0 + i * 2.4 + g.normal(0, .2); el = .15 + 1.15 * t ** .8; d = np.array([math.cos(a) * math.cos(el), math.sin(el), math.sin(a) * math.cos(el)]); p = b + (top - b) * (.18 + .82 * t); st = s * g.uniform(.06, .12) * (1.1 - .4 * t); q = p + d * st; k.tube([p, q], .0045 * s, 'mt#7fa552', n=4, caps=False); up = nrm(np.array([-math.cos(a) * math.sin(el), math.cos(el), -math.sin(a) * math.sin(el)]) + [0, .25, 0]); it.append((q, d, up, s * g.uniform(.20, .28), s * g.uniform(.11, .145), g.uniform(.45, 1.1) * (1.15 - .85 * t)))
+    leaves(k, it, 'dieff', 6, 'oval', .14)
+def dracaena(k, H=1.75, heads=3, seed=1, s=1., lean=.12, droop=1.):
+    """a corn plant grown to a small tree: grey stems, tufts of long arching leaves"""
+    g = R(seed); it = []
+    for c in range(heads):
+        a = c * 2 * np.pi / heads + g.uniform(-.3, .3); h = H * (1.0, .84, .68, .9)[c % 4] * g.uniform(.97, 1.03); top = np.array([math.cos(a) * lean * (1 + c * .5), h, math.sin(a) * lean * (1 + c * .4)]); r = .038 * s; pts = [np.array([math.cos(a) * .06, 0, math.sin(a) * .06])]; [pts.append(pts[0] + (top - pts[0]) * t + g.normal(0, .012, 3)) for t in (.3, .6, .85)]; pts.append(top); k.tube(pts, [r * 1.15, r, r * .95, r * .9, r * .8], 'trunk', n=9, caps=False); n = 60
+        for i in range(n): t = i / n; b = i * 2.4 + g.normal(0, .15); el = -.35 + 1.75 * t ** 1.1 + g.normal(0, .08); d = np.array([math.cos(b) * math.cos(el), math.sin(el), math.sin(b) * math.cos(el)]); p = top + np.array([0, -.30 + .42 * t, 0]) * s; up = nrm(np.array([-math.cos(b) * math.sin(el), math.cos(el), -math.sin(b) * math.sin(el)])); it.append((p, d, up, s * g.uniform(.44, .62) * (1 - .25 * t), s * g.uniform(.062, .082), droop * g.uniform(.9, 1.7) * (1.15 - .6 * t)))
+    leaves(k, it, 'dracaena', 7, 'strap', .22)
+def stump(k, h=1.2, r=.075, seed=1, s=1., up=.62):
+    """an old thick stem, sawn once and grown on: three short heads close together, leaves standing out like a brush"""
+    g = R(seed); it = []; pts = [np.array([.05, 0, .0])] + [np.array([.05 * (1 - t) + g.normal(0, .016), h * t, g.normal(0, .016)]) for t in (.22, .45, .7, .9, 1)]; k.tube(pts, [r * 1.12, r * .92, r * 1.02, r * .9, r * 1.06, r * .7], 'trunk', n=14, caps=False)
+    for c in range(3):
+        a = c * 2.1 + .5; b0 = pts[-1] - [0, .06, 0]; top = b0 + np.array([math.cos(a) * .10, up * (.45, .30, .16)[c] + .10, math.sin(a) * .10]); k.tube([b0, (b0 + top) / 2 + np.array([math.cos(a) * .03, 0, math.sin(a) * .03]), top], [.036, .03, .024], 'trunk', n=8, caps=False); n = 50
+        for i in range(n): t = i / n; b = i * 2.4 + g.normal(0, .15); el = -.30 + 1.72 * t + g.normal(0, .08); d = np.array([math.cos(b) * math.cos(el), math.sin(el), math.sin(b) * math.cos(el)]); p = top + np.array([0, -.16 + .30 * t, 0]) * s; u = nrm(np.array([-math.cos(b) * math.sin(el), math.cos(el), -math.sin(b) * math.sin(el)])); it.append((p, d, u, s * g.uniform(.40, .58) * (1 - .2 * t), s * g.uniform(.040, .056), g.uniform(.25, 1.0) * (1.2 - .7 * t)))
+    leaves(k, it, 'dracaena', 6, 'strap', .24)
+def marginata(k, H=1.1, seed=1, y=.3, tufts=2):
+    """narrow leaves in a fountain on thin stems"""
+    g = R(seed); it = []
+    for c in range(tufts):
+        h = H * (1 - .38 * c); top = np.array([g.normal(0, .03), y + h, g.normal(0, .03)]); k.tube([(g.normal(0, .02), y, g.normal(0, .02)), tuple(top * [.6, .55, .6] + [0, y * .45, 0]), tuple(top)], .013, 'trunk', n=7, caps=False)
+        for i in range(44): t = i / 44; b = i * 2.4; el = -.1 + 1.45 * t; d = np.array([math.cos(b) * math.cos(el), math.sin(el), math.sin(b) * math.cos(el)]); up = nrm(np.array([-math.cos(b) * math.sin(el), math.cos(el), -math.sin(b) * math.sin(el)])); it.append((top + [0, .1 * t - .05, 0], d, up, g.uniform(.34, .50), .018, g.uniform(.9, 1.8)))
+    leaves(k, it, 'dracaena#c4dcae', 6, 'strap', .25)
+def zamia(k, seed=1, n=13, s=1., y=0):
+    """arching stems with shining round leaflets in pairs, a few hanging over"""
+    g = R(seed); it = []
+    for i in range(n):
+        a = i * 2.4 + g.normal(0, .4); L = s * g.uniform(.38, .74); out = g.uniform(.35, 1.25); P0 = np.array([math.cos(a) * g.uniform(.02, .11), y, math.sin(a) * g.uniform(.02, .11)]); d = np.array([math.cos(a), 0, math.sin(a)]); T = np.linspace(0, 1, 8); side = np.array([-d[2], 0, d[0]]) * g.normal(0, .06)
+        pts = np.array([P0 + d * L * out * t ** 1.5 * .8 + side * t * t + np.array([0, L * (t - .34 * out * t ** 2.4), 0]) for t in T]); k.tube(pts, np.linspace(.012, .004, 8) * s, 'mt#3f6f3a', n=5, caps=False); m = g.integers(7, 10)
+        for j in range(m):
+            t = .20 + .78 * j / (m - 1); at = lambda q: np.array([np.interp(q, T, pts[:, x]) for x in range(3)]); q = at(t); tg = nrm(at(min(1, t + .05)) - at(t - .05)); sd = nrm(np.cross(tg, [0, 1, 0.01])); up = nrm(np.cross(sd, tg))
+            for e in (1, -1):
+                if g.random() < .07: continue
+                it.append((q, nrm(sd * e * g.uniform(.65, 1.) + tg * g.uniform(.35, .75) + g.normal(0, .12, 3)), nrm(up + g.normal(0, .28, 3)), s * g.uniform(.085, .125) * (1 - .3 * abs(t - .5)), s * g.uniform(.046, .060), g.uniform(.2, .7)))
+        it.append((pts[-1], nrm(pts[-1] - pts[-2]), np.array([0, 1., 0]), s * .085, s * .045, .3))
+    leaves(k, it, 'zzleaf', 3, 'drop', .16)
+def lowplants(k, x0, z0, x1, z1, y, seed=1, n=8, mats=('dieff', 'zzleaf')):
+    """small variegated things among the stones"""
+    g = R(seed); it = {m: [] for m in mats}
+    for i in range(n):
+        x, z = g.uniform(x0, x1), g.uniform(z0, z1); m = mats[g.integers(len(mats))]
+        for j in range(g.integers(6, 11)): a = j * 2.4 + g.uniform(0, 1); el = g.uniform(.3, 1.2); d = np.array([math.cos(a) * math.cos(el), math.sin(el), math.sin(a) * math.cos(el)]); up = nrm(np.array([-math.cos(a) * math.sin(el), math.cos(el), -math.sin(a) * math.sin(el)])); L = g.uniform(.11, .20); it[m].append((np.array([x, y, z]) + d * .04, d, up, L, L * .5, g.uniform(.4, 1.1)))
+    [leaves(k, v, m, 4, 'oval', .16) for m, v in it.items() if v]
+def stones(k, x0, z0, x1, z1, y, n=10, seed=1, r=(.06, .13)):
+    g = R(seed)
+    for i in range(n):
+        q = g.uniform(*r)
+        with k.at(g.uniform(x0, x1), y + q * .22, g.uniform(z0, z1), ry=g.uniform(0, 180), rz=g.uniform(-15, 15), m=np.diag([1.35, .62, .95, 1.])): k.ball(0, 0, 0, q, 'boulder#%s' % ['fff4e0', 'e8dcc8', 'fbeed2', 'd8cdbd'][g.integers(4)], 12, 7)
+def lilies(k, y=0, seed=1, n=34, R_=.30, H_=.44):
+    """a great bunch of white trumpets: the vase in the hall, 28 April 2009"""
+    g = R(seed); petals, lv = [], []
+    for i in range(n):
+        t = (i + .5) / n; a = i * 2.4; rr = R_ * math.sqrt(t); el = math.pi / 2 - t * 1.05; hd = np.array([math.cos(a) * rr, y + H_ * (1 - .42 * t * t) + g.normal(0, .045), math.sin(a) * rr]) + np.array([g.normal(0, .02), 0, g.normal(0, .02)]); k.tube([(math.cos(a) * .03, y - .12, math.sin(a) * .03), tuple(hd * [.55, 1, .55] - [0, .16 * (1 - .3 * t), 0]), tuple(hd - np.array([0, .02, 0]))], .0045, 'mt#5f8f45', n=4, caps=False)
+        ax = nrm(np.array([math.cos(a) * math.cos(el - .5), math.sin(max(.05, el - .5)), math.sin(a) * math.cos(el - .5)])); e1 = nrm(np.cross(ax, [.3, 1, .2])); e2 = np.cross(ax, e1); L = g.uniform(.13, .165); bud = g.random() < .22
+        if bud: k.tube([tuple(hd), tuple(hd + ax * L * .5), tuple(hd + ax * L * .98)], [.006, .014, .004], 'mt#dfe6c4', n=6, caps=False); continue
+        for j in range(6):                                                       # six petals: first a tube, then turned out
+            b = j * math.pi / 3 + g.normal(0, .06); rd = e1 * math.cos(b) + e2 * math.sin(b); sd = np.cross(ax, rd); m = 5; G = np.zeros((m + 1, 3, 3))
+            for q in range(m + 1): u = q / m; r0 = .008 + .022 * u + (.060 * max(0, u - .5) ** 1.3 * 3.0); z = L * (u - .16 * max(0, u - .7) * 3); w = (.010 + .025 * math.sin(math.pi * min(1, u * .95 + .05)) ** .8) * (1 if u < .99 else .12); c = hd + ax * z + rd * r0; G[q] = np.stack([c - sd * w + rd * w * .22 * -1, c, c + sd * w - rd * w * .22])
+            petals.append(G)
+        k.ball(*(hd + ax * L * .92), .006, 'pl#c98a2a', 6, 4)
+    G = np.array(petals); m1 = G.shape[1]; n_ = len(G); du = np.gradient(G, axis=2); dv = np.gradient(G, axis=1); N = nrm(np.cross(du, dv)); tri = np.array([t_ for j in range(m1 - 1) for i in range(2) for t_ in ([3 * j + i, 3 * j + i + 1, 3 * j + i + 4], [3 * j + i, 3 * j + i + 4, 3 * j + i + 3])]); uv = np.stack([np.repeat(np.linspace(.01, .99, m1), 3), np.tile([.05, .5, .95], m1)], 1); k.add(G.reshape(-1, 3), N.reshape(-1, 3), np.tile(uv, (n_, 1)), (tri[None] + (np.arange(n_) * 3 * m1)[:, None, None]).reshape(-1, 3), 'petal', lm=0)
+    for i in range(300): t = g.uniform(.10, .92); a = g.uniform(0, 6.28); rr = R_ * g.uniform(.25, .95) * t ** 1.2; p = np.array([math.cos(a) * rr, y + H_ * (t * .82 - .08), math.sin(a) * rr]); el = g.uniform(-.1, 1.0); d = np.array([math.cos(a) * math.cos(el), math.sin(el), math.sin(a) * math.cos(el)]); up = nrm(np.array([-math.cos(a) * math.sin(el), math.cos(el), -math.sin(a) * math.sin(el)])); lv.append((p, d, up, g.uniform(.12, .20), .026, g.uniform(.4, 1.2)))
+    leaves(k, lv, 'zzleaf', 4, 'oval', .2)
+def pedestal(k, h=.44):
+    """a white column of plaster, garlands round its head and foot"""
+    k.lathe([(.142, 0), (.142, .024), (.124, .036), (.128, .052), (.100, .074), (.092, .10), (.088, h - .115), (.094, h - .09), (.114, h - .062), (.120, h - .04), (.142, h - .028), (.142, h)], 'marblew', 30, sharp=(1, 10)); k.disc(.142, h, 'marblew', 30)
+    for y, r in ((h - .078, .104), (.076, .110)):
+        for i in range(10): a = i * 2 * math.pi / 10; k.ball(math.cos(a) * r, y, math.sin(a) * r, .016, 'marblew', 8, 6); b = a + math.pi / 10; k.ball(math.cos(b) * r, y - .015, math.sin(b) * r, .011, 'marblew', 6, 5)
+def bigvase(k, h=.36, s=.78):
+    """a jar of pale celadon with blue flowers low round it"""
+    pr = np.array([(.085, 0), (.09, .01), (.125, h * .14), (.175, h * .42), (.188, h * .62), (.172, h * .80), (.128, h * .91), (.118, h * .95), (.142, h), (.128, h), (.108, h * .94), (.02, h * .92)]) * [s, 1]; n = 36; a = np.linspace(0, 2 * np.pi, n + 1)[:-1]; d = np.gradient(pr, axis=0); fn = nrm(np.stack([d[:, 1], -d[:, 0]], 1)); P_ = np.stack([pr[:, :1] * np.cos(a), np.tile(pr[:, 1:], (1, n)), -pr[:, :1] * np.sin(a)], 2); N = np.stack([fn[:, :1] * np.cos(a), np.tile(fn[:, 1:], (1, n)), -fn[:, :1] * np.sin(a)], 2); s = np.r_[0, np.cumsum(np.linalg.norm(np.diff(pr, axis=0), axis=1))]; s = s / s[8]; U = np.stack([np.tile(np.linspace(0, 1, n + 1), (len(pr), 1)), np.tile(np.clip(s, 0, 1.2)[:, None], (1, n + 1))], 2); k.ring(P_, N, 'vasepaint', U=U, lm=0)
+def flowers(k, y=0, seed=1, r=.24, h=.42, c=('e8c21e', 'd8322c', 'f2efe6', 'e2622a', 'f0d850', 'e58aa8', 'f6f2e8')):
+    """a basket of mixed flowers, as one is given at an opening"""
+    g = R(seed); k.lathe([(.10, y), (.14, y + .10), (.145, y + .11), (.12, y + .105)], 'pl#b98a4a', 18); it = []
+    for i in range(70): t = (i + .5) / 70; a = i * 2.4; e = math.pi / 2 - t * 1.35; q = np.array([math.cos(a) * math.cos(e) * r, y + .10 + math.sin(e) * h * g.uniform(.86, 1.05), math.sin(a) * math.cos(e) * r]); k.ball(*q, g.uniform(.020, .038), 'pl#' + c[g.integers(len(c))], 7, 5)
+    for i in range(60): a = g.uniform(0, 6.28); e = g.uniform(.1, 1.4); d = np.array([math.cos(a) * math.cos(e), math.sin(e), math.sin(a) * math.cos(e)]); it.append((np.array([0, y + .12, 0]) + d * [r * .7, h * .72, r * .7], d, nrm(np.array([-math.cos(a) * math.sin(e), math.cos(e), -math.sin(a) * math.sin(e)])), g.uniform(.10, .19), .034, .4))
+    leaves(k, it, 'zzleaf', 3, 'oval', .15)
