@@ -772,7 +772,11 @@ node tools/site.mjs http://127.0.0.1:3000     # the site as served: the list, a 
 
 The tools need Playwright and Chrome (`PLAYWRIGHT`, `CHROME`, see tools/lib.mjs) and serve three.js from
 `node_modules` in place of the CDN (a world's page is served from `dist/` under a made-up address, since it fetches
-its data as it goes). `tools/shot.mjs` photographs a place from its views or from given poses;
+its data as it goes). They also answer the pages' own two Google addresses with the same type from npm (`@fontsource/*`), and stop
+if it is not in: the face a browser falls back to is narrower, and what is measured in it is not what a telephone shows.
+`node tools/phone-checks.mjs [place …]` lays every state of every page out on telephones, 320 to 430 px wide and on their side:
+no button outside the page, nothing over anything by half, no words cut, every button 40 px high. An opened sheet or card
+stands under the top of the page (`--top`, `--head`, `--bar`: measured by the page) and scrolls inside. `tools/shot.mjs` photographs a place from its views or from given poses;
 `LOOK=hoat-hinh` draws it in a look, `DPR=2` as a dense phone screen shows it. A place's page is one self-contained
 file (script inline, three.js 0.170.0 from cdnjs), so `dist/places/<id>.html` also works on its own, opened from
 disk or published as a single page.

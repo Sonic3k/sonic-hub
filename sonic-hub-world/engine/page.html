@@ -35,9 +35,12 @@ button { cursor: pointer; }
 #fade.on { opacity: 1; }
 
 .slip { background: var(--paper); border: 1px solid var(--rule); }
-#top { position: fixed; top: 10px; left: 10px; right: 10px; display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; pointer-events: none; }
+/* the name at the left, the hours and the looks at the right: a grid, for one order in which they give way on a telephone (as a world's
+   page, engine/world/page.html): the name whole and the hours whole; then the hours fold their time under their word; then the name
+   wraps. The looks' two words never fold and no button leaves the page. */
+#top { position: fixed; top: 10px; left: 10px; right: 10px; display: grid; grid-template-columns: minmax(0, max-content) minmax(min-content, 1fr); align-items: start; column-gap: 10px; pointer-events: none; }
 #top > * { pointer-events: auto; }
-#name { padding: 7px 12px 6px; }
+#name { padding: 7px 12px 6px; min-width: 0; }
 #name h1 { margin: 0; font-family: var(--display); font-weight: 800; font-size: 19px; line-height: 1.05; letter-spacing: .01em; text-transform: uppercase; color: var(--ink); }
 #name p { margin: 2px 0 0; font-size: 12px; color: var(--text2); font-variant-numeric: tabular-nums; }
 #hours { display: flex; }
@@ -45,9 +48,9 @@ button { cursor: pointer; }
 #hours button + button { border-left: 0; }
 #hours button[aria-pressed="true"] { background: var(--ink); border-color: var(--ink); color: var(--on); }
 /* under the hours: how the place is drawn */
-#side { display: flex; flex-direction: column; align-items: flex-end; gap: 6px; }
+#side { display: flex; flex-direction: column; align-items: flex-end; gap: 6px; justify-self: end; }
 #looks { display: flex; }
-#looks button { border: 1px solid var(--rule); background: var(--paper); padding: 6px 10px; font-size: 12px; font-weight: 600; color: var(--text2); min-height: 34px; }
+#looks button { border: 1px solid var(--rule); background: var(--paper); padding: 6px 10px; font-size: 12px; font-weight: 600; color: var(--text2); min-height: 34px; white-space: nowrap; }
 #looks button + button { border-left: 0; }
 #looks button[aria-pressed="true"] { background: var(--ink); border-color: var(--ink); color: var(--on); }
 
@@ -85,13 +88,15 @@ button { cursor: pointer; }
 
 #say { position: fixed; left: 50%; bottom: calc(var(--bar, 84px) + 6px); transform: translateX(-50%); max-width: min(92vw, 460px); padding: 6px 12px; font-size: 13px; text-align: center; opacity: 0; transition: opacity .3s; pointer-events: none; }
 #say.on { opacity: 1; }
+.sheet #say { visibility: hidden; }   /* the short message gives way to an open sheet: it stood half behind it */
 #say b { font-family: var(--display); font-weight: 700; text-transform: uppercase; letter-spacing: .03em; color: var(--ink); }
 
-/* --bar is how far the bottom bar reaches up the screen; the page measures it (it differs by screen and by pointer) */
-#rooms, #card, #go-sheet { position: fixed; left: 10px; right: 10px; bottom: var(--bar, 84px); max-width: 420px; padding: 12px 14px 14px; display: none; max-height: min(64vh, 520px, calc(100vh - var(--bar, 84px) - 72px)); overflow: auto; }
+/* --bar is how far the bottom bar reaches up the screen, --head how far the top bar reaches down it; the page measures both (they differ by
+   screen, by pointer and by the length of the name): a sheet stands between them, over neither, and its words scroll inside it */
+#rooms, #card, #go-sheet { position: fixed; left: 10px; right: 10px; bottom: var(--bar, 84px); max-width: 420px; padding: 12px 14px 14px; display: none; max-height: min(64vh, 520px, calc(100vh - var(--bar, 84px) - var(--head, 72px))); overflow: auto; }
 #rooms.on, #card.on, #go-sheet.on { display: block; }
 /* Đi đâu on a place's own page: its years, the way out into its region, the list of places (engine/ui.js) */
-#go-sheet h2 { margin: 0 34px 8px 0; font-family: var(--display); font-weight: 800; font-size: 17px; color: var(--ink); }
+#go-sheet h2 { margin: 0 32px 8px 0; min-height: 24px; font-family: var(--display); font-weight: 800; font-size: 17px; color: var(--ink); }
 #go-sheet h3 { margin: 12px 0 6px; font-size: 13px; font-weight: 600; color: var(--text2); }
 #go-years { display: flex; flex-wrap: wrap; gap: 6px; }
 #go-years button { min-height: 44px; min-width: 60px; padding: 0 10px; border: 1px solid var(--rule); background: var(--wash); font-weight: 600; font-variant-numeric: tabular-nums; }
@@ -104,7 +109,7 @@ button { cursor: pointer; }
 #go-links a.main small { color: inherit; }   /* a note on the ink is written in the link's own colour: the second text colour is made for the paper */
 /* a scrolling slip that is fully opaque makes some browsers skip drawing part of the 3D picture behind the page; a hair of transparency avoids it */
 #rooms, #card { opacity: .999; }
-#rooms h2, #card h2 { margin: 0 34px 6px 0; font-family: var(--display); font-weight: 800; font-size: 17px; text-transform: uppercase; color: var(--ink); line-height: 1.15; text-wrap: balance; }
+#rooms h2, #card h2 { margin: 0 32px 6px 0; min-height: 24px; font-family: var(--display); font-weight: 800; font-size: 17px; text-transform: uppercase; color: var(--ink); line-height: 1.15; text-wrap: balance; }
 #rooms ul { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
 #rooms li button { width: 100%; min-height: 44px; text-align: left; padding: 6px 10px; border: 1px solid var(--rule); background: var(--wash); font-weight: 500; }
 #card p { margin: 0 0 6px; max-width: 62ch; }
@@ -113,7 +118,8 @@ button { cursor: pointer; }
 #card a small { display: block; font-weight: 400; opacity: .82; font-size: 12px; overflow-wrap: anywhere; }
 #card ul { margin: 0 0 6px; padding-left: 18px; }
 #card li { margin-bottom: 4px; }
-.x { position: absolute; top: 6px; right: 6px; width: 36px; height: 36px; border: 0; background: transparent; font-size: 22px; line-height: 1; color: var(--ink); }
+/* (a finger's 40 px, in the row of the sheet's own title: the title's row is as high, so that nothing under it lies under the button) */
+.x { position: absolute; top: 2px; right: 2px; width: 40px; height: 40px; border: 0; background: transparent; font-size: 22px; line-height: 1; color: var(--ink); }
 
 #stick { position: fixed; width: 104px; height: 104px; margin: -52px 0 0 -52px; border: 2px solid rgba(255,255,255,.55); border-radius: 50%; display: none; pointer-events: none; }
 #stick i { position: absolute; left: 50%; top: 50%; width: 42px; height: 42px; margin: -21px 0 0 -21px; border-radius: 50%; background: rgba(255,255,255,.7); }
@@ -122,14 +128,14 @@ button { cursor: pointer; }
 #intro.off { display: none; }
 /* while the first slip is up it has the picture to itself */
 .intro #top, .intro #bottom, .intro #say { visibility: hidden; }
-#intro .slip { max-width: 430px; padding: 16px 16px 14px; }
+#intro .slip { max-width: 430px; max-height: 100%; overflow: auto; padding: 16px 16px 14px; }   /* (on a telephone on its side the words are longer than the page: they scroll in their slip) */
 #intro h2 { margin: 0 0 2px; font-family: var(--display); font-weight: 800; font-size: 30px; line-height: 1; text-transform: uppercase; color: var(--ink); text-wrap: balance; }
 #intro .sub { margin: 0 0 10px; color: var(--text2); font-variant-numeric: tabular-nums; }
 #intro p { margin: 0 0 10px; max-width: 60ch; }
 #intro .go { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
 #intro .go .act.main { background: var(--ink); border-color: var(--ink); color: var(--on); }
 /* the way back to the list of places: only on the site, never in a lone copy of the page */
-.back { display: inline-block; margin-top: 12px; font-size: 13px; font-weight: 600; color: var(--ink); text-decoration: none; border-bottom: 1px solid currentColor; }
+.back { display: flex; width: fit-content; align-items: center; min-height: 44px; margin-top: 4px; font-size: 13px; font-weight: 600; color: var(--ink); text-decoration: underline; text-underline-offset: 4px; }
 .back[hidden] { display: none; }
 [hidden] { display: none !important; }
 #intro #load { margin: 12px 0 0; color: var(--ink); font-size: 13px; font-weight: 600; }
