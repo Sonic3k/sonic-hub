@@ -640,12 +640,12 @@
       "spots": [
         { "id": "cau-go", "name": "Phố Cầu Gỗ", "foot": [3384.9, -1462.1, 65], "car": null, "src": "on the walk of Phố Cầu Gỗ" },
         { "id": "hang-dau", "name": "Phố Hàng Dầu", "foot": [3563.3, -1442.5, 334], "car": null, "src": "on the walk of Phố Hàng Dầu" },
-        { "id": "hang-thung", "name": "Phố Hàng Thùng", "foot": [3600.8, -1584.1, 41], "car": null, "src": "on the walk of Phố Hàng Thùng" },
-        { "id": "nguyen-huu-huan", "name": "Phố Nguyễn Hữu Huân", "foot": [3490.3, -1673.1, 149], "car": null, "src": "on the walk of Phố Nguyễn Hữu Huân" },
-        { "id": "ly-thai-to", "name": "Phố Lý Thái Tổ", "foot": [3888.3, -1199.5, 136], "car": null, "src": "on the walk of Phố Lý Thái Tổ" },
+        { "id": "hang-thung", "name": "Phố Hàng Thùng", "foot": [3509.4, -1519.5, 65], "car": null, "src": "at the head of Phố Hàng Thùng, looking down it" },
+        { "id": "nguyen-huu-huan", "name": "Phố Nguyễn Hữu Huân", "foot": [3490.3, -1672.1, 149], "car": null, "src": "on the walk of Phố Nguyễn Hữu Huân" },
+        { "id": "ly-thai-to", "name": "Phố Lý Thái Tổ", "foot": [3845.7, -1262.0, 136], "car": null, "src": "on the walk of Phố Lý Thái Tổ" },
         { "id": "trang-tien", "name": "Phố Tràng Tiền", "foot": [4153.9, -894.2, 80], "car": null, "src": "on the walk of Phố Tràng Tiền" },
         { "id": "hang-trong", "name": "Phố Hàng Trống", "foot": [3265.5, -1125.7, 300], "car": null, "src": "on the walk of Phố Hàng Trống" },
-        { "id": "hang-gai", "name": "Phố Hàng Gai", "foot": [3172.0, -1328.6, 207], "car": null, "src": "on the walk of Phố Hàng Gai" }
+        { "id": "hang-gai", "name": "Phố Hàng Gai", "foot": [3172.0, -1329.1, 207], "car": null, "src": "on the walk of Phố Hàng Gai" }
       ],
       "src": "OpenStreetMap; times: the stretches of years in which the fronts were read or guessed (places/ha-noi/data/bo-ho/EVIDENCE.md)"
     },

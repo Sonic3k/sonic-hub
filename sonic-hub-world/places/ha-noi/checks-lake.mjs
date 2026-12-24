@@ -1,13 +1,14 @@
 // Round Hồ Gươm through the years: opens the page at its spots and moments the way a visitor would and checks that it holds —
 // every spot stands on ground he may walk, he crosses the bridge, climbs to the statue and to the palace's terrace, the three
-// doors lead in and out again (walked at, not only touched), what stands on a day is what stood there, what a frame costs.
+// doors lead in and out again (walked at, not only touched), walls stop him, what stands on a day is what stood there, on the days its
+// streets were given to those on foot nobody drives there and people stroll, what a frame costs.
 // Run from the module's folder after a build: node places/ha-noi/checks-lake.mjs
 import { launch, open as openPage } from '../../tools/lib.mjs';
 import fs from 'fs';
 
 const here = f => new URL(f, import.meta.url), rd = f => JSON.parse(fs.readFileSync(here(f)));
 const ATLAS = rd('../../atlas/atlas.json'), CEIL = { calls: 270, tris: 9.5e5 }, results = [], ok = (name, cond, extra = '') => { results.push(!!cond); console.log(cond ? 'PASS' : 'FAIL', '·', name, extra ? '— ' + extra : ''); };
-const place = id => ATLAS.places.find(p => p.id === id), LAKE = ['ho-guom', 'dong-kinh-nghia-thuc', 'kem-trang-tien', 'cung-thieu-nhi', 'nha-ba-ngoai'].map(place);
+const place = id => ATLAS.places.find(p => p.id === id), LAKE = ['ho-guom', 'dong-kinh-nghia-thuc', 'pho-quanh-ho', 'kem-trang-tien', 'cung-thieu-nhi', 'nha-ba-ngoai'].map(place);
 const browser = await launch(), open = (vp, mobile, query) => openPage(browser, { ...vp, mobile, place: 'ha-noi', query });
 /** lets the city be made round him */
 const stand = (page, r = 260) => page.evaluate(async r => { const W = window.__world, C = () => W.site('pho').city; for (let n = 0; n < 3000; n++) { W.step(0.03); const e = W.eye(); if (n > 30 && C() && C().settled && C().settled(e[0], e[2], r)) break; await new Promise(q => setTimeout(q, 12)); } for (let i = 0; i < 6; i++) W.step(0.05); }, r);
@@ -28,7 +29,7 @@ const walk = (page, pts) => page.evaluate(async pts => {
   /* every spot, at a day it is open on */
   const worst = { calls: 0, tris: 0, at: '' }, bad = [];
   for (const p of LAKE) for (const s of p.spots) {
-    const r = await page.evaluate(([f, day]) => { const W = window.__world; W.setWhen(day); W.footTo(f[0], f[1], f[2], -4, f[3] == null ? undefined : f[3] + 1.52); W.step(0.03); const q = W.foot(); return { x: q.x, z: q.z, feet: q.feet, walk: q.walk }; }, [s.foot, p.id === 'cung-thieu-nhi' ? '2009-06-09' : '2009-06-09']);
+    const r = await page.evaluate(([f, day]) => { const W = window.__world; W.setWhen(day); W.footTo(f[0], f[1], f[2], -4, f[3] == null ? undefined : f[3] + 1.52); W.step(0.03); const q = W.foot(); return { x: q.x, z: q.z, feet: q.feet, walk: q.walk }; }, [s.foot, '2009-06-09']);
     await stand(page); const i = await page.evaluate(() => { const W = window.__world; W.renderOnce(); return { ...W.info(), feet: W.foot().feet }; });
     if (Math.hypot(r.x - s.foot[0], r.z - s.foot[1]) > 0.3 || Math.abs(i.feet - (s.foot[3] ?? -13.27)) > 0.35) bad.push([s.id, r.x, r.z, i.feet]);
     if (i.calls > worst.calls) { worst.calls = i.calls; worst.at = p.id + '/' + s.id; } worst.tris = Math.max(worst.tris, i.tris);
@@ -40,6 +41,27 @@ const walk = (page, pts) => page.evaluate(async pts => {
   const go = async (x, z, h, y, pts) => { await page.evaluate(a => window.__world.footTo(a[0], a[1], a[2], -4, a[3]), [x, z, h, y]); await stand(page); return walk(page, pts); };
   const huc = await go(3509.5, -1345.0, 247, undefined, [[3505.0, -1343.0], [3482, -1333.3], [3459, -1323.6], [3455, -1320.6]]); ok('over the bridge onto the island', huc.length === 4 && huc[3][2] < 0.6 && huc[1][3] > -12.6, JSON.stringify(huc));
   const cung = await go(3822, -1243, 186, undefined, place('cung-thieu-nhi').walk || [[3835.0, -1232.0]]); ok('about the palace\'s yard', cung[0][2] < 0.6, JSON.stringify(cung));
+
+  /* walls: he walks at each till he comes to a stand; how far short of its middle he has to stay */
+  const wall = [];
+  for (const [name, a, b, least] of [['the fountain', [3299.3, -1376], [3299.3, -1385.4], 4], ['the round house', [3318, -1398], [3319, -1418], 9], ['the temple', [3450, -1290], [3450, -1304], 5], ['the post office', [3744, -966], [3772, -965], 7], ['the palace', [3835, -1232], [3822, -1205], 5], ['the opera', [4230, -917], [4262, -920], 15]]) {
+    await page.evaluate(a => window.__world.footTo(a[0], a[1], 0, -4), a); await stand(page, 200); const w = await walk(page, [b]); if (w[0][2] < least) wall.push([name, w[0][2]]);
+  }
+  ok('he does not walk through the fountain, the round house, the temple, the post office, the palace, the opera', !wall.length, JSON.stringify(wall));
+
+  /* the days on which the streets belonged to those on foot, and one on which they did not */
+  const days = {}; for (const [day, hour] of [['2010-01-01', 'chieu'], ['2010-10-05', 'toi'], ['2017-06-11', 'chieu'], ['2017-06-14', 'chieu'], ['2017-06-16', 'toi']]) {
+    await page.evaluate(([d, h]) => { const W = window.__world; W.setWhen(d); W.setHour(h); W.footTo(3741.9, -971.9, 354, -3); }, [day, hour]); await stand(page);
+    days[day] = await page.evaluate(async () => {
+      const W = window.__world, C = W.site('pho').city, D = C.things.find(t => t.driving).driving, S = C.things.find(t => t.walkers && t.signal); for (let i = 0; i < 500; i++) { W.step(0.05); if (i % 10 === 0) await new Promise(r => setTimeout(r, 4)); } for (let i = 0; i < 600 && ['pho-hoa-1', 'pho-hoa-2', 'dai-le', 'di-bo-1', 'di-bo-2'].some(id => W.site(id).state === 'coming'); i++) { W.step(0.05); await new Promise(r => setTimeout(r, 20)); }
+      let here = 0, all = 0; for (let i = 0; i < D.on.length; i++) if (D.on[i]) { all++; if (Math.hypot(D.X[i] - 3741, D.Z[i] + 975) < 40 && Math.abs((D.X[i] - 3741) * 0.94 - (D.Z[i] + 975) * -0.34) < 12) here++; } const site = id => W.site(id) && W.site(id).state; W.renderOnce();
+      return { here, all, people: S.walkers.length, hoa: site('pho-hoa-1'), le: site('dai-le'), bo: site('di-bo-2'), ...W.info() };
+    });
+  }
+  const J = JSON.stringify(Object.fromEntries(Object.entries(days).map(([k, v]) => [k, [v.here, v.all, v.people, v.hoa, v.le, v.bo, v.calls, v.tris]])));
+  ok('on the days of the street of flowers and at the week\'s end since 2016 nobody drives on Đinh Tiên Hoàng, and people stroll there', ['2010-01-01', '2017-06-11', '2017-06-16'].every(d => days[d].here === 0 && days[d].people > 30) && days['2017-06-14'].here > 0 && days['2010-10-05'].here > 0, J);
+  ok('what was put up for those days stands on them and on no other', days['2010-01-01'].hoa === 'here' && days['2010-01-01'].bo === 'away' && days['2010-10-05'].le === 'here' && days['2010-10-05'].hoa === 'away' && days['2017-06-11'].bo === 'here' && days['2017-06-14'].bo === 'away', J);
+  ok('and a frame costs what it may on them', Object.values(days).every(v => v.calls <= CEIL.calls && v.tris <= CEIL.tris), J); await page.evaluate(() => window.__world.setHour('chieu'));
 
   /* the three doors, walked at */
   for (const [id, day] of [['kem-trang-tien', '2013-06-09'], ['nha-ba-ngoai', '2008-06-09'], ['cung-thieu-nhi', '2009-06-09']]) {

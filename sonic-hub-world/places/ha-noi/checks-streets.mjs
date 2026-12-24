@@ -18,7 +18,7 @@ const ATLAS = rd('../../atlas/atlas.json'), PLACES = ATLAS.places.filter(p => p.
   ok('no file of squares is too heavy to come in while he walks', Math.max(...files.map(size)) < CEIL.block, `the heaviest ${Math.round(Math.max(...files.map(size)) / 1e3)} kB`);
   const kit = fs.readdirSync(here(CITY)).filter(f => /\.(webp|bin|json)$/.test(f) && f !== 'index.json'); ok('the kit, the trees and the pictures are there', ['kit.json', 'kit.bin', 'kit.webp', 'ground.webp', 'boards.webp', 'trees.bin', 'trees.webp', 'far.bin', 'names.json', 'street.bin', 'street-kit.bin', 'traffic.bin'].every(f => size(f) > 300), `${kit.length} files, ${(kit.reduce((a, f) => a + size(f), 0) / 1e6).toFixed(1)} MB`);
   ok('they are not too heavy', kit.reduce((a, f) => a + size(f), 0) < CEIL.kit && kit.reduce((a, f) => a + size(f), 0) + sum < CEIL.all);
-  const bad = PLACES.filter(p => !p.address || !(p.spots || []).length || p.spots.some(s => s.foot.length !== 3 || !s.src)); ok('every place of the city says where it is and where one stands before it', bad.length === 0, bad.map(p => p.id).join(', ') || `${PLACES.length} places`);
+  const bad = PLACES.filter(p => !p.address || !(p.spots || []).length || p.spots.some(s => s.foot.length < 3 || !s.src)); ok('every place of the city says where it is and where one stands before it', bad.length === 0, bad.map(p => p.id).join(', ') || `${PLACES.length} places`);
 }
 
 const browser = await launch();

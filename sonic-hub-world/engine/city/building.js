@@ -43,7 +43,8 @@ export function asSite(B, city, base) {
         animate(dt, clock, cam) {
           if (!cam) return; const d = Math.hypot(cam.position.x - B.at[0], cam.position.z - B.at[1]);
           if (d < reach && state === 'away' && there()) come().catch(e => { state = 'failed'; console.warn('building', B.id + ':', e && e.message || e); }); else if ((d > reach + 120 || !there()) && (state === 'here' || state === 'coming')) go();
-          if (state === 'here') { for (const s of sets) s.tick(dt); if (B.tick) B.tick(dt, clock, cam, obj); }
+          if (state === 'here') { if (!B.ring) obj.visible = d < reach + 20; for (const s of sets) s.tick(dt);                 // (what fills no plot is not drawn while it waits to be given back)
+            if (B.tick) B.tick(dt, clock, cam, obj); }
         },
       };
     },
