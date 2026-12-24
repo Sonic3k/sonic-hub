@@ -111,10 +111,10 @@ const redwood = painted => canvasTex(768, 512, (g, w, h) => {
   for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) {
     const u = i / w, v = j / h, q = (j * w + i) * 4, side = Math.min(i, w - 1 - i), top = Math.min(j, h - 1 - j), rim = Math.min(side, top) < e;
     let k;
-    if (rim) { const a = top < side; k = 0.76 + 0.05 * n1((a ? u : v) * 0.7, (a ? v : u) * 9) + (Math.abs(side - top) < 1.2 ? -0.12 : 0); }        // the border: straight grain round, mitred
-    else { const c = (v - 0.5 - 0.13 * Math.sin(u * 5.2 + 0.8)) * 7, f = c * c * 0.55 + u * 7.5 + 0.9 * n1(u * 0.9, v * 0.9) + 0.35 * n2(u * 0.7, v * 3); k = 0.97 + 0.045 * Math.sin(f * 9) * (0.6 + 0.4 * Math.sin(f * 1.3)) + 0.03 * Math.sin(f * 21 + n1(u, v)) + 0.05 * n2(u * 0.5, v * 5) + 0.05 * n1(u * 0.6, v * 0.8); }
-    if (Math.abs(Math.min(side, top) - e) < 1.1) k = 0.42;
-    im.data[q] = 118 * k; im.data[q + 1] = 60 * k * (rim ? 0.92 : 1); im.data[q + 2] = 40 * k; im.data[q + 3] = 255;
+    if (rim) { const a = top < side; k = 0.72 + 0.05 * n1((a ? u : v) * 0.7, (a ? v : u) * 9) + (Math.abs(side - top) < 1.2 ? -0.12 : 0); }        // the border: straight grain round, mitred
+    else { const c = (v - 0.5 - 0.13 * Math.sin(u * 5.2 + 0.8)) * 7, f = c * c * 0.55 + u * 7.5 + 0.9 * n1(u * 0.9, v * 0.9) + 0.35 * n2(u * 0.7, v * 3); k = 0.97 + 0.024 * Math.sin(f * 9) * (0.6 + 0.4 * Math.sin(f * 1.3)) + 0.026 * Math.sin(f * 23 + n1(u, v)) + 0.022 * Math.sin(f * 47 + 3 * n2(u, v * 2)) + 0.05 * n2(u * 0.5, v * 5) + 0.07 * n1(u * 0.6, v * 0.8) + 0.03 * n2(u * 1.1, v * 13); }
+    if (Math.abs(Math.min(side, top) - e) < 0.8) k *= 0.86;
+    im.data[q] = 128 * k; im.data[q + 1] = 70 * k * (rim ? 0.95 : 1); im.data[q + 2] = 45 * k; im.data[q + 3] = 255;
   }
   g.putImageData(im, 0, 0);
   if (painted) { const blot = (x, y, r, c) => { g.fillStyle = c; for (let i = 0; i < 7; i++) { g.beginPath(); g.ellipse(x + (G() - 0.5) * r * 1.6, y + (G() - 0.5) * r * 1.6, r * (0.3 + G() * 0.5), r * (0.2 + G() * 0.4), G() * 3, 0, 7); g.fill(); } };
@@ -128,7 +128,7 @@ const quilt = colour => canvasTex(256, 512, (g, w, h) => {
 });
 /** the low table's frieze: gold branches and birds on black (a drawing of the kind of thing, not of the piece itself) */
 const frieze = () => canvasTex(1024, 64, (g, w, h) => {
-  g.fillStyle = '#140d0a'; g.fillRect(0, 0, w, h); g.fillStyle = '#7c4722'; g.fillRect(0, 0, w, 4); g.fillRect(0, h - 5, w, 5); const G = rng(88), gold = ['#9a6a35', '#87592b', '#ad7c42'];
+  g.fillStyle = '#140d0a'; g.fillRect(0, 0, w, h); g.fillStyle = '#a85f26'; g.fillRect(0, 0, w, 4); g.fillRect(0, h - 5, w, 5); const G = rng(88), gold = ['#c08436', '#a86f2c', '#d79c4c'];
   g.lineCap = 'round'; for (const p of [0, 2.1]) { g.strokeStyle = '#7d5229'; g.lineWidth = 1.6; g.beginPath(); for (let x = 0; x <= w; x += 6) g.lineTo(x, h * 0.5 + 9 * Math.sin(x * 0.036 + p) + 4 * Math.sin(x * 0.011 + p * 2)); g.stroke(); }
   for (let i = 0; i < 74; i++) { const x = 8 + i * 13.8 + G() * 6, y = h * 0.5 + 9 * Math.sin(x * 0.036) + (G() - 0.5) * 24, a = G() * 6.3; g.fillStyle = gold[i % 3]; if (i % 9 === 4) for (let j = 0; j < 6; j++) { g.beginPath(); g.ellipse(x + Math.cos(j * 1.05) * 5, y + Math.sin(j * 1.05) * 5, 3.6, 2.1, j * 1.05, 0, 7); g.fill(); } else { g.beginPath(); g.ellipse(x, y, 6 + G() * 3, 1.8 + G(), a, 0, 7); g.fill(); } }
 });
@@ -204,7 +204,7 @@ export const KINDS = {
     b.bar(m, xe - 0.014, 0.505, N, xe - 0.014, 0.505, S, 0.025, R);
   },
   lacquerTable(b, t, x) {
-    const [w, h, d] = t.size, red = M.plain('#571b10', 0.5), top = x.once('red' + t.look, () => new THREE.MeshStandardMaterial({ map: redwood(t.look === 'painted'), roughness: 0.32 })), fr = x.once('frieze', () => new THREE.MeshStandardMaterial({ map: frieze(), roughness: 0.45 })), gold = M.plain('#87481f', 0.45);
+    const [w, h, d] = t.size, red = M.plain('#6a2814', 0.42), top = x.once('red' + t.look, () => new THREE.MeshStandardMaterial({ map: redwood(t.look === 'painted'), roughness: 0.32 })), fr = x.once('frieze', () => new THREE.MeshStandardMaterial({ map: frieze(), roughness: 0.45 })), gold = M.plain('#a85f26', 0.45);
     b.box(red, -w / 2, h - 0.022, -d / 2, w / 2, h - 0.001, d / 2, {});
     { const g = new THREE.PlaneGeometry(d, w).rotateX(-Math.PI / 2).rotateY(Math.PI / 2); g.translate(0, h, 0); b.geo(top, g, nc); }
     b.box(M.plain('#160e0b', 0.5), -w / 2 + 0.012, h - 0.062, -d / 2 + 0.012, w / 2 - 0.012, h - 0.022, d / 2 - 0.012, {});
@@ -244,7 +244,7 @@ export const KINDS = {
       behind, a collar, a sleeve hanging at each side with its cuff (IMG_7355, 8698). `part`: two share a back, each a half of it */
   jacket(b, t, x) {
     // thrown over a chair's back (IMG_6682, 8697, 8698): thin along the rail, closed round its ends, short over the seat and long behind, a sleeve hanging at each end
-    const m = x.once('jacket' + t.colour + (t.quilt ? 'q' : t.shell ?? ''), () => new THREE.MeshStandardMaterial({ color: t.quilt ? '#ffffff' : t.colour, map: t.quilt ? quilt(t.colour) : null, normalMap: t.shell === 'creased' ? x.once('creases', () => { const c = linenRelief({ w: 0.8, h: 0.9, deep: 0.008, seed: 40 }); c.repeat.set(1, 0.9); return c; }) : null, roughness: t.quilt ? 0.5 : t.shell === 'creased' ? 0.55 : t.shell ? 0.72 : 0.85, side: THREE.DoubleSide }));   // (creased: a thin shell that was stuffed in a bag)
+    const m = x.once('jacket' + t.colour + (t.quilt ? 'q' : t.shell ?? ''), () => new THREE.MeshStandardMaterial({ color: t.quilt ? '#ffffff' : t.colour, map: t.quilt ? quilt(t.colour) : null, normalMap: t.quilt ? null : x.once('creases', () => { const c = linenRelief({ w: 0.8, h: 0.9, deep: 0.008, seed: 40 }); c.repeat.set(1, 0.9); return c; }), normalScale: new THREE.Vector2(1, 1).multiplyScalar(t.shell === 'creased' ? 1 : 0.55), roughness: t.quilt ? 0.5 : t.shell === 'creased' ? 0.55 : t.shell ? 0.72 : 0.85, side: THREE.DoubleSide }));   // (creased: a thin shell that was stuffed in a bag)
     const sd = t.id.length * 1.7, f = noise(t.id.length * 3 + 2), n = 72, L = 26, half = t.part ? 0.62 : 1, off = t.part === 'north' ? 0.085 : t.part === 'south' ? -0.095 : 0, top = 1.040, pos = [], uv = [], idx = [], P = (v, e) => Math.sign(v) * Math.abs(v) ** e;
     const slat = y => -0.298 + Math.max(0, 0.965 - y) * 0.19, wave = (a, v) => v ** 0.8 * (0.020 * Math.sin(a * 7 + sd + v * 1.1) + 0.011 * Math.sin(a * 13 - sd * 2 + v * 2.1) + 0.030 * f(Math.cos(a) * 0.7 + Math.sin(a) * 0.4, v * 1.1));
     for (let j = 0; j <= L; j++) for (let i = 0; i <= n; i++) {
@@ -255,7 +255,7 @@ export const KINDS = {
     for (let j = 0; j < L; j++) for (let i = 0; i < n; i++) { const a = j * (n + 1) + i, q = a + n + 1; idx.push(a, a + 1, q, a + 1, q + 1, q); } sheet(b, m, pos, idx, { uv });
     for (const s of t.part ? [t.part === 'north' ? 1 : -1] : [-1, 1]) {
       const g = new THREE.TubeGeometry(new THREE.CatmullRomCurve3([[0.150, 0.985, -0.322], [0.196, 0.90, -0.342], [0.216, 0.72, -0.366], [0.222, 0.50, -0.392], [0.216, 0.30, -0.406]].map(([a, y, z]) => new THREE.Vector3(s * a, y, z))), 22, 0.040, 12), p = g.attributes.position;
-      for (let i = 0; i < p.count; i++) { const y = p.getY(i), e = 0.0035 * Math.sin(y * 24 + p.getZ(i) * 30 + sd) + 0.002 * Math.sin(y * 57 + sd * 3); p.setX(i, p.getX(i) + s * e); p.setZ(i, (p.getZ(i) + 0.37) * 0.80 - 0.37 + e); } g.computeVertexNormals(); b.geo(m, g); b.cyl(m, s * 0.216, 0.275, -0.398, 0.033, 0.030, { seg: 12 });
+      for (let i = 0; i < p.count; i++) { const y = p.getY(i), e = 0.0035 * Math.sin(y * 24 + p.getZ(i) * 30 + sd) + 0.002 * Math.sin(y * 57 + sd * 3); p.setX(i, p.getX(i) + s * e); p.setZ(i, (p.getZ(i) + 0.37) * 0.80 - 0.37 + e); } { const q = g.attributes.uv; for (let i = 0; i < q.count; i++) q.setXY(i, q.getY(i) * 0.31 + 0.3 * s, q.getX(i) * 0.86); } g.computeVertexNormals(); b.geo(m, g); b.cyl(m, s * 0.216, 0.275, -0.398, 0.033, 0.030, { seg: 12 });
     }
     if (t.hood) { b.push(0, 0.93, -0.30, 0); heap(b, M.plain(t.hood, 0.95), 0.40, 0.13, 0.17, 5, { folds: 0.5, rim: 0.12 }); b.pop(); }
   },
@@ -323,7 +323,13 @@ export const KINDS = {
     prism(b, M.plain('#1a1a1d', 0.75), [[-0.030, -0.030], [0.030, -0.030], [0.036, -0.004], [0.013, 0.030], [-0.013, 0.030], [-0.036, -0.004]], 0.006, 0.228, { lean: [0, -0.022], top: 0.97, tilt: 0.16 });
     if (t.led) b.sphere(x.red, -0.026, 0.040, 0.012, 0.0028, { seg: 6, cast: false });
   },
-  mouseMat(b, t) { const [w, , d] = t.size || [0.23, 0.003, 0.19]; b.box(M.plain('#c4161f', 0.85), -w / 2, 0, -d / 2, w / 2, 0.003, d / 2, nc); b.cyl(M.plain('#d95a5c', 0.85), 0, 0.003, 0.01, 0.05, 0.0004, { seg: 20, cast: false }); b.push(...(t.mouse ?? [0.0, -0.03]).toSpliced(1, 0, 0.003), -6); b.sphere(M.plain('#27408c', 0.4), 0, 0.012, 0, 0.034, { sy: 0.55, sz: 1.5, seg: 14, cast: false }); b.sphere(M.plain('#1a2c66', 0.5), 0, 0.017, -0.022, 0.024, { sy: 0.5, sz: 1.1, seg: 10, cast: false }); b.pop(); },
+  /** a red pad with a pale ring drawn on it, and on it the mouse: dark blue, its back high over the palm, two keys and a wheel */
+  mouseMat(b, t, x) {
+    const [w, , d] = t.size || [0.23, 0.003, 0.19], [mx, mz] = t.mouse ?? [0.0, -0.03], n = 14, m = 18, pos = [], idx = []; b.box(M.plain('#c4161f', 0.85), -w / 2, 0, -d / 2, w / 2, 0.003, d / 2, nc);
+    const ring = new THREE.PlaneGeometry(0.115, 0.115).rotateX(-Math.PI / 2); ring.translate(0, 0.0034, 0.012); b.geo(x.once('pad ring', () => { const k2 = new THREE.MeshStandardMaterial({ map: canvasTex(128, 128, (g, W, H) => { g.fillStyle = '#c4161f'; g.fillRect(0, 0, W, H); g.strokeStyle = '#e9b3ae'; g.lineWidth = 5; const o = (rx, ry) => { g.beginPath(); g.ellipse(W / 2, H / 2, rx, ry, 0, 0, 7); g.stroke(); }; o(52, 52); g.lineWidth = 3; o(26, 52); for (const y of [0.32, 0.5, 0.68]) { const q = Math.sqrt(1 - (2 * y - 1) ** 2 * 1.5) * 50; g.beginPath(); g.moveTo(W / 2 - q, y * H); g.lineTo(W / 2 + q, y * H); g.stroke(); } }, { repeat: false }), roughness: 0.85 }); k2.userData.noCast = true; return k2; }), ring, nc);
+    b.push(mx, 0.003, mz, -6); for (let j = 0; j <= m; j++) for (let i = 0; i <= n; i++) { const v = j / m * 2 - 1, a = i / n * Math.PI, e = Math.sqrt(Math.max(0, 1 - Math.abs(v) ** 2.6)), wide = 0.031 * e * (1 - 0.10 * Math.cos(v * 2.2)); pos.push(-Math.cos(a) * wide, 0.001 + Math.sin(a) ** 0.7 * 0.036 * e ** 0.8 * (0.86 + 0.20 * v), v * 0.054); } for (let j = 0; j < m; j++) for (let i = 0; i < n; i++) { const a = j * (n + 1) + i, q = a + n + 1; idx.push(a, q, a + 1, a + 1, q, q + 1); }
+    sheet(b, M.plain('#26366a', 0.42), pos, idx, nc); b.bar(M.plain('#10131f', 0.5), 0, 0.0292, -0.046, 0, 0.0335, -0.010, 0.0022, { cast: false }); b.cyl(M.plain('#0d0f16', 0.6), 0, 0.027, -0.033, 0.008, 0.005, { rz: 90, seg: 10, cast: false }); b.pop();
+  },
   mug(b, t) { const m = M.plain('#ece8dd', 0.3); b.cyl(m, 0, 0, 0, 0.041, 0.096, { seg: 20 }); b.cyl(M.plain('#4a3324', 0.25), 0, 0.09, 0, 0.037, 0.0066, { seg: 18, cast: false }); for (const [y0, y1, z0, z1] of [[0.075, 0.07, 0.04, 0.066], [0.07, 0.03, 0.066, 0.064], [0.03, 0.022, 0.064, 0.04]]) b.bar(m, 0, y0, z0, 0, y1, z1, 0.011, { round: true, cast: false }); const st = M.plain('#c9ccce', 0.25, 0.9); b.bar(st, -0.02, 0.03, 0, 0.045, 0.15, -0.02, 0.005, { round: true, cast: false }); if (t.forks) { b.bar(st, 0.02, 0.03, 0.01, -0.050, 0.118, 0.012, 0.004, { round: true, cast: false }); for (const q of [-1.5, -0.5, 0.5, 1.5]) b.bar(st, -0.050, 0.118, 0.012 + q * 0.004, -0.092, 0.112, 0.012 + q * 0.006, 0.002, { cast: false }); b.bar(M.plain('#1d1b1a', 0.5), 0.0, 0.03, -0.012, 0.014, 0.142, -0.030, 0.009, { round: true, cast: false }); } },
   phoneStand(b) { const m = M.plain('#141416', 0.4, 0.4); b.box(m, -0.035, 0, -0.045, 0.035, 0.006, 0.045, nc); b.rbox(m, 0, 0.055, -0.02, 0.05, 0.11, 0.005, 0, { rx: -20, cast: false }); b.box(m, -0.03, 0.03, 0.0, 0.03, 0.035, 0.022, nc); },
   /** a tablet leaning on the music rest */
@@ -489,7 +495,8 @@ export function datedRoom(cfg) {
   const settle = () => {
     const n = NIGHTS.find(n => there(n, date) && n[hour]), [up, small] = n ? n[hour].bulbs : BURN[hour] ?? BURN.chieu, L = THINGS.find(t => t.kind === 'floorLamp' && there(t, date)), k2 = hour === 'toi' ? 'toi' : 'chieu', F = LIGHT.fill[hour] ?? LIGHT.fill.chieu;
     hang = n && n[hour].blinds ? n[hour].blinds : [...(BLIND[hour] ?? BLIND.chieu), 0]; blinds.set(...hang);
-    x.bowl.emissiveIntensity = up ? 1.35 : 0; x.shade.emissiveIntensity = small ? 1.5 : 0; x.bulb.emissiveIntensity = small ? 3 : 0;
+    const dim = Math.min(1, ((n && n[hour].level) || {}).small ?? 1); x.bowl.emissiveIntensity = up ? 1.35 : 0; x.shade.emissiveIntensity = small ? 3 * dim : 0; x.bulb.emissiveIntensity = small ? 6 * dim : 0; x.shade.emissive.set(small && dim < 1 ? '#ffb26a' : '#ffdf9e'); x.shade.color.set(up && dim < 1 || up && !small ? '#94795a' : '#d9c79c');   // (the cup under the bowl, its own bulb out or weak: most of the bowl's light goes through its glass: 2/5 and 12/5/2019)
+   
     const V = (n && n[hour].level) || {}, lv = k3 => V[k3] ?? 1, dusk = n && n[hour].dusk, [lx, lz] = L ? L.at : cfg.lamp, P = lampPose(L ?? {}), hL = L ? L.size[1] : 1.83, a = (L && L.turn || 0) * Math.PI / 180, put = (x, y, z) => [lx + x * Math.cos(a) - z * Math.sin(a), UP + y, lz + x * Math.sin(a) + z * Math.cos(a)], l = Math.hypot(...P.look), along = k => put(...P.cup.map((v, i) => v + P.look[i] / l * k));
     bowl.position.set(...put(P.lean[0] * hL, hL + 0.12, P.lean[1] * hL)); bowl.color.set(V.white ?? LAMP.colour.bowl); bowl.intensity = up * LAMP.bowl * lv('all') * lv('bowl');
     // by day the first lamp is his window: as wide as it is, looking into the room, everything it does not reach left to what the walls give back

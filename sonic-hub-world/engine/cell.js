@@ -8,7 +8,7 @@
 //    lamp looks at the ceiling, less where the first lamp does not reach (under a table);
 //  · what a shiny face shows is this very box: its walls, ceiling and floor as bright as they are lit, brightest next to a lamp, and by day
 //    its window where it is, soft as the face is rough (`wall`: how bright the walls stand by day, `pane`: the window's own light);
-//  · a closet behind the wall z0 (`back`) gets less than half of all that;
+//  · a closet behind the wall z0 (`back`) gets less of all that, a fifth under its ceiling and three quarters at its floor (IMG_7353, 7354);
 //  · `back` of a state: a lamp without a shadow map that stands for what the walls next to the first lamp throw back: it is dimmed where that one's
 //    shadow falls; `cups`: a lamp in a glass cup shines out of its mouth, and through the glass behind it only a share.
 //  · the lamps' shadows have the soft edge of a bulb in its glass: `shadow.radius` of a point light is here the half width of that glass seen from a metre away.
@@ -53,7 +53,7 @@ vec3 cellSeen( const in vec3 p, const in vec3 way, const in float rough ) {
 }
 `, shade = `#include <shadowmap_pars_fragment>
 #if defined( USE_SHADOWMAP ) && NUM_POINT_LIGHT_SHADOWS > 0
-float cellShade( sampler2D map, const in vec2 size, const in float bias, const in float wide, const in vec3 v, const in float near, const in float far, const in vec3 face ) {
+float cellShade( sampler2D map, const in vec2 size, const in float bias, const in float wide, const in vec3 v, const in float near, const in float far, const in vec3 face, const in vec3 lamp ) {
 	float len = length( v ); if ( len > far || len < near ) return 1.0;
 	vec3 d = v / len, a = normalize( cross( d, abs( d.y ) < 0.9 ? vec3( 0.0, 1.0, 0.0 ) : vec3( 1.0, 0.0, 0.0 ) ) ), b = cross( d, a ); float texel = 0.5 / size.y, flat_ = dot( face, d ), sum = 0.0;
 	#ifdef TOON
@@ -61,11 +61,12 @@ float cellShade( sampler2D map, const in vec2 size, const in float bias, const i
 	#else
 	float turn = 6.2832 * fract( 52.9829189 * fract( dot( gl_FragCoord.xy, vec2( 0.06711056, 0.00583715 ) ) ) ), w = wide;
 	#endif
-	float n = wide > 0.2 ? 26.0 : 14.0;
+	float n = wide > 0.2 ? 26.0 : 14.0; bool home = cellIn( lamp ); vec3 low = ${v3(lo)}, high = ${v3(hi)}; if ( lamp.z + v.z < low.z - 0.03 ) low.z -= ${n4(back)}; low -= lamp; high -= lamp;
 	for ( int i = 0; i < 26; i ++ ) {
 		if ( float( i ) >= n ) break;
 		float r = sqrt( ( float( i ) + 0.5 ) / n ) * w, t = float( i ) * 2.39996 + turn; vec3 q = normalize( d + ( a * cos( t ) + b * sin( t ) ) * r );
 		float s = abs( flat_ ) > 0.02 ? clamp( len * flat_ / dot( face, q ), len * 0.8, len * 1.25 ) : len;   // how far the face's own plane lies that way: a wall never shades itself
+		if ( home ) { vec3 c = mix( low, high, step( 0.0, q ) ) / ( q + vec3( 1e-6 ) ); s = min( s, min( c.x, min( c.y, c.z ) ) - 0.012 ); }   // … and no further than the room goes: nor does the floor it stands on
 		sum += texture2DCompare( map, cubeToUV( q, texel ), ( s - near ) / ( far - near ) + bias );
 	}
 	return sum / n;
@@ -73,11 +74,11 @@ float cellShade( sampler2D map, const in vec2 size, const in float bias, const i
 #endif`, lamps = THREE.ShaderChunk.lights_fragment_begin
     .replace('IncidentLight directLight;', '$&\nvec3 cellF = cellAt( geometryPosition ), cellL; bool cellB = cellIn( cellF ); float cellS, cellSoft = 1.0;\n#ifdef FLAT_SHADED\nvec3 cellN = inverseTransformDirection( normal, viewMatrix );\n#else\nvec3 cellN = inverseTransformDirection( normalize( vNormal ), viewMatrix );\n#endif')
     .replace('getPointLightInfo( pointLight, geometryPosition, directLight );', '$&\n\t\tcellL = cellAt( pointLight.position ); directLight.color *= cellPass( cellL, cellF, cellB, cellSoft );')
-    .replace(/directLight\.color \*= \( directLight\.visible && receiveShadow \) \? getPointShadow\([^;]*\) : 1\.0;/, 'cellS = ( directLight.visible && receiveShadow ) ? cellShade( pointShadowMap[ i ], pointLightShadow.shadowMapSize, pointLightShadow.shadowBias, pointLightShadow.shadowRadius, vPointShadowCoord[ i ].xyz, pointLightShadow.shadowCameraNear, pointLightShadow.shadowCameraFar, cellN ) : 1.0; directLight.color *= cellS; if ( cellB && cellIs( cellL, uCellMain ) ) cellSoft = cellS;')
+    .replace(/directLight\.color \*= \( directLight\.visible && receiveShadow \) \? getPointShadow\([^;]*\) : 1\.0;/, 'cellS = ( directLight.visible && receiveShadow ) ? cellShade( pointShadowMap[ i ], pointLightShadow.shadowMapSize, pointLightShadow.shadowBias, pointLightShadow.shadowRadius, vPointShadowCoord[ i ].xyz, pointLightShadow.shadowCameraNear, pointLightShadow.shadowCameraFar, cellN, cellL ) : 1.0; directLight.color *= cellS; if ( cellB && cellIs( cellL, uCellMain ) ) cellSoft = cellS;')
     .replace('getSpotLightInfo( spotLight, geometryPosition, directLight );', '$&\n\t\tdirectLight.color *= cellPass( cellAt( spotLight.position ), cellF, cellB, 1.0 );'),
   air = `#include <lights_fragment_maps>
 #if defined( RE_IndirectDiffuse )
-	if ( cellB ) { float cellY = inverseTransformDirection( geometryNormal, viewMatrix ).y; irradiance = irradiance * uCellSky + uCellTint * uCellAir.x * ( 1.0 + uCellAir.y * cellY ) * mix( 0.6, 1.0, cellSoft ) * ( cellF.z < ${n4(lo[2] - 0.03)} ? 0.4 : 1.0 ); iblIrradiance *= uCellEnv; }
+	if ( cellB ) { float cellY = inverseTransformDirection( geometryNormal, viewMatrix ).y; irradiance = irradiance * uCellSky + uCellTint * uCellAir.x * ( 1.0 + uCellAir.y * cellY ) * mix( 0.6, 1.0, cellSoft ); iblIrradiance *= uCellEnv; if ( cellF.z < ${n4(lo[2] - 0.03)} ) irradiance *= mix( 0.75, 0.2, smoothstep( ${n4(lo[1] + 0.3)}, ${n4(lo[1] + 2)}, cellF.y ) ); }
 #endif
 #if defined( RE_IndirectSpecular )
 	if ( cellB ) { if ( uCellWall < 0.0 ) radiance *= uCellEnv; else radiance = cellSeen( cellF, inverseTransformDirection( normalize( mix( reflect( - geometryViewDir, geometryNormal ), geometryNormal, material.roughness * material.roughness ) ), viewMatrix ), material.roughness ) * ( 1.0 - 0.8 * smoothstep( 0.5, 0.85, material.roughness ) ); }   // (cloth and plaster show next to nothing of it)

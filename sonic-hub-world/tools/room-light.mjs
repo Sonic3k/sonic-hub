@@ -9,12 +9,13 @@ import { launch, open, PLACE } from './lib.mjs';
 const { STANDPOINTS } = await import(`../places/${PLACE}/standpoints.js`), [file, hour, ids, ...set] = process.argv.slice(2), CELLS = JSON.parse(fs.readFileSync(file)), DIAG = 43.27;
 const start = {}, held = new Set(); for (const s of set) { let [k, v] = s.split('='); if (k[0] === '!') { k = k.slice(1); held.add(k); } start[k] = v[0] === '#' ? v : v[0] === '[' ? JSON.parse(v) : +v; }
 const list = STANDPOINTS.filter(s => ids.split(',').includes(s.id)), browser = await launch(), pages = {};
-for (const up of [false, true]) if (list.some(s => !!s.up === up)) {
-  const { page } = await open(browser, { width: up ? 300 : 400, height: up ? 400 : 300, place: PLACE, mobile: false }); await page.addStyleTag({ content: 'body > *:not(#scene):not(canvas), .hud, #ui { visibility: hidden !important }' }); await page.evaluate(() => window.__world.hideIntro()); pages[up] = page;
+const shape = s => { const k = s.wide ?? 4 / 3, long = Math.round(500 * k / Math.hypot(k, 1)), short = Math.round(500 / Math.hypot(k, 1)); return s.up ? [short, long] : [long, short]; };
+for (const key of new Set(list.map(s => String(shape(s))))) {
+  const [width, height] = key.split(',').map(Number), { page } = await open(browser, { width, height, place: PLACE, mobile: false }); await page.addStyleTag({ content: 'body > *:not(#scene):not(canvas), .hud, #ui { visibility: hidden !important }' }); await page.evaluate(() => window.__world.hideIntro()); pages[key] = page;
 }
 const lum = c => 0.30 * c[0] + 0.59 * c[1] + 0.11 * c[2], gains = {};
-const shot = (s, level, gain) => { const w = s.up ? 300 : 400, h = s.up ? 400 : 300, fov = 2 * Math.atan(h / 2 / (s.mm / DIAG * Math.hypot(w, h))) * 180 / Math.PI;
-  return pages[!!s.up].evaluate(([s, fov, hour, level, gain]) => {
+const shot = (s, level, gain) => { const [w, h] = shape(s), fov = 2 * Math.atan(h / 2 / (s.mm / DIAG * Math.hypot(w, h))) * 180 / Math.PI;
+  return pages[String(shape(s))].evaluate(([s, fov, hour, level, gain]) => {
     const W = window.__world, cam = W.camera(), sc = W.scene(), L = W.live(), at = s.taken; if (window.__at !== s.year + hour) { W.setYear(s.year); W.setHour(hour); window.__at = s.year + hour; }
     const n = L.room.parts.nights.find(q => (!q.from || at >= q.from) && (!q.to || at < q.to) && q[hour]); if (!n) throw new Error('no night for ' + s.id); const law = Object.entries(level).filter(q => q[0].startsWith('law.')); for (const [k, v] of law) L.room.parts.law[k.slice(4)] = v; if (!law.length) n[hour].level = level; L.setDate(at); L.door(!!s.shut); W.setFov(fov); W.setPose(...s.pose.slice(0, 5));
     let own = null; sc.onBeforeRender = (r, q, c) => { if (c !== cam) return; own ??= r.toneMappingExposure; r.toneMappingExposure = own * gain; c.rotation.z = s.pose[5] * Math.PI / 180; c.updateMatrixWorld(true); }; sc.onAfterRender = (r, q, c) => { if (c === cam && own) r.toneMappingExposure = own; };

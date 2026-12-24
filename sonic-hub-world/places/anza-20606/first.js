@@ -3,6 +3,7 @@
 import * as THREE from 'three';
 import { M, canvasTex, plateTex, rng } from '../../engine/tex.js';
 import { nc, noise, softBox, sheet, heap, turned } from '../../engine/room.js';
+import { linenRelief, wormRelief } from '../../engine/relief.js';
 
 const film = () => M.glass('#e6eef2', 0.24);
 
@@ -24,15 +25,29 @@ const splashTex = () => canvasTex(256, 208, (g, w, h) => {
   g.strokeStyle = '#231d19'; g.lineWidth = 3; for (let i = 0; i < 9; i++) { g.beginPath(); g.arc(50 + G() * 70, 110 + G() * 56, 6 + G() * 13, G() * 6, 4 + G() * 4); g.stroke(); }
 }, { repeat: false });
 
-/** a garment on its hanger, seen from the closet's mouth: shoulders, two sides falling, its hem at y. deg: how far it is turned towards the room; quilt: the seams of a padded one */
-function garment(b, x, z, { c, y, t = 0.04, deg = 0, w = 0.2, quilt = 0, cuff = null, seed = 1 }) {
-  const n = 10, m = quilt ? 26 : 8, pos = [], idx = [], back = []; b.push(x, 0, z, deg);
-  for (let j = 0; j <= m; j++) for (let a = 0; a <= n * 2; a++) { const p = a / (n * 2) * Math.PI * 2, v = j / m, s = (0.13 + (w - 0.13) * Math.min(1, v * 2.6)) * (1 + 0.04 * Math.sin(p * 4 + seed)), q = quilt ? 1 + 0.16 * Math.abs(Math.sin(v * quilt * Math.PI)) : 1; pos.push(Math.cos(p) * t * (0.55 + 0.45 * v) * q + 0.007 * Math.sin(p * 3 + v * 4 + seed), 1.54 - v * (1.54 - y), Math.sin(p) * s); }
-  for (let j = 0; j < m; j++) for (let a = 0; a < n * 2; a++) { const u = j * (n * 2 + 1) + a, k = u + n * 2 + 1; idx.push(u, u + 1, k, u + 1, k + 1, k); back.push(u, k, u + 1, u + 1, k, k + 1); }
-  const q = M.plain(c, quilt ? 0.55 : 0.85); sheet(b, q, pos, idx); sheet(b, q, pos.slice(), back, nc);
-  if (cuff) for (const s of [-1, 1]) { b.bar(q, t * 0.5, 1.45, s * 0.15, t * 1.4, y + 0.1, s * (w - 0.015), 0.075, { round: true, seg: 9 }); b.bar(M.plain(cuff, 0.85), t * 1.4, y + 0.1, s * (w - 0.015), t * 1.45, y + 0.02, s * (w - 0.015), 0.07, { round: true, seg: 9 }); }
+/** a garment on its hanger, seen from the closet's mouth: shoulders falling from the neck, the cloth in folds that widen to its hem at y, a sleeve hanging at each side.
+ *  t, w: half its thickness, half its width · deg: how far it is turned towards the room · sleeve: 1 long, 0.35 short, 0 none · quilt: rows of down between straight seams, 'worm': the wandering stitches of a down jacket · cuff: the colour of its cuffs */
+export function garment(b, x, z, { c, y, t = 0.04, deg = 0, w = 0.2, quilt = 0, cuff = null, sleeve = 1, seed = 1 }, once) {
+  const n = 26, m = quilt > 1 ? 26 : 13, f = noise(seed + 40), pos = [], uv = [], idx = [], top = s => 1.548 - 0.33 * Math.abs(s) + 0.026 * Math.exp(-((s / 0.055) ** 2));
+  const q = once(`hung${c}${quilt === 'worm' ? 'w' : quilt ? 'q' : ''}`, () => { if (quilt === 'worm') { const r = once('worm', () => wormRelief()), k = new THREE.Color(c).convertLinearToSRGB(); return new THREE.MeshStandardMaterial({ normalMap: r.slopes, map: canvasTex(192, 288, (g, W, H) => { const im = g.createImageData(W, H); for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) { const e = 255 * (0.62 + 0.42 * r.tone(i, j, W, H)), o = (j * W + i) * 4; im.data[o] = k.r * e; im.data[o + 1] = k.g * e; im.data[o + 2] = k.b * e; im.data[o + 3] = 255; } g.putImageData(im, 0, 0); }), roughness: 0.5 }); }
+    return new THREE.MeshStandardMaterial({ color: c, normalMap: once('hung creases', () => linenRelief({ w: 0.5, h: 0.75, deep: 0.004, seed: 77 })), roughness: quilt ? 0.55 : 0.85 }); });
+  b.push(x, 0, z, deg);
+  for (let j = 0; j <= m; j++) for (let a = 0; a <= n; a++) {
+    const p = a / n * Math.PI * 2, v = j / m, C = Math.cos(p), S = Math.sin(p), s = S * w * (0.94 + 0.08 * Math.min(1, v * 3) - 0.05 * v), y0 = top(s), yy = y0 - v * (y0 - y) + 0.012 * v * Math.sin(p * 3 + seed), k = v ** 0.6;
+    const fold = k * (0.011 * Math.sin(s * 44 + seed * 1.7 + v * 1.3 + (C > 0 ? 0 : 2.1)) + 0.006 * Math.sin(s * 83 - seed + v * 2.2) + 0.008 * f(s * 4, v * 1.2)), seam = quilt > 1 ? 1 + 0.16 * Math.abs(Math.sin(v * quilt * Math.PI)) : 1;
+    pos.push(Math.sign(C) * Math.abs(C) ** 0.8 * t * (0.10 + 0.90 * Math.min(1, v * 2.6) ** 0.7) * seam + fold, yy, s); uv.push(a / n * 2, 1 - v);
+  }
+  for (let j = 0; j < m; j++) for (let a = 0; a < n; a++) { const u = j * (n + 1) + a, k = u + n + 1; idx.push(u, u + 1, k, u + 1, k + 1, k); } sheet(b, q, pos, idx, { uv });
+  if (sleeve) for (const s of [-1, 1]) {
+    const y0 = top(w * 0.9) - 0.035, L = sleeve >= 1 ? y0 - y - 0.03 : 0.60 * sleeve, r = t * 0.6 + (quilt ? 0.026 : 0.018), seg = sleeve >= 1 ? 12 : 5;
+    const way = new THREE.CatmullRomCurve3([[0, y0 + 0.01, w * 0.86], [t * 0.3, y0 - L * 0.22, w + 0.018], [t * 0.7, y0 - L * 0.62, w + 0.026], [t * 0.9, y0 - L, w + 0.012]].map(([a, h, d]) => new THREE.Vector3(a, h, s * d))), g = new THREE.TubeGeometry(way, seg, r, 9), p = g.attributes.position, at = new THREE.Vector3();
+    for (let i = 0; i <= seg; i++) { way.getPointAt(i / seg, at); for (let k = 0; k <= 9; k++) { const o = i * 10 + k, e = (sleeve < 1 ? 1.05 + 0.35 * i / seg : 1.12 - 0.26 * i / seg) * (1 + 0.07 * Math.sin(i * 2.3 + seed + k * 0.7) + 0.04 * Math.sin(k * 2.1 + seed)); p.setXYZ(o, at.x + (p.getX(o) - at.x) * e * 0.72, at.y + (p.getY(o) - at.y) * e, at.z + (p.getZ(o) - at.z) * e); } }
+    g.computeVertexNormals(); b.geo(q, g); if (cuff) b.bar(M.plain(cuff, 0.85), t * 0.88, y0 - L + 0.05, s * (w + 0.014), t * 0.9, y0 - L - 0.03, s * (w + 0.012), r * 1.7, { round: true, seg: 9 });
+  }
   b.pop();
 }
+/** a plastic hanger on the rail at y: its hook over the rail, two thick arms, the bar between them */
+export function hanger(b, c, x, y, z, deg = 0) { const m = M.plain(c, 0.45), o = { round: true, seg: 5, cast: false }; b.push(x, 0, z, deg); for (const [a, h, d, e] of [[0.020, 0.012, 0, 0.022], [0, 0.022, -0.020, 0.010]]) b.bar(m, 0, y + h, a, 0, y + e, d, 0.006, o); b.bar(m, 0, y + 0.010, -0.020, 0, y - 0.045, 0, 0.006, o); for (const s of [-1, 1]) b.bar(m, 0, y - 0.045, 0, 0, y - 0.118, s * 0.195, 0.011, o); b.bar(m, 0, y - 0.120, -0.19, 0, y - 0.120, 0.19, 0.009, o); b.pop(); }
 
 export const FIRST = {
   /** 28/4/2019: a foam mattress half unrolled, its north end still folded back over itself, in its clear wrapping (IMG_2088) */
@@ -167,10 +182,10 @@ export const FIRST = {
 
 /** the open part of his closet on 12/5/2019 (IMG_2111, 2112), in the closet's own frame (its middle): new quilts still in their plastic at the mouth, a dark red case behind them with clothes thrown on it, a black case on end,
     jackets on the rail, a yellow bag on the shelf over them */
-export function closetMay19(b, { x0, x1, zb, white }) {
+export function closetMay19(b, { x0, x1, zb, white }, once) {
   const X = v => x0 - 0.43 + v, rail = zb + 0.28; b.box(white, x0, 1.67, zb, x1, 1.695, zb + 0.42, nc); b.bar(M.plain('#e9e8e4', 0.4), x0, 1.615, rail, x1, 1.615, rail, 0.032, { round: true });
-  for (const [x, c] of [[0.50, '#17181b'], [0.60, '#1d3f9e'], [0.72, '#1d3f9e'], [0.86, '#17181b'], [0.93, '#17181b'], [1.00, '#1d3f9e'], [1.05, '#1d3f9e'], [1.10, '#1d3f9e'], [1.16, '#1d3f9e']]) { b.bar(M.plain(c, 0.5), X(x), 1.615, rail, X(x), 1.55, rail, 0.005, { round: true, seg: 5, cast: false }); for (const s of [-1, 1]) b.bar(M.plain(c, 0.5), X(x), 1.55, rail, X(x) + 0.012, 1.49, rail + s * 0.19, 0.008, { round: true, seg: 5, cast: false }); }
-  garment(b, X(0.455), rail, { c: '#17181c', y: 0.86, t: 0.02, seed: 2 }); garment(b, X(0.495), rail, { c: '#3c3b3e', y: 0.92, t: 0.045, quilt: 13, deg: 6, seed: 3 }); garment(b, X(0.585), rail + 0.01, { c: '#22406f', y: 0.80, t: 0.05, quilt: 26, deg: 16, w: 0.19, seed: 5 }); garment(b, X(0.755), rail + 0.01, { c: '#1f58a8', y: 0.83, t: 0.05, deg: 22, cuff: '#15171c', w: 0.175, seed: 7 }); garment(b, X(1.00), rail, { c: '#8f7f6a', y: 0.84, t: 0.028, w: 0.15, seed: 9 }); garment(b, X(1.075), rail, { c: '#2b2a28', y: 0.74, t: 0.035, seed: 11 }); garment(b, X(1.16), rail, { c: '#1d2230', y: 0.86, t: 0.03, seed: 13 });
+  for (const [x, c] of [[0.50, '#17181b'], [0.60, '#1d3f9e'], [0.72, '#1d3f9e'], [0.86, '#17181b'], [0.93, '#17181b'], [1.00, '#1d3f9e'], [1.05, '#1d3f9e'], [1.10, '#1d3f9e'], [1.16, '#1d3f9e']]) hanger(b, c, X(x), 1.615, rail, ((x * 100) % 7 - 3) * 2.5);
+  garment(b, X(0.455), rail, { c: '#17181c', y: 0.86, t: 0.02, seed: 2 }, once); garment(b, X(0.495), rail, { c: '#3c3b3e', y: 0.92, t: 0.045, quilt: 13, deg: 6, seed: 3 }, once); garment(b, X(0.585), rail + 0.01, { c: '#22406f', y: 0.80, t: 0.05, quilt: 26, deg: 16, w: 0.19, seed: 5 }, once); garment(b, X(0.755), rail + 0.01, { c: '#1f58a8', y: 0.83, t: 0.05, deg: 22, cuff: '#15171c', w: 0.175, seed: 7 }, once); garment(b, X(1.00), rail, { c: '#8f7f6a', y: 0.84, t: 0.028, w: 0.15, seed: 9 }, once); garment(b, X(1.075), rail, { c: '#2b2a28', y: 0.74, t: 0.035, seed: 11 }, once); garment(b, X(1.16), rail, { c: '#1d2230', y: 0.86, t: 0.03, seed: 13 }, once);
   // over the rail: dark clothes, the yellow bag, grey ones
   for (const [x, c, w, h, d, s] of [[0.60, '#17171b', 0.27, 0.19, 0.30, 4], [1.18, '#4c4d50', 0.26, 0.15, 0.30, 8]]) { b.push(X(x), 1.695, zb + 0.24); heap(b, M.plain(c, 0.95), w, h, d, s, { folds: 0.8, n: 44, m: 16, crease: 0.3 }); b.pop(); }
   b.push(X(0.87), 1.665, zb + 0.32); heap(b, M.glass('#d6d22c', 0.82), 0.36, 0.22, 0.30, 9, { folds: 0.8, n: 48, m: 18, crease: 0.3 }); b.pop(); b.push(X(0.84), 1.70, zb + 0.28); heap(b, M.plain('#7c7a3a', 0.8), 0.26, 0.14, 0.2, 6, { folds: 0.6 }); b.pop(); b.rbox(M.plain('#b7352c', 0.6), X(0.80), 1.83, zb + 0.36, 0.09, 0.03, 0.05, 20, nc);
@@ -183,10 +198,10 @@ export function closetMay19(b, { x0, x1, zb, white }) {
 }
 
 /** the same opening on 19/7/2020 and 9/8/2020 (IMG_3964–3966, 4020, 4023): red shirts, a white and grey track jacket, dark coats; a yellow bag with a black strap hung over the rail, folded clothes on the shelf */
-export function closetJuly20(b, { x0, x1, zb, white }) {
+export function closetJuly20(b, { x0, x1, zb, white }, once) {
   const X = v => x0 - 0.43 + v, rail = zb + 0.28; b.box(white, x0, 1.67, zb, x1, 1.695, zb + 0.42, nc); b.bar(M.plain('#e9e8e4', 0.4), x0, 1.615, rail, x1, 1.615, rail, 0.032, { round: true });
-  for (let i = 0; i < 13; i++) { const x = 0.47 + i * 0.058; b.bar(M.plain(i % 4 ? '#1d3f9e' : '#17181b', 0.5), X(x), 1.615, rail, X(x), 1.55, rail, 0.005, { round: true, seg: 5, cast: false }); for (const s of [-1, 1]) b.bar(M.plain(i % 4 ? '#1d3f9e' : '#17181b', 0.5), X(x), 1.55, rail, X(x) + 0.010, 1.49, rail + s * 0.19, 0.008, { round: true, seg: 5, cast: false }); }
-  garment(b, X(0.48), rail, { c: '#1b1c20', y: 0.74, t: 0.03, seed: 2 }); garment(b, X(0.56), rail, { c: '#33372f', y: 0.62, t: 0.05, seed: 4 }); garment(b, X(0.63), rail, { c: '#2a2d33', y: 0.80, t: 0.035, seed: 6 }); garment(b, X(0.735), rail + 0.02, { c: '#8a1220', y: 0.93, t: 0.035, deg: 26, seed: 8 }); garment(b, X(0.825), rail, { c: '#b9bdc2', y: 0.86, t: 0.04, deg: 14, cuff: '#8f949b', seed: 10 }); garment(b, X(0.90), rail, { c: '#1d2436', y: 0.76, t: 0.04, seed: 12 }); garment(b, X(0.975), rail, { c: '#6d1019', y: 0.88, t: 0.035, deg: 12, seed: 14 }); garment(b, X(1.06), rail, { c: '#a3131f', y: 1.05, t: 0.03, deg: 20, w: 0.17, seed: 16 }); garment(b, X(1.15), rail, { c: '#22252c', y: 0.80, t: 0.035, seed: 18 });
+  for (let i = 0; i < 13; i++) hanger(b, i % 4 ? '#1d3f9e' : '#17181b', X(0.47 + i * 0.058), 1.615, rail, ((i * 5) % 7 - 3) * 2.5);
+  garment(b, X(0.48), rail, { c: '#1b1c20', y: 0.74, t: 0.03, seed: 2 }, once); garment(b, X(0.56), rail, { c: '#33372f', y: 0.62, t: 0.05, seed: 4 }, once); garment(b, X(0.63), rail, { c: '#2a2d33', y: 0.80, t: 0.035, seed: 6 }, once); garment(b, X(0.735), rail + 0.02, { c: '#8a1220', y: 0.93, t: 0.035, deg: 26, seed: 8 }, once); garment(b, X(0.825), rail, { c: '#b9bdc2', y: 0.86, t: 0.04, deg: 14, cuff: '#8f949b', seed: 10 }, once); garment(b, X(0.90), rail, { c: '#1d2436', y: 0.76, t: 0.04, seed: 12 }, once); garment(b, X(0.975), rail, { c: '#6d1019', y: 0.88, t: 0.035, deg: 12, seed: 14 }, once); garment(b, X(1.06), rail, { c: '#a3131f', y: 1.05, t: 0.03, deg: 20, w: 0.17, seed: 16 }, once); garment(b, X(1.15), rail, { c: '#22252c', y: 0.80, t: 0.035, seed: 18 }, once);
   for (const s of [-0.012, 0, 0.012]) b.bar(M.plain('#17181b', 0.8), X(0.868) + s, 1.38, rail + 0.10 + s, X(0.868) + s, 0.92, rail + 0.13 + s, 0.006, { cast: false });
   // on the shelf: a pile of folded clothes, a dark bag at each side; the yellow bag hangs over the front
   for (const [y, c, w] of [[1.695, '#24262c', 0.30], [1.735, '#77797c', 0.29], [1.79, '#c9471f', 0.30], [1.835, '#3c1016', 0.28]]) { b.push(X(0.84), y, zb + 0.24, 4); softBox(b, M.plain(c, 0.95), w, 0.058, 0.28, { r: 0.026, nx: 10, nz: 8, bump: noise(5) }); b.pop(); } for (const [x, c] of [[0.55, '#1a1b20'], [1.10, '#1c2130']]) { b.push(X(x), 1.695, zb + 0.24); heap(b, M.plain(c, 0.9), 0.24, 0.13, 0.28, 7, { folds: 0.8, n: 40, m: 14, crease: 0.3 }); b.pop(); }

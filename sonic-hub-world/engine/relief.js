@@ -49,6 +49,13 @@ export const linenRelief = ({ w = 1.37, h = 1.89, deep = 0.009, seed = 0 } = {})
   return slopes(nx, ny, H, px, h / ny);
 };
 
+/** a down jacket's cloth: puffs between stitches that wander about like worms, `one` metres from seam to seam (IMG_7354). hands back its slopes and how much light comes back from each point, 0 to 1 */
+export const wormRelief = ({ w = 0.5, h = 0.75, one = 0.034, deep = 0.005, seed = 0 } = {}) => {
+  const nx = 192, ny = 288, H = new Float32Array(nx * ny), a = field(61 + seed, 7, 9), b = field(62 + seed, 13, 17), c = field(63 + seed, 3, 4);
+  for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) { const u = i / nx, v = j / ny; H[j * nx + i] = deep * Math.abs(Math.sin(Math.PI * (Math.round(h / one * 0.5) * v + 2.1 * a(u, v) + 1.5 * b(u, v) + 0.6 * c(u, v)))) ** 0.55; }
+  return { slopes: slopes(nx, ny, H, w / nx, h / ny), tone: (i, j, W, Hh) => H[Math.floor(j / Hh * ny) * nx + Math.floor(i / W * nx)] / deep };
+};
+
 /** what is drawn on a picture's canvas, as if its dark lines were cut in: `deep` metres from black to white, the picture w by h metres, taken at a share `k` of its points */
 export const cutRelief = (image, { w, h, deep = 0.0004, k = 0.5 }) => {
   const nx = Math.round(image.width * k), ny = Math.round(image.height * k), H = new Float32Array(nx * ny), c = canvasTex(nx, ny, g => { g.drawImage(image, 0, 0, nx, ny); const d = g.getImageData(0, 0, nx, ny).data; for (let i = 0; i < H.length; i++) H[i] = deep * d[i * 4] / 255; }); c.dispose();

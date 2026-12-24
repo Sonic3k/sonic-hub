@@ -43,17 +43,17 @@ const greyPlanks = () => canvasTex(1536, 920, (g, w, h) => {
     const y1 = h - (r + J) * bh, y0 = y1 - bh, ends = [0, 1, 2, 3].map(i => (PLANK((r + 8) % 8) + i * 1.22 - 1.22) * px);
     for (let i = 0; i < 3; i++) {
       const a = ends[i], b = ends[i + 1]; g.save(); g.beginPath(); g.rect(a, y0 + 1, b - a, bh - 2); g.clip();
-      for (let k = 0; k < 150; k++) { const x = a + (R() * 1.3 - 0.3) * (b - a), q = 50 + R() * R() * 420, y = y0 + R() * bh, d = (R() - 0.5) * 5, dark = R() < 0.72; g.strokeStyle = dark ? `rgba(46,39,34,${(0.03 + R() * 0.085).toFixed(3)})` : `rgba(196,187,176,${(0.03 + R() * 0.06).toFixed(3)})`; g.lineWidth = 0.7 + R() * 1.2; g.beginPath(); g.moveTo(x, y); g.quadraticCurveTo(x + q * 0.5, y + d, x + q, y + d * 0.4); g.stroke(); }
+      for (let k = 0; k < 150; k++) { const x = a + (R() * 1.3 - 0.3) * (b - a), q = 50 + R() * R() * 420, y = y0 + R() * bh, d = (R() - 0.5) * 5, dark = R() < 0.72; g.strokeStyle = dark ? `rgba(42,35,30,${(0.05 + R() * 0.15).toFixed(3)})` : `rgba(204,195,184,${(0.05 + R() * 0.11).toFixed(3)})`; g.lineWidth = 0.7 + R() * 1.2; g.beginPath(); g.moveTo(x, y); g.quadraticCurveTo(x + q * 0.5, y + d, x + q, y + d * 0.4); g.stroke(); }
       const seed = (r + 8) % 8 * 3 + i % 2, S = rng(900 + seed); for (let q = S() < 0.75 ? 1 + (S() < 0.4 ? 1 : 0) : 0; q > 0; q--) {   // the arches: one in another, opening along the board, pale lines with a dark one beside (IMG_9528)
         const dir = S() < 0.5 ? 1 : -1, cx = a + (0.15 + 0.7 * S()) * (b - a), cy = y0 + (0.30 + 0.40 * S()) * bh, n = 9 + Math.floor(S() * 9), wob = S() * 6;
         for (let k = 0, x = cx, s = 3; k < n; k++) {
           x -= dir * (6 + 7 * S()); s += 2.2 + 2.4 * S(); const L = 120 + k * 24 + S() * 70, w1 = (S() - 0.5) * 3, line = (dy, c, lw) => { g.strokeStyle = c; g.lineWidth = lw; g.beginPath(); g.moveTo(x + dir * L, cy - s * 1.2 + dy); g.bezierCurveTo(x + dir * L * 0.55, cy - s * 1.12 + dy + w1, x + dir * L * 0.09, cy - s * 0.74 + dy, x + dir * 1.5 * Math.sin(k * 0.8 + wob), cy + w1 * 0.6 + dy); g.bezierCurveTo(x + dir * L * 0.09, cy + s * 0.74 + dy, x + dir * L * 0.55, cy + s * 1.08 + dy - w1, x + dir * L, cy + s * 1.22 + dy); g.stroke(); };
-          line(1.4, `rgba(44,37,32,${(0.10 + S() * 0.10).toFixed(3)})`, 1.4); line(0, `rgba(216,206,192,${(0.13 + S() * 0.20).toFixed(3)})`, 0.9 + S() * 0.9);
+          line(1.4, `rgba(40,33,28,${(0.16 + S() * 0.16).toFixed(3)})`, 1.4); line(0, `rgba(222,212,198,${(0.20 + S() * 0.30).toFixed(3)})`, 0.9 + S() * 0.9);
         }
       }
-      g.restore(); g.fillStyle = 'rgba(34,28,25,0.30)'; g.fillRect(b - 1, y0, 1.4, bh);
+      g.restore(); g.fillStyle = 'rgba(34,28,25,0.24)'; g.fillRect(b - 1, y0, 1.4, bh);
     }
-    g.fillStyle = 'rgba(34,28,25,0.26)'; g.fillRect(0, y1 - 0.8, w, 1.4);
+    g.fillStyle = 'rgba(34,28,25,0.18)'; g.fillRect(0, y1 - 0.8, w, 1.4);
   }
 }, { aniso: 16 });
 export function mats() {
