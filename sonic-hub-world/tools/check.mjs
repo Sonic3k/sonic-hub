@@ -16,5 +16,7 @@ for (const id of places) {
     if (r.status !== 0) { bad++; console.log(`FAILED: ${script} (${id})`); }
   }
 }
+// every page laid out on telephones, in its own type: one check for all of them
+if (spawnSync(process.execPath, ['tools/phone-checks.mjs'], { stdio: 'inherit' }).status !== 0) { bad++; console.log('FAILED: tools/phone-checks.mjs'); }
 console.log(bad ? `${bad} check(s) failed` : `all checks passed for ${places.length} place(s)`);
 process.exit(bad ? 1 : 0);

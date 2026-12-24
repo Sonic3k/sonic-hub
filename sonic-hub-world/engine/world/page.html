@@ -54,7 +54,9 @@ button { cursor: pointer; }
 
 /* where the car is, and what it is doing */
 #road { position: fixed; left: 50%; top: 66px; transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; gap: 4px; pointer-events: none; width: min(92vw, 520px); }
-@media (max-width: 860px) and (min-height: 501px) { #road { top: 116px; } }   /* (a screen too narrow for the street's line between the name and the hours: it goes under the looks) */
+@media (max-width: 860px) and (min-height: 501px) { #road { top: max(116px, calc(var(--top, 96px) + 6px)); } }   /* (a screen too narrow for the street's line between the name and the hours: it goes under the looks, and under a long name) */
+/* --top is how far down the name, the hours and the looks reach, --head how far they and the street's line do: app.js measures both (a name
+   may take three rows, the line two). An opened sheet or card ends under --head: over nothing by half, its words scroll inside it */
 #street { font-family: var(--display); font-weight: 700; font-size: 17px; letter-spacing: .02em; text-transform: uppercase; color: #fff; text-shadow: 0 1px 6px rgba(0,0,0,.75), 0 0 2px rgba(0,0,0,.9); text-align: center; }
 #say-row { display: flex; gap: 6px; align-items: center; }
 #say { padding: 4px 10px; font-size: 13px; font-weight: 500; color: #EEF3F5; background: rgba(10,18,26,.78); border: 1px solid var(--rule); }
@@ -68,19 +70,19 @@ button { cursor: pointer; }
 
 /* the bar under the thumb */
 #bar { position: fixed; left: 10px; right: 10px; bottom: 10px; display: flex; gap: 0; }
-#bar button { flex: 1 1 0; min-width: 0; min-height: 54px; padding: 6px 4px 7px; border: 1px solid var(--rule); background: var(--paper); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; }
+#bar button { flex: 1 1 auto; min-height: 54px; padding: 6px 4px 7px; border: 1px solid var(--rule); background: var(--paper); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; }
 #bar button + button { border-left: 0; }
 #bar small { font-size: 11px; color: var(--text2); font-weight: 500; white-space: nowrap; }
-#bar b { font-size: 14px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+#bar b { font-size: 14px; font-weight: 600; white-space: nowrap; }   /* (each button as wide as its own words need, the rest shared: five equal ones cut the longest) */
 #bar button[aria-pressed="true"] b { color: var(--ink); }
 #bar button:active { background: var(--rule); }
 
 /* a hand on the wheel: left and right under the left thumb, the two pedals under the right */
 .pads { position: fixed; bottom: 136px; display: none; gap: 8px; }
 .manual .pads { display: flex; }
-.manual #speed { bottom: 216px; }
+.manual #speed { bottom: 224px; }
 #pads-l { left: 12px; } #pads-r { right: 12px; }
-.pads button { width: 74px; height: 66px; border: 1px solid var(--rule); background: rgba(14,30,43,.86); font-size: 13px; font-weight: 600; color: #EEF3F5; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; touch-action: none; }
+.pads button { width: min(74px, calc((100vw - 56px) / 4)); height: 66px; border: 1px solid var(--rule); background: rgba(14,30,43,.86); font-size: 13px; font-weight: 600; color: #EEF3F5; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; touch-action: none; }
 .pads button i { font-style: normal; font-size: 22px; line-height: 1; color: var(--ink); }
 .pads button:active { background: var(--ink); color: var(--on); }
 .pads button:active i { color: var(--on); }
@@ -99,22 +101,22 @@ button { cursor: pointer; }
 #stick { position: fixed; width: 104px; height: 104px; margin: -52px 0 0 -52px; border: 2px solid rgba(255,255,255,.55); border-radius: 50%; display: none; pointer-events: none; z-index: 4; }
 #stick i { position: absolute; left: 50%; top: 50%; width: 42px; height: 42px; margin: -21px 0 0 -21px; border-radius: 50%; background: rgba(255,255,255,.7); }
 /* what a bright dot opens: read standing (it closes when he walks on). Upright it lies along the bottom; on a wide screen at the right, clear of the left thumb */
-#card { position: fixed; left: 10px; right: 10px; bottom: 10px; max-width: 440px; max-height: min(52vh, 460px); padding: 12px 14px 14px; display: none; overflow: auto; z-index: 6; }
+#card { position: fixed; left: 10px; right: 10px; bottom: 10px; max-width: 440px; max-height: min(52vh, 460px, calc(100vh - var(--head, 170px) - 10px)); padding: 12px 14px 14px; display: none; overflow: auto; z-index: 6; }
 #card.on { display: block; }
-#card h2 { margin: 0 40px 6px 0; font-family: var(--display); font-weight: 800; font-size: 17px; text-transform: uppercase; color: var(--ink); line-height: 1.15; text-wrap: balance; }
+#card h2 { margin: 0 32px 6px 0; min-height: 24px; font-family: var(--display); font-weight: 800; font-size: 17px; text-transform: uppercase; color: var(--ink); line-height: 1.15; text-wrap: balance; }
 #card p { margin: 0 0 6px; max-width: 62ch; -webkit-user-select: text; user-select: text; }
 #card .dim { color: var(--text2); font-size: 13px; }
 #card a { display: block; margin-top: 8px; padding: 10px 12px; background: var(--ink); color: var(--on); text-decoration: none; font-weight: 600; }
 #card a small { display: block; font-weight: 400; opacity: .82; font-size: 12px; overflow-wrap: anywhere; }
 #card ul { margin: 0 0 6px; padding-left: 18px; } #card li { margin-bottom: 4px; }
-#card-x { position: absolute; top: 4px; right: 4px; width: 40px; height: 40px; border: 0; background: transparent; font-size: 16px; color: var(--text2); }
+#card-x { position: absolute; top: 2px; right: 2px; width: 40px; height: 40px; border: 0; background: transparent; font-size: 16px; color: var(--text2); }
 @media (min-width: 700px) { #card { left: auto; right: 12px; bottom: 12px; width: min(46vw, 420px); } }
 #intro, #arrive { position: fixed; inset: 0; display: none; align-items: flex-end; justify-content: flex-start; padding: 16px; background: linear-gradient(180deg, rgba(8,10,14,0) 25%, rgba(8,10,14,.7) 100%); }
 #arrive { pointer-events: none; } #arrive .slip { pointer-events: auto; }   /* the world under it stays live: a look round, a tap on the car */
 [data-view="foot"] #arrive { background: linear-gradient(180deg, rgba(8,10,14,0) 55%, rgba(8,10,14,.5) 100%); }
 .intro #intro, #arrive.on { display: flex; }
 .intro #top, .intro #bar, .intro #road, .intro #speed, .intro .pads { visibility: hidden; }
-#intro .slip, #arrive .slip { max-width: 440px; padding: 16px 16px 14px; }
+#intro .slip, #arrive .slip { max-width: 440px; max-height: 100%; overflow: auto; padding: 16px 16px 14px; }
 #intro h2, #arrive h2 { margin: 0 0 2px; font-family: var(--display); font-weight: 800; font-size: 29px; line-height: 1; text-transform: uppercase; color: var(--ink); text-wrap: balance; }
 #intro .sub { margin: 0 0 10px; color: var(--text2); }
 #intro p, #arrive p { margin: 0 0 10px; max-width: 60ch; }
@@ -134,7 +136,7 @@ button { cursor: pointer; }
 #panel.open { display: flex; }
 @media (min-width: 760px) { #panel { left: auto; right: 14px; bottom: 14px; width: 420px; border: 1px solid var(--rule); } }
 .go-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 0 0 0 14px; border-bottom: 1px solid var(--rule); flex: none; min-height: 46px; }
-.go-where { margin: 0; font-size: 14px; color: var(--text2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+.go-where { margin: 0; font-size: 14px; color: var(--text2); padding: 4px 0; min-width: 0; overflow-wrap: anywhere; }
 .go-where b { color: var(--ink); font-weight: 700; }
 .go-x { border: 0; border-left: 1px solid var(--rule); background: transparent; align-self: stretch; padding: 0 16px; font-size: 13px; font-weight: 600; color: var(--text2); min-width: 64px; }
 .go-tabs { display: flex; border-bottom: 1px solid var(--rule); flex: none; }
@@ -156,10 +158,10 @@ button { cursor: pointer; }
 .go-name b { font-size: 16px; font-weight: 700; min-width: 0; overflow-wrap: anywhere; }   /* a name is never cut */
 .go-badge { flex: none; font-size: 11px; font-weight: 700; padding: 2px 7px; background: var(--ink); color: var(--on); }
 .go-meta { font-size: 13px; color: var(--text2); }
-.go-meta { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.go-meta { overflow-wrap: anywhere; }   /* nor is the line under it */
 .go-what { font-size: 12px; color: var(--text); overflow-wrap: anywhere; }   /* what the place was to him is never cut: it wraps */
-.go-acts { flex: none; display: flex; gap: 6px; }
-.go-btn { border: 1px solid var(--rule); background: transparent; color: var(--text); padding: 0 12px; min-height: 44px; font-weight: 600; font-size: 14px; text-decoration: none; display: inline-flex; align-items: center; white-space: nowrap; }
+.go-acts { flex: 0 1 auto; min-width: 0; display: flex; gap: 6px; }
+.go-btn { border: 1px solid var(--rule); background: transparent; color: var(--text); padding: 0 12px; min-height: 44px; font-weight: 600; font-size: 14px; text-decoration: none; display: inline-flex; align-items: center; }
 .go-btn.main { background: var(--ink); border-color: var(--ink); color: var(--on); }
 .go-btn.small { font-size: 13px; padding: 0 10px; font-weight: 500; }
 .go-row .go-acts { flex-wrap: wrap; justify-content: flex-end; }
@@ -195,7 +197,7 @@ button { cursor: pointer; }
 .deep #intro { display: none !important; }
 
 /* the sheet behind the car's screen: his music */
-#unit { position: fixed; left: 0; right: 0; bottom: 0; max-height: min(78vh, 640px); display: none; flex-direction: column; background: var(--paper); border-top: 1px solid var(--rule); box-shadow: 0 -10px 30px rgba(0,0,0,.45); -webkit-user-select: none; }
+#unit { position: fixed; left: 0; right: 0; bottom: 0; max-height: min(78vh, 640px, calc(100vh - var(--head, 170px) - 14px)); display: none; flex-direction: column; background: var(--paper); border-top: 1px solid var(--rule); box-shadow: 0 -10px 30px rgba(0,0,0,.45); -webkit-user-select: none; }
 #unit.open { display: flex; }
 @media (min-width: 760px) { #unit { left: auto; right: 14px; bottom: 14px; width: 400px; border: 1px solid var(--rule); } }
 .unit-head { display: flex; align-items: stretch; justify-content: space-between; border-bottom: 1px solid var(--rule); flex: none; }
@@ -219,9 +221,9 @@ button { cursor: pointer; }
 .unit-pick select { flex: 1; min-width: 0; min-height: 40px; background: var(--paper); border: 1px solid var(--rule); padding: 0 8px; color: var(--text); }
 .unit-tracks, .unit-routes { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--rule); }
 .unit-tracks li, .unit-routes li { border-bottom: 1px solid var(--rule); }
-.unit-tracks button { width: 100%; display: grid; grid-template-columns: 1fr auto; gap: 0 10px; text-align: left; border: 0; background: transparent; padding: 8px 2px; min-height: 46px; }
-.unit-tracks b { font-weight: 500; font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.unit-tracks span { grid-column: 1; font-size: 12px; color: var(--text2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.unit-tracks button { width: 100%; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0 10px; text-align: left; border: 0; background: transparent; padding: 8px 2px; min-height: 46px; }
+.unit-tracks b { font-weight: 500; font-size: 14px; overflow-wrap: anywhere; }
+.unit-tracks span { grid-column: 1; font-size: 12px; color: var(--text2); overflow-wrap: anywhere; }
 .unit-tracks i { grid-column: 2; grid-row: 1 / span 2; align-self: center; font-style: normal; font-size: 12px; color: var(--text2); font-variant-numeric: tabular-nums; }
 .unit-tracks button[aria-current="true"] b { color: var(--ink); font-weight: 600; }
 .unit-routes button { width: 100%; display: flex; flex-direction: column; gap: 1px; text-align: left; border: 0; background: transparent; padding: 11px 2px; min-height: 54px; }
@@ -237,16 +239,19 @@ button { cursor: pointer; }
 /* a telephone on its side: the wheel, the dials and the screen fill the bottom of the picture, so the buttons stand in a
    column at the left edge and what the car is doing is said at the top, between the name and the hours */
 @media (max-height: 500px) {
-  #road { top: 8px; width: min(46vw, 460px); } #street { font-size: 15px; } #say, #why { font-size: 12px; padding: 2px 8px; }
+  #road { top: 8px; width: min(46vw, 460px); } #name, #side { max-width: calc(27vw - 14px); }   /* (the street's line has the middle, the name and the hours a side each: there the hours fold their time) */
+  #street { font-size: 15px; } #say, #why { font-size: 12px; padding: 2px 8px; }
   #bar { left: 8px; right: auto; bottom: 8px; flex-direction: column; width: 92px; }
   #bar button { min-height: 40px; padding: 3px 4px 4px; } #bar button + button { border-left: 1px solid var(--rule); border-top: 0; } #bar small { display: none; } #bar b { font-size: 13px; }
   #name { padding: 5px 9px 4px; } #name h1 { font-size: 15px; } #name p { display: none; } #hours button { min-height: 34px; padding: 5px 9px; font-size: 12px; }
   #intro .slip, #arrive .slip { padding: 12px; } #intro h2, #arrive h2 { font-size: 22px; } #intro p, #arrive p { font-size: 13px; margin-bottom: 6px; }
   .pads { bottom: 8px; } #pads-l { left: 108px; } #pads-r { right: 8px; } .pads button { width: 62px; height: 54px; font-size: 11px; } #p-gas { height: 66px; margin-top: -12px; }
   #speed { bottom: 8px; right: 8px; } .manual #speed { bottom: 84px; }
-  #unit { max-height: 92vh; } #panel { max-height: 94vh; } #marks { top: 70px; max-height: 70vh; }
-  #card { left: auto; right: 8px; bottom: 8px; width: min(46vw, 420px); max-height: calc(100vh - 64px); } #say-row .mini { min-height: 26px; padding: 2px 8px; font-size: 12px; }
+  #unit { max-height: calc(100vh - var(--head, 104px) - 14px); } #panel { max-height: 94vh; } #marks { top: 70px; max-height: 70vh; }
+  #card { left: auto; right: 8px; bottom: 8px; width: min(46vw, 420px); max-height: calc(100vh - var(--head, 104px) - 8px); } #say-row .mini { min-height: 26px; padding: 2px 8px; font-size: 12px; }
 }
+/* a finger's 40 px for every button, upright or on its side (last: it has the last word) */
+@media (pointer: coarse) { #hours button, #say-row .mini { min-height: 40px; } }
 </style>
 </head>
 <body>

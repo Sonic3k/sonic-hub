@@ -17,6 +17,8 @@
     "serve": "^14.2.3"
   },
   "devDependencies": {
+    "@fontsource/be-vietnam-pro": "5.3.1",
+    "@fontsource/phudu": "5.3.1",
     "three": "0.170.0"
   }
 }

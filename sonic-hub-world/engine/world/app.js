@@ -385,6 +385,10 @@ async function start(world) {
     document.documentElement.classList.toggle('upright', h > w * 1.15);
   }
   addEventListener('resize', resize);
+  // how far down the top of the page is taken: --top the name, the hours and the looks; --head those and the street's line (page.html)
+  { const root = document.documentElement, bottom = id => $(id).getBoundingClientRect().bottom, fit = () => { root.style.setProperty('--top', Math.round(bottom('top')) + 'px'); root.style.setProperty('--head', Math.round(Math.max(bottom('top'), bottom('road')) + 8) + 'px'); };
+    try { const seen = new ResizeObserver(fit); seen.observe($('top')); seen.observe($('road')); } catch { /* an old browser keeps the defaults */ }
+    addEventListener('resize', fit); fit(); }
 
   /* ── what the driver is told ── */
   const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
