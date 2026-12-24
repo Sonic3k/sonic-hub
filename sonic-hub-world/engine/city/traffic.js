@@ -371,7 +371,7 @@ function driving(C, G, light = null, sees = () => true, seed = 1) {
     for (const T of G.squares.values()) {
       const ox = T.i * TS, oz = T.j * TS; if (ex < ox - R || ex > ox + TS + R || ez < oz - R || ez > oz + TS + R) continue;
       for (const e of T.net.edges) {
-        const d0 = Math.hypot(e.mx - ex, e.mz - ez); if (e.gone || acts >= cum.length || e.L < 6 || d0 > R + e.L * 0.6) continue; const w = 2 * e.w * crowd[e.k], m = Math.ceil(e.L / 16), h = m / e.L; sum += w * e.L; act[acts] = e; cum[acts++] = sum;
+        const d0 = Math.hypot(e.mx - ex, e.mz - ez); if (e.gone || acts >= cum.length || e.L < 6 || d0 > R + e.L * 0.6) continue; const w = 2 * e.w * crowd[e.k] * (e.few ?? (e.few = C.few(e.mx, e.mz))), m = Math.ceil(e.L / 16), h = m / e.L; sum += w * e.L; act[acts] = e; cum[acts++] = sum;
         let k = 0; for (let q = 0; q < m; q++) { const s = (q + 0.5) / h; while (k < e.n - 2 && e.S[k + 1] < s) k++; const f = (s - e.S[k]) / (e.S[k + 1] - e.S[k]), d = Math.hypot(e.X[k] + (e.X[k + 1] - e.X[k]) * f - ex, e.Z[k] + (e.Z[k + 1] - e.Z[k]) * f - ez) / 10; if (d < 24) ring[d | 0] += w / h; }
       }
     }
@@ -384,7 +384,7 @@ function driving(C, G, light = null, sees = () => true, seed = 1) {
     const r = rnd() * cum[acts - 1]; let a = 0, b = acts - 1; while (a < b) { const c = (a + b) >> 1; if (cum[c] < r) a = c + 1; else b = c; } const e = act[a], d = e.one ? 0 : rnd() < 0.5 ? 0 : 1, s = rnd() * e.L; if (e.gone) return false; along(e, d, s, 0, 0); const D0 = Math.hypot(px - ex, pz - ez); if (D0 > far - 3 || (D0 < least && !e.T.raw)) return false;
     // how many there are along here already, against how many there should be
     let have = 0; const mine = px, mz = pz, i0 = cellOf(px - 20 - gx0), i1 = cellOf(px + 20 - gx0), j0 = cellOf(pz - 20 - gz0), j1 = cellOf(pz + 20 - gz0); for (let r_ = j0; r_ <= j1; r_++) for (let c = i0; c <= i1; c++) for (let j = head[r_ * CN + c]; j >= 0; j = link[j]) if (E[j] === e && D[j] === d && Math.abs(S[j] - s) < 20) have += sort[j] === CAR ? 1.6 : sort[j] === BUS ? 3 : 1;
-    const wish = (Math.min(e.L, s + 20) - Math.max(0, s - 20)) * (e.one ? 2 : 1) * e.w * crowd[e.k]; if (have + rnd() > wish) return false;
+    const wish = (Math.min(e.L, s + 20) - Math.max(0, s - 20)) * (e.one ? 2 : 1) * e.w * crowd[e.k] * (e.few ?? 1); if (have + rnd() > wish) return false;
     let q = rnd(), k = 0; const mix = MIX[e.k]; while (k < 3 && (q -= mix[k]) > 0) k++; if (e.no[nowhere(k) + d]) return false;
     const B = BODY[k]; sort[i] = k; PL[i] = B[0]; PW[i] = B[1]; FA[i] = B[4]; WB[i] = B[5]; REL[i] = k === BIKE ? 1 - Math.pow(rnd(), 1.25) : rnd(); const o = liked(i, e); along(e, d, s, o, 0); const x = px - tx * FA[i], z = pz - tz * FA[i]; if (s < B[0] + 1 || s > e.L - 3 || !clear(x, z, tx, tz, B[0], B[1])) return false;
     on[i] = 1; count++; E[i] = e; D[i] = d; M[i] = 0; THRU[i] = 0; S[i] = s; U[i] = 0; O[i] = OT[i] = o; hint[i] = 0; X[i] = x; Z[i] = z; HX[i] = tx; HZ[i] = tz; BX[i] = px - tx * WB[i]; BZ[i] = pz - tz * WB[i]; LEAN[i] = STOOD[i] = BACK[i] = 0; LOOK[i] = rnd() * 0.4; ROLL[i] = rnd() * 9; UP[i] = IN[i] = null;
@@ -432,6 +432,7 @@ function rows(C, T) {
       if (ok) out.push(x, z, a, dice(sx + 31 * k, sz + 17 * k));
     }
   }
+  out.push(...C.standing(T));                                                      // (and those a building of its own has standing in its yard: city.js, give)
   for (let i = 0; i < out.length; i += 4) under(T, out, i, 0);
   return new Float32Array(out);
 }

@@ -255,7 +255,7 @@ async function start(world) {
   function setWhen(d, quiet) {
     d = firstDay(d); if (d === when && !quiet) { panel.refresh(); return; }
     const hadCar = myCar.visible; when = d; document.documentElement.dataset.era = eraOf(year()).key; title();
-    for (const s of sites) if (s.live.setYear) s.live.setYear(year());             // (a site may show another year's face: a tower not yet built)
+    for (const s of sites) if (s.live.setYear) s.live.setYear(year(), when);       // (a site may show another year's face: a tower not yet built)
     if (walker.mode === 'inside') {                                              // an inside whose door is not there then lets him out
       const it = walker.it; if (it && !insideOpen(it, when)) walker.leave(); else walker.setWhen(when);
     } else if (!carNow()) {                                                       // no car his then: on foot where he is
@@ -455,7 +455,7 @@ async function start(world) {
 
   /* ── the first picture: the place the address names (?to=), else the region's start for the moment's year ── */
   document.documentElement.dataset.era = eraOf(year()).key; title();
-  for (const s of sites) if (s.live.setYear) s.live.setYear(year());
+  for (const s of sites) if (s.live.setYear) s.live.setYear(year(), when);
   resize(); setHour(hourId.v); setView('cabin'); if (startRoute) await takeRoute(startRoute, false);
   {
     const to = placeOf(Q.get('to')), startFrom = startRoute ? placeOf(routes.get(startRoute).fromPlace) : null, deep = to && to.region === REG.id && standable(to);

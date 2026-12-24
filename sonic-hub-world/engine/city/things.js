@@ -40,6 +40,7 @@ export async function trees(C, base) {
   const quad = new THREE.PlaneGeometry(1, 1).translate(0, 0.5, 0); let was = null, dirty = true;
   const variant = (k, u) => k * 2 + (u * 5.3 % 1 < 0.5 ? 0 : 1);
   return {
+    wood: true,                                                                   // (it takes rows of trees that are no square's: city.js, plant)
     add(T) {
       const t = T.items.trees, m = t.length / 8; T.treeRows = t; dirty = true; if (!m) return; const a = new Float32Array(m * 4), b = new Float32Array(m * 4);
       for (let i = 0; i < m; i++) { const [x, z, k, h, u, s, d, l] = t.subarray(8 * i, 8 * i + 8); a.set([x, z, variant(k, u), h], 4 * i); b.set([u, s, d, l], 4 * i); }
@@ -48,7 +49,7 @@ export async function trees(C, base) {
     drop(T) { if (T.treeFar) T.treeFar.geometry.dispose(); T.treeRows = null; dirty = true; },
     tick(dt, x, z) {
       U.uEye.value.set(x, 0, z); if (!dirty && was && Math.hypot(was[0] - x, was[1] - z) < 1.5) return; was = [x, z]; dirty = false; const c = shapes.map(() => 0);
-      for (const T of C.tiles.values()) { const t = T.treeRows; if (!t) continue; const ox = T.i * 200, oz = T.j * 200; if (x < ox - TREE_NEAR || x > ox + 200 + TREE_NEAR || z < oz - TREE_NEAR || z > oz + 200 + TREE_NEAR) continue; for (let i = 0; i < t.length; i += 8) { const X = t[i] + ox, Z = t[i + 1] + oz; if ((X - x) ** 2 + (Z - z) ** 2 >= TREE_NEAR * TREE_NEAR) continue; const q = variant(t[i + 2], t[i + 4]), S = shapes[q], k = c[q]; if (!S || k >= MAX) continue; c[q]++; S.a.set([X, Z, t[i + 3] / S.h, 0], 4 * k); S.b.set([t[i + 4], t[i + 5], t[i + 6], t[i + 7]], 4 * k); } }
+      for (const T of [...C.tiles.values(), ...[...C.woods.values()].flat()]) { const t = T.treeRows; if (!t) continue; const ox = T.i * 200, oz = T.j * 200; if (x < ox - TREE_NEAR || x > ox + 200 + TREE_NEAR || z < oz - TREE_NEAR || z > oz + 200 + TREE_NEAR) continue; for (let i = 0; i < t.length; i += 8) { const X = t[i] + ox, Z = t[i + 1] + oz; if ((X - x) ** 2 + (Z - z) ** 2 >= TREE_NEAR * TREE_NEAR) continue; const q = variant(t[i + 2], t[i + 4]), S = shapes[q], k = c[q]; if (!S || k >= MAX) continue; c[q]++; S.a.set([X, Z, t[i + 3] / S.h, 0], 4 * k); S.b.set([t[i + 4], t[i + 5], t[i + 6], t[i + 7]], 4 * k); } }
       shapes.forEach((S, i) => { S.g.instanceCount = c[i]; S.m.visible = c[i] > 0; if (c[i]) { S.g.getAttribute('iA').needsUpdate = true; S.g.getAttribute('iB').needsUpdate = true; } });
     },
   };

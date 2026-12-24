@@ -39,7 +39,7 @@ export function city() {
     const base = filesOf('ha-noi') + 'city/', ghost = await fetch(base + 'ghost.json').then(r => (r.ok ? r.json() : null)).catch(() => null);              // (how high the estate stands, for the light of the houses beside it)
     const c = await makeCity({ base, ghost, rules: { ...RULES, rows: ROWS }, resolve, hours: HOURS, lamps: LAMPS, soft: SOFT, ...SPARE });
     /** one more kind of thing in the streets: what stands there already gets its own; without its file the city does without it */
-    const join = (t, lack) => t.then(o => { c.things.push(o); if (o.add) for (const T of c.tiles.values()) if (T.built) o.add(T); return o; }).catch(e => { console.warn(`city: ${lack}:`, e && e.message || e); return null; });
+    const join = (t, lack) => t.then(o => { c.things.push(o); if (o.add) for (const T of c.tiles.values()) if (T.built) o.add(T); if (o.wood) for (const T of [...c.woods.values()].flat()) o.add(T); return o; }).catch(e => { console.warn(`city: ${lack}:`, e && e.message || e); return null; });
     join(Promise.resolve(poles(c)), 'no poles'); join(trees(c, base), 'no trees'); join(belt(c, base), 'nothing beyond the squares');
     join(street(c, base), 'nothing on the pavements').then(s => join(traffic(c, base, s ? { signal: s.signal, ahead: s.ahead } : {}), 'nobody on the road')).then(t => { runs = t; });
     C = c; return c;
