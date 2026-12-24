@@ -9,7 +9,7 @@ process.env.PLACE = 'ha-noi'; const b = await launch();
 for (const day of days) {
   const { page, logs } = await open(b, { width: N, height: N, place: 'ha-noi', mobile: false, query: '' });
   await page.evaluate(d => { const W = window.__world; document.documentElement.classList.remove('intro'); W.setWhen(d); const s = document.createElement('style'); s.textContent = 'body *:not(canvas){visibility:hidden !important}'; document.head.append(s); }, day);
-  await page.evaluate(async () => { const W = window.__world; for (let n = 0; n < 600 && !(W.site('pho') && W.site('pho').city); n++) { W.step(0.03); await new Promise(q => setTimeout(q, 20)); } const C = W.site('pho').city; C.people = () => []; C.few = () => 0; });      // (nobody stands still for ever outside a window, and nothing on the road; the motorbikes under their roofs stay)
+  await page.evaluate(async () => { const W = window.__world; for (let n = 0; n < 600 && !(W.site('pho') && W.site('pho').city); n++) { W.step(0.03); await new Promise(q => setTimeout(q, 20)); } const C = W.site('pho').city; C.guests.clear(); C.guests.set = () => C.guests; C.few = () => 0; });      // (nobody stands still for ever outside a window, and nothing on the road; the motorbikes under their roofs stay)
   for (const h of hours) { await page.evaluate(h => window.__world.setHour(h), h);
     for (let i = 0; i < SHOTS.length; i++) {
       const [id, x, y, z, a] = SHOTS[i], [X, Z] = at(x, z), pose = [X, FLOOR + y, Z, a - T, 0];
