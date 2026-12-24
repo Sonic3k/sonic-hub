@@ -87,7 +87,7 @@ def stop(g, path, w=.3, y0=0., y1=2.4, closed=False):
         for i in range(n):
             c = a + (b - a) * (i + .5) / n; q = g.X[-1] @ np.array([c[0], 0, c[1], 1.]); h = max(w / 2, L / n * .36); g.solids.append([q[0] - h, q[1] + y0, q[2] - h, q[0] + h, q[1] + y1, q[2] + h])
 def saved(g, path, cut=1.7, ground=G, spp=80, power=1., pics='/home/claude/vb/make/tex'):
-    import shapeset, json; m = g.done(); json.dump([[round(float(v), 2) for v in q] for q in g.solids], open(path.replace('.glow', '.solids.json'), 'w')); print(os.path.basename(path), len(m['T']), 'triangles drawn'); return shapeset.write(m, M, path, pics, cut, ground, spp, (), power)
+    import shapeset, json; m = g.done(); json.dump([[v if isinstance(v, (str, int)) else round(float(v), 2) for v in q] for q in g.solids], open(path.replace('.glow', '.solids.json'), 'w')); print(os.path.basename(path), len(m['T']), 'triangles drawn'); return shapeset.write(m, M, path, pics, cut, ground, spp, (), power)
 def at_plan(p, q):
     """frame of a front that runs from p to q (x, z) with its face to the right of the way: (x, z, ry, length)"""
     p, q = np.array(p, float), np.array(q, float); d = q - p; return p[0], p[1], math.degrees(math.atan2(-d[1], d[0])), float(np.hypot(*d))

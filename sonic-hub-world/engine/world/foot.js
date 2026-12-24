@@ -356,6 +356,8 @@ export function setupFoot(o) {
     get it() { return here ? here.it : null; },
     /** the place he is in is still fetching what it shows (live.waiting): the page's black waits for it */
     get waiting() { return !!(here && here.live.waiting); },
+    /** what stops him out there may be another on another day or at another hour (the sites have just been told): he takes it up anew where he stands */
+    afresh() { if (mode === 'foot' && out && out.zone) nav.setWorld(zoneWorld()); },
     /** the day changed while he is inside: the place takes its year (within its own years), or is built anew when that day is in another phase of it */
     setWhen(day) {
       if (!here || !here.place.meta.years) return; const M = here.place.meta, Y = M.years;

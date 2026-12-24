@@ -148,8 +148,10 @@ function net() {
   }
   /** ways that lead nowhere: found from the ends back (no[0], no[1]: for a car going so along it; no[2], no[3]: for a bus; no[4], no[5]: for all: it ends there, or where the city's ground ends) */
   const fits = [e => e.w >= 2.4 && e.k < 3, e => e.w >= 3.6 && e.k < 2, () => true];
+  /* streets given to those on foot: the ring of ground closed to wheels, [x, z, …], or null */
+  let closed = null; const within = (r, x, z) => { let c = false; for (let i = 0, j = r.length - 2; i < r.length; j = i, i += 2) if ((r[i + 1] > z) !== (r[j + 1] > z) && x < (r[j] - r[i]) * (z - r[i + 1]) / (r[j + 1] - r[i + 1]) + r[i]) c = !c; return c; };
   function prune(E) {
-    const Q = E.slice(); while (Q.length) { const e = Q.pop(); if (e.gone) continue; for (let c = 0; c < 3; c++) for (let d = 0; d < 2; d++) { const q = 2 * c + d; if (e.no[q]) continue; const n = d ? e.a : e.b; let ok = fits[c](e) && !(d && e.one); if (ok && !n.open) { ok = false; for (const m of n.arms) if (m.e !== e && !(m.d && m.e.one) && !m.e.no[2 * c + m.d]) { ok = true; break; } } if (!ok) { e.no[q] = 1; for (const m of (d ? e.b : e.a).arms) if (m.e !== e) Q.push(m.e); } } }
+    const Q = E.slice(); while (Q.length) { const e = Q.pop(); if (e.gone) continue; for (let c = 0; c < 3; c++) for (let d = 0; d < 2; d++) { const q = 2 * c + d; if (e.no[q]) continue; const n = d ? e.a : e.b; let ok = fits[c](e) && !e.shut && !(d && e.one); if (ok && !n.open) { ok = false; for (const m of n.arms) if (m.e !== e && !(m.d && m.e.one) && !m.e.no[2 * c + m.d]) { ok = true; break; } } if (!ok) { e.no[q] = 1; for (const m of (d ? e.b : e.a).arms) if (m.e !== e) Q.push(m.e); } } }
   }
   return {
     squares,
@@ -161,8 +163,13 @@ function net() {
       // an end at the edge of a square that is not there yet leads on (at a corner any of the four; and the last bit of a way may have gone into its node)
       const E = new Set(q.edges); for (const n0 of touched) { const n = root(n0); if (!n.arms.length) continue; n.open = false; for (const a of n.arms) { E.add(a.e); if (n.arms.length === 1) for (const x of [a.x - 1.7, a.x + 1.7]) for (const z of [a.z - 1.7, a.z + 1.7]) if (!squares.has(Math.floor(x / TS) + '_' + Math.floor(z / TS))) n.open = true; } }
       for (let turn = 0; turn < 3; turn++) { let same = true; const N = new Set(); for (const n0 of touched) { const n = root(n0); if (n.arms.length) N.add(n); } for (const n of N) if (!n.into && !n.m) { knit(n); same = false; } if (same) break; for (const n of N) if (!n.into && n.arms.length > 2) gather(n); }
+      if (closed) for (const e of q.edges) e.shut = within(closed, e.mx, e.mz);
       prune([...E]);
     },
+    /** closes the ground within a ring to all that drives (null: opens it again): what leads only there leads nowhere */
+    close(r) { closed = r; const E = []; for (const T of squares.values()) for (const e of T.net.edges) { e.shut = !!r && within(r, e.mx, e.mz); e.no.fill(0); E.push(e); } prune(E); },
+    /** is that point on ground closed to wheels */
+    closed: (x, z) => !!closed && within(closed, x, z),
     drop(T) { const q = T.net; if (!q) return; if (squares.get(T.i + '_' + T.j) === T) squares.delete(T.i + '_' + T.j); const at = new Set(); for (const e of q.edges) if (!e.gone) { at.add(e.a); at.add(e.b); off(e); } for (const n of at) if (n.arms.length) { n.open = n.arms.length === 1; knit(n); } T.net = null; for (const [k, r] of rim) if (!root(r.node).arms.length) rim.delete(k); },
   };
 }
@@ -171,11 +178,13 @@ function net() {
 const PACE = [1, 0.92, 0.72, 0.42];                                              // how fast one goes in a street of each kind, of what he likes to go
 const CROWD = { sang: [0.030, 0.028, 0.013, 0.0032], chieu: [0.040, 0.036, 0.017, 0.0042], toi: [0.014, 0.012, 0.006, 0.0016] };   // vehicles a square metre of roadway
 const MIX = [[0.85, 0.022, 0.115, 0.013], [0.875, 0.035, 0.085, 0.005], [0.9, 0.06, 0.04, 0], [0.93, 0.07, 0, 0]];                 // how many of each sort, by the street's kind
+const MIX_2000 = [[0.74, 0.17, 0.075, 0.015], [0.755, 0.19, 0.05, 0.005], [0.75, 0.225, 0.025, 0], [0.76, 0.24, 0, 0]];         // … about 2000 (a guess: many more bicycles, fewer cars)
 // half its length, half its width; its outline is two boxes, one as long and so much narrower, one as wide and so much shorter; the front axle before its middle; from axle to axle
 const BODY = [[0.93, 0.34, 0.14, 0.50, 0.62, 1.24], [0.90, 0.29, 0.12, 0.45, 0.55, 1.08], [2.2, 0.86, 0.62, 1.8, 1.36, 2.6], [4.8, 1.24, 1.0, 4.5, 2.75, 4.7]];
 const ACC = [2.1, 0.9, 1.7, 1.0], TURN = [4.2, 3.6, 6.2, 10];
 
 function driving(C, G, light = null, sees = () => true, seed = 1) {
+  let mixes = MIX;
   const f32 = () => new Float32Array(MAX), f64 = () => new Float64Array(MAX), refs = () => Array(MAX).fill(null);
   const on = new Uint8Array(MAX), sort = new Uint8Array(MAX), D = new Uint8Array(MAX), M = new Uint8Array(MAX), hint = new Int16Array(MAX), E = refs(), next = refs();
   const X = f64(), Z = f64(), BX = f64(), BZ = f64(), HX = f64(), HZ = f64(), S = f64(), U = f64();     // the middle, the rear axle, the way it looks; how far along its street, along its bend (0…1)
@@ -371,7 +380,7 @@ function driving(C, G, light = null, sees = () => true, seed = 1) {
     for (const T of G.squares.values()) {
       const ox = T.i * TS, oz = T.j * TS; if (ex < ox - R || ex > ox + TS + R || ez < oz - R || ez > oz + TS + R) continue;
       for (const e of T.net.edges) {
-        const d0 = Math.hypot(e.mx - ex, e.mz - ez); if (e.gone || acts >= cum.length || e.L < 6 || d0 > R + e.L * 0.6) continue; const w = 2 * e.w * crowd[e.k], m = Math.ceil(e.L / 16), h = m / e.L; sum += w * e.L; act[acts] = e; cum[acts++] = sum;
+        const d0 = Math.hypot(e.mx - ex, e.mz - ez); if (e.gone || e.shut || acts >= cum.length || e.L < 6 || d0 > R + e.L * 0.6) continue; const w = 2 * e.w * crowd[e.k], m = Math.ceil(e.L / 16), h = m / e.L; sum += w * e.L; act[acts] = e; cum[acts++] = sum;
         let k = 0; for (let q = 0; q < m; q++) { const s = (q + 0.5) / h; while (k < e.n - 2 && e.S[k + 1] < s) k++; const f = (s - e.S[k]) / (e.S[k + 1] - e.S[k]), d = Math.hypot(e.X[k] + (e.X[k + 1] - e.X[k]) * f - ex, e.Z[k] + (e.Z[k + 1] - e.Z[k]) * f - ez) / 10; if (d < 24) ring[d | 0] += w / h; }
       }
     }
@@ -385,7 +394,7 @@ function driving(C, G, light = null, sees = () => true, seed = 1) {
     // how many there are along here already, against how many there should be
     let have = 0; const mine = px, mz = pz, i0 = cellOf(px - 20 - gx0), i1 = cellOf(px + 20 - gx0), j0 = cellOf(pz - 20 - gz0), j1 = cellOf(pz + 20 - gz0); for (let r_ = j0; r_ <= j1; r_++) for (let c = i0; c <= i1; c++) for (let j = head[r_ * CN + c]; j >= 0; j = link[j]) if (E[j] === e && D[j] === d && Math.abs(S[j] - s) < 20) have += sort[j] === CAR ? 1.6 : sort[j] === BUS ? 3 : 1;
     const wish = (Math.min(e.L, s + 20) - Math.max(0, s - 20)) * (e.one ? 2 : 1) * e.w * crowd[e.k]; if (have + rnd() > wish) return false;
-    let q = rnd(), k = 0; const mix = MIX[e.k]; while (k < 3 && (q -= mix[k]) > 0) k++; if (e.no[nowhere(k) + d]) return false;
+    let q = rnd(), k = 0; const mix = mixes[e.k]; while (k < 3 && (q -= mix[k]) > 0) k++; if (e.no[nowhere(k) + d]) return false;
     const B = BODY[k]; sort[i] = k; PL[i] = B[0]; PW[i] = B[1]; FA[i] = B[4]; WB[i] = B[5]; REL[i] = k === BIKE ? 1 - Math.pow(rnd(), 1.25) : rnd(); const o = liked(i, e); along(e, d, s, o, 0); const x = px - tx * FA[i], z = pz - tz * FA[i]; if (s < B[0] + 1 || s > e.L - 3 || !clear(x, z, tx, tz, B[0], B[1])) return false;
     on[i] = 1; count++; E[i] = e; D[i] = d; M[i] = 0; THRU[i] = 0; S[i] = s; U[i] = 0; O[i] = OT[i] = o; hint[i] = 0; X[i] = x; Z[i] = z; HX[i] = tx; HZ[i] = tz; BX[i] = px - tx * WB[i]; BZ[i] = pz - tz * WB[i]; LEAN[i] = STOOD[i] = BACK[i] = 0; LOOK[i] = rnd() * 0.4; ROLL[i] = rnd() * 9; UP[i] = IN[i] = null;
     V0[i] = k === BIKE ? 6.1 + 3.2 * (rnd() + rnd()) / 2 + (rnd() < 0.08 ? 1.6 : 0) : k === CYCLE ? 2.8 + 1.1 * rnd() : k === CAR ? 6.6 + 2.4 * rnd() : 5.6 + 1.2 * rnd(); V[i] = V0[i] * PACE[e.k] * 0.8; choose(i); if ((!next[i] && !(d ? e.a : e.b).open) || next[i] && e.L - s < Math.max(CS[i], (d ? e.a : e.b).arms[armIn(i)].r + B[0]) + 2) { on[i] = 0; count--; next[i] = null; E[i] = null; return false; }
@@ -394,6 +403,10 @@ function driving(C, G, light = null, sees = () => true, seed = 1) {
   let turn = 0, old = 0, ticks = 0; const LATE = new Uint8Array(MAX), fresh = new Uint8Array(MAX);
   function gone(i) { leave(i); on[i] = 0; count--; E[i] = next[i] = null; }
   return {
+    /** the road of about 2000 (true) or of 2013 */
+    old(on) { mixes = on ? MIX_2000 : MIX; },
+    /** streets were closed, or opened again: who drives where nobody may now is gone, and the rest fill up as after a jump */
+    anew() { for (let i = 0; i < MAX; i++) if (on[i]) { const c = nowhere(sort[i]); if (E[i].shut || E[i].no[c + D[i]] || (next[i] && (next[i].e.shut || next[i].e.no[c + next[i].d]))) gone(i); } cells(); for (const T of G.squares.values()) T.raw = true; raw = 1.2; atAct = -9; },
     on, sort, X, Z, HX, HZ, V, O, S, E, D, M, U, LEAN, ROLL, STOOD, THRU, PL, PW, FA, WB, UP, UQ, IN, IQ, next, get count() { return count; }, get total() { return total; }, get far() { return far; }, get acts() { return acts; },
     fresh, lag: i => (LATE[i] ? old : 0), lost() { for (let i = 0; i < MAX; i++) if (on[i] && (E[i].gone || (next[i] && next[i].e.gone))) gone(i); atAct = -9; },
     apart: (i, j) => apart(X[i], Z[i], HX[i], HZ[i], sort[i], j),
@@ -521,12 +534,14 @@ export async function traffic(C, base, { ahead = null } = {}) {
   function lit(i, x, z) { const T = C.tiles.get(Math.floor(x / TS) + '_' + Math.floor(z / TS)), o = 4 * (2 * SLOTS + i); if (!T || !T.built) return; const u = (x - T.i * TS) / 4, v = (z - T.j * TS) / 4, c = Math.min(49, Math.floor(u)), r = Math.min(49, Math.floor(v)), a = u - c, b = v - r, L = T.light, p = 4 * (r * 51 + c); for (let m = 0; m < 4; m++) { let l = ((L[p + m] * (1 - a) + L[p + 4 + m] * a) * (1 - b) + (L[p + 204 + m] * (1 - a) + L[p + 208 + m] * a) * b) / 255; if (m === 1) l = Math.min(1, l / sunA); else if (m === 2) l = Math.min(1, l / sunB); who[o + m] = l; } }
   const sunA = Math.max(0.05, C.suns[0][1]), sunB = Math.max(0.05, C.suns[1][1]);
 
-  let fine = 1, cone = -1, lx = 0, lz = 0, freed = null, hour = null, stood = 0, was = [1e9, 0], dirty = true, tick_ = 0, tris = 0; const eye = new THREE.Vector3(), front = new THREE.Vector3(), S = { x: new Float32Array(STAND), z: new Float32Array(STAND), a: new Float32Array(STAND) };
+  let ring = null, fine = 1, cone = -1, lx = 0, lz = 0, freed = null, hour = null, stood = 0, was = [1e9, 0], dirty = true, tick_ = 0, tris = 0; const eye = new THREE.Vector3(), front = new THREE.Vector3(), S = { x: new Float32Array(STAND), z: new Float32Array(STAND), a: new Float32Array(STAND) };
   const put = (kind, x, z, hx, hz, l, w, k) => { if (quads.n >= SPOTS) return; const o = 4 * quads.n++; quads.a[o] = x; quads.a[o + 1] = z; quads.a[o + 2] = hx; quads.a[o + 3] = hz; quads.b[o] = kind; quads.b[o + 1] = l; quads.b[o + 2] = w; quads.b[o + 3] = k; };
   /** the standing ones nearest him: some three hundred */
   function choose(x, z) {
     stood = 0; const R = 95; for (const T of C.tiles.values()) { const p = T.parked; if (!p || x < T.i * TS - R || x > (T.i + 1) * TS + R || z < T.j * TS - R || z > (T.j + 1) * TS + R) continue; for (let k = 0; k < p.length && stood < STAND; k += 4) { const X = p[k] + T.i * TS, Z = p[k + 1] + T.j * TS; if ((X - x) ** 2 + (Z - z) ** 2 > R * R) continue; const i = RIDE + stood; S.x[stood] = X; S.z[stood] = Z; S.a[stood++] = p[k + 2]; let u = Math.floor(p[k + 3] * 1e6); dress(i, 4, () => dice(u++, u * 3), i); who[4 * i] = X; who[4 * i + 1] = Z; who[4 * i + 2] = Math.cos(p[k + 2]); who[4 * i + 3] = Math.sin(p[k + 2]); who[4 * (SLOTS + i)] = 0; who[4 * (SLOTS + i) + 1] = p[k + 3] < 0.5 ? -0.12 : -0.07; lit(i, X, Z); } }
   }
+  /** nobody leaves his motorbike in a street closed to them */
+  function left(T, p) { const rest = []; for (let i = 0; i < p.length; i += 4) { if (ways.closed(p[i] + T.i * TS, p[i + 1] + T.j * TS)) under(T, p, i, 2); else rest.push(p[i], p[i + 1], p[i + 2], p[i + 3]); } return rest.length === p.length ? p : new Float32Array(rest); }
   /** where he is set down (a place he was sent to) nothing stands before his feet */
   function room(T, x, z) {
     const u = x - T.i * TS, v = z - T.j * TS, p = T.parked, rest = [];
@@ -554,7 +569,7 @@ export async function traffic(C, base, { ahead = null } = {}) {
     G.instanceCount = n; iL.clearUpdateRanges(); iL.addUpdateRange(0, 2 * n); iL.needsUpdate = true; g2.instanceCount = quads.n; for (const a of [qa, qb]) { a.clearUpdateRanges(); a.addUpdateRange(0, 4 * quads.n); a.needsUpdate = true; } tris = n * 32 + quads.n * 2;
   }
   return {
-    add(T) { T.parked = rows(C, T); ways.add(T); D.lost(); D.fill(T); dirty = true; },                                                 // (a square that comes may make one junction of two: what drove between them is let go)
+    add(T) { T.parked = left(T, rows(C, T)); ways.add(T); D.lost(); D.fill(T); dirty = true; },                                                 // (a square that comes may make one junction of two: what drove between them is let go)
     drop(T) { ways.drop(T); D.lost(); T.parked = null; dirty = true; },
     tick(dt, x, z) {
       const h = C.hour || 'chieu'; if (h !== hour) { hour = h; dirty = true; const s = h === 'chieu' ? C.suns[1] : C.suns[0]; U.uSun.value.fromArray(s).normalize(); U.uBeam.value = C.U.uGlow.value; }
@@ -564,8 +579,10 @@ export async function traffic(C, base, { ahead = null } = {}) {
       for (let i = 0; i < RIDE; i++) if (D.on[i]) { if (D.fresh[i]) { D.fresh[i] = 0; dress(i, D.sort[i], Math.random, i); lit(i, D.X[i], D.Z[i]); } else if ((i + tick_) % 6 === 0) lit(i, D.X[i], D.Z[i]); const o = 4 * i, l = D.lag(i) * D.V[i]; who[o] = D.X[i] + D.HX[i] * l; who[o + 1] = D.Z[i] + D.HZ[i] * l; who[o + 2] = D.HX[i]; who[o + 3] = D.HZ[i]; const b = 4 * (SLOTS + i); who[b] = D.ROLL[i]; who[b + 1] = D.LEAN[i]; }
       show(x, z); tWho.needsUpdate = true;
     },
-    /** bare-headed: no helmets (before December 2007) */
-    bare(on) { if (on === bare) return; bare = on; for (let i = 0; i < SLOTS; i++) { who[4 * (3 * SLOTS + i) + 3] = top(Math.random); who[4 * (4 * SLOTS + i) + 2] = top(Math.random); } dirty = true; },
+    /** a ring of ground [x, z, …] given to those on foot (null: none): nobody drives into it, no motorbike stands there */
+    close(r) { if (r === ring) return; ring = r; ways.close(r); D.anew(); for (const T of C.tiles.values()) if (T.parked) { for (let i = 0; i < T.parked.length; i += 4) under(T, T.parked, i, 2); T.parked = left(T, rows(C, T)); } freed = null; dirty = true; },
+    /** bare-headed: no helmets (before December 2007); old: the road of about 2000 */
+    bare(on, old = false) { D.old(old); if (on === bare) return; bare = on; for (let i = 0; i < SLOTS; i++) { who[4 * (3 * SLOTS + i) + 3] = top(Math.random); who[4 * (4 * SLOTS + i) + 2] = top(Math.random); } dirty = true; },
     get driving() { return D; }, get stats() { let p = 0; for (const T of C.tiles.values()) if (T.parked) p += T.parked.length / 4; return { on: D.count, far: D.far, stood, parked: p, lots: G.instanceCount, lights: quads.n, tris }; },
   };
 }

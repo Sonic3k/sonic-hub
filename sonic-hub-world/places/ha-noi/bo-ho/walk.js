@@ -40,4 +40,5 @@ export const WALK = {
     return G + (best === null ? 0.15 : best);
   },
 };
-export const solidsOf = id => (SOLIDS[id] || []).map(([x0, y0, z0, x1, y1, z1]) => ({ x0, y0, z0, x1, y1, z1 }));
+/** the boxes one thing puts in his way; from, to: the days they stood, where they did not always */
+export const solidsOf = id => (SOLIDS[id] || []).map(([x0, y0, z0, x1, y1, z1, from, to]) => ({ x0, y0, z0, x1, y1, z1, from: from || null, to: to || null }));

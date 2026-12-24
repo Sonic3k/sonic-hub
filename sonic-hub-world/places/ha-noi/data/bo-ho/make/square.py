@@ -1,7 +1,12 @@
 """quảng trường Đông Kinh Nghĩa Thục: the round house everybody calls the shark's jaws (1993-2025), the long house on Lê Thái Tổ, the fountain on its island, the hatching on the asphalt.
 The plots from the map as it was before the round house came down; storeys, bands and what hung on them year by year from pictures: EVIDENCE.md"""
-from arch import *
-def times(g, a=None, b=None, name='t'): return g.moving(f'{name} {a or ""} {b or ""}', kind='only', **({'since': a} if a else {}), **({'until': b} if b else {}))
+from arch import *; import contextlib
+@contextlib.contextmanager
+def times(g, a=None, b=None, name='t'):
+    """what stood there only from the day a to the day b (either may be left out); what it stops counts on those days only"""
+    n = len(g.solids)
+    with g.moving(f'{name} {a or ""} {b or ""}', kind='only', **({'since': a} if a else {}), **({'until': b} if b else {})): yield
+    g.solids[n:] = [q if len(q) > 6 else [*q, a or 0, b or 0] for q in g.solids[n:]]
 JX, JZ, JRY = 3309.3, -1413.5, math.degrees(math.atan2(-.878, .479))
 def nose(out, R=6.4, bow=1.1, back=-19.2, nc=9, nf=9):
     """the line of a floor `out` metres before the house's own, seen from above: along the left side to the front, round it, and back along the right"""

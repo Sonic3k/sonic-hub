@@ -256,6 +256,7 @@ async function start(world) {
     d = firstDay(d); if (d === when && !quiet) { panel.refresh(); return; }
     const hadCar = myCar.visible; when = d; document.documentElement.dataset.era = eraOf(year()).key; title();
     for (const s of sites) { if (s.live.setYear) s.live.setYear(year()); if (s.live.setWhen) s.live.setWhen(when); }             // (a site may show another year's face: a tower not yet built; or another day's: a street of flowers)
+    walker.afresh();
     if (walker.mode === 'inside') {                                              // an inside whose door is not there then lets him out
       const it = walker.it; if (it && !insideOpen(it, when)) walker.leave(); else walker.setWhen(when);
     } else if (!carNow()) {                                                       // no car his then: on foot where he is
@@ -355,6 +356,7 @@ async function start(world) {
     const id = hourId.v; light.setHour(id); const lit = light.lit(id);
     for (const m of lampMats) m.emissiveIntensity = lit ? m.userData.lamp.k : m.userData.lamp.day;
     for (const s of sites) if (s.live.setHour) s.live.setHour(id);
+    walker.afresh();
     tiles.setNight(lit); beams.intensity = lit && routes.size ? 260 : 0;          // (a world without a route has no car of his, and no headlamps)
     cabin.setEnv(scene.environment, scene.environmentIntensity);
     renderer.shadowMap.needsUpdate = true;

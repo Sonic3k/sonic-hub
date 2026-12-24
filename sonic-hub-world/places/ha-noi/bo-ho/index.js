@@ -16,4 +16,7 @@ function hands(o, id) {
   const [h, m] = CLOCK[id] || CLOCK.chieu;
   for (const g of o.userData.nodes) { const n = g.userData.node, turn = n.kind === 'hour' ? (h % 12 + m / 60) / 12 : n.kind === 'minute' ? m / 60 : null; if (turn != null) g.quaternion.setFromAxisAngle(axis.fromArray(n.axis), -turn * 2 * Math.PI); }
 }
-export const LAKE = THINGS.map(t => ({ ...t, solids: solidsOf(t.id), ...(t.id === 'bh-dat' ? { walk: WALK } : {}), make: () => shapes(filesOf('ha-noi') + 'b/', t.file || t.id), setWhen(day, o) { showAt(o, day); if (t.id === 'bh-dat') setDay(day); }, setHour(id, o) { hands(o, id); } }));
+/* the ground he walks on there is one site's (bh-dat): it holds what every one of them puts in his way, as it stood on the day */
+const during = (t, d, h) => !d || ((!t.from || d >= t.from) && (!t.to || d <= t.to) && (!t.on || t.on(d, h))), STOPS = THINGS.map(t => [t, solidsOf(t.id)]);
+const stops = (d, h) => STOPS.flatMap(([t, L]) => (during(t, d, h) ? L.filter(s => during(s, d)) : []));
+export const LAKE = THINGS.map(t => ({ ...t, ...(t.id === 'bh-dat' ? { walk: WALK, solids: stops } : {}), make: () => shapes(filesOf('ha-noi') + 'b/', t.file || t.id), setWhen(day, o) { showAt(o, day); if (t.id === 'bh-dat') setDay(day); }, setHour(id, o) { hands(o, id); } }));

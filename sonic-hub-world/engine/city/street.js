@@ -20,7 +20,7 @@
    clockwise from the frame's north), or null; ahead() gives { state, d }: how far it still is to the stop line. */
 import * as THREE from 'three';
 
-const TS = 200, GROUND = -13.4, LOT = 24, WIDE = 2048, REACH = 250, CROWD = 18, LAYERS = 32, PW = 300, PH = 160;
+const TS = 200, GROUND = -13.4, LOT = 24, WIDE = 2048, REACH = 250, CROWD = 18, MOST = 72, LAYERS = 32, PW = 300, PH = 160;
 const RISE = [-0.03, 0.02, 0.13, 0.05];                                                      // (how high the ground lies by the net's numbers: where there is none, roadway or alley, walk, grass)
 const HOUR = { sang: 1, chieu: 2, toi: 4 }, MORNING = 1, DAY = 3, NIGHT = 4, ALL = 7;
 const RAD = Math.PI / 180, TAU = Math.PI * 2, key = (i, j) => i + '_' + j, clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -115,14 +115,14 @@ export async function street(C, base) {
   const layer = new Map(), owner = Array(LAYERS).fill(null); let wants = [];                  // (name → its layer; which name has a layer; the names near by that have none yet, the nearest first)
 
   /* ── what it all wears ── */
-  const crowd = Array.from({ length: CROWD * 5 }, () => new THREE.Vector4()), U = { ...C.U, tKit: { value: tKit }, tSheet: { value: sheet }, tNames: { value: tNames }, uDirA: { value: new THREE.Vector3(...C.suns[0]).normalize() }, uDirB: { value: new THREE.Vector3(...C.suns[1]).normalize() }, uBeam: { value: 1 }, uWalk: { value: crowd } };
+  const crowd = new Float32Array(MOST * 5 * 4), tWalk = new THREE.DataTexture(crowd, 5, MOST, THREE.RGBAFormat, THREE.FloatType), U = { ...C.U, tKit: { value: tKit }, tSheet: { value: sheet }, tNames: { value: tNames }, uDirA: { value: new THREE.Vector3(...C.suns[0]).normalize() }, uDirB: { value: new THREE.Vector3(...C.suns[1]).normalize() }, uBeam: { value: 1 }, tWalk: { value: tWalk } };
   const cell = k => { const [x, y, w, h] = meta.cells[k]; return `vec4(${[(x + 0.75) / SW, (y + 0.75) / SH, (w - 1.5) / SW, (h - 1.5) / SH].map(v => v.toFixed(5))})`; }, TOP = C.V_TOP + `uniform float uTime; ${FOUR} ${LAMPS}`, END = C.END;
   const solidMat = (name, defines) => new THREE.ShaderMaterial({ name, glslVersion: THREE.GLSL3, fog: true, side: THREE.DoubleSide, uniforms: U, defines, vertexShader: TOP + /* glsl */`
     uniform highp usampler2D tKit; in float corner; in uvec4 iB; out vec3 vN, vC; out vec2 vUv; out vec4 vL; out float vShare; flat out int vWhat; flat out float vOn, vShop; ${PHASE}
     uvec4 texelAt(uint i) { return texelFetch(tKit, ivec2(int(i & ${WIDE - 1}u), int(i >> ${Math.log2(WIDE)})), 0); }
     vec3 paintAt(uint i) { vec3 c = four(texelAt(${paints}u + i).x).rgb; return c * c; }
     #ifdef WALK
-    uniform vec4 uWalk[${CROWD * 5}];
+    uniform highp sampler2D tWalk; int who; vec4 step5(int i) { return texelFetch(tWalk, ivec2(i, who), 0); }                                                        // (each of them: five numbers of four, walk())
     vec2 swing(vec2 p, vec2 j, float a) { float c = cos(a), s = sin(a); p -= j; return j + vec2(p.x * c - p.y * s, p.x * s + p.y * c); }                       // (forward, up), about a joint
     #else
     in vec4 iA; in vec2 iS;
@@ -133,12 +133,12 @@ export async function street(C, base) {
       if (vWhat > 0 && vWhat < 6) { vC = paintAt(vWhat == 1 ? iB.z & 255u : vWhat == 2 ? (iB.z >> 8) & 255u : vWhat == 5 ? (iB.z >> 16) & 255u : vWhat == 3 ? ${hue.skin}u + ((iB.z >> 24) & 15u) : ${hue.hair}u + (iB.z >> 28)); if (vWhat < 3 && (iB.w & 256u) != 0u) { vWhat = 14; vUv = vec2(p.x + p.z, p.y) * 3.3; } else vWhat = 0; }
       else if (vWhat > 6 && vWhat < 12) { float left; int s = phase(iB.z, uTime, left); vOn = float(vWhat == 7 || vWhat == 11 ? s == 0 : vWhat == 8 ? s == 1 : vWhat == 9 ? s == 2 : s != 0); vC = vWhat == 7 || vWhat == 10 ? RED : vWhat == 8 ? YELLOW : GREEN; }
       #ifdef WALK
-      int limb = int((t.w >> 4) & 15u), w = int(iB.w & 255u) * 5; vec4 A = uWalk[w], M = uWalk[w + 3]; float k = M.z, a = 0.0; vec2 q = vec2(-p.z, p.y), hip = vec2(0.0, 0.87 * k), m = vec2(-n.z, n.y);                          // (the joints: st_people.py)
-      if (limb == 1 || limb == 2) { vec4 J = uWalk[w + limb]; vec2 knee = vec2(0.012, 0.465 * k); float kn = smoothstep(knee.y + 0.07, knee.y - 0.05, q.y), an = smoothstep(0.125, 0.07, q.y); q = swing(q, vec2(-0.018, 0.085), J.z * an); q = swing(q, knee, -J.y * kn); q = swing(q, hip, J.x); a = J.x - J.y * kn + J.z * an; }
-      else if (limb == 3 || limb == 4) { float s = uWalk[w + limb - 2].w, h = k > 0.97 ? 1.343 : 1.263; vec2 elbow = vec2(-0.03, h - 0.272 * k); a = smoothstep(elbow.y + 0.05, elbow.y - 0.05, q.y) * (0.24 + 0.6 * max(s, 0.0)); q = swing(q, elbow, a); q = swing(q, vec2(-0.004, h), s); q = swing(q, hip, -M.y); a += s - M.y; }
+      int limb = int((t.w >> 4) & 15u); who = int(iB.w & 255u); vec4 A = step5(0), M = step5(3); float k = M.z, a = 0.0; vec2 q = vec2(-p.z, p.y), hip = vec2(0.0, 0.87 * k), m = vec2(-n.z, n.y);                          // (the joints: st_people.py)
+      if (limb == 1 || limb == 2) { vec4 J = step5(limb); vec2 knee = vec2(0.012, 0.465 * k); float kn = smoothstep(knee.y + 0.07, knee.y - 0.05, q.y), an = smoothstep(0.125, 0.07, q.y); q = swing(q, vec2(-0.018, 0.085), J.z * an); q = swing(q, knee, -J.y * kn); q = swing(q, hip, J.x); a = J.x - J.y * kn + J.z * an; }
+      else if (limb == 3 || limb == 4) { float s = step5(limb - 2).w, h = k > 0.97 ? 1.343 : 1.263; vec2 elbow = vec2(-0.03, h - 0.272 * k); a = smoothstep(elbow.y + 0.05, elbow.y - 0.05, q.y) * (0.24 + 0.6 * max(s, 0.0)); q = swing(q, elbow, a); q = swing(q, vec2(-0.004, h), s); q = swing(q, hip, -M.y); a += s - M.y; }
       else if (limb == 5) { a = -M.y * smoothstep(0.8, 1.1, q.y); q = swing(q, hip, a); }
       else if (limb == 6) q.y += M.w;
-      m = vec2(m.x * cos(a) - m.y * sin(a), m.x * sin(a) + m.y * cos(a)); p = vec3(p.x, q.y, -q.x) * A.w; n = vec3(n.x, m.y, -m.x); vec4 at = vec4(A.xy, M.x, A.z); vOn = uWalk[w + 4].x;
+      m = vec2(m.x * cos(a) - m.y * sin(a), m.x * sin(a) + m.y * cos(a)); p = vec3(p.x, q.y, -q.x) * A.w; n = vec3(n.x, m.y, -m.x); vec4 at = vec4(A.xy, M.x, A.z); vOn = step5(4).x;
       #else
       p *= iS.x; p.x *= iS.y; n.x /= iS.y; vec4 at = iA; if ((iB.w & 512u) != 0u) { float s = float(iB.w >> 16) * 0.37; p.xz += vec2(sin(uTime * 0.62 + s), 0.7 * sin(uTime * 0.47 + s * 1.7)) * 0.009 * p.y; }                       // (nobody holds as still as a post)
       #endif
@@ -210,7 +210,7 @@ export async function street(C, base) {
     L.show = () => { const n = L.n; for (const t of parts) { t.clearUpdateRanges(); t.addUpdateRange(0, n * t.itemSize); t.needsUpdate = true; } g.instanceCount = n; m.visible = n > 0; }; return L;
   }
   const corners = Float32Array.from({ length: LOT * 3 }, (_, i) => i), quad = new Float32Array([-0.5, -0.5, 0.5, -0.5, 0.5, 0.5, -0.5, -0.5, 0.5, 0.5, -0.5, 0.5]);
-  const solid = list(4200, solidMat('street', {}), corners, 1, 0), cut = list(1100, solidMat('street cut', { CUT: 1 }), corners, 1, 0), flat = list(1500, flatMat, quad, 2, 2), plates = list(420, plateMat, quad, 2, 0), folk = list(1100, solidMat('street walkers', { WALK: 1 }), corners, 1, 0);
+  const solid = list(4200, solidMat('street', {}), corners, 1, 0), cut = list(1100, solidMat('street cut', { CUT: 1 }), corners, 1, 0), flat = list(1500, flatMat, quad, 2, 2), plates = list(420, plateMat, quad, 2, 0), folk = list(2600, solidMat('street walkers', { WALK: 1 }), corners, 1, 0);
 
   /* ── a square's numbers out of street.bin ── */
   const D = Object.fromEntries(Object.keys(all.h.at).map(k => [k, row(all, k)])), where = new Map(); { const o = Array(10).fill(0); for (const [i, j, ...n] of all.h.sq) { where.set(key(i, j), { o: o.slice(), n }); n.forEach((v, q) => { o[q] += v; }); } }
@@ -398,24 +398,29 @@ export async function street(C, base) {
   }
   const spot = (L, s) => { const i = clamp(Math.floor(s), 0, L.length - 2), t = clamp(s - i, 0, 1); return [L[i][0] + (L[i + 1][0] - L[i][0]) * t, L[i][1] + (L[i + 1][1] - L[i][1]) * t]; };
   let rest = 0, folkAge = 0;
+  /* lines of their own, beside those the squares give: round a lake, along streets that are closed to wheels (strolls); `by`: which of them pass near him, and where */
+  let own = [], more = 0, by = [];
+  const beside = (x, z) => { by = []; for (const L of own) { let least = 1e9, k = 0; for (let i = 0; i < L.length; i += 4) { const d = (L[i][0] - x) ** 2 + (L[i][1] - z) ** 2; if (d < least) { least = d; k = i; } } if (least < 60 * 60) by.push([L, k]); } };
   function come(x, z, first) {
-    const T = pick([...C.tiles.values()].filter(T => T.street && T.street.lanes && T.street.lanes.length && near(T, x, z) < 60), luck); if (!T) return; const L = pick(T.street.lanes, luck), s = luck() * (L.length - 1), [X, Z] = spot(L, s), d = Math.hypot(X - x, Z - z); if (d > 62 || d < (first ? 7 : 26) || walkers.some(w => Math.hypot(w.x - X, w.z - Z) < 5)) return;
+    const P = by.length && luck() < 0.85 ? pick(by, luck) : null, T = P ? null : pick([...C.tiles.values()].filter(T => T.street && T.street.lanes && T.street.lanes.length && near(T, x, z) < 60), luck); if (!P && !T) return; const L = P ? P[0] : pick(T.street.lanes, luck), s = P ? clamp(P[1] + (luck() * 2 - 1) * 62, 0, L.length - 1) : luck() * (L.length - 1), [X, Z] = spot(L, s), d = Math.hypot(X - x, Z - z), gap = P ? (more > 30 ? 1.4 : 3) : 5; if (d > 62 || d < (first ? (P ? 3 : 7) : 26) || walkers.some(w => Math.hypot(w.x - X, w.z - Z) < gap)) return;
     const u = luck(), day = C.hour !== 'toi', name = u < 0.34 ? 'w_man' : u < 0.58 ? 'w_she' : u < 0.76 ? 'w_suit' : u < 0.86 ? 'w_old' : day ? 'w_vendor' : 'w_man', [cloth, k, v, G] = WHO[name], print = name === 'w_suit', top = paint(cloth, luck), used = new Set(walkers.map(w => w.slot)); let slot = 0; while (used.has(slot)) slot++;
     walkers.push({ name, L, s, way: luck() < 0.5 ? 1 : -1, x: X, z: Z, a: null, v: v * (0.9 + luck() * 0.2), now: 0, f: luck(), k, G, size: 0.96 + luck() * 0.07, side: 0, slot, fade: first ? 1 : 0, tint: (top | (print ? top : paint('legs', luck)) << 8 | paint('bag', luck) << 16 | (Math.floor(luck() * 4) | Math.floor(luck() * 4) << 4) << 24) >>> 0, print });
   }
   function onward(w) {      // at a lane's end: over to one that begins near by, round the corner, or back
-    const e = w.way > 0 ? w.L[w.L.length - 1] : w.L[0], c = []; for (const T of C.tiles.values()) if (T.street && T.street.lanes && near(T, e[0], e[1]) < 5) for (const L of T.street.lanes) if (L !== w.L) for (const [q, s, way] of [[L[0], 0, 1], [L[L.length - 1], L.length - 1, -1]]) { const l = Math.hypot(q[0] - e[0], q[1] - e[1]); if (l > 6) continue; let ok = true; for (let t = 0.2; t < l; t += 0.3) if (!open(e[0] + (q[0] - e[0]) * t / l, e[1] + (q[1] - e[1]) * t / l)) { ok = false; break; } if (ok) c.push([L, s, way, q, l]); }
+    const e = w.way > 0 ? w.L[w.L.length - 1] : w.L[0], c = []; const mine = own.includes(w.L), sets = [...C.tiles.values()].filter(T => T.street && T.street.lanes && near(T, e[0], e[1]) < 5).map(T => T.street.lanes); if (own.length) sets.push(own); for (const set of sets) for (const L of set) if (L !== w.L) for (const [q, s, way] of [[L[0], 0, 1], [L[L.length - 1], L.length - 1, -1]]) { const l = Math.hypot(q[0] - e[0], q[1] - e[1]); if (l > 6) continue; let ok = true; if (!(mine && set === own)) for (let t = 0.2; t < l; t += 0.3) if (!open(e[0] + (q[0] - e[0]) * t / l, e[1] + (q[1] - e[1]) * t / l)) { ok = false; break; } if (ok) c.push([L, s, way, q, l]); }
     if (!c.length) { w.way = -w.way; w.s = clamp(w.s, 0, w.L.length - 1.001); return; } const [L, s, way, q, l] = pick(c, luck), n = Math.max(1, Math.round(l)); w.L = l < 0.8 ? L : [...Array.from({ length: n + 1 }, (_, i) => [e[0] + (q[0] - e[0]) * i / n, e[1] + (q[1] - e[1]) * i / n]), ...(way > 0 ? L.slice(1) : L.slice(0, -1).reverse())]; if (l < 0.8) { w.s = s; w.way = way; } else { w.s = 0; w.way = 1; }
   }
+  const tell = (slot, i, a, b, c, d) => { const o = 4 * (5 * slot + i); crowd[o] = a; crowd[o + 1] = b; crowd[o + 2] = c; crowd[o + 3] = d; };
   function walk(dt, x, z) {
+    if (walkers.length) tWalk.needsUpdate = true;
     for (let i = walkers.length - 1; i >= 0; i--) {
       const w = walkers[i], G = w.G; let ahead = [w.x - x, w.z - z], d = Math.hypot(...ahead); if (d > 74) w.fade -= dt; else w.fade = Math.min(1, w.fade + dt * 1.2); if (w.fade < 0) { walkers.splice(i, 1); folkAge = 1e9; continue; }
       const [ax, az] = spot(w.L, w.s - 0.5 * w.way), [bx, bz] = spot(w.L, w.s + 0.5 * w.way), to = facing(bx - ax, bz - az); if (w.a === null) w.a = to; let turn = ((to - w.a) % TAU + TAU + Math.PI) % TAU - Math.PI; w.a += clamp(turn, -2.6 * dt, 2.6 * dt); turn = Math.abs(turn);
       const hx = Math.sin(w.a), hz = -Math.cos(w.a), stop = d < 1.5 && -(ahead[0] * hx + ahead[1] * hz) / Math.max(d, 0.01) > 0.3; let want = stop ? 0 : w.v * Math.max(0, Math.cos(Math.min(turn, Math.PI / 2))), aside = open(w.x - hz * 0.7, w.z + hx * 0.7) ? 0.2 : 0;                             // (one keeps to the right, and waits for whoever stands in the way)
       for (const o of walkers) if (o !== w) { const ex = o.x - w.x, ez = o.z - w.z, l = Math.hypot(ex, ez); if (l < 2.6 && ex * hx + ez * hz > 0.3 * l) { if (Math.cos(o.a - w.a) < 0) aside *= 2.2; else if (o.now <= w.now && l < 1.5) want = Math.min(want, o.now * 0.9); } }
       w.now += clamp(want - w.now, -2.5 * dt, 1.6 * dt); w.side += clamp(aside - w.side, -0.35 * dt, 0.35 * dt); w.s += w.now * dt * w.way; w.f = (w.f + w.now * dt / (G.far * w.k * w.size)) % 1; if (w.s < 0 || w.s > w.L.length - 1) onward(w);
-      const [px, pz] = spot(w.L, w.s), e = clamp(w.now / w.v, 0, 1), j = Math.floor(w.f * STEPS) % STEPS, t = w.f * STEPS - Math.floor(w.f * STEPS), at = a => a[j] + (a[(j + 1) % STEPS] - a[j]) * t, lead = at(G.lead) * w.k * w.size * e, rx = Math.cos(w.a), rz = Math.sin(w.a), l = leg(w.f, G.k), r = leg(w.f + 0.5, G.k), b = 5 * w.slot; w.x = px + rx * w.side; w.z = pz + rz * w.side;
-      crowd[b].set(w.x + hx * lead, w.z + hz * lead, w.a, w.size); crowd[b + 1].set(l[0] * e, l[1] * e, l[2] * e, (r[0] - 0.12) * 0.62 * e); crowd[b + 2].set(r[0] * e, r[1] * e, r[2] * e, (l[0] - 0.12) * 0.62 * e); crowd[b + 3].set(0.13 + ((at(G.high) - 0.875) * e) * w.k * w.size, 0.045 * e, w.k, 0.02 * Math.sin(w.f * 2 * TAU + 1.1) * e); crowd[b + 4].x = w.fade;
+      const [px, pz] = spot(w.L, w.s), e = clamp(w.now / w.v, 0, 1), j = Math.floor(w.f * STEPS) % STEPS, t = w.f * STEPS - Math.floor(w.f * STEPS), at = a => a[j] + (a[(j + 1) % STEPS] - a[j]) * t, lead = at(G.lead) * w.k * w.size * e, rx = Math.cos(w.a), rz = Math.sin(w.a), l = leg(w.f, G.k), r = leg(w.f + 0.5, G.k); w.x = px + rx * w.side; w.z = pz + rz * w.side;
+      tell(w.slot, 0, w.x + hx * lead, w.z + hz * lead, w.a, w.size); tell(w.slot, 1, l[0] * e, l[1] * e, l[2] * e, (r[0] - 0.12) * 0.62 * e); tell(w.slot, 2, r[0] * e, r[1] * e, r[2] * e, (l[0] - 0.12) * 0.62 * e); tell(w.slot, 3, 0.13 + ((at(G.high) - 0.875) * e) * w.k * w.size, 0.045 * e, w.k, 0.02 * Math.sin(w.f * 2 * TAU + 1.1) * e); tell(w.slot, 4, w.fade, 0, 0, 0);
       const lod = d < 9 ? 0 : 1; if (lod !== w.lod) { w.lod = lod; folkAge = 1e9; }
     }
     if ((folkAge += dt) > 0.35) {      // their lots, and the light where they are
@@ -434,11 +439,13 @@ export async function street(C, base) {
     tick(dt, x, z) {
       let next = null, least = REACH + 40; for (const T of C.tiles.values()) if (T.signals && !T.street) { const d = near(T, x, z) + 0.01 * Math.hypot((T.i + 0.5) * TS - x, (T.j + 0.5) * TS - z); if (d < least) { least = d; next = T; } } if (next) { build(next); dirty = true; }                             // (one square at a time, the nearest first)
       if (C.hour !== hour) { hour = C.hour; const day = lum(C.U.uUp.value); U.uBeam.value = 3.4 * day + 1.2 * C.U.uGlow.value; dirty = true; folkAge = 1e9; }                             // (a lamp is as bright as it has to be to be seen by day)
-      if (dirty || Math.hypot(was[0] - x, was[1] - z) > 2) { const jump = Math.hypot(was[0] - x, was[1] - z) > 60; if (jump) { walkers.length = 0; folkAge = 1e9; rest = 0; } was = [x, z]; dirty = false; fill(x, z); }
+      if (dirty || Math.hypot(was[0] - x, was[1] - z) > 2) { const jump = Math.hypot(was[0] - x, was[1] - z) > 60; if (jump) { walkers.length = 0; folkAge = 1e9; rest = 0; } was = [x, z]; dirty = false; fill(x, z); beside(x, z); }
       else if (wants.length) { let k = 1; while (k < LAYERS && owner[k] !== null) k++; if (k < LAYERS) { const n = wants.shift(); write(k, names[n]); owner[k] = n; layer.set(n, k); if (!wants.length) dirty = true; } else wants.length = 0; }
-      else { let made = false; for (const T of C.tiles.values()) if (T.street && near(T, x, z) < 66 && lanes(T)) { made = true; break; } if (!made) { const first = rest < 60; rest++; const many = C.hour === 'chieu' ? CROWD : C.hour === 'sang' ? CROWD - 3 : CROWD - 6; for (let k = first ? 4 : rest % 20 === 0; k > 0 && walkers.length < many; k--) come(x, z, first); } }
+      else { let made = false; for (const T of C.tiles.values()) if (T.street && near(T, x, z) < 66 && lanes(T)) { made = true; break; } if (!made) { const first = rest < 60; rest++; const many = Math.min(MOST, (C.hour === 'chieu' ? CROWD : C.hour === 'sang' ? CROWD - 3 : CROWD - 6) + (by.length ? more : 0)); for (let k = first ? 6 : rest % 20 === 0; k > 0 && walkers.length < many; k--) come(x, z, first); } }
       if (dt > 0) walk(Math.min(dt, 0.1), x, z);
     },
+    /** lines [[x, z], …] a metre a step along which more people walk than along other streets, and how many more; whoever was on a line that is gone goes with it */
+    strolls(lines, many) { const keep = new Set(lines); for (let i = walkers.length - 1; i >= 0; i--) if (own.includes(walkers[i].L) && !keep.has(walkers[i].L)) walkers.splice(i, 1); own = lines; more = many; rest = 0; folkAge = 1e9; if (was[0] < 1e8) beside(...was); },
     signal: (x, z, heading) => { const a = ahead(x, z, heading); return a && a.state; }, ahead,
     get walkers() { return walkers; }, get stats() { let things = 0, people = 0, bare = 0; for (const T of C.tiles.values()) if (!T.street) bare++; else { things += T.street.n; people += T.street.sat; } return { things, people, bare, walkers: walkers.length, lots: [solid.n, cut.n, folk.n], flat: flat.n, plates: plates.n, over: solid.over + cut.over, names: layer.size, tris: (solid.n + cut.n + folk.n) * LOT + (flat.n + plates.n) * 2 }; },
   };
