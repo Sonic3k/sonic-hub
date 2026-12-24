@@ -42,10 +42,14 @@ def stains(a, seed, k, up=True):
 def bare():
     """the wall between neighbours, 8 m of it: cement plaster never painted, grey brown, laid on in lifts, dark where the rain runs down it; one place where the plaster has come off the brick, one with old whitewash still on it, a drain pipe"""
     n = skins.noise; y, x = np.mgrid[0:C, 0:C] / C; m = 8 / C; mix = lambda a, b, k: a * (1 - k[..., None]) + b * k[..., None]; soft = lambda v: np.clip(v, 0, 1); spot = lambda cx, cy, rx, ry, seed: soft((1 - np.hypot((x - cx) / rx, (y - cy) / ry) + .30 * n(C, C, seed, 7, 1.) + .05 * n(C, C, seed + 1, 28, .8)) * 7)
-    v = .47 + .050 * n(C, C, 21, 3, 1.3) + .020 * n(C, C, 22, 36, .5) + .022 * np.sin(2 * np.pi * 6 * y + .5 * n(C, C, 23, 2, 1.6)); a = np.stack([v, v * .945, v * .855], -1); a = mix(a, np.array([.62, .61, .565]) * (1 + .05 * n(C, C, 25, 20, .8))[..., None], .75 * spot(.24, .36, .13, .17, 31))
+    v = .60 + .050 * n(C, C, 21, 3, 1.3) + .020 * n(C, C, 22, 36, .5) + .022 * np.sin(2 * np.pi * 6 * y + .5 * n(C, C, 23, 2, 1.6)); a = np.stack([v, v * .945, v * .855], -1); a = mix(a, np.array([.62, .61, .565]) * (1 + .05 * n(C, C, 25, 20, .8))[..., None], .75 * spot(.24, .36, .13, .17, 31))
     r = np.floor(y * 8 / .075); q = (x * 8 / .22 + .5 * (r % 2)) % 1; joint = ((y * 8 / .075) % 1 < .20) | (q < .07); b = np.where(joint[..., None], np.array([.34, .32, .28]), np.array([.36, .17, .11]) * (1 + .22 * np.sin(r * 7.1 + np.floor(x * 8 / .22 + .5 * (r % 2)) * 3.7))[..., None]); k = spot(.73, .60, .105, .075, 41); a = mix(mix(a, np.array([.20, .185, .16]), soft(spot(.73, .60, .118, .086, 41) - k)), b, k)
-    run = soft((n(C, C, 24, 4, 1.15, 6.) - .15) * .55) * .72 + soft((n(C, C, 26, 11, .9, 9.) - .7) * .8) * .45; a = mix(a, np.array([.105, .094, .076]), soft(run)); d = (x - .515) * 8
+    run = soft((n(C, C, 24, 4, 1.15, 6.) - .15) * .55) * .42 + soft((n(C, C, 26, 11, .9, 9.) - .7) * .8) * .30; a = mix(a, np.array([.105, .094, .076]), soft(run)); d = (x - .515) * 8
     a = mix(a, a * .45, ((d > .055) & (d < .13)).astype(float)); a = np.where((np.abs(d) < .055)[..., None], np.array([.46, .47, .46]) * (1.15 - .55 * soft((d + .055) / .11))[..., None], a); a = np.where(((np.abs(d) < .085) & ((y * 8 + .6) % 2 < .05))[..., None], .16, a); return np.clip(a * [.80, .785, .75], 0, 1)
+def paint():
+    """plaster under paint, for the sides of low houses: the house's own colour, hardly uneven, thin runs of rain, a repair here and there"""
+    n = skins.noise; soft = lambda v: np.clip(v, 0, 1); v = .80 + .022 * n(C, C, 61, 3, 1.3) + .014 * n(C, C, 62, 34, .6); a = np.stack([v, v * .993, v * .965], -1); run = soft((n(C, C, 63, 8, 1., 9.) - .9) * .5) * .30 + soft((n(C, C, 64, 3, 1.2) - 1.3) * 1.2) * .16
+    return np.clip(a * (1 - run[..., None] * np.array([.9, 1., 1.15])), 0, 1)
 def steel(): return np.ones((C, C, 1)) * np.array([.62, .64, .66]) * (.75 + .35 * np.sin(np.linspace(0, np.pi, C)))[None, :, None] * (1 - .25 * (np.abs(((np.arange(C) / C * 6) % 1) - .5) > .42))[:, None, None]
 def part(n): z = np.load(OUT + f'part/{n}.npz'); return z['im'].astype(np.float32), z['pt'].astype(np.float32)
 def town(seed=5):
@@ -71,7 +75,7 @@ def grove(seed=7):
         x, y = r.uniform(0, C), r.uniform(0, C); s = r.uniform(5, 15) * (.6 + .4 * y / C); c = np.array([.07, .115, .035]) * r.uniform(.45, 1.35) * (1.25 - .7 * y / C) * [r.uniform(.8, 1.3), 1, r.uniform(.7, 1.2)]
         for dx in (-C, 0, C): cv2.ellipse(out, (int((x + dx) * 4), int(y * 4)), (int(s * 4), int(s * 2.6)), 0, 0, 360, c.tolist(), -1, cv2.LINE_AA, 2)
     return cv2.GaussianBlur(out, (0, 0), 1.)
-EXTRA = dict(x_plain=bare, x_flat=lambda: stains(cloth('landcem', 1.25), 4, .20, False), x_tin=lambda: cloth('tin', 1.0, 2), x_clay=lambda: cloth('clay', 1.15), x_steel=steel, x_town=town, x_roofs=roofs, x_grove=grove); TAKES = dict(x_plain=.38, x_flat=1., x_tin=1., x_clay=1.)      # (how much of the house's paint each takes)
+EXTRA = dict(x_plain=bare, x_flat=lambda: stains(cloth('landcem', 1.25), 4, .20, False), x_tin=lambda: cloth('tin', 1.0, 2), x_clay=lambda: cloth('clay', 1.15), x_steel=steel, x_town=town, x_roofs=roofs, x_grove=grove, x_paint=paint); TAKES = dict(x_plain=.38, x_flat=1., x_tin=1., x_clay=1., x_paint=1.)      # (how much of the house's paint each takes)
 # ─── a part from straight before it ───
 # ─── what a lit room shows through its panes ───
 PANE = .175                                                                      # (half of what a pane gives off at its mean; the page's near shapes have the same number)

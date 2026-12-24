@@ -435,8 +435,8 @@ function driving(C, G, light = null, sees = () => true, seed = 1) {
 /* ── the motorbikes that stand before the shops, side by side, their backs to the roadway ── */
 const PAVE = GROUND + 0.13, dice = (a, b) => { let h = Math.imul(a | 0, 374761393) ^ Math.imul(b | 0, 668265263); h = Math.imul(h ^ h >>> 13, 1274126177); return ((h ^ h >>> 16) >>> 0) / 4294967296; };
 /** the cells of the square under one that stands: closed (0), or a walk again (2) */
-function under(T, p, i, v) { const hx = Math.cos(p[i + 2]), hz = Math.sin(p[i + 2]); for (let q = -4; q <= 4; q++) for (let e = -1; e < 2; e++) { const c = Math.floor((p[i] + hx * q * 0.23 - hz * e * 0.27) * 2), r = Math.floor((p[i + 1] + hz * q * 0.23 + hx * e * 0.27) * 2); T.walk[r * 400 + c] = v; } }
-/** a square's rows: [x, z, the way it looks, a throw of the dice, …] in the square's metres; what they stand on is closed to him who walks. A shop's front is a side of the houses that wears a ground floor of the kit */
+function under(T, p, i, v) { const hx = Math.cos(p[i + 2]), hz = Math.sin(p[i + 2]); if (p[i + 3] >= 1) { for (let q = -8; q <= 8; q++) for (let e = -3; e < 4; e++) { const c = Math.floor((p[i] + hx * q * 0.26 - hz * e * 0.27) * 2), r = Math.floor((p[i + 1] + hz * q * 0.26 + hx * e * 0.27) * 2); if (c >= 0 && r >= 0 && c < 400 && r < 400) T.walk[r * 400 + c] = v; } return; } for (let q = -4; q <= 4; q++) for (let e = -1; e < 2; e++) { const c = Math.floor((p[i] + hx * q * 0.23 - hz * e * 0.27) * 2), r = Math.floor((p[i + 1] + hz * q * 0.23 + hx * e * 0.27) * 2); T.walk[r * 400 + c] = v; } }
+/** a square's rows: [x, z, the way it looks, a throw of the dice (a car: 1 more), …] in the square's metres; what they stand on is closed to him who walks. A shop's front is a side of the houses that wears a ground floor of the kit */
 function rows(C, T) {
   const at = T.far.geometry.getAttribute('at').array, col = T.far.geometry.getAttribute('col').array, nor = T.far.geometry.getAttribute('nor').array, W = T.walk, out = [], cell = (x, z) => (x < 0 || z < 0 || x >= TS || z >= TS ? 0 : W[Math.floor(z * 2) * 400 + Math.floor(x * 2)]);
   const shop = C.kit.mods.map(m => m.k === 'ground' && /^g_(shop|glass|pho|cafe|roller)/.test(m.n)), keep = ((C.rules && C.rules.keep) || []).map(q => [q[0] - T.i * TS, q[1] - T.j * TS, q[2] + 0.9]).filter(q => q[0] > -5 && q[1] > -5 && q[0] < TS + 5 && q[1] < TS + 5);      // (keep: where he is set down when he comes: street.js)
@@ -454,6 +454,7 @@ function rows(C, T) {
       if (ok && !keep.some(q => Math.hypot(x - q[0], z - q[1]) < q[2])) out.push(x, z, a, dice(sx + 31 * k, sz + 17 * k));
     }
   }
+  for (const [x, z, a, u] of T.cars || []) if (cell(x, z)) out.push(x, z, a, u);                      // (what was written down with a street: data/city/drawn, cars and bikes)
   out.push(...C.standing(T));                                                      // (and those a building of its own has standing in its yard: city.js, give)
   for (let i = 0; i < out.length; i += 4) under(T, out, i, 0);
   return new Float32Array(out);
@@ -468,7 +469,7 @@ const WEAR = {
   legs: paint('#23262d', '#2d3648', '#3a4660', '#1c1d21', '#54524a', '#6d6656', '#2a2b30', '#40506e', '#383a3c'), hat: paint('#24406a', '#e4e2dc', '#17181b', '#8c1c22', '#d98fa2', '#c9ccce', '#5a6a4a', '#d2a53a', '#6f7f8c', '#b4b0a4', '#3b3f45', '#e7c4ce'), skin: paint('#b98a66', '#c69a76', '#a87a56', '#cfa684'),
 };
 
-const RIDE = MAX, STAND = 300, SLOTS = RIDE + STAND, ROWS = 5, LISTED = 8192, MOST = 2550, NEAR = 32, MID = 80, SPOTS = 640, LAMP = [0.60, 0.95, 0, 0.94, 0.95, 0];   // MOST: lots of 32 triangles there may be in a picture
+const RIDE = MAX, STAND = 360, SLOTS = RIDE + STAND, ROWS = 5, LISTED = 8192, MOST = 2550, NEAR = 32, MID = 80, SPOTS = 640, LAMP = [0.60, 0.95, 0, 0.94, 0.95, 0];   // MOST: lots of 32 triangles there may be in a picture
 export async function traffic(C, base, { ahead = null } = {}) {
   const [meta, buf] = await Promise.all([fetch(base + 'traffic.json').then(r => { if (!r.ok) throw new Error('traffic.json ' + r.status); return r.json(); }), fetch(base + 'traffic.bin').then(async r => { if (!r.ok) throw new Error('traffic.bin ' + r.status); return new Response(new Blob([await r.arrayBuffer()]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer(); })]);
   const nh = new DataView(buf).getUint32(4, true), H = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 8, nh))), get = (k, A) => new A(buf.slice(8 + nh + H.at[k][0], 8 + nh + H.at[k][0] + H.at[k][1] * A.BYTES_PER_ELEMENT)), pos = get('pos', Int16Array), att = get('att', Uint8Array), quad = get('quad', Uint16Array), nv = meta.corners, nq = meta.quads, looks = meta.looks;
@@ -504,7 +505,7 @@ export async function traffic(C, base, { ahead = null } = {}) {
     }`, fragmentShader: C.F_TOP + /* glsl */`
     in vec3 vN, vC, vW; in vec4 vL; flat in int vS; in float vO; uniform vec3 uSun; uniform float uBeam; ${C.LIGHT}
     void main() {
-      vec3 n = normalize(vN); if (!gl_FrontFacing) n = -n; float d = max(0.0, dot(n, uSun)), o = 0.25 + 0.75 * vO, w = 0.5 + 0.5 * n.y; vec3 v = normalize(cameraPosition - vW);
+      vec3 n = normalize(vN); if (!gl_FrontFacing) n = -n; float d = max(0.0, dot(n, uSun)), o = 0.25 + 0.75 * vO, w = 0.5 + 0.5 * n.y; vec3 v = normalize(cameraPosition - vW); underLeaves(vW, n);
       vec3 l = lightOf(vec4(vL.x * o, vL.y * d * o, vL.z * d * o, vL.w * (0.35 + 0.65 * w) * o), n), c = vC * l;
       if (vS > 1 && vS < 5) {                                                      // paint, chrome, glass give back what stands before them: the sky, or the houses across
         vec3 r = reflect(-v, n); float f = pow(1.0 - clamp(dot(v, n), 0.0, 1.0), 5.0), k = vS == 3 ? 0.6 : 0.045 + 0.7 * f; vec3 s = (r.y > 0.12 ? skyOn(vec3(0.0, 1.0, 0.0)) * openTo(vL.x, 1.0) : r.y > -0.05 ? skyOn(normalize(vec3(r.x, 0.0, r.z))) * 0.35 : (uN + uS) * 0.10) * uWhite; vec3 g = (uSunA * vL.y + uSunB * vL.z) * uWhite * smoothstep(0.985, 0.998, dot(r, uSun)) * 9.0;
@@ -551,11 +552,11 @@ export async function traffic(C, base, { ahead = null } = {}) {
   function lit(i, x, z) { const T = C.tiles.get(Math.floor(x / TS) + '_' + Math.floor(z / TS)), o = 4 * (2 * SLOTS + i); if (!T || !T.built) return; const u = (x - T.i * TS) / 4, v = (z - T.j * TS) / 4, c = Math.min(49, Math.floor(u)), r = Math.min(49, Math.floor(v)), a = u - c, b = v - r, L = T.light, p = 4 * (r * 51 + c); for (let m = 0; m < 4; m++) { let l = ((L[p + m] * (1 - a) + L[p + 4 + m] * a) * (1 - b) + (L[p + 204 + m] * (1 - a) + L[p + 208 + m] * a) * b) / 255; if (m === 1) l = Math.min(1, l / sunA); else if (m === 2) l = Math.min(1, l / sunB); who[o + m] = l; } }
   const sunA = Math.max(0.05, C.suns[0][1]), sunB = Math.max(0.05, C.suns[1][1]);
 
-  let ring = null, fine = 1, cone = -1, lx = 0, lz = 0, freed = null, hour = null, stood = 0, was = [1e9, 0], dirty = true, tick_ = 0, tris = 0; const eye = new THREE.Vector3(), front = new THREE.Vector3(), S = { x: new Float32Array(STAND), z: new Float32Array(STAND), a: new Float32Array(STAND) };
+  let ring = null, fine = 1, cone = -1, lx = 0, lz = 0, freed = null, hour = null, stood = 0, was = [1e9, 0], dirty = true, tick_ = 0, tris = 0; const eye = new THREE.Vector3(), front = new THREE.Vector3(), S = { x: new Float32Array(STAND), z: new Float32Array(STAND), a: new Float32Array(STAND), k: new Uint8Array(STAND) };
   const put = (kind, x, z, hx, hz, l, w, k) => { if (quads.n >= SPOTS) return; const o = 4 * quads.n++; quads.a[o] = x; quads.a[o + 1] = z; quads.a[o + 2] = hx; quads.a[o + 3] = hz; quads.b[o] = kind; quads.b[o + 1] = l; quads.b[o + 2] = w; quads.b[o + 3] = k; };
   /** the standing ones nearest him: some three hundred */
   function choose(x, z) {
-    stood = 0; const R = 95; for (const T of C.tiles.values()) { const p = T.parked; if (!p || x < T.i * TS - R || x > (T.i + 1) * TS + R || z < T.j * TS - R || z > (T.j + 1) * TS + R) continue; for (let k = 0; k < p.length && stood < STAND; k += 4) { const X = p[k] + T.i * TS, Z = p[k + 1] + T.j * TS; if ((X - x) ** 2 + (Z - z) ** 2 > R * R) continue; const i = RIDE + stood; S.x[stood] = X; S.z[stood] = Z; S.a[stood++] = p[k + 2]; let u = Math.floor(p[k + 3] * 1e6); dress(i, 4, () => dice(u++, u * 3), i); who[4 * i] = X; who[4 * i + 1] = Z; who[4 * i + 2] = Math.cos(p[k + 2]); who[4 * i + 3] = Math.sin(p[k + 2]); who[4 * (SLOTS + i)] = 0; who[4 * (SLOTS + i) + 1] = p[k + 3] < 0.5 ? -0.12 : -0.07; lit(i, X, Z); } }
+    stood = 0; const R = 95; for (const T of C.tiles.values()) { const p = T.parked; if (!p || x < T.i * TS - R || x > (T.i + 1) * TS + R || z < T.j * TS - R || z > (T.j + 1) * TS + R) continue; for (let k = 0; k < p.length && stood < STAND; k += 4) { const X = p[k] + T.i * TS, Z = p[k + 1] + T.j * TS; if ((X - x) ** 2 + (Z - z) ** 2 > R * R) continue; const i = RIDE + stood; S.x[stood] = X; S.z[stood] = Z; const car = p[k + 3] >= 1; S.k[stood] = car ? 2 : 4; S.a[stood++] = p[k + 2]; let u = Math.floor(p[k + 3] % 1 * 1e6); dress(i, car ? 2 : 4, () => dice(u++, u * 3), i); who[4 * i] = X; who[4 * i + 1] = Z; who[4 * i + 2] = Math.cos(p[k + 2]); who[4 * i + 3] = Math.sin(p[k + 2]); who[4 * (SLOTS + i)] = 0; who[4 * (SLOTS + i) + 1] = car ? 0 : p[k + 3] < 0.5 ? -0.12 : -0.07; lit(i, X, Z); } }
   }
   /** nobody leaves his motorbike in a street closed to them */
   function left(T, p) { const rest = []; for (let i = 0; i < p.length; i += 4) { if (ways.closed(p[i] + T.i * TS, p[i + 1] + T.j * TS)) under(T, p, i, 2); else rest.push(p[i], p[i + 1], p[i + 2], p[i + 3]); } return rest.length === p.length ? p : new Float32Array(rest); }
@@ -581,7 +582,7 @@ export async function traffic(C, base, { ahead = null } = {}) {
       // the glow of its lamps: one on a motorbike, on a car one at each side, where its shape has them
       const p = looks[look[i]].lamp || LAMP; for (let q = bike ? 0 : -1; q < 2; q += 2) { if (facing > -0.1) put(2, X - hz * q * p[2], Z + hx * q * p[2], hx, hz, p[0], p[1], k); if (facing < 0.1) put(3, X - hz * q * p[5], Z + hx * q * p[5], hx, hz, p[3], p[4], 0.8 * k); }
     }
-    for (let k = 0; k < stood; k++) { const i = RIDE + k, d = one(i, S.x[k], S.z[k], 4); if (d >= 0 && d < 30) put(0, S.x[k], S.z[k], who[4 * i + 2], who[4 * i + 3], 0.93, 0.28, -0.5 * Math.min(1, (30 - d) / 10)); }
+    for (let k = 0; k < stood; k++) { const i = RIDE + k, d = one(i, S.x[k], S.z[k], S.k[k]); if (S.k[k] === 2) { if (d >= 0 && d < 60) put(0, S.x[k], S.z[k], who[4 * i + 2], who[4 * i + 3], BODY[2][0], BODY[2][1], 0.6 * Math.min(1, (60 - d) / 15)); continue; } if (d >= 0 && d < 30) put(0, S.x[k], S.z[k], who[4 * i + 2], who[4 * i + 3], 0.93, 0.28, -0.5 * Math.min(1, (30 - d) / 10)); }
     if (seen) fine = n > MOST ? Math.max(0.2, fine * 0.93) : n < MOST * 0.8 ? Math.min(1, fine * 1.02) : fine;
     G.instanceCount = n; iL.clearUpdateRanges(); iL.addUpdateRange(0, 2 * n); iL.needsUpdate = true; g2.instanceCount = quads.n; for (const a of [qa, qb]) { a.clearUpdateRanges(); a.addUpdateRange(0, 4 * quads.n); a.needsUpdate = true; } tris = n * 32 + quads.n * 2;
   }

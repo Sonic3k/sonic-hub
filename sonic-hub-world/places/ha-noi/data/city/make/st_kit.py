@@ -199,6 +199,20 @@ def bike(k, q):
         for i in range(13 if q else 6):
             a = g.uniform(0, 6.283); r = .29 * g.random() ** .5; c = g.choice(['d9688a', 'f0b8c8', 'f3f0e6', 'e8c23a', 'c8324a']); d = nrm(np.array([np.cos(a) * r * 2.2, 1, np.sin(a) * r * 2.2])); b = np.array([-.66 + np.cos(a) * r * .6, .76, np.sin(a) * r * .6]); L = g.uniform(.26, .36); k.cyl(b, b + d * L * .8, .018, 'mt#4f7a3a', r1=.055, n=6 if q else 4, caps=False)
             for j in range(4 if q else 1): p = b + d * L * g.uniform(.85, 1.05) + g.normal(0, .034 if q else 0, 3); s = 1 if q else 2.4; ell(k, tuple(p), (.028 * s, .024 * s, .028 * s), 'mt#' + c, 5, 3)
+def mound(k, c, r, mat, g, n, m):
+    """a bush clipped flat: an upright box with round edges, its face uneven; its picture of leaves turned over at every quarter"""
+    A = np.linspace(0, 2 * np.pi, n + 1); E = np.linspace(0, np.pi / 2, m + 1); se = lambda v, e: np.sign(v) * np.abs(v) ** e; o = g.uniform(.90, 1.08, (n + 1, m + 1)); o[-1] = o[0]; o[:, -1] = o[0, -1]
+    P = np.array([[(c[0] + r[0] * se(np.cos(a), .62) * np.cos(e) ** .42 * o[i, j], c[1] + r[1] * np.sin(e) ** .62 * (.5 + .5 * o[i, j]), c[2] + r[2] * se(np.sin(a), .62) * np.cos(e) ** .42 * o[i, j]) for j, e in enumerate(E)] for i, a in enumerate(A)]); N = nrm(np.array([[(np.cos(a) * np.cos(e), np.sin(e) + .15, np.sin(a) * np.cos(e)) for e in E] for a in A]))
+    U = np.array([[(1 - abs((a / (np.pi / 2)) % 2 - 1), .04 + .92 * j / m) for j in range(m + 1)] for a in A]); q = lambda i, j: i * (m + 1) + j; k.add(P.reshape(-1, 3), N.reshape(-1, 3), U.reshape(-1, 2).clip(.01, .99), [t for i in range(n) for j in range(m) for t in ((q(i, j), q(i, j + 1), q(i + 1, j + 1)), (q(i, j), q(i + 1, j + 1), q(i + 1, j)))], mat)
+def shrubs(seed, C):
+    """two metres of a planted belt (Kim Mã 2017): low bushes close side by side, each sort in a stretch of its own, clipped flat once and grown out since; C: g yellow-green, r dark red, one letter a bush"""
+    def f(k, q):
+        g = np.random.default_rng(seed); n = len(C); x = np.linspace(-1, 1, n + 1)
+        for i, c in enumerate(C):
+            m, w = (x[i] + x[i + 1]) / 2 + g.uniform(-.04, .04), 1 / n + .11; h, d = g.uniform(.34, .50), g.uniform(.34, .44); z = g.uniform(-.04, .04); mound(k, (m, 0, z), (w, h, d), 'pic:leaf' + ('y' if c == 'g' else 'r'), g, 12 if q else 6, 4 if q else 2)
+            if q: a = g.uniform(0, 6.283, 16); e = g.uniform(.5, 1.2, 16); D = np.stack([np.cos(a) * np.cos(e), np.sin(e), np.sin(a) * np.cos(e)], 1); plants.cards(k, np.array([m, 0, z]) + D * [w * .95, h * 1.02, d * .95], nrm(D + [0, .5, 0]), .15, 'fine', g, '#dfe58c' if c == 'g' else '#a8584c')
+    f.__doc__ = shrubs.__doc__; return f
+SHAPES['shrub1'] = (shrubs(41, 'gggr'), 18., 170.); SHAPES['shrub2'] = (shrubs(47, 'gggg'), 18., 170.); SHAPES['shrub3'] = (shrubs(53, 'rrg'), 18., 170.)
 def turned(f):
     def g(k, q):
         with k.at(ry=90): f(k, q)
@@ -213,6 +227,7 @@ def bake(name, q):
     sky = np.ones((64, 128, 3), np.float32); sky[32:] = .3; pl.scene(None, sky, [], (), 0, others=[gr.done()] if name not in ('arm', 'head', 'count', 'horns', 'bulb') else []); _, V = pl.light(16, 40, 4)
     T = m['T'][:n]; mt = m['M'][:n]; tg = m['tag'][:n]; vs, inv = np.unique(T.ravel(), return_inverse=True); T = inv.reshape(-1, 3); mv = np.zeros(len(m['P']), int); mv[m['T'][:n].ravel()] = np.repeat(mt, 3); mv = mv[vs]; tv = np.empty(len(m['P']), object); tv[m['T'][:n].ravel()] = np.repeat(tg, 3); tv = tv[vs]
     nm = [str(x).split('#')[0] for x in m['mats']]; P, N, U = m['P'][vs], m['N'][vs], m['U'][vs]; alb = np.array([lin(M[str(x)].get('color', '#ffffff')) if x not in OPEN and x not in BURN and not str(x).startswith('pic:') else np.ones(3) for x in m['mats']])[mv]; met = np.array([.72 if M[str(x)].get('metal', 0) > .5 else 1. for x in m['mats']])[mv]; C = np.clip(alb * m['K'][vs] * met[:, None], 0, 1); S = np.clip((V[vs] @ [.3, .59, .11]) / np.maximum(bare(N), .05), 0, 1)
+    if name.startswith('shrub'): S = np.maximum(S, np.clip(.42 + .5 * N[:, 1], 0, 1)) if not q else np.maximum(S, .30)                    # (bushes that stand into each other: a corner that lies inside its neighbour would be black)
     kind = np.array([OPEN.get(x, BURN.get(x, PIC if x.startswith('pic:') else LEAF if x == 'leaves' else 0)) for x in nm])[mv]; kind = kind | np.array([LIMB.get(t, 0) for t in tv]) << 4; uv = np.zeros((len(vs), 2)); W, H = st_pics.W, st_pics.H
     for i, x in enumerate(nm):
         on = mv == i
@@ -243,7 +258,7 @@ def main(only=None):
         if only and name not in only: continue
         L = []; n3 = []
         for q in (1, 0):
-            b = bake(name, q); c = np.round(np.sqrt(b['C']) * 255).astype(int); c = (c + 2) // 4 * 4; c = np.minimum(c, 255); ix = np.array([pal.setdefault(tuple(x), len(pal)) for x in c.tolist()]); T = np.concatenate([b['T'], b['T2']]); n3.append(len(T)); A['pos'].append(b['P']); A['nor'].append(octa(b['N'])); A['col'].append(ix); A['share'].append(np.round(np.sqrt(b['S']) * 255).astype(int)); A['kind'].append(b['K']); A['uv'].append(np.round(b['U'] * [st_pics.W * 4 - 1, st_pics.H * 4 - 1]).astype(int)); A['idx'].append(T.ravel()); L.append([nv, len(b['P']), ni, int(b['T'].size), int(b['T2'].size)]); nv += len(b['P']); ni += T.size
+            b = bake(name, q); c = np.round(np.sqrt(b['C']) * 255).astype(int); st_ = 14 if name.startswith('shrub') else 4; c = (c + st_ // 2) // st_ * st_; c = np.minimum(c, 255); ix = np.array([pal.setdefault(tuple(x), len(pal)) for x in c.tolist()]); T = np.concatenate([b['T'], b['T2']]); n3.append(len(T)); A['pos'].append(b['P']); A['nor'].append(octa(b['N'])); A['col'].append(ix); A['share'].append(np.round(np.sqrt(b['S']) * 255).astype(int)); A['kind'].append(b['K']); A['uv'].append(np.round(b['U'] * [st_pics.W * 4 - 1, st_pics.H * 4 - 1]).astype(int)); A['idx'].append(T.ravel()); L.append([nv, len(b['P']), ni, int(b['T'].size), int(b['T2'].size)]); nv += len(b['P']); ni += T.size
         info[name] = dict(at=L, near=near, far=far); tri[name] = n3
     assert len(pal) < 256, len(pal); print({k: v for k, v in tri.items()}, len(pal), 'paints', nv, 'corners', round(time.time() - t0), 's'); body, at = bytearray(), {}; sz = {}
     def put(k, a, wide, step):
