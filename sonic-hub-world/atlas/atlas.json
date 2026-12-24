@@ -523,7 +523,7 @@
     },
     {
       "id": "dai-hoc-fpt-detech", "region": "ha-noi", "name": "Đại học FPT · toà Detech", "short": "Đại học FPT", "address": "8 Tôn Thất Thuyết, Cầu Giấy, Hà Nội",
-      "kind": "trường đại học", "level": 2, "site": "detech",
+      "kind": "trường đại học", "level": 3, "site": "detech",
       "times": [
         { "from": "2008-04", "to": "2008-04", "what": "thi vào Đại học FPT, 20/4" },
         { "from": "2008-09", "to": "2008-09", "what": "nhập trường, xe đón khoá IV đi tập quân sự" },
@@ -549,6 +549,11 @@
         { "id": "ngo-ben", "name": "ngõ bên hông, nhà xe dài", "foot": [-2896.5, 2228.5, 334], "car": null, "src": "places/ha-noi/buildings/detech/plan.js: where his picture of 22 April 2009 was taken from" },
         { "id": "ben-canh", "name": "nhà bên cạnh, nhìn từ giữa đường", "foot": [-2858.0, 2245.8, 338], "car": null, "src": "places/ha-noi/buildings/detech/plan.js: where a picture of his of autumn 2008 was taken from" },
         { "id": "doi-dien", "name": "nhìn sang bên kia đường", "foot": [-2930.0, 2259.1, 148], "car": null, "src": "places/ha-noi/buildings/detech/plan.js: by the kerb, looking at the two ministries' ground" }
+      ],
+      "inside": [
+        { "scene": "fpt-detech", "name": "Bên trong trường", "from": "2008-04", "to": "2012-12", "door": [-2935.2, -11.15, 2245.34], "gate": [-2935.9, 2245.2, -2934.2, 2246.5, 341.5, -12.45], "out": [-2934.66, 2246.95, 161.5],
+          "guess": "các phòng nằm chỗ nào trong toà nhà, trừ sảnh, hành lang tầng 1 và sảnh cầu thang",
+          "src": "places/ha-noi/buildings/detech/school.js: PORCH (the glass doors at the back of the porch); places/fpt-detech/data/EVIDENCE.md" }
       ],
       "src": "OpenStreetMap; times: the days of his pictures there and of the hub's episodes (20/4/2008, 4/10/2010, 28/8/2012); the building and the street round it: places/ha-noi/buildings/detech/data/EVIDENCE.md"
     },
