@@ -5,7 +5,7 @@ export const STANDPOINTS = [
   { id: 'IMG_9955', taken: '2022-04-09T13:36', pose: [1.33, 1.43, 3.20, 3.3, -29.7, -0.3], mm: 13, up: true, year: 2022, hour: 'chieu', from: 'solve', shows: 'the closet’s niche, the open door, bare plywood, a piece of carpet' },
   { id: 'IMG_9957', taken: '2022-04-09T20:40', pose: [3.26, 1.48, 0.72, 235.0, -21.4, 2.2], mm: 13, up: true, year: 2022, hour: 'toi', from: 'solve', shows: 'from the door: the window, the fan turning, the piece of carpet' },
   { id: 'IMG_0194', taken: '2022-04-29T00:50', pose: [0.52, 0.99, 0.45, 153.4, -1.8, -6.1], mm: 26, year: 2022, hour: 'toi', from: 'solve', shows: 'the window, two mattresses on the new floor' },
-  { id: 'IMG_0276', taken: '2022-05-08T21:05', pose: [0.52, 0.80, 0.50, 166, -17, 0], mm: 13, year: 2022, hour: 'toi', from: 'eye', shows: 'the low table as a desk, the window behind' },
+  { id: 'IMG_0276', taken: '2022-05-08T21:05', pose: [0.48, 0.68, 0.50, 168.5, -22, -3.5], mm: 13, year: 2022, hour: 'toi', from: 'eye', shows: 'the low table as a desk, the window behind' },
   { id: 'IMG_0438', taken: '2022-05-29T18:05', pose: [1.24, 1.54, 0.48, 143.6, -14.3, 0.5], mm: 26, year: 2022, hour: 'chieu', from: 'solve', shows: 'the piano, the lamp, the desk, the office chair, the window' },
   { id: 'IMG_0439@4', taken: '2022-05-29T18:13', pose: [2.96, 1.35, 0.98, 281, -21, 0], mm: 24, up: true, year: 2022, hour: 'chieu', from: 'eye', shows: '(a clip) the low table, full, and the mat' },
   { id: 'IMG_0439@10', taken: '2022-05-29T18:13', pose: [2.23, 1.40, 1.80, 151.7, -24, 0], mm: 20, up: true, year: 2022, hour: 'chieu', from: 'fit', shows: '(a clip) the desk and its screens' },
