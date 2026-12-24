@@ -75,14 +75,25 @@ def then(out, spare):
         a, b = sorted(new, key=lambda o: -o['w']); la, lb = LineString(a['p']), LineString(b['p']); s = np.arange(6, la.length - 4, 8.); A = np.array([la.interpolate(v).coords[0] for v in s]); Q = np.array([lb.interpolate(lb.project(Point(v))).coords[0] for v in A]); u = Q - A; h = np.hypot(*u.T); ok = h > 20; A, u, h = A[ok], u[ok] / h[ok][:, None], h[ok]; lo, hi = A + u * 11.5, A + u * (h - 5.2)[:, None]; green.append(np.round(np.r_[lo, hi[::-1]], 1).ravel().tolist()); m = h * .5 + 3.2; paths.append([3, np.round(np.r_[A + u * (m - 1.)[:, None], (A + u * (m + 1.)[:, None])[::-1]], 1).ravel().tolist()])      # (and the walk through it)
         for q, w, g in zip(A, u, h):
             for e in np.arange(14., g - 6.5, 7.5): c = q + w * (e + (0 if abs(e - g * .5 - 3.2) > 2.4 else 2.6 * np.sign(e - g * .5 - 3.2 + .01))) + rng.normal(0, .6, 2); trees.append([round(float(c[0]), 1), round(float(c[1]), 1), 0, round(float(rng.uniform(15, 22)), 1), int(rng.integers(256))])
-    if len(new) == 2: meet_kim_ma({o['id']: o for o in out}, *sorted(new, key=lambda o: -o['w']))
+    if len(new) == 2: new.append(meet_kim_ma({o['id']: o for o in out}, *sorted(new, key=lambda o: -o['w'])))
     json.dump(dict(trees=trees, green=green, sheets=sheets, paths=paths), open('../out/belts.json', 'w')); print(len(drop), 'ways of later years left out,', len(new), 'put back,', len(trees), 'great trees on Phố Kim Mã,', len(sheets), 'hoardings'); return [o for o in out if o['id'] not in drop] + new, [o for o in spare if o['id'] not in drop]
-def meet_kim_ma(at, wide, low, vb=28104599, north=194422286, back=58.):
-    """Phố Kim Mã at Vạn Bảo: the roadway of 20 m ends at the crossing and shares its node; the northern roadway of the eastern part goes over the crossing and bends into the wide one, the lower street ends where it does"""
-    V = at[vb]; e = 0 if V['p'][0][1] > V['p'][-1][1] else -1; D, d = np.array(V['p'][e]), V['nodes'][e]; l = LineString(wide['p']); s = l.project(Point(D)); S = np.array([l.project(Point(q)) for q in wide['p']]); T = np.array(l.interpolate(s - back).coords[0]); u = np.array(l.interpolate(s - back - 9).coords[0]) - T; u /= np.hypot(*u); tee = -7000001
-    a, b = np.flatnonzero(S < s - back - 2), np.flatnonzero((S > s - back + 2) & (S < s - 3)); wide.update(p=np.array([*wide['p'][a], T, *wide['p'][b], D]), nodes=[*(wide['nodes'][j] for j in a), tee, *(wide['nodes'][j] for j in b), d])
-    q = [j for j, v in enumerate(low['p']) if (v - T) @ u > 6]; low.update(p=np.array([low['p'][j] for j in q] + [T]), nodes=[low['nodes'][j] for j in q] + [tee])
-    o = at[north]; k = next(j for j, v in enumerate(o['nodes']) if v in V['nodes']); A = o['p'][k]; h = A - o['p'][k - 1]; h /= np.hypot(*h); m = np.hypot(*(T - A)) * .42; f = np.arange(1, 9)[:, None] / 8; c = (1 - f) ** 3 * A + 3 * (1 - f) ** 2 * f * (A + h * m) + 3 * (1 - f) * f * f * (T - u * m) + f ** 3 * T; FREE[0] -= 8; o.update(p=np.r_[o['p'][:k + 1], c], nodes=[*o['nodes'][:k + 1], *(FREE[0] + j for j in range(7)), tee])
+def bow(a, u, b, v, k=.42, n=9):
+    """a smooth line from a, where it goes the way of u, to b, where it goes the way of v (without a itself)"""
+    m = np.hypot(*(b - a)) * k; f = np.arange(1, n + 1)[:, None] / n; return (1 - f) ** 3 * a + 3 * (1 - f) ** 2 * f * (a + u * m) + 3 * (1 - f) * f * f * (b - v * m) + f ** 3 * b
+def meet_kim_ma(at, wide, low, vb=28104599, nk=11838452, north=194422286, south=967878669, back=58., half=5.):
+    """Phố Kim Mã at Vạn Bảo. West of it one carriageway of 20 m with a fence along its middle: two roadways that touch. The northern one of the eastern part goes over the crossing and bends into the northern half of it (the lower street
+    ends on that half, further on), the southern half goes over the crossing into the southern one: one junction with its lights, where nobody has to cross another's way who goes straight on. Gives the eastward half as a way of its own"""
+    unit = lambda v: v / max(np.hypot(*v), 1e-9); fresh = lambda n: [FREE.__setitem__(0, FREE[0] - 1) or FREE[0] for _ in range(n)]
+    V = at[vb]; e = 0 if V['p'][0][1] > V['p'][-1][1] else -1; D = np.array(V['p'][e]); l = LineString(wide['p']); s = l.project(Point(D)); pt = lambda v: np.array(l.interpolate(v).coords[0]); way = lambda v: unit(pt(min(s, v + 4)) - pt(max(0, v - 4))); right = lambda u: np.array([-u[1], u[0]]); side = lambda v, k: pt(v) + right(way(v)) * k * half * min(1., v / 24)
+    tee, mid = -7000001, -7000002; first = wide['nodes'][0]; T = side(s - back, -1); S = np.r_[np.arange(0, s - 12, 9.)]
+    K = at[nk]; q, r = (K['p'][-2], K['p'][-1]) if np.hypot(*(K['p'][-1] - D)) < 2 else (K['p'][1], K['p'][0]); u = way(s - 6); a, b = right(u) @ (q - D), right(u) @ (r - D); Z = r + (q - r) * (half - b) / (a - b); k = len(K['p']) - 1 if np.hypot(*(K['p'][-1] - D)) < 2 else 1; K['p'] = np.insert(K['p'], k, Z, 0); K['nodes'] = [*K['nodes'][:k], mid, *K['nodes'][k:]]
+    east = dict(wide, id=wide['id'] - 100, one=1, w=2 * half + .4, p=np.array([side(v, 1) for v in S] + [Z]), nodes=[first, *fresh(len(S) - 1), mid])
+    W = np.arange(s - back - 9, 4, -9.); wide.update(one=1, w=2 * half + .4, p=np.array([T] + [side(v, -1) for v in W] + [pt(0)]), nodes=[tee, *fresh(len(W)), first])
+    o = at[south]; m = LineString(o['p'][1:]); Q = np.array(m.interpolate(36.).coords[0]); h = unit(np.array(m.interpolate(40.).coords[0]) - Q); f = [j for j, v in enumerate(o['p']) if (v - Q) @ h > 3]; o.update(p=np.r_[Z[None], bow(Z, u, Q, h), o['p'][f]], nodes=[mid, *fresh(9), *(o['nodes'][j] for j in f)])
+    u = -way(s - back); y = LineString(low['p']); apart = lambda v: y.distance(Point(side(v, -1))); v = next(v for v in np.arange(s - back, 0, -3.) if apart(v) > half + 4.5); lee = -7000003; o = wide; i = int(np.argmin(np.hypot(*(o['p'] - side(v + 14, -1)).T))); o['nodes'][i] = lee; Y = o['p'][i]      # (the lower street comes to it where the two draw apart)
+    q = [j for j, r in enumerate(low['p']) if (r - side(v, -1)) @ u > 0]; low.update(p=np.array([low['p'][j] for j in q] + [Y]), nodes=[low['nodes'][j] for j in q] + [lee])
+    o = at[north]; k = next(j for j, v in enumerate(o['nodes']) if v in V['nodes']); A = o['p'][k]; o.update(p=np.r_[o['p'][:k + 1], bow(A, unit(A - o['p'][k - 1]), T, u)], nodes=[*o['nodes'][:k + 1], *fresh(8), tee])
+    return east
 def main():
     W, N, R = B.ways(); hq = Polygon(ll2f([a for a, b in HOME], [b for a, b in HOME])); out, spare = [], []
     for w in W.values():

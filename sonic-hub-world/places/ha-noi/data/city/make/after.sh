@@ -4,6 +4,6 @@ set -e; H=/home/claude/hn; W=$H/repo/sonic-hub-world; cd $H/make
 nice -n 5 python3 st_all.py
 sh $H/web2/pack.sh cityfull > /dev/null; cp $H/kit/street* $H/cityfull/; cp $H/kit/traffic.* $H/cityfull/ 2>/dev/null || true
 cd $H && node make/atlas_feet.mjs; cd $H/make && python3 atlas_in.py
-nice -n 5 python3 seam.py ../cityall ../bak/world $W/places/ha-noi/world
+[ -n "$NOSEAM" ] || nice -n 5 python3 seam.py ../cityall ../bak/world $W/places/ha-noi/world                      # (NOSEAM=1: nothing changed near the estate)
 cp $H/out/ghost.json $H/cityfull/
 $H/sync.sh cityfull; cd $W && node build.mjs | tail -1 | cut -c1-80; du -sh $W/places/ha-noi/world/city
