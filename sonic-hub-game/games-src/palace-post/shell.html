@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Palace Post: a platform game</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="theme-color" content="#17213f">
+<meta name="description" content="Palace Post is a platform game played in the browser: run, jump and glide with a letter for number 22, from a palm coast over jetties, clouds, toadstools and castles to the top floor of the palace.">
+<link rel="icon" type="image/svg+xml" href="/favicon.svg">
+<style>/*STYLE*/</style>
+</head>
+<body>
+<canvas id="view" aria-label="Palace Post"></canvas>
+<div id="touch" hidden><div class="stick"><i class="base"></i><i class="nub"></i></div><button type="button" class="b-act" aria-label="Run or throw"><svg viewBox="0 0 24 24"><path d="M3 11l18-7-6 17-4-7z"/></svg></button><button type="button" class="b-jump" aria-label="Jump"><svg viewBox="0 0 24 24"><path d="M12 4l8 9h-5v7H9v-7H4z"/></svg></button></div>
+<header id="hud" hidden><div class="got" aria-label="Letters"><i></i><i></i><i></i></div><div class="purse"><svg viewBox="0 0 24 24"><ellipse cx="12" cy="12" rx="8" ry="10"/><path d="M12 7v10"/></svg><b class="coins">0</b></div><div class="gear" hidden></div><div class="lives"><svg viewBox="0 0 32 24"><path d="M4 6c6-3 18-3 24 0l-2 8c-6-2-14-2-20 0z"/><path d="M4 16c7-4 17-4 24 0-6 4-18 4-24 0z"/></svg><b>5</b></div><button type="button" class="pause" aria-label="Pause"><svg viewBox="0 0 24 24"><path d="M7 5h4v14H7zM13 5h4v14h-4z"/></svg></button></header>
+<div id="name" aria-live="polite"></div>
+<div id="stamp" aria-hidden="true"></div>
+<main id="title" class="veil" hidden><a class="home" href="/">‹ Games</a><div class="logo"><h1><span>Palace</span><span>Post</span></h1><i class="stripe"></i><div class="mark"><b>22</b><span>The Palace</span></div></div><button type="button" class="play">Play</button><p class="hands"></p></main>
+<nav id="map" hidden><a class="home" href="/">‹ Games</a><button type="button" class="who"></button><button type="button" class="set" aria-label="Settings"><svg viewBox="0 0 24 24"><path d="M4 7h9M17 7h3M4 12h3M11 12h9M4 17h10M18 17h2"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="16" cy="17" r="2"/></svg></button><div class="card"><button type="button" class="prev" aria-label="Back along the road"><svg viewBox="0 0 24 24"><path d="M15 4l-8 8 8 8"/></svg></button><div class="what"><i class="no"></i><div><h2></h2><p class="found"></p></div></div><button type="button" class="go">Play</button><button type="button" class="next" aria-label="On along the road"><svg viewBox="0 0 24 24"><path d="M9 4l8 8-8 8"/></svg></button></div></nav>
+<div id="sheet" class="veil" hidden></div>
+<div id="wait"><span>Palace Post</span></div>
+<script>/*SCRIPT*/</script>
+</body>
+</html>

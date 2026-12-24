@@ -40,3 +40,9 @@ const HALLS = {
 HALLS.salon = { ...HALLS.hall2, kind: 'room', dome: true, clouds: null };
 export const THEMES = { ...OUT, ...IN, ...HALLS };
 export const themeOf = k => THEMES[k] || THEMES.coast;
+const px = c => { const n = parseInt(c.slice(1), 16); return [n >> 16 & 255, n >> 8 & 255, n & 255]; }, mc = (a, b, k) => { const p = px(a), q = px(b); return '#' + p.map((v, i) => Math.round(v + (q[i] - v) * k).toString(16).padStart(2, '0')).join(''); }, mn = (a, b, k) => a + (b - a) * k;
+/** the hour between two hours */
+export function between(a, b, k) {
+  const A = themeOf(a), B = themeOf(b); if (k <= 0 || a === b) return A; if (k >= 1) return B; const g = {}; for (const f of ['expo', 'sat', 'con', 'bloom', 'vig']) g[f] = mn(A.grade[f], B.grade[f], k);
+  return { sky: A.sky.map((c, i) => mc(c, B.sky[i], k)), sun: [A.sun[0].map((v, i) => mn(v, B.sun[0][i], k)), mc(A.sun[1], B.sun[1], k), mn(A.sun[2], B.sun[2], k)], fill: [mc(A.fill[0], B.fill[0], k), mc(A.fill[1], B.fill[1], k), mn(A.fill[2], B.fill[2], k)], air: A.air.map((c, i) => mc(c, B.air[i], k)), fog: [mn(A.fog[0], B.fog[0], k), mn(A.fog[1], B.fog[1], k)], rim: mc(A.rim, B.rim, k), stars: mn(A.stars || 0, B.stars || 0, k), disc: 0, grade: g, dome: true };
+}

@@ -14,7 +14,7 @@ export class World {
     this.t = 0; this.tick = 0; this.ev = []; this.freeze = 0;
     this.button = 0; this.swap = null; this.timers = []; this.multi = null;
     this.coins = 0; this.got = o.letters ? o.letters.slice() : L.letters.map(() => false);
-    this.check = o.check ?? -1; this.done = false; this.seed = 7 + L.n * 13;
+    this.check = o.check ?? -1; this.done = false; this.begun = false; this.seed = 7 + L.n * 13;
     this.plats = []; L.plats.forEach((d, i) => this.addPlat(d, i));
     this.foes = []; L.ents.forEach((d, i) => { const f = newFoe(this, d, i); if (f) this.foes.push(f); });
     this.items = []; this.shots = []; this.planes = [];
@@ -208,6 +208,8 @@ export class World {
     for (const p of this.plats) if (!p.off && !(p.k === 'pair' && !p.lead)) this.movePlat(p, DT);
     stepHero(this, inp);
     if (h.state === 'dead') { if (h.st > 0.5) for (const f of this.foes) if (f.dead && f.awake) stepFoe(this, f); return; }
+    // nobody stirs before he does
+    if (!this.begun) { if (h.state !== 'play' || !(inp.l || inp.r || inp.u || inp.d || inp.jump)) return; this.begun = true; }
     const hx = h.x;
     for (const f of this.foes) { if (!f.awake) { if (Math.abs(f.x - hx) < WAKE + (f.far || 0)) { const i = this.foes.indexOf(f); this.foes[i] = { ...f, awake: true }; } continue; } if (!f.stay && f.x < hx - SLEEP) { f.gone = true; continue; } stepFoe(this, f); }
     for (const s of this.shots) stepShot(this, s);

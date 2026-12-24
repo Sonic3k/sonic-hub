@@ -28,8 +28,8 @@ export function play(L, o = {}) {
   while (w.t < max) {
     if (w.hero.state === 'play') {
       if (w.tick % every === 0 || !cur) { let bs = cur ? val(cur, at) + 0.4 : -1e9, bf = cur, ba = at; const E = enter(); if (E) { const p = E(0), over = (p.d || p.u) ? 1 : 0; const spot = [...L.pipes.filter(q => q.to), ...L.doors.filter(q => q.to)].find(q => Math.abs(q.y - w.hero.y) < 0.2 && Math.abs(q.x + (q.dir ? 1 : 0.75) - w.hero.x) < 2.4), to = (spot.dir ? L.pipes : L.doors).find(q => q.id === spot.to), gain = far(w) - F[L.at(to.x, to.y)]; if (gain > 0.8 && gain < 90) { bs = 500 + over; bf = E; ba = 0; } } for (let i = 0; i < tries; i++) { const f = plan(), v = val(f, 0); if (v > bs) { bs = v; bf = f; ba = 0; } } if (bf !== cur) { cur = bf; at = ba - Math.floor((R() * 2 - 0.6) * slip); } keepScore = bs; }
-      const f = cur; const was = w.hero.size; w.step(at < 0 ? NONE : f(at)); at++; if (w.hero.size < was) hurts++; if (o.each) o.each(w);
-    } else { w.step(NONE); if (o.each) o.each(w); cur = null; }
+      const f = cur, m = at < 0 ? NONE : f(at); const was = w.hero.size; if (o.log) o.log.push(m); w.step(m); at++; if (w.hero.size < was) hurts++; if (o.each) o.each(w);
+    } else { if (o.log) o.log.push(NONE); w.step(NONE); if (o.each) o.each(w); cur = null; }
     if (w.hero.state === 'dead') return { end: 'dead', how: w.hero.how, x: w.hero.x, y: w.hero.y, t: w.t, hurts, w }; if (w.hero.state === 'goal') return { end: 'goal', t: w.t, hurts, w, x: w.hero.x };
     const d = far(w); far.last = d; if (d < best - 0.4 || king(w)) { best = Math.min(best, d); stuckT = w.t; } else if (w.t - stuckT > (o.patience || 22)) return { end: 'stuck', x: w.hero.x, y: w.hero.y, t: w.t, hurts, w };
   }

@@ -10,7 +10,8 @@ import { palm, poplar, floraMats, grassOn, manyBy, flowerGeo, stoneGeo, bushGeo,
 import { Blocks, blockMats, pipeMesh, postBox, checkPost, platMesh } from './blocks.js';
 import { makeFoe, familyOf, itemMesh, planeMesh, boomerang, hammerMesh, quillMesh, critterMats } from './critters.js';
 import { Fx } from './fx.js';
-import { themeOf } from './themes.js';
+import { themeOf, between } from './themes.js';
+import { buildAtlas, HOURS } from './atlas.js';
 import { build as buildPlaces } from './places.js';
 
 const R = Math.random;
@@ -21,11 +22,12 @@ export class Stage {
     this.pts = [0, 1, 2, 3].map(() => { const p = new THREE.PointLight('#ffa24a', 0, 9, 1.6); p.visible = false; this.scene.add(p); return p; }); this.world = new THREE.Group(); this.scene.add(this.world); this.sky = skyDome(); this.scene.add(this.sky); this.flora = floraMats(); this.bm = blockMats(); this.fx = new Fx(this.scene); this.pool = {}; this.live = new Map(); this.shot = new Map(); this.t = 0; this.cam = { x: 0, y: 5, z: 32, shake: 0, zoom: 1 }; this.view = { w: 24, h: 13.5 }; this.lights = [];
   }
   /* ── the light of a place ── */
-  light(name) {
-    const h = this.theme = themeOf(name), E = ENV; this.themeName = name; const set = (u, c) => u.value.set(c);
+  light(name) { this.themeName = name; this.shine(themeOf(name)); }
+  shine(h, quick) {
+    this.theme = h; const E = ENV; const set = (u, c) => u.value.set(c);
     set(E.skyA, h.sky[0]); set(E.skyB, h.sky[1]); set(E.skyC, h.sky[2]); E.sunDir.value.set(...h.sun[0]).normalize(); set(E.sunCol, h.sun[1]); set(E.air, h.air[0]); set(E.airSun, h.air[1]); set(E.airLow, h.air[2]); E.fog.value.set(h.fog[0], h.fog[1], h.fog[2] ?? -3, h.fog[3] ?? 0); set(E.rim, h.rim || '#cfe6ff'); E.wind.value = h.wind ?? 1;
     this.scene.fog.color.copy(E.air.value); this.sun.color.set(h.sun[1]); this.sun.intensity = h.sun[2]; this.hemi.color.set(h.fill[0]); this.hemi.groundColor.set(h.fill[1]); this.hemi.intensity = h.fill[2]; const u = this.sky.material.uniforms; u.disc.value = h.disc ?? 1; u.stars.value = h.stars || 0; u.band.value = h.band ?? 0.105; this.sky.visible = h.dome !== false;
-    this.lampN = h.lamps || 0; this.pts.forEach((p, i) => { p.visible = i < this.lampN; }); ENV.caus.value = h.caus || 0; if (this.env) this.env.dispose(); this.env = skyEnv(this.gfx.r); this.scene.environment = this.env; this.scene.environmentIntensity = h.env ?? 0.8;
+    this.lampN = h.lamps || 0; this.pts.forEach((p, i) => { p.visible = i < this.lampN; }); ENV.caus.value = h.caus || 0; if (!quick || !this.env) { if (this.env) this.env.dispose(); this.env = skyEnv(this.gfx.r); this.scene.environment = this.env; } this.scene.environmentIntensity = h.env ?? 0.8;
     const g = h.grade, f = this.gfx.f; f.expo.value = g.expo; f.sat.value = g.sat; f.con.value = g.con; f.bloom.value = g.bloom; f.vig.value = g.vig; f.gain.value.set(...(g.gain || [1, 1, 1])); f.lift.value.set(...(g.lift || [0, 0, 0])); f.tint.value.set(...(g.tint || [0.72, 0.7, 0.86])); f.wet.value = h.wet || 0;
   }
   clear() {
@@ -93,7 +95,7 @@ export class Stage {
     w.plats.forEach((p, i) => { const m = this.pl[i], j = p.jump || Math.abs(p.y - p.py) > 1; m.visible = !p.off && p.x < x1 && p.x + p.w > x0; if (!m.visible) return; m.position.set((j ? p.x : lerp(p.px, p.x, k)) + p.w / 2, j ? p.y : lerp(p.py, p.y, k), 0); if (p.k === 'swing') m.rotation.z = -(p.ang || 0) * 0.35; if (p.k === 'hover') { m.rotation.z = Math.sin(this.t * 1.7 + i) * 0.025 - (p.x - p.px) * 0.6; m.userData.fan.rotation.z -= dt * 17; } if (p.k === 'fall') m.rotation.z = Math.sin(this.t * 30) * 0.03; });
     // everybody
     const seen = this.live; for (const s of seen.values()) s.stale = true;
-    for (const f of w.foes) { if (!f.awake || f.k === 'cannon' || f.k === 'beam' || f.x < x0 - 2 || f.x > x1 + 2) continue; const fam = familyOf(f.k); let m = seen.get(f.id); if (m && m.fam !== fam) { this.retire(f.id, m); m = null; } if (!m) { m = (this.pool[fam] || []).pop() || (f.k === 'king' ? this.king() : makeFoe(f.k)); m.fam = fam; m.first = true; this.scene.add(m.g); seen.set(f.id, m); } m.stale = false; const q = P && P.f.get(f.id), X = q ? lerp(q[0], f.x, k) : f.x, Y = q ? lerp(q[1], f.y, k) : f.y; m.g.position.set(X, Y, f.k === 'dart' ? 0 : 0); m.g.visible = true; m.update(f, dt, this.t); if (f.k === 'ember' && f.st === 'up' && R() < dt * 40) this.fx.add({ x: X + (R() - 0.5) * 0.4, y: Y + 0.3, k: 6, s: 0.16, life: 0.5, c: '#ff8a2a', b: 1.6, vy: -0.5 }); if (f.k === 'dart' && !f.dead && R() < dt * 34) this.fx.add({ x: X - f.dir * 0.5, y: Y + 0.32, k: 2, s: 0.13, grow: 1.6, life: 0.55, c: '#e9e4dc', a: 0.75, vx: -f.dir * 0.6, vy: 0.3 }); }
+    for (const f of w.foes) { if (!f.awake || f.k === 'cannon' || f.k === 'beam' || f.x < x0 - 2 || f.x > x1 + 2) continue; const fam = familyOf(f.k); let m = seen.get(f.id); if (m && m.fam !== fam) { this.retire(f.id, m); m = null; } if (!m) { m = (this.pool[fam] || []).pop() || (f.k === 'king' ? this.king() : makeFoe(f.k)); m.fam = fam; m.first = true; this.scene.add(m.g); seen.set(f.id, m); } m.stale = false; const q = P && P.f.get(f.id), X = q ? lerp(q[0], f.x, k) : f.x, Y = q ? lerp(q[1], f.y, k) : f.y; m.g.position.set(X, Y, f.k === 'dart' ? 0 : 0); m.g.visible = true; m.update(f, w.begun ? dt : 0, this.t); if (f.k === 'ember' && f.st === 'up' && R() < dt * 40) this.fx.add({ x: X + (R() - 0.5) * 0.4, y: Y + 0.3, k: 6, s: 0.16, life: 0.5, c: '#ff8a2a', b: 1.6, vy: -0.5 }); if (f.k === 'dart' && !f.dead && R() < dt * 34) this.fx.add({ x: X - f.dir * 0.5, y: Y + 0.32, k: 2, s: 0.13, grow: 1.6, life: 0.55, c: '#e9e4dc', a: 0.75, vx: -f.dir * 0.6, vy: 0.3 }); }
     for (const [id, m] of seen) if (m.stale) this.retire(id, m);
     // things in flight
     const put = (o, key, make, f) => { let m = this.shot.get(o); if (!m) { m = make(); this.scene.add(m); this.shot.set(o, m); } m.userData.on = this.t; f(m); };
@@ -102,15 +104,35 @@ export class Stage {
     for (const s of w.shots) put(s, 0, () => (s.k === 'boom' ? boomerang() : s.k === 'hammer' ? hammerMesh() : quillMesh()), m => { m.position.set(s.x, s.y + 0.25, 0.1); if (s.k === 'boom') m.rotation.set(0.25, 0, -s.dir * s.t * 21); else if (s.k === 'hammer') m.rotation.set(0, 0, -Math.sign(s.vx) * s.t * 13); else m.rotation.set(0, 0, 0); });
     for (const [o, m] of this.shot) if (m.userData.on !== this.t) { this.scene.remove(m); this.shot.delete(o); }
     if (hero) hero.update(h, hx, hy, dt, { flash: w.freeze > 0, hide: this.dark > 0.98 || (h.state === 'pipe' && h.phase === 1) || (h.state === 'door' && h.phase === 1) || (h.state === 'dead' && (h.how === 'water' || h.how === 'lava') && h.st > 0.12) }); if (hero) hero.root.position.z = h.state === 'pipe' ? 0 : h.climb ? 0.42 : 0.12;
-    this.lamps(w); for (const f of this.tick) f(dt); this.fx.update(dt); const c = this.gfx.cam; this.sky.position.copy(c.position); this.sun.target.position.set(this.cam.x, this.cam.y - 1, 0);
+    this.lamps(w); this.settle(dt);
+  }
+  /** what is left to do before the picture is drawn: small lives, the sky, the sun's shadow */
+  settle(dt) {
+    const v = this.view; for (const f of this.tick) f(dt); this.fx.update(dt); const c = this.gfx.cam; this.sky.position.copy(c.position); this.sun.target.position.set(this.cam.x, this.cam.y - 1, 0);
     const st = (v.w + 12) / this.sun.shadow.mapSize.x, sd = ENV.sunDir.value, sx = Math.round(this.cam.x / st) * st, sy = Math.round(this.cam.y / st) * st; this.sun.target.position.set(sx, sy, -1); this.sun.position.set(sx + sd.x * 40, sy + sd.y * 40, -1 + sd.z * 40); this.sun.target.updateMatrixWorld(); const sc = this.sun.shadow.camera, r = v.w / 2 + 6; if (sc.right !== r) { sc.left = -r; sc.right = r; sc.top = Math.max(13, v.h * 0.72); sc.bottom = -sc.top; sc.near = 4; sc.far = 95; sc.updateProjectionMatrix(); }
   }
   /** four lamps that go to wherever the nearest flames are */
   lamps(w) { const n = this.lampN; if (!n) return; const A = [], cx = this.cam.x, cy = this.cam.y; for (const l of this.lights) A.push([Math.hypot(l.x - cx, (l.y - cy) * 0.6), l]); for (const f of w.foes) if (f.awake && !f.dead && ((f.k === 'wick' && f.st !== 'out') || (f.k === 'ember' && f.st === 'up'))) A.push([Math.hypot(f.x - cx, f.y - cy) * 0.55, { x: f.x, y: f.y + 1.1, z: 1.0, c: '#ffa24a', p: 17, d: 8.5, f: f.id }]); A.sort((a, b) => a[0] - b[0]); this.pts.forEach((P, i) => { const l = i < n && A[i] && A[i][0] < 22 ? A[i][1] : null; if (!l) { P.intensity *= 0.8; return; } const fl = l.on ? l.on() : 0.86 + 0.1 * Math.sin(this.t * 11 + l.f) + 0.07 * Math.sin(this.t * 23 + l.f * 3); P.position.set(l.x, l.y, l.z); P.color.set(l.c); P.distance = l.d; P.intensity = l.p * fl * clamp((22 - A[i][0]) / 6); }); }
   retire(id, m) { this.scene.remove(m.g); this.live.delete(id); (this.pool[m.fam] ||= []).push(m); }
+  /** the same level from the beginning, or from a post: everybody back to their places */
+  again() { for (const m of this.pl) { this.scene.remove(m); this.world.remove(m); } this.pl = []; for (const [id, m] of [...this.live]) this.retire(id, m); for (const m of this.shot.values()) this.scene.remove(m); this.shot.clear(); this.fx.p.length = 0; this.fx.bits.length = 0; this.boxHit = 0; this.jump(); this.wy = undefined; }
   /** keeps where everybody was, to draw between two ticks */
   keep(w) { const f = new Map(); for (const q of w.foes) if (q.awake) f.set(q.id, [q.x, q.y]); this.prev = { x: w.hero.x, y: w.hero.y, f }; }
   jump() { this.prev = null; this.camSet = false; }
+
+  /* ── the map ── o: { open, done: [], letters: [] } */
+  atlas(o) {
+    this.clear(); const L = this.L = { n: 77, zones: [{ theme: 'coast', x0: -40, x1: 150, y0: -3, y1: 44 }], fluidY: -0.9, letters: [], checks: [], decos: [], rects: [] }; this.groups = [new THREE.Group()]; this.world.add(this.groups[0]); this.into = this.groups[0]; this.inside = () => false; this.ground = []; this.blocks = null; this.box = null; this.posts = []; this.letters = []; this.doorV = [];
+    this.meadow = () => {}; buildAtlas(this, o); delete this.meadow; this.add(clouds({ n: 34, y: [12, 44], z: [-250, -110], s: [16, 34], x0: -120, x1: 270, lit: '#ffffff', shade: '#a9bcd8', fog: 0.75, seed: 5 })); for (const [z, h, c] of [[-90, 14, ['#7f9fae', '#a9c0c4']], [-190, 34, ['#93a9bc', '#b4c6d2']]]) this.mesh(range(-160, 300, z, h, z & 15, 6, -3), hillMat({ grass: c, rock: c, big: 4 }), false); this.flock(6); this.into = null; this.hour = -1; this.main = 146; void L;
+  }
+  /** at: how far along the road, in levels (2.5 is half way from the third to the fourth) */
+  atlasFrame(at, x, y, hero, h, dt, lookX) {
+    this.t += dt; ENV.T.value = this.t; const i = clamp(Math.floor(at), 0, HOURS.length - 1), k = at - i, a = HOURS[i], b = HOURS[Math.min(HOURS.length - 1, i + 1)], key = a + b + Math.round(k * 24); if (key !== this.hour) { this.hour = key; this.shine(between(a, b, k), k > 0); }
+    const g = this.gfx, asp = g.w / g.h; let vh = asp > 1.1 ? 16.5 : lerp(24, 16.5, clamp((asp - 0.5) / 0.6)), vw = vh * asp; if (vw < 15) { vw = 15; vh = vw / asp; } if (vw > 34) { vw = 34; vh = vw / asp; } this.view.w = vw; this.view.h = vh; const c = this.cam, tx = lookX ?? x + (asp > 1.1 ? 1.5 : 0), low = asp > 1.1 ? 0.27 : 0.36, ty = Math.max(vh * low, y + vh * 0.13); if (!this.camSet) { c.x = tx; c.y = ty; this.camSet = true; } c.x += (tx - c.x) * (1 - Math.exp(-4.5 * dt)); c.y += (ty - c.y) * (1 - Math.exp(-3.5 * dt));
+    const cam = g.cam, d = vh / 2 / Math.tan(cam.fov * Math.PI / 360); cam.position.set(c.x, c.y + d * 0.12, d); cam.lookAt(c.x, c.y, 0); cam.near = Math.max(2, d - 26); cam.far = 900; cam.updateProjectionMatrix(); cam.updateMatrixWorld();
+    ENV.hero.value.set(x, y + 0.7, 0); for (const [m, f] of this.atlasFoes) { f.t += dt; if (Math.abs(f.x - c.x) > vw / 2 + 4) { m.g.visible = false; continue; } m.g.visible = true; if (f.k === 'wtortp') m.g.position.y = f.y + Math.sin(this.t * 1.6) * 0.6; if (f.k === 'crow' && f.t > 3) f.t = 0; m.update(f, dt, this.t); }
+    this.atlasMarks.forEach((m, j) => { m.b.rotation.y = Math.sin(this.t * 0.9 + j) * 0.16; }); hero.update(h, x, y, dt, {}); hero.root.position.z = 0.15; this.settle(dt);
+  }
 
   look(w, hx, hy, dt) {
     const c = this.cam, g = this.gfx, L = this.L, h = w.hero, asp = g.w / g.h; let vh = asp > 1.25 ? 13.6 : lerp(20, 13.6, clamp((asp - 0.5) / 0.75)), vw = vh * asp; if (vw < 13.5) { vw = 13.5; vh = vw / asp; } if (vw > 27) { vw = 27; vh = vw / asp; } this.view.w = vw; this.view.h = vh;
