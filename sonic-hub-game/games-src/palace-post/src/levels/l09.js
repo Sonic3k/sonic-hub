@@ -19,7 +19,7 @@ hover 22.5 9 2.4 0 t=5
 hover 34.1 11
 b 32 12 H
 o 26 13 2
-b 35 14 MC
+b 35 14 LC
 o 39 11 2
 t 33 44 3 frame
 e thorn 38 3
@@ -27,7 +27,7 @@ t 42 51 4 frame
 e thorn 42 4
 e thorn 46 4
 o 44 11 5
-hover 52.5 11 5 0 t=7
+hover 52.5 11 7 0 t=8.4
 t 48 64 0 frame
 e helm 56 0
 e helm 59 0

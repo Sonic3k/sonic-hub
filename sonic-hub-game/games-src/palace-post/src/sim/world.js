@@ -169,7 +169,7 @@ export class World {
   /* ── things that come out of blocks ── */
   spawnItem(what, x, y) {
     const h = this.hero; let k = what; if (what === 'power') k = h.size === 0 ? 'bun' : 'mail';
-    this.items.push({ k, x: x + 0.5, y: y + 0.05, hw: 0.36, h: 0.8, vx: 0, vy: 0, ground: false, rise: 0.55, t: 0, dir: h.x < x + 0.5 ? 1 : -1, by: y + 1 });
+    this.items.push({ k, x: x + 0.5, y: y + 0.05, hw: 0.36, h: 0.8, vx: 0, vy: 0, ground: false, rise: 0.55, t: 0, dir: h.x < x + 0.7 ? 1 : -1, by: y + 1 });
     this.say('item', x + 0.5, y + 1, { k });
   }
   stepItem(i) {
@@ -208,10 +208,10 @@ export class World {
     for (const p of this.plats) if (!p.off && !(p.k === 'pair' && !p.lead)) this.movePlat(p, DT);
     stepHero(this, inp);
     if (h.state === 'dead') { if (h.st > 0.5) for (const f of this.foes) if (f.dead && f.awake) stepFoe(this, f); return; }
+    const hx = h.x, F = this.foes; for (let i = 0; i < F.length; i++) if (!F[i].awake && Math.abs(F[i].x - hx) < WAKE + (F[i].far || 0)) F[i] = { ...F[i], awake: true };
     // nobody stirs before he does
     if (!this.begun) { if (h.state !== 'play' || !(inp.l || inp.r || inp.u || inp.d || inp.jump)) return; this.begun = true; }
-    const hx = h.x;
-    for (const f of this.foes) { if (!f.awake) { if (Math.abs(f.x - hx) < WAKE + (f.far || 0)) { const i = this.foes.indexOf(f); this.foes[i] = { ...f, awake: true }; } continue; } if (!f.stay && f.x < hx - SLEEP) { f.gone = true; continue; } stepFoe(this, f); }
+    for (const f of F) { if (!f.awake) continue; if (!f.stay && f.x < hx - SLEEP) { f.gone = true; continue; } stepFoe(this, f); }
     for (const s of this.shots) stepShot(this, s);
     for (const i of this.items) this.stepItem(i);
     for (const p of this.planes) this.stepPlane(p);

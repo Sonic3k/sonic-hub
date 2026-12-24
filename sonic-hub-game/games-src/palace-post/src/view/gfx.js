@@ -54,7 +54,9 @@ export class Gfx {
   /** how the machine is keeping up: called with the time between frames */
   pace(ms) {
     if (ms > 200) return; this.ms += (ms - this.ms) * 0.05; if (this.ms > 21.5) { this.slow++; this.fast = 0; } else if (this.ms < 14.5) { this.fast++; this.slow = 0; } else this.slow = Math.max(0, this.slow - 1);
-    if (this.slow > 45 && this.scale > 0.56) { this.scale = Math.max(0.55, this.scale - 0.12); this.slow = 0; this.ms = 16; return true; }
+    if (this.slow > 45 && this.scale > 0.56) { // first fewer dots, then no smoothing and no glow
+      this.scale = Math.max(0.55, this.scale - 0.12); this.slow = 0; this.ms = 16; return true; }
+    if (this.slow > 90 && this.level > 0) { this.level = 0; this.main.samples = 0; this.main.dispose(); this.r.shadowMap.autoUpdate = true; this.slow = 0; this.ms = 16; return true; }
     if (this.fast > 900 && this.scale < 1) { this.scale = Math.min(1, this.scale + 0.08); this.fast = 0; return true; }
     return false;
   }

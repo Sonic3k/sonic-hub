@@ -14,8 +14,8 @@ spk 20 24 8 d
 e ember 22 4
 g 24 31 3
 e tort 28 3
-b 26 7 #####
-pipe p2 26 9 base=8 shut=1
+b 26 6 #####
+pipe p2 26 8 base=7 shut=1
 g 32 34 3
 b 35 9 #
 b 41 9 #
