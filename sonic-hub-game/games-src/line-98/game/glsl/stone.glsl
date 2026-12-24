@@ -67,7 +67,7 @@ vec4 ball(vec2 uv, Ball b, float dot_) {
 //# shade
 vec4 shade(vec2 q, Ball b) {
   vec2 to = -uSun.xy / max(uSun.z, .16), dir = normalize(to + 1e-4); float far = min(length(to), 3.2), lift = b.z / b.r; vec2 l = vec2(dot(q, dir), dot(q, vec2(-dir.y, dir.x)));
-  float along = (l.x - far * (.5 + lift)) / (1. + far * .5), soft = .14 + .10 * far + lift * .2, sh = smoothstep(1. + soft, 1. - soft * 1.6, length(vec2(along, l.y))) * sunlit(b.at) * smoothstep(0., .3, uSunCol.r);
+  float along = (l.x - far * .5 - min(far, 1.) * lift) / (1. + far * .5), soft = .14 + .10 * far + lift * .2, sh = smoothstep(1. + soft, 1. - soft * 1.6, length(vec2(along, l.y))) * sunlit(b.at) * smoothstep(0., .3, uSunCol.r);
   vec2 lp = (b.at - uLampAt.xy) / uLampAt.z * (1.1 + lift); float ls = smoothstep(1.3, .6, length(q - lp)) * uNight, foot = exp(-dot(q, q) * (1.6 + 3. * lift)) * (.60 - .3 * min(lift, 1.));
   return vec4(vec3(0.), 1. - (1. - sh * .66) * (1. - foot) * (1. - ls * .45)) * b.fade;
 }
@@ -86,9 +86,6 @@ vec4 band(float at, float v, float in_, vec3 c, int id, float fresh, vec2 p) {  
   float on = sunlit(p), bev = smoothstep(.78, 1., abs(v)); vec3 l = uSky * .85 + uSunCol * on * (.80 - .35 * v * bev) + uLampCol * uNight * .75; col *= l * mix(.45, 1., k); col += (uSky * .35 + uSunCol * on * .22) * smoothstep(.45, .0, abs(v + .55)) * .22; col += vec3(1., .75, .38) * fresh * .8; return vec4(col, 1.) * smoothstep(1., .93, abs(v));
 }
 //# over
-vec3 over(vec3 c, vec2 p, Surf s, Reach r) {                                                   // the brass lights up round the squares a picked ball can get to
-  if (any(lessThan(p, vec2(0.))) || any(greaterThan(p, vec2(9.)))) return c;
-  vec2 q = abs(fract(p) - .5); float e = max(q.x, q.y), line = smoothstep(.045, .012, .5 - e), near = smoothstep(.20, .0, .5 - e); vec3 gold = vec3(1., .68, .26);
-  c += gold * (r.on * (line * .34 + near * .075) + r.front * (line * 1.1 + near * .26 + .05)); c *= 1. + r.on * .10;
-  float d = length(fract(p) - .5), spot = smoothstep(.115, .095, d), ring = smoothstep(.035, .015, abs(d - .37)); c = mix(c, r.tint * .95 + .04, spot * min(1., r.way * 1.05)); return mix(c, r.tint * .9 + .10, ring * r.to * .95);
+vec3 over(vec3 c, vec2 p, Surf s, Way w) {                                                     // studs in the marble, and a ring where it ends
+  float d = length(fract(p) - .5), spot = smoothstep(.100, .080, d), ring = smoothstep(.030, .012, abs(d - .37)); c = mix(c, w.tint * .85 + .03, spot * w.on * .8); return mix(c, w.tint * .45, max(ring * w.end, round_(p, .455, .028) * w.from) * .85);
 }

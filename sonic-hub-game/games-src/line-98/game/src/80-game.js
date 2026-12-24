@@ -25,7 +25,7 @@ const Play = {
   begin(saved) {
     let g = null; try { g = saved && this.unpack(saved); } catch (e) { console.error(e); }       // a save that cannot be read is no reason not to play
     if (g) Object.assign(this, g); else { this.s = Lines.newGame(anyOf); this.done = []; this.last = null; this.goal = Keep.goal(); this.begun = Math.floor(Date.now() / 60000); this.keep(); }
-    this.gen++; this.waiting = 0; Clock.hurry = 1; this.chain = Promise.resolve(); this.picked = -1; this.way = null; this.aimed = ''; this.beaten = this.s.score > this.goal.best; Way.hide(); Band.trails.clear(); this.lit = null; Scene.day = this.hour(); this.set(true);
+    this.gen++; this.waiting = 0; Clock.hurry = 1; this.chain = Promise.resolve(); this.picked = -1; this.way = null; this.aimed = ''; this.beaten = this.s.score > this.goal.best; Way.drop(); Band.trails.clear(); this.lit = null; Scene.day = this.hour(); this.set(true);
   },
   hour() { return Band.far(this.s.score); },
   tell() { const s = this.s; Hud.best(this.goal, s.score, Keep.best > 0); Hud.undo(!!s.back && !s.over); },
@@ -46,10 +46,10 @@ const Play = {
 
   /* ── picking and moving ── */
   pick(at) {
-    if (this.picked === at) return; if (this.picked >= 0) this.unpick(true);
-    this.picked = at; this.way = null; const c = this.s.board[at]; Way.show(this.s, at, c); Sound.pick(c, at); if (navigator.vibrate) navigator.vibrate(6); Clock.wake();
+    if (this.picked === at) return; if (this.picked >= 0) this.unpick();
+    this.picked = at; this.way = null; const c = this.s.board[at]; this.aimed = ''; Way.pick(at, c); Sound.pick(c, at); if (navigator.vibrate) navigator.vibrate(6); Clock.wake();
   },
-  unpick(quiet) { const b = this.picked >= 0 && Cast.at[this.picked]; if (b && !b.busy) this.mv.drop(b); this.picked = -1; this.way = null; if (!quiet) Way.hide(); },
+  unpick() { const b = this.picked >= 0 && Cast.at[this.picked]; if (b && !b.busy) this.mv.drop(b); this.picked = -1; this.way = null; this.aimed = ''; Way.drop(); },
   /** the pointer, or the key cursor, is over this square: the way there */
   aim(at) {
     if (this.picked < 0) return; const way = at >= 0 && this.s.board[at] < 0 ? Lines.path(this.s, this.picked, at) : null, key = way ? way.join() : '';
@@ -62,8 +62,8 @@ const Play = {
   },
   go(to) {
     const s = this.s, from = this.picked, before = Pieces.pack(this.done).length, ev = Lines.move(s, from, to, anyOf);
-    if (!ev) { const b = Cast.at[from]; if (b) this.mv.refuse(b); Way.again(); Sound.refuse(); return false; }
-    this.picked = -1; this.way = null; this.aimed = ''; Way.hide(); this.last = { from, to, pieces: before };
+    if (!ev) { const b = Cast.at[from]; if (b) this.mv.refuse(b); Sound.refuse(); return false; }
+    this.picked = -1; this.way = null; this.aimed = ''; Way.drop(); this.last = { from, to, pieces: before };
     for (const e of ev) if (e.type === 'clear') for (const g of e.groups) { const p = { c: g.colour, k: g.cells.length, n: g.points }; this.done.push(p); g.piece = p; }
     if (s.over) this.finish(); else this.keep();
     Hud.undo(!!s.back && !s.over); this.show(ev, from, to); return true;
@@ -123,7 +123,7 @@ const Play = {
     }));
   },
   /** the light goes on to where the game is */
-  light(ms = 1500) { const a = Scene.day, to = this.hour(); if (Math.abs(a - to) < 1e-4) return; const id = this.lit = {}; Clock.run(ms, k => { if (this.lit === id) Scene.day = lerp(a, to, k); }, { own: true, by: ease.both }); },
+  light(ms = 3500) { const a = Scene.day, to = this.hour(); if (Math.abs(a - to) < 1e-4) return; const id = this.lit = {}; Clock.run(ms, k => { if (this.lit === id) Scene.day = lerp(a, to, k); }, { own: true, by: ease.both }); },
 
   /* ── the end, and again ── */
   async end(gen) {

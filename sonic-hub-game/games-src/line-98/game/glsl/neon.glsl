@@ -41,8 +41,8 @@ vec4 ball(vec2 uv, Ball b, float dot_) {
   vec3 c = uPal[b.c]; float l = length(uv), an = atan(uv.x, -uv.y) / 6.2832 + .5, R = .74, tube = .135; float on = 1., from = b.pull.x, much = 1. - b.pull.y;    // pull: a ring that is opening — where its gap begins, how much of it is gone
   float gap = fract(an - from), ends = much >= 1. ? 9. : min(gap, much - gap) * 6.2832 * R; float d = abs(l - R) / tube; if (ends < 0.) { vec2 e1 = vec2(sin((from + .5 + 0.) * 6.2832), -cos((from + .5) * 6.2832)) * R, e2 = vec2(sin((from + .5 + much) * 6.2832), -cos((from + .5 + much) * 6.2832)) * R; d = min(length(uv - e1), length(uv - e2)) / tube; }
   if (much <= .004) return vec4(0.);
-  float flick = 1. - .05 * step(.93, grain(vec3(uTime * 9., b.seed * 40., 1.)).x), power = (b.kind > .5 && b.kind < 1.5 ? .85 : 1.) * flick * (1. + b.glow * (.35 + .12 * sin(uTime * 9.))) * (much <= .0 ? 0. : 1.);
-  if (b.fx > 0.) { power *= b.fx < .35 ? 1. + b.fx * 7. : exp(-(b.fx - .35) * 9.) * 3.4; }
+  float power = (b.kind > .5 && b.kind < 1.5 ? .85 : 1.) * (1. + b.glow * .35) * (much <= .0 ? 0. : 1.);
+  if (b.fx > 0.) { power *= b.fx < .35 ? 1. + b.fx * 2. : exp(-(b.fx - .35) * 9.) * 1.7; }
   float core = exp(-d * d * 5.5), glass = smoothstep(1.12 + dot_ / tube, 1.12 - dot_ / tube, d), halo = exp(-max(d - 1., 0.) * tube / .20) * .30 + exp(-max(d - 1., 0.) * tube / .55) * .10, z = sqrt(max(1. - d * d / 1.26, 0.));
   vec3 hot = mix(c, vec3(1.), .80), col = (c * (1.25 + .55 * z) * glass + hot * core * 1.35) * power, air = c * halo * power * 1.25; vec3 inside = c * smoothstep(R, .0, l) * .055 * power;
   col += glass * (vec3(.75, .8, .95) * smoothstep(.24, .0, abs(d * sign(uv.y + uv.x * .4) + .52)) * .10 * z); air *= smoothstep(2.45, 2.45 * .55, l);
@@ -50,7 +50,7 @@ vec4 ball(vec2 uv, Ball b, float dot_) {
 }
 //# shade
 vec4 shade(vec2 q, Ball b) {                                                                   // what the black glass gives back of it
-  q.y -= .16; float l = length(q), d = abs(l - .74); vec3 c = uPal[b.c]; float on = 1. - b.pull.y; if (b.fx > 0.) on *= b.fx < .35 ? 1. + b.fx * 7. : exp(-(b.fx - .35) * 9.) * 3.; return vec4(c * exp(-d * d * 22.) * .34 * on * (1. + b.glow * .5), 0.) * b.fade * smoothstep(1.6, 1.1, l);
+  q.y -= .16; float l = length(q), d = abs(l - .74); vec3 c = uPal[b.c]; float on = 1. - b.pull.y; if (b.fx > 0.) on *= b.fx < .35 ? 1. + b.fx * 2. : exp(-(b.fx - .35) * 9.) * 1.7; return vec4(c * exp(-d * d * 22.) * .34 * on * (1. + b.glow * .5), 0.) * b.fade * smoothstep(1.6, 1.1, l);
 }
 //# bit
 #define BIT
@@ -62,9 +62,6 @@ vec4 band(float at, float v, float in_, vec3 c, int id, float fresh, vec2 p) {
   return vec4((c * (1.05 + .5 * sqrt(sat(1. - k * k))) * glass + hot * core * .95) * power + c * exp(-max(k - 1., 0.) * 3.) * .25 * power, glass * .96);
 }
 //# over
-vec3 over(vec3 c, vec2 p, Surf s, Reach r) {                                                   // the lines under the glass come on round the squares a picked ring can get to
-  if (any(lessThan(p, vec2(0.))) || any(greaterThan(p, vec2(9.)))) return c;
-  vec2 q = abs(fract(p) - .5); float e = .5 - max(q.x, q.y), line = exp(-sq(e / .020)), air = exp(-e * 15.); vec3 t = mix(r.tint, vec3(.55, .75, 1.), .35);
-  c += t * (r.on * (line * .34 + air * .050 + .004) + r.front * (line * 1.5 + air * .22 + .02)); float d = length(fract(p) - .5), dot2 = exp(-sq(d / .055)), glow = exp(-d * 9.), ring = exp(-sq((d - .296) / .022));
-  c += (mix(r.tint, vec3(1.), .5) * dot2 * 1.6 + r.tint * glow * .30) * r.way; return c + (mix(r.tint, vec3(1.), .4) * ring * .9 + r.tint * exp(-abs(d - .296) * 14.) * .25) * r.to;
+vec3 over(vec3 c, vec2 p, Surf s, Way w) {                                                     // pilot lights along its way, and the outline of a ring where it ends
+  float d = length(fract(p) - .5), dot2 = exp(-sq(d / .050)), ring = exp(-sq((d - .296) / .018)); return c + mix(w.tint, vec3(1.), .25) * (dot2 * w.on * .60 + ring * w.end * .55 + round_(p, .43, .024) * w.from * .55);
 }

@@ -103,10 +103,6 @@ vec4 band(float at, float v, float in_, vec3 c, int id, float fresh, vec2 p) {  
   return vec4(col, 1.) * smoothstep(1.04, .90, r2);
 }
 //# over
-vec3 over(vec3 c, vec2 p, Surf s, Reach r) {                                                   // the squares a picked ball can get to are lit as if a shade had been turned that way
-  if (any(lessThan(p, vec2(0.))) || any(greaterThan(p, vec2(9.)))) return c;
-  vec2 q = abs(fract(p) - .5); float e = max(q.x, q.y), in_ = smoothstep(.5, .46, e), line = smoothstep(.030, .010, abs(e - .485)); vec3 warm = vec3(1., .86, .56);
-  c *= 1. + r.on * .55 * in_ + r.front * .9 * in_; c += warm * line * (r.on * .035 + r.front * .20);
-  float d = length(fract(p) - .5), spot = smoothstep(.105, .085, d), ring = smoothstep(.035, .015, abs(d - .36));
-  c = mix(c, r.tint * .9 + .10, spot * min(1., r.way * 1.1)); c = mix(c, r.tint * .9 + .22, ring * r.to * .95); return c;
+vec3 over(vec3 c, vec2 p, Surf s, Way w) {                                                     // chalk marks on the cloth
+  float d = length(fract(p) - .5), spot = smoothstep(.095, .075, d), ring = smoothstep(.030, .012, abs(d - .36)); c = mix(c, w.tint * .75 + .07, spot * w.on * .8); return mix(c, w.tint * .8 + .14, max(ring * w.end, round_(p, .455, .026) * w.from) * .9);
 }

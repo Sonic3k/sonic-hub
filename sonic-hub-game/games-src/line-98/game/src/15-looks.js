@@ -9,9 +9,9 @@
    The seven colours keep their order in every look: red, orange, yellow, green, blue, violet and the pale one. */
 const LOOKS = [];
 /** How much of the table a ball's shadow can lie on: which way, how far back from the ball, on, and to either side, in its
- *  radii, and how far the sun throws it. Every dot of it is worked out for every ball, so it is no larger than it has to be. */
-const bySun = L => { const on = L.sunCol[0] > .01, out = Math.hypot(L.sun[0], L.sun[1]) || 1, far = on ? Math.min(out / Math.max(L.sun[2], .16), 3.2) : 0; return { dir: [-L.sun[0] / out, -L.sun[1] / out], back: 1.95, on: Math.max(1.95, .5 * far + (1 + .5 * far) * (1.2 + .1 * far)), side: 1.95, far }; };
-const round = r => () => ({ dir: [1, 0], back: r, on: r, side: r, far: 0 });
+ *  radii, and how much farther it goes as the ball is lifted (off). Every dot of it is worked out for every ball, so it is no larger than it has to be. */
+const bySun = L => { const on = L.sunCol[0] > .01, out = Math.hypot(L.sun[0], L.sun[1]) || 1, far = on ? Math.min(out / Math.max(L.sun[2], .16), 3.2) : 0; return { dir: [-L.sun[0] / out, -L.sun[1] / out], back: 1.95, on: Math.max(1.95, .5 * far + (1 + .5 * far) * (1.2 + .1 * far)), side: 1.95, far, off: Math.min(far, 1) }; };
+const round = r => () => ({ dir: [1, 0], back: r, on: r, side: r, off: 0 });
 const look = def => { LOOKS.push(Object.assign({ quad: 1.04, r: .40, shadow: bySun, byLamp: [1.1, 1.4], lifted: .16, risen: .30, glow: .10, glowQuad: 3 }, def)); };
 const lookOf = key => LOOKS.find(l => l.key === key) || LOOKS[0];
 
@@ -32,7 +32,7 @@ const Paint = {
     const lift = `#version 300 es\n#define LIFTED ${l.lifted.toFixed(3)}\n#define RISEN ${l.risen.toFixed(3)}\n`, vert = lift + M.ballVert, full = '#version 300 es\n' + M.fullVert, light = all + own('light') + M.light;
     const p = {
       surf: GLX.program(full, lib + all + own('surf') + M.surfMain, l.key + ' surf'),
-      scene: GLX.program(full, lib + M.lit + M.reach + light + own('over') + M.sceneMain, l.key + ' scene'),
+      scene: GLX.program(full, lib + M.lit + M.way + light + own('over') + M.sceneMain, l.key + ' scene'),
       shade: GLX.program(lift + M.shadeVert, lib + all + M.ballMain + own('shade') + M.shadeEnd, l.key + ' shade'),
       ball: GLX.program(vert, lib + M.lit + light + 'uniform sampler2D uOcc, uMarks;\n' + own('ball') + M.ballMain + M.ballEnd, l.key + ' ball'),
       bit: GLX.program(vert, lib + all + M.ballMain + own('bit') + M.bitEnd, l.key + ' bit'),
