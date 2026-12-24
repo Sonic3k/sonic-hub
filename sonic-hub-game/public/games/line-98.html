@@ -1981,7 +1981,7 @@ const Play = {
       } else if (e.type === 'grow') {
         const up = this.grow(e.balls), n = ev[i + 1]; if (n && n.type === 'next') { await Clock.wait(130); if (gen !== this.gen) return; this.coming(0, n.next, n.shown); i++; } await up;          // where the next three land shows while these are still coming up
       } else if (e.type === 'next') this.coming(0, e.next, e.shown);
-      else if (e.type === 'over') { this.ending = true; await Clock.wait(700); if (gen === this.gen) await this.end(gen); this.ending = false; Clock.rush = 0; }
+      else if (e.type === 'over') { await Clock.wait(600); if (gen !== this.gen) return; this.ending = true; await this.end(gen); this.ending = false; Clock.rush = 0; }          // (the full board stands for a moment, and a touch meant for one more move does not send it away)
     }
   },
   /** a line leaves the board for the band */
