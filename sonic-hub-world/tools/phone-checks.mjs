@@ -12,7 +12,7 @@ import { launch, open, typeAnswer, typeIn } from './lib.mjs';
 const SIZES = [[320, 568], [344, 882], [360, 740], [375, 667], [390, 844], [412, 915], [430, 932], [740, 360], [844, 390]];
 const HIGH = 40, THEIRS = ['cebu', 'avida-cebu-t2', 'ha-noi', 'van-bao-507'];   // (another session's places: measured and reported, never repaired from here)
 const ATLAS = JSON.parse(fs.readFileSync('atlas/atlas.json')), SHOTS = process.env.SHOTS || null;
-const places = process.argv.slice(2).length ? process.argv.slice(2) : fs.readdirSync('dist/places').filter(f => f.endsWith('.html')).map(f => f.slice(0, -5));
+const places = process.argv.slice(2).length ? process.argv.slice(2) : fs.readdirSync('dist/places').filter(f => f.endsWith('.html') && !f.endsWith('-rebuild.html')).map(f => f.slice(0, -5));   // (-rebuild: what a room's own checks leave there, no place)
 const results = [], ok = (name, cond, extra = '') => { results.push(!!cond); console.log(cond ? 'PASS' : 'FAIL', '·', name, extra ? '— ' + extra : ''); };
 if (SHOTS) fs.mkdirSync(SHOTS, { recursive: true });
 
