@@ -2,5 +2,6 @@
    object holds: engine/city/building.js). One line here, one folder beside this file. */
 import detech from './detech/index.js';
 import lotte from './lotte/index.js';
+import { vanMieu, hoVan } from './van-mieu/index.js';
 
-export const BUILDINGS = [detech, lotte];
+export const BUILDINGS = [detech, lotte, vanMieu, hoVan];

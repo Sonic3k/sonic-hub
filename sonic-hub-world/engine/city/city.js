@@ -202,9 +202,11 @@ export async function makeCity({ base, rules, resolve, hours, reach = 620, nearR
     const L = h.gain * ((lum(h.up) * 0.5 + sides * 0.5) * Math.min(1.2, 0.02 + l[0] * 1.15) + sun * 0.7 + (h.lamp ? lum(h.lamp) * (l[3] * 0.6 + 0.12) : 0)), v = Math.max(1e-4, 0.36 * L), a = (0.17 / v) ** 0.78, b = 0.82 / (v * 2.4); return Math.min(h.lamp ? 3.2 : 1.7, Math.max(0.012, (h.open || 1) * (a ** -3 + b ** -3) ** (-1 / 3)));
   }
   /* ── buildings of their own (README: "A building at its door"): while one stands, the city leaves its own house out there ── */
-  const given = new Map(); let asked = 0; const inside = (r, x, z) => { let c = false; for (let i = 0, n = r.length >> 1, j = n - 1; i < n; j = i++) { const zi = r[2 * i + 1], zj = r[2 * j + 1]; if ((zi > z) !== (zj > z) && x < r[2 * i] + (z - zi) / (zj - zi) * (r[2 * j] - r[2 * i])) c = !c; } return c; };
+  const given = new Map(), guests = new Map(); let asked = 0; const inside = (r, x, z) => { let c = false; for (let i = 0, n = r.length >> 1, j = n - 1; i < n; j = i++) { const zi = r[2 * i + 1], zj = r[2 * j + 1]; if ((zi > z) !== (zj > z) && x < r[2 * i] + (z - zi) / (zj - zi) * (r[2 * j] - r[2 * i])) c = !c; } return c; };
   /** give(id, ring) — the ground [x, z, x, z, …] is that building's; give(id, null) — the city has it back. A promise: the squares round it stand again as they are to.
-      give(id, ring, more) — of whoever brings more than a house, a stretch of street with what stood along it on a day:
+      give(id, ring, more) — of whoever brings more than a house:
+        ground  true: it lays its own ground there: the city's is cut away, and its walk net closed (engine/city/building.js: `ground`)
+      or a stretch of street, with what stood along it on a day:
         stage   which day's: the squares are made anew when it is another
         solid   [{ ring, h }] how high what he puts there is, for the city's light
         lamps   [[x, y, z, strength]] his own street lamps, in place of the city's there
@@ -213,27 +215,36 @@ export async function makeCity({ base, rules, resolve, hours, reach = 620, nearR
         few     how much of the city's traffic there was on that street (1: all of it)
         ways    (w, T) → the way as it was measured, [kind, half its width, name, points in the square's metres], or null: as the map has it
         bikes   [[x, z, the way it looks (radians from +x to +z), a throw of the dice]] motorbikes that stand there
-        people  [[x, z, the way he looks (radians clockwise from -z), how (street-kit: t_arms, s_phone …), in green?, how high the ground]] */
+        people  who stands there, rows as `invite` takes them: they come and go with the stage */
   async function give(id, ring, more = null) {
-    if (ring) given.set(id, { ...more, id, ring }); else if (!given.delete(id)) return; const n = ++asked, gone = await ask({ do: 'plots', plots: [...given.values()].map(({ id, ring, stage, solid, lamps, shut, street }) => ({ id, ring, stage, solid, lamps, shut, street })) }); if (n < asked - 40) return;
+    if (ring) given.set(id, { ...more, id, ring }); else if (!given.delete(id)) return; if (!ring) guests.delete(id); else if (more && more.people) guests.set(id, more.people);
+    const n = ++asked, gone = await ask({ do: 'plots', plots: [...given.values()].map(({ id, ring, ground, stage, solid, lamps, shut, street }) => ({ id, ring, ground, stage, solid, lamps, shut, street })) }); if (n < asked - 40) return;
     await Promise.all(gone.map(k => tiles.get(k)).filter(T => T && T.built).map(again));
   }
   /** is a spot of the street some building's own; how much traffic there is on it; which motorbikes of his stand in a square */
   const mine = (x, z) => { for (const g of given.values()) if (g.street && inside(g.street, x, z)) return true; return false; }, few = (x, z) => { let f = 1; for (const g of given.values()) if (g.few != null && g.street && inside(g.street, x, z)) f *= g.few; return f; };
   const standing = T => { const o = []; for (const g of given.values()) for (const [x, z, a, r] of g.bikes || []) if (Math.floor(x / TS) === T.i && Math.floor(z / TS) === T.j) o.push(x - T.i * TS, z - T.j * TS, a, r); return o; };
-  const people = T => { const o = []; for (const g of given.values()) for (const p of g.people || []) if (Math.floor(p[0] / TS) === T.i && Math.floor(p[1] / TS) === T.j) o.push(p); return o; };
   function mended(ways, T) { for (const g of given.values()) if (g.ways) ways = ways.map(w => g.ways(w, T) || w); return ways; }
-  /* ── trees of their own: plant(id, [[x, z, kind, height, a throw of the dice], …]) in the region's metres, in the city's light; plant(id, null): gone ── */
-  const woods = new Map();
-  async function plant(id, rows, plot = null) {
-    const fresh = []; if (rows && rows.length) {
-      const by = new Map(), pts = new Float32Array(rows.length * 6); rows.forEach(([x, z, , h], i) => { pts.set([x, GROUND + h * 0.7, z, 0, 1, 0], 6 * i); const k = key(Math.floor(x / TS), Math.floor(z / TS)); let a = by.get(k); if (!a) by.set(k, a = []); a.push(i); });
-      const { lit } = await ask({ do: 'light', pts, id, ring: plot && plot.ring, solid: plot && plot.solid });
-      for (const [k, L] of by) { const [i, j] = k.split('_').map(Number), t = new Float32Array(L.length * 8); L.forEach((n, q) => { const [x, z, kind, h, u] = rows[n]; t.set([x - i * TS, z - j * TS, kind, h, u, lit[4 * n] / 255, Math.max(lit[4 * n + 1], lit[4 * n + 2]) / 255, lit[4 * n + 3] / 255], 8 * q); }); const g = new THREE.Group(); g.name = 'wood ' + id; g.position.set(i * TS, 0, j * TS); g.matrixAutoUpdate = false; g.updateMatrix(); fresh.push({ i, j, g, items: { trees: t } }); }
+  /** the trees a building of its own has on its ground, drawn as the city's own are (things.js: trees): rows of eight as `items.trees` has them, but in the region's metres — a file of them; or [[x, z, kind, height, a throw
+      of the dice], …], whose light is asked for here (plot: what `give` was told of the ground they stand on). null: they go. Of several asked for one after the other the last stays */
+  const planted = new Map(), planting = new Map();
+  async function plant(id, what, plot = null) {
+    const my = {}; planting.set(id, my); if (!what || !what.length) { planted.delete(id); return; } let rows;
+    if (typeof what === 'string') { const r = await fetch(what); if (!r.ok) throw new Error(what + ' ' + r.status); rows = new Float32Array((await r.json()).flat()); }
+    else {
+      const pts = new Float32Array(what.length * 6); what.forEach(([x, z, , h], i) => pts.set([x, GROUND + h * 0.7, z, 0, 1, 0], 6 * i)); const { lit } = await ask({ do: 'light', pts, id, ring: plot && plot.ring, solid: plot && plot.solid });
+      rows = new Float32Array(what.length * 8); what.forEach(([x, z, kind, h, u], i) => rows.set([x, z, kind, h, u, lit[4 * i] / 255, Math.max(lit[4 * i + 1], lit[4 * i + 2]) / 255, lit[4 * i + 3] / 255], 8 * i));
     }
-    for (const T of woods.get(id) || []) { for (const t of things) if (t.wood) t.drop(T); T.g.removeFromParent(); } woods.delete(id); if (!fresh.length) return;
-    for (const T of fresh) { group.add(T.g); T.g.updateMatrixWorld(true); for (const t of things) if (t.wood) t.add(T); } woods.set(id, fresh);
+    if (planting.get(id) === my) planted.set(id, rows);
   }
+  /** who stands about on such a building's ground: rows [x, z, the floor's height over the street, the way he looks (radians clockwise from north), a figure of the street's kit (street.js), hours or 0 (by day), what he wears from head to foot (street.js: PAINT; left out: as the dice fall)]; null: nobody. The squares they stand in are furnished anew */
+  async function invite(id, rows, now = true) {
+    const was = guests.get(id) || []; if (rows) guests.set(id, rows); else guests.delete(id); if (!now || JSON.stringify(was) === JSON.stringify(rows || [])) return;
+    const k = new Set([...was, ...(rows || [])].map(q => key(Math.floor(q[0] / TS), Math.floor(q[1] / TS)))); await Promise.all([...k].map(q => tiles.get(q)).filter(T => T && T.built).map(again));
+  }
+  /** the day the city stands at ('2013-06-09'): houses known by themselves turn to what they were then (rules: `fronts`) */
+  let moment = '';
+  async function setWhen(d) { if (d === moment) return; moment = d; const gone = await ask({ do: 'when', day: d }); if (moment === d) await Promise.all(gone.map(k => tiles.get(k)).filter(T => T && T.built).map(again)); for (const t of things) if (t.setWhen) t.setWhen(d); }
   /** a square made anew; what stood there shows until the new one does */
   const again = T => make({ i: T.i, j: T.j, cells: new Map(), near: new Int32Array(4), built: false });
   /* ── what is made by hand in the city's light: ordinary shapes with ordinary materials (color, map, alphaTest, side, transparent and opacity; emissive: what of it burns by night), every corner given the four
@@ -267,7 +278,7 @@ export async function makeCity({ base, rules, resolve, hours, reach = 620, nearR
   let hour = null, late = false;
   function setHour(id) { const h = hours[id]; if (!h) return; hour = id; if (late !== !!h.glow) { late = !late; ask({ do: 'late', on: late }).then(async () => { for (const T of [...tiles.values()]) if (T.built && !T.gone) await again(T); }).catch(onError); } for (const [k, q] of [['uUp', h.up], ['uN', h.n], ['uE', h.e], ['uS', h.s], ['uW', h.w], ['uLamp', h.lamp || [0, 0, 0]]]) U[k].value.fromArray(q).multiplyScalar(h.gain); U.uSunA.value.fromArray(id === 'sang' && h.sun ? h.sun.rgb : [0, 0, 0]).multiplyScalar(h.gain); U.uSunB.value.fromArray(id === 'chieu' && h.sun ? h.sun.rgb : [0, 0, 0]).multiplyScalar(h.gain); U.uGlow.value = (h.glow || 0) * h.gain; }
   return {
-    group, U, kit, index, walk, nameAt, lightAt, eyeAt, setHour, give, mine, few, standing, people, plant, woods, dress, suns, ears: ears(), things, tiles, near: nearThere, LIGHT, END, F_TOP, V_TOP, ask,
+    group, U, kit, index, rules: R, walk, nameAt, lightAt, eyeAt, setHour, setWhen, get day() { return moment; }, give, mine, few, standing, plant, planted, invite, guests, dress, suns, ears: ears(), things, tiles, near: nearThere, LIGHT, END, F_TOP, V_TOP, ask,
     get hour() { return hour; },
     /** y: how high the eye is (left out: on the street) */
     tick(dt, x, z, y = GROUND) { U.uTime.value += dt; look(x, z); plainer(x, z, y); closer(x, z, dt); for (const t of things) if (t.tick) t.tick(dt, x, z); },

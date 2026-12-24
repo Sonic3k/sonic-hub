@@ -16,7 +16,7 @@ import { placesOf } from '../../engine/atlas.js';
 import { around, openness } from './round.js';
 import { AREA, floor, solids, GROUND } from './walk.js';
 import * as STREETS from './streets.js';
-import { asSite, standing } from '../../engine/city/building.js';
+import { asSite, standing, eyesAt } from '../../engine/city/building.js';
 import { BUILDINGS } from './buildings/index.js';
 import { DOTS, card } from './cards.js';
 import flat from '../van-bao-507/place.js';
@@ -58,7 +58,7 @@ function build({ scene, shared, ctx, renderer }) {
       R.seen('fifth', !street); R.seen('lower', !street); R.seen('home', !street || r < 75);                 // (from the street the block's outer walls are all there is of it: its galleries and its stair do not show)
       // near 507's gate its rooms are fetched ahead, so that the door opens on them
       const near = Math.abs(p.y - 1.5) < 1 && p.z > -9 && p.x > -0.5 && p.x < 2; if (rest && near && !fetched) { fetched = true; flat.ahead({ hour, year }); } else if (!near && p.y < -1.5) fetched = false;
-      cam.getWorldDirection(d); const k = STREETS.eyeAt(p, d) || openness(R.eyes, p, d); if (!k) return;
+      cam.getWorldDirection(d); const own = eyesAt(p), k = (own && openness(own, p, d)) || STREETS.eyeAt(p, d) || openness(R.eyes, p, d); if (!k) return;                // (own: a building he stands in, whose light says how far an eye opens there)
       const jump = was.distanceToSquared(p) > 0.6 || R.eyes !== seenBy; seenBy = R.eyes;                              // (put down elsewhere, or another hour's light: seen as it is at once)
       const w = 1 - Math.exp(-dt * 2.0), b = white(hour, p.y); eye = jump ? k : eye * Math.pow(k / eye, w); if (jump) WHITE.value.set(...b); else WHITE.value.lerp({ x: b[0], y: b[1], z: b[2] }, w); was.copy(p); renderer.toneMappingExposure = eye;
       const top = root(); if (top.userData.openSky) top.userData.openSky(skyFor(hour, eye));

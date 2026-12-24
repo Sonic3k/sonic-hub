@@ -8,7 +8,7 @@ import { STAGES, home, out, stageOf } from './plan.js';
 const b = await launch(), quick = process.argv.includes('quick'), P = ATLAS.places.find(p => p.id === 'dai-hoc-fpt-detech'); let bad = 0, n = 0; const say = (ok, what, more = '') => { n++; if (!ok) bad++; console.log((ok ? 'PASS' : 'FAIL') + '  ' + what + (more ? '  — ' + more : '')); };
 async function page(o) { const q = await open(b, { place: 'ha-noi', ...o }); await q.page.evaluate(() => { document.documentElement.classList.remove('intro'); }); return q; }
 /** time goes on until the quarter stands in the stage of the day, and the squares round him do */
-const wait = pg => pg.evaluate(async () => { const W = window.__world; for (let i = 0; i < 6000; i++) { W.step(0.03); const s = W.site('detech'), c = W.site('pho').city, p = W.foot(); if (c && s.state === 'here' && s.object && s.object.name && s.object.children.length && c.woods.has('detech') && c.settled(p.x, p.z, 300) && s.shown === s.stage) return i; await new Promise(r => setTimeout(r, 8)); } return -1; });
+const wait = pg => pg.evaluate(async () => { const W = window.__world; for (let i = 0; i < 6000; i++) { W.step(0.03); const s = W.site('detech'), c = W.site('pho').city, p = W.foot(); if (c && s.state === 'here' && s.object && s.object.name && s.object.children.length && c.planted.has('detech') && c.settled(p.x, p.z, 300) && s.shown === s.stage) return i; await new Promise(r => setTimeout(r, 8)); } return -1; });
 {
   const { page: pg, logs } = await page({ width: 1280, height: 800, mobile: false });
   for (const [i, s] of P.spots.entries()) {
