@@ -5,8 +5,8 @@ them. It was never measured; the sizes are worked out from the pictures (Sonic H
 are looked at from a scratch folder and never copied into this repo. Papers, table numbers, screens, the neighbour's sign and the cars' plates are not transcribed and stay blank.
 Nobody is built or described.
 
-**Which shop.** Its name stands over its door in his own picture of the front (IMG_8804), and again in wooden letters on the dark wall inside (IMG_8806). **The number is a guess
-until he confirms it:** 15703 Crenshaw Blvd is the address of a listing of that name (frankiapp.com, read 22/12/2026); the picture shows only the number 15701, at the corner of the
+**Which shop.** Its name stands over its door in his own picture of the front (IMG_8804), and again in wooden letters on the dark wall inside (IMG_8806). **The number was
+confirmed by him on 24/12/2026:** 15703 Crenshaw Blvd is the address of a listing of that name (frankiapp.com, read 22/12/2026); the picture shows only the number 15701, at the corner of the
 building, on the neighbour's side.
 
 ## The pictures
@@ -84,7 +84,7 @@ Held against the three pictures once more before it went to the web, and mended:
 
 ## Guesses
 
-- The number 15703; the two scales (the tiles, the door); the kerb's height and the walk's depth: as above.
+- The two scales (the tiles, the door); the kerb's height and the walk's depth: as above.
 - How far his own table comes towards him: the picture shows its far edge only.
 - What is carved on the gilded panel: only hinted at. Which small thing is which on the counter.
 - What is seen through the glass from the seat. Where the way out is.

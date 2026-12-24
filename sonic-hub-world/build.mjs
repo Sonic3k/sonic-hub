@@ -12,7 +12,7 @@ import path from 'path';
 import { fileURLToPath, pathToFileURL } from 'url';
 import { eraOf, eraCss } from './engine/eras.js';
 import { HUB } from './engine/hub.js';
-import { ATLAS, withBaked, LEVEL, sayTimes, sayWhen, usualWhen, yearOf, yearsOf, momentFor, dateOf } from './engine/atlas.js';
+import { ATLAS, withBaked, LEVEL, sayTimes, spansOf, sayWhen, usualWhen, yearOf, yearsOf, momentFor, dateOf } from './engine/atlas.js';
 
 const root = path.dirname(fileURLToPath(import.meta.url));
 const at = (...p) => path.join(root, ...p);
@@ -110,7 +110,7 @@ function card(p, R) {
   const goTo = R.page && p.level >= 1 && (p.spots || []).length && d ? `/places/${R.page}?at=${encodeURIComponent(momentFor(p, d, 9, 47, tz))}&to=${p.id}` : null;
   const sy = scene && scene.years && y != null ? Math.max(scene.years.from, Math.min(scene.years.to, y)) : y;   // (the scene's own years hold its page)
   const enter = scene && d ? `${scene.path}?at=${encodeURIComponent(momentFor(p, sy === y ? d : sy, 9, 47, tz))}` : null;
-  const what = p.what || (p.times || []).map(t => t.what).filter((v, i, a) => a.indexOf(v) === i).join('; ');
+  const what = p.what || spansOf(p).map(t => t.what).filter((v, i, a) => a.indexOf(v) === i).join('; ');
   return `<li class="place${p.level < 1 ? ' unbuilt' : ''}" style="--c:${era.ink};--p:${era.paper}">
       <span class="face">${planSvg(scene && scene.plan)}<span class="yrs">${esc(yearsOfPlace(p))}</span><b>${esc(p.short || p.name)}</b></span>
       <span class="body">
@@ -123,7 +123,7 @@ function card(p, R) {
     </li>`;
 }
 const regions = ATLAS.regions.map(R => {
-  const ps = ATLAS.places.filter(p => p.region === R.id && (!R.stands || p.level > 1)).sort((a, b) => b.level - a.level || dateOf(a.times[0].from).y - dateOf(b.times[0].from).y), more = R.stands ? ATLAS.places.filter(p => p.region === R.id && p.level === 1) : [];      // (a city that stands whole: its many corners in a line of links, not a card each)
+  const ps = ATLAS.places.filter(p => p.region === R.id && (!R.stands || p.level > 1)).sort((a, b) => b.level - a.level || dateOf(spansOf(a)[0].from).y - dateOf(spansOf(b)[0].from).y), more = R.stands ? ATLAS.places.filter(p => p.region === R.id && p.level === 1) : [];      // (a city that stands whole: its many corners in a line of links, not a card each)
   const ys = yearsOf(R);
   return `<section class="region"><h2>${esc(R.name)}</h2><p class="rsub">${esc(ys.length ? `${ys[0]}–${ys[ys.length - 1]}` : '')}${R.page ? '' : ' · chưa có đường phố, chỉ có bên trong'}</p>
     <ul class="places">

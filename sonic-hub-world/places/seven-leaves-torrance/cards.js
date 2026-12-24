@@ -5,7 +5,7 @@ export const notes = { title: 'Chỗ nào là thật, chỗ nào là đoán', bo
   ['p', 'Thước đo là lưới trần, coi như loại tấm 2 × 4 feet thông dụng. Tính ra cửa rộng 0,91 m và hàng gạch cao 6,6 cm, đều hợp với cỡ thường gặp.'],
   ['p', 'Không có trong ảnh nên để tường xám trơn, không thêm gì: quầy, cửa ra vào, mặt trước, bức tường đối diện kệ sách. Người đi cũng dừng ở chỗ ảnh dừng.'],
   ['p', 'Những chỗ đoán:'],
-  ['ul', ['Đây là quán nào: ly và một tấm bảng nhỏ trong ảnh cho biết tên quán và Torrance; số nhà lấy từ danh bạ của thành phố.', 'Quán xếp ghế xuống từ ngày nào: ảnh đầu tiên có người ngồi là 9/5/2021.', 'Buổi tối năm 2021: không có ảnh, lấy ánh đèn của tối 25/7/2020.', 'Hai khoang kệ sát tường gạch năm 2021, và hàng kệ dưới cùng.', 'Lối ra: đặt ở bức tường trơn. Lúc vào thì đứng chỗ anh chụp tấm ảnh đầu tiên, lùi lại nửa mét cho khỏi vướng ghế năm 2021.', 'Tranh ly trên tường là hình vẽ lại, bỏ tên và chữ.']],
+  ['ul', ['Quán xếp ghế xuống từ ngày nào: ảnh đầu tiên có người ngồi là 9/5/2021.', 'Buổi tối năm 2021: không có ảnh, lấy ánh đèn của tối 25/7/2020.', 'Hai khoang kệ sát tường gạch năm 2021, và hàng kệ dưới cùng.', 'Lối ra: đặt ở bức tường trơn. Lúc vào thì đứng chỗ anh chụp tấm ảnh đầu tiên, lùi lại nửa mét cho khỏi vướng ghế năm 2021.', 'Tranh ly trên tường là hình vẽ lại, bỏ tên và chữ.']],
 ] };
 export const sayYear = y => (y === 2020 ? 'tháng 7/2020 · ghế úp trên bàn' : 'tháng 5/2021 · quán mở lại chỗ ngồi');
 

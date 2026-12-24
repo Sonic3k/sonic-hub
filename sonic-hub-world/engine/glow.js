@@ -46,9 +46,15 @@ export function unstep(buf, off, T, n, c) {
   return a;
 }
 
+/** the net one walks on where a building brings its own ground (city.js: walk.lay): { x, z, s, w, h, low, up } */
+export async function unpackNet(url) {
+  const buf = await open(url), d = new DataView(buf); if (String.fromCharCode(...new Uint8Array(buf, 0, 4)) !== 'NETS') throw new Error('not a net'); const n = d.getUint32(4, true), h = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 8, n))), c = h.w * h.h;
+  return { ...h, low: new Uint8Array(buf, 8 + n, c), up: h.up ? new Uint8Array(buf, 8 + n + c, c) : null };
+}
+
 /* ── what the materials learn ── */
 const V_HEAD = `
-attribute vec2 aLm; attribute vec3 aVl; varying vec2 vLm; varying vec3 vVl; varying vec3 vWp;
+attribute vec2 aLm; attribute vec3 aVl; centroid varying vec2 vLm; centroid varying vec3 vVl; varying vec3 vWp;      // (centroid: at a thin edge the light is read inside the face; read outside it, it came out as white dots)
 #ifdef GLOW_SWAY
 attribute float aSway; uniform float uTime; uniform vec4 uSway;
 #endif
@@ -63,10 +69,17 @@ vWp = (modelMatrix * vec4(transformed, 1.0)).xyz;
 `;
 const F_HEAD = `
 uniform sampler2D tGlow; uniform float uGlow, uGlowRef, uMirror, uCap; uniform vec3 uEye0, uBox0, uBox1, uWhite;
-varying vec2 vLm; varying vec3 vVl; varying vec3 vWp;
+centroid varying vec2 vLm; centroid varying vec3 vVl; varying vec3 vWp;
 vec3 glowHere() {
-  vec3 q = vLm.x > 0.9999 ? vVl : texture2D(tGlow, vLm).rgb; vec2 h = fract(gl_FragCoord.xy * vec2(0.06711056, 0.00583715));
-  q += (fract(52.9829189 * fract(h.x + h.y)) - 0.5) / 255.0;                      // the steps of what is written down, broken up
+  vec3 q = vLm.x > 0.9999 ? vVl : texture2D(tGlow, vLm).rgb; vec2 h = fract(gl_FragCoord.xy * vec2(0.06711056, 0.00583715)); float n = fract(52.9829189 * fract(h.x + h.y));
+#ifndef USE_MAP
+  if (vLm.x <= 0.9999) {      // a plain wall: what is written down goes in 255 steps, in squares sixteen wide, and there they showed. Where the light runs evenly it is read round about as well
+    vec2 px = 1.0 / vec2(textureSize(tGlow, 0)); float a = n * 6.2832; vec4 s = vec4(q, 1.0);
+    for (int i = 0; i < 8; i++) { vec3 o = texture2D(tGlow, vLm + vec2(cos(a), sin(a)) * px * 16.0 * sqrt((float(i) + 0.5) / 8.0)).rgb, d = abs(o - q); s += vec4(o, 1.0) * step(max(d.r, max(d.g, d.b)), 5.0 / 255.0); a += 2.39996; }
+    q = s.rgb / s.a;
+  }
+#endif
+  q += (n - 0.5) / 255.0;                                                         // the steps of what is written down, broken up
   return (exp2(max(q, 0.0) * ${RANGE.toFixed(1)}) - 1.0) * uGlow;
 }
 `;
@@ -112,7 +125,7 @@ function picture(url, { srgb = true, repeat = true, aniso = 8, flip = true } = {
 export function filesOf(id) { return /\/places\//.test(location.pathname) || /\/places$/.test(location.pathname) ? new URL(`../world/${id}/`, location.href).href : new URL(`world/${id}/`, location.href).href; }
 
 /** Opens <base><name>.glow. Gives { group, head, nodes, setHour(id), settled(), tick(dt, clock), mirror(renderer, scene), dispose() };
-    nothing shows until its shapes and the light of the hour asked for are both there. o: { hour, aniso, pictures: base of the pictures, only(mesh), quiet: leave it to the place to show it, cells: metres: cut the widest meshes (more than `least` corners, 60000 unless said) into squares this wide, drawn only where he looks, pics: a Map several sets share, so that a picture they all wear is fetched and kept once (whoever made it gives them back), flat: without the pictures of how rough a thing is to the touch (a telephone) } */
+    nothing shows until its shapes and the light of the hour asked for are both there. o: { hour, aniso, pictures: base of the pictures, only(mesh), quiet: leave it to the place to show it, cells: metres (or for each mesh, by what its head says: q => metres): cut the widest meshes (more than `least` corners, 60000 unless said) into squares this wide, drawn only where he looks, pics: a Map several sets share, so that a picture they all wear is fetched and kept once (whoever made it gives them back), flat: without the pictures of how rough a thing is to the touch (a telephone) } */
 export function glow(base, name, o = {}) {
   const group = new THREE.Group(); group.name = 'glow ' + name; group.visible = false; group.matrixAutoUpdate = false;
   const U = { tGlow: { value: null }, uGlow: { value: 1 }, uTime: { value: 0 } }, zones = new Map(), mats = [], meshes = [], nodes = [], pics = o.pics || new Map(), lights = new Map(), geos = [];
@@ -158,7 +171,7 @@ export function glow(base, name, o = {}) {
       g.setIndex(new THREE.BufferAttribute(of(q, 'i', q.nv > 65535 ? Uint32Array : Uint16Array, 1, q.ni), 1)); g.computeBoundingSphere(); g.computeBoundingBox(); geos.push(g);
       const key = q.mat + '|' + (q.zone || ''); if (!made.has(key)) made.set(key, material(h.mats[q.mat], q.zone || ''));
       const m = new THREE.Mesh(g, made.get(key)); m.name = `${name} ${h.mats[q.mat].id}`; m.userData.q = q; m.matrixAutoUpdate = q.node >= 0; m.castShadow = m.receiveShadow = false; if (h.mats[q.mat].alpha === 'blend' || h.mats[q.mat].opacity != null) m.renderOrder = 2;
-      (q.node >= 0 ? nodes[q.node] : group).add(m); meshes.push(m); if (o.cells && q.ni > (o.least || 60000) && m.renderOrder === 0) parts(m, o.cells);
+      (q.node >= 0 ? nodes[q.node] : group).add(m); meshes.push(m); if (o.cells && q.ni > (o.least || 60000) && m.renderOrder === 0) parts(m, typeof o.cells === 'function' ? o.cells(q) : o.cells);
     }
     for (const z of h.zones || []) { const q = zoneOf(z.id); q.uEye0.value.set(...z.eye); q.uBox0.value.set(...z.lo); q.uBox1.value.set(...z.hi); }
     await Promise.all(mats.map(async m => {

@@ -1,0 +1,21 @@
+/* What the dots along Đội Cấn and Liễu Giai say, by year: what stands there, which picture shows it, what is a guess. */
+const src = t => ['p', t, 'src'], p = t => ['p', t], STREET = 'Ảnh chụp dọc phố tháng 10/2014 và tháng 4/2017 đọc từng nhà: bề ngang, số tầng, màu tường, bán hàng gì. Chữ trên biển viết lại, bỏ số điện thoại và nhãn hiệu.';
+const OLDFRONTS = 'Chỗ đứng của nhà, mái và cây theo ảnh từ trên không ngày 30/3/2000 và 5/11/2002; mặt nhà là đoán vì chưa có ảnh nào chụp từ dưới phố.';
+export const DOTS = {
+  'doi-can-tay': [{ id: 'dc-pho', pos: [-470, -11.75, -154.6], r: 0.6, card: y => (y <= 2002
+    ? { title: 'Phố Đội Cấn trước 2003', body: [p('Nhà hai bên một hai tầng, mái ngói, cửa gỗ; xe đạp còn nhiều. Phía bắc là bức tường dài của xí nghiệp.'), src(OLDFRONTS)] }
+    : { title: 'Phố Đội Cấn, từ Văn Cao tới ngõ 294', body: [p('Bên nam là dãy nhà ống bán hàng tới sát đầu ngõ 294; bên bắc có hai cánh cổng đá granit và chợ cóc ở gần ngã tư.'), src(STREET + (y < 2012 ? ' Trước 2012 chưa có ảnh nào của đoạn này nên mặt phố dùng chung với năm 2014.' : ''))] }) }],
+  'nga-tu-doi-can': [{ id: 'dc-nga-tu', pos: [-346.49, -11.4, -116.31], r: 0.7, card: y => (y <= 2002
+    ? { title: 'Ngã ba Liễu Giai – Đội Cấn', body: [p('Liễu Giai chạy tới Đội Cấn là hết: trước mặt là dãy nhà mặt phố, Văn Cao chưa mở. Bãi đất ở góc còn bỏ trống.'), src('Ảnh từ trên không ngày 30/3/2000 và 5/11/2002. Đường Văn Cao thông năm 2003, trước SEA Games. Mặt nhà là đoán.')] }
+    : y < 2014 ? { title: 'Ngã tư Đội Cấn – Liễu Giai – Văn Cao', body: [p('Văn Cao đã thông, dải cỏ ở giữa và hai tam giác cỏ hai bên.'), src('Ảnh từ trên không các năm 2008 tới 2012.')] }
+    : { title: 'Ngã tư Đội Cấn – Liễu Giai – Văn Cao', body: [p('Vạch sang đường kẻ lại, mũi dải giữa vuốt nhọn cho xe rẽ, góc tây nam quây tôn quanh toà nhà xây dở.'), src('Ảnh từ trên không tháng 9/2014 và ảnh chụp từ dưới phố tháng 10/2014.')] }) }],
+  'lieu-giai-bac': [
+    { id: 'lg-vien', pos: [-292.32, -11.4, -63.79], r: 0.7, card: y => ({ title: y <= 2004 ? 'Trung tâm Khoa học xã hội và nhân văn' : y < 2013 ? 'Viện Khoa học xã hội Việt Nam' : 'Viện Hàn lâm Khoa học xã hội Việt Nam', body: [p(y <= 2002 ? 'Toà nhà mới xây, đứng một mình giữa bãi đất rộng, hàng cây non dọc hàng rào.' : 'Hai toà nhà sau bức tường có vườn, hàng cây trước cổng đã cao.'), src(y <= 2002 ? OLDFRONTS : STREET)] }) },
+    { id: 'lg-dai-giua', pos: [-309.45, -12.2, -42.07], r: 0.7, card: y => (y <= 2002
+      ? { title: 'Dải giữa phố Liễu Giai', body: [p('Con phố rộng mới mở, dải giữa trồng cỏ và bụi thấp.'), src('Ảnh từ trên không ngày 30/3/2000 và 5/11/2002; loại cây là đoán.')] }
+      : y < 2014 ? { title: 'Dải giữa phố Liễu Giai', body: [p('Lối đi lát gạch hồng sát bó vỉa, hai hàng cau vua, thảm cỏ và những bồn cây lá đỏ xen lá xanh.'), src('Theo ảnh anh chụp ở đây ngày 18/8/2010.')] }
+      : { title: 'Dải giữa phố Liễu Giai', body: [p('Bó vỉa sơn đỏ trắng, hàng rào cây cắt bậc uốn lượn, bồn tròn; mũi phía bắc thu lại nhường chỗ cho làn rẽ.'), src('Theo ảnh anh chụp ngày 30/11/2013 và ảnh chụp dọc phố tháng 10/2014.')] }) }],
+  'lieu-giai-giua': [{ id: 'lg-cay-da', pos: [-262.82, -11.6, 73.09], r: 0.7, card: y => ({ title: 'Đoạn giữa phố Liễu Giai', body: [p(y <= 2002 ? 'Hai bên còn nhiều nhà thấp mái ngói, chen giữa là mấy dãy tập thể và cây to.' : 'Bên đông có gốc đa già, dãy trường tiếng Anh, lô đất quây rào với mấy căn biệt thự vàng phía sau, dãy tập thể cũ và trụ sở quận; bên tây là tường trắng, dãy cửa hàng.'), src(y <= 2002 ? OLDFRONTS : STREET)] }) }],
+  'lieu-giai-nam': [{ id: 'lg-su-quan', pos: [-228.4, -11.6, 258.6], r: 0.7, card: y => ({ title: 'Đại sứ quán Nhật Bản', body: [p(y <= 2002 ? 'Toà nhà vừa xây xong, tường ốp đá nhạt chạy dọc vỉa hè.' : 'Bức tường ốp đá nhạt chạy dọc vỉa hè, chòi gác, hai cánh cổng. Bên kia phố là trường quốc tế và Trường Thực nghiệm sau hàng rào sắt.'), src(y <= 2002 ? OLDFRONTS : STREET)] }) }],
+  'cau-vuot-kim-ma': [{ id: 'lg-cau-vuot', pos: [-236.07, -11.2, 346.06], r: 0.8, card: y => (y < 2014 ? null : { title: 'Cầu vượt Liễu Giai – Nguyễn Chí Thanh', body: [p('Cầu thép vượt hai ngã tư Đào Tấn và Kim Mã, thông xe tháng 10/2013.'), src('Theo ảnh anh chụp ngày 30/11/2013, ảnh từ trên không và ảnh chụp dọc phố năm 2014.')] }) }],
+};

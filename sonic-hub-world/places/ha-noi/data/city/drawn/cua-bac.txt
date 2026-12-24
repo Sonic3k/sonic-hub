@@ -1,0 +1,114 @@
+# Phố Cửa Bắc, front by front, from Phan Đình Phùng north to Yên Phụ. s: metres along the street's middle from its south end.
+# (the school on the east side, s 12 to 146, is a building of its own, with its wall on the street: buildings/truong-phan-dinh-phung)
+side west 8
+26-34.6    0/3.8  #8f8a82 g_shop+g_pho  -             t_hip   r=tin
+34.6-38    2/10   #d6b860 g_cafe        u_arch        t_neo   b=cafe
+38-41      0/4.6  #8c7a65 g_pho         -             t_hip   r=tin b=pho
+41-44.4    2/10.2 #c9cfd0 g_pho         u_glass       t_hip   r=tin b=pho
+44.4-49    1/7.6  #cdb98a g_shop        u_win         t_hip   -2008 r=clay
+44.4-49    3/14   #8fb0c4 g_glass       u_glass       t_parapet 2009- b=glass
+49-51.6    3/11.4 #7fa9c8 g_shop        u_glass       t_parapet
+51.6-53.6  2/10.2 #d3c6a2 g_shop        u_balus       t_ped
+53.6-56.6  4/14.4 #b9b4a6 g_shop        u_tile        t_parapet
+57-60.2    1/6.6  #6f7376 g_cafe        u_glass       t_parapet b=cafe
+60.2-71    0/4.2  #b8ad97 g_pho+g_cafe+g_shop -       t_hip   r=tin b=pho
+71-76.2    4/15.6 #d4d6d2 g_glass       u_balus       t_tin   b=glass
+76.2-83    4/15   #c9cbc8 g_shop+g_glass u_balus      t_parapet
+83-86.4    4/15.4 #d9a05a g_glass       u_balus       t_tin
+86.6-93    4/17   #e0c88f i_win         i_win         t_flat  @22-42 around
+94-100.4   4/17   #e3c78a g_shop+g_glass u_balus      t_parapet
+104-108.4  5/21   #d9c394 g_pho         u_balus       t_hip   r=tin b=pho
+108.4-116.6 3/13.6 #b9b8b2 g_lattice+g_cafe u_deco    t_parapet
+wall 116.6-118.8 w_gate #9fb8a0 @8
+keep 119-274
+wall 275-283 w_wall #ddb965 @8
+wall 283-301 w_state #ddb965 @8
+283-301    2/13.4 #e0b256 i_win         i_win         t_hip   @11-22 r=clay around
+keep 302-476
+477-489    2/9.4  #cfcabf g_shop+g_shop+g_pho u_win   t_hip   r=clay
+489-497    1/7    #c9b58a g_shop        u_bare        t_hip   r=clay
+497-504    1/7.4  #e6e6e0 g_roller+g_shop u_board     t_parapet
+504-508    2/11   #8fa0ad g_shop        u_win         t_tin
+508-512.6  1/7.4  #d8d3c0 g_shop        u_shut        t_hip   r=clay
+512.6-517  2/11   #d9cba9 g_shop        u_bare,u_balus t_parapet b=work
+517-521.6  4/15.6 #b9b9b0 g_cafe        u_cage2       t_parapet b=cafe
+521.6-526  0/3.8  #b7ad98 g_shop        -             t_hip   r=tin
+526-529    0/5.4  #5f9a7c g_cafe        -             t_hip   r=tin b=cafe
+529-533.6  0/5.4  #4f8f70 g_cafe        -             t_hip   r=clay b=cafe
+534.4-538.2 5/21  #d9774a g_pho         u_iron        t_tin   b=pho
+538.2-546.4 3/14  #aeb2ae g_lattice     u_arch        t_parapet
+546.4-549  4/16   #d8b8a2 g_house       u_bare        t_parapet
+549-558    1/9.6  #d3a955 g_shop        u_wood        t_hip   r=old
+558-560    2/10   #b9d3c6 g_shop        u_win         t_parapet
+560-568    5/21   #c9dcd2 g_glass       u_balus       t_balus @9.6-15.5 b=glass
+# (round the corner, on Phó Đức Chính, seen from here)
+568.8-575.8 5/22  #d0a182 g_shop        u_balus       t_rail    @11.8-21 turn=40
+574.2-580.6 6/25  #7fa9c0 g_glass       u_glass       t_parapet @16.3-26 turn=40 b=glass
+590-599.6  1/9.4  #d7bf86 u_small       u_small       t_parapet
+600-604.6  2/11.2 #9f9f98 g_glass       u_glass,u_cage2 t_parapet b=cafe
+604.6-610  2/8.8  #9ab0ba g_shop        u_glass       t_hip   r=tin
+610-614.6  2/9.4  #a9aca8 g_lattice     u_cage2       t_parapet
+614.6-622  1/7.4  #8fb3cf g_shop        u_board       t_hip   r=tin b=work
+622-629    2/10   #e9ecee g_sheet       o_pier        t_parapet
+629-637.6  1/7.4  #c3cfcf g_sheet+g_shop u_tin        t_hip   r=tin
+633-650    4/16.6 #e8e0c2 i_win         i_win         t_flat  @23-40 around
+637.6-650  1/8.6  #5f86bf g_glass       u_board       t_parapet b=glass
+650-658    0/4.4  #d9b45a g_gate+g_house -            t_hip   r=clay
+658-677    2/10   #d5a64e g_pho+g_shop+g_shop+g_pho u_board+u_win,u_win t_hip r=clay b=pho
+680.9-690.9 0/4   #c8876f g_pho         -             t_hip     @17.5-25.5 turn=65 r=tin b=pho
+side east 8.8
+# the school's wall: seen from afar only, near by the school draws it itself
+clear 4-20 @22
+wall 20-76 w_iron #d9b45c @9.4
+# the school's neighbour, seen over its wall
+134-149    3/14   #dfb55c i_win         i_win         t_hip   @10-60 r=clay around
+# the corner of Quán Thánh: an old school on two sides of a yard until 2012 (its walls on Quán Thánh are in that street's file), cleared on 3/11/2013, the new school in use in 9/2014. The house behind the yard stands since 2004
+wall 150-190 w_wall #d9a94e @9 -2012
+152-182    2/11.4 #d9a94e i_gal         i_gal         t_hip   @10.5-18.5 -2012 r=clay around
+182-190.5  2/11.4 #d9a94e i_win         i_win         t_hip   @10.5-48 -2012 r=clay around
+150-160    1/6    #d8bd84 i_win         i_win         t_hip   @24-50 -2003 r=old around
+wall 150-190 w_sheet #5f8f86 @9 h=2.6 2013-2013
+wall 150-190 w_wall #d39a3e @9 h=2.6 2014-
+150-170    2/12   #e3b24e i_win         u_alu         t_hip   @11.5-20 2014- r=clay around
+170-190    4/18.6 #e3b24e i_win         u_alu         t_hip   @11.5-50 2014- r=clay around
+150-160    2/11.5 #d8b066 i_win         i_win         t_hip   @22-45 2004- r=clay around
+150-171    2/11.5 #d8b066 i_win         i_win         t_hip   @46-60 2004-2013 r=clay around
+150-168    2/11.5 #d8b066 i_win         i_win         t_hip   @51.5-62 2014- r=clay around
+keep 246-281
+282-283.3  3/13   #c9b8a4 g_shop        u_balus       t_tin
+283.3-285.5 3/13.4 #a98a68 g_shop       u_balus       t_tin
+285.5-288.2 4/16  #bfe0d4 g_glass       u_cage,u_win  t_parapet
+288.2-293.2 3/12.4 #e3e6e0 g_glass      u_balus       t_hip   b=glass r=tin
+293.2-295.8 5/20  #6f665c g_cafe        u_glass       t_parapet b=cafe
+295.8-298.8 5/19  #d5d8d4 g_hotel       u_win         t_parapet b=hotel
+323.4-332  5/21   #cfd6d2 g_shop+g_pho  u_blue        t_parapet b=pho
+keep 332-394
+395-430    4/19   #e6cf8c g_lattice+u_arch u_balus+u_win t_parapet @9-36 2003- around
+395-430    1/8    #cdb58a g_shop+g_folding+g_roller u_win t_hip -2002 r=clay
+# the power company's plot: an old switchyard behind a long low house until 2002, bare ground on 24/5/2004, a pit on 13/10/2008, the first floors on 9/2/2010, two towers of glass on 19/6/2012 (from the air; how high they were in 2011: a guess)
+wall 436-548 w_state #d9b45c @10 -2003
+444-453    0/5.6  #a88468 h_win         -             t_hip   @14-74 -2003 r=clay around
+462-500    1/8    #b9b2a4 h_win         h_win         t_hip   @88-112 -2003 r=sheet around
+wall 436-548 w_sheet #5f86a8 @10 h=2.6 2004-2012
+474-512    1/8    #b0ab9f b_foot        b_frame       b_top   @23-75 2009-2009 r=bare around
+474-512    3/15   #b0ab9f b_foot        b_frame       b_top   @23-75 2010-2010 r=bare around
+424-474    2/11   #b0ab9f b_foot        b_frame       b_top   @68-98 2010-2010 r=bare around
+474-512    30/134 #4f7f86 b_foot        b_net,b_net,b_net,b_net,b_net,b_net,b_net,b_net,b_net,b_net,b_net,b_net,b_net,b_net,b_net,b_net,b_net,b_net,b_net,b_net,b_net,b_net,b_net,b_net,b_net,b_net,b_net,b_net,b_frame b_top @23-75 2011-2011 r=bare around
+424-474    26/116 #4f7f86 b_foot        b_net,b_net,b_net,b_net,b_net,b_net,b_net,b_net,b_net,b_net,b_net,b_net,b_net,b_net,b_net,b_net,b_net,b_net,b_net,b_net,b_net,b_net,b_net,b_net,b_frame b_top @68-98 2011-2011 r=bare around
+474-512    32/147 #a9bfc9 o_lobby       u_glass       t_parapet @23-75 2012- around
+424-474    28/129 #a9bfc9 o_lobby       u_glass       t_parapet @68-98 2012- around
+wall 444-476 w_hedge #cfcabb @10.5 h=.9 2013-
+wall 482-548 w_hedge #cfcabb @10.5 h=.9 2013-
+# (along the lane there, Nguyễn Khắc Nhu)
+wall 538-577 w_old #d3b26a @43 turn=-53
+# the pale blue school
+562-570    2/13.6 #bcd4e2 i_win         i_win         t_parapet @9.4-42 around
+570-598    2/13.6 #c6dbe6 i_gal         i_gal         t_parapet @33-42 around
+598-606    2/13.6 #bcd4e2 i_win         i_win         t_parapet @9.4-42 around
+606-640    3/16.4 #c6dbe6 i_gal         i_gal         t_parapet @34-44 around
+640-648    3/16.4 #bcd4e2 i_win         i_win         t_parapet @14-44 around
+wall 570-583 w_iron #ddd0ac @9
+gate 583-587 w_gate #ddd0ac @9
+wall 587-652 w_iron #ddd0ac @9
+652-656    0/3.4  #ddbf6c g_house       -             t_flat  @9-13
+wall 656-670 w_iron #ddd0ac @9
