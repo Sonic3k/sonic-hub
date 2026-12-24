@@ -125,19 +125,11 @@ def light_at(h, b, V, pts, mats, n, tol=.35):
     for k in out: m = np.isnan(out[k][:, 0]); out[k][m] = np.median(out[k][~m], 0) if (~m).any() else 1.
     return out
 def west(h, b, V):
-    """beyond the yard (westside.py): the white and blue block in one whole picture; on the roof of the block of panels its huts and its tank; behind it the towers of Liễu Giai and Kim Mã where the film has them"""
+    """beyond the yard: on the roof of the block of panels its huts and its tank; behind it the towers of Liễu Giai and Kim Mã where the film has them"""
     S = json.load(open('/home/claude/vb/make/pic/quarter.json')); QW, QH = S['size']; uvq = lambda n, u, v: ((S['at'][n][0] + u * S['at'][n][2]) / QW, 1 - (S['at'][n][1] + v * S['at'][n][3]) / QH); eye = np.array([.55, 1.53, -1.6]); new = []
-    drop(h, b, 'quarter', lambda P, N: (P[:, 2] > -20.75) & (P[:, 2] < -19.9) & (P[:, 0] > -37) & (P[:, 0] < -16) & (N[:, 2] > .9))
     for a, d, y in ((286, 150, 13.9), (300.5, 170, 16.9), (308, 185, 21.9)):
         x, z = d * np.sin(np.radians(a)), -d * np.cos(np.radians(a)); near = lambda P, r=19: np.hypot(P[:, 0] - x, P[:, 2] - z) < r; drop(h, b, 'winfar', lambda P, N: near(P)); drop(h, b, 'stucco', lambda P, N: near(P) & (P[:, 1] > y))
     drop(h, b, 'stucco', lambda P, N: (P[:, 0] > -32.2) & (P[:, 0] < -25.4) & (P[:, 2] > -10) & (P[:, 2] < 1.2) & (P[:, 1] > 2.56) & (P[:, 1] < 3.7))
-    # the plain plaster round the two blocks' pictures, brought down to what the pictures have beside it
-    tone(h, b, 'stucco', lambda P, N: (P[:, 0] > -39) & (P[:, 0] < -15.9) & (P[:, 2] < -20) & (P[:, 2] > -36.6) & (P[:, 1] < 5.3), (.55, .60, .66)); tone(h, b, 'stucco', lambda P, N: (P[:, 0] > -81) & (P[:, 0] < -23.7) & (P[:, 2] < 17.2) & (P[:, 2] > -10.9) & (P[:, 1] < 2.7) & (N[:, 0] > .5), (.72, .70, .70))
-    # the block's picture, on a net so that the evening's shadow falls on it as on the wall behind
-    H = S['poly']['H_south']; U = np.array(H['uv']) * [1, -1] + [0, 1]; W = np.linalg.lstsq(np.c_[U, np.ones(len(U))], np.array(H['X']), rcond=None)[0]; N = np.array(H['n']); X = lambda u, v, o=.05: np.array([u, v, 1]) @ W + N * o; G = []
-    for (u0, u1, m), (v0, v1, k) in (((.0, .93, 12), (.02, .97, 9)),):
-        us, vs = np.linspace(u0, u1, m + 1), np.linspace(v0, v1, k + 1); G += [[(us[i], vs[j + 1]), (us[i + 1], vs[j + 1]), (us[i + 1], vs[j]), (us[i], vs[j])] for i in range(m) for j in range(k)]
-    P = np.array([[X(*c) for c in g] for g in G]); L = light_at(h, b, V, P.reshape(-1, 3), ('stucco',), N); new += [(P[i], [uvq('H_south', *c) for c in g], {k: L[k][i * 4:i * 4 + 4] for k in V}) for i, g in enumerate(G)]
     L = light_at(h, b, V, np.array([[-24.95, 1.9, -1.4]]), ('stucco', 'quarter'), (.97, 0, -.25), 1.); L = {k: L[k][0] for k in V}; T = S['towers']; off = lambda n, az: -.58 if n == 'W_C' else -1.57 + .0785 * (min(az, 289) - 272)
     def board(n, D, poly, lift=0., k=1.):
         """a piece of a picture, set square to the sight line, D metres off or on the upright plane D = (x, z, x, z); lift: rows of the picture it is moved down by"""
@@ -213,15 +205,60 @@ def canvas(h, b, V, light=dict(sang=(.85, .88, .95), chieu=(.75, .74, .78), toi=
         for m, A in (('k', K), ('l', L)): b.extend(b'\0' * (-len(b) % 4)); q[m] = len(b); b.extend(steps(A)); z = z.replace(m, '') + m
         q['z'] = z
     print('canvas', n_)
-def estate(src, dst):
+def kerbs(h, b, G=-13.4):
+    """the dust along Vạn Bảo's kerbs is the road itself, a little paler, not a strip of another stone; the canvas let down before the tea stall and the towels in the yard are woven"""
+    on = lambda P, N: (abs(P[:, 1] - G - .004) < .006) & (N[:, 1] > .9) & (P[:, 0] > 19) & (P[:, 0] < 30.5) & (abs(P[:, 2]) < 64)
+    split(h, b, 'concrete', dict(next(m for m in h['mats'] if m['id'] == 'asphalt'), nmap=None, id='dust'), on); tone(h, b, 'dust', on, (2.15, 2.2, 2.4)); paint(h, dict(rag=dict(map='cloth', nmap='weave_n', tile=[.3, .3], nk=.4)))
+def mouth34(h, b, G=-13.4, end=38.35):
+    """the pavement of six-sided stones before number 34, and its kerb, had been laid in one piece across the mouth of alley 34 as well: they stop at the corner, where the alley's own ground comes out to the road"""
+    n_ = 0
+    for q in [q for q in h['meshes'] if h['mats'][q['mat']]['id'] in ('hexpave', 'concrete')]:
+        T = np.uint32 if q['nv'] > 65535 else np.uint16; I = arr(b, q, 'i', T, 1, q['ni']).reshape(-1, 3).astype(int); P = points(b, q); t = P[I]; w = np.flatnonzero((t[:, :, 2].max(1) > 42.9) & (t[:, :, 2].max(1) < 43.1) & (t[:, :, 2].min(1) < 23.1) & (t[:, :, 2].min(1) > 22.9) & (t[:, :, 1].max(1) < G + .2) & (t[:, :, 0].min(1) > 17) & (t[:, :, 0].max(1) < 23.5))
+        if not len(w): continue
+        A = {k: arr(b, q, k, np.uint16, c).astype(float) for k, c in (('p', 3), ('u', 2), ('l', 2))}; left = [set(I[i]) for i in w]; quads_ = []
+        while left:
+            g = left.pop()
+            while any(g & o for o in left): o = next(o for o in left if g & o); left.remove(o); g |= o
+            quads_.append(sorted(g))
+        for g in quads_:
+            g = np.array(g); f, c = g[P[g, 2] > 40], g[P[g, 2] < 26]; key = lambda v: (np.round(P[v, 1], 1), P[v, 0]); f, c = (sorted(e, key=lambda v: (round(float(P[v, 1]) * 20), float(P[v, 0]))) for e in (f, c)); u = (43. - end) / 20.; n_ += 1
+            for i, j in zip(f, c):
+                for k in A: A[k][i] += (A[k][j] - A[k][i]) * u
+        for k, a in A.items(): b.extend(b'\0' * (-len(b) % 4)); q[k] = len(b); q['z'] = (q.get('z') or '').replace(k, '') + k; b.extend(steps(np.round(a).astype(np.uint16)))
+    print('pieces of pavement cut back at the alley', n_)
+def moved(h, b):
+    """the white cage with its plants and the red cloth outside the third floor's hall hang on the wing's wall: they are drawn with it now (yardwing.py, in `far`), where the film has them; what was baked with the hall goes"""
+    for m in ('pl', 'leaves', 'mt', 'greywash', 'cl'): drop(h, b, m, lambda P, N: (P[:, 0] > -4.54) & (P[:, 0] < -3.9) & (P[:, 1] > -9.03) & (P[:, 1] < -7.09) & (P[:, 2] > -13.33) & (P[:, 2] < -11.13))
+def evening(h, b, G=-13.4, where=lambda m: True):
+    """who is at home in alley 34, lane 260 and block 222C, and in the houses west of the yard, when it gets dark: there is no picture of it by night, so the dice say it, window by window, as they do for the city's houses (engine/city/work.js); one looks into one of six rooms (rooms.py: litrooms)"""
+    i0 = next(i for i, m in enumerate(h['mats']) if m['id'] == 'gl'); h['mats'].append(dict(h['mats'][i0], id='glroom', emi=[.8, .8, .8], emap='litrooms', clamp=True, lamp='panes')); new = len(h['mats']) - 1
+    for q in [q for q in h['meshes'] if q['mat'] == i0]:
+        T = np.uint32 if q['nv'] > 65535 else np.uint16; I = arr(b, q, 'i', T, 1, q['ni']).reshape(-1, 3); P = points(b, q); t = P[I]; n = np.cross(t[:, 1] - t[:, 0], t[:, 2] - t[:, 0]); A = np.linalg.norm(n, axis=1) / 2; n = n / np.maximum(1e-9, 2 * A)[:, None]
+        big = np.flatnonzero((A > .1) & (abs(n[:, 1]) < .2)); lo, hi = t[big].min(1) - .09, t[big].max(1) + .09; own = np.arange(len(big))      # (panes that all but touch and look the same way are one window)
+        def root(i):
+            while own[i] != i: i = own[i]
+            return i
+        for i in range(len(big)):
+            for j in np.flatnonzero((lo[:i] < hi[i]).all(1) & (hi[:i] > lo[i]).all(1) & (n[big[:i]] @ n[big[i]] > .95)): own[root(i)] = root(j)
+        r = np.array([root(i) for i in range(len(big))]); lit = np.zeros(len(I), bool); U = np.zeros((len(P), 2)); k_ = 0
+        for k in np.unique(r):
+            g = big[r == k]; V = np.unique(I[g]); c = P[V]; a, z = c.min(0), c.max(0); m = (a + z) / 2; d = np.random.default_rng([int(abs(v) * 10) for v in m]).random(2); up = m[1] - G
+            if d[0] > (.36 if up > 2.4 else .2) or z[1] - a[1] < .4 or not where(m): continue
+            e = np.array([-n[g[0]][2], n[g[0]][0]]); e = e / np.linalg.norm(e); w = c[:, [0, 2]] @ e; w = (w - w.min()) / max(1e-6, np.ptp(w)); v = (c[:, 1] - a[1]) / (z[1] - a[1]); room = int(d[1] * 6); U[V] = np.c_[(room % 3 + .02 + .96 * w) / 3, (1 - room // 3 + .02 + .96 * v) / 2]; lit[g] = True; k_ += 1
+        print('  windows lit', k_, 'of', len(np.unique(r)))
+        if k_: x = dict(q, mat=new, uvb=[0, 0, 1, 1]); reindex(b, x, I[lit], T); b.extend(b'\0' * (-len(b) % 4)); x['u'] = len(b); x['z'] = (x.get('z') or '').replace('u', '') + 'u'; b.extend(steps(np.round(U * 65535).astype(np.uint16))); h['meshes'].append(x); reindex(b, q, I[~lit], T)
+def estate(src, dst, only=None):
     """every set of the estate, each with its hours, from the folders where it was made to where the site takes it from"""
     import os, glob, cv2
     f = {os.path.basename(q): q for d in src for q in glob.glob(d + '/*')}
     for n in sorted({k[:-5] for k in f if k.endswith('.glow') and '-' not in k}):
+        if only and n not in only: continue
         h, b = load(f[n + '.glow']); hs = [k for k in ('sang', 'chieu', 'toi') if f'{n}-{k}.glow' in f]; H = {k: load(f[f'{n}-{k}.glow']) for k in hs}; V = {k: (dec(H[k][1], h['nv']), H[k][0]['scale'] / (2 ** 16 - 1), cv2.imread(f[f'{n}-{k}.webp'])[:, :, ::-1]) for k in hs}
-        if n == 'far': V = west(h, b, V); gaps(h, b, V); tone(h, b, 'glasswall', lambda P, N: np.ones(len(P), bool), (.40, .54, .64)); import pickle; apart(h, b, pickle.load(open('/home/claude/vb/out/estate.pkl', 'rb'))['ring'], 'ring')      # (the Lotte tower's glass, steel blue against the evening: 3110: 78 s)
-        undersides(h, b, V); canvas(h, b, V)
+        if n == 'far': V = west(h, b, V); gaps(h, b, V); tone(h, b, 'glasswall', lambda P, N: np.ones(len(P), bool), (.40, .54, .64)); kerbs(h, b); mouth34(h, b); evening(h, b, where=lambda m: m[0] < -14); import pickle; E_ = pickle.load(open('/home/claude/vb/out/estate.pkl', 'rb')); apart(h, b, E_['ring'], 'ring'); apart(h, b, E_['beyond'], 'beyond')      # (the Lotte tower's glass, steel blue against the evening: 3110: 78 s)
         if n in ('fifth', 'lower'): paint(h, PAINT)
+        if n == 'lower': moved(h, b)
+        if n == 'ngo': evening(h, b)
+        undersides(h, b, V); canvas(h, b, V)
         if n == 'home': split(h, b, 'bamboo', dict(id='bamboow', map='bamboow'), lambda P, N: P[:, 0] < 0); paint(h, dict(PAINT, bamboow=dict(two=False, by=(1.02, .94, 1.06))))
         save(f'{dst}/{n}.glow', h, b)
         for k in hs: g = dict(H[k][0]); [b_.__setitem__(5, .1) for q_, b_ in (g.get('box') or {}).items() if q_[:7] == 'gallery']; save(f'{dst}/{n}-{k}.glow', g, enc(V[k][0])); import shutil; shutil.copy(f[f'{n}-{k}.webp'], dst)

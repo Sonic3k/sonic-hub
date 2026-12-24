@@ -12,6 +12,7 @@
                   own    true: the ground is its own, the city's is not drawn there; dark: nor do the city's traffic lights stand there; shut: [ring] round streets that were not there yet
      asIn(year, date)   the year whose state a day shows, where it changed in the middle of one ('2013-11-30' → 2014)
      cut        what is left of the city's houses that the plot's edge runs through (engine/city/work.js: trimmed)
+     sees       ({ x, y, z }) → whether it shows from where he is at all (not known: it does); not drawn where it does not
      dots       what one may touch there for a few words: [{ id, pos: [x, y, z], r, card(year) → { title, body } or null: no dot in that year }, …] (engine/world/foot.js: a site's dots)
 
    asPlot(plot, city, base) → what a world's `sites` takes; city: () → a promise of the city (engine/city/city.js). */
@@ -63,7 +64,7 @@ export function asPlot(B, city, base) {
         animate(dt, clock, cam) {
           if (!cam || failed) return; seen.copy(cam.position); const d = far(seen), S = year == null ? null : stateOf(year), near_ = d < reach || (d < reach + 120 && (on || coming));
           if (!near_ || !S) { if (on || coming) go(); } else if (key(coming || (on && on.S)) !== key(S)) start(S);
-          if (on) { near(); for (const s of on.sets) s.tick(dt); }
+          if (on && (on.o.visible = !B.sees || B.sees(seen))) { near(); for (const s of on.sets) s.tick(dt); }
         },
       };
     },

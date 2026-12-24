@@ -17,6 +17,11 @@ balconies), `house` and `things` (furniture and small things); a set's year is t
 The block, its galleries and its stair are `block32.py`; the yard and the neighbours `quarter.py`; the front of the block
 `eastside.py`, the street `streetside.py`, `shops.py`, `lane34.py`, `vanbao.py`; what goes by on it `xe.py`. Materials:
 `mats.py`; pictures: `tex.py`, `qtex.py`, `row10.py`, `wall51.py`, `boards.py` and others that write into `make/tex/`.
+The yard before the gate, the old wall in it, the shed by the last stair and lane 32 are `san.py`; both sides of phố Vạn Bảo `vb2.py`; the west,
+over the wall, `westside.py` and `yardwing.py`; alley 34, lane 260 and the lane before nhà 222C `ngo.py`. All of these are built from the
+pieces in `fronts.py` on drawing boards laid along the street: numbers are read off sheets on which street pictures are laid out squarely (metres along, metres up), and
+`Strip.at` moves what stands before or behind that line toward the eye that took the picture. Boards: `boards2.py`; the alley's concrete: `lanecon.py`; rooms behind glass: `rooms.py`.
+The home at the third staircase of 222C (`places/cau-thang-3`) is `stair3.py`, its pictures `stair3tex.py`.
 
 **The stair** was measured once more by itself, with the film's cameras and its sizes solved together, and wears what those
 frames see of it:
@@ -74,8 +79,19 @@ python3 ship.py; python3 solids_js.py; python3 ship_hn.py  # into the two places
 python3 pairs.py [B,K1,GAL4.6,…]                           # the pages from where the film's camera stood, beside its frames
 ```
 
+The way to the block behind, and the home there:
+
+```
+python3 waynet.py …/buildings/ngo-34/ground.js             # where he may walk there, what stops him, the plot the city gives up → out/plot34.json too: before a bake of far or ngo
+python3 giveway.py                                         # which triangles of far go away when the city stands (ring), when the alley stands (beyond) → out/estate.pkl, read by refit.py
+python3 bake_out.py ngo chieu,toi,sang 48 out/hn           # lit among the estate's own shapes, without the plain houses that stand for it
+python3 ship_one.py ngo out/hn                             # one set alone; then places/ha-noi/data/city/make/seam.py (after far) and seam_ngo.py: the street lamps' light in the evening; then halve.py: the street as a set of its own; last sight.py: what shows from where
+python3 bake_stair3.py toi,chieu,sang 48 out/stair3; python3 bake_stair3.py toi,chieu,sang 96 out/stair3 --second; python3 ship_stair3.py …/sonic-hub-world
+```
+
 One bake at a time: each wants a few gigabytes. `fit_in.py` and `whites.py` read the paints and the light's colour off film and model; `refit.py` holds what was set by them.
 
 **To look before baking**: `seey.py` (the flat in a year), `seefl.py` and
-`seest.py` (gallery, stair), `seeout.py` (outside), `phsee.py` and `qsee.py` (from the very spot of a photograph or a frame,
+`seest.py` (gallery, stair), `seeout.py` (outside), `seeyard.py` (the yard, from the places of its pictures), `seengo.py`, `seealley.py` and `seesides.py` (the alleys and Vạn Bảo, from the walker's height or laid out
+squarely like the street pictures), `seestair3.py`, `touch.py` (what hangs in the air), `phsee.py` and `qsee.py` (from the very spot of a photograph or a frame,
 to lay beside it).

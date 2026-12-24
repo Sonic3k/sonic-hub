@@ -1,0 +1,4 @@
+"""python3 ship_one.py <set> <folder> [to] : one set of the estate, or the alleys' (ngo), to where the site takes it from (to: some other folder first, for the street lamps' light: seam.py), with the pictures it wears; the others stay as they are"""
+import sys, os, shutil, refit
+n, src = sys.argv[1:3]; site = '/home/claude/hn/repo/sonic-hub-world/places/ha-noi/world'; to = sys.argv[3] if len(sys.argv) > 3 else site; os.makedirs(to, exist_ok=True); h = dict(refit.estate([src], to, only=(n,)))[n]
+need = {m[k] for m in h['mats'] for k in ('map', 'nmap', 'rmap', 'emap') if m.get(k)}; new = [t for t in sorted(need) if not os.path.exists(f'{site}/{t}.webp') or open(f'{site}/{t}.webp', 'rb').read() != open(f'tex/{t}.webp', 'rb').read()]; [shutil.copy(f'tex/{t}.webp', site) for t in new]; print(n, len(need), 'pictures, new or changed:', new)
