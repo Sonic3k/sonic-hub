@@ -1979,8 +1979,8 @@ if (process.env.PART === 'foot') {     // (PART=foot with ROUTES=none: the telep
   const { page, logs } = await open({ width: 390, height: 844 }, true, { query: '?at=2019-04-10T08:00' });
   const apr = await page.evaluate(look);
   await page.evaluate(() => document.getElementById('go').click());
-  ok('moment · 4/2019: the hotel is of now, 20606 Anza is under "Lúc khác" with "Sang 9/2019 ở đó"; the title says the month',
-    apr.when === '2019-04-09' && apr.here === 'extended-stay' && apr.active['extended-stay'] && !apr.active['anza-20606'] && row(apr, 'anza-20606').dim && JSON.stringify(row(apr, 'anza-20606').buttons) === '["Sang 9/2019 ở đó"]' && apr.div.includes('Lúc khác') && apr.title === 'South Bay · 4/2019',
+  ok('moment · 4/2019: the hotel is of now, 20606 Anza is under "Lúc khác" with "Sang 4/2019 ở đó" (he had the room from 28/4); the title says the month',
+    apr.when === '2019-04-09' && apr.here === 'extended-stay' && apr.active['extended-stay'] && !apr.active['anza-20606'] && row(apr, 'anza-20606').dim && JSON.stringify(row(apr, 'anza-20606').buttons) === '["Sang 4/2019 ở đó"]' && apr.div.includes('Lúc khác') && apr.title === 'South Bay · 4/2019',
     `${apr.when}, ${apr.title}: ${apr.rows.map(r => `${r.name}${r.dim ? ' (lúc khác)' : ''} [${r.buttons.join(', ')}]`).join(' · ')}`);
   ok('moment · 4/2019: the Camry is his by the guessed time, said "(đoán)"; Lúc khác has the hotel\'s two times, the one of now marked, the other "Tới lúc đó"',
     apr.car && apr.ways.some(w => w.kind === 'car' && w.guess) && apr.waysSaid.join() === 'Camry đen · 3–9/2019 (đoán)' && apr.times.length === 2 && apr.times.filter(t => t.on).length === 1 && apr.times.find(t => t.on).badge === 'đang ở lúc này' && JSON.stringify(apr.times.find(t => !t.on).btn) === '["Tới lúc đó"]' && apr.times.find(t => t.on).small !== '' && apr.chips >= 2,

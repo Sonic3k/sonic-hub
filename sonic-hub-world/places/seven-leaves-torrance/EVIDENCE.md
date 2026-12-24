@@ -4,7 +4,7 @@ The seating room of a tea café in Torrance, as far as six of his photographs sh
 (Sonic Hub's library, open to read at the address in `engine/hub.js`, asked without the flag for people). They are looked at from a scratch folder and never copied into this repo.
 People in them are not described; papers, boards and screens are not transcribed.
 
-**Which café: A GUESS until he confirms it.** His cups and a small board on the shelves name it and the town; the street address is that of the one shop of the name in a list of the
+**Which café: confirmed by him on 24/12/2026.** His cups and a small board on the shelves name it and the town; the street address is that of the one shop of the name in a list of the
 town's restaurants (discovertorrance.com, read 22/12/2026). The name stands in the page's texts in plain letters. In the room no name, word or mark is drawn.
 
 ## The pictures
@@ -57,7 +57,7 @@ Nothing moves: there is no clip of this room.
 
 ## Guesses
 
-- The café's name and address, as above; the scale, as above; the plain wall's distance.
+- The scale, as above; the plain wall's distance.
 - The two bays of shelves by the brick in May 2021, and the lowest row in both years. Books are plain blocks of about the right colours.
 - The width of the first print (cut by the picture's edge, taken as the other two); the fourth lamp, seen in part.
 - The rails were put where two cameras agree best, some 0.7 m from the walls (±10 cm).

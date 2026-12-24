@@ -4,7 +4,7 @@ One seat at a conveyor sushi counter in Gardena on the evening of 16/4/2022, as 
 worked out from the pictures (Sonic Hub's library, open to read at the address in `engine/hub.js`, asked without the flag for people). They are looked at from a scratch folder and never
 copied into this repo. Guests and staff are in them: they are not built and not described. Papers, labels and the small photographs on the far wall are not transcribed and stay blank.
 
-**Which restaurant: A GUESS until he confirms it.** The name is on the staff's shirts in his pictures. The address is that of a restaurant of the name in a list
+**Which restaurant: confirmed by him on 24/12/2026.** The name is on the staff's shirts in his pictures. The address is that of a restaurant of the name in a list
 (frankiapp.com, read 22/12/2026), some 600 m from where he lived then; a paper sleeve on the counter prints Gardena and the same post code as the list. The name stands in the page's
 texts in plain letters. At the seat no name, word or mark is drawn.
 
@@ -57,6 +57,6 @@ One evening, by the lamps, as the pictures have it (`light` in `place.js`). Wher
 
 ## Guesses
 
-- The restaurant's name and address, the scale, the counter's height, the way out: as above.
+- The scale, the counter's height, the way out: as above.
 - The lowest plates of the stacks, hidden; how many the third stack has.
 - What is under the board on the far side, beyond the two stacks that show.
