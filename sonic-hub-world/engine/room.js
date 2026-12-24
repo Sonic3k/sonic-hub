@@ -53,11 +53,15 @@ export function turned(b, mat, profile, at, n = [0, 1, 0], o = {}) {
   const g = new THREE.LatheGeometry(profile.map(([r, s]) => new THREE.Vector2(Math.max(r, 1e-4), s)), o.seg ?? 22), l = Math.hypot(...n);
   g.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), new THREE.Vector3(n[0] / l, n[1] / l, n[2] / l))); g.translate(...at); b.geo(mat, g, o);
 }
-/** an upright prism with flat sides: its outline [[x, z]…] seen from above, clockwise there (north up: x east, z south); lean [dx, dz]: how far its top stands off its foot; top: the outline's share at the top */
-export function prism(b, mat, poly, y0, y1, { lean = [0, 0], top = 1, tilt = 0, ...o } = {}) {
+/** an upright prism with flat sides: its outline [[x, z]…] seen from above, clockwise there (north up: x east, z south); lean [dx, dz]: how far its top stands off its foot; top: the outline's share at the top.
+ *  lying: the same laid down along z — its outline then [[x, y]…], clockwise seen from the south, from z = y0 to z = y1 */
+export function prism(b, mat, poly, y0, y1, { lean = [0, 0], top = 1, tilt = 0, lying = false, ...o } = {}) {
+  if (lying) poly = poly.map(([x, y]) => [x, -y]);
   const pos = [], idx = [], n = poly.length, T = poly.map(([x, z]) => [x * top + lean[0], y1 + z * tilt, z * top + lean[1]]), F = poly.map(([x, z]) => [x, y0, z]), quad = (...q) => { const i = pos.length / 3; for (const v of q) pos.push(...v); idx.push(i, i + 1, i + 2, i, i + 2, i + 3); };
   for (let i = 0; i < n; i++) { const j = (i + 1) % n; quad(F[i], T[i], T[j], F[j]); }
-  const c = pos.length / 3; for (const v of T) pos.push(...v); for (let i = 1; i < n - 1; i++) idx.push(c, c + i + 1, c + i); sheet(b, mat, pos, idx, o);
+  const c = pos.length / 3; for (const v of T) pos.push(...v); for (let i = 1; i < n - 1; i++) idx.push(c, c + i + 1, c + i);
+  if (lying) { const e = pos.length / 3; for (const v of F) pos.push(...v); for (let i = 1; i < n - 1; i++) idx.push(e, e + i, e + i + 1); for (let i = 0; i < pos.length; i += 3) [pos[i + 1], pos[i + 2]] = [-pos[i + 2], pos[i + 1]]; }
+  sheet(b, mat, pos, idx, o);
 }
 /** a wire or a hose through its points */
 export function hose(b, mat, pts, r, o = {}) { b.geo(mat, new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts.map(p => new THREE.Vector3(...p)), false, 'catmullrom', 0.4), (pts.length - 1) * (o.n ?? 8), r, o.seg ?? 6), o); }
@@ -264,7 +268,8 @@ export const KINDS = {
   piano(b, t, x) {
     if (t.lying) b.push(0, -PIANO_SIZE.y0, 0);
     const p = PIANO_SIZE, L = p.l, W = p.w, pk = M.plain('#161618', 0.45), y0 = p.y0, y1 = y0 + 0.154, xf = -W / 2, xb = W / 2, st = tube();   // xf: the player's side
-    b.box(pk, xf, y0, -L / 2, xb, y0 + 0.055, L / 2, {}); b.box(pk, xf + 0.185, y0 + 0.055, -L / 2, xb, y1, L / 2, {}); b.box(pk, xf + 0.012, y0 + 0.055, -L / 2, xf + 0.19, y1 - 0.02, -L / 2 + 0.05, {}); b.box(pk, xf + 0.012, y0 + 0.055, L / 2 - 0.05, xf + 0.19, y1 - 0.02, L / 2, {});
+    b.box(pk, xf + 0.016, y0, -L / 2 + 0.05, xb - 0.012, y0 + 0.052, L / 2 - 0.05, {}); b.box(pk, xf, y0 + 0.048, -L / 2, xb, y0 + 0.058, L / 2, {}); b.box(pk, xf + 0.185, y0 + 0.055, -L / 2 + 0.049, xb, y1, L / 2 - 0.049, {});
+    for (const [za, zb] of [[-L / 2, -L / 2 + 0.05], [L / 2 - 0.05, L / 2]]) prism(b, pk, [[xf + 0.002, y1 - 0.034], [xf + 0.012, y1 - 0.027], [xf + 0.185, y1 - 0.004], [xb - 0.01, y1], [xb, y1 - 0.008], [xb, y0 + 0.050], [xf + 0.002, y0 + 0.050]], za, zb, { lying: true });
     b.box(pk, xf, y0 + 0.055, -L / 2, xf + 0.022, y0 + 0.095, L / 2, {}); b.box(M.plain('#1a1214', 0.9), xf + 0.183, p.key - 0.002, -L / 2 + 0.05, xf + 0.188, p.key + 0.006, L / 2 - 0.05, nc);
     // the keys: 52 white, 36 black, each a thing of its own (they go down when they are played): keyboard(), below
     x.keyRows.push({ t, m: b.m.clone() }); b.box(M.plain('#8f8d86', 0.6), xf + 0.03, p.key - 0.03, -0.611, xf + 0.184, p.key - 0.012, 0.611, nc);
@@ -272,15 +277,21 @@ export const KINDS = {
     // the music rest: a frame with two openings, leaning back (folded away while the piano lies on the table: IMG_6958)
     if (!t.lying) { b.push(xf + 0.245, y1 - 0.004, 0, 0); for (const [za, zb, ya, yb] of [[-0.25, 0.25, 0, 0.03], [-0.25, 0.25, 0.135, 0.17], [-0.25, -0.185, 0, 0.17], [-0.062, 0.062, 0, 0.17], [0.185, 0.25, 0, 0.17]]) b.rbox(pk, 0.02 + (ya + yb) / 2 * 0.3, (ya + yb) / 2, (za + zb) / 2, 0.008, yb - ya, zb - za, 0, { rz: -16 }); b.box(pk, -0.03, 0, -0.26, 0.012, 0.012, 0.26, nc); b.pop(); }
     if (t.lying) { b.pop(); return; }
-    // the stand: a foot and a leaning post at each side, two rails and their knobs between
-    for (const s of [-1, 1]) { const z = s * 0.36; b.box(st, xf - 0.10, 0, z - 0.022, xb + 0.09, 0.03, z + 0.022, {}); b.bar(st, xb + 0.02, 0.03, z, xf + 0.05, y0 - 0.03, z, 0.042, {}); b.box(st, xf - 0.02, y0 - 0.035, z - 0.02, xb - 0.02, y0, z + 0.02, {}); b.cyl(st, xf + 0.06, y0 - 0.12, z - s * 0.03, 0.02, 0.028, { rx: s * 90, seg: 10, cast: false }); b.cyl(st, xf + 0.16, 0.3, z - s * 0.03, 0.02, 0.028, { rx: s * 90, seg: 10, cast: false }); }
-    b.bar(st, xf + 0.10, y0 - 0.13, -0.36, xf + 0.10, y0 - 0.13, 0.36, 0.026, {}); b.bar(st, xf + 0.17, 0.33, -0.36, xf + 0.17, 0.33, 0.36, 0.026, {});
+    // the stand: at each side a foot along the floor, a post that leans towards the player, a bracket under the case; two rails from post to post, a strut between them, knobs (IMG_6960, 0438)
+    const top = y0 - 0.03, at = y => 0.10 - 0.24 * (y - 0.03) / (top - 0.03), kb = M.plain('#0e0e10', 0.55);
+    for (const s of [-1, 1]) {
+      const z = s * 0.335; b.box(st, xf - 0.225, 0.004, z - 0.022, xb + 0.05, 0.036, z + 0.022, {}); for (const e of [xf - 0.229, xb + 0.042]) b.box(kb, e, 0, z - 0.024, e + 0.012, 0.039, z + 0.024, nc);
+      b.bar(st, at(0.03), 0.03, z, at(0.47), 0.47, z, 0.046, { t2: 0.036 }); b.bar(st, at(0.45), 0.45, z, at(top), top, z, 0.036, { t2: 0.028 }); b.box(st, at(top) - 0.075, y0 - 0.036, z - 0.021, xb - 0.03, y0 - 0.001, z + 0.021, {});
+      b.cyl(kb, at(0.49), 0.49, z + s * 0.018, 0.021, 0.026, { rx: s * 90, seg: 12, cast: false }); b.cyl(kb, at(0.42) - 0.022, 0.42, z - s * 0.012, 0.021, 0.026, { rz: 90, seg: 12, cast: false });
+    }
+    for (const y of [0.53, 0.34]) { b.bar(st, at(y) - 0.022, y, -0.335, at(y) - 0.022, y, 0.335, 0.028, {}); b.bar(st, at(y) - 0.022, y, -0.13, at(y) - 0.022, y, 0.10, 0.033, {}); b.cyl(kb, at(y) - 0.036, y - 0.030, -0.11, 0.020, 0.024, { rz: 90, seg: 12, cast: false }); }
+    b.bar(st, at(0.34) - 0.022, 0.34, 0.08, at(0.53) - 0.022, 0.53, 0.08, 0.026, {});
     // the pedal and its lead on the floor
     b.box(st, xf - 0.02, 0, 0.02, xf + 0.06, 0.035, 0.09, nc); b.bar(st, xf + 0.06, 0.012, 0.055, xb + 0.06, 0.012, -0.08, 0.006, { round: true, cast: false }); b.bar(st, xb + 0.06, 0.012, -0.08, xb - 0.03, y0, -0.1, 0.006, { round: true, cast: false });
   },
   booklet(b) { b.rbox(M.plain('#eef2f4', 0.5), 0, 0.118, -0.012, 0.17, 0.236, 0.006, 0, { rx: -16 }); b.rbox(M.plain('#9fcfe2', 0.5), 0.056, 0.118, -0.0075, 0.05, 0.234, 0.004, 0, { rx: -16, cast: false }); },
   monitor(b, t, x) {
-    const f = M.plain('#141416', 0.45), y = 0.10, w = 0.555, h = 0.345; b.box(f, -w / 2, y, -0.022, w / 2, y + h, 0.012, {}); b.quad(x.screen(t), '+z', 0, y + h / 2 + 0.006, 0.0125, w - 0.036, h - 0.05, nc);
+    const f = M.plain('#141416', 0.45), y = 0.10 + (t.raise ?? 0), w = 0.565, h = 0.338; b.box(f, -w / 2, y, -0.022, w / 2, y + h, 0.012, {}); b.quad(x.screen(t), '+z', 0, y + h / 2 + 0.006, 0.0125, w - 0.036, h - 0.05, nc);
     b.box(f, -0.036, 0.012, -0.062, 0.036, y + 0.14, -0.034, {}); b.box(f, -0.06, y + 0.06, -0.036, 0.06, y + 0.20, -0.02, nc); prism(b, f, [[-0.095, -0.115], [0.095, -0.115], [0.142, -0.055], [0.142, 0.035], [0.105, 0.072], [-0.105, 0.072], [-0.142, 0.035], [-0.142, -0.055]], 0, 0.013); b.box(M.plain('#dcdcd8', 0.6), -w / 2 + 0.018, y + h - 0.017, 0.0122, -w / 2 + 0.058, y + h - 0.006, 0.0128, nc);
   },
   laptop(b, t, x) {

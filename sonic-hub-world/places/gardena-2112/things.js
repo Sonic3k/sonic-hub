@@ -5,7 +5,7 @@
    26/3/2022, before the move) · 'eye' (set beside things that were measured). A thing that came along from Anza keeps its measure. */
 import { there, changesOf } from '../../engine/dates.js';
 export { there };
-export const DESK = { x0: 2.58, x1: 3.34, z0: 2.48, z1: 3.54, h: 0.85 };
+export const DESK = { x0: 2.576, x1: 3.336, z0: 2.531, z1: 3.591, h: 0.833 };
 export const TABLE = { x0: 0, x1: 0.80, z0: 0.48, z1: 1.67, h: 0.29 };
 export const BED = { x0: 0.06, x1: 1.58, z0: 1.68, z1: 3.64, h: 0.25 };
 export const PIANO = { x0: 2.90, x1: 3.195, z0: 1.214, z1: 2.54 };
@@ -77,10 +77,11 @@ export const THINGS = [
 
   /* ── from 29/5/2022: his room as he lived in it ── */
   { id: 'bed', kind: 'mattress', from: '2022-05-29', at: [0.82, 2.66], size: [1.52, 0.25, 1.96], colour: '#e2e1df', dots: '#4a4b55', src: 'solve', seen: 'IMG_0438, 0442, 0443; the clip IMG_0439: a queen mattress on the floor, a white sheet with small dark lozenges', solid: true, hang: 0, fitted: true },
-  { id: 'desk', kind: 'trestleDesk', from: '2022-05-29', at: [2.96, 3.01], size: [0.76, 0.85, 1.06], src: 'own', seen: 'IMG_0438, 0442, 0439', solid: true },
+  { id: 'desk', kind: 'trestleDesk', from: '2022-05-29', at: [2.956, 3.061], size: [0.76, 0.833, 1.06], turn: -2.6, src: 'own', seen: 'IMG_0438, 0442, 0439', solid: true },
   { id: 'piano', kind: 'piano', from: '2022-05-29', at: [3.0475, 1.877], size: [0.295, 0.154, 1.326], src: 'solve', seen: 'IMG_0438, 0442, 0443: its high end under the desk’s edge', solid: true },
-  { id: 'lamp', kind: 'floorLamp', from: '2022-05-29', at: [3.262, 2.452], size: [0.29, 1.80, 0.29], src: 'ray', seen: 'IMG_0438, 0442, 0443' },
-  { id: 'chair-office', kind: 'officeChair', from: '2022-05-29', at: [2.09, 3.08], turn: 292, size: [0.62, 1.06, 0.62], src: 'ray', seen: 'IMG_0438, 0442, 0443', solid: true },
+  { id: 'lamp', kind: 'floorLamp', from: '2022-05-29', at: [3.148, 2.400], size: [0.25, 1.85, 0.25], lean: [-0.028, 0.020], neck: [[-0.037, 1.182, 0.039], [-0.039, 1.216, 0.047], [-0.044, 1.258, 0.064], [-0.054, 1.304, 0.098], [-0.063, 1.341, 0.131], [-0.073, 1.358, 0.165]], cup: [-0.089, 1.355, 0.194], look: [-0.368, -0.818, 0.442], flex: [[3.24, 0.02, 2.36], [3.33, 0.006, 2.34], [3.395, 0.10, 2.42], [3.405, 0.29, 2.45]], src: 'solve', seen: 'IMG_0438, 0442, 0443: the lamp of Anza', guess: 'where its lead ends' },
+  { id: 'chair-office-29', kind: 'officeChair', from: '2022-05-29', to: '2022-05-30', at: [1.99, 2.97], turn: 264, size: [0.62, 1.06, 0.62], src: 'ray', seen: 'IMG_0438 (29/5/2022)', solid: true },
+  { id: 'chair-office', kind: 'officeChair', from: '2022-05-30', at: [2.28, 3.05], turn: 246, size: [0.62, 1.06, 0.62], src: 'ray', seen: 'IMG_0442, 0443 (30/5/2022): a hand nearer the desk', solid: true },
   { id: 'chair-piano', kind: 'slatChair', from: '2022-05-29T18:08', at: [2.66, 1.86], turn: 262, src: 'ray', seen: 'IMG_0439 (18:13), 0442, 0443; not there at 18:05 (IMG_0438)', solid: true },
   { id: 'cushion', kind: 'foldedWhite', from: '2022-05-29T18:08', at: [2.66, 1.86], y: 0.452, turn: 258, size: [0.34, 0.06, 0.32], src: 'ray', seen: 'IMG_0439, 0442: something white folded on the seat' },
   { id: 'low-table', kind: 'lacquerTable', from: '2022-05-29', at: [0.40, 1.075], size: [0.80, 0.29, 1.19], look: 'clean', src: 'own', seen: 'IMG_0442, 0443, 0439', solid: true },
@@ -90,18 +91,18 @@ export const THINGS = [
   { id: 'mug-grey', kind: 'mug', from: '2022-05-29', to: '2022-05-30', at: [2.02, 0.38], y: 0.45, turn: 30, src: 'eye', seen: 'IMG_0439' },
   { id: 'cables-floor', kind: 'cableHeap', from: '2022-05-29', at: [3.18, 1.95], size: [0.34, 0.03, 0.42], colour: '#17171a', src: 'ray', seen: 'IMG_0438, 0442' },
   { id: 'cables-desk', kind: 'cables', from: '2022-05-29', at: [3.22, 2.95], y: K, src: 'eye', seen: 'IMG_0438' },
-  { id: 'monitor', kind: 'monitor', from: '2022-05-29', to: '2022-12-18', at: [3.10, 3.40], y: K, turn: 146, screen: 'blank', src: 'ray', seen: 'IMG_0438, 0442' },
-  { id: 'monitor-final', kind: 'monitor', from: '2022-12-18', at: [3.10, 3.40], y: K, turn: 146, screen: 'match', src: 'ray', seen: 'IMG_1325–1327 (18/12/2022, 9:48): a football match on it; drawn' },
-  { id: 'laptop', kind: 'laptop', from: '2022-05-29', at: [3.02, 3.02], y: K, turn: 112, colour: '#77736f', screen: 'mail', src: 'ray', seen: 'IMG_0438, 0442', to: '2022-12-18' },
+  { id: 'monitor', kind: 'monitor', from: '2022-05-29', to: '2022-12-18', at: [3.161, 3.433], y: K, turn: 118, screen: 'blank', raise: 0.077, src: 'ray', seen: 'IMG_0438, 0442' },
+  { id: 'monitor-final', kind: 'monitor', from: '2022-12-18', at: [3.161, 3.433], y: K, turn: 118, screen: 'match', raise: 0.077, src: 'ray', seen: 'IMG_1325–1327 (18/12/2022, 9:48): a football match on it; drawn' },
+  { id: 'laptop', kind: 'laptop', from: '2022-05-29', at: [2.936, 2.990], y: K, turn: 82.5, colour: '#77736f', screen: 'mail', src: 'ray', seen: 'IMG_0438, 0442', to: '2022-12-18' },
   { id: 'laptop-18', kind: 'laptop', from: '2022-12-18', at: [3.17, 2.80], y: K, turn: 100, colour: '#77736f', screen: 'off', src: 'eye', seen: 'IMG_1325–1327 (18/12): its dark edge at the left of the picture, nothing before the monitor', guess: 'where exactly it stands' },
-  { id: 'laptop-black-shut', kind: 'slab', from: '2022-05-29', to: '2022-05-30', at: [2.76, 3.42], y: K, turn: 150, size: [0.36, 0.022, 0.245], colour: '#17171a', src: 'ray', seen: 'IMG_0438, 0439: shut, a white mouse on it' },
-  { id: 'mouse-white', kind: 'whiteMouse', from: '2022-05-29', to: '2022-05-30', at: [2.75, 3.38], y: K + 0.022, turn: 140, src: 'ray', seen: 'IMG_0438, 0439' },
+  { id: 'laptop-black-shut', kind: 'slab', from: '2022-05-29', to: '2022-05-30', at: [2.807, 3.515], y: K, turn: 175.5, size: [0.36, 0.022, 0.245], colour: '#17171a', src: 'ray', seen: 'IMG_0438, 0439: shut, a white mouse on it' },
+  { id: 'mouse-white', kind: 'whiteMouse', from: '2022-05-29', to: '2022-05-30', at: [2.698, 3.400], y: K + 0.022, turn: 140, src: 'ray', seen: 'IMG_0438, 0439' },
   { id: 'laptop-black', kind: 'laptop', from: '2022-05-30', at: [2.76, 3.42], y: K, turn: 164, colour: '#17171a', screen: 'page', src: 'ray', seen: 'IMG_0442, 0443' },
-  { id: 'mousemat', kind: 'mouseMat', from: '2022-05-29', at: [2.79, 3.16], y: K, turn: 118, src: 'ray', seen: 'IMG_0438, 0442' },
-  { id: 'speaker-n', kind: 'speaker', from: '2022-05-29', at: [3.26, 2.76], y: K, led: true, src: 'ray', seen: 'IMG_0438, 0439, 1327' },
-  { id: 'speaker-s', kind: 'speaker', from: '2022-05-29', at: [3.27, 3.24], y: K, src: 'eye', seen: 'IMG_0438, 0439' },
-  { id: 'pens', kind: 'penCup', from: '2022-05-29', to: '2022-12-18', at: [3.14, 2.80], y: K, src: 'ray', seen: 'IMG_0438, 0439: a wire cup with scissors' },
-  { id: 'phone', kind: 'phoneUp', from: '2022-05-29', at: [2.96, 3.30], y: K, turn: 130, src: 'ray', seen: 'IMG_0438, 0439: a phone standing in its holder', to: '2022-12-18' },
+  { id: 'mousemat', kind: 'mouseMat', from: '2022-05-29', at: [2.840, 3.230], y: K, turn: 90, size: [0.187, 0.003, 0.225], src: 'ray', seen: 'IMG_0438, 0442' },
+  { id: 'speaker-n', kind: 'speaker', from: '2022-05-29', at: [3.300, 2.720], y: K, led: true, turn: 72, src: 'ray', seen: 'IMG_0438, 0439, 1327' },
+  { id: 'speaker-s', kind: 'speaker', from: '2022-05-29', at: [3.27, 3.24], y: K, turn: 84, src: 'eye', seen: 'IMG_0438, 0439' },
+  { id: 'pens', kind: 'penCup', from: '2022-05-29', to: '2022-12-18', at: [3.249, 2.875], y: K, src: 'ray', seen: 'IMG_0438, 0439: a wire cup with scissors' },
+  { id: 'phone', kind: 'phoneUp', from: '2022-05-29', at: [3.070, 3.389], y: K, turn: 130, src: 'ray', seen: 'IMG_0438, 0439: a phone standing in its holder', to: '2022-12-18' },
   { id: 'mug', kind: 'mug', from: '2022-05-30', at: [3.05, 2.66], y: K, turn: 20, src: 'eye', seen: 'IMG_0442' },
   { id: 'basket', kind: 'basket', from: '2022-05-29', to: '2022-05-29T18:08', at: [3.17, 1.06], size: [0.44, 0.40, 0.34], turn: 80, src: 'ray', seen: 'IMG_0438: a white laundry basket at the piano’s end', solid: true },
   { id: 'basket-niche', kind: 'basket', from: '2022-05-29T18:08', at: [1.28, -1.68], size: [0.44, 0.40, 0.34], src: 'eye', seen: 'IMG_0439: the basket at the niche’s end', solid: true },
