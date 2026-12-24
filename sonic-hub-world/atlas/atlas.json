@@ -81,7 +81,8 @@
       "id": "anza-20606", "region": "south-bay", "name": "20606 Anza Ave", "short": "20606 Anza Ave", "address": "Torrance",
       "kind": "nhà", "level": 3, "site": "anza-2019",
       "times": [
-        { "from": "2019-04-28", "to": "2021-04-24", "say": "28/4/2019–24/4/2021", "what": "nhà, căn 19", "seen": "ảnh của anh 28/4/2019, 19:17: phòng còn trống, mới có tấm đệm cuộn; 2/5/2019: đã kê giường" },
+        { "from": "2019-04-28", "to": "2019-05-11", "say": "28/4–11/5/2019", "what": "nhà, căn 19", "seen": "ảnh của anh 28/4/2019, 19:17: phòng còn trống, mới có tấm đệm cuộn; 2/5/2019: đã kê giường" },
+        { "from": "2019-05-12", "to": "2021-04-24", "say": "12/5/2019–24/4/2021", "what": "nhà, căn 19", "seen": "ảnh của anh 12/5/2019, 22:20: đã có bàn máy tính" },
         { "from": "2021-04-25", "to": "2021-05-22", "say": "25/4–22/5/2021", "what": "nhà, căn 19" },
         { "from": "2021-05-23", "to": "2021-07-11", "say": "23/5–11/7/2021", "what": "nhà, căn 19" },
         { "from": "2021-07-12", "to": "2021-12-14", "say": "12/7–14/12/2021", "what": "nhà, căn 19" },

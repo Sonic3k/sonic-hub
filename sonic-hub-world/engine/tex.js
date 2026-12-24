@@ -266,6 +266,8 @@ export const facadeTex = (base, seed, floors, cols, lit = false) => once(`fac${b
 /* ── materials ───────────────────────────────────────────────────────── */
 const mats = new Map();
 const mat = (key, fn) => { let m = mats.get(key); if (!m) mats.set(key, m = fn()); return m; };
+/** the materials of M made so far: one object each for every place of the page */
+export const commons = () => new Set(mats.values());
 const std = o => new THREE.MeshStandardMaterial(o);
 
 export const M = {

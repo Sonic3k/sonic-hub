@@ -3,6 +3,7 @@
 import * as THREE from 'three';
 import { M, canvasTex, planksTex, rng } from '../../engine/tex.js';
 import { popcornTex } from '../../engine/room.js';
+import { rolledRelief, cutRelief } from '../../engine/relief.js';
 import { makeWall, casing, windowFrame } from '../../engine/walls.js';
 import { switchPlate, verticalBlinds } from '../../engine/furn.js';
 import * as P from './plan.js';
@@ -14,28 +15,46 @@ let MAT = null;
 /** forget the materials of the last build (the world disposes a place when he walks out; the next visit draws them anew) */
 export const freshMats = () => { MAT = null; };
 const plaster = () => canvasTex(256, 256, (g, w, h) => { g.fillStyle = '#c6c5c5'; g.fillRect(0, 0, w, h); const R = rng(7); for (let i = 0; i < 120; i++) { g.fillStyle = R() < 0.5 ? 'rgba(255,255,255,0.03)' : 'rgba(110,108,112,0.012)'; g.beginPath(); g.ellipse(R() * w, R() * h, 6 + R() * 24, 3 + R() * 12, R() * 3, 0, 7); g.fill(); } });
-const plasterBump = () => canvasTex(512, 512, (g, w, h) => {
-  g.fillStyle = '#777'; g.fillRect(0, 0, w, h); const R = rng(31);
-  for (let i = 0; i < 15000; i++) { const x = R() * w, y = R() * h, a = 0.8 + R() * 2.0, v = 96 + Math.round(R() * 130); g.fillStyle = `rgba(${v},${v},${v},0.6)`; g.beginPath(); g.ellipse(x, y, a, a * (0.35 + R() * 0.5), R() * 3.1, 0, 7); g.fill(); }
-});
+const plasterSkin = () => { const t = rolledRelief({ size: 0.8 }); t.repeat.set(2.5, 2.5); return t; };   // (the walls' pictures repeat every 2 m, this one every 0.8: grains of 3 to 6 mm)
 /** the laminate of his room and the landing, measured on IMG_9884 seen from straight above: boards 0.183 m wide laid east–west
     (joints at z 7.603, 7.785, 7.97, 8.334: between 18 and 19 boards from the closet to the window; none across, they run that way), one end
     joint at x 1.97; 1.22 m long (the usual length — GUESSED: one end joint is all that shows). Grey-brown, the joints hardly darker than the board, the
-    grain a soft change of tone. One repeat: 2 boards by 8 (2.44 × 1.464 m), drawn point by point so that nothing in it is a line */
-const greyPlanks = () => canvasTex(768, 460, (g, w, h) => {
+    grain a soft change of tone. One repeat: 2 boards by 8 (2.44 × 1.464 m). First the tones, drawn point by point (greyTones); over them the brushed
+    grain and the nested arches it runs into on some boards, thin dark lines along the board (greyPlanks) */
+const PLANK = r => (r === 1 ? 0.75 : (r * 0.43 + 0.2) % 1.22);                  // where the first board of a row ends, in metres
+const greyTones = () => canvasTex(768, 460, (g, w, h) => {
   const im = g.createImageData(w, h), R = rng(2206), T = 6.28318, rows = 8, bw = 1.464 / rows, J = 0.546, B = [];
-  for (let r = 0; r < rows; r++) for (let k = 0; k < 2; k++) B.push({ tone: (R() - 0.5) * 0.09, p: [R() * T, R() * T, R() * T, R() * T], c: 0.3 + R() * 0.4, k: R() < 0.6 ? 0.055 : 0.015, d: R() < 0.5 ? 1 : -1, x: R() });
-  const start = r => (r === 1 ? 0.75 : (r * 0.43 + 0.2) % 1.22);
+  for (let r = 0; r < rows; r++) for (let k = 0; k < 2; k++) B.push({ tone: (R() - 0.5) * 0.055, p: [R() * T, R() * T, R() * T, R() * T], c: 0.3 + R() * 0.4, k: R() < 0.6 ? 0.055 : 0.015, d: R() < 0.5 ? 1 : -1, x: R() });
   for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) {
-    const z = (1 - (j + 0.5) / h) * 1.464, x = (i + 0.5) / w * 2.44, rz = z / bw - J, r = ((Math.floor(rz) % rows) + rows) % rows, v = rz - Math.floor(rz), xx = (x - start(r) + 2.44) % 2.44, n = xx < 1.22 ? 0 : 1, u = (xx % 1.22) / 1.22, b = B[r * 2 + n], [a, q, s, e] = b.p;
+    const z = (1 - (j + 0.5) / h) * 1.464, x = (i + 0.5) / w * 2.44, rz = z / bw - J, r = ((Math.floor(rz) % rows) + rows) % rows, v = rz - Math.floor(rz), xx = (x - PLANK(r) + 2.44) % 2.44, n = xx < 1.22 ? 0 : 1, u = (xx % 1.22) / 1.22, b = B[r * 2 + n], [a, q, s, e] = b.p;
     const bend = 0.05 * Math.sin(u * 4 + a) + 0.025 * Math.sin(u * 9 + q), y = v + bend;
     let k = 1 + b.tone + 0.024 * Math.sin(y * 24 + s + 1.4 * Math.sin(u * 5 + e)) + 0.024 * Math.sin(y * 61 + e + 1.1 * Math.sin(u * 7 + a)) + 0.016 * Math.sin(u * 6 + y * 5 + q);
     const cy = (v - b.c + 0.5 * bend) * 3.4, f = cy * cy * 1.5 + b.d * (u - b.x) * 5.5;                       // the flame of the wood: tone that opens along the board
     k += b.k * Math.sin(f * 7) * Math.exp(-((u - b.x) ** 2) * 9 - cy * cy * 0.8);
-    const jz = Math.min(v, 1 - v) * bw, jx = Math.min(u, 1 - u) * 1.22; k *= 1 - 0.17 * Math.max(0, 1 - jz / 0.0024) - 0.17 * Math.max(0, 1 - jx / 0.0032);
-    const o = (j * w + i) * 4; im.data[o] = 168 * k; im.data[o + 1] = 159 * k; im.data[o + 2] = 157 * k; im.data[o + 3] = 255;
+    const jz = Math.min(v, 1 - v) * bw, jx = Math.min(u, 1 - u) * 1.22; k *= 1 - 0.08 * Math.max(0, 1 - jz / 0.0024) - 0.10 * Math.max(0, 1 - jx / 0.0032);
+    const o = (j * w + i) * 4; im.data[o] = 128 * k; im.data[o + 1] = 120 * k; im.data[o + 2] = 112 * k; im.data[o + 3] = 255;
   }
   g.putImageData(im, 0, 0);
+});
+const greyPlanks = () => canvasTex(1536, 920, (g, w, h) => {
+  const low = greyTones(); g.imageSmoothingQuality = 'high'; g.drawImage(low.image, 0, 0, w, h); low.dispose();
+  const R = rng(514), px = w / 2.44, bh = h / 8, J = 0.546;                       // (the rows as in the tones: board r lies between v = r + J and r + 1 + J, counted from the picture's foot)
+  for (let r = -1; r < 8; r++) {
+    const y1 = h - (r + J) * bh, y0 = y1 - bh, ends = [0, 1, 2, 3].map(i => (PLANK((r + 8) % 8) + i * 1.22 - 1.22) * px);
+    for (let i = 0; i < 3; i++) {
+      const a = ends[i], b = ends[i + 1]; g.save(); g.beginPath(); g.rect(a, y0 + 1, b - a, bh - 2); g.clip();
+      for (let k = 0; k < 150; k++) { const x = a + (R() * 1.3 - 0.3) * (b - a), q = 50 + R() * R() * 420, y = y0 + R() * bh, d = (R() - 0.5) * 5, dark = R() < 0.72; g.strokeStyle = dark ? `rgba(42,35,30,${(0.05 + R() * 0.15).toFixed(3)})` : `rgba(204,195,184,${(0.05 + R() * 0.11).toFixed(3)})`; g.lineWidth = 0.7 + R() * 1.2; g.beginPath(); g.moveTo(x, y); g.quadraticCurveTo(x + q * 0.5, y + d, x + q, y + d * 0.4); g.stroke(); }
+      const seed = (r + 8) % 8 * 3 + i % 2, S = rng(900 + seed); for (let q = S() < 0.75 ? 1 + (S() < 0.4 ? 1 : 0) : 0; q > 0; q--) {   // the arches: one in another, opening along the board, pale lines with a dark one beside (IMG_9528)
+        const dir = S() < 0.5 ? 1 : -1, cx = a + (0.15 + 0.7 * S()) * (b - a), cy = y0 + (0.30 + 0.40 * S()) * bh, n = 9 + Math.floor(S() * 9), wob = S() * 6;
+        for (let k = 0, x = cx, s = 3; k < n; k++) {
+          x -= dir * (6 + 7 * S()); s += 2.2 + 2.4 * S(); const L = 120 + k * 24 + S() * 70, w1 = (S() - 0.5) * 3, line = (dy, c, lw) => { g.strokeStyle = c; g.lineWidth = lw; g.beginPath(); g.moveTo(x + dir * L, cy - s * 1.2 + dy); g.bezierCurveTo(x + dir * L * 0.55, cy - s * 1.12 + dy + w1, x + dir * L * 0.09, cy - s * 0.74 + dy, x + dir * 1.5 * Math.sin(k * 0.8 + wob), cy + w1 * 0.6 + dy); g.bezierCurveTo(x + dir * L * 0.09, cy + s * 0.74 + dy, x + dir * L * 0.55, cy + s * 1.08 + dy - w1, x + dir * L, cy + s * 1.22 + dy); g.stroke(); };
+          line(1.4, `rgba(40,33,28,${(0.16 + S() * 0.16).toFixed(3)})`, 1.4); line(0, `rgba(222,212,198,${(0.20 + S() * 0.30).toFixed(3)})`, 0.9 + S() * 0.9);
+        }
+      }
+      g.restore(); g.fillStyle = 'rgba(34,28,25,0.24)'; g.fillRect(b - 1, y0, 1.4, bh);
+    }
+    g.fillStyle = 'rgba(34,28,25,0.18)'; g.fillRect(0, y1 - 0.8, w, 1.4);
+  }
 }, { aniso: 16 });
 export function mats() {
   if (MAT) return MAT;
@@ -49,8 +68,8 @@ export function mats() {
     ceil: std({ map: popcorn, roughness: 1 }),
     tile: M.whiteTile(),                                               // white tiles of a foot, grey joints (IMG_8986, IMG_9860)
     bathTile: std({ map: M.whiteTile().map, color: '#f1e6d2', roughness: 0.4 }),
-    grey: std({ map: greyPlanks(), roughness: 0.62 }),                  // his room's floor and the landing: wide grey-brown boards, the grain in tall arches (IMG_9884, IMG_6681, IMG_7548)
-    plaster: std({ map: plaster(), bumpMap: plasterBump(), bumpScale: 0.6, roughness: 0.93 }),   // his room's walls: a cool white, trowelled rough (IMG_6961, IMG_7353, IMG_9884)
+    grey: (t => std({ map: t, normalMap: cutRelief(t.image, { w: 2.44, h: 1.464, deep: 0.0012 }), roughness: 0.42 }))(greyPlanks()),                  // his room's floor and the landing: wide grey-brown boards, the grain in tall arches (IMG_9884, IMG_6681, IMG_7548)
+    plaster: std({ map: plaster(), normalMap: plasterSkin(), roughness: 0.88 }),   // his room's walls: a cool white, trowelled rough (IMG_6961, IMG_7353, IMG_9884)
     popcorn: std({ map: popcornTex(), roughness: 1 }),
     across: ['#cfd3d6', '#e9ecee', '#7d9bb0', '#b3c6d2'].map(c => { const q = new THREE.MeshBasicMaterial({ color: c }); q.userData.day = new THREE.Color(c); q.userData.noCast = true; return q; }),   // the building across the yard: how bright it stands behind the blinds is the hour's (room.js, setHour) — lit as the sun lights it, not as the room is
     white: M.plain('#f2f0ea', 0.55), trim: M.plain('#f4f3ee', 0.5), carpet: M.plain('#8d877c', 0.98), rail: M.plain('#efede4', 0.5),
@@ -185,7 +204,7 @@ export function buildShell(b) {
   casing(b, 'x', BA.door.x0, BA.door.x1, BA.door.y1, BA.z0 - P.PART, BA.z0, m.trim, 0.03, 0.014, 0.07);
   b.box(m.white, BA.x0 + 0.01, 0.01, BA.z0 + 0.03, BA.x0 + 0.05, 2.02, BA.z0 + 0.72, {});
   // his window and the bathroom's
-  windowFrame(b, 'x', R.window.x0, R.window.x1, R.window.y0, R.window.y1, D + T - 0.035, { mull: 1, t: 0.03, d: 0.05, mat: M.plain('#a19e97', 0.5) });   // bronze-grey aluminium, set in the wall's outer half; the blinds hang in the recess before it (rooms.js: they turn with the hour)
+  windowFrame(b, 'x', R.window.x0, R.window.x1, R.window.y0, R.window.y1, D + T - 0.035, { mull: 1, t: 0.03, d: 0.05, mat: M.plain('#6c6964', 0.42, 0.35) });   // bronze-grey aluminium, set in the wall's outer half; the blinds hang in the recess before it (rooms.js: they turn with the hour)
   windowFrame(b, 'x', BA.window.x0, BA.window.x1, BA.window.y0, BA.window.y1, D + T / 2, { mull: 1, t: 0.035, mat: m.alu, glass: false });
   b.box(m.frost, BA.window.x0 + 0.03, BA.window.y0 + 0.03, D + T / 2 - 0.004, BA.window.x1 - 0.03, BA.window.y1 - 0.03, D + T / 2 + 0.004, { cast: false });
   // the wall heater's louvred front in his east wall (IMG_9884), the outlets under the window
