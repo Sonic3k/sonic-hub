@@ -13,12 +13,22 @@ import { signalState, CYCLE, setYellows } from '../engine/world/signals.js';
 export const LIMITS = JSON.parse(fs.readFileSync(new URL('./route-feel.json', import.meta.url)));
 const deg = 180 / Math.PI;
 
+/** where a route is measured on the straight (the browser's checks ask the same function): with more than S.metres of straight
+ *  in all, on every straight; with less, on its longest one if that has S.longestAtLeast m, the bounds the same; with less
+ *  still it is NOT MEASURED there, and said so by name. (B2, the conductor's ruling of 23/12/2026: two food places 370–870 m
+ *  from his Gardena home. A test with nothing long enough to measure on has not found a fault. 120 m is his choice, GUESSED.)
+ *  → { by: 'all' | 'longest' | 'none', on: [[from, to], …], total, longest } */
+export function straightOf(straight, S = LIMITS.straight) {
+  const total = straight.reduce((a, [p, q]) => a + q - p, 0), best = straight.reduce((a, e) => !a || e[1] - e[0] > a[1] - a[0] ? e : a, null), longest = best ? best[1] - best[0] : 0;
+  return total > S.metres ? { by: 'all', on: straight, total, longest } : longest >= S.longestAtLeast ? { by: 'longest', on: [best], total, longest } : { by: 'none', on: [], total, longest };
+}
+
 /** one route (as a route file holds it) driven by itself from end to end → its measures, as the checks take them */
 export function feel(json, clock0 = 0) {
   const R = readRoute(json), D = setupDrive(); D.setRoute(R); D.go(); const st = D.state;
   const at = (arr, s) => { let i = 0; while (i < R.n - 2 && R.s[i + 1] <= s) i++; return arr[i]; };
-  const onStraight = s => R.straight.some(([a, b]) => s >= a && s <= b);
-  const m = { t: 0, arrived: false, over: 0, lean: 0, off: 0, straightM: R.straight.reduce((a, [p, q]) => a + q - p, 0), wheelOnStraight: 0, rollOnStraight: 0,
+  const ST = straightOf(R.straight), onStraight = s => ST.on.some(([a, b]) => s >= a && s <= b);
+  const m = { t: 0, arrived: false, over: 0, lean: 0, off: 0, straightM: ST.total, straightBy: ST.by, straightLongest: ST.longest, wheelOnStraight: 0, rollOnStraight: 0,
     sideOnStraight: 0, yawOnStraight: 0, swings: 0, moving: 0, pedal: 0, jerk: 0, wheelRate: 0, wheelRateAt: '', sideJerk: 0, sideJerkAt: '', events: R.ctl.length + R.turns.length,
     stops: {}, redRun: [], grade: 0, push: 0, pushAt: '', yTop: 0, garGrade: 0, garGradeRate: 0, gate: false };
   for (const c of R.ctl) if (c.kind === 1) m.stops[c.at] = 99;
@@ -54,6 +64,7 @@ export function feel(json, clock0 = 0) {
     prev = st.s; m.arrived = st.phase === 'arrived';
   }
   m.perMin = m.swings / (m.moving / 60);
+  if (ST.by === 'none') m.wheelOnStraight = m.rollOnStraight = m.sideOnStraight = m.yawOnStraight = null;   // (not measured is not nought)
   return m;
 }
 
@@ -92,8 +103,8 @@ export function faults(id, m, L = LIMITS) {
   if (!m.arrived) why.push(`the car does not arrive by itself (stopped after ${Math.round(m.t)} s)`);
   if (!(m.over < L.over)) why.push(`faster than the street allows by ${r2(m.over)} m/s (limit ${L.over})`);
   if (!(m.lean < L.lean)) why.push(`leans in a bend: ${r2(m.lean)} m/s² sideways (limit ${L.lean})`);
-  if (!(m.straightM > S.metres && m.wheelOnStraight < S.wheel && m.rollOnStraight < S.roll && m.sideOnStraight < S.side && m.yawOnStraight < S.yaw))
-    why.push(`on a straight street it does not go straight: ${Math.round(m.straightM)} m of straight (more than ${S.metres}), the wheel ${m.wheelOnStraight.toFixed(1)}° (${S.wheel}), the body ${r2(m.rollOnStraight)}° (${S.roll}), ${r2(m.sideOnStraight)} m/s² sideways (${S.side}), the nose ${r2(m.yawOnStraight)}°/s (${S.yaw})`);
+  if (m.straightBy !== 'none' && !(m.wheelOnStraight < S.wheel && m.rollOnStraight < S.roll && m.sideOnStraight < S.side && m.yawOnStraight < S.yaw))
+    why.push(`on a straight street it does not go straight: ${Math.round(m.straightBy === 'all' ? m.straightM : m.straightLongest)} m of straight, the wheel ${m.wheelOnStraight.toFixed(1)}° (${S.wheel}), the body ${r2(m.rollOnStraight)}° (${S.roll}), ${r2(m.sideOnStraight)} m/s² sideways (${S.side}), the nose ${r2(m.yawOnStraight)}°/s (${S.yaw})`);
   if (!(m.perMin < L.swingsPerMin)) why.push(`the wheel is sawn at: ${m.perMin.toFixed(1)} turns of its direction a minute (limit ${L.swingsPerMin})`);
   if (!(m.wheelRate < L.wheelRate)) why.push(`the wheel is sawn at: it turns ${Math.round(m.wheelRate)}°/s (limit ${L.wheelRate}; at ${m.wheelRateAt})`);
   if (!(m.sideJerk < L.sideJerk)) why.push(`the wheel is sawn at: the sideways push grows by ${r2(m.sideJerk)} m/s³ (limit ${L.sideJerk}; at ${m.sideJerkAt})`);

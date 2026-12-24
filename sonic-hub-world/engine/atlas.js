@@ -23,7 +23,8 @@ export function withBaked(baked, A = ATLAS) {
 export function walkRects(sp) {
   const w = sp.walk || [], n = w.length / 2, out = [];
   const box = q => { const xs = q.map(p => p[0]), zs = q.map(p => p[1]); return [Math.min(...xs), Math.min(...zs), Math.max(...xs), Math.max(...zs)]; };
-  const across = b => Math.min(b[2] - b[0], b[3] - b[1]);
+  // (B2: across the walk, by the way it runs — not the shorter side of a piece: a walk wider than its 2 m pieces are long stayed cut in them)
+  const alongX = n > 1 && Math.abs(w[n - 1][0] - w[0][0]) >= Math.abs(w[n - 1][1] - w[0][1]), across = b => alongX ? b[3] - b[1] : b[2] - b[0];
   let cur = null, thin = 0;
   for (let i = 0; i + 1 < n; i++) {
     const b = box([w[i], w[i + 1], w[w.length - 2 - i], w[w.length - 1 - i]]);

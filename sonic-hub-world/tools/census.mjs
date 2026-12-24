@@ -86,8 +86,8 @@ export function census(dir, { streets = JSON.parse(fs.readFileSync(FILES.streets
     const mine = new Map();
     for (const b of t.b || []) { const P = dm(b, 2), m = mid(P); add('buildings', 1, m[0], m[1]); add('building ground, m2', area(P), m[0], m[1]); }
     for (const a of t.a || []) {
-      const P = dm(a, 1), kind = { 0: 'car park, m2', 1: 'green, m2', 2: 'concrete, m2', 3: 'bare ground, m2' }[a[0]]; if (kind) poly(kind, P);
-      if (a[0] < 1 || a[0] > 3) continue;                                             // (a lot's front: ground laid from two corners of a building's outline — frontage.py lot_fronts)
+      const P = dm(a, 1), k0 = a[0] & 15, kind = { 0: 'car park, m2', 1: 'green, m2', 2: 'concrete, m2', 3: 'bare ground, m2' }[k0]; if (kind) poly(kind, P);
+      if (k0 < 1 || k0 > 3) continue;                                             // (a lot's front: ground laid from two corners of a building's outline — frontage.py lot_fronts)
       let n = null; for (let i = 1; i + 1 < a.length; i += 2) n = feet.get((t.i * 5000 + a[i]) + ',' + (t.j * 5000 + a[i + 1])) || n;
       if (n && area(P) < 1500) { const q = mine.get(n) || [0, 0, 0], s = area(P), m = mid(P); mine.set(n, [q[0] + s, q[1] + m[0] * s, q[2] + m[1] * s]); }
     }
