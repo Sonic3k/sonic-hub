@@ -20,6 +20,7 @@ sonic-hub-world/
   places/
     van-bao-507/         flat 507, the family home at 32 Vạn Bảo, 2005–2013 (the first place; also entered from the world of the estate)
     ha-noi/              the housing estate at 32 Vạn Bảo as a world walked on foot: gallery, stair, yard, lane, street, as of June 2013
+    fpt-detech/          the FPT University at toà nhà Detech from inside, 2008–2012: hall, corridor, classrooms, canteen (also entered from the world of Hà Nội)
     esa-el-segundo-2015/ his studio at Extended Stay America, El Segundo, onsite 8–9/2015, and the streets around it
     anza-20606/          his flat, number 19 at 20606 Anza Ave, Torrance, 2019–2022 (also entered from the South Bay world)
     gardena-2112/        his room at 2112 W 157th St, Gardena, 30/3–29/12/2022: that room only (also entered from the South Bay world)
@@ -909,6 +910,12 @@ A building that is to look like itself, or to be entered, is made apart from the
    metres, the street's ground at y = -13.4. Walked at, the gate fades the page; the street is neither stepped nor drawn while he is inside, and
    the inside is given back when he leaves. Neither side needs to know the other: two sessions can make them apart.
 
+**A building, or a whole piece of a street, that was another thing at another time** (`places/ha-noi/buildings/detech/`): `stage(day)` names the stage a day falls
+in, `make({ stage })` builds that one, `plot(stage)` tells the city what to leave to it. What stood there stays until the next one stands. Beyond the ring that is
+kept clear, a plot may say (`engine/city/city.js`, `give`): `solid`, outlines with their heights, for the light on what stands round them; `lamps` of its own; `street`,
+an outline in which the city draws no grass between the roadways and nothing of its own on the walks; `shut`, what stands in a walker's way there; `ways(way)`, the
+roads run otherwise than the map's; `few`, the share of the traffic; `bikes` and `people` that stand there. Its trees are the city's own kinds: `city.plant(id, trees)`. The atlas's `stages` say the same in words (panel, *Lúc khác*).
+
 The pattern to follow is `places/ha-noi/buildings/lotte/index.js`: the Lotte tower as it stood in June 2013, unfinished, with what it rests on in its head, how it
 stood in other years (`setYear`) and a reach of its own, for it shows from everywhere.
 
@@ -955,6 +962,13 @@ Anza is and with the same functions (`engine/room.js`: a kind of thing is one fu
 Nothing else of the house is built, nor its outside: the bright dot in the world stands at the walk's edge by the kerb where the car is. Its axes are the
 room's own. `things.js` has the rows, their dates (12) and `NIGHTS` (bulbs, blind, fan by date); `EVIDENCE.md` lists pictures and guesses;
 `PLACE=gardena-2112 node tools/standpoints.mjs <out dir> [ids] [look]` renders it from where he took each. A change to `engine/room.js` asks for the checks of BOTH places.
+
+## fpt-detech: what it rests on
+
+The inside of the school whose outside is `places/ha-noi/buildings/detech/`, over two floors. The hall is solved from nine of his photographs of 28/4/2009, the stair hall from one of 22/4/2009, to the scale of the
+floor's tiles; each other room is as its own pictures have it, and where it lies in the building is guessed. Shapes and light are files, made the way of flat 507 (`data/README.md`): seven sets, of which a stretch of
+days (`phases`: 2008–2011 and 2011–2012) has five — the green room as a classroom or with the defence in it, the canteen with its older or its newer benches — fetched one by one, those first that show from where he
+stands. Outside the windows stand pictures taken from the quarter's own model at that day and hour (`view.js`). `floor` has the stair in two flights. `data/EVIDENCE.md` lists pictures, measures and guesses.
 
 ## seven-leaves-torrance: what it rests on
 
