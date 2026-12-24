@@ -215,14 +215,14 @@ export function cityWork(earcut) {
     for (const Q of quarters.values()) for (let i = 0; i < Q.trees.length; i += 5) crown(Q.trees[i] - t.i * TS, Q.trees[i + 1] - t.j * TS, Q.trees[i + 2], Q.trees[i + 3]);
     const out = new Uint8Array(TS * TS * 2); for (let i = 0; i < TS * TS; i++) { out[2 * i] = 255 * (0.16 + 0.84 * sky[i]); out[2 * i + 1] = 255 * sun[i]; } return out;
   }
-  /** the ground cut away where a plot brings its own (`ground`): each triangle less the ring's own triangles; what is left of it goes back, its height carried along the cuts */
-  function carve(P, A_, I, rings) {
+  /** the ground cut away where a plot brings its own (`ground`): each triangle less the ring's own triangles; what is left of it goes back, its height carried along the cuts. over: only what stands higher than this (`bare`: the raised pavements and their kerbs) */
+  function carve(P, A_, I, rings, over = -1e9) {
     const cut = []; for (const r of rings) { const T = earcut(r, null, 2); for (let i = 0; i < T.length; i += 3) { const q = [0, 1, 2].map(k => [r[2 * T[i + k]], r[2 * T[i + k] + 1]]); if ((q[1][0] - q[0][0]) * (q[2][1] - q[0][1]) - (q[1][1] - q[0][1]) * (q[2][0] - q[0][0]) < 0) q.reverse(); const xs = q.map(v => v[0]), zs = q.map(v => v[1]); cut.push({ q, box: [Math.min(...xs), Math.min(...zs), Math.max(...xs), Math.max(...zs)] }); } }
     const all = boxOf(rings.flat()), p = P.a, n0 = I.n, out = []; let v = P.n / 3;
     const split = (poly, a, b) => { const side = q => (b[0] - a[0]) * (q[2] - a[1]) - (b[1] - a[1]) * (q[0] - a[0]), inn = [], off = []; for (let i = 0; i < poly.length; i++) { const c = poly[i], d = poly[(i + 1) % poly.length], sc = side(c), sd = side(d); (sc >= 0 ? inn : off).push(c); if ((sc >= 0) !== (sd >= 0)) { const f = sc / (sc - sd), m = [c[0] + (d[0] - c[0]) * f, c[1] + (d[1] - c[1]) * f, c[2] + (d[2] - c[2]) * f]; inn.push(m); off.push(m); } } return [inn, off]; };
     for (let k = 0; k < n0; k += 3) {
       const ia = I.a[k], ib = I.a[k + 1], ic = I.a[k + 2], T = [ia, ib, ic].map(i => [p[3 * i], p[3 * i + 1], p[3 * i + 2]]), x0 = Math.min(T[0][0], T[1][0], T[2][0]), x1 = Math.max(T[0][0], T[1][0], T[2][0]), z0 = Math.min(T[0][2], T[1][2], T[2][2]), z1 = Math.max(T[0][2], T[1][2], T[2][2]);
-      if (x1 < all[0] || x0 > all[2] || z1 < all[1] || z0 > all[3]) { out.push(ia, ib, ic); continue; }
+      if (x1 < all[0] || x0 > all[2] || z1 < all[1] || z0 > all[3] || Math.max(T[0][1], T[1][1], T[2][1]) <= over) { out.push(ia, ib, ic); continue; }
       let left = [T], hit = false; for (const c of cut) { if (x1 <= c.box[0] || x0 >= c.box[2] || z1 <= c.box[1] || z0 >= c.box[3]) continue; const next = []; for (const poly of left) { let rest = poly; const keep = []; for (let e = 0; e < 3 && rest.length > 2; e++) { const [i, o] = split(rest, c.q[e], c.q[(e + 1) % 3]); if (o.length > 2) keep.push(o); rest = i; } if (rest.length > 2) { hit = true; next.push(...keep); } else next.push(poly); } left = next; }
       if (!hit) { out.push(ia, ib, ic); continue; }
       for (const poly of left) { const b = v; for (const q of poly) { P.need(3); P.a[P.n++] = q[0]; P.a[P.n++] = q[1]; P.a[P.n++] = q[2]; A_.need(4); for (let m = 0; m < 4; m++) A_.a[A_.n++] = A_.a[4 * ia + m]; v++; } for (let i = 1; i + 1 < poly.length; i++) out.push(b, b + i, b + i + 1); }
@@ -487,11 +487,12 @@ export function cityWork(earcut) {
       for (let i = 0; i < Q.trees.length; i += 5) { const x = Q.trees[i] - ox, z = Q.trees[i + 1] - oz; if (x > -1 && z > -1 && x < TS + 1 && z < TS + 1) spot(x, z, 0.36 + (Q.trees[i + 3] > 12 ? 0.25 : 0), 0); }
     }
     for (const q of plots) for (const R of q.shut || []) fill(R.map((v, i) => v - (i % 2 ? t.j : t.i) * TS), [R.length / 2], 0);                             // (where one of the buildings of their own has closed the city's ground)
-    const here = q => q.box[2] > t.i * TS && q.box[0] < (t.i + 1) * TS && q.box[3] > t.j * TS && q.box[1] < (t.j + 1) * TS, own = plots.filter(q => q.ground && here(q)).map(q => q.ring.map((v_, i) => v_ - (i % 2 ? t.j : t.i) * TS));
+    const here = q => q.box[2] > t.i * TS && q.box[0] < (t.i + 1) * TS && q.box[3] > t.j * TS && q.box[1] < (t.j + 1) * TS, of_ = f => plots.filter(q => f(q) && here(q)).map(q => q.ring.map((v_, i) => v_ - (i % 2 ? t.j : t.i) * TS)), all_ = of_(q => q.ground), low_ = of_(q => q.bare && !q.ground), own = [...all_, ...low_];
     // a plot whose streets are its own too, walks and roadway (`own`): none of the city's ground is drawn there, and where one may walk is the plot's to say. road: the net as it was, by which the traffic still goes over it
     let hole = null, road = null; for (const q of plots) if (q.own && here(q)) { road = road || W.slice(); hole = hole || new Uint8Array(400 * 400); fill(q.ring.map((v, i) => v - (i % 2 ? t.j : t.i) * TS), [q.ring.length / 2], q.dark ? 254 : 255, hole); }
     if (hole) for (let i = 0; i < 160000; i++) if (hole[i]) W[i] = 0;
-    if (own.length) { carve(P, A_, I, own); for (let r = 0; r < 400; r++) for (let c = 0; c < 400; c++) if (W[r * 400 + c] && own.some(q => inRing(q, (c + 0.5) / 2, (r + 0.5) / 2))) W[r * 400 + c] = 0; }
+    if (all_.length) carve(P, A_, I, all_); if (low_.length) carve(P, A_, I, low_, 0.06);
+    if (own.length) { for (let r = 0; r < 400; r++) for (let c = 0; c < 400; c++) if (W[r * 400 + c] && own.some(q => inRing(q, (c + 0.5) / 2, (r + 0.5) / 2))) W[r * 400 + c] = 0; }
     return { pos: P.done(), nor: A_.done(), idx: I.done(), light: gl, S: S1, walk: W, hole, road };
   }
   /** what stands about: trees and poles with the light where they stand */

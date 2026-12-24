@@ -594,5 +594,7 @@ async function start(world) {
     over: (x, z, span = 120, cut = 0) => { over = x == null ? null : { x, z, span, cut }; pose(0); },
     /** the world seen from a point towards another ([x, y, z] each); from() goes back to the car */
     from: (eye, at, fov) => { free = eye ? { eye, at, fov } : null; pose(0); },
+    /** for a tool that takes the world's picture its own way (places/nang-huong/data/make/outlook.mjs: with how far everything is) */
+    stage: () => ({ THREE, renderer, scene, camera: freeCam }),
   };
 }

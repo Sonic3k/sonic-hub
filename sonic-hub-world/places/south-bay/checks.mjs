@@ -961,7 +961,7 @@ for (const [name, vp] of [['upright', { width: 390, height: 743 }], ['on its sid
 {
   /* his two rooms behind their doors (C8): the world's day says how each stands, in every state its rows give; the panel has their stretches */
   for (const id of ['anza-20606', 'gardena-2112']) {
-    const TH = await import(`../${id}/things.js`), M = (await import(`../${id}/meta.js`)).default, { phaseAt } = await import('../../engine/dates.js'), T = TH.THINGS, first = id === 'anza-20606' ? '2019-10-01' : '2022-03-31', states = [first, ...new Set(TH.CHANGES.map(c => c.slice(0, 10)))].filter(d => d <= M.phases[M.phases.length - 1].to);
+    const TH = await import(`../${id}/things.js`), M = (await import(`../${id}/meta.js`)).default, { phaseAt } = await import('../../engine/dates.js'), T = TH.THINGS, first = id === 'anza-20606' ? '2019-04-28' : '2022-03-31', states = [first, ...new Set(TH.CHANGES.map(c => c.slice(0, 10)))].filter(d => d <= M.phases[M.phases.length - 1].to);
     const { page, logs } = await open({ width: 390, height: 844 }, true, { query: '?at=2021-06-10T08:00' }); await page.evaluate(() => { document.getElementById('go').click(); window.__world.pause(true); });
     const got = await page.evaluate(async ([id, days]) => {
       const W = window.__world, out = [], names = () => { const a = []; W.walker().scene().traverse(o => { if (o.name && /^(room |piano )/.test(o.name) && o.visible) a.push(o.name.replace(/^(room|piano) /, '')); }); return [...new Set(a)].sort().join(); };
@@ -973,7 +973,7 @@ for (const [name, vp] of [['upright', { width: 390, height: 743 }], ['on its sid
     const hour = o => { const m = o[4] ? new Date(Date.parse(o[4] + 'Z') + M.tz * 3600e3).toISOString().slice(0, 16) : o[0] + 'T09:00'; return m; }, floor = d => (id === 'gardena-2112' && d.startsWith('2022-04-09') && d < '2022-04-09T12' ? '2022-04-09T12' : d), want = d => [...new Set(T.filter(t => TH.there(t, d)).map(t => `${t.from ?? ''}…${t.to ?? ''}`))].sort().join();
     const bad = got.out.filter(o => o[1] !== id || o[2] !== phaseAt(M.phases, o[0]).id || o[3] !== want(floor(hour(o))));
     ok(`door · ${id}: the world's day says how his room stands: ${states.length} states, one after another while he is inside and once more by the door`, bad.length === 0 && got.out.slice(0, -1).every((o, i, a) => !i || o[3] !== a[i - 1][3]) && logs.length === 0, bad.map(o => o.slice(0, 3).join(' ')).join(' | ') || states.join(' ') + logs.slice(0, 2).join(' '));
-    ok(`panel · ${id}: "Lúc khác" has a row for each stretch, called by its days, with the words the place had; "Quanh đây" says its whole span in one line; from a later day the nearest stretch is offered`, got.rows.join() === M.phases.map(p => p.name).join() && got.what.length === 1 && /^nhà/.test(got.what[0]) && got.near.includes(id === 'anza-20606' ? '9/2019–3/2022' : '3–12/2022') && !got.near.includes(M.phases[1].name) && got.late.buttons.join() === (id === 'anza-20606' ? 'Sang 3/2022 ở đó' : 'Sang 5/2022 ở đó'), JSON.stringify([got.rows, got.what, got.near, got.late && got.late.buttons]));
+    ok(`panel · ${id}: "Lúc khác" has a row for each stretch, called by its days, with the words the place had; "Quanh đây" says its whole span in one line; from a later day the nearest stretch is offered`, got.rows.join() === M.phases.map(p => p.name).join() && got.what.length === 1 && /^nhà/.test(got.what[0]) && got.near.includes(id === 'anza-20606' ? '4/2019–3/2022' : '3–12/2022') && !got.near.includes(M.phases[1].name) && got.late.buttons.join() === (id === 'anza-20606' ? 'Sang 3/2022 ở đó' : 'Sang 5/2022 ở đó'), JSON.stringify([got.rows, got.what, got.near, got.late && got.late.buttons]));
     await page.context().close();
   }
 }
@@ -1979,8 +1979,8 @@ if (process.env.PART === 'foot') {     // (PART=foot with ROUTES=none: the telep
   const { page, logs } = await open({ width: 390, height: 844 }, true, { query: '?at=2019-04-10T08:00' });
   const apr = await page.evaluate(look);
   await page.evaluate(() => document.getElementById('go').click());
-  ok('moment · 4/2019: the hotel is of now, 20606 Anza is under "Lúc khác" with "Sang 9/2019 ở đó"; the title says the month',
-    apr.when === '2019-04-09' && apr.here === 'extended-stay' && apr.active['extended-stay'] && !apr.active['anza-20606'] && row(apr, 'anza-20606').dim && JSON.stringify(row(apr, 'anza-20606').buttons) === '["Sang 9/2019 ở đó"]' && apr.div.includes('Lúc khác') && apr.title === 'South Bay · 4/2019',
+  ok('moment · 4/2019: the hotel is of now, 20606 Anza is under "Lúc khác" with "Sang 4/2019 ở đó" (he had the room from 28/4); the title says the month',
+    apr.when === '2019-04-09' && apr.here === 'extended-stay' && apr.active['extended-stay'] && !apr.active['anza-20606'] && row(apr, 'anza-20606').dim && JSON.stringify(row(apr, 'anza-20606').buttons) === '["Sang 4/2019 ở đó"]' && apr.div.includes('Lúc khác') && apr.title === 'South Bay · 4/2019',
     `${apr.when}, ${apr.title}: ${apr.rows.map(r => `${r.name}${r.dim ? ' (lúc khác)' : ''} [${r.buttons.join(', ')}]`).join(' · ')}`);
   ok('moment · 4/2019: the Camry is his by the guessed time, said "(đoán)"; Lúc khác has the hotel\'s two times, the one of now marked, the other "Tới lúc đó"',
     apr.car && apr.ways.some(w => w.kind === 'car' && w.guess) && apr.waysSaid.join() === 'Camry đen · 3–9/2019 (đoán)' && apr.times.length === 2 && apr.times.filter(t => t.on).length === 1 && apr.times.find(t => t.on).badge === 'đang ở lúc này' && JSON.stringify(apr.times.find(t => !t.on).btn) === '["Tới lúc đó"]' && apr.times.find(t => t.on).small !== '' && apr.chips >= 2,

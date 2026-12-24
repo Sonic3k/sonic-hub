@@ -16,7 +16,7 @@ export const PIANO_FROM = 2021, TET = 2022;
 export const notes = {
   title: 'Chỗ nào là thật, chỗ nào là đoán',
   body: [
-    ['p', 'Căn số 19 ở 20606 Anza Ave, Torrance — nhà phố hai tầng trong dãy "Anza Townhomes" (xây năm 1963, 26 căn quây quanh một sân có bể bơi). Anh ở đây từ khoảng tháng 9/2019 tới ngày 30/3/2022.'],
+    ['p', 'Căn số 19 ở 20606 Anza Ave, Torrance — nhà phố hai tầng trong dãy "Anza Townhomes" (xây năm 1963, 26 căn quây quanh một sân có bể bơi). Anh ở đây từ ngày 28/4/2019 tới ngày 30/3/2022.'],
     ['p', 'Căn nhà không có số đo nào: kích thước suy ra từ ảnh anh chụp trong nhà, đối chiếu với khung nhà trên bản đồ (OpenStreetMap). Nhiều nhất là loạt ảnh chụp từ sát sàn khắp nhà chiều 5/2/2022 (usa → 2022.02.05). Rồi ảnh Tết 2022, ảnh ngày đàn về (23/5/2021), ảnh phòng anh 4–12/2021 và 3/2022, và mấy tấm căn phòng trống đêm 30–31/3/2022 trước khi dọn đi.'],
     ['p', 'Thước đo là những thứ có cỡ chuẩn: cửa ra vào 36 × 80 inch, bậc cầu thang 7⅝ inch, trần 8 feet, chiếc đàn 1,33 m. Bề rộng căn 5,95 m tính từ khối nhà trên bản đồ chia bốn căn; sâu 10,1 m theo khối nhà.'],
     ['p', 'Những chỗ đoán:'],
