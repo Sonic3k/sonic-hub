@@ -6,7 +6,7 @@
        p.at(x, z, ax, az, y)                  where, and which way its front runs: from here on a goes along (ax, az), b up from the street + y, d out toward whoever stands before it
        p.in(a, b, d, turn) … p.out()          a place within that place
        p.wear('aged', '#e6d2a0', { … })       what the next faces are made of: a cell of the sheet, a tone, and glow (what of it burns by night), sky and sun (its share of the light where
-                                              something hangs over it), wide (how much larger than life the picture lies)
+                                              something hangs over it), room (0..1: within a house: so much light, whatever the spot), wide (how much larger than life the picture lies)
        p.box, p.quad, p.face, p.slab, p.wall, p.turn, p.pipe, p.sign …
      await S.mesh(p)                          → one THREE.Mesh, lit
      const k = S.kind({ near, far, … })       a thing that stands in many places (a lamp, a bench): S.strew(k, rows) → { group, tick }
@@ -22,11 +22,11 @@ const tone = h => { let t = tones.get(h); if (!t) tones.set(h, t = lin(h).map(v 
 export function pile(L, signs = {}, ears = null) {
   let P = new Float32Array(3 * 4096), N = new Int8Array(4 * 4096), U = new Float32Array(2 * 4096), T = new Uint8Array(4 * 4096), H = new Uint8Array(4 * 4096), I = [], v = 0;
   const more = () => { const g = (A, n) => { const B = new A.constructor(A.length * 2); B.set(A); return B; }; P = g(P); N = g(N); U = g(U); T = g(T); H = g(H); };
-  let F = { x: 0, y: G0, z: 0, c: 1, s: 0 }, M = { i: 0, w: 1, h: 1, t: [255, 255, 255], glow: 0, sky: 1, sun: 1, wide: 1, ou: 0, ov: 0, paint: 0 }; const stack = [], X = (a, d) => F.x + a * F.c - d * F.s, Z = (a, d) => F.z + a * F.s + d * F.c;
+  let F = { x: 0, y: G0, z: 0, c: 1, s: 0 }, M = { i: 0, w: 1, h: 1, t: [255, 255, 255], glow: 0, sky: 1, sun: 1, wide: 1, ou: 0, ov: 0, paint: 0, room: 0 }; const stack = [], X = (a, d) => F.x + a * F.c - d * F.s, Z = (a, d) => F.z + a * F.s + d * F.c;
   /** a corner: place and way in the frame, u and v in metres of the picture (or, raw, in cells) */
   function dot(a, b, d, na, nb, nd, u, w, raw) {
     if ((v + 1) * 3 > P.length) more(); P[3 * v] = X(a, d); P[3 * v + 1] = F.y + b; P[3 * v + 2] = Z(a, d); const l = 127 / (Math.hypot(na, nb, nd) || 1); N[4 * v] = (na * F.c - nd * F.s) * l; N[4 * v + 1] = nb * l; N[4 * v + 2] = (na * F.s + nd * F.c) * l; N[4 * v + 3] = M.i;
-    U[2 * v] = raw ? u : u / M.w / M.wide + M.ou; U[2 * v + 1] = raw ? w : w / M.h / M.wide + M.ov; T.set(M.t, 4 * v); T[4 * v + 3] = Math.round(M.glow * 255); H[4 * v] = Math.min(255, M.sky * 200); H[4 * v + 1] = Math.min(255, M.sun * 200); H[4 * v + 2] = M.paint; return v++;
+    U[2 * v] = raw ? u : u / M.w / M.wide + M.ou; U[2 * v + 1] = raw ? w : w / M.h / M.wide + M.ov; T.set(M.t, 4 * v); T[4 * v + 3] = Math.round(M.glow * 255); H[4 * v] = Math.min(255, M.sky * 200); H[4 * v + 1] = Math.min(255, M.sun * 200); H[4 * v + 2] = M.paint; H[4 * v + 3] = Math.round(M.room * 255); return v++;
   }
   const o = {
     get n() { return v; }, get tris() { return I.length / 3; },
@@ -37,7 +37,7 @@ export function pile(L, signs = {}, ears = null) {
     facing(x, z, dx, dz, y = 0) { return o.at(x, z, dz, -dx, y); },
     in(a, b = 0, d = 0, turn = 0) { stack.push(F); const c = Math.cos(turn), s = Math.sin(turn); F = { x: X(a, d), y: F.y + b, z: Z(a, d), c: F.c * c - F.s * s, s: F.s * c + F.c * s }; return o; },
     out() { F = stack.pop(); return o; },
-    wear(name, t = '#ffffff', q = {}) { const l = L[name]; if (!l) throw new Error('no such picture: ' + name); M = { i: l.i, w: l.w, h: l.h, t: tone(t), glow: q.glow || 0, sky: q.sky ?? 1, sun: q.sun ?? q.sky ?? 1, wide: q.wide || 1, ou: q.ou || 0, ov: q.ov || 0, paint: q.paint ? 255 : 0 }; return o; },
+    wear(name, t = '#ffffff', q = {}) { const l = L[name]; if (!l) throw new Error('no such picture: ' + name); M = { i: l.i, w: l.w, h: l.h, t: tone(t), glow: q.glow || 0, sky: q.sky ?? 1, sun: q.sun ?? q.sky ?? 1, wide: q.wide || 1, ou: q.ou || 0, ov: q.ov || 0, paint: q.paint ? 255 : 0, room: q.room || 0 }; return o; },
     /** the light's share for what follows, as in `wear` */
     shade(sky, sun = sky) { M = { ...M, sky, sun }; return o; },
     /** four corners [a, b, d] as one goes round them against the clock, seen from where they look; uv: a corner each, in metres, or left out: laid square on */
@@ -119,7 +119,7 @@ async function load(C, base) {
   /** a heap as one mesh in the city's light */
   async function mesh(p, name = 'pile') {
     const d = p.done(), n = d.pos.length / 3, pts = new Float32Array(n * 6); for (let i = 0; i < n; i++) { pts[6 * i] = d.pos[3 * i]; pts[6 * i + 1] = d.pos[3 * i + 1]; pts[6 * i + 2] = d.pos[3 * i + 2]; pts[6 * i + 3] = d.nor[4 * i] / 127; pts[6 * i + 4] = d.nor[4 * i + 1] / 127; pts[6 * i + 5] = d.nor[4 * i + 2] / 127; }
-    const { lit } = await C.ask({ do: 'light', pts }); for (let i = 0; i < n; i++) { lit[4 * i] = Math.min(255, lit[4 * i] * d.own[4 * i] / 200); lit[4 * i + 1] = lit[4 * i + 1] * d.own[4 * i + 1] / 200; lit[4 * i + 2] = lit[4 * i + 2] * d.own[4 * i + 1] / 200; }
+    const { lit } = await C.ask({ do: 'light', pts }); for (let i = 0; i < n; i++) { lit[4 * i] = Math.min(255, lit[4 * i] * d.own[4 * i] / 200); lit[4 * i + 1] = lit[4 * i + 1] * d.own[4 * i + 1] / 200; lit[4 * i + 2] = lit[4 * i + 2] * d.own[4 * i + 1] / 200; if (d.own[4 * i + 3]) { lit[4 * i] = d.own[4 * i + 3]; lit[4 * i + 1] = lit[4 * i + 2] = 0; lit[4 * i + 3] = 70; } }
     const g = shape(d, new THREE.BufferGeometry()); g.setAttribute('lit', new THREE.BufferAttribute(lit, 4, true)); g.computeBoundingSphere(); const m = new THREE.Mesh(g, mat); m.name = name; m.matrixAutoUpdate = false; return m;
   }
   /** a heap that moves as one: its light is one for all of it (light(m, x, z)), taken where it is */

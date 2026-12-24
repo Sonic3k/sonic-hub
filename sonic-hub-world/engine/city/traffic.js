@@ -35,7 +35,7 @@ function swing(A, B, a, b, R, W) {
 /* ── the net: each square's ways cut where they meet, and joined to its neighbours' at the square's edge ──
    A node has arms: { e, d, x, z, hx, hz }: the edge that leaves it there, which way along it (0: as its points run), where that edge ends and the way it leaves.
    Nodes that lie close together are one. An edge knows its kind (0 big, 1 middling, 2 small, 3 alley), half its width, whether it is one-way (then along its points). */
-function net() {
+function net(under = () => false) {
   const squares = new Map(), rim = new Map(); let ids = 0;
   const root = n => { while (n.into) n = n.into; return n; }, spot = (a, b) => a * 65537 + b;
   function rimNode(x, z) { const a = Math.round(x * 2), b = Math.round(z * 2); for (let u = -1; u < 2; u++) for (let v = -1; v < 2; v++) { const n = rim.get(spot(a + u, b + v)); if (n && Math.hypot(n.x - x, n.z - z) < 0.6) return root(n.node); } return null; }
@@ -68,7 +68,7 @@ function net() {
   function cut(T) {
     const ox = T.i * TS, oz = T.j * TS, W = [], P = [];
     for (const [bits, w, name, q] of T.ways) {
-      const k = bits & 3; if (bits & 24 || q.length < 4 || (k === 3 && w < 0.95)) continue; const p = Float64Array.from(q, (v, i) => v + (i % 2 ? oz : ox)), S = new Float64Array(p.length / 2); for (let i = 1; i < S.length; i++) S[i] = S[i - 1] + Math.hypot(p[2 * i] - p[2 * i - 2], p[2 * i + 1] - p[2 * i - 1]);
+      const k = bits & 3; if ((bits & 24 && !(bits & 16 && under())) || q.length < 4 || (k === 3 && w < 0.95)) continue; const p = Float64Array.from(q, (v, i) => v + (i % 2 ? oz : ox)), S = new Float64Array(p.length / 2); for (let i = 1; i < S.length; i++) S[i] = S[i - 1] + Math.hypot(p[2 * i] - p[2 * i - 2], p[2 * i + 1] - p[2 * i - 1]);
       const o = { k, w, one: !!(bits & 4), name, p, S, L: S[S.length - 1], at: [] }; if (o.L > 0.4) W.push(o);
     }
     const mark = (o, s, x, z) => { const q = { s, x, z, c: null }; o.at.push(q); P.push(q); };
@@ -170,6 +170,10 @@ function net() {
 /* ── the driving ── */
 const PACE = [1, 0.92, 0.72, 0.42];                                              // how fast one goes in a street of each kind, of what he likes to go
 const CROWD = { sang: [0.030, 0.028, 0.013, 0.0032], chieu: [0.040, 0.036, 0.017, 0.0042], toi: [0.014, 0.012, 0.006, 0.0016] };   // vehicles a square metre of roadway
+/* who went by in other years (C.year; without it the city's own, the middle of 2013): [year, of a hundred so many more on a bicycle, cars against those of 2013, how full the streets, how many of the motorbikes are scooters against 2013].
+   Known in general, not counted: in 1998 one still went by bicycle as much as not, cars were few; scooters came by the thousand from 2006; from 15 December 2007 everybody has a helmet on. */
+const ERAS = [[1998, 0.36, 0.22, 0.60, 0.15], [2002, 0.20, 0.38, 0.75, 0.25], [2006, 0.09, 0.68, 0.90, 0.6], [2010, 0.03, 0.9, 1, 0.9], [2013.44, 0, 1, 1, 1], [2018.5, 0, 1.45, 1.05, 1.15]], HELMETS = 2007.95;
+function era(y) { if (!y) return ERAS[4]; let i = 0; while (i < ERAS.length - 2 && ERAS[i + 1][0] < y) i++; const a = ERAS[i], b = ERAS[i + 1], t = Math.max(0, Math.min(1, (y - a[0]) / (b[0] - a[0]))); return a.map((v, k) => v + (b[k] - v) * t); }
 const MIX = [[0.85, 0.022, 0.115, 0.013], [0.875, 0.035, 0.085, 0.005], [0.9, 0.06, 0.04, 0], [0.93, 0.07, 0, 0]];                 // how many of each sort, by the street's kind
 // half its length, half its width; its outline is two boxes, one as long and so much narrower, one as wide and so much shorter; the front axle before its middle; from axle to axle
 const BODY = [[0.93, 0.34, 0.14, 0.50, 0.62, 1.24], [0.90, 0.29, 0.12, 0.45, 0.55, 1.08], [2.2, 0.86, 0.62, 1.8, 1.36, 2.6], [4.8, 1.24, 1.0, 4.5, 2.75, 4.7]];
@@ -364,14 +368,15 @@ function driving(C, G, light = null, sees = () => true, seed = 1) {
   }
 
   /* ── who comes, who goes ── */
-  let crowd = CROWD.chieu, acts = 0, total = 0, ax0 = 1e9, az0 = 1e9, atAct = -9, raw = 0; const act = [], cum = new Float32Array(5000), ring = new Float32Array(24);
+  let crowd = CROWD.chieu, yr = 0, mixes = MIX, full = 1; const then = y => { yr = y; const [, more, cars, f] = era(y); full = f; mixes = MIX.map(([b, c, k, u]) => { const K = k * cars, C_ = c + more * (k > 0.1 ? 0.8 : 1), U_ = u * Math.min(1, 0.35 + 0.65 * cars); return [1 - K - C_ - U_, C_, K, U_]; }); };
+  let acts = 0, total = 0, ax0 = 1e9, az0 = 1e9, atAct = -9, raw = 0; const act = [], cum = new Float32Array(5000), ring = new Float32Array(24);
   /** the streets round about, how many should be in them, and how far out they are kept: up to 230 m, or as far as the number allows */
   function about() {
     acts = 0; let sum = 0; const R = 235; ring.fill(0);
     for (const T of G.squares.values()) {
       const ox = T.i * TS, oz = T.j * TS; if (ex < ox - R || ex > ox + TS + R || ez < oz - R || ez > oz + TS + R) continue;
       for (const e of T.net.edges) {
-        const d0 = Math.hypot(e.mx - ex, e.mz - ez); if (e.gone || acts >= cum.length || e.L < 6 || d0 > R + e.L * 0.6) continue; const w = 2 * e.w * crowd[e.k], m = Math.ceil(e.L / 16), h = m / e.L; sum += w * e.L; act[acts] = e; cum[acts++] = sum;
+        const d0 = Math.hypot(e.mx - ex, e.mz - ez); if (e.gone || acts >= cum.length || e.L < 6 || d0 > R + e.L * 0.6) continue; const w = 2 * e.w * crowd[e.k] * full, m = Math.ceil(e.L / 16), h = m / e.L; sum += w * e.L; act[acts] = e; cum[acts++] = sum;
         let k = 0; for (let q = 0; q < m; q++) { const s = (q + 0.5) / h; while (k < e.n - 2 && e.S[k + 1] < s) k++; const f = (s - e.S[k]) / (e.S[k + 1] - e.S[k]), d = Math.hypot(e.X[k] + (e.X[k + 1] - e.X[k]) * f - ex, e.Z[k] + (e.Z[k + 1] - e.Z[k]) * f - ez) / 10; if (d < 24) ring[d | 0] += w / h; }
       }
     }
@@ -384,8 +389,8 @@ function driving(C, G, light = null, sees = () => true, seed = 1) {
     const r = rnd() * cum[acts - 1]; let a = 0, b = acts - 1; while (a < b) { const c = (a + b) >> 1; if (cum[c] < r) a = c + 1; else b = c; } const e = act[a], d = e.one ? 0 : rnd() < 0.5 ? 0 : 1, s = rnd() * e.L; if (e.gone) return false; along(e, d, s, 0, 0); const D0 = Math.hypot(px - ex, pz - ez); if (D0 > far - 3 || (D0 < least && !e.T.raw)) return false;
     // how many there are along here already, against how many there should be
     let have = 0; const mine = px, mz = pz, i0 = cellOf(px - 20 - gx0), i1 = cellOf(px + 20 - gx0), j0 = cellOf(pz - 20 - gz0), j1 = cellOf(pz + 20 - gz0); for (let r_ = j0; r_ <= j1; r_++) for (let c = i0; c <= i1; c++) for (let j = head[r_ * CN + c]; j >= 0; j = link[j]) if (E[j] === e && D[j] === d && Math.abs(S[j] - s) < 20) have += sort[j] === CAR ? 1.6 : sort[j] === BUS ? 3 : 1;
-    const wish = (Math.min(e.L, s + 20) - Math.max(0, s - 20)) * (e.one ? 2 : 1) * e.w * crowd[e.k]; if (have + rnd() > wish) return false;
-    let q = rnd(), k = 0; const mix = MIX[e.k]; while (k < 3 && (q -= mix[k]) > 0) k++; if (e.no[nowhere(k) + d]) return false;
+    const wish = (Math.min(e.L, s + 20) - Math.max(0, s - 20)) * (e.one ? 2 : 1) * e.w * crowd[e.k] * full; if (have + rnd() > wish) return false;
+    let q = rnd(), k = 0; const mix = mixes[e.k]; while (k < 3 && (q -= mix[k]) > 0) k++; if (e.no[nowhere(k) + d]) return false;
     const B = BODY[k]; sort[i] = k; PL[i] = B[0]; PW[i] = B[1]; FA[i] = B[4]; WB[i] = B[5]; REL[i] = k === BIKE ? 1 - Math.pow(rnd(), 1.25) : rnd(); const o = liked(i, e); along(e, d, s, o, 0); const x = px - tx * FA[i], z = pz - tz * FA[i]; if (s < B[0] + 1 || s > e.L - 3 || !clear(x, z, tx, tz, B[0], B[1])) return false;
     on[i] = 1; count++; E[i] = e; D[i] = d; M[i] = 0; THRU[i] = 0; S[i] = s; U[i] = 0; O[i] = OT[i] = o; hint[i] = 0; X[i] = x; Z[i] = z; HX[i] = tx; HZ[i] = tz; BX[i] = px - tx * WB[i]; BZ[i] = pz - tz * WB[i]; LEAN[i] = STOOD[i] = BACK[i] = 0; LOOK[i] = rnd() * 0.4; ROLL[i] = rnd() * 9; UP[i] = IN[i] = null;
     V0[i] = k === BIKE ? 6.1 + 3.2 * (rnd() + rnd()) / 2 + (rnd() < 0.08 ? 1.6 : 0) : k === CYCLE ? 2.8 + 1.1 * rnd() : k === CAR ? 6.6 + 2.4 * rnd() : 5.6 + 1.2 * rnd(); V[i] = V0[i] * PACE[e.k] * 0.8; choose(i); if ((!next[i] && !(d ? e.a : e.b).open) || next[i] && e.L - s < Math.max(CS[i], (d ? e.a : e.b).arms[armIn(i)].r + B[0]) + 2) { on[i] = 0; count--; next[i] = null; E[i] = null; return false; }
@@ -400,6 +405,7 @@ function driving(C, G, light = null, sees = () => true, seed = 1) {
     /** a square that is new: near him its streets are full at once, further off they fill as he comes */
     fill(T) { const dx = Math.max(T.i * TS - ex, ex - (T.i + 1) * TS, 0), dz = Math.max(T.j * TS - ez, ez - (T.j + 1) * TS, 0); if (dx * dx + dz * dz > 230 * 230) return; T.raw = true; raw = 1.2; atAct = -9; let left = false; for (let i = 0; i < MAX; i++) if (on[i] && (E[i].no[nowhere(sort[i]) + D[i]] || (!next[i] && (D[i] ? E[i].a : E[i].b).arms.length > 1))) { gone(i); left = true; } if (left) cells(); },
     step(dt, x, z, id) {
+      if ((C.year || 0) !== yr) { then(C.year || 0); atAct = -9; for (const T of G.squares.values()) T.raw = true; raw = 1.2; for (let i = 0; i < MAX; i++) if (on[i]) gone(i); cells(); }
       if (id !== hour) { hour = id; crowd = CROWD[id]; atAct = -9; for (const T of G.squares.values()) T.raw = true; raw = 1.2; for (let i = 0; i < MAX; i++) if (on[i] && total && rnd() > 0.45) gone(i); }
       const jump = Math.hypot(x - ex, z - ez); if (jump > 60) { for (const T of G.squares.values()) T.raw = true; raw = 1.2; wvx = wvz = 0; } else if (dt > 0) { const f = Math.min(1, dt * 6); wvx += ((x - ex) / dt - wvx) * f; wvz += ((z - ez) / dt - wvz) * f; } ex = x; ez = z; clock += dt;
       cells(); turn ^= 1; ticks++; for (let i = 0; i < MAX; i++) if (on[i]) { const dx = X[i] - ex, dz = Z[i] - ez; if (dx * dx + dz * dz < 4900) drive(i, dt + (LATE[i] ? old : 0)), LATE[i] = 0; else if ((i & 1) === turn) drive(i, dt + (LATE[i] ? old : 0)), LATE[i] = 0; else LATE[i] = 1; } old = dt;
@@ -413,7 +419,7 @@ function driving(C, G, light = null, sees = () => true, seed = 1) {
 /* ── the motorbikes that stand before the shops, side by side, their backs to the roadway ── */
 const PAVE = GROUND + 0.13, dice = (a, b) => { let h = Math.imul(a | 0, 374761393) ^ Math.imul(b | 0, 668265263); h = Math.imul(h ^ h >>> 13, 1274126177); return ((h ^ h >>> 16) >>> 0) / 4294967296; };
 /** the cells of the square under one that stands: closed (0), or a walk again (2) */
-function under(T, p, i, v) { const hx = Math.cos(p[i + 2]), hz = Math.sin(p[i + 2]); for (let q = -4; q <= 4; q++) for (let e = -1; e < 2; e++) { const c = Math.floor((p[i] + hx * q * 0.23 - hz * e * 0.27) * 2), r = Math.floor((p[i + 1] + hz * q * 0.23 + hx * e * 0.27) * 2); T.walk[r * 400 + c] = v; } }
+function under(T, p, i, v) { const hx = Math.cos(p[i + 2]), hz = Math.sin(p[i + 2]), L = p[i + 3] >= 4 ? 9 : 4, W = p[i + 3] >= 4 ? 3 : 1; for (let q = -L; q <= L; q++) for (let e = -W; e <= W; e++) { const c = Math.floor((p[i] + hx * q * 0.23 - hz * e * 0.27) * 2), r = Math.floor((p[i + 1] + hz * q * 0.23 + hx * e * 0.27) * 2); T.walk[r * 400 + c] = v; } }
 /** a square's rows: [x, z, the way it looks, a throw of the dice, …] in the square's metres; what they stand on is closed to him who walks. A shop's front is a side of the houses that wears a ground floor of the kit */
 function rows(C, T) {
   const at = T.far.geometry.getAttribute('at').array, col = T.far.geometry.getAttribute('col').array, nor = T.far.geometry.getAttribute('nor').array, W = T.walk, out = [], cell = (x, z) => (x < 0 || z < 0 || x >= TS || z >= TS ? 0 : W[Math.floor(z * 2) * 400 + Math.floor(x * 2)]);
@@ -441,7 +447,7 @@ const paint = (...h) => h.map(c => { const l = [1, 3, 5].map(i => parseInt(c.sli
 const WEAR = {
   bike: paint('#17181b', '#1a1b1f', '#8e1218', '#a3151b', '#b9bcc0', '#1c2f5e', '#e9e8e3', '#5b1a24', '#4a1620', '#2b2e33', '#7f858b', '#1d3b32', '#c8ccd0', '#24262a'), scooter: paint('#efede8', '#f2f0ea', '#17181b', '#9b1a22', '#c4b27c', '#7d3b3f', '#a9b6bd', '#2a3a5c', '#d9d6cd', '#e5c9c9', '#55616a', '#1b1c20', '#8a2030', '#cfd4d6'),
   cycle: paint('#2f5f8a', '#7a1f26', '#3c4a44', '#5f6468', '#1c1e22', '#a7b4b0'), car: paint('#17181b', '#c3c6c9', '#d9dadb', '#e9e9e6', '#8a8d90', '#5c1b20', '#b7ab8f', '#2a3550'), taxi: paint('#eeeeea', '#e9eae6', '#f0efe9'),
-  shirt: paint('#e8e9e8', '#dfe5ea', '#cdd8e2', '#f0eee6', '#8fa6bd', '#5b7694', '#2f3d55', '#b9423c', '#3d4a3e', '#6b6f72', '#d6c9ac', '#7e8f6c', '#26282d', '#a8b8a6', '#c7793d', '#e3dfd2'), woman: paint('#e9b8c4', '#f2efe8', '#d98a9a', '#a9c4d6', '#e7d9a8', '#b8a2c8', '#c94f55', '#3a4a6a', '#8cb0a0', '#f0d2ca'), sun: paint('#d5a3b2', '#8fa8c4', '#c7b48c', '#b9c9b2', '#c48a9b', '#9a92b8', '#7f97a8', '#d8c6b4'),
+  hair: paint('#1a1614', '#241c18', '#2b211b', '#15120f'), shirt: paint('#e8e9e8', '#dfe5ea', '#cdd8e2', '#f0eee6', '#8fa6bd', '#5b7694', '#2f3d55', '#b9423c', '#3d4a3e', '#6b6f72', '#d6c9ac', '#7e8f6c', '#26282d', '#a8b8a6', '#c7793d', '#e3dfd2'), woman: paint('#e9b8c4', '#f2efe8', '#d98a9a', '#a9c4d6', '#e7d9a8', '#b8a2c8', '#c94f55', '#3a4a6a', '#8cb0a0', '#f0d2ca'), sun: paint('#d5a3b2', '#8fa8c4', '#c7b48c', '#b9c9b2', '#c48a9b', '#9a92b8', '#7f97a8', '#d8c6b4'),
   legs: paint('#23262d', '#2d3648', '#3a4660', '#1c1d21', '#54524a', '#6d6656', '#2a2b30', '#40506e', '#383a3c'), hat: paint('#24406a', '#e4e2dc', '#17181b', '#8c1c22', '#d98fa2', '#c9ccce', '#5a6a4a', '#d2a53a', '#6f7f8c', '#b4b0a4', '#3b3f45', '#e7c4ce'), skin: paint('#b98a66', '#c69a76', '#a87a56', '#cfa684'),
 };
 
@@ -463,11 +469,11 @@ export async function traffic(C, base, { ahead = null } = {}) {
     vec3 of(float f) { return vec3(mod(f, 256.0), mod(floor(f / 256.0), 256.0), floor(f / 65536.0)) / 255.0; }
     void main() {
       int k = int(iL.x) * 64 + gl_VertexID, s = int(iL.y); ivec2 at = ivec2(k & ${TW - 1}, k >> 10); ivec4 a = texelFetch(tPlace, at, 0); vec4 b = texelFetch(tWay, at, 0) * 255.0, t = texelFetch(tTone, at, 0), A = texelFetch(tWho, ivec2(s, 0), 0), B = texelFetch(tWho, ivec2(s, 1), 0);
-      vec3 p = vec3(a.xyz) / 1000.0, n = (b.xyz - 128.0) / 127.0; int slot = a.w & 15, turn = (a.w >> 8) & 3; vS = (a.w >> 4) & 15; if (s >= ${RIDE} && vS > 4) vS = 1;                          // (the lamps of those that stand are out)
+      float dp = floor(B.w / 32.0) / 100.0; B.w = mod(B.w, 32.0); vec3 p = vec3(a.xyz) / 1000.0, n = (b.xyz - 128.0) / 127.0; int slot = a.w & 15, turn = (a.w >> 8) & 3; vS = (a.w >> 4) & 15; if (s >= ${RIDE} && vS > 4) vS = 1;                          // (the lamps of those that stand are out)
      
-      if (turn > 0) { vec4 x = uAxle[int(B.w)]; vec2 h = vec2(turn == 1 ? x.x : x.y, x.z), q = p.xy - h; float r = -B.x / x.z, c = cos(r), d = sin(r); p.xy = h + vec2(q.x * c - q.y * d, q.x * d + q.y * c); n.xy = vec2(n.x * c - n.y * d, n.x * d + n.y * c); }
+      if (turn > 0 && s < ${RIDE}) { vec4 x = uAxle[int(B.w)]; vec2 h = vec2(turn == 1 ? x.x : x.y, x.z), q = p.xy - h; float r = -B.x / x.z, c = cos(r), d = sin(r); p.xy = h + vec2(q.x * c - q.y * d, q.x * d + q.y * c); n.xy = vec2(n.x * c - n.y * d, n.x * d + n.y * c); }
       { float c = cos(B.y), d = sin(B.y); p.yz = vec2(p.y * c - p.z * d, p.y * d + p.z * c); n.yz = vec2(n.y * c - n.z * d, n.y * d + n.z * c); }                    // (he leans)
-      p *= B.z; vec3 w = vec3(A.x + p.x * A.z - p.z * A.w, ${GROUND.toFixed(1)} + p.y + (s >= ${RIDE} ? 0.13 : 0.0), A.y + p.x * A.w + p.z * A.z); vN = vec3(n.x * A.z - n.z * A.w, n.y, n.x * A.w + n.z * A.z);
+      p *= B.z; vec3 w = vec3(A.x + p.x * A.z - p.z * A.w, ${GROUND.toFixed(1)} + p.y + (s >= ${RIDE} ? B.x : -dp), A.y + p.x * A.w + p.z * A.z); vN = vec3(n.x * A.z - n.z * A.w, n.y, n.x * A.w + n.z * A.z);
       vec3 c = t.rgb; if (slot > 0) { vec4 D = texelFetch(tWho, ivec2(s, slot < 5 ? 3 : 4), 0); vec3 e = of(D[(slot - 1) & 3]); c *= e; } vC = c * c; vO = b.w / 255.0; vO *= vO; vL = texelFetch(tWho, ivec2(s, 2), 0); vW = w;
       vec4 mvPosition = viewMatrix * vec4(w, 1.0); gl_Position = projectionMatrix * mvPosition;
       #include <fog_vertex>
@@ -508,27 +514,29 @@ export async function traffic(C, base, { ahead = null } = {}) {
   const group = new THREE.Group(); group.name = 'traffic'; group.matrixAutoUpdate = false; group.add(body, lights); C.group.add(group);
 
   /* ── who they are ── */
-  const ways = net(), D = driving(C, ways, ahead, (x, z) => { const dx = x - eye.x, dz = z - eye.z, d = Math.hypot(dx, dz), l = Math.hypot(front.x, front.z); return l < 0.01 || d < 3 || (dx * front.x + dz * front.z) / l > cone * d - 3; }), look = new Uint8Array(SLOTS), lod = new Uint8Array(SLOTS).fill(9), bySort = [0, 1, 2, 3, 4].map(s => looks.map((l, i) => i).filter(i => looks[i].s === s)), HOUR = { sang: 0, chieu: 1, toi: 2 };
+  const ways = net(() => !!C.dip), D = driving(C, ways, (x, z, h) => (C.dip && C.dip(x, z) > 1.5 ? null : barred(x, z, h) || (ahead ? ahead(x, z, h) : null)), (x, z) => { const dx = x - eye.x, dz = z - eye.z, d = Math.hypot(dx, dz), l = Math.hypot(front.x, front.z); return l < 0.01 || d < 3 || (dx * front.x + dz * front.z) / l > cone * d - 3; }), look = new Uint8Array(SLOTS), low = new Float32Array(SLOTS), lod = new Uint8Array(SLOTS).fill(9), bySort = [0, 1, 2, 3, 4].map(s => looks.map((l, i) => i).filter(i => looks[i].s === s)), HOUR = { sang: 0, chieu: 1, toi: 2 };
   const of = (a, r) => a[Math.min(a.length - 1, Math.floor(r * a.length))], WOMEN = new Set(['sun', 'girl', 'shop', 'hat']);
   function dress(i, sort, r, s) {
-    const h = HOUR[C.hour] ?? 1; let t = 0; for (const k of bySort[sort]) t += looks[k].w[h]; let q = r() * t, k = bySort[sort][0]; for (const c of bySort[sort]) { q -= looks[c].w[h]; if (q <= 0) { k = c; break; } } look[i] = k; const n = looks[k].n, o = 4 * (3 * SLOTS + i), p = 4 * (4 * SLOTS + i);
-    who[o] = of(sort === 1 ? WEAR.cycle : n === 'taxi' ? WEAR.taxi : sort === 2 ? WEAR.car : /sun|office|girl|pair|shop|p_scooter|p_big/.test(n) ? WEAR.scooter : WEAR.bike, r()); who[o + 1] = of(n === 'sun' ? WEAR.sun : WOMEN.has(n) ? WEAR.woman : WEAR.shirt, r()); who[o + 2] = of(WEAR.legs, r()); who[o + 3] = of(WEAR.hat, r()); who[p] = of(r() < 0.6 ? WEAR.woman : WEAR.shirt, r()); who[p + 1] = of(WEAR.legs, r()); who[p + 2] = of(WEAR.hat, r()); who[p + 3] = of(WEAR.skin, r());
+    const h = HOUR[C.hour] ?? 1; const [, , , , sc] = era(C.year), W = c => looks[c].w[h] * (/^(sun|office|girl|pair|shop|p_scooter|p_big)$/.test(looks[c].n) ? sc : 1); let t = 0; for (const k of bySort[sort]) t += W(k); let q = r() * t, k = bySort[sort][0]; for (const c of bySort[sort]) { q -= W(c); if (q <= 0) { k = c; break; } } look[i] = k; const n = looks[k].n, o = 4 * (3 * SLOTS + i), p = 4 * (4 * SLOTS + i);
+    who[o] = of(sort === 1 ? WEAR.cycle : n === 'taxi' ? WEAR.taxi : sort === 2 ? WEAR.car : /sun|office|girl|pair|shop|p_scooter|p_big/.test(n) ? WEAR.scooter : WEAR.bike, r()); who[o + 1] = of(n === 'sun' ? WEAR.sun : WOMEN.has(n) ? WEAR.woman : WEAR.shirt, r()); who[o + 2] = of(WEAR.legs, r()); const HAT = C.year && C.year < HELMETS && sort === 0 ? WEAR.hair : WEAR.hat; who[o + 3] = of(HAT, r()); who[p] = of(r() < 0.6 ? WEAR.woman : WEAR.shirt, r()); who[p + 1] = of(WEAR.legs, r()); who[p + 2] = of(HAT, r()); who[p + 3] = of(WEAR.skin, r());
     const b = 4 * (SLOTS + i); who[b + 2] = sort > 1 && sort < 4 ? 1 : 0.97 + 0.06 * r(); who[b + 3] = k;
   }
   /** the light where he is, out of the square's own numbers (a corner every four metres) */
   function lit(i, x, z) { const T = C.tiles.get(Math.floor(x / TS) + '_' + Math.floor(z / TS)), o = 4 * (2 * SLOTS + i); if (!T || !T.built) return; const u = (x - T.i * TS) / 4, v = (z - T.j * TS) / 4, c = Math.min(49, Math.floor(u)), r = Math.min(49, Math.floor(v)), a = u - c, b = v - r, L = T.light, p = 4 * (r * 51 + c); for (let m = 0; m < 4; m++) { let l = ((L[p + m] * (1 - a) + L[p + 4 + m] * a) * (1 - b) + (L[p + 204 + m] * (1 - a) + L[p + 208 + m] * a) * b) / 255; if (m === 1) l = Math.min(1, l / sunA); else if (m === 2) l = Math.min(1, l / sunB); who[o + m] = l; } }
   const sunA = Math.max(0.05, C.suns[0][1]), sunB = Math.max(0.05, C.suns[1][1]);
 
-  let fine = 1, cone = -1, lx = 0, lz = 0, freed = null, hour = null, stood = 0, was = [1e9, 0], dirty = true, tick_ = 0, tris = 0; const eye = new THREE.Vector3(), front = new THREE.Vector3(), S = { x: new Float32Array(STAND), z: new Float32Array(STAND), a: new Float32Array(STAND) };
+  /** a gate pushed across a railway before a train (C.bars): it holds like a red light, five metres before the track */
+  function barred(x, z, h) { if (!C.bars) return null; const hx = Math.sin(h / 57.29578), hz = -Math.cos(h / 57.29578); for (const b of C.bars) { if (!b.shut) continue; const ux = x - b.x, uz = z - b.z; if (Math.abs(ux) > 60 || Math.abs(uz) > 60) continue; const o = -ux * b.dz + uz * b.dx, v = -hx * b.dz + hz * b.dx; if (Math.abs(v) < 0.35 || o * v > 0) continue; const d = Math.abs(o / v), a = (ux + hx * d) * b.dx + (uz + hz * d) * b.dz; if (Math.abs(a) < b.r && d > 3.4 && d < 45) return { state: 'red', d: d - 5 }; } return null; }
+  let fine = 1, cone = -1, lx = 0, lz = 0, freed = null, hour = null, stood = 0, was = [1e9, 0], dirty = true, tick_ = 0, tris = 0; const eye = new THREE.Vector3(), front = new THREE.Vector3(), S = { x: new Float32Array(STAND), z: new Float32Array(STAND), a: new Float32Array(STAND), car: new Uint8Array(STAND) };
   const put = (kind, x, z, hx, hz, l, w, k) => { if (quads.n >= SPOTS) return; const o = 4 * quads.n++; quads.a[o] = x; quads.a[o + 1] = z; quads.a[o + 2] = hx; quads.a[o + 3] = hz; quads.b[o] = kind; quads.b[o + 1] = l; quads.b[o + 2] = w; quads.b[o + 3] = k; };
   /** the standing ones nearest him: some three hundred */
   function choose(x, z) {
-    stood = 0; const R = 95; for (const T of C.tiles.values()) { const p = T.parked; if (!p || x < T.i * TS - R || x > (T.i + 1) * TS + R || z < T.j * TS - R || z > (T.j + 1) * TS + R) continue; for (let k = 0; k < p.length && stood < STAND; k += 4) { const X = p[k] + T.i * TS, Z = p[k + 1] + T.j * TS; if ((X - x) ** 2 + (Z - z) ** 2 > R * R) continue; const i = RIDE + stood; S.x[stood] = X; S.z[stood] = Z; S.a[stood++] = p[k + 2]; let u = Math.floor(p[k + 3] * 1e6); dress(i, 4, () => dice(u++, u * 3), i); who[4 * i] = X; who[4 * i + 1] = Z; who[4 * i + 2] = Math.cos(p[k + 2]); who[4 * i + 3] = Math.sin(p[k + 2]); who[4 * (SLOTS + i)] = 0; who[4 * (SLOTS + i) + 1] = p[k + 3] < 0.5 ? -0.12 : -0.07; lit(i, X, Z); } }
+    stood = 0; const R = 95; for (const T of C.tiles.values()) { const p = T.parked; if (!p || x < T.i * TS - R || x > (T.i + 1) * TS + R || z < T.j * TS - R || z > (T.j + 1) * TS + R) continue; for (let k = 0; k < p.length && stood < STAND; k += 4) { const X = p[k] + T.i * TS, Z = p[k + 1] + T.j * TS; if ((X - x) ** 2 + (Z - z) ** 2 > R * R) continue; const i = RIDE + stood; S.x[stood] = X; S.z[stood] = Z; S.a[stood++] = p[k + 2]; let u = Math.floor(p[k + 3] * 1e6); const v = p[k + 3], car = v >= 4; dress(i, car ? 2 : 4, () => dice(u++, u * 3), i); who[4 * i] = X; who[4 * i + 1] = Z; who[4 * i + 2] = Math.cos(p[k + 2]); who[4 * i + 3] = Math.sin(p[k + 2]); who[4 * (SLOTS + i)] = v >= 2 ? 0.01 : 0.13; who[4 * (SLOTS + i) + 1] = car ? 0 : v % 1 < 0.5 ? -0.12 : -0.07; S.car[stood - 1] = car ? 1 : 0; lit(i, X, Z); } }
   }
   /** where he is set down (a place he was sent to) nothing stands before his feet */
   function room(T, x, z) {
     const u = x - T.i * TS, v = z - T.j * TS, p = T.parked, rest = [];
-    for (let i = 0; i < p.length; i += 4) { const dx = u - p[i], dz = v - p[i + 1], hx = Math.cos(p[i + 2]), hz = Math.sin(p[i + 2]); if (Math.abs(dx * hx + dz * hz) < 2 && Math.abs(dz * hx - dx * hz) < 1.6) under(T, p, i, 2); else rest.push(p[i], p[i + 1], p[i + 2], p[i + 3]); }
+    for (let i = 0; i < p.length; i += 4) { const dx = u - p[i], dz = v - p[i + 1], hx = Math.cos(p[i + 2]), hz = Math.sin(p[i + 2]); if (Math.abs(dx * hx + dz * hz) < (p[i + 3] >= 4 ? 3.2 : 2) && Math.abs(dz * hx - dx * hz) < 1.6) under(T, p, i, 2); else rest.push(p[i], p[i + 1], p[i + 2], p[i + 3]); }
     T.parked = new Float32Array(rest); for (let i = 0; i < rest.length; i += 4) under(T, rest, i, 0);
   }
   body.onBeforeRender = (r, s, cam) => { cam.getWorldPosition(eye); cam.getWorldDirection(front); const e = cam.projectionMatrix.elements, fl = Math.hypot(front.x, front.z), k = fl - Math.abs(front.y) / e[5]; cone = k > 0.15 ? Math.cos(Math.min(3, Math.atan(1 / e[0] / k) + 0.12)) : -1; };
@@ -541,25 +549,26 @@ export async function traffic(C, base, { ahead = null } = {}) {
       const k = (sort > 1 && sort < 4 ? 1.5 : 1) * fine, q = d < (sort === 4 ? 13 : NEAR) * k ? 0 : d < (sort === 4 ? 36 : MID) * k ? 1 : 2, a = looks[look[i]].at[q]; for (let l = 0; l < a[1] && n < LISTED; l++) { list[2 * n] = a[0] + l; list[2 * n + 1] = i; n++; } return d;
     };
     for (let i = 0; i < RIDE; i++) if (D.on[i]) {
-      const X = D.X[i], Z = D.Z[i], hx = D.HX[i], hz = D.HZ[i], [L, W] = BODY[D.sort[i]], d = one(i, X, Z, D.sort[i]), bike = D.sort[i] < 2; if (d < 0) continue;
+      const X = D.X[i], Z = D.Z[i], hx = D.HX[i], hz = D.HZ[i], [L, W] = BODY[D.sort[i]], d = one(i, X, Z, D.sort[i]), bike = D.sort[i] < 2; if (d < 0 || low[i] > 0.12) continue;
       if (d < 60) put(0, X, Z, hx, hz, L, bike ? 0.30 : W, (night ? 0.62 : 0.55) * Math.min(1, (60 - d) / 15)); if (!night || D.sort[i] === 1) continue;
       if (d < 60) put(1, X, Z, hx, hz, L, W, 0.30 * Math.min(1, (60 - d) / 20)); const facing = ((x - X) * hx + (z - Z) * hz) / Math.max(d, 1), k = Math.min(1, (D.far - d) / 12);
       // the glow of its lamps: one on a motorbike, on a car one at each side, where its shape has them
       const p = looks[look[i]].lamp || LAMP; for (let q = bike ? 0 : -1; q < 2; q += 2) { if (facing > -0.1) put(2, X - hz * q * p[2], Z + hx * q * p[2], hx, hz, p[0], p[1], k); if (facing < 0.1) put(3, X - hz * q * p[5], Z + hx * q * p[5], hx, hz, p[3], p[4], 0.8 * k); }
     }
-    for (let k = 0; k < stood; k++) { const i = RIDE + k, d = one(i, S.x[k], S.z[k], 4); if (d >= 0 && d < 30) put(0, S.x[k], S.z[k], who[4 * i + 2], who[4 * i + 3], 0.93, 0.28, -0.5 * Math.min(1, (30 - d) / 10)); }
+    for (let k = 0; k < stood; k++) { const i = RIDE + k, c = S.car[k], d = one(i, S.x[k], S.z[k], c ? 2 : 4); if (d >= 0 && d < 30) put(0, S.x[k], S.z[k], who[4 * i + 2], who[4 * i + 3], c ? 2.1 : 0.93, c ? 0.85 : 0.28, -0.5 * Math.min(1, (30 - d) / 10)); }
     if (seen) fine = n > MOST ? Math.max(0.2, fine * 0.93) : n < MOST * 0.8 ? Math.min(1, fine * 1.02) : fine;
     G.instanceCount = n; iL.clearUpdateRanges(); iL.addUpdateRange(0, 2 * n); iL.needsUpdate = true; g2.instanceCount = quads.n; for (const a of [qa, qb]) { a.clearUpdateRanges(); a.addUpdateRange(0, 4 * quads.n); a.needsUpdate = true; } tris = n * 32 + quads.n * 2;
   }
   return {
-    add(T) { T.parked = rows(C, T); ways.add(T); D.lost(); D.fill(T); dirty = true; },                                                 // (a square that comes may make one junction of two: what drove between them is let go)
+    add(T) { T.parked = rows(C, T); if (C.stalls) { const l = C.stalls(T); if (l.length) { T.parked = Float32Array.from([...T.parked, ...l]); for (let i = T.parked.length - l.length; i < T.parked.length; i += 4) under(T, T.parked, i, 0); } }      // (and where a quarter has cars and motorbikes stand)
+      ways.add(T); D.lost(); D.fill(T); dirty = true; },                                                 // (a square that comes may make one junction of two: what drove between them is let go)
     drop(T) { ways.drop(T); D.lost(); T.parked = null; dirty = true; },
     tick(dt, x, z) {
       const h = C.hour || 'chieu'; if (h !== hour) { hour = h; dirty = true; const s = h === 'chieu' ? C.suns[1] : C.suns[0]; U.uSun.value.fromArray(s).normalize(); U.uBeam.value = C.U.uGlow.value; }
       for (let t = Math.min(dt, 0.25); t > 1e-6; t -= 0.05) D.step(Math.min(t, 0.05), x, z, h); tick_++;
       const T = C.tiles.get(Math.floor(x / TS) + '_' + Math.floor(z / TS)), gone = Math.hypot(was[0] - x, was[1] - z); if (gone > 12) { lx = x; lz = z; freed = null; } if (T && T.parked && freed !== T && Math.hypot(x - lx, z - lz) < 3) { freed = T; room(T, x, z); dirty = true; }
       if (dirty || gone > 6) { was[0] = x; was[1] = z; dirty = false; choose(x, z); }
-      for (let i = 0; i < RIDE; i++) if (D.on[i]) { if (D.fresh[i]) { D.fresh[i] = 0; dress(i, D.sort[i], Math.random, i); lit(i, D.X[i], D.Z[i]); } else if ((i + tick_) % 6 === 0) lit(i, D.X[i], D.Z[i]); const o = 4 * i, l = D.lag(i) * D.V[i]; who[o] = D.X[i] + D.HX[i] * l; who[o + 1] = D.Z[i] + D.HZ[i] * l; who[o + 2] = D.HX[i]; who[o + 3] = D.HZ[i]; const b = 4 * (SLOTS + i); who[b] = D.ROLL[i]; who[b + 1] = D.LEAN[i]; }
+      for (let i = 0; i < RIDE; i++) if (D.on[i]) { if (D.fresh[i]) { D.fresh[i] = 0; dress(i, D.sort[i], Math.random, i); lit(i, D.X[i], D.Z[i]); } else if ((i + tick_) % 6 === 0) lit(i, D.X[i], D.Z[i]); const o = 4 * i, l = D.lag(i) * D.V[i]; who[o] = D.X[i] + D.HX[i] * l; who[o + 1] = D.Z[i] + D.HZ[i] * l; who[o + 2] = D.HX[i]; who[o + 3] = D.HZ[i]; const b = 4 * (SLOTS + i); who[b] = D.ROLL[i]; who[b + 1] = D.LEAN[i]; const dp = C.dip ? C.dip(D.X[i], D.Z[i]) : 0; low[i] = dp; who[b + 3] = look[i] + 32 * Math.round(dp * 100); }
       show(x, z); tWho.needsUpdate = true;
     },
     get driving() { return D; }, get stats() { let p = 0; for (const T of C.tiles.values()) if (T.parked) p += T.parked.length / 4; return { on: D.count, far: D.far, stood, parked: p, lots: G.instanceCount, lights: quads.n, tris }; },

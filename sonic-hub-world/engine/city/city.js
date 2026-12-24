@@ -216,11 +216,11 @@ export async function makeCity({ base, rules, resolve, hours, reach = 620, nearR
   /* ── buildings of their own (README: "A building at its door"): while one stands, the city leaves its own house out there ── */
   const given = new Map(); let asked = 0;
   /** give(id, ring) — the ground [x, z, x, z, …] is that building's; give(id, null) — the city has it back. A promise: the squares round it stand again as they are to.
-      give(id, ring, own) — a quarter's (quarter.js): `own` is its ground too, square by square, its trees, its lamps (work.js: ground) */
-  async function give(id, ring, own = null) {
-    if (ring) given.set(id, own ? [...own.rings.map(r => ({ ring: r, open: true })), ...(own.plots || []).map(r => ({ ring: r, open: false }))] : [{ ring, open: false }]); else if (!given.delete(id)) return; const n = ++asked, q = await Promise.all([ask({ do: 'plots', plots: [...given.values()].flat() }), own || !ring ? ask({ do: 'ground', id, ...(own || {}) }) : []]); if (n < asked - 40) return;
+      give(id, ring, own, round) — a quarter's (quarter.js): `own` is its ground too, square by square, its trees, its lamps (work.js: ground); round(): the nearest five squares stand again */
+  async function give(id, ring, own = null, round = null) {
+    if (ring) given.set(id, own ? [...own.rings.map(r => ({ ring: r, open: true })), ...(own.plots || []).map(r => ({ ring: r, open: false }))] : [{ ring, open: false }]); else if (!given.delete(id)) return; const n = ++asked, q = await Promise.all([ask({ do: 'plots', plots: [...given.values()].flat() }), own || !ring ? ask({ do: 'ground', id, ...(own || {}), age: undefined }) : [], own && own.age ? ask({ do: 'age', ...own.age }) : []]); if (n < asked - 40) return;
     const [x, z] = was || [0, 0], T_ = [...new Set(q.flat())].map(k => tiles.get(k)).filter(Boolean).sort((a, b) => far(a, x, z) - far(b, x, z));
-    await Promise.all(T_.map(T => (T.built ? again(T) : T.ready && T.ready.then(() => (T.gone ? null : again(T))))));      // (one that was being made just then may still have the old ground: once more)
+    const L = T_.map(T => (T.built ? again(T) : T.ready && T.ready.then(() => (T.gone ? null : again(T))))); if (round) Promise.all(L.slice(0, 5)).then(round, round); await Promise.all(L);      // (one that was being made just then may still have the old ground: once more)
   }
   /** a square made anew; what stood there shows until the new one does */
   const again = T => make({ i: T.i, j: T.j, cells: new Map(), near: new Int32Array(4), built: false });

@@ -45,12 +45,19 @@ export function cityWork(earcut) {
     }
     return out;
   }
+  /* houses in other years (city.js: give(…, own.age)): the numbers are those of the middle of 2013. Before it a house here and there had not yet been built up to its height: which ones, and how low they stood, is thrown like dice, the
+     same throw every time; of the narrow houses two in three had their storeys put on between 1988 and 2015, of the towers one in ten stood by 1998, the others came from 2002 on. Nobody measured them: it is how the city grew, not which house did. */
+  const ages = new Map();
+  function aged(t, y) {
+    if (!y || y >= 2013.3) { t.hh = t.h0; return; } const o = Uint16Array.from(t.h0);
+    for (let k = 0; k < o.length; k++) { const H = o[k] / 100, kd = t.hk[k], r = rnd(t.hs[k] * 7 + k * 53 + (t.i + 500) * 6151 + (t.j + 500) * 3079), a = r(), b = r(), c = r(); if (kd === 6 || H > 32) { if (y < (a < 0.1 ? 1997 : 2002 + 10.5 * b)) o[k] = 620 + 420 * c; } else if (kd === 2) { if (y < 1992 + 20 * b && H > 12) o[k] = 760 + 500 * c; } else if (kd === 0 && H > 7.4 && y < 1988 + 27 * b) o[k] = 100 * Math.min(H, 3.7 + 3.3 * (c < 0.28 ? 0 : c < 0.78 ? 1 : 2)); } t.hh = o;
+  }
   /** a square's numbers (or null: nothing there): out of the file of its block of 4 × 4 */
   function square(i, j) {
     const k = key(i, j); if (raw.has(k)) return raw.get(k);
     const b = key(Math.floor(i / BLOCK), Math.floor(j / BLOCK)); if (!index.blocks.has(b)) { const p = Promise.resolve(null); raw.set(k, p); return p; }
     if (!blocks.has(b)) { const q = bytes(`${base}sq/${b}.bin`).then(async f => unpack(await gunzip(new Uint8Array(f)))); blocks.set(b, q); q.catch(() => blocks.delete(b)); if (blocks.size > 14) blocks.delete(blocks.keys().next().value); }
-    const p = blocks.get(b).then(m => m.get(k) || null); raw.set(k, p); p.catch(() => raw.delete(k)); if (raw.size > 260) raw.delete(raw.keys().next().value); return p;
+    const p = blocks.get(b).then(m => { const t = m.get(k) || null; if (t) { t.h0 = t.h0 || t.hh; aged(t, ages.get(k)); } return t; }); raw.set(k, p); p.catch(() => raw.delete(k)); if (raw.size > 260) raw.delete(raw.keys().next().value); return p;
   }
 
   /* ── the heights round a square, on a net of 2 m: what light has to pass ── */
@@ -356,6 +363,8 @@ export function cityWork(earcut) {
     },
     /** a quarter's ground and what grows and shines on it, as it is just now: { id, squares: { i_j: [[sort, picture, cm high, edge, net, [x, z, …] a ring, in cm of the square], …] }, trees: rows x, z, sort, height, throw; lamps: [x, y, z, strength]; masses: [height, [x, z, …]]; net: [0 a line | 1 closed | 2 open, half its width, [x, z, …]] }; without squares: the city has it back.
         Gives back the squares it changes */
+    /** squares: ['i_j', …] as they were in a year (left out: 2013) → those whose houses are other than they were a moment ago */
+    async age(m) { const out = []; for (const k of m.squares) { const was = ages.get(k); if (was === m.year) continue; if (m.year) ages.set(k, m.year); else ages.delete(k); const t = raw.has(k) ? await raw.get(k) : null; if (!t) continue; const h = t.hh; aged(t, m.year); if (h !== t.hh && h.some((v, i) => v !== t.hh[i])) { out.push(k); const [i, j] = k.split('_').map(Number); for (let a = -1; a < 2; a++) for (let b = -1; b < 2; b++) plans.delete(key(i + a, j + b)); } } return out; },
     async ground(m) {
       const was = quarters.get(m.id), out = new Set([...Object.keys(was ? was.squares : {}), ...Object.keys(m.squares || {})]); if (m.squares) quarters.set(m.id, { squares: m.squares, trees: m.trees || [], lamps: m.lamps || [], net: m.net || [], masses: (m.masses || []).map(([h, r]) => [h, r, boxOf(r)]) }); else quarters.delete(m.id);
       for (const k of out) { const [i, j] = k.split('_').map(Number); for (let a = -1; a < 2; a++) for (let b = -1; b < 2; b++) plans.delete(key(i + a, j + b)); } return [...out];

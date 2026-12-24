@@ -68,6 +68,15 @@ button { cursor: pointer; }
 [data-view="cabin"] #speed { display: none; }
 
 /* the bar under the thumb */
+/* the years of the place he stands at (years.js): beside the button of Đi đâu, on foot only */
+#nam { position: fixed; left: 10px; bottom: 10px; max-width: min(620px, calc(100vw - 98px)); background: var(--paper); border: 1px solid var(--rule); display: none; }
+[data-view="foot"] #nam:not([hidden]) { display: block; }
+#nam p { margin: 0; padding: 7px 11px 6px; font-size: 13px; line-height: 1.35; color: var(--text2); } #nam p b { color: var(--ink); font-weight: 700; margin-right: 4px; }
+#nam div { display: flex; overflow-x: auto; border-top: 1px solid var(--rule); scrollbar-width: none; } #nam div::-webkit-scrollbar { display: none; }
+#nam button { flex: 1 0 auto; border: 0; border-left: 1px solid var(--rule); background: transparent; color: var(--text); min-height: 40px; min-width: 52px; padding: 0 11px; font-size: 14px; font-weight: 600; } #nam button:first-child { border-left: 0; }
+#nam button[aria-pressed="true"] { background: var(--ink); color: var(--on); }
+@media (min-width: 760px) { #nam { left: 14px; bottom: 10px; max-width: min(620px, calc(100vw - 300px)); } }
+@media (max-height: 500px) { #nam { left: 108px; bottom: 8px; max-width: calc(100vw - 216px); } #nam p { padding: 4px 9px 3px; font-size: 12px; } #nam button { min-height: 34px; } }
 #bar { position: fixed; left: 10px; right: 10px; bottom: 10px; display: flex; gap: 0; }
 #bar button { flex: 1 1 auto; min-height: 54px; padding: 6px 4px 7px; border: 1px solid var(--rule); background: var(--paper); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; }
 #bar button + button { border-left: 0; }
@@ -114,7 +123,7 @@ button { cursor: pointer; }
 #arrive { pointer-events: none; } #arrive .slip { pointer-events: auto; }   /* the world under it stays live: a look round, a tap on the car */
 [data-view="foot"] #arrive { background: linear-gradient(180deg, rgba(8,10,14,0) 55%, rgba(8,10,14,.5) 100%); }
 .intro #intro, #arrive.on { display: flex; }
-.intro #top, .intro #bar, .intro #road, .intro #speed, .intro .pads { visibility: hidden; }
+.intro #top, .intro #nam, .intro #bar, .intro #road, .intro #speed, .intro .pads { visibility: hidden; }
 #intro .slip, #arrive .slip { max-width: 440px; max-height: 100%; overflow: auto; padding: 16px 16px 14px; }
 #intro h2, #arrive h2 { margin: 0 0 2px; font-family: var(--display); font-weight: 800; font-size: 29px; line-height: 1; text-transform: uppercase; color: var(--ink); text-wrap: balance; }
 #intro .sub { margin: 0 0 10px; color: var(--text2); }
@@ -273,6 +282,7 @@ button { cursor: pointer; }
 <div class="pads" id="pads-l"><button type="button" id="p-left" aria-label="Lệch trái"><i>◀</i>Trái</button><button type="button" id="p-right" aria-label="Lệch phải"><i>▶</i>Phải</button></div>
 <div class="pads" id="pads-r"><button type="button" id="p-brake" aria-label="Phanh"><i>■</i>Phanh</button><button type="button" id="p-gas" aria-label="Ga"><i>▲</i>Ga</button></div>
 
+<nav id="nam" aria-label="Nơi này qua các năm" hidden></nav>
 <nav id="bar" aria-label="Điều khiển">
   <button type="button" id="b-auto" aria-pressed="true"><small>Lái</small><b>Tự lái</b></button>
   <button type="button" id="b-view"><small>Góc nhìn</small><b>Trong xe</b></button>

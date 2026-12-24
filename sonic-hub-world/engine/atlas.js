@@ -94,9 +94,13 @@ export const openAt = (p, when, A = ATLAS) => !!standsOf(p.region, A) || activeA
 /** the years of a region: every year one of its places has a time in, derived (none listed by hand), within those it may be seen in */
 export function yearsOf(reg, A = ATLAS) {
   const id = typeof reg === 'string' ? reg : reg && reg.id, st = standsOf(id, A), s = new Set();
-  for (const p of placesOf(id, A)) for (const t of p.times || []) for (const y of yearsOfTime(t)) s.add(y);
+  for (const p of placesOf(id, A)) { for (const t of p.times || []) for (const y of yearsOfTime(t)) s.add(y); for (const q of p.shows || []) s.add(+q.at.slice(0, 4)); }
   return [...s].filter(y => !st || (y >= +st.from && y <= +st.to)).sort((a, b) => a - b);
 }
+/** what a place shows of itself through the years, where it was built so: its `shows` [{ at: the day one goes to, what: what is other then }], in their order (his own times there are `times`) */
+export const showsOf = p => (p && p.shows) || [];
+/** the one of them that holds on a date: the last begun, or the first */
+export const showAt = (p, when) => { const l = showsOf(p), d = firstDay(when); let b = l[0] || null; for (const q of l) if (firstDay(q.at) <= d) b = q; return b; };
 /** the years of a region in which a place has a time of its own */
 export const yearsHere = (p, A = ATLAS) => yearsOf(p.region, A).filter(y => (p.times || []).some(t => inYear(t, y)));
 /** the first day in year y on which a place has a time, or null */
@@ -107,7 +111,7 @@ export function firstDayIn(p, y) {
 /** the date a year is entered at (setYear): the first day in it on which the place he is at has a time; else the first
     day in it on which any place of the region has one; else 1 July */
 export function dayForYear(y, placeId, regionId, A = ATLAS) {
-  const own = placeId && firstDayIn(place(placeId, A), y); if (own) return own;
+  const own = placeId && (firstDayIn(place(placeId, A), y) || showsOf(place(placeId, A)).map(q => q.at).find(d => +d.slice(0, 4) === y)); if (own) return own;
   const any = placesOf(regionId, A).map(p => firstDayIn(p, y)).filter(Boolean).sort()[0];
   return any || `${y}-07-01`;
 }

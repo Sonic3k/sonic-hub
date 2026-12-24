@@ -22,9 +22,36 @@ tq_lake = max(parts(unary_union([g.buffer(.12) for k in ('16_0', '16_1', '17_0',
 TQ = max(parts(box(3240, 60, 3650, 420).difference(road.buffer(.05))), key=lambda g: g.area); PAGODAS = ring(3258, 172, 3300, 166, 3330, 196, 3342, 232, 3338, 272, 3322, 283, 3283, 292)
 own_tq = solid(TQ.difference(walkway).difference(PAGODAS), 8)
 own_park = solid(unary_union([park, WEST.intersection(PK), BEFORE.intersection(PK)]).difference(walkway).difference(NDC.difference(park)), 8).buffer(.06, join_style=2)
-own = solid(unary_union([own_park, own_tq]), 20)
+# ── Kim Liên and the line along Lê Duẩn ──
+# the tunnel's two roadways on the map, each with its closed middle; how deep they lie: four in a hundred down to the mouths, level between them (EVIDENCE.md: 140 m closed, 405 m open)
+LN = LineString([*way(37862085), *way(163843395)[1:], *way(709360971)[1:]]); LS = LineString([*way(38095070), *way(37862082)[1:], *way(163843403)[1:]]); PORT = {'n': [LN.project(Point(3652.5, 1449.2)), LN.project(Point(3521.6, 1495.5))], 's': [LS.project(Point(3523.9, 1508.4)), LS.project(Point(3657, 1460.4))]}
+def deep(s, a, b, run=204, low=6.3):
+    e = 0 if a <= s <= b else (a - s if s < a else s - b); t = max(0, 1 - e / run); t = t * t * (3 - 2 * t) * .45 + t * .55; return low * t + (.35 * math.sin(math.pi * (s - a) / (b - a)) if a < s < b else 0)
+def sunk(l, a, b, run=206): return [[round(float(p.x), 2), round(float(p.y), 2), round(deep(s, a, b), 3)] for s in np.arange(max(0, a - run), min(l.length, b + run) + .1, 6.) for p in [l.interpolate(s)]]
+HAM = {'n': sunk(LN, *PORT['n']), 's': sunk(LS, *PORT['s'])}
+strip = lambda P: LineString([p[:2] for p in P]); core = unary_union([strip(HAM['n']).buffer(4.15, cap_style=2), strip(HAM['s']).buffer(4.15, cap_style=2), Polygon([p[:2] for p in HAM['n']] + [p[:2] for p in (HAM['s'] if np.hypot(*(np.array(HAM['s'][0][:2]) - HAM['n'][-1][:2])) < 60 else HAM['s'][::-1])]).buffer(0)])
+SHUT = Polygon([LN.interpolate(PORT['n'][0]).coords[0], LS.interpolate(PORT['s'][1]).coords[0], *[LS.interpolate(s).coords[0] for s in np.linspace(PORT['s'][1], PORT['s'][0], 9)], *[LN.interpolate(s).coords[0] for s in np.linspace(PORT['n'][1], PORT['n'][0], 9)]]).buffer(4.15, join_style=2); TROUGH = solid(core.difference(SHUT), 40)
+WIDE = {1: 2.1, 2: 3.75, 3: 5.45, 4: 7.2, 5: 8.9}; others = unary_union([LineString(way(i)).buffer(WIDE.get(int(t.get('lanes', 2)), 3.75), cap_style=2) for i, (n, t) in W.items() if t.get('highway') in ('primary', 'primary_link', 'tertiary') and len(n) > 1 and 'Hầm' not in t.get('name', '') and (lambda p: p[:, 0].max() > 3190 and p[:, 0].min() < 3990 and p[:, 1].max() > 1210 and p[:, 1].min() < 1640)(way(i))])
+own_kl = solid(core.buffer(9, join_style=2).difference(others.buffer(.02)).intersection(ring(3312, 1420, 3530, 1455, 3560, 1440, 3640, 1420, 3930, 1240, 3940, 1330, 3700, 1500, 3560, 1530, 3312, 1530)).difference(park.buffer(6)).difference(unary_union([LN.buffer(3.9), LS.buffer(3.9)]).difference(core.buffer(.05))), 60)
+# the track: on the map it lies on the kerb itself; here its middle runs 2.9 m beside the roadway
+MAIN = LineString([*way(685021625), *way(685021668)[1:], *way(685021658)[1:], *way(391133906)[1:]]); NEXT = [i for i, (n, t) in W.items() if t.get('railway') == 'rail' and len(n) > 1 and i != 391133906 and np.hypot(*(way(i)[0] - way(391133906)[-1])) < .5]; MAIN = LineString([*MAIN.coords, *(c for i in NEXT[:1] for c in way(i)[1:])])
+def beside(l, gap=2.9):
+    S = np.arange(0, l.length, 5.); out = []
+    for s in S:
+        p, q = np.array(l.interpolate(s).coords[0]), np.array(l.interpolate(min(l.length, s + 1)).coords[0]); d = (q - p) / (np.linalg.norm(q - p) + 1e-9); w = np.array([-d[1], d[0]]); t = 0.
+        if p[1] > 606 and p[1] < 1420: t = next((k for k in np.arange(-3, 9, .25) if road.distance(Point(p + w * k)) >= gap), 9.)
+        out.append((p, w, min(t, 9)))
+    T = np.array([t for _, _, t in out]); T = np.array([np.median(T[max(0, i - 9):i + 10]) for i in range(len(T))]); T = np.convolve(np.pad(T, 8, mode='edge'), np.ones(17) / 17, 'valid'); return LineString([p + w * t for (p, w, _), t in zip(out, T)])
+RAY = beside(MAIN); CROSS = [(2979.4, 405.4, 8.5), (3208.4, 737.9, 4), (3431.7, 1187.5, 8), (3554, 1434.5, 10), (3581, 1488, 25), (3606.7, 1538.4, 9)]; gaps = unary_union([RAY.interpolate(RAY.project(Point(x, z))).buffer(r) for x, z, r in CROSS])
+own_ray = solid(RAY.buffer(3.3, cap_style=2).intersection(ring(2985, 415, 3120, 560, 3190, 660, 3600, 1470, 3700, 1700, 3600, 1700, 3480, 1480, 3080, 700, 2960, 430)).difference(road.buffer(.02)), 30)
+own = solid(unary_union([own_park, own_tq, own_kl, own_ray]), 20)
 G = Ground()
-G.add(own, 5, 17, 10)                                                                                                            # under the trees: earth, leaves, thin grass
+G.add(unary_union([own_park, own_tq]), 5, 17, 10)                                                                                                            # under the trees: earth, leaves, thin grass
+G.add(own_ray, 7, 7, 2, net=2); G.add(gaps.intersection(own_ray), 0, 0, 1, net=1)
+# Kim Liên: until the summer of 2006 one broad roadway with a strip of green down its middle; then a pit behind fences; since 16 June 2009 the road that dives, planted ground beside it
+mid = lambda a, b, w: LineString([((np.array(LN.interpolate(PORT['n'][0] - s).coords[0]) + np.array(LS.interpolate(PORT['s'][1] + s).coords[0])) / 2) for s in np.arange(a, b, 8.)]).buffer(w, cap_style=2)
+G.add(own_kl, 0, 0, 0, net=1, to=2006.5).add(solid(mid(12, 205, 1.9).intersection(own_kl)), 3, 16, 16, net=0, to=2006.5); G.add(own_kl, 6, 26, 3, net=0, frm=2006.5, to=2009.45).add(TROUGH.buffer(1).intersection(own_kl), 5, 26, -480, net=0, frm=2006.5, to=2009.45)
+G.add(own_kl, 5, 17, 14, net=0, frm=2009.45).add(SHUT.intersection(own_kl), 6, 8, 13, net=2, frm=2009.45).add(TROUGH, 7, 15, -790, edge=0, net=0, frm=2009.45)
 # ── the park ──
 ids = sorted(i for i, (ns, t) in W.items() if t.get('highway') in ('footway', 'path', 'service', 'pedestrian', 'steps', 'living_street') and len(ns) > 1 and (lambda l: l.intersection(park.buffer(3)).length > .5 * l.length)(LineString(way(i))))
 P = lambda *n: [ids[q] for q in n]
@@ -74,9 +101,10 @@ tshore = lambda w: solid(tq_lake.buffer(w, quad_segs=3).difference(tq_lake).inte
 G.add(own_tq, 5, 17, 13); G.add(tq_lake.buffer(9).difference(tq_lake.buffer(5.2)).intersection(own_tq).difference(ISLET), 5, 16, 13)
 G.add(tshore(3.2).difference(ISLET.buffer(1)), 6, 14, 13, to=2010.9); G.add(tshore(4.2).difference(ISLET.buffer(1)), 6, 22, 13, frm=2010.9); G.add(ISLET, 6, 28, 13); G.add(ISLET.difference(ISLET.buffer(-2)), 5, 16, 13)
 G.add(tq_lake.intersection(own_tq.buffer(2)), 4, 4, -75)
-MOMENTS = [(1998, 1998.5), (2003, 2004.4), (2008.4, 2008.46), (2008.5, 2008.8), (2009.4, 2009.47), (2009.8, 2010.1), (2010.5, 2010.6), (2010.9, 2011.5), (2013, 2013.45)]
+MOMENTS = [(1998, 1998.5), (2003, 2004.4), (2006.5, 2007.4), (2008.4, 2008.46), (2008.5, 2008.8), (2009.4, 2009.44), (2009.45, 2009.6), (2009.8, 2010.1), (2010.5, 2010.6), (2010.9, 2011.5), (2013, 2013.45)]
 def stone(h, l):
     """the stone at a step: a broad coping and a wall down into a lake, a kerb along a road, a low wall of pink stone round the beds of the axis"""
+    if l[2] <= -700: return None
     if l[0] == 4 or l[2] <= -200: return (30, 6, 42, 29) if h[1] != 22 else (22, 4, 50, 31)
     if h[2] >= 30: return (28, 3, 24, 28) if h[1] == 16 else None
     return (9, 1, 14, 9) if h[2] - l[2] >= 7 else None
@@ -108,6 +136,11 @@ def trees():
     # the pagodas' ground and the ministry's corner across from the islet: crowns over the roofs, royal palms behind the fence
     for x, z in [(3286, 181), (3296, 180), (3306, 190), (3319, 200), (3328, 212), (3334, 226), (3336, 243), (3332, 254), (3324, 272), (3312, 275), (3300, 280), (3289, 279), (3284, 215), (3301, 215), (3287, 233), (3290, 268), (3283, 199)]: u = rnd(x, z); add(x, z, [1, 5, 10, 0][int(u * 4)], 9 + 6 * u)
     for x, z, k, h in [(3288, 358, 9, 13), (3290.5, 366, 9, 14), (3292.5, 380, 9, 13), (3293, 389, 2, 9), (3281, 351, 1, 14), (3283, 330, 1, 15), (3281, 316, 1, 16), (3279, 303, 5, 14), (3277, 408, 1, 13), (3267, 412, 9, 12)]: add(x, z, k, h)
+    # young trees beside the road that dives and on the strip between its two roadways; crowns behind the track
+    for l, k, o in ((LS, 's', 7.6), (LN, 'n', 0)):
+        for s in np.arange(PORT['s'][1] + 22, PORT['s'][1] + 205, 9.) if k == 's' else []: p, q = np.array(l.interpolate(s).coords[0]), np.array(l.interpolate(s + 1).coords[0]); d = q - p; n = np.array([-d[1], d[0]]); c = p + n * o; own_kl.contains(Point(c)) and not TROUGH.buffer(.8).contains(Point(c)) and add(c[0], c[1], [1, 10, 2][int(rnd(s) * 3)], 4.5 + 1.5 * rnd(s, 3), 2009.6)
+    for s in np.arange(330, RAY.length - 260, 23.):
+        p, q = np.array(RAY.interpolate(s).coords[0]), np.array(RAY.interpolate(s + 1).coords[0]); n = np.array([-(q - p)[1], (q - p)[0]]); c = p + n * (4.6 + rnd(s)); rnd(s, 5) < .6 and not gaps.buffer(4).contains(Point(c)) and add(c[0], c[1], [1, 5, 10, 4][int(rnd(s, 6) * 4)], 5 + 5 * rnd(s, 7))
     # palms: on the island of Thống Nhất, by the square on the shore
     for x, z in [(3500, 1067), (3522, 1069), (3527, 1089), (3520, 1103), (3500, 1100), (3492, 1084), (3540, 1118), (3532, 1128), (3489, 1096), (3486, 695), (3489, 712), (3541, 690), (3545, 706), (3486, 727)]: add(x, z, 9, 10 + 3 * rnd(x), gap=2.4)
     return out
@@ -192,9 +225,9 @@ def drawn():
     """the lines that things are built along (khu/thong-nhat/*.js)"""
     gates = unary_union([Point(GATE0).buffer(17.5), LineString([(3300, 471), (3402, 428)]).buffer(.1), Point(way(ids[88])[0]).buffer(8), Point(DCV).buffer(8.6), Point(3440.2, 1142.9).buffer(8.6), Point(3312, 900.8).buffer(3.7), Point(3594, 1423.5).buffer(2.8), Point(3738.5, 463.1).buffer(2.3), Point(way(ids[0])[0]).buffer(13), Point(way(ids[6])[0]).buffer(4), Point(way(ids[10])[-1]).buffer(6)]); out = park.exterior.simplify(.5)
     far = out.difference(gates); front = ring(3310, 380, 3440, 340, 3460, 440, 3310, 480)
-    return {'rao': ln(far.difference(front)), 'raogach': ln(far.intersection(front)), 'ray': ln(MultiLineString([q.simplify(.12) for q in rail])), 'bo': ln(LineString(max(parts(lake.intersection(own_park)), key=lambda g: g.area).exterior.simplify(.3).coords)), 'gate': [round(float(v), 2) for v in GATE0], 'fount': [float(v) for v in FOUNT]}
+    return {'rao': ln(far.difference(front)), 'raogach': ln(far.intersection(front)), 'ray': ln(MultiLineString([q.simplify(.12) for q in rail])), 'bo': ln(LineString(max(parts(lake.intersection(own_park)), key=lambda g: g.area).exterior.simplify(.3).coords)), 'ham': HAM, 'mieng': [[round(float(v), 2) for v in l.interpolate(s).coords[0]] for l, k in ((LN, 'n'), (LS, 's')) for s in PORT[k]], 'raokl': ln(unary_union([g.exterior for g in parts(own_kl, 200)])), 'go': ln(max((shapely.offset_curve(RAY, s) for s in (2.5, -2.5)), key=lambda l: -l.distance(Point(3400, 1060))).difference(gaps).intersection(ring(3080, 612, 3700, 612, 3700, 1428, 3300, 1428)).simplify(.05)), 'sat': [round(float(v), 2) for c in RAY.simplify(.04).coords for v in c], 'chan': [[round(float(v), 2) for v in RAY.interpolate(RAY.project(Point(x, z))).coords[0]] + [r] for x, z, r in CROSS], 'gate': [round(float(v), 2) for v in GATE0], 'fount': [float(v) for v in FOUNT]}
 if __name__ == '__main__':
     import time; t0 = time.time(); T = [m for _, m in MOMENTS]; SQS = squares(own, G, T, stone); pickle.dump(SQS, open(SRC + 'tn_squares.pkl', 'wb')); TR = trees(); RW = rows()
     ring_ = lambda g: [round(float(v), 1) for c in np.array(g.simplify(.4).exterior.coords)[:-1] for v in c]
     D = {'rings': [ring_(g) for g in parts(own, 200)], 'squares': {k: [[a, b, packed(L)] for a, b, L in spans(MOMENTS, r)] for k, r in SQS.items()}, 'trees': [v for r in TR for v in r], 'rows': RW, 'folk': folk(RW), 'walks': walks(), 'nha': nha(), 'lot': lots(), 'lines': drawn()}
-    os.makedirs('../../world/khu', exist_ok=True); f = '../../world/khu/thong-nhat.json'; json.dump(D, open(f, 'w'), separators=(',', ':')); import gzip; from collections import Counter; print(len(SQS), 'squares', len(TR), 'trees', dict(Counter(r[0] for r in RW)), os.path.getsize(f) // 1000, 'kB', len(gzip.compress(open(f, 'rb').read())) // 1000, 'kB packed', round(time.time() - t0), 's'); print({k: (len(v), round(sum(len(q) for q in v) / 2) if isinstance(v[0], list) else v) for k, v in D['lines'].items()})
+    os.makedirs('../../world/khu', exist_ok=True); f = '../../world/khu/thong-nhat.json'; json.dump(D, open(f, 'w'), separators=(',', ':')); import gzip; from collections import Counter; print(len(SQS), 'squares', len(TR), 'trees', dict(Counter(r[0] for r in RW)), os.path.getsize(f) // 1000, 'kB', len(gzip.compress(open(f, 'rb').read())) // 1000, 'kB packed', round(time.time() - t0), 's'); print({k: (len(v), round(sum(len(q) for q in v) / 2) if isinstance(v, list) and isinstance(v[0], list) else 0) for k, v in D['lines'].items()})

@@ -12,7 +12,7 @@
        "Tới đó": there, on that day, at that hour; and "Ngẫu nhiên": one of those, at random.
    Everything it says is read from the atlas (engine/atlas.js); what it does is asked of the page through `o`. It is
    HTML over the canvas: it draws nothing in the scene. */
-import { ATLAS, region as regionOf, place as placeOf, placesOf, standsOf, openAt, holds, insideOpen, timesOf, nearestTime, firstDay, yearOf, yearsOf, yearsHere, standable, insideOnly, sayTime, sayTimes, sayWhen, sayWays, whatAt, VERB, LEVEL, km } from '../atlas.js';
+import { ATLAS, region as regionOf, place as placeOf, placesOf, standsOf, openAt, holds, insideOpen, timesOf, nearestTime, firstDay, yearOf, yearsOf, yearsHere, showsOf, showAt, standable, insideOnly, sayTime, sayTimes, sayWhen, sayWays, whatAt, VERB, LEVEL, km } from '../atlas.js';
 import { memoriesOf, memoryDay } from '../memories.js';
 import { API, HUB } from '../hub.js';
 
@@ -111,7 +111,10 @@ export function setupPanel(o) {
         <div class="go-what">${esc(t.what)}${t.guess ? `<small>${esc(t.guess)}</small>` : ''}</div></div>
         ${on || (ALL && +f.slice(0, 4) > +ALL.to) ? '' : `<div class="go-acts"><button type="button" class="go-btn" data-do="when" data-when="${f}">Tới lúc đó</button></div>`}</div></li>`; }).join('') : '';
     const chips = YEARS.map(v => `<button type="button" class="go-year" data-do="year" data-year="${v}" aria-pressed="${v === y}">${v}${p && yearsHere(p).includes(v) ? '<i class="go-dot" aria-label="có ở nơi này"></i>' : ''}</button>`).join('');
-    return `${p ? `<p class="go-sub">${esc(p.short || p.name)}</p><ul class="go-list">${rows}</ul>` : ''}
+    // (a place built as it was in several years: those, whatever his own times there)
+    const now = p && showAt(p, w), shows = p ? showsOf(p).map(q => `<li class="go-row go-time${q === now ? ' on' : ''}" data-place="${p.id}" data-when="${q.at}"><div class="go-line"><div class="go-text"><div class="go-name"><b>${esc(sayWhen(q.at.slice(0, 7)))}</b>${q === now ? '<span class="go-badge">đang xem</span>' : ''}</div>
+        <div class="go-what">${esc(q.what)}</div></div>${q === now ? '' : `<div class="go-acts"><button type="button" class="go-btn" data-do="when-go" data-place="${p.id}" data-when="${q.at}">Xem</button></div>`}</div></li>`).join('') : '';
+    return `${p && rows ? `<p class="go-sub">${esc(p.short || p.name)}</p><ul class="go-list">${rows}</ul>` : ''}${shows ? `<p class="go-sub">${esc(p.short || p.name)} qua các năm</p><ul class="go-list">${shows}</ul>` : ''}
       <div class="go-years">${chips}</div>
       ${sayWays(REG.id, w).map(l => `<p class="go-car">${esc(l)}</p>`).join('')}`;
   }

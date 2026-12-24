@@ -65,7 +65,7 @@ def frond(d, k):
         for s in range(1, 23): f = s / 22; b = a + np.sign(a + np.pi / 2) * f * f * .8; prev = p; p = p + np.array([np.cos(b), np.sin(b)]) * L / 22; w = 4 * (1 - f) + 1.2; d.line([tuple(prev * k), tuple(p * k)], fill=255, width=int(w * k)); n = np.array([-np.sin(b), np.cos(b)]); l = 74 * np.sin(np.pi * min(1, f * .95 + .08)) + 8; [d.polygon([tuple(p * k), tuple((p + n * g * l * .5 + np.array([np.cos(b), np.sin(b)]) * l * .42 + n * g * 3) * k), tuple((p + n * g * l + np.array([np.cos(b), np.sin(b)]) * l * .75) * k), tuple((p + n * g * l * .5 + np.array([np.cos(b), np.sin(b)]) * l * .25 - n * g * 3) * k)], fill=255) for g in (1, -1)]
 m = mask(frond, 2); cell('frond', 2.2, 2.2, flat('#6d9140', (noise(10, 80, 23, .5), .25), (wide, .1)) * (.35 + .75 * (1 - y / S))[..., None], m)
 def lattice(d, k):    # the station's pierced front: bars that turn round squares, wheel beside wheel
-    n = 2; w = 512 // n; t = 26
+    n = 2; w = 512 // n; t = 34
     for i in range(n):
         for j_ in range(n):
             ox, oy = i * w, j_ * w; R = lambda a, b, c, e: d.rectangle([(ox + a) * k, (oy + b) * k, (ox + c) * k, (oy + e) * k], fill=255); R(0, 0, w, t // 2); R(0, w - t // 2, w, w); R(0, 0, t // 2, w); R(w - t // 2, 0, w, w); q = w // 2
@@ -114,6 +114,17 @@ cell('sprays', 1, 1, leafy(['#5f8a3a', '#78a048', '#4d7230', '#8fb255'], 900, 24
 def curtain(d, k, im): d.rectangle([0, 0, S * k, S * k], fill='#26323a'); [d.rectangle([a * k, 0, (a + 9) * k, S * k], fill='#e4e2da') for a in (0, 128, 256, 384)]; [d.rectangle([0, a * k, S * k, (a + b) * k], fill=c) for a, b, c in ((0, 8, '#e4e2da'), (150, 6, '#e4e2da'), (380, 132, '#5d6a70'))]
 cell('curtain', 4.8, 3.6, draw('#ffffff', curtain), None, .7)
 cell('flowers', .9, .9, leafy(['#e6b92e', '#f0cf4a', '#d8472f', '#c23a5e', '#f1e6d0', '#5f8a3a'], 1500, 12, 24, 41, '#3f5a24', .8))
+coach([(0, .64, '#2a5c9a'), (.64, .76, '#efece2'), (.76, 1, '#b22a2c')], '#c9ccc9', '#1d2629', 'coach13')          # blue, a white band, red below: the trains of July 2013
+# a track from above, 2.4 m along it and 2.4 across: broken stone, a sleeper every sixty centimetres, dark with oil between the rails
+def stones(seed, n=2600):
+    r = np.random.default_rng(seed); im = Image.new('RGB', (S * 2, S * 2), '#4b463f'); d = ImageDraw.Draw(im)
+    for _ in range(n): a, b = r.random(2) * S * 2; q = r.uniform(7, 17); g = int(r.uniform(96, 172)); e = [(a + np.cos(t + r.uniform(-.3, .3)) * q * r.uniform(.7, 1.1), b + np.sin(t) * q * r.uniform(.6, 1)) for t in np.linspace(0, 6.28, 7)[:-1]]; [d.polygon([(u + sx, v_ + sy) for u, v_ in e], fill=(g, int(g * .95), int(g * .88))) for sx in (-S * 2, 0, S * 2) for sy in (0,) if -40 < a + sx < S * 2 + 40]
+    a = cv2.resize(np.asarray(im), (S, S), interpolation=cv2.INTER_AREA) / 255.; return np.where(a <= .04045, a / 12.92, ((a + .055) / 1.055) ** 2.4)
+st = stones(51); across = (y / S - .5) * 2.4; bar = ((x / S * 4) % 1); sl = (np.abs(bar - .5) < .19) & (np.abs(across) < .96); edge_ = (np.abs(bar - .5) > .15) & sl; tr = over(st, '#8a8479', sl.astype(float)); tr = np.where(sl[..., None], tr * (1 + .10 * mid + .10 * grain)[..., None], tr); tr = np.where(edge_[..., None], tr * .62, tr)
+cell('track', 2.4, 2.4, over(tr, '#2a241d', np.exp(-(across / .33) ** 2) * (.42 + .12 * mid) + np.exp(-((np.abs(across) - .5) / .08) ** 2) * .35), None, .02); cell('ballast', 2.4, 2.4, over(st, '#5d5243', np.clip(.18 + .2 * mid, 0, .5)))
+# plaster with a groove at every half metre, as the station's wings and their end houses have
+gv = np.abs(((y / S * 8) % 1) - .5) * 2; cell('rustic', 4, 4, over(flat('#f0ece0', (grain, .05), (mid, .05), (wide, .06)), '#6b6250', np.clip((gv - .90) * 9, 0, 1) * .62 + np.clip(streak * .5 - .62, 0, 1) * .4))
+tl = ((x // (S / 2)).astype(int) * 3 + (y // (S / 2)).astype(int) * 5) % 7; ln_ = (x % (S / 2) < 3) | (y % (S / 2) < 3); cell('tiles', 1.2, 1.2, over(np.where((tl == 0)[..., None], col('#8fb0a0'), col('#e6e4da')) * (1 + .03 * grain + .04 * wide)[..., None], '#8f8a7e', ln_ * .7), None, .3)
 n = len(CELLS); per = 8; rows = -(-n // per); sh = np.zeros((rows * S, per * S, 3), np.uint8); ct = np.full((rows * S, per * S), 255, np.uint8)
 for i, (a, c) in enumerate(CELLS): r_, q = divmod(i, per); sh[r_ * S:(r_ + 1) * S, q * S:(q + 1) * S] = a.astype(np.uint8); ct[r_ * S:(r_ + 1) * S, q * S:(q + 1) * S] = c.astype(np.uint8)
 D = '../../world/khu/'; Image.fromarray(sh).save(D + 'stuff.webp', quality=74, method=6); Image.fromarray(ct).save(D + 'stuff-cut.webp', quality=60, method=6); json.dump({'cell': S, 'per': per, 'cells': META}, open(D + 'stuff.json', 'w'))

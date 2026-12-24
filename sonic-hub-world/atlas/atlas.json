@@ -2,7 +2,7 @@
   "note": "The atlas: every region, place, inside, way of going and route of the 3D world, with from when to when each is there. One source for a name, a time, a door: the build (the list page, places.json), the world page (the panel Đi đâu) and the places' own pages read it. A date is YYYY, YYYY-MM or YYYY-MM-DD, the region's own day; a time {from, to} holds on a date that is not before from's first day and not after to's last day. Every question (is this place there, is this door there, is this way his) is asked of the session's DATE, not its year. A region's years are derived from its places' times; its `start` is the date it opens on. `ways` are how he went: each has a kind (foot, car; later motorbike, bus, ride…), its words, a model where it has a body, and the times and regions it was his (no times: always his, as on foot). Coordinates are world metres of the region (x east, z south); a heading is degrees clockwise from north. Field by field, and what to edit to change what: README, section Atlas. Whatever is guessed says so in `guess`, in Vietnamese.",
   "regions": [
     { "id": "south-bay", "name": "South Bay, California", "short": "South Bay", "page": "south-bay", "start": "2019-04" },
-    { "id": "ha-noi", "name": "Hà Nội", "short": "Hà Nội", "page": "ha-noi", "start": "2013-06-09", "stands": { "from": "2005", "to": "2013", "as": "2013-06" } },
+    { "id": "ha-noi", "name": "Hà Nội", "short": "Hà Nội", "page": "ha-noi", "start": "2013-06-09", "stands": { "from": "1998", "to": "2018", "as": "2013-06" } },
     { "id": "cebu", "name": "Cebu, Philippines", "short": "Cebu", "page": "cebu", "start": "2021-03-05" }
   ],
   "ways": [
@@ -551,7 +551,7 @@
     },
     {
       "id": "cong-vien-thong-nhat", "region": "ha-noi", "name": "Công viên Thống Nhất", "short": "Công viên Thống Nhất", "address": "Trần Nhân Tông · Đại Cồ Việt, Hai Bà Trưng, Hà Nội",
-      "kind": "công viên", "level": 1, "site": null,
+      "kind": "công viên", "level": 2, "site": null,
       "times": [
         { "from": "2007-09", "to": "2007-09", "what": "công viên có hồ Bảy Mẫu, hay đi cùng bạn" },
         { "from": "2008-07", "to": "2008-08", "what": "công viên có hồ Bảy Mẫu, hay đi cùng bạn" },
@@ -560,11 +560,54 @@
         { "from": "2013-02", "to": "2013-05", "what": "công viên có hồ Bảy Mẫu, hay đi cùng bạn" },
         { "from": "2014-10", "to": "2015-02", "what": "công viên có hồ Bảy Mẫu, hay đi cùng bạn" }
       ],
-      "spots": [
-        { "id": "cong-tran-nhan-tong", "name": "cổng Trần Nhân Tông", "foot": [3564.1, 310.3, 174], "car": null, "src": "on the walk of Phố Trần Nhân Tông, looking at 3575, 420 (the map), 110 m off" },
-        { "id": "cong-dai-co-viet", "name": "cổng Đại Cồ Việt", "foot": [3966.7, 1232.7, 336], "car": null, "src": "on the walk of Đường Đại Cồ Việt, looking at 3930, 1150 (the map), 91 m off" }
+      "shows": [
+        { "at": "1998-06-15", "what": "còn tên Công viên Lê-nin; bờ hồ kè đá hộc, lối đi trải nhựa cũ" },
+        { "at": "2003-06-15", "what": "năm công viên mang lại tên Thống Nhất" },
+        { "at": "2008-07-15", "what": "lô đất 295 Lê Duẩn vừa đào hố móng khách sạn" },
+        { "at": "2010-01-15", "what": "hồ Bảy Mẫu tháo cạn để kè lại bờ" },
+        { "at": "2011-06-15", "what": "đường quanh hồ vừa lát đá sáng, thêm lối dạo và ghế trắng" },
+        { "at": "2013-06-09", "what": "như hồi tháng 6/2013" },
+        { "at": "2018-06-15", "what": "năm cuối của quãng dựng" }
       ],
-      "src": "OpenStreetMap; times: the days of his pictures near there, parted where more than 200 days lie between two"
+      "spots": [
+        { "id": "cong-tran-nhan-tong", "name": "cổng chính, Trần Nhân Tông", "foot": [3387.6, 404.4, 158], "car": null, "src": "the ground before the main gate, 26 m from it, looking at it (khu/thong-nhat/cong.js: GATE)" },
+        { "id": "dai-phun-nuoc", "name": "đài phun nước, đường trục chính", "foot": [3451.6, 554.1, 158], "car": null, "src": "on the axis, 25 m before the fountain" },
+        { "id": "cau-thong-nhat", "name": "cầu sang đảo Thống Nhất", "foot": [3466, 1127.8, 68], "car": null, "src": "at the end of the path to the bridge (OpenStreetMap)" },
+        { "id": "cong-dai-co-viet", "name": "cổng Đại Cồ Việt", "foot": [3983.4, 1227.2, 322], "car": null, "src": "the walk of Đại Cồ Việt, 12 m before the gate (khu/thong-nhat/cong-phu.js: DCV)" }
+      ],
+      "src": "OpenStreetMap; built: places/ha-noi/khu/thong-nhat (data/khu/EVIDENCE.md); times: the days of his pictures near there, parted where more than 200 days lie between two"
+    },
+    {
+      "id": "ho-thien-quang", "region": "ha-noi", "name": "Hồ Thiền Quang", "short": "Hồ Thiền Quang", "address": "Nguyễn Du · Trần Bình Trọng · Trần Nhân Tông · Quang Trung, Hai Bà Trưng, Hà Nội",
+      "kind": "hồ, bờ hồ", "level": 2, "site": null,
+      "shows": [
+        { "at": "1998-06-15", "what": "đường dạo cũ quanh hồ, năm khách sạn Nikko mở cửa" },
+        { "at": "2011-06-15", "what": "đường dạo quanh hồ lát lại bằng đá sáng" },
+        { "at": "2013-06-09", "what": "như hồi tháng 6/2013" },
+        { "at": "2018-06-15", "what": "năm cuối của quãng dựng" }
+      ],
+      "spots": [
+        { "id": "bo-nguyen-du", "name": "bờ hồ phía Nguyễn Du", "foot": [3440.3, 128.7, 180], "car": null, "src": "on the walk round the lake" },
+        { "id": "cung-thanh-nien", "name": "trước Cung Thanh niên", "foot": [3326.6, 382.6, 21], "car": null, "src": "before the causeway to the islet" },
+        { "id": "chua-quang-hoa", "name": "trước chùa Quang Hoa, phố Trần Bình Trọng", "foot": [3284.5, 239.5, 100], "car": null, "src": "the walk of Trần Bình Trọng before the gates" }
+      ],
+      "src": "OpenStreetMap; built: places/ha-noi/khu/thong-nhat/thien-quang.js (data/khu/EVIDENCE.md)"
+    },
+    {
+      "id": "ham-kim-lien", "region": "ha-noi", "name": "Ngã tư và hầm Kim Liên", "short": "Hầm Kim Liên", "address": "Lê Duẩn · Đại Cồ Việt · Giải Phóng · Xã Đàn, Hà Nội",
+      "kind": "nút giao", "level": 2, "site": null,
+      "shows": [
+        { "at": "1998-06-15", "what": "ngã tư ngang mặt đất, tàu hỏa cắt qua" },
+        { "at": "2006-10-15", "what": "công trường hầm, khởi công 5/7/2006" },
+        { "at": "2009-07-15", "what": "hầm vừa thông xe ngày 16/6/2009" },
+        { "at": "2013-06-09", "what": "thêm cầu đi bộ qua Đại Cồ Việt" },
+        { "at": "2018-06-15", "what": "năm cuối của quãng dựng" }
+      ],
+      "spots": [
+        { "id": "mieng-ham", "name": "vỉa hè Đại Cồ Việt, trên miệng hầm", "foot": [3672.5, 1421.6, 209], "car": null, "src": "the walk by the park over the eastern mouth" },
+        { "id": "duong-tau", "name": "vỉa hè Lê Duẩn, nhìn sang đường tàu", "foot": [3334.2, 953.9, 216], "car": null, "src": "the walk by the park, across from the track" }
+      ],
+      "src": "OpenStreetMap; built: places/ha-noi/khu/thong-nhat/kim-lien.js, duong-sat.js (data/khu/EVIDENCE.md)"
     },
     {
       "id": "vuon-bach-thao", "region": "ha-noi", "name": "Vườn Bách Thảo", "short": "Bách Thảo", "address": "Hoàng Hoa Thám, Ba Đình, Hà Nội",
@@ -783,16 +826,28 @@
     },
     {
       "id": "ga-ha-noi", "region": "ha-noi", "name": "Ga Hà Nội", "short": "Ga Hà Nội", "address": "120 Lê Duẩn, Hoàn Kiếm, Hà Nội",
-      "kind": "nhà ga", "level": 1, "site": null,
+      "kind": "nhà ga", "level": 2, "site": null,
       "times": [
         { "from": "2011-07", "to": "2011-10", "what": "nhà ga chính trên phố Lê Duẩn" },
         { "from": "2012-09", "to": "2012-09", "what": "nhà ga chính trên phố Lê Duẩn" },
         { "from": "2014-07", "to": "2014-07", "what": "nhà ga chính trên phố Lê Duẩn" }
       ],
-      "spots": [
-        { "id": "le-duan", "name": "bên kia đường Lê Duẩn, nhìn vào mặt ga", "foot": [2789.7, -120, 276], "car": null, "src": "on the walk of Đường Lê Duẩn, looking at 2740, -125 (the map), 50 m off" }
+      "shows": [
+        { "at": "1998-06-15", "what": "mặt ga chưa treo biển lớn, toa tàu sơn xanh lá, xe đạp còn nhiều" },
+        { "at": "2005-06-15", "what": "biển quảng cáo dọc hai cánh nhà ga, tàu đỏ trắng" },
+        { "at": "2008-06-15", "what": "thêm tấm biển Đường sắt Việt Nam dưới chữ Ga Hà Nội" },
+        { "at": "2011-06-15", "what": "mái dài che hết sân ga số 1" },
+        { "at": "2013-06-09", "what": "như hồi tháng 6/2013" },
+        { "at": "2015-06-15", "what": "mặt ga sơn lại, gỡ hết biển; sân ga nâng cao, có mái và cầu vượt" },
+        { "at": "2018-07-15", "what": "rào công trường ga ngầm metro ngay trước cửa" }
       ],
-      "src": "OpenStreetMap; times: the days of his pictures near there, parted where more than 200 days lie between two"
+      "spots": [
+        { "id": "le-duan", "name": "bên kia đường Lê Duẩn, nhìn vào mặt ga", "foot": [2789.7, -120, 276], "car": null, "src": "on the walk of Đường Lê Duẩn, looking at 2740, -125 (the map), 50 m off" },
+        { "id": "truoc-cua", "name": "sân trước ga", "foot": [2764.8, -143.1, 243], "car": null, "src": "the forecourt, 21 m before the doors (khu/ga/nen.js)" },
+        { "id": "trong-sanh", "name": "trong sảnh", "foot": [2741.7, -138.6, 243], "car": null, "src": "five metres inside the middle door" },
+        { "id": "san-ga-1", "name": "sân ga số 1", "foot": [2712.2, -136.7, 154], "car": null, "src": "platform one before the hall, looking south along it" }
+      ],
+      "src": "OpenStreetMap; built: places/ha-noi/khu/ga (data/khu/EVIDENCE.md); times: the days of his pictures near there, parted where more than 200 days lie between two"
     },
     {
       "id": "nut-kim-ma-lieu-giai", "region": "ha-noi", "name": "Ngã tư Kim Mã – Liễu Giai – Nguyễn Chí Thanh", "short": "Ngã tư Liễu Giai", "address": "Ba Đình, Hà Nội",
