@@ -523,7 +523,7 @@
         { "from": "2009-12", "to": "2012-12", "what": "nhà mới và nhà thể chất đã xong", "guess": "tháng xây xong: ảnh từ trên không 5/12/2009 đã thấy mái ngói" }
       ],
       "spots": [
-        { "id": "cong-cua-bac", "name": "trước cổng trường, phố Cửa Bắc", "foot": [1974.2, -1878.2, 78], "car": null, "src": "across Cửa Bắc from the school's gate, looking at it: places/phan-dinh-phung/EVIDENCE.md" }
+        { "id": "cong-cua-bac", "name": "trước cổng trường, phố Cửa Bắc", "foot": [1971.6, -1876.4, 74], "car": null, "src": "across Cửa Bắc from the school's gate, looking at it: places/phan-dinh-phung/EVIDENCE.md" }
       ],
       "inside": [
         { "scene": "phan-dinh-phung", "name": "Sân trường", "from": "2005", "to": "2012", "door": [1984.2, -12.05, -1877.0], "gate": [1982.7, -1878.5, 1984.4, -1875.1, 75, -13.4], "out": [1981.4, -1876.2, 255],
@@ -691,19 +691,74 @@
     },
     {
       "id": "pho-phan-dinh-phung", "region": "ha-noi", "name": "Phố Phan Đình Phùng", "short": "Phan Đình Phùng", "address": "Ba Đình, Hà Nội",
-      "kind": "phố", "level": 1, "site": null,
-      "times": [
-        { "from": "2005-03", "to": "2005-03", "what": "phố hai hàng sấu, cạnh trường cấp 3" },
-        { "from": "2006-03", "to": "2008-11", "what": "phố hai hàng sấu, cạnh trường cấp 3" },
-        { "from": "2010-11", "to": "2010-11", "what": "phố hai hàng sấu, cạnh trường cấp 3" },
-        { "from": "2011-06", "to": "2011-06", "what": "phố hai hàng sấu, cạnh trường cấp 3" },
-        { "from": "2013-12", "to": "2014-04", "what": "phố hai hàng sấu, cạnh trường cấp 3" },
-        { "from": "2015-11", "to": "2016-01", "what": "phố hai hàng sấu, cạnh trường cấp 3" }
+      "kind": "phố", "level": 2, "site": "pho",
+      "times": [],
+      "stages": [
+        { "from": "2000-01", "to": "2001-06", "what": "cổng thành Cửa Bắc chưa có lầu", "guess": "30/3/2000 chưa có lầu, 5/11/2002 đã có: tháng dựng là đoán" },
+        { "from": "2001-07", "to": "2008-12", "what": "nhà ngói dài trước trường, đầu phố phía Hàng Đậu còn nhà thấp" },
+        { "from": "2009-01", "to": "2012-12", "what": "nhà ngói trước trường đã phá, đang xây nhà kính", "guess": "nhà nào lên hay mất trong quãng giữa hai tấm ảnh chụp từ trên không thì tháng là đoán" },
+        { "from": "2013-01", "to": "2017-12", "what": "nhà kính trước trường đã xong" }
       ],
       "spots": [
-        { "id": "hang-sau", "name": "dưới hàng sấu, nhìn dọc phố về Cửa Bắc", "foot": [1899.2, -1772.2, 75], "car": null, "src": "on the walk of Phố Phan Đình Phùng, looking at 2060, -1815 (the map), 167 m off" }
+        { "id": "hang-sau", "name": "dưới hàng sấu, nhìn dọc phố về Cửa Bắc", "foot": [1899.2, -1772.2, 75], "car": null, "src": "on the walk of Phố Phan Đình Phùng, looking at 2060, -1815 (the map), 167 m off" },
+        { "id": "cong-cua-bac", "name": "trước Cửa Bắc của thành cũ", "foot": [1889.7, -1770.9, 172], "car": null, "src": "across the street from the citadel's north gate, looking at it (places/ha-noi/buildings/moc-ba-dinh)" },
+        { "id": "nha-tho", "name": "trước nhà thờ Cửa Bắc", "foot": [1833.4, -1737, 331], "car": null, "src": "on the south walk, looking at the church over its fence (places/ha-noi/buildings/moc-ba-dinh)" },
+        { "id": "goc-truong", "name": "cạnh tường trường cấp 3, nhìn sang bên kia phố", "foot": [2033.5, -1814.6, 163], "car": null, "src": "on the walk by the school's wall, 786 m from the street's west end, looking across" },
+        { "id": "dau-pho", "name": "dãy nhà gần Hàng Đậu", "foot": [2303.6, -1895.8, 149], "car": null, "src": "on the north walk, 1,068 m from the street's west end, looking at the row across" }
       ],
-      "src": "OpenStreetMap; times: the days of his pictures near there, parted where more than 200 days lie between two"
+      "src": "places/ha-noi/data/city/drawn: the fronts read off all-round pictures of 2014 and 2017 and pictures from the air of 2000 to 2017; the stages are what stood in the street then; he had pictures near there on days from 3/2005 to 1/2016"
+    },
+    {
+      "id": "pho-quan-thanh", "region": "ha-noi", "name": "Phố Quán Thánh", "short": "Quán Thánh", "address": "Ba Đình, Hà Nội",
+      "kind": "phố", "level": 2, "site": "pho",
+      "times": [{ "from": "2013-05-18", "to": "2013-05-18", "what": "ngồi cà phê trên phố" }],
+      "stages": [
+        { "from": "2000-01", "to": "2008-12", "what": "góc Cửa Bắc là trường mái ngói quanh sân" },
+        { "from": "2009-01", "to": "2012-12", "what": "khách sạn mười tầng đã lên gần Hàng Than, trường cũ còn đó", "guess": "nhà nào lên hay mất trong quãng giữa hai tấm ảnh chụp từ trên không thì tháng là đoán" },
+        { "from": "2013-01", "to": "2015-12", "what": "góc Cửa Bắc xây trường mới, số 105A là công trường", "guess": "nhà nào lên hay mất trong quãng giữa hai tấm ảnh chụp từ trên không thì tháng là đoán" },
+        { "from": "2016-01", "to": "2017-12", "what": "trường mới và toà nhà trắng số 105A đã xong" }
+      ],
+      "spots": [
+        { "id": "bot-nuoc", "name": "trước tháp nước Hàng Đậu", "foot": [2516, -1967, 349], "car": null, "src": "at the street's east end, on the walk south of the crossing, looking at the water tower (places/ha-noi/buildings/moc-ba-dinh)" },
+        { "id": "giua-pho", "name": "dãy nhà gần Hàng Bún", "foot": [2231, -1963.3, 120], "car": null, "src": "on the north walk, 310 m from the street's east end, looking back along it" },
+        { "id": "goc-cua-bac", "name": "trước ngôi trường ở góc Cửa Bắc", "foot": [1981.6, -2002.3, 187], "car": null, "src": "across the street from the school at the corner of Cửa Bắc" },
+        { "id": "den-quan-thanh", "name": "trước đền Quán Thánh", "foot": [1288.2, -1735.3, 68], "car": null, "src": "on the walk across Thanh Niên, looking at the temple's gate and its four pillars (places/ha-noi/buildings/moc-ba-dinh)" }
+      ],
+      "src": "places/ha-noi/data/city/drawn: the fronts read off all-round pictures of 2014 and 2017 and pictures from the air of 2000 to 2017; the stages are what stood in the street then; time: the day of an episode of the hub"
+    },
+    {
+      "id": "pho-cua-bac", "region": "ha-noi", "name": "Phố Cửa Bắc", "short": "Cửa Bắc", "address": "Ba Đình, Hà Nội",
+      "kind": "phố", "level": 2, "site": "pho",
+      "times": [],
+      "stages": [
+        { "from": "2000-01", "to": "2003-12", "what": "số 11 còn là khu điện cũ sau nhà thấp", "guess": "5/11/2002 còn nguyên, 24/5/2004 đã là đất trống" },
+        { "from": "2004-01", "to": "2008-12", "what": "khu điện cũ thành đất trống sau hàng rào tôn" },
+        { "from": "2009-01", "to": "2011-12", "what": "đang xây hai tháp của ngành điện", "guess": "năm 2011 đã cao tới đâu là đoán: 9/2/2010 mới vài tầng, 19/6/2012 đã đủ tầng" },
+        { "from": "2012-01", "to": "2017-12", "what": "hai tháp kính số 11 đã đủ tầng" }
+      ],
+      "spots": [
+        { "id": "dau-pho", "name": "đầu phố, nhìn dọc tường trường Phan Đình Phùng", "foot": [1989.3, -1820.5, 344], "car": null, "src": "30 m from Phan Đình Phùng, looking up the street" },
+        { "id": "thap-dien", "name": "trước hai tháp ngành điện", "foot": [1887.4, -2201.2, 21], "car": null, "src": "on the west walk at the corner of Phạm Hồng Thái, 424 m from Phan Đình Phùng, looking at number 11" }
+      ],
+      "src": "places/ha-noi/data/city/drawn: the fronts read off all-round pictures of 2014 and 2017 and pictures from the air of 2000 to 2017; the stages are what stood in the street then"
+    },
+    {
+      "id": "duong-hoang-dieu", "region": "ha-noi", "name": "Đường Hoàng Diệu", "short": "Hoàng Diệu", "address": "Ba Đình, Hà Nội",
+      "kind": "phố", "level": 2, "site": "pho",
+      "times": [],
+      "stages": [
+        { "from": "2000-01", "to": "2002-12", "what": "số 18 còn là những dãy nhà ngói thấp" },
+        { "from": "2003-01", "to": "2005-12", "what": "số 18 đang khai quật, sau tường không còn nhà", "guess": "mái che dựng năm nào là đoán: 24/5/2004 chưa có, 22/6/2009 đã có" },
+        { "from": "2006-01", "to": "2011-12", "what": "hai mái dài che khu khai quật ở số 18" },
+        { "from": "2012-01", "to": "2014-02", "what": "Nhà Quốc hội đang xây phía sau khu khai quật", "guess": "3/11/2013 đã lên tới mái; năm 2012 cao tới đâu là đoán" },
+        { "from": "2014-03", "to": "2017-12", "what": "Nhà Quốc hội đã xong" }
+      ],
+      "spots": [
+        { "id": "so-18", "name": "trước số 18, khu khai quật", "foot": [1893.4, -1404, 250], "car": null, "src": "on the west walk, 340 m from Phan Đình Phùng, looking over the wall of number 18" },
+        { "id": "dai-liet-si", "name": "trước đài liệt sĩ Bắc Sơn", "foot": [1963.5, -1200.1, 252], "car": null, "src": "on the west walk, looking at the monument (places/ha-noi/buildings/moc-ba-dinh)" },
+        { "id": "dau-duong", "name": "đầu đường phía Phan Đình Phùng", "foot": [1807.6, -1698.4, 168], "car": null, "src": "on the east walk, 34 m from Phan Đình Phùng, looking down the street" }
+      ],
+      "src": "places/ha-noi/data/city/drawn: the fronts read off all-round pictures of 2014 and 2017 and pictures from the air of 2000 to 2017; the stages are what stood in the street then"
     },
     {
       "id": "van-mieu", "region": "ha-noi", "name": "Văn Miếu – Quốc Tử Giám", "short": "Văn Miếu", "address": "Quốc Tử Giám, Đống Đa, Hà Nội",

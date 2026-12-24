@@ -19,7 +19,7 @@ sonic-hub-world/
     room.js  dates.js    a room of his shown by date: the kinds of his things, lamps, blinds, keys (anza-20606, gardena-2112) · which rows a date has
   places/
     van-bao-507/         flat 507, the family home at 32 Vạn Bảo, 2005–2013 (the first place; also entered from the world of the estate)
-    ha-noi/              the housing estate at 32 Vạn Bảo as a world walked on foot: gallery, stair, yard, lane, street, as of June 2013
+    ha-noi/              the housing estate at 32 Vạn Bảo as a world walked on foot: gallery, stair, yard, lane, and the streets of the city round it, as of June 2013; Văn Miếu and what is round it from 2000 to 2018, four more streets year by year, 2000–2017
     phan-dinh-phung/     the Phan Đình Phùng high school, 2005–2012: yard, arcade, stairs, corridor, room 14 (entered from the world of Hà Nội, by its gate on Cửa Bắc)
     fpt-detech/          the FPT University at toà nhà Detech from inside, 2008–2012: hall, corridor, classrooms, canteen (also entered from the world of Hà Nội)
     esa-el-segundo-2015/ his studio at Extended Stay America, El Segundo, onsite 8–9/2015, and the streets around it
@@ -859,7 +859,8 @@ further south than in the flat's plan (`FLAT` in `walk.js`), and the flat hangs 
   balances its white as the film did (`BALANCE`). The sky is drawn in the same scale (`sky.gain`, `sky.js`); where the eye is
   wide open, `scene.userData.openSky(k)` (`engine/light.js`) lets only that much of the sky's own light through, so that it
   does not burn out behind a dark gallery.
-- Its years are those of the flat; out of doors only the Lotte tower changes with them, the rest stays as of 2013.
+- Its years run from 2000 to 2018. The flat has those from 2005 to 2013. Out of doors the city stays as of June 2013, but for what was made as it was from year to year: the Lotte tower, the
+  Phan Đình Phùng school, Đại học FPT and its street, Văn Miếu and the streets round it, four streets with their landmarks (*Four streets, year by year*); and the traffic (`traffic.js`: `YEARS`).
 
 ### The streets of Hà Nội
 
@@ -894,9 +895,22 @@ from outside; of the alleys those of the estate's own quarter (Vạn Bảo, Đ�
   stands on the roofs, thin poles and wires are left out from where they cannot be made out; a telephone gets a shorter `reach` and `nearReach` (`SPARE`).
 - **Single houses, and years.** Everything of the city is of June 2013 but for what is known otherwise: `fronts.js` has houses one by one, by the middle of their plots, each with what it was from which day on (storeys, paint, parts,
   what its boards sell; `src` in its head). The Worker takes them in the place of the dice (`work.js`: `known`), the neighbours' walls follow, and when the moment moves only the squares where a house changed are laid again
-  (`city.setWhen`). What drives by and whether heads wear helmets follow the year too (`traffic.js`: `YEARS`). So far: the houses round Văn Miếu, 2000 to 2018.
+  (`city.setWhen`). What drives by and whether heads wear helmets follow the year too (`traffic.js`: `YEARS`). So far: the houses round Văn Miếu, 2000 to 2018. A long street, front by front, is written down otherwise: the next chapter.
 - **Holes in the map.** Here and there the map has no house where a whole quarter stands. `fill.js` puts small houses there by dice, along lanes (`work.js`: `grown`), all of them guessed. So far: the block east of Hồ Văn.
 - `node places/ha-noi/checks-streets.mjs` walks through all of it: the files, the way out of the estate, the traffic, every place of the atlas, a telephone.
+
+### Four streets, year by year
+
+Phan Đình Phùng, Quán Thánh, Cửa Bắc and Hoàng Diệu were read off photographs, front by front, and stand as they did in the year that is shown.
+
+- **The fronts** are written down in `places/ha-noi/data/city/drawn/*.txt`, one line a house or a wall, with its years; `README.md` there says from what, how sure, and how such a line reads.
+  `data/city/make/drawn.py` lays them into the squares: `world/ha-noi/city/drawn.json` holds, by square, the houses, walls, trees and paving of all years, the ground between the map's walks and the fronts, and the numbers of what the city had guessed there. The
+  Worker leaves those out and builds the others bay by bay (`work.js`: `redrawn`, `asWritten`; a house that stands free gets a roof with four slopes, `hipped`).
+- **The year** is the moment's own (`city.setWhen`; `work.js`: `aged`): the Worker names the squares in which something differs, and they are laid again; what stood there shows until the new ones do. Before 2000 it is 2000, after 2017 it is 2017.
+  The atlas has the four streets at level 2 with a row in `stages` for each of their states: the panel's *Lúc khác* leads from one to the next.
+- **The landmarks** are buildings of their own (`places/ha-noi/buildings/moc-ba-dinh/index.js`): the citadel's north gate, the church, the water tower, the front of the Quán Thánh temple, the monument in Bắc Sơn, the hall of
+  Ba Đình and the National Assembly after it. `data/city/moc/` holds what makes them: the shapes (`moc.py`), their pictures, the baking of their light.
+- **Another street like them**: a file beside the four, its line in `STREETS` (`drawn.py`: its name on the map, where it begins, which side is which), a row in the atlas. What no picture shows is left to the city: `keep`.
 
 ### A building at its door
 
