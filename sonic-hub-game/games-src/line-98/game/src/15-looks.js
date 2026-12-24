@@ -3,7 +3,8 @@
    game that is on the board and the record are the same in every look, so it can be changed in the middle of a game.
 
      look({ key, name, pal: seven colours, ink: what is written on the table, quad: how much of a square a ball is drawn
-            on, r: a ball's size, move: {...}, gone: how a line goes, sound: {...}, type: its letters })
+            on, r: a ball's size, moves: {...}, gone: how a line goes, voice: how it sounds, type: its letters, other: the
+            browser's own nearest to them, for a name with signs they do not have })
 
    The seven colours keep their order in every look: red, orange, yellow, green, blue, violet and the pale one. */
 const LOOKS = [];

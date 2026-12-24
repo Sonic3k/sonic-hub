@@ -8,7 +8,7 @@ const Page = {
     who() {
       const list = Keep.save.players(), room = list.length < 3;
       return `<h2>Who is playing?</h2>
-        ${list.length ? `<ul class="names" style="grid-row:3/6">${list.map(p => `<li><button type="button" data-player="${p.id}">${esc(p.name)}</button><small>${bestOf(p)}</small><button type="button" class="drop" data-drop="${p.id}" aria-label="Remove ${esc(p.name)}">×</button></li>`).join('')}</ul>` : ''}
+        ${list.length ? `<ul class="names" style="grid-row:3/6">${list.map(p => `<li><button type="button" class="${letters(p.name)}" data-player="${p.id}">${esc(p.name)}</button><small>${bestOf(p)}</small><button type="button" class="drop" data-drop="${p.id}" aria-label="Remove ${esc(p.name)}">×</button></li>`).join('')}</ul>` : ''}
         ${room ? `<form class="sign" style="grid-row:${list.length ? '6/8' : '3/6'}"><input maxlength="16" autocomplete="off" spellcheck="false" aria-label="Your name" placeholder="${list.length ? 'A new name' : 'Your name'}"><button type="submit" class="go">Play</button></form>` : '<p class="room" style="grid-row:6/8">There is room for three names. Remove one to add another.</p>'}
         <nav style="grid-row:9">${Play.s && Keep.d ? `<button type="button" data-page="${Page.home}">Back</button>` : '<button type="button" data-guest>Play without a name</button>'}</nav>`;
     },
@@ -17,17 +17,17 @@ const Page = {
       return `<h2>${latest ? 'Latest games' : 'Best games'}</h2>${Page.lines()}
         <nav style="grid-row:9">${past.length ? `<button type="button" data-sort="${latest ? 'best' : 'latest'}">${latest ? 'Best' : 'Latest'}</button>` : ''}<button type="button" class="go" data-page="${Page.home}">Back</button></nav>`;
     },
-    over() { return `<h2>${Page.result}</h2>${Page.lines()}<nav style="grid-row:9"><button type="button" class="go" data-again>Play again</button></nav>`; },
+    over() { return `<h2>${Page.result}</h2>${Page.lines(Page.ended)}<nav style="grid-row:9"><button type="button" class="go" data-again>Play again</button></nav>`; },
     more() {
       const d = Keep.d, row = (act, name, on) => `<button type="button" role="switch" aria-checked="${!!on}" data-set="${act}"><span>${name}</span><b>${on ? 'On' : 'Off'}</b></button>`;
-      return `<h2>Settings</h2><div class="set" style="grid-row:2/8">${row('sound', 'Sound', Sound.on)}${row('next', 'Show where the next three land', d.next)}${row('marks', 'Marks on the balls', d.marks)}<button type="button" data-page="who"><span>Player</span><b>${esc(Keep.name) || 'No name'}</b></button><button type="button" data-page="how"><span>How to play</span><b>Read</b></button></div>
+      return `<h2>Settings</h2><div class="set" style="grid-row:2/8">${row('sound', 'Sound', Sound.on)}${row('next', 'Show where the next three land', d.next)}${row('marks', 'Marks on the balls', d.marks)}<button type="button" data-page="who"><span>Player</span><b class="${letters(Keep.name)}">${esc(Keep.name) || 'No name'}</b></button><button type="button" data-page="how"><span>How to play</span><b>Read</b></button></div>
         <nav style="grid-row:9"><a href="/">All games</a><button type="button" class="go" data-page="${Page.home}">Back</button></nav>`;
     },
     /** the rules, shown with the balls themselves: they lie on the board beside the words (see things()) */
     how() {
       return `<h2>How to play</h2>
         <p class="tell" style="grid-row:2/4">Move a ball along free squares. Five or more of one color in a line, straight or slanted, are yours.</p>
-        <p class="tell" style="grid-row:4/6">After a move that takes nothing, three more balls come up. The game ends when the board is full.</p>
+        <p class="tell" style="grid-row:4/6">After a move that takes nothing, three more balls come up. The game ends when there is no room for them.</p>
         <p class="tell" style="grid-row:6/9">What you take is laid round the board. Halfway round is your usual score, and the sun goes down. All the way round is your best, and the sun comes up again.</p>
         <nav style="grid-row:9"><button type="button" class="go" data-page="more">Back</button></nav>`;
     },
@@ -38,10 +38,10 @@ const Page = {
     this.balls = []; if (this.open !== 'how') return; const put = (c, x, y, r) => { const b = Cast.lay(Ball(c, x, y, r, 1.4)); b.s = 0; this.balls.push(b); Clock.run(300, k => { b.s = k; }, { by: ease.back, wait: this.balls.length * 45, own: true }); };
     for (let i = 0; i < 5; i++) put(4, .48 + i * .74, 2, .31); [[0, .85], [2, 1.96], [3, 3.07]].forEach(([c, x], i) => put(c, x, 4, [.13, .22, .31][i]));
   },
-  ROOM: 7, sort: 'latest', list: [], fresh: null,
+  ROOM: 7, sort: 'latest', ended: 'best', list: [], fresh: null,
   /** the games as rows: the day, the band (drawn on the board itself, see bands()), the points */
-  lines() {
-    const { past } = Keep.d, all = this.sort === 'best' ? [...past].sort((a, b) => b.s - a.s || b.d - a.d) : past; this.list = all.slice(0, this.ROOM);
+  lines(sort = this.sort) {
+    const { past } = Keep.d, all = sort === 'best' ? [...past].sort((a, b) => b.s - a.s || b.d - a.d) : past; this.list = all.slice(0, this.ROOM);
     if (this.fresh && !this.list.includes(this.fresh)) this.list[this.ROOM - 1] = this.fresh;
     if (!this.list.length) return '<p class="none" style="grid-row:2/9">No games yet.</p>';
     return this.list.map((g, i) => `<div class="line${g === this.fresh ? ' new' : ''}" style="grid-row:${i + 2}"><time>${dayName(g.d)}</time><b>${g.s}</b></div>`).join('');
@@ -49,7 +49,7 @@ const Page = {
   bands() {
     Band.rows = []; if (this.open === 'how') { let at = 0; const list = [[0, 5], [3, 12], [2, 5], [5, 5], [4, 21], [1, 5], [6, 5]], all = 58; Band.lay(1, list.map(([c, n]) => { const from = at / all; at += n; return { c, from, to: at / all }; }), 3.3); Band.rows.push({ row: 1, y: 6.5, x0: .17, x1: 3.47, half: .17, on: 1 }); }
     if (this.open !== 'games' && this.open !== 'over') return; const most = Math.max(1, Keep.best), x0 = 1.72, wide = 5.9;
-    this.list.forEach((g, i) => { let at = 0; const pieces = Pieces.open(g.p).map(p => { const from = at / (g.s || 1); at += p.n; return { c: p.c, from: Math.min(1, from), to: Math.min(1, at / (g.s || 1)) }; }), long = Math.max(.02, wide * g.s / most); Band.lay(i + 1, pieces, long); Band.rows.push({ row: i + 1, y: i + 1.5, x0, x1: x0 + long, half: .165, on: g === this.fresh ? 0 : 1, game: g }); });
+    this.list.forEach((g, i) => { let at = 0; const pieces = Pieces.open(g.p).map(p => { const from = at / (g.s || 1); at += p.n; return { c: p.c, from: Math.min(1, from), to: Math.min(1, at / (g.s || 1)) }; }), long = Math.max(.02, wide * g.s / most); Band.lay(i + 1, pieces, long); Band.rows.push({ row: i + 1, y: i + 1.5, x0, x1: x0 + long, half: .165, on: g === this.fresh && Band.free ? 0 : 1, game: g }); });
   },
   fill() { const el = $('#page'); el.className = this.open; el.innerHTML = this.html[this.open](); this.bands(); this.things(); Clock.wake(); },
   /** turns the board to a page, or with '' back to the game */

@@ -1,6 +1,6 @@
 /* What ties it together: opening the page, the buttons, the changing of looks, and the clock everything runs by. */
 const App = {
-  idle: 0, last: 0, running: false, slow: 0, frames: 0,
+  idle: 0, last: 0, running: false, shown: false, slow: 0, frames: 0, changing: null, after: null,
   open() {
     for (const l of LOOKS) { l.light = l.pal.map(rgb); l.flat = new Float32Array(l.light.flat()); }
     if (!Scene.open($('#scene'))) { document.body.classList.add('no-gl'); return; }
@@ -10,18 +10,19 @@ const App = {
     this.fit(); Hud.dress(Scene.look); Hands.open($('#scene'));
     addEventListener('resize', () => this.fit()); if (window.visualViewport) visualViewport.addEventListener('resize', () => this.fit());
     document.addEventListener('click', e => this.click(e)); document.addEventListener('submit', e => { e.preventDefault(); this.sign(e.target); });
+    document.addEventListener('input', e => { e.target.className = letters(e.target.value); });
     document.addEventListener('visibilitychange', () => { if (document.hidden) { if (Sound.ctx) Sound.ctx.suspend(); } else { if (Sound.on && Sound.ctx) Sound.ctx.resume(); this.wake(); } });
     $('#scene').addEventListener('webglcontextlost', e => { e.preventDefault(); this.running = false; }); $('#scene').addEventListener('webglcontextrestored', () => location.reload());
     if (document.fonts && document.fonts.load) document.fonts.load('700 96px "Line Pool"', '1234567').then(() => { Scene.marks = Scene.drawMarks(); this.wake(); }).catch(() => {});
     if (Keep.d) this.play(); else { Scene.back = true; Page.open = 'who'; Page.fill(); $('#page').hidden = false; document.body.classList.add('turned'); Page.focus(); }
-    this.wake(); setTimeout(() => this.ahead(), 1200);
+    if (LAB) this.show(); this.wake(); setTimeout(() => this.ahead(), 1200);
   },
   /** the player's own game, look and settings */
   play() { const d = Keep.d; Scene.marked = !!d.marks; Hud.who(Keep.name || 'No name'); if (lookOf(d.look) !== Scene.look) { Scene.look = lookOf(d.look); Hud.dress(Scene.look); } Play.begin(d.game); },
   /** the save service has something to say */
   kept(what) {
     if (what === 'replaced') { if (Keep.take()) { if (Page.open !== 'who') { if (Page.open) Page.go(''); this.play(); } } else { this.nobody(); Page.go('who'); } }
-    if (what === 'players' && Page.open === 'who') { const i = $('#page input'), typed = i ? i.value : '', held = i && document.activeElement === i; Page.fill(); const n = $('#page input'); if (n) { n.value = typed; if (held) n.focus(); } }
+    if (what === 'players' && Page.open === 'who') { const i = $('#page input'), typed = i ? i.value : '', held = i && document.activeElement === i; Page.fill(); const n = $('#page input'); if (n) { n.value = typed; n.className = letters(typed); if (held) n.focus(); } }
   },
   /** whoever was playing is no longer on the list */
   nobody() { Keep.d = null; Play.s = null; Hud.who(''); Hud.undo(false); },
@@ -49,7 +50,7 @@ const App = {
       this.calmNew(); Play.again();
     } else if (name === 'games' || name === 'more' || name === 'who') { if (!Play.s) return; if (name === 'games') Page.sort = 'latest'; Page.go(Page.open === name ? Page.home : name); }
     else if (name === 'sound') { Sound.toggle(); Hud.say(Sound.on ? 'Sound on' : 'Sound off'); if (Page.open === 'more') Page.fill(); }
-    else if (name === 'look') { const i = LOOKS.indexOf(Scene.coming || Scene.look); this.change(LOOKS[(i + 1) % LOOKS.length].key, innerWidth / 2, innerHeight / 2); }
+    else if (name === 'look') { const i = LOOKS.indexOf(this.after ? lookOf(this.after[0]) : this.changing || Scene.look); this.change(LOOKS[(i + 1) % LOOKS.length].key, innerWidth / 2, innerHeight / 2); }
   },
   calmNew() { const el = $('[data-act=new]'); clearTimeout(this.sure); delete el.dataset.sure; el.textContent = 'New game'; },
   set(what) {
@@ -59,21 +60,25 @@ const App = {
 
   /** another look: it opens from where it was asked for, over the game as it stands */
   async change(key, x, y) {
-    const l = lookOf(key); if (Scene.coming) { this.after = [key, x, y]; return; } if (l === Scene.look) return; const chip = $(`#looks [data-look="${l.key}"]`); if (chip) chip.classList.add('wait');
+    const l = lookOf(key); if (this.changing) { this.after = [key, x, y]; return; } if (l === Scene.look) return; this.changing = l; const chip = $(`#looks [data-look="${l.key}"]`); if (chip) chip.classList.add('wait');
     Paint.prepare(l); while (!Paint.ready(l)) await new Promise(r => setTimeout(r, 30)); if (chip) chip.classList.remove('wait');
     const D = View.dots, far = Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y)) * D, soft = 34 * D; Scene.wave = [x * D, y * D, 0, soft]; Scene.coming = l; let dressed = false;
     await Clock.run(calm() ? 1 : 900, k => { Scene.wave[2] = -soft * 2 + (far + soft * 6) * k; if (k > .30 && !dressed) { dressed = true; Hud.dress(l); } }, { own: true, by: ease.both });
     Scene.look = l; Scene.coming = Scene.wave = null; Cast.relay(); for (const b of Page.balls) Cast.lay(b); for (const [k, s] of Scene.sheets) if (k !== l.key) { for (const n of ['table', 'front', 'back']) GLX.drop(s[n]); Scene.sheets.delete(k); }
     Sound.change(); Local.set('line-98.look', l.key); if (Keep.d) { Keep.d.look = l.key; Keep.write(); }
-    if (this.after) { const a = this.after; this.after = null; this.change(...a); }
+    this.changing = null; if (this.after) { const a = this.after; this.after = null; this.change(...a); }
   },
   /** the other looks are made ready while nothing else is going on */
   async ahead() { if (LAB) return; for (const l of LOOKS) { if (Paint.made.has(l.key)) continue; while (Clock.busy || document.hidden) await new Promise(r => setTimeout(r, 400)); Paint.prepare(l); await new Promise(r => setTimeout(r, GLX.side ? 350 : 1500)); } },
+
+  show() { this.shown = true; $('#scene').classList.add('on'); },
 
   /* ── the clock ── */
   wake() { this.idle = 0; if (this.running || LAB) return; this.running = true; this.last = 0; requestAnimationFrame(t => this.frame(t)); },
   frame(t) {
     if (document.hidden) { this.running = false; return; }
+    // the first picture waits for the graphics card to be ready with the look; what is written on the table stands there meanwhile
+    if (!this.shown) { if (!Paint.ready(Scene.look)) { requestAnimationFrame(n => this.frame(n)); return; } this.show(); }
     const dt = this.last ? Math.min(50, t - this.last) : 16; this.last = t; const busy = Clock.busy || Cast.bits.length || Play.picked >= 0 || Scene.pick.on > 0 || Scene.coming || Hud.shown !== Hud.aim; this.idle = busy ? 0 : this.idle + dt;
     // with nothing going on only the light stirs: half the pictures are enough, and after a while none
     const still = this.idle > 600, skip = still && (this.half = !this.half);

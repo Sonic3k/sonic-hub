@@ -1,7 +1,7 @@
 look({
   key: 'wool', name: 'Wool', type: 'Wool',
   pal: ['#bf1228', '#ff8522', '#f9d436', '#3f9a4c', '#2d5fc4', '#a84cc8', '#f7f1e6'],
-  ink: '#0b2b2f', faint: '#1c484c', back: '#47121d', go: '#8a2b3a', onGo: '#fff3e2', edge: '#a9c9c5', sure: '#a3122a',
+  other: '"Trebuchet MS", "Segoe UI", system-ui, sans-serif', ink: '#0b2b2f', faint: '#1c484c', back: '#47121d', go: '#8a2b3a', onGo: '#fff3e2', edge: '#a9c9c5', sure: '#a3122a',
   glow: .02, quad: 1.36, lifted: .24, risen: .55,
   moves: Object.assign(Object.create(Moves), {
     ms: long => Math.min(620, 170 + 62 * Math.pow(long, .82)),

@@ -3,7 +3,7 @@
 look({
   key: '98', name: '98', glsl: 'pixel', type: 'Pixel',
   pal: ['#ff0000', '#cc6600', '#ffff00', '#00cc00', '#0000ff', '#ff00ff', '#00ffff'],
-  ink: '#ffffff', faint: '#ccffff', back: '#000000', go: '#c0c0c0', onGo: '#000000', edge: '#008080', sure: '#ffff66',
+  other: '"MS Sans Serif", Tahoma, Verdana, sans-serif', ink: '#ffffff', faint: '#ccffff', back: '#000000', go: '#c0c0c0', onGo: '#000000', edge: '#008080', sure: '#ffff66',
   glow: 0, corner: 0, quad: 1.7, shadeQuad: 2.2, lifted: 0, risen: 0,
   moves: Object.assign(Object.create(Moves), {
     held(b, t) { const f = Math.floor(t * 14) % 8, up = [0, .10, .24, .32, .32, .24, .10, 0][f]; b.z = up; b.pull = [f === 0 || f === 7 ? .22 : 0, 0]; },

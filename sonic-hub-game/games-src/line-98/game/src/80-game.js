@@ -5,6 +5,8 @@ const Play = {
   gen: 0,           // which game is on the table: what was still to be shown of one before it is not shown any more
 
   get mv() { return Scene.look.moves || Moves; },
+  /** is this the ball that is picked? */
+  at(b) { return this.picked >= 0 && Cast.at[this.picked] === b; },
 
   /* ── a game, and keeping it ── */
   pack() {
@@ -95,7 +97,8 @@ const Play = {
       if (gen !== this.gen) return;
       if (e.type === 'move') {
         const b = Cast.at[from]; Cast.at[from] = null; Cast.at[to] = b; b.busy = true; const p = e.path, n = p.length - 1, a = Cast.xy(p[n - 1]), z = Cast.xy(to);
-        await this.mv.go(b, p, i => { if (i < n) Sound.step(p[i], i, n); }); b.busy = false; const g = b.glow; Clock.run(170, k => { b.glow = g * (1 - k); }, { own: true }); this.mv.settle(b, z[0] - a[0], z[1] - a[1]); Sound.land(b.c, to);
+        const mv = this.mv; await mv.go(b, p, i => { if (i < n) Sound.step(p[i], i, n); }); b.busy = false; if (mv !== this.mv) { b.z = 0; b.s = 1; b.pull = [0, 0]; Cast.lay(b); }       // (the look was changed on the way)
+        const g = b.glow; Clock.run(170, k => { b.glow = g * (1 - k); }, { own: true }); this.mv.settle(b, z[0] - a[0], z[1] - a[1]); Sound.land(b.c, to);
       } else if (e.type === 'clear') {
         if (e.by === 'grow') { await Clock.wait(120); if (gen !== this.gen) return; }
         for (const g of e.groups) this.take(g, gen); await Clock.wait(90);
@@ -106,10 +109,10 @@ const Play = {
   },
   /** a line leaves the board for the band */
   take(g, gen) {
-    const balls = g.cells.map(at => { const b = Cast.at[at]; Cast.at[at] = null; if (b) { Cast.loose.add(b); b.busy = true; } return b; }).filter(Boolean), n = balls.length, piece = Band.add(g.colour, g.points), before = Band.points - g.points; let got = 0;
+    const balls = g.cells.map(at => { const b = Cast.at[at]; Cast.at[at] = null; if (b) { Cast.loose.add(b); b.busy = true; } return b; }).filter(Boolean), n = balls.length, piece = Band.add(g.colour, g.points); let got = 0;
     const mx = balls.reduce((m, b) => m + b.x, 0) / n, my = balls.reduce((m, b) => m + b.y, 0) / n; Hud.plus(g.points, mx, my); if (navigator.vibrate) navigator.vibrate(n > 5 ? [10, 30, 16] : 12);
-    (Scene.look.gone || Gone.fly)(balls, piece, i => { if (gen !== this.gen) return; got++; Band.grow(piece, got / n); Sound.taken(g.colour, i, n); Hud.score(before + g.points * got / n); }).then(() => {
-      if (gen !== this.gen) return; Band.cool(piece); this.tell(); this.light(); if (!this.beaten && this.s.score > this.goal.best && Band.points > this.goal.best) { this.beaten = true; Sound.best(); Hud.say('New best'); }
+    (Scene.look.gone || Gone.fly)(balls, piece, i => { if (gen !== this.gen) return; Sound.taken(g.colour, i, n); piece.got = ++got / n; if (Band.pieces.includes(piece)) { Band.grow(piece, piece.got); Hud.score(Band.arrived); } }).then(() => {          // (it may have been taken back on the way)
+      if (gen !== this.gen || !Band.pieces.includes(piece)) return; Band.cool(piece); this.tell(); this.light(); if (!this.beaten && this.s.score > this.goal.best && Band.points > this.goal.best) { this.beaten = true; Sound.best(); Hud.say('New best'); }
     });
   },
   grow(balls) {
@@ -128,11 +131,11 @@ const Play = {
     await Promise.all(all.map(([b, w]) => Clock.run(260, k => { b.s = 1 - k; b.z = k * .5; }, { by: ease.in, wait: w * 42, own: true })));
     if (gen !== this.gen) return; Cast.at.fill(null); Cast.small = [null, null, null];
     const g = this.ended, r = this.rank, n = Keep.d.past.length; Page.result = r === 1 ? (n > 1 ? 'Your best game' : 'Your first game') : `${r}${['th', 'st', 'nd', 'rd'][(r % 100 > 10 && r % 100 < 14) || r % 10 > 3 ? 0 : r % 10]} best of ${n}`;
-    Page.sort = r <= Page.ROOM ? 'best' : 'latest'; Page.fresh = g; const ring = Band.pieces.length > 0; if (ring) Band.free = { k: 0, lift: 0, x0: 0, x1: 0, y: 0, half: View.rim.half };
+    Page.ended = r <= Page.ROOM ? 'best' : 'latest'; Page.fresh = g; const ring = Band.pieces.length > 0; if (ring) Band.free = { k: 0, lift: 0, x0: 0, x1: 0, y: 0, half: View.rim.half };
     if (ring) Clock.run(300, k => { if (Band.free) Band.free.lift = k; }, { own: true });
     await Page.go('over'); const row = Band.rows.find(q => q.game === g);
-    if (ring && row) { const f = Band.free; Object.assign(f, { x0: row.x0, x1: row.x1, y: row.y, half: row.half }); await Clock.run(calm() ? 1 : 900, k => { f.k = k; f.lift = 1 - k; }, { own: true, by: ease.both3 }); row.on = 1; }
-    Band.free = null; Clock.wake();
+    if (ring && row) { const f = Band.free; Object.assign(f, { x0: row.x0, x1: row.x1, y: row.y, half: row.half }); await Clock.run(calm() ? 1 : 900, k => { f.k = k; f.lift = 1 - k; }, { own: true, by: ease.both3 }); }
+    Band.free = null; for (const q of Band.rows) q.on = 1; Clock.wake();
   },
   /** another game: what is left of the day goes by, and it is morning */
   async again() {

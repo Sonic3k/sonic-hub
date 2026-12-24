@@ -114,8 +114,13 @@ A game that is over cannot be stepped back into.
 Everything above is the program's. Around it, this game adds things the program does not have, none of which
 changes what a move does:
 
-- eight places to play in, each with its own look, movement and sound;
-- for each place a best score, and three stars at 100, 250 and 500 points. 100 is the score the program's own table
-  of leaders starts with;
-- the way a ball would take is shown under the pointer before the move is made;
-- a game left unfinished at a place is kept there and found again.
+- the board can be made of eight different things, changed at any moment of a game;
+- the squares a picked ball can get to are lit, and the way it would take is shown before the move is made;
+- a ball can also be drawn to its square in one go, and a ball that is picked is put back by a second click (in the
+  program it stays picked);
+- a move can be made while the one before it is still being shown;
+- every line taken is laid round the board as a piece of its colour, as long as its points. Half way round is what the
+  player usually makes: the middle one of their last twelve games of twenty points or more. All the way round is the
+  best they have made, or 100, the score the program's own table of leaders starts with, until they have made more;
+- every game played is kept with its points and its lines, and a game left unfinished is there when the player comes
+  back, on any device.

@@ -24,8 +24,9 @@ const Cast = {
     });
   },
 
-  /** every ball laid anew: the look has changed */
-  relay() { for (const b of [...this.at, ...this.small, ...this.dish]) this.lay(b); },
+  /** every ball laid anew: the look has changed. How the last one held a ball (lifted, squashed, leaning) is no way of this one's */
+  relay() { for (const b of [...this.at, ...this.small, ...this.dish]) this.lay(this.ease(b)); },
+  ease(b, l = Scene.look) { if (b && !b.busy) { b.pull = [0, 0]; if (b.s > 1 || Play.at(b)) b.s = 1; if (!l.lifted && !l.risen) b.z = 0; } return b; },
   clear() { this.at.fill(null); this.small = [null, null, null]; this.dish = [null, null, null]; this.loose.clear(); },
   /** a ball as it lies when it is put down: some looks have a side that shows */
   lay(b) { if (b && Play.mv.rest) Play.mv.rest(b); return b; },

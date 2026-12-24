@@ -56,7 +56,9 @@ const Band = {
   start(pieces, goal) { this.goal = goal; this.pieces = pieces.map(p => ({ c: p.c, n: p.n, grown: 1, fresh: 0 })); this.relay(); },
   get points() { return this.pieces.reduce((n, p) => n + p.n, 0); },
   /** a new piece at the end: it comes in as the balls that make it arrive (56-gone.js) */
-  add(c, n) { const from = this.far(this.points), p = { c, n, grown: 0, fresh: 0, from, to: this.far(this.points + n) }; this.pieces.push(p); return p; },
+  add(c, n) { const from = this.far(this.points), p = { c, n, got: 0, grown: 0, fresh: 0, from, to: this.far(this.points + n) }; this.pieces.push(p); return p; },
+  /** the points of what has arrived: the lines still on their way count as far as their balls have come in */
+  get arrived() { return this.pieces.reduce((n, p) => n + p.n * (p.got === undefined ? 1 : p.got), 0); },
   grow(p, to) { const was = p.grown; if (this.pieces.includes(p)) Clock.run(140, k => { p.grown = lerp(was, to, k); p.fresh = 1; this.relay(); }, { own: true, by: ease.out }); },
   cool(p) { Clock.run(900, k => { p.fresh = 1 - k; this.relay(); }, { own: true, by: ease.out }); },
   /** back to this many pieces */

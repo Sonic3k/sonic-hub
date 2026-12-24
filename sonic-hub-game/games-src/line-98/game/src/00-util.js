@@ -18,6 +18,8 @@ const ease = {
 };
 const $ = (q, el = document) => el.querySelector(q);
 function make(tag, cls = '', text = '') { const el = document.createElement(tag); if (cls) el.className = cls; if (text) el.textContent = text; return el; }
+/** a name with a sign that the letters of the looks do not have is written in the browser's own letters, all of it */
+const letters = t => (/[^\x20-\x7e×’]/.test(t) ? 'other' : '');
 /** '#rrggbb' as three numbers of light, from 0 to 1 (not of screen brightness) */
 const rgb = hex => [1, 3, 5].map(i => { const v = parseInt(hex.slice(i, i + 2), 16) / 255; return v <= .04045 ? v / 12.92 : Math.pow((v + .055) / 1.055, 2.4); });
 const mix3 = (a, b, t) => [lerp(a[0], b[0], t), lerp(a[1], b[1], t), lerp(a[2], b[2], t)];
