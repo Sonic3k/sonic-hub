@@ -19,7 +19,7 @@ export class Sound {
   constructor() { this.on = true; this.tunes = true; this.now = null; this.ctx = null; this.rate = 1; }
   wake() {
     if (!this.ctx) { const C = window.AudioContext || window.webkitAudioContext; if (!C) return; this.setup(new C()); this.timer = setInterval(() => this.pump(), 45); if (this.want) { const w = this.want; this.want = null; this.play(w); } }
-    if (this.ctx.state === 'suspended') this.ctx.resume();
+    if (this.ctx.state !== 'running') this.ctx.resume();
   }
   setup(c) {
     this.ctx = c; const out = this.out = c.createDynamicsCompressor(); out.threshold.value = -14; out.ratio.value = 5; out.attack.value = 0.004; out.release.value = 0.16; this.master = c.createGain(); this.master.gain.value = 0.9; out.connect(this.master); this.master.connect(c.destination); this.fx = c.createGain(); this.fx.gain.value = this.on ? 1 : 0; this.fx.connect(out); this.mu = c.createGain(); this.mu.gain.value = this.tunes ? 0.46 : 0; this.mu.connect(out);
