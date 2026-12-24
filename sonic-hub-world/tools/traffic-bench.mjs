@@ -33,7 +33,7 @@ export function run(W, o) {
       const w2 = way.filter(p => p[3] > 2 && p[3] < Math.min(st.v * 5 + 6, (st.room ?? 1e9) + 1)); him = [{ x: st.x, z: st.z, y: st.y, a: st.heading, v: st.v, half: 2.42, wide: 1.83, ahead: w2.map(p => [p[0], p[1], Math.max(0, p[3] - 2.42) / Math.max(1.5, st.v)]) }]; eye = { x: st.x, z: st.z, dx: Math.cos(st.heading), dz: Math.sin(st.heading), cos: Math.cos(0.85) }; body = { x: st.x, z: st.z, y: st.y, a: st.heading, half: 2.37, wide: 1.73 };
       { const p = st.acc > 0.3 ? 1 : st.acc < -0.3 ? -1 : 0; if (p && p !== out.side_) { if (out.side_) out.pedal++; out.side_ = p; } out.hisBrake = Math.max(out.hisBrake, -st.acc); }
       stood = st.v < 0.05 && !st.waiting ? stood + dt : 0; if (stood > 0) out.held += dt; if (stood > out.worstHeld) { out.worstHeld = stood; out.heldAt = [Math.round(st.s), +st.x.toFixed(1), +st.z.toFixed(1)]; }
-    } else { const [x, z] = o.at, a = k * dt * 0.1; him = [{ x, z, y: 0.12, a: 0, v: 0, half: 0.3, wide: 0.6, foot: true, ahead: [] }]; body = { x, z, y: 0.12, a: 0, half: 0.2, wide: 0.4 }; eye = { x, z, dx: Math.cos(a), dz: Math.sin(a), cos: Math.cos(0.85) }; }
+    } else { const [x, z] = o.at, a = k * dt * 0.1; him = [{ x, z, y: 0.12, a: 0, v: 0, half: 0.3, wide: 0.6, foot: true, ahead: [] }]; body = { x, z, y: 0.12, a: 0, half: 0.2, wide: 0.4 }; eye = { x, z, dx: Math.cos(a), dz: Math.sin(a), cos: Math.cos(0.85) }; if (o.car) { const p = o.car; him.push({ x: p.x, z: p.z, y: 0, a: p.a, v: 0, half: 2.42, wide: 1.83, ahead: [] }); body = { x: p.x, z: p.z, y: 0, a: p.a, half: 2.37, wide: 1.73 }; } }   // (o.car: his own car stands parked there, he beside it: what goes into it is what the measure counts)
     const came = k % 8 === 0 || first ? W.around(tr, eye.x, eye.z) : null, q0 = performance.now(); tr.step(dt, t, { him, eye, hour: o.hour || 'sang', came: null }, first); const q = performance.now() - q0; if (!first) { ms += q; n++; msMax = Math.max(msMax, q); } void came;
     const seen = first ? null : (x, z) => { const ux = x - eye.x, uz = z - eye.z, d = Math.hypot(ux, uz); return d < FAR - 12 && (d < BACK - 12 || (ux * eye.dx + uz * eye.dz) / d > Math.cos(0.8)); };
     M.look(tr, dt, t, him, body, seen); near += tr.cars.filter(c => Math.hypot(c.x - eye.x, c.z - eye.z) < 150).length; if (o.each) o.each(tr, t, him, st); first = false;
@@ -62,6 +62,13 @@ export function lines(W) {
 export function over(W) {
   const tr = makeTraffic({ tile: W.T }), J = new Set(), out = []; for (const k of W.have) { const t = W.roads(k); if (t.tr) tr.addTile(k, t.i, t.j, t.tr); } for (const l of tr.lanes.values()) if (l.J) J.add(l.J);
   for (const j of J) for (const w of tr.meets(j).ways) if (w.from.cls === 3 || w.to.cls === 3) { const n = new Set((w.meet || []).filter(m => !m.merge && m.a1 > 0 && m.way.from.cls === 4 && m.way.to.cls === 4).map(m => m.way.to.id)).size; if (n > 1) out.push([w.from.id, w.to.id, n]); }
+  return out;
+}
+
+/** the ways that turn a car right round (more than 140°) in less than 25 m: at the join of a ramp and a street, not a turn anybody makes, and its ends swing wide of its line: [[lane, into, degrees], …] */
+export function round(W) {
+  const tr = makeTraffic({ tile: W.T }), out = [], a = {}, b = {}; for (const k of W.have) { const t = W.roads(k); if (t.tr) tr.addTile(k, t.i, t.j, t.tr); }
+  for (const l of tr.lanes.values()) for (const q of tr.joins(l)) { tr.at(l, l.len, a); tr.at(q.to, 0, b); const d = Math.acos(Math.max(-1, Math.min(1, Math.cos(a.a - b.a)))) * 180 / Math.PI; if (d > 140 && q.len < 25) out.push([l.id, q.to.id, Math.round(d)]); }
   return out;
 }
 

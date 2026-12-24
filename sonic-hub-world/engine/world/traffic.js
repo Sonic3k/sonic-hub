@@ -171,7 +171,7 @@ export function makeTraffic(o = {}) {
     if (!zip) for (const h of q.held) if (h !== c && h.way[h.k] !== q.to) { if (first === undefined || first.v < 3) { const room = (first ? first.s - first.half : q.to.len) - 2 * c.half - 2.5 - q.held.size * 7; if (room < 0) { c.no = 'filling'; return false; } } }
     { const p = zip ? null : places.get(q.to); if (p && p !== c && p.gate.w !== l && c.v < 3 && first && first.v < 5 && first.s - first.half < 4 * c.half + 6 && waited(c) < waited(p)) { c.no = 'its place ' + p.id; return false; } }
     if (!l.J) return true; meets(l.J); const turn = turns.get(l.J), his = turn === c;
-    if (turn && !his && !c.blocks && turn.on !== c && turn.gate.w !== l && (q.meet || []).some(m => m.way === turn.gate.nx)) { c.no = 'its turn ' + turn.id; return false; }   // (A3e: one has stood at its line a round and more: it goes first, and whose way it must cross holds at his own line till it is over)
+    if (turn && !his && !c.blocks && turn.on !== c && turn.gate.w !== l && (q.meet || []).some(m => m.way === turn.gate.nx && !(m.beside && turn.on))) { c.no = 'its turn ' + turn.id; return false; }   // (from beside him at the same light he may go while that one still waits for somebody to be out of its way · A3e: one has stood at its line a round and more: it goes first, and whose way it must cross holds at his own line till it is over)
     const mine = rank(q), v = Math.max(c.v, 3.5);
     for (const m of q.meet) {
       const O = m.way; if (zip && zips(O.from, O)) continue; const other = rank(O), t0 = takes(to + m.a0, c.v, q.v), t1 = takes(to + m.a1 + 2 * c.half + 1, c.v, q.v);

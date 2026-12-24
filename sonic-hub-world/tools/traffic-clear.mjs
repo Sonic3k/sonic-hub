@@ -5,7 +5,7 @@
 import fs from 'fs';
 import path from 'path';
 const dir = path.resolve(process.argv[2]); process.env.TRAFFIC_WORLD = dir;
-const { world, lines, against, laps, over } = await import('./traffic-bench.mjs');
+const { world, lines, against, laps, over, round } = await import('./traffic-bench.mjs');
 const W = world(), R = new Map(), said = {}; let ix = JSON.parse(fs.readFileSync(path.join(dir, 'index.json')));
 for (const k of W.have) { const t = W.tile(k); for (const r of t.tr || []) R.set(r[0], { r, k }); }
 const next = r => { const o = []; for (let q = 0; q < r[9]; q++) o.push([r[10 + 2 * q], r[11 + 2 * q]]); return o; }, setNext = (e, n) => { e.r = [...e.r.slice(0, 9), n.length, ...n.flat(), ...e.r.slice(10 + 2 * e.r[9])]; };
@@ -22,6 +22,7 @@ function begin(id, d) {
 for (const what of ['walk', 'median', 'building', 'parked']) for (const q of L[what]) { if (q[2] === 'lane') { if (q[5] === 4 && begin(q[3], q[6] + 3)) { if (!cut.has(q[3])) count('freeway lanes begun past a ' + what); cut.add(q[3]); } else { if (!gone.has(q[3])) count('lanes struck: over a ' + what); gone.add(q[3]); } } else { if (!bad.has(q[3])) count('ways struck: over a ' + what); bad.add(q[3]); } }
 for (const [id] of against(W)) if (!gone.has(id)) { gone.add(id); count('lanes struck: his own drive cuts over them the other way'); }
 for (const [a, b] of over(W)) if (!bad.has(a + '>' + b)) { bad.add(a + '>' + b); count('ways struck: a ramp over a freeway\'s lanes it does not lead into'); }
+for (const [a, b] of round(W)) if (!bad.has(a + '>' + b)) { bad.add(a + '>' + b); count('ways struck: right round on the spot'); }
 const alive = new Map(); for (const [id, e] of R) alive.set(id, next(e.r).filter(n => R.has(n[0])).length > 0);
 // a street's blind end: a car that went in could not come out, and would stand there with others behind it (at the edge of the world they go on, out of it)
 const last = e => { const r = e.r; let k = 10 + 2 * r[9]; const up = r[k++], n = (r.length - k) / (up ? 3 : 2), [i, j] = e.k.split('_').map(Number); let x = i * W.T, z = j * W.T; for (let q = 0; q < n; q++) { x += r[k++] / 100; z += r[k++] / 100; } return [x, z]; };
