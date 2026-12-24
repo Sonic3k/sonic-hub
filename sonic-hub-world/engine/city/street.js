@@ -67,7 +67,7 @@ const PHASE = /* glsl */`int phase(uint p, float t, out float left) { float g = 
 function phase(p, t) { const g = p >>> 8 & 255, T = p >>> 16 & 255, q = ((t + (p >>> 24) - (p & 255)) % T + T) % T; return q < g ? 'green' : q < g + 3 ? 'yellow' : 'red'; }
 
 export async function street(C, base) {
-  const [meta, kit, all, img, treeMeta, treeKit] = await Promise.all([json(base + 'street.json'), unzip(base + 'street-kit.bin'), unzip(base + 'street.bin'), file(base + 'street.webp').then(r => r.blob()).then(b => createImageBitmap(b, { premultiplyAlpha: 'none', colorSpaceConversion: 'none' })), json(base + 'trees.json'), unzip(base + 'trees.bin')]);
+  const [meta, kit, all, img] = await Promise.all([json(base + 'street.json'), unzip(base + 'street-kit.bin'), unzip(base + 'street.bin'), file(base + 'street.webp').then(r => r.blob()).then(b => createImageBitmap(b, { premultiplyAlpha: 'none', colorSpaceConversion: 'none' }))]);
   const sheet = new THREE.Texture(img), [SW, SH] = meta.sheet; sheet.colorSpace = THREE.SRGBColorSpace; sheet.flipY = false; sheet.minFilter = THREE.LinearMipmapLinearFilter; sheet.anisotropy = 8; sheet.needsUpdate = true;
   const group = new THREE.Group(); group.name = 'street'; group.matrixAutoUpdate = false; C.group.add(group);
 
@@ -80,17 +80,6 @@ export async function street(C, base) {
     for (const [name, s] of Object.entries(meta.shapes)) shapes[name] = { name, near: s.near * s.near, far: s.far * s.far, sets: s.at.map(([v0, , i0, solid, cut]) => {
       const from = k => (i, a, o) => { const v = v0 + idx[k + i], c = P[col[v]]; a[o] = pair(s16(pos[3 * v]), s16(pos[3 * v + 1])); a[o + 1] = (s16(pos[3 * v + 2]) + 32768 | nor[2 * v] << 16 | nor[2 * v + 1] << 24) >>> 0; a[o + 2] = (c[0] | c[1] << 8 | c[2] << 16 | share[v] << 24) >>> 0; a[o + 3] = (kind[v] | uv[2 * v] << 8 | uv[2 * v + 1] << 20) >>> 0; };
       return [...lay(solid, from(i0)), ...lay(cut, from(i0 + solid))]; }) };
-  }
-  const kinds = []; treeMeta.trees.forEach((t, i) => { (kinds[t.k] = kinds[t.k] || []).push(i); });                          // (each kind's shapes, chosen among as things.js does)
-  { // the lime on the trunks: the lowest metre of each tree's own bark (trees.bin), a finger's breadth out, cut off level
-    const g = (k, T) => { const [o, n] = treeKit.h.at[k]; return new T(treeKit.b.slice(treeKit.n + o, treeKit.n + o + n * T.BYTES_PER_ELEMENT)); }, S = { pos: g('pos', Int16Array), nor: g('nor', Int8Array), col: g('col', Uint8Array), idx: g('idx', Uint16Array) }, top = 1020, c = root('#cfccc0');
-    treeMeta.trees.forEach((t, i) => {
-      const [v0, , i0, ni] = t.at, out = []; for (let k = i0; k < i0 + ni; k += 3) {
-        const v = [v0 + S.idx[k], v0 + S.idx[k + 1], v0 + S.idx[k + 2]]; if (v.some(q => S.nor[4 * q + 3] !== 0) || v.every(q => S.pos[3 * q + 1] >= top)) continue; const R = v.map(q => [S.pos[3 * q] + S.nor[4 * q] / 11, S.pos[3 * q + 1], S.pos[3 * q + 2] + S.nor[4 * q + 2] / 11, S.nor[4 * q], S.nor[4 * q + 1], S.nor[4 * q + 2], S.col[4 * q + 3]]), cut = [];
-        for (let q = 0; q < 3; q++) { const a = R[q], b = R[(q + 1) % 3]; if (a[1] < top) cut.push(a); if ((a[1] < top) !== (b[1] < top)) { const f = (top - a[1]) / (b[1] - a[1]); cut.push(a.map((u, m) => u + (b[m] - u) * f)); } } for (let q = 1; q + 1 < cut.length; q++) out.push(cut[0], cut[q], cut[q + 1]);
-      }
-      const set = [...lay(out.length, (q, a, o) => { const [x, y, z, nx, ny, nz, s] = out[q], m = Math.abs(nx) + Math.abs(ny) + Math.abs(nz) || 1, f = y < 60 ? 0.72 : 1; a[o] = pair(Math.round(x), Math.round(y)); a[o + 1] = (Math.round(z) + 32768 | (Math.round(nx / m * 127) & 255) << 16 | (Math.round(nz / m * 127) & 255) << 24) >>> 0; a[o + 2] = (c[0] * f | c[1] * f << 8 | c[2] * f << 16 | Math.round(255 - (255 - s) * 0.6) << 24) >>> 0; a[o + 3] = 0; }), 0, 0]; shapes['lime' + i] = { name: 'lime', near: 0, far: 44 * 44, sets: [set, set] };
-    });
   }
   const paints = texel, hue = {}; { const L = Object.entries(PAINT), a = new Uint32Array(L.reduce((s, [, v]) => s + v.length, 0) * 4); let i = 0; for (const [k, v] of L) { hue[k] = i; for (const c of v) { const q = root(c); a[4 * i++] = q[0] | q[1] << 8 | q[2] << 16; } } lots.push(a); texel += i; }
   const tall = Math.ceil(texel / WIDE), bits = new Uint32Array(WIDE * tall * 4); { let o = 0; for (const a of lots) { bits.set(a, o); o += a.length; } lots.length = 0; }
@@ -299,10 +288,10 @@ export async function street(C, base) {
       } next -= l; }
 
     /* the trees: earth in a kerb where they stand on a walk, lime on the trunk where that street has it */
-    const t = T.items.trees;
+    const t = T.items.trees, limed = T.limed = new Uint8Array(t.length / 8);
     for (let i = 0; i < t.length; i += 8) {
-      const x = t[i], z = t[i + 1], k = t[i + 2], h = t[i + 3], e = t[i + 4], of = kinds[k] || kinds[1], v = of[Math.min(of.length - 1, Math.floor(e * 5.3 % 1 * of.length))]; if ((net(x + 1.3, z) === 2) + (net(x - 1.3, z) === 2) + (net(x, z + 1.3) === 2) + (net(x, z - 1.3) === 2) < 2) continue; let g = null, d = 9; for (const c of about(x, z)) { if (x < c[9] || z < c[10] || x > c[11] || z > c[12]) continue; const q = off(c, x, z) - c[7]; if (q < d) { d = q; g = c; } } if (!g || (g[8] & 3) === 3) continue;
-      const strip = g[8] & 4 && side(g, x, z) < 0 && segs.some(c => c[5] !== g[5] && c[8] & 4 && T.ways[c[5]][2] === T.ways[g[5]][2] && off(c, x, z) < 34 && side(c, x, z) < 0 && c[2] * g[2] + c[3] * g[3] < 0), name = T.ways[g[5]][2]; const limed = seed(name + 'v') < (k < 2 || k === 6 ? 0.55 : 0.3); if (limed && k !== 7 && k !== 9) put('lime' + v, x, z, 0, -e * TAU, { size: h / treeMeta.trees[v].h });
+      const x = t[i], z = t[i + 1], k = t[i + 2]; if ((net(x + 1.3, z) === 2) + (net(x - 1.3, z) === 2) + (net(x, z + 1.3) === 2) + (net(x, z - 1.3) === 2) < 2) continue; let g = null, d = 9; for (const c of about(x, z)) { if (x < c[9] || z < c[10] || x > c[11] || z > c[12]) continue; const q = off(c, x, z) - c[7]; if (q < d) { d = q; g = c; } } if (!g || (g[8] & 3) === 3) continue;
+      const strip = g[8] & 4 && side(g, x, z) < 0 && segs.some(c => c[5] !== g[5] && c[8] & 4 && T.ways[c[5]][2] === T.ways[g[5]][2] && off(c, x, z) < 34 && side(c, x, z) < 0 && c[2] * g[2] + c[3] * g[3] < 0), name = T.ways[g[5]][2]; if (k !== 7 && k !== 9 && (T.told && T.told.has(g[5]) ? dice(x + ox, z + oz, 13)() < (k === 0 ? 0.85 : 0.38) : seed(name + 'v') < (k < 2 || k === 6 ? 0.55 : 0.3))) limed[i / 8] = 1;      // (the page's trees wear it: things.js. Along a street read off pictures some have it, the old khayas nearly all)
       if (strip) continue; const want = k === 0 || k === 11 ? 1.65 : k === 1 || k === 4 || k === 6 ? 1.2 : 0.86, half = [1.65, 1.2, 0.86, 0.7].find(s => s <= want && !over(x, z, g[2], g[3], s / 2, s / 2, (p, q) => net(p, q) === 1)); if (half) put('pit', x, z, 0.13, Math.atan2(g[3], g[2]), { size: half });
     }
     const po = T.items.poles; for (let i = 0; i < po.length; i += 8) if ((po[i + 2] === 0 || po[i + 2] === 5) && dice(po[i] + ox, po[i + 1] + oz, 6)() < 0.10) put('horns', po[i], po[i + 1], 0, po[i + 3]);

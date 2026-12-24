@@ -2,8 +2,11 @@
    off), the concrete poles with their wires, the tall lamps. Each thing is told of a square when it stands and when it goes. */
 import * as THREE from 'three';
 
-const GROUND = -13.4, TREE_NEAR = 46;
-async function unzip(url) { const r = await fetch(url); if (!r.ok) throw new Error(url + ' ' + r.status); const buf = await new Response(new Blob([await r.arrayBuffer()]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer(), n = new DataView(buf).getUint32(4, true), h = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 8, n))), at = 8 + n; return (k, C) => new C(buf.slice(at + h.at[k][0], at + h.at[k][0] + h.at[k][1] * C.BYTES_PER_ELEMENT)); }
+const GROUND = -13.4, TREE_NEAR = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches ? 28 : 46;        // (nearer than this a tree is a shape of some ten thousand triangles, beyond it a picture; a telephone's screen is small enough for less)
+async function unzip(url) { const r = await fetch(url); if (!r.ok) throw new Error(url + ' ' + r.status); const buf = await new Response(new Blob([await r.arrayBuffer()]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer(), n = new DataView(buf).getUint32(4, true), h = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 8, n))), at = 8 + n;
+  // (packed: every column by itself, each number as its step from the one before, the low bytes first, then the high ones: make/trees.py, pack)
+  if (h.v === 2) { const u = new Uint8Array(buf); return (k, C) => { const [o, m, c] = h.at[k], two = C.BYTES_PER_ELEMENT > 1, out = new C(m * c); for (let i = 0, p = at + o; i < c; i++, p += two ? 2 * m : m) for (let r = 0, v = 0; r < m; r++) { const z = two ? u[p + r] | u[p + m + r] << 8 : u[p + r]; v = v + (z >>> 1 ^ -(z & 1)) & 65535; out[r * c + i] = v; } return out; }; }
+  return (k, C) => new C(buf.slice(at + h.at[k][0], at + h.at[k][0] + h.at[k][1] * C.BYTES_PER_ELEMENT)); }
 async function pic(url, alpha = true) { const r = await fetch(url); if (!r.ok) throw new Error(url + ' ' + r.status); const t = new THREE.Texture(await createImageBitmap(await r.blob(), { premultiplyAlpha: 'none', colorSpaceConversion: 'none' })); t.colorSpace = THREE.SRGBColorSpace; t.flipY = false; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.anisotropy = 4; t.needsUpdate = true; return t; }
 const inst = (a, n) => new THREE.InstancedBufferAttribute(a, n);
 
@@ -38,7 +41,7 @@ export async function trees(C, base) {
   const near = new THREE.ShaderMaterial({ name: 'trees near', glslVersion: THREE.GLSL3, fog: true, alphaToCoverage: true, side: THREE.DoubleSide, uniforms: U, vertexShader: C.V_TOP + /* glsl */`
     in vec3 p; in vec4 nor, col; in vec2 pic; in vec4 iA, iB; uniform float uTime; out vec2 vUv; out vec3 vL, vN, vC, vP, vV; out float vO; flat out float vK, vWash;
     void main() {
-      vWash = fract(iB.x * 13.73); float a = iB.x * 6.2832, c = cos(a), s = sin(a), k = iA.z; vec3 q = p / 1000.0 * k, m = nor.xyz; q = vec3(q.x * c + q.z * s, q.y, q.z * c - q.x * s); vN = vec3(m.x * c + m.z * s, m.y, m.z * c - m.x * s); vK = floor(nor.w * 127.0 + 0.5);
+      vWash = iA.w > 0.5 ? fract(iB.x * 13.73) : 1.0; float a = iB.x * 6.2832, c = cos(a), s = sin(a), k = iA.z; vec3 q = p / 1000.0 * k, m = nor.xyz; q = vec3(q.x * c + q.z * s, q.y, q.z * c - q.x * s); vN = vec3(m.x * c + m.z * s, m.y, m.z * c - m.x * s); vK = floor(nor.w * 127.0 + 0.5);
       if (vK > 0.5) { float t = dot(q, vec3(1.3, 0.7, 1.9)) + iA.x; q += vec3(sin(uTime * 1.1 + t), 0.5 * sin(uTime * 1.7 + t * 1.3), sin(uTime * 0.9 + t * 1.1)) * 0.035 * smoothstep(1.0, 6.0, q.y); }
       vUv = pic / 4096.0; vC = col.rgb * col.rgb * mix(vec3(0.86, 0.92, 0.80), vec3(1.12, 1.06, 1.0), fract(iB.x * 7.31)); vO = col.a * col.a; vL = iB.yzw; vec4 mvPosition = modelViewMatrix * vec4(q + vec3(iA.x, ${GROUND.toFixed(1)}, iA.y), 1.0); vP = mvPosition.xyz; vV = (modelMatrix * vec4(q + vec3(iA.x, ${GROUND.toFixed(1)}, iA.y), 1.0)).xyz - cameraPosition; gl_Position = projectionMatrix * mvPosition;
       #include <fog_vertex>
@@ -49,9 +52,9 @@ export async function trees(C, base) {
       if (vK > 0.5) { vec2 q = vec2(vUv.x, 1.0 - vUv.y); t = texture(tLeaf, q); t.a = covers(t.a, q, vec2(2048.0, 1024.0), dot(vN, vec3(7.3, 11.9, 5.1)) + dot(vC, vec3(31.7, 17.3, 23.9))) * smoothstep(0.03, 0.22, abs(dot(normalize(cross(dFdx(vP), dFdy(vP))), normalize(vP)))); if (t.a < 0.13) discard; t.rgb = mix(vec3(dot(t.rgb, vec3(0.30, 0.59, 0.11))), t.rgb, 0.80) * vec3(1.00, 0.90, 0.80); }                      // (a spray seen along its own flat would be a streak)
       else { const vec2 s = vec2(0.246, 0.244); t = vec4(textureGrad(tLeaf, vec2(0.752, 0.753) + s * fract(vUv), dFdx(vUv) * s, dFdy(vUv) * s).rgb, 1.0); if (!gl_FrontFacing) n = -n; }
       vec3 c = t.rgb * vC;
-      if (vK < 0.5) {                                                          // bark: grey with the street's dust; the feet of many are limewashed to a metre up, some with a red line above it
+      if (vK < 0.5) {                                                          // bark: grey with the street's dust; those street.js names are limewashed to a metre up, every third with a red line above it
         c = mix(c, vec3(dot(c, vec3(0.33))), 0.35) * 0.72; float y = vV.y + cameraPosition.y - (${GROUND.toFixed(1)}), e = 1.02 + 0.03 * sin(vUv.x * 31.0);
-        if (vWash < 0.42) { c = mix(c, vec3(0.50, 0.49, 0.45) * (0.55 + 0.9 * t.g), smoothstep(e + 0.02, e - 0.02, y) * (0.55 + 0.4 * smoothstep(0.1, 0.5, y))); if (vWash < 0.14) c = mix(c, vec3(0.30, 0.045, 0.03), 0.8 * smoothstep(0.07, 0.05, abs(y - e - 0.06))); }
+        if (vWash < 0.999) { c = mix(c, vec3(0.50, 0.49, 0.45) * (0.55 + 0.9 * t.g), smoothstep(e + 0.02, e - 0.02, y) * (0.55 + 0.4 * smoothstep(0.1, 0.5, y))); if (vWash < 0.33) c = mix(c, vec3(0.30, 0.045, 0.03), 0.8 * smoothstep(0.07, 0.05, abs(y - e - 0.06))); }
       }
       gl_FragColor = vec4(c * treeLight(vL, n, vO, v), t.a); ${C.END} }` });
   const bg = { p: new THREE.BufferAttribute(A.pos, 3), nor: new THREE.BufferAttribute(A.nor, 4, true), pic: new THREE.BufferAttribute(A.uv, 2), col: new THREE.BufferAttribute(A.col, 4, true) }, MAX = 48;
@@ -79,8 +82,8 @@ export async function trees(C, base) {
     },
     tick(dt, x, z) {
       sow(); U.uEye.value.set(x, 0, z); if (!dirty && was && Math.hypot(was[0] - x, was[1] - z) < 1.5) return; was = [x, z]; dirty = false; const c = shapes.map(() => 0);
-      const lot = (t, ox, oz) => { for (let i = 0; i < t.length; i += 8) { const X = t[i] + ox, Z = t[i + 1] + oz; if ((X - x) ** 2 + (Z - z) ** 2 >= TREE_NEAR * TREE_NEAR) continue; const q = variant(t[i + 2], t[i + 4]), S = shapes[q], k = c[q]; if (!S || k >= MAX) continue; c[q]++; S.a.set([X, Z, t[i + 3] / S.h, 0], 4 * k); S.b.set([t[i + 4], t[i + 5], t[i + 6], t[i + 7]], 4 * k); } };
-      for (const T of C.tiles.values()) { const t = T.treeRows, ox = T.i * 200, oz = T.j * 200; if (t && !(x < ox - TREE_NEAR || x > ox + 200 + TREE_NEAR || z < oz - TREE_NEAR || z > oz + 200 + TREE_NEAR)) lot(t, ox, oz); } for (const q of own.values()) lot(q.rows, 0, 0);
+      const lot = (t, ox, oz, limed) => { for (let i = 0; i < t.length; i += 8) { const X = t[i] + ox, Z = t[i + 1] + oz; if ((X - x) ** 2 + (Z - z) ** 2 >= TREE_NEAR * TREE_NEAR) continue; const q = variant(t[i + 2], t[i + 4]), S = shapes[q], k = c[q]; if (!S || k >= MAX) continue; c[q]++; S.a.set([X, Z, t[i + 3] / S.h, limed ? limed[i / 8] : 0], 4 * k); S.b.set([t[i + 4], t[i + 5], t[i + 6], t[i + 7]], 4 * k); } };
+      for (const T of C.tiles.values()) { const t = T.treeRows, ox = T.i * 200, oz = T.j * 200; if (t && !(x < ox - TREE_NEAR || x > ox + 200 + TREE_NEAR || z < oz - TREE_NEAR || z > oz + 200 + TREE_NEAR)) lot(t, ox, oz, T.limed); } for (const q of own.values()) lot(q.rows, 0, 0);
       shapes.forEach((S, i) => { S.g.instanceCount = c[i]; S.m.visible = c[i] > 0; if (c[i]) { S.g.getAttribute('iA').needsUpdate = true; S.g.getAttribute('iB').needsUpdate = true; } });
     },
   };

@@ -195,7 +195,9 @@ wall 167-168.6 w_wall #d3c79e h=2.47
 168.6-193.2  0/4.1  #dfd5b4 g_roller+g_cafe+g_glass+g_cafe+g_roller+g_cafe - t_hip r=tin b=cafe
 wall 193.2-200.4 w_screen #c4b288
 wall 200.4-236 w_court #1f5340
-236-244      0/4.5    #cfc6b4 g_shop+g_shop           -           t_hip    r=tin b=kiosk
+236-244      0/4.5    #a9ada4 g_shop+g_shop           -           t_hip    r=tin b=kiosk around
+# the open corner by the courts, paved, cars stand on it
+clear 244-272 @1.78-11.78
 # the way east into Vạn Phúc: # 246-288
 290-297.4    4/17.9   #c9ccc8 g_glass+g_glass         u_balus     t_tin    b=glass
 297.4-299.6  4/17.9   #cdcfca g_glass                 u_balus     t_tin    b=glass

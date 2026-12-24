@@ -154,6 +154,12 @@ def make(kind, v):
         h = forked(15., 3.6, .60, 6, 7.4, dict(leaf='broad', size=1.45, boughs=6, twigs=4, sprays=5, droop=(.15, .5), inner=.8), .4, (1.4, 1.9), (2.4, .85), 1.8, .05); tint = '#a4b78b'
         for i in range(14): a = g.uniform(0, 6.283); q = g.uniform(.5, 2.6); k.tube([(np.cos(a) * q, 5.2 + g.uniform(0, 1.4), np.sin(a) * q), (np.cos(a) * q * 1.02, 2.5, np.sin(a) * q * 1.02), (np.cos(a) * q * .95, g.uniform(0, 2.2) * (i % 2), np.sin(a) * q * .95)], .03, bk, n=3)
     lv.lay(k, tint); return k, h
+def pack(A, out):
+    """the corners as few bytes as they need: places to 4 mm, ways and colours to one part in 32 and 64; column by column, each number as its step from the one before, low bytes and high bytes apart (things.js, unzip)"""
+    A = dict(A); A['pos'] = np.round(A['pos'].reshape(-1, 3) / 4.).astype(np.int64) * 4; n = A['nor'].reshape(-1, 4).astype(np.int64).copy(); n[:, :3] = np.round(n[:, :3] / 4.) * 4; A['nor'] = n.clip(-127, 127); A['col'] = (np.round(A['col'].reshape(-1, 4) / 4.) * 4).clip(0, 255).astype(np.int64); A['uv'] = A['uv'].reshape(-1, 2); A['idx'] = A['idx'].reshape(-1, 3); b, at = bytearray(), {}
+    for k, two in (('pos', 1), ('nor', 0), ('uv', 1), ('col', 0), ('idx', 1)):
+        a = A[k].astype(np.int64); mod = 65536 if two else 256; d = np.diff(a, axis=0, prepend=np.zeros((1, a.shape[1]), np.int64)) % mod; d = np.where(d >= mod // 2, d - mod, d); z = ((d << 1) ^ (d >> 63)) % mod; at[k] = [len(b), *a.shape]; b.extend(b''.join((z[:, c] >> (8 * w) & 255).astype(np.uint8).tobytes() for c in range(a.shape[1]) for w in range(1 + two)))
+    j = json.dumps(dict(v=2, at=at), separators=(',', ':')).encode(); j += b' ' * (-(8 + len(j)) % 4); open(out, 'wb').write(gzip.compress(b'HNK2' + struct.pack('<I', len(j)) + j + bytes(b), 9, mtime=0)); print(out, os.path.getsize(out) // 1000, 'kB')
 def main():
     t0 = time.time(); PER = 6; n = sum(COUNT.get(q, 2) for q in range(13)); sheet = np.zeros((-(-n // PER) * C, PER * C, 4), np.float32); info = []; i = -1; A = dict(pos=[], nor=[], uv=[], col=[], own=[], idx=[]); vb = ib = 0
     only = [int(x) for x in sys.argv[1].split(',')] if len(sys.argv) > 1 else range(13)
@@ -168,8 +174,7 @@ def main():
             S = C * 2; w = 2 * max(R * 1.04, top * .5); D = 400.; f = D * S / w; hh = w; eye = np.array([0, hh / 2 - .02 * hh, D]); pl.scene(None, SKY, [], (), 0); o, a, nn, z = pl.sc.image(eye, look(tuple(eye), (0, eye[1], 0)), f, S, S, None, 24, 3); z = np.asarray(z); hit = ((z > 0) & (z < D + 25)).astype(np.float32); from glowpack import denoise; o = np.clip(o / REF, 0, 1.2) * hit[..., None]; q = np.dstack([o, hit]); q = cv2.resize(q, (C, C), interpolation=cv2.INTER_AREA); r, c = divmod(i, PER); sheet[r * C:(r + 1) * C, c * C:(c + 1) * C] = q
             info.append(dict(k=kd, h=round(top, 2), r=round(R, 2), at=[vb, len(vs), ib, int(T.size)], w=round(w, 3), y0=round(-.02 * hh, 3))); vb += len(vs); ib += T.size; print(kd, v, len(T), 'triangles', len(vs), 'corners', round(time.time() - t0), 's', flush=True)
     al = sheet[..., 3:]; rgb = np.where(al > .02, sheet[..., :3] / np.maximum(al, .02), 0); m_ = (al[..., 0] > .02).astype(np.float32); bl = cv2.blur(rgb * m_[..., None], (25, 25)) / np.maximum(cv2.blur(m_, (25, 25)), 1e-3)[..., None]; rgb = np.where(m_[..., None] > 0, rgb, bl); enc = lambda x: np.where(x <= .0031308, 12.92 * x, 1.055 * np.clip(x, 1e-9, 1) ** (1 / 2.4) - .055); Image.fromarray((np.dstack([enc(np.clip(rgb, 0, 1)), np.clip(al[..., 0] * 1.15, 0, 1)]) * 255 + .5).astype(np.uint8)).save(OUT + 'trees.webp', quality=80, method=6, exact=True)
-    A.pop('own'); A = {k_: np.concatenate(v_) for k_, v_ in A.items()}; b = bytearray(); at = {}
-    for kk, a in A.items(): b.extend(b'\0' * (-len(b) % 4)); at[kk] = [len(b), int(a.size)]; b.extend(np.ascontiguousarray(a).tobytes())
-    j = json.dumps(dict(at=at), separators=(',', ':')).encode(); j += b' ' * (-(8 + len(j)) % 4); open(OUT + 'trees.bin', 'wb').write(gzip.compress(b'HNK1' + struct.pack('<I', len(j)) + j + bytes(b), 9, mtime=0)); json.dump(dict(cell=C, per=PER, trees=info), open(OUT + 'trees.json', 'w'), separators=(',', ':'))
+    A.pop('own'); pack({k_: np.concatenate(v_) for k_, v_ in A.items()}, OUT + 'trees.bin')
+    json.dump(dict(cell=C, per=PER, trees=info), open(OUT + 'trees.json', 'w'), separators=(',', ':'))
     q = (np.dstack([enc(np.clip(rgb, 0, 1)) * al + (1 - al) * np.array([.75, .85, .95])]) * 255).clip(0, 255).astype(np.uint8); Image.fromarray(q).save('/tmp/trees.jpg', quality=88); print({f: os.path.getsize(OUT + f) for f in ('trees.webp', 'trees.bin')}, round(time.time() - t0), 's')
 if __name__ == '__main__': main()

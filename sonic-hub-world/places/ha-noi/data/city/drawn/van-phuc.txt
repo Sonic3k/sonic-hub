@@ -434,6 +434,7 @@ tree 599.8 xa-cu 8 @10.25
 # the end of the roadway as it was up to 2018
 wall 607-616 w_sheet #2b5a50 @5.32 turn=90 h=2.92
 clear 604-668 @3.52-13.52
+clear 292-317 @1.86-13.86
 tree 612 sau 8 @2.18
 tree 616 da 7 @6.21
 tree 623 bang 6.5 @3.07
