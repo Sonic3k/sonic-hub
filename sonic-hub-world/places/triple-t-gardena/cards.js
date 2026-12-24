@@ -4,7 +4,7 @@ export const notes = { title: 'Chỗ nào là thật, chỗ nào là đoán', bo
   ['p', 'Hai tấm trong quán chụp cách nhau 4,6 giây, từ cùng một chỗ ngồi: một tấm nhìn vào cuối quán, một tấm ngoái ra cửa sổ. Tính riêng từng tấm thì trần cao bằng nhau, và bức tường giữa hai gian nằm cùng một chỗ.'],
   ['p', 'Trong quán chỉ có một chỗ ngồi: nhìn quanh được, không đi lại. Phần nào ảnh không thấy thì để tối, không thêm gì.'],
   ['p', 'Những chỗ đoán:'],
-  ['ul', ['Thước đo: coi gạch vàng chân quầy là loại 15 cm, cửa quán cao 2,13 m.', 'Số nhà 15703 theo danh bạ; ảnh chỉ thấy số 15701 ở góc nhà bên cạnh.', 'Mặt bàn của anh rộng tới đâu về phía anh ngồi: ảnh chỉ thấy mép xa.', 'Quang cảnh sau cửa kính: ảnh bị loá, chỉ vẽ mờ.', 'Lối ra: đặt trong chỗ tối, phía cửa.', 'Chiếc xe đỗ trước quán: xe không hãng, biển để trống; đỗ cách lề bao xa là đặt.', 'Hè rộng 2,7 m, bãi xe thấp hơn hè 15 cm: đọc từ mép lề trong ảnh, có thể lệch vài tấc.']],
+  ['ul', ['Thước đo: coi gạch vàng chân quầy là loại 15 cm, cửa quán cao 2,13 m.', 'Mặt bàn của anh rộng tới đâu về phía anh ngồi: ảnh chỉ thấy mép xa.', 'Quang cảnh sau cửa kính: ảnh bị loá, chỉ vẽ mờ.', 'Lối ra: đặt trong chỗ tối, phía cửa.', 'Chiếc xe đỗ trước quán: xe không hãng, biển để trống; đỗ cách lề bao xa là đặt.', 'Hè rộng 2,7 m, bãi xe thấp hơn hè 15 cm: đọc từ mép lề trong ảnh, có thể lệch vài tấc.']],
   ['p', 'Khách và nhân viên không dựng. Biển nhà bên cạnh, bảng số bàn, giấy dán, màn hình và dấu hiệu của quán để trống; tên quán viết bằng chữ thường.'],
 ] };
 export const sayYear = () => '14/1/2022, 15:19';
