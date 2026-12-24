@@ -1,8 +1,8 @@
 {
-  "note": "The atlas: every region, place, inside, way of going and route of the 3D world, with from when to when each is there. One source for a name, a time, a door: the build (the list page, places.json), the world page (the panel Đi đâu) and the places' own pages read it. A date is YYYY, YYYY-MM or YYYY-MM-DD, the region's own day; a time {from, to} holds on a date that is not before from's first day and not after to's last day. Every question (is this place there, is this door there, is this way his) is asked of the session's DATE, not its year. A region's years are derived from its places' times; its `start` is the date it opens on. `ways` are how he went: each has a kind (foot, car; later motorbike, bus, ride…), its words, a model where it has a body, and the times and regions it was his (no times: always his, as on foot). Coordinates are world metres of the region (x east, z south); a heading is degrees clockwise from north. Field by field, and what to edit to change what: README, section Atlas. Whatever is guessed says so in `guess`, in Vietnamese.",
+  "note": "The atlas: every region, place, inside, way of going and route of the 3D world, with from when to when each is there. One source for a name, a time, a door: the build (the list page, places.json), the world page (the panel Đi đâu) and the places' own pages read it. A date is YYYY, YYYY-MM or YYYY-MM-DD, the region's own day; a time {from, to} holds on a date that is not before from's first day and not after to's last day. Every question (is this place there, is this door there, is this way his) is asked of the session's DATE, not its year. A region's years are derived from its places' times; its `start` is the date it opens on. `ways` are how he went: each has a kind (foot, car; later motorbike, bus, ride…), its words, a model where it has a body, and the times and regions it was his (no times: always his, as on foot). Coordinates are world metres of the region (x east, z south); a heading is degrees clockwise from north. Field by field, and what to edit to change what: README, section Atlas. `stages` are the states a place was built in where it changes with the date (what stood then; his own times stay in `times`). Whatever is guessed says so in `guess`, in Vietnamese.",
   "regions": [
     { "id": "south-bay", "name": "South Bay, California", "short": "South Bay", "page": "south-bay", "start": "2019-04" },
-    { "id": "ha-noi", "name": "Hà Nội", "short": "Hà Nội", "page": "ha-noi", "start": "2013-06-09", "stands": { "from": "2005", "to": "2013", "as": "2013-06" } },
+    { "id": "ha-noi", "name": "Hà Nội", "short": "Hà Nội", "page": "ha-noi", "start": "2013-06-09", "stands": { "from": "2000", "to": "2018", "as": "2013-06" } },
     { "id": "cebu", "name": "Cebu, Philippines", "short": "Cebu", "page": "cebu", "start": "2021-03-05" }
   ],
   "ways": [
@@ -663,7 +663,7 @@
     },
     {
       "id": "van-mieu", "region": "ha-noi", "name": "Văn Miếu – Quốc Tử Giám", "short": "Văn Miếu", "address": "Quốc Tử Giám, Đống Đa, Hà Nội",
-      "kind": "di tích", "level": 1, "site": null,
+      "kind": "di tích", "level": 3, "site": "van-mieu",
       "times": [
         { "from": "2007-09", "to": "2007-10", "what": "cổng Văn Miếu Môn" },
         { "from": "2008-07", "to": "2008-07", "what": "cổng Văn Miếu Môn" },
@@ -673,8 +673,28 @@
         { "from": "2013-11", "to": "2013-12", "what": "cổng Văn Miếu Môn" },
         { "from": "2014-10", "to": "2014-10", "what": "cổng Văn Miếu Môn" }
       ],
+      "stages": [
+        { "from": "2000", "to": "2000-09", "say": "1–9/2000", "what": "khu Thái Học đang dựng lại phía sau; Vườn Giám còn ao, Hồ Văn bờ đất" },
+        { "from": "2000-10", "to": "2006", "say": "10/2000–2006", "what": "khu Thái Học đã xong; Vườn Giám lấp ao, có nhà bát giác; giữa sân Đại Bái là khối đá với tượng đất" },
+        { "from": "2007", "to": "2010", "what": "sân Đại Bái bày ba chum và cặp hạc uốn bằng cây; Hồ Văn kè đá, trồng cỏ" },
+        { "from": "2011-02-03", "to": "2011-02-17", "say": "Tết 2011", "what": "Tết Tân Mão: ông đồ ngồi dọc tường phố Văn Miếu" },
+        { "from": "2011-03", "to": "2014", "what": "lư đồng giữa sân Đại Bái; dây đỏ, thảm đỏ trước các nhà bia" },
+        { "from": "2013-02-10", "to": "2013-02-24", "say": "Tết 2013", "what": "Tết Quý Tỵ: quyển sách hoa trước cổng, mùa cuối ông đồ ngồi ngoài vỉa hè" },
+        { "from": "2014-01-31", "to": "2014-02-14", "say": "Tết 2014", "what": "Tết Giáp Ngọ: ông đồ dời vào Hồ Văn" },
+        { "from": "2015", "to": "2018", "what": "nhà bia sửa xong, lan can gỗ thay dây đỏ; bờ Hồ Văn lát gạch từ 2017" }
+      ],
       "spots": [
-        { "id": "van-mieu-mon", "name": "trước cổng, bên kia phố Quốc Tử Giám", "foot": [2055.8, -158.9, 343], "car": null, "src": "on the walk of Phố Quốc Tử Giám, looking at 2043, -202 (the map), 45 m off" }
+        { "id": "van-mieu-mon", "name": "trước cổng, bên kia phố Quốc Tử Giám", "foot": [2053.2, -159.2, 345], "car": null, "src": "on the walk of Phố Quốc Tử Giám before the fence of Hồ Văn, looking at 2043, -202 (the map), 44 m off" },
+        { "id": "tu-tru", "name": "trước Văn Miếu Môn", "foot": [2045.7, -187.3, 353], "car": null, "src": "the temple's own axes (data/make/canh.py: spot): 15 m south of the great gate, looking at it" },
+        { "id": "dai-trung", "name": "sân Nhập Đạo", "foot": [2041.0, -228.0, 353], "car": null, "src": "half way up the first court, looking at Đại Trung Môn" },
+        { "id": "khue-van-cac", "name": "trước Khuê Văn Các", "foot": [2034.2, -285.6, 353], "car": null, "src": "the second court, 25 m before Khuê Văn Các" },
+        { "id": "gieng-thien-quang", "name": "bờ giếng Thiên Quang", "foot": [2011.7, -352.0, 143], "car": null, "src": "the north-west corner of the well, looking back over the water at Khuê Văn Các" },
+        { "id": "bia-tien-si", "name": "nhà bia tiến sĩ", "foot": [2008.2, -332.2, 255], "car": null, "src": "between the well and the western stele houses, looking at the rows of stelae" },
+        { "id": "san-dai-bai", "name": "sân Đại Bái", "foot": [2023.6, -366.9, 353], "car": null, "src": "inside Đại Thành Môn, looking at Đại Bái Đường" },
+        { "id": "thai-hoc", "name": "sân Thái Học", "foot": [2013.9, -438.3, 353], "car": null, "src": "the last court, looking at Tiền đường" },
+        { "id": "vuon-giam", "name": "Vườn Giám", "foot": [1970.7, -237.6, 13], "car": null, "src": "in the garden west of the temple, looking at its pavilion" },
+        { "id": "ho-van", "name": "bờ Hồ Văn", "foot": [2058.9, -141.5, 165], "car": null, "src": "the lake's north bank, looking south at the islet" },
+        { "id": "pho-van-mieu", "name": "vỉa hè phố Văn Miếu", "foot": [2076.8, -262, 352], "car": null, "src": "on the walk of Phố Văn Miếu along the temple's wall, where the calligraphers sat at New Year up to 2013" }
       ],
       "src": "OpenStreetMap; times: the days of his pictures near there, parted where more than 200 days lie between two"
     },

@@ -203,11 +203,24 @@ export async function makeCity({ base, rules, resolve, hours, reach = 620, nearR
   }
   /* ── buildings of their own (README: "A building at its door"): while one stands, the city leaves its own house out there ── */
   const given = new Map(); let asked = 0;
-  /** give(id, ring) — the ground [x, z, x, z, …] is that building's; give(id, null) — the city has it back. A promise: the squares round it stand again as they are to */
-  async function give(id, ring) {
-    if (ring) given.set(id, ring); else if (!given.delete(id)) return; const n = ++asked, gone = await ask({ do: 'plots', plots: [...given.values()].map(r => ({ ring: r })) }); if (n < asked - 40) return;
+  /** give(id, ring) — the ground [x, z, x, z, …] is that building's; give(id, null) — the city has it back. A promise: the squares round it stand again as they are to.
+      ground: it lays its own ground there: the city's is cut away, and its walk net closed (engine/city/building.js: `ground`) */
+  async function give(id, ring, { ground = false } = {}) {
+    if (ring) given.set(id, { ring, ground }); else if (!given.delete(id)) return; const n = ++asked, gone = await ask({ do: 'plots', plots: [...given.values()] }); if (n < asked - 40) return;
     await Promise.all(gone.map(k => tiles.get(k)).filter(T => T && T.built).map(again));
   }
+  /** the trees a building of its own has on its ground: a file of rows as `items.trees` has them, in the region's metres (null: they go) → things.js: trees */
+  const planted = new Map();
+  async function plant(id, url) { if (!url) { planted.delete(id); return; } const r = await fetch(url); if (!r.ok) throw new Error(url + ' ' + r.status); planted.set(id, new Float32Array((await r.json()).flat())); }
+  /** who stands about on such a building's ground: rows [x, z, the floor's height over the street, the way he looks (radians clockwise from north), a figure of the street's kit (street.js), hours or 0 (by day)]; null: nobody. The squares they stand in are furnished anew */
+  const guests = new Map();
+  async function invite(id, rows, now = true) {
+    const was = guests.get(id) || []; if (rows) guests.set(id, rows); else guests.delete(id); if (!now || JSON.stringify(was) === JSON.stringify(rows || [])) return;
+    const k = new Set([...was, ...(rows || [])].map(q => key(Math.floor(q[0] / TS), Math.floor(q[1] / TS)))); await Promise.all([...k].map(q => tiles.get(q)).filter(T => T && T.built).map(again));
+  }
+  /** the day the city stands at ('2013-06-09'): houses known by themselves turn to what they were then (rules: `fronts`) */
+  let moment = '';
+  async function setWhen(d) { if (d === moment) return; moment = d; const gone = await ask({ do: 'when', day: d }); if (moment === d) await Promise.all(gone.map(k => tiles.get(k)).filter(T => T && T.built).map(again)); for (const t of things) if (t.setWhen) t.setWhen(d); }
   /** a square made anew; what stood there shows until the new one does */
   const again = T => make({ i: T.i, j: T.j, cells: new Map(), near: new Int32Array(4), built: false });
   /* ── what is made by hand in the city's light: ordinary shapes with ordinary materials (color, map, alphaTest, side, transparent and opacity; emissive: what of it burns by night), every corner given the four
@@ -241,7 +254,7 @@ export async function makeCity({ base, rules, resolve, hours, reach = 620, nearR
   let hour = null, late = false;
   function setHour(id) { const h = hours[id]; if (!h) return; hour = id; if (late !== !!h.glow) { late = !late; ask({ do: 'late', on: late }).then(async () => { for (const T of [...tiles.values()]) if (T.built && !T.gone) await again(T); }).catch(onError); } for (const [k, q] of [['uUp', h.up], ['uN', h.n], ['uE', h.e], ['uS', h.s], ['uW', h.w], ['uLamp', h.lamp || [0, 0, 0]]]) U[k].value.fromArray(q).multiplyScalar(h.gain); U.uSunA.value.fromArray(id === 'sang' && h.sun ? h.sun.rgb : [0, 0, 0]).multiplyScalar(h.gain); U.uSunB.value.fromArray(id === 'chieu' && h.sun ? h.sun.rgb : [0, 0, 0]).multiplyScalar(h.gain); U.uGlow.value = (h.glow || 0) * h.gain; }
   return {
-    group, U, kit, index, walk, nameAt, lightAt, eyeAt, setHour, give, dress, suns, ears: ears(), things, tiles, near: nearThere, LIGHT, END, F_TOP, V_TOP, ask,
+    group, U, kit, index, walk, nameAt, lightAt, eyeAt, setHour, setWhen, get day() { return moment; }, give, plant, planted, invite, guests, dress, suns, ears: ears(), things, tiles, near: nearThere, LIGHT, END, F_TOP, V_TOP, ask,
     get hour() { return hour; },
     /** y: how high the eye is (left out: on the street) */
     tick(dt, x, z, y = GROUND) { U.uTime.value += dt; look(x, z); plainer(x, z, y); closer(x, z, dt); for (const t of things) if (t.tick) t.tick(dt, x, z); },
