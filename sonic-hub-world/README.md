@@ -20,6 +20,7 @@ sonic-hub-world/
   places/
     van-bao-507/         flat 507, the family home at 32 Vạn Bảo, 2005–2013 (the first place; also entered from the world of the estate)
     ha-noi/              the housing estate at 32 Vạn Bảo as a world walked on foot: gallery, stair, yard, lane, street, as of June 2013
+    phan-dinh-phung/     the Phan Đình Phùng high school, 2005–2012: yard, arcade, stairs, corridor, room 14 (entered from the world of Hà Nội, by its gate on Cửa Bắc)
     esa-el-segundo-2015/ his studio at Extended Stay America, El Segundo, onsite 8–9/2015, and the streets around it
     anza-20606/          his flat, number 19 at 20606 Anza Ave, Torrance, 2019–2022 (also entered from the South Bay world)
     gardena-2112/        his room at 2112 W 157th St, Gardena, 30/3–29/12/2022: that room only (also entered from the South Bay world)
@@ -898,14 +899,26 @@ A building that is to look like itself, or to be entered, is made apart from the
 1. **The outside** is an object (its fields: the head of `engine/city/building.js`) in `places/ha-noi/buildings/<id>/index.js`, listed in
    `places/ha-noi/buildings/index.js`. `ring` is its plot in the region's metres; `node tools/plot.mjs <lat> <lon>` prints the plots the map has at a
    point, with the street they look on. `make()` builds it of ordinary shapes and materials; `dress()` gives them the city's light, for no lamp of the engine
-   shines here. It is fetched within `reach`; until it stands, and after he has gone, the city's own house fills the plot.
+   shines here. Or it names sets that were baked (`glow`), made in axes of their own and laid down by `stand`, with their pictures in another place's folder (`pictures`) when that place has them already;
+   `setYear(year, object, day)` shows those of the day. It is fetched within `reach`; until it stands, and after he has gone, the city's own house fills the plot.
 2. **The inside** is an ordinary place under `places/<id>/` (README: "What a place is"), in the region's `SCENES`.
 3. **The step between them** is the atlas's: the building's entry in `places` with `inside: [{ scene, door, gate, out, from, to }]`, all in the region's
    metres, the street's ground at y = -13.4. Walked at, the gate fades the page; the street is neither stepped nor drawn while he is inside, and
    the inside is given back when he leaves. Neither side needs to know the other: two sessions can make them apart.
 
 The pattern to follow is `places/ha-noi/buildings/lotte/index.js`: the Lotte tower as it stood in June 2013, unfinished, with what it rests on in its head, how it
-stood in other years (`setYear`) and a reach of its own, for it shows from everywhere.
+stood in other years (`setYear`) and a reach of its own, for it shows from everywhere. With a baked outside and an inside: `truong-phan-dinh-phung`.
+
+## phan-dinh-phung: what it rests on
+
+The Phan Đình Phùng high school from 2005 to 2012, behind its gate on Cửa Bắc: the yard, the main building's arcade, stairs and corridor, room 14, and the south side in the four states it went through. `EVIDENCE.md` there
+says which photograph gave what, how sure each measure is and what is guessed; no picture of the school is in the repository, and nobody is drawn in it.
+
+- **Four times** (`meta.js: phases`, `times.js`): two boards shaped as books by the stage; sunflowers in their place; the tiled classrooms behind the yard pulled down and a hoarding before the works; the new house, the sports hall and the lodge done.
+  The region's date picks the one he walks into.
+- **The sets**: `chung` (what always stood), `cay` (the trees), `trong` (upstairs), `xua` + `cu`, `dang`, `moi` (what stood in one time or another), each with the light of the three hours. `plan.js` has the floors, the ways and the spots; `solids.js` is written with the shapes.
+- **In the streets** the same shapes stand without what is thin or indoors (`places/ha-noi/buildings/truong-phan-dinh-phung`, sets `pdp*` in `places/ha-noi/world/b`), by the same day.
+- `data/make/` makes all of it, on the kit of `van-bao-507` (`data/make`, `data/rt` there); its `README.md` says in what order.
 
 ## anza-20606: what it rests on
 

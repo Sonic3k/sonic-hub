@@ -20,10 +20,11 @@ import { asSite, standing } from '../../engine/city/building.js';
 import { BUILDINGS } from './buildings/index.js';
 import { DOTS, card } from './cards.js';
 import flat from '../van-bao-507/place.js';
+import school from '../phan-dinh-phung/place.js';
 import { SKY, sunDir, skyFor } from './sky.js';
 
 /* the scenes an inside of this region may be: an ordinary place each (README: "What a place is") */
-const SCENES = { 'van-bao-507': flat };
+const SCENES = { 'van-bao-507': flat, 'phan-dinh-phung': school };
 /* how the camera balances its white on the galleries and the stair, where the evening's sun comes in, as the film's own did, taken over its views (3110): a little colder than the light on the fifth
    floor (1-3 s, 24-44 s), more so from the landing down (98-107 s, 139-143 s, 166-206 s). Down in the shade of yard and street it has nothing to balance */
 const BALANCE = { chieu: { up: [0.97, 1, 1.08], down: [0.9, 1, 1.16] } }, PLAIN = [1, 1, 1];
