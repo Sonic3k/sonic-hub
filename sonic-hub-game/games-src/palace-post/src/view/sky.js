@@ -39,9 +39,13 @@ export function clouds(o) {
   const mesh = new THREE.Mesh(ig, m); mesh.frustumCulled = false; mesh.renderOrder = o.order ?? -5; return mesh;
 }
 /** a small picture of the sky for shiny things to look into */
+let sky = null;
+/** the light of the whole sky, as everything shiny sees it. Give it back with dispose() */
 export function skyEnv(renderer) {
-  const s = new THREE.Scene(), d = skyDome(); d.material = d.material.clone(); d.material.uniforms = { ...d.material.uniforms, sA: { value: ENV.skyA.value }, sB: { value: ENV.skyB.value }, sC: { value: ENV.skyC.value }, uSunDir: ENV.sunDir, uSunCol: { value: ENV.sunCol.value.clone().multiplyScalar(2.5) }, uAirSun: ENV.airSun, uT: ENV.T, uNoise: ENV.noise, disc: { value: 1 }, stars: { value: 0 }, band: { value: 0.3 } };
-  d.material.vertexShader = 'varying vec3 v; void main(){ v = position; gl_Position = projectionMatrix*modelViewMatrix*vec4(position,1.); }'; d.scale.setScalar(0.02); s.add(d);
-  const fl = new THREE.Mesh(new THREE.CircleGeometry(7, 24), new THREE.MeshBasicMaterial({ color: ENV.airLow.value.clone().multiplyScalar(0.55), side: THREE.DoubleSide })); fl.rotation.x = -Math.PI / 2; fl.position.y = -1.4; s.add(fl);
-  const p = new THREE.PMREMGenerator(renderer), rt = p.fromScene(s, 0.02, 0.1, 60); p.dispose(); return rt.texture;
+  if (!sky) {
+    const s = new THREE.Scene(), d = skyDome(); d.material = d.material.clone(); d.material.uniforms = { ...d.material.uniforms, sA: { value: ENV.skyA.value }, sB: { value: ENV.skyB.value }, sC: { value: ENV.skyC.value }, uSunDir: ENV.sunDir, uSunCol: { value: new THREE.Color() }, uAirSun: ENV.airSun, uT: ENV.T, uNoise: ENV.noise, disc: { value: 1 }, stars: { value: 0 }, band: { value: 0.3 } };
+    d.material.vertexShader = 'varying vec3 v; void main(){ v = position; gl_Position = projectionMatrix*modelViewMatrix*vec4(position,1.); }'; d.scale.setScalar(0.02); s.add(d);
+    const fl = new THREE.Mesh(new THREE.CircleGeometry(7, 24), new THREE.MeshBasicMaterial({ side: THREE.DoubleSide })); fl.rotation.x = -Math.PI / 2; fl.position.y = -1.4; s.add(fl); sky = { s, d, fl, p: new THREE.PMREMGenerator(renderer) };
+  }
+  sky.d.material.uniforms.uSunCol.value.copy(ENV.sunCol.value).multiplyScalar(2.5); sky.fl.material.color.copy(ENV.airLow.value).multiplyScalar(0.55); return sky.p.fromScene(sky.s, 0.02, 0.1, 60);
 }

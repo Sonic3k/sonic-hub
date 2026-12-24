@@ -51,6 +51,13 @@ export class Gfx {
     }
     const b = this.f.bloom.value; if (!on) this.f.bloom.value = 0; this.f.t.value = this.main.texture; this.f.T.value += dt; this.pass(this.mFinal, null); this.f.bloom.value = b;
   }
+  /** everything the scene is painted with made ready, without holding the page up where the browser can do it aside */
+  ready(scene) { return this.r.compileAsync ? Promise.race([this.r.compileAsync(scene, this.cam).catch(() => {}), new Promise(done => setTimeout(done, 8000))]) : Promise.resolve(); }
+  /** a few frames against the clock before the first is shown, to begin with as many dots as this machine can fill */
+  probe(scene) {
+    const gl = this.r.getContext(), px = new Uint8Array(4), one = () => { const t = performance.now(); this.draw(scene, 0); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); return performance.now() - t; };
+    one(); one(); const ms = Math.min(one(), one(), one()); if (ms > 11) this.scale = Math.max(0.55, Math.sqrt(10.5 / ms)); return ms;
+  }
   /** how the machine is keeping up: called with the time between frames */
   pace(ms) {
     if (ms > 200) return; this.ms += (ms - this.ms) * 0.05; if (this.ms > 21.5) { this.slow++; this.fast = 0; } else if (this.ms < 14.5) { this.fast++; this.slow = 0; } else this.slow = Math.max(0, this.slow - 1);

@@ -27,7 +27,7 @@ export class Stage {
     this.theme = h; const E = ENV; const set = (u, c) => u.value.set(c);
     set(E.skyA, h.sky[0]); set(E.skyB, h.sky[1]); set(E.skyC, h.sky[2]); E.sunDir.value.set(...h.sun[0]).normalize(); set(E.sunCol, h.sun[1]); set(E.air, h.air[0]); set(E.airSun, h.air[1]); set(E.airLow, h.air[2]); E.fog.value.set(h.fog[0], h.fog[1], h.fog[2] ?? -3, h.fog[3] ?? 0); set(E.rim, h.rim || '#cfe6ff'); E.wind.value = h.wind ?? 1;
     this.scene.fog.color.copy(E.air.value); this.sun.color.set(h.sun[1]); this.sun.intensity = h.sun[2]; this.hemi.color.set(h.fill[0]); this.hemi.groundColor.set(h.fill[1]); this.hemi.intensity = h.fill[2]; const u = this.sky.material.uniforms; u.disc.value = h.disc ?? 1; u.stars.value = h.stars || 0; u.band.value = h.band ?? 0.105; this.sky.visible = h.dome !== false;
-    this.lampN = h.lamps || 0; this.pts.forEach((p, i) => { p.visible = i < this.lampN; }); ENV.caus.value = h.caus || 0; if (!quick || !this.env) { if (this.env) this.env.dispose(); this.env = skyEnv(this.gfx.r); this.scene.environment = this.env; } this.scene.environmentIntensity = h.env ?? 0.8;
+    this.lampN = h.lamps || 0; this.pts.forEach((p, i) => { p.visible = i < this.lampN; }); ENV.caus.value = h.caus || 0; if (!quick || !this.env) { if (this.env) this.env.dispose(); this.env = skyEnv(this.gfx.r); this.scene.environment = this.env.texture; } this.scene.environmentIntensity = h.env ?? 0.8;
     const g = h.grade, f = this.gfx.f; f.expo.value = g.expo; f.sat.value = g.sat; f.con.value = g.con; f.bloom.value = g.bloom; f.vig.value = g.vig; f.gain.value.set(...(g.gain || [1, 1, 1])); f.lift.value.set(...(g.lift || [0, 0, 0])); f.tint.value.set(...(g.tint || [0.72, 0.7, 0.86])); f.wet.value = h.wet || 0;
   }
   clear() {

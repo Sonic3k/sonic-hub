@@ -200,7 +200,7 @@ function goal(w, h) {
     if (go && L.exit !== 'hold' && !near) { h.dir = to != null && to < h.x ? -1 : 1; h.vx += (5 * h.dir - h.vx) * 0.12; } else h.vx *= 0.8;
     w.moveX(h, h.vx * DT); if (h.wall && h.ground && go) { h.vy = 14; h.ground = false; h.sprung = true; }
     h.vy = Math.max(-H.maxFall, h.vy - (h.vy > 0 ? H.rise : H.fall) * DT); w.moveY(h, h.vy * DT); if (h.ground) h.vy = 0;
-    if (go && near && h.ground) { h.x = to; if (L.exit === 'ladder' || L.exit === 'ladderdown') { h.phase = 9; h.st = 0; } else if (L.exit === 'door') { h.phase = 8; h.vx = 0; if (!h.a) { h.a = { x: to - 0.75, y: h.y }; h.st = 1.2; w.say('door', to, h.y); } if (h.st > 1.8) end(w, h); } else if (h.st > 2) end(w, h); }
+    const rungs = L.exit === 'ladder' || L.exit === 'ladderdown'; if (go && near && (h.ground || rungs)) { h.x = to; if (rungs) { h.phase = 9; h.st = 0; } else if (L.exit === 'door') { h.phase = 8; h.vx = 0; if (!h.a) { h.a = { x: to - 0.75, y: h.y }; h.st = 1.2; w.say('door', to, h.y); } if (h.st > 1.8) end(w, h); } else if (h.st > 2) end(w, h); }
     if (h.st > 4.6 || h.x > w.w + 1 || (L.exit === 'sea' && h.y < L.fluidY - 0.6)) { if (L.exit === 'sea') w.say('splash', h.x, h.y); end(w, h); }
   } else { h.climb = true; h.vy = L.exit === 'ladder' ? 4.2 : -4.2; h.y += h.vy * DT; if (h.st > 1.9) end(w, h); }
 }

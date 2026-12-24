@@ -77,7 +77,7 @@ w 34 37 5 6
 e snailp 35 6
 letter 40 10
 down 40 5 4
-g 47 59 2
+g 47 60 2
 win 49.1 4.7
 box 20 51 4`, `
 width 24

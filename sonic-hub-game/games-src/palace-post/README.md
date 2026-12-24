@@ -4,10 +4,10 @@ A platform game. A letter has to reach number 22, The Palace, and there are twen
 a palm coast, jetties, mountain tops, a road over the clouds, a valley that walks into the sea, the sea floor,
 toadstools, a wood, two keeps, and then seven floors of the palace itself.
 
-The levels were drawn on paper by a boy who had been playing the Mario games of the late eighties and thought there
-ought to be a fourth. Each level here follows one spread of that notebook: the same gaps, blocks, pipes, lifts, doors
-and enemies in the same places, moved only where a jump could not be made or a stretch was much harder than its turn on
-the road. The drawings say what is there and where it goes; how it looks, who lives in it and what it is called are this
+The levels were drawn in a notebook by a boy who had been playing the platform games of his day and thought there ought
+to be one more. Each level here follows one spread of it: the same gaps, blocks, pipes, lifts, doors and enemies in the
+same places, moved, added to or thinned out only where a jump could not be made or a stretch was easier or harder than
+its turn on the road. The drawings say what is there and where it goes; how it looks, who lives in it and what it is called are this
 game's own.
 
 - **Him**: runs, jumps (higher at a run), swims, climbs, goes down pipes and through doors. A bun makes him big, airmail

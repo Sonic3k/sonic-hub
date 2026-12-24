@@ -46,8 +46,10 @@ class App {
 
   /* ── the first page ── */
   async title() {
-    this.mode = 'title'; this.show('title'); this.stage.build(this.level(0)); this.demo(); this.sound.play('coast'); this.step(0.001); $('#wait').classList.add('off'); await this.wipe(1, 0.8);
+    this.mode = 'title'; this.show('title'); this.stage.build(this.level(0)); this.demo(); this.sound.play('coast'); await this.paint(); if (!window.__still) { this.gfx.probe(this.stage.scene); this.size(); } this.step(0.001); $('#wait').classList.add('off'); await this.wipe(1, 0.8);
   }
+  /** the paint for what is about to be seen is mixed while nothing is shown */
+  async paint() { this.stage.frame(this.world, this.hero, 1, 0.001); if (window.__still) return; this.hold = true; await this.gfx.ready(this.stage.scene); this.hold = false; this.acc = 0; }
   demo() { this.world = new World(this.level(0), { size: 1 }); this.stage.again(); this.hero.fresh = true; this.di = 0; this.dn = 0; }
   start() { this.sound.wake(); this.sound.say('open'); this.who(); }
   who() {
@@ -70,7 +72,8 @@ class App {
 
   /* ── a level ── */
   async enter(i, check = -1) {
-    if (this.busy) return; this.busy = true; this.sound.say('open'); await this.wipe(0); const L = this.level(i); this.i = i; this.fell = 0; this.stage.build(L); this.mode = 'play'; this.t0 = 0; this.found = [0, 1, 2].map(() => false); this.begin(check); this.show('hud'); const n = $('#name'); n.innerHTML = `<b>${i + 1}</b>${esc(L.name)}`; this.step(0.001); this.busy = false; this.sound.play(TUNE(L.n)); n.classList.add('on'); setTimeout(() => n.classList.remove('on'), 2700); await this.wipe(1);
+    if (this.busy) return; this.busy = true; this.sound.say('open'); await this.wipe(0); const L = this.level(i), n = $('#name'); n.innerHTML = `<b>${i + 1}</b>${esc(L.name)}`; n.classList.add('on'); this.sound.play(null); if (!window.__still) await new Promise(r => setTimeout(r, 70)); // its name stands on the dark page while it is built
+    this.i = i; this.fell = 0; this.stage.build(L); this.mode = 'play'; this.t0 = 0; this.found = [0, 1, 2].map(() => false); this.begin(check); this.show('hud'); await this.paint(); this.step(0.001); this.busy = false; this.sound.play(TUNE(L.n)); setTimeout(() => n.classList.remove('on'), 2300); await this.wipe(1);
   }
   begin(check) { const d = this.d; this.world = new World(this.level(this.i), { size: d.size, gear: d.gear, check, letters: this.found.slice(), shield: this.fell >= 5 }); this.stage.again(); this.hero.fresh = true; this.acc = 0; this.over = 0; this.dark = this.darkTo = 0; this.hud(); }
   hud() { const d = this.d, w = this.world; $('#hud .coins').textContent = d.coins; $('#hud .lives b').textContent = d.up; $('#touch .b-act').hidden = w.hero.gear !== 'mail'; [...document.querySelectorAll('#hud .got i')].forEach((e, i) => e.classList.toggle('on', !!w.got[i])); }
@@ -92,7 +95,8 @@ class App {
     }
   }
   up(w) { this.d.up++; this.stage.fx.word(w.hero.x, w.hero.y + 1.8, '1UP', '#b9f07a'); this.sound.say('life'); }
-  stamped(w) { const q = $('#stamp'); q.innerHTML = `Delivered<small>${esc(w.L.name)} · ${time(this.t0)}</small>`; q.classList.remove('on'); void q.offsetWidth; q.classList.add('on'); this.sound.play(null); }
+  stamped(w) { this.tween(0.55, () => {}).then(() => this.stamp(w)); this.sound.play(null); }
+  stamp(w) { const q = $('#stamp'); q.innerHTML = `Delivered<small>${esc(w.L.name)} · ${time(this.t0)}</small>`; q.classList.remove('on'); void q.offsetWidth; q.classList.add('on'); }
   /** he fell: a cap less, and back to the last post; with none left, back to the start of the level */
   async again() {
     this.busy = true; const w = this.world, d = this.d; let check = w.check; await this.wipe(0, 0.45); this.fell++; this.found = w.got.slice(); d.up--; d.size = 0; d.gear = ''; if (d.up <= 0) { d.up = LIVES; d.coins = 0; check = -1; this.found = [false, false, false]; this.fell = 0; const n = $('#name'); n.textContent = 'Return to sender'; n.classList.add('on'); this.sound.jingle([[7, 0.1, 0.2], [4, 0.35, 0.2], [0, 0.6, 0.6]], 'flute', 0.3); await this.tween(1.7, () => {}); n.classList.remove('on'); } if (check >= 0) d.size = 1; this.keep(); this.begin(check); this.step(0.001); this.busy = false; this.sound.play(TUNE(w.L.n)); await this.wipe(1);
@@ -122,6 +126,7 @@ class App {
   /* ── every frame ── */
   step(dt) {
     for (const p of this.input.press()) this.press(p); for (const t of this.tw.slice()) { t.t += dt; const k = Math.min(1, t.t / t.s); t.f(k); if (k >= 1) { this.tw.splice(this.tw.indexOf(t), 1); t.done(); } }
+    if (this.hold) return;
     if (this.mode === 'title') { this.acc += Math.min(dt, 0.1); const w = this.world; while (this.acc >= DT) { this.acc -= DT; this.stage.keep(w); if (w.hero.state === 'intro') w.step({}); else { while (this.dn <= 0 && this.di < DEMO.length) { this.dm = DEMO[this.di][0]; this.dn = DEMO[this.di++][1]; } this.dn--; const m = this.dn >= 0 ? this.dm : 0; w.step({ l: m & 1, r: m >> 1 & 1, u: m >> 2 & 1, d: m >> 3 & 1, jump: m >> 4 & 1, act: m >> 5 & 1 }); } for (const e of w.ev) this.stage.on(e, w); if (w.done || w.hero.state === 'dead' && w.hero.st > 1.4) { this.demo(); break; } } this.stage.frame(this.world, this.hero, this.acc / DT, dt); }
     else if (this.mode === 'map') this.mapStep(dt); else if (this.mode === 'play' || this.mode === 'end') { if (this.mode === 'end') this.stage.frame(this.world, this.hero, 1, dt); else this.playStep(dt); }
     if (this.mode === 'play' && this.gfx.f.wipe.value < 1) this.spot(); if (this.mode !== 'none') this.gfx.draw(this.stage.scene, dt);
@@ -132,5 +137,6 @@ class App {
 (async () => {
   try { await Promise.all([document.fonts.load("80px Caprasimo"), document.fonts.load("600 16px 'Be Vietnam Pro'")]); } catch (e) { /* the page goes on with what faces it has */ }
   ENV.noise.value = makeNoise(); let app; try { app = window.__app = new App(); } catch (e) { $('#wait').innerHTML = '<span>This game needs WebGL 2.</span>'; console.error(e); return; }
-  app.take(); await new Promise(r => setTimeout(r, 30)); await Promise.race([app.title(), new Promise(r => setTimeout(r, 1))]); app.run(); window.__ready = true;
+  app.take(); $('#view').addEventListener('webglcontextlost', e => e.preventDefault()); $('#view').addEventListener('webglcontextrestored', () => location.reload()); // a phone that had to forget the picture starts the page again; what was done is kept
+  await new Promise(r => setTimeout(r, 30)); app.run(); app.title(); while ($('#title').hidden || !$('#wait').classList.contains('off')) await new Promise(r => setTimeout(r, 20)); window.__ready = true;
 })();

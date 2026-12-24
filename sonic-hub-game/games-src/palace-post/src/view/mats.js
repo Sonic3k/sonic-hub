@@ -40,12 +40,12 @@ THREE.ShaderChunk.fog_fragment = `#ifdef USE_FOG
 #endif`;
 
 const share = s => { s.uniforms.uT = ENV.T; s.uniforms.uNoise = ENV.noise; s.uniforms.uSunDir = ENV.sunDir; s.uniforms.uAirSun = ENV.airSun; s.uniforms.uAirLow = ENV.airLow; s.uniforms.uFog = ENV.fog; s.uniforms.uRim = ENV.rim; s.uniforms.uWind = ENV.wind; s.uniforms.uSunCol = ENV.sunCol; s.uniforms.uCaus = ENV.caus; };
-let serial = 0;
+const MIXED = new Map();   // paints written the same way share one program, whatever their colours
 /** o.gloss: shiny · o.noise [scale, amount] · o.wind · o.frag / o.vert: what to do to the colour / the point · o.rim */
 export function paint(o = {}) {
   const base = { vertexColors: o.vc !== false, map: o.map || null, side: o.side || THREE.FrontSide, transparent: !!o.alpha, opacity: o.opacity ?? 1, alphaTest: o.cut || 0, emissive: new THREE.Color(o.glow || 0), emissiveIntensity: o.power ?? 1, emissiveMap: o.glowMap || null, color: new THREE.Color(o.color || '#ffffff'), depthWrite: o.depthWrite !== false };
   const m = o.gloss !== undefined ? new THREE.MeshStandardMaterial({ ...base, roughness: o.gloss, metalness: o.metal || 0, envMapIntensity: o.env ?? 0.9 }) : new THREE.MeshLambertMaterial(base);
-  const id = ++serial, rim = o.rim ?? 0.35, ns = o.noise || [0.21, 0.16];
+  const rim = o.rim ?? 0.35, ns = o.noise || [0.21, 0.16], text = [o.frag, o.vert, o.vpars, o.fpars, o.last, o.vnorm, o.wind, ns, rim, o.nofog].join('|'); if (!MIXED.has(text)) MIXED.set(text, MIXED.size);
   m.userData.u = o.u || {};
   m.onBeforeCompile = s => {
     share(s); Object.assign(s.uniforms, m.userData.u);
@@ -71,7 +71,7 @@ export function paint(o = {}) {
     }
     if (o.nofog) s.fragmentShader = s.fragmentShader.replace('#include <fog_fragment>', '');
   };
-  m.customProgramCacheKey = () => 'p' + (o.key || id); m.fog = true; return m;
+  m.customProgramCacheKey = () => 'p' + MIXED.get(text); m.fog = true; return m;
 }
 
 /* ── ground: turf over earth ── the shape says how high its edge is (top); the rest is painted by distance from there */
