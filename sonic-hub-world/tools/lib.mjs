@@ -40,6 +40,8 @@ export function typeAnswer(url) {
 }
 /** waits until every face the page asks for is in, all its letters; throws if the page has not the two families */
 export async function typeIn(page) {
+  // (a bare harness of a check's own, a canvas and no words — the rooms' build-it-twice pages — has no type to wait for; a page with the interface has)
+  if (await page.evaluate(() => !document.querySelector('#name, h1, .slip, link[href*="fonts.googleapis"]'))) return;
   const got = await page.evaluate(async () => { const F = [...document.fonts]; await Promise.all(F.map(f => f.load().catch(() => null))); await document.fonts.ready; return F.map(f => [f.family.replace(/['"]/g, ''), f.weight, f.status]); });
   const bad = got.filter(q => q[2] !== 'loaded'), miss = ['Phudu', 'Be Vietnam Pro'].filter(n => !got.some(q => q[0] === n && q[2] === 'loaded'));
   if (bad.length || miss.length) throw new Error(`the page's own type is not in: ${miss.length ? 'no ' + miss.join(', ') : ''} ${bad.map(q => q.join(' ')).join('; ')} (npm install; tools/lib.mjs)`);
