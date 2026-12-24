@@ -27,13 +27,20 @@ const Scene = {
     if (this.canvas.width !== w || this.canvas.height !== h) { this.canvas.width = w; this.canvas.height = h; }
     for (const s of this.sheets.values()) for (const k of ['table', 'front', 'back']) GLX.drop(s[k]);
     this.sheets.clear(); this.stale = true;
+    // the sun on the table is worked out for one spot in every six CSS pixels each way
+    GLX.drop(this.sunMap && { fb: this.sunTo, a: this.sunMap }); const sw = Math.ceil(V.w / 6), sh = Math.ceil(V.h / 6); this.sunMap = GLX.bytes(sw, sh, null, true); this.sunTo = GLX.frame(this.sunMap); this.sunStep = [6 * V.dots, 6 * V.dots];
   },
   /** everything a program may ask for that is the same for the whole picture */
   common(l) {
     const V = View, d = V.dots, L = this.light, lampAt = l.lamp || [1.2, -.8, 8.5];
-    return { uRes: [this.canvas.width, this.canvas.height], uView: [V.x * d, V.y * d, V.cell * d, d], uTime: this.time, uDay: L.t, uNight: L.lamp, uSun: L.sun, uSunCol: L.sunCol, uSky: L.sky, uLampAt: lampAt, uLampCol: l.lampCol || [1.55, 1.12, .70], uWin: L.win,
+    return { uRes: [this.canvas.width, this.canvas.height], uView: [V.x * d, V.y * d, V.cell * d, d], uTime: this.time, uDay: L.t, uNight: L.lamp, uSun: L.sun, uSunCol: L.sunCol, uSky: L.sky, uLampAt: lampAt, uLampCol: l.lampCol || [1.55, 1.12, .70], uWin: L.win, uSunK: [1 / (this.sunMap.w * this.sunStep[0]), 1 / (this.sunMap.h * this.sunStep[1])],
       uRim: [V.rim.m, V.rim.out, V.rim.half, l.corner === undefined ? V.rim.corner : l.corner], uTray: [V.tray.x, V.tray.y, V.tray.hx, V.tray.hy], uPal: l.flat, uWave: [0, 0, 0, 0], uTurn: [this.turn, this.lift, 0, 0], uQuad: l.quad, uQuad2: l.glowQuad, uGlowAmt: l.glow, uShut: [l.glowOn === undefined ? 1 : l.glowOn, this.marked ? 1 : 0, 0, 0],
       uPick: [this.pick.run, this.pick.on, 0, 0], uPickCol: [...(l.light[this.pick.colour || 0]), 0] };
+  },
+  /** the sun that comes in by the window, for the whole picture */
+  sun() {
+    const gl = GLX.gl, V = View, M = Paint.split('main'), p = this.sunShine || (this.sunShine = GLX.program('#version 300 es\n' + M.fullVert, '#version 300 es\n' + GLSL.lib + M.sunMain, 'sun')), u = GLX.use(p), L = this.light;
+    GLX.set(u, { uView: [V.x * V.dots, V.y * V.dots, V.cell * V.dots, V.dots], uTime: this.time, uWin: L.win, uStep: this.sunStep }); GLX.bind(u, { uNoise: this.noise }); gl.bindFramebuffer(gl.FRAMEBUFFER, this.sunTo); gl.viewport(0, 0, this.sunMap.w, this.sunMap.h); gl.disable(gl.BLEND); this.full(); gl.bindFramebuffer(gl.FRAMEBUFFER, null);
   },
   full() { GLX.gl.drawArrays(GLX.gl.TRIANGLES, 0, 3); },
   /** a look's sheet of one kind, worked out if it is not there yet */
@@ -53,14 +60,14 @@ const Scene = {
   },
   draw() {
     const gl = GLX.gl; if (!gl || gl.isContextLost()) return;
-    this.light = Day.at(this.day);
+    this.light = Day.at(this.day); this.sun();
     if (this.count + this.bits) { gl.bindBuffer(gl.ARRAY_BUFFER, this.buffer); gl.bufferSubData(gl.ARRAY_BUFFER, 0, this.balls, 0, (this.count + this.bits) * PER); }
     GLX.fill(this.reach, this.reachData); GLX.fill(this.occ, this.occData);
     this.paint(this.look, null); if (this.coming) this.paint(this.coming, this.wave);
   },
   paint(l, wave) {
     const gl = GLX.gl, P = Paint.prepare(l), all = this.common(l), n = this.count; if (wave) all.uWave = wave;
-    const table = this.sheet(l, 'table'), board = this.sheet(l, this.back ? 'back' : 'front'), tex = { uNoise: this.noise, uTA: table.a, uTB: table.b, uBA: board.a, uBB: board.b, uReach: this.reach, uOcc: this.occ, uGlow: this.glow, uMarks: this.marks, uBand: this.ribbon.colours };
+    const table = this.sheet(l, 'table'), board = this.sheet(l, this.back ? 'back' : 'front'), tex = { uNoise: this.noise, uTA: table.a, uTB: table.b, uBA: board.a, uBB: board.b, uReach: this.reach, uOcc: this.occ, uGlow: this.glow, uMarks: this.marks, uBand: this.ribbon.colours, uSunMap: this.sunMap }, cast = l.shadow(this.light);
     const go = (p, more) => { const u = GLX.use(p); GLX.set(u, more ? Object.assign({}, all, more) : all); GLX.bind(u, tex); return u; };
     // the light on the balls keeps only part of its colour: red has to stay red at sunset, or it is taken for orange
     const plain = c => { const l = .3 * c[0] + .55 * c[1] + .15 * c[2]; return c.map(v => lerp(v, l, .60)); }, even = { uSunCol: plain(all.uSunCol), uSky: plain(all.uSky), uLampCol: plain(all.uLampCol) };
@@ -74,7 +81,7 @@ const Scene = {
     for (let i = 0; i < 4; i++) gl.disableVertexAttribArray(i);
     go(P.scene); this.full(); gl.enable(gl.BLEND);
     Band.paint(go(P.band), l);
-    if (n) { this.points(); GLX.set(go(P.shade), { uQuad: l.shadeQuad, uReachOut: 1.6 }); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, n); go(P.ball, even); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, n); }
+    if (n) { this.points(); GLX.set(go(P.shade), { uDir: cast.dir, uBox: [cast.back, cast.on, cast.side, cast.far], uByLamp: l.byLamp }); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, n); go(P.ball, even); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, n); }
     if (this.bits) { this.points(n); GLX.set(go(P.bit), { uQuad: 1 }); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, this.bits); }
   },
 };

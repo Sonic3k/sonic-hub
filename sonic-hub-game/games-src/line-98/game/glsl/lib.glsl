@@ -54,8 +54,11 @@ struct Ball { vec2 at; float z; float r; int c; float seed; float glow; float fa
 //   z: how far it is lifted; glow: 1 while it is picked; fade: how much of it is there; pull: which way and how far it is
 //   drawn out; fx: how far gone it is once its line is taken; kind: 0 on the board, 1 one of the small ones to come, 2 in the dish
 
-// how much of the sun gets to a spot: a window's panes, and leaves that stir outside it
-float sunlit(vec2 p) {
+// how much of the sun gets to a spot. It is worked out once for a picture, coarsely, over the whole window (sunMain), and looked up here
+uniform sampler2D uSunMap; uniform vec2 uSunK;
+float sunlit(vec2 p) { return texture(uSunMap, (uView.xy + p * uView.z) * uSunK).r; }
+// a window's panes, and leaves that stir outside it
+float sunAt(vec2 p) {
   vec2 q = spin(-uWin.z) * (p - uWin.xy); q.y /= uWin.w; q.x += 1.6;
   vec2 pane = vec2(8.2, 6.6), b = (.5 - abs(fract(q / pane + .5) - .5)) * pane;             // how far the nearest bar is
   float m = smoothstep(-.12, .34, b.x) * smoothstep(-.12, .34, b.y);

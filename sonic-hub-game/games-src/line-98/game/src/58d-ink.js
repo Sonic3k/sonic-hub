@@ -2,7 +2,7 @@ look({
   key: 'ink', name: 'Ink', type: 'Ink',
   pal: ['#cc0022', '#ff8a00', '#ffe100', '#00a24a', '#0a3fd6', '#b414cc', '#0b0c10'],
   other: '"Segoe Print", "Bradley Hand", "Comic Sans MS", cursive', ink: '#152a63', faint: '#3b5091', back: '#0e2463', go: '#0e2463', onGo: '#f4f5f2', edge: '#dcdcd5', sure: '#c3121e', plus: 'dark',
-  glow: 0, quad: 1.42, lifted: 0, risen: 0, shadeQuad: 3,
+  glow: 0, quad: 1.42, lifted: 0, risen: 0, byLamp: [1.2, 1.55], shadow: L => { const s = bySun(L), far = Math.min(s.far * .55, 1.6); return Object.assign(s, { on: Math.max(1.95, .45 * far + (1 + .45 * far) * (1.15 + .1 * far) + .1), far }); },
   moves: Object.assign(Object.create(Moves), {
     ms: long => Math.min(560, 150 + 54 * Math.pow(long, .84)),
     /** it quivers, and leans the way it is about to go */
