@@ -1,0 +1,37 @@
+"""python3 waynet.py <out.js> : where he may walk in alley 34, lane 260 and the lane before block 222C, what stops him there, and the ground the city gives up for them → places/ha-noi/buildings/ngo-34/ground.js"""
+import sys, json, numpy as np; import ngo as N; from ngo import *; from kit import Kit; from shapely.geometry import Polygon, box as sbox; from shapely.ops import unary_union
+w = lambda s, x, z=0.: [float(v) for v in s.world(x, 0, f=1., z=z)[[0, 2]]]; q = lambda x, z: [float(v) for v in spot222(x, z)]
+# ── where he may walk: outlines
+A = {}
+A['alley'] = [w(N1, 27.5, .7), w(N1, 0, .75), w(N2, 0, .75), w(N3_, 0, .8), w(N4_, 2.5, 1.0), w(N4_, -1., .6)] + [w(S4, 25.6, .7), w(S4, 0, .75), w(S3, 0, .75), w(S2, 0, .75), w(S1, 0, .8), w(S1, -4.5, .7)]
+n = np.array([-N2.e[1], N2.e[0]]); a, b = np.array(w(N2, 4.9)), np.array(w(N3_, 24.5)); e = (a - b) / np.linalg.norm(a - b); f = lambda p, t: p - n * t; A['small'] = [list(f(b + e * .55, -1.2)), list(f(a - e * .55, -1.2)), list(f(a - e * .55, 23.6)), list(f(b + e * .55, 23.6))]
+A['corner'] = [w(S4, 24., .7), w(M3, 26., 1.0), w(M3, 48., 3.0), w(M3, 90.5, 3.2)] + [list(np.array(w(B1, 3., 1.9)) + np.array([-.988, .156]) * t + np.array([.156, .988]) * .9 * (t > 1)) for t in (56.5, 0.)] + [w(A3, 13.6, -.6), w(N4_, 1.5, 1.1)]
+A['lane260'] = [w(A3, 13.6, -.9), w(A3, 0, -.9), w(A2, 0, -.7), w(A1, 12.0, .55), w(A1, 0, .5), w(A1, -3.4, .4), w(B3, 22., .6), w(B3, 0, .55), w(B2, 0, .5), w(B1, 0.5, .5)]
+A['mouth'] = [w(M1, 0.3, .8), w(M1, 23.2, .8), w(M2, -1.6, .7), w(M2, 11.6, .7), q(49.2, 9.0), q(47.4, 6.4), q(47.4, 5.2), q(53.0, 5.2), q(54.0, 5.0), q(62.6, 5.0), w(A1, -2.0, .5), w(B3, 21.4, .6)]
+A['lane222'] = [q(54.5, 5.2), q(48.8, 5.2), q(48.8, 3.0), q(1.9, 3.0), q(1.9, 7.45), q(43.6, 7.45), q(43.6, 7.0), q(54.5, 7.2)]
+for i, s in enumerate(STAIRS): A[f'stair{3 - i}'] = [q(s + .82, 3.3), q(s + .82, .25), q(s - .82, .25), q(s - .82, 3.3)]
+bad = [k for k, v in A.items() if not Polygon(v).is_valid]; print('crossed outlines:', bad)
+# ── what stops him: trunks, poles, motorbikes, the gate, tables
+S = []; keep = unary_union([Polygon(v).buffer(.6) for v in A.values()]); add = lambda x, z, r, h: S.append([round(x - r, 2), G, round(z - r, 2), round(x + r, 2), round(G + h, 2), round(z + r, 2)]) if keep.contains(sbox(x - .01, z - .01, x + .01, z + .01)) else None
+T_, M_, B_ = N.tree, N.mast, N.moto
+def tree_(k, x, z, *a, **kw): add(float(x), float(z), max(.16, float(a[6]) * 1.15 if len(a) > 6 and isinstance(a[6], float) else .18), 2.4); return T_(k, x, z, *a, **kw)
+def mast_(k, x, z, *a, **kw): p = k.X[-1] @ np.array([x, 0, z, 1.]); add(float(p[0]), float(p[2]), .19, 2.4); return M_(k, x, z, *a, **kw)
+def moto_(k, *a, **kw):
+    m = k.X[-1]; c = np.array([[-.95, 0, -.33, 1], [.95, 0, -.33, 1], [.95, 0, .33, 1], [-.95, 0, .33, 1.]]) @ m.T; x0, z0, x1, z1 = c[:, 0].min(), c[:, 2].min(), c[:, 0].max(), c[:, 2].max(); t = .12; S.append([round(float(v), 2) for v in (x0 + t, G, z0 + t, x1 - t, G + 1.1, z1 - t)]) if keep.contains(sbox((x0 + x1) / 2 - .01, (z0 + z1) / 2 - .01, (x0 + x1) / 2 + .01, (z0 + z1) / 2 + .01)) else None; return B_(k, *a, **kw)
+N.tree, N.mast, N.moto = tree_, mast_, moto_; k = Kit(lm=9, seed=34, small=.1); N.ngo(k)
+for x, z, r, h in ((47.6, 8.45, .6, 2.6), (50.4, 4.4, .55, 1.0), (51.8, 4.6, .5, 1.0), (40.9, 2.95, .14, 2.7), (40.9, 6.95, .14, 2.7), (39.6, 3.6, .3, 2.4), (39.2, 6.3, .3, 2.4)): p = q(x, z); add(p[0], p[1], r, h)
+for u in (N1.world(22.35, 0, 0, 1., .42, 0.), N1.world(25.25, 0, 0, 1., .5, 0.), S1.world(3.7, 0, 0, 1., .30, 0.)): add(float(u[0]), float(u[2]), .11, 2.6)      # (the posts at the alley's mouth)
+# ── the ground the city gives up: two outlines (the houses along the alley and the lanes with what stands behind them; the piece of Vạn Bảo drawn house by house south of the estate)
+P = [Polygon(p).buffer(0) for p in plots()]; u = np.array([-.988, .156]); v = np.array([-.156, -.988]); p0 = np.array(w(B1, 3., 1.)); m3 = lambda x, z: w(M3, x, z); m1 = lambda x, z: w(M1, x, z); m2 = lambda x, z: w(M2, x, z)
+P += [Polygon([p0 + v * 14, p0 + u * 55. + v * 14, p0 + u * 55. - v * 1, m3(88.5, -11.), m3(24., -11.), w(S4, 20., 0), w(N4_, 3., 0)]).buffer(0), Polygon([m1(-1, -9.), m1(23., -9.), m1(23., 1.), m2(-1.2, 1.), m2(-1.2, -13.2), m2(11.5, -13.2), q(44., 20.), q(44., 3.), q(61.6, 0.), w(A1, -4., -8.), w(B3, 22., 0)]).buffer(0), Polygon(A['mouth']), Polygon(A['lane222']), Polygon(A['corner'])]
+U = unary_union([p.buffer(1.2) for p in P]).buffer(-1.1).intersection(sbox(-400, -400, 22.7, 400)); U = max(U.geoms, key=lambda g: g.area) if hasattr(U, 'geoms') else U; print('given up', round(U.area), 'm2, holes', [round(Polygon(h).area) for h in U.interiors]); R = list(U.simplify(.45).exterior.coords)[:-1]
+json.dump([[round(float(v), 3) for v in p] for p in R], open('/home/claude/vb/out/plot34.json', 'w'))      # (ngo.base lays the ground under all of it)
+flat = lambda p: '[' + ', '.join(f'{v:.2f}'.rstrip('0').rstrip('.') for a in p for v in a) + ']'
+foot = [[w(A3, 15., .2), w(A3, 0, .2), w(A2, 0, .2), w(A1, 0, .2), w(A1, -2.6, .2)], [w(B1, 0, .2), w(B1, 20, .2), w(B2, 20, .2), w(B3, 20, .2), w(B3, 21.4, .2)]]
+o = '/* Where he may go in alley 34, lane 260 and the lane before block 222C, what stops him there, and the ground the city gives up for them; written with their shapes (places/van-bao-507/data/make/waynet.py). Metres, the region\'s. */\n'
+o += '/** the outline of the houses drawn there [x, z, …]: the city lays neither ground nor houses in it */\nexport const PLOT = ' + flat(R) + ';\n/** the piece of phố Vạn Bảo south of the estate that is drawn house by house: the city keeps its road there and leaves its houses out */\nexport const SOUTH = [6, 46.6, 46, 46.6, 46, 71.8, 29, 71.8, 29, 72.9, 6, 72.9];\n'
+o += '/** the ground he walks on, an outline each */\nexport const WAYS = {\n' + ''.join(f"  {k_}: {flat(v_)},\n" for k_, v_ in A.items()) + '};\n/** along lane 260 the fronts to the east and to the west: its footways are a fifth and a seventh of the way across */\nexport const SIDES = [' + ', '.join(flat(s) for s in foot) + '];\n'
+o += '/** trunks, poles, motorbikes, the gate: [x0, y0, z0, x1, y1, z1] */\nexport const STOPS = [\n' + ''.join('  ' + ', '.join(json.dumps(s) for s in S[i:i + 5]) + ',\n' for i in range(0, len(S), 5)) + '];\n'
+o += '/** its street lamps, for the light on the ground round about: [x, height over the ground, z, strength] (engine/city/city.js: give) */\nexport const LAMPS = [' + ', '.join('[%.1f, %.1f, %.1f, 1.9]' % (l['c'][0], l['c'][1] - G, l['c'][2]) for l in k.lamps if l['name'] == 'street') + '];\n'
+open(sys.argv[1], 'w').write(o); print(len(S), 'stops', len(R), 'corners of the plot'); s = STAIRS[0]; print('stair 3: door', [round(v, 2) for v in q(s, -.1)], 'gate', [[round(v, 2) for v in q(s + a, z)] for a in (-.8, .8) for z in (.3, 1.6)], 'out', [round(v, 2) for v in q(s, 4.6)])
+import cv2; im = np.full((1100, 1500, 3), 30, np.uint8); t = lambda p: np.round((np.array(p) - [-150, -32]) * 8.2).astype(np.int32); cv2.fillPoly(im, [t(R)], (70, 60, 50)); [cv2.fillPoly(im, [t(v_)], (90, 130, 90)) for v_ in A.values()]; [cv2.polylines(im, [t(v_)], True, (160, 230, 160), 1) for v_ in A.values()]; [cv2.rectangle(im, tuple(int(c) for c in t((s_[0], s_[2]))), tuple(int(c) for c in t((s_[3], s_[5]))), (60, 90, 240), -1) for s_ in S]; [cv2.putText(im, k_, tuple(int(c) for c in t(np.mean(v_, 0))), 0, .5, (255, 255, 255), 1) for k_, v_ in A.items()]; cv2.imwrite('/tmp/waynet.png', im)

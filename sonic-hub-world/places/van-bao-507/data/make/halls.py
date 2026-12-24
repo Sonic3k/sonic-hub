@@ -128,11 +128,10 @@ def hall2(k, y, top, B):
     k.box(-1.50, y + 2.395, NZ, .02, y + 2.505, NZ + .30, 'limewhite#d9d9cc', r=.008, skip='z', lm=20)
     for x, c_, w in ((1.9, '#d6d0a4', 1.1), (4.6, '#1f2a24', 1.0)):
         with k.at(x, y + .85, NZ): B.louvre(k, w, 1.35, 'pl' + c_, 2, 'pl' + c_)
-    # west: the opening, a grey-blue pier, the lattice gate up to the north wall, sheet iron over it; the cage of white bars beyond the opening
+    # west: the opening, a grey-blue pier, the lattice gate up to the north wall, sheet iron over it
     a, b = -12.86, -13.42; pier = 'limewhite#9fadbb'; w_(k, 'x', FX, b, a, y, top, 1, pier); w_(k, 'x', FX, NZ, b, y + 2.44, top, 1, 'limewhite#8b9bae'); w_(k, 'x', FX - .16, NZ, b, y, y + 2.44, 1, 'gl#2b2622', (), 12)
     with k.at(FX + .03, y, b - .01, ry=90): lattice(k, NZ * -1 + b - .03, 2.38, '#8f8474', None, 27, (.10, .55, 1.0, 1.45, 1.9), .30)
-    x = FO - .42; B.grid_(k, x, -13.3, -11.7, y + .72, y + 2.5, .12, .13, 'pl#e6e8e4', .014); B.grid_(k, -13.3, x, FO, y + .72, y + 2.5, .14, .13, 'pl#e6e8e4', .014, 'x'); B.grid_(k, -11.7, x, FO, y + .72, y + 2.5, .14, .13, 'pl#e6e8e4', .014, 'x'); k.box(x, y + .62, -13.3, FO, y + .70, -11.68, 'greywash', lm=8); plants.bush(k, x + .02, -13.2, FO - .02, -11.8, y + .70, .55, 70, 'broad', .30, 733); [k.box(x + .1, y + .70, z, x + .32, y + .84, z + .3, 'mt#8a5a44', lm=0) for z in (-13.1, -12.6, -12.1)]
-    k.quad((FO - .05, y + .955, -11.55), (FO - .05, y + .955, -10.95), (FX + .03, y + .965, -10.95), (FX + .03, y + .965, -11.55), 'cl#a3262e', lm=0, two=True); k.quad((FO - .06, y + .95, -11.55), (FO - .06, y + .95, -10.95), (FO - .09, y + .55, -10.97), (FO - .09, y + .57, -11.52), 'cl#a3262e', lm=0, two=True)
+    # (the red cloth on its line just outside the opening, the white cage and the plants beyond it hang on the wing's wall: yardwing.py)
     # the board on the upright, the low wall beside it with a table top and a pane leaning there; the washing beyond
     k.box(XO - .018, y + 1.50, -13.40, XO - .002, y + 2.25, -13.05, 'mah#4a3630', lm=0); k.quad((XO - .0195, y + 1.73, -13.36), (XO - .0195, y + 1.73, -13.17), (XO - .0195, y + 2.03, -13.17), (XO - .0195, y + 2.03, -13.36), 'pa#c9cbc8', lm=0)
     k.box(XI, y, -13.40, XW, y + .91, -13.25, 'limewhite#e0dac0', skip='xXy', r=.006, lm=30)

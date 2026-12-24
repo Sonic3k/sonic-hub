@@ -10,7 +10,8 @@
      outdoor true: what shiny things reflect is the sky of the hour, not a painted room
      hours   { id: { sky: { top, mid, horizon, ground, sun, glow, stars, clouds?: [cover, colour, shade], bands?: 0…1 (the long thin clouds low over the horizon; 1) }, sun: [colour, strength],
                      hemi: [sky, ground, strength], room: [ceiling, wall, floor, window], env, exposure, fog?: [colour, near, far], dir?: the hour's own sun,
-                     lamps: { name: [colour, strength] }, lit } }           lit: lamp shades and windows glow */
+                     lamps: { name: [colour, strength] }, lit } }           lit: lamp shades and windows glow
+     at      id → an hour in place of the one named, or null: another weather. When it changes the place calls scene.userData.anew() */
 import * as THREE from 'three';
 
 const SKY_VERT = `varying vec3 vDir; void main(){ vDir = normalize(position); vec4 p = modelViewMatrix * vec4(position, 1.0); gl_Position = projectionMatrix * p; gl_Position.z = gl_Position.w; }`;
@@ -108,7 +109,7 @@ export function setupLight(renderer, scene, cfg) {
 
   const state = { hour: Object.keys(cfg.hours)[0] }, haze = new THREE.Color(); let through = 1;
   function setHour(id) {
-    const m = cfg.hours[id]; if (!m) return;
+    const m = (cfg.at && cfg.at(id)) || cfg.hours[id]; if (!m) return;
     state.hour = id; through = 1; skyU.uOpen.value = 1;
     skyU.uTop.value.set(m.sky.top); skyU.uMid.value.set(m.sky.mid); skyU.uHorizon.value.set(m.sky.horizon); skyU.uGround.value.set(m.sky.ground);
     skyU.uSun.value.set(m.sky.sun).multiplyScalar(6); skyU.uGlow.value.set(m.sky.glow); skyU.uStars.value = m.sky.stars; skyU.uBands.value = m.sky.bands ?? 1;
@@ -140,6 +141,8 @@ export function setupLight(renderer, scene, cfg) {
   /* how much of the sky's brightness is let through (1: all of it). A place that opens the eye wide in deep shade may draw the
      sky back a little, as an eye does and a camera does not (places/ha-noi/place.js); the haze follows */
   scene.userData.openSky = k => { if (scene.fog && through === 1) haze.copy(scene.fog.color); if (Math.abs(k - through) < 0.004 && k !== 1) return; through = k; skyU.uOpen.value = k; if (scene.fog) scene.fog.color.copy(haze).multiplyScalar(k); };
+  /** the same hour under another sky (cfg.at) */
+  scene.userData.anew = () => { const e = renderer.toneMappingExposure; setHour(state.hour); renderer.toneMappingExposure = e; };
   /** the clouds drift (a few metres a minute, seen from below) */
   function tick(dt) { skyU.uWind.value.x += dt * 0.004; skyU.uWind.value.y += dt * 0.0015; }
   /** gives back what these lights hold on the card, when a place a world's door led into is left again: the sky, the
