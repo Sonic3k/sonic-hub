@@ -37,7 +37,7 @@ import { setupHeadUnit } from './headunit.js';
 import { setupFoot } from './foot.js';
 import { makeZones } from './zone.js';
 import { setupPanel } from './panel.js';
-import { ATLAS, withBaked, walkRects, place as placeOf, placesOf, activeAt, waysAt, wayOfKind, insideOpen, standable, headingToA, km, yearOf, yearsOf, firstDay, whenOf, atOf, dayForYear, startOf, sayWhen } from '../atlas.js';
+import { ATLAS, withBaked, walkRects, place as placeOf, placesOf, openAt, waysAt, wayOfKind, insideOpen, standable, headingToA, km, yearOf, yearsOf, firstDay, whenOf, atOf, dayForYear, startOf, sayWhen } from '../atlas.js';
 import { TAP_MS, heldMs } from '../nav.js';
 import { eraOf } from '../eras.js';
 import { API as API_DEFAULT } from '../hub.js';
@@ -71,7 +71,8 @@ async function start(world) {
       world.sites.push({ id: 'walk-' + id + '-' + sp.id, name: (p ? p.short || p.name : id) + ' · ' + sp.name, at: sp.foot.slice(0, 2), reach: 0, build: () => ({}), walk: { area, floor: () => 0.12 } }); } } } catch { /* none baked */ }
   // (run 10; A2: a list of them) the walk zones, if the world has any (world/zones.json: the place's data/walkzone.py): out of doors
   // he walks anywhere in them. The list only — asked for where the place says it has one: a world without (Cebu) must not log a 404
-  let zones = null; if (world.zones) try { const r = await fetch(base + 'zones.json'); if (r.ok) zones = makeZones(await r.json(), f => fetch(base + f).then(q => { if (!q.ok) throw new Error('HTTP ' + q.status); return q.json(); })); } catch { /* none */ }
+  // — or a world that makes its own ground (streets built as he goes: places/ha-noi/streets.js) hands in the same thing ready made, `own`
+  let zones = null; if (world.zones && world.zones.at) zones = world.zones; else if (world.zones) try { const r = await fetch(base + 'zones.json'); if (r.ok) zones = makeZones(await r.json(), f => fetch(base + f).then(q => { if (!q.ok) throw new Error('HTTP ' + q.status); return q.json(); })); } catch { /* none */ }
   // routes.json lists the routes; each is in a file of its own (routes/<id>.json), read when it is first taken
   /* the region of the atlas this world is, and the moment: one DATE for the session (?at= as Sonic Hub writes it, read
      in full: the region's own day), the year derived from it */
@@ -171,7 +172,7 @@ async function start(world) {
   }
   /* on foot round a site that lets him walk, and through its doors into a place and back (foot.js): one walker for the page */
   const walker = setupFoot({
-    renderer, canvas, scene, sites, interiors: world.interiors || [], car: myCar, el: $, hours: meta.hours, zone: zones, solids: tiles.solids,
+    renderer, canvas, scene, sites, interiors: world.interiors || [], car: myCar, el: $, hours: meta.hours, zone: zones, solids: tiles.solids, far: world.walkFar,
     nameOf: s => { const p = placesOf(REG.id).find(q => q.site === s.id) || placesOf(REG.id).find(q => q.spots.some(k => s.walk.area.some(a => Array.isArray(a) && k.foot[0] >= a[0] && k.foot[0] <= a[2] && k.foot[1] >= a[1] && k.foot[1] <= a[3]))); return p ? p.short : null; },   /* (A2e: the atlas's name for the place a site belongs to) */
     scooter: () => wayOfKind(REG.id, when, 'scooter'),
     hour: () => hourId.v, year: () => year(), when: () => when, doorOpen: it => insideOpen(it, when), fade: fadeThen, getIn: () => getIn(), worldHour: () => worldHour(),
@@ -231,6 +232,13 @@ async function start(world) {
       return driveRoute(r.id).then(() => true);
     }
     return new Promise(done => fadeThen(() => { here = p.id; if (o.when) setWhen(o.when, true); else if (o.year != null && o.year !== year()) setYear(o.year, true); standAt(p, o.spot, o.foot ? 'foot' : null); if (o.hour) { setHour(o.hour); writeAt(); } done(true); }));
+  }
+  /** down in a street that was looked up by its name (the region's `zones.find`): the page fades and he stands there, at none of its places */
+  function goStreet(s) {
+    return new Promise(done => fadeThen(() => {
+      if (walker.mode) { const was = walker.mode; walker.off(); if (was === 'inside') worldHour(); } running = false; closeMarks(); myCar.visible = false; here = null; hereSpot = null;
+      walker.standAt(s.foot[0], s.foot[1], s.foot[2], -2); pose(0); hud(true); panel.refresh(); writeAt(); done(true);
+    }));
   }
   /** the baked routes from where he is to a place: [{ id, kind, spot, via, length }] — a route only when a way of its kind
       is his on the date and the engine drives that kind (none: no such way then, or no route from here) */
@@ -295,7 +303,7 @@ async function start(world) {
     when: () => when, setWhen: d => setWhen(d), year, setYear: y => setYear(y), here: () => here, car: carNow, ways: waysNow, where: () => [eyeWorld.x, eyeWorld.z],
     skip: () => skip(), marks: () => openMarks(),
     driving: () => (drive.route && running && st.phase === 'driving' ? { place: routes.get(drive.route.id).toPlace, to: (placeOf(routes.get(drive.route.id).toPlace) || {}).short || drive.route.to.split(' · ')[0], left: drive.route.length - st.s } : null),
-    routesTo, goNow: (id, spot, d) => goTo(id, { spot, when: d }),
+    routesTo, goNow: (id, spot, d) => goTo(id, { spot, when: d }), findStreet: zones && zones.find ? q => zones.find(q, [eyeWorld.x, eyeWorld.z]) : null, goStreet: s => goStreet(s),
     /* (a moment without a clock time keeps the part of the day he is in) */
     goAt: (id, at) => { const w = whenOf(at, meta.tz || 0); return goTo(id, w ? { when: w.when, hour: hourOf(w.hour) } : { when: at }); }, drive: id => driveRoute(id), moment,
     inside: () => (walker.mode === 'inside' && walker.it ? { of: walker.it.of } : null), leave: () => walker.leave(), spot: () => hereSpot,
@@ -329,7 +337,7 @@ async function start(world) {
   function minis() {
     const atWheel = view === 'cabin' || view === 'road', R = drive.route, moving = R && running && st.phase === 'driving';
     $('f-car').hidden = !(view === 'foot' && myCar.visible); $('f-out').hidden = view !== 'inside';
-    { const rd = walker.rideable(); $('f-ride').hidden = !(view === 'foot' && rd); if (rd) $('f-ride').textContent = rd.on ? 'Đi bộ' : 'Scooter'; }   // (run 10: on and off the scooter, out in the walk zone with a scooter of his on the date)
+    { const rd = walker.rideable(); $('f-ride').hidden = !(view === 'foot' && rd); if (rd) $('f-ride').textContent = rd.on ? 'Đi bộ' : rd.name || 'Scooter'; }   // (run 10: on and off the scooter, out in the walk zone with a scooter of his on the date)
     $('f-down').hidden = !(atWheel && carNow() && !(moving && st.v > 0.3) && !document.documentElement.classList.contains('intro'));
     $('b-ff').hidden = $('b-marks').hidden = !(atWheel && moving);
     if ($('b-ff').hidden) closeMarks();
@@ -447,10 +455,10 @@ async function start(world) {
   resize(); setHour(hourId.v); setView('cabin'); if (startRoute) await takeRoute(startRoute, false);
   {
     const to = placeOf(Q.get('to')), startFrom = startRoute ? placeOf(routes.get(startRoute).fromPlace) : null, deep = to && to.region === REG.id && standable(to);
-    if (deep && zones) { const sp = pickSpot(to, Q.get('spot')), z = sp && zones.at(sp.foot[0], sp.foot[1]); if (z) await zones.load(z.id); }   // (he opens the page standing there: on the zone's ground from the first)
+    if (deep && zones && !zones.own) { const sp = pickSpot(to, Q.get('spot')), z = sp && zones.at(sp.foot[0], sp.foot[1]); if (z) await zones.load(z.id); }   // (he opens the page standing there: on the zone's ground from the first)
     if (deep) { standAt(to, Q.get('spot'), Q.get('by') === 'foot' ? 'foot' : null); document.documentElement.classList.add('deep'); }
-    else if (!(carNow() && startFrom && activeAt(startFrom, when))) {             // no car his then, or the start's place is not of then: on foot at the first place of then
-      const p = placesOf(REG.id).find(x => standable(x) && activeAt(x, when)) || placesOf(REG.id).find(standable); if (p) standAt(p, null, null);
+    else if (!(carNow() && startFrom && openAt(startFrom, when))) {             // no car his then, or the start's place is not of then: on foot at the first place of then
+      const p = placesOf(REG.id).find(x => standable(x) && openAt(x, when)) || placesOf(REG.id).find(standable); if (p) standAt(p, null, null);
     }
     if (askedAt) writeAt();
   }
@@ -535,7 +543,7 @@ async function start(world) {
     go: () => { document.documentElement.classList.remove('intro'); running = true; drive.go(); }, skip, foot: () => walker.state(), getIn, myCar: () => myCar, draw: () => draw(), route: id => takeRoute(id, true), routes: () => [...routes.values()].map(r => ({ id: r.id, length: r.length, home: r.home || null, ...(ready.has(r.id) ? { ctl: ready.get(r.id).ctl, turns: ready.get(r.id).turns, park: ready.get(r.id).park || null } : {}) })), loadAll: () => Promise.all([...routes.keys()].map(id => load(id).then(r => ready.set(id, r)))),
     setView, setHour, setAuto, input, look: (a, b) => cabin.look(a, b), unit,
     /** the atlas as this page sees it now: { region, when, year, here, car, ways: [{ id, kind, guess }], places: [{ id, name, kind, level, active, here, dist, spots, routes: [{ id, kind, via, spot }] }] } */
-    atlas: () => ({ region: REG.id, when, year: year(), here, car: carNow(), ways: waysNow().map(w => ({ id: w.id, kind: w.kind, guess: !!(w.time && w.time.guess) })), mode: walker.mode, places: placesOf(REG.id).map(p => ({ id: p.id, name: p.short, kind: p.kind, level: p.level, active: activeAt(p, when), here: p.id === here,
+    atlas: () => ({ region: REG.id, when, year: year(), here, car: carNow(), ways: waysNow().map(w => ({ id: w.id, kind: w.kind, guess: !!(w.time && w.time.guess) })), mode: walker.mode, places: placesOf(REG.id).map(p => ({ id: p.id, name: p.short, kind: p.kind, level: p.level, active: openAt(p, when), here: p.id === here,
       dist: p.spots[0] ? Math.hypot(p.spots[0].foot[0] - eyeWorld.x, p.spots[0].foot[1] - eyeWorld.z) : null, spots: p.spots.map(x => ({ id: x.id, foot: x.foot, car: x.car })), routes: routesTo(p.id).map(r => ({ id: r.id, kind: r.kind, via: r.via, spot: r.spot })) })) }),
     /** the moment: when() → "2019-04-10" (the region's day); setWhen(date); year() derived; setYear(y) by its rule; moment() as Sonic Hub writes it */
     goTo, when: () => when, setWhen: d => setWhen(d), year, setYear: y => setYear(y), moment: () => moment(),
@@ -562,7 +570,7 @@ async function start(world) {
       renderer.info.reset(); if (view === 'cabin') { renderer.clearDepth(); renderer.render(cabin.scene, cabin.camera); } const c = read();
       renderer.info.autoReset = true; return { world: w, cabin: c, shadow };
     },
-    scene: () => scene, camera: () => camera, cabin: () => cabin, drive: () => drive, signal: signalState, view: () => view,
+    renderer: () => renderer, scene: () => scene, camera: () => camera, cabin: () => cabin, drive: () => drive, signal: signalState, view: () => view,
     /** the plants: how many trees and palms are drawn leaf by leaf round the eye just now; the wind's clock; the leaf pictures' cover level by level */
     near: () => tiles.near(), plantTime: () => plantTime.value, plantCover,
     /** on foot and through doors (foot.js). foot(): where he stands — { x, y, z, yaw, pitch, heading, feet, car, site, walk } — or null;

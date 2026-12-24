@@ -1,0 +1,253 @@
+/* A city of streets: its houses, ground, trees and poles in squares of 200 m round whoever walks there.
+
+   The numbers of a square (footprints, heights, which side looks on what, roadways, walks, water, trees) are a few
+   kilobytes; a Worker (work.js) makes of them what is drawn, with the light each corner gets, by the rules the region
+   gives (which parts of the kit a kind of house is put together from). From afar a front is a picture of its parts, straight
+   on; within NEAR metres the same parts stand there as they are built. Nothing here knows Hà Nội: the region hands in
+   { base, rules, hours, … } (places/ha-noi/city.js).
+
+   What it gives: { group, tick(dt, x, z, y), setHour(id), settled(x, z, r), walk (a walk zone as foot.js asks for: free, floor,
+   ready, near …), nameAt(x, z), lightAt(x, z), give(id, ring) and dress(object): a building made by hand in its place, stats } */
+import * as THREE from 'three';
+import { cityWork } from './work.js';
+import { ears } from './ears.js';
+import { WHITE } from '../glow.js';
+
+const TS = 200, CELL = 20, CN = TS / CELL, GROUND = -13.4;
+const key = (i, j) => i + '_' + j;
+
+/* ── one light for all of it: what the sky gives to a face that looks each way, the sun of the hour, the lamps ── */
+const LIGHT = /* glsl */`
+uniform vec3 uUp, uN, uE, uS, uW, uSunA, uSunB, uLamp, uWhite; uniform float uGlow;
+vec3 skyOn(vec3 n) { vec3 q = n * n; return q.x * (n.x > 0.0 ? uE : uW) + q.y * (n.y > 0.0 ? uUp : (uN + uE + uS + uW) * 0.11) + q.z * (n.z > 0.0 ? uS : uN); }
+// what a face gets of the sky it sees, and of the walls round it that see more: as it came out when the estate's street was traced (data/city/make/lightfit.py)
+float openTo(float x, float up) { return min(1.25, 0.02 + x * (1.3 - 0.25 * max(up, 0.0))); }
+// two rooms in three are lit by a tube, the third by a bulb
+vec3 lampOf(float g) { return mod(floor(g * 255.0 + 0.5), 3.0) < 0.5 ? vec3(1.0, 0.72, 0.42) : vec3(0.80, 0.96, 0.98); }
+vec3 lightOf(vec4 l, vec3 n) { return (skyOn(n) * openTo(l.x, n.y) + uSunA * l.y + uSunB * l.z + (uSunA + uSunB) * 0.035 * min(1.0, l.x * 2.0) + uLamp * l.w) * uWhite; }
+`;
+const END = /* glsl */`
+  #include <tonemapping_fragment>
+  #include <colorspace_fragment>
+  #include <fog_fragment>
+`;
+const F_TOP = /* glsl */`precision highp float; precision highp sampler2DArray; layout(location = 0) out highp vec4 pc_fragColor;
+#define gl_FragColor pc_fragColor
+#define varying in
+#define texture2D texture
+#include <common>
+#include <fog_pars_fragment>
+`;
+const V_TOP = /* glsl */`
+#define varying out
+#include <common>
+#include <fog_pars_vertex>
+`;
+
+/** a sheet of cells → the layers of an array of pictures (and, from `mask`'s red, their fourth channel) */
+async function bitmap(url) { const r = await fetch(url); if (!r.ok) throw new Error(url + ' ' + r.status); return createImageBitmap(await r.blob(), { premultiplyAlpha: 'none', colorSpaceConversion: 'none' }); }
+function cells(img, size, per, n) {
+  const c = document.createElement('canvas'), out = new Uint8Array(size * size * 4 * n), rows = Math.ceil(n / per); c.width = size * per; c.height = size * rows; const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(img, 0, 0);
+  for (let k = 0; k < n; k++) { const p = g.getImageData((k % per) * size, Math.floor(k / per) * size, size, size).data, o = k * size * size * 4; for (let y = 0; y < size; y++) out.set(p.subarray(y * size * 4, (y + 1) * size * 4), o + (size - 1 - y) * size * 4); }
+  return out;
+}
+/** a cell that is laid many times over: its outermost rows are what the sheet's packing let in from its neighbours; they take what lies further in */
+function mend(a, size, k) { const o = k * size * size * 4, at = (x, y) => o + 4 * (y * size + x), n = 3; for (let y = 0; y < size; y++) for (let e = 0; e < n; e++) for (let c = 0; c < 3; c++) { a[at(e, y) + c] = (a[at(n + e, y) + c] * (e + 1) + a[at(size - 1 - n - e, y) + c] * (n - e)) / (n + 1); a[at(size - 1 - e, y) + c] = (a[at(size - 1 - n - e, y) + c] * (e + 1) + a[at(n + e, y) + c] * (n - e)) / (n + 1); } for (let x = 0; x < size; x++) for (let e = 0; e < n; e++) for (let c = 0; c < 3; c++) { a[at(x, e) + c] = (a[at(x, n + e) + c] * (e + 1) + a[at(x, size - 1 - n - e) + c] * (n - e)) / (n + 1); a[at(x, size - 1 - e) + c] = (a[at(x, size - 1 - n - e) + c] * (e + 1) + a[at(x, n + e) + c] * (n - e)) / (n + 1); } }
+/** the outermost two rows of a cell, where the sheet's packing let its neighbours' colour in: as the third */
+function hem(a, size, k) { const o = k * size * size * 4, at = (x, y) => o + 4 * (y * size + x), m = size - 1; for (let i = 0; i < size; i++) for (let e = 0; e < 2; e++) for (let c = 0; c < 3; c++) { a[at(e, i) + c] = a[at(2, i) + c]; a[at(m - e, i) + c] = a[at(m - 2, i) + c]; } for (let i = 0; i < size; i++) for (let e = 0; e < 2; e++) for (let c = 0; c < 3; c++) { a[at(i, e) + c] = a[at(i, 2) + c]; a[at(i, m - e) + c] = a[at(i, m - 2) + c]; } return a; }
+function layers(data, size, n, srgb, aniso = 4) { const t = new THREE.DataArrayTexture(data, size, size, n); t.format = THREE.RGBAFormat; t.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.generateMipmaps = true; t.anisotropy = aniso; t.needsUpdate = true; return t; }
+function plain(img, { srgb = true, aniso = 4, repeat = false } = {}) { const t = new THREE.Texture(img); t.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace; t.flipY = false; t.wrapS = t.wrapT = repeat ? THREE.RepeatWrapping : THREE.ClampToEdgeWrapping; t.anisotropy = aniso; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.needsUpdate = true; return t; }
+
+export async function makeCity({ base, rules, resolve, hours, reach = 620, nearReach = 34, lamps = [], ghost = null, soft = [], onError = e => console.warn('city:', e) }) {
+  const group = new THREE.Group(); group.name = 'city'; group.matrixAutoUpdate = false;
+  const json = f => fetch(base + f).then(r => { if (!r.ok) throw new Error(f + ' ' + r.status); return r.json(); });
+  const [index, kit] = await Promise.all([json('index.json'), json('kit.json')]);
+  const n = kit.mods.length, [day, mask, nig, brd, gnd] = await Promise.all(['kit.webp', 'kit-mask.webp', 'kit-night.webp', 'boards.webp', 'ground.webp'].map(f => bitmap(base + f)));
+  const S = kit.cell, A = cells(day, S, kit.per, n), B = cells(mask, S, kit.per, n); for (let i = 0; i < S * S * n; i++) A[4 * i + 3] = B[4 * i + 2] > 127 ? 0 : 40 + B[4 * i] * 215 / 255;                                              // (0: nothing there; from 40 up: how much of the house's paint it takes)
+  kit.mods.forEach((m, k) => { if (m.k === 'x') mend(A, S, k); });
+  const G = cells(nig, S / 2, kit.per, n); { const h = S / 2; for (let k = 0; k < n; k++) for (let y = 0; y < h; y++) for (let x = 0; x < h; x++) G[4 * (k * h * h + y * h + x) + 3] = B[4 * (k * S * S + 2 * y * S + 2 * x) + 1]; }
+  const tSkin = layers(A, S, n, true, 8), tNight = layers(G, S / 2, n, true, 2), tBoards = plain(brd, { aniso: 8 }), nG = 4 * Math.round(gnd.height / 512), gd = cells(gnd, 512, 4, nG); for (let k = 0; k < nG; k++) hem(gd, 512, k); const tGround = layers(gd, 512, nG, true, 8);
+  let tMats = null, tKit = null;                                                  // (what the near shapes wear comes later)
+  const R = resolve(rules, kit);
+
+  /* ── the Worker ── */
+  let uid = 0; const waits = new Map(), src = `const W=(${cityWork})((${ears})());onmessage=async e=>{const m=e.data;try{const r=await W[m.do](m);const x=[],see=o=>{if(!o||typeof o!=='object')return;if(o.buffer instanceof ArrayBuffer){if(!x.includes(o.buffer))x.push(o.buffer);return;}if(!Array.isArray(o))for(const v of Object.values(o))see(v);};see(r);postMessage({id:m.id,r},x);}catch(err){postMessage({id:m.id,err:String(err&&err.stack||err)});}};`;
+  const worker = new Worker(URL.createObjectURL(new Blob([src], { type: 'text/javascript' }))); worker.onmessage = e => { const w = waits.get(e.data.id); waits.delete(e.data.id); if (w) e.data.err ? w[1](new Error(e.data.err)) : w[0](e.data.r); };
+  const ask = m => new Promise((ok, no) => { const id = ++uid; waits.set(id, [ok, no]); worker.postMessage({ ...m, id }); });
+  const suns = ['sang', 'chieu'].map(h => (hours[h] && hours[h].sun ? hours[h].sun.dir : [0, -1, 0]));
+  await ask({ do: 'init', base, kit, rules: R, suns, lamps, ghost, soft, index: { blocks: index.blocks } });
+  const nearThere = Promise.all([ask({ do: 'init', base, kit, rules: R, suns, index: { blocks: index.blocks }, near: base + 'kit.bin' }), bitmap(base + 'kit-mats.webp'), bitmap(base + 'kit-light.webp')]).then(([, m, l]) => { tMats = layers(cells(m, 512, 4, kit.mats.length), 512, kit.mats.length, true, 8); tKit = plain(l, { srgb: false, aniso: 1 }); UN.tMats.value = tMats; UN.tKit.value = tKit; return true; });
+  nearThere.catch(onError);
+
+  /* ── what it all wears ── */
+  const V3 = () => ({ value: new THREE.Vector3() }), U = { uUp: V3(), uN: V3(), uE: V3(), uS: V3(), uW: V3(), uSunA: V3(), uSunB: V3(), uLamp: V3(), uGlow: { value: 0 }, uWhite: WHITE, uTime: { value: 0 }, tSkin: { value: tSkin }, tNight: { value: tNight }, tBoards: { value: tBoards }, tGround: { value: tGround }, uNear: { value: new Int32Array(4) }, uFade: { value: 1 }, uPlain: { value: Math.max(0, kit.mods.findIndex(m => m.k === 'x')) }, fogColor: { value: new THREE.Color() }, fogNear: { value: 1 }, fogFar: { value: 1e4 } };
+  const farMat = new THREE.ShaderMaterial({ name: 'city far', glslVersion: THREE.GLSL3, fog: true, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1, uniforms: U, vertexShader: V_TOP + /* glsl */`
+    in vec4 at; in vec2 pic; in vec4 lit, col, nor; out vec2 vUv; out vec4 vLit; out vec3 vTint, vN, vW; flat out float vLay, vGlow; uniform highp int uNear[4];
+    void main() {
+      vUv = pic / 256.0; vLit = lit; vTint = col.rgb * col.rgb; vLay = floor(col.a * 255.0 + 0.5); vN = nor.xyz; vGlow = at.w / 255.0; int c = int(floor(nor.w * 127.0 + 0.5));
+      vec3 p = at.xyz / 50.0; p.y += ${GROUND.toFixed(1)}; vec4 mvPosition = modelViewMatrix * vec4(p, 1.0); if (vLay > 249.5) mvPosition.xyz *= 0.992; vW = (modelMatrix * vec4(p, 1.0)).xyz; gl_Position = projectionMatrix * mvPosition;
+      if (c >= 0 && ((uNear[c >> 5] >> (c & 31)) & 1) == 1 && vLay < 249.5) gl_Position = vec4(2.0, 2.0, 2.0, 0.0);
+      #include <fog_vertex>
+    }`, fragmentShader: F_TOP + /* glsl */`
+    uniform sampler2DArray tSkin, tNight; uniform sampler2D tBoards; uniform float uPlain; in vec2 vUv; in vec4 vLit; in vec3 vTint, vN, vW; flat in float vLay, vGlow; ${LIGHT}
+    void main() {
+      vec3 n = normalize(vN), l = lightOf(vLit, n), c;
+      if (vLay > 249.5) { c = texture(tBoards, vUv).rgb; c = c * l + c * uGlow * vGlow * 0.8; }
+      else {
+        vec4 t = texture(tSkin, vec3(vUv, vLay)), e = texture(tNight, vec3(vUv, vLay)); if (t.a < 0.08) discard; t.a = clamp((t.a - 0.157) / 0.843, 0.0, 1.0); if (vLay > uPlain - 0.5) t.rgb *= 0.68 + 0.76 * texture(tSkin, vec3(vUv * 4.7 + 0.31, vLay)).g; c = t.rgb * mix(vec3(1.0), vTint, t.a) * l;
+        // a pane gives back the sky it faces, more of it the flatter one looks along it
+        vec3 v = normalize(cameraPosition - vW); float f = 0.05 + 0.75 * pow(1.0 - clamp(dot(v, n), 0.0, 1.0), 4.0); c = mix(c, (uUp * 0.35 + skyOn(n) * 0.75) * uWhite * (0.25 + 0.75 * vLit.x), f * e.a);
+        c += e.rgb * 2.0 * mix(vec3(1.0), lampOf(vGlow), e.a) * uGlow * vGlow;
+      }
+      gl_FragColor = vec4(c, 1.0); ${END}
+    }` });
+  const groundMat = (light, spill) => new THREE.ShaderMaterial({ name: 'city ground', glslVersion: THREE.GLSL3, fog: true, uniforms: { ...U, tLight: { value: light }, tSpill: { value: spill } }, vertexShader: V_TOP + /* glsl */`
+    in vec4 nor; out vec3 vP, vN, vW; flat out float vLay; void main() { vP = position; vN = nor.xyz; vLay = floor(nor.w * 127.0 + 0.5); vec4 mvPosition = modelViewMatrix * vec4(position, 1.0); vW = (modelMatrix * vec4(position, 1.0)).xyz; gl_Position = projectionMatrix * mvPosition;
+      #include <fog_vertex>
+    }`, fragmentShader: F_TOP + /* glsl */`
+    uniform sampler2DArray tGround; uniform sampler2D tLight, tSpill; uniform float uTime; in vec3 vP, vN, vW; flat in float vLay; ${LIGHT}
+    void main() {
+      vec3 n = normalize(vN); vec4 l = texture(tLight, (vP.xz / 4.0 + 0.5) / 51.0); vec3 c, L = lightOf(l, n); if (uGlow > 0.0) L += vec3(1.0, 0.98, 0.92) * (texture(tSpill, vP.xz / 200.0).r * 0.64 * uGlow * 3.0) * uWhite;                // (0.64: 255 / 400, work.js spillOf)
+      if (vLay > 3.5 && vLay < 4.5) {                                          // water: green-grey, and the sky in it
+        vec3 v = normalize(cameraPosition - vW); float w = sin(vW.x * 1.7 + uTime * 0.9 + sin(vW.z * 0.9 + uTime * 0.5) * 1.3) * 0.5 + sin(vW.z * 2.3 - uTime * 0.7 + vW.x * 0.6) * 0.5; float f = 0.03 + 0.97 * pow(1.0 - clamp(v.y + w * 0.02, 0.0, 1.0), 5.0); float hz = v.y + w * 0.012; vec3 far_ = vec3(0.075, 0.09, 0.062) * L, sky = (uUp * 0.6 + (uN + uE + uS + uW) * 0.25) * uWhite; c = vec3(0.045, 0.065, 0.05) * L + mix(far_, sky, smoothstep(0.02, 0.10, hz)) * f * (0.96 + 0.08 * w);                // (close along the water it gives back the other bank, not the sky)
+        if (uGlow > 0.0) { float a = atan(v.x, v.z) * 46.0 + w * 0.10, i = floor(a), h1 = fract(sin(i * 12.9898) * 43758.5453), h2 = fract(sin(i * 78.233) * 24634.6345), e = fract(a) - 0.5; c += mix(vec3(1.0, 0.62, 0.30), vec3(0.85, 0.92, 1.0), step(0.6, h2)) * step(0.55, h1) * exp(-e * e * 26.0) * smoothstep(0.004, 0.02, hz) * exp(-hz * (14.0 + 30.0 * h2)) * f * uGlow * uWhite * 0.9; }                // (and by night its lamps, drawn out)
+      } else {
+        float k = vLay; vec2 q = n.y > 0.5 ? vW.xz / 3.0 : vec2((vW.x + vW.z) / 3.0, vW.y / 3.0); c = texture(tGround, vec3(q, k)).rgb; float m = texture(tGround, vec3(vW.zx / 37.0, 11.0)).r; c *= 0.72 + 0.56 * m; c *= L;
+      }
+      gl_FragColor = vec4(c, 1.0); ${END}
+    }` });
+  const UN = { ...U, tMats: { value: null }, tKit: { value: null } };
+  const nearMat = new THREE.ShaderMaterial({ name: 'city near', glslVersion: THREE.GLSL3, fog: true, side: THREE.DoubleSide, uniforms: UN, vertexShader: V_TOP + /* glsl */`
+    in vec4 nor, col, lit, own; in vec2 pic, lm; out vec2 vUv, vLm; out vec4 vLit; out vec3 vTint, vN, vW, vOwn; flat out float vLay, vKind;
+    void main() { vUv = pic / 1024.0; vLm = lm; vLit = lit; vTint = col.rgb * col.rgb; vLay = floor(col.a * 255.0 + 0.5); vN = nor.xyz; vOwn = vec3(own.xy, own.w); vKind = floor(own.z * 255.0 + 0.5); vec4 mvPosition = modelViewMatrix * vec4(position, 1.0); vW = (modelMatrix * vec4(position, 1.0)).xyz; gl_Position = projectionMatrix * mvPosition;
+      #include <fog_vertex>
+    }`, fragmentShader: F_TOP + /* glsl */`
+    uniform sampler2DArray tMats; uniform sampler2D tKit; uniform float uFade; in vec2 vUv, vLm; in vec4 vLit; in vec3 vTint, vN, vW, vOwn; flat in float vLay, vKind; ${LIGHT}
+    void main() {
+      if (uFade < 1.0 && fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))) > uFade) discard;
+      if (vKind > 3.5 && !gl_FrontFacing) discard; vec3 n = normalize(vN); if (!gl_FrontFacing) n = -n; vec4 t = vLay < 254.5 ? texture(tMats, vec3(vUv, vLay)) : vec4(1.0); if (t.a < 0.45) discard;
+      vec2 a = vLm.x > 0.9999 ? vOwn.xy : texture(tKit, vLm).rg; a *= a; float open = max(0.09, a.x * 1.3 / 0.65), own = a.y * 2.0; vec3 c = t.rgb * vTint, l = lightOf(vLit, n) * open, o = c * l;
+      if (vKind > 1.5 && vKind < 2.5) { vec3 v = normalize(cameraPosition - vW); float f = 0.05 + 0.75 * pow(1.0 - clamp(dot(v, n), 0.0, 1.0), 4.0); o = mix(o, (uUp * 0.35 + skyOn(n) * 0.75) * uWhite * (0.25 + 0.75 * vLit.x) * min(open, 1.0), f); c = lampOf(vOwn.z) * 0.175; }                                              // (own: the room behind the pane as the kit has it, kitbake.py, PANE)
+      else if (vKind > 2.5 && vKind < 3.5) o += vec3(6.0) * uGlow * vOwn.z;
+      o += c * own * uGlow * vOwn.z * 2.0;
+      gl_FragColor = vec4(o, 1.0); ${END}
+    }` });
+
+  /* ── the squares ── */
+  const tiles = new Map(), has = new Set(index.squares.map(([i, j]) => key(i, j)));
+  const geo = (d, at) => { const q = new THREE.BufferGeometry(); for (const [nm, a, s, nrm] of at) q.setAttribute(nm, new THREE.BufferAttribute(a, s, nrm)); q.setIndex(new THREE.BufferAttribute(d.idx, 1)); return q; };
+  const things = [];                                                             // (trees, poles: each { add(tile, items), drop(tile), tick(eye) })
+  async function make(T) {
+    const r = await ask({ do: 'square', i: T.i, j: T.j }), was = tiles.get(key(T.i, T.j)); if (!r || T.gone || !was) return; const g = new THREE.Group(); g.position.set(T.i * TS, 0, T.j * TS); g.matrixAutoUpdate = false; g.updateMatrix();
+    const f = r.far, m = new THREE.Mesh(geo(f, [['at', f.pos, 4, false], ['pic', f.uv, 2, false], ['lit', f.lit, 4, true], ['col', f.col, 4, true], ['nor', f.nor, 4, true]]), farMat); m.geometry.boundingSphere = new THREE.Sphere(new THREE.Vector3(TS / 2, 10, TS / 2), 175); m.matrixAutoUpdate = false; m.onBeforeRender = () => { U.uNear.value = T.near; farMat.uniformsNeedUpdate = true; }; g.add(m);
+    const q = r.ground, lt = new THREE.DataTexture(q.light, q.S, q.S, THREE.RGBAFormat); lt.minFilter = lt.magFilter = THREE.LinearFilter; lt.needsUpdate = true; const sp = new THREE.DataTexture(q.spill, TS, TS, THREE.RedFormat); sp.minFilter = sp.magFilter = THREE.LinearFilter; sp.unpackAlignment = 1; sp.needsUpdate = true; const e = new THREE.Mesh(geo(q, [['position', q.pos, 3, false], ['nor', q.nor, 4, true]]), groundMat(lt, sp)); e.geometry.boundingSphere = new THREE.Sphere(new THREE.Vector3(TS / 2, GROUND, TS / 2), 145); e.matrixAutoUpdate = false; g.add(e); g.updateMatrixWorld(true);
+    if (was !== T) { drop(was); tiles.set(key(T.i, T.j), T); } group.add(g); Object.assign(T, { g, far: m, main: f.main, ground: e, walk: q.walk, light: q.light, ways: r.ways, items: r.items, tris: (f.idx.length + q.idx.length) / 3, built: true }); for (const t of things) t.add(T);
+  }
+  function drop(T) { T.gone = true; const k = key(T.i, T.j); if (tiles.get(k) === T) tiles.delete(k); for (const c of T.cells.values()) if (c.mesh) { c.mesh.removeFromParent(); c.mesh.geometry.dispose(); } if (T.g) { for (const t of things) t.drop(T); T.g.removeFromParent(); T.far.geometry.dispose(); T.ground.geometry.dispose(); T.ground.material.uniforms.tLight.value.dispose(); T.ground.material.uniforms.tSpill.value.dispose(); T.ground.material.dispose(); } }
+  const far = (T, x, z) => Math.hypot(Math.max(T.i * TS - x, 0, x - (T.i + 1) * TS), Math.max(T.j * TS - z, 0, z - (T.j + 1) * TS));
+  let busy = 0, was = null, wanted = [];
+  function look(x, z) {
+    if (!was || Math.hypot(was[0] - x, was[1] - z) > 25) {
+      was = [x, z]; wanted = []; const r = Math.ceil(reach / TS), i0 = Math.floor(x / TS), j0 = Math.floor(z / TS);
+      for (let i = i0 - r; i <= i0 + r; i++) for (let j = j0 - r; j <= j0 + r; j++) if (has.has(key(i, j))) { const d = far({ i, j }, x, z); if (d < reach) wanted.push([d, i, j]); } wanted.sort((a, b) => a[0] - b[0]);
+      for (const T of [...tiles.values()]) if (far(T, x, z) > reach + 160) drop(T);
+    }
+    while (busy < 2 && wanted.length) { const [, i, j] = wanted.shift(), k = key(i, j); if (tiles.has(k)) continue; const T = { i, j, cells: new Map(), near: new Int32Array(4), built: false }; tiles.set(k, T); busy++; T.ready = make(T).catch(e => { T.failed = true; onError(`square ${k}: ${e.message}`); }).finally(() => { busy--; }); }
+  }
+  /** what stands on the roofs is drawn only as far as it can be made out: from the street a square's width and a bit, from up among the roofs twice that */
+  function plainer(x, z, y) { const r = y > GROUND + 6 ? 440 : 240; for (const T of tiles.values()) { if (!T.built) continue; const less = far(T, x, z) > r; if (T.less !== less) { T.less = less; T.far.geometry.setDrawRange(0, less ? T.main : Infinity); } } }
+  /* the near shapes: cells of 20 m, made when the eye comes within nearReach of them and kept a while. They come and go through a sieve of dots, over the flat pictures they stand for */
+  const SIFT = 0.35;
+  function nearCell(T, c) {
+    const N = { mesh: null, on: false, fade: 0 }; T.cells.set(c, N);
+    ask({ do: 'near', i: T.i, j: T.j, cells: [c] }).then(r => {
+      if (!r || T.gone || T.cells.get(c) !== N) return; if (!r.idx.length) { N.none = true; return; }
+      const m = new THREE.Mesh(geo(r, [['position', r.pos, 3, false], ['nor', r.nor, 4, true], ['pic', r.uv, 2, false], ['lm', r.luv, 2, true], ['col', r.col, 4, true], ['lit', r.lit, 4, true], ['own', r.own, 4, true]]), nearMat); m.matrixAutoUpdate = false; m.name = 'near'; m.visible = false; m.geometry.computeBoundingSphere();
+      m.onBeforeRender = () => { UN.uFade.value = N.fade; nearMat.uniformsNeedUpdate = true; }; T.g.add(m); m.updateMatrixWorld(true); N.mesh = m;
+    }).catch(e => { onError('near ' + e.message); });
+  }
+  function closer(x, z, dt) {
+    if (!tKit) return; const want = [];
+    for (const T of tiles.values()) {
+      if (!T.built) continue; const d = far(T, x, z); if (d > nearReach && !T.cells.size) continue; T.near.fill(0);
+      for (let c = 0; c < CN * CN; c++) {
+        const cx = T.i * TS + (c % CN) * CELL, cz = T.j * TS + Math.floor(c / CN) * CELL, q = Math.hypot(Math.max(cx - x, 0, x - cx - CELL), Math.max(cz - z, 0, z - cz - CELL)), C = T.cells.get(c);
+        if (!C) { if (q < nearReach) want.push([q, T, c]); continue; }
+        C.on = q < nearReach + (C.on ? 5 : 0); if (C.none) { if (q > nearReach + 50) T.cells.delete(c); continue; } if (!C.mesh) continue;
+        C.fade = Math.max(0, Math.min(1, C.fade + (C.on ? dt : -dt) / SIFT)); C.mesh.visible = C.fade > 0; if (C.fade === 1) T.near[c >> 5] |= 1 << (c & 31);
+        if (q > nearReach + 50) { C.mesh.removeFromParent(); C.mesh.geometry.dispose(); T.cells.delete(c); }
+      }
+    }
+    want.sort((a, b) => a[0] - b[0]); for (const [, T, c] of want) nearCell(T, c);
+  }
+
+  /* ── where one may walk, and what the street is called ── */
+  const at = (x, z) => tiles.get(key(Math.floor(x / TS), Math.floor(z / TS))), net = (x, z) => { const T = at(x, z); if (!T || !T.built) return 0; const c = Math.floor((x - T.i * TS) * 2), r = Math.floor((z - T.j * TS) * 2); return T.walk[r * 400 + c]; };
+  const walk = { free: (x, z) => net(x, z) > 0, floor: (x, z) => GROUND + (net(x, z) >= 2 ? 0.13 : 0), has: (x, z) => has.has(key(Math.floor(x / TS), Math.floor(z / TS))), ready: (x, z) => { const T = at(x, z); return !has.has(key(Math.floor(x / TS), Math.floor(z / TS))) || !!(T && T.built); } };
+  /** the open spot nearest a point, if one lies within r (a spot written down beside a wall) */
+  walk.nearest = (x, z, r = 12) => { if (walk.free(x, z)) return [x, z]; for (let d = 0.5; d <= r; d += 0.5) { const n = Math.ceil(d * 8); let best = null; for (let k = 0; k < n; k++) { const a = k / n * 2 * Math.PI, u = x + Math.cos(a) * d, v = z + Math.sin(a) * d; if (walk.free(u, v) && walk.free(u + Math.cos(a) * 0.5, v + Math.sin(a) * 0.5)) { best = [u, v]; break; } } if (best) return best; } return null; };
+  function nameAt(x, z, r = 14) {
+    let best = '', bd = r; const i0 = Math.floor(x / TS), j0 = Math.floor(z / TS);
+    for (let i = i0 - 1; i <= i0 + 1; i++) for (let j = j0 - 1; j <= j0 + 1; j++) { const T = tiles.get(key(i, j)); if (!T || !T.built || far(T, x, z) > r) continue; const u = x - i * TS, v = z - j * TS; for (const [, w, nm, p] of T.ways) if (nm) for (let k = 0; k + 3 < p.length; k += 2) { const ax = p[k], az = p[k + 1], bx = p[k + 2] - ax, bz = p[k + 3] - az, t = Math.max(0, Math.min(1, ((u - ax) * bx + (v - az) * bz) / Math.max(1e-6, bx * bx + bz * bz))), d = Math.hypot(u - ax - bx * t, v - az - bz * t) - w; if (d < bd) { bd = d; best = nm; } } }
+    return best;
+  }
+  /** the light on the ground there: how much of the sky, sun, sun, lamps (0..1) */
+  function lightAt(x, z) { const T = at(x, z); if (!T || !T.built) return null; const u = (x - T.i * TS) / 4, v = (z - T.j * TS) / 4, c = Math.min(49, Math.floor(u)), r = Math.min(49, Math.floor(v)), a = u - c, b = v - r, g = (p, q, m) => T.light[4 * (q * 51 + p) + m] / 255; return [0, 1, 2, 3].map(m => (g(c, r, m) * (1 - a) + g(c + 1, r, m) * a) * (1 - b) + (g(c, r + 1, m) * (1 - a) + g(c + 1, r + 1, m) * a) * b); }
+  /** how far an eye opens at that spot: by the light on what stands round it, and never so far that the bright walls go white (the rule the estate's own galleries were given: bake_out.py, eyes) */
+  function eyeAt(x, z, d) {
+    const h = hours[hour], l = [0, 0, 0, 0], lum = c => 0.3 * c[0] + 0.59 * c[1] + 0.11 * c[2]; if (!h) return null; let n = 0; const q = d ? Math.hypot(d.x, d.z) || 1 : 1;
+    for (const [r, w] of d ? [[0, 1], [7, 1], [16, 1], [30, 0.7]] : [[0, 1]]) { const m = lightAt(x + (d ? d.x / q * r : 0), z + (d ? d.z / q * r : 0)); if (m) { n += w; for (let k = 0; k < 4; k++) l[k] += m[k] * w; } } if (!n) return null; for (let k = 0; k < 4; k++) l[k] /= n;
+    if (d && h.sun) { const s = h.sun.dir, a = Math.max(0, -(s[0] * d.x + s[2] * d.z) / q); l[hour === 'chieu' ? 2 : 1] += a * l[0] * 0.35; }            // (looking away from the sun: at walls it shines on)
+    const sides = (lum(h.n) + lum(h.e) + lum(h.s) + lum(h.w)) / 4, sun = h.sun ? lum(h.sun.rgb) * l[hour === 'chieu' ? 2 : 1] : 0;
+    const L = h.gain * ((lum(h.up) * 0.5 + sides * 0.5) * Math.min(1.2, 0.02 + l[0] * 1.15) + sun * 0.7 + (h.lamp ? lum(h.lamp) * (l[3] * 0.6 + 0.12) : 0)), v = Math.max(1e-4, 0.36 * L), a = (0.17 / v) ** 0.78, b = 0.82 / (v * 2.4); return Math.min(h.lamp ? 3.2 : 1.7, Math.max(0.012, (h.open || 1) * (a ** -3 + b ** -3) ** (-1 / 3)));
+  }
+  /* ── buildings of their own (README: "A building at its door"): while one stands, the city leaves its own house out there ── */
+  const given = new Map(); let asked = 0;
+  /** give(id, ring) — the ground [x, z, x, z, …] is that building's; give(id, null) — the city has it back. A promise: the squares round it stand again as they are to */
+  async function give(id, ring) {
+    if (ring) given.set(id, ring); else if (!given.delete(id)) return; const n = ++asked, gone = await ask({ do: 'plots', plots: [...given.values()].map(r => ({ ring: r })) }); if (n < asked - 40) return;
+    await Promise.all(gone.map(k => tiles.get(k)).filter(T => T && T.built).map(again));
+  }
+  /** a square made anew; what stood there shows until the new one does */
+  const again = T => make({ i: T.i, j: T.j, cells: new Map(), near: new Int32Array(4), built: false });
+  /* ── what is made by hand in the city's light: ordinary shapes with ordinary materials (color, map, alphaTest, side, transparent and opacity; emissive: what of it burns by night), every corner given the four
+     numbers the houses' have. Whoever builds here writes a scene as anywhere else and hands it to dress(); no lamp of the engine lights this region ── */
+  const worn = new Map();
+  function dressed(m) {
+    let q = worn.get(m); if (q) return q; const map = m.map || null, em = m.emissive && (m.emissive.r + m.emissive.g + m.emissive.b > 0) ? m.emissive.clone().multiplyScalar(m.emissiveIntensity ?? 1) : null;
+    q = new THREE.ShaderMaterial({ name: 'city dress ' + (m.name || ''), glslVersion: THREE.GLSL3, fog: true, side: m.side, transparent: m.transparent, depthWrite: m.depthWrite, vertexColors: !!m.vertexColors, defines: { ...(map ? { MAP: 1 } : {}), ...(m.vertexColors ? { TINT: 1 } : {}) }, uniforms: { ...U, uColor: { value: m.color ? m.color.clone() : new THREE.Color(1, 1, 1) }, tMap: { value: map }, uMap: { value: map ? (map.updateMatrix(), map.matrix) : new THREE.Matrix3() }, uCut: { value: m.alphaTest || 0 }, uClear: { value: m.opacity ?? 1 }, uBurn: { value: em || new THREE.Color(0, 0, 0) } }, vertexShader: V_TOP + /* glsl */`
+      in vec4 lit; uniform mat3 uMap; out vec2 vUv; out vec4 vLit; out vec3 vN, vTint; void main() { vUv = (uMap * vec3(uv, 1.0)).xy; vLit = lit; vN = normalize(mat3(modelMatrix) * normal);
+        #ifdef TINT
+        vTint = color.rgb;
+        #else
+        vTint = vec3(1.0);
+        #endif
+        vec4 mvPosition = modelViewMatrix * vec4(position, 1.0); gl_Position = projectionMatrix * mvPosition;
+        #include <fog_vertex>
+      }`, fragmentShader: F_TOP + /* glsl */`
+      uniform vec3 uColor, uBurn; uniform sampler2D tMap; uniform float uCut, uClear; in vec2 vUv; in vec4 vLit; in vec3 vN, vTint; ${LIGHT}
+      void main() { vec4 t = vec4(uColor * vTint, uClear);
+        #ifdef MAP
+        t *= texture(tMap, vUv);
+        #endif
+        if (t.a < uCut) discard; vec3 n = normalize(vN); if (!gl_FrontFacing) n = -n; gl_FragColor = vec4(t.rgb * lightOf(vLit, n) + uBurn * uGlow, t.a); ${END} }` });
+    worn.set(m, q); return q;
+  }
+  async function dress(root, ring = null) {
+    root.updateMatrixWorld(true); const M = []; root.traverse(o => { if (o.isMesh && o.geometry.attributes.position && !o.geometry.attributes.lit) { if (!o.geometry.attributes.normal) o.geometry.computeVertexNormals(); M.push(o); } }); const total = M.reduce((a, o) => a + o.geometry.attributes.position.count, 0), pts = new Float32Array(total * 6), v = new THREE.Vector3(), w = new THREE.Matrix3(); let k = 0;
+    for (const o of M) { const P = o.geometry.attributes.position, N = o.geometry.attributes.normal; w.getNormalMatrix(o.matrixWorld); for (let i = 0; i < P.count; i++, k += 6) { v.fromBufferAttribute(P, i).applyMatrix4(o.matrixWorld); pts[k] = v.x; pts[k + 1] = v.y; pts[k + 2] = v.z; v.fromBufferAttribute(N, i).applyMatrix3(w).normalize(); pts[k + 3] = v.x; pts[k + 4] = v.y; pts[k + 5] = v.z; } }
+    const { lit } = await ask({ do: 'light', pts, ring }); k = 0; for (const o of M) { const n = o.geometry.attributes.position.count; o.geometry.setAttribute('lit', new THREE.BufferAttribute(lit.slice(4 * k, 4 * (k + n)), 4, true)); k += n; o.material = Array.isArray(o.material) ? o.material.map(dressed) : dressed(o.material); } return root;
+  }
+  let hour = null, late = false;
+  function setHour(id) { const h = hours[id]; if (!h) return; hour = id; if (late !== !!h.glow) { late = !late; ask({ do: 'late', on: late }).then(async () => { for (const T of [...tiles.values()]) if (T.built && !T.gone) await again(T); }).catch(onError); } for (const [k, q] of [['uUp', h.up], ['uN', h.n], ['uE', h.e], ['uS', h.s], ['uW', h.w], ['uLamp', h.lamp || [0, 0, 0]]]) U[k].value.fromArray(q).multiplyScalar(h.gain); U.uSunA.value.fromArray(id === 'sang' && h.sun ? h.sun.rgb : [0, 0, 0]).multiplyScalar(h.gain); U.uSunB.value.fromArray(id === 'chieu' && h.sun ? h.sun.rgb : [0, 0, 0]).multiplyScalar(h.gain); U.uGlow.value = (h.glow || 0) * h.gain; }
+  return {
+    group, U, kit, index, walk, nameAt, lightAt, eyeAt, setHour, give, dress, suns, ears: ears(), things, tiles, near: nearThere, LIGHT, END, F_TOP, V_TOP, ask,
+    get hour() { return hour; },
+    /** y: how high the eye is (left out: on the street) */
+    tick(dt, x, z, y = GROUND) { U.uTime.value += dt; look(x, z); plainer(x, z, y); closer(x, z, dt); for (const t of things) if (t.tick) t.tick(dt, x, z); },
+    /** is all within r of a point built */
+    settled(x, z, r = 150) { const i0 = Math.floor((x - r) / TS), i1 = Math.floor((x + r) / TS), j0 = Math.floor((z - r) / TS), j1 = Math.floor((z + r) / TS); for (let i = i0; i <= i1; i++) for (let j = j0; j <= j1; j++) if (has.has(key(i, j)) && far({ i, j }, x, z) < r) { const T = tiles.get(key(i, j)); if (!T || (!T.built && !T.failed)) return false; } return true; },
+    get stats() { let t = 0, b = 0; for (const T of tiles.values()) if (T.built) { b++; t += T.tris; } return { squares: b, tris: t, busy, near: [...tiles.values()].reduce((a, T) => a + [...T.cells.values()].filter(c => c.mesh).length, 0) }; },
+    dispose() { for (const T of [...tiles.values()]) drop(T); worker.terminate(); farMat.dispose(); nearMat.dispose(); for (const t of [tSkin, tNight, tBoards, tGround, tMats, tKit]) if (t) t.dispose(); group.removeFromParent(); },
+  };
+}

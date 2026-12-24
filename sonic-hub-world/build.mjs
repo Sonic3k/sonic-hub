@@ -12,7 +12,7 @@ import path from 'path';
 import { fileURLToPath, pathToFileURL } from 'url';
 import { eraOf, eraCss } from './engine/eras.js';
 import { HUB } from './engine/hub.js';
-import { ATLAS, withBaked, LEVEL, sayTimes, usualWhen, yearOf, yearsOf, momentFor, dateOf } from './engine/atlas.js';
+import { ATLAS, withBaked, LEVEL, sayTimes, sayWhen, usualWhen, yearOf, yearsOf, momentFor, dateOf } from './engine/atlas.js';
 
 const root = path.dirname(fileURLToPath(import.meta.url));
 const at = (...p) => path.join(root, ...p);
@@ -69,7 +69,7 @@ async function buildPlace(id, tpls) {
     era_css: eraCss(),
     page: esc(`${meta.title}${span ? ' ' + span : ''}`),
     title: esc(meta.title), sub: esc(meta.sub), sub_span: esc([meta.sub, span].filter(Boolean).join(' · ')),
-    intro: esc(meta.intro), aria: esc(meta.aria || meta.title + '.'),
+    intro: esc(meta.intro), credit: meta.credit ? `<p class="credit">${esc(meta.credit)}</p>` : '', aria: esc(meta.aria || meta.title + '.'),
     hours: meta.hours.map((h, i) => `<button type="button" id="h-${esc(h.id)}" aria-pressed="${i === 0}">${esc(h.label)}</button>`).join(''),
     hours_hidden: meta.hours.length > 1 ? '' : ' hidden',
     // what the place calls the spots he can be put at (meta.spots, one word or two): rooms, unless it says otherwise
@@ -123,16 +123,16 @@ function card(p, R) {
     </li>`;
 }
 const regions = ATLAS.regions.map(R => {
-  const ps = ATLAS.places.filter(p => p.region === R.id).sort((a, b) => b.level - a.level || dateOf(a.times[0].from).y - dateOf(b.times[0].from).y);
+  const ps = ATLAS.places.filter(p => p.region === R.id && (!R.stands || p.level > 1)).sort((a, b) => b.level - a.level || dateOf(a.times[0].from).y - dateOf(b.times[0].from).y), more = R.stands ? ATLAS.places.filter(p => p.region === R.id && p.level === 1) : [];      // (a city that stands whole: its many corners in a line of links, not a card each)
   const ys = yearsOf(R);
   return `<section class="region"><h2>${esc(R.name)}</h2><p class="rsub">${esc(ys.length ? `${ys[0]}–${ys[ys.length - 1]}` : '')}${R.page ? '' : ' · chưa có đường phố, chỉ có bên trong'}</p>
     <ul class="places">
     ${ps.map(p => card(p, R)).join('\n    ')}
-    </ul></section>`;
+    </ul>${more.length ? `\n    <p class="rsub">Đứng trên phố, cả thành phố như tháng ${sayWhen(R.stands.as)}:</p>\n    <p class="more">${more.map(p => `<a href="/places/${R.page}?to=${p.id}">${esc(p.short || p.name)}</a>`).join('')}</p>` : ''}</section>`;
 }).join('\n  ');
 fs.writeFileSync(at('dist', 'index.html'), fill(fs.readFileSync(at('site', 'index.html'), 'utf8'), { regions, hub: HUB, count: String(ATLAS.places.length) }));
 // places[] stays what the hub's Portal reads (the built pages, each with its plan); atlas adds the organisation
 fs.writeFileSync(at('dist', 'places.json'), JSON.stringify({ version: 1, name: 'Nơi chốn', places: places.map(({ span, tz, ...p }) => p),
-  atlas: { regions: ATLAS.regions.map(r => ({ id: r.id, name: r.name, page: r.page, years: yearsOf(r), start: r.start })), places: ATLAS.places.map(p => ({ id: p.id, region: p.region, name: p.name, kind: p.kind, level: p.level, times: p.times.map(t => ({ from: t.from, to: t.to, what: t.what })) })) } }) + '\n');
+  atlas: { regions: ATLAS.regions.map(r => ({ id: r.id, name: r.name, page: r.page, years: yearsOf(r), start: r.start })), places: ATLAS.places.map(p => ({ id: p.id, region: p.region, name: p.name, kind: p.kind, level: p.level, times: (p.times || []).map(t => ({ from: t.from, to: t.to, what: t.what })) })) } }) + '\n');
 for (const f of fs.readdirSync(at('site'))) if (f !== 'index.html') fs.copyFileSync(at('site', f), at('dist', f));
 console.log('dist/index.html ·', places.length, 'place(s):', places.map(p => p.id).join(', '));

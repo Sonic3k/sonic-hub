@@ -40,6 +40,9 @@ export async function runAtlasTest() {
   // a place of 3–6/2019 is of 2019-04 and not of 2019-10
   ok('a place of 3–6/2019 is of 2019-04 and not of 2019-10', H.activeAt(P('a'), '2019-04-10') && !H.activeAt(P('a'), '2019-10-20'));
   ok('the other place is of 2019-10 and not of 2019-04', H.activeAt(b, '2019-10-20') && !H.activeAt(b, '2019-04-10'));
+  // a city that stands whole: a place of another day, or of none, may be gone to on any date; its years are those it may be seen in
+  const CITY = { regions: [{ id: 'z', stands: { from: '2005', to: '2013', as: '2013-06' } }], ways: [], places: [{ id: 'y', region: 'z', level: 1, spots: [{ id: 's', foot: [0, 0, 0] }], times: [{ from: '2010-02', to: '2016-03', what: 'y' }] }, { id: 'x', region: 'z', level: 1, spots: [{ id: 's', foot: [0, 0, 0] }] }] };
+  ok('a city that stands whole: its places may be gone to on any date, one without a time too; seen from 2005 to 2013 only', H.openAt(H.place('y', CITY), '2005-05-01', CITY) && H.openAt(H.place('x', CITY), '2013-06-09', CITY) && !H.activeAt(H.place('x', CITY), '2013-06-09') && H.yearsOf('z', CITY).join() === '2010,2011,2012,2013' && !H.openAt(P('a'), '2019-10-20', FAKE), H.yearsOf('z', CITY));
   // ways
   const kinds = w => H.waysAt('r', w, FAKE).map(x => x.id).join(',');
   ok('ways: on foot alone before any car (2019-01-15)', kinds('2019-01-15') === 'foot', kinds('2019-01-15'));

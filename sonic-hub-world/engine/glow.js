@@ -112,7 +112,7 @@ function picture(url, { srgb = true, repeat = true, aniso = 8, flip = true } = {
 export function filesOf(id) { return /\/places\//.test(location.pathname) || /\/places$/.test(location.pathname) ? new URL(`../world/${id}/`, location.href).href : new URL(`world/${id}/`, location.href).href; }
 
 /** Opens <base><name>.glow. Gives { group, head, nodes, setHour(id), settled(), tick(dt, clock), mirror(renderer, scene), dispose() };
-    nothing shows until its shapes and the light of the hour asked for are both there. o: { hour, aniso, pictures: base of the pictures, only(mesh), quiet: leave it to the place to show it } */
+    nothing shows until its shapes and the light of the hour asked for are both there. o: { hour, aniso, pictures: base of the pictures, only(mesh), quiet: leave it to the place to show it, cells: metres: cut the widest meshes into squares this wide, drawn only where he looks } */
 export function glow(base, name, o = {}) {
   const group = new THREE.Group(); group.name = 'glow ' + name; group.visible = false; group.matrixAutoUpdate = false;
   const U = { tGlow: { value: null }, uGlow: { value: 1 }, uTime: { value: 0 } }, zones = new Map(), mats = [], meshes = [], nodes = [], pics = new Map(), lights = new Map(), geos = [];
@@ -135,6 +135,14 @@ export function glow(base, name, o = {}) {
     };
     m.customProgramCacheKey = () => 'glow' + (d.sway ? 's' : ''); mats.push(m); z.mats.push(m); return m;
   }
+  /** a mesh that spreads wide, cut into squares of so many metres that wear the same numbers: what lies behind one's back is not drawn */
+  function parts(m, size) {
+    const g = m.geometry, I = g.index.array, P = g.attributes.position.array, n = I.length / 3, at = new Map(), own = new Uint16Array(n), count = [];
+    for (let t = 0; t < n; t++) { const a = 3 * I[3 * t], b = 3 * I[3 * t + 1], c = 3 * I[3 * t + 2], k = Math.floor((P[a] + P[b] + P[c]) / 3 / size) * 4096 + Math.floor((P[a + 2] + P[b + 2] + P[c + 2]) / 3 / size); let i = at.get(k); if (i === undefined) { i = count.length; at.set(k, i); count.push(0); } own[t] = i; count[i]++; }
+    if (count.length < 2) return; const from = count.map((_, i) => count.slice(0, i).reduce((a, b) => a + b, 0)), to = from.slice(), J = new I.constructor(I.length); for (let t = 0; t < n; t++) { const o_ = 3 * to[own[t]]++; J[o_] = I[3 * t]; J[o_ + 1] = I[3 * t + 1]; J[o_ + 2] = I[3 * t + 2]; }
+    const box = new THREE.Box3(), v = new THREE.Vector3(); m.geometry = piece(0); for (let i = 1; i < count.length; i++) { const p = new THREE.Mesh(piece(i), m.material); p.name = m.name; p.userData.q = m.userData.q; p.matrixAutoUpdate = m.matrixAutoUpdate; m.parent.add(p); }
+    function piece(i) { const c = new THREE.BufferGeometry(), a = J.subarray(3 * from[i], 3 * (from[i] + count[i])); for (const [k, w] of Object.entries(g.attributes)) c.setAttribute(k, w); c.setIndex(new THREE.BufferAttribute(a, 1)); box.makeEmpty(); for (const q of a) box.expandByPoint(v.fromArray(P, 3 * q)); c.boundingBox = box.clone(); c.boundingSphere = box.getBoundingSphere(new THREE.Sphere()); geos.push(c); return c; }
+  }
   async function build() {
     const { head: h, buf, at } = read(await open(base + name + '.glow')); if (dead) return; head = h;
     const made = new Map(), of = (q, k, T, c, n = q.nv) => (q.z || '').includes(k) ? unstep(buf, at + q[k], T, n, c) : new T(buf, at + q[k], n * c);
@@ -150,7 +158,7 @@ export function glow(base, name, o = {}) {
       g.setIndex(new THREE.BufferAttribute(of(q, 'i', q.nv > 65535 ? Uint32Array : Uint16Array, 1, q.ni), 1)); g.computeBoundingSphere(); g.computeBoundingBox(); geos.push(g);
       const key = q.mat + '|' + (q.zone || ''); if (!made.has(key)) made.set(key, material(h.mats[q.mat], q.zone || ''));
       const m = new THREE.Mesh(g, made.get(key)); m.name = `${name} ${h.mats[q.mat].id}`; m.userData.q = q; m.matrixAutoUpdate = q.node >= 0; m.castShadow = m.receiveShadow = false; if (h.mats[q.mat].alpha === 'blend' || h.mats[q.mat].opacity != null) m.renderOrder = 2;
-      (q.node >= 0 ? nodes[q.node] : group).add(m); meshes.push(m);
+      (q.node >= 0 ? nodes[q.node] : group).add(m); meshes.push(m); if (o.cells && q.ni > 60000 && m.renderOrder === 0) parts(m, o.cells);
     }
     for (const z of h.zones || []) { const q = zoneOf(z.id); q.uEye0.value.set(...z.eye); q.uBox0.value.set(...z.lo); q.uBox1.value.set(...z.hi); }
     await Promise.all(mats.map(async m => {
@@ -167,7 +175,7 @@ export function glow(base, name, o = {}) {
     for (let i = 0; i < a.length; i += 3) { a[i] += a[i + 1]; a[i + 2] += a[i + 1]; } return a;
   }
   function lightOf(id) {
-    if (!lights.has(id)) lights.set(id, built.then(() => Promise.all([picture(base + name + '-' + id + '.webp', { srgb: false, repeat: false, aniso: 1, flip: false }), open(base + name + '-' + id + '.glow').then(read)])).then(([page, v]) => { page.generateMipmaps = false; page.minFilter = THREE.LinearFilter; return { page, v, on: corners(v) }; }));
+    if (!lights.has(id)) lights.set(id, built.then(() => Promise.all([picture(base + name + '-' + id + '.webp', { srgb: false, repeat: false, aniso: 1, flip: false }), open(base + name + '-' + id + '.glow').then(read)])).then(([page, v]) => { page.generateMipmaps = false; page.minFilter = THREE.LinearFilter; return { page, v, on: dead ? null : corners(v) }; }));      // (put away while its light was still on the way: nothing to write it on)
     return lights.get(id);
   }
   let wait = Promise.resolve(), scale = 1, share = 1;
