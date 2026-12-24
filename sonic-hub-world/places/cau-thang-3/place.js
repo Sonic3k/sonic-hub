@@ -10,11 +10,14 @@ import * as P from './plan.js';
 import { SOLIDS } from './solids.js';
 import { card, notes, OUT } from './cards.js';
 
-/* Nothing in the rooms is lit by the engine's own lamps: this is the sky past the loggia's bars. */
+/* Nothing in the rooms is lit by the engine's own lamps: this is the sky past the loggia's bars. By night an eye at home in
+   two tubes' light finds it all but black, with the city's own glow low down: the street's sky, made for eyes out there, would
+   stand in the window like dusk. */
+const DARK = { ...SKY.toi, sky: { ...SKY.toi.sky, top: '#05070d', mid: '#090b13', horizon: '#1b1618', ground: '#070708', clouds: [0.28, '#12100f', '#08080b'], gain: 0.7 } };
 const none = { hemi: ['#ffffff', '#b8b0a0', 0.9], room: ['#eef0ea', '#d9ddd2', '#a9a597', '#ffffff'], env: 0.4, exposure: 1, lamps: {} };
 const light = {
   sun: sunDir('chieu'), outdoor: true, shadow: { center: [1.7, 1, 3.5], left: -1, right: 1, top: 1, bottom: -1, near: 1, far: 4 }, lamps: {},
-  hours: Object.fromEntries(Object.entries(SKY).map(([id, h]) => [id, { ...none, dir: sunDir(id), ...h }])),
+  hours: Object.fromEntries(Object.entries(SKY).map(([id, h]) => [id, { ...none, dir: sunDir(id), ...(id === 'toi' ? DARK : h) }])),
 };
 let kept = null;                                   // the rooms, fetched ahead of a visit: { hour, g }
 /** which room a spot is in: the names the light's files use */
@@ -22,10 +25,10 @@ const roomAt = z => (z < -0.05 ? 'hall' : z < 4.72 ? 'living' : z < 7.96 ? 'back
 
 export default {
   meta, views: P.VIEWS, start: 'cua',
-  bounds: { x0: 0.12, x1: 3.42, z0: -1.02, z1: 9.0 }, near: 0.05, far: 300, speed: 1.2, tapRange: 8,
+  bounds: { x0: 0.12, x1: 3.49, z0: -1.02, z1: 9.0 }, near: 0.05, far: 300, speed: 1.2, tapRange: 8,
   floor: P.floor,
   /* the strip of floor before the steel door, faced from inside: walked at, it lets him out to the lane */
-  gate: [2.86, -1.02, 3.46, -0.16, 90, 0], onward: OUT,
+  gate: [2.86, -1.02, 3.53, -0.16, 90, 0], onward: OUT,
   light, card, notes, sayYear: () => 'Bày như tối 12/9/2010',
 
   /** fetched ahead of a visit, when he comes near the staircase */

@@ -50,7 +50,7 @@ class Scene:
         lum = lambda q: q @ np.array([.3, .59, .11], np.float32); good = (fl & (THIN | SKIP | BLIND)) == 0; i = np.flatnonzero(tr.ravel() >= 0); f = tr.ravel()[i]; g = col.reshape(-1, 3)[i] * c['page'].reshape(-1, 3)[i]; ar = np.minimum(per[f], np.percentile(per[on], 99)); l = lum(g); o = np.argsort(l); cs = np.cumsum(ar[o]); mid = l[o][np.searchsorted(cs, cs[-1] / 2)]
         gv = np.where(~on[:, None], fc * c['pts'][T].mean(1), 0); lv = lum(gv); thr = mid * above
         while True:
-            q = (l > thr) & good[f]; qv = (lv > thr) & good & ~on & (A3 > 1e-6)
+            q = (l > thr) & good[f] & (A3[f] > 1e-9) & (A2[f] > 1e-9); qv = (lv > thr) & good & ~on & (A3 > 1e-6)
             if q.sum() + qv.sum() <= most: break
             thr *= 1.25
         face = np.concatenate([f[q], np.flatnonzero(qv)]).astype(np.int32); tex = np.concatenate([i[q], np.full(qv.sum(), -1)]).astype(np.int32); give = np.concatenate([g[q], gv[qv]]); area = np.concatenate([ar[q], A3[qv]]); lm = np.concatenate([l[q], lv[qv]]); two = (fl[face] & TWO) > 0
