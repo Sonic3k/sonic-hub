@@ -54,6 +54,7 @@ async function read() {
 }
 
 const metres = (a, b, c, d) => Math.hypot((a - c) * 110574, (b - d) * 111320 * Math.cos(a * Math.PI / 180));
+const spotAt = (o, s) => [o[0] - s.foot[1] / 110574, o[1] + s.foot[0] / (111320 * Math.cos(o[0] * Math.PI / 180))];
 const shift = (s, h) => new Date(Date.parse(s + ':00Z') + h * 3600e3).toISOString().slice(0, 16);
 const mid = a => [...a].sort((x, y) => x - y)[a.length >> 1];
 const count = a => a.reduce((o, k) => { o[k] = (o[k] || 0) + 1; return o; }, {});
@@ -65,13 +66,15 @@ export async function join(H, A = ATLAS) {
   for (const p of built) for (const i of p.inside || []) { const f = `places/${i.scene}/standpoints.js`; if (fs.existsSync(f)) for (const s of (await import(`../${f}`)).STANDPOINTS) if (s.taken) STAND.push({ place: p.id, from: s.taken.slice(0, 16), to: s.taken.slice(0, 16), src: f, ...(s.hub ? { hub: s.hub } : {}) }); }
   const seen = [...PICTURED, ...STAND].map(w => ({ ...w, a: shift(w.from, w.hub || 0), b: shift(w.to, w.hub || 0) }));
   const times = (p, day) => (p.times || []).some(t => holds(t, day)), all = Object.values(H.pics);
-  /* where the places stand: the atlas's spots and points. A point that is itself a guess gives way to the middle of his own pictures round it: the thickest 100 m within a kilometre, in the place's times */
-  const points = [], moved = [];
+  /* where the places stand: the atlas's spots and points. A point that is itself a guess gives way to the middle of his own pictures round it: the thickest 100 m within a kilometre, in the place's times.
+     Only by pictures on its OWN GROUND: nearer to it than to any other place's point of the atlas (its spots are its points too). A kilometre reaches the neighbours, and the neighbour's home has more pictures than any corner shop */
+  const points = [], moved = [], STANDS = A.places.flatMap(p => { const o = (REG[p.region] || {}).origin; return [...(p.at ? [[p.id, ...p.at]] : []), ...(o ? (p.spots || []).map(s => [p.id, ...spotAt(o, s)]) : [])]; });
+  const own = (p, m) => { const d = metres(m[1], m[2], ...p.at); return STANDS.every(([id, a, b]) => id === p.id || d < metres(m[1], m[2], a, b)); };
   for (const p of built) {
     const o = REG[p.region].origin; if (!o) continue;
-    for (const s of p.spots || []) points.push([p, o[0] - s.foot[1] / 110574, o[1] + s.foot[0] / (111320 * Math.cos(o[0] * Math.PI / 180))]);
+    for (const s of p.spots || []) points.push([p, ...spotAt(o, s)]);
     if (!p.at) continue; let at = p.at;
-    if (p.guess) { const near = all.filter(m => m[1] != null && metres(m[1], m[2], ...p.at) < 1000 && times(p, m[0].slice(0, 10))); let best = []; for (const c of near) { const g = near.filter(m => metres(m[1], m[2], c[1], c[2]) < R); if (g.length > best.length) best = g; } if (best.length >= 10) { at = [mid(best.map(m => m[1])), mid(best.map(m => m[2]))]; moved.push(`${p.id}: ${best.length} pictures, ${Math.round(metres(...at, ...p.at))} m from the atlas's guessed point`); } }
+    if (p.guess) { const near = all.filter(m => m[1] != null && metres(m[1], m[2], ...p.at) < 1000 && times(p, m[0].slice(0, 10)) && own(p, m)); let best = []; for (const c of near) { const g = near.filter(m => metres(m[1], m[2], c[1], c[2]) < R); if (g.length > best.length) best = g; } if (best.length >= 10) { at = [mid(best.map(m => m[1])), mid(best.map(m => m[2]))]; moved.push(`${p.id}: ${best.length} pictures, ${Math.round(metres(...at, ...p.at))} m from the atlas's guessed point`); } }
     points.push([p, ...at]);
   }
   /** a picture's place: { place, by, local (its minute on the place's clock) } */
