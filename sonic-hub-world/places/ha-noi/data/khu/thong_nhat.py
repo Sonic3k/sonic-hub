@@ -208,7 +208,7 @@ def folk(RW):
             for j in range(m):
                 p = np.array(o) - u * (i * 1.9) + v * (j * 1.7 + .5 * (i % 2)); add(['t_arms', 't_hip', 't_arms', 't_call'][int(rnd(p[0]) * 4)], round(float(p[0]), 2), round(float(p[1]), 2), me(*(u + v * (rnd(p[1]) - .5) * .15)), .04, w=1)
     # tea under a parasol: at the gates, by the boats, at the corner of the two lakes
-    for x, z, dx, dz in ((3427.5, 412.5, -.5, -.85), (3372, 443, .3, -.95), (3738, 459, .9, .2), (3899, 1236, -.8, -.6), (3560, 604, -.2, -.98), (3478, 1131, .4, .9), (3627, 657, -.9, .4)):
+    for x, z, dx, dz in ((3427.5, 412.5, -.5, -.85), (3372, 443, .3, -.95), (3738, 459, .9, .2), (3899, 1236, -.8, -.6), (3560, 604, -.2, -.98), (3473.2, 1131, .4, .9), (3627, 657, -.9, .4)):
         d = np.array([dx, dz]) / math.hypot(dx, dz); u = np.array([d[1], -d[0]]); p = lambda a, b: [round(float(v), 2) for v in np.array([x, z]) + u * a + d * b]; add('tea', *p(0, 0), me(*d), .02, w=3); add('parasol', *p(.1, -.35), 0, .02, w=3); add('s_seller', *p(0, -.62), me(*d), .02, w=3); add('stool', *p(0, -.62), 0, .02, w=3)
         for a, b in ((-.8, .7), (0.05, .95), (.85, .65)): q = p(a, b); add('stool', *q, 0, .02, w=3); rnd(q[0]) < .75 and add(who[int(rnd(q[1]) * 5)], *q, me(-a, -b), .02, w=3)
     # with a rod at the water, two by two; a bicycle with balloons and sweets at each gate
