@@ -20,7 +20,7 @@ const Page = {
     over() { return `<h2>${Page.result}</h2>${Page.lines(Page.ended)}<nav style="grid-row:9"><button type="button" class="go" data-again>Play again</button></nav>`; },
     more() {
       const d = Keep.d, row = (act, name, on) => `<button type="button" role="switch" aria-checked="${!!on}" data-set="${act}"><span>${name}</span><b>${on ? 'On' : 'Off'}</b></button>`;
-      return `<h2>Settings</h2><div class="set" style="grid-row:2/8">${row('sound', 'Sound', Sound.on)}${row('next', 'Show where the next three land', d.next)}${row('roam', 'Another look every game', d.roam)}${row('marks', 'Marks on the balls', d.marks)}<button type="button" data-page="who"><span>Player</span><b class="${letters(Keep.name)}">${esc(Keep.name) || 'No name'}</b></button><button type="button" data-page="how"><span>How to play</span><b>Read</b></button></div>
+      return `<h2>Settings</h2><div class="set" style="grid-row:2/9">${row('sound', 'Sound', Sound.on)}${row('next', 'Show where the next three land', d.next)}${row('roam', 'Another look every game', d.roam)}${row('marks', 'Marks on the balls', d.marks)}${row('air', 'Moving background', d.air)}<button type="button" data-page="who"><span>Player</span><b class="${letters(Keep.name)}">${esc(Keep.name) || 'No name'}</b></button><button type="button" data-page="how"><span>How to play</span><b>Read</b></button></div>
         <nav style="grid-row:9"><a href="/">All games</a><button type="button" class="go" data-page="${Page.home}">Back</button></nav>`;
     },
     /** the rules, shown with the balls themselves: they lie on the board beside the words (see things()) */

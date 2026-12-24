@@ -66,6 +66,11 @@ vec4 shade(vec2 q, Ball b) {
   vec2 lp = (b.at - uLampAt.xy) / uLampAt.z * .5; float ls = smoothstep(1.25, .7, length(q - lp)) * uNight, foot = smoothstep(1.22, .82, length(q)) * .20;
   return vec4((c * .85 + .06) * (uSunCol * on * arc * .42 + uLampCol * uNight * exp(-dot(q - lp * 2.4, q - lp * 2.4) * 2.) * .10), 1. - (1. - sh * .40) * (1. - foot) * (1. - ls * .26)) * b.fade;
 }
+//# bit
+#define BIT
+vec4 bit(vec2 uv, Ball b) {                                                                    // a drop flung off, that soaks away
+  float a = smoothstep(.74, .62, length(uv)); vec3 k = uSky + uSunCol * .6 + uLampCol * uNight * .7; return vec4(uPal[b.c] * k * 1.1 + k * smoothstep(.24, .10, length(uv + vec2(.22, .26))) * .6, 1.) * a * smoothstep(1., .5, b.fx);
+}
 //# band
 #define CAP .03
 vec4 band(float at, float v, float in_, vec3 c, int id, float fresh, vec2 p) {                 // ink that has run into the gutter; where two colours meet they mingle

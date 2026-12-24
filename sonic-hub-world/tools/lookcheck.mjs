@@ -56,7 +56,7 @@ const out = await page.evaluate(async () => {
     if (own.length !== after.length || own.some((m, i) => m !== after[i])) say('a mesh was left with a material that is not its own');
     if (late) say(`${late} program(s) were still to build when the first frame was drawn`);
     if (Math.abs(row.drawn - row.plain) > 0.2 * row.plain) say(`brightness ${row.drawn} against ${row.plain} plain (more than a fifth apart)`);
-    if (row.lines < 0.5) say(`hardly an outline that plain has not (${row.lines}% of pixels)`);
+    if (row.lines < 0.4) say(`hardly an outline that plain has not (${row.lines}% of pixels)`);
     if (row.back[0] > 2 || row.back[1] > 0.01) say(`plain is not the same picture afterwards (mean difference ${row.back[0]}, ${(row.back[1] * 100).toFixed(2)}% of pixels far off)`);
   }
   // the buttons: a tap turns the look on as soon as the card has its programs

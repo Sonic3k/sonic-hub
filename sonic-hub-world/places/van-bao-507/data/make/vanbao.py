@@ -26,25 +26,26 @@ def north(k):
         # the clinic's shutter: one room of plaster under a board as tall as itself
         with k.at(m=np.array([[0, 0, 1, 18.3], [0, 1, 0, P1], [-1, 0, 0, -13.45], [0, 0, 0, 1.]])):   # x to the north, z out to the street
             w = 4.4; k.box(0, 0, -3.1, w, 2.95, -.12, 'stucco#b9af9a', lm=6); [k.box(x, 0, -.14, x + v, 3.0, .02, 'stucco#cfc5a8', lm=8) for x, v in ((0, .28), (3.05, .30), (w - .2, .2))]; shutter(k, .36, 2.98, 2.55, 'pl#a7abaa', -.02); k.box(3.4, 0, -.1, w - .22, 2.6, -.04, 'stucco#c9bfa4', lm=8)
-            sign(k, 'clinic', (.1, 2.66, .10), (w, 2.66, .10), (w, 4.95, .34), (.1, 4.95, .34), 10); k.quad((w, 2.66, .08), (.1, 2.66, .08), (.1, 4.95, .32), (w, 4.95, .32), 'mt#7a7f80', lm=4); [k.tube([(x, 3.0, -.3), (x, 4.7, .28)], .018, 'mt#5a5e60', n=5) for x in (.3, w)]
+            sign(k, 'clinic', (.72, 2.28, .34), (3.22, 2.28, .34), (3.22, 5.05, .44), (.72, 5.05, .44), 10); k.quad((3.22, 2.28, .32), (.72, 2.28, .32), (.72, 5.05, .42), (3.22, 5.05, .42), 'mt#7a7f80', lm=4); [k.tube([(x, 3.0, -.3), (x, 4.8, .40)], .018, 'mt#5a5e60', n=5) for x in (.9, 3.05)]
             skin(k, [(-.2, 3.05, -3.2), (w + .2, 3.05, -3.2), (w + .2, 2.98, .1), (-.2, 2.98, .1)], None, (1, 30, 0), 'tin#8a7f74', 6); k.box(-.1, 0, -.02, w + .3, .10, .5, 'concrete#a8a39a', lm=8)
         # the café: set back behind a brown fascia, two red lanterns, glass at its door, bikes on the six-sided stones
-        with k.at(m=np.array([[0, 0, 1, 17.72], [0, 1, 0, P1], [-1, 0, 0, -17.95], [0, 0, 0, 1.]])):
+        with k.at(m=np.array([[0, 0, 1, 17.72], [0, 1, 0, P1], [-1, 0, 0, -17.35], [0, 0, 0, 1.]])):
             w = 5.4; k.box(0, 0, -1.9, .1, 3.1, .0, 'stucco#d8cfae'); k.box(0, 0, -.12, .98, 3.1, .0, 'stucco#d9d0b0', lm=10); sign(k, 'land', (.08, .12, .03), (.9, .12, .03), (.9, 2.6, .03), (.08, 2.6, .03), 8)
             with k.at(1.0): room(k, 0, 2.6, 2.75, 1.75, 'stucco#b88f6a', 'terracotta#b8725a'); [k.box(x, .02, -.05, x + .05, 2.72, .0, 'pl#4a332a', lm=0) for x in (0, .86, 1.72, 2.55)]; k.quad((.05, .4, -.025), (.86, .4, -.025), (.86, 2.7, -.025), (.05, 2.7, -.025), 'glass', lm=0, two=True) if 'glass' in M else None; k.box(.2, 0, -1.4, .9, .74, -.7, 'wood#6a452f' if 'wood' in M else 'mt#6a452f', r=.02, lm=0); [k.box(1.1 + i * .5, 0, -1.3 + i * .2, 1.42 + i * .5, .42, -.98 + i * .2, 'pl#b8322a', r=.02, lm=0) for i in range(3)]
             k.box(3.6, 0, -.5, w, 1.1, .02, 'mt#9a5a44', lm=22); [k.box(3.6, .02 + j * .078, .02, w, .03 + j * .078, .024, 'mt#c4b7a6', lm=0) for j in range(14)]; k.box(3.6, 1.1, -.5, w, 3.1, .0, 'stucco#cdc2a6', lm=10)
             for i in range(4): x = 3.75 + (i % 2) * .6; y = 1.25 + (i // 2) * .75; k.box(x, y, .0, x + .5, y + .66, .02, 'pa' + ('#d9e0da', '#c94a3a', '#e8d9b0', '#6a9ab0')[i], lm=0)
-            sign(k, 'cafe', (.05, 2.66, .72), (4.35, 2.66, .72), (4.35, 4.12, .62), (.05, 4.12, .62), 12); k.quad((4.35, 2.66, .69), (.05, 2.66, .69), (.05, 4.12, .59), (4.35, 4.12, .59), 'mt#2f2622', lm=4); k.quad((4.35, 2.66, .70), (w + .1, 2.66, .70), (w + .1, 3.2, .66), (4.35, 3.2, .66), 'mt#4a3a32', lm=8); skin(k, [(-.1, 2.95, .66), (w + .1, 2.95, .66), (w + .1, 3.2, -1.95), (-.1, 3.2, -1.95)], None, (2, 40, 0), 'tin#6f6258', 6); skin(k, [(-.1, 2.93, .66), (w + .1, 2.93, .66), (w + .1, 3.18, -1.95), (-.1, 3.18, -1.95)], None, (2, -40, 0), 'mt#7a6a5a', 6)
+            sign(k, 'cafe', (-.12, 2.66, .72), (5.55, 2.66, .72), (5.55, 4.38, .62), (-.12, 4.38, .62), 12); k.quad((5.55, 2.66, .69), (-.12, 2.66, .69), (-.12, 4.38, .59), (5.55, 4.38, .59), 'mt#2f2622', lm=4); skin(k, [(-.1, 2.95, .66), (w + .1, 2.95, .66), (w + .1, 3.2, -1.95), (-.1, 3.2, -1.95)], None, (2, 40, 0), 'tin#6f6258', 6); skin(k, [(-.1, 2.93, .66), (w + .1, 2.93, .66), (w + .1, 3.18, -1.95), (-.1, 3.18, -1.95)], None, (2, -40, 0), 'mt#7a6a5a', 6)
             for x in (1.15, 3.35): k.ball(x, 2.26, .45, .21, 'cl#b8261e', 14, 9, .86); k.cyl((x, 2.42, .45), (x, 2.48, .45), .10, 'mt#c9a13a', n=10); k.cyl((x, 2.0, .45), (x, 2.06, .45), .10, 'mt#c9a13a', n=10); k.cyl((x, 2.48, .45), (x, 2.66, .45), .008, 'mt#2a2a2a', n=4); [k.box(x + dx - .006, 1.78, .445, x + dx + .006, 2.0, .455, 'cl#c9a13a', lm=0) for dx in (-.04, 0, .04)]
-        # the low rooms after it, then the old wall that leaves the street
-        with k.at(m=np.array([[0, 0, 1, 17.25], [0, 1, 0, P1], [-1, 0, 0, -23.45], [0, 0, 0, 1.]])):
-            w = 4.1; k.box(0, 0, -2.2, w, 2.9, -.06, 'stucco#c4b48e', lm=6); shutter(k, .3, 2.2, 2.35, 'pl#8d9696', .0); k.box(2.5, 0, -.05, w - .2, 2.35, .0, 'gl#2c2a28', lm=6); lattice(k, 2.55, w - .3, 2.3, 'pl#7f8288', .03); k.box(-.05, 2.55, -.1, w + .05, 3.15, .30, 'mt#4a3a30', lm=8); skin(k, [(-.1, 3.1, .5), (w + .1, 3.1, .5), (w + .1, 3.35, -2.3), (-.1, 3.35, -2.3)], None, (2, 40, 0), 'tin#7a5a4a', 6)
-        W_ = [(17.0, -27.6), (16.8, -34.5), (16.3, -46.6), (15.8, -60.0)]
-        for p, q in zip(W_[:-1], W_[1:]):
-            d = np.array(q) - np.array(p); L = np.hypot(*d); skin(k, [(p[0], g, p[1]), (q[0], g, q[1]), (q[0], g + 2.0, q[1]), (p[0], g + 2.0, p[1])], None, (40, g, (p[1] + q[1]) / 2), 'oldwall#cbb27c', 8); skin(k, [(p[0] - .24, g + 2.0, p[1]), (p[0] + .03, g + 2.0, p[1]), (q[0] + .03, g + 2.0, q[1]), (q[0] - .24, g + 2.0, q[1])], None, (0, 40, p[1]), 'oldwall#a9a391', 6)
-        for i, (x, z, ry, c, kd) in enumerate(((19.15, -19.9, 24, '#8a1f22', 'wave'), (19.1, -20.8, 30, '#2a3a5a', 'wave'), (19.0, -21.8, 20, '#1d1f24', 'wave'), (18.9, -26.3, 34, '#c9b23a', 'wave'))):
+        # after it a dark shop under the same brown fascia; the ward's guard post follows (vb2.west_north)
+        with k.at(m=np.array([[0, 0, 1, 17.45], [0, 1, 0, P1], [-1, 0, 0, -22.95], [0, 0, 0, 1.]])):
+            w = 2.75; k.box(0, 0, -2.6, .12, 2.7, .0, 'stucco#8a8378', lm=6); k.box(w - .12, 0, -2.6, w, 2.7, .0, 'stucco#8a8378', lm=6)
+            with k.at(.12): room(k, 0, w - .24, 2.6, 2.27, 'stucco#5a5048', 'pave#8a8078')
+            k.box(-.05, -.14, -2.4, w + .05, -.004, .05, 'pave#8a8078', lm=4)
+            [k.box(x, .02, -.05, x + .04, 2.55, .0, 'pl#3a2f2a', lm=0) for x in (.12, .95, 1.8)]; k.box(-.05, 2.5, -.1, w + .05, 3.12, .62, 'mt#4a3a30', lm=8); skin(k, [(-.1, 3.12, .62), (w + .1, 3.12, .62), (w + .1, 3.3, -2.7), (-.1, 3.3, -2.7)], None, (2, 40, 0), 'tin#5f5248', 6)
+            for i in range(3): k.box(.3 + i * .7, 0, -1.9, .85 + i * .7, .9 + .3 * (i % 2), -1.4, ('mt#6a452f', 'pl#8a2f2a', 'mt#4a4a4c')[i], r=.02, lm=0)
+        for i, (x, z, ry, c, kd) in enumerate(((19.15, -19.9, 24, '#8a1f22', 'wave'), (19.1, -20.8, 30, '#2a3a5a', 'wave'), (19.0, -21.8, 20, '#1d1f24', 'wave'), (18.75, -24.15, 34, '#c9b23a', 'wave'))):
             with k.at(x, P1, z, ry=ry): moto(k, c, kd)
-        tree(k, 18.55, -12.25, g + .1, 8.4, 3.9, 1500, 'broad', .8, 99, .17, (-.5, .2), 11, tint='#c6d2cc', bare=.42); tree(k, 17.35, -32.1, g, 8.2, 3.0, 620, 'broad', .85, 100, .15, bare=.45, tint='#d3dac6'); tree(k, 17.5, -43, g, 7.6, 2.8, 420, 'fine', .9, 141, .13, bare=.45, tint='#d3dac6'); tree(k, 18.5, -24.6, g + .1, 7.8, 2.6, 520, 'fine', .8, 142, .12, (-.4, 0), 9, tint='#d3dac6', bare=.5)
+        tree(k, 18.55, -12.25, g + .1, 8.4, 3.9, 1500, 'broad', .8, 99, .17, (-.5, .2), 11, tint='#c6d2cc', bare=.42); tree(k, 18.72, -23.45, g + .1, 12.8, 4.4, 980, 'broad', .74, 142, .17, (-.3, .3), 16, tint='#cfd8bc', bare=.5); mast_(k, 18.85, -24.55); k.cyl((18.6, g, -25.55), (18.6, g + 11.5, -25.55), .065, 'pl#6f8f84', r1=.045, n=8)
         # 37: light blue plaster, a steel gate of four leaves with lozenges over it, a grille at each side; creepers fall from its terrace
         p, q = (FX(-19.6) - .10, -19.6), (FX(-14.45) - .10, -14.45)
         with on(k, p, q, P0):
@@ -63,18 +64,16 @@ def north(k):
             sign(k, 'porridge', (2.45, 2.82, .30), (w - .05, 2.82, .30), (w - .05, 3.55, .34), (2.45, 3.55, .34), 12); k.box(2.45, 2.80, -.1, w - .05, 3.55, .29, 'mt#8a9494', lm=5); [k.box(3.0 + i * .5, 0, .25 + (i % 2) * .2, 3.4 + i * .5, .32 + .1 * i, .6 + (i % 2) * .2, 'pa#b08a5c', r=.01, lm=0) for i in range(3)]
             with k.at(4.2, 2.1, .1): acbox(k)
             skin(k, [(-.05, 2.75, .0), (2.45, 2.75, .0), (2.45, 2.35, .95), (-.05, 2.35, .95)], None, (1, 40, 1), 'cl#4a3a34', 8); skin(k, [(-.05, 2.74, .0), (2.45, 2.74, .0), (2.45, 2.34, .95), (-.05, 2.34, .95)], None, (1, -40, 1), 'cl#3a2f2a', 6)
-        for z1, w, c, b, a in ((-24.75, 5.7, 'pl#9aa0a2', '#8a4038', 'cl#7a2f2c'), (-30.5, 6.4, 'pl#8a9a8f', '#3f5f7c', None), (-37.0, 6.0, 'pl#a3a096', '#5a7a4c', 'cl#3f5a6a')):
-            with on(k, (FX(z1 - w) - .1, z1 - w), (FX(z1) - .1, z1), P0):
-                n = 2; v = w / n; k.box(0, 0, -.3, w, 3.6, -.08, 'stucco#d0cabd', lm=6); [shutter(k, i * v + .18, (i + 1) * v - .18, 2.75, c, .0) for i in range(n)]; k.box(.05, 2.98, .0, w - .05, 3.6, .22, 'pl' + b, r=.01, lm=8)
-                if a: skin(k, [(.1, 2.95, .1), (w - .1, 2.95, .1), (w - .1, 2.45, 1.15), (.1, 2.45, 1.15)], None, (1, 40, 1), a, 8); skin(k, [(.1, 2.93, .1), (w - .1, 2.93, .1), (w - .1, 2.43, 1.15), (.1, 2.43, 1.15)], None, (1, -40, 1), 'cl#4a4038', 6)
         # the pole between 37 and 39 with its meters, and the bundle of cables that runs from pole to pole along the row
         x, z = 26.75, -14.25; k.box(x - .13, P0, z - .13, x + .13, g + 8.6, z + .13, 'concrete#a8a499', r=.02, skip='y', lm=10)
         for dy, dz, h in ((3.15, -.34, .85), (3.15, .06, 1.0), (4.35, .05, .95), (4.25, -.36, .9)): k.box(x - .30, P0 + dy, z + dz, x - .13, P0 + dy + h, z + dz + .28, 'pl#c9cac6', r=.01, lm=0); [k.box(x - .306, P0 + dy + .12 + i * .3, z + dz + .05 + j * .1, x - .30, P0 + dy + .28 + i * .3, z + dz + .12 + j * .1, 'gl#3a4044', lm=0) for i in range(2) for j in range(2)]
         poles = [(26.75, g + 6.1, -14.25), (27.2, g + 5.7, 8.0), (27.75, g + 6.3, 24.5)]; far = [(25.7, g + 6.0, -38.0), poles[0]]
-        for a, b, n in ((*far, 9), (poles[0], poles[1], 11), (poles[1], poles[2], 11), (poles[2], (28.6, g + 6.2, 46.0), 9)):
+        for a, b, n in ((*far, 9), (poles[0], poles[1], 11), (poles[1], poles[2], 11), (poles[2], (28.95, g + 6.3, 45.0), 9)):
             for i in range(n): o = rng.normal(size=2) * .07; wire(k, (a[0] - .14 + o[0], a[1] + o[1], a[2]), (b[0] - .14 + o[0], b[1] + o[1], b[2]), .55 + .22 * rng.random(), rng.choice([.011, .016, .022]), 11, 'mt#17171a')
     for q in ((15.2, -17.95, 18.5, -13.3, 3), (15, -23.5, 17.9, -17.9, 3), (14.5, -27.6, 17.4, -23.4, 3), (18.2, -22.3, 20.0, -19.4, 1.1), (26.55, -14.45, 26.95, -14.05, 3)): k.solid((q[0], g, q[1]), (q[2], g + q[4], q[3]))
 # ───────────────────────────────────────────────────────────── lane 49 and house 51
+def mast_(k, x, z, h=8.8):
+    from fronts import mast; mast(k, x, z, h, meters=6, seed=31)
 def lane49(k):
     CR = 'stucco#d8cfb0'; W51 = 'stucco#cfcdc6'
     with k.light(9):
@@ -89,7 +88,7 @@ def lane49(k):
             k.cyl((.35, g + 3, .06), (.35, -3.6, .06), .045, 'pl#b9b4a4', n=7); k.box(0, g, -.02, 11, -10.45, .015, 'stucco#c98f48', lm=6)
             with k.at(1.2, -8.4, .1): acbox(k)
         # what closes the lane, as high as the film has it: its lower floors are a guess
-        with on(k, (38.0, 14.8), (38.0, 22.0)): [pane(k, x, y, 1.5, 1.5, .03, 'pl#dfe2df', 'gl#3a464a', 2) for x in (.7, 2.9, 5.1) for y in (-9.3, -6.1, -2.9)]; k.box(.6, g, .0, 2.4, g + 2.5, .05, 'pl#6a4a3a', lm=6); k.box(3.0, g + .1, .0, 6.7, g + 2.6, .05, 'pl#8a9294', lm=6); [k.box(-.05, y, .0, 7.25, y + .16, .35, 'stucco#cfc3a0', lm=6) for y in (-10.1, -6.9, -3.7)]
+        with on(k, (44.6, 14.7), (44.6, 21.0)): [pane(k, x, y, 1.4, 1.5, .03, 'pl#dfe2df', 'gl#3a464a', 2) for x in (.4, 2.4, 4.4) for y in (-9.3, -6.1, -2.9)]; k.box(.4, g, .0, 2.0, g + 2.5, .05, 'pl#6a4a3a', lm=6); k.box(2.5, g + .1, .0, 5.8, g + 2.6, .05, 'pl#8a9294', lm=6); [k.box(-1.1, y, .0, 6.3, y + .16, .35, 'stucco#cfc3a0', lm=6) for y in (-10.1, -6.9, -3.7)]
         # the low cream wall with its blackboard, two posts, the green iron gate: one leaf shut, one swung in
         with on(k, (29.46, 14.7), (29.52, 16.75), g): k.box(0, 0, -.16, 2.05, 1.72, .0, CR, lm=16); k.box(-.03, 1.72, -.19, 2.08, 1.80, .03, 'stucco#c9c0a2', lm=8); k.box(.95, .32, .0, 1.85, 1.48, .03, 'gl#22262a', lm=0)
         for x, z, h in ((29.52, 16.98, 2.18), (29.76, 20.72, 2.2)): k.box(x - .22, g, z - .22, x + .22, g + h, z + .22, CR, r=.012, skip='yY', lm=18); k.box(x - .26, g + h, z - .26, x + .26, g + h + .08, z + .26, 'stucco#c9c0a2', lm=0)
@@ -136,24 +135,8 @@ def lane49(k):
         block(k, 31.6, z1, 40, 31.9, g, -3.5, 'stucco#d3d9dc', faces='WE')
         with on(k, (31.6, z1), (31.6, 31.9)): pane(k, 1.3, -6.6, 1.0, 1.45, .02, 'pl#e2e4e2', 'gl#3a4a50', 2, 'pl#dcdfdc')
         with k.at(31.75, -3.5, 27.95): [k.box(0, 0, a, 6.6, 1.95, b, 'tin#6f9a5c', lm=7) for a, b in ((0, .06), (4.2, 4.26))]; k.box(0, 0, 0, .06, 1.95, 4.26, 'tin#6f9a5c', lm=7); hip(k, [(-.2, -.3), (7.0, -.3), (7.0, 4.6), (-.2, 4.6)], 1.98, .7, (2.0, 2.1), (4.6, 2.1), 'tin#a03a38')
-        # the shop next to it: a roller door under a red board, balconies with washing and pots over it
-        block(k, 28.4, 28.1, 31.5, 31.5, g, -2.4, 'stucco#cfcdc4', faces='WNS')
-        with on(k, (28.4, 28.1), (28.4, 31.5)):
-            for y in (-10.35, -7.2):
-                k.box(.05, y - .02, 0, 3.35, y + .12, .95, 'stucco#dcdad2', lm=8); rail(k, (.1, .9), (3.3, .9), y + .12, .85, None, 'pl#d9dad6', 4, .02); pane(k, .3, y + .16, 1.0, 2.0, .02, 'pl#8a5a48', 'gl#3a3632', 2); pane(k, 1.7, y + .75, 1.3, 1.35, .02, 'pl#d9dcda', 'gl#4a5a60', 3); bush(k, .2, .5, 3.1, .95, y + .25, .6, 90, 'broad', .4, 970 + int(-y)); [k.box(.4 + .5 * i, y + 1.35, .55, .75 + .5 * i, y + 2.05, .57, 'cl' + ('#8a3a4a', '#d9c9a0', '#3a4a6a', '#e6e2d6', '#7a9a6a')[(i + int(-y)) % 5], lm=0) for i in range(5)]
-            k.box(.1, -4.1, -.02, 3.3, -2.7, .03, 'gl#5a6a70', lm=6); [k.box(x, -4.1, .03, x + .05, -2.7, .06, 'pl#dfe2e0', lm=0) for x in np.linspace(.1, 3.25, 5)]; k.box(-.1, -2.4, -3.2, 3.5, -2.25, .5, 'tin#4f7a80', lm=5)
-            with k.at(0, g, 0): shutter(k, .35, 1.85, 2.4, 'pl#a49c8c', .02); k.box(2.05, .05, -.02, 3.2, 2.5, .02, 'gl#2f2a28', lm=6); k.box(3.24, 0, -.1, 3.4, 2.6, .1, 'stucco#d9d5c8', lm=8); k.box(1.92, 0, -.05, 2.04, 2.5, .08, 'mt#8a2f2a', lm=8); sign(k, 'gold', (.0, 2.52, .62), (3.4, 2.52, .62), (3.4, 3.0, .5), (.0, 3.0, .5), 10); k.quad((3.4, 2.52, .60), (0, 2.52, .60), (0, 3.0, .48), (3.4, 3.0, .48), 'mt#5a2320', lm=4); skin(k, [(0, 3.0, .5), (3.4, 3.0, .5), (3.4, 3.08, 0), (0, 3.08, 0)], None, (1, 40, 0), 'tin#8a3a34', 6)
-        # a low house with a steep green gable behind its iron fence and pots; then the tall blind one with a glass front
-        block(k, 30.4, 31.6, 40, 36.2, g, -5.4, 'stucco#d9d4c4', faces='W'); gable(k, 30.2, 31.5, 40, 36.3, -5.4, 2.6, 'tin#4a6a4c', 'x', .3, 'stucco#d9d4c4')
-        with on(k, (30.4, 31.6), (30.4, 36.2)): pane(k, .7, -9.6, 1.4, 1.5, .02, 'pl#7a8a84', 'gl#2f3a3c', 3); pane(k, 2.7, -9.6, 1.2, 1.5, .02, 'pl#7a8a84', 'gl#2f3a3c', 2); k.box(.5, g, .0, 2.2, g + 2.3, .04, 'pl#8a9296', lm=6); k.box(.35, -9.0, .05, 2.0, -6.0, .08, 'pa#e6e4de', lm=8)
-        with on(k, (28.45, 31.6), (28.45, 36.2), g): k.box(0, 0, -.12, 4.6, .5, .0, 'stucco#b9b2a2', lm=8); bars(k, .02, 4.58, .5, 1.95, -.06, 'mt#2f3432', .13, .014, (1.2,)); bush(k, .2, -1.0, 4.4, -.2, .1, 1.7, 260, 'broad', .55, 987, tint='#cfd8b8')
-        k.box(28.0, g, 35.95, 28.26, g + 8.6, 36.21, 'concrete#a29e93', r=.02, skip='y', lm=6)
-        block(k, 28.7, 36.4, 46, 45.8, g, 6.4, 'stucco#cfcac0', faces='WN', par=.4); skin(k, [(28.67, -8.6, 36.9), (28.67, -8.6, 45.3), (28.67, 5.4, 45.3), (28.67, 5.4, 36.9)], [(0, 0), (1.8, 0), (1.8, 3.4), (0, 3.4)], (0, 0, 42), 'glasswall#a9b8b6', 6); k.box(28.4, g, 36.6, 28.7, g + 4.4, 45.6, 'gl#3a4044', lm=5); k.box(33.2, 6.4, 37.2, 35.2, 8.36, 45, 'stucco#9a958a', lm=3); k.box(28.8, 8.35, 36.6, 35.6, 8.7, 45.5, 'stucco#bdb9b0', lm=4); block(k, 35.6, 36.5, 45.9, 45.7, 6.4, 7.3, 'stucco#cfcac0', faces='NWSE', lm=2.5)
-        with k.at(39.6, 7.3, 38.4): tank(k)
-        with k.at(41.6, 7.3, 38.6): k.lathe([(.7, 0), (.75, .1), (.75, 1.0), (.5, 1.35), (.2, 1.5), (1e-3, 1.52)], 'pl#1c1e20', 18)
-        0; [k.box(28.9, 6.4, z, 29.15, 8.36, z + .25, 'stucco#c9c6bd', lm=3) for z in (36.7, 40.6, 45.1)]; [k.box(28.75, y, 36.5, 28.79, y + .04, 45.6, 'steelm', lm=0) for y in (7.05, 7.3)]; [k.box(28.75, 6.8, z, 28.79, 7.32, z + .04, 'steelm', lm=0) for z in np.linspace(36.5, 45.5, 7)]
         # what grew at 51's wall in June 2013: a mass of creeper gone brown before the loggias, green below it down to the pavement
-        bush(k, 28.1, 24.6, 30.9, 29.4, g + 3.4, 3.7, 1150, 'fine', .62, 981, tint='#a58c7c'); bush(k, 27.9, 24.8, 30.4, 28.0, g + .9, 2.6, 640, 'broad', .7, 982, tint='#cfd8b8'); hang(k, (27.95, 24.8), (28.05, 28.0), g + .1, g + 3.6, 420, (-1, 0), 'vine', .45, 983, tint='#c4caa8'); k.box(28.05, g, 24.7, 28.25, g + 1.9, 28.05, 'oldwall#a9a391', lm=8)
+        bush(k, 28.5, 25.2, 31.0, 28.6, g + 4.0, 3.2, 420, 'fine', .55, 981, tint='#b39a86'); bush(k, 28.4, 25.4, 30.6, 29.9, g + 1.7, 2.4, 330, 'broad', .6, 982, tint='#cfd8b8'); hang(k, (27.98, 25.4), (28.05, 29.9), g + .3, g + 2.6, 150, (-1, 0), 'vine', .42, 983, tint='#c4caa8'); tree(k, 29.3, 28.6, g + .1, 8.6, 2.0, 620, 'broad', .62, 984, .1, (.2, -.3), 9, tint='#cdd8b4', bare=.4); tree(k, 29.6, 26.6, g + .1, 7.6, 1.7, 420, 'broad', .6, 985, .09, (.1, .2), 8, tint='#cdd8b4', bare=.4); k.box(28.05, g, 24.7, 28.25, g + 1.62, 28.5, 'oldwall#a9a391', lm=8)
         # the plate with the lane's name on its post at the gate (his photographs of February 2011 and January 2012)
         k.cyl((29.45, g, 20.92), (29.45, g + 2.72, 20.92), .024, 'mt#8a5a44', n=7); k.box(28.93, g + 2.42, 20.90, 29.47, g + 2.72, 20.915, 'pl#2a4f9a', lm=0); sign(k, 'ngo49', (29.46, g + 2.43, 20.895), (28.94, g + 2.43, 20.895), (28.94, g + 2.71, 20.895), (29.46, g + 2.71, 20.895))
         # the woman's stall at 49's corner, the refuse cart
@@ -161,15 +144,21 @@ def lane49(k):
         with k.at(28.0, g + .03, 22.1, ry=80): k.extrude([(-.42, -.28), (.42, -.28), (.42, .28), (-.42, .28)], .28, .42, 'mt#46584c', lm=0, bottom=True); [k.quad(*q, 'mt#4c6054', lm=0, two=True) for q in (((-.42, .42, .28), (.42, .42, .28), (.52, .92, .36), (-.52, .92, .36)), ((.42, .42, -.28), (-.42, .42, -.28), (-.52, .92, -.36), (.52, .92, -.36)), ((.42, .42, .28), (.42, .42, -.28), (.52, .92, -.36), (.52, .92, .36)), ((-.42, .42, -.28), (-.42, .42, .28), (-.52, .92, .36), (-.52, .92, -.36)))]; k.quad((-.5, .84, .33), (.5, .84, .33), (.5, .84, -.33), (-.5, .84, -.33), 'cl#6a6656', lm=0); [k.ball(-.3 + .2 * i, .88, .12 * (-1) ** i, .13, 'cl' + ('#d9d6cc', '#4a5a7a', '#8a7a5a', '#c9c2b0')[i], 7, 4, .7) for i in range(4)]; [wheel(k, sx * .36, .16, sz * .3, .13, .045, False) for sx in (-1, 1) for sz in (-1, 1)]; k.tube([(.5, .86, -.3), (.8, .98, -.3), (.8, .98, .3), (.5, .86, .3)], .016, 'mt#5a5f60', n=5)
     for q in ((29.2, 14.6, 29.75, 17.2, 2), (29.5, 20.5, 30.1, 23.7, 2), (28.3, 23.7, 29.8, 24.0, 2), (27.5, 23.6, 28.5, 36.3, 2), (28.0, 15.0, 28.8, 16.1, 1.2), (27.2, 21.2, 28.6, 22.6, 1.1), (31.4, 24.3, 41, 31.6, 5), (28.9, 14, 45, 14.6, 5), (44, 14.6, 46, 24.4, 5)): k.solid((q[0], g, q[1]), (q[2], g + q[4], q[3]))
 # ───────────────────────────────────────────────────────────── the grocer's, south of number 34
+def house_(k, P, y0, y1, c):
+    """a plain house on any outline"""
+    k.extrude(P, y0, y1, 'concrete#8f8c84', lm=3, side=c)
 def grocer(k):
-    A, B = (21.45, 37.4), (20.42, 22.45); W_, P_, T_ = 'stucco#9fb2bd', 'stucco#8fa4b0', 'stucco#c3ced2'; P1 = g + .12; w = float(np.hypot(A[0] - B[0], A[1] - B[1])); Y = (g + 3.8, g + 7.0, g + 10.2)
+    A, B = (21.24, 34.45), (20.36, 21.75); W_, P_, T_ = 'stucco#9fb2bd', 'stucco#8fa4b0', 'stucco#c3ced2'; P1 = g + .12; w = float(np.hypot(A[0] - B[0], A[1] - B[1])); Y = (g + 3.8, g + 7.0, g + 10.2)
     with k.light(8):
-        block(k, 9.6, 22.5, 20.05, 37.4, g, Y[2], 'stucco#a9b0b0', 'concrete#8f8c84', 3, 'NS')
+        # (the ground floor's front stands back behind the shop: under the storeys it is hollow for as far as the room goes)
+        T0 = Y[0] - .93; house_(k, [(19.95, 21.8), (20.85, 34.5), (14.9, 35.8), (9.6, 36.9), (9.6, 21.8)], T0, Y[2], 'stucco#a9b0b0'); house_(k, [(16.5, 21.8), (17.3, 35.27), (14.9, 35.8), (9.6, 36.9), (9.6, 21.8)], g, T0, 'stucco#a9b0b0')
+        skin(k, [(21.2, g, 34.46), (17.3, g, 35.27), (17.3, T0, 35.27), (21.2, T0, 34.46)], None, (19, g, 60), 'stucco#a9b0b0', 5); skin(k, [(20.4, g, 21.8), (16.5, g, 21.8), (16.5, T0, 21.8), (20.4, T0, 21.8)], None, (18, g, 0), 'stucco#a9b0b0', 5)
         with on(k, A, B):
-            bays = ((.0, 5.1), (5.1, 10.4), (10.4, w)); rng = np.random.default_rng(41)
-            k.box(0, Y[0] - .9, -.35, w, Y[2], .0, W_, lm=8); [k.box(x - .16, g, -.35, x + .16, Y[2], .10, P_, lm=8) for x in (.16, 5.1, 10.4, w - .16)]; [k.box(x - .2, y + 2.7, -.1, x + .2, y + 2.95, .16, T_, lm=0) for x in (.16, 5.1, 10.4, w - .16) for y in Y[:2]]
+            k.box(0, g, -.46, 4.2, T0, -.38, 'stucco#a9b0b0', lm=3)
+            bays = ((.0, 4.75), (4.75, 8.75), (8.75, w)); rng = np.random.default_rng(41)
+            k.box(0, Y[0] - .9, -.35, w, Y[2], .0, W_, lm=8); [k.box(x - .16, g, -.35, x + .16, Y[2], .10, P_, lm=8) for x in (.16, 4.75, 8.75, w - .16)]; [k.box(x - .2, y + 2.7, -.1, x + .2, y + 2.95, .16, T_, lm=0) for x in (.16, 4.75, 8.75, w - .16) for y in Y[:2]]
             k.box(-.1, Y[2], -.5, w + .1, Y[2] + .16, 1.05, T_, lm=8); [skin(k, [(a, Y[2] + .16, 1.05), (b, Y[2] + .16, 1.05), (b, Y[2] + .62, .55), (a, Y[2] + .62, .55)], None, ((a + b) / 2, 90, 60), 'tin#7f929c', 8) for a, b in ((-.1, w + .1),)]
-            k.box(.4, Y[2] + .1, -2.2, w - .4, Y[2] + 2.9, -1.0, W_, lm=6); [pane(k, x, Y[2] + .9, 1.5, 1.3, -.98, 'pl#e2e4e2', 'gl#4a565c', 2) for x in (1.6, 6.6, 11.6)]
+            k.box(.4, Y[2] + .1, -2.2, w - .4, Y[2] + 2.9, -1.0, W_, lm=6); [pane(k, x, Y[2] + .9, 1.5, 1.3, -.98, 'pl#e2e4e2', 'gl#4a565c', 2) for x in (1.2, 5.6, 9.8)]
             skin(k, [(.1, Y[2] + 2.75, -.45), (w - .1, Y[2] + 2.75, -.45), (w - .1, Y[2] + 3.7, -5), (.1, Y[2] + 3.7, -5)], None, (5, 60, 0), 'tin#3f4a4c', 6); skin(k, [(.1, Y[2] + 2.73, -.45), (w - .1, Y[2] + 2.73, -.45), (w - .1, Y[2] + 3.68, -5), (.1, Y[2] + 3.68, -5)], None, (5, -60, 0), 'mt#5a6064', 4)
             for i, (a, b) in enumerate(bays):
                 m = (a + b) / 2
@@ -181,34 +170,37 @@ def grocer(k):
                 with k.at(m, Y[0] - .55, .1): acbox(k)
             # the shop: open under its long board, shelves of tins and packets, fruit on steps out to the pavement
             H = Y[0] - .95 - g; h0 = g + .12
-            with k.at(5.3, h0, -.1): room(k, 0, w - 5.5, H, 3.6, 'stucco#c9c6b8', 'terracotta#a8705a')
-            for a in (5.6, 8.2, 11.4):
+            with k.at(4.2, h0, -.1):
+                room(k, 0, w - 4.4, H, 3.6, 'stucco#c9c6b8', 'terracotta#a8705a', lit=False)
+                for x in (1.9, 6.3): k.box(x - .6, H - .06, -1.5, x + .6, H - .03, -1.38, 'shoplit', lm=0); k.lamp('bulbg', 0, (x, H - .25, -1.44), r=.12)
+            for a in (4.5, 7.2, 10.0):
                 for s in range(5): k.box(a, h0 + .25 + s * .42, -3.55, a + 2.2, h0 + .28 + s * .42, -3.1, 'pl#d9dad6', lm=0); [k.box(a + .03 + q * .155, h0 + .28 + s * .42, -3.5, a + .16 + q * .155, h0 + .28 + s * .42 + rng.uniform(.18, .34), -3.2, 'cl' + ('#c9302a', '#e2b43a', '#3a6fb0', '#e8e4d8', '#4f9a5a', '#d9703a', '#8a4a9a')[rng.integers(7)], lm=0) for q in range(14)]
-            sign(k, 'grocer', (2.4, h0 + H + .02, .62), (w - .1, h0 + H + .02, .62), (w - .1, h0 + H + 1.32, .70), (2.4, h0 + H + 1.32, .70), 12); k.box(2.4, h0 + H, -.1, w - .1, h0 + H + 1.3, .6, 'pl#2f55a8', lm=5)
-            k.box(10.2, h0, -.3, 10.5, h0 + H, .1, W_, lm=8)
-            for a, n in ((10.8, 4), (6.0, 3)):
+            sign(k, 'grocer', (4.0, h0 + H - .1, 1.02), (w - .35, h0 + H - .1, 1.02), (w - .35, h0 + H + 1.38, 1.06), (4.0, h0 + H + 1.38, 1.06), 12); k.box(4.0, h0 + H - .1, .98, w - .35, h0 + H + 1.37, 1.01, 'pl#2f55a8', lm=5)
+            k.box(8.6, h0, -.3, 8.9, h0 + H, .1, W_, lm=8)
+            for a, n in ((9.1, 4), (5.0, 3)):
                 for s in range(4):
                     y, zc = h0 + .18 + s * .40, .75 - s * .28; k.box(a, y, zc - .3, a + 3.4, y + .03, zc, 'pl#c9ccca', lm=0)
                     for q in range(6): c = ('#7fae4a', '#d9a03a', '#d9702a', '#b8402e', '#c9c23a', '#5a8a3a')[(q + s * 2) % 6]; k.box(a + .05 + q * .56, y + .03, zc - .28, a + .53 + q * .56, y + .12, zc - .02, 'pa#c9a878', lm=0); [k.ball(a + .17 + q * .56 + .22 * (i % 2), y + .19, zc - .21 + .13 * (i // 2), .085, 'cl' + c, 6, 4) for i in range(4)]
-            for i, (x, z, c) in enumerate(((9.6, .9, '#2f8a5a'), (9.0, 1.25, '#b8322a'), (9.7, 1.35, '#e6e6e0'), (8.6, .7, '#e6e6e0'), (5.7, 1.1, '#2f8a5a'))): k.box(x, h0, z, x + .55, h0 + .34, z + .4, 'pl' + c, r=.015, lm=0)
+            for i, (x, z, c) in enumerate(((8.4, 1.12, '#2f8a5a'), (7.8, 1.15, '#b8322a'), (8.65, 1.56, '#e6e6e0'), (4.3, 1.12, '#e6e6e0'), (4.4, 1.55, '#2f8a5a'))): k.box(x, g + .004, z, x + .55, g + .34, z + .4, 'pl' + c, r=.015, lm=0)      # (on the road, at the kerb)
             # the house's own door at the south end
-            k.box(.4, g + .1, -.25, 2.3, g + 3.3, -.2, 'gl#3a4448', lm=5); k.box(.3, g, -.1, 2.4, g + .3, .5, 'concrete#a8a49a', lm=8)
+            k.box(.4, g + .1, -.25, 2.5, g + 3.3, -.2, 'gl#3a4448', lm=5); k.box(2.75, g + .1, -.25, 3.75, g + 3.3, -.2, 'gl#3a4448', lm=5); bars(k, 2.8, 3.7, g + .32, g + 2.9, -.05, 'pl#aeb6ba', .115, .016, (g + 1.3, g + 1.9)); k.box(.3, g, -.1, 2.4, g + .3, .5, 'concrete#a8a49a', lm=8)
             for i in range(2): a = .42 + i * .94; bars(k, a, a + .92, g + .32, g + 2.9, -.05, 'pl#aeb6ba', .115, .016, (g + 1.3, g + 1.9)); [k.tube([(a + .46 + r * np.cos(t), g + 1.95 + r * np.sin(t), -.04) for t in np.linspace(0, np.pi, 8)], .012, 'pl#aeb6ba', n=4, caps=False) for r in (.2, .33, .44)]
-        # the next ones: three storeys the colour of old cream with a hotel's board, then houses that close the view
-        with on(k, (22.25, 45.9), (21.5, 37.65)):
-            w2 = 8.28; block(k, 0, -11, w2, 0, g, g + 9.6, 'stucco#d3c9a8', 'concrete', 3, 'SEN'); k.box(.2, g + .1, .0, 4.0, g + 2.7, .05, 'gl#2c3236', lm=6); [k.box(4.3, g + .1 + i * .12, .0, 8.0, g + .2 + i * .12, .03, 'pl#8f9a9a', lm=0) for i in range(22)]; skin(k, [(-.1, g + 3.3, .05), (w2 + .1, g + 3.3, .05), (w2 + .1, g + 2.75, 1.3), (-.1, g + 2.75, 1.3)], None, (4, 60, 3), 'tin#3f7a62', 8); skin(k, [(-.1, g + 3.28, .05), (w2 + .1, g + 3.28, .05), (w2 + .1, g + 2.73, 1.3), (-.1, g + 2.73, 1.3)], None, (4, -60, 3), 'mt#6a7a70', 5)
-            for y in (g + 3.6, g + 6.6): k.box(.1, y - .1, 0, w2 - .1, y, .9, 'stucco#dcd3b8', lm=8); balus(k, (.2, .85), (w2 - .2, .85), y, .75, 'mt#d9cfae', .4); [pane(k, x, y + .1, 1.5, 2.1, .02, 'pl#d9dcd8', 'gl#3f4a4c', 2) for x in (.9, 3.4, 5.9)]
-            m_ = (w2 - .4, g + 4.0); [sign(k, 'hotel', *q) for q in (((w2 - .35, m_[1], 1.5), (w2 - .35, m_[1], .2), (w2 - .35, m_[1] + .9, .2), (w2 - .35, m_[1] + .9, 1.5)),)]; k.box(w2 - .5, m_[1], .2, w2 - .36, m_[1] + .9, 1.5, 'mt#4a6a66', lm=0)
+        # its south side to the alley: two long balconies with level rails and a lozenge in each, doors on them
+        with on(k, (14.9, 35.8), (20.85, 34.5)):
+            L_ = 6.1
+            for y in Y[1:]:
+                k.box(-.1, y - .16, 0, L_, y + .02, .98, T_, lm=8); R_ = 'pl#cfd3d2'; [k.tube([(x, y + .02, .9), (x, y + .9, .9)], .022, R_, n=5) for x in (.0, 1.5, 3.0, 4.5, L_ - .08)]; [k.tube([(0, y + h, .9), (L_ - .08, y + h, .9)], .016, R_, n=4) for h in (.18, .42, .66, .9)]; [lozenge(k, x + .5, y + .3, .5, .48, .9, 'pl#dfe2e0', .014) for x in (.0, 1.5, 3.0, 4.5)]; [k.tube([(x, y + h, .05), (x, y + h, .9)], .016, R_, n=4) for x in (0, L_ - .08) for h in (.18, .42, .66, .9)]
+                k.box(.5, y + .05, 0, 1.4, y + 2.2, .03, 'pl#dfe2e0', lm=6); pane(k, 2.2, y + .8, 1.5, 1.35, .02, 'pl#e2e4e2', 'gl#4a565c', 2); pane(k, 4.4, y + .8, 1.1, 1.35, .02, 'pl#e2e4e2', 'gl#4a565c', 2)
+            bush(k, .0, .3, 1.6, .85, Y[2] + .05, 1.4, 90, 'fine', .45, 431); [k.box(x, Y[2] + .02, .8, x + .07, Y[2] + 2.5, .87, 'mt#5a6064', lm=0) for x in (.0, 3.0, L_ - .1)]; skin(k, [(-.3, Y[2] + 2.5, 1.5), (L_ + .3, Y[2] + 2.5, 1.5), (L_ + .3, Y[2] + 3.4, -3.0), (-.3, Y[2] + 3.4, -3.0)], None, (3, 60, 9), 'tin#5a6468', 6); skin(k, [(-.3, Y[2] + 2.48, 1.5), (L_ + .3, Y[2] + 2.48, 1.5), (L_ + .3, Y[2] + 3.38, -3.0), (-.3, Y[2] + 3.38, -3.0)], None, (3, -60, 9), 'mt#4a5254', 4)
     rg = np.random.default_rng(77)
-    for x0, z0, x1, z1, y in ((9.5, 46.4, 22.3, 55, -3.6), (10.5, 55.4, 23.6, 66, -5.6), (12, 66.5, 26.5, 82, -2.4), (30.2, 47, 42, 56, -1.8), (31.6, 56.5, 44, 66, -4.0), (32.6, 66.5, 46, 80, .8)): dress(k, x0, z0, x1, z1, g, y, rg, 1.4, 'NEW'); k.box(x0, y, z0, x1, y + .3, z1, 'concrete#8f8c84', lm=1)
-    for x, z in ((21.85, 33.1), (22.05, 34.1)): k.box(x - .12, g, z - .12, x + .12, g + 8.8, z + .12, 'concrete#a29e93', r=.02, skip='y', lm=6)
-    k.cyl((21.95, g + 7.6, 33.1), (23.45, g + 8.4, 33.1), .04, 'gl#2f9a4c', n=7); k.tube([(23.35, g + 8.38, 33.1), (24.05, g + 8.5, 33.1)], .12, 'gl#35a554', n=9); k.lamp('street', 0, (23.75, g + 8.2, 33.1), r=.13); k.box(23.45, g + 8.33, 33.02, 23.95, g + 8.36, 33.18, 'streetl', lm=0)
+    for x0, z0, x1, z1, y in ((12, 75.6, 26.4, 86, -2.4), (36.5, 51.5, 48, 60, -1.8), (37.5, 60.5, 48, 71, -4.0), (34.0, 75.2, 47, 86, .8)): dress(k, x0, z0, x1, z1, g, y, rg, 1.4, 'NEW'); k.box(x0, y, z0, x1, y + .3, z1, 'concrete#8f8c84', lm=1)
     # where the street ends: a long cream wall under trees, sky over it (his photograph of February 2011)
     skin(k, [(16, g, 101), (58, g, 97), (58, g + 2.3, 97), (16, g + 2.3, 101)], None, (36, -5, 0), 'stucco#d2c8a6', 2); skin(k, [(-20, g - .02, 98), (90, g - .02, 98), (90, g - .02, 150), (-20, g - .02, 150)], None, (36, 40, 120), 'mt#6a6a58', lm=.5)
     for i, x in enumerate((19, 27, 35, 43, 51)): tree(k, x, 104 + 3 * (i % 2), g, 10.5 + (i * 3 % 4), 4.6, 220, 'broad', 1.9, 150 + i, .2, bare=.35, tint='#c9d2bc')
-    tree(k, 22.2, 40.5, g + .1, 6.4, 2.0, 360, 'broad', .8, 143, .1, bare=.45); tree(k, 29.6, 52, g + .1, 6.8, 2.2, 360, 'broad', .85, 144, .12, bare=.4)
-    for q in ((9, 22.45, 20.75, 37.5, 5), (20.2, 22.6, 21.95, 28.3, 1.2), (9, 37.6, 22.2, 46, 5), (21.7, 32.9, 22.2, 34.3, 3)): k.solid((q[0], g, q[1]), (q[2], g + q[4], q[3]))
-def vanbao(k): north(k); lane49(k); grocer(k)
+    
+    for q in ((9, 21.75, 20.95, 34.5, 5), (9, 34.5, 17.5, 36.0, 5), (20.2, 21.9, 21.95, 30.2, 1.2)): k.solid((q[0], g, q[1]), (q[2], g + q[4], q[3]))
+def vanbao(k):
+    from vb2 import vb2; north(k); lane49(k); grocer(k); vb2(k)
 if __name__ == '__main__':
     k = Kit(lm=1.5, seed=9, small=.3); k.step = 1.4; r = []
     for f in (north, lane49, grocer): f(k); r.append((f.__name__, sum(len(t) for t in k.T)))

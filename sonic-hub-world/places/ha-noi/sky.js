@@ -12,6 +12,12 @@ export const SKY = {
   chieu: { sky: { top: '#5c8fd0', mid: '#a4c2e4', horizon: '#ede9df', ground: '#8f8a82', sun: '#fff6dc', glow: '#d8b07a', stars: 0, clouds: [0.40, '#fffaf0', '#b9bcc6'], gain: 11 }, sun: ['#ffd9a8', 0], fog: ['#d3d6da', 60, 3000], lit: false },
   toi: { sky: { top: '#0b1124', mid: '#1a2036', horizon: '#54424a', ground: '#0c0b10', sun: '#000000', glow: '#000000', stars: 0, clouds: [0.28, '#3a3444', '#14141e'], gain: 4.5 }, sun: ['#8fa6ff', 0], fog: ['#33303c', 80, 2600], lit: true },
 };
+/** the same hours under a closed sky (bo-ho/days.js: weather): white from rim to rim, no sun in it, the far side of the lake paler for the haze
+    (its colour is what the sky shows at its rim, once `gain` has been laid on it) */
+export const CLOSED = {
+  sang: { sky: { top: '#b4b9be', mid: '#c9cdd0', horizon: '#dcdedd', ground: '#8f8f8b', sun: '#000000', glow: '#000000', stars: 0, bands: 0, clouds: [0.62, '#d3d6d9', '#b3b8bd'], gain: 10 }, fog: ['#494a4a', 60, 1300] },
+  chieu: { sky: { top: '#a3a8ae', mid: '#b9bdc2', horizon: '#cfd0cf', ground: '#85858a', sun: '#000000', glow: '#000000', stars: 0, bands: 0, clouds: [0.62, '#c3c6ca', '#a2a7ad'], gain: 10 }, fog: ['#454646', 60, 1300] },
+};
 /** An eye opened wide for the shade under the trees does not see the sky burnt out as a camera does: past the opening that
     suits the gallery at that hour, what the sky gives is drawn back. e: the exposure; gives how much of it to let through (engine/light.js: openSky) */
 const SUITS = { sang: 0.22, chieu: 0.14, toi: 0.9 };
