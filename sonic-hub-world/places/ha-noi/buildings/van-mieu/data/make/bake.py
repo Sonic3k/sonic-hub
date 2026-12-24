@@ -31,6 +31,7 @@ SEEN = dict(sang={'den': 2.2, 'nen': 3}, chieu={'den': 2.4, 'nen': 3}, toi={'den
 # where an eye settles: name, the ground it covers (u0, v0, u1, v1), heights, the spot it is judged from, how far down one looks
 EYES = [('khue', (-2, 108.4, 2.6, 112.8), (.4, 4.2), (.3, 110.6, 2.3)), ('cong', (-1.8, -2.9, 1.8, 3.4), (.2, 4.0), (0, 0, 2.1)), ('biadong', (20.8, 113.6, 31.8, 153.8), (.3, 3.4), (21.7, 121.3, 1.9)), ('biatay', (-33.4, 114.6, -22.6, 153.2), (.3, 3.4), (-23.5, 122.6, 1.9)), ('daibai', (-14.2, 189.7, 13.8, 198.9), (.5, 7), (-.2, 192.3, 2.2)), ('thuongdien', (-14.2, 203.4, 13.8, 214.6), (.5, 8), (-.2, 204.6, 2.3)),
  ('tavu', (16.4, 164.8, 23, 188.6), (.3, 4.8), (18.6, 176, 1.9)), ('huuvu', (-23.6, 165, -16.6, 189), (.3, 4.8), (-19.1, 176.4, 1.9)), ('tiende', (-16.4, 258.0, 13.4, 268.8), (.6, 8), (-1.5, 264, 2.3)), ('noi', (-5.5, 268.8, 2.5, 274.4), (.6, 5), (-1.5, 271.5, 2.3)), ('haude', (-18.2, 274.8, 14.6, 288.2), (.6, 4.3), (-1.9, 277.6, 2.3)), ('lau2', (-18.2, 274.8, 14.6, 288.2), (4.35, 10), (-1.9, 280.6, 6.0)),
+ ('giua', (-14.2, 198.6, 13.8, 203.7), (-.5, 8), (-.2, 201.0, 2.2)), ('hienbai', (-14.2, 186.9, 13.8, 190.0), (-.5, 5), (-.2, 188.3, 2.0)), ('hienhoc', (-16.4, 255.2, 13.4, 258.3), (-.5, 5), (-1.5, 256.6, 2.1)), ('biatruoctay', (-22.6, 114.6, -19.4, 153.2), (-2, 3.4), (-21.2, 124.0, 1.7)), ('biatruocdong', (17.8, 113.6, 20.8, 153.8), (-2, 3.4), (19.3, 121.6, 1.7)),
  ('well', (-38, 112.6, 36, 157), (-2, 40), (-15, 131, 1.75)), ('san', (-16.2, 160.2, 15.8, 189.4), (-1, 40), (0, 172, 1.75)), ('hocsan', (-38, 222, 38, 300), (-1, 40), (-1, 243, 1.75)), ('yard', (-38, 158, 37, 222), (-1, 40), (26, 190, 1.75)), ('court2', (-32, 64, 36, 112), (-1, 40), (.8, 84, 1.75)), ('court1', (-32, -2.4, 34, 63), (-1, 40), (.6, 30, 1.75)), ('tien', (-32.4, -27, 31.4, -2.4), (-1, 40), (0, -14, 1.75)), ('vuon', (-108, -25, -32, 290), (-1, 40), (-64, 60, 1.75)), ('ho', (-56, -170, 69, -46), (-2, 40), (6, -60, 1.75))]
 # the rooms whose lacquer, gold and bronze return what stands round them (engine/glow.js: zones): name, the ground each covers (u0, v0, u1, v1), heights, the spot its picture is taken from
 PHONG = [('daibai', (-14.2, 189.7, 13.8, 198.9), (.5, 6.6), (-.2, 192.9, 2.5)), ('thuongdien', (-14.2, 201.4, 13.8, 214.6), (.5, 7.4), (-.2, 205.3, 2.6)), ('haude', (-18.2, 274.8, 14.6, 288.4), (.6, 4.35), (-1.9, 279.0, 2.6)), ('lau2', (-14.6, 277.4, 10.8, 285.8), (4.4, 9.6), (-1.9, 280.2, 6.3))]
@@ -45,7 +46,16 @@ def zones():
     o = []
     for n, (u0, v0, u1, v1), (y0, y1), (u, v, e) in PHONG: (cx, cz), (x, z) = spot((u0 + u1) / 2, (v0 + v1) / 2), spot(u, v); w, d = (u1 - u0) / 2, (v1 - v0) / 2; o.append(dict(id=n, eye=[round(x, 2), round(G + e, 2), round(z, 2)], lo=[round(cx - w, 2), round(G + y0, 2), round(cz - d, 2)], hi=[round(cx + w, 2), round(G + y1, 2), round(cz + d, 2)]))
     return o
-TOI = ('biadong', 'biatay', 'tavu', 'huuvu')                          # open on one side, and what one goes in for stands in the shade: the eye opens to that and lets the court outside burn out
+def manh(rows):
+    """a room's box lies square to the region, the temple does not: a long room is cut in pieces of some nine metres, each with a box of its own, all with the one eye"""
+    o = []
+    for n, (u0, v0, u1, v1), y, e in rows:
+        a, b = u1 - u0, v1 - v0; k = max(1, math.ceil(max(a, b) / 9.5)) if n not in OPEN_ and max(a, b) > 12 else 1
+        for i in range(k): o.append((n if k == 1 else f'{n}.{i}', (u0 + a * i / k, v0, u0 + a * (i + 1) / k, v1) if a > b else (u0, v0 + b * i / k, u1, v0 + b * (i + 1) / k), y, e))
+    return o
+OPEN_ = ('well', 'san', 'hocsan', 'yard', 'court2', 'court1', 'tien', 'vuon', 'ho')
+TOI = dict(biadong=(.55, 5, 1.5), biatay=(.55, 5, 1.5), tavu=(.55, 4.2, 1), huuvu=(.55, 4.2, 1), daibai=(.8, 2.2, 1.1), tiende=(.8, 2.2, 1.1), thuongdien=(.8, 2.2, 1.1), noi=(.8, 2.2, 1.1), giua=(.8, 2.2, 1.1), hienbai=(.7, 2.2, 1), hienhoc=(.7, 2.2, 1), biatruoctay=(.6, 2.8, .6), biatruocdong=(.6, 2.8, .6))
+# (open on a side, or just before a dark hall: what one goes there for stands in the shade. The eye opens to the darker so many tenths of the picture, lets the brightest burn out so many times over, and opens so much wider (or less wide) still)
 def look(d, dn): f = np.array([d[0], dn, d[1]], float); f /= np.linalg.norm(f); r = np.cross(f, [0, 1, 0]); r /= np.linalg.norm(r); return np.stack([r, np.cross(f, r), f])
 def trongnha(pl):
     """which texels of a page lie within doors (vien.py)"""
@@ -54,12 +64,14 @@ def trongnha(pl):
         if n in ('daibai', 'thuongdien', 'tavu', 'huuvu', 'tiende', 'noi', 'haude', 'lau2', 'biadong', 'biatay'): k = (u > u0) & (u < u1) & (v > v0) & (v < v1) & (y > y0) & (y < y1); o[r[k], c[k]] = True
     return o
 def eyes(sc, g):
-    o, box = {}, {}
-    for n, (u0, v0, u1, v1), (y0, y1), (u, v, e) in EYES:
-        c = np.array([spot(a, b) for a, b in ((u0, v0), (u1, v0), (u1, v1), (u0, v1))]); m = c.mean(0); a = math.radians(TURN); w, d = (u1 - u0) / 2, (v1 - v0) / 2; k = 1. if max(w, d) > 20 else .97; box[n] = [round(float(x), 2) for x in (m[0] - w * k, G + y0, m[1] - d * k, m[0] + w * k, G + y1, m[1] + d * k)]; x, z = spot(u, v); q = []
+    o, box, had = {}, {}, {}
+    for n, (u0, v0, u1, v1), (y0, y1), (u, v, e) in manh(EYES):
+        n_ = n.split('.')[0]
+        c = np.array([spot(a, b) for a, b in ((u0, v0), (u1, v0), (u1, v1), (u0, v1))]); m = c.mean(0); a = math.radians(TURN); w, d = (u1 - u0) / 2, (v1 - v0) / 2; k = 1.; box[n] = [round(float(x), 2) for x in (m[0] - w * k, G + y0, m[1] - d * k, m[0] + w * k, G + y1, m[1] + d * k)]; x, z = spot(u, v); q = []
+        if n_ in had: o[n] = had[n_]; continue
         for h in (0, 90, 180, 270):
-            t = math.radians(h); im, _, _, dep = sc.image(np.array([x, G + e, z]), look((math.sin(t), -math.cos(t)), -.06), 60, 96, 64, None, 48, 5); l = np.maximum((im * g) @ [.3, .59, .11], 1e-5); near = np.asarray(dep) < 200; m_ = near if near.mean() > .15 else np.ones(l.shape, bool); v_ = np.sort(l[m_]); w_ = v_[:int(len(v_) * .55)] if n in TOI else v_; vv = np.exp(np.log(w_).mean() * .7 + np.log(np.percentile(w_, 80)) * .3); a1 = (.17 / vv) ** .78; a2 = 1.15 * .82 / np.percentile(v_, 94) * (4.2 if n in TOI else 1); q.append(round(float(np.clip((a1 ** -3 + a2 ** -3) ** (-1 / 3), .012, 3.2 if g[1] > 40 else 2.2)), 3))
-        o[n] = q
+            t = math.radians(h); im, _, _, dep = sc.image(np.array([x, G + e, z]), look((math.sin(t), -math.cos(t)), -.06), 60, 96, 64, None, 48, 5); l = np.maximum((im * g) @ [.3, .59, .11], 1e-5); near = np.asarray(dep) < 200; m_ = near if near.mean() > .15 else np.ones(l.shape, bool); v_ = np.sort(l[m_]); sh, ov, wi = TOI.get(n_, (1, 1, 1)); w_ = v_[:max(1, int(len(v_) * sh))]; vv = np.exp(np.log(w_).mean() * .7 + np.log(np.percentile(w_, 80)) * .3); a1 = (.17 / vv) ** .78; a2 = 1.15 * .82 / np.percentile(v_, 94) * ov; q.append(round(float(np.clip(wi * (a1 ** -3 + a2 ** -3) ** (-1 / 3), .012, 3.2 if g[1] > 40 else 2.2)), 3))
+        o[n] = had[n_] = q
     return dict(eye=o, box=box)
 def main():
     [M.setdefault(k, dict(color='#ffffff', rough=r, **({'metal': .55} if k[:5] == 'g_kim' else {}), **({'two': True} if k[-1] == '2' else {}))) for a, r in (('g_tho', .88), ('g_bong', .40), ('g_kim', .42)) for k in (a, a + '2')]
