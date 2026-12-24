@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import { M, canvasTex, plateTex, rng } from '../../engine/tex.js';
 import { part } from '../../engine/kit.js';
 import { makeWall, casing, windowFrame } from '../../engine/walls.js';
+import { roomCell } from '../../engine/cell.js';
 import { KINDS, nc, dark, tube, noise, softBox, sheet, heap, corners, popcornTex, boardsTex, datedRoom } from '../../engine/room.js';
 import * as P from './plan.js';
 import { THINGS, NIGHTS, OPENS } from './things.js';
@@ -121,16 +122,28 @@ function fan(scene, shared, glow, m) {
   const F = R.fan, r = F.span / 2, still = part(scene, shared, b => { b.push(F.x, H, F.z); b.cyl(m, 0, -0.03, 0, 0.085, 0.03, { seg: 20 }); b.cyl(m, 0, -0.15, 0, 0.10, 0.12, { r2: 0.085, seg: 22 }); b.cyl(m, 0, -0.215, 0, 0.055, 0.05, { seg: 18 }); b.sphere(glow, 0, -0.262, 0, 0.062, { sy: 0.9, seg: 16, cast: false }); const k = M.plain('#1b1b1d', 0.7), rib = (x, z, y0, l, c, n) => { for (let i = 0; i < n; i++) { let px = x, pz = z, y = y0; for (let j = 0; j < 7; j++) { const nx = x + 0.012 * Math.sin(i * 2.1 + j * 0.9), nz = z + 0.012 * Math.cos(i * 1.7 + j * 0.8), ny = y - l / 7; b.bar(M.plain(c, 0.45), px, y, pz, nx, ny, nz, 0.006, { t2: 0.0012, cast: false }); px = nx; pz = nz; y = ny; } } }; b.bar(k, 0.05, -0.22, 0.03, 0.05, -0.62, 0.03, 0.004, { cast: false }); b.box(M.plain('#e9e9e6', 0.5), 0.042, -0.635, 0.022, 0.058, -0.615, 0.038, nc); rib(0.05, 0.03, -0.63, 0.34, '#a9cdbb', 4); b.bar(k, -0.05, -0.22, -0.03, -0.05, -0.27, -0.03, 0.004, { cast: false }); rib(-0.05, -0.03, -0.26, 0.46, '#d8c766', 3); }, 'fan');
   const wheel = new THREE.Group(); wheel.name = 'fan blades'; wheel.position.set(F.x, H - 0.175, F.z); scene.add(wheel);
   part(wheel, shared, b => { for (let i = 0; i < 5; i++) { b.push(0, 0, 0, i * 72 + 14); b.rbox(M.plain('#c9c8c2', 0.4, 0.5), 0, 0, 0.13, 0.03, 0.006, 0.09, 0, nc); b.rbox(m, 0, 0.004, (0.16 + r) / 2, 0.115, 0.007, r - 0.16, 0, { rz: 9 }); b.rbox(M.plain('#a89f8c', 0.9), 0.05, 0.0135, (0.2 + r) / 2, 0.012, 0.002, r - 0.24, 0, { rz: 9, cast: false }); b.pop(); } }, 'blades');
+  wheel.traverse(o => { o.castShadow = false; });                              // (their shade on the ceiling is drawn: bladeShade)
   /* turning, the blades are a pale blur */
   const blur = new THREE.Mesh(new THREE.RingGeometry(0.15, r, 40).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: '#d9d7cf', transparent: true, opacity: 0.16, side: THREE.DoubleSide, depthWrite: false })); blur.position.set(F.x, H - 0.178, F.z); blur.name = 'fan blur'; scene.add(blur); wheel.userData.blur = blur;
   void still; return wheel;
 }
 
+/** the shade of the fan's blades on the ceiling, by the globe's light from below them: how much of the globe each point of the ceiling sees past the five blades, worked out once (the motor's own shade is the lamp's shadow map's); it turns with the blades (IMG_9957, 0194) */
+function bladeShade(scene) {
+  const Q = 1.6, up = 0.262, at = 0.087, n = 256, r1 = R.fan.span / 2, S = [[0, 0]]; for (let i = 0; i < 12; i++) { const a = i * 2.4, q = 0.058 * Math.sqrt((i + 0.6) / 12); S.push([Math.cos(a) * q, Math.sin(a) * q]); }
+  const t = canvasTex(n, n, (g, w, h) => { const im = g.createImageData(w, h), C = Array.from({ length: 5 }, (_, i) => (i * 72 + 14) * Math.PI / 180);
+    for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) { const x = ((i + 0.5) / w * 2 - 1) * Q, z = (1 - (j + 0.5) / h * 2) * Q, k = at / up; let hid = 0;
+      for (const [a, c] of S) { const px = a + (x - a) * k, pz = c + (z - c) * k, r = Math.hypot(px, pz); if (r > r1 + 0.05) continue; for (const q of C) { const f = -px * Math.sin(q) + pz * Math.cos(q), e = px * Math.cos(q) + pz * Math.sin(q); if (f > 0.15 && f < r1 && Math.abs(e) < 0.058) { hid++; break; } } }
+      im.data[(j * w + i) * 4 + 3] = 255 * hid / S.length * Math.min(1, (Q - Math.hypot(x, z)) / 0.12 > 0 ? (Q - Math.hypot(x, z)) / 0.12 : 0); }
+    g.putImageData(im, 0, 0); }, { repeat: false });
+  const m = new THREE.MeshBasicMaterial({ map: t, color: '#1a1510', transparent: true, opacity: 0.55, depthWrite: false }), q = new THREE.Mesh(new THREE.CircleGeometry(Q, 48).rotateX(Math.PI / 2), m); q.position.set(R.fan.x, H - 0.006, R.fan.z); q.name = 'blade shade'; q.visible = false; scene.add(q); return q;
+}
+
 /* ── how it is lit ── */
-const LIGHT = {
-  bowl: { chieu: 1.5, toi: 2.0, colour: '#ffeccf' }, shade: { chieu: 4.6, toi: 5.2, colour: '#ffe9c6' }, glow: { chieu: 0.45, toi: 0.5, colour: '#ffdfae' },
-  fill: { sang: ['#eaf0f8', 2.4, [1.68, 1.7, 3.2]], chieu: ['#f1f5f8', 4.2, [1.68, 1.75, 3.15]], toi: ['#ffeedb', 0.5, [1.6, 1.6, 1.6]] },
-};
+/* the floor lamp and what a closed room does with a lamp are the same as at Anza (engine/room.js: LAMP, engine/cell.js); by day the light comes in at his window. The lamp of the ceiling fan, a frosted
+   globe a hand under the ceiling, lit the room on every evening his pictures show (IMG_9957, 0194, 0276) */
+const LIGHT = { pane: { sang: ['#f4f5f3', 12, 0.7, 0.6], chieu: ['#f6f4ee', 16, 0.6, 0.6] }, seen: { sang: [0.30, [2.4, 2.5, 2.7]], chieu: [0.40, [3.2, 3.3, 3.4]], toi: [0, [0.004, 0.005, 0.008]] }, fill: { sang: ['#eaf0f8', 2.4, [1.68, 1.7, 3.2]], chieu: ['#f1f5f8', 4.2, [1.68, 1.75, 3.15]], toi: ['#ffeedb', 0.5, [1.6, 1.6, 1.6]] } };
+const GLOBE = { at: [R.fan.x, H - 0.262, R.fan.z], k: 2.6, soft: 0.062, air: 1, colour: '#fff3e2' };
 const BURN = { sang: [0, 0, 0], chieu: [0, 0, 0], toi: [1, 1, 0] }, HANG = { sang: [18, 0.62], chieu: [18, 0.62], toi: [62, 0.62] };
 const OUT = { sang: '#b9c4d0', chieu: '#ffffff', toi: '#0c0d11' };
 
@@ -144,16 +157,18 @@ export function buildRoom({ b, ctx, scene, shared, renderer }) {
   /* the fan's globe and the small lamp in the niche: their own lights */
   const bulb = c => { const m = std({ color: c, emissive: '#fff2d6', emissiveIntensity: 0, roughness: 0.4 }); m.userData.noCast = true; return m; }, globe = bulb('#efece2'), jar = bulb('#efe2c8');
   const enamel = std({ color: '#e4e3dd', roughness: 0.5, emissive: '#e4dfd2', emissiveIntensity: 0 }), wheel = fan(scene, shared, globe, enamel); b.cyl(M.plain('#b98a4a', 0.4, 0.6), N.light[0], H - 0.03, N.light[1], 0.045, 0.03, { seg: 16, cast: false }); b.cyl(jar, N.light[0], H - 0.14, N.light[1], 0.038, 0.11, { seg: 16, cast: false });
-  const top = new THREE.PointLight('#fff1d8', 0, 7, 2), nook = new THREE.PointLight('#ffc37c', 0, 3.2, 2); top.position.set(R.fan.x, H - 0.40, R.fan.z); nook.position.set(N.light[0], H - 0.3, N.light[1]); scene.add(top, nook);
+  const nook = new THREE.PointLight('#ffc37c', 0, 3.2, 2); nook.position.set(N.light[0], H - 0.3, N.light[1]); scene.add(nook);
+  const d = R.door, w = R.window, cell = roomCell({ lo: [0, 0, 0], hi: [W, H, L], wall: T, back: -N.z0, closet: [0.55, 0.7], niche: { x0: N.x0, x1: N.x1 }, door: { x: W + T / 2, z0: d.z0, z1: d.z1, y1: d.y1 }, window: { x0: w.x0, x1: w.x1, y0: w.y0, y1: w.y1 }, faces: ['#dedad0', '#dcd8cc', '#6d6760'] }), shade = bladeShade(scene);
   let spin = 0, speed = 0;
   const blinds = blind(S.white); scene.add(blinds);
   ctx.hot.push({ id: 'ra-ngoai', pos: [W - 0.05, 1.2, (R.door.z0 + R.door.z1) / 2], r: 0.5 }, { id: 'desk', pos: [3.02, 1.14, 3.32], r: 0.35 }, { id: 'piano', pos: [3.02, 0.95, 1.877], r: 0.35 }, { id: 'bed', pos: [0.95, 0.5, 2.55], r: 0.4 }, { id: 'table', pos: [0.42, 0.5, 1.05], r: 0.35 }, { id: 'fan', pos: [R.fan.x, H - 0.55, R.fan.z], r: 0.3 }, { id: 'closet', pos: [N.x0 + 0.05, 1.3, -0.4], r: 0.35 });
   const room = datedRoom({
-    b, ctx, scene, shared, renderer, frame: FRAME, things: THINGS, kinds: OWN, nights: NIGHTS, light: LIGHT, burn: BURN, hang: HANG, blinds, lamp: [3.26, 2.45], dusk: [1.68, 1.6, L - 0.28], start: OPENS.slice(0, 10),
+    b, ctx, scene, shared, renderer, frame: FRAME, things: THINGS, kinds: OWN, nights: NIGHTS, light: LIGHT, burn: BURN, hang: HANG, blinds, cell, ceiling: GLOBE, lamp: [3.26, 2.45], dusk: [1.68, 1.6, L - 0.28], start: OPENS.slice(0, 10),
     inside: () => true, fixed(q, x) { corners(q, x, FRAME); },
     outside(c, hour) { for (const q of S.across) q.color.copy(q.userData.day).multiply(new THREE.Color(c ?? OUT[hour] ?? OUT.chieu)); },
-    settled({ hour, night, date }) { const on = (night ? night.bulbs : BURN[hour] ?? BURN.chieu)[2] || 0; globe.emissiveIntensity = on * 1.6; enamel.emissiveIntensity = on * 0.42; top.intensity = on * 5.2 * ((night && night.level && night.level.top) ?? 1); wheel.userData.blur.visible = !!(night && night.fan); speed = night ? night.fan || 0 : 0; const lit = hour === 'toi' || date < '2022-05-30'; jar.emissiveIntensity = lit ? 1.4 : 0; nook.intensity = lit ? (hour === 'toi' ? 1.5 : 4.6) : 0; },
-    tick(dt) { if (speed) { spin += dt * 9.5 * speed; wheel.rotation.y = -spin; } },
+    settled({ hour, night, date }) { const on = (night ? night.bulbs : BURN[hour] ?? BURN.chieu)[2] || 0; globe.emissiveIntensity = on * 1.6; enamel.emissiveIntensity = on * 0.42; shade.visible = !!on; wheel.userData.blur.visible = !!(night && night.fan); speed = night ? night.fan || 0 : 0; const lit = hour === 'toi' || date < '2022-05-30'; jar.emissiveIntensity = lit ? 1.4 : 0; nook.intensity = lit ? (hour === 'toi' ? 1.5 : 4.6) : 0; },
+    tick(dt) { if (speed) { spin += dt * 9.5 * speed; wheel.rotation.y = -spin; shade.rotation.y = -spin; } },
   });
-  return { ...room, door(v) { shut.visible = !!v; open.visible = !v; if (renderer) renderer.shadowMap.needsUpdate = true; }, parts: { ...room.parts, wheel, globe, fanOn: () => !!speed } };
+  cell.open(0);
+  return { ...room, close: () => cell.close(scene), door(v) { shut.visible = !!v; open.visible = !v; cell.open(v ? 0 : 1); if (renderer) renderer.shadowMap.needsUpdate = true; }, parts: { ...room.parts, wheel, globe, fanOn: () => !!speed } };
 }

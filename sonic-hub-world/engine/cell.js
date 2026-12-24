@@ -18,9 +18,10 @@ import * as THREE from 'three';
 const v3 = a => `vec3( ${a.map(n => n.toFixed(4)).join(', ')} )`, n4 = n => n.toFixed(4), num = c => new THREE.Color(c), FAR = [0, -99, 0];
 
 /** lo, hi: the room's inner corners (metres of the scene) · wall: how thick its walls and floors are (the light is stopped in their middle) · back: metres the box goes on behind z0 (a closet)
+ * closet: how much of the even light is left there, [under its ceiling, at its floor] · niche: { x0, x1 }: the part behind z0 is no closet but a niche, open to the room from floor to ceiling between those: a lamp without shadows shines through that opening only
  * door: { x, z0, z1, y1 } an opening in the wall x = const from the floor up to y1, or none · window: { x0, x1, y0, y1 } in the wall z = hi, or none · r: how wide the lamps are · faces: the colours of ceiling, walls, floor
  * hands back: close(scene), once everything of the scene is there · open(k): how far the door stands open to light · set(state): see there */
-export function roomCell({ lo, hi, wall = 0.1, back = 0, door = null, window: win = null, r = 0.12, faces = ['#e8e4da', '#dcd8cf', '#4a4038'] }) {
+export function roomCell({ lo, hi, wall = 0.1, back = 0, closet = [0.2, 0.75], niche = null, door = null, window: win = null, r = 0.12, faces = ['#e8e4da', '#dcd8cf', '#4a4038'] }) {
   const m = wall / 2, L = [lo[0] - m, lo[1] - m, lo[2] - m - back], H = [hi[0] + m, hi[1] + m, hi[2] + m], vec = () => ({ value: new THREE.Vector3(...FAR) }), U = {
     uCellOpen: { value: 1 }, uCellSky: { value: new THREE.Color(1, 1, 1) }, uCellEnv: { value: 1 }, uCellTint: { value: new THREE.Color(1, 1, 1) }, uCellAir: { value: new THREE.Vector2(0, 0) },
     uCellA: { value: new THREE.Vector4(...FAR, 0) }, uCellB: { value: new THREE.Vector4(...FAR, 0) }, uCellWall: { value: -1 }, uCellPane: { value: new THREE.Color(0, 0, 0) }, uCellMain: vec(), uCellBack: vec(), uCellCup: { value: [0, 1].map(() => new THREE.Vector3(...FAR)) }, uCellLook: { value: [0, 1].map(() => new THREE.Vector4(0, 1, 0, 1)) },
@@ -35,7 +36,9 @@ float cellPass( const in vec3 l, const in vec3 f, const in bool b, const in floa
 	vec3 w = f - l; float k = 1.0; bool a = cellIn( l );
 	if ( cellIs( l, uCellCup[ 0 ] ) ) k = cellCup( w, uCellLook[ 0 ] ); else if ( cellIs( l, uCellCup[ 1 ] ) ) k = cellCup( w, uCellLook[ 1 ] );
 	else if ( cellIs( l, uCellBack ) ) k = mix( 0.35, 1.0, soft );
-	if ( b && f.z < ${n4(lo[2] - 0.03)} ) k *= 0.45;
+${niche ? `
+	if ( a && b && ( f.z < ${n4(lo[2] - 0.03)} ) != ( l.z < ${n4(lo[2] - 0.03)} ) && ! cellIs( l, uCellMain ) ) { float t = ( ${n4(lo[2] - 0.03)} - l.z ) / w.z, x = l.x + w.x * t, e = 0.012 + ${n4(r)} * ( 1.0 - t ); k *= smoothstep( ${n4(niche.x0)} - e, ${n4(niche.x0)} + e, x ) * ( 1.0 - smoothstep( ${n4(niche.x1)} - e, ${n4(niche.x1)} + e, x ) ); }` : `
+	if ( b && f.z < ${n4(lo[2] - 0.03)} ) k *= 0.45;`}
 	if ( a == b ) return k;
 	${door ? `float s = ( ${n4(door.x)} - l.x ) / w.x;
 	if ( ! ( s > 0.0 && s < 1.0 ) ) return 0.0;
@@ -78,11 +81,11 @@ float cellShade( sampler2D map, const in vec2 size, const in float bias, const i
     .replace('getSpotLightInfo( spotLight, geometryPosition, directLight );', '$&\n\t\tdirectLight.color *= cellPass( cellAt( spotLight.position ), cellF, cellB, 1.0 );'),
   air = `#include <lights_fragment_maps>
 #if defined( RE_IndirectDiffuse )
-	if ( cellB ) { float cellY = inverseTransformDirection( geometryNormal, viewMatrix ).y; irradiance = irradiance * uCellSky + uCellTint * uCellAir.x * ( 1.0 + uCellAir.y * cellY ) * mix( 0.6, 1.0, cellSoft ); iblIrradiance *= uCellEnv; if ( cellF.z < ${n4(lo[2] - 0.03)} ) irradiance *= mix( 0.75, 0.2, smoothstep( ${n4(lo[1] + 0.3)}, ${n4(lo[1] + 2)}, cellF.y ) ); }
+	if ( cellB ) { float cellY = inverseTransformDirection( geometryNormal, viewMatrix ).y; irradiance = irradiance * uCellSky + uCellTint * uCellAir.x * ( 1.0 + uCellAir.y * cellY ) * mix( 0.6, 1.0, cellSoft ); iblIrradiance *= uCellEnv; if ( cellF.z < ${n4(lo[2] - 0.03)} ) irradiance *= mix( ${n4(closet[1])}, ${n4(closet[0])}, smoothstep( ${n4(lo[1] + 0.3)}, ${n4(lo[1] + 2)}, cellF.y ) ); }
 #endif
 #if defined( RE_IndirectSpecular )
 	if ( cellB ) { if ( uCellWall < 0.0 ) radiance *= uCellEnv; else radiance = cellSeen( cellF, inverseTransformDirection( normalize( mix( reflect( - geometryViewDir, geometryNormal ), geometryNormal, material.roughness * material.roughness ) ), viewMatrix ), material.roughness ) * ( 1.0 - 0.8 * smoothstep( 0.5, 0.85, material.roughness ) ); }   // (cloth and plaster show next to nothing of it)
-#endif`, key = ` cell ${[...L, ...H, ...lo, ...hi, r, ...(door ? [door.x, door.z0, door.z1, door.y1] : [])].map(n4).join(' ')} ${faces}`;
+#endif`, key = ` cell ${[...L, ...H, ...lo, ...hi, r, ...closet, ...(niche ? [niche.x0, niche.x1] : []), ...(door ? [door.x, door.z0, door.z1, door.y1] : [])].map(n4).join(' ')} ${faces}`;
   if (lamps.split('cellPass').length !== 3 || !lamps.includes('cellF =') || !lamps.includes('cellSoft = cellS')) throw new Error('cell.js: three’s light loop reads otherwise than it did');
   const put = (u, v) => u.value.set(...(v || FAR)); let leaf = 1, doorK = 1;
   return {
