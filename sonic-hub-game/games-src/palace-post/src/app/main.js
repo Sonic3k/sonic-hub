@@ -29,7 +29,7 @@ class App {
   size() { this.gfx.resize(innerWidth, innerHeight, devicePixelRatio || 1); this.under(); }
   /** how much of the bottom of the map the card with the level's name covers */
   under() { const c = $('#map .card'); if (!$('#map').hidden) this.stage.under = (innerHeight - c.getBoundingClientRect().top) / innerHeight; }
-  hands() { const t = this.input.used === 'touch'; $('#touch').hidden = !(t && this.mode === 'play' && !this.paused); $('#title .hands').innerHTML = t ? '' : this.input.used === 'pad' ? '<kbd>A</kbd> jump <kbd>X</kbd> run, throw' : '<kbd>← →</kbd> walk <kbd>Space</kbd> jump <kbd>Shift</kbd> run, throw <kbd>↓</kbd> into a pipe <kbd>↑</kbd> through a door'; }
+  hands() { const t = this.input.used === 'touch'; $('#touch').hidden = !(t && this.mode === 'play' && !this.paused); $('#title .hands').innerHTML = t ? '' : this.input.used === 'pad' ? '<kbd>A</kbd> jump <kbd>X</kbd> run, throw' : '<kbd>← →</kbd> walk <kbd>Space</kbd> jump <kbd>X</kbd> run, throw <kbd>↓</kbd> into a pipe <kbd>↑</kbd> through a door'; }
 
   /* ── what is kept ── */
   take() { const c = this.save && this.save.current(); this.d = Object.assign(fresh(), c ? c.data : {}); this.d.open = clamp(this.d.open | 0, 0, LAST); this.d.at = clamp(this.d.at | 0, 0, this.d.open); this.input.alwaysRun = !!this.d.run; this.sound.set(!!this.d.snd, !!this.d.mus); $('#map .who').textContent = c ? c.name : ''; return c; }
