@@ -610,14 +610,17 @@
         { "from": "2008-06", "to": "2009-10", "at": "2008-07-15", "what": "lô đất 295 Lê Duẩn đào hố móng khách sạn rồi bỏ không" },
         { "from": "2009-11", "to": "2010-06", "at": "2010-01-15", "what": "hồ Bảy Mẫu tháo cạn để kè lại bờ" },
         { "from": "2010-07", "to": "2012-12", "at": "2011-06-15", "what": "đường quanh hồ lát đá sáng, thêm lối dạo và ghế trắng" },
-        { "from": "2013", "to": "2016", "at": "2013-06-09", "what": "như hồi tháng 6/2013" },
-        { "from": "2017", "to": "2018", "at": "2018-06-15", "what": "công viên như năm 2013, ngoài phố ô tô đông hơn hẳn" }
+        { "from": "2013-01", "to": "2017-04", "say": "2013–4/2017", "at": "2013-06-09", "what": "như hồi tháng 6/2013" },
+        { "from": "2017-05", "to": "2017-12", "at": "2017-07-28", "what": "rìa đông công viên quây tôn làm nốt phố Nguyễn Đình Chiểu" },
+        { "from": "2018", "to": "2018", "at": "2018-06-15", "what": "phố Nguyễn Đình Chiểu chạy suốt ra Đại Cồ Việt, ngoài phố ô tô đông hơn hẳn" }
       ],
       "spots": [
         { "id": "cong-tran-nhan-tong", "name": "cổng chính, Trần Nhân Tông", "foot": [3387.6, 404.4, 158], "car": null, "src": "the ground before the main gate, 26 m from it, looking at it (khu/thong-nhat/cong.js: GATE)" },
         { "id": "dai-phun-nuoc", "name": "đài phun nước, đường trục chính", "foot": [3451.6, 554.1, 158], "car": null, "src": "on the axis, 25 m before the fountain" },
         { "id": "cau-thong-nhat", "name": "cầu sang đảo Thống Nhất", "foot": [3466, 1127.8, 68], "car": null, "src": "at the end of the path to the bridge (OpenStreetMap)" },
-        { "id": "cong-dai-co-viet", "name": "cổng Đại Cồ Việt", "foot": [3983.4, 1227.2, 322], "car": null, "src": "the walk of Đại Cồ Việt, 12 m before the gate (khu/thong-nhat/cong-phu.js: DCV)" }
+        { "id": "cong-dai-co-viet", "name": "cổng Đại Cồ Việt", "foot": [3983.4, 1227.2, 322], "car": null, "src": "the walk of Đại Cồ Việt, 12 m before the gate (khu/thong-nhat/cong-phu.js: DCV)" },
+        { "id": "thap-truyen-hinh", "name": "bờ hồ Bảy Mẫu, nhìn sang tháp truyền hình", "foot": [3480, 735, 118], "car": null, "src": "the walk along the northern shore, the tower 440 m off (khu/thong-nhat/phia-dong.js: TOWER)" },
+        { "id": "cuoi-nguyen-dinh-chieu", "name": "phố Nguyễn Đình Chiểu, góc Vân Hồ 3", "foot": [3844.3, 970.6, 160], "car": null, "src": "the walk by the park where the street ended until 2017 (khu/thong-nhat/pho-moi.js)" }
       ],
       "src": "OpenStreetMap; built: places/ha-noi/khu/thong-nhat (data/khu/EVIDENCE.md); times: the days of his pictures near there, parted where more than 200 days lie between two"
     },

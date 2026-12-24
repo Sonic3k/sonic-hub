@@ -208,6 +208,8 @@ export function cityWork(earcut) {
   const beside = (x, z) => plots.some(q => { if (!q.ground || x < q.box[0] - 5 || x > q.box[2] + 5 || z < q.box[1] - 5 || z > q.box[3] + 5) return false; const r = q.ring; for (let i = 0, n = r.length >> 1, j = n - 1; i < n; j = i++) { const ax = r[2 * j], az = r[2 * j + 1], bx = r[2 * i] - ax, bz = r[2 * i + 1] - az, f = Math.max(0, Math.min(1, ((x - ax) * bx + (z - az) * bz) / Math.max(1e-6, bx * bx + bz * bz))); if (Math.hypot(x - ax - bx * f, z - az - bz * f) < 5) return true; } return false; });
   /** does a wall look out on the open ground of one of them (a lake, a garden) within some twenty-five metres */
   const overlooks = (x, z, nx, nz) => plots.some(q => (q.ground || q.open) && x > q.box[0] - 27 && x < q.box[2] + 27 && z > q.box[1] - 27 && z < q.box[3] + 27 && [2, 6, 10, 15, 20, 26].some(d => inRing(q.ring, x + nx * d, z + nz * d)));
+  /** is a spot by a quarter's ground, in it or as good as: there one walks everywhere, and sees the houses from sides no street shows */
+  const shownRound = (x, z) => plots.some(q => q.open && x > q.box[0] - 45 && x < q.box[2] + 45 && z > q.box[1] - 45 && z < q.box[3] + 45);
   /** does a house lie in one of them: its middle and the points half way to its corners, two in five of them */
   const cleared = (x, z) => plots.some(q => q.open && x > q.box[0] && x < q.box[2] && z > q.box[1] && z < q.box[3] && inRing(q.ring, x, z));      // (a quarter's own: nothing of the city closes the way there)
   const taken = (cx, cz, X, Z, t, all = plots) => { if (!all.some(q => cx > q.box[0] - 40 && cx < q.box[2] + 40 && cz > q.box[1] - 40 && cz < q.box[3] + 40)) return false; let n = within(cx, cz, all) ? 1 : 0; for (let i = 0; i < X.length; i++) if (within((X[i] + t.i * TS + cx) / 2, (Z[i] + t.j * TS + cz) / 2, all)) n++; return n >= 0.4 * (X.length + 1); };
@@ -228,7 +230,7 @@ export function cityWork(earcut) {
       const f = F.find(q => Math.abs(q.x - t.i * TS - cx) < 0.6 && Math.abs(q.z - t.j * TS - cz) < 0.6), q = f && stateOf(f); if (!q) continue; by.set(k, q); if (q.n != null) { H[k] = tallOf(S.kinds[q.k ?? t.hk[k]] || S.kinds[0], q.n); moved.push(R[k].box); }
     }
     const near = b => moved.some(m => b[0] < m[2] + 12 && b[2] > m[0] - 12 && b[1] < m[3] + 12 && b[3] > m[1] - 12);      // (some way round: the map itself counts on neighbours here and there that it has not)
-    return { by, H, side(k, x, z) { if (!near(R[k].box)) return null; for (let q = 0; q < R.length; q++) if (q !== k && x > R[q].box[0] && x < R[q].box[2] && z > R[q].box[1] && z < R[q].box[3] && inRing(R[q].r, x, z)) return H[q]; return x > 0 && z > 0 && x < TS && z < TS ? 0 : null; } };      // (nothing there: down to the ground; over the square's edge: the map's word)
+    return { by, H, clear(k, x, z) { for (let q = 0; q < R.length; q++) if (q !== k && H[q] > 0 && x > R[q].box[0] && x < R[q].box[2] && z > R[q].box[1] && z < R[q].box[3] && inRing(R[q].r, x, z)) return false; return true; }, side(k, x, z) { if (!near(R[k].box)) return null; for (let q = 0; q < R.length; q++) if (q !== k && x > R[q].box[0] && x < R[q].box[2] && z > R[q].box[1] && z < R[q].box[3] && inRing(R[q].r, x, z)) return H[q]; return x > 0 && z > 0 && x < TS && z < TS ? 0 : null; } };      // (nothing there: down to the ground; over the square's edge: the map's word)
   }
 
   /* ── which part of the kit goes where ── */
@@ -250,7 +252,7 @@ export function cityWork(earcut) {
         const ux = ex / len, uz = ez / len, nx = -uz, nz = ux;                                     // (from its left end, corner j, to its right, corner i; outward)
         if (one_ && role < STREET) { const by = one_.side(k, X[j] + ex / 2 + nx * 0.4, Z[j] + ez / 2 + nz * 0.4); if (by != null) { y0 = by; role = SIDE; } }                     // (the house next to it is lower or higher than the map has it)
         if (role === HID || y0 >= H - 0.3) continue;
-        const parts = Math.max(1, Math.round(len / 13)), open = role === STREET || role === LANE || kind.around || (role === SIDE && y0 < 0.6 && len > 2.2 && plots.length > 0 && overlooks(X[j] + ex / 2 + t.i * TS, Z[j] + ez / 2 + t.j * TS, nx, nz));      // (the back of a house that looks out on a lake, a park or the railway has its windows and balconies there)
+        const parts = Math.max(1, Math.round(len / 13)), open = role === STREET || role === LANE || kind.around || (role === SIDE && y0 < 0.6 && len > 2.2 && plots.length > 0 && (overlooks(X[j] + ex / 2 + t.i * TS, Z[j] + ez / 2 + t.j * TS, nx, nz) || (len > 4 && one_ && shownRound(X[j] + ex / 2 + t.i * TS, Z[j] + ez / 2 + t.j * TS) && [2, 4.5, 7].every(d => [0.25, 0.75].every(f => one_.clear(k, X[j] + ex * f + nx * d, Z[j] + ez * f + nz * d))))));      // (the back of a house that looks out on a lake, a park or the railway has its windows and balconies there; round a quarter so has every side with nothing before it)
         for (let q = 0; q < parts; q++) {
           const p0 = q / parts, p1 = (q + 1) / parts, w = len / parts, x = X[j] + ex * p0, z = Z[j] + ez * p0, mx = x + ux * w / 2 + nx * 0.9, mz = z + uz * w / 2 + nz * 0.9, ya = Math.max(y0, 0) + 1.2, yb = Math.max(ya + 0.5, H - 0.5);
           L(mx, ya, mz, nx, nz, l0); L(mx, yb, mz, nx, nz, l1); const la = [...l0], lb = [...l1], o = { ux, uz, nx, nz, la, lb, ya, yb, c };

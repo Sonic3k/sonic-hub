@@ -25,6 +25,10 @@ export function house(p, ring, m) {
   if (m.hut) { const c = ring_.reduce((q, v) => [q[0] + v[0] / R.length, q[1] + v[1] / R.length], [0, 0]); const [a, b] = R; p.at(c[0], c[1], b[0] - a[0], b[1] - a[1]); p.wear(wn, wt).box(-m.hut[0] / 2, H, -m.hut[1] / 2, m.hut[0] / 2, H + m.hut[2], m.hut[1] / 2); p.wear('steel', '#8d979c'); for (const x of [-m.hut[0] * 0.8, m.hut[0] * 0.8]) p.turn(x, 0, [[0.6, H + 0.4], [0.6, H + 1.9], [0, H + 2.1]], 10); }
   return p;
 }
+/** a house as it goes up: floors of bare concrete, no walls yet */
+export const frame = (n, ground, floor) => ({ floors: n, ground, floor, wall: ['concrete', '#b0aba0'], base: ['concrete', '#a6a196'], win: ['plain', '#33363a'], step: 5.0, w: 0.84, h: floor - 0.7, sill: 0.1, deep: 0.6, glow: 0, roof: '#aaa69b' });
+/** sheets of tin on posts along a line [x, z, …], the posts on the side to the right of the way */
+export function hoard(p, line, tone, h = 2.4) { for (let i = 0; i + 3 < line.length; i += 2) { const dx = line[i] - line[i + 2], dz = line[i + 1] - line[i + 3], l = Math.hypot(dx, dz); if (l < 0.05) continue; p.at(line[i + 2], line[i + 3], dx, dz); p.wear('sheet', tone).box(0, 0.1, -0.03, l, h, 0.03, '').wear('steel', '#c9ccc9').box(0, h, -0.05, l, h + 0.1, 0.05, 'k'); for (let q = 0; q <= l; q += 3) p.box(q - 0.04, 0, -0.1, q + 0.04, h + 0.05, -0.02, 'k'); } return p; }
 export const highOf = m => (m.ground || 4) + (m.floor || 3.4) * (m.floors - 1);
 /** a part for every one of a list: D.nha has the outlines; what is told of each: manner, from, to, far */
 export const parts = list => list.map(([id, at, m, q = {}]) => ({ id: 'nha-' + id, at, far: q.far || Math.max(320, Math.min(1100, highOf(m) * 22)), from: q.from, to: q.to, make: o => { const p = o.S.pile(); house(p, o.D.nha[id], m); if (q.more) q.more(p, o.D.nha[id], m, o.when); return o.S.mesh(p, id); } }));

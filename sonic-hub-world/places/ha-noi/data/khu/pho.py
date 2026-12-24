@@ -42,11 +42,13 @@ T = {
  '19.4.11': [('', '2 #ece9e0 u_french g_gate t_ped -')], '19.4.17': [('', '0 #8a9a70 - g_gate t_tile -')], '19.4.18': [('', '2 #e3dfd2 u_alu g_shop t_rail shop')], '19.4.19': [('', '2 #b1aea6 u_bare g_sheet t_tin -')], '19.4.20': [('', '4 #cfd0cc u_inox/u_cage g_sheet t_rail -')],
  '19.4.21': [('', '3 #eeece4 u_arch/u_glass g_cafe t_balus cafe')], '19.4.76': [('', '4 #e2e0da u_glass/u_alu g_gate t_rail -')], '19.4.77': [('', '1 #cfc7b4 u_win g_shop t_tin shop'), (D, '2 #5a463a u_wood/u_glass g_cafe t_rail cafe')],                  # a café behind dark slats
  '19.4.142': [('', '3 #e0cf9f u_balus,u_french g_cafe t_balus cafe')], '19.4.138': [('', '0 #d8b76a - g_pho,g_gate t_tile pho')], '19.4.137': [('', '0 #d9bf85 - g_gate t_tile -')], '19.4.136': [('', '0 #d9bf85 - g_house t_tile -')], '19.4.135': [('', '0 #d9bf85 - g_gate t_tile -')],      # the yard of the tower
- '19.4.117': [('', '2 #d9d6cc u_win g_shop t_parapet shop')], '19.4.116': [('', '3 #c5cfa4 u_deco,u_iron g_glass,g_shop t_tin shop')], '19.4.115': [('', '2 #b9b2a4 u_bare g_roller t_parapet -')],
+ '19.4.122': [('', '3 #cfc0a0 u_balus/u_iron g_house t_balus -')], '19.4.121': [('', '2 #cfc7b4 u_cage g_house t_tin -'), ('2016', '4 #71777a u_blue g_roller2 t_parapet -')], '19.4.120': [('', '2 #d5cbb0 u_cage g_house t_tin -'), ('2016', '4 #e6e5e0 u_alu g_roller2 t_tin -')],      # (the corner where the old street ended)
+ '19.4.119': [('', '3 #8f8b80 u_cage/u_cage/u_balus g_house t_balus -')], '19.4.118': [('', '3 #a9a08c u_balus/u_cage g_house t_tin -')], '19.4.117': [('', '2 #dfe3e6 u_win/u_balus g_house t_rail -')], '19.4.116': [('', '3 #c5cfa4 u_deco,u_iron g_glass,g_shop t_tin shop')], '19.4.115': [('', '2 #b9b2a4 u_bare g_roller t_parapet -')],
  '19.5.0': [('', '3 #b4bcc2 u_alu g_shop t_tin shop')], '19.5.82': [('', '3 #b4bcc2 u_alu g_shop t_tin shop')], '19.5.81': [('', '3 #e7d3ab u_balus g_glass t_balus glass')], '19.5.80': [('', '3 #d9cfbd u_iron g_glass t_parapet glass')], '19.5.79': [('', '3 #c3c7c9 u_alu g_shop t_tin shop')],
  '19.5.78': [('', '6 #c9c8c0 u_inox g_glass t_tin glass')], '19.5.77': [('', '1 #c8c4a8 u_tin g_shop t_tin shop'), ('2016', '0 #b8a890 - g_sheet t_hip -')], '19.5.76': [('', '1 #c8c4a8 u_win g_roller t_tin work'), ('2016', '0 #b8a890 - g_sheet t_hip -')],
  '19.5.75': [('', '1 #cfc7b4 u_win g_shop t_tin shop'), ('2016', '0 #a89a86 - g_sheet t_parapet -')], '19.5.66': [('', '2 #b9a89c u_tin g_sheet t_tin -')], '19.5.65': [('', '3 #eef0ee u_alu g_house t_rail -')],
- '19.5.36': [('', '3 #c9c6c0 k_win k_door t_flat - 1 flats')], '19.5.63': [('', '2 #cfcecb u_win g_sheet t_tin -')], '19.5.62': [('', '2 #cfcecb u_win g_sheet t_tin -')], '19.5.61': [('', '2 #cfcecb u_win g_sheet t_tin -')], '19.5.60': [('', '2 #a9b09a u_cage g_sheet t_tin -')],
+ '19.5.36': [('', '0 #a9bdae - g_sheet t_hip - 5 shed'), ('2012-05', '3 #8f9a90 b_net b_foot b_top - 9 site'), ('2013-08', '3 #c9c6c0 k_win k_door t_flat - 1 flats')],      # (sheds under green tin, rubble in June 2012, a school by November 2013)
+ '19.5.63': [('', '2 #cfcecb u_win g_sheet t_tin -')], '19.5.62': [('', '2 #cfcecb u_win g_sheet t_tin -')], '19.5.61': [('', '2 #cfcecb u_win g_sheet t_tin -')], '19.5.60': [('', '2 #a9b09a u_cage g_sheet t_tin -')],
  '19.5.59': [('', '1 #d8cfae u_bare g_house t_parapet -')], '19.5.58': [('', '3 #b5aa96 u_cage2,u_cage g_house t_tin -')], '19.5.46': [('', '4 #d5c9a2 u_bare g_shop t_parapet -')], '19.5.57': [('', '4 #8fb3bb u_win g_house t_tin -')], '19.5.48': [('', '4 #a3a19b u_bare g_sheet t_parapet -')],
  '19.5.56': [('', '3 #d9d6cc u_win g_sheet t_tin -')], '19.5.55': [('', '2 #a5a39c u_bare g_sheet t_tin -')], '19.5.54': [('', '3 #c9bfae u_cage,u_balus g_sheet t_tin -')], '19.5.52': [('', '3 #e3dfd6 u_win g_house t_tin -')], '19.5.53': [('', '2 #c4a98f u_iron g_sheet t_tin -')], '19.5.89': [('', '4 #a3a5a6 u_bare g_sheet t_parapet -')],
  '19.5.90': [('', '2 #c4c2bc u_glass,u_alu,u_alu g_sheet t_parapet -')],
@@ -96,6 +98,13 @@ T = {
  '16.4.12': [('', '4 #9a5a50 u_board/u_cage g_shop t_tin ' + WOOD)], '16.4.13': [('', '3 #d9c89c u_cage/u_balus g_shop t_tin shop')], '16.4.17': [('', '2 #cfcac0,#c9c2b0,#b9b4aa,#d9d4c8,#c9c0b0,#a9a59c,#cfcac0 u_win,u_cage,u_balus,u_alu g_folding,g_roller,g_house,g_shop t_tin,t_tin,t_rail ' + WOOD + ' 0 old')],
  '16.4.18': [('', '1 #d9c08a u_win g_shop t_tin ' + WOOD)],
 }
+# below Phố Vân Hồ 3 there was no street before 2018 (thong_nhat.py: own_new): what looks on it now were the backs of houses at the edge of the park
+PARKED = {f'19.4.{n}' for n in range(115, 121)} | {f'19.5.{n}' for n in (0, 36, 45, 46, 48, *range(52, 64), 65, 66, 68, 73, *range(75, 83), 89, 90)} | {'20.5.60'}; STREET_2018 = '2018'
+def backed(i, s):
+    """a front as it was while only the park lay before it: a wall with a window or none where there is a door now"""
+    q = s.split(' ')
+    if q[3][:2] in ('b_', 'k_') or len(q) > 6: return s
+    q[3] = ['u_bare', 'u_win', 'u_cage', 'u_bare', 'u_shut'][hash_(i + 'b') % 5]; q[5] = '-'; return ' '.join(q)
 OLDER = dict(u_french='u_balus', u_glass='u_win', u_blue='u_win', u_alu='u_cage', u_iron='u_cage2', u_inox='u_cage', u_tile='u_bare', u_board='u_win', u_arch='u_arch', o_band='u_win', o_pier='u_win', b_frame='u_win'); WORN = ['#c8ba94', '#b9ad92', '#cbb074', '#a9b49c', '#b3a68c', '#c6b89c', '#bba380', '#c0b288', '#cfc7b4']
 def hash_(s):
     h = 5381
@@ -120,13 +129,14 @@ def main():
         if c is None: miss.append(i); continue
         o = older(i, L[0][1]) if L[0][0] == '' else None
         if o and (len(L) == 1 or o[0] < L[1][0]): L = [('', o[1]), (o[0], L[0][1])] + L[1:]
+        if i in PARKED: L = [(d, backed(i, s)) for d, s in L if d < STREET_2018] + [(STREET_2018, L[-1][1])]
         st = []
         for d, s in L: q = s.split(' '); st.append([d, '-' if q[0] == '-' else int(q[0])] + q[1:6] + ([int(q[6]), q[7]] if len(q) > 6 else []))
         rows.append([round(float(c[0]), 1), round(float(c[1]), 1), *st])
     head = '''/* The houses across the streets round Thống Nhất park, Thiền Quang lake and Hà Nội station, one by one: what a front was from which day on. Rows as in places/ha-noi/fronts.js (its head says how one reads).
 
    Made by data/khu/pho.py: there every house has its line. src: panoramas from the street, laid flat on each front, 9–10/2014, 1–2/2017, 10/2018, 6/2019. Before 2014 no picture at hand shows them house by house: lower, with other
-   shops, until some year from 2003 to 2008, thrown by dice: guessed. No name of a shop is kept. */
+   shops, until some year from 2003 to 2008, thrown by dice: guessed. Below Phố Vân Hồ 3 they turn from backs into fronts when the street came. No name of a shop is kept. */
 export const PHO = [
 '''
     open(os.path.join(HERE, '../../khu/pho.js'), 'w', encoding='utf-8').write(head + ''.join('  ' + json.dumps(r, separators=(', ', ': '), ensure_ascii=False).replace('"', "'") + ',\n' for r in rows) + '];\n'); print(len(rows), 'houses; not found:', miss)

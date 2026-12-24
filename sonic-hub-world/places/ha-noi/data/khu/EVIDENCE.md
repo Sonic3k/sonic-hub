@@ -6,7 +6,7 @@ Pictures were looked at and measured, never taken in: none of them is in this re
 |---|---|
 | OpenStreetMap, December 2026 (ODbL) | paths, lakes, islands, bridges, the little railway, all tracks and platforms, outlines of buildings, the tunnel's two roadways, the footbridge |
 | Pictures from the air: 30/3/2000, 5/11/2002, 24/5/2004, 13/10/2008, 22/6 and 5/12/2009, 9/2/2010, 19/6/2012, January and 3/11/2013, 24/9 and December 2014, April 2015, 2016, 28/7/2017 | what was there when; trees, paving, roofs on the platforms, how the forecourt was parked |
-| Street pictures of January, February, April and June 2017, October 2018, June 2019, some of 26/9/2014 | gates, fences, fronts, heights |
+| Street pictures of January, February, April and June 2017, October 2018, June 2019, some of September and October 2014 | gates, fences, heights; the houses across the streets, each front laid flat |
 | Photographs by others, 2005 to 2015 (Wikimedia Commons, Flickr), and his own of 2007 to 2014 | the fountain, the bridges, the little train, the station's front, halls, trains |
 | Web pages, December 2026 | the dates of the park's names, of the tunnel |
 
@@ -21,8 +21,27 @@ Pictures were looked at and measured, never taken in: none of them is in this re
 | winter 2009 to 2010 | Bảy Mẫu lake lies dry; its shore of rough stone becomes a broad pale walk | from the air (5/12/2009, 9/2/2010) |
 | 2010 to 2011 | winding walks of pale blocks, white benches, low lamps | from the air; his pictures of 2011 and 2012 |
 
-Trees: the crowns of June 2012, each where it stood; which kind stands where is thrown by the breadth of the crown. The same trees stand in every year. Guessed: the two small gates at Kim Liên and off Nguyễn Đình Chiểu, the machines
+Trees: the crowns of June 2012, each where it stood; which kind stands where is thrown by the breadth of the crown. The same trees stand in every year. Guessed: the small gates at Kim Liên and off Nguyễn Đình Chiểu, the machines
 of the rides, that all gates looked in 1998 as they did in 2017.
+
+## The streets round them
+
+**The houses across the streets** (`khu/pho.js`, made by `pho.py`, where every house has its line): 290 of them, in Nguyễn Du, Trần Bình Trọng, Quang Trung, Trần Nhân Tông, Nguyễn Đình Chiểu, Lê Duẩn on both sides, Trần Hưng Đạo and round the station. Floors, colours, windows, ground
+floors and trades are read off the street pictures of 2014 to 2019; what is another between two of them changes in the middle. What a front was before 2014 no picture at hand shows house by house: lower, with other shops, until some year from 2003 to 2008, thrown by dice. Their boards
+say what is sold there, never a shop's name. Where trees or a bus hid a front, the city's own dice have it.
+
+**Nguyễn Đình Chiểu below Phố Vân Hồ 3**
+
+| when | what | how sure |
+|---|---|---|
+| to the spring of 2017 | no street: it ended at Phố Vân Hồ 3 and the park came up to the backs of the houses | from the air, 2000 to 2016 |
+| 28/7/2017 | bare earth, the trees gone | from the air |
+| October 2018 | asphalt, pale walks with stone posts and chains, lamps with globes, young trees in their props, green tin before the houses that were cut, a new fence round the park | street pictures |
+
+Guessed: that the works began in May 2017 and the street opened with 2018; their hoarding; the wall toward the houses; the small gate at the street's old end (a paved way began there in the grass, and today's map has a way in).
+
+**The television tower** (`khu/thong-nhat/phia-dong.js`): its shape and its height (some 160 m) measured on street pictures all round and on a photograph of it over the lake from the winter of 2005 to 2006; not there on 30/3/2000, its legs up on 5/11/2002, whole that winter. That it was whole from the middle of 2003 is a
+guess, and so is how many bars its lattice has. **The glass office** at the northern end: an empty lot in October 2008, a frame in June 2009, up in February 2010, finished by June 2012. **The polytechnic's railing** in Đại Cồ Việt: street pictures of 2017 to 2019, the same in every year (guessed).
 
 ## Thiền Quang
 

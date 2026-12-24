@@ -1,15 +1,12 @@
 /* What faces the station across Lê Duẩn, to either side of Trần Hưng Đạo. Outlines: the map. Manners and heights: the street pictures of September 2014, January 2017 and October 2018. When each came and went: the aerial pictures
    of March 2000, 2002, 2004, October 2008, June and December 2009, February 2010 and June 2012. Guessed: the walls of the old house on the southern corner (only its roof was ever seen), and every side away from the street. */
-import { around, house, highOf } from '../nha.js';
+import { around, house, highOf, frame, hoard } from '../nha.js';
 import { O, P } from './nen.js';
 
-const pairs = r => { const R = []; for (let i = 0; i < r.length; i += 2) R.push([r[i], r[i + 1]]); return R; };
 /** the side of an outline that lies nearest to a point, as house() counts them */
 const side = (ring, x, z) => { const R = around(ring); let k = 0, b = 1e9; R.forEach((a, i) => { const e = R[(i + 1) % R.length], d = Math.hypot((a[0] + e[0]) / 2 - x, (a[1] + e[1]) / 2 - z); if (d < b) { b = d; k = i; } }); return k; };
 /** stands a pile before a side of an outline: a runs along it from its left end; → how long it is */
 const before = (p, ring, k) => { const R = around(ring), a = R[k], b = R[(k + 1) % R.length]; p.at(a[0], a[1], b[0] - a[0], b[1] - a[1]); return Math.hypot(b[0] - a[0], b[1] - a[1]); };
-/** a house as it goes up: floors of bare concrete, no walls yet */
-const frame = (n, ground, floor) => ({ floors: n, ground, floor, wall: ['concrete', '#b0aba0'], base: ['concrete', '#a6a196'], win: ['plain', '#33363a'], step: 5.0, w: 0.84, h: floor - 0.7, sill: 0.1, deep: 0.6, glow: 0, roof: '#aaa69b' });
 
 /* the corner to the south: an old house in two wings under tiles till 2007; a hoarding; the tower of 2011: glass, its western end round, a slab of ten more floors on it */
 const OLD = { floors: 2, ground: 4.3, floor: 3.9, wall: ['plaster', '#e2ca90'], base: ['aged', '#dcc89a'], win: ['louvre', '#6f8778'], step: 3.3, w: 0.4, h: 2.2, sill: 0.7, band: '#e9dcb8', roof: 'clay' };
@@ -63,7 +60,7 @@ const LIST = [
 const HIGH = { tnr: 58, capital: 85, vietin: 53 }, on = when => LIST.filter(l => when >= l[4] && when < l[5]);
 /** the hoarding of 2007 to 2011 round the two lots */
 const FENCE = when => (when < 2007.6 || when >= 2011.6 ? null : when < 2009.9 ? [2803.4, -99.4, 2790.4, -125.6, 2791.6, -129.9, 2852.4, -139.9] : [2803.4, -99.4, 2790.4, -125.6, 2791.6, -129.9, 2826.4, -135.7, 2829.6, -128]);
-function hoarding(S, when) { const p = S.pile(), F = pairs(FENCE(when)); for (let i = 0; i + 1 < F.length; i++) { const a = F[i], b = F[i + 1], l = Math.hypot(b[0] - a[0], b[1] - a[1]); p.at(b[0], b[1], a[0] - b[0], a[1] - b[1]); p.wear('sheet', '#4c7ea6').box(0, 0.1, -0.03, l, 2.4, 0.03, '').wear('steel', '#c9ccc9').box(0, 2.4, -0.05, l, 2.5, 0.05, 'k'); for (let q = 0; q <= l; q += 3) p.box(q - 0.04, 0, -0.1, q + 0.04, 2.45, -0.02, 'k'); } return S.mesh(p, 'hoarding'); }
+function hoarding(S, when) { return S.mesh(hoard(S.pile(), FENCE(when), '#4c7ea6'), 'hoarding'); }
 /** the bank's yard toward Trần Hưng Đạo; the walks before both corners, where the map's lots have a wall and small houses */
 const YARDS = [[2803.6, -173.5, 2805.6, -160.6, 2831.2, -166.2, 2828.6, -176], [2777, -127, 2775.7, -136.6, 2851.7, -147.2, 2853.4, -137], [2774.6, -158.8, 2777.4, -150.2, 2807, -157.4, 2804.4, -163.4]];
 /** what the city leaves free for them, the lots in between included */

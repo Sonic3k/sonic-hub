@@ -225,7 +225,7 @@ export async function makeCity({ base, rules, resolve, hours, reach = 620, nearR
         shut    [ring] where none of the city's may go: a street not yet laid
         street  a ring whose roadway and walks are his as well: nothing stands or is painted there that the city would put (street.js)
         few     how much of the city's traffic there was on that street (1: all of it)
-        ways    (w, T) → the way as it was measured, [kind, half its width, name, points in the square's metres], or null: as the map has it
+        ways    (w, T) → the way as it was measured, [kind, half its width, name, points in the square's metres], or null: as the map has it, or false: there was none
         bikes   [[x, z, the way it looks (radians from +x to +z), a throw of the dice]] motorbikes that stand there
         people  who stands there, rows as `invite` takes them: they come and go with the stage
       or a quarter (quarter.js), a ground of several rings with all that lies and grows on it:
@@ -245,7 +245,8 @@ export async function makeCity({ base, rules, resolve, hours, reach = 620, nearR
   const hosts = new Map(), here = (T, k) => [...hosts.values()].flatMap(h => h[k].get(key(T.i, T.j)) || []), company = T => here(T, 'by'), strolls = T => here(T, 'ways');
   /** which motorbikes (and cars) of all of them stand in a square: rows of four, [x, z, the way it looks, a throw of the dice; 2 and more: on the bare ground, 4 and more: a car] */
   const standing = T => { const o = []; for (const g of given.values()) for (const [x, z, a, r] of g.bikes || []) if (Math.floor(x / TS) === T.i && Math.floor(z / TS) === T.j) o.push(x - T.i * TS, z - T.j * TS, a, r); for (const [x, z, a, car] of here(T, 'stand')) o.push(x - T.i * TS, z - T.j * TS, a, (car ? 4 : 2) + Math.abs(Math.sin(x * 12.9898 + z * 78.233) * 43758.5453) % 1 * 0.999); return o; };
-  function mended(ways, T) { for (const g of given.values()) if (g.ways) ways = ways.map(w => g.ways(w, T) || w); return ways; }
+  /** (a way that was not there keeps its place in the list, for street.bin counts them: without a name, and barred, bit 8) */
+  function mended(ways, T) { for (const g of given.values()) if (g.ways) ways = ways.map(w => { const q = g.ways(w, T); return q === false ? [w[0] | 8, w[1], '', w[3]] : q || w; }); return ways; }
   /** the trees a building of its own has on its ground, drawn as the city's own are (things.js: trees): rows of eight as `items.trees` has them, but in the region's metres — a file of them; or [[x, z, kind, height, a throw
       of the dice], …], whose light is asked for here (plot: what `give` was told of the ground they stand on). null: they go. Of several asked for one after the other the last stays */
   const planted = new Map(), planting = new Map();

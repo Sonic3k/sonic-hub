@@ -959,17 +959,20 @@ A building may also be **a whole ground that he walks into without a door**, mad
 
 ### A quarter of its own
 
-A park, a square, a station with its yard: where the ground itself is to be made, and is to be seen as it was in other years, the city gives a whole piece of itself away. Two stand so far: Thống Nhất park with Thiền Quang lake, Kim Liên and the railway
-along Lê Duẩn, and Hà Nội station, both from 1998 to 2018 (`places/ha-noi/khu/`; how their ground is made: `places/ha-noi/data/khu/README.md`; what they rest on: `EVIDENCE.md` there).
+A park, a square, a station with its yard: where the ground itself is to be made, and is to be seen as it was in other years, the city gives a whole piece of itself away. Two stand so far: Thống Nhất park with Thiền Quang lake, Kim Liên, the railway
+along Lê Duẩn and what stands east of the park, and Hà Nội station, both from 1998 to 2018 (`places/ha-noi/khu/`; how their ground is made: `places/ha-noi/data/khu/README.md`; what they rest on: `EVIDENCE.md` there).
 
-1. **The quarter** is an object (its fields: the head of `engine/city/quarter.js`) in `places/ha-noi/khu/<id>/index.js`, listed in `places/ha-noi/khu/index.js`. `file` is its ground, square by square, each state with the years it held; the Worker lays it in the city's own squares, so that it has the city's light, shade, trees and walkers. `lay(D, when)` adds what only code knows: where nobody walks, lamps, what stands in the light's way, the plots the city clears.
-2. **What stands on it** is `parts`, each with where it is, from how far it is wanted and the years it stood (`from`, `to`: decimal years, 2009.46 is the middle of June). A part comes when he is near, goes when he is far or when the year is another. They are built with `stuff.js`: `S.pile()` (walls with openings, roofs, pipes, turned posts, boards with words) and `S.strew()` for what stands in many places.
+1. **The quarter** is an object (its fields: the head of `engine/city/quarter.js`) in `places/ha-noi/khu/<id>/index.js`, listed in `places/ha-noi/khu/index.js`. `file` is its ground, square by square, each state with the years it held; the Worker lays it in the city's own squares, so that it has the city's light, shade, trees and walkers. `lay(D, when)` adds what only code knows: where nobody walks, lamps, what stands in the light's way, the plots the city clears, and `noWay`: a ring where the map has a street that was not there yet (nobody drives there, it has no name).
+2. **What stands on it** is `parts`, each with where it is, from how far it is wanted and the years it stood (`from`, `to`: decimal years, 2009.46 is the middle of June). A part comes when he is near, goes when he is far or when the year is another. They are built with `stuff.js`: `S.pile()` (walls with openings, roofs, pipes, turned posts, boards with words) and `S.strew()` for what stands in many places. `khu/nha.js` has whole houses: `house()` by a row of measures, `frame()` for one going up, `hoard()` for the sheets round a site.
+   **The houses across the street** stay the city's: `khu/pho.js` says house by house what its front was from which day on, in the words of `fronts.js`; a back that looks out on a quarter has its windows (`work.js: overlooks`).
 3. **Where he may stand**: `walk.floor(x, z, y)` over halls, platforms, bridges and stairs; `walk.shut` says where he is stopped although it lies in the quarter. Without a floor of its own the ground is the city's.
 4. **The years** are the atlas's `stages`, each with the day one is taken to (`at`).
 
 While a quarter is near, the city round it is of that year too (`C.year`): houses not yet built up to their height, towers that have not come (`work.js: aged`, the same rule in `belt.js`). Nobody measured those; it is how the city grew, not which house did. Who drives by follows the date everywhere (`traffic.js`: `YEARS`).
 
 The railway runs through both quarters: one train on one track (`khu/tau.js: LINE`), its timetable kept with the city, each quarter drawing what of it is on its own stretch; the gates at the crossings shut before it and the traffic waits (`C.bars`).
+
+`places/ha-noi/checks-khu.mjs` holds it to that: a state for every year, no gap in the atlas, the walk through gate and hall, what was not there yet, what a frame costs.
 
 ## anza-20606: what it rests on
 

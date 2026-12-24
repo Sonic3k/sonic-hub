@@ -6,7 +6,7 @@
      id, name, at     its name, where it is
      reach            from how far off (metres, from its nearest ring) it is fetched
      file             its ground under world/<region>/ (data/khu/*.py): { rings, squares: { i_j: [[from, to, pieces], …] }, trees: rows of 7 }
-     lay(D, when)     → what more the ground is told: { lamps: [x, y, z, strength], net, masses, plots: outlines of buildings whose place the city clears } (work.js: ground)
+     lay(D, when)     → what more the ground is told: { lamps: [x, y, z, strength], net, masses, plots: outlines of buildings whose place the city clears } (work.js: ground); noWay: a ring where the map has a street and there was none yet (nobody drives there, it has no name)
      parts            what stands on it: [{ id, at: [x, z], far, from, to, make(o) → an object or a promise of one, tick(dt, clock, cam, object, o), setHour(id, object) }];
                       from, to: the years it stood, as numbers (2009.46: the middle of June); o: { THREE, C, D, S (stuff.js), when }
      under            { thing: [wide, long, how dark] }: the shade that lies under what D.rows has standing (street.js draws it), and D.folk, D.walks: who sits and stands there, along what lines one strolls
@@ -18,6 +18,14 @@ import * as THREE from 'three';
 
 export const yearly = s => { const [y, m, d] = String(s).split('-').map(Number); return y + ((m || 7) - 1) / 12 + ((d || 15) - 1) / 372; };
 const unstep = r => { const o = new Array(r.length); let x = 0, z = 0; for (let i = 0; i < r.length; i += 2) { o[i] = x += r[i]; o[i + 1] = z += r[i + 1]; } return o; };
+
+/** a way of a square ([kind, half its width, name, points]) without what of it lies in a ring: its first piece outside, or false: nothing is left */
+const holds = (r, x, z) => { let c = false; for (let i = 0, n = r.length >> 1, j = n - 1; i < n; j = i++) if ((r[2 * i + 1] > z) !== (r[2 * j + 1] > z) && x < r[2 * i] + (z - r[2 * i + 1]) / (r[2 * j + 1] - r[2 * i + 1]) * (r[2 * j] - r[2 * i])) c = !c; return c; };
+function shorn([kind, wide, name, p], T, ring) {
+  const ox = T.i * 200, oz = T.j * 200, S = []; for (let i = 0; i + 3 < p.length; i += 2) { const dx = p[i + 2] - p[i], dz = p[i + 3] - p[i + 1], n = Math.max(1, Math.ceil(Math.hypot(dx, dz) / 2)); for (let k = 0; k < n; k++) S.push([p[i] + dx * k / n, p[i + 1] + dz * k / n, k === 0]); } S.push([p[p.length - 2], p[p.length - 1], true]);
+  const out = S.map(([x, z]) => !holds(ring, x + ox, z + oz)); if (out.every(Boolean)) return null; const a = out.indexOf(true); if (a < 0) return false; let b = a; while (b + 1 < S.length && out[b + 1]) b++; if (b - a < 2) return false;
+  const q = []; for (let i = a; i <= b; i++) if (i === a || i === b || S[i][2]) q.push(S[i][0], S[i][1]); return [kind, wide, name, q];
+}
 
 export function asQuarter(Q, city, base) {
   return {
@@ -31,9 +39,9 @@ export function asQuarter(Q, city, base) {
       function ground() {
         const squares = {}; let sign = ''; for (const [k, runs] of Object.entries(D.squares)) { const i = Math.max(0, runs.findIndex(r => when >= r[0] && when < r[1])); squares[k] = runs[i][2]; sign += i + ','; }
         const more = Q.lay ? Q.lay(D, when, C) : {}, trees = []; for (let i = 0; i < D.trees.length; i += 7) if (when >= D.trees[i + 5] && when < D.trees[i + 6]) trees.push(...D.trees.slice(i, i + 5));
-        const there = (l, a) => (l || []).filter(r => when >= r[a] && when < r[a + 1]).length; return { sign: [sign + trees.length, more.sign || '', there(D.rows, 7), there(D.folk, 6), there(D.stalls, 5), when < 2013.3 ? Math.floor(when) : 0].join('|'), own: { rings: D.rings, plots: more.plots || [], squares, trees, lamps: more.lamps || [], net: more.net || [], masses: more.masses || [], age: { year: when < 2013.3 ? when : 0 } } };
+        const there = (l, a) => (l || []).filter(r => when >= r[a] && when < r[a + 1]).length; return { sign: [sign + trees.length, more.sign || '', there(D.rows, 7), there(D.folk, 6), there(D.stalls, 5), when < 2013.3 ? Math.floor(when) : 0].join('|'), noWay: more.noWay || null, own: { rings: D.rings, plots: more.plots || [], squares, trees, lamps: more.lamps || [], net: more.net || [], masses: more.masses || [], age: { year: when < 2013.3 ? when : 0 } } };
       }
-      async function lay() { const g = ground(); if (g.sign === laid) return; laid = g.sign; folk(); turning++; let once = false; const done = () => { if (!once) { once = true; turning--; } }; await C.give(Q.id, D.rings[0], { quarter: g.own, round: done }).finally(done); }
+      async function lay() { const g = ground(); if (g.sign === laid) return; laid = g.sign; folk(); turning++; let once = false; const done = () => { if (!once) { once = true; turning--; } }; await C.give(Q.id, D.rings[0], { quarter: g.own, round: done, ...(g.noWay ? { ways: (w, T) => shorn(w, T, g.noWay) } : null) }).finally(done); }
       /** who and what the streets' own hand (street.js) puts on this ground, square by square */
       function folk() {
         const by = new Map(), into = (x, z, v, m = by) => { const k = Math.floor(x / 200) + '_' + Math.floor(z / 200); let l = m.get(k); if (!l) m.set(k, l = []); l.push(v); }, ways = new Map(), stand = new Map(); for (const r of D.rows || []) { const s = Q.under && Q.under[r[0]]; if (s && when >= r[7] && when < r[8]) into(r[1], r[3], ['shade', r[1], r[3], r[4], r[2], { w: s[0], l: s[1], k: s[2] }]); }

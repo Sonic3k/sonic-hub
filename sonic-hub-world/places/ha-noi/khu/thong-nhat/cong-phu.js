@@ -1,6 +1,6 @@
 /* The park's other gates. Street pictures of January, February and June 2017: Lê Duẩn, before the island, two tall pairs of posts under a comb of beams, low wings to both sides, fan palms before it; Đại Cồ Việt, the same family,
    weathered white, the park's name on a board hanging between; the little one at 297 Lê Duẩn, two pillars and a flat roof over the guard. Their places: turned out of the street pictures and laid on the park's edge.
-   What is guessed: the two little ones at the corner of Kim Liên and in the lane off Nguyễn Đình Chiểu, and that all of them looked the same from 1998 (his own picture of 2007 shows the island's, yellower). */
+   What is guessed: the two little ones at the corner of Kim Liên and in the lane off Nguyễn Đình Chiểu (a third, at that street's old end: pho-moi.js), and that all of them looked the same from 1998 (his own picture of 2007 shows the island's, yellower). */
 export const ISLAND = [3440.2, 1142.9], DCV = [3976.2, 1217.8], G297 = [3312, 900.8], KIMLIEN = [3594, 1423.5], CHIEU = [3738.5, 463.1];
 const FACE = { island: [-0.902, 0.431], dcv: [0.611, 0.791], g297: [-0.888, 0.459], kl: [-0.343, 0.939], chieu: [1, 0.02] };
 const WHERE = [['island', ISLAND, [[-2.65, 0], [2.65, 0], [-7.2, 0], [7.4, 0]], 0.75], ['dcv', DCV, [[-3.15, 0], [3.15, 0], [-7.1, 0], [7.1, 0]], 0.7], ['g297', G297, [[-3.6, 0], [3.6, 0], [-2.1, -1.4], [2.1, -1.4]], 0.4], ['kl', KIMLIEN, [[-2.4, 0], [2.4, 0]], 0.4], ['chieu', CHIEU, [[-1.9, 0], [1.9, 0]], 0.4]];
