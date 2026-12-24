@@ -160,7 +160,7 @@ def through():
 NHA = {'tnr': 863234972, 'capital': 456868081, 'vietin': 456868078, 'goc': 1526325696, 'ld141': 710207966}
 def across():
     r = lambda g: [round(float(v), 2) for c in np.array(g.exterior.coords)[:-1] for v in c]; o = {k: poly(i).simplify(.25) for k, i in NHA.items()}
-    o['cu1'] = ring(2779.5, -127.5, 2848, -137.2, 2849.4, -127.3, 2780.9, -117.6); o['cu2'] = ring(2781.7, -123, 2788.9, -126.6, 2798.3, -107.8, 2791.1, -104.2)
+    o['cu1'] = ring(2789.6, -128.6, 2851, -138.6, 2852.6, -128.7, 2791.2, -118.7); o['cu2'] = ring(2791.6, -123.5, 2798.8, -127.1, 2808.2, -108.3, 2801, -104.7)
     return {k: r(g) for k, g in o.items()}, {k: [round(v, 1) for v in r(g.buffer(1.2, join_style=2))] for k, g in o.items()}
 if __name__ == '__main__':
     import time; t0 = time.time(); T = [m for _, m in MOMENTS]; SQS = squares(own, G, T, stone); TR = trees(); THRU, HEAD = through(); RW = rows(); CR = crowd(); RW += CR[0]; C, V = coaches()

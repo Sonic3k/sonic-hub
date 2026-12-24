@@ -55,15 +55,15 @@ const FLATS = { floors: 12, ground: 4.6, floor: 3.35, wall: ['plaster', '#ead9b6
 
 /** id, outline, where, manner, from, to, more */
 const LIST = [
-  ['cu1', 'cu1', [2814, -127], OLD, 0, 2007.6], ['cu2', 'cu2', [2790, -115], OLD, 0, 2007.6],
+  ['cu1', 'cu1', [2820, -128], OLD, 0, 2007.6], ['cu2', 'cu2', [2800, -115], OLD, 0, 2007.6],
   ['capital-1', 'capital', [2852, -108], frame(7, 5.6, 3.8), 2008.1, 2008.7], ['capital-2', 'capital', [2852, -108], frame(16, 5.6, 3.6), 2008.7, 2009.3], ['capital-3', 'capital', [2852, -108], frame(23, 5.6, 3.6), 2009.3, 2009.9], ['capital', 'capital', [2852, -108], CAP, 2009.9, 9999, () => capital],
   ['tnr-1', 'tnr', [2809, -124], frame(6, 5.4, 3.55), 2010.5, 2011.6], ['tnr', 'tnr', [2809, -124], TNR, 2011.6, 2016, tnr], ['tnr-4', 'tnr', [2809, -124], TNR, 2016, 9999, tnr],
   ['vietin', 'vietin', [2813, -181], BANK, 1998.9, 2008.3, bank], ['vietin-2', 'vietin', [2813, -181], BANK, 2008.3, 9999, bank], ['goc', 'goc', [2784, -168], CORNER, 0, 2001, corner], ['goc-2', 'goc', [2784, -168], CORNER, 2001, 9999, corner], ['ld141', 'ld141', [2852, -60], FLATS, 2001.6, 9999],
 ];
 const HIGH = { tnr: 58, capital: 85, vietin: 53 }, on = when => LIST.filter(l => when >= l[4] && when < l[5]);
 /** the hoarding of 2007 to 2011 round the two lots */
-const FENCE = when => (when < 2007.6 || when >= 2011.6 ? null : when < 2009.9 ? [2795.6, -100.5, 2780.2, -127.4, 2782, -129.6, 2849.6, -139.2] : [2795.6, -100.5, 2780.2, -127.4, 2782, -129.6, 2826.4, -135.9, 2829.6, -128]);
-function hoarding(S, when) { const p = S.pile(), F = pairs(FENCE(when)); for (let i = 0; i + 1 < F.length; i++) { const a = F[i], b = F[i + 1], l = Math.hypot(b[0] - a[0], b[1] - a[1]); p.at(b[0], b[1], a[0] - b[0], a[1] - b[1]); p.wear('sheet', '#4c7ea6').box(0, 0.1, -0.03, l, 2.4, 0.03, 'k').wear('steel', '#c9ccc9').box(0, 2.4, -0.05, l, 2.5, 0.05, 'k'); for (let q = 0; q <= l; q += 3) p.box(q - 0.04, 0, -0.1, q + 0.04, 2.45, -0.02, 'k'); } return S.mesh(p, 'hoarding'); }
+const FENCE = when => (when < 2007.6 || when >= 2011.6 ? null : when < 2009.9 ? [2803.4, -99.4, 2790.4, -125.6, 2791.6, -129.9, 2852.4, -139.9] : [2803.4, -99.4, 2790.4, -125.6, 2791.6, -129.9, 2826.4, -135.7, 2829.6, -128]);
+function hoarding(S, when) { const p = S.pile(), F = pairs(FENCE(when)); for (let i = 0; i + 1 < F.length; i++) { const a = F[i], b = F[i + 1], l = Math.hypot(b[0] - a[0], b[1] - a[1]); p.at(b[0], b[1], a[0] - b[0], a[1] - b[1]); p.wear('sheet', '#4c7ea6').box(0, 0.1, -0.03, l, 2.4, 0.03, '').wear('steel', '#c9ccc9').box(0, 2.4, -0.05, l, 2.5, 0.05, 'k'); for (let q = 0; q <= l; q += 3) p.box(q - 0.04, 0, -0.1, q + 0.04, 2.45, -0.02, 'k'); } return S.mesh(p, 'hoarding'); }
 /** the bank's yard toward Trần Hưng Đạo; the walks before both corners, where the map's lots have a wall and small houses */
 const YARDS = [[2803.6, -173.5, 2805.6, -160.6, 2831.2, -166.2, 2828.6, -176], [2777, -127, 2775.7, -136.6, 2851.7, -147.2, 2853.4, -137], [2774.6, -158.8, 2777.4, -150.2, 2807, -157.4, 2804.4, -163.4]];
 /** what the city leaves free for them, the lots in between included */
