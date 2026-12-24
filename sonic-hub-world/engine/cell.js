@@ -14,7 +14,14 @@
 //  · the lamps' shadows have the soft edge of a bulb in its glass: `shadow.radius` of a point light is here the half width of that glass seen from a metre away.
 // No light more and no picture more: a few sums in the program of every lit material of the scene.
 import * as THREE from 'three';
+import { commons } from './tex.js';
 
+/* A place may be built again in the same page, and the materials of engine/tex.js serve every place of it: a cell of the same measures is one and the same (its numbers too), a material is changed once,
+   and a common one is never changed: this cell's scene gets a copy of its own. */
+const MADE = new Map(), CHANGED = new WeakSet();
+
+/** a telephone: its points are fine, so fewer looks at a shadow's edge do */
+const coarse = () => typeof matchMedia !== 'undefined' && matchMedia('(pointer: coarse)').matches;
 const v3 = a => `vec3( ${a.map(n => n.toFixed(4)).join(', ')} )`, n4 = n => n.toFixed(4), num = c => new THREE.Color(c), FAR = [0, -99, 0];
 
 /** lo, hi: the room's inner corners (metres of the scene) · wall: how thick its walls and floors are (the light is stopped in their middle) · back: metres the box goes on behind z0 (a closet)
@@ -23,7 +30,8 @@ const v3 = a => `vec3( ${a.map(n => n.toFixed(4)).join(', ')} )`, n4 = n => n.to
  * (the wall of the window counts as the room's to its outer face: the frame and the sill stand in the room's light)
  * hands back: close(scene), once everything of the scene is there · open(k): how far the door stands open to light · set(state): see there */
 export function roomCell({ lo, hi, wall = 0.1, back = 0, closet = [0.2, 0.75], niche = null, door = null, window: win = null, r = 0.12, faces = ['#e8e4da', '#dcd8cf', '#4a4038'] }) {
-  const m = wall / 2, L = [lo[0] - m, lo[1] - m, lo[2] - m - back], H = [hi[0] + m, hi[1] + m, hi[2] + (win ? wall + 0.12 : m)], vec = () => ({ value: new THREE.Vector3(...FAR) }), U = {
+  const made = JSON.stringify([lo, hi, wall, back, closet, niche, door, win, r, faces]); if (MADE.has(made)) return MADE.get(made);
+  const m = wall / 2, copies = new WeakMap(), L = [lo[0] - m, lo[1] - m, lo[2] - m - back], H = [hi[0] + m, hi[1] + m, hi[2] + (win ? wall + 0.12 : m)], vec = () => ({ value: new THREE.Vector3(...FAR) }), U = {
     uCellOpen: { value: 1 }, uCellSky: { value: new THREE.Color(1, 1, 1) }, uCellEnv: { value: 1 }, uCellTint: { value: new THREE.Color(1, 1, 1) }, uCellAir: { value: new THREE.Vector2(0, 0) },
     uCellA: { value: new THREE.Vector4(...FAR, 0) }, uCellB: { value: new THREE.Vector4(...FAR, 0) }, uCellWall: { value: -1 }, uCellPane: { value: new THREE.Color(0, 0, 0) }, uCellMain: vec(), uCellBack: vec(), uCellCup: { value: [0, 1].map(() => new THREE.Vector3(...FAR)) }, uCellLook: { value: [0, 1].map(() => new THREE.Vector4(0, 1, 0, 1)) },
   }, [cc, cw, cf] = faces.map(num);
@@ -56,6 +64,8 @@ vec3 cellSeen( const in vec3 p, const in vec3 way, const in float rough ) {
 	return c;
 }
 `, shade = `#include <shadowmap_pars_fragment>
+#define CELL_WIDE ${coarse() ? 15 : 26}
+#define CELL_THIN ${coarse() ? 9 : 14}
 #if defined( USE_SHADOWMAP ) && NUM_POINT_LIGHT_SHADOWS > 0
 float cellShade( sampler2D map, const in vec2 size, const in float bias, const in float wide, const in vec3 v, const in float near, const in float far, const in vec3 face, const in vec3 lamp ) {
 	float len = length( v ); if ( len > far || len < near ) return 1.0;
@@ -65,20 +75,23 @@ float cellShade( sampler2D map, const in vec2 size, const in float bias, const i
 	#else
 	float turn = 6.2832 * fract( 52.9829189 * fract( dot( gl_FragCoord.xy, vec2( 0.06711056, 0.00583715 ) ) ) ), w = wide;
 	#endif
-	float n = wide > 0.2 ? 26.0 : 14.0; bool home = cellIn( lamp ); vec3 low = ${v3(lo)}, high = ${v3(hi)}; if ( lamp.z + v.z < low.z - 0.03 ) low.z -= ${n4(back)}; low -= lamp; high -= lamp;
-	for ( int i = 0; i < 26; i ++ ) {
-		if ( float( i ) >= n ) break;
-		float r = sqrt( ( float( i ) + 0.5 ) / n ) * w, t = float( i ) * 2.39996 + turn; vec3 q = normalize( d + ( a * cos( t ) + b * sin( t ) ) * r );
+	int n = wide > 0.2 ? CELL_WIDE : CELL_THIN; bool home = cellIn( lamp ); vec3 low = ${v3(lo)}, high = ${v3(hi)}; if ( lamp.z + v.z < low.z - 0.03 ) low.z -= ${n4(back)}; low -= lamp; high -= lamp;
+	for ( int i = 0; i < CELL_WIDE; i ++ ) {
+		if ( i >= n ) break;
+		if ( i == 8 && ( sum < 0.01 || sum > 7.99 ) ) return sum / 8.0;                 // the first eight lie all over the glass: a point that sees all of it, or none, is done
+		float k = float( ( i * 11 ) % n ), r = sqrt( ( k + 0.5 ) / float( n ) ) * w, t = k * 2.39996 + turn; vec3 q = normalize( d + ( a * cos( t ) + b * sin( t ) ) * r );
 		float s = abs( flat_ ) > 0.02 ? clamp( len * flat_ / dot( face, q ), len * 0.8, len * 1.25 ) : len;   // how far the face's own plane lies that way: a wall never shades itself
 		if ( home ) { vec3 c = mix( low, high, step( 0.0, q ) ) / ( q + vec3( 1e-6 ) ); s = min( s, min( c.x, min( c.y, c.z ) ) - 0.012 ); }   // … and no further than the room goes: nor does the floor it stands on
 		sum += texture2DCompare( map, cubeToUV( q, texel ), ( s - near ) / ( far - near ) + bias );
 	}
-	return sum / n;
+	return sum / float( n );
 }
 #endif`, lamps = THREE.ShaderChunk.lights_fragment_begin
     .replace('IncidentLight directLight;', '$&\nvec3 cellF = cellAt( geometryPosition ), cellL; bool cellB = cellIn( cellF ); float cellS, cellSoft = 1.0;\n#ifdef FLAT_SHADED\nvec3 cellN = inverseTransformDirection( normal, viewMatrix );\n#else\nvec3 cellN = inverseTransformDirection( normalize( vNormal ), viewMatrix );\n#endif')
-    .replace('getPointLightInfo( pointLight, geometryPosition, directLight );', '$&\n\t\tcellL = cellAt( pointLight.position ); directLight.color *= cellPass( cellL, cellF, cellB, cellSoft );')
-    .replace(/directLight\.color \*= \( directLight\.visible && receiveShadow \) \? getPointShadow\([^;]*\) : 1\.0;/, 'cellS = ( directLight.visible && receiveShadow ) ? cellShade( pointShadowMap[ i ], pointLightShadow.shadowMapSize, pointLightShadow.shadowBias, pointLightShadow.shadowRadius, vPointShadowCoord[ i ].xyz, pointLightShadow.shadowCameraNear, pointLightShadow.shadowCameraFar, cellN, cellL ) : 1.0; directLight.color *= cellS; if ( cellB && cellIs( cellL, uCellMain ) ) cellSoft = cellS;')
+    // a lamp that is out, or that this point does not see, costs nothing: no shadow is looked up for it and no sum of light done
+    .replace('getPointLightInfo( pointLight, geometryPosition, directLight );', 'directLight.visible = false; directLight.color = vec3( 0.0 ); directLight.direction = vec3( 0.0, 1.0, 0.0 ); cellL = vec3( 1e5 ); cellS = 1.0;\n\t\tif ( pointLight.color != vec3( 0.0 ) ) { $& cellL = cellAt( pointLight.position ); directLight.color *= cellPass( cellL, cellF, cellB, cellSoft ); }')
+    .replace(/directLight\.color \*= \( directLight\.visible && receiveShadow \) \? getPointShadow\([^;]*\) : 1\.0;/, 'if ( receiveShadow && directLight.color != vec3( 0.0 ) ) cellS = dot( cellN, cellL - cellF ) > 0.0 ? cellShade( pointShadowMap[ i ], pointLightShadow.shadowMapSize, pointLightShadow.shadowBias, pointLightShadow.shadowRadius, vPointShadowCoord[ i ].xyz, pointLightShadow.shadowCameraNear, pointLightShadow.shadowCameraFar, cellN, cellL ) : 0.0; directLight.color *= cellS; if ( cellB && cellIs( cellL, uCellMain ) ) cellSoft = cellS;')
+    .replace(/(NUM_POINT_LIGHT_SHADOWS \)[\s\S]*?#endif\s*)(RE_Direct\( directLight)/, '$1if ( directLight.color != vec3( 0.0 ) ) $2')
     .replace('getSpotLightInfo( spotLight, geometryPosition, directLight );', '$&\n\t\tdirectLight.color *= cellPass( cellAt( spotLight.position ), cellF, cellB, 1.0 );'),
   air = `#include <lights_fragment_maps>
 #if defined( RE_IndirectDiffuse )
@@ -87,9 +100,9 @@ float cellShade( sampler2D map, const in vec2 size, const in float bias, const i
 #if defined( RE_IndirectSpecular )
 	if ( cellB ) { if ( uCellWall < 0.0 ) radiance *= uCellEnv; else radiance = cellSeen( cellF, inverseTransformDirection( normalize( mix( reflect( - geometryViewDir, geometryNormal ), geometryNormal, material.roughness * material.roughness ) ), viewMatrix ), material.roughness ) * ( 1.0 - 0.8 * smoothstep( 0.5, 0.85, material.roughness ) ); }   // (cloth and plaster show next to nothing of it)
 #endif`, key = ` cell ${[...L, ...H, ...lo, ...hi, r, ...closet, ...(niche ? [niche.x0, niche.x1] : []), ...(door ? [door.x, door.z0, door.z1, door.y1] : [])].map(n4).join(' ')} ${faces}`;
-  if (lamps.split('cellPass').length !== 3 || !lamps.includes('cellF =') || !lamps.includes('cellSoft = cellS')) throw new Error('cell.js: three’s light loop reads otherwise than it did');
+  if (lamps.split('cellPass').length !== 3 || !lamps.includes('cellF =') || !lamps.includes('cellSoft = cellS') || !lamps.includes(') ) RE_Direct( directLight')) throw new Error('cell.js: three’s light loop reads otherwise than it did');
   const put = (u, v) => u.value.set(...(v || FAR)); let leaf = 1, doorK = 1;
-  return {
+  const cell = {
     open(k) { leaf = k; U.uCellOpen.value = leaf * doorK; },
     /** the state of its light: sky, env (shares of the hour's own), and by lamp light: the lamps [x, y, z, strength] (two at most), their colour, how strong the even light of the walls is
      * and how much more of it comes from above, the first lamp (where), the one that stands for its walls (where), the ones in a glass cup [where, the way its mouth looks, the share its glass lets through] (two at most; a share below nought: a window, minus how much it still gives sideways, and nothing along its own wall), door: how strong the light that comes in at the door is;
@@ -101,17 +114,19 @@ float cellShade( sampler2D map, const in vec2 size, const in float bias, const i
       put(U.uCellMain, main); put(U.uCellBack, q); for (const i of [0, 1]) { const c = cups[i]; U.uCellCup.value[i].set(...(c ? c[0] : FAR)); if (c) { const n = Math.hypot(...c[1]); U.uCellLook.value[i].set(...c[1].map(v => v / n), c[2]); } }
     },
     close(scene) {
-      const seen = new Set();
-      scene.traverse(o => {
-        for (const mat of [].concat(o.material ?? [])) {
-          if (seen.has(mat) || !(mat.isMeshStandardMaterial || mat.isMeshLambertMaterial || mat.isMeshPhongMaterial || mat.isMeshToonMaterial)) continue; seen.add(mat);
+      const common = commons(), change = mat => {
+        if (!(mat.isMeshStandardMaterial || mat.isMeshLambertMaterial || mat.isMeshPhongMaterial || mat.isMeshToonMaterial)) return mat;
+        if (common.has(mat)) { let c = copies.get(mat); if (!c) { copies.set(mat, c = mat.clone()); c.userData = mat.userData; if (mat.onBeforeCompile !== THREE.Material.prototype.onBeforeCompile) { c.onBeforeCompile = mat.onBeforeCompile; c.customProgramCacheKey = mat.customProgramCacheKey; } } mat = c; }
+        if (!CHANGED.has(mat)) { CHANGED.add(mat);
           const was = mat.onBeforeCompile, old = mat.customProgramCacheKey === THREE.Material.prototype.customProgramCacheKey ? () => was.toString() : mat.customProgramCacheKey;
           mat.onBeforeCompile = (sh, by) => { was.call(mat, sh, by); Object.assign(sh.uniforms, U); sh.fragmentShader = sh.fragmentShader.replace('#include <lights_pars_begin>', '$&' + pars).replace('#include <shadowmap_pars_fragment>', shade).replace('#include <lights_fragment_begin>', lamps).replace('#include <lights_fragment_maps>', air); };
           mat.customProgramCacheKey = () => old.call(mat) + key; mat.needsUpdate = true;
         }
-      });
-      return seen.size;
+        return mat;
+      };
+      scene.traverse(o => { if (o.material) o.material = Array.isArray(o.material) ? o.material.map(change) : change(o.material); });
     },
     uniforms: U,
   };
+  MADE.set(made, cell); return cell;
 }

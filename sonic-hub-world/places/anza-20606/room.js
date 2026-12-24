@@ -79,7 +79,7 @@ export function buildRoom(b, ctx, scene, shared, renderer) {
   const wall = P.LANDING.x0 - R.x1, cell = roomCell({ lo: [R.x0, UP, R.z0], hi: [R.x1, UP + P.H, D], wall, back: R.z0 - R.closet.z0, window: { x0: R.window.x0, x1: R.window.x1, y0: UP + R.window.y0, y1: UP + R.window.y1 }, door: { x: R.x1 + wall / 2, z0: R.door.z0, z1: R.door.z1, y1: UP + R.door.y1 } });
   /* his door: open, as a room one walks into needs it; shut only for the pictures that show it shut (tools) */
   const door = shut => part(scene, shared, q => { const d = R.door, m = mats(), w = d.z1 - d.z0 - 0.03; q.push(R.x1, UP, d.z0, shut ? 0 : 0); if (shut) { q.box(m.white, 0.03, 0.01, 0.015, 0.07, 2.02, w, {}); q.cyl(m.steel, 0.03, 0.92, w - 0.07, 0.012, 0.045, { rz: 90, seg: 8, cast: false }); q.sphere(m.steel, -0.022, 0.92, w - 0.07, 0.028, { seg: 12, cast: false }); } else { q.box(m.white, -0.74, 0.01, -0.006, -0.01, 2.02, 0.03, {}); q.cyl(m.steel, -0.68, 0.92, 0.03, 0.012, 0.05, { rx: 90, seg: 8, cast: false }); q.sphere(m.steel, -0.68, 0.92, 0.085, 0.028, { seg: 12, cast: false }); } q.pop(); }, shut ? 'door shut' : 'door open');
-  const doorOpen = door(false), doorShut = door(true); doorShut.visible = false;
+  const doorOpen = door(false), doorShut = door(true); doorShut.visible = false; cell.open(1);
   ctx.hot.push({ id: 'desk', pos: [2.60, UP + 1.12, 9.42], r: 0.35 }, { id: 'piano', pos: [PIANO.x0 + 0.12, UP + 0.95, (PIANO.z0 + PIANO.z1) / 2], r: 0.35 });
   const room = datedRoom({
     b, ctx, scene, shared, renderer, frame: FRAME, things: THINGS, more: [[LIVING, 0, 'living']], kinds: OWN, nights: NIGHTS, light: LIGHT, burn: BURN, hang: BLIND, blinds: slats(), cell,

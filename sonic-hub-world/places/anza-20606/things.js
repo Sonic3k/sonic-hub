@@ -132,9 +132,9 @@ export const THINGS = [
   { id: 'jacket-orange', kind: 'jacket', from: '2021-05-23', to: '2021-07-12', on: 'chair-desk', at: [1.73, 9.08], turn: 270, colour: '#9a4529', shell: 'smooth', src: 'ray', seen: 'IMG_6960; the clip IMG_6959' },
   { id: 'jacket-orange-july', kind: 'jacket', from: '2021-07-12', to: '2021-08-15', on: 'chair-piano-july', at: [2.295, 7.985], turn: 262, colour: '#9a4529', shell: 'smooth', src: 'ray', seen: 'IMG_7355 (12/7/2021): on the piano’s chair' },
   { id: 'jacket-orange-august', kind: 'jacket', from: '2021-08-15', to: '2021-12-15', on: 'chair-desk', at: [1.73, 9.08], turn: 270, colour: '#9a4529', shell: 'smooth', src: 'ray', seen: 'the clip IMG_7921 (30/8/2021)' },
-  { id: 'jacket-maroon-under', kind: 'jacket', from: '2021-12-15', to: '2021-12-23T15:34', on: 'chair-piano-dec', at: [2.14, 8.04], turn: 268, colour: '#52292d', src: 'ray', seen: 'IMG_8697 (23/12/2021, 15:32): over the piano’s chair, beside the blue one', part: 'south' },
-  { id: 'jacket-maroon', kind: 'jacket', from: '2021-12-23T15:34', to: '2022-03-13', on: 'chair-desk-22', at: [1.83, 9.10], turn: 270, colour: '#52292d', src: 'ray', seen: 'IMG_8698 (four minutes later): on the desk’s chair' },
-  { id: 'jacket-maroon-march', kind: 'jacket', from: '2022-03-13', to: '2022-03-31', on: 'chair-piano-march', at: [2.43, 8.06], turn: 268, colour: '#52292d', src: 'ray', seen: 'IMG_9770 (26/3/2022)' },
+  { id: 'jacket-maroon-under', kind: 'jacket', from: '2021-12-15', to: '2021-12-23T15:34', on: 'chair-piano-dec', at: [2.14, 8.04], turn: 268, colour: '#5b3437', src: 'ray', seen: 'IMG_8697 (23/12/2021, 15:32): over the piano’s chair, beside the blue one', part: 'south' },
+  { id: 'jacket-maroon', kind: 'jacket', from: '2021-12-23T15:34', to: '2022-03-13', on: 'chair-desk-22', at: [1.83, 9.10], turn: 270, colour: '#5b3437', src: 'ray', seen: 'IMG_8698 (four minutes later): on the desk’s chair' },
+  { id: 'jacket-maroon-march', kind: 'jacket', from: '2022-03-13', to: '2022-03-31', on: 'chair-piano-march', at: [2.43, 8.06], turn: 268, colour: '#5b3437', src: 'ray', seen: 'IMG_9770 (26/3/2022)' },
   { id: 'jacket-blue', kind: 'jacket', from: '2021-12-15', to: '2022-03-13', on: 'chair-piano-dec', at: [2.14, 8.04], turn: 268, colour: '#19366e', src: 'ray', seen: 'IMG_8697, 8698', part: 'north' },
   { id: 'jacket-navy', kind: 'jacket', from: '2020-08-09', to: '2021-04-25', on: 'chair-19', at: [2.06, 9.17], turn: 265, colour: '#1d2f55', src: 'eye', seen: 'IMG_4018–4022 (9/8/2020: dark blue, over a chair)', guess: 'that it hung on the desk’s chair; how long' },
 
@@ -277,7 +277,7 @@ export const THINGS = [
   /* ── the evenings of November 2021 (the clips IMG_8386, 8503, 8511) ── */
   { id: 'tablet-rest', kind: 'tablet', from: '2021-11-07', to: '2021-12-15', at: [2.785, 8.0], y: 0.808, turn: 90, screen: 'off', night: 'staves', src: 'ray', seen: 'the clips IMG_8386 (7/11), 8503, 8511 (29/11/2021): a tablet on the music rest, a page on it' },
   /* ── 26/3/2022 (IMG_9770, 9806) ── */
-  { id: 'jacket-red', kind: 'jacket', from: '2022-03-13', to: '2022-03-31', on: 'chair-desk-march', at: [2.34, 9.11], turn: 270, colour: '#7e3a30', hood: '#5f6166', src: 'ray', seen: 'IMG_9770: a red jacket with something grey over its shoulders' },
+  { id: 'jacket-red', kind: 'jacket', from: '2022-03-13', to: '2022-03-31', on: 'chair-desk-march', at: [2.34, 9.11], turn: 270, colour: '#85463c', hood: '#6a6c71', src: 'ray', seen: 'IMG_9770: a red jacket with something grey over its shoulders' },
   { id: 'bottle-box', kind: 'cardBox', from: '2022-01-23', to: '2022-03-31', at: [0.21, 6.55], y: U, turn: 268, size: [0.25, 0.30, 0.13], colour: '#121214', band: '#a8823c', src: 'eye', seen: 'IMG_9806; the clip IMG_8879: a black gift box with a bottle in it, on the drawers' },
   /* ── 28/4/2019: the room as he got it (IMG_2088, from its door) ── */
   { id: 'mattress-roll', kind: 'mattressRoll', to: '2019-05-02', at: [0.745, 9.165], size: [1.40, 0.22, 1.22], src: 'ray', seen: 'IMG_2088 (28/4/2019, 19:17): a new foam mattress half unrolled in the south-west corner, still in its wrapping; nothing else in the room' },
@@ -363,7 +363,9 @@ export const THINGS = [
   { id: 'closet-july20', kind: 'closetDoors', from: '2020-07-19', to: '2021-04-25', at: [1.325, 6.32], open: 1, gap: 0.72, src: 'ray', seen: 'IMG_3964–3966 (19/7/2020), 4020, 4023 (9/8/2020): the west door drawn back 0.72 m' },
   { id: 'closet-shut', kind: 'closetDoors', from: '2021-04-25', to: '2021-05-23', at: [1.325, 6.32], open: 0, src: 'solve', seen: 'IMG_6681, 6683 (25/4/2021)' },
   { id: 'closet-open', kind: 'closetDoors', from: '2021-05-23', to: '2021-12-15', at: [1.325, 6.32], open: 1, src: 'solve', seen: 'IMG_7353, 7354; the clips IMG_6959, 7921' },
-  { id: 'closet-shut-22', kind: 'closetDoors', from: '2021-12-15', at: [1.325, 6.32], open: 0, src: 'solve', seen: 'IMG_9770 (26/3/2022)', guess: 'shut in December 2021' },
+  { id: 'closet-shut-22', kind: 'closetDoors', from: '2021-12-15', to: '2022-03-13', at: [1.325, 6.32], open: 0, src: 'eye', seen: 'IMG_8655 (15/12/2021) shows the other end of the room', guess: 'shut in December 2021' },
+  { id: 'closet-march', kind: 'closetDoors', same: 'closet-shut-22', from: '2022-03-13', to: '2022-03-26', at: [1.325, 6.32], open: 1, gap: 0.77, src: 'ray', seen: 'IMG_9528 (13/3/2022): a big carton stands in the closet’s mouth', guess: 'that the west door stood open for it, as far as in 2019' },
+  { id: 'closet-shut-26', kind: 'closetDoors', same: 'closet-shut-22', from: '2022-03-26', at: [1.325, 6.32], open: 0, src: 'solve', seen: 'IMG_9770 (26/3/2022)' },
 
   /* ── the closet, its west part open (IMG_7353, 7354) ── */
   { id: 'closet-inside-may19', kind: 'closetInside', look: 'may19', from: '2019-05-12', to: '2019-09-23', at: [(R.closet.x0 + R.closet.x1) / 2, 6.0], src: 'ray', seen: 'IMG_2111, 2112 (12/5/2019)', guess: 'its east part, never seen' },
@@ -406,8 +408,8 @@ export const NIGHTS = [
   { from: '2021-06-07', to: '2021-07-12', sang: { bulbs: [0, 0], blinds: [40, 0.02, 0], level: { day: 0.6, air: 0.63 } }, seen: 'IMG_7038 (11/6/2021, 11:47): no lamp; the window lights the wall behind the screens, its own wall stays dark' },
   { from: '2021-07-12', to: '2021-08-15', sang: { bulbs: [0, 0], blinds: [48, 0.18, 0] }, seen: 'IMG_7353, 7354, 7355 (12/7/2021, 13:29): no lamp, the window’s light alone; the blinds themselves are in none of them' },
   { from: '2021-08-15', to: '2021-12-15', toi: { bulbs: [0, 1], blinds: [40, 0.18, 0], level: { all: 1.7 } }, seen: 'the clips IMG_7921 (30/8/2021, 0:15), IMG_8503 (29/11/2021, 0:19): the small shade' },
-  { from: '2021-12-15', to: '2022-01-23', chieu: { bulbs: [0, 1], blinds: [79, 0.18, 0], out: '#b4cbe6', level: { day: 0.025, bulb: '#ffc488', glass: 0.4 } }, toi: { bulbs: [0, 1], blinds: [40, 0.18, 0], level: { bulb: '#ffb673', all: 1.2, air: 0.4 } }, seen: 'IMG_8697, 8698; IMG_8655 (15/12/2021, 22:02): the small bulb alone, a warm one: the wall behind the screens is brown' },
+  { from: '2021-12-15', to: '2022-01-23', chieu: { bulbs: [0, 1], blinds: [79, 0.18, 0], out: '#b4cbe6', level: { day: 0.025, bulb: '#ffc488', glass: 0.4 } }, toi: { bulbs: [0, 1], blinds: [40, 0.18, 0], level: { bulb: '#ffb673', all: 1.15, air: 0.8 } }, seen: 'IMG_8697, 8698; IMG_8655 (15/12/2021, 22:02): the small bulb alone, a warm one: the wall behind the screens is brown' },
   { from: '2022-03-13', to: '2022-03-26', toi: { bulbs: [1, 1], blinds: [8, 0.02, 0], level: { all: 1.7 } }, seen: 'IMG_9528 (13/3/2022, 0:04): the table well lit from the room; the blinds as on the 26th' },
-  { from: '2022-03-26', to: '2022-03-31', toi: { bulbs: [1, 0], blinds: [8, 0.02, 0], level: { all: 0.6, white: '#fffaf2' } }, seen: 'IMG_9770 (26/3/2022, 3:03): the bowl alone, the blinds shut' },
+  { from: '2022-03-26', to: '2022-03-31', toi: { bulbs: [1, 0], blinds: [8, 0.02, 0], level: { all: 0.46, air: 1.8, white: '#fffaf2' } }, seen: 'IMG_9770 (26/3/2022, 3:03): the bowl alone, the blinds shut' },
   { from: '2022-03-31', toi: { bulbs: [1, 1], blinds: [-74, 0.29, 0], level: { all: 0.55, white: '#fff8ee' } }, seen: 'IMG_9884, 9885' },
 ];

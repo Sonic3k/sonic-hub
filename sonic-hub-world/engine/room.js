@@ -134,7 +134,7 @@ const frieze = () => canvasTex(1024, 64, (g, w, h) => {
 });
 const wrap = () => canvasTex(256, 128, (g, w, h) => { g.fillStyle = '#efece2'; g.fillRect(0, 0, w, h); const G = rng(5); for (let i = 0; i < 60; i++) { const x = G() * w, y = G() * h; g.fillStyle = i % 3 ? '#b3202a' : '#2e6b3d'; for (let j = 0; j < 5; j++) { g.beginPath(); g.ellipse(x + Math.cos(j * 1.26) * 6, y + Math.sin(j * 1.26) * 6, 6, 2.6, j * 1.26, 0, 7); g.fill(); } } });
 const page = seed => plateTex(128, 176, (g, w, h) => { const G = rng(seed); g.fillStyle = '#f2f1ed'; g.fillRect(0, 0, w, h); g.fillStyle = 'rgba(90,94,104,0.42)'; for (let y = 16; y < h - 12; y += 9) if (G() > 0.16) g.fillRect(12, y, (w - 24) * (0.4 + G() * 0.6), 2.2); });
-const keysOf = () => plateTex(256, 96, (g, w, h) => { g.fillStyle = '#0c0c0e'; g.fillRect(0, 0, w, h); for (let r = 0; r < 6; r++) for (let c = 0; c < 15; c++) { g.fillStyle = '#26262a'; g.fillRect(4 + c * 16.6, 4 + r * 15, 14, 12); } });
+const keysOf = () => plateTex(256, 96, (g, w, h) => { g.fillStyle = '#17171a'; g.fillRect(0, 0, w, h); for (let r = 0; r < 6; r++) for (let c = 0; c < 15; c++) { g.fillStyle = '#4a4b52'; g.fillRect(4 + c * 16.6, 4 + r * 15, 14, 12); } });
 /** a mail program or a page, in bars and blocks: no words */
 const screenTex = kind => plateTex(320, 200, (g, w, h) => {
   const G = rng(kind === 'mail' ? 3 : 9); if (kind === 'blank') { g.fillStyle = '#f3ebe8'; g.fillRect(0, 0, w, h); g.fillStyle = '#d9d3d2'; g.fillRect(0, 0, w, 12); g.fillStyle = '#c9a7a2'; g.fillRect(136, 88, 48, 7); g.fillStyle = '#cfcaca'; g.fillRect(112, 106, 96, 6); g.fillStyle = '#26282d'; g.fillRect(0, h - 8, w, 8); return; } g.fillStyle = kind === 'mail' ? '#eef0f4' : '#20242b'; g.fillRect(0, 0, w, h);
@@ -199,7 +199,7 @@ export const KINDS = {
    *  and a knob on each; a rail across from each upright's hinge to its leg, a long one from upright to upright */
   trestleDesk(b, t) {
     const [w, h, d] = t.size, m = tube(), kn = M.plain('#0d0d0f', 0.6), R = { round: true, seg: 10 }, xe = -w / 2 + 0.685, xw = y => -w / 2 - 0.02 + 0.235 * y, N = -d / 2 + 0.235, S = -d / 2 + 0.915, yt = h - 0.03;
-    b.box(M.plain('#19181a', 0.4), -w / 2, h - 0.018, -d / 2, w / 2, h, d / 2, {}); b.box(M.plain('#0e0e10', 0.6), -w / 2 + 0.004, h - 0.022, -d / 2 + 0.004, w / 2 - 0.004, h - 0.018, d / 2 - 0.004, nc);
+    b.box(M.plain('#211f21', 0.4), -w / 2, h - 0.018, -d / 2, w / 2, h, d / 2, {}); b.box(M.plain('#0e0e10', 0.6), -w / 2 + 0.004, h - 0.022, -d / 2 + 0.004, w / 2 - 0.004, h - 0.018, d / 2 - 0.004, nc);
     for (const z of [N, S]) {
       b.box(m, -w / 2 + 0.09, h - 0.052, z - 0.016, w / 2 - 0.04, h - 0.022, z + 0.016, {});
       b.bar(m, xw(0.012), 0.012, z, xw(0.64), 0.64, z, 0.032, R); b.bar(m, xw(0.62), 0.62, z, xw(yt), yt, z, 0.025, R); b.bar(kn, xw(0.60), 0.60, z, xw(0.675), 0.675, z, 0.040, R); b.bar(kn, xw(0.002), 0.002, z, xw(0.03), 0.03, z, 0.036, R);
