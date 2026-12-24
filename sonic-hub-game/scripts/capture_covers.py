@@ -35,20 +35,19 @@ W, H = 1280, 800
 # for it is one of those players: title_ls is that for the title picture, so it shows what a player sees on coming in;
 # shut is the addresses (regular expressions) left unanswered while that game's pictures are taken, so the made-up
 # player is never written to the service, and is not dropped on the service's list not having him; and a picture
-# taken with nothing held neither waits on the service nor has anyone who really plays there in it.
+# taken with nothing held neither waits on the service nor has anyone who really plays there in it. ask is what the
+# game's own page is asked with (?lab).
 def kept_player(game, name, data):
     pid = 'c0ffee00-0000-4000-8000-000000000001'
     return {'sonic-save.' + game: {'v': 1, 'current': pid, 'max': 3, 'epoch': None, 'gone': [], 'players': [
         {'id': pid, 'name': name, 'data': data, 'version': 1, 'dirty': False, 'playedAt': '2026-11-19T08:00:00.000Z', 'full': False}]}}
 
 
-def lines_kept(at, game=None):
-    """What a browser holds for Line 98: Bảy Sắc part of the way along its road: where the traveller stands, each
-    place's best score, and (game) the game left unfinished at the place he stands on. The page is told to speak
-    Vietnamese, as its name does, whatever the browser speaks."""
-    best = {'home': 268, 'lantern': 312, 'market': 140, 'school': 104, 'pond': 520, 'sea': 85}
-    places = {k: {'best': v, 'games': 4, 'game': game if game and k == at else None} for k, v in best.items()}
-    return {'line-98-bay-sac.v1': {'v': 1, 'lang': 'vi', 'sound': True, 'show': 'both', 'marks': False, 'at': at, 'places': places}}
+# Line 98: asked with ?lab the page holds still until it is told how much time goes by, and talks to no service
+# (games-src/line-98/game/src/99-lab.js), so a picture can be of any moment: here the board, the points and the hour, then what is done
+LINES = [{'d': 0, 's': s, 'm': 0, 'p': ''} for s in (214, 131, 96, 160)]
+def lines(rows, coming, points, day, then=''):
+    return "js:(async () => { const L = Lab, band = L.band(%d, 11); L.game(%s, { score: band.score, pieces: band.pieces, next: %s, usual: 131, best: 214 }); await L.pass(1400, 40); L.Play.lit = null; L.Scene.day = %s; %s L.draw(); })()" % (points, json.dumps(rows), json.dumps(coming), day, then)
 
 # Nobody Noticed: paints put on the slab (which tube, where, how much) and a knife drawn part of the way through them, as a
 # finger would draw it, and left there: streaks still in the paint, and its colour held up in the bare place
@@ -63,6 +62,11 @@ def asked(q):
 MAT_THAT_READY = "js:new Promise(done => { const t = setInterval(() => { if (window.__ready) { clearInterval(t); done(); } }, 100); })"
 MARIGOLD_READY = "js:new Promise(done => { const t = setInterval(() => { if (window.__demo && window.__demo.ready) { clearInterval(t); done(); } }, 100); })"
 MARIGOLD_SETTLED = "js:new Promise(done => { const D = window.__demo, S = D.stream; S.rush = true; const t = setInterval(() => { if (!D.waiting && S.ready(D.drive.x, D.drive.z, 2) && !S.queue.length && !S.flight) { clearInterval(t); S.rush = false; done(); } }, 100); })"
+
+# Palace Post: its clock stopped, every dot drawn however slow the browser is, and __go to move it on by so many ticks with
+# keys held down, drawing only the last
+POST_STILL = """js:(() => { const a = window.__app, draw = Object.getPrototypeOf(a.gfx).draw; window.__still = true; a.gfx.scale = 1; a.size();
+    window.__go = async (n, k = {}) => { for (let i = 0; i < n; i++) { a.input.k = { ...k }; a.gfx.draw = i < n - 1 ? () => {} : draw; a.step(1 / 60); if (i % 8 === 7) await new Promise(r => setTimeout(r, 0)); } a.input.k = {}; }; })()"""
 
 GAMES = {
     'muop': dict(
@@ -200,24 +204,15 @@ GAMES = {
             'game': {'size': 7, 'moves': [64,96,82,32,51,56,68,81,14,94,100,88,45,92,34,70,59,84,97,105,21,20,49,23,11,43,91,63,8,0,107,77,74,89,27,111,40,26,4,103,36,98,15,67,24,44,106,50,109,101,48,78,19,79,6,13,62,71,2,3,1,76,54,86,87,5,53,22,73,72,90,29,28,80,35,104,42,30,83,31,99,37,38,10,60,61,12,17,69,18,75,16,25,85,33,93,39,46,52,108,7,57,58,66,9,65,41],
                      'seat': [{'kind': 'human'}, {'kind': 'bot', 'bot': 'house', 'level': 'sharp', 'name': 'The computer', 'label': 'Computer'}]}}},
         play=['wait:600', 'js:(async () => { for (const m of [95, 102, 47, 110, 55]) { while (!View.input) await sleep(40); View.input(m); await sleep(120); } })()', 'wait:1700']),
-    # its title picture is the map, as a player finds it part of the way along the road: stars won at the first places,
-    # the rainbow half lit. The picture of play goes back to a game at the lantern street with a row of stars one short,
-    # picks the lantern that would fill it and points at the gap, so the way it would take is showing
-    'line-98-bay-sac': dict(
-        title_ls=lines_kept('pond'),
-        title=['wait:1500'],
-        ls=lines_kept('lantern', {'score': 187, 'moves': 64, 'back': None, 'time': 412, 'was': 312, 'shown': True,
-            'next': [{'c': 0, 'at': 34}, {'c': 3, 'at': 75}, {'c': 5, 'at': 6}],
-            'board': [0, -1, -1, 6, -1, -1, -1, -1, -1,
-                 -1, 0, -1, -1, 1, -1, 4, -1, -1,
-                 -1, -1, 3, -1, 0, -1, -1, 1, -1,
-                 3, -1, -1, -1, -1, 5, -1, -1, -1,
-                 -1, 2, 2, 2, -1, 2, -1, -1, -1,
-                 4, -1, -1, 6, -1, -1, -1, 6, -1,
-                 -1, 1, -1, -1, 2, -1, 3, -1, -1,
-                 -1, -1, -1, 5, -1, -1, 2, -1, 0,
-                 -1, 6, -1, -1, -1, 4, -1, -1, -1]}),
-        play=['click:#tk-go', 'wait:1700', 'js:L98.press(58)', 'wait:150', 'js:L98.table.point(40)', 'wait:520']),
+    # its title picture is a game of marbles in the morning. The picture of play is one look giving way to another in the
+    # middle of a game, with a ball picked and its way to a square marked
+    'line-98': dict(
+        ask='?lab',
+        title_ls=kept_player('line-98', 'Sonic', {'v': 1, 'look': 'glass', 'next': 1, 'marks': 0, 'past': LINES, 'game': None}),
+        title=[lines(['0...4..1.', '..3...6..', '.2..0..5.', '....4..4.', '1.6..2...', '..5.33.3.', '.0..1...6', '...2...5.', '4..6..0..'], [[1, 22], [5, 48], [3, 65]], 96, .17)],
+        ls=kept_player('line-98', 'Sonic', {'v': 1, 'look': 'stone', 'next': 1, 'marks': 0, 'past': LINES, 'game': None}),
+        play=[lines(['.4..1...5', '0..6..2..', '..3..0..4', '.2...5...', '6..11.1.1', '..4....3.', '5...2..0.', '.3.6...4.', '0....5..2'], [[4, 11], [0, 33], [2, 59]], 150, .22,
+                    "L.Play.pick(4); L.Play.aim(41); await L.pass(1300); L.App.change('neon', 1210, 700); while (!L.Scene.coming) await new Promise(r => setTimeout(r, 30)); await L.pass(430);")]),
     # on its own site; what a browser holds for it is its own (no players at the saves service). It is drawn in 3D, and
     # a browser without a graphics card takes its time over that, so each picture waits for the game to say it is ready
     # (window.__ready) rather than for a number of seconds. The first picture is its title over the hall of doorways.
@@ -248,6 +243,15 @@ GAMES = {
         title=[asked({'kind': 'pick', 'id': 'teal', 'choices': ['turquoise', 'navy', 'emerald', 'teal']}), 'wait:1200', 'click:.pan:nth-child(1)', 'wait:2800', 'click:.pan:nth-child(4)', 'wait:3000', 'js:Stage.room()', 'wait:600'],
         ls=kept_player('color-riddle', 'Sonic', {'p': {}, 'x': {}, 'art': {}}),
         play=[asked({'kind': 'stray', 'id': 'burgundy', 'label': 'maroon', 'choices': ['mustard', 'burgundy', 'sage', 'denim']}), 'wait:2000', "js:document.querySelectorAll('.choice .tap')[1].click()", 'wait:2600']),
+    # drawn in 3D as well, its players at the saves service. Its title screen plays the first level by itself, and the
+    # first picture is that at a moment when he jumps clear of the name, without the button and the keys under it. The
+    # second is a jump on the cannon road, the eleventh level, by a player who has come that far.
+    'palace-post': dict(
+        shut=[r'/games/[^/]+/players'],
+        title=[POST_STILL, "js:(async () => { for (const q of ['#title .play', '#title .hands']) document.querySelector(q).style.visibility = 'hidden'; __app.demo(); await __go(780); })()"],
+        ls=kept_player('palace-post', 'Sonic', {'v': 1, 'open': 10, 'at': 10, 'best': [48.2, 51.6, 60.3, 44.9, 63.7, 58.1, 70.4, 66.2, 61.8, 92.5], 'got': [7, 5, 7, 3, 7, 6, 5, 7, 3, 7], 'coins': 48, 'up': 7, 'size': 1, 'gear': '', 'snd': 1, 'mus': 1, 'run': 0, 'end': 0}),
+        play=[POST_STILL, """js:(async () => { const a = __app; a.take(); a.enter(10); do await __go(6); while (a.busy || a.world.hero.state !== 'play'); document.querySelector('#name').classList.remove('on');
+            a.world.hero.x = 60; a.found[0] = a.world.got[0] = true; a.hud(); a.stage.jump(); await __go(28, { ArrowRight: 'r', KeyX: 'act', Space: 'jump' }); })()""", 'wait:700']),
     # on its own site, drawn in 3D like the one above, and it keeps nothing in the browser. Each picture waits for the
     # game to say it is ready (window.__demo.ready). The first is its title card, with the line picker, over the bus at
     # its first stop. The second is a ride along the seafront on line 02: the game is told to drive that line itself,
@@ -308,7 +312,7 @@ def main(keys):
                     ctx.add_init_script('(() => { const o = %s; for (const k in o) localStorage.setItem(k, JSON.stringify(o[k])); })()' % json.dumps(ls))
                 for pattern in g.get('shut', []): ctx.route(re.compile(pattern), lambda route: route.abort())
                 pg = ctx.new_page()
-                pg.goto(g.get('site') or f'{base}/games/{key}', wait_until='load')
+                pg.goto(g.get('site') or f'{base}/games/{key}' + g.get('ask', ''), wait_until='load')
                 pg.wait_for_timeout(1800)
                 # the picture is of the game alone: the link back to the portal is not part of it
                 pg.add_style_tag(content='#home, a.home, a.menu-home { visibility: hidden !important }')

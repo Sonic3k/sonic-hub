@@ -23,13 +23,13 @@ const PAD = 'GLOW';
 
 /** asked for again, twice, after a moment, when the way there fails (a telephone between two masts) */
 async function again(ask) { for (let k = 0; ; k++) { try { return await ask(); } catch (e) { if (k > 1 || (e && e.gone)) throw e; await new Promise(r => setTimeout(r, 900 * 3 ** k)); } } }
-async function open(url) {
+export async function open(url) {
   const b = await again(async () => { const r = await fetch(url); if (!r.ok) throw Object.assign(new Error(`${url}: ${r.status}`), { gone: r.status < 500 }); return new Uint8Array(await r.arrayBuffer()); });
   if (b[0] !== 0x1f || b[1] !== 0x8b) return b.buffer;                              // (a server that unpacked it on the way)
   return new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
 }
 /** the head and the numbers of a .glow file */
-function read(buf) {
+export function read(buf) {
   const d = new DataView(buf); for (let i = 0; i < 4; i++) if (d.getUint8(i) !== PAD.charCodeAt(i)) throw new Error('not a glow file');
   const n = d.getUint32(4, true), head = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 8, n)));
   return { head, buf, at: 8 + n };
@@ -46,9 +46,29 @@ export function unstep(buf, off, T, n, c) {
   return a;
 }
 
+/** a corner where faces come together to a point from all round (the tip of a leaf, the top of a roof) may have been written down
+    looking nowhere, and light cannot be reckoned for that: it looks the way its faces do together.
+    N: its numbers, `step` of them a corner, `one` standing for 1; P: the places; I: the triangles */
+export function tips(N, step, one, P, I) {
+  let at = null; for (let i = 0; i < N.length; i += step) if (!N[i] && !N[i + 1] && !N[i + 2]) (at = at || new Map()).set(i / step, [0, 0, 0]);
+  if (!at) return;
+  for (let t = 0; t < I.length; t += 3) {
+    const q = [at.get(I[t]), at.get(I[t + 1]), at.get(I[t + 2])]; if (!q[0] && !q[1] && !q[2]) continue;
+    const a = 3 * I[t], b = 3 * I[t + 1], c = 3 * I[t + 2], u = [P[b] - P[a], P[b + 1] - P[a + 1], P[b + 2] - P[a + 2]], v = [P[c] - P[a], P[c + 1] - P[a + 1], P[c + 2] - P[a + 2]];
+    const n = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]]; for (const w of q) if (w) for (let k = 0; k < 3; k++) w[k] += n[k];
+  }
+  for (const [i, w] of at) { const l = Math.hypot(...w); for (let k = 0; k < 3; k++) N[i * step + k] = l > 1e-12 ? w[k] / l * one : k === 1 ? one : 0; }
+}
+
+/** the net one walks on where a building brings its own ground (city.js: walk.lay): { x, z, s, w, h, low, up } */
+export async function unpackNet(url) {
+  const buf = await open(url), d = new DataView(buf); if (String.fromCharCode(...new Uint8Array(buf, 0, 4)) !== 'NETS') throw new Error('not a net'); const n = d.getUint32(4, true), h = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 8, n))), c = h.w * h.h;
+  return { ...h, low: new Uint8Array(buf, 8 + n, c), up: h.up ? new Uint8Array(buf, 8 + n + c, c) : null };
+}
+
 /* ── what the materials learn ── */
 const V_HEAD = `
-attribute vec2 aLm; attribute vec3 aVl; varying vec2 vLm; varying vec3 vVl; varying vec3 vWp;
+attribute vec2 aLm; attribute vec3 aVl; centroid varying vec2 vLm; centroid varying vec3 vVl; varying vec3 vWp;      // (centroid: at a thin edge the light is read inside the face; read outside it, it came out as white dots)
 #ifdef GLOW_SWAY
 attribute float aSway; uniform float uTime; uniform vec4 uSway;
 #endif
@@ -63,10 +83,17 @@ vWp = (modelMatrix * vec4(transformed, 1.0)).xyz;
 `;
 const F_HEAD = `
 uniform sampler2D tGlow; uniform float uGlow, uGlowRef, uMirror, uCap; uniform vec3 uEye0, uBox0, uBox1, uWhite;
-varying vec2 vLm; varying vec3 vVl; varying vec3 vWp;
+centroid varying vec2 vLm; centroid varying vec3 vVl; varying vec3 vWp;
 vec3 glowHere() {
-  vec3 q = vLm.x > 0.9999 ? vVl : texture2D(tGlow, vLm).rgb; vec2 h = fract(gl_FragCoord.xy * vec2(0.06711056, 0.00583715));
-  q += (fract(52.9829189 * fract(h.x + h.y)) - 0.5) / 255.0;                      // the steps of what is written down, broken up
+  vec3 q = vLm.x > 0.9999 ? vVl : texture2D(tGlow, vLm).rgb; vec2 h = fract(gl_FragCoord.xy * vec2(0.06711056, 0.00583715)); float n = fract(52.9829189 * fract(h.x + h.y));
+#ifndef USE_MAP
+  if (vLm.x <= 0.9999) {      // a plain wall: what is written down goes in 255 steps, in squares sixteen wide, and there they showed. Where the light runs evenly it is read round about as well
+    vec2 px = 1.0 / vec2(textureSize(tGlow, 0)); float a = n * 6.2832; vec4 s = vec4(q, 1.0);
+    for (int i = 0; i < 8; i++) { vec3 o = texture2D(tGlow, vLm + vec2(cos(a), sin(a)) * px * 16.0 * sqrt((float(i) + 0.5) / 8.0)).rgb, d = abs(o - q); s += vec4(o, 1.0) * step(max(d.r, max(d.g, d.b)), 5.0 / 255.0); a += 2.39996; }
+    q = s.rgb / s.a;
+  }
+#endif
+  q += (n - 0.5) / 255.0;                                                         // the steps of what is written down, broken up
   return (exp2(max(q, 0.0) * ${RANGE.toFixed(1)}) - 1.0) * uGlow;
 }
 `;
@@ -103,7 +130,7 @@ export function film(renderer, on) {
 }
 
 const loaders = { tex: null };
-function picture(url, { srgb = true, repeat = true, aniso = 8, flip = true } = {}) {
+export function picture(url, { srgb = true, repeat = true, aniso = 8, flip = true } = {}) {
   loaders.tex = loaders.tex || new THREE.TextureLoader();
   return again(() => new Promise((ok, no) => loaders.tex.load(url, t => { t.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace; if (repeat) t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = aniso; t.flipY = flip; t.needsUpdate = true; ok(t); }, undefined, () => no(new Error(url)))));
 }
@@ -112,10 +139,10 @@ function picture(url, { srgb = true, repeat = true, aniso = 8, flip = true } = {
 export function filesOf(id) { return /\/places\//.test(location.pathname) || /\/places$/.test(location.pathname) ? new URL(`../world/${id}/`, location.href).href : new URL(`world/${id}/`, location.href).href; }
 
 /** Opens <base><name>.glow. Gives { group, head, nodes, setHour(id), settled(), tick(dt, clock), mirror(renderer, scene), dispose() };
-    nothing shows until its shapes and the light of the hour asked for are both there. o: { hour, aniso, pictures: base of the pictures, only(mesh), quiet: leave it to the place to show it, cells: metres: cut the widest meshes (more than `least` corners, 60000 unless said) into squares this wide, drawn only where he looks, pics: a Map several sets share, so that a picture they all wear is fetched and kept once (whoever made it gives them back), flat: without the pictures of how rough a thing is to the touch (a telephone) } */
+    nothing shows until its shapes and the light of the hour asked for are both there. o: { hour, aniso, pictures: base of the pictures, only(mesh), quiet: leave it to the place to show it, cells: metres (or for each mesh, by what its head says: q => metres): cut the widest meshes (more than `least` corners, 60000 unless said) into squares this wide, drawn only where he looks, rooms: (x, z) → the number of the part of the place that lies there (-1: drawn always), for `rooms()`; what hangs on a node of its own is in none, pics: a Map several sets share, so that a picture they all wear is fetched and kept once (whoever made it gives them back), pages: the same for the pages their light lies on, when one is the page of two (head.page: the set whose page it is), flat: without the pictures of how rough a thing is to the touch (a telephone) } */
 export function glow(base, name, o = {}) {
   const group = new THREE.Group(); group.name = 'glow ' + name; group.visible = false; group.matrixAutoUpdate = false;
-  const U = { tGlow: { value: null }, uGlow: { value: 1 }, uTime: { value: 0 } }, zones = new Map(), mats = [], meshes = [], nodes = [], pics = o.pics || new Map(), lights = new Map(), geos = [];
+  const U = { tGlow: { value: null }, uGlow: { value: 1 }, uTime: { value: 0 } }, zones = new Map(), mats = [], meshes = [], roomed = [], nodes = [], pics = o.pics || new Map(), lights = new Map(), geos = [];
   let head = null, hour = o.hour || null, dead = false, shown = null, eyes = null, boxes = null, whites = null;
   const zoneOf = id => { if (!zones.has(id)) zones.set(id, { uMirror: { value: 1 }, uGlowRef: { value: 0.35 }, uEye0: { value: new THREE.Vector3() }, uBox0: { value: new THREE.Vector3(1, 1, 1) }, uBox1: { value: new THREE.Vector3(0, 0, 0) }, env: null, mats: [] }); return zones.get(id); };
   const pic = (f, opt) => { const k = f + JSON.stringify(opt); if (!pics.has(k)) pics.set(k, picture((o.pictures || base) + f + '.webp', { aniso: o.aniso || 8, ...opt })); return pics.get(k); };
@@ -135,12 +162,12 @@ export function glow(base, name, o = {}) {
     };
     m.customProgramCacheKey = () => 'glow' + (d.sway ? 's' : ''); mats.push(m); z.mats.push(m); return m;
   }
-  /** a mesh that spreads wide, cut into squares of so many metres that wear the same numbers: what lies behind one's back is not drawn */
-  function parts(m, size) {
-    const g = m.geometry, I = g.index.array, P = g.attributes.position.array, n = I.length / 3, at = new Map(), own = new Uint16Array(n), count = [];
-    for (let t = 0; t < n; t++) { const a = 3 * I[3 * t], b = 3 * I[3 * t + 1], c = 3 * I[3 * t + 2], k = Math.floor((P[a] + P[b] + P[c]) / 3 / size) * 4096 + Math.floor((P[a + 2] + P[b + 2] + P[c + 2]) / 3 / size); let i = at.get(k); if (i === undefined) { i = count.length; at.set(k, i); count.push(0); } own[t] = i; count[i]++; }
-    if (count.length < 2) return; const from = count.map((_, i) => count.slice(0, i).reduce((a, b) => a + b, 0)), to = from.slice(), J = new I.constructor(I.length); for (let t = 0; t < n; t++) { const o_ = 3 * to[own[t]]++; J[o_] = I[3 * t]; J[o_ + 1] = I[3 * t + 1]; J[o_ + 2] = I[3 * t + 2]; }
-    const box = new THREE.Box3(), v = new THREE.Vector3(); m.geometry = piece(0); for (let i = 1; i < count.length; i++) { const p = new THREE.Mesh(piece(i), m.material); p.name = m.name; p.userData.q = m.userData.q; p.matrixAutoUpdate = m.matrixAutoUpdate; m.parent.add(p); }
+  /** a mesh that spreads wide, cut into squares of so many metres that wear the same numbers: what lies behind one's back is not drawn; and before that into the rooms the place names (o.rooms), so that what lies round a corner is not drawn either */
+  function parts(m, size, whole) {
+    const g = m.geometry, I = g.index.array, P = g.attributes.position.array, n = I.length / 3, at = new Map(), own = new Uint16Array(n), count = [], room = [], of = o.rooms && m.userData.q.node < 0 ? o.rooms : null;
+    for (let t = 0; t < n; t++) { const a = 3 * I[3 * t], b = 3 * I[3 * t + 1], c = 3 * I[3 * t + 2], x = (P[a] + P[b] + P[c]) / 3, z = (P[a + 2] + P[b + 2] + P[c + 2]) / 3, r = of ? of(x, z) : -1, k = r * 2 ** 27 + (size ? Math.floor(x / size) * 4096 + Math.floor(z / size) : 0); let i = at.get(k); if (i === undefined) { i = count.length; at.set(k, i); count.push(0); room.push(r); } own[t] = i; count[i]++; }
+    if (of) { m.userData.rooms = whole ? [...new Set(room)] : [room[0]]; roomed.push(m); } if (whole || count.length < 2) return; const from = count.map((_, i) => count.slice(0, i).reduce((a, b) => a + b, 0)), to = from.slice(), J = new I.constructor(I.length); for (let t = 0; t < n; t++) { const o_ = 3 * to[own[t]]++; J[o_] = I[3 * t]; J[o_ + 1] = I[3 * t + 1]; J[o_ + 2] = I[3 * t + 2]; }
+    const box = new THREE.Box3(), v = new THREE.Vector3(); m.geometry = piece(0); for (let i = 1; i < count.length; i++) { const p = new THREE.Mesh(piece(i), m.material); p.name = m.name; p.userData.q = m.userData.q; if (of) { p.userData.rooms = [room[i]]; roomed.push(p); } p.matrixAutoUpdate = m.matrixAutoUpdate; m.parent.add(p); }
     function piece(i) { const c = new THREE.BufferGeometry(), a = J.subarray(3 * from[i], 3 * (from[i] + count[i])); for (const [k, w] of Object.entries(g.attributes)) c.setAttribute(k, w); c.setIndex(new THREE.BufferAttribute(a, 1)); box.makeEmpty(); for (const q of a) box.expandByPoint(v.fromArray(P, 3 * q)); c.boundingBox = box.clone(); c.boundingSphere = box.getBoundingSphere(new THREE.Sphere()); geos.push(c); return c; }
   }
   async function build() {
@@ -155,10 +182,10 @@ export function glow(base, name, o = {}) {
       g.setAttribute('position', new THREE.BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.BufferAttribute(of(q, 'n', Int8Array, 4), 4, true)); g.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
       g.setAttribute('aLm', new THREE.BufferAttribute(of(q, 'l', Uint16Array, 2), 2, true)); g.setAttribute('aVl', new THREE.BufferAttribute(new Uint8Array(q.nv * 3), 3, true));
       if (q.k != null) g.setAttribute('color', new THREE.BufferAttribute(of(q, 'k', Uint8Array, 3), 3, true)); if (q.w != null) g.setAttribute('aSway', new THREE.BufferAttribute(of(q, 'w', Uint8Array, 1), 1, true));
-      g.setIndex(new THREE.BufferAttribute(of(q, 'i', q.nv > 65535 ? Uint32Array : Uint16Array, 1, q.ni), 1)); g.computeBoundingSphere(); g.computeBoundingBox(); geos.push(g);
+      g.setIndex(new THREE.BufferAttribute(of(q, 'i', q.nv > 65535 ? Uint32Array : Uint16Array, 1, q.ni), 1)); tips(g.attributes.normal.array, 4, 127, P, g.index.array); g.computeBoundingSphere(); g.computeBoundingBox(); geos.push(g);
       const key = q.mat + '|' + (q.zone || ''); if (!made.has(key)) made.set(key, material(h.mats[q.mat], q.zone || ''));
       const m = new THREE.Mesh(g, made.get(key)); m.name = `${name} ${h.mats[q.mat].id}`; m.userData.q = q; m.matrixAutoUpdate = q.node >= 0; m.castShadow = m.receiveShadow = false; if (h.mats[q.mat].alpha === 'blend' || h.mats[q.mat].opacity != null) m.renderOrder = 2;
-      (q.node >= 0 ? nodes[q.node] : group).add(m); meshes.push(m); if (o.cells && q.ni > (o.least || 60000) && m.renderOrder === 0) parts(m, o.cells);
+      (q.node >= 0 ? nodes[q.node] : group).add(m); meshes.push(m); const size = typeof o.cells === 'function' ? o.cells(q) : o.cells, wide = size && q.ni > (o.least || 60000); if ((wide || o.rooms) && m.renderOrder === 0) parts(m, wide ? size : 0, !wide && q.ni < 48000);      // (a small mesh is not cut: it is drawn where any of its rooms shows)
     }
     for (const z of h.zones || []) { const q = zoneOf(z.id); q.uEye0.value.set(...z.eye); q.uBox0.value.set(...z.lo); q.uBox1.value.set(...z.hi); }
     await Promise.all(mats.map(async m => {
@@ -174,8 +201,9 @@ export function glow(base, name, o = {}) {
     if (!v.head.steps) return new Uint8Array(v.buf, v.at); const n = head.nv, a = unstep(v.buf, v.at, Uint8Array, n, 3);
     for (let i = 0; i < a.length; i += 3) { a[i] += a[i + 1]; a[i + 2] += a[i + 1]; } return a;
   }
+  const sheet = f => { const get = () => picture(base + f + '.webp', { srgb: false, repeat: false, aniso: 1, flip: false }); if (!o.pages) return get(); if (!o.pages.has(f)) o.pages.set(f, get()); return o.pages.get(f); };
   function lightOf(id) {
-    if (!lights.has(id)) lights.set(id, built.then(() => Promise.all([picture(base + name + '-' + id + '.webp', { srgb: false, repeat: false, aniso: 1, flip: false }), open(base + name + '-' + id + '.glow').then(read)])).then(([page, v]) => { page.generateMipmaps = false; page.minFilter = THREE.LinearFilter; return { page, v, on: dead ? null : corners(v) }; }));      // (put away while its light was still on the way: nothing to write it on)
+    if (!lights.has(id)) lights.set(id, built.then(() => Promise.all([sheet(((head && head.page) || name) + '-' + id), open(base + name + '-' + id + '.glow').then(read)])).then(([page, v]) => { page.generateMipmaps = false; page.minFilter = THREE.LinearFilter; return { page, v, on: dead ? null : corners(v) }; }));      // (put away while its light was still on the way: nothing to write it on)
     return lights.get(id);
   }
   let wait = Promise.resolve(), scale = 1, share = 1;
@@ -195,6 +223,8 @@ export function glow(base, name, o = {}) {
     /** the light of another hour, fetched ahead of its time */
     ahead: id => lightOf(id).catch(() => {}),
     tick(dt) { U.uTime.value += dt; },
+    /** which of its rooms are drawn: [true, false, …] by the numbers o.rooms gives */
+    rooms(on) { for (const m of roomed) m.visible = m.userData.rooms.some(r => r < 0 || on[r]); },
     /** how much of its own light it shows (1: all of it) */
     dim(k) { share = k; U.uGlow.value = scale * share; },
     /** each zone's surroundings: the room as it is now, drawn from its middle (after an hour's light has come). hide: what should not be in the picture */
@@ -206,6 +236,6 @@ export function glow(base, name, o = {}) {
       }
       hide.forEach((x, i) => { x.visible = was[i]; }); renderer.toneMapping = tone; renderer.shadowMap.autoUpdate = sh; pm.dispose();
     },
-    dispose() { dead = true; for (const g of geos) g.dispose(); for (const m of mats) m.dispose(); for (const z of zones.values()) if (z.env) z.env.dispose(); if (!o.pics) for (const p of pics.values()) p.then(t => t.dispose(), () => {}); for (const l of lights.values()) l.then(x => x.page.dispose(), () => {}); group.removeFromParent(); },
+    dispose() { dead = true; for (const g of geos) g.dispose(); for (const m of mats) m.dispose(); for (const z of zones.values()) if (z.env) z.env.dispose(); if (!o.pics) for (const p of pics.values()) p.then(t => t.dispose(), () => {}); if (!o.pages) for (const l of lights.values()) l.then(x => x.page.dispose(), () => {}); group.removeFromParent(); },
   };
 }

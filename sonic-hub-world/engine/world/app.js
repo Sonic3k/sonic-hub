@@ -37,7 +37,7 @@ import { setupHeadUnit } from './headunit.js';
 import { setupFoot } from './foot.js';
 import { makeZones } from './zone.js';
 import { setupPanel } from './panel.js';
-import { ATLAS, withBaked, walkRects, place as placeOf, placesOf, openAt, waysAt, wayOfKind, insideOpen, standable, headingToA, km, yearOf, yearsOf, firstDay, whenOf, atOf, dayForYear, startOf, sayWhen } from '../atlas.js';
+import { ATLAS, withBaked, walkRects, place as placeOf, placesOf, openAt, waysAt, wayOfKind, insideOpen, standable, headingToA, km, yearOf, yearsOf, firstDay, whenOf, atOf, dayForYear, startOf, sayWhen, stageAt } from '../atlas.js';
 import { TAP_MS, heldMs } from '../nav.js';
 import { eraOf } from '../eras.js';
 import { API as API_DEFAULT } from '../hub.js';
@@ -208,8 +208,8 @@ async function start(world) {
   }
 
   /* ── going somewhere (the panel, the address, the tools): straight there, or by a baked route from where he is ── */
-  /** the spot to stand at: the one asked for, else on a date without a car the first one he walked to, else the first */
-  const pickSpot = (p, id) => spotOf(p, id) || (!carNow() && p.spots.find(s => !s.car)) || p.spots[0];
+  /** the spot to stand at: the one asked for, else the one the time that holds then names, else on a date without a car the first one he walked to, else the first */
+  const pickSpot = (p, id) => spotOf(p, id) || spotOf(p, (p && stageAt(p, when) || {}).spot) || (!carNow() && p.spots.find(s => !s.car)) || p.spots[0];
   /** (A2) which floor a spot is on: its car's (a structure's third, the ground otherwise), or its own (a basement, on foot) */
   const spotY = sp => (sp.car && sp.car[3]) || sp.foot[3] || 0;
   /** he stands at a place's spot at once (inside a fade, or at the start): on foot, the car beside him when the moment has one */
@@ -255,7 +255,8 @@ async function start(world) {
   function setWhen(d, quiet) {
     d = firstDay(d); if (d === when && !quiet) { panel.refresh(); return; }
     const hadCar = myCar.visible; when = d; document.documentElement.dataset.era = eraOf(year()).key; title();
-    for (const s of sites) { if (s.live.setYear) s.live.setYear(year()); if (s.live.setWhen) s.live.setWhen(when); }             // (a site may show another year's face: a tower not yet built; or another day's: a feast)
+    for (const s of sites) { if (s.live.setYear) s.live.setYear(year(), when); if (s.live.setWhen) s.live.setWhen(when); }             // (a site may show another year's face: a tower not yet built; or another day's: a feast, a street of flowers)
+    walker.afresh();
     if (walker.mode === 'inside') {                                              // an inside whose door is not there then lets him out
       const it = walker.it; if (it && !insideOpen(it, when)) walker.leave(); else walker.setWhen(when);
     } else if (!carNow()) {                                                       // no car his then: on foot where he is
@@ -355,6 +356,7 @@ async function start(world) {
     const id = hourId.v; light.setHour(id); const lit = light.lit(id);
     for (const m of lampMats) m.emissiveIntensity = lit ? m.userData.lamp.k : m.userData.lamp.day;
     for (const s of sites) if (s.live.setHour) s.live.setHour(id);
+    walker.afresh();
     tiles.setNight(lit); beams.intensity = lit && routes.size ? 260 : 0;          // (a world without a route has no car of his, and no headlamps)
     cabin.setEnv(scene.environment, scene.environmentIntensity);
     renderer.shadowMap.needsUpdate = true;
@@ -455,7 +457,7 @@ async function start(world) {
 
   /* ── the first picture: the place the address names (?to=), else the region's start for the moment's year ── */
   document.documentElement.dataset.era = eraOf(year()).key; title();
-  for (const s of sites) { if (s.live.setYear) s.live.setYear(year()); if (s.live.setWhen) s.live.setWhen(when); }
+  for (const s of sites) { if (s.live.setYear) s.live.setYear(year(), when); if (s.live.setWhen) s.live.setWhen(when); }
   resize(); setHour(hourId.v); setView('cabin'); if (startRoute) await takeRoute(startRoute, false);
   {
     const to = placeOf(Q.get('to')), startFrom = startRoute ? placeOf(routes.get(startRoute).fromPlace) : null, deep = to && to.region === REG.id && standable(to);
@@ -585,11 +587,13 @@ async function start(world) {
     footTo: (x, z, h, p, y) => { walker.standAt(x, z, h, p, y); pose(0); }, walks: () => walker.walks(), walkSite: id => walker.walkSite(id), zone: id => walker.zone(id), zones: () => (zones ? zones.list.map(z => ({ id: z.id, loaded: !!z.loaded, box: z.box })) : []), loadZones: (...ids) => Promise.all(zones ? zones.list.filter(z => !ids.length || ids.includes(z.id)).map(z => zones.load(z.id)) : []), zoneFree: (x, z) => walker.zoneFree(x, z), zoneHas: (x, z) => walker.zoneHas(x, z), standable: (x, z) => walker.standable(x, z), tileSolids: () => tiles.solids, treeShape: i => tiles.treeShape(i), gates: () => tiles.gates(), cuts: () => tiles.cuts(), reach: (x, z, y) => walker.nav.reach(x, z, y), zoneFloor: (x, z) => walker.zoneFloor(x, z), doors: () => walker.doors(), mode: () => walker.mode,
     enter: (id, now) => walker.enter(id, now), leave: now => walker.leave(now), inside: () => walker.inside(),
     walker: () => ({ pose: () => walker.nav.getPose(), at: () => [walker.nav.pos.x, walker.nav.pos.y, walker.nav.pos.z, walker.nav.heading, walker.nav.pitch], setPose: (...a) => walker.nav.setPose(...a), get busy() { return walker.nav.busy; }, get feet() { return walker.nav.feet; }, solids: () => walker.solids(), hot: () => walker.hot(), touch: id => walker.touch(id), card: () => walker.card(), project: (x, y, z) => walker.project(x, y, z), scene: () => walker.scene(), cam: walker.cam, radius: walker.BODY, eye: walker.EYE }),
-    /** what a site built by hand gave back (its live object) */
-    site: id => (sites.find(s => s.id === id) || {}).live,
+    /** what a site built by hand gave back (its live object); sites(): all of them, { id, live } each */
+    site: id => (sites.find(s => s.id === id) || {}).live, sites: () => sites.map(s => ({ id: s.id, live: s.live })),
     /** the plan round (x, z), `span` metres across, cut at `cut` metres above the ground (0: nothing cut); over() goes back to the car */
     over: (x, z, span = 120, cut = 0) => { over = x == null ? null : { x, z, span, cut }; pose(0); },
     /** the world seen from a point towards another ([x, y, z] each); from() goes back to the car */
     from: (eye, at, fov) => { free = eye ? { eye, at, fov } : null; pose(0); },
+    /** for a tool that takes the world's picture its own way (places/nang-huong/data/make/outlook.mjs: with how far everything is) */
+    stage: () => ({ THREE, renderer, scene, camera: freeCam }),
   };
 }

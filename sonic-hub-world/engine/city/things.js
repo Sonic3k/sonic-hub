@@ -10,7 +10,7 @@ const inst = (a, n) => new THREE.InstancedBufferAttribute(a, n);
 export async function trees(C, base) {
   const meta = await fetch(base + 'trees.json').then(r => r.json()), [get, side, leaf] = await Promise.all([unzip(base + 'trees.bin'), pic(base + 'trees.webp'), pic(base + 'trees-leaves.webp')]), n = meta.trees.length, rows = Math.ceil(n / meta.per);
   leaf.wrapS = leaf.wrapT = THREE.ClampToEdgeWrapping; const group = new THREE.Group(); group.name = 'trees'; group.matrixAutoUpdate = false; C.group.add(group);
-  const U = { ...C.U, tSide: { value: side }, tLeaf: { value: leaf }, uEye: { value: new THREE.Vector3() } };
+  const U = { ...C.U, tSide: { value: side }, tLeaf: { value: leaf }, uEye: { value: new THREE.Vector3() }, uBloom: { value: 1 } };                                 // (uBloom: flame trees and crape myrtles in flower, or not)
   const LIT = /* glsl */`vec3 treeLight(vec3 l, vec3 n) { vec3 s = (skyOn(n) + uUp * 0.5 + (uN + uE + uS + uW) * 0.125) * 0.5; return (s * openTo(l.x, 0.5) + (uSunA + uSunB) * (l.y * 0.75 + 0.03) + uLamp * l.z * 0.8) * uWhite; }`;
   const far = new THREE.ShaderMaterial({ name: 'trees far', glslVersion: THREE.GLSL3, fog: true, side: THREE.DoubleSide, uniforms: U, vertexShader: C.V_TOP + /* glsl */`
     in vec4 iA, iB; uniform vec3 uEye; out vec2 vUv; out vec3 vL, vN; out float vHue; uniform vec4 uCell[${n}];
@@ -20,8 +20,8 @@ export async function trees(C, base) {
       vec4 mvPosition = modelViewMatrix * vec4(p, 1.0); gl_Position = projectionMatrix * mvPosition; vec3 e = (modelMatrix * vec4(w, 1.0)).xyz - uEye; if (dot(e.xz, e.xz) < ${(TREE_NEAR * TREE_NEAR).toFixed(1)}) gl_Position = vec4(2.0, 2.0, 2.0, 0.0);
       #include <fog_vertex>
     }`, fragmentShader: C.F_TOP + /* glsl */`
-    uniform sampler2D tSide; in vec2 vUv; in vec3 vL, vN; in float vHue; ${C.LIGHT} ${LIT}
-    void main() { float k = floor(vUv.x), u = fract(vUv.x); vec2 q = vec2((mod(k, ${meta.per.toFixed(1)}) + clamp(u, 0.004, 0.996)) / ${meta.per.toFixed(1)}, (floor(k / ${meta.per.toFixed(1)}) + 1.0 - clamp(vUv.y, 0.004, 0.996)) / ${rows.toFixed(1)}); vec4 t = texture(tSide, q); if (t.a < 0.42) discard; vec3 c = t.rgb * mix(vec3(0.86, 0.92, 0.80), vec3(1.12, 1.06, 1.0), vHue); gl_FragColor = vec4(c * treeLight(vL, normalize(vN)), 1.0); ${C.END} }` });
+    uniform sampler2D tSide; uniform float uBloom; in vec2 vUv; in vec3 vL, vN; in float vHue; ${C.LIGHT} ${LIT}
+    void main() { float k = floor(vUv.x), u = fract(vUv.x); vec2 q = vec2((mod(k, ${meta.per.toFixed(1)}) + clamp(u, 0.004, 0.996)) / ${meta.per.toFixed(1)}, (floor(k / ${meta.per.toFixed(1)}) + 1.0 - clamp(vUv.y, 0.004, 0.996)) / ${rows.toFixed(1)}); vec4 t = texture(tSide, q); if (t.a < 0.42) discard; if (uBloom < 0.5 && (t.b > t.g * 1.12 || t.r > t.g * 1.7)) t.rgb = vec3(0.66, 0.90, 0.38) * dot(t.rgb, vec3(0.32, 0.45, 0.23)); vec3 c = t.rgb * mix(vec3(0.86, 0.92, 0.80), vec3(1.12, 1.06, 1.0), vHue); gl_FragColor = vec4(c * treeLight(vL, normalize(vN)), 1.0); ${C.END} }` });
   U.uCell = { value: meta.trees.map((t, i) => new THREE.Vector4(t.w, t.y0, t.h, i)) };
   // the shapes: one geometry a tree, all on the same numbers
   const A = { pos: get('pos', Int16Array), nor: get('nor', Int8Array), uv: get('uv', Int16Array), col: get('col', Uint8Array), idx: get('idx', Uint16Array) };
@@ -33,8 +33,8 @@ export async function trees(C, base) {
       vUv = pic / 4096.0; vC = col.rgb * col.rgb * mix(vec3(0.86, 0.92, 0.80), vec3(1.12, 1.06, 1.0), fract(iB.x * 7.31)); vO = col.a * col.a; vL = iB.yzw; vec4 mvPosition = modelViewMatrix * vec4(q + vec3(iA.x, ${GROUND.toFixed(1)}, iA.y), 1.0); vP = mvPosition.xyz; gl_Position = projectionMatrix * mvPosition;
       #include <fog_vertex>
     }`, fragmentShader: C.F_TOP + /* glsl */`
-    uniform sampler2D tLeaf; in vec2 vUv; in vec3 vL, vN, vC, vP; in float vO; flat in float vK; ${C.LIGHT} ${LIT}
-    void main() { vec4 t; if (vK > 2.5) t = texture(tLeaf, vec2(0.5 + 0.5 * vUv.x, 0.5 * (1.0 - vUv.y))); else if (vK > 1.5) t = texture(tLeaf, vec2(0.5 * vUv.x, 0.5 + 0.25 * (1.0 - vUv.y))); else if (vK > 0.5) t = texture(tLeaf, vec2(0.5 * vUv.x, 0.5 * (1.0 - vUv.y))); else { const vec2 s = vec2(0.496, 0.246); t = vec4(textureGrad(tLeaf, vec2(0.002, 0.752) + s * fract(vUv), dFdx(vUv) * s, dFdy(vUv) * s).rgb, 1.0); } if (vK > 0.5) t.a *= smoothstep(0.05, 0.32, abs(dot(normalize(cross(dFdx(vP), dFdy(vP))), normalize(vP)))); /* (a spray seen along its own flat would be a streak) */ if (t.a < 0.42) discard; vec3 n = normalize(vN); if (!gl_FrontFacing) n = -n; gl_FragColor = vec4(t.rgb * vC * treeLight(vL, n) * vO, 1.0); ${C.END} }` });
+    uniform sampler2D tLeaf; uniform float uBloom; in vec2 vUv; in vec3 vL, vN, vC, vP; in float vO; flat in float vK; ${C.LIGHT} ${LIT}
+    void main() { if (uBloom < 0.5 && vK > 0.5 && (vC.b > vC.g * 1.12 || vC.r > vC.g * 1.7)) discard; vec4 t; if (vK > 2.5) t = texture(tLeaf, vec2(0.5 + 0.5 * vUv.x, 0.5 * (1.0 - vUv.y))); else if (vK > 1.5) t = texture(tLeaf, vec2(0.5 * vUv.x, 0.5 + 0.25 * (1.0 - vUv.y))); else if (vK > 0.5) t = texture(tLeaf, vec2(0.5 * vUv.x, 0.5 * (1.0 - vUv.y))); else { const vec2 s = vec2(0.496, 0.246); t = vec4(textureGrad(tLeaf, vec2(0.002, 0.752) + s * fract(vUv), dFdx(vUv) * s, dFdy(vUv) * s).rgb, 1.0); } if (vK > 0.5) t.a *= smoothstep(0.05, 0.32, abs(dot(normalize(cross(dFdx(vP), dFdy(vP))), normalize(vP)))); /* (a spray seen along its own flat would be a streak) */ if (t.a < 0.42) discard; vec3 n = normalize(vN); if (!gl_FrontFacing) n = -n; gl_FragColor = vec4(t.rgb * vC * treeLight(vL, n) * vO, 1.0); ${C.END} }` });
   const bg = { p: new THREE.BufferAttribute(A.pos, 3), nor: new THREE.BufferAttribute(A.nor, 4, true), pic: new THREE.BufferAttribute(A.uv, 2), col: new THREE.BufferAttribute(A.col, 4, true) }, MAX = 48;
   const shapes = meta.trees.map((t, i) => { const [v0, nv, i0, ni] = t.at, g = new THREE.InstancedBufferGeometry(); for (const [k, s, C_, nrm] of [['p', 3, A.pos, false], ['nor', 4, A.nor, true], ['pic', 2, A.uv, false], ['col', 4, A.col, true]]) g.setAttribute(k, new THREE.BufferAttribute(C_.subarray(v0 * s, (v0 + nv) * s), s, nrm)); g.setIndex(new THREE.BufferAttribute(A.idx.subarray(i0, i0 + ni), 1)); const a = new Float32Array(MAX * 4), b = new Float32Array(MAX * 4); g.setAttribute('iA', inst(a, 4)); g.setAttribute('iB', inst(b, 4)); g.instanceCount = 0; const m = new THREE.Mesh(g, near); m.frustumCulled = false; m.visible = false; m.matrixAutoUpdate = false; m.name = 'tree'; group.add(m); return { m, g, a, b, h: t.h }; });
   const quad = new THREE.PlaneGeometry(1, 1).translate(0, 0.5, 0); let was = null, dirty = true;
@@ -49,6 +49,8 @@ export async function trees(C, base) {
       g.boundingSphere = to === group ? new THREE.Sphere(new THREE.Vector3((x0 + x1) / 2, GROUND + 8, (z0 + z1) / 2), Math.hypot(x1 - x0, z1 - z0) / 2 + 20) : new THREE.Sphere(new THREE.Vector3(100, GROUND + 8, 100), 160); const e = new THREE.Mesh(g, far); e.name = 'trees far'; e.matrixAutoUpdate = false; to.add(e); e.updateMatrixWorld(true); return e;
   }
   return {
+    /** in flower: May to July */
+    bloom(on) { U.uBloom.value = on ? 1 : 0; },
     add(T) { T.treeRows = T.items.trees; T.treeFar = afar(T.treeRows, T.g); dirty = true; },
     drop(T) { if (T.treeFar) T.treeFar.geometry.dispose(); T.treeRows = null; dirty = true; },
     tick(dt, x, z) {

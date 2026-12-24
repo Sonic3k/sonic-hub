@@ -30,7 +30,7 @@ class Place:
         miss = [n for n in m['mats'] if n not in mats]; assert not miss, f'no such material: {miss}'
         z = zone(m['P'][m['T']].mean(1), m) if zone else np.zeros(len(m['T']), int); s.zoneNames = getattr(zone, 'names', ['']); s.z = z
         s.on = s.LM[:, 0] >= 0; used = m['charts'][:, 0] * m['charts'][:, 1] * m['charts'][:, 2] ** 2 * s.k ** 2; print(f"{len(m['T'])} triangles, {len(m['P'])} corners ({(~s.on).sum()} with their own light), {len(m['charts'])} charts on {s.W}×{s.H} at {s.k:.2f} ({used.sum() / s.W / s.H:.0%} full)", flush=True)
-        ci = m['C'][m['T'][:, 0]]; cs = np.minimum(m['charts'][:, 0], m['charts'][:, 1]) * m['charts'][:, 2] * s.k; s.many = np.where(ci < 0, 1, np.select([cs[ci] < 10, cs[ci] < 40], [5, 3], 1)).astype(np.uint8)
+        s.ci = ci = m['C'][m['T'][:, 0]]; cs = np.minimum(m['charts'][:, 0], m['charts'][:, 1]) * m['charts'][:, 2] * s.k; s.many = np.where(ci < 0, 1, np.select([cs[ci] < 10, cs[ci] < 40], [5, 3], 1)).astype(np.uint8)
         # the order they are written in: by material, moving part and zone
         key = m['M'].astype(np.int64) * 1000000 + (m['D'] + 1) * 1000 + z; s.groups = []; order = np.argsort(key, kind='stable'); ks = key[order]; cuts = np.flatnonzero(np.diff(ks)) + 1; v0 = 0; s.vsrc = []
         for g in np.split(order, cuts):
@@ -45,7 +45,7 @@ class Place:
             d = s.mats[names[mi]]
             if d.get('hidden'): continue
             if names[mi] not in ids:
-                e = {k: v for k, v in d.items() if k in ('map', 'nmap', 'rmap', 'emap', 'tile', 'rough', 'metal', 'nk', 'alpha', 'opacity', 'two', 'lamp', 'shine', 'sway', 'clamp', 'offset', 'depth', 'dyn')}; e['id'] = names[mi]; e['color'] = [round(float(x), 4) for x in lin(d.get('color', '#ffffff'))]
+                e = {k: v for k, v in d.items() if k in ('map', 'nmap', 'rmap', 'emap', 'tile', 'rough', 'metal', 'nk', 'alpha', 'opacity', 'two', 'flood', 'lamp', 'shine', 'sway', 'clamp', 'offset', 'depth', 'dyn')}; e['id'] = names[mi]; e['color'] = [round(float(x), 4) for x in lin(d.get('color', '#ffffff'))]
                 if 'emi' in d: e['emi'] = [round(float(x), 4) for x in np.array(d['emi'], float)]
                 if (m['K'][vs] != 1).any(): e['tint'] = True
                 ids[names[mi]] = len(mats); mats.append(e)
@@ -84,7 +84,7 @@ class Place:
     def light(s, spp=64, vspp=48, depth=6, seed=1, clean=True):
         """the light on the page and on the corners, for the scene as it is lit now"""
         t = time.time(); tri = getattr(s, 'tri', None); im, bad, s.tri = s.sc.map(s.W, s.H, tri, spp, depth, seed=seed, many=s.many); t1 = time.time(); ok = (s.tri >= 0) & (bad < .35)
-        im = fill(im, ok); im = denoise(im, lightmap=True) if clean else im; im = fill(np.maximum(im, 0), ok); t2 = time.time()
+        own = np.where(s.tri >= 0, s.ci[np.maximum(s.tri, 0)], -1); im = fill(im, ok, own=own); im = calm(im, ok, own) if clean else im; im = fill(np.maximum(im, 0), ok, own=own); t2 = time.time()
         i = np.flatnonzero(~s.on); X, N = s.m['P'][i], s.m['N'][i]; tv = s.m['T']; c = np.zeros((len(s.m['P']), 3)); cnt = np.zeros(len(c)); tc = s.m['P'][tv].mean(1)
         for k in range(3): np.add.at(c, tv[:, k], tc); np.add.at(cnt, tv[:, k], 1)
         c = c / np.maximum(cnt, 1)[:, None]; X = X + (c[i] - X) * .06 + N * 6e-4                        # a little in from the corner, so that it is not caught in what it stands on
@@ -107,13 +107,34 @@ class Place:
         top = scale or float(np.percentile(im[s.tri >= 0].max(1), 99.7)) * 1.6; a = np.round(code(im, top) * 255).clip(0, 255).astype(np.uint8); Image.fromarray(a).save(f'{base}-{hour}.webp', lossless=q >= 100, quality=100 if q >= 100 else q, method=4 if q >= 100 else 6)
         v = np.round(code(V[s.vsrc], top) * 255).astype(np.uint8); lum = im[s.tri >= 0] @ [.3, .59, .11]; zt = s.z[s.tri[s.tri >= 0]]; refs = {n: round(float(np.percentile(lum[zt == i], 45)), 4) for i, n in enumerate(s.zoneNames) if (zt == i).any()}; b = put(f'{base}-{hour}.glow', dict(scale=round(top, 4), ref=round(float(ref or np.percentile(lum, 60)), 4), lamps=lamps or {}, refs=refs, **(extra or {}), steps=1), [steps(np.stack([v[:, 0] - v[:, 1], v[:, 1], v[:, 2] - v[:, 1]], 1))])
         print(f"  {hour}: scale {top:.2f}, page {os.path.getsize(f'{base}-{hour}.webp') / 1e3:.0f} kB, corners {b / 1e3:.0f} kB", flush=True)
-def fill(im, ok, n=14):
-    """what is not lit (under a cupboard, between charts) takes the light beside it, so that nothing dark creeps in at the edges"""
-    im = im.copy(); im[~ok] = 0; k = ok.astype(np.float32); w = np.ones((3, 3), np.float32)
+def fill(im, ok, n=14, own=None):
+    """what is not lit (under a cupboard, between charts) takes the light beside it, so that nothing dark creeps in at the edges. own: which chart each texel is of (-1: none): what is covered
+    takes the light of its own chart only — the chart beside it on the page may be a wall in the open day (behind a cornice, under a pot: a glow all round it)"""
+    im = im.copy(); im[~ok] = 0; ok = ok.copy()
+    if own is not None:
+        h, w = ok.shape; todo = np.flatnonzero((~ok & (own >= 0)).ravel()); F = im.reshape(-1, 3); K = ok.ravel(); O = own.ravel(); pad = lambda y, x: (y >= 0) & (y < h) & (x >= 0) & (x < w)
+        for _ in range(200):
+            if not len(todo): break
+            y, x = todo // w, todo % w; a = np.zeros((len(todo), 3), np.float32); c = np.zeros(len(todo), np.float32)
+            for dy in (-1, 0, 1):
+                for dx in (-1, 0, 1):
+                    if not dy and not dx: continue
+                    Y, X = y + dy, x + dx; q = pad(Y, X); j = np.where(q, Y * w + X, 0); g = q & K[j] & (O[j] == O[todo]); a[g] += F[j[g]]; c += g
+            got = c > 0
+            if not got.any(): break
+            i = todo[got]; F[i] = a[got] / c[got][:, None]; K[i] = True; todo = todo[~got]
+        if len(todo): F[todo] = np.percentile(F[K], 30, axis=0); K[todo] = True                      # (a chart that is covered altogether: nobody sees it)
+        im, ok = F.reshape(im.shape), K.reshape(ok.shape)
+    k = ok.astype(np.float32); w = np.ones((3, 3), np.float32)
     for _ in range(n):
         a = cv2.filter2D(im, -1, w, borderType=cv2.BORDER_CONSTANT); b = cv2.filter2D(k, -1, w, borderType=cv2.BORDER_CONSTANT); new = (k == 0) & (b > 0); im[new] = a[new] / b[new][:, None]; k[new] = 1
     if (k == 0).any(): im[k == 0] = np.median(im[k > 0], 0)
     return im
+def calm(im, ok, own):
+    """the grain taken off, the dark charts apart from the bright ones: a wall of the lit yard would else spill over onto the dim one laid beside it on the page"""
+    n = own.max() + 1; o = own[ok]; l = np.log2(im[ok] @ np.array([.3, .59, .11], np.float32) + 1e-5); c = np.bincount(o, minlength=n); mean = np.where(c > 0, np.bincount(o, l, n) / np.maximum(c, 1), np.nan); lo = np.nanmin(mean); k = np.where(c > 0, np.floor((np.nan_to_num(mean, nan=lo) - lo) / 3), -1).astype(int); K = np.where(own >= 0, k[np.maximum(own, 0)], -1); out = im.copy()
+    for q in np.unique(k[k >= 0]): s = K == q; d = denoise(fill(im, ok & s), lightmap=True); out[s] = d[s]
+    return out
 def smooth(m, V, bad, on, n=2):
     """the corners' light, evened out with their neighbours' that face the same way; those caught inside something take their neighbours'"""
     T = m['T'][on[m['T']].all(1)]; N = m['N']; w = np.where(bad > .4, 1e-4, 1.)

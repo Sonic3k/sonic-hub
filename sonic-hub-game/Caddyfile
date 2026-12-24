@@ -36,6 +36,11 @@
 	@other not path /assets/* /covers/* /kept/*
 	header @other Cache-Control "no-cache"
 
+	# Line 98 was made anew under a shorter name: what led to the one before leads to it.
+	redir /games/line-98-bay-sac /games/line-98 308
+	redir /games/line-98-bay-sac.html /games/line-98 308
+	redir /game/line-98-bay-sac /game/line-98 308
+
 	# The app's own pages (React Router) are index.html.
 	@app path_regexp (?i)^/(browse|search|favorites|highlights|admin)/?$|^/(group|machine|series|tag|game|play)(/.*)?$
 	rewrite @app /index.html

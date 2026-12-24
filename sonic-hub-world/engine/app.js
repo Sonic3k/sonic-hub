@@ -163,13 +163,13 @@ function start(place) {
     if (walkMark.material.opacity > 0) walkMark.material.opacity = Math.max(0, walkMark.material.opacity - dt * 1.3);
   }
   /* a door that leads on to another page of these places (place.gate: the strip of floor before it, as engine/world/foot.js
-     has it; place.onward({ year, hour }): that page's address): walked at for a moment, faced, it opens */
+     has it; place.onward({ year, hour, phase }): that page's address): walked at for a moment, faced, it opens */
   let pushed = 0, gone = false;
   function onward(dt) {
     const g = place.gate, p = nav.pos; if (!g || !place.onward || gone) return;
     const at = nav.walking && !nav.touring && p.x >= g[0] && p.x <= g[2] && p.z >= g[1] && p.z <= g[3] && Math.abs((((nav.heading - g[4]) % 360) + 540) % 360 - 180) < 55;
     pushed = at ? pushed + dt : 0; if (pushed < 0.2 || !/^https?:$/.test(location.protocol) || !/\/places\//.test(location.pathname)) return;
-    gone = true; nav.letGo(); ui.cut(() => { location.href = place.onward({ year: ui.state.year, hour: ctx.hour }); });
+    gone = true; nav.letGo(); ui.cut(() => { location.href = place.onward({ year: ui.state.year, hour: ctx.hour, phase }); });
   }
   addEventListener('pageshow', () => { gone = false; pushed = 0; });              // (back again by the browser's own button: the page may be as it was left)
   function frame(now) {

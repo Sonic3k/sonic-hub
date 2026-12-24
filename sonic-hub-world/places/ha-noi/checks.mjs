@@ -10,13 +10,13 @@ import zlib from 'zlib';
 
 const here = f => new URL(f, import.meta.url), rd = f => JSON.parse(fs.readFileSync(here(f)));
 const ATLAS = rd('../../atlas/atlas.json'), { AREA, floor, GROUND, FRONT, KERB } = await import('./walk.js'), meta = (await import('./meta.js')).default;
-const CEIL = { calls: 270, tris: 1.05e6, first: 5.6e6 };                              // (what a frame may cost, the city round it; what the first two sets with one hour's light may weigh)
+const CEIL = { calls: 280, tris: 1.05e6, first: 5.6e6 };                              // (what a frame may cost, the city round it; what the first two sets with one hour's light may weigh)
 const results = []; const ok = (name, cond, extra = '') => { results.push(!!cond); console.log(cond ? 'PASS' : 'FAIL', '·', name, extra ? '— ' + extra : ''); };
 const inArea = (x, z) => AREA.some(a => inPiece(a, x, z)), P = ATLAS.places.find(p => p.id === 'van-bao-507'), I = P.inside[0];
 
 /* ── the data ── */
 {
-  const size = f => { try { return fs.statSync(here('./world/' + f)).size; } catch { return 0; } }, SETS = ['far', 'fifth', 'home', 'lower', 'xe'], need = SETS.flatMap(n => [`${n}.glow`, ...meta.hours.flatMap(h => [`${n}-${h.id}.glow`, `${n}-${h.id}.webp`])]);
+  const size = f => { try { return fs.statSync(here('./world/' + f)).size; } catch { return 0; } }, SETS = ['far', 'pho', 'fifth', 'home', 'lower', 'xe'], need = SETS.flatMap(n => [`${n}.glow`, ...meta.hours.flatMap(h => [`${n}-${h.id}.glow`, `${n === 'pho' ? 'far' : n}-${h.id}.webp`])]);      // (the street's light lies on the page of `far`)
   ok('every set has its shapes and its light for every hour', need.every(f => size(f) > 300), need.filter(f => size(f) <= 300).join(', ') || need.length + ' files');
   const head = f => { const b = zlib.gunzipSync(fs.readFileSync(here('./world/' + f))); return JSON.parse(b.subarray(8, 8 + b.readUInt32LE(4)).toString()); };
   const pics = new Set(SETS.flatMap(n => head(n + '.glow').mats.flatMap(m => [m.map, m.nmap, m.rmap, m.emap]).filter(Boolean)));
@@ -48,7 +48,7 @@ const walkTo = (page, pts) => page.evaluate(async pts => {
   const { page, logs } = await open({ width: 1280, height: 720 }, false);
   const s = await page.evaluate(() => { const W = window.__world, L = W.site('van-bao'); document.documentElement.classList.remove('intro'); return { mode: W.mode(), here: W.atlas().here, year: W.year(), car: W.myCar().visible, f: W.foot(), sets: [...L.round.sets.values()].map(q => [q.name, q.g.group.visible]) }; });
   ok('it opens on foot on the fifth floor\'s gallery, in 2013, the first two sets standing', s.mode === 'foot' && s.here === 'van-bao-507' && s.year === 2013 && !s.car && s.f.walk && Math.abs(s.f.feet) < 0.01 && ['fifth', 'far'].every(n => (s.sets.find(q => q[0] === n) || [])[1]), JSON.stringify(s.sets));
-  await page.evaluate(async () => { const L = window.__world.site('van-bao'); window.__world.step(0.03); await L.round.ready('home', 'lower'); });
+  await page.evaluate(async () => { const L = window.__world.site('van-bao'); window.__world.step(0.03); await L.round.ready('pho', 'home', 'lower'); });
 
   /* what a frame costs, at every spot and hour */
   let worst = { calls: 0, tris: 0, at: '' };
@@ -64,8 +64,8 @@ const walkTo = (page, pts) => page.evaluate(async pts => {
   const down = await walkTo(page, [[0.7, -11.5], [-2.98, -11.5], [-2.98, -4.7], [-1.2, -4.7], [-1.2, -10.4]]);
   ok('from 507\'s gate along the gallery, through the hall and down to the fourth floor', down.length === 5 && down[4].d < 0.6 && Math.abs(down[4].feet + 3.2) < 0.05 && Math.abs(down[2].feet + 1.38) < 0.05, JSON.stringify(down.map(q => [q.d, q.feet])));
   for (const y of [-3.2, -6.4, -9.6]) await page.evaluate(y => { const k = window.__world.walker(); k.setPose(-1.2, y + 1.52, -10.6, 270, -6); }, y).then(async () => { const r = await walkTo(page, [[-1.2, -11.5], [-2.98, -11.5], [-2.98, -4.7], [-1.2, -4.7], [-1.2, -10.4]]); ok(`down from the storey at ${y}`, r.length === 5 && r[4].d < 0.6 && Math.abs(r[4].feet - (y - 3.2)) < 0.05, JSON.stringify(r.map(q => [q.d, q.feet]))); });
-  const yard = await walkTo(page, [[-1.2, -11.7], [-3.2, -11.7], [-6.6, -11.7], [-6.7, -4.0], [-6.7, 3.0], [-6.3, 7.4], [-4.6, 10.2], [-1.6, 10.75], [0.4, 10.6], [4, 9.6], [8, 8.8], [16.4, 7.4], [18.7, 7.0], [23.2, 6.6], [23.4, -16]]);
-  ok('out by the steps, across the yard past the water tank, down lane 32 and into Vạn Bảo', yard.length === 15 && yard[14].d < 0.6 && yard[14].feet < -13.2, JSON.stringify(yard.map(q => [q.to, q.d, q.feet])));
+  const yard = await walkTo(page, [[-1.2, -11.7], [-3.2, -11.3], [-5.0, -11.1], [-6.9, -10.6], [-6.9, -4.0], [-6.7, 0], [-6.35, 3.0], [-6.0, 5.6], [-5.35, 8.0], [-4.2, 9.9], [-2.6, 10.4], [0.6, 9.4], [4, 8.7], [6.9, 7.75], [9.3, 7.75], [12.5, 7.2], [14.8, 7.45], [17.4, 7.5], [18.9, 7.0], [23.2, 6.6], [23.4, -16]]);
+  ok('out by the steps, across the yard between the old wall and the water tank, down lane 32 past the motorbikes and into Vạn Bảo', yard.length === 21 && yard[20].d < 0.6 && yard[20].feet < -13.2, JSON.stringify(yard.map(q => [q.to, q.d, q.feet])));
   /* nobody goes through the balustrade or the block's walls */
   const wall = await page.evaluate(() => { const W = window.__world, k = W.walker(), out = []; for (const [x, z, h] of [[0.7, -5, 270], [0.7, -5, 90], [-2.6, -11.6, 270], [-2.2, -3.6, 180]]) { k.setPose(x, z === -3.6 ? 0.12 : 1.52, z, h, 0); window.dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyW', key: 'w', bubbles: true })); for (let i = 0; i < 90; i++) W.step(0.05); window.dispatchEvent(new KeyboardEvent('keyup', { code: 'KeyW', key: 'w', bubbles: true })); const q = k.at(); out.push([+q[0].toFixed(2), +q[2].toFixed(2), +k.feet.toFixed(2)]); } return out; });
   ok('the balustrade, the flats\' wall, the hall\'s parapet and the landing\'s rail hold him', wall[0][0] > 0 && wall[1][0] < 1.6 && wall[2][0] > -3.85 && wall[3][1] < -3.05, JSON.stringify(wall));
@@ -80,7 +80,7 @@ const walkTo = (page, pts) => page.evaluate(async pts => {
   if (into) {
     const files = []; page.on('request', r => files.push(r.url()));
     const lent = await page.evaluate(async () => { const W = window.__world, S = W.walker().scene(); for (let i = 0; i < 400; i++) { W.step(0.03); if (S.getObjectByName('glow flat-2013') && S.getObjectByName('glow flat-2013').visible) break; await new Promise(r => setTimeout(r, 25)); } W.renderOnce(); const a = S.getObjectByName('round (borrowed)'), far = W.site('van-bao').round.sets.get('far').g.group; let same = 0, n = 0; const own = new Set(); far.traverse(o => o.isMesh && own.add(o.geometry)); a.traverse(o => { if (o.isMesh) { n++; if (own.has(o.geometry)) same++; } }); return { n, same, own: own.size, info: W.info() }; });
-    ok('inside, the gallery and the view are the world\'s own shapes, fetched once', lent.same === lent.own && lent.n > lent.same && !files.some(f => /ha-noi\/(far|fifth)\.glow/.test(f)), JSON.stringify(lent));
+    ok('inside, the gallery and the view are the world\'s own shapes, fetched once', lent.same === lent.own && lent.n > lent.same && !files.some(f => /ha-noi\/(far|pho|fifth)\.glow/.test(f)), JSON.stringify(lent));
     const out = await page.evaluate(async () => {
       const W = window.__world, k = W.walker(); k.setPose(0.66, 1.52, 1.3, 2, -4); window.dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyW', key: 'w', bubbles: true })); for (let i = 0; i < 160 && W.mode() === 'inside'; i++) { W.step(0.03); await new Promise(r => setTimeout(r, 12)); } window.dispatchEvent(new KeyboardEvent('keyup', { code: 'KeyW', key: 'w', bubbles: true }));
       for (let i = 0; i < 300 && W.mode() !== 'foot'; i++) await new Promise(r => setTimeout(r, 20)); W.step(0.03); W.renderOnce(); return { mode: W.mode(), f: W.foot(), far: W.site('van-bao').round.sets.get('far').g.group.visible, info: W.info() };
