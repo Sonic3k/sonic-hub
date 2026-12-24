@@ -61,10 +61,10 @@ Every thing in the room is a row of `things.js` with its photographs, how its pl
 | IMG_3964 (3965, 3966 the same) | 19/7/2020 17:39 | the closet half open, a dark red case and the blue pack before it | fitted (within 16 px of 2000; the telephone's front lens, came out at 23 mm) |
 | IMG_6681, 6682, 6683 | 25/4/2021 22:48 | north-west corner; window wall; table from above | solved, solved, fitted |
 | IMG_6958 | 23/5/2021 17:21 | the table from above with the day's things (the piano laid across it) | fitted |
-| IMG_6960, 6961 (6962 the same) | 23/5/2021 19:44 | piano, lamp, desk, both chairs; piano from in front | solved |
-| IMG_7038 (7016–7021, 7036, 7037 closer) | 11/6/2021 11:47 | the desk and its screens | fitted |
+| IMG_6960, 6961 (6962 the same) | 23/5/2021 19:44 | piano, lamp, desk, both chairs; piano from in front | solved; 6960 once more, below |
+| IMG_7038 (7016–7021, 7036, 7037 closer) | 11/6/2021 11:47 | the desk and its screens | the third solve |
 | IMG_7353, 7354, 7355 (7356 the same) | 12/7/2021 13:29 | table and open closet; chair, shut door, piano | solved |
-| IMG_8655 | 15/12/2021 22:02 | the monitor and the black laptop | by eye |
+| IMG_8655 | 15/12/2021 22:02 | the monitor and the black laptop | the third solve |
 | IMG_8697, 8698 | 23/12/2021 15:32 | the whole window side | solved |
 | IMG_9528 | 13/3/2022 00:04 | the low table as a second desk | by eye |
 | IMG_9770 | 26/3/2022 03:03 | from the bed: ceiling, shut door, closet, chairs, lamp | solved |
@@ -91,6 +91,28 @@ and nine points of the desk's things (speakers, laptop lid, mug, mouse) as unkno
 | the chair | (2.06, 9.17), its seat half under the desk |
 | the closet's west door | drawn back 0.77 m; in it new quilts in their plastic, a dark red case with clothes thrown on it, a black case on end, jackets, a yellow bag |
 | along the west wall from the closet to the bed | drawers · a bag of instant coffee · a blue and grey pack · two brown shop bags |
+
+### The third solve: the desk, the lamp and what lay on the desk (24/12/2026)
+
+Held beside their photographs, the lamp, the desk's base and the machines on the desk stood out as wrong by a hand here and there. They were measured anew, each thing with its own known size.
+
+- **The desk is 0.833 m high** (0.85 before). Three pictures say so apart: its corners stand 1.06 m apart in IMG_6682 at 0.829 m and 0.76 m apart in IMG_8698 at 0.835 m, and with the height left free the
+  solve of 5/2019 gives 0.832. Everything whose place was found by laying a picture's pixel on the desk was laid down again at that height.
+- **Where it stood:** 12/5/2019 its middle at (2.587, 9.155) · 25/4/2021 (2.586, 9.268), against both walls · 23/5 and 11/6/2021 (2.566, 9.12), turned 2° · 23/12/2021 (2.559, 9.137), turned 2.6°.
+- **Its base**, plain in IMG_6682, 8698, 2108 and in IMG_0438 of the Gardena room, where the same desk stands: along the wall one long U of steel tube with its foot on the floor; on his side two legs that lean out,
+  with a sleeve and a knob on each; a hinge on each upright with a rail across to its leg; a rail from upright to upright. It was drawn as two trestles before.
+- **The floor lamp's own measures** (IMG_6682, 6960, 8697, 8698 together, most ends within 4 px of 2000): the bowl's rim 1.83 m up and 0.25 m across, the dark horn under it from 1.65 m, the neck's joint 1.15 m up, the neck about 0.24 m
+  long, the small cup 0.145 m across. On 23/5/2021 it reads 3.5 cm lower. Its pole never stood straight: it leans 3 to 6 cm in every metre. How it stood, the neck and the cup, day by day (`lean`, `neck`, `cup`, `look`):
+  2/5/2019 in the south-east corner, the cup towards the door and down · 12/5/2019 the cup upright · 25/4/2021 its foot half under the desk's north edge (its middle at 2.605, 8.75), the cup to the west · 23/5/2021 · 11/6/2021 (only the cup
+  is in the picture, from below: the pole and the foot are guessed) · 23/12/2021 the cup down over the desk.
+- **IMG_6960's camera** once more, from the corner, the window's lower corner, edge and sill and the socket under the piano: all within 1 px. **IMG_7038** and **IMG_8655** with the things they show (two laptops, the monitor, the corner): 26.9 and
+  25.8 mm (a lens focused near takes in a little less than its number says).
+- **The piano on 23/5/2021** stood 5 cm nearer the wall and 0.10 m nearer the desk than drawn; its case ends in cheeks that slope to the front, with the chassis set in under them; its stand has a foot 0.57 m long at each side, a post that leans to
+  the player, two rails and a strut between (IMG_6960, 6961, 0438).
+- **The low white shelf of 2019 is there again on 23/12/2021**, in its old place under the window, with the glass that has a flag on it (IMG_8697, 8698): a smaller white step had been drawn there.
+- **The piano's chair on 23/12/2021** stood 0.2 m back from the keys (2.14, 8.04), the desk's chair on 25/4/2021 pushed up to the desk (2.02, 9.29).
+
+A thing that only stood a little otherwise from one picture to the next is one thing in several rows (`same`): in the count that makes the stretches (meta.js) it neither came nor went.
 
 ### 2019–2020 by date
 
@@ -169,14 +191,14 @@ on 26–27/3/2022 (IMG_9807, 1.19 × 0.74 m) usually was — it is not built.
 | ceiling fan with its light | IMG_8986, IMG_8989 | all |
 | fish tank on a pale cupboard at the kitchen's corner | IMG_8986, IMG_9210, IMG_9279 | all |
 | Tết branches in a tall glass vase on the bench, red envelopes | IMG_8989, IMG_9003, IMG_0332 | 2022 |
-| his room: 255 rows in `things.js`, their kinds in `engine/room.js` and, of 2019–2020, in `first.js` | each row names its own | by date, below |
+| his room: 308 rows in `things.js`, their kinds in `engine/room.js` and, of 2019–2020, in `first.js` | each row names its own | by date, below |
 | the living room's west side: a desk with shelves, a second floor lamp, a calendar and loose sheets on the wall, black drawers, a striped mat | IMG_7645, 7800, 9532 (`LIVING` in `things.js`) | 2021–2022 |
 
 ### His room by date (22/12/2026, second round)
 
 Every row of `things.js` has the dates it stood there (`from`, `to`; a day, or a day and an hour), so that each photograph finds
-the room of its own moment. It comes to 28 states: 14 of 2019–2020 (above) · 25/4/2021 (the night he came back; from 23 h the bed made: IMG_6684) · 23/5/2021 by day (the
-piano laid on the low table) · the same evening (on its legs) · 7/6 · 12/7 · 15/8 · 7/11 (a lit tablet on the music rest in the evenings: the clips IMG_8386, 8503, 8511) · 15/12/2021 · 23/12/2021 from 15:34 (a jacket changed chairs between
+the room of its own moment. It comes to 29 states: 14 of 2019–2020 (above) · 25/4/2021 (the night he came back; from 23 h the bed made: IMG_6684) · 23/5/2021 by day (the
+piano laid on the low table) · the same evening (on its legs) · 7/6 · 12/7 · 15/8 · 7/11 (a lit tablet on the music rest in the evenings: the clips IMG_8386, 8503, 8511) · 15/12/2021 (that evening the mug and the mouse by the monitor) · from the next day as on 23/12 · 23/12/2021 from 15:34 (a jacket changed chairs between
 IMG_8697 and IMG_8698) · 23/1/2022 · 13/3 · 26/3 · 31/3/2022 (empty but for the lamp). `?at=` opens it on its moment; a year picked
 on the page shows that year's last state (2022: 30/3, not the emptied room). Between two dated pictures a thing is kept as last seen: that is an assumption.
 Which bulbs burned and how the blinds hung that night: `NIGHTS`, same file — with how
@@ -223,7 +245,7 @@ Two things were mended from what the pictures show:
 
 - **The piano's chair on 12/7/2021** stood a hand nearer the middle of the room than in the other pictures: three of its feet in IMG_7355, laid on the floor from that picture's solved
   camera, put it at 2.135, 8.09 (it was drawn at the place solved from the other pictures, 2.345, 8.02, and so stood in the middle of the frame where the picture has it at the left).
-  The chair is now three rows by date; where it stood between the pictures is a guess.
+  The chair is now a row for each date it is seen at; where it stood between the pictures is a guess.
 - **The sheet on the floor before the low table (13/3/2022)** was drawn 1.05 by 1.30 m and ran out under the camera; in IMG_9528 it is about as wide as the table and ends before his
   feet, with floor below it: 0.78 by 1.02 m. That picture's stand point is set by eye, so the sheet's size is good to a hand, not better.
 
