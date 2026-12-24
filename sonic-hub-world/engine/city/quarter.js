@@ -27,13 +27,11 @@ export function asQuarter(Q, city, base) {
       const off = (x, z) => Math.hypot(Math.max(box[0] - x, 0, x - box[2]), Math.max(box[1] - z, 0, z - box[3]));
       const stood = p => when >= (p.from ?? 0) && when < (p.to ?? 9999);
       if (Q.solids) shared.solids.push(...Q.solids(when));
-      /** the squares whose houses are as old as the year says: the quarter's and those within three hundred metres of it */
-      let about = null; const round = () => { if (!about) { const s = new Set(); for (const r of D.rings) { let a = 1e9, b = 1e9, c = -1e9, d = -1e9; for (let i = 0; i < r.length; i += 2) { a = Math.min(a, r[i]); c = Math.max(c, r[i]); b = Math.min(b, r[i + 1]); d = Math.max(d, r[i + 1]); } for (let i = Math.floor((a - 300) / 200); i <= Math.floor((c + 300) / 200); i++) for (let j = Math.floor((b - 300) / 200); j <= Math.floor((d + 300) / 200); j++) s.add(i + '_' + j); } about = [...s]; } return about; };
       /** the ground as it was then */
       function ground() {
         const squares = {}; let sign = ''; for (const [k, runs] of Object.entries(D.squares)) { const i = Math.max(0, runs.findIndex(r => when >= r[0] && when < r[1])); squares[k] = runs[i][2]; sign += i + ','; }
         const more = Q.lay ? Q.lay(D, when, C) : {}, trees = []; for (let i = 0; i < D.trees.length; i += 7) if (when >= D.trees[i + 5] && when < D.trees[i + 6]) trees.push(...D.trees.slice(i, i + 5));
-        const there = (l, a) => (l || []).filter(r => when >= r[a] && when < r[a + 1]).length; return { sign: [sign + trees.length, more.sign || '', there(D.rows, 7), there(D.folk, 6), there(D.stalls, 5), when < 2013.3 ? Math.floor(when) : 0].join('|'), own: { rings: D.rings, plots: more.plots || [], squares, trees, lamps: more.lamps || [], net: more.net || [], masses: more.masses || [], age: { year: when < 2013.3 ? when : 0, squares: round() } } };
+        const there = (l, a) => (l || []).filter(r => when >= r[a] && when < r[a + 1]).length; return { sign: [sign + trees.length, more.sign || '', there(D.rows, 7), there(D.folk, 6), there(D.stalls, 5), when < 2013.3 ? Math.floor(when) : 0].join('|'), own: { rings: D.rings, plots: more.plots || [], squares, trees, lamps: more.lamps || [], net: more.net || [], masses: more.masses || [], age: { year: when < 2013.3 ? when : 0 } } };
       }
       async function lay() { const g = ground(); if (g.sign === laid) return; laid = g.sign; folk(); turning++; let once = false; const done = () => { if (!once) { once = true; turning--; } }; await C.give(Q.id, D.rings[0], g.own, done).finally(done); }
       /** who and what the streets' own hand (street.js) puts on this ground, square by square */
@@ -64,10 +62,10 @@ export function asQuarter(Q, city, base) {
         get waiting() { return near && (state !== 'here' || turning > 0 || Q.parts.some(p => stood(p) && Math.hypot(p.at[0] - eye[0], p.at[1] - eye[1]) < Math.min(p.far || 700, 260) && !(up.get(p.id) && (up.get(p.id).object || up.get(p.id).done)))); },
         settled: async () => { while (state !== 'here') await new Promise(r => setTimeout(r, 60)); for (;;) { look(); const l = [...up.values()].map(e => e.ready); await Promise.all(l); if (l.length === up.size) return; } },
         setHour(id) { hour = id; for (const e of up.values()) if (e.p.setHour && e.object) e.p.setHour(id, e.object); },
-        setWhen(d) { const w = yearly(d); if (w === when) return; when = w; if (C) C.year = w; if (Q.solids) { shared.solids.length = 0; shared.solids.push(...Q.solids(when)); } if (state !== 'here') return; lay().catch(e => console.warn('quarter', Q.id, e)); look(); for (const e of up.values()) if (e.p.setWhen && e.object) e.p.setWhen(when, e.object); },
+        setWhen(d) { const w = yearly(d); if (w === when) return; when = w; if (C && state !== 'away') C.year = w; if (Q.solids) { shared.solids.length = 0; shared.solids.push(...Q.solids(when)); } if (state !== 'here') return; lay().catch(e => console.warn('quarter', Q.id, e)); look(); for (const e of up.values()) if (e.p.setWhen && e.object) e.p.setWhen(when, e.object); },
         animate(dt, clock, cam) {
           if (!cam) return; const x = cam.position.x, z = cam.position.z, d = off(x, z); met = true; near = d < 60 && cam.position.y < 20; eye = [x, z];
-          if (d < Q.reach && state === 'away') come().catch(e => { state = 'failed'; console.warn('quarter', Q.id + ':', e && e.message || e); }); else if (d > Q.reach + 200 && state === 'here') { state = 'away'; for (const e of [...up.values()]) away(e); laid = null; if (C.hosts) C.hosts.delete(Q.id); if (Q.leave) Q.leave(C); C.give(Q.id, null); }
+          if (d < Q.reach && state === 'away') come().catch(e => { state = 'failed'; console.warn('quarter', Q.id + ':', e && e.message || e); }); else if (d > Q.reach + 200 && state === 'here') { state = 'away'; for (const e of [...up.values()]) away(e); laid = null; if (C.hosts) C.hosts.delete(Q.id); if (Q.leave) Q.leave(C); const alone = !C.hosts || !C.hosts.size; if (alone) C.year = undefined; C.give(Q.id, null, alone ? { age: { year: 0 } } : null); }      // (no quarter near: the city as it was measured)
           if (state !== 'here') return; if (!last || Math.hypot(last[0] - x, last[1] - z) > 12 || clock - clock_ > 1) { last = [x, z]; clock_ = clock; look(); }
           for (const e of up.values()) if (e.p.tick && e.object) e.p.tick(dt, clock, cam, e.object, { C, D, S, when, hour });
         },
