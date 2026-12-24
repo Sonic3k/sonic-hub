@@ -54,15 +54,24 @@ export const ofYear = when => (when < 2002 ? ['d9e', 'c98', 8] : when < 2007 ? [
 export const KINDS = (S, names) => Object.fromEntries(names.map(k => [k, PAINT[k] ? { near: coach(S, k), far: coachFar(S, k), at: 62, to: 900, max: 140 } : { near: ENGINES[k](S), far: ENGINES[k](S), at: 700, to: 700, max: 8 }]));
 /** a line of corners as something one goes along: L, at(s) → [x, z, dx, dz] */
 export function way(l) { const n = l.length / 2, S = [0]; for (let i = 1; i < n; i++) S.push(S[i - 1] + Math.hypot(l[2 * i] - l[2 * i - 2], l[2 * i + 1] - l[2 * i - 1])); const L_ = S[n - 1]; return { L: L_, at(s) { s = Math.max(0, Math.min(L_, s)); let lo = 0, hi = n - 1; while (hi - lo > 1) { const m = lo + hi >> 1; if (S[m] <= s) lo = m; else hi = m; } const w = S[lo + 1] - S[lo] || 1, t = (s - S[lo]) / w, dx = l[2 * lo + 2] - l[2 * lo], dz = l[2 * lo + 3] - l[2 * lo + 1]; return [l[2 * lo] + dx * t, l[2 * lo + 1] + dz * t, dx / w, dz / w]; } }; }
-/** a train that comes, stands at the platform if there is one, and goes: q: { line, stop (metres along the line its head stops at, or null), pace (m/s), wait, every (seconds between two) } */
-export function running(S, when, q) {
-  const R = way(q.line), [eng, car, n] = ofYear(when), e = S.mover(ENGINES[eng](S), 1), c = S.mover(coach(S, car), n), g = S.group([e, c]), len = 8 + n * 20.7, V = q.pace || 7; let dir = 1, s = q.start ?? -30, v = 0, wait = 0, off = q.first ?? 12, stood = false, stale = 0, on = false; const G0 = -13.4;
-  const put = (m, i, mid, half) => { const f = dir > 0 ? mid : R.L - mid, a = R.at(f + dir * half), b = R.at(f - dir * half), x = (a[0] + b[0]) / 2, z = (a[1] + b[1]) / 2; m.userData.set(i, x, G0 + RAIL, z, Math.atan2(a[1] - b[1], a[0] - b[0])); if (stale <= 0) m.userData.light(i, S.lightAt(x, z)); return mid > 6 && mid < R.L - 6; };
-  const o = { group: g, get head() { return on ? s : null; }, get dir() { return dir; }, get len() { return len; }, line: R, get speed() { return v; }, setHour() { stale = 0; },
-    tick(dt) {
-      dt = Math.min(dt, 0.25); stale -= dt; if (off > 0) { off -= dt; if (off <= 0) { s = 0; v = V; on = true; stood = false; stale = 0; } else { e.userData.show(0); c.userData.show(0); on = false; return; } }
-      const stop = q.stop == null || stood ? null : dir > 0 ? q.stop : R.L - q.stop + len; if (wait > 0) { wait -= dt; v = 0; if (wait <= 0) stood = true; } else { const to = stop === null ? 1e9 : stop - s; if (to < 0.3) { wait = q.wait || 50; v = 0; } else v = Math.min(V, to < 90 ? Math.max(0.35, V * Math.sqrt(to / 90)) : 1e9, v + dt * 0.35); s += v * dt; }
-      let k = 0; const h = put(e, 0, s - 8, 5); for (let i = 0; i < n; i++) if (put(c, k, s - 16.6 - 10.3 - i * 20.7, 7)) k++; if (stale <= 0) stale = 0.5; e.userData.show(h ? 1 : 0); c.userData.show(k); if (s - len > R.L) { on = false; off = q.every || 70; dir = q.both === false ? 1 : -dir; }
+/* The one track runs through both quarters: from south of Kim Liên (0) along Lê Duẩn, past Khâm Thiên, over track one of the station to Cửa Nam (metres). Its timetable is one for both and lives with the city (C.rail); whichever
+   quarter is asked first in a frame moves the train on, each draws the coaches on its own stretch. A train comes from out of sight and goes out of sight: `VIEW` metres to either side of where he stands. */
+export const LINE = { joint: 1814.8, end: 2858, stop: 2596.1 }, SEAM = LINE.joint + 20, VIEW = 460;
+function move(T, dt, clock, len) {
+  if (T.at === clock) return; T.at = clock; const see = Object.values(T.eyes).reduce((a, b) => (clock - b.t < 3 && b.d < a.d ? b : a), { d: 1e9, c: LINE.stop }).c;
+  if (!T.on) { if ((T.off -= dt) > 0) return; const r = T.first ? 330 : VIEW; T.on = true; T.stood = false; T.v = 7; T.c = T.dir > 0 ? Math.max(0, see - r) : Math.min(LINE.end, see + r); if (T.first && Math.abs(see - LINE.stop + len / 2) < 330) { T.c = LINE.stop - 12; T.v = 2; } T.first = false; return; }
+  if (T.wait > 0) { T.wait -= dt; T.v = 0; if (T.wait <= 0) T.stood = true; }
+  else { const stop = T.dir > 0 ? LINE.stop : LINE.stop - len, to = (stop - T.c) * T.dir, top = T.c > LINE.joint ? 7 : 9; if (!T.stood && to >= 0 && to < 0.3) { T.wait = 70; T.v = 0; } else { T.v = Math.min(!T.stood && to >= 0 && to < 90 ? Math.max(0.35, 7 * Math.sqrt(to / 90)) : top, T.v + dt * 0.35); T.c += T.dir * T.v * dt; } }
+  const tail = T.c - T.dir * len; if ((tail - (T.dir > 0 ? Math.min(LINE.end, see + VIEW) : Math.max(0, see - VIEW))) * T.dir > 0 || Math.abs(T.c - see) > 1100) { T.on = false; T.off = 34; T.dir = -T.dir; }
+}
+/** what of the train is on a stretch: q: { id, line, to: metres along the track → metres along the line, mine(c): is that spot this quarter's } */
+export function running(S, C, when, q) {
+  const R = way(q.line), [eng, car, n] = ofYear(when), e = S.mover(ENGINES[eng](S), 1), c = S.mover(coach(S, car), n), g = S.group([e, c]), len = 8 + n * 20.7, G0 = -13.4, T = C.rail = C.rail || { c: 0, v: 0, dir: 1, wait: 0, off: 3, stood: false, on: false, first: true, at: -1, eyes: {} }; let stale = 0, look = 0;
+  const put = (m, i, mid, half) => { if (!q.mine(mid) || mid < 6 || mid > LINE.end - 6) return false; const a = R.at(q.to(mid + T.dir * half)), b = R.at(q.to(mid - T.dir * half)), x = (a[0] + b[0]) / 2, z = (a[1] + b[1]) / 2; m.userData.set(i, x, G0 + RAIL, z, Math.atan2(a[1] - b[1], a[0] - b[0])); if (stale <= 0) m.userData.light(i, S.lightAt(x, z)); return true; };
+  return { group: g, get head() { return T.on ? T.c : null; }, get dir() { return T.dir; }, len, setHour() { stale = 0; },
+    tick(dt, clock, cam) {
+      dt = Math.min(dt, 0.25); stale -= dt; if ((look -= dt) <= 0 && cam) { look = 1; let d = 1e9, at = 0; for (let s = 0; s <= R.L; s += 12) { const [x, z] = R.at(s), l = Math.hypot(x - cam.position.x, z - cam.position.z); if (l < d) { d = l; at = s; } } T.eyes[q.id] = { d, c: q.from(at), t: clock }; }
+      move(T, dt, clock, len); if (!T.on) { e.userData.show(0); c.userData.show(0); return; }
+      let k = 0; const h = put(e, 0, T.c - T.dir * 8, 5); for (let i = 0; i < n; i++) if (put(c, k, T.c - T.dir * (26.9 + i * 20.7), 7)) k++; if (stale <= 0) stale = 0.5; e.userData.show(h ? 1 : 0); c.userData.show(k);
     } };
-  return o;
 }

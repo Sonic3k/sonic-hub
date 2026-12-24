@@ -86,6 +86,23 @@ def folk(RW):
     for u in np.arange(-47, -20, 1.7): seed(u, 11) < .5 and add('bike', u, 6.6, .1, 1, .01, w=7, b=[2001, 2004][int(seed(u, 12) * 2)])
     for u in np.arange(21, 47, 1.7): seed(u, 11) < .4 and add('bike', u, 6.6, -.1, 1, .01, w=7, b=[2001, 2003][int(seed(u, 12) * 2)])
     return out
+def crowd():
+    """those who wait for the train that calls, by its side on platform one, and those who have just come before the doors, their luggage beside them: striped bags in the early years, cases on wheels later → rows, folk"""
+    W, F = [], []; ang = lambda du, dv: round(float(math.atan2(*(lambda d: (-d[0], d[1]))(S_ * du + F_ * dv))), 3); me = lambda du, dv: round(float(math.atan2(*(lambda d: (d[0], -d[1]))(S_ * du + F_ * dv))), 3); stand = ['t_wait', 't_call', 't_hip', 't_wait', 't_wait', 't_wait']; P2 = lambda u, v: [round(float(c), 2) for c in at(u, v)]
+    def one(u, v, du, dv, eras, w):
+        F_k = stand[int(seed(u, v, 1) * 6)]; bag = seed(u, v, 2) < .72; e = np.array([-dv, du]) / math.hypot(du, dv)
+        for a, b, y in eras:
+            F.append([F_k, *P2(u, v), me(du, dv), round(y, 2), w, a, b])
+            if bag:
+                x, z = P2(u + e[0] * .52 + du * .12, v + e[1] * .52 + dv * .12); n = seed(u, v, 3)
+                for k, p, q in ((('tuidua', a, min(b, 2006)), ('vali', max(a, 2006), b)) if n < .8 else (('vali', a, b),)): p < q and W.append([k, x, round(y, 2), z, ang(du + .3 * (n - .5), dv), 1, ['#2f4f7a', '#7a2f33', '#3a3d40', '#4a6a4c', '#6a4f3a'][int(seed(u, v, 4) * 5)] if k == 'vali' else 0, p, q])
+    for k in range(38):
+        u = -66 + 3.55 * k + 1.7 * seed(k, 31); v = -30.2 + 2.6 * seed(k, 32) ** 2; side = seed(k, 33)
+        one(u, v, *((0, -1) if side < .62 else (1, -.3) if side < .82 else (-1, -.2)), ((0, LIFT, .4), (LIFT, 9999, .98)), [7, 7, 3, 5, 6, 7][int(seed(k, 34) * 6)])
+        if side > .7: one(u + 1.1, v + .3, -.9, -.5, ((0, LIFT, .4), (LIFT, 9999, .98)), 7)
+    for k in range(16):
+        u = -13 + 27 * seed(k, 41); v = 7.4 + 5.5 * seed(k, 42); one(u, v, seed(k, 43) - .5, -1 if seed(k, 44) < .6 else 1, ((0, 9999, .01),), [7, 5, 3, 7, 6][int(seed(k, 45) * 5)])
+    return W, F
 def stalls():
     """[car or not, x, z, the way it looks, when, from, to]: what stands in the forecourt, as the aerial pictures have it: a few cars and many motorbikes in 2000, two full rows of cars from 2008, the middle kept free from 2015"""
     out = []; ang = lambda du, dv: round(float(math.atan2(*(lambda d: (d[1], d[0]))(S_ * du + F_ * dv))), 3); add = lambda c, u, v, du, dv, a=0, b=9999: out.append([c, *np.round(at(u, v), 2).tolist(), ang(du, dv), 7, a, b])
@@ -146,7 +163,7 @@ def across():
     o['cu1'] = ring(2779.5, -127.5, 2848, -137.2, 2849.4, -127.3, 2780.9, -117.6); o['cu2'] = ring(2781.7, -123, 2788.9, -126.6, 2798.3, -107.8, 2791.1, -104.2)
     return {k: r(g) for k, g in o.items()}, {k: [round(v, 1) for v in r(g.buffer(1.2, join_style=2))] for k, g in o.items()}
 if __name__ == '__main__':
-    import time; t0 = time.time(); T = [m for _, m in MOMENTS]; SQS = squares(own, G, T, stone); TR = trees(); THRU, HEAD = through(); RW = rows(); C, V = coaches()
+    import time; t0 = time.time(); T = [m for _, m in MOMENTS]; SQS = squares(own, G, T, stone); TR = trees(); THRU, HEAD = through(); RW = rows(); CR = crowd(); RW += CR[0]; C, V = coaches()
     ring_ = lambda g: [round(float(v), 1) for c in np.array(g.simplify(.3).exterior.coords)[:-1] for v in c]
-    D = {'rings': [ring_(g) for g in sorted(parts(own, 60), key=lambda g: -g.area)], 'squares': {k: [[a, b, packed(L)] for a, b, L in spans(MOMENTS, r)] for k, r in SQS.items()}, 'trees': [v for r in TR for v in r], 'rows': RW, 'folk': folk(RW), 'stalls': stalls(), 'walks': [[round(float(c), 2) for u, v in l for c in at(u, v)] for l in ([(-110, -29.5), (100, -29.5)], [(-150, -43.5), (112, -43.5)], [(-55, .4), (55, .4)], [(-60, 24), (-17, 24)], [(-12, 5.4), (12, 5.4)], [(-10, -9), (10, -9)])], 'coaches': C, 'at': V, 'lines': {'ray': tracks(), 'qua': THRU}, 'head': HEAD, **dict(zip(('nha', 'lot'), across()))}
+    D = {'rings': [ring_(g) for g in sorted(parts(own, 60), key=lambda g: -g.area)], 'squares': {k: [[a, b, packed(L)] for a, b, L in spans(MOMENTS, r)] for k, r in SQS.items()}, 'trees': [v for r in TR for v in r], 'rows': RW, 'folk': folk(RW) + CR[1], 'stalls': stalls(), 'walks': [[round(float(c), 2) for u, v in l for c in at(u, v)] for l in ([(-110, -29.5), (100, -29.5)], [(-150, -43.5), (112, -43.5)], [(-55, .4), (55, .4)], [(-60, 24), (-17, 24)], [(-12, 5.4), (12, 5.4)], [(-10, -9), (10, -9)])], 'coaches': C, 'at': V, 'lines': {'ray': tracks(), 'qua': THRU}, 'head': HEAD, **dict(zip(('nha', 'lot'), across()))}
     f = '../../world/khu/ga.json'; json.dump(D, open(f, 'w'), separators=(',', ':')); import gzip; print(len(SQS), 'squares', round(own.area), 'm2', len(D['rings']), 'rings', len(TR), 'trees', len(RW), 'things', len(D['folk']), 'people', len(D['stalls']), 'stand', len(C), 'coaches', len(D['lines']['ray']), 'tracks', os.path.getsize(f) // 1000, 'kB', len(gzip.compress(open(f, 'rb').read())) // 1000, 'kB packed', round(time.time() - t0), 's')

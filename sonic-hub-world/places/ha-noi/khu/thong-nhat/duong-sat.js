@@ -1,6 +1,6 @@
 /* The line to the south along Lê Duẩn: one track on its bed of stones beside the roadway, a low wall and a crash rail between them, houses close on the other side; at the crossings red and white gates on wheels that a keeper
    pushes across, his yellow hut, a pair of red lamps (street pictures of January and February 2017). A train goes by every few minutes; whoever drives waits before the gates. What is guessed: that wall and rail stood there before 2006. */
-import { rails, running } from '../tau.js';
+import { rails, running, SEAM, way } from '../tau.js';
 const along = (l, f) => { for (let i = 0; i + 3 < l.length; i += 2) { const dx = l[i + 2] - l[i], dz = l[i + 3] - l[i + 1], w = Math.hypot(dx, dz); if (w > 0.05) f(l[i], l[i + 1], dx, dz, w); } };
 export const track = (S, D) => rails(S, [D.lines.sat], 'the line to the south');
 export function wall(S, D, when) {
@@ -20,11 +20,11 @@ export function huts(S, D) {
 function leaf(S, l) { const p = S.pile().at(0, 0, 1, 0, 13.4), n = Math.max(4, Math.round(l / 0.7)); for (const b of [0.16, 0.62, 1.1]) for (let i = 0; i < n; i++) p.wear('steel', i % 2 ? '#efece2' : '#c22f26').box(i * l / n, b, -0.03, (i + 1) * l / n, b + 0.07, 0.03, 'lr'); for (let a = 0; a <= l; a += 0.35) p.wear('steel', '#e6e2d6').box(a - 0.012, 0.16, -0.012, a + 0.012, 1.16, 0.012, 'ut'); p.wear('steel', '#2c2c2c'); for (const a of [0.5, l / 2, l - 0.5]) p.box(a - 0.1, 0, -0.05, a + 0.1, 0.16, 0.05, 'u'); return p; }
 /** gates and trains together: { group, tick, setHour }; o.C.bars: where, whether shut (engine/city/traffic.js looks there) */
 export function line(o) {
-  const { S, D, C, when } = o, K = keepers(D), T = running(S, when, { line: D.lines.sat, pace: 9, every: 70, first: 16 }), W = T.line, G0 = -13.4, sets = K.map(q => ({ q, m: S.mover(leaf(S, 2 * q.r + 1), 2), k: 0, s: 0 })), g = S.group([T.group, ...sets.map(e => e.m)]);
-  for (const e of sets) { let b = 0, bd = 1e9; for (let s = 0; s < W.L; s += 3) { const [x, z] = W.at(s), d = Math.hypot(x - e.q.x, z - e.q.z); if (d < bd) { bd = d; b = s; } } e.s = b; e.stale = 0; } const red = S.mover(S.pile().at(0, 0, 1, 0, 13.4).wear('plain', '#ff3a22', { glow: 1 }).box(-0.12, 2.4, -0.09, 0.12, 2.6, 0.09, ''), K.length * 2); g.add(red);
+  const { S, D, C, when } = o, K = keepers(D), W = way(D.lines.sat), T = running(S, C, when, { id: 'thong-nhat', line: D.lines.sat, to: c => W.L - c, from: s => W.L - s, mine: c => c < SEAM }), G0 = -13.4, sets = K.map(q => ({ q, m: S.mover(leaf(S, 2 * q.r + 1), 2), k: 0, s: 0 })), g = S.group([T.group, ...sets.map(e => e.m)]);
+  for (const e of sets) { let b = 0, bd = 1e9; for (let s = 0; s < W.L; s += 3) { const [x, z] = W.at(s), d = Math.hypot(x - e.q.x, z - e.q.z); if (d < bd) { bd = d; b = s; } } e.s = W.L - b; e.stale = 0; } const red = S.mover(S.pile().at(0, 0, 1, 0, 13.4).wear('plain', '#ff3a22', { glow: 1 }).box(-0.12, 2.4, -0.09, 0.12, 2.6, 0.09, ''), K.length * 2); g.add(red);
   const bars = C.bars = K.map(q => ({ x: q.x, z: q.z, dx: q.dx, dz: q.dz, r: q.r + 1.5, shut: false })); let clock = 0;
-  return { group: g, train: T, setHour(h) { T.setHour(h); }, tick(dt) {
-    T.tick(dt); clock += dt; const h = T.head; let n = 0; sets.forEach((e, i) => { const at = T.dir > 0 ? e.s : W.L - e.s, want = h !== null && h > at - 150 && h - T.len < at + 6; bars[i].shut = want; e.k = Math.max(0, Math.min(1, e.k + (want ? dt / 5 : -dt / 6))); const { q } = e, l = 2 * q.r + 1, off = (1 - e.k * e.k * (3 - 2 * e.k)) * (l + 0.6);
+  return { group: g, train: T, setHour(h) { T.setHour(h); }, tick(dt, now, cam) {
+    T.tick(dt, now, cam); clock += dt; const h = T.head; let n = 0; sets.forEach((e, i) => { const want = h !== null && (h - e.s) * T.dir > -150 && (h - e.s) * T.dir < T.len + 6; bars[i].shut = want; e.k = Math.max(0, Math.min(1, e.k + (want ? dt / 5 : -dt / 6))); const { q } = e, l = 2 * q.r + 1, off = (1 - e.k * e.k * (3 - 2 * e.k)) * (l + 0.6);
       for (const [j, d] of [[0, 2.7], [1, -2.7]]) { const sg = j ? 1 : -1, a0 = -q.r - 0.5 + sg * off; e.m.userData.set(j, q.x + q.dx * a0 - q.dz * d, G0 + 0.02, q.z + q.dz * a0 + q.dx * d, Math.atan2(q.dz, q.dx)); if (e.stale <= 0) e.m.userData.light(j, S.lightAt(q.x - q.dz * d, q.z + q.dx * d)); if (want && (clock * 1.4 + j * 0.5) % 1 < 0.5) red.userData.set(n++, q.x + q.dx * sg * (q.r + 0.8) - q.dz * d * 1.333, G0, q.z + q.dz * sg * (q.r + 0.8) + q.dx * d * 1.333, Math.atan2(q.dz, q.dx)); } e.stale = e.stale <= 0 ? 2 : e.stale - dt; e.m.userData.show(2); }); red.userData.show(n);
   } };
 }
