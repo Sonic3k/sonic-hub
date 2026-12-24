@@ -20,9 +20,10 @@ const v3 = a => `vec3( ${a.map(n => n.toFixed(4)).join(', ')} )`, n4 = n => n.to
 /** lo, hi: the room's inner corners (metres of the scene) · wall: how thick its walls and floors are (the light is stopped in their middle) · back: metres the box goes on behind z0 (a closet)
  * closet: how much of the even light is left there, [under its ceiling, at its floor] · niche: { x0, x1 }: the part behind z0 is no closet but a niche, open to the room from floor to ceiling between those: a lamp without shadows shines through that opening only
  * door: { x, z0, z1, y1 } an opening in the wall x = const from the floor up to y1, or none · window: { x0, x1, y0, y1 } in the wall z = hi, or none · r: how wide the lamps are · faces: the colours of ceiling, walls, floor
+ * (the wall of the window counts as the room's to its outer face: the frame and the sill stand in the room's light)
  * hands back: close(scene), once everything of the scene is there · open(k): how far the door stands open to light · set(state): see there */
 export function roomCell({ lo, hi, wall = 0.1, back = 0, closet = [0.2, 0.75], niche = null, door = null, window: win = null, r = 0.12, faces = ['#e8e4da', '#dcd8cf', '#4a4038'] }) {
-  const m = wall / 2, L = [lo[0] - m, lo[1] - m, lo[2] - m - back], H = [hi[0] + m, hi[1] + m, hi[2] + m], vec = () => ({ value: new THREE.Vector3(...FAR) }), U = {
+  const m = wall / 2, L = [lo[0] - m, lo[1] - m, lo[2] - m - back], H = [hi[0] + m, hi[1] + m, hi[2] + (win ? wall + 0.12 : m)], vec = () => ({ value: new THREE.Vector3(...FAR) }), U = {
     uCellOpen: { value: 1 }, uCellSky: { value: new THREE.Color(1, 1, 1) }, uCellEnv: { value: 1 }, uCellTint: { value: new THREE.Color(1, 1, 1) }, uCellAir: { value: new THREE.Vector2(0, 0) },
     uCellA: { value: new THREE.Vector4(...FAR, 0) }, uCellB: { value: new THREE.Vector4(...FAR, 0) }, uCellWall: { value: -1 }, uCellPane: { value: new THREE.Color(0, 0, 0) }, uCellMain: vec(), uCellBack: vec(), uCellCup: { value: [0, 1].map(() => new THREE.Vector3(...FAR)) }, uCellLook: { value: [0, 1].map(() => new THREE.Vector4(0, 1, 0, 1)) },
   }, [cc, cw, cf] = faces.map(num);

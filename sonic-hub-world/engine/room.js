@@ -173,7 +173,7 @@ function concert(g, w, h, t) {
 
 /** a floor of laminate boards, `w` wide and `l` long along z of the place, each with a tone of its own (`spread`): eight side by side by two in length to a repeat
     ([8 w, 2 l] metres: uv [8 w, 2 l], u across them). rgb: the boards' colour; joint: how much darker a joint is. No lines: tone only */
-export const boardsTex = ({ w: bw, l, rgb, spread = 0.1, joint = 0.3, seed = 77 }) => canvasTex(512, 1024, (g, w, h) => {
+export const boardsTex = ({ w: bw, l, rgb, spread = 0.1, joint = 0.3, seed = 77, grain = 0 }) => canvasTex(grain ? 768 : 512, grain ? 1536 : 1024, (g, w, h) => {
   const im = g.createImageData(w, h), G = rng(seed), T = 6.283, n = 8, B = Array.from({ length: n * 2 }, () => ({ t: (G() - 0.5) * 2 * spread, a: G() * T, b: G() * T, c: G(), f: G() < 0.5 ? 0.05 : 0.015 })), off = Array.from({ length: n }, () => G());
   for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) {
     const p = i / w * n, c = Math.floor(p), v = p - c, q0 = (j / h + off[c] / 2) % 1 * 2, e = Math.floor(q0), u = q0 - e, b = B[c * 2 + e], y = v + 0.05 * Math.sin(u * 5 + b.a);
@@ -182,7 +182,15 @@ export const boardsTex = ({ w: bw, l, rgb, spread = 0.1, joint = 0.3, seed = 77 
     k *= 1 - joint * Math.max(0, 1 - Math.min(v, 1 - v) * bw / 0.0026) - joint * Math.max(0, 1 - Math.min(u, 1 - u) * l / 0.0034);
     const o = (j * w + i) * 4; for (let m = 0; m < 3; m++) im.data[o + m] = rgb[m] * k; im.data[o + 3] = 255;
   }
-  g.putImageData(im, 0, 0);
+  g.putImageData(im, 0, 0); if (!grain) return;
+  // the brushed grain along each board, and on some the arches it runs into, one in another (IMG_0438, the clip IMG_0439)
+  const cw = w / n, lh = h / 2; g.lineCap = 'round';
+  for (let c = 0; c < n; c++) for (let e = 0; e < 3; e++) {                       // (the third is the first again, where the picture repeats)
+    const x0 = c * cw, y0 = (e - off[c]) * lh, S = rng(seed * 7 + c * 5 + (e % 2)); g.save(); g.beginPath(); g.rect(x0 + 1, y0 + 1, cw - 2, lh - 2); g.clip();
+    for (let i = 0; i < 90; i++) { const x = x0 + S() * cw, y = y0 + (S() * 1.3 - 0.3) * lh, q = 60 + S() * S() * 520, dark = S() < 0.68; g.strokeStyle = dark ? `rgba(44,37,32,${(0.05 + S() * 0.15).toFixed(3)})` : `rgba(214,206,196,${(0.04 + S() * 0.12).toFixed(3)})`; g.lineWidth = 0.6 + S() * 1.3; g.beginPath(); g.moveTo(x, y); g.quadraticCurveTo(x + (S() - 0.5) * 6, y + q * 0.5, x + (S() - 0.5) * 3, y + q); g.stroke(); }
+    if (S() < 0.6) { const cx = x0 + (0.3 + 0.4 * S()) * cw, d = S() < 0.5 ? 1 : -1; let y = y0 + (0.2 + 0.6 * S()) * lh, s = 3; for (let k = 0; k < 9 + S() * 7; k++) { y -= d * (7 + 8 * S()); s += 2.6 + 2.4 * S(); const q = 130 + k * 26; for (const [o, col] of [[1.5, `rgba(42,35,30,${(0.12 + S() * 0.16).toFixed(3)})`], [0, `rgba(220,212,201,${(0.10 + S() * 0.18).toFixed(3)})`]]) { g.strokeStyle = col; g.lineWidth = 0.9 + S() * 0.8; g.beginPath(); g.moveTo(cx - s * 1.2 + o, y + d * q); g.bezierCurveTo(cx - s * 1.1 + o, y + d * q * 0.5, cx - s * 0.75 + o, y + d * q * 0.09, cx + o, y); g.bezierCurveTo(cx + s * 0.75 + o, y + d * q * 0.09, cx + s * 1.1 + o, y + d * q * 0.5, cx + s * 1.2 + o, y + d * q); g.stroke(); } } }
+    g.restore();
+  }
 }, { aniso: 16 });
 
 /* ── the kinds ── */
@@ -426,14 +434,16 @@ function contact(q, x, t, box, { UP, x1: X1, z0: Z0, z1: Z1 }) {
 }
 /** the room's own corners: where two of its faces meet each sees less of the light (a strip of shade a hand and a half wide, always there) */
 export function corners(b, x, { H, x1: X1, z0: Z0, z1: Z1 }) {
-  const m = x.once('corner', () => { const t = canvasTex(4, 64, (g, w, h) => { const q = g.createLinearGradient(0, h, 0, 0); for (let i = 0; i <= 8; i++) q.addColorStop(i / 8, `rgba(14,10,8,${0.30 * (1 - i / 8) ** 2})`); g.clearRect(0, 0, w, h); g.fillStyle = q; g.fillRect(0, 0, w, h); }, { repeat: false }), k2 = new THREE.MeshBasicMaterial({ map: t, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 }); k2.userData.noCast = true; k2.userData.noRecv = true; k2.userData.order = 1; return k2; });
+  const m = x.once('corner', () => { const t = canvasTex(4, 64, (g, w, h) => { const q = g.createLinearGradient(0, h, 0, 0); for (let i = 0; i <= 8; i++) q.addColorStop(i / 8, `rgba(14,10,8,${0.12 * (1 - i / 8) ** 2})`); g.clearRect(0, 0, w, h); g.fillStyle = q; g.fillRect(0, 0, w, h); }, { repeat: false }), k2 = new THREE.MeshBasicMaterial({ map: t, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 }); k2.userData.noCast = true; k2.userData.noRecv = true; k2.userData.order = 1; return k2; });
   const s = 0.42, e = 0.0025, V = THREE.Vector3, strip = (a, c, inn) => { const A = new V(...a), C = new V(...c), I = new V(...inn).multiplyScalar(s), p = [A, C, C.clone().add(I), A.clone().add(I)], N = C.clone().sub(A).cross(I), mid = new V(X1 / 2, H / 2, (Z0 + Z1) / 2).sub(A), idx = N.dot(mid) > 0 ? [0, 1, 2, 0, 2, 3] : [0, 2, 1, 0, 3, 2]; sheet(b, m, p.flatMap(v => [v.x, v.y, v.z]), idx, { uv: [0, 0, 1, 0, 1, 1, 0, 1], cast: false, recv: false }); };
   const x0 = e, x1 = X1 - e, z0 = Z0 + e, z1 = Z1 - e;
   for (const [y, dy] of [[e, 1], [H - 0.0065, -1]]) { strip([x0, y, z0], [x0, y, z1], [1, 0, 0]); strip([x1, y, z0], [x1, y, z1], [-1, 0, 0]); strip([x0, y, z0], [x1, y, z0], [0, 0, 1]); strip([x0, y, z1], [x1, y, z1], [0, 0, -1]); void dy; }
   for (const [cx, sx] of [[x0, 1], [x1, -1]]) for (const [cz, sz] of [[z0, 1], [z1, -1]]) { strip([cx, 0, cz], [cx, H, cz], [sx, 0, 0]); strip([cx, 0, cz], [cx, H, cz], [0, 0, sz]); }
 }
 
-/** the piano's keys: 52 white and 36 black in two meshes of instances, laid where the piano stands on the date; press() sends some down */
+/** the piano's keys: 52 white and 36 black in two meshes of instances, laid where the piano stands on the date; press() sends some down. The lowest, an A, lies at the player's left (−z), as on any piano:
+    one black key, then two, three, two, three … (IMG_6958). SHARP: how far each black one stands off the crack between its white ones, in white keys */
+const SHARP = [0.09, 0, -0.05, 0.05, 0, -0.09, 0];
 function keyboard(rows) {
   const xf = -PIANO_SIZE.w / 2, O = new THREE.Object3D(), M4 = new THREE.Matrix4();
   const wg = new THREE.BoxGeometry(0.154, 0.018, 0.0225).translate(0, -0.009, 0), bg = new THREE.BoxGeometry(0.096, 0.022, 0.0104).translate(0, 0, 0);
@@ -441,7 +451,7 @@ function keyboard(rows) {
   let row = null; const down = new Float32Array(52);
   const lay = () => { if (!row) return; for (let i = 0; i < 52; i++) { O.position.set(xf + 0.107, PIANO_SIZE.key, -0.611 + (i + 0.5) * 0.0235); O.rotation.set(0, 0, 0.05 * down[i]); O.position.y -= 0.004 * down[i]; O.updateMatrix(); white.setMatrixAt(i, M4.multiplyMatrices(row.m, O.matrix)); } white.instanceMatrix.needsUpdate = true; };
   return { white, black, down,
-    at(date) { row = rows.find(r => there(r.t, date)) || null; white.visible = black.visible = !!row; if (!row) return; let k2 = 0; O.rotation.set(0, 0, 0); for (let i = 0; i < 51; i++) { const n = (i + 5) % 7; if (n === 1 || n === 4) continue; O.position.set(xf + 0.134, PIANO_SIZE.key + 0.002, -0.611 + (i + 1) * 0.0235); O.updateMatrix(); black.setMatrixAt(k2++, M4.multiplyMatrices(row.m, O.matrix)); } black.instanceMatrix.needsUpdate = true; down.fill(0); lay(); },
+    at(date) { row = rows.find(r => there(r.t, date)) || null; white.visible = black.visible = !!row; if (!row) return; let k2 = 0; O.rotation.set(0, 0, 0); for (let i = 0; i < 51; i++) { const n = i % 7; if (n === 1 || n === 4) continue; O.position.set(xf + 0.134, PIANO_SIZE.key + 0.002, -0.611 + (i + 1 + SHARP[n]) * 0.0235); O.updateMatrix(); black.setMatrixAt(k2++, M4.multiplyMatrices(row.m, O.matrix)); } black.instanceMatrix.needsUpdate = true; down.fill(0); lay(); },
     lay, get here() { return !!row; } };
 }
 const CHORD = [23, 25, 27, 29, 30];                                            // the white keys of the chord a touch plays (engine/sound.js: C4 E4 G4 B4 C5, 0.11 s apart)
