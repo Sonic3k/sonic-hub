@@ -1,10 +1,10 @@
 /* The balls as they are seen. Where they stand by the rules is the game's (80-game.js); where they are drawn, on their
    way there, is kept here. */
-const SMALL = .135, FULL = .40;
+const SMALL = .135, FULL = .40, STILL = [0, 0, 0, 0, 0, 0];
 let castSeed = 1;
 function Ball(c, x, y, r = FULL, kind = 0) {
   const f = () => Math.random();
-  return { c, x, y, z: 0, r, s: 1, q: Turn.any(f(), f(), f()), seed: (castSeed = (castSeed * 16807) % 2147483647) / 2147483647, glow: 0, fade: 1, pull: [0, 0], fx: 0, kind, dx: 0, dy: 0 };
+  return { c, x, y, z: 0, r, s: 1, q: Turn.any(f(), f(), f()), seed: (castSeed = (castSeed * 16807) % 2147483647) / 2147483647, glow: 0, fade: 1, pull: [0, 0], fx: 0, kind, dx: 0, dy: 0, push: null };
 }
 const Cast = {
   at: new Array(CELLS).fill(null),   // the ball on each square
@@ -32,6 +32,16 @@ const Cast = {
   lay(b) { if (b && Play.mv.rest) Play.mv.rest(b); return b; },
   put(at, c) { const [x, y] = this.xy(at); return (this.at[at] = this.lay(Ball(c, x, y))); },
 
+  /** Something big has gone off on these squares [[x, y], …]: every ball that is still on the board feels it, the near ones first and most. how: 0 to 1. This is kept for what
+   *  is rare — at every line it would only be in the way. What a ball does then is its look's own (shock in its moves). */
+  shock(from, how) {
+    if (calm()) return;
+    for (const b of this.at) {
+      if (!b || b.busy) continue; let d = 99, x = 0, y = 0; for (const [fx, fy] of from) { const l = Math.hypot(b.x - fx, b.y - fy); if (l < d) { d = l; x = (b.x - fx) / (l || 1); y = (b.y - fy) / (l || 1); } }
+      const a = how / (1 + d * .30), mine = {}; b.shaken = mine; Clock.run(560, (e, k) => { if (b.shaken === mine) b.push = k < 1 ? Play.mv.shock(k, x * a, y * a, a, b) : null; }, { by: ease.line, own: true, wait: 170 + d * 44 });
+    }
+  },
+
   /** writes every ball down for the graphics card */
   write() {
     const B = Scene.balls, all = [], T = View.tray, front = !Scene.back; let n = 0;
@@ -40,8 +50,8 @@ const Cast = {
     if (front) { for (const b of this.at) if (b) all.push(b); for (const b of this.loose) all.push(b); } else for (const b of Page.balls) all.push(b);
     all.sort((a, b) => a.z - b.z);
     for (const b of all) {
-      if (n >= MOST) break; if (b.fade <= 0 || b.s <= 0) continue;
-      B.set([b.x + b.dx, b.y + b.dy, b.z, b.r * b.s, b.c, b.seed, b.glow, b.fade, b.q[0], b.q[1], b.q[2], b.q[3], b.pull[0], b.pull[1], b.fx, b.kind], n++ * PER);
+      if (n >= MOST) break; if (b.fade <= 0 || b.s <= 0) continue; const [x, y, z, px, py, glow] = b.push || STILL;
+      B.set([b.x + b.dx + x, b.y + b.dy + y, b.z + z, b.r * b.s, b.c, b.seed, b.glow + glow, b.fade, b.q[0], b.q[1], b.q[2], b.q[3], b.pull[0] + px, b.pull[1] + py, b.fx, b.kind], n++ * PER);
     }
     Scene.count = n; let m = 0;
     if (front) for (const b of this.bits) { if (n + m >= MOST) break; const q = Math.sin(b.a / 2); B.set([b.x, b.y, b.z, b.r, b.c, b.seed, 0, b.fade === undefined ? 1 : b.fade, 0, 0, q, Math.cos(b.a / 2), b.px || 0, b.py || 0, clamp(b.age / b.life), b.kind || 0], (n + m++) * PER); }
@@ -70,8 +80,8 @@ function wayLine(way) {
 
 /* How balls move unless their look says otherwise. */
 const Moves = {
-  /** how long a way of this many squares takes: far ones are quicker by the square */
-  ms: long => Math.min(560, 130 + 58 * Math.pow(long, .82)),
+  /** How long a way of this many squares takes: far ones are quicker by the square. It is seen hundreds of times in a game, so it is short, and no look may be much slower than the others (slow: 1 is the usual). */
+  slow: 1, ms(long) { return this.slow * Math.min(450, 115 + 48 * Math.pow(long, .82)); },
   /** while it is picked: held a little above its place, turning */
   held(b, t, dt) { b.z = lerp(b.z, .46 + .05 * Math.sin(t * 3.2), 1 - Math.exp(-dt * 16)); b.q = Turn.unit(Turn.then(Turn.about(.35, -.2, 1, dt * 1.5), b.q)); },
   /** let go of without being moved */
@@ -89,7 +99,12 @@ const Moves = {
   /** rocks in its cup before it is still */
   settle(b, dx, dy) { let last = 0; Clock.run(460, (e, k) => { const o = Math.sin(k * 16) * .055 * Math.pow(1 - k, 2); b.dx = dx * o; b.dy = dy * o; Cast.roll(b, dx * (o - last), dy * (o - last)); last = o; }, { by: ease.line, own: true }).then(() => { b.dx = b.dy = 0; }); },
   /** cannot get there: says no */
-  refuse(b) { Clock.run(300, (e, k) => { b.dx = Math.sin(k * 25) * .07 * (1 - k); }, { by: ease.line, own: true }).then(() => { b.dx = 0; }); },
+  refuse(b) { Clock.run(300, (e, k) => { b.dx = Math.sin(k * TAU * 2) * .07 * (1 - k); }, { by: ease.line, own: true }).then(() => { b.dx = 0; }); },
   /** a small one comes up to its full size */
-  grow(b, wait) { const r = b.r; return Clock.run(260, k => { b.r = lerp(r, FULL, k); }, { by: ease.back, wait }); },
+  grow(b, wait) { const r = b.r; return Clock.run(220, k => { b.r = lerp(r, FULL, k); }, { by: ease.back, wait }); },
+  /** taken off the board, k (0 to 1) of the way */
+  leave(b, k) { b.s = 1 - k; b.z = k * .5; },
+  /** Something big has gone off beside it (Cast.shock): what that adds to it at k (0 to 1) of the while it takes, as [x, y, z, pull x, pull y, glow]. x, y: the way it is pushed, a: how hard.
+   *  A ball in a hollow rocks there. */
+  shock: (k, x, y) => { const o = Math.sin(k * 13) * Math.pow(1 - k, 2) * .22; return [x * o, y * o, 0, 0, 0, 0]; },
 };

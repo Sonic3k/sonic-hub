@@ -4,7 +4,7 @@ look({
   ink: '#f8dc93', faint: '#dfc27e', back: '#2c1806', go: '#5b3a18', onGo: '#f3e2bd', edge: '#0b2a1f', sure: '#ff9d6b',
   glow: .018, lifted: .10, risen: .16,
   moves: Object.assign(Object.create(Moves), {
-    ms: long => Math.min(680, 180 + 66 * Math.pow(long, .84)),
+    slow: 1.1, shock: (k, x, y) => { const o = Math.sin(k * 9) * Math.pow(1 - k, 2) * .15; return [x * o, y * o, 0, 0, 0, 0]; },
     held(b, t, dt) { b.z = lerp(b.z, .20, 1 - Math.exp(-dt * 12)); b.q = Turn.unit(Turn.then(Turn.about(.5, .25, .8, dt * 1.1), b.q)); },
     settle(b, dx, dy) { let last = 0; Clock.run(520, (e, k) => { const o = Math.sin(k * 9) * .035 * Math.pow(1 - k, 2); b.dx = dx * o; b.dy = dy * o; Cast.roll(b, dx * (o - last), dy * (o - last)); last = o; }, { by: ease.line, own: true }).then(() => { b.dx = b.dy = 0; }); },
   }),

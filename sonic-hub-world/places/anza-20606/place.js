@@ -130,6 +130,7 @@ export default {
     let chords = 0;
     const show = d => { now = d; up.setDate(d); tet.visible = +d.slice(0, 4) >= TET; };
     if (phase) show(dayIn(phase));
+    up.close();                                                                      // his room's walls stop the light of the flat's other lamps (engine/cell.js): once everything is there
     return {
       /** a year's last state (the tools). Behind a door of a world, whose year this is, his room goes by the day in the address, which the world writes a moment after the day has moved on */
       setYear(y) { if (!phase || !ctx.entered) return show(dateOfYear(y)); show(dayIn(phase)); queueMicrotask(() => show(dayIn(phase))); },

@@ -18,6 +18,14 @@
       "shots": ["title", "play"], "play": "/games/tim-4"
     },
     {
+      "key": "palace-post", "title": "Palace Post", "alt": ["Mario 4", "Palace Postman", "Game Mario vẽ tay", "Chạy nhảy"],
+      "lang": "en", "group": "platformer", "sub": "classic", "machine": "web", "year": 2026, "tags": ["originals"],
+      "players": 1, "inputs": ["keyboard", "gamepad", "touch"], "maker": "Sonic Hub", "added": "2026-12-25",
+      "kind": "Platformer, 1 player",
+      "blurb": "A letter has to reach number 22, The Palace. Run, jump and glide with it over a palm coast and wooden jetties, along the clouds, across the sea floor, from toadstool to toadstool, through keeps full of lava and up the palace floor by floor. The road follows a notebook of levels a boy once drew, gap for gap and pipe for pipe, and gets harder in waves. Parcels hold coins, buns and paper planes, and in every level a few letters have gone missing.",
+      "shots": ["title", "play"], "play": "/games/palace-post"
+    },
+    {
       "key": "line-98", "title": "Line 98", "alt": ["Lines 98", "Lines98", "Line98", "Color Lines", "Five in a line"],
       "lang": "en", "group": "puzzle", "sub": "match", "machine": "web", "year": 2026, "tags": ["originals"],
       "players": 1, "inputs": ["mouse", "touch", "keyboard"], "maker": "Sonic Hub", "added": "2026-12-24",

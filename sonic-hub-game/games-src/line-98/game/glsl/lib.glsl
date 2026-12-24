@@ -4,7 +4,7 @@ precision highp float; precision highp int; precision highp sampler3D; precision
 #define PI 3.14159265
 uniform vec2 uRes;                          // the canvas, in its own dots
 uniform vec4 uView;                         // where the board begins on it (xy), how many dots a square has (z), dots to a CSS pixel (w)
-uniform float uTime, uDay, uNight;          // uDay: 0 sunrise, .5 sunset, 1 the next sunrise. uNight: how far the lamps are up
+uniform float uTime, uAir, uDay, uNight;    // uAir: the time of what goes on by itself round the game (leaves, stars, rain), which stands still when the player wants it to. uDay: 0 sunrise, .5 sunset, 1 the next sunrise. uNight: how far the lamps are up
 uniform vec3 uSun, uSunCol, uSky;           // the way to the sun, its light, and what comes from all round
 uniform vec3 uLampAt, uLampCol;             // the lamp over the table
 uniform vec4 uWin;                          // the window's light on the table: its middle, its turn, how far it is drawn out
@@ -63,7 +63,7 @@ float sunAt(vec2 p) {
   vec2 pane = vec2(8.2, 6.6), b = (.5 - abs(fract(q / pane + .5) - .5)) * pane;             // how far the nearest bar is
   float m = smoothstep(-.12, .34, b.x) * smoothstep(-.12, .34, b.y);
   float d = roundBox(q, pane * vec2(1.5, 1.), .05); m = mix(.30, 1., m) * smoothstep(.22, -.22, d);
-  float t = uTime * .30; vec2 sway = vec2(sin(t) + .5 * sin(t * 2.3 + 1.), cos(t * .8)) * .04, v = q + sway * (1. + .25 * q.y);
+  float t = uAir * .30; vec2 sway = vec2(sin(t) + .5 * sin(t * 2.3 + 1.), cos(t * .8)) * .07, v = q + sway * (1. + .25 * q.y);
   vec4 g = grain(vec2(v.x * .62 + v.y * .22, v.y * .40 - v.x * .12), 4.5), h = grain(vec2(v.x * 1.7 + v.y * .9, v.y * .75 - v.x * .5) + sway * 1.5, 9.5);
   float l = g.x * .62 + h.y * .38, near = smoothstep(11., 1., length(q - vec2(-10., -4.5)) * .9);
   return m * mix(1., smoothstep(.60, .42, l), .80 * near);
