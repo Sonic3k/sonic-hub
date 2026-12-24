@@ -19,8 +19,9 @@ vec3 lit(vec2 p, Surf s) {
   return c;
 }
 #endif
-//# reach
-struct Reach { float on; float front; float way; float to; vec3 tint; };
+//# way
+struct Way { float on; float end; float from; vec3 tint; };           // the way a picked ball would take: is this square on it, is it where it ends, is it where the ball stands, and the colour of the ball
+float round_(vec2 p, float r, float wide) { return smoothstep(wide, wide * .4, abs(length(fract(p) - .5) - r)); }                   // a thin ring in the middle of a square
 //# surfMain
 uniform vec4 uSpan; uniform int uSide;
 layout(location = 0) out vec4 oA; layout(location = 1) out vec4 oB;
@@ -30,17 +31,10 @@ void main() {
   oA = vec4(sqrt(sat(s.alb)), sat(s.gloss)); oB = vec4(clamp(s.n * .25 + .5, 0., 1.), sat(s.ao), 1.);
 }
 //# sceneMain
-uniform sampler2D uReach; uniform vec4 uPick, uPickCol, uShut;
+uniform sampler2D uWay; uniform vec4 uWayCol, uShut;
 out vec4 o;
-Reach reachAt(vec2 p) {
-  Reach r; r.on = 0.; r.front = 0.; r.way = 0.; r.to = 0.; r.tint = uPickCol.rgb;
-  if (uPick.y <= 0. || any(lessThan(p, vec2(0.))) || any(greaterThanEqual(p, vec2(9.)))) return r;
-  ivec2 at = ivec2(p); vec4 me = texelFetch(uReach, at, 0); float d = 1e3;
-  for (int j = -1; j <= 1; j++) for (int i = -1; i <= 1; i++) { ivec2 k = at + ivec2(i, j); if (k.x < 0 || k.y < 0 || k.x > 8 || k.y > 8) continue; float v = texelFetch(uReach, k, 0).r * 255.; if (v > .5) d = min(d, v + length(p - vec2(k) - .5)); }
-  if (me.r > 0.) { r.on = smoothstep(d - .6, d + 1.4, uPick.x) * uPick.y; r.front = exp(-sq((uPick.x - d) / .9)) * uPick.y; }
-  if (me.g > 0.) { float k = me.g * 255.; r.way = uPick.y * (.35 + .65 * pow(.5 + .5 * cos((k * .16 - uTime * 1.1) * 2. * PI), 3.)); r.to = me.b * uPick.y; r.way *= 1. - me.b; }
-  return r;
-}
+Way wayAt(vec2 p) { Way w; w.on = 0.; w.end = 0.; w.from = 0.; w.tint = uWayCol.rgb; if (uWayCol.a <= 0. || any(lessThan(p, vec2(0.))) || any(greaterThanEqual(p, vec2(9.)))) return w; vec4 k = texelFetch(uWay, ivec2(p), 0); w.on = k.r; w.end = k.g; w.from = k.b; return w; }
+
 void main() {
   vec2 px = vec2(gl_FragCoord.x, uRes.y - gl_FragCoord.y), p = (px - uView.xy) / uView.z; float a = come(px); if (a <= 0.) { o = vec4(0.); return; }
   float R = 4.5 + uRim.x; vec2 m = p - 4.5, k = vec2(max(abs(uTurn.x), .004), 1.) * (1. + uTurn.y * .05), b = m / k; b.x *= sign(uTurn.x);
@@ -57,7 +51,7 @@ void main() {
   }
   if (in_ > 0.) {
     vec2 q = b + 4.5; Surf s = boardAt(q); vec3 f = lit(q, s);
-    f = over(f, q, s, reachAt(q)); f *= mix(.55, 1., abs(uTurn.x)); c = mix(c, f, in_);
+    f = over(f, q, s, wayAt(q)); f *= mix(.55, 1., abs(uTurn.x)); c = mix(c, f, in_);
   }
   vec2 gk = (p + 1.5) / 12.; if (all(greaterThan(gk, vec2(0.))) && all(lessThan(gk, vec2(1.)))) c += texture(uGlow, gk).rgb * uShut.x * smoothstep(0., .06, min(min(gk.x, gk.y), 1. - max(gk.x, gk.y)));
   o = vec4(show(c) + dither(px), 1.) * a;
@@ -118,7 +112,7 @@ void main() {
 }
 //# glowMain
 in vec2 vUv; flat in vec4 v0, v1, v2, v3; out vec4 o;
-void main() { if (v3.w > 1.5) discard; float d2 = dot(vUv, vUv) / (uQuad2 * uQuad2); if (d2 >= 1.) discard; int c = int(v1.x + .5); o = vec4(uPal[c] * sq(1. - d2) * v1.w * (.6 + v1.z), 1.) * uGlowAmt; }
+void main() { if (v3.w > 1.5) discard; float d2 = dot(vUv, vUv) / (uQuad2 * uQuad2); if (d2 >= 1.) discard; int c = int(v1.x + .5); o = vec4(uPal[c] * sq(1. - d2) * v1.w * (.6 + .25 * v1.z), 1.) * uGlowAmt; }
 //# sunMain
 uniform vec2 uStep; out vec4 o;
 void main() { o = vec4(sunAt((gl_FragCoord.xy * uStep - uView.xy) / uView.z)); }

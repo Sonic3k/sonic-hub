@@ -13,8 +13,9 @@ The board is one thing on a table by a window, and everything about the game is 
 - **The back of the board.** Whatever is not the game is written there: who plays, the games played, the settings, the
   rules. The board turns over to show it. When a game ends its band comes off the board, is pulled straight and lies down
   among the bands of the games before it.
-- **Where a ball can go.** As a ball is picked, light runs from it over every square it can get to and round whatever is
-  in the way. Every square of the way it then takes is a note, so every move is a run of its own.
+- **A move stays where it happens.** Picking a ball marks that ball and nothing else; pointing at a square puts small, still
+  marks on the way there. Nothing on the rest of the board lights up, blinks or pulses: a game goes on for hours. Every
+  square of the way is a note, so every move is a run of its own.
 
 The board can be made of eight things, changed at any moment without touching the game, or by itself with every new one
 (a setting):
@@ -54,6 +55,7 @@ python3 tools/play.py                 plays it by hand and holds what is seen to
 python3 tools/saves.py --api <url>    two machines at one list of players, against a save service of your own
 python3 tools/still.py glass --day .5 --out a.jpg      one picture: any look, hour, window, number of balls
 python3 tools/strip.py …              a movement as a strip of pictures
+python3 tools/calm.py                 that nothing but the ball and its way changes as a move is made, in every look
 python3 tools/colours.py              how far apart the seven colours are, in every look and at every hour
 node tools/sounds.js                  every look's sounds as wav files, and how loud they are
 sh tools/type.sh · python3 tools/chips.py      make game/type and game/chips again
@@ -69,7 +71,7 @@ game/shell.html        the page · game/style.css how it is laid out and lettere
 game/glsl/             main.glsl how a picture is put together · lib.glsl what every look has at hand · one file a look
 game/src/              00 numbers, turning, what is kept · 10 the graphics card · 15 what a look is · 20 the light of the
                        day · 25 where things are · 30 the clock · 50 the balls · 54 the band · 56 how a line goes ·
-                       58a–58h the eight looks: how each moves and sounds · 60 the scene · 62 where a ball can go ·
+                       58a–58h the eight looks: how each moves and sounds · 60 the scene · 62 the marks on a ball's way ·
                        65 sound · 68 players and games · 70 what is written on the table · 75 the back of the board ·
                        80 the game · 85 hands and keys · 90 what ties it together · 99 what the tools hold it by
 game/type, game/chips  the letters of the looks, cut down to the signs the game writes, and the pictures on their buttons
@@ -87,7 +89,7 @@ One file in `game/glsl` and one in `game/src/58…`. The first says how the tabl
 band are drawn, in parts that begin with `//# name`; `glass.glsl` has them all with their remarks. The second calls
 `look({...})` with its seven colours in the order every look has them (red, orange, yellow, green, blue, violet, pale), its
 letters, how its balls move and go, and how it sounds. Then `tools/chips.py` for its button, and `tools/colours.py`: the
-two nearest colours should stay 15 or more apart at every hour.
+two nearest colours should stay 15 or more apart at every hour; and `tools/calm.py`.
 
 ## The rules
 

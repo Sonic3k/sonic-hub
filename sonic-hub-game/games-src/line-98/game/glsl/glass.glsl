@@ -88,11 +88,11 @@ vec4 ball(vec2 uv, Ball b, float dot_) {                                        
 //# shade
 vec4 shade(vec2 q, Ball b) {                                                                   // q: from where the ball touches the wood, in its own radii
   vec2 to = -uSun.xy / max(uSun.z, .16), dir = normalize(to + 1e-4); float far = min(length(to), 3.2), on = sunlit(b.at) * uSun.z / (uSun.z + .08) * step(.01, uSunCol.r);
-  vec2 l = vec2(dot(q, dir), dot(q, vec2(-dir.y, dir.x))); float lift = b.z / b.r;
-  float along = (l.x - far * (.5 + lift)) / (1. + far * .5), soft = .16 + .10 * far + lift * .2, s = length(vec2(along, l.y));
+  vec2 l = vec2(dot(q, dir), dot(q, vec2(-dir.y, dir.x))); float lift = b.z / b.r, off = min(far, 1.) * lift;
+  float along = (l.x - far * .5 - off) / (1. + far * .5), soft = .16 + .10 * far + lift * .2, s = length(vec2(along, l.y));
   float sh = smoothstep(1. + soft, 1. - soft * 1.6, s) * on;                                   // the shadow
   vec3 c = uPal[b.c];
-  vec2 k = l - vec2(far * (.80 + lift) + .28, 0.); k.x /= 1. + .35 * far;                       // and in it the light the glass gathers, in its colour
+  vec2 k = l - vec2(far * .80 + off + .28, 0.); k.x /= 1. + .35 * far;                       // and in it the light the glass gathers, in its colour
   float heart = exp(-dot(k, k) * 5.5), arc = exp(-sq((length(k - vec2(.20, 0.)) - .52) / .11)) * smoothstep(.2, -.5, k.x);
   vec3 glow = (c * .9 + .10) * uSunCol * on * (heart * 1.05 + arc * .55) * .50;
   float foot = exp(-dot(q, q) * (1.5 + 3. * lift)) * (.62 - .3 * min(lift, 1.));                 // the dark where it stands
@@ -111,10 +111,7 @@ vec4 band(float at, float v, float in_, vec3 c, int id, float fresh, vec2 p) {  
   return vec4(col, 1.) * smoothstep(1., .80, abs(k));
 }
 //# over
-vec3 over(vec3 c, vec2 p, Surf s, Reach r) {                                                   // the cups a picked marble can get to catch the light
-  vec2 q = fract(p) - .5; float d = length(q) / .315, cup = smoothstep(1.02, .90, d), lip = exp(-sq((d - 1.03) / .07)); vec3 warm = vec3(1., .66, .28);
-  c += warm * r.on * (cup * (.060 + .05 * d) + lip * .16);
-  c += warm * r.front * (cup * .20 + lip * .45);
-  c = mix(c, r.tint * (.45 + .5 * d) + .03, cup * min(1., r.way * .50 + r.to * .42)); c += (r.tint * .8 + .2) * lip * (r.way * .22 + r.to * .85);
-  return c;
+vec3 over(vec3 c, vec2 p, Surf s, Way w) {                                                     // a little of its colour at the bottom of the cups on its way, and the lip of the last one
+  vec2 q = fract(p) - .5; float d = length(q) / .315, low = smoothstep(.46, .26, d), lip = exp(-sq((d - 1.03) / .07));
+  c = mix(c, w.tint * .62 + .04, low * w.on * .75); c = mix(c, w.tint * .85 + .10, lip * w.end * .85); return mix(c, w.tint * .85 + .10, round_(p, .455, .026) * w.from * .9);
 }

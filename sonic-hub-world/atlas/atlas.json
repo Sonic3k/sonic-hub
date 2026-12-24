@@ -2,7 +2,7 @@
   "note": "The atlas: every region, place, inside, way of going and route of the 3D world, with from when to when each is there. One source for a name, a time, a door: the build (the list page, places.json), the world page (the panel Đi đâu) and the places' own pages read it. A date is YYYY, YYYY-MM or YYYY-MM-DD, the region's own day; a time {from, to} holds on a date that is not before from's first day and not after to's last day. Every question (is this place there, is this door there, is this way his) is asked of the session's DATE, not its year. A region's years are derived from its places' times; its `start` is the date it opens on. `ways` are how he went: each has a kind (foot, car; later motorbike, bus, ride…), its words, a model where it has a body, and the times and regions it was his (no times: always his, as on foot). Coordinates are world metres of the region (x east, z south); a heading is degrees clockwise from north. Field by field, and what to edit to change what: README, section Atlas. `stages` are the states a place was built in where it changes with the date (what stood then; `at` the day one is taken to, where that is not the first; his own times stay in `times`). Whatever is guessed says so in `guess`, in Vietnamese.",
   "regions": [
     { "id": "south-bay", "name": "South Bay, California", "short": "South Bay", "page": "south-bay", "start": "2019-04" },
-    { "id": "ha-noi", "name": "Hà Nội", "short": "Hà Nội", "page": "ha-noi", "start": "2013-06-09", "stands": { "from": "1998", "to": "2018", "as": "2013-06" } },
+    { "id": "ha-noi", "name": "Hà Nội", "short": "Hà Nội", "page": "ha-noi", "start": "2013-06-09", "stands": { "from": "1996", "to": "2018", "as": "2013-06" } },
     { "id": "cebu", "name": "Cebu, Philippines", "short": "Cebu", "page": "cebu", "start": "2021-03-05" }
   ],
   "ways": [
@@ -468,16 +468,23 @@
     },
     {
       "id": "truong-nguyen-ba-ngoc", "region": "ha-noi", "name": "Trường Tiểu học Nguyễn Bá Ngọc (cơ sở cũ)", "short": "Tiểu học Nguyễn Bá Ngọc", "address": "18 ngõ 294 Đội Cấn, Ba Đình, Hà Nội",
-      "kind": "trường học", "level": 1, "site": null,
+      "kind": "trường học", "level": 2, "site": "truong-nguyen-ba-ngoc",
       "times": [
+        { "from": "1996", "to": "2001", "what": "học tiểu học", "guess": "1996 là năm anh dặn dựng từ đó, 2001 là năm của ảnh lớp cuối cùng; ngày vào trường và ngày ra trường là đoán" },
         { "from": "2014-03", "to": "2014-03", "what": "trường tiểu học, về thăm lại" },
         { "from": "2015-10", "to": "2016-01", "what": "trường tiểu học, về thăm lại" }
       ],
-      "spots": [
-        { "id": "cong-truong", "name": "trước cổng trường, trong ngõ 294", "foot": [-525.2, -103.2, 244], "car": null, "src": "on the walk of Ngõ 294 Phố Đội Cấn, looking at -556, -88 (the map), 34 m off" },
-        { "id": "dau-ngo-294", "name": "đầu ngõ 294 Đội Cấn", "foot": [-548.3, -153.7, 155], "car": null, "src": "on the walk of Phố Đội Cấn, looking at -535, -125 (the map), 32 m off" }
+      "stages": [
+        { "from": "1996", "to": "2002", "what": "tường vôi trắng, lan can sắt uốn vòm, sân xi măng với hai cây bàng" },
+        { "from": "2003", "to": "2014", "what": "tường quét vàng, sân lát gạch đỏ, mái che sân khấu; quãng 2003 tới 2007 sân đổi lúc nào thì không rõ" }
       ],
-      "src": "OpenStreetMap; times: the days of his pictures near there, parted where more than 200 days lie between two"
+      "spots": [
+        { "id": "cong-truong", "name": "trước cổng trường, trong ngõ 294", "foot": [-540.8, -97.4, 246], "car": null, "src": "near where his pictures of 1/3/2014 were taken from (buildings/nguyen-ba-ngoc)" },
+        { "id": "san-truong", "name": "giữa sân trường", "foot": [-555.8, -81.1, 262], "car": null, "src": "in the yard, looking at the two-storey block and the stage (buildings/nguyen-ba-ngoc)" },
+        { "id": "tang-2", "name": "hành lang tầng 2, nhìn xuống sân", "foot": [-567.95, -75.1, 70, -9.44], "car": null, "src": "on the upper gallery, 1 m from its rail (the net of buildings/nguyen-ba-ngoc: 3.96 m over the lane)" },
+        { "id": "dau-ngo-294", "name": "đầu ngõ 294 Đội Cấn", "foot": [-537.3, -147.6, 177], "car": null, "src": "on the pavement before the lane's two posts, looking in" }
+      ],
+      "src": "OpenStreetMap; the school and its lane: buildings/nguyen-ba-ngoc; times: his class pictures of 1997-2001, and the days of his later pictures near there, parted where more than 200 days lie between two"
     },
     {
       "id": "truong-thong-nhat", "region": "ha-noi", "name": "Trường THCS Thống Nhất", "short": "THCS Thống Nhất", "address": "42 ngõ 210 Đội Cấn, Ba Đình, Hà Nội",
@@ -619,7 +626,7 @@
         { "id": "dai-phun-nuoc", "name": "đài phun nước, đường trục chính", "foot": [3451.6, 554.1, 158], "car": null, "src": "on the axis, 25 m before the fountain" },
         { "id": "cau-thong-nhat", "name": "cầu sang đảo Thống Nhất", "foot": [3466, 1127.8, 68], "car": null, "src": "at the end of the path to the bridge (OpenStreetMap)" },
         { "id": "cong-dai-co-viet", "name": "cổng Đại Cồ Việt", "foot": [3983.4, 1227.2, 322], "car": null, "src": "the walk of Đại Cồ Việt, 12 m before the gate (khu/thong-nhat/cong-phu.js: DCV)" },
-        { "id": "thap-truyen-hinh", "name": "bờ hồ Bảy Mẫu, nhìn sang tháp truyền hình", "foot": [3480, 735, 118], "car": null, "src": "the walk along the northern shore, the tower 440 m off (khu/thong-nhat/phia-dong.js: TOWER)" },
+        { "id": "thap-truyen-hinh", "name": "bờ hồ Bảy Mẫu, nhìn sang tháp truyền hình", "foot": [3482.5, 730.4, 118], "car": null, "src": "the walk along the northern shore, the tower 440 m off (khu/thong-nhat/phia-dong.js: TOWER)" },
         { "id": "cuoi-nguyen-dinh-chieu", "name": "phố Nguyễn Đình Chiểu, góc Vân Hồ 3", "foot": [3844.3, 970.6, 160], "car": null, "src": "the walk by the park where the street ended until 2017 (khu/thong-nhat/pho-moi.js)" }
       ],
       "src": "OpenStreetMap; built: places/ha-noi/khu/thong-nhat (data/khu/EVIDENCE.md); times: the days of his pictures near there, parted where more than 200 days lie between two"
@@ -972,10 +979,47 @@
       "src": "OpenStreetMap; built: places/ha-noi/khu/ga (data/khu/EVIDENCE.md); times: the days of his pictures near there, parted where more than 200 days lie between two"
     },
     {
+      "id": "pho-lieu-giai", "region": "ha-noi", "name": "Phố Liễu Giai", "short": "Phố Liễu Giai", "address": "từ Đội Cấn tới Đào Tấn, Ba Đình, Hà Nội",
+      "kind": "phố", "level": 2, "site": "lieu-giai-bac",
+      "times": [
+        { "from": "2010-08", "to": "2010-08", "what": "con phố rộng gần nhà, dải giữa có hàng cau vua" },
+        { "from": "2013-11", "to": "2013-11", "what": "con phố rộng gần nhà, cầu vượt vừa thông xe" }
+      ],
+      "stages": [
+        { "from": "1996", "to": "2002", "what": "phố mới mở, tới Đội Cấn là hết: Văn Cao chưa thông, hai bên còn nhà thấp mái ngói" },
+        { "from": "2003", "to": "2012", "what": "Văn Cao đã thông; dải giữa có hai hàng cau vua, bồn hoa, lối gạch hồng" },
+        { "from": "2013-01", "to": "2013-09", "what": "cuối phố quây tôn làm cầu vượt" },
+        { "from": "2013-10-10", "to": "2014", "say": "10/2013–2014", "what": "cầu vượt đã thông, bó vỉa sơn đỏ trắng" }
+      ],
+      "spots": [
+        { "id": "dau-pho", "name": "đầu phố, nhìn xuôi về phía Kim Mã", "foot": [-342.7, -86.5, 159], "car": null, "src": "on the west pavement, 60 m south of Đội Cấn (buildings/lieu-giai)" },
+        { "id": "van-phuc", "name": "vỉa hè phía đông, gần Vạn Phúc", "foot": [-271.2, 38.1, 154], "car": null, "src": "on the east pavement, 196 m south of Đội Cấn (buildings/lieu-giai)" },
+        { "id": "cuoi-pho", "name": "vỉa hè phía tây, nhìn về Lotte", "foot": [-262.0, 315.5, 159], "car": null, "src": "on the west pavement, 470 m south of Đội Cấn (buildings/lieu-giai)" }
+      ],
+      "src": "OpenStreetMap; the street in its three times: buildings/lieu-giai; times: his pictures of 18/8/2010 and 30/11/2013"
+    },
+    {
+      "id": "pho-doi-can", "region": "ha-noi", "name": "Phố Đội Cấn, từ Văn Cao tới ngõ 294", "short": "Phố Đội Cấn", "address": "Đội Cấn, Ba Đình, Hà Nội",
+      "kind": "phố", "level": 2, "site": "doi-can-tay",
+      "times": [
+        { "from": "1996", "to": "2001", "what": "đường tới trường tiểu học", "guess": "suy từ chỗ của trường; anh đi học lối nào là không rõ" },
+        { "from": "2012-06", "to": "2012-06", "what": "con phố gần nhà, qua ngõ vào trường cũ" }
+      ],
+      "stages": [
+        { "from": "1996", "to": "2002", "what": "nhà một hai tầng mái ngói, xe đạp còn nhiều" },
+        { "from": "2003", "to": "2014", "what": "dãy nhà ống bán hàng tới sát đầu ngõ 294" }
+      ],
+      "spots": [
+        { "id": "nga-tu-van-cao", "name": "gần ngã tư Văn Cao, nhìn về phía ngõ 294", "foot": [-396.0, -156.2, 262], "car": null, "src": "on the south pavement (buildings/lieu-giai)" },
+        { "id": "giua-pho", "name": "giữa đoạn phố, nhìn về ngõ 294", "foot": [-470.0, -157.4, 266], "car": null, "src": "on the south pavement (buildings/lieu-giai)" }
+      ],
+      "src": "OpenStreetMap; the street in its two times: buildings/lieu-giai; times: his picture of 23/6/2012 and the school's years"
+    },
+    {
       "id": "nut-kim-ma-lieu-giai", "region": "ha-noi", "name": "Ngã tư Kim Mã – Liễu Giai – Nguyễn Chí Thanh", "short": "Ngã tư Liễu Giai", "address": "Ba Đình, Hà Nội",
       "kind": "ngã tư", "level": 1, "site": null,
       "times": [
-        { "from": "2013-11", "to": "2013-11", "what": "ngã tư dưới chân Lotte và Daewoo; cầu vượt đang dựng" }
+        { "from": "2013-11", "to": "2013-11", "what": "ngã tư dưới chân Lotte và Daewoo; cầu vượt vừa thông xe" }
       ],
       "spots": [
         { "id": "goc-dong-bac", "name": "góc đông bắc, nhìn sang Lotte", "foot": [-170.8, 474.2, 284], "car": null, "src": "on the walk of Phố Liễu Giai, looking at -296, 442 (the map), 125 m off" }

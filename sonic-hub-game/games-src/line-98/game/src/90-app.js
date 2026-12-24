@@ -85,7 +85,7 @@ const App = {
     if (document.hidden) { this.running = false; return; }
     // the first picture waits for the graphics card to be ready with the look; what is written on the table stands there meanwhile
     if (!this.shown) { if (!Paint.ready(Scene.look)) { requestAnimationFrame(n => this.frame(n)); return; } this.show(); }
-    const dt = this.last ? Math.min(50, t - this.last) : 16; this.last = t; const busy = Clock.busy || Cast.bits.length || Play.picked >= 0 || Scene.pick.on > 0 || Scene.coming || Hud.shown !== Hud.aim; this.idle = busy ? 0 : this.idle + dt;
+    const dt = this.last ? Math.min(50, t - this.last) : 16; this.last = t; const busy = Clock.busy || Cast.bits.length || Play.picked >= 0 || Way.any || Scene.coming || Hud.shown !== Hud.aim; this.idle = busy ? 0 : this.idle + dt;
     // with nothing going on only the light stirs: half the pictures are enough, and after a while none
     const still = this.idle > 600, skip = still && (this.half = !this.half);
     this.step(dt, !skip); if (busy && !Scene.coming) this.pace(dt);

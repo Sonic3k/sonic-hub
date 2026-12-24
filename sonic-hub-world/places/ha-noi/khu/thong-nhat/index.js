@@ -20,7 +20,7 @@ const rowsAt = (D, when) => D.rows.filter(r => when >= r[7] && when < r[8]);
 const spans = (id, at, far, cuts, make, more = {}) => cuts.map((c, i) => ({ id: id + '-' + c, at, far, from: i ? c : 0, to: cuts[i + 1] ?? 9999, make, ...more })), live = { tick: (dt, clock, cam, l) => l.tick(dt, clock, cam), setHour: (id, l) => l.setHour && l.setHour(id) };
 const HOUSES = Q.HOUSES; let now = 2013.44;
 export default {
-  id: 'thong-nhat', name: 'Công viên Thống Nhất và hồ Thiền Quang', file: 'khu/thong-nhat.json', at: [3470, 760], box: [2980, 74, 3990, 1560], reach: 420,
+  id: 'thong-nhat', name: 'Công viên Thống Nhất và hồ Thiền Quang', file: 'khu/thong-nhat.json', at: [3470, 760], box: [2980, 74, 3990, 1560], reach: 420, names: [['Hồ Thiền Quang', 3440, 135], ['Công viên Thống Nhất', 3500, 690]],
   stuff: (C, base) => stuff(C, base + 'khu/'),
   /** what the ground is told besides: where nobody walks, what shines, what stands in the light's way */
   lay(D, when, C) {

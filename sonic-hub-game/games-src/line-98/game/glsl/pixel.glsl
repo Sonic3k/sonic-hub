@@ -50,7 +50,6 @@ vec4 band(float at, float v, float in_, vec3 c, int id, float fresh, vec2 p) {  
   vec3 k2 = pow(c, vec3(1. / 2.2)); k2 = v < -.60 ? mix(k2, vec3(1.), .55) : v > .60 ? k2 * .55 : k2; return vec4(light(safe(fresh > .5 ? vec3(1.) : k2, p)), 1.);
 }
 //# over
-vec3 over(vec3 c, vec2 p, Surf s, Reach r) {                                                   // a square that can be got to is let in instead of standing out
-  p = snap(p); if (s.gloss > .5 || any(lessThan(p, vec2(0.))) || any(greaterThan(p, vec2(9.)))) return c; float dot_ = big() / uView.z; vec2 q = fract(p) - .5;
-  if (r.on > .5) c = light(bevel(r.front > .45 ? vec3(1.) : vec3(.86), q, vec2(.5), -1., dot_)); float d = max(abs(q.x), abs(q.y)); vec3 t = light(safe(pow(r.tint, vec3(1. / 2.2)), p)); if (r.way > .01 && r.on > .5 && d < .085) c = t; if (r.to > .5) { float l = length(q); if (l < .36 && l > .36 - dot_ * 1.5) c = t; } return c;
+vec3 over(vec3 c, vec2 p, Surf s, Way w) {                                                     // small squares along its way, a circle where it ends
+  p = snap(p); if (w.on + w.end < .5) return c; float dot_ = big() / uView.z; vec2 q = fract(p) - .5; float l = length(q); vec3 t = light(safe(pow(w.tint, vec3(1. / 2.2)), p)); return w.on > .5 && max(abs(q.x), abs(q.y)) < .085 || w.end > .5 && l < .36 && l > .36 - dot_ * 1.5 ? t : c;
 }

@@ -4,6 +4,7 @@
 
    A quarter is an object:
      id, name, at     its name, where it is
+     names            what its ground is called where no street runs beside him: [[name, x, z], …], a point in that one of its rings
      reach            from how far off (metres, from its nearest ring) it is fetched
      file             its ground under world/<region>/ (data/khu/*.py): { rings, squares: { i_j: [[from, to, pieces], …] }, trees: rows of 7 }
      lay(D, when)     → what more the ground is told: { lamps: [x, y, z, strength], net, masses, plots: outlines of buildings whose place the city clears } (work.js: ground); noWay: a ring where the map has a street and there was none yet (nobody drives there, it has no name)
@@ -39,7 +40,7 @@ export function asQuarter(Q, city, base) {
       function ground() {
         const squares = {}; let sign = ''; for (const [k, runs] of Object.entries(D.squares)) { const i = Math.max(0, runs.findIndex(r => when >= r[0] && when < r[1])); squares[k] = runs[i][2]; sign += i + ','; }
         const more = Q.lay ? Q.lay(D, when, C) : {}, trees = []; for (let i = 0; i < D.trees.length; i += 7) if (when >= D.trees[i + 5] && when < D.trees[i + 6]) trees.push(...D.trees.slice(i, i + 5));
-        const there = (l, a) => (l || []).filter(r => when >= r[a] && when < r[a + 1]).length; return { sign: [sign + trees.length, more.sign || '', there(D.rows, 7), there(D.folk, 6), there(D.stalls, 5), when < 2013.3 ? Math.floor(when) : 0].join('|'), noWay: more.noWay || null, own: { rings: D.rings, plots: more.plots || [], squares, trees, lamps: more.lamps || [], net: more.net || [], masses: more.masses || [], age: { year: when < 2013.3 ? when : 0 } } };
+        const there = (l, a) => (l || []).filter(r => when >= r[a] && when < r[a + 1]).length; return { sign: [sign + trees.length, more.sign || '', there(D.rows, 7), there(D.folk, 6), there(D.stalls, 5), when < 2013.3 ? Math.floor(when) : 0].join('|'), noWay: more.noWay || null, own: { rings: D.rings, named: (Q.names || []).map(([n, x, z]) => [n, D.rings.find(r => holds(r, x, z))]).filter(q => q[1]), plots: more.plots || [], squares, trees, lamps: more.lamps || [], net: more.net || [], masses: more.masses || [], age: { year: when < 2013.3 ? when : 0 } } };
       }
       async function lay() { const g = ground(); if (g.sign === laid) return; laid = g.sign; folk(); turning++; let once = false; const done = () => { if (!once) { once = true; turning--; } }; await C.give(Q.id, D.rings[0], { quarter: g.own, round: done, ...(g.noWay ? { ways: (w, T) => shorn(w, T, g.noWay) } : null) }).finally(done); }
       /** who and what the streets' own hand (street.js) puts on this ground, square by square */

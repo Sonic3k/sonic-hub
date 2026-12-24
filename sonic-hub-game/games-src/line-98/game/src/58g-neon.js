@@ -18,8 +18,8 @@ look({
       }, { by: ease.both });
       Band.trails.delete(t); Cast.loose.delete(ghost); b.x = end[0]; b.y = end[1]; b.pull = [0, 0];
     },
-    settle(b) { Clock.run(300, k => { b.glow = 1.6 * (1 - k); }, { own: true, by: ease.out }); },
-    refuse(b) { Clock.run(360, (e, k) => { b.glow = Math.sin(k * 40) > 0 ? 1.2 : -.8; }, { by: ease.line, own: true }).then(() => { b.glow = 1; }); },
+    settle(b) { Clock.run(300, k => { b.glow = .6 * (1 - k); }, { own: true, by: ease.out }); },
+    refuse(b) { Clock.run(360, (e, k) => { b.dx = Math.sin(k * 20) * .06 * (1 - k); }, { by: ease.line, own: true }).then(() => { b.dx = 0; }); },
     grow(b, wait) { b.r = FULL; b.pull = [Math.random(), 1]; return Clock.run(280, k => { b.pull = [b.pull[0], 1 - k]; b.glow = 1 - k; }, { by: ease.out, wait }).then(() => { b.pull = [0, 0]; b.glow = 0; }); },
   }),
   /** too much current: they flare, burn out one after another, and the light jumps to the tube round the board */

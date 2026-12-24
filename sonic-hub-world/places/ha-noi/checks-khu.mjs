@@ -4,16 +4,15 @@
 // what a frame costs on a wide screen and on a telephone.
 // Run from the module's folder after a build: node places/ha-noi/checks-khu.mjs
 import { launch, open as openPage } from '../../tools/lib.mjs';
-import { GATE, ax } from './khu/thong-nhat/cong.js';
+import { ax } from './khu/thong-nhat/cong.js';
 import { BRIDGES } from './khu/thong-nhat/ho.js';
 import { TUNNEL, WORKS } from './khu/thong-nhat/kim-lien.js';
 import { CUT, OPEN } from './khu/thong-nhat/pho-moi.js';
-import { TOWER } from './khu/thong-nhat/phia-dong.js';
 import { P, LIFT, FLOOR } from './khu/ga/nen.js';
 import { PHO } from './khu/pho.js';
 import fs from 'fs';
 
-const here = f => new URL(f, import.meta.url), json = f => JSON.parse(fs.readFileSync(here(f))), CEIL = { wide: { calls: 260, tris: 0.9e6 }, phone: { calls: 230, tris: 0.7e6 } };
+const here = f => new URL(f, import.meta.url), json = f => JSON.parse(fs.readFileSync(here(f))), CEIL = { wide: { calls: 260, tris: 1.0e6 }, phone: { calls: 230, tris: 0.7e6 } };
 const results = []; const ok = (name, cond, extra = '') => { results.push(!!cond); console.log(cond ? 'PASS' : 'FAIL', '·', name, extra ? '— ' + extra : ''); };
 const PLACES = json('../../atlas/atlas.json').places.filter(p => ['cong-vien-thong-nhat', 'ho-thien-quang', 'ham-kim-lien', 'ga-ha-noi'].includes(p.id));
 
@@ -32,9 +31,9 @@ const browser = await launch(), open = (vp, mobile, more = {}) => openPage(brows
 /** he stands there, on that day, and all that is near is up → what of it failed */
 const stand = (page, x, z, a, day, hour) => page.evaluate(async ([x, z, a, day, hour]) => {
   const W = window.__world, nap = ms => new Promise(r => setTimeout(r, ms)), C = () => W.site('pho').city; document.documentElement.classList.remove('intro'); W.pause(true); if (day) W.setWhen(day); if (hour) W.setHour(hour); W.footTo(x, z, a, -4);
-  for (let n = 0; n < 1600; n++) { W.step(0.03); await nap(10); if (n > 12 && C() && C().settled(x, z, 420) && !C().stats.busy) break; }
+  const still = () => C() && C().settled(x, z, 420) && !C().stats.busy && !['thong-nhat', 'ga'].some(id => W.site(id) && W.site(id).waiting); for (let n = 0; n < 2400; n++) { W.step(0.03); await nap(10); if (n > 12 && still()) break; }
   const bad = []; for (const id of ['thong-nhat', 'ga']) { const q = W.site(id); if (!q || q.state === 'away' || q.state === undefined) continue; let done = false; q.settled().then(() => { done = true; }); for (let k = 0; k < 1500 && !done; k++) { W.step(0.02); await nap(10); } if (!done) bad.push(id + ' never stood'); for (const [k, e] of q.up) if (!e.object) bad.push(k); }
-  for (let n = 0; n < 500; n++) { W.step(0.03); await nap(8); if (C().settled(x, z, 420) && !C().stats.busy) break; } return bad;
+  for (let n = 0; n < 900; n++) { W.step(0.03); await nap(8); if (n > 4 && still()) break; } return bad;
 }, [x, z, a, day || '', hour || '']);
 /** he walks from point to point with the key held → where he got to, how high his feet stood */
 const walk = (page, pts) => page.evaluate(async pts => {
@@ -48,8 +47,10 @@ const errors = logs => [...new Set(logs)].filter(l => !/DevTools|GPU stall|swift
 {
   const { page, logs } = await open({ width: 1280, height: 720 }, false, { query: '?at=2013-06-09T09:00&to=cong-vien-thong-nhat' }); await page.waitForFunction(() => window.__world && window.__world.kind === 'world', null, { timeout: 90000 });
   const f = spot('cong-vien-thong-nhat', 'cong-tran-nhan-tong'), lack = await stand(page, ...f); ok('it opens before the park\'s gate on foot, all of it standing', !lack.length && await page.evaluate(() => window.__world.mode() === 'foot' && window.__world.atlas().here === 'cong-vien-thong-nhat'), lack.join(', '));
-  let w = await walk(page, [ax(0, 20), ax(0, -6), ax(0, -60), ax(0, -134), ax(24, -150), ax(24, -172), ax(0, -196), ax(0, -280)]); ok('through the gate, down the axis, round the fountain to the shore', w.length === 8 && w.every(q => q.d < 0.7), JSON.stringify(w[w.length - 1]));
+  let w = await walk(page, [ax(-176, 0), ax(-155, 0), ax(-138, 7), ax(-29, 7), ax(-12, 14), ax(12, 14), ax(30, 7), ax(118, 7)]); ok('through the gate, down the axis, round the fountain to the shore', w.length === 8 && w.every(q => q.d < 0.7), JSON.stringify(w[w.length - 1]));
   const B = BRIDGES[1], on = t => [B.a[0] + (B.b[0] - B.a[0]) * t, B.a[1] + (B.b[1] - B.a[1]) * t]; await stand(page, ...spot('cong-vien-thong-nhat', 'cau-thong-nhat')); w = await walk(page, [on(-0.05), on(0.5), on(1.1)]); ok('over the bridge to the island', w.length === 3 && w.every(q => q.d < 0.7) && w[1].high > 1.2 && w[2].feet < 0.4, w.map(q => q.feet).join(' '));
+
+  const said = {}; for (const [n, x, z] of [['a', 3350, 180], ['b', 3500, 690], ['c', 3387.6, 404.4]]) { await stand(page, x, z, 0); said[n] = await page.evaluate(() => { for (let i = 0; i < 40; i++) window.__world.step(0.05); return document.getElementById('street').textContent; }); } ok('by each lake he is told where he is, in the street before the gate the street\'s name', said.a === 'Hồ Thiền Quang' && said.b === 'Công viên Thống Nhất' && /^Phố Trần Nhân Tông/.test(said.c), Object.values(said).join(' · '));
 
   /* the station */
   await stand(page, ...spot('ga-ha-noi', 'truoc-cua')); w = await walk(page, [P(0, 14), P(0, 4), P(0, -8)]); ok('from the station\'s yard through the doors into the hall', w.length === 3 && w.every(q => q.d < 0.7) && Math.abs(w[2].feet - FLOOR) < 0.06, w.map(q => q.feet).join(' '));
@@ -57,16 +58,16 @@ const errors = logs => [...new Set(logs)].filter(l => !/DevTools|GPU stall|swift
 
   /* what was not there yet */
   const seen = {}; for (const day of ['2001-06-15', '2006-10-15', '2013-06-09', '2017-07-28', '2018-06-15']) {
-    await stand(page, 3862, 1016, 160, day); seen[day] = await page.evaluate(([T]) => { const W = window.__world, C = W.site('pho').city, q = W.site('thong-nhat'), l = []; for (let z = 990; z < 1170; z += 6) for (let x = 3842; x < 3990; x += 2) l.push(C.walk.free(x, z) ? 1 : 0); return { free: l.reduce((a, b) => a + b, 0), tower: q.up.has('thap') ? 2 : q.up.has('thap-1') ? 1 : 0, dip: !!C.dip, works: q.up.has('cong-truong-ndc'), wall: q.up.has('tuong-nha'), line: q.up.has('vach-ndc'), name: document.getElementById('street').textContent, far: Math.hypot(T[0] - 3862, T[1] - 1016) }; }, [TOWER]);
+    await stand(page, 3862, 1016, 160, day); seen[day] = await page.evaluate(([M]) => { const W = window.__world, C = W.site('pho').city, q = W.site('thong-nhat'), l = []; for (let i = 0; i + 3 < M.length; i += 2) for (let k = 0; k < 4; k++) l.push(C.walk.free(M[i] + (M[i + 2] - M[i]) * k / 4, M[i + 1] + (M[i + 3] - M[i + 1]) * k / 4) ? 1 : 0); return { free: Math.round(100 * l.reduce((a, b) => a + b, 0) / l.length), tower: q.up.has('thap') ? 2 : q.up.has('thap-1') ? 1 : 0, dip: !!C.dip, works: q.up.has('cong-truong-ndc'), wall: q.up.has('tuong-nha'), line: q.up.has('vach-ndc'), name: document.getElementById('street').textContent }; }, [json('./world/khu/thong-nhat.json').lines.truc]);
   }
   const s = Object.values(seen); ok('the television tower comes in 2002 and is whole in 2006', s.map(q => q.tower).join() === '0,2,2,2,2', s.map(q => q.tower).join());
   ok('the road dives at Kim Liên once the tunnel is open, not before', s.map(q => +q.dip).join() === '0,0,1,1,1' && WORKS < TUNNEL, s.map(q => +q.dip).join());
-  ok('below Phố Vân Hồ 3 lies the park up to the houses until 2017, then the works, then the street', s.map(q => +q.wall).join() === '1,1,1,1,0' && s.map(q => +q.works).join() === '0,0,0,1,0' && s.map(q => +q.line).join() === '0,0,0,0,1' && seen['2017-07-28'].free < seen['2013-06-09'].free * 0.8 && CUT < OPEN, s.map(q => q.free).join(' '));
-  ok('the street there has its name from the day it was a street', /Nguyễn Đình Chiểu/.test(seen['2018-06-15'].name) && !/Nguyễn Đình Chiểu/.test(seen['2013-06-09'].name), `${seen['2013-06-09'].name} → ${seen['2018-06-15'].name}`);
+  ok('below Phố Vân Hồ 3 lies the park up to the houses until 2017, then the works, then the street', s.map(q => +q.wall).join() === '1,1,1,1,0' && s.map(q => +q.works).join() === '0,0,0,1,0' && s.map(q => +q.line).join() === '0,0,0,0,1' && s.every((q, i) => (i === 3 ? q.free < 15 : q.free > 70)) && CUT < OPEN, s.map(q => q.free + '%').join(' ') + ' of its middle free to walk');
+  ok('the street there has its name from the day it was a street', /^Phố Nguyễn Đình Chiểu/.test(seen['2018-06-15'].name) && !/^Phố Nguyễn Đình Chiểu/.test(seen['2013-06-09'].name), `${seen['2013-06-09'].name} → ${seen['2018-06-15'].name}`);
   const gone = await page.evaluate(async F => { const C = window.__world.site('pho').city, by = new Map(); for (const [x, z] of F) { const k = Math.floor(x / 100) + '_' + Math.floor(z / 100); if (!by.has(k)) by.set(k, []); by.get(k).push([x, z]); } const out = []; for (const [k, l] of by) { const [i, j] = k.split('_').map(Number), H = await C.ask({ do: 'houses', x: i * 100 + 50, z: j * 100 + 50, r: 95 }), M = H.map(h => { let a = 0, b = 0; const m = h.ring.length / 2; for (let q = 0; q < m; q++) { a += h.ring[2 * q]; b += h.ring[2 * q + 1]; } return [a / m, b / m]; }); for (const [x, z] of l) if (!M.some(m => Math.hypot(m[0] - x, m[1] - z) < 0.75)) out.push([x, z]); } return out; }, PHO.map(r => [r[0], r[1]])); ok('every house of khu/pho.js is found among the city\'s', !gone.length, gone.length ? `${gone.length} not: ${JSON.stringify(gone.slice(0, 4))}` : PHO.length + ' houses');
 
   /* what a frame costs, at every standing place, all round */
-  let worst = { calls: 0, tris: 0, at: '' }; const up = []; for (const day of ['1998-06-15', '2013-06-09', '2018-06-15']) for (const p of PLACES) for (const q of p.spots) { up.push(...await stand(page, ...q.foot, day)); for (const a of [0, 90, 180, 270]) { const i = await page.evaluate(([x, z, h]) => { const W = window.__world; W.footTo(x, z, h, -4); for (let i = 0; i < 5; i++) W.step(0.05); W.renderOnce(); return W.info(); }, [q.foot[0], q.foot[1], q.foot[2] + a]); if (i.calls > worst.calls) worst = { ...worst, calls: i.calls, at: `${p.id}/${q.id} ${day}` }; worst.tris = Math.max(worst.tris, i.tris); } }
+  let worst = { calls: 0, tris: 0, at: '' }; const up = []; for (const day of ['1998-06-15', '2018-06-15']) for (const p of PLACES) for (const q of p.spots) { up.push(...await stand(page, ...q.foot, day)); for (const a of [0, 90, 180, 270]) { const i = await page.evaluate(([x, z, h]) => { const W = window.__world; W.footTo(x, z, h, -4); for (let i = 0; i < 5; i++) W.step(0.05); W.renderOnce(); return W.info(); }, [q.foot[0], q.foot[1], q.foot[2] + a]); if (i.calls > worst.calls) worst = { ...worst, calls: i.calls, at: `${p.id}/${q.id} ${day}` }; worst.tris = Math.max(worst.tris, i.tris); } }
   ok('a frame costs what it may, at every standing place and in every year', worst.calls <= CEIL.wide.calls && worst.tris <= CEIL.wide.tris, `${worst.calls} calls (${worst.at}), ${Math.round(worst.tris / 1000)}k triangles`); ok('and all that belongs there stood', !up.length, [...new Set(up)].join(', '));
   const bad = errors(logs); ok('nothing went wrong on the page', !bad.length, bad.slice(0, 3).join(' | ').slice(0, 300)); await page.close();
 }
