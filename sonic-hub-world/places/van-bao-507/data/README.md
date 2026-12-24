@@ -21,7 +21,8 @@ The yard before the gate, the old wall in it, the shed by the last stair and lan
 over the wall, `westside.py` and `yardwing.py`; alley 34, lane 260 and the lane before nhà 222C `ngo.py`. All of these are built from the
 pieces in `fronts.py` on drawing boards laid along the street: numbers are read off sheets on which street pictures are laid out squarely (metres along, metres up), and
 `Strip.at` moves what stands before or behind that line toward the eye that took the picture. Boards: `boards2.py`; the alley's concrete: `lanecon.py`; rooms behind glass: `rooms.py`.
-The home at the third staircase of 222C (`places/cau-thang-3`) is `stair3.py`, its pictures `stair3tex.py`.
+The home at the third staircase of 222C (`places/cau-thang-3`) is `stair3.py` (the rooms and where everything stands) and `stair3things.py` (the things, one function each), its pictures `stair3tex.py`; the letters in those are set in Dancing Script, Lobster,
+Alfa Slab One and Barlow Condensed (OFL, from the `@fontsource` packages, into `make/fonts/`). `facing.py` lists whatever is seen from its back, its skin laid inside out; `seestair3.py` draws the home from the very spots his pictures were taken at.
 
 **The stair** was measured once more by itself, with the film's cameras and its sizes solved together, and wears what those
 frames see of it:
