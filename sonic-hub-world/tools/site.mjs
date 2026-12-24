@@ -1,7 +1,7 @@
 // Looks at the site as it is served (npm start, or the live address): the list of places and a place opened from it.
 // usage: node tools/site.mjs <base-url, e.g. http://127.0.0.1:3000> [name=site]
 import fs from 'fs';
-import { launch, PLACE } from './lib.mjs';
+import { launch, PLACE, typeAnswer, typeIn } from './lib.mjs';
 
 const [base = 'http://127.0.0.1:3000', name = 'site'] = process.argv.slice(2);
 fs.mkdirSync('shots', { recursive: true });
@@ -13,8 +13,8 @@ for (const [tag, width, height] of [['wide', 1280, 800], ['phone', 390, 844]]) {
   const page = await ctx.newPage(); const logs = [];
   page.on('pageerror', e => logs.push(e.message));
   // only this site, and three.js from the local copy: nothing else is reachable from the test machine
-  await page.route('**/*', route => { const u = route.request().url(); if (u.startsWith(base)) return route.continue(); if (u.endsWith('/three.module.min.js')) return route.fulfill({ status: 200, contentType: 'text/javascript', body: three }); return route.abort(); });
-  await page.goto(base + '/'); await page.waitForTimeout(300);
+  await page.route('**/*', route => { const u = route.request().url(); if (u.startsWith(base)) return route.continue(); if (u.endsWith('/three.module.min.js')) return route.fulfill({ status: 200, contentType: 'text/javascript', body: three }); const face = typeAnswer(u); if (face) return route.fulfill(face); return route.abort(); });
+  await page.goto(base + '/'); await typeIn(page); await page.waitForTimeout(300);
   await page.screenshot({ path: `shots/${name}_${tag}_index.png`, fullPage: true });
   const list = await page.evaluate(() => ({ title: document.title, h1: document.querySelector('h1').textContent, cards: [...document.querySelectorAll('a.place')].map(a => ({ href: a.getAttribute('href'), name: a.querySelector('b').textContent, plan: a.querySelectorAll('svg rect').length })), wide: document.documentElement.scrollWidth <= innerWidth }));
   ok(`${tag}: the list names its places`, list.cards.length >= 1 && list.cards.every(c => c.href.startsWith('/places/') && c.plan > 0) && list.wide, JSON.stringify(list.cards));

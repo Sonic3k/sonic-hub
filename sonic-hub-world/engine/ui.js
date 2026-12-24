@@ -12,16 +12,16 @@ export function setupUI(place, api) {
   const state = { year: Y ? Y.start : null, hour: hours[0].id, look: '', open: null, cardId: null, phase: PH ? api.phase() : null };
   let wish = null;                                                                       // (the hour he had picked before a phase came that has only some hours)
   const root = document.documentElement;
-  // how far the bottom bar reaches up (one row or two, fat slider or thin): the cards and the labels sit just above it
-  const bar = $('bottom'), fit = () => root.style.setProperty('--bar', Math.round(innerHeight - bar.getBoundingClientRect().top + 8) + 'px');
-  try { new ResizeObserver(fit).observe(bar); } catch { /* an old browser keeps the default */ }
+  // how far the bottom bar reaches up (one row or two, fat slider or thin) and the top bar down (a long name takes three rows): the cards and the labels sit between them
+  const bar = $('bottom'), head = $('top'), fit = () => { root.style.setProperty('--bar', Math.round(innerHeight - bar.getBoundingClientRect().top + 8) + 'px'); root.style.setProperty('--head', Math.round(head.getBoundingClientRect().bottom + 8) + 'px'); };
+  try { const seen = new ResizeObserver(fit); seen.observe(bar); seen.observe(head); } catch { /* an old browser keeps the default */ }
   addEventListener('resize', fit); fit();
   const say = $('say'); let sayT = 0;
   function speak(html, ms = 2600) { say.innerHTML = ''; say.append(...html); say.classList.add('on'); clearTimeout(sayT); if (ms) sayT = setTimeout(() => say.classList.remove('on'), ms); }
   const label = name => speak([el('b', name)], 2400);
 
-  function close(which) { for (const k of (which ? [which] : ['rooms', 'card', 'go-sheet'])) { const e = $(k); if (e) e.classList.remove('on'); } $('b-rooms').setAttribute('aria-expanded', 'false'); if ($('b-go')) $('b-go').setAttribute('aria-expanded', 'false'); state.open = null; state.cardId = null; }
-  function open(which) { close(); $(which).classList.add('on'); state.open = which; if (which === 'rooms') $('b-rooms').setAttribute('aria-expanded', 'true'); if (which === 'go-sheet') { $('b-go').setAttribute('aria-expanded', 'true'); goSheet(); } }
+  function close(which) { for (const k of (which ? [which] : ['rooms', 'card', 'go-sheet'])) { const e = $(k); if (e) e.classList.remove('on'); } $('b-rooms').setAttribute('aria-expanded', 'false'); if ($('b-go')) $('b-go').setAttribute('aria-expanded', 'false'); state.open = null; state.cardId = null; root.classList.remove('sheet'); }
+  function open(which) { close(); $(which).classList.add('on'); root.classList.add('sheet'); state.open = which; if (which === 'rooms') $('b-rooms').setAttribute('aria-expanded', 'true'); if (which === 'go-sheet') { $('b-go').setAttribute('aria-expanded', 'true'); goSheet(); } }
   function fill(data) {
     $('card-t').textContent = data.title; const b = $('card-b'); b.innerHTML = '';
     for (const [tag, text, more, how] of data.body) {                               // (a link: `how` 'here' — another page of these places, opened in this one's stead)
