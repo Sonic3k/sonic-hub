@@ -42,7 +42,7 @@ export function stepHero(w, inp) {
     if (into) { h.state = 'pipe'; h.st = 0; h.phase = 0; h.a = p; h.vx = h.vy = 0; h.crouch = false; w.say('pipe', p.x + 1, p.y); return; }
   }
   const L = w.L, floor = L.swim ? -99 : L.fluidY - 0.45;
-  if (h.y < Math.max(floor, -BELOW - 0.5)) { killHero(w, L.fluid); }
+  if (h.y < Math.max(floor, -BELOW - 0.5)) { if (L.exit === 'sea' && L.box && h.x > L.box.x) w.finish(); else killHero(w, L.fluid); }
   if (h.x < h.hw) { h.x = h.hw; h.vx = Math.max(0, h.vx); }
   // the edges of a room
   const z = zoneAt(w, h.x); if (z) { if (h.x > z.x1 - h.hw && z.x1 < w.w) { h.x = z.x1 - h.hw; h.vx = Math.min(0, h.vx); } if (h.x < z.x0 + h.hw) { h.x = z.x0 + h.hw; h.vx = Math.max(0, h.vx); } }
@@ -107,7 +107,7 @@ function swim(w, h, inp, j) {
   h.vy -= (inp.d ? 21 : H.swimGrav) * DT; h.vy = Math.max(inp.d ? -5 : -H.swimSink, Math.min(H.swimUp, h.vy));
   w.moveX(h, h.vx * DT); if (h.wall) h.vx = 0;
   const top = w.top - 1.2; if (h.y + h.h > top && h.vy > 0) h.vy = 0;
-  w.moveY(h, h.vy * DT); if (h.head) { h.vy = 0; w.bump(h.hx, h.hy, 'hero'); } if (h.ground) h.vy = 0;
+  const on = w.moveY(h, h.vy * DT); if (h.head) { h.vy = 0; w.bump(h.hx, h.hy, 'hero'); } if (h.ground) { h.vy = 0; if (on === T.FRAGILE) w.tread(h.gx, h.gy); }
 }
 
 function climb(w, h, inp, j) {
@@ -129,7 +129,7 @@ function gather(w, h) {
   if (h.shield && (w.tick & 1)) { const cx = Math.floor(h.x), cy = Math.floor(h.y + 0.6); for (let y = cy - 3; y <= cy + 3; y++) for (let x = cx - 3; x <= cx + 3; x++) if (w.code(x, y) === T.COIN) { w.set(x, y, T.NONE); w.items.push({ k: 'coin', x: x + 0.5, y: y + 0.5, hw: 0.3, h: 0.6, t: 0, rise: 0 }); } }
   w.L.letters.forEach((l, i) => { if (!w.got[i] && Math.abs(l.x - h.x) < 0.5 + h.hw && l.y < h.y + h.h && l.y + 1 > h.y) { w.got[i] = true; w.say('letter', l.x, l.y + 0.5, { i }); } });
   w.L.checks.forEach((c, i) => { if (i > w.check && h.x > c.x - 0.4 && h.x < c.x + 6 && Math.abs(h.y - c.y) < 7) { w.check = i; w.say('check', c.x, c.y, { i }); if (h.size === 0) givePower(w, 'bun', h.x, h.y, true); } });
-  const b = w.L.box; if (b && Math.abs(b.x + 0.5 - h.x) < 0.52 + h.hw && h.y < b.y + 1.02 && h.y + h.h > b.y - 0.06) w.finish();
+  const b = w.L.box; if (b && Math.abs(b.x + 0.5 - h.x) < 0.52 + h.hw && h.y < b.y + 1.02 && h.y + h.h > b.y - 0.06 && !w.locked()) w.finish();
 }
 
 export function givePower(w, k, x, y, quiet) {
@@ -168,7 +168,7 @@ function intro(w, h) {
     case 'ladderdown': h.climb = true; h.vy = -4.2; h.y += h.vy * DT; if (h.y <= h.ty) { h.y = h.ty; h.climb = false; h.vy = 0; h.state = 'play'; } break;
     case 'pipe': if (t > 0.35) h.y = Math.min(h.ty, h.y + 2.6 * DT); if (h.y >= h.ty) h.state = 'play'; break;
     case 'door': if (t > 0.9) h.state = 'play'; break;
-    case 'swim': h.vy = Math.max(-9, h.vy - 30 * DT); if (h.y + h.h < w.top - 1.2) { if (!h.phase) { h.phase = 1; w.say('splash', h.x, w.top - 1.2); } h.vy *= 0.93; } h.y += h.vy * DT; if (h.phase && h.vy > -2.6) h.state = 'play'; break;
+    case 'swim': if (!h.phase) h.vy = Math.max(-9, h.vy - 30 * DT); else h.vy += (-2.2 - h.vy) * 0.05; if (h.y + h.h < w.top - 1.2 && !h.phase) { h.phase = 1; w.say('splash', h.x, w.top - 1.2); } h.y += h.vy * DT; if (h.phase && h.vy > -2.6) h.state = 'play'; break;
     case 'fall': h.vy = Math.max(-H.maxFall, h.vy - 40 * DT); w.moveY(h, h.vy * DT); if (h.ground) { h.vy = 0; w.say('land', h.x, h.y, { v: 12 }); h.state = 'play'; } break;
     default: h.state = 'play';
   }
@@ -190,14 +190,18 @@ function inDoor(w, h) {
 
 function goal(w, h) {
   const L = w.L, to = L.exitTo; h.climb = false;
-  if (h.swim) { h.vx += ((h.st > 1 ? 4.6 : 0) - h.vx) * 0.06; h.vy = Math.sin(h.st * 3) * 0.4 + (h.st > 1 && to != null ? Math.sign((L.exitY ?? h.y) - h.y) * 2 : 0); w.moveX(h, h.vx * DT); h.y += h.vy * DT; h.dir = 1; if (h.st > 3.4 || (to != null && h.x > to)) end(w, h); return; }
+  if (h.swim) {                                              // to the mouth of the pipe, and in
+    if (h.st < 1) { h.vx *= 0.9; h.vy *= 0.9; h.x += h.vx * DT; h.y += h.vy * DT; return; }
+    const gx = to - 0.9, gy = L.exitY + 0.35; h.dir = 1; if (h.phase < 7) { const dx = gx - h.x, dy = gy - h.y, d = Math.hypot(dx, dy); h.vx += (dx / (d || 1) * Math.min(5, d * 4) - h.vx) * 0.14; h.vy += (dy / (d || 1) * Math.min(5, d * 4) - h.vy) * 0.14; h.x += h.vx * DT; h.y += h.vy * DT; if (d < 0.2) { h.phase = 7; h.ft = 0; w.say('pipe', to, gy); } }
+    else { h.ft += DT; h.x += 2.6 * DT; if (h.ft > 0.9) end(w, h); } return;
+  }
   if (h.phase !== 9) {
     const go = h.st > 1.15, near = to != null && Math.abs(h.x - to) < 0.12; ride(w, h);
     if (go && L.exit !== 'hold' && !near) { h.dir = to != null && to < h.x ? -1 : 1; h.vx += (5 * h.dir - h.vx) * 0.12; } else h.vx *= 0.8;
     w.moveX(h, h.vx * DT); if (h.wall && h.ground && go) { h.vy = 14; h.ground = false; h.sprung = true; }
     h.vy = Math.max(-H.maxFall, h.vy - (h.vy > 0 ? H.rise : H.fall) * DT); w.moveY(h, h.vy * DT); if (h.ground) h.vy = 0;
-    if (go && near && h.ground) { h.x = to; if (L.exit === 'ladder') { h.phase = 9; h.st = 0; } else if (L.exit === 'door') { h.phase = 8; h.vx = 0; if (!h.a) { h.a = { x: to - 0.75, y: h.y }; h.st = 1.2; w.say('door', to, h.y); } if (h.st > 1.8) end(w, h); } else if (h.st > 2) end(w, h); }
+    if (go && near && h.ground) { h.x = to; if (L.exit === 'ladder' || L.exit === 'ladderdown') { h.phase = 9; h.st = 0; } else if (L.exit === 'door') { h.phase = 8; h.vx = 0; if (!h.a) { h.a = { x: to - 0.75, y: h.y }; h.st = 1.2; w.say('door', to, h.y); } if (h.st > 1.8) end(w, h); } else if (h.st > 2) end(w, h); }
     if (h.st > 4.6 || h.x > w.w + 1 || (L.exit === 'sea' && h.y < L.fluidY - 0.6)) { if (L.exit === 'sea') w.say('splash', h.x, h.y); end(w, h); }
-  } else { h.climb = true; h.vy = 4.2; h.y += h.vy * DT; if (h.st > 1.9) end(w, h); }
+  } else { h.climb = true; h.vy = L.exit === 'ladder' ? 4.2 : -4.2; h.y += h.vy * DT; if (h.st > 1.9) end(w, h); }
 }
 function end(w, h) { if (!w.done) { w.done = true; w.say('done', h.x, h.y); } h.vx = h.vy = 0; }

@@ -123,7 +123,7 @@ export class World {
   /** struck from below (or from the side by a sliding shell) */
   bump(x, y, by) {
     const c = this.code(x, y), L = this.L, big = by === 'hero' ? this.hero.size > 0 : true;
-    if (L.box && x === L.box.x && y === L.box.y) { this.finish(); return; }
+    if (L.box && x === L.box.x && y === L.box.y) { if (this.locked()) this.say('thud', x, y, { c }); else this.finish(); return; }
     const what = this.content.get(this.at(x, y));
     if (c === T.FRAGILE && what) { this.say('bump', x, y, { c }); this.set(x, y, c, true); this.content.delete(this.at(x, y)); this.popCoin(x, y); }
     else if (c === T.PRIZE || (c === T.BRICK && what)) {
@@ -193,6 +193,8 @@ export class World {
     for (const f of this.foes) if (f.awake && !f.dead && f.touch !== false && Math.abs(f.x - p.x) < f.hw + 0.25 && p.y > f.y - 0.1 && p.y < f.y + f.h + 0.15) { p.gone = true; hitFoe(this, f, 'plane', Math.sign(p.vx)); this.say('crumple', p.x, p.y); return; }
   }
 
+  /** box 22 opens only when its keeper has been dealt with */
+  locked() { return !this.open && this.foes.some(f => f.k === 'king' && !f.dead); }
   finish() {
     const h = this.hero; if (h.state !== 'play') return; h.state = 'goal'; h.st = 0; this.say('goal', this.L.box.x + 0.5, this.L.box.y + 0.5);
     for (const f of this.foes) if (f.awake && !f.dead && f.k !== 'orb' && f.k !== 'beam' && f.k !== 'cannon') hitFoe(this, f, 'end', 1); this.shots.length = 0;

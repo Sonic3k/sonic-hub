@@ -18,14 +18,14 @@ export class Stage {
   constructor(gfx) {
     this.gfx = gfx; this.scene = new THREE.Scene(); this.scene.fog = new THREE.Fog('#cfe6f5', 1, 2);
     this.sun = new THREE.DirectionalLight('#fff', 3); this.sun.castShadow = true; const s = this.sun.shadow; s.mapSize.set(gfx.level > 1 ? 2048 : 1024, gfx.level > 1 ? 2048 : 1024); s.bias = -0.0006; s.normalBias = 0.035; s.radius = 2.2; this.scene.add(this.sun, this.sun.target); this.hemi = new THREE.HemisphereLight('#fff', '#888', 1); this.scene.add(this.hemi);
-    this.world = new THREE.Group(); this.scene.add(this.world); this.sky = skyDome(); this.scene.add(this.sky); this.flora = floraMats(); this.bm = blockMats(); this.fx = new Fx(this.scene); this.pool = {}; this.live = new Map(); this.shot = new Map(); this.t = 0; this.cam = { x: 0, y: 5, z: 32, shake: 0, zoom: 1 }; this.view = { w: 24, h: 13.5 }; this.lights = [];
+    this.pts = [0, 1, 2, 3].map(() => { const p = new THREE.PointLight('#ffa24a', 0, 9, 1.6); p.visible = false; this.scene.add(p); return p; }); this.world = new THREE.Group(); this.scene.add(this.world); this.sky = skyDome(); this.scene.add(this.sky); this.flora = floraMats(); this.bm = blockMats(); this.fx = new Fx(this.scene); this.pool = {}; this.live = new Map(); this.shot = new Map(); this.t = 0; this.cam = { x: 0, y: 5, z: 32, shake: 0, zoom: 1 }; this.view = { w: 24, h: 13.5 }; this.lights = [];
   }
   /* ── the light of a place ── */
   light(name) {
     const h = this.theme = themeOf(name), E = ENV; this.themeName = name; const set = (u, c) => u.value.set(c);
     set(E.skyA, h.sky[0]); set(E.skyB, h.sky[1]); set(E.skyC, h.sky[2]); E.sunDir.value.set(...h.sun[0]).normalize(); set(E.sunCol, h.sun[1]); set(E.air, h.air[0]); set(E.airSun, h.air[1]); set(E.airLow, h.air[2]); E.fog.value.set(h.fog[0], h.fog[1], h.fog[2] ?? -3, h.fog[3] ?? 0); set(E.rim, h.rim || '#cfe6ff'); E.wind.value = h.wind ?? 1;
     this.scene.fog.color.copy(E.air.value); this.sun.color.set(h.sun[1]); this.sun.intensity = h.sun[2]; this.hemi.color.set(h.fill[0]); this.hemi.groundColor.set(h.fill[1]); this.hemi.intensity = h.fill[2]; const u = this.sky.material.uniforms; u.disc.value = h.disc ?? 1; u.stars.value = h.stars || 0; u.band.value = h.band ?? 0.16; this.sky.visible = h.dome !== false;
-    if (this.env) this.env.dispose(); this.env = skyEnv(this.gfx.r); this.scene.environment = this.env; this.scene.environmentIntensity = h.env ?? 0.8;
+    this.lampN = h.lamps || 0; this.pts.forEach((p, i) => { p.visible = i < this.lampN; }); ENV.caus.value = h.caus || 0; if (this.env) this.env.dispose(); this.env = skyEnv(this.gfx.r); this.scene.environment = this.env; this.scene.environmentIntensity = h.env ?? 0.8;
     const g = h.grade, f = this.gfx.f; f.expo.value = g.expo; f.sat.value = g.sat; f.con.value = g.con; f.bloom.value = g.bloom; f.vig.value = g.vig; f.gain.value.set(...(g.gain || [1, 1, 1])); f.lift.value.set(...(g.lift || [0, 0, 0])); f.tint.value.set(...(g.tint || [0.72, 0.7, 0.86])); f.wet.value = h.wet || 0;
   }
   clear() {
@@ -70,7 +70,7 @@ export class Stage {
 
   /* ── every frame ── */
   frame(w, hero, k, dt) {
-    this.t += dt; ENV.T.value = this.t; const L = this.L, h = w.hero, P = this.prev, hx = P ? lerp(P.x, h.x, k) : h.x, hy = P ? lerp(P.y, h.y, k) : h.y; ENV.hero.value.set(hx, hy + 0.7, 0);
+    this.t += dt; ENV.T.value = this.t; this.world_ = w; const L = this.L, h = w.hero, P = this.prev, hx = P ? lerp(P.x, h.x, k) : h.x, hy = P ? lerp(P.y, h.y, k) : h.y; ENV.hero.value.set(hx, hy + 0.7, 0);
     this.look(w, hx, hy, dt); const v = this.view, x0 = this.cam.x - v.w / 2 - 3, x1 = this.cam.x + v.w / 2 + 3;
     this.blocks.update(w, x0, x1, this.t, dt);
     if (this.box) { this.box.position.y = L.box.y + 0.5 + Math.sin(this.t * 1.7) * 0.05; this.box.rotation.y = Math.sin(this.t * 0.9) * 0.14 + (this.boxHit ? Math.sin(this.t * 22) * 0.12 * Math.max(0, 1 - (this.t - this.boxHit) * 1.2) : 0); }
@@ -90,9 +90,11 @@ export class Stage {
     for (const s of w.shots) put(s, 0, () => (s.k === 'boom' ? boomerang() : s.k === 'hammer' ? hammerMesh() : quillMesh()), m => { m.position.set(s.x, s.y + 0.25, 0.1); if (s.k === 'boom') m.rotation.set(0.25, 0, -s.dir * s.t * 21); else if (s.k === 'hammer') m.rotation.set(0, 0, -Math.sign(s.vx) * s.t * 13); else m.rotation.set(0, 0, 0); });
     for (const [o, m] of this.shot) if (m.userData.on !== this.t) { this.scene.remove(m); this.shot.delete(o); }
     if (hero) hero.update(h, hx, hy, dt, { flash: w.freeze > 0, hide: this.dark > 0.98 || (h.state === 'pipe' && h.phase === 1) || (h.state === 'door' && h.phase === 1) || (h.state === 'dead' && (h.how === 'water' || h.how === 'lava') && h.st > 0.12) }); if (hero) hero.root.position.z = h.state === 'pipe' ? 0 : h.climb ? 0.42 : 0.12;
-    for (const f of this.tick) f(dt); this.fx.update(dt); const c = this.gfx.cam; this.sky.position.copy(c.position); this.sun.target.position.set(this.cam.x, this.cam.y - 1, 0);
+    this.lamps(w); for (const f of this.tick) f(dt); this.fx.update(dt); const c = this.gfx.cam; this.sky.position.copy(c.position); this.sun.target.position.set(this.cam.x, this.cam.y - 1, 0);
     const st = (v.w + 12) / this.sun.shadow.mapSize.x, sd = ENV.sunDir.value, sx = Math.round(this.cam.x / st) * st, sy = Math.round(this.cam.y / st) * st; this.sun.target.position.set(sx, sy, -1); this.sun.position.set(sx + sd.x * 40, sy + sd.y * 40, -1 + sd.z * 40); this.sun.target.updateMatrixWorld(); const sc = this.sun.shadow.camera, r = v.w / 2 + 6; if (sc.right !== r) { sc.left = -r; sc.right = r; sc.top = Math.max(13, v.h * 0.72); sc.bottom = -sc.top; sc.near = 4; sc.far = 95; sc.updateProjectionMatrix(); }
   }
+  /** four lamps that go to wherever the nearest flames are */
+  lamps(w) { const n = this.lampN; if (!n) return; const A = [], cx = this.cam.x, cy = this.cam.y; for (const l of this.lights) A.push([Math.hypot(l.x - cx, (l.y - cy) * 0.6), l]); for (const f of w.foes) if (f.awake && !f.dead && ((f.k === 'wick' && f.st !== 'out') || (f.k === 'ember' && f.st === 'up'))) A.push([Math.hypot(f.x - cx, f.y - cy) * 0.55, { x: f.x, y: f.y + 1.1, z: 1.0, c: '#ffa24a', p: 17, d: 8.5, f: f.id }]); A.sort((a, b) => a[0] - b[0]); this.pts.forEach((P, i) => { const l = i < n && A[i] && A[i][0] < 22 ? A[i][1] : null; if (!l) { P.intensity *= 0.8; return; } const fl = l.on ? l.on() : 0.86 + 0.1 * Math.sin(this.t * 11 + l.f) + 0.07 * Math.sin(this.t * 23 + l.f * 3); P.position.set(l.x, l.y, l.z); P.color.set(l.c); P.distance = l.d; P.intensity = l.p * fl * clamp((22 - A[i][0]) / 6); }); }
   retire(id, m) { this.scene.remove(m.g); this.live.delete(id); (this.pool[m.fam] ||= []).push(m); }
   /** keeps where everybody was, to draw between two ticks */
   keep(w) { const f = new Map(); for (const q of w.foes) if (q.awake) f.set(q.id, [q.x, q.y]); this.prev = { x: w.hero.x, y: w.hero.y, f }; }
@@ -135,7 +137,7 @@ export class Stage {
       case 'straw': F.burst(18, () => ({ x: x + (R() - 0.5) * 0.7, y: y + (R() - 0.5), vx: (R() - 0.5) * 7, vy: 2 + R() * 6, k: 3, s: 0.1, g: 9, drag: 1.4, life: 1.1, sp: 8, c: R() < 0.5 ? '#f0cf6a' : '#d9a43c' })); break;
       case 'crumple': F.burst(4, () => ({ x, y, vx: (R() - 0.5) * 4, vy: R() * 3, k: 3, s: 0.09, g: 6, life: 0.6, sp: 8, c: '#eaf4ff' })); break; case 'puff': F.burst(9, () => ({ x, y, vx: (R() - 0.5) * 1.5, vy: 1 + R() * 1.6, k: 2, s: 0.16, grow: 1.6, life: 0.8, c: '#cfcad8', a: 0.7 })); break;
       case 'stroke': F.burst(4, () => ({ x: x + (R() - 0.5) * 0.5, y: y + 0.4 + R() * 0.5, vy: 1 + R(), up: 2.5, k: 5, s: 0.05 + R() * 0.07, life: 1.2, sway: 0.7, c: '#e3f8ff' })); break; case 'throw': break; case 'sizzle': case 'ember': F.burst(9, () => ({ x: x + (R() - 0.5) * 0.6, y: y + 0.1, vx: (R() - 0.5) * 4, vy: 3 + R() * 5, k: 6, s: 0.1 + R() * 0.1, g: 14, life: 0.7, c: '#ff9a3a', b: 2 })); break;
-      case 'drop': F.burst(5, () => ({ x: x + R(), y, vx: (R() - 0.5) * 2, vy: -R(), k: 2, s: 0.14, life: 0.5, c: dust, a: 0.6 })); break; case 'warp': this.jump(); break; case 'roar': this.cam.shake = 0.3; break; case 'crash': this.cam.shake = 0.36; F.burst(12, () => ({ x, y: y + (R() - 0.5) * 2, vx: (R() - 0.5) * 6, vy: R() * 6, k: 2, s: 0.3, grow: 1, drag: 2, life: 0.7, c: dust, a: 0.8 })); break; case 'kinghurt': case 'kingdown': this.cam.shake = 0.4; F.burst(26, () => ({ x, y, vx: (R() - 0.5) * 14, vy: R() * 12, k: 1, s: 0.4, drag: 2, life: 0.8, c: '#ffe27a', b: 2 })); break;
+      case 'drop': F.burst(5, () => ({ x: x + R(), y, vx: (R() - 0.5) * 2, vy: -R(), k: 2, s: 0.14, life: 0.5, c: dust, a: 0.6 })); break; case 'warp': this.jump(); break; case 'door': for (const d of this.doorV || []) if (Math.abs(d.x - x) < 0.4 && Math.abs(d.y - y) < 0.4) d.t = 0.75; break; case 'roar': this.cam.shake = 0.3; break; case 'crash': this.cam.shake = 0.36; F.burst(12, () => ({ x, y: y + (R() - 0.5) * 2, vx: (R() - 0.5) * 6, vy: R() * 6, k: 2, s: 0.3, grow: 1, drag: 2, life: 0.7, c: dust, a: 0.8 })); break; case 'kinghurt': case 'kingdown': this.cam.shake = 0.4; F.burst(26, () => ({ x, y, vx: (R() - 0.5) * 14, vy: R() * 12, k: 1, s: 0.4, drag: 2, life: 0.8, c: '#ffe27a', b: 2 })); break;
     }
   }
   king() { return makeFoe('king'); }

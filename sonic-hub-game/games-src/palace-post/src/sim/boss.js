@@ -14,7 +14,7 @@ const hammer = (w, f, vx, vy) => w.shots.push({ k: 'hammer', x: f.x + f.dir * 0.
 export function stepKing(w, f) {
   const h = w.hero, near = Math.abs(h.x - f.x); f.hurt = Math.max(0, f.hurt - DT); const rage = 3 - f.hp;
   if (f.dead) { f.vy -= 30 * DT; w.moveY(f, f.vy * DT); if (f.ground) f.vy = 0; return; }
-  if (f.st === 'wait') { f.dir = h.x < f.x ? -1 : 1; if (near < 11 && h.x > f.x0 - 1.5) { f.st = 'roar'; f.t = 0; w.say('roar', f.x, f.y + 2); } return; }
+  if (f.st === 'wait') { f.dir = h.x < f.x ? -1 : 1; if (near < 11.5 && h.x > f.x0 - 5) { f.st = 'roar'; f.t = 0; w.say('roar', f.x, f.y + 2); } return; }
   f.vy = Math.max(-18, f.vy - GRAV * DT);
   const go = (st) => { f.st = st; f.t = 0; f.n = 0; };
   switch (f.st) {

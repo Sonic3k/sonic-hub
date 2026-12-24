@@ -22,14 +22,14 @@
      lad x y0 y1               a ladder
      hill x0 y0 x1 y1 …        a line of smooth ground through these points
      box n x y                 the numbered box the level ends with
-     start x y [how] · exit how · chk x y · letter x y
+     start x y [how] · exit how [x] [y] · chk x y · letter x y
      zone theme x0 x1 y0 y1    a room with its own light and its own frame for the camera
      anything else             is for the eye only (palm, tree, mt, cloud, win …) and goes to deco                  */
 
 import { T, BELOW } from './const.js';
 
 export const BLOCKS = {
-  B: [T.BRICK], '#': [T.STONE], H: [T.CRATE], N: [T.BOUNCE], '!': [T.FRAGILE, 'coin'], P: [T.BUTTON], x: [T.USED],
+  B: [T.BRICK], '#': [T.STONE], H: [T.CRATE], N: [T.BOUNCE], O: [T.BOUNCE], '!': [T.FRAGILE, 'coin'], P: [T.BUTTON], x: [T.USED],
   '?': [T.PRIZE, 'coin'], M: [T.PRIZE, 'power'], C: [T.PRIZE, 'coins'], U: [T.PRIZE, 'up'], '*': [T.PRIZE, 'star'],
   L: [T.PRIZE, 'leaf'], S: [T.PRIZE, 'shield'], b: [T.BRICK, 'power'], c: [T.BRICK, 'coins'], s: [T.BRICK, 'star'], u: [T.BRICK, 'up'],
   o: [T.COIN],
@@ -41,18 +41,17 @@ export function compile(src) {
   const strips = src.strips.map(t => t.trim().split('\n').map(l => l.replace(/\/\/.*$/, '').trim()).filter(Boolean));
   const widths = strips.map(ls => { const m = ls.find(l => /^width\s/.test(l)); if (!m) throw new Error(`${src.name}: a strip has no width`); return +m.split(/\s+/)[1]; });
   const w = widths.reduce((a, b) => a + b, 0), top = src.top || 18, h = top + BELOW;
-  const tiles = new Uint8Array(w * h), style = new Uint8Array(w * h);
+  const tiles = new Uint8Array(w * h);
   const L = {
-    n: src.n, name: src.name, theme: src.theme, w, h, top, tiles, style, fluid: src.fluid || 'water', fluidY: src.fluidY ?? -0.9,
+    n: src.n, name: src.name, theme: src.theme, w, h, top, tiles, fluid: src.fluid || 'water', fluidY: src.fluidY ?? -0.9,
     content: new Map(), rects: [], hills: [], ents: [], plats: [], pipes: [], doors: [], decos: [], zones: [], checks: [], letters: [],
     lads: [], start: { x: 2, y: 0, how: 'walk' }, exit: 'walk', box: null, swim: !!src.swim, dark: src.dark || 0, pace: src.pace || 1,
     strips: widths, src,
   };
-  const STYLE = { ground: 1, wall: 2, panel: 3, cloud: 4, plank: 5, cap: 6, ceil: 7, rock: 8, frame: 9, glass: 10, bridge: 11, stack: 12, pier: 13, slab: 14, room: 15 };
-  L.STYLE = STYLE;
+  L.code = (x, y) => (x < 0 || x >= w || y < -BELOW || y >= top ? 0 : tiles[(y + BELOW) * w + x]);
   const at = (x, y) => (y + BELOW) * w + x;
-  const put = (x, y, c, st) => { if (x < 0 || x >= w || y < -BELOW || y >= top) return; tiles[at(x, y)] = c; if (st !== undefined) style[at(x, y)] = st; };
-  const fill = (x0, x1, y0, y1, c, st) => { for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) put(x, y, c, st); };
+  const put = (x, y, c) => { if (x < 0 || x >= w || y < -BELOW || y >= top) return; tiles[at(x, y)] = c; };
+  const fill = (x0, x1, y0, y1, c) => { for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) put(x, y, c); };
   let ox = 0, order = 0;
   strips.forEach((lines, si) => {
     for (const line of lines) {
@@ -61,18 +60,18 @@ export function compile(src) {
       const X = n => ox + n;
       switch (cmd) {
         case 'width': break;
-        case 'g': { const y = v[2] ?? 0, st = v[3] || src.ground || 'ground'; fill(X(v[0]), X(v[1]), -BELOW, y, T.GROUND, STYLE[st]); L.rects.push({ x0: X(v[0]), x1: X(v[1]), y0: -BELOW, y1: y, st, order: order++, g: true, ...kv }); break; }
-        case 'w': { const st = v[4] || src.wall || 'wall'; fill(X(v[0]), X(v[1]), v[2], Math.min(v[3], top), T.GROUND, STYLE[st]); L.rects.push({ x0: X(v[0]), x1: X(v[1]), y0: v[2], y1: v[3], st, order: order++, ...kv }); break; }
-        case 't': { const st = v[3] || src.thin || 'plank'; fill(X(v[0]), X(v[1]), v[2] - 1, v[2], T.SEMI, STYLE[st]); L.rects.push({ x0: X(v[0]), x1: X(v[1]), y0: v[2] - 1, y1: v[2], st, thin: true, order: order++, ...kv }); break; }
+        case 'g': { const y = v[2] ?? 0, st = v[3] || src.ground || 'ground'; fill(X(v[0]), X(v[1]), -BELOW, y, T.GROUND); L.rects.push({ x0: X(v[0]), x1: X(v[1]), y0: -BELOW, y1: y, st, order: order++, g: true }); break; }
+        case 'w': { const st = v[4] || src.wall || 'wall'; fill(X(v[0]), X(v[1]), v[2], Math.min(v[3], top), T.GROUND); L.rects.push({ x0: X(v[0]), x1: X(v[1]), y0: v[2], y1: v[3], st, order: order++, ...kv }); break; }
+        case 't': { const st = v[3] || src.thin || 'plank'; fill(X(v[0]), X(v[1]), v[2] - 1, v[2], T.SEMI); L.rects.push({ x0: X(v[0]), x1: X(v[1]), y0: v[2] - 1, y1: v[2], st, thin: true, order: order++, stem: kv.stem !== undefined ? X(kv.stem) : undefined }); break; }
         case 'b': String(a.slice(3).join(' ')).split('/').forEach((row, r, all) => [...row].forEach((ch, i) => {
           if (ch === '.' || ch === ' ') return; const d = BLOCKS[ch]; if (!d) throw new Error(`${src.name}: no block "${ch}" in "${line}"`);
-          const x = X(+a[1]) + i, y = +a[2] + (all.length - 1 - r); put(x, y, d[0], 0); if (d[1]) L.content.set(at(x, y), d[1]);
+          const x = X(+a[1]) + i, y = +a[2] + (all.length - 1 - r); put(x, y, d[0]); if (d[1]) L.content.set(at(x, y), d[1]);
         })); break;
-        case 'st': { const [x, n, dir = 1, base = 0] = v; for (let i = 0; i < n; i++) fill(X(x + i), X(x + i + 1), base, base + (dir > 0 ? i + 1 : n - i), T.STONE, 0); break; }
-        case 'o': for (let i = 0; i < (v[2] || 1); i++) put(X(v[0] + i * (v[3] ?? 1)), v[1] + i * (v[4] ?? 0), T.COIN, 0); break;
-        case 'e': if (v[0] === 'cannon') { const b = v[2] ?? 0, hgt = kv.h ?? 2; for (let i = 0; i < hgt; i++) put(X(v[1]), b + i, i === hgt - 1 ? T.GUN : (i === hgt - 2 ? T.CRATE : T.STONE), 0); L.ents.push({ k: 'cannon', x: X(v[1]) + 0.5, y: b + hgt - 1, ...kv }); } else L.ents.push({ k: v[0], x: X(v[1]) + 0.5, y: v[2] ?? 0, ...kv }); break;
+        case 'st': { const [x, n, dir = 1, base = 0] = v; for (let i = 0; i < n; i++) fill(X(x + i), X(x + i + 1), base, base + (dir > 0 ? i + 1 : n - i), T.STONE); break; }
+        case 'o': for (let i = 0; i < (v[2] || 1); i++) put(X(v[0] + i * (v[3] ?? 1)), v[1] + i * (v[4] ?? 0), T.COIN); break;
+        case 'e': if (v[0] === 'cannon') { const b = v[2] ?? 0, hgt = kv.h ?? 2; for (let i = 0; i < hgt; i++) put(X(v[1]), b + i, i === hgt - 1 ? T.GUN : (i === hgt - 2 ? T.CRATE : T.STONE)); L.ents.push({ k: 'cannon', x: X(v[1]) + 0.5, y: b + hgt - 1, ...kv }); } else L.ents.push({ k: v[0], x: X(v[1]) + 0.5, y: v[2] ?? 0, ...kv }); break;
         case 'pipe': { const [id, x, y] = v, d = kv.dir || 'u', base = kv.base ?? (d === 'd' ? top : 0), p = { id: String(id), x: X(x), y, dir: d, to: kv.to !== undefined ? String(kv.to) : null, shut: !!kv.shut, base, len: kv.len || 2, col: kv.col || 0 };
-          if (d === 'u') fill(p.x, p.x + 2, base, y, T.PIPE, 0); else if (d === 'd') fill(p.x, p.x + 2, y, base, T.PIPE, 0); else if (d === 'r') fill(p.x, p.x + p.len, y, y + 2, T.PIPE, 0); else fill(p.x, p.x + p.len, y, y + 2, T.PIPE, 0);
+          if (d === 'u') fill(p.x, p.x + 2, base, y, T.PIPE); else if (d === 'd') fill(p.x, p.x + 2, y, base, T.PIPE); else if (d === 'r') fill(p.x, p.x + p.len, y, y + 2, T.PIPE); else fill(p.x, p.x + p.len, y, y + 2, T.PIPE);
           L.pipes.push(p); break; }
         case 'door': L.doors.push({ id: String(v[0]), x: X(v[1]), y: v[2], to: kv.to !== undefined ? String(kv.to) : null, big: kv.big || 0 }); break;
         case 'lift': L.plats.push({ k: 'lift', x: X(v[0]), y0: v[1], y1: v[2], v: kv.v ?? 2, n: kv.n ?? 2, w: kv.w ?? 2, spike: kv.spike || '', at: kv.at ?? 0 }); break;
@@ -83,20 +82,21 @@ export function compile(src) {
         case 'up': case 'down': for (let i = 0; i < (v[2] || 1); i++) L.plats.push({ k: cmd, x: X(v[0]) + i, y: v[1] + 1, w: 1, go: kv.go ?? 4 }); break;
         case 'orb': L.ents.push({ k: 'orb', x: X(v[0]), y: v[1], x2: v[2] !== undefined ? X(v[2]) : X(v[0]), y2: v[3] ?? v[1], T: kv.t ?? 4, at: kv.at ?? 0 }); break;
         case 'beam': L.ents.push({ k: 'beam', x: X(v[0]) + 0.5, y: v[1], y2: v[2], on: v[3] ?? 1.5, off: v[4] ?? 1.7, at: v[5] ?? 0 }); break;
-        case 'spk': for (let x = v[0]; x < v[1]; x++) put(X(x), v[3] === 'd' ? v[2] - 1 : v[2], v[3] === 'd' ? T.SPIKE_DOWN : T.SPIKE, 0); break;
-        case 'lad': fill(X(v[0]), X(v[0]) + 1, v[1], v[2], T.LADDER, 0); L.lads.push({ x: X(v[0]), y0: v[1], y1: v[2] }); break;
+        case 'spk': for (let x = v[0]; x < v[1]; x++) put(X(x), v[3] === 'd' ? v[2] - 1 : v[2], v[3] === 'd' ? T.SPIKE_DOWN : T.SPIKE); break;
+        case 'lad': fill(X(v[0]), X(v[0]) + 1, v[1], v[2], T.LADDER); L.lads.push({ x: X(v[0]), y0: v[1], y1: v[2] }); break;
         case 'hill': { const p = []; for (let i = 0; i < v.length; i += 2) p.push([X(v[i]), v[i + 1]]); L.hills.push(layHill({ pts: p, st: kv.st || 'hill', x0: p[0][0], x1: p[p.length - 1][0] })); break; }
-        case 'box': L.box = { n: v[0], x: X(v[1]), y: v[2] }; put(X(v[1]), v[2], T.STONE, 0); break;
+        case 'box': L.box = { n: v[0], x: X(v[1]), y: v[2] }; put(X(v[1]), v[2], T.STONE); break;
         case 'start': L.start = { x: X(v[0]) + 0.5, y: v[1] ?? 0, how: v[2] || 'walk' }; break;
-        case 'exit': L.exit = v[0]; L.exitTo = v[1] !== undefined ? X(v[1]) : null; break;
+        case 'exit': L.exit = v[0]; L.exitTo = v[1] !== undefined ? X(v[1]) : null; L.exitY = v[2]; break;
         case 'chk': L.checks.push({ x: X(v[0]) + 0.5, y: v[1] ?? 0, i: L.checks.length }); break;
         case 'letter': L.letters.push({ x: X(v[0]) + 0.5, y: v[1] + 0.05, i: L.letters.length }); break;
         case 'zone': L.zones.push({ theme: v[0], x0: X(v[1]), x1: X(v[2]), y0: v[3], y1: v[4], ...kv }); break;
-        default: L.decos.push({ k: cmd, a: v.map((n, i) => (i === 0 && typeof n === 'number' ? X(n) : n)), ...kv });
+        default: L.decos.push({ k: cmd, a: v.map((n, i) => (typeof n === 'number' && (i === 0 || (cmd === 'mt' && i > 1)) ? X(n) : n)), ...kv });
       }
     }
     ox += widths[si];
   });
+  const lie = q => { let y = q.y; for (const h of L.hills) if (q.x >= h.x0 && q.x <= h.x1) y = Math.max(y, h.hs[Math.round((q.x - h.x0) / h.step)]); q.y = y; }; L.checks.forEach(lie);
   if (!L.zones.length || L.zones[0].x0 !== 0) L.zones.unshift({ theme: L.theme, x0: 0, x1: src.main ?? w, y0: src.y0 ?? -3, y1: src.y1 ?? top });
   L.at = at;
   return L;

@@ -5,7 +5,7 @@ import * as THREE from 'three';
 export const ENV = {
   T: { value: 0 }, noise: { value: null }, sunDir: { value: new THREE.Vector3(-0.45, 0.75, 0.5).normalize() }, sunCol: { value: new THREE.Color('#fff0d2') },
   air: { value: new THREE.Color('#cfe6f5') }, airSun: { value: new THREE.Color('#ffe9c4') }, airLow: { value: new THREE.Color('#e9f3ee') }, fog: { value: new THREE.Vector4(44, 0.011, -3, 0) }, rim: { value: new THREE.Color('#bfe0ff') }, wind: { value: 1 },
-  skyA: { value: new THREE.Color('#3f97dd') }, skyB: { value: new THREE.Color('#a8d8f2') }, skyC: { value: new THREE.Color('#fdf0d2') }, hero: { value: new THREE.Vector3() },
+  skyA: { value: new THREE.Color('#3f97dd') }, skyB: { value: new THREE.Color('#a8d8f2') }, skyC: { value: new THREE.Color('#fdf0d2') }, hero: { value: new THREE.Vector3() }, caus: { value: 0 },
 };
 
 /* ── noise: r soft clouds · g fine grain · b pebbles · a brushed streaks, all of it tiling ── */
@@ -35,7 +35,7 @@ export const AIR = `vec3 toEye = vWp - cameraPosition; float dist_ = length(toEy
   float low_ = smoothstep(9., -3., vWp.y); vec3 air_ = mix(fogColor, uAirLow, low_*.7); air_ = mix(air_, uAirSun, pow(max(dot(toEye/dist_, uSunDir), 0.), 3.)*.8);`;
 THREE.ShaderChunk.fog_fragment = `{ ${AIR} gl_FragColor.rgb = mix(gl_FragColor.rgb, air_, fog_); }`;
 
-const share = s => { s.uniforms.uT = ENV.T; s.uniforms.uNoise = ENV.noise; s.uniforms.uSunDir = ENV.sunDir; s.uniforms.uAirSun = ENV.airSun; s.uniforms.uAirLow = ENV.airLow; s.uniforms.uFog = ENV.fog; s.uniforms.uRim = ENV.rim; s.uniforms.uWind = ENV.wind; s.uniforms.uSunCol = ENV.sunCol; };
+const share = s => { s.uniforms.uT = ENV.T; s.uniforms.uNoise = ENV.noise; s.uniforms.uSunDir = ENV.sunDir; s.uniforms.uAirSun = ENV.airSun; s.uniforms.uAirLow = ENV.airLow; s.uniforms.uFog = ENV.fog; s.uniforms.uRim = ENV.rim; s.uniforms.uWind = ENV.wind; s.uniforms.uSunCol = ENV.sunCol; s.uniforms.uCaus = ENV.caus; };
 let serial = 0;
 /** o.gloss: shiny · o.noise [scale, amount] · o.wind · o.frag / o.vert: what to do to the colour / the point · o.rim */
 export function paint(o = {}) {
@@ -57,10 +57,10 @@ export function paint(o = {}) {
           wn_ = mat3(instanceMatrix)*wn_;
         #endif
         vWn = normalize(mat3(modelMatrix)*wn_);`);
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nuniform float uT; uniform sampler2D uNoise; uniform vec3 uRim, uSunCol; varying vec3 vWn; ${o.fpars || ''}
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nuniform float uT, uCaus; uniform sampler2D uNoise; uniform vec3 uRim, uSunCol; varying vec3 vWn; ${o.fpars || ''}
       vec4 nz(vec3 p, vec3 n, float s){ vec3 a = abs(n); vec2 q = a.y > a.x && a.y > a.z ? p.xz : a.x > a.z ? p.zy : p.xy; return texture2D(uNoise, q*s); }`)
       .replace('#include <color_fragment>', `#include <color_fragment>\n${ns[1] ? `{ vec4 q = nz(vWp, vWn, ${ns[0].toFixed(3)}); diffuseColor.rgb *= 1. + (q.r - .5)*${ns[1].toFixed(3)} + (q.g - .5)*${(ns[1] * 0.7).toFixed(3)}; }` : ''}\n${o.frag || ''}`)
-      .replace('#include <opaque_fragment>', `{ float rm = pow(1. - clamp(dot(normalize(normal), normalize(vViewPosition)), 0., 1.), 3.); outgoingLight += uRim*rm*${rim.toFixed(2)}*(.45 + .55*vWn.y); }\n${o.last || ''}\n#include <opaque_fragment>`)
+      .replace('#include <opaque_fragment>', `{ float rm = pow(1. - clamp(dot(normalize(normal), normalize(vViewPosition)), 0., 1.), 3.); outgoingLight += uRim*rm*${rim.toFixed(2)}*(.45 + .55*vWn.y); if (uCaus > 0.) { vec2 q = vWp.xz*.34 + vWp.y*vec2(.11, .07); float a = texture2D(uNoise, q*.21 + uT*.019).r, b = texture2D(uNoise, q*.26 - uT*.022).r; outgoingLight += vec3(.5,.92,1.)*pow(max(0., 1. - abs(a - b)*3.3), 6.)*uCaus*(.22 + .78*max(vWn.y, 0.)); } }\n${o.last || ''}\n#include <opaque_fragment>`)
       .replace('#include <fog_pars_fragment>', '#include <fog_pars_fragment>');
     if (!/varying vec3 vWp;/.test(s.fragmentShader.split('void main')[0].replace('#include <fog_pars_fragment>', ''))) { // the noise reads the world, so its place comes before the helpers
       s.fragmentShader = s.fragmentShader.replace('#include <fog_pars_fragment>', THREE.ShaderChunk.fog_pars_fragment.replace('varying vec3 vWp;', '')).replace('#include <common>', '#include <common>\nvarying vec3 vWp;');
