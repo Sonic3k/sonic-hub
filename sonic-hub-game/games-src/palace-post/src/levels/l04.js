@@ -1,10 +1,11 @@
-export default { n: 4, name: "Cloud Road", theme: 'cloud', thin: "cloud", fluid: "void", fluidY: -4, strips: [`
+export default { n: 4, name: "Cloud Road", theme: 'cloud', thin: "cloud", fluid: "void", fluidY: -4, pace: 1, strips: [`
 width 83
 t 76 80 10
 start 1 5 ladderup
 b 4 8 M
 letter 10 16
 chk 70 3
+e wtortp 29 5
 lad 1 -4 5
 t 1 7 5
 t 7 9 2
@@ -19,6 +20,7 @@ e tortp 15 10
 t 17 26 14
 o 17 15 10
 e tortp 21 14
+e tortp 22 14
 o 13 16 2
 t 19 21 4
 o 19 4 1
@@ -43,6 +45,7 @@ t 48 53 7
 e tortp 50 7
 t 48 54 2
 e tortp 50 2
+e tortp 51 2
 pair 56 8 59 5 10
 o 57 8 2
 pair 63 8 67 5 10
@@ -60,6 +63,7 @@ width 83
 t 12 15 8
 chk 49 6
 letter 21 12
+e wtortp 46.5 8
 t 2 7 12
 e tortp 4 12
 b 8 11 M
@@ -71,6 +75,7 @@ e pot 28 9
 b 25 6 H/H/H
 t 17 25 6
 e tortp 18 6
+e tortp 21 6
 t 24 26 4
 o 24 4 3
 pair 33 9 37 6 11
@@ -112,6 +117,7 @@ b 5 6 H
 b 7 6 ?B
 t 6 16 8
 e tortp 9 8
+e tortp 11 8
 e tortp 13 8
 o 6 10 4
 t 7 10 4

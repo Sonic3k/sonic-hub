@@ -114,7 +114,7 @@ export class World {
       }
       case 'hover': { const s = Math.sin((this.t / p.T + p.at) * TAU); p.sag += ((ridden ? 0.45 : 0) - p.sag) * Math.min(1, dt * 5); p.x = p.x0 + p.ax * s; p.y = p.y0 + p.ay * s - p.sag; break; }
       case 'swing': { const a = p.a * Math.sin((this.t / p.T + p.at) * TAU); p.ang = a; p.x = p.x0 + Math.sin(a) * p.len - p.w / 2; p.y = p.y0 - Math.cos(a) * p.len; break; }
-      case 'up': case 'down': { const s = p.k === 'up' ? 1 : -1, goal = ridden ? p.y0 + s * p.go : p.y0, v = ridden ? 2.6 : 3.4, d = goal - p.y; p.y += Math.sign(d) * Math.min(Math.abs(d), v * dt); break; }
+      case 'up': case 'down': { const s = p.k === 'up' ? 1 : -1, goal = ridden ? p.y0 + s * p.go : p.y0, v = ridden ? (p.k === 'up' ? 2.4 : 1.7) : 3.4, d = goal - p.y; p.y += Math.sign(d) * Math.min(Math.abs(d), v * dt); break; }
       case 'fall': { p.v = Math.max(-13, p.v - 26 * dt); p.y += p.v * dt; if (p.y < -8) p.off = true; break; }
     }
   }

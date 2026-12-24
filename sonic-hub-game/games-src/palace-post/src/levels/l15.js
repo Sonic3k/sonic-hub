@@ -1,7 +1,10 @@
-export default { n: 15, name: "Broken Windows", theme: 'hall1', ground: "panel", wall: "panel", thin: "plank", fluid: "void", fluidY: -4, y0: -4.5, strips: [`
+export default { n: 15, name: "Broken Windows", theme: 'hall1', ground: "panel", wall: "panel", thin: "plank", fluid: "void", fluidY: -4, y0: -4.5, pace: 1.15, strips: [`
 width 82
 start 3
 letter 50 8
+e wslime 19 4
+e slime 43 3
+e wslime 72 4
 g 0 17 0
 b 12 3 M
 g 22 23 0
@@ -12,6 +15,7 @@ in 25.5
 w 25 39 13 99
 w 39 55 9 99
 e slime 30 3
+e slime 31 3
 win 31.8 5.0
 b 33 6 BB
 g 41 47 3
@@ -33,6 +37,8 @@ o 79 3 2`, `
 width 82
 chk 13 2
 letter 57 8
+e wslime 30.5 5
+e slime 50 5
 g 0 1 0
 g 1 5 1
 g 5 8 2
@@ -49,6 +55,7 @@ win 24.5 13.0
 win 24.3 4.9
 g 33 40 3
 e slime 37 3
+e slime 39 3
 b 34 7 ??
 win 38.4 5.3
 b 42 6 C
@@ -60,10 +67,10 @@ w 62 63 5 99
 w 63 64 5 99
 w 64 65 6 99
 w 58 65 11 99
-g 46 56 5
+g 46 55 5
 up 57 5 1 go=4
 w 67 71 6 99
-g 58 67 0
+g 55 67 0
 e snail 62 0
 e snail 66 0
 g 67 70 1
@@ -75,6 +82,10 @@ width 82
 chk 28
 letter 18 8
 exit walk
+e wslime 24 4
+e slime 31 0
+e wslime 59 4
+e slime 72 2
 g 0 3 10
 g 3 12 3
 e snail 9 3

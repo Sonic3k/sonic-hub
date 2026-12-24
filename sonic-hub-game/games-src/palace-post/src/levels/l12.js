@@ -1,20 +1,23 @@
-export default { n: 12, name: "Pipe Country", theme: 'pipes', main: 314, strips: [`
+export default { n: 12, name: "Pipe Country", theme: 'pipes', pace: 1.1, main: 314, strips: [`
 width 83
 start 3
 letter 35 7
+e helm 80.5 0
 g 0 26
 b 2 3 BBB
-e cannon 11 0
+e cannon 11 0 t=2.6
 pipe p1 13 3
 e pot 17 0
+e pot 19 0
 e pot 20 0
 o 19 2 2
-e cannon 25 0
+e cannon 25 0 t=2.6
 g 29 31
 pipe p2 29 4
 g 34 40
 b 34 2 ##
 pipe p3 34 4 base=3
+e pot 38 0
 e pot 39 0
 o 39 6 3
 g 40 83
@@ -33,6 +36,8 @@ mt 60.2 6.4 44.8 69.6`, `
 width 83
 chk 37
 letter 26 7
+e cannon 48 0 t=2.6
+e helm 66 0
 g 0 19
 pipe p10 2 3
 b 7 3 H
@@ -48,6 +53,7 @@ st 23 3 1
 e helm 24 2
 pipe p14 25 4
 e tortp 29 0
+e tortp 30 0
 g 35 40
 pipe p15 35 1
 o 31 3 2
@@ -69,7 +75,7 @@ o 55 0 1
 o 56 0 1
 pipe p18 61 3
 e wtort 65 1
-e cannon 71 0
+e cannon 71 0 t=2.4
 o 66 3 2
 g 73 75
 g 78 83
@@ -83,6 +89,7 @@ g 10 13
 pipe p21 10 1
 g 14 22
 e crow 15 0
+e crow 19 0
 o 20 3 2
 g 23 29
 e crow 25 0
@@ -115,6 +122,8 @@ width 65
 b 42 0 !!
 letter 41 9
 exit walk
+e thorn 26 0
+e cannon 58 0 t=2.4
 e wtort 6 5
 o 9 7 2
 g 0 6

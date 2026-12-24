@@ -1,4 +1,4 @@
-export default { n: 17, name: "Lift Shafts", theme: 'hall3', ground: "panel", wall: "panel", thin: "plank", fluid: "void", fluidY: -4, main: 304, strips: [`
+export default { n: 17, name: "Lift Shafts", theme: 'hall3', ground: "panel", wall: "panel", thin: "plank", fluid: "void", fluidY: -4, pace: 1.25, main: 304, strips: [`
 width 82
 start 1 3
 letter 40 9

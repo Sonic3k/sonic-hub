@@ -1,9 +1,9 @@
-export default { n: 21, name: "The Last Floor", theme: 'hall7', ground: "panel", wall: "panel", thin: "plank", fluid: "void", fluidY: -4, main: 330, strips: [`
+export default { n: 21, name: "The Last Floor", theme: 'hall7', ground: "panel", wall: "panel", thin: "plank", fluid: "void", fluidY: -4, pace: 1.42, main: 330, strips: [`
 width 82
-start 1 1
+start 1.5 1
 letter 61 13
 chk 67 1
-g 0 3 1
+g 0 5 1
 g 8 14 0
 e snailp 10 0
 g 14 15 1
@@ -139,10 +139,10 @@ e wslime 78 7`, `
 width 84
 chk 56
 exit hold
-g 0 5 1
+g 0 6 1
 e wslime 3 3
 o 8 5 2
-lift 12 -4 15 v=-2 n=2
+lift 11.6 -4 15 v=-2 n=2
 g 17 22 5
 door h 18 5 to=q
 g 22 23 4

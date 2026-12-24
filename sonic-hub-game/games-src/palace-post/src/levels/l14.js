@@ -1,9 +1,13 @@
-export default { n: 14, name: "The Lift Keep", theme: 'iron', ground: "keep", wall: "keep", fluid: "lava", strips: [`
+export default { n: 14, name: "The Lift Keep", theme: 'iron', ground: "keep", wall: "keep", fluid: "lava", pace: 1.45, strips: [`
 width 83
 start 1 3
 b 21 6 M
 e ember 8 3
-e ember 17 4 at=0.5
+e ember 12.5 4 at=0.3
+e ember 17 4 at=0.6
+e helm 51 0
+e thorn 64 0
+e tortp 66 8
 pipe up 58 9 base=8 shut=1
 letter 65 9
 o 61 8 3
@@ -41,7 +45,13 @@ width 83
 chk 24 3
 letter 41 9
 e ember 10 5
+e ember 14.5 6 at=0.25
 e ember 19 5 at=0.5
+e ember 27 5 at=0.7
+e helm 45 0
+e thorn 43 3
+e tortp 47 7
+e ember 62.5 4 at=0.4
 g 0 1 0
 g 1 5 3
 b 8 2 !!
@@ -63,6 +73,12 @@ g 77 81 0`, `
 width 83
 chk 60
 letter 38 8
+e ember 22.5 5
+e ember 33.5 3 at=0.3
+e ember 42.7 3 at=0.6
+e ember 47.7 3 at=0.1
+e helm 63 0
+e ember 67.5 4 at=0.5
 g 0 5 0
 spk 4 5 0
 g 5 9 3

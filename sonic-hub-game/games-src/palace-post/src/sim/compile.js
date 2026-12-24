@@ -1,5 +1,6 @@
 /* Reads a level as it is written in src/levels (one instruction a line, distances in squares, y counted from the ground
    line up) and lays it out: the grid, who stands where, what moves. A level is a row of strips, left to right.
+   Its pace says how quick everybody in it is: 0.85 on the coast, 1.45 on the last floor.
 
      g x0 x1 [h]               ground from x0 to x1, its top at h (0 when left out)
      w x0 x1 y0 y1 [style]     a solid piece of wall, floor or ceiling between two heights

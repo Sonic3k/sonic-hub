@@ -1,4 +1,4 @@
-export default { n: 5, name: "Pipe Valley", theme: 'valley', main: 287, strips: [`
+export default { n: 5, name: "Pipe Valley", theme: 'valley', pace: 0.95, main: 287, strips: [`
 width 83
 start 1 0 ladderdown
 letter 63 6

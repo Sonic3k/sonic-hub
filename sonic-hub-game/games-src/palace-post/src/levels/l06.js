@@ -1,4 +1,4 @@
-export default { n: 6, name: "Under the Bay", theme: 'sea', ground: "reef", wall: "reef", swim: true, top: 17, strips: [`
+export default { n: 6, name: "Under the Bay", theme: 'sea', ground: "reef", wall: "reef", swim: true, top: 17, pace: 1, strips: [`
 width 73
 g 0 73 0
 g 0 10 3

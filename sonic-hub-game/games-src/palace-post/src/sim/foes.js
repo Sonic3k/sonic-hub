@@ -26,13 +26,13 @@ const PLAIN = { wtort: 'tort', wtortp: 'tortp', wslime: 'slime' };
 export function newFoe(w, d, id) {
   if (d.k === 'king') return newKing(w, d, id);
   const K = KIND[d.k]; if (!K) throw new Error(`${w.L.name}: nobody is called "${d.k}"`);
-  const f = { id, k: d.k, x: d.x, y: d.y, x0: d.x, y0: d.y, vx: 0, vy: 0, hw: K.hw, h: K.h, dir: d.dir ?? -1, st: 'walk', t: 0, ph: (id * 0.37) % 1, ground: false, plat: -1, wall: 0, head: 0, gx: 0, gy: 0, awake: false, dead: false, gone: false, safe: 0, sp: (d.sp ?? K.sp ?? 0) * (0.9 + w.L.pace * 0.1) };
+  const f = { id, k: d.k, x: d.x, y: d.y, x0: d.x, y0: d.y, vx: 0, vy: 0, hw: K.hw, h: K.h, dir: d.dir ?? -1, st: 'walk', t: 0, ph: (id * 0.37) % 1, ground: false, plat: -1, wall: 0, head: 0, gx: 0, gy: 0, awake: false, dead: false, gone: false, safe: 0, sp: (d.sp ?? K.sp ?? 0) * (0.6 + w.L.pace * 0.4) };
   if (d.turn !== undefined) f.turn = !!d.turn; else f.turn = !!K.turn;
-  if (d.k === 'orb') { f.x2 = d.x2 + 0.5; f.y2 = d.y2; f.T = d.T; f.at = d.at; f.touch = false; f.stay = true; if (f.x2 === f.x && f.y2 === f.y) f.still = true; f.y0 = d.y; }
+  if (d.k === 'orb') { f.x2 = d.x2 + 0.5; f.y2 = d.y2; f.T = d.T / Math.sqrt(w.L.pace); f.at = d.at; f.touch = false; f.stay = true; if (f.x2 === f.x && f.y2 === f.y) f.still = true; f.y0 = d.y; }
   if (d.k === 'beam') { f.y2 = d.y2; f.on = d.on; f.off = d.off; f.at = d.at; f.touch = false; f.stay = true; f.h = d.y2 - d.y; }
-  if (d.k === 'cannon') { f.touch = false; f.stay = true; f.every = (d.t ?? 3.2) / Math.sqrt(w.L.pace); f.t = f.every * (d.at ?? 0.55); f.only = d.only || 0; }
-  if (d.k === 'ember') { f.touch = false; f.stay = true; f.top = d.y; f.T = d.t ?? 2.9; f.t = (d.at ?? 0) * f.T; f.y = w.L.fluidY - 1.6; f.st = 'wait'; }
-  if (d.k === 'wtortp') { f.a = d.a ?? 1.9; f.T = d.t ?? 3.6; f.ax = d.ax ?? 0; f.at = d.at ?? 0; }
+  if (d.k === 'cannon') { f.touch = false; f.stay = true; f.every = (d.t ?? 3.2) / w.L.pace; f.t = f.every * (d.at ?? 0.55); f.only = d.only || 0; }
+  if (d.k === 'ember') { f.touch = false; f.stay = true; f.top = d.y; f.T = (d.t ?? 2.9) / w.L.pace; f.t = (d.at ?? 0) * f.T; f.y = w.L.fluidY - 1.6; f.st = 'wait'; }
+  if (d.k === 'wtortp') { f.a = d.a ?? 1.9; f.T = (d.t ?? 3.6) / Math.sqrt(w.L.pace); f.ax = d.ax ?? 0; f.at = d.at ?? 0; }
   if (d.k === 'wslime') { f.a = d.r ?? 3.2; f.T = d.t ?? 5.4; }
   if (d.k === 'crow') { f.t = 0.9; f.n = 0; f.reach = d.r ?? 6.6; f.far = 0; }
   return f;
@@ -63,7 +63,7 @@ export function stepFoe(w, f) {
         for (const g of w.foes) if (g !== f && g.awake && !g.dead && g.touch !== false && g.k !== 'king' && Math.abs(g.x - f.x) < f.hw + g.hw && g.y < f.y + f.h && g.y + g.h > f.y) { if (g.st === 'slide') hitFoe(w, f, 'shell', -f.dir); hitFoe(w, g, 'shell', f.dir); }
         if (Math.abs(f.x - h.x) > 30) f.gone = true;
       } else if (f.st === 'out') { walk(w, f, 0.6); if (f.t > 4.6) { f.st = 'walk'; f.t = 0; w.say('light', f.x, f.y + 1); } }
-      else { if (f.k === 'slime' && f.ground && f.t > 1.9 + f.ph) { f.t = 0; f.vy = 9.2; f.ground = false; } walk(w, f, f.k === 'slime' && !f.ground ? f.sp * 1.5 : f.sp); apart(w, f); }
+      else { if (f.k === 'slime' && f.ground && f.t > (1.9 + f.ph) / w.L.pace) { f.t = 0; f.vy = 9.2; f.ground = false; } walk(w, f, f.k === 'slime' && !f.ground ? f.sp * 1.5 : f.sp); apart(w, f); }
       break;
     case 'wtort': f.vy = Math.max(-9, f.vy - 25 * DT); w.moveX(f, f.dir * f.sp * DT); if (f.wall) f.dir = -f.dir; w.moveY(f, f.vy * DT); if (f.ground) { f.vy = 10.2; f.ground = false; } sink(w, f); break;
     case 'wtortp': { const u = (w.t / f.T + f.at) * TAU; f.y = f.y0 + f.a * Math.sin(u); f.x = f.x0 + f.ax * Math.cos(u); f.dir = f.ax ? (Math.sin(u) > 0 ? -1 : 1) : h.x < f.x ? -1 : 1; break; }
@@ -74,14 +74,14 @@ export function stepFoe(w, f) {
     }
     case 'cannon': {
       const dx = h.x - f.x, s = Math.sign(dx) || -1; if (Math.abs(dx) > 20 || h.state !== 'play' || (f.only && f.only !== s)) { f.t = Math.min(f.t, f.every * 0.7); break; }
-      if (f.t > f.every && Math.abs(dx) > 2.2) { f.t = 0; f.dir = s; const q = newFoe(w, { k: 'dart', x: f.x + s * 0.7, y: f.y + 0.2, dir: s }, 1000 + w.tick); q.awake = true; q.vx = s * 5.1 * (0.85 + w.L.pace * 0.15); w.foes.push(q); w.say('shoot', f.x + s * 0.6, f.y + 0.5, { s, id: f.id }); }
+      if (f.t > f.every && Math.abs(dx) > 2.2) { f.t = 0; f.dir = s; const q = newFoe(w, { k: 'dart', x: f.x + s * 0.7, y: f.y + 0.2, dir: s }, 1000 + w.tick); q.awake = true; q.vx = s * 5.1 * (0.7 + w.L.pace * 0.3); w.foes.push(q); w.say('shoot', f.x + s * 0.6, f.y + 0.5, { s, id: f.id }); }
       return;
     }
     case 'dart': f.x += f.vx * DT; if (Math.abs(f.x - h.x) > 25) f.gone = true; break;
     case 'crow': {
       f.dir = h.x < f.x ? -1 : 1; f.vy = Math.max(-FOE_FALL, f.vy - GRAV * DT); const sway = Math.sin(w.t * 1.1 + f.ph * 6) * 0.9; const gx = f.x0 + sway; w.moveX(f, Math.max(-1.6, Math.min(1.6, (gx - f.x) * 4)) * DT);
       w.moveY(f, f.vy * DT); if (f.ground) f.vy = 0; if (f.ground && (f.hop = (f.hop ?? 1.5) - DT) < 0) { f.vy = 13; f.ground = false; f.hop = 2.4 + w.rnd() * 1.6; } sink(w, f);
-      if (Math.abs(h.x - f.x) < 13 && f.t > (f.n % 2 ? 0.42 : 2.15)) { f.t = 0; f.n++; w.shots.push({ k: 'boom', x: f.x, y: f.y + 1.1, x0: f.x + f.dir * 0.5, y0: f.y + (f.n % 2 ? 1.15 : 0.65), dir: f.dir, t: 0, R: f.reach, T: 2.05, hw: 0.3, h: 0.5, up: f.n % 2 ? 1.5 : 0.75, own: f.id }); w.say('whirl', f.x, f.y + 1); }
+      if (Math.abs(h.x - f.x) < 13 && f.t > (f.n % 2 ? 0.42 : 2.15 / w.L.pace)) { f.t = 0; f.n++; w.shots.push({ k: 'boom', x: f.x, y: f.y + 1.1, x0: f.x + f.dir * 0.5, y0: f.y + (f.n % 2 ? 1.15 : 0.65), dir: f.dir, t: 0, R: f.reach, T: 2.05, hw: 0.3, h: 0.5, up: f.n % 2 ? 1.5 : 0.75, own: f.id }); w.say('whirl', f.x, f.y + 1); }
       break;
     }
     case 'ember': {
@@ -112,7 +112,7 @@ export function hitFoe(w, f, how, dir) {
   if (f.dead) return; const K = KIND[f.k];
   if (f.k === 'king') return hitKing(w, f, how, dir);
   if (how === 'stomp') {
-    if (PLAIN[f.k]) { f.k = PLAIN[f.k]; f.turn = !!KIND[f.k].turn; f.st = 'walk'; f.t = 0; f.vy = 0; f.sp = KIND[f.k].sp; f.dir = w.hero.x < f.x ? -1 : 1; w.say('wings', f.x, f.y + 0.7); return; }
+    if (PLAIN[f.k]) { f.k = PLAIN[f.k]; f.turn = !!KIND[f.k].turn; f.st = 'walk'; f.t = 0; f.vy = 0; f.sp = KIND[f.k].sp * (0.6 + w.L.pace * 0.4); f.dir = w.hero.x < f.x ? -1 : 1; w.say('wings', f.x, f.y + 0.7); return; }
     if (K.shell) { f.st = 'shell'; f.t = 0; f.vx = 0; f.safe = 0.28; return; }
     if (f.k === 'wick' && f.st !== 'out') { f.st = 'out'; f.t = 0; f.safe = 0.2; w.say('puff', f.x, f.y + 1.2); return; }
     if (f.k === 'dart') { f.dead = true; f.st = 'flip'; f.t = 0; f.vx *= 0.3; f.vy = 0; return; }

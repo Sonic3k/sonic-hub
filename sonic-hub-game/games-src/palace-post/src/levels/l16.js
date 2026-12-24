@@ -1,6 +1,9 @@
-export default { n: 16, name: "Hall of Doors", theme: 'hall2', ground: "panel", wall: "panel", thin: "plank", fluid: "void", fluidY: -4, main: 306, strips: [`
+export default { n: 16, name: "Hall of Doors", theme: 'hall2', ground: "panel", wall: "panel", thin: "plank", fluid: "void", fluidY: -4, pace: 1.2, main: 306, strips: [`
 width 83
 start 1 3
+e slime 29 3
+e wslime 41.5 3
+e wslime 59 4
 g 0 4 3
 g 4 5 2
 g 5 6 1
@@ -10,6 +13,7 @@ g 17 18 1
 g 18 19 2
 g 19 34 3
 e slime 20 3
+e slime 22 3
 e slime 24 3
 w 19 35 8 99
 o 25 7 4
@@ -38,6 +42,9 @@ w 76 83 9 99`, `
 width 83
 chk 39
 letter 64 10
+e wslime 51 6
+e slime 34 2
+e slime 12 1
 w 0 10 7 99
 g 0 5 3
 e slime 4 3
@@ -45,6 +52,7 @@ g 5 8 2
 door c 6 2 to=d
 g 8 10 1
 t 10 23 1
+e snail 16 1
 e snail 17 1
 b 23 5 *B
 g 23 38 2
@@ -68,8 +76,12 @@ g 77 83 2`, `
 width 83
 chk 40 3
 letter 71 11
+e slime 57 1
+e slime 15 0
+e slime 67 1
 g 0 9 2
 e slime 4 2
+e slime 5 2
 e slime 7 2
 g 9 18 0
 door e 12 0 to=f
@@ -81,6 +93,7 @@ lift 21 -4 15 v=-2 n=2
 g 25 29 3
 g 29 38 4
 e snail 32 4
+e snail 36 4
 b 38 7 C
 w 29 38 9 99
 win 25.4 5.1
@@ -106,6 +119,9 @@ b 71 9 P
 e snailp 80 3`, `
 width 57
 exit walk
+e wslime 12.5 5
+e slime 29 3
+e snail 38 0
 g 0 3 3
 b 4 3 #
 up 8 3 1

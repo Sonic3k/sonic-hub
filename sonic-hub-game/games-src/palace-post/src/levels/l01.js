@@ -1,4 +1,4 @@
-export default { n: 1, name: 'Palm Coast', theme: 'coast', strips: [`
+export default { n: 1, name: 'Palm Coast', theme: 'coast', pace: 0.85, strips: [`
 width 83
 start 3
 g 0 13

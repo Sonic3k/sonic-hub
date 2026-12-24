@@ -1,9 +1,9 @@
-export default { n: 7, name: "Toadstool Tops", theme: 'caps', thin: "cap", main: 291, strips: [`
+export default { n: 7, name: "Toadstool Tops", theme: 'caps', thin: "cap", pace: 1.05, main: 291, strips: [`
 width 83
 pipe a0 2 1
 start 2.5 1 pipe
 pipe down 72 1 base=-4 to=in col=1
-hover 78.5 3 2.6 0 t=4.6
+hover 78.5 3 2.6 0 t=5.4
 letter 60 11
 g 0 12
 palm 8.4
@@ -12,7 +12,7 @@ t 12 17 6 cap stem=15
 o 12 6 5
 t 13 19 0 cap stem=16
 e tortp 17 0
-t 19 24 4 cap stem=21
+t 19 25 4 cap stem=21
 e wtort 21 5
 o 23 4 1
 b 27 5 !
@@ -33,7 +33,7 @@ t 53 61 9 cap stem=57
 e tort 58 9
 b 53 11 C
 o 58 2 2
-t 59 62 0 cap stem=60
+t 58 63 0 cap stem=60
 e wtortp 63 3
 o 65 2 2
 hover 67.4 2
@@ -54,7 +54,7 @@ e wtortp 19 6
 t 21 28 6 cap stem=24
 e crow 25 6
 t 28 32 2 cap stem=30
-t 33 35 6 cap stem=34
+t 32 36 6 cap stem=34
 o 32 8 3
 pipe out 39 3 base=-4 col=1
 t 43 55 3 cap stem=48
@@ -67,12 +67,12 @@ t 56 63 3 cap stem=59
 e tortp 60 3
 b 66 4 !
 b 70 3 ##
-hover 78.6 3 2.8 0 t=4.6
+hover 78.6 3 2.8 0 t=5.4
 o 79 6 3`, `
 width 83
 chk 51 4
 letter 44 10
-t 4 6 4 cap stem=5
+t 3 7 4 cap stem=5
 b 8 4 H
 o 7 5 3
 pair 10 5 14 3 7
@@ -91,7 +91,7 @@ t 38 41 2 cap stem=40
 o 39 2 1
 b 43 8 BB
 o 50 8 2
-t 43 45 2 cap stem=44
+t 42 46 2 cap stem=44
 o 43 2 1
 t 47 49 2 cap stem=48
 o 48 2 1

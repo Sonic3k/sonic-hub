@@ -1,4 +1,4 @@
-export default { n: 11, name: "Cannon Road", theme: 'road', main: 303, strips: [`
+export default { n: 11, name: "Cannon Road", theme: 'road', pace: 1, main: 303, strips: [`
 width 82
 start 3.9 0 door
 letter 59 9

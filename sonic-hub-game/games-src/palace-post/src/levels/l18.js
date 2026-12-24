@@ -1,7 +1,10 @@
-export default { n: 18, name: "The Galleries", theme: 'hall4', ground: "panel", wall: "panel", thin: "plank", fluid: "void", fluidY: -4, strips: [`
+export default { n: 18, name: "The Galleries", theme: 'hall4', ground: "panel", wall: "panel", thin: "plank", fluid: "void", fluidY: -4, pace: 1.45, strips: [`
 width 82
 start 1 4
 letter 46 10
+e wslime 38.5 5
+e wslime 19 4
+orb 65.5 8 65.5 0 t=3.4
 w 0 8 8 99
 w 8 9 9 99
 w 9 10 10 99
@@ -28,6 +31,7 @@ win 18.4 4.9
 win 28.5 4.9
 win 38.7 5.1
 g 43 48 3
+e snail 43 3
 e snail 44 3
 b 46 5 ?M
 b 46 8 ??
@@ -51,6 +55,9 @@ width 82
 w 39 50 7 99
 chk 2
 letter 12 8
+e wslime 36 6
+e slime 45 0
+e snail 70 2
 w 0 10 6 99
 t 10 14 7
 w 14 19 7 99
@@ -60,6 +67,7 @@ g 0 10 0
 t 10 14 1
 g 14 23 1
 e slime 4 0
+e slime 5 0
 e slime 6 0
 b 9 3 O
 b 14 3 O
@@ -103,6 +111,8 @@ win 75.8 6.6`, `
 width 82
 chk 19 6
 letter 21 12
+e wslime 13 5
+e wick 63.5 3
 g 0 2 3
 g 2 5 1
 g 5 8 0
@@ -142,6 +152,7 @@ g 59 69 3
 door h 60 3 to=g
 e snail 62 3
 e slime 66 3
+e slime 67 3
 g 69 73 8
 e snailp 71 8
 g 73 78 5
@@ -152,6 +163,10 @@ win 80.7 6.1`, `
 width 82
 chk 1
 exit walk
+e wslime 16 4
+e slime 25 1
+orb 40 10 40 1 t=3.6
+e slime 54 2
 g 0 4 0
 g 4 11 3
 e wslime 6 4

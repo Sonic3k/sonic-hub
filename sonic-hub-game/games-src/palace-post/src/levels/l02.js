@@ -1,4 +1,4 @@
-export default { n: 2, name: "The Jetties", theme: 'bay', thin: "pier", main: 209, strips: [`
+export default { n: 2, name: "The Jetties", theme: 'bay', thin: "pier", pace: 0.9, main: 209, strips: [`
 width 83
 start 3
 letter 28 14
@@ -43,24 +43,24 @@ mt 19.9 9.0 15.7 32.4
 b 13 0 HH/HH
 t 10 20 0
 e thorn 16 0
-b 23 -1 NN
+b 22 -1 NNN
 b 28 9 !
 o 28 8 10 0 -1
 mt 28.4 5.5 25.7 33.3
-b 32 0 !!
+b 30 0 !!!!
 mt 42.2 9.1 29.7 58.8
 t 36 44 0
 e thorn 40 0
 b 45 -1 !!
 b 48 -1 !!
-b 53 0 NN
-b 61 3 NN
+b 53 0 NNN
+b 60 1 NNN
 mt 55.1 6.1 52.1 59.9
 mt 62.7 3.1 57.5 66.5
 o 68 11 2
 o 69 10 2
 o 73 7 2
-t 71 83 0
+t 67 83 0
 e thorn 75 0
 pipe out 79 2 col=1
 mt 81.3 7.5 68.4 91.5`, `

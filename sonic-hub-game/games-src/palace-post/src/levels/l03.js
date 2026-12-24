@@ -1,4 +1,4 @@
-export default { n: 3, name: "Seven Summits", theme: 'ridge', strips: [`
+export default { n: 3, name: "Seven Summits", theme: 'ridge', pace: 0.95, strips: [`
 width 83
 start 3
 letter 44 13

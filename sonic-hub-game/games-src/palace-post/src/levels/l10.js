@@ -1,7 +1,9 @@
-export default { n: 10, name: "The Fire Keep", theme: 'fire', ground: "keep", wall: "keep", fluid: "lava", strips: [`
+export default { n: 10, name: "The Fire Keep", theme: 'fire', ground: "keep", wall: "keep", fluid: "lava", pace: 1.35, strips: [`
 width 83
 start 1 0
 letter 38 11
+e ember 12 4 at=0.4
+e thorn 68 3
 g 0 9 0
 pipe p1 3 2 shut=1
 b 11 -1 !!
@@ -46,6 +48,9 @@ b 13 1 !!
 b 17 0 !!
 g 80 83 0
 chk 37
+e ember 16 4 at=0.3
+e ember 51 3 at=0.6
+e thorn 62 2
 g 0 7 4
 b 3 7 P
 e pot 3 4
@@ -85,6 +90,8 @@ e ember 77 4`, `
 width 83
 chk 81
 letter 23 10
+e thorn 47 0
+e ember 38.5 4 at=0.5
 g 0 9 0
 spk 3 4 0
 pipe p11 4 4 to=p13
@@ -124,6 +131,7 @@ e pot 81 0`, `
 width 83
 letter 66 7
 exit door 78.75
+e helm 53 0
 g 0 7 0
 e tortp 3 0
 o 2 3 3

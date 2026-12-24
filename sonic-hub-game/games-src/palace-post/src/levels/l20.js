@@ -1,4 +1,4 @@
-export default { n: 20, name: "Candle Halls", theme: 'hall6', ground: "panel", wall: "panel", thin: "plank", fluid: "void", fluidY: -4, main: 309, strips: [`
+export default { n: 20, name: "Candle Halls", theme: 'hall6', ground: "panel", wall: "panel", thin: "plank", fluid: "void", fluidY: -4, pace: 1.42, main: 309, strips: [`
 width 82
 start 1 3
 letter 42 12
@@ -88,9 +88,9 @@ g 5 9 0
 e snailp 7 0
 o 5 4 3
 lift 12 -4 15 v=-2 n=2
-g 16 22 6
-e wick 19 6
-g 22 23 6
+g 16 22 5
+e wick 19 5
+g 22 23 5
 g 23 24 5
 g 24 25 4
 g 25 46 3

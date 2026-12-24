@@ -1,4 +1,4 @@
-export default { n: 8, name: "Poplar Wood", theme: 'wood', main: 310, strips: [`
+export default { n: 8, name: "Poplar Wood", theme: 'wood', pace: 1, main: 310, strips: [`
 width 83
 start 3
 pipe down 13 1 to=in col=1

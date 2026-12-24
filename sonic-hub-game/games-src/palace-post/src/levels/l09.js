@@ -1,4 +1,4 @@
-export default { n: 9, name: "Timber Terraces", theme: 'terrace', thin: "frame", strips: [`
+export default { n: 9, name: "Timber Terraces", theme: 'terrace', thin: "frame", pace: 1.08, strips: [`
 width 83
 start 2 7
 letter 63 14
