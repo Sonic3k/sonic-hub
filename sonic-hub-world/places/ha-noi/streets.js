@@ -16,9 +16,12 @@ import { RULES, resolve } from './rules.js';
 import { ROWS } from './rows.js';
 import { FRONTS, LAID, DIVIDED } from './fronts.js';
 import { FILL } from './fill.js';
+import { placesOf } from '../../engine/atlas.js';
 import { HOURS } from './hours.js';
 import { pending } from '../../engine/city/building.js';
 import { GROUND } from './walk.js';
+import { onFoot, weather, tet, thousand, garden } from './bo-ho/days.js';
+import { GLOBES } from './bo-ho/lamps.js';
 import { PLOT, SOUTH, LAMPS as ALLEYS } from './buildings/ngo-34/ground.js';
 import { eraOf } from './eras.js';
 
@@ -26,28 +29,43 @@ import { eraOf } from './eras.js';
 const HOLD = [-14, -62, 40, 46];
 const held = (x, z) => x > HOLD[0] && x < HOLD[2] && z > HOLD[1] && z < HOLD[3];
 /** the three street lamps on that piece of ground: x, height, z, strength; they light the city's own walls beside it too (the third hangs in the leaves at the alley's mouth and gives the roadway little: no more on this side of the seam than on the other) */
-const LAMPS = [[20.4, 8.75, 4.5, 3], [21.6, 8.75, -27, 3], [22.95, 8.8, 38.85, 0.3]];
+const LAMPS = [[20.4, 8.75, 4.5, 3], [21.6, 8.75, -27, 3], [22.95, 8.8, 38.85, 0.3], ...GLOBES];                                       // (and those round Hồ Gươm)
 /* south of the estate Vạn Bảo comes out of the shade of its houses, whose light was traced: over ten metres, not at a line across the road */
 const SOFT = [[18, 36, 43, 10, 0.5]];
 /** how far the squares go: the whole of the map that was read (20.95-21.10 N, 105.74-105.89 E, turned) */
 const BOX = [-7600, -7600, 7600, 7600];
 
+/** where he is set down when he comes to a place, and the three metres before it: nobody sits in his way there, no motorbike is left (atlas: spots) */
+const KEEP = placesOf('ha-noi').flatMap(p => (p.spots || []).filter(s => s.foot).map(({ foot: [x, z, h] }) => [x + Math.sin(h * Math.PI / 180) * 1.7, z - Math.cos(h * Math.PI / 180) * 1.7, 2.9]));
 /** what a phone is spared: squares farther off than this, and shapes near by beyond that (what lies past them is drawn plainer) */
-const SPARE = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches ? { reach: 460, nearReach: 26 } : {};
+const PHONE = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches, SPARE = PHONE ? { reach: 460, nearReach: 26 } : {};
 
-let C = null, runs = null, failed = false, asked = null, names = null;
+let C = null, runs = null, failed = false, asked = null, names = null, day = null;
+/** what changes with the season and the day (with the years: engine/city/traffic.js, habits): in winter sleeves are long; round the lake people stroll; and on some days its streets were theirs alone (bo-ho/days.js) */
+const LANES = { bank: [], foot: [], flowers: [], garden_sang: [], garden_chieu: [], garden_toi: [], garden_nghi: [] }; let rings = {}, walks = null, wood = null, now = null;
+const heads = () => {
+  if (wood) wood.bloom(!day || (day.slice(5) >= '05-05' && day.slice(5) <= '07-15'));                                  // (flame trees and crape myrtles flower at the beginning of summer)
+  const cold = !!day && (day.slice(5) >= '12-01' || day.slice(5) <= '03-10'); if (runs && runs.cold) runs.cold(cold); if (walks && walks.cold) walks.cold(cold);                     // (long sleeves in winter)
+  const feast = !!day && tet(day); if (runs && runs.quiet) runs.quiet(feast ? 0.35 : 1);                                      // (at Tết the streets are empty but for who goes visiting, on foot round the lake)
+  const how = day ? onFoot(day, now) : null; if (runs && runs.close) runs.close((how && rings[how]) || null);
+  const many = how === 'flowers' ? 62 : how ? (thousand(day) ? { sang: 90, chieu: 130, toi: 150 } : { sang: 60, chieu: 115, toi: 150 })[now] : feast ? 56 : now === 'chieu' ? 26 : 18;
+  if (walks && walks.strolls) walks.strolls([...LANES.bank, ...(LANES['garden_' + garden(day, now)] || []), ...(how === 'flowers' ? LANES.flowers : how ? LANES.foot : [])], many, how || feast ? { ware: 0.02, together: 0.6 } : { ware: 0.10, together: 0.35 });      // (who carries wares keeps off the crowd; at the week's end one comes with somebody)
+};
+/** a line's corners → a point a metre */
+const paces = q => { const o = []; let left = 0; for (let i = 0; i + 3 < q.length; i += 2) { const x = q[i], z = q[i + 1], dx = q[i + 2] - x, dz = q[i + 3] - z, l = Math.hypot(dx, dz); let s = left; for (; s < l; s += 1) o.push([x + dx * s / l, z + dz * s / l]); left = s - l; } return o; };
 /** a name as one types it in haste: no tones, no capitals */
 const bare = s => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[đĐ]/g, 'd').toLowerCase().replace(/[^a-z0-9/]+/g, ' ').trim();
 /** made once, when the page first wants it: the kit and the list of squares; the squares come as he goes */
 export function city() {
   asked = asked || (async () => {
-    const base = filesOf('ha-noi') + 'city/', ghost = await fetch(base + 'ghost.json').then(r => (r.ok ? r.json() : null)).catch(() => null);              // (how high the estate stands, for the light of the houses beside it)
+    const base = filesOf('ha-noi') + 'city/', file = f => fetch(base + f).then(r => (r.ok ? r.json() : null)).catch(() => null), [ghost, fronts, strolls] = await Promise.all([file('ghost.json'), file('fronts.json'), file('strolls.json')]);              // (how high the estate stands, for the light of the houses beside it; the houses round Hồ Gươm, stretch by stretch: data/bo-ho)
+    if (strolls) { rings = strolls.rings; for (const k of Object.keys(LANES)) LANES[k] = (strolls.lanes[k] || []).map(paces).filter(l => l.length > 12); }
     // (drawn: four streets that were read off photographs of several years, data/city/drawn: they stand as they did in the year that is shown)
-    const c = await makeCity({ base, ghost, rules: { ...RULES, rows: ROWS, fronts: FRONTS, more: FILL, laid: LAID, divided: DIVIDED }, resolve, hours: HOURS, lamps: LAMPS, soft: SOFT, drawn: 'drawn.json', ...SPARE });
+    const c = await makeCity({ base, ghost, rules: { ...RULES, rows: ROWS, fronts: FRONTS, more: FILL, laid: LAID, divided: DIVIDED, keep: KEEP, most: PHONE ? 84 : 170 }, resolve, hours: HOURS, lamps: LAMPS, soft: SOFT, fronts, drawn: 'drawn.json', when: day, era: day ? eraOf(day) : null, ...SPARE });
     /** one more kind of thing in the streets: what stands there already gets its own; without its file the city does without it */
     const join = (t, lack) => t.then(o => { c.things.push(o); if (o.setWhen && c.day) o.setWhen(c.day); if (o.add) for (const T of c.tiles.values()) if (T.built) o.add(T); return o; }).catch(e => { console.warn(`city: ${lack}:`, e && e.message || e); return null; });
-    join(Promise.resolve(poles(c)), 'no poles'); join(trees(c, base), 'no trees'); join(belt(c, base), 'nothing beyond the squares');
-    join(street(c, base), 'nothing on the pavements').then(s => join(traffic(c, base, s ? { signal: s.signal, ahead: s.ahead } : {}), 'nobody on the road')).then(t => { runs = t; });
+    join(Promise.resolve(poles(c)), 'no poles'); join(trees(c, base), 'no trees').then(t => { wood = t; heads(); }); join(belt(c, base), 'nothing beyond the squares');
+    join(street(c, base), 'nothing on the pavements').then(s => { walks = s; heads(); return s; }).then(s => join(traffic(c, base, s ? { signal: s.signal, ahead: s.ahead } : {}), 'nobody on the road')).then(t => { runs = t; heads(); });
     /* beyond the gap the squares leave for the estate its own houses go on: the alleys to the block behind it, with their ground, and a stretch of Vạn Bảo to the south, where the road is the city's */
     c.give('van-bao: ngõ', PLOT, { ground: true, lamps: ALLEYS }); c.give('van-bao: nam', SOUTH);
     C = c; return c;
@@ -75,7 +93,8 @@ export const zones = {
   floor: (x, z, y) => (C ? C.walk.floor(x, z, y) : GROUND),
   raised: (x, z) => !!C && C.walk.own(x, z),
   turn: () => (C ? C.walk.turn : 0),
-  nearest: (x, z) => (C ? C.walk.nearest(x, z, 14) : null),
+  /** (where the ground is still to come: none; else he would be put into the next square, which is there already) */
+  nearest: (x, z) => (C && zones.ready(x, z) ? C.walk.nearest(x, z, 14) : null),
   /** the streets whose names have all these words (tones or none), the better match first, then the nearer: [{ name, foot: [x, z, heading], d }], eight at most */
   async find(words, [x, z]) {
     names = names || fetch(filesOf('ha-noi') + 'city/names.json').then(r => { if (!r.ok) throw new Error('names.json ' + r.status); return r.json(); }).then(l => l.map(([name, a, b, h]) => ({ name, bare: ' ' + bare(name) + ' ', foot: [a, b, h] })));
@@ -89,17 +108,20 @@ export const zones = {
 
 /** the streets as a site: always there, wherever he stands */
 export function build({ scene, ctx }) {
-  let hour = ctx.hour, when = '', on = false; const at = new THREE.Vector3(1e9, 0, 0), g = new THREE.Group(); g.name = 'streets'; scene.add(g);
-  city().then(async c => { g.add(c.group); c.setHour(hour); while (when && c.day !== when) await c.setWhen(when, eraOf(when)); on = true; }, () => {});
+  let hour = now = ctx.hour, on = false; const at = new THREE.Vector3(1e9, 0, 0), g = new THREE.Group(); g.name = 'streets'; scene.add(g);
+  city().then(async c => { g.add(c.group); c.setHour(hour); while (day && c.day !== day) await c.setWhen(day, eraOf(day)); on = true; }, () => {});
   return {
     get city() { return C; },
     /** on a street he waits in the dark for what stands round him; on the galleries the estate's own set fills the view meanwhile */
     get waiting() { return !failed && at.x < 1e8 && at.y < GROUND + 4 && !held(at.x, at.z) && !(on && C.settled(at.x, at.z, 130)); },
-    setHour(id) { hour = id; if (C) C.setHour(id); },
-    setWhen(d) { when = d; if (on) C.setWhen(d, eraOf(d)); },
-    animate(dt, clock, cam) { if (!cam) return; at.copy(cam.position); if (on) C.tick(dt, cam.position.x, cam.position.z, cam.position.y); },
+    setHour(id) { hour = now = id; if (C) C.setHour(id); heads(); },
+    /** the day: the houses known by the day look as they did then */
+    setWhen(d) { day = d; if (on) C.setWhen(d, eraOf(d)); heads(); },
+    animate(dt, clock, cam) { if (!cam) return; at.copy(cam.position); if (C) C.sky(skyAt(at.x, at.z)); if (on) C.tick(dt, cam.position.x, cam.position.z, cam.position.y); },
   };
 }
+/** what sky hangs there on the day: round the lake what bo-ho/days.js says; null, a clear one, everywhere else (the light of the estate and of Văn Miếu was followed on clear days) */
+export const skyAt = (x, z) => (Math.hypot(x - 3560, z + 1110) < 1300 ? weather(day) : null);
 /** how far the eye opens at a spot out there, looking that way (null: the streets are not there yet, or it is the estate's to say: on its floors, in its yard and its lane; Vạn Bảo before it is a street like the others) */
 export const eyeAt = (p, d) => (C && (!held(p.x, p.z) || (p.x > 18 && p.y < GROUND + 4 && C.settled(p.x, p.z, 60))) ? C.eyeAt(p.x, p.z, d) : null);
 /** does the city's own traffic run (then the estate's few passers-by stay away) */

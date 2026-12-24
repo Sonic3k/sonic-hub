@@ -1,0 +1,1722 @@
+# The houses along the streets round Hồ Gươm, one a line: where its plot's middle lies (the region's metres), its face of 2016-2018, its face of 2010-2015 where it was another ("=": the same, repainted), what is at its foot.
+# A face: its upper floors from below, a letter each, a stroke, what it ends in, its paint. "?": not read, only measured or by the street's habit (make/fronts_by_day.py fills it in).
+#   floors  s shutters · r arches with shutters · d a balcony of the thirties · b a balustrade · w W a wooden gallery · n plain windows · x bare plaster · c K C cages · t tin · i I iron balconies · a aluminium windows · f French windows, new · F French windows, old · l g glass · h a hotel's · o p an office's · B a board all over · N nets of a building site · R a raw frame
+#   tops    P a pediment · T tiles · n a mansard · p a parapet · b a balustrade · t a tin shelter · r a terrace with a rail · h a tin edge
+#   g: the ground floor's part · t: the trade · b: the ground of the board over it (b14: in 2014) · B: that of a big one · y04, y09: its face till 2004, till 2009, where that is known
+# Read by eye off Google Street View of 2014, 2017 and 2018, the colours by eye or as the mean of the wall; no picture of it is kept here. What came before 2010 no picture shows house by house: fronts_by_day.py says what it guesses.
+@Phố Cầu Gỗ
+3478.6 -1486.7 | II/t c9c2b2 |  | b=2a6a8a
+3501.1 -1498.4 | ? -
+3497.6 -1496.4 | ? -
+3482.8 -1493.1 | bb/r e2dccc |  | b=2a2a24
+3462.3 -1472.3 | ? 454232 |  | b=24201b
+3465.8 -1486.3 | xx/p b9b6ae |  | b=2a5aa8 t=pho
+3462.5 -1484.7 | gg/t cfcac0 |  | b=c8281e t=pho
+3460.4 -1476.3 | ? 999984 |  | b=312f2a
+3468.3 -1492.2 | ? -
+3458.4 -1480.4 | ? -
+3420.4 -1460.8 | Ba/p dcd6c6 |  | B=5a3226 b=1f6a4a
+3501.9 -1513.0 | ? 3e3527 |  | b=2f2821 b14=3d3a33
+3456.2 -1485.0 | ? b0bbcd |  | b=928b6b
+3484.5 -1506.0 | Bii/r f2f0ea |  | t=hotel b=6a4a2a
+3408.0 -1455.7 | gg/t cfdad2 |  | b=d87a4a
+3404.0 -1454.1 | gg/r dfe2e2 |  | b=e2e2dc
+3454.2 -1489.2 | dd/r c4b6c0 |  | b=c23a2e b14=35312e
+3430.7 -1474.4 | nb/p e0c886 |  | b=8a7aa8 t=pho
+3398.4 -1451.9 | III/r f0eee8 |  | b=2a2422
+3426.9 -1472.8 | nn/p dcc68e |  | b=c8281e
+3422.4 -1470.9 | rr/P e2c884 |  | b=2a5a5a
+3391.3 -1449.0 | Bt/p 2f7fbe |  | B=2f7fbe b=2f7fbe
+3412.8 -1465.5 | ss/T e0c88e |  | b=c86a3a t=quarter
+3408.6 -1463.7 | sl/p dfc68e |  | b=e6e2d6
+3490.8 -1524.7 | hhhhhhh/r f4f2ec | = 979083 | t=hotel b=2a5a9a b14=302b2a
+3486.0 -1525.1 | ? -
+3483.9 -1524.1 | ? cdc9c6 |  | b=6f6034
+3480.7 -1522.5 | ? c6c9ce |  | b=343221
+3385.8 -1446.8 | Bi/r eceae2 |  | B=c8281e b=c8281e
+3475.6 -1523.6 | iii/r eeece6 |  | b=2a2420
+3471.8 -1524.4 | ? c6cccd |  | b=5b5833
+3469.0 -1523.0 | ? -
+3465.6 -1521.3 | iiiii/r f3f1ea |  | b=2a2a24
+3462.0 -1519.6 | iiii/t ecdfc4 |  | b=1f6a4a
+3459.3 -1518.3 | ? a7b0ad |  | b=545149
+3453.7 -1524.1 | ? -
+3448.4 -1526.9 | iii/t eceae2 |  | b=1f6a4a
+3445.3 -1525.5 | Bhhh/r efece2 |  | t=hotel B=d8482a b=e8c23a
+3442.6 -1524.3 | ff/n f2efe6 |  | b=e8c23a
+3439.6 -1522.9 | ff/n f2efe6 |  | b=2a5aa8
+3436.9 -1521.6 | ss/T dcbf84 |  | b=1f3a5a
+3433.3 -1521.8 | ss/T dfc288 |  | b=1f3a5a
+3371.9 -1441.4 | bb/p e9dfc8 |  | b=c8281e
+3426.0 -1518.8 | aaa/t e2ded4 |  | b=2a4a8a
+3422.5 -1520.0 | iii/t eae6dc |  | b=c8281e
+3419.3 -1520.1 | iiii/t e8e4da |  | b=1f6a4a
+3420.0 -1508.9 | iiii/t e4e0d6 |  | b=e8c23a
+3367.1 -1439.4 | II/p e8dcc0 |  | b=b8281e
+3419.2 -1503.3 | ? -
+3363.9 -1438.1 | dd/t c9c4b2 |  | b=1f6a4a
+3354.0 -1434.2 | nn/p dcc28a |  | b=2a2a24
+3396.1 -1509.9 | ? c8cccd |  | b=463d2f
+3402.0 -1508.7 | aa/p dcd2bc |  | b=b8281e
+3393.4 -1503.6 | bbb/t e6dcc4 |  | b=c0286a
+3386.5 -1506.2 | lll/r cfdcd4 |  | b=2a2a24
+3394.1 -1484.2 | lll/t dfe2dc |  | b=efe9d8
+3390.2 -1485.0 | aaa/t e2e0da |  | b=6a4a2a
+3387.5 -1482.1 | aaa/t e6e4de |  | b=2a4a4a
+3372.4 -1498.3 | ? c3cdc7 |  | b=282622
+3339.7 -1428.5 | nn/p e4d6b4 |  | b=1f5a50
+3374.5 -1489.4 | ii/r ece6d8 |  | b=7a1e1e
+3376.8 -1479.0 | hhhhh/P f4f3ef |  | t=hotel b=2a2a24
+3372.7 -1478.4 | hhhhh/P f4f3ef |  | t=hotel b=2a2a24
+3335.6 -1426.9 | sn/p e2d2ac |  | b=1f5a5a
+3371.8 -1473.8 | ? -
+3367.3 -1475.5 | ? cbcccd |  | b=171716
+3332.4 -1425.6 | sn/p e6d8b4 |  | b=1f6a5a
+3329.1 -1424.3 | ? c1c2b8 |  | b=56554e
+3360.0 -1472.8 | iii/r d8d6d0 |  | b=a01e1e
+3357.5 -1469.4 | aaa/r dcdad4 |  | b=2a4a8a
+3354.4 -1466.6 | ii/r ece6d8 |  | b=b8281e
+3352.0 -1465.4 | ii/r e8e2d4 |  | b=b8281e
+3339.0 -1481.9 | ii/r eeeae0 |  | b=a01e1e
+3322.0 -1425.4 | ? b1aaa7 |  | b=545044
+3342.0 -1465.0 | ? c4cdcc |  | b=484138
+3317.3 -1423.8 | ? bec0ba |  | b=9ba4ac
+3340.0 -1458.8 | iii/r f2f0ea |  | b=8a8a88
+3335.9 -1459.6 | hhhh/r f2f0ea |  | t=hotel b=1f3a78
+3313.1 -1421.6 | ? d6d7d8 |  | b=474141
+3332.5 -1459.5 | ? 1c1e1c |  | b=171514
+3331.0 -1454.9 | ? 696d6b |  | b=1f1713
+3327.7 -1451.7 | rr/P ecdfc2 |  | b=1f6a4a
+3324.3 -1451.7 | sbs/b ead9b8 | = e0c0b2 | b=b8281e b14=1f1b1b
+3383.2 -1529.6 | sbs/b ead9b8 |  | b=b8281e
+3318.9 -1454.6 | ? bdc6cd | = e0baaa | b=4d5651 b14=1c1918
+3306.2 -1447.9 | iii/r 8d8f92 | = dad1b0 | b=234a78 t=hotel b14=342f2c
+3301.0 -1449.4 | ss/b f0e6d2 |  | b=1f6a4a
+3299.4 -1445.1 | ss/P e9dcc4 | ss/P e6bf5e | b=1f6a4a b14=7f6037
+3297.4 -1439.2 | ss/P e9dcc4 | ss/P e6bf5e | b=1f6a4a
+3293.7 -1436.8 | ss/P e9dcc4 | ss/P e6bf5e | b=1f6a4a b14=9c8448
+3290.1 -1434.6 | ggg/r eeeeea |  | b=c8281e b14=e8c23a
+3307.0 -1466.0 | ? - |  | b=b0b5b6
+3286.7 -1432.5 | aa/p 9a9a98 | BB/p e4dccb | B=c0286a b=8a8a88 b14=c0286a
+3283.0 -1430.5 | dd/h 7a6648 | dd/h a89468 | g=g_cafe b=2a2a24 b14=c0286a
+3279.0 -1428.3 | s/T efe9dc | = 5887b8 | b=2a5a9a b14=3f1f18
+3275.3 -1426.4 | s/T f1ece0 |  | b=c8281e
+@Phố Hàng Thùng
+3560.4 -1514.6 | hhhh/r eceae2 | = d2d2bf | t=hotel b=c8281e b14=4c372b
+3547.2 -1530.0 | ? c4bab1 |  | b=1f1d1d
+3521.8 -1517.2 | dd/p 8a7a78 |  | b=5a3a2a t=cafe
+3527.4 -1521.4 | aa/p c9b8a0 |  | b=2a8a8a t=hotel
+3530.8 -1523.6 | gg/t 8a7868 |  | b=e6dcc4
+3536.6 -1532.3 | ? - |  | b=585349
+3556.9 -1540.0 | lll/r c8d2cc |  | b=1f6a4a
+3560.3 -1542.1 | aaa/r d2cfc6 |  | b=2a8a7a b14=34352d
+3599.5 -1562.7 | ll/t 98a4ac |  | b=c8c4b8
+3510.0 -1528.2 | ? - |  | b=333531
+3586.1 -1559.3 | nnn/p ecd9a4 |  | b=c8281e t=pho
+3613.7 -1565.2 | rrr/r ded8cc |  | b=d8683a
+3509.2 -1532.3 | nnnn/b efe6d4 |  | b=2a4a5a
+3589.2 -1561.4 | nnn/p ecd9a4 |  | b=e8c23a
+3515.4 -1535.7 | aaa/r efece4 |  | b=2a2a24
+3518.9 -1539.7 | iii/r c9b8a8 |  | b=b01e2a
+3522.1 -1541.4 | iii/r c9b8a8 |  | b=b01e2a
+3525.5 -1543.2 | iii/t dcd4c4 |  | b=c8281e
+3529.7 -1545.5 | aa/p d8d0c0 |  | b=2a2a24
+3531.7 -1549.4 | iiii/r dfd9cc |  | b=2a5ab8
+3536.9 -1552.2 | NNNNN/ dcdcd8 | aa/t d8ccb0 | g=b_foot
+3542.0 -1555.0 | aa/p d2cabc | = cdc5bd | b=6a2a6a b14=96a192
+3510.0 -1537.0 | ? c5c8c8 |  | b=2e2d28 b14=4b443a
+3545.9 -1557.2 | aaa/t c4c0b6 |  | b=2a2a24
+3601.1 -1572.2 | aaa/r e0ddd6 |  | b=8a8a88
+3590.7 -1567.8 | aaaa/t 8a9298 |  | b=e6e2d6
+3515.6 -1550.4 | ? cfd0d2 | = cdbd9a | b=807f6d b14=584b3c
+3533.3 -1560.6 | ? -
+3575.7 -1574.6 | n/p d8d2c4 |  | g=g_pho b=c8281e t=pho
+3580.4 -1580.3 | ll/t a8c4bc |  | b=c8281e
+3602.5 -1583.9 | nn/p c2bdb2 | = cacdc1 | b=d8683a b14=232017
+3607.3 -1586.0 | aaaaa/p e6e4e0 |  | t=hotel b=2a2a24
+3623.2 -1593.3 | lll/r c9ccca | = 484a5d | b=b01e2a b14=101013
+3579.8 -1583.0 | ? 696858 |  | b=28271d
+3574.6 -1593.8 | aaa/r e2dede |  | b=6a4a8a
+3613.2 -1591.9 | nn/t dcc89a |  | b=8a7a4a b14=191614
+3587.2 -1594.0 | ? -
+3585.1 -1591.0 | iiii/r dcd8d0 |  | b=6a4a8a
+3583.4 -1603.1 | lll/t c9ccca | = e3d48c | b=c0286a b14=f7e65f
+3623.0 -1601.4 | n/t e0d2ac |  | b=1f6a4a
+3588.3 -1604.8 | aaa/r d8d8d4 |  | b=2a4a5a
+3588.1 -1610.4 | ll/r a9c0c0 |  | b=2a5a8a
+3624.5 -1605.7 | aa/r dfd8c8 |  | b=c8c4b8
+3630.1 -1605.8 | sbs/b eae6de | = cdc6a9 | b=5a4a3a b14=adaa96
+3692.3 -1612.9 | ? -
+3633.5 -1608.8 | ? d3d5da |  | b=4a3c2f
+3689.9 -1617.7 | ? -
+3590.8 -1615.6 | b/p dcd0b4 |  | b=2a2a24
+3597.8 -1616.7 | n/t e2dccc | = cfc6aa | b=e6e2d6
+3682.0 -1616.5 | ? -
+3628.2 -1612.7 | nn/p d2c8ae |  | b=7a6a4a
+3599.7 -1618.7 | nn/t c8c4ba |  | b=2a7a5a
+3630.8 -1615.2 | aaaa/r cfd0cc |  | b=8a8a88 b14=752c2a
+3679.5 -1621.3 | ? -
+3639.6 -1619.0 | gg/r c9a0b0 |  | b=b0286a t=pho
+3604.9 -1637.1 | bbbb/b efe6d6 | = cfccb7 | g=i_french b=2a5ab8 b14=c1bca1
+3661.8 -1641.1 | ? - | = 808780 | b14=100d0a
+3665.7 -1646.8 | ? - | = aaa184 | b14=191211
+3668.2 -1649.0 | ? -
+3618.8 -1671.9 | nnn/p e8d6ae | = e0d9b7 | b=8ac8c8 b14=8a8047
+3671.8 -1650.0 | ? - | = 887f71 | b14=2d1e1e
+@Phố Hàng Dầu
+3620.7 -1369.1 | FF/p eecfae | FF/p ecd99c | g=i_french b=c8281e b14=aaa37e
+3600.1 -1396.4 | ii/p e6d6b0 |  | b=e8c23a
+3598.5 -1399.8 | bb/r e2dccc |  | b=c8281e
+3597.6 -1404.4 | bb/r dfe0dc |  | b=e8c23a
+3594.4 -1406.7 | ll/t cfd4d2 |  | b=c8281e
+3587.9 -1414.0 | bb/t e2cd96 |  | b=e8c23a
+3585.9 -1418.3 | a/h c9c8c4 |  | b=8a8a88 b14=4a473c
+3562.0 -1411.5 | ? -
+3582.6 -1423.3 | ? -
+3580.0 -1427.7 | ? b2bdcd |  | b=79838d
+3535.6 -1409.8 | -/T b8b4a8 |  | b=b8281e b14=2c1008
+3577.4 -1432.1 | N/ 3a4048 | n/T d8caa4 | g=b_foot
+3573.3 -1435.7 | s/P e3c98a |  | b=b8281e
+3571.5 -1440.6 | n/P e0c682 |  | b=b8281e
+3549.7 -1432.4 | ? bec5c1 |  | b=313126
+3543.6 -1434.0 | ? b5bebc
+3566.7 -1449.6 | bb/b d8b8b8 |  | b=c23a5a
+3569.7 -1451.4 | ? a79f8f |  | b=1d2021
+3539.7 -1457.1 | sb/T ece4d0 |  | b=1f8a8a t=glass
+3559.3 -1466.2 | r/T e4d09c | = c4b170 | b=c8281e b14=39342d
+3557.5 -1472.6 | ss/T e6e2d2 |  | b=1f7a5a
+3512.2 -1450.5 | ? -
+3529.2 -1464.9 | aa/r dcdad2 |  | b=2a2a24
+3516.8 -1460.0 | aaa/r e2e0d8 |  | b=c8281e
+3550.1 -1479.9 | ss/T e2dcc8 |  | b=e8c23a
+3520.3 -1471.8 | aa/t dcd4c2 |  | b=b8281e
+3544.8 -1486.8 | aa/r eee9da |  | b=b8281e
+3522.0 -1478.0 | aa/t d8cfba |  | b=b8281e
+3539.7 -1491.6 | ss/p efe4cc |  | b=c05a7a
+3516.1 -1483.5 | hh/b f0ece2 |  | b=c8506a
+3543.2 -1504.2 | ss/P f0e4ce |  | b=8a4a2a
+3517.5 -1487.9 | aaa/r e8e4da |  | b=d8a8a8
+3512.6 -1487.4 | bbb/r ecd9ae | bbb/r dcb23e | b=c8281e b14=27221a
+3533.1 -1503.5 | hh/r ece4d0 | = d9d7ad | b=e8a83a b14=6c6c58
+3514.2 -1495.7 | bbb/r e8e2d2 | bbb/r dcb23e | b=e6e2d6
+3531.3 -1505.7 | bb/r dcd4c0 |  | b=c8281e
+3509.0 -1496.8 | bbb/r eee0bc | bbb/r dcb23e | b=e6e2d6 b14=14120f
+3538.1 -1515.8 | g/r e8e8e4 | = 585042 | b=2a4a9a b14=231b13
+3506.3 -1501.5 | bbb/r eee0bc | bbb/r dcb23e | b=c0407a
+3527.3 -1516.2 | I/p d2c8b0 |  | b=2a5a4a
+3503.6 -1506.1 | bbb/r ead2ac | bbb/r dcb23e | b=e6e2d6
+@Phố Tràng Tiền
+3849.6 -860.4 | n/p e6d4a8 |  | b=2a7a6a
+3853.1 -861.0 | n/p e6d4a8 | = cbcdba | b=2a2a2a b14=181816
+3923.8 -888.0 | ggg/p f1ece0 | = c8cdc7 | b=1f2a5a t=glass b14=160f0e
+3856.7 -861.7 | a/p e0d8c4 | = 8b8068 | b=c8c4b8 b14=201e1b
+3875.8 -868.0 | n/T d8c8a4 |  | b=1f2a4a
+3862.4 -858.9 | n/T e6c896 |  | b=1f6a4a
+3947.5 -892.6 | gg/P efe2c6 |  | b=1f6a5a b14=837b5c
+3866.7 -859.8 | n/T d8c8a4 |  | b=e8c23a
+3871.4 -860.6 | n/T d4c4a2 | = cdcdb5 | b=1f2a4a b14=5f5e4c
+3882.2 -862.2 | ? bbc4cd | = caba8f | b=3d3926 b14=322d2c
+3891.8 -865.3 | b/T e0dccf |  | b=4a4030
+3886.8 -863.1 | s/T ddd0b0 |  | b=3a3028
+3895.8 -866.0 | b/T e0dccf |  | b=4a4030
+3901.4 -874.6 | ? ab9d96 |  | b=514448
+3808.9 -824.1 | ? -
+3902.1 -870.5 | ? -
+3903.0 -866.0 | ? -
+3903.6 -862.0 | ? ab9e96 |  | b=4f4347
+3848.4 -815.0 | s/b d9a878 | s/b dcb27a | b=3a2428
+3858.8 -825.5 | n/p dcb24a |  | b=2a2a2a
+3864.4 -826.5 | aa/p d8d0c2 |  | b=1f3a8a t=glass b14=58584d
+3868.7 -827.3 | aa/p d8d0c2 |  | b=1f3a8a t=glass
+3873.2 -828.2 | aa/p d8d0c2 |  | b=1f3a8a t=glass
+3877.7 -829.0 | aa/p d8d0c2 | = baccd3 | b=1f3a8a t=glass b14=585643
+3882.3 -829.9 | aa/p d8d0c2 |  | b=1f3a8a t=glass
+3176.0 -1309.6 | sl/t a8a094 |  | b=2a5aa8
+3886.5 -830.6 | ? 686452 | = cdbf90 | b=504f42 b14=473e3a
+3893.5 -830.5 | dd/t 9a9488 |  | b=2a5a8a
+3971.6 -883.1 | ooo/p e8e6e0 | = cdc6a2 | g=o_lobby b=b04a3a b14=3e2e1f
+3897.5 -831.2 | n/p dcdad2 |  | g=o_lobby b=8a8a88
+3958.4 -877.2 | aaa/p e4e6e4 |  | b=c8281e
+3901.6 -830.0 | n/p dcdad2 |  | g=o_lobby b=8a8a88
+3904.2 -834.5 | n/p dcdad2 |  | g=o_lobby b=8a8a88
+3963.2 -878.0 | aaa/r e4e6e4 |  | b=c8281e
+3907.8 -835.1 | nn/P dad6cc |  | g=o_lobby b=5a8aa8
+3911.9 -835.9 | n/p dcdad2 | = a4bbcd | g=o_lobby b=8a8a88 b14=aeb1a8
+3915.7 -836.6 | n/p e4e2dc | = afc3cf | g=g_glass b=2a7a6a b14=686451
+3919.2 -837.2 | n/p e4e2dc |  | g=g_glass b=c8a03a
+4025.6 -906.7 | pppp/p f0ebe0 | = cdbc95 | g=g_glass b=1f3a7a b14=9f906c
+3924.6 -839.1 | n/p e4e2dc |  | g=g_glass b=c8a03a b14=4b3d36
+3929.7 -840.1 | rr/P eeece6 |  | g=g_glass b=2a2422
+3936.8 -840.7 | n/b cdbb9a |  | b=b8281e
+3940.6 -841.4 | n/b cdbb9a |  | b=b8281e
+3945.5 -842.5 | ? cfcfd0 |  | b=571110
+3950.0 -843.4 | ? ba333d |  | b=2a1e17
+3954.8 -844.2 | ? a69074 |  | b=7e7357
+3958.9 -845.0 | ? c6bcb6 |  | b=302c24
+3962.8 -845.7 | ? cbcdcc |  | b=47211f
+3967.3 -846.5 | ? b5a99f |  | b=31342f
+4042.0 -905.8 | rr/b e9ddd4 |  | b=2a5a4a t=glass
+4067.0 -917.7 | aaaa/p efdcb8 | = cdcaae | g=g_glass b=c86a8a b14=464038
+3972.9 -848.3 | gn/p 8a9a7a |  | b=6a9a2a t=glass
+4007.7 -881.4 | ? a1b4cd | = b9b09d | b=b3a89a b14=2c292b
+3976.8 -849.0 | gn/p 8a9a7a | = a2bdcd | b=6a9a2a t=glass b14=393820
+3980.5 -849.8 | nn/t b8b4a4 |  | b=6a9a2a
+3980.2 -839.2 | nn/t b8b4a4 | = aac2cd | b=6a9a2a b14=83826c
+4009.3 -861.9 | ? cdd0d0 |  | b=5e5e5b
+4013.1 -862.6 | ? d1d1d1 |  | b=5f6462 b14=b5af99
+4010.9 -856.4 | ? cccece |  | b=8e8c8c
+4027.1 -844.0 | aa/p f3e6cc |  | g=i_win b=d8482a
+3986.7 -827.8 | ? -
+4057.4 -847.8 | ibbb/b f1e4cb |  | t=hotel g=o_lobby b=2a2a24
+4081.6 -904.4 | aa/r dcd4c2 |  | b=2a2a24
+4086.7 -905.3 | ss/r e2dccc |  | b=2a2a24
+4074.5 -892.1 | aaaa/p efdcb8 |  | g=g_glass b=2a8ac8
+4091.4 -906.1 | ff/b f1ede2 |  | b=e6e2d6
+4131.9 -927.8 | aa/p efece4 |  | b=2a2a2a
+4095.8 -907.0 | aaa/p ecdcd2 | = cdc396 | b=e6e2d6 b14=282e4a
+4100.5 -907.8 | ii/b dc8fae |  | b=b85a8a
+4104.8 -908.6 | ss/T e2d2a8 | = 978877 | b=1f6a4a b14=434b6a
+4108.9 -909.4 | ss/T e4d2a4 |  | b=c86a3a
+4117.5 -915.1 | a/p e9e6e0 |  | b=1f6a4a
+4113.6 -910.3 | ir/n e9d8b0 |  | b=1f6a4a
+4085.5 -875.2 | n/p eadcbc |  | b=2a2a4a
+4122.0 -914.2 | ss/b f2ede2 |  | b=c8281e
+4126.8 -915.2 | s/b f1ece0 | = d1ceba | b=a01e1e b14=cbcab5
+4131.5 -916.1 | s/b f1ece0 |  | b=a01e1e
+4136.3 -917.0 | s/b f3f0e8 | = cdd0c0 | b=a01e1e b14=787956
+4095.4 -868.2 | nn/p dcb84a |  | b=c8281e
+4102.5 -870.2 | gg/p e4e4e4 | = cdc972 | b=2a2a2a t=cafe b14=3b352e
+4114.3 -879.8 | ii/p e6e6e4 |  | b=2a5a5a
+4112.1 -870.5 | ii/p e6e6e4 | = cdcaae | b=2a5a5a b14=877e69
+4119.4 -880.1 | ii/p e6e8e6 |  | b=2a6a62
+4124.4 -880.5 | ii/p e6e8e6 | = bccfdb | b=2a6a62 b14=74684f
+4128.7 -884.3 | n/T dcd8c8 |  | b=2a6a62
+3171.1 -875.5 | n/T dcd8c8 |  | b=b8281e
+4137.6 -880.3 | bb/b f0efea |  | b=6a9a2a
+4142.3 -881.2 | b/b f0efea |  | b=6a9a2a
+4176.4 -881.6 | gggg/p c98a68 |  | t=hotel g=o_lobby b=1f6a4a
+@Phố Nguyễn Hữu Huân
+3567.7 -1469.8 | ? d1d3d4 |  | b=544d45
+3589.5 -1488.7 | ? - | = 656558 | b14=4b4b3f
+3620.4 -1496.4 | x/T 7a6a60 |  | b=5a2a2a
+3617.2 -1499.6 | a/t 7a8488 |  | b=6a2a2a b14=1f1b18
+3612.9 -1502.2 | g/t 5a6a70 | = a29f82 | b=8a2a2a b14=38362d
+3611.3 -1506.3 | pppppp/p e6e8ec | = 676859 | b=2a4a4a t=hotel
+3579.8 -1504.5 | bb/T 8a7a6a |  | b=6a3a2a b14=4c4941
+3608.9 -1510.1 | Kbb/t d8c07a |  | b=e6e2d6 t=pho
+3569.2 -1504.8 | WW/t 6a6a5a |  | b=2a2a24 t=cafe
+3606.8 -1514.0 | agb/t c8c8c0 |  | b=2a2a24
+3605.5 -1518.4 | ll/t 6a9aa8 |  | b=1f7a5a b14=302b21
+3571.2 -1512.7 | ab/t c8bca4 |  | b=e8b02a
+3603.7 -1522.4 | bb/t b8bcb4 |  | b=1f7a5a
+3602.5 -1526.9 | bb/t c4c8c4 |  | b=1f7a5a
+3572.2 -1518.0 | bb/t c8bca4 |  | b=c84a2a
+3570.7 -1521.4 | aB/t d8c8a0 |  | B=1f7a4a b=1f7a4a
+3566.3 -1525.3 | bb/t a8a090 | = cdcdc0 | b=2a5a5a b14=201a1c
+3596.6 -1533.3 | ? -
+3608.4 -1535.9 | lb/t 4a7ab0 |  | b=5a3a2a
+3597.8 -1540.7 | pppppp/p b8c0c8 |  | b=2a2a7a g=g_glass t=glass
+3595.3 -1543.6 | ddd/r e6c894 |  | b=c86a2a
+3558.1 -1536.3 | bbn/p a8b4b8 | = ccd1d0 | b=2a3a4a t=hotel b14=4d413c
+3586.1 -1543.7 | bbb/r cfcfc8 |  | b=2a2a24 t=cafe
+3440.1 -1469.1 | bbbb/r cfd4d4 |  | b=e6e2d6
+3583.5 -1547.7 | ? 74776c |  | b=55554d
+3582.8 -1552.8 | bb/r d4c09a | = cdc18e | b=2a2a24 t=quarter b14=7f7555
+3580.2 -1556.8 | nnn/b ecdcb8 |  | b=c8202a t=pho
+3551.2 -1555.6 | bbg/t 6a6a5a |  | b=3a5a5a t=hotel
+3569.9 -1571.0 | aaa/r dce0dc |  | b=2a2a24
+3530.4 -1563.6 | xb/r e2e2de | = c9cdbc | b=2a4a4a b14=883914
+3566.5 -1574.6 | gb/t c4d0cc |  | b=e8c23a
+3563.4 -1578.6 | bb/r c8c8c0 |  | b=2a8a7a
+3533.6 -1572.0 | Bgg/p c4d4d8 | = d3cdb9 | B=e6e8ec b=2a4a9a g=g_glass b14=595145
+3570.4 -1589.0 | xb/t 8a7a6a | = cdcbb3 | b=2a2a24 b14=b3a32d
+3531.0 -1576.1 | g/b e8e6e0 |  | b=e6e2d6 t=glass
+3558.3 -1586.0 | b/T b8c4bc |  | b=1f8a5a
+3529.0 -1579.6 | aa/t c8ccc8 | = c8cdc5 | b=2a2a24 b14=291b19
+3555.5 -1589.9 | ? -
+3528.6 -1582.0 | aa/t c8ccc8 | = cbcdca | b=c8202a b14=453b29
+3526.1 -1583.7 | aa/r cfd4d4 |  | b=e6e2d6
+3593.6 -1610.4 | bb/t c0c0b8 | = d3d0ba | b=2a7a7a b14=b4ccc9
+3526.4 -1587.2 | Bgg/p e4e6ea |  | B=2a5ab8 b=2a5ab8 g=g_glass
+3557.5 -1597.1 | bb/t d0c8b8 | = ddceb1 | b=2a7a5a b14=2a251c
+3563.8 -1615.2 | bb/t c8c0b0 |  | b=2a2a24 b14=ab9c74
+3523.3 -1588.7 | Bgg/p e4e6ea | = 565445 | B=2a5ab8 b=2a5ab8 g=g_glass b14=120d12
+3519.0 -1589.3 | hhh/r e2dace | = cdbe9e | b=2a2a24 t=cafe b14=412a15
+3556.1 -1603.0 | bb/t c8c0b0 |  | b=6a3a2a
+4002.0 -1374.3 | bbb/r dcd4c0 |  | b=6a4a2a t=cafe
+3522.0 -1594.8 | ? 3f3b2f | = cdbc9e | b=1a1817 b14=3e271a
+3554.0 -1606.1 | oooo/p 6a6a6a | = cfd2c4 | b=5a3a2a b14=65584a
+3520.0 -1598.5 | bbb/r e2d8c0 |  | b=e8a02a t=cafe
+3544.5 -1605.7 | bn/t d4ccc0 |  | b=2a2a24
+3542.2 -1609.1 | aaa/t d8d4cc |  | b=e6e2d6 t=glass
+3517.7 -1602.1 | bbb/r c8bca4 | = cdccc1 | b=8a2a2a t=cafe b14=493529
+3512.1 -1603.2 | gaa/P e6e6e2 | = 6d6758 | b=c83a2a t=pho b14=0f0b0e
+3551.1 -1619.8 | xxxx/r 8a5a4a |  | b=6a4a3a t=hotel
+3547.7 -1624.1 | bab/n d8c8c0 | = d2d1be | b=6a2a2a t=hotel b14=615943
+3380.3 -936.4 | agg/t e0ddd4 |  | b=8a8a88
+3516.1 -1611.2 | ? cacbcd |  | b=281f1e
+3509.8 -1613.2 | bab/r e4e0d4 |  | b=c8202a t=cafe
+3543.1 -1626.6 | bbb/b 2a9a7a |  | b=2a2a2a t=glass
+3502.3 -1617.4 | bbb/r dcdcd8 |  | b=2a5aa8 t=hotel
+3512.2 -1618.0 | bbb/r e2dccc | = 504d46 | b=e6e2d6 b14=20161a
+3541.2 -1629.6 | aa/p dcdcd8 | = cdb79c | b=8a1e2a b14=615639
+3539.1 -1632.7 | nnn/r dcdad4 |  | b=c85a5a
+3501.0 -1622.2 | xx/t c8c0b8 |  | b=e6e2d6
+3528.9 -1632.2 | bn/T a8a49a | = cdc5a8 | b=b8281e b14=6c6151
+3502.9 -1626.1 | sbb/r d8c094 |  | b=2a2a24
+3526.1 -1636.3 | bn/T a8a49a |  | b=b8281e
+3500.0 -1628.1 | bgg/t 6a7a6a | = 3d3728 | b=e8c23a t=pho b14=110f0f
+3497.4 -1632.2 | bgg/t 6a7a6a | = b59aa3 | b=c8b48a t=pho b14=2b3342
+3495.0 -1636.1 | b/T b8a888 |  | b=c84a2a
+3493.1 -1639.7 | sr/b dccba4 | = 565244 | b=e8a02a b14=1d1914
+3524.6 -1650.5 | ? d9dada |  | b=1f1f1b b14=463f2e
+3518.1 -1648.8 | bb/r d8d8d2 |  | b=e6e2d6
+3834.7 -1632.0 | bbb/t 4a6a64 |  | b=2a5a5a
+3491.0 -1643.5 | Bb/t 2a3a8a | = 5a584d | B=2a3a8a b=2a3a8a b14=2a2925
+3516.2 -1653.1 | bb/r c8c4bc |  | b=2a2a4a
+3482.7 -1643.8 | ? -
+3513.7 -1657.0 | bb/T 6a6a6a |  | b=b8281e
+3860.2 -1624.1 | ab/t d8c0c0 |  | b=c8202a
+3478.1 -1647.4 | bb/T e0a8a8 | = 3f3a36 | b=1f7a5a b14=151011
+3511.1 -1660.8 | ss/T 8a7a6a |  | b=6a3a2a
+3509.1 -1665.1 | bb/p 8a9a8a |  | b=1f7a4a
+3506.8 -1669.2 | s/p b8d88a |  | b=2a5aa8 g=i_french t=cafe
+3491.7 -1664.5 | aa/r d8dcdc |  | b=2a7ab0 b14=625a4c
+3477.1 -1660.3 | a/r dcdcd8 |  | b=8a8a88
+3513.9 -1678.8 | ss/P dcdcd4 |  | b=2a2a24
+3476.4 -1666.3 | WW/T 8a5a3a | = cccdbb | b=8a3a2a b14=392d27
+3512.0 -1682.5 | rs/P e8e4d4 |  | b=8a8a88
+3473.8 -1670.8 | Bhhh/r f0eeea |  | B=2a9a5a b=2a9a5a t=hotel
+3505.0 -1682.9 | nn/p b8b4a8 |  | b=c8281e
+3507.0 -1686.9 | ag/t d8dcd8 |  | b=e8c23a
+3467.0 -1672.9 | xb/t c4a88a |  | b=e8c23a t=glass
+3507.9 -1692.7 | ss/T e0bc74 | = cdc9b8 | b=2a5aa8 b14=2b1e16
+3465.7 -1676.2 | s/b c8bca0 | = 59544e | b=e8d23a t=glass b14=564718
+3465.2 -1679.8 | a/t b8c4c8 |  | b=c8202a t=cafe
+3504.8 -1698.5 | ss/T e0bc74 | = 837558 | b=b8c4d8 b14=251f18
+3459.9 -1686.8 | ? -
+3472.6 -1687.5 | aa/t c8d0d0 |  | b=2a7a7a
+3489.9 -1696.5 | s/T d8bc82 | = 83806b | b=2a5aa8 b14=7a6f58
+3471.4 -1689.6 | bb/r b8b4a8 | = 3b3b37 | b=c8a86a b14=2b2316
+3469.6 -1692.8 | bb/T cabc98 |  | b=e8c23a t=cafe
+3487.8 -1700.3 | s/T d4bc8a | = f2d0c3 | b=2a2a24 b14=3c372b
+3430.2 -1678.6 | nn/T c8bca0 |  | b=2a2a24
+3481.6 -1708.5 | xs/t 8a867a |  | b=6a3a2a
+3457.9 -1715.1 | Wx/t 5a4a40 |  | b=2a2a44 t=cafe
+3482.0 -1722.2 | bbb/t 6a5a7a |  | b=3a3a5a
+3481.4 -1726.8 | bbb/r 6a7a6a |  | b=1f7a4a
+3453.6 -1721.7 | aa/p e4e2dc |  | b=2a2a24
+3477.4 -1730.2 | bbb/r dcdcd4 |  | b=1f7a5a t=cafe
+3475.5 -1733.5 | gga/t c8ccd0 | = c3cdbf | b=e6e2d6 t=cafe b14=302a21
+3446.7 -1725.4 | lbb/r 5a6a74 | = cdccac | b=2a2a24 t=cafe b14=241c18
+3474.5 -1736.6 | xxx/t a8a49c |  | b=e8a02a t=pho
+3439.5 -1727.0 | bba/r e2dcd0 |  | b=2a7a5a t=cafe
+3465.5 -1737.6 | bb/t c8c8c0 | = 615d3b | b=e8a02a b14=221d18
+3438.4 -1730.8 | ? bec0be |  | b=503b34
+3463.6 -1741.1 | bbg/t d8dcd8 |  | b=2a5aa8
+3434.3 -1738.2 | xb/T 6a6058 |  | b=2a7a5a t=cafe
+3461.7 -1744.5 | aB/t b8c4c4 |  | B=2a7a7a b=2a7a7a
+3464.9 -1750.5 | bWb/b c49a6a |  | b=efe6d4 t=cafe
+3467.3 -1756.1 | aaa/r e0dcd0 |  | b=2a2a24
+3434.2 -1747.7 | aaa/r dcd0b4 | = cdc9b9 | b=3a3a34 b14=282222
+3454.1 -1757.2 | bb/r dcd6c6 | = cdc29b | b=2a7a4a t=cafe b14=cead81
+3451.5 -1761.8 | bbb/r d8d2c4 |  | b=e8a02a t=pho
+3430.8 -1755.2 | bsb/r e2dcd0 | = 84847e | b=c86a1a t=cafe b14=231c1f
+3448.8 -1766.4 | bbg/t d6d4cc |  | b=2a2a24 t=cafe
+3426.1 -1756.9 | hhhhh/r eceae4 |  | t=hotel b=e6e2d6
+3446.1 -1770.9 | ? b6b5ae |  | b=2f3b49
+3453.2 -1773.4 | aac/t e8e6de |  | b=2a7ac8
+3419.9 -1766.2 | s/P ecd8a8 |  | b=e8dcc4 t=cafe
+3449.4 -1778.3 | aaaa/r eadfc8 |  | b=e6e2d6 t=cafe
+3447.6 -1783.4 | lll/r 4a7ab0 |  | b=2a5a8a
+3439.0 -1782.5 | aaa/r dcdcd6 |  | b=2a5a8a b14=342a22
+3442.6 -1789.9 | iii/r d0ccc2 |  | b=2a5a8a
+3416.1 -1782.0 | xs/T 5a5248 |  | b=4a5a5a t=cafe
+3440.3 -1791.9 | iii/r c4bfb4 |  | b=2a2a24 t=cafe
+3433.6 -1792.1 | aa/r cfd0ca |  | b=e8a02a t=pho
+3409.5 -1784.3 | n/P d8783a | = c6cdc2 | b=2a5aa8 b14=131112
+3431.1 -1796.1 | il/t d8d4cc |  | b=2a5a9a b14=7b6f61
+3694.7 -658.4 | il/t cfd4d2 |  | b=2a5a9a
+3432.6 -1805.1 | xo/t 6a6460 |  | b=2a2a24 t=cafe
+@Phố Lý Thái Tổ
+3703.6 -1356.2 | -/T d8ccb4 |  | g=g_sheet b=2a4a9a
+3749.0 -1325.7 | bbbb/p e0e0dc |  | b=3a3a3a t=glass
+3759.3 -1310.1 | bbbb/p e0e0dc |  | b=c8202a t=glass
+3746.5 -1329.5 | bbbb/p e0e0dc |  | b=e8901e t=pho
+3761.8 -1306.2 | bbbb/p e0e0dc | = cccdc2 | b=c8202a t=glass b14=79766b
+3743.9 -1333.3 | s/T dcdce0 |  | b=2a3a8a t=glass
+3740.8 -1336.9 | n/T e8e0cc |  | b=2a3a8a t=glass
+3676.6 -1380.5 | n/T d8ccb8 |  | b=2a5aa8 t=pho
+3736.1 -1339.3 | n/T e8e0cc |  | b=2a5aa8 t=glass
+3758.2 -1314.9 | bbbb/p e0e0dc |  | b=c8202a t=glass
+3755.7 -1318.8 | bbbb/p e0e0dc |  | b=c8202a t=glass
+3734.0 -1343.5 | -/T e0dccc |  | b=2a8aa8 t=glass
+3753.2 -1322.8 | bbbb/p e0e0dc |  | b=3a3a3a t=glass
+3726.1 -1350.8 | s/T c8a878 |  | b=3a2a24 t=cafe
+3731.2 -1347.2 | -/T e0dccc |  | b=2a8aa8 t=glass
+3723.6 -1354.1 | s/T e8e0cc |  | b=e6e6e2 t=glass
+3661.1 -1397.8 | F/T f0ead8 |  | g=i_french b=8a8a88
+3705.8 -1371.8 | ? - |  | b=6a7274
+3771.3 -1306.9 | ii/P ecd9b0 |  | b=c8202a t=glass
+3774.6 -1303.5 | is/P ecd9b0 |  | b=1f7a5a t=cafe
+3777.1 -1299.6 | aa/p e4e6ec |  | b=2a7a4a t=cafe
+3780.2 -1296.1 | s/P f0ead4 |  | b=8a8a88 g=g_house
+3701.1 -1377.7 | n/T 8a4a3a |  | b=2a5aa8 t=pho
+3782.5 -1292.1 | sss/P f0e6c4 |  | b=8a8a88 g=g_house
+3785.7 -1288.6 | sss/P f0e6c4 |  | b=8a8a88 g=g_house
+3788.8 -1285.1 | sss/P f0e6c4 |  | b=8a8a88 g=g_house
+3791.4 -1281.2 | sss/P f0ead4 | = cdcdb5 | b=8a8a88 g=g_house b14=464636
+3758.9 -1357.3 | -/T 6a3a2a |  | b=5a2a2a t=quarter
+3762.3 -1353.8 | -/T 7a3a2e |  | b=5a2a2a t=quarter
+3755.5 -1360.8 | -/T 6a3a2a |  | b=5a2a2a t=quarter
+3765.7 -1350.3 | -/T 7a3a2e |  | b=5a2a2a t=quarter
+3769.1 -1346.8 | -/p e0d4b4 |  | b=8a8a88
+3772.6 -1343.3 | -/p e0d4b4 |  | b=8a8a88
+3752.5 -1364.8 | -/T 6a3a2a |  | b=5a2a2a t=quarter
+3802.6 -1230.3 | ? -
+3779.4 -1336.3 | bbbb/p e8e0cc |  | b=e8a01e t=glass
+3776.5 -1340.3 | bbbb/p e8e0cc |  | b=e8a01e t=glass
+3749.8 -1368.9 | -/T 6a3a2a |  | b=5a2a2a t=quarter
+3783.5 -1333.4 | bbbb/p e8e0cc |  | b=8a8aa0 t=glass
+3746.6 -1372.7 | a/P d8a04a |  | b=e8a02a t=pho
+3743.2 -1376.2 | a/P d8683a |  | b=e8a02a t=pho
+3786.9 -1329.9 | bbbb/p e8e0cc |  | b=8a8aa0 t=glass
+3740.9 -1379.5 | a/P d8683a |  | b=2a5aa8 t=glass
+3790.6 -1326.7 | bbbb/p e8e0cc |  | b=8a8aa0 t=glass
+3793.8 -1323.0 | bbbb/p e8e0cc | = d1d1bb | b=2a2a24 t=glass b14=342618
+3822.3 -1195.6 | ? -
+3655.8 -1413.1 | ss/P efe6cc |  | b=e8b01e t=cafe
+3749.7 -1418.7 | FFF/p e4cf96 |  | g=i_french b=2a3a7a
+3797.5 -1319.7 | bbbb/p e8e0cc |  | b=2a2a24 t=glass
+3800.6 -1316.0 | bbbb/p e8e0cc |  | b=2a5a5a t=glass
+3804.1 -1312.5 | bbbb/p e8e0cc |  | b=2a2a24 t=glass
+3807.5 -1309.0 | oooo/p d8d0c4 |  | g=o_lobby b=8a8a88
+3646.4 -1419.6 | ss/P efe6cc |  | b=e8b01e t=cafe
+3811.2 -1305.8 | oooo/p d8d0c4 |  | g=o_lobby b=8a8a88
+3591.6 -1408.8 | gggg/p d8d0c4 |  | g=o_lobby b=8a8a88
+3817.8 -1298.5 | gggg/p d4ccc0 |  | g=o_lobby b=8a8a88
+3649.7 -1426.5 | aa/p dcdcd8 |  | b=2a3a7a
+3820.9 -1208.0 | ? -
+3820.4 -1294.2 | gggg/p d4ccc0 |  | g=o_lobby b=8a8a88
+3697.8 -1422.1 | aB/p 2a5aa8 |  | B=2a5aa8 b=2a5aa8 g=g_glass
+3643.4 -1428.7 | bn/t d8d0c0 |  | b=5a2a1a t=silk
+3823.4 -1297.2 | ? 868275 |  | b=595141
+3707.7 -1431.4 | n/t c8b8a8 |  | b=8a2a2a
+3825.8 -1209.3 | ? -
+3640.7 -1432.8 | ? -
+3632.7 -1432.3 | bbb/r c8c4bc |  | b=2a5aa8
+3692.8 -1434.8 | tt/p b8a898 |  | b=8a8a88
+3681.5 -1435.6 | ss/T d8b880 |  | b=8a8a88 t=pho
+3633.2 -1435.7 | bbb/r c8c4bc |  | b=2a5aa8
+3634.3 -1441.1 | bbb/r c8c4bc |  | b=2a5aa8
+3855.0 -1275.4 | gggg/p dce0e2 | = cfcaab | g=o_lobby b=2a4aa8 b14=968e64
+3684.0 -1450.0 | ss/T d8b880 |  | b=2a7a8a
+3620.8 -1444.4 | ? -
+3627.5 -1442.1 | bB/t c8c0b0 |  | B=2a7ab0 b=2a7ab0
+3671.8 -1451.2 | ss/T d8b880 |  | b=8a8a88 t=pho
+3618.2 -1448.0 | bb/T b8a888 |  | b=e8c23a
+3615.7 -1451.5 | n/T b8a888 |  | b=e8c23a
+3668.6 -1456.5 | bb/t c8bca4 |  | b=2a2a24
+3664.1 -1458.5 | iiii/r c8826a |  | b=5a1e1e t=pho
+3656.8 -1460.1 | iiii/r c8826a |  | b=5a1e1e t=pho
+3569.3 -1445.2 | bbb/t c9a86a |  | b=2a7a7a
+3650.3 -1464.5 | aaa/t e0dccc |  | b=1f7a6a t=cafe
+3861.6 -1170.3 | ? -
+3612.4 -1460.7 | bbb/t c9a86a |  | b=8a3a3a t=pho
+3879.8 -1248.0 | pppp/p ecd9c8 |  | g=o_lobby b=8a8a88
+3607.9 -1465.7 | bbb/t c9a86a |  | b=1f8a4a t=pho
+3645.6 -1473.9 | n/T 8a7a6a |  | b=5a1e1e t=pho
+3605.2 -1470.2 | bbb/t c9a86a | = 838264 | b=1f8a4a t=pho b14=2c291c
+3633.8 -1479.2 | n/t c8c0b0 |  | b=5a2a2a t=pho
+3632.3 -1481.9 | aa/r e4e6e8 |  | b=5a2a2a t=pho
+3884.6 -1233.0 | bbb/b d4dcec |  | b=c8202a
+3630.6 -1485.2 | aaa/r e4e6e8 |  | b=5a2a2a t=pho b14=444335
+3886.4 -1227.1 | bbbbb/t c4c8c8 |  | b=1f7a4a t=hotel
+3902.2 -1228.3 | s/T e8dcc0 |  | g=g_house b=8a8a88 b14=ecc943
+3585.3 -1494.0 | aB/t d8d8d4 |  | B=2a7ab0 b=2a7ab0 g=g_glass
+3913.9 -1220.8 | F/T efe2c0 |  | g=i_french b=c8202a
+3578.4 -1496.9 | bBB/t c4bcb0 |  | B=2a5aa8 b=2a5aa8 g=g_glass
+3996.6 -1153.9 | ? -
+4015.8 -1108.7 | ? -
+4034.4 -1107.1 | ? -
+4020.8 -1095.6 | ? -
+4029.3 -1097.3 | ? -
+4041.8 -1096.6 | ? -
+4050.4 -1084.9 | ? -
+4048.7 -1076.4 | ? -
+4055.2 -1068.9 | ? -
+4057.9 -1064.6 | ? -
+4071.6 -1068.5 | ? -
+4126.6 -1002.2 | ? -
+4116.6 -999.5 | ? -
+4107.4 -950.1 | ? -
+4124.2 -992.1 | ? -
+@Phố Hàng Gai
+3263.6 -1382.2 | hhh/b d8d2c8 |  | b=2a2422
+3263.5 -1398.5 | BBB/t 5a4a4e | ii/t cfc8bc | B=2a5a9a b=2a5a9a
+3246.6 -1381.8 | BBx/r c9cac6 | = acc7df | B=d8dcda b=e8c23a b14=29120a
+3249.5 -1389.9 | hhh/r c9c4ba |  | b=c8281e t=hotel
+3240.9 -1380.3 | sbs/P c9bca4 |  | b=b8281e
+3239.7 -1412.9 | swb/T e0b684 |  | b=8a3a4a t=silk b14=3d3932
+3230.1 -1389.9 | ss/T c9b894 |  | b=5a2a5a
+3224.8 -1379.5 | ? cdcdcd |  | b=717266
+3212.3 -1337.6 | sbb/T 5a5a4e |  | b=2a2420
+3225.3 -1387.8 | Bb/r c8c0ae |  | B=b8283a b=1f7a5a
+3211.8 -1349.3 | ? - | = cdc6a6 | b14=23201d
+3222.5 -1382.8 | ? d2d2d4 |  | b=919580
+4089.8 -1147.0 | xxxx/p a8a094 |  | b=b8281e
+3220.6 -1385.6 | ? cdcdcd |  | b=5b5c4f
+3229.4 -1414.2 | sII/r cfb48a |  | b=b8281e
+3195.0 -1323.7 | ggg/r c2c4c0 |  | b=c24a5a
+3193.2 -1320.0 | bb/P d8d0c2 | = cdc7a8 | b=c24a5a b14=7a7760
+3225.9 -1414.5 | bii/r c9b48e |  | b=b8281e
+3203.3 -1336.9 | aa/t b4b2aa |  | b=8a2a2a
+3198.6 -1334.4 | iiii/r b8b4aa | = 6c614c | b=e6e2d6 b14=8a7f5b
+3191.3 -1316.4 | hb/P dcd8ce |  | b=c24a5a
+3189.7 -1313.0 | hb/P d4cfc4 | = cdc9b5 | b=6a3a2a b14=1d1a13
+3222.4 -1415.0 | bb/r d8d2c4 |  | b=7aa03a
+3208.8 -1370.8 | aaa/p b4b0a4 |  | b=2a4a5a
+3205.8 -1357.2 | xx/t b4aca0 | = c7cdc5 | b=8a8a88 b14=989886
+3201.5 -1347.7 | xbb/t a8a094 |  | b=e8a02a
+3200.3 -1351.9 | sb/T cfa84a |  | b=2a2420 t=cafe
+3191.4 -1332.4 | nn/r c4bcae |  | b=c8281e
+3186.8 -1308.6 | xb/T b4aa9e | = ad8c63 | b=7a3a2a b14=a0956b
+3400.6 -1654.3 | B/p d8c274 |  | B=d8b83a g=i_french b=c2283a
+3173.7 -1290.3 | BB/p c2283a |  | B=c2283a b=c2283a
+3175.5 -1207.7 | Bb/r 3a9a9a |  | B=2a8a8a b=1f6a4a t=pho
+3169.5 -1271.5 | sW/T 4a3a2e | = 4a4436 | b=b8281e t=quarter b14=1a140c
+3173.3 -1304.6 | bs/b d4cec0 |  | b=8a3a2a
+3171.1 -1298.2 | bbx/r c9b084 | = cdccba | b=3a2a24 b14=282520
+3187.6 -1381.7 | n/p dcdad2 |  | b=2a7a4a
+3167.5 -1286.4 | ? 7e7770 | = a3a299 | b=79776c b14=75562c
+3168.3 -1389.2 | bb/t d8d4c8 |  | b=2a2a24
+3164.5 -1268.2 | BB/T 7a2a34 |  | B=7a2a34 b=7a2a34
+3172.0 -1381.5 | bb/t e2dccc |  | b=c8281e
+3162.9 -1265.3 | hhhhhhh/P d8d6d0 |  | t=hotel b=8a8a88
+3153.4 -1254.8 | hhhhhhh/P d8d6d0 | = ceccbe | t=hotel b=b8281e b14=27251b
+3171.0 -1366.3 | dd/t bcae98 |  | b=2a5a5a
+3163.2 -1282.0 | ? 867467 |  | b=807967
+3163.7 -1360.9 | ss/T cfc0a0 |  | b=6a2a2a b14=54514d
+4115.9 -1097.2 | dd/p b8a88a |  | b=2a2a24
+3169.4 -1350.6 | ? - |  | b14=535050
+3158.8 -1351.7 | ? cbcdcd |  | b=5f4c3a
+3222.7 -1009.4 | a/p d8cfae |  | b=e2d8a8
+3147.1 -1339.6 | bs/T e0bc78 |  | b=8a2a3a
+3149.5 -1351.6 | rrrr/P eeeeea |  | b=2a2a24 b14=726f5d
+3147.0 -1333.6 | rb/P d8d4c8 | = c4dff6 | b=2a2a24 b14=9b8e73
+3163.4 -1338.9 | WW/r b86a4a |  | b=8a3a2a
+3149.5 -1329.0 | bb/t c4b494 | = bbe1f6 | b=8a2a4a b14=4d3b33
+3159.1 -1337.6 | aa/t 4a5a6a | = e4dab4 | b=2a2a24 b14=848277
+3156.7 -1322.5 | b/T e2c48a |  | b=c03a6a
+3153.3 -1316.2 | a/p e2e2de |  | b=2a2a2a t=silk
+3148.6 -1314.0 | b/p dedcd4 | = cdcdbe | b=8a1e3a t=silk b14=312b23
+3147.4 -1252.0 | IIII/P 8a6a5a |  | b=1f6a4a t=silk
+3148.8 -1308.4 | aa/p 4a5058 |  | b=3a4048
+3145.5 -1248.9 | gb/T b4b0a6 | = 93755d | b=c8a06a b14=20130d
+3144.3 -1242.7 | gbb/t b8b2a2 |  | b=3a2a22 t=cafe
+3147.9 -1303.6 | bn/T d8c49a |  | b=c8281e
+3145.9 -1299.5 | bn/t dcc492 |  | b=7a2a2a b14=2f281c
+3143.8 -1294.8 | bn/t dcc492 |  | b=7a2a2a b14=817d70
+3139.5 -1238.3 | bgx/t bab6ac |  | b=e6e2d6
+3135.4 -1228.8 | IIIII/p 9a6a58 |  | b=8a8a88 t=silk
+3134.5 -1295.3 | NNN/ 2f7a62 | ss/T c9ae78 | g=b_foot b14=8b826e
+3137.4 -1283.5 | iii/t c9a88a |  | b=8a8a88
+3127.8 -1293.0 | ? cdcdca |  | b=18100e b14=524338
+3135.3 -1234.8 | bbbb/b dedcd4 | = cdc092 | b=a89a72 g=g_hotel t=hotel b14=4e4a37
+3132.7 -1224.3 | bbx/t c9bf9e | = d7d7c6 | b=c8a83a t=silk b14=8b856b
+3135.1 -1280.7 | iii/t 9aa8b4 |  | b=b8281e
+3131.5 -1276.2 | bI/P e4e2dc |  | b=2a7a5a t=silk b14=5c5956
+3130.8 -1273.5 | bb/t a89a88 |  | b=b87a3a t=silk
+3128.5 -1218.3 | xx/h 5a7a70 |  | b=e8882a
+3123.3 -1274.7 | ? 887c6f |  | b=2d2d2a
+3126.5 -1267.0 | bs/T c9b48a | = e1d6b9 | b=8a2a2a b14=c09f80
+3125.8 -1253.3 | ss/T c9bc9a |  | b=2a5a5a
+3113.9 -1270.2 | bbx/r b4aca0 | = d4d5be | b=8a2a3a b14=a69680
+3118.0 -1243.3 | ? cdcdc8 |  | b=5e6057 b14=525347
+3117.4 -1251.5 | ? cfcabf |  | b=849596
+3117.6 -1247.9 | Baa/p c2182a |  | B=c2182a b=c2182a b14=534e3e
+3114.5 -1240.7 | BB/T c8202a | = d1e8f6 | B=c8202a b=c8202a
+3105.0 -1242.2 | ss/T 6a3a34 | = cee9f6 | b=c8281e t=quarter b14=747160
+3110.5 -1234.0 | gb/t 4a6a62 |  | b=1f5a4a t=cafe
+3108.7 -1232.6 | gb/t 4a6a62 |  | b=1f5a4a t=cafe
+3099.2 -1235.1 | ? -
+@Phố Hàng Trống
+3429.2 -1052.2 | F/b f0eee8 | = cdc4af | g=i_french b=8a8a88 b14=a0a494
+3415.4 -1072.4 | ? -
+3411.2 -1060.8 | ? b9b09d |  | b=766c61
+3390.9 -1067.7 | -/p e6e4dc |  | b=c8281e
+3410.6 -1045.6 | F/p f0eee8 |  | g=i_french b=8a8a88
+3406.9 -1049.3 | F/p f0eee8 |  | g=i_french b=8a8a88
+3382.6 -1074.9 | n/p e6e4dc |  | b=8a8a88
+3378.9 -1077.5 | nbb/p eceae4 |  | b=2a4a9a t=quarter
+3375.6 -1080.0 | nbb/p eceae4 |  | b=2a4a9a t=quarter
+3372.5 -1082.2 | nbb/p e4e2da |  | b=e6e2d6 t=quarter
+3370.5 -1089.2 | bbb/t d8d4c8 |  | b=c86a2a t=quarter
+3342.1 -1104.0 | aaaa/p ecece8 |  | g=g_house b=8a8a88 b14=57584c
+3359.6 -1083.3 | bbb/t d8d4c8 |  | b=2a5aa8
+3422.1 -998.4 | ? -
+3418.7 -1001.3 | ? -
+3415.9 -1003.8 | ? -
+3413.1 -1006.2 | ? -
+3356.1 -1086.1 | ? - |  | b=949a9b b14=1a1a18
+3396.8 -1005.1 | aaa/p f0f0ec |  | g=o_lobby b=8a8a88
+3412.9 -973.4 | ? -
+3375.5 -1034.3 | g/P 7ac83a |  | b=2a7ac8 t=quarter
+3371.8 -1037.3 | g/P 7ac83a |  | b=2a7ac8 t=quarter
+3368.6 -1040.0 | g/P 7ac83a |  | b=e6e2d6 t=silk
+3365.8 -1042.3 | F/p dce0dc |  | g=i_french b=8a8a88
+3339.6 -1097.2 | aaaaa/p ecece8 |  | g=g_house b=8a8a88
+3359.3 -1046.8 | F/p dce0dc | = cdc3a2 | g=i_french b=8a8a88 b14=675a47
+3336.1 -1099.7 | aaaa/p ecece8 |  | g=g_glass b=d8482a
+3332.6 -1102.2 | aaaa/p efefec |  | g=g_glass b=2a3a8a
+3355.4 -1056.6 | Fn/p dce0dc |  | g=i_french b=8a8a88
+3320.0 -1118.9 | pp/p ede6d0 |  | b=5a2a2a t=cafe
+3351.8 -1058.6 | W/T 5a4a3a |  | b=8a8a88 t=cafe
+3326.1 -1107.0 | aaaa/p efefec |  | g=g_glass b=d86a2a
+3315.9 -1120.9 | pp/p ede6d0 |  | b=dfe6e6 t=glass
+3322.4 -1110.3 | aaaa/p efefec |  | g=g_glass b=d86a2a
+3311.5 -1123.1 | pp/p e9e2cc |  | b=2a2a2a t=glass
+3370.8 -1021.7 | ? 757569 |  | b=1a1918
+3307.6 -1125.0 | pp/p e9e2cc |  | b=5a2a2a t=glass
+3303.8 -1126.8 | pp/p e9e2cc |  | b=c8a88a t=glass
+3300.3 -1128.6 | pp/p e9e2cc |  | b=5a5a60 t=glass
+3319.7 -1084.4 | nt/T c9c0a4 |  | b=c8202a t=silk
+3322.5 -1079.5 | xx/p d8d4c8 |  | b=2a2a24
+3311.6 -1087.7 | b/p e2dccc |  | b=c8d8d8 t=silk
+3306.6 -1090.7 | W/T 6a5a4a |  | b=1f7a3a t=cafe
+3287.4 -1085.3 | NNNN/ 2f7a62 | nn/T cfc09a | g=b_foot
+3280.1 -1142.5 | ? cdccc9 |  | b=1b1b1c
+3278.3 -1138.8 | ? -
+3276.3 -1134.7 | ? -
+3266.9 -1148.7 | bb/r dcdad4 | = cdcfc4 | b=8a2a2a g=g_pho t=pho b14=7f7d71
+3276.7 -1371.8 | bb/r c8c4b4 |  | b=c8281e
+3277.3 -1102.8 | NNNN/ 2f7a62 | nn/T cfc09a | g=b_foot
+3269.4 -1137.8 | ? c7cad0 |  | b=6b5247
+3275.0 -1108.3 | aa/r a8b8b4 |  | b=8a8a88
+3260.7 -1148.7 | -/T 9a9a8a |  | b=2a2a24 b14=433835
+3258.0 -1150.1 | ? - | = bec2ad | b14=3b3330
+3252.0 -1155.9 | -/T 8a8a80 | = b3bacd | b=2a2a24 b14=8d8548
+3255.1 -1151.6 | ? -
+3266.9 -1107.3 | ? 8a8673 |  | b=2a201e
+3249.0 -1157.5 | ss/h e4c062 |  | b=8a2a2a
+3262.4 -1111.4 | b/P d4ccc0 | = 635135 | b=8a2a2a b14=1c140f
+3240.7 -1169.2 | aa/t c4c2ba | = cdcec4 | b=1f7a4a b14=43403e
+3244.0 -1162.3 | bbb/r e2dccc | = dad0a6 | b=8a2a2a b14=373435
+3257.3 -1114.3 | n/T c4b494 |  | b=3a4a2a t=quarter
+3534.3 -1643.8 | hhhhhh/r e4e0d6 |  | t=hotel b=8a8a88
+3237.7 -1170.6 | ? c6cacd | = cbcdca | b=70685c b14=e46e42
+3256.2 -1120.1 | n/T c9bca4 | = 928370 | b=c8202a t=silk b14=242117
+3252.1 -1122.1 | b/p dcd8cc |  | b=2a2a2a t=glass b14=ae9217
+3248.4 -1123.9 | ? cdc0b9 |  | b=1f1c18
+3269.5 -1438.9 | b/p c9bca4 | = a79e73 | b=5a2a24 t=quarter b14=3d1307
+3245.0 -1125.6 | ss/p cfc8b0 | = cdcab1 | b=e6e2d6 b14=3e3130
+3242.2 -1130.8 | nn/p d8c890 |  | b=2a2a2a
+3226.1 -1175.4 | aBa/t e6d6b4 |  | B=e6e2d6 b=e6e2d6 b14=cecbbd
+3228.5 -1167.1 | aa/p dcdcd4 | = cdc7b9 | b=e6e2d6 b14=3b3832
+3237.0 -1133.4 | sn/p d8b86a |  | b=2a2a2a t=glass
+3220.7 -1176.0 | grb/t e2ded6 |  | b=2a3a3a
+3212.0 -1184.6 | hhhhhhhh/P e4e2dc |  | t=hotel b=3a5a6a g=g_hotel b14=636353
+3229.5 -1136.1 | Kb/T d8a848 |  | b=c8202a t=silk
+3215.8 -1177.2 | ? -
+3403.1 -891.9 | s/b dde2d2 |  | b=1f8a5a
+3222.1 -1130.5 | KK/t c4c0b4 | = c9d0b9 | b=c8202a t=silk b14=503626
+3219.9 -1136.7 | rx/t d8b05a | = cbcdc4 | b=4a1e24 t=silk b14=594c43
+3215.2 -1138.0 | bb/t c8bc94 |  | b=6a2a2a t=silk
+4075.6 -1107.2 | hhhhh/r dedcd6 |  | b=8ab0b8 t=hotel
+3197.7 -1192.5 | ? -
+3201.2 -1137.8 | xxxx/p b8b0a4 | = 9da993 | b=8a8a88 b14=545a55
+3203.3 -1155.1 | s/T d8a84a |  | b=6a3a2a t=silk
+3194.7 -1178.0 | bb/t c4b89a |  | b=8a8a88
+3206.6 -1133.3 | ? - |  | b=7a775b b14=514926
+3198.3 -1139.1 | xb/t 8a948a |  | b=3a6a5a
+3199.9 -1156.6 | xx/T c8b48c | = 827f58 | b=8a8a88 b14=4b3927
+3196.4 -1173.0 | s/T c9a870 |  | b=c8281e b14=afab8f
+3186.0 -1193.1 | ? -
+3196.2 -1158.0 | ? d4d4d5 |  | b=1d1612 b14=4a4036
+3258.5 -1499.8 | xx/t c8b48c |  | b=8a8a88
+3186.1 -1203.0 | ? 8ca9b5 | = b4c3cd | b=292b26 b14=2b354f
+4063.9 -1478.3 | xb/t 8a8478 |  | b=b8281e
+3190.6 -1159.3 | ? cbcccd |  | b=4e3e2c
+3196.3 -1123.2 | ? -
+3184.9 -1177.0 | ? - |  | b=22221e
+3180.4 -1300.0 | bbbb/r b8b0a4 |  | b=3a2a24 t=silk
+3180.1 -1143.8 | IIIII/r f0eee8 | = cdc8a5 | b=3a2a2a t=cafe b14=702c1b
+3176.5 -1193.9 | xs/T c08a5a |  | b=2a6a9a
+3174.7 -1149.6 | IIII/r e6e2da |  | b=a8c8d8 t=glass
+3166.8 -1201.5 | xx/T 7a5a4a | = cdc8af | b=b8281e b14=40424e
+3172.4 -1156.0 | bb/r d8d0c0 |  | b=e8a02a
+3169.3 -1190.9 | ? - |  | b14=8d8d83
+3173.1 -1172.1 | hhhhhhhh/n eeebe4 |  | b=e6e2d6 t=hotel g=g_hotel
+3485.6 -1704.2 | xxxx/r c8c4ba |  | b=2a2a24 g=g_glass
+3162.4 -1204.1 | bs/T d0ae6a | = 968b75 | b=2a2a24 b14=443e39
+3166.0 -1192.3 | xx/T 6a4a40 |  | b=c8202a
+3160.8 -1166.0 | Ks/T d0bc8a |  | b=e6e2d6
+3154.4 -1205.4 | dbs/r d8c08a | = cdc777 | b=3a3a4a b14=494337
+3153.6 -1166.0 | s/p e2c890 | = d2d6cc | b=e6e2d6 t=cafe b14=958e7c
+3151.2 -1206.9 | bs/r dcc794 | = cdbf94 | b=e6e2d6 b14=2d2b27
+3150.1 -1168.2 | s/p dcdcd4 |  | b=c8202a t=quarter
+3146.6 -1170.3 | hs/p e6e2da | = cdb384 | b=2a2a44 t=silk b14=2c2521
+3142.9 -1172.7 | aaaa/p e4dcc4 | = c9cdca | b=e6e2d6 t=silk b14=574f46
+3145.7 -1205.8 | sbs/r e4ce9a |  | b=e6e2d6 t=hotel
+3143.2 -1210.0 | sbs/r e4ce9a | = cacdc1 | b=d8843a b14=2d2e2e
+3139.8 -1211.9 | bb/T e0c68e | = 827e69 | b=d8843a b14=655e4d
+3134.6 -1175.7 | bb/r e8e2d6 | = 93836f | b=c8a02a t=silk b14=4b3429
+3136.3 -1214.4 | gb/T c9b48a | = c8cdc0 | b=6a3a2a b14=3e382f
+3133.6 -1217.1 | gb/T c9b890 |  | b=2a5aa8
+3126.1 -1183.0 | ? a69d8e |  | b=211d1b b14=655c48
+3127.7 -1256.4 | bbb/b d8a08a |  | b=8a2a2a t=hotel
+3124.7 -1199.4 | ? 444d52 |  | b=545147
+3122.5 -1196.3 | ? cdccc4 | = 716759 | b=727e81 b14=30211e
+3120.4 -1193.2 | ? -
+3117.9 -1189.5 | ? -
+3115.6 -1186.1 | ? -
+3113.3 -1182.8 | ? -
+3109.0 -1172.0 | ? -
+3106.2 -1168.9 | ? -
+3102.8 -1163.5 | ? -
+@Phố Đinh Tiên Hoàng
+3660.0 -1252.9 | n/p e2cdbc |  | g=i_door b=8a8a88
+3658.1 -1256.9 | n/p e2cdbc |  | g=i_win b=8a8a88
+3661.9 -1249.0 | n/p e2cdbc |  | g=i_win b=8a8a88
+3656.2 -1260.9 | n/p e2cdbc | = b9ae94 | g=i_win b=8a8a88 b14=918972
+3663.8 -1245.0 | n/p e2cdbc |  | g=i_win b=8a8a88
+3665.8 -1241.0 | n/p e2d8c4 | = 423d32 | g=i_win b=8a8a88 b14=191814
+3668.4 -1237.6 | aa/p dcdcd8 |  | g=i_win b=8a8a88
+3672.4 -1233.2 | aaa/p e4e4e0 | = 555950 | g=i_win b=8a8a88 b14=1c1b1c
+3674.3 -1282.4 | ? cdc6bc | = e5dab4 | b=3b3e3e b14=b3a482
+3650.9 -1280.8 | s/p e8d8cc |  | b=e6e2d6 g=g_roller
+3672.9 -1228.0 | aa/p e4e4e0 |  | g=i_win b=8a8a88
+3648.9 -1285.2 | s/p e8d8cc | = 6f6b4a | b=e6e2d6 g=g_roller b14=1b170f
+3674.6 -1223.3 | aa/p e4e4e0 |  | g=i_win b=8a8a88
+3647.2 -1288.9 | s/p e8d8cc |  | b=e6e2d6 g=g_roller
+3675.6 -1218.2 | aaa/p e4e4e0 |  | g=i_win b=8a8a88 b14=b2b25f
+3645.8 -1292.1 | s/p e8d8cc |  | b=e6e2d6 g=g_roller
+3644.1 -1295.8 | s/p e0c8bc |  | b=e6e2d6 g=g_roller
+3679.3 -1214.5 | aaa/p e4e4e0 |  | g=i_win b=8a8a88
+3642.2 -1299.9 | s/T d8c0a8 |  | b=8a8a88 g=g_house
+3638.8 -1302.8 | s/T d8c0a8 |  | b=8a8a88 g=g_house
+3636.9 -1306.0 | s/T d8c0a8 |  | b=c8202a g=g_house
+3632.4 -1310.3 | s/T e0ccb8 |  | b=8a8a88 g=g_house
+3629.9 -1315.2 | s/T d8c898 |  | b=1f5a4a t=cafe
+3627.6 -1320.0 | s/T dcc88a |  | b=1f5a4a t=cafe
+3625.2 -1324.8 | s/T dcc88a |  | b=1f5a4a t=glass
+3623.6 -1330.0 | s/T dcc88a |  | b=c8202a t=glass
+3621.2 -1334.9 | s/T dcc88a |  | b=2a4a7a t=glass
+3625.6 -1342.0 | s/T dcc88a | = cdcbbf | b=e8a02a t=pho b14=1f160e
+3520.5 -1410.0 | ? - |  | b=718380
+3515.6 -1431.4 | bb/r dcc89a |  | b=b8281e t=cafe b14=2c221b
+3506.9 -1427.6 | bb/t d8c08a |  | b=c85a2a t=cafe
+3502.7 -1430.3 | aa/p e4e0dc |  | b=c8506a
+3498.8 -1433.2 | na/p ece4d8 |  | b=c8202a t=pho
+3743.2 -1028.7 | ? a99e88 |  | b=564e3e
+3746.6 -1030.7 | ? -
+3493.8 -1435.2 | bbb/r e4d2a0 |  | b=c8202a t=cafe
+3786.6 -942.6 | ? -
+3434.6 -1460.5 | ? - | = c1bd94 | b14=49311f
+3873.0 -1448.5 | bb/r e4cc92 |  | b=8a2a2a
+3429.8 -1458.7 | ss/T d8b874 |  | b=2a3a7a
+3426.5 -1457.6 | IIII/b f0ece4 |  | b=2a5aa8
+3418.7 -1453.3 | aB/r d8c088 |  | B=e8c23a b=2a5aa8 t=quarter
+3414.8 -1451.8 | gg/r dfe2e2 |  | b=2a5aa8
+3381.6 -1445.2 | hhh/p f1ede4 | = cdbe95 | b=2a3a8a g=g_glass t=glass b14=373025
+3515.5 -1544.1 | aaa/p f0f0ec |  | b=8a8a88 t=glass
+3377.1 -1443.4 | ggg/p dfe2e4 |  | b=e6e2d6 t=glass
+3360.9 -1436.9 | bb/t dcc890 |  | b=2a7a5a t=silk
+3357.7 -1435.6 | bb/t c8b88a | = cdc2a4 | b=1f6a4a t=quarter b14=241512
+3350.2 -1432.6 | gg/p 9a8a80 | = c2cdc8 | b=5a3a30 g=g_glass t=pho b14=191415
+3345.4 -1430.7 | gg/p 9a8a80 |  | b=5a3a30 g=g_glass t=pho
+3327.1 -1416.2 | ? cdc3b3 |  | b=51504c
+3322.9 -1413.8 | ? -
+3318.2 -1412.5 | ? c0cacd |  | b=67625b
+3313.6 -1410.6 | ? -
+3815.6 -870.1 | ? a29a87 |  | b=605d54
+@Phố Lê Thái Tổ
+3383.4 -1180.8 | ? -
+3379.8 -1185.2 | ? c9b694 |  | b=615c49
+3393.6 -1116.5 | F/T e8dcc4 |  | g=i_french b=2a3a8a
+3375.7 -1189.2 | ? -
+3430.0 -1073.8 | ? babdc2 |  | b=1b1a1b
+3417.0 -1094.4 | ? a8c0cd |  | b=191e20
+3410.3 -1096.9 | ? -
+3371.8 -1193.4 | ? 4c503f |  | b=363826
+3417.4 -1088.2 | ? -
+3342.4 -1172.6 | ? c4bdae |  | b=3f4239
+3340.9 -1133.2 | ? -
+3547.9 -1561.3 | aaaa/p e4e9f0 |  | g=o_lobby b=2a4a8a
+3320.0 -1218.5 | bb/r e6d6b4 |  | b=2a5a4a g=g_cafe t=cafe
+3316.2 -1215.2 | ? c1cdc8 |  | b=221e19
+3278.5 -1233.9 | FppF/b e8d08a |  | g=o_lobby b=2a5a40 y04=RRR/,9c968a
+3308.3 -1292.3 | ? cacccd |  | b=71746c
+3442.4 -967.4 | r/b f0e6c0 |  | b=c8202a g=g_glass t=glass
+3442.9 -960.7 | r/b f0e6c0 |  | b=c8202a g=g_glass t=glass b14=ecdcbb
+3451.3 -962.8 | r/b f0e6c0 |  | b=c8202a g=g_glass t=glass b14=ebdbbe
+3454.2 -959.8 | ? -
+3456.7 -957.0 | ? -
+3459.3 -954.2 | ? -
+3462.1 -951.0 | ? -
+3464.8 -948.2 | ? - | = 848673
+3461.8 -940.2 | ? - |  | b14=625936
+3305.7 -1275.3 | ? cbcdd1 |  | b=c4cace b14=1f1e1c
+3466.4 -939.5 | ? -
+3467.1 -935.0 | ? -
+3303.4 -1279.7 | ? cacccd | = cdc39d | b=35372f b14=99905f
+3475.1 -937.8 | ? -
+3477.7 -934.9 | ? -
+3301.1 -1284.1 | ? -
+3483.9 -934.7 | ? -
+3486.6 -931.7 | ? -
+3489.1 -929.0 | ? -
+3491.8 -926.0 | ? -
+3492.0 -919.9 | ? -
+3496.0 -918.8 | ? -
+3498.4 -916.1 | ? -
+3499.8 -911.3 | ? -
+3505.3 -911.1 | ? -
+3510.5 -903.8 | ? -
+3513.4 -900.8 | ? d5d5d8 |  | b=69645e
+3516.4 -897.5 | ? 939086 |  | b=181713
+3522.7 -894.7 | ? d9dadb |  | b=9d9b89
+3276.9 -1282.6 | bb/T d8c490 |  | b=2a5a4a t=cafe
+3525.7 -891.5 | ? 9d9b96 |  | b=5c6057
+3275.6 -1287.7 | bbW/T e0cfa0 |  | b=8a8a88 t=cafe
+3275.2 -1292.0 | bbW/T e0cfa0 |  | b=2a5a4a t=cafe
+3309.4 -1418.3 | ? - | = cdcbbb | b14=787059
+3528.6 -888.3 | ? -
+3275.6 -1298.9 | bb/T dcc890 |  | b=e8a02a t=cafe
+3266.9 -1270.5 | bb/T d8c490 |  | b=2a5a4a t=cafe
+3531.3 -885.3 | ? -
+3498.1 -895.8 | ? -
+3533.7 -882.8 | ? -
+3283.7 -1359.8 | ? 716d60 |  | b=1a1715
+3278.1 -1343.0 | ? c2cdc7 |  | b=3f392f
+3269.1 -1305.8 | bbbb/n e6cf8e | = cfc1a3 | b=e87a1a g=g_glass t=cafe b14=8a8265
+3277.2 -1346.6 | ? a9a99b |  | b=838175
+3281.6 -1364.0 | ? -
+3535.5 -874.9 | ? -
+3274.1 -1350.8 | ? -
+3272.1 -1337.9 | ? cdcac4 |  | b=595a5c
+3278.6 -1367.0 | ? c4c6cd |  | b=1c1d1c
+3545.2 -870.0 | ? -
+3548.2 -866.5 | ? -
+3274.7 -1375.9 | ? -
+3551.0 -863.4 | ? -
+3273.0 -1379.3 | ? cacac9 |  | b=641e25
+3537.4 -865.5 | ? -
+3553.5 -860.5 | ? -
+3271.3 -1382.7 | ? c8c6c4 |  | b=691b24
+3555.9 -857.8 | ? -
+3269.6 -1386.0 | ? -
+3558.8 -854.4 | ? -
+3267.7 -1389.9 | ? -
+3564.9 -848.9 | ? -
+3265.9 -1393.5 | ? -
+3567.5 -845.2 | n/T d8bc78 |  | b=1c1a1a g=g_glass t=glass
+3554.8 -847.5 | ? -
+3570.7 -841.9 | n/T d8bc78 |  | b=1c1a1a g=g_glass t=glass
+3573.3 -838.2 | n/T d8bc78 |  | b=e8b02a t=silk
+3575.8 -834.5 | FFF/b d8d8d0 |  | b=1e1a18 g=g_glass t=glass
+@Phố Hàng Khay
+3734.4 -809.2 | ss/T dcb058 |  | b=c8202a t=quarter
+3728.4 -808.4 | s/T e0c070 |  | b=2a4a3a t=cafe
+3740.1 -809.3 | ? 3b3f3f |  | b=141211
+3744.7 -812.5 | gb/T d8a848 |  | b=4a5a5a t=cafe
+3750.7 -807.6 | sB/T d8a848 |  | B=5a2a2a b=1f5a3a t=cafe
+3720.6 -806.3 | rb/T ecdca8 |  | b=5a4a3a t=cafe
+3756.2 -808.0 | sB/T d8a848 |  | b=5a2a2a t=cafe
+3680.0 -798.4 | sb/T e2c47a |  | b=c8c8c4 t=glass
+3697.6 -798.6 | rb/T e4cc8a |  | b=1f2a5a t=glass
+3702.0 -802.9 | sb/T e2c67c | = 7b735d | b=2a3a8a t=glass b14=34292d
+3710.9 -801.2 | bx/T dcc48a |  | b=8a8a88 t=glass
+3706.4 -801.3 | sb/T e2c67c | = b09a77 | b=2a3a8a t=glass b14=40292c
+3716.3 -798.5 | rrr/b d8d0c4 |  | b=2a2a24 t=quarter
+3766.4 -811.6 | s/T dcb870 |  | b=2a5a4a t=cafe
+3668.9 -799.7 | ss/T e2c47a |  | b=1f6a4a t=quarter
+3687.5 -796.2 | s/T e6c87c | = 878486 | b=2a5a4a t=quarter b14=605e25
+3674.8 -797.7 | r/P e8cc84 |  | b=b8281e t=glass
+3661.1 -784.2 | ? -
+3645.0 -777.4 | ss/P e2c47a |  | b=2a5a4a t=quarter
+3646.5 -769.2 | ? -
+@Phố Hồ Hoàn Kiếm
+3488.1 -1453.8 | ? c9b299 |  | b=5e493e
+3478.3 -1447.1 | ? cdb093 |  | b=bdaa98
+3474.8 -1450.8 | ? -
+3470.7 -1454.2 | ? -
+3469.8 -1462.3 | ? -
+3472.7 -1465.6 | ? -
+3466.4 -1457.3 | ? -
+3462.9 -1461.0 | ? cdbea2 |  | b=a0916d
+3445.0 -1457.0 | ? cdc1a7 |  | b=1a1c1f
+3443.4 -1460.9 | ? 5c391f |  | b=191714
+3441.8 -1464.8 | ? cdbd9f |  | b=29170f
+3438.3 -1473.5 | ? -
+3436.2 -1479.2 | ? -
+@Phố Lò Sũ
+3591.5 -1447.0 | ? 656567 |  | b=45464d
+3525.2 -1413.6 | ? -
+3527.8 -1419.0 | ? - |  | b=585552 b14=292620
+3531.8 -1422.4 | ? bac0cd |  | b=2a2f36
+3540.9 -1430.4 | ? - | = c6cdab | b14=9c8845
+3616.9 -1458.9 | ? 7f867b |  | b=131312
+3592.2 -1457.9 | ? -
+3581.2 -1453.1 | ? -
+3584.9 -1455.2 | ? d9d9d8 |  | b=41444e
+3575.9 -1451.0 | ? c0b5aa |  | b=4b4741
+3661.6 -1477.3 | ? cdc9bd | = c5cdbd | b=1f201f b14=4a4843
+3675.0 -1465.5 | ? -
+3596.6 -1462.4 | ? 4d4d4a |  | b=3d4140
+3671.8 -1484.0 | ? c3c9cd |  | b=3f3d35
+3597.7 -1469.6 | ? 696761 |  | b=363331
+3530.1 -1447.8 | ? - |  | b=423d36
+3523.1 -1440.5 | ? cfc5af |  | b=572835 b14=634e41
+3519.0 -1437.7 | ? -
+3652.7 -1481.6 | ? b9c1b9 | = cdd2c6 | b=453e34 b14=322f26
+3638.0 -1481.2 | ? - |  | b=404c4e
+3507.2 -1437.2 | ? -
+3645.0 -1486.2 | ? - |  | b14=a39477
+3535.8 -1454.6 | ? aaaa9a |  | b=2e5e72
+3509.6 -1443.9 | ? cdc9bf |  | b=1b1a18
+3574.9 -1478.9 | ? c4cacd |  | b=1a1b20
+3579.8 -1484.4 | ? cdc6ba |  | b=514c43
+3583.0 -1486.1 | ? cbccd1 |  | b=1e1d19
+3647.7 -1489.9 | ? 9fa399 | = ced2c4 | b=484035 b14=38362e
+3687.5 -1493.9 | ? 7f8c8e |  | b=262420
+3565.2 -1479.3 | ? c5c8cd |  | b=654f38
+3681.9 -1496.7 | ? 565244 |  | b=313029
+3674.0 -1498.5 | ? -
+3690.6 -1498.4 | ? -
+3631.0 -1499.0 | ? cdcccb | = cacdbf | b=858376 b14=817a59
+3721.5 -1498.5 | ? - | = cdbc91 | b14=403326
+3642.4 -1505.3 | ? c6c5bc | = 635d46 | b=888880
+3711.2 -1501.7 | ? bdc1cd |  | b=9ca9b8
+3695.4 -1504.8 | ? - |  | b14=8e8d4c
+3644.9 -1517.4 | ? d1d1d1 | = d1d2bf | b=6d5240 b14=605345
+3700.6 -1507.2 | ? -
+3654.6 -1509.5 | ? -
+3730.7 -1504.7 | ? 9aa2aa | = c9cdc0 | b=848b92 b14=1f1614
+3657.5 -1514.2 | ? cacdcc | = cdcdb7 | b=7a8089 b14=372a26
+3669.8 -1516.3 | ? - | = 2e2b1b | b14=292922
+3721.1 -1510.1 | ? -
+3706.3 -1509.9 | ? bec2cd |  | b=9faab9
+3674.2 -1518.7 | ? - | = cdcdba | b=a87371
+3661.8 -1518.6 | ? -
+3680.3 -1522.2 | ? - | = cbcdbf | b14=1d1812
+3687.2 -1522.8 | ? - | = d0d2c2 | b14=221c16
+3691.9 -1524.9 | ? c6c9cd |  | b=af5254
+3696.3 -1531.8 | ? - | = 5c594d | b14=423f35
+3701.0 -1529.8 | ? - |  | b=7f8483 b14=514a35
+3707.3 -1531.4 | ? - | = c0cacd | b14=5c5948
+3712.7 -1531.6 | ? 83887f |  | b=40413d
+3756.9 -1529.2 | ? -
+3760.1 -1532.2 | ? a7a390 |  | b=a19f92 b14=948d66
+3763.7 -1534.5 | ? cdc3b3 |  | b=979185
+3736.8 -1565.2 | ? d4d6d9 |  | b=9e9377
+3767.2 -1537.0 | ? - | = b8ccc1 | b14=332c25
+3771.3 -1538.8 | ? - |  | b14=585547
+3775.2 -1540.7 | ? -
+3778.9 -1542.9 | ? -
+3783.1 -1544.6 | ? cdcac0 | = cdc194 | b=94958d b14=7e7555
+3787.2 -1546.4 | ? - |  | b14=655a30
+3800.8 -1543.3 | ? cdc4bb |  | b=aba7a4
+3790.3 -1549.4 | ? cdcabc |  | b=7e796d
+@Phố Hàng Bè
+3486.2 -1527.9 | ? -
+3482.6 -1531.8 | ? adb0aa | = cccdc2 | b=3b372d b14=241c1f
+3510.7 -1552.5 | ? -
+3486.2 -1542.5 | ? -
+3513.3 -1559.7 | ? bcbdaa |  | b=928b76
+3500.1 -1555.4 | ? b1b4b0 |  | b=898b8b b14=f85b0b
+3508.9 -1563.9 | ? bec1c2 |  | b=5f5b55
+3500.1 -1558.8 | ? b2b6c0 |  | b=442e2f
+3465.7 -1544.0 | ? c5c7cd |  | b=4a4339
+3504.8 -1568.1 | ? c0cbcd |  | b=929a9c
+3475.0 -1555.3 | ? c3cacd |  | b=181615
+3510.2 -1578.7 | ? b5b9b8 | = dad5bd | b=3f3e3f b14=452f24
+3473.0 -1559.3 | ? d5d6d9 |  | b=46443e
+3496.6 -1575.5 | ? - |  | b14=1c1711
+3442.1 -1551.1 | ? b0b4ad | = 736c60 | b=22211e b14=4e4737
+3496.4 -1579.7 | ? 9e9990 |  | b=281d1e b14=5f5e4d
+3448.8 -1559.4 | ? b2ab9b | = 707b78 | b=1d1a19 b14=1e1b14
+3499.8 -1585.7 | ? - | = cdb997 | b14=aea46d
+3497.5 -1592.3 | ? 8b7f75 |  | b=1f1712
+3461.9 -1576.8 | ? cdc9c6 |  | b=383327
+3493.1 -1592.8 | ? 838386 | = cdb08c | b=382f2c b14=484437
+3460.2 -1579.7 | ? c5c8cf |  | b=7e8387
+3486.0 -1593.9 | ? 94908c |  | b=322c26
+3489.5 -1604.0 | ? 6f675e | = 73716f | b=462f26 b14=1a0b06
+3458.2 -1583.4 | ? c2cdc3 |  | b=281e1b
+3481.3 -1595.6 | ? a7aba1 | = 6f6142 | b=879592 b14=322816
+3448.0 -1583.4 | ? cdc8c3 |  | b=1c1c1e
+3476.9 -1603.6 | ? - | = c5a986 | b14=c0c5cb
+3475.1 -1607.1 | ? 8e8778 | = cab9a3 | b=6c655f b14=b7c7d6
+3476.2 -1613.3 | ? d8d8d8 |  | b=1a1615
+3479.7 -1619.7 | ? - |  | b14=8a806a
+3438.8 -1598.8 | ? cacbcd | = f3e4a4 | b=5f5d56 b14=3e3c35
+3434.2 -1600.6 | ? cdc5bb | = 847a64 | b=5c3f34 b14=191715
+3432.8 -1603.2 | ? 7b6d56 |  | b=3b2b21
+3440.8 -1610.7 | ? 616355 | = cdc6b1 | b=3a342f b14=1a1417
+3454.2 -1620.3 | ? - |  | b14=82644c
+3433.4 -1610.6 | ? cdcdd2 |  | b=2a1e19
+3428.7 -1612.5 | ? cdbca0 | = d2c4a7 | b=43352d b14=3a2a20
+3468.5 -1634.7 | ? d6d0c5 | = cdcdb5 | b=362f2a b14=382f20
+3430.0 -1617.3 | ? 828075 | = cdb38c | b=4a3933 b14=342d20
+3460.6 -1633.9 | ? cdcdc4 | = cdcdb9 | b=251e19 b14=141213
+3421.7 -1616.1 | ? -
+3461.4 -1637.9 | ? -
+3415.0 -1623.5 | ? c1c0bc |  | b=332b20 b14=5a4d47
+3459.7 -1641.3 | ? d3d4d7 |  | b=464942
+3422.9 -1621.1 | ? cdcbcc |  | b=422a1d
+3431.5 -1630.3 | ? d8d7da |  | b=201e1a
+3461.5 -1646.8 | ? c4c9cd |  | b=3a3130
+3459.8 -1653.1 | ? cdccbb | = a68f7c | b=463d3a b14=6b5a57
+3433.7 -1642.2 | ? 4d462b |  | b=423d34
+3449.1 -1652.5 | ? - | = b9aea6 | b14=5b564d
+3454.1 -1657.4 | ? a1a6ae | = b0aa9e | b=3e3836 b14=483f3a
+3414.4 -1636.1 | ? - |  | b14=545148
+3422.8 -1644.4 | ? 68604a |  | b=62564d
+3453.0 -1664.6 | ? dbdcdd |  | b=2b231e
+3449.3 -1668.4 | ? -
+3441.4 -1667.5 | ? d9d8d9 |  | b=3b2f22
+3416.9 -1655.6 | ? 716d56 |  | b=332a26
+3438.0 -1670.2 | ? cdc8ca |  | b=5b2024
+3435.1 -1673.0 | ? c3cbcd |  | b=601f26
+3433.2 -1676.1 | ? 979687 |  | b=4f4c46
+@Phố Đinh Liệt
+3281.9 -1539.6 | ? b1aea9 | = f1e2b3 | b=383437 b14=1d1a26
+3266.9 -1519.3 | ? -
+3267.3 -1523.8 | ? -
+3263.3 -1518.2 | ? -
+3282.2 -1546.3 | ? a19f94 | = cdb79f | b=29221a b14=3e3330
+3279.6 -1541.1 | ? 807a78 | = cdb56f | b=382f32 b14=312d22
+3260.9 -1526.4 | ? d2bba1 | = cdbd8f | b=40201c b14=a98264
+3258.9 -1528.9 | ? cdc1b6 |  | b=262724
+3260.8 -1533.5 | ? 757361 | = cdc6a9 | b=29251e b14=613a27
+3277.9 -1549.2 | ? -
+3276.4 -1553.4 | ? 606055 |  | b=782c2c
+3259.3 -1535.8 | ? 616358 | = cdccba | b=303337 b14=6b3323
+3257.8 -1538.0 | ? 5a584c | = cdc9b8 | b=401817 b14=5e372f
+3253.1 -1539.2 | ? 7f7c71 |  | b=462420
+3275.5 -1559.3 | ? c0cdcc | = cdc8b2 | b=205659 b14=292421
+3258.1 -1544.2 | ? -
+3260.6 -1548.5 | ? 848075 |  | b=877f76
+3259.4 -1551.8 | ? a2a29b | = cacdbd | b=1f3257 b14=3d382a
+3271.8 -1570.0 | ? -
+3258.7 -1557.5 | ? - | = 847a67 | b14=19171a
+3270.3 -1572.8 | ? ccced1 |  | b=897e6f
+3254.8 -1561.5 | ? cdcdc8 | = ced0c0 | b=574238 b14=423f35
+3268.4 -1575.8 | ? c1c8cd |  | b=494b43 b14=9e5b49
+3255.9 -1565.0 | ? -
+3267.5 -1579.4 | ? -
+3254.9 -1567.9 | ? cdc8c6 |  | b=4f473a
+3265.8 -1583.8 | ? c6cacd |  | b=727675
+3253.0 -1570.8 | ? cdccc9 | = cdcaae | b=3b3d54 b14=352c28
+3265.7 -1588.5 | ? c1cacd | = d1c3ad | b=6f7e7b b14=3d3933
+3250.4 -1575.3 | ? -
+3252.5 -1577.9 | ? aaa29e |  | b=221d27
+3228.6 -1567.7 | ? -
+3263.0 -1591.6 | ? 807361 |  | b=87695b
+3250.8 -1582.4 | ? c8cccd | = cacdc0 | b=3b3528 b14=36312d
+3261.3 -1595.6 | ? 685645 | = cdb679 | b=736759
+3249.3 -1587.3 | ? cdbdae |  | b=655a49
+3246.7 -1594.3 | ? cdc4be | = cdc08f | b=64382a b14=4c462d
+@Phố Hàng Đào
+3287.2 -1439.3 | ? babcbc | = e7c78f | b=281f21 b14=433b21
+3283.5 -1441.4 | ? -
+3272.8 -1431.8 | ? -
+3271.7 -1436.8 | ? c5cbcd | = 9a8f68 | b=55413b b14=36170c
+3273.6 -1455.7 | ? d4d4d5 |  | b=595b53
+3264.6 -1439.9 | ? c8cacd |  | b=636766
+3259.7 -1442.9 | ? cbcccd | = 938e74 | b=192d45 b14=484d45
+3260.9 -1454.4 | ? a6a299 | = a9b1a1 | b=433c36 b14=48423b
+3258.2 -1449.3 | ? -
+3243.9 -1424.6 | ? -
+3246.8 -1427.5 | ? -
+3236.0 -1420.2 | ? -
+3244.4 -1428.8 | ? cdcbc8 | = cdc6a0 | b=777268 b14=292724
+3260.1 -1467.9 | ? c7cacd |  | b=616b69
+3241.6 -1430.2 | ? cecfd0 |  | b=68655e
+3248.7 -1449.8 | ? c8cbcd |  | b=6d6c67
+3229.6 -1427.4 | ? -
+3255.7 -1474.8 | ? 8c8682 |  | b=2b1818
+3230.0 -1431.2 | ? cdcbc8 | = cdcaae | b=5c5a52 b14=5a594e
+3251.9 -1468.3 | ? cdcac6 |  | b=424748
+3235.5 -1437.1 | ? c2c8c4 |  | b=484d50
+3224.2 -1433.7 | ? cfcbc7 |  | b=434240 b14=3e3c39
+3242.8 -1469.4 | ? c4c9cd |  | b=19212b
+3225.5 -1439.7 | ? d4d6d8 |  | b=676863
+3227.2 -1445.6 | ? cdc7c1 |  | b=8e8f8a
+3236.9 -1470.4 | ? b0b1ab |  | b=49453b
+3226.8 -1449.2 | ? cdcdcc |  | b=aab0af
+3221.3 -1448.8 | ? cacbcd |  | b=686967
+3235.4 -1474.9 | ? c8cbcd | = cdc39d | b=1a1e20 b14=1a1814
+3218.7 -1452.8 | ? cdcbcc |  | b=1c1a15
+3213.9 -1453.8 | ? cdcfd0 |  | b=6c7065 b14=49423c
+3215.2 -1461.4 | ? c2a570 | = baa77f | b=636d6b b14=38352f
+3198.9 -1451.6 | ? -
+3224.9 -1489.6 | ? - | = e1b851 | b14=241913
+3186.6 -1445.7 | ? cdcdc8 |  | b=5b666f
+3219.1 -1488.7 | ? 8c8e8e |  | b=433129
+3221.9 -1498.8 | ? -
+3193.4 -1460.7 | ? - | = 9f977e | b14=4b4e5e
+3216.8 -1490.8 | ? -
+3202.0 -1473.3 | ? -
+3212.9 -1494.7 | ? 928675 | = f0e1be | b=2a2421 b14=6a6551
+3211.4 -1496.9 | ? cccbcd | = eaddb5 | b=1d1b1a b14=481b0f
+3216.9 -1509.9 | ? -
+3195.1 -1471.6 | ? ccced0 |  | b=6f5d48
+3207.8 -1498.0 | ? -
+3180.9 -1464.7 | ? d4d3d2 | = cdbb94 | b=a2acb0 b14=45433b
+3172.5 -1459.6 | ? -
+3202.9 -1501.1 | ? a7b8c5 | = cdc6a6 | b=231717 b14=13110d
+3173.5 -1466.7 | ? 8e847a | = cac096 | b=838990 b14=7f7451
+3200.1 -1505.2 | ? -
+3170.0 -1471.2 | ? c4bab5 | = 9f9b82 | b=58595c b14=675e4a
+3198.8 -1509.9 | ? 6c604d | = 555448 | b=171615 b14=322f26
+3194.8 -1508.6 | ? 8b867a |  | b=3e372e
+3183.3 -1488.8 | ? ccc8b5 |  | b=8b8879
+3167.8 -1478.3 | ? cdc2b3 | = cdccb9 | b=8e9496 b14=4b483d
+3190.4 -1511.2 | ? - | = cdc6b2 | b14=4c5c75
+3193.0 -1519.3 | ? c4c7cd |  | b=151514
+3174.6 -1489.8 | ? - | = b6a788 | b14=9caeab
+3160.6 -1483.5 | ? - | = cdc4a9 | b14=7b715f
+3185.9 -1519.8 | ? - | = cdcdab | b14=496682
+3169.7 -1498.2 | ? bab5ad |  | b=5f6666 b14=6d6750
+3182.8 -1522.0 | ? -
+3166.4 -1499.5 | ? - |  | b14=a59261
+3179.8 -1522.5 | ? abb4a5 | = 9d935e | b=5e635d b14=83740d
+3176.4 -1523.2 | ? 9fa292 |  | b=c2bcad
+3180.8 -1540.4 | ? aba58c |  | b=777e7c
+3163.6 -1503.2 | ? c9cccd | = b0aaa1 | b=947b54 b14=464136
+3175.9 -1528.0 | ? cdc1ab | = 828677 | b=7c7e78 b14=1883be
+3161.6 -1506.2 | ? cdbb8b |  | b=af996e
+3153.2 -1501.6 | ? 888f8c |  | b=2b3542
+3170.5 -1527.7 | ? 6c655d | = cdbc96 | b=6f7476 b14=758996
+3155.6 -1507.2 | ? 60564d | = 968f74 | b=15191f b14=3d3830
+3150.4 -1505.2 | ? 8a9093 |  | b=757a82
+3163.8 -1532.3 | ? d5d1ce |  | b=1a1714
+@Phố Lương Văn Can
+3269.0 -1297.0 | ? a1aebd |  | b=727d84
+3260.5 -1317.9 | ? 93646b | = c1b893 | b=2e1e1f b14=6d2922
+3269.1 -1340.4 | ? -
+3257.9 -1324.9 | ? - |  | b=214675 b14=253560
+3262.0 -1347.5 | ? -
+3256.8 -1346.4 | ? c8cdcd |  | b=c7b69f
+3254.7 -1350.9 | ? cfd0d1 |  | b=6a5753 b14=454431
+3247.7 -1322.1 | ? - | = ccccab | b14=1b1a15
+3251.7 -1354.7 | ? bfc5cd |  | b=628f91
+3248.2 -1358.0 | ? b9c1cd |  | b=2f2d24
+3240.6 -1339.9 | ? - | = 595546 | b14=26231c
+3244.9 -1361.2 | ? -
+3236.5 -1334.0 | ? -
+3236.8 -1343.5 | ? b2a990 |  | b=838073
+3233.9 -1348.5 | ? 7b7e7e |  | b=63645c
+3237.9 -1365.6 | ? c4c9cd |  | b=585545
+3235.2 -1369.4 | ? bec4cd |  | b=312b22
+3229.4 -1349.2 | ? 948e7e |  | b=3f3e3b
+3231.3 -1379.5 | ? -
+3223.6 -1352.1 | ? c8c7cd
+3223.1 -1362.2 | ? cccccd |  | b=3e3e33
+3219.8 -1354.3 | ? cdc6c0 |  | b=1d1714
+3220.1 -1364.9 | ? c1c6cd |  | b=95acb8
+3216.0 -1356.6 | ? caced4 |  | b=393d38
+3211.5 -1357.8 | ? c2c7cd |  | b=90856d
+3213.4 -1366.5 | ? - |  | b=958665
+3216.1 -1415.7 | ? -
+3213.3 -1414.7 | ? -
+3209.5 -1412.9 | ? -
+3202.1 -1419.5 | ? -
+3206.8 -1405.9 | ? -
+3204.2 -1405.5 | ? -
+3200.5 -1406.8 | ? b9c4cd |  | b=c8c2b8 b14=2c251f
+3191.5 -1387.3 | ? -
+3193.6 -1410.5 | ? -
+3190.1 -1391.5 | ? 746965 |  | b=433b35
+3185.0 -1388.6 | ? cdbfb1 | = d3ccb2 | b=7e8e97 b14=585249
+3188.3 -1411.6 | ? cdc8bf |  | b=747d86
+3162.7 -1365.1 | ? -
+3160.5 -1357.8 | ? -
+3181.9 -1396.7 | ? a9a29e |  | b=40322c
+3184.6 -1414.1 | ? cfc9be | = b3c1cd | b=8f9ca0
+3182.9 -1416.2 | ? - | = e2deb6 | b14=aba78f
+3179.5 -1418.0 | ? a9bcbe |  | b=2d1a17
+3166.7 -1402.1 | ? a9aa9f | = 717361 | b=4b4b44 b14=0b0606
+3171.0 -1401.6 | ? - | = cccdcc | b14=311c14
+3176.9 -1420.0 | ? c1c8c2 |  | b=869193
+3174.6 -1421.8 | ? cbcdc6 |  | b=3d7893
+3168.0 -1404.1 | ? adb2a6 |  | b=415362
+3170.6 -1424.9 | ? -
+3167.2 -1426.5 | ? -
+3158.3 -1404.4 | ? - |  | b=687275
+3153.1 -1408.4 | ? c2c2bc | = 888c7c | b=6b635a b14=12131c
+3164.7 -1428.0 | ? cacccd |  | b=137bc5
+3162.4 -1432.9 | ? bbc7cd |  | b=d0c9b9 b14=e4d3ab
+3162.2 -1428.7 | ? bac3cd |  | b=5d6668
+3150.9 -1413.1 | ? bec9cc |  | b=9aa6b1
+3147.5 -1414.9 | ? - | = 8c8a70 | b14=150f0c
+3154.7 -1435.6 | ? cbcdc5 |  | b=635f54
+3151.9 -1442.0 | ? - | = bdebec | b14=c3a54f
+3141.6 -1413.9 | ? 86928c |  | b=535852
+3140.8 -1419.8 | ? c1c9cd |  | b=667681
+3146.5 -1437.7 | ? d0c4af |  | b=47412c
+3137.9 -1421.3 | ? - | = cccdcc | b14=3c2e0a
+3143.7 -1441.8 | ? c4cacd | = f6f3b7 | b=cbc1ab b14=7da4d3
+3137.5 -1460.1 | ? c3cccd |  | b=a0adb3
+3135.9 -1426.0 | ? 8c887c |  | b=383734
+3130.7 -1428.9 | ? 585956 |  | b=4e4748
+3118.3 -1417.2 | ? -
+@Phố Trần Nguyên Hãn
+3687.6 -1220.2 | ? 7b7567 | = cdc89c | b=252726 b14=848065
+3702.0 -1228.3 | ? cdc9c9 | = cdc7b4 | b=8a8a89 b14=674835
+3685.9 -1207.7 | ? b9c0d0 |  | b=252627
+3717.7 -1241.7 | ? cbcbcd |  | b=707980
+3712.7 -1230.8 | ? -
+3735.5 -1259.3 | ? -
+3736.9 -1154.6 | ? a7aeb0 |  | b=676969
+3733.3 -1242.0 | ? cfcecf |  | b=25241e
+3738.8 -1243.8 | ? -
+3750.1 -1265.0 | ? - |  | b=302e27 b14=bdb380
+3759.1 -1271.0 | ? - |  | b=27261e b14=171512
+3756.3 -1209.6 | ? -
+3758.0 -1219.8 | ? 606459 |  | b=3c3c34
+3762.6 -1221.7 | ? 969992 |  | b=3d403f
+3766.1 -1264.5 | ? c7cdc1 |  | b=26241d
+3767.8 -1226.9 | ? - |  | b=777b79 b14=433e36
+3772.2 -1225.0 | ? a2b2c6 |  | b=333b3b
+3775.3 -1266.2 | ? -
+3776.1 -1228.8 | ? - |  | b=a6aab4
+3780.2 -1230.3 | ? - |  | b=9b9286 b14=363732
+3781.9 -1269.4 | ? c5cccd | = cdcdbc | b=989483 b14=898566
+3784.8 -1271.3 | ? -
+3787.9 -1273.3 | ? b0bdcd | = 51503b | b=dad8d2 b14=6c6d59
+3791.6 -1275.8 | ? cdcdc7
+3796.1 -1278.8 | ? c8cbcd |  | b=6c706c
+3822.7 -1355.8 | ? -
+3814.4 -1302.0 | ? cdcdcc | = cdcab2 | b=7d7d73 b14=a89559
+3827.4 -1302.5 | ? 9f9480 |  | b=41454a
+3831.6 -1303.1 | ? 757769 |  | b=3c3a30
+3836.9 -1306.6 | ? -
+3841.7 -1312.1 | ? -
+3865.2 -1296.8 | ? - | = aba788 | b14=686155
+3868.8 -1299.5 | ? -
+3877.8 -1293.0 | ? -
+3869.6 -1330.5 | ? -
+3872.9 -1332.5 | ? - | = cdd3c4 | b14=5c584b
+3883.0 -1303.7 | ? - | = c4cdc6 | b14=1f161b
+3869.6 -1349.0 | ? -
+3886.0 -1305.6 | ? -
+3876.1 -1334.4 | ? -
+3887.7 -1312.0 | ? -
+3893.0 -1315.3 | ? -
+3925.9 -1331.3 | ? -
+3931.8 -1341.7 | ? -
+3940.5 -1348.4 | ? -
+3949.8 -1350.0 | ? -
+3946.2 -1409.8 | ? - | = cdc29f | b14=554d3b
+3960.4 -1360.1 | ? - | = cdb98a | b14=6f634a
+3969.1 -1362.2 | ? - | = cdc192 | b14=24221d
+3971.9 -1359.0 | ? -
+3974.3 -1356.0 | ? -
+3976.6 -1353.2 | ? -
+3979.4 -1349.8 | ? -
+3981.1 -1361.5 | ? -
+3984.5 -1364.3 | ? - | = cdc091 | b14=3c362c
+3988.0 -1367.2 | ? -
+3987.2 -1378.7 | ? -
+3991.0 -1382.1 | ? - |  | b14=cfcfbd
+@Phố Đinh Lễ
+3837.6 -933.0 | ? -
+3826.8 -925.0 | ? 9eaebd |  | b=78818b
+3831.2 -925.7 | ? b5c2cd | = cccdba | b=2d2822 b14=46434a
+3933.9 -968.8 | ? -
+3852.7 -925.6 | ? -
+3865.4 -927.2 | ? cbcdca |  | b=5c553c
+3888.4 -923.8 | ? - | = d9cc9a | b14=ecd583
+3845.9 -892.7 | ? -
+3850.3 -893.4 | ? a3a2a5 |  | b=852931
+3858.5 -888.3 | ? -
+3862.6 -889.1 | ? abb1aa | = d1cdc2 | b=44413d b14=524741
+3866.5 -889.8 | ? - | = d0ccbf | b14=5e5141
+3870.7 -893.8 | ? c4c2ba | = cec19b | b=2c2a26 b14=2c313a
+3874.4 -894.5 | ? -
+3923.6 -929.0 | ? - | = f6f0bf
+3927.3 -928.0 | ? 696058 |  | b=6d655d
+3957.5 -905.8 | ? -
+3968.0 -904.7 | ? a1a3a3 |  | b=5e605f
+3981.1 -885.0 | ? -
+@Phố Báo Khánh
+3318.9 -1151.5 | ? cdcac9 |  | b=303030
+3310.6 -1210.5 | ? -
+3309.0 -1207.2 | ? -
+3307.4 -1203.9 | ? cac8cc
+3306.2 -1198.6 | ? 6d7467 |  | b=5b615f
+3304.3 -1194.3 | ? 8b8364 |  | b=322b25
+3302.8 -1191.1 | ? -
+3300.2 -1176.2 | ? - |  | b=2a2621
+3298.7 -1171.9 | ? 837864 |  | b=1c1b16
+3293.8 -1167.6 | ? caced3 |  | b=64655d
+3286.9 -1161.4 | ? cbcccd |  | b=3b3023
+3284.6 -1155.3 | ? -
+3282.8 -1151.9 | ? -
+3280.9 -1148.3 | ? -
+@Phố Nhà Thờ
+3346.0 -1052.6 | ? 64706c |  | b=555f5b
+3319.0 -1066.8 | ? 8b8c7f |  | b=6a7073
+3366.4 -1010.9 | ? -
+3340.7 -1046.8 | ? 6f644d |  | b=151210
+3333.8 -1036.1 | ? -
+3331.5 -1029.8 | ? 7a6f69 |  | b=41413a
+3328.7 -1027.2 | ? -
+3325.6 -1024.2 | ? c1c8c5
+3302.7 -1050.5 | ? cdc6bd |  | b=4c4745
+3323.6 -1016.0 | ? -
+3302.7 -1040.0 | ? d6d8db |  | b=58514a
+3323.2 -1007.6 | ? a6a5a2 |  | b=201d1b
+3300.1 -1036.9 | ? -
+3308.5 -1015.0 | ? -
+3295.2 -1032.4 | ? - |  | b=202423
+3309.6 -1004.3 | ? c6cdcd |  | b=5f5557
+3292.1 -1027.8 | ? -
+3289.7 -1024.9 | ? d1d4d8 |  | b=31332d
+3301.7 -997.8 | ? -
+3285.0 -1020.5 | ? c5c9cd |  | b=4b4e49
+3281.1 -1016.6 | ? -
+3292.5 -996.9 | ? cdc4c9 |  | b=434449
+3277.9 -1013.3 | ? -
+3275.0 -1010.4 | ? -
+@Phố Gia Ngư
+3462.9 -1570.4 | ? c8c8cd | = 5c583d | b=63584e b14=11100f
+3432.7 -1579.0 | ? -
+3429.0 -1577.1 | ? -
+3424.9 -1575.2 | ? -
+3421.2 -1573.4 | ? -
+3453.9 -1591.5 | ? ad9b8e | = ab9f88 | b=797671 b14=3d392d
+3413.2 -1567.5 | ? -
+3418.1 -1571.9 | ? -
+3447.6 -1588.7 | ? -
+3443.6 -1586.8 | ? -
+3415.3 -1569.9 | ? -
+3439.3 -1584.7 | ? -
+3375.4 -1545.3 | ? -
+3435.3 -1582.7 | ? -
+3371.9 -1543.6 | ? -
+3368.1 -1542.3 | ? -
+3409.3 -1569.7 | ? -
+3405.7 -1568.4 | ? -
+3365.1 -1539.0 | ? -
+3362.0 -1536.6 | ? -
+3382.2 -1551.7 | ? -
+3399.5 -1566.1 | ? -
+3384.3 -1555.4 | ? -
+3350.4 -1530.0 | ? -
+3376.9 -1552.1 | ? -
+3356.7 -1536.1 | ? -
+3391.8 -1563.4 | ? -
+3320.6 -1501.7 | ? -
+3346.8 -1528.2 | ? -
+3351.6 -1535.6 | ? -
+3329.4 -1517.7 | ? -
+3414.9 -1594.2 | ? -
+3402.9 -1597.3 | ? -
+3407.5 -1590.5 | ? -
+3403.3 -1588.5 | ? -
+3337.5 -1533.6 | ? -
+3322.1 -1515.4 | ? -
+3398.7 -1586.2 | ? -
+3394.3 -1585.1 | ? -
+3390.5 -1581.0 | ? -
+3303.8 -1501.9 | ? -
+3296.3 -1505.0 | ? - | = cdab41 | b14=241b18
+3371.4 -1577.2 | ? -
+3362.9 -1577.3 | ? -
+3361.9 -1569.7 | ? -
+3330.6 -1533.0 | ? -
+3359.7 -1565.4 | ? -
+3320.3 -1527.1 | ? -
+3355.2 -1566.5 | ? -
+3349.2 -1571.1 | ? -
+3349.7 -1559.4 | ? -
+3340.9 -1564.6 | ? -
+3336.1 -1563.0 | ? -
+3332.8 -1561.3 | ? -
+3328.9 -1561.4 | ? -
+3325.4 -1559.2 | ? -
+3323.2 -1556.0 | ? -
+3319.9 -1554.4 | ? -
+3372.7 -1598.1 | ? -
+3317.0 -1552.9 | ? -
+3302.3 -1550.1 | ? -
+3277.1 -1504.4 | ? - |  | b14=aaab99
+3271.6 -1503.2 | ? -
+3275.3 -1510.8 | ? - |  | b=23231e b14=1e1d1a
+3274.0 -1506.6 | ? -
+3269.0 -1501.7 | ? -
+3288.5 -1535.2 | ? -
+3285.5 -1529.8 | ? c1c2c0 | = d5d4bd | b=21282e b14=3d3f3a
+3264.8 -1502.3 | ? -
+3283.0 -1532.6 | ? b8a996 | = ebdcaa | b=837d33 b14=3a3634
+3252.3 -1498.4 | ? -
+3248.0 -1493.1 | ? -
+3244.2 -1490.5 | ? -
+3257.9 -1517.4 | ? -
+3237.5 -1485.0 | ? -
+3240.8 -1489.0 | ? -
+3238.5 -1487.1 | ? -
+3233.2 -1481.6 | ? -
+3251.8 -1514.9 | ? -
+3229.5 -1478.0 | ? -
+3248.1 -1512.2 | ? -
+3245.7 -1508.9 | ? -
+3233.6 -1494.4 | ? -
+3242.0 -1507.9 | ? -
+3237.7 -1505.3 | ? -
+3223.7 -1484.3 | ? -
+@Phố Nguyễn Xí
+3879.1 -897.5 | ? c7c6cd | = cdc9be | b=65696b
+3882.6 -898.1 | ? 696b61 |  | b=4d3e2f
+3886.3 -898.8 | ? -
+3890.4 -899.5 | ? 908c80 | = 9e9b8f | b=201e19 b14=736646
+3895.7 -903.9 | ? -
+3896.4 -899.5 | ? -
+3897.3 -894.7 | ? -
+3891.1 -882.1 | ? -
+3898.1 -890.2 | ? -
+@Phố Tràng Thi
+3583.6 -817.0 | ? -
+3543.9 -815.3 | ? -
+3602.3 -783.9 | ? -
+3598.1 -782.5 | ? -
+3592.7 -783.3 | ? -
+3589.0 -782.0 | ? -
+3571.8 -770.7 | ? -
+3532.1 -772.0 | ? -
+3539.6 -770.2 | ? -
+3526.6 -770.3 | ? -
+3522.1 -769.7 | ? -
+3517.8 -769.2 | ? -
+3513.5 -768.5 | ? -
+3509.2 -767.2 | ? -
+3504.3 -765.0 | ? -
+3497.4 -764.6 | ? -
+3438.7 -786.4 | ? -
+3490.1 -766.1 | ? -
+3422.1 -796.1 | ? -
+3435.1 -785.7 | ? -
+3431.6 -785.0 | ? -
+3486.2 -758.0 | ? -
+3482.9 -757.5 | ? -
+3427.9 -784.4 | ? -
+3420.3 -784.7 | ? -
+3417.2 -784.2 | ? -
+3414.0 -783.6 | ? -
+3409.8 -781.5 | ? -
+3405.0 -781.0 | ? -
+3401.7 -780.4 | ? -
+3346.4 -785.8 | ? -
+3497.8 -732.7 | ? -
+3390.9 -781.2 | ? -
+3397.3 -776.4 | ? -
+3440.6 -724.1 | ? -
+3386.3 -780.4 | ? -
+3381.2 -779.5 | ? -
+3393.8 -772.7 | ? -
+3376.9 -778.7 | ? -
+3372.4 -777.9 | ? -
+3383.0 -769.8 | ? -
+3378.2 -768.9 | ? -
+3367.8 -770.9 | ? -
+3373.3 -768.1 | ? -
+@Phố Ngô Quyền
+3897.3 -1271.9 | ? -
+3873.7 -1376.6 | ? -
+3888.2 -1348.2 | ? -
+3898.7 -1307.9 | ? -
+3907.5 -1260.4 | ? -
+3898.6 -1297.8 | ? -
+3903.6 -1240.8 | ? -
+3910.2 -1253.6 | ? -
+3911.7 -1249.2 | ? -
+3904.1 -1314.7 | ? -
+3897.6 -1318.1 | ? -
+3916.8 -1230.3 | ? -
+3880.9 -1410.4 | ? -
+3930.1 -1311.9 | ? -
+3883.6 -1413.3 | ? -
+3928.3 -1316.2 | ? -
+3926.9 -1326.5 | ? -
+3932.5 -1308.1 | ? -
+3930.0 -1323.1 | ? -
+3937.7 -1283.8 | ? -
+3934.1 -1303.7 | ? -
+3939.5 -1279.5 | ? -
+3941.7 -1275.5 | ? -
+3944.9 -1272.4 | ? -
+3945.6 -1267.3 | ? -
+3946.8 -1294.7 | ? -
+3948.3 -1263.7 | ? -
+3949.9 -1248.7 | ? -
+3948.1 -1239.5 | ? -
+3953.2 -1261.8 | ? -
+3952.0 -1236.9 | ? -
+3956.3 -1258.6 | ? -
+3954.8 -1233.6 | ? -
+3908.4 -1071.7 | ? -
+3960.8 -1225.8 | ? -
+3964.2 -1228.2 | ? -
+3911.7 -1429.2 | ? -
+3926.4 -1074.7 | ? -
+3930.1 -1002.2 | ? -
+3997.2 -927.0 | ? -
+3998.0 -922.5 | ? -
+3998.8 -918.0 | ? -
+4000.0 -912.5 | ? -
+4003.1 -892.2 | ? -
+4003.8 -888.5 | ? -
+4005.5 -884.9 | ? -
+3981.0 -834.6 | ? -
+4010.7 -850.6 | ? -
+3984.9 -817.1 | ? -
+3987.3 -804.4 | ? -
+@Phố Hàng Bài
+3760.5 -809.9 | ? -
+3778.7 -801.2 | ? -
+3808.5 -819.5 | ? -
+3807.0 -814.8 | ? -
+3806.1 -804.5 | ? -
+3808.3 -796.3 | ? -
+3809.2 -792.6 | ? -
+3782.4 -780.9 | ? -
+3784.3 -774.2 | ? -
+3781.2 -762.7 | ? -
+3792.6 -756.9 | ? -
+3793.6 -751.2 | ? -
+3819.0 -756.5 | ? -
+3787.8 -742.9 | ? -
+3798.8 -724.0 | ? -
+@Phố Lê Thạch
+3787.6 -1074.3 | ? -
+3791.4 -1075.7 | ? -
+3841.3 -1104.2 | ? -
+3752.2 -1020.7 | ? -
+3757.7 -1022.5 | ? -
+3762.1 -1024.0 | ? -
+3766.8 -1025.7 | ? -
+3771.2 -1027.2 | ? -
+3775.9 -1028.8 | ? -
+3780.2 -1030.3 | ? -
+3783.9 -1031.6 | ? -
+3787.9 -1033.1 | ? -
+3792.4 -1034.6 | ? -
+3796.6 -1036.1 | ? -
+3800.2 -1037.4 | ? -
+3803.6 -1038.5 | ? -
+3807.7 -1040.0 | ? -
+3811.9 -1041.5 | ? -
+3815.6 -1042.8 | ? -
+3819.5 -1044.6 | ? -
+3822.7 -1045.7 | ? -
+3827.7 -1045.4 | ? -
+3831.0 -1046.3 | ? -
+3848.3 -1033.8 | ? -
+3861.7 -1058.4 | ? -
+3876.9 -1064.7 | ? -
+3898.9 -1072.5 | ? -
+3903.7 -1071.7 | ? -
+3912.9 -1072.3 | ? -
+3917.4 -1072.8 | ? -
+3921.8 -1074.3 | ? -
+@Phố Lê Lai
+3710.6 -1125.0 | ? -
+3790.0 -1142.6 | ? -
+3828.8 -1157.3 | ? -
+3822.0 -1140.0 | ? -
+3781.1 -1093.3 | ? -
+3843.8 -1149.0 | ? -
+3847.9 -1150.8 | ? -
+3851.9 -1152.5 | ? -
+3978.1 -1239.2 | ? -
+3975.9 -1221.8 | ? -
+3984.1 -1244.7 | ? -
+3987.2 -1247.2 | ? -
+3990.7 -1250.0 | ? -
+3994.3 -1252.9 | ? -
+3997.4 -1255.5 | ? -
+4000.6 -1258.1 | ? -
+4004.4 -1261.0 | ? -
+4007.7 -1263.7 | ? -
+4004.9 -1273.4 | ? -
+4024.3 -1255.0 | ? -
+4044.6 -1238.1 | ? -
+4055.3 -1268.2 | ? -
+4073.6 -1253.4 | ? -
+4076.9 -1257.1 | ? -
+4080.1 -1261.1 | ? -
+4089.7 -1268.8 | ? -
+4092.9 -1271.9 | ? -
+4095.6 -1275.6 | ? -
+4098.8 -1278.8 | ? -
+@Phố Tông Đản
+3948.7 -1337.8 | ? -
+3952.2 -1346.2 | ? -
+3965.3 -1316.8 | ? -
+3957.0 -1341.6 | ? -
+3959.2 -1339.3 | ? -
+3968.0 -1313.2 | ? -
+3961.7 -1336.7 | ? -
+3970.8 -1309.8 | ? -
+3964.4 -1333.8 | ? -
+3973.5 -1306.2 | ? -
+3966.9 -1328.5 | ? -
+3969.1 -1325.4 | ? -
+3962.8 -1356.9 | ? -
+3984.9 -1309.4 | ? -
+3987.7 -1305.9 | ? -
+3990.5 -1302.4 | ? -
+3993.2 -1298.9 | ? -
+3985.8 -1347.7 | ? -
+3987.0 -1337.4 | ? -
+3996.0 -1295.4 | ? -
+3988.4 -1344.6 | ? -
+3989.9 -1334.2 | ? -
+3998.2 -1291.4 | ? -
+3993.5 -1331.5 | ? -
+4003.6 -1285.9 | ? -
+4006.6 -1281.6 | ? -
+4019.7 -1310.5 | ? -
+4041.9 -1224.5 | ? -
+4040.0 -1287.0 | ? -
+4069.3 -1200.0 | ? -
+4063.1 -1223.8 | ? -
+4066.4 -1220.3 | ? -
+4069.6 -1216.8 | ? -
+4069.9 -1250.1 | ? -
+4072.6 -1247.2 | ? -
+4075.5 -1244.0 | ? -
+4084.3 -1249.2 | ? -
+4098.3 -1186.4 | ? -
+4085.6 -1232.0 | ? -
+4087.5 -1225.2 | ? -
+4090.5 -1222.0 | ? -
+4093.4 -1218.8 | ? -
+4098.1 -1214.4 | ? -
+4101.7 -1211.7 | ? -
+4104.1 -1207.7 | ? -
+4111.3 -1205.4 | ? -
+4116.8 -1139.9 | ? -
+4114.7 -1201.8 | ? -
+4120.8 -1200.7 | ? -
+4116.6 -1172.5 | ? -
+4119.6 -1169.2 | ? -
+4151.8 -1167.8 | ? -
+4154.9 -1164.4 | ? -
+4157.6 -1161.2 | ? -
+4160.4 -1158.1 | ? -
+4166.5 -1154.1 | ? -
+4168.8 -1150.1 | ? -
+4171.9 -1146.8 | ? -
+4172.9 -1141.6 | ? -
+4175.4 -1143.9 | ? -
+4178.1 -1146.3 | ? -
+4188.5 -1155.7 | ? -
+4178.5 -1099.4 | ? -
+4182.1 -1095.6 | ? -
+4188.5 -1088.5 | ? -
+4215.5 -1105.3 | ? -
