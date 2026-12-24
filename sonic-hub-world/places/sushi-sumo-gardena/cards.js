@@ -4,7 +4,7 @@ export const notes = { title: 'Chỗ nào là thật, chỗ nào là đoán', bo
   ['p', 'Băng chuyền chạy 8,2 cm một giây, mỗi món cách nhau chừng 14 cm. Hai mươi ba món đi qua theo đúng thứ tự trong ảnh. Tính theo băng chuyền thì ba tấm ảnh chụp trước đoạn quay 17,8, 11,7 và 8,3 giây, khớp với giờ máy ảnh ghi.'],
   ['p', 'Chỉ có một chỗ ngồi: nhìn quanh được, không đi lại. Phần nào ảnh không thấy thì để tối, không thêm gì.'],
   ['p', 'Những chỗ đoán:'],
-  ['ul', ['Đây là quán nào: tên theo áo nhân viên trong ảnh; địa chỉ theo một danh bạ, và khớp với thành phố in trên giấy ở quầy.', 'Thước đo: coi chai sake cao 24 cm, chai nước tương 14,4 cm.', 'Quầy cao bao nhiêu so với sàn.', 'Hết hai mươi ba món thì vòng lại từ đầu, vì không ảnh nào thấy cả băng chuyền.', 'Món trắng trên một chiếc đĩa không nhìn rõ là gì.', 'Lối ra: đặt trong chỗ tối, bên tay phải.']],
+  ['ul', ['Thước đo: coi chai sake cao 24 cm, chai nước tương 14,4 cm.', 'Quầy cao bao nhiêu so với sàn.', 'Hết hai mươi ba món thì vòng lại từ đầu, vì không ảnh nào thấy cả băng chuyền.', 'Món trắng trên một chiếc đĩa không nhìn rõ là gì.', 'Lối ra: đặt trong chỗ tối, bên tay phải.']],
   ['p', 'Khách và nhân viên không dựng. Nhãn chai, giấy và ảnh trên tường để trơn.'],
 ] };
 export const sayYear = () => '16/4/2022, 19:32';

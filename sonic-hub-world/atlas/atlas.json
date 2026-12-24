@@ -27,7 +27,7 @@
       "kind": "khách sạn", "level": 3, "site": "esa-el-segundo-2015",
       "times": [
         { "from": "2015-08-17", "to": "2015-09-26", "what": "ở, phòng tầng 2 — đợt onsite" },
-        { "from": "2019-03", "to": "2019-06", "what": "ở khách sạn — đợt onsite 2019", "guess": "tháng rời khách sạn năm 2019 là đoán" }
+        { "from": "2019-03", "to": "2019-04", "what": "ở khách sạn — đợt onsite 2019", "guess": "ảnh cuối ở khách sạn là ngày 19/4/2019; ngày rời đi là đoán" }
       ],
       "spots": [
         { "id": "bai-xe", "name": "bãi xe", "foot": [39.3, -2.01, 180], "car": [39.3, 3.98, 180, 0],
@@ -58,7 +58,7 @@
     {
       "id": "fpt-usa", "region": "south-bay", "name": "Văn phòng FPT USA", "short": "FPT USA", "address": "801 Parkview Dr N, El Segundo",
       "kind": "chỗ làm", "level": 1, "site": null,
-      "guess": "chỗ này là đoán, anh chưa xác nhận. read: danh sách văn phòng của FPT ghi văn phòng California ở 801 Parkview Drive North, Suite 100, El Segundo; read: tin của FPT ngày 13/11/2014 — văn phòng Los Angeles 500 m² mở ngày 11/11/2014 cho các dự án DirecTV; read: cụm ảnh của anh ngày 29/12/2022 ở Nash St & Maple Ave (33.92740 N, 118.38680 W; ghi trong south-bay-de-bai), cách chỗ đứng trước toà này khoảng 137 m, cách tường gần nhất 109 m — cùng ngày anh chụp khu AT&T; hợp với chỗ này nhưng không chứng minh được. Văn phòng năm 2015 có đúng là chỗ này không thì chưa biết",
+      "src": "confirmed by him 24/12/2026. read: FPT's own list of offices has the California one at 801 Parkview Drive North, Suite 100, El Segundo; FPT's news of 13/11/2014: a Los Angeles office of 500 m², opened 11/11/2014 for the DirecTV projects",
       "times": [{ "from": "2015-08", "to": "2015-09", "what": "văn phòng FPT USA — đi bộ từ khách sạn", "guess": "những ngày nào anh tới đây chưa rõ; lấy đợt onsite 2015" }],
       "spots": [
         { "id": "truoc-cua", "name": "trước toà nhà", "foot": [892.2, -475.0, 200], "car": null,
@@ -81,7 +81,7 @@
       "id": "anza-20606", "region": "south-bay", "name": "20606 Anza Ave", "short": "20606 Anza Ave", "address": "Torrance",
       "kind": "nhà", "level": 3, "site": "anza-2019",
       "times": [
-        { "from": "2019-09", "to": "2021-04-24", "say": "9/2019–24/4/2021", "what": "nhà, căn 19", "guess": "tháng dọn tới là suy từ sổ chi tiêu" },
+        { "from": "2019-04-28", "to": "2021-04-24", "say": "28/4/2019–24/4/2021", "what": "nhà, căn 19", "seen": "ảnh của anh 28/4/2019, 19:17: phòng còn trống, mới có tấm đệm cuộn; 2/5/2019: đã kê giường" },
         { "from": "2021-04-25", "to": "2021-05-22", "say": "25/4–22/5/2021", "what": "nhà, căn 19" },
         { "from": "2021-05-23", "to": "2021-07-11", "say": "23/5–11/7/2021", "what": "nhà, căn 19" },
         { "from": "2021-07-12", "to": "2021-12-14", "say": "12/7–14/12/2021", "what": "nhà, căn 19" },
@@ -98,7 +98,7 @@
           "src": "car: route att-anza-1c park (his photographs of 14/12/2022: by the kerb of Emerald St at the church's grounds); foot: on the walk beside it (z 9007.75…9009.25 on the tiles)" }
       ],
       "inside": [
-        { "scene": "anza-20606", "name": "Căn 19", "from": "2019-09", "to": "2022-03-31", "door": [3056.05, 1.6, 8835.62], "out": [3056.05, 8834.35, 0],
+        { "scene": "anza-20606", "name": "Căn 19", "from": "2019-04-28", "to": "2022-03-31", "door": [3056.05, 1.6, 8835.62], "out": [3056.05, 8834.35, 0],
           "guess": "căn nào trong bốn căn của dãy là của anh là đoán (căn thứ hai từ phía tây)" }
       ]
     },
@@ -120,7 +120,7 @@
     {
       "id": "seven-leaves-torrance", "region": "south-bay", "name": "7 Leaves Cafe · Torrance", "short": "7 Leaves Cafe", "address": "18547 S Western Ave, Torrance",
       "kind": "quán trà", "level": 3, "site": null,
-      "guess": "tên quán theo ly và tấm bảng nhỏ trong ảnh của anh; số nhà theo danh bạ của thành phố Torrance (discovertorrance.com, đọc 22/12/2026): chờ anh xác nhận",
+      "src": "name: his cups and a small board in his pictures; address: the town's own list of restaurants (discovertorrance.com, read 22/12/2026); both confirmed by him 24/12/2026",
       "times": [
         { "from": "2020-07-12", "to": "2020-07-12", "what": "ghé quán, ghế úp trên bàn" },
         { "from": "2020-07-25", "to": "2020-07-25", "what": "ghé quán buổi tối" },
@@ -190,7 +190,7 @@
     {
       "id": "sushi-sumo-gardena", "region": "south-bay", "name": "Sushi Sumo · Gardena", "short": "Sushi Sumo", "address": "1831 W Redondo Beach Blvd, Gardena",
       "kind": "quán ăn", "level": 3, "site": null,
-      "guess": "tên quán theo áo nhân viên trong ảnh của anh; số nhà theo một danh bạ (frankiapp.com, đọc 22/12/2026), khớp với thành phố in trên giấy ở quầy: chờ anh xác nhận",
+      "src": "name: the staff's shirts in his pictures; address: a listing (frankiapp.com, read 22/12/2026), the town and post code as on a paper sleeve at the counter; both confirmed by him 24/12/2026",
       "times": [ { "from": "2022-04-16", "to": "2022-04-16", "what": "ăn sushi băng chuyền" } ],
       "spots": [],
       "inside": [
@@ -201,9 +201,8 @@
     {
       "id": "triple-t-gardena", "region": "south-bay", "name": "Triple-T · Gardena", "short": "Triple-T", "address": "15703 Crenshaw Blvd, Gardena",
       "kind": "quán ăn", "level": 3, "site": null,
-      "guess": "tên quán đọc trên mặt tiền trong ảnh của anh; số nhà 15703 theo một danh bạ (frankiapp.com, đọc 22/12/2026), ảnh chỉ thấy số 15701 ở góc nhà bên cạnh: chờ anh xác nhận",
       "times": [ { "from": "2022-01-14", "to": "2022-01-14", "what": "ghé quán buổi chiều" } ],
-      "src": "times: the clock of his three pictures IMG_8804-8806 (14/1/2022 15:16-15:19). name: read on its front in IMG_8804. address: a listing (frankiapp.com, read 22/12/2026)",
+      "src": "times: the clock of his three pictures IMG_8804-8806 (14/1/2022 15:16-15:19). name: read on its front in IMG_8804. address: a listing (frankiapp.com, read 22/12/2026), confirmed by him 24/12/2026",
       "spots": [],
       "inside": [
         { "scene": "triple-t-gardena", "name": "Chỗ ngồi trong quán", "from": "2022-01-14", "to": "2022-01-14", "door": null, "out": null,

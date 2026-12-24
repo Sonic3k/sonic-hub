@@ -1,6 +1,6 @@
 # anza-20606 — what each part rests on
 
-His flat, number 19 of "Anza Townhomes" at 20606 Anza Ave, Torrance, about September 2019 to 30 March 2022. The
+His flat, number 19 of "Anza Townhomes" at 20606 Anza Ave, Torrance, 28 April 2019 to 30 March 2022. The
 building was never measured: its sizes are worked out from his photographs (Sonic Hub's library, albums under `usa/`) and from
 its outline on OpenStreetMap (way 442655781). Three pieces of furniture he did measure, with his phone (see "His room,
 solved"). Numbers live in `plan.js`, each with its source; this file
@@ -68,6 +68,10 @@ Looked at for things only, no standpoint worked out (too close, too dark or blur
 4017–4023 (2020), 6684, 6926, 6991–6994, 7352, 7360–7362, 7548, 7918, 7919, 8220, 8380, 8408–8414, 8429, 8652, 8653, 9544,
 9802–9806, 9817. The rest of the flat (IMG_0315–0370, 7412, 7488, 7644–7648, 7800, 8986–9279, 9529–9534, 9859, 9860) keeps the places
 of November; of it only IMG_9532 was fitted anew (its window and corner within 20 px), for the living room's west side.
+
+**Found on 24/12/2026: his first weeks here.** IMG_2088 (28/4/2019 19:17: the room empty, a mattress still rolled up), IMG_2093–2096 (2/5/2019 00:38–00:41: the bed made, the lamp, a low white
+shelf) and IMG_2106–2113 (12/5/2019: desk, chair, drawers, the closet open) are of this room: the same window with the socket under its middle, the same stub of wall beside the closet, the
+same sockets and floor. So he had it from 28/4/2019 at the latest, not from September as was guessed from an account book. The room is not yet built after them: before 25/12/2019 it is shown as later pictures have it.
 
 ### What no photograph settles
 
@@ -145,7 +149,7 @@ on 26–27/3/2022 (IMG_9807, 1.19 × 0.74 m) usually was — it is not built.
 ### His room by date (22/12/2026, second round)
 
 Every row of `things.js` has the dates it stood there (`from`, `to`; a day, or a day and an hour), so that each photograph finds
-the room of its own moment. It comes to 15 states: since 9/2019 · 23/3/2020 · 25/4/2021 (the night he came back) · 23/5/2021 by day (the
+the room of its own moment. It comes to 15 states: from the first day · 23/3/2020 · 25/4/2021 (the night he came back) · 23/5/2021 by day (the
 piano laid on the low table) · the same evening (on its legs) · 7/6 · 12/7 · 15/8 · 7/11 (a lit tablet on the music rest in the evenings: the clips IMG_8386, 8503, 8511) · 15/12/2021 · 23/12/2021 from 15:34 (a jacket changed chairs between
 IMG_8697 and IMG_8698) · 23/1/2022 · 13/3 · 26/3 · 31/3/2022 (empty but for the lamp). `?at=` opens it on its moment; a year picked
 on the page shows that year's last state (2022: 30/3, not the emptied room). Between two dated pictures a thing is kept as last seen: that is an assumption.
