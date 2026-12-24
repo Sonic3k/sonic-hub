@@ -96,6 +96,7 @@ The fields (add one where the work needs it, and say so here):
 | `ways[]` | how he went: `id`, `kind` (`foot`, `car`; later `motorbike`, `bicycle`, `bus`, `ride`…), `name`, `say` (how a sentence names it), `model` (where it has a body: `camry`), `times` (`[{ from, to, regions: [region ids], guess? }]`; none: always his, as on foot). On a date, the ways whose time holds there (for that region) are his; `foot` always is |
 | `places[]` | `id`, `region`, `name`, `short` (the panel's bold line and its header), `address`, `kind` (`nhà`, `chỗ làm`, `quán ăn`…), `level` (0 not built · 1 rough, tiles from the map only · 2 its outside built by hand · 3 with an inside), `site` (the world's site that builds it, or `null`) |
 | `places[].times[]` | `from`, `to` (dates), `what` (what it was then, a few words), `guess` (what of it is guessed, in Vietnamese; shown small) |
+| `places[].stages[]` | the states a place was built in, where it changes with the date: `from`, `to`, `what` (what stood then, in his language), `say` (its name where months are too coarse: `Tết 2011`). The panel lists them under *Lúc khác*, apart from his own times, and the region's years take them in |
 | `places[].at`, `.street`, `.note` | a place at level 1 with no spot: its point (`[lat, lon]`, as a map gives it) and the map's name of the street it is on, or a list of names, the first that has a kerb within `reach` metres (80 if not said) taken (`note`: why a place waits, in his language); the bake finds its kerb spot (`world/<region>/places.json`, see Worlds: *From place to place*) and its routes |
 | `places[].spots[]` | where one arrives: `id`, `name`, `foot: [x, z, heading, y]` (where he stands; `y`, the floor's height, only where it is not the ground's), `car: [x, z, heading, y]` (where the car stands, or `null`: then the place's first spot with a car is used), `guess`, `src` |
 | `places[].inside[]` | `scene` (a place's id under `places/`), `name`, `from`, `to` (its door is there on the dates between), `door: [x, y, z]` (its bright dot), `out: [x, z, heading]` (where he stands coming out); `null` for a scene with no outdoors yet |
@@ -871,8 +872,8 @@ from outside; of the alleys those of the estate's own quarter (Vạn Bảo, Đ�
 | `engine/city/things.js`, `belt.js` | trees, poles and wires; the city beyond the squares (blocks of 50 m, towers) and the tower cranes over what was going up |
 | `engine/city/street.js` | what stands and is painted on the streets: names on their plates, house numbers, crossings, traffic lights, bus stops, hedges and railings, tea stalls, pots, bins, people who sit, stand and walk. Five draw calls in all. `ahead(x, z, heading)`: the light before whoever drives there |
 | `engine/city/traffic.js` | what goes by: motorbikes above all, bicycles, cars, buses, each choosing its way at every junction, keeping clear of the others and of him, stopping at the lights; and the motorbikes parked before the shops. Up to 420, two draw calls |
-| `engine/city/building.js` | a building of its own on its plot (below) |
-| `places/ha-noi/rules.js`, `rows.js`, `hours.js` | what a kind of house is put together from; streets with habits of their own; what the sky, the sun and the lamps give at the three hours |
+| `engine/city/building.js`, `walknet.js`, `water.js` | a building of its own on its plot, the net he walks on in it, its still water (below) |
+| `places/ha-noi/rules.js`, `rows.js`, `fronts.js`, `fill.js`, `hours.js` | what a kind of house is put together from; streets with habits of their own; houses known one by one, by date; houses the map has not; what the sky, the sun and the lamps give at the three hours |
 | `places/ha-noi/streets.js` | the city as a site of this region and as the zone he walks in (`own`: `engine/world/foot.js`) |
 | `places/ha-noi/world/city/` | the squares, the kit, the pictures |
 
@@ -889,6 +890,10 @@ from outside; of the alleys those of the estate's own quarter (Vạn Bảo, Đ�
   shine into the estate's ground too, and the estate's three lamps onto the houses beside it (`data/city/make/seam.py`, `LAMPS` in `streets.js`).
 - **What a frame may cost**: some 600,000 triangles and 130 draw calls on a street, up to a million where the estate stands before him (`checks-streets.mjs`, `checks.mjs`). What
   stands on the roofs, thin poles and wires are left out from where they cannot be made out; a telephone gets a shorter `reach` and `nearReach` (`SPARE`).
+- **Single houses, and years.** Everything of the city is of June 2013 but for what is known otherwise: `fronts.js` has houses one by one, by the middle of their plots, each with what it was from which day on (storeys, paint, parts,
+  what its boards sell; `src` in its head). The Worker takes them in the place of the dice (`work.js`: `known`), the neighbours' walls follow, and when the moment moves only the squares where a house changed are laid again
+  (`city.setWhen`). What drives by and whether heads wear helmets follow the year too (`traffic.js`: `YEARS`). So far: the houses round Văn Miếu, 2000 to 2018.
+- **Holes in the map.** Here and there the map has no house where a whole quarter stands. `fill.js` puts small houses there by dice, along lanes (`work.js`: `grown`), all of them guessed. So far: the block east of Hồ Văn.
 - `node places/ha-noi/checks-streets.mjs` walks through all of it: the files, the way out of the estate, the traffic, every place of the atlas, a telephone.
 
 ### A building at its door
@@ -906,6 +911,15 @@ A building that is to look like itself, or to be entered, is made apart from the
 
 The pattern to follow is `places/ha-noi/buildings/lotte/index.js`: the Lotte tower as it stood in June 2013, unfinished, with what it rests on in its head, how it
 stood in other years (`setYear`) and a reach of its own, for it shows from everywhere.
+
+A building may also be **a whole ground that he walks into without a door**, made beforehand like the estate: `places/ha-noi/buildings/van-mieu/` (the temple with its garden and its lake) is that pattern. Its fields: the head of `building.js`.
+
+- `glow`: its sets under `world/ha-noi/b/` (`engine/glow.js`), shapes and traced light; `{ set, from, to }` for what was there only some of the years. The atlas's `stages` say the same to him in words (panel, *Lúc khác*).
+- `ground: true`: the city cuts its own ground away inside `ring`, closes its walk net there and leaves out the walls the map has along it.
+- `net`: where he may walk, storey over storey, read off the shapes (`walknet.js`; its layers bear the sets' names, so a year's ground comes and goes with its set). `box` holds it.
+- `plants`, `guests`: trees and people on its ground, drawn as the city's own are. `mirror`: the sets whose water returns what stands round it (`water.js`): sky, trees and the set itself, with `houses: true` the city's houses as well. `tints`: a roof laid anew. `dots`, `card`: what its bright dots say on that date.
+- The light's head says how far an eye opens in each part (`eye`, `box` in `vm-<hour>.glow`; `eyesAt`); outside all of them the city's own rule holds.
+- To change a shape: `places/ha-noi/buildings/van-mieu/data/make/README.md`. What rests on what: `EVIDENCE.md` beside it.
 
 ## anza-20606: what it rests on
 
