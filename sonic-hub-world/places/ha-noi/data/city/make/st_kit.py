@@ -1,0 +1,257 @@
+"""python3 st_kit.py [names] : the shapes of what stands on the streets → ../kit/street-kit.bin, ../kit/street.json, ../kit/street.webp (the pictures: st_pics.py). Read by street.js.
+Each shape is a function (k, q): q 1 as one sees it from near by, 0 from across the street. It stands on y 0 and looks to -z (heading 0), its right hand at +z's right, +x; what goes along a line (a railing, a hedge) runs along x.
+Written down for every corner: where it is (mm), its way, its paint, how much of the light it gets (traced: a white sky over a grey ground, over what a bare face turned that way would get), what it is (KIND) and which limb it belongs to
+(LIMB), and where on the sheet its picture lies. street.json: per shape its two sets of triangles [first corner, corners, first index, solid indices, cut-out indices], from how far the second does; the kit's own numbers for the house fronts: where a
+number plate has room on each ground floor, and how far its things stand out (from mods.py)."""
+import sys, os, json, gzip, struct, time; sys.path[:0] = ['/home/claude/vb/make', '/home/claude/vb/rt2']
+import numpy as np; from kit import *; import mats, plants, st_people as SP, st_pics; from things_out import ell, wheel; from xe import limb; from glowpack import Place, lin
+OPEN = dict(top=1, legs=2, skin=3, hair=4, acc=5); BURN = dict(glow=6, lampr=7, lampy=8, lampg=9, pedr=10, pedg=11); PIC, LEAF = 12, 13; LIMB = dict(legL=1, legR=2, armL=3, armR=4, body=5, load=6)
+M = {**mats.M, **plants.MATS, **{n: dict(color='#8f8a84', rough=.9) for n in OPEN}, **{n: dict(color='#6a6a66', rough=.5) for n in BURN}, **{'pic:' + n: dict(color='#8a8a86', rough=.8) for n in st_pics.CELL}}
+LOOK = {**M, 'top': dict(color='#5a7fa8', rough=.9), 'legs': dict(color='#2c3038', rough=.9), 'skin': dict(color='#b98a66', rough=.8), 'hair': dict(color='#15110f', rough=.6), 'acc': dict(color='#a83a34', rough=.8)}
+SHAPES = {}
+def shape(name, near=26., far=70., cut=False):
+    def reg(f): SHAPES[name] = (f, near, far); return f
+    return reg
+def pic(k, a, b, c, d, n, two=False):
+    """a picture on a sheet; two: on its back as well, a hair behind (the page draws every triangle from both sides)"""
+    a, b, c, d = (np.asarray(p, float) for p in (a, b, c, d)); o = nrm(np.cross(b - a, d - a)) * .005; k.quad(a, b, c, d, 'pic:' + n, [[0, 0], [1, 0], [1, 1], [0, 1]], lm=0); two and k.quad(b - o, a - o, d - o, c - o, 'pic:' + n, [[0, 0], [1, 0], [1, 1], [0, 1]], lm=0)
+def bar(k, p, q, r, mat, n=6): k.cyl(p, q, r, mat, n=n, caps=False)
+# ─── the street's own ───
+@shape('post', 30, 130)
+def post(k, q): k.lathe([(.075, 0), (.075, .012), (.042, .02), (.040, .30), (.036, 2.50), (1e-3, 2.53)], 'me#8d989c', 10 if q else 4, sharp=(1, 2));
+STEEL, BLACK = 'me#8f979a', 'pl#151617'
+def signalhead(k, q, x, y, z, r, board=False):
+    """three round lamps under their hoods, red on top; they look to +z: at whoever comes"""
+    h = r * 2.75; w = r * 1.38; k.box(x - w, y - h * 1.18, z - .09, x + w, y + h * 1.18, z + .06, BLACK, r=.012 if q else 0, lm=0); board and k.box(x - w - .13, y - h * 1.18 - .13, z - .10, x + w + .13, y + h * 1.18 + .13, z - .088, BLACK, lm=0)
+    for c, s in (('lampr', 1), ('lampy', 0), ('lampg', -1)):
+        with k.at(x, y + s * h * .76, z + .062, rx=90): k.disc(r, 0, c, 14 if q else 6)
+        if q:      # the hood: a half tube over the lamp
+            a = np.linspace(-20, 200, 9); P = np.array([[(x + np.cos(np.radians(v)) * r * 1.12, y + s * h * .76 + np.sin(np.radians(v)) * r * 1.12, z + .06 + d * (.45 + .55 * max(0, np.sin(np.radians(v))))) for v in a] for d in (0, .20)]); N = np.array([[(np.cos(np.radians(v)), np.sin(np.radians(v)), 0) for v in a]] * 2); k.ring(P, N, BLACK, closed=False, lm=0)
+def walkers(k, q):
+    """the small lamps for those on foot, looking across the roadway"""
+    k.box(-.20, 2.02, -.11, -.075, 2.50, .11, BLACK, r=.01 if q else 0, lm=0)
+    for c, y in (('pedr', 2.375), ('pedg', 2.145)):
+        with k.at(-.203, y, 0, rz=90): k.disc(.085, 0, c, 12 if q else 5)
+@shape('signal', 34, 260)
+def signal(k, q): k.lathe([(.11, 0), (.11, .02), (.060, .03), (.057, 3.62), (1e-3, 3.66)], STEEL, 10 if q else 5, sharp=(1, 2)); signalhead(k, q, 0, 3.02, .16, .105); walkers(k, q)
+@shape('mast', 34, 260)
+def mast(k, q): k.lathe([(.17, 0), (.17, .025), (.098, .04), (.092, 1.2), (.070, 6.25), (1e-3, 6.29)], STEEL, 12 if q else 5, sharp=(1, 2)); signalhead(k, q, 0, 3.02, .19, .105); walkers(k, q); q and k.box(-.055, .5, .085, .055, .85, .10, 'me#7c8487', lm=0)
+@shape('arm', 34, 260)
+def arm(k, q): bar(k, (0, 6.02, 0), (-1, 6.02, 0), .050, STEEL, 8 if q else 4); q and bar(k, (0, 5.55, 0), (-.30, 5.98, 0), .024, STEEL, 5)
+@shape('head', 34, 260)
+def head_(k, q): signalhead(k, q, 0, 5.62, .10, .145, True); k.box(-.03, 5.9, -.06, .03, 6.06, .06, STEEL, lm=0)
+@shape('count', 60, 150)
+def count(k, q): k.box(-.20, -.17, -.07, .20, .17, .07, BLACK, lm=0)
+@shape('busstop', 26, 90)
+def busstop(k, q): k.lathe([(.09, 0), (.09, .015), (.036, .025), (.034, 2.80), (1e-3, 2.82)], 'me#8fa0b4', 8 if q else 4, sharp=(1, 2)); k.box(-.30, 1.96, -.052, .30, 2.74, -.040, 'pl#17489c', lm=0, skip='zZ'); pic(k, (-.30, 1.96, -.040), (.30, 1.96, -.040), (.30, 2.74, -.040), (-.30, 2.74, -.040), 'bus'); pic(k, (.30, 1.96, -.052), (-.30, 1.96, -.052), (-.30, 2.74, -.052), (.30, 2.74, -.052), 'bus'); pic(k, (-.24, 1.14, -.040), (.24, 1.14, -.040), (.24, 1.80, -.040), (-.24, 1.80, -.040), 'routes', True)
+@shape('shelter', 34, 150)
+def shelter(k, q):
+    """a roof over a bench, open to the roadway at -x; 4.2 m along the kerb"""
+    L = 2.05; S = 'me#9aa3a8'; a = np.linspace(0, 1, 7 if q else 3); P = np.array([[(-.98 + 1.62 * t, 2.42 + .20 * np.sin(np.pi * (.18 + .72 * t)), z) for t in a] for z in (-L - .15, L + .15)]); N = np.array([[nrm((-np.cos(np.pi * (.18 + .72 * t)) * .45, 1, 0)) for t in a]] * 2); k.ring(P, N, 'pl#7fa6bd', closed=False, lm=0); k.ring(P - [0, .035, 0], -N, 'pl#aebfc6', closed=False, lm=0, flip=True)
+    for z in (-L, -L * .33, L * .33, L): k.cyl((.50, 0, z), (.50, 2.50, z), .036, S, n=7 if q else 4, caps=False); q and bar(k, (.50, 2.40, z), (-.88, 2.44, z), .022, S, 5)
+    k.box(.50, .42, -L, .515, 2.10, L, 'gl#9fb4ba', lm=0); pic(k, (.497, 1.02, -.68), (.497, 1.02, .68), (.497, 1.92, .68), (.497, 1.92, -.68), 'map'); k.box(-.36, .30, L - .02, .50, 2.18, L + .10, 'me#7f898e', lm=0); [pic(k, *(((-.32, .36, z), (.46, .36, z), (.46, 2.12, z), (-.32, 2.12, z)) if s > 0 else ((.46, .36, z), (-.32, .36, z), (-.32, 2.12, z), (.46, 2.12, z))), 'poster') for z, s in ((L + .103, 1), (L - .023, -1))]
+    for i in range(3): k.box(.02 + i * .13, .43, -1.55, .12 + i * .13, .46, 1.55, 'me#b4babd', lm=0)
+    [k.box(.05, 0, z, .36, .43, z + .05, S, lm=0) for z in (-1.3, 1.25)]
+# ─── between roadways, along the water ───
+@shape('rail', 30, 220)
+def rail(k, q):
+    """two metres of steel railing on its low concrete foot"""
+    k.box(-1, 0, -.14, 1, .26, .14, 'concrete', lm=0, skip='yxX'); C = 'me#b9c0c2'
+    if q: k.box(-.03, .26, -.025, .03, 1.12, .025, C, lm=0, skip='y'); [k.box(-1, y, -.017, 1, y + .034, .017, C, lm=0, skip='xX') for y in (.40, 1.05)]; [k.box(x - .009, .43, -.009, x + .009, 1.05, .009, C, lm=0, skip='yY') for x in np.arange(-.93, 1, .1333) if abs(x) > .05]
+    else: pic(k, (-1, .30, 0), (1, .30, 0), (1, 1.10, 0), (-1, 1.10, 0), 'bars')
+@shape('hedge', 15, 240)
+def hedge(k, q):
+    """two metres of a clipped hedge: its sides not quite straight, its edges broken by the shoots that have grown since; the picture of leaves is a metre wide on it, turned over at every metre"""
+    w, h = .32, .66; g = np.random.default_rng(4); S = np.array([(-w, 0), (-w - .012, .30), (-w + .018, .545), (-w * .70, .640), (0, .665), (w * .70, .640), (w - .018, .545), (w + .012, .30), (w, 0)] if q else [(-w, 0), (-w, .56), (-w * .66, .65), (w * .66, .65), (w, .56), (w, 0)]); X = np.linspace(-1, 1, 9 if q else 3); s = np.r_[0, np.cumsum(np.hypot(*np.diff(S, axis=0).T))]
+    o = nrm(np.gradient(S, axis=0)[:, ::-1] * [-1, 1]); wave = lambda x, c: .022 * np.sin(np.pi * (2 * x + c * 1.7)) + .016 * np.sin(np.pi * (3 * x + c * 2.9)); P = np.array([[(x, max(0., S[c, 1] + o[c, 1] * wave(x, c) * (c not in (0, len(S) - 1))), S[c, 0] + o[c, 0] * wave(x, c) * (c not in (0, len(S) - 1))) if q else (x, S[c, 1], S[c, 0]) for c in range(len(S))] for x in X])
+    m = len(S); N = nrm(np.broadcast_to(np.stack([0 * o[:, 0], o[:, 1], o[:, 0]], 1), (len(X), m, 3))); v = 1 - abs((s / .66) % 2 - 1); uv = np.array([[(abs(x), y) for y in v] for x in X]).clip(.01, .99); k.add(P.reshape(-1, 3), N.reshape(-1, 3), uv.reshape(-1, 2), [t for a in range(len(X) - 1) for c in range(m - 1) for q_ in [a * m + c] for t in ((q_ + m, q_, q_ + 1), (q_ + m, q_ + 1, q_ + m + 1))], 'pic:carpet')
+    [k.add(np.c_[np.full(m, x), S[:, 1], S[:, 0]], np.tile((x, 0, 0), (m, 1)), np.c_[(S[:, 0] + w) * .8 + .1, S[:, 1] / .7 + .02], [(0, c, c + 1) for c in range(1, m - 1)], 'pic:carpet', flip=x < 0) for x in (-1, 1)]                    # its two ends
+    if q:
+        side = lambda n: np.where(np.arange(n) % 2, 1., -1.); C = '#c3d6a4'; n = 54; e = side(n); x = (np.arange(n) + g.random(n)) / n * 2 - 1; plants.cards(k, np.stack([x, .590 + g.uniform(-.04, .05, n), e * (w - .05 + g.uniform(-.03, .02, n))], 1), np.stack([g.normal(0, .4, n), np.full(n, .9), e], 1), .27, 'fine', g, C)                      # along the upper edges
+        n = 24; plants.cards(k, np.stack([g.uniform(-1, 1, n), .650 + g.uniform(-.03, .035, n), g.uniform(-.17, .17, n)], 1), np.stack([g.normal(0, .3, n), np.ones(n), g.normal(0, .3, n)], 1), .27, 'fine', g, C); n = 30; e = side(n); plants.cards(k, np.stack([g.uniform(-1, 1, n), g.uniform(.10, .52, n), e * (w - .005)], 1), np.stack([g.normal(0, .3, n), g.uniform(-.1, .5, n), e], 1), .25, 'fine', g, C)
+@shape('fence', 30, 200)
+def fence(k, q):
+    """two metres of the railing round a lake: a concrete post, iron between, on the coping"""
+    k.box(-1.07, 0, -.07, -.93, .90, .07, 'concrete#d9d4c8', lm=0, skip='y'); k.box(-1.09, .90, -.09, -.91, .95, .09, 'concrete#d9d4c8', lm=0); C = 'mt#4f6b5c'
+    if q: [k.box(-.93, y, -.016, .93, y + .032, .016, C, lm=0, skip='xX') for y in (.12, .80)]; [k.box(x - .008, .15, -.008, x + .008, .80, .008, C, lm=0, skip='yY') for x in np.linspace(-.80, .80, 13)]
+    else: pic(k, (-.93, .12, 0), (.93, .12, 0), (.93, .83, 0), (-.93, .83, 0), 'bars')
+@shape('bench', 26, 80)
+def bench(k, q):
+    """the bench of cast stone that stands round every lake and in every courtyard; one sits looking to -z"""
+    C = 'concrete#e3ded2'; k.box(-.62, .37, -.22, .62, .43, .17, C, r=.012 if q else 0, lm=0); [k.box(x - .05, 0, -.17, x + .05, .37, .15, C, lm=0, skip='yY') for x in (-.42, .42)]
+    with k.at(0, .45, .17, rx=11): k.box(-.62, 0, 0, .62, .42, .055, C, r=.012 if q else 0, lm=0)
+# ─── the pavement's things ───
+@shape('pit', 24, 60)
+def pit(k, q):
+    """the square of earth a tree stands in, a metre wide in its kerb"""
+    a, b, h = .5, .41, .07; C = 'concrete#d0c9bb'
+    for i in range(4):
+        with k.at(ry=90 * i): k.quad((-a, h, a), (a, h, a), (b, h, b), (-b, h, b), C, lm=0); k.quad((-a, 0, a), (a, 0, a), (a, h, a), (-a, h, a), C, lm=0); k.quad((b, .015, b), (-b, .015, b), (-b, h, b), (b, h, b), C, lm=0)
+    pic(k, (-b, .016, b), (b, .016, b), (b, .016, -b), (-b, .016, -b), 'earth')
+@shape('cab1', 22, 70)
+def cab1(k, q): k.box(-.44, 0, -.20, .44, .16, .20, 'concrete', lm=0, skip='y'); k.box(-.41, .16, -.17, .41, 1.38, .17, 'pl#8f979a', lm=0, skip='yz'); pic(k, (.41, .16, -.17), (-.41, .16, -.17), (-.41, 1.38, -.17), (.41, 1.38, -.17), 'door'); k.box(-.45, 1.38, -.22, .45, 1.43, .21, 'pl#868e91', lm=0)
+@shape('cab2', 22, 60)
+def cab2(k, q): k.box(-.27, 0, -.15, .27, .12, .15, 'concrete', lm=0, skip='y'); k.box(-.25, .12, -.13, .25, .95, .13, 'pl#a3aaa9', lm=0, skip='yz'); pic(k, (.25, .12, -.13), (-.25, .12, -.13), (-.25, .95, -.13), (.25, .95, -.13), 'door'); k.box(-.28, .95, -.16, .28, .985, .15, 'pl#949b9b', lm=0)
+@shape('horns', 40, 110)
+def horns(k, q):
+    """the ward's loudspeakers: two horns on their pole, 5.2 m up"""
+    for a, y in ((38, 5.30), (-52, 5.12)):
+        with k.at(0, y, 0, ry=a), k.at(0, 0, -.13, rx=-90): n = 12 if q else 6; k.lathe([(.055, -.10), (.060, .0), (.050, .08), (.075, .20), (.125, .31), (.205, .40)], 'pl#8fa3ad', n); k.lathe([(.198, .398), (.115, .30), (.045, .10), (1e-3, .09)], 'pl#74868f', n)
+        with k.at(0, y, 0, ry=a): k.box(-.02, -.16, -.12, .02, .0, .0, 'me#7a8285', lm=0)
+@shape('bin', 24, 70)
+def bin_(k, q):
+    """a green bin on two wheels"""
+    G = 'pl#2f7a45'; P = lambda w, d, y, o: [(-w, y, d + o), (w, y, d + o), (w, y, -d + o), (-w, y, -d + o)]; a, b = P(.20, .24, .06, .02), P(.275, .34, .98, 0)
+    for i in range(4): j = (i + 1) % 4; k.quad(a[i], a[j], b[j], b[i], G, lm=0)
+    k.box(-.30, .98, -.38, .30, 1.04, .36, 'pl#276a3a', r=.02 if q else 0, lm=0); k.box(-.25, 1.0, .36, .25, 1.03, .42, 'pl#276a3a', lm=0); [k.cyl((x - .02, .10, .27), (x + .02, .10, .27), .10, 'mt#1a1a1c', n=10 if q else 6) for x in (-.24, .24)]
+@shape('cart', 26, 80)
+def cart(k, q):
+    """the dustmen's handcart, heaped, as it goes round in the evening"""
+    C = 'mt#3f6f78'; a = [(-.42, .42, .62), (.42, .42, .62), (.42, .42, -.62), (-.42, .42, -.62)]; b = [(-.52, 1.12, .82), (.52, 1.12, .82), (.52, 1.12, -.82), (-.52, 1.12, -.82)]
+    for i in range(4): j = (i + 1) % 4; k.quad(a[i], a[j], b[j], b[i], C, lm=0); k.quad(np.array(b[j]) * [.97, 1, .97], np.array(b[i]) * [.97, 1, .97], np.array(b[i]) * [.93, .8, .93], np.array(b[j]) * [.93, .8, .93], 'mt#33585f', lm=0)
+    [k.box(*np.minimum(b[i], b[(i + 1) % 4]) - .015, *np.maximum(b[i], b[(i + 1) % 4]) + .015, C, lm=0) for i in range(4)] if q else 0; g = np.random.default_rng(6)
+    for i in range(10 if q else 4): ell(k, (g.uniform(-.33, .33), 1.06 + g.uniform(0, .16), g.uniform(-.6, .6)), (g.uniform(.12, .22), g.uniform(.10, .17), g.uniform(.13, .24)), 'mt' + ('#2b2d33', '#c9c6be', '#8a2f2c', '#3f7a4a', '#b9a47a', '#5a6f8a')[i % 6], 6, 4)
+    for x in (-.56, .56): k.tube([(x, .33 + .31 * np.cos(v), .05 + .31 * np.sin(v)) for v in np.linspace(0, 2 * np.pi, 15 if q else 8, endpoint=False)], .022, 'mt#1a1a1c', n=5 if q else 3, closed=True, caps=False); q and [bar(k, (x, .33, .05), (x, .33 + .30 * np.cos(v), .05 + .30 * np.sin(v)), .006, 'me#8f9496', 3) for v in np.arange(6) * 1.047]
+    bar(k, (-.60, .33, .05), (.60, .33, .05), .02, 'me#6a6f72', 5); [bar(k, (x, 1.05, .80), (x, 1.02, 1.18), .016, C, 5) for x in (-.36, .36)]; bar(k, (-.40, 1.02, 1.18), (.40, 1.02, 1.18), .018, C, 5); [bar(k, (x, .42, -.55), (x, .02, -.62), .02, C, 4) for x in (-.3, .3)]
+    if q: bar(k, (.40, .55, .84), (.30, 1.75, .70), .013, 'mt#a5824c', 5); ell(k, (.415, .42, .855), (.13, .16, .05), 'mt#a08a4a', 8, 5)
+@shape('stool', 18, 46)
+def stool(k, q):
+    """the low plastic stool"""
+    h, a, b = .27, .125, .165; C = 'acc'
+    if not q: k.box(-.14, 0, -.14, .14, h, .14, C, lm=0, skip='y'); return
+    k.box(-a - .012, h - .022, -a - .012, a + .012, h, a + .012, C, r=.008, lm=0)
+    for i in range(4):
+        with k.at(ry=90 * i): k.quad((-b, 0, b), (-b + .065, 0, b), (-a + .05, h - .02, a), (-a, h - .02, a), C, lm=0); k.quad((b - .065, 0, b), (b, 0, b), (a, h - .02, a), (a - .05, h - .02, a), C, lm=0); k.quad((-a + .01, h - .085, a + .012), (a - .01, h - .085, a + .012), (a, h - .02, a + .006), (-a, h - .02, a + .006), C, lm=0)
+@shape('tea', 18, 46)
+def tea(k, q):
+    """what a tea stall is: a low chest with a tray on it, jars of peanut and sesame sweets with red lids, the pot in its padded basket, glasses upside down, cigarettes; a jug of iced tea"""
+    k.box(-.34, 0, -.21, .34, .36, .21, 'pine#8a5a3a', r=.01 if q else 0, lm=0); k.box(-.37, .36, -.24, .37, .378, .24, 'me#c6cacc', lm=0); J = [(-.25, -.10), (-.12, -.12), (.01, -.11)]
+    for i, (x, z) in enumerate(J if q else J[:1]):
+        with k.at(x, .378, z): k.lathe([(.052, 0), (.056, .02), (.056, .12), (.042, .145)], ('mt#c79a5a', 'mt#d8c08a', 'mt#8f5a34')[i], 8 if q else 5); k.lathe([(.046, .142), (.046, .175), (1e-3, .178)], 'pl#b8281f', 8 if q else 5, sharp=(1,))
+    with k.at(.20, .378, .02): n = 12 if q else 7; k.lathe([(.11, 0), (.125, .05), (.12, .16), (.085, .20)], 'mt#a5804a', n); k.lathe([(.090, .19), (.07, .235), (1e-3, .245)], 'mt#7a2f2a', n)
+    if q: [_glass(k, x, .378, z) for x in (-.28, -.21, -.14, -.07, .0) for z in (.06, .14)]; [k.box(.06 + i * .058, .378, -.20, .06 + i * .058 + .05, .463, -.175, ('pl#e9e6dc', 'pl#b8281f', 'pl#2f5fa0', 'pl#e0c25a')[i], lm=0) for i in range(4)]
+    with k.at(-.52, 0, .02): n = 12 if q else 6; k.lathe([(.12, 0), (.13, .02), (.135, .30), (.10, .33), (1e-3, .335)], 'pl#2f62a8', n); q and k.lathe([(.05, .33), (.05, .37), (1e-3, .372)], 'pl#e8e6de', 8)
+def _glass(k, x, y, z):
+    with k.at(x, y, z): k.lathe([(.031, 0), (.025, .092), (1e-3, .093)], 'gl#b4c9ca', 6)
+@shape('parasol', 30, 90)
+def parasol(k, q):
+    """a big parasol on its foot, the cloth in two colours"""
+    n = 8; r, y0, y1 = 1.25, 1.98, 2.42; k.cyl((0, 0, 0), (0, 2.46, 0), .019, 'me#c4c8ca', n=6 if q else 4, caps=False); k.lathe([(.21, 0), (.21, .07), (.05, .10), (.03, .22)], 'concrete', 10 if q else 5, sharp=(1,)); a = [2 * np.pi * i / n for i in range(n + 1)]; ring = lambda R, y, t: np.array([np.cos(t) * R, y, np.sin(t) * R])
+    for i in range(n):
+        c = 'acc' if i % 2 else 'mt#e9e5d8'; A, B = a[i], a[i + 1]; ym = y0 + (y1 - y0) * .62; p = [ring(r, y0, A), ring(r, y0, B), ring(r * .5, ym, B), ring(r * .5, ym, A), (0, y1, 0)]
+        k.quad(p[1], p[0], p[3], p[2], c, lm=0); T = np.array([p[2], p[3], p[4]]); N = nrm(np.cross(T[1] - T[0], T[2] - T[0])); T, N = (T, N) if N[1] > 0 else (T[::-1], -N); k.add(T, [N] * 3, np.zeros((3, 2)), [[0, 1, 2]], c); q and k.quad(p[1] - [0, .16, 0], p[0] - [0, .16, 0], p[0], p[1], c, lm=0)
+@shape('ptable', 18, 46)
+def ptable(k, q):
+    """a low table with what goes with a bowl of noodles"""
+    k.box(-.33, .47, -.27, .33, .495, .27, 'me#c4c8ca', lm=0); [k.box(x - .012, 0, z - .012, x + .012, .47, z + .012, 'me#9a9fa2', lm=0, skip='yY') for x in (-.29, .29) for z in (-.23, .23)]
+    if q:
+        with k.at(.0, .495, .0): k.lathe([(.036, 0), (.040, .13)], 'pl#3f7a4f', 8); [bar(k, (np.cos(i) * .02, .05, np.sin(i) * .02), (np.cos(i) * .035, .235, np.sin(i) * .035), .004, 'mt#c9a878', 3) for i in range(6)]
+        [_jar(k, x, z, c) for x, z, c in ((.09, .03, 'mt#a8281f'), (.09, -.06, 'mt#5a2f1c'), (-.09, .04, 'mt#d8d2b8'))]
+        with k.at(-.17, .495, -.13): k.lathe([(.035, 0), (.082, .058), (.086, .062), (.070, .048), (1e-3, .046)], 'gl#e4e6e2', 12, sharp=(2,)); k.disc(.074, .050, 'mt#b98a4a', 12)
+        k.box(.14, .495, .10, .26, .555, .20, 'pa#d9e0dc', lm=0)
+def _jar(k, x, z, c):
+    with k.at(x, .495, z): k.lathe([(.024, 0), (.024, .075), (.012, .095), (1e-3, .11)], c, 7)
+def leaves(k, P, N, size, g, tint): plants.cards(k, np.array(P), np.array(N), size, 'fine', g, tint)
+def pot(k, q, r, h, c): k.lathe([(r * .68, 0), (r, h * .90), (r * 1.10, h * .92), (r * 1.10, h), (r * .90, h), (r * .86, h * .88), (1e-3, h * .88)], c, 12 if q else 6, sharp=(1, 3, 4))
+@shape('pot1', 20, 60)
+def pot1(k, q): g = np.random.default_rng(1); pot(k, q, .17, .30, 'pl#a2573a'); n = 34 if q else 9; a = g.uniform(0, 6.28, n); e = g.uniform(.0, 1.4, n); r = .30 * g.uniform(.7, 1.05, n); D = np.stack([np.cos(a) * np.cos(e), np.sin(e), np.sin(a) * np.cos(e)], 1); k.tube([(0, .26, 0), (.02, .55, .01), (0, .72, 0)], .016, 'bark', n=5 if q else 3); leaves(k, np.array([0, .74, 0]) + D * r[:, None], D, .34 if q else .62, g, '#b4cf90')
+@shape('pot2', 20, 60)
+def pot2(k, q):
+    """an areca in a glazed pot"""
+    g = np.random.default_rng(2); pot(k, q, .19, .36, 'gl#3f5f7a'); N = 9 if q else 5
+    for i in range(N): a = i * 2.4 + g.uniform(-.2, .2); L = g.uniform(.8, 1.15); d = np.array([np.cos(a), 0, np.sin(a)]); s = np.array([-d[2], 0, d[0]]); t = np.linspace(0, 1, 4 if q else 3); C = [np.array([0, .32, 0]) + d * L * .62 * v ** 1.2 + [0, L * (1.25 * v - .62 * v * v), 0] for v in t]; W = [.03, .13, .12, .015] if q else [.04, .15, .02]; [k.quad(p - s * w, p + s * w, r + s * x, r - s * x, 'mt#5f8a3f' if i % 2 else 'mt#4f7a35', lm=0) for p, r, w, x in zip(C[:-1], C[1:], W[:-1], W[1:])]
+@shape('pot3', 20, 60)
+def pot3(k, q):
+    """a bonsai fig in a square trough, clipped into cushions"""
+    g = np.random.default_rng(3); k.box(-.27, 0, -.17, .27, .24, .17, 'concrete#cfc8ba', r=.015 if q else 0, lm=0, skip='y'); k.tube([(0, .22, 0), (.06, .42, .02), (-.03, .62, 0), (.03, .86, .01)], (.045, .036, .028, .016), 'bark', n=6 if q else 4)
+    for x, y, z, r in ((.17, .56, .02, .15), (-.18, .70, .0, .16), (.04, .92, .0, .19)): n = 13 if q else 4; a = g.uniform(0, 6.28, n); D = np.stack([np.cos(a), g.uniform(.1, 1., n), np.sin(a)], 1); leaves(k, np.array([x, y, z]) + nrm(D) * [r, r * .55, r], D, .24 if q else .42, g, '#8fae6a')
+@shape('herbs', 20, 50)
+def herbs(k, q): g = np.random.default_rng(5); k.box(-.29, 0, -.20, .29, .27, .20, 'pa#dcdcd4', r=.02 if q else 0, lm=0, skip='yY'); k.box(-.27, .22, -.18, .27, .23, .18, 'mt#4a3a28', lm=0, skip='yxXzZ'); n = 22 if q else 6; P = np.stack([g.uniform(-.24, .24, n), g.uniform(.27, .38, n), g.uniform(-.15, .15, n)], 1); leaves(k, P, np.stack([g.normal(0, .5, n), np.ones(n), g.normal(0, .5, n)], 1), .24 if q else .40, g, '#a8d080')
+@shape('sugar', 26, 70)
+def sugar(k, q):
+    """a sugar-cane press on wheels, its glass case, the canes against it"""
+    k.box(-.52, .28, -.30, .52, .86, .30, 'me#c2c7c9', lm=0); k.box(-.52, .86, -.30, .52, 1.42, -.29, 'gl#b9cccc', lm=0); [k.box(x, .86, z, x + .025, 1.44, z + .025, 'me#aab0b2', lm=0) for x in (-.52, .495) for z in (-.30, .275)]; k.box(-.56, 1.42, -.34, .56, 1.47, .34, 'acc', lm=0); pic(k, (.50, .50, -.303), (-.50, .50, -.303), (-.50, .80, -.303), (.50, .80, -.303), 'mia'); [k.cyl((-.30, y, 0), (.22, y, 0), .055, 'me#9aa0a3', n=10 if q else 6) for y in (1.0, 1.13)]; k.box(-.36, .88, -.10, -.30, 1.25, .10, 'mt#2f6a3f', lm=0)
+    [k.cyl((x - .02, .15, z), (x + .02, .15, z), .15, 'mt#1c1c1e', n=10 if q else 6) for x in (-.44, .44) for z in (-.22, .22)]; g = np.random.default_rng(8); [bar(k, (.62 + g.uniform(-.03, .05), .02, g.uniform(-.16, .16)), (.55 + g.uniform(-.02, .02), 1.85 + g.uniform(-.2, .15), g.uniform(-.14, .14)), .016, 'mt#8a7a4a' if i % 2 else 'mt#6f7a45', 5 if q else 3) for i in range(9 if q else 4)]
+@shape('pump', 22, 60)
+def pump(k, q):
+    """tyres mended here: an old tyre with a board in it, the pump, a basin, a box of tools"""
+    k.tube([(.29 * np.cos(v), .31 + .29 * np.sin(v), 0) for v in np.linspace(0, 2 * np.pi, 18 if q else 9, endpoint=False)], .045, 'mt#1b1b1d', n=6 if q else 4, closed=True, caps=False); pic(k, (.17, .14, -.05), (-.17, .14, -.05), (-.17, .48, -.05), (.17, .48, -.05), 'bom')
+    with k.at(.62, 0, .05): bar(k, (0, 0, 0), (0, .52, 0), .024, 'mt#7a2a24', 7); bar(k, (0, .5, 0), (0, .70, 0), .009, 'me#b9bdbf', 5); bar(k, (-.14, .70, 0), (.14, .70, 0), .013, 'mt#1b1b1d', 5); k.box(-.11, 0, -.03, .11, .02, .03, 'mt#4a4c4e', lm=0)
+    with k.at(-.62, 0, .0): k.lathe([(.13, 0), (.20, .13), (.21, .135), (.185, .12), (1e-3, .115)], 'pl#5a86b8', 14 if q else 7, sharp=(2,));
+    k.box(-.24, 0, .24, .20, .17, .46, 'mt#5f6f58', lm=0)
+@shape('barber', 26, 70)
+def barber(k, q):
+    """a barber's chair before a wall, his mirror hung on it, a shelf: whoever sits there looks to -z, at the wall"""
+    k.cyl((0, 0, 0), (0, .06, 0), .24, 'me#9ea4a7', n=12 if q else 6); bar(k, (0, .06, 0), (0, .42, 0), .035, 'me#9ea4a7', 6); k.box(-.24, .42, -.24, .24, .50, .22, 'gl#6a2f2a', r=.02 if q else 0, lm=0)
+    with k.at(0, .50, .20, rx=10): k.box(-.22, 0, 0, .22, .52, .06, 'gl#6a2f2a', r=.02 if q else 0, lm=0)
+    [k.box(x - .02, .50, -.18, x + .02, .68, .18, 'me#9ea4a7', lm=0) for x in (-.26, .26)]; k.box(-.30, 1.02, -1.02, .30, 1.78, -1.0, 'pine#7a5236', lm=0); k.box(-.27, 1.05, -.999, .27, 1.75, -.995, 'gl#a9bcc2', lm=0); k.box(-.34, .92, -1.03, .34, .95, -.86, 'pine#8a6038', lm=0); q and [k.cyl((x, .95, -.94), (x, .95 + h, -.94), .02, c, n=6) for x, h, c in ((-.2, .12, 'pl#3f78b0'), (-.1, .09, 'pl#e6e2d6'), (.05, .14, 'pl#c8463a'), (.18, .10, 'gl#8fa9a0'))]
+@shape('bulb', 60, 130)
+def bulb(k, q): k.cyl((0, 1.86, 0), (0, 1.98, 0), .012, 'mt#1b1b1d', n=4, caps=False); ell(k, (0, 1.80, 0), (.045, .06, .045), 'glow', 8 if q else 5, 6 if q else 4)
+@shape('bike', 26, 80)
+def bike(k, q):
+    """a bicycle on its stand with a tray of flowers behind the saddle, as they come in from the villages; it looks to -z"""
+    B = 'me#5a6a74'; R = 'me#a9aeb1'
+    with k.at(ry=90):
+        for x in (-.53, .55): n = 16 if q else 9; k.tube([(x + .315 * np.cos(v), .335 + .315 * np.sin(v), 0) for v in np.linspace(0, 2 * np.pi, n, endpoint=False)], .017, 'mt#1a1a1c', n=5 if q else 3, closed=True, caps=False); q and [bar(k, (x - .30 * np.cos(v), .335 - .30 * np.sin(v), 0), (x + .30 * np.cos(v), .335 + .30 * np.sin(v), 0), .003, R, 3) for v in np.arange(5) * .628]
+        A, S, T, H = (-.06, .29, 0), (-.20, .86, 0), (.36, .80, 0), (.41, .66, 0); [k.tube(p, .017, B, n=5 if q else 3, caps=False) for p in ([A, S], [S, T], [A, H], [T, H], [(-.18, .80, 0), (-.53, .335, 0)], [A, (-.53, .335, 0)], [H, (.47, .56, 0), (.55, .335, 0)], [T, (.33, .99, 0)])]; k.tube([(.18, .97, -.27), (.32, .99, -.12), (.32, .99, .12), (.18, .97, .27)], .012, R, n=5 if q else 3); ell(k, (-.25, .90, 0), (.14, .035, .075), 'mt#2a1c16', 9 if q else 5, 5 if q else 3); bar(k, (-.10, .29, .05), (-.16, .02, .22), .012, R, 4)
+        k.box(-.88, .70, -.14, -.36, .72, .14, R, lm=0); g = np.random.default_rng(3)
+        with k.at(-.66, .72, 0): k.lathe([(.30, 0), (.40, .10), (.41, .105), (.385, .10), (1e-3, .06)], 'mt#b7925a', 18 if q else 8, sharp=(1, 2))
+        for i in range(13 if q else 6):
+            a = g.uniform(0, 6.283); r = .29 * g.random() ** .5; c = g.choice(['d9688a', 'f0b8c8', 'f3f0e6', 'e8c23a', 'c8324a']); d = nrm(np.array([np.cos(a) * r * 2.2, 1, np.sin(a) * r * 2.2])); b = np.array([-.66 + np.cos(a) * r * .6, .76, np.sin(a) * r * .6]); L = g.uniform(.26, .36); k.cyl(b, b + d * L * .8, .018, 'mt#4f7a3a', r1=.055, n=6 if q else 4, caps=False)
+            for j in range(4 if q else 1): p = b + d * L * g.uniform(.85, 1.05) + g.normal(0, .034 if q else 0, 3); s = 1 if q else 2.4; ell(k, tuple(p), (.028 * s, .024 * s, .028 * s), 'mt#' + c, 5, 3)
+def turned(f):
+    def g(k, q):
+        with k.at(ry=90): f(k, q)
+    g.__doc__ = f.__doc__; return g
+for n_, f_ in {**SP.SIT, **SP.STAND, **SP.WALK}.items(): SHAPES[n_] = (turned(f_), 13., 75.)
+WALKING = list(SP.WALK)
+# ─── made ready ───
+def bare(n): """what an open face turned that way gets of a white sky and a ground that gives back .3"""; u = n[:, 1]; return (1 + u) / 2 + .3 * (1 - u) / 2
+def bake(name, q):
+    """→ corners and triangles of one set: dict(P mm, N, C colour 0..1 linear, S share of light, K kind, U on the sheet, T solid, T2 cut out)"""
+    f = SHAPES[name][0]; k = Kit(lm=0, seed=3, small=.1); k.step = 1.1 if q else 9.; f(k, q); n = sum(len(t) for t in k.T); k.quad((-60, -60, -60), (-59, -60, -60), (-59, -59, -60), (-60, -59, -60), 'mt', lm=8); m = k.done(); pl = Place(m, M, '/home/claude/vb/make/tex', 256, 64, .02, None); gr = Kit(lm=6); gr.quad((-60, 0, 60), (60, 0, 60), (60, 0, -60), (-60, 0, -60), 'mt#8a8780', lm=6)
+    sky = np.ones((64, 128, 3), np.float32); sky[32:] = .3; pl.scene(None, sky, [], (), 0, others=[gr.done()] if name not in ('arm', 'head', 'count', 'horns', 'bulb') else []); _, V = pl.light(16, 40, 4)
+    T = m['T'][:n]; mt = m['M'][:n]; tg = m['tag'][:n]; vs, inv = np.unique(T.ravel(), return_inverse=True); T = inv.reshape(-1, 3); mv = np.zeros(len(m['P']), int); mv[m['T'][:n].ravel()] = np.repeat(mt, 3); mv = mv[vs]; tv = np.empty(len(m['P']), object); tv[m['T'][:n].ravel()] = np.repeat(tg, 3); tv = tv[vs]
+    nm = [str(x).split('#')[0] for x in m['mats']]; P, N, U = m['P'][vs], m['N'][vs], m['U'][vs]; alb = np.array([lin(M[str(x)].get('color', '#ffffff')) if x not in OPEN and x not in BURN and not str(x).startswith('pic:') else np.ones(3) for x in m['mats']])[mv]; met = np.array([.72 if M[str(x)].get('metal', 0) > .5 else 1. for x in m['mats']])[mv]; C = np.clip(alb * m['K'][vs] * met[:, None], 0, 1); S = np.clip((V[vs] @ [.3, .59, .11]) / np.maximum(bare(N), .05), 0, 1)
+    kind = np.array([OPEN.get(x, BURN.get(x, PIC if x.startswith('pic:') else LEAF if x == 'leaves' else 0)) for x in nm])[mv]; kind = kind | np.array([LIMB.get(t, 0) for t in tv]) << 4; uv = np.zeros((len(vs), 2)); W, H = st_pics.W, st_pics.H
+    for i, x in enumerate(nm):
+        on = mv == i
+        if x.startswith('pic:') and on.any(): a, b, w, h = st_pics.CELL[x[4:]]; u = np.clip(U[on], 0, 1); uv[on] = np.stack([(a + .75 + u[:, 0] * (w - 1.5)) / W, (b + h - .75 - u[:, 1] * (h - 1.5)) / H], 1)
+        elif x == 'leaves' and on.any(): a, b, w, h = st_pics.CELL['spray']; u = np.clip((U[on] - .5) * 2, 0, 1); uv[on] = np.stack([(a + 1 + u[:, 0] * (w - 2)) / W, (b + h - 1 - u[:, 1] * (h - 2)) / H], 1)
+    cut = np.isin(np.array(nm, object)[mt], ['leaves', 'pic:bars']); return dict(P=np.round(P * 1000).astype(np.int64), N=N, C=C, S=S, K=kind, U=uv, T=T[~cut], T2=T[cut])
+def octa(n):
+    """a way as two numbers -127..127"""
+    n = n / np.maximum(np.abs(n).sum(1), 1e-9)[:, None]; o = n[:, [0, 2]].copy(); b = n[:, 1] < 0; s = np.where(o >= 0, 1., -1.); o[b] = ((1 - np.abs(o[:, ::-1])) * s)[b]; return np.round(o * 127).astype(np.int64)
+def fronts():
+    """the house fronts' ground floors (mods.py), looked at from straight before them: where a plate of 26 x 19 cm lies flat on the wall about the height of the door's head, and how far what belongs to them stands out below 1.6 m"""
+    import mods; from embreex import rtcore_scene as rtcs; from embreex.mesh_construction import TriangleMesh; o = {}
+    for n, md in mods.MODS.items():
+        if md['kind'] not in ('ground', 'floor'): continue
+        k = Kit(lm=0, seed=3, small=.1); md['build'](k, md['w'], md['h']); m = k.done(); s = rtcs.EmbreeScene(); TriangleMesh(s, m['P'][m['T']].astype(np.float32)); d = .03; xs, ys = np.arange(d / 2, md['w'], d), np.arange(d / 2, min(md['h'], 3.6), d); X, Y = np.meshgrid(xs, ys); O = np.stack([X.ravel(), Y.ravel(), np.full(X.size, 6.)], 1).astype(np.float32); r = s.run(O, np.tile(np.array([0, 0, -1.], np.float32), (len(O), 1)), dists=np.full(len(O), 12., np.float32), output=1); z = np.where(r['primID'] >= 0, 6. - r['tfar'], -9.).reshape(X.shape); low = z[ys < 1.6]; out = float(np.clip(np.percentile(low.max(0), 90) if low.size else 0, 0, 2.5)); best = None; w, h = int(.27 / d), int(.20 / d)
+        for i in range(int(1.85 / d), min(len(ys) - h, int(2.75 / d))):
+            for j in range(1, len(xs) - w - 1):
+                q = z[i:i + h, j:j + w]
+                if q.max() - q.min() > .035 or q.max() < -.05 or q.max() > .9: continue
+                c = abs(ys[i] + h * d / 2 - 2.25) * 1.2 + abs(xs[j] + w * d / 2 - md['w'] / 2) * .12 + max(0, q.max()) * .6
+                if best is None or c < best[0]: best = (c, float(xs[j] + w * d / 2 - d / 2), float(ys[i] + h * d / 2 - d / 2), float(q.max()))
+        if best is None and md['kind'] == 'ground': best = (0, .12, 2.3, float(np.clip(z[int(2.3 / d), 2:5].max(), 0, .3)))                       # (a shop open from side to side: on the pier it shares with its neighbour)
+        o[n] = dict(out=round(out, 2), no=[round(v, 3) for v in best[1:]] if best else None)
+    return o
+def main(only=None):
+    t0 = time.time(); D = '../kit/'; A = dict(pos=[], nor=[], col=[], share=[], kind=[], uv=[], idx=[]); info = {}; pal = {}; nv = ni = 0; tri = {}
+    for name, (f, near, far) in SHAPES.items():
+        if only and name not in only: continue
+        L = []; n3 = []
+        for q in (1, 0):
+            b = bake(name, q); c = np.round(np.sqrt(b['C']) * 255).astype(int); c = (c + 2) // 4 * 4; c = np.minimum(c, 255); ix = np.array([pal.setdefault(tuple(x), len(pal)) for x in c.tolist()]); T = np.concatenate([b['T'], b['T2']]); n3.append(len(T)); A['pos'].append(b['P']); A['nor'].append(octa(b['N'])); A['col'].append(ix); A['share'].append(np.round(np.sqrt(b['S']) * 255).astype(int)); A['kind'].append(b['K']); A['uv'].append(np.round(b['U'] * [st_pics.W * 4 - 1, st_pics.H * 4 - 1]).astype(int)); A['idx'].append(T.ravel()); L.append([nv, len(b['P']), ni, int(b['T'].size), int(b['T2'].size)]); nv += len(b['P']); ni += T.size
+        info[name] = dict(at=L, near=near, far=far); tri[name] = n3
+    assert len(pal) < 256, len(pal); print({k: v for k, v in tri.items()}, len(pal), 'paints', nv, 'corners', round(time.time() - t0), 's'); body, at = bytearray(), {}; sz = {}
+    def put(k, a, wide, step):
+        a = np.concatenate(a).astype(np.int64); a = a.reshape(len(a), -1)
+        if step: a = np.diff(a, axis=0, prepend=np.zeros((1, a.shape[1]), np.int64)); a = (a << 1) ^ (a >> 63)
+        elif a.min() < 0: a = a & 255
+        b = b''.join((a[:, c] >> (8 * w) & 255).astype(np.uint8).tobytes() for c in range(a.shape[1]) for w in range(2 if wide else 1)); assert a.max() < (65536 if wide else 256), k; at[k] = [len(body), len(a), a.shape[1], int(wide), int(step)]; body.extend(b); sz[k] = len(gzip.compress(b, 9))
+    put('pos', A['pos'], 1, 1); put('nor', A['nor'], 0, 0); put('col', A['col'], 0, 0); put('share', A['share'], 0, 0); put('kind', A['kind'], 0, 0); put('uv', A['uv'], 1, 1); put('idx', A['idx'], 1, 1)
+    j = json.dumps(dict(at=at), separators=(',', ':')).encode(); j += b' ' * (-(8 + len(j)) % 4); r = gzip.compress(b'HNK2' + struct.pack('<I', len(j)) + j + bytes(body), 9, mtime=0); open(D + 'street-kit.bin', 'wb').write(r); st_pics.sheet().save(D + 'street.webp', quality=80, method=6, exact=True)
+    json.dump(dict(shapes=info, paints=[list(p) for p in pal], cells=st_pics.CELL, sheet=[st_pics.W, st_pics.H], fronts=fronts(), walking=WALKING), open(D + 'street.json', 'w'), separators=(',', ':')); print({f: round(os.path.getsize(D + f) / 1e3, 1) for f in ('street-kit.bin', 'street.webp', 'street.json')}, 'kB', sz, round(time.time() - t0), 's')
+if __name__ == '__main__': main(set(sys.argv[1].split(',')) if len(sys.argv) > 1 else None)

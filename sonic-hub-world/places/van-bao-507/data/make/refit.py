@@ -181,6 +181,38 @@ def gaps(h, b, V, paint=(86, 92, 95)):
             for c in Q: u = L[c].astype(float) / 65535 * [W_, H_]; (x0, y0), (x1, y1) = u.min(0), u.max(0); a = im[int(y0):int(np.ceil(y1)) + 1, int(x0):int(np.ceil(x1)) + 1].reshape(-1, 3).astype(float) / 255; l = (2 ** (16 * a) - 1).mean(0) * .15; C[q['v0'] + c] = np.round(np.log2(1 + l) / 16 * 255).astype(C.dtype)
         L[w] = 65535; b.extend(b'\0' * (-len(b) % 4)); q['l'] = len(b); q['z'] = (q.get('z') or '').replace('l', '') + 'l'; b.extend(steps(L))
     print('roller doors', n_)
+UNDER = dict(sang=(.26, .27, .28), chieu=(.30, .31, .34), toi=(.012, .012, .012))      # what the undersides that did get their light have of it, in the middle
+def undersides(h, b, V, dark=.004, least=.02):
+    """awnings, sheets of roof and what else is drawn as two skins with nothing between: the lower skin lay on the upper one when the light was traced, and stayed black by day. It gets the light such faces have elsewhere. V as in west()"""
+    n_ = 0
+    for q in h['meshes']:
+        T = np.uint32 if q['nv'] > 65535 else np.uint16; I = arr(b, q, 'i', T, 1, q['ni']).reshape(-1, 3); P = points(b, q); N = arr(b, q, 'n', np.int8, 4)[:, :3] / 127.; w = np.flatnonzero(N[I].mean(1)[:, 1] < -.45)
+        if not len(w): continue
+        p = P[I[w]]; w = w[np.linalg.norm(np.cross(p[:, 1] - p[:, 0], p[:, 2] - p[:, 0]), axis=1) / 2 > least]
+        if not len(w): continue
+        L = arr(b, q, 'l', np.uint16, 2); t = I[w].astype(np.int64); lm = L[t][:, :, 0].max(1) < 65500; bad = np.ones(len(w), bool)
+        for k in [k for k in ('sang', 'chieu') if k in V]:
+            C, f, im = V[k]; H_, W_ = im.shape[:2]; u = (L[t].astype(float).mean(1) / 65535 * [W_, H_]).astype(int); page = 2 ** (16 * im[np.minimum(u[:, 1], H_ - 1), np.minimum(u[:, 0], W_ - 1)].astype(float) / 255) - 1; own = 2 ** (16 * C[q['v0'] + t].astype(float).max(1) / 255) - 1; bad &= np.where(lm[:, None], page, own).max(1) * f < dark
+        v = np.unique(t[bad])
+        if not len(v): continue
+        n_ += int(bad.sum())
+        for k, (C, f, im) in V.items(): C[q['v0'] + v] = np.round(np.log2(1 + np.array(UNDER[k]) / f) / 16 * 255).astype(C.dtype)
+        if (L[v, 0] < 65500).any(): L[v] = 65535; b.extend(b'\0' * (-len(b) % 4)); q['l'] = len(b); q['z'] = (q.get('z') or '').replace('l', '') + 'l'; b.extend(steps(L))
+    print('undersides', n_)
+CANVAS = {(67, 58, 51): (176, 92, 80), (52, 43, 39): (112, 88, 76), (39, 90, 160): (62, 124, 208)}      # what the lower side of each was painted, and how it looks with the sun coming through
+def canvas(h, b, V, light=dict(sang=(.85, .88, .95), chieu=(.75, .74, .78), toi=(.03, .028, .026))):
+    """the undersides of the canvas awnings over shops and stalls: the sun comes through cloth, it does not leave it black"""
+    n_ = 0
+    for q in [q for q in h['meshes'] if h['mats'][q['mat']]['id'] == 'cl' and 'k' in q]:
+        K = arr(b, q, 'k', np.uint8, 3); N = arr(b, q, 'n', np.int8, 4)[:, :3] / 127.; was = K.astype(int).copy(); w = np.zeros(len(K), bool)
+        for a, c in CANVAS.items(): s = (abs(was - a).max(1) <= 1) & (N[:, 1] < -.45); K[s] = c; w |= s
+        w = np.flatnonzero(w)
+        if not len(w): continue
+        n_ += len(w); L = arr(b, q, 'l', np.uint16, 2); L[w] = 65535; z = q.get('z') or ''
+        for k, (C, f, im) in V.items(): C[q['v0'] + w] = np.round(np.log2(1 + np.array(light[k]) / f) / 16 * 255).astype(C.dtype)
+        for m, A in (('k', K), ('l', L)): b.extend(b'\0' * (-len(b) % 4)); q[m] = len(b); b.extend(steps(A)); z = z.replace(m, '') + m
+        q['z'] = z
+    print('canvas', n_)
 def estate(src, dst):
     """every set of the estate, each with its hours, from the folders where it was made to where the site takes it from"""
     import os, glob, cv2
@@ -188,6 +220,7 @@ def estate(src, dst):
     for n in sorted({k[:-5] for k in f if k.endswith('.glow') and '-' not in k}):
         h, b = load(f[n + '.glow']); hs = [k for k in ('sang', 'chieu', 'toi') if f'{n}-{k}.glow' in f]; H = {k: load(f[f'{n}-{k}.glow']) for k in hs}; V = {k: (dec(H[k][1], h['nv']), H[k][0]['scale'] / (2 ** 16 - 1), cv2.imread(f[f'{n}-{k}.webp'])[:, :, ::-1]) for k in hs}
         if n == 'far': V = west(h, b, V); gaps(h, b, V); tone(h, b, 'glasswall', lambda P, N: np.ones(len(P), bool), (.40, .54, .64)); import pickle; apart(h, b, pickle.load(open('/home/claude/vb/out/estate.pkl', 'rb'))['ring'], 'ring')      # (the Lotte tower's glass, steel blue against the evening: 3110: 78 s)
+        undersides(h, b, V); canvas(h, b, V)
         if n in ('fifth', 'lower'): paint(h, PAINT)
         if n == 'home': split(h, b, 'bamboo', dict(id='bamboow', map='bamboow'), lambda P, N: P[:, 0] < 0); paint(h, dict(PAINT, bamboow=dict(two=False, by=(1.02, .94, 1.06))))
         save(f'{dst}/{n}.glow', h, b)

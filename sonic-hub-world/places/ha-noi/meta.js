@@ -3,17 +3,18 @@ export default {
   id: 'ha-noi',
   engine: 'world',                      // run by engine/world/app.js; walked on foot only
   title: 'Hà Nội',
-  sub: 'Khu tập thể 32 Vạn Bảo',
+  sub: 'Khu tập thể 32 Vạn Bảo và phố xá quanh đó',
   kind: 'Vùng',
-  where: 'Vạn Bảo, Ba Đình, Hà Nội',
+  where: 'Hà Nội',
   years: { from: 2005, to: 2013, start: 2013 },
   hours: [
     { id: 'sang', from: 5, label: 'Sáng 7:45', name: 'Sáng, 7:45', say: 'nắng sớm từ phía phố Vạn Bảo, hành lang phía tây còn mát' },
     { id: 'chieu', from: 15, label: 'Chiều 18:05', name: 'Chiều, 18:05', say: 'nắng cuối ngày ngay trên nóc dãy nhà tấm lớn, đúng giờ đoạn phim 9/6/2013' },
     { id: 'toi', from: 19, label: 'Tối 21:00', name: 'Tối, 21:00', say: 'bóng đèn hành lang, đèn đường và cửa sổ các nhà' },
   ],
-  intro: 'Khu tập thể 32 Vạn Bảo tháng 6/2013: hành lang tầng 5 trước cửa nhà, cầu thang dắt xe đi xuống bốn tầng, sân, ngõ 32 và đoạn phố Vạn Bảo trước mặt. Vị trí, kích thước và mặt các ngôi nhà lấy từ hai đoạn phim anh quay ngày 9/6/2013, đối chiếu với bản đồ và ảnh vệ tinh. Chạm chấm sáng ở cửa 507 để vào nhà.',
-  blurb: 'Hành lang gạch bông trước cửa 507, lan can chấn song bê tông, cầu thang thoai thoải có dải dắt xe, sân để xe máy, cây xoài, các biệt thự mái đỏ phía nam, dãy nhà ống bên kia phố Vạn Bảo.',
-  aria: 'Đi bộ trong khu tập thể 32 Vạn Bảo, Ba Đình, Hà Nội, dựng 3D theo hai đoạn phim tháng 6 năm 2013: hành lang tầng 5, cầu thang, sân, ngõ và phố Vạn Bảo.',
+  intro: 'Hà Nội tháng 6/2013, bắt đầu ở hành lang tầng 5 trước cửa nhà, khu tập thể 32 Vạn Bảo. Xuống cầu thang, qua sân, ra ngõ 32 là tới phố, rồi đi bộ hay đi nhanh khắp các phố; ngõ thì vào được quanh Vạn Bảo, Đội Cấn, Kim Mã, Giảng Võ, Liễu Giai. Muốn tới thẳng phố nào thì gõ tên ở Đi đâu. Khu tập thể dựng theo hai đoạn phim anh quay ngày 9/6/2013, phố xá theo bản đồ và ảnh chụp từ trên không ngày 13/6/2013; mặt từng nhà ngoài phố là đoán theo kiểu nhà.',
+  credit: 'Bản đồ © những người đóng góp OpenStreetMap (ODbL). Nền nhà và độ cao: Google Open Buildings, Microsoft, Overture Maps.',
+  blurb: 'Hành lang gạch bông trước cửa 507, cầu thang có dải dắt xe, sân để xe máy, cây xoài; bước ra phố Vạn Bảo là cả thành phố tháng 6/2013: Liễu Giai với tháp Lotte đang xây, hồ Giảng Võ, đường Thanh Niên mùa phượng, phố cổ.',
+  aria: 'Đi bộ trong Hà Nội tháng 6 năm 2013, dựng 3D: khu tập thể 32 Vạn Bảo với hành lang tầng 5, cầu thang, sân, ngõ, và các phố của thành phố quanh đó.',
   plan: null,
 };

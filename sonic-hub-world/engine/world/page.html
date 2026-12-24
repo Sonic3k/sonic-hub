@@ -39,6 +39,7 @@ button { cursor: pointer; }
 #name { padding: 7px 12px 6px; min-width: 0; }
 #name h1 { margin: 0; font-family: var(--display); font-weight: 800; font-size: 19px; line-height: 1.05; text-transform: uppercase; color: var(--ink); }
 #name p { margin: 1px 0 0; font-size: 12px; color: var(--text2); }
+@media (max-width: 700px) { #name p { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; } }   /* (a long address goes on two lines there and no further: the street's name stands under it) */
 #hours { display: flex; }
 #hours button { border: 1px solid var(--rule); background: var(--paper); padding: 8px 11px; font-size: 13px; font-weight: 600; color: var(--text2); min-height: 40px; }
 #hours button + button { border-left: 0; }
@@ -53,7 +54,7 @@ button { cursor: pointer; }
 
 /* where the car is, and what it is doing */
 #road { position: fixed; left: 50%; top: 66px; transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; gap: 4px; pointer-events: none; width: min(92vw, 520px); }
-@media (max-width: 860px) and (min-height: 501px) { #road { top: 108px; } }   /* (a screen too narrow for the street's line between the name and the hours: it goes under the looks) */
+@media (max-width: 860px) and (min-height: 501px) { #road { top: 116px; } }   /* (a screen too narrow for the street's line between the name and the hours: it goes under the looks) */
 #street { font-family: var(--display); font-weight: 700; font-size: 17px; letter-spacing: .02em; text-transform: uppercase; color: #fff; text-shadow: 0 1px 6px rgba(0,0,0,.75), 0 0 2px rgba(0,0,0,.9); text-align: center; }
 #say-row { display: flex; gap: 6px; align-items: center; }
 #say { padding: 4px 10px; font-size: 13px; font-weight: 500; color: #EEF3F5; background: rgba(10,18,26,.78); border: 1px solid var(--rule); }
@@ -117,6 +118,7 @@ button { cursor: pointer; }
 #intro h2, #arrive h2 { margin: 0 0 2px; font-family: var(--display); font-weight: 800; font-size: 29px; line-height: 1; text-transform: uppercase; color: var(--ink); text-wrap: balance; }
 #intro .sub { margin: 0 0 10px; color: var(--text2); }
 #intro p, #arrive p { margin: 0 0 10px; max-width: 60ch; }
+#intro .credit { font-size: 12px; color: var(--text2); }
 .go { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
 .act { border: 1px solid var(--rule); background: var(--paper); padding: 10px 14px; min-height: 44px; font-weight: 600; font-size: 14px; color: var(--text); text-decoration: none; display: inline-flex; align-items: center; }
 .act.main { background: var(--ink); border-color: var(--ink); color: var(--on); }
@@ -141,6 +143,8 @@ button { cursor: pointer; }
 .go-tabs button[aria-selected="true"] { color: var(--ink); box-shadow: inset 0 -3px 0 var(--ink); }
 .go-body { padding: 4px 14px 16px; overflow-y: auto; overflow-x: hidden; overscroll-behavior: contain; min-height: 0; -webkit-overflow-scrolling: touch; }
 .go-list { list-style: none; margin: 0; padding: 0; }
+.go-find input { width: 100%; min-height: 44px; margin: 10px 0 2px; padding: 0 12px; border: 1px solid var(--rule); border-radius: 0; background: transparent; color: var(--text); font: inherit; font-size: 16px; }
+.go-find input::placeholder { color: var(--text2); opacity: 1; }
 .go-row { padding: 7px 0; border-bottom: 1px solid var(--rule); }
 .go-line { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; min-height: 44px; }
 .go-text { flex: 1 1 150px; min-width: 0; }
@@ -281,7 +285,7 @@ button { cursor: pointer; }
   <div class="slip">
     <h2>{{title}}</h2>
     <p class="sub">{{sub}}</p>
-    <p>{{intro}}</p>
+    <p>{{intro}}</p>{{credit}}
     <p id="turn"{{how_on}}>{{how}}</p>
     <p id="load" role="status">Đang dựng đường…</p>
     <div class="go"><button type="button" class="act main" id="go" disabled>Đang dựng…</button></div>

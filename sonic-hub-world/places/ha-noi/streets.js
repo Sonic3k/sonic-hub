@@ -1,0 +1,96 @@
+/* The streets of Hà Nội round the estate, as the world asks for them: a site that draws them (engine/city/city.js) and the
+   zone he walks in out there (engine/world/foot.js: `zone`). The squares, the kit and the pictures lie in world/ha-noi/city/
+   (data/city/README.md: how they were made and what from); what a kind of house is put together from is rules.js, what a
+   street of its own habits has is rows.js.
+
+   The estate (place.js, round.js) stands in a gap the squares leave for it (HOLD). Inside it his ground, what stops him and
+   how far the eye opens are the estate's own; from its edge on they are the streets'. */
+import * as THREE from 'three';
+import { makeCity } from '../../engine/city/city.js';
+import { trees, poles } from '../../engine/city/things.js';
+import { belt } from '../../engine/city/belt.js';
+import { street } from '../../engine/city/street.js';
+import { traffic } from '../../engine/city/traffic.js';
+import { filesOf } from '../../engine/glow.js';
+import { RULES, resolve } from './rules.js';
+import { ROWS } from './rows.js';
+import { HOURS } from './hours.js';
+import { GROUND } from './walk.js';
+
+/** the estate's own piece of ground (data/make/giveway.py: hold), roughly: nothing of the streets is waited for in there */
+const HOLD = [-14, -62, 40, 46];
+const held = (x, z) => x > HOLD[0] && x < HOLD[2] && z > HOLD[1] && z < HOLD[3];
+/** the three street lamps on that piece of ground: x, height, z, strength; they light the city's own walls beside it too */
+const LAMPS = [[20.4, 8.75, 4.5, 3], [21.6, 8.75, -27, 3], [23.75, 8.2, 33.1, 0.6]];
+/* south of the estate Vạn Bảo comes out of the shade of its houses, whose light was traced: over ten metres, not at a line across the road */
+const SOFT = [[18, 36, 43, 10, 0.5]];
+/** how far the squares go: the whole of the map that was read (20.95-21.10 N, 105.74-105.89 E, turned) */
+const BOX = [-7600, -7600, 7600, 7600];
+
+/** what a phone is spared: squares farther off than this, and shapes near by beyond that (what lies past them is drawn plainer) */
+const SPARE = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches ? { reach: 460, nearReach: 26 } : {};
+
+let C = null, runs = null, failed = false, asked = null, names = null;
+/** a name as one types it in haste: no tones, no capitals */
+const bare = s => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[đĐ]/g, 'd').toLowerCase().replace(/[^a-z0-9/]+/g, ' ').trim();
+/** made once, when the page first wants it: the kit and the list of squares; the squares come as he goes */
+export function city() {
+  asked = asked || (async () => {
+    const base = filesOf('ha-noi') + 'city/', ghost = await fetch(base + 'ghost.json').then(r => (r.ok ? r.json() : null)).catch(() => null);              // (how high the estate stands, for the light of the houses beside it)
+    const c = await makeCity({ base, ghost, rules: { ...RULES, rows: ROWS }, resolve, hours: HOURS, lamps: LAMPS, soft: SOFT, ...SPARE });
+    /** one more kind of thing in the streets: what stands there already gets its own; without its file the city does without it */
+    const join = (t, lack) => t.then(o => { c.things.push(o); if (o.add) for (const T of c.tiles.values()) if (T.built) o.add(T); return o; }).catch(e => { console.warn(`city: ${lack}:`, e && e.message || e); return null; });
+    join(Promise.resolve(poles(c)), 'no poles'); join(trees(c, base), 'no trees'); join(belt(c, base), 'nothing beyond the squares');
+    join(street(c, base), 'nothing on the pavements').then(s => join(traffic(c, base, s ? { signal: s.signal, ahead: s.ahead } : {}), 'nobody on the road')).then(t => { runs = t; });
+    C = c; return c;
+  })().catch(e => { failed = true; console.warn('city:', e && e.message || e); throw e; });
+  return asked;
+}
+
+const zone = { id: 'pho', name: 'Đường phố Hà Nội', ring: [BOX[0], BOX[1], BOX[2], BOX[1], BOX[2], BOX[3], BOX[0], BOX[3]], box: BOX, file: null, tile_list: [], loaded: null };
+let last = [0, 0];
+/** the ground out there, in the shape engine/world/zone.js has it. `own`: the world makes it itself, as he goes; the site it lies round is a house of many floors */
+export const zones = {
+  own: true, list: [zone], tileKeys: [], ground: GROUND,
+  at(x, z) { if (x < BOX[0] || x > BOX[2] || z < BOX[1] || z > BOX[3]) return null; last = [x, z]; return zone; },
+  /** the squares round the point last asked about, built */
+  async load() {
+    const [x, z] = last, c = await city().catch(() => null); if (!c) return null;
+    for (let k = 0; k < 600 && !c.walk.ready(x, z); k++) { c.tick(0, x, z); await new Promise(r => setTimeout(r, 20)); }
+    zone.loaded = zone.loaded || { counts: {}, tiles: [] }; return zone;
+  },
+  near() {},
+  ready: (x, z) => failed || held(x, z) || (!!C && C.walk.ready(x, z)),
+  has: (x, z) => !!C && C.walk.has(x, z),
+  free: (x, z) => !!C && C.walk.free(x, z),
+  floor: (x, z) => (C ? C.walk.floor(x, z) : GROUND),
+  nearest: (x, z) => (C ? C.walk.nearest(x, z, 14) : null),
+  /** the streets whose names have all these words (tones or none), the better match first, then the nearer: [{ name, foot: [x, z, heading], d }], eight at most */
+  async find(words, [x, z]) {
+    names = names || fetch(filesOf('ha-noi') + 'city/names.json').then(r => { if (!r.ok) throw new Error('names.json ' + r.status); return r.json(); }).then(l => l.map(([name, a, b, h]) => ({ name, bare: ' ' + bare(name) + ' ', foot: [a, b, h] })));
+    names.catch(() => { names = null; }); const q = bare(words).split(' ').filter(Boolean), all = q.join(' '), out = [];
+    for (const s of await names) { if (!q.every(w => s.bare.includes(' ' + w))) continue; const own = s.bare.trim().replace(/^(pho|duong|ngo|ngach) /, ''); out.push({ name: s.name, foot: s.foot, d: Math.hypot(s.foot[0] - x, s.foot[1] - z), rank: own === all ? 0 : own.startsWith(all) ? 1 : s.bare.startsWith(' ' + all) ? 2 : 3 }); }
+    return out.sort((a, b) => a.rank - b.rank || a.d - b.d).slice(0, 8);
+  },
+  /** what the street under his feet is called; in an alley without a name of its own, the street it lies by */
+  nameAt(x, z) { if (!C) return ''; const n = C.nameAt(x, z); if (n) return n; const by = C.nameAt(x, z, 160); return by ? `ngõ gần ${by.replace(/^(Phố|Đường) /, m => m.toLowerCase())}` : ''; },
+};
+
+/** the streets as a site: always there, wherever he stands */
+export function build({ scene, ctx }) {
+  let hour = ctx.hour, on = false; const at = new THREE.Vector3(1e9, 0, 0), g = new THREE.Group(); g.name = 'streets'; scene.add(g);
+  city().then(c => { g.add(c.group); c.setHour(hour); on = true; }, () => {});
+  return {
+    get city() { return C; },
+    /** on a street he waits in the dark for what stands round him; on the galleries the estate's own set fills the view meanwhile */
+    get waiting() { return !failed && at.x < 1e8 && at.y < GROUND + 4 && !held(at.x, at.z) && !(on && C.settled(at.x, at.z, 130)); },
+    setHour(id) { hour = id; if (C) C.setHour(id); },
+    animate(dt, clock, cam) { if (!cam) return; at.copy(cam.position); if (on) C.tick(dt, cam.position.x, cam.position.z, cam.position.y); },
+  };
+}
+/** how far the eye opens at a spot out there, looking that way (null: the streets are not there yet, or it is the estate's to say: on its floors, in its yard and its lane; Vạn Bảo before it is a street like the others) */
+export const eyeAt = (p, d) => (C && (!held(p.x, p.z) || (p.x > 18 && p.y < GROUND + 4 && C.settled(p.x, p.z, 60))) ? C.eyeAt(p.x, p.z, d) : null);
+/** does the city's own traffic run (then the estate's few passers-by stay away) */
+export const running = () => !!runs;
+/** do the streets round a point stand, so that what was drawn there only to fill the view may go */
+export const stand = (x, z, r = 260) => !!C && C.settled(x, z, r);

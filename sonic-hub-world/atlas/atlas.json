@@ -2,7 +2,7 @@
   "note": "The atlas: every region, place, inside, way of going and route of the 3D world, with from when to when each is there. One source for a name, a time, a door: the build (the list page, places.json), the world page (the panel Đi đâu) and the places' own pages read it. A date is YYYY, YYYY-MM or YYYY-MM-DD, the region's own day; a time {from, to} holds on a date that is not before from's first day and not after to's last day. Every question (is this place there, is this door there, is this way his) is asked of the session's DATE, not its year. A region's years are derived from its places' times; its `start` is the date it opens on. `ways` are how he went: each has a kind (foot, car; later motorbike, bus, ride…), its words, a model where it has a body, and the times and regions it was his (no times: always his, as on foot). Coordinates are world metres of the region (x east, z south); a heading is degrees clockwise from north. Field by field, and what to edit to change what: README, section Atlas. Whatever is guessed says so in `guess`, in Vietnamese.",
   "regions": [
     { "id": "south-bay", "name": "South Bay, California", "short": "South Bay", "page": "south-bay", "start": "2019-04" },
-    { "id": "ha-noi", "name": "Hà Nội", "short": "Hà Nội", "page": "ha-noi", "start": "2013-06-09" },
+    { "id": "ha-noi", "name": "Hà Nội", "short": "Hà Nội", "page": "ha-noi", "start": "2013-06-09", "stands": { "from": "2005", "to": "2013", "as": "2013-06" } },
     { "id": "cebu", "name": "Cebu, Philippines", "short": "Cebu", "page": "cebu", "start": "2021-03-05" }
   ],
   "ways": [
@@ -10,6 +10,10 @@
     { "id": "scooter", "kind": "scooter", "name": "Scooter", "say": "scooter", "kmh": 40,
       "times": [
         { "from": "2015", "to": "2022-12", "regions": ["south-bay"], "src": "read: south-bay-de-bai 25/11 — \"ba chế độ đi lại (ô tô; đi bộ; đi nhanh tốc độ scooter khi ở ngoài đường)\": một cách đi, không phải chiếc xe anh có từ ngày nào, nên có trong mọi năm của vùng; 40 km/h" }
+      ] },
+    { "id": "di-nhanh", "kind": "scooter", "name": "Đi nhanh", "say": "đi nhanh", "kmh": 40,
+      "times": [
+        { "from": "2005", "to": "2018-12", "regions": ["ha-noi"], "src": "cùng cách đi ấy trên đường phố Hà Nội (places/ha-noi/streets.js): một cách đi cho phố dài, không phải một chiếc xe của anh, nên có trong mọi năm của vùng; 40 km/h như tốc độ xe máy trong phố" }
       ] },
     { "id": "camry-2014", "kind": "car", "name": "Camry 2014 đen", "say": "Camry đen", "model": "camry",
       "times": [
@@ -435,6 +439,548 @@
         { "scene": "van-bao-507", "name": "Căn 507", "from": "2005", "to": "2013", "door": [0.99, 1.2, 0.05], "gate": [0.5, -0.4, 1.48, 0.02, 180, 0], "out": [1.0, -1.18, 356],
           "src": "places/van-bao-507/plan.js: the gate at the south end of the fifth floor's gallery; out: 1.25 m north of it" }
       ]
+    },
+    {
+      "id": "truong-nguyen-ba-ngoc", "region": "ha-noi", "name": "Trường Tiểu học Nguyễn Bá Ngọc (cơ sở cũ)", "short": "Tiểu học Nguyễn Bá Ngọc", "address": "18 ngõ 294 Đội Cấn, Ba Đình, Hà Nội",
+      "kind": "trường học", "level": 1, "site": null,
+      "times": [
+        { "from": "2014-03", "to": "2014-03", "what": "trường tiểu học, về thăm lại" },
+        { "from": "2015-10", "to": "2016-01", "what": "trường tiểu học, về thăm lại" }
+      ],
+      "spots": [
+        { "id": "cong-truong", "name": "trước cổng trường, trong ngõ 294", "foot": [-525.2, -103.2, 244], "car": null, "src": "on the walk of Ngõ 294 Phố Đội Cấn, looking at -556, -88 (the map), 34 m off" },
+        { "id": "dau-ngo-294", "name": "đầu ngõ 294 Đội Cấn", "foot": [-548.3, -153.7, 155], "car": null, "src": "on the walk of Phố Đội Cấn, looking at -535, -125 (the map), 32 m off" }
+      ],
+      "src": "OpenStreetMap; times: the days of his pictures near there, parted where more than 200 days lie between two"
+    },
+    {
+      "id": "truong-thong-nhat", "region": "ha-noi", "name": "Trường THCS Thống Nhất", "short": "THCS Thống Nhất", "address": "42 ngõ 210 Đội Cấn, Ba Đình, Hà Nội",
+      "kind": "trường học", "level": 1, "site": null,
+      "times": [
+        { "from": "2016-01", "to": "2016-01", "what": "trường cấp 2, về thăm lại" }
+      ],
+      "spots": [
+        { "id": "cong-truong", "name": "trong ngõ 210, trước trường", "foot": [365.6, -152, 260], "car": null, "src": "in the middle of lane 210 (the walk net of the squares is open there), looking at the school, 330, -146, 36 m off" }
+      ],
+      "src": "OpenStreetMap; times: the days of his pictures near there, parted where more than 200 days lie between two"
+    },
+    {
+      "id": "truong-giang-vo", "region": "ha-noi", "name": "Trường THCS Giảng Võ", "short": "THCS Giảng Võ", "address": "1 Trần Huy Liệu, Ba Đình, Hà Nội",
+      "kind": "trường học", "level": 1, "site": null,
+      "spots": [
+        { "id": "cong-truong", "name": "bên bờ hồ, nhìn sang trường", "foot": [686.1, 377.9, 36], "car": null, "src": "on the walk of Phố Trần Huy Liệu, looking at 712, 342 (the map), 44 m off" }
+      ],
+      "src": "OpenStreetMap; he walked by there often, no picture says when"
+    },
+    {
+      "id": "truong-ams-cu", "region": "ha-noi", "name": "Trường Hà Nội – Amsterdam (cơ sở cũ)", "short": "Trường Ams cũ", "address": "Nam Cao · Trần Huy Liệu, Ba Đình, Hà Nội",
+      "kind": "trường học", "level": 1, "site": null,
+      "spots": [
+        { "id": "tran-huy-lieu", "name": "phố Trần Huy Liệu, nhìn vào trường", "foot": [729.1, 422.4, 36], "car": null, "src": "on the walk of Phố Trần Huy Liệu, looking at 757, 384 (the map), 47 m off" }
+      ],
+      "src": "OpenStreetMap; he walked by there often, no picture says when"
+    },
+    {
+      "id": "truong-phan-dinh-phung", "region": "ha-noi", "name": "Trường THPT Phan Đình Phùng", "short": "THPT Phan Đình Phùng", "address": "30 Cửa Bắc, Ba Đình, Hà Nội",
+      "kind": "trường học", "level": 1, "site": null,
+      "times": [
+        { "from": "2005-03", "to": "2005-03", "what": "trường cấp 3" },
+        { "from": "2006-03", "to": "2008-11", "what": "trường cấp 3" },
+        { "from": "2011-06", "to": "2011-06", "what": "trường cấp 3" },
+        { "from": "2013-12", "to": "2013-12", "what": "trường cấp 3" },
+        { "from": "2016-01", "to": "2016-01", "what": "trường cấp 3" }
+      ],
+      "spots": [
+        { "id": "cong-cua-bac", "name": "trước trường, phố Cửa Bắc", "foot": [1968.8, -1890.8, 99], "car": null, "src": "on the walk of Phố Cửa Bắc, looking at 2012, -1884 (the map), 44 m off" }
+      ],
+      "src": "OpenStreetMap; times: the days of his pictures near there, parted where more than 200 days lie between two"
+    },
+    {
+      "id": "dai-hoc-fpt-detech", "region": "ha-noi", "name": "Đại học FPT · toà Detech", "short": "Đại học FPT", "address": "8 Tôn Thất Thuyết, Cầu Giấy, Hà Nội",
+      "kind": "trường đại học", "level": 1, "site": null,
+      "times": [
+        { "from": "2008-12", "to": "2010-03", "what": "học đại học, toà Detech" },
+        { "from": "2012-02", "to": "2012-08", "what": "học đại học, toà Detech" },
+        { "from": "2013-12", "to": "2013-12", "what": "học đại học, toà Detech" },
+        { "from": "2015-03", "to": "2015-03", "what": "học đại học, toà Detech" }
+      ],
+      "spots": [
+        { "id": "truoc-toa-detech", "name": "vỉa hè Tôn Thất Thuyết, trước toà Detech", "foot": [-2913, 2268.1, 332], "car": null, "src": "on the walk of Phố Tôn Thất Thuyết, looking at -2936, 2224 (the map), 50 m off" }
+      ],
+      "src": "OpenStreetMap; times: the days of his pictures near there, parted where more than 200 days lie between two"
+    },
+    {
+      "id": "fpt-cau-giay", "region": "ha-noi", "name": "Toà nhà FPT Cầu Giấy", "short": "FPT Cầu Giấy", "address": "17 Duy Tân, Cầu Giấy, Hà Nội",
+      "kind": "chỗ làm", "level": 1, "site": null,
+      "times": [
+        { "from": "2013-12", "to": "2014-03", "what": "chỗ làm, toà nhà FPT" },
+        { "from": "2014-10", "to": "2017-11", "what": "chỗ làm, toà nhà FPT" }
+      ],
+      "spots": [
+        { "id": "truoc-toa", "name": "bên kia phố Duy Tân, nhìn sang toà nhà", "foot": [-2991.8, 1959.8, 174], "car": null, "src": "on the walk of Phố Duy Tân, looking at -2986, 2011 (the map), 51 m off" }
+      ],
+      "src": "OpenStreetMap; times: the days of his pictures near there, parted where more than 200 days lie between two"
+    },
+    {
+      "id": "svd-my-dinh", "region": "ha-noi", "name": "Sân vận động Quốc gia Mỹ Đình", "short": "Sân Mỹ Đình", "address": "Lê Đức Thọ, Nam Từ Liêm, Hà Nội",
+      "kind": "sân vận động", "level": 1, "site": null,
+      "times": [
+        { "from": "2010-09", "to": "2010-09", "what": "sân vận động; đêm nhạc 1/10/2011" },
+        { "from": "2011-08", "to": "2012-10", "what": "sân vận động; đêm nhạc 1/10/2011" },
+        { "from": "2014-07", "to": "2014-07", "what": "sân vận động; đêm nhạc 1/10/2011" },
+        { "from": "2015-10", "to": "2015-10", "what": "sân vận động; đêm nhạc 1/10/2011" }
+      ],
+      "spots": [
+        { "id": "le-duc-tho", "name": "vỉa hè Lê Đức Thọ, nhìn vào khán đài B", "foot": [-4005, 3840.3, 250], "car": null, "src": "on the walk of Đường Lê Đức Thọ, looking at -4205, 3915 (the map), 214 m off" }
+      ],
+      "src": "OpenStreetMap; times: the days of his pictures near there, parted where more than 200 days lie between two"
+    },
+    {
+      "id": "cong-vien-thong-nhat", "region": "ha-noi", "name": "Công viên Thống Nhất", "short": "Công viên Thống Nhất", "address": "Trần Nhân Tông · Đại Cồ Việt, Hai Bà Trưng, Hà Nội",
+      "kind": "công viên", "level": 1, "site": null,
+      "times": [
+        { "from": "2007-09", "to": "2007-09", "what": "công viên có hồ Bảy Mẫu, hay đi cùng bạn" },
+        { "from": "2008-07", "to": "2008-08", "what": "công viên có hồ Bảy Mẫu, hay đi cùng bạn" },
+        { "from": "2009-05", "to": "2009-10", "what": "công viên có hồ Bảy Mẫu, hay đi cùng bạn" },
+        { "from": "2010-08", "to": "2012-07", "what": "công viên có hồ Bảy Mẫu, hay đi cùng bạn" },
+        { "from": "2013-02", "to": "2013-05", "what": "công viên có hồ Bảy Mẫu, hay đi cùng bạn" },
+        { "from": "2014-10", "to": "2015-02", "what": "công viên có hồ Bảy Mẫu, hay đi cùng bạn" }
+      ],
+      "spots": [
+        { "id": "cong-tran-nhan-tong", "name": "cổng Trần Nhân Tông", "foot": [3564.1, 310.3, 174], "car": null, "src": "on the walk of Phố Trần Nhân Tông, looking at 3575, 420 (the map), 110 m off" },
+        { "id": "cong-dai-co-viet", "name": "cổng Đại Cồ Việt", "foot": [3966.7, 1232.7, 336], "car": null, "src": "on the walk of Đường Đại Cồ Việt, looking at 3930, 1150 (the map), 91 m off" }
+      ],
+      "src": "OpenStreetMap; times: the days of his pictures near there, parted where more than 200 days lie between two"
+    },
+    {
+      "id": "vuon-bach-thao", "region": "ha-noi", "name": "Vườn Bách Thảo", "short": "Bách Thảo", "address": "Hoàng Hoa Thám, Ba Đình, Hà Nội",
+      "kind": "công viên", "level": 1, "site": null,
+      "times": [
+        { "from": "2008-02", "to": "2008-02", "what": "vườn có Núi Sưa và hồ nước" },
+        { "from": "2009-07", "to": "2009-07", "what": "vườn có Núi Sưa và hồ nước" },
+        { "from": "2010-11", "to": "2010-11", "what": "vườn có Núi Sưa và hồ nước" },
+        { "from": "2012-02", "to": "2012-04", "what": "vườn có Núi Sưa và hồ nước" },
+        { "from": "2015-04", "to": "2015-04", "what": "vườn có Núi Sưa và hồ nước" }
+      ],
+      "spots": [
+        { "id": "cong-hoang-hoa-tham", "name": "cổng Hoàng Hoa Thám", "foot": [914.4, -1370.1, 163], "car": null, "src": "on the walk of Đường Hoàng Hoa Thám, looking at 930, -1320 (the map), 52 m off" }
+      ],
+      "src": "OpenStreetMap; times: the days of his pictures near there, parted where more than 200 days lie between two"
+    },
+    {
+      "id": "ho-guom", "region": "ha-noi", "name": "Hồ Gươm", "short": "Hồ Gươm", "address": "Đinh Tiên Hoàng · Lê Thái Tổ, Hoàn Kiếm, Hà Nội",
+      "kind": "hồ, bờ hồ", "level": 1, "site": null,
+      "times": [
+        { "from": "2008-04", "to": "2008-07", "what": "bờ hồ, Tháp Bút, cầu Thê Húc, Tháp Rùa" },
+        { "from": "2010-01", "to": "2014-12", "what": "bờ hồ, Tháp Bút, cầu Thê Húc, Tháp Rùa" },
+        { "from": "2015-10", "to": "2016-02", "what": "bờ hồ, Tháp Bút, cầu Thê Húc, Tháp Rùa" }
+      ],
+      "spots": [
+        { "id": "thap-but", "name": "trước Tháp Bút, phố Đinh Tiên Hoàng", "foot": [3564.8, -1377.9, 215], "car": null, "src": "on the walk of Phố Đinh Tiên Hoàng, looking at 3543, -1347 (the map), 38 m off" },
+        { "id": "hang-khay", "name": "góc Hàng Khay, nhìn ra Tháp Rùa", "foot": [3694.2, -822.9, 331], "car": null, "src": "on the walk of Phố Hàng Khay, looking at 3582, -1024 (the map), 230 m off" }
+      ],
+      "src": "OpenStreetMap; times: the days of his pictures near there, parted where more than 200 days lie between two"
+    },
+    {
+      "id": "dong-kinh-nghia-thuc", "region": "ha-noi", "name": "Quảng trường Đông Kinh Nghĩa Thục", "short": "Đông Kinh Nghĩa Thục", "address": "đầu Hàng Đào, Hoàn Kiếm, Hà Nội",
+      "kind": "quảng trường", "level": 1, "site": null,
+      "times": [
+        { "from": "2008-07", "to": "2008-07", "what": "quảng trường đầu Hồ Gươm, nhìn vào phố cổ" },
+        { "from": "2010-06", "to": "2010-10", "what": "quảng trường đầu Hồ Gươm, nhìn vào phố cổ" },
+        { "from": "2011-08", "to": "2013-01", "what": "quảng trường đầu Hồ Gươm, nhìn vào phố cổ" },
+        { "from": "2014-06", "to": "2014-06", "what": "quảng trường đầu Hồ Gươm, nhìn vào phố cổ" }
+      ],
+      "spots": [
+        { "id": "dau-cau-go", "name": "đầu phố, nhìn vào Hàng Đào", "foot": [3347.4, -1398.6, 294], "car": null, "src": "on the walk of Phố Đinh Tiên Hoàng, looking at 3300, -1420 (the map), 52 m off" }
+      ],
+      "src": "OpenStreetMap; times: the days of his pictures near there, parted where more than 200 days lie between two"
+    },
+    {
+      "id": "cho-dong-xuan", "region": "ha-noi", "name": "Chợ Đồng Xuân · phố Hàng Giấy", "short": "Chợ Đồng Xuân", "address": "Đồng Xuân, Hoàn Kiếm, Hà Nội",
+      "kind": "chợ", "level": 1, "site": null,
+      "times": [
+        { "from": "2010-06", "to": "2010-06", "what": "chợ và mấy phố cổ quanh chợ" }
+      ],
+      "spots": [
+        { "id": "truoc-cho", "name": "trước mặt chợ, phố Đồng Xuân", "foot": [2771.6, -1840, 28], "car": null, "src": "on the walk of Phố Đồng Xuân, looking at 2800, -1894 (the map), 61 m off" }
+      ],
+      "src": "OpenStreetMap; times: the days of his pictures near there, parted where more than 200 days lie between two"
+    },
+    {
+      "id": "cau-long-bien", "region": "ha-noi", "name": "Cầu Long Biên", "short": "Cầu Long Biên", "address": "Trần Nhật Duật, Hoàn Kiếm, Hà Nội",
+      "kind": "cầu", "level": 1, "site": null,
+      "times": [
+        { "from": "2010-02", "to": "2010-02", "what": "đi bộ, chụp ảnh trên cầu" },
+        { "from": "2010-11", "to": "2010-11", "what": "đi bộ, chụp ảnh trên cầu" },
+        { "from": "2012-03", "to": "2012-03", "what": "đi bộ, chụp ảnh trên cầu" }
+      ],
+      "spots": [
+        { "id": "gam-cau", "name": "đầu cầu, phía Trần Nhật Duật", "foot": [2796, -2153.6, 36], "car": null, "src": "on the walk of Đường Trần Nhật Duật, looking at 2830, -2200 (the map), 58 m off" }
+      ],
+      "src": "OpenStreetMap; times: the days of his pictures near there, parted where more than 200 days lie between two"
+    },
+    {
+      "id": "duong-thanh-nien", "region": "ha-noi", "name": "Đường Thanh Niên", "short": "Đường Thanh Niên", "address": "giữa Hồ Tây và hồ Trúc Bạch, Ba Đình, Hà Nội",
+      "kind": "đường ven hồ", "level": 1, "site": null,
+      "times": [
+        { "from": "2011-08", "to": "2011-08", "what": "con đường giữa hai hồ" },
+        { "from": "2013-11", "to": "2013-11", "what": "con đường giữa hai hồ" }
+      ],
+      "spots": [
+        { "id": "bo-truc-bach", "name": "bờ hồ Trúc Bạch", "foot": [1260.8, -1937.8, 69], "car": null, "src": "on the walk of Đường Thanh Niên, looking at 1330, -1965 (the map), 75 m off" }
+      ],
+      "src": "OpenStreetMap; times: the days of his pictures near there, parted where more than 200 days lie between two"
+    },
+    {
+      "id": "pho-phan-dinh-phung", "region": "ha-noi", "name": "Phố Phan Đình Phùng", "short": "Phan Đình Phùng", "address": "Ba Đình, Hà Nội",
+      "kind": "phố", "level": 1, "site": null,
+      "times": [
+        { "from": "2005-03", "to": "2005-03", "what": "phố hai hàng sấu, cạnh trường cấp 3" },
+        { "from": "2006-03", "to": "2008-11", "what": "phố hai hàng sấu, cạnh trường cấp 3" },
+        { "from": "2010-11", "to": "2010-11", "what": "phố hai hàng sấu, cạnh trường cấp 3" },
+        { "from": "2011-06", "to": "2011-06", "what": "phố hai hàng sấu, cạnh trường cấp 3" },
+        { "from": "2013-12", "to": "2014-04", "what": "phố hai hàng sấu, cạnh trường cấp 3" },
+        { "from": "2015-11", "to": "2016-01", "what": "phố hai hàng sấu, cạnh trường cấp 3" }
+      ],
+      "spots": [
+        { "id": "hang-sau", "name": "dưới hàng sấu, nhìn dọc phố về Cửa Bắc", "foot": [1899.2, -1772.2, 75], "car": null, "src": "on the walk of Phố Phan Đình Phùng, looking at 2060, -1815 (the map), 167 m off" }
+      ],
+      "src": "OpenStreetMap; times: the days of his pictures near there, parted where more than 200 days lie between two"
+    },
+    {
+      "id": "van-mieu", "region": "ha-noi", "name": "Văn Miếu – Quốc Tử Giám", "short": "Văn Miếu", "address": "Quốc Tử Giám, Đống Đa, Hà Nội",
+      "kind": "di tích", "level": 1, "site": null,
+      "times": [
+        { "from": "2007-09", "to": "2007-10", "what": "cổng Văn Miếu Môn" },
+        { "from": "2008-07", "to": "2008-07", "what": "cổng Văn Miếu Môn" },
+        { "from": "2011-02", "to": "2011-02", "what": "cổng Văn Miếu Môn" },
+        { "from": "2011-09", "to": "2011-10", "what": "cổng Văn Miếu Môn" },
+        { "from": "2013-02", "to": "2013-02", "what": "cổng Văn Miếu Môn" },
+        { "from": "2013-11", "to": "2013-12", "what": "cổng Văn Miếu Môn" },
+        { "from": "2014-10", "to": "2014-10", "what": "cổng Văn Miếu Môn" }
+      ],
+      "spots": [
+        { "id": "van-mieu-mon", "name": "trước cổng, bên kia phố Quốc Tử Giám", "foot": [2055.8, -158.9, 343], "car": null, "src": "on the walk of Phố Quốc Tử Giám, looking at 2043, -202 (the map), 45 m off" }
+      ],
+      "src": "OpenStreetMap; times: the days of his pictures near there, parted where more than 200 days lie between two"
+    },
+    {
+      "id": "hoang-thanh", "region": "ha-noi", "name": "Hoàng thành Thăng Long", "short": "Hoàng thành", "address": "19C Hoàng Diệu, Ba Đình, Hà Nội",
+      "kind": "di tích", "level": 1, "site": null,
+      "times": [
+        { "from": "2010-09", "to": "2010-11", "what": "Đoan Môn và khu trung tâm Hoàng thành" },
+        { "from": "2013-10", "to": "2014-04", "what": "Đoan Môn và khu trung tâm Hoàng thành" },
+        { "from": "2015-03", "to": "2015-06", "what": "Đoan Môn và khu trung tâm Hoàng thành" }
+      ],
+      "spots": [
+        { "id": "cong-19c", "name": "cổng 19C Hoàng Diệu", "foot": [2052.3, -984.5, 15], "car": null, "src": "on the walk of Đường Hoàng Diệu, looking at 2100, -1160 (the map), 182 m off" }
+      ],
+      "src": "OpenStreetMap; times: the days of his pictures near there, parted where more than 200 days lie between two"
+    },
+    {
+      "id": "vuon-hoa-le-nin", "region": "ha-noi", "name": "Vườn hoa Lê Nin · Cột cờ", "short": "Vườn hoa Lê Nin", "address": "Điện Biên Phủ, Ba Đình, Hà Nội",
+      "kind": "vườn hoa", "level": 1, "site": null,
+      "times": [
+        { "from": "2008-08", "to": "2008-08", "what": "vườn hoa bên Cột cờ" },
+        { "from": "2010-08", "to": "2010-11", "what": "vườn hoa bên Cột cờ" },
+        { "from": "2011-08", "to": "2011-08", "what": "vườn hoa bên Cột cờ" },
+        { "from": "2014-07", "to": "2014-07", "what": "vườn hoa bên Cột cờ" }
+      ],
+      "spots": [
+        { "id": "dien-bien-phu", "name": "phố Điện Biên Phủ, nhìn sang Cột cờ", "foot": [2248.8, -814.8, 323], "car": null, "src": "on the walk of Đường Điện Biên Phủ, looking at 2190, -894 (the map), 99 m off" }
+      ],
+      "src": "OpenStreetMap; times: the days of his pictures near there, parted where more than 200 days lie between two"
+    },
+    {
+      "id": "nha-tho-lon", "region": "ha-noi", "name": "Nhà thờ Lớn", "short": "Nhà thờ Lớn", "address": "Nhà Chung, Hoàn Kiếm, Hà Nội",
+      "kind": "nhà thờ", "level": 1, "site": null,
+      "times": [
+        { "from": "2011-02", "to": "2011-02", "what": "khoảng sân và phố trước nhà thờ" },
+        { "from": "2011-09", "to": "2012-06", "what": "khoảng sân và phố trước nhà thờ" },
+        { "from": "2013-06", "to": "2013-06", "what": "khoảng sân và phố trước nhà thờ" },
+        { "from": "2014-06", "to": "2014-10", "what": "khoảng sân và phố trước nhà thờ" },
+        { "from": "2015-10", "to": "2016-02", "what": "khoảng sân và phố trước nhà thờ" }
+      ],
+      "spots": [
+        { "id": "pho-nha-tho", "name": "phố Nhà Thờ, nhìn thẳng vào nhà thờ", "foot": [3321.8, -1031.2, 227], "car": null, "src": "on the walk of Phố Nhà Thờ, looking at 3240, -955 (the map), 112 m off" }
+      ],
+      "src": "OpenStreetMap; times: the days of his pictures near there, parted where more than 200 days lie between two"
+    },
+    {
+      "id": "nha-hat-lon", "region": "ha-noi", "name": "Nhà hát Lớn", "short": "Nhà hát Lớn", "address": "1 Tràng Tiền, Hoàn Kiếm, Hà Nội",
+      "kind": "nhà hát", "level": 1, "site": null,
+      "times": [
+        { "from": "2009-01", "to": "2009-01", "what": "nhà hát và quảng trường trước cửa" },
+        { "from": "2010-08", "to": "2010-11", "what": "nhà hát và quảng trường trước cửa" },
+        { "from": "2011-09", "to": "2012-02", "what": "nhà hát và quảng trường trước cửa" },
+        { "from": "2013-09", "to": "2013-09", "what": "nhà hát và quảng trường trước cửa" },
+        { "from": "2014-11", "to": "2014-11", "what": "nhà hát và quảng trường trước cửa" },
+        { "from": "2017-01", "to": "2017-01", "what": "nhà hát và quảng trường trước cửa" }
+      ],
+      "spots": [
+        { "id": "dau-trang-tien", "name": "đầu phố Tràng Tiền, nhìn vào nhà hát", "foot": [4176.2, -912.8, 84], "car": null, "src": "on the walk of Phố Tràng Tiền, looking at 4280, -924 (the map), 98 m off" }
+      ],
+      "src": "OpenStreetMap; times: the days of his pictures near there, parted where more than 200 days lie between two"
+    },
+    {
+      "id": "pho-sach-dinh-le", "region": "ha-noi", "name": "Phố sách Đinh Lễ", "short": "Phố Đinh Lễ", "address": "Đinh Lễ, Hoàn Kiếm, Hà Nội",
+      "kind": "phố sách", "level": 1, "site": null,
+      "times": [
+        { "from": "2011-08", "to": "2011-08", "what": "phố sách sau Bưu điện" },
+        { "from": "2012-03", "to": "2012-03", "what": "phố sách sau Bưu điện" },
+        { "from": "2013-04", "to": "2013-05", "what": "phố sách sau Bưu điện" },
+        { "from": "2014-11", "to": "2014-11", "what": "phố sách sau Bưu điện" },
+        { "from": "2015-09", "to": "2015-09", "what": "phố sách sau Bưu điện" },
+        { "from": "2016-11", "to": "2016-11", "what": "phố sách sau Bưu điện" }
+      ],
+      "spots": [
+        { "id": "dinh-le", "name": "giữa phố Đinh Lễ", "foot": [3875.7, -917.6, 112], "car": null, "src": "on the walk of Phố Đinh Lễ, looking at 3920, -900 (the map), 48 m off" }
+      ],
+      "src": "OpenStreetMap; times: the days of his pictures near there, parted where more than 200 days lie between two"
+    },
+    {
+      "id": "trang-tien", "region": "ha-noi", "name": "Tràng Tiền – Hàng Bài", "short": "Tràng Tiền", "address": "Tràng Tiền, Hoàn Kiếm, Hà Nội",
+      "kind": "phố", "level": 1, "site": null,
+      "times": [
+        { "from": "2010-01", "to": "2010-06", "what": "góc Tràng Tiền Plaza, kem Tràng Tiền" },
+        { "from": "2011-08", "to": "2012-06", "what": "góc Tràng Tiền Plaza, kem Tràng Tiền" },
+        { "from": "2013-04", "to": "2013-05", "what": "góc Tràng Tiền Plaza, kem Tràng Tiền" },
+        { "from": "2014-03", "to": "2014-03", "what": "góc Tràng Tiền Plaza, kem Tràng Tiền" },
+        { "from": "2014-11", "to": "2014-11", "what": "góc Tràng Tiền Plaza, kem Tràng Tiền" },
+        { "from": "2015-09", "to": "2015-10", "what": "góc Tràng Tiền Plaza, kem Tràng Tiền" },
+        { "from": "2016-11", "to": "2016-11", "what": "góc Tràng Tiền Plaza, kem Tràng Tiền" }
+      ],
+      "spots": [
+        { "id": "goc-hang-bai", "name": "bên kia Tràng Tiền, nhìn sang Tràng Tiền Plaza", "foot": [3860.8, -849.7, 201], "car": null, "src": "on the walk of Phố Tràng Tiền, looking at 3838, -790 (the map), 64 m off" }
+      ],
+      "src": "OpenStreetMap; times: the days of his pictures near there, parted where more than 200 days lie between two"
+    },
+    {
+      "id": "vincom-ba-trieu", "region": "ha-noi", "name": "Vincom Bà Triệu", "short": "Vincom Bà Triệu", "address": "191 Bà Triệu, Hai Bà Trưng, Hà Nội",
+      "kind": "trung tâm thương mại", "level": 1, "site": null,
+      "times": [
+        { "from": "2011-09", "to": "2011-09", "what": "rạp phim tầng 6, sân trước toà nhà" },
+        { "from": "2015-02", "to": "2015-02", "what": "rạp phim tầng 6, sân trước toà nhà" }
+      ],
+      "spots": [
+        { "id": "san-truoc", "name": "bên kia phố Bà Triệu, nhìn sang hai toà tháp", "foot": [4117.3, 749, 67], "car": null, "src": "on the walk of Phố Bà Triệu, looking at 4175, 725 (the map), 62 m off" }
+      ],
+      "src": "OpenStreetMap; times: the days of his pictures near there, parted where more than 200 days lie between two"
+    },
+    {
+      "id": "ga-ha-noi", "region": "ha-noi", "name": "Ga Hà Nội", "short": "Ga Hà Nội", "address": "120 Lê Duẩn, Hoàn Kiếm, Hà Nội",
+      "kind": "nhà ga", "level": 1, "site": null,
+      "times": [
+        { "from": "2011-07", "to": "2011-10", "what": "nhà ga chính trên phố Lê Duẩn" },
+        { "from": "2012-09", "to": "2012-09", "what": "nhà ga chính trên phố Lê Duẩn" },
+        { "from": "2014-07", "to": "2014-07", "what": "nhà ga chính trên phố Lê Duẩn" }
+      ],
+      "spots": [
+        { "id": "le-duan", "name": "bên kia đường Lê Duẩn, nhìn vào mặt ga", "foot": [2789.7, -120, 276], "car": null, "src": "on the walk of Đường Lê Duẩn, looking at 2740, -125 (the map), 50 m off" }
+      ],
+      "src": "OpenStreetMap; times: the days of his pictures near there, parted where more than 200 days lie between two"
+    },
+    {
+      "id": "nut-kim-ma-lieu-giai", "region": "ha-noi", "name": "Ngã tư Kim Mã – Liễu Giai – Nguyễn Chí Thanh", "short": "Ngã tư Liễu Giai", "address": "Ba Đình, Hà Nội",
+      "kind": "ngã tư", "level": 1, "site": null,
+      "times": [
+        { "from": "2013-11", "to": "2013-11", "what": "ngã tư dưới chân Lotte và Daewoo; cầu vượt đang dựng" }
+      ],
+      "spots": [
+        { "id": "goc-dong-bac", "name": "góc đông bắc, nhìn sang Lotte", "foot": [-170.8, 474.2, 284], "car": null, "src": "on the walk of Phố Liễu Giai, looking at -296, 442 (the map), 125 m off" }
+      ],
+      "src": "OpenStreetMap; times: the days of his pictures near there, parted where more than 200 days lie between two"
+    },
+    {
+      "id": "pho-kim-ma", "region": "ha-noi", "name": "Phố Kim Mã · dải cây giữa phố", "short": "Phố Kim Mã", "address": "Kim Mã, Ba Đình, Hà Nội",
+      "kind": "phố", "level": 1, "site": null,
+      "times": [
+        { "from": "2008-07", "to": "2008-07", "what": "con phố gần nhà: dải cây to có lối dạo, bến xe buýt" },
+        { "from": "2010-08", "to": "2012-09", "what": "con phố gần nhà: dải cây to có lối dạo, bến xe buýt" },
+        { "from": "2013-07", "to": "2014-01", "what": "con phố gần nhà: dải cây to có lối dạo, bến xe buýt" },
+        { "from": "2014-11", "to": "2014-11", "what": "con phố gần nhà: dải cây to có lối dạo, bến xe buýt" },
+        { "from": "2015-07", "to": "2015-10", "what": "con phố gần nhà: dải cây to có lối dạo, bến xe buýt" },
+        { "from": "2016-09", "to": "2016-09", "what": "con phố gần nhà: dải cây to có lối dạo, bến xe buýt" }
+      ],
+      "spots": [
+        { "id": "gan-van-bao", "name": "vỉa hè gần ngã ba Vạn Bảo", "foot": [301.2, 306.2, 52], "car": null, "src": "on the walk of Phố Kim Mã, looking at 420, 215 (the map), 150 m off" },
+        { "id": "nui-truc", "name": "trước ngã tư Núi Trúc", "foot": [507.7, 162.7, 45], "car": null, "src": "on the walk of Phố Kim Mã, looking at 575, 95 (the map), 95 m off" }
+      ],
+      "src": "OpenStreetMap; times: the days of his pictures near there, parted where more than 200 days lie between two"
+    },
+    {
+      "id": "tram-buyt-kim-ma", "region": "ha-noi", "name": "Trạm xe buýt phố Kim Mã", "short": "Trạm buýt Kim Mã", "address": "Kim Mã, trước nhà A5 Giảng Võ, Ba Đình, Hà Nội",
+      "kind": "bến xe buýt", "level": 1, "site": null,
+      "times": [
+        { "from": "2010-08", "to": "2011-05", "what": "chờ xe buýt" }
+      ],
+      "spots": [
+        { "id": "a5-giang-vo", "name": "vỉa hè phía nam, nhìn về phía xe đang tới", "foot": [350.2, 290.2, 231], "car": null, "src": "on the walk of Phố Kim Mã, looking at 272, 354 (the map), 101 m off" }
+      ],
+      "src": "OpenStreetMap; times: the days of his pictures near there, parted where more than 200 days lie between two"
+    },
+    {
+      "id": "nga-tu-kim-ma-nguyen-thai-hoc", "region": "ha-noi", "name": "Ngã tư Kim Mã – Nguyễn Thái Học – Giảng Võ", "short": "Kim Mã – Nguyễn Thái Học", "address": "đầu phố Giảng Võ, Ba Đình, Hà Nội",
+      "kind": "ngã tư", "level": 1, "site": null,
+      "times": [
+        { "from": "2011-09", "to": "2011-09", "what": "con đường hay đi qua, từ Kim Mã về Nguyễn Thái Học" }
+      ],
+      "spots": [
+        { "id": "dau-giang-vo", "name": "đầu phố Giảng Võ, nhìn sang Kim Mã", "foot": [1312.7, -366.6, 271], "car": null, "src": "on the walk of Phố Giảng Võ, looking at 1215, -368 (the map), 98 m off" },
+        { "id": "via-he-nguyen-thai-hoc", "name": "vỉa hè Nguyễn Thái Học, nhìn về phía Văn Miếu", "foot": [1574.3, -426.7, 80], "car": null, "src": "on the walk of Phố Nguyễn Thái Học, looking at 1700, -448 (the map), 127 m off" }
+      ],
+      "src": "OpenStreetMap; times: the days of his pictures near there, parted where more than 200 days lie between two"
+    },
+    {
+      "id": "dai-su-quan-thuy-dien", "region": "ha-noi", "name": "Đại sứ quán Thuỵ Điển", "short": "ĐSQ Thuỵ Điển", "address": "2 Núi Trúc, góc Kim Mã, Ba Đình, Hà Nội",
+      "kind": "đại sứ quán", "level": 1, "site": null,
+      "spots": [
+        { "id": "goc-nui-truc", "name": "góc Núi Trúc, nhìn qua ngã tư sang sứ quán", "foot": [607.1, 100.5, 315], "car": null, "src": "on the walk of Phố Kim Mã, looking at 552, 45 (the map), 78 m off" },
+        { "id": "dau-ngo-294", "name": "đầu ngõ 294 Kim Mã, trước tường sứ quán", "foot": [546.1, 82.7, 15], "car": null, "src": "on the walk of Ngõ 294 Phố Kim Mã, looking at 556, 46 (the map), 38 m off" }
+      ],
+      "src": "OpenStreetMap; he walked by there often, no picture says when"
+    },
+    {
+      "id": "ho-giang-vo", "region": "ha-noi", "name": "Hồ Giảng Võ", "short": "Hồ Giảng Võ", "address": "Trần Huy Liệu, Ba Đình, Hà Nội",
+      "kind": "hồ, bờ hồ", "level": 1, "site": null,
+      "spots": [
+        { "id": "bo-ho", "name": "bờ hồ, phía phố Trần Huy Liệu", "foot": [614, 332.4, 201], "car": null, "src": "on the walk of Phố Trần Huy Liệu, looking at 548, 500 (the map), 180 m off" }
+      ],
+      "src": "OpenStreetMap; he walked by there often, no picture says when"
+    },
+    {
+      "id": "cong-vien-thu-le", "region": "ha-noi", "name": "Công viên Thủ Lệ", "short": "Thủ Lệ", "address": "Kim Mã · Bưởi, Ba Đình, Hà Nội",
+      "kind": "công viên", "level": 1, "site": null,
+      "times": [
+        { "from": "2008-07", "to": "2008-09", "what": "vườn thú và hồ Thủ Lệ" },
+        { "from": "2010-08", "to": "2010-10", "what": "vườn thú và hồ Thủ Lệ" },
+        { "from": "2014-11", "to": "2014-11", "what": "vườn thú và hồ Thủ Lệ" }
+      ],
+      "spots": [
+        { "id": "ven-ho", "name": "vỉa hè Kim Mã ven hồ", "foot": [-547.4, 901.6, 324], "car": null, "src": "on the walk of Phố Kim Mã, looking at -620, 800 (the map), 125 m off" }
+      ],
+      "src": "OpenStreetMap; times: the days of his pictures near there, parted where more than 200 days lie between two"
+    },
+    {
+      "id": "cung-quan-ngua", "region": "ha-noi", "name": "Cung thể thao Quần Ngựa", "short": "Quần Ngựa", "address": "Văn Cao, Ba Đình, Hà Nội",
+      "kind": "nhà thi đấu", "level": 1, "site": null,
+      "times": [
+        { "from": "2011-06", "to": "2011-06", "what": "nhà thi đấu trên phố Văn Cao" }
+      ],
+      "spots": [
+        { "id": "van-cao", "name": "vỉa hè Văn Cao, nhìn vào nhà thi đấu", "foot": [-393.9, -471.4, 260], "car": null, "src": "on the walk of Đường Văn Cao, looking at -541, -446 (the map), 149 m off" }
+      ],
+      "src": "OpenStreetMap; times: the days of his pictures near there, parted where more than 200 days lie between two"
+    },
+    {
+      "id": "trung-chuyen-cau-giay", "region": "ha-noi", "name": "Điểm trung chuyển xe buýt Cầu Giấy", "short": "Bến buýt Cầu Giấy", "address": "Cầu Giấy, Đống Đa, Hà Nội",
+      "kind": "bến xe buýt", "level": 1, "site": null,
+      "times": [
+        { "from": "2008-09", "to": "2008-09", "what": "chỗ đổi xe buýt" },
+        { "from": "2010-08", "to": "2010-10", "what": "chỗ đổi xe buýt" },
+        { "from": "2011-05", "to": "2011-08", "what": "chỗ đổi xe buýt" },
+        { "from": "2014-11", "to": "2014-11", "what": "chỗ đổi xe buýt" }
+      ],
+      "spots": [
+        { "id": "ben-xe", "name": "trên vỉa hè cạnh dãy nhà chờ", "foot": [-930, 1217.6, 299], "car": null, "src": "on the walk of Đường Cầu Giấy, looking at -990, 1185 (the map), 68 m off" }
+      ],
+      "src": "OpenStreetMap; times: the days of his pictures near there, parted where more than 200 days lie between two"
+    },
+    {
+      "id": "bao-tang-dan-toc-hoc", "region": "ha-noi", "name": "Bảo tàng Dân tộc học", "short": "Bảo tàng Dân tộc học", "address": "Nguyễn Văn Huyên, Cầu Giấy, Hà Nội",
+      "kind": "bảo tàng", "level": 1, "site": null,
+      "times": [
+        { "from": "2008-09", "to": "2008-09", "what": "vườn nhà các dân tộc" },
+        { "from": "2010-08", "to": "2010-12", "what": "vườn nhà các dân tộc" },
+        { "from": "2011-11", "to": "2011-11", "what": "vườn nhà các dân tộc" }
+      ],
+      "spots": [
+        { "id": "nguyen-van-huyen", "name": "vỉa hè Nguyễn Văn Huyên, trước bảo tàng", "foot": [-2111.3, 335.7, 57], "car": null, "src": "on the walk of Đường Nguyễn Văn Huyên, looking at -2040, 290 (the map), 85 m off" }
+      ],
+      "src": "OpenStreetMap; times: the days of his pictures near there, parted where more than 200 days lie between two"
+    },
+    {
+      "id": "cong-vien-nghia-do", "region": "ha-noi", "name": "Công viên Nghĩa Đô", "short": "Công viên Nghĩa Đô", "address": "Nguyễn Văn Huyên, Cầu Giấy, Hà Nội",
+      "kind": "công viên", "level": 1, "site": null,
+      "times": [
+        { "from": "2009-01", "to": "2009-06", "what": "công viên có hồ, đi với lớp và bạn" },
+        { "from": "2010-06", "to": "2010-10", "what": "công viên có hồ, đi với lớp và bạn" },
+        { "from": "2011-06", "to": "2011-06", "what": "công viên có hồ, đi với lớp và bạn" },
+        { "from": "2014-10", "to": "2014-10", "what": "công viên có hồ, đi với lớp và bạn" }
+      ],
+      "spots": [
+        { "id": "cong-chinh", "name": "cổng chính, đường Nguyễn Văn Huyên", "foot": [-2107.8, 348.2, 257], "car": null, "src": "on the walk of Đường Nguyễn Văn Huyên, looking at -2160, 360 (the map), 53 m off" }
+      ],
+      "src": "OpenStreetMap; times: the days of his pictures near there, parted where more than 200 days lie between two"
+    },
+    {
+      "id": "trung-hoa-34t", "region": "ha-noi", "name": "Trung Hoà – Nhân Chính · toà 34T", "short": "34T Hoàng Đạo Thuý", "address": "34 Hoàng Đạo Thuý, Cầu Giấy, Hà Nội",
+      "kind": "khu nhà cao tầng", "level": 1, "site": null,
+      "times": [
+        { "from": "2011-09", "to": "2012-01", "what": "khu nhà tháp hay tụ tập năm 2011–2013" },
+        { "from": "2013-01", "to": "2013-01", "what": "khu nhà tháp hay tụ tập năm 2011–2013" },
+        { "from": "2016-11", "to": "2016-11", "what": "khu nhà tháp hay tụ tập năm 2011–2013" }
+      ],
+      "spots": [
+        { "id": "hoang-dao-thuy", "name": "vỉa hè Hoàng Đạo Thuý, nhìn lên toà 34T", "foot": [6.9, 3339.1, 7], "car": null, "src": "on the walk of Phố Hoàng Đạo Thúy, looking at 16, 3262 (the map), 78 m off" }
+      ],
+      "src": "OpenStreetMap; times: the days of his pictures near there, parted where more than 200 days lie between two"
+    },
+    {
+      "id": "trung-tam-hoi-nghi", "region": "ha-noi", "name": "Trung tâm Hội nghị Quốc gia", "short": "TT Hội nghị Quốc gia", "address": "Phạm Hùng, Nam Từ Liêm, Hà Nội",
+      "kind": "công trình công cộng", "level": 1, "site": null,
+      "times": [
+        { "from": "2008-05", "to": "2008-05", "what": "các buổi lễ và chương trình" },
+        { "from": "2009-10", "to": "2009-10", "what": "các buổi lễ và chương trình" },
+        { "from": "2013-09", "to": "2013-09", "what": "các buổi lễ và chương trình" },
+        { "from": "2015-07", "to": "2015-07", "what": "các buổi lễ và chương trình" },
+        { "from": "2016-10", "to": "2016-11", "what": "các buổi lễ và chương trình" },
+        { "from": "2017-10", "to": "2017-10", "what": "các buổi lễ và chương trình" }
+      ],
+      "spots": [
+        { "id": "pham-hung", "name": "vỉa hè Phạm Hùng, nhìn vào toà nhà", "foot": [-1262.8, 3885.4, 198], "car": null, "src": "on the walk of Đường Phạm Hùng, looking at -1360, 4192 (the map), 322 m off" }
+      ],
+      "src": "OpenStreetMap; times: the days of his pictures near there, parted where more than 200 days lie between two"
+    },
+    {
+      "id": "dai-hoc-kinh-te-quoc-dan", "region": "ha-noi", "name": "Đại học Kinh tế Quốc dân", "short": "ĐH Kinh tế Quốc dân", "address": "207 Giải Phóng, Hai Bà Trưng, Hà Nội",
+      "kind": "trường đại học", "level": 1, "site": null,
+      "times": [
+        { "from": "2008-11", "to": "2009-01", "what": "cổng trường và mấy quán quanh trường" },
+        { "from": "2010-04", "to": "2010-12", "what": "cổng trường và mấy quán quanh trường" },
+        { "from": "2011-09", "to": "2011-09", "what": "cổng trường và mấy quán quanh trường" },
+        { "from": "2012-05", "to": "2012-05", "what": "cổng trường và mấy quán quanh trường" },
+        { "from": "2015-03", "to": "2015-04", "what": "cổng trường và mấy quán quanh trường" }
+      ],
+      "spots": [
+        { "id": "giai-phong", "name": "vỉa hè Giải Phóng, trước cổng trường", "foot": [3945.1, 2202.3, 74], "car": null, "src": "on the walk of Đường Giải Phóng, looking at 4060, 2170 (the map), 119 m off" }
+      ],
+      "src": "OpenStreetMap; times: the days of his pictures near there, parted where more than 200 days lie between two"
+    },
+    {
+      "id": "ho-tay-lac-long-quan", "region": "ha-noi", "name": "Hồ Tây · bờ Lạc Long Quân", "short": "Bờ Hồ Tây", "address": "Lạc Long Quân, Tây Hồ, Hà Nội",
+      "kind": "bờ hồ", "level": 1, "site": null,
+      "times": [
+        { "from": "2011-08", "to": "2011-08", "what": "vỉa hè ven hồ gần Xuân La" }
+      ],
+      "spots": [
+        { "id": "ven-ho", "name": "vỉa hè ven hồ", "foot": [-2011.5, -2016, 78], "car": null, "src": "on the walk of Đường Lạc Long Quân, looking at -1850, -2050 (the map), 165 m off" }
+      ],
+      "src": "OpenStreetMap; times: the days of his pictures near there, parted where more than 200 days lie between two"
+    },
+    {
+      "id": "ben-xe-my-dinh", "region": "ha-noi", "name": "Bến xe Mỹ Đình", "short": "Bến xe Mỹ Đình", "address": "20 Phạm Hùng, Nam Từ Liêm, Hà Nội",
+      "kind": "bến xe", "level": 1, "site": null,
+      "times": [
+        { "from": "2010-08", "to": "2010-11", "what": "bến xe phía tây thành phố" },
+        { "from": "2013-08", "to": "2013-09", "what": "thực tập ở toà nhà Toyota Mỹ Đình, bên kia đường Phạm Hùng" },
+        { "from": "2013-11", "to": "2013-11", "what": "bến xe phía tây thành phố" }
+      ],
+      "spots": [
+        { "id": "pham-hung", "name": "vỉa hè Phạm Hùng, trước bến xe", "foot": [-3207.9, 2477.4, 275], "car": null, "src": "on the walk of Đường Phạm Hùng, looking at -3318, 2467 (the map), 111 m off" },
+        { "id": "toyota-my-dinh", "name": "bên kia đường: toà nhà Toyota Mỹ Đình, 15 Phạm Hùng", "foot": [-3198.8, 2314.5, 48], "car": null, "src": "on the walk of Đường Phạm Hùng, looking at -3178, 2296 (the map), 28 m off" }
+      ],
+      "src": "OpenStreetMap; times: the days of his pictures near there, parted where more than 200 days lie between two"
     },
     {
       "id": "avida-towers-cebu", "region": "cebu", "name": "Avida Towers Cebu · tháp 2", "short": "Avida Towers Cebu", "address": "I. Villa St, Cebu IT Park, Cebu City",
