@@ -170,7 +170,8 @@ export function cityWork(earcut) {
   /* ── buildings of their own: the city leaves out its own house, trees and poles where one stands (the page says which stand just now) ── */
   let plots = [], late = false;
   /* ── quarters: a piece of the city whose ground is its own (quarter.js, README "A quarter of its own"): what lies there square by square, its trees, its lamps, what of it stands in the light's way. By name, as each is just now ── */
-  const quarters = new Map(), groundAt = k => { for (const Q of quarters.values()) if (Q.squares[k]) return Q.squares[k]; return null; };
+  /* (a quarter counts its own pictures from 16 on; they lie behind those of the city's sheet, `first` of them) */
+  let first = 16; const quarters = new Map(), ownPicture = k => (k > 15 ? k - 16 + first : k), groundAt = k => { for (const Q of quarters.values()) if (Q.squares[k]) return Q.squares[k]; return null; };
   /** a tree's crown by its sort (stands.py: KIND): how wide it is to its height, where its middle hangs, how much light it keeps back */
   const CROWN = [[0.62, 0.66, 0.92], [0.52, 0.62, 0.95], [0.52, 0.66, 0.85], [0.5, 0.62, 0.7], [0.75, 0.75, 0.7], [0.42, 0.62, 0.85], [0.26, 0.66, 0.8], [0.55, 0.55, 0.6], [0.55, 0.6, 0.85], [0.3, 0.88, 0.5], [0.6, 0.7, 0.6], [0.8, 0.6, 0.95]];
   /** the shade of the trees over a square, by the metre: what it takes of the sky, and of the morning's sun (the evening's is so low that all lies in it) */
@@ -206,7 +207,7 @@ export function cityWork(earcut) {
   /** does a wall run along the edge of one that brings its own ground (and so its own fence): within 5 m of it */
   const beside = (x, z) => plots.some(q => { if (!q.ground || x < q.box[0] - 5 || x > q.box[2] + 5 || z < q.box[1] - 5 || z > q.box[3] + 5) return false; const r = q.ring; for (let i = 0, n = r.length >> 1, j = n - 1; i < n; j = i++) { const ax = r[2 * j], az = r[2 * j + 1], bx = r[2 * i] - ax, bz = r[2 * i + 1] - az, f = Math.max(0, Math.min(1, ((x - ax) * bx + (z - az) * bz) / Math.max(1e-6, bx * bx + bz * bz))); if (Math.hypot(x - ax - bx * f, z - az - bz * f) < 5) return true; } return false; });
   /** does a wall look out on the open ground of one of them (a lake, a garden) within some twenty-five metres */
-  const overlooks = (x, z, nx, nz) => plots.some(q => q.ground && x > q.box[0] - 27 && x < q.box[2] + 27 && z > q.box[1] - 27 && z < q.box[3] + 27 && [2, 6, 10, 15, 20, 26].some(d => inRing(q.ring, x + nx * d, z + nz * d)));
+  const overlooks = (x, z, nx, nz) => plots.some(q => (q.ground || q.open) && x > q.box[0] - 27 && x < q.box[2] + 27 && z > q.box[1] - 27 && z < q.box[3] + 27 && [2, 6, 10, 15, 20, 26].some(d => inRing(q.ring, x + nx * d, z + nz * d)));
   /** does a house lie in one of them: its middle and the points half way to its corners, two in five of them */
   const cleared = (x, z) => plots.some(q => q.open && x > q.box[0] && x < q.box[2] && z > q.box[1] && z < q.box[3] && inRing(q.ring, x, z));      // (a quarter's own: nothing of the city closes the way there)
   const taken = (cx, cz, X, Z, t, all = plots) => { if (!all.some(q => cx > q.box[0] - 40 && cx < q.box[2] + 40 && cz > q.box[1] - 40 && cz < q.box[3] + 40)) return false; let n = within(cx, cz, all) ? 1 : 0; for (let i = 0; i < X.length; i++) if (within((X[i] + t.i * TS + cx) / 2, (Z[i] + t.j * TS + cz) / 2, all)) n++; return n >= 0.4 * (X.length + 1); };
@@ -249,7 +250,7 @@ export function cityWork(earcut) {
         const ux = ex / len, uz = ez / len, nx = -uz, nz = ux;                                     // (from its left end, corner j, to its right, corner i; outward)
         if (one_ && role < STREET) { const by = one_.side(k, X[j] + ex / 2 + nx * 0.4, Z[j] + ez / 2 + nz * 0.4); if (by != null) { y0 = by; role = SIDE; } }                     // (the house next to it is lower or higher than the map has it)
         if (role === HID || y0 >= H - 0.3) continue;
-        const parts = Math.max(1, Math.round(len / 13)), open = role === STREET || role === LANE || kind.around || (role === SIDE && y0 < 0.6 && len > 2.2 && plots.length > 0 && overlooks(X[j] + ex / 2 + t.i * TS, Z[j] + ez / 2 + t.j * TS, nx, nz));      // (the back of a house that looks out on a lake has its windows and balconies there)
+        const parts = Math.max(1, Math.round(len / 13)), open = role === STREET || role === LANE || kind.around || (role === SIDE && y0 < 0.6 && len > 2.2 && plots.length > 0 && overlooks(X[j] + ex / 2 + t.i * TS, Z[j] + ez / 2 + t.j * TS, nx, nz));      // (the back of a house that looks out on a lake, a park or the railway has its windows and balconies there)
         for (let q = 0; q < parts; q++) {
           const p0 = q / parts, p1 = (q + 1) / parts, w = len / parts, x = X[j] + ex * p0, z = Z[j] + ez * p0, mx = x + ux * w / 2 + nx * 0.9, mz = z + uz * w / 2 + nz * 0.9, ya = Math.max(y0, 0) + 1.2, yb = Math.max(ya + 0.5, H - 0.5);
           L(mx, ya, mz, nx, nz, l0); L(mx, yb, mz, nx, nz, l1); const la = [...l0], lb = [...l1], o = { ux, uz, nx, nz, la, lb, ya, yb, c };
@@ -487,7 +488,7 @@ export function cityWork(earcut) {
     async init(m) {
       guests = m.lamps || guests; ghost = m.ghost || ghost; soft = m.soft || soft;
       base = m.base; K = m.kit; S = m.rules; suns = m.suns; index = { blocks: new Set(m.index.blocks) };
-      if (m.drawn) { const r = await fetch(base + m.drawn).catch(() => null); if (r && r.ok) drawn = drawing(await r.json()); }
+      first = m.grounds || first; if (m.drawn) { const r = await fetch(base + m.drawn).catch(() => null); if (r && r.ok) drawn = drawing(await r.json()); }
       if (m.near) { const buf = await gunzip(await bytes(m.near)), n = new DataView(buf).getUint32(4, true), h = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 8, n))), at = 8 + n, q = (k, C) => new C(buf.slice(at + h.at[k][0], at + h.at[k][0] + h.at[k][1] * C.BYTES_PER_ELEMENT)); NEAR = { pos: q('pos', Int16Array), nor: q('nor', Int8Array), uv: q('uv', Int16Array), luv: q('luv', Uint16Array), col: q('col', Uint8Array), own: q('own', Uint8Array), idx: q('idx', Uint16Array) }; }
       return {};
     },
@@ -503,6 +504,7 @@ export function cityWork(earcut) {
     /** a quarter's ground and what grows and shines on it, as it is just now: { id, squares: { i_j: [[sort, picture, cm high, edge, net, [x, z, …] a ring, in cm of the square], …] }, trees: rows x, z, sort, height, throw; lamps: [x, y, z, strength]; masses: [height, [x, z, …]]; net: [0 a line | 1 closed | 2 open, half its width, [x, z, …]] }; without squares: the city has it back.
         Gives back the squares it changes */
     async ground(m) {
+      for (const l of Object.values(m.squares || {}).flat()) { l[1] = ownPicture(l[1]); if (l[0] === 9 && l.length === 7 && l[3] > 1) l[5] = ownPicture(l[5]); }
       const was = quarters.get(m.id), out = new Set([...Object.keys(was ? was.squares : {}), ...Object.keys(m.squares || {})]); if (m.squares) quarters.set(m.id, { squares: m.squares, trees: m.trees || [], lamps: m.lamps || [], net: m.net || [], masses: (m.masses || []).map(([h, r]) => [h, r, boxOf(r)]) }); else quarters.delete(m.id);
       for (const k of out) { const [i, j] = k.split('_').map(Number); for (let a = -1; a < 2; a++) for (let b = -1; b < 2; b++) plans.delete(key(i + a, j + b)); } return [...out];
     },

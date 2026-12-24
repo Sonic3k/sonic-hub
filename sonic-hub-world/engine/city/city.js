@@ -75,7 +75,7 @@ export async function makeCity({ base, rules, resolve, hours, reach = 620, nearR
   const worker = new Worker(URL.createObjectURL(new Blob([src], { type: 'text/javascript' }))); worker.onmessage = e => { const w = waits.get(e.data.id); waits.delete(e.data.id); if (w) e.data.err ? w[1](new Error(e.data.err)) : w[0](e.data.r); };
   const ask = m => new Promise((ok, no) => { const id = ++uid; waits.set(id, [ok, no]); worker.postMessage({ ...m, id }); });
   const suns = ['sang', 'chieu'].map(h => (hours[h] && hours[h].sun ? hours[h].sun.dir : [0, -1, 0]));
-  await ask({ do: 'init', base, kit, rules: R, suns, lamps, ghost, soft, drawn, index: { blocks: index.blocks } });
+  await ask({ do: 'init', base, kit, rules: R, suns, lamps, ghost, soft, drawn, grounds: nG, index: { blocks: index.blocks } });
   const nearThere = Promise.all([ask({ do: 'init', base, kit, rules: R, suns, index: { blocks: index.blocks }, near: base + 'kit.bin' }), bitmap(base + 'kit-mats.webp'), bitmap(base + 'kit-light.webp')]).then(([, m, l]) => { tMats = layers(cells(m, 512, 4, kit.mats.length), 512, kit.mats.length, true, 8); tKit = plain(l, { srgb: false, aniso: 1 }); UN.tMats.value = tMats; UN.tKit.value = tKit; return true; });
   nearThere.catch(onError);
 
@@ -120,7 +120,7 @@ export async function makeCity({ base, rules, resolve, hours, reach = 620, nearR
       } else {
         float k = vLay; vec2 q = n.y > 0.5 ? vW.xz / 3.0 : vec2((vW.x + vW.z) / 3.0, vW.y / 3.0); c = texture(tGround, vec3(q, k)).rgb; float m = texture(tGround, vec3(vW.zx / 37.0, 11.0)).r;
         #ifdef SHADE
-        if (k > 16.5 && k < 17.5) c = mix(c, texture(tGround, vec3(q.yx * 1.07, 16.0)).rgb, smoothstep(0.03, 0.17, texture(tGround, vec3(vW.xz / 23.0 + 0.21, 11.0)).r + 0.4 * (m - 0.5) + 0.05));      // (a grove's floor: grass over most of it, earth where one walks)
+        if (k > ${nG}.5 && k < ${nG + 1}.5) c = mix(c, texture(tGround, vec3(q.yx * 1.07, ${nG}.0)).rgb, smoothstep(0.03, 0.17, texture(tGround, vec3(vW.xz / 23.0 + 0.21, 11.0)).r + 0.4 * (m - 0.5) + 0.05));      // (a grove's floor: grass over most of it, earth where one walks)
         #endif
         c *= 0.72 + 0.56 * m; c *= L;
       }
@@ -269,7 +269,7 @@ export async function makeCity({ base, rules, resolve, hours, reach = 620, nearR
   async function setWhen(d) { if (d === moment) return; moment = d; const gone = await ask({ do: 'when', day: d }); if (moment === d) await Promise.all(gone.map(k => tiles.get(k)).filter(Boolean).map(async T => { if (!T.built) await T.ready; if (!T.gone && T.built && moment === d) await again(T); })); for (const t of things) if (t.setWhen) t.setWhen(d); }
   /** a square made anew; what stood there shows until the new one does */
   const again = T => make({ i: T.i, j: T.j, cells: new Map(), near: new Int32Array(4), built: false });
-  /** a quarter's ground wears more than the city's sixteen pictures: a second sheet of them, laid behind the first (places/ha-noi/data/khu/groundtex.py). Once; whoever asks again gets the same promise */
+  /** a quarter's ground wears more than the city's pictures: a second sheet of them, laid behind the first, however many that has (places/ha-noi/data/khu/groundtex.py; a quarter counts its own from 16 on: work.js, ground). Once; whoever asks again gets the same promise */
   let second = null;
   const wear = url => (second = second || bitmap(url).then(img => {
     const m = 4 * Math.round(img.height / 512), a = cells(img, 512, 4, m); for (let k = 0; k < m; k++) hem(a, 512, k); const was_ = U.tGround.value, all = new Uint8Array(gd.length + a.length); all.set(gd); all.set(a, gd.length);
