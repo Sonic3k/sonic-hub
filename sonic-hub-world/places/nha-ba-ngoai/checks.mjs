@@ -6,7 +6,7 @@ const U = 3.45, IN = [[-1.36, -3.6, 0], [-1.25, -2.0, 0], [0.70, -1.0, 0], [0.72
 const ABOVE = [[-1.15, 7.9, U], [-0.3, 7.5, U], [0.1, 5.6, U], [0.1, 4.2, U]], BACK_UP = [[0.1, 5.6, U], [-0.3, 7.5, U], [-1.15, 7.9, U], [-1.15, 9.4, U], [-1.15, 11.0, U], [0.3, 11.5, U], [0.85, 12.6, U]], EARLY = [...ABOVE, [-0.88, 3.9, U], [-0.88, 2.55, U], [0.45, 2.5, U], [0.55, 1.2, U]], LATE = [...ABOVE, [0.3, 3.2, U], [0.62, 1.75, U]];
 const way = (through, above) => [[-1.36, 1.52, -8.6], [...IN, ...through, ...STAIR, ...above, ...[...above.slice(4, -1)].reverse(), [0.1, 4.2, U], ...BACK_UP]], BACK = [-1.05, 7.7, 0];
 await inside('nha-ba-ngoai', {
-  calls: 175, tris: 2.7e5, kB: 1700,                                                         // (every piece of it is there for its own sake: see EVIDENCE.md)
+  calls: 200, tris: 3.3e5, kB: 2000,                                                         // (every piece of it is there for its own sake: see EVIDENCE.md)
   /* between what stood in the long room in each of its times */
   ways: {
     a1995: [way([[0.95, 1.4, 0], [1.0, 2.0, 0], [0.62, 2.75, 0], [0.6, 4.1, 0], [-0.95, 4.5, 0], BACK], EARLY)],

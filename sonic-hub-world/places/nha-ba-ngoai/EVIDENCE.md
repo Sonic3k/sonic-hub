@@ -41,6 +41,8 @@ New Year 2012 beside the roses of New Year 2013.
 - Where the terrace lies in the house, how one gets to it, what is behind the camera; that it looked the same in every phase.
 - The desk by the doors in 2004; the computer of 1999, its make and place; in 1999 the dining table stands a little further back than in the pictures, so that one can walk past the computer.
 - Food follows the pictures of meals in kind, not in number.
+- The hours: no picture says how the light of an ordinary morning or late afternoon lay in the house. The sky is that of Vạn Bảo with less blue in it (`look_house.py`), as over the middle of the town; the tubes burn by day too,
+  as in nearly every picture.
 
 ## What is not shown
 

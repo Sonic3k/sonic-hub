@@ -34,8 +34,8 @@ const R = rooms({
 });
 
 export default {
-  /* before 2010 a wardrobe stood in the middle of the front room: one looks past it, along the wall */
-  meta, views: { ...VIEWS, 'gac-truoc': { ...VIEWS['gac-truoc'], get pose() { return now < 'e' ? [-1.2, U, 3.85, 14, -12] : VIEWS['gac-truoc'].pose; } } }, start: 'phong-khach', floor,
+  /* since 2010 the yard is full of plants: one looks at them, not back at the doors. Before 2010 a wardrobe stood in the middle of the front room: one looks past it, along the wall */
+  meta, views: { ...VIEWS, 'san': { ...VIEWS['san'], get pose() { return now >= 'e' ? [-1.3, E, -0.7, 55, -12] : VIEWS['san'].pose; } }, 'gac-truoc': { ...VIEWS['gac-truoc'], get pose() { return now < 'e' ? [-1.2, U, 3.85, 14, -12] : VIEWS['gac-truoc'].pose; } } }, start: 'phong-khach', floor,
   bounds: { x0: -1.86, x1: 1.62, z0: -9.5, z1: 14.1 }, near: 0.06, far: 900, speed: 1.3, tapRange: 8,
   /* the strip before the sheet-iron gate, faced from inside: walked at, it lets him out into the street */
   gate: [-1.9, -9.6, -0.82, -9.02, 0, 0],
