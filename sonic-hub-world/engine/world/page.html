@@ -73,11 +73,12 @@ button { cursor: pointer; }
 [data-view="foot"] #nam:not([hidden]) { display: block; }
 #nam p { margin: 0; padding: 7px 11px 6px; font-size: 13px; line-height: 1.35; color: var(--text2); } #nam p b { color: var(--ink); font-weight: 700; margin-right: 4px; }
 #nam div { display: flex; overflow-x: auto; border-top: 1px solid var(--rule); scrollbar-width: none; } #nam div::-webkit-scrollbar { display: none; }
-#nam button { flex: 1 0 auto; border: 0; border-left: 1px solid var(--rule); background: transparent; color: var(--text); min-height: 40px; min-width: 52px; padding: 0 11px; font-size: 14px; font-weight: 600; } #nam button:first-child { border-left: 0; }
+#nam button { flex: 1 0 auto; border: 0; border-left: 1px solid var(--rule); background: transparent; color: var(--text); min-height: 40px; min-width: 52px; padding: 0 11px; font-size: 14px; font-weight: 600; white-space: nowrap; } #nam button:first-child { border-left: 0; }
 #nam button[aria-pressed="true"] { background: var(--ink); color: var(--on); }
-@media (min-width: 760px) { #nam { left: 14px; bottom: 10px; max-width: min(620px, calc(100vw - 300px)); } }
+@media (min-width: 760px) { #nam { left: 14px; bottom: 10px; max-width: min(820px, calc(100vw - 300px)); } }
 @media (max-height: 500px) { #nam { left: 108px; bottom: 8px; max-width: calc(100vw - 216px); } #nam p { padding: 4px 9px 3px; font-size: 12px; } }
-@media (max-width: 759px), (max-height: 500px) { #nam button { display: none; } #nam button[aria-pressed="true"], #nam button[aria-pressed="true"] + button, #nam button:has(+ [aria-pressed="true"]) { display: block; } }   /* (on a telephone the year he is in and the one to either side: a tap moves the strip on) */
+@media (max-width: 759px), (max-height: 500px) { #nam button { display: none; flex: 1 1 auto; min-height: 44px; padding: 0 7px; font-size: 13px; white-space: nowrap; } #nam button[aria-pressed="true"], #nam button[aria-pressed="true"] + button, #nam button:has(+ [aria-pressed="true"]) { display: block; } }   /* (on a telephone the year he is in and the one to either side: a tap moves the strip on) */
+@media (max-width: 379px) { #nam button { font-size: 12px; padding: 0 2px; letter-spacing: -.03em; } } @media (max-width: 339px) { #nam button { padding: 0; } }   /* (three stretches of years side by side on the narrowest) */
 #bar { position: fixed; left: 10px; right: 10px; bottom: 10px; display: flex; gap: 0; }
 #bar button { flex: 1 1 auto; min-height: 54px; padding: 6px 4px 7px; border: 1px solid var(--rule); background: var(--paper); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; }
 #bar button + button { border-left: 0; }

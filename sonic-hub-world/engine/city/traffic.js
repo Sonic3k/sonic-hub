@@ -466,11 +466,11 @@ export async function traffic(C, base, { ahead = null } = {}) {
   for (let q = 0; q < nq; q++) for (let c = 0; c < 4; c++) { const v = quad[c * nq + q], o = 4 * (4 * q + c); for (let k = 0; k < 4; k++) { place[o + k] = pos[k * nv + v]; way[o + k] = att[k * nv + v]; tone[o + k] = att[(4 + k) * nv + v]; } }
   const sheet = (data, w, h, format, type) => { const t = new THREE.DataTexture(data, w, h, format, type); t.minFilter = t.magFilter = THREE.NearestFilter; t.generateMipmaps = false; t.unpackAlignment = 1; t.needsUpdate = true; return t; };
   const who = new Float32Array(SLOTS * ROWS * 4), tPlace = sheet(place, TW, TH, THREE.RGBAIntegerFormat, THREE.ShortType), tWay = sheet(way, TW, TH, THREE.RGBAFormat, THREE.UnsignedByteType), tTone = sheet(tone, TW, TH, THREE.RGBAFormat, THREE.UnsignedByteType), tWho = sheet(who, SLOTS, ROWS, THREE.RGBAFormat, THREE.FloatType); tPlace.internalFormat = 'RGBA16I';
-  /** the same shapes bareheaded: a helmet (what of a motorbike's rider is painted as a hat: slots 4 and 7) drawn in to the round of a head, its peak with it; coloured as hair it is hair */
+  /** the same shapes bareheaded: a helmet (what of a motorbike's rider is painted as a hat: slots 4 and 7) drawn in to the round of a head, its peak with it; coloured as hair, and no longer giving back the sky as paint does, it is hair */
   let shorn = null, tBare = null; function bareheaded() {
     if (shorn) return shorn; shorn = place.slice(); for (const l of looks) if (l.s === 0) for (const [from, n] of l.at) for (const slot of [4, 7]) {
       const V = []; for (let k = from * 64; k < (from + n) * 64; k++) if ((place[4 * k + 3] & 15) === slot) V.push(4 * k); if (!V.length) continue; let x0 = 1e9, y1 = -1e9; for (const v of V) { x0 = Math.min(x0, place[v]); y1 = Math.max(y1, place[v + 1]); }
-      const cx = x0 + 107, cy = y1 - 107; for (const v of V) { const dx = place[v] - cx, dy = place[v + 1] - cy, dz = place[v + 2], f = Math.min(1, 97 / Math.max(1, Math.hypot(dx, dy, dz))); shorn[v] = cx - 4 + dx * f; shorn[v + 1] = cy - 6 + dy * f; shorn[v + 2] = dz * f; }
+      const cx = x0 + 107, cy = y1 - 107; for (const v of V) { const dx = place[v] - cx, dy = place[v + 1] - cy, dz = place[v + 2], f = Math.min(1, 97 / Math.max(1, Math.hypot(dx, dy, dz))); shorn[v] = cx - 4 + dx * f; shorn[v + 1] = cy - 6 + dy * f; shorn[v + 2] = dz * f; shorn[v + 3] = place[v + 3] & ~240; }
     } return shorn;
   }
   const axles = new Float32Array(looks.length * 4); looks.forEach((l, i) => axles.set(l.axle, 4 * i));

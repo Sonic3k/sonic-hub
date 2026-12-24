@@ -6,14 +6,14 @@
                                                            places with `stages` and spots; when() → the date; go(date): the fade
      Y.near(x, z, on)                                      where he is; on: is he on foot in the open
      Y.refresh()                                           the date moved */
-import { stagesOf, stageAt, dayOf } from '../atlas.js';
+import { stagesOf, stageAt, dayOf, lastDay } from '../atlas.js';
 
 const REACH = 430, esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 export function setupYears({ el, places, when, go }) {
   if (!el) return { near() {}, refresh() {}, place: null };
   const P = places.filter(p => stagesOf(p).length > 1 && (p.spots || []).length); let here = null, key = '';
-  /** the year alone, or with its month where two of them fall in one year; or its own words (`say`: a feast, a stretch) where no day of its own is given */
-  const label = (t, l) => { if (t.say && !t.at) return t.say; const [y, m] = dayOf(t).split('-'); return l.filter(r => (r.at || !r.say) && dayOf(r).slice(0, 4) === y).length > 1 ? `${+m}/${y}` : y; };
+  /** the year one is taken to, with its month where two of them fall in one year; of a state with no such day (`at`) its own words (`say`: a feast, a stretch), or the years it held */
+  const label = (t, l) => { const [y, m] = dayOf(t).split('-'), z = lastDay(t.to).slice(0, 4); return t.at ? (l.filter(r => r.at && dayOf(r).slice(0, 4) === y).length > 1 ? `${+m}/${y}` : y) : t.say || (y === z ? y : `${y}–${z}`); };
   function draw() {
     const q = here && stageAt(here, when()), k = here ? here.id + '|' + (q && q.from) : ''; if (k === key) return; key = k; el.hidden = !here; if (!here) return;
     const l = stagesOf(here), at = el.querySelector('div') ? el.querySelector('div').scrollLeft : 0;

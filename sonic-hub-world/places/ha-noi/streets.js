@@ -58,8 +58,8 @@ export const zones = {
   at(x, z) { if (x < BOX[0] || x > BOX[2] || z < BOX[1] || z > BOX[3]) return null; last = [x, z]; return zone; },
   /** the squares round the point last asked about, built */
   async load() {
-    const [x, z] = last, c = await city().catch(() => null); if (!c) return null;
-    for (let k = 0; k < 600 && (!c.walk.ready(x, z) || pending(x, z)); k++) { c.tick(0, x, z); await new Promise(r => setTimeout(r, 20)); }
+    const c = await city().catch(() => null); if (!c) return null;
+    for (let k = 0; k < 600 && (!c.walk.ready(...last) || pending(...last)); k++) { c.tick(0, ...last); await new Promise(r => setTimeout(r, 20)); }      // (he may be sent on elsewhere meanwhile: never two places at once)
     zone.loaded = zone.loaded || { counts: {}, tiles: [] }; return zone;
   },
   near() {},
