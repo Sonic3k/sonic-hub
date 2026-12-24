@@ -41,7 +41,8 @@ const bare = s => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[Ä
 export function city() {
   asked = asked || (async () => {
     const base = filesOf('ha-noi') + 'city/', ghost = await fetch(base + 'ghost.json').then(r => (r.ok ? r.json() : null)).catch(() => null);              // (how high the estate stands, for the light of the houses beside it)
-    const c = await makeCity({ base, ghost, rules: { ...RULES, rows: ROWS, fronts: FRONTS, more: FILL, laid: LAID, divided: DIVIDED }, resolve, hours: HOURS, lamps: LAMPS, soft: SOFT, ...SPARE });
+    // (drawn: four streets that were read off photographs of several years, data/city/drawn: they stand as they did in the year that is shown)
+    const c = await makeCity({ base, ghost, rules: { ...RULES, rows: ROWS, fronts: FRONTS, more: FILL, laid: LAID, divided: DIVIDED }, resolve, hours: HOURS, lamps: LAMPS, soft: SOFT, drawn: 'drawn.json', ...SPARE });
     /** one more kind of thing in the streets: what stands there already gets its own; without its file the city does without it */
     const join = (t, lack) => t.then(o => { c.things.push(o); if (o.setWhen && c.day) o.setWhen(c.day); if (o.add) for (const T of c.tiles.values()) if (T.built) o.add(T); return o; }).catch(e => { console.warn(`city: ${lack}:`, e && e.message || e); return null; });
     join(Promise.resolve(poles(c)), 'no poles'); join(trees(c, base), 'no trees'); join(belt(c, base), 'nothing beyond the squares');
@@ -60,7 +61,8 @@ export const zones = {
   /** the squares round the point last asked about, built */
   async load() {
     const [x, z] = last, c = await city().catch(() => null); if (!c) return null;
-    for (let k = 0; k < 600 && (!c.walk.ready(x, z) || pending(x, z)); k++) { c.tick(0, x, z); await new Promise(r => setTimeout(r, 20)); }
+    // two minutes at the most: a slow machine or line needs more than twelve seconds, and who is not given ground stands there for good. But no longer than he is to stand there: two that ask for squares in two places take them from each other
+    for (let k = 0; k < 6000 && (!c.walk.ready(x, z) || pending(x, z)) && Math.hypot(last[0] - x, last[1] - z) < 30; k++) { c.tick(0, x, z); await new Promise(r => setTimeout(r, 20)); }
     zone.loaded = zone.loaded || { counts: {}, tiles: [] }; return zone;
   },
   near() {},

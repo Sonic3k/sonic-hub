@@ -1,0 +1,156 @@
+# Đường Hoàng Diệu, front by front, from Phan Đình Phùng south to Nguyễn Thái Học. s: metres along the street's middle from its north end.
+side west 15.2
+wall 3-34 w_screen #e6e2d6 @15
+13-33      1/9.4  #efe6cd i_french      i_french      t_villa @21-39 r=steep around
+36-40.4    0/4.4  #6c5f58 g_cafe        -             t_parapet @15-22 b=cafe
+40.4-47    0/4    #b9b2a2 g_cafe+g_shop -             t_hip   @15-22 r=tin b=cafe
+40-47      1/9    #dcd6c2 u_shut        u_shut        t_hip   @24-40 r=clay around
+47-60      1/7.6  #d6d8da g_shop        u_bare        t_hip   @15-30 r=clay
+60-67      0/4.2  #cfcac0 g_glass       -             t_hip   @15-24 r=tin b=glass
+70-78.4    0/5.6  #c9c4b4 g_glass       -             t_parapet @15-24 b=glass
+wall 78.4-88 w_old #cdb06c @15.5
+gate 88-91.6 w_gate #cdb06c @15.5
+wall 91.6-141 w_old #cdb06c @15.5
+gate 141-144.6 w_gate #9fb8a0 @15.5
+wall 144.6-152 w_old #cdb06c @15.5
+110-132    1/11   #c9a765 i_french      i_french      t_villa @21-41 r=steep around
+152.5-156.6 0/3.4 #c9b49a k_door        -             t_flat  @15.2-20
+157-163    0/3.2  #cf948a k_door        -             t_hip   @15.2-20 r=clay
+gate 163-167 w_gate #cf8f82 @15.5
+wall 167-235 w_iron #cf8f82 @15.5
+156-167    3/13   #d29084 i_win         i_win         t_flat  @28-70 around
+167-206    3/13   #d29084 i_win         i_win         t_flat  @22-36 around
+206-224    3/13   #d29084 i_win         i_win         t_flat  @32-46 around
+224-242    3/13   #d29084 i_win         i_win         t_flat  @48-62 around
+# number 18, behind its wall, from the air: rows of low houses under brown and red tiles on 30/3/2000 and 5/11/2002; all of it cleared and dug on 24/5/2004, a red roof and some tents beside the dig; two long pale roofs over it on 22/6/2009 and ever since
+# (put up between the two days: a guess), sheds beside them, fewer from 2013 on. From the street one sees the roofs only: heights are guessed
+clear 290-512 @100
+dry 296-402 @48-72
+wall 290-432 w_wall #dcc07a @15.5 h=2.3
+gate 432-437 w_gate #d8c084 @15.5
+wall 437-485 w_wall #dcc07a @15.5 h=2.3
+gate 485-490 w_gate #d8c084 @15.5
+wall 490-510 w_wall #dcc07a @15.5 h=2.3
+287.5-295  0/4.6  #cdb98c i_win         -             t_hip   @19-58 -2002 r=old around
+301-307    0/4.6  #c9b384 i_win         -             t_hip   @19-56 -2002 r=clay around
+315-323    0/4.6  #cdb98c i_win         -             t_hip   @19-58 -2002 r=old around
+334-342    0/4.6  #c9b384 i_win         -             t_hip   @19-58 -2002 r=old around
+346-352    0/4.6  #cdb98c i_win         -             t_hip   @20-56 -2002 r=clay around
+357-364    0/4.6  #c9b384 i_win         -             t_hip   @19-58 -2002 r=old around
+378-386    0/4.6  #cdb98c i_win         -             t_hip   @19-58 -2002 r=old around
+391-397    0/4.6  #c9b384 i_win         -             t_hip   @20-56 -2002 r=clay around
+400-408    0/4.6  #cdb98c i_win         -             t_hip   @20-58 -2002 r=old around
+411-419    0/4.6  #c9b384 i_win         -             t_hip   @40-60 -2002 r=old around
+413-427    0/4.6  #cdb98c i_win         -             t_hip   @21-38 -2002 r=clay around
+453-463    0/4.6  #c9b384 i_win         -             t_hip   @41-58 -2002 r=old around
+427-470    0/4.6  #cdb98c i_win         -             t_hip   @60-65 -2002 r=old around
+333-340    0/4.6  #c9b384 i_win         -             t_hip   @67-108 -2002 r=clay around
+343-350    0/4.6  #cdb98c i_win         -             t_hip   @78-108 -2002 r=clay around
+359-366    0/4.6  #c9b384 i_win         -             t_hip   @67-108 -2002 r=clay around
+378-384    0/4.6  #cdb98c i_win         -             t_hip   @67-108 -2002 r=clay around
+388-394    0/4.6  #c9b384 i_win         -             t_hip   @74-106 -2002 r=old around
+400-407    0/4.6  #cdb98c i_win         -             t_hip   @67-105 -2002 r=clay around
+411-417    0/4.6  #c9b384 i_win         -             t_hip   @67-98 -2002 r=old around
+424-432    0/4.6  #cdb98c i_win         -             t_hip   @67-97 -2002 r=clay around
+434-460    0/4.6  #c9b384 i_win         -             t_hip   @87-97 -2002 r=clay around
+436-470    0/4.6  #cdb98c i_win         -             t_hip   @70-78 -2002 r=old around
+462-494    0/4.6  #c9b384 i_win         -             t_hip   @85-96 -2002 r=old around
+300-322    0/4.6  #cdb98c i_win         -             t_hip   @84-96 -2002 r=old around
+373-406    0/4.6  #a9685a h_win         -             t_hip   @79-93 2003-2005 r=clay around
+428-440    0/3.2  #dfe2e0 h_win         -             t_hip   @68-84 2003-2005 r=pale around
+441-456    0/3.4  #dfe2e0 h_win         -             t_hip   @76-97 2003-2005 r=pale around
+457-487    0/3.6  #9fb2c4 h_win         -             t_hip   @83-96 2003-2005 r=sheet around
+293-433    0/3.2  #dfe2e0 h_win         -             t_hip   @19-49 2006- r=pale around
+293-379    0/3.2  #dfe2e0 h_win         -             t_hip   @76-95 2006- r=pale around
+380-433    0/3.2  #dfe2e0 h_win         -             t_hip   @69-95 2006- r=pale around
+333-437    0/3.2  #dfe2e0 h_win         -             t_hip   @96-116 2006- r=pale around
+444-463    0/3.4  #a9b8ac h_win         -             t_hip   @41-57 2006-2015 r=tin around
+466-486    0/3.6  #a9b8ac h_win         -             t_hip   @33-64 2006-2012 r=tin around
+497-513    1/7    #d8c08a i_win         i_win         t_hip   @31-74 2006- r=clay around
+# (536-582: the forecourt of the monument in Bắc Sơn, a building of its own)
+clear 540-582 @70
+wall 600-613 w_wall #d9b763 @15.5
+gate 613-619 w_gate2 #6f7f74 @15.5
+602-616    1/8    #d9b763 i_state       i_state       t_villa @24-42 r=clay around
+wall 619-641 w_screen #ddb965 @15.5
+wall 641-652 w_iron #cfc9b6 @15.5
+gate 652-656 w_gate #cfc9b6 @15.5
+623-641    1/9.6  #d2a147 i_french      i_french      t_villa @23-39 r=steep around
+wall 658-709 w_hedge #cfcabb @15.5 h=1.2
+gate 709-714 w_gate #cfc9b6 @15.5
+wall 716-745 w_screen #cbb07a @15.5
+gate 745-749 w_gate #cbb07a @15.5
+wall 749-768 w_screen #cbb07a @15.5
+724-746    1/9.6  #c9a04e i_french      i_french      t_hip   @20-38 r=clay around
+762-767.4  1/8.4  #cdb888 u_win         u_tin         t_hip   @19-34 r=tin around
+gate 768-772 w_gate2 #c9a878 @15.5
+wall 772-787 w_screen #cbb07a @15.5
+gate 787-791 w_gate #cbb07a @15.5
+wall 791-817 w_screen #cbb07a @15.5
+gate 817-822 w_gate #cbb07a @15.5
+773-792    1/9    #dcb96a i_french      i_french      t_villa @20-34 r=steep around
+793-803    1/9    #d2b27a u_glass       u_glass       t_hip   @19-32 r=clay around
+803.6-812  1/9.4  #d8cbab i_state       i_state       t_hip   @18-34 r=clay around
+813-821    2/12   #e2b866 i_french      i_french      t_villa @18-34 r=steep around
+keep 823-1060
+1063-1075  1/9    #ebe6d6 i_french      i_french      t_villa @19-34 r=steep around
+wall 1063-1067 w_wall #ecebe4 @15.5
+gate 1067-1071 w_gate #ecebe4 @15.5
+wall 1071-1081 w_wall #ecebe4 @15.5
+wall 1103-1127 w_iron #ecebe4 @15.5
+1108-1125  1/9.6  #eef0ec i_french      i_french      t_villa @22-36 r=steep around
+1128-1143  2/12   #eadfc0 u_arch        u_arch,u_alu   t_parapet @15.5-32 around
+gate 1143-1147 w_gate #e2cfa0 @15.5
+wall 1147-1153 w_wall #e8d3a0 @15.5
+gate 1153-1156 w_gate2 #e8d3a0 @15.5
+wall 1156-1161 w_wall #e8d3a0 @15.5
+1147-1160  1/8.4  #e2c276 i_french      i_french      t_villa @21-34 r=steep around
+1161-1169.6 1/8.8 #e6e6dc g_glass+g_shop u_shut       t_hip   @15.2-30 r=clay b=glass
+1192-1204  2/11   #e5d8b4 i_state       i_state       t_hip   @16-34 r=clay around
+gate 1204-1210 w_gate #e2dac2 @15.5
+wall 1210-1236 w_iron #e2dac2 @15.5
+1213-1221  1/9    #ddd2b6 i_state       i_state       t_hip   @18-33 r=clay around
+1222-1230  1/10   #eadcb4 i_french      i_french      t_villa @18-33 r=steep around
+side east 14.5
+wall 21-103 w_screen #c9bfa4 @14.5
+gate 103-107 w_gate #c9bfa4 @14.5
+wall 107-128 w_iron #d3c08a @14.5
+42-66      1/8.6  #c6954a i_state       i_state       t_hip   @19-31 r=clay around
+66-90      1/8.4  #d9a64c i_state       i_state       t_hip   @21-33 r=clay around
+90-100     2/10.4 #ece2c2 i_state       i_state       t_hip   @16-36 r=clay around
+101-109    1/8.6  #dcb66c i_state       i_state       t_hip   @20-34 r=clay around
+128-165    2/13.4 #f1efe6 i_french      i_french      t_villa @31-47 r=steep around
+wall 165-205 w_old #cda65a @15
+gate 205-212 w_gate #cda65a @15
+wall 212-222 w_old #cda65a @15
+222-262    3/14   #ecdfbe u_arch        u_balus       t_hip   @31-48 r=clay around
+wall 222-262 w_iron #ddd2b0 @24
+wall 262-282 w_old #cda65a @17
+282-287    0/3.4  #d9b05a k_door        -             t_hip   @15-20 r=clay
+# the wall of the citadel: grey stone over a lawn
+wall 293-478 w_wall #aaa79f @19 h=1.7
+wall 488-520 w_wall #aaa79f @19 h=1.8
+wall 520-612 w_wall #a39c90 @33 h=2.2
+399-406    0/5    #dccfae i_win         -             t_hip   @36-46 r=clay around
+403-424    0/5    #dccfae i_win         -             t_hip   @33-44 r=clay around
+439-476    0/5.4  #d9c48a i_win         -             t_hip   @35-48 r=clay around
+492-505    0/5    #d9c48a i_win         -             t_hip   @36-45 r=clay around
+507-531    1/8    #e0c070 i_win         i_win         t_hip   @39-53 r=clay around
+gate 479-483 m_gate #d8b866 @19 h=4.4
+wall 632-731 w_wall #cfa95a @15.5 h=2.9
+wall 731-745 w_state #cfa95a @15.5
+gate 745-750 w_gate #cfa95a @15.5
+wall 750-783 w_state #cfa95a @15.5
+gate 783-793 w_gate #cfa95a @15.5 -2009
+wall 793-810 w_wall #cfa95a @15.5
+wall 810-830 w_state #cfa95a @15.5
+814-830    1/9    #e6dcc2 i_win         i_win         t_flat  @22-42 around
+keep 831-1060
+wall 1106-1164 w_screen #e6dcc0 @15
+1119-1135  1/9.6  #e5d3a0 i_french      i_french      t_villa @20-38 r=steep around
+1155-1163  0/4.6  #b7a98c i_win         -             t_hip   @17-30 r=clay around
+gate 1184-1188.6 w_gate2 #b8564a @15
+wall 1188.6-1222 w_screen #e6d6a6 @15
+1191-1208  2/11   #e9cf8a i_french      i_french      t_villa @18-36 r=steep around
+1222-1236  2/11   #e5dabd i_state       i_state       t_hip   @15.6-31 r=clay around
+wall 1222-1240 w_iron #e6e0cc @15

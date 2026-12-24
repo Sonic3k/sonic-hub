@@ -16,7 +16,7 @@ const ATLAS = rd('../../atlas/atlas.json'), PLACES = ATLAS.places.filter(p => p.
   const size = f => { try { return fs.statSync(here(CITY + f)).size; } catch { return 0; } }, idx = rd(CITY + 'index.json'), files = idx.blocks.map(b => `sq/${b}.bin`), sum = files.reduce((a, f) => a + size(f), 0);
   ok('the squares of the whole map are there', idx.squares.length > 3800 && files.every(f => size(f) > 60), `${idx.squares.length} squares in ${files.length} files, ${(sum / 1e6).toFixed(1)} MB`);
   ok('no file of squares is too heavy to come in while he walks', Math.max(...files.map(size)) < CEIL.block, `the heaviest ${Math.round(Math.max(...files.map(size)) / 1e3)} kB`);
-  const kit = fs.readdirSync(here(CITY)).filter(f => /\.(webp|bin|json)$/.test(f) && f !== 'index.json'); ok('the kit, the trees and the pictures are there', ['kit.json', 'kit.bin', 'kit.webp', 'ground.webp', 'boards.webp', 'trees.bin', 'trees.webp', 'far.bin', 'names.json', 'street.bin', 'street-kit.bin', 'traffic.bin'].every(f => size(f) > 300), `${kit.length} files, ${(kit.reduce((a, f) => a + size(f), 0) / 1e6).toFixed(1)} MB`);
+  const kit = fs.readdirSync(here(CITY)).filter(f => /\.(webp|bin|json)$/.test(f) && f !== 'index.json'); ok('the kit, the trees and the pictures are there', ['kit.json', 'kit.bin', 'kit.webp', 'ground.webp', 'boards.webp', 'trees.bin', 'trees.webp', 'far.bin', 'names.json', 'street.bin', 'street-kit.bin', 'traffic.bin', 'drawn.json'].every(f => size(f) > 300), `${kit.length} files, ${(kit.reduce((a, f) => a + size(f), 0) / 1e6).toFixed(1)} MB`);
   ok('they are not too heavy', kit.reduce((a, f) => a + size(f), 0) < CEIL.kit && kit.reduce((a, f) => a + size(f), 0) + sum < CEIL.all);
   const bad = PLACES.filter(p => !p.address || !(p.spots || []).length || p.spots.some(s => !(s.foot.length === 3 || (s.foot.length === 4 && s.foot[3] > -13.4)) || !s.src)); ok('every place of the city says where it is and where one stands before it', bad.length === 0, bad.map(p => p.id).join(', ') || `${PLACES.length} places`);
 }
@@ -70,6 +70,16 @@ const stand = (page, x, z, a, r = 300) => page.evaluate(async ([x, z, a, r]) => 
   for (const q of spots) { const r = await stand(page, ...q.foot); slow = Math.max(slow, r.ms); if (!r.f || !r.f.zone || Math.hypot(r.f.x - q.foot[0], r.f.z - q.foot[1]) > 3) off.push(q.id + ' ' + JSON.stringify(r.f && [r.f.x.toFixed(1), r.f.z.toFixed(1)])); if (r.info.calls > worst.calls) worst = { ...worst, calls: r.info.calls }; if (r.info.tris > worst.tris) worst = { ...worst, tris: r.info.tris, at: q.id }; }
   ok('every place of the city has him stand on its street', off.length === 0, off.join('; ') || `${spots.length} spots, the slowest there in ${(slow / 1000).toFixed(1)} s`);
   ok('a frame on a street costs what it may', worst.calls <= CEIL.calls && worst.tris <= CEIL.tris, `${worst.calls} calls, ${Math.round(worst.tris / 1000)}k triangles (${worst.at})`);
+  /* the four streets that were read off photographs stand as they did in the year that is shown (data/city/drawn): how high what stands on a plot is, year by year; and the citadel's north gate, whose pavilion is not there in 2000 */
+  const near = PLACES.find(p => p.id === 'pho-phan-dinh-phung').spots.find(q => q.id === 'cong-cua-bac').foot; await stand(page, ...near);
+  const then = await page.evaluate(async () => {
+    const W = window.__world, was = W.when(), C = W.site('pho').city, G = W.site('cua-bac'), PLOTS = [[2045.8, -1788], [1919.1, -2277.8], [1874.8, -1376.2], [1585.6, -1818.5]], out = {}; for (let n = 0; n < 900 && G.state !== 'here'; n++) { W.step(0.03); await new Promise(r => setTimeout(r, 10)); }
+    for (const y of [2000, 2004, 2010, 2013, 2017, 2018]) { W.setYear(y); W.step(0.05); const h = [], n_ = y < 2001 ? 1 : 2; for (const [x, z] of PLOTS) h.push(Math.max(0, ...(await C.ask({ do: 'houses', x, z, r: 0.5 })).filter(q => q.d === 0).map(q => q.h))); for (let n = 0; n < 900 && G.sets.size !== n_; n++) { W.step(0.03); await new Promise(r => setTimeout(r, 10)); } out[y] = { h, gate: G.sets.size, year: +C.day.slice(0, 4) }; } W.setWhen(was); return out;
+  });
+  { const want = { 2000: [5, 0, 4.6, 8], 2004: [5, 0, 0, 8], 2010: [0, 15, 3.2, 8], 2013: [33, 147, 3.2, 0], 2017: [33, 147, 3.2, 44], 2018: [33, 147, 3.2, 44] };
+    ok('four plots of the streets read off photographs hold in each year what stood there: a long low house, a site, an office; a switchyard, a tower; the dig before and under its roof; number 105A', Object.entries(want).every(([y, h]) => then[y].year === +y && h.every((v, i) => Math.abs(v - then[y].h[i]) < 0.06)), JSON.stringify(then));
+    ok('the pavilion on the north gate is not there in 2000 and is from 2004 on', then[2000].gate === 1 && then[2004].gate === 2 && then[2017].gate === 2); }
+
   /* the traffic at the big crossing: many of them, clear of one another and of him in the roadway, none through a red light, none stuck for good */
   const road = await page.evaluate(async () => {
     const W = window.__world, C = W.site('pho').city, D = C.things.find(t => t.driving).driving, S = C.things.find(t => t.ahead), at = [170.5, 372]; W.footTo(at[0], at[1], 60, -4); for (let n = 0; n < 1500 && !C.settled(at[0], at[1], 260); n++) { W.step(0.03); await new Promise(r => setTimeout(r, 10)); }
@@ -82,6 +92,11 @@ const stand = (page, x, z, a, r = 300) => page.evaluate(async ([x, z, a, r]) => 
     } return { most, met: +met.toFixed(2), near: +near.toFixed(2), ran, still };
   });
   ok('the traffic at Kim Mã: many, clear of one another and of him, next to none through a red light, next to none stuck', road.most > 60 && road.met > -0.02 && road.near > 0.15 && road.ran <= 3 && road.still <= 6, JSON.stringify(road));
+  const rode = await page.evaluate(async () => {
+    const W = window.__world, was = W.when(), D = W.site('pho').city.things.find(t => t.driving).driving, out = {};
+    for (const y of [2001, 2013]) { W.setYear(y); for (let n = 0; n < 160; n++) { W.step(0.05); if (n % 10 === 0) await new Promise(r => setTimeout(r, 0)); } const c = [0, 0, 0, 0]; for (let i = 0; i < D.on.length; i++) if (D.on[i]) c[D.sort[i]]++; out[y] = c; } W.setWhen(was); return out;
+  });
+  { const part = ([m, c, a, b]) => c / (m + c + a + b); ok('a third or more of those on the road ride a bicycle in 2001, next to nobody in 2013', part(rode[2001]) > 0.28 && part(rode[2013]) < 0.1 && rode[2001][2] < rode[2013][2], JSON.stringify(rode)); }
   const kept = await page.evaluate(() => { const C = window.__world.site('pho').city; return { squares: C.stats.squares, near: C.stats.near }; });
   ok('what lies behind him is given back', kept.squares < 75 && kept.near < 90, JSON.stringify(kept));
   ok('no error on the page', logs.filter(l => !/GPU stall/.test(l)).length === 0, logs.filter(l => !/GPU stall/.test(l)).slice(0, 3).join(' | '));

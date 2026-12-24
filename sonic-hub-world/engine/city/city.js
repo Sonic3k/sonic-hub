@@ -58,7 +58,7 @@ function hem(a, size, k) { const o = k * size * size * 4, at = (x, y) => o + 4 *
 function layers(data, size, n, srgb, aniso = 4) { const t = new THREE.DataArrayTexture(data, size, size, n); t.format = THREE.RGBAFormat; t.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.generateMipmaps = true; t.anisotropy = aniso; t.needsUpdate = true; return t; }
 function plain(img, { srgb = true, aniso = 4, repeat = false } = {}) { const t = new THREE.Texture(img); t.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace; t.flipY = false; t.wrapS = t.wrapT = repeat ? THREE.RepeatWrapping : THREE.ClampToEdgeWrapping; t.anisotropy = aniso; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.needsUpdate = true; return t; }
 
-export async function makeCity({ base, rules, resolve, hours, reach = 620, nearReach = 34, lamps = [], ghost = null, soft = [], onError = e => console.warn('city:', e) }) {
+export async function makeCity({ base, rules, resolve, hours, reach = 620, nearReach = 34, lamps = [], ghost = null, soft = [], drawn = null, onError = e => console.warn('city:', e) }) {
   const group = new THREE.Group(); group.name = 'city'; group.matrixAutoUpdate = false;
   const json = f => fetch(base + f).then(r => { if (!r.ok) throw new Error(f + ' ' + r.status); return r.json(); });
   const [index, kit] = await Promise.all([json('index.json'), json('kit.json')]);
@@ -75,7 +75,7 @@ export async function makeCity({ base, rules, resolve, hours, reach = 620, nearR
   const worker = new Worker(URL.createObjectURL(new Blob([src], { type: 'text/javascript' }))); worker.onmessage = e => { const w = waits.get(e.data.id); waits.delete(e.data.id); if (w) e.data.err ? w[1](new Error(e.data.err)) : w[0](e.data.r); };
   const ask = m => new Promise((ok, no) => { const id = ++uid; waits.set(id, [ok, no]); worker.postMessage({ ...m, id }); });
   const suns = ['sang', 'chieu'].map(h => (hours[h] && hours[h].sun ? hours[h].sun.dir : [0, -1, 0]));
-  await ask({ do: 'init', base, kit, rules: R, suns, lamps, ghost, soft, index: { blocks: index.blocks } });
+  await ask({ do: 'init', base, kit, rules: R, suns, lamps, ghost, soft, drawn, index: { blocks: index.blocks } });
   const nearThere = Promise.all([ask({ do: 'init', base, kit, rules: R, suns, index: { blocks: index.blocks }, near: base + 'kit.bin' }), bitmap(base + 'kit-mats.webp'), bitmap(base + 'kit-light.webp')]).then(([, m, l]) => { tMats = layers(cells(m, 512, 4, kit.mats.length), 512, kit.mats.length, true, 8); tKit = plain(l, { srgb: false, aniso: 1 }); UN.tMats.value = tMats; UN.tKit.value = tKit; return true; });
   nearThere.catch(onError);
 
@@ -265,13 +265,14 @@ export async function makeCity({ base, rules, resolve, hours, reach = 620, nearR
     const was = guests.get(id) || []; if (rows) guests.set(id, rows); else guests.delete(id); if (!now || JSON.stringify(was) === JSON.stringify(rows || [])) return;
     const k = new Set([...was, ...(rows || [])].map(q => key(Math.floor(q[0] / TS), Math.floor(q[1] / TS)))); await Promise.all([...k].map(q => tiles.get(q)).filter(T => T && T.built).map(again));
   }
-  /** the day the city stands at ('2013-06-09'): houses known by themselves turn to what they were then (rules: `fronts`). e: what holds for all of them in an earlier year, near and far (work.js: high; null: as the
-      numbers have it). past: that rule, and whether the cranes over what was going up in 2013 were there (belt.js). Of several days asked for one after the other the last stays */
+  /** the day the city stands at ('2013-06-09'): houses known by themselves turn to what they were then (rules: `fronts`), and so do the streets that were read off photographs of several years (`drawn`: a file of them,
+      places/ha-noi/data/city/drawn). e: what holds for all the others in an earlier year, near and far (work.js: high; null: as the numbers have it). past: that rule, and whether the cranes over what was going up in 2013
+      were there (belt.js). Of several days asked for one after the other the last stays */
   let moment = '', rule = null; const past = { era: null, cranes: true }, stale = new Set();
   async function setWhen(d, e = null) {
-    const r = e && (e.low || (e.gone || []).length) ? JSON.stringify([e.low, e.top, e.keep, e.gone]) : null, other = r !== rule; if (d === moment && !other) return; moment = d; rule = r; past.era = e; past.cranes = !e || !!e.cranes;
-    const [, gone] = await Promise.all([other && ask({ do: 'era', era: e }), ask({ do: 'when', day: d })]); for (const k of other ? tiles.keys() : gone) stale.add(k); if (moment !== d) return;
-    const l = [...stale].map(k => tiles.get(k)).filter(T => T && T.built && !T.gone); stale.clear(); await Promise.all(l.map(again)); for (const t of things) if (t.setWhen) t.setWhen(moment);
+    const r = e && (e.low || (e.gone || []).length) ? JSON.stringify([e.low, e.top, e.keep, e.gone]) : null, other = r !== rule; if (d === moment && !other) return; moment = d; rule = r; past.era = e; past.cranes = !e || !!e.cranes; for (const t of things) if (t.setWhen) t.setWhen(d);
+    const [, gone] = await Promise.all([other && ask({ do: 'era', era: e }), ask({ do: 'when', day: d })]); for (const k of other ? tiles.keys() : gone) stale.add(k);
+    await Promise.all([...stale].map(async k => { const T = tiles.get(k); if (T && !T.built) await T.ready; if (moment !== d) return; stale.delete(k); if (T && T.built && !T.gone) await again(T); }));
   }
   /** a square made anew; what stood there shows until the new one does */
   const again = T => make({ i: T.i, j: T.j, cells: new Map(), near: new Int32Array(4), built: false });

@@ -367,8 +367,9 @@ export function setupFoot(o) {
     get waiting() { return !!(here && here.live.waiting); },
     /** the day changed while he is inside: the place takes its year (within its own years), or is built anew when that day is in another phase of it */
     setWhen(day) {
-      if (!here || !here.place.meta.years) return; const M = here.place.meta, Y = M.years;
+      if (!here) return; const M = here.place.meta, Y = M.years;
       if (M.phases && phaseAt(M.phases, day) !== here.phase) { turn(); return; }
+      if (!Y) return;
       here.year = Math.min(Y.to, Math.max(Y.from, +day.slice(0, 4))); if (here.live.setYear) here.live.setYear(here.year); renderer.shadowMap.needsUpdate = true;
     },
     /** the hour of the place he is in when the phase it is in knows only some hours (the evening he came: no morning), or null: the world's clock goes with it */

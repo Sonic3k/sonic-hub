@@ -65,7 +65,7 @@ export const RULES = {
   },
   roofs: {
     flat: { lay: 'x_flat', tile: 4, c: P('#d8d4cb', '#c9c3b8', '#beb9af', '#d1c9bb', '#c8a894'), sunk: 0.5, over: 1 }, bare: { lay: 'x_flat', tile: 4, c: P('#a8a49c', '#9c9890'), sunk: 0.4 },
-    tin: { lay: 'x_tin', tile: 2, c: P('#9f4a40', '#8f4238', '#4f7f69', '#5f8f7a', '#7f9fb2', '#b9bcbd', '#8a6f5c') }, sheet: { lay: 'x_tin', tile: 2, c: P('#5f8fb5', '#4f7fa8', '#6f9fbf', '#5f8fb5', '#5f8f78', '#a9564c', '#b9bcbd'), sunk: -0.9 },
+    tin: { lay: 'x_tin', tile: 2, c: P('#9f4a40', '#8f4238', '#4f7f69', '#5f8f7a', '#7f9fb2', '#b9bcbd', '#8a6f5c') }, sheet: { lay: 'x_tin', tile: 2, c: P('#5f8fb5', '#4f7fa8', '#6f9fbf', '#5f8fb5', '#5f8f78', '#a9564c', '#b9bcbd'), sunk: -0.9 }, pale: { lay: 'x_tin', tile: 2, c: P('#dcdedb', '#d2d5d3'), sunk: -0.9 },
     clay: { lay: 'x_clay', tile: 2.5, c: P('#e9d6cc', '#dcc4b8', '#cdb4a8') }, steep: { lay: 'x_clay', tile: 2.5, c: P('#e9d6cc', '#dcc4b8', '#cdb4a8'), sunk: -1 }, old: { lay: 'x_clay', tile: 1.6, c: P('#8a7468', '#7a675c', '#96796a') },
   },
   tins: P('#9f4a40', '#8f4238', '#a9564c', '#4f7f69', '#5f8f7a', '#7f9fb2', '#c3c6c7', '#a8876b', '#d0cfc8'),
