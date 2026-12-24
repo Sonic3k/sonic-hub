@@ -29,6 +29,7 @@ sonic-hub-world/
     long-beach/          the waterfront at Shoreline Aquatic Park, Long Beach, by night: New Year's night 2020 with its fireworks, and the evening of 12/9/2015: out of doors, a page of its own
     phuoc-loc-tho/       the forecourt of Phước Lộc Thọ, Westminster: the car park on 29/8/2015, the flower market of 30/1/2022, a page of its own
     sushi-sumo-gardena/  one seat at a conveyor sushi counter in Gardena, the evening of 16/4/2022: he looks round, the belt runs (only its inside; a seat: `still`)
+    triple-t-gardena/    one seat in a tea house and restaurant in Gardena, the afternoon of 14/1/2022, and the spot in the car park its front was taken from (only its inside; a seat: `still`)
   site/                  the list of places (index.html), favicon
   tools/                 photographs and checks, through headless Chrome
   build.mjs
@@ -998,6 +999,20 @@ In the atlas it is only its inside, as the café is. The restaurant's name and a
 `still: true` in a place's `meta.js`: he sits and does not walk. The keys and a drag turn his head; W and S, the wheel, the left thumb's ring and a tap on the floor do nothing; the bright dots
 work as everywhere. The slip on opening then says how to look round and offers "Đóng" in place of "Tự đi" (`build.mjs`); the same holds when the place is entered from a world (`engine/world/foot.js`).
 Its `bounds` are the one point of the seat, and every view in `views` stands there. `places/sushi-sumo-gardena/checks.mjs` holds the engine to it, and to walking where a place does not say so.
+
+## triple-t-gardena: what it rests on
+
+Three of his photographs of the afternoon of 14/1/2022: the front from the car park, and two from one seat inside, 4.6 seconds apart, one to the back of the shop and one over his left
+shoulder to the window. Each is solved; the two inside give the same room each by itself (3.36 and 3.37 m to the ceiling), so they are one stand point with two directions (`SEAT` in
+`plan.js`). What none of the pictures shows is dark: a shell round him, cut to the two frames at the seat and to the one before the shop (`darkness` in `room.js`, from `standpoints.js`).
+Inside is hidden while he stands outside, and the other way about (`see`).
+
+It is a seat (`still`) with a second stand point: the list of stand points ("Chỗ đứng") takes him before the shop and back; he walks at neither. So its `bounds` hold both points, and
+its three views stand at one or the other.
+
+The shop's name is drawn in plain letters where his pictures show it (over the door, on the dark wall, on the round sign in the window), with the plate's own words and the number at the
+building's corner; its mark is not drawn, the neighbour's sign is blank. The parked car is the sedan of `places/esa-el-segundo-2015/cars.js`, of no make. In the atlas it is only its
+inside, as the café and the sushi seat are. `EVIDENCE.md` has the solve, the scales (two guesses) and the rest of the guesses.
 
 ## pho-hue-oi: what it rests on
 

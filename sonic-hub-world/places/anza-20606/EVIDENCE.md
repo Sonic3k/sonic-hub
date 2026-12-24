@@ -185,3 +185,17 @@ place's one shadow map while it burns; at 18:20 and 21:30 the sun gives this fla
 Ground floor 5.75 × 9.80 m wall to wall, his room 2.97 × 3.43 m; the door's middle at world x 3056.06, its face at
 z 8835.71; both floors reached from the door by the walker's own rules; a frame at most 198 draw calls and 77 k
 triangles; the same picture after a dispose and a second build.
+
+## Looked at again by measure, 24/12/2026
+
+Every built view from the nineteen stand points was held against its photograph cell by cell (a grid of 6 by 8; brightness after one gain for the whole picture, and colour), the worst first.
+Two things were mended from what the pictures show:
+
+- **The piano's chair on 12/7/2021** stood a hand nearer the middle of the room than in the other pictures: three of its feet in IMG_7355, laid on the floor from that picture's solved
+  camera, put it at 2.135, 8.09 (it was drawn at the place solved from the other pictures, 2.345, 8.02, and so stood in the middle of the frame where the picture has it at the left).
+  The chair is now three rows by date; where it stood between the pictures is a guess.
+- **The sheet on the floor before the low table (13/3/2022)** was drawn 1.05 by 1.30 m and ran out under the camera; in IMG_9528 it is about as wide as the table and ends before his
+  feet, with floor below it: 0.78 by 1.02 m. That picture's stand point is set by eye, so the sheet's size is good to a hand, not better.
+
+Not mended, and why: the carton at the table's corner shows as a sliver in IMG_9528 and as more here; it stands against the wall and the table already, so the difference is the stand
+point's (by eye).
