@@ -9,6 +9,7 @@ cut stone marcellus 400
 cut ink mansalva 400
 cut neon tilt-neon 400
 cut planets michroma 400
+cut chart b612 400
 cut wool dynapuff 500
 cut pixel dotgothic16 400
 cut pool jost 700

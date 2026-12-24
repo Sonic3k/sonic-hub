@@ -5,9 +5,10 @@ const Page = {
   html: {
     who() {
       const list = Keep.save.players(), room = list.length < 3;
-      return `<h2 style="grid-row:1/3">Who is playing?</h2>
-        <ul class="names" style="grid-row:3/6">${list.map(p => `<li><button type="button" data-player="${p.id}">${esc(p.name)}</button><small>${bestOf(p)}</small><button type="button" class="drop" data-drop="${p.id}" aria-label="Remove ${esc(p.name)}">×</button></li>`).join('')}</ul>
-        ${room ? `<form class="sign" style="grid-row:6/8"><input maxlength="16" autocomplete="off" spellcheck="false" aria-label="Your name" placeholder="${list.length ? 'A new name' : 'Your name'}"><button type="submit" class="go">Play</button></form>` : '<p style="grid-row:6/8">There is room for three. Remove one to add another.</p>'}`;
+      return `<h2>Who is playing?</h2>
+        ${list.length ? `<ul class="names" style="grid-row:3/6">${list.map(p => `<li><button type="button" data-player="${p.id}">${esc(p.name)}</button><small>${bestOf(p)}</small><button type="button" class="drop" data-drop="${p.id}" aria-label="Remove ${esc(p.name)}">×</button></li>`).join('')}</ul>` : ''}
+        ${room ? `<form class="sign" style="grid-row:${list.length ? '6/8' : '3/6'}"><input maxlength="16" autocomplete="off" spellcheck="false" aria-label="Your name" placeholder="${list.length ? 'A new name' : 'Your name'}"><button type="submit" class="go">Play</button></form>` : '<p class="room" style="grid-row:6/8">There is room for three names. Remove one to add another.</p>'}
+        <nav style="grid-row:9">${Play.s && Keep.d ? '<button type="button" data-page="">Back</button>' : '<button type="button" data-guest>Play without a name</button>'}</nav>`;
     },
     games() {
       const { past } = Keep.d, latest = Page.sort !== 'best';
@@ -17,10 +18,23 @@ const Page = {
     over() { return `<h2>${Page.result}</h2>${Page.lines()}<nav style="grid-row:9"><button type="button" class="go" data-again>Play again</button></nav>`; },
     more() {
       const d = Keep.d, row = (act, name, on) => `<button type="button" role="switch" aria-checked="${!!on}" data-set="${act}"><span>${name}</span><b>${on ? 'On' : 'Off'}</b></button>`;
-      return `<h2>Settings</h2><div class="set" style="grid-row:2/5">${row('sound', 'Sound', Sound.on)}${row('next', 'Show where the next three land', d.next)}${row('marks', 'Marks on the balls', d.marks)}</div>
-        <div class="rules" style="grid-row:5/9"><p>Move a ball along free squares. Put five or more of one colour in a line, straight or slanting, and they are yours.</p><p>After a move that takes nothing, three more balls come up. The game ends when the board is full.</p><p>What you take is laid round the board. Halfway round is your usual score, and the sun goes down. All the way round is your best, and it rises again.</p></div>
-        <nav style="grid-row:9"><button type="button" class="go" data-page="">Back</button></nav>`;
+      return `<h2>Settings</h2><div class="set" style="grid-row:2/8">${row('sound', 'Sound', Sound.on)}${row('next', 'Show where the next three land', d.next)}${row('marks', 'Marks on the balls', d.marks)}<button type="button" data-page="who"><span>Player</span><b>${esc(Keep.name) || 'No name'}</b></button><button type="button" data-page="how"><span>How to play</span><b>Read</b></button></div>
+        <nav style="grid-row:9"><a href="/">All games</a><button type="button" class="go" data-page="">Back</button></nav>`;
     },
+    /** the rules, shown with the balls themselves: they lie on the board beside the words (see things()) */
+    how() {
+      return `<h2>How to play</h2>
+        <p class="tell" style="grid-row:2/4">Move a ball along free squares. Five or more of one color in a line, straight or slanted, are yours.</p>
+        <p class="tell" style="grid-row:4/6">After a move that takes nothing, three more balls come up. The game ends when the board is full.</p>
+        <p class="tell" style="grid-row:6/9">What you take is laid round the board. Halfway round is your usual score, and the sun goes down. All the way round is your best, and the sun comes up again.</p>
+        <nav style="grid-row:9"><button type="button" class="go" data-page="more">Back</button></nav>`;
+    },
+  },
+  balls: [],
+  /** what lies on the back beside the words */
+  things() {
+    this.balls = []; if (this.open !== 'how') return; const put = (c, x, y, r) => { const b = Cast.lay(Ball(c, x, y, r, 1.4)); b.s = 0; this.balls.push(b); Clock.run(300, k => { b.s = k; }, { by: ease.back, wait: this.balls.length * 45, own: true }); };
+    for (let i = 0; i < 5; i++) put(4, .48 + i * .74, 2, .31); [[0, .85], [2, 1.96], [3, 3.07]].forEach(([c, x], i) => put(c, x, 4, [.13, .22, .31][i]));
   },
   ROOM: 7, sort: 'latest', list: [], fresh: null,
   /** the games as rows: the day, the band (drawn on the board itself, see bands()), the points */
@@ -31,10 +45,11 @@ const Page = {
     return this.list.map((g, i) => `<div class="line${g === this.fresh ? ' new' : ''}" style="grid-row:${i + 2}"><time>${dayName(g.d)}</time><b>${g.s}</b></div>`).join('');
   },
   bands() {
-    Band.rows = []; if (this.open !== 'games' && this.open !== 'over') return; const most = Math.max(1, Keep.best), x0 = 1.72, wide = 5.9;
+    Band.rows = []; if (this.open === 'how') { let at = 0; const list = [[0, 5], [3, 12], [2, 5], [5, 5], [4, 21], [1, 5], [6, 5]], all = 58; Band.lay(1, list.map(([c, n]) => { const from = at / all; at += n; return { c, from, to: at / all }; }), 3.3); Band.rows.push({ row: 1, y: 6.5, x0: .17, x1: 3.47, half: .17, on: 1 }); }
+    if (this.open !== 'games' && this.open !== 'over') return; const most = Math.max(1, Keep.best), x0 = 1.72, wide = 5.9;
     this.list.forEach((g, i) => { let at = 0; const pieces = Pieces.open(g.p).map(p => { const from = at / (g.s || 1); at += p.n; return { c: p.c, from: Math.min(1, from), to: Math.min(1, at / (g.s || 1)) }; }), long = Math.max(.02, wide * g.s / most); Band.lay(i + 1, pieces, long); Band.rows.push({ row: i + 1, y: i + 1.5, x0, x1: x0 + long, half: .165, on: g === this.fresh ? 0 : 1, game: g }); });
   },
-  fill() { const el = $('#page'); el.className = this.open; el.innerHTML = this.html[this.open](); this.bands(); Clock.wake(); },
+  fill() { const el = $('#page'); el.className = this.open; el.innerHTML = this.html[this.open](); this.bands(); this.things(); Clock.wake(); },
   /** turns the board to a page, or with '' back to the game */
   async go(name) {
     if (this.moving) await this.moving; if ((this.open || '') === name) { if (name) this.fill(); return; }
@@ -46,7 +61,7 @@ const Page = {
     Play.unpick(); Sound.turn(); document.body.classList.toggle('turned', !!name); if (!name) { this.open = null; }
     await Clock.run(ms, (k, t) => {
       const a = k * Math.PI, half = a > Math.PI / 2; Scene.turn = Math.max(.012, Math.abs(Math.cos(a))); Scene.lift = Math.sin(a);
-      if (half && !!Scene.back !== !!name) { Scene.back = !!name; if (name) { this.open = name; this.fill(); el.hidden = false; } else { el.hidden = true; el.innerHTML = ''; Band.rows = []; } }
+      if (half && !!Scene.back !== !!name) { Scene.back = !!name; if (name) { this.open = name; this.fill(); el.hidden = false; } else { el.hidden = true; el.innerHTML = ''; Band.rows = []; this.balls = []; } }
       if (!el.hidden) { el.style.transform = `scaleX(${Scene.turn.toFixed(4)})`; el.style.opacity = name ? clamp((k - .6) / .4) : clamp(1 - k / .4); }
     }, { by: ease.both, own: true });
     Scene.turn = 1; Scene.lift = 0; el.style.transform = el.style.opacity = ''; if (name) this.focus();
@@ -55,5 +70,5 @@ const Page = {
 };
 const esc = t => String(t).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
 const bestOf = p => { const past = (p.data && p.data.past) || [], b = past.reduce((m, g) => Math.max(m, g.s), 0); return b ? 'Best ' + b : ''; };
-/** a game's day, from the minutes it is kept as: "Today", "24 Dec", and with the year once it is another one */
-function dayName(m) { const d = new Date(m * 60000), now = new Date(), same = (a, b) => a.toDateString() === b.toDateString(); if (same(d, now)) return 'Today'; const y = new Date(now); y.setDate(y.getDate() - 1); if (same(d, y)) return 'Yesterday'; return d.toLocaleDateString('en-GB', d.getFullYear() === now.getFullYear() ? { day: 'numeric', month: 'short' } : { month: 'short', year: '2-digit' }); }
+/** a game's day, from the minutes it is kept as: "Today", "Tue" within the week, "17 Dec", and "Dec 25" once it is another year */
+function dayName(m) { const d = new Date(m * 60000), now = new Date(), day = t => Math.floor((t - t.getTimezoneOffset() * 60000) / 864e5), ago = day(now) - day(d); return ago <= 0 ? 'Today' : ago < 7 ? d.toLocaleDateString('en-GB', { weekday: 'short' }) : d.toLocaleDateString('en-GB', d.getFullYear() === now.getFullYear() ? { day: 'numeric', month: 'short' } : { month: 'short', year: '2-digit' }); }

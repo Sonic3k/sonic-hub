@@ -17,13 +17,13 @@ const App = {
     this.wake(); setTimeout(() => this.ahead(), 1200);
   },
   /** the player's own game, look and settings */
-  play() { const d = Keep.d; Hud.who(Keep.save.current().name); if (lookOf(d.look) !== Scene.look) { Scene.look = lookOf(d.look); Hud.dress(Scene.look); } Play.begin(d.game); },
+  play() { const d = Keep.d; Scene.marked = !!d.marks; Hud.who(Keep.name || 'No name'); if (lookOf(d.look) !== Scene.look) { Scene.look = lookOf(d.look); Hud.dress(Scene.look); } Play.begin(d.game); },
   /** the save service has something to say */
   kept(what) {
     if (what === 'replaced') { if (Keep.take()) { if (Page.open !== 'who') { if (Page.open) Page.go(''); this.play(); } } else { Hud.who(''); Page.go('who'); } }
     if (what === 'players' && Page.open === 'who') { const i = $('#page input'), typed = i ? i.value : '', held = i && document.activeElement === i; Page.fill(); const n = $('#page input'); if (n) { n.value = typed; if (held) n.focus(); } }
   },
-  sign(form) { const i = $('input', form), p = Keep.save.add((i.value.trim() || 'Player').slice(0, 16), Object.assign(Keep.blank(), { look: Scene.look.key })); if (!p) { Page.fill(); return; } i.blur(); Sound.wake(); Keep.take(); this.play(); Page.go(''); },
+  sign(form) { const i = $('input', form); if (!Keep.enroll((i.value.trim() || 'Player').slice(0, 16), Scene.look.key)) { Page.fill(); return; } i.blur(); Sound.wake(); this.play(); Page.go(''); },
 
   fit() {
     const s = getComputedStyle($('#safe')), n = k => parseFloat(s.getPropertyValue(k)) || 0;
@@ -34,8 +34,9 @@ const App = {
     const b = e.target.closest('button'); if (!b) return; Sound.wake(); const d = b.dataset;
     if (d.act) this.act(d.act, b); else if (d.look) { Sound.tap(); this.change(d.look, e.clientX || innerWidth / 2, e.clientY || innerHeight / 2); }
     else if (d.page !== undefined) { Sound.tap(); Page.go(d.page); } else if (d.sort) { Page.sort = d.sort; Page.go(Page.open === 'over' ? 'games' : 'games'); Page.fill(); } else if (d.again !== undefined) Play.again();
+    else if (d.guest !== undefined) { Keep.guest(Scene.look.key); this.play(); Page.go(''); }
     else if (d.player) { Keep.save.choose(d.player); Keep.take(); this.play(); Page.go(''); }
-    else if (d.drop) { if (b.dataset.sure) { const mine = Keep.save.current() && Keep.save.current().id === d.drop; Keep.save.remove(d.drop); if (mine) { Keep.d = null; Hud.who(''); } Page.fill(); } else { b.dataset.sure = 1; b.textContent = 'Remove'; setTimeout(() => { if (b.isConnected) { delete b.dataset.sure; b.textContent = '×'; } }, 2600); } }
+    else if (d.drop) { if (b.dataset.sure) { const mine = Keep.save.current() && Keep.save.current().id === d.drop; Keep.save.remove(d.drop); if (mine) { Keep.d = null; Play.s = null; Hud.who(''); } Page.fill(); } else { b.dataset.sure = 1; b.textContent = 'Remove'; setTimeout(() => { if (b.isConnected) { delete b.dataset.sure; b.textContent = '×'; } }, 2600); } }
     else if (d.set) this.set(d.set);
   },
   act(name, b) {
@@ -50,7 +51,7 @@ const App = {
   },
   calmNew() { const el = $('[data-act=new]'); clearTimeout(this.sure); delete el.dataset.sure; el.textContent = 'New game'; },
   set(what) {
-    if (what === 'sound') Sound.toggle(); else { Keep.d[what] = Keep.d[what] ? 0 : 1; Keep.write(); if (what === 'next') { Play.coming(); } Sound.tap(); }
+    if (what === 'sound') Sound.toggle(); else { Keep.d[what] = Keep.d[what] ? 0 : 1; Keep.write(); if (what === 'next') Play.coming(); if (what === 'marks') Scene.marked = !!Keep.d.marks; Sound.tap(); }
     Page.fill();
   },
 
@@ -60,7 +61,7 @@ const App = {
     Paint.prepare(l); while (!Paint.ready(l)) await new Promise(r => setTimeout(r, 30)); if (chip) chip.classList.remove('wait');
     const D = View.dots, far = Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y)) * D, soft = 34 * D; Scene.wave = [x * D, y * D, 0, soft]; Scene.coming = l; let dressed = false;
     await Clock.run(calm() ? 1 : 900, k => { Scene.wave[2] = -soft * 2 + (far + soft * 6) * k; if (k > .30 && !dressed) { dressed = true; Hud.dress(l); } }, { own: true, by: ease.both });
-    Scene.look = l; Scene.coming = Scene.wave = null; Cast.relay(); for (const [k, s] of Scene.sheets) if (k !== l.key) { for (const n of ['table', 'front', 'back']) GLX.drop(s[n]); Scene.sheets.delete(k); }
+    Scene.look = l; Scene.coming = Scene.wave = null; Cast.relay(); for (const b of Page.balls) Cast.lay(b); for (const [k, s] of Scene.sheets) if (k !== l.key) { for (const n of ['table', 'front', 'back']) GLX.drop(s[n]); Scene.sheets.delete(k); }
     Sound.change(); Local.set('line-98.look', l.key); if (Keep.d) { Keep.d.look = l.key; Keep.write(); }
     if (this.after) { const a = this.after; this.after = null; this.change(...a); }
   },

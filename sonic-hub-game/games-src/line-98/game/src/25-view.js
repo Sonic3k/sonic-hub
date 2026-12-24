@@ -18,7 +18,7 @@ const View = {
     } else {
       const pad = 5; this.cell = Math.min((w - 2 * pad - safe.l - safe.r) / across, (h - safe.t - safe.b - 172) / across);
       const board = across * this.cell, top = Math.max(64, this.cell * 1.72), rest = h - safe.t - safe.b - board - top, foot = clamp(rest, 104, 210), air = Math.max(0, rest - foot);
-      this.x = Math.round(w / 2 - 4.5 * this.cell); this.y = Math.round(safe.t + air * .38 + top + m * this.cell);
+      this.x = Math.round(w / 2 - 4.5 * this.cell); this.y = Math.round(safe.t + air * .5 + top + m * this.cell);
       this.tray = { x: 9 + m - 1.55, y: -m - top / this.cell / 2 - .02, hx: 1.42, hy: .58, gap: .90, r: .38 };
     }
     return this;

@@ -36,7 +36,7 @@ const Cast = {
     const B = Scene.balls, all = [], T = View.tray, front = !Scene.back; let n = 0;
     if (front) for (const b of this.small) if (b) all.push(b);
     this.dish.forEach((b, i) => { if (b) { b.x = T.x + (i - 1) * T.gap; b.y = T.y; b.r = T.r; all.push(b); } });
-    if (front) { for (const b of this.at) if (b) all.push(b); for (const b of this.loose) all.push(b); }
+    if (front) { for (const b of this.at) if (b) all.push(b); for (const b of this.loose) all.push(b); } else for (const b of Page.balls) all.push(b);
     all.sort((a, b) => a.z - b.z);
     for (const b of all) {
       if (n >= MOST) break; if (b.fade <= 0 || b.s <= 0) continue;

@@ -1,7 +1,7 @@
 look({
   key: 'stone', name: 'Stone', type: 'Stone',
   pal: ['#b3180f', '#c86a12', '#f2c62a', '#0f8a55', '#1236a8', '#8a34b8', '#eceae4'],
-  ink: '#e3bf6b', faint: '#b0924f', back: '#4a2f14', go: '#5b3a18', onGo: '#f3e2bd', edge: '#0f3326', sure: '#ff9d6b',
+  ink: '#ecc970', faint: '#c3a25c', back: '#4a2f14', go: '#5b3a18', onGo: '#f3e2bd', edge: '#0b2a1f', sure: '#ff9d6b',
   glow: .018, lifted: .10, risen: .16,
   moves: Object.assign(Object.create(Moves), {
     ms: long => Math.min(680, 180 + 66 * Math.pow(long, .84)),

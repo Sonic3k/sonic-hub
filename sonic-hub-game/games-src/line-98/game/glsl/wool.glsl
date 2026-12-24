@@ -45,7 +45,7 @@ vec4 ball(vec2 uv, Ball b, float dot_) {
   vec3 c = uPal[b.c]; vec3 m = normalize(n + (vec3(g1.y, g1.z, g1.w) - .5) * 1.25 * b.rot[0].x * 0. + (vec3(g2.x, g2.z, g2.w) - .5) * 1.1 + (g1.yzw - .5) * .9); float on = sunlit(b.at), wrap = .32; vec3 sun = uSunCol * on * .92, lamp = uLampCol * uNight, lp = normalize(uLampAt - vec3(b.at, 0.));
   float dl = sat((dot(m, uSun) + wrap) / (1. + wrap)), dv = sat((dot(m, lp) + wrap) / (1. + wrap)), deep = smoothstep(.22, .72, tuft); vec3 light = sun * dl + uSky * (.55 + .45 * n.z) + lamp * dv * .85;
   vec3 col = c * light * mix(.34, 1.12, deep); col += c * mix(c, vec3(1.), .25) * (sun * .30 + uSky * .16) * pow(sat(1. - n.z), 1.6) * deep; col *= .84 + .34 * hair;                                       // light comes through the ends at the rim
-  col *= mix(1., .60, smoothstep(.55, 1.05, dot(uv, -normalize(uSun.xy + 1e-3)) * .8 + l * .35)); col += (c * .5 + .3) * b.glow * .10 * (.5 + n.z);
+  col *= mix(1., .60, smoothstep(.55, 1.05, dot(uv, -normalize(uSun.xy + 1e-3)) * .8 + l * .35)); col += c * b.glow * .10 * (.5 + n.z);
   return vec4(col, 1.) * edge * b.fade;
 }
 //# shade
@@ -56,14 +56,14 @@ vec4 shade(vec2 q, Ball b) {
 }
 //# bit
 #define BIT
-vec4 bit(vec2 uv, Ball b) {                                                                    // a bit of fluff: a few curled hairs
-  vec2 q = (b.rot * vec3(uv, 0.)).xy; float a = 0.; for (int i = 0; i < 5; i++) { float t = float(i) * 1.2566 + b.seed * 9.; vec2 d = vec2(cos(t), sin(t)); float x = dot(q, d), y = dot(q, vec2(-d.y, d.x)) - .35 * x * x * (hash(vec2(i, b.seed * 50.)) - .5) * 2.; a = max(a, smoothstep(.10, .03, abs(y)) * smoothstep(-.02, .05, x) * smoothstep(.95, .6, x)); }
-  return vec4(uPal[b.c] * (uSky + uSunCol * .7 + uLampCol * uNight * .6) * 1.1, 1.) * a * .85 * smoothstep(1., .5, b.fx);
+vec4 bit(vec2 uv, Ball b) {                                                                    // a bit of fluff, more air than wool
+  vec2 q = (b.rot * vec3(uv, 0.)).xy; q += (vec2(grain(vec3(q * 2.2, b.seed * 40.)).x, grain(vec3(q * 2.2 + 7., b.seed * 40.)).y) - .5) * 1.1; float l = length(q), a = 0.; vec2 d = q / max(l, .01); float h = grain(vec3(d * 5., b.seed * 60. + l)).x; a = smoothstep(.55, .75, h) * smoothstep(.95, .2, l) + exp(-l * l * 14.) * .7;
+  return vec4(uPal[b.c] * (uSky + uSunCol * .7 + uLampCol * uNight * .6) * 1.05, 1.) * sat(a) * .62 * smoothstep(1., .4, b.fx);
 }
 //# band
 #define CAP .02
 vec4 band(float at, float v, float in_, vec3 c, int id, float fresh, vec2 p) {                 // the same wool wound round the edge
-  float w = .062, x = at / w - v * .55, i = floor(x), f = fract(x) - .5, wob = .10 * (hash(vec2(i, 3.)) - .5), r = 1.02 + wob * 1.6; if (abs(v) > r) return vec4(0.); if (uRow.x >= 0.) { int k = int(texture(uBand, vec2((i + .5 + v * .55) * w / uRow.y, uRow.x)).r * 255. + .5) - 1; if (k < 0) return vec4(0.); c = uPal[k]; }
+  float w = .062, x = at / w - v * .55, i = floor(x), f = fract(x) - .5, wob = .10 * (hash(vec2(i, 3.)) - .5), r = 1.02 + wob * 1.6; if (abs(v) > r) return vec4(0.); if (uRow.x >= 0.) { int k = int(texture(uBand, vec2((i + .5 + v * .55) * w / uRow.y, uRow.x)).r * 255. + .5) - 1; if (k < 0) return vec4(0.); c = uPal[k]; if (k == 6) c *= vec3(.80, .84, .92); }
   float h = sqrt(max(1. - f * f * 4., 0.)), ply = .5 + .5 * sin((v * 5. + f * 3.) * 3.14159), round_ = sqrt(max(1. - sq(v / (r + .05)), 0.)); vec3 light = uSky * .9 + uSunCol * sunlit(p) * (.55 + .45 * sat(-f * 1.4 + .4)) + uLampCol * uNight * .75; vec3 col = c * light * (.30 + .70 * h) * (.80 + .25 * ply) * (.55 + .45 * round_); col += (c * .6 + .2) * fresh * .4;
   return vec4(col, 1.) * smoothstep(r, r - .10, abs(v));
 }

@@ -63,7 +63,8 @@ const Band = {
   cut(n) { for (const p of this.pieces.splice(n)) Clock.run(1, () => {}); this.relay(); },
 
   /** points of a ribbon that runs through spots p(i) */
-  ribbon(n, spot, half) {
+  ribbon(n, spot, half, u) {
+    if (u.uHalf) GLX.gl.uniform1f(u.uHalf, half);
     const v = this.points_ || (this.points_ = new Float32Array((this.STEPS + 1) * 8)); let o = 0;
     for (let i = 0; i <= n; i++) { const p = spot(i); for (const s of [-1, 1]) { v[o++] = p.x + p.nx * s * half; v[o++] = p.y + p.ny * s * half; v[o++] = i / n; v[o++] = s; } }
     const gl = GLX.gl; gl.bindBuffer(gl.ARRAY_BUFFER, this.buffer); gl.bufferData(gl.ARRAY_BUFFER, v, gl.DYNAMIC_DRAW); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 4, gl.FLOAT, false, 0, 0); gl.vertexAttribDivisor(0, 0);
@@ -73,11 +74,11 @@ const Band = {
   paint(u, l) {
     if (this.stale) { GLX.fill(this.colours, this.data); this.stale = false; }
     const n = this.STEPS, w = View.rim.half, ring = this.round(n, l);
-    if (!Scene.back && !this.free && this.pieces.length) { this.ribbon(n, i => ring[i], w); this.put(u, 0, ring.long, 1, 1, true); }
+    if (!Scene.back && !this.free && this.pieces.length) { this.ribbon(n, i => ring[i], w, u); this.put(u, 0, ring.long, 1, 1, true); }
     // a trail: a length of one colour that runs along a way (some looks move so): spots at(d), from, to (squares along it)
-    if (!Scene.back) for (const t of this.trails) if (t.to - t.from > .01) { const long = t.to - t.from; this.ribbon(n, i => { const d = t.from + long * i / n, a = t.at(d - .02), b = t.at(d + .02), l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, p = t.at(d); return { x: p[0], y: p[1], nx: -(b[1] - a[1]) / l, ny: (b[0] - a[0]) / l }; }, t.half); this.put(u, -t.c - 1.5, long, 1, 1, true); }
-    if (Scene.back) for (const r of this.rows) if (r.on > 0) { this.ribbon(n, i => ({ x: lerp(r.x0, r.x1, i / n), y: r.y, nx: 0, ny: -1 }), r.half); this.put(u, r.row, r.x1 - r.x0, 1, r.on, true); }
-    if (this.free) { const f = this.free, pts = this.unrolled(f.k, f); this.ribbon(n, i => pts[i], lerp(w * (1 + f.lift * .25), f.half, f.k)); this.put(u, 0, lerp(ring.long, f.x1 - f.x0, f.k), 1, 1, false); }
+    if (!Scene.back) for (const t of this.trails) if (t.to - t.from > .01) { const long = t.to - t.from; this.ribbon(n, i => { const d = t.from + long * i / n, a = t.at(d - .02), b = t.at(d + .02), l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, p = t.at(d); return { x: p[0], y: p[1], nx: -(b[1] - a[1]) / l, ny: (b[0] - a[0]) / l }; }, t.half, u); this.put(u, -t.c - 1.5, long, 1, 1, true); }
+    if (Scene.back) for (const r of this.rows) if (r.on > 0) { this.ribbon(n, i => ({ x: lerp(r.x0, r.x1, i / n), y: r.y, nx: 0, ny: -1 }), r.half, u); this.put(u, r.row, r.x1 - r.x0, 1, r.on, true); }
+    if (this.free) { const f = this.free, pts = this.unrolled(f.k, f); this.ribbon(n, i => pts[i], lerp(w * (1 + f.lift * .25), f.half, f.k), u); this.put(u, 0, lerp(ring.long, f.x1 - f.x0, f.k), 1, 1, false); }
   },
   /** the ring let go of and pulled straight: 0 round the board, 1 lying from (x0, y) to (x1, y) */
   unrolled(k, f) {

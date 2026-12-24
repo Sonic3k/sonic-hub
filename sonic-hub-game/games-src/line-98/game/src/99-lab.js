@@ -1,5 +1,5 @@
-/* ?lab: the page moves only when told to, so it can be looked at one picture at a time (tools/). */
-if (LAB) {
+/* ?lab: what the tools hold the page by. */
+if (OPEN) {
   const rnd = Lines.seeded(+QUERY.get('seed') || 5);
   window.Lab = {
     App, Play, Scene, Cast, Clock, View, Band, Page, Keep, Way, Lines, LOOKS, GLX, Paint, Hud, Hands,

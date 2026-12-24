@@ -43,6 +43,9 @@ vec3 show(vec3 c) {
 vec3 unshow(vec3 s) { vec3 y = pow(sat(s), vec3(2.2)) * .985; float l = max(max(y.r, y.g), max(y.b, 1e-4)); vec3 a = 2.51 - 2.43 * y, b = .03 - .59 * y, c = -.14 * y; vec3 t = (-b + sqrt(max(b * b - 4. * a * c, 0.))) / (2. * a); float A = 2.51 - 2.43 * l, B = .03 - .59 * l, C = -.14 * l, L = (-B + sqrt(max(B * B - 4. * A * C, 0.))) / (2. * A); return mix(t, y / l * L, .72); }
 float dither(vec2 px) { return (hash(px) - .5) / 255.; }
 
+// how much of a look that is coming in is there yet, at a dot of the canvas
+float come(vec2 px) { if (uWave.w <= 0.) return 1.; vec2 d = px - uWave.xy; float a = atan(d.y, d.x), w = (grain(vec3(cos(a) * 2.2, sin(a) * 2.2, uTime * .8)).x - .5) * uWave.w * 3.; return smoothstep(uWave.z + uWave.w, uWave.z - uWave.w * .2, length(d) + w); }
+
 // what a thing is made of, at a spot
 struct Surf { vec3 alb; float gloss; vec2 n; float ao; };
 

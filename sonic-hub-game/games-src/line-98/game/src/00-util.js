@@ -28,8 +28,9 @@ const Local = {
   set(key, v) { try { localStorage.setItem(key, JSON.stringify(v)); } catch (e) { /* full, or not allowed */ } },
 };
 const QUERY = new URLSearchParams(location.search);
-/** ?lab: the page keeps still until told how much time has passed (tools/shot.py), and says what it holds */
-const LAB = QUERY.has('lab');
+/** ?lab: the page keeps still until told how much time has passed (tools/still.py), and says what it holds; ?lab=live says
+ *  it too but runs as ever (tools/play.py). Neither talks to the save service. */
+const OPEN = QUERY.has('lab'), LAB = OPEN && QUERY.get('lab') !== 'live';
 const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 /* Turning a ball: a quaternion [x, y, z, w]. */

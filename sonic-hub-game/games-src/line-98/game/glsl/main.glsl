@@ -32,7 +32,6 @@ void main() {
 //# sceneMain
 uniform sampler2D uReach; uniform vec4 uPick, uPickCol, uShut;
 out vec4 o;
-float come(vec2 px) { if (uWave.w <= 0.) return 1.; vec2 d = px - uWave.xy; float a = atan(d.y, d.x), w = (grain(vec3(cos(a) * 2.2, sin(a) * 2.2, uTime * .8)).x - .5) * uWave.w * 3.; return smoothstep(uWave.z + uWave.w, uWave.z - uWave.w * .2, length(d) + w); }
 Reach reachAt(vec2 p) {
   Reach r; r.on = 0.; r.front = 0.; r.way = 0.; r.to = 0.; r.tint = uPickCol.rgb;
   if (uPick.y <= 0. || any(lessThan(p, vec2(0.))) || any(greaterThanEqual(p, vec2(9.)))) return r;
@@ -75,10 +74,14 @@ void main() {
 }
 //# ballMain
 in vec2 vUv; flat in vec4 v0, v1, v2, v3; out vec4 o;
-float come(vec2 px) { if (uWave.w <= 0.) return 1.; vec2 d = px - uWave.xy; float a = atan(d.y, d.x), w = (grain(vec3(cos(a) * 2.2, sin(a) * 2.2, uTime * .8)).x - .5) * uWave.w * 3.; return smoothstep(uWave.z + uWave.w, uWave.z - uWave.w * .2, length(d) + w); }
 Ball read() { Ball b; b.at = v0.xy; b.z = v0.z; b.r = v0.w; b.c = int(v1.x + .5); b.seed = v1.y; b.glow = v1.z; b.fade = v1.w; b.rot = turned(v2); b.pull = v3.xy; b.fx = v3.z; b.kind = v3.w; return b; }
 //# ballEnd
-void main() { vec2 px = vec2(gl_FragCoord.x, uRes.y - gl_FragCoord.y); float a = come(px); if (a <= 0.) discard; Ball b = read(); if (b.fade <= 0.) discard; vec4 c = ball(vUv, b, 1. / (b.r * (1. + b.z * .15) * uView.z)); if (c.a <= 0. && lum(c.rgb) <= 0.) discard; float l = max(c.a, .001); o = vec4(show(c.rgb / l) * l, c.a) * a; }
+uniform vec4 uShut;
+// a sign for each colour, for eyes that do not tell the colours apart
+float sign_(vec2 p, int c) {
+  vec2 a = abs(p); if (c == 0) return min(max(a.x - .30, a.y - .09), max(a.x - .09, a.y - .30)); if (c == 1) return max(a.x * .866 + p.y * .5, -p.y) - .17; if (c == 2) return length(p) - .17; if (c == 3) return max(a.x, a.y) - .20;
+  if (c == 4) return max(a.x - .29, abs(a.y - .13) - .065); if (c == 5) { vec2 q = abs(spin(.7854) * p); return min(max(q.x - .32, q.y - .085), max(q.x - .085, q.y - .32)); } return abs(length(p) - .20) - .065; }
+void main() { vec2 px = vec2(gl_FragCoord.x, uRes.y - gl_FragCoord.y); float a = come(px); if (a <= 0.) discard; Ball b = read(); if (b.fade <= 0.) discard; vec4 c = ball(vUv, b, 1. / (b.r * (1. + b.z * .15) * uView.z)); if (c.a <= 0. && lum(c.rgb) <= 0.) discard; if (uShut.y > .5 && b.fx <= 0. && b.r > .2) { float s = sign_(vUv, b.c), e = 1.2 / (b.r * uView.z); c = mix(c, vec4(vec3(.012), 1.), smoothstep(.075 + e, .075 - e, s) * .80 * b.fade); c = mix(c, vec4(vec3(1.05), 1.), smoothstep(e, -e, s) * b.fade); } float l = max(c.a, .001); o = vec4(show(c.rgb / l) * l, c.a) * a; }
 //# bitEnd
 #ifndef BIT
 vec4 bit(vec2 uv, Ball b) { float d = dot(uv, uv); return vec4(uPal[b.c] * exp(-d * 5.) * 2., 0.) * (1. - b.fx); }
@@ -93,12 +96,12 @@ uniform vec2 uRes; uniform vec4 uView, uTurn; uniform vec4 uPut;   // uPut: shif
 out vec4 v0;
 void main() { v0 = a0; vec2 p = a0.xy; if (uPut.w > .5) p.x = 4.5 + (p.x - 4.5) * uTurn.x; vec2 px = uView.xy + p * uView.z; gl_Position = vec4(px / uRes * 2. - 1., 0., 1.) * vec4(1., -1., 1., 1.); }
 //# bandMain
-in vec4 v0; out vec4 o; uniform sampler2D uBand; uniform vec4 uRow;    // uRow: which row of uBand (x; below 0: one colour all along, -1 the first), its length in squares (y), how much is laid (z), how strongly (w)
+in vec4 v0; out vec4 o; uniform sampler2D uBand; uniform float uHalf; uniform vec4 uRow;    // uRow: which row of uBand (x; below 0: one colour all along, -1 the first), its length in squares (y), how much is laid (z), how strongly (w)
 //# bandEnd
 void main() {
   vec2 px = vec2(gl_FragCoord.x, uRes.y - gl_FragCoord.y); if (v0.z >= uRow.z) discard; vec4 k = uRow.x < 0. ? vec4(-uRow.x / 255., sat(vec2(v0.z, 1. - v0.z) * 37. / .6), 1.) : texture(uBand, vec2(v0.z, uRow.x)); int c = int(k.r * 255. + .5) - 1; if (c < 0) discard;
   float far = .6 * uRow.y / 37., a = k.g * far, b = k.b * far, cap = min(CAP, (a + b) * .45);      // how far from its two ends, and how long its ends are
-  vec4 o_ = band(v0.z * uRow.y, v0.w, sat(min(a, b) / max(cap, 1e-4)), uPal[c], c, k.a, (px - uView.xy) / uView.z); if (o_.a <= 0.) discard; o = vec4(show(o_.rgb / o_.a) * o_.a, o_.a) * uRow.w;
+  vec4 o_ = band(v0.z * uRow.y, v0.w, sat(min(a, b) / max(cap, 1e-4)), uPal[c], c, k.a, (px - uView.xy) / uView.z); if (o_.a <= 0.) discard; o = vec4(show(o_.rgb / o_.a) * o_.a, o_.a) * uRow.w * come(px);
 }
 //# glowMain
 in vec2 vUv; flat in vec4 v0, v1, v2, v3; out vec4 o;

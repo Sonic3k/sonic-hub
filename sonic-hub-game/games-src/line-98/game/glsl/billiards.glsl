@@ -49,7 +49,11 @@ void board(vec2 p, inout Surf s) {
   if (a < nose - .01) { vec2 g = abs(fract(p + .5) - .5), i = abs(p - 4.5); float line = min(i.x > 4.2 ? 1. : g.x, i.y > 4.2 ? 1. : g.y), w = .010 + .006 * grain(p * 9., 4.).x, chalk = smoothstep(w + px * .7, w - px * .3, line) * (.35 + .65 * smoothstep(.25, .7, grain(p * 34., 21.).x)); cloth = mix(cloth, vec3(.42, .50, .46), chalk * .26); }
   s.alb = mix(s.alb, cloth, in_); s.n = mix(s.n, n, in_); s.gloss = mix(s.gloss, .03, in_); s.ao = mix(s.ao, ao, in_);
 }
-void back(vec2 p, inout Surf s) { rails(p, s, false); }
+void back(vec2 p, inout Surf s) {                                                              // under the cloth a table is slate
+  rails(p, s, false); vec2 m = p - 4.5; float a = max(abs(m.x), abs(m.y)), edge = 4.5 + uRim.x * .42, px = 1.5 / uView.z, in_ = smoothstep(edge + px, edge - px, a); if (in_ <= 0.) return;
+  float g = fbm(p * 1.3, 51.), f = grain(p * 38., 53.).x, smear = grain(vec3(spin(.5) * p * vec2(.5, 3.), 57.)).y; vec3 c = vec3(.026, .030, .032) * (.75 + .55 * g + .20 * f) + vec3(.035) * smoothstep(.55, .95, smear) * .55;
+  s.alb = mix(s.alb, c, in_); s.n = mix(s.n, (vec2(f, grain(p * 38., 55.).y) - .5) * .10, in_); s.gloss = mix(s.gloss, .12, in_); s.ao = mix(s.ao, 1. - .45 * smoothstep(edge - .14, edge, a), in_);
+}
 //# light
 #define LIT
 uniform sampler2D uGlow;
@@ -93,7 +97,7 @@ vec4 shade(vec2 q, Ball b) {                                                    
 //# band
 #define CAP .02
 vec4 band(float at, float v, float in_, vec3 c, int id, float fresh, vec2 p) {                 // the balls that have run back, side by side in the trough
-  float w = .118, k = at / (2. * w), x = fract(k) * 2. - 1., r2 = x * x + v * v, z = sqrt(max(1. - r2, 0.)); if (r2 > 1.06) return vec4(0.); vec3 n = vec3(x, v, z);
+  float w = uHalf, k = at / (2. * w), x = fract(k) * 2. - 1., r2 = x * x + v * v, z = sqrt(max(1. - r2, 0.)); if (r2 > 1.06) return vec4(0.); vec3 n = vec3(x, v, z);
   if (uRow.x >= 0.) { int whole = int(texture(uBand, vec2((floor(k) + .5) * 2. * w / uRow.y, uRow.x)).r * 255. + .5) - 1; if (whole < 0) return vec4(0.); c = uPal[whole]; }      // a ball is one colour, whatever it stands between
   vec3 L = vec3(1.62, 1.34, .98) * mix(.52, 1.05, uNight); vec3 col = c * (uSky * .5 + L * (.22 + .62 * sat(n.z * .8 - v * .3)) + uSunCol * sunlit(p) * .30) + L * smoothstep(.30, .12, length(vec2(x, v + .42))) * .55; col += (c + .2) * fresh * .9;
   return vec4(col, 1.) * smoothstep(1.04, .90, r2);

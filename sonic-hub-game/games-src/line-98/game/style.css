@@ -19,10 +19,11 @@ h1 { font-weight: inherit; line-height: 1; white-space: nowrap; }
 #acts button, #who { line-height: 1; white-space: nowrap; transition: opacity .25s, color .5s; }
 #acts button:disabled { opacity: .34; cursor: default; }
 #acts [data-sure] { color: var(--sure, #a11d12); }
-@media (hover: hover) { #acts button:not(:disabled):hover, #who:hover, #page button:hover { text-decoration: underline; text-decoration-thickness: .06em; text-underline-offset: .22em; } #page .go:hover { text-decoration: none; filter: brightness(1.08); } }
+@media (hover: hover) { #acts button:not(:disabled):hover, #who:hover, #page button:hover, #page a:hover { text-decoration: underline; text-decoration-thickness: .06em; text-underline-offset: .22em; } #page .go:hover { text-decoration: none; filter: brightness(1.08); } }
 :focus { outline: 0; } :focus-visible { outline: 2px solid currentColor; outline-offset: 4px; border-radius: 2px; }
 .chip { width: var(--chip); height: var(--chip); background: center / contain no-repeat; flex: none; transition: transform .25s cubic-bezier(.3, 1.6, .5, 1); border-radius: 50%; }
 .chip[aria-checked=true] { transform: scale(1.22); } @media (hover: hover) { .chip:hover { transform: scale(1.14); } .chip[aria-checked=true]:hover { transform: scale(1.22); } }
+.chip[data-look="98"] { border-radius: 0; }
 .chip.wait { animation: wait .7s ease-in-out infinite alternate; } @keyframes wait { to { transform: scale(.86); opacity: .6; } }
 
 .wide h1, .wide #tally, .wide #who { right: calc(100vw - var(--x) + (var(--m) + .72) * var(--c)); text-align: right; }
@@ -52,13 +53,14 @@ h1 { font-weight: inherit; line-height: 1; white-space: nowrap; }
 
 /* ── the back of the board: nine rows as the front has ── */
 #page { position: fixed; left: var(--x); top: var(--y); width: calc(9 * var(--c)); height: calc(9 * var(--c)); display: grid; grid-template-rows: repeat(9, var(--c)); grid-template-columns: 100%; color: var(--back); font-size: max(14px, calc(var(--c) * .36)); line-height: 1.32; outline: 0; }
+#page > * { grid-column: 1; min-width: 0; }
 #page h2 { font-weight: inherit; font-size: calc(var(--c) * .72); line-height: 1; align-self: center; padding: 0 calc(var(--c) * .1); }
-#page button { white-space: nowrap; } #page nav { display: flex; gap: calc(var(--c) * .4); align-items: center; justify-content: flex-end; padding: 0 calc(var(--c) * .1); }
+#page button, #page a { white-space: nowrap; } #page a { color: inherit; text-decoration: none; line-height: 1; padding: .8em 0; } #page nav { display: flex; gap: calc(var(--c) * .4); align-items: center; justify-content: flex-end; padding: 0 calc(var(--c) * .1); }
 #page .go { background: var(--go); color: var(--on-go); padding: calc(var(--c) * .15) calc(var(--c) * .42); min-height: min(44px, calc(var(--c) * .86)); border-radius: calc(var(--c) * .12); line-height: 1; }
 .line { display: flex; justify-content: space-between; align-items: center; padding: 0 calc(var(--c) * .1); } .line time { font-size: .84em; opacity: .82; } .line b { font-weight: inherit; font-size: 1.42em; font-variant-numeric: lining-nums tabular-nums; line-height: 1; } .line.new b { text-decoration: underline; text-decoration-thickness: .07em; text-underline-offset: .14em; }
 .none { align-self: center; text-align: center; opacity: .8; }
 .set { display: grid; align-content: start; } .set button { display: flex; justify-content: space-between; align-items: center; min-height: var(--c); padding: 0 calc(var(--c) * .1); } .set b { font-weight: inherit; }
-.rules { padding: 0 calc(var(--c) * .1); display: grid; align-content: center; gap: .55em; font-size: max(13px, .9em); line-height: 1.3; }
+.tell { padding: 0 calc(var(--c) * .1) 0 calc(var(--c) * 4.05); align-self: center; font-size: max(13px, .94em); line-height: 1.28; } .room { padding: 0 calc(var(--c) * .1); }
 .names { list-style: none; } .names li { display: flex; align-items: center; gap: calc(var(--c) * .3); height: var(--c); padding: 0 calc(var(--c) * .1); } .names li > button:first-child { font-size: calc(var(--c) * .56); line-height: 1; } .names small { margin-left: auto; font-size: 1em; opacity: .82; } .names .drop { min-width: 1.6em; min-height: 40px; font-size: 1.1em; line-height: 1; }
 .sign { display: flex; gap: calc(var(--c) * .25); align-items: center; padding: 0 calc(var(--c) * .1); } .sign input { flex: 1; min-width: 0; font-size: max(16px, calc(var(--c) * .5)); border-bottom: 2px solid currentColor; padding: .2em 0; line-height: 1.1; outline: 0; user-select: text; -webkit-user-select: text; } .sign input::placeholder { color: inherit; opacity: .55; }
 @media (prefers-reduced-motion: reduce) { .plus { animation-duration: .6s; } .chip { transition: none; } }
@@ -67,7 +69,7 @@ h1 { font-weight: inherit; line-height: 1; white-space: nowrap; }
 [data-look=neon] #table > *, [data-look=neon] #page h2, [data-look=neon] .plus { text-shadow: 0 0 .06em #ff4fc3, 0 0 .22em rgba(255, 60, 190, .85), 0 0 .7em rgba(255, 40, 180, .55); } [data-look=neon] #best, [data-look=neon] #acts button:disabled { text-shadow: 0 0 .25em rgba(190, 60, 255, .45); } [data-look=neon] #page .go { box-shadow: 0 0 1.1em rgba(255, 60, 190, .55); }
 [data-look=planets] .chip { image-rendering: auto; } [data-look=planets].wide #score { font-size: calc(var(--c) * 1.02); } [data-look=planets].wide h1 { font-size: calc(var(--c) * .38); } [data-look=planets].wide #best { font-size: calc(var(--c) * .27); margin-top: calc(var(--c) * .28); } [data-look=planets].wide #who { font-size: calc(var(--c) * .26); }
 [data-look=planets].wide #acts { font-size: max(12px, calc(var(--c) * .29)); } [data-look=planets].wide #looks { font-size: max(12px, calc(var(--c) * .25)); } [data-look=planets].tall #score { font-size: calc(var(--c) * .98); } [data-look=planets].tall #best { font-size: calc(var(--c) * .31); } [data-look=planets].tall #acts { font-size: calc(var(--c) * .335); }
-[data-look=planets] #page { font-size: max(12px, calc(var(--c) * .27)); } [data-look=planets] #page h2 { font-size: calc(var(--c) * .48); } [data-look=planets] .plus { font-size: calc(var(--c) * .42) !important; }
+[data-look=planets] #page { font-size: max(12px, calc(var(--c) * .27)); } [data-look=planets] #page h2 { font-size: calc(var(--c) * .48); } [data-look=planets] .tell { font-family: "Line Chart", sans-serif; font-size: max(12.5px, calc(var(--c) * .31)); } [data-look=planets] .plus { font-size: calc(var(--c) * .42) !important; }
 /* the first program: its counters and its buttons */
 [data-look="98"] #score { font-family: "Line Led"; font-size: calc(var(--c) * .86) !important; line-height: 1; color: #00ff3c; background: #000; padding: calc(var(--c) * .16) calc(var(--c) * .14); display: inline-block; box-shadow: inset 2px 2px #808080, inset -2px -2px #fff; text-align: right; }
 [data-look="98"] #acts button, [data-look="98"] #page button:not(.drop) { color: #000; background: #c0c0c0; box-shadow: inset -1px -1px #000, inset 1px 1px #fff, inset -2px -2px #808080, inset 2px 2px #dfdfdf; padding: calc(var(--c) * .13) calc(var(--c) * .26); text-decoration: none !important; }

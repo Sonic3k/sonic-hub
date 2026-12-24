@@ -32,7 +32,7 @@ const Scene = {
   common(l) {
     const V = View, d = V.dots, L = this.light, lampAt = l.lamp || [1.2, -.8, 8.5];
     return { uRes: [this.canvas.width, this.canvas.height], uView: [V.x * d, V.y * d, V.cell * d, d], uTime: this.time, uDay: L.t, uNight: L.lamp, uSun: L.sun, uSunCol: L.sunCol, uSky: L.sky, uLampAt: lampAt, uLampCol: l.lampCol || [1.55, 1.12, .70], uWin: L.win,
-      uRim: [V.rim.m, V.rim.out, V.rim.half, l.corner === undefined ? V.rim.corner : l.corner], uTray: [V.tray.x, V.tray.y, V.tray.hx, V.tray.hy], uPal: l.flat, uWave: [0, 0, 0, 0], uTurn: [this.turn, this.lift, 0, 0], uQuad: l.quad, uQuad2: l.glowQuad, uGlowAmt: l.glow, uShut: [l.glowOn === undefined ? 1 : l.glowOn, 0, 0, 0],
+      uRim: [V.rim.m, V.rim.out, V.rim.half, l.corner === undefined ? V.rim.corner : l.corner], uTray: [V.tray.x, V.tray.y, V.tray.hx, V.tray.hy], uPal: l.flat, uWave: [0, 0, 0, 0], uTurn: [this.turn, this.lift, 0, 0], uQuad: l.quad, uQuad2: l.glowQuad, uGlowAmt: l.glow, uShut: [l.glowOn === undefined ? 1 : l.glowOn, this.marked ? 1 : 0, 0, 0],
       uPick: [this.pick.run, this.pick.on, 0, 0], uPickCol: [...(l.light[this.pick.colour || 0]), 0] };
   },
   full() { GLX.gl.drawArrays(GLX.gl.TRIANGLES, 0, 3); },
