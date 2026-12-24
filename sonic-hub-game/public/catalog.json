@@ -18,12 +18,12 @@
       "shots": ["title", "play"], "play": "/games/tim-4"
     },
     {
-      "key": "line-98-bay-sac", "title": "Line 98: Bảy Sắc", "alt": ["Line 98", "Lines 98", "Lines98", "Color Lines", "Bay Sac", "Bảy Sắc", "Seven Colours"],
-      "lang": "vi", "group": "puzzle", "sub": "match", "machine": "web", "year": 2026, "tags": ["originals"],
-      "players": 1, "inputs": ["mouse", "touch", "keyboard"], "maker": "Sonic Hub", "added": "2026-11-20",
+      "key": "line-98", "title": "Line 98", "alt": ["Lines 98", "Lines98", "Line98", "Color Lines", "Five in a line"],
+      "lang": "en", "group": "puzzle", "sub": "match", "machine": "web", "year": 2026, "tags": ["originals"],
+      "players": 1, "inputs": ["mouse", "touch", "keyboard"], "maker": "Sonic Hub", "added": "2026-12-24",
       "kind": "Five-in-a-line puzzle, 1 player",
-      "blurb": "Lines 98, the game of the family computer, by its own rules: move a ball along free squares, put five of a colour in a line and they are gone, and three more come up after every move that takes nothing. It is played in painted places chosen from a map, a land for each colour of ball, where the balls are lanterns, fruit, marbles or planets and move as those do. The rules are the same in every place. In Vietnamese or English.",
-      "shots": ["title", "play"], "play": "/games/line-98-bay-sac"
+      "blurb": "Lines 98 by its own rules: move a ball along free squares, put five of one color in a line and they are yours, and three more come up after every move that takes nothing. The balls can be marbles, pool balls, stones, drops of ink, wool, planets or neon, and change from one to the other in the middle of a game. What you take is laid round the board. Halfway round is your usual score, and the sun goes down; all the way round is your best, and it comes up again.",
+      "shots": ["title", "play"], "play": "/games/line-98"
     },
     {
       "key": "nobody-noticed", "title": "Nobody Noticed", "alt": ["Colour mixing", "Color mixing", "Paint mixing", "Pha màu", "Trộn màu", "Phục chế tranh"],

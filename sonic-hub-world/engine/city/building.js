@@ -11,6 +11,9 @@
      glow       or: the names of its sets under world/<region>/b/ (engine/glow.js), shapes and light made beforehand. What was there
                 only some of the years: { set, from?, to? } in place of a name (dates as the atlas writes them, '2010', '2010-10',
                 '2010-10-01', both counted in): it is fetched when the moment lies in them, and gives way when it does not
+     stand      { at: [x, y, z], turn }: where those sets' own axes lie, when they were made in the building's own and not in the region's (turn: about the upright, in radians, as three.js turns)
+     pictures   where the pictures those sets wear lie, from world/<region>/ on, when a place of its own has them already ('../<place>/')
+     waited     put down nearer to it than this (metres) he is kept in the dark until it stands, and does not see the city's own guess first
      ground     true: its sets bring the ground of the whole plot; the city's own is cut away there and its walk net closed
      net        the file of its walk net under world/<region>/b/ (engine/city/walknet.js), whose layers bear the names of the sets; box: [x0, z0, x1, z1] round it
      plants     a file of trees that stand on its ground, [x, z, kind, height, dice, sky, sun, lamps] each, drawn as the city's own are (engine/city/things.js)
@@ -43,7 +46,7 @@ const nets = []; export const pending = (x, z) => nets.some(n => n.wait() && x >
 const seers = []; export const eyesAt = p => { for (const f of seers) { const e = f(p); if (e) return e; } return null; };
 const inTime = (q, d) => (!q.from || q.from <= d) && (!q.to || d <= q.to + '~');
 export function asSite(B, city, base) {
-  const reach = B.reach || 260, sets_ = (B.glow || []).map(q => (typeof q === 'string' ? { set: q } : q)), last = { x: 0, y: 0, z: 0 };
+  const reach = B.reach || 260, sets_ = (B.glow || []).map(q => (typeof q === 'string' ? { set: q } : q)), last = { x: 0, y: 0, z: 0, off: 1e9 };
   let state = 'away', net = null, asked = null, live = false;
   const walk = !B.net ? B.walk : {
     area: [{ box: B.box, has: (x, z) => live && !!net && net.has(x, z) }], floor: (x, z, y) => net.floor(x, z, y), speed: B.speed || 1.6, tapRange: 26, nameAt: () => (B.nameAt ? B.nameAt(last.x, last.z, last.y) : B.name),
@@ -55,7 +58,7 @@ export function asSite(B, city, base) {
     build({ scene, shared, ctx }) {
       let C = null, obj = null, sets = new Map(), ponds = new Map(), pics = new Map(), hour = ctx.hour, year = null, date = null, stage = null, shown = null, turn = 0; for (const s of B.solids || []) shared.solids.push(s); for (const h of B.dots || []) ctx.hot.push(h);
       const wanted = () => [...new Set(sets_.filter(q => !date || inTime(q, date)).map(q => q.set))];
-      const opened = n => glow(base + 'b/', n, { hour, cells: 72, least: 45000, quiet: true, pics, flat: COARSE, aniso: COARSE ? 2 : 8 });
+      const opened = n => glow(base + 'b/', n, { hour, pictures: B.pictures && base + B.pictures, cells: 72, least: 45000, quiet: true, pics, flat: COARSE, aniso: COARSE ? 2 : 8 });
       seers.push(p => { if (state !== 'here' || (B.within && !B.within(p.x, p.z))) return null; for (const s of sets.values()) { const e = s.eyes; if (e) return { by: e, box: s.boxes }; } return null; });
       /** what need not be drawn a second time in the water: the streets and what goes in them (the houses too, but for a lake they stand round: `houses`); the bright dots that open a card */
       const unseen = () => { let top = scene; while (top.parent) top = top.parent; return [...(C ? C.group.children.filter(o => o.name !== 'trees' && !(B.houses && !o.name)) : []), ...['foot dots', 'foot mark'].map(n => top.getObjectByName(n)).filter(Boolean)]; };
@@ -79,7 +82,7 @@ export function asSite(B, city, base) {
       }
       async function come() {
         state = 'coming'; if (B.net) fetchNet(); C = C || await city(); let o;
-        if (B.glow) { o = obj = new THREE.Group(); while (!await fit()) if (state !== 'coming') break; if (B.net) { await asked; if (net) net.setLayers(wanted()); } }
+        if (B.glow) { o = obj = new THREE.Group(); if (B.stand) { o.position.set(...B.stand.at); o.rotation.y = B.stand.turn; } while (!await fit()) if (state !== 'coming') break; if (B.net) { await asked; if (net) net.setLayers(wanted()); } }
         else { o = await B.make({ THREE, city: C, hour }); await C.dress(o, B.ring); }
         if (state !== 'coming') { gone(o); return; } o.name = 'building ' + B.id; obj = o; if (B.setHour) B.setHour(hour, o); if (B.setYear && year != null) B.setYear(year, o); if (B.setWhen && date) B.setWhen(date, o); if (B.plants && C.plant) await C.plant(B.id, base + 'b/' + B.plants); if (B.guests) await C.invite(B.id, B.guests(date), false); await C.give(B.id, B.ring, { ground: !!B.ground }); if (state !== 'coming') { if (B.guests) C.invite(B.id, null, false); C.give(B.id, null); if (C.plant) C.plant(B.id, null); gone(o); return; } scene.add(o); state = 'here'; live = true; standing.add(B.id);
       }
@@ -97,7 +100,7 @@ export function asSite(B, city, base) {
         ...(B.card ? { card: (id, { hour: h } = {}) => B.card(id, { date, hour: h || hour }) } : {}),
         get state() { return state; }, get object() { return obj; }, get sets() { return sets; }, get stage() { return stage; }, get shown() { return shown; },
         /** he stands on its ground, or just before it, and it is not there yet */
-        get waiting() { return !!B.net && (state === 'coming' || state === 'away') && last.x > B.box[0] - 30 && last.x < B.box[2] + 30 && last.z > B.box[1] - 30 && last.z < B.box[3] + 30; },
+        get waiting() { return state === 'coming' && last.off < (B.waited || 0) || !!B.net && (state === 'coming' || state === 'away') && last.x > B.box[0] - 30 && last.x < B.box[2] + 30 && last.z > B.box[1] - 30 && last.z < B.box[3] + 30; },
         setHour(id) { hour = id; for (const s of sets.values()) s.setHour(id); if (obj && B.setHour) B.setHour(id, obj); },
         setYear(y) { year = y; if (obj && B.setYear) B.setYear(y, obj); },
         setWhen(d) {
@@ -105,7 +108,7 @@ export function asSite(B, city, base) {
           if (state === 'here' && B.glow) fit(); else if (state === 'coming') turn++; if (state === 'here' && B.guests) C.invite(B.id, B.guests(d));
         },
         animate(dt, clock, cam) {
-          if (!cam) return; last.x = cam.position.x; last.y = cam.position.y; last.z = cam.position.z; const d = Math.hypot(cam.position.x - B.at[0], cam.position.z - B.at[1]);
+          if (!cam) return; last.x = cam.position.x; last.y = cam.position.y; last.z = cam.position.z; const d = last.off = Math.hypot(cam.position.x - B.at[0], cam.position.z - B.at[1]);
           if (d < reach && state === 'away') fetch_(); else if (d > reach + 120 && (state === 'here' || state === 'coming')) go();
           if (state === 'here') { for (const s of sets.values()) s.tick(dt); for (const w of ponds.values()) w.tick(dt); if (B.tick) B.tick(dt, clock, cam, obj); }
         },

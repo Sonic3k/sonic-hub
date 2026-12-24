@@ -1,0 +1,12 @@
+{
+  "name": "line-98",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Line 98: Lines 98 by its own rules, on a board that can be made of eight different things.",
+  "license": "UNLICENSED",
+  "engines": { "node": ">=18" },
+  "scripts": {
+    "build": "node game/build.js",
+    "test": "node engine/rules.test.js && node game/build.test.js"
+  }
+}
