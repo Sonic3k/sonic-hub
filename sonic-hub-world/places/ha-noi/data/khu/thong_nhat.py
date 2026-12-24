@@ -44,8 +44,14 @@ def beside(l, gap=2.9):
     T = np.array([t for _, _, t in out]); T = np.array([np.median(T[max(0, i - 9):i + 10]) for i in range(len(T))]); T = np.convolve(np.pad(T, 8, mode='edge'), np.ones(17) / 17, 'valid'); return LineString([p + w * t for (p, w, _), t in zip(out, T)])
 RAY = beside(MAIN); CROSS = [(2979.4, 405.4, 8.5), (3208.4, 737.9, 4), (3431.7, 1187.5, 8), (3554, 1434.5, 10), (3581, 1488, 25), (3606.7, 1538.4, 9)]; gaps = unary_union([RAY.interpolate(RAY.project(Point(x, z))).buffer(r) for x, z, r in CROSS])
 own_ray = solid(RAY.buffer(3.3, cap_style=2).intersection(ring(2985, 415, 3120, 560, 3190, 660, 3600, 1470, 3700, 1700, 3600, 1700, 3480, 1480, 3080, 700, 2960, 430)).difference(road.buffer(.02)), 30)
-own = solid(unary_union([own_park, own_tq, own_kl, own_ray]), 20)
+# between the park's fence and the walks of Lê Duẩn and Đại Cồ Việt the map leaves a strip that is nobody's: walk as well, in the stones of the walk beside it
+HOUSED = unary_union([poly(i).buffer(.3) for i, (ns, t) in W.items() if 'building' in t and len(ns) > 3 and ns[0] == ns[-1]])
+STRIPS = [q for q in parts(own_park.buffer(9).difference(own_park.buffer(.02)).difference(own_ray).difference(own_kl).difference(walkway).difference(road).difference(HOUSED).intersection(unary_union([ring(3400, 1085, 3440, 1085, 3580, 1380, 3660, 1385, 3660, 1450, 3560, 1450), ring(3870, 1300, 3990, 1236, 3968, 1196, 3860, 1258)]))) if q.area > 12]
+WALKS = [(lay, g) for k in ('17_5', '17_6', '17_7', '18_6', '18_7', '19_6') if k in SQ for ty, lay, g in city(k) if ty == 1]
+own_strip = unary_union([q.buffer(.04, join_style=2) for q in STRIPS])
+own = solid(unary_union([own_park, own_tq, own_kl, own_ray, own_strip]), 20)
 G = Ground()
+for q in STRIPS: G.add(q.buffer(.04, join_style=2), 1, max(WALKS, key=lambda w: q.buffer(.4).intersection(w[1]).area)[0], 13, net=2)
 G.add(unary_union([own_park, own_tq]), 5, 17, 10)                                                                                                            # under the trees: earth, leaves, thin grass
 G.add(own_ray, 7, 7, 2, net=2); G.add(gaps.intersection(own_ray), 0, 0, 1, net=1)
 # Kim Liên: until the summer of 2006 one broad roadway with a strip of green down its middle; then a pit behind fences; since 16 June 2009 the road that dives, planted ground beside it

@@ -10,7 +10,7 @@
      parts            what stands on it: [{ id, at: [x, z], far, from, to, make(o) → an object or a promise of one, tick(dt, clock, cam, object, o), setHour(id, object) }];
                       from, to: the years it stood, as numbers (2009.46: the middle of June); o: { THREE, C, D, S (stuff.js), when }
      under            { thing: [wide, long, how dark] }: the shade that lies under what D.rows has standing (street.js draws it), and D.folk, D.walks: who sits and stands there, along what lines one strolls
-     walk             { area, floor(x, z, y) } where one stands on something that is not the ground: a bridge, a platform, a hall
+     walk             { area, floor(x, z, y), shut(x, z, y, free) } where one stands on something that is not the ground: a bridge, a platform, a hall; shut: where he is stopped there (free(x, z): what the city's ground says)
      solids(when)     what stops him there
 
    asQuarter(quarter, city, base) → what a world's `sites` takes. */

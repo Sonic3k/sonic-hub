@@ -128,7 +128,7 @@ export function setupFoot(o) {
   /* (run 10) THE WALK ZONE (engine/world/zone.js): inside it he walks anywhere a person could out of doors; the sites in it
      keep their own area, floor and solids and join it — he steps from one into the other with no fade and no wall */
   const zone = o.zone || null, zoneSites = [];
-  if (zone) for (const s of sites) if (s.walk && s.walk.area && s.walk.area.length) for (const a of s.walk.area) { const q = Array.isArray(a) && zone.at((a[0] + a[2]) / 2, (a[1] + a[3]) / 2); if (q) { zoneSites.push(Object.assign(s, { zoneId: q.id })); break; } }   // (A2: which of the zones a site joins)
+  if (zone) for (const s of sites) if (s.walk && s.walk.area && s.walk.area.length) for (const a of s.walk.area) { const b = Array.isArray(a) ? a : zone.own && a.box, q = b && zone.at((b[0] + b[2]) / 2, (b[1] + b[3]) / 2); if (q) { zoneSites.push(Object.assign(s, { zoneId: q.id })); break; } }   // (A2: which of the zones a site joins)
   const sitesOf = id => zoneSites.filter(s => s.zoneId === id);
   let zid = null;                                                                // the zone he is in
   const siteAt = (x, z) => { for (const s of zoneSites) for (const a of s.walk.area) if (inPiece(a, x, z)) return s; return null; };
@@ -140,7 +140,7 @@ export function setupFoot(o) {
   const ownSolids = s => !s.shared ? [] : !o.solids || (zone && zone.own) ? s.shared.solids : s.ownSolids || (s.ownSolids = s.shared.solids.filter(q => q.core || s.walk.area.some(a => { const b = Array.isArray(a) ? a : a.box; return !b || (q.x1 > b[0] - 0.2 && q.x0 < b[2] + 0.2 && q.z1 > b[1] - 0.2 && q.z0 < b[3] + 0.2); })));
   const zoneOf = () => ({
     solids: sitesOf(zid).flatMap(ownSolids), extra: carSolids(), tapRange: 30, turned: o.solids || null,                         // (A1: and what the tiles draw, engine/world/solids.js)
-    inside: (x, z) => !!siteAt(x, z) || ((!zone.own || nav.feet < zone.ground + 0.6) && zone.free(x, z)),                // (own: the zone lies at the foot of a site of many floors: nobody walks out into it from up there)
+    inside: (x, z) => { const s = siteAt(x, z); if (s) return !(s.walk.shut && s.walk.shut(x, z, nav.feet, zone.free)); return ((!zone.own || nav.feet < zone.ground + 0.6) && zone.free(x, z)); },                // (shut: a site laid into the zone's own ground, engine/city/quarter.js, leaves shut what is shut there; own: the zone lies at the foot of a site of many floors: nobody walks out into it from up there)
     floor: (x, z, y) => { const s = siteAt(x, z); return s ? (s.walk.floor ? s.walk.floor(x, z, y) : 0) : Math.max(zone.floor(x, z), (zone.own ? null : o.solids && o.solids.rise(x, z)) ?? -1e6); },
   });
   function lens() {

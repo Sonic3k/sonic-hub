@@ -87,7 +87,7 @@ def squares(own, G, times, stone=None, more=None):
                 for q in parts(g.difference(own)): rest.append((ty, lay, q))
             seen = []
             for (S, K), t in zip(W_, times):
-                L = []; wet = unary_union([g for g, ty, lay, y, *_ in S if ty == 4 or ty == 9 or y <= -700]).buffer(0)
+                L = []; wet = unary_union([g for g, ty, lay, y, *_ in S if ty == 4 or ty == 9 or y <= -100]).buffer(0)
                 for ty, lay, g in rest:
                     c = corners(g, o)
                     if c: L.append([ty, lay, RISE[ty], int(ty == 4 or abs(RISE[ty]) > 6), NET.get(ty, 0), *c])

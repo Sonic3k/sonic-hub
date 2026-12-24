@@ -45,6 +45,8 @@ export function site(S, D, when) {
 const FA = [3947.4, 1241.9], FB = [3971.6, 1277.3], FL = Math.hypot(FB[0] - FA[0], FB[1] - FA[1]), FU = [(FB[0] - FA[0]) / FL, (FB[1] - FA[1]) / FL], DECK = 5.7, RUN = 10.5, HW = 1.55;
 const local = (x, z) => { const a = x - FA[0], b = z - FA[1]; return [a * FU[0] + b * FU[1], -a * FU[1] + b * FU[0]]; };
 export const footRing = () => { const q = (a, d) => [FA[0] + FU[0] * a - FU[1] * d, FA[1] + FU[1] * a + FU[0] * d]; return [...q(-2.4, -RUN - 2.6), ...q(FL + 2.4, -RUN - 2.6), ...q(FL + 2.4, RUN + 2.6), ...q(-2.4, RUN + 2.6)]; };
+/** the ground its two pairs of stairs stand on: open to him who climbs them, though the map has its feet as houses */
+export const footStairs = () => [0, FL].map(a0 => [[-1.5, -RUN - 2.4], [1.5, -RUN - 2.4], [1.5, RUN + 2.4], [-1.5, RUN + 2.4]].flatMap(([a, d]) => [FA[0] + FU[0] * (a0 + a) - FU[1] * d, FA[1] + FU[1] * (a0 + a) + FU[0] * d]));
 /** where one stands on it, over the street, or null; y: where he is */
 export function footFloor(x, z, y) { const [a, d] = local(x, z), end = a < 1.9 ? 0 : a > FL - 1.9 ? 1 : -1; if (Math.abs(d) <= HW && a > -1.6 && a < FL + 1.6) return y > 3.4 ? DECK : null; if (end < 0 || Math.abs(end ? a - FL : a) > 1.3) return null; const t = (Math.abs(d) - HW) / RUN; if (t < 0 || t > 1) return null; const h = DECK * (1 - t); return Math.abs(h - y) < 1.0 ? h : null; }
 export function footbridge(S) {
