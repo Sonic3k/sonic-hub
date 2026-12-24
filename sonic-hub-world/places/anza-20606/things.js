@@ -34,7 +34,9 @@ export const THINGS = [
   { id: 'drawers', kind: 'plasticDrawers', to: '2022-03-31', at: [0.205, 6.54], size: [0.30, 0.60, 0.37], turn: 270, src: 'own', seen: 'IMG_3462, 6683, 7353; its width measured, 0.30 m (IMG_9806)', solid: true },
   { id: 'chair-desk', kind: 'slatChair', to: '2021-12-15', at: [1.73, 9.08], turn: 270, src: 'solve', seen: 'IMG_6682, 6960', solid: true },
   { id: 'chair-desk-22', kind: 'slatChair', from: '2021-12-15', to: '2022-03-31', at: [1.83, 9.10], turn: 270, src: 'ray', seen: 'IMG_8697, 8698, 9770: nearer the desk', solid: true },
-  { id: 'chair-piano', kind: 'slatChair', from: '2021-05-23', to: '2022-03-31', at: [2.345, 8.02], turn: 268, src: 'solve', seen: 'IMG_6960, 7355, 8698, 9770', solid: true },
+  { id: 'chair-piano', kind: 'slatChair', from: '2021-05-23', to: '2021-07-12', at: [2.345, 8.02], turn: 268, src: 'solve', seen: 'IMG_6960', solid: true },
+  { id: 'chair-piano-july', kind: 'slatChair', from: '2021-07-12', to: '2021-08-15', at: [2.135, 8.09], turn: 268, src: 'ray', seen: 'IMG_7355 (12/7/2021): three of its feet on the floor; it stood a hand nearer the middle of the room than in the other pictures', solid: true },
+  { id: 'chair-piano-later', kind: 'slatChair', from: '2021-08-15', to: '2022-03-31', at: [2.345, 8.02], turn: 268, src: 'solve', seen: 'IMG_8698, 9770', guess: 'where it stood between the pictures', solid: true },
   { id: 'lamp-before', kind: 'floorLamp', to: '2021-04-25', at: [LAMP.x, LAMP.z], size: [0.29, 1.80, 0.29], src: 'solve', seen: 'IMG_6960, 8697, 8698, 9884, 9885 (on 25/4/2021 it stood a metre nearer the door)', guess: 'that it stood there in 2019–2020 (no picture of it then)' },
   { id: 'lamp-april', kind: 'floorLamp', from: '2021-04-25', to: '2021-05-23', at: [2.58, 8.50], size: [0.29, 1.80, 0.29], src: 'solve', seen: 'IMG_6682 (25/4/2021): in front of the desk’s north end' },
   { id: 'lamp', kind: 'floorLamp', from: '2021-05-23', at: [LAMP.x, LAMP.z], size: [0.29, 1.80, 0.29], src: 'solve', seen: 'IMG_6960, 8697, 8698, 9884, 9885: left standing on the last night' },
@@ -81,12 +83,12 @@ export const THINGS = [
 
   /* ── on the chairs ── */
   { id: 'jacket-orange', kind: 'jacket', from: '2021-05-23', to: '2021-07-12', on: 'chair-desk', at: [1.73, 9.08], turn: 270, colour: '#b9532c', src: 'ray', seen: 'IMG_6960; the clip IMG_6959' },
-  { id: 'jacket-orange-july', kind: 'jacket', from: '2021-07-12', to: '2021-08-15', on: 'chair-piano', at: [2.345, 8.02], turn: 268, colour: '#b9532c', src: 'ray', seen: 'IMG_7355 (12/7/2021): on the piano’s chair' },
+  { id: 'jacket-orange-july', kind: 'jacket', from: '2021-07-12', to: '2021-08-15', on: 'chair-piano-july', at: [2.135, 8.09], turn: 268, colour: '#b9532c', src: 'ray', seen: 'IMG_7355 (12/7/2021): on the piano’s chair' },
   { id: 'jacket-orange-august', kind: 'jacket', from: '2021-08-15', to: '2021-12-15', on: 'chair-desk', at: [1.73, 9.08], turn: 270, colour: '#b9532c', src: 'ray', seen: 'the clip IMG_7921 (30/8/2021)' },
-  { id: 'jacket-maroon-under', kind: 'jacket', from: '2021-12-15', to: '2021-12-23T15:34', on: 'chair-piano', at: [2.345, 8.02], turn: 268, colour: '#481822', src: 'ray', seen: 'IMG_8697 (23/12/2021, 15:32): over the piano’s chair, beside the blue one', part: 'south' },
+  { id: 'jacket-maroon-under', kind: 'jacket', from: '2021-12-15', to: '2021-12-23T15:34', on: 'chair-piano-later', at: [2.345, 8.02], turn: 268, colour: '#481822', src: 'ray', seen: 'IMG_8697 (23/12/2021, 15:32): over the piano’s chair, beside the blue one', part: 'south' },
   { id: 'jacket-maroon', kind: 'jacket', from: '2021-12-23T15:34', to: '2022-03-13', on: 'chair-desk-22', at: [1.83, 9.10], turn: 270, colour: '#481822', src: 'ray', seen: 'IMG_8698 (four minutes later): on the desk’s chair' },
-  { id: 'jacket-maroon-march', kind: 'jacket', from: '2022-03-13', to: '2022-03-31', on: 'chair-piano', at: [2.345, 8.02], turn: 268, colour: '#481822', src: 'ray', seen: 'IMG_9770 (26/3/2022)' },
-  { id: 'jacket-blue', kind: 'jacket', from: '2021-12-15', to: '2022-03-13', on: 'chair-piano', at: [2.345, 8.02], turn: 268, colour: '#19366e', src: 'ray', seen: 'IMG_8697, 8698', part: 'north' },
+  { id: 'jacket-maroon-march', kind: 'jacket', from: '2022-03-13', to: '2022-03-31', on: 'chair-piano-later', at: [2.345, 8.02], turn: 268, colour: '#481822', src: 'ray', seen: 'IMG_9770 (26/3/2022)' },
+  { id: 'jacket-blue', kind: 'jacket', from: '2021-12-15', to: '2022-03-13', on: 'chair-piano-later', at: [2.345, 8.02], turn: 268, colour: '#19366e', src: 'ray', seen: 'IMG_8697, 8698', part: 'north' },
   { id: 'jacket-navy', kind: 'jacket', to: '2021-04-25', on: 'chair-desk', at: [1.73, 9.08], turn: 270, colour: '#1d2f55', src: 'eye', seen: 'IMG_4018–4022 (9/8/2020: dark blue, over a chair)', guess: 'that it hung on the desk’s chair' },
 
   /* ── on the bed ── */
@@ -145,7 +147,7 @@ export const THINGS = [
   { id: 'tissue-roll', kind: 'paperRoll', from: '2022-03-13', to: '2022-03-31', at: [0.68, 6.88], y: T, src: 'eye', seen: 'IMG_9528' },
   { id: 'lamp-black-april', kind: 'gooseLamp', from: '2021-04-25', to: '2021-05-23', at: [0.52, 6.92], y: T, turn: 24, src: 'ray', seen: 'IMG_6681, 6683 (25/4/2021)' },
   { id: 'lamp-black', kind: 'gooseLamp', from: '2022-03-26', to: '2022-03-31', at: [0.56, 6.99], y: T, turn: 262, src: 'ray', seen: 'IMG_9804 (26/3/2022)' },
-  { id: 'sheet-floor', kind: 'floorSheet', from: '2022-03-13', to: '2022-03-31', at: [1.32, 7.32], size: [1.05, 0.02, 1.30], colour: '#285a70', src: 'eye', seen: 'IMG_9528, 9804: a blue-green sheet spread on the floor before the table' },
+  { id: 'sheet-floor', kind: 'floorSheet', from: '2022-03-13', to: '2022-03-31', at: [1.18, 7.30], size: [0.78, 0.02, 1.02], colour: '#285a70', src: 'eye', seen: 'IMG_9528, 9804: a blue-green sheet spread on the floor before the table' },
 
   { id: 'charger', kind: 'charger', from: '2021-05-23', to: '2022-03-31', at: [0.006, R.outlets.west[0][0]], y: R.outlets.west[0][1] - 0.01, turn: 270, src: 'ray', seen: 'IMG_6958, 9804, 9805; the clips IMG_7921, 8879' },
 

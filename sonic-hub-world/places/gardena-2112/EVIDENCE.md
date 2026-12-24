@@ -113,3 +113,14 @@ likely (one storey fits the ceiling and the light in his room) and is a guess. W
 **What could be built honestly:** the kerb, grass and walk; his car at the south kerb on 20/12; the fronts of 2102 and of the building with the chimney; the north side opposite; one corner of 2108; the grey wall west of his window.
 
 **What would settle the rest:** the street's own pictures of 2112 (any year near 2022), or the owner's word on two things: which door was his, and how one walked to it from the street.
+
+## Looked at again by measure, 24/12/2026
+
+Every built view from the fourteen stand points was held against its picture cell by cell (a grid of 6 by 8; brightness after one gain for the whole picture, and colour), the worst first.
+
+- **The closet's mirrored doors** were drawn as polished metal and came out dark, there being nothing bright for them to mirror; in the clip of 29/5/2022 they are bright with the room.
+  They are now drawn as the pale room they face (no reflection is computed).
+- **IMG_0276's stand point** (by eye) moved by less than a hand and five degrees, to where the built picture lies best on the photograph.
+
+Not mended: IMG_1142's stand point (by eye) is too far back — in the picture the parcels fill the frame and the low table is at the right; nothing in it fixes where he stood well enough
+to move it. The frames of his clips have another shape (9:16, 16:9) than the views they are held against, so their numbers are not to be trusted.
