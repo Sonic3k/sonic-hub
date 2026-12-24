@@ -181,7 +181,7 @@ export function buildRoom({ b, ctx, scene, shared, renderer }) {
   /* the fan's globe and the small lamp in the niche: their own lights */
   const bulb = c => { const m = std({ color: c, emissive: '#fff2d6', emissiveIntensity: 0, roughness: 0.4 }); m.userData.noCast = true; return m; }, globe = bulb('#efece2'), jar = bulb('#efe2c8');
   const enamel = std({ color: '#e4e3dd', roughness: 0.5, emissive: '#e4dfd2', emissiveIntensity: 0 }), wheel = fan(scene, shared, globe, enamel); b.cyl(M.plain('#b98a4a', 0.4, 0.6), N.light[0], H - 0.03, N.light[1], 0.045, 0.03, { seg: 16, cast: false }); b.cyl(jar, N.light[0], H - 0.14, N.light[1], 0.038, 0.11, { seg: 16, cast: false });
-  const nook = new THREE.PointLight('#ffb560', 0, 3.4, 2); nook.position.set(N.light[0], H - 0.3, N.light[1]); scene.add(nook);
+  const nook = new THREE.PointLight('#ffb450', 0, 3.4, 2); nook.position.set(N.light[0], H - 0.3, N.light[1]); scene.add(nook);
   const d = R.door, w = R.window, cell = roomCell({ lo: [0, 0, 0], hi: [W, H, L], wall: T, back: -N.z0, closet: [0.55, 0.7], niche: { x0: N.x0, x1: N.x1 }, door: { x: W + T / 2, z0: d.z0, z1: d.z1, y1: d.y1 }, window: { x0: w.x0, x1: w.x1, y0: w.y0, y1: w.y1 }, faces: ['#dedad0', '#dcd8cc', '#6d6760'] }), shade = bladeShade(scene);
   let spin = 0, speed = 0;
   const blinds = blind(S.white); scene.add(blinds);
