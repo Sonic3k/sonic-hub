@@ -567,7 +567,7 @@
         { "at": "2010-01-15", "what": "hồ Bảy Mẫu tháo cạn để kè lại bờ" },
         { "at": "2011-06-15", "what": "đường quanh hồ vừa lát đá sáng, thêm lối dạo và ghế trắng" },
         { "at": "2013-06-09", "what": "như hồi tháng 6/2013" },
-        { "at": "2018-06-15", "what": "năm cuối của quãng dựng" }
+        { "at": "2018-06-15", "what": "công viên như năm 2013, ngoài phố ô tô đông hơn hẳn" }
       ],
       "spots": [
         { "id": "cong-tran-nhan-tong", "name": "cổng chính, Trần Nhân Tông", "foot": [3387.6, 404.4, 158], "car": null, "src": "the ground before the main gate, 26 m from it, looking at it (khu/thong-nhat/cong.js: GATE)" },
@@ -584,7 +584,7 @@
         { "at": "1998-06-15", "what": "đường dạo cũ quanh hồ, năm khách sạn Nikko mở cửa" },
         { "at": "2011-06-15", "what": "đường dạo quanh hồ lát lại bằng đá sáng" },
         { "at": "2013-06-09", "what": "như hồi tháng 6/2013" },
-        { "at": "2018-06-15", "what": "năm cuối của quãng dựng" }
+        { "at": "2018-06-15", "what": "khách sạn Nikko đã đổi tên thành Du Parc" }
       ],
       "spots": [
         { "id": "bo-nguyen-du", "name": "bờ hồ phía Nguyễn Du", "foot": [3440.3, 128.7, 180], "car": null, "src": "on the walk round the lake" },
@@ -601,7 +601,7 @@
         { "at": "2006-10-15", "what": "công trường hầm, khởi công 5/7/2006" },
         { "at": "2009-07-15", "what": "hầm vừa thông xe ngày 16/6/2009" },
         { "at": "2013-06-09", "what": "thêm cầu đi bộ qua Đại Cồ Việt" },
-        { "at": "2018-06-15", "what": "năm cuối của quãng dựng" }
+        { "at": "2018-06-15", "what": "trong hầm và trên mặt đường ô tô đông hơn hẳn năm 2013" }
       ],
       "spots": [
         { "id": "mieng-ham", "name": "vỉa hè Đại Cồ Việt, trên miệng hầm", "foot": [3672.5, 1421.6, 209], "car": null, "src": "the walk by the park over the eastern mouth" },
@@ -833,13 +833,13 @@
         { "from": "2014-07", "to": "2014-07", "what": "nhà ga chính trên phố Lê Duẩn" }
       ],
       "shows": [
-        { "at": "1998-06-15", "what": "mặt ga chưa treo biển lớn, toa tàu sơn xanh lá, xe đạp còn nhiều" },
+        { "at": "1998-06-15", "what": "mặt ga chưa treo biển lớn, toa tàu sơn xanh lá, xích lô đợi ngoài cửa, xe đạp còn nhiều" },
         { "at": "2005-06-15", "what": "biển quảng cáo dọc hai cánh nhà ga, tàu đỏ trắng" },
-        { "at": "2008-06-15", "what": "thêm tấm biển Đường sắt Việt Nam dưới chữ Ga Hà Nội" },
-        { "at": "2011-06-15", "what": "mái dài che hết sân ga số 1" },
+        { "at": "2008-06-15", "what": "thêm tấm biển Đường sắt Việt Nam dưới chữ Ga Hà Nội; dãy nhà ngói góc Trần Hưng Đạo đã dỡ, rào tôn" },
+        { "at": "2011-06-15", "what": "mái dài che hết sân ga số 1; nhà cao tầng đang lên ở góc Trần Hưng Đạo" },
         { "at": "2013-06-09", "what": "như hồi tháng 6/2013" },
         { "at": "2015-06-15", "what": "mặt ga sơn lại, gỡ hết biển; sân ga nâng cao, có mái và cầu vượt" },
-        { "at": "2018-07-15", "what": "rào công trường ga ngầm metro ngay trước cửa" }
+        { "at": "2018-06-15", "what": "bảng chữ chạy dưới mái sảnh, cầu vượt nối tới sân ga số 5" }
       ],
       "spots": [
         { "id": "le-duan", "name": "bên kia đường Lê Duẩn, nhìn vào mặt ga", "foot": [2789.7, -120, 276], "car": null, "src": "on the walk of Đường Lê Duẩn, looking at 2740, -125 (the map), 50 m off" },
