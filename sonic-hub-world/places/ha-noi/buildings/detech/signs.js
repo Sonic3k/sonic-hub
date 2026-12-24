@@ -23,7 +23,7 @@ export function signs(stage) {
   const thick = (id, a, b, y0, y1, c, deep, k = 6) => { const l = Math.hypot(b[0] - a[0], b[1] - a[1]), nx = -(b[1] - a[1]) / l, nz = (b[0] - a[0]) / l; for (let i = k - 1; i >= 0; i--) { const d = -deep * i / (k - 1), s = i ? 0.45 : 1; put(id, [a[0] + nx * d, a[1] + nz * d], [b[0] + nx * d, b[1] + nz * d], y0, y1, c.map(q => q * s)); } };
   const big = n >= 3 ? blue : red; thick('roof', [24.6, 0.52], [50.0, 0.52], 13.08, 15.45, big, 0.24, 7);
   thick('school', [PORCH.u0 + 0.35, 4.22], [PORCH.u1 - 0.35, 4.22], 5.34, 6.12, sky, 0.07, 4); put('small', [62.7, 0.02], [64.3, 0.02], 15.62, 16.0, [0.42, 0.03, 0.03]);
-  if (n >= 5) thick('school', [22.2, 0.12], [47.6, 0.12], 8.22, 10.0, blue, 0.10, 4);
+  if (n >= 5) thick('school', [22.2, 0.27], [47.6, 0.27], 8.22, 10.0, blue, 0.12, 4);                    // (clear of the piece of wall that stands 12 cm out: school.js, block)
   if (drill(stage)) { const a = PORCH.o0 - 1.35, b = PORCH.o1 + 1.35; put('cloth', [a, 1.03], [b, 1.03], 3.42, 4.62, [1, 1, 1], [0, 0.03]); }
   put('board', [28.95, 1.5], [30.35, 1.95], 0.98, 1.96, [1, 1, 1]);
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(P), 3)); g.setAttribute('normal', new THREE.BufferAttribute(new Float32Array(N), 3)); g.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(T), 2)); g.setAttribute('color', new THREE.BufferAttribute(new Float32Array(C), 3)); g.setIndex(I);
