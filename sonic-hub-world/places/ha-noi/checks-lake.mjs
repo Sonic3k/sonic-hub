@@ -50,18 +50,28 @@ const walk = (page, pts) => page.evaluate(async pts => {
   ok('he does not walk through the fountain, the round house, the temple, the post office, the palace, the opera', !wall.length, JSON.stringify(wall));
 
   /* the days on which the streets belonged to those on foot, and one on which they did not */
-  const days = {}; for (const [day, hour] of [['2010-01-01', 'chieu'], ['2010-10-05', 'toi'], ['2017-06-11', 'chieu'], ['2017-06-14', 'chieu'], ['2017-06-16', 'toi']]) {
+  const days = {}; for (const [day, hour] of [['2010-01-01', 'chieu'], ['2010-10-05', 'toi'], ['2017-06-11', 'chieu'], ['2017-06-14', 'chieu'], ['2017-06-16', 'toi'], ['2002-02-12', 'sang'], ['2011-02-03', 'sang'], ['2011-02-12', 'sang']]) {
     await page.evaluate(([d, h]) => { const W = window.__world; W.setWhen(d); W.setHour(h); W.footTo(3741.9, -971.9, 354, -3); }, [day, hour]); await stand(page);
     days[day] = await page.evaluate(async () => {
-      const W = window.__world, C = W.site('pho').city, D = C.things.find(t => t.driving).driving, S = C.things.find(t => t.walkers && t.signal); for (let i = 0; i < 500; i++) { W.step(0.05); if (i % 10 === 0) await new Promise(r => setTimeout(r, 4)); } for (let i = 0; i < 600 && ['pho-hoa-1', 'pho-hoa-2', 'dai-le', 'di-bo-1', 'di-bo-2'].some(id => W.site(id).state === 'coming'); i++) { W.step(0.05); await new Promise(r => setTimeout(r, 20)); }
+      const W = window.__world, C = W.site('pho').city, D = C.things.find(t => t.driving).driving, S = C.things.find(t => t.walkers && t.signal); for (let i = 0; i < 500; i++) { W.step(0.05); if (i % 10 === 0) await new Promise(r => setTimeout(r, 4)); } for (let i = 0; i < 600 && ['pho-hoa-1', 'pho-hoa-2', 'pho-hoa-3', 'pho-hoa-4', 'nguoi-xem-1', 'nguoi-xem-2', 'nguoi-xem-3', 'nguoi-xem-4', 'nguoi-xem-5', 'dai-le', 'di-bo-1', 'di-bo-2', 'tet-co', 'tet-2002', 'tet-2011'].some(id => W.site(id).state === 'coming'); i++) { W.step(0.05); await new Promise(r => setTimeout(r, 20)); }
       let here = 0, all = 0; for (let i = 0; i < D.on.length; i++) if (D.on[i]) { all++; if (Math.hypot(D.X[i] - 3741, D.Z[i] + 975) < 40 && Math.abs((D.X[i] - 3741) * 0.94 - (D.Z[i] + 975) * -0.34) < 12) here++; } const site = id => W.site(id) && W.site(id).state; W.renderOnce();
-      return { here, all, people: S.walkers.length, hoa: site('pho-hoa-1'), le: site('dai-le'), bo: site('di-bo-2'), ...W.info() };
+      return { here, all, people: S.walkers.length, hoa: site('pho-hoa-1'), le: site('dai-le'), bo: site('di-bo-2'), tet: ['tet-co', 'tet-2002', 'tet-2011'].filter(id => site(id) === 'here').join('+'), sun: C.U.uSunA.value.length() + C.U.uSunB.value.length(), wet: C.U.uWet.value, ...W.info() };
     });
   }
-  const J = JSON.stringify(Object.fromEntries(Object.entries(days).map(([k, v]) => [k, [v.here, v.all, v.people, v.hoa, v.le, v.bo, v.calls, v.tris]])));
+  const J = JSON.stringify(Object.fromEntries(Object.entries(days).map(([k, v]) => [k, [v.here, v.all, v.people, v.hoa, v.le, v.bo, v.tet, +v.sun.toFixed(1), v.wet, v.calls, v.tris]])));
   ok('on the days of the street of flowers and at the week\'s end since 2016 nobody drives on Đinh Tiên Hoàng, and people stroll there', ['2010-01-01', '2017-06-11', '2017-06-16'].every(d => days[d].here === 0 && days[d].people > 30) && days['2017-06-14'].here > 0 && days['2010-10-05'].here > 0, J);
   ok('what was put up for those days stands on them and on no other', days['2010-01-01'].hoa === 'here' && days['2010-01-01'].bo === 'away' && days['2010-10-05'].le === 'here' && days['2010-10-05'].hoa === 'away' && days['2017-06-11'].bo === 'here' && days['2017-06-14'].bo === 'away', J);
+  ok('at Tết 2002 and 2011 flags are out, few drive and many stroll; nine days later all that is over', days['2002-02-12'].tet === 'tet-co+tet-2002' && days['2011-02-03'].tet === 'tet-co+tet-2011' && days['2011-02-12'].tet === '' && days['2011-02-03'].all < days['2011-02-12'].all * 0.6 && days['2011-02-03'].people > days['2011-02-12'].people, J);
+  ok('the days his pictures show grey have a sky without sun, the New Year of 2010 wet ground too; other days are clear and dry', ['2010-01-01', '2002-02-12', '2011-02-03'].every(d => days[d].sun === 0) && days['2010-01-01'].wet > 0.5 && days['2011-02-03'].wet === 0 && ['2011-02-12', '2017-06-11'].every(d => days[d].sun > 1 && days[d].wet === 0), J);
   ok('and a frame costs what it may on them', Object.values(days).every(v => v.calls <= CEIL.calls && v.tris <= CEIL.tris), J); await page.evaluate(() => window.__world.setHour('chieu'));
+
+  /* the street of flowers, walked from its first piece to its last, and across it where the turf leaves a gap */
+  {
+    await page.evaluate(([x, z]) => { const W = window.__world; W.setWhen('2010-01-01'); W.setHour('sang'); W.footTo(x, z, 150, -4); }, [3573.5, -1359.7]); await stand(page); const cost = { calls: 0, tris: 0 }, along = [[3589.7, -1348.9], [3605.1, -1327.4], [3617.6, -1300.2], [3630.2, -1272.9], [3642.7, -1245.6], [3655.2, -1218.4], [3667.0, -1191.0], [3677.1, -1163.1], [3686.4, -1134.6], [3695.5, -1106.3], [3704.4, -1077.6], [3714.0, -1049.0], [3723.6, -1020.6], [3733.2, -992.2], [3742.6, -963.7], [3752.6, -935.3], [3767.1, -894.8]]; let got = 0;
+    for (const p of along) { const w = await walk(page, [p]); if (w[0][2] > 1.2) break; got++; await stand(page, 200); const i = await page.evaluate(() => { const W = window.__world; W.renderOnce(); return W.info(); }); cost.calls = Math.max(cost.calls, i.calls); cost.tris = Math.max(cost.tris, i.tris); }
+    ok('the street of flowers can be walked from end to end', got === along.length, `${got} of ${along.length} stretches`); ok('at what a frame may cost', cost.calls <= CEIL.calls + 10 && cost.tris <= CEIL.tris, JSON.stringify(cost));
+    await page.evaluate(([x, z]) => window.__world.footTo(x, z, 60, -4), [3646.4, -1237.5]); await stand(page, 200); const over = await walk(page, [[3651.1, -1239.7], [3655.7, -1241.8], [3659.0, -1243.3]]); ok('and crossed between two beds', over.length === 3 && over[2][2] < 0.8, JSON.stringify(over)); await page.evaluate(() => window.__world.setHour('chieu'));
+  }
 
   /* the three doors, walked at */
   for (const [id, day] of [['kem-trang-tien', '2013-06-09'], ['nha-ba-ngoai', '2008-06-09'], ['cung-thieu-nhi', '2009-06-09']]) {

@@ -5,7 +5,7 @@
      const o = await shapes(base, 'thap-rua');       a Group; parts that stood there only for a time are nodes with `since` and `until`
      showAt(o, '2010-01-01');                        … shown or not on a day                                                                      */
 import * as THREE from 'three';
-import { open, read, unstep, picture } from '../glow.js';
+import { open, read, unstep, tips, picture } from '../glow.js';
 
 const pics = new Map();
 const pic = (url, opt) => { if (!pics.has(url)) pics.set(url, picture(url, opt)); return pics.get(url); };
@@ -27,7 +27,7 @@ export async function shapes(base, name, o = {}) {
     const N = of(q, 'n', Int8Array, 4), n3 = new Float32Array(q.nv * 3); for (let i = 0; i < q.nv; i++) for (let c = 0; c < 3; c++) n3[3 * i + c] = N[4 * i + c] / 127;
     g.setAttribute('position', new THREE.BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.BufferAttribute(n3, 3)); g.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
     if (q.k != null) { const k = of(q, 'k', Uint8Array, 3), c = new Uint16Array(q.nv * 3); for (let i = 0; i < c.length; i++) c[i] = k[i] * k[i]; for (let i = 0; i < c.length; i++) c[i] = Math.min(65535, Math.round(c[i] * 65535 / 65025)); g.setAttribute('color', new THREE.BufferAttribute(c, 3, true)); }      // (a tint is written down as its root)
-    g.setIndex(new THREE.BufferAttribute(of(q, 'i', q.nv > 65535 ? Uint32Array : Uint16Array, 1, q.ni), 1)); g.computeBoundingSphere();
+    g.setIndex(new THREE.BufferAttribute(of(q, 'i', q.nv > 65535 ? Uint32Array : Uint16Array, 1, q.ni), 1)); tips(n3, 3, 1, P, g.index.array); g.computeBoundingSphere();
     const m = new THREE.Mesh(g, mats[q.mat]); m.name = `${name} ${h.mats[q.mat].id}`; m.castShadow = m.receiveShadow = false; if (mats[q.mat].transparent) m.renderOrder = 2; (q.node >= 0 ? nodes[q.node] : group).add(m);
   }
   group.userData.nodes = nodes; return group;

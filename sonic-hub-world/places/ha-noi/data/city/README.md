@@ -49,7 +49,8 @@ seam.py ../cityall <the estate's files as traced> <place>/world    # the light t
 
 `run.sh` is the whole of it but the last four, `after.sh` those and the way into the repo's tree. A run takes some 40 minutes on two cores. `mend.sh <box of squares> <a wider box>` makes a few squares
 again after a change to the streets there (`pack.py --mend` puts them in the place of the old ones); `after.sh` has to follow it too. The kit is made apart and seldom:
-`kitbake.py` (every part's picture from straight before it, and its shapes with their light; the parts are in `mods.py`), `boards.py`, `skins.py`, `groundtex.py`, `trees.py`, `bikes.py`.
+`kitbake.py` (every part's picture from straight before it, and its shapes with their light; the parts are in `mods.py`), `boards.py`, `skins.py`, `groundtex.py`, `trees.py`, `bikes.py`;
+`sleeves.py` marks in the finished shapes of people which arms and shins are bare, for the winter (`after.sh` runs it).
 `frame.py` turns latitude and longitude into the region's metres and back (`ll2f`, `f2ll`). `topview.py`, `see_fronts.py`, `see_squares.py` draw what the scripts hold from straight above:
 the map, what fronts.py met, the squares as tiles.py left them.
 

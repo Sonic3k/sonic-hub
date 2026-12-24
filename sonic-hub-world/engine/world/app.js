@@ -37,7 +37,7 @@ import { setupHeadUnit } from './headunit.js';
 import { setupFoot } from './foot.js';
 import { makeZones } from './zone.js';
 import { setupPanel } from './panel.js';
-import { ATLAS, withBaked, walkRects, place as placeOf, placesOf, openAt, waysAt, wayOfKind, insideOpen, standable, headingToA, km, yearOf, yearsOf, firstDay, whenOf, atOf, dayForYear, startOf, sayWhen } from '../atlas.js';
+import { ATLAS, withBaked, walkRects, place as placeOf, placesOf, openAt, waysAt, wayOfKind, insideOpen, standable, headingToA, km, yearOf, yearsOf, firstDay, whenOf, atOf, dayForYear, startOf, sayWhen, timeAt } from '../atlas.js';
 import { TAP_MS, heldMs } from '../nav.js';
 import { eraOf } from '../eras.js';
 import { API as API_DEFAULT } from '../hub.js';
@@ -208,8 +208,8 @@ async function start(world) {
   }
 
   /* ── going somewhere (the panel, the address, the tools): straight there, or by a baked route from where he is ── */
-  /** the spot to stand at: the one asked for, else on a date without a car the first one he walked to, else the first */
-  const pickSpot = (p, id) => spotOf(p, id) || (!carNow() && p.spots.find(s => !s.car)) || p.spots[0];
+  /** the spot to stand at: the one asked for, else the one the time that holds then names, else on a date without a car the first one he walked to, else the first */
+  const pickSpot = (p, id) => spotOf(p, id) || spotOf(p, (p && timeAt(p, when) || {}).spot) || (!carNow() && p.spots.find(s => !s.car)) || p.spots[0];
   /** (A2) which floor a spot is on: its car's (a structure's third, the ground otherwise), or its own (a basement, on foot) */
   const spotY = sp => (sp.car && sp.car[3]) || sp.foot[3] || 0;
   /** he stands at a place's spot at once (inside a fade, or at the start): on foot, the car beside him when the moment has one */

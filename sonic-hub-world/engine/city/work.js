@@ -112,13 +112,13 @@ export function cityWork(earcut) {
 
   /* ── houses known one by one, each by the day (a region's fronts.json; README: "Fronts by the day"). Its plots are found by their middle, to half a metre: a list of
      looks, one a stretch of days (-1: as the rules have it), or 0: a neighbour of such a house, whose walls between may come to show ── */
-  let fronts = null, stretch = 0; const lookOf = new Map();
+  let fronts = null, stretch = 0, shut = false; const lookOf = new Map();                         // shut: a holiday, on which hardly a shop is open (fronts.shut: which ground floors then have their shutters down, and as which)
   /** undefined: nothing is known of it; null: it stands beside one that is; else what it wears just now */
   function knownAs(cx, cz) {
-    const l = fronts ? fronts.plots[Math.round(cx * 2) + ',' + Math.round(cz * 2)] : undefined; if (l === undefined) return undefined; const k = l ? l[stretch] : -1; if (k < 0) return null; if (lookOf.has(k)) return lookOf.get(k);
+    const l = fronts ? fronts.plots[Math.round(cx * 2) + ',' + Math.round(cz * 2)] : undefined; if (l === undefined) return undefined; const k = l ? l[stretch] : -1; if (k < 0) return null; const own = shut ? ~k : k; if (lookOf.has(own)) return lookOf.get(own);
     const [up, top, roof, paint, ground, boards, big] = fronts.looks[k].split('/'), no = n => K.mods.findIndex(m => m.n === n), of = (t, c) => no(t[c]), light = i => { const v = parseInt(paint.slice(i, i + 2), 16) / 255; return Math.round(Math.sqrt(v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4) * 255); };
-    const q = { up: [...up].map(c => of(fronts.up, c)), top: top ? of(fronts.top, top) : -1, roof: fronts.roof[roof], c: [light(0), light(2), light(4)], ground: [...ground].map(c => of(fronts.ground, c)), boards: boards ? boards.split('.').map(Number) : [], big: big ? +big : -1 };
-    lookOf.set(k, q); return q;
+    const q = { up: [...up].map(c => of(fronts.up, c)), top: top ? of(fronts.top, top) : -1, roof: fronts.roof[roof], c: [light(0), light(2), light(4)], ground: [...ground].map((c, i) => of(fronts.ground, shut && fronts.shut.of.includes(c) && (k * 7 + i * 5) % 11 > 0 ? fronts.shut.as[(k + 2 * i) % fronts.shut.as.length] : c)), boards: boards ? boards.split('.').map(Number) : [], big: big ? +big : -1 };
+    lookOf.set(own, q); return q;
   }
   const highAs = (kind, as) => kind.ground + as.up.length * kind.floor + (as.up.length ? kind.top : 0.5);
   /* ── which part of the kit goes where ── */
@@ -353,7 +353,7 @@ export function cityWork(earcut) {
     /** the evening has come (on) or gone: shops that have no light by then are shut */
     async late(m) { late = m.on; plans.clear(); return {}; },
     /** another stretch of days: gives back the squares whose houses look otherwise then */
-    async when(m) { if (!fronts || m.n === stretch) return []; const out = new Set(), was = stretch; stretch = m.n; for (const [k, l] of Object.entries(fronts.plots)) if (l && l[was] !== l[stretch]) { const [x, z] = k.split(',').map(v => v / 2), i = Math.floor(x / TS), j = Math.floor(z / TS); for (let a = -1; a < 2; a++) for (let b = -1; b < 2; b++) if (!a && !b || Math.floor((x + a * 12) / TS) !== i || Math.floor((z + b * 12) / TS) !== j) out.add(key(Math.floor((x + a * 12) / TS), Math.floor((z + b * 12) / TS))); } for (const k of out) plans.delete(k); return [...out]; },
+    async when(m) { const turn = !!m.shut !== shut; if (!fronts || (m.n === stretch && !turn)) return []; const out = new Set(), was = stretch; stretch = m.n; shut = !!m.shut; for (const [k, l] of Object.entries(fronts.plots)) if (l && (turn || l[was] !== l[stretch])) { const [x, z] = k.split(',').map(v => v / 2), i = Math.floor(x / TS), j = Math.floor(z / TS); for (let a = -1; a < 2; a++) for (let b = -1; b < 2; b++) if (!a && !b || Math.floor((x + a * 12) / TS) !== i || Math.floor((z + b * 12) / TS) !== j) out.add(key(Math.floor((x + a * 12) / TS), Math.floor((z + b * 12) / TS))); } for (const k of out) plans.delete(k); return [...out]; },
     async near(m) { const q = await lay(m.i, m.j); return q && NEAR ? nearOf(q.t, q.pl, m.cells) : null; },
   };
 }

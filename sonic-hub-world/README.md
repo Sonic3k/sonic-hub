@@ -99,7 +99,7 @@ The fields (add one where the work needs it, and say so here):
 | `regions[]` | `id`, `name`, `short`, `page` (the world's place id, or `null`), `start` (the date it opens on without `?at=`: `"2019-04"`). Its years are not listed: they are every year one of its places has a time in (`yearsOf`). `stands` `{ from, to, as }`: a city that stands whole whatever the date (Hà Nội, all of it as of `as`), seen from one year to another: one may go to any of its places on any of those dates (`openAt`), and the `times` of its places only say when he was there |
 | `ways[]` | how he went: `id`, `kind` (`foot`, `car`; later `motorbike`, `bicycle`, `bus`, `ride`…), `name`, `say` (how a sentence names it), `model` (where it has a body: `camry`), `times` (`[{ from, to, regions: [region ids], guess? }]`; none: always his, as on foot). On a date, the ways whose time holds there (for that region) are his; `foot` always is |
 | `places[]` | `id`, `region`, `name`, `short` (the panel's bold line and its header), `address`, `kind` (`nhà`, `chỗ làm`, `quán ăn`…), `level` (0 not built · 1 rough, tiles from the map only · 2 its outside built by hand · 3 with an inside), `site` (the world's site that builds it, or `null`) |
-| `places[].times[]` | `from`, `to` (dates), `what` (what it was then, a few words), `guess` (what of it is guessed, in Vietnamese; shown small) |
+| `places[].times[]` | `from`, `to` (dates), `what` (what it was then, a few words), `guess` (what of it is guessed, in Vietnamese; shown small), `spot` (the id of the spot where he is put on such a day when none is asked for; none: the first) |
 | `places[].at`, `.street`, `.note` | a place at level 1 with no spot: its point (`[lat, lon]`, as a map gives it) and the map's name of the street it is on, or a list of names, the first that has a kerb within `reach` metres (80 if not said) taken (`note`: why a place waits, in his language); the bake finds its kerb spot (`world/<region>/places.json`, see Worlds: *From place to place*) and its routes |
 | `places[].spots[]` | where one arrives: `id`, `name`, `foot: [x, z, heading, y]` (where he stands; `y`, the floor's height, only where it is not the ground's), `car: [x, z, heading, y]` (where the car stands, or `null`: then the place's first spot with a car is used), `guess`, `src` |
 | `places[].inside[]` | `scene` (a place's id under `places/`), `name`, `from`, `to` (its door is there on the dates between), `door: [x, y, z]` (its bright dot), `out: [x, z, heading]` (where he stands coming out); `null` for a scene with no outdoors yet |
@@ -922,11 +922,16 @@ Round the lake what one sees is of the day: `places/ha-noi/data/bo-ho/EVIDENCE.m
   statue, up the palace's stairs. What stops him is `solids.js`, of the day too; all of it belongs to the one site that carries the walk (`bh-dat`).
 - **Fronts by the day**: `world/city/fronts.json` gives some 1,600 houses the face they had in each of five stretches of years, written from the lines of `data/bo-ho/fronts.txt` by
   `make/fronts_by_day.py`. A look is one string: upper floors from below, a letter each, what it ends in, roof, paint, ground floor, boards. `engine/city/work.js` builds a square with it and says
-  which squares have to be laid again when the day passes into another stretch. The squares' own files are shared with the rest of the city.
-- **The road of the time**: `streets.js` → `heads()`. No helmets before 15/12/2007, many more bicycles before 2005, flame trees and crape myrtles in flower from May to July only.
+  which squares have to be laid again when the day passes into another stretch. The squares' own files are shared with the rest of the city. On the days in its `shut` (both New Years) most shops
+  have their shutters down.
+- **The sky of a day**: `bo-ho/days.js` → `weather(day)`: null, `grey` or `wet`, for the days his own pictures show so. An hour of `hours.js` may carry another set of numbers under such a name
+  (`city.sky(name)` lays them over the hour), `sky.js` the sky that goes with it (a place's `light.at`; `scene.userData.anew()` puts it up); wet ground is darker and has the sky in it. Within 1.5 km of the
+  estate, whose own light was followed on a clear day, every day is clear.
+- **The road of the time**: `streets.js` → `heads()`. No helmets before 15/12/2007, many more bicycles before 2005, flame trees and crape myrtles in flower from May to July only, long sleeves from
+  December to the beginning of March (`data/city/make/sleeves.py` marks the bare arms of who walks, sits and rides; to be run after `st_kit.py` or `bikes.py`).
 - **Days on foot** (`bo-ho/days.js`): the street of flowers at the New Year of 2010, and Friday evening to Sunday since September 2016. `traffic.close(ring)` lets nobody drive or park there,
   `street.strolls(lines, many)` sends more people along lines of their own (`world/city/strolls.json`); on any other day they stroll along the bank. A thing that stands on such days only has
-  `on(day, hour)` in place of `from` and `to`.
+  `on(day, hour)` in place of `from` and `to`. The street of flowers is `data/bo-ho/make/flower_street.py`, built after his sixty-three pictures of that morning; both New Years (`tet`) are `tet.py`.
 - **Its three doors** lead into places of their own, each made room by room with its light (`engine/rooms.js`), with an `EVIDENCE.md` and checks: `nha-ba-ngoai`, `cung-thieu-nhi`, `kem-trang-tien`.
   `tools/inside.mjs` holds what every such place has to pass.
 - `node places/ha-noi/checks-lake.mjs` walks through all of it.

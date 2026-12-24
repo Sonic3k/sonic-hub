@@ -18,7 +18,7 @@ const key = (i, j) => i + '_' + j;
 
 /* ── one light for all of it: what the sky gives to a face that looks each way, the sun of the hour, the lamps ── */
 const LIGHT = /* glsl */`
-uniform vec3 uUp, uN, uE, uS, uW, uSunA, uSunB, uLamp, uWhite; uniform float uGlow;
+uniform vec3 uUp, uN, uE, uS, uW, uSunA, uSunB, uLamp, uWhite; uniform float uGlow, uWet;
 vec3 skyOn(vec3 n) { vec3 q = n * n; return q.x * (n.x > 0.0 ? uE : uW) + q.y * (n.y > 0.0 ? uUp : (uN + uE + uS + uW) * 0.11) + q.z * (n.z > 0.0 ? uS : uN); }
 // what a face gets of the sky it sees, and of the walls round it that see more: as it came out when the estate's street was traced (data/city/make/lightfit.py)
 float openTo(float x, float up) { return min(1.25, 0.02 + x * (1.3 - 0.25 * max(up, 0.0))); }
@@ -77,12 +77,12 @@ export async function makeCity({ base, rules, resolve, hours, fronts = null, whe
   const suns = ['sang', 'chieu'].map(h => (hours[h] && hours[h].sun ? hours[h].sun.dir : [0, -1, 0]));
   await ask({ do: 'init', base, kit, rules: R, suns, lamps, ghost, soft, fronts, index: { blocks: index.blocks } });
   /** which stretch of fronts.json a day lies in */
-  const stretchOf = d => { if (!fronts || !d) return 0; const k = fronts.until.findIndex(u => !u || d <= u); return k < 0 ? fronts.until.length - 1 : k; }; let stretch = 0;
+  const stretchOf = d => { if (!fronts || !d) return 0; const k = fronts.until.findIndex(u => !u || d <= u); return k < 0 ? fronts.until.length - 1 : k; }, shutOn = d => !!(d && fronts && fronts.shut && fronts.shut.days.some(([a, b]) => d >= a && d <= b)); let stretch = 0, shut = false;
   const nearThere = Promise.all([ask({ do: 'init', base, kit, rules: R, suns, index: { blocks: index.blocks }, near: base + 'kit.bin' }), bitmap(base + 'kit-mats.webp'), bitmap(base + 'kit-light.webp')]).then(([, m, l]) => { tMats = layers(cells(m, 512, 4, kit.mats.length), 512, kit.mats.length, true, 8); tKit = plain(l, { srgb: false, aniso: 1 }); UN.tMats.value = tMats; UN.tKit.value = tKit; return true; });
   nearThere.catch(onError);
 
   /* ── what it all wears ── */
-  const V3 = () => ({ value: new THREE.Vector3() }), U = { uUp: V3(), uN: V3(), uE: V3(), uS: V3(), uW: V3(), uSunA: V3(), uSunB: V3(), uLamp: V3(), uGlow: { value: 0 }, uWhite: WHITE, uTime: { value: 0 }, tSkin: { value: tSkin }, tNight: { value: tNight }, tBoards: { value: tBoards }, tGround: { value: tGround }, uNear: { value: new Int32Array(4) }, uFade: { value: 1 }, uPlain: { value: Math.max(0, kit.mods.findIndex(m => m.k === 'x')) }, fogColor: { value: new THREE.Color() }, fogNear: { value: 1 }, fogFar: { value: 1e4 } };
+  const V3 = () => ({ value: new THREE.Vector3() }), U = { uUp: V3(), uN: V3(), uE: V3(), uS: V3(), uW: V3(), uSunA: V3(), uSunB: V3(), uLamp: V3(), uGlow: { value: 0 }, uWet: { value: 0 }, uWhite: WHITE, uTime: { value: 0 }, tSkin: { value: tSkin }, tNight: { value: tNight }, tBoards: { value: tBoards }, tGround: { value: tGround }, uNear: { value: new Int32Array(4) }, uFade: { value: 1 }, uPlain: { value: Math.max(0, kit.mods.findIndex(m => m.k === 'x')) }, fogColor: { value: new THREE.Color() }, fogNear: { value: 1 }, fogFar: { value: 1e4 } };
   const farMat = new THREE.ShaderMaterial({ name: 'city far', glslVersion: THREE.GLSL3, fog: true, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1, uniforms: U, vertexShader: V_TOP + /* glsl */`
     in vec4 at; in vec2 pic; in vec4 lit, col, nor; out vec2 vUv; out vec4 vLit; out vec3 vTint, vN, vW; flat out float vLay, vGlow; uniform highp int uNear[4];
     void main() {
@@ -115,6 +115,8 @@ export async function makeCity({ base, rules, resolve, hours, fronts = null, whe
         if (uGlow > 0.0) { float a = atan(v.x, v.z) * 46.0 + w * 0.10, i = floor(a), h1 = fract(sin(i * 12.9898) * 43758.5453), h2 = fract(sin(i * 78.233) * 24634.6345), e = fract(a) - 0.5; c += mix(vec3(1.0, 0.62, 0.30), vec3(0.85, 0.92, 1.0), step(0.6, h2)) * step(0.55, h1) * exp(-e * e * 26.0) * smoothstep(0.004, 0.02, hz) * exp(-hz * (14.0 + 30.0 * h2)) * f * uGlow * uWhite * 0.9; }                // (and by night its lamps, drawn out)
       } else {
         float k = vLay; vec2 q = n.y > 0.5 ? vW.xz / 3.0 : vec2((vW.x + vW.z) / 3.0, vW.y / 3.0); c = texture(tGround, vec3(q, k)).rgb; float m = texture(tGround, vec3(vW.zx / 37.0, 11.0)).r; c *= 0.72 + 0.56 * m; c *= L;
+        if (uWet > 0.0 && n.y > 0.5 && (k < 2.5 || k > 5.5)) {                 // rain on it: darker, the sky in it the flatter one looks, most where water stands
+          vec3 v = normalize(cameraPosition - vW); float p = smoothstep(0.50, 0.72, texture(tGround, vec3(vW.xz / 11.0, 11.0)).r), f = (0.03 + 0.97 * pow(1.0 - clamp(v.y, 0.0, 1.0), 5.0)) * (0.5 + 0.5 * p); c = c * (1.0 - uWet * (0.26 + 0.16 * p)) + uUp * 0.6 * uWhite * openTo(l.x, 1.0) * f * uWet; }
       }
       gl_FragColor = vec4(c, 1.0); ${END}
     }` });
@@ -197,7 +199,7 @@ export async function makeCity({ base, rules, resolve, hours, fronts = null, whe
   function lightAt(x, z) { const T = at(x, z); if (!T || !T.built) return null; const u = (x - T.i * TS) / 4, v = (z - T.j * TS) / 4, c = Math.min(49, Math.floor(u)), r = Math.min(49, Math.floor(v)), a = u - c, b = v - r, g = (p, q, m) => T.light[4 * (q * 51 + p) + m] / 255; return [0, 1, 2, 3].map(m => (g(c, r, m) * (1 - a) + g(c + 1, r, m) * a) * (1 - b) + (g(c, r + 1, m) * (1 - a) + g(c + 1, r + 1, m) * a) * b); }
   /** how far an eye opens at that spot: by the light on what stands round it, and never so far that the bright walls go white (the rule the estate's own galleries were given: bake_out.py, eyes) */
   function eyeAt(x, z, d) {
-    const h = hours[hour], l = [0, 0, 0, 0], lum = c => 0.3 * c[0] + 0.59 * c[1] + 0.11 * c[2]; if (!h) return null; let n = 0; const q = d ? Math.hypot(d.x, d.z) || 1 : 1;
+    const h = under(hour), l = [0, 0, 0, 0], lum = c => 0.3 * c[0] + 0.59 * c[1] + 0.11 * c[2]; if (!h) return null; let n = 0; const q = d ? Math.hypot(d.x, d.z) || 1 : 1;
     for (const [r, w] of d ? [[0, 1], [7, 1], [16, 1], [30, 0.7]] : [[0, 1]]) { const m = lightAt(x + (d ? d.x / q * r : 0), z + (d ? d.z / q * r : 0)); if (m) { n += w; for (let k = 0; k < 4; k++) l[k] += m[k] * w; } } if (!n) return null; for (let k = 0; k < 4; k++) l[k] /= n;
     if (d && h.sun) { const s = h.sun.dir, a = Math.max(0, -(s[0] * d.x + s[2] * d.z) / q); l[hour === 'chieu' ? 2 : 1] += a * l[0] * 0.35; }            // (looking away from the sun: at walls it shines on)
     const sides = (lum(h.n) + lum(h.e) + lum(h.s) + lum(h.w)) / 4, sun = h.sun ? lum(h.sun.rgb) * l[hour === 'chieu' ? 2 : 1] : 0;
@@ -211,7 +213,7 @@ export async function makeCity({ base, rules, resolve, hours, fronts = null, whe
     await Promise.all(gone.map(k => tiles.get(k)).filter(T => T && T.built).map(again));
   }
   /** another day (an ISO date): the houses known by the day look as they did then. A promise: the squares round here stand again as they are to */
-  async function setWhen(d) { const n = stretchOf(d); if (n === stretch) return; stretch = n; const gone = await ask({ do: 'when', n }); if (n === stretch) await Promise.all(gone.map(k => tiles.get(k)).filter(T => T && !T.gone).map(async T => { if (!T.built && T.ready) await T.ready; if (!T.gone) await again(T); })); }
+  async function setWhen(d) { const n = stretchOf(d), s = shutOn(d); if (n === stretch && s === shut) return; stretch = n; shut = s; const gone = await ask({ do: 'when', n, shut: s }); if (n === stretch && s === shut) await Promise.all(gone.map(k => tiles.get(k)).filter(T => T && !T.gone).map(async T => { if (!T.built && T.ready) await T.ready; if (!T.gone) await again(T); })); }
   /** a square made anew; what stood there shows until the new one does */
   const again = T => make({ i: T.i, j: T.j, cells: new Map(), near: new Int32Array(4), built: false });
   /* ── what is made by hand in the city's light: ordinary shapes with ordinary materials (color, map, alphaTest, side, transparent and opacity; emissive: what of it burns by night; with its map as emissiveMap too: what is lit by lamps at its foot), every corner given the four
@@ -250,10 +252,14 @@ export async function makeCity({ base, rules, resolve, hours, fronts = null, whe
   }
   if (when) setWhen(when).catch(onError);
   let hour = null, late = false;
-  function setHour(id) { const h = hours[id]; if (!h) return; hour = id; if (late !== !!h.glow) { late = !late; ask({ do: 'late', on: late }).then(async () => { for (const T of [...tiles.values()]) if (T.built && !T.gone) await again(T); }).catch(onError); } for (const [k, q] of [['uUp', h.up], ['uN', h.n], ['uE', h.e], ['uS', h.s], ['uW', h.w], ['uLamp', h.lamp || [0, 0, 0]]]) U[k].value.fromArray(q).multiplyScalar(h.gain); U.uSunA.value.fromArray(id === 'sang' && h.sun ? h.sun.rgb : [0, 0, 0]).multiplyScalar(h.gain); U.uSunB.value.fromArray(id === 'chieu' && h.sun ? h.sun.rgb : [0, 0, 0]).multiplyScalar(h.gain); U.uGlow.value = (h.glow || 0) * h.gain; }
+  /** the hour as it is under the sky of the day: hours[id][weather] lays its own over it (sky(…)) */
+  let weather = null; const under = id => { const h = hours[id], w = h && weather && h[weather]; return w ? { ...h, ...w } : h; };
+  function setHour(id) { const h = under(id); if (!h) return; hour = id; if (late !== !!h.glow) { late = !late; ask({ do: 'late', on: late }).then(async () => { for (const T of [...tiles.values()]) if (T.built && !T.gone) await again(T); }).catch(onError); } for (const [k, q] of [['uUp', h.up], ['uN', h.n], ['uE', h.e], ['uS', h.s], ['uW', h.w], ['uLamp', h.lamp || [0, 0, 0]]]) U[k].value.fromArray(q).multiplyScalar(h.gain); U.uSunA.value.fromArray(id === 'sang' && h.sun ? h.sun.rgb : [0, 0, 0]).multiplyScalar(h.gain); U.uSunB.value.fromArray(id === 'chieu' && h.sun ? h.sun.rgb : [0, 0, 0]).multiplyScalar(h.gain); U.uGlow.value = (h.glow || 0) * h.gain; U.uWet.value = h.damp || 0; }
   return {
     group, U, kit, index, walk, nameAt, lightAt, eyeAt, setHour, setWhen, give, dress, suns, ears: ears(), things, tiles, near: nearThere, LIGHT, END, F_TOP, V_TOP, ask,
     get hour() { return hour; },
+    /** another weather (a key of the hours' own: `grey`), or null: the hours as they are */
+    sky(w) { if (w === weather) return; weather = w; if (hour) setHour(hour); },
     /** y: how high the eye is (left out: on the street) */
     tick(dt, x, z, y = GROUND) { U.uTime.value += dt; look(x, z); plainer(x, z, y); closer(x, z, dt); for (const t of things) if (t.tick) t.tick(dt, x, z); },
     /** is all within r of a point built */

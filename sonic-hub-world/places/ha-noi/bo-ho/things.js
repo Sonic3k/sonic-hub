@@ -1,6 +1,6 @@
 /* what was made by hand round the lake: id, name, where it stands, from how far it is fetched, the plots it takes from the city's own
    houses (ring), the days between which it stood (from, to), or on which (on: the day, the hour → whether) */
-import { FLOWERS, THOUSAND, strolling } from './days.js';
+import { FLOWERS, THOUSAND, strolling, TET, tet } from './days.js';
 export const THINGS = [
   { id: 'bh-dat', name: 'Vỉa hè, bãi cỏ quanh Hồ Gươm', at: [3560, -1110], reach: 700 },
   { id: 'thap-rua', name: 'Tháp Rùa', at: [3579, -1024], reach: 520 },
@@ -30,6 +30,16 @@ export const THINGS = [
   { id: 'do-dac-4', name: 'Ghế đá, đèn quanh hồ (phía Hàng Khay)', at: [3690, -960], reach: 230 },
   { id: 'pho-hoa-1', name: 'Phố hoa 2010, phía Hàng Khay', at: [3745, -975], reach: 360, ...FLOWERS },
   { id: 'pho-hoa-2', name: 'Phố hoa 2010, phía Hàng Dầu', at: [3620, -1290], reach: 360, ...FLOWERS },
+  { id: 'pho-hoa-3', name: 'Cây và hoa trên phố hoa 2010, phía Hàng Khay', at: [3745, -975], reach: 320, ...FLOWERS },
+  { id: 'pho-hoa-4', name: 'Cây và hoa trên phố hoa 2010, phía Hàng Dầu', at: [3620, -1290], reach: 320, ...FLOWERS },
+  { id: 'nguoi-xem-1', name: 'Người xem phố hoa 2010', at: [3761, -932], reach: 210, ...FLOWERS },
+  { id: 'nguoi-xem-2', name: 'Người xem phố hoa 2010', at: [3724, -1040], reach: 210, ...FLOWERS },
+  { id: 'nguoi-xem-3', name: 'Người xem phố hoa 2010', at: [3688, -1150], reach: 210, ...FLOWERS },
+  { id: 'nguoi-xem-4', name: 'Người xem phố hoa 2010', at: [3644, -1256], reach: 210, ...FLOWERS },
+  { id: 'nguoi-xem-5', name: 'Người xem phố hoa 2010', at: [3590, -1355], reach: 210, ...FLOWERS },
+  { id: 'tet-co', name: 'Cờ trước nhà ngày Tết', at: [3520, -1230], reach: 640, on: d => tet(d) },
+  { id: 'tet-2002', name: 'Tết Nhâm Ngọ 2002', at: [3440, -1210], reach: 420, ...TET[0] },
+  { id: 'tet-2011', name: 'Tết Tân Mão 2011', at: [3500, -1180], reach: 460, ...TET[1] },
   { id: 'dai-le', name: 'Nghìn năm Thăng Long, 10/2010', at: [3700, -1110], reach: 420, ...THOUSAND },
   { id: 'di-bo-1', name: 'Phố đi bộ cuối tuần, phía Cầu Gỗ', at: [3470, -1360], reach: 340, on: strolling },
   { id: 'di-bo-2', name: 'Phố đi bộ cuối tuần, phía Hàng Khay', at: [3740, -980], reach: 360, on: strolling },

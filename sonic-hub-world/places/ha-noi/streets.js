@@ -16,7 +16,7 @@ import { RULES, resolve } from './rules.js';
 import { ROWS } from './rows.js';
 import { HOURS } from './hours.js';
 import { GROUND } from './walk.js';
-import { onFoot } from './bo-ho/days.js';
+import { onFoot, weather, tet } from './bo-ho/days.js';
 
 /** the estate's own piece of ground (data/make/giveway.py: hold), roughly: nothing of the streets is waited for in there */
 const HOLD = [-14, -62, 40, 46];
@@ -32,12 +32,14 @@ const BOX = [-7600, -7600, 7600, 7600];
 const SPARE = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches ? { reach: 460, nearReach: 26 } : {};
 
 let C = null, runs = null, failed = false, asked = null, names = null, day = null;
-/** helmets had to be worn from 15 December 2007; till about 2005 there were many more bicycles. Round the lake people stroll; and on some days its streets were theirs alone (bo-ho/days.js) */
+/** helmets had to be worn from 15 December 2007; till about 2005 there were many more bicycles; in winter sleeves are long. Round the lake people stroll; and on some days its streets were theirs alone (bo-ho/days.js) */
 const LANES = { bank: [], foot: [], flowers: [] }; let rings = {}, walks = null, wood = null, now = null;
 const heads = () => {
   if (wood) wood.bloom(!day || (day.slice(5) >= '05-05' && day.slice(5) <= '07-15'));                                  // (flame trees and crape myrtles flower at the beginning of summer)
+  const cold = !!day && (day.slice(5) >= '12-01' || day.slice(5) <= '03-10'); if (runs && runs.cold) runs.cold(cold); if (walks && walks.cold) walks.cold(cold);                     // (long sleeves in winter)
+  const feast = !!day && tet(day); if (runs && runs.quiet) runs.quiet(feast ? 0.35 : 1);                                      // (at Tết the streets are empty but for who goes visiting, on foot round the lake)
   const how = day ? onFoot(day, now) : null; if (runs && runs.bare) runs.bare(!!day && day < '2007-12-15', !!day && day < '2005'); if (runs && runs.close) runs.close((how && rings[how]) || null);
-  if (walks && walks.strolls) walks.strolls([...LANES.bank, ...(how === 'flowers' ? LANES.flowers : how ? LANES.foot : [])], how ? (now === 'sang' ? 34 : 52) : now === 'chieu' ? 20 : 14);
+  if (walks && walks.strolls) walks.strolls([...LANES.bank, ...(how === 'flowers' ? LANES.flowers : how ? LANES.foot : [])], how ? (now === 'sang' ? 34 : 52) : feast ? 40 : now === 'chieu' ? 20 : 14);
 };
 /** a line's corners → a point a metre */
 const paces = q => { const o = []; let left = 0; for (let i = 0; i + 3 < q.length; i += 2) { const x = q[i], z = q[i + 1], dx = q[i + 2] - x, dz = q[i + 3] - z, l = Math.hypot(dx, dz); let s = left; for (; s < l; s += 1) o.push([x + dx * s / l, z + dz * s / l]); left = s - l; } return o; };
@@ -98,9 +100,11 @@ export function build({ scene, ctx }) {
     setHour(id) { hour = now = id; if (C) C.setHour(id); heads(); },
     /** the day: the houses known by the day look as they did then */
     setWhen(d) { day = d; if (C) C.setWhen(d); heads(); },
-    animate(dt, clock, cam) { if (!cam) return; at.copy(cam.position); if (on) C.tick(dt, cam.position.x, cam.position.z, cam.position.y); },
+    animate(dt, clock, cam) { if (!cam) return; at.copy(cam.position); if (C) C.sky(skyAt(at.x, at.z)); if (on) C.tick(dt, cam.position.x, cam.position.z, cam.position.y); },
   };
 }
+/** what sky hangs there on the day: null, a clear one (as always near the estate, whose own light was followed on a clear day) */
+export const skyAt = (x, z) => (Math.hypot(x, z) > 1500 ? weather(day) : null);
 /** how far the eye opens at a spot out there, looking that way (null: the streets are not there yet, or it is the estate's to say: on its floors, in its yard and its lane; Vạn Bảo before it is a street like the others) */
 export const eyeAt = (p, d) => (C && (!held(p.x, p.z) || (p.x > 18 && p.y < GROUND + 4 && C.settled(p.x, p.z, 60))) ? C.eyeAt(p.x, p.z, d) : null);
 /** does the city's own traffic run (then the estate's few passers-by stay away) */

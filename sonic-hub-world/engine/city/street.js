@@ -115,10 +115,10 @@ export async function street(C, base) {
   const layer = new Map(), owner = Array(LAYERS).fill(null); let wants = [];                  // (name → its layer; which name has a layer; the names near by that have none yet, the nearest first)
 
   /* ── what it all wears ── */
-  const crowd = new Float32Array(MOST * 5 * 4), tWalk = new THREE.DataTexture(crowd, 5, MOST, THREE.RGBAFormat, THREE.FloatType), U = { ...C.U, tKit: { value: tKit }, tSheet: { value: sheet }, tNames: { value: tNames }, uDirA: { value: new THREE.Vector3(...C.suns[0]).normalize() }, uDirB: { value: new THREE.Vector3(...C.suns[1]).normalize() }, uBeam: { value: 1 }, tWalk: { value: tWalk } };
+  const crowd = new Float32Array(MOST * 5 * 4), tWalk = new THREE.DataTexture(crowd, 5, MOST, THREE.RGBAFormat, THREE.FloatType), U = { ...C.U, tKit: { value: tKit }, tSheet: { value: sheet }, tNames: { value: tNames }, uDirA: { value: new THREE.Vector3(...C.suns[0]).normalize() }, uDirB: { value: new THREE.Vector3(...C.suns[1]).normalize() }, uBeam: { value: 1 }, tWalk: { value: tWalk }, uCold: { value: 0 } };
   const cell = k => { const [x, y, w, h] = meta.cells[k]; return `vec4(${[(x + 0.75) / SW, (y + 0.75) / SH, (w - 1.5) / SW, (h - 1.5) / SH].map(v => v.toFixed(5))})`; }, TOP = C.V_TOP + `uniform float uTime; ${FOUR} ${LAMPS}`, END = C.END;
   const solidMat = (name, defines) => new THREE.ShaderMaterial({ name, glslVersion: THREE.GLSL3, fog: true, side: THREE.DoubleSide, uniforms: U, defines, vertexShader: TOP + /* glsl */`
-    uniform highp usampler2D tKit; in float corner; in uvec4 iB; out vec3 vN, vC; out vec2 vUv; out vec4 vL; out float vShare; flat out int vWhat; flat out float vOn, vShop; ${PHASE}
+    uniform highp usampler2D tKit; uniform float uCold; in float corner; in uvec4 iB; out vec3 vN, vC; out vec2 vUv; out vec4 vL; out float vShare; flat out int vWhat; flat out float vOn, vShop; ${PHASE}
     uvec4 texelAt(uint i) { return texelFetch(tKit, ivec2(int(i & ${WIDE - 1}u), int(i >> ${Math.log2(WIDE)})), 0); }
     vec3 paintAt(uint i) { vec3 c = four(texelAt(${paints}u + i).x).rgb; return c * c; }
     #ifdef WALK
@@ -130,6 +130,7 @@ export async function street(C, base) {
     void main() {
       uvec4 t = texelAt((iB.x & 0xffffffu) + uint(corner)); vec3 p = (vec3(float(t.x & 0xffffu), float(t.x >> 16), float(t.y & 0xffffu)) - 32768.0) / 1000.0; vec2 o = vec2(float(int(t.y << 8) >> 24), float(int(t.y) >> 24)) / 127.0; vec3 n = vec3(o.x, 1.0 - abs(o.x) - abs(o.y), o.y); if (n.y < 0.0) n.xz = (1.0 - abs(o.yx)) * vec2(o.x < 0.0 ? -1.0 : 1.0, o.y < 0.0 ? -1.0 : 1.0);
       vWhat = int(t.w & 15u); vec4 c = four(t.z); vC = c.rgb * c.rgb; vShare = c.a * c.a; vL = four(iB.y); vShop = float(iB.x >> 24) / 255.0; vUv = vec2(float((t.w >> 8) & 4095u) / 4095.0, float(t.w >> 20) / ${(SH * 4 - 1).toFixed(1)}); vOn = 1.0;
+      if (vWhat > 13) vWhat = uCold < 0.5 ? 3 : vWhat == 15 ? 1 : 2;                                                                                                          // (bare forearms and shins: sleeves.py)
       if (vWhat > 0 && vWhat < 6) { vC = paintAt(vWhat == 1 ? iB.z & 255u : vWhat == 2 ? (iB.z >> 8) & 255u : vWhat == 5 ? (iB.z >> 16) & 255u : vWhat == 3 ? ${hue.skin}u + ((iB.z >> 24) & 15u) : ${hue.hair}u + (iB.z >> 28)); if (vWhat < 3 && (iB.w & 256u) != 0u) { vWhat = 14; vUv = vec2(p.x + p.z, p.y) * 3.3; } else vWhat = 0; }
       else if (vWhat > 6 && vWhat < 12) { float left; int s = phase(iB.z, uTime, left); vOn = float(vWhat == 7 || vWhat == 11 ? s == 0 : vWhat == 8 ? s == 1 : vWhat == 9 ? s == 2 : s != 0); vC = vWhat == 7 || vWhat == 10 ? RED : vWhat == 8 ? YELLOW : GREEN; }
       #ifdef WALK
@@ -446,6 +447,8 @@ export async function street(C, base) {
     },
     /** lines [[x, z], …] a metre a step along which more people walk than along other streets, and how many more; whoever was on a line that is gone goes with it */
     strolls(lines, many) { const keep = new Set(lines); for (let i = walkers.length - 1; i >= 0; i--) if (own.includes(walkers[i].L) && !keep.has(walkers[i].L)) walkers.splice(i, 1); own = lines; more = many; rest = 0; folkAge = 1e9; if (was[0] < 1e8) beside(...was); },
+    /** in long sleeves and trousers (sleeves.py) */
+    cold(on) { U.uCold.value = on ? 1 : 0; dirty = true; },
     signal: (x, z, heading) => { const a = ahead(x, z, heading); return a && a.state; }, ahead,
     get walkers() { return walkers; }, get stats() { let things = 0, people = 0, bare = 0; for (const T of C.tiles.values()) if (!T.street) bare++; else { things += T.street.n; people += T.street.sat; } return { things, people, bare, walkers: walkers.length, lots: [solid.n, cut.n, folk.n], flat: flat.n, plates: plates.n, over: solid.over + cut.over, names: layer.size, tris: (solid.n + cut.n + folk.n) * LOT + (flat.n + plates.n) * 2 }; },
   };

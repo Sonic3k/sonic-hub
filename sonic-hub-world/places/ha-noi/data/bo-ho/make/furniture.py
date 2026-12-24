@@ -9,7 +9,7 @@ import json; from shapely.geometry import Polygon, Point
 D = json.load(open(os.path.dirname(os.path.abspath(__file__)) + '/../lake.json')); LAKE = Polygon(max(D['lake'], key=len)); TREES = np.array([t[:2] for t in D['trees']], float); Y = G + .13
 one = lambda n, **o: dict(map=n, color='#ffffff', tile=[1, 1], clamp=True, rough=.8, **o)
 M.update(p=dict(color='#ffffff', rough=.8), t_hoop=dict(map='t_hoop', color='#ffffff', tile=[.9, .34], alpha='cut', two=True, rough=.6), t_words=one('t_words', two=True), t_cube=one('t_cube'), t_emblem=one('t_emblem', alpha='cut', two=True), t_photos=one('t_photos', two=True), t_panel=one('t_panel'), t_jar=dict(map='t_jar', color='#ffffff', tile=[1, 1], rough=.4),
-         t_red=dict(map='t_red', color='#ffffff', tile=[1.3, 1.3], rough=1.), t_poin=dict(map='t_poin', color='#ffffff', tile=[1., 1.], rough=1.), t_mix=dict(map='t_mix', color='#ffffff', tile=[1.2, 1.2], rough=1.), t_book=one('t_book'), t_stage=one('t_stage', emi=(.55, .5, .45), flood=True), p_lit=dict(color='#ffffff', rough=.5, emi=(1.0, .82, .45)), p_neon=dict(color='#ffffff', rough=.5, emi=(1.1, .5, .6)))
+         t_red=dict(map='t_red', color='#ffffff', tile=[1.3, 1.3], rough=1.), t_poin=dict(map='t_poin', color='#ffffff', tile=[1., 1.], rough=1.), t_mix=dict(map='t_mix', color='#ffffff', tile=[1.2, 1.2], rough=1.), t_leafy=dict(map='g_lawn', color='#b4d488', tile=[.7, .7], rough=1.), t_book=one('t_book'), t_stage=one('t_stage', emi=(.55, .5, .45), flood=True), p_lit=dict(color='#ffffff', rough=.5, emi=(1.0, .82, .45)), p_neon=dict(color='#ffffff', rough=.5, emi=(1.1, .5, .6)))
 WORD = lambda g, x0, y0, x1, y1, i, z=0.: board(g, x0, y0, x1, y1, 't_words', row(i, 8), z)
 def both(g, x0, y0, x1, y1, i, z=.01): WORD(g, x0, y0, x1, y1, i, z); r = row(i, 8); g.quad((x1, y0, -z), (x0, y0, -z), (x0, y1, -z), (x1, y1, -z), 't_words', uv=[[r[0], r[1]], [r[2], r[1]], [r[2], r[3]], [r[0], r[3]]])
 def bank(off, step, start=0.):
@@ -47,12 +47,12 @@ def folk(g, x, z, a, r, h=None, top=None, legs=None, coat=False, y=0., arm=None,
 def ring_(g, c, r, w, mat, n=14, ax='x'):
     P = [((0 if ax == 'x' else r * math.cos(t)) + c[0], r * math.sin(t) + c[1], (r * math.cos(t) if ax == 'x' else 0) + c[2]) for t in np.linspace(0, 2 * math.pi, n + 1)]; g.tube(P, w, mat, n=4)
 def cyclo(g, x, z, a, seat='#a8242c', flowers=False, y=0.):
-    """a cyclo: the seat between two wheels in front, whoever pedals sits behind"""
+    """a cyclo: the seat between two wheels in front, whoever pedals sits behind (flowers None: without its hood)"""
     with g.at(x, y, z, ry=a):
         for q in (-1, 1): ring_(g, (q * .44, .33, .62), .32, .022, 'p#2a2a2c'); [g.tube([(q * .44, .33 + .3 * math.sin(t), .62 + .3 * math.cos(t)), (q * .44, .33 - .3 * math.sin(t), .62 - .3 * math.cos(t))], .005, 'p#c8ccd0', n=3) for t in (0, .8, 1.6, 2.4)]
         ring_(g, (0, .35, -1.05), .33, .022, 'p#2a2a2c'); g.box(-.40, .42, .25, .40, .54, .95, 'p' + seat, r=.03); g.box(-.40, .50, .12, .40, 1.06, .24, 'p' + seat, r=.03); [g.box(q * .42 - .03, .50, .18, q * .42 + .03, .74, .92, 'p#c8ccd0', r=.01) for q in (-1, 1)]; g.box(-.32, .16, 1.0, .32, .20, 1.32, 'p#c8ccd0')
         T = lambda *p: g.tube(list(p), .02, 'p#c8ccd0', n=5); T((-.3, .40, .2), (0, .52, -.5), (0, .35, -1.05)); T((.3, .40, .2), (0, .52, -.5)); T((0, .52, -.5), (0, .98, -.72)); g.box(-.10, .96, -.86, .10, 1.04, -.60, 'p#1a1a1c', r=.02); T((-.34, 1.02, .10), (.34, 1.02, .10)); T((0, .30, -.6), (0, .52, -.5))
-        fn = lambda u, v: np.array([(2 * u - 1) * .46, 1.06 + .52 * np.sin(v * 1.9), .16 - .10 * v + .62 * (1 - np.cos(v * 1.9)) * .9]); g.sheet(fn, 2, 5, 'p' + ('#c8281e' if flowers else '#24406a')); g.sheet(lambda u, v: fn(1 - u, v), 2, 5, 'p#8a8f98')
+        fn = lambda u, v: np.array([(2 * u - 1) * .46, 1.06 + .52 * np.sin(v * 1.9), .16 - .10 * v + .62 * (1 - np.cos(v * 1.9)) * .9]); flowers is None or (g.sheet(fn, 2, 5, 'p' + ('#c8281e' if flowers else '#24406a')), g.sheet(lambda u, v: fn(1 - u, v), 2, 5, 'p#8a8f98'))
         if flowers: g.box(-.42, .54, .26, .42, .80, .90, 't_mix', r=.08); g.box(-.3, .2, .98, .3, .46, 1.30, 't_poin', r=.06)
 def cart(g, x, z, a, y=0.):
     """an open electric carriage: three benches under a roof"""

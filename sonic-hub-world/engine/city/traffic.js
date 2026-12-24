@@ -393,18 +393,20 @@ function driving(C, G, light = null, sees = () => true, seed = 1) {
     const r = rnd() * cum[acts - 1]; let a = 0, b = acts - 1; while (a < b) { const c = (a + b) >> 1; if (cum[c] < r) a = c + 1; else b = c; } const e = act[a], d = e.one ? 0 : rnd() < 0.5 ? 0 : 1, s = rnd() * e.L; if (e.gone) return false; along(e, d, s, 0, 0); const D0 = Math.hypot(px - ex, pz - ez); if (D0 > far - 3 || (D0 < least && !e.T.raw)) return false;
     // how many there are along here already, against how many there should be
     let have = 0; const mine = px, mz = pz, i0 = cellOf(px - 20 - gx0), i1 = cellOf(px + 20 - gx0), j0 = cellOf(pz - 20 - gz0), j1 = cellOf(pz + 20 - gz0); for (let r_ = j0; r_ <= j1; r_++) for (let c = i0; c <= i1; c++) for (let j = head[r_ * CN + c]; j >= 0; j = link[j]) if (E[j] === e && D[j] === d && Math.abs(S[j] - s) < 20) have += sort[j] === CAR ? 1.6 : sort[j] === BUS ? 3 : 1;
-    const wish = (Math.min(e.L, s + 20) - Math.max(0, s - 20)) * (e.one ? 2 : 1) * e.w * crowd[e.k]; if (have + rnd() > wish) return false;
+    const wish = (Math.min(e.L, s + 20) - Math.max(0, s - 20)) * (e.one ? 2 : 1) * e.w * crowd[e.k] * share; if (have + rnd() > wish) return false;
     let q = rnd(), k = 0; const mix = mixes[e.k]; while (k < 3 && (q -= mix[k]) > 0) k++; if (e.no[nowhere(k) + d]) return false;
     const B = BODY[k]; sort[i] = k; PL[i] = B[0]; PW[i] = B[1]; FA[i] = B[4]; WB[i] = B[5]; REL[i] = k === BIKE ? 1 - Math.pow(rnd(), 1.25) : rnd(); const o = liked(i, e); along(e, d, s, o, 0); const x = px - tx * FA[i], z = pz - tz * FA[i]; if (s < B[0] + 1 || s > e.L - 3 || !clear(x, z, tx, tz, B[0], B[1])) return false;
     on[i] = 1; count++; E[i] = e; D[i] = d; M[i] = 0; THRU[i] = 0; S[i] = s; U[i] = 0; O[i] = OT[i] = o; hint[i] = 0; X[i] = x; Z[i] = z; HX[i] = tx; HZ[i] = tz; BX[i] = px - tx * WB[i]; BZ[i] = pz - tz * WB[i]; LEAN[i] = STOOD[i] = BACK[i] = 0; LOOK[i] = rnd() * 0.4; ROLL[i] = rnd() * 9; UP[i] = IN[i] = null;
     V0[i] = k === BIKE ? 6.1 + 3.2 * (rnd() + rnd()) / 2 + (rnd() < 0.08 ? 1.6 : 0) : k === CYCLE ? 2.8 + 1.1 * rnd() : k === CAR ? 6.6 + 2.4 * rnd() : 5.6 + 1.2 * rnd(); V[i] = V0[i] * PACE[e.k] * 0.8; choose(i); if ((!next[i] && !(d ? e.a : e.b).open) || next[i] && e.L - s < Math.max(CS[i], (d ? e.a : e.b).arms[armIn(i)].r + B[0]) + 2) { on[i] = 0; count--; next[i] = null; E[i] = null; return false; }
     const c = cellOf(z - gz0) * CN + cellOf(x - gx0); link[i] = head[c]; head[c] = i; LATE[i] = 0; fresh[i] = 1; return true;
   }
-  let turn = 0, old = 0, ticks = 0; const LATE = new Uint8Array(MAX), fresh = new Uint8Array(MAX);
+  let turn = 0, old = 0, ticks = 0, share = 1; const LATE = new Uint8Array(MAX), fresh = new Uint8Array(MAX);
   function gone(i) { leave(i); on[i] = 0; count--; E[i] = next[i] = null; }
   return {
     /** the road of about 2000 (true) or of 2013 */
     old(on) { mixes = on ? MIX_2000 : MIX; },
+    /** how many there are of those there should be: 1, or less on a holiday */
+    quiet(k) { if (k === share) return; if (k < share) for (let i = 0; i < MAX; i++) if (on[i] && rnd() > k / share) gone(i); share = k; cells(); },
     /** streets were closed, or opened again: who drives where nobody may now is gone, and the rest fill up as after a jump */
     anew() { for (let i = 0; i < MAX; i++) if (on[i]) { const c = nowhere(sort[i]); if (E[i].shut || E[i].no[c + D[i]] || (next[i] && (next[i].e.shut || next[i].e.no[c + next[i].d]))) gone(i); } cells(); for (const T of G.squares.values()) T.raw = true; raw = 1.2; atAct = -9; },
     on, sort, X, Z, HX, HZ, V, O, S, E, D, M, U, LEAN, ROLL, STOOD, THRU, PL, PW, FA, WB, UP, UQ, IN, IQ, next, get count() { return count; }, get total() { return total; }, get far() { return far; }, get acts() { return acts; },
@@ -470,13 +472,13 @@ export async function traffic(C, base, { ahead = null } = {}) {
   const axles = new Float32Array(looks.length * 4); looks.forEach((l, i) => axles.set(l.axle, 4 * i));
 
   /* the shapes */
-  const U = { ...C.U, tPlace: { value: tPlace }, tWay: { value: tWay }, tTone: { value: tTone }, tWho: { value: tWho }, uAxle: { value: Array.from({ length: looks.length }, (_, i) => new THREE.Vector4(...axles.subarray(4 * i, 4 * i + 4))) }, uSun: { value: new THREE.Vector3() }, uBeam: { value: 0 } };
+  const U = { ...C.U, tPlace: { value: tPlace }, tWay: { value: tWay }, tTone: { value: tTone }, tWho: { value: tWho }, uAxle: { value: Array.from({ length: looks.length }, (_, i) => new THREE.Vector4(...axles.subarray(4 * i, 4 * i + 4))) }, uSun: { value: new THREE.Vector3() }, uBeam: { value: 0 }, uCold: { value: 0 } };
   const solid = new THREE.ShaderMaterial({ name: 'traffic', glslVersion: THREE.GLSL3, fog: true, side: THREE.DoubleSide, uniforms: U, vertexShader: C.V_TOP + /* glsl */`
-    in uvec2 iL; uniform highp isampler2D tPlace; uniform sampler2D tWay, tTone; uniform highp sampler2D tWho; uniform vec4 uAxle[${looks.length}]; out vec3 vN, vC, vW; out vec4 vL; flat out int vS; out float vO;
+    in uvec2 iL; uniform highp isampler2D tPlace; uniform sampler2D tWay, tTone; uniform highp sampler2D tWho; uniform vec4 uAxle[${looks.length}]; uniform float uCold; out vec3 vN, vC, vW; out vec4 vL; flat out int vS; out float vO;
     vec3 of(float f) { return vec3(mod(f, 256.0), mod(floor(f / 256.0), 256.0), floor(f / 65536.0)) / 255.0; }
     void main() {
       int k = int(iL.x) * 64 + gl_VertexID, s = int(iL.y); ivec2 at = ivec2(k & ${TW - 1}, k >> 10); ivec4 a = texelFetch(tPlace, at, 0); vec4 b = texelFetch(tWay, at, 0) * 255.0, t = texelFetch(tTone, at, 0), A = texelFetch(tWho, ivec2(s, 0), 0), B = texelFetch(tWho, ivec2(s, 1), 0);
-      vec3 p = vec3(a.xyz) / 1000.0, n = (b.xyz - 128.0) / 127.0; int slot = a.w & 15, turn = (a.w >> 8) & 3; vS = (a.w >> 4) & 15; if (s >= ${RIDE} && vS > 4) vS = 1;                          // (the lamps of those that stand are out)
+      vec3 p = vec3(a.xyz) / 1000.0, n = (b.xyz - 128.0) / 127.0; int slot = a.w & 15, turn = (a.w >> 8) & 3, limb = (a.w >> 10) & 3; if (limb > 0 && uCold > 0.5) slot = limb == 1 ? 2 : limb == 2 ? 5 : 3; vS = (a.w >> 4) & 15; if (s >= ${RIDE} && vS > 4) vS = 1;                          // (the lamps of those that stand are out)
      
       if (turn > 0) { vec4 x = uAxle[int(B.w)]; vec2 h = vec2(turn == 1 ? x.x : x.y, x.z), q = p.xy - h; float r = -B.x / x.z, c = cos(r), d = sin(r); p.xy = h + vec2(q.x * c - q.y * d, q.x * d + q.y * c); n.xy = vec2(n.x * c - n.y * d, n.x * d + n.y * c); }
       { float c = cos(B.y), d = sin(B.y); p.yz = vec2(p.y * c - p.z * d, p.y * d + p.z * c); n.yz = vec2(n.y * c - n.z * d, n.y * d + n.z * c); }                    // (he leans)
@@ -583,6 +585,10 @@ export async function traffic(C, base, { ahead = null } = {}) {
     close(r) { if (r === ring) return; ring = r; ways.close(r); D.anew(); for (const T of C.tiles.values()) if (T.parked) { for (let i = 0; i < T.parked.length; i += 4) under(T, T.parked, i, 2); T.parked = left(T, rows(C, T)); } freed = null; dirty = true; },
     /** bare-headed: no helmets (before December 2007); old: the road of about 2000 */
     bare(on, old = false) { D.old(old); if (on === bare) return; bare = on; for (let i = 0; i < SLOTS; i++) { who[4 * (3 * SLOTS + i) + 3] = top(Math.random); who[4 * (4 * SLOTS + i) + 2] = top(Math.random); } dirty = true; },
+    /** in long sleeves (sleeves.py) */
+    cold(on) { U.uCold.value = on ? 1 : 0; },
+    /** the share of its traffic a street has: 1, less on a holiday */
+    quiet(k) { D.quiet(k); },
     get driving() { return D; }, get stats() { let p = 0; for (const T of C.tiles.values()) if (T.parked) p += T.parked.length / 4; return { on: D.count, far: D.far, stood, parked: p, lots: G.instanceCount, lights: quads.n, tris }; },
   };
 }

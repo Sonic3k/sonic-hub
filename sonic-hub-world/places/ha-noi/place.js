@@ -23,7 +23,7 @@ import flat from '../van-bao-507/place.js';
 import home from '../nha-ba-ngoai/place.js';
 import kem from '../kem-trang-tien/place.js';
 import cung from '../cung-thieu-nhi/place.js';
-import { SKY, sunDir, skyFor } from './sky.js';
+import { SKY, CLOSED, sunDir, skyFor } from './sky.js';
 
 /* the scenes an inside of this region may be: an ordinary place each (README: "What a place is") */
 const SCENES = { 'van-bao-507': flat, 'nha-ba-ngoai': home, 'kem-trang-tien': kem, 'cung-thieu-nhi': cung };
@@ -62,6 +62,7 @@ function build({ scene, shared, ctx, renderer }) {
       R.seen('fifth', !street); R.seen('lower', !street); R.seen('home', !street || r < 75);                 // (from the street the block's outer walls are all there is of it: its galleries and its stair do not show)
       // near 507's gate its rooms are fetched ahead, so that the door opens on them
       const near = Math.abs(p.y - 1.5) < 1 && p.z > -9 && p.x > -0.5 && p.x < 2; if (rest && near && !fetched) { fetched = true; flat.ahead({ hour, year }); } else if (!near && p.y < -1.5) fetched = false;
+      const over = STREETS.skyAt(p.x, p.z); if (over !== closed) { closed = over; const t = root(); if (t.userData.anew) t.userData.anew(); }
       cam.getWorldDirection(d); const k = STREETS.eyeAt(p, d) || openness(R.eyes, p, d); if (!k) return;
       const jump = was.distanceToSquared(p) > 0.6 || R.eyes !== seenBy; seenBy = R.eyes;                              // (put down elsewhere, or another hour's light: seen as it is at once)
       const w = 1 - Math.exp(-dt * 2.0), b = white(hour, p.y); eye = jump ? k : eye * Math.pow(k / eye, w); if (jump) WHITE.value.set(...b); else WHITE.value.lerp({ x: b[0], y: b[1], z: b[2] }, w); was.copy(p); renderer.toneMappingExposure = eye;
@@ -70,10 +71,12 @@ function build({ scene, shared, ctx, renderer }) {
   };
 }
 
-/* Nothing here is lit by the engine's lamps: this is the sky, and the hours' names. */
+/* Nothing here is lit by the engine's lamps: this is the sky, and the hours' names. closed: under a sky without sun (bo-ho/days.js: weather) */
+let closed = null;
 const none = { hemi: ['#ffffff', '#b8b0a0', 0.9], room: ['#e9e6e0', '#d8d2c8', '#a89c8c', '#ffffff'], env: 0.5, exposure: 0.3, lamps: {} };
 const light = {
   sun: sunDir('chieu'), outdoor: true, shadow: { center: [0, 0, 0], left: -1, right: 1, top: 1, bottom: -1, near: 1, far: 4, back: 2, follow: 1e9 }, lamps: {},
+  at: id => (closed && CLOSED[id] ? { ...light.hours[id], ...CLOSED[id] } : null),
   hours: { sang: { ...none, dir: sunDir('sang'), ...SKY.sang }, chieu: { ...none, dir: sunDir('chieu'), ...SKY.chieu }, toi: { ...none, dir: sunDir('toi'), ...SKY.toi } },
 };
 

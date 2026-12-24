@@ -7,6 +7,7 @@ yellow or grey. The boards of 2000-2004 are those painted by hand (../../city/ma
 import sys, os, json, re, zlib, numpy as np; HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE + '/../../city/make')
 import cv2; from unpack import read, files
 CITY = HERE + '/../../../world/city'; UNTIL = ['2004-12-31', '2009-12-31', '2013-12-31', '2015-12-31', '']
+SHUT = dict(days=[['2002-02-12', '2002-02-16'], ['2011-02-03', '2011-02-07']], of='GSCKPDE', **{'as': 'RQOR'})                     # (Tết: shops of these kinds have their shutters down, as these; bo-ho/days.js)
 UP = dict(s='u_shut', r='u_arch', d='u_deco', b='u_balus', w='u_wood', W='u_wood', m='u_small', c='u_cage', K='u_cage', C='u_cage2', n='u_win', x='u_bare', t='u_tin', i='u_inox', I='u_iron', a='u_alu', f='u_french', F='i_french', e='u_tile', l='u_blue', g='u_glass', B='u_board', h='u_hotel', o='o_band', p='o_pier', N='b_net', R='b_frame')
 TOP = dict(P='t_ped', T='t_tile', n='t_neo', p='t_parapet', b='t_balus', t='t_tin', r='t_rail', h='t_hip')
 GROUND = dict(G='g_glass', S='g_shop', P='g_pho', C='g_cafe', R='g_roller', Q='g_roller2', O='g_folding', H='g_house', L='g_lattice', Z='g_sheet', K='g_silk', E='g_fete', D='g_herb', T='g_tin', J='g_planks', Y='g_hotel', V='i_french', M='i_win', A='o_lobby', B='b_foot', U='i_door', W='w_gate')
@@ -105,5 +106,5 @@ def main():
     for k in used:
         for m in np.nonzero((np.hypot(*(XY - XY[k]).T) < 45) & ~U)[0]:
             if P[m][3] in (0, 5, 7) and min(gap(P[m][4], P[k][4]), gap(P[k][4], P[m][4])) < .8: U[m] = True; plots[key(XY[m])] = 0; near += 1
-    json.dump(dict(until=UNTIL, up=UP, top=TOP, ground=GROUND, roof=ROOF, looks=looks, plots=plots), open(CITY + '/fronts.json', 'w'), separators=(',', ':')); import gzip; b = open(CITY + '/fronts.json', 'rb').read(); print(len(used), 'houses,', near, 'beside them,', len(looks), 'looks,', len(b) // 1000, 'kB,', len(gzip.compress(b)) // 1000, 'packed; not found:', len(lost), lost[:6])
+    json.dump(dict(until=UNTIL, shut=SHUT, up=UP, top=TOP, ground=GROUND, roof=ROOF, looks=looks, plots=plots), open(CITY + '/fronts.json', 'w'), separators=(',', ':')); import gzip; b = open(CITY + '/fronts.json', 'rb').read(); print(len(used), 'houses,', near, 'beside them,', len(looks), 'looks,', len(b) // 1000, 'kB,', len(gzip.compress(b)) // 1000, 'packed; not found:', len(lost), lost[:6])
 if __name__ == '__main__': main()
