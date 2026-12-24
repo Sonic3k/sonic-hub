@@ -16,7 +16,7 @@ export const notes = {
     ]],
     ['p', 'Còn đoán:'],
     ['ul', [
-      'Các phòng nằm chỗ nào trong toà nhà. Chỉ chắc cánh cửa vàng ở hành lang tầng trệt, và phòng 225 ở tầng 2. Phòng tường xanh, căng tin, hành lang lớp học đặt ở đây cho đi lại được.',
+      'Các phòng nằm chỗ nào trong toà nhà. Chỉ chắc cánh cửa vàng ở hành lang tầng 1, và phòng 225 ở tầng 2. Phòng tường xanh, căng tin, hành lang lớp học đặt ở đây cho đi lại được.',
       'Phòng có buổi bảo vệ đồ án và phòng học ngày 4/2/2010 có đúng là một phòng không: tường, dải xám, đồng hồ, màn chiếu giống nhau nên ở đây coi là một.',
       'Kích thước các phòng ngoài sảnh: ước theo ảnh, có thể lệch vài chục phân. Đoạn hành lang phía tây, quầy bếp, trong tủ, sau cửa đóng: không có ảnh.',
       'Tranh treo, tranh tường, bảng tin, số phòng (trừ 225): vẽ mới, không phải tấm thật. Tên trường viết chữ thường, không dùng logo.',

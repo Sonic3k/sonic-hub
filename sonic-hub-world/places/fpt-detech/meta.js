@@ -4,7 +4,7 @@ import { ROOMS } from './plan.js';
 export default {
   id: 'fpt-detech',
   title: 'Trường ĐH FPT, toà Detech',
-  sub: 'bên trong trường · 2008–2012',
+  sub: 'bên trong trường',
   kind: 'Trường học',
   where: 'Toà nhà Detech, 8 Tôn Thất Thuyết, Hà Nội',
   years: { from: 2008, to: 2012, start: 2009 },

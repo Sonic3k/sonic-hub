@@ -30,7 +30,7 @@ export const VIEWS = {
   'cua': { name: 'Cửa vào', pose: [0, 1.52, 9.3, 0, -4] },
   'sanh': { name: 'Sảnh, bể hoa ly', pose: [-2.35, 1.52, 1.35, 62, -14] },
   'dich-vu': { name: 'Phòng dịch vụ sinh viên', pose: [-7.25, 1.52, -0.4, 246, -8] },
-  'hanh-lang': { name: 'Hành lang tầng trệt', pose: [2.6, 1.52, -6.1, 270, -3] },
+  'hanh-lang': { name: 'Hành lang tầng 1', pose: [2.6, 1.52, -6.1, 270, -3] },
   'phong-kem': { name: 'Phòng tường kem', pose: [-9.7, 1.52, -8.6, 346, -7] },
   'phong-xanh': { name: 'Phòng tường xanh', pose: [-13.72, 1.52, -10.42, 273, -7] },
   'cau-thang': { name: 'Sảnh cầu thang', pose: [23.7, 1.52, 9.0, 92, -4] },
