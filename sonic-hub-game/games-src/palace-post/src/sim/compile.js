@@ -84,7 +84,7 @@ export function compile(src) {
         case 'beam': L.ents.push({ k: 'beam', x: X(v[0]) + 0.5, y: v[1], y2: v[2], on: v[3] ?? 1.5, off: v[4] ?? 1.7, at: v[5] ?? 0 }); break;
         case 'spk': for (let x = v[0]; x < v[1]; x++) put(X(x), v[3] === 'd' ? v[2] - 1 : v[2], v[3] === 'd' ? T.SPIKE_DOWN : T.SPIKE); break;
         case 'lad': fill(X(v[0]), X(v[0]) + 1, v[1], v[2], T.LADDER); L.lads.push({ x: X(v[0]), y0: v[1], y1: v[2] }); break;
-        case 'hill': { const p = []; for (let i = 0; i < v.length; i += 2) p.push([X(v[i]), v[i + 1]]); L.hills.push(layHill({ pts: p, st: kv.st || 'hill', x0: p[0][0], x1: p[p.length - 1][0] })); break; }
+        case 'hill': { const p = []; for (let i = 0; i < v.length; i += 2) p.push([Math.max(X(v[i]), i ? p[p.length - 1][0] + 0.15 : -1e9), v[i + 1]]); /* a cliff is a very steep line */ L.hills.push(layHill({ pts: p, st: kv.st || 'hill', x0: p[0][0], x1: p[p.length - 1][0] })); break; }
         case 'box': L.box = { n: v[0], x: X(v[1]), y: v[2] }; put(X(v[1]), v[2], T.STONE); break;
         case 'start': L.start = { x: X(v[0]) + 0.5, y: v[1] ?? 0, how: v[2] || 'walk' }; break;
         case 'exit': L.exit = v[0]; L.exitTo = v[1] !== undefined ? X(v[1]) : null; L.exitY = v[2]; break;

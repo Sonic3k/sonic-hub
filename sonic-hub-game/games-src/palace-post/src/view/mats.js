@@ -24,16 +24,20 @@ export function makeNoise(n = 256) {
 }
 
 /* The air between: thicker with distance, thicker low down, warmer towards the sun. Every material takes it. */
-THREE.ShaderChunk.fog_pars_vertex = 'varying vec3 vWp;';
-THREE.ShaderChunk.fog_vertex = `vec4 wP_ = vec4(transformed, 1.);
+THREE.ShaderChunk.fog_pars_vertex = '#ifdef USE_FOG\nvarying vec3 vWp;\n#endif';
+THREE.ShaderChunk.fog_vertex = `#ifdef USE_FOG
+vec4 wP_ = vec4(transformed, 1.);
 #ifdef USE_INSTANCING
   wP_ = instanceMatrix * wP_;
 #endif
-vWp = (modelMatrix * wP_).xyz;`;
-THREE.ShaderChunk.fog_pars_fragment = 'varying vec3 vWp; uniform vec3 fogColor, uAirSun, uAirLow, uSunDir; uniform float fogNear, fogFar; uniform vec4 uFog;';
+vWp = (modelMatrix * wP_).xyz;
+#endif`;
+THREE.ShaderChunk.fog_pars_fragment = '#ifdef USE_FOG\nvarying vec3 vWp; uniform vec3 fogColor, uAirSun, uAirLow, uSunDir; uniform float fogNear, fogFar; uniform vec4 uFog;\n#endif';
 export const AIR = `vec3 toEye = vWp - cameraPosition; float dist_ = length(toEye); float fog_ = 1. - exp(-max(0., dist_ - uFog.x)*uFog.y); fog_ = max(fog_, uFog.w*smoothstep(uFog.z + 1.5, uFog.z - 6., vWp.y)*.9);
   float low_ = smoothstep(9., -3., vWp.y); vec3 air_ = mix(fogColor, uAirLow, low_*.7); air_ = mix(air_, uAirSun, pow(max(dot(toEye/dist_, uSunDir), 0.), 3.)*.8);`;
-THREE.ShaderChunk.fog_fragment = `{ ${AIR} gl_FragColor.rgb = mix(gl_FragColor.rgb, air_, fog_); }`;
+THREE.ShaderChunk.fog_fragment = `#ifdef USE_FOG
+{ ${AIR} gl_FragColor.rgb = mix(gl_FragColor.rgb, air_, fog_); }
+#endif`;
 
 const share = s => { s.uniforms.uT = ENV.T; s.uniforms.uNoise = ENV.noise; s.uniforms.uSunDir = ENV.sunDir; s.uniforms.uAirSun = ENV.airSun; s.uniforms.uAirLow = ENV.airLow; s.uniforms.uFog = ENV.fog; s.uniforms.uRim = ENV.rim; s.uniforms.uWind = ENV.wind; s.uniforms.uSunCol = ENV.sunCol; s.uniforms.uCaus = ENV.caus; };
 let serial = 0;
@@ -72,13 +76,13 @@ export function paint(o = {}) {
 
 /* ── ground: turf over earth ── the shape says how high its edge is (top); the rest is painted by distance from there */
 export function landMat(c) {
-  const u = { gA: { value: new THREE.Color(c.grass[0]) }, gB: { value: new THREE.Color(c.grass[1]) }, sA: { value: new THREE.Color(c.soil[0]) }, sB: { value: new THREE.Color(c.soil[1]) }, stC: { value: new THREE.Color(c.stone || c.soil[0]) }, turf: { value: c.turf ?? 1 }, wetY: { value: c.wet ?? -0.9 }, strat: { value: c.strata ?? 0.5 } };
-  return paint({ u, noise: [0.05, 0.12], rim: 0.25, vpars: 'attribute float top; varying float vTop;', vert: 'vTop = top;', fpars: 'varying float vTop; uniform vec3 gA, gB, sA, sB, stC; uniform float turf, wetY, strat;', frag: `
+  const u = { gA: { value: new THREE.Color(c.grass[0]) }, gB: { value: new THREE.Color(c.grass[1]) }, sA: { value: new THREE.Color(c.soil[0]) }, sB: { value: new THREE.Color(c.soil[1]) }, stC: { value: new THREE.Color(c.stone || c.soil[0]) }, turf: { value: c.turf ?? 1 }, wetY: { value: c.wet ?? -0.9 }, strat: { value: c.strata ?? 0.5 }, pebK: { value: c.peb ?? 0.85 } };
+  return paint({ u, noise: [0.05, 0.12], rim: 0.25, vpars: 'attribute float top; varying float vTop;', vert: 'vTop = top;', fpars: 'varying float vTop; uniform vec3 gA, gB, sA, sB, stC; uniform float turf, wetY, strat, pebK;', frag: `
     { float d = vTop - vWp.y; vec2 q = vec2(vWp.x + vWp.z*.7, vWp.y - vWp.z*.3); float n1 = texture2D(uNoise, q*.045).r, n2 = texture2D(uNoise, vWp.xz*.31 + q.y*.2).g, n3 = texture2D(uNoise, q*vec2(.13,.17)).g; vec4 pb = texture2D(uNoise, q*.11 + n1*.05);
       float e = .24 + .16*(n1 - .5) + .085*sin(vWp.x*2.3 + n1*7.) + .055*sin(vWp.x*5.9 + 1.3) + .03*sin(vWp.x*13.); float up = smoothstep(.35, .7, vWn.y);
       float g = max(up, smoothstep(e + .025, e - .025, d))*turf;
       vec3 so = mix(sA, sB, clamp(d*.13 + (n1-.5)*.35, 0., 1.)); float ly = sin((vWp.y*1.15 + n1*1.6)*4.6); so *= 1. + strat*(.10*smoothstep(.2, .95, ly) - .10*smoothstep(-.3, -.95, ly)); so *= .90 + .22*n3;
-      float peb = smoothstep(.60, .68, pb.b); so = mix(so, stC*(.78 + .5*smoothstep(.6, .95, pb.b)), peb*.85*smoothstep(.5, 1.1, d)); so *= 1. - .22*smoothstep(.50,.60,pb.b)*(1. - peb);
+      float peb = smoothstep(.60, .68, pb.b); so = mix(so, stC*(.78 + .5*smoothstep(.6, .95, pb.b)), peb*pebK*smoothstep(.5, 1.1, d)); so *= 1. - .26*pebK*smoothstep(.50,.60,pb.b)*(1. - peb);
       so *= mix(.52, 1., smoothstep(e - .02, e + .42, d)); so *= mix(1., .62, smoothstep(wetY + .34, wetY + .05, vWp.y + (n3-.5)*.2));
       vec3 gr = mix(gA, gB, clamp(n2*1.1 - .1 + (n1-.5)*.6, 0., 1.)); gr *= 1. + .16*smoothstep(.10, .0, abs(d - e + .07))*(1. - up); gr *= mix(1., .80 + .3*n2, up);
       diffuseColor.rgb = mix(so, gr, g); }` });
@@ -90,7 +94,7 @@ export function hillMat(c) {
   return paint({ u, noise: [0.02, 0.08], rim: 0.18, fpars: 'uniform vec3 gA, gB, rA, rB, cap; uniform vec4 k;', frag: `
     { vec2 q = vec2(vWp.x + vWp.z*.5, vWp.y - vWp.z*.25)/k.z; float n1 = texture2D(uNoise, q*.021).r, n2 = texture2D(uNoise, q*.085).g, n3 = texture2D(uNoise, vec2(q.x*.055 + n1*.12, q.y*.030)).r, n4 = texture2D(uNoise, vec2(q.x*.12, q.y*.05) + n1*.2).r;
       float g = smoothstep(k.x - .05, k.x + .05, vWn.y + (n1 - .5)*.34 + (n2 - .5)*.16); vec3 r = mix(rB, rA, clamp(n3*1.5 - .25 + (vWn.y - .3)*.5, 0., 1.)); r *= .88 + .24*n2; r *= 1. - .30*smoothstep(.05, .0, abs(n4 - .5)); r = mix(r, rB*.72, smoothstep(.10, .0, abs(vWn.y + (n1 - .5)*.34 + (n2 - .5)*.16 - k.x + .05))*.35);
-      vec3 gr = mix(gA, gB, clamp(n1*1.7 - .45 + (vWn.y - .62)*1.5, 0., 1.)); gr *= .92 + .18*n2; float sp = smoothstep(.60, .70, texture2D(uNoise, q*.05 + 3.1).b); gr = mix(gr, gA*.82, sp*.45);
+      vec3 gr = mix(gA, gB, clamp(n1*1.7 - .45 + (vWn.y - .62)*1.5, 0., 1.)); gr *= .92 + .18*n2; float sp = smoothstep(.60, .70, texture2D(uNoise, q*.05 + 3.1).b); gr = mix(gr, gA*.86, sp*.26);
       vec3 c = mix(r, gr, g); c = mix(c, cap*(.9 + .2*n2), smoothstep(k.y - 1.2, k.y + 1.2, vWp.y + (n1 - .5)*5.)*smoothstep(.3, .6, vWn.y + n2*.25)); diffuseColor.rgb = c; }`, last: c.haze ? `{ vec3 e_ = normalize(vWp - cameraPosition); outgoingLight = mix(outgoingLight, mix(fogColor, uAirLow, smoothstep(10., -2., vWp.y)*.6), k.w); }` : '' });
 }
 
@@ -126,8 +130,8 @@ export function lavaMat(land) {
   return new THREE.ShaderMaterial({ uniforms: { uT: ENV.T, uNoise: ENV.noise, uFog: ENV.fog, fogColor: ENV.air, land: { value: land.tex }, lw: { value: land.w } }, vertexShader: 'varying vec3 vWp; void main(){ vec4 w = modelMatrix*vec4(position,1.); vWp = w.xyz; gl_Position = projectionMatrix*viewMatrix*w; }',
     fragmentShader: `varying vec3 vWp; uniform float uT, lw; uniform sampler2D uNoise, land; uniform vec3 fogColor; uniform vec4 uFog;
       void main(){ vec2 p = vWp.xz; float D = length(vWp - cameraPosition); vec4 w = texture2D(uNoise, p*.03 + uT*.006); vec2 q = p*vec2(.055,.075) + (w.rg - .5)*.35; float a = texture2D(uNoise, q + vec2(uT*.011, 0.)).r, b = texture2D(uNoise, q*2.3 - vec2(uT*.017, uT*.004)).b, c = texture2D(uNoise, q*1.4 + vec2(0., uT*.01)).g;
-        float h = a*.75 + b*.32 + c*.18 - .22; float cr = smoothstep(.30, .52, h); vec3 col = mix(vec3(.10,.012,.012), vec3(1.25,.16,.02), smoothstep(.12,.40,h)); col = mix(col, vec3(3.0,1.05,.10), cr); col = mix(col, vec3(4.2,2.6,.75), smoothstep(.62,.85,h)); col *= .86 + .14*sin(uT*1.3 + p.x*.4);
-        float lx = texture2D(land, vec2(vWp.x/lw, .5)).r*16.; float dz = max(0., max(vWp.z - 1.2, -3. - vWp.z)); float d = length(vec2(lx, dz)); col += vec3(1.6,.55,.08)*smoothstep(.45, .0, d + (c-.5)*.4); float fog_ = 1. - exp(-max(0., D - uFog.x)*uFog.y*1.6); gl_FragColor = vec4(mix(col, fogColor + vec3(.10,.02,.0), fog_), 1.); }` });
+        float h = a*.75 + b*.32 + c*.18 - .22; float cr = smoothstep(.38, .66, h); vec3 col = mix(vec3(.10,.012,.012), vec3(.80,.075,.01), smoothstep(.16,.46,h)); col = mix(col, vec3(1.55,.36,.03), cr*.9); col = mix(col, vec3(2.1,1.0,.18), smoothstep(.66,.95,h)); col *= .86 + .14*sin(uT*1.3 + p.x*.4);
+        float lx = texture2D(land, vec2(vWp.x/lw, .5)).r*16.; float dz = max(0., max(vWp.z - 1.2, -3. - vWp.z)); float d = length(vec2(lx, dz)); col += vec3(1.1,.34,.05)*smoothstep(.45, .0, d + (c-.5)*.4); float fog_ = 1. - exp(-max(0., D - uFog.x)*uFog.y*1.6); gl_FragColor = vec4(mix(col, fogColor + vec3(.10,.02,.0), fog_), 1.); }` });
 }
 /** the land's edges along the level, for the foam: how far each spot is from the nearest ground */
 export function landStrip(w, solid) {

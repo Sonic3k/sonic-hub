@@ -114,6 +114,6 @@ e crow 48 3
 w 45 54 9 99
 g 53 54 2
 g 54 55 1
-g 55 83 0
+g 55 83 0 ground
 box 15 66 3
 sign 77.3 palace`] };
