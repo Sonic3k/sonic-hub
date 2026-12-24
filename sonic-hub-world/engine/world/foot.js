@@ -10,7 +10,7 @@
        (`walk.turned`, set while it is built), by a list of solids that stand at any angle (solids.js): with it he finds his
        way round what he walks into. Where no site has an area (a kerb) he stands and looks, as before;
      · a tap on the car: back at the wheel;
-     · a tap on a door's bright dot — the world's `interiors: [{ id, place, door: [x, y, z], out: [x, z, heading°], name? }]`,
+     · a tap on a door's bright dot — the world's `interiors: [{ id, place (or page: its own page), door: [x, y, z], out: [x, z, heading°], name? }]`,
        `place` an ordinary place (README: "What a place is") — and the page fades and he stands inside that place, at its
        `views.cua`: the place's own scene, light, bounds, solids, floor, pace, dots and cards. A touch on its dot
        `ra-ngoai` and the page fades and he stands outside again at `out`;
@@ -53,7 +53,7 @@ const DOOR_SEEN = 80, DOOR_REACH = 60;   // metres: from how far a door's dot sh
     (doorOpen: whether a door is there in the moment's year — the atlas gives each inside its years) */
 export function setupFoot(o) {
   const { renderer, canvas, scene, sites, car } = o, $ = o.el;
-  const interiors = (o.interiors || []).filter(i => i && i.place && i.door);
+  const interiors = (o.interiors || []).filter(i => i && (i.place || i.page) && i.door);
   const open = it => !o.doorOpen || o.doorOpen(it);
   const cam = new THREE.PerspectiveCamera(62, 1, 0.1, 1400);
   let mode = null;               // null (at the wheel) | 'foot' | 'inside'
@@ -285,6 +285,7 @@ export function setupFoot(o) {
   function enter(id, now) {
     const it = interiors.find(i => i.id === id);
     if (!it || swapping || mode === 'inside' || !open(it)) return Promise.resolve(false);
+    if (it.page) return o.toPage ? o.toPage(it) : Promise.resolve(false);              // (B3: a door that leads to the inside's own page)
     nav.setRide(null);                                                                // (run 10: not inside a place on it)
     if (now) { build(it); return Promise.resolve(true); }
     swapping = true; nav.letGo();
@@ -381,7 +382,7 @@ export function setupFoot(o) {
     walks: () => sites.filter(s => s.walk && s.walk.area).map(s => ({ id: s.id, name: s.name || null, area: s.walk.area, solids: s.shared ? s.shared.solids.length : 0, floor: !!s.walk.floor, wheels: !!s.walk.wheels, outs: s.walk.outs || null, streets: s.walk.streets || null })),
     /** (run 10, for the checks) a site's floor and solids, by its id */
     walkSite: id => { const s = sites.find(q => q.id === id); return s && s.walk ? { floor: s.walk.floor || null, solids: s.shared ? s.shared.solids : [] } : null; },
-    doors: () => interiors.map(it => ({ id: it.id, name: it.name || it.place.meta.title, door: it.door, out: it.out || null, open: open(it), from: it.from || null, to: it.to || null, of: it.of || null, hours: Object.keys(it.place.light.hours), cua: (it.place.views.cua || it.place.views[it.place.start] || Object.values(it.place.views)[0]).pose, exit: !!(it.place.views.cua) })),
+    doors: () => interiors.filter(it => !it.page).map(it => ({ id: it.id, name: it.name || it.place.meta.title, door: it.door, out: it.out || null, open: open(it), from: it.from || null, to: it.to || null, of: it.of || null, hours: Object.keys(it.place.light.hours), cua: (it.place.views.cua || it.place.views[it.place.start] || Object.values(it.place.views)[0]).pose, exit: !!(it.place.views.cua) })),
     inside: () => (here ? { id: here.it.id, title: here.place.meta.title, hour: here.hour, year: here.year, phase: here.phase ? here.phase.id : null, builtMs: here.builtMs, pose: nav.getPose(), dots: here.dots.filter(follow).map(d => ({ id: d.id, pos: d.pos, r: d.r })), solids: here.shared.solids.length, bounds: here.place.bounds || null, floor: !!here.place.floor, speed: here.place.speed || null, views: Object.entries(here.place.views).map(([k, v]) => [k, v.pose]),
       meshes: (() => { let n = 0; here.sceneI.traverse(x => { if (x.isMesh) n++; }); return n; })() } : null),
     solids: () => (mode === 'inside' ? here.shared.solids : out && out.zone ? [...sitesOf(zid).flatMap(ownSolids), ...carSolids()] : [...((out && out.site && out.site.shared && out.site.shared.solids) || []), ...carSolids()]),

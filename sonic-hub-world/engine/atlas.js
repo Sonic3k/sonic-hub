@@ -14,9 +14,11 @@ import ATLAS from '../atlas/atlas.json' with { type: 'json' };
 export { ATLAS };
 for (const p of ATLAS.places) p.spots = p.spots || [];                           // (a place at level 1 has none in the atlas: the bake finds them)
 /** a place the atlas gives no spot (level 1: its point and its times) takes the spots its region's bake found for it
-    (world/<region>/places.json, written by data/world.py: the kerb of its street) — the same shape as an atlas spot */
+    (world/<region>/places.json, written by data/world.py: the kerb of its street) — the same shape as an atlas spot; and
+    its inside with no door of its own takes the bake's (on its building's front, over against that kerb): a door that
+    leads to the inside's own page (`page`) */
 export function withBaked(baked, A = ATLAS) {
-  for (const [id, b] of Object.entries((baked && baked.places) || {})) { const p = A.places.find(q => q.id === id); if (p && !p.spots.length) p.spots = (b.spots || []).map(s => ({ ...s, baked: true })); }
+  for (const [id, b] of Object.entries((baked && baked.places) || {})) { const p = A.places.find(q => q.id === id); if (p && !p.spots.length) p.spots = (b.spots || []).map(s => ({ ...s, baked: true })); if (p && b.door) for (const i of p.inside || []) if (!i.door) Object.assign(i, { door: b.door, out: b.out, page: true }); }
 }
 /** a baked spot's piece of walk as the walker's areas take it (rectangles x0, z0, x1, z1): the walk's polygon cut every 2 m,
     the pieces joined while their box is no wider across than a piece (a straight walk along x or z is one rectangle) */
@@ -124,6 +126,10 @@ export const insideOpen = (i, when) => !i.from || holds(i, when);
 /** a place that is only its inside for now: built, with an inside, and nothing yet that says where in the region it stands (no spot, and no point `at` for the
     bake to find one from). It is entered by its inside's own page; the day it has a point or a spot it is a place like the others */
 export const insideOnly = p => p.level >= 1 && !(p.spots || []).length && !p.at && (p.inside || []).length > 0;
+/** a place outside its region's ground (`far`): a drive there ends in a change of scene */
+export const farOff = p => !!(p && p.far);
+/** an inside that is entered by a page of its own, not by a door that builds it in the world (withBaked): his memories of the place lead straight there */
+export const pageInside = p => ((p && p.inside) || []).find(i => i.page) || null;
 /** a place one can stand at: built (level ≥ 1) with a spot */
 export const standable = p => p.level >= 1 && (p.spots || []).length > 0;
 

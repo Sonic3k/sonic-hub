@@ -51,6 +51,7 @@ sonic-hub-world/
 | `/` | the list: the atlas's regions and, under each, its places (one card a place: its times, what it was, how far it is built, *Tới đó*, *Vào thẳng* — both at a full moment: the place's usual date, its inside's first day or else the first day of its longest time) |
 | `/places/<id>` | a place. `?at=2007-06-15T18:05` opens it on that year and hour (the hub's own way of naming a moment, as on `/pc?at=`); `#<room>` opens it in that room; `?look=hoat-hinh` opens it drawn that way (see Looks). Its *Ra vùng* carries a full moment: that year at the place's first day in it |
 | `/places/<region>?at=<moment>&to=<place>[&spot=<spot>][&by=foot\|car]` | a region (a world) at that moment, standing at that place of the atlas (beside the car when a car is his on that date and `by` is not `foot`). `?at=` alone is the region's start route at that date (on foot at the first place of that date when the route's place is not of it or no car is his then); nothing is the region's `start` date |
+| `/places/<region>?at=<moment>&from=<place>` | from a place outside the region's ground (atlas `far`): at the wheel and on the move where the ground begins, on the way to the home of that date (without a car that date: as `?at=` alone) |
 | `/places.json` | the list as data (served with CORS): `sonic-hub-web`'s Portal reads it to show what is inside; `atlas.regions[].years` there is derived |
 
 `?at=` is read in full. It is Vietnam's wall-clock, as Sonic Hub writes it; the world reads it on the region's own clock
@@ -129,12 +130,14 @@ optionally last, the atlas (so `tools/atlas-test.mjs` runs them on a made-up one
 | a new place at level 1 (rough: the map's own ground) | (2112 W 157th St is such an entry: it came in by changing its `level` from 0 to 1 and nothing else — its blocks are fetched and listed `# for gardena-2112` in blocks.txt, built only while it is at level 1; with it in, the 40 routes before it and every tile but the one at the old edge its street runs on across came out byte for byte the same) one entry in `places`: `id`, `region`, names, `kind`, `times`, `level: 1`, `at: [lat, lon]` and `street` (`guess` where the point is guessed) — no spot, no code. The bake gives it a kerb spot and its routes to and from every other place; if its point lies beyond the map's data, add the 1 km blocks round it and on the way to it (`fetch.py --add I,J`, then `# for <place id>` after each in blocks.txt: a block beyond the world's box is built only for a place at level 1 or more) |
 | a named way between two places | an entry in `ways` of `places/<region>/data/driving.json`: `from`, `to` (place ids), `spot` (if the place has more than one), `via` (the words he reads), `stages` (names of `stage`, in order); it replaces the quickest streets for that pair |
 | how a hand-built place's car leaves and arrives | its entry in `places` of `driving.json`: `leave` (`a`, `begin`, `head`, `gates`, `signals`, `stages`) and per spot `arrive` (`b`, `tail`, `park` or `kerb`, the words, `stages`); numbers a site's plan computes are pointed at (`@<plan>.json#<path>`, `@<rule>#<part>`), not copied |
+| a place outside the ground (the lighthouse, Long Beach, Westminster) | in the atlas `far`: `point` [lat, lon] and `from`, the homes he set out from; in `driving.json` its `edge`: the stage by whose road the drive leaves the ground. The rest is by rule (`world.py`: `edge_point`): where that road crosses the ground's edge nearest the point; the drive there ends 800 m short of it, still moving, and the page changes to the scene; the drive back begins 120 m inside it. Only for homes he lived in, with a car, on a day he was there |
 
 - **Adding a place**: one entry in `places` with its times and a spot (the spot's numbers from what is built — a route's
   end, a site's plan — never by eye); or, at level 1, its point (`at`) and `street` and no spot: the bake finds its kerb.
   Level 0 is allowed with no spot: it is listed under *Chưa dựng*. A place built **only inside**, of which it is not yet said where it stands, has neither spot nor
-  `at` (level 3, its `inside` with `door: null`, `out: null`; `far` keeps the point of a place that lies outside the baked region, for the cut that will lead there): the panel's row and the list lead to the inside's own page (*Tới đó*, *Vào thẳng*). Once it has a point the
-  bake gives it a kerb, and it is a place like the others.
+  `at` (level 3, its `inside` with `door: null`, `out: null`; `far`: a place outside the baked ground, see the table): the panel's row and the list lead to the inside's own page (*Tới đó*, *Vào thẳng*). Once it has a point the
+  bake gives it a kerb, and it is a place like the others; while its inside still has no `door`, the bake hangs the door's bright dot on the front of the building the point lies in, over against that
+  kerb (`world/places.json` `door`: a guess, and the inside's `guess` says so), and the dot and *Vào …* open the inside's own page.
 - **Adding a time**: one entry in its `times`. The panel's *Lúc khác* shows it as a row, the list page shows it.
 - **Adding an inside**: build the scene as an ordinary place that keeps the contract of a place entered from a world
   (`views.cua`, a dot `ra-ngoai`, the world's three hours), list it in the region's `SCENES` (its `place.js`: which
@@ -161,7 +164,7 @@ reached by a door); **map markers and fast travel** (the panel's places, *Tới 
 - `of`: the same place and day are already told by that other row (an event before an episode, an episode before an album); the page shows each occasion once. `outside`: its day is not in the place's times.
 - **Ids and dates only.** What a memory is called stays in the hub: the page asks for the events' titles when the tab *Ký ức* is opened; an episode or an album stands there under the place's name.
 
-On the panel's tab *Ký ức* a tied memory has *Tới đó*: he stands at that place on that day, in that part of the day (`goAt`; in another region, or at a place that is only its inside, that page opens at the
+On the panel's tab *Ký ức* a tied memory has *Tới đó*: he stands at that place on that day, in that part of the day (`goAt`; in another region, or at a place whose inside is a page of its own, that page opens at the
 moment). *Ngẫu nhiên* takes one of the region's tied memories; a region without any, one of its places and times.
 
 ## What a place is
@@ -229,8 +232,8 @@ Nothing else changes: the list, `places.json` and the door on the hub's Portal p
 
 ### The way out
 
-A place's own page has the button *Đi đâu* too: its years, *Ra vùng* (its region's page at this place and this moment,
-when the atlas puts it in a region with outdoors) and *Nơi chốn* (the list). A place may also have a door that leads on:
+A place's own page has the button *Đi đâu* too: its years, *Ra vùng* (its region's page at this place and this moment — from a place outside the region's ground
+on his way in, at the wheel —, when the atlas puts it in a region with outdoors) and *Nơi chốn* (the list). A place may also have a door that leads on:
 `gate: [x0, z0, x1, z1, heading, height]`, the strip of floor before it, and `onward({ year, hour })`, the address of the page
 behind it. Walked at for a moment, faced, it opens (`engine/app.js`; van-bao-507 → the gallery in `ha-noi`).
 
@@ -784,6 +787,8 @@ The tools need Playwright and Chrome (`PLAYWRIGHT`, `CHROME`, see tools/lib.mjs)
 `node_modules` in place of the CDN (a world's page is served from `dist/` under a made-up address, since it fetches
 its data as it goes). They also answer the pages' own two Google addresses with the same type from npm (`@fontsource/*`), and stop
 if it is not in: the face a browser falls back to is narrower, and what is measured in it is not what a telephone shows.
+`node places/south-bay/cut-checks.mjs` follows the changes of scene from page to page as a telephone does: a drive out of the ground and back in, the doors that lead to a page of their own.
+
 `node tools/phone-checks.mjs [place …]` lays every state of every page out on telephones, 320 to 430 px wide and on their side:
 no button outside the page, nothing over anything by half, no words cut, every button 40 px high. An opened sheet or card
 stands under the top of the page (`--top`, `--head`, `--bar`: measured by the page) and scrolls inside. `tools/shot.mjs` photographs a place from its views or from given poses;

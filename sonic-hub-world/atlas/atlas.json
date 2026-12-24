@@ -121,7 +121,8 @@
     {
       "id": "seven-leaves-torrance", "region": "south-bay", "name": "7 Leaves Cafe · Torrance", "short": "7 Leaves Cafe", "address": "18547 S Western Ave, Torrance",
       "kind": "quán trà", "level": 3, "site": null,
-      "src": "name: his cups and a small board in his pictures; address: the town's own list of restaurants (discovertorrance.com, read 22/12/2026); both confirmed by him 24/12/2026",
+      "at": [33.862131, -118.309823], "street": "South Western Avenue", "routes": "homes",
+      "src": "name: his cups and a small board in his pictures; address: the town's own list of restaurants (discovertorrance.com, read 22/12/2026); both confirmed by him 24/12/2026. at: OpenStreetMap node 12773173491, the cafe itself with this number",
       "times": [
         { "from": "2020-07-12", "to": "2020-07-12", "what": "ghé quán, ghế úp trên bàn" },
         { "from": "2020-07-25", "to": "2020-07-25", "what": "ghé quán buổi tối" },
@@ -130,7 +131,7 @@
       "spots": [],
       "inside": [
         { "scene": "seven-leaves-torrance", "name": "Phòng ngồi", "from": "2020-07-12", "to": "2021-05-09", "door": null, "out": null,
-          "guess": "không ảnh nào chụp cửa quán: chưa có cửa vào từ ngoài phố" }
+          "guess": "không ảnh nào chụp cửa quán: chấm sáng ở mặt nhà phía bãi xe là đoán" }
       ]
     },
     {
@@ -178,36 +179,39 @@
     {
       "id": "manhattan-village", "region": "south-bay", "name": "Manhattan Village", "short": "Manhattan Village", "address": "3200 N Sepulveda Blvd, Manhattan Beach",
       "kind": "trung tâm mua sắm", "level": 3, "site": null,
+      "at": [33.8992, -118.3936], "street": "North Sepulveda Boulevard", "reach": 260, "routes": "homes",
       "times": [
         { "from": "2022-09-18", "to": "2022-09-18", "what": "đi trong trung tâm mua sắm" }
       ],
-      "src": "times: the clock of his seven pictures IMG_9190-9196 (18/9/2022 15:36-15:38). name: on the mall's own hoarding in IMG_9190. address: shopmanhattanvillage.com/information and manhattanbeach.gov (read 23/12/2026)",
+      "src": "times: the clock of his seven pictures IMG_9190-9196 (18/9/2022 15:36-15:38). name: on the mall's own hoarding in IMG_9190. address: shopmanhattanvillage.com/information and manhattanbeach.gov (read 23/12/2026). at: the hall inside the mall (OpenStreetMap: its corridors), 220 m from the avenue: hence `reach`",
       "spots": [],
       "inside": [
         { "scene": "manhattan-village", "name": "Lối đi trong nhà", "from": "2022-09-18", "to": "2022-09-18", "door": null, "out": null,
-          "guess": "không ảnh nào chụp cửa ra vào: chưa có cửa vào từ ngoài phố" }
+          "guess": "không ảnh nào chụp cửa ra vào: chấm sáng bên vỉa hè Sepulveda là đoán" }
       ]
     },
     {
       "id": "sushi-sumo-gardena", "region": "south-bay", "name": "Sushi Sumo · Gardena", "short": "Sushi Sumo", "address": "1831 W Redondo Beach Blvd, Gardena",
       "kind": "quán ăn", "level": 3, "site": null,
-      "src": "name: the staff's shirts in his pictures; address: a listing (frankiapp.com, read 22/12/2026), the town and post code as on a paper sleeve at the counter; both confirmed by him 24/12/2026",
+      "at": [33.888534, -118.31005], "street": "West Redondo Beach Boulevard", "routes": "homes",
+      "src": "name: the staff's shirts in his pictures; address: a listing (frankiapp.com, read 22/12/2026), the town and post code as on a paper sleeve at the counter; both confirmed by him 24/12/2026. at: the one row of shops on the odd side of the street just west of Western Avenue (OpenStreetMap way 442241858, ten units); which of the ten is a guess",
       "times": [ { "from": "2022-04-16", "to": "2022-04-16", "what": "ăn sushi băng chuyền" } ],
       "spots": [],
       "inside": [
         { "scene": "sushi-sumo-gardena", "name": "Chỗ ngồi ở quầy", "from": "2022-04-16", "to": "2022-04-16", "door": null, "out": null,
-          "guess": "không ảnh nào chụp cửa quán: chưa có cửa vào từ ngoài phố" }
+          "guess": "không ảnh nào chụp cửa quán: gian nào trong dãy và chấm sáng ở mặt nhà là đoán" }
       ]
     },
     {
       "id": "triple-t-gardena", "region": "south-bay", "name": "Triple-T · Gardena", "short": "Triple-T", "address": "15703 Crenshaw Blvd, Gardena",
       "kind": "quán ăn", "level": 3, "site": null,
+      "at": [33.888425, -118.327166], "street": "Crenshaw Boulevard", "routes": "homes",
       "times": [ { "from": "2022-01-14", "to": "2022-01-14", "what": "ghé quán buổi chiều" } ],
-      "src": "times: the clock of his three pictures IMG_8804-8806 (14/1/2022 15:16-15:19). name: read on its front in IMG_8804. address: a listing (frankiapp.com, read 22/12/2026), confirmed by him 24/12/2026",
+      "src": "times: the clock of his three pictures IMG_8804-8806 (14/1/2022 15:16-15:19). name: read on its front in IMG_8804. address: a listing (frankiapp.com, read 22/12/2026), confirmed by him 24/12/2026. at: the building: his three pictures ask for one 19 m deep with its front on a car park and the number 15701 at the right end of that front; of the four on that corner of the map (OpenStreetMap) one is deep enough, way 442246702, its front to the east; the shop lies 8 m along it from that end",
       "spots": [],
       "inside": [
         { "scene": "triple-t-gardena", "name": "Chỗ ngồi trong quán", "from": "2022-01-14", "to": "2022-01-14", "door": null, "out": null,
-          "guess": "cửa quán có trong ảnh mặt tiền, nhưng quanh quán chưa có phố: chưa có cửa vào từ ngoài phố" }
+          "guess": "cửa đặt ở mặt nhà, theo ảnh mặt tiền; nhà nào trên bản đồ thì suy từ bề sâu của quán và số 15701 ở góc nhà" }
       ]
     },
     {

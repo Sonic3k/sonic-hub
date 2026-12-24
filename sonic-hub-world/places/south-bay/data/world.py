@@ -3174,6 +3174,7 @@ def route(W, roads, service, S, spec):
     else: park = parked(roads, service, spec) if spec.get('park') else None
     places = {k: spec[k] for k in ('fromPlace', 'fromSpot', 'toPlace', 'toSpot') if k in spec}
     if 'way' in spec: places['via'] = spec['way']                                  # (the words he reads for the way it goes: `via` in the spec is its stages)
+    if spec.get('edge'): places['edge'] = spec['edge']                             # (B3: 'out' — the road goes on past its end, and so does the car; 'in' — it begins on the move)
     return dict(id=spec['id'], name=spec['name'], frm=spec['from'], to=spec['to'], **places, home=spec.get('home'), park=park, by=spec.get('by'), note=spec.get('note'), length=round(cl[-1], 1), stray=round(stray, 2), outside=[round(outside[0], 2), round(outside[1], 1)],
                 pts=[int(round(v * 1000)) for pt in p for v in pt], hd=[int(round(a * 1e5)) for a in th], k=[int(round(c * 1e6)) for c in kap],
                 lim=lim, band=band, ctl=sorted(ctl), turns=tl, names=[[s, (names[k - 1][1] if n == 'Nhánh nối' and k and names[k - 1][1].startswith(('Nhánh', 'Lối ra')) else n)] for k, (s, n) in enumerate(names)], straight=straight, **(dict(y=[int(round(v * 1000)) for v in yy]) if any(yy) else {}))
@@ -3530,7 +3531,7 @@ def ends(part, key):
     """a place's leave (or a spot's arrive) as a route's spec takes it"""
     part = resolve(dict(part)); out = {}
     for k, v in part.items():
-        if k in ('stages', 'spot', 'guess', 'kerb'): continue
+        if k in ('stages', 'spot', 'guess', 'kerb', 'edge'): continue
         if k in ('head', 'tail'):
             out[k] = [tuple(p[:2]) for p in v]
             if v and len(v[0]) > 2: out[k + '_y'] = [p[2] for p in v]
@@ -3548,6 +3549,9 @@ def region_places(extra=None):
     for p in ATLAS['places']:
         if p['region'] != REGION or p.get('level', 0) < 1: continue
         d = DRIVING['places'].get(p['id'])
+        if p.get('far'):                                                            # (B3) a place outside the baked ground: a drive there ends at the edge, on the road that leaves for it (`edge`), and one from there begins there
+            if d and d.get('edge'): e = dict(edge=d['edge'], stages=[d['edge']]); out.append(dict(id=p['id'], key=d.get('key', p['id']), frm=p['name'], short=p.get('short', p['name']), leave=dict(e, spot=None), arrive={None: dict(e, to=p['name'])}, spots=[None], far=True))
+            continue
         spots = [s for s in p.get('spots') or [] if s.get('car')] or [s for s in (extra or {}).get(p['id'], []) if s.get('car')]
         if not spots: continue
         if d:
@@ -3585,7 +3589,8 @@ def make_routes(places):
         if w.get('stages') is not None: spec['via'] = w['stages']
         spec['from'] = F['frm']; spec['name'] = w.get('name') or ('%s → %s (%s)' % (F['short'], spec['to'], by) if by else '%s → %s' % (F['short'], spec['to']))
         if by: spec['by'] = by
-        if spec.get('park') is None: spec['park'] = 'end'
+        if Tp.get('far') or F.get('far'): spec['edge'] = 'out' if Tp.get('far') else 'in'; spec['edge_road'] = stages_of([(Tp if Tp.get('far') else F)['leave']['edge']]); spec['edge_to'] = t if Tp.get('far') else f
+        if spec.get('park') is None and spec.get('edge') != 'out': spec['park'] = 'end'
         return spec
     done = set()
     for w in named:
@@ -3595,7 +3600,7 @@ def make_routes(places):
     for F in places:                                                               # the quickest streets where he named no way
         for Tp in places:
             if Tp is F or not paired(F['id'], Tp['id']): continue
-            for s in Tp['spots']:
+            for s in Tp['spots'][:1] if F.get('far') else Tp['spots']:               # (B3: from a far place's scene one way on leads here, with no choice of a kerb: the home's own first)
                 if (F['id'], Tp['id'], s) in done: continue
                 st = stages_of(F['leave'].get('stages', [])) + [('any',)] + stages_of(Tp['arrive'][s].get('stages', []))
                 sp = spec_for(F['id'], Tp['id'], s, dict(via='đường nhanh nhất', by='qua đường nhanh nhất', stages=st, _n=1))
@@ -3611,10 +3616,39 @@ def paired(f, t):
     """(B2) a place whose row says `routes: homes` (a shop, a market, a post office he went to from home) is joined only with the home he lived
     in at the time, so that the list does not grow by the square; checks.mjs reads the same rule"""
     P = {p['id']: p for p in ATLAS['places']}; a, b = P[f], P[t]
+    if a.get('far') or b.get('far'):                                               # (B3) a far place: only the homes its row names, on days he had a car (in 2015 he came as a passenger)
+        far_, home = (a, b) if a.get('far') else (b, a); src = far_['far']['from']; src = [src] if isinstance(src, str) else src
+        cars = dict(times=[t_ for w_ in ATLAS['ways'] if w_['kind'] == 'car' for t_ in w_['times'] if REGION in t_.get('regions', [REGION])])
+        return not home.get('far') and home['id'] in src and any(lived_then(dict(times=[t_]), home) and lived_then(dict(times=[t_]), cars) for t_ in far_['times'])
     if 'homes' not in (a.get('routes'), b.get('routes')): return True
     home = b if a.get('routes') == 'homes' else a
     return home.get('kind') in HOME_KINDS and home.get('routes') != 'homes' and lived_then(a, b)
 ROUTES = make_routes(region_places())
+
+# ── a place outside the baked ground (atlas `far`; his words of 25/11/2026: a drive to it changes scene, the freeway is not drawn) ──
+# The drive leaves by the road its row in driving.json names (`edge`, a stage: a guess — no picture says which way he took) where that road
+# crosses the edge of the ground nearest the place; it ends EDGE_SEE m before the edge, so that he never sees where the ground stops, still at the
+# road's speed: the page changes to the place's scene there (engine/world/app.js, `edge`). The way back begins EDGE_IN m inside.
+EDGE_SEE, EDGE_IN = 800.0, 120.0
+def edge_point(W, roads, test, point, out, inside):
+    """→ the node (its x, z) the drive ends at (out) or begins at: along the ways that pass `test`, from where they cross the edge nearest `point`"""
+    nxt, prv = collections.defaultdict(list), collections.defaultdict(list)
+    for r in roads:
+        if not via_test(test, r): continue
+        for a, b in zip(r['nd'], r['nd'][1:]):
+            if not r['rev']: nxt[a].append(b); prv[b].append(a)
+            if not r['oneway'] or r['rev']: nxt[b].append(a); prv[a].append(b)
+    on = lambda n: inside(*W.xz[n]); far_ = lambda n: math.hypot(W.xz[n][0] - point[0], W.xz[n][1] - point[1])
+    cross = [(far_(b), a, b) for a in nxt for b in nxt[a] if (on(a) and not on(b) if out else on(b) and not on(a))]
+    if not cross: raise SystemExit('the road %s does not cross the edge of the baked ground' % (test,))
+    _, a, b = min(cross); n, was, go, left = (a, b, prv, EDGE_SEE) if out else (b, a, nxt, EDGE_IN)
+    while left > 0:
+        cand = [m for m in go[n] if m != was]
+        if not cand: raise SystemExit('the road %s ends %.0f m short of what is wanted from the edge' % (test, left))
+        to = lambda q, o: unit(W.xz[q][0] - W.xz[o][0], W.xz[q][1] - W.xz[o][1]); u = to(n, was)
+        m = max(cand, key=lambda q: to(q, n)[0] * u[0] + to(q, n)[1] * u[1])       # (on along the same roadway: the straightest of what follows)
+        left -= math.hypot(W.xz[m][0] - W.xz[n][0], W.xz[m][1] - W.xz[n][1]); was, n = n, m
+    return W.xz[n]
 
 # ── a place from one line (atlas level 1: its point `at` [lat, lon], no spot): where the car stands and where he stands ──
 # The rule of the streets' own kerbside parking (streets.py: S['sides'], the kerb's stretches with a walk behind them —
@@ -3705,6 +3739,33 @@ def kerb_spot(place, roads, S, tiles):
                 street=r['name'], walk=[list(p) for p in lo + hi], kerb=kerb, clear=round(min([math.hypot(fx - x, fz - z) for x, z in stuff] or [99]), 2),
                 src='the bake (world.py kerb_spot): the kerb of %s on the place\'s side, nearest its point, clear of crossings by %.0f m' % (r['name'], KERB_CLEAR)), None
           # (the places the atlas gives spots; main() adds those the bake finds a kerb for)
+DOOR_FAR, DOOR_OUT, DOOR_EDGE = 50.0, 0.25, 3.0
+def front_door(W, place, spot):
+    """(B3) where the bright dot of a place's inside hangs when no picture shows its door (atlas: `door` null): on the front of the building
+    its point lies in (else the nearest within 30 m) — of the walls that face him as he stands by his car, the spot nearest the
+    place's point — a guess, said so in the atlas; too far off to be touched from the kerb (DOOR_FAR), it hangs over the walk's
+    back edge beside him instead, on the place's side → [x, 1.5, z]"""
+    P = xz_of(place['at']); F = spot['foot'][:2]; best = None
+    for tg, nd in W.ways.values():
+        if tg.get('building') in (None, 'no', 'roof'): continue
+        p = W.pts(nd)
+        if len(p) < 4 or min(math.hypot(x - P[0], z - P[1]) for x, z in p) > 200: continue
+        g = SPolygon(p).buffer(0); d = g.distance(SPoint(P))
+        if d < 30 and (best is None or d < best[0]): best = (d, p, g)
+    if best:
+        _, p, g = best; sg = 1 if sum(a[0] * b[1] - b[0] * a[1] for a, b in zip(p, p[1:])) > 0 else -1; hit = None
+        for a, b in zip(p, p[1:]):
+            L = math.hypot(b[0] - a[0], b[1] - a[1])
+            if L < 1.5: continue
+            n = ((b[1] - a[1]) / L * sg, -(b[0] - a[0]) / L * sg)                 # (out of the building)
+            t = max(0.8 / L, min(1 - 0.8 / L, ((P[0] - a[0]) * (b[0] - a[0]) + (P[1] - a[1]) * (b[1] - a[1])) / L ** 2)) if L > 1.6 else 0.5
+            q = (a[0] + (b[0] - a[0]) * t + n[0] * DOOR_OUT, a[1] + (b[1] - a[1]) * t + n[1] * DOOR_OUT)
+            if (F[0] - q[0]) * n[0] + (F[1] - q[1]) * n[1] <= 0 or SLine([q, F]).crosses(g): continue
+            d = math.hypot(q[0] - P[0], q[1] - P[1])
+            if hit is None or d < hit[0]: hit = (d, q)
+        if hit and math.hypot(hit[1][0] - F[0], hit[1][1] - F[1]) <= DOOR_FAR: return [round(hit[1][0], 2), 1.5, round(hit[1][1], 2)]
+    w = spot['walk']; back = w[len(w) // 2:]; m = min(back, key=lambda q: math.hypot(q[0] - F[0] - (P[0] - F[0]) * 0.02, q[1] - F[1] - (P[1] - F[1]) * 0.02))
+    u = unit(P[0] - F[0], P[1] - F[1]); return [round(m[0] + u[0] * 0.3, 2), 1.5, round(m[1] + u[1] * 0.3, 2)]
 # ── bridges: how a bridge meets what is under it ──
 # A bridge's piers (bents: one column under a ramp, two or three across a freeway's deck, a cap over them) stand on
 # ground nothing else uses (world.py: ground_free, under_deck) — never on a street's pavement, a walk, an apron, the
@@ -4853,7 +4914,7 @@ def main():
         m = re.match(r'b(-?\d+)_(-?\d+)\s', l); f = re.search(r'#\s*for\s+(\S+)', l)
         if m and f and lv.get(f.group(1), 0) >= 1:
             I, J = int(m.group(1)), int(m.group(2)); b = (1000.0 * I, 1000.0 * (I + 1), 1000.0 * J, 1000.0 * (J + 1))
-            if b[0] >= bounds[1] or b[1] <= bounds[0] or b[2] >= bounds[3] or b[3] <= bounds[2]: MORE_BOXES.append(b)   # (a block the box cuts stays cut)
+            if b[0] < bounds[0] or b[1] > bounds[1] or b[2] < bounds[2] or b[3] > bounds[3]: MORE_BOXES.append(b)   # (B3: whole, also where the box cuts it: Hawthorne Boulevard runs on past z 10 500 towards the lighthouse)
     tiles, roads, service, counts, S, place = build(W, bounds); print('built in %.0f s' % (time.time() - t0), flush=True)
     ground_with_cuts(tiles, roads); print(' ground below 0:', CUT_AUDIT, flush=True)
     print(' terminals described (xsec):', TERM_WHOLE, flush=True)
@@ -4865,7 +4926,7 @@ def main():
     t1 = time.time(); DECK_AUDIT.update(DK.audits(tiles, DECK_PIECES, roads, HT.height, CLEAR=HT.CLEAR, HT_UP=HT_UP))
     print(' decks\' audits (%.0f s):' % (time.time() - t1), {k: len(DK._places(v)) for k, v in DECK_AUDIT.items()}, flush=True)
     # the places of the atlas at level 1 with no spot: their kerb spot by rule (kerb_spot), then the routes of every place
-    found, unplaced = {}, []
+    found, unplaced = {}, []; DOORS_FOUND = {}
     for p in ATLAS['places']:
         if p['region'] != REGION or p.get('level', 0) < 1 or p.get('spots') or not p.get('at'): continue
         # (B2: `street` may be a list, in order: the first of them that has a kerb for him within reach)
@@ -4875,16 +4936,24 @@ def main():
             if sp: break
             tried.append(why)
         why = ' · '.join(tried)
+        if sp and any(not i_.get('door') for i_ in p.get('inside') or []): DOORS_FOUND[p['id']] = front_door(W, p, sp); print(' place %s: the dot of its inside at %s' % (p['id'], DOORS_FOUND[p['id']]), flush=True)
         if sp: found[p['id']] = [sp]; print(' place %s: its kerb spot on %s, car %s, he %s' % (p['id'], sp['street'], sp['car'], sp['foot']), flush=True)
         else: unplaced.append(dict(id=p['id'], why=why)); print(' place %s: NO kerb spot:' % p['id'], why, flush=True)
     specs = make_routes(region_places(found)) if found else ROUTES
     routes, failed = [], []
     for spec in [s for s in specs if not os.environ.get('ONLY') or s['id'] in os.environ['ONLY'].split(',')]:   # (ONLY=id,…: a quick bake of some routes, while working on them)
         spec = dict(spec)
-        for k in ('a', 'b'):
-            if spec.get(k) is None: la, lo = spec[k + '_ll']; spec[k] = ((lo - LON0) * KX, -(la - LAT0) * KZ)
         t1 = time.time()
-        try: routes.append(route(W, roads, service, S, spec))
+        try:
+            if spec.get('edge'):                                                    # (B3)
+                P_ = next(p for p in ATLAS['places'] if p['id'] == spec['edge_to']); out_ = spec['edge'] == 'out'
+                within_ = lambda x, z: bounds[0] < x < bounds[1] and bounds[2] < z < bounds[3] or any(a <= x <= b and c <= z <= d for a, b, c, d in MORE_BOXES)
+                e_ = edge_point(W, roads, spec['edge_road'][0], xz_of(P_['far']['point']), out_, within_); spec['b' if out_ else 'a'] = e_
+                if not out_: spec['begin'] = e_
+                print(' route %s: %s the ground at (%.0f, %.0f)' % (spec['id'], 'leaves' if out_ else 'comes onto', *e_), flush=True)
+            for k in ('a', 'b'):
+                if spec.get(k) is None: la, lo = spec[k + '_ll']; spec[k] = ((lo - LON0) * KX, -(la - LAT0) * KZ)
+            routes.append(route(W, roads, service, S, spec))
         except (SystemExit, AssertionError) as e:                                   # (a route the map gives no way for, or whose own asserts fail: held with why, the bake goes on)
             if spec.get('rule') != 'quickest' and not spec['toPlace'] in found and not spec['fromPlace'] in found: raise
             failed.append(dict(id=spec['id'], fromPlace=spec['fromPlace'], toPlace=spec['toPlace'], toSpot=spec['toSpot'], why=['the builder could not make it: %s' % (e,)])); print(' route %s FAILED: %s' % (spec['id'], e), flush=True); continue
@@ -5042,7 +5111,7 @@ def main():
         with open(os.path.join(out, 'routes', r['id'] + '.json'), 'w') as f: json.dump(r, f, separators=(',', ':'))
     with open(os.path.join(out, 'routes.json'), 'w') as f:
         json.dump([dict(id=r['id'], name=r['name'], frm=r['frm'], to=r['to'], length=r['length'], home=r.get('home'), by=r.get('by'),
-                        **{k: r[k] for k in ('kind', 'fromPlace', 'fromSpot', 'toPlace', 'toSpot', 'via', 'park', 'start') if k in r}) for r in routes], f, separators=(',', ':'), ensure_ascii=False)
+                        **{k: r[k] for k in ('kind', 'fromPlace', 'fromSpot', 'toPlace', 'toSpot', 'via', 'edge', 'park', 'start') if k in r}) for r in routes], f, separators=(',', ':'), ensure_ascii=False)
     # the spots the bake found (places at level 1): world/places.json, the atlas's shape of a spot (the page reads either);
     # the car's height there is where the route arriving at it ends
     for pid, sps in found.items():
@@ -5051,7 +5120,7 @@ def main():
             if r: sp['car'][3] = round(r['y'][-1] / 1000.0, 3)
     with open(os.path.join(out, 'places.json'), 'w') as f:
         json.dump(dict(note='Written by places/south-bay/data/world.py: do not edit. The spots the bake found for the atlas\'s places at level 1 (a point and its times, no spot): at the kerb of its street (world.py kerb_spot). The shape of an atlas spot.',
-                       places={pid: dict(spots=[{k: v for k, v in sp.items() if k != 'kerb'} for sp in sps]) for pid, sps in found.items()}, unplaced=unplaced), f, ensure_ascii=False, indent=1)
+                       places={pid: dict(spots=[{k: v for k, v in sp.items() if k != 'kerb'} for sp in sps], **({'door': DOORS_FOUND[pid]} if pid in DOORS_FOUND else {})) for pid, sps in found.items()}, unplaced=unplaced), f, ensure_ascii=False, indent=1)
     with open(os.path.join(out, 'index.json'), 'w') as f:
         json.dump(dict(v=1, tile=T, origin=[LAT0, LON0], bounds=bounds, tiles=index, held=HELD_ROUTES, route_audit=ROUTE_AUDIT, feel={k: {q: v['m'][q] for q in FEEL_KEYS} for k, v in sorted(FELT.items())}, signals=S['audit']['signals'], counts={k: round(v) for k, v in counts.items()}, long_spans=LONG_SPANS, steps=STEPS, decks={k: dict(n=len(DK._places(v)), at=[list(q[0]) + [q[1]] for q in DK._places(v)]) for k, v in DECK_AUDIT.items()}, abutments_out=ABUT_OUT, over_walk=OVER_WALK, fill_open=FILL_OPEN, fill_through=FILL_THROUGH, rail_starts=RAIL_STARTS, edge_audit=EDGE_AUDIT, edge_open=EDGE_OPEN, ends_open=ENDS_OPEN, cuts=CUT_AUDIT, street_audit=STREET_AUDIT, frontage=FRONT_AUDIT, standing=STANDING, yellow=YELLOW, streets={k: round(v) for k, v in sorted(S['audit'].items())}, terminals=TERMINALS, xsec_probe=xsec_probe(tiles), xsec=XSEC_AUDIT, xsec_steps=XSEC_STEPS, terminal_paving=TERM_AUDIT, terminals_whole=TERM_WHOLE, terminal_paving_at=TERM_PLACES, paint=PAINT_AUDIT, road_class=CLASS_AUDIT,
                        route_lines=dict(splits=sorted({(x, z) for x, z, _ in SPLIT_SEEN}), off_the_kerb=sorted({(x, z): m for x, z, m in sorted(KERB_KEPT)}.items()), no_turning_round=sorted(set(TURNED_ROUND)), off_the_median=sorted({(x, z): m for x, z, m in sorted(MEDIAN_KEPT)}.items()))), f, separators=(',', ':'))   # (route_lines, B1: where the routes' lines were taken straight through a split, and moved back off a kerb)
