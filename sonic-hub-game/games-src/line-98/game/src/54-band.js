@@ -61,6 +61,18 @@ const Band = {
   get arrived() { return this.pieces.reduce((n, p) => n + p.n * (p.got === undefined ? 1 : p.got), 0); },
   grow(p, to) { const was = p.grown; if (this.pieces.includes(p)) Clock.run(140, k => { p.grown = lerp(was, to, k); p.fresh = 1; this.relay(); }, { own: true, by: ease.out }); },
   cool(p) { Clock.run(900, k => { p.fresh = 1 - k; this.relay(); }, { own: true, by: ease.out }); },
+  /** A light that runs once round, over everything that was taken, and throws off what this look has for sparks: the best there ever was has been passed. It is the grandest thing
+   *  in the game, comes once in one at most, and keeps to the rim: play can go on under it. The newest piece still glows from being laid */
+  lap() {
+    const all = this.pieces.slice(), last = all.length - 1; let at = 0; const mid = all.map(p => { const a = this.far(at); at += p.n; return (a + this.far(at)) / 2; }), end = this.far(at), SPARKS = 84; let sent = 0; if (calm()) { this.cool(all[last]); return null; }
+    return Clock.run(1900, k => {
+      const head = k * (end + .36) - .18;
+      for (; sent < SPARKS && sent / SPARKS * end <= head; sent++) { const t = sent / SPARKS * end, [x, y] = this.spot(t), [u, v] = this.spot(t + .004), l = Math.hypot(u - x, v - y) || 1, dx = (u - x) / l, dy = (v - y) / l, i = mid.findIndex(m => m >= t), c = all[i < 0 ? last : i].c;
+        for (let j = 0; j < 2; j++) { const out = .5 + Math.random() * 2.2, on = 1 + Math.random() * 2; Cast.bit({ x, y, vx: dy * out + dx * on, vy: -dx * out + dy * on, r: (.09 + Math.random() * .10) * (Scene.look.spark || 1), c, a: -Math.atan2(-dx * out + dy * on, dy * out + dx * on), drag: 2.6, life: 480 + Math.random() * 420 }); } }
+      all.forEach((p, i) => { p.fresh = Math.max(Math.pow(clamp(1 - Math.abs(head - mid[i]) / .18), 1.5), i === last ? 1 - k * 2 : 0); });
+      if (k >= 1) for (const p of all) p.fresh = 0; this.relay();
+    }, { own: true, by: ease.line });
+  },
   /** back to this many pieces */
   cut(n) { for (const p of this.pieces.splice(n)) Clock.run(1, () => {}); this.relay(); },
 

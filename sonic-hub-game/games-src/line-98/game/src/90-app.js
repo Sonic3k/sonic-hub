@@ -1,6 +1,6 @@
 /* What ties it together: opening the page, the buttons, the changing of looks, and the clock everything runs by. */
 const App = {
-  idle: 0, last: 0, running: false, shown: false, slow: 0, frames: 0, changing: null, after: null,
+  idle: 0, last: 0, drawn: 0, running: false, shown: false, slow: 0, frames: 0, changing: null, after: null,
   open() {
     for (const l of LOOKS) { l.light = l.pal.map(rgb); l.flat = new Float32Array(l.light.flat()); }
     if (!Scene.open($('#scene'))) { document.body.classList.add('no-gl'); return; }
@@ -10,6 +10,7 @@ const App = {
     this.fit(); Hud.dress(Scene.look); Hands.open($('#scene'));
     const refit = () => { if (!this.refit) this.refit = requestAnimationFrame(() => { this.refit = 0; this.fit(); }); }; addEventListener('resize', refit); if (window.visualViewport) visualViewport.addEventListener('resize', refit); document.addEventListener('focusout', refit);
     document.addEventListener('click', e => this.click(e)); document.addEventListener('submit', e => { e.preventDefault(); this.sign(e.target); });
+    document.addEventListener('pointerdown', () => Play.hasten(), true); document.addEventListener('keydown', e => { if (!e.repeat) Play.hasten(); }, true);
     document.addEventListener('input', e => { e.target.className = letters(e.target.value); });
     document.addEventListener('visibilitychange', () => { if (document.hidden) { if (Sound.ctx) Sound.ctx.suspend(); } else { if (Sound.on && Sound.ctx) Sound.ctx.resume(); this.wake(); } });
     $('#scene').addEventListener('webglcontextlost', e => { e.preventDefault(); this.running = false; }); $('#scene').addEventListener('webglcontextrestored', () => location.reload());
@@ -86,10 +87,10 @@ const App = {
     // the first picture waits for the graphics card to be ready with the look; what is written on the table stands there meanwhile
     if (!this.shown) { if (!Paint.ready(Scene.look)) { requestAnimationFrame(n => this.frame(n)); return; } this.show(); }
     const dt = this.last ? Math.min(50, t - this.last) : 16; this.last = t; const busy = Clock.busy || Cast.bits.length || Play.picked >= 0 || Way.any || Scene.coming || Hud.shown !== Hud.aim; this.idle = busy ? 0 : this.idle + dt;
-    // with nothing going on only the light stirs: half the pictures are enough, and after a while none
-    const still = this.idle > 600, skip = still && (this.half = !this.half);
+    // While the player thinks only the background stirs, and slowly: twenty pictures a second are enough whatever the screen can show, and none if it is to stand still or nobody has been here for a while. A laptop stays cool that way, and a phone lasts
+    const still = this.idle > 600, skip = still && t - this.drawn < 45; if (!skip) this.drawn = t;
     this.step(dt, !skip); if (busy && !Scene.coming) this.pace(dt);
-    if (this.idle > 45000 || (still && calm())) { this.running = false; return; }
+    if (this.idle > 45000 || (still && !this.airy)) { this.running = false; return; }
     requestAnimationFrame(n => this.frame(n));
   },
   /** When the pictures come too slowly for a while they are drawn with fewer dots; if that does not help (the machine is
@@ -98,6 +99,8 @@ const App = {
     if (this.settled) return; this.frames++; this.slow += dt; if (this.frames < 45) return; const ms = this.slow / this.frames, was = this.before; this.frames = this.slow = 0; if (ms <= 24) return;
     if (was && ms > was.ms * .88) { View.quality = was.quality; this.settled = true; } else if (View.quality > .45) { this.before = { ms, quality: View.quality }; View.quality *= .8; } else { this.settled = true; return; } this.fit();
   },
-  step(dt, draw = true) { Clock.tick(dt); Scene.time += dt / 1000; Way.tick(dt / 1000); Play.tick(dt / 1000); Hud.tick(dt / 1000); if (draw) { Cast.write(); Scene.draw(); } },
+  /** does the background stir by itself: if the look has anything that does (air: false when not), and the player lets it */
+  get airy() { return !calm() && Scene.look.air !== false && (!Keep.d || !!Keep.d.air); },
+  step(dt, draw = true) { Clock.tick(dt); Scene.time += dt / 1000; if (this.airy) Scene.air += dt / 1000; Way.tick(dt / 1000); Play.tick(dt / 1000); Hud.tick(dt / 1000); if (draw) { Cast.write(); Scene.draw(); } },
 };
 App.open();
