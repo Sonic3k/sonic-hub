@@ -20,14 +20,15 @@ import { placesOf } from '../../engine/atlas.js';
 import { HOURS } from './hours.js';
 import { pending } from '../../engine/city/building.js';
 import { GROUND } from './walk.js';
-import { onFoot, weather, tet, thousand } from './bo-ho/days.js';
+import { onFoot, weather, tet, thousand, garden } from './bo-ho/days.js';
+import { GLOBES } from './bo-ho/lamps.js';
 import { eraOf } from './eras.js';
 
 /** the estate's own piece of ground (data/make/giveway.py: hold), roughly: nothing of the streets is waited for in there */
 const HOLD = [-14, -62, 40, 46];
 const held = (x, z) => x > HOLD[0] && x < HOLD[2] && z > HOLD[1] && z < HOLD[3];
 /** the three street lamps on that piece of ground: x, height, z, strength; they light the city's own walls beside it too */
-const LAMPS = [[20.4, 8.75, 4.5, 3], [21.6, 8.75, -27, 3], [23.75, 8.2, 33.1, 0.6]];
+const LAMPS = [[20.4, 8.75, 4.5, 3], [21.6, 8.75, -27, 3], [23.75, 8.2, 33.1, 0.6], ...GLOBES];                                       // (and those round Hồ Gươm)
 /* south of the estate Vạn Bảo comes out of the shade of its houses, whose light was traced: over ten metres, not at a line across the road */
 const SOFT = [[18, 36, 43, 10, 0.5]];
 /** how far the squares go: the whole of the map that was read (20.95-21.10 N, 105.74-105.89 E, turned) */
@@ -40,14 +41,14 @@ const PHONE = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)'
 
 let C = null, runs = null, failed = false, asked = null, names = null, day = null;
 /** what changes with the season and the day (with the years: engine/city/traffic.js, habits): in winter sleeves are long; round the lake people stroll; and on some days its streets were theirs alone (bo-ho/days.js) */
-const LANES = { bank: [], foot: [], flowers: [] }; let rings = {}, walks = null, wood = null, now = null;
+const LANES = { bank: [], foot: [], flowers: [], garden_sang: [], garden_chieu: [], garden_toi: [], garden_nghi: [] }; let rings = {}, walks = null, wood = null, now = null;
 const heads = () => {
   if (wood) wood.bloom(!day || (day.slice(5) >= '05-05' && day.slice(5) <= '07-15'));                                  // (flame trees and crape myrtles flower at the beginning of summer)
   const cold = !!day && (day.slice(5) >= '12-01' || day.slice(5) <= '03-10'); if (runs && runs.cold) runs.cold(cold); if (walks && walks.cold) walks.cold(cold);                     // (long sleeves in winter)
   const feast = !!day && tet(day); if (runs && runs.quiet) runs.quiet(feast ? 0.35 : 1);                                      // (at Tết the streets are empty but for who goes visiting, on foot round the lake)
   const how = day ? onFoot(day, now) : null; if (runs && runs.close) runs.close((how && rings[how]) || null);
   const many = how === 'flowers' ? 62 : how ? (thousand(day) ? { sang: 90, chieu: 130, toi: 150 } : { sang: 60, chieu: 115, toi: 150 })[now] : feast ? 56 : now === 'chieu' ? 26 : 18;
-  if (walks && walks.strolls) walks.strolls([...LANES.bank, ...(how === 'flowers' ? LANES.flowers : how ? LANES.foot : [])], many, how || feast ? { ware: 0.02, together: 0.6 } : { ware: 0.10, together: 0.35 });      // (who carries wares keeps off the crowd; at the week's end one comes with somebody)
+  if (walks && walks.strolls) walks.strolls([...LANES.bank, ...(LANES['garden_' + garden(day, now)] || []), ...(how === 'flowers' ? LANES.flowers : how ? LANES.foot : [])], many, how || feast ? { ware: 0.02, together: 0.6 } : { ware: 0.10, together: 0.35 });      // (who carries wares keeps off the crowd; at the week's end one comes with somebody)
 };
 /** a line's corners → a point a metre */
 const paces = q => { const o = []; let left = 0; for (let i = 0; i + 3 < q.length; i += 2) { const x = q[i], z = q[i + 1], dx = q[i + 2] - x, dz = q[i + 3] - z, l = Math.hypot(dx, dz); let s = left; for (; s < l; s += 1) o.push([x + dx * s / l, z + dz * s / l]); left = s - l; } return o; };

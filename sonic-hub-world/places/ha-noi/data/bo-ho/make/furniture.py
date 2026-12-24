@@ -38,7 +38,7 @@ def folk(g, x, z, a, r, h=None, top=None, legs=None, coat=False, y=0., arm=None,
     """somebody seen from wherever, facing the way a (the frame's +z turned); arm: where his right hand is, before him"""
     f = r.random() < .5; h = h or (r.uniform(1.05, 1.3) if child else r.uniform(1.52, 1.62) if f else r.uniform(1.62, 1.74)); c = top or (COATS if coat else TOPS)[r.integers(8 if coat else 12)]; l = legs or LEGS[r.integers(6)]; long = f and r.random() < .6; T = 'p' + c; st = r.uniform(-.10, .12); hd = 1.22 if child else 1.
     with g.at(x, y - (.42 * h / 1.66 if sit else 0), z, ry=a - 90, s=h / 1.66):
-        trunk(g, [(.74 if coat else .88, 0, .115, .172), (1.02, -.004, .095, .138), (1.22, .008, .108, .156), (1.35, .004, .094, .168), (1.44, -.004, .05, .06)], T, 8, 1); ell(g, (.018, 1.585, 0), (.080 * hd, .108 * hd, .072 * hd), 'p#c69a76', 7, 5); ell(g, (-.016, 1.612, 0), (.092 * hd, .100 * hd, .082 * hd), 'p#17120f', 7, 5)
+        trunk(g, [(.74 if coat else .88, 0, .115, .172), (1.02, -.004, .095, .138), (1.22, .008, .108, .156), (1.35, .004, .094, .168), (1.44, -.004, .05, .06)], T, 8, 1); ell(g, (.018, 1.585, 0), (.080 * hd, .108 * hd, .072 * hd), 'p#c69a76', 7, 5); ell(g, (-.016, 1.612, 0), (.092 * hd, .100 * hd, .082 * hd), 'p#17120f', 7, 5); ell(g, (.004, 1.475, 0), (.046, .075, .046), 'p#c69a76', 6, 3)
         if long: g.box(-.10, 1.30, -.07, -.045, 1.60, .07, 'p#17120f', r=.02)
         for q in (-1, 1):
             if sit: limb(g, [(.0, .88, q * .08), (.40, .86, q * .10), (.42, .44, q * .10)], (.080, .062, .045), 'p' + l, 5, 1)
@@ -94,6 +94,10 @@ def countdown(g):
     with g.at(3541.6, Y, -1392.4, ry=128):
         [g.box(q * 2.3 - .16, 0, -.16, q * 2.3 + .16, 5.6, .16, 'm_lacq') for q in (-1, 1)]; g.box(-2.5, 1.9, -.12, 2.5, 5.6, .12, 'p#1f4a8a'); g.picture((-2.4, 2.0, .13), (2.4, 2.0, .13), (2.4, 5.5, .13), (-2.4, 5.5, .13), 't_panel'); g.picture((2.4, 2.0, -.13), (-2.4, 2.0, -.13), (-2.4, 5.5, -.13), (2.4, 5.5, -.13), 't_panel')
         with g.at(0, 5.6, 0): hip(g, 6.2, 1.9, 0, 1.0, 3.6, .3, curl=.35, nu=6, nv=3)
+# the posts on the square before the statue of Lý Thái Tổ, in the statue's own frame (big.py: statue): a row on either side
+C0, TH = np.array([3804.6, -1091.8]), math.degrees(math.atan2(-.962, .273)); SQUARE = [(s * 14.6, z) for s in (-1, 1) for z in (31., 43., 55., 67.)]
+def at_(x, z): a = math.radians(TH); return float(C0[0] + x * math.cos(a) + z * math.sin(a)), float(C0[1] - x * math.sin(a) + z * math.cos(a))
+def posts(): return [(x, z) for x, z, _ in bank(1.0, 34, 9)] + [at_(*p) for p in SQUARE]
 def pieces(k):
     """all that stands in one part of the round"""
     g = Kit(lm=0); r = np.random.default_rng(k + 3); here = lambda x, z: PART(x, z) == k
@@ -102,7 +106,7 @@ def pieces(k):
             for x, z, ry in L:
                 if here(x, z):
                     with g.at(x, y, z, ry=ry): fn(g)
-    each(bank(1.9, 23), seat_old, None, '2003-12-31', 'seats'); each(bank(1.9, 23), seat_back, '2004-01-01', None, 'seats'); each(bank(1.0, 31, 9), lamp_old, None, '2003-12-31', 'lamps'); each(bank(1.0, 34, 9), lamp_new, '2004-01-01', None, 'lamps')
+    each(bank(1.9, 23), seat_old, None, '2003-12-31', 'seats'); each(bank(1.9, 23), seat_back, '2004-01-01', None, 'seats'); each(bank(1.0, 34, 9), lamp_old, None, '2003-12-31', 'lamps'); each(bank(1.0, 34, 9), lamp_new, '2004-01-01', None, 'lamps')
     def bin_(g): [(g.box(x - .19, .28, -.17, x + .19, .86, .17, 'p' + c, r=.02), g.box(x - .13, .68, .17, x + .13, .78, .175, 'p#1a1a1c')) for x, c in ((-.21, '#2f7a4a'), (.21, '#d8a02a'))]; g.box(-.44, .86, -.2, .44, .92, .2, 'p#4a5054'); [g.box(x - .02, 0, -.02, x + .02, .3, .02, 'p#4a5054') for x in (-.36, .36)]
     each([(x, z, a + 180) for x, z, a in paved(bank(2.6, 74, 30))], bin_, '2007-01-01', None, 'bins')
     # the outlets' blocks, one to every stretch of the bank; number 11 by where his picture shows it
@@ -140,6 +144,10 @@ def pieces(k):
         with times(g, '2011-01-28', '2011-02-17', 'balloons'):                                           # Tết 2011: balloons with long tails over the water
             for i, c in enumerate(('#d8281e', '#f0c23a', '#2f7ac8', '#e87a2a', '#4a9a4a')): x, z, h = 3478 + i * 9, -1262 + i * 13, 11 + 3 * (i % 3); g.ball(x, G + h, z, .9, 'p' + c, 10, 7); g.tube([(x, G - .5, z), (x, G + h - .9, z)], .012, 'p#dfe3e6', n=3); fn = lambda u, v, x=x, z=z, h=h, i=i: np.array([x + (.8 + 3.4 * v), G + h + .5 * np.sin(v * 5 + i) + (u - .5) * .5 * (1 - v), z + .6 * np.sin(v * 3 + i)]); g.sheet(fn, 1, 8, 'p' + c); g.sheet(lambda u, v, fn=fn: fn(1 - u, v), 1, 8, 'p' + c)
     if k == 3:
+        for a, b, fn in ((None, '2004-10-06', lamp_old), ('2004-10-07', None, lamp_new)):
+            with times(g, a, b, 'lamps'):
+                for p in SQUARE:
+                    with g.at(at_(*p)[0], Y, at_(*p)[1]): fn(g)
         with times(g, '2004-10-01', '2006-12-31', 'busts'):
             p = LAKE.buffer(10.5, join_style=1).exterior
             for i in range(9): q = p.interpolate((p.project(Point(3728., -930.)) - i * 15) % p.length); np.hypot(*(TREES - (q.x, q.y)).T).min() > 1.2 and here(q.x, q.y) and shown(g, q, i)
@@ -159,3 +167,4 @@ def shown(g, q, i):
 ALL = {f'do_dac_{k + 1}': (lambda k=k: pieces(k), 3.) for k in range(4)}
 if __name__ == '__main__':
     for n in (sys.argv[2:] or ALL): f, cut = ALL[n]; saved(f(), f'{sys.argv[1]}/{n.replace("_", "-")}.glow', cut)
+    open(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', '..', 'bo-ho', 'lamps.js'), 'w').write('/* written by data/bo-ho/make/furniture.py: the globes along the bank and round the square of Lý Thái Tổ that light the ground about them at night, [x, height, z, how strong] (streets.js: LAMPS) */\nexport const GLOBES = ' + str([[round(x, 1), 3.6, round(z, 1), 1.1] for x, z in posts()]).replace(' ', '') + ';\n')

@@ -50,13 +50,16 @@ The sky of a day is `bo-ho/days.js` (`weather`): clear, `grey`, or `wet` as on 1
   near a picture's middle, to a metre or two far down the street.
 - **The theatre and the bookshop on Tràng Tiền** before 2014: they stand as in the pictures of 2014 to 2019. No playbill shown is a real one. That the green lamps came in 2010 is a guess; they are there in 2014.
 - **The streets on foot.** Which games were played on which stretch, how the players of the evenings looked and what they wore, how many looked on, how many walk about.
+- **Who is on the square before the statue of Lý Thái Tổ.** Women at their exercises and elders with fans on a morning, a shuttlecock, a ball, small bicycles and boards at the end of an afternoon, dancing and skating in the evening, small electric cars for hire at the week's end on foot: that
+  the square is used so since it was opened is common knowledge, no picture of it was measured. Who stood where, from which year on, and the eight lamp posts round it are made up.
+- What is behind the glass of the hotel at the head of Hàng Trống, and how brightly the globes along the bank light the ground.
 - How many bicycles still rode in 2000–2004 (`YEARS` in `engine/city/traffic.js`), and how many people strolled on an ordinary day.
 - The roofs behind the fronts, the bare sides of the houses (raw cement, lime, tin: `blind` in `engine/city/work.js`) and everything on their backs.
 
 ## How it is made
 
 `make/` holds python that writes shapes with the light their own parts leave them (`VBMAKE`: the kit, `places/van-bao-507/data/make`); the city gives them its light when the page loads them
-(`engine/city/shapes.js`). In turn: `extract.py` (lake.json) · `mend.py` (the squares round the lake) · `ground.py` · `temple.py`, `square.py`, `big.py`, `fronts.py`, `west.py` and `west_row.py` (Phố Lê Thái Tổ), `trang_tien.py`, `furniture.py`, `events.py` (the street of flowers: `flower_street.py`), `evenings.py`, `tet.py`,
+(`engine/city/shapes.js`). In turn: `extract.py` (lake.json) · `mend.py` (the squares round the lake) · `ground.py` · `temple.py`, `square.py`, `big.py`, `fronts.py`, `west.py` and `west_row.py` (Phố Lê Thái Tổ), `trang_tien.py`, `furniture.py` (it writes `bo-ho/lamps.js` too: the globes that light the ground at night), `events.py` (the street of flowers: `flower_street.py`), `evenings.py`, `garden.py` (who is on the square before the statue, hour by hour), `tet.py`,
 each with its `pics_*.py` (plants, pebbles, banners: `pics_flora.py`) · `solids.py` (what stops him → `bo-ho/solids.js`) · `strolls.py` (where people stroll, which streets are closed on the days on foot → `on-foot.json`,
 `world/city/strolls.json`; run it before `events.py`'s walking street and again after) · `fronts_by_day.py` (`fronts.txt` → `world/city/fronts.json`). The sets go to `world/b/` with the pictures they wear.
 

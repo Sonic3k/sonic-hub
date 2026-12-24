@@ -1,7 +1,7 @@
 """python3 strolls.py folder : where people stroll round the lake, and which streets were given to those on foot. Out of the city's own squares (its streets, what is house and what is walk), the lawns and trees of lake.json and
 whatever the other scripts noted that stops him (folder/*.solids.json) →
   ../on-foot.json                         the ground closed to wheels on such days, the railings at its ways in (events.py puts them there)
-  world/city/strolls.json                 the same rings, and the lines people walk along: `bank` on any day, `foot` in the streets at the week's end, `flowers` in the street of flowers (engine/city/street.js walks them)"""
+  world/city/strolls.json                 the same rings, and the lines people walk along: `bank` on any day, `foot` in the streets at the week's end, `flowers` in the street of flowers, `garden_…` on the square before the statue of Lý Thái Tổ at each hour (engine/city/street.js walks them)"""
 import sys, os, json, glob, math, numpy as np; HERE = os.path.dirname(os.path.abspath(__file__)); CITY = os.path.join(HERE, '..', '..', '..', 'world', 'city'); sys.path.insert(0, os.path.join(HERE, '..', '..', 'city', 'make'))
 from unpack import read, files; from shapely.geometry import LineString, Polygon, Point, box; from shapely.ops import unary_union; from shapely.strtree import STRtree; import cv2
 D = json.load(open(HERE + '/../lake.json')); LAKE = Polygon(max(D['lake'], key=len)); LAWN = [Polygon(q[0], q[1:]).buffer(0) for q in D['lawn']]; TREES = np.array([t[:2] for t in D['trees']], float)
@@ -37,9 +37,9 @@ def held(names, dated=True):
         n = os.path.basename(f)[:-12]
         if names(n): o += [box(q[0], q[2], q[3], q[5]) for q in json.load(open(f)) if q[1] < -11.6]
     return o
-EVENT = lambda n: n.startswith(('pho-hoa', 'dai-le', 'di-bo')); R = 4                                             # four cells a metre
-def ground(solids, near=.45):
-    """a grid over the lake and its streets: 0 nobody walks, else what the city says: 1 roadway, 2 walk, 3 lawn"""
+EVENT = lambda n: n.startswith(('pho-hoa', 'dai-le', 'di-bo', 'vuon-hoa')); R = 4                                             # four cells a metre
+def ground(solids, near=.45, square=None):
+    """a grid over the lake and its streets: 0 nobody walks, else what the city says: 1 roadway, 2 walk, 3 lawn; square: one more piece that is paved"""
     x0, z0, x1, z1 = 3000, -1600, 4000, -600; g = np.zeros(((z1 - z0) * R, (x1 - x0) * R), np.uint8)
     q = lambda r: np.round((np.asarray(r, float) - [x0, z0]) * R).astype(np.int32); m = np.zeros_like(g)
     for name, L in WAYS.items():
@@ -51,6 +51,7 @@ def ground(solids, near=.45):
             if k & 24 or len(p) < 2 or (k & 3) == 3: continue
             cv2.polylines(m, [q(p)], False, 1, int(w * 2 * R))
     wide = np.zeros_like(g); cv2.fillPoly(wide, [q(LAKE.buffer(24).exterior.coords)], 1); m[(wide > 0) & (m == 0)] = 2
+    if square is not None: a = np.zeros_like(g); cv2.fillPoly(a, [q(square)], 1); m[(a > 0) & (m == 0)] = 2
     for l in LAWN: a = np.zeros_like(g); cv2.fillPoly(a, [q(r.coords) for r in [l.exterior, *l.interiors]], 1); m[(a > 0)] = 3
     no = np.zeros_like(g); cv2.fillPoly(no, [q(r) for r in D['lake']], 1)
     for (i, j), t in S.items():                                                                              # houses
@@ -93,5 +94,10 @@ for name, keep in WEEK:
         for a in ((-5.4, -2.6, 0., 2.6, 5.4) if 'Tiên Hoàng' in name else (-3., 0., 3.)): out['foot'] += [q for q in line(G1, c, np.arange(a - 2.4, a + 2.5, .3), {1: 0., 2: .4}, a) if A.contains(LineString(q).centroid)]
 for c in chain(hoa):
     for a in (-6.6, -4.6, 4.6, 6.6): out['flowers'] += line(G2, c, np.arange(a - 1.8, a + 1.9, .3), {1: 0., 2: .4}, a)
+# the square before the statue of Lý Thái Tổ (big.py: statue; garden.py: who stands there at each hour): along both its sides and its middle, across it before the steps and by the street, askew
+C0, TH = np.array([3804.6, -1091.8]), math.atan2(-.962, .273); at_ = lambda x, z: tuple(C0 + [x * math.cos(TH) + z * math.sin(TH), -x * math.sin(TH) + z * math.cos(TH)])
+for hour in ('sang', 'chieu', 'toi', 'nghi'):
+    Gq = ground(solids + held(lambda n: n == 'vuon-hoa-' + hour), .4, [at_(x, z) for x, z in ((-21, 25.8), (21, 25.8), (21, 82), (-21, 82))]); out['garden_' + hour] = []
+    for a, b, w in (((-13.6, 82), (-13.6, 27), 2.6), ((13.6, 82), (13.6, 27), 2.6), ((0, 82), (0, 27), 4.5), ((-15, 28), (15, 28), 1.4), ((-14, 67), (14, 67), 3.), ((-12, 74), (11, 28), 3.)): out['garden_' + hour] += line(Gq, LineString([at_(*a), at_(*b)]), np.arange(-w, w + .01, .25), {2: 0., 1: .3, 3: 6.}, 0, least=10)
 thin = lambda q: flat(LineString(q).simplify(.12).coords, 2); o = dict(note='made by data/bo-ho/make/strolls.py', rings=dict(weekend=flat(list(A.exterior.coords)[:-1]), flowers=flat(list(B.exterior.coords)[:-1])), lanes={k: [thin(q) for q in v] for k, v in out.items()})
 json.dump(o, open(CITY + '/strolls.json', 'w'), separators=(',', ':')); print({k: (len(v), round(sum(LineString(q).length for q in v))) for k, v in out.items()}, os.path.getsize(CITY + '/strolls.json') // 1000, 'kB')

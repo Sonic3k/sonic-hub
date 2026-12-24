@@ -316,7 +316,7 @@ export async function makeCity({ base, rules, resolve, hours, fronts = null, whe
     for (const o of M) { const P = o.geometry.attributes.position, N = o.geometry.attributes.normal; w.getNormalMatrix(o.matrixWorld); for (let i = 0; i < P.count; i++, k += 6) { v.fromBufferAttribute(P, i).applyMatrix4(o.matrixWorld); pts[k] = v.x; pts[k + 1] = v.y; pts[k + 2] = v.z; v.fromBufferAttribute(N, i).applyMatrix3(w).normalize(); pts[k + 3] = v.x; pts[k + 4] = v.y; pts[k + 5] = v.z; } }
     const { lit } = await ask({ do: 'light', pts, ring, id, solid: plot && plot.solid }); k = 0; for (const o of M) { const n = o.geometry.attributes.position.count, a = new THREE.BufferAttribute(lit.slice(4 * k, 4 * (k + n)), 4, true); k += n; for (const q of [o, ...same.get(o.geometry.attributes.position)]) { q.geometry.setAttribute('lit', a); q.material = Array.isArray(q.material) ? q.material.map(dressed) : dressed(q.material); } } return root;
   }
-  if (when) setWhen(when).catch(onError);
+  if (when) setWhen(when, era).catch(onError);
   let hour = null, late = false;
   /** the hour as it is under the sky of the day: hours[id][weather] lays its own over it (sky(…)) */
   let weather = null; const under = id => { const h = hours[id], w = h && weather && h[weather]; return w ? { ...h, ...w } : h; };

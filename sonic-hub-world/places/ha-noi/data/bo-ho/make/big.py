@@ -89,7 +89,7 @@ def statue():
     """the garden's square before the statue of Lý Thái Tổ, since 7/10/2004: two flights of low steps, a parapet with lions, the king in bronze on his stone; the eight-sided bandstand stands much longer"""
     g = Kit(lm=0); c = np.array([3804.6, -1091.8]); TH = math.degrees(math.atan2(-.962, .273))                 # local +z: towards the lake
     with times(g, '2004-10-07', None, 'statue'):
-        with g.at(c[0], G + .1, c[1], ry=TH):
+        with g.at(c[0], G + .045, c[1], ry=TH):                                                       # (its paving a finger over the city's own walk)
             g.box(-22, 0, 24, 22, .1, 74, 'g_flag2'); [g.box(-17, 0, 24.0, 17, .16 * (k + 1), 25.2 - k * .4, 'm_stone') for k in range(3)]; g.box(-17, 0, 14.0, 17, .5, 24.05, 'g_flag2'); [g.box(-13, .5, 13.0, 13, .5 + .16 * (k + 1), 15.6 - k * .4, 'm_stone') for k in range(5)]; g.box(-17, 0, -9, 17, 1.3, 13.1, 'g_flag2')
             for s in (-1, 1): rail(g, [(s * 13.2, 12.6), (s * 17, 12.6), (s * 17, -9)], h=.9, mat='m_stone', every=1.9, y=1.3); g.box(s * 13.1 - .5, .5, 13.4, s * 13.1 + .5, 1.5, 15.6, 'm_stone'); g.ball(s * 13.1, 1.9, 14.9, .42, 'm_stone', 8, 6); g.box(s * 13.1 - .3, 1.4, 13.6, s * 13.1 + .3, 2.0, 14.9, 'm_stone', r=.1); turned(g, s * 9.5, 10.5, [(.5, 1.3), (.3, 1.6), (.35, 1.9), (.9, 2.3), (.95, 2.4), (.02, 2.35)], 'm_white', 14); [g.ball(s * 6.8 + dx, 2.4 + dy, 6.5, r_, 'm_leaf', 10, 6, sy=.55) for dx, dy, r_ in ((0, 0, .9), (0, .75, .65), (0, 1.35, .42))]; g.box(s * 6.8 - .9, 1.3, 5.6, s * 6.8 + .9, 1.75, 7.4, 'm_stone')
             for s in (-1, 1):                                                                     # carved screens on either side

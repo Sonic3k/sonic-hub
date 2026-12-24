@@ -20,7 +20,7 @@ def reveal(g, h, z0, z1, mat, foot=False):
     for i in range(n):
         a, b = h[i], h[(i + 1) % n]; d = b - a; l = np.hypot(*d)
         if l < 1e-6 or (not foot and i == 0 and abs(d[1]) < 1e-9): continue
-        no = np.array([-d[1], d[0], 0]) / l; g.add([[a[0], a[1], z0], [b[0], b[1], z0], [b[0], b[1], z1], [a[0], a[1], z1]], [no] * 4, [[0, 0], [l, 0], [l, z0 - z1], [0, z0 - z1]], [[0, 2, 1], [0, 3, 2]], mat)
+        no = np.array([-d[1], d[0], 0]) / l; g.add([[a[0], a[1], z0], [b[0], b[1], z0], [b[0], b[1], z1], [a[0], a[1], z1]], [no] * 4, [[0, 0], [l, 0], [l, z0 - z1], [0, z0 - z1]], [[0, 1, 2], [0, 2, 3]], mat)
 def wall(g, W, H, holes=(), t=.3, mat='m_old', inner=None, y0=0., back=True, fill=None, deep=None, outline=None, foot=False):
     """a wall W by H with openings, its thickness seen in them; fill: a material set back in each opening (a string, or a list one a hole); deep: how far back it lies"""
     o = outline or [(0, y0), (W, y0), (W, H), (0, H)]; face(g, o, holes, mat); [reveal(g, h, 0, -t, inner or mat, foot) for h in holes]

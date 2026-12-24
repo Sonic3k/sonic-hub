@@ -128,8 +128,14 @@ def hotel():
         P = [tuple(q + (np.array(p) - q) * .84) for p in T]; [g.box(p[0] - .1, G + 26.9, p[1] - .1, p[0] + .1, G + 29.6, p[1] + .1, m) for p in [tuple(np.array(a) * (1 - t) + np.array(b) * t) for a, b in zip(P, P[1:] + P[:1]) for t in (0, .25, .5, .75)]]
         for s in np.linspace(0, 1, 22): a, b = np.array(P[0]) * (1 - s) + np.array(P[1]) * s, np.array(P[3]) * (1 - s) + np.array(P[2]) * s; g.tube([(a[0], G + 29.7, a[1]), (b[0], G + 29.7, b[1])], .05, m, n=4)
         def wing(l, i):
-            if i: front(g, l, [fl(4.6, 'flat', 3.6, 3.7, .2, 1, 'w_glass'), *[fl(3.35, 'flat', 1.1, 2.2, .5, 3, 'm_sash', gap=1.45, bal=.5)] * 4], 3, m, t=.35, bands=.16); g.box(-.4, 17.9, -.4, l + .4, 18.3, .8, m); [g.box(l * (j + .5) / 3 - 2.4, 4.7, 0, l * (j + .5) / 3 - 2.2, 17.9, .55, m) for j in range(3)]; [g.box(l * (j + .5) / 3 + 2.2, 4.7, 0, l * (j + .5) / 3 + 2.4, 17.9, .55, m) for j in range(3)]
+            if i: front(g, l, [fl(4.6, 'flat', 3.6, 3.7, .2, 1, None), *[fl(3.35, 'flat', 1.1, 2.2, .5, 3, 'm_sash', gap=1.45, bal=.5)] * 4], 3, m, t=.35, bands=.16); g.box(-.4, 17.9, -.4, l + .4, 18.3, .8, m); [g.box(l * (j + .5) / 3 - 2.4, 4.7, 0, l * (j + .5) / 3 - 2.2, 17.9, .55, m) for j in range(3)]; [g.box(l * (j + .5) / 3 + 2.2, 4.7, 0, l * (j + .5) / 3 + 2.4, 17.9, .55, m) for j in range(3)]
             else: g.quad((0, 0, 0), (l, 0, 0), (l, 18.1, 0), (0, 18.1, 0), m)
+            if i:                                                                                    # its ground floor: glass in dark frames, armchairs and the desk behind it, shrubs in tubs beside the doors
+                for j in range(3):
+                    x0, x1 = l * (j + .5) / 3 - 1.8, l * (j + .5) / 3 + 1.8; g.quad((x0, .2, -.3), (x1, .2, -.3), (x1, 3.9, -.3), (x0, 3.9, -.3), 'h_lobby', uv=[[j / 3, 0], [(j + 1) / 3, 0], [(j + 1) / 3, 1], [j / 3, 1]])
+                    for q in np.linspace(x0, x1, 5 if j == 1 else 4): g.box(q - .035, .2, -.29, q + .035, 3.9, -.2, 'w_frame')
+                    [g.box(x0, y, -.29, x1, y + .07, -.2, 'w_frame') for y in ((.2, 2.75, 3.83) if j == 1 else (.2, .62, 3.0, 3.83))]
+                    if j == 1: [g.box(l / 2 + s * .12 - .02, 1.0, -.2, l / 2 + s * .12 + .02, 1.5, -.15, 'p#c9b27a') for s in (-1, 1)]; [(g.box(l / 2 + s * 2.25 - .28, 0, .2, l / 2 + s * 2.25 + .28, .55, .76, 'p#3a3a3c'), g.ball(l / 2 + s * 2.25, .95, .48, .4, 'm_leaf', 8, 6, 1.25)) for s in (-1, 1)]
         around(W_, 0, wing, (0,)); g.extrude(W_, G + 18.0, G + 18.15, 'm_flat'); c = np.mean(W_, 0); [g.ball(c[0] + dx, G + 18.7, c[1] + dz, .8, 'm_leaf', 8, 6, .8) for dx, dz in ((4, -3), (6, -1.5), (7.5, 0), (3, 1))]
         a, b = facing(W_[0], W_[1], (3440, -1020))
         with on(g, a, b):                                                                            # the porch of iron and glass over its door
@@ -245,6 +251,7 @@ def police():
 def fit_round(g, r, a):
     """an arched light in a round wall"""
     X = [(r + .02) * math.cos(a + s * .22) for s in (-1, 1)]; Z = [(r + .02) * math.sin(a + s * .22) for s in (-1, 1)]; g.quad((X[1], 7.35, Z[1]), (X[0], 7.35, Z[0]), (X[0], 8.6, Z[0]), (X[1], 8.6, Z[1]), 'm_sash', uv=[[0, 0], [1, 0], [1, 1], [0, 1]])
+M.update(h_lobby=dict(map='h_lobby', color='#ffffff', tile=[1, 1], clamp=True, rough=.3, emi=(1.0, .82, .56), flood=True), w_frame=dict(color='#2e2a26', rough=.5))
 M.update(w_rubble=dict(map='stoneset', color='#ffffff', tile=[1.6, 1.6], rough=.95))
 ALL = dict(day_18_32=(rows, 5.), khach_san_hang_trong=(hotel, 9.), day_34_42=(houses, 2.4), so_2_trang_thi=(police, 4.))
 if __name__ == '__main__':

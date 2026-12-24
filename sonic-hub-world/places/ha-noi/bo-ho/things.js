@@ -1,6 +1,6 @@
 /* what was made by hand round the lake: id, name, where it stands, from how far it is fetched, the plots it takes from the city's own
    houses (ring), the days between which it stood (from, to), or on which (on: the day, the hour → whether); trees of its garden: x, z, kind, height */
-import { FLOWERS, THOUSAND, strolling, evenings, TET, tet, thousand } from './days.js';
+import { FLOWERS, THOUSAND, strolling, evenings, garden, TET, tet, thousand } from './days.js';
 export const THINGS = [
   { id: 'bh-dat', name: 'Vỉa hè, bãi cỏ quanh Hồ Gươm', at: [3560, -1110], reach: 700 },
   { id: 'thap-rua', name: 'Tháp Rùa', at: [3579, -1024], reach: 520 },
@@ -62,4 +62,8 @@ export const THINGS = [
   { id: 'di-bo-2', name: 'Phố đi bộ cuối tuần, phía Hàng Khay', at: [3740, -980], reach: 360, on: strolling },
   { id: 'di-bo-3', name: 'Biểu diễn tối cuối tuần, phía Cầu Gỗ', at: [3410, -1365], reach: 300, on: evenings },
   { id: 'di-bo-4', name: 'Biểu diễn tối cuối tuần, phía Hàng Khay', at: [3745, -930], reach: 400, on: evenings },
+  { id: 'vuon-hoa-sang', name: 'Vườn hoa Lý Thái Tổ, buổi sáng', at: [3764, -1080], reach: 190, on: (d, h) => garden(d, h) === 'sang' },
+  { id: 'vuon-hoa-chieu', name: 'Vườn hoa Lý Thái Tổ, cuối chiều', at: [3764, -1080], reach: 190, on: (d, h) => garden(d, h) === 'chieu' },
+  { id: 'vuon-hoa-toi', name: 'Vườn hoa Lý Thái Tổ, buổi tối', at: [3764, -1080], reach: 190, on: (d, h) => garden(d, h) === 'toi' },
+  { id: 'vuon-hoa-nghi', name: 'Vườn hoa Lý Thái Tổ, ngày phố đi bộ', at: [3764, -1080], reach: 190, on: (d, h) => garden(d, h) === 'nghi' },
 ];

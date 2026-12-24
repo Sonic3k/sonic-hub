@@ -14,5 +14,7 @@ export const tet = d => TET.some(q => d >= q.from && d <= q.to);
 export const weather = d => (!d ? null : d >= FLOWERS.from && d <= FLOWERS.to ? 'wet' : tet(d) ? 'grey' : null);
 /** the evenings of the week's end from the end of May 2017, with something played at seven places round the lake (data/bo-ho/make/evenings.py) */
 export const evenings = (d, h) => h === 'toi' && d >= '2017-05-26' && strolling(d, h);
+/** who is on the square before the statue of Lý Thái Tổ, from the day after it was opened: 'sang', 'chieu', 'toi', at the week's end on foot 'nghi'; nobody in particular at a feast, in the rain or while a stage stands there (data/bo-ho/make/garden.py) */
+export const garden = (d, h) => (!d || d < '2004-10-08' || thousand(d) || tet(d) || weather(d) === 'wet' ? null : strolling(d, h) ? 'nghi' : h);
 /** which of the rings of ground in world/city/strolls.json is closed to wheels then: 'flowers', 'weekend' or null */
 export const onFoot = (d, h) => (!d ? null : d >= FLOWERS.from && d <= FLOWERS.to ? 'flowers' : strolling(d, h) || thousand(d) ? 'weekend' : null);

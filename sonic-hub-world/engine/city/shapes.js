@@ -2,7 +2,7 @@
    (engine/glow.js: the same file; data/make/shapeset.py writes it), as ordinary meshes in ordinary materials, which the city then dresses in its
    own light. How much of the sky each corner sees past the building's own parts is in its tint already.
 
-     const o = await shapes(base, 'thap-rua');       a Group; parts that stood there only for a time are nodes with `since` and `until`
+     const o = await shapes(base, 'thap-rua');       a Group; what stood there only for a time (nodes of the kind 'only', with `since` and `until`) is some of the triangles of its meshes
      showAt(o, '2010-01-01');                        … shown or not on a day                                                                      */
 import * as THREE from 'three';
 import { open, read, unstep, tips, picture } from '../glow.js';

@@ -17,7 +17,7 @@ const TB = frame(3461.2, -1287.7, 35.5), ST = frame(3804.6, -1091.8, Math.atan2(
 const PARTS = [
   { area: box4(BR, -0.6, -1.36, LB + 0.6, 1.36), y: (x, z) => deck(BR.in(x, z)[0]) },
   { area: box4(TB, -5, -4.6, 5, 4.6), y: (x, z) => { const [a] = TB.in(x, z).map(Math.abs); return a > 4.55 ? 0.36 : 0.62; } },
-  { area: box4(ST, -16.8, -8.8, 16.8, 25.4), from: '2004-10-07', y: (x, z) => { const b = ST.in(x, z)[1]; return b > 24 ? ramp(b, 25.4, 24.2, 0.12, 0.6) : b > 15.6 ? 0.6 : b > 13 ? ramp(b, 15.6, 13.4, 0.6, 1.4) : 1.4; } },
+  { area: box4(ST, -16.8, -8.8, 16.8, 25.4), from: '2004-10-07', y: (x, z) => { const b = ST.in(x, z)[1]; return b > 24 ? ramp(b, 25.4, 24.2, 0.145, 0.545) : b > 15.6 ? 0.545 : b > 13 ? ramp(b, 15.6, 13.4, 0.545, 1.345) : 1.345; } },
 ];
 /* Cung Thiếu nhi: the gallery and the terrace of the second floor with two stairs up from the yard; under them the ground floor (fronts.py: palace) */
 const CT = frame(3843.7, -1211.4, Math.atan2(-16.4, -47.7) * 180 / Math.PI), F2 = 3.83;
