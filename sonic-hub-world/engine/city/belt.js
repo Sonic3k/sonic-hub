@@ -12,9 +12,11 @@ export async function belt(C, base) {
   const faces = ['o_flat', 'o_band', 'u_glass', 'o_pier'].map(q => { const i = lay(q), m = C.kit.mods[i]; return [i, m.w, m.h]; }), group = new THREE.Group(); group.name = 'belt'; group.matrixAutoUpdate = false; C.group.add(group);
   // which squares are built: a texel each, read where a corner is placed
   const B = 128, there = new Uint8Array(B * B), tT = new THREE.DataTexture(there, B, B, THREE.RedFormat); tT.minFilter = tT.magFilter = THREE.NearestFilter; tT.unpackAlignment = 1; tT.needsUpdate = true; const mark = (T, v) => { there[(T.j + 64) * B + T.i + 64] = v; tT.needsUpdate = true; }; for (const T of C.tiles.values()) if (T.built) mark(T, 255);
-  const mat = new THREE.ShaderMaterial({ name: 'belt', glslVersion: THREE.GLSL3, fog: true, uniforms: { ...C.U, tThere: { value: tT } }, vertexShader: C.V_TOP + /* glsl */`
-    in vec4 nor, tint; in vec2 pic; in vec4 lit, own; uniform sampler2D tThere; out vec2 vUv; out vec3 vN, vC; out vec4 vLit; flat out float vLay;
-    void main() { vUv = pic; vN = nor.xyz; vC = tint.rgb * tint.rgb; vLay = floor(tint.a * 255.0 + 0.5); vLit = lit; vec4 mvPosition = modelViewMatrix * vec4(position, 1.0); gl_Position = projectionMatrix * mvPosition;
+  const mat = new THREE.ShaderMaterial({ name: 'belt', glslVersion: THREE.GLSL3, fog: true, uniforms: { ...C.U, tThere: { value: tT }, uOld: { value: new THREE.Vector4() }, uLow: { value: 1 } }, vertexShader: C.V_TOP + /* glsl */`
+    in vec4 nor, tint; in vec2 pic; in vec4 lit, own; uniform sampler2D tThere; uniform vec4 uOld; uniform float uLow; out vec2 vUv; out vec3 vN, vC; out vec4 vLit; flat out float vLay;
+    void main() { vUv = pic; vN = nor.xyz; vC = tint.rgb * tint.rgb; vLay = floor(tint.a * 255.0 + 0.5); vLit = lit; vec3 at = position;
+      if (uOld.x > 0.0 && distance(at.xz, uOld.yz) > uOld.w) { float H = at.y - (${GROUND.toFixed(1)}), h = H > uOld.x ? 7.0 : H < 5.0 ? H : max(4.0, 3.6 + (H - 3.6) * uLow); at.y += h - H; if (H > 1.0 && nor.y < 0.5) vUv.y *= h / H; }      // (an earlier year: the rule the squares go by, work.js high)
+      vec4 mvPosition = modelViewMatrix * vec4(at, 1.0); gl_Position = projectionMatrix * mvPosition;
       ivec2 q = ivec2(own.xy * 255.0 + 0.5); if (texelFetch(tThere, q, 0).r > 0.5) gl_Position = vec4(2.0, 2.0, 2.0, 0.0);
       #include <fog_vertex>
     }`, fragmentShader: C.F_TOP + /* glsl */`
@@ -38,11 +40,12 @@ export async function belt(C, base) {
     for (let i = 0; i < tn.length; i++) { const m = tn[i], P = []; let cx = 0, cz = 0; for (let k = 0; k < m; k++) { const x = tp[2 * (a + k)] / 4, z = tp[2 * (a + k) + 1] / 4; P.push([x, z]); cx += x / m; cz += z / m; } a += m; const key = Math.floor((cx - LO) / LOTS) + '_' + Math.floor((cz - LO) / LOTS); if (!T_.has(key)) T_.set(key, buffers()); const o = T_.get(key), H = th[i] / 2, sq = sqOf(cx, cz), [ly, fw, fh] = faces[tk[i] === 2 ? 1 + Math.floor(rnd(cx, cz, 4) * 3) : rnd(cx, cz, 4) < 0.75 ? 0 : 1], c = cool[Math.floor(rnd(cx, cz, 5) * cool.length)], v = Math.round(H / fh);
       for (let k = 0; k < m; k++) { const p = P[k], q = P[(k + 1) % m], len = Math.hypot(q[0] - p[0], q[1] - p[1]); if (len < 0.5) continue; const nn = [(q[1] - p[1]) / len, 0, -(q[0] - p[0]) / len], u = Math.max(1, Math.round(len / fw)), e = face(o, [[q[0], GROUND, q[1]], [p[0], GROUND, p[1]], [p[0], GROUND + H, p[1]], [q[0], GROUND + H, q[1]]], nn, [[0, 0], [u, 0], [u, v], [0, v]], c, ly, sq, 0.75); o.i.push(e, e + 1, e + 2, e, e + 2, e + 3); }
       const top = C.ears(P.flat(), null, 2), e = face(o, P.map(p => [p[0], GROUND + H, p[1]]), [0, 1, 0], P.map(p => [p[0] / 4, p[1] / 4]), [190, 186, 178], L.flat, sq, 1); for (let k = 0; k < top.length; k += 3) { const [p, q, s] = [P[top[k]], P[top[k + 1]], P[top[k + 2]]], w = (q[0] - p[0]) * (s[1] - p[1]) - (s[0] - p[0]) * (q[1] - p[1]); if (w > 0) o.i.push(e + top[k], e + top[k + 2], e + top[k + 1]); else o.i.push(e + top[k], e + top[k + 1], e + top[k + 2]); } } }
-  if (h.at.cr) group.add(cranes(C, get('cr', Int16Array)));
+  const up = h.at.cr ? cranes(C, get('cr', Int16Array)) : null; if (up) group.add(up);
   const lots = new Map(), towers = new Map(); for (const [k, o] of T_) towers.set(k, mesh(o)); let was = null; const M = Math.ceil(N * S / LOTS);
   return {
     add(T) { mark(T, 255); }, drop(T) { mark(T, 0); },
     tick(dt, x, z) {
+      const e = C.past.era; mat.uniforms.uOld.value.set(e && e.low ? e.top || 1e4 : 0, ...((e && e.keep && e.keep[0]) || [0, 0, -1])); mat.uniforms.uLow.value = (e && e.low) || 1; if (up) up.visible = C.past.cranes;                                            // (what was going up in the year the numbers are of)
       if (was && Math.hypot(was[0] - x, was[1] - z) < 60) return; was = [x, z]; let made = 0; const away = (a, b) => Math.hypot(Math.max(LO + a * LOTS - x, 0, x - LO - (a + 1) * LOTS), Math.max(LO + b * LOTS - z, 0, z - LO - (b + 1) * LOTS));
       for (let a = 0; a < M; a++) for (let b = 0; b < M; b++) { const k = a + '_' + b, d = away(a, b), on = d < OUT * 0.7; if (on && !lots.has(k)) { if (made++) { was = null; continue; } lots.set(k, lot(a, b)); } const m = lots.get(k), t = towers.get(k); if (m) m.visible = on; if (t) t.visible = d < OUT * 1.6; }
     },

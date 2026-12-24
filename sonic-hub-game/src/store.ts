@@ -4,13 +4,15 @@ import { useSyncExternalStore } from 'react';
 
 const FAVORITES = 'sonic-hub-games.favorites', RECENT = 'sonic-hub-games.recent', LAST = 'sonic-hub-games.last';
 const KEEP_RECENT = 24;
+/** games that went on under another key: what the browser remembers of the old one is the new one's */
+const MOVED: Record<string, string> = { 'line-98-bay-sac': 'line-98' };
 
 function listStore(key: string) {
   let cache: string[] | null = null;
   const subs = new Set<() => void>();
   const read = (): string[] => {
     if (cache) return cache;
-    try { const v = JSON.parse(localStorage.getItem(key) ?? '[]'); cache = Array.isArray(v) ? v.filter(x => typeof x === 'string') : []; }
+    try { const v = JSON.parse(localStorage.getItem(key) ?? '[]'); cache = Array.isArray(v) ? [...new Set<string>(v.filter(x => typeof x === 'string').map((k: string) => MOVED[k] ?? k))] : []; }
     catch { cache = []; }
     return cache!;
   };

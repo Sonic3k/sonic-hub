@@ -24,7 +24,7 @@ if __name__ == '__main__':
         for i in range(6):
             x, y = (i + .5 + .5 * (j % 2)) * S / 6, (j + .5) * S / 6; n = q.integers(5, 8); a = np.sort(q.uniform(0, 2 * math.pi, n)); r_ = S / 6 * q.uniform(.42, .62, n); col = ['b79a68', 'a5824e', 'c4ab7c', '9a7c52', 'b08c5a'][q.integers(5)]
             for ox in (-S, 0, S): c.new_path(); [c.line_to(x + ox + r_[k] * math.cos(a[k]), y + r_[k] * math.sin(a[k])) for k in range(n)]; c.close_path(); c.set_source_rgb(*hx(col)); c.fill()
-    save('rubble', grain(arr(s), 6, 1.4, 15), 82)
+    save('stoneset', grain(arr(s), 6, 1.4, 15), 82)
     sheet_letters('l_tt', [('RẠP CÔNG NHÂN', '3f4a44', 'Fira Sans'), ('TRUNG TÂM', 'f4f6f8', 'Fira Sans'), ('SÁCH – VĂN HÓA PHẨM TRÀNG TIỀN', 'f4f6f8', 'Fira Sans'), ('TRUNG TÂM THỂ HÌNH · YOGA', 'f0d878', 'Fira Sans'), ('TỔNG CÔNG TY SÁCH VIỆT NAM', '3a62a8', 'Fira Sans'), ('SÁCH VÀ VĂN HÓA PHẨM TRÀNG TIỀN', '2a4a9a', 'Fira Sans'), ('CÀ PHÊ', 'f6ece0', 'Fira Sans'), ('SÁCH NGOẠI VĂN', 'c8382a', 'Fira Sans'), ('SÁCH VIỆT NAM', 'f0ece0', 'Fira Sans'), ('CHÀO XUÂN', 'f4d040', 'Fira Sans'), ('PHÒNG VÉ', 'f4f4f0', 'Fira Sans'), ('KỊCH · CHÈO · MÚA', 'f4f4f0', 'Fira Sans')])
     w, h = 400, 300; s, c = surf(4 * w, h); q = np.random.default_rng(42)                             # four playbills, no real one among them: a stage under a lamp, shadows of players, a line of letters
     for i, (a, b, t, col) in enumerate((('2a2a6a', '0f1030', 'ĐÊM TRĂNG', 'f4e6b0'), ('3a1216', '140608', 'BẾN ĐỢI', 'e8c878'), ('14403a', '081a18', 'QUÁN BÊN ĐƯỜNG', 'f2f2ec'), ('5a2a10', '1c0c06', 'HỘI LÀNG', 'f4d040'))):

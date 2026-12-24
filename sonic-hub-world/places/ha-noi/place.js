@@ -17,17 +17,19 @@ import { around, openness } from './round.js';
 import { AREA, floor, solids, GROUND } from './walk.js';
 import * as STREETS from './streets.js';
 import { asSite, standing, eyesAt } from '../../engine/city/building.js';
+import { asPlot } from '../../engine/city/plot.js';
 import { BUILDINGS } from './buildings/index.js';
 import { DOTS, card } from './cards.js';
 import flat from '../van-bao-507/place.js';
 import school from '../fpt-detech/place.js';
+import phanDinhPhung from '../phan-dinh-phung/place.js';
 import home from '../nha-ba-ngoai/place.js';
 import kem from '../kem-trang-tien/place.js';
 import cung from '../cung-thieu-nhi/place.js';
 import { SKY, CLOSED, sunDir, skyFor } from './sky.js';
 
 /* the scenes an inside of this region may be: an ordinary place each (README: "What a place is") */
-const SCENES = { 'van-bao-507': flat, 'fpt-detech': school, 'nha-ba-ngoai': home, 'kem-trang-tien': kem, 'cung-thieu-nhi': cung };
+const SCENES = { 'van-bao-507': flat, 'fpt-detech': school, 'phan-dinh-phung': phanDinhPhung, 'nha-ba-ngoai': home, 'kem-trang-tien': kem, 'cung-thieu-nhi': cung };
 /* how the camera balances its white on the galleries and the stair, where the evening's sun comes in, as the film's own did, taken over its views (3110): a little colder than the light on the fifth
    floor (1-3 s, 24-44 s), more so from the landing down (98-107 s, 139-143 s, 166-206 s). Down in the shade of yard and street it has nothing to balance */
 const BALANCE = { chieu: { up: [0.97, 1, 1.08], down: [0.9, 1, 1.16] } }, PLAIN = [1, 1, 1];
@@ -89,7 +91,7 @@ export default {
   sites: [
     { id: 'van-bao', name: 'Khu tập thể 32 Vạn Bảo', at: [0, 0], reach: 1e5, build, walk: { area: AREA, floor, speed: 1.6, tapRange: 26 } },
     { id: 'pho', name: 'Đường phố Hà Nội', at: [0, 0], reach: 1e5, build: STREETS.build },
-    ...BUILDINGS.map(b => asSite(b, STREETS.city, filesOf('ha-noi'))),
+    ...BUILDINGS.map(b => (b.states ? asPlot : asSite)(b, STREETS.city, filesOf('ha-noi'))),                  // (states: a piece of the city that stood otherwise in other years)
   ],
   zones: STREETS.zones,
   interiors: placesOf('ha-noi').flatMap(p => (p.inside || []).filter(i => i.door && SCENES[i.scene]).map(i => ({

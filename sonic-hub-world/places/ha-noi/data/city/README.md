@@ -27,6 +27,8 @@ The city stands as of June 2013. The map and the heights are later; these files,
 
 Not looked at: small houses under 48 m that were rebuilt between 2013 and 2016 (they stand as in 2016).
 
+Four streets are not guessed but read off photographs, front by front, and change with the year (`drawn/README.md`); their landmarks are buildings of their own (`moc/README.md`).
+
 ## In what order
 
 ```
@@ -43,13 +45,14 @@ pack.py ../cityall ../cityfull                # the same, written small (10 cm; 
 far.py         # the city beyond the squares: a roofscape of 50 m, towers, tower cranes → kit/far.bin
 names.py       # every street and alley by its name and where one is put down in it → kit/names.json
 st_all.py      # what stands on the pavements for these very squares: signs.py, st_*.py → street.*   (again whenever the squares change)
+drawn.py       # the fronts of drawn/*.txt into the squares, and what they stand in place of → world/ha-noi/city/drawn.json (squares.mjs reads the squares for it)   (again whenever the squares change)
 atlas_feet.mjs # the spots of the atlas's places tried on the squares and moved to where one may stand; atlas_in.py: into atlas/atlas.json
 seam.py ../cityall <the estate's files as traced> <place>/world    # the light the streets' lamps throw into the estate's own ground by night
 ```
 
 `run.sh` is the whole of it but the last four, `after.sh` those and the way into the repo's tree. A run takes some 40 minutes on two cores. `mend.sh <box of squares> <a wider box>` makes a few squares
 again after a change to the streets there (`pack.py --mend` puts them in the place of the old ones); `after.sh` has to follow it too. The kit is made apart and seldom:
-`kitbake.py` (every part's picture from straight before it, and its shapes with their light; the parts are in `mods.py`), `boards.py`, `skins.py`, `groundtex.py`, `trees.py`, `bikes.py`;
+`kitbake.py` (every part's picture from straight before it, and its shapes with their light; the parts are in `mods.py`), `boards.py`, `skins.py`, `groundtex.py` (and `groundmore.py`: one more row of grounds under its sheet), `trees.py`, `bikes.py`;
 `sleeves.py` marks in the finished shapes of people which arms and shins are bare, for the winter (`after.sh` runs it).
 `frame.py` turns latitude and longitude into the region's metres and back (`ll2f`, `f2ll`). `topview.py`, `see_fronts.py`, `see_squares.py` draw what the scripts hold from straight above:
 the map, what fronts.py met, the squares as tiles.py left them.

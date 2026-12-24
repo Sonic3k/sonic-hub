@@ -1,0 +1,24 @@
+# How the Phan Đình Phùng high school was made
+
+The files in `../world/`, and the school's sets for the streets (`../../ha-noi/world/b/pdp*`), come out of these scripts. They ran in a working folder
+(`/home/claude/sch` in every path here) beside copies of `places/van-bao-507/data/make` (`kit.py`, `mats.py`, `light.py`, `grime.py`, `plants.py`, `things_out.py`) and `data/rt`
+(the tracer, `glow.c`), which are the same there and are not kept twice. No photograph and no map picture is in the repository; what each measure was read off is in `../EVIDENCE.md`.
+
+The school has axes of its own: x along the main building's front, z into the yard, y up, the yard at 0; one unit a metre. `light.NORTH` = 12.2: how they lie to the north.
+
+| script | what |
+|---|---|
+| `sk.py` | helpers over the kit: walls with openings of any outline, mouldings, leaves of doors, iron rails |
+| `stex.py`, `texbase.py` | the pictures the surfaces wear, all drawn |
+| `smats.py` | what everything wears |
+| `nhaa.py`, `nhab.py`, `room14.py`, `yard.py`, `around.py`, `facs.py` | the main building; the east building, the old classrooms, the row and the gate, the new house, the hall and the lodge, the walls and the gate on the streets; room 14; the yard with its stage and its trees; the houses beyond its walls |
+| `sets.py`, `sets_out.py` | which shapes go into which set, and among which others each is lit; the same without what is thin or indoors, for the streets |
+| `glowpack.py`, `bake.py`, `bakeall.sh` | shapes and light into `.glow` and `.webp`; the light of the three hours (64 paths a texel, then 96 with what the first found: about half an hour an hour of the day on two cores). Differs from the flat's `glowpack.py` in two things: a corner's own light is gathered from the face that looks most its way, not from inside a round trunk; and a sheet whose shapes have both its faces (`twin` in `smats.py`) is not drawn two-sided as well |
+| `ship.py`, `solids_js.py`, `ship_out.py` | the sets into `../world`, `../solids.js`, and into `places/ha-noi/world/b` |
+| `see.py`, `seeplace.mjs` | looks before and after: traced quickly from any spot; the page itself, from its views |
+
+```
+python3 stex.py; ./bakeall.sh
+python3 ship.py ../out/v1 <repo>/sonic-hub-world/places/phan-dinh-phung; python3 solids_js.py ../out/v1 <the same>
+cd <repo>/sonic-hub-world; python3 .../ship_out.py ../out/v1 places
+```

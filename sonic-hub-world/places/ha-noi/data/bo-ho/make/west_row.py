@@ -245,7 +245,7 @@ def police():
 def fit_round(g, r, a):
     """an arched light in a round wall"""
     X = [(r + .02) * math.cos(a + s * .22) for s in (-1, 1)]; Z = [(r + .02) * math.sin(a + s * .22) for s in (-1, 1)]; g.quad((X[1], 7.35, Z[1]), (X[0], 7.35, Z[0]), (X[0], 8.6, Z[0]), (X[1], 8.6, Z[1]), 'm_sash', uv=[[0, 0], [1, 0], [1, 1], [0, 1]])
-M.update(w_rubble=dict(map='rubble', color='#ffffff', tile=[1.6, 1.6], rough=.95))
+M.update(w_rubble=dict(map='stoneset', color='#ffffff', tile=[1.6, 1.6], rough=.95))
 ALL = dict(day_18_32=(rows, 5.), khach_san_hang_trong=(hotel, 9.), day_34_42=(houses, 2.4), so_2_trang_thi=(police, 4.))
 if __name__ == '__main__':
     for n in (sys.argv[2:] or ALL): f, cut = ALL[n]; saved(f(), f'{sys.argv[1]}/{n.replace("_", "-")}.glow', cut)

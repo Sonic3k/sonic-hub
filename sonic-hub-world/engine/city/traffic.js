@@ -96,7 +96,7 @@ function net() {
     return { nodes, edges };
   }
   /* an alley the houses stand in is no way through */
-  function shut(T, e) { let run = 0; for (let s = 1; s < e.L - 1; s += 0.5) { let k = 0; while (k < e.n - 2 && e.S[k + 1] < s) k++; const f = (s - e.S[k]) / (e.S[k + 1] - e.S[k]), c = Math.floor((e.X[k] + (e.X[k + 1] - e.X[k]) * f - T.i * TS) * 2), r = Math.floor((e.Z[k] + (e.Z[k + 1] - e.Z[k]) * f - T.j * TS) * 2); run = T.walk[Math.min(399, Math.max(0, r)) * 400 + Math.min(399, Math.max(0, c))] ? 0 : run + 1; if (run > 3) return true; } return false; }
+  function shut(T, e) { let run = 0; for (let s = 1; s < e.L - 1; s += 0.5) { let k = 0; while (k < e.n - 2 && e.S[k + 1] < s) k++; const f = (s - e.S[k]) / (e.S[k + 1] - e.S[k]), c = Math.floor((e.X[k] + (e.X[k + 1] - e.X[k]) * f - T.i * TS) * 2), r = Math.floor((e.Z[k] + (e.Z[k + 1] - e.Z[k]) * f - T.j * TS) * 2); run = (T.road || T.walk)[Math.min(399, Math.max(0, r)) * 400 + Math.min(399, Math.max(0, c))] ? 0 : run + 1; if (run > 3) return true; } return false; }
   const arm = (e, d) => { const i = d ? e.n - 1 : 0, j = d ? e.n - 2 : 1, x = e.X[i], z = e.Z[i], l = Math.hypot(e.X[j] - x, e.Z[j] - z) || 1; return { e, d, x, z, hx: (e.X[j] - x) / l, hz: (e.Z[j] - z) / l, r: 0, seen: -9, red: false, line: 0 }; };
   function off(e) { e.gone = true; for (const n of [e.a, e.b]) { const k = n.arms.findIndex(m => m.e === e); if (k >= 0) n.arms.splice(k, 1); n.m = 0; } }
   function merge(a, b) { b.into = a; for (const m of b.arms) { if (m.d) m.e.b = a; else m.e.a = a; a.arms.push(m); } b.arms = []; a.m = b.m = 0; for (const m of a.arms.slice()) if (m.e.a === m.e.b && m.e.L < 45) off(m.e); }
@@ -115,7 +115,7 @@ function net() {
       }
     }
   }
-  const floor = (x, z) => { const i = Math.floor(x / TS), j = Math.floor(z / TS), T = squares.get(i + '_' + j); return T ? T.walk[Math.floor((z - j * TS) * 2) * 400 + Math.floor((x - i * TS) * 2)] : 0; };
+  const floor = (x, z) => { const i = Math.floor(x / TS), j = Math.floor(z / TS), T = squares.get(i + '_' + j); return T ? (T.road || T.walk)[Math.floor((z - j * TS) * 2) * 400 + Math.floor((x - i * TS) * 2)] : 0; };
   /** a node made ready: its arms in turn, how far before it one waits, which ways through it cross */
   function knit(n) {
     const A = n.arms, m = A.length;
@@ -179,12 +179,12 @@ const PACE = [1, 0.92, 0.72, 0.42];                                             
 const CROWD = { sang: [0.030, 0.028, 0.013, 0.0032], chieu: [0.040, 0.036, 0.017, 0.0042], toi: [0.014, 0.012, 0.006, 0.0016] };   // vehicles a square metre of roadway
 const MIX = [[0.85, 0.022, 0.115, 0.013], [0.875, 0.035, 0.085, 0.005], [0.9, 0.06, 0.04, 0], [0.93, 0.07, 0, 0]];                 // how many of each sort, by the street's kind
 /* what of that the years change (a street has more or fewer of a sort than in 2013 by these shares, straight lines between): [motorbikes, bicycles, cars, buses], scooters among the motorbikes, how many there are in all.
-   Hà Nội's own count of how people went about (HAIDEP, JICA 2007) has bicycles at 73 in a hundred trips in 1995 and 25 in 2005, motorbikes at 20 and 63, cars at 4 in 2005; 2000 lies between them, 2018 is guessed off the pictures (traffic at Văn Miếu, 10/2018) */
-const YEARS = [[2000, [0.62, 14, 0.42, 0.5], 0.10, 0.62], [2005, [0.80, 7, 0.55, 1], 0.30, 0.82], [2009, [0.94, 2.6, 0.85, 1], 0.75, 0.95], [2013, [1, 1, 1, 1], 1, 1], [2018, [0.95, 0.5, 1.75, 1], 1.5, 1.08]];
+   Hà Nội's own count of how people went about (HAIDEP, JICA 2007) has bicycles at 73 in a hundred trips in 1995 and 25 in 2005, motorbikes at 20 and 63, cars at 4 in 2005; 1996 and 2000 lie between them, 2018 is guessed off the pictures (traffic at Văn Miếu, 10/2018) */
+const YEARS = [[1996, [0.36, 21, 0.22, 0.4], 0.03, 0.50], [2000, [0.62, 14, 0.42, 0.5], 0.10, 0.62], [2005, [0.80, 7, 0.55, 1], 0.30, 0.82], [2009, [0.94, 2.6, 0.85, 1], 0.75, 0.95], [2013, [1, 1, 1, 1], 1, 1], [2018, [0.95, 0.5, 1.75, 1], 1.5, 1.08]];
 /** a helmet on every head: the law of 15/12/2007 */
 const HELMETS = '2007-12-15';
 function habits(day) {
-  const y = day ? +day.slice(0, 4) + (+day.slice(5, 7) || 6) / 12 : 2013.45, i = Math.max(0, Math.min(YEARS.length - 2, YEARS.findIndex(q => q[0] > y) - 1 < 0 ? (y < 2000 ? 0 : YEARS.length - 2) : YEARS.findIndex(q => q[0] > y) - 1)), a = YEARS[i], b = YEARS[i + 1], f = Math.max(0, Math.min(1, (y - a[0]) / (b[0] - a[0]))), at = (p, q) => p + (q - p) * f, sorts = a[1].map((v, k) => at(v, b[1][k]));
+  const y = day ? +day.slice(0, 4) + (+day.slice(5, 7) || 6) / 12 : 2013.45, i = Math.max(0, Math.min(YEARS.length - 2, YEARS.filter(q => q[0] <= y).length - 1)), a = YEARS[i], b = YEARS[i + 1], f = Math.max(0, Math.min(1, (y - a[0]) / (b[0] - a[0]))), at = (p, q) => p + (q - p) * f, sorts = a[1].map((v, k) => at(v, b[1][k]));
   return { mix: MIX.map(m => { const q = m.map((v, k) => v * sorts[k]), t = q.reduce((u, v) => u + v, 0); return q.map(v => v / t); }), scooters: at(a[2], b[2]), crowd: at(a[3], b[3]), bare: !!day && day < HELMETS };
 }
 // half its length, half its width; its outline is two boxes, one as long and so much narrower, one as wide and so much shorter; the front axle before its middle; from axle to axle
