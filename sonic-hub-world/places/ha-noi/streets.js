@@ -14,7 +14,10 @@ import { traffic } from '../../engine/city/traffic.js';
 import { filesOf } from '../../engine/glow.js';
 import { RULES, resolve } from './rules.js';
 import { ROWS } from './rows.js';
+import { FRONTS, LAID, DIVIDED } from './fronts.js';
+import { FILL } from './fill.js';
 import { HOURS } from './hours.js';
+import { pending } from '../../engine/city/building.js';
 import { GROUND } from './walk.js';
 
 /** the estate's own piece of ground (data/make/giveway.py: hold), roughly: nothing of the streets is waited for in there */
@@ -37,9 +40,9 @@ const bare = s => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[Ä
 export function city() {
   asked = asked || (async () => {
     const base = filesOf('ha-noi') + 'city/', ghost = await fetch(base + 'ghost.json').then(r => (r.ok ? r.json() : null)).catch(() => null);              // (how high the estate stands, for the light of the houses beside it)
-    const c = await makeCity({ base, ghost, rules: { ...RULES, rows: ROWS }, resolve, hours: HOURS, lamps: LAMPS, soft: SOFT, ...SPARE });
+    const c = await makeCity({ base, ghost, rules: { ...RULES, rows: ROWS, fronts: FRONTS, more: FILL, laid: LAID, divided: DIVIDED }, resolve, hours: HOURS, lamps: LAMPS, soft: SOFT, ...SPARE });
     /** one more kind of thing in the streets: what stands there already gets its own; without its file the city does without it */
-    const join = (t, lack) => t.then(o => { c.things.push(o); if (o.add) for (const T of c.tiles.values()) if (T.built) o.add(T); return o; }).catch(e => { console.warn(`city: ${lack}:`, e && e.message || e); return null; });
+    const join = (t, lack) => t.then(o => { c.things.push(o); if (o.setWhen && c.day) o.setWhen(c.day); if (o.add) for (const T of c.tiles.values()) if (T.built) o.add(T); return o; }).catch(e => { console.warn(`city: ${lack}:`, e && e.message || e); return null; });
     join(Promise.resolve(poles(c)), 'no poles'); join(trees(c, base), 'no trees'); join(belt(c, base), 'nothing beyond the squares');
     join(street(c, base), 'nothing on the pavements').then(s => join(traffic(c, base, s ? { signal: s.signal, ahead: s.ahead } : {}), 'nobody on the road')).then(t => { runs = t; });
     C = c; return c;
@@ -57,11 +60,11 @@ export const zones = {
   async load() {
     const [x, z] = last, c = await city().catch(() => null); if (!c) return null;
     // two minutes at the most: a slow machine or line needs more than twelve seconds, and who is not given ground stands there for good. But no longer than he is to stand there: two that ask for squares in two places take them from each other
-    for (let k = 0; k < 6000 && !c.walk.ready(x, z) && Math.hypot(last[0] - x, last[1] - z) < 30; k++) { c.tick(0, x, z); await new Promise(r => setTimeout(r, 20)); }
+    for (let k = 0; k < 6000 && (!c.walk.ready(x, z) || pending(x, z)) && Math.hypot(last[0] - x, last[1] - z) < 30; k++) { c.tick(0, x, z); await new Promise(r => setTimeout(r, 20)); }
     zone.loaded = zone.loaded || { counts: {}, tiles: [] }; return zone;
   },
   near() {},
-  ready: (x, z) => failed || held(x, z) || (!!C && C.walk.ready(x, z)),
+  ready: (x, z) => failed || held(x, z) || (!!C && C.walk.ready(x, z) && !pending(x, z)),               // (pending: a building that lays its own ground there has not come yet)
   has: (x, z) => !!C && C.walk.has(x, z),
   free: (x, z) => !!C && C.walk.free(x, z),
   floor: (x, z) => (C ? C.walk.floor(x, z) : GROUND),
@@ -79,13 +82,14 @@ export const zones = {
 
 /** the streets as a site: always there, wherever he stands */
 export function build({ scene, ctx }) {
-  let hour = ctx.hour, on = false; const at = new THREE.Vector3(1e9, 0, 0), g = new THREE.Group(); g.name = 'streets'; scene.add(g);
-  city().then(c => { g.add(c.group); c.setHour(hour); on = true; }, () => {});
+  let hour = ctx.hour, when = '', on = false; const at = new THREE.Vector3(1e9, 0, 0), g = new THREE.Group(); g.name = 'streets'; scene.add(g);
+  city().then(async c => { g.add(c.group); c.setHour(hour); while (when && c.day !== when) await c.setWhen(when); on = true; }, () => {});
   return {
     get city() { return C; },
     /** on a street he waits in the dark for what stands round him; on the galleries the estate's own set fills the view meanwhile */
     get waiting() { return !failed && at.x < 1e8 && at.y < GROUND + 4 && !held(at.x, at.z) && !(on && C.settled(at.x, at.z, 130)); },
     setHour(id) { hour = id; if (C) C.setHour(id); },
+    setWhen(d) { when = d; if (on) C.setWhen(d); },
     animate(dt, clock, cam) { if (!cam) return; at.copy(cam.position); if (on) C.tick(dt, cam.position.x, cam.position.z, cam.position.y); },
   };
 }

@@ -16,15 +16,16 @@ import { placesOf } from '../../engine/atlas.js';
 import { around, openness } from './round.js';
 import { AREA, floor, solids, GROUND } from './walk.js';
 import * as STREETS from './streets.js';
-import { asSite, standing } from '../../engine/city/building.js';
+import { asSite, standing, eyesAt } from '../../engine/city/building.js';
 import { BUILDINGS } from './buildings/index.js';
 import { DOTS, card } from './cards.js';
 import flat from '../van-bao-507/place.js';
-import school from '../phan-dinh-phung/place.js';
+import school from '../fpt-detech/place.js';
+import phanDinhPhung from '../phan-dinh-phung/place.js';
 import { SKY, sunDir, skyFor } from './sky.js';
 
 /* the scenes an inside of this region may be: an ordinary place each (README: "What a place is") */
-const SCENES = { 'van-bao-507': flat, 'phan-dinh-phung': school };
+const SCENES = { 'van-bao-507': flat, 'fpt-detech': school, 'phan-dinh-phung': phanDinhPhung };
 /* how the camera balances its white on the galleries and the stair, where the evening's sun comes in, as the film's own did, taken over its views (3110): a little colder than the light on the fifth
    floor (1-3 s, 24-44 s), more so from the landing down (98-107 s, 139-143 s, 166-206 s). Down in the shade of yard and street it has nothing to balance */
 const BALANCE = { chieu: { up: [0.97, 1, 1.08], down: [0.9, 1, 1.16] } }, PLAIN = [1, 1, 1];
@@ -58,7 +59,7 @@ function build({ scene, shared, ctx, renderer }) {
       R.seen('fifth', !street); R.seen('lower', !street); R.seen('home', !street || r < 75);                 // (from the street the block's outer walls are all there is of it: its galleries and its stair do not show)
       // near 507's gate its rooms are fetched ahead, so that the door opens on them
       const near = Math.abs(p.y - 1.5) < 1 && p.z > -9 && p.x > -0.5 && p.x < 2; if (rest && near && !fetched) { fetched = true; flat.ahead({ hour, year }); } else if (!near && p.y < -1.5) fetched = false;
-      cam.getWorldDirection(d); const k = STREETS.eyeAt(p, d) || openness(R.eyes, p, d); if (!k) return;
+      cam.getWorldDirection(d); const own = eyesAt(p), k = (own && openness(own, p, d)) || STREETS.eyeAt(p, d) || openness(R.eyes, p, d); if (!k) return;                // (own: a building he stands in, whose light says how far an eye opens there)
       const jump = was.distanceToSquared(p) > 0.6 || R.eyes !== seenBy; seenBy = R.eyes;                              // (put down elsewhere, or another hour's light: seen as it is at once)
       const w = 1 - Math.exp(-dt * 2.0), b = white(hour, p.y); eye = jump ? k : eye * Math.pow(k / eye, w); if (jump) WHITE.value.set(...b); else WHITE.value.lerp({ x: b[0], y: b[1], z: b[2] }, w); was.copy(p); renderer.toneMappingExposure = eye;
       const top = root(); if (top.userData.openSky) top.userData.openSky(skyFor(hour, eye));

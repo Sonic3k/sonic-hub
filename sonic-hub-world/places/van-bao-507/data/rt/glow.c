@@ -106,7 +106,7 @@ static V straight(V x, V n, Rng *r) {
     if (c > 0) { float k = open_(add(x, mul(n, S.near_)), d, 1e6f); if (k > 0) o = add(o, mul(v3(S.srad[0], S.srad[1], S.srad[2]), c * k / PI)); }
   }
   if (S.nl) {
-    float w[64], sum = 0; int nl = S.nl > 64 ? 64 : S.nl;
+    float w[256], sum = 0; int nl = S.nl > 256 ? 256 : S.nl;
     for (int i = 0; i < nl; i++) { const float *l = S.L + 16 * i; V c0 = v3(l[1], l[2], l[3]); if (l[0] == 1) c0 = add(c0, mul(add(v3(l[4], l[5], l[6]), v3(l[7], l[8], l[9])), .5f)); else if (l[0] == 2) c0 = add(c0, mul(v3(l[4], l[5], l[6]), .5f)); V e = sub(c0, x); float d2 = fmaxf(dot(e, e), .05f), A = l[0] == 0 ? 4 * PI * l[10] * l[10] : l[0] == 1 ? sqrtf(dot(cross(v3(l[4], l[5], l[6]), v3(l[7], l[8], l[9])), cross(v3(l[4], l[5], l[6]), v3(l[7], l[8], l[9])))) : 2 * PI * l[10] * sqrtf(dot(v3(l[4], l[5], l[6]), v3(l[4], l[5], l[6]))); w[i] = A * (l[12] + l[13] + l[14]) / d2; sum += w[i]; }
     if (sum > 0) {
       float u = rnd(r) * sum; int i = 0; while (i < nl - 1 && u > w[i]) { u -= w[i]; i++; } const float *l = S.L + 16 * i; float pi = w[i] / sum; V y, ln; float A;

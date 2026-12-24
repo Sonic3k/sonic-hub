@@ -10,13 +10,10 @@ const TURN = 15.106 * Math.PI / 180, C = Math.cos(TURN), S = Math.sin(TURN), AT 
 export const inRegion = (u, v) => [AT[0] + u * C + v * S, AT[1] - u * S + v * C];
 /** its ground, to a hand's breadth outside its walls: along Cửa Bắc these follow the street, not the yard (nhab.py: WEST, SOUTHW, SOUTHE) */
 const RING = [[-7.3, -14.7], [95, -14.7], [95, 57], [76.6, 57.5], [76.6, 111.3], [49, 111.2], [8, 111.2], [0.8, 112.0], [-12.6, 112.6], [-14.1, 110.8], [-14.2, 106.6], [-13.3, 99.4], [-11.9, 90.7], [-9.9, 78.4], [-8.2, 67.6], [-7.6, 61.6], [-7.5, 57.2], [-7.3, 57]];
-const SETS = ['pdp', 'pdp-cu', 'pdp-dang', 'pdp-moi'];
-/** which of them shows on a day (places/phan-dinh-phung/meta.js: phases) */
-const setOf = (year, day) => { const d = day || `${year}-06-09`; return d < '2008-04-01' ? 'pdp-cu' : d < '2009-12-01' ? 'pdp-dang' : 'pdp-moi'; };
-
 export default {
   id: 'truong-phan-dinh-phung', name: 'Trường THPT Phan Đình Phùng', at: inRegion(36, 40), reach: 240,
   ring: RING.flatMap(([u, v]) => inRegion(u, v)),
-  glow: SETS, pictures: '../phan-dinh-phung/', stand: { at: [AT[0], -13.4, AT[1]], turn: TURN },
-  setYear(year, o, day) { const on = setOf(year, day); o.children.forEach((g, i) => { g.visible = i === 0 || SETS[i] === on; }); },
+  /* what always stood, and on the south side whatever stood there on the day (places/phan-dinh-phung/meta.js: phases) */
+  glow: ['pdp', { set: 'pdp-cu', to: '2008-03-31' }, { set: 'pdp-dang', from: '2008-04-01', to: '2009-11-30' }, { set: 'pdp-moi', from: '2009-12-01' }],
+  pictures: '../phan-dinh-phung/', stand: { at: [AT[0], -13.4, AT[1]], turn: TURN }, waited: 160,
 };

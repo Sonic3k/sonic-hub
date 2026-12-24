@@ -5,7 +5,7 @@ export default {
   sub: 'sân trường, phòng 14',
   kind: 'Trường',
   where: '30 Phan Đình Phùng (cổng phố Cửa Bắc), Ba Đình, Hà Nội',
-  /* what stood round the yard changed three times in those years (EVIDENCE.md says which pictures tell). The atlas has the same stretches among the times of the school */
+  /* what stood round the yard changed three times in those years (EVIDENCE.md says which pictures tell). The atlas has the same stretches as the school's `stages` */
   phases: [
     { id: 'k05', from: '2005-01-01', to: '2006-12-31', tick: '05–06', label: '2005–2006', name: 'Biển hình cuốn sách', say: 'dãy lớp mái ngói phía nam, hai tấm biển vẽ cuốn sách mở bên sân khấu' },
     { id: 'k07', from: '2007-01-01', to: '2008-03-31', tick: '07–08', label: '2007 – đầu 2008', name: 'Biển hoa hướng dương', say: 'vẫn dãy lớp mái ngói, hai bên sân khấu là biển hoa hướng dương' },
