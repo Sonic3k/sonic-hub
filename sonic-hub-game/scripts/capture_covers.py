@@ -244,11 +244,11 @@ GAMES = {
         ls=kept_player('color-riddle', 'Sonic', {'p': {}, 'x': {}, 'art': {}}),
         play=[asked({'kind': 'stray', 'id': 'burgundy', 'label': 'maroon', 'choices': ['mustard', 'burgundy', 'sage', 'denim']}), 'wait:2000', "js:document.querySelectorAll('.choice .tap')[1].click()", 'wait:2600']),
     # drawn in 3D as well, its players at the saves service. Its title screen plays the first level by itself, and the
-    # first picture is that at a moment when he jumps clear of the name. The second is a jump on the cannon road, the
-    # eleventh level, by a player who has come that far.
+    # first picture is that at a moment when he jumps clear of the name, without the button and the keys under it. The
+    # second is a jump on the cannon road, the eleventh level, by a player who has come that far.
     'palace-post': dict(
         shut=[r'/games/[^/]+/players'],
-        title=[POST_STILL, "js:(async () => { __app.demo(); await __go(780); })()"],
+        title=[POST_STILL, "js:(async () => { for (const q of ['#title .play', '#title .hands']) document.querySelector(q).style.visibility = 'hidden'; __app.demo(); await __go(780); })()"],
         ls=kept_player('palace-post', 'Sonic', {'v': 1, 'open': 10, 'at': 10, 'best': [48.2, 51.6, 60.3, 44.9, 63.7, 58.1, 70.4, 66.2, 61.8, 92.5], 'got': [7, 5, 7, 3, 7, 6, 5, 7, 3, 7], 'coins': 48, 'up': 7, 'size': 1, 'gear': '', 'snd': 1, 'mus': 1, 'run': 0, 'end': 0}),
         play=[POST_STILL, """js:(async () => { const a = __app; a.take(); a.enter(10); do await __go(6); while (a.busy || a.world.hero.state !== 'play'); document.querySelector('#name').classList.remove('on');
             a.world.hero.x = 60; a.found[0] = a.world.got[0] = true; a.hud(); a.stage.jump(); await __go(28, { ArrowRight: 'r', KeyX: 'act', Space: 'jump' }); })()""", 'wait:700']),
