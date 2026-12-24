@@ -158,15 +158,17 @@ def great_drum(g, s, o, R, L, y, face=0., foot=True, n=20):
             for e, d in ((L / 2, 1), (-L / 2, -1)): t = np.linspace(0, 2 * math.pi, n, endpoint=False); q = R * .88; Q = [(q * math.cos(a), e, -q * math.sin(a)) for a in t]; U = [(.5 + .5 * math.cos(a), .5 + .5 * d * math.sin(a)) for a in t]; g.add([(0, e, 0)] + Q, [(0, d, 0)] * (n + 1), [(.5, .5)] + U, [[0, 1 + i, 1 + (i + 1) % n] if d > 0 else [0, 1 + (i + 1) % n, 1 + i] for i in range(n)], 't_drum')
         if foot:
             h = y - R * .80; [g.box(q * R * .62 - .07, H(s, o), -L * .34, q * R * .62 + .07, h + R * .28, L * .34, 'p#b8161c') for q in (-1, 1)]; g.box(-R * .66, h - .10, -L * .30, R * .66, h + .04, L * .30, 'p#c8202a'); g.box(-R * .86, H(s, o), -L * .42, R * .86, H(s, o) + .10, L * .42, 'p#a81218')
-def person(g, r, x, z, a, y=0., brolly=False, child=False):
-    """one of many, put together of little: a coat, a head, legs"""
+def person(g, r, x, z, a, y=0., brolly=False, child=False, band=False, flag=False, fine=False):
+    """one of many, put together of little: a coat, a head, legs; fine: a rounder head of hair, where he can walk up to them"""
     h = (r.uniform(.62, .78) if child else r.uniform(.92, 1.05)); c = 'p' + ('#2a2d38 #3a3f4c #8a2430 #c4303c #4a5a78 #6a4c38 #c8bda8 #2f4a3c #e0d8cc #7a3a58 #4c4c50 #d8a83a #1f2a44 #a8544a #5a7a94 #b8b4ac'.split())[int(r.integers(16))]; l = 'p' + ('#23262f', '#2f3a52', '#1f1d20', '#4a4640', '#36405a')[int(r.integers(5))]; long = r.random() < .4
     with g.at(x, G + y, z, ry=a, s=h):
-        g.add(*_coat, c, lm=0); g.add(*_legs, l, lm=0); g.add(*_head, 'p#c69a76', lm=0); g.add(*_hair[int(long)], 'p#17120f', lm=0)
+        g.add(*_coat, c, lm=0); g.add(*_legs, l, lm=0); g.add(*_head, 'p#c69a76', lm=0); g.add(*(_hair2 if fine else _hair)[int(long)], 'p#17120f', lm=0)
         snap = not brolly and not child and r.random() < .22                                                              # (a picture being taken)
         for q in (-1, 1):
             up = brolly and q > 0; g.tube([(q * .205, 1.355, 0), (q * .275, 1.12, .13), (q * .07, 1.55, .21)] if snap else [(q * .205, 1.355, 0), (q * (.17 if up else .245), 1.18 if up else .92 + r.uniform(0, .10), .22 if up else r.uniform(.02, .16))], [.052, .044, .034] if snap else [.054, .036], c, n=3, caps=False)
         if snap: g.box(-.07, 1.55, .18, .07, 1.64, .25, 'p#17181b')
+        if band: g.lathe([(.118, 1.645), (.116, 1.69)], 'p#d8181e', 5)
+        if flag: g.tube([(.24, .92, .16), (.27, 1.98, .24)], .008, 'p#d8d4c8', n=3, caps=False); g.quad((.27, 1.74, .24), (.57, 1.74, .27), (.57, 1.95, .27), (.27, 1.95, .24), 't_co', uv=[[0, 0], [1, 0], [1, 1], [0, 1]])
         if brolly:
             k = 'p' + ('#1f3a7a', '#7a4a9a', '#d8c23a', '#2a7a6a', '#b8283a', '#5a6a80', '#c86a9a', '#3a3a44')[int(r.integers(8))]; g.tube([(.16, 1.20, .22), (.12, 2.12, .10)], .010, 'p#8a8a8e', n=3, caps=False); f = [(.62, 1.84), (.40, 2.04), (.02, 2.14)]
             with g.at(.12, 0, .10): g.lathe(f, k, 8); g.lathe([(.02, 2.05), (.62, 1.835)], k, 8)
@@ -175,7 +177,8 @@ def _solid(prof, n, sq=1., back=0., turn=0.):
     k = Kit(lm=0)
     with k.at(ry=turn): k.lathe(prof, 'p', n)
     P, N, U, T = k.P[0].copy(), k.N[0].copy(), k.U[0], k.T[0]; P[:, 2] = P[:, 2] * sq - back; N[:, 2] /= sq; return P, N, U, T
-_coat = _solid([(.178, .70), (.214, 1.35), (.055, 1.47)], 6, .62); _leg = _solid([(.056, .02), (.098, .78)], 4, .86, 0, 45); _legs = tuple(np.concatenate([a, b + len(_leg[0])] if i == 3 else [a + ([-.082, 0, .03] if i == 0 else 0), b + ([.082, 0, -.03] if i == 0 else 0)]) for i, (a, b) in enumerate(zip(_leg, _leg))); _head = _solid([(.045, 1.46), (.096, 1.59), (.075, 1.72)], 5, 1., 0, 18); _hair = [_solid([(.108, 1.60), (.104, 1.73), (.01, 1.80)], 5, .96, .028, 18), _solid([(.10, 1.36), (.112, 1.70), (.01, 1.80)], 5, .92, .032, 18)]
+_coat = _solid([(.178, .70), (.214, 1.35), (.055, 1.47)], 6, .62); _leg = _solid([(.056, .02), (.098, .78)], 4, .86, 0, 45); _legs = tuple(np.concatenate([a, b + len(_leg[0])] if i == 3 else [a + ([-.082, 0, .03] if i == 0 else 0), b + ([.082, 0, -.03] if i == 0 else 0)]) for i, (a, b) in enumerate(zip(_leg, _leg))); _head = _solid([(.046, 1.44), (.050, 1.50), (.088, 1.545), (.097, 1.63), (.07, 1.73)], 5, 1., 0, 18); _hair = [_solid([(.108, 1.60), (.104, 1.73), (.01, 1.80)], 5, .96, .028, 18), _solid([(.10, 1.36), (.112, 1.70), (.01, 1.80)], 5, .92, .032, 18)]
+_hair2 = [_solid([(.106, 1.575), (.119, 1.66), (.098, 1.745), (.05, 1.782), (.004, 1.79)], 7, .98, .022, 18), _solid([(.098, 1.36), (.112, 1.50), (.121, 1.665), (.098, 1.747), (.05, 1.782), (.004, 1.79)], 7, .94, .026, 18)]
 GAPS = (43.8, 126.2, 213, 319.8, 411.1, 522.5, 563); free = lambda s, w=1.9: all(abs(s - q) > w for q in GAPS)
 def crowd(g, r, lo, hi, side):
     """who came to see, behind a rail of bamboo along the kerb; free where one may cross"""

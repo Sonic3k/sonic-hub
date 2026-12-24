@@ -16,10 +16,11 @@ import { RULES, resolve } from './rules.js';
 import { ROWS } from './rows.js';
 import { FRONTS, LAID, DIVIDED } from './fronts.js';
 import { FILL } from './fill.js';
+import { placesOf } from '../../engine/atlas.js';
 import { HOURS } from './hours.js';
 import { pending } from '../../engine/city/building.js';
 import { GROUND } from './walk.js';
-import { onFoot, weather, tet } from './bo-ho/days.js';
+import { onFoot, weather, tet, thousand } from './bo-ho/days.js';
 
 /** the estate's own piece of ground (data/make/giveway.py: hold), roughly: nothing of the streets is waited for in there */
 const HOLD = [-14, -62, 40, 46];
@@ -31,8 +32,10 @@ const SOFT = [[18, 36, 43, 10, 0.5]];
 /** how far the squares go: the whole of the map that was read (20.95-21.10 N, 105.74-105.89 E, turned) */
 const BOX = [-7600, -7600, 7600, 7600];
 
+/** where he is set down when he comes to a place, and the three metres before it: nobody sits in his way there, no motorbike is left (atlas: spots) */
+const KEEP = placesOf('ha-noi').flatMap(p => (p.spots || []).filter(s => s.foot).map(({ foot: [x, z, h] }) => [x + Math.sin(h * Math.PI / 180) * 1.7, z - Math.cos(h * Math.PI / 180) * 1.7, 2.9]));
 /** what a phone is spared: squares farther off than this, and shapes near by beyond that (what lies past them is drawn plainer) */
-const SPARE = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches ? { reach: 460, nearReach: 26 } : {};
+const PHONE = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches, SPARE = PHONE ? { reach: 460, nearReach: 26 } : {};
 
 let C = null, runs = null, failed = false, asked = null, names = null, day = null;
 /** what changes with the season and the day (with the years: engine/city/traffic.js, habits): in winter sleeves are long; round the lake people stroll; and on some days its streets were theirs alone (bo-ho/days.js) */
@@ -42,7 +45,8 @@ const heads = () => {
   const cold = !!day && (day.slice(5) >= '12-01' || day.slice(5) <= '03-10'); if (runs && runs.cold) runs.cold(cold); if (walks && walks.cold) walks.cold(cold);                     // (long sleeves in winter)
   const feast = !!day && tet(day); if (runs && runs.quiet) runs.quiet(feast ? 0.35 : 1);                                      // (at Tết the streets are empty but for who goes visiting, on foot round the lake)
   const how = day ? onFoot(day, now) : null; if (runs && runs.close) runs.close((how && rings[how]) || null);
-  if (walks && walks.strolls) walks.strolls([...LANES.bank, ...(how === 'flowers' ? LANES.flowers : how ? LANES.foot : [])], how ? (now === 'sang' ? 34 : 52) : feast ? 40 : now === 'chieu' ? 20 : 14);
+  const many = how === 'flowers' ? 62 : how ? (thousand(day) ? { sang: 90, chieu: 130, toi: 150 } : { sang: 60, chieu: 115, toi: 150 })[now] : feast ? 56 : now === 'chieu' ? 26 : 18;
+  if (walks && walks.strolls) walks.strolls([...LANES.bank, ...(how === 'flowers' ? LANES.flowers : how ? LANES.foot : [])], many, how || feast ? { ware: 0.02, together: 0.6 } : { ware: 0.10, together: 0.35 });      // (who carries wares keeps off the crowd; at the week's end one comes with somebody)
 };
 /** a line's corners → a point a metre */
 const paces = q => { const o = []; let left = 0; for (let i = 0; i + 3 < q.length; i += 2) { const x = q[i], z = q[i + 1], dx = q[i + 2] - x, dz = q[i + 3] - z, l = Math.hypot(dx, dz); let s = left; for (; s < l; s += 1) o.push([x + dx * s / l, z + dz * s / l]); left = s - l; } return o; };
@@ -53,7 +57,7 @@ export function city() {
   asked = asked || (async () => {
     const base = filesOf('ha-noi') + 'city/', file = f => fetch(base + f).then(r => (r.ok ? r.json() : null)).catch(() => null), [ghost, fronts, strolls] = await Promise.all([file('ghost.json'), file('fronts.json'), file('strolls.json')]);              // (how high the estate stands, for the light of the houses beside it; the houses round Hồ Gươm, stretch by stretch: data/bo-ho)
     if (strolls) { rings = strolls.rings; for (const k of Object.keys(LANES)) LANES[k] = (strolls.lanes[k] || []).map(paces).filter(l => l.length > 12); }
-    const c = await makeCity({ base, ghost, rules: { ...RULES, rows: ROWS, fronts: FRONTS, more: FILL, laid: LAID, divided: DIVIDED }, resolve, hours: HOURS, lamps: LAMPS, soft: SOFT, fronts, when: day, ...SPARE });
+    const c = await makeCity({ base, ghost, rules: { ...RULES, rows: ROWS, fronts: FRONTS, more: FILL, laid: LAID, divided: DIVIDED, keep: KEEP, most: PHONE ? 84 : 170 }, resolve, hours: HOURS, lamps: LAMPS, soft: SOFT, fronts, when: day, ...SPARE });
     /** one more kind of thing in the streets: what stands there already gets its own; without its file the city does without it */
     const join = (t, lack) => t.then(o => { c.things.push(o); if (o.setWhen && c.day) o.setWhen(c.day); if (o.add) for (const T of c.tiles.values()) if (T.built) o.add(T); return o; }).catch(e => { console.warn(`city: ${lack}:`, e && e.message || e); return null; });
     join(Promise.resolve(poles(c)), 'no poles'); join(trees(c, base), 'no trees').then(t => { wood = t; heads(); }); join(belt(c, base), 'nothing beyond the squares');

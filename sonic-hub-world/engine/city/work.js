@@ -181,6 +181,20 @@ export function cityWork(earcut) {
     return { by, H, side(k, x, z) { if (!near(R[k].box)) return null; for (let q = 0; q < R.length; q++) if (q !== k && x > R[q].box[0] && x < R[q].box[2] && z > R[q].box[1] && z < R[q].box[3] && inRing(R[q].r, x, z)) return H[q]; return x > 0 && z > 0 && x < TS && z < TS ? 0 : null; } };      // (nothing there: down to the ground; over the square's edge: the map's word)
   }
 
+  /** the bare side of a house known by itself, where it shows over a lower one or on a yard (q: the wall as laid): raw cement with a caged window and a cooler here and there; or washed with lime, small barred windows one over the other
+      (a stair, a bath) and a pipe down its edge; or tin over its upper floors. Its own dice: the houses after it fall as they did */
+  function blind(q, F, walls, t, G, fl, fh) {
+    const high = q.y1 - q.y0; if (q.w < 2.4 || high < 2.2) return; const d = rnd(dice(Math.round((q.x + t.i * TS) * 10), Math.round((q.z + t.j * TS) * 10)) & 0xffff), kind = d(), W3 = [255, 255, 255];
+    if (kind < 0.12 && high > 4 && S.tins) { Object.assign(q, { lay: S.roofs.tin.lay, tile: 2, c: S.tins[Math.floor(d() * S.tins.length)] }); return; }
+    if (kind < 0.6 && S.raw && fl) {
+      const m = Math.max(1, Math.round(q.w / 4.2)), bw = q.w / m, c = [214, 210, 202], cells = []; q.c = c; walls.splice(walls.indexOf(q), 1);
+      for (let e = 0; e < m; e++) { const x = q.x + q.ux * bw * e, z = q.z + q.uz * bw * e; let from = q.y0; for (let f = 0; f < fl; f++) { const b = G + f * fh, go = d() < 0.62, lit = d() < 0.4, flip = d() < 0.5; if (!go || b < q.y0 - 0.02) continue; if (b > from + 0.05) cells.push([e, from, b]); from = b + fh; F.push({ ...q, m: S.raw, x, z, w: bw, y0: b, y1: b + fh, cut: 0, c: W3, cell: cellOf(x + q.ux * bw / 2, z + q.uz * bw / 2), glow: lit ? 150 : 0, flip }); } if (q.y1 > from + 0.05) cells.push([e, from, q.y1]); }
+      for (const [e, y0, y1] of cells) walls.push({ ...q, x: q.x + q.ux * bw * e, z: q.z + q.uz * bw * e, w: bw, y0, y1, u0: q.u0 + e * bw / 8 }); return;
+    }
+    const lime = S.paints.lime; Object.assign(q, { lay: S.roofs.flat.lay, tile: 4, c: lime[Math.floor(d() * lime.length)] }); const m = Math.max(1, Math.floor((q.w - 1) / 4.5));
+    for (let k = 0; k < m; k++) { const at = 0.5 + (q.w - 2.1) * (k + 0.15 + 0.7 * d()) / m, often = k ? 0.5 : 0.88; for (let f = 0; f < fl; f++) { const b = G + f * fh + 1.05, go = d() < often, lit = d() < 0.4; if (!go || b < q.y0 + 0.25 || b + 1.6 > q.y1) continue; F.push({ ...q, m: S.hatch, x: q.x + q.ux * at, z: q.z + q.uz * at, w: 1.1, y0: b, y1: b + 1.2, cut: 0, c: W3, glow: lit ? 120 : 0, flat: 1, off: 0.03 }); } }
+    if (d() < 0.7) { const at = d() < 0.5 ? 0.22 : q.w - 0.34; walls.push({ ...q, x: q.x + q.ux * at, z: q.z + q.uz * at, w: 0.12, y1: q.y1 - 0.25, off: 0.06, lay: S.steel, tile: 8, c: W3 }); }
+  }
   /* ── which part of the kit goes where ── */
   /** the fronts of a square: { P: [{ m, x, z, ux, uz, nx, nz, w, y0, y1, cut, c, la, lb, ya, yb, glow, cell, b }], walls, roofs } — each side from its left end as one stands before it */
   function plan(t, L) {
@@ -204,7 +218,7 @@ export function cityWork(earcut) {
         for (let q = 0; q < parts; q++) {
           const p0 = q / parts, p1 = (q + 1) / parts, w = len / parts, x = X[j] + ex * p0, z = Z[j] + ez * p0, mx = x + ux * w / 2 + nx * 0.9, mz = z + uz * w / 2 + nz * 0.9, ya = Math.max(y0, 0) + 1.2, yb = Math.max(ya + 0.5, H - 0.5);
           L(mx, ya, mz, nx, nz, l0); L(mx, yb, mz, nx, nz, l1); const la = [...l0], lb = [...l1], o = { ux, uz, nx, nz, la, lb, ya, yb, c };
-          if (!open || w < 1.7) { walls.push({ ...o, x, z, w, y0, y1: H, u0: r() * 7 }); if (y0 < 0.1 && w > 4 && fl) for (let f = 0; f < fl; f++) if (r() < 0.4) F.push({ ...o, m: S.hatch, x: x + ux * (0.3 + r() * (w - 2)), z: z + uz * (0.3 + r() * (w - 2)) * 0 + uz * 0.3, w: 1.1, y0: G + f * fh + 1, y1: G + f * fh + 2.2, cut: 0, c: [255, 255, 255], glow: r() < 0.4 ? 120 : 0, flat: 1, off: 0.03 }); continue; }
+          if (!open || w < 1.7) { walls.push({ ...o, x, z, w, y0, y1: H, u0: r() * 7 }); if (loose) blind(walls[walls.length - 1], F, walls, t, G, fl, fh); if (y0 < 0.1 && w > 4 && fl) for (let f = 0; f < fl; f++) if (r() < 0.4) { const q_ = { ...o, m: S.hatch, x: x + ux * (0.3 + r() * (w - 2)), z: z + uz * (0.3 + r() * (w - 2)) * 0 + uz * 0.3, w: 1.1, y0: G + f * fh + 1, y1: G + f * fh + 2.2, cut: 0, c: [255, 255, 255], glow: r() < 0.4 ? 120 : 0, flat: 1, off: 0.03 }; if (!loose) F.push(q_); } continue; }
           const m = Math.max(1, Math.round(w / kind.bay)), bw = w / m, front = role === STREET || role === LANE, up_ = front ? up : back, up2_ = front ? up2 : bd;
           for (let e = 0; e < m; e++) {
             const bx = x + ux * bw * e, bz = z + uz * bw * e, cell = cellOf(bx + ux * bw / 2, bz + uz * bw / 2), of = q_ => (q_ ? q_[bay % q_.length] : null), W_ = w_ && front ? { c: of(w_.c), up: of(w_.up), g: of(w_.g), t: of(w_.t) } : null; if (W_) bay++;
@@ -265,7 +279,7 @@ export function cityWork(earcut) {
   const WHITE = [255, 255, 255];
   function farOf(t, pl) {
     const q = skin(pl.F.length + pl.walls.length + pl.roofs.length * 6);
-    for (const w of pl.walls) q.wall(w, w.x, w.z, w.w, w.y0, w.y1, w.u0, w.u0 * 3.7 + w.y0 / 8, w.u0 + w.w / 8, w.u0 * 3.7 + w.y1 / 8, S.plain, w.c);
+    for (const w of pl.walls) { const k = w.tile || 8, u0 = w.u0, v0 = u0 * 3.7 + w.y0 / k, u1 = u0 + w.w / k, v1 = u0 * 3.7 + w.y1 / k; q.wall(w, w.x, w.z, w.w, w.y0, w.y1, u0, v0, u1, v1, w.lay ?? S.plain, w.c, w.off || 0); }
     for (const f of pl.F) {
       const y0 = f.y0 + (f.y1 - f.y0) * f.cut; q.wall(f, f.x, f.z, f.w, y0, f.y1, f.flip ? 1 : 0, f.cut, f.flip ? 0 : 1, 1, f.m, f.c, f.off || 0, f.glow, f.flat ? -1 : f.cell);
       if (f.b >= 0 && f.cut < 0.05) { const q0 = K.mods[f.m].sign, W = K.mods[f.m].w, s = f.flip ? [W - q0[2], q0[1], W - q0[0], q0[3], q0[4]] : q0, Hh = K.mods[f.m].h, kx = f.w / W, ky = (f.y1 - f.y0) / Hh, B = K.boards.cells[f.b]; q.wall(f, f.x + f.ux * s[0] * kx, f.z + f.uz * s[0] * kx, (s[2] - s[0]) * kx, f.y0 + s[1] * ky, f.y0 + s[3] * ky, B[0], B[1], B[2], B[3], S.board, WHITE, s[4] + 0.012, f.glow ? 255 : 40); }

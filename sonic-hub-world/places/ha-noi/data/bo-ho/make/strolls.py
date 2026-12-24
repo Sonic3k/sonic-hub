@@ -87,7 +87,7 @@ for want in (0., 4.): out['bank'] += line(G0, outer, np.arange(-5., 12., .25), {
 def chain(L):
     """ways of one name put end to end"""
     from shapely.ops import linemerge; m = linemerge([l for l, w in L]); return [g for g in getattr(m, 'geoms', [m]) if g.length > 24]
-G1 = ground(solids + held(lambda n: n.startswith('di-bo')), .5); G2 = ground(solids + held(lambda n: n.startswith('pho-hoa')), .5)
+G1 = ground(solids + held(lambda n: n.startswith(('di-bo', 'dai-le'))), .5); G2 = ground(solids + held(lambda n: n.startswith('pho-hoa')), .5)
 for name, keep in WEEK:
     for c in chain(ways(name, keep or (lambda c: True))):
         for a in ((-5.4, -2.6, 0., 2.6, 5.4) if 'Tiên Hoàng' in name else (-3., 0., 3.)): out['foot'] += [q for q in line(G1, c, np.arange(a - 2.4, a + 2.5, .3), {1: 0., 2: .4}, a) if A.contains(LineString(q).centroid)]

@@ -59,7 +59,7 @@ def longhouse():
     g = Kit(lm=0); x, z, ry, L = at_plan(PS, PN); n = 11; b = L / n; D = 14.6
     with g.at(x, G + .13, z, ry=ry):
         def block(x0, x1, y0, y1, z0, z1, mat): g.box(x0, y0, z0, x1, y1, z1, mat, skip='y')
-        block(0, L, 0, 9.6, -D, -.62, 'm_cream')
+        block(.4, L, 0, 9.6, -D, -.62, 'm_cream')
         def storeys(wallm, kinds, trimm):
             for i in range(n):
                 x0 = i * b
@@ -69,7 +69,10 @@ def longhouse():
                     g.box(-.24, 4.55, 0, .24, 9.05, .14, trimm); g.box(-.3, 8.6, 0, .3, 8.85, .2, trimm); g.box(-.24, 0, 0, .24, 4.1, .1, trimm)
             g.box(L - .24, 0, 0, L, 9.05, .14, trimm); g.box(-.1, 4.3, 0, L + .1, 4.6, .24, trimm); g.box(-.15, 9.05, -.5, L + .15, 9.3, .42, trimm); g.box(-.1, 9.3, -.45, L + .1, 9.55, .25, trimm)
             with g.at(L, 0, 0, ry=90): wall(g, D, 9.55, [hole(D * f, 5.1, 1.5, 2.8, 'round') for f in (.2, .5, .8)], .3, wallm, back=False, fill='m_sash', deep=.25); [shop(g, D * k / 2 + .3, .06, D * (k + 1) / 2 - .3, 3.9, kd, .03) for k, kd in enumerate(('gift', 'cafe'))]
-            with g.at(0, 0, -D, ry=-90): wall(g, D, 9.55, [], .3, wallm, back=False)
+            with g.at(0, 0, -D, ry=-90):                                                             # its end beside number 2: a door, a cabinet of the electricity, a fridge of drinks and a shelf by the door, the boxes of the air conditioning
+                wall(g, D, 9.55, [hole(D - 2.6, 5.3, 1.3, 2.1, 'flat'), hole(D - 7.4, .1, 1.7, 2.9, 'flat'), hole(D - 7.4, 5.3, .9, 2.4, 'round')], .3, 'm_endw', back=False, fill=['m_sash', 'm_dark', 'm_sash'], deep=.2); g.box(D - 3.4, 5.1, 0, D - 1.8, 5.25, .35, 'm_endw'); [g.quad((a, .1, .05 + .5 * k), (a + .8, .1, .05), (a + .8, 2.9, .05), (a, 2.9, .05 + .5 * k), 'm_bars') for a, k in ((D - 9.2, 1), (D - 6.45, 0))]
+                g.box(D - 4.0, 0, .02, D - 1.5, 1.55, .62, 'mt#3a2c26'); g.box(D - 3.1, .85, .62, D - 2.5, 1.2, .64, 'mt#ece6dc'); g.box(D - 6.0, 0, .05, D - 5.3, 1.9, .7, 'mt#c0201c'); g.box(D - 5.93, .35, .7, D - 5.37, 1.6, .72, 'mt#b8d4dc'); g.box(D - 5.0, 0, .05, D - 4.3, 1.7, .4, 'm_wood'); [g.box(D - 4.95 + .16 * i, .25 + .42 * j, .4, D - 4.84 + .16 * i, .52 + .42 * j, .44, 'mt' + ('#d8a03a', '#4a8ab8', '#d8d2c0', '#a83a2a', '#5a8a4a')[(3 * i + j) % 5]) for i in range(4) for j in range(4)]
+                [(g.box(a, y, .04, a + .85, y + .62, .42, 'mt#d8d6ce'), g.quad((a + .1, y + .08, .43), (a + .6, y + .08, .43), (a + .6, y + .56, .43), (a + .1, y + .56, .43), 'm_dark')) for a, y in ((D - 4.6, 3.5), (D - 1.7, 3.3), (D - 5.6, 6.9))]; [g.tube([(D - 9.5, y, .06), (D - 5, y - .25, .08), (D - .1, y + .1, .06)], .02, 'm_dark', n=4) for y in (4.6, 4.75, 5.0)]
         with times(g, None, '2009-05-31', 'long'):
             storeys('m_yellow', ['photo', 'photo', 'clock', 'photo', 'gift', 'eat', 'eat', 'eat', 'ice', 'gift', 'silk'], 'm_cream'); rail(g, [(0, 0), (L, 0)], h=.95, mat='m_cream', every=b / 2, y=9.55); g.box(-.1, 12.4, -7.2, L + .1, 12.5, .9, 'm_eave')
             with g.at(L / 2, 12.5, -3.1): g.quad((-L / 2 - .2, 0, 4.0), (L / 2 + .2, 0, 4.0), (L / 2 + .2, 1.9, .2), (-L / 2 - .2, 1.9, .2), 'm_roofred', uv=[[0, 0], [L, 0], [L, 4.2], [0, 4.2]]); g.quad((L / 2 + .2, 0, -4.2), (-L / 2 - .2, 0, -4.2), (-L / 2 - .2, 1.9, .2), (L / 2 + .2, 1.9, .2), 'm_roofred', uv=[[0, 0], [L, 0], [L, 4.2], [0, 4.2]])
@@ -92,7 +95,6 @@ def longhouse():
                 with g.at(i * b + b / 2 - .85, 16.6, z0 + .1): wall(g, 1.7, 2.3, [hole(.85, .25, 1.15, 1.75, 'round')], .2, 'm_newwhite', back=False, fill='m_sash', deep=.15, outline=[(0, 0), (1.7, 0)] + [(.85 + .85 * math.cos(a), 1.45 + .85 * math.sin(a)) for a in np.linspace(0, math.pi, 11)]); g.box(0, 0, -1.0, .05, 1.5, 0, 'm_newwhite'); g.box(1.65, 0, -1.0, 1.7, 1.5, 0, 'm_newwhite')
             g.X.pop(); board(g, b * 5.6, 12.75, b * 8.2, 13.6, 'l_long', row(4, 8), -2.2)
             for i in range(n): g.quad((i * b + .2, 3.75, 1.35), ((i + 1) * b - .2, 3.75, 1.35), ((i + 1) * b - .2, 4.3, .2), (i * b + .2, 4.3, .2), 'm_awning', uv=[[0, 0], [b, 0], [b, 1.2], [0, 1.2]], two=True) if i > 4 else None
-        block(-.02, 0, 0, 9.5, -D, -.1, 'm_cream')
     return g
 FX, FZ = 3299.3, -1385.4
 def fountain():
@@ -114,7 +116,7 @@ def fountain():
         for k in range(16):
             t = 2.2 + k * .115; c, s = math.cos(t), math.sin(t); r0, r1 = 8.6, 8.6 + 3.2 + 1.9 * math.sin(k * .2); w = .11; d = np.array([-s, c]); p = np.array([c, s]); e = p * .5 + d * .85; e /= np.hypot(*e); a_, b_ = p * r0, p * r0 + e * (r1 - r0) * 1.6; f = np.array([-e[1], e[0]]) * w; P = [a_ - f, a_ + f, b_ + f, b_ - f]; P = [(float(u), .014, float(v)) for u, v in P]; n_ = np.cross(np.subtract(P[1], P[0]), np.subtract(P[3], P[0]))[1]; g.quad(*(P if n_ > 0 else P[::-1]), 'm_mark')
     return g
-M.update(m_flag=dict(map='m_flag', color='#ffffff', tile=[1, 1], clamp=True, two=True, rough=.8), m_para=dict(color='#e8a02a', rough=.8, two=True), m_fringe=dict(map='m_fringe', color='#ffffff', tile=[1, 1], alpha='cut', two=True, rough=.4), m_slate=dict(map='m_ngoi', color='#8a96a4', tile=[1.0, 1.0], rough=.7), m_awning=dict(color='#8a4030', rough=.9, two=True), m_pool=dict(color='#4a6660', rough=.1), m_jet=dict(color='#eef4f6', rough=.3, opacity=.5, emi=(.55, .35, .75)), m_mark=dict(color='#d8d6cc', rough=.9), g_kerb=dict(map='g_kerb', color='#ffffff', tile=[1.2, 1.2], rough=.9))
-ALL = dict(ca_map=(jaws, 2.2), long_van=(longhouse, 2.4), dai_phun_nuoc=(fountain, 2.5))
+M.update(m_endw=dict(map='limewash', color='#f8ecc4', tile=[3., 3.], rough=.9), m_flag=dict(map='m_flag', color='#ffffff', tile=[1, 1], clamp=True, two=True, rough=.8), m_para=dict(color='#e8a02a', rough=.8, two=True), m_fringe=dict(map='m_fringe', color='#ffffff', tile=[1, 1], alpha='cut', two=True, rough=.4), m_slate=dict(map='m_ngoi', color='#8a96a4', tile=[1.0, 1.0], rough=.7), m_awning=dict(color='#8a4030', rough=.9, two=True), m_pool=dict(color='#4a6660', rough=.1), m_jet=dict(color='#eef4f6', rough=.3, opacity=.5, emi=(.55, .35, .75)), m_mark=dict(color='#d8d6cc', rough=.9), g_kerb=dict(map='g_kerb', color='#ffffff', tile=[1.2, 1.2], rough=.9))
+ALL = dict(ca_map=(jaws, 2.2), long_van=(longhouse, 4.5), dai_phun_nuoc=(fountain, 2.5))
 if __name__ == '__main__':
     for n in (sys.argv[2:] or ALL): f, cut = ALL[n]; saved(f(), f'{sys.argv[1]}/{n.replace("_", "-")}.glow', cut)

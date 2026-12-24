@@ -7,7 +7,7 @@ import { launch, open as openPage } from '../../tools/lib.mjs';
 import fs from 'fs';
 
 const here = f => new URL(f, import.meta.url), rd = f => JSON.parse(fs.readFileSync(here(f)));
-const ATLAS = rd('../../atlas/atlas.json'), CEIL = { calls: 270, tris: 9.5e5 }, results = [], ok = (name, cond, extra = '') => { results.push(!!cond); console.log(cond ? 'PASS' : 'FAIL', '·', name, extra ? '— ' + extra : ''); };
+const ATLAS = rd('../../atlas/atlas.json'), CEIL = { calls: 310, tris: 9.7e5 }, results = [], ok = (name, cond, extra = '') => { results.push(!!cond); console.log(cond ? 'PASS' : 'FAIL', '·', name, extra ? '— ' + extra : ''); };
 const place = id => ATLAS.places.find(p => p.id === id), LAKE = ['ho-guom', 'dong-kinh-nghia-thuc', 'pho-quanh-ho', 'kem-trang-tien', 'cung-thieu-nhi', 'nha-ba-ngoai'].map(place);
 const browser = await launch(), open = (vp, mobile, query) => openPage(browser, { ...vp, mobile, place: 'ha-noi', query });
 /** lets the city be made round him */
@@ -59,7 +59,7 @@ const walk = (page, pts) => page.evaluate(async pts => {
     });
   }
   const J = JSON.stringify(Object.fromEntries(Object.entries(days).map(([k, v]) => [k, [v.here, v.all, v.people, v.hoa, v.le, v.bo, v.tet, +v.sun.toFixed(1), v.wet, v.calls, v.tris]])));
-  ok('on the days of the street of flowers and at the week\'s end since 2016 nobody drives on Đinh Tiên Hoàng, and people stroll there', ['2010-01-01', '2017-06-11', '2017-06-16'].every(d => days[d].here === 0 && days[d].people > 30) && days['2017-06-14'].here > 0 && days['2010-10-05'].here > 0, J);
+  ok('on the days of the street of flowers, of the thousand years and at the week\'s end since 2016 nobody drives on Đinh Tiên Hoàng, and people stroll there', ['2010-01-01', '2010-10-05', '2017-06-11', '2017-06-16'].every(d => days[d].here === 0 && days[d].people > 30) && days['2017-06-14'].here > 0 && days['2011-02-12'].here > 0, J);
   ok('what was put up for those days stands on them and on no other', days['2010-01-01'].hoa === 'here' && days['2010-01-01'].bo === 'away' && days['2010-10-05'].le === 'here' && days['2010-10-05'].hoa === 'away' && days['2017-06-11'].bo === 'here' && days['2017-06-14'].bo === 'away', J);
   ok('at Tết 2002 and 2011 flags are out, few drive and many stroll; nine days later all that is over', days['2002-02-12'].tet === 'tet-co+tet-2002' && days['2011-02-03'].tet === 'tet-co+tet-2011' && days['2011-02-12'].tet === '' && days['2011-02-03'].all < days['2011-02-12'].all * 0.6 && days['2011-02-03'].people > days['2011-02-12'].people, J);
   ok('the days his pictures show grey have a sky without sun, the New Year of 2010 wet ground too; other days are clear and dry', ['2010-01-01', '2002-02-12', '2011-02-03'].every(d => days[d].sun === 0) && days['2010-01-01'].wet > 0.5 && days['2011-02-03'].wet === 0 && ['2011-02-12', '2017-06-11'].every(d => days[d].sun > 1 && days[d].wet === 0), J);

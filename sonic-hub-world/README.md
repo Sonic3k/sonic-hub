@@ -938,21 +938,25 @@ A building may also be **a whole ground that he walks into without a door**, mad
 Round the lake what one sees is of the day: `places/ha-noi/data/bo-ho/EVIDENCE.md` says what changed when, what each part rests on and what is guessed.
 
 - **Made by hand** (`places/ha-noi/bo-ho/`): the ground of the walks, the tower, the bridge, the temple, the round house and its square, Thuỷ Tạ, the post office, the statue's garden, Tràng
-  Tiền Plaza, the opera, the palace, the front of the ice-cream hall and of the grandmother's house, the seats and lamps along the bank. `things.js` lists them (where, from how far they are
-  fetched, their plot, their days); each is a set in `world/b/`, whose dated parts `showAt(object, day)` shows or hides. `walk.js` is where one may go above the street: over the bridge, up to the
+  Tiền Plaza, the opera, the palace, the front of the ice-cream hall, the theatre and the bookshop across from it, the front of the grandmother's house, the seats and lamps along the bank; along
+  Phố Lê Thái Tổ from north to south number 2, the mouth of Lương Văn Can, number 8, the newspaper's garden, the memorial of King Lê, the white villa and its café, the long rows of 18 to 32 (shops, tin,
+  a printed screen, a bare lot), 34 to 42, the other newspaper's house, the police house at the corner of Tràng Thi. `things.js` lists them (where, from how far they are
+  fetched, their plot, their days, `trees` that are planted with them); each is a set in `world/b/`, whose dated parts `showAt(object, day)` shows or hides; `shapes.js` joins what wears the same picture into one mesh. `walk.js` is where one may go above the street: over the bridge, up to the
   statue, up the palace's stairs. What stops him is `solids.js`, of the day too; all of it belongs to the one site that carries the walk (`bh-dat`).
 - **Fronts by the day**: `world/city/fronts.json` gives some 1,600 houses the face they had in each of five stretches of years, written from the lines of `data/bo-ho/fronts.txt` by
   `make/fronts_by_day.py`. A look is one string: upper floors from below, a letter each, what it ends in, roof, paint, ground floor, boards. `engine/city/work.js` builds a square with it and says
   which squares have to be laid again when the day passes into another stretch. The squares' own files are shared with the rest of the city. On the days in its `shut` (both New Years) most shops
-  have their shutters down.
+  have their shutters down. The bare side of such a house, where it shows over a lower neighbour, is dressed by dice of its own (`blind`): raw cement with a caged window here and there, lime with small barred ones, or tin.
 - **The sky of a day**: `bo-ho/days.js` → `weather(day)`: null, `grey` or `wet`, for the days his own pictures show so. An hour of `hours.js` may carry another set of numbers under such a name
   (`city.sky(name)` lays them over the hour), `sky.js` the sky that goes with it (a place's `light.at`; `scene.userData.anew()` puts it up); wet ground is darker and has the sky in it. Farther than
   1.3 km from the lake every day is clear (the light of the estate and of Văn Miếu was followed on clear days).
 - **The road of the time**: who drives by and whether heads are bare is the whole city's (`traffic.js`: `YEARS`). `streets.js` → `heads()`: flame trees and crape myrtles in flower from May to July only, long sleeves from
   December to the beginning of March (`data/city/make/sleeves.py` marks the bare arms of who walks, sits and rides; to be run after `st_kit.py` or `bikes.py`).
-- **Days on foot** (`bo-ho/days.js`): the street of flowers at the New Year of 2010, and Friday evening to Sunday since September 2016. `traffic.close(ring)` lets nobody drive or park there,
-  `street.strolls(lines, many)` sends more people along lines of their own (`world/city/strolls.json`); on any other day they stroll along the bank. A thing that stands on such days only has
-  `on(day, hour)` in place of `from` and `to`. The street of flowers is `data/bo-ho/make/flower_street.py`, built after his sixty-three pictures of that morning; both New Years (`tet`) are `tet.py`.
+- **Days on foot** (`bo-ho/days.js`): the street of flowers at the New Year of 2010, the ten days of October 2010, and Friday evening to Sunday since September 2016. `traffic.close(ring)` lets nobody drive or park there,
+  `street.strolls(lines, many, { ware, together })` sends more people along lines of their own (`world/city/strolls.json`), two by two or with a child between them as often as `together` says; they go round him and
+  one another. How many walk about him at the most is `rules.most` (a phone has half as many). On any other day they stroll along the bank. A thing that stands on such days only has
+  `on(day, hour)` in place of `from` and `to`: the games and rings of friends on the road (`make/events.py`), and from the end of May 2017 what was played at seven places on those evenings (`make/evenings.py`). The street of flowers is `data/bo-ho/make/flower_street.py`, built after his sixty-three pictures of that morning; both New Years (`tet`) are `tet.py`.
+- **Where he is set down** when he comes to a place (the atlas's `spots`) and the three metres before it stay free: nobody sits or stands there, nothing is put up, no motorbike is left (`rules.keep`).
 - **Its three doors** lead into places of their own, each made room by room with its light (`engine/rooms.js`), with an `EVIDENCE.md` and checks: `nha-ba-ngoai`, `cung-thieu-nhi`, `kem-trang-tien`.
   `tools/inside.mjs` holds what every such place has to pass.
 - `node places/ha-noi/checks-lake.mjs` walks through all of it.

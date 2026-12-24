@@ -632,24 +632,26 @@
         { "from": "2004-10-07", "to": "2009-12-30", "say": "10/2004–2009", "what": "tượng Lý Thái Tổ dựng xong ngày 7/10/2004; đài phun nước có hàng rào sắt xanh, biển hiệu kín mặt Hàm Cá Mập" },
         { "from": "2009-12-31", "to": "2010-01-03", "say": "Phố hoa, 31/12/2009–3/1/2010", "what": "phố hoa Đinh Tiên Hoàng: tàu điện, tulip, cầu Long Biên, tre, xích lô, bắp cải, trống, cả phố đi bộ dưới trời mưa bụi", "spot": "dau-pho-hoa", "guess": "thứ tự và dáng vẻ theo ảnh, đứng ở mét thứ mấy là đoán" },
         { "from": "2010-05-14", "to": "2010-09-30", "say": "5–9/2010", "what": "vỉa hè đá xanh vừa lát dở phía Đinh Tiên Hoàng; bảng đếm ngược tới nghìn năm Thăng Long" },
-        { "from": "2010-10-01", "to": "2010-10-10", "say": "Đại lễ, 1–10/10/2010", "what": "nghìn năm Thăng Long: đèn giăng ngang phố, sân khấu trước tượng Lý Thái Tổ", "spot": "ly-thai-to", "guess": "có những gì thì theo báo, bày ở đâu là đoán" },
+        { "from": "2010-10-01", "to": "2010-10-10", "say": "Đại lễ, 1–10/10/2010", "what": "nghìn năm Thăng Long: quanh hồ cấm xe, năm sân khấu ngoài phố, đèn giăng ngang đường, tàu điện có rồng vàng", "spot": "ly-thai-to", "guess": "có những gì, sân khấu ở góc phố nào thì theo báo; hình dáng, số người là đoán" },
         { "from": "2011-02-03", "to": "2011-02-07", "say": "Tết 2011", "what": "Tết Tân Mão: cờ phướn trên cột đèn, bóng bay phía Bưu điện, sân khấu mừng xuân, hàng quán đóng cửa", "spot": "bo-cau", "guess": "chỗ đứng của sân khấu và bóng bay là đoán" },
         { "from": "2011-04-03", "to": "2011-12", "say": "4–12/2011", "what": "bè phao phủ bạt xanh cạnh Tháp Rùa, năm chữa bệnh cho cụ Rùa; Tràng Tiền Plaza đóng cửa để sửa" },
         { "from": "2012-01", "to": "2013-04-05", "say": "2012–4/2013", "what": "đồng hồ hoa ở góc Hàng Khay" },
         { "from": "2013-04-06", "to": "2014-12", "say": "4/2013–2014", "what": "Tràng Tiền Plaza mở lại; quanh đài phun nước thay hàng rào bằng bồn hoa" },
         { "from": "2015-01", "to": "2016-08", "what": "bờ hồ trước khi có phố đi bộ" },
-        { "from": "2016-09-03", "to": "2018-12", "say": "9/2016–2018", "what": "phố đi bộ quanh hồ từ tối thứ Sáu tới hết Chủ nhật" }
+        { "from": "2016-09-03", "to": "2017-05-26", "say": "9/2016–5/2017", "what": "phố đi bộ quanh hồ từ tối thứ Sáu tới hết Chủ nhật, trẻ con lái xe điện, kéo co, nhảy sạp giữa lòng đường", "spot": "ly-thai-to", "guess": "trò nào ở đoạn nào, đông tới đâu là đoán" },
+        { "from": "2017-05-27", "to": "2018-12", "say": "5/2017–2018", "what": "phố đi bộ cuối tuần; buổi tối có xiếc, chèo, hát xẩm, nhạc nhẹ, kèn, kịch, flamenco ở bảy chỗ quanh hồ", "spot": "le-thai-to", "guess": "diễn ở đâu thì theo báo; người diễn, người xem là đoán" }
       ],
       "spots": [
         { "id": "thap-but", "name": "trước Tháp Bút, phố Đinh Tiên Hoàng", "foot": [3564.8, -1377.9, 229], "car": null, "src": "on the walk of Phố Đinh Tiên Hoàng, looking at the outer gate (places/ha-noi/data/bo-ho/make/temple.py)" },
         { "id": "the-huc", "name": "trên cầu Thê Húc", "foot": [3485.3, -1334.7, 247, -11.7], "car": null, "src": "places/ha-noi/bo-ho/walk.js: on the deck, 22 m from the shore, looking at the temple" },
         { "id": "ngoc-son", "name": "sân đền Ngọc Sơn, nhìn ra Tháp Rùa", "foot": [3469.7, -1291.7, 157], "car": null, "src": "on the island, beside the pavilion, looking at the tower (3579, -1024)" },
-        { "id": "ly-thai-to", "name": "vườn hoa Lý Thái Tổ", "foot": [3775.0, -1083.0, 74], "car": null, "src": "on the garden's paved square, looking at the statue's place" },
+        { "id": "ly-thai-to", "name": "vườn hoa Lý Thái Tổ", "foot": [3764.5, -1095.2, 107], "car": null, "src": "on the garden's paved square, by its north side, looking at the statue; in October 2010 beside those who stood before the stage" },
         { "id": "buu-dien", "name": "bờ hồ, trước Bưu điện", "foot": [3743.5, -956.0, 62], "car": null, "src": "on the lake's walk, looking at the clock over the post office" },
-        { "id": "bo-cau", "name": "bờ hồ, nhìn ra cầu Thê Húc", "foot": [3554.8, -1319.9, 279], "car": null, "src": "on the walk by the water south of the bridge, where the pictures of both New Years were taken" },
+        { "id": "bo-cau", "name": "bờ hồ, nhìn ra cầu Thê Húc", "foot": [3558.2, -1327.6, 269], "car": null, "src": "on the walk south of the bridge, over the lawn to the water, by where the pictures of both New Years were taken" },
         { "id": "dau-pho-hoa", "name": "đầu phố Đinh Tiên Hoàng, gần Tháp Bút", "foot": [3576.7, -1359.2, 313], "car": null, "src": "on the roadway, looking north: where the street of flowers began at the New Year of 2010 (a street on foot at the week's end since 2016)" },
         { "id": "pho-hoa", "name": "giữa phố Đinh Tiên Hoàng, trước Ủy ban", "foot": [3679.7, -1155.5, 146], "car": null, "src": "on the roadway before the city's hall, looking south along the same street" },
         { "id": "cuoi-pho-hoa", "name": "cuối phố Đinh Tiên Hoàng, nhìn về Tràng Tiền Plaza", "foot": [3769.4, -895.1, 149], "car": null, "src": "on the roadway, looking south at the corner of Hàng Khay" },
+        { "id": "le-thai-to", "name": "phố Lê Thái Tổ, trước đài vua Lê", "foot": [3438.5, -1106.5, 248], "car": null, "src": "on the lake's side of the street, looking at the gate and the pavilion before the statue (places/ha-noi/data/bo-ho/make/west.py); on the evenings since the end of May 2017 at those who sing there" },
         { "id": "hang-khay", "name": "bờ hồ phía Hàng Khay, nhìn ra Tháp Rùa", "foot": [3646.0, -859.5, 338], "car": null, "src": "on the lake's walk, looking at the tower (3579, -1024) between the trees" },
         { "id": "thuy-ta", "name": "cạnh Thuỷ Tạ, phố Lê Thái Tổ", "foot": [3334.0, -1261.0, 320], "car": null, "src": "on the lake's walk, looking at the house on the water" }
       ],
@@ -679,7 +681,7 @@
       "src": "OpenStreetMap; stages: when what hung and stood round the square changed (places/ha-noi/data/bo-ho/EVIDENCE.md); times: the days of his pictures near there, parted where more than 200 days lie between two"
     },
     {
-      "id": "pho-quanh-ho", "region": "ha-noi", "name": "Phố quanh Bờ Hồ", "short": "Phố quanh hồ", "address": "Cầu Gỗ · Hàng Dầu · Hàng Trống · Tràng Tiền, Hoàn Kiếm, Hà Nội",
+      "id": "pho-quanh-ho", "region": "ha-noi", "name": "Phố quanh Bờ Hồ", "short": "Phố quanh hồ", "address": "Cầu Gỗ · Hàng Dầu · Hàng Trống · Lê Thái Tổ · Tràng Tiền, Hoàn Kiếm, Hà Nội",
       "kind": "phố", "level": 1, "site": null,
       "times": [
         { "from": "2002-02-12", "to": "2002-02-12", "what": "sáng mùng Một Tết Nhâm Ngọ, qua phố Hàng Trống" }
@@ -692,14 +694,15 @@
         { "from": "2016-01", "to": "2018-12", "what": "mặt phố những năm 2016–2018" }
       ],
       "spots": [
-        { "id": "cau-go", "name": "Phố Cầu Gỗ", "foot": [3384.9, -1462.1, 65], "car": null, "src": "on the walk of Phố Cầu Gỗ" },
-        { "id": "hang-dau", "name": "Phố Hàng Dầu", "foot": [3563.3, -1442.5, 334], "car": null, "src": "on the walk of Phố Hàng Dầu" },
-        { "id": "hang-thung", "name": "Phố Hàng Thùng", "foot": [3509.4, -1519.5, 65], "car": null, "src": "at the head of Phố Hàng Thùng, looking down it" },
-        { "id": "nguyen-huu-huan", "name": "Phố Nguyễn Hữu Huân", "foot": [3490.3, -1672.1, 149], "car": null, "src": "on the walk of Phố Nguyễn Hữu Huân" },
-        { "id": "ly-thai-to", "name": "Phố Lý Thái Tổ", "foot": [3845.7, -1262.0, 136], "car": null, "src": "on the walk of Phố Lý Thái Tổ" },
-        { "id": "trang-tien", "name": "Phố Tràng Tiền", "foot": [4153.9, -894.2, 80], "car": null, "src": "on the walk of Phố Tràng Tiền" },
-        { "id": "hang-trong", "name": "Phố Hàng Trống", "foot": [3265.5, -1125.7, 300], "car": null, "src": "on the walk of Phố Hàng Trống" },
-        { "id": "hang-gai", "name": "Phố Hàng Gai", "foot": [3172.0, -1329.1, 207], "car": null, "src": "on the walk of Phố Hàng Gai" }
+        { "id": "cau-go", "name": "Phố Cầu Gỗ", "foot": [3410.1, -1484.5, 238], "car": null, "src": "on the south walk, looking west along the street" },
+        { "id": "hang-dau", "name": "Phố Hàng Dầu", "foot": [3509.3, -1507.4, 139], "car": null, "src": "on the walk by the shoe shops, looking down the street to the lake" },
+        { "id": "hang-thung", "name": "Phố Hàng Thùng", "foot": [3536.9, -1543.4, 72], "car": null, "src": "on the walk, looking east along the street" },
+        { "id": "nguyen-huu-huan", "name": "Phố Nguyễn Hữu Huân", "foot": [3518.2, -1625.7, 335], "car": null, "src": "on the west walk, looking north along the street" },
+        { "id": "ly-thai-to", "name": "Phố Lý Thái Tổ", "foot": [3824.2, -1263.8, 128], "car": null, "src": "on the walk along the Children's Palace's railing, looking south" },
+        { "id": "trang-tien", "name": "Phố Tràng Tiền", "foot": [4092.4, -895.5, 87], "car": null, "src": "on the north walk, looking east to the opera" },
+        { "id": "hang-trong", "name": "Phố Hàng Trống", "foot": [3433.6, -1005.1, 317], "car": null, "src": "on the walk, looking north along the street" },
+        { "id": "hang-gai", "name": "Phố Hàng Gai", "foot": [3227.6, -1402.9, 74], "car": null, "src": "on the north walk, looking east to the round house by the lake" },
+        { "id": "le-thai-to", "name": "Phố Lê Thái Tổ", "foot": [3534.2, -924.1, 286], "car": null, "src": "on the lake's walk, looking over the strip of trees at the long rows of numbers 18 to 32 (places/ha-noi/data/bo-ho/make/west_row.py)" }
       ],
       "src": "OpenStreetMap; stages: the stretches of years in which the fronts were read or guessed (places/ha-noi/data/bo-ho/EVIDENCE.md); times: a day of his pictures there"
     },
@@ -941,7 +944,7 @@
         { "scene": "nha-ba-ngoai", "name": "Nhà bà ngoại", "from": "1993", "to": "2018", "door": [3464.68, -12.1, -1496.95], "gate": [3463.6, -1498.5, 3465.3, -1497.0, 158, -13.27], "out": [3464.1, -1498.4, 338], "src": "the passage beside the shop (places/ha-noi/data/bo-ho/make/fronts.py)" }
       ],
       "spots": [
-        { "id": "cua", "name": "trước lối vào, phố Cầu Gỗ", "foot": [3462.4, -1502.4, 157], "car": null, "src": "on the walk of Phố Cầu Gỗ, 6 m before the passage" }
+        { "id": "cua", "name": "bên kia phố Cầu Gỗ, nhìn sang lối vào", "foot": [3464.1, -1509.0, 166], "car": null, "src": "on the walk across Phố Cầu Gỗ, looking at the front and the passage beside the shop" }
       ],
       "src": "outline from the map; stages: the rooms as family pictures show them (places/nha-ba-ngoai/EVIDENCE.md)"
     },

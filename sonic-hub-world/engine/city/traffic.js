@@ -439,7 +439,7 @@ function under(T, p, i, v) { const hx = Math.cos(p[i + 2]), hz = Math.sin(p[i + 
 /** a square's rows: [x, z, the way it looks, a throw of the dice, …] in the square's metres; what they stand on is closed to him who walks. A shop's front is a side of the houses that wears a ground floor of the kit */
 function rows(C, T) {
   const at = T.far.geometry.getAttribute('at').array, col = T.far.geometry.getAttribute('col').array, nor = T.far.geometry.getAttribute('nor').array, W = T.walk, out = [], cell = (x, z) => (x < 0 || z < 0 || x >= TS || z >= TS ? 0 : W[Math.floor(z * 2) * 400 + Math.floor(x * 2)]);
-  const shop = C.kit.mods.map(m => m.k === 'ground' && /^g_(shop|glass|pho|cafe|roller)/.test(m.n));
+  const shop = C.kit.mods.map(m => m.k === 'ground' && /^g_(shop|glass|pho|cafe|roller)/.test(m.n)), keep = ((C.rules && C.rules.keep) || []).map(q => [q[0] - T.i * TS, q[1] - T.j * TS, q[2] + 0.9]).filter(q => q[0] > -5 && q[1] > -5 && q[0] < TS + 5 && q[1] < TS + 5);      // (keep: where he is set down when he comes: street.js)
   for (let v = 0; v + 3 < at.length / 4; v += 4) {
     const m = col[4 * v + 3]; if (!shop[m] || at[4 * v + 1] !== 0 || at[4 * v + 5] !== 0) continue; const x0 = at[4 * v] / 50, z0 = at[4 * v + 2] / 50, x1 = at[4 * v + 4] / 50, z1 = at[4 * v + 6] / 50, w = Math.hypot(x1 - x0, z1 - z0), nx = nor[4 * v] / 127, nz = nor[4 * v + 2] / 127, ux = (x1 - x0) / w, uz = (z1 - z0) / w; if (w < 2.5 || Math.hypot(nx, nz) < 0.9) continue;
     const sx = Math.round((T.i * TS + x0) * 4), sz = Math.round((T.j * TS + z0) * 4), r = dice(sx, sz); if (r > 0.8) continue;
@@ -451,7 +451,7 @@ function rows(C, T) {
       const x = x0 + ux * at + nx * o, z = z0 + uz * at + nz * o, a = Math.atan2(-nz, -nx) + (t || slant) + 0.10 * (dice(sz + k, sx - k) - 0.5), hx = Math.cos(a), hz = Math.sin(a); let ok = true;
       for (let q = -4; q <= 4 && ok; q++) for (let e = -1; e < 2; e++) if (cell(x + hx * q * 0.23 - hz * e * 0.27, z + hz * q * 0.23 + hx * e * 0.27) !== 2) { ok = false; break; }
       for (let q = 0.1; q < 1.05 && ok; q += 0.22) if (on(at, o - half - q) !== 2) ok = false;                                           // a metre between it and the house stays free
-      if (ok) out.push(x, z, a, dice(sx + 31 * k, sz + 17 * k));
+      if (ok && !keep.some(q => Math.hypot(x - q[0], z - q[1]) < q[2])) out.push(x, z, a, dice(sx + 31 * k, sz + 17 * k));
     }
   }
   out.push(...C.standing(T));                                                      // (and those a building of its own has standing in its yard: city.js, give)

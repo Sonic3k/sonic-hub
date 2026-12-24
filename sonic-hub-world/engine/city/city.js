@@ -284,9 +284,10 @@ export async function makeCity({ base, rules, resolve, hours, fronts = null, whe
     worn.set(m, q); return q;
   }
   async function dress(root, ring = null, plot = null, id = null) {
-    root.updateMatrixWorld(true); const M = []; root.traverse(o => { if (o.isMesh && o.geometry.attributes.position && !o.geometry.attributes.lit) { if (!o.geometry.attributes.normal) o.geometry.computeVertexNormals(); M.push(o); } }); const total = M.reduce((a, o) => a + o.geometry.attributes.position.count, 0), pts = new Float32Array(total * 6), v = new THREE.Vector3(), w = new THREE.Matrix3(); let k = 0;
+    root.updateMatrixWorld(true); const M = [], same = new Map(); root.traverse(o => { const P = o.isMesh && o.geometry.attributes.position; if (!P || o.geometry.attributes.lit) return; if (same.has(P)) { same.get(P).push(o); return; } if (!o.geometry.attributes.normal) o.geometry.computeVertexNormals(); same.set(P, []); M.push(o); });      // (same: the others that share its corners)
+    const total = M.reduce((a, o) => a + o.geometry.attributes.position.count, 0), pts = new Float32Array(total * 6), v = new THREE.Vector3(), w = new THREE.Matrix3(); let k = 0;
     for (const o of M) { const P = o.geometry.attributes.position, N = o.geometry.attributes.normal; w.getNormalMatrix(o.matrixWorld); for (let i = 0; i < P.count; i++, k += 6) { v.fromBufferAttribute(P, i).applyMatrix4(o.matrixWorld); pts[k] = v.x; pts[k + 1] = v.y; pts[k + 2] = v.z; v.fromBufferAttribute(N, i).applyMatrix3(w).normalize(); pts[k + 3] = v.x; pts[k + 4] = v.y; pts[k + 5] = v.z; } }
-    const { lit } = await ask({ do: 'light', pts, ring, id, solid: plot && plot.solid }); k = 0; for (const o of M) { const n = o.geometry.attributes.position.count; o.geometry.setAttribute('lit', new THREE.BufferAttribute(lit.slice(4 * k, 4 * (k + n)), 4, true)); k += n; o.material = Array.isArray(o.material) ? o.material.map(dressed) : dressed(o.material); } return root;
+    const { lit } = await ask({ do: 'light', pts, ring, id, solid: plot && plot.solid }); k = 0; for (const o of M) { const n = o.geometry.attributes.position.count, a = new THREE.BufferAttribute(lit.slice(4 * k, 4 * (k + n)), 4, true); k += n; for (const q of [o, ...same.get(o.geometry.attributes.position)]) { q.geometry.setAttribute('lit', a); q.material = Array.isArray(q.material) ? q.material.map(dressed) : dressed(q.material); } } return root;
   }
   if (when) setWhen(when).catch(onError);
   let hour = null, late = false;
