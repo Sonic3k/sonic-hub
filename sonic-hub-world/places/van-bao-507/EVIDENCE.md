@@ -166,14 +166,24 @@ changed; where the silver refrigerator stood before 2012; a thing the pictures o
 
 ## The yard and the west side of the wing (3110: 63–69 s, 84–94 s)
 
-Leaning over the landing's rail the camera looks straight down: these frames laid flat on the ground are the plan of the
-yard. From them, to a hand's breadth: the estate's **water tank** (2.9 × 9.4, 0.37 high, two iron hatches, a corner cut
-off), the old wooden fence along the west, the sheds' flat roofs with a pole and washing, the terrace of the first
-floor with its pots, the lean-to with brown grating, the motorbikes, the blue tarpaulin at the bend, the mango. Under
-507's balcony the cages of 407, 307 and 207 with their awnings, blinds and plants.
+Done again on 24 December 2026, when 423 frames of the film (61–68 s, 91.6 s from straight above, 151–158 s) were solved as one
+model and tied to the block by the stair's own cameras; the frames laid flat on the ground are the plan of the yard. What the first
+drawing had wrong, and what stands there now, to some 20 cm (heights of what is seen from above only: 40 cm):
 
-**Guessed:** the ground floor's walls, what stands north of z −9, the wall behind the mango, the side of the sheds away from
-the camera, the two bulbs that light the yard and the lane's bend at night (no picture of either by night).
+- **The storage shed right beside the last staircase**, 2.16 × 3.02 m, its flat roof 2.64 m over the ground with a rim round it. The first
+  drawing had a low terrace with pots there. South of it, against the block, the lean-to with its brown grating.
+- The estate's **water tank** is a slab one can lean on, 1.15 m high (not 0.37), 2.6 × 8.9 m, a corner cut off, three hatches.
+- To the west not a wooden fence but an **old plastered wall**, 1.86 m high, broken down to 1.52 in the south, with iron stakes and wires over it;
+  behind it the neighbour's court and his ochre room under a grey roof.
+- At the foot of the shed a planted strip behind a kerb, a bar with towels, a white tub; at the north end a dead trunk with a creeper; the motorbikes
+  each where it stood that afternoon; the blue tarpaulin at the bend, the mango. Under 507's balcony the cages of 407, 307 and 207 with their awnings, blinds and plants.
+- The yard's end of the north wing, storey by storey: grey with damp, cream, ochre, the white cage at the first floor's hall, the red cloth on its line.
+
+**Lane 32**, from the yard to the street, after Street View (April 2017, September 2018): the motorbikes along number 34's wall, the orange sheets over
+them, the leaning tree, the tea stall at the block's corner.
+
+**Guessed:** the shed's door (from above one sees only the roof and two walls), the lean-to's wall and door; that the sheets, the motorbikes and the stall of
+lane 32 were there in 2013 already; the ground floor's walls, the wall behind the mango, the two bulbs that light the yard and the lane's bend at night.
 
 ## The neighbours
 
@@ -184,8 +194,11 @@ the camera, the two bulbs that light the yard and the lane's bend at night (no p
   cross pieces, rusty tin on top. It begins at the ceiling's edge, 2.80 up, and its outer edge, 1.5 further out, falls from 2.70 at the
   landing to 2.43 over the cage. The sun bears it out: the line where its shade ends on the gallery's long wall at 33.8 s is where the
   light worked out for that minute puts it.
-- **West** (gallery 1–20 s, hall 63–66 s): the big block of panels, over whose roof the sun goes down; the block with blue
-  and white balconies; the grey wall; the house with the blue blind.
+- **West** (gallery 1–20 s, hall 63–66 s). Straight ahead the end wall of **nhà 222C**, the biggest block there, over whose roof the sun goes down: thirteen metres of
+  concrete panels, a joint at every storey (3.40, then 2.96 m each), two rows of windows, the cages of its lane side seen from the edge. To the right, across its lane, the old
+  block with the caged room on brackets, the turquoise screens and the blue-grey house before it; to the left the grey blind wall and the cream house. Until December 2026 these
+  wore pieces cut from the frames, which ended in mid-wall; they are drawn now, each window and awning where those pieces have it (`data/make/westside.py`). The lane between them, its
+  garden walls and trees: README, "The way to nhà 222C".
 - **East**, across Vạn Bảo: numbers 37 and 39 wear pictures out of the first film (249–276 s); 41, 43, 45, 47 and 49 the
   photographs of 13 July 2010, taken from the same cage: the porch of 43 with its columns, the terrace, the balusters and the
   red hip roof of 45, the parapet and the hut on 47. The shapes were laid beside the
@@ -193,6 +206,14 @@ the camera, the two bulbs that light the yard and the lane's bend at night (no p
   leaves) and Street View. In 2017 number 47 was already being rebuilt: that one is after 2010 and 2013 alone.
 
 ## Vạn Bảo and the front of the block
+
+Between z −60 and 72 **both sides of the street were drawn again** in December 2026 on squared sheets: the Street View pictures of April 2017 laid out along each side like an
+architect's elevation, a metre to a metre (`data/make/vb2.py`, `fronts.py`), and every gate, shutter, balcony and pole set by them; the model's own sheet laid over the real one agrees to
+0.2–0.5 m. On the west side, south of number 34: the lozenge-railed house at the corner of alley 34, then across its mouth the hotel's side, the villa with its garden, the tall house, eating houses, the low white house;
+north of the block the guard post, the transformer, the gate and the stalls before the old wall. The hotel that used to close the mouth of alley 34 was made up and is gone.
+What stands back behind the fronts was placed by its shift from one picture to the next: the flats behind the low white house 3.4 m, the house with green shutters behind the bakery 3.8 m. Behind the gate to the north stands the next
+block of flats, by the outline the map has of it: ten metres off, yellow, its floors closed in with cages, as the picture shows them. Both rows end where alleys open on either side (z 72).
+What the street looked like in 2013 where only the pictures of 2017 exist is a guess.
 
 - **The block's front** (Street View, April 2017, from four spots): the cages, awnings, glazing and washing of each flat and
   storey; 507's own cage and blinds after the film of 2013. The front garden under one roof of leaves, the lamp wrapped in
@@ -215,7 +236,8 @@ the camera, the two bulbs that light the yard and the lane's bend at night (no p
 
 **May be later than 2013:** the shops of the north stretch and the grocer's, the gates of 37 and 39, washing and awnings of the other
 flats: Street View has no earlier drive, and in the film leaves cover them. **Guessed:** the rooms on the ground floor behind the garden and along the
-lane, the lower floors of what closes lane 49, everything beyond z −35 and z 46.
+lane, the windows and doors of the pale house that closes lane 49 (the film has its green roof only), what the street looked like in 2013 north of z −35 and south of z 46, the low houses
+behind the white shop at its south end.
 
 ## Further off
 

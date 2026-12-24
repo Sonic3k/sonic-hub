@@ -85,7 +85,7 @@ def corner(k):
         for p in (p0, p1): k.box(p[0] - .2, g, p[1] - .2, p[0] + .2, g + 2.35, p[1] + .2, 'stucco#aab6b6', r=.01, lm=14)
         # the side wall down the lane: dark plaster, damp at the foot
         L = [np.array([18.95, 9.75]), np.array([15.0, 9.55]), np.array([11.4, 9.95]), np.array([4.0, 10.75])]
-        for a_, b_ in zip(L[:-1], L[1:]): t = (b_ - a_) / np.linalg.norm(b_ - a_); n_ = np.array([t[1], -t[0]]); n_ = n_ if n_[1] < 0 else -n_; face(k, a_, b_, g, g + 2.2, 'greywash#8b8a86', n_, 12); face(k, a_ - n_ * .2, b_ - n_ * .2, g, g + 2.2, 'greywash#8b8a86', -n_, 3); slab(k, [a_, b_, b_ - n_ * .2, a_ - n_ * .2], g + 2.2, g + 2.24, 'greywash#a09d96', 6)
+        for a_, b_ in zip(L[:-1], L[1:]): t = (b_ - a_) / np.linalg.norm(b_ - a_); n_ = np.array([t[1], -t[0]]); n_ = n_ if n_[1] < 0 else -n_; face(k, a_, b_, g, g + 2.2, 'greywash#a5a39c', n_, 12); face(k, a_ - n_ * .2, b_ - n_ * .2, g, g + 2.2, 'greywash#a5a39c', -n_, 3); slab(k, [a_, b_, b_ - n_ * .2, a_ - n_ * .2], g + 2.2, g + 2.24, 'greywash#a09d96', 6)
     m = np.eye(4); t = (p1 - p0) / np.linalg.norm(p1 - p0); w = np.linalg.norm(p1 - p0) - .4; n_ = np.array([t[1], -t[0]]); m[:3, 0] = t[0], 0, t[1]; m[:3, 2] = n_[0], 0, n_[1]; m[:3, 3] = p0[0] + t[0] * .2, g, p0[1] + t[1] * .2
     with k.at(m=m):
         for i in range(2):
