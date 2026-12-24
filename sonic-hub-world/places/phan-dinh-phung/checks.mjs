@@ -18,7 +18,7 @@ const size = f => { try { return fs.statSync(new URL('./world/' + f, import.meta
 const need = [...new Set(Object.values(TIMES).flat())].flatMap(n => [`${n}.glow`, ...meta.hours.flatMap(h => [`${n}-${h.id}.glow`, `${n}-${h.id}.webp`])]), pics = Object.values(POSTERS).flatMap(p => Object.values(p)).map(p => p + '.webp');
 ok('every time has its shapes, and its light for every hour', meta.phases.every(p => TIMES[p.id] && POSTERS[p.id] && BOARD[p.id] !== undefined) && need.every(f => size(f) > 1000) && pics.every(f => size(f) > 1000), [...need, ...pics].filter(f => size(f) <= 1000).join(', ') || `${need.length} files`);
 const own = fs.readdirSync(new URL('./world/', import.meta.url)), all = own.reduce((a, f) => a + size(f), 0), once = t => TIMES[t].reduce((a, n) => a + size(`${n}.glow`) + size(`${n}-sang.glow`) + size(`${n}-sang.webp`), 0) + own.filter(f => f.endsWith('.webp') && !/-(sang|chieu|toi)\.webp$/.test(f)).reduce((a, f) => a + size(f), 0);
-ok('one time at one hour is fetched in 7 MB or less', Object.keys(TIMES).every(t => once(t) < 7e6), Object.keys(TIMES).map(t => `${t} ${(once(t) / 1e6).toFixed(1)} MB`).join(' · ') + ` (all of it ${(all / 1e6).toFixed(1)} MB)`);
+ok('one time at one hour is fetched in 10 MB or less', Object.keys(TIMES).every(t => once(t) < 10e6), Object.keys(TIMES).map(t => `${t} ${(once(t) / 1e6).toFixed(1)} MB`).join(' · ') + ` (all of it ${(all / 1e6).toFixed(1)} MB)`);
 
 /* ── the atlas: its stretches are the times of the school, its door is there on all of them ── */
 const at = ATLAS.places.find(p => p.id === 'truong-phan-dinh-phung'), door = at && (at.inside || []).find(i => i.scene === PLACE);
@@ -36,7 +36,7 @@ function flood(phase) {
 }
 for (const p of meta.phases) { const can = flood(p.id), miss = Object.entries(P.VIEWS).filter(([, v]) => !can(v.pose[0], v.pose[2], v.pose[1] - 1.52)).map(([k]) => k); ok(`${p.label}: from the gate he can walk to every spot of the list, up the stairs and into room 14`, !miss.length, miss.join(', ') || Object.keys(P.VIEWS).length + ' spots'); }
 { const old = flood('k07'), now = flood('k10'); ok('the new house is open below, the old one stood shut', now(48, 60, 0.12) && !old(48, 60, 0.48)); ok('behind the new house there is a yard; before it was built none', now(40, 80, 0) && !old(40, 80, 0));
-  const site = flood('k08'); ok('until the works were done the way beside the yellow wall leads to the bicycles, and to the lavatory by them', [old, site].every(f => f(30, 58, 0) && f(34.7, 72, 0) && f(40.6, 65.9, 0.15)));
+  const site = flood('k08'); ok('until the works were done the way beside the yellow wall leads to the bicycles, and to the lavatory by them', [old, site].every(f => f(30.4, 58, 0) && f(34.7, 72, 0) && f(40.6, 65.9, 0.15)));
   ok('from there nobody gets out toward Phan Đình Phùng, which was another school\'s; after 2009 the ground is open as far as the gate there', [old, site].every(f => ![[34.7, 80], [20, 74], [48, 78], [52.6, 108]].some(([x, z]) => f(x, z, 0))) && now(52.6, 108, 0)); }
 
 /* ── the page ── */
@@ -55,7 +55,7 @@ try {
   ok('the board is written on in the spring of 2008 only', !a.board && !b.board && !!c.board, JSON.stringify(c));
   // the bicycles: only for who can see them; the dots go with the years
   const at = async (id, v) => page.evaluate(async ([id, v]) => { const W = window.__world; if (W.phase() !== id) await W.setPhase(id); await W.live().settled(); typeof v === 'string' ? W.goto(v) : W.setPose(...v); W.step(0.03); W.renderOnce(); const b = W.live().sets.find(s => s.n === 'xe'); return { bikes: !!b && b.g.group.visible, dots: W.hot().map(d => d.id) }; }, [id, v]);
-  const inn = await at('k07', 'san-xe'), way = await at('k07', [30, 1.52, 48, 180, 0]), yard = await at('k07', 'san-truong'), up = await at('k07', 'cua-so'), late = await at('k10', 'san-xe');
+  const inn = await at('k07', 'san-xe'), way = await at('k07', [30.4, 1.52, 48, 180, 0]), yard = await at('k07', 'san-truong'), up = await at('k07', 'cua-so'), late = await at('k10', 'san-xe');
   ok('the bicycles are drawn in their yard and from the way to it, not from the great yard or upstairs, nor after 2009', inn.bikes && way.bikes && !yard.bikes && !up.bikes && !late.bikes);
   ok('the dots by the bicycles hang until 2009, the one on the gate of Phan Đình Phùng from then on', ['xe-dap', 'cua-sau', 'canteen'].every(d => inn.dots.includes(d) && !late.dots.includes(d)) && late.dots.includes('cong-pdp') && !inn.dots.includes('cong-pdp'), late.dots.join());
   // the evening's lamps

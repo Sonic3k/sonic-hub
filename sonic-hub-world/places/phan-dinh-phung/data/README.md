@@ -13,14 +13,14 @@ The school has axes of its own: x along the main building's front, z into the ya
 | `smats.py` | what everything wears |
 | `nhaa.py`, `nhab.py`, `room14.py`, `yard.py`, `xedap.py`, `around.py`, `facs.py` | the main building; the east building, the old classrooms, the bicycles' yard, the row with its stall and the gate, the new house, the hall and the lodge, the walls and the gate on the streets; room 14; the yard with its stage, its trees and what stood about; a bicycle; the houses beyond its walls |
 | `sets.py`, `sets_out.py` | which shapes go into which set, and among which others each is lit; the same without what is thin or indoors, for the streets |
-| `glowpack.py`, `bake.py`, `bakeall.sh` | shapes and light into `.glow` and `.webp`; the light of the three hours (64 paths a texel, then 96 with what the first found: about half an hour an hour of the day on two cores). Differs from the flat's `glowpack.py` in two things: a corner's own light is gathered from the face that looks most its way, not from inside a round trunk; and a sheet whose shapes have both its faces (`twin` in `smats.py`) is not drawn two-sided as well |
+| `glowpack.py`, `bake.py`, `bakeall.sh` | shapes and light into `.glow` and `.webp`; the light of the three hours (64 paths a texel; indoors 160, then 224 with what the first found: about forty minutes an hour of the day on two cores). Differs from the flat's `glowpack.py` in two things: a corner's own light is gathered from the face that looks most its way, not from inside a round trunk; and a sheet whose shapes have both its faces (`twin` in `smats.py`) is not drawn two-sided as well |
 | `ship.py`, `solids_js.py`, `ship_out.py` | the sets into `../world`, `../solids.js`, and into `places/ha-noi/world/b` |
 | `look.py`, `see.py`, `sheet.py`, `seeplace.mjs` | looks before and after: traced quickly from any spot, no light baked (`python3 look.py <out> xua,chung,cay,cu sang 'name:x,y,z,heading,pitch,fov;…'`), laid side by side; the page itself, from its views |
 
 ```
-python3 stex.py; python3 stex2.py; ./bakeall.sh
-python3 ship.py ../out/v2 <repo>/sonic-hub-world/places/phan-dinh-phung; python3 solids_js.py ../out/v2 <the same>
-cd <repo>/sonic-hub-world; python3 .../ship_out.py ../out/v2 places
+python3 stex.py; python3 stex2.py; ./bakeall.sh ../out/v3
+python3 ship.py ../out/v3 <repo>/sonic-hub-world/places/phan-dinh-phung; python3 solids_js.py ../out/v3 <the same>
+cd <repo>/sonic-hub-world; python3 .../ship_out.py .../out/v3 places
 ```
 
 Two things `bake.py` does with the light: the shade is made grey, not blue (`TINT`), since the cameras of those years had made their peace with the sky and he knows the yard

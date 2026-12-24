@@ -23,13 +23,39 @@ The plan's axes run along the main building, whose front looks 12.2° west of so
 | the front's parts: louvred heads 78 cm deep over the openings, rails 50 cm high half-way out, brick heads on white blocks, consoles 84 cm apart, the arcade's arches 3.14 m wide springing at 3.60 and rising to 4.20 m, its parapet of seven pierced blocks (two, three, two) | the photographs of 12/5/2008, 11:54, one of them square on | ± 5 cm |
 | room 14: two bays, 7 m deep, platform 30 cm high at the east end, two windows to the north | photographs of 8/3, 13/5 and 19/5/2008 | ± 20 cm |
 | east building: bays of 4.4 m, floors at 0.30, 3.85, 7.56 m | the yard's picture, photographs of 19/3/2005 and 14/5/2008 | ± 15 cm |
-| most of the trunks | the yard's picture (2021), held against the pictures from the air | ± 40 cm |
-| the row along Cửa Bắc, the old classrooms, the yellow wall and the tiled shed behind it | photographs of 2005–2008, laid over the pictures from the air | ± 60 cm |
-| the way to the bicycles, 1.9 m wide between the old classrooms' west gable and the shed's yellow one | photographs of 19/3/2005, 08:20 (students walk out of it) and 5/9/2006, 08:45 | ± 50 cm |
+| the trunks | the yard's picture (2021), then the photographs whose cameras were solved (below), which moved ten of them and took one away | ± 30 cm, those along the south wall ± 60 cm |
+| the ball court: two boards 28.9 m apart that face each other, each on two bent pipes with a strut behind; the lines 14.8 m from side to side | photographs of 10/9/2006, 5/9/2007 and 12/5/2008 | ± 20 cm |
+| the row along Cửa Bắc: 7.4 m deep, 33.5 m long, eaves at 2.95 m and ridge at 6.40 m, a gable at either end, the roof carried on northward over a porch; its doors and windows in their order | six photographs of 5/9/2007 solved together, the class photograph of 2005–2006, two of 19/5/2008 that look out at its gable from the stairs | ± 25 cm |
+| the yellow wall, 2.18 m high and 26.6 m long, and the higher tiled shed behind it | the photograph of 10/9/2006 down the court | ± 25 cm |
+| the old classrooms | photographs of 2005–2007, laid over the pictures from the air | ± 50 cm |
+| the way to the bicycles, a little over a metre wide between the old classrooms' west gable and the shed's | photographs of 19/3/2005, 08:20 (students walk out of it), 5/9/2006, 08:45, and 10/9/2006 | ± 30 cm |
+| the stairs at the west end: thirty-three steps of 14.3 by 31 cm, seventeen to the landing and sixteen more; floor tiles of 40 cm; a doorway 1.4 m wide to the yard, two leaves of iron rings folded back; a gate of the same rings to the west; a folding gate and wire mesh under the second flight | three photographs of 19/5/2008, 08:43 to 08:49 | ± 3 cm |
+| the hoardings of 2008: grey sheets right across the yard five metres before where the old classrooms had stood, green ones slantwise from their west end to the yellow wall; the traffic rules on a trunk, 1.8 × 3.2 m | the photograph of 12/5/2008, 08:01 | ± 50 cm |
+| the paints: the front's ochre is as bright as its white mouldings in the red, seven tenths of them in the green, three tenths in the blue; the corridor's a little deeper | photographs of 12/5/2008 (07:54, 11:54) and 19/5/2008, paint against moulding side by side | ± 8 % |
 | the yard they stood in, 11.5 × 15 m south of that | a bare light patch in the pictures from the air of 2000 to 2008 | ± 2 m |
 | the walls on both streets: a cement foot, a band of ochre panels, iron bars to 2.4 m between posts of 2.75 m; along Cửa Bắc they follow the street, not the yard | ten pictures from the streets, the roadway's kerbs as the zero | where they run ± 70 cm, heights ± 10 cm |
 | the gate on Phan Đình Phùng: posts 5.2 m apart and 4.4 m high, a board over them | two pictures from the street | ± 40 cm |
 | sports hall: five arches 5.03 m apart, springing at 6 m, eaves at 8.95 m, a low annex before it; the lodge by the gate | the pictures from Cửa Bắc | ± 30 cm |
+
+## The cameras
+
+Where the photographs were taken from, solved against the main building's bays, the hoops and one another. A traced look from the same place (`data/make/look.py`) lies over the
+photograph: that is how the second drawing was corrected, and how a third can be. In the plan's metres; heading clockwise from the plan's own north, pitch, the lens's width across. The two marked ~ were set by eye.
+
+| taken | x, y, z | heading, pitch, width | shows |
+|---|---|---|---|
+| the class of 2005–2006 | 46.0, 1.53, 29.3 | 324.3, −3.2, 50.1 | the front from the great tree, the porch of the row |
+| 10/9/2006, 04:26 (the camera's clock) | 22.35, 1.50, 16.5 | 183.4, −1.9, 47.9 | the court, the yellow wall, the way beside it |
+| 5/9/2007, 07:34 | 25.1, 1.48, 16.05 | 274.2, −4.9, 36.9 | the row's north half |
+| 5/9/2007, 09:29 | 25.3, 1.55, 33.6 | 357.6, −3.7, 47.9 | the front behind the north hoop |
+| 5/9/2007, 09:40 | 25.0, 1.59, 29.9 | 299.7, 1.7, 47.9 | the row |
+| 5/9/2007, 09:42 | 24.1, 1.49, 30.55 | 272.9, −3, 47.9 | the row's south half |
+| 5/9/2007, 09:43 | 23.1, 1.47, 31.5 | 291.6, 0.8, 47.9 | the row's middle |
+| ~ 12/5/2008, 07:54 | 3.4, 6.62, −2.1 | 88, −9.6, 36.9 | the corridor from the head of the stairs |
+| 12/5/2008, 08:01 | 9.3, 1.30, 41.7 | 94, 3.2, 48.8 | the south hoop, the hoardings, the rules |
+| 19/5/2008, 08:43 | 1.86, 3.67, −7.18 | 178.4, −30.5, 37.3 | down the stairs to the door |
+| 19/5/2008, 08:43 | 1.83, 3.07, −5.38 | 176.9, −36.3, 37.4 | the same, lower |
+| ~ 19/5/2008, 08:49 | 2.9, 1.95, 1.5 | 344, 3, 48 | in at the door |
 
 ## Where the bicycles were left
 
@@ -63,6 +89,8 @@ college's plate; the board with this school's name hangs there from the last str
 - The first day of the third stretch, 1/4/2008: the old classrooms came down some time between 5/9/2007 and 2/5/2008.
 - When the east building got its fourth storey: put with the works of 2008–2009.
 - The yard after 2009 is not in any photograph from the ground of those years: the new house, the sports hall and the lodge have their shapes of 2017 (the street) and 2021 (the yard).
+- How one got to the bicycles once the hoardings stood: here a lane between the green sheets and the yellow wall.
+- Since when the traffic rules hung: they are in the photograph of 12/5/2008 and not in that of 10/9/2006, so they hang in the third stretch only.
 - How the walls round the bicycles ran, the iron door in the south one, the grey houses to its east; the walls and windows of the college's houses, whose roofs are in the pictures from the air.
 - That the walls on the streets stood in all those years as they did in January 2017. The gate on Phan Đình Phùng is drawn shut; how it looked in the college's time no picture shows, nor in which month it became the school's.
 - What stood about the yard after 2009: the benches, pots and motorbikes of 2008 stay, the boards, the flags and the pick-up go.

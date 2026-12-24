@@ -12,13 +12,15 @@ export const notes = {
     ['ul', [
       'Dãy nhà chính: vòm, đầu cột, băng gạch đỏ, tay đỡ mái, cửa sổ, lan can hoa sắt, gạch hiên và gạch hành lang.',
       'Phòng 14: bảng, bục, bàn giáo viên, cửa sổ hai lớp cánh, quạt trần, sàn gỗ, bàn ghế.',
-      'Dãy lớp mái ngói, bức tường vàng có lỗ thông gió, dãy nhà dọc Cửa Bắc với mảng ngói xô, hàng quà, mái vòm xanh cạnh cổng, bảng nội quy, tượng và cột cờ.',
+      'Dãy lớp mái ngói, bức tường vàng có lỗ thông gió, dãy nhà dọc Cửa Bắc với mảng ngói xô, hàng quà, mái vòm xanh cạnh cổng, tượng và cột cờ, tôn quây và bảng luật giao thông năm 2008.',
+      'Cầu thang đầu nhà phía tây: 33 bậc, song sắt, cửa song tròn ra sân, cửa xếp khóa dưới chân nhịp trên.',
       'Chỗ để xe đạp: tường gạch bong vữa, biển từng lớp, xe, nhà vệ sinh cạnh đó.',
     ]],
-    ['p', 'Đo từ ảnh toàn cảnh 2021: bề rộng từng gian, chiều cao các tầng, chỗ đứng của phần lớn cây xà cừ.'],
+    ['p', 'Đo từ ảnh toàn cảnh 2021: bề rộng từng gian, chiều cao các tầng. Rồi tính lại chỗ đứng của máy ảnh trong mười hai tấm chụp từ 2005 tới 2008, đặt ảnh dựng cạnh từng tấm để sửa chỗ của cây, sân bóng rổ, dãy nhà dọc Cửa Bắc, bức tường vàng và từng bậc cầu thang.'],
     ['p', 'Còn đoán:'],
     ['ul', [
       'Ngày phá dãy lớp phía nam. Ảnh 5/9/2007 còn nguyên, ảnh 2/5/2008 đã thấy gạch vụn sau bức tường; ở đây lấy mốc đầu tháng 4/2008.',
+      'Lúc đã quây tôn năm 2008 thì đi lối nào vào chỗ để xe: ở đây chừa một lối giữa tôn xanh và bức tường vàng.',
       'Trong sân sau 2009: không có ảnh chụp từ mặt đất trong những năm đó, nên nhà mới, nhà thể chất và tầng bốn của dãy phía đông theo hình dáng năm 2021 và 2017, năm có mặt theo ảnh từ trên không.',
       'Các phòng khác trên tầng hai chỉ có tường trống; tầng ba, tầng trệt không vào được.',
       'Chỗ để xe đạp nằm phía nào là theo trí nhớ của người học ở đó; khoảng trống sau dãy lớp có trong ảnh từ trên không. Các bức tường chạy tới đâu, cánh cửa sắt ở cuối sân và nhà của trường Sư phạm Mẫu giáo bên kia tường là đoán.',
@@ -48,10 +50,10 @@ export function card(id, { hour, phase }) {
     case 'tuong': return { title: 'Tượng Phan Đình Phùng', body: [['p', 'Tượng bán thân đặt trên bệ đá đen, giữa bồn hoa bên trái sân khấu. Sau lưng là cột cờ.'], ['p', 'Theo ảnh ngày 12/5/2008.', 'dim']] };
     case 'bong-ro': return { title: 'Sân bóng rổ', body: [['p', 'Hai bảng rổ quay vào nhau theo chiều dọc sân, khung ống sắt uốn cong, sơn trắng đã hoen gỉ.'], ['p', 'Theo ảnh ngày 10/9/2006, 5/9/2007, 12/5 và 16/5/2008.', 'dim']] };
     case 'xa-cu': return { title: 'Cây xà cừ', body: [['p', 'Thân xám nâu lốm đốm, rễ nổi, quanh gốc là vành đất và đá. Tán che gần kín sân. Cây to nhất đứng giữa sân, hơi ngả về phía dãy nhà chính.']] };
-    case 'noi-quy': return { title: 'Bảng nội quy', body: [['p', 'Dựng dưới gốc cây cạnh sân bóng rổ, thấy trong ảnh ngày 12/5/2008. Chữ trên bảng ở đây chỉ vẽ phỏng.']] };
+    case 'noi-quy': return { title: 'Bảng luật giao thông', body: [['p', 'Tấm biển cao hơn 3 m, treo vào thân cây cạnh sân bóng rổ.'], ['p', 'Theo ảnh ngày 12/5/2008; ảnh ngày 10/9/2006 chưa có. Chữ ở đây viết lại cho giống, không chép.', 'dim']] };
     case 'nha-b': return { title: 'Dãy nhà phía đông', body: [['p', late ? 'Phần phía nam của dãy nhà ở đây có thêm tầng bốn, theo hình dáng năm 2021. Xây năm nào thì chưa rõ.' : 'Ba tầng, vòm viền gạch đỏ, lan can con tiện trắng. Xe máy của thầy cô xếp trước hiên.'], ['p', late ? 'Mái tôn đỏ đã có trong ảnh từ trên không ngày 13/10/2008.' : 'Theo ảnh ngày 19/3/2005.', 'dim']] };
     case 'canteen': return { title: 'Hàng quà', body: [['p', 'Mái che sọc xanh trắng, tủ kính bày bánh kẹo, thùng nước ngọt đỏ. Cạnh đó là chỗ bán văn phòng phẩm và photocopy.'], ['p', 'Theo ảnh ngày 5/9/2007 và 12/5/2008.', 'dim']] };
-    case 'xe-dap': return { title: 'Chỗ để xe đạp', body: [['p', 'Khoảnh sân xi măng sau dãy lớp mái ngói, vào bằng lối hẹp cạnh bức tường vàng. Trên mỗi trụ tường là biển của một lớp, dòng trên lớp sáng, dòng dưới lớp chiều.'], ['p', p === 'k08' ? 'Ảnh chụp ở đây lúc 8:04 ngày 12/5/2008, khi dãy lớp phía trước đã phá.' : 'Tường gạch bong vữa, biển lớp, xe và nhà vệ sinh theo ảnh ngày 12/5/2008. Tường chạy tới đâu thì còn đoán.', 'dim']] };
+    case 'xe-dap': return { title: 'Chỗ để xe đạp', body: [['p', 'Khoảnh sân xi măng sau dãy lớp mái ngói, vào bằng lối hẹp chừng một mét giữa đầu hồi dãy lớp và bức tường vàng. Trên mỗi trụ tường là biển của một lớp, dòng trên lớp sáng, dòng dưới lớp chiều.'], ['p', p === 'k08' ? 'Ảnh chụp ở đây lúc 8:04 ngày 12/5/2008, khi dãy lớp phía trước đã phá.' : 'Tường gạch bong vữa, biển lớp, xe và nhà vệ sinh theo ảnh ngày 12/5/2008. Tường chạy tới đâu thì còn đoán.', 'dim']] };
     case 'cua-sau': return { title: 'Phía phố Phan Đình Phùng', body: [['p', 'Bên kia bức tường hồi đó chưa là đất của trường. Mấy dãy nhà ngói và khu vườn ra tới phố Phan Đình Phùng thuộc trường Sư phạm Mẫu giáo.'], ['p', 'Phía ấy về với trường trong quãng 2009–2012, rồi mới có cổng 30 Phan Đình Phùng.'], ['p', 'Cánh cửa sắt ở đây là đoán.', 'dim']] };
     case 'cong-pdp': return { title: 'Cổng 30 Phan Đình Phùng', body: [['p', 'Cổng mới của trường, trên có bảng tên. Đất phía này trước thuộc trường Sư phạm Mẫu giáo.'], ['p', 'Hình cổng theo ảnh đi đường tháng 1/2017. Mở từ tháng nào thì chưa rõ.', 'dim']] };
     case 'phia-nam': { const [t, s] = SOUTH[p]; return { title: t, body: [['p', s]] }; }
