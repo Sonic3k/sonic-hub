@@ -36,6 +36,11 @@ test('a pipe and a door lead to their other ends', () => {
   let w = stand('g 0 60 0\npipe a 10 2 to=b\npipe b 40 2 shut=1', 11, 2); go(w, 'd', 200, q => q.hero.state === 'play' && q.hero.x > 30); assert(Math.abs(w.hero.x - 41) < 0.2, `${w.hero.x}`);
   w = stand('g 0 60 0\ndoor a 10 0 to=b\ndoor b 40 0 to=a', 10.75); go(w, 'u', 200, q => q.hero.state === 'play' && q.hero.x > 30); assert(Math.abs(w.hero.x - 40.75) < 0.2, `${w.hero.x}`);
 });
+test('a ceiling stops a rising block and he can walk off it; a lift goes on without him; what sinks comes to rest on the floor', () => {
+  for (const size of [0, 1]) { const w = stand('g 0 60 0\nb 19 5 ###\nup 20 0', 20.5, 1, { size }), h = w.hero; go(w, '', 200); assert(h.y > 2.5 && h.y + h.h <= 5, `${h.y}`); go(w, 'r', 50); assert(h.x > 22 && h.y < 0.1, `${h.x}, ${h.y}`); }
+  const w = stand('g 0 8 0\ng 20 60 0\nb 9 7 ####\nlift 10 -4 14 v=2 n=1', 3), p = w.plats[0], h = w.hero; go(w, '', 900, q => q.plats[0].y > 0.4 && q.plats[0].y < 0.8); h.x = 11; h.y = p.y; h.vy = 0; let top = 0; go(w, '', 260, q => { top = Math.max(top, q.hero.y + q.hero.h); return q.hero.state !== 'play'; }); assert(top > 6 && top <= 7, `${top}`); assert(h.y < 5, `${h.y}`);
+  const q = stand('g 0 60 0\nb 20 0 #\ndown 20 4', 20.5, 5); go(q, '', 200); assert.equal(q.hero.y, 2); assert.equal(q.plats[0].y, 2);
+});
 test('a lift carries him, and a house painted upside down sinks under him', () => { const w = stand('g 0 8 0\ng 20 60 0\nlift 10 -4 14 v=2 n=1', 3); const p = w.plats[0]; go(w, '', 900, q => q.plats[0].y > 0.4 && q.plats[0].y < 0.8); w.hero.x = 11; w.hero.y = p.y; w.hero.vy = 0; const y = w.hero.y; go(w, '', 60); assert(w.hero.y > y + 1.6 && w.hero.y < y + 2.4, `${w.hero.y - y}`); });
 test('water, lava and nothing at all are the end of him', () => { for (const fluid of ['water', 'lava', 'void']) { const w = stand('g 0 8 0\ng 20 60 0', 12, 3, { L: { fluid } }); go(w, '', 120, q => q.hero.state === 'dead'); assert.equal(w.hero.state, 'dead'); } });
 test('nobody stirs before he does', () => { const w = new World(ground('g 0 60 0\ne pot 14 0'), {}); go(w, '', 200); const x = w.foes[0].x; go(w, '', 100); assert(w.foes[0].awake); assert.equal(w.foes[0].x, x); go(w, 'r', 30); assert(w.foes[0].x < x); });

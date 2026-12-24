@@ -20,6 +20,7 @@ export function stepHero(w, inp) {
   h.pj = inp.jump; h.pa = inp.act; h.pu = inp.u; h.pd = inp.d;
   h.st += DT; h.throwT += DT; h.landT += DT; if (h.drop > 0) h.drop -= DT;
   if (h.inv > 0) h.inv -= DT;
+  if (h.missT > 0 && (h.missT -= DT) <= 0) h.miss = -1;
   if (h.star > 0) { h.star -= DT; if (h.star <= 0) { h.star = 0; h.inv = Math.max(h.inv, 0.6); w.say('staroff', h.x, h.y); } }
   switch (h.state) {
     case 'intro': return intro(w, h);
@@ -49,7 +50,12 @@ export function stepHero(w, inp) {
 }
 export function zoneAt(w, x) { for (const z of w.L.zones) if (x >= z.x0 && x < z.x1) return z; return null; }
 
-function ride(w, h) { if (h.ground && h.plat >= 0) { const p = w.plats[h.plat]; if (p && !p.off && !p.jump) { const dx = p.x - p.px; if (dx) w.moveX(h, dx); h.y = p.y; } } }
+/** he goes where the thing under him goes, but not into a ceiling: a block or a pulley waits with him, a lift goes on without him */
+function ride(w, h) {
+  if (!h.ground || h.plat < 0) return; const p = w.plats[h.plat]; if (!p || p.off || p.jump) return; const dx = p.x - p.px; if (dx) w.moveX(h, dx);
+  const most = p.y > h.y ? w.under(h, p.y) : p.y; if (most >= p.y) { h.y = p.y; return; }
+  if (p.k === 'up' || p.k === 'pair') { h.y = p.y = Math.max(p.py, most); if (p.k === 'pair') { const q = w.plats[p.mate]; p.v = q.v = 0; q.y = p.sum - p.y; } } else { h.y = most; h.ground = false; h.miss = h.plat; h.missT = 0.5; h.plat = -1; }
+}
 function roomToStand(w, h) { const y1 = Math.floor(h.y + H.bigH - 0.02); for (let y = Math.floor(h.y + 0.13); y <= y1; y++) for (let x = Math.floor(h.x - h.hw + 0.02); x <= Math.floor(h.x + h.hw - 0.02); x++) if (SOLID[w.code(x, y)]) return false; return true; }
 
 function walk(w, h, inp, j, d) {

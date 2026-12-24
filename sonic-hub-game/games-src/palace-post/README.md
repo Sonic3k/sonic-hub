@@ -31,6 +31,7 @@ python3 tools/play.py        plays it in a real browser: signs in, falls, finish
                              (needs Playwright; CHROME=… names a browser)
 node tools/map.mjs 7         a level drawn in letters (node tools/map.mjs 7 60 120 for a part of it)
 node tools/solve.mjs [7 …]   plays levels to their end by looking ahead, and says where it got stuck
+node tools/holes.mjs [7 …]   looks for places he can get into and not out of
 node tools/measure.mjs [7 …] how hard levels are: a player with clumsy hands goes through them, and its falls are counted
 node tools/demo.mjs          after the rules or level 1 change: records what the first page plays
 ```

@@ -10,8 +10,8 @@ const DOWN = I(0, 0, 0, 0, 1, 0), UP = I(0, 0, 0, 0, 0, 1), RUNL = I(0, 1, 1, 1)
 class Heap { constructor() { this.a = []; } push(n) { const a = this.a; let i = a.length; a.push(n); while (i > 0) { const p = (i - 1) >> 1; if (a[p].f <= a[i].f) break; [a[p], a[i]] = [a[i], a[p]]; i = p; } } pop() { const a = this.a, t = a[0], e = a.pop(); if (a.length) { a[0] = e; let i = 0; for (;;) { let c = 2 * i + 1; if (c >= a.length) break; if (c + 1 < a.length && a[c + 1].f < a[c].f) c++; if (a[i].f <= a[c].f) break; [a[i], a[c]] = [a[c], a[i]]; i = c; } } return t; } get size() { return this.a.length; } }
 
 /** how far every square is from the end, for somebody who could fly but not go through walls: round corners, through pipes
- *  and doors. The search is drawn along it. */
-export function field(L, goal, speed, far = 1e9) {
+ *  and doors. The players here do not know the key that lets him down through a plank; without planks they need not. The search is drawn along it. */
+export function field(L, goal, speed, far = 1e9, planks = true) {
   const W = L.w, H = L.top + BELOW, D = new Float64Array(W * H).fill(1e9), hill = new Float32Array(W).fill(-99); for (const h of L.hills) for (let x = Math.max(0, Math.floor(h.x0)); x < Math.min(W, h.x1); x++) hill[x] = Math.max(hill[x], h.hs[Math.max(0, Math.min(h.hs.length - 1, Math.round((x + 0.5 - h.x0) / h.step)))]);
   const floor = new Uint8Array(W * H); for (let x = 0; x < W; x++) { let f = 0; for (let y = 0; y < H; y++) { const i = y * W + x; if (SOLID[L.tiles[i]]) f = 1; floor[i] = f; } }   // is there anything under this square to fall on?
   const pay = i => { const c = L.tiles[i], x = i % W, y = Math.floor(i / W) - BELOW; if (y + 0.9 < hill[x]) return 99; if (c === T.BRICK || c === T.FRAGILE) return 0.8; if (SOLID[c]) return 99; if (c === T.SPIKE || c === T.SPIKE_DOWN) return 0.5; return y < 0 && !floor[i] && !L.swim && L.fluid !== 'none' ? 0.4 : 0; };
@@ -19,7 +19,7 @@ export function field(L, goal, speed, far = 1e9) {
   const room = p => p.x >= L.zones[0].x1, near = (p, q) => far > 1e8 || room(p) || (!room(q) && Math.abs(q.x - p.x) < far);   // far: leaves long short cuts and side rooms alone
   for (const p of L.pipes) if (p.to && !p.shut) { const q = L.pipes.find(z => z.id === p.to); if (q && near(p, q)) join(p, q); else if (!q) throw new Error(`${L.name}: pipe ${p.id} leads to ${p.to}, which is not there`); } for (const p of L.doors) if (p.to) { const q = L.doors.find(z => z.id === p.to); if (q && near(p, q)) join(p, q); else if (!q) throw new Error(`${L.name}: door ${p.id} leads to ${p.to}, which is not there`); }
   const heap = new Heap(), add = (i, d) => { if (d < D[i]) { D[i] = d; heap.push({ f: d, i }); } }; add(L.at(Math.floor(goal.x), Math.floor(goal.y)), 0);
-  while (heap.size) { const { f, i } = heap.pop(); if (f > D[i]) continue; const x = i % W, y = Math.floor(i / W); for (const [dx, dy, c] of [[1, 0, 1], [-1, 0, 1], [0, 1, 0.62], [0, -1, 0.8], [1, 1, 1.12], [-1, 1, 1.12], [1, -1, 1.2], [-1, -1, 1.2]]) { const u = x + dx, v = y + dy; if (u < 0 || v < 0 || u >= W || v >= H) continue; const k = v * W + u, p = pay(k); if (p > 90 || (dx && dy && (pay(v * W + x) > 90 || pay(y * W + u) > 90))) continue; add(k, f + c / speed + p); } if (link.has(i)) for (const k of link.get(i)) add(k, f + 1.7); }
+  while (heap.size) { const { f, i } = heap.pop(); if (f > D[i]) continue; const x = i % W, y = Math.floor(i / W); for (const [dx, dy, c] of [[1, 0, 1], [-1, 0, 1], [0, 1, 0.62], [0, -1, 0.8], [1, 1, 1.12], [-1, 1, 1.12], [1, -1, 1.2], [-1, -1, 1.2]]) { const u = x + dx, v = y + dy; if (u < 0 || v < 0 || u >= W || v >= H) continue; const k = v * W + u, p = pay(k); if (planks && dy > 0 && L.tiles[i] === T.SEMI) continue; if (p > 90 || (dx && dy && (pay(v * W + x) > 90 || pay(y * W + u) > 90))) continue; add(k, f + c / speed + p); } if (link.has(i)) for (const k of link.get(i)) add(k, f + 1.7); }
   return D;
 }
 

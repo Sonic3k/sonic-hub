@@ -69,7 +69,7 @@ export class World {
       const ty = Math.floor(b.y), topY = ty + 1; let best = 9;
       if (py >= topY - 0.13) for (let tx = x0; tx <= x1; tx++) { const c = this.code(tx, ty); if (SOLID[c] || (c === T.SEMI && semi)) { const d = Math.abs(tx + 0.5 - b.x); if (d < best) { best = d; on = c; b.gx = tx; b.gy = ty; } } }
       if (on) { b.y = topY; b.ground = true; }
-      for (let i = 0; i < this.plats.length; i++) { const p = this.plats[i]; if (p.off || b.x + b.hw * 0.8 < p.x || b.x - b.hw * 0.8 > p.x + p.w) continue; if (py >= p.py - 0.16 && b.y <= p.y + 0.001 && b.y > p.y - 1 && p.y >= b.y - 0.001 && (!b.ground || p.y > b.y)) { b.y = p.y; b.ground = true; b.plat = i; on = -1; } }
+      for (let i = 0; i < this.plats.length; i++) { const p = this.plats[i]; if (p.off || i === b.miss || b.x + b.hw * 0.8 < p.x || b.x - b.hw * 0.8 > p.x + p.w) continue; if (py >= p.py - 0.16 && b.y <= p.y + 0.001 && b.y > p.y - 1 && p.y >= b.y - 0.001 && (!b.ground || p.y > b.y)) { b.y = p.y; b.ground = true; b.plat = i; on = -1; } }
     } else {
       const ty = Math.floor(b.y + b.h); let best = 9;
       for (let tx = x0; tx <= x1; tx++) if (SOLID[this.code(tx, ty)]) { const d = Math.abs(tx + 0.5 - b.x); if (d < best) { best = d; b.head = 1; b.hx = tx; b.hy = ty; } }
@@ -81,6 +81,12 @@ export class World {
     }
     if (dy <= 0.12) { const hy = this.hillY(b.x); if (hy > -99 && b.y <= hy + (was && dy <= 0 ? 0.34 : 0.0) && py >= hy - 0.55 && hy >= b.y - 1) { if (!b.ground || hy > b.y) { b.y = hy; b.ground = true; b.plat = -1; on = -2; } } }
     return on;
+  }
+  /** how high these feet can be lifted, up to y, before the head is in a ceiling */
+  under(b, y) {
+    const x0 = Math.floor(b.x - b.hw + 0.03), x1 = Math.floor(b.x + b.hw - 0.03);
+    for (let ty = Math.floor(b.y + b.h - 0.02) + 1; ty <= Math.floor(y + b.h); ty++) for (let tx = x0; tx <= x1; tx++) if (SOLID[this.code(tx, ty)]) return ty - b.h - 1e-4;
+    return y;
   }
   /** is there something to stand on just ahead of these feet? */
   footing(x, y) {

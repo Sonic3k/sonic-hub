@@ -27,7 +27,7 @@
      zone theme x0 x1 y0 y1    a room with its own light and its own frame for the camera
      anything else             is for the eye only (palm, tree, mt, cloud, win …) and goes to deco                  */
 
-import { T, BELOW } from './const.js';
+import { T, SOLID, BELOW } from './const.js';
 
 export const BLOCKS = {
   B: [T.BRICK], '#': [T.STONE], H: [T.CRATE], N: [T.BOUNCE], O: [T.BOUNCE], '!': [T.FRAGILE, 'coin'], P: [T.BUTTON], x: [T.USED],
@@ -97,6 +97,7 @@ export function compile(src) {
     }
     ox += widths[si];
   });
+  for (const p of L.plats) if (p.k === 'down') for (let y = p.y - 2; y >= p.y - p.go - 1; y--) if (SOLID[L.tiles[at(p.x, y)]]) { p.go = p.y - y - 2; break; }   // what sinks comes to rest on the floor
   const lie = q => { let y = q.y; for (const h of L.hills) if (q.x >= h.x0 && q.x <= h.x1) y = Math.max(y, h.hs[Math.round((q.x - h.x0) / h.step)]); q.y = y; }; L.checks.forEach(lie);
   if (!L.zones.length || L.zones[0].x0 !== 0) L.zones.unshift({ theme: L.theme, x0: 0, x1: src.main ?? w, y0: src.y0 ?? -3, y1: src.y1 ?? top });
   L.at = at;
