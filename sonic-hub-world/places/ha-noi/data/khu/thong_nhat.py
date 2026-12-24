@@ -61,7 +61,7 @@ G.add(own_kl, 5, 17, 14, net=0, frm=2009.45).add(SHUT.intersection(own_kl), 6, 8
 # ── the park ──
 ids = sorted(i for i, (ns, t) in W.items() if t.get('highway') in ('footway', 'path', 'service', 'pedestrian', 'steps', 'living_street') and len(ns) > 1 and (lambda l: l.intersection(park.buffer(3)).length > .5 * l.length)(LineString(way(i))))
 P = lambda *n: [ids[q] for q in n]
-pale = [q for p in json.load(open(SRC + 'pale.json')) for q in getattr(Polygon(p).buffer(0).buffer(-1.1).buffer(2.4).buffer(-1.3).simplify(.25), 'geoms', [Polygon(p).buffer(0).buffer(-1.1).buffer(2.4).buffer(-1.3).simplify(.25)]) if q.area > 42]      # (rounded: the picture gives steps)
+pale = [q for p in json.load(open(HERE + 'pale.json')) for q in getattr(Polygon(p).buffer(0).buffer(-1.1).buffer(2.4).buffer(-1.3).simplify(.25), 'geoms', [Polygon(p).buffer(0).buffer(-1.1).buffer(2.4).buffer(-1.3).simplify(.25)]) if q.area > 42]      # (rounded: the picture gives steps)
 hall = ring(3509, 380, 3533, 371, 3553, 405, 3527, 417); red = poly(1130552889); plaza = ring(3492.5, 688.7, 3521, 679.5, 3533, 713.5, 3504, 724.5); yard = poly(1334256301); field = poly(1333448208); FR = Point(*FOUNT)
 hotel = ring(3229, 628, 3288, 600, 3334, 693, 3332, 698, 3272, 727); circus = Point(3235, 543).buffer(26, quad_segs=12)
 lawns = [ring(3290, 505, 3318, 498, 3340, 556, 3300, 592, 3288, 560), ring(3305, 600, 3322, 596, 3316, 640, 3300, 640), ring(3560, 430, 3600, 415, 3640, 440, 3625, 462, 3590, 470, 3572, 455), ring(3612, 418, 3655, 430, 3650, 452, 3622, 452), ring(3625, 590, 3655, 585, 3660, 640, 3632, 645), ring(3650, 660, 3690, 650, 3712, 700, 3690, 745, 3662, 720), ring(3530, 335, 3575, 325, 3590, 372, 3552, 372),
@@ -129,7 +129,7 @@ def trees():
     for s0, s1 in ((-128, -32), (32, 108)):
         for q in (-12.6, 12.6, -19.6, 19.6):
             for s in np.arange(s0, s1, 8.4): x, z = ax(s + rnd(s, q) * 1.2, q + rnd(q, s) * .8); ok.contains(Point(x, z)) and add(x, z, 0 if abs(q) < 15 else 1, (17 if abs(q) < 15 else 14) + 3 * rnd(x), gap=4)
-    for x, z, r in sorted(json.load(open(SRC + 'crowns.json')), key=lambda c: -c[2]):
+    for x, z, r in sorted(json.load(open(HERE + 'crowns.json')), key=lambda c: -c[2]):
         p = Point(x, z)
         if not own.contains(p) or shut.contains(p): continue
         if not ok.contains(p):
@@ -217,6 +217,17 @@ def folk(RW):
         p, q = l.interpolate(s % l.length), l.interpolate((s + .5) % l.length); d = np.array([q.x - p.x, q.y - p.y]); d /= np.linalg.norm(d) + 1e-9; n = np.array([-d[1], d[0]]); n = n if lake.contains(Point(p.x + n[0], p.y + n[1])) else -n; e = np.array([p.x, p.y]) - n * .75; own_park.contains(Point(e)) and (add('s_back', round(float(e[0]), 2), round(float(e[1]), 2), me(*n), .1, w=3), add('stool', round(float(e[0]), 2), round(float(e[1]), 2), 0, .1, w=3))
     for x, z, a in ((3390, 440, .4), (3414, 431, 2.2), (3936, 1287, .8), (3459, 1129, 1.2), (3745, 465, .2)): add('bike', x, z, a, 0, w=3); add('t_wait', round(x + .9 * math.cos(a), 2), round(z + .9 * math.sin(a), 2), round(a + 2, 2), 0, w=3)
     return out
+def before():
+    """who stands about before the main gate, a bicycle with balloons, a stall of drinks → folk; the motorbikes drawn up along the pierced wall to either side: [car or not, x, z, the way it looks, when, from, to]"""
+    F, S = [], []; g0 = np.array(GATE0); me = lambda dx, dz: round(float(math.atan2(dx, -dz)), 3); stand = ['t_wait', 't_call', 't_hip', 't_wait', 't_wait']; at = lambda q, d: g0 + G_ * q - A_ * d
+    for k in range(20):
+        q, d = -15 + 30 * rnd(k, 71), 3.5 + 13 * rnd(k, 72); p = at(q, d); v = A_ if rnd(k, 73) < .5 else G_ * (1 if rnd(k, 74) < .5 else -1) - A_ * .3; F.append([stand[int(rnd(k, 75) * 5)], *np.round(p, 2).tolist(), me(*v), 0, [7, 3, 2, 6, 7, 1][int(rnd(k, 76) * 6)], 0, 9999])
+        if rnd(k, 77) < .4: p = p + G_ * .7; F.append([stand[int(rnd(k, 78) * 5)], *np.round(p, 2).tolist(), me(*(-G_ + A_ * .2)), 0, 7, 0, 9999])
+    for q, d, a in ((-17.5, 6, .6), (16.5, 7.5, -.4), (11, 15.5, 1.3)): p = at(q, d); F += [['bike', *np.round(p, 2).tolist(), a, 0, 3, 0, 9999], ['t_wait', *np.round(p + G_ * .9, 2).tolist(), round(a + 2, 2), 0, 3, 0, 9999]]
+    for (x0, z0, x1, z1), s0, s1, share in (((3313.3, 463.4, 3380.2, 431.8), 27, 66, .82), ((3420.4, 412.6, 3448.4, 381.9), 3, 24, .7)):
+        a, b = np.array([x0, z0]), np.array([x1, z1]); u = (b - a) / np.linalg.norm(b - a); n = np.array([u[1], -u[0]]); n = n if n @ -A_ > 0 else -n
+        for s in np.arange(s0, s1, .74): p = a + u * s + n * (1.5 + .12 * rnd(s, 5)); rnd(s, 79) < share and S.append([0, *np.round(p, 2).tolist(), round(float(math.atan2(-n[1], -n[0]) + .14 * (rnd(s, 80) - .5)), 3), 7, 0, 9999])
+    return F, S
 def walks():
     """the lines people stroll along: either side of the park's roads, the walk round Thiền Quang"""
     out = []
@@ -235,7 +246,7 @@ def drawn():
     far = out.difference(gates); front = ring(3310, 380, 3440, 340, 3460, 440, 3310, 480)
     return {'rao': ln(far.difference(front)), 'raogach': ln(far.intersection(front)), 'ray': ln(MultiLineString([q.simplify(.12) for q in rail])), 'bo': ln(LineString(max(parts(lake.intersection(own_park)), key=lambda g: g.area).exterior.simplify(.3).coords)), 'ham': HAM, 'mieng': [[round(float(v), 2) for v in l.interpolate(s).coords[0]] for l, k in ((LN, 'n'), (LS, 's')) for s in PORT[k]], 'raokl': ln(unary_union([g.exterior for g in parts(own_kl, 200)])), 'go': ln(max((shapely.offset_curve(RAY, s) for s in (2.5, -2.5)), key=lambda l: -l.distance(Point(3400, 1060))).difference(gaps).intersection(ring(3080, 612, 3700, 612, 3700, 1428, 3300, 1428)).simplify(.05)), 'sat': [round(float(v), 2) for c in RAY.simplify(.04).coords for v in c], 'chan': [[round(float(v), 2) for v in RAY.interpolate(RAY.project(Point(x, z))).coords[0]] + [r] for x, z, r in CROSS], 'gate': [round(float(v), 2) for v in GATE0], 'fount': [float(v) for v in FOUNT]}
 if __name__ == '__main__':
-    import time; t0 = time.time(); T = [m for _, m in MOMENTS]; SQS = squares(own, G, T, stone); pickle.dump(SQS, open(SRC + 'tn_squares.pkl', 'wb')); TR = trees(); RW = rows()
+    import time; t0 = time.time(); T = [m for _, m in MOMENTS]; SQS = squares(own, G, T, stone); pickle.dump(SQS, open(SRC + 'tn_squares.pkl', 'wb')); TR = trees(); RW = rows(); BF = before()
     ring_ = lambda g: [round(float(v), 1) for c in np.array(g.simplify(.4).exterior.coords)[:-1] for v in c]
-    D = {'rings': [ring_(g) for g in parts(own, 200)], 'squares': {k: [[a, b, packed(L)] for a, b, L in spans(MOMENTS, r)] for k, r in SQS.items()}, 'trees': [v for r in TR for v in r], 'rows': RW, 'folk': folk(RW), 'walks': walks(), 'nha': nha(), 'lot': lots(), 'lines': drawn()}
+    D = {'rings': [ring_(g) for g in parts(own, 200)], 'squares': {k: [[a, b, packed(L)] for a, b, L in spans(MOMENTS, r)] for k, r in SQS.items()}, 'trees': [v for r in TR for v in r], 'rows': RW, 'folk': folk(RW) + BF[0], 'stalls': BF[1], 'walks': walks(), 'nha': nha(), 'lot': lots(), 'lines': drawn()}
     os.makedirs('../../world/khu', exist_ok=True); f = '../../world/khu/thong-nhat.json'; json.dump(D, open(f, 'w'), separators=(',', ':')); import gzip; from collections import Counter; print(len(SQS), 'squares', len(TR), 'trees', dict(Counter(r[0] for r in RW)), os.path.getsize(f) // 1000, 'kB', len(gzip.compress(open(f, 'rb').read())) // 1000, 'kB packed', round(time.time() - t0), 's'); print({k: (len(v), round(sum(len(q) for q in v) / 2) if isinstance(v, list) and isinstance(v[0], list) else 0) for k, v in D['lines'].items()})

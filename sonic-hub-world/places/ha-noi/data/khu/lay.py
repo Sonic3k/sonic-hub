@@ -1,12 +1,12 @@
 """What the quarters of Hà Nội with a ground of their own are laid out with (thong_nhat.py, ga.py): shapes in the region's metres, each with the years it was there, → the ground of every
 square they touch, whole, as the Worker takes it (engine/city/work.js: ground), one set for every stretch of years in which it did not change.
 
-Read from outside this repository (none of it is in it): the open map (OpenStreetMap, ODbL) as osm.pkl, and the city's own squares unpacked as squares.json (tools of the day the work was done: README.md here)."""
+Read from osm/, which is not kept (source.py and squares.mjs fill it): the open map (OpenStreetMap, ODbL) as osm.pkl, the city's own squares unpacked as squares.json."""
 import json, math, os, pickle, numpy as np, shapely
 from shapely.geometry import Polygon, MultiPolygon, LineString, MultiLineString, Point, box
 from shapely.ops import unary_union, linemerge
 from shapely.affinity import translate
-SRC = os.environ.get('KHU_SRC', '/home/claude/tn/osm/'); TS = 200
+HERE = os.path.dirname(os.path.abspath(__file__)) + '/'; SRC = os.environ.get('KHU_SRC', HERE + 'osm/'); TS = 200
 A = math.radians(27.3); LAT, LON = 21.0345 - 9.3 / 110574, 105.8175 - 33.6 / 103904; KX, KZ = 103949., 110717.5; F0 = np.array([5.70, 6.32])      # the region's frame (data/city/make/frame.py)
 EX = np.array([math.cos(A), math.sin(A)]); EZ = np.array([-math.sin(A), math.cos(A)])
 def ll2f(lat, lon): d = np.stack([(np.asarray(lon, float) - LON) * KX, (LAT - np.asarray(lat, float)) * KZ], -1); return np.stack([d @ EX, d @ EZ], -1) + F0
