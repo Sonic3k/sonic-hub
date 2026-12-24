@@ -212,7 +212,7 @@ def clothsofa(k, seats, arm=(1, 1), W_=.60, D=.88):
     for i in range(seats):
         x0 = -w / 2 + i * W_; U = np.linspace(0, 1, 9); e = 1 - np.abs(2 * U - 1) ** 7; rows = []; uv = []
         for u, q in zip(U, e): rows.append([(x0 + W_ * u, y * (1 - .018 * (1 - q)), z - .020 * (1 - q) * (1 if z > -.32 else -1)) for z, y in prof]); fr = np.clip((v - v[12]) / (v[-1] - v[12]), 0, 1); uv.append([(u, 1 - f_ if j >= 12 else .985) for j, f_ in enumerate(fr)])
-        k.net(np.array(rows), 'sofaback', lm=30, uv=np.array(uv))
+        k.net(np.array(rows)[:, 12:], 'sofaback', lm=30, uv=np.array(uv)[:, 12:]); k.net(np.array(rows)[:, :13], c, lm=30)
         P = cr([(-.17, .40), (-.10, .452), (.10, .462), (.28, .452), (.375, .415), (.405, .345), (.395, .27), (.36, .235)], 3); rows = [[(x0 + W_ * u, y * (1 - .03 * (1 - q)) , z * (1 - .02 * (1 - q))) for z, y in P] for u, q in zip(U, e)]; k.net(np.array(rows), c, lm=30)
     for s, on in zip((-1, 1), arm):
         x = s * w / 2
@@ -225,10 +225,10 @@ def clothsofa(k, seats, arm=(1, 1), W_=.60, D=.88):
 def sofacorner(k, D=.88):
     """the corner piece between two stretches: its back runs round behind"""
     c = 'navy'; k.box(-D / 2 + .02, .05, -D / 2 + .02, D / 2, .24, D / 2, c, r=.03); k.box(-D / 2 + .24, .24, -D / 2 + .24, D / 2, .458, D / 2, c, r=.05, lm=30)
-    prof = [(-.44, .22), (-.455, .50), (-.445, .72), (-.400, .835), (-.325, .865), (-.250, .835), (-.205, .74), (-.180, .60), (-.165, .36)]; prof = cr(prof, 3); R_ = []
-    for a in np.r_[0., np.linspace(0, 90, 7), 90.]:
-        t = math.radians(a); o = np.array([.02, .02]); d = np.array([-math.sin(t), -math.cos(t)]); f = 1.0 + .16 * math.sin(2 * t); R_.append([(o[0] + d[0] * -z * f, y, o[1] + d[1] * -z * f) for z, y in prof])
-    R_[0] = [(D / 2, p[1], p[2]) for p in R_[1]]; R_[-1] = [(p[0], p[1], D / 2) for p in R_[-2]]; k.net(np.array(R_)[::-1], c, lm=30); k.solid((-D / 2, 0, -D / 2), (D / 2, .8, D / 2))
+    prof = cr([(-.44, .22), (-.455, .50), (-.445, .72), (-.400, .835), (-.325, .865), (-.250, .835), (-.205, .74), (-.180, .60), (-.165, .36)], 3); R_ = []; e = lambda q: [(z - .020 * (1 - q) * (1 if z > -.32 else -1), y * (1 - .018 * (1 - q))) for z, y in prof]
+    R_ = [[(x, y, z) for z, y in e(q)] for x, q in ((D / 2, 0), (D / 2 - .03, .60), (D / 2 - .075, .867), (D / 2 - .15, .99))]      # its ends are drawn in as those of the stretches are
+    for a in np.linspace(0, 90, 7): t = math.radians(a); f = 1.0 + .16 * math.sin(2 * t); R_.append([(math.sin(t) * z * f, y, math.cos(t) * z * f) for z, y in prof])
+    R_ += [[(z, y, x) for x, y, z in r] for r in R_[3::-1]]; k.net(np.array(R_)[::-1], c, lm=30); k.solid((-D / 2, 0, -D / 2), (D / 2, .8, D / 2))
     for E, n_ in ((R_[0], (1, 0, 0)), (R_[-1], (0, 0, 1))): E = np.array(E) - np.array(n_) * .002; k.add(E, [n_] * len(E), np.zeros((len(E), 2)), [[0, i, i + 1] for i in range(1, len(E) - 1)], c, lm=0)      # what one sees in the joint with the next stretch
 def pouffe(k, w=.46, h=.42, c='gl#1c2024'):
     """the square stool of black leatherette, its lid a hand high"""

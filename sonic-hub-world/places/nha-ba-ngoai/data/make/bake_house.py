@@ -1,5 +1,5 @@
 """python3 bake_house.py out phase,phase… hours [spp] : a set of rooms for each phase (<phase>.glow: shapes; <phase>-<hour>.glow/.webp: light), in two looks as places/van-bao-507/data/make/bake_second.py"""
-import sys, time, cv2; from house_make import *; import light; from glowpack import *; from glow import look; from look_house import LAMPS
+import sys, time, cv2; from house_make import *; import light; from glowpack import *; from glow import look; from look_house import LAMPS, hour as the_hour
 light.NORTH = 5.
 # rooms as the page knows them: name, x0, y0, z0, x1, y1, z1, eye
 Z = [('loi-vao', -1.95, -.2, -9.8, -.8, 3, -3.1, (-1.36, 1.45, -6.2)), ('san', -2.0, -.2, -3.1, 2.0, 9.6, -.1, (0, 1.5, -1.7)), ('truoc', -1.8, -.1, -.1, 1.8, 3.4, 3.85, (0, 1.4, 2.0)), ('sau', -1.8, -.1, 3.85, 1.8, 3.4, 8.3, (0, 1.4, 6.0)), ('thang', -1.8, -.1, 8.3, 1.8, 3.4, 10.42, (-1.1, 1.5, 9.3)), ('dau-thang', -1.8, 3.4, 8.3, 1.8, 6.6, 10.42, (-1.12, 4.95, 9.25)), ('bep', -1.8, -.1, 10.4, 1.8, 3.2, 14.4, (-.2, 1.45, 12.4)), ('gac-truoc', -1.8, 3.4, -.1, 1.8, 6.5, 4.55, (0, 4.9, 2.2)), ('gac-sau', -1.8, 3.4, 4.55, 1.8, 6.5, 8.3, (0, 4.9, 6.4)), ('san-thuong', -9.3, 2.2, .8, 9.3, 12, 20.6, (.1, 4.95, 12.0))]
@@ -21,8 +21,8 @@ def apertures(sc, base, hour, key=.24):
         o[n] = [round(float(np.clip(v, .08, 8)), 3) for v in q]
     return o
 PLAIN = ('pt', 'lime', 'cast'); TILED = ('bigtile', 'whitew', 'cream40', 'yardtile', 'yardcement', 'figg', 'figb', 'stonefl', 'garden', 'mould', 'dull')
-def whites(pl, im, amount=.88):
-    """what a camera would balance its white by in each room: the colour of the light on its plain walls, most of the way"""
+def whites(pl, im, amount=.55):
+    """what a camera would balance its white by in each room: the colour of the light on its plain walls, a little over half the way (all the way would turn a green wall cream as one looks at it from the next room)"""
     (r, c), X, N, mi, ok = pl.where(); G = im[r, c]; w = np.isin(np.array([n.split('#')[0] for n in pl.m['mats']])[mi], PLAIN); o = {}
     for n, x0, y0, z0, x1, y1, z1, e in Z:
         k = w & (X[:, 0] >= x0) & (X[:, 0] < x1) & (X[:, 1] >= y0) & (X[:, 1] < y1) & (X[:, 2] >= z0) & (X[:, 2] < z1)
@@ -43,4 +43,4 @@ if __name__ == '__main__':
     for p in ps:
         m = made(p); pl = Place(m, M, os.environ.get('TEX', '/home/claude/vb/make/tex'), 2048, 2048, 1, Zoner()); pl.shapes(f'{out}/{p}.glow', heads(), dict()); json.dump([[round(float(v), 3) for v in b] for b in m['solids']], open(f'{out}/solids-{p}.json', 'w'))
         for h in hs:
-            q = light.hour(h); pl.scene(q['sun'], q['sky'], lampsof(m, LAMPS[h]), portals(), .6); pl.sc.through(); im, V = pl.light(22, 24, 7); im, V = pl.again(im, V, spp, max(40, spp // 2)); im = evened(pl, im); g = EXPO[h]; ap = apertures(pl.sc, g, h); wh = whites(pl, im); top = min(float(np.percentile((im * g)[pl.tri >= 0].max(1), 99.8)) * 1.3, 40.); pl.write(f'{out}/{p}', h, im * g, V * g, scale=top, lamps=GLOW[h], extra=dict(eye=ap, white=wh)); print(p, h, round(time.time() - t), 's', ap['truoc'], wh, flush=True)
+            q = the_hour(h); pl.scene(q['sun'], q['sky'], lampsof(m, LAMPS[h]), portals(), .6); pl.sc.through(); im, V = pl.light(22, 24, 7); im, V = pl.again(im, V, spp, max(40, spp // 2)); im = evened(pl, im); g = EXPO[h]; ap = apertures(pl.sc, g, h); wh = whites(pl, im); top = min(float(np.percentile((im * g)[pl.tri >= 0].max(1), 99.8)) * 1.3, 40.); pl.write(f'{out}/{p}', h, im * g, V * g, scale=top, lamps=GLOW[h], extra=dict(eye=ap, white=wh)); print(p, h, round(time.time() - t), 's', ap['truoc'], wh, flush=True)
