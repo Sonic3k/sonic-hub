@@ -82,7 +82,7 @@ export const zones = {
 /** the streets as a site: always there, wherever he stands */
 export function build({ scene, ctx }) {
   let hour = ctx.hour, when = '', on = false; const at = new THREE.Vector3(1e9, 0, 0), g = new THREE.Group(); g.name = 'streets'; scene.add(g);
-  city().then(async c => { g.add(c.group); c.setHour(hour); if (when) await c.setWhen(when); on = true; }, () => {});
+  city().then(async c => { g.add(c.group); c.setHour(hour); while (when && c.day !== when) await c.setWhen(when); on = true; }, () => {});
   return {
     get city() { return C; },
     /** on a street he waits in the dark for what stands round him; on the galleries the estate's own set fills the view meanwhile */

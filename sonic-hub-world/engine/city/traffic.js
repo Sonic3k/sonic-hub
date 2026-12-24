@@ -466,7 +466,7 @@ export async function traffic(C, base, { ahead = null } = {}) {
   const sheet = (data, w, h, format, type) => { const t = new THREE.DataTexture(data, w, h, format, type); t.minFilter = t.magFilter = THREE.NearestFilter; t.generateMipmaps = false; t.unpackAlignment = 1; t.needsUpdate = true; return t; };
   const who = new Float32Array(SLOTS * ROWS * 4), tPlace = sheet(place, TW, TH, THREE.RGBAIntegerFormat, THREE.ShortType), tWay = sheet(way, TW, TH, THREE.RGBAFormat, THREE.UnsignedByteType), tTone = sheet(tone, TW, TH, THREE.RGBAFormat, THREE.UnsignedByteType), tWho = sheet(who, SLOTS, ROWS, THREE.RGBAFormat, THREE.FloatType); tPlace.internalFormat = 'RGBA16I';
   /** the same shapes bareheaded: a helmet (what of a motorbike's rider is painted as a hat: slots 4 and 7) drawn in to the round of a head, its peak with it; coloured as hair it is hair */
-  let shorn = null; function bareheaded() {
+  let shorn = null, tBare = null; function bareheaded() {
     if (shorn) return shorn; shorn = place.slice(); for (const l of looks) if (l.s === 0) for (const [from, n] of l.at) for (const slot of [4, 7]) {
       const V = []; for (let k = from * 64; k < (from + n) * 64; k++) if ((place[4 * k + 3] & 15) === slot) V.push(4 * k); if (!V.length) continue; let x0 = 1e9, y1 = -1e9; for (const v of V) { x0 = Math.min(x0, place[v]); y1 = Math.max(y1, place[v + 1]); }
       const cx = x0 + 107, cy = y1 - 107; for (const v of V) { const dx = place[v] - cx, dy = place[v + 1] - cy, dz = place[v + 2], f = Math.min(1, 97 / Math.max(1, Math.hypot(dx, dy, dz))); shorn[v] = cx - 4 + dx * f; shorn[v + 1] = cy - 6 + dy * f; shorn[v + 2] = dz * f; }
@@ -575,7 +575,7 @@ export async function traffic(C, base, { ahead = null } = {}) {
     add(T) { T.parked = rows(C, T); ways.add(T); D.lost(); D.fill(T); dirty = true; },                                                 // (a square that comes may make one junction of two: what drove between them is let go)
     drop(T) { ways.drop(T); D.lost(); T.parked = null; dirty = true; },
     /** the moment's day ('2013-06-09'): what goes by, and what heads wear, is that year's */
-    setWhen(day) { const h = habits(day); if (JSON.stringify(h) === JSON.stringify(now)) return; if (h.bare !== now.bare) { tPlace.image.data = h.bare ? bareheaded() : place; tPlace.needsUpdate = true; } now = h; D.become(h); dirty = true; },
+    setWhen(day) { const h = habits(day); if (JSON.stringify(h) === JSON.stringify(now)) return; if (h.bare !== now.bare) { if (h.bare && !tBare) { tBare = sheet(bareheaded(), TW, TH, THREE.RGBAIntegerFormat, THREE.ShortType); tBare.internalFormat = 'RGBA16I'; } U.tPlace.value = h.bare ? tBare : tPlace; } now = h; D.become(h); dirty = true; },
     tick(dt, x, z) {
       const h = C.hour || 'chieu'; if (h !== hour) { hour = h; dirty = true; const s = h === 'chieu' ? C.suns[1] : C.suns[0]; U.uSun.value.fromArray(s).normalize(); U.uBeam.value = C.U.uGlow.value; }
       for (let t = Math.min(dt, 0.25); t > 1e-6; t -= 0.05) D.step(Math.min(t, 0.05), x, z, h); tick_++;
