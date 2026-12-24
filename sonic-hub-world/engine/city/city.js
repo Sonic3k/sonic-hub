@@ -254,7 +254,7 @@ export async function makeCity({ base, rules, resolve, hours, reach = 620, nearR
   let hour = null, late = false;
   function setHour(id) { const h = hours[id]; if (!h) return; hour = id; if (late !== !!h.glow) { late = !late; ask({ do: 'late', on: late }).then(async () => { for (const T of [...tiles.values()]) if (T.built && !T.gone) await again(T); }).catch(onError); } for (const [k, q] of [['uUp', h.up], ['uN', h.n], ['uE', h.e], ['uS', h.s], ['uW', h.w], ['uLamp', h.lamp || [0, 0, 0]]]) U[k].value.fromArray(q).multiplyScalar(h.gain); U.uSunA.value.fromArray(id === 'sang' && h.sun ? h.sun.rgb : [0, 0, 0]).multiplyScalar(h.gain); U.uSunB.value.fromArray(id === 'chieu' && h.sun ? h.sun.rgb : [0, 0, 0]).multiplyScalar(h.gain); U.uGlow.value = (h.glow || 0) * h.gain; }
   return {
-    group, U, kit, index, walk, nameAt, lightAt, eyeAt, setHour, setWhen, get day() { return moment; }, give, plant, planted, invite, guests, dress, suns, ears: ears(), things, tiles, near: nearThere, LIGHT, END, F_TOP, V_TOP, ask,
+    group, U, kit, index, rules: R, walk, nameAt, lightAt, eyeAt, setHour, setWhen, get day() { return moment; }, give, plant, planted, invite, guests, dress, suns, ears: ears(), things, tiles, near: nearThere, LIGHT, END, F_TOP, V_TOP, ask,
     get hour() { return hour; },
     /** y: how high the eye is (left out: on the street) */
     tick(dt, x, z, y = GROUND) { U.uTime.value += dt; look(x, z); plainer(x, z, y); closer(x, z, dt); for (const t of things) if (t.tick) t.tick(dt, x, z); },

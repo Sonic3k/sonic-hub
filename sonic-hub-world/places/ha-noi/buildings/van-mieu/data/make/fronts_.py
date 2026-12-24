@@ -25,11 +25,11 @@ T = {
  '10.2.107': [('', '1 #d2cdbd u_shut g_folding,g_shop,g_roller t_hip work'), ('2017', '1 #e2c063 u_shut g_shop,g_glass,g_house t_hip glass')],   # the long house of two floors under a flat roof: grey-white, then its ground floor yellow
  '10.2.106': [('', '1 #d2cdbd u_shut g_folding t_hip work'), ('2017', '1 #e8bf4a u_shut g_cafe t_hip cafe')],
  '10.2.105': [('', '1 #d2cdbd u_shut g_sheet t_hip -'), ('2017', '1 #e8bf4a u_shut g_cafe t_hip cafe')],
- '10.2.104': [('', '1 #cfc8b6 u_shut g_folding t_hip work'), ('2017', '2 #b6c63e u_balus g_cafe t_tin cafe')],
- '10.2.103': [('', '1 #a98a62 u_balus g_hotel t_tile hotel'), ('2017', '1 #b6c63e u_balus g_glass t_rail glass')],
+ '10.2.104': [('', '1 #cfc8b6 u_shut g_folding t_hip work'), ('2017', '2 #adb554 u_balus g_cafe t_tin cafe')],
+ '10.2.103': [('', '1 #a98a62 u_balus g_hotel t_tile hotel'), ('2017', '1 #adb554 u_balus g_glass t_rail glass')],
  '10.2.102': [('', '1 #c9bfa6 u_alu g_shop t_tin shop'), ('2017', '2 #7c3f3c u_glass g_glass t_rail glass')],
- '10.2.101': [('', '1 #d6d2c4 u_cage g_folding t_tin work'), ('2017', '2 #adc440 u_shut g_glass t_ped glass')],
- '10.2.100': [('', '2 #dcd8cb u_arch/u_win g_glass t_rail glass'), ('2017', '2 #bccb40 u_glass/u_arch g_glass t_rail glass')],             # the round corner, pale, then lime green
+ '10.2.101': [('', '1 #d6d2c4 u_cage g_folding t_tin work'), ('2017', '2 #a5b052 u_shut g_glass t_ped glass')],
+ '10.2.100': [('', '2 #dcd8cb u_arch/u_win g_glass t_rail glass'), ('2017', '2 #b4ba5c u_glass/u_arch g_glass t_rail glass')],             # the round corner, pale, then lime green
  '10.2.99': [('', '3 #e0cc9a u_win/u_cage g_shop t_tin shop')],
  '10.2.78': [('', '3 #dfd9c9 u_alu g_glass t_rail glass')],
  '10.2.98': [('', '4 #cdc2bf u_french g_glass t_parapet glass')],
@@ -184,5 +184,15 @@ def main():
 export const FRONTS = [
 '''
     src += ''.join('  ' + json.dumps(r, separators=(', ', ': '), ensure_ascii=False).replace('"', "'") + ',\n' for r in rows) + '];\n'
+    src += '''
+/* What of the ground there is known by itself. LAID: a pavement laid anew: the map's pavements of the sort `own` whose middle lies in the box wear the tiles of the sort `as` from that day on. DIVIDED: what parts two roadways there,
+   in the place of what the map's reader threw */
+export const LAID = [
+  { box: [1880, -520, 1927, 10], own: 4, as: 1, from: '2017-06', src: 'Tôn Đức Thắng, the west pavement: dark bricks in the panoramas of 4/2017, pale slabs of stone in those of 10/2018' },
+];
+export const DIVIDED = [
+  { box: [1890, -520, 1950, 10], as: 'rail', src: 'Tôn Đức Thắng: white railings on posts between the roadways in the panoramas of 10/2014' },
+];
+'''
     open('/home/claude/sonic-hub/sonic-hub-world/places/ha-noi/fronts.js', 'w').write(src); print(len(rows), 'houses;', 'not found', miss)
 if __name__ == '__main__': main()

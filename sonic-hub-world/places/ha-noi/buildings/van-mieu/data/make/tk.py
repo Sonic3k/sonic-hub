@@ -20,7 +20,7 @@ class TK(Kit):
     def poly(g, pts, mat, y=G0, h=.03, side=None, lm=None):
         """an outline [(u, v), …] a little proud of the ground"""
         g.extrude([(p[0], -p[1]) for p in pts], y - h, y, mat, lm, side=side)
-    def way(g, pts, w, mat, y=G0 + .03, h=.05, side=None, lm=None, closed=False):
+    def way(g, pts, w, mat, y=G0 + .03, h=.05, side=None, lm=None, closed=False, flat=False):
         """a path of one width along points (u, v)"""
         P = np.array(pts, float); n = len(P); t = np.zeros_like(P)
         for i in range(n): a = P[i - 1] if i or closed else P[i]; b = P[(i + 1) % n] if i < n - 1 or closed else P[i]; t[i] = b - a
@@ -31,6 +31,10 @@ class TK(Kit):
         s = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff((q + r) / 2, axis=0), axis=1))]); N = len(q); V = np.concatenate([np.stack([r[:, 0], np.full(N, y), -r[:, 1]], 1), np.stack([q[:, 0], np.full(N, y), -q[:, 1]], 1)]); L = np.concatenate([np.stack([s, np.zeros(N)], 1), np.stack([s, np.full(N, w)], 1)]); T = []
         for i in range(N - 1): T += [[i, i + 1, N + i + 1], [i, N + i + 1, N + i]]
         g.add(V, np.tile([0, 1, 0], (2 * N, 1)), L[:, ::-1], T, mat, L, lm)
+        if flat:                                                   # sharp corners: each length of its sides by itself
+            for e, sg in ((r, 1), (q, -1)):
+                for a, b in zip(e[:-1], e[1:]): l = np.linalg.norm(b - a); d = (b - a) / l; o = a if sg > 0 else b; g.panel((o[0], y - h, -o[1]), (sg * d[0], 0, -sg * d[1]), (0, 1, 0), l, h, side or mat, lm=lm)
+            return
         for e, sg in ((r, 1), (q, -1)):
             E = np.concatenate([np.stack([e[:, 0], np.full(N, y - h), -e[:, 1]], 1), np.stack([e[:, 0], np.full(N, y), -e[:, 1]], 1)]); d = np.gradient(np.stack([e[:, 0], -e[:, 1]], 1), axis=0); no = nrm(np.stack([-d[:, 1], np.zeros(N), d[:, 0]], 1)) * sg; T = []
             for i in range(N - 1): T += [[i, i + 1, N + i + 1], [i, N + i + 1, N + i]]

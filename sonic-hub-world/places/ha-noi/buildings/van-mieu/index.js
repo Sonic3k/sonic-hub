@@ -42,6 +42,7 @@ const PARTS = [
   ['Tiền đường, khu Thái Học', -17.2, 256.8, 14.2, 269.4], ['Hậu đường, khu Thái Học', -18.8, 269.4, 15, 289], ['lầu chuông', -31, 269.2, -23.2, 277], ['lầu trống', 19.4, 269.6, 27, 277.2], ['sân Thái Học', -42.4, 222, 39.4, 303],
   ['sân Đại Bái', -16.2, 158, 15.8, 189.2], ['vườn bên Đại Thành', -39.4, 158, 38.8, 222], ['giếng Thiên Quang', -40.6, 112.3, 37.4, 158], ['sân Thành Đạt', -31.6, 63, 36.2, 112.3], ['sân Nhập Đạo', -32, -2.4, 34.2, 63], ['tiền án Văn Miếu', -32.8, -27.6, 31.8, -2.4], ['Vườn Giám', -110, -26, -30, 297]];
 const KHU = [2014.09, -172.96, 1949.08, -166.6, 1939.47, -170.27, 1936.3, -177.34, 1935.56, -184.3, 1935.22, -193.73, 1955.79, -419.13, 1958.84, -446.4, 1963.06, -486.4, 1967.52, -491.17, 1978.14, -493.36, 2043.32, -506.58, 2045.68, -503.75, 2054.67, -435.23, 2055.25, -427.14, 2061.61, -362.13, 2065.88, -317.63, 2069.92, -267.65, 2075.3, -202.32, 2075.58, -199.23, 2077.28, -178.49];
+const HO = [2034.67, -155, 2089.96, -159.58, 2091.41, -142.29, 2107.09, -137.93, 2122.31, -129.72, 2119.35, -112.41, 2124.59, -109.05, 2124.19, -101.56, 2126.05, -90.85, 2122.61, -78.61, 2117.77, -66.11, 2107.91, -54.19, 2099.84, -43.5, 2084.08, -39.46, 2057.43, -33.45, 2039.47, -31.3, 2027.31, -36.55, 2011.16, -52.17, 2004.99, -62.64, 2001.82, -76.78, 2003.07, -90.01, 2010.25, -103.57, 2017.78, -119.45, 2023.92, -129.13, 2034.18, -137.92];
 const inside = (r, x, z) => { let c = false; for (let i = 0, n = r.length >> 1, j = n - 1; i < n; j = i++) { const zi = r[2 * i + 1], zj = r[2 * j + 1]; if ((zi > z) !== (zj > z) && x < r[2 * i] + (z - zi) / (zj - zi) * (r[2 * j] - r[2 * i])) c = !c; } return c; };
 const nameAt = (x, z, y) => {
   const [u, v] = axes(x, z); if (!inside(KHU, x, z)) return v < -20 ? 'Phố Quốc Tử Giám' : v > 296 ? 'Phố Nguyễn Thái Học' : u > 0 ? 'Phố Văn Miếu' : 'Đường Tôn Đức Thắng';      // (the pavements up to its walls are laid with it)
@@ -51,7 +52,7 @@ const nameAt = (x, z, y) => {
 const BIA = [[20, 112.6, 33.4, 155.2], [-34.4, 113.6, -21.6, 154.6]], bia = (x, z) => { const [u, v] = axes(x, z); return BIA.some(([a, b, c, d]) => u > a && v > b && u < c && v < d); };
 
 export const vanMieu = {
-  id: 'van-mieu', name: 'Văn Miếu – Quốc Tử Giám', at: [2020, -330], reach: 430, ground: true, box: [1926, -512, 2087, -153], speed: 1.6, mirror: /^vm$/, nameAt, dots: dots(DOTS), card, guests,
+  id: 'van-mieu', name: 'Văn Miếu – Quốc Tử Giám', at: [2020, -330], reach: 430, ground: true, box: [1926, -512, 2087, -153], speed: 1.6, mirror: /^vm$/, nameAt, within: (x, z) => inside(KHU, x, z) || inside(HO, x, z), dots: dots(DOTS), card, guests,
   ring: KHU,
   net: 'vm-di.bin', plants: 'vm-cay.json', tints: [{ set: 'vm', mat: 'g_vm_ngoi', in: bia, at: [['', '#b9a69b'], ['2015', '#ffffff']] }],
   glow: [
@@ -62,8 +63,8 @@ export const vanMieu = {
   ],
 };
 export const hoVan = {
-  id: 'ho-van', name: 'Hồ Văn', at: [2068, -92], reach: 330, ground: true, box: [2001, -160, 2127, -31], speed: 1.6, mirror: /^vm-ho-/, nameAt: () => 'Hồ Văn', dots: dots(DOTS_HO), card, guests: guestsHo,
-  ring: [2034.67, -155, 2089.96, -159.58, 2091.41, -142.29, 2107.09, -137.93, 2122.31, -129.72, 2119.35, -112.41, 2124.59, -109.05, 2124.19, -101.56, 2126.05, -90.85, 2122.61, -78.61, 2117.77, -66.11, 2107.91, -54.19, 2099.84, -43.5, 2084.08, -39.46, 2057.43, -33.45, 2039.47, -31.3, 2027.31, -36.55, 2011.16, -52.17, 2004.99, -62.64, 2001.82, -76.78, 2003.07, -90.01, 2010.25, -103.57, 2017.78, -119.45, 2023.92, -129.13, 2034.18, -137.92],
+  id: 'ho-van', name: 'Hồ Văn', at: [2068, -92], reach: 330, ground: true, box: [2001, -160, 2127, -31], speed: 1.6, mirror: /^vm-ho-/, houses: true, nameAt: () => 'Hồ Văn', dots: dots(DOTS_HO), card, guests: guestsHo,
+  ring: HO,
   net: 'vm-di.bin', plants: 'vm-cay-ho.json',
   glow: [{ set: 'vm-ho-a', to: '2006' }, { set: 'vm-ho-b', from: '2007', to: '2016' }, { set: 'vm-ho-c', from: '2017' }, { set: 'vm-rao', from: '2018-05' }, ...FAIR.map(([from, to]) => ({ set: 'vm-hc', from, to }))],
 };

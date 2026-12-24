@@ -112,10 +112,10 @@ function picture(url, { srgb = true, repeat = true, aniso = 8, flip = true } = {
 export function filesOf(id) { return /\/places\//.test(location.pathname) || /\/places$/.test(location.pathname) ? new URL(`../world/${id}/`, location.href).href : new URL(`world/${id}/`, location.href).href; }
 
 /** Opens <base><name>.glow. Gives { group, head, nodes, setHour(id), settled(), tick(dt, clock), mirror(renderer, scene), dispose() };
-    nothing shows until its shapes and the light of the hour asked for are both there. o: { hour, aniso, pictures: base of the pictures, only(mesh), quiet: leave it to the place to show it, cells: metres: cut the widest meshes (more than `least` corners, 60000 unless said) into squares this wide, drawn only where he looks } */
+    nothing shows until its shapes and the light of the hour asked for are both there. o: { hour, aniso, pictures: base of the pictures, only(mesh), quiet: leave it to the place to show it, cells: metres: cut the widest meshes (more than `least` corners, 60000 unless said) into squares this wide, drawn only where he looks, pics: a Map several sets share, so that a picture they all wear is fetched and kept once (whoever made it gives them back), flat: without the pictures of how rough a thing is to the touch (a telephone) } */
 export function glow(base, name, o = {}) {
   const group = new THREE.Group(); group.name = 'glow ' + name; group.visible = false; group.matrixAutoUpdate = false;
-  const U = { tGlow: { value: null }, uGlow: { value: 1 }, uTime: { value: 0 } }, zones = new Map(), mats = [], meshes = [], nodes = [], pics = new Map(), lights = new Map(), geos = [];
+  const U = { tGlow: { value: null }, uGlow: { value: 1 }, uTime: { value: 0 } }, zones = new Map(), mats = [], meshes = [], nodes = [], pics = o.pics || new Map(), lights = new Map(), geos = [];
   let head = null, hour = o.hour || null, dead = false, shown = null, eyes = null, boxes = null, whites = null;
   const zoneOf = id => { if (!zones.has(id)) zones.set(id, { uMirror: { value: 1 }, uGlowRef: { value: 0.35 }, uEye0: { value: new THREE.Vector3() }, uBox0: { value: new THREE.Vector3(1, 1, 1) }, uBox1: { value: new THREE.Vector3(0, 0, 0) }, env: null, mats: [] }); return zones.get(id); };
   const pic = (f, opt) => { const k = f + JSON.stringify(opt); if (!pics.has(k)) pics.set(k, picture((o.pictures || base) + f + '.webp', { aniso: o.aniso || 8, ...opt })); return pics.get(k); };
@@ -164,7 +164,7 @@ export function glow(base, name, o = {}) {
     await Promise.all(mats.map(async m => {
       const d = m.userData.glow, t = d.tile || [1, 1], w = [];
       const set = (slot, f, srgb) => { if (f) w.push(pic(f, { srgb, repeat: !d.clamp }).then(x => { let y = x; if (t[0] !== 1 || t[1] !== 1) { y = x.clone(); y.repeat.set(1 / t[0], 1 / t[1]); y.needsUpdate = true; geos.push(y); } m[slot] = y; }).catch(e => console.warn('glow', e.message))); };
-      set('map', d.map, true); set('normalMap', d.nmap, false); set('roughnessMap', d.rmap, false); set('emissiveMap', d.emap, true); if (d.nmap) m.normalScale.set(d.nk ?? 1, d.nk ?? 1);
+      set('map', d.map, true); if (!o.flat) set('normalMap', d.nmap, false); set('roughnessMap', d.rmap, false); set('emissiveMap', d.emap, true); if (d.nmap && !o.flat) m.normalScale.set(d.nk ?? 1, d.nk ?? 1);
       await Promise.all(w); m.needsUpdate = true;
     }));
   }
@@ -206,6 +206,6 @@ export function glow(base, name, o = {}) {
       }
       hide.forEach((x, i) => { x.visible = was[i]; }); renderer.toneMapping = tone; renderer.shadowMap.autoUpdate = sh; pm.dispose();
     },
-    dispose() { dead = true; for (const g of geos) g.dispose(); for (const m of mats) m.dispose(); for (const z of zones.values()) if (z.env) z.env.dispose(); for (const p of pics.values()) p.then(t => t.dispose(), () => {}); for (const l of lights.values()) l.then(x => x.page.dispose(), () => {}); group.removeFromParent(); },
+    dispose() { dead = true; for (const g of geos) g.dispose(); for (const m of mats) m.dispose(); for (const z of zones.values()) if (z.env) z.env.dispose(); if (!o.pics) for (const p of pics.values()) p.then(t => t.dispose(), () => {}); for (const l of lights.values()) l.then(x => x.page.dispose(), () => {}); group.removeFromParent(); },
   };
 }

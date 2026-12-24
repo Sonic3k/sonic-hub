@@ -121,8 +121,10 @@ def ongdo(g, u, v, ry, seed=0):
         c = 'mt#17181c' if q.random() < .7 else 'mt#2a3a6a'; g.lathe([(.30, .02), (.34, .12), (.24, .34), (.20, .62), (.08, .74)], c, 9); [g.tube([(s * .17, .60, 0), (s * .24, .42, .16), (s * .10, .36, .34)], [.06, .055, .035], c, 6) for s in (-1, 1)]; g.ball(0, .87, .02, .105, 'mt#c59a78', 8, 6, 1.12); g.lathe([(.115, .93), (.125, .98), (.09, 1.01)], 'den', 9)
 def tet11(g):
     """New Year at the temple as long as the calligraphers sat along its wall on Văn Miếu (up to 2013), with feast flags and lanterns: after the first day of the year of the Cat, 3/2/2011 (his pictures of 12:33–12:34)"""
-    W = [(33.6, 40), (33.0, 24), (32.6, 12), (32.2, 0)]; tuongchu(g, [(u + .62, v) for u, v in W], seed=3); q = np.random.default_rng(6)
-    for k in range(15): v = 39 - 2.6 * k; ongdo(g, 31.7 + v * .040 + 1.75, v, 90 + q.uniform(-12, 12), k)
+    W = [(37.5, 150), (36.5, 112), (34.5, 62), (33.6, 40), (33.0, 24), (32.6, 12), (32.2, 0)]; tuongchu(g, [(u + .62, v) for u, v in W], seed=3); q = np.random.default_rng(6)
+    for k in range(44):                                            # (one beside the other from the corner up past the wall's middle, a gap now and then)
+        v = 2.6 + 3.2 * k + q.uniform(-.4, .4)
+        if q.random() < .88: ongdo(g, 31.7 + v * .038 + 1.75 + q.uniform(-.1, .5), v, 90 + q.uniform(-14, 14), k)
     [cotco(g, u, v, 5.2, 'ngu', 1.35, q.uniform(0, 90), hang=1) for u, v in ((-8.6, -8.6), (8.0, -9), (-5.0, 5.6), (5.0, 5.6), (-3.4, 58), (6, 58), (-3.6, 70), (5.6, 70), (-4.8, 103.4), (5.4, 103.4), (-9, 160.8), (8, 160.8), (-14.6, -27.6), (13.0, -28.2), (-22, -27.2), (20, -28.4))]
     [longden(g, u, -v, G0 + h, .30) for u, v, h in ((-1.15, 62.0 - 2.2, 2.5), (3.9, 59.8, 2.5), (-2.4, 107.0, 4.0), (3.0, 107.0, 4.0), (-1.4, 156.0, 2.4), (-.2, 156.0, 2.4))]
 def tet13(g):

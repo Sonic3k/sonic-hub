@@ -12,8 +12,10 @@ Embree 4, OIDN), and `pip install embreex oidn mapbox_earcut shapely opencv-pyth
 | `vuon.py`, `bay.py`, `he.py`, `rao.py`, `xe.py` | the garden and the lake by their years; what was set out in the courts and on feast days; the pavements up to the walls; the metro's hoarding; parked cars |
 | `cay.py`, `cay.json`, `canh.py`, `sq.py` | the trees; the houses and trees round it as they shade it, read from the city's own squares |
 | `bake.py <set> <hours> <spp>` | one set, its light traced among all that stands round it that year → `<set>.glow`, `<set>-<hour>.glow`, `.webp`; `chain.sh <sets>` one after another; `chinh.py` multiplies light already traced |
+| `pho.py` | the light of the streets as the city reckons it, and their lamps: a pavement goes on over the temple's edge without a step |
 | `walk.c`, `walk.py` | the net he walks on, read off the shapes, a layer a set → `vm-di.bin` |
 | `xuat.py` | what is ready → `world/b/`, with the pictures, the net, the trees |
 | `matpho.py`, `pho2.py`, `fronts_.py` | panoramas laid flat on the fronts of the four streets (only to look at); the houses one by one → `places/ha-noi/fronts.js` |
+| `lap_.py` | small houses by dice where the map has none, east of the lake → `places/ha-noi/fill.js` |
 
 To change a shape: the maker, `python3 bake.py <its set> sang,chieu,toi 26` (vm: 25 minutes on two cores, vm-hoc 8, the others 1 to 4), `python3 walk.py` if he could bump into it, `python3 xuat.py`, `node build.mjs`, `node places/ha-noi/checks-van-mieu.mjs`.

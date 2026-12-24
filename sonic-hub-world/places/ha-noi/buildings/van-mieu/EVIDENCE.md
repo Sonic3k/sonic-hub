@@ -43,6 +43,7 @@ panoramas and views from the air were looked at and measured; none is in the rep
 
 - **The houses across the street**, 142 of them, one by one: `../../fronts.js` (its head says how it is read), made by `data/make/fronts_.py`. Panoramas of 9–10/2014, 1–7/2017, 3 and 10/2018 were laid flat on each front
   (`matpho.py`): storeys, paint, windows, the head, what is sold. No shop's name is kept. What a front was before 2014 no picture at hand shows house by house: the first years' are guessed.
+- **The block east of Hồ Văn** has no house at all in the map the region is made from; the views from the air show it packed with small ones. 418 stand in for them, by dice, along lanes of two metres (`../../fill.js`, `data/make/lap_.py`): every single one is guessed.
 - **The pavements** from the city's own up to the walls (`data/make/he.py`) carry on the tiles the city has in each street.
 - **What drives by** follows the year (`engine/city/traffic.js`: `YEARS`): bicycles and motorbikes by Hà Nội's own count of trips (HAIDEP, JICA 2007: 1995 and 2005), 2018 off the pictures; no helmets before 15/12/2007, the day of the law.
 - Trees, poles, lamps, crossings along the streets are those of the city's June 2013, all the years.

@@ -84,13 +84,17 @@ class Place:
     def light(s, spp=64, vspp=48, depth=6, seed=1, clean=True):
         """the light on the page and on the corners, for the scene as it is lit now"""
         t = time.time(); tri = getattr(s, 'tri', None); im, bad, s.tri = s.sc.map(s.W, s.H, tri, spp, depth, seed=seed, many=s.many); t1 = time.time(); ok = (s.tri >= 0) & (bad < .35)
-        im = fill(im, ok); im = denoise(im, lightmap=True) if clean else im; im = fill(np.maximum(im, 0), ok); t2 = time.time()
+        if ok.any(): im = fill(im, ok); im = denoise(im, lightmap=True) if clean else im; im = fill(np.maximum(im, 0), ok)
+        else: im = np.zeros_like(im)                              # (nothing but small things in it: all its light is on the corners)
+        im = np.nan_to_num(im); t2 = time.time()
         i = np.flatnonzero(~s.on); X, N = s.m['P'][i], s.m['N'][i]; tv = s.m['T']; c = np.zeros((len(s.m['P']), 3)); cnt = np.zeros(len(c)); tc = s.m['P'][tv].mean(1)
         for k in range(3): np.add.at(c, tv[:, k], tc); np.add.at(cnt, tv[:, k], 1)
         c = c / np.maximum(cnt, 1)[:, None]; X = X + (c[i] - X) * .06 + N * 6e-4                        # a little in from the corner, so that it is not caught in what it stands on
         L, b = s.sc.points(X, N, vspp, depth, seed=seed); V = np.zeros((len(s.m['P']), 3), np.float32); V[i] = L; bv = np.zeros(len(V)); bv[i] = b; V = smooth(s.m, V, bv, ~s.on); bk = np.isin(mv_ := np.array([n.split('#')[0] == 'bark' for n in s.m['mats']])[s.m['M']], [True]); vb = np.unique(s.m['T'][bk]) if bk.any() else np.zeros(0, int); vb = vb[~s.on[vb]]; V[vb] = np.maximum(V[vb], np.percentile(V[vb], 60, axis=0) * .4) if len(vb) else V[vb]
         lv = np.isin(np.array([n.split('#')[0] == 'leaves' for n in s.m['mats']])[s.m['M']], [True]); q = np.unique(s.m['T'][lv]) if lv.any() else np.zeros(0, int)
         if len(q) and len(q) % 4 == 0: V[q] = np.repeat(V[q].reshape(-1, 4, 3).mean(1), 4, 0)          # a spray of leaves is one leaf's thickness of light: evened over its four corners, half the noise and half the file
+        nan = ~np.isfinite(V).all(1)                                   # (a corner whose ray went wrong: what its triangle's other corners have, else the middle of all)
+        if nan.any(): a = np.zeros((len(V), 3)); k = np.zeros(len(V)); W_ = np.where(nan[:, None], 0, V); [(np.add.at(a, tv[:, i], W_[tv[:, j]]), np.add.at(k, tv[:, i], (~nan)[tv[:, j]])) for i in range(3) for j in range(3) if i != j]; V = np.where(nan[:, None], np.where(k[:, None] > 0, a / np.maximum(k, 1)[:, None], np.median(V[~nan & ~s.on], 0)), V).astype(np.float32); print('  not a number:', int(nan.sum()), 'corners')
         print(f'  page {t1 - t:.0f} s, cleaned {t2 - t1:.0f} s, corners {time.time() - t2:.0f} s', flush=True); return im, V
     def again(s, im, V, spp=128, vspp=96, depth=5, seed=2):
         """a second look with what the first found (glow.c: glow_second): the same light, nearly free of grain"""

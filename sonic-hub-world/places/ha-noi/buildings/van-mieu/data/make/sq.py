@@ -11,7 +11,7 @@ def block(bi, bj):
     b = gzip.open(f).read(); n = struct.unpack('<I', b[4:8])[0]; h = json.loads(b[8:8 + n]); D = np.frombuffer(b, np.uint8, offset=8 + n); N = [sum(s['n'][k] for s in h['sq']) for k in range(11)]
     def wide(k, m, c): o = h['at'][k]; return np.stack([D[o + 2 * q * m:o + 2 * q * m + m].astype(int) | D[o + (2 * q + 1) * m:o + (2 * q + 1) * m + m].astype(int) << 8 for q in range(c)], 1)
     raw = lambda k, m: D[h['at'][k]:h['at'][k] + m].astype(int); gt, gn, gp = (lambda a, b_, c: (raw('gt', a), wide('gn', b_, 1)[:, 0], wide('gp', c, 2)))(*N[:3]); Ngt, Ngn, Ngp, Nh, Nhp, Nw, Nwp, Nt, Ns, Nf, Nfp = N
-    hn, hk, hw, hh, hr, hy, hp = raw('hn', Nh), raw('hk', Nh), raw('hw', Nh), wide('hh', Nh, 1)[:, 0], raw('hr', Nhp), raw('hy', Nhp), wide('hp', Nhp, 2); wn, wk, ww, wi, wp = raw('wn', Nw), raw('wk', Nw), raw('ww', Nw), raw('wi', Nw), wide('wp', Nwp, 2); tk, tp = raw('tk', Nt * 2), wide('tp', Nt, 2); at = [0] * 11
+    hn, hk, hw, hh, hr, hy, hp = raw('hn', Nh), raw('hk', Nh), raw('hw', Nh), wide('hh', Nh, 1)[:, 0], raw('hr', Nhp), raw('hy', Nhp), wide('hp', Nhp, 2); wn, wk, ww, wi, wp = raw('wn', Nw), raw('wk', Nw), raw('ww', Nw), raw('wi', Nw), wide('wp', Nwp, 2); tk, tp = raw('tk', Nt * 2), wide('tp', Nt, 2); sk, sp = raw('sk', Ns * 3), wide('sp', Ns, 2); at = [0] * 11
     for s in h['sq']:
         nn = s['n']; o = at[:]; t = dict(i=s['i'], j=s['j'], names=s.get('names'), streets=s.get('streets'), houses=[]); p = o[4]; ax = az = ux = uz = vx = vz = 0
         for k in range(o[3], o[3] + nn[3]):
@@ -26,6 +26,8 @@ def block(bi, bj):
             t['houses'].append(dict(ring=[(s['i'] * 200 + a / 10, s['j'] * 200 + b_ / 10) for a, b_ in zip(X, Z)], kind=int(hk[k]), way=int(hw[k]), h=int(hh[k]) / 10, hr=hr[p:p + m].tolist(), hy=hy[p:p + m].tolist(), hs=dice(X[0], Z[0]) >> 16, n=k - o[3])); ax, az, ux, uz, vx, vz = X[1], Z[1], X[1] - X[0], Z[1] - Z[0], X[2] - X[1], Z[2] - Z[1]; p += m
         x = z = 0; t['trees'] = []
         for i in range(nn[7]): x += zig(int(tp[o[7] + i, 0])); z += zig(int(tp[o[7] + i, 1])); t['trees'].append((s['i'] * 200 + x / 10, s['j'] * 200 + z / 10, int(tk[o[7] + i]), int(tk[Nt + o[7] + i])))
+        x = z = 0; t['poles'] = []                                          # (kind 0 a pole with a bulb, 1 a tall lamp; the way its arm points)
+        for i in range(nn[8]): x += zig(int(sp[o[8] + i, 0])); z += zig(int(sp[o[8] + i, 1])); t['poles'].append((s['i'] * 200 + x / 10, s['j'] * 200 + z / 10, int(sk[o[8] + i]), int(sk[Ns + o[8] + i]) / 255 * 2 * np.pi))
         t['ways'] = []; q = o[6]; fx = fz = 0
         for r in range(o[5], o[5] + nn[5]):
             P = []; x = z = 0

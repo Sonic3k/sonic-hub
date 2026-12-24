@@ -88,6 +88,7 @@ export function resolve(R, kit) {
   /* single houses (fronts.js): [x, z, [from, storeys, '#paint', 'upper floors', 'ground floor', 'head', 'trades', kind, style], …] → by square, the parts' numbers for their names; what differs from bay to bay is parted by commas, floors by strokes */
   const fronts = {}, id = n => (no.has(n) ? no.get(n) : null), bays = (s, f) => (s && s !== '-' ? s.split(',').map(f) : null);
   for (const [x, z, ...l] of R.fronts || []) { const k = Math.floor(x / 200) + '_' + Math.floor(z / 200); (fronts[k] = fronts[k] || []).push({ x, z, at: l.map(([from, n, c, up, g, t, b, kind, st]) => ({ from, n: n === '-' ? null : n, c: bays(c, q => P(q)[0]), up: bays(up, q => q.split('/').map(id).filter(v => v != null)), g: bays(g, id), t: bays(t, id), boards: b && b !== '-' ? b.split(',') : null, b: !!(b && b !== '-'), k: kind, st })) }); }
+  const more = {}; for (const h of R.more || []) { const k = Math.floor(h[0] / 200) + '_' + Math.floor(h[1] / 200); (more[k] = more[k] || []).push(h); }      // (houses the map has not: fill.js)
   const walls = R.walls.map(w => ({ ...w, parts: some(w.parts), gates: some(w.gates) })), shutters = list(R.shutters).flatMap(([m, w]) => Array(w).fill(m));
-  return { ...R, rows, fronts, walls, styles, roofs, shutters, kinds: R.kinds.map(k => ({ ...k, styles: open(k.styles), low: open(k.low), high: open(k.high) })), plain: no.get(R.names.plain), hatch: no.get(R.names.hatch), steel: no.get(R.names.steel), board: 250 };
+  return { ...R, rows, fronts, more, walls, styles, roofs, shutters, kinds: R.kinds.map(k => ({ ...k, styles: open(k.styles), low: open(k.low), high: open(k.high) })), plain: no.get(R.names.plain), hatch: no.get(R.names.hatch), steel: no.get(R.names.steel), board: 250 };
 }

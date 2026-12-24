@@ -55,7 +55,7 @@ def vuongiam(g, st):
     if i <= 1:                                                     # the pond like a star, dry by 2002
         P = star(STAR, 8.4); g.gface(P, [], 'nuocxanh' if i == 0 else 'dat', -.35 if i == 0 else G0 - .02, 5); Q = P + [P[0]]
         for a, b in zip(Q[:-1], Q[1:]): L = math.hypot(b[0] - a[0], b[1] - a[1]); e = ((b[0] - a[0]) / L, (b[1] - a[1]) / L); g.panel((b[0], -.7, -b[1]), (-e[0], 0, e[1]), (0, 1, 0), L, 1.1, 'xam', lm=0) if i == 0 else None
-        g.way(P, .34, 'voitrang', G0 + .30, .30, closed=True)
+        g.way(P, .34, 'voitrang', G0 + .30, .30, closed=True, flat=True)
         if i: g.way(ring(STAR, 9.8, 30), 2.2, 'dat', G0 + .02, closed=True)
     if i == 1: g.way(ring((-77, 48), 2.8, 20), .35, 'xam', G0 + .25, .25, closed=True); g.gface(ring((-77, 48), 2.6, 18), [], 'nuocxanh', G0 - .3, 5); g.way([(-70, 32), (-71, 46), (-68, 64)], 3.0, 'dat', G0 + .02); g.way([(-104, 28), (-88, 24), (-78, 22)], 4.0, 'dat', G0 + .02)
     if i >= 1:

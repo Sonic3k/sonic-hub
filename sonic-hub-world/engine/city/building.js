@@ -15,7 +15,8 @@
      net        the file of its walk net under world/<region>/b/ (engine/city/walknet.js), whose layers bear the names of the sets; box: [x0, z0, x1, z1] round it
      plants     a file of trees that stand on its ground, [x, z, kind, height, dice, sky, sun, lamps] each, drawn as the city's own are (engine/city/things.js)
      tints      [{ set, mat, in?, at: [[date, '#colour'], …] }]: a colour that changed (a roof laid anew), from each date on; in(x, z): only what of that material lies there
-     mirror     a pattern (/^vm$/): the sets whose water returns what stands round it (engine/city/water.js); other water is even and dark
+     within     (x, z) → does what its light says of an eye hold there (left out: anywhere its boxes reach)
+     mirror     a pattern (/^vm$/): the sets whose water returns what stands round it (engine/city/water.js); other water is even and dark. houses: true: the city's houses too (a lake in the open)
      nameAt     (x, z, y) → what the part of it is called where he stands
      guests     (date) → the rows of those who stand about on its ground that day (engine/city/city.js: invite)
      dots       [{ id, pos: [x, y, z], r }]: the bright dots on it, and card(id, { date, hour }) → { title, body } what each says (engine/world/foot.js)
@@ -29,6 +30,7 @@ import { glow } from '../glow.js';
 import { walknet } from './walknet.js';
 import { still } from './water.js';
 
+const COARSE = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;
 export const standing = new Set();
 /** the buildings whose own ground he is waited for on: is the net of one that lies at (x, z) still to come */
 const nets = []; export const pending = (x, z) => nets.some(n => n.wait() && x > n.box[0] && x < n.box[2] && z > n.box[1] && z < n.box[3]);
@@ -46,12 +48,12 @@ export function asSite(B, city, base) {
   return {
     id: B.id, name: B.name, at: B.at, reach: 1e9, walk,
     build({ scene, shared, ctx }) {
-      let C = null, obj = null, sets = new Map(), ponds = new Map(), hour = ctx.hour, year = null, date = null, turn = 0; for (const s of B.solids || []) shared.solids.push(s); for (const h of B.dots || []) ctx.hot.push(h);
+      let C = null, obj = null, sets = new Map(), ponds = new Map(), pics = new Map(), hour = ctx.hour, year = null, date = null, turn = 0; for (const s of B.solids || []) shared.solids.push(s); for (const h of B.dots || []) ctx.hot.push(h);
       const wanted = () => [...new Set(sets_.filter(q => !date || inTime(q, date)).map(q => q.set))];
-      const opened = n => glow(base + 'b/', n, { hour, cells: 48, least: 24000, quiet: true });
-      seers.push(p => { if (state !== 'here') return null; for (const s of sets.values()) { const e = s.eyes; if (e) return { by: e, box: s.boxes }; } return null; });
-      /** what need not be drawn a second time in the water: the streets, all but their trees */
-      const unseen = () => (C ? C.group.children.filter(o => o.name !== 'trees') : []);
+      const opened = n => glow(base + 'b/', n, { hour, cells: 72, least: 45000, quiet: true, pics, flat: COARSE, aniso: COARSE ? 2 : 8 });
+      seers.push(p => { if (state !== 'here' || (B.within && !B.within(p.x, p.z))) return null; for (const s of sets.values()) { const e = s.eyes; if (e) return { by: e, box: s.boxes }; } return null; });
+      /** what need not be drawn a second time in the water: the streets and what goes in them (the houses too, but for a lake they stand round: `houses`); the bright dots that open a card */
+      const unseen = () => { let top = scene; while (top.parent) top = top.parent; return [...(C ? C.group.children.filter(o => o.name !== 'trees' && !(B.houses && !o.name)) : []), ...['foot dots', 'foot mark'].map(n => top.getObjectByName(n)).filter(Boolean)]; };
       const root2 = v => Math.sqrt(v), done = new WeakMap();                     // (a colour laid over corners is written down as its root)
       /** what changed its colour (B.tints): a whole material, or of it only the corners that lie where `in` says */
       const colour = () => {
@@ -68,7 +70,7 @@ export function asSite(B, city, base) {
       async function fit() {
         const n = ++turn, names = wanted(), fresh = names.filter(k => !sets.has(k)).map(k => [k, opened(k)]); await Promise.all(fresh.map(async ([k, s]) => { try { await s.built; await s.settled(); } catch (e) { console.warn('building', B.id + ':', k, e && e.message || e); } }));
         if (n !== turn || state === 'away') { for (const [, s] of fresh) s.dispose(); return false; }
-        for (const [k, s] of [...sets]) if (!names.includes(k)) { sets.delete(k); s.dispose(); if (ponds.has(k)) { ponds.get(k).dispose(); ponds.delete(k); } } for (const [k, s] of fresh) { sets.set(k, s); obj.add(s.group); const w = still(s, { scene, mirror: !!(B.mirror && B.mirror.test(k)), hide: unseen }); if (w) ponds.set(k, w); } if (net) net.setLayers(names); colour(); for (const s of sets.values()) s.group.visible = true; return true;
+        for (const [k, s] of [...sets]) if (!names.includes(k)) { sets.delete(k); s.dispose(); if (ponds.has(k)) { ponds.get(k).dispose(); ponds.delete(k); } } for (const [k, s] of fresh) { sets.set(k, s); obj.add(s.group); const w = still(s, { mirror: !!(B.mirror && B.mirror.test(k)), hide: unseen }); if (w) ponds.set(k, w); } if (net) net.setLayers(names); colour(); for (const s of sets.values()) s.group.visible = true; return true;
       }
       async function come() {
         state = 'coming'; if (B.net) fetchNet(); C = C || await city(); let o;
@@ -76,7 +78,7 @@ export function asSite(B, city, base) {
         else { o = await B.make({ THREE, city: C, hour }); await C.dress(o, B.ring); }
         if (state !== 'coming') { gone(o); return; } o.name = 'building ' + B.id; obj = o; if (B.setHour) B.setHour(hour, o); if (B.setYear && year != null) B.setYear(year, o); if (B.setWhen && date) B.setWhen(date, o); if (B.plants && C.plant) await C.plant(B.id, base + 'b/' + B.plants); if (B.guests) await C.invite(B.id, B.guests(date), false); await C.give(B.id, B.ring, { ground: !!B.ground }); if (state !== 'coming') { if (B.guests) C.invite(B.id, null, false); C.give(B.id, null); if (C.plant) C.plant(B.id, null); gone(o); return; } scene.add(o); state = 'here'; live = true; standing.add(B.id);
       }
-      function gone(o) { for (const s of sets.values()) s.dispose(); sets.clear(); for (const w of ponds.values()) w.dispose(); ponds.clear(); o.traverse(q => { if (q.isMesh && !B.glow) { q.geometry.dispose(); } }); }
+      function gone(o) { for (const s of sets.values()) s.dispose(); sets.clear(); for (const w of ponds.values()) w.dispose(); ponds.clear(); for (const p of pics.values()) p.then(t => t.dispose(), () => {}); pics.clear(); o.traverse(q => { if (q.isMesh && !B.glow) { q.geometry.dispose(); } }); }
       async function go() { const o = obj; state = 'away'; live = false; turn++; obj = null; standing.delete(B.id); if (!o) return; if (B.plants && C.plant) C.plant(B.id, null); if (B.guests) C.invite(B.id, null, false); await C.give(B.id, null); o.removeFromParent(); gone(o); }
       return {
         ...(B.card ? { card: (id, { hour: h } = {}) => B.card(id, { date, hour: h || hour }) } : {}),

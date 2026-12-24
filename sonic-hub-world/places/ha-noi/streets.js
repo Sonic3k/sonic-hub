@@ -14,7 +14,8 @@ import { traffic } from '../../engine/city/traffic.js';
 import { filesOf } from '../../engine/glow.js';
 import { RULES, resolve } from './rules.js';
 import { ROWS } from './rows.js';
-import { FRONTS } from './fronts.js';
+import { FRONTS, LAID, DIVIDED } from './fronts.js';
+import { FILL } from './fill.js';
 import { HOURS } from './hours.js';
 import { pending } from '../../engine/city/building.js';
 import { GROUND } from './walk.js';
@@ -39,7 +40,7 @@ const bare = s => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[Ä
 export function city() {
   asked = asked || (async () => {
     const base = filesOf('ha-noi') + 'city/', ghost = await fetch(base + 'ghost.json').then(r => (r.ok ? r.json() : null)).catch(() => null);              // (how high the estate stands, for the light of the houses beside it)
-    const c = await makeCity({ base, ghost, rules: { ...RULES, rows: ROWS, fronts: FRONTS }, resolve, hours: HOURS, lamps: LAMPS, soft: SOFT, ...SPARE });
+    const c = await makeCity({ base, ghost, rules: { ...RULES, rows: ROWS, fronts: FRONTS, more: FILL, laid: LAID, divided: DIVIDED }, resolve, hours: HOURS, lamps: LAMPS, soft: SOFT, ...SPARE });
     /** one more kind of thing in the streets: what stands there already gets its own; without its file the city does without it */
     const join = (t, lack) => t.then(o => { c.things.push(o); if (o.setWhen && c.day) o.setWhen(c.day); if (o.add) for (const T of c.tiles.values()) if (T.built) o.add(T); return o; }).catch(e => { console.warn(`city: ${lack}:`, e && e.message || e); return null; });
     join(Promise.resolve(poles(c)), 'no poles'); join(trees(c, base), 'no trees'); join(belt(c, base), 'nothing beyond the squares');

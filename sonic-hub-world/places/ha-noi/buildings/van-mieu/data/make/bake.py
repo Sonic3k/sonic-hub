@@ -2,7 +2,8 @@
 vm-vuon-a…d and vm-ho-a…c (the garden, the lake), vm-bay-a…d (what was set out in the courts), vm-tet11, vm-tet13 (two New Years he was there)"""
 import sys, time, os, pickle; sys.path.insert(0, '/home/claude/vm/make')
 from glowpack import *; import light, cay, canh, vmats, json
-from canh import *; from vuon import *; import bay, he, rao
+from canh import *; from vuon import *; import bay, he, rao, pho
+RINGS = [[spot(*p) for p in q] for q in (KHU, RING_HV)]                         # the two grounds, in the region's metres
 M = vmats.M; OUT = os.environ.get('OUT', '/home/claude/vm/out'); os.makedirs(OUT, exist_ok=True)
 def gop(m):
     """what wears the same picture is one material, its colour laid over it corner by corner; what wears none is one of four plain ones: fewer meshes to draw"""
@@ -49,8 +50,11 @@ def main():
     if not os.path.exists(f): pickle.dump((gop(canh.quanh()), cay.treeset(json.load(open('/home/claude/vm/make/cay.json')) + canh.cayngoai())), open(f, 'wb'))
     oth += pickle.load(open(f, 'rb'))
     for h in hs:
-        q = light.hour(h, True); L = sum((lampsof(x, DEN[h]) for x in (m, *oth)), []); g = np.array(WB[h], np.float32) * GAIN[h]; pl.scene(q['sun'], q['sky'], L, (), 0, others=oth); im, V = pl.light(max(12, spp // 3), 24, 5)
+        q = light.hour(h, True); L = sum((lampsof(x, DEN[h]) for x in (m, *oth)), []) + (pho.forTracer(RINGS) if h == 'toi' else []); g = np.array(WB[h], np.float32) * GAIN[h]; pl.scene(q['sun'], q['sky'], L, (), 0, others=oth); im, V = pl.light(max(12, spp // 3), 24, 5)
         if '--fast' not in F: im, V = pl.again(im, V, spp, max(48, spp), 5)
+        if name == 'vm-he':                                         # where it goes on from the city's own pavement it has the city's own light, five metres on what was traced
+            import shapely; (r, c), X, _, _, _ = pl.where(); a = np.array(RINGS[0]); d = shapely.distance(shapely.points(X[:, 0], X[:, 2]), he.strips()[1])
+            w = np.clip(d / 5, 0, 1); w = (w * w * (3 - 2 * w))[:, None]; C = pho.City(*a.min(0), *a.max(0), RINGS); im[r, c] = im[r, c] * w + C.light(h, X) / g * (1 - w); im = fill(im, pl.tri >= 0)
         e = eyes(pl.sc, g) if name == 'vm' else {}
-        top = min(float(np.percentile((im * g)[pl.tri >= 0].max(1), 99.8)) * 1.3, 90. if h == 'chieu' else 40.); pl.write(base, h, im * g, V * g, scale=top, lamps=SEEN[h], q=92, extra=e or None); print(name, h, round(time.time() - t0), 's', e.get('eye', ''), flush=True)
+        top = max(min(float(np.percentile(np.concatenate([(im * g)[pl.tri >= 0].max(1), (V * g)[~pl.on].max(1)]), 99.8)) * 1.3, 90. if h == 'chieu' else 46.), .5); pl.write(base, h, im * g, V * g, scale=top, lamps=SEEN[h], q=92, extra=e or None); print(name, h, round(time.time() - t0), 's', e.get('eye', ''), flush=True)
 if __name__ == '__main__': main()

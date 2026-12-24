@@ -27,11 +27,11 @@ export const FRONTS = [
   [2086.6, -299.2, ['', 1, '#d2cdbd', 'u_shut', 'g_folding,g_shop,g_roller', 't_hip', 'work'], ['2017', 1, '#e2c063', 'u_shut', 'g_shop,g_glass,g_house', 't_hip', 'glass']],
   [2087.4, -291.4, ['', 1, '#d2cdbd', 'u_shut', 'g_folding', 't_hip', 'work'], ['2017', 1, '#e8bf4a', 'u_shut', 'g_cafe', 't_hip', 'cafe']],
   [2088.3, -287.6, ['', 1, '#d2cdbd', 'u_shut', 'g_sheet', 't_hip', '-'], ['2017', 1, '#e8bf4a', 'u_shut', 'g_cafe', 't_hip', 'cafe']],
-  [2089.2, -283.6, ['', 1, '#cfc8b6', 'u_shut', 'g_folding', 't_hip', 'work'], ['2017', 2, '#b6c63e', 'u_balus', 'g_cafe', 't_tin', 'cafe']],
-  [2090.2, -279.6, ['', 1, '#a98a62', 'u_balus', 'g_hotel', 't_tile', 'hotel'], ['2017', 1, '#b6c63e', 'u_balus', 'g_glass', 't_rail', 'glass']],
+  [2089.2, -283.6, ['', 1, '#cfc8b6', 'u_shut', 'g_folding', 't_hip', 'work'], ['2017', 2, '#adb554', 'u_balus', 'g_cafe', 't_tin', 'cafe']],
+  [2090.2, -279.6, ['', 1, '#a98a62', 'u_balus', 'g_hotel', 't_tile', 'hotel'], ['2017', 1, '#adb554', 'u_balus', 'g_glass', 't_rail', 'glass']],
   [2091.0, -276.1, ['', 1, '#c9bfa6', 'u_alu', 'g_shop', 't_tin', 'shop'], ['2017', 2, '#7c3f3c', 'u_glass', 'g_glass', 't_rail', 'glass']],
-  [2091.9, -272.1, ['', 1, '#d6d2c4', 'u_cage', 'g_folding', 't_tin', 'work'], ['2017', 2, '#adc440', 'u_shut', 'g_glass', 't_ped', 'glass']],
-  [2096.2, -260.8, ['', 2, '#c0b288', 'u_arch/u_win', 'g_roller', 't_hip', 'shop'], ['2005', 2, '#dcd8cb', 'u_arch/u_win', 'g_glass', 't_rail', 'glass'], ['2017', 2, '#bccb40', 'u_glass/u_arch', 'g_glass', 't_rail', 'glass']],
+  [2091.9, -272.1, ['', 1, '#d6d2c4', 'u_cage', 'g_folding', 't_tin', 'work'], ['2017', 2, '#a5b052', 'u_shut', 'g_glass', 't_ped', 'glass']],
+  [2096.2, -260.8, ['', 2, '#c0b288', 'u_arch/u_win', 'g_roller', 't_hip', 'shop'], ['2005', 2, '#dcd8cb', 'u_arch/u_win', 'g_glass', 't_rail', 'glass'], ['2017', 2, '#b4ba5c', 'u_glass/u_arch', 'g_glass', 't_rail', 'glass']],
   [2095.9, -256.2, ['', 2, '#c6b89c', 'u_win/u_cage', 'g_shop', 't_hip', 'shop'], ['2008', 3, '#e0cc9a', 'u_win/u_cage', 'g_shop', 't_tin', 'shop']],
   [2104.0, -252.4, ['', 2, '#c8ba94', 'u_cage', 'g_roller', 't_tin', 'shop'], ['2003', 3, '#dfd9c9', 'u_alu', 'g_glass', 't_rail', 'glass']],
   [2100.8, -248.0, ['', 2, '#cfc7b4', 'u_balus', 'g_shop', 't_parapet', 'shop'], ['2004', 4, '#cdc2bf', 'u_french', 'g_glass', 't_parapet', 'glass']],
@@ -151,4 +151,13 @@ export const FRONTS = [
   [2090.9, -551.6, ['', 1, '#e9ebe8', '-', '-', '-', '-', 3, 'villa']],
   [2110.5, -554.5, ['', 2, '#e9ebe8', '-', '-', '-', '-', 3, 'villa']],
   [2131.2, -556.2, ['', 2, '#e9ebe8', '-', '-', '-', '-', 3, 'villa']],
+];
+
+/* What of the ground there is known by itself. LAID: a pavement laid anew: the map's pavements of the sort `own` whose middle lies in the box wear the tiles of the sort `as` from that day on. DIVIDED: what parts two roadways there,
+   in the place of what the map's reader threw */
+export const LAID = [
+  { box: [1880, -520, 1927, 10], own: 4, as: 1, from: '2017-06', src: 'Tôn Đức Thắng, the west pavement: dark bricks in the panoramas of 4/2017, pale slabs of stone in those of 10/2018' },
+];
+export const DIVIDED = [
+  { box: [1890, -520, 1950, 10], as: 'rail', src: 'Tôn Đức Thắng: white railings on posts between the roadways in the panoramas of 10/2014' },
 ];

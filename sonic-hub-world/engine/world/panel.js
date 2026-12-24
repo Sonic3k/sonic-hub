@@ -103,7 +103,7 @@ export function setupPanel(o) {
   }
 
   /* ── Lúc khác ── first the times of the place he is at, a row each (the one that holds now marked; the others "Tới lúc
-     đó": that time's first day); a place built in several states (atlas: `stages`) lists them the same way; then the region's years as chips (the coarse way); then one line per way his now */
+     đó": that time's first day); a place built in several states (atlas: `stages`) lists those before them, the same way; then the region's years as chips (the coarse way); then one line per way his now */
   function time() {
     const y = year(), w = when(), p = placeOf(o.here()) || nearestPlace();
     const rows = p ? timesOf(p).map(t => { const on = holds(t, w), f = firstDay(t.from);
@@ -114,7 +114,7 @@ export function setupPanel(o) {
       return `<li class="go-row go-time${on ? ' on' : ''}" data-place="${p.id}" data-when="${f}"><div class="go-line"><div class="go-text"><div class="go-name"><b>${esc(sayTime(t))}</b>${on ? '<span class="go-badge">đang ở lúc này</span>' : ''}</div><div class="go-what">${esc(t.what)}</div></div>
         ${on ? '' : `<div class="go-acts"><button type="button" class="go-btn" data-do="when" data-when="${f}">Tới lúc đó</button></div>`}</div></li>`; }).join('') : '';
     const chips = YEARS.map(v => `<button type="button" class="go-year" data-do="year" data-year="${v}" aria-pressed="${v === y}">${v}${p && yearsHere(p).includes(v) ? '<i class="go-dot" aria-label="có ở nơi này"></i>' : ''}</button>`).join('');
-    return `${p ? `<p class="go-sub">${esc(p.short || p.name)}</p><ul class="go-list">${rows}</ul>` : ''}${grew ? `<p class="go-sub">${esc(p.short || p.name)} qua các năm</p><ul class="go-list">${grew}</ul>` : ''}
+    return `${grew ? `<p class="go-sub">${esc(p.short || p.name)} qua các năm</p><ul class="go-list">${grew}</ul>` : ''}${p ? `<p class="go-sub">${esc(p.short || p.name)}${grew ? ' · những lần đã tới' : ''}</p><ul class="go-list">${rows}</ul>` : ''}
       <div class="go-years">${chips}</div>
       ${sayWays(REG.id, w).map(l => `<p class="go-car">${esc(l)}</p>`).join('')}`;
   }

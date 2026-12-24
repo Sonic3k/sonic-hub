@@ -45,12 +45,23 @@ export function cityWork(earcut) {
     }
     return out;
   }
+  /** houses the map has not (S.more, by square: [x, z of the middle, width, depth, the way its front looks in degrees, storeys]): put behind a square's own, their fronts on a lane; `own`: how many the map has */
+  function grown(t) {
+    const L = t && S.more && S.more[key(t.i, t.j)]; if (!L || t.own != null) return t; const n = t.hn.length, c = t.hr.length, m = L.length, to = (a, l) => { const b = new a.constructor(l); b.set(a); return b; };
+    t.own = n; for (const k of ['hn', 'hk', 'hw', 'hh', 'hs']) t[k] = to(t[k], n + m); t.hr = to(t.hr, c + 4 * m); t.hy = to(t.hy, c + 4 * m); t.hp = to(t.hp, 2 * c + 8 * m);
+    L.forEach(([x, z, w, d, a, f], k) => {
+      const nx = Math.sin(a * Math.PI / 180), nz = -Math.cos(a * Math.PI / 180), q = [[1, 1], [1, -1], [-1, -1], [-1, 1]];                                                   // (from its right front corner round by the left one)
+      q.forEach(([p, r], i) => { t.hp[2 * (c + 4 * k + i)] = Math.round((x + nx * d / 2 * p + nz * w / 2 * r - t.i * TS) * 100); t.hp[2 * (c + 4 * k + i) + 1] = Math.round((z + nz * d / 2 * p - nx * w / 2 * r - t.j * TS) * 100); t.hr[c + 4 * k + i] = i ? SIDE : LANE; });
+      t.hn[n + k] = 4; t.hk[n + k] = 0; t.hw[n + k] = 255; t.hh[n + k] = Math.round(tallOf(S.kinds[0], f) * 100); t.hs[n + k] = dice(Math.round(x * 10), Math.round(z * 10)) >>> 16;
+    });
+    return t;
+  }
   /** a square's numbers (or null: nothing there): out of the file of its block of 4 × 4 */
   function square(i, j) {
     const k = key(i, j); if (raw.has(k)) return raw.get(k);
     const b = key(Math.floor(i / BLOCK), Math.floor(j / BLOCK)); if (!index.blocks.has(b)) { const p = Promise.resolve(null); raw.set(k, p); return p; }
     if (!blocks.has(b)) { const q = bytes(`${base}sq/${b}.bin`).then(async f => unpack(await gunzip(new Uint8Array(f)))); blocks.set(b, q); q.catch(() => blocks.delete(b)); if (blocks.size > 14) blocks.delete(blocks.keys().next().value); }
-    const p = blocks.get(b).then(m => m.get(k) || null); raw.set(k, p); p.catch(() => raw.delete(k)); if (raw.size > 260) raw.delete(raw.keys().next().value); return p;
+    const p = blocks.get(b).then(m => grown(m.get(k) || null)); raw.set(k, p); p.catch(() => raw.delete(k)); if (raw.size > 260) raw.delete(raw.keys().next().value); return p;
   }
 
   /* ── the heights round a square, on a net of 2 m: what light has to pass ── */
@@ -123,22 +134,28 @@ export function cityWork(earcut) {
   const within = (x, z, all = plots) => all.some(q => x > q.box[0] && x < q.box[2] && z > q.box[1] && z < q.box[3] && inRing(q.ring, x, z));
   /** does a wall run along the edge of one that brings its own ground (and so its own fence): within 5 m of it */
   const beside = (x, z) => plots.some(q => { if (!q.ground || x < q.box[0] - 5 || x > q.box[2] + 5 || z < q.box[1] - 5 || z > q.box[3] + 5) return false; const r = q.ring; for (let i = 0, n = r.length >> 1, j = n - 1; i < n; j = i++) { const ax = r[2 * j], az = r[2 * j + 1], bx = r[2 * i] - ax, bz = r[2 * i + 1] - az, f = Math.max(0, Math.min(1, ((x - ax) * bx + (z - az) * bz) / Math.max(1e-6, bx * bx + bz * bz))); if (Math.hypot(x - ax - bx * f, z - az - bz * f) < 5) return true; } return false; });
+  /** does a wall look out on the open ground of one of them (a lake, a garden) within some twenty-five metres */
+  const overlooks = (x, z, nx, nz) => plots.some(q => q.ground && x > q.box[0] - 27 && x < q.box[2] + 27 && z > q.box[1] - 27 && z < q.box[3] + 27 && [2, 6, 10, 15, 20, 26].some(d => inRing(q.ring, x + nx * d, z + nz * d)));
   /** does a house lie in one of them: its middle and the points half way to its corners, two in five of them */
   const taken = (cx, cz, X, Z, t, all = plots) => { if (!all.some(q => cx > q.box[0] - 40 && cx < q.box[2] + 40 && cz > q.box[1] - 40 && cz < q.box[3] + 40)) return false; let n = within(cx, cz, all) ? 1 : 0; for (let i = 0; i < X.length; i++) if (within((X[i] + t.i * TS + cx) / 2, (Z[i] + t.j * TS + cz) / 2, all)) n++; return n >= 0.4 * (X.length + 1); };
 
   /* ── single houses known by themselves (S.fronts, by square: { x, z, at: [{ from, n, c, up, g, t, b, k, st }, …] }, resolve() of the region's rules), as they were on the moment's day ── */
   let day = '';
   const stateOf = f => { let q = null; for (const s of f.at) if (!s.from || !day || s.from <= day) q = s; return q; };
+  /** the sort of a pavement, where one is known to have been laid anew (S.laid: { box, own, as, from }): by where it begins */
+  const laidOn = (t, own, at) => { if (own && S.laid) { const x = t.gp[at] / 100 + t.i * TS, z = t.gp[at + 1] / 100 + t.j * TS; for (const q of S.laid) if (q.own === own && (!day || q.from <= day) && x > q.box[0] && z > q.box[1] && x < q.box[2] && z < q.box[3]) return q.as; } return own; };
   const tallOf = (kind, n) => (n ? kind.ground + n * kind.floor + kind.top : kind.ground + 0.6);
-  /** which of a square's houses they are, and how high every house there is now: { by: house → its state, H: metres a house, side(k, i, X, Z): how high the next house stands before that side of it (null: none of them stands near, the square's own numbers hold) } */
+  /** a square where houses are not as the map has them: some known by themselves, some put in, some left out for a building of its own. { by: house → its state, H: metres every house stands now, side(k, x, z): how high
+      the next house stands before that side of house k (0: none does; null: nothing changed near it, the square's own numbers hold) }; null: all is as the map has it */
   function known(t) {
-    const F = S.fronts && S.fronts[key(t.i, t.j)]; if (!F) return null; const by = new Map(), H = [], R = []; let a = 0;
+    const F = (S.fronts && S.fronts[key(t.i, t.j)]) || [], left = plots.some(q => q.box[2] > t.i * TS - 40 && q.box[0] < (t.i + 1) * TS + 40 && q.box[3] > t.j * TS - 40 && q.box[1] < (t.j + 1) * TS + 40); if (!F.length && !left && t.own == null) return null; const by = new Map(), H = [], R = [], moved = []; let a = 0;
     for (let k = 0; k < t.hn.length; k++) {
-      const n = t.hn[k], r = []; let cx = 0, cz = 0; for (let i = 0; i < n; i++) { const x = t.hp[2 * (a + i)] / 100, z = t.hp[2 * (a + i) + 1] / 100; r.push(x, z); cx += x / n; cz += z / n; } a += n; R.push({ r, box: boxOf(r) }); H.push(t.hh[k] / 100);
-      const f = F.find(q => Math.abs(q.x - t.i * TS - cx) < 0.6 && Math.abs(q.z - t.j * TS - cz) < 0.6), q = f && stateOf(f); if (!q) continue; by.set(k, q); if (q.n != null) H[k] = tallOf(S.kinds[q.k ?? t.hk[k]] || S.kinds[0], q.n);
+      const n = t.hn[k], r = [], X = [], Z = []; let cx = 0, cz = 0; for (let i = 0; i < n; i++) { const x = t.hp[2 * (a + i)] / 100, z = t.hp[2 * (a + i) + 1] / 100; X.push(x); Z.push(z); r.push(x, z); cx += x / n; cz += z / n; } a += n; R.push({ r, box: boxOf(r) }); H.push(t.hh[k] / 100);
+      if (left && taken(cx + t.i * TS, cz + t.j * TS, X, Z, t)) { H[k] = 0; moved.push(R[k].box); continue; } if (k >= t.own) moved.push(R[k].box);
+      const f = F.find(q => Math.abs(q.x - t.i * TS - cx) < 0.6 && Math.abs(q.z - t.j * TS - cz) < 0.6), q = f && stateOf(f); if (!q) continue; by.set(k, q); if (q.n != null) { H[k] = tallOf(S.kinds[q.k ?? t.hk[k]] || S.kinds[0], q.n); moved.push(R[k].box); }
     }
-    const moved = [...by.keys()].filter(k => by.get(k).n != null).map(k => R[k].box), near = b => moved.some(m => b[0] < m[2] + 1 && b[2] > m[0] - 1 && b[1] < m[3] + 1 && b[3] > m[1] - 1);
-    return { by, H, side(k, x, z) { if (!near(R[k].box)) return null; for (let q = 0; q < R.length; q++) if (q !== k && x > R[q].box[0] && x < R[q].box[2] && z > R[q].box[1] && z < R[q].box[3] && inRing(R[q].r, x, z)) return H[q]; return null; } };
+    const near = b => moved.some(m => b[0] < m[2] + 12 && b[2] > m[0] - 12 && b[1] < m[3] + 12 && b[3] > m[1] - 12);      // (some way round: the map itself counts on neighbours here and there that it has not)
+    return { by, H, side(k, x, z) { if (!near(R[k].box)) return null; for (let q = 0; q < R.length; q++) if (q !== k && x > R[q].box[0] && x < R[q].box[2] && z > R[q].box[1] && z < R[q].box[3] && inRing(R[q].r, x, z)) return H[q]; return x > 0 && z > 0 && x < TS && z < TS ? 0 : null; } };      // (nothing there: down to the ground; over the square's edge: the map's word)
   }
 
   /* ── which part of the kit goes where ── */
@@ -159,7 +176,7 @@ export function cityWork(earcut) {
         const ux = ex / len, uz = ez / len, nx = -uz, nz = ux;                                     // (from its left end, corner j, to its right, corner i; outward)
         if (one_ && role < STREET) { const by = one_.side(k, X[j] + ex / 2 + nx * 0.4, Z[j] + ez / 2 + nz * 0.4); if (by != null) { y0 = by; role = SIDE; } }                     // (the house next to it is lower or higher than the map has it)
         if (role === HID || y0 >= H - 0.3) continue;
-        const parts = Math.max(1, Math.round(len / 13)), open = role === STREET || role === LANE || kind.around;
+        const parts = Math.max(1, Math.round(len / 13)), open = role === STREET || role === LANE || kind.around || (role === SIDE && y0 < 0.6 && len > 2.2 && plots.length > 0 && overlooks(X[j] + ex / 2 + t.i * TS, Z[j] + ez / 2 + t.j * TS, nx, nz));      // (the back of a house that looks out on a lake has its windows and balconies there)
         for (let q = 0; q < parts; q++) {
           const p0 = q / parts, p1 = (q + 1) / parts, w = len / parts, x = X[j] + ex * p0, z = Z[j] + ez * p0, mx = x + ux * w / 2 + nx * 0.9, mz = z + uz * w / 2 + nz * 0.9, ya = Math.max(y0, 0) + 1.2, yb = Math.max(ya + 0.5, H - 0.5);
           L(mx, ya, mz, nx, nz, l0); L(mx, yb, mz, nx, nz, l1); const la = [...l0], lb = [...l1], o = { ux, uz, nx, nz, la, lb, ya, yb, c };
@@ -295,7 +312,7 @@ export function cityWork(earcut) {
     };
     let pa = 0, ra = 0; const W = new Uint8Array(400 * 400), polys = [];
     for (let k = 0; k < t.gt.length; k += 2) {
-      const ty = t.gt[k] & 15, own = t.gt[k] >> 4, lay = own ? (own < 5 ? 11 + own : 6) : ty, m = t.gt[k + 1], Q = [], Hh = [], ends = []; for (let r = 0; r < m; r++) { if (r) Hh.push(Q.length / 2); const n = t.gn[ra++]; for (let i = 0; i < n; i++) Q.push(t.gp[2 * (pa + i)] / 100, t.gp[2 * (pa + i) + 1] / 100); pa += n; ends.push(Q.length / 2); }
+      const ty = t.gt[k] & 15, own = laidOn(t, t.gt[k] >> 4, 2 * pa), lay = own ? (own < 5 ? 11 + own : 6) : ty, m = t.gt[k + 1], Q = [], Hh = [], ends = []; for (let r = 0; r < m; r++) { if (r) Hh.push(Q.length / 2); const n = t.gn[ra++]; for (let i = 0; i < n; i++) Q.push(t.gp[2 * (pa + i)] / 100, t.gp[2 * (pa + i) + 1] / 100); pa += n; ends.push(Q.length / 2); }
       polys.push([ty, Q, ends]); const T = earcut(Q, Hh.length ? Hh : null, 2), y = RISE[ty], b = v; for (let i = 0; i < Q.length; i += 2) put(Q[i], y, Q[i + 1], lay, 0, 1, 0);
       for (let i = 0; i < T.length; i += 3) { const p = T[i], q = T[i + 1], s = T[i + 2], w = (Q[2 * q] - Q[2 * p]) * (Q[2 * s + 1] - Q[2 * p + 1]) - (Q[2 * s] - Q[2 * p]) * (Q[2 * q + 1] - Q[2 * p + 1]); if (w > 0) tri(b + p, b + s, b + q); else tri(b + p, b + q, b + s); }
       if (ty === 4) { let s0 = 0; ends.forEach((e, q) => { bank(Q, s0, e, q === 0); s0 = e; }); }
@@ -373,7 +390,7 @@ export function cityWork(earcut) {
       return { lit: out };
     },
     /** the moment's day, '2013-06-09': gives back the squares where a house known by itself (S.fronts) looks otherwise than on the day before it */
-    async when(m) { const F = S.fronts || {}, was = Object.entries(F).map(([k, l]) => [k, l.map(stateOf)]); day = m.day || ''; const out = was.filter(([k, l]) => F[k].some((f, i) => stateOf(f) !== l[i])).map(([k]) => k); for (const k of out) plans.delete(k); return out; },
+    async when(m) { const F = S.fronts || {}, old = day, was = Object.entries(F).map(([k, l]) => [k, l.map(stateOf)]); day = m.day || ''; const out = was.filter(([k, l]) => F[k].some((f, i) => stateOf(f) !== l[i])).map(([k]) => k); for (const q of S.laid || []) if ((!old || q.from <= old) !== (!day || q.from <= day)) for (let i = Math.floor(q.box[0] / TS); i <= Math.floor(q.box[2] / TS); i++) for (let j = Math.floor(q.box[1] / TS); j <= Math.floor(q.box[3] / TS); j++) if (!out.includes(key(i, j))) out.push(key(i, j)); for (const k of out) plans.delete(k); return out; },
     /** the evening has come (on) or gone: shops that have no light by then are shut */
     async late(m) { late = m.on; plans.clear(); return {}; },
     async near(m) { const q = await lay(m.i, m.j); return q && NEAR ? nearOf(q.t, q.pl, m.cells) : null; },
