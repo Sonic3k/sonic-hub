@@ -17,6 +17,7 @@ sonic-hub-world/
     eras.js  hub.js      the hub's eras (paper and ink by year) · the hub's address and how it names a moment
     sound.js
     room.js  dates.js    a room of his shown by date: the kinds of his things, lamps, blinds, keys (anza-20606, gardena-2112) · which rows a date has
+    cell.js  relief.js   a room whose walls stop light, with soft shadows and an air of its own · small relief as slopes: a rolled wall, a sheet's creases, a board's grain (the same two rooms)
   places/
     van-bao-507/         flat 507, the family home at 32 Vạn Bảo, 2005–2013 (the first place; also entered from the world of the estate)
     ha-noi/              the housing estate at 32 Vạn Bảo as a world walked on foot: gallery, stair, yard, lane, street, as of June 2013
@@ -951,8 +952,8 @@ A building may also be **a whole ground that he walks into without a door**, mad
   measured himself on 26/3/2022; `standpoints.js` keeps where each picture was taken from, and
   `node places/anza-20606/standpoints.mjs <out dir> [ids] [look]` renders the built room from there, to be held against the
   photograph. To move or add a thing: its row; a new kind: a function in `KINDS`. It is shown at a date (`setDate`): the address's `?at=`
-  first, else the last state of the year picked; 15 states. Its lights are its own (`room.js`: `LIGHT`), because which bulb burns hangs on the date; the
-  one shadow map goes to the lamp's small shade while it burns. What moves: the picture on a screen (3/2020, 6/2021), the piano's keys when touched, the slats
+  first, else the last state of the year picked; 29 states. Its light is its own (`engine/room.js`: `LAMP`, the same law on every evening; `NIGHTS`: which bulb burned and how far the telephone's eye stood open), set on the
+  tones of its photographs (`tools/room-light.mjs`); each bulb, and by day the window, throws its own shadows, and its walls stop the light of the flat's other lamps (`engine/cell.js`). What moves: the picture on a screen (3/2020, 6/2021), the piano's keys when touched, the slats
   of the blinds (only while he is upstairs at the back).
 
 ## gardena-2112: what it rests on
@@ -960,7 +961,7 @@ A building may also be **a whole ground that he walks into without a door**, mad
 His room of 30/3–29/12/2022, solved from six of his photographs at once to the scale of the furniture he had measured himself; built the way his room at
 Anza is and with the same functions (`engine/room.js`: a kind of thing is one function, used by both; a kind only one of them has is in that place's `room.js`).
 Nothing else of the house is built, nor its outside: the bright dot in the world stands at the walk's edge by the kerb where the car is. Its axes are the
-room's own. `things.js` has the rows, their dates (12) and `NIGHTS` (bulbs, blind, fan by date); `EVIDENCE.md` lists pictures and guesses;
+room's own. `things.js` has the rows, their dates (11) and `NIGHTS` (bulbs, blind, fan by date); `EVIDENCE.md` lists pictures and guesses;
 `PLACE=gardena-2112 node tools/standpoints.mjs <out dir> [ids] [look]` renders it from where he took each. A change to `engine/room.js` asks for the checks of BOTH places.
 
 ## fpt-detech: what it rests on

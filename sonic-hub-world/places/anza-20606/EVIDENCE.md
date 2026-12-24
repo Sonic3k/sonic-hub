@@ -228,9 +228,17 @@ fence behind the slider is GUESSED.
 
 The South Bay world's sun (places/south-bay takes the hotel's): 9:47 at 119°, 36° up; 18:20 at 263°, 8° up. Lamps where
 the pictures show fittings: the dome inside the front door (IMG_0363), the fan's bowl, the dome over the stair's head
-(IMG_0361), his floor lamp — its small shade alone late in the afternoon (IMG_8697, 15:32), bowl and shade at night (IMG_6960,
-IMG_9884) — each lit as the photograph of that date has it, the small shade throwing the shadows of IMG_6682, 8697 and the clip 7921 (it has the
-place's one shadow map while it burns; at 18:20 and 21:30 the sun gives this flat no light); one soft light for what the walls give back; the kitchen's and the bathroom's are GUESSED.
+(IMG_0361), his floor lamp; each bulb lit as the photograph of that date has it (`NIGHTS`). The kitchen's and the bathroom's lamps are GUESSED.
+
+**His room's own light (25/12/2026).** One law for every evening, found together on eleven night pictures of four nights (`tools/room-light.mjs`: the built view against the mean
+colour of 8 by 6 cells of the picture, a gain of its own for each, for the telephone opened its eye anew every time): the bowl 2.1 candela, 2.4 times as much of it down through
+its glass and off the lit ceiling as up; the small bulb 2.0, six tenths of it through its cup; what the lit walls give back, a fifth of the lamps' candela as an even light. A night's own
+`all` says only how far the eye stood open. Each bulb throws its own shadows, as soft as its glass is wide (IMG_6682, 8697). By day the light comes in at the window: as wide
+as it is, and the walls' even light is half to all of it (set on IMG_7038, 7353–7355, 3964).
+**His walls stop the light of the flat's other lamps** (`engine/cell.js`). Until this day the lamps of the dining table, the kitchen, the landing and the bathroom shone through his
+floor and walls and made every evening here too bright and flat along the foot of the walls; what comes in now comes through the open door.
+The floor, the walls and the cloths have a relief of their own (`engine/relief.js`): boards brushed, some with nested arches (IMG_9528, 9884), a rolled wall (IMG_6960, 6961), a sheet pulled about
+(IMG_6681, 7353).
 
 ## Measured in the built place (checks.mjs)
 
@@ -243,11 +251,19 @@ triangles; the same picture after a dispose and a second build.
 Every built view from the nineteen stand points was held against its photograph cell by cell (a grid of 6 by 8; brightness after one gain for the whole picture, and colour), the worst first.
 Two things were mended from what the pictures show:
 
-- **The piano's chair on 12/7/2021** stood a hand nearer the middle of the room than in the other pictures: three of its feet in IMG_7355, laid on the floor from that picture's solved
-  camera, put it at 2.135, 8.09 (it was drawn at the place solved from the other pictures, 2.345, 8.02, and so stood in the middle of the frame where the picture has it at the left).
-  The chair is now a row for each date it is seen at; where it stood between the pictures is a guess.
+- **The piano's chair on 12/7/2021**: on the 24th it was moved a hand towards the middle of the room, on IMG_7355's camera as solved before. That was wrong, and is taken back: the
+  camera was at fault. Solved together with the chair (its feet, seat and top rail: 7 px of 1200) the picture puts it at 2.295, 7.985, about where the other pictures have it.
 - **The sheet on the floor before the low table (13/3/2022)** was drawn 1.05 by 1.30 m and ran out under the camera; in IMG_9528 it is about as wide as the table and ends before his
   feet, with floor below it: 0.78 by 1.02 m. That picture's stand point is set by eye, so the sheet's size is good to a hand, not better.
 
-Not mended, and why: the carton at the table's corner shows as a sliver in IMG_9528 and as more here; it stands against the wall and the table already, so the difference is the stand
-point's (by eye).
+Second round, 25/12/2026 (twenty-nine views; the mean difference of a cell after gain went from 26 to 15 of 255):
+
+- **IMG_9528** has a camera of its own now (solved on the low table, its feet and the bed's corner); the sheet on the floor lies by its four corners, and the big carton stands by the
+  ray in the closet's mouth, so the west door is taken to have stood open that night (a guess; on 26/3 it is shut: IMG_9770).
+- **The closet on 12/7/2021** (IMG_7353, 7354): a blue down jacket, a navy shirt with short sleeves, two dark jackets, a bright blue one with dark cuffs, a dark red one, on blue hangers with
+  empty ones between; the shelf's clothes and a yellow bag; the closet darkest at its top.
+- **IMG_8503** (a clip's frame, 16:9): camera fitted on the piano's keys, the door and the switch; the tablet stands on the music rest.
+- **The piano's black keys** lay in the order of a mirror (three, two … one from the player's left). They now begin with one, then two, three (IMG_6958).
+- The desk's chair and the piano's chair of 13/3/2022, the things on the low table that night, the chairs' colours, jackets, slats and lacquer were set on their pictures.
+
+Not mended: the food on the table (IMG_6958, 7353, 7354) is of the kind and in its place, its packs plain; the pictures on the screens are drawn, not his.
