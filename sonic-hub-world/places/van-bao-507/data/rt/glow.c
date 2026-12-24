@@ -97,13 +97,16 @@ static float portalPdf(V x, V d) {
   float p = 0; for (int k = 0; k < S.np; k++) { const float *q = S.Q + 9 * k; float dn = dot(d, Qn[k]); if (fabsf(dn) < 1e-5f) continue; V c = v3(q[0], q[1], q[2]), u = v3(q[3], q[4], q[5]), v = v3(q[6], q[7], q[8]); float t = dot(sub(c, x), Qn[k]) / dn; if (t < 1e-3f) continue; V h = sub(add(x, mul(d, t)), c); float a = dot(h, u) / dot(u, u), b = dot(h, v) / dot(v, v); if (a < 0 || a > 1 || b < 0 || b > 1) continue; p += t * t / (fabsf(dn) * Qa[k]); }
   return p / S.np;
 }
+/* 1: sun and sky come in by the portals only. For a house drawn as single walls with nothing behind them: else every face laid against the back of a wall would look out into the open day, and shine beside the dark ones on the page */
+static int Through = 0;
+void glow_through(int on) { Through = on; }
 /** light straight from the sun and from one lamp on a surface at x facing n, over pi */
 static V straight(V x, V n, Rng *r) {
   V o = { 0, 0, 0 };
   V sd = v3(S.sdir[0], S.sdir[1], S.sdir[2]); float c = dot(n, sd);
   if (S.srad[0] + S.srad[1] + S.srad[2] > 0 && c > -.01f) {
     V a, b; frame(sd, &a, &b); float q = sqrtf(rnd(r)) * S.srad_ang, p = 2 * PI * rnd(r); V d = norm(add(sd, add(mul(a, q * cosf(p)), mul(b, q * sinf(p))))); c = dot(n, d);
-    if (c > 0) { float k = open_(add(x, mul(n, S.near_)), d, 1e6f); if (k > 0) o = add(o, mul(v3(S.srad[0], S.srad[1], S.srad[2]), c * k / PI)); }
+    if (c > 0 && (!Through || portalPdf(x, d) > 0)) { float k = open_(add(x, mul(n, S.near_)), d, 1e6f); if (k > 0) o = add(o, mul(v3(S.srad[0], S.srad[1], S.srad[2]), c * k / PI)); }
   }
   if (S.nl) {
     float w[256], sum = 0; int nl = S.nl > 256 ? 256 : S.nl;
@@ -167,7 +170,7 @@ static V around(V x, V n, float u, float w, int depth, Rng *r, int *inside, floa
     float c = dot(n, d); if (c <= 1e-4f) break;
     float pc = c / PI, pdf = ps > 0 ? (1 - ps) * pc + ps * portalPdf(x, d) : pc; T = mul(T, pc / pdf);   /* light over pi: the surface's share c/pi */
     Hit h = trace(add(x, mul(n, S.near_)), d, 1e6f);
-    if (!h.hit) { sum = add(sum, had(T, skyAt(d))); break; }
+    if (!h.hit) { if (!Through || portalPdf(x, d) > 0) sum = add(sum, had(T, skyAt(d))); break; }
     if (!k && far_) *far_ = h.t;
     int fl = S.mflag[h.m]; if (h.back && !(fl & (TWO | THIN))) { if (!k && inside) *inside = 1; break; }
     if (Cm && h.hit <= Ct && !(fl & THIN)) {                                       /* back on the shapes of the first look: what it wrote there */

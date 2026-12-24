@@ -1,18 +1,9 @@
-"""python3 what.py <3|2|5> <t> x,y x,y … : what stands at these spots of a frame (in the 800 x 450 picture of hallsee): its paint, where it is, the film's colour there"""
-import sys, json, numpy as np, cv2; sys.path.insert(0, '/home/claude/vb/sfm'); sys.path.insert(0, '/home/claude/vb/make')
-import block32 as B; from stpose import rt; from embreex import rtcore_scene as rtcs; from embreex.mesh_construction import TriangleMesh
-import stpics as S; from sfit import dist
-def names(*ms):
-    P, Tr, N, n = [], [], [], 0
-    for m in ms: P.append(m['P']); Tr.append(m['T'] + n); N += [m['mats'][i] if 'mats' in m else i for i in m['M']]; n += len(m['P'])
-    V = np.concatenate(P).astype(np.float32)[np.concatenate(Tr)]; sc = rtcs.EmbreeScene(); TriangleMesh(sc, V); return sc, V, N
-def ray(c, u, v):
-    """the direction through a pixel of the 1280 x 720 frame: undone by trial"""
-    p = np.array([(u - 640) / 1075., (v - 360) / 1075.])
-    for _ in range(12): d = dist(p[None])[0] - np.array([u, v]); p = p - d / 1075.
-    R, t = rt(c); d = np.array([p[0], p[1], 1.]) @ R; return -R.T @ t, d / np.linalg.norm(d)
-if __name__ == '__main__':
-    t = S.near(float(sys.argv[2]))[0] if sys.argv[1] in '32' else float(sys.argv[2]); c = S.CAM[t]; sc, V, N = names(B.fifth().done(), B.lower().done()); im = S.frame(t)
-    for a in sys.argv[3:]:
-        x, y = (float(q) * 1.6 for q in a.split(',')); o, d = ray(c, x, y); r = sc.run(np.float32(o)[None], np.float32(d)[None], query='INTERSECT', output=True); i = int(r['primID'][0]); X = o + d * r['tfar'][0]; e1, e2 = V[i][1] - V[i][0], V[i][2] - V[i][0]; n = np.cross(e1, e2); n /= np.linalg.norm(n) + 1e-9
-        q = im[int(max(0, y - 6)):int(y + 7), int(max(0, x - 6)):int(x + 7)].reshape(-1, 3).mean(0)[::-1].astype(int) if 0 <= x < 1280 and 0 <= y < 720 else None; print(a, N[i], 'at', X.round(3), 'normal', n.round(2), 'film', q)
+"""python3 what.py <W|E> z0,z1 x,y …: which piece of the model stands at a spot of a street sheet (seesides.py): its maker, material, place"""
+import sys, json; from seesides import *
+side = sys.argv[1]; z0, z1 = [float(v) for v in sys.argv[2].split(',')]; f = W_ if side == 'W' else E_; J = json.load(open('/home/claude/ways/chainvb.json'))['2017']; cams = [(v[0] - 2.25, v[1] + .45) for v in J.values() if v[2].startswith('2017') and (v[0] > 19 or v[1] < -60)]
+k = B.outside_all(2013); m = k.done(); T = m['P'][m['T']]; tags = [t[0] for t in k.tags]; nt = np.concatenate([np.full(n, i) for i, (_, n) in enumerate(k.tags)]); names = list(m['mats'])
+P0, P1 = np.array([f(z0), z0]), np.array([f(z1), z1]); e = (P1 - P0) / np.linalg.norm(P1 - P0); n = np.array([-e[1], e[0]]); Tt = np.array([(np.array(c) - P0) @ e for c in cams])
+for a in sys.argv[3:]:
+    x, y = [float(v) for v in a.split(',')]; c = cams[int(np.argmin(abs(Tt - x)))]; o = np.array([c[0], G + 2.72, c[1]]); q = P0 + e * x; p = np.array([q[0], G + y + .22, q[1]]); d = p - o; d /= np.linalg.norm(d)
+    A, U, V = T[:, 0], T[:, 1] - T[:, 0], T[:, 2] - T[:, 0]; h = np.cross(d, V); det = (U * h).sum(1); s = o - A; u = (s * h).sum(1) / det; w = np.cross(s, U); v = (w @ d) / det; t = (V * w).sum(1) / det; ok = (abs(det) > 1e-12) & (u >= 0) & (v >= 0) & (u + v <= 1) & (t > .05); i = np.flatnonzero(ok); i = i[np.argsort(t[i])][:3]
+    print(a, [(tags[nt[j]], names[m['M'][j]], np.round(o + d * t[j], 2).tolist()) for j in i])

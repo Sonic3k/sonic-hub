@@ -1,0 +1,10 @@
+"""python3 seestair3.py <out> <spp> <hour> name …: her home from the spots his pictures were taken at, beside them when asked (+)"""
+import sys, light, glob, time; from view import *; import stair3 as T; M = T.M
+POSE = {'030': (1.65, .51, 3.15, 1.4, -5.5, 1616), '059': (3.07, 1.74, 4.89, -1.5, -4.8, 1616), '032': (2.11, .48, 2.75, -19.4, 8.3, 1616), '039': (2.18, .71, 3.22, -40.1, -1., 1616), '041': (2.05, .66, 3.27, -47., -1., 1616), '045': (1.99, .60, 3.25, 18.7, -4.5, 2322), '043': (2.65, .68, 3.30, 14., 3., 1616), '003': (1.10, .73, 1.47, 175.9, .3, 1616), '001': (1.25, .70, 1.76, 186., -2.8, 1616), '002': (1.28, .74, 2.03, 169.5, -7.6, 1616), '058': (1.5, .95, 3.1, 112, -5, 1616),
+        'cua': (2.86, 1.5, -.62, 200, -8, 900), 'ban': (2.75, 1.5, 4.1, 318, -12, 820), 'sau': (2.7, 1.55, 5.3, 215, -14, 820), 'dem': (.9, 1.5, 7.4, 60, -14, 820), 'logia': (2.6, 1.5, 7.2, 190, -8, 820), 'goc': (3.1, 1.5, .9, 230, -14, 820), 'tren': (2.9, 2.6, 4.3, 318, -34, 760)}
+out, spp, h = sys.argv[1], int(sys.argv[2]), sys.argv[3]; k = T.home3(); m = k.done(); q = light.hour(h); L = Look(m, M, sun=None, sk=q['sky'] * (.22 if h == 'toi' else 1), lamps=lampsof(m, T.LAMPS[h]), portals=T.portals(), pshare=.3); ims = []; t = time.time()
+for n in sys.argv[4:]:
+    both = n[0] == '+'; n = n.strip('+'); x, y, z, hd, p, f = POSE[n]; r, q_ = np.radians(hd), np.radians(p); d = np.array([np.sin(r) * np.cos(q_), np.sin(q_), -np.cos(r) * np.cos(q_)]); s = np.array([np.cos(r), 0, np.sin(r)]); W, H = 960, 720; a = L.pic(eye=np.array([x, y, z]), R=np.stack([s, np.cross(d, s), d]), f=f * W / 1600, W=W, H=H, spp=spp, ex=105. if h == "toi" else 34., depth=5).copy(); cv2.putText(a, n, (10, 28), 0, .9, (0, 255, 255), 2); ims.append(a); print(n, round(time.time() - t), flush=True)
+    if both: g = glob.glob(f'/home/claude/ways/sfm/a/img/*/{n}_*') or glob.glob(f'/home/claude/ways/ph/ways/{n}_*'); ims.append(cv2.resize(cv2.imread(g[0]), (W, H), interpolation=cv2.INTER_AREA))
+while len(ims) % 2: ims.append(np.zeros_like(ims[0]))
+cv2.imwrite(f'/home/claude/ways/{out}.jpg', np.vstack([np.hstack(ims[i:i + 2]) for i in range(0, len(ims), 2)]), [1, 88])

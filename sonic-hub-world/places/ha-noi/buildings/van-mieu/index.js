@@ -58,7 +58,7 @@ export const vanMieu = {
   id: 'van-mieu', name: 'Văn Miếu – Quốc Tử Giám', at: [2020, -330], reach: 430, ground: true, box: [1926, -512, 2087, -153], speed: 1.6, mirror: /^vm$/, nameAt, within: (x, z) => inside(KHU, x, z) || inside(HO, x, z), dots: dots(DOTS), card, guests,
   ring: KHU,
   net: 'vm-di.bin', plants: 'vm-cay.json', tints: [{ set: 'vm', mat: 'g_vm_ngoi', in: bia, at: [['', '#b9a69b'], ['2015', '#ffffff']] }],
-  rooms: true,
+  gleam: true,
   glow: [
     'vm', 'vm-he', { set: 'vm-dung', to: '2000-09' }, { set: 'vm-hoc', from: '2000-10' },
     { set: 'vm-bia', near: [...place(-1, 134), 72], cells: 30 }, { set: 'vm-do', near: [...place(-0.2, 201), 62] },          // (the steles; what stands in the halls: from close by only)

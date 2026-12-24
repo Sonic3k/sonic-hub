@@ -80,8 +80,8 @@ export const timesOf = p => [...((p && p.times) || [])].sort((a, b) => firstDay(
 export const timeAt = (p, when) => timesOf(p).find(t => holds(t, when)) || null;
 /** a place is "of now" when one of its times holds on the date */
 export const activeAt = (p, when) => !!timeAt(p, when);
-/** what a place was on a date: by the time it has then, else by the state it stood in (`stages`) */
-export const whatAt = (p, when) => { const t = timeAt(p, when) || stagesOf(p).find(t => holds(t, when)); return t ? t.what : ''; };
+/** what a place was on a date: the closest-cut of its times and its states (`stages`) that hold then; '' when none does */
+export const whatAt = (p, when) => { const long = t => dayN(lastDay(t.to)) - dayN(t.from), l = [...timesOf(p), ...stagesOf(p)].filter(t => holds(t, when)).sort((a, b) => long(a) - long(b)); return l.length ? l[0].what : ''; };
 /** the time of a place nearest to a date (the one that holds; else the fewest days off, the earlier on a tie) */
 export function nearestTime(p, when) {
   let best = null, bd = Infinity; for (const t of timesOf(p)) { const d = distTo(t, when); if (d < bd) { bd = d; best = t; } } return best;
@@ -93,6 +93,8 @@ export const standsOf = (reg, A = ATLAS) => { const r = typeof reg === 'string' 
 export const openAt = (p, when, A = ATLAS) => !!standsOf(p.region, A) || activeAt(p, when);
 /** the states a place was built in, where it changes with the date ({ from, to, what }: whole years first in the list, single feasts between them), oldest first */
 export const stagesOf = p => [...((p && p.stages) || [])].sort((a, b) => firstDay(a.from).localeCompare(firstDay(b.from)));
+/** the state a place is in on a date (a feast before the years it lies in), or null */
+export const stageAt = (p, when) => stagesOf(p).filter(t => holds(t, when)).pop() || null;
 /** what tells of a place's years: his times there; of one he has no days at (a street drawn as it was from year to year) the states it stood in */
 export const spansOf = p => { const t = timesOf(p); return t.length ? t : stagesOf(p); };
 /** the years of a region: every year one of its places has a time in or was built for (`stages`), derived (none listed by hand), within those it may be seen in */
