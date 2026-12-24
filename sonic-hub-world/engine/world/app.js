@@ -112,7 +112,7 @@ async function start(world) {
     const group = new THREE.Group(); group.name = 'site ' + s.id; scene.add(group);
     const shared = { solids: [] };
     const ctx = {
-      hot: [], spots: {}, clocks: [], hour: hourId.v, world: {},
+      hot: [], spots: {}, clocks: [], hour: hourId.v, when: () => when, world: {},
       lampMat(c, k = 2, b = 0.9, day = 0) { const key = `${c}|${k}|${b}|${day}`; let m = lampCache.get(key); if (!m) { m = new THREE.MeshStandardMaterial({ color: new THREE.Color(c).multiplyScalar(b), emissive: c, emissiveIntensity: day, roughness: 0.6 }); m.userData.noCast = true; m.userData.lamp = { k, day }; lampCache.set(key, m); lampMats.push(m); } return m; },
     };
     const live = s.build({ scene: group, shared, ctx, renderer }) || {};
@@ -255,7 +255,7 @@ async function start(world) {
   function setWhen(d, quiet) {
     d = firstDay(d); if (d === when && !quiet) { panel.refresh(); return; }
     const hadCar = myCar.visible; when = d; document.documentElement.dataset.era = eraOf(year()).key; title();
-    for (const s of sites) if (s.live.setYear) s.live.setYear(year());             // (a site may show another year's face: a tower not yet built)
+    for (const s of sites) if (s.live.setWhen) s.live.setWhen(when); else if (s.live.setYear) s.live.setYear(year());             // (a site may show another year's face: a tower not yet built; one that changes within a year asks for the day)
     if (walker.mode === 'inside') {                                              // an inside whose door is not there then lets him out
       const it = walker.it; if (it && !insideOpen(it, when)) walker.leave(); else walker.setWhen(when);
     } else if (!carNow()) {                                                       // no car his then: on foot where he is

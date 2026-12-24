@@ -18,6 +18,8 @@ import { AREA, floor, solids, GROUND } from './walk.js';
 import * as STREETS from './streets.js';
 import { asSite, standing } from '../../engine/city/building.js';
 import { BUILDINGS } from './buildings/index.js';
+import { asQuarter } from '../../engine/city/quarter.js';
+import { QUARTERS } from './khu/index.js';
 import { DOTS, card } from './cards.js';
 import flat from '../van-bao-507/place.js';
 import { SKY, sunDir, skyFor } from './sky.js';
@@ -81,6 +83,7 @@ export default {
     { id: 'van-bao', name: 'Khu tập thể 32 Vạn Bảo', at: [0, 0], reach: 1e5, build, walk: { area: AREA, floor, speed: 1.6, tapRange: 26 } },
     { id: 'pho', name: 'Đường phố Hà Nội', at: [0, 0], reach: 1e5, build: STREETS.build },
     ...BUILDINGS.map(b => asSite(b, STREETS.city, filesOf('ha-noi'))),
+    ...QUARTERS.map(q => asQuarter(q, STREETS.city, filesOf('ha-noi'))),
   ],
   zones: STREETS.zones,
   interiors: placesOf('ha-noi').flatMap(p => (p.inside || []).filter(i => i.door && SCENES[i.scene]).map(i => ({
