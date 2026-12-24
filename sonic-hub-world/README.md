@@ -16,10 +16,14 @@ sonic-hub-world/
     ui.js  page.html     the slips over the picture (year, hour, rooms, cards) and the page they sit in
     eras.js  hub.js      the hub's eras (paper and ink by year) · the hub's address and how it names a moment
     sound.js
+    rooms.js  glow.js    a place made beforehand room by room, in phases (nha-ba-ngoai, cung-thieu-nhi, kem-trang-tien) · the reader of such shapes and their light
     room.js  dates.js    a room of his shown by date: the kinds of his things, lamps, blinds, keys (anza-20606, gardena-2112) · which rows a date has
   places/
     van-bao-507/         flat 507, the family home at 32 Vạn Bảo, 2005–2013 (the first place; also entered from the world of the estate)
-    ha-noi/              the housing estate at 32 Vạn Bảo as a world walked on foot: gallery, stair, yard, lane, street, as of June 2013
+    ha-noi/              the housing estate at 32 Vạn Bảo as a world walked on foot: gallery, stair, yard, lane, street, as of June 2013; the city round it; Hồ Gươm and its streets from 2000 to 2018
+    nha-ba-ngoai/        the grandmother's house behind the shops on Cầu Gỗ, 1993–2018 (entered from the street)
+    cung-thieu-nhi/      in the Children's Palace: the stair, the corridor, a drawing room, a room for table tennis, 1999–2014 (entered from its terrace)
+    kem-trang-tien/      the ice-cream hall at 35 Tràng Tiền, 2008–2018 (entered from the street)
     esa-el-segundo-2015/ his studio at Extended Stay America, El Segundo, onsite 8–9/2015, and the streets around it
     anza-20606/          his flat, number 19 at 20606 Anza Ave, Torrance, 2019–2022 (also entered from the South Bay world)
     gardena-2112/        his room at 2112 W 157th St, Gardena, 30/3–29/12/2022: that room only (also entered from the South Bay world)
@@ -855,7 +859,8 @@ further south than in the flat's plan (`FLAT` in `walk.js`), and the flat hangs 
   balances its white as the film did (`BALANCE`). The sky is drawn in the same scale (`sky.gain`, `sky.js`); where the eye is
   wide open, `scene.userData.openSky(k)` (`engine/light.js`) lets only that much of the sky's own light through, so that it
   does not burn out behind a dark gallery.
-- Its years are those of the flat; out of doors only the Lotte tower changes with them, the rest stays as of 2013.
+- The estate's own years are those of the flat (`ESTATE` in `place.js`). Out of doors the Lotte tower changes with them, and the streets round Hồ Gươm
+  from 2000 to 2018 (below); the rest of the city stays as of 2013.
 
 ### The streets of Hà Nội
 
@@ -870,7 +875,7 @@ from outside; of the alleys those of the estate's own quarter (Vạn Bảo, Đ�
 | `engine/city/things.js`, `belt.js` | trees, poles and wires; the city beyond the squares (blocks of 50 m, towers) and the tower cranes over what was going up |
 | `engine/city/street.js` | what stands and is painted on the streets: names on their plates, house numbers, crossings, traffic lights, bus stops, hedges and railings, tea stalls, pots, bins, people who sit, stand and walk. Five draw calls in all. `ahead(x, z, heading)`: the light before whoever drives there |
 | `engine/city/traffic.js` | what goes by: motorbikes above all, bicycles, cars, buses, each choosing its way at every junction, keeping clear of the others and of him, stopping at the lights; and the motorbikes parked before the shops. Up to 420, two draw calls |
-| `engine/city/building.js` | a building of its own on its plot (below) |
+| `engine/city/building.js`, `shapes.js` | a building of its own on its plot (below); shapes written beforehand and lit by the city |
 | `places/ha-noi/rules.js`, `rows.js`, `hours.js` | what a kind of house is put together from; streets with habits of their own; what the sky, the sun and the lamps give at the three hours |
 | `places/ha-noi/streets.js` | the city as a site of this region and as the zone he walks in (`own`: `engine/world/foot.js`) |
 | `places/ha-noi/world/city/` | the squares, the kit, the pictures |
@@ -905,6 +910,25 @@ A building that is to look like itself, or to be entered, is made apart from the
 
 The pattern to follow is `places/ha-noi/buildings/lotte/index.js`: the Lotte tower as it stood in June 2013, unfinished, with what it rests on in its head, how it
 stood in other years (`setYear`) and a reach of its own, for it shows from everywhere.
+
+### Hồ Gươm through its years
+
+Round the lake what one sees is of the day: `places/ha-noi/data/bo-ho/EVIDENCE.md` says what changed when, what each part rests on and what is guessed.
+
+- **Made by hand** (`places/ha-noi/bo-ho/`): the ground of the walks, the tower, the bridge, the temple, the round house and its square, Thuỷ Tạ, the post office, the statue's garden, Tràng
+  Tiền Plaza, the opera, the palace, the front of the ice-cream hall and of the grandmother's house, the seats and lamps along the bank. `things.js` lists them (where, from how far they are
+  fetched, their plot, their days); each is a set in `world/b/`, whose dated parts `showAt(object, day)` shows or hides. `walk.js` is where one may go above the street: over the bridge, up to the
+  statue, up the palace's stairs. What stops him is `solids.js`, of the day too; all of it belongs to the one site that carries the walk (`bh-dat`).
+- **Fronts by the day**: `world/city/fronts.json` gives some 1,600 houses the face they had in each of five stretches of years, written from the lines of `data/bo-ho/fronts.txt` by
+  `make/fronts_by_day.py`. A look is one string: upper floors from below, a letter each, what it ends in, roof, paint, ground floor, boards. `engine/city/work.js` builds a square with it and says
+  which squares have to be laid again when the day passes into another stretch. The squares' own files are shared with the rest of the city.
+- **The road of the time**: `streets.js` → `heads()`. No helmets before 15/12/2007, many more bicycles before 2005, flame trees and crape myrtles in flower from May to July only.
+- **Days on foot** (`bo-ho/days.js`): the street of flowers at the New Year of 2010, and Friday evening to Sunday since September 2016. `traffic.close(ring)` lets nobody drive or park there,
+  `street.strolls(lines, many)` sends more people along lines of their own (`world/city/strolls.json`); on any other day they stroll along the bank. A thing that stands on such days only has
+  `on(day, hour)` in place of `from` and `to`.
+- **Its three doors** lead into places of their own, each made room by room with its light (`engine/rooms.js`), with an `EVIDENCE.md` and checks: `nha-ba-ngoai`, `cung-thieu-nhi`, `kem-trang-tien`.
+  `tools/inside.mjs` holds what every such place has to pass.
+- `node places/ha-noi/checks-lake.mjs` walks through all of it.
 
 ## anza-20606: what it rests on
 

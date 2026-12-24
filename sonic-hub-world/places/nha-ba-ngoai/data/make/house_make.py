@@ -13,7 +13,7 @@ pic = lambda m, r=.5, **k: dict(map=m, color='#ffffff', tile=[1, 1], clamp=True,
 M.update(plants.MATS)
 M.update({'pt': dict(color='#ffffff', nmap='paint_n', tile=[.6, .6], rough=.84, nk=.35), 'lime': dict(map='limewash', nmap='paint_n', color='#ffffff', tile=[2.6, 2.6], rough=.9, nk=.3), 'greyfloor': dict(map='cementgrey', color='#ffffff', tile=[1, 1], rough=.30), 'cream40': dict(map='creamtile40', color='#ffffff', tile=[1.2, 1.2], rough=.15),
  'whitew': dict(map='whitewall', color='#ffffff', tile=[1.2, 1.2], rough=.14), 'figg': dict(map='fig_green', color='#ffffff', tile=[.4, .4], rough=.34), 'figb': dict(map='fig_brown', color='#ffffff', tile=[.4, .4], rough=.34), 'garden': pic('garden', .38), 'lace': pic('lace', .7), 'seatrun': pic('seatrun', .95), 'patch': pic('patch', .95), 'bedcloth': dict(map='bedcloth', color='#ffffff', tile=[1.1, 1.1], rough=.95), 'pearl': dict(map='pearl', color='#ffffff', tile=[.55, .55], rough=.08),
- 'doorscroll': cut('doorscroll'), 'transom': cut('transom'), 'balus': cut('balus'), 'balusdark': cut('balusdark'), 'grille': cut('grille'), 'fret': cut('fret', '#6e4a42', .3), 'altarfret': cut('altarfret', '#3a2624', .28), 'flaking': dict(cut('flaking', r=.95), two=False), 'calendar13': pic('calendar13', .4), 'cert': pic('cert', .25), 'collage': pic('collage', .2), 'river': pic('river', .25), 'win98': dict(map='win98', color='#000000', emap='win98', emi=(1, 1, 1), lamp='screen', tile=[1, 1], clamp=True, rough=.15),
+ 'doorscroll': cut('doorscroll'), 'transom': cut('transom'), 'balus': cut('balus'), 'balusdark': cut('balusdark'), 'grille': cut('grille'), 'fret': cut('fret', '#6e4a42', .3), 'altarfret': cut('altarfret', '#3a2624', .28), 'flaking': dict(cut('flaking', r=.95), two=False), 'calendar_a': pic('calendar_a', .4), 'cert': pic('cert', .25), 'collage': pic('collage', .2), 'river': pic('river', .25), 'win98': dict(map='win98', color='#000000', emap='win98', emi=(1, 1, 1), lamp='screen', tile=[1, 1], clamp=True, rough=.15),
  'doorw': dict(map='mahogany', color='#7a5148', tile=[1.2, .6], rough=.28), 'blackw': dict(map='sofa', color='#4a3330', tile=[1.2, .6], rough=.22), 'sofaw': dict(map='sofa', color='#7d544a', tile=[1.2, .6], rough=.24), 'lightw': dict(map='pine', color='#e9b878', tile=[1.2, .6], rough=.35), 'navy': dict(color='#2a3a46', map='cloth', nmap='weave_n', tile=[.3, .3], rough=.95, nk=.5), 'frost': dict(color='#dfe8e6', rough=.35, opacity=.72, two=True, shade=True, thin=.62), 'dull': dict(map='concrete', nmap='concrete_n', color='#c9c4ba', tile=[1.6, 1.6], rough=.95, nk=.7), 'rockw': dict(map='concrete', nmap='concrete_n', color='#7d746a', tile=[.5, .5], rough=.95, nk=1.4)})
 ROOFLIGHT = (.25, 8.75, 1.45, 9.95)
 PAINT = dict(a1995='pt#ece3c6', b1999='pt#ece3c6', c2004='lime#e6ddc2', d2008='lime#dcd9c0', e2010='pt#eceac4', f2013='pt#eef0ec', g2018='pt#e9ebe6')
@@ -45,7 +45,7 @@ def frontdoors(k, p):
     with k.at(a1 - f - .003, .006, -.045, ry=-90): glassleaf(k, w - .006, LEAF - .01)
     k.solid((a0, 0, -.14), (x, LEAF, .02)); k.solid((x - .02, 0, -.03), (x + .06, LEAF, w)); k.solid((a1 - f - .05, 0, -.03), (a1, LEAF, w)); k.box(a0, -.001, -.2, a1, .012, .0, 'stone', skip='y')
 # ── the room itself ──
-def shell13(k, p):
+def the_shell(k, p):
     wall = PAINT[p]; fl = 'cream40' if new(p) else 'greyfloor'; z0, z1, d = PIL
     floor(k, (-W, 0, W, L), fl); ceil(k, (-W, 0, W, L), 'pt#f1efe6', H, lm=24)
     face(k, 'S', 0, -W, W, wall, [DR], y1=H); reveal(k, 'x', -.2, 0, DR, wall)
@@ -77,11 +77,11 @@ def stepped(k, wall):
 # ── behind it: the stair, the hall, the way to the kitchen ──
 RISE, RUN = UP / 18, .235; S0, S1 = -.52, 1.13
 def reveal2(k, r, y0, y1, mat): x0, z0, x1, z1 = r; face(k, 'S', z0, x0, x1, mat, y0=y0, y1=y1, lm=30); face(k, 'N', z1, x0, x1, mat, y0=y0, y1=y1, lm=30); face(k, 'E', x0, z0, z1, mat, y0=y0, y1=y1, lm=30); face(k, 'W', x1, z0, z1, mat, y0=y0, y1=y1, lm=30)
-def hall13(k, p):
+def the_stairs(k, p):
     wall = PAINT[p]; x0, z0, x1, z1 = HALL; fl = 'cream40' if new(p) else 'figb'; m = 'dull#d8d0c0' if not new(p) else 'granite'
     floor(k, (x0, L, x1, z1), fl); dz = (-1.2, -.38, 0, 2.3); vt = (-.14, .74, 2.01, 2.34)
     face(k, 'E', x0, L, z1, wall, y1=UH); face(k, 'W', x1, L, z1, wall, y1=UH); face(k, 'N', z1, x0, x1, wall, [dz, vt] if stair(p) else [dz], y1=UH); reveal(k, 'x', z1, z1 + T, dz, wall); ceil(k, (x0, z0 - T, x1, z1), 'pt#efece2', UH, [ROOFLIGHT]); r_ = ROOFLIGHT; k.quad((r_[0], UH + .12, r_[1]), (r_[2], UH + .12, r_[1]), (r_[2], UH + .12, r_[3]), (r_[0], UH + .12, r_[3]), 'glass', lm=0); reveal2(k, r_, UH, UH + .12, 'pt#efece2')
-    if stair(p): reveal(k, 'x', z1, z1 + T, vt, wall); pq(k, vt[1], vt[2], vt[0], vt[3], z1 + .05, 'transom', lm=0); face(k, 'S', L + T, x0, x1, wall, [(x0, x1, UP, UP + 2.1)] if False else [(-1.55, -.75, UP, UP + 2.1)], y0=H, y1=UH)
+    if stair(p): reveal(k, 'x', z1, z1 + T, vt, wall); pq(k, vt[1], vt[2], vt[0], vt[3], z1 + .05, 'transom', lm=0); face(k, 'S', L + T, x0, x1, wall, [(-1.55, -.75, UP, UP + 2.1)], y0=H, y1=UH)
     else: face(k, 'S', L + T, x0, x1, wall, [OPEN, VENT, (-1.55, -.75, UP, UP + 2.1)], y1=UH)
     zf0, zf1 = L + T + .02, L + T + .90; zb0, zb1 = L + T + .97, z1 - .02                    # the two flights
     def flight(xa, ya, n, d, z0_, z1_):
@@ -101,15 +101,15 @@ def hall13(k, p):
         beam(k, (xa, ya + h + .03, zz), (xb, yb + h + .03, zz), .055, .06, 'doorw', r=.012, lm=0)
     sc = 'balus' if stair(p) else 'balusdark'; rail((S0 + .05, RISE), (lx, 8 * RISE), zf1 + .035, sc); rail((lx, 8 * RISE), (x + .02, UP), zb0 - .035, sc)
     for q, y0, y1 in ((S0 + .03, 0, 1.08), (lx + .03, 7 * RISE, 8 * RISE + 1.7), (x, UP - .1, UP + .98)): k.box(q - .04, y0, zf1 + .0, q + .04, y1, zf1 + .07, 'doorw', r=.01, grain='y')
-    k.box(x0, UP, z0 - T + .001, x0 + .001, UP + .001, z1, 'doorw', lm=0); rail((x, UP), (x, UP), zb0, sc) if False else None
-    k.solid((S0, 0, zf0), (x1, .02, zf0 + .001)); k.solid((S0 + RUN * 3, 0, zf1), (x1, UP * .3, zb0)); k.solid((-.38, 0, zb0), (x1, 1.0, z1)) if True else None
+    k.box(x0, UP, z0 - T + .001, x0 + .001, UP + .001, z1, 'doorw', lm=0)
+    k.solid((S0, 0, zf0), (x1, .02, zf0 + .001)); k.solid((S0 + RUN * 3, 0, zf1), (x1, UP * .3, zb0)); k.solid((-.38, 0, zb0), (x1, 1.0, z1))
     # the door to the kitchen: dark leaves, one stands open
     casing(k, 'x', z1, z1 + T, dz, 'doorw'); floor(k, (dz[0], z1, dz[1], z1 + T), fl)
     with k.at(dz[0] + .04, .006, z1 + T + .01, ry=-92): glassleaf(k, .74, 2.22, g=(1.05, 2.08), scroll='doorscroll')
     k.solid((dz[0], 0, z1 + T), (dz[0] + .1, 2.2, z1 + T + .75))
     if p >= 'd': shoes(k)
 def shoes(k):
-    with west(k, -W + .01, 9.9): k.box(-.32, 0, 0, .32, .78, .26, 'lightw#c9a884', r=.004); [sandals(k, -.2 + i * .2, .80 if False else .785, .13, c) for i, c in enumerate(('3a2f2a', '6a2f34', '2f3a4a'))]
+    with west(k, -W + .01, 9.9): k.box(-.32, 0, 0, .32, .78, .26, 'lightw#c9a884', r=.004); [sandals(k, -.2 + i * .2, .785, .13, c) for i, c in enumerate(('3a2f2a', '6a2f34', '2f3a4a'))]
 def sandals(k, x, y, z, c): [k.box(x + s * .045 - .035, y, z - .11, x + s * .045 + .035, y + .025, z + .11, 'mt#' + c, r=.01, lm=0) for s in (-1, 1)]
 # ── things the pictures show, by their time ──
 def bench(k, w=1.9, bays=3, D=.72, runner=True, cush=2):
@@ -128,7 +128,7 @@ def bench(k, w=1.9, bays=3, D=.72, runner=True, cush=2):
         for i in range(bays):
             c = -w / 2 + .05 + (i + .5) * bw; q = .15; k.box(c - q - .02, b0 + .05, -.014, c - q, b1 - .055, .014, m, lm=0); k.box(c + q, b0 + .05, -.014, c + q + .02, b1 - .055, .014, m, lm=0); pq(k, c - q, b0 + .06, c + q, b0 + .36, .006, 'fret', lm=0); pq(k, c - q, b0 + .06, c + q, b0 + .36, -.006, 'fret', lm=0, back=True); k.box(c - q, b0 + .36, -.014, c + q, b0 + .38, .014, m, lm=0)
             for sx in (-1, 1): x = c + sx * (bw / 4 + q / 2 + .02); k.box(x - .011, b0 + .05, -.012, x + .011, b1 - .055, .012, m, lm=0)
-    if runner: k.box(-w / 2 + pw + .02, s, -D / 2 + .09, w / 2 - pw - .02, s + .032, D / 2 - .03, 'seatrun', r=.012, lm=30) if False else runpad(k, w - 2 * pw - .04, D - .13, s)
+    if runner: runpad(k, w - 2 * pw - .04, D - .13, s)
     for i in range(cush):
         x = (-1 if i == 0 else 1) * (w / 2 - .30)
         with k.at(x, s + .04, -D / 2 + .19, rx=70): pillow(k, .40, .40, .13, 'patch', uv=np.stack(np.meshgrid(np.linspace(0, 1, 15), np.linspace(0, 1, 15)), 2))
@@ -305,17 +305,18 @@ def furnish(k, p):
         if p < 'e':
             z0, z1, y0, y1 = L - .33 - 3.62, L - .33, .29, .29 + 2.54; k.quad((XE - .006, y0, z0), (XE - .006, y0, z1), (XE - .006, y1, z1), (XE - .006, y1, z0), 'garden', [[0, 0], [1, 0], [1, 1], [0, 1]], 34)
     if p in ('a1995', 'b1999'):
-        with west(k, XW + .47, 1.95): clothsofa(k, 3, (1, 0) if False else (0, 0))
+        with west(k, XW + .47, 1.95): clothsofa(k, 3, (0, 0))
         with north(k, -.55, .50): clothsofa(k, 2, (0, 0))
         with k.at(XW + .46, 0, .52): k.box(-.43, .02, -.43, .42, .45, .42, 'navy', r=.05); k.box(-.44, .3, -.44, .44, .82, -.22, 'navy', r=.07); k.box(-.44, .3, -.44, -.22, .82, .44, 'navy', r=.07); k.solid((-.44, 0, -.44), (.44, .8, .44))
         with k.at(-.30, 0, 1.95, ry=90): lacquer(k)
         with k.at(-.30, .46, 1.95, ry=90): teaset(k, True)
-        with k.at(.62, 0, 2.05): k.box(-.27, .02, -.27, .27, .42, .27, 'navy', r=.05); k.solid((-.27, 0, -.27), (.27, .42, .27))
-        with west(k, XW, 3.05, 1.45): framed(k, .30, .45, 'calendar13', 'pa#e9e6da', .004) if p == 'a1995' else framed(k, .86, .56, 'river')
-        with k.at(.35 if p == 'a1995' else .15, 0, 5.75, ry=90 if p == 'a1995' else 90): steeltable(k)
-        with k.at(.35 if p == 'a1995' else .15, .745, 5.75, ry=90): dishes(k)
-        for x, z, a in ((-.42, 5.3, 90), (-.42, 6.1, 90), (.88, 5.3, -90), (.88, 6.1, -90), (.2, 4.68, 0), (.25, 6.9, 180)):
-            with k.at(x + (0 if p == 'a1995' else -.2), 0, z, ry=a): foldchair(k, '4a1a20' if p == 'a1995' else '1c1c1e')
+        with k.at(.62, 0, 2.05): k.box(-.27, .02, -.27, .27, .42, .27, 'navy', r=.05); k.solid((-.10, 0, -.10), (.10, .42, .10))        # (low: one squeezes past between it and the table)
+        with west(k, XW, 3.05, 1.45): framed(k, .30, .45, 'calendar_a', 'pa#e9e6da', .004) if p == 'a1995' else framed(k, .86, .56, 'river')
+        x_, z_ = (.35, 5.75) if p == 'a1995' else (.15, 6.5)                                            # (in 1999 further back: one has to get past the computer's chair)
+        with k.at(x_, 0, z_, ry=90): steeltable(k)
+        with k.at(x_, .745, z_, ry=90): dishes(k)
+        for x, z, a in ((-.42, 5.3, 90), (-.42, 6.1, 90), (.88, 5.3, -90), (.88, 6.1, -90), (.2, 4.68, 0), (.25, 6.9, 180)) if p == 'a1995' else ((-.62, 6.2, 90), (-.62, 6.9, 90), (.68, 6.2, -90), (.68, 6.9, -90), (.3, 5.42, 0)):
+            with k.at(x, 0, z, ry=a): foldchair(k, '4a1a20' if p == 'a1995' else '1c1c1e')
     if p == 'a1995':
         with south(k, 1.02, L - .01): altar(k, False)
         with k.at(-1.30, 0, 3.32): kumquat(k)
@@ -344,11 +345,10 @@ def furnish(k, p):
             with k.at(x, 0, z, ry=a): foldchair(k, '1c1c1e')
         for z, n in ((1.9, 'quat1'), (5.65, 'quat2')):
             with k.at(0, H, z): fan(k, n)
-        with west(k, XW, 6.3, 1.35): framed(k, .30, .45, 'calendar13', 'pa#e9e6da', .004)
+        with west(k, XW, 6.3, 1.35): framed(k, .30, .45, 'calendar_a', 'pa#e9e6da', .004)
     if p == 'd2008':
         with south(k, .62, L - .01): altar(k, True)
         with west(k, XW + .46, 2.35): bench(k, 1.95, 3)
-        with south(k, -.90, 3.42): armchair(k) if False else None
         with k.at(-.62, 0, 3.30, ry=180): armchair(k)
         with k.at(-.62, 0, .82, ry=0): armchair(k)
         with k.at(-.62, 0, 2.05, ry=90): teatable(k)
@@ -359,7 +359,7 @@ def furnish(k, p):
         with k.at(1.18, 0, 5.35, ry=-88): motorbike(k, '#1f4a8a', 'scooter')
         for z, n in ((1.9, 'quat1'), (5.65, 'quat2')):
             with k.at(0, H, z): fan(k, n)
-        with west(k, XW, 6.2, 1.35): framed(k, .30, .45, 'calendar13', 'pa#e9e6da', .004)
+        with west(k, XW, 6.2, 1.35): framed(k, .30, .45, 'calendar_a', 'pa#e9e6da', .004)
         with k.at(.55, 0, .75, ry=200): foldchair(k, '5a1a22')
     if p >= 'e':
         # since the works the seats stand along the other wall, past the pilaster, the television under the stair
@@ -386,7 +386,7 @@ def furnish(k, p):
             with k.at(-1.36, 0, 3.3): kumquat(k)
             with k.at(-1.30, 0, 7.4): plasticstool(k, 'b8242a')
 # ── the kitchen at the back ──
-def kitchen13(k, p):
+def the_kitchen(k, p):
     x0, z0, x1, z1 = KIT; n = new(p) or p == 'e2010'; wall = PAINT[p] if new(p) else 'lime#e4dfb8'; Hk = 2.95; dn = (-1.2, -.38, 0, 2.3); dS = (.62, 1.42, 0, 2.15); wn = (-1.10, .38, .95, 2.25)
     floor(k, KIT, 'cream40' if n else 'greyfloor'); ceil(k, KIT, 'pt#efece2', Hk); face(k, 'S', z0, x0, x1, wall, [dn], y1=Hk); face(k, 'N', z1, x0, x1, wall, [dS, wn], y1=Hk); face(k, 'E', x0, z0, z1, wall, y1=Hk); face(k, 'W', x1, z0, z1, wall, y1=Hk); reveal(k, 'x', z1, z1 + T, dS, wall); reveal(k, 'x', z1, z1 + T, wn, wall)
     # outside its window: a narrow gap, the neighbour's rose wall
@@ -395,7 +395,7 @@ def kitchen13(k, p):
     for x in (wn[0], (wn[0] + wn[1]) / 2 - .025, wn[1] - .05): b(x, wn[2], z1 + .09, x + .05, wn[3], z1 + .15)
     b(wn[0], wn[3] - .05, z1 + .09, wn[1], wn[3], z1 + .15); b(wn[0], wn[2], z1 + .09, wn[1], wn[2] + .05, z1 + .15); w = (wn[1] - wn[0]) / 2
     for s in (0, 1):
-        with k.at(wn[0] + .04 if not s else wn[1] - .04, wn[2] + .05, z1 + .17, ry=-78 if not s else 258): glassleaf(k, w - .08, wn[3] - wn[2] - .1, g=(.18, wn[3] - wn[2] - .2), scroll='doorscroll') if False else shutter_(k, w - .08, wn[3] - wn[2] - .1)
+        with k.at(wn[0] + .04 if not s else wn[1] - .04, wn[2] + .05, z1 + .17, ry=-78 if not s else 258): shutter_(k, w - .08, wn[3] - wn[2] - .1)
     casing(k, 'x', z1, z1 + T, dS, 'doorw')
     with k.at(dS[0] + .04, .006, z1 + .06): glassleaf(k, dS[1] - dS[0] - .08, 2.08, g=(.95, 1.98))
     k.solid((x0, 0, z1), (x1, 2.9, z1 + .1)); k.solid((x0, 0, z0 - T), (dn[0], 2.9, z0)); k.solid((dn[1], 0, z0 - T), (x1, 2.9, z0))
@@ -411,13 +411,12 @@ def kitchen13(k, p):
         with k.at(.10, .86, z0 + .30): k.box(-.34, 0, -.19, .34, .05, .19, 'steelm', r=.01); [(k.lathe([(.055, .05), (.06, .062), (.03, .066)], 'black', 16), k.at(0, 0, 0)) for _ in (0,)]; [ring_(k, s * .17) for s in (-1, 1)]
         with k.at(.27, .92, z0 + .30): k.lathe([(.001, 0), (.13, 0), (.135, .01), (.135, .13), (.13, .135)], 'steelm', 24); k.lathe([(.135, .135), (.10, .16), (.02, .172), (.001, .172)], 'steelm', 24); k.ball(0, .185, 0, .014, 'black', 8, 6)
         with k.at(x1 - .30, .86, z0 + 1.15, ry=-90): k.box(-.23, 0, -.17, .23, .27, .17, 'pl#c9ccce', r=.01); k.box(-.20, .04, .17, .08, .24, .176, 'glassdark', lm=0); k.box(.11, .04, .17, .21, .24, .175, 'pl#3a3c40', lm=0)
-        with k.at(x1 - .34, 0, z0 + 2.25, ry=-90): fridge13(k)
+        with k.at(x1 - .34, 0, z0 + 2.25, ry=-90): the_fridge(k)
         k.solid((-.36, 0, z0), (x1, 1.0, z0 + .6)); k.solid((x1 - .6, 0, z0), (x1, 1.0, z0 + 1.77)); k.solid((x1 - .7, 0, z0 + 1.9), (x1, 1.7, z0 + 2.6))
         with k.at(-.62, 0, 12.55, ry=90): k.box(-.90, .72, -.42, .90, .75, .42, 'sofaw#8a5a50', r=.008, grain='x'); [k.box(a * .82 - .035, 0, b_ * .35 - .035, a * .82 + .035, .72, b_ * .35 + .035, 'sofaw', r=.005) for a in (-1, 1) for b_ in (-1, 1)]; k.box(-.86, .752, -.38, .86, .758, .38, 'glasstop', lm=0); k.solid((-.9, 0, -.42), (.9, .75, .42))
         with k.at(-.62, .76, 12.55, ry=90): dishes(k, 8, 2)
         for x, z, a in ((-1.32, 12.0, 90), (-1.32, 12.6, 90), (-1.32, 13.2, 90), (.08, 12.2, -90), (.08, 12.95, -90)):
             with k.at(x, 0, z, ry=a): chair(k, 'chairdark', seat='mt#4a1c20')
-        with k.at(1.30, 0, 13.55, ry=-60): k.lathe([(.001, .0), (.42, .0), (.42, .025), (.001, .025)], 'pl#5a2a22', 30) if False else None
     else:
         # before: a tiled bench with a gas ring, a wooden food cupboard, the pale green refrigerator the picture of 2004 has through the opening
         k.box(.3, 0, z0, x1, .78, z0 + .58, 'dull#c9c2b2', r=.01); k.box(.28, .78, z0, x1, .82, z0 + .60, 'whitew', r=.004); k.panel((.28, .82, z0 + .006), (1, 0, 0), (0, 1, 0), x1 - .28, .6, 'whitew'); k.solid((.28, 0, z0), (x1, .82, z0 + .6))
@@ -429,7 +428,7 @@ def kitchen13(k, p):
         with k.at(-.75, .63, 12.7): bowl_(k, .1, .05, .07, .06); bowl_(k, -.14, -.1, .07, .06); k.lathe([(.05, 0), (.055, .2), (.03, .26), (.03, .3)], 'greenglass', 14)
         for x, z in ((-1.32, 12.35), (-.2, 12.95), (-.95, 13.45)):
             with k.at(x, 0, z): plasticstool(k, 'b8242a', .42)
-def fridge13(k):
+def the_fridge(k):
     k.box(-.30, .03, -.30, .30, 1.62, .26, 'me#a9adb0', r=.015); k.box(-.295, .05, .262, .295, 1.02, .315, 'me#b4b8ba', r=.02); k.box(-.295, 1.04, .262, .295, 1.61, .315, 'me#b4b8ba', r=.02); [k.box(-.27, a, .315, -.245, b, .345, 'chrome', r=.006, lm=0) for a, b in ((.62, .98), (1.08, 1.36))]; k.box(-.2, 1.62, -.2, .22, 1.70, .16, 'steelm', r=.03); k.solid((-.3, 0, -.3), (.3, 1.65, .32))
 def kd(k, x, y, w, h, z): k.box(x, y, z, x + w, y + h, z + .018, 'lightw', r=.004, grain='y'); k.box(x + .05, y + .05, z + .018, x + w - .05, y + h - .05, z + .023, 'lightw#e8cda0', r=.003, grain='y', lm=0); k.box(x + w / 2 - .05, y + h - .035, z + .018, x + w / 2 + .05, y + h - .025, z + .035, 'chrome', lm=0)
 def kd2(k, j):
@@ -457,21 +456,21 @@ def upstairs(k, p):
     with west(k, x0, 6.9, y + 2.5): tubelamp(k, 1.23, on='tubev')
     # front: the wardrobe in the corner by the window, the glass cabinet, the bed
     with east(k, x1 - .01, .72, y): k.box(-.62, .06, 0, .62, 1.92, .55, 'blackw#a07a70', r=.008, grain='y'); k.box(-.65, 1.92, -.0, .65, 1.98, .58, 'blackw#a07a70', r=.01, grain='x'); [k.box(s * .31 - .285, .12, .55, s * .31 + .285, 1.86, .566, 'blackw#b08a7e', r=.01, grain='y') for s in (-1, 1)]; [k.box(s * .04 - .008, .95, .566, s * .04 + .008, 1.10, .58, 'chrome', lm=0) for s in (-1, 1)]; k.solid((-.62, 0, 0), (.62, 1.95, .55))
-    with east(k, x1 - .01, .72, y + 1.98): [box(k, w_, h_, .4, c, y=0) if False else k.box(-.5 + i * .5, 0, .08, -.08 + i * .5, .16, .46, 'cl#' + c, r=.05) for i, (w_, h_, c) in enumerate(((.4, .16, '6a6f5a'), (.4, .16, '3f6a4a')))]
+    with east(k, x1 - .01, .72, y + 1.98): [k.box(-.5 + i * .5, 0, .08, -.08 + i * .5, .16, .46, 'cl#' + c, r=.05) for i, (w_, h_, c) in enumerate(((.4, .16, '6a6f5a'), (.4, .16, '3f6a4a')))]
     with east(k, x1 - .01, 2.30, y):
         k.box(-.88, .10, 0, .88, 1.00, .42, 'blackw', r=.006, grain='x'); k.box(-.92, 1.00, -.0, .92, 1.04, .46, 'blackw', r=.008, grain='x'); k.box(-.84, .16, .42, .0, .94, .428, 'glassdark', lm=20); k.box(.02, .16, .42, .84, .94, .432, 'blackw#8a6a60', r=.006, grain='y'); [k.box(-.80 + i * .16, .60, .425, -.72 + i * .16, .74, .436, 'gl#b8c4c0', lm=0) for i in range(5)]; [turned(k, s * .78, .36, .11, .07, 'blackw') for s in (-1, 1)]; k.solid((-.9, 0, 0), (.9, 1.04, .46))
     if late:
         with k.at(x1 - .27, y + 1.04, 2.62, ry=-90): tvset(k, .98, .58)
         with east(k, x1, 2.25, y + 1.98): framed(k, .92, .42, 'collage', 'gl#1a1816', .045)
-        with east(k, x1, 2.05, y + 1.62): framed(k, .16, .22, 'calendar13', 'gl#6a4a3a', .015)
+        with east(k, x1, 2.05, y + 1.62): framed(k, .16, .22, 'calendar_a', 'gl#6a4a3a', .015)
         with k.at(.30, y, .95, ry=-160): bentwood(k)
-        with k.at(-.92, y, 1.75): bed13(k, 'bedcloth')
+        with k.at(-.92, y, 1.75): the_bed(k, 'bedcloth')
         with k.at(.55, y, 3.95, ry=200): foldchair(k, '4a2a22')
     else:
         with k.at(x1 - .27, y + 1.04, 2.55, ry=-90): k.box(-.26, .02, -.22, .26, .44, .06, 'pl#3a3632', r=.02); k.box(-.215, .06, .06, .215, .40, .066, 'tvglass', lm=20); k.box(-.24, .02, -.36, .24, .36, -.2, 'pl#2a2724', r=.06)
-        with k.at(-.92, y, 1.75): bed13(k, 'greenfl' if os.path.exists(os.path.join(os.environ.get('TEX', '/home/claude/vb/make/tex'), 'greenfl.webp')) else 'cl#9db0a0')
+        with k.at(-.92, y, 1.75): the_bed(k, 'greenfl' if os.path.exists(os.path.join(os.environ.get('TEX', '/home/claude/vb/make/tex'), 'greenfl.webp')) else 'cl#9db0a0')
         with k.at(.45, y, 1.1, ry=30): plasticstool(k, 'b8242a')
-        with east(k, x1, 2.3, y + 1.7): framed(k, .30, .45, 'calendar13', 'pa#e9e6da', .004)
+        with east(k, x1, 2.3, y + 1.7): framed(k, .30, .45, 'calendar_a', 'pa#e9e6da', .004)
     # behind the partition: shelves painted grey-blue, a table to work at, the cuckoo clock and the old switchboard by the door
     with east(k, x1 - .01, 5.75, y):
         for i in range(5): k.box(-.72, .35 + i * .42, 0, .72, .37 + i * .42, .30, 'pt#c9d3d6', r=.003)
@@ -486,29 +485,29 @@ def upstairs(k, p):
     with west(k, x0, 7.35, y + 1.55): cuckoo(k)
     with west(k, x0, 5.15, y + 1.35): k.box(-.10, 0, 0, .10, .26, .03, 'pl#d8cfae', r=.004); [k.cyl((s * .05, .17, .03), (s * .05, .17, .055), .024, 'gl#e6e0cc', n=14) for s in (-1, 1)]; k.box(-.03, .04, .03, .03, .10, .045, 'black', lm=0); wire(k, [(0, .26, .01), (0, .9, .008)], 'd8d4c8', .004)
 def cuckoo(k):
-    k.box(-.10, 0, 0, .10, .22, .10, 'blackw', r=.006); [beam(k, (0, .33, .06), (s * .17, .20, .06), .13, .018, 'blackw', r=.004, lm=0) for s in (-1, 1)]; k.lathe([(.001, 0), (.06, 0), (.06, .006), (.001, .006)], 'gl#e9e0c8', 20) if False else None
+    k.box(-.10, 0, 0, .10, .22, .10, 'blackw', r=.006); [beam(k, (0, .33, .06), (s * .17, .20, .06), .13, .018, 'blackw', r=.004, lm=0) for s in (-1, 1)]
     with k.at(0, .10, .101, rx=90): k.disc(.058, 0, 'gl#e9e0c8', 20); 
     for i in range(7): a = i / 7 * 6.28; k.ball(math.cos(a) * .10, .16 + math.sin(a) * .11, .10, .028, 'blackw', 7, 5)
-    [wire(k, [(s * .03, 0, .05), (s * .03, -.45 - .12 * s, .05)], '8a7a4a', .0025) for s in (-1, 1)]; [k.lathe([(.012, -.57 - .12 * s), (.016, -.53 - .12 * s), (.010, -.45 - .12 * s)], 'bark', 8) for s in (-1, 1)] if False else None
+    [wire(k, [(s * .03, 0, .05), (s * .03, -.45 - .12 * s, .05)], '8a7a4a', .0025) for s in (-1, 1)]
 def bentwood(k):
     """the armchair of bent light wood with its dark cloth"""
     m = 'lightw#e2bc84'
     for s in (-1, 1): k.tube([(s * .30, .02, .34), (s * .30, .012, -.28), (s * .30, .06, -.36), (s * .30, .34, -.30), (s * .30, .56, -.10), (s * .30, .60, .20), (s * .30, .54, .32), (s * .30, .30, .36), (s * .30, .05, .36)], .021, m, n=8, closed=False)
     P = np.array([[(-.27 + .54 * u, *q) for u in np.linspace(0, 1, 5)] for q in ((.98, -.44), (.80, -.37), (.60, -.28), (.42, -.16), (.36, -.04), (.40, .16), (.44, .34), (.42, .38))]); k.net(P, 'cl#3a3c36', two=True, lm=24); k.net(P + [0, -.05, -.02], m, two=True, lm=0); k.solid((-.32, 0, -.36), (.32, .9, .38))
-def bed13(k, cloth):
+def the_bed(k, cloth):
     k.box(-.72, .10, -1.0, .72, .34, 1.0, 'mahd', r=.008, grain='z'); k.box(-.70, .34, -.98, .70, .50, .98, 'cloth', r=.05); k.box(-.72, .10, -1.04, .72, .92, -1.0, 'mahd', r=.01, grain='x')
     u, v = np.meshgrid(np.linspace(-1, 1, 11), np.linspace(-1, 1, 15)); r = np.random.default_rng(3); P = np.stack([u * .76, .52 + .02 * r.normal(0, 1, u.shape) * (np.abs(u) < .95) - .16 * (np.abs(u) > .95), v * .62 + .30], 2); k.net(P[::-1], cloth, lm=30, two=True)
     with k.at(0, .50, -.78): pillow(k, 1.05, .40, .13, 'cl#d8d2c0')
     k.solid((-.72, 0, -1.02), (.72, .55, 1.0))
 # ── the yard and the way in ──
-def outside13(k, p):
+def the_front(k, p):
     x0, z0, x1, z1 = YARD; wl = 'lime#d9cfbb' if p < 'f' else 'lime#ddd6c8'; fl = 'whitew#d2cfc4' if new(p) else 'dull'; q0, qz, q1, qe = PASS
     floor(k, (x0, z0, x1, z1), fl, -.06); face(k, 'E', x0, z0, z1, wl, y0=-.06, y1=SKY); face(k, 'W', x1, z0, z1, wl, y0=-.06, y1=SKY); wu = (-1.05, .85, UP + .92, UP + 2.2); face(k, 'N', z1, x0, x1, wl, [DR, wu], y0=-.06, y1=SKY); nw = (.35, 1.45, 3.9, 5.2); face(k, 'S', z0, x0, x1, wl, [(q0, q1, -.06, 2.55), nw], y0=-.06, y1=SKY)
     pq(k, nw[0], nw[2], nw[1], nw[3], z0 - .04, 'grille', lm=0); k.quad((nw[0], nw[2], z0 - .14), (nw[1], nw[2], z0 - .14), (nw[1], nw[3], z0 - .14), (nw[0], nw[3], z0 - .14), 'glassdark', lm=0)
     k.box(DR[0] - .1, 2.72, z1 - .62, DR[1] + .1, 2.80, z1, 'dull#cfc8ba', r=.006)                                                 # a slab over the doors
-    k.box(q1, -.06, z0 + .02, q1 + .06, 6.2, z0 + .08, 'pl#c9ccc8', r=.02) if False else k.cyl((x1 - .10, -.06, z0 + .10), (x1 - .10, SKY, z0 + .10), .055, 'pl#c4c8c4', n=12)
+    k.cyl((x1 - .10, -.06, z0 + .10), (x1 - .10, SKY, z0 + .10), .055, 'pl#c4c8c4', n=12)
     # the passage beside the shop
-    ph = 2.62; k.box(q0, -.08, qe - .10, q1, -.028, qe + .01, 'stone', skip='xXy'); ws = 'lime#d6ccb0' if p < 'f' else 'lime#dcd8cc'; floor(k, (q0, qz, q1, qe + .001), 'dull#b9b2a6' if not new(p) else 'dull#cfc9bd', -.03); face(k, 'E', q0, qz, qe, ws, y0=-.06, y1=ph); face(k, 'W', q1, qz, qe, ws, y0=-.06, y1=ph); ceil(k, (q0, qz, q1, qe), 'pt#ddd8cb', ph); reveal(k, 'x', qe - .12, qe, (q0, q1, -.06, 2.55), wl) if False else None
+    ph = 2.62; k.box(q0, -.08, qe - .10, q1, -.028, qe + .01, 'stone', skip='xXy'); ws = 'lime#d6ccb0' if p < 'f' else 'lime#dcd8cc'; floor(k, (q0, qz, q1, qe + .001), 'dull#b9b2a6' if not new(p) else 'dull#cfc9bd', -.03); face(k, 'E', q0, qz, qe, ws, y0=-.06, y1=ph); face(k, 'W', q1, qz, qe, ws, y0=-.06, y1=ph); ceil(k, (q0, qz, q1, qe), 'pt#ddd8cb', ph)
     for z in np.arange(qz + .6, qe, 1.05): k.box(q0, ph - .11, z, q1, ph, z + .09, 'doorw' if p < 'e' else 'pt#d6d0c2', skip='xXY', lm=20)
     [k.box(x, -.03, qz, x + s * .006, .92, qe, 'mt#8a8f86' if p < 'f' else 'mt#b9b6ac', lm=16) for x, s in ((q0, 1), (q1, -1))]
     for i, z in enumerate((-8.4, -5.6)):
@@ -516,7 +515,7 @@ def outside13(k, p):
     with k.at(q0, 1.55, -8.9, ry=90): [k.box(-.34 + i * .24, 0, 0, -.14 + i * .24, .27, .12, 'pl#d2d0c6', r=.008) for i in range(3)]; [k.box(-.31 + i * .24, .12, .12, -.17 + i * .24, .22, .124, 'glassdark', lm=0) for i in range(3)]
     [wire(k, [(q0 + .012, 2.35 - .05 * i, qz + .1), (q0 + .012, 2.30 - .05 * i, -6.5), (q0 + .012, 2.36 - .05 * i, qe - .1)], c, .006) for i, c in enumerate(('2a2a28', '3a3a38', 'd8d4c8'))]
     # the gate to the street: two sheet leaves under bars
-    k.box(q0, -.03, qz - .05, q0 + .05, 2.3, qz, 'iron', lm=0); k.box(q1 - .05, -.03, qz - .05, q1, 2.3, qz, 'iron', lm=0); face(k, 'S', qz - .06, q0, q1, ws, [(q0, q1, -.03, 2.3)], y0=-.03, y1=ph) if False else k.box(q0, 2.24, qz - .08, q1, ph, qz, ws, skip='xXYy')
+    k.box(q0, -.03, qz - .05, q0 + .05, 2.3, qz, 'iron', lm=0); k.box(q1 - .05, -.03, qz - .05, q1, 2.3, qz, 'iron', lm=0); k.box(q0, 2.24, qz - .08, q1, ph, qz, ws, skip='xXYy')
     gw = (q1 - q0 - .1) / 2; gc = 'pl#3f6a5a' if p < 'e' else 'pl#5a6a72'
     for s in (0, 1): x = q0 + .05 + s * gw; k.box(x + .004, .02, qz - .03, x + gw - .004, 1.55, qz - .012, gc, r=.003); [k.box(x + .01, y, qz - .012, x + gw - .01, y + .03, qz + .006, gc, lm=0) for y in (.06, .78, 1.5)]; [k.cyl((x + .04 + i * (gw - .08) / 4, 1.55, qz - .02), (x + .04 + i * (gw - .08) / 4, 2.2, qz - .02), .007, gc, n=6) for i in range(5)]; k.box(x + .01, 2.17, qz - .03, x + gw - .01, 2.2, qz - .01, gc, lm=0)
     k.quad((q0 - .3, 1.4, qz - .9), (q1 + .3, 1.4, qz - .9), (q1 + .3, 2.6, qz - .9), (q0 - .3, 2.6, qz - .9), 'daylight', lm=0); k.lamp('day', 1, (q0 + .05, 1.55, qz - .06), (q1 - q0 - .1, 0, 0), (0, .62, 0)); k.solid((q0, 0, qz - .1), (q1, 2.3, qz + .02))
@@ -546,14 +545,14 @@ def rock(k, x, z, r):
         k.box(-.55, 0, -.30, .55, .36, .30, 'rockw#b8a89a', r=.03); k.box(-.50, .355, -.25, .50, .361, .25, 'gl#1c2420', lm=0); k.solid((-.55, 0, -.3), (.55, .6, .3))
         for cx, cz, h, w in ((-.05, -.08, .52, .17), (.20, -.10, .34, .14), (-.28, -.06, .26, .13), (.36, .02, .16, .10), (-.42, .06, .12, .09)):
             u, v = np.meshgrid(np.linspace(0, 1, 15), np.linspace(0, 1, 9)); a = u * 2 * np.pi; q = (1 - v ** 1.6) * w * (1 + .32 * np.sin(a * 3 + v * 7 + cx * 9) + .2 * np.sin(a * 5 - v * 11)) + .012; k.net(np.stack([cx + np.cos(a) * q, .34 + v * h, cz - np.sin(a) * q], 2), 'rockw', lm=0)
-        for i in range(6): y = .52 + i * .052; k.lathe([(.034 - i * .003, y), (.044 - i * .004, y + .012), (.024 - i * .002, y + .018), (.024 - i * .002, y + .052)], 'mt#d9a848', 8) if False else None
+        for i in range(6): y = .52 + i * .052
         with k.at(-.30, .60, .02): [k.lathe([(.026 - i * .003, i * .036), (.036 - i * .004, i * .036 + .006), (.018 - i * .002, i * .036 + .014), (.018 - i * .002, i * .036 + .036)], 'mt#d9a848', 8) for i in range(6)]
         k.tube([(.05, .42, .16), (.13, .46, .17), (.21, .42, .16)], .012, 'mt#c9883a', n=6)
         P, N = plants.blob(r, 16, (.0, .82, -.06), (.16, .14, .12), .3); plants.cards(k, P, N, .16, 'fine', r, '#c4d88a')
 for _n in ('tubeu', 'tubev'): M[_n] = dict(color='#ffffff', rough=.5, emi=(1, 1, 1), lamp=_n)
 M['daylight'] = dict(color='#ffffff', rough=1., emi=(1., .97, .9), lamp='day')
 def house(p, parts=None):
-    k = Kit(lm=42); [f(k, p) for f in (parts or (shell13, furnish, hall13, kitchen13, upstairs, outside13))]
+    k = Kit(lm=42); [f(k, p) for f in (parts or (the_shell, furnish, the_stairs, the_kitchen, upstairs, the_front))]
     for a, b in (((-W - .3, 0, 0), (-W, H, L + 2.2)), ((W, 0, 0), (W + .3, H, L + 2.2)), ((-W, 0, -.2), (DR[0], H, 0)), ((DR[1], 0, -.2), (W, H, 0)), ((YARD[2], 0, -3.3), (YARD[2] + .3, 3, 0)), ((YARD[0] - .3, 0, -9.6), (YARD[0], 3, 0)), ((PASS[2], 0, -9.6), (2.2, 3, -3.1)), ((-W - .3, 0, 10.3), (-W, 3, 14.4)), ((W, 0, 10.3), (W + .3, 3, 14.4)), ((-W - .3, UP, -.2), (-W, UH, 10.4)), ((W, UP, -.2), (W + .3, UH, 10.4)), ((-W, UP, -.2), (W, UH, 0)), ((-.6, UP, 4.5), (W, UH, 4.62)), ((-W, UP, 4.5), (-1.45, UH, 4.62)), ((-.75, UP, L), (W, UH, L + T)), ((-W, UP, L), (-1.55, UH, L + T)), ((-W, UP, 10.3), (W, UH, 10.5))): k.solids.append([*a, *b])
     return k
 def made(p):

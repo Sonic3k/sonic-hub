@@ -18,7 +18,7 @@
      └──────────────────┘ z 14.2
    Upstairs: a room over the yard, another behind a partition, the head of the stair.                                     */
 export const UP = 3.45;                                                          // the upper floor
-const RISE = UP / 18, RUN = 0.235, S0 = -0.52, LX = S0 + 7 * RUN, TOP = LX - 9 * RUN;      // the stair: seven steps east, a landing, nine back west (data/make/house_make.py: hall13)
+const RISE = UP / 18, RUN = 0.235, S0 = -0.52, LX = S0 + 7 * RUN, TOP = LX - 9 * RUN;      // the stair: seven steps east, a landing, nine back west (data/make/house_make.py: the_stairs)
 const R = (x0, z0, x1, z1) => ({ x0, x1, z0, z1 });
 export const ROOMS = { passage: R(-1.9, -9.6, -0.82, -3.1), yard: R(-1.9, -3.1, 1.9, -0.2), long: R(-1.68, 0, 1.68, 8.2), stair: R(-1.68, 8.4, 1.68, 10.3), kitchen: R(-1.68, 10.5, 1.68, 14.2) };
 
@@ -52,7 +52,7 @@ const EARLY = { 'sofa': [-1.2, 0.75, 1.9, 0.5], 'san': [1.35, 0.55, -2.35, 0.5],
 const LATE = { 'ghe': [1.25, 0.75, 5.35, 0.5], 'tivi': [0.62, 0.92, 7.8, 0.4], 'san': [-0.3, 1.6, -0.55, 0.5], 'bep': [1.35, 1.1, 11.6, 0.5], 'ban-an': [-0.6, 0.8, 12.6, 0.45], 'xe': [-1.2, 0.85, 1.25, 0.45] };
 export const DOTS = {
   a1995: { ...ALL, ...EARLY, 'ban-tho': [1.02, 1.35, 7.95, 0.45], 'ban-an': [0.35, 0.8, 5.75, 0.45], 'cay-tet': [-1.3, 0.95, 3.32, 0.4] },
-  b1999: { ...ALL, ...EARLY, 'ban-an': [0.15, 0.8, 5.75, 0.45], 'tranh': [1.6, 1.7, 6.6, 0.6], 'may-tinh': [-1.3, 1.0, 4.92, 0.4], 'xe': [1.22, 0.85, 4.62, 0.45], 'cay-tet': [-1.36, 1.2, 3.32, 0.4] },
+  b1999: { ...ALL, ...EARLY, 'ban-an': [0.15, 0.8, 6.5, 0.45], 'tranh': [1.6, 1.7, 6.6, 0.6], 'may-tinh': [-1.3, 1.0, 4.92, 0.4], 'xe': [1.22, 0.85, 4.62, 0.45], 'cay-tet': [-1.36, 1.2, 3.32, 0.4] },
   c2004: { ...ALL, 'van-phong': [-1.15, 1.0, 1.4, 0.45], 'tranh': [1.6, 1.7, 5.9, 0.7], 'ban-an': [0.1, 0.8, 6.05, 0.45], 'ban-tho': EARLY['ban-tho'], 'san': EARLY.san, 'bep': EARLY.bep },
   d2008: { ...ALL, 'ghe': [-1.2, 0.75, 2.35, 0.5], 'tranh': [1.6, 1.7, 6.1, 0.7], 'xe': [1.18, 0.85, 5.35, 0.45], 'quay': [-1.45, 1.2, 3.88, 0.35], 'ban-tho': EARLY['ban-tho'], 'san': EARLY.san, 'bep': EARLY.bep },
   e2010: { ...ALL, ...LATE },

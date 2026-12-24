@@ -81,7 +81,7 @@ def front(k, p):
     # lamp posts of the pavement, green, two lanterns each
     for x in (-7.2, 7.4):
         with k.at(x, 0, -4.15):
-            g = 'gl#2f5a4a'; k.lathe([(.14, 0), (.13, .25), (.08, .4), (.055, .7), (.05, 3.4), (.06, 3.5), (.02, 3.9)], g, 12); [k.tube([(0, 3.3, 0), (s * .3, 3.75, 0), (s * .62, 3.7, 0), (s * .62, 3.55, 0)], .02, g, n=6) for s in (-1, 1)]; [k.lathe([(.05, 0), (.13, .32), (.15, .34), (.05, .46), (.01, .5)], 'gl#dfe6da', 6) if False else None]
+            g = 'gl#2f5a4a'; k.lathe([(.14, 0), (.13, .25), (.08, .4), (.055, .7), (.05, 3.4), (.06, 3.5), (.02, 3.9)], g, 12); [k.tube([(0, 3.3, 0), (s * .3, 3.75, 0), (s * .62, 3.7, 0), (s * .62, 3.55, 0)], .02, g, n=6) for s in (-1, 1)]; [None]
             for s in (-1, 1):
                 with k.at(s * .62, 3.02, 0): k.lathe([(.06, 0), (.13, .36)], 'lampglass', 6, sharp=(0, 1)); k.lamp('post', 0, (0, .2, 0), r=.10); k.lathe([(.16, .36), (.10, .47), (.02, .55)], g, 6); k.lathe([(.001, -.03), (.07, 0)], g, 6)
         k.solid((x - .15, 0, -4.3), (x + .15, 3, -4.0))
@@ -156,7 +156,7 @@ def counter(k, p):
     for x0, x1 in ((X0, a), (b, X1)): k.box(x0, 0, z - .02, x1, 2.86, z + .02, 'corr#d8dad4', lm=16)
     # the shelves
     bx = 'k_boxes13' if late else 'k_boxes08'; zb = B - .35; w = (b - a - 1.8) / 3
-    for i in range(3): x0 = a + .3 + i * w; k.box(x0, .9, zb - .32, x0 + w - .06, 2.62, zb, 'blue%d' % 0 if False else ('pl#2f5fa8' if not late else 'pl#d8dcd4'), skip='z', lm=16); pqs(k, x0 + .04, .94, x0 + w - .10, 2.58, zb - .30, bx, 34); [k.box(x0 + j * (w - .06) / 3 - .012, .92, zb - .345, x0 + j * (w - .06) / 3 + .012, 2.6, zb - .32, 'aluw', lm=0) for j in range(4)]
+    for i in range(3): x0 = a + .3 + i * w; k.box(x0, .9, zb - .32, x0 + w - .06, 2.62, zb, 'pl#2f5fa8' if not late else 'pl#d8dcd4', skip='z', lm=16); pqs(k, x0 + .04, .94, x0 + w - .10, 2.58, zb - .30, bx, 34); [k.box(x0 + j * (w - .06) / 3 - .012, .92, zb - .345, x0 + j * (w - .06) / 3 + .012, 2.6, zb - .32, 'aluw', lm=0) for j in range(4)]
     pqs(k, b - 1.35, 1.0, b - .25, 2.55, zb - .1, 'k_price13' if late else 'k_price08', 40); k.box(b - 1.38, .97, zb - .098, b - .22, 2.58, zb - .06, 'aluw', lm=0)
     # chests of ice, a fan, a clock
     for i in range(3): x = a + 1.1 + i * 2.2; k.box(x - .75, 0, z + 1.35, x + .75, .86, z + 2.0, 'pl#f0f2f0', r=.03); k.box(x - .70, .86, z + 1.38, x + .70, .885, z + 1.97, 'glassdark' if i % 2 else 'pl#e2e6e4', r=.004); k.box(x - .3, .4, z + 1.335, x + .3, .55, z + 1.35, 'pl#%s' % ('3f8a3a' if late else '2f6aa8'), lm=0)

@@ -140,13 +140,13 @@ def house_make():
         def ground(kind, awn):
             wall(g, L, 3.4, [hole(s / 2 + .06, 0, s - .3, 2.75, 'flat'), hole(s + .5, 0, .84, 2.5, 'flat')], .3, 'm_grey', back=False); shop(g, .2, .02, s - .1, 2.75, kind, -.25); [g.quad((x, 0, z0), (x, 0, z1), (x, 2.5, z1), (x, 2.5, z0), 'm_grey') for x, z0, z1 in ((s + .08, 0, -7), (s + .92, -7, 0))]; g.quad((s + .08, 2.5, 0), (s + .92, 2.5, 0), (s + .92, 2.5, -7), (s + .08, 2.5, -7), 'm_dark', two=True); g.quad((s + .08, .012, 0), (s + .92, .012, 0), (s + .92, .012, -7), (s + .08, .012, -7), 'm_conc'); g.quad((s + .08, 0, -7), (s + .92, 0, -7), (s + .92, 2.5, -7), (s + .08, 2.5, -7), 'm_daylight')
             awn and g.quad((0, 2.72, 1.1), (s, 2.72, 1.1), (s, 3.1, .02), (0, 3.1, .02), awn, two=True)
-        with times(g, None, '2004-12-31', 'h13'):
+        with times(g, None, '2004-12-31', 'house'):
             ground('gift', 'm_awnb'); g.quad((0, 3.4, 0), (L, 3.4, 0), (L, 6.5, 0), (0, 6.5, 0), 'm_yellow'); [g.quad((x, 4.0, .03), (x + 1.15, 4.0, .03), (x + 1.15, 6.0, .03), (x, 6.0, .03), 'm_planks', uv=[[0, 0], [1, 0], [1, 1], [0, 1]]) for x in (.5, 2.25)]; g.box(0, 3.35, 0, L, 3.5, .7, 'm_grey'); strip(g, np.array([(0, .66), (L, .66)]), 3.5, 4.4, 'm_bars'); g.box(0, 0, -D, L, 6.4, -.2, 'm_yellow', skip='yZ'); g.quad((-.05, 6.5, .5), (L + .05, 6.5, .5), (L + .05, 8.3, -5.7), (-.05, 8.3, -5.7), 'm_ngoi', uv=[[0, 0], [L, 0], [L, 6.5], [0, 6.5]]); g.quad((L + .05, 6.5, -D), (-.05, 6.5, -D), (-.05, 8.3, -5.7), (L + .05, 8.3, -5.7), 'm_ngoi', uv=[[0, 0], [L, 0], [L, 6.5], [0, 6.5]])
         def cages():
             for k in range(3): y = 3.4 + k * 3.3; g.quad((.05, y + .1, .75), (L - .05, y + .1, .75), (L - .05, y + 3.2, .75), (.05, y + 3.2, .75), 'm_cage', uv=[[0, 0], [1, 0], [1, 1], [0, 1]]); g.box(0, y - .02, 0, L, y + .12, .8, 'm_grey'); [g.quad((x, y + .1, z0), (x, y + .1, z1), (x, y + 3.2, z1), (x, y + 3.2, z0), 'm_cage', uv=[[0, 0], [.2, 0], [.2, 1], [0, 1]]) for x, z0, z1 in ((.05, 0, .75), (L - .05, .75, 0))]; k < 2 and g.box(.5, y + .15, .76, 1.25, y + .75, 1.1, 'm_white')
             g.box(0, 13.2, -D, L, 13.6, .85, 'm_grey'); g.box(0, 3.4, -D, L, 13.2, -.02, 'm_grey', skip='yZ'); g.quad((0, 13.65, .8), (L, 13.65, .8), (L, 15.6, -3.5), (0, 15.6, -3.5), 'm_tinr', two=True)
-        with times(g, '2005-01-01', '2014-12-31', 'h13'): ground('gift', 'm_awnb'); cages()
-        with times(g, '2015-01-01', None, 'h13'): ground('tour', None); cages()
+        with times(g, '2005-01-01', '2014-12-31', 'house'): ground('gift', 'm_awnb'); cages()
+        with times(g, '2015-01-01', None, 'house'): ground('tour', None); cages()
     return g
 def _pic(n, **k): return dict(map=n, color='#ffffff', tile=[1, 1], clamp=True, rough=.6, **k)
 LIT = dict(emi=(.95, .9, .8), flood=True)

@@ -17,8 +17,8 @@ const E = 1.5, tour = [
   { p: [0.5, E, 16.0], h: 120, pitch: -4, t: 3.6 },
   { p: [0.5, E, 20.4], h: 178, pitch: 3, t: 4.0 },
   { p: [0.2, E, 24.0], h: 180, pitch: 4, t: 3.6, label: 'Quầy kem' },
-  { p: [1.5, E, 26.0], h: 60, pitch: -2, t: 3.0 },
-  { p: [1.6, E, 26.1], h: 6, pitch: 2, t: 3.2, label: 'Nhìn ra phố' },
+  { p: [1.0, E, 23.2], h: 80, pitch: -2, t: 3.0 },
+  { p: [1.5, E, 22.8], h: 6, pitch: 2, t: 3.2, label: 'Nhìn ra phố' },
 ];
 const R = rooms({ id: meta.id, first: meta.start, room, solids: SOLIDS, dots: ph => DOTS[ph], speed: 1.6,
   dim: (r, h) => (r === 'pho' && h !== 'toi' ? 0.6 : 1) });                         // (from the kerb the boards stand in the street's own light: the eye keeps to them)

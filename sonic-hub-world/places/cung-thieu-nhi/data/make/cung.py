@@ -98,7 +98,7 @@ def art(k, p):
     # drawings pinned along the walls, a shelf with plaster shapes, a cupboard for paints
     for i in range(7): z = z0 + .55 + i * .82; k.quad((x0 + .008, 1.45, z + .5), (x0 + .008, 1.45, z), (x0 + .008, 1.82, z), (x0 + .008, 1.82, z + .5), f'c_draw{(i * 3) % 8}', [[0, 0], [1, 0], [1, 1], [0, 1]], 50); k.quad((x0 + .008, 1.95, z + .54), (x0 + .008, 1.95, z + .04), (x0 + .008, 2.32, z + .04), (x0 + .008, 2.32, z + .54), f'c_draw{(i * 5 + 2) % 8}', [[0, 0], [1, 0], [1, 1], [0, 1]], 50)
     for i in range(6): pqS(k, 26.0 + i * .60, 1.45, 26.5 + i * .60, 1.825, z1 - .008, f'c_draw{(i + 4) % 8}', 50)
-    with east(k, x1 - .01, -3.4): k.box(-1.1, 0, 0, 1.1, .85, .42, 'honey', r=.006, grain='x'); k.box(-1.14, .85, 0, 1.14, .88, .46, 'honey', r=.006, grain='x'); [k.box(-1.06 + i * .54, .08, .42, -.56 + i * .54, .80, .43, 'pine', r=.004, grain='y') for i in range(4)]; [k.lathe([(.05, .88), (.045, 1.0), (.04, 1.0)], 'pl#' + c, 14) if False else None for c in ('a',)]; k.solid((-1.14, 0, 0), (1.14, .9, .46))
+    with east(k, x1 - .01, -3.4): k.box(-1.1, 0, 0, 1.1, .85, .42, 'honey', r=.006, grain='x'); k.box(-1.14, .85, 0, 1.14, .88, .46, 'honey', r=.006, grain='x'); [k.box(-1.06 + i * .54, .08, .42, -.56 + i * .54, .80, .43, 'pine', r=.004, grain='y') for i in range(4)]; [None for c in ('a',)]; k.solid((-1.14, 0, 0), (1.14, .9, .46))
     for i, (z, c) in enumerate(((-4.3, 'd8402a'), (-4.05, '3a6ad0'), (-3.8, 'e8c02a'), (-3.55, '3f9a4a'), (-3.2, 'f2f0e8'))):
         with k.at(x1 - .24, .88, z): jar(k, .16, .055, 'dfe6e2', c) if i < 4 else k.box(-.1, 0, -.1, .1, .2, .1, pl, r=.004)
     with k.at(x1 - .02, 1.2, -5.2, ry=-90): k.box(-.6, 0, 0, .6, .9, .025, 'mt#24463a', r=.004); k.box(-.64, -.04, 0, .64, -.0, .05, 'honey', lm=0)
@@ -118,7 +118,7 @@ def pong(k, p):
     for i in range(3):
         with k.at(x0 + .28, .9, z1 - 1.1 + i * .34): k.lathe([(.05, 0), (.05, .02), (.015, .04), (.012, .10), (.05, .16), (.06, .24), (.052, .24)], 'goldt', 18)
     M['goldt'] = dict(color='#d0a040', rough=.25, metal=1.)
-    pqN(k, 16.6, 2.28 - .2, 19.0, 2.68 - .28, z0 + .02, 'c_banner', 40) if False else k.quad((x1 - .02, 2.1, 4.2), (x1 - .02, 2.1, 7.6), (x1 - .02, 2.53, 7.6), (x1 - .02, 2.53, 4.2), 'c_banner', [[0, 0], [1, 0], [1, 1], [0, 1]], 40)
+    k.quad((x1 - .02, 2.1, 4.2), (x1 - .02, 2.1, 7.6), (x1 - .02, 2.53, 7.6), (x1 - .02, 2.53, 4.2), 'c_banner', [[0, 0], [1, 0], [1, 1], [0, 1]], 40)
     for x in (12.8, 16.9): k.box(x - .8, .40, z0 + .10, x + .8, .435, z0 + .42, 'honey', r=.006, grain='x'); [k.box(x + s * .65 - .03, 0, z0 + .13, x + s * .65 + .03, .40, z0 + .39, 'honey', lm=0) for s in (-1, 1)]; k.solid((x - .8, 0, z0 + .1), (x + .8, .45, z0 + .42))
     r = np.random.default_rng(6)
     with k.at(16.9, .435, z0 + .26): k.lathe([(.10, 0), (.13, .16), (.12, .16)], 'pl#e8c23a', 18); [k.ball(r.uniform(-.08, .08), .12 + r.uniform(0, .05), r.uniform(-.08, .08), .02, 'gl#' + ('f4f0e6' if i % 3 else 'f0a040'), 10, 7) for i in range(16)]
@@ -158,11 +158,10 @@ def stairs(k, p):
     with k.at(XC, 0, ZT + .12): [k.box(0, y, -.012, XD - XC, y + .03, .012, 'pl#5f8a72', lm=0) for y in (.08, .92)]; [k.cyl((i * .13 + .06, .09, 0), (i * .13 + .06, .93, 0), .008, 'pl#5f8a72', n=6) for i in range(20)]
     k.solid((XC - .05, 0, ZT - .05), (XD + .2, 1.4, ZT + .18)); k.solid((x0 - .2, DOWN, z0), (x0, -.3, CW)); k.solid((x0, DOWN, z0 - .3), (x1, H, z0)); k.solid((x0 - .2, 0, z0), (x0, H, NZ1)); k.solid((x1, DOWN, z0), (x1 + .3, -.3, .3)); k.solid((x1, DOWN, 2.2), (x1 + .3, -.3, CW)); k.solid((x0, DOWN, CW), (x1, -.3, CW + .3)); k.solid((XA - .2, DOWN, ZT - .02), (XB, -1.9, ZT + .02))
     # the door to the terrace, its two leaves folded back
-    reveal(k, 'z', x1, x1 + .2, (.3, 2.2, lo, lo + 2.3), WALL) if False else None
     for s, z in ((1, .3), (-1, 2.2)):
         with k.at(x1 - .02, lo + .005, z, ry=180 if s > 0 else 180): leaf(k, .92, 2.27)
         k.solid((x1 - .96, lo, z - .05), (x1, lo + 2.2, z + .05))
-    k.quad((x1 + .9, lo - .5, -.6), (x1 + .9, lo - .5, 3.2), (x1 + .9, lo + 3, 3.2), (x1 + .9, lo + 3, -.6), 'daylight', lm=0); k.lamp('day', 1, (x1 + .02, lo + .05, .35), (0, 0, 1.8), (0, 2.2, 0)) if False else k.lamp('day', 1, (x1 + .02, lo + .05, 2.15), (0, 0, -1.8), (0, 2.2, 0)); k.solid((x1 + .25, lo, .2), (x1 + .4, lo + 2.3, 2.3))
+    k.quad((x1 + .9, lo - .5, -.6), (x1 + .9, lo - .5, 3.2), (x1 + .9, lo + 3, 3.2), (x1 + .9, lo + 3, -.6), 'daylight', lm=0); k.lamp('day', 1, (x1 + .02, lo + .05, 2.15), (0, 0, -1.8), (0, 2.2, 0)); k.solid((x1 + .25, lo, .2), (x1 + .4, lo + 2.3, 2.3))
     [tube2(k, x, y, 1.2, 'tubes') for x, y in ((39, -.32), (39, H - .08))]
     with k.at(37.0, lo, 2.2): k.lathe([(.11, 0), (.16, .26), (.175, .27), (.15, .27)], 'mt#a85a3a', 20)
     r = np.random.default_rng(3); P, N_ = plants.blob(r, 24, (37.0, lo + .75, 2.2), (.24, .4, .24), .4); plants.cards(k, P, N_, .42, 'long', r)
