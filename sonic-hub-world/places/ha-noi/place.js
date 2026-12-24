@@ -6,6 +6,7 @@
        walks wherever the map has a street or an alley;
      · one door: 507's gate at the south end of the fifth floor's gallery, which leads into the flat (places/van-bao-507).
        Behind it the flat brings its own rooms and borrows the gallery and the view from here.
+       (The family's next home has a door of its own across the city: the lift of tower CT1, buildings/nang-huong → places/nang-huong.)
    What shows from these floors is in the estate's own sets, out to the skyline; once the streets stand round it, they take
    the place of what was drawn there only to fill the view (the node `ring` of the set `far`).
    What rests on what, and what is guessed: places/van-bao-507/EVIDENCE.md, README "ha-noi". */
@@ -16,17 +17,18 @@ import { placesOf } from '../../engine/atlas.js';
 import { around, openness } from './round.js';
 import { AREA, floor, solids, GROUND } from './walk.js';
 import * as STREETS from './streets.js';
-import { asSite, standing, eyesAt } from '../../engine/city/building.js';
+import { asSite, standing, eyesAt, eyeAt as ownEye } from '../../engine/city/building.js';
 import { asPlot } from '../../engine/city/plot.js';
 import { BUILDINGS } from './buildings/index.js';
 import { DOTS, card } from './cards.js';
 import flat from '../van-bao-507/place.js';
 import school from '../fpt-detech/place.js';
 import phanDinhPhung from '../phan-dinh-phung/place.js';
+import nangHuong from '../nang-huong/place.js';
 import { SKY, sunDir, skyFor } from './sky.js';
 
 /* the scenes an inside of this region may be: an ordinary place each (README: "What a place is") */
-const SCENES = { 'van-bao-507': flat, 'fpt-detech': school, 'phan-dinh-phung': phanDinhPhung };
+const SCENES = { 'van-bao-507': flat, 'fpt-detech': school, 'phan-dinh-phung': phanDinhPhung, 'nang-huong': nangHuong };
 /* how the camera balances its white on the galleries and the stair, where the evening's sun comes in, as the film's own did, taken over its views (3110): a little colder than the light on the fifth
    floor (1-3 s, 24-44 s), more so from the landing down (98-107 s, 139-143 s, 166-206 s). Down in the shade of yard and street it has nothing to balance */
 const BALANCE = { chieu: { up: [0.97, 1, 1.08], down: [0.9, 1, 1.16] } }, PLAIN = [1, 1, 1];
@@ -35,20 +37,24 @@ const white = (hour, y) => { const b = y > -9.6 && BALANCE[hour]; if (!b) return
 /* how far round the estate the streets have to stand before its filling goes, and from how far down them the estate no longer shows */
 const GIVES = 230, AWAY = 260, NEAR = 700;                                          // (NEAR: from how far off the estate's own sets are fetched; set down across the city he does without them)
 
+/* where the lift of tower CT1 is, whose door leads into the flat there */
+const LIFT = placesOf('ha-noi').find(p => p.id === 'nang-huong').inside[0].door.filter((_, i) => i !== 1);
+
 /** the estate, built into its group: the fifth floor and the view first, the rest once those stand */
 function build({ scene, shared, ctx, renderer }) {
   const root = () => { let o = scene; while (o.parent) o = o.parent; return o; };
   const R = around({ hour: ctx.hour, own: true }); scene.add(R.root);
   for (const s of solids()) shared.solids.push(s);
   for (const [id, [x, y, z, r]] of Object.entries(DOTS)) ctx.hot.push({ id, pos: [x, y, z], r });
-  let begun = false, met = false, rest = false, seenBy = null, eye = 1, asked = false, fetched = false, gave = false, tall = false, hour = ctx.hour, year = meta.years.start; const d = new THREE.Vector3(), was = new THREE.Vector3(1e6, 0, 0);
+  let begun = false, met = false, rest = false, seenBy = null, eye = 1, asked = false, fetched = false, lift = false, date = null, gave = false, tall = false, hour = ctx.hour, year = meta.years.start; const d = new THREE.Vector3(), was = new THREE.Vector3(1e6, 0, 0);
   const begin = () => { if (begun) return; begun = true; R.ready('fifth', 'far').then(() => { rest = true; }, () => {}); };
   return {
     /** the page keeps its cover on until the first two sets stand, if he is anywhere near them (engine/world/app.js) */
     get waiting() { return begun ? !rest : !met; },
     round: R, settled: () => R.ready(),
-    setHour(id) { if (id !== hour) fetched = false; hour = id; R.setHour(id); },
+    setHour(id) { if (id !== hour) fetched = lift = false; hour = id; R.setHour(id); },
     setYear(y) { if (y !== year) fetched = false; year = y; R.setYear(y); },
+    setWhen(day) { if (day !== date) lift = false; date = day; },
     card,
     animate(dt, clock, cam) {
       film(renderer, !root().userData.look); R.dim(null); R.tick(dt, cam && cam.position);
@@ -60,7 +66,9 @@ function build({ scene, shared, ctx, renderer }) {
       R.seen('fifth', !street); R.seen('lower', !street); R.seen('home', !street || r < 75);                 // (from the street the block's outer walls are all there is of it: its galleries and its stair do not show)
       // near 507's gate its rooms are fetched ahead, so that the door opens on them
       const near = Math.abs(p.y - 1.5) < 1 && p.z > -9 && p.x > -0.5 && p.x < 2; if (rest && near && !fetched) { fetched = true; flat.ahead({ hour, year }); } else if (!near && p.y < -1.5) fetched = false;
-      cam.getWorldDirection(d); const own = eyesAt(p), k = (own && openness(own, p, d)) || STREETS.eyeAt(p, d) || openness(R.eyes, p, d); if (!k) return;                // (own: a building he stands in, whose light says how far an eye opens there)
+      // … and those of the flat at Nàng Hương once he is in the passage to its lift
+      const up = Math.hypot(p.x - LIFT[0], p.z - LIFT[1]) < 9 && p.y > GROUND + 2; if (up && !lift) { lift = true; nangHuong.ahead({ hour, when: date }); } else if (!up) lift = false;
+      cam.getWorldDirection(d); const own = eyesAt(p), k = ownEye(p, d) || (own && openness(own, p, d)) || STREETS.eyeAt(p, d) || openness(R.eyes, p, d); if (!k) return;                // (own: a building he stands in, whose light says how far an eye opens there)
       const jump = was.distanceToSquared(p) > 0.6 || R.eyes !== seenBy; seenBy = R.eyes;                              // (put down elsewhere, or another hour's light: seen as it is at once)
       const w = 1 - Math.exp(-dt * 2.0), b = white(hour, p.y); eye = jump ? k : eye * Math.pow(k / eye, w); if (jump) WHITE.value.set(...b); else WHITE.value.lerp({ x: b[0], y: b[1], z: b[2] }, w); was.copy(p); renderer.toneMappingExposure = eye;
       const top = root(); if (top.userData.openSky) top.userData.openSky(skyFor(hour, eye));
