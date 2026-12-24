@@ -20,7 +20,7 @@ sonic-hub-world/
   places/
     van-bao-507/         flat 507, the family home at 32 Vạn Bảo, 2005–2013 (the first place; also entered from the world of the estate)
     ha-noi/              the housing estate at 32 Vạn Bảo as a world walked on foot: gallery, stair, yard, lane, and the streets of the city round it, as of June 2013; Văn Miếu and what is round it from 2000 to 2018, four more streets year by year, 2000–2017
-    phan-dinh-phung/     the Phan Đình Phùng high school, 2005–2012: yard, arcade, stairs, corridor, room 14 (entered from the world of Hà Nội, by its gate on Cửa Bắc)
+    phan-dinh-phung/     the Phan Đình Phùng high school, 2005–2012: yard, the bicycles' yard, arcade, stairs, corridor, room 14 (entered from the world of Hà Nội, by its gate on Cửa Bắc)
     fpt-detech/          the FPT University at toà nhà Detech from inside, 2008–2012: hall, corridor, classrooms, canteen (also entered from the world of Hà Nội)
     nang-huong/          the family's next home, a flat in tower CT1 of Nàng Hương, 583 Nguyễn Trãi, at six times from 2013 to 2023 (entered from the Hà Nội world: down the lane, through the court, up by the lift)
     esa-el-segundo-2015/ his studio at Extended Stay America, El Segundo, onsite 8–9/2015, and the streets around it
@@ -946,8 +946,9 @@ The Phan Đình Phùng high school from 2005 to 2012, behind its gate on Cửa B
 says which photograph gave what, how sure each measure is and what is guessed; no picture of the school is in the repository, and nobody is drawn in it.
 
 - **Four times** (`meta.js: phases`, `times.js`): two boards shaped as books by the stage; sunflowers in their place; the tiled classrooms behind the yard pulled down and a hoarding before the works; the new house, the sports hall and the lodge done.
+  In the first three the bicycles stand in a yard of their own behind those classrooms, toward Phan Đình Phùng, where the ground was still another school's; the school has a gate on that street in the last one only.
   The region's date picks the one he walks into.
-- **The sets**: `chung` (what always stood), `cay` (the trees), `trong` (upstairs), `xua` + `cu`, `dang`, `moi` (what stood in one time or another), each with the light of the three hours. `plan.js` has the floors, the ways and the spots; `solids.js` is written with the shapes.
+- **The sets**: `chung` (what always stood), `cay` (the trees), `trong` (upstairs), `xua` + `cu`, `dang`, `moi` (what stood in one time or another), `xe` (the bicycles, drawn only for who can see into their yard: `plan.js: seesBikes`), each with the light of the three hours. `plan.js` has the floors, the ways and the spots; `solids.js` is written with the shapes.
 - **In the streets** the same shapes stand without what is thin or indoors (`places/ha-noi/buildings/truong-phan-dinh-phung`, sets `pdp*` in `places/ha-noi/world/b`), by the same day.
 - `data/make/` makes all of it, on the kit of `van-bao-507` (`data/make`, `data/rt` there); its `README.md` says in what order.
 

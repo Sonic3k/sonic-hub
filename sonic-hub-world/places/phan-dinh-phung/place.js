@@ -7,7 +7,9 @@
      chung   the main building from outside, its arcade, the yard, the stage, the school next door
      cay     the trees, the houses across the streets
      trong   the second floor's corridor, the stairs, the classrooms
-     xua     the tiled row along Cửa Bắc, the gate, the east house as it was
+     xua     the tiled row along Cửa Bắc, the gate, the east house as it was, the yard behind the old classrooms where the
+             bicycles stood, the teachers' college beyond its wall
+     xe      the bicycles in it, drawn only for who can see them
      cu      the old classrooms on the south side, the yellow wall and the sheds beside them
      dang    the same side while it was a building site
      moi     the new house, the east house with its fourth storey, the sports hall, the gate with its board
@@ -31,10 +33,17 @@ const light = {
   hours: Object.fromEntries(Object.entries(SKY).map(([id, h]) => [id, { ...none, dir: sunDir(id), ...h }])),
 };
 
-/* In at the gate, along the court to the stage, up the stairs, down the corridor, into the room. */
-const E = 1.52, U = P.L2 + E, tour = [
-  { p: [-1.2, E, 46.4], h: 72, pitch: 0, t: 0.01, cut: true, label: 'Cổng Cửa Bắc' },
-  { p: [-1.2, E, 46.4], h: 70, pitch: 0, t: 2.6 }, { p: [6.6, E, 44.4], h: 60, pitch: 2, t: 5.0 }, { p: [17.4, E, 34.0], h: 40, pitch: 3, t: 5.6, label: 'Sân bóng rổ' }, { p: [28.6, E, 25.4], h: 38, pitch: 5, t: 5.4, label: 'Sân trường' },
+/* In at the gate, across the court to where the bicycles are left, back to the yard and the stage, up the stairs, down the corridor, into the room.
+   After 2009 there is no such yard: then straight along the court. */
+const E = 1.52, U = P.L2 + E;
+const IN = [{ p: [-1.2, E, 46.4], h: 72, pitch: 0, t: 0.01, cut: true, label: 'Cổng Cửa Bắc' }, { p: [-1.2, E, 46.4], h: 70, pitch: 0, t: 2.6 }];
+const BIKES = [
+  { p: [13.6, E, 45.0], h: 86, pitch: 1, t: 4.8, label: 'Sân bóng rổ' }, { p: [26.8, E, 49.6], h: 132, pitch: 0, t: 4.6 }, { p: [29.95, E, 53.8], h: 180, pitch: -2, t: 2.8, label: 'Lối vào chỗ để xe' },
+  { p: [29.98, E, 61.6], h: 178, pitch: -3, t: 3.8 }, { p: [33.4, E, 66.4], h: 214, pitch: -5, t: 3.2, label: 'Chỗ để xe đạp' }, { p: [33.4, E, 66.4], h: 262, pitch: -6, t: 2.8 }, { p: [34.4, E, 70.2], h: 180, pitch: 2, t: 3.4, label: 'Phía Phan Đình Phùng' }, { p: [34.4, E, 70.2], h: 84, pitch: 3, t: 3.0 },
+  { p: [31.0, E, 64.2], h: 338, pitch: 1, t: 3.2 }, { p: [29.98, E, 59.4], h: 0, pitch: 1, t: 2.4 }, { p: [29.6, E, 51.8], h: 4, pitch: 4, t: 3.4 }, { p: [28.2, E, 38.6], h: 24, pitch: 5, t: 4.4 }, { p: [28.6, E, 25.4], h: 38, pitch: 5, t: 4.4, label: 'Sân trường' },
+];
+const COURT = [{ p: [6.6, E, 44.4], h: 60, pitch: 2, t: 5.0 }, { p: [17.4, E, 34.0], h: 40, pitch: 3, t: 5.6, label: 'Sân bóng rổ' }, { p: [28.6, E, 25.4], h: 38, pitch: 5, t: 5.4, label: 'Sân trường' }];
+const REST = [
   { p: [39.4, E, 19.4], h: 12, pitch: 5, t: 4.8 }, { p: [41.2, E, 11.0], h: 0, pitch: 3, t: 4.0, label: 'Sân khấu' }, { p: [41.2, E, 11.0], h: 118, pitch: 3, t: 3.6 }, { p: [41.2, E, 11.0], h: 190, pitch: 2, t: 3.8 },
   { p: [41.6, P.L1 + E, 3.0], h: 352, pitch: 2, t: 4.4 }, { p: [41.4, P.L1 + E, -1.9], h: 276, pitch: -3, t: 3.6, label: 'Hiên tầng một' }, { p: [24.0, P.L1 + E, -1.95], h: 270, pitch: -3, t: 6.4 }, { p: [7.0, P.L1 + E, -1.95], h: 268, pitch: -2, t: 6.4 },
   { p: [3.0, P.L1 + E, -2.2], h: 340, pitch: 4, t: 2.6, label: 'Cầu thang' }, { p: [2.15, P.L1 + E, -4.0], h: 0, pitch: 14, t: 1.8 }, { p: [2.15, 2.755 + E, -8.5], h: 0, pitch: 6, t: 3.4 }, { p: [3.0, 2.755 + E, -9.4], h: 90, pitch: 2, t: 1.8 }, { p: [4.05, 2.755 + E, -8.6], h: 178, pitch: 10, t: 1.8 }, { p: [4.05, U, -3.7], h: 176, pitch: 2, t: 3.4 },
@@ -50,16 +59,17 @@ export default {
   meta, views: P.VIEWS, start: 'san-truong',
   bounds: P.BOUNDS, floor: (x, z, y) => P.floorAt(x, z, y, south), near: 0.08, far: 900, speed: 1.7, tapRange: 26,
   gate: [-6.75, 44.2, -6.0, 48.2, 270, 0], onward: OUT,
-  light, tour, card, notes,
+  light, card, notes,
+  get tour() { return [...IN, ...(south === 'moi' ? COURT : BIKES), ...REST]; },
 
   /** Builds the school as it stood in one of its times (and again after the world disposed it: nothing is kept between builds). */
   build({ scene, shared, ctx, renderer, phase }) {
     const id = TIMES[phase] ? phase : meta.start, base = filesOf('phan-dinh-phung'), names = TIMES[id], box = ([x0, y0, z0, x1, y1, z1]) => ({ x0, y0, z0, x1, y1, z1 }); south = SOUTH[id];
     for (const n of names) shared.solids.push(...SOLIDS[n].map(box)); shared.solids.push(...P.WALLS[south].map(box));
-    for (const [k, [x, y, z, r]] of Object.entries(P.DOTS)) if (k !== 'canteen' || id !== 'k10') ctx.hot.push({ id: k, pos: k === 'phia-nam' ? P.SOUTHDOT[south] : [x, y, z], r });
+    for (const [k, [x, y, z, r]] of Object.entries(P.DOTS)) if (!P.DOTS_IN[k] || P.DOTS_IN[k].includes(id)) ctx.hot.push({ id: k, pos: k === 'phia-nam' ? P.SOUTHDOT[south] : [x, y, z], r });
     film(renderer, true);
     let gone = false, hour = ctx.hour, stale = false, eye = 1, seen = Promise.resolve(), up = false;
-    const sets = names.map(n => ({ n, g: glow(base, n, { hour, quiet: true, cells: n === 'trong' ? 0 : SPARE ? 22 : 30 }) })), inner = sets.find(s => s.n === 'trong'); for (const s of sets) { s.g.group.visible = false; scene.add(s.g.group); }
+    const sets = names.map(n => ({ n, g: glow(base, n, { hour, quiet: true, cells: n === 'trong' ? 0 : SPARE ? 22 : 30 }) })), inner = sets.find(s => s.n === 'trong'), bikes = sets.find(s => s.n === 'xe'); for (const s of sets) { s.g.group.visible = false; scene.add(s.g.group); }
     /* what differs only by a picture: the two posters by the stage, what is chalked on the board */
     const dress = () => { const L = new THREE.TextureLoader(), load = (f, m) => L.load(base + f + '.webp', t => { if (gone) { t.dispose(); return; } t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; m.map = t; m.needsUpdate = true; }); for (const s of sets) for (const m of s.g.mats) { const q = m.userData.glow.id; if (POSTERS[id][q]) load(POSTERS[id][q], m); if (q === 'board' && BOARD[id] !== 'board') { m.map = null; m.color.set('#234b41'); m.needsUpdate = true; } } };
     const fans = [];
@@ -84,7 +94,7 @@ export default {
       animate(dt, clock, cam) {
         film(renderer, !scene.userData.look); if (!up) return; for (const s of sets) s.g.tick(dt); for (const g of fans) { g.rotation.y -= dt * (hour === 'toi' ? 3.2 : 0.9); g.updateMatrix(); }
         if (stale && cam) { stale = false; const dots = scene.children.filter(o => o.isSprite || o.isMesh && o.renderOrder >= 19); inner.g.mirror(renderer, scene, dots); }
-        if (cam) open_(dt, cam);
+        if (cam) { open_(dt, cam); if (bikes) bikes.g.group.visible = P.seesBikes(cam.position); }
       },
       dispose() { gone = true; WHITE.value.set(1, 1, 1); if (!ctx.entered) film(renderer, false); for (const s of sets) s.g.dispose(); },
     };

@@ -1,7 +1,7 @@
 """python3 ship.py <folder of the bake> <place's folder>: what the page needs of the school's sets — shapes, light, and the pictures they wear — goes into <place>/world; pictures no set names any more go"""
 import sys, os, json, gzip, struct, shutil, glob
 src, dst = sys.argv[1:3]; W = dst + '/world'; TEX = '/home/claude/sch/tex'; os.makedirs(W, exist_ok=True)
-SETS = ('chung', 'cay', 'trong', 'xua', 'cu', 'dang', 'moi'); keep = set(); pics = {'poster05a', 'poster05b'}
+SETS = ('chung', 'cay', 'trong', 'xua', 'xe', 'cu', 'dang', 'moi'); keep = set(); pics = {'poster05a', 'poster05b'}
 def head(f): b = gzip.open(f).read(); assert b[:4] == b'GLOW', f; return json.loads(b[8:8 + struct.unpack('<I', b[4:8])[0]])
 for n in SETS:
     h = head(f'{src}/{n}.glow')

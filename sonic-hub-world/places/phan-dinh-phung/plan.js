@@ -4,10 +4,14 @@
 
         Cửa Bắc │  ┌──────────────── A, three storeys: arcade, corridors ───────────────┐
         (west)  │  │stairs│  1-2 │ 3-4 │ ROOM 14 │ 7-8 │ hall │ 10 … 17                  │
-                │ W└──────┴─────────────[ stage ]──────────────────────────────────────┬──┘
+                │  └──────┴─────────────[ stage ]──────────────────────────────────────┬──┘
                 │ row        court          trees                                      │ B
            gate ═            court          trees                                      │
-                └─ sheds ─ yellow wall ─┴──────── C: old classrooms, then the new house┘        */
+                └─ sheds ─ yellow wall ─┐ ┌───── C: old classrooms, then the new house ┘
+                      tiled shed ───────┘ └──────┐
+                                 │ bicycles │ WC │        (until 2009; a shut iron door in its south wall)
+                  the kindergarten teachers' college, then the school's own ground
+                ═══════════════ Phan Đình Phùng ═══ gate ═══                                      */
 export const NORTH = 12.2;                                                         // the compass bearing of this plan's own north (-z)
 export const BAY = 4.3, X0 = 0.78, L1 = 0.39, L2 = 5.12;                           // a bay of the main building, where the first begins; its ground floor and its second, over the yard
 export const ctr = i => X0 + (i + 0.5) * BAY;
@@ -21,6 +25,8 @@ export const VIEWS = {
   'san-khau': { name: 'Sân khấu', pose: [41.4, E, 11.6, 0, 2] },
   'san-bong': { name: 'Sân bóng rổ', pose: [17.6, E, 21.4, 178, 1] },
   'phia-nam': { name: 'Phía nam sân', pose: [44.6, E, 43.6, 190, 3] },
+  'san-xe': { name: 'Chỗ để xe đạp (đến 2009)', pose: [37.6, E, 65.6, 214, -5] },
+  'hang-qua': { name: 'Hàng quà (đến 2009)', pose: [7.6, E, 19.4, 285, -4] },
   'hanh-lang-duoi': { name: 'Hiên tầng một', pose: [13.4, L1 + E, -1.95, 90, -4] },
   'cau-thang': { name: 'Cầu thang', pose: [3.0, L1 + E, -1.6, 338, 8] },
   'hanh-lang': { name: 'Hành lang tầng hai', pose: [7.4, UP, -1.95, 90, -5] },
@@ -31,9 +37,11 @@ export const VIEWS = {
 /** what answers a touch: x, y, z, how wide */
 export const DOTS = {
   'ra-ngoai': [-6.5, 1.35, 46.2, 0.55], 'san-khau': [41.63, 1.9, 0.2, 0.6], 'tuong': [33.9, 1.95, 1.75, 0.35], 'bong-ro': [16.7, 2.35, 48.2, 0.5], 'xa-cu': [46.4, 1.7, 33.2, 0.55], 'noi-quy': [29.8, 1.9, 33.3, 0.4], 'nha-b': [67.9, 1.5, 38.8, 0.5],
-  'canteen': [3.6, 1.2, 10.6, 0.5], 'phia-nam': [46.0, 1.7, 53.6, 0.7], 'bang': [30.55, L2 + 1.86, -7.6, 0.6], 'ban-hoc': [25.1, L2 + 0.95, -8.2, 0.35], 'cua-so-lop': [23.6, L2 + 1.5, -10.6, 0.4], 'bien-lop': [28.73, L2 + 3.05, -3.3, 0.35], 'hanh-lang': [20.13, L2 + 1.3, -0.55, 0.4],
+  'canteen': [3.75, 1.3, 18.2, 0.5], 'xe-dap': [29.3, 1.45, 67.4, 0.5], 'cua-sau': [34.75, 1.5, 77.95, 0.5], 'cong-pdp': [52.6, 1.7, 109.9, 0.6], 'phia-nam': [46.0, 1.7, 53.6, 0.7], 'bang': [30.55, L2 + 1.86, -7.6, 0.6], 'ban-hoc': [25.1, L2 + 0.95, -8.2, 0.35], 'cua-so-lop': [23.6, L2 + 1.5, -10.6, 0.4], 'bien-lop': [28.73, L2 + 3.05, -3.3, 0.35], 'hanh-lang': [20.13, L2 + 1.3, -0.55, 0.4],
 };
-/** how far the walker may go: from the walls on Cửa Bắc to the east house, from behind the main building to the wall on Phan Đình Phùng (there after 2009 only) */
+/** which of them hang only in some of the times (meta.js: phases): the bicycles and the stall until the works were done, the gate on Phan Đình Phùng from then on */
+export const DOTS_IN = { canteen: ['k05', 'k07', 'k08'], 'xe-dap': ['k05', 'k07', 'k08'], 'cua-sau': ['k05', 'k07', 'k08'], 'cong-pdp': ['k10'] };
+/** how far the walker may go: from the walls on Cửa Bắc to the east house, from behind the main building to the wall on Phan Đình Phùng (there after 2009 only; until then the bicycles' yard ends at z 78) */
 export const BOUNDS = { x0: -13.8, x1: 75.2, z0: -14.0, z1: 112.0 };
 
 /* ── what is underfoot ── */
@@ -55,7 +63,8 @@ export function surfaces(x, z, south = 'cu') {
   if (Math.abs(x - ctr(0)) < 1.6 && z > -0.1 && z < 0.72) o.push(mix(L1, 0, (z + 0.1) / 0.82));                                     // out of them into the yard's corner
   { const a = Math.abs(x - ctr(9)); if (z > -0.6 && z < 5.3 && a < 6.5) { const d = Math.max(a - 5.7, z - 4.5); if (d <= 0) o.push(L1); else if (d < 0.36) o.push(0.26); else if (d < 0.72) o.push(0.13); } }      // the stage and its steps
   if (inside(x, z, 68.2, 27.0, 70.5, 57.2) || inside(x, z, 73.2, 3.8, 75.5, 25.2)) o.push(0.3); else if (x > 67.5 && x < 68.4 && z > 37 && z < 47.1) o.push(mix(0, 0.3, (x - 67.6) / 0.7));       // under the east house's arches
-  if (south === 'cu' && x > 31 && x < 65.1) { if (z > 54.3) o.push(0.48); else if (z > 53.4) o.push(mix(0, 0.48, (z - 53.4) / 0.9)); }                                                     // the old classrooms' walk
+  if (south === 'cu' && x > 31 && x < 65.1 && z < 57) { if (z > 54.3) o.push(0.48); else if (z > 53.4) o.push(mix(0, 0.48, (z - 53.4) / 0.9)); }                                          // the old classrooms' walk
+  if (south !== 'moi' && inside(x, z, 39.7, 63.9, 44.2, 70.3)) o.push(0.15);                                                       // the lavatory by the bicycles
   if (south === 'moi' && inside(x, z, 29.3, 50.4, 68.3, 65.6)) o.push(0.12);
   return o;
 }
@@ -64,7 +73,7 @@ export function floorAt(x, z, y = 0, south = 'cu') { let best = null; const s = 
 /** the parts a camera's eye settles in, [x0, y0, z0, x1, y1, z1] (data/make/bake.py: BOX): the first that holds him, with an opening in one of the sets on show */
 export const PARTS = {
   room14: [22.2, L2 - 0.3, -10.9, 30.95, L2 + 4.1, -3.6], stairup: [0.7, L2 - 2.2, -11.2, 5.0, L2 + 4.1, -0.4], stairdown: [0.7, 0, -11.2, 5.0, L2 - 2.2, -0.4], corrw: [5.0, L2 - 0.3, -3.6, 36, L2 + 4.1, -0.4], corrm: [36, L2 - 0.3, -3.6, 60, L2 + 4.1, -0.4], corre: [60, L2 - 0.3, -3.6, 83, L2 + 4.1, -0.4],
-  arcade: [5.0, 0, -11, 83, 4.8, -0.3], court: [6, -1, 12, 27, 20, 52], south: [-0.4, -1, 56, 90, 20, 130], yard: [-0.4, -1, -0.3, 74, 20, 56], gate: [-30, -1, -40, -0.4, 20, 130], sky: [-400, -10, -400, 400, 400, 400],
+  arcade: [5.0, 0, -11, 83, 4.8, -0.3], court: [6, -1, 12, 27, 20, 52], sanxe: [28.4, -1, 55.6, 44.3, 12, 78.6], south: [-0.4, -1, 56, 90, 20, 130], yard: [-0.4, -1, -0.3, 74, 20, 56], gate: [-30, -1, -40, -0.4, 20, 130], sky: [-400, -10, -400, 400, 400, 400],
 };
 /** where the dot on the south side hangs: before the old classrooms, on the hoarding, under the new house's arches */
 export const SOUTHDOT = { cu: [46.0, 1.75, 53.4], dang: [46.0, 1.6, 50.6], moi: [46.6, 1.9, 54.8] };
@@ -74,7 +83,9 @@ const all = [[ROOM.x0 - 0.2, L2, -11.2, ROOM.x0, L2 + 3, -3.7], [ROOM.x1, L2, -1
   [68.2, 0, 57.0, 76.2, 3, 57.4]];                                                                                                 // the south end of the walk under the east house's arches
 const corner = [-0.8, 0, 55.4, -0.55, 3, 58.2];                                                                                      // the side of the low house by the gate
 export const WALLS = {
-  cu: [...all, corner, [30.95, 0, 55.4, 31.2, 3, 57.0], [64.9, 0, 55.6, 68.6, 3, 57.2], [70.35, 0, 27, 70.6, 3, 57.2]],
-  dang: [...all, corner, [12.4, 0, 55.0, 31, 3, 55.4]],
+  cu: [...all, corner, [64.9, 0, 55.6, 68.6, 3, 57.2], [70.35, 0, 27, 70.6, 3, 57.2]],
+  dang: [...all, corner],
   moi: [...all, [-7.6, 0, 58.0, -2.6, 3, 60.2], [75.0, 0, 57, 75.6, 3, 112.2]],                                               // (its walls on the streets are among the shapes)
 };
+/** whether somebody at p could see into the bicycles' yard: from inside it, or down the way that leads there; from anywhere else it is not drawn (place.js) */
+export const seesBikes = p => p.y < 4.4 && (p.z > 55 ? p.x > 26 && p.x < 52 : Math.abs((30 - p.x) / (59 - p.z)) < 0.3);

@@ -50,9 +50,10 @@ def prism(k, pts, x0, x1, mat, lm=0, ends=True):
     for i in range(n):
         a, b = P[i], P[(i + 1) % n]; d = b - a; l = np.hypot(*d)
         if l < 1e-6: continue
-        N = np.array([0, -d[0], d[1]]) / l; Q = np.array([[x0, a[1], a[0]], [x1, a[1], a[0]], [x1, b[1], b[0]], [x0, b[1], b[0]]]); L = np.array([[0, 0], [x1 - x0, 0], [x1 - x0, l], [0, l]]); T = np.array([[0, 1, 2], [0, 2, 3]])
-        if np.cross(Q[1] - Q[0], Q[2] - Q[0]) @ N < 0: T = T[:, ::-1]
-        k.add(Q, np.tile(N, (4, 1)), L + k.rng.random(2) * 3, T, mat, L if lm else None, lm)
+        N = np.array([0, -d[0], d[1]]) / l; ch = lm and l * lm >= 1.2; m = 1 if ch or x1 - x0 < .9 else min(140, int(math.ceil((x1 - x0) / .62)))                             # (too narrow for a chart: it takes its light on corners, and then on enough of them)
+        X = np.linspace(x0, x1, m + 1); Q = np.r_[np.c_[X, np.full(m + 1, a[1]), np.full(m + 1, a[0])], np.c_[X, np.full(m + 1, b[1]), np.full(m + 1, b[0])]]; L = np.r_[np.c_[X - x0, np.zeros(m + 1)], np.c_[X - x0, np.full(m + 1, l)]]; T = np.array([t for j in range(m) for t in ([j, j + 1, m + j + 2], [j, m + j + 2, m + j + 1])])
+        if np.cross(Q[1] - Q[0], Q[m + 2] - Q[0]) @ N < 0: T = T[:, ::-1]
+        k.add(Q, np.tile(N, (2 * m + 2, 1)), L + k.rng.random(2) * 3, T, mat, L if ch else None, lm if ch else 0)
     if ends:
         T = _E.triangulate_float64(P, np.array([n], np.uint32)).reshape(-1, 3).astype(int)
         for x, s in ((x0, -1), (x1, 1)):
