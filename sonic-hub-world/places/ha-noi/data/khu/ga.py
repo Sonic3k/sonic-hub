@@ -7,7 +7,7 @@ S_, F_ = np.array([.4463, .8949]), np.array([.8949, -.4463]); O = np.array([2744
 at = lambda u, v: O + S_ * u + F_ * v; q = lambda *p: ring(*[c for u, v in zip(p[::2], p[1::2]) for c in at(u, v)]); rc = lambda u0, v0, u1, v1: q(u0, v0, u1, v0, u1, v1, u0, v1)
 uv = lambda p: np.stack([(np.asarray(p, float) - O) @ S_, (np.asarray(p, float) - O) @ F_], -1)
 LIFT = 2014.72                                                                                            # autumn 2014: the platforms raised (street picture of 26/9/2014: the front still old; aerial of 24/9/2014: dug up)
-MOMENTS = [(1998, 1999), (2010, 2012.5), (LIFT, 2016), (2018.47, 2018.6)]
+MOMENTS = [(1998, 1999), (2010, 2012.5), (LIFT, 2016)]
 # ── the piece of the city that is the quarter's ──
 road = unary_union([g for i in range(11, 16) for j in range(-4, 4) if f'{i}_{j}' in SQ for ty, _, g in city(f'{i}_{j}') if ty == 0]).buffer(.05)
 RAILS = [i for i, (n, t) in W.items() if t.get('railway') == 'rail' and len(n) > 1 and (lambda p: p[:, 0].min() < 600 and p[:, 0].max() > -500 and np.abs(p[:, 1]).max() < 132)(uv(way(i)))]
@@ -28,8 +28,6 @@ for a, b in ((-188, -180), (117.5, 125.5)): G.add(rc(a, -96, b, -26), 6, 30, 9, 
 for v1, v0 in ((-31.5, -42.2), (-48.1, -55.5), (-61.3, -67.6), (-73.8, -80.9)): G.add(rc(9, v0, 19, v1), 6, 8, 10, net=2, to=LIFT)                             # slabs between the rails before the hall's doors: one crossed on foot
 G.add(rc(-223, -97.4, 71, -94.7), 6, 30, 30, net=2)                                                                                 # the narrow platform by track eleven
 G.add(unary_union([q(-240, -121, -160, -121, -170, -112, -235, -112), q(40, -119, 110, -103, 118, -96, 60, -107)]), 5, 17, 6, net=2)
-# June 2018: the metro's fence across the forecourt (street picture of October 2018)
-METRO = rc(-20, 8.5, 60, 28); G.add(METRO, 6, 8, 2, net=0, frm=2018.47)
 def stone(h, l): return (30, 0, 26, 30) if h[2] - l[2] >= 20 else (9, 1, 14, 9) if h[2] - l[2] >= 7 else None
 seed = lambda *a: float(np.modf(abs(math.sin(sum(v * k for v, k in zip(a, (12.9898, 78.233, 37.719)))) * 43758.5453))[0])
 def trees():
@@ -39,12 +37,13 @@ def trees():
     for u in np.arange(19, 48, 5.4): add(u, 3.9, 9 if int(u) % 2 else 8, 3.2 + 1.4 * seed(u), 0, LIFT)
     add(-70, 7.5, 1, 12.5, 2005); add(-90, 15, 1, 12); add(74, 3, 2, 8, 0, 2009)
     for u, v in ((-232, -116), (-221, -119), (-208, -114), (-196, -118), (-184, -116), (-173, -119), (46, -115), (60, -112), (74, -109), (88, -106), (101, -101)): add(u, v, [1, 5, 2][int(seed(u) * 3)], 8 + 5 * seed(v))
-    add(-152, -24, 5, 9); add(121, -21, 1, 10); return out
+    add(-152, -24, 5, 9); add(121, -21, 1, 10)
+    add(6.5, 56.7, 11, 14.5, 0, 2015.5); return out          # the banyan before the northern corner of Trần Hưng Đạo: there in September 2014, gone by January 2017
 def rows():
     """[thing, x, over the street, z, angle, size, tone, from, to]"""
     out = []; ang = lambda du, dv: round(float(math.atan2(*(lambda d: (-d[0], d[1]))(S_ * du + F_ * dv))), 3)
     add = lambda k, u, v, y=0., du=0, dv=1, a=0, b=9999, s=1.: out.append([k, *(lambda p: (round(float(p[0]), 2), y, round(float(p[1]), 2)))(at(u, v)), ang(du, dv), s, 0, a, b])
-    for u in (-64, -22, 24, 66): add('cot3', u, 19.5, 0, b=2018.47 if u > 0 else 9999)
+    for u in (-64, -22, 24, 66): add('cot3', u, 19.5, 0)
     for u in (-64, -22, 24, 66): add('cot3', u, 3.4 if abs(u) > 60 else 7.6, 0, b=LIFT) if abs(u) > 60 else None
     for v, us in ((-45.2, range(-165, 120, 34)), (-58.4, range(-150, 120, 34)), (-70.7, range(-160, 120, 38)), (-84.1, range(-140, 100, 38))):
         for u in us: add('cotsan', u, v, .36, b=LIFT); u % 2 == 0 and add('ghesan', u + 9, v, .36, 0, 1, b=LIFT); add('ghesan', u + 12, v, .98, 0, 1, a=LIFT); add('thung', u + 5, v + 1.8, .36, b=LIFT); add('thung', u + 5, v + 1.6, .98, a=LIFT)
@@ -58,6 +57,8 @@ def rows():
     for u in (-5.6, -3.2, 3.4, 5.8): add('ghesat', u, -14.6, .4, 0, 1)
     for u, v, du in ((-30, -22.8, 1), (-33, -23.1, 1), (30, -22.6, -1), (61, -22.8, 1), (64.5, -22.4, 1), (-72, -23.2, 1)): add('xekeo', u, v, .4, du, .12)
     for u, v in ((-90, -23.4), (-86.4, -23.2), (-93.6, -23.5), (-82, -23.3), (84, -22.8), (88, -23)): add('thungxe', u, v, .4, 1, .04, b=2018)
+    # cyclos drawn up before the forecourt, fewer from year to year; bicycles against the wall of the wings
+    for k, (u, v, du, dv) in enumerate(((-13.5, 24.6, .3, 1), (-11.9, 24.9, .25, 1), (-10.2, 24.5, .4, 1), (9.8, 24.8, -.2, 1), (11.5, 24.4, -.35, 1), (13.1, 24.9, -.3, 1), (-8.4, 24.9, .3, 1), (15.0, 24.6, -.3, 1), (-54, 8.6, 1, .3), (-51.2, 8.9, 1, .2), (52, 9.2, -1, .3))): add('xichlo', u, v, 0, du, dv, b=[2008.5, 2005, 2003, 2008.5, 2004, 2002][k % 6])
     return out
 def folk(RW):
     """[who or what, x, z, the way it looks, over the street, when, from, to, more]"""
@@ -79,8 +80,11 @@ def folk(RW):
             if seed(k, v, 9) < .3: add(sit[int(seed(k, 4) * 5)], u + 1.2, v, 1, .2, .38, w=6, b=LIFT); add('stool', u + 1.2, v, 0, 1, .36, w=6, b=LIFT)
     # tea and bread by the canopy, those who carry one off by motorbike, sellers with a pole
     for u, v, du, dv in ((-60.5, 9, 0, 1), (71, 6.5, .2, 1), (-24, 23.6, 0, -1), (47, 23.4, 0, -1)):
-        d = np.array([du, dv]) / math.hypot(du, dv); e = np.array([-d[1], d[0]]); p = lambda a, b: (u + e[0] * a + d[0] * b, v + e[1] * a + d[1] * b); add('tea', *p(0, 0), *d, .01, w=7, b=2018.47); add('parasol', *p(.1, -.35), 0, 1, .01, w=3, b=2018.47); add('s_seller', *p(0, -.62), *d, .01, b=2018.47); add('stool', *p(0, -.62), 0, 1, .01, b=2018.47)
-        for a, b in ((-.8, .7), (.05, .95), (.85, .65)): add('stool', *p(a, b), 0, 1, .01, b=2018.47); seed(u, a) < .8 and add(sit[int(seed(a, u) * 6)], *p(a, b), *-(e * a + d * b), .01, b=2018.47)
+        d = np.array([du, dv]) / math.hypot(du, dv); e = np.array([-d[1], d[0]]); p = lambda a, b: (u + e[0] * a + d[0] * b, v + e[1] * a + d[1] * b); add('tea', *p(0, 0), *d, .01, w=7); add('parasol', *p(.1, -.35), 0, 1, .01, w=3); add('s_seller', *p(0, -.62), *d, .01); add('stool', *p(0, -.62), 0, 1, .01)
+        for a, b in ((-.8, .7), (.05, .95), (.85, .65)): add('stool', *p(a, b), 0, 1, .01); seed(u, a) < .8 and add(sit[int(seed(a, u) * 6)], *p(a, b), *-(e * a + d * b), .01)
+    for u, v, du, dv, b in ((-12.7, 23.4, .4, 1, 2008.5), (-9.4, 23.3, -.5, 1, 2005), (10.7, 23.2, .3, 1, 2008.5), (12.3, 23.6, -.6, .6, 2004), (-52.6, 7.4, 1, .6, 2004)): add(stand[int(seed(u) * 5)], u, v, du, dv, .01, w=7, b=b)
+    for u in np.arange(-47, -20, 1.7): seed(u, 11) < .5 and add('bike', u, 6.6, .1, 1, .01, w=7, b=[2001, 2004][int(seed(u, 12) * 2)])
+    for u in np.arange(21, 47, 1.7): seed(u, 11) < .4 and add('bike', u, 6.6, -.1, 1, .01, w=7, b=[2001, 2003][int(seed(u, 12) * 2)])
     return out
 def stalls():
     """[car or not, x, z, the way it looks, when, from, to]: what stands in the forecourt, as the aerial pictures have it: a few cars and many motorbikes in 2000, two full rows of cars from 2008, the middle kept free from 2015"""
@@ -88,7 +92,7 @@ def stalls():
     for u in np.arange(-57, 66, 2.75):
         r = seed(u, 1); mid = -15 < u < 17
         if not mid:
-            r < .22 and add(1, u, 13.2, 0, 1, 0, 2003); r < .5 and add(1, u, 13.2 + .3 * r, 0, 1, 2003, 2007); r < .88 and add(1, u, 17.6 + .4 * r, 0, 1 if r < .5 else -1, 2007, 2018.47 if u > -20 else 9999); seed(u, 2) < .62 and add(1, u, 9.6 + .3 * r, 0, 1, 2007, 2018.47 if u > -20 else 9999)
+            r < .22 and add(1, u, 13.2, 0, 1, 0, 2003); r < .5 and add(1, u, 13.2 + .3 * r, 0, 1, 2003, 2007); r < .88 and add(1, u, 17.6 + .4 * r, 0, 1 if r < .5 else -1, 2007); seed(u, 2) < .62 and add(1, u, 9.6 + .3 * r, 0, 1, 2007)
     for v in (9.0, 11.4, 16.0, 18.4, 22.2):
         for u in np.arange(67.5, 78, .72): seed(u, v) < .8 and add(0, u, v, .1, 1 if v in (9.0, 16.0, 22.2) else -1)
     for v in (11.8, 17.0):
@@ -135,8 +139,14 @@ def through():
     L = [t]
     while frm[L[-1]] is not None: L.append(frm[L[-1]])
     l = LineString([pos[n] for n in L[::-1]]).simplify(.05); C = np.array(l.coords); print('through', round(l.length), 'm, turns', round(max(abs(np.degrees(np.diff(np.unwrap(np.arctan2(*np.diff(C, axis=0).T[::-1])))))), 1), 'degrees at most'); return [round(float(v), 2) for c in C for v in c], round(l.project(Point(at(-122, -33.3))), 1)
+# what faces the station across the street: outlines on the map; the old house on the southern corner of Trần Hưng Đạo, two wings under tiles, stood till 2007 (pictures of 2000, 2002 and 2004) (khu/ga/doi-dien.js)
+NHA = {'tnr': 863234972, 'capital': 456868081, 'vietin': 456868078, 'goc': 1526325696, 'ld141': 710207966}
+def across():
+    r = lambda g: [round(float(v), 2) for c in np.array(g.exterior.coords)[:-1] for v in c]; o = {k: poly(i).simplify(.25) for k, i in NHA.items()}
+    o['cu1'] = ring(2779.5, -127.5, 2848, -137.2, 2849.4, -127.3, 2780.9, -117.6); o['cu2'] = ring(2781.7, -123, 2788.9, -126.6, 2798.3, -107.8, 2791.1, -104.2)
+    return {k: r(g) for k, g in o.items()}, {k: [round(v, 1) for v in r(g.buffer(1.2, join_style=2))] for k, g in o.items()}
 if __name__ == '__main__':
     import time; t0 = time.time(); T = [m for _, m in MOMENTS]; SQS = squares(own, G, T, stone); TR = trees(); THRU, HEAD = through(); RW = rows(); C, V = coaches()
     ring_ = lambda g: [round(float(v), 1) for c in np.array(g.simplify(.3).exterior.coords)[:-1] for v in c]
-    D = {'rings': [ring_(g) for g in sorted(parts(own, 60), key=lambda g: -g.area)], 'squares': {k: [[a, b, packed(L)] for a, b, L in spans(MOMENTS, r)] for k, r in SQS.items()}, 'trees': [v for r in TR for v in r], 'rows': RW, 'folk': folk(RW), 'stalls': stalls(), 'walks': [[round(float(c), 2) for u, v in l for c in at(u, v)] for l in ([(-110, -29.5), (100, -29.5)], [(-150, -43.5), (112, -43.5)], [(-55, .4), (55, .4)], [(-60, 24), (-17, 24)], [(-12, 5.4), (12, 5.4)], [(-10, -9), (10, -9)])], 'coaches': C, 'at': V, 'lines': {'ray': tracks(), 'qua': THRU}, 'head': HEAD}
+    D = {'rings': [ring_(g) for g in sorted(parts(own, 60), key=lambda g: -g.area)], 'squares': {k: [[a, b, packed(L)] for a, b, L in spans(MOMENTS, r)] for k, r in SQS.items()}, 'trees': [v for r in TR for v in r], 'rows': RW, 'folk': folk(RW), 'stalls': stalls(), 'walks': [[round(float(c), 2) for u, v in l for c in at(u, v)] for l in ([(-110, -29.5), (100, -29.5)], [(-150, -43.5), (112, -43.5)], [(-55, .4), (55, .4)], [(-60, 24), (-17, 24)], [(-12, 5.4), (12, 5.4)], [(-10, -9), (10, -9)])], 'coaches': C, 'at': V, 'lines': {'ray': tracks(), 'qua': THRU}, 'head': HEAD, **dict(zip(('nha', 'lot'), across()))}
     f = '../../world/khu/ga.json'; json.dump(D, open(f, 'w'), separators=(',', ':')); import gzip; print(len(SQS), 'squares', round(own.area), 'm2', len(D['rings']), 'rings', len(TR), 'trees', len(RW), 'things', len(D['folk']), 'people', len(D['stalls']), 'stand', len(C), 'coaches', len(D['lines']['ray']), 'tracks', os.path.getsize(f) // 1000, 'kB', len(gzip.compress(open(f, 'rb').read())) // 1000, 'kB packed', round(time.time() - t0), 's')

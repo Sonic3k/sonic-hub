@@ -60,7 +60,9 @@ hall = ring(3509, 380, 3533, 371, 3553, 405, 3527, 417); red = poly(1130552889);
 hotel = ring(3229, 628, 3288, 600, 3334, 693, 3332, 698, 3272, 727); circus = Point(3235, 543).buffer(26, quad_segs=12)
 lawns = [ring(3290, 505, 3318, 498, 3340, 556, 3300, 592, 3288, 560), ring(3305, 600, 3322, 596, 3316, 640, 3300, 640), ring(3560, 430, 3600, 415, 3640, 440, 3625, 462, 3590, 470, 3572, 455), ring(3612, 418, 3655, 430, 3650, 452, 3622, 452), ring(3625, 590, 3655, 585, 3660, 640, 3632, 645), ring(3650, 660, 3690, 650, 3712, 700, 3690, 745, 3662, 720), ring(3530, 335, 3575, 325, 3590, 372, 3552, 372),
          ring(3665, 560, 3690, 560, 3700, 610, 3672, 640), ring(3690, 300, 3718, 300, 3726, 340, 3690, 335), ring(3300, 745, 3355, 722, 3362, 735, 3308, 760)]
-for g in lawns: G.add(g.intersection(own_park), 5, 16, 10)
+# (a lawn runs out into the earth under the trees: no straight line between them)
+wild = lambda g, by=.75, step=1.9: unary_union([Polygon([(x + by * math.sin(z * 1.31 + 2.1 * math.sin(x * .43)), z + by * math.sin(x * 1.17 + 2.3 * math.sin(z * .39))) for x, z in shapely.segmentize(q.simplify(.4), step).exterior.coords]).buffer(0) for q in parts(g)])
+for g in lawns: G.add(wild(g).intersection(own_park), 5, 16, 10)
 G.add(hotel, 5, 16, 5, to=2008.4).add(hotel, 5, 26, -350, net=0, frm=2008.4, to=2010.4).add(hotel, 5, 17, -350, net=0, frm=2010.4)      # (grass on the piles of 1995; the pit of 2008; what grew in it)
 G.add(unary_union([ring(3229, 628, 3236, 625, 3279, 716, 3334, 693, 3342, 704, 3274, 729), ring(3282, 602, 3290, 599, 3340, 690, 3332, 698)]).difference(hotel), 6, 8, 2, frm=2009.4)
 G.add(WEST.intersection(PK).difference(park).difference(hotel.buffer(9)).difference(ring(3262, 484, 3316, 470, 3345, 560, 3300, 600, 3284, 560)), 6, 8, 3)                      # (the circus's yard)
@@ -98,7 +100,7 @@ G.add(shore(4.6), 6, 22, 8, frm=2009.8)
 lk = solid(lake.intersection(own_park)); G.add(lk, 4, 4, -75, to=2009.8).add(lk, 5, 26, -260, net=0, frm=2009.8, to=2010.5).add(lk, 4, 4, -75, frm=2010.5)
 # ── Thiền Quang ──
 tshore = lambda w: solid(tq_lake.buffer(w, quad_segs=3).difference(tq_lake).intersection(own_tq), 1); ISLET = Polygon(tq_lake.interiors[0])
-G.add(own_tq, 5, 17, 13); G.add(tq_lake.buffer(9).difference(tq_lake.buffer(5.2)).intersection(own_tq).difference(ISLET), 5, 16, 13)
+G.add(own_tq, 5, 17, 13)
 G.add(tshore(3.2).difference(ISLET.buffer(1)), 6, 14, 13, to=2010.9); G.add(tshore(4.2).difference(ISLET.buffer(1)), 6, 22, 13, frm=2010.9); G.add(ISLET, 6, 28, 13); G.add(ISLET.difference(ISLET.buffer(-2)), 5, 16, 13)
 G.add(tq_lake.intersection(own_tq.buffer(2)), 4, 4, -75)
 MOMENTS = [(1998, 1998.5), (2003, 2004.4), (2006.5, 2007.4), (2008.4, 2008.46), (2008.5, 2008.8), (2009.4, 2009.44), (2009.45, 2009.6), (2009.8, 2010.1), (2010.5, 2010.6), (2010.9, 2011.5), (2013, 2013.45)]

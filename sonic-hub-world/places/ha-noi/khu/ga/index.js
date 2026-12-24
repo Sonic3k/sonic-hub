@@ -6,7 +6,8 @@ import * as I from './sanh.js';
 import * as Y from './san.js';
 import { VAT, FOOT, SHINE } from './vat.js';
 import { KINDS, ofYear, running, rails } from '../tau.js';
-import { parts as houses, highOf } from '../nha.js';
+import { parts as houses } from '../nha.js';
+import * as A from './doi-dien.js';
 
 let now = 2013.44;
 const rowsAt = (D, when) => D.rows.filter(r => when >= r[7] && when < r[8]), live = { tick: (dt, clock, cam, l) => l.tick(dt, clock, cam), setHour: (id, l) => l.setHour && l.setHour(id) };
@@ -22,7 +23,6 @@ const KEEP = [['c98', 'c03', 'c09', 'c13', 'c15'], ['d9e', 'd12e', 'd11h', 'd19e
 const train = o => { const rows = [...coachesAt(o.D, o.when), ...enginesAt(o.D, o.when)], n = [...KEEP[0], ...KEEP[1]].filter(k => rows.some(r => r[0] === k)); return o.S.strew(KINDS(o.S, n), rows); };
 /** walls as they stand in the light's way, thin: what lies within keeps some of the sky (sanh.js) */
 const wall = (h, a0, d0, a1, d1, t = 0.5) => { const l = Math.hypot(a1 - a0, d1 - d0), x = -(d1 - d0) / l * t, y = (a1 - a0) / l * t; return [h, [...P(-(a0 + x), d0 + y), ...P(-(a1 + x), d1 + y), ...P(-(a1 - x), d1 - y), ...P(-(a0 - x), d0 - y)]]; };
-const GATED = when => (when < 2014 ? null : null);
 export default {
   id: 'ga', name: 'Ga Hà Nội', file: 'khu/ga.json', at: O, box: [2540, -480, 2990, 400], reach: 420,
   stuff: (C, base) => stuff(C, base + 'khu/'),
@@ -34,12 +34,12 @@ export default {
     if (when >= LIFT) { for (const [v1, v0] of EDGES) for (let u = -168; u < 112; u += 18) lamps.push([...((q => [q[0], 5.2, q[1]])(P(u, (v1 + v0) / 2))), 6]); } if (when >= 2010.5) for (let u = -170; u < 112; u += 16) lamps.push([...((q => [q[0], 4.2, q[1]])(P(u, -25.5))), 6]); else for (const u of [-42, -28, 24, 40]) lamps.push([...((q => [q[0], 4, q[1]])(P(u, -23.5))), 5]);
     for (const s of [-1, 1]) { M_.push(wall(17, s * 12.6, -23, s * 12.6, -2.2), wall(15, s * 13.6, -7.4, s * 49, -7.4), wall(15, s * 13.6, -17.6, s * 49, -17.6)); const [a, b] = s < 0 ? [-56, -50.4] : [50.4, 56]; M_.push([15, [...P(-a, -18), ...P(-a, -4.6), ...P(-b, -4.6), ...P(-b, -18)]]); } M_.push(wall(18, -12.6, -2.4, 12.6, -2.4), wall(18, -12.6, -23.2, 12.6, -23.2));
     for (const [a0, a1, n] of Object.values(ROW)) M_.push([9, [...P(-a0, -19), ...P(-a0, -4.9), ...P(-a1, -4.9), ...P(-a1, -19)]]); for (const [a0, a1] of [[57.4, 60], [65.2, 75.3], [-77, -67.4], [-62.2, -56.9]]) M_.push([9, [...P(-a0, -19), ...P(-a0, -5), ...P(-a1, -5), ...P(-a1, -19)]]);
-    if (when >= 2018.47) for (const [a, b] of [[[-20, 8.5], [60, 8.5]], [[-20, 8.5], [-20, 26]], [[60, 8.5], [60, 26]]]) net.push([0, 0.25, [...P(...a), ...P(...b)]]);
-    return { net, lamps, masses: M_, sign: [STAGE(when), TIDY(when), when < 2010.5, eras.findLastIndex(e => when >= e), when >= 2018.47].join() };
+    net.push(...A.netOf(D, when)); M_.push(...A.masses(D, when)); return { net, lamps, masses: M_, plots: A.plots(D, when), sign: [STAGE(when), TIDY(when), when < 2010.5, eras.findLastIndex(e => when >= e), A.masses(D, when).map(m => m[0])].join() };
   },
   walk: { area: [{ rings: [], box: [0, 0, 0, 0] }].flatMap(() => { const r = [...P(-186, -92), ...P(126, -92), ...P(126, 8), ...P(-186, 8)], xs = r.filter((_, i) => i % 2 === 0), zs = r.filter((_, i) => i % 2); return [{ rings: [r], box: [Math.min(...xs), Math.min(...zs), Math.max(...xs), Math.max(...zs)] }]; }), floor(x, z, y = -13.4) { const [u, v] = uv(x, z); return u > -186 && u < 126 && v > -92 && v < 8 ? -13.4 + Y.floorAt(u, v, y + 13.4, now) : -13.4; }, speed: 1.6 },
   under: { cot3: [1.1, 1.1, 0.45], cotsan: [0.5, 0.5, 0.45], cotcao: [0.8, 0.8, 0.5], ghesat: [2.5, 0.8, 0.45], ghesan: [2.5, 0.8, 0.45], xekeo: [2.0, 1.1, 0.5], thungxe: [2.1, 0.9, 0.5], cocdo: [1.4, 0.5, 0.5], cocda: [0.35, 0.35, 0.4], thung: [0.9, 0.9, 0.5] },
   parts: [
+    ...A.PARTS,
     ...spans('giua', O, 1100, [1998, 2003, LIFT], o => M.middle(o.S, o.when)), ...spans('bang', O, 620, [1998, 2004.3, 2006.4, 2010, LIFT - 0.15, 2016], o => M.boards(o.S, o.when)), ...spans('mai', O, 700, [1998, LIFT], o => M.canopy(o.S, o.when)),
     ...[1, -1].flatMap(s => [...spans('canh' + s, P(-31 * s, -10), 900, [1998, LIFT], o => M.wing(o.S, o.when, s)), ...spans('dau' + s, P(-53 * s, -10), 900, [1998, LIFT], o => M.end(o.S, o.when, s)), ...spans('cong' + s, P(-66 * s, -10), 620, [1998, LIFT], o => M.gateHouse(o.S, o.when, s))]),
     { id: 'sanh', at: P(0, -12), far: 130, make: o => I.hall(o.S, o.when) }, { id: 'doi', at: P(-32, -12), far: 110, make: o => I.waiting(o.S, o.when) }, { id: 've', at: P(32, -12), far: 110, make: o => I.tickets(o.S, o.when) },
