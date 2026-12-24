@@ -6,7 +6,7 @@ export default {
   sub: 'Khu tập thể 32 Vạn Bảo và phố xá quanh đó',
   kind: 'Vùng',
   where: 'Hà Nội',
-  years: { from: 2005, to: 2013, start: 2013 },
+  years: { from: 1993, to: 2018, start: 2013 },
   hours: [
     { id: 'sang', from: 5, label: 'Sáng 7:45', name: 'Sáng, 7:45', say: 'nắng sớm từ phía phố Vạn Bảo, hành lang phía tây còn mát' },
     { id: 'chieu', from: 15, label: 'Chiều 18:05', name: 'Chiều, 18:05', say: 'nắng cuối ngày ngay trên nóc dãy nhà tấm lớn, đúng giờ đoạn phim 9/6/2013' },

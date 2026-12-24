@@ -1,0 +1,19 @@
+/* Bờ Hồ: Hoàn Kiếm lake, its banks and what stands round it, as they were from about 2000 to 2018. The city (engine/city) has the
+   water, the streets, the lawns, the trees and an ordinary house on every plot; here is what it cannot know: what the walks were
+   paved with and when that changed, the tower on its island, the bridge and the temple, the houses everybody knows by name.
+   Every part was made beforehand (data/bo-ho/make, python) into world/b/<file>.glow and is dressed in the city's light; what stood
+   there only for a time carries its days and is shown on them (engine/city/shapes.js: showAt).
+   What each rests on, and what is guessed: data/bo-ho/EVIDENCE.md, README "Bờ Hồ". */
+import * as THREE from 'three';
+import { shapes, showAt } from '../../../engine/city/shapes.js';
+import { filesOf } from '../../../engine/glow.js';
+import { THINGS } from './things.js';
+import { WALK, solidsOf, setDay } from './walk.js';
+
+/** what the public clocks show at each of the page's hours (meta.js) */
+const CLOCK = { sang: [7, 45], chieu: [18, 5], toi: [21, 0] }, axis = new THREE.Vector3();
+function hands(o, id) {
+  const [h, m] = CLOCK[id] || CLOCK.chieu;
+  for (const g of o.userData.nodes) { const n = g.userData.node, turn = n.kind === 'hour' ? (h % 12 + m / 60) / 12 : n.kind === 'minute' ? m / 60 : null; if (turn != null) g.quaternion.setFromAxisAngle(axis.fromArray(n.axis), -turn * 2 * Math.PI); }
+}
+export const LAKE = THINGS.map(t => ({ ...t, solids: solidsOf(t.id), ...(t.id === 'bh-dat' ? { walk: WALK } : {}), make: () => shapes(filesOf('ha-noi') + 'b/', t.file || t.id), setWhen(day, o) { showAt(o, day); if (t.id === 'bh-dat') setDay(day); }, setHour(id, o) { hands(o, id); } }));

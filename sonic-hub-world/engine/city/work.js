@@ -61,8 +61,8 @@ export function cityWork(earcut) {
     for (const s of near) {
       const ox = (s.i - t.i) * TS + M, oz = (s.j - t.j) * TS + M; let a = 0;
       for (let k = 0; k < s.hn.length; k++) {
-        const n = s.hn[k], H = s.hh[k] / 100, P = []; let z0 = 1e9, z1 = -1e9;
-        if (out.length) { const X = [], Z = []; let cx = 0, cz = 0; for (let i = 0; i < n; i++) { X.push(s.hp[2 * (a + i)] / 100); Z.push(s.hp[2 * (a + i) + 1] / 100); cx += X[i] / n; cz += Z[i] / n; } if (taken(cx + s.i * TS, cz + s.j * TS, X, Z, s, out)) { a += n; continue; } }
+        const n = s.hn[k], P = []; let H = s.hh[k] / 100, z0 = 1e9, z1 = -1e9;
+        if (out.length || fronts) { const X = [], Z = []; let cx = 0, cz = 0; for (let i = 0; i < n; i++) { X.push(s.hp[2 * (a + i)] / 100); Z.push(s.hp[2 * (a + i) + 1] / 100); cx += X[i] / n; cz += Z[i] / n; } if (out.length && taken(cx + s.i * TS, cz + s.j * TS, X, Z, s, out)) { a += n; continue; } const as = knownAs(cx + s.i * TS, cz + s.j * TS); if (as) H = highAs(S.kinds[s.hk[k]] || S.kinds[0], as); }
         for (let i = 0; i < n; i++) { const x = (s.hp[2 * (a + i)] / 100 + ox) / CS, z = (s.hp[2 * (a + i) + 1] / 100 + oz) / CS; P.push(x, z); z0 = Math.min(z0, z); z1 = Math.max(z1, z); } a += n;
         for (let r = Math.max(0, Math.ceil(z0 - 0.5)); r <= Math.min(N - 1, Math.floor(z1 - 0.5)); r++) {
           const y = r + 0.5, X = []; for (let i = 0, j = n - 1; i < n; j = i++) { const zi = P[2 * i + 1], zj = P[2 * j + 1]; if ((zi > y) !== (zj > y)) X.push(P[2 * i] + (y - zi) / (zj - zi) * (P[2 * j] - P[2 * i])); }
@@ -110,21 +110,34 @@ export function cityWork(earcut) {
   /** does a house lie in one of them: its middle and the points half way to its corners, two in five of them */
   const taken = (cx, cz, X, Z, t, all = plots) => { if (!all.some(q => cx > q.box[0] - 40 && cx < q.box[2] + 40 && cz > q.box[1] - 40 && cz < q.box[3] + 40)) return false; let n = within(cx, cz, all) ? 1 : 0; for (let i = 0; i < X.length; i++) if (within((X[i] + t.i * TS + cx) / 2, (Z[i] + t.j * TS + cz) / 2, all)) n++; return n >= 0.4 * (X.length + 1); };
 
+  /* ── houses known one by one, each by the day (a region's fronts.json; README: "Fronts by the day"). Its plots are found by their middle, to half a metre: a list of
+     looks, one a stretch of days (-1: as the rules have it), or 0: a neighbour of such a house, whose walls between may come to show ── */
+  let fronts = null, stretch = 0; const lookOf = new Map();
+  /** undefined: nothing is known of it; null: it stands beside one that is; else what it wears just now */
+  function knownAs(cx, cz) {
+    const l = fronts ? fronts.plots[Math.round(cx * 2) + ',' + Math.round(cz * 2)] : undefined; if (l === undefined) return undefined; const k = l ? l[stretch] : -1; if (k < 0) return null; if (lookOf.has(k)) return lookOf.get(k);
+    const [up, top, roof, paint, ground, boards, big] = fronts.looks[k].split('/'), no = n => K.mods.findIndex(m => m.n === n), of = (t, c) => no(t[c]), light = i => { const v = parseInt(paint.slice(i, i + 2), 16) / 255; return Math.round(Math.sqrt(v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4) * 255); };
+    const q = { up: [...up].map(c => of(fronts.up, c)), top: top ? of(fronts.top, top) : -1, roof: fronts.roof[roof], c: [light(0), light(2), light(4)], ground: [...ground].map(c => of(fronts.ground, c)), boards: boards ? boards.split('.').map(Number) : [], big: big ? +big : -1 };
+    lookOf.set(k, q); return q;
+  }
+  const highAs = (kind, as) => kind.ground + as.up.length * kind.floor + (as.up.length ? kind.top : 0.5);
   /* ── which part of the kit goes where ── */
   /** the fronts of a square: { P: [{ m, x, z, ux, uz, nx, nz, w, y0, y1, cut, c, la, lb, ya, yb, glow, cell, b }], walls, roofs } — each side from its left end as one stands before it */
   function plan(t, L) {
-    const F = [], walls = [], roofs = [], shops = [], l0 = [0, 0, 0, 0], l1 = [0, 0, 0, 0]; let a = 0;
+    const F = [], walls = [], roofs = [], shops = [], l0 = [0, 0, 0, 0], l1 = [0, 0, 0, 0]; let a = 0, bay = 0;
     said = -1;
     for (let k = 0; k < t.hn.length; k++) {
-      const n = t.hn[k], kind = S.kinds[t.hk[k]] || S.kinds[0], H = Math.min(t.hh[k] / 100, kind.most || 999), r = rnd(t.hs[k] + k * 131 + (t.i + 500) * 7919 + (t.j + 500) * 104729), X = [], Z = [];
+      const n = t.hn[k], kind = S.kinds[t.hk[k]] || S.kinds[0], r = rnd(t.hs[k] + k * 131 + (t.i + 500) * 7919 + (t.j + 500) * 104729), X = [], Z = [];
       for (let i = 0; i < n; i++) { X.push(t.hp[2 * (a + i)] / 100); Z.push(t.hp[2 * (a + i) + 1] / 100); } const s0 = a; a += n;
       let cx = 0, cz = 0; for (let i = 0; i < n; i++) { cx += X[i] / n; cz += Z[i] / n; }
       if (plots.length && taken(cx + t.i * TS, cz + t.j * TS, X, Z, t)) continue;
-      const row = kind.row && t.hw.length ? S.rows[(t.streets || [])[t.hw[k]]] || null : null, tall = Math.round((H - kind.ground - kind.top) / kind.floor), sty = pick((row && row.styles) || (tall < 2 && kind.low) || (tall > 3 && kind.high) || kind.styles, r), st = S.styles[sty] || S.styles[kind.styles[0][0]], pal = S.paints[st.paint], c = pal[Math.floor(r() * pal.length)];
+      const as = knownAs(cx + t.i * TS, cz + t.j * TS), loose = as !== undefined, H = as ? highAs(kind, as) : Math.min(t.hh[k] / 100, kind.most || 999);
+      const row = kind.row && t.hw.length ? S.rows[(t.streets || [])[t.hw[k]]] || null : null, tall = Math.round((H - kind.ground - kind.top) / kind.floor), sty = pick((row && row.styles) || (tall < 2 && kind.low) || (tall > 3 && kind.high) || kind.styles, r), st0 = S.styles[sty] || S.styles[kind.styles[0][0]], st = as ? { ...st0, roof: [[as.roof, 1]] } : st0, pal = S.paints[st.paint], c = as ? as.c : pal[Math.floor(r() * pal.length)];
       const up = pick(st.up, r), up2 = r() < (st.mix || 0) ? pick(st.up, r) : up, back = pick(st.back || st.up, r), bd = pick(st.back || st.up, r), first = st.first ? pick(st.first, r) : -1, last = st.last ? pick(st.last, r) : -1, G0 = kind.ground, one = H < G0 + 2.2;
-      const G = one ? H - Math.min(0.6, H * 0.12) : G0, fl = one ? 0 : Math.max(1, Math.round((H - G - kind.top) / kind.floor)), fh = fl ? (H - G - kind.top) / fl : 0;
+      const G = one ? H - Math.min(0.6, H * 0.12) : G0, fl = as ? as.up.length : one ? 0 : Math.max(1, Math.round((H - G - kind.top) / kind.floor)), fh = fl ? (H - G - kind.top) / fl : 0;
+      bay = 0;
       for (let i = 0; i < n; i++) {
-        const role = t.hr[s0 + i], y0 = t.hy[s0 + i] / 4; if (role === HID || y0 >= H - 0.3) continue; const j = (i + 1) % n, ex = X[i] - X[j], ez = Z[i] - Z[j], len = Math.hypot(ex, ez); if (len < 0.25) continue;
+        const role = t.hr[s0 + i], y0 = loose ? 0 : t.hy[s0 + i] / 4; if ((role === HID && !loose) || y0 >= H - 0.3) continue; const j = (i + 1) % n, ex = X[i] - X[j], ez = Z[i] - Z[j], len = Math.hypot(ex, ez); if (len < 0.25) continue;
         const ux = ex / len, uz = ez / len, nx = -uz, nz = ux;                                     // (from its left end, corner j, to its right, corner i; outward)
         const parts = Math.max(1, Math.round(len / 13)), open = role === STREET || role === LANE || kind.around;
         for (let q = 0; q < parts; q++) {
@@ -136,11 +149,11 @@ export function cityWork(earcut) {
             const bx = x + ux * bw * e, bz = z + uz * bw * e, cell = cellOf(bx + ux * bw / 2, bz + uz * bw / 2);
             const put = (md, b0, b1, more) => { if (b1 <= y0 + 0.05 || b1 - b0 < 0.05) return; F.push({ ...o, m: md, x: bx, z: bz, w: bw, y0: b0, y1: b1, cut: Math.max(0, (y0 - b0) / (b1 - b0)), cell, glow: 0, flip: !K.mods[md].t.way && ((Math.round(bx * 10) * 31 + Math.round(bz * 10) * 17 + Math.round(b0)) & 1), ...more }); };
             // the ground floor: a shop, a door, a gate; what a board says goes with the shop
-            let g = role === STREET ? pick((row && row.shops) || st.shops, r) : role === LANE ? pick(st.doors, r) : back; const shop = K.mods[g].k === 'ground';
-            if (!shop && front) g = pick(st.doors, r);
-            const lit = shop && K.mods[g].t.shut ? 0 : r() < (K.mods[g].t.late ?? 0.62) ? 190 + Math.floor(r() * 65) : 0, own = g; if (late && shop && front && !lit && !K.mods[g].t.shut) g = S.shutters[Math.floor(Math.abs(bx * 7 + bz * 13)) % S.shutters.length]; put(g, 0, G, { glow: lit, b: K.mods[own].sign && front ? board(own, row, r) : -1 }); if (shop && front && lit && y0 < 0.1) shops.push(bx, bz, ux, uz, nx, nz, bw, lit / 255);
-            for (let f = 0; f < fl; f++) { const md = front && f === 0 && first >= 0 ? first : front && f && f === fl - 1 && last >= 0 ? last : st.each ? pick(front || len > 20 ? st.up : st.back, r) : f % 2 ? up2_ : up_, sg = K.mods[md].sign; put(md, G + f * fh, G + (f + 1) * fh, { glow: r() < (K.mods[md].t.late ?? 0.42) ? 90 + Math.floor(r() * 165) : 0, b: sg && front ? board(md, row, r) : -1 }); }
-            const tp = one ? (front && st.top1 ? pick(st.top1, r) : -1) : front ? pick(st.top, r) : -1; if (tp >= 0) put(tp, one ? G : H - kind.top, one ? G + K.mods[tp].h : H - kind.top + K.mods[tp].h, {}); else walls.push({ ...o, x: bx, z: bz, w: bw, y0: Math.max(y0, one ? G : H - kind.top), y1: H, u0: 0 });
+            let g = as && front && as.ground.length ? as.ground[bay % as.ground.length] : role === STREET ? pick((row && row.shops) || st.shops, r) : role === LANE ? pick(st.doors, r) : back; const shop = K.mods[g].k === 'ground';
+            if (!shop && front && !(as && as.ground.length)) g = pick(st.doors, r);
+            const lit = shop && K.mods[g].t.shut ? 0 : r() < (K.mods[g].t.late ?? 0.62) ? 190 + Math.floor(r() * 65) : 0, own = g; if (late && shop && front && !lit && !K.mods[g].t.shut) g = S.shutters[Math.floor(Math.abs(bx * 7 + bz * 13)) % S.shutters.length]; put(g, 0, G, { glow: lit, b: !K.mods[own].sign || !front ? -1 : as && as.boards.length ? as.boards[bay % as.boards.length] : board(own, row, r) }); if (shop && front && lit && y0 < 0.1) shops.push(bx, bz, ux, uz, nx, nz, bw, lit / 255); if (front) bay++;
+            for (let f = 0; f < fl; f++) { const md = as && front ? as.up[f] : front && f === 0 && first >= 0 ? first : front && f && f === fl - 1 && last >= 0 ? last : st.each ? pick(front || len > 20 ? st.up : st.back, r) : f % 2 ? up2_ : up_, sg = K.mods[md].sign; put(md, G + f * fh, G + (f + 1) * fh, { glow: r() < (K.mods[md].t.late ?? 0.42) ? 90 + Math.floor(r() * 165) : 0, b: !sg || !front ? -1 : as && as.big >= 0 ? as.big : board(md, row, r) }); }
+            const tp = as ? (front ? as.top : -1) : one ? (front && st.top1 ? pick(st.top1, r) : -1) : front ? pick(st.top, r) : -1; if (tp >= 0) put(tp, one ? G : H - kind.top, one ? G + K.mods[tp].h : H - kind.top + K.mods[tp].h, {}); else walls.push({ ...o, x: bx, z: bz, w: bw, y0: Math.max(y0, one ? G : H - kind.top), y1: H, u0: 0 });
           }
         }
       }
@@ -303,7 +316,7 @@ export function cityWork(earcut) {
   return {
     async init(m) {
       guests = m.lamps || guests; ghost = m.ghost || ghost; soft = m.soft || soft;
-      base = m.base; K = m.kit; S = m.rules; suns = m.suns; index = { blocks: new Set(m.index.blocks) };
+      fronts = m.fronts || fronts; base = m.base; K = m.kit; S = m.rules; suns = m.suns; index = { blocks: new Set(m.index.blocks) };
       if (m.near) { const buf = await gunzip(await bytes(m.near)), n = new DataView(buf).getUint32(4, true), h = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 8, n))), at = 8 + n, q = (k, C) => new C(buf.slice(at + h.at[k][0], at + h.at[k][0] + h.at[k][1] * C.BYTES_PER_ELEMENT)); NEAR = { pos: q('pos', Int16Array), nor: q('nor', Int8Array), uv: q('uv', Int16Array), luv: q('luv', Uint16Array), col: q('col', Uint8Array), own: q('own', Uint8Array), idx: q('idx', Uint16Array) }; }
       return {};
     },
@@ -339,6 +352,8 @@ export function cityWork(earcut) {
     },
     /** the evening has come (on) or gone: shops that have no light by then are shut */
     async late(m) { late = m.on; plans.clear(); return {}; },
+    /** another stretch of days: gives back the squares whose houses look otherwise then */
+    async when(m) { if (!fronts || m.n === stretch) return []; const out = new Set(), was = stretch; stretch = m.n; for (const [k, l] of Object.entries(fronts.plots)) if (l && l[was] !== l[stretch]) { const [x, z] = k.split(',').map(v => v / 2), i = Math.floor(x / TS), j = Math.floor(z / TS); for (let a = -1; a < 2; a++) for (let b = -1; b < 2; b++) if (!a && !b || Math.floor((x + a * 12) / TS) !== i || Math.floor((z + b * 12) / TS) !== j) out.add(key(Math.floor((x + a * 12) / TS), Math.floor((z + b * 12) / TS))); } for (const k of out) plans.delete(k); return [...out]; },
     async near(m) { const q = await lay(m.i, m.j); return q && NEAR ? nearOf(q.t, q.pl, m.cells) : null; },
   };
 }

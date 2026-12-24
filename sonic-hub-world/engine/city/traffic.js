@@ -510,9 +510,11 @@ export async function traffic(C, base, { ahead = null } = {}) {
   /* ── who they are ── */
   const ways = net(), D = driving(C, ways, ahead, (x, z) => { const dx = x - eye.x, dz = z - eye.z, d = Math.hypot(dx, dz), l = Math.hypot(front.x, front.z); return l < 0.01 || d < 3 || (dx * front.x + dz * front.z) / l > cone * d - 3; }), look = new Uint8Array(SLOTS), lod = new Uint8Array(SLOTS).fill(9), bySort = [0, 1, 2, 3, 4].map(s => looks.map((l, i) => i).filter(i => looks[i].s === s)), HOUR = { sang: 0, chieu: 1, toi: 2 };
   const of = (a, r) => a[Math.min(a.length - 1, Math.floor(r * a.length))], WOMEN = new Set(['sun', 'girl', 'shop', 'hat']);
+  /* before helmets had to be worn hardly anybody did: the dome on their heads is then hair */
+  let bare = false; const HAIR = paint('#1a1512', '#221a16', '#14110f', '#2a2019'), top = r => (bare && r() < 0.94 ? of(HAIR, r()) : of(WEAR.hat, r()));
   function dress(i, sort, r, s) {
     const h = HOUR[C.hour] ?? 1; let t = 0; for (const k of bySort[sort]) t += looks[k].w[h]; let q = r() * t, k = bySort[sort][0]; for (const c of bySort[sort]) { q -= looks[c].w[h]; if (q <= 0) { k = c; break; } } look[i] = k; const n = looks[k].n, o = 4 * (3 * SLOTS + i), p = 4 * (4 * SLOTS + i);
-    who[o] = of(sort === 1 ? WEAR.cycle : n === 'taxi' ? WEAR.taxi : sort === 2 ? WEAR.car : /sun|office|girl|pair|shop|p_scooter|p_big/.test(n) ? WEAR.scooter : WEAR.bike, r()); who[o + 1] = of(n === 'sun' ? WEAR.sun : WOMEN.has(n) ? WEAR.woman : WEAR.shirt, r()); who[o + 2] = of(WEAR.legs, r()); who[o + 3] = of(WEAR.hat, r()); who[p] = of(r() < 0.6 ? WEAR.woman : WEAR.shirt, r()); who[p + 1] = of(WEAR.legs, r()); who[p + 2] = of(WEAR.hat, r()); who[p + 3] = of(WEAR.skin, r());
+    who[o] = of(sort === 1 ? WEAR.cycle : n === 'taxi' ? WEAR.taxi : sort === 2 ? WEAR.car : /sun|office|girl|pair|shop|p_scooter|p_big/.test(n) ? WEAR.scooter : WEAR.bike, r()); who[o + 1] = of(n === 'sun' ? WEAR.sun : WOMEN.has(n) ? WEAR.woman : WEAR.shirt, r()); who[o + 2] = of(WEAR.legs, r()); who[o + 3] = top(r); who[p] = of(r() < 0.6 ? WEAR.woman : WEAR.shirt, r()); who[p + 1] = of(WEAR.legs, r()); who[p + 2] = top(r); who[p + 3] = of(WEAR.skin, r());
     const b = 4 * (SLOTS + i); who[b + 2] = sort > 1 && sort < 4 ? 1 : 0.97 + 0.06 * r(); who[b + 3] = k;
   }
   /** the light where he is, out of the square's own numbers (a corner every four metres) */
@@ -562,6 +564,8 @@ export async function traffic(C, base, { ahead = null } = {}) {
       for (let i = 0; i < RIDE; i++) if (D.on[i]) { if (D.fresh[i]) { D.fresh[i] = 0; dress(i, D.sort[i], Math.random, i); lit(i, D.X[i], D.Z[i]); } else if ((i + tick_) % 6 === 0) lit(i, D.X[i], D.Z[i]); const o = 4 * i, l = D.lag(i) * D.V[i]; who[o] = D.X[i] + D.HX[i] * l; who[o + 1] = D.Z[i] + D.HZ[i] * l; who[o + 2] = D.HX[i]; who[o + 3] = D.HZ[i]; const b = 4 * (SLOTS + i); who[b] = D.ROLL[i]; who[b + 1] = D.LEAN[i]; }
       show(x, z); tWho.needsUpdate = true;
     },
+    /** bare-headed: no helmets (before December 2007) */
+    bare(on) { if (on === bare) return; bare = on; for (let i = 0; i < SLOTS; i++) { who[4 * (3 * SLOTS + i) + 3] = top(Math.random); who[4 * (4 * SLOTS + i) + 2] = top(Math.random); } dirty = true; },
     get driving() { return D; }, get stats() { let p = 0; for (const T of C.tiles.values()) if (T.parked) p += T.parked.length / 4; return { on: D.count, far: D.far, stood, parked: p, lots: G.instanceCount, lights: quads.n, tris }; },
   };
 }

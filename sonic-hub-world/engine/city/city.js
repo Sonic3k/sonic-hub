@@ -58,7 +58,7 @@ function hem(a, size, k) { const o = k * size * size * 4, at = (x, y) => o + 4 *
 function layers(data, size, n, srgb, aniso = 4) { const t = new THREE.DataArrayTexture(data, size, size, n); t.format = THREE.RGBAFormat; t.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.generateMipmaps = true; t.anisotropy = aniso; t.needsUpdate = true; return t; }
 function plain(img, { srgb = true, aniso = 4, repeat = false } = {}) { const t = new THREE.Texture(img); t.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace; t.flipY = false; t.wrapS = t.wrapT = repeat ? THREE.RepeatWrapping : THREE.ClampToEdgeWrapping; t.anisotropy = aniso; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.needsUpdate = true; return t; }
 
-export async function makeCity({ base, rules, resolve, hours, reach = 620, nearReach = 34, lamps = [], ghost = null, soft = [], onError = e => console.warn('city:', e) }) {
+export async function makeCity({ base, rules, resolve, hours, fronts = null, when = null, reach = 620, nearReach = 34, lamps = [], ghost = null, soft = [], onError = e => console.warn('city:', e) }) {
   const group = new THREE.Group(); group.name = 'city'; group.matrixAutoUpdate = false;
   const json = f => fetch(base + f).then(r => { if (!r.ok) throw new Error(f + ' ' + r.status); return r.json(); });
   const [index, kit] = await Promise.all([json('index.json'), json('kit.json')]);
@@ -75,7 +75,9 @@ export async function makeCity({ base, rules, resolve, hours, reach = 620, nearR
   const worker = new Worker(URL.createObjectURL(new Blob([src], { type: 'text/javascript' }))); worker.onmessage = e => { const w = waits.get(e.data.id); waits.delete(e.data.id); if (w) e.data.err ? w[1](new Error(e.data.err)) : w[0](e.data.r); };
   const ask = m => new Promise((ok, no) => { const id = ++uid; waits.set(id, [ok, no]); worker.postMessage({ ...m, id }); });
   const suns = ['sang', 'chieu'].map(h => (hours[h] && hours[h].sun ? hours[h].sun.dir : [0, -1, 0]));
-  await ask({ do: 'init', base, kit, rules: R, suns, lamps, ghost, soft, index: { blocks: index.blocks } });
+  await ask({ do: 'init', base, kit, rules: R, suns, lamps, ghost, soft, fronts, index: { blocks: index.blocks } });
+  /** which stretch of fronts.json a day lies in */
+  const stretchOf = d => { if (!fronts || !d) return 0; const k = fronts.until.findIndex(u => !u || d <= u); return k < 0 ? fronts.until.length - 1 : k; }; let stretch = 0;
   const nearThere = Promise.all([ask({ do: 'init', base, kit, rules: R, suns, index: { blocks: index.blocks }, near: base + 'kit.bin' }), bitmap(base + 'kit-mats.webp'), bitmap(base + 'kit-light.webp')]).then(([, m, l]) => { tMats = layers(cells(m, 512, 4, kit.mats.length), 512, kit.mats.length, true, 8); tKit = plain(l, { srgb: false, aniso: 1 }); UN.tMats.value = tMats; UN.tKit.value = tKit; return true; });
   nearThere.catch(onError);
 
@@ -109,7 +111,7 @@ export async function makeCity({ base, rules, resolve, hours, reach = 620, nearR
     void main() {
       vec3 n = normalize(vN); vec4 l = texture(tLight, (vP.xz / 4.0 + 0.5) / 51.0); vec3 c, L = lightOf(l, n); if (uGlow > 0.0) L += vec3(1.0, 0.98, 0.92) * (texture(tSpill, vP.xz / 200.0).r * 0.64 * uGlow * 3.0) * uWhite;                // (0.64: 255 / 400, work.js spillOf)
       if (vLay > 3.5 && vLay < 4.5) {                                          // water: green-grey, and the sky in it
-        vec3 v = normalize(cameraPosition - vW); float w = sin(vW.x * 1.7 + uTime * 0.9 + sin(vW.z * 0.9 + uTime * 0.5) * 1.3) * 0.5 + sin(vW.z * 2.3 - uTime * 0.7 + vW.x * 0.6) * 0.5; float f = 0.03 + 0.97 * pow(1.0 - clamp(v.y + w * 0.02, 0.0, 1.0), 5.0); float hz = v.y + w * 0.012; vec3 far_ = vec3(0.075, 0.09, 0.062) * L, sky = (uUp * 0.6 + (uN + uE + uS + uW) * 0.25) * uWhite; c = vec3(0.045, 0.065, 0.05) * L + mix(far_, sky, smoothstep(0.02, 0.10, hz)) * f * (0.96 + 0.08 * w);                // (close along the water it gives back the other bank, not the sky)
+        vec3 v = normalize(cameraPosition - vW); float w = sin(vW.x * 1.7 + uTime * 0.9 + sin(vW.z * 0.9 + uTime * 0.5) * 1.3) * 0.5 + sin(vW.z * 2.3 - uTime * 0.7 + vW.x * 0.6) * 0.5; float f = 0.03 + 0.97 * pow(1.0 - clamp(v.y + w * 0.02, 0.0, 1.0), 5.0); float hz = v.y + w * 0.012; vec3 far_ = vec3(0.070, 0.098, 0.060) * L, sky = (uUp * 0.6 + (uN + uE + uS + uW) * 0.25) * uWhite * vec3(0.50, 0.54, 0.52); c = vec3(0.050, 0.086, 0.054) * L + mix(far_, sky, smoothstep(0.02, 0.19, hz)) * f * (0.96 + 0.08 * w);                // (close along the water it gives back the other bank and its trees, not the sky; the lakes here are green)
         if (uGlow > 0.0) { float a = atan(v.x, v.z) * 46.0 + w * 0.10, i = floor(a), h1 = fract(sin(i * 12.9898) * 43758.5453), h2 = fract(sin(i * 78.233) * 24634.6345), e = fract(a) - 0.5; c += mix(vec3(1.0, 0.62, 0.30), vec3(0.85, 0.92, 1.0), step(0.6, h2)) * step(0.55, h1) * exp(-e * e * 26.0) * smoothstep(0.004, 0.02, hz) * exp(-hz * (14.0 + 30.0 * h2)) * f * uGlow * uWhite * 0.9; }                // (and by night its lamps, drawn out)
       } else {
         float k = vLay; vec2 q = n.y > 0.5 ? vW.xz / 3.0 : vec2((vW.x + vW.z) / 3.0, vW.y / 3.0); c = texture(tGround, vec3(q, k)).rgb; float m = texture(tGround, vec3(vW.zx / 37.0, 11.0)).r; c *= 0.72 + 0.56 * m; c *= L;
@@ -208,14 +210,16 @@ export async function makeCity({ base, rules, resolve, hours, reach = 620, nearR
     if (ring) given.set(id, ring); else if (!given.delete(id)) return; const n = ++asked, gone = await ask({ do: 'plots', plots: [...given.values()].map(r => ({ ring: r })) }); if (n < asked - 40) return;
     await Promise.all(gone.map(k => tiles.get(k)).filter(T => T && T.built).map(again));
   }
+  /** another day (an ISO date): the houses known by the day look as they did then. A promise: the squares round here stand again as they are to */
+  async function setWhen(d) { const n = stretchOf(d); if (n === stretch) return; stretch = n; const gone = await ask({ do: 'when', n }); if (n === stretch) await Promise.all(gone.map(k => tiles.get(k)).filter(T => T && !T.gone).map(async T => { if (!T.built && T.ready) await T.ready; if (!T.gone) await again(T); })); }
   /** a square made anew; what stood there shows until the new one does */
   const again = T => make({ i: T.i, j: T.j, cells: new Map(), near: new Int32Array(4), built: false });
-  /* ── what is made by hand in the city's light: ordinary shapes with ordinary materials (color, map, alphaTest, side, transparent and opacity; emissive: what of it burns by night), every corner given the four
+  /* ── what is made by hand in the city's light: ordinary shapes with ordinary materials (color, map, alphaTest, side, transparent and opacity; emissive: what of it burns by night; with its map as emissiveMap too: what is lit by lamps at its foot), every corner given the four
      numbers the houses' have. Whoever builds here writes a scene as anywhere else and hands it to dress(); no lamp of the engine lights this region ── */
   const worn = new Map();
   function dressed(m) {
     let q = worn.get(m); if (q) return q; const map = m.map || null, em = m.emissive && (m.emissive.r + m.emissive.g + m.emissive.b > 0) ? m.emissive.clone().multiplyScalar(m.emissiveIntensity ?? 1) : null;
-    q = new THREE.ShaderMaterial({ name: 'city dress ' + (m.name || ''), glslVersion: THREE.GLSL3, fog: true, side: m.side, transparent: m.transparent, depthWrite: m.depthWrite, vertexColors: !!m.vertexColors, defines: { ...(map ? { MAP: 1 } : {}), ...(m.vertexColors ? { TINT: 1 } : {}) }, uniforms: { ...U, uColor: { value: m.color ? m.color.clone() : new THREE.Color(1, 1, 1) }, tMap: { value: map }, uMap: { value: map ? (map.updateMatrix(), map.matrix) : new THREE.Matrix3() }, uCut: { value: m.alphaTest || 0 }, uClear: { value: m.opacity ?? 1 }, uBurn: { value: em || new THREE.Color(0, 0, 0) } }, vertexShader: V_TOP + /* glsl */`
+    q = new THREE.ShaderMaterial({ name: 'city dress ' + (m.name || ''), glslVersion: THREE.GLSL3, fog: true, side: m.side, transparent: m.transparent, depthWrite: m.depthWrite, vertexColors: !!m.vertexColors, defines: { ...(map ? { MAP: 1 } : {}), ...(m.vertexColors ? { TINT: 1 } : {}), ...(m.emissiveMap && m.emissiveMap === map ? { FLOOD: 1 } : {}) }, uniforms: { ...U, uColor: { value: m.color ? m.color.clone() : new THREE.Color(1, 1, 1) }, tMap: { value: map }, uMap: { value: map ? (map.updateMatrix(), map.matrix) : new THREE.Matrix3() }, uCut: { value: m.alphaTest || 0 }, uClear: { value: m.opacity ?? 1 }, uBurn: { value: em || new THREE.Color(0, 0, 0) } }, vertexShader: V_TOP + /* glsl */`
       in vec4 lit; uniform mat3 uMap; out vec2 vUv; out vec4 vLit; out vec3 vN, vTint; void main() { vUv = (uMap * vec3(uv, 1.0)).xy; vLit = lit; vN = normalize(mat3(modelMatrix) * normal);
         #ifdef TINT
         vTint = color.rgb;
@@ -230,7 +234,13 @@ export async function makeCity({ base, rules, resolve, hours, reach = 620, nearR
         #ifdef MAP
         t *= texture(tMap, vUv);
         #endif
-        if (t.a < uCut) discard; vec3 n = normalize(vN); if (!gl_FrontFacing) n = -n; gl_FragColor = vec4(t.rgb * lightOf(vLit, n) + uBurn * uGlow, t.a); ${END} }` });
+        if (t.a < uCut) discard; vec3 n = normalize(vN); if (!gl_FrontFacing) n = -n; 
+        #ifdef FLOOD
+        vec3 burn = uBurn * t.rgb;                                                    // (a wall lit by lamps at its foot shows what it wears)
+        #else
+        vec3 burn = uBurn;
+        #endif
+        gl_FragColor = vec4(t.rgb * lightOf(vLit, n) + burn * uGlow, t.a); ${END} }` });
     worn.set(m, q); return q;
   }
   async function dress(root, ring = null) {
@@ -238,10 +248,11 @@ export async function makeCity({ base, rules, resolve, hours, reach = 620, nearR
     for (const o of M) { const P = o.geometry.attributes.position, N = o.geometry.attributes.normal; w.getNormalMatrix(o.matrixWorld); for (let i = 0; i < P.count; i++, k += 6) { v.fromBufferAttribute(P, i).applyMatrix4(o.matrixWorld); pts[k] = v.x; pts[k + 1] = v.y; pts[k + 2] = v.z; v.fromBufferAttribute(N, i).applyMatrix3(w).normalize(); pts[k + 3] = v.x; pts[k + 4] = v.y; pts[k + 5] = v.z; } }
     const { lit } = await ask({ do: 'light', pts, ring }); k = 0; for (const o of M) { const n = o.geometry.attributes.position.count; o.geometry.setAttribute('lit', new THREE.BufferAttribute(lit.slice(4 * k, 4 * (k + n)), 4, true)); k += n; o.material = Array.isArray(o.material) ? o.material.map(dressed) : dressed(o.material); } return root;
   }
+  if (when) setWhen(when).catch(onError);
   let hour = null, late = false;
   function setHour(id) { const h = hours[id]; if (!h) return; hour = id; if (late !== !!h.glow) { late = !late; ask({ do: 'late', on: late }).then(async () => { for (const T of [...tiles.values()]) if (T.built && !T.gone) await again(T); }).catch(onError); } for (const [k, q] of [['uUp', h.up], ['uN', h.n], ['uE', h.e], ['uS', h.s], ['uW', h.w], ['uLamp', h.lamp || [0, 0, 0]]]) U[k].value.fromArray(q).multiplyScalar(h.gain); U.uSunA.value.fromArray(id === 'sang' && h.sun ? h.sun.rgb : [0, 0, 0]).multiplyScalar(h.gain); U.uSunB.value.fromArray(id === 'chieu' && h.sun ? h.sun.rgb : [0, 0, 0]).multiplyScalar(h.gain); U.uGlow.value = (h.glow || 0) * h.gain; }
   return {
-    group, U, kit, index, walk, nameAt, lightAt, eyeAt, setHour, give, dress, suns, ears: ears(), things, tiles, near: nearThere, LIGHT, END, F_TOP, V_TOP, ask,
+    group, U, kit, index, walk, nameAt, lightAt, eyeAt, setHour, setWhen, give, dress, suns, ears: ears(), things, tiles, near: nearThere, LIGHT, END, F_TOP, V_TOP, ask,
     get hour() { return hour; },
     /** y: how high the eye is (left out: on the street) */
     tick(dt, x, z, y = GROUND) { U.uTime.value += dt; look(x, z); plainer(x, z, y); closer(x, z, dt); for (const t of things) if (t.tick) t.tick(dt, x, z); },

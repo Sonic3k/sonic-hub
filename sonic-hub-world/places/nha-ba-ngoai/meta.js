@@ -1,0 +1,31 @@
+/* What the site needs to know about this place before any of it is built. Data only (the build reads it in Node). */
+import { ROOMS } from './plan.js';
+
+export default {
+  id: 'nha-ba-ngoai',
+  title: 'Nhà bà ngoại',
+  sub: 'phố Cầu Gỗ',
+  kind: 'Nhà',
+  where: 'Phố Cầu Gỗ, Hoàn Kiếm, Hà Nội',
+  years: { from: 1993, to: 2018, start: 2008 },
+  /* the pictures fall into seven stretches; a boundary is the first picture that shows the change, or the year's end where none does (EVIDENCE.md) */
+  start: 'd2008',
+  phases: [
+    { id: 'a1995', from: '1993-01-01', to: '1997-12-31', tick: '1995', label: '1993–1997', name: 'Sofa vải, sàn xi măng', say: 'bàn sơn mài khảm trai, bàn ăn gấp giữa phòng' },
+    { id: 'b1999', from: '1998-01-01', to: '2003-12-31', tick: '1999', label: '1998–2003', name: 'Có tranh vườn hoa', say: 'máy tính đầu tiên trong nhà, xe máy dựng trước tranh' },
+    { id: 'c2004', from: '2004-01-01', to: '2007-12-31', tick: '2004', label: '2004–2007', name: 'Nửa trước làm văn phòng', say: 'hai bàn máy tính kê dọc tường' },
+    { id: 'd2008', from: '2008-01-01', to: '2009-12-31', tick: '2008', label: '2008–2009', name: 'Bộ ghế gỗ chạm chữ Thọ', say: 'bàn kính trải khăn ren, quầy gỗ xếp mũ bảo hiểm' },
+    { id: 'e2010', from: '2010-01-01', to: '2010-10-31', tick: '2010', label: '1–10/2010', name: 'Vừa sửa nhà', say: 'tường mới quét, tivi kê dưới gầm cầu thang' },
+    { id: 'f2013', from: '2010-11-01', to: '2014-12-31', tick: '2013', label: '11/2010–2014', name: 'Sàn gạch trắng', say: 'cành đào ngày Tết, bếp mới' },
+    { id: 'g2018', from: '2015-01-01', to: '2018-12-31', tick: '2018', label: '2015–2018', name: 'Những năm sau', say: 'hòn non bộ và chậu treo ngoài sân' },
+  ],
+  hours: [
+    { id: 'chieu', from: 15, label: 'Chiều 18:05', name: 'Chiều, 18:05', say: 'trời còn sáng trên sân, trong nhà đã bật đèn', clock: [18, 5] },
+    { id: 'toi', from: 19, label: 'Tối 21:00', name: 'Tối, 21:00', say: 'đèn tuýp trên tường', clock: [21, 0] },
+    { id: 'sang', from: 5, label: 'Sáng 7:45', name: 'Sáng, 7:45', say: 'ánh sáng xuống từ sân trời', clock: [7, 45] },
+  ],
+  intro: 'Nhà nằm sau dãy cửa hàng phố Cầu Gỗ: vào bằng lối đi hẹp, qua khoảng sân trời là tới phòng khách dài, rồi cầu thang và bếp ở trong cùng. Dựng theo ảnh gia đình từ những năm 1990 tới 2018; bấm từng mốc để xem nhà đổi qua các năm.',
+  blurb: 'Căn nhà ống phía sau cửa hàng: lối đi hẹp, sân trời, phòng khách có bức tranh vườn hoa và chiếc gương lớn, cầu thang, bếp, hai phòng tầng trên. Đồ đạc, nền nhà và tường đổi theo từng thời, từ bộ sofa vải tới bộ ghế gỗ chạm.',
+  aria: 'Nhà bà ngoại ở phố Cầu Gỗ dựng 3D.',
+  plan: Object.values(ROOMS),
+};

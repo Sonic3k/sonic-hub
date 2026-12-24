@@ -23,13 +23,13 @@ const PAD = 'GLOW';
 
 /** asked for again, twice, after a moment, when the way there fails (a telephone between two masts) */
 async function again(ask) { for (let k = 0; ; k++) { try { return await ask(); } catch (e) { if (k > 1 || (e && e.gone)) throw e; await new Promise(r => setTimeout(r, 900 * 3 ** k)); } } }
-async function open(url) {
+export async function open(url) {
   const b = await again(async () => { const r = await fetch(url); if (!r.ok) throw Object.assign(new Error(`${url}: ${r.status}`), { gone: r.status < 500 }); return new Uint8Array(await r.arrayBuffer()); });
   if (b[0] !== 0x1f || b[1] !== 0x8b) return b.buffer;                              // (a server that unpacked it on the way)
   return new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
 }
 /** the head and the numbers of a .glow file */
-function read(buf) {
+export function read(buf) {
   const d = new DataView(buf); for (let i = 0; i < 4; i++) if (d.getUint8(i) !== PAD.charCodeAt(i)) throw new Error('not a glow file');
   const n = d.getUint32(4, true), head = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 8, n)));
   return { head, buf, at: 8 + n };
@@ -103,7 +103,7 @@ export function film(renderer, on) {
 }
 
 const loaders = { tex: null };
-function picture(url, { srgb = true, repeat = true, aniso = 8, flip = true } = {}) {
+export function picture(url, { srgb = true, repeat = true, aniso = 8, flip = true } = {}) {
   loaders.tex = loaders.tex || new THREE.TextureLoader();
   return again(() => new Promise((ok, no) => loaders.tex.load(url, t => { t.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace; if (repeat) t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = aniso; t.flipY = flip; t.needsUpdate = true; ok(t); }, undefined, () => no(new Error(url)))));
 }

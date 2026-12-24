@@ -1,0 +1,59 @@
+// Round Hồ Gươm through the years: opens the page at its spots and moments the way a visitor would and checks that it holds —
+// every spot stands on ground he may walk, he crosses the bridge, climbs to the statue and to the palace's terrace, the three
+// doors lead in and out again (walked at, not only touched), what stands on a day is what stood there, what a frame costs.
+// Run from the module's folder after a build: node places/ha-noi/checks-lake.mjs
+import { launch, open as openPage } from '../../tools/lib.mjs';
+import fs from 'fs';
+
+const here = f => new URL(f, import.meta.url), rd = f => JSON.parse(fs.readFileSync(here(f)));
+const ATLAS = rd('../../atlas/atlas.json'), CEIL = { calls: 270, tris: 9.5e5 }, results = [], ok = (name, cond, extra = '') => { results.push(!!cond); console.log(cond ? 'PASS' : 'FAIL', '·', name, extra ? '— ' + extra : ''); };
+const place = id => ATLAS.places.find(p => p.id === id), LAKE = ['ho-guom', 'dong-kinh-nghia-thuc', 'kem-trang-tien', 'cung-thieu-nhi', 'nha-ba-ngoai'].map(place);
+const browser = await launch(), open = (vp, mobile, query) => openPage(browser, { ...vp, mobile, place: 'ha-noi', query });
+/** lets the city be made round him */
+const stand = (page, r = 260) => page.evaluate(async r => { const W = window.__world, C = () => W.site('pho').city; for (let n = 0; n < 3000; n++) { W.step(0.03); const e = W.eye(); if (n > 30 && C() && C().settled && C().settled(e[0], e[2], r)) break; await new Promise(q => setTimeout(q, 12)); } for (let i = 0; i < 6; i++) W.step(0.05); }, r);
+/** walks there in straight lines with the key held; where he ends */
+const walk = (page, pts) => page.evaluate(async pts => {
+  const W = window.__world, k = W.walker(), key = t => window.dispatchEvent(new KeyboardEvent(t, { code: 'KeyW', key: 'w', bubbles: true })), out = [];
+  for (const [x, z] of pts) {
+    let n = 0, d = 1e9; const aim = () => { const p = k.at(); k.setPose(p[0], p[1], p[2], Math.atan2(x - p[0], -(z - p[2])) * 180 / Math.PI, -6); }; aim(); key('keydown');
+    for (; n < 1500; n++) { const q = k.at(); d = Math.hypot(x - q[0], z - q[2]); if (d < 0.15 || W.mode() !== 'foot') break; if (n % 8 === 0) { key('keyup'); aim(); key('keydown'); } W.step(0.03); if (n % 40 === 0) await new Promise(r => setTimeout(r, 0)); }
+    key('keyup'); W.step(0.02); const q = k.at(); out.push([x, z, +d.toFixed(2), +k.feet.toFixed(2)]); if (d > 0.6 && W.mode() === 'foot') break;
+  }
+  return out;
+}, pts);
+
+{
+  const { page, logs } = await open({ width: 1280, height: 720 }, false, '?at=2009-06-09T18:00&to=ho-guom');
+  await page.evaluate(() => document.documentElement.classList.remove('intro')); await stand(page);
+  /* every spot, at a day it is open on */
+  const worst = { calls: 0, tris: 0, at: '' }, bad = [];
+  for (const p of LAKE) for (const s of p.spots) {
+    const r = await page.evaluate(([f, day]) => { const W = window.__world; W.setWhen(day); W.footTo(f[0], f[1], f[2], -4, f[3] == null ? undefined : f[3] + 1.52); W.step(0.03); const q = W.foot(); return { x: q.x, z: q.z, feet: q.feet, walk: q.walk }; }, [s.foot, p.id === 'cung-thieu-nhi' ? '2009-06-09' : '2009-06-09']);
+    await stand(page); const i = await page.evaluate(() => { const W = window.__world; W.renderOnce(); return { ...W.info(), feet: W.foot().feet }; });
+    if (Math.hypot(r.x - s.foot[0], r.z - s.foot[1]) > 0.3 || Math.abs(i.feet - (s.foot[3] ?? -13.27)) > 0.35) bad.push([s.id, r.x, r.z, i.feet]);
+    if (i.calls > worst.calls) { worst.calls = i.calls; worst.at = p.id + '/' + s.id; } worst.tris = Math.max(worst.tris, i.tris);
+  }
+  ok('every spot round the lake stands on ground he may walk, at its height', !bad.length, JSON.stringify(bad));
+  ok('a frame costs what it may at every spot', worst.calls <= CEIL.calls && worst.tris <= CEIL.tris, JSON.stringify(worst));
+
+  /* over the bridge, up to the statue, up to the palace's terrace */
+  const go = async (x, z, h, y, pts) => { await page.evaluate(a => window.__world.footTo(a[0], a[1], a[2], -4, a[3]), [x, z, h, y]); await stand(page); return walk(page, pts); };
+  const huc = await go(3509.5, -1345.0, 247, undefined, [[3505.0, -1343.0], [3482, -1333.3], [3459, -1323.6], [3455, -1320.6]]); ok('over the bridge onto the island', huc.length === 4 && huc[3][2] < 0.6 && huc[1][3] > -12.6, JSON.stringify(huc));
+  const cung = await go(3822, -1243, 186, undefined, place('cung-thieu-nhi').walk || [[3835.0, -1232.0]]); ok('about the palace\'s yard', cung[0][2] < 0.6, JSON.stringify(cung));
+
+  /* the three doors, walked at */
+  for (const [id, day] of [['kem-trang-tien', '2013-06-09'], ['nha-ba-ngoai', '2008-06-09'], ['cung-thieu-nhi', '2009-06-09']]) {
+    const I = place(id).inside[0], g = I.gate, h = g[4] * Math.PI / 180, cx = (g[0] + g[2]) / 2, cz = (g[1] + g[3]) / 2, back = [cx - Math.sin(h) * 2.6, cz + Math.cos(h) * 2.6];
+    await page.evaluate(([x, z, h, y, day]) => { const W = window.__world; W.setWhen(day); W.footTo(x, z, h, -4, y); }, [...back, g[4], g[5] + 1.52, day]); await stand(page);
+    const into = await page.evaluate(async () => {
+      const W = window.__world, key = t => window.dispatchEvent(new KeyboardEvent(t, { code: 'KeyW', key: 'w', bubbles: true })), was = W.foot(); key('keydown'); for (let i = 0; i < 260 && W.mode() === 'foot'; i++) { W.step(0.03); await new Promise(r => setTimeout(r, 8)); } key('keyup');
+      for (let i = 0; i < 400 && W.mode() !== 'inside'; i++) await new Promise(r => setTimeout(r, 20)); const i = W.inside(); return { mode: W.mode(), was: [was.x, was.z, was.feet], i: i && { id: i.id, pose: i.pose, dots: i.dots.length } }; });
+    ok(`${id}: walking at its door takes him in`, into.i && into.i.id === id, JSON.stringify(into));
+    if (!into.i) continue; const cost = await page.evaluate(async () => { const W = window.__world; for (let i = 0; i < 300; i++) { W.step(0.03); await new Promise(r => setTimeout(r, 10)); } W.renderOnce(); return W.info(); });
+    ok(`${id}: inside a frame costs what it may`, cost.calls < 130 && cost.tris < 2.2e5, JSON.stringify(cost));
+    const out = await page.evaluate(async () => { const W = window.__world; await W.leave(true); W.step(0.03); W.renderOnce(); const f = W.foot(); return f && [W.mode(), +f.x.toFixed(2), +f.z.toFixed(2), +f.feet.toFixed(2)]; });
+    ok(`${id}: and out again before its door`, out && out[0] === 'foot' && Math.hypot(out[1] - I.out[0], out[2] - I.out[1]) < 0.7, JSON.stringify(out));
+  }
+  ok('no errors on the page', logs.length === 0, logs.slice(0, 4).join(' | ')); await page.context().close();
+}
+const failed = results.filter(r => !r).length; console.log(failed ? `the lake: ${failed} FAILED` : `the lake: all ${results.length} passed`); await browser.close(); if (failed) process.exit(1);

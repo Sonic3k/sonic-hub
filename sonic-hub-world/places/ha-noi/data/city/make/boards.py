@@ -1,5 +1,5 @@
-"""python3 boards.py : the boards over the shops: plain words of a trade, no shop's name, no telephone → ../kit/boards.webp (2048 square), ../kit/boards.json (or the folder the variable KIT names)
-512 x 96 each, four a row. boards.json: each one's place in the sheet, and which ones a trade may hang out (a part's tag `trade` in mods.py, a street's `boards` in rows.js)"""
+"""python3 boards.py : the boards over the shops: plain words of a trade, no shop's name, no telephone → ../kit/boards.webp (2048 wide), ../kit/boards.json (or the folder the variable KIT names)
+512 x 96 each, four a row; after the city's own of 2013 those of about 2000, painted by hand (OLD), which only the houses known by the day hang out (data/bo-ho/make/fronts_by_day.py). boards.json: each one's place in the sheet, and which ones a trade may hang out (a part's tag `trade` in mods.py, a street's `boards` in rows.js)"""
 import json, os, numpy as np, cv2; from PIL import Image, ImageDraw, ImageFont
 G = '/usr/share/fonts/truetype/google-fonts/'; F = dict(anton=(G + 'ofl/anton/Anton-Regular.ttf', None), mont=(G + 'ofl/montserrat/Montserrat[wght].ttf', 'Black'), fira=(G + 'ofl/firasans/FiraSans-ExtraBold.ttf', None), arial=('/usr/share/fonts/truetype/liberation/LiberationSans-Bold.ttf', None), times=('/usr/share/fonts/truetype/liberation/LiberationSerif-Bold.ttf', None), lora=(G + 'Lora-Variable.ttf', 'Bold'), bitter=(G + 'ofl/bitter/Bitter[wght].ttf', 'ExtraBold'), inter=('/usr/share/fonts/opentype/inter/Inter-Black.otf', None))
 def font(n, s):
@@ -32,7 +32,36 @@ W = [
  ('kiosk cafe', 'NƯỚC MÍA', 'Trà đá · Nhân trần', '#2f8a3b', '#ffffff', '#ffe45c', 'arial', ''), ('cafe', 'TRÀ SỮA', 'Trân châu · Thạch', '#7a3f8f', '#ffffff', '#ffe45c', 'mont', ''), ('kiosk', 'XÔI · BÁNH MỲ', '', '#f3d21f', '#c4161c', '#c4161c', 'arial', 'loaf'), ('cafe', 'Cà Phê', 'Đen · Nâu · Trà đá', '#2f2018', '#f0d9a8', '#d9b87a', 'lora', ''),
  ('glass state', 'TRUNG TÂM TIẾNG ANH', 'Tuyển sinh', '#c4161c', '#ffffff', '#ffe45c', 'inter', ''), ('glass state', 'PHÒNG KHÁM', 'Răng · Hàm · Mặt', '#ffffff', '#1378b8', '#1378b8', 'arial', 'cross'),
 ]
+# of about 2000: letters by the brush, a shadow under them, few colours (the last: the shadow's)
+OLD = [
+ ('xua-glass', 'GIẦY DÉP', 'Da · Vải · Nhựa', '#f2efe4', '#1f4f9a', '#b3202a', 'arial', '#c9b24a'), ('xua-glass', 'TÚI XÁCH', 'Cặp · Ví da', '#8fbcd8', '#ffffff', '#1c2f6a', 'arial', '#1c2f6a'), ('xua-glass', 'THỜI TRANG', 'Quần áo may sẵn', '#f2efe4', '#b3202a', '#1f4f9a', 'times', '#d8c9a0'), ('xua-glass', 'MŨ NÓN', '', '#1f4f8a', '#f4e27a', '#ffffff', 'arial', '#10284a'),
+ ('xua-glass', 'ĐỒNG HỒ', 'Bán · Sửa chữa', '#f4efdc', '#1d2a3a', '#b3202a', 'times', '#c8bea0'), ('xua-glass', 'ẢNH MÀU', 'Ảnh thẻ lấy ngay', '#e8d25a', '#b3202a', '#1f4f9a', 'arial', '#ffffff'), ('xua-glass', 'KÍNH THUỐC', 'Đo mắt · Mài kính', '#f2efe4', '#1f4f9a', '#1f4f9a', 'arial', '#b9c8d8'), ('xua-glass', 'HIỆU SÁCH', 'Sách giáo khoa · Truyện', '#a8262a', '#f6f0dc', '#f4e27a', 'times', '#5a1216'),
+ ('xua-glass', 'BĂNG NHẠC · CD', 'Bán và cho thuê', '#1c2f6a', '#ffffff', '#f4e27a', 'arial', '#0c1636'), ('xua-silk', 'TƠ TẰM', 'SILK · TAILOR', '#7a1c28', '#f0d28a', '#f0d28a', 'times', '#3a0c12'), ('xua-silk', 'THÊU REN', 'EMBROIDERY', '#f2ead6', '#7a1c28', '#7a1c28', 'times', '#d8c8a8'), ('xua-silk quarter', 'MAY ĐO', 'Âu phục · Áo dài', '#f2efe4', '#1f4f9a', '#b3202a', 'arial', '#c8c2ae'),
+ ('xua-quarter', 'ĐỒ DA', 'Cặp · Vali · Thắt lưng', '#5a3420', '#f0d8a0', '#f0d8a0', 'arial', '#2a160c'), ('xua-quarter', 'TRUYỀN THẦN', 'Vẽ ảnh', '#f2efe4', '#22262c', '#22262c', 'times', '#c8c2ae'), ('xua-quarter', 'TRANH', 'ART GALLERY', '#22443a', '#f2ead6', '#f0d28a', 'times', '#0e221c'), ('xua-pho', 'PHỞ', 'Bò · Gà', '#f2efe4', '#b3202a', '#1f4f9a', 'arial', '#d8c9a0'),
+ ('xua-pho', 'BÚN · MIẾN', 'Lươn · Ngan', '#e8d25a', '#b3202a', '#1f4f9a', 'arial', '#ffffff'), ('xua-pho', 'BIA HƠI', '', '#1f4f8a', '#ffffff', '#ffffff', 'arial', '#10284a'), ('xua-cafe', 'CÀ PHÊ', 'Giải khát', '#4a2a1c', '#f0d8a0', '#ffffff', 'times', '#22120a'), ('xua-cafe', 'INTERNET', 'Chat · Email · Game', '#f2efe4', '#1f4f9a', '#b3202a', 'arial', '#b9c8d8'),
+ ('xua-cafe', 'KEM · GIẢI KHÁT', '', '#8fbcd8', '#b3202a', '#ffffff', 'arial', '#ffffff'), ('xua-hotel', 'MINI HOTEL', 'Air-con · Hot water', '#22443a', '#f4e27a', '#ffffff', 'arial', '#0e221c'), ('xua-shop', 'TẠP HÓA', 'Thẻ điện thoại · Bia · Thuốc lá', '#1f4f9a', '#ffffff', '#f4e27a', 'arial', '#10284a'), ('xua-shop', 'PHOTOCOPY', 'Đánh máy vi tính · Đóng sách', '#f4efdc', '#a8262a', '#1d2a3a', 'arial', '#c8bea0'),
+]
+# what the streets round Hồ Gươm hang out more of than others (also only for the houses known by the day); written as the city's own
+LAKE = [
+ ('ho-shoes', 'GIÀY DÉP', 'Nam · Nữ · Trẻ em', '#c4161c', '#ffffff', '#ffe45c', 'arial', ''), ('ho-shoes', 'GIÀY THỂ THAO', '', '#17407f', '#ffffff', '#ffffff', 'mont', ''), ('ho-shoes', 'GIÀY DA', 'Bảo hành 1 năm', '#1b1b1d', '#f0c96a', '#f0c96a', 'times', ''), ('ho-shoes', 'DÉP · SANDAL', 'Bán buôn · Bán lẻ', '#f3d21f', '#c4161c', '#1c3f8a', 'arial', ''),
+ ('ho-shoes', 'GIÀY NỮ', 'Cao gót · Búp bê', '#ffffff', '#d6307a', '#d6307a', 'mont', ''), ('ho-hair', 'PHỤ KIỆN TÓC', 'Bờm · Kẹp · Dây buộc', '#e8427c', '#ffffff', '#ffffff', 'mont', 'flower'), ('ho-hair', 'TRANG SỨC', 'Khuyên tai · Vòng', '#ffffff', '#7a3f8f', '#7a3f8f', 'lora', ''), ('ho-hair', 'TÚI XÁCH · VÍ', '', '#c4161c', '#ffe45c', '#ffffff', 'arial', ''),
+ ('ho-cafe', 'CÀ PHÊ TRỨNG', 'EGG COFFEE', '#3a2216', '#f1d9a8', '#f1d9a8', 'lora', 'cup'), ('ho-cafe', 'COFFEE', 'Trà · Sinh tố · Bánh', '#1f3a30', '#ffffff', '#e8c98a', 'bitter', 'cup'), ('ho-cafe', 'Trà & Cà phê', '', '#f4efe2', '#3a2216', '#3a2216', 'lora', 'cup'), ('ho-tour', 'BOOKING OFFICE', 'Hạ Long · Sa Pa · Open bus', '#1378b8', '#ffe45c', '#ffffff', 'arial', ''),
+ ('ho-tour', 'TRAVEL', 'Visa · Train · Bus ticket', '#2f8a3b', '#ffffff', '#ffe45c', 'inter', ''), ('ho-spa', 'SPA · MASSAGE', 'Foot · Body', '#5a1f2a', '#f0c96a', '#f0c96a', 'lora', 'flower'), ('ho-mart', 'MINI MART', '24H', '#d3202a', '#ffffff', '#ffffff', 'inter', ''), ('ho-gift', 'SOUVENIR', 'Quà lưu niệm · Thủ công', '#8a4a1c', '#f7e6c0', '#f7e6c0', 'bitter', ''),
+ ('ho-gift', 'HANDICRAFT', 'Sơn mài · Gốm · Lụa', '#f4efe2', '#8a2a1c', '#333333', 'lora', ''), ('ho-book', 'HIỆU SÁCH', 'Sách · Văn phòng phẩm', '#17407f', '#ffffff', '#ffe45c', 'times', ''), ('ho-book', 'BOOKSHOP', 'Sách ngoại văn · Bản đồ', '#0f6b3c', '#ffffff', '#ffffff', 'times', ''), ('ho-art', 'ART GALLERY', 'Tranh sơn dầu · Sơn mài', '#22262c', '#f0e6d0', '#f0c96a', 'lora', ''),
+]
 S, Cw, Ch = 2048, 512, 96
+def painted(k, a, b, bg, ink, ink2, fn, sh):
+    """a board by the brush: every letter a little off its line, its shadow beside it, a frame of one stroke"""
+    w, h = 2 * Cw, 2 * Ch; im = Image.new('RGB', (w, h), bg); d = ImageDraw.Draw(im); r = np.random.default_rng(900 + k); d.rectangle([9, 9, w - 10, h - 10], outline=ink2, width=6)
+    def line(t, y, hh, col, shadow=None):
+        f, q = fit(d, t, fn, w - 150, hh); L = [(c, d.textlength(c, font=f) * 1.06) for c in t]; x = (w - sum(l for _, l in L)) / 2
+        for c, l in L:
+            m = Image.new('L', (int(l) + 60, h + 60), 0); ImageDraw.Draw(m).text((30, 30 - q[1]), c, font=f, fill=255); m = m.rotate(r.normal(0, 1.1), Image.BICUBIC); o = (int(x) - 30, int(y + r.normal(0, 2.)) - 30)
+            if shadow: im.paste(shadow, (o[0] + 6, o[1] + 6), m)
+            im.paste(col, o, m); x += l
+    line(a, 24 if b else 42, (h - 40) * (.58 if b else .66), ink, sh)
+    if b: line(b, h - 62, 38, ink2)
+    return im
 def fit(d, t, n, w, h):
     s = 200
     while s > 8:
@@ -57,13 +86,16 @@ def sign(d, what, x, y, r):
 def aged(im, k):
     a = np.asarray(im).astype(np.float32) / 255; h, w = a.shape[:2]; r = np.random.default_rng(k); n = cv2.resize(r.normal(size=(max(2, h // 24), max(2, w // 24))).astype(np.float32), (w, h), interpolation=cv2.INTER_CUBIC); s = cv2.resize(r.random((1, max(2, w // 5))).astype(np.float32), (w, h), interpolation=cv2.INTER_LINEAR); y = np.linspace(0, 1, h)[:, None]; dirt = np.clip(.05 * n + .13 * (s > .8) * y + .06 * y, 0, .4)[..., None]; fade = r.uniform(.03, .24); a = a * (1 - fade) + fade * .62; return Image.fromarray((np.clip(a * (1 - dirt) + dirt * .32, 0, 1) * 255).astype(np.uint8))
 def main():
-    assert len(W) <= 4 * (S // Ch); sh = Image.new('RGB', (S, S), '#808080'); cells, wide = [], {}
-    for i, (cat, a, b, bg, ink, ink2, fn, what) in enumerate(W):
+    N = len(W) + len(OLD) + len(LAKE); Sh = -(-N // 4) * Ch; sh = Image.new('RGB', (S, Sh), '#808080'); cells, wide = [], {}; put = lambda i, im: (sh.paste(im, (i % 4 * Cw, i // 4 * Ch)), cells.append([(i % 4 * Cw + 1) / S, ((i // 4 + 1) * Ch - 1) / Sh, ((i % 4 + 1) * Cw - 1) / S, (i // 4 * Ch + 1) / Sh]))
+    def print_(i, cat, a, b, bg, ink, ink2, fn, what):
         w, h = Cw, Ch; im = Image.new('RGB', (w * 2, h * 2), bg); d = ImageDraw.Draw(im); m = 28; x0 = 170 if what else 0
         if i % 3 == 1: d.rectangle([8, 8, w * 2 - 9, h * 2 - 9], outline=ink, width=5)
         if what: sign(d, what, 98, h, 66)
         hh = (h * 2 - 40) * (.62 if b else .82); f, q = fit(d, a, fn, w * 2 - 2 * m - 20 - x0, hh); x = x0 + (w * 2 - x0 - (q[2] - q[0])) / 2 - q[0]; y = (18 if b else (h * 2 - (q[3] - q[1])) / 2) - q[1]; d.text((x, y), a, font=f, fill=ink)
         if b: f2, q2 = fit(d, b, 'arial' if fn != 'lora' else 'lora', w * 2 - 90 - x0, h * 2 * .20); d.text((x0 + (w * 2 - x0 - (q2[2] - q2[0])) / 2 - q2[0], h * 2 - 20 - (q2[3] - q2[1]) - q2[1]), b, font=f2, fill=ink2)
-        im = aged(im.resize((w, h), Image.LANCZOS), i); c, r = i % 4, i // 4; sh.paste(im, (c * w, r * h)); cells.append([(c * w + 1) / S, ((r + 1) * h - 1) / S, ((c + 1) * w - 1) / S, (r * h + 1) / S]); [wide.setdefault(t, []).append(i) for t in cat.split()]
-    O = os.environ.get('KIT', '/home/claude/hn/kit').rstrip('/') + '/'; sh.save(O + 'boards.webp', quality=80, method=6); json.dump(dict(cells=[[round(v, 5) for v in c] for c in cells], wide=wide, tall=[], any=[i for i, w in enumerate(W) if set(w[0].split()) & {'shop', 'glass', 'work'}]), open(O + 'boards.json', 'w'), separators=(',', ':')); sh.resize((1230, 1230), Image.LANCZOS).save('/tmp/boards_fr.jpg', quality=88); print(len(W), 'boards', {k: len(v) for k, v in wide.items()}, os.path.getsize(O + 'boards.webp'))
+        put(i, aged(im.resize((w, h), Image.LANCZOS), i)); [wide.setdefault(t, []).append(i) for t in cat.split()]
+    [print_(i, *q) for i, q in enumerate(W)]
+    for k, (cat, *q) in enumerate(OLD): i = len(W) + k; put(i, aged(painted(k, *q).resize((Cw, Ch), Image.LANCZOS), i)); [wide.setdefault(t if t.startswith('xua') else 'xua-' + t, []).append(i) for t in cat.split()]
+    [print_(len(W) + len(OLD) + i, *q) for i, q in enumerate(LAKE)]
+    O = os.environ.get('KIT', '/home/claude/hn/kit').rstrip('/') + '/'; sh.save(O + 'boards.webp', quality=80, method=6); json.dump(dict(cells=[[round(v, 5) for v in c] for c in cells], wide=wide, tall=[], any=[i for i, w in enumerate(W) if set(w[0].split()) & {'shop', 'glass', 'work'}]), open(O + 'boards.json', 'w'), separators=(',', ':')); sh.resize((1230, 1230 * Sh // S), Image.LANCZOS).save('/tmp/boards_fr.jpg', quality=88); print(N, 'boards', {k: len(v) for k, v in wide.items()}, os.path.getsize(O + 'boards.webp'))
 if __name__ == '__main__': main()
