@@ -58,7 +58,7 @@ function hem(a, size, k) { const o = k * size * size * 4, at = (x, y) => o + 4 *
 function layers(data, size, n, srgb, aniso = 4) { const t = new THREE.DataArrayTexture(data, size, size, n); t.format = THREE.RGBAFormat; t.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.generateMipmaps = true; t.anisotropy = aniso; t.needsUpdate = true; return t; }
 function plain(img, { srgb = true, aniso = 4, repeat = false } = {}) { const t = new THREE.Texture(img); t.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace; t.flipY = false; t.wrapS = t.wrapT = repeat ? THREE.RepeatWrapping : THREE.ClampToEdgeWrapping; t.anisotropy = aniso; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.needsUpdate = true; return t; }
 
-export async function makeCity({ base, rules, resolve, hours, reach = 620, nearReach = 34, lamps = [], ghost = null, onError = e => console.warn('city:', e) }) {
+export async function makeCity({ base, rules, resolve, hours, reach = 620, nearReach = 34, lamps = [], ghost = null, soft = [], onError = e => console.warn('city:', e) }) {
   const group = new THREE.Group(); group.name = 'city'; group.matrixAutoUpdate = false;
   const json = f => fetch(base + f).then(r => { if (!r.ok) throw new Error(f + ' ' + r.status); return r.json(); });
   const [index, kit] = await Promise.all([json('index.json'), json('kit.json')]);
@@ -75,7 +75,7 @@ export async function makeCity({ base, rules, resolve, hours, reach = 620, nearR
   const worker = new Worker(URL.createObjectURL(new Blob([src], { type: 'text/javascript' }))); worker.onmessage = e => { const w = waits.get(e.data.id); waits.delete(e.data.id); if (w) e.data.err ? w[1](new Error(e.data.err)) : w[0](e.data.r); };
   const ask = m => new Promise((ok, no) => { const id = ++uid; waits.set(id, [ok, no]); worker.postMessage({ ...m, id }); });
   const suns = ['sang', 'chieu'].map(h => (hours[h] && hours[h].sun ? hours[h].sun.dir : [0, -1, 0]));
-  await ask({ do: 'init', base, kit, rules: R, suns, lamps, ghost, index: { blocks: index.blocks } });
+  await ask({ do: 'init', base, kit, rules: R, suns, lamps, ghost, soft, index: { blocks: index.blocks } });
   const nearThere = Promise.all([ask({ do: 'init', base, kit, rules: R, suns, index: { blocks: index.blocks }, near: base + 'kit.bin' }), bitmap(base + 'kit-mats.webp'), bitmap(base + 'kit-light.webp')]).then(([, m, l]) => { tMats = layers(cells(m, 512, 4, kit.mats.length), 512, kit.mats.length, true, 8); tKit = plain(l, { srgb: false, aniso: 1 }); UN.tMats.value = tMats; UN.tKit.value = tKit; return true; });
   nearThere.catch(onError);
 

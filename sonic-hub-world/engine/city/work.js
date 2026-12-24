@@ -244,7 +244,7 @@ export function cityWork(earcut) {
   /* ── the ground ── */
   function groundOf(t, g, L) {
     const S1 = 51, gl = new Uint8Array(S1 * S1 * 4), l0 = [0, 0, 0, 0], hi = (x, z) => g[Math.min(N - 1, Math.floor((z + M) / CS)) * N + Math.min(N - 1, Math.floor((x + M) / CS))], full = new Uint8Array(S1 * S1);
-    for (let r = 0; r < S1; r++) for (let c = 0; c < S1; c++) { const x = c * 4, z = r * 4, o = 4 * (r * S1 + c); if (hi(x, z) > 0) continue; full[r * S1 + c] = 1; L(x, 0.1, z, 0, 0, l0); for (let m = 0; m < 4; m++) gl[o + m] = u8(l0[m]); }
+    for (let r = 0; r < S1; r++) for (let c = 0; c < S1; c++) { const x = c * 4, z = r * 4, o = 4 * (r * S1 + c); if (hi(x, z) > 0) continue; full[r * S1 + c] = 1; L(x, 0.1, z, 0, 0, l0); for (const [x0, x1, z0, way, k] of soft) { const d = (z + t.j * TS - z0) / way, X = x + t.i * TS; if (X < x0 || X > x1 || d < -0.5 || d > 1) continue; const f = k + (1 - k) * Math.max(0, d) * Math.max(0, d) * (3 - 2 * Math.max(0, d)); l0[0] *= f; l0[1] *= f; l0[2] *= f; } for (let m = 0; m < 4; m++) gl[o + m] = u8(l0[m]); }
     for (let pass = 0; pass < 6; pass++) { const w = gl.slice(), f0 = full.slice(); for (let r = 0; r < S1; r++) for (let c = 0; c < S1; c++) if (!f0[r * S1 + c]) { const s = [0, 0, 0, 0]; let q = 0; for (let v = -1; v < 2; v++) for (let u = -1; u < 2; u++) { const e = r + v, f = c + u; if (e >= 0 && f >= 0 && e < S1 && f < S1 && f0[e * S1 + f]) { q++; for (let m = 0; m < 4; m++) s[m] += w[4 * (e * S1 + f) + m]; } } if (q) { for (let m = 0; m < 4; m++) gl[4 * (r * S1 + c) + m] = s[m] / q; full[r * S1 + c] = 1; } } }   // (under a house: what its neighbours have)
     const P = new Buf(Float32Array, 9000), A_ = new Buf(Int8Array, 12000), I = new Buf(Uint32Array, 9000); let v = 0;
     const put = (x, y, z, ly, nx, ny, nz) => { P.need(3); P.a[P.n++] = x; P.a[P.n++] = y + GROUND; P.a[P.n++] = z; A_.need(4); A_.a[A_.n++] = Math.round(nx * 127); A_.a[A_.n++] = Math.round(ny * 127); A_.a[A_.n++] = Math.round(nz * 127); A_.a[A_.n++] = ly; return v++; }, tri = (a, b, c) => { I.need(3); I.a[I.n++] = a; I.a[I.n++] = b; I.a[I.n++] = c; };
@@ -291,6 +291,7 @@ export function cityWork(earcut) {
   }
   /** the street's lamps that light a square: those of its neighbours too. The tall ones of the wide streets, a bulb under the arm of the small ones' poles */
   let ghost = null;                                                               // (and how high what stands there is, by cells of CS metres: { x, z, cell, rows: a letter a cell, A 0, B 1 … })
+  let soft = [];                                                                  // (where a street runs on into something made elsewhere whose light is darker: [x0, x1, z0, how far on it is the street's own again, its share at z0])
   let guests = [];                                                                // (lamps that no square has: of what stands in a gap the squares leave)
   function lampsOf(t, near) { const o = guests.map(([x, y, z, s]) => [x - t.i * TS, y, z - t.j * TS, s]).filter(l => l[0] > -30 && l[2] > -30 && l[0] < TS + 30 && l[2] < TS + 30); for (const s of near) { const ox = (s.i - t.i) * TS, oz = (s.j - t.j) * TS; for (let i = 0; i < s.sp.length / 2; i++) { const x = s.sp[2 * i] / 100 + ox, z = s.sp[2 * i + 1] / 100 + oz, k = s.sk[3 * i], a = s.sk[3 * i + 1] / 255 * 2 * Math.PI; if (x < -30 || z < -30 || x > TS + 30 || z > TS + 30) continue; if (k === 1) o.push([x + Math.sin(a) * 2.2, 9.5, z - Math.cos(a) * 2.2, 5]); else if (k === 0) o.push([x + Math.sin(a) * 1.3, 6.2, z - Math.cos(a) * 1.3, 1.9]); } } return o; }
 
@@ -301,7 +302,7 @@ export function cityWork(earcut) {
   }
   return {
     async init(m) {
-      guests = m.lamps || guests; ghost = m.ghost || ghost;
+      guests = m.lamps || guests; ghost = m.ghost || ghost; soft = m.soft || soft;
       base = m.base; K = m.kit; S = m.rules; suns = m.suns; index = { blocks: new Set(m.index.blocks) };
       if (m.near) { const buf = await gunzip(await bytes(m.near)), n = new DataView(buf).getUint32(4, true), h = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 8, n))), at = 8 + n, q = (k, C) => new C(buf.slice(at + h.at[k][0], at + h.at[k][0] + h.at[k][1] * C.BYTES_PER_ELEMENT)); NEAR = { pos: q('pos', Int16Array), nor: q('nor', Int8Array), uv: q('uv', Int16Array), luv: q('luv', Uint16Array), col: q('col', Uint8Array), own: q('own', Uint8Array), idx: q('idx', Uint16Array) }; }
       return {};

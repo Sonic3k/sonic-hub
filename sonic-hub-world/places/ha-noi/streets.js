@@ -21,7 +21,9 @@ import { GROUND } from './walk.js';
 const HOLD = [-14, -62, 40, 46];
 const held = (x, z) => x > HOLD[0] && x < HOLD[2] && z > HOLD[1] && z < HOLD[3];
 /** the three street lamps on that piece of ground: x, height, z, strength; they light the city's own walls beside it too */
-const LAMPS = [[20.4, 8.75, 4.5, 3], [21.6, 8.75, -27, 3], [23.75, 8.2, 33.1, 3]];
+const LAMPS = [[20.4, 8.75, 4.5, 3], [21.6, 8.75, -27, 3], [23.75, 8.2, 33.1, 0.6]];
+/* south of the estate Vạn Bảo comes out of the shade of its houses, whose light was traced: over ten metres, not at a line across the road */
+const SOFT = [[18, 36, 43, 10, 0.5]];
 /** how far the squares go: the whole of the map that was read (20.95-21.10 N, 105.74-105.89 E, turned) */
 const BOX = [-7600, -7600, 7600, 7600];
 
@@ -35,7 +37,7 @@ const bare = s => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[�
 export function city() {
   asked = asked || (async () => {
     const base = filesOf('ha-noi') + 'city/', ghost = await fetch(base + 'ghost.json').then(r => (r.ok ? r.json() : null)).catch(() => null);              // (how high the estate stands, for the light of the houses beside it)
-    const c = await makeCity({ base, ghost, rules: { ...RULES, rows: ROWS }, resolve, hours: HOURS, lamps: LAMPS, ...SPARE });
+    const c = await makeCity({ base, ghost, rules: { ...RULES, rows: ROWS }, resolve, hours: HOURS, lamps: LAMPS, soft: SOFT, ...SPARE });
     /** one more kind of thing in the streets: what stands there already gets its own; without its file the city does without it */
     const join = (t, lack) => t.then(o => { c.things.push(o); if (o.add) for (const T of c.tiles.values()) if (T.built) o.add(T); return o; }).catch(e => { console.warn(`city: ${lack}:`, e && e.message || e); return null; });
     join(Promise.resolve(poles(c)), 'no poles'); join(trees(c, base), 'no trees'); join(belt(c, base), 'nothing beyond the squares');

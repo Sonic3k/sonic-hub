@@ -37,6 +37,7 @@ CLOSE = [(10.6, 46.95, 22.25, 47.25, 9.7), (28.75, 45.9, 46.0, 46.2, 20.6), (41.
 def main(out, box):
     t0 = time.time(); os.makedirs(out, exist_ok=True); F = pickle.load(open(OUT + 'fronts.pkl', 'rb')); O = pickle.load(open(OUT + 'lots.pkl', 'rb')); ways = F['ways']; wl = [LineString(o['p']) for o in ways]; wt = STRtree(wl); wa, gr, tr = nature(); wat, grt = STRtree(wa), STRtree(gr); trp = np.array([(x, z) for x, z, _ in tr]) if tr else np.zeros((0, 2)); print(len(ways), 'ways', len(O['P']), 'houses', len(wa), 'waters', len(gr), 'greens', len(tr), 'trees', round(time.time() - t0), 's', flush=True)
     E = pickle.load(open('/home/claude/vb/out/estate.pkl', 'rb')); hold = E['hold']; ex0, ez0 = E['box'][:2]; EH = E['high']
+    ground = hold.difference(shapely.union_all([sbox(13, -70, 27, -62), sbox(20, 43, 37, 54)]))      # (Phố Vạn Bảo's own piece in the estate's sets ends at these two lines; what lies beyond them there is only its filling, and goes)
     def ours(p):
         """does a house of the city stand where the estate has its own"""
         c = p.mean(0)
@@ -88,7 +89,7 @@ def main(out, box):
                 g = Polygon(np.reshape(r_, (-1, 2))).buffer(0)
                 if g.intersects(big): g = g.difference(unary_union([R, L, K])); M = M.difference(g); grn = grn.difference(g); KV.append((1 | k_ << 4, g))
             for nm, g in (('road', R), *KV, ('alley', L), ('median', M), ('water', ws), ('green', grn), ('base', under)):
-                g = g.intersection(sq); g = g.difference(hold) if sq.intersects(hold) else g
+                g = g.intersection(sq); g = g.difference(ground) if sq.intersects(ground) else g
                 for rs in G.rings(g, .05 if nm not in ('water', 'base') else 0): gt += [GR.get(nm, nm), len(rs)]; gn += [len(r) for r in rs]; gp += [np.round((r - o) * 100) for r in rs]
             pk.put('gt', np.array(gt, np.uint8)); pk.put('gn', np.array(gn, np.uint16)); pk.put('gp', (np.concatenate(gp) if gp else np.zeros((0, 2))).astype(np.int16))
             hs = at.get((i, j), []); pk.put('hn', np.array([len(O['P'][h]) for h in hs], np.uint8)); pk.put('hp', (np.concatenate([np.round((O['P'][h] - o) * 100) for h in hs]) if hs else np.zeros((0, 2))).clip(-32768, 32767).astype(np.int16)); pk.put('hh', np.array([O['H'][h] * 100 for h in hs]).clip(0, 65535).astype(np.uint16)); pk.put('hk', np.array([O['kind'][h] for h in hs], np.uint8)); rng = np.random.default_rng(((i + 500) * 1000 + j + 500)); pk.put('hs', rng.integers(0, 65536, len(hs)).astype(np.uint16))
