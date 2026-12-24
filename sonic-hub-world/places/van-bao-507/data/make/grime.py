@@ -25,5 +25,5 @@ def factor(P, N, M, mats, ground=-13.4, ledges=(), strength=1.):
         F[k] = a[:, None] * (1 - strength * np.stack([.05 * run + .10 * damp, .055 * run + .03 * damp, .10 * run + .14 * damp], 1))
     k = np.flatnonzero((N[:, 1] > .5) & np.isin(base[M], FLATS))
     if len(k):
-        p = P[k]; b = fbm(1, p[:, 0] * .42 + 9, p[:, 2] * .42); f = fbm(4, p[:, 0] * 1.7, p[:, 2] * 1.7); spot = st(.70, .86, fbm(5, p[:, 0] * .9, p[:, 2] * .9)); a = (1 + .20 * strength * (b - .5) * 2) * (1 + .10 * (f - .5) * 2) * (1 - .22 * strength * spot); F[k] = a[:, None] * (1 - np.stack([.0 * spot, .01 * spot, .03 * spot], 1))
+        p = P[k]; b = fbm(1, p[:, 0] * .42 + 9, p[:, 2] * .42); f = fbm(4, p[:, 0] * 1.7, p[:, 2] * 1.7); spot = st(.70, .86, fbm(5, p[:, 0] * .9, p[:, 2] * .9)); q = np.where(base[M[k]] == 'asphalt', .38, 1.); a = (1 + .20 * strength * q * (b - .5) * 2) * (1 + .10 * q * (f - .5) * 2) * (1 - .22 * strength * q * spot); F[k] = a[:, None] * (1 - np.stack([.0 * spot, .01 * spot, .03 * spot], 1))
     return F.astype(np.float32)

@@ -21,7 +21,7 @@ const WEST = [54, 48, 44, 40, 37.9, 37.4, 30, 22.9, 22.4, 16, 13, 9.9, 9.2, 5.6,
 export const AREA = [
   [-0.28, -14.95, 1.62, Z0 - 0.05], [FX, C4, 1.62, DN[1] + 0.1], [FX, -15.35, -1.45, C4 + 0.1], [-1.45, -14.95, -0.1, -13.3], [-0.2, -14.95, 8.5, -13.4],                       // a gallery, the hall, the gallery of the north wing
   [WX, UP[1] - 0.2, M0, -5.8], [FO + 0.2, -5.95, XO - 0.02, ZL], [M2, DN[1] - 0.2, E1, -5.8],                      // the flight down, the landing, the flight on
-  ring(-8.65, -12.75, FO - 0.1, -12.75, FO - 0.1, -9.3, -2.62, -9.3, -2.62, 1.05, -1.6, 1.05, -1.6, 11.8, -4.6, 12.2, -6.4, 9.6, -7.12, 8.0, -7.8, 5.25, -8.28, 2.9, -8.6, 1.0),   // the yard, as the frames laid flat show it: to the old fence, round the water tank, to the bend under the mango
+  ring(-8.2, -12.05, FO - 0.1, -12.05, FO - 0.1, -9.3, -2.62, -9.3, -2.62, 0.55, -1.42, 0.55, -1.42, 11.8, -4.45, 11.8, -5.15, 10.6, -5.85, 9.1, -6.5, 7.45, -7.02, 5.8, -7.3, 4.3, -7.46, 3.2, -7.76, 1.3, -8.12, -0.6),   // the yard, as the frames laid flat show it: along the old wall with its iron stakes, round the water tank and the shed, to the bend under the mango
   [FO - 1.3, -12.95, FX + 0.1, -10.67],                                                                    // the steps up to the first floor
   ring(-1.7, 5.95, -0.7, 6.65, 1.3, 6.65, 1.3, 7.75, 5.4, 7.75, 5.4, 6.65, 8.55, 6.65, 8.55, 7.45, 10.15, 7.45, 10.15, 6.65, 12, 6.65, 12, 5.85, 20.1, 5.95, 20.1, 8.15, 18.1, 8.2, 17.6, 9.2, 15, 9.25, 11.4, 9.65, 4, 10.45, 3, 11.8, -1.7, 11.8),   // the lane of number 32, from the bend to its two posts
   ring(...WEST.flatMap(z => [BACK(z) + 0.5, z]), ...EAST.flatMap(z => [FRONT(z) - (z > 14.6 && z < 24.4 ? -0.4 : 0.55), z])),                                                // the street: both pavements and the roadway, up and down to where the city's own begin (streets.js: HOLD)
@@ -42,7 +42,6 @@ export function surfaces(x, z) {
     }
   }
   if (x < FO && x > FO - 1.2 && z > -13 && z < -10.62) o.push(mix(LEVEL[1], GROUND, (FO - x) / 1.2));
-  if (x > -5.27 && x < -2.4 && z > -0.21 && z < 9.15 && z < 9.13 + (x + 4.13) * 1.54) o.push(GROUND + 0.37);              // the water tank
   if (x < FO + 1.5 || z > -2.9 || x > 11) { const k = KERB(z); o.push(x > 16 && x > BACK(z) - 0.6 && x < k && (z < 4.7 || z > 9.9) ? GROUND + 0.12 : x > FRONT(z) - 0.9 && x < FRONT(z) + 0.8 ? GROUND + 0.1 : GROUND); }
   return o;
 }
@@ -57,9 +56,9 @@ export function solids() {
   const o = [...SOLIDS.fifth, ...SOLIDS.lower, ...SOLIDS.far].map(([x0, y0, z0, x1, y1, z1]) => ({ x0, y0, z0, x1, y1, z1 }));
   o.push(box(-0.5, Z0, 11.75, 6.4, 16.2), box(FO, -13.7, -0.4, -13.5, 0.6), box(FO - 0.05, DN[1] - 0.1, WX, ZL, 1.6), box(FO, ZL - 0.05, XO, ZL + 0.05, 1.5));   // the block's own walls at the ground
   o.push(box(FO - 0.1, -13.7, FX + 0.05, -13.0, 2.4), box(FO - 0.1, -10.62, FX + 0.05, DN[1], 2.4), box(-4.05, -3.57, -3.77, -3.05, 2.6));                                      // beside the steps, the corner post
-  o.push(box(-2.42, -2.66, -0.13, 0.96, 1.1), box(-1.38, 0.85, -0.13, 5.65, 2.4), box(-2.0, 1.0, -0.95, 1.4, 0.45), box(-2.24, 1.5, -1.68, 2.3, 0.8), box(1.55, 6.3, 5.15, 7.5, 2.9), box(8.75, 6.3, 9.95, 7.25, 0.6));   // the terrace, the lean-to, what stands before them; the lowest loggia, the first floor's steps
+  o.push(box(1.55, 6.3, 5.15, 7.5, 2.9), box(8.75, 6.3, 9.95, 7.25, 0.6));                                 // the lowest loggia, the first floor's steps (the shed beside the stair, the lean-to, the tank and the motorbikes of the yard come with their shapes: solids.js)
   o.push(box(-13.2, -16.5, -4.5, -13.0, 3.0));
   for (const [x, z, r] of [[-5.95, 10.95, 0.32], [-3.35, 13, 0.2], [14.2, 6.3, 0.17], [19.55, -0.75, 0.2], [19.33, -9.47, 0.2], [18.55, -12.25, 0.24], [18.5, -24.6, 0.2], [26.75, -14.25, 0.2], [27.72, 24.5, 0.2], [21.85, 33.1, 0.18], [22.05, 34.1, 0.18], [27.35, 12.6, 0.12]]) o.push(box(x - r, z - r, x + r, z + r, 2.6));
-  for (const [x, z, ax] of [[-7.75, -0.2, 'z'], [-5.78, -1.27, 'z'], [-1.85, 5.4, 'z'], [-1.78, 3.37, 'z'], [-1.09, 5.18, 'z'], [-1.0, 9.02, 'z'], [-7.91, -9.0, 'z'], [-5.78, -7.08, 'x'], [-5.88, -9.42, 'x'], [26.05, -9.4, 'z'], [19.55, -2.9, 'z'], [26.6, 11, 'z'], [20.45, 16.4, 'z']]) { const a = ax === 'z' ? 0.34 : 0.75, b = ax === 'z' ? 0.85 : 0.5; o.push(box(x - a, z - b, x + a, z + b, 1.1)); }   // motorbikes
+  for (const [x, z, ax] of [[26.05, -9.4, 'z'], [19.55, -2.9, 'z'], [26.6, 11, 'z'], [20.45, 16.4, 'z']]) { const a = ax === 'z' ? 0.34 : 0.75, b = ax === 'z' ? 0.85 : 0.5; o.push(box(x - a, z - b, x + a, z + b, 1.1)); }   // motorbikes
   return o;
 }

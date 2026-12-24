@@ -19,13 +19,14 @@ import { FILL } from './fill.js';
 import { HOURS } from './hours.js';
 import { pending } from '../../engine/city/building.js';
 import { GROUND } from './walk.js';
+import { PLOT, SOUTH, LAMPS as ALLEYS } from './buildings/ngo-34/ground.js';
 import { eraOf } from './eras.js';
 
 /** the estate's own piece of ground (data/make/giveway.py: hold), roughly: nothing of the streets is waited for in there */
 const HOLD = [-14, -62, 40, 46];
 const held = (x, z) => x > HOLD[0] && x < HOLD[2] && z > HOLD[1] && z < HOLD[3];
-/** the three street lamps on that piece of ground: x, height, z, strength; they light the city's own walls beside it too */
-const LAMPS = [[20.4, 8.75, 4.5, 3], [21.6, 8.75, -27, 3], [23.75, 8.2, 33.1, 0.6]];
+/** the three street lamps on that piece of ground: x, height, z, strength; they light the city's own walls beside it too (the third hangs in the leaves at the alley's mouth and gives the roadway little: no more on this side of the seam than on the other) */
+const LAMPS = [[20.4, 8.75, 4.5, 3], [21.6, 8.75, -27, 3], [22.95, 8.8, 38.85, 0.3]];
 /* south of the estate Vạn Bảo comes out of the shade of its houses, whose light was traced: over ten metres, not at a line across the road */
 const SOFT = [[18, 36, 43, 10, 0.5]];
 /** how far the squares go: the whole of the map that was read (20.95-21.10 N, 105.74-105.89 E, turned) */
@@ -47,6 +48,8 @@ export function city() {
     const join = (t, lack) => t.then(o => { c.things.push(o); if (o.setWhen && c.day) o.setWhen(c.day); if (o.add) for (const T of c.tiles.values()) if (T.built) o.add(T); return o; }).catch(e => { console.warn(`city: ${lack}:`, e && e.message || e); return null; });
     join(Promise.resolve(poles(c)), 'no poles'); join(trees(c, base), 'no trees'); join(belt(c, base), 'nothing beyond the squares');
     join(street(c, base), 'nothing on the pavements').then(s => join(traffic(c, base, s ? { signal: s.signal, ahead: s.ahead } : {}), 'nobody on the road')).then(t => { runs = t; });
+    /* beyond the gap the squares leave for the estate its own houses go on: the alleys to the block behind it, with their ground, and a stretch of Vạn Bảo to the south, where the road is the city's */
+    c.give('van-bao: ngõ', PLOT, { ground: true, lamps: ALLEYS }); c.give('van-bao: nam', SOUTH);
     C = c; return c;
   })().catch(e => { failed = true; console.warn('city:', e && e.message || e); throw e; });
   return asked;

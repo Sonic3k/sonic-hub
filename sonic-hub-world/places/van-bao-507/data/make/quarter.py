@@ -2,7 +2,7 @@
 estate's other blocks. Where the video shows a wall it wears its own picture (tex/quarter.webp, taken straight on by sfm/patches.py and fronts.py); positions out of the same frames, checked on the aerial view and the map."""
 import json, sys; from kit import *; from things_out import *; import plants; from plants import tree, bush, hang, palm, cards
 import mats; M = mats.M; G0 = -13.4; GS = -12.6; Q = json.load(open('/home/claude/vb/make/pic/quarter.json')); QW, QH = Q['size']
-M.update(plants.MATS); M.update(yardcon=dict(map='yardcon', color='#b8ad9c', tile=[5.12, 5.12], rough=.88)); M.update(quarter=dict(map='quarter', emap='quarter_e', emi=(1, 1, 1), lamp='panes', color='#ffffff', tile=[1, 1], clamp=True, rough=.8), streetl=dict(color='#fff4e0', rough=.4, emi=(1., .86, .62), lamp='street'), stucco=dict(map='stucco', nmap='oldpaint_n', color='#ffffff', tile=[4.2, 4.2], rough=.92, nk=.2), asphalt=dict(map='asphalt', color='#dcd9d4', tile=[3., 3.], rough=.95), pave=dict(map='concrete', nmap='concrete_n', color='#c9c4b8', tile=[1.9, 1.9], rough=.93, nk=.6),
+M.update(plants.MATS); M.update(yardcon=dict(map='yardcon', color='#e4dccf', tile=[5.12, 5.12], rough=.88)); M.update(quarter=dict(map='quarter', emap='quarter_e', emi=(1, 1, 1), lamp='panes', color='#ffffff', tile=[1, 1], clamp=True, rough=.8), streetl=dict(color='#fff4e0', rough=.4, emi=(1., .86, .62), lamp='street'), stucco=dict(map='stucco', nmap='oldpaint_n', color='#ffffff', tile=[4.2, 4.2], rough=.92, nk=.2), asphalt=dict(map='asphalt', color='#dcd9d4', tile=[3., 3.], rough=.95), pave=dict(map='concrete', nmap='concrete_n', color='#c9c4b8', tile=[1.9, 1.9], rough=.93, nk=.6),
  clay=dict(map='clay', nmap='clay_n', color='#ffc9ac', tile=[1.2, 1.2], rough=.85, nk=.9), scales=dict(map='scales', nmap='scales_n', color='#ffffff', tile=[1., 1.], rough=.8, nk=.9), tin=dict(map='tin', nmap='tin_n', color='#ffffff', tile=[.76, .76], rough=.5, nk=.8), stripes=dict(map='stripes', color='#ffffff', tile=[1, 1], rough=.8, two=True, thin=.4), railnet=dict(map='railnet', color='#ffffff', tile=[1, 1], rough=.6, two=True, alpha='cut'), winfar=dict(map='winfar', color='#ffffff', tile=[4, 4], rough=.35))
 C_STR, C_LAN, C_GAL, C_LOG = np.array([11.03, .8, 1.9]), np.array([-2.9, .1, -3.7]), np.array([.2, 1.4, -1.35]), np.array([3.0, 1.55, 7.05])
 # Three frames things were first measured in, and how each sits in the block's own axes (geo/svfit.py: the film from the balcony, two street pictures of 2017 and 507's own width, solved together):
@@ -186,21 +186,8 @@ def tall(k):
         for a, b in ((-.12, 0), (.12, 0), (0, .2)): k.cyl((x + a, y0, z + b), (x + a * .6, y1, z + b * .6), .022, 'mt#' + c, n=3)
         [k.box(x - .12, y, z - .02, x + .12, y + .02, z + .18, 'mt#' + c, lm=0) for y in np.arange(y0 + .4, y1, .55)]; [k.box(x + .16 * np.cos(q) - .05, y1 - 1.3, z + .16 * np.sin(q) - .05, x + .16 * np.cos(q) + .05, y1 - .2, z + .16 * np.sin(q) + .05, 'pl#d5d8da', lm=0) for q in (0, 2.1, 4.2)]
     block(k, 58.5, 26.5, 70, 33.5, G0, 1.5, 'stucco#cfc4ae', faces='NW', lm=1.5)
-    # north of 37
-    N = [(-21.2, -15.35, -1.6, '#d9c8b0'), (-27., -21.3, 1.5, '#efebe0'), (-33.5, -27.2, -.9, '#d9cfc0'), (-41, -33.7, 6.6, '#eef1f2'), (-48.5, -41.2, 1.2, '#c9a76a'), (-57, -48.7, 3.8, '#cfcac0')]
-    for z0, z1, h, c in N: block(k, X0(z1, .06), z0, X0(0, 13), z1, G0, h, 'stucco' + c, faces='NSW')
-    for z1, y, x0, n, w, c in ((-21.3, -.9, 29.5, 3, 1.1, '#39444a'), (-21.3, .4, 27.2, 1, 1.5, '#4a5a60'), (-33.7, 3.9, 27.2, 2, 1.5, '#6fa3b8'), (-33.7, 1.4, 27.2, 2, 1.5, '#6fa3b8'), (-33.7, -1.3, 27.2, 2, 1.5, '#6fa3b8'), (-41.2, -.6, 27.6, 3, 1.2, '#39444a'), (-27.2, -2.6, 28.5, 2, 1.2, '#39444a')):
-        for i in range(n): x = x0 + i * (w + 1.3); k.box(x, y, z1, x + w, y + 1.25, z1 + .03, 'gl' + c, lm=0); [k.box(q, y - .04, z1, q + .05, y + 1.29, z1 + .06, 'pl#e2e4e3', lm=0) for q in (x - .03, x + w / 2, x + w)]; k.box(x - .15, y + 1.35, z1, x + w + .15, y + 1.42, z1 + .4, 'stucco#d5d0c4', lm=0)
-    k.box(26.5, 3.2, -27.2, 34, 3.32, -21, 'tin#6f8a78', lm=2); [k.box(x, 1.5, z, x + .07, 3.2, z + .07, 'pl#d5d8d6', lm=0) for x in (26.8, 30, 33.6) for z in (-26.9, -21.4)]; k.box(26.6, 1.5, -27, 26.7, 2.3, -21.3, 'pl#dfe2e0', lm=0)
-    k.box(26.2, 8.0, -41, 33, 8.15, -33.6, 'tin#5f8a7a', lm=2); hip(k, [(26.8, -40), (32, -40), (32, -34.6), (26.8, -34.6)], 9.4, 1.5, (28.6, -37.3), (30.2, -37.3), 'tin#2f5fae'); [k.box(x, 6.6, z, x + .1, 9.4, z + .1, 'pl#d5d8d6', lm=0) for x in (26.9, 31.8) for z in (-39.8, -34.8)]
-    fp(k, 'b1', -26.95, -6.9, -21.35, 1.45, -.02); fp(k, 'b2', -21.2, -8.0, -15.4, -.95, -.02); fp(k, 'b3', -37.2, 1.0, -27.4, 6.5, -.02); fp(k, 'b3', -33.4, 1.0, -27.4, 6.5, -.03)
-    block(k, 31, -27, 41, -17.5, 1.5, 6.0, 'stucco#a59684', faces='NSW'); block(k, 30.4, -20.8, 44, -15.4, G0, 2.2, 'stucco#d9d9d6', faces='NSW')
-    for z0, z1, y in ((-20.9, -15.7, -1.6),): skin(k, [(X0(-18, -.6), y - .1, z0), (X0(-18, -.6), y - .1, z1), (X0(-18, 3), y + .7, z1), (X0(-18, 3), y + .7, z0)], None, (0, 30, -18), 'tin#943b3c', lm=3)
-    for z0, n, y0, st in ((-39.6, 4, -10.6, 2.8), (-47, 4, -11, 3.), (-32.6, 3, -11, 2.9)):
-        for i in range(n):
-            w = 3.4 if z0 != -39.6 else 3.6; zc = z0 + .5; x = X0(zc) - .03; y = y0 + i * st; skin(k, [(x, y, zc), (x + .04 * w, y, zc + w), (x + .04 * w, y + 1.35, zc + w), (x, y + 1.35, zc)], None, (0, y, zc), 'gl#39444a' if z0 != -39.6 else 'gl#4a86a8', lm=2)
-            for j in range(5): k.box(x - .05, y - .03, zc + j * (w - .06) / 4, x + .02, y + 1.38, zc + j * (w - .06) / 4 + .06, 'pl#d9dad8', lm=0)
-    with k.at(28.2, 6.0, -23, ry=30): tank(k)
+    # north of 37 the row is drawn in vb2.east_north; here only what the film has rising behind it
+    block(k, 33.5, -27, 43, -17.5, G0, 6.0, 'stucco#a59684', faces='NSW'); block(k, 30.4, -20.8, 44, -15.4, G0, 2.2, 'stucco#d9d9d6', faces='NSW')
 # ───────────────────────────────────────────────────────────── the south
 def patch(k, n, uv=None, lm=6, off=.0, see=None, mat='quarter'):
     """a wall's picture laid where it was read; uv: only this polygon of it (across, down)"""
@@ -251,41 +238,29 @@ def villas(k):
 def west(k):
     # the block of panels, and the one of white and blue
     F = [(-77, 17.), (-28.5, 5.4), (-23.9, 2.6), (-27.3, -10.7), (-80, 3.)]
-    for i, o in ((1, (-24, 0, 30)), (2, (0, 0, -3)), (3, (-50, 0, -40)), (0, (-50, 0, 60))): a, b = F[i], F[i + 1]; skin(k, [(a[0], G0, a[1]), (b[0], G0, b[1]), (b[0], 2.6, b[1]), (a[0], 2.6, a[1])], None, o, col('F_east', .55, .05, .85, .6), lm=2)
-    skin(k, [(x, 2.55, z) for x, z in F], None, (-50, 40, 0), 'concrete#8a8880', lm=1); patch(k, 'F_east', [(.0, .04), (.87, .02), (.87, .97), (.70, .99), (.0, .80)], 6, .04); patch(k, 'F_east2', [(.02, .02), (.96, .02), (.96, .55), (.62, .40), (.02, .30)], 5, .04)
+    for i, o in ((1, (-24, 0, 30)), (3, (-50, 0, -40)), (0, (-50, 0, 60))):
+        a, b = F[i], F[i + 1]
+        if i == 3: a, b = (a[0] + .85, a[1] + 3.5), (b[0] + .85, b[1] + 3.5)      # (its front to the lane is drawn in ngo.block222; this stands behind the staircases)
+        skin(k, [(a[0], G0, a[1]), (b[0], G0, b[1]), (b[0], 2.6, b[1]), (a[0], 2.6, a[1])], None, o, col('F_east', .55, .05, .85, .6), lm=2)
+    skin(k, [(x, 2.55, z) for x, z in F], None, (-50, 40, 0), 'concrete#8a8880', lm=1)
     for x, z in ((-33, -2), (-41, 1), (-48, 2), (-55, 5), (-63, 6)):
         with k.at(x, 2.55, z): (tankup if x % 2 else tank)(k)
     k.box(-32, 2.55, -9.8, -27.8, 3.55, -3.6, 'stucco#9f9a90', lm=2); k.box(-29, 2.55, -3., -25.6, 3.35, 1., 'stucco#a8a49a', lm=2); k.box(-34, 2.55, .4, -29.5, 4.6, 5.8, 'stucco#a39d92', lm=2)
-    H = [(-18.3, -20.2), (-38., -20.6), (-38.5, -36.4), (-16.2, -36.)]
-    for i, o in ((0, (-25, 0, 0)), (1, (-80, 0, -28)), (2, (-28, 0, -80)), (3, (20, 0, -28))): a, b = H[i], H[(i + 1) % 4]; skin(k, [(a[0], G0, a[1]), (b[0], G0, b[1]), (b[0], 5.2, b[1]), (a[0], 5.2, a[1])], None, o, col('H_south', .02, .08, .13, .42), lm=2)
-    skin(k, [(x, 5.1, z) for x, z in H], None, (-28, 40, -28), 'concrete#8a8880', lm=1); patch(k, 'H_south', [(.0, .03), (.93, .02), (.93, .50), (.80, .62), (.55, .80), (.40, .93), (.17, .95), (.16, .52), (.0, .46)], 3, .04); P_ = Q['poly']['H_south']; U_ = np.array(P_['uv']) * [1, -1] + [0, 1]; Wm = np.linalg.lstsq(np.c_[U_, np.ones(len(U_))], np.array(P_['X']), rcond=None)[0]; N_ = np.array(P_['n'])
-    for (u0, v0, u1, v1), (du, dv) in (((.0, .04, .44, .45), (.0, .44)), ((.50, .04, .92, .46), (.0, .50)), ((.0, .04, .36, .45), (.0, .86)), ((.50, .30, .90, .46), (.0, .70))): c = [(u0, v0), (u1, v0), (u1, v1), (u0, v1)]; skin(k, [np.array([u + du, v + dv, 1]) @ Wm + N_ * .02 for u, v in c], [uvq('H_south', u, v) for u, v in c], np.array([.5, .5, 1]) @ Wm + N_ * 9, 'quarter', 3)
     # behind the villas: the grey wall with a tiled roof over it, the cream house, the annexe with things on its shelf
     r0, r1 = np.array([-23.1, 17.75]), np.array([-22.8, 6.14]); w = np.array([-1., -.03]); c = [r0, r1, r1 + w * 9, r0 + w * 9]
-    for i, o in ((0, (0, 0, 12)), (1, (-30, 0, -30)), (3, (-30, 0, 60))): a, b = c[i], c[(i + 1) % 4]; skin(k, [(a[0], G0, a[1]), (b[0], G0, b[1]), (b[0], 1.05, b[1]), (a[0], 1.05, a[1])], None, o, col('R_wall', .2, .2, .8, .6), lm=3)
-    patch(k, 'R_wall', [(.02, .03), (.90, .03), (.90, .58), (.78, .78), (.10, .78), (.04, .55)], 6, .03); m0, m1 = (c[0] + c[3]) / 2, (c[1] + c[2]) / 2; skin(k, [(r0[0] + .2, .95, r0[1]), (r1[0] + .2, .95, r1[1]), (m1[0], 3.5, m1[1]), (m0[0], 3.5, m0[1])], None, (0, 40, 12), 'clay', lm=4); skin(k, [(c[2][0], .95, c[2][1]), (c[3][0], .95, c[3][1]), (m0[0], 3.5, m0[1]), (m1[0], 3.5, m1[1])], None, (-60, 40, 12), 'clay', lm=2)
+    for i, o in ((1, (-30, 0, -30)), (3, (-30, 0, 60))): a, b = c[i], c[(i + 1) % 4]; skin(k, [(a[0], G0, a[1]), (b[0], G0, b[1]), (b[0], 1.05, b[1]), (a[0], 1.05, a[1])], None, o, 'oldcement#aba8a4', lm=3)
+    m0, m1 = (c[0] + c[3]) / 2, (c[1] + c[2]) / 2; skin(k, [(r0[0] + .2, .95, r0[1]), (r1[0] + .2, .95, r1[1]), (m1[0], 3.5, m1[1]), (m0[0], 3.5, m0[1])], None, (0, 40, 12), 'clay', lm=4); skin(k, [(c[2][0], .95, c[2][1]), (c[3][0], .95, c[3][1]), (m0[0], 3.5, m0[1]), (m1[0], 3.5, m1[1])], None, (-60, 40, 12), 'clay', lm=2)
     with k.at(-24.6, 1.0, 7.0): k.box(-.6, 0, -.6, .6, 2.1, .6, 'stucco#8a5a48', lm=3)
-    patch(k, 'K_east', [(.03, .02), (.98, .02), (.98, .44), (.03, .52)], 6, .0); a, b = (-23.9, 2.7), (-23.2, 6.1); skin(k, [(a[0] - .06, G0, a[1]), (b[0] - .06, G0, b[1]), (b[0] - .06, -.75, b[1]), (a[0] - .06, -.75, a[1])], None, (0, 0, 4), 'stucco#8f918f', lm=3); skin(k, [(a[0], 2.05, a[1]), (b[0], 2.05, b[1]), (b[0] - 7, 2.3, b[1]), (a[0] - 7, 2.3, a[1])], None, (-25, 40, 3), 'tin#9a8f86', lm=2)
     e0, e1 = np.array([-31.1, 31.3]), np.array([-33.5, 18.7]); w = np.array([-.982, .187]); c = [e0, e1, e1 + w * 9, e0 + w * 9]
-    for i, o in ((0, (0, 0, 20)), (1, (-40, 0, 0)), (3, (-20, 0, 70))): a, b = c[i], c[(i + 1) % 4]; skin(k, [(a[0], G0, a[1]), (b[0], G0, b[1]), (b[0], 6.9, b[1]), (a[0], 6.9, a[1])], None, o, col('E_east', .4, .1, .6, .3), lm=2)
-    skin(k, [(a[0], 7.0, a[1]) for a in [p + (p - sum(c) / 4) * .06 for p in c]], None, (-36, 60, 25), 'stucco#cfc6b0', lm=1); patch(k, 'E_east', [(.0, .03), (.99, .03), (.99, .50), (.38, .50), (.38, .72), (.0, .95)], 5, .03)
+    for i, o in ((1, (-40, 0, 0)), (3, (-20, 0, 70))): a, b = c[i], c[(i + 1) % 4]; skin(k, [(a[0], G0, a[1]), (b[0], G0, b[1]), (b[0], 6.9, b[1]), (a[0], 6.9, a[1])], None, o, 'stucco#ddcfa0', lm=2)
+    skin(k, [(a[0], 7.0, a[1]) for a in [p + (p - sum(c) / 4) * .06 for p in c]], None, (-36, 60, 25), 'stucco#cfc6b0', lm=1); import westside; westside.west_all(k)
     with k.at(1.0, 0, -.4): blinds_house(k)
-    with k.at(m=MY): yard(k)
     palm(k, -19.4, 4.5, G0, 9.6, 14, 2.1, 71); palm(k, -18.8, 3.0, G0, 7.0, 13, 1.9, 72); tree(k, -22.4, 3.6, G0, 10.4, 2.9, 1500, 'fine', .62, 74, .15, (0, 0), 12, tint='#d8e6cc', bare=.28); tree(k, -21.0, 17.3, G0, 10.2, 2.1, 330, 'fine', .9, 78, .15, bare=.55)
-    with k.at(m=MY): growth(k)
     # what closes the yard behind the mango: a wall nobody filmed
     for (x0, z0), (x1, z1) in (((-2.4, 14.3), (-8.4, 12.9)), ((-8.4, 12.9), (-11.4, 9.6))):
         d = np.array([x1 - x0, z1 - z0]) / np.hypot(x1 - x0, z1 - z0); n = np.array([-d[1], d[0]]); n = n if n[1] < 0 else -n; skin(k, [(x0, G0, z0), (x1, G0, z1), (x1, G0 + 2.3, z1), (x0, G0 + 2.3, z0)], None, ((x0 + x1) / 2 + n[0] * 9, G0, (z0 + z1) / 2 + n[1] * 9), 'stucco#c9bca6', 10); L = np.hypot(x1 - x0, z1 - z0)
         with k.at(x0, G0 + 2.3, z0, ry=-np.degrees(np.arctan2(d[1], d[0]))): k.box(0, 0, -.12, L, .08, .12, 'concrete#a59f92', lm=8)
     hang(k, (-3.0, 14.1), (-8.2, 12.85), G0 + .7, G0 + 2.6, 260, (0, -1), 'vine', .4, 120)
-def growth(k):
-    """trees and sheets over the yard, in the frame of the film over the landing's rail"""
-    G0 = GS
-    # the mango over the lane (3110: 88 s: its trunk at the bend, its top two metres under the fifth floor), the light green one at the villa's corner, what grows behind the old fence
-    tree(k, -5.75, 10.1, G0, 10.5, 4.3, 3000, 'long', .80, 81, .2, (-.5, -.6), 16, tint=LEAF, bare=.38); fr = np.random.default_rng(83); [k.ball(-6.15 + 4.0 * d[0], GS + 7.35 + 2.75 * d[1], 9.6 + 4.0 * d[2], .055, 'cl' + ('#b9bd6a', '#a8b35c', '#c9c27c')[j % 3], 5, 4) for j, d in enumerate(nrm(fr.normal(0, 1, (170, 3)) + [-.25, .1, -.55]))]; tree(k, -3.3, 12.0, G0, 8.8, 1.5, 620, 'broad', .62, 83, .09, (.1, .1), 7, tint='#e6eec0', bare=.42); tree(k, -9.6, 10.2, G0, 7.6, 2.6, 620, 'long', .9, 82, .13, (.2, -.4), 7, tint=LEAF, bare=.36)
-    bush(k, -11.6, 3.0, -8.2, 8.8, G0, 3.3, 620, 'broad', .85, 86, tint='#cfe0a4'); bush(k, -9.9, -1.6, -8.9, 3.0, G0, 1.3, 120, 'broad', .7, 87, tint='#cfe0a4'); tree(k, -7.4, -10.2, G0, 4.2, 1.8, 460, 'fine', .75, 84, .07, bare=.3); bush(k, -8.4, -14.4, -6.0, -11.2, G0 + 1.4, 2.4, 468, 'vine', 0.40, 85)
-    # lean-to roofs of green sheets toward the north wing
-    for x0, x1, z0, z1, y in ((-12.7, -7.2, -15.6, -12.65, 3.5), (-7.1, -4.4, -13.72, -12.75, 3.1)): skin(k, [(x0, G0 + y - .5, z1), (x1, G0 + y - .5, z1), (x1, G0 + y, z0), (x0, G0 + y, z0)], None, (-8, 40, -15), 'tin#4f8078', lm=5); skin(k, [(x0, G0 + y - .52, z1), (x1, G0 + y - .52, z1), (x1, G0 + y - .02, z0), (x0, G0 + y - .02, z0)], None, (-8, -40, -15), 'mt#3f5a55', lm=3); block(k, x0 + .2, z0, x1 - .2, z1 - .9, G0, G0 + y - .55, 'stucco#c9b276', faces='SEW', lm=4) if z1 - z0 > 2 else [k.cyl((x, G0, z1 + .1), (x, G0 + y - .5, z1 + .1), .03, 'mt#8a8c90', n=5) for x in (x0 + .2, x1 - .2)]
 def blinds_house(k):
     # the white villa with two dark red roofs and a blue striped blind
     g0, g1 = np.array([-11.75, 7.75]), np.array([-12.55, 4.5]); u = np.array([-.973, .230]); g2, g3 = g1 + u * 10, g0 + u * 10; wl = col('G_side', .35, .3, .6, .4)
@@ -296,55 +271,8 @@ def blinds_house(k):
     skin(k, [(-13.8, -3.25, 14.7), (-14.3, -4.1, 9.6), (-18.4, -3.6, 10.1), (-19.7, -3.4, 16.4)], None, (-15, 40, 8), 'tin#96423f', lm=5); c = [(-13.9, 14.3), (-14.4, 9.9), (-18.3, 10.4), (-19.4, 16.)]
     for i in range(4): a, b = c[i], c[(i + 1) % 4]; m = (np.array(a) + b) / 2; skin(k, [(a[0], G0, a[1]), (b[0], G0, b[1]), (b[0], -3.9, b[1]), (a[0], -3.9, a[1])], None, (m[0] + (m[0] + 16.5) * 5, 0, m[1] + (m[1] - 12.6) * 5), 'stucco#c9c6bd', lm=3)
     skin(k, [(-11.2, G0, 14.2), (-12.2, G0, 9.0), (-12.2, -4.9, 9.0), (-11.2, -3.16, 14.2)], None, (0, 0, 10), 'stucco#c2bfb4', lm=5); skin(k, [(-11.2, G0, 14.2), (-13.9, G0, 14.4), (-13.9, -3.3, 14.4), (-11.2, -3.16, 14.2)], None, (-12, 0, 40), 'stucco#c2bfb4', lm=3); skin(k, [(-11.2, -5.4, 14.2), (-12.2, -5.4, 9.0), (-14.3, -5.4, 9.8), (-13.8, -5.4, 14.3)], None, (-12, 40, 11), 'concrete#7f8a94', lm=4)
-def yard(k):
-    """the yard behind the block out of the frames laid flat (3110: 88-93 s; sfm/yardpics.py): its concrete, the estate's water tank with its hatches, the old fence, the shed, the tarpaulin over the motorbikes at the bend"""
-    G0 = GS
-    with k.light(8):
-        for z0, z1 in ((-15.5, -8.0), (-8.0, -.5), (-.5, 7.0), (7.0, 14.4)): skin(k, [(-9.6, G0, z0), (-.30, G0, z0), (-.30, G0, z1), (-9.6, G0, z1)], None, (-4, 40, 0), 'yardcon')
-        skin(k, [(-.30, G0, 5.6), (9.8, G0, 5.6), (9.8, G0, 13.0), (-.30, G0, 13.6)], None, (5, 40, 5), 'yardcon'); skin(k, [(9.8, G0, 5.0), (18.7, G0, 5.0), (18.7, G0, 11.0), (9.8, G0, 13.0)], None, (15, 40, 5), 'yardcon')
-        S = [(-5.08, -.36), (-2.50, -.36), (-2.44, 8.42), (-4.05, 8.40), (-5.12, 6.75)]; c = np.mean(S, 0); lay(k, 'Tank', [(x, -12.25, z) for x, z in S], 14, mat='quarter#d2c8b8')
-        for i in range(5): a, b = S[i], S[(i + 1) % 5]; m = (np.array(a) + b) / 2; skin(k, [(a[0], G0, a[1]), (b[0], G0, b[1]), (b[0], G0 + .35, b[1]), (a[0], G0 + .35, a[1])], None, (m[0] + (m[0] - c[0]) * 9, G0, m[1] + (m[1] - c[1]) * 9), 'concrete#b9b4a6')
-        for x, z, w, d, q in ((-4.55, 2.62, .72, .62, '#9aa3ab'), (-4.72, 5.55, .52, .66, '#7d8890'), (-2.92, 2.15, .46, .48, '#6a5140')): k.box(x - w / 2, G0 + .35, z - d / 2, x + w / 2, G0 + .385, z + d / 2, 'mt' + q, lm=0)
-    # the old fence: posts, two rows of weathered boards, a pole or two leaning
-    F = [(-8.62, -7.0), (-8.62, -.9), (-8.45, 1.0), (-8.15, 2.75), (-7.7, 5.0), (-7.05, 7.7), (-6.5, 9.2)]
-    for (x0, z0), (x1, z1) in zip(F[:-1], F[1:]):
-        L = np.hypot(x1 - x0, z1 - z0); ry = -np.degrees(np.arctan2(z1 - z0, x1 - x0)); g = np.random.default_rng(int(L * 100))
-        with k.at(x0, G0, z0, ry=ry):
-            k.box(0, 0, -.16, L, .34, .16, 'greywash#7a6a58', lm=8)
-            for y0 in (.36, .74, 1.12): k.box(0, y0, -.03 + g.uniform(-.03, .03), L, y0 + .3, .02, 'bark', lm=8)
-            for x in np.arange(0, L, 1.7): k.box(x - .05, 0, -.08, x + .05, 1.55 + g.uniform(-.1, .15), .02, 'bark', lm=0)
-    for a, b in (((-7.9, G0, 3.2), (-9.3, G0 + 1.9, 2.2)), ((-7.95, G0 + .1, 2.4), (-9.0, G0 + 1.5, 3.9))): k.cyl(a, b, .05, 'bark', n=6, lm=0)
-    skin(k, [(-9.6, G0 + .01, -13), (-14.2, G0 + .01, -13), (-14.2, G0 + .01, 13), (-9.6, G0 + .01, 13)], None, (-12, 40, 0), 'concrete#77736c', lm=3); skin(k, [(-9.7, G0 + .03, -8), (-8.6, G0 + .03, -8), (-6.6, G0 + .03, 9.4), (-9.7, G0 + .03, 13)], None, (-9, 40, 0), 'mt#4a4034', lm=4)
-    # the flat-roofed sheds behind it, laid out from the frame taken through the hall's opening (3110: 66 s), their roofs as they are in it
-    Y_ = -10.
-    def shed(P, w, top='Sheds', y=Y_):
-        c = np.mean(P, 0); n = len(P)
-        for i in range(n): a, b = P[i], P[(i + 1) % n]; m = (np.array(a) + b) / 2; skin(k, [(a[0], G0, a[1]), (b[0], G0, b[1]), (b[0], y, b[1]), (a[0], y, a[1])], None, (m[0] + (m[0] - c[0]) * 9, G0 + 1, m[1] + (m[1] - c[1]) * 9), w[i % len(w)], lm=5)
-        lay(k, top, [(x, Y_, z) for x, z in P], 12, mat='quarter#c2bcae'); return P
-    shed([(-14.75, -9.05), (-11.15, -9.95), (-9.95, -4.35), (-14.65, -3.05)], ('stucco#7d7a74',)); shed([(-17.8, -12.8), (-12.75, -12.75), (-12.3, -10.55), (-17.35, -9.3)], ('stucco#a59d8c',)); shed([(-14.7, -2.95), (-11.7, -3.4), (-11.3, -2.3), (-10.95, -.05), (-14.3, .4)], ('stucco#8b867c',))
-    P = [(-11.45, -2.25), (-8.95, -3.15), (-8.72, 1.4), (-10.9, 1.7)]; c = np.mean(P, 0)
-    for i, w in enumerate(('stucco#c9a24a', 'stucco#b5aa94', 'stucco#8f897c', 'stucco#a39c8c')): a, b = P[i], P[(i + 1) % 4]; m = (np.array(a) + b) / 2; skin(k, [(a[0], G0, a[1]), (b[0], G0, b[1]), (b[0], -10.05, b[1]), (a[0], -10.05, a[1])], None, (m[0] + (m[0] - c[0]) * 9, G0 + 1, m[1] + (m[1] - c[1]) * 9), w, lm=5)
-    skin(k, [(x, -10.05, z) for x, z in P], None, (-10, 40, 0), 'concrete#d2cdc2', lm=10); k.box(-10.6, G0, -2.68, -9.9, G0 + 1.95, -2.55, 'mt#5a2e24', lm=0); k.box(-12.42, G0 + .9, -12.0, -12.36, G0 + 1.9, -11.0, 'mt#3c3f3e', lm=0)
-    k.cyl((-11.0, -10., -6.9), (-11.05, -8.2, -6.9), .025, 'mt#4a4a48', n=5); wire(k, (-11.05, -8.3, -6.9), (-14.6, -8.9, -7.4), .3); [skin(k, [(x, y, z), (x - .5, y - .12, z - .15), (x - .45, y - .95, z - .1), (x + .02, y - .85, z + .05)], None, (-4, 0, -12), c_, lm=0) for x, y, z, c_ in ((-11.6, -8.5, -7.0, 'cl#e6e3da'), (-13.1, -8.75, -7.2, 'cl#d9b254'))]
-    # the old wall beyond them, what grows on both sides of it, the long low house with its dark red and its green sheets
-    k.box(-16.75, G0, -4.0, -16.5, G0 + 1.7, 3.0, 'stucco#b39a6e', lm=8); k.box(-16.8, G0, -13.4, -16.55, G0 + 1.2, -4.0, 'stucco#7d786e', lm=6); skin(k, [(-24.6, G0 + .02, -14), (-14.0, G0 + .02, -14), (-14.0, G0 + .02, 4), (-24.6, G0 + .02, 4)], None, (-18, 40, -4), 'mt#4f4a38', lm=2)
-    lay(k, 'Back', [(-24.4, -9.4, -12.9), (-20.4, -9.4, -12.9), (-20.4, -9.4, 2.2), (-24.4, -9.4, 2.2)], 5); skin(k, [(-20.4, -9.4, -13), (-20.4, -9.4, 2.2), (-20.2, -10.1, 2.2), (-20.2, -10.1, -13)], None, (0, -9, -5), 'tin#6a3f42', lm=5); skin(k, [(-20.9, G0, -13), (-20.9, G0, 2.2), (-20.9, -9.4, 2.2), (-20.9, -9.4, -13)], None, (0, -9, -5), 'stucco#8a8f86', lm=4)
-    tree(k, -16.9, -7.6, G0, 7.4, 2.9, 1100, 'fine', .66, 75, .14, (.4, -.2), 10, tint='#e2eed2', bare=.3); bush(k, -17.8, -3.6, -16.6, 2.6, G0 + .4, 1.9, 260, 'broad', .6, 77, tint='#dfeccf'); bush(k, -16.3, -2.6, -14.9, 1.6, G0, 1.5, 170, 'broad', .6, 78, tint='#dfeccf'); bush(k, -20.4, -12.5, -17.4, -9.5, G0, 1.6, 180, 'fine', .7, 79, tint='#dfeccf'); bush(k, -9.7, -9.6, -8.8, -5.2, G0 + .8, 1.9, 240, 'broad', .55, 80, tint='#e6f0c4'); bush(k, -9.9, -12.5, -8.8, -9.6, G0 + .4, 1.2, 160, 'broad', .5, 88, tint='#e6f0c4')
-    # the blue tarpaulin at the bend, tied to the villa's wall, motorbikes under it
-    f0, f1, b0, b1, ap = np.array([-2.55, -10.72, 11.35]), np.array([.55, -10.75, 11.2]), np.array([-2.15, -10.0, 12.95]), np.array([.7, -10.1, 12.8]), np.array([-.6, -9.55, 12.4]); m = np.array([-1.0, -10.55, 11.25]); u = (0, 40, 12)
-    for q in ((f0, m, ap), (m, f1, ap), (f1, b1, ap), (b1, b0, ap), (b0, f0, ap)): skin(k, list(q), None, u, 'cl#2f74c9', lm=14); skin(k, [p - np.array([0, .012, 0]) for p in q], None, (0, -40, 12), 'cl#2a63a8', lm=6)
-    k.cyl(tuple(f0), tuple(m), .018, 'mt#b5502f', n=5); k.cyl(tuple(m), tuple(f1), .018, 'mt#b5502f', n=5); [k.cyl((p[0], G0, p[2]), tuple(p), .02, 'mt#8a8c90', n=5) for p in (f0, f1)]
-    for x, z, ry, c in ((-1.95, 12.0, 95, '#23262c'), (-1.25, 12.0, 88, '#8e2430'), (-.5, 12.0, 92, '#1c2230'), (.2, 11.9, 86, '#c9ccd0')):
-        with k.at(x, G0, z, ry=ry): moto(k, c, 'wave' if c != '#c9ccd0' else 'vespa')
 LEAF = '#ccd3c2'
 from streetside import garden
-def bikes(k):
-    G0 = GS
-    with k.at(m=MY):
-        for x, z, ry, c, kd, cv in ((-7.45, -.35, 262, '#e4e4e0', 'vespa', None), (-5.6, -1.35, 84, '#d9d6d0', 'vespa', None), (-1.92, 4.9, 96, '#a02020', 'wave', '#dcdad6'), (-1.85, 3.0, 62, '#9c1f1f', 'wave', '#d3d2ce'), (-1.2, 4.7, 84, '#141518', 'wave', None), (-1.12, 8.3, 100, '#16181c', 'wave', None), (-7.6, -8.6, 82, '#23262c', 'vespa', None), (-5.6, -6.8, 60, '#20242a', 'wave', None), (-5.7, -9.0, 64, '#c9ccd0', 'wave', None)):
-            with k.at(x, G0, z, ry=ry): moto(k, c, kd, cv)
-    for x, z, ry, c, kd in ((26.05, -9.4, 95, '#23262c', 'wave'), (19.55, -2.9, 100, '#30343a', 'wave'), (26.6, 11.0, 60, '#30343a', 'wave'), (20.45, 16.4, 84, '#9aa0a6', 'vespa')):
-        with k.at(x, -13.28, z, ry=ry): moto(k, c, kd)
 # ───────────────────────────────────────────────────────────── further off
 LOW = lambda x, z: 146 < np.degrees(np.arctan2(x - 4, -(z - 7))) % 360 < 182      # as seen from the loggia
 GEN = [(-75, 17, -62, 26, 1.5, 'clay'), (-61, 14, -50, 24, -1.5, 'tin#6f8f7a'), (-50, 12.5, -38, 25, .8, 'clay'), (-60, 26, -50, 36, 2.0, 'clay'), (-48, 27, -40, 36, 3.2, 'concrete'), (-39.5, 24, -33.5, 38, 2.4, 'concrete'), (-26, 33, -15, 41, .8, 'clay'), (-38, 40, -27, 49, 3.0, 'clay'), (-26, 42, -14, 50, -1.5, 'clay'), (-13, 40, -6, 49, -3.4, 'concrete'), (-59, 38, -48, 47, .6, 'clay'), (-47, 38, -39, 48, 1.8, 'clay'), (-75, 28, -62, 38, -.6, 'tin#6f8f7a'), (-75, 40, -60, 50, 1.4, 'clay'),
@@ -361,7 +289,9 @@ def dress(k, x0, z0, x1, z1, y0, y1, rng, lm=1.2, faces='NSEW'):
             for j in range(ny): h0, h1 = y0 + (y1 - y0) * j / ny, y0 + (y1 - y0) * (j + 1) / ny; skin(k, [(p[0], h0, p[1]), (q[0], h0, q[1]), (q[0], h1, q[1]), (p[0], h1, p[1])], [uvq(n, u0, v1), uvq(n, u1, v1), uvq(n, u1, v0), uvq(n, u0, v0)], (p[0] + o[0], h0, p[1] + o[1]), 'quarter' + t, lm)
 def houses(k):
     rng = np.random.default_rng(12)
+    from ngo import clear                                                       # (where the alley and the lanes to block 222C are drawn after their own pictures, nothing made up stands)
     for x0, z0, x1, z1, y, r in GEN:
+        if not clear(x0, z0, x1, z1): continue
         if LOW((x0 + x1) / 2, (z0 + z1) / 2): y = min(y, -1.2 - .9 * rng.random())
         dress(k, x0, z0, x1, z1, G0, y, rng)
         if r[:4] in ('clay', 'tin#'): gable(k, x0, z0, x1, z1, y, min(x1 - x0, z1 - z0) * .24, r, 'x' if x1 - x0 > z1 - z0 else 'z', .4, 'stucco#cfc6b4')
@@ -372,13 +302,16 @@ def houses(k):
             with k.at((x0 + x1) / 2, y + 1.6, (z0 + z1) / 2, ry=rng.integers(360)): aerial(k, 3)
     # the ground under it all
     skin(k, [(-170, G0 - .05, -170), (170, G0 - .05, -170), (170, G0 - .05, 170), (-170, G0 - .05, 170)], None, (0, 100, 0), 'asphalt#8f8a80', lm=.4)
-    N3 = [(-13.6, -33.2), (11.6, -33.2), (11.6, -56.3), (-13.6, -52.6)]
-    dress(k, -13.6, -54, 11.6, -33.2, G0, 2.6, rng, 2); skin(k, [(-13.6, 2.6, -54), (11.6, 2.6, -54), (11.6, 2.6, -33.2), (-13.6, 2.6, -33.2)], None, (0, 60, -40), 'concrete#8f8c84', lm=1)
+    # the next block of flats to the north, by the map's outline; its front to its gate on Vạn Bảo is drawn before it (vb2.west_north)
+    dress(k, -13.6, -54, 9.6, -33.2, G0, 2.6, rng, 2, 'NSW'); block(k, 9.6, -47.6, 11.4, -33.2, G0, 2.6, 'stucco#c4ae80', faces='NSE', lm=2); block(k, 3.6, -56.4, 9.6, -53.9, G0, 2.6, 'stucco#c39f58', faces='NSW', lm=1.5); skin(k, [(-13.6, 2.6, -54), (9.6, 2.6, -54), (9.6, 2.6, -33.2), (-13.6, 2.6, -33.2)], None, (0, 60, -40), 'concrete#8f8c84', lm=1)
 def skyline(k):
+    from ngo import clear
     """out to a kilometre: roofs and slabs, then the towers of Liễu Giai and Kim Mã"""
     rng = np.random.default_rng(31)
     for i in range(210):
-        a = rng.uniform(0, 2 * np.pi); d = 88 * (420 / 88) ** rng.random(); x, z = d * np.sin(a), -d * np.cos(a); w, l = rng.uniform(7, 15), rng.uniform(8, 20); h = rng.choice([-2, 1, 3, 5, 8], p=[.2, .3, .28, .14, .08]) + rng.uniform(-1, 1.5); h = min(h, rng.uniform(-3, .9)) if LOW(x, z) else h; dress(k, x - w / 2, z - l / 2, x + w / 2, z + l / 2, G0, h, rng, .5, ''.join(f for f, s in zip('NSEW', (z > 0, z < 0, x < 0, x > 0)) if s))
+        a = rng.uniform(0, 2 * np.pi); d = 88 * (420 / 88) ** rng.random(); x, z = d * np.sin(a), -d * np.cos(a); w, l = rng.uniform(7, 15), rng.uniform(8, 20); ok = clear(x - w / 2, z - l / 2, x + w / 2, z + l / 2); h = rng.choice([-2, 1, 3, 5, 8], p=[.2, .3, .28, .14, .08]) + rng.uniform(-1, 1.5); h = min(h, rng.uniform(-3, .9)) if LOW(x, z) else h
+        if not ok: continue
+        dress(k, x - w / 2, z - l / 2, x + w / 2, z + l / 2, G0, h, rng, .5, ''.join(f for f, s in zip('NSEW', (z > 0, z < 0, x < 0, x > 0)) if s))
         r = rng.choice(['clay', 'concrete#9a978e', 'tin#7f8f86', 'tin#9a3b30'], p=[.4, .35, .12, .13])
         if r[:4] in ('clay', 'tin#'): gable(k, x - w / 2, z - l / 2, x + w / 2, z + l / 2, h, 2.2, r, 'z', .3, 'stucco#cfc6b4')
         else: skin(k, [(x - w / 2, h, z - l / 2), (x + w / 2, h, z - l / 2), (x + w / 2, h, z + l / 2), (x - w / 2, h, z + l / 2)], None, (x, 90, z), r, lm=.4)
@@ -406,14 +339,17 @@ def lotte(k, year=2013):
 M.update(glasswall=dict(map='glasswall', color='#ffffff', tile=[4, 4], rough=.18))
 def quarter(year=2013, far=True):
     k = Kit(lm=1.5, seed=9, small=.3)
-    from shops import shops; from vanbao import vanbao; from streetside import FX
-    for f in (street, tall, south, west, garden, bikes, shops, vanbao) + ((houses, skyline) if far else ()):
+    from shops import shops; from vanbao import vanbao; from streetside import FX; from san import yard2
+    from ngo import beyond, base
+    for f in (street, tall, south, west, garden, yard2, shops, vanbao) + ((houses, skyline, base, beyond) if far else ()):
         with k.tagged(f.__name__), k.at(m=ME if f in (street, tall) else np.eye(4)): f(k)
     # north of 39 the row stands further from us than the film alone had it (geo/svc.py: the street picture taken before 37)
     for i, (t, *_) in enumerate(k.tags):
         if t in ('street', 'tall'):
             P = k.P[i]; w = (P[:, 2] < -11.5) & (P[:, 0] > 24)
             if w.any(): P[w, 0] += np.array([FX(max(z, -62)) - (27.6 + .085 * max(z, -62)) for z in P[w, 2]])
+            w = (P[:, 2] < -13.9) & (P[:, 2] > -18.4) & (P[:, 0] > 24) & (P[:, 1] > -10)      # 37 is a third wider than the film alone had it
+            if w.any(): P[w, 2] = -13.95 + (P[w, 2] + 13.95) * 1.36
     lotte(k, year); return k
 if __name__ == '__main__':
     k = quarter(); m = k.done(); print(len(m['T']), 'triangles', len(m['P'])); c = np.bincount(m['M']); print([(n, int(c[i])) for i, n in enumerate(m['mats'])])

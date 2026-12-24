@@ -20,7 +20,7 @@ import { around } from '../ha-noi/round.js';
 import { FLAT } from '../ha-noi/walk.js';
 
 /* The evening sky over the galleries, the yard and the street was made brighter in the west (data/make/light.py: west) after the rooms had their light: from inside, the view keeps the measure the rooms were set to. */
-const OUTLOOK = { chieu: { far: 0.45, xe: 0.55 } };
+const OUTLOOK = { chieu: { far: 0.45, pho: 0.45, xe: 0.55 } };
 /* Nothing in the rooms is lit by the engine's own lamps: this is the sky outside, and how open the eye is to begin with. */
 const none = { hemi: ['#ffffff', '#b8b0a0', 0.9], room: ['#f4efe6', '#e6d9c8', '#bba894', '#ffffff'], env: 0.4, exposure: 1, lamps: {} };
 const light = {
@@ -104,7 +104,7 @@ export default {
     const dots = Object.entries(P.DOTS).map(([id, [x, y, z, r]]) => { const h = { id: id === 'door507' && ctx.entered ? 'ra-ngoai' : id, pos: [x, y, z], r }; ctx.hot.push(h); return [id, h, h.pos]; });
     film(renderer, true);
     /* the estate's sets hang where its gate meets this front door (walk.js: FLAT) */
-    const R = around({ hour: ctx.hour, names: ['fifth', 'far'] }), there = new THREE.Group(); there.name = 'the estate'; there.position.set(-FLAT[0], 0, -FLAT[1]); there.add(R.root); scene.add(there);
+    const R = around({ hour: ctx.hour, names: ['fifth', 'far', 'pho'] }), there = new THREE.Group(); there.name = 'the estate'; there.position.set(-FLAT[0], 0, -FLAT[1]); there.add(R.root); scene.add(there);
     let gone = false, street = false, hour = ctx.hour, year = meta.years.start, tv = false, now = null, seen = Promise.resolve(), stale = false, eye = 1;
     const tvMat = [];
     /** a year's set of rooms (or what is laid over it): asked for once, kept while it may be wanted again */
