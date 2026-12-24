@@ -2,7 +2,7 @@
   "note": "The atlas: every region, place, inside, way of going and route of the 3D world, with from when to when each is there. One source for a name, a time, a door: the build (the list page, places.json), the world page (the panel Đi đâu) and the places' own pages read it. A date is YYYY, YYYY-MM or YYYY-MM-DD, the region's own day; a time {from, to} holds on a date that is not before from's first day and not after to's last day. Every question (is this place there, is this door there, is this way his) is asked of the session's DATE, not its year. A region's years are derived from its places' times; its `start` is the date it opens on. `ways` are how he went: each has a kind (foot, car; later motorbike, bus, ride…), its words, a model where it has a body, and the times and regions it was his (no times: always his, as on foot). Coordinates are world metres of the region (x east, z south); a heading is degrees clockwise from north. Field by field, and what to edit to change what: README, section Atlas. `stages` are the states a place was built in where it changes with the date (what stood then; his own times stay in `times`). Whatever is guessed says so in `guess`, in Vietnamese.",
   "regions": [
     { "id": "south-bay", "name": "South Bay, California", "short": "South Bay", "page": "south-bay", "start": "2019-04" },
-    { "id": "ha-noi", "name": "Hà Nội", "short": "Hà Nội", "page": "ha-noi", "start": "2013-06-09", "stands": { "from": "1993", "to": "2018", "as": "2013-06" } },
+    { "id": "ha-noi", "name": "Hà Nội", "short": "Hà Nội", "page": "ha-noi", "start": "2013-06-09", "stands": { "from": "1993", "to": "2023", "as": "2013-06" } },
     { "id": "cebu", "name": "Cebu, Philippines", "short": "Cebu", "page": "cebu", "start": "2021-03-05" }
   ],
   "ways": [
@@ -464,6 +464,31 @@
         { "scene": "van-bao-507", "name": "Căn 507", "from": "2005", "to": "2013", "door": [0.99, 1.2, 0.05], "gate": [0.5, -0.4, 1.48, 0.02, 180, 0], "out": [1.0, -1.18, 356],
           "src": "places/van-bao-507/plan.js: the gate at the south end of the fifth floor's gallery; out: 1.25 m north of it" }
       ]
+    },
+    {
+      "id": "nang-huong", "region": "ha-noi", "name": "Nhà Nàng Hương · toà CT1", "short": "Nhà Nàng Hương", "address": "Chung cư Nàng Hương, 583 Nguyễn Trãi, Thanh Xuân, Hà Nội",
+      "kind": "nhà", "level": 3, "site": "nang-huong",
+      "times": [
+        { "from": "2013-08-20", "to": "2013-11-18", "what": "vừa nhận nhà, còn trống" },
+        { "from": "2013-11-19", "to": "2014-06-30", "what": "mới chuyển vào, Tết đầu tiên", "guess": "ngày chuyển vào lấy theo tấm ảnh đầu tiên có đồ đạc" },
+        { "from": "2014-07-01", "to": "2015-03-09", "what": "nhà, hè 2014" },
+        { "from": "2015-03-10", "to": "2017-01-08", "what": "nhà, 2015–2016" },
+        { "from": "2017-01-09", "to": "2023-02-11", "what": "nhà, sau đợt sửa đầu 2017", "guess": "từ 2020 tới 2022 không có ảnh trong nhà" },
+        { "from": "2023-02-12", "to": "2023-02-28", "what": "những ngày dọn đi" }
+      ],
+      "spots": [
+        { "id": "dau-ngo", "name": "đầu ngõ 583, dưới biển Nàng Hương", "foot": [462.4, 5839.3, 131], "car": null, "src": "places/nang-huong/data/make/ngplan.py: the lane's axis, on the edge of Nguyễn Trãi, looking in under the sign" },
+        { "id": "trong-ngo", "name": "trong ngõ 583", "foot": [481.1, 5855.9, 134], "car": null, "src": "places/nang-huong/data/make/ngplan.py: half way down the lane, looking to the gate" },
+        { "id": "cong-ngo", "name": "cổng khu Nàng Hương", "foot": [503.3, 5876.9, 125], "car": null, "src": "places/nang-huong/data/make/ngplan.py: just inside the two gate posts" },
+        { "id": "san-khu", "name": "sân giữa CT1 và CT2", "foot": [550.2, 5918.7, 308], "car": null, "src": "places/nang-huong/data/make/ngplan.py: on the west road of the court, looking back along the palms to the gate" },
+        { "id": "truoc-ct1", "name": "trước lối vào của cư dân, toà CT1", "foot": [518.1, 5892.2, 26], "car": null, "src": "places/nang-huong/data/make/ngplan.py: ten metres before the residents' steps" },
+        { "id": "sanh-ct1", "name": "sảnh thang máy toà CT1", "foot": [524.6, 5879.2, 209], "car": null, "src": "places/nang-huong/data/make/ngplan.py: in the passage before the lifts, looking out to the court" }
+      ],
+      "inside": [
+        { "scene": "nang-huong", "name": "Căn hộ ở CT1", "from": "2013-08-20", "to": "2023-02-28", "door": [525.6, -11.15, 5876.6], "gate": [524.9, 5876.95, 526.15, 5878.2, 28, -12.35], "out": [524.6, 5879.2, 209],
+          "src": "places/ha-noi/buildings/nang-huong: the lifts at the end of the residents' passage; the ride up is left out" }
+      ],
+      "src": "his photographs in the flat; the lane and the court: street pictures of 2014, 2017 and 2019, looked at and measured on"
     },
     {
       "id": "truong-nguyen-ba-ngoc", "region": "ha-noi", "name": "Trường Tiểu học Nguyễn Bá Ngọc (cơ sở cũ)", "short": "Tiểu học Nguyễn Bá Ngọc", "address": "18 ngõ 294 Đội Cấn, Ba Đình, Hà Nội",

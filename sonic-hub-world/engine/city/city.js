@@ -151,7 +151,7 @@ export async function makeCity({ base, rules, resolve, hours, fronts = null, whe
     const r = await ask({ do: 'square', i: T.i, j: T.j }), was = tiles.get(key(T.i, T.j)); if (!r || T.gone || !was) return; const g = new THREE.Group(); g.position.set(T.i * TS, 0, T.j * TS); g.matrixAutoUpdate = false; g.updateMatrix();
     const f = r.far, m = new THREE.Mesh(geo(f, [['at', f.pos, 4, false], ['pic', f.uv, 2, false], ['lit', f.lit, 4, true], ['col', f.col, 4, true], ['nor', f.nor, 4, true]]), farMat); m.geometry.boundingSphere = new THREE.Sphere(new THREE.Vector3(TS / 2, 10, TS / 2), 175); m.matrixAutoUpdate = false; m.onBeforeRender = () => { U.uNear.value = T.near; farMat.uniformsNeedUpdate = true; }; g.add(m);
     const q = r.ground, lt = new THREE.DataTexture(q.light, q.S, q.S, THREE.RGBAFormat); lt.minFilter = lt.magFilter = THREE.LinearFilter; lt.needsUpdate = true; const sp = new THREE.DataTexture(q.spill, TS, TS, THREE.RedFormat); sp.minFilter = sp.magFilter = THREE.LinearFilter; sp.unpackAlignment = 1; sp.needsUpdate = true; let ho = null; if (q.hole) { ho = new THREE.DataTexture(q.hole, 400, 400, THREE.RedFormat); ho.minFilter = ho.magFilter = THREE.LinearFilter; ho.unpackAlignment = 1; ho.needsUpdate = true; } const e = new THREE.Mesh(geo(q, [['position', q.pos, 3, false], ['nor', q.nor, 4, true]]), groundMat(lt, sp, ho)); e.geometry.boundingSphere = new THREE.Sphere(new THREE.Vector3(TS / 2, GROUND, TS / 2), 145); e.matrixAutoUpdate = false; g.add(e); g.updateMatrixWorld(true);
-    if (was !== T) { drop(was); tiles.set(key(T.i, T.j), T); } group.add(g); Object.assign(T, { g, far: m, main: f.main, ground: e, walk: q.walk, hole: q.hole, road: q.road, light: q.light, ways: mended(r.ways, T), items: r.items, tris: (f.idx.length + q.idx.length) / 3, built: true }); for (const t of things) t.add(T);
+    if (was !== T) { drop(was); tiles.set(key(T.i, T.j), T); } group.add(g); Object.assign(T, { g, far: m, main: f.main, ground: e, walk: q.walk, hole: q.hole, road: q.road, light: q.light, asMapped: r.ways, ways: mended(r.ways, T), items: r.items, tris: (f.idx.length + q.idx.length) / 3, built: true }); for (const t of things) t.add(T);
   }
   function drop(T) { T.gone = true; const k = key(T.i, T.j); if (tiles.get(k) === T) tiles.delete(k); for (const c of T.cells.values()) if (c.mesh) { c.mesh.removeFromParent(); c.mesh.geometry.dispose(); } if (T.g) { for (const t of things) t.drop(T); T.g.removeFromParent(); T.far.geometry.dispose(); T.ground.geometry.dispose(); T.ground.material.uniforms.tLight.value.dispose(); T.ground.material.uniforms.tSpill.value.dispose(); if (T.ground.material.uniforms.tHole.value) T.ground.material.uniforms.tHole.value.dispose(); T.ground.material.dispose(); } }
   const far = (T, x, z) => Math.hypot(Math.max(T.i * TS - x, 0, x - (T.i + 1) * TS), Math.max(T.j * TS - z, 0, z - (T.j + 1) * TS));
@@ -228,6 +228,7 @@ export async function makeCity({ base, rules, resolve, hours, fronts = null, whe
   /** give(id, ring) — the ground [x, z, x, z, …] is that building's; give(id, null) — the city has it back. A promise: the squares round it stand again as they are to.
       give(id, ring, more) — of whoever brings more than a house:
         ground  true: it lays its own ground there: the city's is cut away, and its walk net closed (engine/city/building.js: `ground`)
+        bare    true: it has a pavement of its own: only the city's raised one is cut away, and its walk net closed (`bare`)
       or a stretch of street, with what stood along it on a day:
         stage   which day's: the squares are made anew when it is another
         solid   [{ ring, h }] how high what he puts there is, for the city's light
@@ -245,8 +246,9 @@ export async function makeCity({ base, rules, resolve, hours, fronts = null, whe
         cut     the city's houses its edge runs through, and what is left of them (work.js: cuts) */
   async function give(id, ring, more = null) {
     if (ring && ring.length) given.set(id, { ...more, id, ring }); else if (!given.delete(id)) return; if (!ring) guests.delete(id); else if (more && more.people) guests.set(id, more.people);
-    const n = ++asked, gone = await ask({ do: 'plots', plots: [...given.values()].flatMap(({ id, ring, ground, stage, solid, lamps, shut, street, own, dark, tall, cut }) => (Array.isArray(ring[0]) ? ring : [ring]).map((r, i) => ({ id, ring: r, ground, stage, street, own, dark, ...(i ? null : { solid, lamps, shut, tall, cut }) }))) }); if (n < asked - 40) return;
-    await Promise.all(gone.map(k => tiles.get(k)).filter(T => T && T.built).map(again));
+    const n = ++asked, gone = await ask({ do: 'plots', plots: [...given.values()].flatMap(({ id, ring, ground, bare, stage, solid, lamps, shut, street, own, dark, tall, cut }) => (Array.isArray(ring[0]) ? ring : [ring]).map((r, i) => ({ id, ring: r, ground, bare, stage, street, own, dark, ...(i ? null : { solid, lamps, shut, tall, cut }) }))) }); if (n < asked - 40) return;
+    const bent = [...tiles.values()].filter(T => T.built && JSON.stringify(mended(T.asMapped, T)) !== JSON.stringify(T.ways));          // (a street he measured runs on into squares that are not his: or it broke off at their edge)
+    await Promise.all([...new Set([...gone.map(k => tiles.get(k)).filter(T => T && T.built), ...bent])].map(again));
   }
   /** is a spot of the street some building's own; how much traffic there is on it; which motorbikes of his stand in a square */
   const mine = (x, z) => { for (const g of given.values()) if (g.street && inside(g.street, x, z)) return true; return false; }, few = (x, z) => { let f = 1; for (const g of given.values()) if (g.few != null && g.street && inside(g.street, x, z)) f *= g.few; return f; };

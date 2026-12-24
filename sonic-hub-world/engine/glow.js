@@ -68,7 +68,7 @@ export async function unpackNet(url) {
 
 /* ── what the materials learn ── */
 const V_HEAD = `
-attribute vec2 aLm; attribute vec3 aVl; varying vec2 vLm; varying vec3 vVl; varying vec3 vWp;
+attribute vec2 aLm; attribute vec3 aVl; centroid varying vec2 vLm; centroid varying vec3 vVl; varying vec3 vWp;      // (centroid: at a thin edge the light is read inside the face; read outside it, it came out as white dots)
 #ifdef GLOW_SWAY
 attribute float aSway; uniform float uTime; uniform vec4 uSway;
 #endif
@@ -83,10 +83,17 @@ vWp = (modelMatrix * vec4(transformed, 1.0)).xyz;
 `;
 const F_HEAD = `
 uniform sampler2D tGlow; uniform float uGlow, uGlowRef, uMirror, uCap; uniform vec3 uEye0, uBox0, uBox1, uWhite;
-varying vec2 vLm; varying vec3 vVl; varying vec3 vWp;
+centroid varying vec2 vLm; centroid varying vec3 vVl; varying vec3 vWp;
 vec3 glowHere() {
-  vec3 q = vLm.x > 0.9999 ? vVl : texture2D(tGlow, vLm).rgb; vec2 h = fract(gl_FragCoord.xy * vec2(0.06711056, 0.00583715));
-  q += (fract(52.9829189 * fract(h.x + h.y)) - 0.5) / 255.0;                      // the steps of what is written down, broken up
+  vec3 q = vLm.x > 0.9999 ? vVl : texture2D(tGlow, vLm).rgb; vec2 h = fract(gl_FragCoord.xy * vec2(0.06711056, 0.00583715)); float n = fract(52.9829189 * fract(h.x + h.y));
+#ifndef USE_MAP
+  if (vLm.x <= 0.9999) {      // a plain wall: what is written down goes in 255 steps, in squares sixteen wide, and there they showed. Where the light runs evenly it is read round about as well
+    vec2 px = 1.0 / vec2(textureSize(tGlow, 0)); float a = n * 6.2832; vec4 s = vec4(q, 1.0);
+    for (int i = 0; i < 8; i++) { vec3 o = texture2D(tGlow, vLm + vec2(cos(a), sin(a)) * px * 16.0 * sqrt((float(i) + 0.5) / 8.0)).rgb, d = abs(o - q); s += vec4(o, 1.0) * step(max(d.r, max(d.g, d.b)), 5.0 / 255.0); a += 2.39996; }
+    q = s.rgb / s.a;
+  }
+#endif
+  q += (n - 0.5) / 255.0;                                                         // the steps of what is written down, broken up
   return (exp2(max(q, 0.0) * ${RANGE.toFixed(1)}) - 1.0) * uGlow;
 }
 `;
