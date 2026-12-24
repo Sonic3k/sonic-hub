@@ -91,16 +91,21 @@ export function nearestTime(p, when) {
 export const standsOf = (reg, A = ATLAS) => { const r = typeof reg === 'string' ? region(reg, A) : reg; return (r && r.stands) || null; };
 /** may one go to that place on that date */
 export const openAt = (p, when, A = ATLAS) => !!standsOf(p.region, A) || activeAt(p, when);
-/** the years of a region: every year one of its places has a time in, derived (none listed by hand), within those it may be seen in */
+/** the states a place was built in, where it changes with the date ({ from, to, what }; `at`: the day one is taken to, where that is not the first: whole years first in the list, single feasts between them), oldest first */
+export const stagesOf = p => [...((p && p.stages) || [])].sort((a, b) => firstDay(a.from).localeCompare(firstDay(b.from)));
+/** the day one is taken to for one of them */
+export const dayOf = t => firstDay(t.at || t.from);
+/** the one a date falls in: of several (a feast within a longer one) the shortest; where none holds the last begun, or the first */
+export function stageAt(p, when) {
+  const l = stagesOf(p), d = firstDay(when), long = t => dayN(lastDay(t.to)) - dayN(t.from);
+  return l.filter(t => holds(t, d)).sort((a, b) => long(a) - long(b))[0] || l.filter(t => firstDay(t.from) <= d).pop() || l[0] || null;
+}
+/** the years of a region: every year one of its places has a time in or was built for (`stages`), derived (none listed by hand), within those it may be seen in */
 export function yearsOf(reg, A = ATLAS) {
   const id = typeof reg === 'string' ? reg : reg && reg.id, st = standsOf(id, A), s = new Set();
-  for (const p of placesOf(id, A)) { for (const t of p.times || []) for (const y of yearsOfTime(t)) s.add(y); for (const q of p.shows || []) s.add(+q.at.slice(0, 4)); }
+  for (const p of placesOf(id, A)) for (const t of [...(p.times || []), ...(p.stages || [])]) for (const y of yearsOfTime(t)) s.add(y);
   return [...s].filter(y => !st || (y >= +st.from && y <= +st.to)).sort((a, b) => a - b);
 }
-/** what a place shows of itself through the years, where it was built so: its `shows` [{ at: the day one goes to, what: what is other then }], in their order (his own times there are `times`) */
-export const showsOf = p => (p && p.shows) || [];
-/** the one of them that holds on a date: the last begun, or the first */
-export const showAt = (p, when) => { const l = showsOf(p), d = firstDay(when); let b = l[0] || null; for (const q of l) if (firstDay(q.at) <= d) b = q; return b; };
 /** the years of a region in which a place has a time of its own */
 export const yearsHere = (p, A = ATLAS) => yearsOf(p.region, A).filter(y => (p.times || []).some(t => inYear(t, y)));
 /** the first day in year y on which a place has a time, or null */
@@ -108,10 +113,10 @@ export function firstDayIn(p, y) {
   const ds = (p && p.times || []).filter(t => inYear(t, y)).map(t => { const f = firstDay(t.from); return f.slice(0, 4) < String(y) ? `${y}-01-01` : f; });
   return ds.length ? ds.sort()[0] : null;
 }
-/** the date a year is entered at (setYear): the first day in it on which the place he is at has a time; else the first
-    day in it on which any place of the region has one; else 1 July */
+/** the date a year is entered at (setYear): the first day in it on which the place he is at has a time; else the day in it one is taken to
+    for a state the place was built in; else the first day in it on which any place of the region has a time; else 1 July */
 export function dayForYear(y, placeId, regionId, A = ATLAS) {
-  const own = placeId && (firstDayIn(place(placeId, A), y) || showsOf(place(placeId, A)).map(q => q.at).find(d => +d.slice(0, 4) === y)); if (own) return own;
+  const own = placeId && (firstDayIn(place(placeId, A), y) || stagesOf(place(placeId, A)).filter(t => t.at).map(dayOf).find(d => +d.slice(0, 4) === y)); if (own) return own;
   const any = placesOf(regionId, A).map(p => firstDayIn(p, y)).filter(Boolean).sort()[0];
   return any || `${y}-07-01`;
 }

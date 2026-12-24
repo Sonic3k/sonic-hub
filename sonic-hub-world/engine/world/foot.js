@@ -120,7 +120,7 @@ export function setupFoot(o) {
   /** the site he may walk round at (x, z) — also when he stands just beside its area — and the point to stand at */
   function walkAt(x, z) {
     let best = null;
-    for (const s of sites) { if (!s.walk || !s.walk.area || !s.walk.area.length) continue; const n = nearestIn(s.walk.area, x, z); if (n.d < 4 && (!best || n.d < best.n.d)) best = { site: s, n }; }
+    for (const s of sites) { if (!s.walk || !s.walk.area || !s.walk.area.length) continue; const n = nearestIn(s.walk.area, x, z); if (n.d > 0.3 && zone && zone.free(x, z) && s.walk.area.some(a => a.has)) continue; if (n.d < 4 && (!best || n.d < best.n.d)) best = { site: s, n }; }      // (a building with a net of its own, he on the open pavement before its fence: the pavement has him)
     if (!best && zone && zone.free(x, z)) return { site: null, x, z, zone: true };   // (run 10: out in the walk zone, on ground a person may stand on — a site's area within 4 m still takes him, as before)
     if (!best && zone && zone.nearest) { const n = zone.nearest(x, z); if (n) return { site: null, x: n[0], z: n[1], zone: true }; }              // (a spot that came to lie against a wall: the open ground beside it)
     return best ? { site: best.site, x: best.n.x, z: best.n.z, zone: !!(zone && zone.has(best.n.x, best.n.z)) } : null;
@@ -128,7 +128,7 @@ export function setupFoot(o) {
   /* (run 10) THE WALK ZONE (engine/world/zone.js): inside it he walks anywhere a person could out of doors; the sites in it
      keep their own area, floor and solids and join it — he steps from one into the other with no fade and no wall */
   const zone = o.zone || null, zoneSites = [];
-  if (zone) for (const s of sites) if (s.walk && s.walk.area && s.walk.area.length) for (const a of s.walk.area) { const b = Array.isArray(a) ? a : zone.own && a.box, q = b && zone.at((b[0] + b[2]) / 2, (b[1] + b[3]) / 2); if (q) { zoneSites.push(Object.assign(s, { zoneId: q.id })); break; } }   // (A2: which of the zones a site joins)
+  if (zone) for (const s of sites) if (s.walk && s.walk.area && s.walk.area.length) for (const a of s.walk.area) { const b = Array.isArray(a) ? a : a.has || zone.own ? a.box : null, q = b && zone.at((b[0] + b[2]) / 2, (b[1] + b[3]) / 2); if (q) { zoneSites.push(Object.assign(s, { zoneId: q.id })); break; } }   // (A2: which of the zones a site joins)
   const sitesOf = id => zoneSites.filter(s => s.zoneId === id);
   let zid = null;                                                                // the zone he is in
   const siteAt = (x, z) => { for (const s of zoneSites) for (const a of s.walk.area) if (inPiece(a, x, z)) return s; return null; };

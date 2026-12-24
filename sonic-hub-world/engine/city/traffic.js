@@ -170,11 +170,16 @@ function net(under = () => false) {
 /* ── the driving ── */
 const PACE = [1, 0.92, 0.72, 0.42];                                              // how fast one goes in a street of each kind, of what he likes to go
 const CROWD = { sang: [0.030, 0.028, 0.013, 0.0032], chieu: [0.040, 0.036, 0.017, 0.0042], toi: [0.014, 0.012, 0.006, 0.0016] };   // vehicles a square metre of roadway
-/* who went by in other years (C.year; without it the city's own, the middle of 2013): [year, of a hundred so many more on a bicycle, cars against those of 2013, how full the streets, how many of the motorbikes are scooters against 2013].
-   Known in general, not counted: in 1998 one still went by bicycle as much as not, cars were few; scooters came by the thousand from 2006; from 15 December 2007 everybody has a helmet on. */
-const ERAS = [[1998, 0.36, 0.22, 0.60, 0.15], [2002, 0.20, 0.38, 0.75, 0.25], [2006, 0.09, 0.68, 0.90, 0.6], [2010, 0.03, 0.9, 1, 0.9], [2013.44, 0, 1, 1, 1], [2018.5, 0, 1.45, 1.05, 1.15]], HELMETS = 2007.95;
-function era(y) { if (!y) return ERAS[4]; let i = 0; while (i < ERAS.length - 2 && ERAS[i + 1][0] < y) i++; const a = ERAS[i], b = ERAS[i + 1], t = Math.max(0, Math.min(1, (y - a[0]) / (b[0] - a[0]))); return a.map((v, k) => v + (b[k] - v) * t); }
 const MIX = [[0.85, 0.022, 0.115, 0.013], [0.875, 0.035, 0.085, 0.005], [0.9, 0.06, 0.04, 0], [0.93, 0.07, 0, 0]];                 // how many of each sort, by the street's kind
+/* what of that the years change (a street has more or fewer of a sort than in 2013 by these shares, straight lines between): [motorbikes, bicycles, cars, buses], scooters among the motorbikes, how many there are in all.
+   Hà Nội's own count of how people went about (HAIDEP, JICA 2007) has bicycles at 73 in a hundred trips in 1995 and 25 in 2005, motorbikes at 20 and 63, cars at 4 in 2005; 1998 and 2000 lie between them, 2018 is guessed off the pictures (traffic at Văn Miếu, 10/2018) */
+const YEARS = [[1998, [0.50, 17, 0.32, 0.4], 0.08, 0.56], [2000, [0.62, 14, 0.42, 0.5], 0.10, 0.62], [2005, [0.80, 7, 0.55, 1], 0.30, 0.82], [2009, [0.94, 2.6, 0.85, 1], 0.75, 0.95], [2013, [1, 1, 1, 1], 1, 1], [2018, [0.95, 0.5, 1.75, 1], 1.5, 1.08]];
+/** a helmet on every head: the law of 15/12/2007 */
+const HELMETS = '2007-12-15';
+function habits(day) {
+  const y = day ? +day.slice(0, 4) + (+day.slice(5, 7) || 6) / 12 : 2013.45, i = Math.max(0, Math.min(YEARS.length - 2, YEARS.findIndex(q => q[0] > y) - 1 < 0 ? (y < 2000 ? 0 : YEARS.length - 2) : YEARS.findIndex(q => q[0] > y) - 1)), a = YEARS[i], b = YEARS[i + 1], f = Math.max(0, Math.min(1, (y - a[0]) / (b[0] - a[0]))), at = (p, q) => p + (q - p) * f, sorts = a[1].map((v, k) => at(v, b[1][k]));
+  return { mix: MIX.map(m => { const q = m.map((v, k) => v * sorts[k]), t = q.reduce((u, v) => u + v, 0); return q.map(v => v / t); }), scooters: at(a[2], b[2]), crowd: at(a[3], b[3]), bare: !!day && day < HELMETS };
+}
 // half its length, half its width; its outline is two boxes, one as long and so much narrower, one as wide and so much shorter; the front axle before its middle; from axle to axle
 const BODY = [[0.93, 0.34, 0.14, 0.50, 0.62, 1.24], [0.90, 0.29, 0.12, 0.45, 0.55, 1.08], [2.2, 0.86, 0.62, 1.8, 1.36, 2.6], [4.8, 1.24, 1.0, 4.5, 2.75, 4.7]];
 const ACC = [2.1, 0.9, 1.7, 1.0], TURN = [4.2, 3.6, 6.2, 10];
@@ -187,7 +192,7 @@ function driving(C, G, light = null, sees = () => true, seed = 1) {
   const CV = new Float64Array(MAX * 8), CL = f32(), CB = f32(), CS = f32(), CE = f32(), CR = f32(), SIDE = new Int8Array(MAX);   // the bend: its four points, length, the place across at its end, where it begins and ends, how fast it goes, left or right
   const UP = refs(), UQ = new Int16Array(MAX), IN = refs(), IQ = new Int16Array(MAX);                    // the junction it has been let into, the one it is leaving
   let r_ = seed * 7919 | 1; const rnd = () => { r_ ^= r_ << 13; r_ ^= r_ >>> 17; r_ ^= r_ << 5; return (r_ >>> 0) / 4294967296; };
-  let clock = 0, px = 0, pz = 0, tx = 0, tz = 0, lo = 0, hi = 0, ex = 0, ez = 0, wvx = 0, wvz = 0, count = 0, far = 190, hour = null, due = 0;
+  let clock = 0, px = 0, pz = 0, tx = 0, tz = 0, lo = 0, hi = 0, ex = 0, ez = 0, wvx = 0, wvz = 0, count = 0, far = 190, hour = null, due = 0, now = habits('');
 
   /* cells of 8 m round the eye: who is where */
   const CN = 72, CW = 8, head = new Int16Array(CN * CN), link = new Int16Array(MAX); let gx0 = 0, gz0 = 0;
@@ -368,15 +373,14 @@ function driving(C, G, light = null, sees = () => true, seed = 1) {
   }
 
   /* ── who comes, who goes ── */
-  let crowd = CROWD.chieu, yr = 0, mixes = MIX, full = 1; const then = y => { yr = y; const [, more, cars, f] = era(y); full = f; mixes = MIX.map(([b, c, k, u]) => { const K = k * cars, C_ = c + more * (k > 0.1 ? 0.8 : 1), U_ = u * Math.min(1, 0.35 + 0.65 * cars); return [1 - K - C_ - U_, C_, K, U_]; }); };
-  let acts = 0, total = 0, ax0 = 1e9, az0 = 1e9, atAct = -9, raw = 0; const act = [], cum = new Float32Array(5000), ring = new Float32Array(24);
+  let crowd = CROWD.chieu, acts = 0, total = 0, ax0 = 1e9, az0 = 1e9, atAct = -9, raw = 0; const act = [], cum = new Float32Array(5000), ring = new Float32Array(24);
   /** the streets round about, how many should be in them, and how far out they are kept: up to 230 m, or as far as the number allows */
   function about() {
     acts = 0; let sum = 0; const R = 235; ring.fill(0);
     for (const T of G.squares.values()) {
       const ox = T.i * TS, oz = T.j * TS; if (ex < ox - R || ex > ox + TS + R || ez < oz - R || ez > oz + TS + R) continue;
       for (const e of T.net.edges) {
-        const d0 = Math.hypot(e.mx - ex, e.mz - ez); if (e.gone || acts >= cum.length || e.L < 6 || d0 > R + e.L * 0.6) continue; const w = 2 * e.w * crowd[e.k] * full, m = Math.ceil(e.L / 16), h = m / e.L; sum += w * e.L; act[acts] = e; cum[acts++] = sum;
+        const d0 = Math.hypot(e.mx - ex, e.mz - ez); if (e.gone || acts >= cum.length || e.L < 6 || d0 > R + e.L * 0.6) continue; const w = 2 * e.w * crowd[e.k] * (e.few ?? (e.few = C.few(e.mx, e.mz))), m = Math.ceil(e.L / 16), h = m / e.L; sum += w * e.L; act[acts] = e; cum[acts++] = sum;
         let k = 0; for (let q = 0; q < m; q++) { const s = (q + 0.5) / h; while (k < e.n - 2 && e.S[k + 1] < s) k++; const f = (s - e.S[k]) / (e.S[k + 1] - e.S[k]), d = Math.hypot(e.X[k] + (e.X[k + 1] - e.X[k]) * f - ex, e.Z[k] + (e.Z[k + 1] - e.Z[k]) * f - ez) / 10; if (d < 24) ring[d | 0] += w / h; }
       }
     }
@@ -389,8 +393,8 @@ function driving(C, G, light = null, sees = () => true, seed = 1) {
     const r = rnd() * cum[acts - 1]; let a = 0, b = acts - 1; while (a < b) { const c = (a + b) >> 1; if (cum[c] < r) a = c + 1; else b = c; } const e = act[a], d = e.one ? 0 : rnd() < 0.5 ? 0 : 1, s = rnd() * e.L; if (e.gone) return false; along(e, d, s, 0, 0); const D0 = Math.hypot(px - ex, pz - ez); if (D0 > far - 3 || (D0 < least && !e.T.raw)) return false;
     // how many there are along here already, against how many there should be
     let have = 0; const mine = px, mz = pz, i0 = cellOf(px - 20 - gx0), i1 = cellOf(px + 20 - gx0), j0 = cellOf(pz - 20 - gz0), j1 = cellOf(pz + 20 - gz0); for (let r_ = j0; r_ <= j1; r_++) for (let c = i0; c <= i1; c++) for (let j = head[r_ * CN + c]; j >= 0; j = link[j]) if (E[j] === e && D[j] === d && Math.abs(S[j] - s) < 20) have += sort[j] === CAR ? 1.6 : sort[j] === BUS ? 3 : 1;
-    const wish = (Math.min(e.L, s + 20) - Math.max(0, s - 20)) * (e.one ? 2 : 1) * e.w * crowd[e.k] * full; if (have + rnd() > wish) return false;
-    let q = rnd(), k = 0; const mix = mixes[e.k]; while (k < 3 && (q -= mix[k]) > 0) k++; if (e.no[nowhere(k) + d]) return false;
+    const wish = (Math.min(e.L, s + 20) - Math.max(0, s - 20)) * (e.one ? 2 : 1) * e.w * crowd[e.k] * (e.few ?? 1); if (have + rnd() > wish) return false;
+    let q = rnd(), k = 0; const mix = now.mix[e.k]; while (k < 3 && (q -= mix[k]) > 0) k++; if (e.no[nowhere(k) + d]) return false;
     const B = BODY[k]; sort[i] = k; PL[i] = B[0]; PW[i] = B[1]; FA[i] = B[4]; WB[i] = B[5]; REL[i] = k === BIKE ? 1 - Math.pow(rnd(), 1.25) : rnd(); const o = liked(i, e); along(e, d, s, o, 0); const x = px - tx * FA[i], z = pz - tz * FA[i]; if (s < B[0] + 1 || s > e.L - 3 || !clear(x, z, tx, tz, B[0], B[1])) return false;
     on[i] = 1; count++; E[i] = e; D[i] = d; M[i] = 0; THRU[i] = 0; S[i] = s; U[i] = 0; O[i] = OT[i] = o; hint[i] = 0; X[i] = x; Z[i] = z; HX[i] = tx; HZ[i] = tz; BX[i] = px - tx * WB[i]; BZ[i] = pz - tz * WB[i]; LEAN[i] = STOOD[i] = BACK[i] = 0; LOOK[i] = rnd() * 0.4; ROLL[i] = rnd() * 9; UP[i] = IN[i] = null;
     V0[i] = k === BIKE ? 6.1 + 3.2 * (rnd() + rnd()) / 2 + (rnd() < 0.08 ? 1.6 : 0) : k === CYCLE ? 2.8 + 1.1 * rnd() : k === CAR ? 6.6 + 2.4 * rnd() : 5.6 + 1.2 * rnd(); V[i] = V0[i] * PACE[e.k] * 0.8; choose(i); if ((!next[i] && !(d ? e.a : e.b).open) || next[i] && e.L - s < Math.max(CS[i], (d ? e.a : e.b).arms[armIn(i)].r + B[0]) + 2) { on[i] = 0; count--; next[i] = null; E[i] = null; return false; }
@@ -402,11 +406,12 @@ function driving(C, G, light = null, sees = () => true, seed = 1) {
     on, sort, X, Z, HX, HZ, V, O, S, E, D, M, U, LEAN, ROLL, STOOD, THRU, PL, PW, FA, WB, UP, UQ, IN, IQ, next, get count() { return count; }, get total() { return total; }, get far() { return far; }, get acts() { return acts; },
     fresh, lag: i => (LATE[i] ? old : 0), lost() { for (let i = 0; i < MAX; i++) if (on[i] && (E[i].gone || (next[i] && next[i].e.gone))) gone(i); atAct = -9; },
     apart: (i, j) => apart(X[i], Z[i], HX[i], HZ[i], sort[i], j),
+    /** another year: who drives is chosen anew */
+    become(h) { now = h; hour = null; atAct = -9; for (let i = 0; i < MAX; i++) if (on[i]) gone(i); },
     /** a square that is new: near him its streets are full at once, further off they fill as he comes */
     fill(T) { const dx = Math.max(T.i * TS - ex, ex - (T.i + 1) * TS, 0), dz = Math.max(T.j * TS - ez, ez - (T.j + 1) * TS, 0); if (dx * dx + dz * dz > 230 * 230) return; T.raw = true; raw = 1.2; atAct = -9; let left = false; for (let i = 0; i < MAX; i++) if (on[i] && (E[i].no[nowhere(sort[i]) + D[i]] || (!next[i] && (D[i] ? E[i].a : E[i].b).arms.length > 1))) { gone(i); left = true; } if (left) cells(); },
     step(dt, x, z, id) {
-      if ((C.year || 0) !== yr) { then(C.year || 0); atAct = -9; for (const T of G.squares.values()) T.raw = true; raw = 1.2; for (let i = 0; i < MAX; i++) if (on[i]) gone(i); cells(); }
-      if (id !== hour) { hour = id; crowd = CROWD[id]; atAct = -9; for (const T of G.squares.values()) T.raw = true; raw = 1.2; for (let i = 0; i < MAX; i++) if (on[i] && total && rnd() > 0.45) gone(i); }
+      if (id !== hour) { hour = id; crowd = CROWD[id].map(v => v * now.crowd); atAct = -9; for (const T of G.squares.values()) T.raw = true; raw = 1.2; for (let i = 0; i < MAX; i++) if (on[i] && total && rnd() > 0.45) gone(i); }
       const jump = Math.hypot(x - ex, z - ez); if (jump > 60) { for (const T of G.squares.values()) T.raw = true; raw = 1.2; wvx = wvz = 0; } else if (dt > 0) { const f = Math.min(1, dt * 6); wvx += ((x - ex) / dt - wvx) * f; wvz += ((z - ez) / dt - wvz) * f; } ex = x; ez = z; clock += dt;
       cells(); turn ^= 1; ticks++; for (let i = 0; i < MAX; i++) if (on[i]) { const dx = X[i] - ex, dz = Z[i] - ez; if (dx * dx + dz * dz < 4900) drive(i, dt + (LATE[i] ? old : 0)), LATE[i] = 0; else if ((i & 1) === turn) drive(i, dt + (LATE[i] ? old : 0)), LATE[i] = 0; else LATE[i] = 1; } old = dt;
       let left = false; for (let i = 0; i < MAX; i++) if (on[i]) { const a = Math.hypot(X[i] - ex, Z[i] - ez); if (a > far || (STOOD[i] > 20 && a > 90)) { gone(i); left = true; } else if (STOOD[i] > 25 && ((i ^ ticks) & 7) === 0) { const q = light && light(X[i], Z[i], Math.atan2(HX[i], -HZ[i]) * 57.29578); if (q && q.state !== 'green') continue; if (a > 40 || !sees(X[i], Z[i])) { gone(i); left = true; } else if (sort[i] < 2 && !E[i].one && (!M[i] || (!SIDE[i] && !next[i].e.one))) round(i); } } if (left) cells();                                   // (who has stood long before no red light goes, where nobody looks; else he turns round. A place given free is not to be in the cells twice)
@@ -438,6 +443,7 @@ function rows(C, T) {
       if (ok) out.push(x, z, a, dice(sx + 31 * k, sz + 17 * k));
     }
   }
+  out.push(...C.standing(T));                                                      // (and what a building of its own, or a quarter, has standing on its ground: city.js, give)
   for (let i = 0; i < out.length; i += 4) under(T, out, i, 0);
   return new Float32Array(out);
 }
@@ -447,7 +453,7 @@ const paint = (...h) => h.map(c => { const l = [1, 3, 5].map(i => parseInt(c.sli
 const WEAR = {
   bike: paint('#17181b', '#1a1b1f', '#8e1218', '#a3151b', '#b9bcc0', '#1c2f5e', '#e9e8e3', '#5b1a24', '#4a1620', '#2b2e33', '#7f858b', '#1d3b32', '#c8ccd0', '#24262a'), scooter: paint('#efede8', '#f2f0ea', '#17181b', '#9b1a22', '#c4b27c', '#7d3b3f', '#a9b6bd', '#2a3a5c', '#d9d6cd', '#e5c9c9', '#55616a', '#1b1c20', '#8a2030', '#cfd4d6'),
   cycle: paint('#2f5f8a', '#7a1f26', '#3c4a44', '#5f6468', '#1c1e22', '#a7b4b0'), car: paint('#17181b', '#c3c6c9', '#d9dadb', '#e9e9e6', '#8a8d90', '#5c1b20', '#b7ab8f', '#2a3550'), taxi: paint('#eeeeea', '#e9eae6', '#f0efe9'),
-  hair: paint('#1a1614', '#241c18', '#2b211b', '#15120f'), shirt: paint('#e8e9e8', '#dfe5ea', '#cdd8e2', '#f0eee6', '#8fa6bd', '#5b7694', '#2f3d55', '#b9423c', '#3d4a3e', '#6b6f72', '#d6c9ac', '#7e8f6c', '#26282d', '#a8b8a6', '#c7793d', '#e3dfd2'), woman: paint('#e9b8c4', '#f2efe8', '#d98a9a', '#a9c4d6', '#e7d9a8', '#b8a2c8', '#c94f55', '#3a4a6a', '#8cb0a0', '#f0d2ca'), sun: paint('#d5a3b2', '#8fa8c4', '#c7b48c', '#b9c9b2', '#c48a9b', '#9a92b8', '#7f97a8', '#d8c6b4'),
+  shirt: paint('#e8e9e8', '#dfe5ea', '#cdd8e2', '#f0eee6', '#8fa6bd', '#5b7694', '#2f3d55', '#b9423c', '#3d4a3e', '#6b6f72', '#d6c9ac', '#7e8f6c', '#26282d', '#a8b8a6', '#c7793d', '#e3dfd2'), woman: paint('#e9b8c4', '#f2efe8', '#d98a9a', '#a9c4d6', '#e7d9a8', '#b8a2c8', '#c94f55', '#3a4a6a', '#8cb0a0', '#f0d2ca'), sun: paint('#d5a3b2', '#8fa8c4', '#c7b48c', '#b9c9b2', '#c48a9b', '#9a92b8', '#7f97a8', '#d8c6b4'),
   legs: paint('#23262d', '#2d3648', '#3a4660', '#1c1d21', '#54524a', '#6d6656', '#2a2b30', '#40506e', '#383a3c'), hat: paint('#24406a', '#e4e2dc', '#17181b', '#8c1c22', '#d98fa2', '#c9ccce', '#5a6a4a', '#d2a53a', '#6f7f8c', '#b4b0a4', '#3b3f45', '#e7c4ce'), skin: paint('#b98a66', '#c69a76', '#a87a56', '#cfa684'),
 };
 
@@ -460,6 +466,13 @@ export async function traffic(C, base, { ahead = null } = {}) {
   for (let q = 0; q < nq; q++) for (let c = 0; c < 4; c++) { const v = quad[c * nq + q], o = 4 * (4 * q + c); for (let k = 0; k < 4; k++) { place[o + k] = pos[k * nv + v]; way[o + k] = att[k * nv + v]; tone[o + k] = att[(4 + k) * nv + v]; } }
   const sheet = (data, w, h, format, type) => { const t = new THREE.DataTexture(data, w, h, format, type); t.minFilter = t.magFilter = THREE.NearestFilter; t.generateMipmaps = false; t.unpackAlignment = 1; t.needsUpdate = true; return t; };
   const who = new Float32Array(SLOTS * ROWS * 4), tPlace = sheet(place, TW, TH, THREE.RGBAIntegerFormat, THREE.ShortType), tWay = sheet(way, TW, TH, THREE.RGBAFormat, THREE.UnsignedByteType), tTone = sheet(tone, TW, TH, THREE.RGBAFormat, THREE.UnsignedByteType), tWho = sheet(who, SLOTS, ROWS, THREE.RGBAFormat, THREE.FloatType); tPlace.internalFormat = 'RGBA16I';
+  /** the same shapes bareheaded: a helmet (what of a motorbike's rider is painted as a hat: slots 4 and 7) drawn in to the round of a head, its peak with it; coloured as hair it is hair */
+  let shorn = null, tBare = null; function bareheaded() {
+    if (shorn) return shorn; shorn = place.slice(); for (const l of looks) if (l.s === 0) for (const [from, n] of l.at) for (const slot of [4, 7]) {
+      const V = []; for (let k = from * 64; k < (from + n) * 64; k++) if ((place[4 * k + 3] & 15) === slot) V.push(4 * k); if (!V.length) continue; let x0 = 1e9, y1 = -1e9; for (const v of V) { x0 = Math.min(x0, place[v]); y1 = Math.max(y1, place[v + 1]); }
+      const cx = x0 + 107, cy = y1 - 107; for (const v of V) { const dx = place[v] - cx, dy = place[v + 1] - cy, dz = place[v + 2], f = Math.min(1, 97 / Math.max(1, Math.hypot(dx, dy, dz))); shorn[v] = cx - 4 + dx * f; shorn[v + 1] = cy - 6 + dy * f; shorn[v + 2] = dz * f; }
+    } return shorn;
+  }
   const axles = new Float32Array(looks.length * 4); looks.forEach((l, i) => axles.set(l.axle, 4 * i));
 
   /* the shapes */
@@ -516,9 +529,11 @@ export async function traffic(C, base, { ahead = null } = {}) {
   /* ── who they are ── */
   const ways = net(() => !!C.dip), D = driving(C, ways, (x, z, h) => (C.dip && C.dip(x, z) > 1.5 ? null : barred(x, z, h) || (ahead ? ahead(x, z, h) : null)), (x, z) => { const dx = x - eye.x, dz = z - eye.z, d = Math.hypot(dx, dz), l = Math.hypot(front.x, front.z); return l < 0.01 || d < 3 || (dx * front.x + dz * front.z) / l > cone * d - 3; }), look = new Uint8Array(SLOTS), low = new Float32Array(SLOTS), lod = new Uint8Array(SLOTS).fill(9), bySort = [0, 1, 2, 3, 4].map(s => looks.map((l, i) => i).filter(i => looks[i].s === s)), HOUR = { sang: 0, chieu: 1, toi: 2 };
   const of = (a, r) => a[Math.min(a.length - 1, Math.floor(r * a.length))], WOMEN = new Set(['sun', 'girl', 'shop', 'hat']);
+  let now = habits(''); const SCOOTER = /^(sun|office|girl|pair|shop|p_scooter|p_big)$/, HAIR = paint('#15110f', '#1c1613', '#241b16', '#100e0d'), often = (k, h) => looks[k].w[h] * (SCOOTER.test(looks[k].n) ? now.scooters : 1);
   function dress(i, sort, r, s) {
-    const h = HOUR[C.hour] ?? 1; const [, , , , sc] = era(C.year), W = c => looks[c].w[h] * (/^(sun|office|girl|pair|shop|p_scooter|p_big)$/.test(looks[c].n) ? sc : 1); let t = 0; for (const k of bySort[sort]) t += W(k); let q = r() * t, k = bySort[sort][0]; for (const c of bySort[sort]) { q -= W(c); if (q <= 0) { k = c; break; } } look[i] = k; const n = looks[k].n, o = 4 * (3 * SLOTS + i), p = 4 * (4 * SLOTS + i);
-    who[o] = of(sort === 1 ? WEAR.cycle : n === 'taxi' ? WEAR.taxi : sort === 2 ? WEAR.car : /sun|office|girl|pair|shop|p_scooter|p_big/.test(n) ? WEAR.scooter : WEAR.bike, r()); who[o + 1] = of(n === 'sun' ? WEAR.sun : WOMEN.has(n) ? WEAR.woman : WEAR.shirt, r()); who[o + 2] = of(WEAR.legs, r()); const HAT = C.year && C.year < HELMETS && sort === 0 ? WEAR.hair : WEAR.hat; who[o + 3] = of(HAT, r()); who[p] = of(r() < 0.6 ? WEAR.woman : WEAR.shirt, r()); who[p + 1] = of(WEAR.legs, r()); who[p + 2] = of(HAT, r()); who[p + 3] = of(WEAR.skin, r());
+    const h = HOUR[C.hour] ?? 1; let t = 0; for (const k of bySort[sort]) t += often(k, h); let q = r() * t, k = bySort[sort][0]; for (const c of bySort[sort]) { q -= often(c, h); if (q <= 0) { k = c; break; } } look[i] = k; const n = looks[k].n, o = 4 * (3 * SLOTS + i), p = 4 * (4 * SLOTS + i);
+    who[o] = of(sort === 1 ? WEAR.cycle : n === 'taxi' ? WEAR.taxi : sort === 2 ? WEAR.car : /sun|office|girl|pair|shop|p_scooter|p_big/.test(n) ? WEAR.scooter : WEAR.bike, r()); who[o + 1] = of(n === 'sun' ? WEAR.sun : WOMEN.has(n) ? WEAR.woman : WEAR.shirt, r()); who[o + 2] = of(WEAR.legs, r()); who[o + 3] = of(WEAR.hat, r()); who[p] = of(r() < 0.6 ? WEAR.woman : WEAR.shirt, r()); who[p + 1] = of(WEAR.legs, r()); who[p + 2] = of(WEAR.hat, r()); who[p + 3] = of(WEAR.skin, r());
+    if (now.bare && sort === 0) { who[o + 3] = of(HAIR, r()); who[p + 2] = of(HAIR, r()); }                        // (no helmet yet: what covers the head is hair)
     const b = 4 * (SLOTS + i); who[b + 2] = sort > 1 && sort < 4 ? 1 : 0.97 + 0.06 * r(); who[b + 3] = k;
   }
   /** the light where he is, out of the square's own numbers (a corner every four metres) */
@@ -560,9 +575,10 @@ export async function traffic(C, base, { ahead = null } = {}) {
     G.instanceCount = n; iL.clearUpdateRanges(); iL.addUpdateRange(0, 2 * n); iL.needsUpdate = true; g2.instanceCount = quads.n; for (const a of [qa, qb]) { a.clearUpdateRanges(); a.addUpdateRange(0, 4 * quads.n); a.needsUpdate = true; } tris = n * 32 + quads.n * 2;
   }
   return {
-    add(T) { T.parked = rows(C, T); if (C.stalls) { const l = C.stalls(T); if (l.length) { T.parked = Float32Array.from([...T.parked, ...l]); for (let i = T.parked.length - l.length; i < T.parked.length; i += 4) under(T, T.parked, i, 0); } }      // (and where a quarter has cars and motorbikes stand)
-      ways.add(T); D.lost(); D.fill(T); dirty = true; },                                                 // (a square that comes may make one junction of two: what drove between them is let go)
+    add(T) { T.parked = rows(C, T); ways.add(T); D.lost(); D.fill(T); dirty = true; },                                                 // (a square that comes may make one junction of two: what drove between them is let go)
     drop(T) { ways.drop(T); D.lost(); T.parked = null; dirty = true; },
+    /** the moment's day ('2013-06-09'): what goes by, and what heads wear, is that year's */
+    setWhen(day) { const h = habits(day); if (JSON.stringify(h) === JSON.stringify(now)) return; if (h.bare !== now.bare) { if (h.bare && !tBare) { tBare = sheet(bareheaded(), TW, TH, THREE.RGBAIntegerFormat, THREE.ShortType); tBare.internalFormat = 'RGBA16I'; } U.tPlace.value = h.bare ? tBare : tPlace; } now = h; D.become(h); dirty = true; },
     tick(dt, x, z) {
       const h = C.hour || 'chieu'; if (h !== hour) { hour = h; dirty = true; const s = h === 'chieu' ? C.suns[1] : C.suns[0]; U.uSun.value.fromArray(s).normalize(); U.uBeam.value = C.U.uGlow.value; }
       for (let t = Math.min(dt, 0.25); t > 1e-6; t -= 0.05) D.step(Math.min(t, 0.05), x, z, h); tick_++;

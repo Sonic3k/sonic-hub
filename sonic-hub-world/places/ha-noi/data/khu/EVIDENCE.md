@@ -54,4 +54,4 @@ in October 2018, nor in June 2019. Coaches: five coats of paint by photographs, 
 
 ## Who goes by, and how high the city stands
 
-Traffic by year (`engine/city/traffic.js`: `ERAS`), helmets from 15/12/2007, and houses lower in earlier years (`engine/city/work.js`: `aged`) follow what is generally known of those years, counted by nobody: which house stood lower when is a throw of the dice, the same at every visit.
+Traffic by year and helmets from 15/12/2007 are the whole city's (`engine/city/traffic.js`: `YEARS`; 1998 is guessed between the counts named there). Houses lower in earlier years (`engine/city/work.js`: `aged`) follow what is generally known of those years, counted by nobody: which house stood lower when is a throw of the dice, the same at every visit.

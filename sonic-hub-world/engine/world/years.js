@@ -1,23 +1,23 @@
 /* The years of the place he stands at, a strip of them at the foot of the page: a place that was built as it was in
-   several years (atlas: its `shows`) offers them there, the one he is in pressed, and says what is other then. A tap:
+   several years (atlas: its `stages`) offers them there, the one he is in pressed, and says what is other then. A tap:
    the page fades and he stands on the same spot in that year. Only on foot, only near such a place.
 
      const Y = setupYears({ el, places, when, say, go })   el: the strip's own element (page.html: #nam); places: the region's
-                                                           places with `shows` and spots; when() → the date; go(date): the fade
+                                                           places with `stages` and spots; when() → the date; go(date): the fade
      Y.near(x, z, on)                                      where he is; on: is he on foot in the open
      Y.refresh()                                           the date moved */
-import { showsOf, showAt, firstDay } from '../atlas.js';
+import { stagesOf, stageAt, dayOf } from '../atlas.js';
 
 const REACH = 430, esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 export function setupYears({ el, places, when, go }) {
   if (!el) return { near() {}, refresh() {}, place: null };
-  const P = places.filter(p => showsOf(p).length > 1 && (p.spots || []).length); let here = null, key = '';
-  /** the year alone, or with its month where two of them fall in one year */
-  const label = (q, l) => { const [y, m] = firstDay(q.at).split('-'); return l.filter(r => r.at.slice(0, 4) === y).length > 1 ? `${+m}/${y}` : y; };
+  const P = places.filter(p => stagesOf(p).length > 1 && (p.spots || []).length); let here = null, key = '';
+  /** the year alone, or with its month where two of them fall in one year; or its own words (`say`: a feast, a stretch) where no day of its own is given */
+  const label = (t, l) => { if (t.say && !t.at) return t.say; const [y, m] = dayOf(t).split('-'); return l.filter(r => (r.at || !r.say) && dayOf(r).slice(0, 4) === y).length > 1 ? `${+m}/${y}` : y; };
   function draw() {
-    const q = here && showAt(here, when()), k = here ? here.id + '|' + (q && q.at) : ''; if (k === key) return; key = k; el.hidden = !here; if (!here) return;
-    const l = showsOf(here), at = el.querySelector('div') ? el.querySelector('div').scrollLeft : 0;
-    el.innerHTML = `<p><b>${esc(here.short || here.name)}</b> ${esc(q.what)}</p><div role="group" aria-label="Qua các năm">${l.map(r => `<button type="button" data-at="${r.at}" aria-pressed="${r === q}">${label(r, l)}</button>`).join('')}</div>`;
+    const q = here && stageAt(here, when()), k = here ? here.id + '|' + (q && q.from) : ''; if (k === key) return; key = k; el.hidden = !here; if (!here) return;
+    const l = stagesOf(here), at = el.querySelector('div') ? el.querySelector('div').scrollLeft : 0;
+    el.innerHTML = `<p><b>${esc(here.short || here.name)}</b> ${esc(q.what)}</p><div role="group" aria-label="Qua các năm">${l.map(r => `<button type="button" data-at="${dayOf(r)}" aria-pressed="${r === q}">${label(r, l)}</button>`).join('')}</div>`;
     const row = el.querySelector('div'), on = row.querySelector('[aria-pressed="true"]'); row.scrollLeft = at; if (on && (on.offsetLeft < row.scrollLeft || on.offsetLeft + on.offsetWidth > row.scrollLeft + row.clientWidth)) row.scrollLeft = on.offsetLeft - 40;
   }
   el.addEventListener('click', e => { const b = e.target.closest('button'); if (b && b.getAttribute('aria-pressed') !== 'true') go(b.dataset.at); });
