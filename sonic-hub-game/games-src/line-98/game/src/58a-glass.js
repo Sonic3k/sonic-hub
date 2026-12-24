@@ -1,7 +1,7 @@
 look({
   key: 'glass', name: 'Glass',
   pal: ['#b8001c', '#ff8a00', '#f7e22a', '#0a8c3e', '#0e46cc', '#a81cc8', '#e9eef0'],
-  ink: '#2e1c10', faint: '#553a24', back: '#fbe9c8', go: '#ecd2a4', edge: '#dccbb0', type: "Glass", glow: .07,
+  ink: '#24140a', faint: '#38230f', back: '#fbe9c8', go: '#ecd2a4', edge: '#dccbb0', type: "Glass", glow: .07,
   // small, hard and clear: the partials of a struck glass ball, and the walnut under it
   voice: {
     root: 587.33, wet: .22, note: { parts: [[1, .62, .42], [2.32, .20, .20], [4.25, .16, .10], [6.63, .08, .05]], knock: [.10, 7000, .006], long: 1.6 },

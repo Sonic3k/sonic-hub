@@ -132,6 +132,7 @@ button { cursor: pointer; }
 #intro p, #arrive p { margin: 0 0 10px; max-width: 60ch; }
 #intro .credit { font-size: 12px; color: var(--text2); }
 .go { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+#intro .go { position: sticky; bottom: -14px; margin: 4px 0 -14px; padding: 8px 0 14px; background: var(--paper); }   /* (however long the words are, the way in stays in sight) */
 .act { border: 1px solid var(--rule); background: var(--paper); padding: 10px 14px; min-height: 44px; font-weight: 600; font-size: 14px; color: var(--text); text-decoration: none; display: inline-flex; align-items: center; }
 .act.main { background: var(--ink); border-color: var(--ink); color: var(--on); }
 .act:disabled { opacity: .55; cursor: default; }

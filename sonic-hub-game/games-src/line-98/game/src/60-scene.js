@@ -3,7 +3,7 @@
    drawn, the new one inside a ring that opens from where it was asked for. */
 const MOST = 400, PER = 16;
 const Scene = {
-  canvas: null, look: null, coming: null, wave: null, day: 0, light: Day.at(0), turn: 1, lift: 0, back: false, time: 0,
+  canvas: null, look: null, coming: null, wave: null, day: 0, light: Day.at(0), turn: 1, lift: 0, back: false, time: 0, air: 0,
   balls: new Float32Array(MOST * PER), count: 0, bits: 0, sheets: new Map(),
 
   open(canvas) {
@@ -33,14 +33,14 @@ const Scene = {
   /** everything a program may ask for that is the same for the whole picture */
   common(l) {
     const V = View, d = V.dots, L = this.light, lampAt = l.lamp || [1.2, -.8, 8.5];
-    return { uRes: [this.canvas.width, this.canvas.height], uView: [V.x * d, V.y * d, V.cell * d, d], uTime: this.time, uDay: L.t, uNight: L.lamp, uSun: L.sun, uSunCol: L.sunCol, uSky: L.sky, uLampAt: lampAt, uLampCol: l.lampCol || [1.55, 1.12, .70], uWin: L.win, uSunK: [1 / (this.sunMap.w * this.sunStep[0]), 1 / (this.sunMap.h * this.sunStep[1])],
+    return { uRes: [this.canvas.width, this.canvas.height], uView: [V.x * d, V.y * d, V.cell * d, d], uTime: this.time, uAir: this.air, uDay: L.t, uNight: L.lamp, uSun: L.sun, uSunCol: L.sunCol, uSky: L.sky, uLampAt: lampAt, uLampCol: l.lampCol || [1.55, 1.12, .70], uWin: L.win, uSunK: [1 / (this.sunMap.w * this.sunStep[0]), 1 / (this.sunMap.h * this.sunStep[1])],
       uRim: [V.rim.m, V.rim.out, V.rim.half, l.corner === undefined ? V.rim.corner : l.corner], uTray: [V.tray.x, V.tray.y, V.tray.hx, V.tray.hy], uPal: l.flat, uWave: [0, 0, 0, 0], uTurn: [this.turn, this.lift, 0, 0], uQuad: l.quad, uQuad2: l.glowQuad, uGlowAmt: l.glow, uShut: [l.glowOn === undefined ? 1 : l.glowOn, this.marked ? 1 : 0, 0, 0],
       uWayCol: [...l.light[Way.colour], Way.any] };
   },
   /** the sun that comes in by the window, for the whole picture */
   sun() {
     const gl = GLX.gl, V = View, M = Paint.split('main'), p = this.sunShine || (this.sunShine = GLX.program('#version 300 es\n' + M.fullVert, '#version 300 es\n' + GLSL.lib + M.sunMain, 'sun')), u = GLX.use(p), L = this.light;
-    GLX.set(u, { uView: [V.x * V.dots, V.y * V.dots, V.cell * V.dots, V.dots], uTime: this.time, uWin: L.win, uStep: this.sunStep }); GLX.bind(u, { uNoise: this.noise }); gl.bindFramebuffer(gl.FRAMEBUFFER, this.sunTo); gl.viewport(0, 0, this.sunMap.w, this.sunMap.h); gl.disable(gl.BLEND); this.full(); gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+    GLX.set(u, { uView: [V.x * V.dots, V.y * V.dots, V.cell * V.dots, V.dots], uAir: this.air, uWin: L.win, uStep: this.sunStep }); GLX.bind(u, { uNoise: this.noise }); gl.bindFramebuffer(gl.FRAMEBUFFER, this.sunTo); gl.viewport(0, 0, this.sunMap.w, this.sunMap.h); gl.disable(gl.BLEND); this.full(); gl.bindFramebuffer(gl.FRAMEBUFFER, null);
   },
   full() { GLX.gl.drawArrays(GLX.gl.TRIANGLES, 0, 3); },
   /** a look's sheet of one kind, worked out if it is not there yet */

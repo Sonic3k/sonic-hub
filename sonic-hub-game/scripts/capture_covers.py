@@ -63,6 +63,11 @@ MAT_THAT_READY = "js:new Promise(done => { const t = setInterval(() => { if (win
 MARIGOLD_READY = "js:new Promise(done => { const t = setInterval(() => { if (window.__demo && window.__demo.ready) { clearInterval(t); done(); } }, 100); })"
 MARIGOLD_SETTLED = "js:new Promise(done => { const D = window.__demo, S = D.stream; S.rush = true; const t = setInterval(() => { if (!D.waiting && S.ready(D.drive.x, D.drive.z, 2) && !S.queue.length && !S.flight) { clearInterval(t); S.rush = false; done(); } }, 100); })"
 
+# Palace Post: its clock stopped, every dot drawn however slow the browser is, and __go to move it on by so many ticks with
+# keys held down, drawing only the last
+POST_STILL = """js:(() => { const a = window.__app, draw = Object.getPrototypeOf(a.gfx).draw; window.__still = true; a.gfx.scale = 1; a.size();
+    window.__go = async (n, k = {}) => { for (let i = 0; i < n; i++) { a.input.k = { ...k }; a.gfx.draw = i < n - 1 ? () => {} : draw; a.step(1 / 60); if (i % 8 === 7) await new Promise(r => setTimeout(r, 0)); } a.input.k = {}; }; })()"""
+
 GAMES = {
     'muop': dict(
         ls={'muop-12-den.v1': {'v': 1, 'unlocked': 12, 'abilities': {'wall': True, 'dash': True}, 'levels': {}, 'sfx': False, 'music': False}},
@@ -238,6 +243,15 @@ GAMES = {
         title=[asked({'kind': 'pick', 'id': 'teal', 'choices': ['turquoise', 'navy', 'emerald', 'teal']}), 'wait:1200', 'click:.pan:nth-child(1)', 'wait:2800', 'click:.pan:nth-child(4)', 'wait:3000', 'js:Stage.room()', 'wait:600'],
         ls=kept_player('color-riddle', 'Sonic', {'p': {}, 'x': {}, 'art': {}}),
         play=[asked({'kind': 'stray', 'id': 'burgundy', 'label': 'maroon', 'choices': ['mustard', 'burgundy', 'sage', 'denim']}), 'wait:2000', "js:document.querySelectorAll('.choice .tap')[1].click()", 'wait:2600']),
+    # drawn in 3D as well, its players at the saves service. Its title screen plays the first level by itself, and the
+    # first picture is that at a moment when he jumps clear of the name, without the button and the keys under it. The
+    # second is a jump on the cannon road, the eleventh level, by a player who has come that far.
+    'palace-post': dict(
+        shut=[r'/games/[^/]+/players'],
+        title=[POST_STILL, "js:(async () => { for (const q of ['#title .play', '#title .hands']) document.querySelector(q).style.visibility = 'hidden'; __app.demo(); await __go(780); })()"],
+        ls=kept_player('palace-post', 'Sonic', {'v': 1, 'open': 10, 'at': 10, 'best': [48.2, 51.6, 60.3, 44.9, 63.7, 58.1, 70.4, 66.2, 61.8, 92.5], 'got': [7, 5, 7, 3, 7, 6, 5, 7, 3, 7], 'coins': 48, 'up': 7, 'size': 1, 'gear': '', 'snd': 1, 'mus': 1, 'run': 0, 'end': 0}),
+        play=[POST_STILL, """js:(async () => { const a = __app; a.take(); a.enter(10); do await __go(6); while (a.busy || a.world.hero.state !== 'play'); document.querySelector('#name').classList.remove('on');
+            a.world.hero.x = 60; a.found[0] = a.world.got[0] = true; a.hud(); a.stage.jump(); await __go(28, { ArrowRight: 'r', KeyX: 'act', Space: 'jump' }); })()""", 'wait:700']),
     # on its own site, drawn in 3D like the one above, and it keeps nothing in the browser. Each picture waits for the
     # game to say it is ready (window.__demo.ready). The first is its title card, with the line picker, over the bus at
     # its first stop. The second is a ride along the seafront on line 02: the game is told to drive that line itself,

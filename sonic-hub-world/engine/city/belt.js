@@ -15,7 +15,7 @@ export async function belt(C, base) {
   const mat = new THREE.ShaderMaterial({ name: 'belt', glslVersion: THREE.GLSL3, fog: true, uniforms: { ...C.U, tThere: { value: tT }, uYear: { value: 2013.44 }, uOld: { value: new THREE.Vector4() }, uLow: { value: 1 } }, vertexShader: C.V_TOP + /* glsl */`
     in vec4 nor, tint; in vec2 pic; in vec4 lit, own; uniform sampler2D tThere; uniform vec4 uOld; uniform float uYear, uLow; out vec2 vUv; out vec3 vN, vC; out vec4 vLit; flat out float vLay;
     void main() { vUv = pic; vN = nor.xyz; vC = tint.rgb * tint.rgb; vLay = floor(tint.a * 255.0 + 0.5); vLit = lit; vec3 at = position;
-      if (own.w > 0.5) at.y = ${GROUND.toFixed(1)} + (at.y - (${GROUND.toFixed(1)})) * (1.0 - clamp((2013.3 - uYear) / 27.0, 0.0, 1.0) * 0.42);      // (a quarter stands near: in earlier years the blocks stood lower, and a tower came in a year of its own: work.js, aged)
+      if (own.w > 0.5) at.y = ${GROUND.toFixed(1)} + (at.y - (${GROUND.toFixed(1)})) * (1.0 - clamp((2013.3 - uYear) / 27.0, 0.0, 1.0) * 0.42);      // (a quarter stands near: in earlier years the blocks stood lower, and a tower came in a year of its own: work.js, grew)
       if (uOld.x > 0.0 && distance(at.xz, uOld.yz) > uOld.w) { float H = at.y - (${GROUND.toFixed(1)}), h = H > uOld.x ? 7.0 : H < 5.0 ? H : max(4.0, 3.6 + (H - 3.6) * uLow); at.y += h - H; if (H > 1.0 && nor.y < 0.5) vUv.y *= h / H; }      // (none does: the rule the squares go by, work.js high)
       vec4 mvPosition = modelViewMatrix * vec4(at, 1.0); gl_Position = projectionMatrix * mvPosition;
       if (own.z > 0.0 && uYear < 1990.0 + own.z * 25.5) gl_Position = vec4(2.0, 2.0, 2.0, 0.0);

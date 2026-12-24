@@ -31,10 +31,13 @@ import stair3 from '../cau-thang-3/place.js';
 import school from '../fpt-detech/place.js';
 import phanDinhPhung from '../phan-dinh-phung/place.js';
 import nangHuong from '../nang-huong/place.js';
-import { SKY, sunDir, skyFor } from './sky.js';
+import home from '../nha-ba-ngoai/place.js';
+import kem from '../kem-trang-tien/place.js';
+import cung from '../cung-thieu-nhi/place.js';
+import { SKY, CLOSED, sunDir, skyFor } from './sky.js';
 
 /* the scenes an inside of this region may be: an ordinary place each (README: "What a place is") */
-const SCENES = { 'van-bao-507': flat, 'cau-thang-3': stair3, 'fpt-detech': school, 'phan-dinh-phung': phanDinhPhung, 'nang-huong': nangHuong };
+const SCENES = { 'van-bao-507': flat, 'cau-thang-3': stair3, 'fpt-detech': school, 'phan-dinh-phung': phanDinhPhung, 'nang-huong': nangHuong, 'nha-ba-ngoai': home, 'kem-trang-tien': kem, 'cung-thieu-nhi': cung };
 /* where he stood last: the pavement before the estate is the street, not the estate */
 const HERE = new THREE.Vector3(), nameAt = () => (HERE.x > 18.6 && HERE.y < GROUND + 3 ? 'Phố Vạn Bảo' : 'Khu tập thể 32 Vạn Bảo');
 /* how the camera balances its white on the galleries and the stair, where the evening's sun comes in, as the film's own did, taken over its views (3110): a little colder than the light on the fifth
@@ -42,6 +45,8 @@ const HERE = new THREE.Vector3(), nameAt = () => (HERE.x > 18.6 && HERE.y < GROU
 const BALANCE = { chieu: { up: [0.97, 1, 1.08], down: [0.9, 1, 1.16] } }, PLAIN = [1, 1, 1];
 const white = (hour, y) => { const b = y > -9.6 && BALANCE[hour]; if (!b) return PLAIN; const t = Math.max(0, Math.min(1, (y - 0.1) / 1.3)); return b.down.map((v, i) => v + (b.up[i] - v) * t); };
 
+/* the years the estate is known in; the lake's moments go further both ways (atlas.json: "stands") */
+const ESTATE = flat.meta.years;
 /* how far round the estate the streets have to stand before its filling goes, and from how far down them the estate no longer shows */
 const GIVES = 230, AWAY = 260, NEAR = 700, STAIR3 = [-38.9, -7.9];                                          // (NEAR: from how far off the estate's own sets are fetched; set down across the city he does without them)
 
@@ -61,7 +66,7 @@ function build({ scene, shared, ctx, renderer }) {
     get waiting() { return begun ? !rest : !met; },
     round: R, settled: () => R.ready(),
     setHour(id) { if (id !== hour) fetched = lift = false; hour = id; R.setHour(id); },
-    setYear(y) { if (y !== year) fetched = false; year = y; R.setYear(y); },
+    setYear(y) { y = Math.min(ESTATE.to, Math.max(ESTATE.from, y)); if (y !== year) fetched = false; year = y; R.setYear(y); },
     setWhen(day) { if (day !== date) lift = false; date = day; },
     card,
     animate(dt, clock, cam) {
@@ -75,6 +80,7 @@ function build({ scene, shared, ctx, renderer }) {
       R.look(p); R.seen('pho', p.y < GROUND + 6 && !(p.x < -30 && p.z < 38));                                            // (the block itself stands between Vạn Bảo and whoever walks its galleries, and between it and the lanes behind)
       // near 507's gate its rooms are fetched ahead, so that the door opens on them
       const near = Math.abs(p.y - 1.5) < 1 && p.z > -9 && p.x > -0.5 && p.x < 2; if (rest && near && !fetched) { fetched = true; flat.ahead({ hour, year }); } else if (!near && p.y < -1.5) fetched = false;
+      const over = STREETS.skyAt(p.x, p.z); if (over !== closed) { closed = over; const t = root(); if (t.userData.anew) t.userData.anew(); }
       const by3 = p.y < GROUND + 4 && Math.hypot(p.x - STAIR3[0], p.z - STAIR3[1]) < 22; if (by3 !== ahead3) { ahead3 = by3; if (by3) stair3.ahead({ hour }); }      // (the same at the third staircase of the block behind)
       // … and those of the flat at Nàng Hương once he is in the passage to its lift
       const up = Math.hypot(p.x - LIFT[0], p.z - LIFT[1]) < 9 && p.y > GROUND + 2; if (up && !lift) { lift = true; nangHuong.ahead({ hour, when: date }); } else if (!up) lift = false;
@@ -86,10 +92,12 @@ function build({ scene, shared, ctx, renderer }) {
   };
 }
 
-/* Nothing here is lit by the engine's lamps: this is the sky, and the hours' names. */
+/* Nothing here is lit by the engine's lamps: this is the sky, and the hours' names. closed: under a sky without sun (bo-ho/days.js: weather) */
+let closed = null;
 const none = { hemi: ['#ffffff', '#b8b0a0', 0.9], room: ['#e9e6e0', '#d8d2c8', '#a89c8c', '#ffffff'], env: 0.5, exposure: 0.3, lamps: {} };
 const light = {
   sun: sunDir('chieu'), outdoor: true, shadow: { center: [0, 0, 0], left: -1, right: 1, top: 1, bottom: -1, near: 1, far: 4, back: 2, follow: 1e9 }, lamps: {},
+  at: id => (closed && CLOSED[id] ? { ...light.hours[id], ...CLOSED[id] } : null),
   hours: { sang: { ...none, dir: sunDir('sang'), ...SKY.sang }, chieu: { ...none, dir: sunDir('chieu'), ...SKY.chieu }, toi: { ...none, dir: sunDir('toi'), ...SKY.toi } },
 };
 

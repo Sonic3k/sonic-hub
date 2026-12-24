@@ -23,13 +23,13 @@ const PAD = 'GLOW';
 
 /** asked for again, twice, after a moment, when the way there fails (a telephone between two masts) */
 async function again(ask) { for (let k = 0; ; k++) { try { return await ask(); } catch (e) { if (k > 1 || (e && e.gone)) throw e; await new Promise(r => setTimeout(r, 900 * 3 ** k)); } } }
-async function open(url) {
+export async function open(url) {
   const b = await again(async () => { const r = await fetch(url); if (!r.ok) throw Object.assign(new Error(`${url}: ${r.status}`), { gone: r.status < 500 }); return new Uint8Array(await r.arrayBuffer()); });
   if (b[0] !== 0x1f || b[1] !== 0x8b) return b.buffer;                              // (a server that unpacked it on the way)
   return new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
 }
 /** the head and the numbers of a .glow file */
-function read(buf) {
+export function read(buf) {
   const d = new DataView(buf); for (let i = 0; i < 4; i++) if (d.getUint8(i) !== PAD.charCodeAt(i)) throw new Error('not a glow file');
   const n = d.getUint32(4, true), head = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 8, n)));
   return { head, buf, at: 8 + n };
@@ -44,6 +44,20 @@ export function unstep(buf, off, T, n, c) {
     for (let i = 0; i < n; i++) { let z = s[b0 + i]; if (b1 >= 0) z |= s[b1 + i] << 8; if (b2 >= 0) z = (z | s[b2 + i] << 16 | s[b2 + n + i] << 24) >>> 0; v = (v + ((z >>> 1) ^ -(z & 1))) | 0; a[i * c + k] = v; }
   }
   return a;
+}
+
+/** a corner where faces come together to a point from all round (the tip of a leaf, the top of a roof) may have been written down
+    looking nowhere, and light cannot be reckoned for that: it looks the way its faces do together.
+    N: its numbers, `step` of them a corner, `one` standing for 1; P: the places; I: the triangles */
+export function tips(N, step, one, P, I) {
+  let at = null; for (let i = 0; i < N.length; i += step) if (!N[i] && !N[i + 1] && !N[i + 2]) (at = at || new Map()).set(i / step, [0, 0, 0]);
+  if (!at) return;
+  for (let t = 0; t < I.length; t += 3) {
+    const q = [at.get(I[t]), at.get(I[t + 1]), at.get(I[t + 2])]; if (!q[0] && !q[1] && !q[2]) continue;
+    const a = 3 * I[t], b = 3 * I[t + 1], c = 3 * I[t + 2], u = [P[b] - P[a], P[b + 1] - P[a + 1], P[b + 2] - P[a + 2]], v = [P[c] - P[a], P[c + 1] - P[a + 1], P[c + 2] - P[a + 2]];
+    const n = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]]; for (const w of q) if (w) for (let k = 0; k < 3; k++) w[k] += n[k];
+  }
+  for (const [i, w] of at) { const l = Math.hypot(...w); for (let k = 0; k < 3; k++) N[i * step + k] = l > 1e-12 ? w[k] / l * one : k === 1 ? one : 0; }
 }
 
 /** the net one walks on where a building brings its own ground (city.js: walk.lay): { x, z, s, w, h, low, up } */
@@ -116,7 +130,7 @@ export function film(renderer, on) {
 }
 
 const loaders = { tex: null };
-function picture(url, { srgb = true, repeat = true, aniso = 8, flip = true } = {}) {
+export function picture(url, { srgb = true, repeat = true, aniso = 8, flip = true } = {}) {
   loaders.tex = loaders.tex || new THREE.TextureLoader();
   return again(() => new Promise((ok, no) => loaders.tex.load(url, t => { t.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace; if (repeat) t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = aniso; t.flipY = flip; t.needsUpdate = true; ok(t); }, undefined, () => no(new Error(url)))));
 }
@@ -168,7 +182,7 @@ export function glow(base, name, o = {}) {
       g.setAttribute('position', new THREE.BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.BufferAttribute(of(q, 'n', Int8Array, 4), 4, true)); g.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
       g.setAttribute('aLm', new THREE.BufferAttribute(of(q, 'l', Uint16Array, 2), 2, true)); g.setAttribute('aVl', new THREE.BufferAttribute(new Uint8Array(q.nv * 3), 3, true));
       if (q.k != null) g.setAttribute('color', new THREE.BufferAttribute(of(q, 'k', Uint8Array, 3), 3, true)); if (q.w != null) g.setAttribute('aSway', new THREE.BufferAttribute(of(q, 'w', Uint8Array, 1), 1, true));
-      g.setIndex(new THREE.BufferAttribute(of(q, 'i', q.nv > 65535 ? Uint32Array : Uint16Array, 1, q.ni), 1)); g.computeBoundingSphere(); g.computeBoundingBox(); geos.push(g);
+      g.setIndex(new THREE.BufferAttribute(of(q, 'i', q.nv > 65535 ? Uint32Array : Uint16Array, 1, q.ni), 1)); tips(g.attributes.normal.array, 4, 127, P, g.index.array); g.computeBoundingSphere(); g.computeBoundingBox(); geos.push(g);
       const key = q.mat + '|' + (q.zone || ''); if (!made.has(key)) made.set(key, material(h.mats[q.mat], q.zone || ''));
       const m = new THREE.Mesh(g, made.get(key)); m.name = `${name} ${h.mats[q.mat].id}`; m.userData.q = q; m.matrixAutoUpdate = q.node >= 0; m.castShadow = m.receiveShadow = false; if (h.mats[q.mat].alpha === 'blend' || h.mats[q.mat].opacity != null) m.renderOrder = 2;
       (q.node >= 0 ? nodes[q.node] : group).add(m); meshes.push(m); const size = typeof o.cells === 'function' ? o.cells(q) : o.cells, wide = size && q.ni > (o.least || 60000); if ((wide || o.rooms) && m.renderOrder === 0) parts(m, wide ? size : 0, !wide && q.ni < 48000);      // (a small mesh is not cut: it is drawn where any of its rooms shows)

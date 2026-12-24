@@ -166,7 +166,7 @@ export function setupFoot(o) {
     if (w) { x = w.x; z = w.z; }
     if (inZone) zid = (zone.at(x, z) || { id: s && s.zoneId }).id; else awaitGround(x, z);
     nav.setWorld(inZone ? zoneWorld() : s ? { solids: s.shared ? s.shared.solids : [], area: s.walk.area, floor: s.walk.floor, speed: s.walk.speed, tapRange: s.walk.tapRange || 30, extra: carSolids(), turned: s.walk.turned || null }
-      : { solids: [], area: [[x, z, x, z]], extra: [], tapRange: 0.01 });                    // (no area: he stands where he is put, and a tap on the ground is no walk)
+      : { solids: [], area: [[x, z, x, z]], extra: [], tapRange: 0.01, ...(zone && zone.own && zone.at(x, z) ? { floor: (u, v, y) => zone.floor(u, v, y) } : {}) });                    // (no area: he stands where he is put, and a tap on the ground is no walk)
     out = { site: s || null, walk: !!s || inZone, zone: inZone };
     mode = 'foot'; lens();
     nav.setPose(x, (s && s.walk.floor ? s.walk.floor(x, z, ground) : zone && zone.own && !s ? zone.floor(x, z, ground || null) : ground) + EYE, z, heading, pitch); put.at = [nav.pos.x, nav.pos.z];   // (ground: where no site's floor covers the point, the car's own — a deck — or the street's)
@@ -365,6 +365,8 @@ export function setupFoot(o) {
     get it() { return here ? here.it : null; },
     /** the place he is in is still fetching what it shows (live.waiting): the page's black waits for it */
     get waiting() { return !!(here && here.live.waiting); },
+    /** what stops him out there may be another on another day or at another hour (the sites have just been told): he takes it up anew where he stands */
+    afresh() { if (mode === 'foot' && out && out.zone && zone && zone.own) nav.setWorld(zoneWorld()); },
     /** the day changed while he is inside: the place takes its year (within its own years), or is built anew when that day is in another phase of it */
     setWhen(day) {
       if (!here) return; const M = here.place.meta, Y = M.years;
