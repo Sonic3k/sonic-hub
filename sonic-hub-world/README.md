@@ -22,6 +22,7 @@ sonic-hub-world/
     ha-noi/              the housing estate at 32 Vạn Bảo as a world walked on foot: gallery, stair, yard, lane, and the streets of the city round it, as of June 2013; Văn Miếu and what is round it from 2000 to 2018, four more streets year by year, 2000–2017
     phan-dinh-phung/     the Phan Đình Phùng high school, 2005–2012: yard, arcade, stairs, corridor, room 14 (entered from the world of Hà Nội, by its gate on Cửa Bắc)
     fpt-detech/          the FPT University at toà nhà Detech from inside, 2008–2012: hall, corridor, classrooms, canteen (also entered from the world of Hà Nội)
+    nang-huong/          the family's next home, a flat in tower CT1 of Nàng Hương, 583 Nguyễn Trãi, at six times from 2013 to 2023 (entered from the Hà Nội world: down the lane, through the court, up by the lift)
     esa-el-segundo-2015/ his studio at Extended Stay America, El Segundo, onsite 8–9/2015, and the streets around it
     anza-20606/          his flat, number 19 at 20606 Anza Ave, Torrance, 2019–2022 (also entered from the South Bay world)
     gardena-2112/        his room at 2112 W 157th St, Gardena, 30/3–29/12/2022: that room only (also entered from the South Bay world)
@@ -823,6 +824,7 @@ checked again on each visit). `sonic-hub-web` finds it at `VITE_WORLD_URL`, or b
   is `flat-<set>.glow` with, for each hour, `flat-<set>-<hour>.glow` and `.webp`. To move a thing: change the maker
   (`data/make/`), bake, ship. `solids.js` comes with the shapes. The numbers in these files are packed (`steps` in the head:
   each written as its step from the one before, the bytes of a kind together, then gzip), which halves them.
+  The light's picture keeps 255 steps in squares of sixteen: on plain walls (no `map`) the page reads it round about as well (`glowHere`), so the squares do not show.
 - **The eye** opens and balances its white room by room, hour by hour: `eye` and `white` in the head of `flat-<set>-<hour>.glow`;
   `place.js` eases toward them (`WHITE` in `engine/glow.js`: what all light read there is multiplied by; the estate sets its own).
 - What was set after the light was made, by laying the page beside the film (paints, the blind, the towers in the west) is in
@@ -958,6 +960,10 @@ A building may also be **a whole ground that he walks into without a door**, mad
 - The light's head says how far an eye opens in each part (`eye`, `box` in `vm-<hour>.glow`; `eyesAt`); outside all of them the city's own rule holds.
 - To change a shape: `places/ha-noi/buildings/van-mieu/data/make/README.md`. What rests on what: `EVIDENCE.md` beside it.
 
+`places/ha-noi/buildings/nang-huong/index.js` (a lane with its houses, the compound behind it and its two towers) does it with less: `walk` says in outlines where he may go, `bare: true` cuts away only the city's raised pavement inside `ring`,
+`cells` how small its widest shapes are cut, and `eye` is a rule of its own for how far the eye opens on that ground, from what its sets have written down at spots all over it. `ways` moves
+a street's traffic where the map draws the roadway too wide or one road for two; `setWhen(day, object, city)` plants a row of old trees with the strip they stood on until the day they were felled (`row.js`).
+
 ### A street in other years
 
 The old Nguyễn Bá Ngọc primary school with its lane, Đội Cấn from there to Văn Cao, and Liễu Giai from Đội Cấn to Đào Tấn are plots that bring **their own ground, their own light and a
@@ -979,6 +985,16 @@ state for each time** (`engine/city/plot.js`; `buildings/nguyen-ba-ngoc`, `build
 - **`buildings/plots.js`** (the rings and the cut houses) is written by the makers, not by hand.
 - **The Lotte's ground** at the street's end changes with the years too, in stages, by hand: a field, a building site, the glass front (`buildings/lotte/lot.js`).
 - **Made by** `data/nbn/`: how, and in which order, is in its own README.
+
+## nang-huong: what it rests on
+
+- **The flat** is measured from the developer's plan of a typical storey and from his photographs of 2013–2023, twenty of them placed in it to within a few centimetres; **the lane and the court**
+  from street pictures of 2014, 2017 and 2019, looked at and measured with, none kept. `places/nang-huong/EVIDENCE.md` says what each part rests on and what is guessed.
+- **Six times** (`meta.js: phases`), the same six as in the atlas: the day of the keys, just moved in, summer 2014, 2015–2016, after the works of January 2017, moving out. Each has a set of its own under `world/`
+  (`nha-<time>`): shapes, and the light of the three hours of the Hà Nội world. `plan.js` holds the rooms, the viewpoints and which dots a time has; `cards.js` what they say.
+- **What is seen from the windows** (`ngoai13`, `14`, `15`, `19`) is the Hà Nội world itself in that year, taken from three spots just outside the glass (`data/make/outlook.mjs`) and hung at the distance each thing
+  has, so it shifts as he walks along the balcony. When the streets change much, take it again.
+- `places/nang-huong/data/README.md` says in what order it is all made; `node places/nang-huong/checks.mjs` goes through the flat at every time and hour, walks from the street to the lift and up, and back out.
 
 ## anza-20606: what it rests on
 
