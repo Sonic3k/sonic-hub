@@ -41,11 +41,9 @@ function behind(pic) {
     const shelf = (u0, u1, v0, v1, out) => { sheet(u0, u1, v0, v1, out, out, 0.96); sheet(u0, u1, v1, v1, 0, out, 1.05); sheet(u0, u1, v0, v0, 0, out, 0.42, 0.55); for (const u of [u0, u1]) put(side, [at(u, v0), at(u, v0, out), at(u, v1, out), at(u, v1)], [0, 0, out / 4, 0, out / 4, 0.03, 0, 0.03], [0.8, 0.8, 0.8, 0.8]); };
     for (const [u0, u1, v0, v1] of open) { if (v0 > 0.5) shelf(u0 - 0.08, u1 + 0.08, v0 - 0.07, v0, 0.08); if (v0 > 0.5) shelf(u0 - 0.15, u1 + 0.15, v1 + 0.08, v1 + 0.15, 0.4); }
   }
-  const y = BACK.deep, n = 8;
-  for (const [a, b, c, d] of BACK.yard) {
-    const on = (i, j) => { const s = i / n, t = j / n, m = k => (a[k] * (1 - s) + b[k] * s) * (1 - t) + (d[k] * (1 - s) + c[k] * s) * t; return [m(0), y, m(1)]; }, near = q => 1 - 0.3 * Math.exp((q[2] - a[1]) / 0.8) - 0.3 * Math.exp((q[0] - b[0]) / 0.8);
-    for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) { const q = [on(i, j), on(i + 1, j), on(i + 1, j + 1), on(i, j + 1)]; put('yard', q, q.flatMap(p => [p[0] / 5, p[2] / 5]), q.map(near)); }
-  }
+  const y = BACK.deep, n = 8, [a, b, c, d] = BACK.yard,
+    on = (i, j) => { const s = i / n, t = j / n, m = k => (a[k] * (1 - s) + b[k] * s) * (1 - t) + (d[k] * (1 - s) + c[k] * s) * t; return [m(0), y, m(1)]; }, near = q => 1 - 0.3 * Math.exp((q[2] - a[1]) / 0.8) - 0.3 * Math.exp((q[0] - b[0]) / 0.8);
+  for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) { const q = [on(i, j), on(i + 1, j), on(i + 1, j + 1), on(i, j + 1)]; put('yard', q, q.flatMap(p => [p[0] / 5, p[2] / 5]), q.map(near)); }
   const [x0, z0, x1, z1, h] = BACK.slab, block = (x0, z0, z1, y0, y1) => { put('yard', [[x0, y0, z0], [x0, y0, z1], [x0, y1, z1], [x0, y1, z0]], [0, 0, 0.5, 0, 0.5, 0.06, 0, 0.06], [0.62, 0.62, 0.78, 0.78]); put('yard', [[x0, y0, z0], [x1, y0, z0], [x1, y1, z0], [x0, y1, z0]], [0, 0, 0.5, 0, 0.5, 0.06, 0, 0.06], [0.7, 0.7, 0.86, 0.86]); put('yard', [[x0, y1, z0], [x1, y1, z0], [x1, y1, z1], [x0, y1, z1]], [x0 / 5, z0 / 5, x1 / 5, z0 / 5, x1 / 5, z1 / 5, x0 / 5, z1 / 5], [1.08, 0.9, 0.9, 1.08]); };
   block(x0, z0, z1, y, h - 0.005); block(x0 - 0.32, z0 + 0.35, z1 - 0.35, y, (y + h) / 2);
   const [e, f, up] = BACK.fence; put('fence', [[e[0], y, e[1]], [f[0], y, f[1]], [f[0], up, f[1]], [e[0], up, e[1]]], [0, 0, 2, 0, 2, 0.4, 0, 0.4], [0.8, 0.7, 1, 0.95]); for (const r of BACK.roof) put('roof', r.map(p => [p[0], up, p[1]]), r.flatMap(p => [p[0] / 4, (p[1] + 0.285 * p[0]) / 1.44]), [1, 1, 1, 1]);
@@ -61,9 +59,12 @@ function outside(base) {
   for (const [id, list] of Object.entries(VIEW)) {
     const f = floors[id] = { g: new THREE.Group(), mat: new THREE.MeshBasicMaterial({ toneMapped: false, fog: false }), at: null }; f.g.name = 'outside ' + id; f.g.visible = false; g.add(f.g);
     const row = ROW[id], rows = Math.ceil(list.length / row), cut = (n, i, v) => (i + 0.002 + v * 0.996) / n;
-    list.forEach(([x, y, z, a, far, east = 0, where], i) => {
-      const q = new THREE.PlaneGeometry(2 * far * HALF, 2 * far * HALF), uv = q.attributes.uv; for (let k = 0; k < uv.count; k++) uv.setXY(k, cut(row, i % row, uv.getX(k)), cut(rows, rows - 1 - Math.floor(i / row), uv.getY(k))); geos.push(q);
-      const m = new THREE.Mesh(q, f.mat), r = a * Math.PI / 180; m.position.set(x + east + Math.sin(r) * far, y, z - Math.cos(r) * far); m.rotation.y = -r; m.renderOrder = -1; f.g.add(m); if (where) some.push([m, where]);
+    list.forEach(([x, y, z, a, far, east = 0, where, more = 0], i) => {
+      const r = a * Math.PI / 180, w = 2 * far * HALF, sheet = (wide, off, u) => {
+        const q = new THREE.PlaneGeometry(wide, w), uv = q.attributes.uv; for (let k = 0; k < uv.count; k++) uv.setXY(k, cut(row, i % row, u(uv.getX(k))), cut(rows, rows - 1 - Math.floor(i / row), uv.getY(k))); geos.push(q);
+        const m = new THREE.Mesh(q, f.mat); m.position.set(x + east + Math.sin(r) * far + Math.cos(r) * off, y, z - Math.cos(r) * far + Math.sin(r) * off); m.rotation.y = -r; m.renderOrder = -1; f.g.add(m); if (where) some.push([m, where]);
+      };
+      sheet(w, 0, u => u); if (more) sheet(w * more, -w * (1 + more) / 2, u => (1 - u) * more);
     });
   }
   const pic = id => { if (!pics.has(id)) pics.set(id, new Promise(ok => loader.load(base + id + '.webp', t => { t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; ok(t); }, undefined, () => ok(null)))); return pics.get(id); };

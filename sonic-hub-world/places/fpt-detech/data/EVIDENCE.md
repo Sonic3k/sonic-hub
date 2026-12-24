@@ -12,7 +12,7 @@ house: `places/ha-noi/buildings/detech/data/EVIDENCE.md`.
 | 24/4/2009 | room 225 from all sides |
 | 28/4/2009, 13:31–13:39 | the hall, the basin with its lilies, the glass rooms, the model of the new campus from above |
 | 4/2/2010 | the green room with desks |
-| 28/2/2012 | the canteen from end to end, its tables in rows, its benches by the windows changed; the corridor that leaves it on the east |
+| 28/2/2012 | the canteen from end to end, its tables in rows, its benches by the windows changed; the corridor that leaves it on the east; the desk where laptops were cleaned, close by, in two of them |
 | 17/5/2022 (a round picture anybody can open on the map) | the hall after the school had left: the corridor straight on in the east, glass doors at its end |
 | 28/8/2012 | the defence: step, banner, lectern, the council's table |
 
@@ -48,6 +48,7 @@ house: `places/ha-noi/buildings/detech/data/EVIDENCE.md`.
 - That the defence of 28/8/2012 was in the green room of 4/2/2010: the same paint, band, clock, screen and speaker.
 - The west end of the corridor, the waiting bay by the windows, the office east of the way in: hardly or not in any picture.
 - The outer face of the stair block and of the wing round the yard, as the back windows show it: plaster like the model's outside, slabs over the windows. No picture was taken from there.
+- How deep into the room the desk of 28/2/2012 stood (a corner of it shows in one picture); the labels on its can and bottles and the laptop's desktop are made up.
 - The numbers over the doors other than 225 (one plate is in the pictures, too small to read); what hangs on the boards; the prints and the
   painting on the wall, which are made up after the kind that hung there; the slide on the screens. The school's name stands in plain letters.
 - The hall is as on 28/4/2009 in both stretches of days. Whether the vase stood there on other days nobody noted.

@@ -253,14 +253,53 @@ def fridge(k, seed=1):
         k.box(-.28, y - .012, .285, .28, y, .30, 'tin2', lm=0)
         for i in range(8): x = -.245 + i * .07; k.cyl((x, y, .292), (x, y + .17, .292), .026, 'pl#' + cs[g.integers(6)], n=8); k.cyl((x, y + .17, .292), (x, y + .22, .292), .011, 'pl#e8e8e4', n=6)
     k.quad((-.29, .28, .33), (.29, .28, .33), (.29, 1.62, .33), (-.29, 1.62, .33), 'wpane', lm=0); [k.box(x - .02, .26, .30, x + .02, 1.64, .335, 'tin2', lm=0) for x in (-.29, .29)]; k.solid((-.34, 0, -.3), (.34, 2, .34))
+def loops(c, r, n, h=.02, seed=1, m=22):
+    """a lead thrown down: its points"""
+    g = R(seed); t = np.linspace(0, n * 2 * np.pi, int(n * m)); a = 1 + .20 * np.sin(t * .37 + g.uniform(0, 6)) + .12 * np.sin(t * 1.7 + g.uniform(0, 6)); return np.stack([c[0] + r * a * np.cos(t) + .15 * r * np.sin(t * .21), c[1] + h * (.5 + .5 * np.sin(t * .9 + 1)) * np.linspace(.3, 1, len(t)), c[2] + r * .72 * a * np.sin(t)], 1)
+def soft_(p, n=26):
+    """a hanging line through these points"""
+    from scipy.interpolate import PchipInterpolator; P = np.array(p, float); s = np.r_[0, np.cumsum(np.linalg.norm(np.diff(P, axis=0), axis=1))]; return PchipInterpolator(s, P)(np.linspace(0, s[-1], n))
+def blower(k):
+    """the yellow blower: a round case with rings of slots, the motor's hump, a handle over it, its dark nozzle to one side"""
+    c = 'pl#ef9d18'; dk = 'pl#3c3d42'; O = lambda r, z, n=30: [(r * math.cos(a), r * math.sin(a), z) for a in np.linspace(0, 2 * np.pi, n, endpoint=False)]
+    with k.at(0, .082, 0):
+        with k.at(rx=90): k.lathe([(0, -.046), (.056, -.046), (.074, -.036), (.082, -.014), (.082, .014), (.074, .034), (.058, .044), (.056, .066), (.050, .078), (.0, .080)], c, 32)
+        [k.tube(O(q, .0805), .0021, 'pl#7c4708', n=6, closed=True) for q in (.012, .022, .032, .042)]; [k.tube(O(q, .0815 - .55 * (q - .05) if q > .05 else .0815), .0014, 'pl#b8720e', n=5, closed=True) for q in (.047,)]
+        k.tube(soft_([(-.062, .040, 0), (-.092, .072, 0), (-.090, .122, 0), (-.050, .150, 0), (.030, .150, 0), (.076, .124, 0), (.088, .086, 0), (.074, .040, 0)], 22), .0165, c, n=12); k.box(-.066, .140, -.020, -.028, .172, .020, c, r=.008, lm=0); k.box(-.012, .160, -.007, .016, .171, .007, 'pl#c23a22', r=.002, lm=0)
+        k.tube([(.040, .058, 0), (.090, .064, 0), (.120, .066, 0)], [.036, .034, .030], c, n=16); k.tube([(.112, .066, 0), (.150, .068, 0), (.240, .070, -.004), (.350, .064, -.010)], [.0275, .0265, .0235, .0215], dk, n=16); k.tube([(.344, .064, -.0096), (.354, .0638, -.010)], .0235, dk, n=16); k.quad((-.030, .046, .0562), (.022, .046, .0562), (.022, .056, .0545), (-.030, .056, .0545), 'pl#25261f', lm=0)
 def booth(k):
-    """a table where laptops were cleaned: the blower, the sprays, the machine on its stand (28 February 2012)"""
-    k.box(-.7, 0, -.33, -.67, .72, .33, 'oak', lm=20); k.box(.67, 0, -.33, .7, .72, .33, 'oak', lm=20); k.box(-.7, .72, -.35, .7, .75, .35, 'oak', r=.004, lm=30); k.box(-.7, .75, -.35, -.67, .95, .0, 'oak', lm=0); k.box(.67, .75, -.35, .7, .95, .0, 'oak', lm=0); k.box(-.7, .95, -.35, .7, .975, .0, 'oak', r=.003, lm=30); k.box(-.67, .25, -.3, .67, .7, -.28, 'oak', lm=20)
-    with k.at(.12, .977, -.17): S.laptop(k)
-    with k.at(-.42, .985, -.17, ry=20): k.ball(0, .08, 0, .085, 'pl#e8901e', 14, 9); k.tube([(0, .08, .05), (.12, .07, .10), (.22, .05, .12)], [.035, .03, .022], 'pl#e8901e', n=10); k.box(-.03, .15, -.05, .03, .19, .07, 'pl#1d1f22', r=.01, lm=0)
-    for x, c, hh in ((-.30, 'e6e9ea', .24), (-.17, '3f8fd0', .17), (-.08, 'e2c23a', .16)):
-        with k.at(x, .752, .18): k.lathe([(.028, 0), (.03, .01), (.03, hh * .8), (.012, hh * .88), (.012, hh)], 'pl#' + c, 12)
-    k.box(.12, .752, .05, .44, .80, .28, 'pl#eceeee', r=.008, lm=0); k.solid((-.72, 0, -.36), (.72, 1.0, .36))
+    """the desk where laptops were cleaned on 28 February 2012, as two pictures of that morning have it: oak, a shelf along its far side; the yellow blower, the can of air, two bottles, the blue cloth, a laptop;
+    below, the white tray with what is still wrapped, adapters, leads, the strip of sockets"""
+    x0, x1 = -.72, .72; [k.box(a, 0, -.35, a + .025, .95, .0, 'oak', lm=20) or k.box(a, 0, .0, a + .025, .725, .34, 'oak', lm=20) for a in (x0, x1 - .025)]; k.box(x0, .725, -.35, x1, .75, .36, 'oak', r=.003, lm=34); k.box(x0 - .01, .95, -.37, x1 + .01, .975, .0, 'oak', r=.003, lm=34); k.box(x0 + .025, .20, -.33, x1 - .025, .95, -.312, 'oak', lm=20); k.solid((-.72, 0, -.36), (.72, 1.0, .36)); t, b = .9755, .7505
+    with k.at(-.52, t, -.20, ry=14): blower(k)
+    k.tube(soft_([(-.60, t + .165, -.185), (-.70, t + .13, -.14), (-.735, t + .02, -.02), (-.735, b + .10, .10), (-.70, b + .006, .20), (-.62, b + .005, .29), (-.66, b + .004, .345), (-.70, b - .10, .385), (-.70, .30, .39), (-.66, .012, .42)], 40), .0042, 'pl#17181b', n=7)
+    k.sheet(lambda u, v: np.stack([-.335 + (u - .5) * .15 + .012 * np.sin(v * 7), t + .004 + .020 * np.abs(np.sin(u * 8 + v * 3)) * np.abs(np.sin(v * 6 + 1)) + .012 * np.exp(-((u - .5) ** 2 + (v - .5) ** 2) * 9), -.075 + (v - .5) * .13 + .012 * np.sin(u * 6)]), 18, 16, 'cl#4c94cf', two=True, lm=0)
+    # the can of air, the two bottles and what is printed on them
+    with k.at(-.44, b, .115, ry=-150):
+        k.lathe([(.030, 0), (.0332, .003), (.0332, .200), (.0315, .208), (.0250, .220), (.0150, .230), (.0118, .233), (.0118, .240)], 'pl#e6e9ea', 26, sharp=(1,)); k.sheet(lambda u, v: np.stack([.0336 * np.sin(2 * np.pi * u), .010 + .186 * v, .0336 * np.cos(2 * np.pi * u)]), 28, 1, 'canlabel', uv='unit', lm=0); k.box(-.0135, .238, -.013, .0135, .272, .020, 'pl#2b52ba', r=.005, lm=0); k.box(-.004, .255, .018, .004, .270, .030, 'pl#d23a26', r=.002, lm=0); k.box(-.006, .270, -.010, .006, .277, .010, 'pl#2b52ba', r=.002, lm=0)
+    for x, z, u0 in ((-.232, -.050, 0), (-.186, -.030, .5)):
+        with k.at(x, t, z, ry=-8): k.lathe([(.0165, 0), (.0182, .003), (.0182, .076), (.0150, .086), (.0095, .092)], 'pl#2f9ccb', 18, sharp=(1,)); uv = np.stack(np.meshgrid(np.linspace(u0, u0 + .5, 15), np.linspace(0, 1, 2)), 2); k.sheet(lambda u, v: np.stack([.0185 * np.sin((u - .5) * 4.4), .010 + .058 * v, .0185 * np.cos((u - .5) * 4.4)]), 14, 1, 'lcdlabel', uv=uv, lm=0); k.lathe([(.0098, .092), (.0098, .104), (.0070, .107), (.0070, .117), (0, .118)], 'pl#eef0f0', 14); k.box(-.0035, .110, 0, .0035, .1165, .014, 'pl#eef0f0', r=.001, lm=0)
+    with k.at(.045, t, -.165, ry=-7): S.laptop(k, pic='deskpic')
+    # to its right: a mouse, the black box on its foot, two empty bottles, a charger in its white lead, a telephone
+    k.ball(.262, t + .004, -.085, .029, 'pl#1d1f23', 14, 8, sy=.62); k.tube(soft_([(.262, t + .008, -.112), (.268, t + .003, -.18), (.232, t + .003, -.27), (.19, t + .003, -.30)], 14), .0014, 'pl#17181b', n=5)
+    with k.at(.345, t, -.225, ry=-24): k.box(-.036, 0, -.052, .036, .012, .052, 'pl#1a1b1e', r=.005, lm=0); k.box(-.013, .010, -.046, .013, .165, .046, 'pl#232428', r=.006, lm=0); [k.box(-.0135, .035 + i * .008, -.034, .0135, .038 + i * .008, .034, 'pl#0f1012', lm=0) for i in range(12)]
+    for x, z in ((.445, -.265), (.515, -.250)):
+        with k.at(x, t, z): k.lathe([(.022, 0), (.029, .005), (.0305, .03), (.0285, .055), (.0305, .078), (.0305, .125), (.027, .142), (.015, .178), (.0115, .186), (.0115, .194)], 'wrap', 18); k.lathe([(.0309, .084), (.0309, .122)], 'pl#c9212b', 18); k.lathe([(.0309, .098), (.03095, .100), (.0309, .106)], 'pl#f2efe9', 18); k.lathe([(.0135, .188), (.0138, .191), (.0138, .203), (.012, .205), (0, .205)], 'pl#c9212b', 16)
+    with k.at(.47, t, -.115, ry=20): k.box(-.024, 0, -.022, .024, .046, .022, 'pl#eff0f0', r=.005, lm=0)
+    k.tube(np.concatenate([loops((.455, t + .006, -.085), .058, 3.6, .045, 4), soft_([(.500, t + .010, -.050), (.470, t + .004, -.004), (.462, t - .030, .012), (.452, t - .115, .014)], 10)]), .0019, 'pl#eceded', n=6); k.cyl((.452, t - .115, .014), (.451, t - .142, .015), .0032, 'pl#eceded', n=8)
+    with k.at(.60, t, -.13, ry=12): k.box(-.029, 0, -.056, .029, .010, .056, 'pl#17181b', r=.004, lm=0); k.quad((-.024, .0104, .044), (.024, .0104, .044), (.024, .0104, -.044), (-.024, .0104, -.044), 'monitor', lm=0)
+    # on the lower top: the tray, still half wrapped; the strip of sockets under the shelf; two adapters and their leads; the blue bulb
+    with k.at(-.17, b, .165, ry=-15):
+        w, e, h = .125, .088, .040; k.box(-w, 0, -e, w, .004, e, 'pl#eef0f1', lm=0); [k.box(*q, 'pl#eef0f1', r=.0015, lm=0) for q in ((-w, 0, -e, w, h, -e + .005), (-w, 0, e - .005, w, h, e), (-w, 0, -e, -w + .005, h, e), (w - .005, 0, -e, w, h, e), (.020, 0, -e, .024, h * .8, e))]; k.box(-.10, .006, -.05, -.045, .026, -.01, 'pl#e07a2c', r=.006, lm=0); k.ball(.072, .030, .010, .026, 'pl#2f7fe0', 16, 10, sy=.85); k.tube([(.055, .030, .018), (.020, .044, .034)], [.008, .003], 'pl#2f7fe0', n=8)
+        g = R(8); H_ = g.uniform(0, 1, (9, 10)); H2 = g.uniform(0, 1, (9, 10)); [k.net(np.stack([(np.linspace(-.5, .5, 10)[None] * W_ + cx + (Q - .5) * .020), .022 + .055 * Q * np.sin(np.linspace(0, np.pi, 10))[None] ** .6 * np.sin(np.linspace(0, np.pi, 9))[:, None] ** .6 + .012, (np.linspace(-.5, .5, 9)[:, None] * .17 + (Q.T[:9, :9].mean() - .5) * .02 + (Q[::-1] - .5) * .016) * np.ones((9, 10))], 2), 'wrap', two=True, lm=0) for Q, W_, cx in ((H_, .15, -.045), (H2, .12, .07))]
+    with k.at(.215, b, -.075): k.box(-.19, 0, -.028, .19, .040, .028, 'pl#18191c', r=.005, lm=0); [k.box(-.165 + i * .066, .0395, -.017, -.123 + i * .066, .0412, .017, 'pl#2d2f34', lm=0) or [k.box(-.150 + i * .066 + d, .0408, -.004, -.146 + i * .066 + d, .0416, .004, 'pl#060708', lm=0) for d in (0, .010)] for i in range(5)]; k.cyl((-.144, .041, 0), (-.144, .070, 0), .015, 'pl#17181b', n=14); k.cyl((.054, .041, 0), (.054, .066, 0), .015, 'pl#17181b', n=14); k.box(.170, .040, -.010, .182, .046, .010, 'pl#c23a22', lm=0)
+    with k.at(.40, b, .165, ry=9): k.box(-.068, 0, -.030, .068, .031, .030, 'pl#17181b', r=.004, lm=0); k.quad((-.050, .0314, .021), (.044, .0314, .021), (.044, .0314, -.021), (-.050, .0314, -.021), 'pl#c7d3e4', lm=0); [k.quad((-.045, .0317, z + .0016), (x, .0317, z + .0016), (x, .0317, z), (-.045, .0317, z), 'pl#3a4250', lm=0) for z, x in ((-.014, .02), (-.008, .034), (-.002, .012), (.006, .030), (.012, -.006))]
+    k.tube(np.concatenate([soft_([(.269, b + .066, -.075), (.300, b + .050, -.02), (.330, b + .012, .040)], 10), loops((.375, b + .005, .075), .062, 2.6, .030, 6), soft_([(.47, b + .010, .10), (.50, b + .006, .15), (.468, b + .014, .175)], 8)]), .0034, 'pl#141518', n=7)
+    with k.at(.075, b, .055, ry=-20): k.box(-.036, 0, -.022, .036, .028, .022, 'pl#1b1c20', r=.004, lm=0)
+    k.tube(soft_([(.071, b + .070, -.075), (.060, b + .060, -.03), (.020, b + .008, .01), (-.010, b + .005, .055), (.030, b + .010, .062)], 20), .0032, 'pl#141518', n=7); k.tube(soft_([(.105, b + .012, .065), (.18, b + .004, .11), (.24, b + .004, .22), (.21, b + .003, .31), (.24, b + .002, .358), (.25, b - .08, .372), (.25, .45, .37)], 26), .0026, 'pl#141518', n=6)
+    # by its side: the little pouch with its strap on the desk, a bag on the floor
+    with k.at(-.585, b, .16, ry=25): k.box(-.048, 0, -.036, .048, .052, .036, 'cl#1a1b1f', r=.016, lm=0); k.sheet(lambda u, v: np.stack([.02 + (u - .5) * .13, .004 + .012 * np.sin(u * 3) * (1 - v), .035 + v * .055]), 8, 4, 'cl#c42a36', two=True, lm=0); q = soft_([(-.045, .040, .02), (-.085, .020, .06), (-.050, .006, .115), (.030, .006, .135), (.085, .010, .10), (.070, .030, .045), (.040, .050, .01)], 30); k.net(np.stack([q, q + [0, .016, .012]]), 'cl#17181b', two=True, lm=0)
+    with k.at(-.90, 0, .12, ry=70): S.backpack(k, '1b1d22', '15161a', 9)
 def exfan(k):
     """a fan let into the head of a narrow window: its grey case, five black blades"""
     k.box(-.25, -.25, -.05, .25, .25, .05, 'pl#8f9698', r=.01, lm=0, skip='')
