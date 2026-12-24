@@ -166,6 +166,7 @@ export function makeTraffic(o = {}) {
       if (l.hold > 2 && ((c.v > 2 ? 2 * (to + l.hold) / (c.v + Math.min(c.v, q.v)) : takes(to + l.hold, c.v, Math.min(l.v, q.v + 1.5))) > untilStop(l.sig, l.group, time) - 0.5 || l.cars.some(h => h.s > c.s && h.v < 6))) { c.no = 'far line'; return false; }   // (it waits well short of the painted line: only if it is over that in time)
     } else if (l.kind === 2 && !c.halted) { c.no = 'sign'; return false; }
     // is there room for it beyond: it does not stand in the crossing
+    if (l.kind > 1 && q.to.kind === 1 && q.to.len < 2 * c.half + 1 && (signalState(q.to.sig, q.to.group, time) !== 2 || takes(to + q.len + q.to.len, c.v, q.v) > untilStop(q.to.sig, q.to.group, time) - 1)) { c.no = 'short'; return false; }   // (a light just beyond, and no place to stand before it but in the crossing: it goes when that light lets it over too)
     const first = zip ? undefined : q.to.cars[0]; if (first && first !== c && first.v < 3) { if (first.s - first.half < 2 * c.half + 2.5) { c.no = 'full'; return false; } }
     if (!zip) for (const h of q.held) if (h !== c && h.way[h.k] !== q.to) { if (first === undefined || first.v < 3) { const room = (first ? first.s - first.half : q.to.len) - 2 * c.half - 2.5 - q.held.size * 7; if (room < 0) { c.no = 'filling'; return false; } } }
     { const p = zip ? null : places.get(q.to); if (p && p !== c && p.gate.w !== l && c.v < 3 && first && first.v < 5 && first.s - first.half < 4 * c.half + 6 && waited(c) < waited(p)) { c.no = 'its place ' + p.id; return false; } }
