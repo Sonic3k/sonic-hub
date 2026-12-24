@@ -26,7 +26,9 @@ class App {
     addEventListener('pointerdown', () => this.sound.wake(), true); addEventListener('keydown', () => this.sound.wake(), true); document.addEventListener('visibilitychange', () => { if (document.hidden) { if (this.mode === 'play' && !this.paused && !this.busy) this.pause(); if (this.sound.ctx) this.sound.ctx.suspend(); } else if (this.sound.ctx) this.sound.ctx.resume(); });
     $('#title .play').onclick = () => this.start(); $('#hud .pause').onclick = () => this.pause(); $('#map .prev').onclick = () => this.walk(-1); $('#map .next').onclick = () => this.walk(1); $('#map .go').onclick = () => this.enter(this.d.at); $('#map .who').onclick = () => this.who(); $('#map .set').onclick = () => this.settings();
   }
-  size() { this.gfx.resize(innerWidth, innerHeight, devicePixelRatio || 1); }
+  size() { this.gfx.resize(innerWidth, innerHeight, devicePixelRatio || 1); this.under(); }
+  /** how much of the bottom of the map the card with the level's name covers */
+  under() { const c = $('#map .card'); if (!$('#map').hidden) this.stage.under = (innerHeight - c.getBoundingClientRect().top) / innerHeight; }
   hands() { const t = this.input.used === 'touch'; $('#touch').hidden = !(t && this.mode === 'play' && !this.paused); $('#title .hands').innerHTML = t ? '' : this.input.used === 'pad' ? '<kbd>A</kbd> jump <kbd>X</kbd> run, throw' : '<kbd>← →</kbd> walk <kbd>Space</kbd> jump <kbd>Shift</kbd> run, throw <kbd>↓</kbd> into a pipe <kbd>↑</kbd> through a door'; }
 
   /* ── what is kept ── */
@@ -40,18 +42,18 @@ class App {
   wipe(to, s = 0.5) { const u = this.gfx.f.wipe, from = u.value; this.spot(); return this.tween(s, k => { const e = to > from ? k * k * (3 - 2 * k) : 1 - (1 - k) * (1 - k); u.value = from + (to - from) * e; }).then(() => { u.value = to; }); }
   spot() { const p = ENV.hero.value.clone().project(this.gfx.cam); this.gfx.f.hole.value.set(clamp(p.x * 0.5 + 0.5, 0.05, 0.95), clamp(p.y * 0.5 + 0.5, 0.05, 0.95)); }
   level(i) { return this.levels[i] ||= compile(LEVELS[i]); }
-  show(id) { for (const k of ['title', 'map', 'hud']) $('#' + k).hidden = k !== id; this.hands(); }
+  show(id) { for (const k of ['title', 'map', 'hud']) $('#' + k).hidden = k !== id; this.hands(); this.under(); }
 
   /* ── the first page ── */
   async title() {
     this.mode = 'title'; this.show('title'); this.stage.build(this.level(0)); this.demo(); this.sound.play('coast'); this.step(0.001); $('#wait').classList.add('off'); await this.wipe(1, 0.8);
   }
   demo() { this.world = new World(this.level(0), { size: 1 }); this.stage.again(); this.hero.fresh = true; this.di = 0; this.dn = 0; }
-  start() { this.sound.wake(); this.sound.say('open'); if (this.save && this.save.current() && !this.asked) { this.asked = true; this.who(); } else this.who(); }
+  start() { this.sound.wake(); this.sound.say('open'); this.who(); }
   who() {
     const s = $('#sheet'), S = this.save; if (!S) { this.toMap(); return; } const list = S.players(), me = S.current(), old = s.querySelector('.sign input'), typed = old ? old.value : ''; s.hidden = false; s.innerHTML = `<form class="paper who-list"><h2>Who has the round today?</h2><ul></ul>${list.length < 3 ? `<div class="sign"><input maxlength="16" autocomplete="off" spellcheck="false" aria-label="Your name" placeholder="Your name"><button class="big">Go</button></div>` : ''}</form>`; const ul = s.querySelector('ul');
     for (const p of list) { const d = p.data || {}, li = document.createElement('li'), n = (d.best || []).filter(Boolean).length; li.innerHTML = `<button type="button" class="row${me && me.id === p.id ? ' me' : ''}"><b>${esc(p.name)}</b><span>${d.end ? 'delivered' : 'level ' + ((d.open | 0) + 1)}${n ? '' : ''}</span></button><button type="button" class="x" aria-label="Remove ${esc(p.name)}">×</button>`; li.firstChild.onclick = () => { this.sound.say('open'); S.choose(p.id); s.hidden = true; this.toMap(); }; const x = li.lastChild; x.onclick = () => { if (x.classList.contains('sure')) { S.remove(p.id); this.who(); } else { x.classList.add('sure'); x.textContent = 'Remove?'; setTimeout(() => { x.classList.remove('sure'); x.textContent = '×'; }, 2600); } }; ul.append(li); }
-    const f = s.firstChild, i = f.querySelector('input'); if (i) { i.value = typed; if (!list.length && !this.phone) i.focus(); } f.onsubmit = e => { e.preventDefault(); if (!i) return; const p = S.add(i.value.trim() || 'Courier', fresh()); if (!p) { this.who(); return; } i.blur(); this.sound.say('open'); s.hidden = true; this.toMap(); }; s.onclick = e => { if (e.target === s && (this.mode === 'title' || S.current())) s.hidden = true; };
+    const f = s.firstChild, i = f.querySelector('input'); if (i) i.value = typed; if (this.input.used !== 'touch') { if (!list.length) i.focus(); else (s.querySelector('.me') || s.querySelector('.row')).focus(); } f.onsubmit = e => { e.preventDefault(); if (!i) return; const p = S.add(i.value.trim() || 'Courier', fresh()); if (!p) { this.who(); return; } i.blur(); this.sound.say('open'); s.hidden = true; this.toMap(); }; s.onclick = e => { if (e.target === s && (this.mode === 'title' || S.current())) s.hidden = true; };
   }
 
   /* ── the map ── */
@@ -71,7 +73,7 @@ class App {
     if (this.busy) return; this.busy = true; this.sound.say('open'); await this.wipe(0); const L = this.level(i); this.i = i; this.fell = 0; this.stage.build(L); this.mode = 'play'; this.t0 = 0; this.found = [0, 1, 2].map(() => false); this.begin(check); this.show('hud'); const n = $('#name'); n.innerHTML = `<b>${i + 1}</b>${esc(L.name)}`; this.step(0.001); this.busy = false; this.sound.play(TUNE(L.n)); n.classList.add('on'); setTimeout(() => n.classList.remove('on'), 2700); await this.wipe(1);
   }
   begin(check) { const d = this.d; this.world = new World(this.level(this.i), { size: d.size, gear: d.gear, check, letters: this.found.slice(), shield: this.fell >= 5 }); this.stage.again(); this.hero.fresh = true; this.acc = 0; this.over = 0; this.dark = this.darkTo = 0; this.hud(); }
-  hud() { const d = this.d, w = this.world; $('#hud .coins').textContent = d.coins; $('#hud .lives b').textContent = d.up; [...document.querySelectorAll('#hud .got i')].forEach((e, i) => e.classList.toggle('on', !!w.got[i])); }
+  hud() { const d = this.d, w = this.world; $('#hud .coins').textContent = d.coins; $('#hud .lives b').textContent = d.up; $('#touch .b-act').hidden = w.hero.gear !== 'mail'; [...document.querySelectorAll('#hud .got i')].forEach((e, i) => e.classList.toggle('on', !!w.got[i])); }
   /** the keys as the game's rules understand them. Up jumps too, where there is nothing else for it to do */
   hands4(w) {
     const r = this.input.read(), h = w.hero, o = { l: r.l, r: r.r, d: r.d, u: r.u, jump: r.jump, act: r.run }; if (r.u && !h.climb && this.input.used === 'keys') { const near = w.L.doors.some(D => D.to && Math.abs(h.y - D.y) < 0.6 && Math.abs(h.x - D.x - 0.75) < 1.1) || w.code(Math.floor(h.x), Math.floor(h.y + 0.5)) === 13 || w.L.pipes.some(p => p.dir === 'd' && p.to && Math.abs(h.x - p.x - 1) < 1); if (!near) o.jump = 1; }
@@ -104,7 +106,7 @@ class App {
   }
 
   /* ── a pause, and what can be set ── */
-  pause() { if (this.mode !== 'play' || this.busy || this.paused) return; this.paused = true; this.hands(); this.sound.say('tap'); this.menu('Pause', [['Go on', () => this.resume()], ['Back to the last post', () => { this.resume(); if (this.world.hero.state === 'play') { this.d.up++; this.redo = 1; this.again(); } }], ['Leave for the map', () => { this.resume(); this.keep(); this.toMap(); }]]); }
+  pause() { if (this.mode !== 'play' || this.busy || this.paused) return; this.paused = true; this.hands(); this.sound.say('tap'); this.menu('Pause', [['Go on', () => this.resume()], ['Back to the last post', () => { this.resume(); if (this.world.hero.state === 'play') { this.d.up++; this.again(); } }], ['Leave for the map', () => { this.resume(); this.keep(); this.toMap(); }]]); }
   resume() { this.paused = false; $('#sheet').hidden = true; this.hands(); this.last = performance.now(); }
   settings() { this.menu('Settings', [['Close', () => { $('#sheet').hidden = true; }]]); }
   menu(title, acts) {

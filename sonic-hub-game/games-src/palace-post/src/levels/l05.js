@@ -85,7 +85,7 @@ mt 76.7 5.5 72.4 82.5`, `
 width 83
 b 62 1 !!
 chk 69
-letter 53 13
+letter 53 12
 g 0 4
 pipe p6 3 1
 g 8 29

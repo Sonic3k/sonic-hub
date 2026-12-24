@@ -50,7 +50,7 @@ export class Stage {
   /** open country: the sea or a river, the land, what grows on it, mountains behind; and what is seen of it from indoors */
   country(L, h) {
     const W = this.main, phone = this.gfx.phone, solid = []; for (let x = 0; x < W; x++) { let s = 0; for (let y = -BELOW; y < 1; y++) if (L.tiles[L.at(x, y)] === T.GROUND) s = 1; solid.push(s); }
-    if (h.water) { const strip = landStrip(W, x => solid[Math.floor(x)]); const g = new THREE.PlaneGeometry(W + 900, 520, 1, 1); g.rotateX(-Math.PI / 2); const m = new THREE.Mesh(g, waterMat(h.water, strip)); m.position.set(W / 2, L.fluidY, -224); m.frustumCulled = false; this.add(m); }
+    if (h.water) { const strip = landStrip(W, x => solid[Math.floor(x)]); const g = new THREE.PlaneGeometry(W + 900, 560, 1, 1); g.rotateX(-Math.PI / 2); const m = new THREE.Mesh(g, waterMat(h.water, strip)); m.position.set(W / 2, L.fluidY, -212); m.frustumCulled = false; this.add(m); }
     if (h.plain) { const g = new THREE.PlaneGeometry(W + 500, 150, 1, 1); g.rotateX(-Math.PI / 2); const m = new THREE.Mesh(g, hillMat({ ...h.plain, big: 2 })); m.position.set(W / 2, h.plain.y ?? -2.4, (h.plain.z ?? -3.5) - 75); m.receiveShadow = true; this.add(m); }
     if (h.land) {
       const lm = this.landM = landMat({ ...h.land, wet: h.water ? L.fluidY : -99 }), rs = runs(L, r => r.st === 'ground'); this.ground = rs;
@@ -103,7 +103,7 @@ export class Stage {
     for (const p of w.planes) put(p, 0, planeMesh, m => { m.position.set(p.x, p.y, 0.1); m.rotation.set(Math.sin(p.t * 9) * 0.3 + 0.5, p.vx < 0 ? Math.PI : 0, Math.atan2(p.vy, Math.abs(p.vx)) * (p.vx < 0 ? 1 : 1)); });
     for (const s of w.shots) put(s, 0, () => (s.k === 'boom' ? boomerang() : s.k === 'hammer' ? hammerMesh() : quillMesh()), m => { m.position.set(s.x, s.y + 0.25, 0.1); if (s.k === 'boom') m.rotation.set(0.25, 0, -s.dir * s.t * 21); else if (s.k === 'hammer') m.rotation.set(0, 0, -Math.sign(s.vx) * s.t * 13); else m.rotation.set(0, 0, 0); });
     for (const [o, m] of this.shot) if (m.userData.on !== this.t) { this.scene.remove(m); this.shot.delete(o); }
-    if (hero) hero.update(h, hx, hy, dt, { flash: w.freeze > 0, hide: this.dark > 0.98 || (h.state === 'pipe' && h.phase === 1) || (h.state === 'door' && h.phase === 1) || (h.state === 'dead' && (h.how === 'water' || h.how === 'lava') && h.st > 0.12) }); if (hero) hero.root.position.z = h.state === 'pipe' ? 0 : h.climb ? 0.42 : 0.12;
+    if (hero) hero.update(h, hx, hy, dt, { flash: w.freeze > 0, hide: this.dark > 0.98 || (h.state === 'pipe' && h.phase === 1) || (h.state === 'door' && h.phase === 1) || (h.state === 'dead' && (h.how === 'water' || h.how === 'lava') && h.st > 0.12) }); if (hero) hero.root.position.z = h.state === 'pipe' || (h.state === 'goal' && h.phase === 7) ? 0 : h.climb ? 0.42 : 0.12;
     this.lamps(w); this.settle(dt);
   }
   /** what is left to do before the picture is drawn: small lives, the sky, the sun's shadow */
@@ -128,8 +128,8 @@ export class Stage {
   /** at: how far along the road, in levels (2.5 is half way from the third to the fourth) */
   atlasFrame(at, x, y, hero, h, dt, lookX) {
     this.t += dt; ENV.T.value = this.t; const i = clamp(Math.floor(at), 0, HOURS.length - 1), k = at - i, a = HOURS[i], b = HOURS[Math.min(HOURS.length - 1, i + 1)], key = a + b + Math.round(k * 24); if (key !== this.hour) { this.hour = key; this.shine(between(a, b, k), k > 0); }
-    const g = this.gfx, asp = g.w / g.h; let vh = asp > 1.1 ? 16.5 : lerp(24, 16.5, clamp((asp - 0.5) / 0.6)), vw = vh * asp; if (vw < 15) { vw = 15; vh = vw / asp; } if (vw > 34) { vw = 34; vh = vw / asp; } this.view.w = vw; this.view.h = vh; const c = this.cam, tx = lookX ?? x + (asp > 1.1 ? 1.5 : 0), low = asp > 1.1 ? 0.27 : 0.36, ty = Math.max(vh * low, y + vh * 0.13); if (!this.camSet) { c.x = tx; c.y = ty; this.camSet = true; } c.x += (tx - c.x) * (1 - Math.exp(-4.5 * dt)); c.y += (ty - c.y) * (1 - Math.exp(-3.5 * dt));
-    const cam = g.cam, d = vh / 2 / Math.tan(cam.fov * Math.PI / 360); cam.position.set(c.x, c.y + d * 0.12, d); cam.lookAt(c.x, c.y, 0); cam.near = Math.max(2, d - 26); cam.far = 900; cam.updateProjectionMatrix(); cam.updateMatrixWorld();
+    const g = this.gfx, asp = g.w / g.h; let vh = asp > 1.1 ? 16.5 : lerp(24, 16.5, clamp((asp - 0.5) / 0.6)), vw = vh * asp; if (vw < 15) { vw = 15; vh = vw / asp; } if (vw > 34) { vw = 34; vh = vw / asp; } this.view.w = vw; this.view.h = vh; const c = this.cam, tx = lookX ?? x + (asp > 1.1 ? 1.5 : 0), low = 0.42 - (this.under ?? 0.15), ty = Math.max(vh * low, y + vh * Math.min(0.13, low)); if (!this.camSet) { c.x = tx; c.y = ty; this.camSet = true; } c.x += (tx - c.x) * (1 - Math.exp(-4.5 * dt)); c.y += (ty - c.y) * (1 - Math.exp(-3.5 * dt));
+    const cam = g.cam, d = vh / 2 / Math.tan(cam.fov * Math.PI / 360); cam.position.set(c.x, c.y + d * 0.12, d); cam.lookAt(c.x, c.y, 0); ENV.fog.value.x = this.theme.fog[0] + d - 38.8; cam.near = clamp(d - 26, 2, 9); cam.far = 900; cam.updateProjectionMatrix(); cam.updateMatrixWorld();
     ENV.hero.value.set(x, y + 0.7, 0); for (const [m, f] of this.atlasFoes) { f.t += dt; if (Math.abs(f.x - c.x) > vw / 2 + 4) { m.g.visible = false; continue; } m.g.visible = true; if (f.k === 'wtortp') m.g.position.y = f.y + Math.sin(this.t * 1.6) * 0.6; if (f.k === 'crow' && f.t > 3) f.t = 0; m.update(f, dt, this.t); }
     this.atlasMarks.forEach((m, j) => { m.b.rotation.y = Math.sin(this.t * 0.9 + j) * 0.16; }); hero.update(h, x, y, dt, {}); hero.root.position.z = 0.15; this.settle(dt);
   }
@@ -141,7 +141,8 @@ export class Stage {
     // up and down only when it is worth it: he may jump without the picture jumping with him
     const base = z.y0 + vh / 2 - (vh > 16 ? (vh - 14) * (0.5 + tall) : 0), top = z.y1 - vh / 2; let want = this.wy ?? base; const calm = h.ground || h.climb || h.swim || h.state !== 'play', near = hy - want; if (calm) want = Math.max(base, hy + 1.6); else if (near > vh * 0.20) want = hy - vh * 0.20 + 0; else if (near < -vh * 0.22) want = hy + vh * 0.22; if (h.state === 'dead') want = this.wy ?? base; this.wy = clamp(want, Math.min(base, top), Math.max(base, top));
     if (!this.camSet) { c.x = tx; c.y = this.wy; this.camSet = true; this.ahead = 0; } c.x += (tx - c.x) * (1 - Math.exp(-7.5 * dt)); c.y += (this.wy - c.y) * (1 - Math.exp(-(h.vy < -9 ? 7 : 3.6) * dt)); c.x = hi < lo ? tx : clamp(c.x, lo, hi);
-    const cam = g.cam, d = vh / 2 / Math.tan(cam.fov * Math.PI / 360) / (c.zoom || 1); c.shake *= Math.exp(-7 * dt); const sx = Math.sin(this.t * 71) * c.shake, sy = Math.cos(this.t * 83) * c.shake; cam.position.set(c.x + sx, c.y + d * 0.088 + sy, d); cam.lookAt(c.x + sx, c.y + sy, 0); cam.near = Math.max(2, d - 22); cam.far = 900; cam.updateProjectionMatrix(); cam.updateMatrixWorld();
+    const cam = g.cam, d = vh / 2 / Math.tan(cam.fov * Math.PI / 360) / (c.zoom || 1); c.shake *= Math.exp(-7 * dt); const sx = Math.sin(this.t * 71) * c.shake, sy = Math.cos(this.t * 83) * c.shake; cam.position.set(c.x + sx, c.y + d * 0.088 + sy, d); cam.lookAt(c.x + sx, c.y + sy, 0); ENV.fog.value.x = this.theme.fog[0] + d - 32; cam.near = clamp(d - 22, 2, 9); // the air begins as far behind him on a tall screen as on a wide one
+    cam.far = 900; cam.updateProjectionMatrix(); cam.updateMatrixWorld();
   }
 
   /* ── what has just happened ── */
