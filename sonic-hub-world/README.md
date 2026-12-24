@@ -859,8 +859,8 @@ further south than in the flat's plan (`FLAT` in `walk.js`), and the flat hangs 
   balances its white as the film did (`BALANCE`). The sky is drawn in the same scale (`sky.gain`, `sky.js`); where the eye is
   wide open, `scene.userData.openSky(k)` (`engine/light.js`) lets only that much of the sky's own light through, so that it
   does not burn out behind a dark gallery.
-- Its years run from 2000 to 2018. The flat has those from 2005 to 2013. Out of doors the city stays as of June 2013, but for what was made as it was from year to year: the Lotte tower, the
-  Phan Đình Phùng school, Đại học FPT and its street, Văn Miếu and the streets round it, four streets with their landmarks (*Four streets, year by year*); and the traffic (`traffic.js`: `YEARS`).
+- Its years run from 1996 to 2018. The flat has those from 2005 to 2013. Out of doors the city stays as of June 2013, but for what was made as it was from year to year: the Lotte tower, the
+  Nguyễn Bá Ngọc school with Đội Cấn before it and Liễu Giai (*A street in other years*, below), the Phan Đình Phùng school, Đại học FPT and its street, Văn Miếu and the streets round it, four streets with their landmarks (*Four streets, year by year*); and the traffic (`traffic.js`: `YEARS`).
 
 ### The streets of Hà Nội
 
@@ -891,13 +891,16 @@ from outside; of the alleys those of the estate's own quarter (Vạn Bảo, Đ�
   (`zones.find`, `names.json`: no tones needed) and lists the region's places at every date (`stands` in the atlas): when he was there is said beside each.
 - **By night** the shops of trades that shut early are shut (`rules.js: shutters`, a part's `late`): the squares are laid again when the evening comes or goes. The lamps of the streets
   shine into the estate's ground too, and the estate's three lamps onto the houses beside it (`data/city/make/seam.py`, `LAMPS` in `streets.js`).
-- **What a frame may cost**: some 600,000 triangles and 130 draw calls on a street, up to a million where the estate stands before him (`checks-streets.mjs`, `checks.mjs`). What
+- **What a frame may cost**: some 600,000 triangles and 130 draw calls on a street, up to a million and some 330 where the estate stands before him, or the streets made anew for
+  other years (`checks-streets.mjs`, `checks.mjs`, `checks-years.mjs`). What
   stands on the roofs, thin poles and wires are left out from where they cannot be made out; a telephone gets a shorter `reach` and `nearReach` (`SPARE`).
 - **Single houses, and years.** Everything of the city is of June 2013 but for what is known otherwise: `fronts.js` has houses one by one, by the middle of their plots, each with what it was from which day on (storeys, paint, parts,
   what its boards sell; `src` in its head). The Worker takes them in the place of the dice (`work.js`: `known`), the neighbours' walls follow, and when the moment moves only the squares where a house changed are laid again
   (`city.setWhen`). What drives by and whether heads wear helmets follow the year too (`traffic.js`: `YEARS`). So far: the houses round Văn Miếu, 2000 to 2018. A long street, front by front, is written down otherwise: the next chapter.
+  Of the rest of the city an earlier year is only guessed at (`eras.js`): before 2003 lower houses near and far, and a few beside Liễu Giai that were not built yet.
 - **Holes in the map.** Here and there the map has no house where a whole quarter stands. `fill.js` puts small houses there by dice, along lanes (`work.js`: `grown`), all of them guessed. So far: the block east of Hồ Văn.
-- `node places/ha-noi/checks-streets.mjs` walks through all of it: the files, the way out of the estate, the traffic, every place of the atlas, a telephone.
+- `node places/ha-noi/checks-streets.mjs` walks through all of it: the files, the way out of the estate, the traffic, every place of the atlas, a telephone;
+  `checks-years.mjs` goes to the streets of 1998, 2010, 2013 and 2014, and on foot from Đội Cấn up to the school's gallery.
 
 ### Four streets, year by year
 
@@ -920,7 +923,7 @@ A building that is to look like itself, or to be entered, is made apart from the
    `places/ha-noi/buildings/index.js`. `ring` is its plot in the region's metres; `node tools/plot.mjs <lat> <lon>` prints the plots the map has at a
    point, with the street they look on. `make()` builds it of ordinary shapes and materials; `dress()` gives them the city's light, for no lamp of the engine
    shines here. Or it names sets that were baked (`glow`), made in axes of their own and laid down by `stand`, with their pictures in another place's folder (`pictures`) when that place has them already;
-   `{ set, from, to }` is there on the days between. It is fetched within `reach`; until it stands, and after he has gone, the city's own house fills the plot.
+   `{ set, from, to }` is there on the days between. It is fetched within `reach`; until it stands, and after he has gone, the city's own house fills the plot. Dots of its own with their cards: `dots`.
 2. **The inside** is an ordinary place under `places/<id>/` (README: "What a place is"), in the region's `SCENES`.
 3. **The step between them** is the atlas's: the building's entry in `places` with `inside: [{ scene, door, gate, out, from, to }]`, all in the region's
    metres, the street's ground at y = -13.4. Walked at, the gate fades the page; the street is neither stepped nor drawn while he is inside, and
@@ -954,6 +957,28 @@ A building may also be **a whole ground that he walks into without a door**, mad
 - `plants`, `guests`: trees and people on its ground, drawn as the city's own are. `mirror`: the sets whose water returns what stands round it (`water.js`): sky, trees and the set itself, with `houses: true` the city's houses as well. `tints`: a roof laid anew. `dots`, `card`: what its bright dots say on that date.
 - The light's head says how far an eye opens in each part (`eye`, `box` in `vm-<hour>.glow`; `eyesAt`); outside all of them the city's own rule holds.
 - To change a shape: `places/ha-noi/buildings/van-mieu/data/make/README.md`. What rests on what: `EVIDENCE.md` beside it.
+
+### A street in other years
+
+The old Nguyễn Bá Ngọc primary school with its lane, Đội Cấn from there to Văn Cao, and Liễu Giai from Đội Cấn to Đào Tấn are plots that bring **their own ground, their own light and a
+state for each time** (`engine/city/plot.js`; `buildings/nguyen-ba-ngoc`, `buildings/lieu-giai`; what each rests on, year by year, and what is guessed, is in the head of its `index.js` and in its cards):
+
+| years | the school and ngõ 294 | Đội Cấn | the crossing | Liễu Giai |
+|---|---|---|---|---|
+| 1996–2002 | `nbn98` | `dc98` | `x98`: a T, Văn Cao not cut through | `f198 m198 f298 m298 f398 m398` |
+| 2003–2012 | `nbn14` | `dc14` | `x10` | `f110 m110 f210 m210 f310 m310` |
+| 2013 to 9 October | `nbn14` | `dc14` | `x10` | the same, and the city's own hoarded middle south of Phan Kế Bính |
+| from 10 October 2013 (`asIn`, `eras.js`) | `nbn14` | `dc14` | `x14` | `f110 m114 f210 m210 f310 m314 fly14`: the flyover open |
+
+- **A set** (`world/ha-noi/b/<name>.glow`, `-<hour>.webp`, `-<hour>.glow`) is shapes and traced light as `engine/glow.js` reads them. The pictures it wears lie with the others in `world/ha-noi/`.
+  Pieces are cut into squares of 60 m, and what is made of small things is not drawn from afar (`farOf`, `plot.js`).
+- **A net** (`<name>.net`) says where one walks and how high (two layers: the school's upper gallery lies over its class-rooms), and how high what stands there is, cell by cell of 2 m: the
+  Worker casts the city's own light round it by that, so that the traffic and the houses behind stand in the right shade.
+- **`own`**: the city draws no ground there and none of its things on the pavement; its traffic goes on over the plot by the net it had before (`T.road`), its traffic lights stay (`dark`: they do not).
+  `shut`: rings where nobody goes, for a street not cut through yet. `cut`: what is left of the city's houses that a plot's edge runs through.
+- **`buildings/plots.js`** (the rings and the cut houses) is written by the makers, not by hand.
+- **The Lotte's ground** at the street's end changes with the years too, in stages, by hand: a field, a building site, the glass front (`buildings/lotte/lot.js`).
+- **Made by** `data/nbn/`: how, and in which order, is in its own README.
 
 ## anza-20606: what it rests on
 

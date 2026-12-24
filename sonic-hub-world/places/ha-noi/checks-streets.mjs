@@ -7,7 +7,7 @@ import { launch, open as openPage } from '../../tools/lib.mjs';
 import fs from 'fs';
 
 const here = f => new URL(f, import.meta.url), CITY = './world/city/', rd = f => JSON.parse(fs.readFileSync(here(f))), GROUND = -13.4;
-const CEIL = { calls: 260, tris: 9e5, kit: 5.5e6, all: 18e6, block: 1.2e5 }, SMALL = { calls: 230, tris: 7e5 };      // (what a frame on a street may cost, on a wide screen and on a telephone; what the kit, the whole city and one file of squares may weigh)
+const CEIL = { calls: 340, tris: 1.1e6, kit: 5.5e6, all: 18e6, block: 1.2e5 }, SMALL = { calls: 230, tris: 7e5 };      // (what a frame on a street may cost, on a wide screen and on a telephone; what the kit, the whole city and one file of squares may weigh)
 const results = []; const ok = (name, cond, extra = '') => { results.push(!!cond); console.log(cond ? 'PASS' : 'FAIL', '·', name, extra ? '— ' + extra : ''); };
 const ATLAS = rd('../../atlas/atlas.json'), PLACES = ATLAS.places.filter(p => p.region === 'ha-noi' && p.id !== 'van-bao-507');
 
@@ -18,7 +18,7 @@ const ATLAS = rd('../../atlas/atlas.json'), PLACES = ATLAS.places.filter(p => p.
   ok('no file of squares is too heavy to come in while he walks', Math.max(...files.map(size)) < CEIL.block, `the heaviest ${Math.round(Math.max(...files.map(size)) / 1e3)} kB`);
   const kit = fs.readdirSync(here(CITY)).filter(f => /\.(webp|bin|json)$/.test(f) && f !== 'index.json'); ok('the kit, the trees and the pictures are there', ['kit.json', 'kit.bin', 'kit.webp', 'ground.webp', 'boards.webp', 'trees.bin', 'trees.webp', 'far.bin', 'names.json', 'street.bin', 'street-kit.bin', 'traffic.bin', 'drawn.json'].every(f => size(f) > 300), `${kit.length} files, ${(kit.reduce((a, f) => a + size(f), 0) / 1e6).toFixed(1)} MB`);
   ok('they are not too heavy', kit.reduce((a, f) => a + size(f), 0) < CEIL.kit && kit.reduce((a, f) => a + size(f), 0) + sum < CEIL.all);
-  const bad = PLACES.filter(p => !p.address || !(p.spots || []).length || p.spots.some(s => s.foot.length !== 3 || !s.src)); ok('every place of the city says where it is and where one stands before it', bad.length === 0, bad.map(p => p.id).join(', ') || `${PLACES.length} places`);
+  const bad = PLACES.filter(p => !p.address || !(p.spots || []).length || p.spots.some(s => !(s.foot.length === 3 || (s.foot.length === 4 && s.foot[3] > -13.4)) || !s.src)); ok('every place of the city says where it is and where one stands before it', bad.length === 0, bad.map(p => p.id).join(', ') || `${PLACES.length} places`);
 }
 
 const browser = await launch();
