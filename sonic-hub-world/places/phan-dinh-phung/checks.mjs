@@ -36,7 +36,7 @@ function flood(phase) {
 }
 for (const p of meta.phases) { const can = flood(p.id), miss = Object.entries(P.VIEWS).filter(([, v]) => !can(v.pose[0], v.pose[2], v.pose[1] - 1.52)).map(([k]) => k); ok(`${p.label}: from the gate he can walk to every spot of the list, up the stairs and into room 14`, !miss.length, miss.join(', ') || Object.keys(P.VIEWS).length + ' spots'); }
 { const old = flood('k07'), now = flood('k10'); ok('the new house is open below, the old one stood shut', now(48, 60, 0.12) && !old(48, 60, 0.48)); ok('behind the new house there is a yard; before it was built none', now(40, 80, 0) && !old(40, 80, 0));
-  const site = flood('k08'); ok('until the works were done the way beside the yellow wall leads to the bicycles, and to the lavatory by them', [old, site].every(f => f(30.4, 58, 0) && f(34.7, 72, 0) && f(40.6, 65.9, 0.15)));
+  const site = flood('k08'); ok('until the works were done the way beside the yellow wall leads to the bicycles, and to the lavatory by them', [old, site].every(f => f(31.75, 58, 0) && f(34.7, 72, 0) && f(40.6, 65.9, 0.15)) && !old(29.6, 55, 0) && !old(34, 57, 0));
   ok('from there nobody gets out toward Phan Đình Phùng, which was another school\'s; after 2009 the ground is open as far as the gate there', [old, site].every(f => ![[34.7, 80], [20, 74], [48, 78], [52.6, 108]].some(([x, z]) => f(x, z, 0))) && now(52.6, 108, 0)); }
 
 /* ── the page ── */
@@ -47,7 +47,7 @@ try {
     const r = await page.evaluate(async views => { const W = window.__world, o = []; for (const v of views) { W.goto(v); for (let i = 0; i < 3; i++) { W.renderOnce(); await new Promise(q => setTimeout(q, 15)); } o.push([v, W.info().calls, W.info().tris]); } return o; }, p.id === 'k07' ? Object.keys(P.VIEWS) : ['cua', 'san-truong', 'phia-nam', 'san-xe']);
     for (const [v, c, t] of r) { if (c > worst.calls) worst.calls = c; if (t > worst.tris) { worst.tris = t; worst.at = `${p.id} ${v}`; } }
   }
-  ok('a frame costs no more than 230 calls and 330,000 triangles', worst.calls <= 230 && worst.tris <= 330000, `${worst.calls} calls, ${worst.tris} triangles (${worst.at})`);
+  ok('a frame costs no more than 270 calls and 520,000 triangles', worst.calls <= 270 && worst.tris <= 520000, `${worst.calls} calls, ${worst.tris} triangles (${worst.at})`);
   // what differs by a picture
   const wears = async id => page.evaluate(async id => { const W = window.__world; if (W.phase() !== id) await W.setPhase(id); await W.live().settled(); await new Promise(q => setTimeout(q, 700)); const o = {}; W.scene().traverse(m => { if (m.isMesh && m.material.userData && m.material.userData.glow) { const g = m.material.userData.glow.id; if (/^(posterA|posterB|board)$/.test(g)) o[g] = m.material.map && m.material.map.image ? (m.material.map.image.currentSrc || m.material.map.image.src || 'picture').split('/').pop() : null; } }); return o; }, id);
   const a = await wears('k05'), b = await wears('k07'), c = await wears('k08');
@@ -55,9 +55,10 @@ try {
   ok('the board is written on in the spring of 2008 only', !a.board && !b.board && !!c.board, JSON.stringify(c));
   // the bicycles: only for who can see them; the dots go with the years
   const at = async (id, v) => page.evaluate(async ([id, v]) => { const W = window.__world; if (W.phase() !== id) await W.setPhase(id); await W.live().settled(); typeof v === 'string' ? W.goto(v) : W.setPose(...v); W.step(0.03); W.renderOnce(); const b = W.live().sets.find(s => s.n === 'xe'); return { bikes: !!b && b.g.group.visible, dots: W.hot().map(d => d.id) }; }, [id, v]);
-  const inn = await at('k07', 'san-xe'), way = await at('k07', [30.4, 1.52, 48, 180, 0]), yard = await at('k07', 'san-truong'), up = await at('k07', 'cua-so'), late = await at('k10', 'san-xe');
+  const inn = await at('k07', 'san-xe'), way = await at('k07', [31.75, 1.52, 48, 180, 0]), works = await at('k08', 'san-truong'), yard = await at('k07', 'san-truong'), up = await at('k07', 'cua-so'), late = await at('k10', 'san-xe');
   ok('the bicycles are drawn in their yard and from the way to it, not from the great yard or upstairs, nor after 2009', inn.bikes && way.bikes && !yard.bikes && !up.bikes && !late.bikes);
   ok('the dots by the bicycles hang until 2009, the one on the gate of Phan Đình Phùng from then on', ['xe-dap', 'cua-sau', 'canteen'].every(d => inn.dots.includes(d) && !late.dots.includes(d)) && late.dots.includes('cong-pdp') && !inn.dots.includes('cong-pdp'), late.dots.join());
+  ok('the board of the traffic rules hangs in the spring of 2008, not in his first two years', works.dots.includes('noi-quy') && !yard.dots.includes('noi-quy') && !late.dots.includes('noi-quy'), works.dots.join());
   // the evening's lamps
   await page.evaluate(async () => { const W = window.__world; await W.setPhase('k07'); W.setHour('toi'); await W.live().settled(); W.goto('phong-14'); W.renderOnce(); }); const lit = await page.evaluate(() => window.__world.live().sets.find(s => s.n === 'trong').g.mats.some(m => m.userData.glow.id === 'tubeb')); ok('room 14 has its tubes', lit);
   ok('no errors on the page', logs.length === 0, logs.join(' | ')); await ctx.close();

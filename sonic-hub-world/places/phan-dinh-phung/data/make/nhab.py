@@ -52,53 +52,54 @@ def B(k, new=False):
         xm = (x0 + x1) / 2; yr = y + 1.55; q = 3.2; slope(k, [(x0, y, z0), (x0, y, z1), (xm, yr, z1 - q), (xm, yr, z0 + q)], m, 3); slope(k, [(x1, y, z1), (x1, y, z0), (xm, yr, z0 + q), (xm, yr, z1 - q)], m, 3); slope(k, [(x0, y, z1), (x1, y, z1), (xm, yr, z1 - q)], m, 3); slope(k, [(x1, y, z0), (x0, y, z0), (xm, yr, z0 + q)], m, 3)
 # ── the old C: one storey, a walk behind flat arches ──
 def Cold(k):
-    """the old classrooms: one storey, a walk behind flat arches, deep eaves of old tiles (photographs of 2005 to 2007)"""
-    n, w = 9, 3.78; W = n * w; D = 2.15; fl = .48; O = 'FDWDDWDDW'                                      # each bay from the east: D a door, W a window, F a door standing open
-    with k.at(65.05, 0, 54.7, ry=180):                                 # (x runs west)
-        H = [arch(i * w + .17, (i + 1) * w - .17, 2.62, 2.62, 3.14, 14) for i in range(n)]
-        for i in range(n + 1): a, b = max(0, i * w - .17), min(W, i * w + .17); k.box(a, fl, -.32, b, 2.62, 0, 'yel', skip='yY', lm=10); k.box(a - .015, fl, -.335, b + .015, fl + .22, .015, 'yel#b99b62', skip='yY', lm=0)
-        P = [(0, 3.42), (0, 2.62)] + [p for i in range(n) for p in [(i * w + .17, 2.62)] + arcpts(i * w + .17, (i + 1) * w - .17, 2.62, 3.14, 14)[1:-1] + [((i + 1) * w - .17, 2.62)]] + [(W, 2.62), (W, 3.42)]; poly(k, P[::-1], [], 'white', 0, lm=10); poly(k, P[::-1], [], 'white', -.32, True, 8)      # the band of white between the arches and the eaves
-        for i in range(n): Q = arcpts(i * w + .17, (i + 1) * w - .17, 2.62, 3.14, 14); k.net(np.array([[(x, y, z) for x, y in Q] for z in (0, -.32)]), 'white', lm=8)
-        k.panel((0, fl, .35), (1, 0, 0), (0, 0, -1), W, D + .35, 'drive', lm=9); k.panel((0, 3.34, -D), (1, 0, 0), (0, 0, 1), W, D, 'ceilw', lm=5); k.box(0, 0, 0, W, fl, .35, 'terrazzo#c9a08e', skip='yz', lm=8); k.solid((0, 0, -D - .3), (W, 3, -D))
+    """the old classrooms: one storey of nine low arches before a narrow walk, a deep roof of old tiles that runs on past them to the east (seven photographs of 2005 and 2006 solved together, one of them down the court: EVIDENCE.md)"""
+    n, w = 9, 3.005; W = n * w; D = 1.51; fl = .49; c = .152; O = 'DWDFWDDWD'; ys, yc, yb = 2.544, 2.83, 2.86; E = 5.5      # each bay from the east: D a door, W a window, F a door with one leaf open; E how far the roof goes on
+    with k.at(59.40, 0, 54.65, ry=180):                                  # (x runs west)
+        for i in range(n + 1): a, b = max(0, i * w - c), min(W, i * w + c); k.box(a, fl, -.304, b, ys, 0, 'yel', skip='yY', lm=10); k.box(a - .012, fl, -.316, b + .012, fl + .16, .012, 'yel#b99b62', skip='yY', lm=0)
+        A_ = lambda i: arcpts(i * w + c, (i + 1) * w - c, ys, yc, 14)
+        P = [(0, yb), (0, ys)] + [p for i in range(n) for p in [(i * w + c, ys)] + A_(i)[1:-1] + [((i + 1) * w - c, ys)]] + [(W, ys), (W, yb)]; poly(k, P[::-1], [], 'white', 0, lm=10); poly(k, P[::-1], [], 'white', -.304, True, 8)      # the band of white between the arches and the eaves
+        for i in range(n): k.net(np.array([[(x, y, z) for x, y in A_(i)] for z in (0, -.304)]), 'white', lm=8)
+        k.panel((0, fl, 0), (1, 0, 0), (0, 0, -1), W, D, 'drive', lm=9); k.panel((0, 3.12, -D), (1, 0, 0), (0, 0, 1), W, D - .28, 'ceilw', lm=5); k.box(0, 0, -.30, W, fl - .012, .004, 'terrazzo#d2bdb2', skip='yzY', lm=8); k.box(0, fl - .012, -.30, W, fl + .002, .016, 'terrapink#cfc2b7', skip='yz', lm=8); k.solid((0, 0, -D - .3), (W, 3, -D))
+        k.quad((.005, fl, -D), (.005, fl, 0), (.005, 3.12, 0), (.005, 3.12, -D), 'yel', lm=7); k.quad((W - .005, fl, 0), (W - .005, fl, -D), (W - .005, 3.12, -D), (W - .005, 3.12, 0), 'yel', lm=7)
         with k.at(0, 0, -D):
-            HO = [rect((i + .5) * w - .62, fl, (i + .5) * w + .62, fl + 2.42) for i in range(n) if O[i] == 'F'] + [rect((i + .5) * w - .62, fl + .85, (i + .5) * w + .62, fl + 2.25) for i in range(n) if O[i] == 'W']; wall(k, rect(0, fl, W, 3.34), HO, 'yel', .22, None, 10, lmr=6); k.box(0, fl, 0, W, fl + .16, .012, 'yel#8f7a50', skip='z', lm=0)
+            HO = [rect((i + .5) * w - .58, fl, (i + .5) * w + .58, fl + 2.21) for i in range(n) if O[i] == 'F'] + [rect((i + .5) * w - .43, fl + .95, (i + .5) * w + .43, fl + 2.22) for i in range(n) if O[i] == 'W' and i != 4]; wall(k, rect(0, fl, W, 3.12), HO, 'yel', .22, None, 10, lmr=6); k.box(0, fl, 0, W, fl + .14, .012, 'yel#8f7a50', skip='z', lm=0)
             for i in range(n):
-                with k.at((i + .5) * w, fl, 0):
+                with k.at((i + .5) * w + (.04 if O[i] != 'W' else 0), fl, 0):
                     if O[i] in 'DF':
-                        frame(k, -.68, 0, .68, 2.48, .07, .06, DK, .05, False)
-                        for s in (-1, 1):
-                            if O[i] == 'D': pic(k, min(0, s * .61), 0, max(0, s * .61), 2.41, 'cdoor', .03, 0)
-                            else:
-                                with k.at(s * .61, 0, .02, ry=-150 * -s if s > 0 else -165):
-                                    if s < 0: leaf(k, .60, 2.40, 'cdoor', .04)
-                                    else:
-                                        with k.at(0, 0, 0, ry=180): leaf(k, .60, 2.40, 'cdoor', .04)
-                    else:
-                        frame(k, -.68, .79, .68, 2.31, .07, .08, DK, .04); pic(k, -.62, .85, .62, 2.25, 'grille', -.05, 0, True)
-                        for s in (-1, 1):                               # two louvred leaves folded back on the wall at either side
-                            with k.at(s * .66, .86, .05, ry=(-162 - 4 * (i % 3)) if s < 0 else (162 + 4 * (i % 2))):
-                                if s < 0: leaf(k, .60, 1.38, 'clouv', .035, edge=DK)
-                                else:
-                                    with k.at(0, 0, 0, ry=180): leaf(k, .60, 1.38, 'clouv', .035, edge=DK)
-                    k.box(-.17, 2.60, .01, .17, 2.74, .03, 'mt#d8d4c8', skip='z', lm=0) if O[i] != 'W' else None
-            # the rooms behind: seen through what stands open
-            k.panel((0, fl, 0), (1, 0, 0), (0, 0, -1), W, 6.0, 'patfl#a9a08c', lm=2); k.panel((0, 3.34, -6.0), (1, 0, 0), (0, 0, 1), W, 6., 'ceilw', lm=2); k.panel((0, fl, -6.0), (1, 0, 0), (0, 1, 0), W, 2.86, 'roomg', [(q - .6, .85, q + .6, 2.2) for q in ((i + .5) * w for i in range(n))], lm=2.5); [k.panel((q, fl, 0), (0, 0, -1), (0, 1, 0), 6., 2.86, 'roomg', lm=2) for q in (.14, 3 * w, 6 * w)]; [k.panel((q, fl, -6.), (0, 0, 1), (0, 1, 0), 6., 2.86, 'roomg', lm=2) for q in (3 * w - .1, 6 * w - .1, W - .14)]; k.box(1.4, fl + .95, -.0 - 5.98, 1.401, fl + 2.1, -5.9, 'dark', lm=0)
-            with k.at(0, 0, -.12): k.box(3 * w - .16, fl + .9, -4.6, 3 * w - .11, fl + 2.1, -1.4, 'boardp', lm=0)
-        for i in range(n):
-            a, b = i * w + .22, (i + 1) * w - .22
-            if O[i] != 'W': [k.box(a if O[max(0, i - 1)] == 'W' or i == 0 else a - .22, 0, .35, b if O[min(n - 1, i + 1)] == 'W' or i == n - 1 else b + .22, fl - .12 * (j + 1), .35 + .30 * (j + 1), 'stept', skip='yz', r=.008, lm=8) for j in range(3)]
-            else:                                                        # a bed of earth between the steps: yellow, its cap white
-                k.box(a, 0, .35, b, .46, 1.14, 'yel#cfae6a', skip='yz', lm=8); [k.box(*q, 'white#d8d3c4', r=.01, lm=0) for q in ((a - .03, .46, 1.02, b + .03, .54, 1.17), (a - .03, .46, .35, a + .12, .54, 1.02), (b - .12, .46, .35, b + .03, .54, 1.02))]; k.box(a + .1, .40, .37, b - .1, .49, 1.03, 'earth', skip='y', lm=0); plants.bush(k, a + .2, .45, b - .2, 1.0, .48, .30, 46, 'fine', .26, 40 + i); k.solid((a, 0, .3), (b, 1.2, 1.2))
-            k.solid((i * w - .17, 0, -.34), (i * w + .17, 3, .02))
-        # a heavy eaves' beam, ochre with rain down it; the old tiles over it, hipped at the east end, stopped by a coping at the west
-        prism(k, [(.0, 3.36), (.50, 3.40), (.56, 3.50), (.56, 3.80), (.64, 3.84), (.64, 3.90), (0, 3.90)], -.35, W + .12, 'oldyel', 9)
-        z0, z1, y0 = .70, -8.6, 3.90; zr = (z0 + z1) / 2; yr = y0 + (z0 - zr) * math.tan(math.radians(31)); hx = 3.6; slope(k, [(-.45, y0, z0), (W + .05, y0, z0), (W + .05, yr, zr), (hx, yr, zr)], 'roofold', 8); slope(k, [(W + .05, y0, z1), (-.45, y0, z1), (hx, yr, zr), (W + .05, yr, zr)], 'roofold', 5); slope(k, [(-.45, y0, z1), (-.45, y0, z0), (hx, yr, zr)], 'roofold', 6)
-        rd = 'mt#b9b0a0'; [k.tube([a, b], .085, rd, n=7) for a, b in (((-.45, y0 + .02, z0), (hx, yr + .04, zr)), ((-.45, y0 + .02, z1), (hx, yr + .04, zr)))]; k.tube([(hx, yr + .04, zr), (W + .05, yr + .04, zr)], .10, 'mt#8d7566', n=7)
-        g = [(.80, 3.52), (.80, 3.98), (zr, yr + .30), (-8.75, 3.98), (-8.75, 3.52), (-8.2, 3.52)]; prism(k, g + [(0, 3.5)], W + .05, W + .30, 'oldyel#b7ad94', 6)
-        for x, s in ((0, -1), (W, 1)): poly_side(k, x, s, [(0, 0), (-8.2, 0), (-8.2, 3.6), (zr, yr - .15), (0, 3.6)] if s > 0 else [(0, 0), (-8.2, 0), (-8.2, 3.9), (0, 3.9)], 'oldyel')
-        with k.at(0, 0, -8.2, ry=180):                                  # its back, on the bicycles' side: old wash, shut windows high in it
-            poly(k, rect(-W, 0, 0, 3.9), [rect(-q - .6, fl + .85, -q + .6, fl + 2.2) for q in ((i + .5) * w for i in range(n))], 'oldyel#c9bd9c', 0, lm=7); [([pic(k, a, fl + .85, a + .6, fl + 2.2, 'clouv', -.05, 0, True) for a in (-q - .6, -q)] if i % 4 != 1 else None, k.box(-q - .72, fl + .72, 0, -q + .72, fl + .83, .10, 'oldyel', skip='z', lm=0)) for i, q in enumerate((i + .5) * w for i in range(n))]
-        k.solid((0, 0, -8.4), (W, 3, -D)); k.solid((W - .05, 0, -8.4), (W + .10, 3, .02))
+                        frame(k, -.64, 0, .64, 2.28, .06, .06, DK, .05, False); pic(k, -.58, 0, 0, 2.21, 'cdoor', .03, 0)
+                        if O[i] == 'D': pic(k, 0, 0, .58, 2.21, 'cdoor', .03, 0)
+                        else:
+                            with k.at(.57, 0, -.03, ry=97): leaf(k, .57, 2.20, 'cdoor', .04)
+                        k.box(-.20, 2.36, .01, .20, 2.46, .03, 'mt#d8d4c8', skip='z', lm=0)      # the plate of its class
+                    else:                                                # a broad window: louvred leaves folded to either side of its iron, or shut over it
+                        frame(k, -.886, .90, .886, 2.28, .06, .07, DK, .04)
+                        for a, b in ((-.825, -.455), (.455, .825)) + (((-.41, -.02), (.02, .41)) if i == 4 else ()): pic(k, a, .96, b, 2.21, 'clouv', .035, 0)
+                        for a in (-.433, .433) + ((0,) if i == 4 else ()): k.box(a - .023, .95, 0, a + .023, 2.22, .05, DK, skip='z', lm=0)
+                        if i != 4: pic(k, -.43, .95, .43, 2.22, 'grille', -.05, 0, True); [k.box(s * .42 - .02, .95, .04, s * .42 + .02, 2.22, .36, DK, skip='z', lm=0) if i == 7 and s > 0 else None for s in (-1, 1)]
+            # the rooms behind, seen through what stands open: three bays to a room
+            k.panel((0, fl, 0), (1, 0, 0), (0, 0, -1), W, 6.0, 'patfl#a9a08c', lm=2); k.panel((0, 3.25, -6.0), (1, 0, 0), (0, 0, 1), W, 6., 'ceilw', lm=2); k.panel((0, fl, -6.0), (1, 0, 0), (0, 1, 0), W, 2.76, 'roomg', [(q - .6, .85, q + .6, 2.0) for q in ((i + .5) * w for i in range(n))], lm=2.5); [k.panel((q, fl, 0), (0, 0, -1), (0, 1, 0), 6., 2.76, 'roomg', lm=2) for q in (.14, 3 * w, 6 * w)]; [k.panel((q, fl, -6.), (0, 0, 1), (0, 1, 0), 6., 2.76, 'roomg', lm=2) for q in (3 * w - .1, 6 * w - .1, W - .14)]
+            with k.at(0, 0, -.12): k.box(3 * w + .02, fl + .8, -4.6, 3 * w + .06, fl + 1.95, -1.4, 'boardp', lm=0)
+        # red steps before the doors; before each window, and a little beyond it, a bed of earth: ochre, its foot and its broad cap white
+        B_ = [((i + .5) * w - 2.18, (i + .5) * w + 2.18) for i in range(n) if O[i] == 'W']; S_ = [0] + [x for q in B_ for x in q] + [W]
+        for a, b in zip(S_[::2], S_[1::2]): [(k.box(a, 0, 0, b, y - .012, z, 'terrazzo#d2bdb2', skip='yzY', lm=8), k.box(a, y - .012, 0, b, y, z + .012, 'terrapink#cfc2b7', skip='yz', lm=8)) for y, z in ((.326, .22), (.163, .51))]
+        for j, (a, b) in enumerate(B_):
+            k.box(a, .09, 0, b, .32, .56, 'yel#e0b45a', skip='yYz', lm=8); k.box(a - .015, 0, 0, b + .015, .09, .58, 'white#cfc8b6', skip='yz', lm=0); [k.box(*q, 'white#dcd7c9', r=.012, lm=0) for q in ((a - .02, .32, .40, b + .02, .45, .60), (a - .02, .32, 0, a + .17, .45, .40), (b - .17, .32, 0, b + .02, .45, .40))]; k.box(a + .1, .28, 0, b - .1, .385, .41, 'earth', skip='y', lm=0)
+            plants.bush(k, a + .25, .06, b - .25, .36, .39, .25, 42, 'fine', .24, 40 + j); r = np.random.default_rng(70 + j); hasattr(k, 'least') or [plants.bush(k, x, .05, x + .22, .35, .39, .23, 7, 'broad', .20, 50 + int(x * 9)) for x in r.uniform(a + .3, b - .5, 6)]; k.solid((a, 0, 0), (b, 1.2, .61))
+        for i in range(n + 1): k.solid((i * w - c, 0, -.30), (i * w + c, 3, .02))
+        # the eaves' beam, ochre with rain down it; the tiles over it, laid on past the last arch with no beam, dark battens under them, to a gable; a pale joint runs up them near the last arch
+        prism(k, [(.0, yb - .01), (.38, yb), (.42, yb + .03), (.52, 3.09), (.65, 3.12), (.65, 3.16), (0, 3.18)], -.12, W + .10, 'yel#eccd86', 9)
+        z0, z1, y0 = .76, -8.95, 3.19; zr = (z0 + z1) / 2; t = .605; yr = y0 + (z0 - zr) * t; xa, xb = -E, W + .05
+        slope(k, [(xa, y0, z0), (xb, y0, z0), (xb, yr, zr), (xa, yr, zr)], 'roofold', 8); slope(k, [(xb, y0, z1), (xa, y0, z1), (xa, yr, zr), (xb, yr, zr)], 'roofold', 5); yq = y0 + (z0 + D) * t - .07; k.quad((xa + .02, y0 - .05, z0 - .02), (xa + .02, yq, -D), (0, yq, -D), (0, y0 - .05, z0 - .02), 'mt#4a3a2e', lm=0)
+        k.tube([(xa, yr + .04, zr), (xb, yr + .04, zr)], .10, 'mt#8d7566', n=7); k.tube([(.40, y0 + .05, z0), (.40, yr + .05, zr)], .075, 'mt#b9b0a0', n=7); k.tube([(xa, y0 + .03, z0), (xa, yr + .04, zr), (xa, y0 + .03, z1)], .07, 'mt#9a8776', n=6)
+        g = [(z0 + .10, y0 - .36), (z0 + .10, y0 + .10), (zr, yr + .30), (z1 - .15, y0 + .10), (z1 - .15, y0 - .36), (z1 + .35, y0 - .36)]; prism(k, g + [(0, y0 - .38)], W + .05, W + .28, 'oldyel#b7ad94', 6)      # the coping of the west gable
+        poly_side(k, W, 1, [(0, 0), (-8.6, 0), (-8.6, y0 + .1), (zr, yr - .12), (0, y0 + .1)], 'oldyel'); poly_side(k, -E + .25, -1, [(-D, 0), (-8.6, 0), (-8.6, y0 + .1), (zr, yr - .12), (-D, yq + .05)], 'oldyel')
+        with k.at(0, 0, -D): poly(k, rect(-E + .25, 0, 0, yq), [], 'yel#d9bd7c', 0, lm=6); k.box(-E + .25, 0, 0, 0, .20, .02, 'footing', skip='z', lm=0)
+        k.quad((0, 0, 0), (0, 0, -D), (0, y0 - .02, -D), (0, y0 - .02, 0), 'oldyel', lm=6)
+        with k.at(0, 0, -8.6, ry=180):                                  # its back, on the bicycles' side: old wash, shut windows high in it
+            poly(k, rect(-W, 0, E - .25, y0 + .1), [rect(-q - .6, fl + .85, -q + .6, fl + 2.0) for q in ((i + .5) * w for i in range(n))], 'oldyel#c9bd9c', 0, lm=7); [([pic(k, a, fl + .85, a + .6, fl + 2.0, 'clouv', -.05, 0, True) for a in (-q - .6, -q)], k.box(-q - .72, fl + .72, 0, -q + .72, fl + .83, .10, 'oldyel', skip='z', lm=0)) for q in ((i + .5) * w for i in range(n))]
+        k.solid((-E, 0, -8.8), (W, 3, -D)); k.solid((W - .05, 0, -8.8), (W + .10, 3, .02)); k.solid((-.1, 0, -D), (.05, 3, 0))
+    # between it and the east house: a low wall (a guess), and the ground before the whole, in the light it has with this house on it
+    k.box(64.7, 0, 56.2, 68.4, 2.3, 56.4, 'oldyel', skip='yxX', lm=6); k.box(64.7, 2.3, 56.16, 68.4, 2.37, 56.44, 'grey', skip='xX', lm=0); k.solid((64.7, 0, 56.1), (68.5, 2.4, 56.5)); k.panel((32.0, .007, 56.3), (1, 0, 0), (0, 0, -1), 41.5, 3.6, 'slabs', lm=8, uv0=(32.0, -56.3))
 def poly_side(k, x, s, pts, mat, lm=6):
     """a gable: an outline in (z, y) at x, seen from the side s"""
     with k.at(x, 0, 0, ry=90 * s): poly(k, [((-z if s > 0 else z), y) for z, y in pts], [], mat, 0, lm=lm)
@@ -106,16 +107,17 @@ def vents(k, x, y, mat='xvent', n=3, s=.24, gap=.10, z=.02):
     w = n * s + (n - 1) * gap
     for i in range(n): a = x - w / 2 + i * (s + gap); k.box(a, y, z - .015, a + s, y + s, z - .01, 'dark', skip='xXyYz', lm=0); pic(k, a, y, a + s, y + s, mat, z, 0)
 def southwall(k, tiles=True, rubble=False):
-    """the yellow wall that closed the yard on the south, west of the old classrooms: panels between shallow piers, three crossed vents to a panel in white rings, two green shutters with a lip of sheet; the old tiled shed behind it, higher than it, until it was pulled down (photographs of 2006 to 2008: 61, 80, 81, 204, 208)"""
-    x0, x1 = 28.95, 6.6; W = x0 - x1; w = 2.65; h = 2.16
-    with k.at(x0, 0, 55.2, ry=180):                                     # (x runs west)
-        G = [(13.55, 16.05), (19.55, 22.05)]; H = [rect(a, .02, b, 2.0) for a, b in G]; wall(k, rect(0, 0, W, h), H, 'oldyel', .22, 'oldyel', 11, lmr=6); k.box(-.04, h, -.27, W, h + .07, .06, 'grey', lm=5); k.box(0, 0, 0, W, .20, .035, 'footing', skip='z', lm=6)
-        for i in range(9): x = i * w; k.box(max(0, x - .15), 0, 0, min(W, x + .15), h, .07, 'oldyel', skip='z', lm=8) if not any(a - .2 < x < b + .2 for a, b in G) else None
-        for i in range(5): vents(k, (i + .5) * w, 1.40, 'xvent', 3, .20, .13, .024); [ringbox(k, (i + .5) * w + q - .125, 1.375, (i + .5) * w + q + .125, 1.625, .028, .03, 'white') for q in (-.33, 0, .33)]
-        for a, b in G: shutter2(k, a, b, 1.98)
+    """the yellow wall that closed the yard on the south, west of the old classrooms and three metres before them: panels between shallow piers, three crossed vents to a panel in white rings, two green shutters with a lip of sheet; the old tiled shed behind it, higher than it, until it was pulled down (photographs of 2006 to 2008; its place and its parts from that of 10/9/2006, whose camera the ball court gives)"""
+    x0, z0 = SW; W = x0 - 3.2; h = 2.42
+    with k.at(x0, 0, z0, ry=180):                                       # (x runs west)
+        G = [(16.82, 19.57), (23.47, 26.36)]; H = [rect(a, .02, b, 2.18) for a, b in G]; wall(k, rect(0, 0, W, h), H, 'oldyel', .22, 'oldyel', 11, lmr=6); k.box(-.04, h, -.27, W, h + .07, .06, 'grey', lm=5); k.box(0, 0, 0, W, .20, .035, 'footing', skip='z', lm=6)
+        for x in (.13, 3.23, 6.38, 9.62, 13.1, 16.55, 19.86, 23.18, 26.62, W - .15): k.box(x - .15, 0, 0, x + .15, h, .07, 'oldyel', skip='z', lm=8)
+        for x in (1.73, 5.07, 8.27, 11.64, 14.86): vents(k, x, 1.54, 'xvent', 3, .24, .18, .024); [ringbox(k, x + q - .155, 1.505, x + q + .155, 1.815, .028, .035, 'white') for q in (-.42, 0, .42)]
+        k.box(14.54, 1.91, .0, 15.32, 2.21, .015, 'mt#d8d4c8', skip='z', lm=0); pic(k, 14.56, 1.93, 15.30, 2.19, 'signvp', .016, 0)
+        for a, b in G: shutter2(k, a, b, 2.16)
         k.solid((-.05, 0, -.3), (W, 2.8, .12))
         if tiles: oldshed(k, W)
-        if rubble: heap(k, 1.0, W - 1, -6.4, -.9, 1.35, 560, 3)
+        if rubble: heap(k, 1.6, W - 1, -5.6, -.9, 1.35, 560, 3)
 def heap(k, x0, x1, z0, z1, h, n, seed, mats=('mt#b0664e', 'mt#c08a72', 'mt#a39a8c', 'mt#cdbfa8', 'mt#8d5240')):
     """broken bricks and plaster in a long heap"""
     r = np.random.default_rng(seed); f = lambda x, z: h * max(0, 1 - ((z - (z0 + z1) / 2) / ((z1 - z0) / 2)) ** 2) * min(1, (x - x0) * .6, (x1 - x) * .6) * (.75 + .3 * math.sin(x * 1.7 + seed) * math.sin(x * .6)); nx, nz = max(8, int((x1 - x0) * 1.6)), 8; X, Z = np.meshgrid(np.linspace(x0, x1, nx + 1), np.linspace(z1, z0, nz + 1)); Y = np.vectorize(f)(X, Z); k.net(np.stack([X, Y + .01, Z], 2), 'earth#a87a62', lm=5)
@@ -132,29 +134,36 @@ def shed(k, x0, z0, x1, z1, h, mat, roof, pitch=27, facing='E', lm=8, over=.55):
 def shutter(k, x0, x1, y0, y1, mat='roofgreen'):
     pic(k, x0, y0, x1, y1, mat, .05, 9, uv=((0, 0), ((x1 - x0), 0), ((x1 - x0), y1 - y0), (0, y1 - y0))); frame(k, x0 - .05, y0, x1 + .05, y1 + .05, .06, .05, 'mt#37463c', .07, False)
 def row(k):
-    """the row along Cửa Bắc: what opened out of it, from the gate northward, as the photographs of 5/9/2007 show it (178, 203, 206, 218, 223-227) and that of the stall (381)"""
-    y0, t = rowhouse(k); g = np.random.default_rng(9)
-    with k.at(2.2, 0, ROWZ[1], ry=90):                                 # facing the yard; x runs north from the end by the gate
-        [k.box(x - .15, 0, 0, x + .15, 3.1, .09, 'oldyel', skip='yz', lm=7) for x in (.15, 3.3, 7.3, 11.3, 14.8, 18.3, 19.9, 24.2, 26.6, 29.6)]; k.box(0, 0, 0, ROWZ[1] - ROWZ[0], .24, .05, 'footing', skip='z', lm=6); V = 'xvent#7a7264'
-        shutter(k, .5, 3.0, .05, 2.2, 'tin#dcdcd4'); vents(k, 1.75, 2.52, V, 5, .24, .10)
-        frame(k, 3.75, .95, 6.95, 2.25, .07, .06, 'mt#2a2320', .05); k.box(3.82, 1.0, -.02, 6.88, 2.2, .01, 'mt#1c1a18', skip='zxXyY', lm=0); [k.box(3.82 + i * .15, 1.0, .02, 3.835 + i * .15, 2.2, .035, 'mt#5d5a50', lm=0) for i in range(21)]; vents(k, 5.35, 2.52, V, 6, .24, .10)
-        for a, b in ((7.9, 10.1), (12.0, 13.9)): shutter(k, a, b, .05, 2.25, 'roofgreen#7fb09a')
-        k.box(8.15, 1.42, .05, 9.35, 2.32, .10, 'mt#c9ccca', skip='zZ', lm=0); pic(k, 8.15, 1.42, 9.35, 2.32, 'signvpp', .101, 0); k.box(10.55, 1.9, .04, 11.15, 2.12, .06, 'mt#d8d4c8', skip='zZ', lm=0); pic(k, 10.55, 1.9, 11.15, 2.12, 'signtc', .061, 0); vents(k, 10.85, 2.52, V, 1, .24, .10); vents(k, 12.95, 2.52, V, 2, .24, .10)
-        k.box(15.4, .02, -.04, 17.5, 2.35, .012, 'mt#1d1a17', skip='zxXyY', lm=0); k.box(15.3, 2.35, 0, 17.6, 2.5, .07, 'mt#6d6a5c', skip='z', lm=0)     # a store open to the yard, two white leaves folded back, blue crates in it
-        for s, x in ((-1, 15.4), (1, 17.5)):
+    """the row along Cửa Bắc: what opened out of it, from the gate northward, as the photographs of 5/9/2007 show it (six of them solved together for where each thing is), that of the stall (12/5/2008), and from the stairs' foot (19/5/2008)"""
+    y0, t = rowhouse(k); g = np.random.default_rng(9); X1 = ROWX[1]; L = ROWZ[1] - ROWZ[0]
+    with k.at(X1, 0, ROWZ[1], ry=90):                                  # facing the yard; x runs north from the end by the gate
+        [k.box(x - .15, 0, 0, x + .15, 3.2, .09, 'oldyel', skip='yz', lm=7) for x in (.15, 3.1, 7.35, 11.4, 15.1, 17.62, 18.74, 23.6, 26.15, 29.2, L - .15)]; k.box(0, 0, 0, L, .24, .05, 'footing', skip='z', lm=6); V = 'xvent#7a7264'
+        shutter(k, .35, 2.8, .05, 2.2, 'tin#dcdcd4'); vents(k, 1.55, 2.56, V, 5, .26, .10)
+        frame(k, 4.43, .95, 7.03, 2.19, .07, .06, 'mt#2a2320', .05); k.box(4.50, 1.0, -.02, 6.96, 2.14, .01, 'mt#1c1a18', skip='zxXyY', lm=0); [k.box(4.50 + i * .147, 1.0, .02, 4.515 + i * .147, 2.14, .035, 'mt#5d5a50', lm=0) for i in range(17)]; vents(k, 5.5, 2.45, V, 5, .30, .11)
+        k.box(7.66, 2.08, .04, 8.30, 2.33, .06, 'mt#d8d4c8', skip='zZ', lm=0); pic(k, 7.66, 2.08, 8.30, 2.33, 'signtc', .061, 0); frame(k, 7.55, 0, 8.42, 2.02, .06, .05, 'mt#2f463c', .05, False); pic(k, 7.61, .02, 8.36, 1.98, 'olddoor', .03, 0); vents(k, 9.7, 2.52, V, 3, .26, .10)
+        for a, b in ((12.20, 13.36), (13.65, 14.80)):                    # two windows shut with green sheet, a board over the first: stationery and copies
+            shutter(k, a, b, .80, 2.46, 'roofgreen#7fb09a'); k.box(a - .10, .66, 0, b + .10, .75, .12, 'oldyel', skip='z', lm=0)
+        k.box(12.14, 1.63, .08, 13.36, 2.46, .12, 'mt#c9ccca', skip='zZ', lm=0); pic(k, 12.14, 1.63, 13.36, 2.46, 'signvpp', .121, 0); vents(k, 13.5, 2.62, V, 3, .24, .10)
+        k.box(15.45, .02, -.04, 17.42, 2.35, .012, 'mt#1d1a17', skip='zxXyY', lm=0); k.box(15.35, 2.35, 0, 17.5, 2.5, .07, 'mt#6d6a5c', skip='z', lm=0)     # a store open to the yard, two white leaves folded back, blue crates in it
+        for s, x in ((-1, 15.45), (1, 17.42)):
             with k.at(x, 0, .03, ry=158 if s < 0 else -158): k.box(0 if s < 0 else -.62, .05, -.02, .62 if s < 0 else 0, 2.3, .02, 'mt#d9dbd4', lm=0)
         [crate(k, 15.95 + .5 * (i % 3), .02 + .28 * (i // 3), .30, ('1f57a8', '1f57a8', 'b8261f')[i % 3], i) for i in range(6)]
-        for i in range(44): x = g.uniform(1.6, 6.6); u = g.uniform(.05, min(.96, max(.10, (x + .4) / 3.9))); w = g.uniform(.45, .95); z0 = .55; z = z0 - u * 3.9; e = g.normal(0, .02, 4); k.quad((x, y0 + (z0 - z) * t + .055 + abs(e[0]), z + .17), (x + w, y0 + (z0 - z) * t + .055 + abs(e[1]), z + .17), (x + w + e[2] * 2, y0 + (z0 - z + .36) * t + .03, z - .19), (x + e[3] * 2, y0 + (z0 - z + .36) * t + .03, z - .19), ('mt#5d5045', 'mt#6d5a4c', 'mt#4f463d', 'mt#7a6352')[int(g.integers(4))], lm=0)      # the end where the tiles had slipped, patched with boards and sheets of felt
-        q = lambda x, u: (x, y0 + u * 3.9 * t + .07, .55 - u * 3.9); k.quad(q(5.4, .70), q(6.6, .74), q(6.7, .92), q(5.7, .95), 'tin#8fb2c0', lm=0)
-        frame(k, 18.75, 0, 19.65, 2.2, .06, .05, 'mt#c9c9c0', .06, False); k.box(18.8, .02, .01, 19.6, 2.15, .04, 'mt#d5d8d4', lm=0); k.box(18.92, .85, .04, 19.48, 1.98, .05, 'mt#c2c7c4', lm=0); vents(k, 19.2, 2.55, 'xvent#6f665a', 1, .34, .1); [crate(k, 19.15, .30 * i, .42, '1f57a8', i) for i in range(4)]; k.box(18.82, 1.22, .20, 19.50, 1.225, .64, 'pa#d9d8d0', lm=0)
-        canteen(k, 20.15, 23.55); V = 'xvent#6f665a'; vents(k, 21.2, 2.68, V, 2, .26, .10); vents(k, 22.7, 2.68, V, 2, .26, .10)
-        k.quad((24.6, 1.55, .012), (25.02, 1.55, .012), (25.02, 2.1, .012), (24.6, 2.1, .012), 'pa#e6e3d8', lm=0); vents(k, 25.4, 2.62, V, 3, .26, .10); shutter(k, 26.95, 29.25, .05, 2.25, 'tin#cfd0c8'); vents(k, 28.1, 2.62, V, 3, .26, .10)
-        # the north end: an awning of pale sheet on round yellow columns, tables and stools under it
-        k.quad((29.5, 2.55, 2.65), (35.8, 2.55, 2.65), (35.8, 3.02, .04), (29.5, 3.02, .04), 'tin#dcd8c6', lm=6, two=True); k.box(29.5, 2.47, 2.60, 35.8, 2.55, 2.66, 'mt#8d8a7c', lm=0); [column(k, x, 2.35, 2.47) for x in (30.0, 32.7, 35.3)]
-        for a, b, d in ((30.3, 31.5, 1), (33.0, 34.1, 0)): frame(k, a, 0 if d else 1.0, b, 2.15, .06, .05, 'mt#3f6b58', .05, not d); [pic(k, e, .02 if d else 1.05, e + (b - a) / 2 - .05, 2.09, 'cdoor#9fc4b4' if d else 'clouv#9fc4b4', .03, 0) for e in (a + .05, (a + b) / 2)]
-        for x, z in ((31.2, 1.30), (34.0, 1.35)): table(k, x, z)
+        for j in range(11):                                              # the end where the tiles had slipped: rows of old boards and felt laid over it like shingles
+            u = .05 + j * .083; x = -.45 + g.uniform(-.1, .1); end = 2.1 + 2.0 * min(1, j / 5) + g.uniform(-.45, .35)
+            while x < end: w = min(g.uniform(.45, 1.15), end - x + .1); z = .56 - u * 4.265; e = g.normal(0, .022, 4); d = g.uniform(.40, .47); k.quad((x, y0 + (.58 - z) * t + .062 + abs(e[0]), z + .05), (x + w, y0 + (.58 - z) * t + .062 + abs(e[1]), z + .05), (x + w + e[2], y0 + (.58 - z + d) * t + .035, z - d + .05), (x + e[3], y0 + (.58 - z + d) * t + .035, z - d + .05), ('mt#5b4b42', 'mt#66544a', 'mt#4b4039', 'mt#75625a', 'mt#5a4238')[int(g.integers(5))], lm=0); x += w - .03
+        q = lambda x, u: (x, y0 + u * 4.265 * t + .10, .58 - u * 4.265); k.quad(q(2.6, .80), q(3.9, .84), q(4.0, .97), q(2.9, .985), 'tin#8fb2c0', lm=0); k.quad(q(1.0, .17), q(1.9, .14), q(2.2, .30), q(1.3, .34), 'tin#b9b5ac', lm=0)
+        frame(k, 17.80, 0, 18.56, 2.3, .05, .05, 'mt#c9c9c0', .06, False); k.box(17.84, .02, .01, 18.52, 2.26, .04, 'mt#d5d8d4', lm=0); k.box(17.94, .85, .04, 18.42, 2.06, .05, 'mt#c2c7c4', lm=0); vents(k, 18.2, 2.60, 'xvent#6f665a', 1, .32, .1); [crate(k, 18.18, .30 * i, .42, '1f57a8', i) for i in range(4)]; k.box(17.86, 1.22, .20, 18.54, 1.225, .64, 'pa#d9d8d0', lm=0)
+        canteen(k, 18.95, 22.35); V = 'xvent#6f665a'; vents(k, 20.0, 2.68, V, 2, .26, .10); vents(k, 21.5, 2.68, V, 2, .26, .10)
+        frame(k, 24.12, 0, 24.97, 2.34, .07, .05, 'mt#2b211c', .05, False); pic(k, 24.18, .02, 24.91, 2.28, 'olddoor#8a7a68', .03, 0); k.quad((25.22, 1.61, .012), (25.49, 1.61, .012), (25.49, 1.98, .012), (25.22, 1.98, .012), 'pa#e6e3d8', lm=0); shutter(k, 26.60, 28.65, .05, 2.28, 'tin#cfd0c8'); vents(k, 27.22, 2.58, V, 2, .30, .10); vents(k, 28.12, 2.58, V, 2, .30, .10)
+        # the north end: an awning of pale cloth with a striped skirt let down over a second stall's tables
+        a, b, zf, n = 29.7, L + .25, 1.92, 14
+        for i in range(n):
+            u, v = a + (b - a) * i / n, a + (b - a) * (i + 1) / n; k.net(np.array([[(x, 2.80 - .40 * s - .06 * math.sin(math.pi * s), .06 + (zf - .06) * s) for x in (u, v)] for s in np.linspace(0, 1, 5)]), 'cl#e4dfd0', two=True, lm=0)
+            for j in range(3): p, q_ = u + (v - u) * j / 3, u + (v - u) * (j + 1) / 3; k.quad((p, 2.05, zf + .01), (q_, 2.05, zf + .01), (q_, 2.40, zf), (p, 2.40, zf), 'cl#' + ('8f7a5a', 'e9e4d6', 'c8bfa8')[j], lm=0, two=True)
+        k.cyl((a, 2.40, zf), (b, 2.40, zf), .016, 'me#a9acae', n=6); [k.tube([(x, 1.95, .04), (x, 2.38, zf - .02)], .013, 'me#a9acae', n=5) for x in (a + .1, b - .1)]
+        frame(k, 30.4, 0, 31.4, 2.15, .06, .05, 'mt#3f6b58', .05, False); [pic(k, e, .02, e + .45, 2.09, 'cdoor#9fc4b4', .03, 0) for e in (30.45, 30.90)]; table(k, 32.2, 1.25); stool(k, 33.2, .55, 'c4241c')
 def canteen(k, x0, x1):
-    """the stall: an awning of striped sheet let down over a case of glass and steel with buns and packets in it, a hatch in the wall behind, a red trolley of cold drinks, bottles in a crate, red stools (381; no maker's name)"""
+    """the stall: an awning of striped sheet let down over a case of glass and steel with buns and packets in it, a hatch in the wall behind, a red trolley of cold drinks, bottles in a crate, red stools (12/5/2008; no maker's name)"""
     w = x1 - x0; n = 22; z1, y1, y0 = 1.85, 2.14, 2.60; C = ('stripe2', 'stripe3', 'stripe2', 'stripe1')
     for i in range(n):
         a, b = x0 - .12 + i * (w + .24) / n, x0 - .12 + (i + 1) * (w + .24) / n; s = C[i % 4]; k.net(np.array([[(x, y0 + (y1 - y0) * t - .05 * math.sin(math.pi * t), .04 + (z1 - .04) * t) for x in (a, b)] for t in np.linspace(0, 1, 5)]), s, two=True, lm=0); k.quad((a, y1 - .16, z1 + .01), (b, y1 - .16, z1 + .01), (b, y1, z1), (a, y1, z1), s, lm=0, two=True)
@@ -205,22 +214,22 @@ def canopy(k, x0=-5.6, x1=-1.6, z0=44.4, z1=48.6):
 def westwall(k, x=-7.1, spans=((-14.6, 43.3), (49.1, 58)), new=False):
     for a, b in spans: k.box(x - .12, 0, a, x + .12, 2.5, b, 'oldyel', skip='y', lm=8); k.box(x - .2, 2.5, a, x + .2, 2.6, b, 'grey', lm=0); k.solid((x - .15, 0, a), (x + .15, 2.6, b))
 def southwest(k):
-    """the sheds in the corner by the gate, their wide doors"""
-    W = 7.35
-    with k.at(6.55, 0, 55.4, ry=180): poly(k, rect(0, 0, W, 2.9), [], 'oldyel', 0, lm=9); k.box(0, 0, 0, W, .22, .04, 'footing', skip='z', lm=5); shutter(k, .8, 3.2, .05, 2.3, 'roofgreen#5f7f70'); shutter(k, 4.2, 6.4, .05, 2.3, 'tin#b9b7ac'); slope(k, [(-.3, 2.75, .6), (W + .4, 2.75, .6), (W + .4, 4.7, -3.2), (-.3, 4.7, -3.2)], 'roofold', 6); [vents(k, x, 2.5, 'xvent#7a7264', n=4, s=.2) for x in (2.0, 5.3)]; k.solid((0, 0, -.4), (W, 3, .05))
-    k.box(6.45, 0, 55.08, 6.62, 2.8, 55.46, 'oldyel', skip='y', lm=5)                                        # (where the sheds meet the yellow wall)
-    k.box(-.8, 0, 55.4, -.6, 2.6, 62, 'oldyel', skip='y', lm=5); k.box(-7.1, 0, 57.9, -.6, 2.6, 58.1, 'oldyel', skip='y', lm=6); k.solid((-7.1, 0, 57.8), (-.6, 2.6, 58.2))
+    """the shed in the corner by the gate, its wide door"""
+    W = 3.95; zf = SW[1] + 1.5
+    with k.at(3.15, 0, zf, ry=180): poly(k, rect(0, 0, W, 2.9), [], 'oldyel', 0, lm=9); k.box(0, 0, 0, W, .22, .04, 'footing', skip='z', lm=5); shutter(k, .8, 3.1, .05, 2.3, 'tin#b9b7ac'); slope(k, [(.0, 2.75, .6), (W + .4, 2.75, .6), (W + .4, 4.7, -3.2), (.0, 4.7, -3.2)], 'roofred#d8c2b4', 6); vents(k, 1.95, 2.5, 'xvent#7a7264', n=4, s=.2); k.solid((0, 0, -.4), (W, 3, .05))
+    k.box(3.05, 0, SW[1], 3.25, 2.8, zf + .06, 'oldyel', skip='y', lm=5); k.solid((3.0, 0, SW[1] - .1), (3.3, 2.8, zf + .1))        # (where the shed meets the yellow wall)
+    k.box(-.8, 0, zf, -.6, 2.6, 62, 'oldyel', skip='y', lm=5); k.box(-7.1, 0, 57.9, -.6, 2.6, 58.1, 'oldyel', skip='y', lm=6); k.solid((-7.1, 0, 57.8), (-.6, 2.6, 58.2))
 # ── 2008 and after ──
 def hoarding(k):
-    """corrugated sheets round the works, from B's corner across to the way through to the bicycles, and on down beside that (photographs of 12/5 and 20/11/2008)"""
-    P = [(67.9, 50.8), (31.1, 50.8), (31.1, 63.1), (46.2, 63.1)]
-    for m, ((x0, z0), (x1, z1)) in enumerate([*zip(P[:-1], P[1:]), ((28.92, 61.1), (28.92, 55.3))]):      # (and where the shed's gable had stood)
-        L = math.hypot(x1 - x0, z1 - z0); n = int(L / 1.05)
+    """corrugated sheets round the works, as the photograph of 12/5/2008 has them: grey ones right across the yard from the east house to the old tree, dark green ones on from there, that turn at a corner toward the yellow wall; the opening left beside that wall and the grey lane from it to the bicycles are a guess"""
+    P = [((67.9, 47.6), (46.0, 45.6), 'hoardg', 2.12), ((46.0, 45.6), (32.5, 46.5), 'hoardg', 2.12), ((31.75, 46.15), (25.2, 45.9), 'hoard', 2.55), ((25.2, 45.9), (25.15, 49.2), 'hoard', 2.55), ((32.35, 46.5), (32.35, 63.5), 'hoardg', 2.12), ((32.35, 63.5), (46.2, 63.5), 'hoardg', 2.12), ((SW[0] - .1, 57.2), (SW[0] - .1, SW[1] + .1), 'hoardg', 2.12)]      # (the last: where the shed's gable had stood)
+    for m, ((x0, z0), (x1, z1), mat, H_) in enumerate(P):
+        L = math.hypot(x1 - x0, z1 - z0); n = max(2, int(L / 1.05))
         with k.at(x0, 0, z0, ry=math.degrees(math.atan2(-(z1 - z0), x1 - x0))):
-            r = np.random.default_rng(int(L)); 
-            for i in range(n): a = i * L / n; h = 2.75 + r.uniform(-.05, .05); d = .02 * (i % 2); k.quad((a, 0, d), (a + L / n + .03, 0, d), (a + L / n + .03, h, d), (a, h, d), 'hoard' if m == 0 and i > n * .62 else 'hoardg', lm=8, two=True)
-            for i in range(0, n, 3): k.box(i * L / n, 0, -.09, i * L / n + .05, 2.7, -.03, 'mt#4d463c', lm=0)
-            k.solid((0, 0, -.12), (L, 2.8, .06))
+            r = np.random.default_rng(int(L * 10))
+            for i in range(n): a = i * L / n; h = H_ + r.uniform(-.05, .05); d = .02 * (i % 2); k.quad((a, 0, d), (a + L / n + .03, 0, d), (a + L / n + .03, h, d), (a, h, d), mat, lm=8, two=True)
+            for i in range(0, n, 3): k.box(i * L / n, 0, -.09, i * L / n + .05, H_ - .06, -.03, 'mt#4d463c', lm=0)
+            s = max(1, int(L / 3)) if abs(z1 - z0) > .1 and abs(x1 - x0) > .1 else 1; [k.solid((i * L / s - .02, 0, -.12), ((i + 1) * L / s + .02, 2.6, .06)) for i in range(s)]
 def works(k):
     """behind the sheets: brick heaps, the first columns of the new house, and by the gate the footings of the hall (seen from the second floor; from the air on 13/10/2008)"""
     heap(k, 33, 64, 56.4, 62.6, 1.5, 700, 8); r = np.random.default_rng(2)
@@ -249,6 +258,7 @@ def Cnew(k):
             for q in (-.17, .17):
                 if 0 < x + q < W: prism(k, [(0, 14.7), (.18, 14.66), (.24, 15.3), (.55, 15.95), (.55, Yt), (0, Yt)], x + q - .08, x + q + .08, 'mt#5d2722')
             k.solid((p0, 0, -.55), (p1, 3, .15))
+            if i < n: k.box(x + P, 0, -.58, x + w - P, .123, .02, 'grey', skip='yzxX', lm=6)      # the edge of its floor, between the piers
         for f in range(4):
             y, C = LV[f], (3.8, 7.95, 12.05, 16.1)[f]; k.panel((0, y, 0), (1, 0, 0), (0, 0, -1), W, D if f else D, 'whitefl', lm=5); k.panel((0, C, -D), (1, 0, 0), (0, 0, 1), W, D, 'ceilw', lm=4)
             if f:
@@ -260,7 +270,7 @@ def Cnew(k):
     with k.at(68.2, 0, 50.53, ry=180): block(1, 4.48, D)
     with k.at(63.72, 0, 50.53, ry=-90): poly(k, rect(0, 0, 4.53, Yt), [arch(.55, 4.0, 0, 2.95, 3.55, 8), rect(.7, 5.22, 3.8, 7.38), rect(.7, 8.95, 3.8, 11.45), arch(.7, 3.8, 13.05, 15.0, 15.62, 8)], 'yel', 0, lm=7)
     # open to the south yard on the ground; closed above
-    x1, x0 = 63.72 + 4.48, 63.72 - W; k.panel((x0, .12, 57.4), (1, 0, 0), (0, 0, -1), x1 - x0, .01, 'whitefl', lm=2); k.panel((x0, .12, 65.6), (1, 0, 0), (0, 0, -1), x1 - x0, 8.2, 'whitefl', lm=4); k.panel((x0, 3.8, 57.4), (1, 0, 0), (0, 0, 1), x1 - x0, 8.2, 'ceilw', lm=3)
+    x1, x0 = 63.72 + 4.48, 63.72 - W; k.panel((x0, .12, 57.4), (1, 0, 0), (0, 0, -1), x1 - x0, .01, 'whitefl', lm=2); k.panel((x0, .12, 65.6), (1, 0, 0), (0, 0, -1), x1 - x0, 8.2, 'whitefl', lm=4); k.panel((x0, 3.8, 57.4), (1, 0, 0), (0, 0, 1), x1 - x0, 8.2, 'ceilw', lm=3); k.panel((63.72, .118, 57.5), (1, 0, 0), (0, 0, -1), 4.48, 4.6, 'whitefl', lm=4); k.panel((63.72, 3.8, 52.9), (1, 0, 0), (0, 0, 1), 4.48, 4.6, 'ceilw', lm=3)
     with k.at(x0, 0, 65.6): U = [rect((i + .5) * w - 1.2, y, (i + .5) * w + 1.2, y + 1.7) for i in range(n) for y in (5.0, 9.1, 13.2)]; wall(k, rect(0, 3.8, W + 4.48, Yt), [], 'yel', .2, None, 5); [(pic(k, (i + .5) * w - 1.2 + j * .8, y, (i + .5) * w - 1.2 + (j + 1) * .8, y + 1.7, 'bwin', .02, 0)) for i in range(n + 1) for y in (5.0, 9.1, 13.2) for j in range(3)]
     for i in range(n + 2): x = min(x1 - .3, x0 + i * w); [k.box(x - .3, 0, z - .3, x + .3, 3.8, z + .3, 'yel', lm=5) for z in (60.5, 65.2)]; [k.solid((x - .3, 0, z - .3), (x + .3, 3, z + .3)) for z in (60.5, 65.2)]
     for x, s in ((x0, -1), (x1, 1)):
@@ -360,12 +370,12 @@ def shutter2(k, a, b, h):
     pic(k, a, .02, b, h, 'roofgreen#5a7a6c', -.12, 9, uv=((0, 0), (0, b - a), (h, b - a), (h, 0))); frame(k, a, 0, b, h, .06, .06, 'mt#2c4a3e', -.06, False); k.quad((a - .15, h + .10, .62), (b + .15, h + .10, .62), (b + .15, h + .30, .0), (a - .15, h + .30, .0), 'tin#6f7f74', lm=6, two=True); [k.tube([(q, h - .15, .02), (q, h + .11, .56)], .012, 'mt#3a4a42', n=4) for q in (a, b)]
 def oldshed(k, W):
     """the shed: a grey-brown wall, vents in groups under the eaves, tiles gone dark; a tall yellow gable at its east end, a hip at the west (in the yellow wall's own axes)"""
-    z0, z1, e = -.95, -6.2, 3.02; L = W - .2; zr = (z0 + z1) / 2; yr = 5.35; q = 2.6; k.box(.25, 0, z1, L, e, z0, 'oldwall', skip='yYx', lm=7)
-    for x in np.arange(2.0, L - 1, 2.55): vents(k, x, 2.42, 'xvent#6f665a', 2 + int(x * 3) % 2, .22, .07, z0 + .02)
+    z0, z1, e = -.95, -5.6, 3.38; L = W - 1.6; zr = (z0 + z1) / 2; yr = 5.62; q = 2.6; k.box(.25, 0, z1, L, e, z0, 'oldwall', skip='yYx', lm=7)
+    for x in np.arange(1.6, L - 1, 3.3): vents(k, x, 2.76, 'xvent#6f665a', 3, .25, .12, z0 + .02)
     o = .55; t = (yr - e) / (z0 - zr); ye = e - .30; slope(k, [(.12, ye, z0 + o), (L + o, ye, z0 + o), (L - q, yr, zr), (.12, yr, zr)], 'roofold', 8); slope(k, [(L + o, ye, z1 - o), (.12, ye, z1 - o), (.12, yr, zr), (L - q, yr, zr)], 'roofold', 5); slope(k, [(L + o, ye, z0 + o), (L + o, ye, z1 - o), (L - q, yr, zr)], 'roofold', 5); k.box(.12, ye - .05, z0 + o - .05, L + o, ye + .02, z0 + o, 'mt#5a4838', lm=0)
     [k.tube([a, b], .09, 'mt#7d6a5c', n=6) for a, b in (((.12, yr + .03, zr), (L - q, yr + .03, zr)), ((L + o, ye + .04, z0 + o), (L - q, yr + .03, zr)), ((L + o, ye + .04, z1 - o), (L - q, yr + .03, zr)))]
-    g = [(z0 + .62, 0), (z0 + .62, 3.30), (zr, 5.95), (z1 - .3, 3.30), (z1 - .3, 0)]; prism(k, g, -.05, .24, 'yel#e6c06a', 9); k.solid((-.05, 0, z1 - .3), (.3, 3, z0 + .7)); k.solid((0, 0, z1), (L, 3, z0))
-COURT = ((28.5, 78.2, 28.5, 61.0, 'w'), (40.0, 78.2, 28.5, 78.2, 's'), (40.0, 70.5, 40.0, 78.2, 'e'))       # its three walls: from, to
+    g = [(z0 + .62, 0), (z0 + .62, 3.62), (zr, 6.02), (z1 - .3, 3.62), (z1 - .3, 0)]; prism(k, g, -.05, .24, 'yel#e6c06a', 9); k.solid((-.05, 0, z1 - .3), (.3, 3, z0 + .7)); k.solid((0, 0, z1), (L, 3, z0))
+COURT = ((28.5, 78.2, 28.5, 59.4, 'w'), (40.0, 78.2, 28.5, 78.2, 's'), (40.0, 70.5, 40.0, 78.2, 'e'))       # its three walls: from, to
 def bikes(k, seed=5):
     """the bicycles in it, a set of their own: drawn only for who can see into that yard"""
     from xedap import rank; PL = 0
@@ -378,8 +388,8 @@ def bikes(k, seed=5):
                 u = (PL % 4) / 4; v = (PL // 4 % 2) / 2; q = min(max(x, .2), L - .2); pic(k, q - .155, 1.86, q + .155, 2.09, 'plates', .062, 30, uv=((u, v), (u + .25, v), (u + .25, v + .5), (u, v + .5))); PL += 1
     rank(k, 29.55, 64.3, 0, .56, 11, 180, seed); rank(k, 29.55, 71.6, 0, .56, 8, 180, seed + 1); rank(k, 30.0 + 6.9, 77.15, .56, 0, 5, 90 + 180, seed + 2); rank(k, 30.9, 77.15, .56, 0, 5, 90 + 180, seed + 3, gap=.8); rank(k, 38.95, 71.4, 0, .56, 8, 0, seed + 4); rank(k, 32.4, 63.95, .56, 0, 9, 90, seed + 5, gap=.75)
 def bikecourt(k):
-    """where the bicycles were left: a yard of old cement behind the yellow wall, reached between the old classrooms and the shed, walls of bare brick with a plate for each class; it lies toward Phan Đình Phùng, and ended at a wall with a shut iron door (12/5/2008: 386, 387, 390. Which side: he remembers; the ground: pictures from the air 2000-2008; how the walls ran: a guess)"""
-    X0_, X1_, Z0, Z1 = 28.5, 40.0, 61.0, 78.2; k.panel((28.95, .003, Z0 + 2), (1, 0, 0), (0, 0, -1), 2.1, Z0 + 2 - 55.4, 'drive', lm=12, uv0=(3.1, .4)); k.panel((X0_, .0, Z1), (1, 0, 0), (0, 0, -1), 23.0, Z1 - Z0, 'court', lm=11, uv0=(.7, 1.9))
+    """where the bicycles were left: a yard of old cement behind the yellow wall, reached between the old classrooms and the shed, walls of bare brick with a plate for each class; it lies toward Phan Đình Phùng, and ended at a wall with a shut iron door (12/5/2008. Which side: he remembers; the ground: pictures from the air 2000-2008; how the walls ran: a guess)"""
+    X0_, X1_, Z0, Z1 = 28.5, 40.0, 59.4, 78.2; k.panel((30.9, .003, Z0 + .6), (1, 0, 0), (0, 0, -1), 1.75, Z0 + .6 - 51.4, 'drive', lm=12, uv0=(3.1, .4)); k.panel((X0_, .0, Z1), (1, 0, 0), (0, 0, -1), 23.0, Z1 - Z0, 'court', lm=11, uv0=(.7, 1.9))
     H = 2.75
     for xa, za, xb, zb, w in COURT:                                        # each wall in a frame of its own: x along it to the right hand, the court before it
         L = math.hypot(xb - xa, zb - za)
@@ -393,7 +403,7 @@ def bikecourt(k):
                 [(k.box(a + .01, .04, -.16, b - .01, 2.32, -.13, 'iron', skip='zxXyY', lm=12), frame(k, a + .01, .04, b - .01, 2.32, .05, .02, 'mt#274639', -.11), k.box(a + .05, 1.12, -.13, b - .05, 1.17, -.11, 'mt#274639', lm=0)) for a, b in ((4.2, 5.25), (5.25, 6.3))]; k.tube([(5.13, 1.30, -.09), (5.20, 1.20, -.07), (5.30, 1.20, -.07), (5.37, 1.30, -.09)], .012, 'me#8d8f92', n=5); k.box(5.215, 1.10, -.085, 5.285, 1.19, -.055, 'me#a08a4a', lm=0)
             k.solid((0, 0, -.25), (L, 2.8, .08))
     # the short end of the west wall, from the shed's corner
-    k.box(28.45, 0, 60.9, 28.72, H, 61.1, 'oldwall', skip='y', lm=5); k.solid((28.3, 0, 60.6), (28.98, 3, 61.2)); k.box(28.5, 0, 60.95, 28.98, 3.0, 61.15, 'oldwall', skip='y', lm=5)
+    k.box(28.45, 0, 59.2, SW[0] + .05, H, 59.42, 'oldwall', skip='y', lm=7); k.solid((28.3, 0, 59.0), (SW[0] + .05, 3, 59.5)); k.box(SW[0] - .17, 0, 57.3, SW[0] + .05, H, 59.42, 'oldwall', skip='y', lm=7); k.solid((SW[0] - .2, 0, 57.2), (SW[0] + .05, 3, 59.5))
     for a in ((28.6, 0, 63.9, 30.6, 1.1, 70.5), (28.6, 0, 71.2, 30.6, 1.1, 76.1), (36.5, 0, 76.1, 39.8, 1.1, 78.1), (30.5, 0, 76.1, 33.6, 1.1, 78.1), (38.0, 0, 70.9, 39.9, 1.1, 76.1), (32.0, 0, 63.0, 37.3, 1.1, 64.9)): k.solid(a[:3], a[3:])
     toilets(k)
 def toilets(k):
@@ -436,9 +446,9 @@ def college(k, part='all'):
                 for q in np.arange(-(x1 - x0) / 2 + 1.6, (x1 - x0) / 2 - 1, 3.1): frame(k, q - .6, .95, q + .6, 2.3, .07, .05, DK, .05); [pic(k, a, 1.0, a + .55, 2.25, 'clouv', .03, 0) for a in (q - .55, q)]
         k.solid((x0, 0, z0), (x1, 3, z1))
 def column(k, x, z, h):
-    """a round yellow post on a square foot"""
-    k.box(x - .21, 0, z - .21, x + .21, .62, z + .21, 'oldyel', r=.02, lm=8); k.box(x - .24, .62, z - .24, x + .24, .68, z + .24, 'oldyel', lm=0)
-    with k.at(x, 0, z): k.lathe([(.145, .68), (.14, .72), (.13, h - .12), (.17, h - .10), (.17, h)], 'yel', 16, lm=8)
+    """a round yellow post on a square foot (19/5/2008)"""
+    k.box(x - .19, 0, z - .19, x + .19, .53, z + .19, 'oldyel', r=.02, lm=8); k.box(x - .21, .50, z - .21, x + .21, .56, z + .21, 'oldyel', lm=0)
+    with k.at(x, 0, z): k.lathe([(.140, .56), (.135, .60), (.13, h - .12), (.17, h - .10), (.17, h)], 'yel', 16, lm=8)
     k.solid((x - .22, 0, z - .22), (x + .22, 2, z + .22))
 def crate(k, x, y, z, c, i=0):
     """an open crate for bottles"""
@@ -451,12 +461,28 @@ def table(k, x, z):
     """a folding table with a sheet of tin for a top, four red and blue stools"""
     with k.at(x, 0, z): k.box(-.45, .66, -.30, .45, .685, .30, 'me#b4b8ba', r=.006, lm=0); [k.tube([(a * .40, .66, b * .26), (-a * .34, 0, b * .26)], .011, 'me#8d9194', n=5) for a in (-1, 1) for b in (-1, 1)]; k.cyl((-.10, .685, .05), (-.10, .80, .05), .035, 'pl#c9c4b2', n=9); k.cyl((.12, .685, -.06), (.12, .77, -.06), .03, 'gl#9fc0b4', n=8); k.solid((-.45, 0, -.3), (.45, .7, .3))
     for i, (a, b) in enumerate(((-.7, .1), (.72, -.08), (-.1, .58), (.2, -.56))): stool(k, x + a, z + b, ('c4241c', '2a62b0')[i % 2])
-ROWZ = (4.6, 40.2)                                                    # the row along Cửa Bắc, from its north gable to its hip by the gate
+ROWX, ROWZ = (-2.83, 4.54), (5.2, 38.7)                                # the row along Cửa Bắc: its back and its face, its north gable and its south one
+SW = (31.12, 51.55)                                                   # the yellow wall's east end, by the way to the bicycles
 def rowhouse(k):
-    """one long low house along Cửa Bắc, its front to the yard: a gable at the north end, a hip by the gate; tiles still red to the north, gone mossy under the trees to the south"""
-    x0, x1, (z0, z1), h, o, p = -5.2, 2.2, ROWZ, 3.15, .55, 27; t = math.tan(math.radians(p)); xm = (x0 + x1) / 2; y = h - o * t + .10; yr = h + (x1 - x0) / 2 * t + .10; q = 3.2; zm = 21.6; a, b = x0 - o, x1 + o
-    k.box(x0, 0, z0, x1, h, z1, 'oldyel', skip='yYz', lm=8)
-    with k.at(0, 0, z0, ry=180): poly(k, [(-x1, 0), (-x0, 0), (-x0, h), (-xm, yr - .1), (-x1, h)], [], 'oldyel', 0, lm=8)
-    for m, za, zb in (('roofred#ead2c4', z0 - .3, zm), ('roofold#dccdbd', zm, z1 - q)): slope(k, [(b, y, zb), (b, y, za), (xm, yr, za), (xm, yr, zb)], m, 8); slope(k, [(a, y, za), (a, y, zb), (xm, yr, zb), (xm, yr, za)], m, 6)
-    m = 'roofold#dccdbd'; slope(k, [(b, y, z1 + o), (b, y, z1 - q), (xm, yr, z1 - q)], m, 8); slope(k, [(a, y, z1 - q), (a, y, z1 + o), (xm, yr, z1 - q)], m, 5); slope(k, [(a, y, z1 + o), (b, y, z1 + o), (xm, yr, z1 - q)], m, 6)
-    r = 'mt#7d5a4a'; k.tube([(xm, yr + .03, z0 - .3), (xm, yr + .03, z1 - q)], .10, r, n=7); [k.tube([(xx, y + .04, z1 + o), (xm, yr + .03, z1 - q)], .085, r, n=6) for xx in (a, b)]; k.box(b - .06, y - .14, z0 - .3, b, y + .01, z1 + o, 'mt#54402f', lm=0); k.box(a, y - .14, z1 + o - .06, b, y + .01, z1 + o, 'mt#54402f', lm=0); k.solid((x0, 0, z0), (x1, h, z1)); return y, t
+    """one long house along Cửa Bắc, its front to the yard, under a steep roof with a gable at either end: tiles still red to the north, gone mossy under the trees to the south; past the north gable the roof runs on over a porch, as far as the main building, its last strip pale sheet"""
+    (x0, x1), (z0, z1), h, o = ROWX, ROWZ, 3.30, .58; xm = (x0 + x1) / 2; y, yr = 2.95, 6.40; t = (yr - y) / (x1 + o - xm); a, b = x0 - o, x1 + o; zn, zp, zm, zs = .16, 2.1, 21.6, z1 + .58
+    k.box(x0, 0, z0, x1, h, z1, 'oldyel', skip='yYzZ', lm=8)
+    G = [(-x1, 0), (-x0, 0), (-x0, h + .10), (-xm, yr - .12), (-x1, h + .10)]
+    with k.at(0, 0, z0, ry=180):                                        # the north gable, under the porch: old wash with patches of plaster gone, a door of grey sheet
+        poly(k, G, [], 'oldyel', 0, lm=9); pic(k, -3.02, .02, -1.86, 2.2, 'tin#7f8076', .04, 9, uv=((0, 0), (1.16, 0), (1.16, 2.2), (0, 2.2))); frame(k, -3.07, 0, -1.81, 2.25, .06, .05, 'mt#55534a', .05, False)
+    with k.at(0, 0, z1): poly(k, [(-p, q) for p, q in G][::-1], [], 'oldyel', 0, lm=7)
+    for m, za, zb in (('roofred#dccac0', zp, zm), ('roofold#d2d0b6', zm, zs)): slope(k, [(b, y, zb), (b, y, za), (xm, yr, za), (xm, yr, zb)], m, 8); slope(k, [(a, y, za), (a, y, zb), (xm, yr, zb), (xm, yr, za)], m, 6)
+    slope(k, [(b, y + .02, zp + .12), (b, y + .02, zn), (xm, yr + .02, zn), (xm, yr + .02, zp + .12)], 'tin#dcd8c6', 6); slope(k, [(a, y + .02, zn), (a, y + .02, zp + .12), (xm, yr + .02, zp + .12), (xm, yr + .02, zn)], 'tin#dcd8c6', 5)
+    r = 'mt#7d5a4a'; k.tube([(xm, yr + .03, zp), (xm, yr + .03, zs)], .10, r, n=7); W = 'mt#5a4838'; k.box(b - .06, y - .14, zn, b, y + .01, zs, W, lm=0); k.box(a, y - .14, zn, a + .06, y + .01, zs, W, lm=0)
+    for s, e in ((1, b), (-1, a)):                                      # the edges of the south gable's roof; below the porch's roof its dark boards and rafters
+        k.tube([(e, y + .05, zs - .03), (xm, yr + .06, zs - .03)], .07, r, n=6); Q = np.array([(e, y - .05, zn), (e, y - .05, z0), (xm, yr - .05, z0), (xm, yr - .05, zn)], float); n = nrm(np.cross(Q[1] - Q[0], Q[3] - Q[0]))
+        if n[1] > 0: Q = Q[::-1]; n = -n
+        k.add(Q, np.tile(n, (4, 1)), Q[:, [2, 1]] / 1.6, [[0, 1, 2], [0, 2, 3]], 'pine#6d5a48', Q[:, [2, 1]], 4)
+        for z in np.arange(zn + .25, z0, .72): k.tube([(e - s * .03, y - .10, z), (xm, yr - .10, z)], .035, W, n=4, caps=False)
+    zc = 2.17; k.box(a + .3, 2.66, zc - .08, b - .3, 2.84, zc + .08, 'mt#6a5646', lm=0); [column(k, x, zc, 2.66) for x in (4.12, .92, -2.28)]; [k.tube([(x, 2.84, zc), (x, y + (min(x - a, b - x)) * t - .12, zc)], .05, W, n=5) for x in (4.12, .92, -2.28)]
+    k.solid((x0, 0, z0), (x1, h, z1)); return y, t
+def shackN(k):
+    """a low yellow room at the north-west corner, between the main building's end and the street: a green louvred window, a small vent (seen past the porch in the class photograph)"""
+    k.box(-6.9, 0, -7.6, -2.9, 3.4, -.35, 'oldyel', skip='yY', lm=5); slope(k, [(-2.5, 3.25, .1), (-2.5, 3.25, -8.0), (-6.95, 4.1, -8.0), (-6.95, 4.1, .1)], 'roofold', 4, True)
+    with k.at(-2.9, 0, -.35, ry=90): frame(k, .35, .85, 1.45, 2.0, .07, .05, 'mt#2f4f42', .05); [pic(k, a, .92, a + .48, 1.93, 'clouv#7fa894', .03, 0) for a in (.42, .90)]; vents(k, .55, 2.45, 'xvent#6f665a', 1, .24)
+    k.solid((-6.9, 0, -7.6), (-2.9, 3, -.35))

@@ -201,14 +201,14 @@ def breeze(W=512, H=512):
                 t = a * math.pi / 2 + math.pi / 4; X, Y = cx + math.cos(t) * q * .21, cy + math.sin(t) * q * .21; P = [(X + q * .19 * math.cos(b) * (1 if abs(math.cos(b)) > .1 else .8), Y + q * .19 * math.sin(b)) for b in np.linspace(0, 6.283, 20)]; d.polygon(P, 0)
             d.line([(cx - q * .5, cy - q * .5 + q * .03), (cx + q * .5, cy - q * .5 + q * .03)], fill=255, width=int(q * .09))
     a = np.array(A.resize((W, H), Image.LANCZOS)); f = fbm(H, W, 10, 10, 3, 5, .6); alpha('breeze', mix(hexc('#8a8478'), hexc('#c2baa9'), f), a, 86)
-def grille(W=512, H=448):
-    """a window's iron grille: a square set on its corner between bars, twice across (1.2 × 1.05 m)"""
-    s = 3; A = Image.new('L', (W * s, H * s), 0); d = ImageDraw.Draw(A); w = int(.016 * W * s / 1.2); L = lambda *p: d.line([(x * W * s, y * H * s) for x, y in p], fill=255, width=w, joint='curve')
-    for x in (.02, .25, .5, .75, .98): L((x, 0), (x, 1))
-    for y in (.03, .5, .97): L((0, y), (1, y))
-    for cx in (.25, .75):
-        for cy in (.265, .735): L((cx - .16, cy), (cx, cy - .17), (cx + .16, cy), (cx, cy + .17), (cx - .16, cy))
-    f = fbm(H, W, 9, 9, 3, 4); alpha('grille', mix(hexc('#4a3b30'), hexc('#7a5a44'), f), np.array(A.resize((W, H), Image.LANCZOS)), 86)
+def grille(W=384, H=560):
+    """the old classrooms' window iron: thin bars in steps, a quarter round at either side (.80 × 1.19 m, photograph of 5/9/2006)"""
+    s = 3; A = Image.new('L', (W * s, H * s), 0); d = ImageDraw.Draw(A); w = max(3, int(.012 * W * s / .8)); L = lambda *p: d.line([(x * W * s, y * H * s) for x, y in p], fill=255, width=w, joint='curve')
+    for m in (0, 1):
+        X = (lambda x: 1 - x) if m else (lambda x: x); Q = lambda *p: L(*[(X(x), y) for x, y in p])
+        Q((.14, .02), (.14, .115)); Q((.273, .115), (.273, .90)); Q((0, .21), (.42, .21), (.42, .90)); Q((0, .305), (.273, .305)); Q((.14, .47), (.42, .47)); Q((.14, .70), (.42, .70)); Q((0, .62), (.14, .62)); Q(*[(.14 * math.sin(t), .50 - .095 * math.cos(t)) for t in np.linspace(0, np.pi / 2, 10)], (.14, .90))
+    L((0, .02), (1, .02)); L((0, .115), (1, .115)); L((.42, .305), (.58, .305)); L((0, .90), (1, .90)); L((0, .98), (1, .98)); L((.5, .90), (.5, .98))
+    f = fbm(H, W, 9, 9, 3, 4); alpha('grille', mix(hexc('#8d8468'), hexc('#b7ac8c'), f), np.array(A.resize((W, H), Image.LANCZOS)), 86)
 def dry(S=512):
     """single fallen leaves, four by four, yellow, tan, brown, a few still green"""
     r = np.random.default_rng(5); n = 4; q = S // n; im = np.zeros((S, S, 4), np.uint8); im[..., :3] = (150, 120, 60); C = ['#d9b23a', '#c79a34', '#b07a34', '#8a5a2c', '#e2c65a', '#9c8a3c', '#a86a30', '#c9a83c', '#7a4a28', '#d2a63a', '#8f9a44', '#b98a3a', '#e0bc48', '#96632e', '#c4aa52', '#a98436']
@@ -241,18 +241,11 @@ def rails(W=1024, w=1.31, h=.72):
                     for t in np.linspace(0, 4.4, 30): r = .040 * (1 - .15 * t); q.append((((i + .5) * c + sg * (c * .25) + sg * r * math.cos(t + .6)) * p, y(h - .066 + r * 1.12 * math.sin(t + .6))))
                     d.line(q, fill=255, width=int(.011 * p), joint='curve')
         f = fbm(H, W, 10, 20, 4, 5, .6); c = mix(hexc('#a89c80'), hexc('#e2d9c0'), np.clip(f * 1.5 - .1, 0, 1)); ru = np.clip((fbm(H, W, 20, 40, 14, 4, .6) - .62) * 7, 0, 1); c = mix(c, hexc('#7a4a2c'), ru * .7); alpha(name, c, np.array(A.resize((W, H), Image.LANCZOS)), 86)
-def ringgate(W=512, H=1024):
-    """the stair's iron leaves, painted yellow long ago: tall bars joined by rings, a square mesh below"""
-    s = 3; A = Image.new('L', (W * s, H * s), 0); d = ImageDraw.Draw(A); q = W * s / 4; lw = int(5 * s)
-    for i in range(5): d.line([(i * q, 0), (i * q, H * s * .30)], fill=255, width=lw) if False else None
-    for j in range(7):
-        for i in range(4):
-            cx = (i + .5) * q; cy = H * s * (.04 + .088 * j) + (q * .0); R = q * .30
-            if (i + j) % 2 == 0: P = [(cx + R * math.cos(t), cy + R * math.sin(t)) for t in np.linspace(0, 6.283, 9 if j % 3 else 25)]; d.line(P, fill=255, width=lw, joint='curve'); d.line([(cx - R, cy), (cx - q, cy)], fill=255, width=lw); d.line([(cx + R, cy), (cx + q, cy)], fill=255, width=lw); d.line([(cx, cy - R), (cx, cy - H * s * .088 * 2 + R)], fill=255, width=lw); d.line([(cx, cy + R), (cx, cy + H * s * .088 * 2 - R)], fill=255, width=lw)
-    y0 = H * s * .62
-    for i in range(1, 8): d.line([(i * W * s / 8, y0), (i * W * s / 8, H * s)], fill=255, width=lw)
-    for j in range(1, 6): d.line([(0, y0 + j * (H * s - y0) / 6), (W * s, y0 + j * (H * s - y0) / 6)], fill=255, width=lw)
-    d.rectangle([0, 0, W * s - 1, H * s - 1], outline=255, width=16 * s); d.rectangle([0, y0 - 9 * s, W * s, y0 + 9 * s], fill=255); f = fbm(H, W, 20, 10, 4, 5, .6); c = mix(hexc('#a98f52'), hexc('#d4bd80'), f); ru = np.clip((fbm(H, W, 40, 20, 14, 4, .6) - .60) * 7, 0, 1); alpha('ringgate', mix(c, hexc('#6a4a2c'), ru * .6), np.array(A.resize((W, H), Image.LANCZOS)), 86)
+def ringgate(W=384, H=1120, w=.74, h=2.24):
+    """a leaf of the stair's iron door, painted yellow long ago: rings joined by bars above, a panel of upright bars from the hip down (19/5/2008)"""
+    s = 3; A = Image.new('L', (W * s, H * s), 0); d = ImageDraw.Draw(A); p = W * s / w; lw = int(.011 * p); y0 = (h - .80) * p
+    rings_(d, W, H, s, 3, 4, .03 * p, y0, .066 * p, lw); [d.line([(i * W * s / 5, y0), (i * W * s / 5, H * s)], fill=255, width=lw) for i in range(1, 5)]; d.line([(0, y0 + .40 * p), (W * s, y0 + .40 * p)], fill=255, width=lw)
+    d.rectangle([0, 0, W * s - 1, H * s - 1], outline=255, width=int(.032 * p)); d.rectangle([0, y0 - .016 * p, W * s, y0 + .016 * p], fill=255); ironpaint('ringgate', A, W, H, 4)
 def hoopboard(W=768, H=470):
     """a basket's board: white paint gone grey, its square, a scrawl or two"""
     im = Image.new('RGB', (W, H), rgb('#dcdcd2')); d = ImageDraw.Draw(im); d.rectangle([4, 4, W - 5, H - 5], outline=rgb('#39424c'), width=12); d.rectangle([W * .355, H * .44, W * .645, H * .86], outline=rgb('#39424c'), width=11); r = np.random.default_rng(4)
@@ -305,11 +298,60 @@ def main():
     roof('tileold', '#8a6a58', '#5e4a40', '#b08a74', .62, .55, 31); roof('tilered', '#9a5743', '#6f3f33', '#bd8068', .16, .32, 41)
     terrazzo('terrazzo', '#6b352c', ['#7f4438', '#8f5a4a', '#a7826f', '#5a2a24', '#c0a08c', '#4a2420']); terrazzo('terrapink', '#a8877c', ['#b89a8e', '#cdb8ab', '#8f6a60', '#7a5a52', '#dccfc4', '#a0766a'], seed=5); terrazzo('terrabrown', '#8a7666', ['#8f7c6c', '#a8988a', '#665447', '#c4b8aa', '#55463c', '#97806c'], seed=7)
     glazed('doorleaf', .60, 2.42, 2, 4, .30, 2); glazed('casement', .62, 1.9, 2, 4, 0, seed=5); glazed('casetop', .62, .62, 2, 2, 0, seed=6, m=.06); glazed('archdoor', .62, 2.31, 2, 4, .24, 1, frame='#231817', line='#b9ae86', seed=8); beaded('cdoor', .55, 2.36, [(.34, 2), (.12, 1), (.30, 2)]); shutters('dlouv', .6, 1.9, '#37282a', '#5d4a4c', '#1d1516'); shutters('glouv', .6, .6, '#3a2f2d', '#a7a39a', '#4a4744', mid=False); shutters('plouv', .6, 1.9, '#d3c9b2', '#ddd5c2', '#8d8370'); shutters('slouv', .32, 1.84, '#33221f', '#cbbfa4', '#6a5c48', W=160); shutters('clouv', .45, 1.4, '#4a3830', '#cdbb94', '#6a5a42', mid=False)
-    spokes(); wire(); archtop(); stagefl(); coping(); tile30(); plaques(); ndoor(); steppic(); foldgate(); dark_leaves(); brickbare(); plates(); posters07(); signs2(); notices(); goods(); breeze(); grille(); dry(); desk()
+    spokes(); wire(); archtop(); stagefl(); coping(); tile30(); plaques(); ndoor(); steppic(); foldgate(); dark_leaves(); brickbare(); plates(); posters07(); signs2(); notices(); goods(); breeze(); grille(); dry(); desk(); ringtop(); sqgrid(); stain(); leafmass(); flamleaf(); slabpatch(); rulesboard()
 def steppic(W=1536, H=272):
     """a stair's tread of brown terrazzo, 1.74 m by .31: three slabs, the two at its ends paler; worn pale along its edge, dark in the joints and at the back"""
     r = np.random.default_rng(27); im = np.full((H, W, 3), rgb('#86725f'), np.uint8); C = ['#97816c', '#b3a08c', '#6a5848', '#cfc2b2', '#574638', '#a08872']
     for i in range(15000): x, y = r.integers(0, W), r.integers(0, H); a = r.uniform(1.2, 4.2); p = [(x + a * np.cos(t) * r.uniform(.5, 1), y + a * np.sin(t) * r.uniform(.5, 1)) for t in np.linspace(0, 6.28, 6)[:-1]]; cv2.fillPoly(im, [np.array(p, np.int32)], rgb(C[int(r.integers(len(C)))]), cv2.LINE_AA)
     c = im.astype(np.float32); f = fbm(H, W, 4, 18, 9, 6, .6); c = c * (.80 + .34 * f)[..., None]; x = np.arange(W) / W * 1.74; e = np.minimum(x, 1.74 - x); c = c * np.where(e < .30, 1.17, .98)[None, :, None]; j = np.clip(1 - np.abs(e - .30) / .0032, 0, 1); c = mix(c, np.zeros_like(c) + hexc('#4a3d32'), np.tile(j[None], (H, 1)) * .8); y = 1 - (np.arange(H) + .5) / H
-    c = c * (1 + .16 * np.clip(1 - y / .16, 0, 1) - .20 * np.clip((y - .86) / .14, 0, 1))[:, None, None]; st = np.clip((fbm(H, W, 3, 9, 19, 5, .6) - .56) * 3, 0, 1); save('steppic', c * (1 - .18 * st[..., None]), 82)
+    c = c * (1 + .16 * np.clip(1 - y / .16, 0, 1) - .20 * np.clip((y - .86) / .14, 0, 1))[:, None, None]; st = np.clip((fbm(H, W, 3, 9, 19, 5, .6) - .56) * 3, 0, 1); c = c * (1 - .18 * st[..., None]); q = cv2.blur(c, (41, 41)); save('steppic', (q + (c - q) * .55) * .80, 82)
+def rings_(d, W, H, s, nx, ny, y0, y1, R, lw):
+    """rows of iron rings joined by short bars, a bar down through every one"""
+    q = W * s / nx
+    for i in range(nx):
+        cx = (i + .5) * q; d.line([(cx, y0), (cx, y1)], fill=255, width=lw)
+        for j in range(ny): cy = y0 + (j + .5) * (y1 - y0) / ny; d.ellipse([cx - R, cy - R, cx + R, cy + R], fill=0, outline=255, width=lw); d.line([(cx - q / 2, cy), (cx - R, cy)], fill=255, width=lw); d.line([(cx + R, cy), (cx + q / 2, cy)], fill=255, width=lw)
+def ironpaint(name, A, W, H, seed, q=86, a='#a98f52', b='#d4bd80'):
+    f = fbm(H, W, 20 * H // 1024 + 2, 10, seed, 5, .6); c = mix(hexc(a), hexc(b), f); ru = np.clip((fbm(H, W, 40 * H // 1024 + 2, 20, seed + 10, 4, .6) - .60) * 7, 0, 1); alpha(name, mix(c, hexc('#6a4a2c'), ru * .6), np.array(A.resize((W, H), Image.LANCZOS)), q)
+def ringtop(W=704, H=272, w=1.42, h=.55):
+    """the lattice over it, the same rings in two rows"""
+    s = 3; A = Image.new('L', (W * s, H * s), 0); d = ImageDraw.Draw(A); p = W * s / w; rings_(d, W, H, s, 6, 2, .02 * p, (h - .02) * p, .062 * p, int(.011 * p)); d.rectangle([0, 0, W * s - 1, H * s - 1], outline=255, width=int(.024 * p)); ironpaint('ringtop', A, W, H, 6)
+def sqgrid(W=640, H=860, w=1.75, h=2.34):
+    """a mesh of squares of eleven centimetres in thin bars (19/5/2008)"""
+    s = 3; A = Image.new('L', (W * s, H * s), 0); d = ImageDraw.Draw(A); p = W * s / w; lw = max(2, int(.008 * p)); [d.line([(i * W * s / 16, 0), (i * W * s / 16, H * s)], fill=255, width=lw) for i in range(17)]; [d.line([(0, j * H * s / 21), (W * s, j * H * s / 21)], fill=255, width=lw) for j in range(22)]; ironpaint('sqgrid', A, W, H, 8, 82, '#8f8055', '#bdaa74')
+def stain(W=192, H=512):
+    """what shoulders and hands leave in a corner of a wall: brown grease, runs in it (12/5/2008)"""
+    f = fbm(H, W, 26, 5, 3, 5, .62); g = noise(H, W, 7, 46, 9); y, x = np.mgrid[0:H, 0:W].astype(np.float32); u = x / W; v = y / H; m = np.clip(1.25 - np.abs(u - .30) / .34, 0, 1) * np.clip(v / .10, 0, 1) * np.clip((1 - v) / .30, 0, 1); a = np.clip(m * (.35 + .9 * f + .45 * (g - .4)) - .16, 0, 1) ** .8; alpha('stain', mix(hexc('#80571f'), hexc('#4c3018'), np.clip(f * 1.2 - .1, 0, 1)), a * 225, 80)
+def leafmass(S=640, n=1500, seed=11):
+    """the thick of a crown, three metres of it: leaves over leaves, the near ones lighter, its outline all points and gaps"""
+    r = np.random.default_rng(seed); im = np.zeros((S, S, 4), np.uint8); im[..., :3] = rgb('#2f421d'); C = [hexc(c) for c in ('#26361a', '#2f4420', '#3a5226', '#476130', '#56723a', '#688647')]; a_ = np.linspace(0, 6.283, 40); lob = 1 + .13 * np.sin(a_ * 3 + 1) + .09 * np.sin(a_ * 5 + 2) + .06 * np.sin(a_ * 8); Q = []
+    for i in range(n):
+        t = r.uniform(0, 6.283); q = .455 * np.interp(t, a_, lob) * math.sqrt(r.random()); Q.append((S * (.5 + q * math.cos(t)), S * (.5 + q * math.sin(t)), t))
+    for i, (x, y, t) in enumerate(Q):
+        k = i / n; L = r.uniform(20, 38); w = L * r.uniform(.22, .32); a = t + r.normal(0, .9); ax = np.array([math.cos(a), math.sin(a)]); nn = np.array([-ax[1], ax[0]]); s = np.linspace(0, 1, 10); prof = np.sin(np.pi * s ** .7) * w; p = np.r_[[np.array([x, y]) + ax * L * u + nn * e for u, e in zip(s, prof)], [np.array([x, y]) + ax * L * u - nn * e for u, e in zip(s, prof)][::-1]]
+        if p.min() < 2 or p.max() > S - 3: continue
+        c = C[min(5, int(k * 4.2 + r.uniform(0, 1.6)))] * r.uniform(.82, 1.16); cv2.fillPoly(im, [np.round(p * 16).astype(np.int32)], (*[int(v) for v in np.clip(c, 0, 250)], 255), cv2.LINE_8, 4)
+    a = im[..., 3]; bl = cv2.blur(im[..., :3], (31, 31)); q = im[..., :3].copy(); q[a == 0] = bl[a == 0]; cv2.imwrite('/home/claude/sch/tex/leafmass.webp', np.dstack([q[..., ::-1], a]), [cv2.IMWRITE_WEBP_QUALITY, 80]); print('leafmass covers', round(float((a > 0).mean()), 2))
+def slabpatch(x0=50.4, z0=45.4, size=5.0, S=1024, spots=((52.15, 47.0, 1.05), (53.8, 47.2, 1.15), (52.7, 49.2, 1.15))):
+    """a piece of the yard's own slabs that fades out all round: laid where the flame tree and its benches had stood, over the shade they left (sets.py: moi)"""
+    im = np.asarray(Image.open('/home/claude/sch/tex/slabs.webp').convert('RGB')).astype(np.float32); H, W = im.shape[:2]; q = (np.arange(S) + .5) / S * size; x, z = np.meshgrid(x0 + q, z0 + q); c = cv2.remap(im, ((x / 4) % 1 * W).astype(np.float32), ((z / 4) % 1 * H).astype(np.float32), cv2.INTER_LINEAR, borderMode=cv2.BORDER_WRAP)
+    d = np.min([np.hypot(x - a, z - b) - r for a, b, r in spots], 0); a = np.clip(1 - d / .62, 0, 1); e = np.minimum.reduce([x - x0, x0 + size - x, z - z0, z0 + size - z]); a = a * a * (3 - 2 * a) * np.clip(e / .12, 0, 1); alpha('slabpatch', c, a * 255, 84)
+def flamleaf(S=512, seed=8, q=3):
+    """the end of a flame tree's twig: seven feathered leaves round it, each a stalk with some sixteen pairs of small feathers"""
+    r = np.random.default_rng(seed); W = S * q; im = np.zeros((W, W, 3), np.uint8); im[:] = rgb('#5b8436'); al = np.zeros((W, W), np.uint8); C = [hexc(c) for c in ('#4c7430', '#5c8638', '#6d9742', '#80a84d', '#94b95c')]
+    for j in r.permutation(7):
+        a = j / 7 * 2 * np.pi + r.uniform(-.16, .16); L = W * r.uniform(.385, .465); bend = r.uniform(-.16, .16) * L; d = np.array([math.cos(a), math.sin(a)]); m = np.array([-d[1], d[0]]); c0 = np.array([W / 2, W / 2]) + d * W * .012; at = lambda s: c0 + d * L * s + m * bend * s * s; n = 18; tone = r.uniform(.86, 1.12)
+        for i in range(n):
+            s = .13 + .87 * i / (n - 1); p = at(s); t = at(min(1, s + .02)) - at(s - .02); t = t / np.linalg.norm(t); u = np.array([-t[1], t[0]]); l = W * .100 * (math.sin(math.pi * (.16 + .74 * s)) ** .8)
+            for e in (1, -1):
+                g = u * e * math.sin(1.15) + t * math.cos(1.15); g = g / np.linalg.norm(g); h = np.array([-g[1], g[0]]); v = np.linspace(0, 1, 9); w = W * .0108 * np.sin(np.pi * np.clip(v * .92 + .06, 0, 1)) ** .55; b = p + np.outer(v, g) * l - np.outer(v ** 2, t) * l * .08; Q = np.r_[b + h * w[:, None], (b - h * w[:, None])[::-1]]; c = C[int(r.integers(5))] * r.uniform(.88, 1.12) * tone; cv2.fillPoly(im, [np.round(Q * 16).astype(np.int32)], [int(x) for x in np.clip(c, 0, 250)], cv2.LINE_8, 4); cv2.fillPoly(al, [np.round(Q * 16).astype(np.int32)], 255, cv2.LINE_8, 4)
+        st = np.array([at(s) for s in np.linspace(0, 1, 14)]); [cv2.polylines(x, [np.round(st * 16).astype(np.int32)], False, y, q * 2, cv2.LINE_8, 4) for x, y in ((im, [int(x) for x in hexc('#a9bf72')]), (al, 255))]
+    a = cv2.resize(al, (S, S), interpolation=cv2.INTER_AREA); c = cv2.resize(cv2.dilate(im, np.ones((3, 3), np.uint8)) if False else im, (S, S), interpolation=cv2.INTER_AREA); a = np.where(a > 110, 255, 0).astype(np.uint8); cv2.imwrite('/home/claude/sch/tex/flamleaf.webp', np.dstack([c[..., ::-1], a]), [cv2.IMWRITE_WEBP_QUALITY, 80]); print('flamleaf covers', round(float((a > 0).mean()), 2))
+def rulesboard(W=640, H=1092):
+    """the traffic rules on a tall sheet: a red head, lines in black and red on cream, a blue foot. The words are of our own, in the manner of such boards"""
+    B = lambda s, k='Bold': font(FD + f'BeVietnamPro-{k}.ttf', s); im = Image.new('RGB', (W, H), rgb('#e9ecc9')); d = ImageDraw.Draw(im); d.rectangle([0, 0, W, 128], rgb('#c8232b')); [d.text((348, y), s, font=B(31), fill=(252, 250, 244), anchor='mm') for s, y in (('CHẤP HÀNH PHÁP LUẬT', 42), ('AN TOÀN GIAO THÔNG', 86))]; d.rounded_rectangle([24, 14, 76, 116], 12, (30, 32, 30)); [d.ellipse([34, y, 66, y + 30], c) for y, c in ((19, (226, 60, 50)), (50, (238, 200, 60)), (82, (70, 178, 90)))]
+    T = [('- HỌC SINH ĐẾN TRƯỜNG', 1), ('+ Đi bên phải, đúng phần đường', 0), ('+ Không đi hàng ba, hàng tư', 0), ('+ Không lạng lách, đánh võng', 0), ('+ Không vượt đèn đỏ', 0), ('+ Sang đường nơi có vạch kẻ', 0), ('- NGỒI TRÊN MÔ TÔ, XE GẮN MÁY', 1), ('+ Đội mũ bảo hiểm, cài quai', 0), ('+ Không chở quá số người cho phép', 0), ('+ Chưa đủ tuổi thì không điều khiển xe', 0), ('- TRƯỚC CỔNG TRƯỜNG', 1), ('+ Không tụ tập dưới lòng đường', 0), ('+ Dắt xe qua cổng, để xe đúng chỗ', 0), ('+ Nghe lời thầy cô, bảo vệ', 0)]
+    for i, (s, red) in enumerate(T): d.text((26 if red else 40, 176 + i * 59), s, font=B(29 if red else 28, 'Bold' if red else 'Medium'), fill=rgb('#c02530') if red else (44, 46, 52), anchor='lm')
+    d.rectangle([0, H - 98, W, H], rgb('#2f6fb0')); [d.text((W // 2, y), s, font=B(29), fill=(250, 250, 246), anchor='mm') for s, y in (('AN TOÀN GIAO THÔNG', H - 68), ('LÀ HẠNH PHÚC CỦA MỌI NGƯỜI', H - 30))]
+    a = np.array(im).astype(np.float32); f = fbm(H, W, 8, 5, 9, 5, .6); save('notice', a * (.88 + .16 * f)[..., None], 84)
 if __name__ == '__main__': main()

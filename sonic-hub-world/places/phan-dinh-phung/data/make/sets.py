@@ -2,27 +2,29 @@
 from kit import *; import nhaa as A, nhab as B, yard as Y, room14 as R, around as O
 def chung():
     """what stands in every one of them: the main building, the yard, the trees, the neighbours"""
-    k = Kit(); A.front(k); A.roof(k); A.back(k); A.ends(k); A.arcade(k); A.corridor(k, A.L3, False); cx, b, d = Y.ground(k); Y.hoop(k, cx, b - .3, 1); Y.hoop(k, cx, d + .3, -1); Y.stage(k); Y.garden(k); Y.things(k); O.next_school(k); O.street(k); B.villa(k); return k
+    k = Kit(); A.front(k); A.roof(k); A.back(k); A.ends(k); A.arcade(k); A.corridor(k, A.L3, False); [Y.hoop(k, *q) for q in Y.ground(k)]; Y.stage(k); Y.garden(k); Y.things(k); O.next_school(k); O.street(k); B.villa(k); return k
 def cay():
-    k = Kit(seed=9); Y.trees(k, Y.TREES); Y.trees(k, Y.SOUTH + Y.STREET, .6); O.south(k); O.houses(k); return k
+    k = Kit(seed=9); Y.trees(k, Y.TREES); Y.trees(k, Y.SOUTH, .65); Y.trees(k, Y.STREET, .5); O.south(k); O.houses(k); return k
 def trong():
-    k = Kit(seed=7); A.corridor(k); A.stairs(k); A.shells(k); R.shellr(k); R.furnish(k); lamps(k); return k
+    k = Kit(seed=7); A.corridor(k); A.stairs(k); A.hallup(k); A.shells(k); R.shellr(k); R.furnish(k); lamps(k); return k
 def lamps(k):
     """a tube in the corridor by the stairs, one before the room, one half-way: what burns there in the evening"""
     for i in (2, 5, 9, 14):
         x, z, y = A.ctr(i), (A.ZP + A.ZC) / 2, A.L2 + 3.90; k.box(x - .62, y, z - .03, x + .62, y + .05, z + .03, 'pl#e9e9e4', lm=0); k.cyl((x - .59, y - .02, z), (x + .59, y - .02, z), .016, 'tubek', n=8, caps=False); k.lamp('tubek', 2, (x - .59, y - .03, z), (1.18, 0, 0), r=.019)
     k.lamp('tubek', 0, (A.ctr(0), A.L1 + 3.9, -2.0), r=.05)
 def xua():
-    k = Kit(seed=11); B.row(k); B.gate(k); B.canopy(k); B.B(k); B.westwall(k); Y.xuathings(k); B.bikecourt(k); B.college(k, 'south'); B.streetwall(k, 'old'); gatelamp(k); return k
+    k = Kit(seed=11); B.row(k); B.shackN(k); B.gate(k); B.canopy(k); B.B(k); B.westwall(k); Y.xuathings(k); B.bikecourt(k); B.college(k, 'south'); B.streetwall(k, 'old'); gatelamp(k); return k
 def xe():
     k = Kit(seed=15); B.bikes(k); return k
 def cu():
-    k = Kit(seed=12); B.college(k, 'west'); B.Cold(k); B.southwall(k); B.southwest(k); Y.bunting(k); Y.wallthings(k); Y.southtrees(k); return k
+    k = Kit(seed=12); B.college(k, 'west'); B.Cold(k); B.southwall(k); B.southwest(k); Y.bunting(k); Y.wallthings(k); Y.southtrees(k); Y.flametree(k); return k
 def dang():
-    k = Kit(seed=13); B.southwall(k, tiles=False, rubble=True); B.southwest(k); B.hoarding(k); B.works(k); k.panel((-.6, -.02, 64.4), (1, 0, 0), (0, 0, -1), 68.8, 9.2, 'earth', lm=4); return k
+    k = Kit(seed=13); B.southwall(k, tiles=False, rubble=True); B.southwest(k); B.hoarding(k); B.works(k); Y.rules(k); k.panel((-.6, -.02, 64.4), (1, 0, 0), (0, 0, -1), 68.8, 9.2, 'earth', lm=4); k.panel((32.3, .010, 55.7), (1, 0, 0), (0, 0, -1), 36.0, 9.4, 'earth', lm=5); return k
 def moi():
-    k = Kit(seed=14); B.B(k, True); B.Cnew(k); B.hall(k); B.bikeshed(k); B.gate(k, True); B.pavilion(k); B.extension(k); Y.xuathings(k, True); B.westwall(k, spans=((-14.6, 43.3), (49.1, 50.4), (57.2, 58))); gatelamp(k); B.streetwall(k, 'new'); B.southground(k); k.panel((15.4, .006, 110.4), (1, 0, 0), (0, 0, -1), 60, 44, 'sand', lm=4)
-    for x0, z0, x1, z1, m in ((-7.3, 3.4, -.4, 43.0, 'drive'), (-.4, 3.4, 2.56, 43.0, 'slabs'), (4.0, 54.0, 29.3, 55.6, 'slabs')): k.panel((x0, .008, z1), (1, 0, 0), (0, 0, -1), x1 - x0, z1 - z0, m, lm=7)      # the ground where the row and the yellow wall had stood, in the light it got when they were gone
+    k = Kit(seed=14); B.B(k, True); B.Cnew(k); B.hall(k); B.bikeshed(k); B.gate(k, True); B.pavilion(k); B.extension(k); Y.xuathings(k, True); B.westwall(k, spans=((-14.6, 43.3), (49.1, 50.4), (57.2, 58))); gatelamp(k); B.streetwall(k, 'new'); B.southground(k); k.panel((15.4, .006, 110.4), (1, 0, 0), (0, 0, -1), 60, 44.85, 'sand', lm=4)
+    for x0, z0, x1, z1, m, q in ((15.4, 60.0, 29.5, 65.6, 'sand', 5), (68.1, 54.8, 95, 66.6, 'drive', 3), (-7.3, 56.9, -.4, 64.4, 'drive', 5)): k.panel((x0, -.006, z1), (1, 0, 0), (0, 0, -1), x1 - x0, z1 - z0, m, lm=q, uv0=(x0, -z1))      # behind it, where no other ground lies
+    for x0, z0, x1, z1, m in ((-7.3, -.1, -.4, 43.0, 'drive'), (-.4, .1, 5.7, 41.0, 'slabs'), (-2.2, 51.1, 31.4, 60.0, 'slabs'), (30.2, 53.1, 65.7, 55.06, 'slabs')): k.panel((x0, .008, z1), (1, 0, 0), (0, 0, -1), x1 - x0, z1 - z0, m, lm=7, uv0=(x0, -z1))      # the ground where the row, the yellow wall and the old classrooms had stood, in the light it got when they were gone
+    k.quad((50.4, .010, 50.4), (55.4, .010, 50.4), (55.4, .010, 45.4), (50.4, .010, 45.4), 'slabpatch', [(0, 0), (1, 0), (1, 1), (0, 1)], 7)
     return k
 def gatelamp(k):
     """the one lamp of the evening at the gate, one under the east house's arches"""

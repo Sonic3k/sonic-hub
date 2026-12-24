@@ -6,8 +6,8 @@ T_ = np.array([.93, 1.0, 1.03]); LAMPS = dict(sang=dict(tubeb=T_ * 2.4), chieu=d
 grime.WALLS = grime.WALLS + ('ochre', 'ochre2', 'cream', 'white', 'yel', 'oldyel', 'grey', 'gflat', 'ceilw'); grime.FLATS = grime.FLATS + ('slabs', 'court', 'drive', 'asph', 'pave', 'kerb', 'roofA', 'roofold', 'roofred', 'roofsheet')
 L2 = A.L2; BOX = dict(                                                  # where a camera's eye settles: box, the spot it is judged from
  room14=((22.2, L2 - .3, -10.9, 30.95, L2 + 4.1, -3.6), (25.6, L2 + 1.5, -6.6)), stairup=((.7, L2 - 2.2, -11.2, 5.0, L2 + 4.1, -.4), (3.0, L2 + 1.5, -2.0)), stairdown=((.7, 0, -11.2, 5.0, L2 - 2.2, -.4), (3.0, 2., -2.6)), corrw=((5.0, L2 - .3, -3.6, 36, L2 + 4.1, -.4), (20.2, L2 + 1.5, -1.9)), corrm=((36, L2 - .3, -3.6, 60, L2 + 4.1, -.4), (47., L2 + 1.5, -1.9)), corre=((60, L2 - .3, -3.6, 83, L2 + 4.1, -.4), (70., L2 + 1.5, -1.9)),
- arcade=((5.0, 0, -11, 83, 4.8, -.3), (30., 1.95, -1.9)), court=((6, -1, 12, 27, 20, 52), (16.6, 1.6, 30)), yard=((-.4, -1, -.3, 74, 20, 56), (47., 1.6, 20)), gate=((-30, -1, -40, -.4, 20, 130), (-4.4, 1.6, 46.2)), sanxe=((28.4, -1, 55.6, 44.3, 12, 78.6), (33.6, 1.6, 69.6)), south=((-.4, -1, 56, 90, 20, 130), (38, 1.6, 78)), sky=((-400, -10, -400, 400, 400, 400), (40, 26, 50)))
-OF = dict(trong=('room14', 'stairup', 'stairdown', 'corrw', 'corrm', 'corre'), chung=('arcade', 'court', 'yard', 'gate', 'sky'), moi=('gate', 'south', 'yard'), xua=('sanxe',))
+ arcade=((5.0, 0, -11, 83, 4.8, -.3), (30., 1.95, -1.9)), court=((6, -1, 12, 30, 20, 52), (20.4, 1.6, 30)), yard=((-.4, -1, -.3, 74, 20, 56), (47., 1.6, 20)), gate=((-30, -1, -40, -.4, 20, 130), (-4.4, 1.6, 46.2)), loi=((30.9, -1, 51.6, 32.4, 3.6, 59.4), (31.65, 1.6, 55.4)), sanxe=((28.4, -1, 55.6, 44.3, 12, 78.6), (33.6, 1.6, 69.6)), south=((-.4, -1, 56, 90, 20, 130), (38, 1.6, 78)), sky=((-400, -10, -400, 400, 400, 400), (40, 26, 50)))
+OF = dict(trong=('room14', 'stairup', 'stairdown', 'corrw', 'corrm', 'corre'), chung=('arcade', 'court', 'yard', 'gate', 'sky'), moi=('gate', 'south', 'yard', 'court'), xua=('sanxe', 'loi'))
 def eyes(sc, base, names):
     o = {}
     for n in names:
@@ -25,7 +25,7 @@ def portals():
     o = []; w, h = 2 * A.WW, A.H2_
     for i in A.R14: o.append([A.ctr(i) - A.WW, A.Y2, A.ZN - .3, w, 0, 0, 0, h, 0])
     for i in range(19): o.append([A.ctr(i) - A.WW, A.Y2, .3, w, 0, 0, 0, h, 0])
-    o.append([A.X0 - .3, A.Y2, -2.5, 0, 0, 1.1, 0, h, 0]); return o
+    o.append([A.X0 - .3, A.Y2, -2.5, 0, 0, 1.1, 0, h, 0]); o.append([A.XN - A.WW, A.Y2, A.ZN - .3, w, 0, 0, 0, h, 0]); return o
 # the shade in the photographs is grey, not blue: the camera had made its peace with the sky (slabs in the shade #9d9b9c, the front #b09864). Out of doors, then indoors
 TINT = dict(sang=((1.22, 1., .87), (1.08, 1., .95)), chieu=((1.12, 1., .92), (1.05, 1., .96)), toi=((1., 1., 1.), (1., 1., 1.)))
 SC = dict(chung=1.35, cay=1., trong=1.35, xua=1.35, xe=1., cu=1.4, dang=1.2, moi=1.15, oa=1.1, ob=1.1, oc=1.1, od=1.1); PW = dict(oa=2048, ob=1024, oc=1024, od=1024, chung=4096, cay=1024, trong=2048, xua=2048, xe=256, cu=1024, dang=1024, moi=2048)

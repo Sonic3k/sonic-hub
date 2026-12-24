@@ -24,6 +24,6 @@ export default {
   aria: 'Trường THPT Phan Đình Phùng, phố Cửa Bắc, Hà Nội, những năm 2005–2012, dựng 3D: sân trường, hành lang tầng hai, phòng 14.',
   /* the houses round the yard as rectangles on the ground (metres; x along the main building, z into the yard), drawn on its card */
   plan: [
-    { x0: 0.8, x1: 82.5, z0: -11.2, z1: 0 }, { x0: 68.3, x1: 76.2, z0: 27, z1: 57 }, { x0: 73.3, x1: 82.4, z0: 0.3, z1: 27 }, { x0: 31, x1: 65, z0: 54.7, z1: 63 }, { x0: -2.8, x1: 4.5, z0: 5.2, z1: 38.7 }, { x0: 6.8, x1: 29.9, z0: 53.4, z1: 59 }, { x0: 40, x1: 51.4, z0: 63.9, z1: 72.3 },
+    { x0: 0.8, x1: 82.5, z0: -11.2, z1: 0 }, { x0: 68.3, x1: 76.2, z0: 27, z1: 57 }, { x0: 73.3, x1: 82.4, z0: 0.3, z1: 27 }, { x0: 32.3, x1: 64.9, z0: 54.7, z1: 63.3 }, { x0: -2.8, x1: 4.5, z0: 5.2, z1: 38.7 }, { x0: 4.8, x1: 31.1, z0: 52.5, z1: 57.2 }, { x0: 40, x1: 51.4, z0: 63.9, z1: 72.3 },
   ],
 };

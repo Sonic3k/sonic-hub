@@ -7,7 +7,7 @@ def shellr(k):
     hd = 3.28                                                           # where the pale paint ends and the white begins
     def side(o, u, W, holes=()):
         k.panel((o[0], Y, o[2]), u, (0, 1, 0), W, hd, 'roomw', [(h[0], h[1], h[2], min(h[3], hd)) for h in holes], lm=lm); k.panel((o[0], Y + hd, o[2]), u, (0, 1, 0), W, H - hd, 'roomup', [(h[0], h[1] - hd, h[2], h[3] - hd) for h in holes if h[3] > hd], lm=lm)
-    wn = [(ctr(i) - WW - RX0, Y2 - Y, ctr(i) + WW - RX0, Y2 + H2_ - Y) for i in R14]; side((RX0, 0, RZ0), (1, 0, 0), W, wn); side((RX1, 0, RZ1), (-1, 0, 0), W, [(RX1 - ctr(i) - .68, 0, RX1 - ctr(i) + .68, 3.06) for i in R14[::-1]]); side((RX0, 0, RZ1), (0, 0, -1), D); side((RX1, 0, RZ0), (0, 0, 1), D)
+    wn = [(ctr(i) - WW - RX0, Y2 - Y, ctr(i) + WW - RX0, Y2 + H2_ - Y) for i in R14]; side((RX0, 0, RZ0), (1, 0, 0), W, wn); side((RX1, 0, RZ1), (-1, 0, 0), W, [(RX1 - ctr(i) - DW, 0, RX1 - ctr(i) + DW, DH) for i in R14[::-1]]); side((RX0, 0, RZ1), (0, 0, -1), D); side((RX1, 0, RZ0), (0, 0, 1), D)
     # one beam across, three along
     xm = (RX0 + RX1) / 2; k.box(xm - .14, RC - .36, RZ0, xm + .14, RC, RZ1, 'roomup', skip='YzZ', lm=16)
     for z in (RZ0 + D * .25, RZ0 + D * .5, RZ0 + D * .75):

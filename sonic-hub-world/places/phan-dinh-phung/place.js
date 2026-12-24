@@ -27,6 +27,15 @@ import { SKY, SUN_AT, skyFor } from '../ha-noi/sky.js';
 /** the way light travels, in this plan's axes (places/ha-noi/sky.js has the sun's bearings) */
 export const sunDir = id => { const [az, alt] = SUN_AT[id], a = (az - P.NORTH) * Math.PI / 180, e = alt * Math.PI / 180; return [-Math.sin(a) * Math.cos(e), -Math.sin(e), Math.cos(a) * Math.cos(e)]; };
 /* Nothing here is lit by the engine's own lamps: this is the sky outside, and how open the eye is to begin with. */
+/* The morning's yard lies in the trees' shade: he sees it a little brighter than the light alone would say, as in the photographs taken there. */
+const LIFT = { sang: { yard: 1.18, gate: 1.1, room14: 1.14 } };
+/* What the camera makes of the light's colour, part by part, read off his photographs of those mornings beside the same spots here: under the trees all light comes from the blue of the sky, yet his
+   ground is a warm grey; through the leaves it comes green into the corridor and the stairs' hall, yet their tiles are white; room 14, with the sun on the yellow house across and its tubes burning, is a cool
+   greenish cream. This goes most of the way. */
+const SHADE = { sang: {
+  yard: [1.16, 1, 0.9], court: [1.2, 1, 0.87], gate: [1.14, 1, 0.9], south: [1.1, 1, 0.94], sanxe: [1.1, 1, 0.94], loi: [1.1, 1, 0.94], arcade: [1.06, 1, 0.96],
+  corrw: [1.13, 1, 1.02], corrm: [1.13, 1, 1.02], corre: [1.13, 1, 1.02], stairup: [1.16, 1, 0.95], stairdown: [1.22, 1, 0.88], room14: [0.85, 1, 1.18],
+} }, PLAIN = [1, 1, 1];
 const none = { hemi: ['#ffffff', '#b8b0a0', 0.9], room: ['#f4efe6', '#e6d9c8', '#bba894', '#ffffff'], env: 0.4, exposure: 0.6, lamps: {} };
 const light = {
   sun: sunDir('sang'), outdoor: true, shadow: { center: [40, 1, 20], left: -1, right: 1, top: 1, bottom: -1, near: 1, far: 4 }, lamps: {},
@@ -38,9 +47,9 @@ const light = {
 const E = 1.52, U = P.L2 + E;
 const IN = [{ p: [-1.2, E, 46.4], h: 72, pitch: 0, t: 0.01, cut: true, label: 'Cổng Cửa Bắc' }, { p: [-1.2, E, 46.4], h: 70, pitch: 0, t: 2.6 }];
 const BIKES = [
-  { p: [13.6, E, 45.0], h: 78, pitch: 1, t: 4.8, label: 'Sân bóng rổ' }, { p: [23.6, E, 50.4], h: 104, pitch: 0, t: 4.4 }, { p: [26.7, E, 52.2], h: 112, pitch: -1, t: 2.6, label: 'Lối vào chỗ để xe' }, { p: [30.4, E, 52.75], h: 180, pitch: -2, t: 2.8 },
-  { p: [30.4, E, 61.6], h: 178, pitch: -3, t: 3.8 }, { p: [33.4, E, 66.4], h: 214, pitch: -5, t: 3.2, label: 'Chỗ để xe đạp' }, { p: [33.4, E, 66.4], h: 262, pitch: -6, t: 2.8 }, { p: [34.4, E, 70.2], h: 180, pitch: 2, t: 3.4, label: 'Phía Phan Đình Phùng' }, { p: [34.4, E, 70.2], h: 84, pitch: 3, t: 3.0 },
-  { p: [31.0, E, 64.2], h: 344, pitch: 1, t: 3.2 }, { p: [30.4, E, 59.4], h: 0, pitch: 1, t: 2.4 }, { p: [30.4, E, 52.75], h: 338, pitch: 2, t: 3.2 }, { p: [26.6, E, 52.2], h: 300, pitch: 2, t: 2.6 }, { p: [24.4, E, 50.2], h: 6, pitch: 4, t: 2.2 }, { p: [27.4, E, 38.6], h: 20, pitch: 5, t: 4.6 }, { p: [28.6, E, 25.4], h: 38, pitch: 5, t: 4.4, label: 'Sân trường' },
+  { p: [13.6, E, 45.0], h: 78, pitch: 1, t: 4.8, label: 'Sân bóng rổ' }, { p: [21.6, E, 47.8], h: 104, pitch: 0, t: 4.2 }, { p: [26.6, E, 50.3], h: 104, pitch: 0, t: 3.2, label: 'Lối vào chỗ để xe' }, { p: [31.75, E, 50.5], h: 180, pitch: -2, t: 3.4 },
+  { p: [31.75, E, 61.4], h: 178, pitch: -3, t: 4.4 }, { p: [33.4, E, 66.4], h: 214, pitch: -5, t: 3.2, label: 'Chỗ để xe đạp' }, { p: [33.4, E, 66.4], h: 262, pitch: -6, t: 2.8 }, { p: [34.4, E, 70.2], h: 180, pitch: 2, t: 3.4, label: 'Phía Phan Đình Phùng' }, { p: [34.4, E, 70.2], h: 84, pitch: 3, t: 3.0 },
+  { p: [31.4, E, 64.2], h: 350, pitch: 1, t: 3.2 }, { p: [31.75, E, 59.4], h: 0, pitch: 1, t: 2.4 }, { p: [31.75, E, 50.5], h: 330, pitch: 2, t: 3.8 }, { p: [26.6, E, 50.3], h: 312, pitch: 3, t: 2.8 }, { p: [22.8, E, 48.4], h: 10, pitch: 4, t: 2.6 }, { p: [27.4, E, 37.6], h: 20, pitch: 5, t: 4.8 }, { p: [28.6, E, 25.4], h: 38, pitch: 5, t: 4.4, label: 'Sân trường' },
 ];
 const COURT = [{ p: [6.6, E, 44.4], h: 60, pitch: 2, t: 5.0 }, { p: [17.4, E, 34.0], h: 40, pitch: 3, t: 5.6, label: 'Sân bóng rổ' }, { p: [28.6, E, 25.4], h: 38, pitch: 5, t: 5.4, label: 'Sân trường' }];
 const REST = [
@@ -81,10 +90,10 @@ export default {
       return seen;
     }
     /* a camera carried from the bright yard into the room takes a moment to see: how open it is in each part, toward each wind, comes with the light */
-    const d = new THREE.Vector3(), was = new THREE.Vector3(1e6, 0, 0), part = (p) => { for (const s of [...sets].reverse()) { const h = s.g.eyes; if (!h) continue; for (const [n, b] of Object.entries(P.PARTS)) if (h[n] && p.x >= b[0] && p.x < b[3] && p.y >= b[1] && p.y < b[4] && p.z >= b[2] && p.z < b[5]) return h[n]; } return null; };
+    const d = new THREE.Vector3(), was = new THREE.Vector3(1e6, 0, 0), part = (p) => { for (const s of [...sets].reverse()) { const h = s.g.eyes; if (!h) continue; for (const [n, b] of Object.entries(P.PARTS)) if (h[n] && p.x >= b[0] && p.x < b[3] && p.y >= b[1] && p.y < b[4] && p.z >= b[2] && p.z < b[5]) return [h[n], n]; } return null; };
     function open_(dt, cam) {
-      const e = part(cam.position); if (!e) return; cam.getWorldDirection(d); const n = Math.hypot(d.x, d.z) || 1, x = d.x / n, z = d.z / n, w = [Math.max(0, -z) ** 2, Math.max(0, x) ** 2, Math.max(0, z) ** 2, Math.max(0, -x) ** 2], k = Math.exp(w.reduce((a, v, i) => a + v * Math.log(e[i]), 0));
-      const jump = was.distanceToSquared(cam.position) > 0.6; eye = jump ? k : eye * Math.pow(k / eye, 1 - Math.exp(-dt * 2.0)); was.copy(cam.position); renderer.toneMappingExposure = eye; WHITE.value.set(1, 1, 1);
+      const at = part(cam.position); if (!at) return; const e = at[0]; cam.getWorldDirection(d); const n = Math.hypot(d.x, d.z) || 1, x = d.x / n, z = d.z / n, w = [Math.max(0, -z) ** 2, Math.max(0, x) ** 2, Math.max(0, z) ** 2, Math.max(0, -x) ** 2], k = Math.exp(w.reduce((a, v, i) => a + v * Math.log(e[i]), 0)) * ((LIFT[hour] || {})[at[1]] || 1);
+      const jump = was.distanceToSquared(cam.position) > 0.6, f = 1 - Math.exp(-dt * 2.0), b = (SHADE[hour] || {})[at[1]] || PLAIN; eye = jump ? k : eye * Math.pow(k / eye, f); if (jump) WHITE.value.set(...b); else WHITE.value.lerp({ x: b[0], y: b[1], z: b[2] }, f); was.copy(cam.position); renderer.toneMappingExposure = eye;
       let top = scene; while (top.parent) top = top.parent; if (top.userData.openSky) top.userData.openSky(skyFor(hour, eye));
     }
     show();
