@@ -57,6 +57,8 @@ TILE (lengths in decimetres, local to the tile's north-west corner; angles in de
   m  [[type, width_cm, x,z,…]]      painted lines, in CENTIMETRES: 0 yellow 1 white 2 white, broken 12 ft in 48
                                     3 a crosswalk's bars 4 yellow, broken 12 in 48 5 white, broken 7 ft in 24
                                     6 yellow, broken 7 in 24
+  tr [[…]]                          the lanes the other cars drive, from crossing to crossing (traffic.py's head has the row)
+  tx [[…]]                          which of them lie on one another (tools/traffic-bench.mjs laps)
   y  [[kind, x_cm, z_cm, degrees]]  painted figures, read by traffic travelling that way: 0 left arrow 1 through
                                     2 right 3 left + through 4 through + right 5 the word STOP 6 left + right
                                     8 the yellow pad at a corner
@@ -138,6 +140,7 @@ import frontage as FR
 FRONTAGE = [None]; FRONT_AUDIT = {}                                                               # (the bake's Frontage: its rows, read again in main once the routes are known)
 import xsec as XS
 import paint as PT
+import traffic
 from shapely.geometry import Polygon as SPolygon, Point as SPoint, LineString as SLine, box as sbox   # (pip install shapely: where a pier may stand)
 from shapely.strtree import STRtree
 from shapely.ops import unary_union as shapely_union
@@ -4942,6 +4945,11 @@ def main():
     os.makedirs(os.path.join(out, 'tiles'), exist_ok=True)
     for f in os.listdir(os.path.join(out, 'tiles')): os.remove(os.path.join(out, 'tiles', f))
     index, total = [], 0
+    # the lanes the other cars drive (A3, traffic.py), from the same roads and crossings the streets above are laid by
+    st = collections.Counter(); LN = traffic.lanes(roads, S, HT.height, st); TR = traffic.rows(LN)
+    for key, t in tiles.items():
+        if TR.get(key): t['tr'] = TR[key]
+    print(' the other cars\' lanes: %d, %.0f km' % (len(LN), sum(l.L for l in LN) / 1000), dict(st), flush=True)
     for (i, j), t in sorted(tiles.items()):
         homes = sum(1 for b in t['b'] if b[1] in (0, 1, 9))
         body = json.dumps(dict(v=1, i=i, j=j, g=1 if homes * 2 > len(t['b']) and len(t['b']) > 20 else 0, **{k: t[k] for k in sorted(t)}), separators=(',', ':'))
@@ -5055,6 +5063,7 @@ def main():
     with open(os.path.join(out, 'index.json'), 'w') as f:
         json.dump(dict(v=1, tile=T, origin=[LAT0, LON0], bounds=bounds, tiles=index, held=HELD_ROUTES, route_audit=ROUTE_AUDIT, feel={k: {q: v['m'][q] for q in FEEL_KEYS} for k, v in sorted(FELT.items())}, signals=S['audit']['signals'], counts={k: round(v) for k, v in counts.items()}, long_spans=LONG_SPANS, steps=STEPS, decks={k: dict(n=len(DK._places(v)), at=[list(q[0]) + [q[1]] for q in DK._places(v)]) for k, v in DECK_AUDIT.items()}, abutments_out=ABUT_OUT, over_walk=OVER_WALK, fill_open=FILL_OPEN, fill_through=FILL_THROUGH, rail_starts=RAIL_STARTS, edge_audit=EDGE_AUDIT, edge_open=EDGE_OPEN, ends_open=ENDS_OPEN, cuts=CUT_AUDIT, street_audit=STREET_AUDIT, frontage=FRONT_AUDIT, standing=STANDING, yellow=YELLOW, streets={k: round(v) for k, v in sorted(S['audit'].items())}, terminals=TERMINALS, xsec_probe=xsec_probe(tiles), xsec=XSEC_AUDIT, xsec_steps=XSEC_STEPS, terminal_paving=TERM_AUDIT, terminals_whole=TERM_WHOLE, terminal_paving_at=TERM_PLACES, paint=PAINT_AUDIT, road_class=CLASS_AUDIT,
                        route_lines=dict(splits=sorted({(x, z) for x, z, _ in SPLIT_SEEN}), off_the_kerb=sorted({(x, z): m for x, z, m in sorted(KERB_KEPT)}.items()), no_turning_round=sorted(set(TURNED_ROUND)), off_the_median=sorted({(x, z): m for x, z, m in sorted(MEDIAN_KEPT)}.items()))), f, separators=(',', ':'))   # (route_lines, B1: where the routes' lines were taken straight through a split, and moved back off a kerb)
+    traffic.clear(out)                                                               # (the other cars' lanes that lie on what the tiles draw)
     print(len(index), 'tiles,', total // 1024, 'kB;', dict(counts))
     census(W, out)
     print(' the hotel place\'s own streets: %d squares, %d kB; its cars\' lanes:' % (len(place), len(body) // 1024), ['%d m at %.1f m/s, stops %s' % (len(l['p']) - 2, l['v'], l['stops']) for l in lanes])

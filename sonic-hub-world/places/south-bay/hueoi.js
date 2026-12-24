@@ -16,7 +16,7 @@
 import * as THREE from 'three';
 import { canvasTex, rng, roofTex, stoneTex } from '../../engine/tex.js';
 import { X, concTex, stuccoTex } from '../esa-el-segundo-2015/mat.js';
-import { carGeo, CAR_COLOURS } from '../../engine/world/tiles.js';
+import { carBody, carMaterial, CAR_COLOURS } from '../../engine/world/cars.js';
 import { plantMaterial, treeAt, shrubAt, hedgeBox, mergePlants } from '../../engine/plants.js';
 import { Acc } from '../../engine/world/sitekit.js';
 import P from './hueoi.json';
@@ -401,7 +401,7 @@ export function buildHueOi({ scene, shared, ctx }) {
   if (opened) { const t = neonTex(opened.suite || ''); neonM = new THREE.MeshStandardMaterial({ map: t, emissiveMap: t, emissive: '#ffffff', emissiveIntensity: 0.9, roughness: 0.3 }); out.push(neon.mesh(neonM, 'hueoi fine neon', false)); }
   const pm = new THREE.Mesh(mergePlants(plants), plantMaterial()); pm.name = 'hueoi trees'; pm.castShadow = true; pm.receiveShadow = false; pm.matrixAutoUpdate = false; out.push(pm);
   if (cars.length) {
-    const cm = new THREE.InstancedMesh(carGeo(true), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.42, metalness: 0.25 }), cars.length), d = new THREE.Object3D();
+    const cm = new THREE.InstancedMesh(carBody(0), carMaterial(), cars.length), d = new THREE.Object3D();
     cars.forEach(([x, z, a, c], i) => { d.position.set(x, LOT_Y, z); d.rotation.set(0, a, 0); d.updateMatrix(); cm.setMatrixAt(i, d.matrix); cm.setColorAt(i, C(CAR_COLOURS[c])); });
     cm.name = 'hueoi fine cars'; cm.castShadow = true; cm.receiveShadow = true; cm.computeBoundingSphere(); out.push(cm);
   }

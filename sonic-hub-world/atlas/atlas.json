@@ -49,7 +49,7 @@
       "spots": [
         { "id": "nha-de-xe", "name": "nhà để xe, tầng 3", "foot": [836.91, -775.39, 351.8], "car": [836.06, -781.27, 358.9, 7.6],
           "src": "car: where the drive esa-att ends and the drives from here begin (his stall, garage.json park: level 3, bay 14, stall 1); foot: in the aisle behind it, 6 m off (as routes.json's park.eye)" },
-        { "id": "cua-toa-nha", "name": "trước toà nhà (đi bộ)", "foot": [930.0, -871.6, 110], "car": null,
+        { "id": "cua-toa-nha", "name": "trước toà nhà (đi bộ)", "address": "2250 E Imperial Hwy, El Segundo", "foot": [930.0, -871.6, 110], "car": null,
           "guess": "cửa nào là đoán; anh đi theo vỉa hè Imperial hay đi qua khuôn viên cũng chưa rõ",
           "src": "seen: street 7/2015 (SEEN-ES I1, I3): the blue-green glass tower that bore the name DIRECTV; read: the map's way 233388089, DIRECTV - LA2, 2250 E Imperial Hwy, x 950…1027, z −857…−824; on Imperial Hwy's south walk (z −873.1…−870.1 at x 930, measured on the tiles), between the campus drive at x 891 and the tower, looking at it" }
       ],

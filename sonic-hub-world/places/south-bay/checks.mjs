@@ -8,6 +8,7 @@
 // frame never costs more than the ceiling measured on his telephone
 // (claude/chuan-dung-the-gioi-3d.md: 460 draw calls, 1.2 M triangles in view; 160 MB of streamed ground).
 // Run from the module's folder after a build: node places/south-bay/checks.mjs
+import * as CARS from './traffic-checks.mjs';
 import { launch, open as openPage } from '../../tools/lib.mjs';
 import { SWEEP, tally, linesOf } from '../../tools/walksweep.mjs';
 import { FLOOD, rowOf, ZONES_AT, SEEDS } from '../../tools/walkflood.mjs';
@@ -85,8 +86,17 @@ const FEEL = JSON.parse(AT_FS.readFileSync(new URL('../../tools/route-feel.json'
       const arrives = !!gate && gate.at > R.length / 2;                        // (a route that ends up the structure meets its gate near its end; one from it, near its start — worker feel, round 6: by the gate, not by the id, which a place key with digits did not match)
       const inGarage = () => !gate || (arrives ? st.s > gate.at - 5 : st.s < gate.at + 5);   // (the slope in the structure is its own: the freeways' are checked below)
       const body = [[2.42, 0.915], [2.42, -0.915], [-2.42, 0.915], [-2.42, -0.915], [2.42, 0], [-2.42, 0], [0, 0.915], [0, -0.915], [1.2, 0.915], [1.2, -0.915], [-1.2, 0.915], [-1.2, -0.915]];
+      /* (A3, the conductor's ruling of 23/12) another car is a reason to change pedals, as a signal is: one for each stretch in which the car ahead
+         (W.lead(): what the drive itself follows) is what holds him — the speed the drive allows behind it (engine/world/drive.js `behind`) is
+         under what the road and the next line would let him do, and no more than he does —, and in stop-and-go one for each standstill in it.
+         A stretch is over when no car has held him for 2 s; half a second of it is none */
+      const ahead = { n: 0, on: 0, off: 9, stands: 0, moved: false, open: false }, holds = () => {
+        const L = W.lead(); if (!L) return false; const v = st.v, room = L.g - 2.1, may = room <= 0.02 ? Math.max(0, Math.min(L.v, v) - 0.6 - (room < 0 ? 0.6 : 0)) : Math.min(Math.sqrt(L.v * L.v + 2 * 1.7 * 0.9 * room), Math.max(0, L.v + (room - 1.4 * L.v) / 1.6 + (L.v < 1 ? 0.25 : 0)));
+        return may < Math.min(D.speedAt(st.s), st.room < 160 ? Math.sqrt(2 * 1.7 * 0.92 * Math.max(0, st.room - 0.35)) : 1e9) && may < v + 0.3; };
       for (let k = 0; k < 60000 && !out.arrived; k++) {
         W.step(0.05); out.t += 0.05;
+        if (holds()) { ahead.on += 0.05; ahead.off = 0; if (!ahead.open && ahead.on > 0.5) { ahead.open = true; ahead.n++; ahead.stands = 0; } } else { ahead.off += 0.05; if (ahead.off > 2) { ahead.open = false; ahead.on = 0; } }
+        if (st.v > 1) ahead.moved = true; else if (st.v < 0.05 && ahead.moved) { ahead.moved = false; if (ahead.open && ahead.off === 0 && ++ahead.stands > 1) ahead.n++; }
         if (st.v > 0.5) { const push = st.v * Math.abs(st.grade - gPrev) / 0.05; if (push > out.push) { out.push = push; out.pushAt = `${Math.round(st.s)} m at ${Math.round(st.v * 3.6)} km/h`; } }   // (the push up or down a change of slope gives: speed × how fast the slope turns)
         out.grade = Math.max(out.grade, Math.abs(st.grade)); out.yTop = Math.max(out.yTop, st.y); gPrev = st.grade;
         if (G) {
@@ -139,10 +149,16 @@ const FEEL = JSON.parse(AT_FS.readFileSync(new URL('../../tools/route-feel.json'
         }
         prev = st.s; out.arrived = st.phase === 'arrived';
       }
-      out.feel = feel; out.events = R.ctl.length + R.turns.length;
+      out.feel = feel; out.events = R.ctl.length + R.turns.length; out.ahead = ahead.n;
       if (G) { gar.arrives = arrives; for (let k = 0; k < 200; k++) W.step(0.05); gar.armEnd = Math.max(...G.arms()); gar.gates = st.gates; gar.yEnd = st.y; gar.head = st.heading; gar.gate = !!gate; out.gar = gar; }
       out.tiles = W.tiles(); out.end = [st.x, st.z]; return out;
     }, [r.id, FEEL.sideJerkAbove, FEEL.red.line, str.on]);
+    // the same drive on an empty road (its cars taken off, and put on again after): the old sum, as it always was
+    const alone = await page.evaluate(async id => {
+      const W = window.__world, T = W.traffic(); if (!T) return null; const step = T.step, st = W.drive().state, out = { pedal: 0, jerk: 0, cars: 0, arrived: false }; T.step = () => {}; T.cars.length = 0;
+      await W.route(id); W.at(0); W.go(); W.step(1e-6); let side = 0, a = st.acc;
+      for (let k = 0; k < 60000 && !out.arrived; k++) { W.step(0.05); const s = st.acc > 0.3 ? 1 : st.acc < -0.3 ? -1 : 0; if (s && s !== side) { if (side) out.pedal++; side = s; } out.jerk = Math.max(out.jerk, Math.abs(st.acc - a) / 0.05); a = st.acc; out.cars = Math.max(out.cars, T.cars.length); out.arrived = st.phase === 'arrived'; if (k % 2000 === 1999) await new Promise(f => setTimeout(f, 0)); }
+      T.step = step; return out; }, r.id);
     const stops = Object.entries(run.stopsMin);
     ok(`${r.id}: the car arrives by itself`, run.arrived, `${Math.round(run.t)} s for ${Math.round(r.length)} m, at most ${(run.top * 2.237).toFixed(0)} mph; waited at ${run.waitsRed} red light(s)`);
     ok(`${r.id}: never faster than the street allows`, run.over < FEEL.over, `over by at most ${run.over.toFixed(2)} m/s`);
@@ -157,7 +173,8 @@ const FEEL = JSON.parse(AT_FS.readFileSync(new URL('../../tools/route-feel.json'
     // wheel at speed gives far more; the hotel's streets stay under 1)
     ok(`${r.id}: the wheel is turned, not sawn at`, perMin < FEEL.swingsPerMin && f.wheelRate < FEEL.wheelRate && f.sideJerk < FEEL.sideJerk,
       `${f.swings} turns of the wheel's direction (2° and more) in ${Math.round(f.moving)} s of moving: ${perMin.toFixed(1)} a minute; the wheel never faster than ${Math.round(f.wheelRate)}° a second (${Math.round(f.wheelRateFast)}° a second above 18 mph); above it the sideways push grows by ${f.sideJerk.toFixed(2)} m/s³ at most (${f.sideJerkAt})`);
-    ok(`${r.id}: the foot does not hunt between the pedals`, f.pedal <= FEEL.pedal.perEvent * run.events + FEEL.pedal.more && f.jerk < FEEL.jerk, `${f.pedal} changes of pedal for ${run.events} signals, signs and turns; the push never grows faster than ${f.jerk.toFixed(1)} m/s³`);
+    ok(`${r.id}: the foot does not hunt between the pedals`, f.pedal <= FEEL.pedal.perEvent * (run.events + run.ahead) + FEEL.pedal.more && f.jerk < FEEL.jerk, `${f.pedal} changes of pedal for ${run.events} signals, signs and turns and ${run.ahead} cars ahead; the push never grows faster than ${f.jerk.toFixed(1)} m/s³`);
+    if (alone) ok(`${r.id}: with the other cars taken off the road the foot does not hunt either, by the signals, signs and turns alone`, alone.arrived && alone.cars === 0 && alone.pedal <= FEEL.pedal.perEvent * run.events + FEEL.pedal.more && alone.jerk < FEEL.jerk, `${alone.pedal} changes of pedal for ${run.events} signals, signs and turns; the push never grows faster than ${alone.jerk.toFixed(1)} m/s³`);
     ok(`${r.id}: a full stop at every stop sign`, stops.every(([, v]) => v < FEEL.stop), stops.map(([at, v]) => `at ${Math.round(at)} m down to ${v.toFixed(2)} m/s`).join(', ') || 'no stop sign on this route');
     ok(`${r.id}: never over a line on red`, run.redRun.length === 0, run.redRun.join(', '));
     ok(`${r.id}: it keeps to its lane`, run.off < FEEL.lane);
@@ -780,7 +797,7 @@ const footHelpers = () => {
     ok('walk zone: where a fence\'s end lay over a way it is cut at the way\'s edge — nothing is drawn there, and he walks there', G.cuts.length >= 4 && G.cuts.every(c => c.ok), G.cuts.map(c => `(${c.x}, ${c.z}) ${c.m} m cut: nearest drawn ${c.d} m`).join(' · '));
     /* (A2e) the line above the picture says where he IS, by the same rule: from the Amie home to the Anza house */
     { const r = await page.evaluate(ROUTE, { zone: 'anza', from: [4250, 8921.2], to: [3091.15, 8844.85] }), names = r.found ? r.said.map(q => q[0]) : [];
-      ok('walk zone, the line above the picture: from the Amie home to the Anza house on foot it says the one while he is there and the other when he has come', r.found && r.end < 1 && names[0] === 'Emerald Victoria · 20710 Amie Ave' && names[names.length - 1] === 'Sau nhà 20606 Anza', r.found ? `${r.m} m; ` + r.said.map(q => `"${q[0]}" from (${q[1]}, ${q[2]})`).join(' → ') : 'NO WAY'); }
+      ok('walk zone, the line above the picture: from the Amie home to the Anza house on foot it says the one until he is at the next, and between them the last he was in, never one before it', r.found && r.end < 1 && names.join('|') === 'Emerald Victoria · 20710 Amie Ave|Emerald St|Sau nhà 20606 Anza', r.found ? `${r.m} m; ` + r.said.map(q => `"${q[0]}" from (${q[1]}, ${q[2]})`).join(' → ') : 'NO WAY'); }
     /* (A1e) THE FLOOD (tools/walkflood.mjs): the whole zone from a point of Hawthorne and Emerald, as he steps, in cells of 0.25 m */
     const F = await page.evaluate(FLOOD, { seed: SEEDS.anza.split(',').map(Number) }), W4 = ['roadway', 'walk', 'corner', 'apron'];
     ok('walk zone: every place the page puts him — the spots of the atlas, his homes\' ways out, the doors — lies in the one region of the zone he can walk all of', F.points.length >= 8 && F.points.every(p => p.main), F.points.map(p => `${p.what} (${p.x}, ${p.z}) ${p.main ? 'in' : 'CUT OFF'}`).join(' · ') + `; the region ${F.main} m²`);
@@ -936,9 +953,9 @@ for (const [name, vp] of [['upright', { width: 390, height: 743 }], ['on its sid
     ok(`El Segundo, his walk ${ride ? 'on the scooter' : 'on foot'}: from the hotel's door to ${name}, along the sidewalks, never standing still for a second`, r.found && r.m > 1000 && r.missed === 0 && r.still < 1 && r.end < 1 && (r.on.walk + r.on.crossing) / r.m > 0.8,
       r.found ? `${r.m} m in ${(r.s / 60).toFixed(1)} minutes; ${r.on.walk} m on sidewalks and corners, ${r.on.crossing} on painted crossings, ${r.on.road} on roadway, ${r.on.other} on the hotel's lot and other ground; longest standstill ${r.still} s; ends ${r.end} m from it` : 'NO WAY');
   }
-  /* (A2e) the line above the picture says where he IS: the site whose own area his feet are in; between sites the place he chose, as before */
-  { const [a, , f] = walked, last = r => r.said[r.said.length - 1][0], first = r => r.said[0][0];
-    ok('El Segundo, the line above the picture: it leaves the hotel with the hotel\'s name, and says where he is when he is there — before the DirecTV building and before the FPT office, each by the atlas\'s own name', first(a) === 'Extended Stay America' && last(a) === ATL.places.find(p => p.id === 'att').short && first(f) === 'Extended Stay America' && last(f) === ATL.places.find(p => p.id === 'fpt-usa').short, [a, f].map(r => r.said.map(q => `"${q[0]}" from (${q[1]}, ${q[2]})`).join(' → ')).join(' · ')); }
+  /* (A2e) the line above the picture says where he IS: the site whose own area his feet are in; between sites the last he was in */
+  { const [a, , f] = walked, short = id => ATL.places.find(p => p.id === id).short, only = (r, id) => r.said.map(q => q[0]).join('|') === 'Extended Stay America|' + short(id);
+    ok('El Segundo, the line above the picture: it leaves the hotel with the hotel\'s name, keeps it between sites as the last he was in, and says where he is when he is there — before the DirecTV building and before the FPT office, each by the atlas\'s own name', only(a, 'att') && only(f, 'fpt-usa'), [a, f].map(r => r.said.map(q => `"${q[0]}" from (${q[1]}, ${q[2]})`).join(' → ')).join(' · ')); }
   /* the structure: from the mouth on Nash up its runs to his stall, on what is drawn */
   const up = await page.evaluate(async ([stall]) => {
     const W = window.__world, T = window.__t, button = document.getElementById('f-ride'), out = [];
@@ -1946,9 +1963,10 @@ if (process.env.PART === 'foot') {     // (PART=foot with ROUTES=none: the telep
   await page.context().close();
 
   /* the address: a place at a moment (README "Addresses") */
-  for (const [q, want] of [['?at=2021-08-15T04:40&to=pho-hue-oi&spot=truoc-quan', { year: 2021, here: 'pho-hue-oi', car: true, site: 'hueoi-2021' }], ['?at=2015-09-12T23:47&to=att', { year: 2015, here: 'att', car: false, site: 'walk-imperial' }]]) {
+  for (const [q, want] of [['?at=2021-08-15T04:40&to=pho-hue-oi&spot=truoc-quan', { year: 2021, here: 'pho-hue-oi', spot: 'truoc-quan', car: true, site: 'hueoi-2021' }], ['?at=2015-09-12T23:47&to=att', { year: 2015, here: 'att', spot: 'cua-toa-nha', car: false, site: 'walk-imperial' }]]) {
     const { page: pg, logs: lg } = await open({ width: 390, height: 844 }, true, { query: q });
-    const r = await pg.evaluate(() => { const W = window.__world, f = W.foot(); return { year: W.year(), here: W.atlas().here, mode: W.mode(), site: f && f.site, car: W.myCar().visible, intro: document.documentElement.classList.contains('intro') && getComputedStyle(document.getElementById('intro')).display !== 'none', at: location.search, era: document.documentElement.dataset.era, title: document.querySelector('#name h1').textContent }; });
+    const r = await pg.evaluate(() => { const W = window.__world, f = W.foot(); return { year: W.year(), here: W.atlas().here, mode: W.mode(), site: f && f.site, car: W.myCar().visible, intro: document.documentElement.classList.contains('intro') && getComputedStyle(document.getElementById('intro')).display !== 'none', at: location.search, era: document.documentElement.dataset.era, title: document.querySelector('#name h1').textContent, sub: document.querySelector('#name p').textContent }; });
+    { const p = ATL.places.find(p => p.id === want.here), s = p.spots.find(s => s.id === want.spot); ok(`atlas · the address ${q}: the line under the title says the spot's own address, or the place's when it has none`, r.sub === (s.address || p.address) && (want.here !== 'att' || s.address !== p.address), `"${r.sub}"`); }
     ok(`atlas · the address ${q}: he stands there at that moment`, r.year === want.year && r.here === want.here && r.mode === 'foot' && r.site === want.site && r.car === want.car && !r.intro && /[?&]at=/.test(r.at) && r.title.includes(String(want.year)),
       `${r.title}; ${r.here} on foot at ${r.site}, car ${r.car ? 'beside him' : 'none'}, paper of ${r.era}; address now ${r.at}`);
     ok(`atlas · the address ${q}: no errors`, lg.length === 0, lg.slice(0, 3).join(' | '));
@@ -2072,7 +2090,9 @@ if (process.env.PART === 'foot') {     // (PART=foot with ROUTES=none: the telep
   await page.context().close();
 }
 
-await browser.close();
+/* ── the other cars (A3; traffic-checks.mjs): on the page; then, the browser gone, many minutes of them by the machine ── */
+await CARS.onPage(ok, open);
+await browser.close(); CARS.offPage(ok);
 const bad = results.filter(r => !r).length;
 console.log((bad ? `${bad} of ${results.length} checks FAILED` : `all ${results.length} checks passed`) + (ONLY.length ? ` (only the routes ${ONLY.join(', ')} were driven)` : ''));
 process.exit(bad ? 1 : 0);

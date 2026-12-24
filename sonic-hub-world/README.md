@@ -96,7 +96,7 @@ The fields (add one where the work needs it, and say so here):
 | `places[]` | `id`, `region`, `name`, `short` (the panel's bold line and its header), `address`, `kind` (`nhà`, `chỗ làm`, `quán ăn`…), `level` (0 not built · 1 rough, tiles from the map only · 2 its outside built by hand · 3 with an inside), `site` (the world's site that builds it, or `null`) |
 | `places[].times[]` | `from`, `to` (dates), `what` (what it was then, a few words), `guess` (what of it is guessed, in Vietnamese; shown small) |
 | `places[].at`, `.street`, `.note` | a place at level 1 with no spot: its point (`[lat, lon]`, as a map gives it) and the map's name of the street it is on, or a list of names, the first that has a kerb within `reach` metres (80 if not said) taken (`note`: why a place waits, in his language); the bake finds its kerb spot (`world/<region>/places.json`, see Worlds: *From place to place*) and its routes |
-| `places[].spots[]` | where one arrives: `id`, `name`, `foot: [x, z, heading, y]` (where he stands; `y`, the floor's height, only where it is not the ground's), `car: [x, z, heading, y]` (where the car stands, or `null`: then the place's first spot with a car is used), `guess`, `src` |
+| `places[].spots[]` | where one arrives: `id`, `name`, `foot: [x, z, heading, y]` (where he stands; `y`, the floor's height, only where it is not the ground's), `car: [x, z, heading, y]` (where the car stands, or `null`: then the place's first spot with a car is used), `address` (only where it is another than the place's: the line under the title says it when he was put there), `guess`, `src` |
 | `places[].inside[]` | `scene` (a place's id under `places/`), `name`, `from`, `to` (its door is there on the dates between), `door: [x, y, z]` (its bright dot), `out: [x, z, heading]` (where he stands coming out); `null` for a scene with no outdoors yet |
 | `routes{}` | (the eleven routes made first, for the checks that hold their ends to their spots; the baker writes the same and more into `routes.json` for every route) per baked route: `from`, `to` (places), `spot` (which spot it ends at), `via` (the words he reads: `Inglewood Ave`), `kind` (optional; default `car`) — kept here until the baker writes the same into `routes.json` from the atlas |
 
@@ -276,6 +276,15 @@ load, and what a frame may cost is checked.
   zone's cells change, count again after `walkzone.py`: `node tools/census.mjs write places/south-bay/world
   places/south-bay/data/census.json`. `python3 tools/probe-rebase.py --from <commit>` compares two worlds' routes, seen
   rows and zone.
+- **The other cars.** `world.traffic: true` in a world's `place.js` and lanes in its tiles (`tr`), and the page has traffic.
+  The lanes come from the same plan the streets are painted by (`places/south-bay/data/traffic.py`, called by `world.py`; over a
+  built world without a bake: `python3 traffic.py <roads.pkl> ../world`), and what lies on a walk, a median, a building, a parked
+  car or against one of his own drives is struck out (`tools/traffic-clear.mjs`). `engine/world/traffic.js` drives them, and knows
+  no three.js, so the checks run it off the page; `engine/world/fleet.js` draws them; `engine/world/cars.js` is the one set of
+  shapes for moving and parked cars. How many there are (`PER_KM`, `HOUR`) is a guess. When the tiles change, `walkzone.py` after
+  them: the zones carry the tiles' fingerprint.
+  `node places/south-bay/traffic-checks.mjs [off|page]` measures them by themselves (a big job: through the shop's queue);
+  `tools/traffic-bench.mjs route <id> | stand <x,z> | lines` is one measure at a time.
 - **Streets.** One set of rules lays out every street of a world, the way California lays its streets out
   (`places/<id>/data/streets.py`; the rules are at its head): the lanes of each road from the map's `lanes` and
   `turn:lanes` — and one width per stretch: the ways of a two-way street that go on one into the next (also across a
@@ -703,14 +712,13 @@ way, and anything over a street or a walk, is cut at the way's edge; every box b
 trunk at its waist's thickness; a parked car by its shape; and what a site draws outside its own walk area. A site whose floors lie one over another (the parking structure) gives its
 walk area a `floor(x, z, y)` that picks by his height, and `wheels: true` where the scooter may go up. The line
 above the picture names the site whose own area his feet are in (its `name`, or the atlas's for the place it belongs to);
-between sites the place he chose. A new kind of
+between sites the last one he was in, and before any the place he chose. A new kind of
 thing drawn with the builder's `box` while `KIND` is set is solid with no more work. The walker goes round what he meets
 where a way lies open within 1.1 m (`engine/nav.js`: goRound). `tools/walksweep.mjs` measures all of it against the
 drawn triangles; `tools/walkflood.mjs` floods the zone from a street and says what of it he cannot get to;
 `tools/walkroute.mjs <zone> <x,z> <x,z> [foot|ride]` finds a way along the drawn sidewalks and crossings and walks it.
 
-Not there yet: other cars on the road (the hotel's
-own page has a few, see Sites), more routes and sites, scenes far away (Point Vicente, Orange County), the layers of
+Not there yet: more routes and sites, scenes far away (Point Vicente, Orange County), the layers of
 years. Of the streets: corners are left pointed at forks and gores (the script counts them), a one-way roadway widened for turn pockets is laid symmetric about the map's line and can reach into the other roadway (63 such stretches), and an acute
 corner between walks of two widths keeps a straight back edge. Of the parking structure: how its floors climb is guessed, its fourth to eleventh
 floors are a shell. Of the plants: one street, one kind by lot where no picture says which; no date palms, pines or
