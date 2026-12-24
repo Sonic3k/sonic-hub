@@ -1,7 +1,7 @@
 look({
   key: 'ink', name: 'Ink', type: 'Ink',
   pal: ['#cc0022', '#ff8a00', '#ffe100', '#00a24a', '#0a3fd6', '#b414cc', '#0b0c10'],
-  ink: '#152a63', faint: '#5a6ea3', back: '#0e2463', go: '#0e2463', onGo: '#f4f5f2', edge: '#dcdcd5', sure: '#c3121e', plus: 'dark',
+  ink: '#152a63', faint: '#3b5091', back: '#0e2463', go: '#0e2463', onGo: '#f4f5f2', edge: '#dcdcd5', sure: '#c3121e', plus: 'dark',
   glow: 0, quad: 1.42, lifted: 0, risen: 0, shadeQuad: 3,
   moves: Object.assign(Object.create(Moves), {
     ms: long => Math.min(560, 150 + 54 * Math.pow(long, .84)),
@@ -27,6 +27,6 @@ look({
   voice: {
     root: 392, wet: .42, note: { parts: [[1, .8, .16], [2.01, .12, .08], [3.02, .05, .05]], bend: -.42, attack: .004, long: 1.2 },
     touch: { hz: 900, gain: .20, parts: [[1, .8, .030], [1.9, .2, .014]], bend: -.55 }, land: { hz: 340, gain: .36, parts: [[1, .9, .060], [2.1, .25, .025]], bend: -.50, knock: [.05, 1400, .02] },
-    no: { hz: 150, gain: .5, parts: [[1, .9, .08]], bend: .35 },
+    no: { hz: 150, gain: .36, parts: [[1, .9, .08]], bend: .35 },
   },
 });

@@ -39,8 +39,10 @@ const Sound = {
   get ready() { return this.on && this.ctx && this.ctx.state !== 'closed' && !LAB; },
   /** step n of the look's scale */
   hz(n) { const v = this.voice, S = v.scale || [0, 2, 4, 7, 9], o = Math.floor(n / S.length); return v.root * Math.pow(2, o + S[n - o * S.length] / 12); },
-  note(n, o = {}) { if (!this.ready) return; this.play(this.get('n' + n, this.hz(n), this.voice.note), Object.assign({ gain: .2 * (this.voice.loud || 1) }, o)); },
-  hit(name, o = {}) { if (!this.ready) return; const h = this.voice[name]; if (!h) return; this.play(this.get(name, h.hz, h), Object.assign({ gain: h.gain || .3, rate: .96 + Math.random() * .08 }, o)); },
+  /** gain: how loud among the notes of a look; the look says how loud all of them are (loud) */
+  note(n, o = {}) { if (!this.ready) return; this.play(this.get('n' + n, this.hz(n), this.voice.note), Object.assign({}, o, { gain: (o.gain || .2) * (this.voice.loud || 1) })); },
+  /** part: how much of the sound's own loudness */
+  hit(name, o = {}) { if (!this.ready) return; const h = this.voice[name]; if (!h) return; this.play(this.get(name, h.hz, h), Object.assign({ rate: .96 + Math.random() * .08 }, o, { gain: h.gain * (o.part || 1) })); },
 
   side: at => ((at % N) - 4) / 10,
   /** the note of a square, and of a colour */
@@ -50,12 +52,12 @@ const Sound = {
   step(at, i, n) { this.note(this.square(at), { gain: .034 + .02 * i / n, pan: this.side(at) }); },
   land(c, at) { this.hit('land', { pan: this.side(at) }); this.note(this.colour(c), { gain: .13, pan: this.side(at) }); },
   refuse() { this.hit('no'); },
-  grow(i, at) { this.hit('touch', { gain: .10, rate: 1.2 + i * .12, wait: i * .045, pan: this.side(at) }); },
+  grow(i, at) { this.hit('touch', { part: .5, rate: 1.2 + i * .12, wait: i * .045, pan: this.side(at) }); },
   /** ball i of n of a line is laid down */
-  taken(c, i, n) { this.note([0, 2, 4, 5, 7, 9, 10, 12, 14, 15, 17, 19][Math.min(11, i)], { gain: .16 + .012 * i, wet: .5 }); this.hit('touch', { gain: .16, rate: 1 + i * .05 }); if (i === n - 1) this.note([5, 7, 9, 10, 12][Math.min(4, Math.max(0, n - 5))], { gain: .11, wait: .09, wet: .8 }); },
+  taken(c, i, n) { this.note([0, 2, 4, 5, 7, 9, 10, 12, 14, 15, 17, 19][Math.min(11, i)], { gain: .16 + .012 * i, wet: .5 }); this.hit('touch', { part: .7, rate: 1 + i * .05 }); if (i === n - 1) this.note([5, 7, 9, 10, 12][Math.min(4, Math.max(0, n - 5))], { gain: .11, wait: .09, wet: .8 }); },
   best() { [5, 7, 9, 10, 12, 14].forEach((n, i) => this.note(n, { gain: .16, wait: i * .085, wet: .9 })); },
   over() { [9, 7, 5, 4, 2, 0].forEach((n, i) => this.note(n, { gain: .11, wait: i * .13, wet: .9 })); },
-  tap() { this.hit('touch', { gain: .16 }); },
-  turn() { this.hit('land', { gain: .26, rate: .8, wait: .16 }); },
+  tap() { this.hit('touch', { part: .8 }); },
+  turn() { this.hit('land', { part: .7, rate: .8, wait: .16 }); },
   change() { [0, 2, 4, 5, 7, 9].forEach((n, i) => this.note(n + 2, { gain: .07, wait: i * .05, wet: .9 })); },
 };

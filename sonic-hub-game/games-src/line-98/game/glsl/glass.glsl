@@ -51,7 +51,7 @@ void board(vec2 p, inout Surf s) {
 void back(vec2 p, inout Surf s) {
   float gl; vec2 n; vec3 c = walnut(p.yx + vec2(9., 3.), 41., gl, n); vec2 m = p - 4.5; float R = 4.5 + uRim.x, d = roundBox(m, vec2(R), uRim.w);
   vec2 e = vec2(roundBox(m + vec2(.01, 0.), vec2(R), uRim.w) - d, roundBox(m + vec2(0., .01), vec2(R), uRim.w) - d) / .01;
-  s.alb = c * 1.05; s.gloss = gl * .8; s.ao = 1.; s.n = n + e * smoothstep(-.12, 0., d) * 1.3;
+  s.alb = c * .36; s.gloss = gl * .5; s.ao = 1.; s.n = n + e * smoothstep(-.12, 0., d) * 1.3;
 }
 //# ball
 vec3 env(vec3 r) {                                                                             // the room, as a ball sees it

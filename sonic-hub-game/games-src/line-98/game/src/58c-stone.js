@@ -1,7 +1,7 @@
 look({
   key: 'stone', name: 'Stone', type: 'Stone',
   pal: ['#b3180f', '#c86a12', '#f2c62a', '#0f8a55', '#1236a8', '#a23fc8', '#eceae4'],
-  ink: '#ecc970', faint: '#c3a25c', back: '#4a2f14', go: '#5b3a18', onGo: '#f3e2bd', edge: '#0b2a1f', sure: '#ff9d6b',
+  ink: '#f8dc93', faint: '#dfc27e', back: '#2c1806', go: '#5b3a18', onGo: '#f3e2bd', edge: '#0b2a1f', sure: '#ff9d6b',
   glow: .018, lifted: .10, risen: .16,
   moves: Object.assign(Object.create(Moves), {
     ms: long => Math.min(680, 180 + 66 * Math.pow(long, .84)),
@@ -25,6 +25,6 @@ look({
     touch: { hz: 1240, gain: .22, parts: [[1, .6, .018], [2.6, .3, .010], [4.7, .16, .006]], knock: [.35, 4200, .005] },
     land: { hz: 148, gain: .46, parts: [[1, .75, .060], [2.7, .34, .026], [7.9, .16, .012]], knock: [.4, 1900, .012] },
     crack: { hz: 760, gain: .26, parts: [[1, .3, .020], [2.3, .25, .012], [4.9, .2, .008]], knock: [.9, 5200, .018] },
-    no: { hz: 104, gain: .5, parts: [[1, .8, .07], [2.4, .3, .04]], knock: [.25, 800, .02] },
+    no: { hz: 104, gain: .42, parts: [[1, .8, .07], [2.4, .3, .04]], knock: [.25, 800, .02] },
   },
 });

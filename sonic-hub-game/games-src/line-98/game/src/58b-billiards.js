@@ -6,7 +6,7 @@ const faceUp = {
 look({
   key: 'billiards', name: 'Billiards', type: 'Billiards',
   pal: ['#b30014', '#ff8406', '#fbd21c', '#0f9a4a', '#0d3f9e', '#8a2fb4', '#f1ecdf'],
-  ink: '#f1dfb4', faint: '#c9a877', back: '#f1dfb4', go: '#f1dfb4', onGo: '#3a1009', edge: '#4a2c17', sure: '#ffb27a',
+  ink: '#f1dfb4', faint: '#dfc597', back: '#f1dfb4', go: '#f1dfb4', onGo: '#3a1009', edge: '#4a2c17', sure: '#ffb27a',
   glow: .05, quad: 1.2, lifted: .10, risen: .16,
   moves: Object.assign(Object.create(Moves), {
     ms: long => Math.min(640, 170 + 62 * Math.pow(long, .84)),
@@ -36,6 +36,6 @@ look({
     touch: { hz: 2150, gain: .24, parts: [[1, .6, .010], [1.62, .4, .008], [2.75, .22, .005]], knock: [.5, 5200, .003] },
     land: { hz: 1650, gain: .22, parts: [[1, .5, .012], [1.7, .3, .008], [.11, .7, .045]], knock: [.4, 3800, .005] },
     pocket: { hz: 92, gain: .5, parts: [[1, .8, .075], [2.1, .3, .04]], knock: [.35, 700, .030] },
-    no: { hz: 110, gain: .5, parts: [[1, .8, .07], [2.2, .3, .04]], knock: [.25, 800, .02] },
+    no: { hz: 110, gain: .42, parts: [[1, .8, .07], [2.2, .3, .04]], knock: [.25, 800, .02] },
   },
 });

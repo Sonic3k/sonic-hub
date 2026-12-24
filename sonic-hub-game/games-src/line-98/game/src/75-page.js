@@ -54,6 +54,7 @@ const Page = {
   fill() { const el = $('#page'); el.className = this.open; el.innerHTML = this.html[this.open](); this.bands(); this.things(); Clock.wake(); },
   /** turns the board to a page, or with '' back to the game */
   async go(name) {
+    if (name === 'who') Keep.save.refresh();                   // someone may have played elsewhere since the list was read
     if (this.moving) await this.moving; if ((this.open || '') === name) { if (name) this.fill(); return; }
     this.moving = this.turn(name); await this.moving; this.moving = null;
   },

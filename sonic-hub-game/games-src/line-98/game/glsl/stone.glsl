@@ -14,7 +14,7 @@ vec3 marble(vec2 p, float id) {
 }
 void table(vec2 p, inout Surf s) {
   vec2 n, n2; float h = pebbles(p * 15. + grain(p * 3., 2.).xy, n), px = uView.z / 15., f = smoothstep(2., 5., px); float big = pebbles(p * 6.1 + 40., n2);
-  s.alb = vec3(.0055, .036, .024) * (.80 + .35 * smoothstep(.0, .35, h) * f + .25 * grain(p * .35, 7.).x); s.n = n * .55 * f + n2 * .10 + (grain(p * .3, 9.).xy - .5) * .25; s.gloss = .34 + .05 * h; s.ao = mix(1., .68 + .32 * smoothstep(0., .22, h), f);
+  s.alb = vec3(.0040, .027, .018) * (.80 + .35 * smoothstep(.0, .35, h) * f + .25 * grain(p * .35, 7.).x); s.n = n * .55 * f + n2 * .10 + (grain(p * .3, 9.).xy - .5) * .25; s.gloss = .17 + .05 * h; s.ao = mix(1., .68 + .32 * smoothstep(0., .22, h), f);
   // the dish: a slab of the same marble, brass round it
   vec2 q = p - uTray.xy; float r = .16, d = roundBox(q, uTray.zw, r), dot_ = 1.5 / uView.z;
   if (d < .6) { float in_ = smoothstep(dot_, -dot_, d), gl; vec2 e = vec2(roundBox(q + vec2(.01, 0.), uTray.zw, r) - d, roundBox(q + vec2(0., .01), uTray.zw, r) - d) / .01; s.ao *= mix(.40, 1., smoothstep(0., .5, d)); vec3 b = brass(p, gl); float m = smoothstep(-.075 + dot_, -.075 - dot_, d); vec3 c = mix(b, marble(p + 17., 60.), m);

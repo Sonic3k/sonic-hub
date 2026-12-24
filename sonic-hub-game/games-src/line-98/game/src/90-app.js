@@ -20,9 +20,11 @@ const App = {
   play() { const d = Keep.d; Scene.marked = !!d.marks; Hud.who(Keep.name || 'No name'); if (lookOf(d.look) !== Scene.look) { Scene.look = lookOf(d.look); Hud.dress(Scene.look); } Play.begin(d.game); },
   /** the save service has something to say */
   kept(what) {
-    if (what === 'replaced') { if (Keep.take()) { if (Page.open !== 'who') { if (Page.open) Page.go(''); this.play(); } } else { Hud.who(''); Page.go('who'); } }
+    if (what === 'replaced') { if (Keep.take()) { if (Page.open !== 'who') { if (Page.open) Page.go(''); this.play(); } } else { this.nobody(); Page.go('who'); } }
     if (what === 'players' && Page.open === 'who') { const i = $('#page input'), typed = i ? i.value : '', held = i && document.activeElement === i; Page.fill(); const n = $('#page input'); if (n) { n.value = typed; if (held) n.focus(); } }
   },
+  /** whoever was playing is no longer on the list */
+  nobody() { Keep.d = null; Play.s = null; Hud.who(''); Hud.undo(false); },
   sign(form) { const i = $('input', form); if (!Keep.enroll((i.value.trim() || 'Player').slice(0, 16), Scene.look.key)) { Page.fill(); return; } i.blur(); Sound.wake(); this.play(); Page.go(''); },
 
   fit() {
@@ -36,7 +38,7 @@ const App = {
     else if (d.page !== undefined) { Sound.tap(); Page.go(d.page); } else if (d.sort) { Sound.tap(); Page.sort = d.sort; Page.fill(); } else if (d.again !== undefined) Play.again();
     else if (d.guest !== undefined) { Keep.guest(Scene.look.key); this.play(); Page.go(''); }
     else if (d.player) { Keep.save.choose(d.player); Keep.take(); this.play(); Page.go(''); }
-    else if (d.drop) { if (b.dataset.sure) { const mine = Keep.save.current() && Keep.save.current().id === d.drop; Keep.save.remove(d.drop); if (mine) { Keep.d = null; Play.s = null; Hud.who(''); } Page.fill(); } else { b.dataset.sure = 1; b.textContent = 'Remove'; setTimeout(() => { if (b.isConnected) { delete b.dataset.sure; b.textContent = '×'; } }, 2600); } }
+    else if (d.drop) { if (b.dataset.sure) { const mine = Keep.save.current() && Keep.save.current().id === d.drop; Keep.save.remove(d.drop); if (mine) this.nobody(); Page.fill(); } else { b.dataset.sure = 1; b.textContent = 'Remove'; setTimeout(() => { if (b.isConnected) { delete b.dataset.sure; b.textContent = '×'; } }, 2600); } }
     else if (d.set) this.set(d.set);
   },
   act(name, b) {
