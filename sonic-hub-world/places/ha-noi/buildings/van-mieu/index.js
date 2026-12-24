@@ -20,7 +20,9 @@ const dots = o => Object.entries(o).map(([id, [u, v, y, r]]) => { const [x, z] =
 const WHO = ['t_arms', 't_hip', 't_wait', 't_call'], G0 = 0.13;
 const ANY = [[-3.6, -12.2, G0, 20, 't_wait'], [-2.9, -11.4, G0, 200, 't_arms'], [4.2, -17.5, G0, 330, 't_call'], [2.4, 21.5, G0, 5, 't_hip'], [-0.6, 44.0, G0, 10, 't_wait'], [0.5, 44.6, G0, 250, 't_arms'], [4.4, 90.2, G0, 340, 't_call'], [3.3, 101.4, G0, 350, 't_arms'], [2.5, 101.9, G0, 330, 't_wait'], [-2.6, 97.0, G0, 12, 't_hip'],
   [-10.6, 149.6, G0, 168, 't_wait'], [-9.7, 149.7, G0, 176, 't_arms'], [6.4, 149.6, G0, 185, 't_call'], [-20.7, 119.6, G0, 262, 't_hip'], [-20.4, 141.0, G0, 270, 't_wait'], [19.6, 124.4, G0, 92, 't_arms'], [19.3, 143.8, G0, 84, 't_wait'], [19.5, 144.7, G0, 96, 't_hip'],
-  [-7.4, 175.2, G0, 15, 't_arms'], [-6.4, 175.4, G0, 330, 't_wait'], [6.8, 169.0, G0, 340, 't_call'], [3.6, 183.8, G0, 350, 't_hip'], [-5.2, 246.0, G0, 10, 't_wait'], [-4.3, 246.3, G0, 300, 't_arms'], [8.2, 236.4, G0, 330, 't_hip'], [-66.0, 58.0, G0, 80, 't_call'], [-52.4, 30.2, G0, 20, 't_wait']];
+  [-7.4, 175.2, G0, 15, 't_arms'], [-6.4, 175.4, G0, 330, 't_wait'], [6.8, 169.0, G0, 340, 't_call'], [3.6, 183.8, G0, 350, 't_hip'], [-5.2, 246.0, G0, 10, 't_wait'], [-4.3, 246.3, G0, 300, 't_arms'], [8.2, 236.4, G0, 330, 't_hip'], [-66.0, 58.0, G0, 80, 't_call'], [-52.4, 30.2, G0, 20, 't_wait'],
+  // … and in the halls, before the altars and the show-cases
+  [1.9, 190.6, 0.56, 350, 't_arms'], [-3.3, 191.4, 0.56, 24, 't_wait'], [9.8, 193.3, 0.56, 70, 't_hip'], [-1.9, 204.7, 0.62, 12, 't_arms'], [2.7, 205.0, 0.62, 300, 't_wait'], [-8.6, 205.6, 0.62, 80, 't_call'], [-7.7, 278.9, 0.72, 350, 't_hip'], [3.4, 278.7, 0.72, 300, 't_arms'], [-4.7, 261.8, 0.72, 330, 't_wait'], [5.6, 262.6, 0.72, 10, 't_arms']];
 const crowd = (n, u0, v0, u1, v1, look, seed) => Array.from({ length: n }, (_, i) => { const r = k => { const q = Math.sin((i + 1) * 127.1 + k * 311.7 + seed * 74.7) * 43758.5453; return q - Math.floor(q); }, f = (Math.floor(i / 2) + 0.5 + 0.35 * (r(1) - 0.5)) / Math.ceil(n / 2); return [u0 + (u1 - u0) * f + (i % 2 ? 0.8 : 0) * Math.sign(v1 - v0 ? 0.2 : 1) + 1.1 * (r(2) - 0.5), v0 + (v1 - v0) * f + (i % 2 ? 0.75 : 0) + 0.5 * (r(3) - 0.5), G0, look + 50 * (r(4) - 0.5), WHO[Math.floor(r(5) * 4)]]; });
 const rowsOf = l => l.map(([u, v, y, h, who]) => { const [x, z] = place(u, v); return [+x.toFixed(2), +z.toFixed(2), y, (h - 6.9) * Math.PI / 180, who, 0]; });
 /** New Year's fair of letters by the lake, from two or three days before the kitchen gods leave to the first full moon */
@@ -29,7 +31,8 @@ const FAIR = [['2014-01-22', '2014-02-14'], ['2015-02-10', '2015-03-05'], ['2016
 const FIRST = ['2001-01-24', '2002-02-12', '2003-02-01', '2004-01-22', '2005-02-09', '2006-01-29', '2007-02-17', '2008-02-07', '2009-01-26', '2010-02-14', '2011-02-03', '2012-01-23', '2013-02-10'], day = (d, n) => new Date(Date.parse(d) + n * 864e5).toISOString().slice(0, 10);
 
 const fair = d => FIRST.some(q => day(q, -7) <= d && d <= day(q, 14)), fairHo = d => FAIR.some(([a, b]) => a <= d && d <= b);
-const guests = d => rowsOf([...ANY, ...(d && fair(d) ? [...crowd(34, 38.4, 14, 43.0, 150, 275, 3), ...crowd(10, -8, -20, 8, -20, 0, 5), ...crowd(8, -6, 170, 8, 170, 0, 7)] : [])]);
+const guests = d => rowsOf([...ANY, ...(d === '2013-11-16' ? [[22.8, 262.6, G0, 2, 't_call'], [24.0, 262.2, G0, 356, 't_wait'], [-9.7, 144.9, G0, 2, 't_call']] : []),      // (whoever takes the class's picture)
+  ...(d && fair(d) ? [...crowd(34, 38.4, 14, 43.0, 150, 275, 3), ...crowd(10, -8, -20, 8, -20, 0, 5), ...crowd(8, -6, 170, 8, 170, 0, 7)] : [])]);
 const guestsHo = d => rowsOf([[10.2, -58.4, G0, 190, 't_wait'], [11.0, -58.6, G0, 170, 't_arms'], [-14.0, -61.0, G0, 160, 't_hip'], ...(d && fairHo(d) ? crowd(26, -24, -60.4, 30, -60.4, 180, 9) : [])]);
 
 /** cars parked aslant along the wall on Văn Miếu, as the panoramas of 2014 and 2018 have them; since when, no picture says (2007: guessed); not while the calligraphers sat there */
@@ -55,11 +58,14 @@ export const vanMieu = {
   id: 'van-mieu', name: 'Văn Miếu – Quốc Tử Giám', at: [2020, -330], reach: 430, ground: true, box: [1926, -512, 2087, -153], speed: 1.6, mirror: /^vm$/, nameAt, within: (x, z) => inside(KHU, x, z) || inside(HO, x, z), dots: dots(DOTS), card, guests,
   ring: KHU,
   net: 'vm-di.bin', plants: 'vm-cay.json', tints: [{ set: 'vm', mat: 'g_vm_ngoi', in: bia, at: [['', '#b9a69b'], ['2015', '#ffffff']] }],
+  rooms: true,
   glow: [
     'vm', 'vm-he', { set: 'vm-dung', to: '2000-09' }, { set: 'vm-hoc', from: '2000-10' },
+    { set: 'vm-bia', near: [...place(-1, 134), 72], cells: 30 }, { set: 'vm-do', near: [...place(-0.2, 201), 62] },          // (the steles; what stands in the halls: from close by only)
+    { set: 'vm-hocdo', from: '2000-10', near: [...place(-1.5, 273), 62] }, { set: 'vm-hoctuong', from: '2003-10', near: [...place(-1.9, 281), 48] },
     { set: 'vm-vuon-a', to: '2000' }, { set: 'vm-vuon-b', from: '2001', to: '2006' }, { set: 'vm-vuon-c', from: '2007', to: '2008' }, { set: 'vm-vuon-d', from: '2009' },
     { set: 'vm-bay-a', to: '2006' }, { set: 'vm-bay-b', from: '2007', to: '2010' }, { set: 'vm-bay-c', from: '2011', to: '2014' }, { set: 'vm-bay-d', from: '2015' },
-    ...CARS, ...FIRST.map(d => ({ set: 'vm-tet11', from: day(d, -7), to: day(d, 14) })), { set: 'vm-tet13', from: '2013-02-05', to: '2013-02-24' }, { set: 'vm-den11', from: '2011-09-10', to: '2011-10' },
+    ...CARS, ...FIRST.map(d => ({ set: 'vm-tet11', from: day(d, -7), to: day(d, 14) })), { set: 'vm-tet13', from: '2013-02-05', to: '2013-02-24' }, { set: 'vm-den11', from: '2011-09-10', to: '2011-10' }, { set: 'vm-cunhan', from: '2013-11-16', to: '2013-11-16' },
   ],
 };
 export const hoVan = {
