@@ -20,6 +20,7 @@ sonic-hub-world/
   places/
     van-bao-507/         flat 507, the family home at 32 Vạn Bảo, 2005–2013 (the first place; also entered from the world of the estate)
     ha-noi/              the housing estate at 32 Vạn Bảo as a world walked on foot: gallery, stair, yard, lane, street, as of June 2013
+    fpt-detech/          the FPT University at toà nhà Detech from inside, 2008–2012: hall, corridor, classrooms, canteen (also entered from the world of Hà Nội)
     esa-el-segundo-2015/ his studio at Extended Stay America, El Segundo, onsite 8–9/2015, and the streets around it
     anza-20606/          his flat, number 19 at 20606 Anza Ave, Torrance, 2019–2022 (also entered from the South Bay world)
     gardena-2112/        his room at 2112 W 157th St, Gardena, 30/3–29/12/2022: that room only (also entered from the South Bay world)
@@ -946,6 +947,13 @@ Anza is and with the same functions (`engine/room.js`: a kind of thing is one fu
 Nothing else of the house is built, nor its outside: the bright dot in the world stands at the walk's edge by the kerb where the car is. Its axes are the
 room's own. `things.js` has the rows, their dates (12) and `NIGHTS` (bulbs, blind, fan by date); `EVIDENCE.md` lists pictures and guesses;
 `PLACE=gardena-2112 node tools/standpoints.mjs <out dir> [ids] [look]` renders it from where he took each. A change to `engine/room.js` asks for the checks of BOTH places.
+
+## fpt-detech: what it rests on
+
+The inside of the school whose outside is `places/ha-noi/buildings/detech/`, over two floors. The hall is solved from nine of his photographs of 28/4/2009, the stair hall from one of 22/4/2009, to the scale of the
+floor's tiles; each other room is as its own pictures have it, and where it lies in the building is guessed. Shapes and light are files, made the way of flat 507 (`data/README.md`): seven sets, of which a stretch of
+days (`phases`: 2008–2011 and 2011–2012) has five — the green room as a classroom or with the defence in it, the canteen with its older or its newer benches — fetched one by one, those first that show from where he
+stands. Outside the windows stand pictures taken from the quarter's own model at that day and hour (`view.js`). `floor` has the stair in two flights. `data/EVIDENCE.md` lists pictures, measures and guesses.
 
 ## seven-leaves-torrance: what it rests on
 
