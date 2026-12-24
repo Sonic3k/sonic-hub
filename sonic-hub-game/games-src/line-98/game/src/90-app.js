@@ -33,7 +33,7 @@ const App = {
   click(e) {
     const b = e.target.closest('button'); if (!b) return; Sound.wake(); const d = b.dataset;
     if (d.act) this.act(d.act, b); else if (d.look) { Sound.tap(); this.change(d.look, e.clientX || innerWidth / 2, e.clientY || innerHeight / 2); }
-    else if (d.page !== undefined) { Sound.tap(); Page.go(d.page); } else if (d.sort) { Page.sort = d.sort; Page.go(Page.open === 'over' ? 'games' : 'games'); Page.fill(); } else if (d.again !== undefined) Play.again();
+    else if (d.page !== undefined) { Sound.tap(); Page.go(d.page); } else if (d.sort) { Sound.tap(); Page.sort = d.sort; Page.fill(); } else if (d.again !== undefined) Play.again();
     else if (d.guest !== undefined) { Keep.guest(Scene.look.key); this.play(); Page.go(''); }
     else if (d.player) { Keep.save.choose(d.player); Keep.take(); this.play(); Page.go(''); }
     else if (d.drop) { if (b.dataset.sure) { const mine = Keep.save.current() && Keep.save.current().id === d.drop; Keep.save.remove(d.drop); if (mine) { Keep.d = null; Play.s = null; Hud.who(''); } Page.fill(); } else { b.dataset.sure = 1; b.textContent = 'Remove'; setTimeout(() => { if (b.isConnected) { delete b.dataset.sure; b.textContent = '×'; } }, 2600); } }
@@ -42,10 +42,10 @@ const App = {
   act(name, b) {
     if (name === 'undo') { if (!Page.open) Play.back(); }
     else if (name === 'new') {
-      const el = $('[data-act=new]'), s = Play.s; if (!s) return; if (Page.open) { if (Page.open === 'over') Play.again(); return; }
+      const el = $('[data-act=new]'), s = Play.s; if (!s) return; if (s.over) { if (Page.open) Play.again(); return; }
       if (s.score > 0 && !s.over && !el.dataset.sure) { el.dataset.sure = 1; el.textContent = 'End this one?'; clearTimeout(this.sure); this.sure = setTimeout(() => this.calmNew(), 2600); Sound.tap(); return; }
       this.calmNew(); Play.again();
-    } else if (name === 'games' || name === 'more' || name === 'who') { if (!Play.s || Page.open === 'over') { if (name !== 'who' && !Play.s) return; } if (name === 'games') { Page.sort = 'latest'; } Page.go(Page.open === name && Play.s && !Play.s.over ? '' : name); }
+    } else if (name === 'games' || name === 'more' || name === 'who') { if (!Play.s) return; if (name === 'games') Page.sort = 'latest'; Page.go(Page.open === name ? Page.home : name); }
     else if (name === 'sound') { Sound.toggle(); Hud.say(Sound.on ? 'Sound on' : 'Sound off'); if (Page.open === 'more') Page.fill(); }
     else if (name === 'look') { const i = LOOKS.indexOf(Scene.coming || Scene.look); this.change(LOOKS[(i + 1) % LOOKS.length].key, innerWidth / 2, innerHeight / 2); }
   },
@@ -79,8 +79,12 @@ const App = {
     if (this.idle > 45000 || (still && calm())) { this.running = false; return; }
     requestAnimationFrame(n => this.frame(n));
   },
-  /** when the pictures come too slowly for a while they are drawn with fewer dots */
-  pace(dt) { this.frames++; this.slow += dt; if (this.frames >= 50) { const ms = this.slow / this.frames; this.frames = this.slow = 0; if (ms > 25 && View.quality > .5) { View.quality = Math.max(.5, View.quality * .8); this.fit(); } } },
+  /** When the pictures come too slowly for a while they are drawn with fewer dots; if that does not help (the machine is
+   *  saving its battery and shows thirty a second whatever is asked of it) they get their dots back. */
+  pace(dt) {
+    if (this.settled) return; this.frames++; this.slow += dt; if (this.frames < 45) return; const ms = this.slow / this.frames, was = this.before; this.frames = this.slow = 0; if (ms <= 24) return;
+    if (was && ms > was.ms * .88) { View.quality = was.quality; this.settled = true; } else if (View.quality > .45) { this.before = { ms, quality: View.quality }; View.quality *= .8; } else { this.settled = true; return; } this.fit();
+  },
   step(dt, draw = true) { Clock.tick(dt); Scene.time += dt / 1000; Way.tick(dt / 1000); Play.tick(dt / 1000); Hud.tick(dt / 1000); if (draw) { Cast.write(); Scene.draw(); } },
 };
 App.open();

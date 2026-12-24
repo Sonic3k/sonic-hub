@@ -1,6 +1,6 @@
 look({
   key: 'neon', name: 'Neon', type: 'Neon',
-  pal: ['#ff1a24', '#ff7a0a', '#ffd60a', '#12f05a', '#1f5bff', '#e01fff', '#e6f2ff'],
+  pal: ['#ff0a24', '#ff8a0a', '#fff01a', '#12f05a', '#1f5bff', '#e01fff', '#e6f2ff'],
   ink: '#ffe3f6', faint: '#c9a4d6', back: '#ffe3f6', go: '#ff4fc3', onGo: '#1a0214', edge: '#0d0f16', sure: '#ff8a5c',
   glow: .42, glowQuad: 6.2, glowOn: 0, quad: 2.5, lifted: 0, risen: 0, shadeQuad: 3.2,
   moves: Object.assign(Object.create(Moves), {

@@ -26,13 +26,13 @@ h1 { font-weight: inherit; line-height: 1; white-space: nowrap; }
 .chip[data-look="98"] { border-radius: 0; }
 .chip.wait { animation: wait .7s ease-in-out infinite alternate; } @keyframes wait { to { transform: scale(.86); opacity: .6; } }
 
-.wide h1, .wide #tally, .wide #who { right: calc(100vw - var(--x) + (var(--m) + .72) * var(--c)); text-align: right; }
+.wide h1, .wide #tally, .wide #who { right: calc(100vw - var(--x) + (var(--m) + .60) * var(--c)); text-align: right; }
 .wide h1 { top: calc(var(--y) + .32 * var(--c) - .25 * var(--c)); font-size: calc(var(--c) * .5); }
 .wide #tally { top: calc(var(--y) + 1.55 * var(--c)); } .wide #score { font-size: calc(var(--c) * 1.62); } .wide #best { font-size: calc(var(--c) * .38); margin-top: calc(var(--c) * .22); }
 .wide #who { bottom: calc(100vh - var(--y) - 9 * var(--c)); font-size: calc(var(--c) * .34); }
-.wide #acts { left: calc(var(--x) + (9 + var(--m) + .72) * var(--c)); top: calc(var(--y) + 1.62 * var(--c)); display: grid; justify-items: start; font-size: max(15px, calc(var(--c) * .38)); }
+.wide #acts { left: calc(var(--x) + (9 + var(--m) + .60) * var(--c)); top: calc(var(--y) + 1.62 * var(--c)); display: grid; justify-items: start; font-size: max(15px, calc(var(--c) * .38)); }
 .wide #acts button { padding: calc(var(--c) * .17) 0; }
-.wide #looks { --chip: calc(var(--c) * .56); left: calc(var(--x) + (9 + var(--m) + .66) * var(--c)); bottom: calc(100vh - var(--y) - 9.1 * var(--c)); display: grid; grid-template-columns: repeat(4, var(--chip)); gap: calc(var(--c) * .17); font-size: max(14px, calc(var(--c) * .32)); }
+.wide #looks { --chip: calc(var(--c) * .56); left: calc(var(--x) + (9 + var(--m) + .54) * var(--c)); bottom: calc(100vh - var(--y) - 9.1 * var(--c)); display: grid; grid-template-columns: repeat(4, var(--chip)); gap: calc(var(--c) * .17); font-size: max(14px, calc(var(--c) * .32)); }
 #look-name { white-space: nowrap; line-height: 1; } .wide #look-name { grid-column: 1 / -1; grid-row: 1; padding: 0 0 calc(var(--c) * .06) calc(var(--c) * .06); }
 
 .tall h1 { display: none; }

@@ -2,24 +2,26 @@
    and the rules. The board turns over to show it and turns back to go on. */
 const Page = {
   open: null, moving: null,
+  /** where Back leads: to the game, or to how it ended when it has */
+  get home() { return Play.s && Play.s.over ? 'over' : ''; },
   html: {
     who() {
       const list = Keep.save.players(), room = list.length < 3;
       return `<h2>Who is playing?</h2>
         ${list.length ? `<ul class="names" style="grid-row:3/6">${list.map(p => `<li><button type="button" data-player="${p.id}">${esc(p.name)}</button><small>${bestOf(p)}</small><button type="button" class="drop" data-drop="${p.id}" aria-label="Remove ${esc(p.name)}">×</button></li>`).join('')}</ul>` : ''}
         ${room ? `<form class="sign" style="grid-row:${list.length ? '6/8' : '3/6'}"><input maxlength="16" autocomplete="off" spellcheck="false" aria-label="Your name" placeholder="${list.length ? 'A new name' : 'Your name'}"><button type="submit" class="go">Play</button></form>` : '<p class="room" style="grid-row:6/8">There is room for three names. Remove one to add another.</p>'}
-        <nav style="grid-row:9">${Play.s && Keep.d ? '<button type="button" data-page="">Back</button>' : '<button type="button" data-guest>Play without a name</button>'}</nav>`;
+        <nav style="grid-row:9">${Play.s && Keep.d ? `<button type="button" data-page="${Page.home}">Back</button>` : '<button type="button" data-guest>Play without a name</button>'}</nav>`;
     },
     games() {
       const { past } = Keep.d, latest = Page.sort !== 'best';
       return `<h2>${latest ? 'Latest games' : 'Best games'}</h2>${Page.lines()}
-        <nav style="grid-row:9">${past.length ? `<button type="button" data-sort="${latest ? 'best' : 'latest'}">${latest ? 'Best' : 'Latest'}</button>` : ''}<button type="button" class="go" data-page="">Back</button></nav>`;
+        <nav style="grid-row:9">${past.length ? `<button type="button" data-sort="${latest ? 'best' : 'latest'}">${latest ? 'Best' : 'Latest'}</button>` : ''}<button type="button" class="go" data-page="${Page.home}">Back</button></nav>`;
     },
     over() { return `<h2>${Page.result}</h2>${Page.lines()}<nav style="grid-row:9"><button type="button" class="go" data-again>Play again</button></nav>`; },
     more() {
       const d = Keep.d, row = (act, name, on) => `<button type="button" role="switch" aria-checked="${!!on}" data-set="${act}"><span>${name}</span><b>${on ? 'On' : 'Off'}</b></button>`;
       return `<h2>Settings</h2><div class="set" style="grid-row:2/8">${row('sound', 'Sound', Sound.on)}${row('next', 'Show where the next three land', d.next)}${row('marks', 'Marks on the balls', d.marks)}<button type="button" data-page="who"><span>Player</span><b>${esc(Keep.name) || 'No name'}</b></button><button type="button" data-page="how"><span>How to play</span><b>Read</b></button></div>
-        <nav style="grid-row:9"><a href="/">All games</a><button type="button" class="go" data-page="">Back</button></nav>`;
+        <nav style="grid-row:9"><a href="/">All games</a><button type="button" class="go" data-page="${Page.home}">Back</button></nav>`;
     },
     /** the rules, shown with the balls themselves: they lie on the board beside the words (see things()) */
     how() {

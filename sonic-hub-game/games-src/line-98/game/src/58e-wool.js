@@ -1,6 +1,6 @@
 look({
   key: 'wool', name: 'Wool', type: 'Wool',
-  pal: ['#d3202c', '#f0761c', '#f7c62c', '#3f9a4c', '#2d5fc4', '#a04cc0', '#f7f1e6'],
+  pal: ['#bf1228', '#ff8522', '#f9d436', '#3f9a4c', '#2d5fc4', '#a84cc8', '#f7f1e6'],
   ink: '#173f42', faint: '#2f6466', back: '#6a2b33', go: '#8a2b3a', onGo: '#fff3e2', edge: '#a9c9c5', sure: '#a3122a',
   glow: .02, quad: 1.36, lifted: .24, risen: .55,
   moves: Object.assign(Object.create(Moves), {

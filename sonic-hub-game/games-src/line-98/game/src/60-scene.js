@@ -61,7 +61,9 @@ const Scene = {
   paint(l, wave) {
     const gl = GLX.gl, P = Paint.prepare(l), all = this.common(l), n = this.count; if (wave) all.uWave = wave;
     const table = this.sheet(l, 'table'), board = this.sheet(l, this.back ? 'back' : 'front'), tex = { uNoise: this.noise, uTA: table.a, uTB: table.b, uBA: board.a, uBB: board.b, uReach: this.reach, uOcc: this.occ, uGlow: this.glow, uMarks: this.marks, uBand: this.ribbon.colours };
-    const go = p => { const u = GLX.use(p); GLX.set(u, all); GLX.bind(u, tex); return u; };
+    const go = (p, more) => { const u = GLX.use(p); GLX.set(u, more ? Object.assign({}, all, more) : all); GLX.bind(u, tex); return u; };
+    // the light on the balls keeps only part of its colour: red has to stay red at sunset, or it is taken for orange
+    const plain = c => { const l = .3 * c[0] + .55 * c[1] + .15 * c[2]; return c.map(v => lerp(v, l, .60)); }, even = { uSunCol: plain(all.uSunCol), uSky: plain(all.uSky), uLampCol: plain(all.uLampCol) };
     // the light the balls throw on what is round them
     this.points(); gl.enable(gl.BLEND);
     gl.bindFramebuffer(gl.FRAMEBUFFER, this.glowTo); gl.viewport(0, 0, 96, 96); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT);
@@ -72,7 +74,7 @@ const Scene = {
     for (let i = 0; i < 4; i++) gl.disableVertexAttribArray(i);
     go(P.scene); this.full(); gl.enable(gl.BLEND);
     Band.paint(go(P.band), l);
-    if (n) { this.points(); GLX.set(go(P.shade), { uQuad: l.shadeQuad, uReachOut: 1.6 }); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, n); go(P.ball); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, n); }
+    if (n) { this.points(); GLX.set(go(P.shade), { uQuad: l.shadeQuad, uReachOut: 1.6 }); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, n); go(P.ball, even); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, n); }
     if (this.bits) { this.points(n); GLX.set(go(P.bit), { uQuad: 1 }); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, this.bits); }
   },
 };

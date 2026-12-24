@@ -12,12 +12,12 @@ const View = {
     this.rim = { m, out: m * .44, half: m * .19, corner: this.wide ? .62 : .5 };
     const across = 9 + 2 * m;
     if (this.wide) {
-      const pad = clamp(h * .032, 8, 30); this.cell = Math.min((h - 2 * pad) / across, w / (across + 7.2));
+      const pad = clamp(h * .032, 8, 30); this.cell = Math.min((h - 2 * pad) / across, w / (across + 7.4));
       this.x = Math.round(w / 2 - 4.5 * this.cell); this.y = Math.round(h / 2 - 4.5 * this.cell);
-      this.tray = { x: 9 + m + .72 + 1.42, y: .32, hx: 1.42, hy: .56, gap: .90, r: .37 };
+      this.tray = { x: 9 + m + .60 + 1.36, y: .32, hx: 1.36, hy: .54, gap: .86, r: .36 };
     } else {
-      const pad = 5; this.cell = Math.min((w - 2 * pad - safe.l - safe.r) / across, (h - safe.t - safe.b - 172) / across);
-      const board = across * this.cell, top = Math.max(64, this.cell * 1.72), rest = h - safe.t - safe.b - board - top, foot = clamp(rest, 104, 210), air = Math.max(0, rest - foot);
+      const pad = 5; this.cell = Math.min((w - 2 * pad - safe.l - safe.r) / across, (h - safe.t - safe.b - 74) / (across + 2.85));
+      const board = across * this.cell, top = Math.max(60, this.cell * 1.72), rest = h - safe.t - safe.b - board - top, foot = 70 + this.cell * 1.1, air = Math.max(0, rest - foot);
       this.x = Math.round(w / 2 - 4.5 * this.cell); this.y = Math.round(safe.t + air * .5 + top + m * this.cell);
       this.tray = { x: 9 + m - 1.55, y: -m - top / this.cell / 2 - .02, hx: 1.42, hy: .58, gap: .90, r: .38 };
     }

@@ -28,7 +28,7 @@ const Hands = {
   cursor(at) { this.key = at; const el = $('#cursor'); el.hidden = at < 0; if (at >= 0) { el.style.setProperty('--col', at % N); el.style.setProperty('--row', Math.floor(at / N)); } },
   press(e) {
     if (e.ctrlKey || e.metaKey || e.altKey) return; const typing = /^(INPUT|TEXTAREA)$/.test(document.activeElement && document.activeElement.tagName);
-    if (e.key === 'Escape') { if (Page.open && Page.open !== 'who' && Page.open !== 'over') Page.go(''); else if (!Page.open) { Play.unpick(); this.cursor(-1); } return; }
+    if (e.key === 'Escape') { if (Page.open && Page.open !== 'over' && Play.s) Page.go(Page.home); else if (!Page.open) { Play.unpick(); this.cursor(-1); } return; }
     if (typing || Page.open || Page.moving) return; const k = e.key.length === 1 ? e.key.toLowerCase() : e.key, way = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[k];
     if (way) { e.preventDefault(); Sound.wake(); const at = this.key < 0 ? (Play.picked >= 0 ? Play.picked : 40) : this.key, x = clamp(at % N + way[0], 0, N - 1), y = clamp(Math.floor(at / N) + way[1], 0, N - 1); this.cursor(y * N + x); Play.aim(this.key); return; }
     if ((k === 'Enter' || k === ' ') && this.key >= 0 && !(document.activeElement && document.activeElement.closest('button'))) { e.preventDefault(); Sound.wake(); Play.tap(this.key); if (Play.picked >= 0) Play.aim(-1); return; }

@@ -1,6 +1,6 @@
 look({
   key: 'stone', name: 'Stone', type: 'Stone',
-  pal: ['#b3180f', '#c86a12', '#f2c62a', '#0f8a55', '#1236a8', '#8a34b8', '#eceae4'],
+  pal: ['#b3180f', '#c86a12', '#f2c62a', '#0f8a55', '#1236a8', '#a23fc8', '#eceae4'],
   ink: '#ecc970', faint: '#c3a25c', back: '#4a2f14', go: '#5b3a18', onGo: '#f3e2bd', edge: '#0b2a1f', sure: '#ff9d6b',
   glow: .018, lifted: .10, risen: .16,
   moves: Object.assign(Object.create(Moves), {

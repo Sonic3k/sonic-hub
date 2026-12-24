@@ -64,7 +64,7 @@ vec3 env(vec3 r) {                                                              
 vec4 ball(vec2 uv, Ball b, float dot_) {                                                         // uv: from its middle, in its own radii; dot_: a dot's size there
   float r2 = dot(uv, uv); float edge = smoothstep(1. + dot_ * .5, 1. - dot_, sqrt(r2)); if (edge <= 0.) return vec4(0.);
   vec3 n = vec3(uv, sqrt(max(1. - r2, 0.))), rd = refract(vec3(0., 0., -1.), n, 1. / 1.5); float len = -2. * dot(n, rd);
-  vec3 c = uPal[b.c], pale = mix(c, vec3(1.), .80); mat3 back_ = transpose(b.rot);
+  vec3 c = uPal[b.c], pale = mix(c, vec3(1.), .66); mat3 back_ = transpose(b.rot);
   float on = sunlit(b.at + uv * b.r * .3); vec3 fill = uSky * 1.25 + uLampCol * uNight * .55, sun = uSunCol * on;
   // through the glass: three blades wound about its middle, each two colours laid together
   vec3 acc = vec3(0.); float T = 1.; vec3 L = normalize(vec3(uSun.xy, max(uSun.z, .35)));
@@ -72,13 +72,13 @@ vec4 ball(vec2 uv, Ball b, float dot_) {                                        
     vec3 p = n + rd * len * (float(i) + .5) / 14., q = back_ * p; float w = q.z * 1.7 + b.seed * 6., cs = cos(w), sn = sin(w); vec2 v = vec2(cs * q.x + sn * q.y, cs * q.y - sn * q.x);
     float rr = length(v), body = smoothstep(.62, .48, rr) * smoothstep(.92, .62, abs(q.z)), bend = v.y + .30 * v.x * abs(v.x);
     float d1 = abs(bend), d2 = abs(v.x * .5 + v.y * .866 - .22 * rr * v.y), d3 = abs(v.x * .5 - v.y * .866 + .22 * rr * v.x), d = min(d1, min(d2, d3)) / .060;
-    float den = body * smoothstep(1., .25, d) * .60; if (den > .001) { float two = smoothstep(.10, .30, rr); vec3 col = mix(pale, c * 1.25 + .02, two * .92); float lit = .5 + .5 * dot(p, L); acc += T * den * col * (fill * .62 + sun * (.32 + .66 * lit)); T *= 1. - den; }
+    float den = body * smoothstep(1., .25, d) * .60; if (den > .001) { float two = smoothstep(.03, .24, rr); vec3 col = mix(pale, c * 1.30 + .015, two * .96); float lit = .5 + .5 * dot(p, L); acc += T * den * col * (fill * .62 + sun * (.32 + .66 * lit)); T *= 1. - den; }
   }
   // out at the far side and down to the wood, whose light comes up through it bent and coloured
   vec3 pe = n + rd * len, no = -normalize(pe), ro = refract(rd, no, 1.5); if (dot(ro, ro) < .1) ro = reflect(rd, no); float far = ro.z < -.05 ? (-1. - pe.z - b.z / b.r) / ro.z : 3.; vec2 hit = b.at + (pe.xy + ro.xy * clamp(far, 0., 4.)) * b.r;
   vec3 under = floorAt(hit) * 1.5 + env(ro) * .10;
   float gather = pow(sat(dot(n, -vec3(L.xy, -.30)) * .66 + .38), 3.0);                           // the light the ball gathers on the side away from the sun
-  vec3 body = c * (fill * .30 + sun * (.07 + 1.25 * gather)) + pale * sun * sq(gather) * .42;
+  vec3 body = c * (fill * .34 + sun * (.08 + 1.55 * gather)) + pale * sun * sq(gather) * .34;
   vec3 tint = mix(vec3(1.), c * 1.15 + .02, .86); vec3 col = acc + T * (under * tint * .75 + body);
   col *= mix(1., .45, smoothstep(.78, 1., sqrt(r2)) * (1. - .7 * gather));                        // darker where the glass is seen edge on
   float F = .04 + .96 * pow(1. - n.z, 5.); vec3 R = reflect(vec3(0., 0., -1.), n); col += env(R) * F * 1.25;
