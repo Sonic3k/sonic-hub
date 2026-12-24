@@ -1,5 +1,5 @@
 {
-  "note": "The atlas: every region, place, inside, way of going and route of the 3D world, with from when to when each is there. One source for a name, a time, a door: the build (the list page, places.json), the world page (the panel Đi đâu) and the places' own pages read it. A date is YYYY, YYYY-MM or YYYY-MM-DD, the region's own day; a time {from, to} holds on a date that is not before from's first day and not after to's last day. Every question (is this place there, is this door there, is this way his) is asked of the session's DATE, not its year. A region's years are derived from its places' times; its `start` is the date it opens on. `ways` are how he went: each has a kind (foot, car; later motorbike, bus, ride…), its words, a model where it has a body, and the times and regions it was his (no times: always his, as on foot). Coordinates are world metres of the region (x east, z south); a heading is degrees clockwise from north. Field by field, and what to edit to change what: README, section Atlas. Whatever is guessed says so in `guess`, in Vietnamese.",
+  "note": "The atlas: every region, place, inside, way of going and route of the 3D world, with from when to when each is there. One source for a name, a time, a door: the build (the list page, places.json), the world page (the panel Đi đâu) and the places' own pages read it. A date is YYYY, YYYY-MM or YYYY-MM-DD, the region's own day; a time {from, to} holds on a date that is not before from's first day and not after to's last day. Every question (is this place there, is this door there, is this way his) is asked of the session's DATE, not its year. A region's years are derived from its places' times; its `start` is the date it opens on. `ways` are how he went: each has a kind (foot, car; later motorbike, bus, ride…), its words, a model where it has a body, and the times and regions it was his (no times: always his, as on foot). Coordinates are world metres of the region (x east, z south); a heading is degrees clockwise from north. Field by field, and what to edit to change what: README, section Atlas. `stages` are the states a place was built in where it changes with the date (what stood then; his own times stay in `times`). Whatever is guessed says so in `guess`, in Vietnamese.",
   "regions": [
     { "id": "south-bay", "name": "South Bay, California", "short": "South Bay", "page": "south-bay", "start": "2019-04" },
     { "id": "ha-noi", "name": "Hà Nội", "short": "Hà Nội", "page": "ha-noi", "start": "2013-06-09", "stands": { "from": "1993", "to": "2018", "as": "2013-06" } },
@@ -523,17 +523,39 @@
     },
     {
       "id": "dai-hoc-fpt-detech", "region": "ha-noi", "name": "Đại học FPT · toà Detech", "short": "Đại học FPT", "address": "8 Tôn Thất Thuyết, Cầu Giấy, Hà Nội",
-      "kind": "trường đại học", "level": 1, "site": null,
+      "kind": "trường đại học", "level": 3, "site": "detech",
       "times": [
-        { "from": "2008-12", "to": "2010-03", "what": "học đại học, toà Detech" },
-        { "from": "2012-02", "to": "2012-08", "what": "học đại học, toà Detech" },
-        { "from": "2013-12", "to": "2013-12", "what": "học đại học, toà Detech" },
-        { "from": "2015-03", "to": "2015-03", "what": "học đại học, toà Detech" }
+        { "from": "2008-04", "to": "2008-04", "what": "thi vào Đại học FPT, 20/4" },
+        { "from": "2008-09", "to": "2008-09", "what": "nhập trường, xe đón khoá IV đi tập quân sự" },
+        { "from": "2008-12", "to": "2009-04", "what": "năm nhất, học ở toà Detech" },
+        { "from": "2009-10", "to": "2010-03", "what": "năm hai, học ở toà Detech" },
+        { "from": "2010-10", "to": "2010-10", "what": "bài tập nhóm về chỗ gửi xe ở toà Detech" },
+        { "from": "2012-02", "to": "2012-08", "what": "năm cuối; bảo vệ đồ án 28/8/2012" },
+        { "from": "2013-12", "to": "2013-12", "what": "ghé lại trường" },
+        { "from": "2015-03", "to": "2015-03", "what": "ghé lại trường" }
+      ],
+      "stages": [
+        { "from": "2008-04", "to": "2009-06", "what": "ruộng và cỏ quanh trường, toà nhà bên phải đang xây" },
+        { "from": "2009-07", "to": "2010-04", "what": "hai bộ đối diện đào móng, lô đất bên trái đào hố" },
+        { "from": "2010-05", "to": "2011-06", "what": "khung nhà hai bộ lên dần" },
+        { "from": "2011-07", "to": "2013-04", "what": "phố đã xong: hai bộ, toà tháp cạnh trường" },
+        { "from": "2013-05", "to": "2013-12", "what": "thêm toà tháp phía sau trường" },
+        { "from": "2014-01", "to": "2015-12", "what": "trường sơn lại, chữ lớn trên mặt nhà" }
       ],
       "spots": [
-        { "id": "truoc-toa-detech", "name": "vỉa hè Tôn Thất Thuyết, trước toà Detech", "foot": [-2913, 2268.1, 332], "car": null, "src": "on the walk of Phố Tôn Thất Thuyết, looking at -2936, 2224 (the map), 50 m off" }
+        { "id": "truoc-truong", "name": "trước cửa trường", "foot": [-2930.0, 2259.1, 342], "car": null, "src": "places/ha-noi/buildings/detech/plan.js: before the porch, by the kerb" },
+        { "id": "dai-co", "name": "dải cỏ giữa đường, nhìn về trường", "foot": [-2865.4, 2250.4, 258], "car": null, "src": "places/ha-noi/buildings/detech/plan.js: where a picture of his of autumn 2008 was taken from, on the green between the roadways" },
+        { "id": "san-xe", "name": "sân gửi xe trước trường", "foot": [-2906.5, 2244.3, 250], "car": null, "src": "places/ha-noi/buildings/detech/plan.js: under the long roof before the front" },
+        { "id": "ngo-ben", "name": "ngõ bên hông, nhà xe dài", "foot": [-2896.5, 2228.5, 334], "car": null, "src": "places/ha-noi/buildings/detech/plan.js: where his picture of 22 April 2009 was taken from" },
+        { "id": "ben-canh", "name": "nhà bên cạnh, nhìn từ giữa đường", "foot": [-2858.0, 2245.8, 338], "car": null, "src": "places/ha-noi/buildings/detech/plan.js: where a picture of his of autumn 2008 was taken from" },
+        { "id": "doi-dien", "name": "nhìn sang bên kia đường", "foot": [-2930.0, 2259.1, 148], "car": null, "src": "places/ha-noi/buildings/detech/plan.js: by the kerb, looking at the two ministries' ground" }
       ],
-      "src": "OpenStreetMap; times: the days of his pictures near there, parted where more than 200 days lie between two"
+      "inside": [
+        { "scene": "fpt-detech", "name": "Bên trong trường", "from": "2008-04", "to": "2012-12", "door": [-2935.2, -11.15, 2245.34], "gate": [-2935.9, 2245.2, -2934.2, 2246.5, 341.5, -12.45], "out": [-2934.66, 2246.95, 161.5],
+          "guess": "các phòng nằm chỗ nào trong toà nhà, trừ sảnh, hành lang tầng 1 và sảnh cầu thang",
+          "src": "places/ha-noi/buildings/detech/school.js: PORCH (the glass doors at the back of the porch); places/fpt-detech/data/EVIDENCE.md" }
+      ],
+      "src": "OpenStreetMap; times: the days of his pictures there and of the hub's episodes (20/4/2008, 4/10/2010, 28/8/2012); the building and the street round it: places/ha-noi/buildings/detech/data/EVIDENCE.md"
     },
     {
       "id": "fpt-cau-giay", "region": "ha-noi", "name": "Toà nhà FPT Cầu Giấy", "short": "FPT Cầu Giấy", "address": "17 Duy Tân, Cầu Giấy, Hà Nội",
@@ -597,19 +619,26 @@
       "id": "ho-guom", "region": "ha-noi", "name": "Hồ Gươm", "short": "Hồ Gươm", "address": "Đinh Tiên Hoàng · Lê Thái Tổ, Hoàn Kiếm, Hà Nội",
       "kind": "hồ, bờ hồ", "level": 1, "site": null,
       "times": [
-        { "from": "2000-01", "to": "2001-12", "what": "bờ hồ đầu những năm 2000: vỉa hè gạch sáu cạnh, ghế xi măng, Bách hoá Tổng hợp cũ ở góc Hàng Bài", "guess": "ít ảnh nhất trong các thời, nhiều nhà dựng theo kiểu nhà" },
-        { "from": "2002-02-12", "to": "2002-12", "what": "Tết Nhâm Ngọ đi dạo bờ hồ: cờ trước nhà và trên cầu Thê Húc, hàng quán đóng cửa; Tràng Tiền Plaza vừa mở", "spot": "bo-cau", "guess": "nhà nào treo cờ là đoán" },
-        { "from": "2003-01", "to": "2004-10-06", "what": "vỉa hè gạch đỏ, hàng rào vòm sắt trắng quanh bãi cỏ; vườn hoa trước Ủy ban chưa có tượng" },
-        { "from": "2004-10-07", "to": "2009-12-30", "what": "tượng Lý Thái Tổ dựng xong ngày 7/10/2004; đài phun nước có hàng rào sắt xanh, biển hiệu kín mặt Hàm Cá Mập" },
-        { "from": "2009-12-31", "to": "2010-01-03", "what": "phố hoa Đinh Tiên Hoàng đón năm 2010: tàu điện, tulip, cầu Long Biên, tre, xích lô, bắp cải, trống, cả phố đi bộ dưới trời mưa bụi", "spot": "dau-pho-hoa", "guess": "thứ tự và dáng vẻ theo ảnh, đứng ở mét thứ mấy là đoán" },
-        { "from": "2010-05-14", "to": "2010-09-30", "what": "vỉa hè đá xanh vừa lát dở phía Đinh Tiên Hoàng; bảng đếm ngược tới nghìn năm Thăng Long" },
-        { "from": "2010-10-01", "to": "2010-10-10", "what": "mười ngày Đại lễ: đèn giăng ngang phố, sân khấu trước tượng Lý Thái Tổ", "spot": "ly-thai-to", "guess": "có những gì thì theo báo, bày ở đâu là đoán" },
-        { "from": "2011-02-03", "to": "2011-02-07", "what": "Tết Tân Mão đi dạo bờ hồ: cờ phướn trên cột đèn, bóng bay phía Bưu điện, sân khấu mừng xuân, hàng quán đóng cửa", "spot": "bo-cau", "guess": "chỗ đứng của sân khấu và bóng bay là đoán" },
-        { "from": "2011-04-03", "to": "2011-12", "what": "bè phao phủ bạt xanh cạnh Tháp Rùa, năm chữa bệnh cho cụ Rùa; Tràng Tiền Plaza đóng cửa để sửa" },
-        { "from": "2012-01", "to": "2013-04-05", "what": "đồng hồ hoa ở góc Hàng Khay" },
-        { "from": "2013-04-06", "to": "2014-12", "what": "Tràng Tiền Plaza mở lại; quanh đài phun nước thay hàng rào bằng bồn hoa" },
-        { "from": "2015-10", "to": "2016-08", "what": "bờ hồ trước khi có phố đi bộ" },
-        { "from": "2016-09-03", "to": "2018-12", "what": "phố đi bộ quanh hồ từ tối thứ Sáu tới hết Chủ nhật" }
+        { "from": "2002-02-12", "to": "2002-02-12", "what": "sáng mùng Một Tết Nhâm Ngọ, đi dạo bờ hồ" },
+        { "from": "2008-04", "to": "2008-07", "what": "bờ hồ, Tháp Bút, cầu Thê Húc, Tháp Rùa" },
+        { "from": "2010-01", "to": "2014-12", "what": "bờ hồ, Tháp Bút, cầu Thê Húc, Tháp Rùa" },
+        { "from": "2015-10", "to": "2016-02", "what": "bờ hồ, Tháp Bút, cầu Thê Húc, Tháp Rùa" }
+      ],
+      "stages": [
+        { "from": "2000", "to": "2001", "what": "vỉa hè gạch sáu cạnh, ghế xi măng, Bách hoá Tổng hợp cũ ở góc Hàng Bài", "guess": "ít ảnh nhất trong các thời, nhiều nhà dựng theo kiểu nhà" },
+        { "from": "2002-02-12", "to": "2002-02-16", "say": "Tết 2002", "what": "Tết Nhâm Ngọ: cờ trước nhà và trên cầu Thê Húc, hàng quán đóng cửa", "spot": "bo-cau", "guess": "nhà nào treo cờ là đoán" },
+        { "from": "2002-03", "to": "2002-12", "what": "Tràng Tiền Plaza vừa mở ở góc Hàng Bài" },
+        { "from": "2003-01", "to": "2004-10-06", "say": "2003–10/2004", "what": "vỉa hè gạch đỏ, hàng rào vòm sắt trắng quanh bãi cỏ; vườn hoa trước Ủy ban chưa có tượng" },
+        { "from": "2004-10-07", "to": "2009-12-30", "say": "10/2004–2009", "what": "tượng Lý Thái Tổ dựng xong ngày 7/10/2004; đài phun nước có hàng rào sắt xanh, biển hiệu kín mặt Hàm Cá Mập" },
+        { "from": "2009-12-31", "to": "2010-01-03", "say": "Phố hoa, 31/12/2009–3/1/2010", "what": "phố hoa Đinh Tiên Hoàng: tàu điện, tulip, cầu Long Biên, tre, xích lô, bắp cải, trống, cả phố đi bộ dưới trời mưa bụi", "spot": "dau-pho-hoa", "guess": "thứ tự và dáng vẻ theo ảnh, đứng ở mét thứ mấy là đoán" },
+        { "from": "2010-05-14", "to": "2010-09-30", "say": "5–9/2010", "what": "vỉa hè đá xanh vừa lát dở phía Đinh Tiên Hoàng; bảng đếm ngược tới nghìn năm Thăng Long" },
+        { "from": "2010-10-01", "to": "2010-10-10", "say": "Đại lễ, 1–10/10/2010", "what": "nghìn năm Thăng Long: đèn giăng ngang phố, sân khấu trước tượng Lý Thái Tổ", "spot": "ly-thai-to", "guess": "có những gì thì theo báo, bày ở đâu là đoán" },
+        { "from": "2011-02-03", "to": "2011-02-07", "say": "Tết 2011", "what": "Tết Tân Mão: cờ phướn trên cột đèn, bóng bay phía Bưu điện, sân khấu mừng xuân, hàng quán đóng cửa", "spot": "bo-cau", "guess": "chỗ đứng của sân khấu và bóng bay là đoán" },
+        { "from": "2011-04-03", "to": "2011-12", "say": "4–12/2011", "what": "bè phao phủ bạt xanh cạnh Tháp Rùa, năm chữa bệnh cho cụ Rùa; Tràng Tiền Plaza đóng cửa để sửa" },
+        { "from": "2012-01", "to": "2013-04-05", "say": "2012–4/2013", "what": "đồng hồ hoa ở góc Hàng Khay" },
+        { "from": "2013-04-06", "to": "2014-12", "say": "4/2013–2014", "what": "Tràng Tiền Plaza mở lại; quanh đài phun nước thay hàng rào bằng bồn hoa" },
+        { "from": "2015-01", "to": "2016-08", "what": "bờ hồ trước khi có phố đi bộ" },
+        { "from": "2016-09-03", "to": "2018-12", "say": "9/2016–2018", "what": "phố đi bộ quanh hồ từ tối thứ Sáu tới hết Chủ nhật" }
       ],
       "spots": [
         { "id": "thap-but", "name": "trước Tháp Bút, phố Đinh Tiên Hoàng", "foot": [3564.8, -1377.9, 229], "car": null, "src": "on the walk of Phố Đinh Tiên Hoàng, looking at the outer gate (places/ha-noi/data/bo-ho/make/temple.py)" },
@@ -624,12 +653,18 @@
         { "id": "hang-khay", "name": "bờ hồ phía Hàng Khay, nhìn ra Tháp Rùa", "foot": [3646.0, -859.5, 338], "car": null, "src": "on the lake's walk, looking at the tower (3579, -1024) between the trees" },
         { "id": "thuy-ta", "name": "cạnh Thuỷ Tạ, phố Lê Thái Tổ", "foot": [3334.0, -1261.0, 320], "car": null, "src": "on the lake's walk, looking at the house on the water" }
       ],
-      "src": "OpenStreetMap; times: what changed round the lake and when (places/ha-noi/data/bo-ho/EVIDENCE.md)"
+      "src": "OpenStreetMap; stages: what changed round the lake and when (places/ha-noi/data/bo-ho/EVIDENCE.md); times: the days of his pictures near there, parted where more than 200 days lie between two"
     },
     {
       "id": "dong-kinh-nghia-thuc", "region": "ha-noi", "name": "Quảng trường Đông Kinh Nghĩa Thục", "short": "Đông Kinh Nghĩa Thục", "address": "đầu Hàng Đào, Hoàn Kiếm, Hà Nội",
       "kind": "quảng trường", "level": 1, "site": null,
       "times": [
+        { "from": "2008-07", "to": "2008-07", "what": "quảng trường đầu Hồ Gươm, nhìn vào phố cổ" },
+        { "from": "2010-06", "to": "2010-10", "what": "quảng trường đầu Hồ Gươm, nhìn vào phố cổ" },
+        { "from": "2011-08", "to": "2013-01", "what": "quảng trường đầu Hồ Gươm, nhìn vào phố cổ" },
+        { "from": "2014-06", "to": "2014-06", "what": "quảng trường đầu Hồ Gươm, nhìn vào phố cổ" }
+      ],
+      "stages": [
         { "from": "2000-01", "to": "2005-12", "what": "Hàm Cá Mập với mấy biển hiệu đầu tiên, dãy nhà vàng mái ngói ở đầu Lê Thái Tổ", "guess": "trước 2005 ít ảnh" },
         { "from": "2006-01", "to": "2009-05", "what": "biển hiệu kín mặt Hàm Cá Mập, dãy nhà vàng bán máy ảnh, đồng hồ" },
         { "from": "2009-06", "to": "2010-08", "what": "dãy nhà đầu Lê Thái Tổ vừa xây lại, sơn trắng" },
@@ -641,12 +676,15 @@
         { "id": "dau-cau-go", "name": "đầu phố, nhìn vào Hàm Cá Mập và Hàng Đào", "foot": [3370.5, -1390.0, 296], "car": null, "src": "on the walk of Phố Đinh Tiên Hoàng, looking at 3300, -1420 (the map), 52 m off" },
         { "id": "bo-ho", "name": "bờ hồ, nhìn ra đài phun nước", "foot": [3328.5, -1371.5, 295], "car": null, "src": "on the lake's walk, looking over the fountain at the long house on Lê Thái Tổ" }
       ],
-      "src": "OpenStreetMap; times: when what hung and stood round the square changed (places/ha-noi/data/bo-ho/EVIDENCE.md)"
+      "src": "OpenStreetMap; stages: when what hung and stood round the square changed (places/ha-noi/data/bo-ho/EVIDENCE.md); times: the days of his pictures near there, parted where more than 200 days lie between two"
     },
     {
       "id": "pho-quanh-ho", "region": "ha-noi", "name": "Phố quanh Bờ Hồ", "short": "Phố quanh hồ", "address": "Cầu Gỗ · Hàng Dầu · Hàng Trống · Tràng Tiền, Hoàn Kiếm, Hà Nội",
       "kind": "phố", "level": 1, "site": null,
       "times": [
+        { "from": "2002-02-12", "to": "2002-02-12", "what": "sáng mùng Một Tết Nhâm Ngọ, qua phố Hàng Trống" }
+      ],
+      "stages": [
         { "from": "2000-01", "to": "2004-12", "what": "nhà hai ba tầng mái ngói, biển vẽ tay, còn nhiều xe đạp", "guess": "chưa có ảnh từng nhà, mặt tiền dựng theo kiểu nhà thời đó" },
         { "from": "2005-01", "to": "2009-12", "what": "nhà ống cao dần lên; từ 15/12/2007 đi xe máy phải đội mũ bảo hiểm", "guess": "mặt tiền từng nhà trước 2010 là đoán" },
         { "from": "2010-01", "to": "2013-12", "what": "mặt phố những năm 2010–2013" },
@@ -663,7 +701,7 @@
         { "id": "hang-trong", "name": "Phố Hàng Trống", "foot": [3265.5, -1125.7, 300], "car": null, "src": "on the walk of Phố Hàng Trống" },
         { "id": "hang-gai", "name": "Phố Hàng Gai", "foot": [3172.0, -1329.1, 207], "car": null, "src": "on the walk of Phố Hàng Gai" }
       ],
-      "src": "OpenStreetMap; times: the stretches of years in which the fronts were read or guessed (places/ha-noi/data/bo-ho/EVIDENCE.md)"
+      "src": "OpenStreetMap; stages: the stretches of years in which the fronts were read or guessed (places/ha-noi/data/bo-ho/EVIDENCE.md); times: a day of his pictures there"
     },
     {
       "id": "cho-dong-xuan", "region": "ha-noi", "name": "Chợ Đồng Xuân · phố Hàng Giấy", "short": "Chợ Đồng Xuân", "address": "Đồng Xuân, Hoàn Kiếm, Hà Nội",
@@ -719,7 +757,7 @@
     },
     {
       "id": "van-mieu", "region": "ha-noi", "name": "Văn Miếu – Quốc Tử Giám", "short": "Văn Miếu", "address": "Quốc Tử Giám, Đống Đa, Hà Nội",
-      "kind": "di tích", "level": 1, "site": null,
+      "kind": "di tích", "level": 3, "site": "van-mieu",
       "times": [
         { "from": "2007-09", "to": "2007-10", "what": "cổng Văn Miếu Môn" },
         { "from": "2008-07", "to": "2008-07", "what": "cổng Văn Miếu Môn" },
@@ -729,8 +767,28 @@
         { "from": "2013-11", "to": "2013-12", "what": "cổng Văn Miếu Môn" },
         { "from": "2014-10", "to": "2014-10", "what": "cổng Văn Miếu Môn" }
       ],
+      "stages": [
+        { "from": "2000", "to": "2000-09", "say": "1–9/2000", "what": "khu Thái Học đang dựng lại phía sau; Vườn Giám còn ao, Hồ Văn bờ đất" },
+        { "from": "2000-10", "to": "2006", "say": "10/2000–2006", "what": "khu Thái Học đã xong; Vườn Giám lấp ao, có nhà bát giác; giữa sân Đại Bái là khối đá với tượng đất" },
+        { "from": "2007", "to": "2010", "what": "sân Đại Bái bày ba chum và cặp hạc uốn bằng cây; Hồ Văn kè đá, trồng cỏ" },
+        { "from": "2011-02-03", "to": "2011-02-17", "say": "Tết 2011", "what": "Tết Tân Mão: ông đồ ngồi dọc tường phố Văn Miếu" },
+        { "from": "2011-03", "to": "2014", "what": "lư đồng giữa sân Đại Bái; dây đỏ, thảm đỏ trước các nhà bia" },
+        { "from": "2013-02-10", "to": "2013-02-24", "say": "Tết 2013", "what": "Tết Quý Tỵ: quyển sách hoa trước cổng, mùa cuối ông đồ ngồi ngoài vỉa hè" },
+        { "from": "2014-01-31", "to": "2014-02-14", "say": "Tết 2014", "what": "Tết Giáp Ngọ: ông đồ dời vào Hồ Văn" },
+        { "from": "2015", "to": "2018", "what": "nhà bia sửa xong, lan can gỗ thay dây đỏ; bờ Hồ Văn lát gạch từ 2017" }
+      ],
       "spots": [
-        { "id": "van-mieu-mon", "name": "trước cổng, bên kia phố Quốc Tử Giám", "foot": [2055.8, -158.9, 343], "car": null, "src": "on the walk of Phố Quốc Tử Giám, looking at 2043, -202 (the map), 45 m off" }
+        { "id": "van-mieu-mon", "name": "trước Tứ trụ, phố Quốc Tử Giám", "foot": [2047.1, -167.8, 356], "car": null, "src": "on the walk of Phố Quốc Tử Giám before the four pillars, where the great gate stands in the middle of them" },
+        { "id": "tu-tru", "name": "trước Văn Miếu Môn", "foot": [2045.7, -187.3, 353], "car": null, "src": "the temple's own axes (data/make/canh.py: spot): 15 m south of the great gate, looking at it" },
+        { "id": "dai-trung", "name": "sân Nhập Đạo", "foot": [2041.0, -228.0, 353], "car": null, "src": "half way up the first court, looking at Đại Trung Môn" },
+        { "id": "khue-van-cac", "name": "trước Khuê Văn Các", "foot": [2034.2, -285.6, 353], "car": null, "src": "the second court, 25 m before Khuê Văn Các" },
+        { "id": "gieng-thien-quang", "name": "bờ giếng Thiên Quang", "foot": [2011.7, -352.0, 143], "car": null, "src": "the north-west corner of the well, looking back over the water at Khuê Văn Các" },
+        { "id": "bia-tien-si", "name": "nhà bia tiến sĩ", "foot": [2008.2, -332.2, 255], "car": null, "src": "between the well and the western stele houses, looking at the rows of stelae" },
+        { "id": "san-dai-bai", "name": "sân Đại Bái", "foot": [2023.6, -366.9, 353], "car": null, "src": "inside Đại Thành Môn, looking at Đại Bái Đường" },
+        { "id": "thai-hoc", "name": "sân Thái Học", "foot": [2013.9, -438.3, 353], "car": null, "src": "the last court, looking at Tiền đường" },
+        { "id": "vuon-giam", "name": "Vườn Giám", "foot": [1970.7, -237.6, 13], "car": null, "src": "in the garden west of the temple, looking at its pavilion" },
+        { "id": "ho-van", "name": "bờ Hồ Văn", "foot": [2058.9, -141.5, 165], "car": null, "src": "the lake's north bank, looking south at the islet" },
+        { "id": "pho-van-mieu", "name": "vỉa hè phố Văn Miếu", "foot": [2076.8, -262, 352], "car": null, "src": "on the walk of Phố Văn Miếu along the temple's wall, where the calligraphers sat at New Year up to 2013" }
       ],
       "src": "OpenStreetMap; times: the days of his pictures near there, parted where more than 200 days lie between two"
     },
@@ -829,6 +887,9 @@
       "id": "kem-trang-tien", "region": "ha-noi", "name": "Kem Tràng Tiền", "short": "Kem Tràng Tiền", "address": "35 Tràng Tiền, Hoàn Kiếm, Hà Nội",
       "kind": "quán", "level": 3, "site": null,
       "times": [
+        { "from": "2012-03", "to": "2012-03", "what": "ăn kem Tràng Tiền" }
+      ],
+      "stages": [
         { "from": "2008", "to": "2009", "what": "biển chữ nhiều màu, tường tôn trắng, đèn lồng đỏ" },
         { "from": "2010-01", "to": "2012-02", "what": "mặt tiền sọc vàng xanh, thêm quầy ốc quế bên hông" },
         { "from": "2012-03", "to": "2015", "what": "biển xanh lá, kệ xếp hộp kem" },
@@ -840,14 +901,16 @@
       "spots": [
         { "id": "cua", "name": "bên kia phố, nhìn sang quán", "foot": [3947.9, -865.9, 176], "car": null, "src": "on the north walk of Phố Tràng Tiền, 16 m before the front" }
       ],
-      "src": "outline from the map; times: the boards as dated pictures show them (places/kem-trang-tien/EVIDENCE.md)"
+      "src": "outline from the map; stages: the boards as dated pictures show them (places/kem-trang-tien/EVIDENCE.md); times: a picture of his"
     },
     {
       "id": "cung-thieu-nhi", "region": "ha-noi", "name": "Cung Thiếu nhi Hà Nội", "short": "Cung Thiếu nhi", "address": "36–38 Lý Thái Tổ, Hoàn Kiếm, Hà Nội",
       "kind": "nhà văn hoá", "level": 3, "site": null,
       "times": [
-        { "from": "1999-06", "to": "1999-08", "what": "hè 1999: học vẽ, rồi đánh bóng bàn" },
-        { "from": "1999-09", "to": "2014", "what": "Cung Thiếu nhi trước đợt sửa cuối năm 2015", "guess": "ảnh có từ 2005; những năm trước dựng như vậy" }
+        { "from": "1999-06", "to": "1999-08", "what": "hè 1999: học vẽ, rồi đánh bóng bàn" }
+      ],
+      "stages": [
+        { "from": "1999", "to": "2014", "what": "Cung Thiếu nhi trước đợt sửa cuối năm 2015", "guess": "ảnh có từ 2005; những năm trước dựng như vậy" }
       ],
       "inside": [
         { "scene": "cung-thieu-nhi", "name": "Trong Cung Thiếu nhi", "from": "1999", "to": "2014", "door": [3839.5, -8.3, -1202.45], "gate": [3839.4, -1203.7, 3841.1, -1201.6, 251, -9.57], "out": [3841.2, -1203.0, 71], "src": "the way in from the terrace at the east end of the second floor (places/ha-noi/data/bo-ho/make/fronts.py)" }
@@ -857,12 +920,15 @@
         { "id": "cong", "name": "cổng góc Trần Nguyên Hãn – Lý Thái Tổ", "foot": [3806.0, -1287.0, 146], "car": null, "src": "on the walk across the junction, looking at the gate" },
         { "id": "san-tang-hai", "name": "sân tầng 2, trước lối vào", "foot": [3846.0, -1204.6, 251, -9.57], "car": null, "src": "on the terrace of the second floor, looking at the way in" }
       ],
-      "src": "outline from the map (way 1582903204); times: his own journal for 1999, pictures since 2005 (places/cung-thieu-nhi/EVIDENCE.md)"
+      "src": "outline from the map (way 1582903204); times: his own journal for 1999; stages: pictures since 2005 (places/cung-thieu-nhi/EVIDENCE.md)"
     },
     {
       "id": "nha-ba-ngoai", "region": "ha-noi", "name": "Nhà bà ngoại", "short": "Nhà bà ngoại", "address": "phố Cầu Gỗ, Hoàn Kiếm, Hà Nội",
       "kind": "nhà", "level": 3, "site": null,
       "times": [
+        { "from": "1993", "to": "2018", "what": "sang chơi nhà bà, ngày thường và ngày Tết" }
+      ],
+      "stages": [
         { "from": "1993", "to": "1997", "what": "sofa vải xanh, bàn sơn mài khảm trai, bàn ăn gấp giữa phòng" },
         { "from": "1998", "to": "2003", "what": "bức tranh vườn hoa trên tường; máy tính đầu tiên trong nhà" },
         { "from": "2004", "to": "2007", "what": "nửa trước phòng khách làm văn phòng" },
@@ -877,7 +943,7 @@
       "spots": [
         { "id": "cua", "name": "trước lối vào, phố Cầu Gỗ", "foot": [3462.4, -1502.4, 157], "car": null, "src": "on the walk of Phố Cầu Gỗ, 6 m before the passage" }
       ],
-      "src": "outline from the map; times: the rooms as family pictures show them (places/nha-ba-ngoai/EVIDENCE.md)"
+      "src": "outline from the map; stages: the rooms as family pictures show them (places/nha-ba-ngoai/EVIDENCE.md)"
     },
     {
       "id": "vincom-ba-trieu", "region": "ha-noi", "name": "Vincom Bà Triệu", "short": "Vincom Bà Triệu", "address": "191 Bà Triệu, Hai Bà Trưng, Hà Nội",

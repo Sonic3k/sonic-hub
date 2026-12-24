@@ -1,0 +1,44 @@
+--- a/glow.c
++++ b/glow.c
+@@ -97,6 +97,15 @@
+   float p = 0; for (int k = 0; k < S.np; k++) { const float *q = S.Q + 9 * k; float dn = dot(d, Qn[k]); if (fabsf(dn) < 1e-5f) continue; V c = v3(q[0], q[1], q[2]), u = v3(q[3], q[4], q[5]), v = v3(q[6], q[7], q[8]); float t = dot(sub(c, x), Qn[k]) / dn; if (t < 1e-3f) continue; V h = sub(add(x, mul(d, t)), c); float a = dot(h, u) / dot(u, u), b = dot(h, v) / dot(v, v); if (a < 0 || a > 1 || b < 0 || b > 1) continue; p += t * t / (fabsf(dn) * Qa[k]); }
+   return p / S.np;
+ }
++static float LX[400], LY[400], LZ[400], LP[400], LN[400], LNx[400], LNy[400], LNz[400];
++/** each lamp's middle, power and facing, once a scene */
++static void lamps_(void) {
++  for (int i = 0; i < S.nl && i < 400; i++) {
++    const float *l = S.L + 16 * i; V c0 = v3(l[1], l[2], l[3]), a = v3(l[4], l[5], l[6]), b = v3(l[7], l[8], l[9]), nn = v3(0, 0, 0); float A;
++    if (l[0] == 0) A = 4 * PI * l[10] * l[10]; else if (l[0] == 1) { c0 = add(c0, mul(add(a, b), .5f)); nn = cross(a, b); A = sqrtf(dot(nn, nn)); nn = mul(nn, 1 / fmaxf(A, 1e-12f)); } else { c0 = add(c0, mul(a, .5f)); A = 2 * PI * l[10] * sqrtf(dot(a, a)); }
++    LX[i] = c0.x; LY[i] = c0.y; LZ[i] = c0.z; LP[i] = A * (l[12] + l[13] + l[14]); LN[i] = l[0] == 1 && !(l[11] > 0); LNx[i] = nn.x; LNy[i] = nn.y; LNz[i] = nn.z;
++  }
++}
+ /** light straight from the sun and from one lamp on a surface at x facing n, over pi */
+ static V straight(V x, V n, Rng *r) {
+   V o = { 0, 0, 0 };
+@@ -106,8 +115,14 @@
+     if (c > 0) { float k = open_(add(x, mul(n, S.near_)), d, 1e6f); if (k > 0) o = add(o, mul(v3(S.srad[0], S.srad[1], S.srad[2]), c * k / PI)); }
+   }
+   if (S.nl) {
+-    float w[64], sum = 0; int nl = S.nl > 64 ? 64 : S.nl;
+-    for (int i = 0; i < nl; i++) { const float *l = S.L + 16 * i; V c0 = v3(l[1], l[2], l[3]); if (l[0] == 1) c0 = add(c0, mul(add(v3(l[4], l[5], l[6]), v3(l[7], l[8], l[9])), .5f)); else if (l[0] == 2) c0 = add(c0, mul(v3(l[4], l[5], l[6]), .5f)); V e = sub(c0, x); float d2 = fmaxf(dot(e, e), .05f), A = l[0] == 0 ? 4 * PI * l[10] * l[10] : l[0] == 1 ? sqrtf(dot(cross(v3(l[4], l[5], l[6]), v3(l[7], l[8], l[9])), cross(v3(l[4], l[5], l[6]), v3(l[7], l[8], l[9])))) : 2 * PI * l[10] * sqrtf(dot(v3(l[4], l[5], l[6]), v3(l[4], l[5], l[6]))); w[i] = A * (l[12] + l[13] + l[14]) / d2; sum += w[i]; }
++    float w[400], sum = 0; int nl = S.nl > 400 ? 400 : S.nl;
++    /* which lamp is asked: by its power, how near, how squarely both face; one far off (behind walls, mostly) is asked seldom, not never */
++    #pragma GCC ivdep
++    for (int i = 0; i < nl; i++) {
++      float ex = LX[i] - x.x, ey = LY[i] - x.y, ez = LZ[i] - x.z, d2 = ex * ex + ey * ey + ez * ez, dd = d2 > .05f ? d2 : .05f, q = 1.f / sqrtf(dd), cx = (n.x * ex + n.y * ey + n.z * ez) * q + .12f, cl = LN[i] > 0 ? -(LNx[i] * ex + LNy[i] * ey + LNz[i] * ez) * q + .06f : 1.f;
++      cx = cx > .02f ? cx : .02f; cl = cl > .02f ? cl : .02f; w[i] = LP[i] / dd * cx * cl * (d2 < 81.f ? 1.f : .06f);
++    }
++    for (int i = 0; i < nl; i++) sum += w[i];
+     if (sum > 0) {
+       float u = rnd(r) * sum; int i = 0; while (i < nl - 1 && u > w[i]) { u -= w[i]; i++; } const float *l = S.L + 16 * i; float pi = w[i] / sum; V y, ln; float A;
+       if (l[0] == 0) { V c0 = v3(l[1], l[2], l[3]), to = sub(x, c0); float D = sqrtf(dot(to, to)); if (D <= l[10] * 1.02f) return o; to = mul(to, 1 / D); float cm = l[10] / D, z = cm + (1 - cm) * rnd(r), s = sqrtf(fmaxf(0, 1 - z * z)), p = 2 * PI * rnd(r); V a, b; frame(to, &a, &b); ln = add(add(mul(a, s * cosf(p)), mul(b, s * sinf(p))), mul(to, z)); y = add(c0, mul(ln, l[10])); A = 2 * PI * l[10] * l[10] * (1 - cm); }
+@@ -182,7 +197,7 @@
+   return sum;
+ }
+ int glow_open(const Scene *s) {
+-  S = *s; Cm = NULL; Nc = 0; if (dev) { rtcReleaseScene(rs); rtcReleaseDevice(dev); free(Ng); free(Qa); free(Qn); }
++  S = *s; lamps_(); Cm = NULL; Nc = 0; if (dev) { rtcReleaseScene(rs); rtcReleaseDevice(dev); free(Ng); free(Qa); free(Qn); }
+   dev = rtcNewDevice("threads=2"); if (!dev) return -1; rs = rtcNewScene(dev); rtcSetSceneFlags(rs, RTC_SCENE_FLAG_ROBUST); rtcSetSceneBuildQuality(rs, RTC_BUILD_QUALITY_HIGH);
+   int keep = 0; Ng = malloc(sizeof(V) * (S.nt + 1)); uint32_t *ix = malloc(12 * (size_t)S.nt + 64);
+   for (int f = 0; f < S.nt; f++) { V a = vtx(S.T[3 * f]), b = vtx(S.T[3 * f + 1]), c = vtx(S.T[3 * f + 2]); Ng[f] = norm(cross(sub(b, a), sub(c, a))); int fl = S.mflag[S.M[f]]; for (int k = 0; k < 3; k++) ix[3 * f + k] = (fl & (SKIP | BLIND)) ? S.T[3 * f] : S.T[3 * f + k]; keep += !(fl & (SKIP | BLIND)); }

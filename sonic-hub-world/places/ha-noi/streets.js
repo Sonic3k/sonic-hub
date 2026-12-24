@@ -14,7 +14,10 @@ import { traffic } from '../../engine/city/traffic.js';
 import { filesOf } from '../../engine/glow.js';
 import { RULES, resolve } from './rules.js';
 import { ROWS } from './rows.js';
+import { FRONTS, LAID, DIVIDED } from './fronts.js';
+import { FILL } from './fill.js';
 import { HOURS } from './hours.js';
+import { pending } from '../../engine/city/building.js';
 import { GROUND } from './walk.js';
 import { onFoot, weather, tet } from './bo-ho/days.js';
 
@@ -32,13 +35,13 @@ const BOX = [-7600, -7600, 7600, 7600];
 const SPARE = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches ? { reach: 460, nearReach: 26 } : {};
 
 let C = null, runs = null, failed = false, asked = null, names = null, day = null;
-/** helmets had to be worn from 15 December 2007; till about 2005 there were many more bicycles; in winter sleeves are long. Round the lake people stroll; and on some days its streets were theirs alone (bo-ho/days.js) */
+/** what changes with the season and the day (with the years: engine/city/traffic.js, habits): in winter sleeves are long; round the lake people stroll; and on some days its streets were theirs alone (bo-ho/days.js) */
 const LANES = { bank: [], foot: [], flowers: [] }; let rings = {}, walks = null, wood = null, now = null;
 const heads = () => {
   if (wood) wood.bloom(!day || (day.slice(5) >= '05-05' && day.slice(5) <= '07-15'));                                  // (flame trees and crape myrtles flower at the beginning of summer)
   const cold = !!day && (day.slice(5) >= '12-01' || day.slice(5) <= '03-10'); if (runs && runs.cold) runs.cold(cold); if (walks && walks.cold) walks.cold(cold);                     // (long sleeves in winter)
   const feast = !!day && tet(day); if (runs && runs.quiet) runs.quiet(feast ? 0.35 : 1);                                      // (at Tết the streets are empty but for who goes visiting, on foot round the lake)
-  const how = day ? onFoot(day, now) : null; if (runs && runs.bare) runs.bare(!!day && day < '2007-12-15', !!day && day < '2005'); if (runs && runs.close) runs.close((how && rings[how]) || null);
+  const how = day ? onFoot(day, now) : null; if (runs && runs.close) runs.close((how && rings[how]) || null);
   if (walks && walks.strolls) walks.strolls([...LANES.bank, ...(how === 'flowers' ? LANES.flowers : how ? LANES.foot : [])], how ? (now === 'sang' ? 34 : 52) : feast ? 40 : now === 'chieu' ? 20 : 14);
 };
 /** a line's corners → a point a metre */
@@ -50,12 +53,12 @@ export function city() {
   asked = asked || (async () => {
     const base = filesOf('ha-noi') + 'city/', file = f => fetch(base + f).then(r => (r.ok ? r.json() : null)).catch(() => null), [ghost, fronts, strolls] = await Promise.all([file('ghost.json'), file('fronts.json'), file('strolls.json')]);              // (how high the estate stands, for the light of the houses beside it; the houses round Hồ Gươm, stretch by stretch: data/bo-ho)
     if (strolls) { rings = strolls.rings; for (const k of Object.keys(LANES)) LANES[k] = (strolls.lanes[k] || []).map(paces).filter(l => l.length > 12); }
-    const c = await makeCity({ base, ghost, rules: { ...RULES, rows: ROWS }, resolve, hours: HOURS, lamps: LAMPS, soft: SOFT, fronts, when: day, ...SPARE });
+    const c = await makeCity({ base, ghost, rules: { ...RULES, rows: ROWS, fronts: FRONTS, more: FILL, laid: LAID, divided: DIVIDED }, resolve, hours: HOURS, lamps: LAMPS, soft: SOFT, fronts, when: day, ...SPARE });
     /** one more kind of thing in the streets: what stands there already gets its own; without its file the city does without it */
-    const join = (t, lack) => t.then(o => { c.things.push(o); if (o.add) for (const T of c.tiles.values()) if (T.built) o.add(T); return o; }).catch(e => { console.warn(`city: ${lack}:`, e && e.message || e); return null; });
+    const join = (t, lack) => t.then(o => { c.things.push(o); if (o.setWhen && c.day) o.setWhen(c.day); if (o.add) for (const T of c.tiles.values()) if (T.built) o.add(T); return o; }).catch(e => { console.warn(`city: ${lack}:`, e && e.message || e); return null; });
     join(Promise.resolve(poles(c)), 'no poles'); join(trees(c, base), 'no trees').then(t => { wood = t; heads(); }); join(belt(c, base), 'nothing beyond the squares');
     join(street(c, base), 'nothing on the pavements').then(s => { walks = s; heads(); return s; }).then(s => join(traffic(c, base, s ? { signal: s.signal, ahead: s.ahead } : {}), 'nobody on the road')).then(t => { runs = t; heads(); });
-    C = c; if (day) c.setWhen(day); return c;
+    C = c; return c;
   })().catch(e => { failed = true; console.warn('city:', e && e.message || e); throw e; });
   return asked;
 }
@@ -69,11 +72,11 @@ export const zones = {
   /** the squares round the point last asked about, built */
   async load() {
     const [x, z] = last, c = await city().catch(() => null); if (!c) return null;
-    for (let k = 0; k < 600 && !c.walk.ready(x, z); k++) { c.tick(0, x, z); await new Promise(r => setTimeout(r, 20)); }
+    for (let k = 0; k < 600 && (!c.walk.ready(x, z) || pending(x, z)); k++) { c.tick(0, x, z); await new Promise(r => setTimeout(r, 20)); }
     zone.loaded = zone.loaded || { counts: {}, tiles: [] }; return zone;
   },
   near() {},
-  ready: (x, z) => failed || held(x, z) || (!!C && C.walk.ready(x, z)),
+  ready: (x, z) => failed || held(x, z) || (!!C && C.walk.ready(x, z) && !pending(x, z)),               // (pending: a building that lays its own ground there has not come yet)
   has: (x, z) => !!C && C.walk.has(x, z),
   free: (x, z) => !!C && C.walk.free(x, z),
   floor: (x, z) => (C ? C.walk.floor(x, z) : GROUND),
@@ -92,19 +95,19 @@ export const zones = {
 /** the streets as a site: always there, wherever he stands */
 export function build({ scene, ctx }) {
   let hour = now = ctx.hour, on = false; const at = new THREE.Vector3(1e9, 0, 0), g = new THREE.Group(); g.name = 'streets'; scene.add(g);
-  city().then(c => { g.add(c.group); c.setHour(hour); on = true; }, () => {});
+  city().then(async c => { g.add(c.group); c.setHour(hour); while (day && c.day !== day) await c.setWhen(day); on = true; }, () => {});
   return {
     get city() { return C; },
     /** on a street he waits in the dark for what stands round him; on the galleries the estate's own set fills the view meanwhile */
     get waiting() { return !failed && at.x < 1e8 && at.y < GROUND + 4 && !held(at.x, at.z) && !(on && C.settled(at.x, at.z, 130)); },
     setHour(id) { hour = now = id; if (C) C.setHour(id); heads(); },
     /** the day: the houses known by the day look as they did then */
-    setWhen(d) { day = d; if (C) C.setWhen(d); heads(); },
+    setWhen(d) { day = d; if (on) C.setWhen(d); heads(); },
     animate(dt, clock, cam) { if (!cam) return; at.copy(cam.position); if (C) C.sky(skyAt(at.x, at.z)); if (on) C.tick(dt, cam.position.x, cam.position.z, cam.position.y); },
   };
 }
-/** what sky hangs there on the day: null, a clear one (as always near the estate, whose own light was followed on a clear day) */
-export const skyAt = (x, z) => (Math.hypot(x, z) > 1500 ? weather(day) : null);
+/** what sky hangs there on the day: round the lake what bo-ho/days.js says; null, a clear one, everywhere else (the light of the estate and of Văn Miếu was followed on clear days) */
+export const skyAt = (x, z) => (Math.hypot(x - 3560, z + 1110) < 1300 ? weather(day) : null);
 /** how far the eye opens at a spot out there, looking that way (null: the streets are not there yet, or it is the estate's to say: on its floors, in its yard and its lane; Vạn Bảo before it is a street like the others) */
 export const eyeAt = (p, d) => (C && (!held(p.x, p.z) || (p.x > 18 && p.y < GROUND + 4 && C.settled(p.x, p.z, 60))) ? C.eyeAt(p.x, p.z, d) : null);
 /** does the city's own traffic run (then the estate's few passers-by stay away) */
