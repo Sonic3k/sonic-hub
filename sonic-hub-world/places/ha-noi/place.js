@@ -16,7 +16,7 @@ import { placesOf } from '../../engine/atlas.js';
 import { around, openness } from './round.js';
 import { AREA, floor, solids, GROUND } from './walk.js';
 import * as STREETS from './streets.js';
-import { asSite } from '../../engine/city/building.js';
+import { asSite, standing } from '../../engine/city/building.js';
 import { BUILDINGS } from './buildings/index.js';
 import { DOTS, card } from './cards.js';
 import flat from '../van-bao-507/place.js';
@@ -30,30 +30,31 @@ const BALANCE = { chieu: { up: [0.97, 1, 1.08], down: [0.9, 1, 1.16] } }, PLAIN 
 const white = (hour, y) => { const b = y > -9.6 && BALANCE[hour]; if (!b) return PLAIN; const t = Math.max(0, Math.min(1, (y - 0.1) / 1.3)); return b.down.map((v, i) => v + (b.up[i] - v) * t); };
 
 /* how far round the estate the streets have to stand before its filling goes, and from how far down them the estate no longer shows */
-const GIVES = 230, AWAY = 420;
+const GIVES = 230, AWAY = 260, NEAR = 700;                                          // (NEAR: from how far off the estate's own sets are fetched; set down across the city he does without them)
 
 /** the estate, built into its group: the fifth floor and the view first, the rest once those stand */
 function build({ scene, shared, ctx, renderer }) {
   const root = () => { let o = scene; while (o.parent) o = o.parent; return o; };
-  const R = around({ hour: ctx.hour, names: ['fifth', 'far'], own: true }); scene.add(R.root);
+  const R = around({ hour: ctx.hour, own: true }); scene.add(R.root);
   for (const s of solids()) shared.solids.push(s);
   for (const [id, [x, y, z, r]] of Object.entries(DOTS)) ctx.hot.push({ id, pos: [x, y, z], r });
-  let rest = false, seenBy = null, eye = 1, asked = false, fetched = false, gave = false, hour = ctx.hour, year = meta.years.start; const d = new THREE.Vector3(), was = new THREE.Vector3(1e6, 0, 0);
-  R.ready('fifth', 'far').then(() => { rest = true; }, () => {});
+  let begun = false, met = false, rest = false, seenBy = null, eye = 1, asked = false, fetched = false, gave = false, tall = false, hour = ctx.hour, year = meta.years.start; const d = new THREE.Vector3(), was = new THREE.Vector3(1e6, 0, 0);
+  const begin = () => { if (begun) return; begun = true; R.ready('fifth', 'far').then(() => { rest = true; }, () => {}); };
   return {
-    /** the page keeps its cover on until the first two sets stand (engine/world/app.js) */
-    get waiting() { return !rest; },
+    /** the page keeps its cover on until the first two sets stand, if he is anywhere near them (engine/world/app.js) */
+    get waiting() { return begun ? !rest : !met; },
     round: R, settled: () => R.ready(),
     setHour(id) { if (id !== hour) fetched = false; hour = id; R.setHour(id); },
     setYear(y) { if (y !== year) fetched = false; year = y; R.setYear(y); },
     card,
     animate(dt, clock, cam) {
       film(renderer, !root().userData.look); R.dim(null); R.tick(dt, cam && cam.position);
-      if (rest && !asked) { asked = true; R.ready('home', 'lower').then(() => R.ready('xe')).catch(() => {}); }
-      if (!cam) return; const p = cam.position;
+      if (rest && !asked) { asked = true; R.ready('home', 'lower').then(() => STREETS.city().catch(() => R.ready('xe'))).catch(() => {}); }      // (its own few passers-by only where the city, with its traffic, cannot be had)
+      if (!cam) return; const p = cam.position; met = true; if (!begun && (p.y > GROUND + 6 || Math.hypot(p.x, p.z) < NEAR)) begin();
       // the city's streets stand round the estate: they show in place of its filling; and from far down them the estate itself is left out
-      const out = rest && STREETS.stand(0, 0, GIVES); if (out !== gave) { gave = out; R.show('far', 'ring', !out); }
-      R.root.visible = p.y > GROUND + 6 || Math.hypot(p.x, p.z) < AWAY;
+      const out = rest && STREETS.stand(0, 0, GIVES); if (out !== gave) { gave = out; R.show('far', 'ring', !out); } R.passing(!(out && STREETS.running())); if (standing.has('lotte') !== tall) { tall = !tall; R.tower(!tall); }
+      const r = Math.hypot(p.x, p.z), street = p.y < GROUND + 6 && (p.x > 18 || r > 90); R.root.visible = p.y > GROUND + 6 || r < AWAY;
+      R.seen('fifth', !street); R.seen('lower', !street); R.seen('home', !street || r < 75);                 // (from the street the block's outer walls are all there is of it: its galleries and its stair do not show)
       // near 507's gate its rooms are fetched ahead, so that the door opens on them
       const near = Math.abs(p.y - 1.5) < 1 && p.z > -9 && p.x > -0.5 && p.x < 2; if (rest && near && !fetched) { fetched = true; flat.ahead({ hour, year }); } else if (!near && p.y < -1.5) fetched = false;
       cam.getWorldDirection(d); const k = STREETS.eyeAt(p, d) || openness(R.eyes, p, d); if (!k) return;

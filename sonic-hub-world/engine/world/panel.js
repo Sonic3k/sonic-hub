@@ -3,7 +3,8 @@
      · Quanh đây — the places of this region, one row a place: where he is first, then those of this DATE (a time of
        theirs holds on it) by distance, then under "Lúc khác" the others ("Sang m/yyyy ở đó": their nearest time's first
        day), last the ones not built yet; the verb of a route's kind ("Lái tới": a baked route from here, when a way of
-       that kind is his then), "Tới ngay" (straight there — never depends on a way);
+       that kind is his then), "Tới ngay" (straight there — never depends on a way); in a region whose streets are all there
+       (`findStreet`) a field over them looks a street up by its name, tones or none, and "Tới ngay" puts him down in it;
      · Lúc khác — the times of the place he is at, a row each ("Tới lúc đó": that time's first day), the region's years
        as chips (the coarse way), one line per way that is his then;
      · Vùng khác — the other regions and their places, opened at this moment;
@@ -11,7 +12,7 @@
        "Tới đó": there, on that day, at that hour; and "Ngẫu nhiên": one of those, at random.
    Everything it says is read from the atlas (engine/atlas.js); what it does is asked of the page through `o`. It is
    HTML over the canvas: it draws nothing in the scene. */
-import { ATLAS, region as regionOf, place as placeOf, placesOf, activeAt, holds, insideOpen, timesOf, nearestTime, firstDay, yearsOf, yearsHere, standable, insideOnly, sayTime, sayTimes, sayWhen, sayWays, whatAt, VERB, LEVEL, km } from '../atlas.js';
+import { ATLAS, region as regionOf, place as placeOf, placesOf, standsOf, openAt, holds, insideOpen, timesOf, nearestTime, firstDay, yearOf, yearsOf, yearsHere, standable, insideOnly, sayTime, sayTimes, sayWhen, sayWays, whatAt, VERB, LEVEL, km } from '../atlas.js';
 import { memoriesOf, memoryDay } from '../memories.js';
 import { API, HUB } from '../hub.js';
 
@@ -23,17 +24,20 @@ export const TABS = [['near', 'Quanh đây'], ['time', 'Lúc khác'], ['regions'
  *      when() → "2019-04-10", setWhen(date), year(), setYear(y), here() → place id | null, car() → bool, where() → [x, z],
  *      driving() → { place: id, to: name, left: metres } | null, skip() (Tới nơi), marks() (the route's checkpoints),
  *      routesTo(placeId) → [{ id, kind, spot, via, length }] — the baked routes from where he is to that place (none: no "Lái tới"),
+ *      findStreet(words) → a promise of [{ name, foot: [x, z, heading], d }] (or null: this region has no streets of its own to look up), goStreet(one of those),
  *      goNow(placeId, spotId?, date?), goAt(placeId, moment) (there, at a moment as the hub writes it: its day and its part of the day), drive(routeId), inside() → { of: place id } | null, enter(scene), leave(), spot() → the spot id he stands at, moment(date) → '2015-08-17T23:47', pagesOK, onOpen(open) }
  */
 export function setupPanel(o) {
   const el = o.el, REG = regionOf(o.regionId);
-  const S = { open: false, tab: 'near', pick: null, unbuilt: false, events: null, eventsErr: false };
+  const S = { open: false, tab: 'near', pick: null, unbuilt: false, events: null, eventsErr: false, q: '', found: [] };
   el.innerHTML = `<div class="go-head"><p class="go-where"></p><button type="button" class="go-x" aria-label="Đóng">Đóng</button></div>
     <div class="go-tabs" role="tablist">${TABS.map(([id, name]) => `<button type="button" role="tab" data-tab="${id}">${name}</button>`).join('')}</div>
     <div class="go-body"></div>`;
   const $ = s => el.querySelector(s), body = $('.go-body');
   const dist = p => { const s = p.spots[0]; if (!s) return null; const [x, z] = o.where(); return Math.hypot(s.foot[0] - x, s.foot[1] - z); };
-  const year = () => o.year(), when = () => o.when(), YEARS = yearsOf(REG);
+  const year = () => o.year(), when = () => o.when(), YEARS = yearsOf(REG), ALL = standsOf(REG);
+  /** in a city that stands whole: from which year to which he was there (his pictures say so) */
+  const been = p => { const y = timesOf(p).flatMap(t => [yearOf(t.from), yearOf(t.to)]); return y.length ? `${p.level > 1 ? '' : 'đã tới '}${Math.min(...y) === Math.max(...y) ? y[0] : `${Math.min(...y)}–${Math.max(...y)}`}` : ''; };
 
   function head() {
     const d = o.driving(), h = placeOf(o.here());
@@ -44,7 +48,7 @@ export function setupPanel(o) {
   function row(p, kind) {
     const w = when(), here = kind === 'here', going = kind === 'going', d = dist(p);
     const standing = !o.driving(), routes = here || going || !standing ? [] : o.routesTo(p.id);
-    const meta = [p.kind, p.level === 1 ? LEVEL[1] : null, d != null && !here ? km(d) : null].filter(Boolean).join(' · ');   // (a place the bake has only from the map says so: sơ bộ)
+    const meta = [p.kind, p.level === 1 && !ALL ? LEVEL[1] : null, d != null && !here ? km(d) : null, ALL && been(p)].filter(Boolean).join(' · ');   // (a place the bake has only from the map says so: sơ bộ)
     const what = kind === 'other' ? sayTimes(p) : whatAt(p, w);
     const short = what && what.length <= 34 ? what : '';                      // (what it was then, only if it fits a line: the rest is on "Lúc khác")
     let acts = '', page = null;
@@ -83,11 +87,19 @@ export function setupPanel(o) {
     const w = when(), all = placesOf(REG.id), drv = o.driving(), hereId = drv ? null : o.here(), goingId = drv ? drv.place : null;
     const built = all.filter(p => p.level >= 1), unbuilt = all.filter(p => p.level < 1);
     const first = built.filter(p => p.id === hereId || p.id === goingId), byD = (a, b) => (dist(a) ?? 1e9) - (dist(b) ?? 1e9), rest = built.filter(p => !first.includes(p));
-    const now = rest.filter(p => activeAt(p, w)).sort(byD), other = rest.filter(p => !activeAt(p, w)).sort(byD);
-    return `<ul class="go-list">${first.map(p => row(p, p.id === goingId ? 'going' : 'here')).join('')}${now.map(p => row(p, 'now')).join('')}</ul>
+    const now = rest.filter(p => openAt(p, w)).sort(byD), other = rest.filter(p => !openAt(p, w)).sort(byD);
+    return `${o.findStreet ? `<div class="go-find"><input type="search" id="go-q" placeholder="Tìm phố, ngõ" aria-label="Tìm phố, ngõ theo tên" autocomplete="off" enterkeyhint="search" value="${esc(S.q)}"></div><ul class="go-list" id="go-found"></ul>` : ''}<ul class="go-list">${first.map(p => row(p, p.id === goingId ? 'going' : 'here')).join('')}${now.map(p => row(p, 'now')).join('')}</ul>
       ${other.length ? `<p class="go-div">Lúc khác</p><ul class="go-list">${other.map(p => row(p, 'other')).join('')}</ul>` : ''}
       ${unbuilt.length ? `<button type="button" class="go-fold" data-do="unbuilt" aria-expanded="${S.unbuilt}">Chưa dựng (${unbuilt.length})</button>
         ${S.unbuilt ? `<ul class="go-list">${unbuilt.map(p => `<li class="go-row dim"><div class="go-name"><b>${esc(p.short || p.name)}</b></div><div class="go-meta">${esc([p.kind, p.address, sayTimes(p)].filter(Boolean).join(' · '))}</div></li>`).join('')}</ul>` : ''}` : ''}`;
+  }
+
+  /** the streets whose names have the words he is typing, the nearest of the best first */
+  async function streets() {
+    const ul = $('#go-found'), q = S.q.trim(); if (!ul) return; if (q.length < 2) { S.found = []; ul.innerHTML = ''; return; }
+    const list = await o.findStreet(q).catch(() => []); if (S.q.trim() !== q || !$('#go-found')) return; S.found = list;
+    $('#go-found').innerHTML = list.map((s, i) => `<li class="go-row" data-street="${esc(s.name)}"><div class="go-line"><div class="go-text"><div class="go-name"><b>${esc(s.name)}</b></div><div class="go-meta">${km(s.d)}</div></div>
+      <div class="go-acts"><button type="button" class="go-btn main" data-do="street" data-n="${i}">Tới ngay</button></div></div></li>`).join('') || '<li class="go-row dim"><div class="go-text"><div class="go-name"><b>Không có phố nào tên như vậy</b></div></div></li>';
   }
 
   /* ── Lúc khác ── first the times of the place he is at, a row each (the one that holds now marked; the others "Tới lúc
@@ -97,7 +109,7 @@ export function setupPanel(o) {
     const rows = p ? timesOf(p).map(t => { const on = holds(t, w), f = firstDay(t.from);
       return `<li class="go-row go-time${on ? ' on' : ''}" data-place="${p.id}" data-when="${f}"><div class="go-line"><div class="go-text"><div class="go-name"><b>${esc(sayTime(t))}</b>${on ? '<span class="go-badge">đang ở lúc này</span>' : ''}</div>
         <div class="go-what">${esc(t.what)}${t.guess ? `<small>${esc(t.guess)}</small>` : ''}</div></div>
-        ${on ? '' : `<div class="go-acts"><button type="button" class="go-btn" data-do="when" data-when="${f}">Tới lúc đó</button></div>`}</div></li>`; }).join('') : '';
+        ${on || (ALL && +f.slice(0, 4) > +ALL.to) ? '' : `<div class="go-acts"><button type="button" class="go-btn" data-do="when" data-when="${f}">Tới lúc đó</button></div>`}</div></li>`; }).join('') : '';
     const chips = YEARS.map(v => `<button type="button" class="go-year" data-do="year" data-year="${v}" aria-pressed="${v === y}">${v}${p && yearsHere(p).includes(v) ? '<i class="go-dot" aria-label="có ở nơi này"></i>' : ''}</button>`).join('');
     return `${p ? `<p class="go-sub">${esc(p.short || p.name)}</p><ul class="go-list">${rows}</ul>` : ''}
       <div class="go-years">${chips}</div>
@@ -172,14 +184,18 @@ export function setupPanel(o) {
     head();
     for (const b of el.querySelectorAll('[data-tab]')) b.setAttribute('aria-selected', b.dataset.tab === S.tab);
     body.innerHTML = S.tab === 'near' ? near() : S.tab === 'time' ? time() : S.tab === 'regions' ? regions() : memories();
-    if (S.tab === 'memories') loadEvents();
+    if (S.tab === 'memories') loadEvents(); if (S.tab === 'near' && S.q) streets();
   }
+  el.addEventListener('input', e => { if (e.target.id === 'go-q') { S.q = e.target.value; streets(); } });
+  // (letters typed into the field are not steps in the world)
+  for (const k of ['keydown', 'keyup']) el.addEventListener(k, e => { if (e.target.id === 'go-q') e.stopPropagation(); });
   el.addEventListener('click', e => {
     const b = e.target.closest('button'); if (!b) return;
     if (b.classList.contains('go-x')) return api.open(false);
     if (b.dataset.tab) { S.tab = b.dataset.tab; S.pick = null; render(); body.scrollTop = 0; return; }
     const d = b.dataset.do, pid = b.dataset.place;
     if (d === 'now') { api.open(false); return o.goNow(pid); }
+    if (d === 'street') { const s = S.found[+b.dataset.n]; api.open(false); return o.goStreet(s); }
     if (d === 'drive') {
       const k = b.dataset.kind, rs = o.routesTo(pid).filter(r => r.kind === k);
       if (rs.length === 1) { api.open(false); return o.drive(rs[0].id); }

@@ -10,7 +10,7 @@ import zlib from 'zlib';
 
 const here = f => new URL(f, import.meta.url), rd = f => JSON.parse(fs.readFileSync(here(f)));
 const ATLAS = rd('../../atlas/atlas.json'), { AREA, floor, GROUND, FRONT, KERB } = await import('./walk.js'), meta = (await import('./meta.js')).default;
-const CEIL = { calls: 190, tris: 6.5e5, first: 5.6e6 };                              // (what a frame may cost; what the first two sets with one hour's light may weigh)
+const CEIL = { calls: 270, tris: 1.05e6, first: 5.6e6 };                              // (what a frame may cost, the city round it; what the first two sets with one hour's light may weigh)
 const results = []; const ok = (name, cond, extra = '') => { results.push(!!cond); console.log(cond ? 'PASS' : 'FAIL', '·', name, extra ? '— ' + extra : ''); };
 const inArea = (x, z) => AREA.some(a => inPiece(a, x, z)), P = ATLAS.places.find(p => p.id === 'van-bao-507'), I = P.inside[0];
 
@@ -88,18 +88,22 @@ const walkTo = (page, pts) => page.evaluate(async pts => {
     ok('walking at the front door from inside lets him out onto the gallery, the world as he left it', out.mode === 'foot' && Math.abs(out.f.x - I.out[0]) < 0.3 && Math.abs(out.f.z - I.out[1]) < 0.6 && out.far && out.info.tris > 1e5, JSON.stringify([out.mode, out.f && [out.f.x, out.f.z], out.info]));
   }
   /* the tower grows with the years */
-  const lotte = await page.evaluate(() => { const W = window.__world, L = W.site('van-bao').round.sets.get('far').g, at = y => { W.setYear(y); const n = L.nodes.find(q => q.name === 'lotte'); return [n.visible, +n.scale.y.toFixed(2)]; }; const r = [2008, 2011, 2012, 2013].map(at); return r; });
+  const lotte = await page.evaluate(() => { const W = window.__world, L = W.site('van-bao').round.sets.get('far').g, at = y => { W.setYear(y); const n = L.nodes.find(q => q.name === 'lotte'), S = W.site('lotte'); W.step(0.03); return [n.visible, +n.scale.y.toFixed(2), S && S.object ? S.object.children.filter(g => g.visible).map(g => g.name).join() : '']; }; const r = [2008, 2011, 2012, 2013].map(at); return r; });
   { await page.evaluate(() => window.__world.walker().setPose(23.4, -11.88, 2, 180, -6)); const r = await walkTo(page, [[23.6, 6], [24.6, 18.1], [28.6, 18.2], [31.6, 18.2]]); ok('down the street and in at the gate of lane 49', r.length === 4 && r[3].d < 0.6, JSON.stringify(r.map(q => [q.to, q.d, q.feet]))); }
-  ok('no Lotte tower in 2008, a stump in 2011, higher in 2012, up in 2013', !lotte[0][0] && lotte[1][0] && lotte[1][1] < lotte[2][1] && lotte[2][1] < lotte[3][1] && lotte[3][1] === 1, JSON.stringify(lotte));
-  /* what goes by on the street: every one of them moves, keeps to the roadway, meets none of the others and goes round whoever stands there */
+  // (the estate's own drawing of it, or, once the streets stand, the one on its plot there: buildings/lotte)
+  { const own = lotte.map(l => l[0]), its = lotte.map(l => l[2]); ok('no Lotte tower in 2008, a stump in 2011, higher in 2012, up in 2013', !own[0] && !its[0] && lotte.slice(1).every(l => l[0] !== !!l[2]) && lotte[1][1] < lotte[2][1] && lotte[2][1] < lotte[3][1] && lotte[3][1] === 1, JSON.stringify(lotte)); }
+  /* what goes by on the street, the city's own traffic: all of it moves, meets none of the others and goes round whoever stands there; the estate's few riders stay away */
   const by = await page.evaluate(async () => {
-    const W = window.__world, R = W.site('van-bao').round; await R.more('xe'); const N = R.sets.get('xe').g.nodes.filter(n => n.userData.node.kind === 'ride'), at = [23.1, 2]; W.walker().setPose(at[0], -11.88, at[1], 0, -4); const out = [];
-    for (let i = 0; i < 3000; i++) { W.step(0.06); out.push(N.map(n => (n.visible ? [+n.position.x.toFixed(2), +n.position.z.toFixed(2)] : null))); if (i % 300 === 0) await new Promise(r => setTimeout(r, 0)); }
-    return { names: N.map(n => n.name), at, out };
+    const W = window.__world, S = W.site('pho'), R = W.site('van-bao').round, at = [23.1, 2]; W.walker().setPose(at[0], -11.88, at[1], 0, -4); for (let n = 0; n < 1500 && !(S.city && S.city.things.some(t => t.driving)); n++) { W.step(0.03); await new Promise(r => setTimeout(r, 10)); }
+    const D = S.city.things.find(t => t.driving).driving, seen = new Set(), was = new Map(); let near = 9, met = 9, still = 0; await R.more('xe');
+    for (let n = 0; n < 1400; n++) {
+      W.step(0.05); const L = []; for (let i = 0; i < D.on.length; i++) if (D.on[i] && Math.hypot(D.X[i] - at[0], D.Z[i] - at[1]) < 45) L.push(i); if (n % 100 === 0) await new Promise(r => setTimeout(r, 0)); if (n < 200) continue;
+      for (const i of L) { const dx = at[0] - D.X[i], dz = at[1] - D.Z[i], l = Math.abs(dx * D.HX[i] + dz * D.HZ[i]) - D.PL[i], w = Math.abs(dz * D.HX[i] - dx * D.HZ[i]) - D.PW[i], d = Math.hypot(Math.max(l, 0), Math.max(w, 0)); near = Math.min(near, d); if (d < 25) seen.add(i); if (n % 10 === 0) for (const j of L) if (j > i) met = Math.min(met, D.apart(i, j)); }
+      if (n % 400 === 0) { for (const i of L) { const p = was.get(i), q = [D.X[i], D.Z[i], D.sort[i]]; if (p && p[2] === q[2] && Math.hypot(p[0] - q[0], p[1] - q[1]) < 0.05) still++; was.set(i, q); } }
+    }
+    return { seen: seen.size, near: +near.toFixed(2), met: +met.toFixed(2), still, riders: R.sets.get('xe').g.nodes.filter(n => n.userData.node.kind === 'ride' && n.visible).length, all: S.city.things.find(t => t.driving).stats.on };
   });
-  { const gone = by.names.map((_, j) => new Set(by.out.map(o => o[j] && Math.round(o[j][1] / 10))).size), off = by.out.flat().filter(p => p && (p[0] < KERB(p[1]) + 0.3 || p[0] > FRONT(p[1]) - 0.7)).length; let near = 9, met = 9;
-    for (const o of by.out) o.forEach((p, i) => { if (!p) return; near = Math.min(near, Math.hypot(p[0] - by.at[0], p[1] - by.at[1])); o.slice(i + 1).forEach(q => { if (q) met = Math.min(met, Math.hypot(p[0] - q[0], p[1] - q[1])); }); });
-    ok('motorbikes and the bicycle go by: on the roadway, clear of each other and of him', by.names.length >= 5 && gone.every(n => n > 10) && off === 0 && near > 0.7 && met > 0.64, `${by.names.length} of them, ${off} times off the road, nearest to him ${near.toFixed(2)} m, to each other ${met.toFixed(2)} m`); }
+  ok('the street is alive: they go by, clear of each other and of him, none stands still for good; the estate\'s own riders are away', by.seen >= 8 && by.near > 0.2 && by.met > -0.02 && by.still === 0 && by.riders === 0, JSON.stringify(by));
   /* a dot and its card */
   const dot = await page.evaluate(() => { const W = window.__world; W.footTo(0.9, -5.6, 330, -10); W.step(0.02); W.renderOnce(); const h = W.walker().hot().find(d => d.id === 'lan-can'); return h && { p: W.walker().project(...h.pos), shown: h.shown }; });
   ok('the dots stand on the gallery', dot && dot.shown, JSON.stringify(dot));

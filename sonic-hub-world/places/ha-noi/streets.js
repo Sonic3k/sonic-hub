@@ -9,6 +9,8 @@ import * as THREE from 'three';
 import { makeCity } from '../../engine/city/city.js';
 import { trees, poles } from '../../engine/city/things.js';
 import { belt } from '../../engine/city/belt.js';
+import { street } from '../../engine/city/street.js';
+import { traffic } from '../../engine/city/traffic.js';
 import { filesOf } from '../../engine/glow.js';
 import { RULES, resolve } from './rules.js';
 import { ROWS } from './rows.js';
@@ -18,16 +20,26 @@ import { GROUND } from './walk.js';
 /** the estate's own piece of ground (data/make/giveway.py: hold), roughly: nothing of the streets is waited for in there */
 const HOLD = [-14, -62, 40, 46];
 const held = (x, z) => x > HOLD[0] && x < HOLD[2] && z > HOLD[1] && z < HOLD[3];
+/** the three street lamps on that piece of ground: x, height, z, strength; they light the city's own walls beside it too */
+const LAMPS = [[20.4, 8.75, 4.5, 3], [21.6, 8.75, -27, 3], [23.75, 8.2, 33.1, 3]];
 /** how far the squares go: the whole of the map that was read (20.95-21.10 N, 105.74-105.89 E, turned) */
 const BOX = [-7600, -7600, 7600, 7600];
 
-let C = null, failed = false, asked = null;
+/** what a phone is spared: squares farther off than this, and shapes near by beyond that (what lies past them is drawn plainer) */
+const SPARE = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches ? { reach: 460, nearReach: 26 } : {};
+
+let C = null, runs = null, failed = false, asked = null, names = null;
+/** a name as one types it in haste: no tones, no capitals */
+const bare = s => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[đĐ]/g, 'd').toLowerCase().replace(/[^a-z0-9/]+/g, ' ').trim();
 /** made once, when the page first wants it: the kit and the list of squares; the squares come as he goes */
 export function city() {
   asked = asked || (async () => {
-    const base = filesOf('ha-noi') + 'city/', c = await makeCity({ base, rules: { ...RULES, rows: ROWS }, resolve, hours: HOURS });
-    c.things.push(poles(c)); trees(c, base).then(t => { c.things.push(t); for (const T of c.tiles.values()) if (T.built) t.add(T); }).catch(e => console.warn('city: no trees:', e.message));
-    belt(c, base).then(t => { c.things.push(t); }).catch(e => console.warn('city: nothing beyond the squares:', e.message));
+    const base = filesOf('ha-noi') + 'city/', ghost = await fetch(base + 'ghost.json').then(r => (r.ok ? r.json() : null)).catch(() => null);              // (how high the estate stands, for the light of the houses beside it)
+    const c = await makeCity({ base, ghost, rules: { ...RULES, rows: ROWS }, resolve, hours: HOURS, lamps: LAMPS, ...SPARE });
+    /** one more kind of thing in the streets: what stands there already gets its own; without its file the city does without it */
+    const join = (t, lack) => t.then(o => { c.things.push(o); if (o.add) for (const T of c.tiles.values()) if (T.built) o.add(T); return o; }).catch(e => { console.warn(`city: ${lack}:`, e && e.message || e); return null; });
+    join(Promise.resolve(poles(c)), 'no poles'); join(trees(c, base), 'no trees'); join(belt(c, base), 'nothing beyond the squares');
+    join(street(c, base), 'nothing on the pavements').then(s => join(traffic(c, base, s ? { signal: s.signal, ahead: s.ahead } : {}), 'nobody on the road')).then(t => { runs = t; });
     C = c; return c;
   })().catch(e => { failed = true; console.warn('city:', e && e.message || e); throw e; });
   return asked;
@@ -51,6 +63,13 @@ export const zones = {
   free: (x, z) => !!C && C.walk.free(x, z),
   floor: (x, z) => (C ? C.walk.floor(x, z) : GROUND),
   nearest: (x, z) => (C ? C.walk.nearest(x, z, 14) : null),
+  /** the streets whose names have all these words (tones or none), the better match first, then the nearer: [{ name, foot: [x, z, heading], d }], eight at most */
+  async find(words, [x, z]) {
+    names = names || fetch(filesOf('ha-noi') + 'city/names.json').then(r => { if (!r.ok) throw new Error('names.json ' + r.status); return r.json(); }).then(l => l.map(([name, a, b, h]) => ({ name, bare: ' ' + bare(name) + ' ', foot: [a, b, h] })));
+    names.catch(() => { names = null; }); const q = bare(words).split(' ').filter(Boolean), all = q.join(' '), out = [];
+    for (const s of await names) { if (!q.every(w => s.bare.includes(' ' + w))) continue; const own = s.bare.trim().replace(/^(pho|duong|ngo|ngach) /, ''); out.push({ name: s.name, foot: s.foot, d: Math.hypot(s.foot[0] - x, s.foot[1] - z), rank: own === all ? 0 : own.startsWith(all) ? 1 : s.bare.startsWith(' ' + all) ? 2 : 3 }); }
+    return out.sort((a, b) => a.rank - b.rank || a.d - b.d).slice(0, 8);
+  },
   /** what the street under his feet is called; in an alley without a name of its own, the street it lies by */
   nameAt(x, z) { if (!C) return ''; const n = C.nameAt(x, z); if (n) return n; const by = C.nameAt(x, z, 160); return by ? `ngõ gần ${by.replace(/^(Phố|Đường) /, m => m.toLowerCase())}` : ''; },
 };
@@ -64,10 +83,12 @@ export function build({ scene, ctx }) {
     /** on a street he waits in the dark for what stands round him; on the galleries the estate's own set fills the view meanwhile */
     get waiting() { return !failed && at.x < 1e8 && at.y < GROUND + 4 && !held(at.x, at.z) && !(on && C.settled(at.x, at.z, 130)); },
     setHour(id) { hour = id; if (C) C.setHour(id); },
-    animate(dt, clock, cam) { if (!cam) return; at.copy(cam.position); if (on) C.tick(dt, cam.position.x, cam.position.z); },
+    animate(dt, clock, cam) { if (!cam) return; at.copy(cam.position); if (on) C.tick(dt, cam.position.x, cam.position.z, cam.position.y); },
   };
 }
-/** how far the eye opens at a spot out there, looking that way (null: the streets are not there yet, or it is the estate's to say) */
-export const eyeAt = (p, d) => (C && !held(p.x, p.z) ? C.eyeAt(p.x, p.z, d) : null);
+/** how far the eye opens at a spot out there, looking that way (null: the streets are not there yet, or it is the estate's to say: on its floors, in its yard and its lane; Vạn Bảo before it is a street like the others) */
+export const eyeAt = (p, d) => (C && (!held(p.x, p.z) || (p.x > 18 && p.y < GROUND + 4 && C.settled(p.x, p.z, 60))) ? C.eyeAt(p.x, p.z, d) : null);
+/** does the city's own traffic run (then the estate's few passers-by stay away) */
+export const running = () => !!runs;
 /** do the streets round a point stand, so that what was drawn there only to fill the view may go */
 export const stand = (x, z, r = 260) => !!C && C.settled(x, z, r);
