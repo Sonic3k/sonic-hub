@@ -52,7 +52,13 @@ Every thing in the room is a row of `things.js` with its photographs, how its pl
 
 | picture | taken | what it shows of the room | pose |
 |---|---|---|---|
+| IMG_2088 | 28/4/2019 19:17 | from the doorway, blurred: the room empty, a foam mattress half unrolled in its wrapping | fitted (within 10 px of 2000) |
+| IMG_2093, 2095, 2096 | 2/5/2019 00:38–00:41 | bed, lamp in the south-east corner, low white shelf | the second solve |
+| IMG_2108, 2109 (2110 the same) | 12/5/2019 22:20 | the desk and what is on it, chair, shelf under the window, lamp | the second solve |
+| IMG_2111, 2112 | 12/5/2019 22:22 | west wall, drawers, the closet's open west part, the foot of the bed | the second solve |
+| IMG_2113 | 12/5/2019 22:32 | the desk from its chair | the second solve |
 | IMG_3462 (3463 the same) | 25/12/2019 16:53 | the low table bare, drawer unit, grey sheet | fitted |
+| IMG_3964 (3965, 3966 the same) | 19/7/2020 17:39 | the closet half open, a dark red case and the blue pack before it | fitted (within 16 px of 2000; the telephone's front lens, came out at 23 mm) |
 | IMG_6681, 6682, 6683 | 25/4/2021 22:48 | north-west corner; window wall; table from above | solved, solved, fitted |
 | IMG_6958 | 23/5/2021 17:21 | the table from above with the day's things (the piano laid across it) | fitted |
 | IMG_6960, 6961 (6962 the same) | 23/5/2021 19:44 | piano, lamp, desk, both chairs; piano from in front | solved |
@@ -64,19 +70,39 @@ Every thing in the room is a row of `things.js` with its photographs, how its pl
 | IMG_9770 | 26/3/2022 03:03 | from the bed: ceiling, shut door, closet, chairs, lamp | solved |
 | IMG_9884, 9885 (9882, 9883, 9886 the same) | 31/3/2022 00:51 | the room emptied | solved |
 
-Looked at for things only, no standpoint worked out (too close, too dark or blurred): IMG_2636–2657 (9/2019, laptops), 3815, 3954–3974,
-4017–4023 (2020), 6684, 6926, 6991–6994, 7352, 7360–7362, 7548, 7918, 7919, 8220, 8380, 8408–8414, 8429, 8652, 8653, 9544,
+Looked at for things only, no standpoint worked out (too close, too dark or blurred): IMG_2636–2678 (9/2019, laptops), 2808, 3749, 3754, 3815, 3954–3963, 3967–3977,
+4017–4023, 4192–4195, 4213 (2020), 6684, 6926, 6991–6994, 7352, 7360–7362, 7548, 7918, 7919, 8220, 8380, 8408–8414, 8429, 8652, 8653, 9544,
 9802–9806, 9817. The rest of the flat (IMG_0315–0370, 7412, 7488, 7644–7648, 7800, 8986–9279, 9529–9534, 9859, 9860) keeps the places
 of November; of it only IMG_9532 was fitted anew (its window and corner within 20 px), for the living room's west side.
 
-**Found on 24/12/2026: his first weeks here.** IMG_2088 (28/4/2019 19:17: the room empty, a mattress still rolled up), IMG_2093–2096 (2/5/2019 00:38–00:41: the bed made, the lamp, a low white
-shelf) and IMG_2106–2113 (12/5/2019: desk, chair, drawers, the closet open) are of this room: the same window with the socket under its middle, the same stub of wall beside the closet, the
-same sockets and floor. So he had it from 28/4/2019 at the latest, not from September as was guessed from an account book. The room is not yet built after them: before 25/12/2019 it is shown as later pictures have it.
+### The second solve: his first weeks here (24/12/2026)
+
+IMG_2088 (28/4/2019), IMG_2093–2096 (2/5) and IMG_2106–2113 (12/5) are of this room: the same window with the socket under its middle, the same stub of wall beside the closet,
+the same sockets and floor. So he had it from 28/4/2019 at the latest, not from September as was guessed from an account book.
+
+Nine of them were solved together (their lens the same telephone's: it came out at 1682 px of 2000, the maker's 29 mm gives 1687), the room's own numbers held to what the first solve gave (±1 cm)
+and nine points of the desk's things (speakers, laptop lid, mug, mouse) as unknowns seen in up to four pictures each. Most points come within 3 px of 2000, the worst within 7. What came out:
+
+| what | where |
+|---|---|
+| the desk on 12/5/2019 | x 2.22 … 2.97, z 8.64 … 9.70: against the east wall, 7 cm nearer to it than in 2021 (±2 cm; its size is his own measure) |
+| the lamp | 2/5: (2.83, 9.57), the south-east corner · 12/5: (2.83, 8.51), between the desk and the heater. Its small shade was held upright, as in the pictures of 7 and 8/2020; in 2021 it looks down and out |
+| the white shelf, 0.60 × 0.30 × 0.30 m | 2/5: against the east wall, z 8.68 … 9.27, empty · 12/5: under the window, x 1.45 … 2.05, a shut laptop on it, books and four green cartons in it |
+| the chair | (2.06, 9.17), its seat half under the desk |
+| the closet's west door | drawn back 0.77 m; in it new quilts in their plastic, a dark red case with clothes thrown on it, a black case on end, jackets, a yellow bag |
+| along the west wall from the closet to the bed | drawers · a bag of instant coffee · a blue and grey pack · two brown shop bags |
+
+### 2019–2020 by date
+
+28/4/2019 the empty room · 2/5 the bed made · 12/5 the desk · 23/9 (18:16) a silver laptop on it, a glass and a tin with a flag, two packs by the door · 23/9 (23:43) the grey laptop of his work · 24/9 (0:25) the box
+of a new one, from 1:14 the new one itself · 25/12 the low red table, a wrapped present on the drawers · 22–23/3/2020 two laptops side by side · 19/7 the closet half open, the dark red case and the blue pack
+before it, a cup of iced coffee, a plate · 9/8 a navy jacket over the chair, the low table and the floor by it full of bags (IMG_4020 dark; IMG_4213 of 25/9 shows them from above) · 3/9 the box of a game machine · 6/9 the machine
+itself on the shut laptop. A thing of those two years stands until a photograph shows its place without it, or it elsewhere: that is an assumption, and the rows it matters for say so. No monitor stood on the desk in any picture
+before 25/4/2021 (IMG_2113, 3815, 3977 show its corner without one): the row that guessed one there is gone.
 
 ### What no photograph settles
 
-The room whole in 2019–2020 (only the table, the drawers and the desk's corner are seen: the bed's place, the pillow and
-the jacket on the chair are guesses then); the closet's east half; what stood behind the shut door's side of the north
+The days of 2019–2020 between those of the pictures (above); whose the smaller things on the shelf and in the bags were and what is in them; the closet's east half; what stood behind the shut door's side of the north
 wall; the east wall behind the piano above 1.3 m; whether the window stood open; the
 morning's light at 9:45 (no picture between 6 and 10 o'clock that shows the window); where the inlaid panel he measured
 on 26–27/3/2022 (IMG_9807, 1.19 × 0.74 m) usually was — it is not built.
@@ -143,13 +169,13 @@ on 26–27/3/2022 (IMG_9807, 1.19 × 0.74 m) usually was — it is not built.
 | ceiling fan with its light | IMG_8986, IMG_8989 | all |
 | fish tank on a pale cupboard at the kitchen's corner | IMG_8986, IMG_9210, IMG_9279 | all |
 | Tết branches in a tall glass vase on the bench, red envelopes | IMG_8989, IMG_9003, IMG_0332 | 2022 |
-| his room: 175 rows in `things.js` | each row names its own | by date, below |
+| his room: 255 rows in `things.js`, their kinds in `engine/room.js` and, of 2019–2020, in `first.js` | each row names its own | by date, below |
 | the living room's west side: a desk with shelves, a second floor lamp, a calendar and loose sheets on the wall, black drawers, a striped mat | IMG_7645, 7800, 9532 (`LIVING` in `things.js`) | 2021–2022 |
 
 ### His room by date (22/12/2026, second round)
 
 Every row of `things.js` has the dates it stood there (`from`, `to`; a day, or a day and an hour), so that each photograph finds
-the room of its own moment. It comes to 15 states: from the first day · 23/3/2020 · 25/4/2021 (the night he came back) · 23/5/2021 by day (the
+the room of its own moment. It comes to 28 states: 14 of 2019–2020 (above) · 25/4/2021 (the night he came back; from 23 h the bed made: IMG_6684) · 23/5/2021 by day (the
 piano laid on the low table) · the same evening (on its legs) · 7/6 · 12/7 · 15/8 · 7/11 (a lit tablet on the music rest in the evenings: the clips IMG_8386, 8503, 8511) · 15/12/2021 · 23/12/2021 from 15:34 (a jacket changed chairs between
 IMG_8697 and IMG_8698) · 23/1/2022 · 13/3 · 26/3 · 31/3/2022 (empty but for the lamp). `?at=` opens it on its moment; a year picked
 on the page shows that year's last state (2022: 30/3, not the emptied room). Between two dated pictures a thing is kept as last seen: that is an assumption.

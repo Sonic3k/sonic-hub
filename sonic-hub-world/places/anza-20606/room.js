@@ -8,14 +8,16 @@ import { KINDS, nc, dark, noise, softBox, sheet, heap, corners, datedRoom } from
 import { mats } from './shell.js';
 import * as P from './plan.js';
 import { THINGS, LIVING, NIGHTS, PIANO } from './things.js';
+import { FIRST, closetMay19, closetJuly20 } from './first.js';
 
 const { UP, D } = P, R = P.ROOM, k = dark, FRAME = { UP, H: P.H, x0: R.x0, x1: R.x1, z0: R.z0, z1: D };
 
 /* ── the kinds only this flat has ── */
 const OWN = {
-  /** the closet's two sliding doors: shut, meeting at `join`, or the west one drawn east so that the west end stands open */
+  ...FIRST,                                                                    // the things of his first year (first.js)
+  /** the closet's two sliding doors: shut, meeting at `join`, or the west one drawn east so that the west end stands open (as on 12/7/2021, or `gap` metres of it) */
   closetDoors(b, t) {
-    const C = R.closet, m = M.plain('#e9e6dc', 0.55), z = R.z0 - 0.05 - t.at[1], X = v => v - t.at[0], w = C.x1 - C.join, a = t.open ? C.open[1] : C.x0, e = t.open ? a + (C.join - C.x0) : C.join + 0.03;
+    const C = R.closet, m = M.plain('#e9e6dc', 0.55), z = R.z0 - 0.05 - t.at[1], X = v => v - t.at[0], w = C.x1 - C.join, a = t.gap ? C.x0 + t.gap : t.open ? C.open[1] : C.x0, e = t.open ? a + (C.join - C.x0) : C.join + 0.03;
     b.box(m, X(a), 0.015, z + 0.004, X(e), C.y1 - 0.01, z + 0.024, { solid: true }); b.box(m, X(C.x1 - w - 0.02), 0.015, z - 0.026, X(C.x1), C.y1 - 0.01, z - 0.006, { solid: true });
     const s = M.plain('#c9c5b8', 0.5); for (const [x, q] of [[a, z + 0.024], [e - 0.016, z + 0.024], [C.x1 - 0.016, z - 0.006]]) b.box(s, X(x), 0.015, q, X(x + 0.016), C.y1 - 0.01, q + 0.003, nc);
   },
@@ -32,8 +34,8 @@ const OWN = {
   blackDrawers(b, t) { const [w, h, d] = t.size, f = k(), cl = M.plain('#8f969b', 0.35), n = 3, s = (h - 0.03) / n; b.box(f, -w / 2, 0, -d / 2, w / 2, h, d / 2 - 0.012, {}); for (let i = 0; i < n; i++) { b.box(cl, -w / 2 + 0.03, 0.03 + i * s, d / 2 - 0.012, w / 2 - 0.03, 0.03 + i * s + s - 0.04, d / 2, nc); b.box(f, -0.07, i * s + s - 0.02, d / 2 - 0.002, 0.07, i * s + s, d / 2 + 0.008, nc); } },
   stripedMat(b, t) { const [w, h, d] = t.size, n = 14; for (let i = 0; i < n; i++) b.box(M.plain(i % 3 === 1 ? '#6d665b' : i % 3 ? '#3f3d3b' : '#524d46', 0.98), -w / 2 + i * w / n, 0, -d / 2, -w / 2 + (i + 1) * w / n, h, d / 2, nc); },
   /** what the open part of the closet shows: a shelf of folded clothes, a rail of blue hangers, two suitcases below. Its frame is the closet's middle */
-  closetInside(b) {
-    const C = R.closet, m = mats(), x0 = C.x0 - (C.x0 + C.x1) / 2, x1 = -x0, zb = C.z0 - 6.0 + 0.01, zf = R.z0 - P.PART - 6.0, G = rng(15);
+  closetInside(b, t) {
+    const C = R.closet, m = mats(), x0 = C.x0 - (C.x0 + C.x1) / 2, x1 = -x0, zb = C.z0 - 6.0 + 0.01, zf = R.z0 - P.PART - 6.0, G = rng(15); if (t.look) return (t.look === 'may19' ? closetMay19 : closetJuly20)(b, { x0, x1, zb, white: m.white });
     b.box(m.white, x0, 1.70, zb, x1, 1.72, zb + 0.42, nc); b.bar(M.plain('#e9e8e4', 0.4), x0, 1.605, zb + 0.28, x1, 1.605, zb + 0.28, 0.03, { round: true });
     // hangers and clothes: blue quilted jacket, navy shirt, a dark one, a bright blue jacket, a dark red one (12/7/2021)
     const cl = [['#1d4c8e', 0.80, 0.05], ['#1c3258', 0.86, 0.03], ['#22344f', 0.86, 0.03], ['#24262c', 0.98, 0.03], ['#2a59a8', 0.90, 0.045], ['#5e1c24', 0.92, 0.04]];

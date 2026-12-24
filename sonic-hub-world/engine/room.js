@@ -48,6 +48,23 @@ export function softBox(b, mat, w, h, d, { r = 0.05, nx = 40, nz = 52, bump = ()
 export function sheet(b, mat, pos, idx, o = {}) {
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(o.uv ?? new Float32Array(pos.length / 3 * 2), 2)); g.setIndex(idx); g.computeVertexNormals(); b.geo(mat, g, o);
 }
+/** a shape turned round an axis: profile [[radius, how far along]…] from its foot at `at`, the axis looking along n */
+export function turned(b, mat, profile, at, n = [0, 1, 0], o = {}) {
+  const g = new THREE.LatheGeometry(profile.map(([r, s]) => new THREE.Vector2(Math.max(r, 1e-4), s)), o.seg ?? 22), l = Math.hypot(...n);
+  g.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), new THREE.Vector3(n[0] / l, n[1] / l, n[2] / l))); g.translate(...at); b.geo(mat, g, o);
+}
+/** an upright prism with flat sides: its outline [[x, z]…] seen from above, clockwise there (north up: x east, z south); lean [dx, dz]: how far its top stands off its foot; top: the outline's share at the top */
+export function prism(b, mat, poly, y0, y1, { lean = [0, 0], top = 1, tilt = 0, ...o } = {}) {
+  const pos = [], idx = [], n = poly.length, T = poly.map(([x, z]) => [x * top + lean[0], y1 + z * tilt, z * top + lean[1]]), F = poly.map(([x, z]) => [x, y0, z]), quad = (...q) => { const i = pos.length / 3; for (const v of q) pos.push(...v); idx.push(i, i + 1, i + 2, i, i + 2, i + 3); };
+  for (let i = 0; i < n; i++) { const j = (i + 1) % n; quad(F[i], T[i], T[j], F[j]); }
+  const c = pos.length / 3; for (const v of T) pos.push(...v); for (let i = 1; i < n - 1; i++) idx.push(c, c + i + 1, c + i); sheet(b, mat, pos, idx, o);
+}
+/** a wire or a hose through its points */
+export function hose(b, mat, pts, r, o = {}) { b.geo(mat, new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts.map(p => new THREE.Vector3(...p)), false, 'catmullrom', 0.4), (pts.length - 1) * (o.n ?? 8), r, o.seg ?? 6), o); }
+/** how his floor lamp stood: `lean` how far its pole leans (metres a metre up), `neck` the points of its bent neck, `cup` the middle of the small shade's narrow end and `look` the way that looks — all from its foot, heights from the floor.
+ *  Its own measures (one solve over IMG_6682, 6960, 8697, 8698): a bowl 0.25 m wide, its rim at t.size[1]; the neck's joint 0.685 m under the rim; the neck about 0.24 m long */
+export const lampPose = t => ({ lean: t.lean ?? [0, 0], neck: t.neck ?? [[-0.054, 1.17, 0.089], [-0.061, 1.24, 0.117], [-0.071, 1.275, 0.153], [-0.087, 1.337, 0.216]], cup: t.cup ?? [-0.102, 1.349, 0.242], look: t.look ?? [-0.454, -0.523, 0.722] });
+const GLASS = { bowl: [[0.047, 0], [0.078, 0.029], [0.103, 0.057], [0.116, 0.086], [0.124, 0.115]], cup: [[0.030, 0], [0.047, 0.022], [0.060, 0.046], [0.0685, 0.070], [0.0725, 0.093]] };
 /** a pile of cloth: a low dome with folds */
 export function heap(b, mat, w, h, d, seed, { n = 30, folds = 0.35, rim = 0.12, m = 12, crease = 0 } = {}) {
   const f = noise(seed), c = drape(seed + 5, 8, 1), g = crease && noise(seed + 41), q3 = crease && noise(seed + 17), pos = [], idx = [];
@@ -158,12 +175,21 @@ export const boardsTex = ({ w: bw, l, rgb, spread = 0.1, joint = 0.3, seed = 77 
 
 /* ── the kinds ── */
 export const KINDS = {
-  /** a black top on two trestles of steel tube: each an A, its feet 0.4 m apart along the desk, joined by rails */
+  /** his desk: a black top on a folding base of steel tube (IMG_6682, 8698, 2108). Along the wall (+x) one long U, its foot a tube on the floor; on his side two legs that lean out under him, a sleeve
+   *  and a knob on each; a rail across from each upright's hinge to its leg, a long one from upright to upright */
   trestleDesk(b, t) {
-    const [w, h, d] = t.size, m = tube(); b.box(M.plain('#19181a', 0.4), -w / 2, h - 0.022, -d / 2, w / 2, h, d / 2, {}); b.box(M.plain('#0e0e10', 0.6), -w / 2 + 0.004, h - 0.026, -d / 2 + 0.004, w / 2 - 0.004, h - 0.022, d / 2 - 0.004, nc);
-    for (const s of [-1, 1]) { const z = s * (d / 2 - 0.2);
-      for (const x of [-w / 2 + 0.05, w / 2 - 0.05]) { for (const q of [-1, 1]) b.bar(m, x, h - 0.045, z + q * 0.02, x, 0.012, z + q * 0.2, 0.026, { round: true }); b.cyl(m, x, h - 0.13, z, 0.02, 0.05, { rx: 90, seg: 10, cast: false }); }
-      b.bar(m, -w / 2 + 0.05, h - 0.045, z, w / 2 - 0.05, h - 0.045, z, 0.028, {}); for (const q of [-1, 1]) b.bar(m, -w / 2 + 0.05, 0.40, z + q * 0.115, w / 2 - 0.05, 0.40, z + q * 0.115, 0.02, { round: true, cast: false }); }
+    const [w, h, d] = t.size, m = tube(), kn = M.plain('#0d0d0f', 0.6), R = { round: true, seg: 10 }, xe = -w / 2 + 0.685, xw = y => -w / 2 - 0.02 + 0.235 * y, N = -d / 2 + 0.235, S = -d / 2 + 0.915, yt = h - 0.03;
+    b.box(M.plain('#19181a', 0.4), -w / 2, h - 0.018, -d / 2, w / 2, h, d / 2, {}); b.box(M.plain('#0e0e10', 0.6), -w / 2 + 0.004, h - 0.022, -d / 2 + 0.004, w / 2 - 0.004, h - 0.018, d / 2 - 0.004, nc);
+    for (const z of [N, S]) {
+      b.box(m, -w / 2 + 0.09, h - 0.052, z - 0.016, w / 2 - 0.04, h - 0.022, z + 0.016, {});
+      b.bar(m, xw(0.012), 0.012, z, xw(0.64), 0.64, z, 0.032, R); b.bar(m, xw(0.62), 0.62, z, xw(yt), yt, z, 0.025, R); b.bar(kn, xw(0.60), 0.60, z, xw(0.675), 0.675, z, 0.040, R); b.bar(kn, xw(0.002), 0.002, z, xw(0.03), 0.03, z, 0.036, R);
+      b.bar(m, xw(0.655), 0.655, z, xw(0.655) + 0.045, 0.665, z - 0.012, 0.012, { round: true, cast: false }); b.cyl(kn, xw(0.655) + 0.04, 0.665, z - 0.012, 0.021, 0.026, { rz: -90, seg: 12, cast: false });
+      b.bar(m, xe, 0.06, z, xe, yt, z, 0.033, R); b.box(m, xe - 0.032, yt - 0.075, z - 0.004, xe + 0.02, yt + 0.004, z + 0.004, nc); b.cyl(kn, xe - 0.03, 0.70, z - 0.018, 0.022, 0.028, { rx: -90, seg: 12, cast: false });
+      b.bar(m, xe - 0.043, 0.375, z, xe - 0.043, 0.51, z, 0.029, R); for (const y of [0.386, 0.499]) b.box(m, xe - 0.043, y - 0.007, z - 0.008, xe, y + 0.007, z + 0.008, nc);
+      b.bar(m, xe - 0.05, 0.435, z, xw(0.435), 0.435, z, 0.027, R);
+    }
+    b.bar(m, xe, 0.017, N + 0.055, xe, 0.017, S - 0.055, 0.033, R); for (const [z, q] of [[N, 1], [S, -1]]) { b.bar(m, xe, 0.064, z, xe, 0.030, z + q * 0.018, 0.033, R); b.bar(m, xe, 0.032, z + q * 0.014, xe, 0.017, z + q * 0.06, 0.033, R); }
+    b.bar(m, xe - 0.014, 0.505, N, xe - 0.014, 0.505, S, 0.025, R);
   },
   lacquerTable(b, t, x) {
     const [w, h, d] = t.size, red = M.plain('#6a1c11', 0.7), top = x.once('red' + t.look, () => new THREE.MeshStandardMaterial({ map: redwood(t.look === 'painted'), roughness: 0.32 })), fr = x.once('frieze', () => new THREE.MeshStandardMaterial({ map: frieze(), roughness: 0.45 })), gold = M.plain('#a35f24', 0.5);
@@ -220,20 +246,19 @@ export const KINDS = {
     }
     if (t.hood) { b.push(0, 0.93, -0.30, 0); heap(b, M.plain(t.hood, 0.95), 0.40, 0.13, 0.17, 5, { folds: 0.5, rim: 0.12 }); b.pop(); }
   },
-  /** the floor lamp: a glass bowl on a thin dark pole, a small shade on a bent arm lower down; on their own switches */
+  /** the floor lamp: a glass bowl on a thin dark pole that never stood quite straight, a small glass cup on a bent neck lower down (how it stood on a day: lampPose); on their own switches */
   floorLamp(b, t, x) {
-    if (t.off) x = { bowl: M.plain('#d9c7a4', 0.5), shade: M.plain('#e6d9ba', 0.5) };
-    const h = t.size[1], d = M.plain('#2a201b', 0.4, 0.4);
-    b.cyl(d, 0, 0, 0, 0.135, 0.02, { seg: 22 }); b.cyl(d, 0, 0.02, 0, 0.128, 0.022, { r2: 0.05, seg: 22 }); b.cyl(d, 0, 0.03, 0, 0.0115, h - 0.17, { seg: 8 });
-    b.cyl(d, 0, h - 0.2, 0, 0.016, 0.085, { r2: 0.052, seg: 14 }); b.bar(d, 0.03, h - 0.16, 0, 0.09, h - 0.17, 0.01, 0.006, { round: true, cast: false });
-    for (const [y, r0, r1, q] of [[h - 0.115, 0.045, 0.102, 0.035], [h - 0.08, 0.102, 0.134, 0.035], [h - 0.045, 0.134, 0.146, 0.045]]) b.cyl(x.bowl, 0, y, 0, r0, q, { r2: r1, seg: 22, cast: false, open: true });
-    b.cyl(x.bowl, 0, h - 0.118, 0, 0.05, 0.006, { seg: 14, cast: false });
-    // the arm: up and out towards the desk's chair (south-west), the shade looking down and out
-    const j = 1.185, A = [0, j, 0], B1 = [-0.07, j + 0.10, 0.05], C = [-0.17, j + 0.175, 0.105];
-    b.cyl(d, 0, j - 0.03, 0, 0.019, 0.06, { seg: 10, cast: false }); b.bar(d, ...A, ...B1, 0.012, { round: true }); b.bar(d, ...B1, ...C, 0.012, { round: true });
-    b.push(C[0], C[1], C[2], 0); b.sphere(d, -0.012, 0.004, 0.008, 0.028, { seg: 10, cast: false }); b.cyl(d, -0.012, 0.004, 0.008, 0.026, 0.05, { rz: 128, ry: -32, seg: 12, cast: false }); b.cyl(x.shade, -0.045, -0.02, 0.028, 0.03, 0.115, { r2: 0.068, rz: 128, ry: -32, seg: 18, cast: false, open: true }); b.sphere(x.shade, -0.085, -0.052, 0.052, 0.03, { seg: 10, cast: false }); b.pop();
-    // its flex, down to the outlet in the east wall
-    b.bar(tube(), 0, 0.02, 0, 0.06, 0.012, 0.03, 0.006, { round: true, cast: false }); b.bar(tube(), 0.06, 0.012, 0.03, 0.138, 0.29, 0.02, 0.006, { round: true, cast: false });
+    if (t.off) x = { bowl: M.plain('#cdbb94', 0.5), shade: M.plain('#d8c8a2', 0.5), bulb: M.plain('#eceae6', 0.4) };
+    const h = t.size[1], d = M.plain('#241c18', 0.4, 0.4), { lean: [lx, lz], neck, cup, look } = lampPose(t), ax = y => [lx * y, y, lz * y], up = [lx, 1, lz], R = { round: true, seg: 10 }, l = Math.hypot(...look), at = s => cup.map((v, i) => v + look[i] / l * s), J = ax(h - 0.685), q = neck[0];
+    turned(b, M.plain('#15110f', 0.22, 0.25), [[0.116, 0], [0.118, 0.007], [0.112, 0.021], [0.090, 0.034], [0.050, 0.043], [0, 0.047]], [0, 0, 0], [0, 1, 0], { seg: 30 });
+    b.bar(d, ...ax(0.04), ...ax(h - 0.18), 0.0168, R); for (const y of [0.62, 1.11]) b.bar(d, ...ax(y), ...ax(y + 0.012), 0.0182, { round: true, seg: 10, cast: false });
+    turned(b, d, [[0.012, 0], [0.016, 0.016], [0.023, 0.036], [0.034, 0.055], [0.0485, 0.071]], ax(h - 0.186), up, { seg: 24 }); b.bar(d, ...ax(h - 0.15).map((v, i) => v + (i === 0 ? -0.024 : 0)), ...ax(h - 0.154).map((v, i) => v + (i === 0 ? -0.058 : i === 2 ? -0.01 : 0)), 0.005, { round: true, cast: false });
+    turned(b, x.bowl, [[0, 0.001], ...GLASS.bowl], ax(h - 0.115), up, { seg: 32, cast: false });
+    // the neck: a stub off the pole, a socket, the bent hose, and the cup's cap with its switch
+    b.bar(d, ...J, q[0], J[1], q[2], 0.010, { round: true, cast: false }); b.bar(d, q[0], J[1] - 0.012, q[2], q[0], Math.max(q[1], J[1] + 0.02), q[2], 0.0135, R); hose(b, d, [[q[0], J[1] + 0.012, q[2]], ...neck], 0.0046, { seg: 7 });
+    turned(b, d, [[0, 0], [0.020, 0.001], [0.029, 0.008], [0.032, 0.020], [0.032, 0.058]], at(-0.054), look, { seg: 20 }); b.bar(d, ...at(-0.053), ...at(-0.074), 0.0055, { round: true, cast: false });
+    turned(b, x.shade, GLASS.cup, cup, look, { seg: 28, cast: false }); b.sphere(x.bulb, ...at(0.044), 0.0295, { seg: 14, cast: false });
+    if (t.flex) hose(b, M.plain('#17171a', 0.6), t.flex.map(([a, y, c]) => [a - t.at[0], y, c - t.at[1]]), 0.003, { cast: false, n: 7 });
   },
   /** a slim black digital piano, 88 keys, on a folding stand; keys towards the player (−x of the room) */
   piano(b, t, x) {
@@ -256,16 +281,21 @@ export const KINDS = {
   booklet(b) { b.rbox(M.plain('#eef2f4', 0.5), 0, 0.118, -0.012, 0.17, 0.236, 0.006, 0, { rx: -16 }); b.rbox(M.plain('#9fcfe2', 0.5), 0.056, 0.118, -0.0075, 0.05, 0.234, 0.004, 0, { rx: -16, cast: false }); },
   monitor(b, t, x) {
     const f = M.plain('#141416', 0.45), y = 0.10, w = 0.555, h = 0.345; b.box(f, -w / 2, y, -0.022, w / 2, y + h, 0.012, {}); b.quad(x.screen(t), '+z', 0, y + h / 2 + 0.006, 0.0125, w - 0.036, h - 0.05, nc);
-    b.box(f, -0.035, 0.012, -0.035, 0.035, y + 0.12, -0.018, {}); b.cyl(f, 0, 0, -0.02, 0.125, 0.014, { seg: 24 }); b.box(M.plain('#dcdcd8', 0.6), -w / 2 + 0.018, y + h - 0.017, 0.0122, -w / 2 + 0.058, y + h - 0.006, 0.0128, nc);
+    b.box(f, -0.036, 0.012, -0.062, 0.036, y + 0.14, -0.034, {}); b.box(f, -0.06, y + 0.06, -0.036, 0.06, y + 0.20, -0.02, nc); prism(b, f, [[-0.095, -0.115], [0.095, -0.115], [0.142, -0.055], [0.142, 0.035], [0.105, 0.072], [-0.105, 0.072], [-0.142, 0.035], [-0.142, -0.055]], 0, 0.013); b.box(M.plain('#dcdcd8', 0.6), -w / 2 + 0.018, y + h - 0.017, 0.0122, -w / 2 + 0.058, y + h - 0.006, 0.0128, nc);
   },
   laptop(b, t, x) {
     const c = M.plain(t.colour, 0.45, 0.4), w = 0.36, d = 0.245; b.box(c, -w / 2, 0.002, -d / 2, w / 2, 0.018, d / 2, {}); b.quad(x.once('keyb', () => new THREE.MeshStandardMaterial({ map: keysOf(), roughness: 0.7 })), '+y', 0, 0.0186, -0.035, 0.29, 0.11, nc); b.box(M.plain('#2b2b2e', 0.4), -0.052, 0.018, 0.045, 0.052, 0.0186, 0.108, nc);
     b.push(0, 0.016, -d / 2 + 0.004, 0); const a = -17; b.rbox(c, 0, 0.115, -0.036, w, 0.236, 0.008, 0, { rx: a }); { const g = new THREE.PlaneGeometry(w - 0.02, 0.21); g.rotateX(a * Math.PI / 180); g.translate(0, 0.1165, -0.0305); b.geo(x.screen(t), g, nc);
       if (t.screen === 'concert') b.quad(x.wash, '+y', 0, 0.0192, -0.02, 0.33, 0.2, nc); } b.pop();
   },
-  speaker(b, t, x) { const f = M.plain('#1a1a1c', 0.8); b.cyl(M.plain('#b9bcc0', 0.3, 0.8), 0, 0, 0, 0.056, 0.012, { seg: 18 }); b.cyl(f, 0, 0.012, 0, 0.041, 0.235, { r2: 0.036, seg: 18 }); b.cyl(M.plain('#2a2a2d', 0.4), 0, 0.247, 0, 0.036, 0.006, { r2: 0.03, seg: 18, cast: false }); if (t.led) b.sphere(x.red, -0.040, 0.05, -0.004, 0.003, { seg: 6, cast: false }); },
-  mouseMat(b) { b.box(M.plain('#c4161f', 0.85), -0.115, 0, -0.095, 0.115, 0.003, 0.095, nc); b.cyl(M.plain('#d95a5c', 0.85), 0, 0.003, 0.01, 0.05, 0.0004, { seg: 20, cast: false }); b.push(0.02, 0.003, 0, 12); b.sphere(M.plain('#27408c', 0.4), 0, 0.012, 0, 0.034, { sy: 0.55, sz: 1.5, seg: 14, cast: false }); b.sphere(M.plain('#1a2c66', 0.5), 0, 0.017, -0.022, 0.024, { sy: 0.5, sz: 1.1, seg: 10, cast: false }); b.pop(); },
-  mug(b) { const m = M.plain('#ece8dd', 0.3); b.cyl(m, 0, 0, 0, 0.041, 0.096, { seg: 20 }); b.cyl(M.plain('#4a3324', 0.25), 0, 0.09, 0, 0.037, 0.0066, { seg: 18, cast: false }); for (const [y0, y1, z0, z1] of [[0.075, 0.07, 0.04, 0.066], [0.07, 0.03, 0.066, 0.064], [0.03, 0.022, 0.064, 0.04]]) b.bar(m, 0, y0, z0, 0, y1, z1, 0.011, { round: true, cast: false }); b.bar(M.plain('#c9ccce', 0.25, 0.9), -0.02, 0.03, 0, 0.045, 0.15, -0.02, 0.005, { round: true, cast: false }); },
+  /** a speaker of a pair: a dark column with a blunt edge towards the front, leaning back a little, on a flat ring of steel */
+  speaker(b, t, x) {
+    turned(b, M.plain('#b9bcc0', 0.3, 0.8), [[0.040, 0], [0.056, 0], [0.056, 0.006], [0.051, 0.010], [0.041, 0.010]], [0, 0, 0.012], [0, 1, 0], { seg: 26 }); b.cyl(M.plain('#141416', 0.7), 0, 0, 0.004, 0.041, 0.008, { seg: 18, cast: false });
+    prism(b, M.plain('#1a1a1d', 0.75), [[-0.030, -0.030], [0.030, -0.030], [0.036, -0.004], [0.013, 0.030], [-0.013, 0.030], [-0.036, -0.004]], 0.006, 0.228, { lean: [0, -0.022], top: 0.97, tilt: 0.16 });
+    if (t.led) b.sphere(x.red, -0.026, 0.040, 0.012, 0.0028, { seg: 6, cast: false });
+  },
+  mouseMat(b, t) { const [w, , d] = t.size || [0.23, 0.003, 0.19]; b.box(M.plain('#c4161f', 0.85), -w / 2, 0, -d / 2, w / 2, 0.003, d / 2, nc); b.cyl(M.plain('#d95a5c', 0.85), 0, 0.003, 0.01, 0.05, 0.0004, { seg: 20, cast: false }); b.push(...(t.mouse ?? [0.0, -0.03]).toSpliced(1, 0, 0.003), -6); b.sphere(M.plain('#27408c', 0.4), 0, 0.012, 0, 0.034, { sy: 0.55, sz: 1.5, seg: 14, cast: false }); b.sphere(M.plain('#1a2c66', 0.5), 0, 0.017, -0.022, 0.024, { sy: 0.5, sz: 1.1, seg: 10, cast: false }); b.pop(); },
+  mug(b, t) { const m = M.plain('#ece8dd', 0.3); b.cyl(m, 0, 0, 0, 0.041, 0.096, { seg: 20 }); b.cyl(M.plain('#4a3324', 0.25), 0, 0.09, 0, 0.037, 0.0066, { seg: 18, cast: false }); for (const [y0, y1, z0, z1] of [[0.075, 0.07, 0.04, 0.066], [0.07, 0.03, 0.066, 0.064], [0.03, 0.022, 0.064, 0.04]]) b.bar(m, 0, y0, z0, 0, y1, z1, 0.011, { round: true, cast: false }); const st = M.plain('#c9ccce', 0.25, 0.9); b.bar(st, -0.02, 0.03, 0, 0.045, 0.15, -0.02, 0.005, { round: true, cast: false }); if (t.forks) { b.bar(st, 0.02, 0.03, 0.01, -0.050, 0.118, 0.012, 0.004, { round: true, cast: false }); for (const q of [-1.5, -0.5, 0.5, 1.5]) b.bar(st, -0.050, 0.118, 0.012 + q * 0.004, -0.092, 0.112, 0.012 + q * 0.006, 0.002, { cast: false }); b.bar(M.plain('#1d1b1a', 0.5), 0.0, 0.03, -0.012, 0.014, 0.142, -0.030, 0.009, { round: true, cast: false }); } },
   phoneStand(b) { const m = M.plain('#141416', 0.4, 0.4); b.box(m, -0.035, 0, -0.045, 0.035, 0.006, 0.045, nc); b.rbox(m, 0, 0.055, -0.02, 0.05, 0.11, 0.005, 0, { rx: -20, cast: false }); b.box(m, -0.03, 0.03, 0.0, 0.03, 0.035, 0.022, nc); },
   /** a tablet leaning on the music rest */
   tablet(b, t, x) { b.rbox(k(), 0, 0.09, -0.012, 0.25, 0.18, 0.007, 0, { rx: -16 }); const g = new THREE.PlaneGeometry(0.228, 0.158).rotateX(-16 * Math.PI / 180); g.translate(0, 0.0912, -0.0080); b.geo(x.screen(t), g, nc); },
@@ -341,15 +371,16 @@ export const KINDS = {
 
 /** the soft dark where a thing stands on a floor or a table, or against a wall. strong: under what touches; soft: round it */
 const contactTex = round => canvasTex(64, 64, (g, w, h) => { const im = g.createImageData(w, h); for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) { const e = v => { const d = Math.min(v, 1 - v) / 0.36; return d >= 1 ? 1 : d * d * (3 - 2 * d); }, q = (j * w + i) * 4, r = round ? Math.max(0, 1 - Math.hypot((i + 0.5) / w - 0.5, (j + 0.5) / h - 0.5) * 2) : 0; im.data[q + 3] = 255 * (round ? r * r * (3 - 2 * r) : e((i + 0.5) / w) * e((j + 0.5) / h)); } g.putImageData(im, 0, 0); }, { repeat: false });
-const LEGS = { trestleDesk: [0.05, 0.02], lowGreyTable: [0.03, 0.03], lacquerTable: [0.055, 0.055], slatChair: [0.03, 0.03], piano: [0.06, 0.30], whiteShelf: [0.01, 0.12], whiteStep: [0.01, 0.12], suitcase: [0.05, 0.05] };
+const LEGS = { trestleDesk: [0.03, 0.19], lowGreyTable: [0.03, 0.03], lacquerTable: [0.055, 0.055], slatChair: [0.03, 0.03], piano: [0.06, 0.30], whiteShelf: [0.01, 0.12], whiteStep: [0.01, 0.12], suitcase: [0.05, 0.05] };
 function contact(q, x, t, box, { UP, x1: X1, z0: Z0, z1: Z1 }) {
   const dark = (a, round) => x.once('contact' + a + !!round, () => { const m = new THREE.MeshBasicMaterial({ map: x.once('contactTex' + !!round, () => contactTex(round)), color: '#120c08', transparent: true, opacity: a, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 }); m.userData.noCast = true; m.userData.noRecv = true; m.userData.order = 1; return m; });
-  const [x0, y0, z0, x1, y1, z1] = box.map((v, i) => (i % 3 === 1 ? v - UP : v)), y = Math.max(0, t.y ?? 0) + 0.0022, w = x1 - x0, d = z1 - z0; if (t.kind === 'jacket' || t.kind === 'closetInside' || t.kind === 'closetDoors' || t.kind === 'charger' || t.kind === 'floorSheet' || t.kind === 'booklet' || t.kind === 'coatsOnDoor' || t.kind === 'notebook' || t.kind === 'dustpan' || y1 - y0 < 0.014 || (t.y ?? 0) === 0.452) return;
+  const [x0, y0, z0, x1, y1, z1] = box.map((v, i) => (i % 3 === 1 ? v - UP : v)), y = Math.max(0, t.y ?? 0) + 0.0022, w = x1 - x0, d = z1 - z0; if (t.kind === 'jacket' || t.kind === 'closetInside' || t.kind === 'closetDoors' || t.kind === 'charger' || t.kind === 'floorSheet' || t.kind === 'booklet' || t.kind === 'coatsOnDoor' || t.kind === 'notebook' || t.kind === 'dustpan' || t.bare || y1 - y0 < 0.014 || (t.y ?? 0) === 0.452) return;
   const o = { cast: false, recv: false }, pad = Math.min(0.13, 0.03 + (y1 - y0) * 0.35), flat = (a, xa, za, xb, zb) => q.quad(dark(a), '+y', (xa + xb) / 2, y, (za + zb) / 2, xb - xa, zb - za, o), L = LEGS[t.kind], floor = !(t.y > 0), leg = (xa, za) => q.quad(dark(0.42, true), '+y', xa, y + 0.0008, za, 0.15, 0.15, o);
+  if (t.kind === 'floorLamp') { q.quad(dark(0.5, true), '+y', t.at[0], y, t.at[1], 0.40, 0.40, o); return; }
   if (t.kind === 'slatChair') { flat(0.24, x0 - 0.04, z0 - 0.04, x1 + 0.04, z1 + 0.04); q.push(t.at[0], 0, t.at[1], t.turn ?? 0); for (const lx of [-0.178, 0.178]) for (const lz of [0.17, -0.245]) leg(lx, lz); q.pop(); }
   else if (L) { flat(0.26, x0 - pad, z0 - pad, x1 + pad, z1 + pad); for (const xa of [x0 + L[0], x1 - L[0]]) for (const za of [z0 + L[1], z1 - L[1]]) leg(xa, za); }
   else flat(floor ? 0.5 : 0.34, x0 - pad, z0 - pad, x1 + pad, z1 + pad);
-  if (floor && t.kind !== 'floorLamp' && y1 - y0 > 0.14 && Math.max(w, d) > 0.25) {
+  if (floor && y1 - y0 > 0.14 && Math.max(w, d) > 0.25) {
     const up = Math.min(y1, 0.85) + 0.10; if (x0 < 0.07) q.quad(dark(0.34), '+x', 0.003, up / 2, (z0 + z1) / 2, d + 0.24, up, o); if (x1 > X1 - 0.09) q.quad(dark(0.34), '-x', X1 - 0.003, up / 2, (z0 + z1) / 2, d + 0.24, up, o);
     if (z1 > Z1 - 0.09) q.quad(dark(0.34), '-z', (x0 + x1) / 2, up / 2, Z1 - 0.003, w + 0.24, up, o); if (z0 < Z0 + 0.06) q.quad(dark(0.34), '+z', (x0 + x1) / 2, up / 2, Z0 + 0.003, w + 0.24, up, o);
   }
@@ -393,7 +424,7 @@ export function datedRoom(cfg) {
   /** what a row's screen shows: dark ('off'), dark with the lit room in its glass ('glass'), a page, or the moving picture; `night`: something else after dark */
   const screen = t => once(`screen${t.screen}${t.night || ''}`, () => { const show = t.night || t.screen, m = show === 'off' ? new THREE.MeshBasicMaterial({ color: '#07080a' }) : show === 'glass' ? new THREE.MeshBasicMaterial({ color: '#23201b' }) : lit(show === 'match' || show === 'concert' ? tex : still(show)); m.userData.noCast = true; if (show !== 'off' && show !== 'glass') screens.push({ m, onlyNight: !!t.night, map: m.map }); return m; });
   const wash = new THREE.MeshBasicMaterial({ color: '#000000', transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }); wash.userData.noCast = true;
-  const x = { once, screen, wash, keyRows: [], bowl: lampM('#cfae78'), shade: lampM('#e3cfa4'), red: new THREE.MeshBasicMaterial({ color: '#ff3a22' }) }; x.red.userData.noCast = true;
+  const x = { once, screen, wash, keyRows: [], bowl: lampM('#c9b081'), shade: lampM('#d9c79c'), bulb: lampM('#eceae6'), red: new THREE.MeshBasicMaterial({ color: '#ff3a22' }) }; x.red.userData.noCast = true;
 
   if (cfg.fixed) cfg.fixed(b, x);
 
@@ -418,11 +449,12 @@ export function datedRoom(cfg) {
   const settle = () => {
     const n = NIGHTS.find(n => there(n, date) && n[hour]), [up, small] = n ? n[hour].bulbs : BURN[hour] ?? BURN.chieu, L = THINGS.find(t => t.kind === 'floorLamp' && there(t, date)), k2 = hour === 'toi' ? 'toi' : 'chieu', F = LIGHT.fill[hour] ?? LIGHT.fill.chieu;
     hang = n && n[hour].blinds ? n[hour].blinds : [...(BLIND[hour] ?? BLIND.chieu), 0]; blinds.set(...hang);
-    x.bowl.emissiveIntensity = up ? 1.35 : 0; x.shade.emissiveIntensity = small ? 1.5 : 0;
-    const V = (n && n[hour].level) || {}, lv = k3 => V[k3] ?? 1, dusk = n && n[hour].dusk, [lx, lz] = L ? L.at : cfg.lamp;
-    bowl.position.set(lx, UP + 1.93, lz); bowl.color.set(LIGHT.bowl.colour); bowl.intensity = up * LIGHT.bowl[k2] * lv('bowl');
-    glow.position.set(lx - 0.24, UP + 1.33, lz + 0.14); glow.color.set(LIGHT.glow.colour); glow.intensity = small * LIGHT.glow[k2] * lv('glow');
-    spot.position.set(lx - 0.255, UP + 1.30, lz + 0.155); spot.target.position.set(lx - 1.15, UP + 0.62, lz + 0.55); spot.target.updateMatrixWorld(); spot.color.set(LIGHT.shade.colour); spot.intensity = small * LIGHT.shade[k2] * lv('shade');
+    x.bowl.emissiveIntensity = up ? 1.35 : 0; x.shade.emissiveIntensity = small ? 1.5 : 0; x.bulb.emissiveIntensity = small ? 3 : 0;
+    const V = (n && n[hour].level) || {}, lv = k3 => V[k3] ?? 1, dusk = n && n[hour].dusk, [lx, lz] = L ? L.at : cfg.lamp, P = lampPose(L ?? {}), hL = L ? L.size[1] : 1.83, a = (L && L.turn || 0) * Math.PI / 180, put = (x, y, z) => [lx + x * Math.cos(a) - z * Math.sin(a), UP + y, lz + x * Math.sin(a) + z * Math.cos(a)], l = Math.hypot(...P.look), along = k => put(...P.cup.map((v, i) => v + P.look[i] / l * k));
+    bowl.position.set(...put(P.lean[0] * hL, hL + 0.12, P.lean[1] * hL)); bowl.color.set(LIGHT.bowl.colour); bowl.intensity = up * LIGHT.bowl[k2] * lv('bowl');
+    // (the small shade's light: out of the cup the way it looks; a cup held upright lights the wall and the ceiling, and through its glass the room: the beam then goes the way it always went)
+    const over = P.look[1] > 0.5; glow.position.set(...along(over ? 0.15 : 0.12)); glow.color.set(LIGHT.glow.colour); glow.intensity = small * LIGHT.glow[k2] * lv('glow');
+    spot.position.set(...along(over ? 0.11 : 0.10)); if (over) spot.target.position.set(lx - 1.15, UP + 0.62, lz + 0.55); else spot.target.position.set(...along(1.3)); spot.target.updateMatrixWorld(); spot.color.set(LIGHT.shade.colour); spot.intensity = small * LIGHT.shade[k2] * lv('shade');
     const fa = V.at ?? F[2]; fill.position.set(fa[0], UP + fa[1], fa[2]); fill.color.set(V.tint ?? F[0]); fill.intensity = F[1] * lv('fill');
     pane.color.set(dusk ? dusk.window[0] : '#ffffff'); pane.intensity = dusk ? dusk.window[1] : 0; blinds.material.emissive.set(dusk ? dusk.slats : '#000000'); blinds.material.color.set(dusk ? dusk.cloth : '#e6e5e1');
     if (!sun) scene.traverse(o => { if (o.isDirectionalLight) sun = o; else if (o.isHemisphereLight) hemi = o; });
