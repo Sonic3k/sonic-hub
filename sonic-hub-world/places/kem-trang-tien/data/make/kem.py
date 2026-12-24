@@ -25,7 +25,7 @@ def chair(k, c='b02a24'):
     k.box(-.20, .42, -.20, .20, .45, .20, 'pl#' + c, r=.012); k.box(-.20, .45, -.21, .20, .82, -.18, 'pl#' + c, r=.012); [k.cyl((s * .18, 0, t * .18), (s * .17, .42, t * .17), .012, 'steelt', n=6) for s in (-1, 1) for t in (-1, 1)]
 def person(k, h=1.66, top='cl#dfe3e6', legs='cl#2a3038', skirt=None, long=False, cone_=True, step=0., reach=1, bag=None, coat=False, helmet_=None, q_=(0,)):
     """somebody who eats ice cream, seen from wherever: hair, clothes, no features. Faces +x"""
-    s = h / 1.66
+    s = h / 1.66; v0 = k.nv
     with k.at(0, 0, 0, s=s):
         lean = q_[0]; trunk(k, [(.89, 0, .02, .05), (.91, 0, .102, .150), (1.02, -.006, .092, .130), (1.14, .0, .098, .137), (1.26, .012, .110, .158), (1.335, .008, .100, .172), (1.385, 0, .080, .150), (1.425, -.004, .060, .092), (1.455, -.004, .048, .054)], top, 14, 3)
         if coat: trunk(k, [(.70, 0, .125, .185), (.90, 0, .12, .172), (1.03, 0, .108, .150)], top, 12, 2)
@@ -44,6 +44,7 @@ def person(k, h=1.66, top='cl#dfe3e6', legs='cl#2a3038', skirt=None, long=False,
             limb(k, [S, S + (E - S) * .5, E, H], (.050, .046, .036, .026), top, 9, 3); ell(k, (0, 1.348, q * .150), (.056, .056, .060), top, 9, 7); ell(k, tuple(H), (.035, .04, .03), 'mt#b98a66', 7, 5)
             if q == reach and cone_: c = H + [.03, .02, 0]; k.cyl(c, c + [.0, .10, 0], .006, 'mt#c98a3c', r1=.028, n=9, caps=False); ell(k, tuple(c + [0, .115, 0]), (.034, .034, .034), 'mt#f2ead2', 9, 6)
         if bag: ell(k, (-.10, 1.02, .19), (.11, .13, .05), bag, 9, 6)
+    k.__dict__.setdefault('people', []).append((v0, k.nv))
 def moto2(k, x, z, a, col, kind, helmet_=None):
     with k.at(x, 0, z, ry=a):
         moto(k, col, kind)
@@ -190,7 +191,7 @@ def crowd(k, p):
 def kem(p, parts=None):
     k = Kit(lm=30); [f(k, p) for f in (parts or (front, hall, counter, crowd))]; k.solid((-14, 0, -5.2), (14, 1.5, -4.75)); k.solid((-14.4, 0, -4.8), (-14, 3, 0)); k.solid((14, 0, -4.8), (14.4, 3, 0)); return k
 def made(p):
-    m = kem(p).done(); P, N, T = m['P'], m['N'], m['T']; g = np.cross(P[T[:, 1]] - P[T[:, 0]], P[T[:, 2]] - P[T[:, 0]]); b = (g * N[T].mean(1)).sum(1) < -1e-9; T[b] = T[b][:, ::-1]; return m
+    k = kem(p); m = k.done(); m['people'] = k.__dict__.get('people', []); P, N, T = m['P'], m['N'], m['T']; g = np.cross(P[T[:, 1]] - P[T[:, 0]], P[T[:, 2]] - P[T[:, 0]]); b = (g * N[T].mean(1)).sum(1) < -1e-9; T[b] = T[b][:, ::-1]; return m
 def portals():
     """where the sky comes in: over the street and at its two ends, by the clear strips of the roof"""
     o = [[-30, 13.5, -21.4, 60, 0, 0, 0, 0, 16.9], [-30, 0, -20, 0, 13.5, 0, 0, 0, 15.4], [30, 0, -20, 0, 13.5, 0, 0, 0, 15.4]]

@@ -22,7 +22,7 @@ export default {
     { id: 'sang', from: 5, label: 'Sáng 7:45', name: 'Sáng, 7:45', say: 'ánh sáng rọi qua mấy tấm lợp trong', clock: [7, 45] },
   ],
   intro: 'Phóng xe thẳng vào trong, dựng xe rồi xếp hàng mua kem: nhà để xe mái tôn phía sau 35 Tràng Tiền, dựng theo ảnh từ 2008 tới 2018. Bấm từng mốc để xem biển hiệu và quầy kem đổi qua các năm.',
-  blurb: 'Mái hiên phố Tràng Tiền, lối vào dưới căn nhà cũ, dãy nhà tôn dài để xe máy, quầy kem ở cuối và quầy ốc quế bên hông. Bốn thời, từ tấm biển chữ nhiều màu tới biển đỏ và xanh.',
+  blurb: 'Mái hiên phố Tràng Tiền, lối vào dưới căn nhà cũ, dãy nhà tôn dài để xe máy, quầy kem ở cuối và quầy ốc quế bên hông. Biển hiệu đổi dần, từ tấm biển chữ nhiều màu tới biển đỏ và xanh.',
   aria: 'Kem Tràng Tiền, 35 Tràng Tiền, Hà Nội, dựng 3D.',
   plan: Object.values(ROOMS),
 };

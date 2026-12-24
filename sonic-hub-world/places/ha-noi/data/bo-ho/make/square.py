@@ -42,8 +42,9 @@ def jaws():
         for x, z in ((-6, -3.5), (-3.4, -1.6), (3.0, -1.6), (5.8, -3.4), (7.2, -7), (-7, -7.5)):                # trees in pots on the roof
             turned(g, x, z, [(.3, 21.05), (.42, 21.6), (.02, 21.55)], 'm_rock'); g.cyl((x, 21.5, z), (x + .1, 23.2, z), .05, 'm_wood', n=5, caps=False); [g.ball(x + q.uniform(-.5, .5), 23.0 + q.uniform(-.4, .7), z + q.uniform(-.5, .5), q.uniform(.35, .6), 'm_leaf', 7, 5) for _ in range(5)]
         g.cyl((0, 21, -2.4), (0, 25.2, -2.4), .035, 'm_white', n=6, caps=False); g.quad((.05, 24.1, -2.4), (1.55, 24.2, -2.3), (1.55, 25.2, -2.3), (.05, 25.1, -2.4), 'm_flag', uv=[[0, 0], [1, 0], [1, 1], [0, 1]], two=True)
-        for x, z, yb in ((-9.4, -4.2, 14.8), (9.4, -4.2, 14.8), (-8.4, .2, 18.4), (8.4, .2, 18.4)):               # yellow parasols on the terraces
-            g.cyl((x * .82, yb, z), (x * .82, yb + 2.1, z), .025, 'm_steel', n=5, caps=False); g.X.append(g.X[-1] @ np.array([[1, 0, 0, x * .82], [0, 1, 0, 0], [0, 0, 1, z], [0, 0, 0, 1.]])); g.lathe([(1.15, yb + 1.75), (.5, yb + 2.05), (.02, yb + 2.2)], 'm_para', 8); g.X.pop()
+        for f, j, d in ((2, 5, .8), (2, 20, .8), (3, 3, .7), (3, 23, .7), (4, 7, .9), (4, 18, .9)):               # yellow parasols at the edge of the terraces
+            c = nose(O[f] - d); x, z = c[min(j, len(c) - 1)]; yb = Y[f] + .32; g.cyl((x, yb, z), (x, yb + 2.2, z), .025, 'm_steel', n=5, caps=False)
+            with g.at(x, 0, z): g.lathe([(1.05, yb + 1.85), (.5, yb + 2.12), (.02, yb + 2.25)], 'm_para', 8)
         # what hung on the bands
         def sign(f, i, w=8.6, m=.18, lift=.1, mat='l_jaws', hh=None, front=None):
             o = O[f] + .05; P = nose(o); ss = np.r_[0, np.cumsum(np.hypot(*np.diff(P, axis=0).T))]; mid = ss[-1] / 2 + (front or 0); t = np.linspace(mid - w / 2, mid + w / 2, 15); L_ = np.stack([np.interp(t, ss, P[:, 0]), np.interp(t, ss, P[:, 1])], 1); y = Y[f] + (.34 if hh is None else .3) + lift; strip(g, L_, y, y + (hh or .68), mat, row(i, 10))

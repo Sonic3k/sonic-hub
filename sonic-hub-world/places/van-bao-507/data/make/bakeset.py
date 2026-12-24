@@ -22,12 +22,23 @@ def apertures(sc, base, Z, lo=.22, hi=7):
             a = np.radians(h); im, _, _, _ = sc.image(np.array(e), look(e, (e[0] + np.sin(a), e[1] - .12, e[2] - np.cos(a))), 60, 96, 64, None, 40, 6); l = np.maximum(im @ [.3, .59, .11], 1e-5); q.append(float(np.exp(np.log(l).mean() * .7 + np.log(np.percentile(l, 80)) * .3)))
         o[n] = [round(float(np.clip((.17 / (v * base)) ** .72, lo, hi)), 3) for v in q]
     return o
+def evened(m, V, near=.22, least=.62):
+    """the light on people (m['people']: the corners each is made of, from … to): arms and legs run into the body, and the corners in those seams, dark by right, would draw black slits across their coarse shapes.
+    None is darker than `least` of what the corners beside it that face much the same way have"""
+    from scipy.spatial import cKDTree; V = V.copy(); lum = V @ np.array([.3, .59, .11], np.float32)
+    for a, b in m.get('people', ()):
+        P, N, l = m['P'][a:b], m['N'][a:b], lum[a:b]; near_ = cKDTree(P).query_ball_point(P, near); new = l.copy(); C = V[a:b].copy()
+        for i, q in enumerate(near_):
+            q = np.array(q); q = q[(N[q] @ N[i]) > .25]; o = q[l[q] >= np.percentile(l[q], 60)]; f = least * l[o].mean()
+            if l[i] < f: C[i] = V[a:b][o].mean(0) * least
+        V[a:b] = C
+    return V
 def run(out, phases, hours, spp, made, M, Z, lamps, glow, expo, portals, north, box=None, W=2048, maxH=1280, scale=1, first=(22, 24), top=40.):
     os.makedirs(out, exist_ok=True); t = time.time(); light.NORTH = north
     for p in phases:
         m = made(p); pl = Place(m, M, os.environ.get('TEX', '/home/claude/vb/make/tex'), W, maxH, scale, Zoner(Z, M)); pl.shapes(f'{out}/{p}.glow', heads(Z, box), dict())
         for h in hours:
-            q = light.hour(h); pl.scene(q['sun'], q['sky'], lampsof(m, lamps[h]), portals(), .6); pl.sc.through(); im, V = pl.light(*first, 7); im, V = pl.again(im, V, spp, max(48, spp // 2)); g = expo[h]; ap = apertures(pl.sc, g, Z); tp = min(float(np.percentile((im * g)[pl.tri >= 0].max(1), 99.8)) * 1.3, top); pl.write(f'{out}/{p}', h, im * g, V * g, scale=tp, lamps=glow[h], extra=dict(eye=ap)); print(p, h, round(time.time() - t), 's', flush=True)
+            q = light.hour(h); pl.scene(q['sun'], q['sky'], lampsof(m, lamps[h]), portals(), .6); pl.sc.through(); im, V = pl.light(*first, 7); im, V = pl.again(im, V, spp, max(48, spp // 2)); V = evened(m, V); g = expo[h]; ap = apertures(pl.sc, g, Z); tp = min(float(np.percentile((im * g)[pl.tri >= 0].max(1), 99.8)) * 1.3, top); pl.write(f'{out}/{p}', h, im * g, V * g, scale=tp, lamps=glow[h], extra=dict(eye=ap)); print(p, h, round(time.time() - t), 's', flush=True)
 def pictures(m, M, view, lamps, portals, hour, north, out, views, spp=20, W=780, H=585):
     """quick pictures by the same light: views 'x,y,z,tx,ty,tz,fov'"""
     light.NORTH = north; q = light.hour(hour); lk = view.Look(m, M, q['sun'], q['sky'], lampsof(m, lamps[hour]), portals(), .6); lk.auto = True; lk.pl.sc.through(); ims = []

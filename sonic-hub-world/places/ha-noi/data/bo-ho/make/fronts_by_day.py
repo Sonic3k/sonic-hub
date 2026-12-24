@@ -79,6 +79,7 @@ def main():
         F1 = old if new and u < (.45 if big else .24) else (F3[0].replace('N', 'n'), F3[1], F3[2] if r.random() < .5 else aged(r, F3[2]))
         F0 = old if new and u < (.8 if big else .5) else (F1[0].replace('B', 'n').replace('F', 'F'), F1[1], F1[2] if r.random() < .3 else aged(r, F1[2]))
         cage = lambda f, p: (''.join('c' if c in 'sbn' and r.random() < p else c for c in f[0]), f[1], f[2]); F1, F0 = cage(F1, .18), cage(F0, .22)
+        face = lambda v: (v.split('/')[0], v.split('/')[1].split(',')[0], v.split(',')[1]); F0, F1 = (face(o['y04']) if 'y04' in o else F0), (face(o['y09']) if 'y09' in o else F1)          # (what is known of it)
         if up.startswith('NN'): F1, F0 = F2, F0                                                    # (a building site of 2018: the house before it all the while)
         S = SELLS.get(street, OTHER); tr = [None] * 5; tr[4] = pick(r, S[2]); tr[3] = tr[4] if r.random() < .5 and tr[4] in S[1] else pick(r, S[1]); tr[2] = tr[3] if r.random() < .7 else pick(r, S[1]); tr[1] = tr[2] if r.random() < .5 else pick(r, S[1]); tr[0] = pick(r, S[0])
         if 't' in o: tr[4] = r.choice(TRADE[o['t']]); tr[3] = tr[4] if r.random() < .7 else tr[3]; tr[2] = tr[3]
@@ -90,7 +91,8 @@ def main():
             if e == 4 and 'b' in o: B[:2] = [nearest(o['b'], TRADE.get(o.get('t'), [t]))] * min(2, m)
             if e == 3 and 'b14' in o: B[:2] = [nearest(o['b14'], [t])] * min(2, m)
             if e == 3 and 'b14' not in o and 'b' in o and r.random() < .6: B[:2] = [nearest(o['b'], [t])] * min(2, m)
-            if 'g' in o and (e == 4 or o['g'] not in ('b_foot',)): c = [k_ for k_, v in GROUND.items() if v == o['g']][0]; g = c
+            if f[0][:1] == 'R': g = [k_ for k_, v in GROUND.items() if v == 'b_foot'][0]
+            elif 'g' in o and (e == 4 or o['g'] not in ('b_foot',)): c = [k_ for k_, v in GROUND.items() if v == o['g']][0]; g = c
             bg = str(nearest(o['B'], ['goods', 'bank', 'ho-mart', 'ho-tour'], False)) if 'B' in f[0] and 'B' in o and e >= 3 else str(int(r.choice(W['goods']))) if 'B' in f[0] else ''
             roof = 'b' if f[0][:1] in 'NR' and f[0] else 'c' if f[1] in ('T', 'P') or (f[1] == '' and not f[0]) else 't' if f[1] in ('t', 'h') and r.random() < .4 else 'f'; L.append(look(f[0], f[1], roof, f[2], g, '.'.join(map(str, B)), bg))
         plots[key(XY[k])] = L; used.append(k)

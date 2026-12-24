@@ -51,5 +51,26 @@ def backdrop():
     text(c, '1000 NĂM THĂNG LONG – HÀ NỘI', 512, 120, 78, 'ffe45c', fit=940); text(c, '10 – 10 – 2010', 512, 196, 50, 'ffffff'); save('t_stage', arr(s), 86)
 def book():
     s, c = surf(512, 256); rect(c, 0, 0, 512, 256, 'f8f5ea'); [rect(c, 28 + (i // 11) * 256, 34 + (i % 11) * 18, 200 if i % 11 != 10 else 120, 5, '8a8478', .8) for i in range(22)]; rect(c, 252, 0, 8, 256, 'd8d2c0'); save('t_book', arr(s), 86)
+def lessons():
+    """the board with the lessons at the way into the children's palace"""
+    s, c = surf(768, 448); rect(c, 0, 0, 768, 448, '2a5a3a'); rect(c, 14, 14, 740, 420, 'f6f3e6'); text(c, 'LỊCH HỌC', 384, 66, 44, 'b8242a'); H = ['LỚP', 'HAI', 'BA', 'TƯ', 'NĂM', 'SÁU', 'BẢY', 'CN']; W = [150] + [82] * 7; q = np.random.default_rng(5)
+    for i, n in enumerate(['', 'Vẽ', 'Bóng bàn', 'Cờ vua', 'Đàn organ', 'Múa', 'Hát', 'Võ']):
+        y = 92 + i * 41; rect(c, 24, y, 720, 1.5, '8a8a7a'); x = 24
+        for k, w in enumerate(W):
+            if i == 0: text(c, H[k], x + w / 2, y + 28, 21, '1f4fa8')
+            elif k == 0: text(c, n, x + w / 2, y + 28, 22, '2a2a2a', fit=140)
+            elif q.random() < .45: rect(c, x + 12, y + 10, w - 24, 22, ('f0c8c8', 'c8dcf0', 'f4e4a8')[i % 3]); rect(c, x + 22, y + 18, w - 44, 5, '5a5a5a')
+            x += w
+    save('t_lich', arr(s), 88)
+def drawings():
+    """what children painted, pinned up in a row"""
+    s, c = surf(1536, 256); rect(c, 0, 0, 1536, 256, 'd8cfb8'); q = np.random.default_rng(9); dot = lambda x, y, r, k: (c.arc(x, y, r, 0, 7), c.set_source_rgb(*hx(k)), c.fill())
+    for i in range(6):
+        x, y = 18 + i * 254, 20; rect(c, x, y, 226, 214, 'ffffff'); X, Y_, W, H = x + 8, y + 8, 210, 198; rect(c, X, Y_, W, H, ('a8d8f0', 'f8e0a0', 'c8e8f8', 'f0c8d8', 'b0e0c8', 'a0c8f0')[i]); rect(c, X, Y_ + H * .68, W, H * .32, ('6ab04a', '8ac05a', '4a90c8', '7ab85a', 'e8b84a', '5aa84a')[i]); dot(X + 172, Y_ + 34, 20, 'f0502a')
+        [(c.move_to(X + 172 + 24 * np.cos(t), Y_ + 34 + 24 * np.sin(t)), c.line_to(X + 172 + 36 * np.cos(t), Y_ + 34 + 36 * np.sin(t)), c.set_line_width(4), c.stroke()) for t in np.arange(9) * .7]
+        if i % 3 == 0: rect(c, X + 40, Y_ + 82, 74, 66, 'e88a3a'); c.move_to(X + 28, Y_ + 84); c.line_to(X + 77, Y_ + 40); c.line_to(X + 126, Y_ + 84); c.close_path(); c.set_source_rgb(*hx('c02a2a')); c.fill(); rect(c, X + 66, Y_ + 108, 22, 40, '6a4a2a')
+        elif i % 3 == 1: [(dot(X + 30 + k * 34, Y_ + 118, 8, 'f0d02a'), [dot(X + 30 + k * 34 + 12 * np.cos(t), Y_ + 118 + 12 * np.sin(t), 7, ('e83a6a', '8a4ac8', 'f07a2a')[k % 3]) for t in np.arange(5) * 1.257], rect(c, X + 28 + k * 34, Y_ + 130, 4, 34, '2a7a2a')) for k in range(5)]
+        else: c.move_to(X + 30, Y_ + 138); c.line_to(X + 150, Y_ + 138); c.line_to(X + 126, Y_ + 166); c.line_to(X + 52, Y_ + 166); c.close_path(); c.set_source_rgb(*hx('b8562a')); c.fill(); c.move_to(X + 88, Y_ + 134); c.line_to(X + 88, Y_ + 50); c.line_to(X + 142, Y_ + 124); c.close_path(); c.set_source_rgb(*hx('ffffff')); c.fill()
+    save('t_be', arr(s), 84)
 if __name__ == '__main__':
-    hoops(); words(); cube(); emblem(); photos(); jar(); panel(); backdrop(); book(); bed('t_red', ['c81e28', 'd8303a', 'b0141e', 'c81e28', 'd8303a', 'e84a54', 'f4e6e0'], n=1150, seed=2); bed('t_poin', ['d01a22', 'b8121a', 'e02a30'], n=2100, seed=4, size=(8, 16)); bed('t_mix', ['f0b41e', 'f0b41e', 'd8286e', 'c2207a', 'f0701e', 'f0d85a', 'f4f0e6'], n=950, seed=6, size=(6, 12))
+    lessons(); drawings(); hoops(); words(); cube(); emblem(); photos(); jar(); panel(); backdrop(); book(); bed('t_red', ['c81e28', 'd8303a', 'b0141e', 'c81e28', 'd8303a', 'e84a54', 'f4e6e0'], n=1150, seed=2); bed('t_poin', ['d01a22', 'b8121a', 'e02a30'], n=2100, seed=4, size=(8, 16)); bed('t_mix', ['f0b41e', 'f0b41e', 'd8286e', 'c2207a', 'f0701e', 'f0d85a', 'f4f0e6'], n=950, seed=6, size=(6, 12))

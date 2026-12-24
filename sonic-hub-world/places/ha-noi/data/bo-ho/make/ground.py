@@ -51,7 +51,8 @@ M.update({'g_hex': dict(map='g_hex', color='#ffffff', tile=[1.35, 1.35], rough=.
 BLUE = Polygon([(3655, -1206), (3760, -1206), (3800, -1035), (3695, -1035)]); COURT = Polygon([(3498, -1356), (3546, -1374), (3556, -1362), (3551, -1340), (3536, -1336), (3500, -1338)])
 def make():
     ms = Mesh(); walks = land.difference(lawn).difference(bed); court = walks.intersection(COURT); blue = walks.intersection(BLUE); rest = walks.difference(COURT).difference(BLUE); north = rest.intersection(box(3000, -1600, 3480, -1190)); south = rest.intersection(box(3560, -1000, 3900, -700)); mid = rest.difference(box(3000, -1600, 3480, -1190)).difference(box(3560, -1000, 3900, -700)); Y = G + .155
-    flat(ms, court, Y, 'g_flag'); flat(ms, mid, Y, 'g_hex'); flat(ms, north, Y, 'g_zig')
+    flat(ms, court, Y, 'g_flag'); flat(ms, mid, Y, 'g_hex')
+    a = ms.node('before the red blocks', kind='only', until='2002-12-31'); b = ms.node('red blocks', kind='only', since='2003-01-01'); flat(ms, north, Y, 'g_hex', a); flat(ms, north, Y, 'g_zig', b)               # (his pictures: pale hexagons at Tết 2002, red blocks in 2003)
     a = ms.node('before the blue stone', kind='only', until='2010-05-13'); b = ms.node('the blue stone', kind='only', since='2010-05-14'); flat(ms, blue, Y, 'g_hex', a); flat(ms, blue, Y, 'g_blue', b, turn=math.radians(17))
     a = ms.node('before the fans', kind='only', until='2010-09-30'); b = ms.node('grey fans', kind='only', since='2010-10-01'); flat(ms, south, Y, 'g_hex', a); flat(ms, south, Y, 'g_fan', b)
     for p in parts(lawn.intersection(land.buffer(1))): q = p.buffer(-.16); flat(ms, q, G + .24, 'g_lawn'); [rim(ms, r.coords[:-1], Y - .01, G + .30, .16, 'g_kerb') for r in (p.exterior,)]

@@ -19,5 +19,15 @@ def open_sky(m, M, pics, ground=0., spp=96, others=(), floor=.12, near=2e-3):
     pl.scene(None, white, (), (), 0, others=(G, *others)); P, N, T = m['P'], m['N'], m['T']; c = np.zeros((len(P), 3)); n = np.zeros(len(P)); tc = P[T].mean(1)
     for k in range(3): np.add.at(c, T[:, k], tc); np.add.at(n, T[:, k], 1)
     X = P + (c / np.maximum(n, 1)[:, None] - P) * .05 + N * near * 1.5; l, b = pl.sc.points(X, N, spp, 4, seed=3); l = l.mean(1); up = N[:, 1]; e = (1 + up) / 2 + (1 - up) / 2 * .28; V = np.repeat((l / np.maximum(e, .12))[:, None], 3, 1).astype(np.float32); V = smooth(m, V, b, np.ones(len(P), bool), 2)[:, 0]; return np.clip(V, floor, 1.15)
+def by_day(m, M, pics, ground=0., spp=96, others=(), **k):
+    """open_sky, where parts stood only from one day to another (kit.moving, kind 'only'): what stood there at different times takes no light from one another"""
+    N = m.get('nodes') or []; days = {i: (n.get('since') or '', n.get('until') or '9999') for i, n in enumerate(N) if n.get('kind') == 'only'}
+    if not days: return open_sky(m, M, pics, ground, spp, others, **k)
+    D, T, o = m['D'], m['T'], np.ones(len(m['P']))
+    for q in [None, *sorted(set(days.values()))]:                                                    # None: what stood there always, as in June 2013
+        d = '2013-06-09' if q is None else q[0] or q[1]; there = np.array([True] + [i not in days or days[i][0] <= d <= days[i][1] for i in range(len(N))])[D + 1]; mine = np.array([q is None] + [(days.get(i) == q) for i in range(len(N))])[D + 1]
+        if not mine.any(): continue
+        v = np.unique(T[there]); at = np.full(len(m['P']), -1); at[v] = np.arange(len(v)); w = {**m, **{c: m[c][v] for c in ('P', 'N', 'U', 'K', 'C', 'L')}, 'T': at[T[there]], 'M': m['M'][there], 'D': D[there]}; w.pop('W', None); a = open_sky(w, M, pics, ground, spp, others, **k); u = np.unique(T[mine]); o[u] = a[at[u]]
+    return o
 def write(m, M, path, pics='/home/claude/vb/make/tex', cut=1.7, ground=0., spp=96, others=(), power=1., extra=None):
-    m = finer(m, cut); a = open_sky(m, M, pics, ground, spp, others) ** power; m['K'] = np.clip(m['K'] * a[:, None], 0, 1); pl = Place(m, M, pics, 64, 64, .001); return pl.shapes(path, (), extra or {})
+    m = finer(m, cut); a = by_day(m, M, pics, ground, spp, others) ** power; m['K'] = np.clip(m['K'] * a[:, None], 0, 1); pl = Place(m, M, pics, 64, 64, .001); return pl.shapes(path, (), extra or {})

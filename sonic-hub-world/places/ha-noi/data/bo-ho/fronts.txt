@@ -2,7 +2,7 @@
 # A face: its upper floors from below, a letter each, a stroke, what it ends in, its paint. "?": not read, only measured or by the street's habit (make/fronts_by_day.py fills it in).
 #   floors  s shutters · r arches with shutters · d a balcony of the thirties · b a balustrade · w W a wooden gallery · n plain windows · x bare plaster · c K C cages · t tin · i I iron balconies · a aluminium windows · f French windows, new · F French windows, old · l g glass · h a hotel's · o p an office's · B a board all over · N nets of a building site · R a raw frame
 #   tops    P a pediment · T tiles · n a mansard · p a parapet · b a balustrade · t a tin shelter · r a terrace with a rail · h a tin edge
-#   g: the ground floor's part · t: the trade · b: the ground of the board over it (b14: in 2014) · B: that of a big one
+#   g: the ground floor's part · t: the trade · b: the ground of the board over it (b14: in 2014) · B: that of a big one · y04, y09: its face till 2004, till 2009, where that is known
 # Read by eye off Google Street View of 2014, 2017 and 2018, the colours by eye or as the mean of the wall; no picture of it is kept here. What came before 2010 no picture shows house by house: fronts_by_day.py says what it guesses.
 @Phố Cầu Gỗ
 3478.6 -1486.7 | II/t c9c2b2 |  | b=2a6a8a
@@ -845,7 +845,7 @@
 3547.9 -1561.3 | aaaa/p e4e9f0 |  | g=o_lobby b=2a4a8a
 3320.0 -1218.5 | ? -
 3316.2 -1215.2 | ? c1cdc8 |  | b=221e19
-3278.5 -1233.9 | aaaa/p e4e9f0 |  | g=o_lobby b=2a4a8a
+3278.5 -1233.9 | FppF/b e8d08a |  | g=o_lobby b=2a5a40 y04=RRR/,9c968a
 3308.3 -1292.3 | ? cacccd |  | b=71746c
 3442.4 -967.4 | r/b f0e6c0 |  | b=c8202a g=g_glass t=glass
 3442.9 -960.7 | r/b f0e6c0 |  | b=c8202a g=g_glass t=glass b14=ecdcbb
