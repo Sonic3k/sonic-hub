@@ -72,6 +72,8 @@ async function buildPlace(id, tpls) {
     intro: esc(meta.intro), credit: meta.credit ? `<p class="credit">${esc(meta.credit)}</p>` : '', aria: esc(meta.aria || meta.title + '.'),
     hours: meta.hours.map((h, i) => `<button type="button" id="h-${esc(h.id)}" aria-pressed="${i === 0}">${esc(h.label)}</button>`).join(''),
     hours_hidden: meta.hours.length > 1 ? '' : ' hidden',
+    // what the place calls the spots he can be put at (meta.spots, one word or two): rooms, unless it says otherwise
+    spots: esc(meta.spots || 'Phòng'), spots_list: esc('Các ' + (meta.spots || 'Phòng').toLowerCase()),
     years: meta.phases ? phasesSlip(meta.phases) : yearsSlip(Y),
     // (a seat, `still`: nothing is said of walking, and the button that closes the slip says that it closes it)
     keys: meta.still ? 'Kéo để nhìn quanh, hoặc dùng phím mũi tên.' : 'Kéo để nhìn quanh, chạm sàn để đi tới, hoặc dùng phím mũi tên.',

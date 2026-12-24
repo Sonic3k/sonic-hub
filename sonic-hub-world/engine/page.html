@@ -164,7 +164,7 @@ button { cursor: pointer; }
 
 <div id="say" class="slip" role="status"></div>
 
-<section id="rooms" class="slip" aria-label="Các phòng">
+<section id="rooms" class="slip" aria-label="{{spots_list}}">
   <button type="button" class="x" data-close="rooms" aria-label="Đóng">×</button>
   <h2>Đi tới</h2>
   <ul id="room-list"></ul>
@@ -185,7 +185,7 @@ button { cursor: pointer; }
 </section>
 
 <footer id="bottom">
-  <button type="button" class="act" id="b-rooms" aria-expanded="false">Phòng</button>
+  <button type="button" class="act" id="b-rooms" aria-expanded="false">{{spots}}</button>
   {{years}}
   <button type="button" class="act" id="b-tour" aria-pressed="false">Tham quan</button>
   <button type="button" class="act" id="b-go" aria-expanded="false">Đi đâu</button>

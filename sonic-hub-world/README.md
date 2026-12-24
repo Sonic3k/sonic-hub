@@ -26,6 +26,7 @@ sonic-hub-world/
     seven-leaves-torrance/  the seating room of a tea café in Torrance, July 2020 and May 2021 (only its inside for now: reached by its own page)
     manhattan-village/   the hall of a shopping mall in Manhattan Beach, the afternoon of 18/9/2022 (only its inside for now)
     point-vicente/       the bluff where he watched the lighthouse, Rancho Palos Verdes, 28/12/2019 and 3/7/2021: out of doors, a page of its own
+    phuoc-loc-tho/       the forecourt of Phước Lộc Thọ, Westminster: the car park on 29/8/2015, the flower market of 30/1/2022, a page of its own
     sushi-sumo-gardena/  one seat at a conveyor sushi counter in Gardena, the evening of 16/4/2022: he looks round, the belt runs (only its inside; a seat: `still`)
   site/                  the list of places (index.html), favicon
   tools/                 photographs and checks, through headless Chrome
@@ -93,7 +94,7 @@ The fields (add one where the work needs it, and say so here):
 | `ways[]` | how he went: `id`, `kind` (`foot`, `car`; later `motorbike`, `bicycle`, `bus`, `ride`…), `name`, `say` (how a sentence names it), `model` (where it has a body: `camry`), `times` (`[{ from, to, regions: [region ids], guess? }]`; none: always his, as on foot). On a date, the ways whose time holds there (for that region) are his; `foot` always is |
 | `places[]` | `id`, `region`, `name`, `short` (the panel's bold line and its header), `address`, `kind` (`nhà`, `chỗ làm`, `quán ăn`…), `level` (0 not built · 1 rough, tiles from the map only · 2 its outside built by hand · 3 with an inside), `site` (the world's site that builds it, or `null`) |
 | `places[].times[]` | `from`, `to` (dates), `what` (what it was then, a few words), `guess` (what of it is guessed, in Vietnamese; shown small) |
-| `places[].at`, `.street`, `.note` | a place at level 1 with no spot: its point (`[lat, lon]`, as a map gives it) and the map's name of the street it is on (`note`: why a place waits, in his language); the bake finds its kerb spot (`world/<region>/places.json`, see Worlds: *From place to place*) and its routes |
+| `places[].at`, `.street`, `.note` | a place at level 1 with no spot: its point (`[lat, lon]`, as a map gives it) and the map's name of the street it is on, or a list of names, the first that has a kerb within `reach` metres (80 if not said) taken (`note`: why a place waits, in his language); the bake finds its kerb spot (`world/<region>/places.json`, see Worlds: *From place to place*) and its routes |
 | `places[].spots[]` | where one arrives: `id`, `name`, `foot: [x, z, heading, y]` (where he stands; `y`, the floor's height, only where it is not the ground's), `car: [x, z, heading, y]` (where the car stands, or `null`: then the place's first spot with a car is used), `guess`, `src` |
 | `places[].inside[]` | `scene` (a place's id under `places/`), `name`, `from`, `to` (its door is there on the dates between), `door: [x, y, z]` (its bright dot), `out: [x, z, heading]` (where he stands coming out); `null` for a scene with no outdoors yet |
 | `routes{}` | (the eleven routes made first, for the checks that hold their ends to their spots; the baker writes the same and more into `routes.json` for every route) per baked route: `from`, `to` (places), `spot` (which spot it ends at), `via` (the words he reads: `Inglewood Ave`), `kind` (optional; default `car`) — kept here until the baker writes the same into `routes.json` from the atlas |
@@ -253,10 +254,19 @@ load, and what a frame may cost is checked.
   roadways, or a pair joining — the map draws both roadways to one point: `split_runs`/`unslant` take each as it lies further
   on and count its lanes from the street's middle (`index.json` `route_lines.splits`). A slip road is left for from the lane on
   its side, where its line has come across to it. A line that easing brought nearer the kerb on its right than KERB_ROOM goes
-  back by what is missing. On a ramp, a lane still opening is driven where it is drawn (`xsec.usable`).
+  back by what is missing; a raised median on its left nearer than MEDIAN_ROOM likewise (`route_lines.off_the_median`: the
+  drift into a turn bay begins before the median gives way to it). On a ramp, a lane still opening is driven where it is drawn (`xsec.usable`).
+  No drive turns round on a divided road, out of one roadway and back along the other: it goes round by the next streets
+  (`route_lines.no_turning_round`).
   A turn bay the map cuts into several ways is one bay: the car takes it from where it begins. A middle
   lane both directions turn from is no bay, and a bay ends at its own crossing. No two routes run against each other in one lane
   (`checks.mjs`: 2 m between the cars' middles or more).
+- **A roadside as it was SEEN** (`frontage_seen.json`, B2). Each building, lot, tree, pole, fence and small thing is a row with its
+  source; what nobody saw stays what the map says. A building in the hotel place's box that has a row is built by the tiles, and
+  that place leaves it out (`streets.js` HELD, read by its town.js), in the world and on the 2015 page alike. A building with a row
+  has its detail however far its middle lies from a route. Where a `closes` row says what closes a front, the stretch's guessed
+  wall gives way. Makes added: `parapet band`, `flat wall` (brick, block, tilt-up: no ribs), `window row`. `layers`: what stood
+  there at one time and not at another, written down and not built.
 - **The census: nothing is lost without a word.** The bake counts what it laid (metres of line and kerb, m² of walk and
   planted ground, trees, lamps, lot fronts…) per tile, per named street in it, and per 50 m in the walk zone:
   `data/census.json`. `node tools/census.mjs falls` sets it against the last accepted world's (`census-base.json`) and names
@@ -611,7 +621,9 @@ load, and what a frame may cost is checked.
   wheel's swings and rate, how fast the sideways push grows, the pedals, the stops, the red lights, the lane, the slope
   in the parking structure and over the freeways), against the limits in `tools/route-feel.json` — the one place the
   checks read them from too. A route that fails is held: built, not offered (`index.json` `held`, with why — for the
-  feel, the measure, its limit and where); `index.json` `feel` keeps each built route's measures. Without node the
+  feel, the measure, its limit and where); `index.json` `feel` keeps each built route's measures. A route
+  with no more than 400 m of straight in all is measured on its longest straight, the bounds the same, if that has 120 m;
+  with less it is named as not measured there (`straightOf`: the conductor's ruling of 23/12/2026, the 120 GUESSED). Without node the
   bake fails; it never skips the measure. The red lights are measured over every start clock, not from 0 alone
   (`reds()`, round 7): a drive is a function of its start clock, and where the car stands (the route's start, a stop
   sign, a gate) it forgets how it came, so the route is driven in runs from each such place to the next, each from
@@ -946,6 +958,16 @@ map's (`plan.js`, in metres east and north of the lighthouse), and where he stoo
 13 km so that its edge stands as low as the round earth's) and what is far at its own distance; `build.js` what stands on it. `floor` says where he may walk: the trail, the garden's paths, the terrace,
 the steps. The two days are `phases` with a sky each (`lightOf`); the page and "Tới đó" put him where he stood that day (`start`, `arrive`). In the atlas it is only its inside, like the mall, with its
 point under `far`: a drive there will end in a cut, not in a road. `EVIDENCE.md` has the measures and the guesses.
+
+## phuoc-loc-tho: what it rests on
+
+An ordinary place out of doors, flat, of two days (`phases`): `shell.js` makes what they share (the ground with its stalls, the front and the gate, the street and what is beyond it), `market.js` what is the day's
+from the rows of `things.js`: one function per kind, and instances for what comes by the dozen (branches in buckets, orchids, chrysanthemums, lanterns, cars). `plan.js` has the measures: the map's outlines, the
+stalls read off a public-domain aerial picture, heights and his own places solved from his pictures. The one thing written on it is the place's own name (`checks.mjs` holds it to that). In the atlas it is only its
+inside, with its point under `far`, as Point Vicente is. `EVIDENCE.md` says which tents are placed and which are guessed. The Canon of 2015 stood on Vietnam's clock: its standpoints carry `hub: 14`, which
+`tools/memories.mjs` reads.
+
+A place's spots are called rooms unless its `meta.js` says otherwise (`spots: 'Chỗ đứng'`): the button and the list's label take that word (`build.mjs`).
 
 ## sushi-sumo-gardena: what it rests on
 
