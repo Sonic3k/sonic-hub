@@ -15,9 +15,9 @@ const deck = s => 0.24 + 1.42 * Math.sin(Math.PI * Math.max(0, Math.min(1, s / L
 /* the pavilion against the waves, the statue's steps, the bandstand */
 const TB = frame(3461.2, -1287.7, 35.5), ST = frame(3804.6, -1091.8, Math.atan2(-0.962, 0.273) * 180 / Math.PI);
 const PARTS = [
-  { area: box4(BR, -0.6, -1.36, LB + 0.6, 1.36), y: (x, z) => deck(BR.in(x, z)[0]) },
-  { area: box4(TB, -5, -4.6, 5, 4.6), y: (x, z) => { const [a] = TB.in(x, z).map(Math.abs); return a > 4.55 ? 0.36 : 0.62; } },
-  { area: box4(ST, -16.8, -8.8, 16.8, 25.4), from: '2004-10-07', y: (x, z) => { const b = ST.in(x, z)[1]; return b > 24 ? ramp(b, 25.4, 24.2, 0.145, 0.545) : b > 15.6 ? 0.545 : b > 13 ? ramp(b, 15.6, 13.4, 0.545, 1.345) : 1.345; } },
+  { name: 'Cầu Thê Húc', area: box4(BR, -0.6, -1.36, LB + 0.6, 1.36), y: (x, z) => deck(BR.in(x, z)[0]) },
+  { name: 'Đình Trấn Ba, đảo Ngọc', area: box4(TB, -5, -4.6, 5, 4.6), y: (x, z) => { const [a] = TB.in(x, z).map(Math.abs); return a > 4.55 ? 0.36 : 0.62; } },
+  { name: 'Vườn hoa Lý Thái Tổ', area: box4(ST, -16.8, -8.8, 16.8, 25.4), from: '2004-10-07', y: (x, z) => { const b = ST.in(x, z)[1]; return b > 24 ? ramp(b, 25.4, 24.2, 0.145, 0.545) : b > 15.6 ? 0.545 : b > 13 ? ramp(b, 15.6, 13.4, 0.545, 1.345) : 1.345; } },
 ];
 /* Cung Thiếu nhi: the gallery and the terrace of the second floor with two stairs up from the yard; under them the ground floor (fronts.py: palace) */
 const CT = frame(3843.7, -1211.4, Math.atan2(-16.4, -47.7) * 180 / Math.PI), F2 = 3.83;
@@ -31,6 +31,8 @@ export const setDay = d => { day = d; };
 const there = p => !p.from || !day || day >= p.from;
 const inBox = (b, x, z) => x >= b[0] && x <= b[2] && z >= b[1] && z <= b[3];
 function inRing(r, x, z) { let c = false; for (let i = 0, j = r.length - 2; i < r.length; j = i, i += 2) if ((r[i + 1] > z) !== (r[j + 1] > z) && x < (r[j] - r[i]) * (z - r[i + 1]) / (r[j + 1] - r[i + 1]) + r[i]) c = !c; return c; }
+/** what the part of it is called where he stands */
+export const nameAt = (x, z) => { const p = PARTS.find(p => there(p) && inBox(p.area.box, x, z) && inRing(p.area.rings[0], x, z)); return p ? p.name || 'Cung Thiếu nhi' : 'Hồ Gươm'; };
 export const WALK = {
   area: [[3506.2, -1343.6, 3507.2, -1342.6], ...PARTS.map(p => p.area)], speed: 1.6, tapRange: 26,
   /** the highest floor there that somebody whose feet are at `feet` could step onto (a floor over another: `under`) */

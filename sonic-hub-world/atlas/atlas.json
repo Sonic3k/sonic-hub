@@ -466,6 +466,26 @@
       ]
     },
     {
+      "id": "nha-222c", "region": "ha-noi", "name": "Nhà tập thể 222C Đội Cấn", "short": "Nhà 222C", "address": "Ngõ 260 Đội Cấn, Ba Đình, Hà Nội (đi từ Vạn Bảo: ngõ 34)",
+      "kind": "nhà", "level": 3, "site": "ngo-34",
+      "times": [
+        { "from": "2008-10", "to": "2009-04", "what": "nhà ở cầu thang 3, tới chơi" },
+        { "from": "2010-09", "to": "2010-10", "what": "nhà ở cầu thang 3, tới chơi" },
+        { "from": "2013", "to": "2013", "what": "nhà ở cầu thang 3, tới chơi" }
+      ],
+      "spots": [
+        { "id": "dau-ngo-34", "name": "đầu ngõ 34 Vạn Bảo", "foot": [24.9, 40.6, 258], "car": null, "src": "places/ha-noi/buildings/ngo-34/ground.js: on Vạn Bảo before the mouth of alley 34, looking down it" },
+        { "id": "cuoi-ngo-34", "name": "góc ngõ 34 và ngõ 260", "foot": [-78.2, 61.4, 346], "car": null, "src": "the same: where the alley comes out, looking up lane 260" },
+        { "id": "cong-222c", "name": "đầu ngõ nhà 222C", "foot": [-87.2, -4.6, 97], "car": null, "src": "the same: before the lane's mouth, the banyan to the left, the iron gate ahead" },
+        { "id": "cau-thang-3", "name": "trước cầu thang 3", "foot": [-40.0, -12.3, 166], "car": null, "src": "the same: in the lane before the third staircase, the innermost, looking at it" }
+      ],
+      "inside": [
+        { "scene": "cau-thang-3", "name": "Nhà ở cầu thang 3", "from": "2008-10", "to": "2013", "door": [-38.95, -12.05, -8.1], "gate": [-39.95, -9.7, -38.2, -8.1, 166, -13.36], "out": [-40.0, -12.3, 346],
+          "src": "places/van-bao-507/data/make/waynet.py: the foot of the third staircase; what lies between it and the door of the home (which floor) is not known and is passed over" }
+      ],
+      "src": "OpenStreetMap way 196050762 (the block's name); its own words: the third staircase; times: the days of his pictures there"
+    },
+    {
       "id": "nang-huong", "region": "ha-noi", "name": "Nhà Nàng Hương · toà CT1", "short": "Nhà Nàng Hương", "address": "Chung cư Nàng Hương, 583 Nguyễn Trãi, Thanh Xuân, Hà Nội",
       "kind": "nhà", "level": 3, "site": "nang-huong",
       "times": [

@@ -4,11 +4,13 @@
        the ground he may walk on (walk.js: five galleries, the stair, the yard, the lane, the street);
      · another: the streets of the city round it (streets.js: squares of 200 m built as he goes, engine/city), in which he
        walks wherever the map has a street or an alley;
-     · one door: 507's gate at the south end of the fifth floor's gallery, which leads into the flat (places/van-bao-507).
-       Behind it the flat brings its own rooms and borrows the gallery and the view from here.
+     · two doors: 507's gate at the south end of the fifth floor's gallery, which leads into the flat (places/van-bao-507;
+       behind it the flat brings its own rooms and borrows the gallery and the view from here), and the foot of the third
+       staircase of nhà 222C, which leads into the home there (places/cau-thang-3).
        (The family's next home has a door of its own across the city: the lift of tower CT1, buildings/nang-huong → places/nang-huong.)
    What shows from these floors is in the estate's own sets, out to the skyline; once the streets stand round it, they take
-   the place of what was drawn there only to fill the view (the node `ring` of the set `far`).
+   the place of what was drawn there only to fill the view (the node `ring` of the set `far`); down in the alleys to the
+   block behind it the houses drawn one by one take the place of the plain ones (the node `beyond`: buildings/ngo-34).
    What rests on what, and what is guessed: places/van-bao-507/EVIDENCE.md, README "ha-noi". */
 import * as THREE from 'three';
 import meta from './meta.js';
@@ -16,12 +18,14 @@ import { film, WHITE, filesOf } from '../../engine/glow.js';
 import { placesOf } from '../../engine/atlas.js';
 import { around, openness } from './round.js';
 import { AREA, floor, solids, GROUND } from './walk.js';
+import { sees } from './sight.js';
 import * as STREETS from './streets.js';
 import { asSite, standing, eyesAt, eyeAt as ownEye } from '../../engine/city/building.js';
 import { asPlot } from '../../engine/city/plot.js';
 import { BUILDINGS } from './buildings/index.js';
 import { DOTS, card } from './cards.js';
 import flat from '../van-bao-507/place.js';
+import stair3 from '../cau-thang-3/place.js';
 import school from '../fpt-detech/place.js';
 import phanDinhPhung from '../phan-dinh-phung/place.js';
 import nangHuong from '../nang-huong/place.js';
@@ -31,7 +35,9 @@ import cung from '../cung-thieu-nhi/place.js';
 import { SKY, CLOSED, sunDir, skyFor } from './sky.js';
 
 /* the scenes an inside of this region may be: an ordinary place each (README: "What a place is") */
-const SCENES = { 'van-bao-507': flat, 'fpt-detech': school, 'phan-dinh-phung': phanDinhPhung, 'nang-huong': nangHuong, 'nha-ba-ngoai': home, 'kem-trang-tien': kem, 'cung-thieu-nhi': cung };
+const SCENES = { 'van-bao-507': flat, 'cau-thang-3': stair3, 'fpt-detech': school, 'phan-dinh-phung': phanDinhPhung, 'nang-huong': nangHuong, 'nha-ba-ngoai': home, 'kem-trang-tien': kem, 'cung-thieu-nhi': cung };
+/* where he stood last: the pavement before the estate is the street, not the estate */
+const HERE = new THREE.Vector3(), nameAt = () => (HERE.x > 18.6 && HERE.y < GROUND + 3 ? 'Phố Vạn Bảo' : 'Khu tập thể 32 Vạn Bảo');
 /* how the camera balances its white on the galleries and the stair, where the evening's sun comes in, as the film's own did, taken over its views (3110): a little colder than the light on the fifth
    floor (1-3 s, 24-44 s), more so from the landing down (98-107 s, 139-143 s, 166-206 s). Down in the shade of yard and street it has nothing to balance */
 const BALANCE = { chieu: { up: [0.97, 1, 1.08], down: [0.9, 1, 1.16] } }, PLAIN = [1, 1, 1];
@@ -40,7 +46,7 @@ const white = (hour, y) => { const b = y > -9.6 && BALANCE[hour]; if (!b) return
 /* the years the estate is known in; the lake's moments go further both ways (atlas.json: "stands") */
 const ESTATE = flat.meta.years;
 /* how far round the estate the streets have to stand before its filling goes, and from how far down them the estate no longer shows */
-const GIVES = 230, AWAY = 260, NEAR = 700;                                          // (NEAR: from how far off the estate's own sets are fetched; set down across the city he does without them)
+const GIVES = 230, AWAY = 260, NEAR = 700, STAIR3 = [-38.9, -7.9];                                          // (NEAR: from how far off the estate's own sets are fetched; set down across the city he does without them)
 
 /* where the lift of tower CT1 is, whose door leads into the flat there */
 const LIFT = placesOf('ha-noi').find(p => p.id === 'nang-huong').inside[0].door.filter((_, i) => i !== 1);
@@ -51,8 +57,8 @@ function build({ scene, shared, ctx, renderer }) {
   const R = around({ hour: ctx.hour, own: true }); scene.add(R.root);
   for (const s of solids()) shared.solids.push(s);
   for (const [id, [x, y, z, r]] of Object.entries(DOTS)) ctx.hot.push({ id, pos: [x, y, z], r });
-  let begun = false, met = false, rest = false, seenBy = null, eye = 1, asked = false, fetched = false, lift = false, date = null, gave = false, tall = false, hour = ctx.hour, year = meta.years.start; const d = new THREE.Vector3(), was = new THREE.Vector3(1e6, 0, 0);
-  const begin = () => { if (begun) return; begun = true; R.ready('fifth', 'far').then(() => { rest = true; }, () => {}); };
+  let begun = false, met = false, rest = false, seenBy = null, eye = 1, asked = false, fetched = false, lift = false, date = null, gave = false, tall = false, plain = true, ahead3 = false, hour = ctx.hour, year = meta.years.start; const d = new THREE.Vector3(), was = new THREE.Vector3(1e6, 0, 0);
+  const begin = p => { if (begun) return; begun = true; R.ready('fifth', 'far', ...(p.y < GROUND + 6 && p.x > 14 ? ['pho'] : [])).then(() => { rest = true; }, () => {}); };      // (the street too, when that is where he sets out)
   return {
     /** the page keeps its cover on until the first two sets stand, if he is anywhere near them (engine/world/app.js) */
     get waiting() { return begun ? !rest : !met; },
@@ -63,15 +69,17 @@ function build({ scene, shared, ctx, renderer }) {
     card,
     animate(dt, clock, cam) {
       film(renderer, !root().userData.look); R.dim(null); R.tick(dt, cam && cam.position);
-      if (rest && !asked) { asked = true; R.ready('home', 'lower').then(() => STREETS.city().catch(() => R.ready('xe'))).catch(() => {}); }      // (its own few passers-by only where the city, with its traffic, cannot be had)
-      if (!cam) return; const p = cam.position; met = true; if (!begun && (p.y > GROUND + 6 || Math.hypot(p.x, p.z) < NEAR)) begin();
+      if (rest && !asked) { asked = true; R.ready('pho').then(() => R.ready('home', 'lower')).then(() => STREETS.city().catch(() => R.ready('xe'))).catch(() => {}); }      // (its own few passers-by only where the city, with its traffic, cannot be had)
+      if (!cam) return; const p = cam.position; met = true; HERE.copy(p); if (!begun && (p.y > GROUND + 6 || Math.hypot(p.x, p.z) < NEAR)) begin(p);
       // the city's streets stand round the estate: they show in place of its filling; and from far down them the estate itself is left out
-      const out = rest && STREETS.stand(0, 0, GIVES); if (out !== gave) { gave = out; R.show('far', 'ring', !out); } R.passing(!(out && STREETS.running())); if (standing.has('lotte') !== tall) { tall = !tall; R.tower(!tall); }
-      const r = Math.hypot(p.x, p.z), street = p.y < GROUND + 6 && (p.x > 18 || r > 90); R.root.visible = p.y > GROUND + 6 || r < AWAY;
+      const out = rest && STREETS.stand(0, 0, GIVES); if (out !== gave) { gave = out; R.show('far', 'ring', !out); } R.passing(!(out && STREETS.running())); const by = !(rest && standing.has('ngo-34')); if (by !== plain) { plain = by; R.show('far', 'beyond', plain); } if (standing.has('lotte') !== tall) { tall = !tall; R.tower(!tall); }
+      const r = Math.hypot(p.x, p.z), street = p.y < GROUND + 6 && (p.x > 18 || p.x < -14 || r > 90); R.root.visible = p.y > GROUND + 6 || r < AWAY;
       R.seen('fifth', !street); R.seen('lower', !street); R.seen('home', !street || r < 75);                 // (from the street the block's outer walls are all there is of it: its galleries and its stair do not show)
+      R.look(p); R.seen('pho', p.y < GROUND + 6 && !(p.x < -30 && p.z < 38));                                            // (the block itself stands between Vạn Bảo and whoever walks its galleries, and between it and the lanes behind)
       // near 507's gate its rooms are fetched ahead, so that the door opens on them
       const near = Math.abs(p.y - 1.5) < 1 && p.z > -9 && p.x > -0.5 && p.x < 2; if (rest && near && !fetched) { fetched = true; flat.ahead({ hour, year }); } else if (!near && p.y < -1.5) fetched = false;
       const over = STREETS.skyAt(p.x, p.z); if (over !== closed) { closed = over; const t = root(); if (t.userData.anew) t.userData.anew(); }
+      const by3 = p.y < GROUND + 4 && Math.hypot(p.x - STAIR3[0], p.z - STAIR3[1]) < 22; if (by3 !== ahead3) { ahead3 = by3; if (by3) stair3.ahead({ hour }); }      // (the same at the third staircase of the block behind)
       // … and those of the flat at Nàng Hương once he is in the passage to its lift
       const up = Math.hypot(p.x - LIFT[0], p.z - LIFT[1]) < 9 && p.y > GROUND + 2; if (up && !lift) { lift = true; nangHuong.ahead({ hour, when: date }); } else if (!up) lift = false;
       cam.getWorldDirection(d); const own = eyesAt(p), k = ownEye(p, d) || (own && openness(own, p, d)) || STREETS.eyeAt(p, d) || openness(R.eyes, p, d); if (!k) return;                // (own: a building he stands in, whose light says how far an eye opens there)
@@ -97,9 +105,9 @@ export default {
   light,
   data: '../world/ha-noi/',
   sites: [
-    { id: 'van-bao', name: 'Khu tập thể 32 Vạn Bảo', at: [0, 0], reach: 1e5, build, walk: { area: AREA, floor, speed: 1.6, tapRange: 26 } },
+    { id: 'van-bao', name: 'Khu tập thể 32 Vạn Bảo', at: [0, 0], reach: 1e5, build, walk: { area: AREA, floor, speed: 1.6, tapRange: 26, nameAt } },
     { id: 'pho', name: 'Đường phố Hà Nội', at: [0, 0], reach: 1e5, build: STREETS.build },
-    ...BUILDINGS.map(b => (b.states ? asPlot : asSite)(b, STREETS.city, filesOf('ha-noi'))),                  // (states: a piece of the city that stood otherwise in other years)
+    ...BUILDINGS.map(b => (b.states ? asPlot({ ...b, sees: sees(b.id) }, STREETS.city, filesOf('ha-noi')) : asSite(b, STREETS.city, filesOf('ha-noi')))),                  // (states: a piece of the city that stood otherwise in other years)
   ],
   zones: STREETS.zones,
   interiors: placesOf('ha-noi').flatMap(p => (p.inside || []).filter(i => i.door && SCENES[i.scene]).map(i => ({

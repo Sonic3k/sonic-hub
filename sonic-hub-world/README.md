@@ -837,7 +837,7 @@ checked again on each visit). `sonic-hub-web` finds it at `VITE_WORLD_URL`, or b
 - **It changes with the year**: four sets of what stands about in it (2008, 2009, 2012, 2013: each drawn after the pictures of
   its time); `era.js` says which one a year is shown in (`SET`) and what is laid over it (`OVER`: the machine of 2005). Dots and
   solids follow the set (`plan.js`: `DOTS_OF`, `solids.js`). Only the set in view is fetched, once the slider rests.
-- What is seen from its windows, its balconies and its gate is the estate (`places/ha-noi/round.js`, sets `fifth` and `far`).
+- What is seen from its windows, its balconies and its gate is the estate (`places/ha-noi/round.js`, sets `fifth`, `far` and `pho`).
 - The desk of Sonic Hub (`/api/desk/at`, read for 15 June of each year): PC Win XP until 9/2008, Fujitsu FMV
   10/2005–9/2008, HP Pavilion from 9/2008 (Vista in 2009, Windows 7 from 2010), Nokia Series 40 from 2006, and the
   wallpapers. One picture on the screens is real: his own bus-27 photograph, the wallpaper of 2011–2012 (`photos.js`).
@@ -849,10 +849,15 @@ tiles), in **flat 507's own axes** but for one step: measured from the stair, 50
 further south than in the flat's plan (`FLAT` in `walk.js`), and the flat hangs the estate back by as much. EVIDENCE.md of
 `van-bao-507` covers it too.
 
-- **Five sets** (`round.js`), fetched only where they are seen: `fifth` (the fifth floor's gallery, hall and upper flight) and
-  `far` (the block's outside, the yard, the neighbours, the skyline) first, then `home` (507's balconies from outside),
-  `lower` (floors 4 to 1) and last `xe`. The flat's page does without `home` and `lower`. In the world the flat borrows what
-  is there (`around()`).
+- **Six sets** (`round.js`), fetched only where they are seen: `fifth` (the fifth floor's gallery, hall and upper flight) and
+  `far` (the block's outside, the yard, the neighbours, the skyline) first; then `pho` (Vạn Bảo before the estate, both its sides,
+  which nobody sees from the gallery; its light lies on `far`'s page: `head.page`, `data/city/make/halve.py`), `home` (507's
+  balconies from outside), `lower` (floors 4 to 1) and last `xe`. The flat's page does without `home` and `lower`. In the world the
+  flat borrows what is there (`around()`). A seventh, `ngo`, is the way to the block behind (below); it is fetched only from the street.
+- **Only what shows from where he stands is drawn.** Down on the ground a corner hides most of what lies round it. Rays sent out beforehand from every three metres of the ground he can walk on say what is seen
+  from there (`data/city/make/sight.py` → `sight-table.js`, read by `sight.js`); `far`, `pho`, `ngo` and `home` are cut into a few rooms by it, and of those only the ones that show are drawn. What the table does
+  not know is drawn. The same table says from where the pieces of the city made anew for other years show (Liễu Giai lies 200 m off, behind the houses: *A street in other years*, below), so that they are not drawn
+  for nothing either. No picture changes by it. **Whenever one of those sets is made anew, or such a piece near here, the table is too**: it is the last step (`sight.py`, three minutes).
 - **What goes by**: `xe` holds motorbikes with their riders and a bicycle, each a part of kind `ride` with its pace and its lane;
   `drive()` sends them along the street, round whoever stands in it; by night their lamps are lit.
 - **Walking** (`walk.js`): rectangles and outlines for the ground, `floor(x, z, y)` over the storeys and the flights; what the
@@ -867,6 +872,25 @@ further south than in the flat's plan (`FLAT` in `walk.js`), and the flat hangs 
   does not burn out behind a dark gallery.
 - Its years run from 1993 (the grandmother's house) to 2023 (the flat at Nàng Hương). The flat has those from 2005 to 2013. Out of doors the city stays as of June 2013, but for what was made as it was from year to year: the Lotte tower, the
   Nguyễn Bá Ngọc school with Đội Cấn before it and Liễu Giai (*A street in other years*, below), the Phan Đình Phùng school, Đại học FPT and its street, Văn Miếu and the streets round it, Hồ Gươm and its streets from 2000 to 2018 (*Hồ Gươm through its years*), four streets with their landmarks (*Four streets, year by year*); and the traffic (`traffic.js`: `YEARS`).
+
+### The way to nhà 222C
+
+`places/ha-noi/buildings/ngo-34/`: from Vạn Bảo into **alley 34** (a hundred metres to the west), up **lane 260** (sixty to the north), into the **lane before nhà 222C**, the block that fills the view from the
+fifth floor's gallery, to its **third staircase**, the innermost. Walked into, the foot of that staircase leads into `places/cau-thang-3`.
+
+- **One set**, `ngo` (some 500,000 triangles, 4 MB with an hour's light), made and lit like the estate's (`places/van-bao-507/data/make`: `ngo.py`, `bake_out.py`). It is fetched when he is down in the street near the alley's
+  mouth or in the alleys, and drawn only from there (`near`). From the galleries one sees the same houses plainly, with the lane's garden walls and trees: the node `beyond` of `far`, put away while `ngo` is drawn.
+- **Its ground** is `ground.js`, written with the shapes (`waynet.py`): outlines he may walk in, what stops him, and `PLOT`, the ground the city gives up for it from the beginning (`streets.js`). At the west corner and at
+  the north end of lane 260 his way runs on into the city's own.
+- **What it rests on.** Street View, laid out squarely. Alley 34: its two ends (the first twenty-five metres, and from some sixty metres in to the corner) from six spots of September 2018, the stretch between from April 2022.
+  In those three and a half years several fronts at the ends were built anew (shops in place of the corner court of number 2, new houses at 22 and 30, a café behind the ochre wall): the older ones are drawn. Lane 260 from eight spots of
+  September 2018, the lane's mouth (the crèche with its bright fence, the banyan, the keeper's hut, the iron gate with the block's number, the eating stall under its orange sheet, the music school at the corner) from three of 2018 and 2022. There
+  are no earlier pictures. What looks older than 2013 stands as it is there; what opened since keeps its walls and loses its name. The model's sheets laid over the real ones agree to 0.3–0.6 m, at the alley's two ends to about a metre along it.
+  The end wall toward the estate is the film's of June 2013.
+- **Guessed**: that it all looked so in 2013; the front of number 22, a building site in September 2018; most of the block's face to the lane (one picture shows its west end only, slantwise) and what stands across from it; where exactly the three staircases are along it; the
+  small alley off alley 34 beyond its first sixteen metres; the backs of the houses.
+- **By night** three lamps burn in alley 34, one in lane 260, one in the block's lane, where the pictures show them; the lamps of the streets outside the plot shine in (`data/city/make/seam_ngo.py`). Who is at home is a guess, window by window by the
+  dice (`refit.py`: `evening`); the rooms one looks into, and the empty glazed ground floor of the office at the corner, are drawn (`rooms.py`), no photograph is in them.
 
 ### The streets of Hà Nội
 
@@ -890,15 +914,15 @@ from outside; of the alleys those of the estate's own quarter (Vạn Bảo, Đ�
   morning's sun and the evening's reach it, the street lamps. The hour's colours are uniforms, in the scale of the estate's traced light, and the few
   numbers in `lightOf` were fitted to it (`data/city/make/lightfit.py`), so that the one runs on into the other. In the evening the open shops throw
   their light on the pavement (`spillOf`).
-- **The estate's ground** is left out of the squares (`HOLD`); what the estate had drawn beyond it only to fill the view (the node `ring` of the set
+- **The estate's ground** is left out of the squares (`HOLD`; the alleys to nhà 222C and a stretch of Vạn Bảo to the south are given up as the page starts: `PLOT`, `SOUTH`); what the estate had drawn beyond it only to fill the view (the node `ring` of the set
   `far`) goes once the streets round it stand. Flat 507, inside, keeps it: it fetches no street.
 - **Walking**: wherever the map has a street, an alley or a square; the net of half metres comes with each square (`walk`); stalls, pots and parked motorbikes close
   their own cells in it. A street's name stands under the page's title; *Đi nhanh* goes at a motorbike's pace. The panel *Đi đâu* finds any street by its name
   (`zones.find`, `names.json`: no tones needed) and lists the region's places at every date (`stands` in the atlas): when he was there is said beside each.
 - **By night** the shops of trades that shut early are shut (`rules.js: shutters`, a part's `late`): the squares are laid again when the evening comes or goes. The lamps of the streets
   shine into the estate's ground too, and the estate's three lamps onto the houses beside it (`data/city/make/seam.py`, `LAMPS` in `streets.js`).
-- **What a frame may cost**: some 600,000 triangles and 130 draw calls on a street, up to a million and some 330 where the estate stands before him, or the streets made anew for
-  other years (`checks-streets.mjs`, `checks.mjs`, `checks-years.mjs`). What
+- **What a frame may cost**: some 600,000 triangles and 130 draw calls on a street, up to 1.1 million and some 330 where the estate stands before him, at the mouth
+  of alley 34, or among the streets made anew for other years (`checks-streets.mjs`, `checks.mjs`, `checks-years.mjs`, `buildings/ngo-34/checks.mjs`). What
   stands on the roofs, thin poles and wires are left out from where they cannot be made out; a telephone gets a shorter `reach` and `nearReach` (`SPARE`).
 - **Single houses, and years.** Everything of the city is of June 2013 but for what is known otherwise: `fronts.js` has houses one by one, by the middle of their plots, each with what it was from which day on (storeys, paint, parts,
   what its boards sell; `src` in its head). The Worker takes them in the place of the dice (`work.js`: `known`), the neighbours' walls follow, and when the moment moves only the squares where a house changed are laid again
@@ -957,7 +981,8 @@ says which photograph gave what, how sure each measure is and what is guessed; n
 
 A building may also be **a whole ground that he walks into without a door**, made beforehand like the estate: `places/ha-noi/buildings/van-mieu/` (the temple with its garden and its lake) is that pattern. Its fields: the head of `building.js`.
 
-- `glow`: its sets under `world/ha-noi/b/` (`engine/glow.js`), shapes and traced light; `{ set, from, to }` for what was there only some of the years. The atlas's `stages` say the same to him in words (panel, *Lúc khác*).
+- `glow`: its sets under `world/ha-noi/b/` (`dir`: another folder) (`engine/glow.js`), shapes and traced light; `{ set, from, to }` for what was there only some of the years. The atlas's `stages` say the same to him in words (panel, *Lúc khác*).
+- `near`: whether it shows from where he stands at all: `buildings/ngo-34/` is fetched and drawn only from the street.
 - `ground: true`: the city cuts its own ground away inside `ring`, closes its walk net there and leaves out the walls the map has along it.
 - `net`: where he may walk, storey over storey, read off the shapes (`walknet.js`; its layers bear the sets' names, so a year's ground comes and goes with its set). `box` holds it.
 - `plants`, `guests`: trees and people on its ground, drawn as the city's own are. `mirror`: the sets whose water returns what stands round it (`water.js`): sky, trees and the set itself, with `houses: true` the city's houses as well. `tints`: a roof laid anew. `dots`, `card`: what its bright dots say on that date.
@@ -1018,6 +1043,12 @@ state for each time** (`engine/city/plot.js`; `buildings/nguyen-ba-ngoc`, `build
 - **`buildings/plots.js`** (the rings and the cut houses) is written by the makers, not by hand.
 - **The Lotte's ground** at the street's end changes with the years too, in stages, by hand: a field, a building site, the glass front (`buildings/lotte/lot.js`).
 - **Made by** `data/nbn/`: how, and in which order, is in its own README.
+
+## cau-thang-3: what it rests on
+
+The home at the third staircase of nhà 222C on the evening of 12 September 2010: hall, living room, back room, loggia. His own pictures of 2008–2010, each camera's place solved with the room; the floor's 30 cm tiles were the ruler.
+`places/cau-thang-3/EVIDENCE.md` says which picture each side rests on and what is a guess (above all: which floor it is on). One set, `nha`, made by `stair3.py` and `bake_stair3.py` in `places/van-bao-507/data/make`; the eye opens room by room (`eye` in
+its hours' heads). Its door is the foot of the staircase (README: "The way to nhà 222C"); no one who lived there is named anywhere.
 
 ## nang-huong: what it rests on
 

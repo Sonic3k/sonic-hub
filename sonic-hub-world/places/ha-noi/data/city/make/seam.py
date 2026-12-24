@@ -73,7 +73,8 @@ def to_ring(h, b, where):
         else: RF.reindex(b, q, I[~w], T)
     print(k_, 'triangles of far towers go with the filling')
 def main(sq, src, dst):
-    L, HC = city(sq); out = np.array([l for l in L if not (HOLD[0] < l[0] < HOLD[2] and HOLD[1] < l[2] < HOLD[3])]); h, b = RF.load(src + '/far.glow'); own, old = raised(h, b, False), raised(h, b, True); new = np.maximum(own, HC); thin = lambda a: a.reshape(D, FINE, W, FINE).max((1, 3)); print(len(L), 'lamps round about,', len(out), 'of them outside the estate')
+    L, HC = city(sq); alleys = np.array(json.load(open('/home/claude/vb/out/plot34.json')), np.float32); out = np.array([l for l in L if not (HOLD[0] < l[0] < HOLD[2] and HOLD[1] < l[2] < HOLD[3]) and cv2.pointPolygonTest(alleys, (float(l[0]), float(l[2])), False) < 0]);      # (the alleys to nhà 222C are not the city's either: waynet.py)
+    h, b = RF.load(src + '/far.glow'); own, old = raised(h, b, False), raised(h, b, True); new = np.maximum(own, HC); thin = lambda a: a.reshape(D, FINE, W, FINE).max((1, 3)); print(len(L), 'lamps round about,', len(out), 'of them outside the estate')
     # how high it stands, by two metres, for the squares' own light
     x0, z0, x1, z1 = -80, -70, 62, 54; a = own[(z0 - BOX[1]) * FINE:(z1 - BOX[1]) * FINE, (x0 - BOX[0]) * FINE:(x1 - BOX[0]) * FINE]; a = np.median(a.reshape((z1 - z0) // 2, 2 * FINE, (x1 - x0) // 2, 2 * FINE).transpose(0, 2, 1, 3).reshape((z1 - z0) // 2, (x1 - x0) // 2, -1), 2); json.dump(dict(x=x0, z=z0, cell=2, rows=[''.join(chr(65 + min(25, int(round(v)))) for v in r) for r in a]), open(H_ + 'out/ghost.json', 'w'))
     near = lambda P: (P[:, 0] > -48) & (P[:, 0] < 62) & (P[:, 2] > -75) & (P[:, 2] < 60); to_ring(h, b, lambda c: c[:, 0] < -200)
@@ -82,7 +83,9 @@ def main(sq, src, dst):
     V = [(q['v0'], RF.points(b, q), RF.arr(b, q, 'n', np.int8, 4)[:, :3] / 127., RF.arr(b, q, 'l', np.uint16, 2)) for q in h['meshes']]; sel = []
     for v0, P, N, l in V: k = np.flatnonzero((l.max(1) >= 65500) & near(P)); sel.append((v0 + k, P[k], N[k]))
     ci = np.concatenate([s[0] for s in sel]); ci, u_ = np.unique(ci, return_index=True); cp, cn = np.concatenate([s[1] for s in sel])[u_], np.concatenate([s[2] for s in sel])[u_]; tx = None
+    import os
     for hour in ('sang', 'chieu', 'toi'):
+        if not os.path.exists(f'{src}/far-{hour}.glow'): continue
         T, B = RF.load(f'{src}/far-{hour}.glow'); C = RF.dec(B, h['nv']); s = T['scale'] / (2 ** 16 - 1); pg = cv2.imread(f'{src}/far-{hour}.webp'); tx = tx or texels(h, b, pg.shape[:2], near); K, P, N = tx; f = pg.reshape(-1, 3); done = []
         for (p, n), get, put in (((cp, cn), lambda: C[ci], lambda v: C.__setitem__(ci, v)), ((P, N), lambda: f[K][:, ::-1], lambda v: f.__setitem__(K, v[:, ::-1]))):
             c = get(); l = rad(c, s)
