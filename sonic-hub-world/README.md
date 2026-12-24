@@ -903,6 +903,12 @@ A building that is to look like itself, or to be entered, is made apart from the
    metres, the street's ground at y = -13.4. Walked at, the gate fades the page; the street is neither stepped nor drawn while he is inside, and
    the inside is given back when he leaves. Neither side needs to know the other: two sessions can make them apart.
 
+**A building, or a whole piece of a street, that was another thing at another time** (`places/ha-noi/buildings/detech/`): `stage(day)` names the stage a day falls
+in, `make({ stage })` builds that one, `plot(stage)` tells the city what to leave to it. What stood there stays until the next one stands. Beyond the ring that is
+kept clear, a plot may say (`engine/city/city.js`, `give`): `solid`, outlines with their heights, for the light on what stands round them; `lamps` of its own; `street`,
+an outline in which the city draws no grass between the roadways and nothing of its own on the walks; `shut`, what stands in a walker's way there; `ways(way)`, the
+roads run otherwise than the map's; `few`, the share of the traffic; `bikes` and `people` that stand there. Its trees are the city's own kinds: `city.plant(id, trees)`.
+
 The pattern to follow is `places/ha-noi/buildings/lotte/index.js`: the Lotte tower as it stood in June 2013, unfinished, with what it rests on in its head, how it
 stood in other years (`setYear`) and a reach of its own, for it shows from everywhere.
 
