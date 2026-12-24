@@ -1,0 +1,85 @@
+/* What ties it together: opening the page, the buttons, the changing of looks, and the clock everything runs by. */
+const App = {
+  idle: 0, last: 0, running: false, slow: 0, frames: 0,
+  open() {
+    for (const l of LOOKS) { l.light = l.pal.map(rgb); l.flat = new Float32Array(l.light.flat()); }
+    if (!Scene.open($('#scene'))) { document.body.classList.add('no-gl'); return; }
+    const row = $('#looks'); for (const l of LOOKS) { const b = make('button', 'chip'); b.type = 'button'; b.dataset.look = l.key; b.setAttribute('role', 'radio'); b.setAttribute('aria-label', l.name); b.title = l.name; b.style.backgroundImage = CHIPS[l.key] ? `url(${CHIPS[l.key]})` : ''; row.insertBefore(b, $('#look-name')); }
+    Clock.wake = () => this.wake(); Scene.look = lookOf(Local.get('line-98.look', 'glass'));
+    Keep.open(what => this.kept(what)); if (Keep.d) Scene.look = lookOf(Keep.d.look);
+    this.fit(); Hud.dress(Scene.look); Hands.open($('#scene'));
+    addEventListener('resize', () => this.fit()); if (window.visualViewport) visualViewport.addEventListener('resize', () => this.fit());
+    document.addEventListener('click', e => this.click(e)); document.addEventListener('submit', e => { e.preventDefault(); this.sign(e.target); });
+    document.addEventListener('visibilitychange', () => { if (document.hidden) { if (Sound.ctx) Sound.ctx.suspend(); } else { if (Sound.on && Sound.ctx) Sound.ctx.resume(); this.wake(); } });
+    $('#scene').addEventListener('webglcontextlost', e => { e.preventDefault(); this.running = false; }); $('#scene').addEventListener('webglcontextrestored', () => location.reload());
+    if (document.fonts && document.fonts.load) document.fonts.load('700 96px "Line Pool"', '1234567').then(() => { Scene.marks = Scene.drawMarks(); this.wake(); }).catch(() => {});
+    if (Keep.d) this.play(); else { Scene.back = true; Page.open = 'who'; Page.fill(); $('#page').hidden = false; document.body.classList.add('turned'); Page.focus(); }
+    this.wake(); setTimeout(() => this.ahead(), 1200);
+  },
+  /** the player's own game, look and settings */
+  play() { const d = Keep.d; Hud.who(Keep.save.current().name); if (lookOf(d.look) !== Scene.look) { Scene.look = lookOf(d.look); Hud.dress(Scene.look); } Play.begin(d.game); },
+  /** the save service has something to say */
+  kept(what) {
+    if (what === 'replaced') { if (Keep.take()) { if (Page.open !== 'who') { if (Page.open) Page.go(''); this.play(); } } else { Hud.who(''); Page.go('who'); } }
+    if (what === 'players' && Page.open === 'who') { const i = $('#page input'), typed = i ? i.value : '', held = i && document.activeElement === i; Page.fill(); const n = $('#page input'); if (n) { n.value = typed; if (held) n.focus(); } }
+  },
+  sign(form) { const i = $('input', form), p = Keep.save.add((i.value.trim() || 'Player').slice(0, 16), Object.assign(Keep.blank(), { look: Scene.look.key })); if (!p) { Page.fill(); return; } i.blur(); Sound.wake(); Keep.take(); this.play(); Page.go(''); },
+
+  fit() {
+    const s = getComputedStyle($('#safe')), n = k => parseFloat(s.getPropertyValue(k)) || 0;
+    View.measure(innerWidth, innerHeight, { t: n('padding-top'), r: n('padding-right'), b: n('padding-bottom'), l: n('padding-left') }); Scene.size(); Hud.place(); if (Band.pieces.length && Band.colours) Band.relay(); if (Page.open) Page.bands(); this.wake();
+  },
+
+  click(e) {
+    const b = e.target.closest('button'); if (!b) return; Sound.wake(); const d = b.dataset;
+    if (d.act) this.act(d.act, b); else if (d.look) { Sound.tap(); this.change(d.look, e.clientX || innerWidth / 2, e.clientY || innerHeight / 2); }
+    else if (d.page !== undefined) { Sound.tap(); Page.go(d.page); } else if (d.sort) { Page.sort = d.sort; Page.go(Page.open === 'over' ? 'games' : 'games'); Page.fill(); } else if (d.again !== undefined) Play.again();
+    else if (d.player) { Keep.save.choose(d.player); Keep.take(); this.play(); Page.go(''); }
+    else if (d.drop) { if (b.dataset.sure) { const mine = Keep.save.current() && Keep.save.current().id === d.drop; Keep.save.remove(d.drop); if (mine) { Keep.d = null; Hud.who(''); } Page.fill(); } else { b.dataset.sure = 1; b.textContent = 'Remove'; setTimeout(() => { if (b.isConnected) { delete b.dataset.sure; b.textContent = '×'; } }, 2600); } }
+    else if (d.set) this.set(d.set);
+  },
+  act(name, b) {
+    if (name === 'undo') { if (!Page.open) Play.back(); }
+    else if (name === 'new') {
+      const el = $('[data-act=new]'), s = Play.s; if (!s) return; if (Page.open) { if (Page.open === 'over') Play.again(); return; }
+      if (s.score > 0 && !s.over && !el.dataset.sure) { el.dataset.sure = 1; el.textContent = 'End this one?'; clearTimeout(this.sure); this.sure = setTimeout(() => this.calmNew(), 2600); Sound.tap(); return; }
+      this.calmNew(); Play.again();
+    } else if (name === 'games' || name === 'more' || name === 'who') { if (!Play.s || Page.open === 'over') { if (name !== 'who' && !Play.s) return; } if (name === 'games') { Page.sort = 'latest'; } Page.go(Page.open === name && Play.s && !Play.s.over ? '' : name); }
+    else if (name === 'sound') { Sound.toggle(); Hud.say(Sound.on ? 'Sound on' : 'Sound off'); if (Page.open === 'more') Page.fill(); }
+    else if (name === 'look') { const i = LOOKS.indexOf(Scene.coming || Scene.look); this.change(LOOKS[(i + 1) % LOOKS.length].key, innerWidth / 2, innerHeight / 2); }
+  },
+  calmNew() { const el = $('[data-act=new]'); clearTimeout(this.sure); delete el.dataset.sure; el.textContent = 'New game'; },
+  set(what) {
+    if (what === 'sound') Sound.toggle(); else { Keep.d[what] = Keep.d[what] ? 0 : 1; Keep.write(); if (what === 'next') { Play.coming(); } Sound.tap(); }
+    Page.fill();
+  },
+
+  /** another look: it opens from where it was asked for, over the game as it stands */
+  async change(key, x, y) {
+    const l = lookOf(key); if (Scene.coming) { this.after = [key, x, y]; return; } if (l === Scene.look) return; const chip = $(`#looks [data-look="${l.key}"]`); if (chip) chip.classList.add('wait');
+    Paint.prepare(l); while (!Paint.ready(l)) await new Promise(r => setTimeout(r, 30)); if (chip) chip.classList.remove('wait');
+    const D = View.dots, far = Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y)) * D, soft = 34 * D; Scene.wave = [x * D, y * D, 0, soft]; Scene.coming = l; let dressed = false;
+    await Clock.run(calm() ? 1 : 900, k => { Scene.wave[2] = -soft * 2 + (far + soft * 6) * k; if (k > .30 && !dressed) { dressed = true; Hud.dress(l); } }, { own: true, by: ease.both });
+    Scene.look = l; Scene.coming = Scene.wave = null; Cast.relay(); for (const [k, s] of Scene.sheets) if (k !== l.key) { for (const n of ['table', 'front', 'back']) GLX.drop(s[n]); Scene.sheets.delete(k); }
+    Sound.change(); Local.set('line-98.look', l.key); if (Keep.d) { Keep.d.look = l.key; Keep.write(); }
+    if (this.after) { const a = this.after; this.after = null; this.change(...a); }
+  },
+  /** the other looks are made ready while nothing else is going on */
+  async ahead() { if (LAB) return; for (const l of LOOKS) { if (Paint.made.has(l.key)) continue; while (Clock.busy || document.hidden) await new Promise(r => setTimeout(r, 400)); Paint.prepare(l); await new Promise(r => setTimeout(r, GLX.side ? 350 : 1500)); } },
+
+  /* ── the clock ── */
+  wake() { this.idle = 0; if (this.running || LAB) return; this.running = true; this.last = 0; requestAnimationFrame(t => this.frame(t)); },
+  frame(t) {
+    if (document.hidden) { this.running = false; return; }
+    const dt = this.last ? Math.min(50, t - this.last) : 16; this.last = t; const busy = Clock.busy || Cast.bits.length || Play.picked >= 0 || Scene.pick.on > 0 || Scene.coming || Hud.shown !== Hud.aim; this.idle = busy ? 0 : this.idle + dt;
+    // with nothing going on only the light stirs: half the pictures are enough, and after a while none
+    const still = this.idle > 600, skip = still && (this.half = !this.half);
+    this.step(dt, !skip); if (busy && !Scene.coming) this.pace(dt);
+    if (this.idle > 45000 || (still && calm())) { this.running = false; return; }
+    requestAnimationFrame(n => this.frame(n));
+  },
+  /** when the pictures come too slowly for a while they are drawn with fewer dots */
+  pace(dt) { this.frames++; this.slow += dt; if (this.frames >= 50) { const ms = this.slow / this.frames; this.frames = this.slow = 0; if (ms > 25 && View.quality > .5) { View.quality = Math.max(.5, View.quality * .8); this.fit(); } } },
+  step(dt, draw = true) { Clock.tick(dt); Scene.time += dt / 1000; Way.tick(dt / 1000); Play.tick(dt / 1000); Hud.tick(dt / 1000); if (draw) { Cast.write(); Scene.draw(); } },
+};
+App.open();
