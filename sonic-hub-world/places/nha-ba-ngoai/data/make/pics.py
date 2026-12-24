@@ -1,6 +1,6 @@
 """python3 pics.py [folder] : what the surfaces of phố Cầu Gỗ wear that no other place has: tiles, the garden on the wall, lace, ironwork, frets. All drawn here, none cut from a photograph"""
 import sys, os, math, numpy as np, cv2, cairocffi as cairo
-OUT = sys.argv[1] if len(sys.argv) > 1 else os.environ.get('TEX', '/home/claude/vb/make/tex'); os.makedirs(OUT, exist_ok=True); rng = np.random.default_rng(13)
+OUT = sys.argv[1] if len(sys.argv) > 1 and '/' in sys.argv[1] else os.environ.get('TEX', '/home/claude/vb/make/tex'); os.makedirs(OUT, exist_ok=True); rng = np.random.default_rng(13)
 hx = lambda h: tuple(int(h.lstrip('#')[i:i + 2], 16) / 255 for i in (0, 2, 4))
 def surf(w, h, bg=None):
     s = cairo.ImageSurface(cairo.FORMAT_ARGB32, w, h); c = cairo.Context(s)
@@ -17,7 +17,7 @@ def grain(a, k=5, s=1.2, seed=1):
 def cloud(n, s, seed): g = soft(np.random.default_rng(seed).normal(0, 1, (n, n)).astype(np.float32), s); return g / g.std()
 def tiles(name, n, S, cols, joint, seed, mott=6, jw=2, spread=5):
     """plain cement tiles, n x n of them on S pixels"""
-    a = np.zeros((S, S, 3), np.float32); r = np.random.default_rng(seed); q = S // n; J = np.zeros((S, S), np.float32)
+    S = S // n * n; a = np.zeros((S, S, 3), np.float32); r = np.random.default_rng(seed); q = S // n; J = np.zeros((S, S), np.float32)
     for i in range(n):
         for j in range(n): a[i * q:(i + 1) * q, j * q:(j + 1) * q] = np.array(hx(cols[r.integers(len(cols))]))[::-1] * 255 + r.normal(0, spread)
     for i in range(n): cv2.line(J, (0, i * q), (S, i * q), 1, jw, cv2.LINE_AA); cv2.line(J, (i * q, 0), (i * q, S), 1, jw, cv2.LINE_AA)
