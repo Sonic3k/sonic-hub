@@ -19,6 +19,7 @@ import { FILL } from './fill.js';
 import { HOURS } from './hours.js';
 import { pending } from '../../engine/city/building.js';
 import { GROUND } from './walk.js';
+import { eraOf } from './eras.js';
 
 /** the estate's own piece of ground (data/make/giveway.py: hold), roughly: nothing of the streets is waited for in there */
 const HOLD = [-14, -62, 40, 46];
@@ -65,8 +66,10 @@ export const zones = {
   near() {},
   ready: (x, z) => failed || held(x, z) || (!!C && C.walk.ready(x, z) && !pending(x, z)),               // (pending: a building that lays its own ground there has not come yet)
   has: (x, z) => !!C && C.walk.has(x, z),
-  free: (x, z) => !!C && C.walk.free(x, z),
-  floor: (x, z) => (C ? C.walk.floor(x, z) : GROUND),
+  free: (x, z, y) => !!C && C.walk.free(x, z, y),
+  floor: (x, z, y) => (C ? C.walk.floor(x, z, y) : GROUND),
+  raised: (x, z) => !!C && C.walk.own(x, z),
+  turn: () => (C ? C.walk.turn : 0),
   nearest: (x, z) => (C ? C.walk.nearest(x, z, 14) : null),
   /** the streets whose names have all these words (tones or none), the better match first, then the nearer: [{ name, foot: [x, z, heading], d }], eight at most */
   async find(words, [x, z]) {
@@ -82,13 +85,13 @@ export const zones = {
 /** the streets as a site: always there, wherever he stands */
 export function build({ scene, ctx }) {
   let hour = ctx.hour, when = '', on = false; const at = new THREE.Vector3(1e9, 0, 0), g = new THREE.Group(); g.name = 'streets'; scene.add(g);
-  city().then(async c => { g.add(c.group); c.setHour(hour); while (when && c.day !== when) await c.setWhen(when); on = true; }, () => {});
+  city().then(async c => { g.add(c.group); c.setHour(hour); while (when && c.day !== when) await c.setWhen(when, eraOf(when)); on = true; }, () => {});
   return {
     get city() { return C; },
     /** on a street he waits in the dark for what stands round him; on the galleries the estate's own set fills the view meanwhile */
     get waiting() { return !failed && at.x < 1e8 && at.y < GROUND + 4 && !held(at.x, at.z) && !(on && C.settled(at.x, at.z, 130)); },
     setHour(id) { hour = id; if (C) C.setHour(id); },
-    setWhen(d) { when = d; if (on) C.setWhen(d); },
+    setWhen(d) { when = d; if (on) C.setWhen(d, eraOf(d)); },
     animate(dt, clock, cam) { if (!cam) return; at.copy(cam.position); if (on) C.tick(dt, cam.position.x, cam.position.z, cam.position.y); },
   };
 }

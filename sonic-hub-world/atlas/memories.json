@@ -1,8 +1,8 @@
 {
  "note": "Written by tools/memories.mjs from Sonic Hub: which memories were at which built place, and when (Vietnam's clock, as everywhere). Ids and dates only. Do not edit by hand: corrections go in BY_HAND there.",
  "rows": [
-  {"hub":"episode","id":"081551e5-d2e6-4b0f-89c6-3dec9e7cf270","place":"truong-nguyen-ba-ngoc","at":"2001-05-01","by":"name","src":"the place its own record names","outside":"its day is not in the place's times","of":"008883e9-596d-4064-8aaf-b64ab847eee7"},
-  {"hub":"event","id":"008883e9-596d-4064-8aaf-b64ab847eee7","place":"truong-nguyen-ba-ngoc","at":"2001-05-01","by":"name","src":"the place its own record names","outside":"its day is not in the place's times"},
+  {"hub":"episode","id":"081551e5-d2e6-4b0f-89c6-3dec9e7cf270","place":"truong-nguyen-ba-ngoc","at":"2001-05-01","by":"name","src":"the place its own record names","of":"008883e9-596d-4064-8aaf-b64ab847eee7"},
+  {"hub":"event","id":"008883e9-596d-4064-8aaf-b64ab847eee7","place":"truong-nguyen-ba-ngoc","at":"2001-05-01","by":"name","src":"the place its own record names"},
   {"hub":"episode","id":"36e1a9e5-e1ec-4f29-84c6-e9cf94dc5fef","place":"truong-thong-nhat","at":"2005-05-01","by":"name","src":"the place its own record names","outside":"its day is not in the place's times","of":"d7f1c44a-a1b4-423d-8076-02054904bcb1"},
   {"hub":"event","id":"d7f1c44a-a1b4-423d-8076-02054904bcb1","place":"truong-thong-nhat","at":"2005-05-01","by":"name","src":"the place its own record names","outside":"its day is not in the place's times"},
   {"hub":"episode","id":"1a370be0-19a8-46f5-8246-84414a3f5dbc","place":"van-mieu","at":"2007-09-16","by":"name","src":"the place its own record names"},

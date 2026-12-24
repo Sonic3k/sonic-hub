@@ -56,8 +56,21 @@ export function cityWork(earcut) {
     });
     return t;
   }
+  /* A plot's edge may run through one of the city's houses: what is left of it is said with the plot, `cut`: [[x, z of its first corner, [x, z, …] what is left ([]: nothing), [a face each]], …] */
+  let cuts = new Map(); const seenCut = new Map(), dm = (x, z) => Math.round(x * 10) + '_' + Math.round(z * 10);
+  function trimmed(t) {
+    if (!cuts.size || !t) return t; const k0 = key(t.i, t.j); if (seenCut.has(k0)) return seenCut.get(k0); let a = 0, any = false; const hn = [], hp = [], hr = [], hy = [], hh = t.hh.slice(), cut = new Uint8Array(t.hn.length);
+    for (let k = 0; k < t.hn.length; k++) {
+      const n = t.hn[k], c = cuts.get(dm(t.hp[2 * a] / 100 + t.i * TS, t.hp[2 * a + 1] / 100 + t.j * TS)), whole = !c || !c[2].length; if (c) { any = true; cut[k] = 1; if (whole) hh[k] = 0; }
+      if (whole) for (let i = a; i < a + n; i++) { hp.push(t.hp[2 * i], t.hp[2 * i + 1]); hr.push(t.hr[i]); hy.push(t.hy[i]); } else for (let i = 0; i < c[2].length / 2; i++) { hp.push(Math.round((c[2][2 * i] - t.i * TS) * 100), Math.round((c[2][2 * i + 1] - t.j * TS) * 100)); hr.push(c[3][i]); hy.push(0); }
+      hn.push(whole ? n : c[2].length / 2); a += n;
+    }
+    const q = any ? { ...t, hn: Uint8Array.from(hn), hp: Int16Array.from(hp), hr: Uint8Array.from(hr), hy: Uint8Array.from(hy), hh, cut } : t; seenCut.set(k0, q); return q;
+  }
+  /** a square's houses, streets and trees as they are to be drawn just now */
+  const square = async (i, j) => trimmed(await numbers(i, j));
   /** a square's numbers (or null: nothing there): out of the file of its block of 4 × 4 */
-  function square(i, j) {
+  function numbers(i, j) {
     const k = key(i, j); if (raw.has(k)) return raw.get(k);
     const b = key(Math.floor(i / BLOCK), Math.floor(j / BLOCK)); if (!index.blocks.has(b)) { const p = Promise.resolve(null); raw.set(k, p); return p; }
     if (!blocks.has(b)) { const q = bytes(`${base}sq/${b}.bin`).then(async f => unpack(await gunzip(new Uint8Array(f)))); blocks.set(b, q); q.catch(() => blocks.delete(b)); if (blocks.size > 14) blocks.delete(blocks.keys().next().value); }
@@ -65,15 +78,22 @@ export function cityWork(earcut) {
   }
 
   /* ── the heights round a square, on a net of 2 m: what light has to pass ── */
+  /** how high a house stands in the year shown, metres; 0: it was not there yet. The numbers are those of June 2013; an earlier year comes as { low: what is left of the height over
+      the ground floor, top: what stood higher is one low hall, keep: [[x, z, r], …] where that does not hold, gone: [[x, z, r], …] what was not built } (places/…/eras.js) */
+  let era = null;
+  function high(t, k, a) {
+    const H = t.hh[k] / 100; if (!era) return H; const x = t.hp[2 * a] / 100 + t.i * TS, z = t.hp[2 * a + 1] / 100 + t.j * TS, by = ([X, Z, r]) => Math.hypot(x - X, z - Z) < r; if ((era.gone || []).some(by)) return 0; if ((era.keep || []).some(by) || !era.low) return H;
+    return H > (era.top || 1e9) ? 7 : H < 5 ? H : Math.max(4, 3.6 + (H - 3.6) * era.low);
+  }
   /** (what stands on a plot given to a building of its own does not count; `less`: one more plot that is about to be given) */
   function heights(t, near, less = null) {
     const g = new Float32Array(N * N), out = less ? [...plots.filter(q => !q.id || q.id !== less.id), less] : plots;
-    if (ghost) ghost.rows.forEach((row, b) => { const r = Math.floor((ghost.z + (b + 0.5) * ghost.cell - t.j * TS + M) / CS); if (r >= 0 && r < N) for (let a = 0; a < row.length; a++) { const H = row.charCodeAt(a) - 65, c = Math.floor((ghost.x + (a + 0.5) * ghost.cell - t.i * TS + M) / CS); if (H > 2 && c >= 0 && c < N && g[r * N + c] < H) g[r * N + c] = H; } });
+    for (const q of [ghost, ...plots.map(p => p.tall)]) if (q) q.rows.forEach((row, b) => { const r = Math.floor((q.z + (b + 0.5) * q.cell - t.j * TS + M) / CS); if (r >= 0 && r < N) for (let a = 0; a < row.length; a++) { const H = row.charCodeAt(a) - 65, c = Math.floor((q.x + (a + 0.5) * q.cell - t.i * TS + M) / CS); if (H > 2 && c >= 0 && c < N && g[r * N + c] < H) g[r * N + c] = H; } });
     for (const s of near) {
       const ox = (s.i - t.i) * TS + M, oz = (s.j - t.j) * TS + M; let a = 0;
       for (let k = 0; k < s.hn.length; k++) {
-        const n = s.hn[k], H = s.hh[k] / 100, P = []; let z0 = 1e9, z1 = -1e9;
-        if (out.length) { const X = [], Z = []; let cx = 0, cz = 0; for (let i = 0; i < n; i++) { X.push(s.hp[2 * (a + i)] / 100); Z.push(s.hp[2 * (a + i) + 1] / 100); cx += X[i] / n; cz += Z[i] / n; } if (taken(cx + s.i * TS, cz + s.j * TS, X, Z, s, out)) { a += n; continue; } }
+        const n = s.hn[k], H = high(s, k, a), P = []; let z0 = 1e9, z1 = -1e9; if (!H) { a += n; continue; }
+        if (out.length) { const X = [], Z = []; let cx = 0, cz = 0; for (let i = 0; i < n; i++) { X.push(s.hp[2 * (a + i)] / 100); Z.push(s.hp[2 * (a + i) + 1] / 100); cx += X[i] / n; cz += Z[i] / n; } if (!(s.cut && s.cut[k]) && taken(cx + s.i * TS, cz + s.j * TS, X, Z, s, out)) { a += n; continue; } }
         for (let i = 0; i < n; i++) { const x = (s.hp[2 * (a + i)] / 100 + ox) / CS, z = (s.hp[2 * (a + i) + 1] / 100 + oz) / CS; P.push(x, z); z0 = Math.min(z0, z); z1 = Math.max(z1, z); } a += n;
         for (let r = Math.max(0, Math.ceil(z0 - 0.5)); r <= Math.min(N - 1, Math.floor(z1 - 0.5)); r++) {
           const y = r + 0.5, X = []; for (let i = 0, j = n - 1; i < n; j = i++) { const zi = P[2 * i + 1], zj = P[2 * j + 1]; if ((zi > y) !== (zj > y)) X.push(P[2 * i] + (y - zi) / (zj - zi) * (P[2 * j] - P[2 * i])); }
@@ -153,13 +173,13 @@ export function cityWork(earcut) {
   /** a square where houses are not as the map has them: some known by themselves, some put in, some left out for a building of its own. { by: house → its state, H: metres every house stands now, side(k, x, z): how high
       the next house stands before that side of house k (0: none does; null: nothing changed near it, the square's own numbers hold) }; null: all is as the map has it */
   function known(t) {
-    const F = (S.fronts && S.fronts[key(t.i, t.j)]) || [], left = plots.some(q => q.box[2] > t.i * TS - 40 && q.box[0] < (t.i + 1) * TS + 40 && q.box[3] > t.j * TS - 40 && q.box[1] < (t.j + 1) * TS + 40); if (!F.length && !left && t.own == null) return null; const by = new Map(), H = [], R = [], moved = []; let a = 0;
+    const F = (S.fronts && S.fronts[key(t.i, t.j)]) || [], left = plots.some(q => q.box[2] > t.i * TS - 40 && q.box[0] < (t.i + 1) * TS + 40 && q.box[3] > t.j * TS - 40 && q.box[1] < (t.j + 1) * TS + 40); if (!F.length && !left && t.own == null && !t.cut && !(era && era.low)) return null; const by = new Map(), H = [], R = [], moved = []; let a = 0;
     for (let k = 0; k < t.hn.length; k++) {
-      const n = t.hn[k], r = [], X = [], Z = []; let cx = 0, cz = 0; for (let i = 0; i < n; i++) { const x = t.hp[2 * (a + i)] / 100, z = t.hp[2 * (a + i) + 1] / 100; X.push(x); Z.push(z); r.push(x, z); cx += x / n; cz += z / n; } a += n; R.push({ r, box: boxOf(r) }); H.push(t.hh[k] / 100);
-      if (left && taken(cx + t.i * TS, cz + t.j * TS, X, Z, t)) { H[k] = 0; moved.push(R[k].box); continue; } if (k >= t.own) moved.push(R[k].box);
+      const n = t.hn[k], a0 = a, cut = !!(t.cut && t.cut[k]), r = [], X = [], Z = []; let cx = 0, cz = 0; for (let i = 0; i < n; i++) { const x = t.hp[2 * (a + i)] / 100, z = t.hp[2 * (a + i) + 1] / 100; X.push(x); Z.push(z); r.push(x, z); cx += x / n; cz += z / n; } a += n; R.push({ r, box: boxOf(r) }); H.push(high(t, k, a0));
+      if (left && !cut && taken(cx + t.i * TS, cz + t.j * TS, X, Z, t)) { H[k] = 0; moved.push(R[k].box); continue; } if (k >= t.own || cut || !H[k]) moved.push(R[k].box);
       const f = F.find(q => Math.abs(q.x - t.i * TS - cx) < 0.6 && Math.abs(q.z - t.j * TS - cz) < 0.6), q = f && stateOf(f); if (!q) continue; by.set(k, q); if (q.n != null) { H[k] = tallOf(S.kinds[q.k ?? t.hk[k]] || S.kinds[0], q.n); moved.push(R[k].box); }
     }
-    const near = b => moved.some(m => b[0] < m[2] + 12 && b[2] > m[0] - 12 && b[1] < m[3] + 12 && b[3] > m[1] - 12);      // (some way round: the map itself counts on neighbours here and there that it has not)
+    const near = b => (era && era.low) || moved.some(m => b[0] < m[2] + 12 && b[2] > m[0] - 12 && b[1] < m[3] + 12 && b[3] > m[1] - 12);      // (some way round: the map itself counts on neighbours here and there that it has not)
     return { by, H, side(k, x, z) { if (!near(R[k].box)) return null; for (let q = 0; q < R.length; q++) if (q !== k && x > R[q].box[0] && x < R[q].box[2] && z > R[q].box[1] && z < R[q].box[3] && inRing(R[q].r, x, z)) return H[q]; return x > 0 && z > 0 && x < TS && z < TS ? 0 : null; } };      // (nothing there: down to the ground; over the square's edge: the map's word)
   }
 
@@ -169,10 +189,10 @@ export function cityWork(earcut) {
     const F = [], walls = [], roofs = [], shops = [], l0 = [0, 0, 0, 0], l1 = [0, 0, 0, 0], one_ = known(t); let a = 0;
     said = -1;
     for (let k = 0; k < t.hn.length; k++) {
-      const w_ = (one_ && one_.by.get(k)) || null, n = t.hn[k], kind = S.kinds[(w_ && w_.k) ?? t.hk[k]] || S.kinds[0], H = Math.min(one_ ? one_.H[k] : t.hh[k] / 100, kind.most || 999), r = rnd(t.hs[k] + k * 131 + (t.i + 500) * 7919 + (t.j + 500) * 104729), X = [], Z = [];
+      const w_ = (one_ && one_.by.get(k)) || null, n = t.hn[k], kind = S.kinds[(w_ && w_.k) ?? t.hk[k]] || S.kinds[0], H = Math.min(one_ ? one_.H[k] : high(t, k, a), kind.most || 999), r = rnd(t.hs[k] + k * 131 + (t.i + 500) * 7919 + (t.j + 500) * 104729), X = [], Z = [];
       for (let i = 0; i < n; i++) { X.push(t.hp[2 * (a + i)] / 100); Z.push(t.hp[2 * (a + i) + 1] / 100); } const s0 = a; a += n;
       let cx = 0, cz = 0; for (let i = 0; i < n; i++) { cx += X[i] / n; cz += Z[i] / n; }
-      if (plots.length && taken(cx + t.i * TS, cz + t.j * TS, X, Z, t)) continue;
+      if (!H || (plots.length && !(t.cut && t.cut[k]) && taken(cx + t.i * TS, cz + t.j * TS, X, Z, t))) continue;
       const row = kind.row && t.hw.length ? S.rows[(t.streets || [])[t.hw[k]]] || null : null, tall = Math.round((H - kind.ground - kind.top) / kind.floor), sty = pick((row && row.styles) || (tall < 2 && kind.low) || (tall > 3 && kind.high) || kind.styles, r), st = (w_ && S.styles[w_.st]) || S.styles[sty] || S.styles[kind.styles[0][0]], pal = S.paints[st.paint], c0 = pal[Math.floor(r() * pal.length)], c = w_ && w_.c ? w_.c[0] : c0; let bay = 0;      // (bay: a front of several parts, each its own: w_)
       const up = pick(st.up, r), up2 = r() < (st.mix || 0) ? pick(st.up, r) : up, back = pick(st.back || st.up, r), bd = pick(st.back || st.up, r), first = st.first ? pick(st.first, r) : -1, last = st.last ? pick(st.last, r) : -1, G0 = kind.ground, one = H < G0 + 2.2;
       const G = one ? H - Math.min(0.6, H * 0.12) : G0, fl = one ? 0 : Math.max(1, Math.round((H - G - kind.top) / kind.floor)), fh = fl ? (H - G - kind.top) / fl : 0;
@@ -327,16 +347,19 @@ export function cityWork(earcut) {
     // the lines on the roadway: broken white ones up the middle of the wider streets
     { let a = 0; for (let k = 0; k < t.wn.length; k++) { const n = t.wn[k], kd = t.wk[k], w = t.ww[k] / 20; if ((kd & 3) <= 1 && !(kd & 16) && w > 3.4) { let s = 0; for (let i = 0; i + 1 < n; i++) { const x0 = t.wp[2 * (a + i)] / 100, z0 = t.wp[2 * (a + i) + 1] / 100, x1 = t.wp[2 * (a + i) + 2] / 100, z1 = t.wp[2 * (a + i) + 3] / 100, l = Math.hypot(x1 - x0, z1 - z0); if (l < 0.1) continue; const dx = (x1 - x0) / l, dz = (z1 - z0) / l, lanes = kd & 4 ? Math.max(1, Math.round(w * 2 / 3.6)) : 2; for (let u = Math.ceil(s / 6) * 6 - s; u + 2.4 < l; u += 6) for (let q = 1; q < lanes; q++) { const o = (q / lanes - 0.5) * 2 * w, cx = x0 + dx * u - dz * o, cz = z0 + dz * u + dx * o, h = 0.075; const c = [put(cx - dz * h, 0.012, cz + dx * h, 10, 0, 1, 0), put(cx + dz * h, 0.012, cz - dx * h, 10, 0, 1, 0), put(cx + dx * 2.4 + dz * h, 0.012, cz + dz * 2.4 - dx * h, 10, 0, 1, 0), put(cx + dx * 2.4 - dz * h, 0.012, cz + dz * 2.4 + dx * h, 10, 0, 1, 0)]; tri(c[0], c[2], c[1]); tri(c[0], c[3], c[2]); tri(c[0], c[1], c[2]); tri(c[0], c[2], c[3]); } s += l; } } a += n; } }
     /* where one may walk: the net of half metres, ground first, then what stands on it */
-    const fill = (Q, ends, val, grow) => { let z0 = 1e9, z1 = -1e9; for (let i = 1; i < Q.length; i += 2) { z0 = Math.min(z0, Q[i]); z1 = Math.max(z1, Q[i]); } for (let r = Math.max(0, Math.floor(z0 * 2)); r <= Math.min(399, Math.ceil(z1 * 2)); r++) { const y = (r + 0.5) / 2, X = []; let s0 = 0; for (const e of ends) { for (let i = s0; i < e; i++) { const j = i + 1 < e ? i + 1 : s0, a = Q[2 * i + 1], b = Q[2 * j + 1]; if ((a > y) !== (b > y)) X.push(Q[2 * i] + (y - a) / (b - a) * (Q[2 * j] - Q[2 * i])); } s0 = e; } X.sort((p, q) => p - q); for (let i = 0; i + 1 < X.length; i += 2) for (let c = Math.max(0, Math.ceil(X[i] * 2 - 0.5)); c <= Math.min(399, Math.floor(X[i + 1] * 2 - 0.5)); c++) W[r * 400 + c] = val; } };
+    const fill = (Q, ends, val, to = W) => { let z0 = 1e9, z1 = -1e9; for (let i = 1; i < Q.length; i += 2) { z0 = Math.min(z0, Q[i]); z1 = Math.max(z1, Q[i]); } for (let r = Math.max(0, Math.floor(z0 * 2)); r <= Math.min(399, Math.ceil(z1 * 2)); r++) { const y = (r + 0.5) / 2, X = []; let s0 = 0; for (const e of ends) { for (let i = s0; i < e; i++) { const j = i + 1 < e ? i + 1 : s0, a = Q[2 * i + 1], b = Q[2 * j + 1]; if ((a > y) !== (b > y)) X.push(Q[2 * i] + (y - a) / (b - a) * (Q[2 * j] - Q[2 * i])); } s0 = e; } X.sort((p, q) => p - q); for (let i = 0; i + 1 < X.length; i += 2) for (let c = Math.max(0, Math.ceil(X[i] * 2 - 0.5)); c <= Math.min(399, Math.floor(X[i + 1] * 2 - 0.5)); c++) to[r * 400 + c] = val; } };
     for (const [ty, Q, ends] of polys) if (ty === 0 || ty === 2 || ty === 7) fill(Q, ends, 1); for (const [ty, Q, ends] of polys) if (ty === 1 || ty === 3 || ty === 6) fill(Q, ends, 2); for (const [ty, Q, ends] of polys) if (ty === 5) fill(Q, ends, 3);
-    { let a = 0; const B = new Uint8Array(400 * 400), W0 = W.slice(); for (let k = 0; k < t.hn.length; k++) { const n = t.hn[k], Q = []; for (let i = 0; i < n; i++) Q.push(t.hp[2 * (a + i)] / 100, t.hp[2 * (a + i) + 1] / 100); a += n; fill(Q, [n], 9); } for (let i = 0; i < 160000; i++) if (W[i] === 9) { B[i] = 1; W[i] = W0[i]; } for (let r = 0; r < 400; r++) for (let c = 0; c < 400; c++) if (B[r * 400 + c]) { W[r * 400 + c] = 0; if (c) W[r * 400 + c - 1] = 0; if (c < 399) W[r * 400 + c + 1] = 0; if (r) W[r * 400 - 400 + c] = 0; if (r < 399) W[r * 400 + 400 + c] = 0; } }
+    { let a = 0; const B = new Uint8Array(400 * 400), W0 = W.slice(); for (let k = 0; k < t.hn.length; k++) { const n = t.hn[k], Q = []; if (!high(t, k, a)) { a += n; continue; } for (let i = 0; i < n; i++) Q.push(t.hp[2 * (a + i)] / 100, t.hp[2 * (a + i) + 1] / 100); a += n; fill(Q, [n], 9); } for (let i = 0; i < 160000; i++) if (W[i] === 9) { B[i] = 1; W[i] = W0[i]; } for (let r = 0; r < 400; r++) for (let c = 0; c < 400; c++) if (B[r * 400 + c]) { W[r * 400 + c] = 0; if (c) W[r * 400 + c - 1] = 0; if (c < 399) W[r * 400 + c + 1] = 0; if (r) W[r * 400 - 400 + c] = 0; if (r < 399) W[r * 400 + 400 + c] = 0; } }
     const shut = (p, n, d) => { for (let i = 0; i < n; i++) { const c = Math.floor(p[2 * i] / 50), r = Math.floor(p[2 * i + 1] / 50); for (let v_ = -d; v_ <= d; v_++) for (let u = -d; u <= d; u++) if (r + v_ >= 0 && c + u >= 0 && r + v_ < 400 && c + u < 400 && Math.abs(u) + Math.abs(v_) <= d) W[(r + v_) * 400 + c + u] = 0; } };
     { let a = 0; for (let k = 0; k < t.fn.length; k++) { const n = t.fn[k]; for (let i = 0; i + 1 < n; i++) { const x0 = t.fp[2 * (a + i)] / 100, z0 = t.fp[2 * (a + i) + 1] / 100, dx = t.fp[2 * (a + i) + 2] / 100 - x0, dz = t.fp[2 * (a + i) + 3] / 100 - z0, m = Math.max(1, Math.ceil(Math.hypot(dx, dz) * 4)); if (plots.length && (within(x0 + dx / 2 + t.i * TS, z0 + dz / 2 + t.j * TS) || beside(x0 + dx / 2 + t.i * TS, z0 + dz / 2 + t.j * TS))) continue; for (let q = 0; q <= m; q++) { const c = Math.floor((x0 + dx * q / m) * 2), r = Math.floor((z0 + dz * q / m) * 2); if (c >= 0 && r >= 0 && c < 400 && r < 400) W[r * 400 + c] = 0; } } a += n; } }                       // (the walls)
     shut(t.tp, t.tp.length / 2, 1); shut(t.sp, t.sp.length / 2, 0);
     for (const q of plots) for (const R of q.shut || []) fill(R.map((v, i) => v - (i % 2 ? t.j : t.i) * TS), [R.length / 2], 0);                             // (where one of the buildings of their own has closed the city's ground)
-    const own = plots.filter(q => q.ground && q.box[2] > t.i * TS && q.box[0] < (t.i + 1) * TS && q.box[3] > t.j * TS && q.box[1] < (t.j + 1) * TS).map(q => q.ring.map((v_, i) => v_ - (i % 2 ? t.j : t.i) * TS));
+    const here = q => q.box[2] > t.i * TS && q.box[0] < (t.i + 1) * TS && q.box[3] > t.j * TS && q.box[1] < (t.j + 1) * TS, own = plots.filter(q => q.ground && here(q)).map(q => q.ring.map((v_, i) => v_ - (i % 2 ? t.j : t.i) * TS));
+    // a plot whose streets are its own too, walks and roadway (`own`): none of the city's ground is drawn there, and where one may walk is the plot's to say. road: the net as it was, by which the traffic still goes over it
+    let hole = null, road = null; for (const q of plots) if (q.own && here(q)) { road = road || W.slice(); hole = hole || new Uint8Array(400 * 400); fill(q.ring.map((v, i) => v - (i % 2 ? t.j : t.i) * TS), [q.ring.length / 2], q.dark ? 254 : 255, hole); }
+    if (hole) for (let i = 0; i < 160000; i++) if (hole[i]) W[i] = 0;
     if (own.length) { carve(P, A_, I, own); for (let r = 0; r < 400; r++) for (let c = 0; c < 400; c++) if (W[r * 400 + c] && own.some(q => inRing(q, (c + 0.5) / 2, (r + 0.5) / 2))) W[r * 400 + c] = 0; }
-    return { pos: P.done(), nor: A_.done(), idx: I.done(), light: gl, S: S1, walk: W };
+    return { pos: P.done(), nor: A_.done(), idx: I.done(), light: gl, S: S1, walk: W, hole, road };
   }
   /** what stands about: trees and poles with the light where they stand */
   function itemsOf(t, L, near) {
@@ -367,11 +390,15 @@ export function cityWork(earcut) {
       return {};
     },
     async square(m) { const q = await lay(m.i, m.j); if (!q) return null; const far = farOf(q.t, q.pl), ground = Object.assign(groundOf(q.t, q.g, q.L), { spill: spillOf(q.pl.shops) }), items = itemsOf(q.t, q.L, q.near), W = []; let a = 0; for (let k = 0; k < q.t.wn.length; k++) { W.push([q.t.wk[k], q.t.ww[k] / 20, q.t.wi.length ? q.t.names[q.t.wi[k]] || '' : '', Array.from(q.t.wp.slice(2 * a, 2 * (a + q.t.wn[k])), v => v / 100)]); a += q.t.wn[k]; } return { far, ground, items, ways: W }; },
-    /** the buildings of their own that stand just now: { id, ring: [x, z, …], ground: whether they bring their own ground } each, and of those that say more (city.js, give): solid, lamps, shut, street, stage. Gives back the squares they change */
+    /** another year (see `high`; null: as the numbers have it). Every square is to be made anew */
+    async era(m) { era = m.era || null; plans.clear(); return []; },
+    /** the buildings of their own that stand just now: { id, ring: [x, z, …], ground: whether they bring their own ground } each, and of those that say more (city.js, give): solid, lamps, shut, street, stage;
+        own, dark, tall, cut. Gives back the squares they change */
     async plots(m) {
-      const was = plots; plots = m.plots.map(q => ({ ...q, ground: !!q.ground, box: boxOf(q.ring) }));
-      const same = (a, b) => a.ring.length === b.ring.length && a.stage === b.stage && a.ring.every((v, i) => v === b.ring[i]), moved = [...was.filter(a => !plots.some(b => same(a, b))), ...plots.filter(a => !was.some(b => same(a, b)))], out = new Set();
-      for (const q of moved) for (let i = Math.floor((q.box[0] - 30) / TS); i <= Math.floor((q.box[2] + 30) / TS); i++) for (let j = Math.floor((q.box[1] - 30) / TS); j <= Math.floor((q.box[3] + 30) / TS); j++) { out.add(key(i, j)); plans.delete(key(i, j)); } return [...out];
+      const was = plots; plots = m.plots.map(q => ({ ...q, ground: !!q.ground, own: !!q.own, dark: !!q.dark, tall: q.tall || null, box: boxOf(q.ring) })); cuts = new Map(m.plots.flatMap(q => (q.cut || []).map(c => [dm(c[0], c[1]), c]))); seenCut.clear();
+      const said = q => [q.own, q.dark, q.tall && q.tall.rows.join(), q.own && q.shut && q.shut.join()].join('|');
+      const same = (a, b) => a.ring.length === b.ring.length && a.stage === b.stage && a.ring.every((v, i) => v === b.ring[i]) && said(a) === said(b), moved = [...was.filter(a => !plots.some(b => same(a, b))), ...plots.filter(a => !was.some(b => same(a, b)))], out = new Set();
+      for (const b of moved.flatMap(q => [q.box, ...(q.own ? (q.shut || []).map(boxOf) : [])])) for (let i = Math.floor((b[0] - 30) / TS); i <= Math.floor((b[2] + 30) / TS); i++) for (let j = Math.floor((b[1] - 30) / TS); j <= Math.floor((b[3] + 30) / TS); j++) { out.add(key(i, j)); plans.delete(key(i, j)); } return [...out];
     },
     /** the city's own houses within r of a point: [{ ring: [x, z, …], h, kind, street, faces: ['street' | 'lane' | 'side' | 'hidden' a side], d }], the nearest first (tools/plot.mjs) */
     async houses(m) {
