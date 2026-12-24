@@ -147,6 +147,20 @@
       ]
     },
     {
+      "id": "long-beach", "region": "south-bay", "name": "Long Beach", "short": "Long Beach", "address": "Shoreline Aquatic Park, Long Beach",
+      "kind": "công viên ven nước", "level": 3, "site": null,
+      "times": [
+        { "from": "2015-09-12", "to": "2015-09-12", "what": "đi dọc bờ nước buổi tối" },
+        { "from": "2019-12-31", "to": "2020-01-01", "what": "xem pháo hoa giao thừa" }
+      ],
+      "src": "times: the clock of his pictures IMG_1355-1370 (12/9/2015 19:55-20:02; the Canon's stamp stood on Vietnam's clock), IMG_0234-0236 (20:07-20:08) and IMG_3518-3548 (1/1/2020 0:01-0:41). name: the park's on the map (OpenStreetMap). place: solved from the pictures (places/long-beach/EVIDENCE.md)",
+      "far": { "point": [33.7599, -118.1956], "from": ["extended-stay", "anza-20606"], "note": "outside the baked South Bay, some 25 km south-east of its origin: a drive there ends in a cut to this scene. On 12/9/2015 he came from Extended Stay as a passenger, on New Year's night 2020 he lived at Anza. `point`: where he stood on New Year's night, on the path by the water; it is not `at`, so that no kerb is looked for" },
+      "spots": [],
+      "inside": [
+        { "scene": "long-beach", "name": "Bờ nước", "from": "2015-09-12", "to": "2020-01-01", "door": null, "out": null }
+      ]
+    },
+    {
       "id": "point-vicente", "region": "south-bay", "name": "Point Vicente", "short": "Point Vicente", "address": "Palos Verdes Dr W, Rancho Palos Verdes",
       "kind": "công viên ven biển", "level": 3, "site": null,
       "times": [
