@@ -1,6 +1,6 @@
 # Văn Miếu – Quốc Tử Giám, 2000–2018: what rests on what
 
-The temple with Vườn Giám and Hồ Văn, and the four streets round it. Nothing here is a photograph: every picture a wall, a roof or an altar wears was drawn (`data/make/vmtex.py`, `vmtex2.py`, `hoavan2.py`), every statue carved (`hinh.py`). Photographs,
+The temple with Vườn Giám and Hồ Văn, and the four streets round it. Nothing here is a photograph: every picture a wall, a roof or an altar wears was drawn (`data/make/vmtex.py`, `vmtex2.py`, `hoavan2.py`, `hat.py`), every statue carved (`hinh.py`). Photographs,
 panoramas and views from the air were looked at and measured; none is in the repository. Coordinates: metres on the temple's own axes, u east and v north of the middle of the great gate (`axes` in `index.js`).
 
 ## Where things stand, how big they are
@@ -24,6 +24,7 @@ panoramas and views from the air were looked at and measured; none is in the rep
 | Thượng Điện: Confucius on a block of stone before a gilt shrine, a table before him, racks with the eight emblems, black stands, a gilded crane | photographs of 12/2007 and 5/2008, panoramas of 3/2018 |
 | … the four companions in two pairs that face each other, a table before each pair; an altar at either end | panoramas of 3/2018. The tablet before the south-western one reads 亞聖孟子; the other three sit as such temples have them |
 | … 後帝王而生事業高帝王上 | read off the photograph of 5/2008; of its fellow, 中天地而立功德與…, the last two letters are not legible and are filled in to match |
+| Tả Vu and Hữu Vu: shops with books, porcelain, straw hats | that they are used so: VSV Travel's page on the temple. Shelves, counters and what lies on them: guessed |
 | the academy: Chu Văn An in bronze below, seated, a fan in his right hand; three kings above, 1.4 m high, cast in Ngũ Xã | vanmieu.gov.vn; Người Đô Thị 38103; panoramas of 3/2018. Which king sits on which side: guessed |
 | … the boards 傳經正學, 國學肇基, 文教誕敷, 興學任賢, 賢才國家之元氣 | panoramas of 3/2018 |
 | … its couplets, the board 古今日月 in Đại Bái | the first are stand-ins (lines of the Analects); the second is named with the bell of 1768, where it hangs is guessed |
